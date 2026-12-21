@@ -4,6 +4,7 @@ import { Bos } from './Bos';
 import { sayiOku } from './bicim';
 import { Bolum, Talimat } from './BolumAciklama';
 import { STablo } from './SiraliTablo';
+import { IlkOn, KapaliBolum } from './SiradakiAdim';
 
 const e = (x: number) => x.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const ay = () => { const n = new Date(); return new Date(Date.UTC(n.getFullYear(), n.getMonth() - 1, 1)).toISOString().slice(0, 7); };
@@ -34,12 +35,14 @@ export function OnMuhasebeRaporlari() {
 }
 
 /** YG-805: yaklaşan ve geciken gözden geçirmeler. */
+/** GMY Bugün sadeleştirme (CEO 21.12.2026): Bugün sayfasında kapalı başlar; başlıkta kayıt ve geciken sayısı yazar, tabloda ilk 10 kayıt (EKS6-T5). İşin kendisi görev kartındadır. */
 export function GozdenGecirmeler() {
   const [l, setL] = useState<{ tur: string; konu: string; tarih: string; gecikti: boolean }[] | null>(null);
   useEffect(() => { void istek<NonNullable<typeof l>>('/gozden-gecirmeler').then(setL).catch(() => setL(null)); }, []);
   if (!l?.length) return null;
-  return <><Bolum b="Gözden Geçirmeler" />{l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Tarih</th><th className="sut-dar">Tür</th><th>Konu</th><th className="sut-dar">Durum</th></tr></thead>
-    <tbody>{l.map((x, i) => <tr key={i}><td data-ad="Tarih" className="sut-dar">{x.tarih.split('-').reverse().join('.')}</td><td data-ad="Tür" className="sut-dar">{x.tur}</td><td data-ad="Konu"><b>{x.konu}</b></td><td data-ad="Durum" className="sut-dar">{x.gecikti ? <em className="rozet kirmizi">Gecikti</em> : '—'}</td></tr>)}</tbody></STablo></div>}</>;
+  const gec = l.filter((x) => x.gecikti).length;
+  return <KapaliBolum b="Gözden Geçirmeler" sayi={`${l.length} Kayıt`} uyari={gec > 0} ek={gec > 0 && <em className="rozet kirmizi">{gec} Gecikti</em>}><div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Tarih</th><th className="sut-dar">Tür</th><th>Konu</th><th className="sut-dar">Durum</th></tr></thead>
+    <tbody><IlkOn l={l.map((x, i) => ({ ...x, i }))} sutun={4} ciz={(x) => <tr key={x.i}><td data-ad="Tarih" className="sut-dar">{x.tarih.split('-').reverse().join('.')}</td><td data-ad="Tür" className="sut-dar">{x.tur}</td><td data-ad="Konu"><b>{x.konu}</b></td><td data-ad="Durum" className="sut-dar">{x.gecikti ? <em className="rozet kirmizi">Gecikti</em> : '—'}</td></tr>} /></tbody></STablo></div></KapaliBolum>;
 }
 
 type D = { adet: number; kayitlar: string[] };

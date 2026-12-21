@@ -439,7 +439,7 @@ Roles: File Manager
 
 ### Today
 
-On this page you see at a glance your work with approaching deadlines, documents ready to send, your file tasks, records awaiting your approval and the status of work orders. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records.
+On this page you see at a glance your work with approaching deadlines, documents ready to send, your file tasks, records awaiting your approval and the status of work orders. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. The calendar, reviews, training to read and the transactions you sent for approval start collapsed with the record count in their heading; long lists show the first 10 records and the rest open with Show All. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records.
 
 ### My Files
 
@@ -503,7 +503,7 @@ Roles: Operations Manager
 
 ### Today
 
-On this page you see at a glance your work with approaching deadlines, records awaiting your approval, files awaiting assignment, matters needing intervention, on-call calls, and capacity and file alerts. The Your Next Step card at the top of the page shows the most urgent task expected from you; the boxes come in the order Urgent, Approval, Action, Deadline and Announcement, and an empty box is not shown. A task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with a count. If you have more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records.
+On this page you see at a glance your work with approaching deadlines, records awaiting your approval, files awaiting assignment, matters needing intervention, on-call calls, and capacity and file alerts. The Your Next Step card at the top of the page shows the most urgent task expected from you; the boxes come in the order Urgent, Approval, Action, Deadline and Announcement, and an empty box is not shown. The calendar, reviews, training to read and the transactions you sent for approval start collapsed with the record count in their heading; long lists show the first 10 records and the rest open with Show All. A task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with a count. If you have more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records.
 
 ### Supervision Files
 
@@ -560,7 +560,7 @@ Roles: Technical Specialist
 
 ### Today
 
-On this page you see at a glance your work with approaching deadlines, the status of work orders, your new tasks, records awaiting your approval and file warnings. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records.
+On this page you see at a glance your work with approaching deadlines, the status of work orders, your new tasks, records awaiting your approval and file warnings. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. The calendar, reviews, training to read and the transactions you sent for approval start collapsed with the record count in their heading; long lists show the first 10 records and the rest open with Show All. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records.
 
 ### My Files
 
@@ -606,7 +606,7 @@ Roles: Technical Manager
 
 ### Today
 
-On this page you see at a glance your work with approaching deadlines, the team's work orders, records awaiting your approval, technical opinions requested for complaints and supervision warnings. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records. For Critical and Safety-flagged non-conformities and for Class A release you decide jointly with the Legal, Risk and Compliance Director: the Joint Decision strip shows both offices' decisions, their times and which office has the turn; you conclude the decision proposed by the Director with Approve or with Reject and a reason, and if the two offices decide differently the decision goes to the Deputy General Manager.
+On this page you see at a glance your work with approaching deadlines, the team's work orders, records awaiting your approval, technical opinions requested for complaints and supervision warnings. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. The calendar, reviews, training to read and the transactions you sent for approval start collapsed with the record count in their heading; long lists show the first 10 records and the rest open with Show All. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records. For Critical and Safety-flagged non-conformities and for Class A release you decide jointly with the Legal, Risk and Compliance Director: the Joint Decision strip shows both offices' decisions, their times and which office has the turn; you conclude the decision proposed by the Director with Approve or with Reject and a reason, and if the two offices decide differently the decision goes to the Deputy General Manager.
 
 ### Supervision Files
 
@@ -678,7 +678,7 @@ Roles: Procurement Specialist
 
 ### Today
 
-On this page you see at a glance your procurement work with approaching deadlines, new material requests, orders you sent for approval, procurement warnings and order status. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records.
+On this page you see at a glance your procurement work with approaching deadlines, new material requests, orders you sent for approval, procurement warnings and order status. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. The calendar, reviews, training to read and the transactions you sent for approval start collapsed with the record count in their heading; long lists show the first 10 records and the rest open with Show All. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records.
 
 ### Material Requests
 
@@ -739,7 +739,7 @@ Roles: Accounting and Finance Specialist
 
 ### Today
 
-On this tab you see at a glance your work with approaching deadlines, your new tasks, the records awaiting your check or returned to you and the transactions you have sent for approval. The Your Next Step card at the top shows the most urgent task expected from you; boxes come in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. Your quotation, payment and collection work is in the tabs above; the number in a tab heading shows the work waiting in that tab. The Accounting and Finance Specialist does not approve; on an expense receipt the document check is done with Suitable, and approval rests with the Director and the Deputy General Manager.
+On this tab you see at a glance your work with approaching deadlines, your new tasks, the records awaiting your check or returned to you and the transactions you have sent for approval. The Your Next Step card at the top shows the most urgent task expected from you; boxes come in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. The calendar, reviews, training to read and the transactions you sent for approval start collapsed with the record count in their heading; long lists show the first 10 records and the rest open with Show All. Your quotation, payment and collection work is in the tabs above; the number in a tab heading shows the work waiting in that tab. The Accounting and Finance Specialist does not approve; on an expense receipt the document check is done with Suitable, and approval rests with the Director and the Deputy General Manager.
 
 ### Quotation and Proforma
 
@@ -781,7 +781,7 @@ Roles: Site Coordinator
 
 ### Today
 
-On this page you see at a glance your work with approaching deadlines, work orders at your sites, records awaiting your approval and the day's site plan. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records.
+On this page you see at a glance your work with approaching deadlines, work orders at your sites, records awaiting your approval and the day's site plan. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. The calendar, reviews, training to read and the transactions you sent for approval start collapsed with the record count in their heading; long lists show the first 10 records and the rest open with Show All. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records.
 
 ### My Sites
 
@@ -834,7 +834,7 @@ Roles: Commercial Affairs Director
 
 ### Today
 
-On this page you see at a glance your work with approaching deadlines, records awaiting your final approval, quotation deadline warnings and financial early warnings. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records.
+On this page you see at a glance your work with approaching deadlines, records awaiting your final approval, quotation deadline warnings and financial early warnings. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. The calendar, reviews, training to read and the transactions you sent for approval start collapsed with the record count in their heading; long lists show the first 10 records and the rest open with Show All. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records.
 
 ### Approval Details
 
@@ -878,7 +878,7 @@ Roles: Human Resources Specialist
 
 ### Today
 
-On this page you see at a glance your work with approaching deadlines, leave requests awaiting balance check and the status of the actions you sent for approval. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records.
+On this page you see at a glance your work with approaching deadlines, leave requests awaiting balance check and the status of the actions you sent for approval. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. The calendar, reviews, training to read and the transactions you sent for approval start collapsed with the record count in their heading; long lists show the first 10 records and the rest open with Show All. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records.
 
 ### Leave Check
 
@@ -920,7 +920,7 @@ Roles: Administrative Affairs Specialist
 
 ### Today
 
-On this page you see your work with approaching deadlines, new administrative requests you need to register, and purchase requests you sent for approval and that were returned. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records.
+On this page you see your work with approaching deadlines, new administrative requests you need to register, and purchase requests you sent for approval and that were returned. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. The calendar, reviews, training to read and the transactions you sent for approval start collapsed with the record count in their heading; long lists show the first 10 records and the rest open with Show All. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records.
 
 ### Requests
 
@@ -979,7 +979,7 @@ Roles: IT Specialist
 
 ### Today
 
-On this page you see your support work with approaching deadlines, the unit mailbox, the queue summary and the account recovery requests you sent for approval. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records.
+On this page you see your support work with approaching deadlines, the unit mailbox, the queue summary and the account recovery requests you sent for approval. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. The calendar, reviews, training to read and the transactions you sent for approval start collapsed with the record count in their heading; long lists show the first 10 records and the rest open with Show All. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records.
 
 ### Support Queue
 
@@ -1046,7 +1046,7 @@ Roles: Stakeholder Management Specialist
 
 ### Today
 
-On this page you see at a glance your work with approaching deadlines, records awaiting your action, actions you sent for approval and the registry summary. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records.
+On this page you see at a glance your work with approaching deadlines, records awaiting your action, actions you sent for approval and the registry summary. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. The calendar, reviews, training to read and the transactions you sent for approval start collapsed with the record count in their heading; long lists show the first 10 records and the rest open with Show All. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records.
 
 ### Application and Registration
 
@@ -1127,7 +1127,7 @@ Roles: Strategy and Stakeholder Relations Director
 
 ### Today
 
-On this page you see at a glance emergencies, reputational risk, your work with approaching deadlines, records awaiting your approval and action, reports sent for your review and your team's deadline status. The Your Next Step card at the top of the page shows the most urgent task expected from you; the boxes come in the order Urgent, Approval, Action, Deadline and Announcement, and an empty box is not shown. A task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with a count. If you have more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records.
+On this page you see at a glance emergencies, reputational risk, your work with approaching deadlines, records awaiting your approval and action, reports sent for your review and your team's deadline status. The Your Next Step card at the top of the page shows the most urgent task expected from you; the boxes come in the order Urgent, Approval, Action, Deadline and Announcement, and an empty box is not shown. The calendar, reviews, training to read and the transactions you sent for approval start collapsed with the record count in their heading; long lists show the first 10 records and the rest open with Show All. A task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with a count. If you have more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records.
 
 ### Approvals
 
@@ -1211,7 +1211,7 @@ Roles: Technical and Operations Director
 
 ### Today
 
-On this page you see at a glance emergencies, your work with approaching deadlines, records awaiting your approval and action, reports submitted for your review and your team's deadline status. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records.
+On this page you see at a glance emergencies, your work with approaching deadlines, records awaiting your approval and action, reports submitted for your review and your team's deadline status. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. The calendar, reviews, training to read and the transactions you sent for approval start collapsed with the record count in their heading; long lists show the first 10 records and the rest open with Show All. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records.
 
 ### Decisions
 
@@ -1268,7 +1268,7 @@ Roles: Quality Specialist
 
 ### Today
 
-On this page you see at a glance your inspections with approaching deadlines, your checkpoints, records awaiting your decision and the status of the work you sent. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records.
+On this page you see at a glance your inspections with approaching deadlines, your checkpoints, records awaiting your decision and the status of the work you sent. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. The calendar, reviews, training to read and the transactions you sent for approval start collapsed with the record count in their heading; long lists show the first 10 records and the rest open with Show All. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records.
 
 ### Inspection
 
@@ -1341,7 +1341,7 @@ Roles: Risk Specialist
 
 ### Today
 
-On this page you see at a glance emergencies, your work with approaching deadlines, work permit warnings and the day's OHS tasks. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records.
+On this page you see at a glance emergencies, your work with approaching deadlines, work permit warnings and the day's OHS tasks. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. The calendar, reviews, training to read and the transactions you sent for approval start collapsed with the record count in their heading; long lists show the first 10 records and the rest open with Show All. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records.
 
 ### Work Permit Tracking
 
@@ -1431,7 +1431,7 @@ Roles: Legal, Risk and Compliance Director
 
 ### Today
 
-On this page you see at a glance urgent quality, safety, data and seizure incidents, your decisions with approaching deadlines, records awaiting your approval and opinion, reports awaiting your review and your team's deadline status. The Your Next Step card at the top of the page shows the most urgent task expected from you; the boxes come in the order Urgent, Approval, Action, Deadline and Announcement, and an empty box is not shown. A task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with a count. If you have more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records.
+On this page you see at a glance urgent quality, safety, data and seizure incidents, your decisions with approaching deadlines, records awaiting your approval and opinion, reports awaiting your review and your team's deadline status. The Your Next Step card at the top of the page shows the most urgent task expected from you; the boxes come in the order Urgent, Approval, Action, Deadline and Announcement, and an empty box is not shown. The calendar, reviews, training to read and the transactions you sent for approval start collapsed with the record count in their heading; long lists show the first 10 records and the rest open with Show All. A task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with a count. If you have more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records.
 
 ### Decisions
 
@@ -1504,7 +1504,7 @@ Roles: Legal and Compliance Specialist
 
 ### Today
 
-On this page you see at a glance urgent data incidents, your work with approaching deadlines, applications and tasks assigned to you, returned records and work you submitted to the Director. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records.
+On this page you see at a glance urgent data incidents, your work with approaching deadlines, applications and tasks assigned to you, returned records and work you submitted to the Director. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. The calendar, reviews, training to read and the transactions you sent for approval start collapsed with the record count in their heading; long lists show the first 10 records and the rest open with Show All. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records.
 
 ### KVKK
 
@@ -1554,7 +1554,7 @@ Roles: Customer and Stakeholder Development Specialist
 
 ### Today
 
-On this page you see at a glance urgent incoming requests, your work with approaching deadlines, complaint, account and consent records awaiting your action and the unit mailbox. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records.
+On this page you see at a glance urgent incoming requests, your work with approaching deadlines, complaint, account and consent records awaiting your action and the unit mailbox. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. The calendar, reviews, training to read and the transactions you sent for approval start collapsed with the record count in their heading; long lists show the first 10 records and the rest open with Show All. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records.
 
 ### Requests
 

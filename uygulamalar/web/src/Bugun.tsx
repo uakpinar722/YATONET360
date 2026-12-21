@@ -31,7 +31,7 @@ import { OnayaGonder } from './Dugme';
 import { basHarfBuyuk, kodsuz } from './Yazim';
 import { dugmeRenk } from './dugmeRenk';
 import { Katilimcilar } from './Katilimcilar';
-import { OturumBaglami, SiradakiAdim, bolumeGit, mfMakami, sayfayaGit, useIlkOn } from './SiradakiAdim';
+import { IlkOn, KapaliBolum, OturumBaglami, SiradakiAdim, bolumeGit, mfMakami, sayfayaGit, useIlkOn } from './SiradakiAdim';
 import { OrtakKararAyrinti, OrtakKararYolu, type OrtakDurum } from './OrtakKarar';
 import { asilIsSayfasi } from './menuKurgusu';
 export { Bos };
@@ -317,8 +317,9 @@ function KonumSeridi() {
   const [p, setP] = useState<{ tarih: string; konum: string; tatil?: string | null }[]>([]);
   useEffect(() => { void istek<{ tarih: string; konum: string; tatil?: string | null }[]>('/konum-plani/ben').then(setP).catch(() => setP([])); }, []);
   const gunler = Array.from({ length: 7 }, (_, i) => new Date(Date.now() + i * 86_400_000));
+  if (!p.length) return null; // EKS-2 (CEO 19.12.2026): boş kutu görünmez; planı girilmemiş kişide yedi gün tire yazan şerit gösterilmez
   // CEO 11.12.2026: bugün, hafta sonu / resmî tatil ve diğer günler ayrı renkte.
-  return (
+  return (<><Bolum b="Planlanan Konumum · 7 Gün" />
     <div className="konum7">{gunler.map((g, i) => {
       const x = p.find((z) => z.tarih === g.toLocaleDateString('sv-SE', { timeZone: TZ }));
       const haftaSonu = ['Sat', 'Sun'].includes(g.toLocaleDateString('en-US', { weekday: 'short', timeZone: TZ }));
@@ -328,7 +329,7 @@ function KonumSeridi() {
         <span>{g.toLocaleDateString('tr-TR', { weekday: 'short', timeZone: TZ })}</span>
         <i>{x?.konum || '—'}</i>
         {x?.tatil && <small className="k7-tatil-ad">{x.tatil}</small>}
-      </div>; })}</div>
+      </div>; })}</div></>
   );
 }
 
@@ -358,7 +359,8 @@ export const aciliyetSirasi = (l: Kart[]) => [...l].sort((a, b) => Number(Boolea
  */
 export function KayitGrubu<T>({ ad, l, ciz, kimlik, ek, acik = false }: { ad: string; l: T[]; ciz: (x: T) => ReactNode; kimlik?: (x: T) => string; ek?: ReactNode; acik?: boolean }) {
   const [ac, setAc] = useState(acik); const [tum, setTum] = useState(false);
-  useEffect(() => { if (acik) setAc(true); }, [acik]);
+  // GMY Bugün sadeleştirme (CEO 21.12.2026): grup, Sıradaki Adımınız kartı değişince onu izler. Sayfa açılırken acil kutular yüklenmeden seçilen ilk kart grubunu açık bırakıyordu; kart başka kutuya geçince grup kapanır (EKS-2b: yalnız gösterilen işin grubu açık).
+  useEffect(() => { setAc(acik); }, [acik]);
   useEffect(() => {
     if (!kimlik) return undefined;
     const f = (e: Event) => { const id = (e as CustomEvent<string>).detail; if (l.some((x) => kimlik(x) === id)) { setAc(true); setTum(true); } };
@@ -621,7 +623,7 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
       </section>}
 
       {!aranan && <>
-      {lgm && <div id="bugun-egitim"><OkunacakEgitimler varsa={bildir('egitim')} /></div>}{/* CEO 14.12.2026: zorunlu eğitimler; EKS-2: Sıradaki Adımınız kartı da yönlendirir */}
+      {lgm && <OkunacakEgitimler varsa={bildir('egitim')} ac={sirada?.hedef === 'bugun-egitim'} />}{/* CEO 14.12.2026: zorunlu eğitimler; EKS-2: Sıradaki Adımınız kartı da yönlendirir. GMY Bugün sadeleştirme (CEO 21.12.2026): kapalı, başlıkta ders ve zorunlu sayısı; Sıradaki Adımınız eğitimi gösteriyorsa açık */}
       {!diger && <RollerKutusu roller={ben.roller} />}{/* ROL-1; CEO 11.12.2026: asıl, vekil ve ikiz görev başlıklı tek kutu */}
       {veri.vekaletler.map((v) => (
         <div key={v.kimlik} className="ozet kart-sol">
@@ -652,16 +654,17 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
           <div className="tpl-alt"><span /><Katilimcilar toplanti={t.kimlik} sayi={t.katilimci} /></div>
           {t.kapanis_bekliyor && <div className="dugmeler"><button type="button" className="btn2 kucuk git" onClick={() => window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'toplanti' }))}>Tutanağı Gir ve Kapat</button></div>}
         </div>)}</>}
-      {lgm && (<><Bolum b="Planlanan Konumum · 7 Gün" /><KonumSeridi /></>)}
+      {lgm && <KonumSeridi />}
       </>}
-      {gonderilmisT.length > 0 && <><Bolum b="Onaya Gönderilmiş İşlemlerim" />
+      {/* GMY Bugün sadeleştirme (CEO 21.12.2026): izleme bölümü, sizden işlem beklemez; kapalı başlar, başlıkta kayıt sayısı */}
+      {gonderilmisT.length > 0 && <KapaliBolum b="Onaya Gönderilmiş İşlemlerim" sayi={`${gonderilmisT.length} Kayıt`}>
         <KartGruplari l={gonderilmisT} ciz={(k) => (
           <div key={k.kimlik} className="ozet kart-sol">
             <div className="ust2"><b>{kartBaslik(k.baslik)}</b><Rozet s="sari" c={`${k.makam ?? 'Onay Makamı'} Kontrolünde`} /></div>
             <OnayYolu k={k} />
             <div className="dugmeler"><KayitDugmesi k={k} /></div>
           </div>
-        )} /></>}
+        )} /></KapaliBolum>}
     </>
   );
 }
@@ -1451,20 +1454,24 @@ function HaftaVeGecmis({ veri, gizle }: { veri: BugunVeri; gizle?: Set<string> }
   const gun = (z: string) => new Date(z).toLocaleDateString('sv-SE', { timeZone: TZ });
   const bugunG = gun(new Date().toISOString()); const yarinG = gun(new Date(Date.now() + 86_400_000).toISOString());
   const etiket = (g: string) => g === bugunG ? 'Bugün' : g === yarinG ? 'Yarın' : new Date(`${g}T12:00:00Z`).toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', weekday: 'long', timeZone: 'UTC' });
-  const gunler = [...new Set((veri.takvim ?? []).map((x) => gun(x.zaman)))];
+  // GMY Bugün sadeleştirme (CEO 21.12.2026, EKS6-T5): Planlı İşler, takvim satırları ve tamamlananlarda ilk 10 kayıt, kalanı Tümünü Göster (n).
+  const pl = useIlkOn(planli); const tk = useIlkOn(veri.takvim); const tm = useIlkOn(veri.tamamlanan);
+  const gunler = [...new Set(tk.gorunen.map((x) => gun(x.zaman)))];
+  const takvim = veri.takvim ?? []; const bugunN = takvim.filter((x) => gun(x.zaman) === bugunG).length;
   return <>
     {/* EKS-2 (CEO 19.12.2026): boş kutu görünmez */}
     {planli.length > 0 && <Bolum b="Planlı İşler" />}
-    {planli.map((k) => <div key={`p-${k.kimlik}`} className="ozet kart-sol"><KartUst k={k} /></div>)}
-    {gunler.length > 0 && <Bolum b="Takvim · 7 Gün" />}
+    {pl.gorunen.map((k) => <div key={`p-${k.kimlik}`} className="ozet kart-sol"><KartUst k={k} /></div>)}{pl.tumu}
+    {/* GMY Bugün sadeleştirme (CEO 21.12.2026): takvim satırları yukarıdaki iş kartlarının ve toplantıların tarih görünümüdür; kutu kapalı başlar, başlıkta kayıt ve bugünkü kayıt sayısı yazar. */}
+    {takvim.length > 0 && <KapaliBolum b="Takvim · 7 Gün" sayi={`${takvim.length} Kayıt`} ek={bugunN > 0 && <em className="rozet sari">Bugün {bugunN}</em>}>
     {gunler.map((g) => <div key={g} className="ozet kart-sol"><b>{etiket(g)}</b>
-      <div className="takvim-liste">{(veri.takvim ?? []).filter((x) => gun(x.zaman) === g).map((x, i) => <div key={i} className="tk-satir">{/* CEO 11.12.2026: saat · tür etiketi · başlık */}
+      <div className="takvim-liste">{tk.gorunen.filter((x) => gun(x.zaman) === g).map((x, i) => <div key={i} className="tk-satir">{/* CEO 11.12.2026: saat · tür etiketi · başlık */}
         <span className="tk-saat">{new Date(x.zaman).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: TZ })}</span><span className="tk-tur">{kartBaslik(x.tur)}</span><span className="tk-baslik">{(() => { const m = /^(Günlük|Haftalık|Aylık|Üç Aylık|Altı Aylık|Yıllık|Sezonluk) · (.+)$/.exec(x.baslik); // CEO 14.12.2026: dönem ifadesi rozette
           return m ? <><em className="rozet donem">{m[1]}</em> {kartBaslik(m[2]!)}</> : kartBaslik(x.baslik); })()}</span>
         {/* CEO 14.12.2026: takvim satırından ilgili yere: süreli iş kendi kartına (işlem düğmeleriyle), toplantı Toplantılar sayfasına */}
-        {(x.kart || x.toplanti) && <button type="button" className="btn2 kucuk git tk-git" onClick={() => x.toplanti ? window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'toplanti' })) : kartiGoster(x.kart!)}>{x.toplanti ? 'Toplantıya Git' : 'İşe Git'}</button>}</div>)}</div></div>)}
-    {(veri.tamamlanan ?? []).length > 0 && <Bolum b="Son 72 Saatte Tamamlananlar" />}
-    {(veri.tamamlanan ?? []).map((k) => <div key={`t-${k.kimlik}`} className="ozet kart-sol"><div className="ust2"><b>{k.baslik}</b><Rozet s="gri" c={k.durum} /></div><ParcaliSatir metin={`${yz(k.tur)} · ${yz(sonYazi(k.kapanma_zamani))}`} /></div>)}
+        {(x.kart || x.toplanti) && <button type="button" className="btn2 kucuk git tk-git" onClick={() => x.toplanti ? window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'toplanti' })) : kartiGoster(x.kart!)}>{x.toplanti ? 'Toplantıya Git' : 'İşe Git'}</button>}</div>)}</div></div>)}{tk.tumu}</KapaliBolum>}
+    {(veri.tamamlanan ?? []).length > 0 && <KapaliBolum b="Son 72 Saatte Tamamlananlar" sayi={`${veri.tamamlanan!.length} Kayıt`}>
+    {tm.gorunen.map((k) => <div key={`t-${k.kimlik}`} className="ozet kart-sol"><div className="ust2"><b>{k.baslik}</b><Rozet s="gri" c={k.durum} /></div><ParcaliSatir metin={`${yz(k.tur)} · ${yz(sonYazi(k.kapanma_zamani))}`} /></div>)}{tm.tumu}</KapaliBolum>}
   </>;
 }
 
@@ -1568,7 +1575,7 @@ export function Bildirimler({ yenile }: { yenile: () => void }) {
  * CEO 14.12.2026: okunmamış zorunlu ders ve kendi rol oryantasyonu Bugün sayfasının en üstünde. Dersler sonradan yayımlanınca mevcut hesabı
  * kilitlemez (YG-1396); bu bölüm okunana kadar görünür kalır. "Derse Git" Eğitim ve Akademi sayfasında dersi açar.
  */
-function OkunacakEgitimler({ varsa }: { varsa?: (n: number) => void }) {
+function OkunacakEgitimler({ varsa, ac = false }: { varsa?: (n: number) => void; ac?: boolean }) {
   const [l, setL] = useState<{ kimlik: string; ad: string; tur: string; surum: number; degisiklik_notu: string | null; beyan: boolean }[] | null>(null);
   useBildir(l?.length ?? 0, varsa);
   useEffect(() => { void istek<{ dersler: NonNullable<typeof l> }>('/akademi').then((v) => setL(v.dersler.filter((d) => !d.beyan && ['Zorunlu', 'Oryantasyon', 'Rol Müfredatı'].includes(d.tur)))).catch(() => setL(null)); }, []);
@@ -1577,12 +1584,13 @@ function OkunacakEgitimler({ varsa }: { varsa?: (n: number) => void }) {
     window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'egitim' }));
     let n = 0; const t = window.setInterval(() => { const el = document.getElementById(`ders-${id}`) as HTMLDetailsElement | null; if (el) { el.open = true; el.scrollIntoView({ behavior: 'smooth', block: 'start' }); window.clearInterval(t); } else if (++n > 40) window.clearInterval(t); }, 150);
   };
-  return <><Bolum b="Okumanız Gereken Eğitimler" />
+  const zorunlu = l.filter((d) => d.tur === 'Zorunlu').length;
+  return <KapaliBolum b="Okumanız Gereken Eğitimler" id="bugun-egitim" ac={ac} uyari sayi={`${l.length} Ders`} ek={zorunlu > 0 && <em className="rozet kirmizi">{zorunlu} Zorunlu</em>}>
     <div className="ozet kart-sol acil-kart">
       <div className="tablo"><STablo className="kartli"><thead><tr><th>Ders</th><th className="sut-dar">Tür</th><th className="sut-dar">Sürüm</th><th className="sut-dar" /></tr></thead>
-        <tbody>{l.map((d) => <tr key={d.kimlik}><td data-ad="Ders"><b>{d.ad}</b>{d.degisiklik_notu && <div className="not">Güncelleme Notu: {d.degisiklik_notu}</div>}</td>
+        <tbody><IlkOn l={l} sutun={4} ciz={(d) => <tr key={d.kimlik}><td data-ad="Ders"><b>{d.ad}</b>{d.degisiklik_notu && <div className="not">Güncelleme Notu: {d.degisiklik_notu}</div>}</td>
           <td data-ad="Tür" className="sut-dar"><em className={`rozet ${d.tur === 'Zorunlu' ? 'kirmizi' : 'mavi'}`}>{d.tur}</em></td><td data-ad="Sürüm" className="sut-dar">{d.surum}</td>
-          <td className="sut-dar"><button type="button" className="btn2 kucuk git" onClick={() => git(d.kimlik)}>Derse Git</button></td></tr>)}</tbody></STablo></div></div></>;
+          <td className="sut-dar"><button type="button" className="btn2 kucuk git" onClick={() => git(d.kimlik)}>Derse Git</button></td></tr>} /></tbody></STablo></div></div></KapaliBolum>;
 }
 
 /** CEO 18.12.2026: CEO'nun toplantıları, kapanış bekleyen başkanlıkları ve onay dışı işleri; CEO Asistanı takip eder ve hatırlatır (salt okunur). */

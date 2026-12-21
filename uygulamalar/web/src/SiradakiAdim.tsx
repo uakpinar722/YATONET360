@@ -35,6 +35,21 @@ export function IlkOn<T>({ l, ciz, sutun }: { l: readonly T[]; ciz: (x: T) => Re
   return <>{gorunen.map(ciz)}{tumu && <tr><td colSpan={sutun}>{tumu}</td></tr>}</>;
 }
 
+/**
+ * GMY Bugün sadeleştirme (CEO 21.12.2026; EKS-2b/EKS-3 kapalı bölüm kuralı): Bugün sayfasında kendisi iş kartı olmayan bilgi bölümü kapalı başlar,
+ * başlığında kayıt sayısı (ve varsa gecikmiş/zorunlu rozeti) yazar; böylece bekleyen bir şey sayısız gizlenmez. İçerik kapalıyken de sayfadadır;
+ * bildirimden veya takvimden bir karta gidilince (kartiGoster) kart bulunur ve bölüm kendiliğinden açılır.
+ * ac verilirse açık başlar (Sıradaki Adımınız bu bölümü gösteriyorsa). Başlık anahtarı data-bolum'dadır; bolumAc ve ekran turu bölümü bulur ve açar.
+ */
+export function KapaliBolum({ b, sayi, ek, ac = false, id, uyari = false, children }: { b: string; sayi: string; ek?: ReactNode; ac?: boolean; id?: string; uyari?: boolean; children: ReactNode }) {
+  const [acik, setAcik] = useState(ac);
+  useEffect(() => { if (ac) setAcik(true); }, [ac]);
+  return <details className={`katla bugun-katla${uyari ? ' bekleyenli' : ''}`} id={id} open={acik} onToggle={(e) => setAcik(e.currentTarget.open)}>
+    <summary data-bolum={b}><span className="kt-ad">{b}</span><em className="rozet gri">{sayi}</em>{ek}</summary>
+    <Talimat b={b} />{children}
+  </details>;
+}
+
 /** Sayfa içindeki bölüme kaydırır (Sıradaki Adım düğmesi listedeki işe götürür). */
 export const bolumeGit = (id: string) => { const e = document.getElementById(id); if (e) { e.scrollIntoView({ behavior: 'smooth', block: 'start' }); if (e instanceof HTMLDetailsElement) e.open = true; } };
 /** Menüdeki başka sayfaya geçer (Panel "sayfa-git" olayını dinler). */

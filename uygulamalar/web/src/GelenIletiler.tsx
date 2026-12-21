@@ -4,6 +4,7 @@ import { PostaSatiri, type GelenPosta } from './PostaKutulari';
 import { Bolum } from './BolumAciklama';
 import { Oncelik } from './Dosya';
 import { tarihSaat } from './bicim';
+import { useIlkOn } from './SiradakiAdim';
 
 type Oneri = { kimlik: string; dosyaNo: string };
 type Ileti = { kimlik: string; gonderen: string; gonderen_turu: string; icerik_turu: string; metin: string | null; konum: string | null; medya_adi: string | null; alinma_zamani: string; oncelik: string; kritik_sozcuk: string | null; durum: string; aktarim_son_zamani: string; otomatik_yanit: string | null; oneriler: Oneri[]; gecikti: boolean };
@@ -25,11 +26,13 @@ export function GelenIletiler() {
   };
   useEffect(yk, []);
   const wa = l ?? [];
-  if (wa.length + ep.length === 0) return null;
   const kritik = (x: { oncelik: string }) => x.oncelik === 'Kritik';
   const sayi: Record<Filtre, number> = { 'Tümü': wa.length + ep.length, 'Kritik': wa.filter(kritik).length + ep.filter(kritik).length, 'Süresi Geçen': wa.filter((x) => x.gecikti).length + ep.filter((x) => x.gecikti).length, 'WhatsApp': wa.length, 'E-posta': ep.length };
   const waGoster = wa.filter((x) => f === 'Tümü' || f === 'WhatsApp' || (f === 'Kritik' && kritik(x)) || (f === 'Süresi Geçen' && x.gecikti));
   const epGoster = ep.filter((x) => f === 'Tümü' || f === 'E-posta' || (f === 'Kritik' && kritik(x)) || (f === 'Süresi Geçen' && x.gecikti));
+  // GMY Bugün sadeleştirme (CEO 21.12.2026, EKS6-T5): ilk 10 ileti (kritik ve süresi yaklaşan önce; sunucu sırası), kalanı Tümünü Göster (n). Filtre sayıları tüm listeyi sayar.
+  const { gorunen, tumu } = useIlkOn<{ wa?: Ileti; ep?: GelenPosta }>([...waGoster.map((x) => ({ wa: x })), ...epGoster.map((x) => ({ ep: x }))]);
+  if (wa.length + ep.length === 0) return null;
   const aktar = (id: string, g: { dosya?: string; dosyaNo?: string }) => void istek<{ sureAsimi: boolean }>(`/gelen-ileti/${id}/aktar`, g).then((r) => { setM(r.sureAsimi ? 'İleti dosyaya aktarıldı (aktarım süresi geçmişti).' : 'İleti dosyaya aktarıldı.'); yk(); }).catch((e) => setM(e.message));
   // YG-108: Talimat Kaydı gelen kutusundan; ileti dosyaya aktarılır ve özgün metniyle talimat kaydı açılır.
   const talimat = (x: Ileti, dosya: string) => void istek<{ dosya: string }>(`/gelen-ileti/${x.kimlik}/aktar`, { dosya })
@@ -40,7 +43,7 @@ export function GelenIletiler() {
       <Bolum b="Gelen Kutusu" ad={`Gelen Kutusu · ${sayi['Tümü']}`} />
       <div className="dugmeler">{(Object.keys(sayi) as Filtre[]).map((k) => <button key={k} type="button" className={`btn2 kucuk${f === k ? ' secili' : ''}`} aria-pressed={f === k} onClick={() => setF(k)}>{k} ({sayi[k]})</button>)}</div>
       {m && <div className="not" role="status">{m}</div>}
-      {waGoster.map((x) => (
+      {gorunen.flatMap((g) => (g.wa ? [g.wa] : [])).map((x) => (
         <div key={x.kimlik} className={`kart${x.oncelik === 'Kritik' ? ' kritik' : ''}`}>
           <div className="not">WhatsApp · {zaman(x.alinma_zamani)} · +{x.gonderen} · {x.gonderen_turu} · <Oncelik o={x.oncelik} />{x.kritik_sozcuk ? ` · "${x.kritik_sozcuk}"` : ''} · {x.durum} · Aktarım son: {zaman(x.aktarim_son_zamani)}{x.gecikti ? ' · Süre geçti' : ''}</div>
           {x.durum === 'Dosya Sorusu' && <div><strong>Hangi dosya?</strong></div>}
@@ -51,7 +54,7 @@ export function GelenIletiler() {
           <button type="button" disabled={!no[x.kimlik]?.trim()} onClick={() => aktar(x.kimlik, { dosyaNo: no[x.kimlik] })}>Aktar</button>
         </div>
       ))}
-      {epGoster.map((x) => <PostaSatiri key={x.kimlik} x={x} yenile={yk} mesaj={setM} />)}
+      {gorunen.flatMap((g) => (g.ep ? [g.ep] : [])).map((x) => <PostaSatiri key={x.kimlik} x={x} yenile={yk} mesaj={setM} />)}{tumu}
     </div>
   );
 }
