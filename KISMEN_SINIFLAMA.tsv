@@ -586,3 +586,15 @@ YG-1562	DIS	-	Mobil uygulamada hasar bildirimi mobil derleme ve mağaza yayını
 YG-1307	DIS	-	Muhasebe, e-fatura ve banka hazır sistemlerinin seçimi ve bağlantısı bekleniyor.	-	L
 YG-1323	DIS	-	Banka ve POS sağlayıcısı seçimi ve entegrasyonu bekleniyor.	-	L
 YG-1330	DIS	-	WhatsApp Business Platform (Meta resmî API), kurumsal numara ve onaylı şablonlar bekleniyor.	-	L
+YG-1954	DIS	Microsoft 365 uygulama yetkisi (OAuth istemci kimliği) ile IMAP/SMTP veya Graph bağlantısı yazılır.	Kurumsal e-posta Microsoft 365 hesabı ve uygulama kaydı açılmadı.	-	M
+YG-2086	KOD	Yat sahibine gidecek Operasyon Sonuç Bilgilendirmesi nüshası (yat tarafına uygun alanlarla) üretilir.	Dışa giden metin onaylı metin gerektirebilir.	-	S
+YG-2100	KOD	Gerçek geri yükleme kaydına kapanış onay kartı (Bilgi İşlem Uzmanı → Ticari İşler Direktörü) ve bakım duyurusu yayımlama yetkisi eklenir.	-	-	S
+YG-2456	KOD	Masraf son teslim, onay ve ödeme günleri pazar veya resmî tatile denk gelirse sonraki iş gününe kaydırılır.	-	-	S
+YG-3010	KOD	İngilizcesi boş arayüz metinlerine terim kuralına uygun İngilizce yazılır; hukuki işaretliler CEO onayına gider.	Hukuki işaretli metinlerin İngilizcesi CEO onayı ister.	-	M
+YG-3042	KOD	API dokümanı, VARSAYIMLAR, KALAN ve KISMEN dosyaları, altyapı betikleri, eğitim senaryoları ve katalog metinlerinde R00 rol adları R01 adlarına çevrilir.	KVKK-03 yeni sürümü CEO onayı ister.	-	M
+YG-3045	KOD	Personel kartına iş e-postası alanı ve kurumsal e-posta hesabı–kişi atama geçmişi tablosu, ekranı ve devir öncesi arşiv teyidi eklenir.	Gerçek hesapların açılışı e-posta sağlayıcısına bağlı; kayıt tarafı beklemeden yazılabilir.	-	M
+YG-3048	KOD	/firma/:id/statu ağa kabul ve ret için tamamen kapatılır; testlerin firma kurulumu kart akışına çevrilir.	-	-	M
+YG-3064	KOD	Ders ve senaryo metinleri yeni ekran adlarıyla güncellenir (EGT-1 gereği CEO ön onaylı içerik).	CEO kararıyla bir sonraki ders güncellemesine bırakıldı (EKS12-T5).	-	S
+YG-3065	KOD	GMYB-T1…T15 uygulanır, dal testlerle main'e alınır.	-	-	M
+YG-3066	KOD	Eğitim bölümü kapalı ve sayılı başlar; Sıradaki Adımınız eğitimi gösterince açılır.	-	-	S
+YG-3082	KOD	Gerçek kişi serbest meslek ödemesinde stopaj parametreden hesaplanır, ödeme ve muhasebe görevine yazılır.	-	-	S
