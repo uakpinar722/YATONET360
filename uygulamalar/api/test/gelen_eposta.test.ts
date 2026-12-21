@@ -3,7 +3,7 @@ import { aktarilmamisEpostaUyar, epostaEsitle, gelenEpostaIsle, guvenlikOlayi, t
 import { smtpGondericisi } from '../src/sms.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', tod: 'Teknik ve Operasyon Direktörü', bim: 'Bilgi İşlem Uzmanı', fym: 'Strateji ve Paydaş İlişkileri Direktörü', mpm: 'Müşteri ve Paydaş Gelişim Uzmanı', ikm: 'İnsan Kaynakları Uzmanı' };
+const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', tod: 'Teknik ve Operasyon Direktörü', bim: 'Bilgi İşlem Uzmanı', fym: 'Strateji ve Paydaş İlişkileri Direktörü', mpm: 'Müşteri ve Paydaş Gelişim Uzmanı', ikm: 'İnsan Kaynakları Uzmanı', tdu: 'Tedarik Uzmanı' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test129', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });
@@ -112,6 +112,23 @@ describe('Kurumsal e-posta kutuları (YG-1538, YG-568, YG-1508, YG-1668, YG-1579
     const once = (await o.sup.query(`SELECT count(*)::int n FROM bildirim WHERE olay_anahtari = $1`, [`eposta-aktarim-gecikti:${r.kimlik}`])).rows[0].n;
     await aktarilmamisEpostaUyar(o.db);
     expect((await o.sup.query(`SELECT count(*)::int n FROM bildirim WHERE olay_anahtari = $1`, [`eposta-aktarim-gecikti:${r.kimlik}`])).rows[0].n).toBe(once);
+  });
+
+  // SNR-K3 (CEO 21.12.2026): tedarik@ kutusunu Tedarik Uzmanı izler ve sorumludur; Teknik ve Operasyon Direktörü de görür.
+  it('tedarik@ kutusunun sorumlusu Tedarik Uzmanıdır; Teknik ve Operasyon Direktörü salt okunur görür, gecikme uyarısı Tedarik Uzmanına gider (SNR-K3)', async () => {
+    const r = await isle(ep({ kutu: 'tedarik', konu: 'Tedarikçi gecikmesi' }), new Date());
+    const tdu = await o.gir('tdu'); const tod = await o.gir('tod');
+    const u = ((await o.ist('GET', '/api/eposta-kutulari', tdu)).json() as { kod: string; tam: boolean; yonetici: boolean; roller: string[] }[]).find((x) => x.kod === 'tedarik');
+    expect(u).toMatchObject({ tam: true, yonetici: true, roller: ['Tedarik Uzmanı'] });
+    const d = ((await o.ist('GET', '/api/eposta-kutulari', tod)).json() as { kod: string; tam: boolean; yonetici: boolean; roller: string[] }[]).find((x) => x.kod === 'tedarik');
+    expect(d).toMatchObject({ tam: false, yonetici: false, roller: ['Teknik ve Operasyon Direktörü'] });
+    expect((await o.ist('GET', '/api/eposta-kutusu/tedarik', tdu)).json().map((x: { kimlik: string }) => x.kimlik)).toContain(r.kimlik);
+    expect((await o.ist('GET', '/api/eposta-kutusu/tedarik?cevapsiz=1', tdu)).json().map((x: { kimlik: string }) => x.kimlik)).toContain(r.kimlik);
+    expect((await o.ist('GET', '/api/eposta-kutusu/tedarik?cevapsiz=1', tod)).statusCode).not.toBe(200);
+    const g = await isle(ep({ kutu: 'tedarik', konu: 'Eski tedarik e-postası', zaman: new Date(Date.now() - 3 * 86_400_000) }), new Date());
+    await aktarilmamisEpostaUyar(o.db);
+    const al = (await o.sup.query(`SELECT kullanici_ref FROM bildirim WHERE olay_anahtari = $1`, [`eposta-aktarim-gecikti:${g.kimlik}`])).rows.map((x) => x.kullanici_ref);
+    expect(al).toContain(o.K.tdu); expect(al).not.toContain(o.K.tod);
   });
 
   it('SMTP göndericisi otomatik e-postayı operasyon@ adresinden gönderir ve yanıt adresi operasyon@ olur; bağlantı bilgisi yoksa kurulmaz', async () => {
