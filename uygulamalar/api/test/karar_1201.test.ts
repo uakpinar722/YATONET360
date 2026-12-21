@@ -481,7 +481,8 @@ describe('YG-1123: Alan Sözlüğü – şema eşlemesi', () => {
 describe('YG-628, YG-1397: rol kılavuzu ve hızlı başvuru kartı', () => {
   it('onaylı ekran verisi tam; kullanıcı kendi rolünün kartını alır; içerik yöneticisi tüm ekranları seçebilir; ekranı olmayan rol bildirilir', async () => {
     const { ekranYardimlari } = await import('../src/yardim.js');
-    const e = ekranYardimlari(); expect(e.length).toBe(54);
+    const e = ekranYardimlari(); expect(e.length).toBe(28); // EKS11-K2 (CEO 21.12.2026): R01 sonrası her rolün tek kartı vardır
+    { const say = new Map<string, number>(); for (const x of e) for (const r of x.roller) say.set(r, (say.get(r) ?? 0) + 1); expect([...say].filter(([r, n]) => n > 1 && !['Müşteri Portal Kullanıcısı', 'Sigorta Şirketi Kullanıcısı'].includes(r))).toEqual([]); }
     const roller = new Set((await o.sup.query(`SELECT rol_adi FROM rol`)).rows.map((r) => r.rol_adi));
     for (const x of e) {
       for (const r of x.roller) expect(roller.has(r), `${x.ekran} → ${r}`).toBe(true);
@@ -489,12 +490,12 @@ describe('YG-628, YG-1397: rol kılavuzu ve hızlı başvuru kartı', () => {
       for (const s of x.sekmeler) { expect(s.ad, `${x.ekran} ${s.kod}`).toBeTruthy(); expect(s.aciklama, `${x.ekran} ${s.kod}`).toMatch(/^Bu sayfada/); }
     }
     const ts = (await o.ist('GET', '/api/yardim/rol-karti', await o.gir('ts'))).json();
-    expect(ts.kartlar.map((k: { ekran: string }) => k.ekran)).toEqual(['A22', 'A24', 'A25', 'A26']); expect(ts.ekranlar).toEqual([]); // R01: Muhasebe ve Finans kademelerinin ekranları Uzmanda birleşti (ekran sadeleştirme ayrı iştir)
+    expect(ts.kartlar.map((k: { ekran: string }) => k.ekran)).toEqual(['A22']); expect(ts.ekranlar).toEqual([]); // EKS11-K2: Muhasebe ve Finans Uzmanının tek kartı
     expect(Object.keys(ts.kartlar[0].dugmeler).length).toBeGreaterThan(0);
     const cg = (await o.ist('GET', '/api/yardim/rol-karti', await o.gir('cg'))).json();
     expect(cg.kartlar).toEqual([]); expect(cg.rolsuz).toContain('CEO');
     const bim = await o.gir('bim');
-    expect((await o.ist('GET', '/api/yardim/rol-karti', bim)).json().ekranlar.length).toBe(54);
-    expect((await o.ist('GET', '/api/yardim/rol-karti?ekran=A37', bim)).json().kartlar[0].ad).toBe('Paydaş Yönetimi Uzmanı');
+    expect((await o.ist('GET', '/api/yardim/rol-karti', bim)).json().ekranlar.length).toBe(28);
+    expect((await o.ist('GET', '/api/yardim/rol-karti?ekran=A36', bim)).json().kartlar[0].ad).toBe('Paydaş Yönetimi Uzmanı');
   });
 });

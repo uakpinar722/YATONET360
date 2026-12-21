@@ -55,9 +55,7 @@ Doğrulama kodu almak için cep telefonu numaranızı giriniz.	Enter your mobile
 Durum	Status	H
 Düzeltme Hedef Tarihi	Correction Target Date	H
 E-Posta	E-mail	H
-E-Posta Değiştir	Change E-mail	H
 E-posta	E-mail	H
-Ek Test (gerekiyorsa)	Additional Test (if required)	H
 Ekip Kartı Oluştur	Create Team Card	H
 Ekran Görüntüsü (isteğe bağlı)	Screenshot (optional)	H
 Ekran veya İşlem	Screen or Operation	H
@@ -78,7 +76,6 @@ Firma Sicili	Company Register	H
 Firmaya Sor (WhatsApp)	Ask the Company (WhatsApp)	H
 Fiyat Kartelası	Price List	H
 Fotoğraf	Photo	H
-Fotoğraf (isteğe bağlı)	Photo (optional)	H
 Garanti Talebi	Warranty Request	H
 Garanti Talebi Gönder	Send Warranty Request	H
 Gecikme Bildirimi	Delay Notification	H
@@ -98,8 +95,6 @@ Gün	Day	H
 Günlük Kayıt	Daily Log	H
 Günü Kapat	Close the Day	H
 Hakediş bulunmamaktadır.	There are no progress payments.	H
-Hasar Bildir	Report Damage	H
-Hasar Bildirimi	Damage Notification	H
 Hasar Dosya Numarası	Claim File Number	H
 Hedef Tarih	Target Date	H
 Henüz kapanan iş emri bulunmamaktadır.	No work orders have been closed yet.	H
@@ -121,7 +116,6 @@ Kalem	Item	H
 Kapatma Nedeni	Reason for Closing	H
 Kapatılmamış Günlük Kayıtlar	Unclosed Daily Logs	H
 Kapsadığı Yatlar (Virgülle)	Yachts Covered (comma-separated)	H
-Kapsam Satırı (fiyat teklife geçer)	Scope Line (price is carried to the quotation)	H
 Karne Parametreleri	Scorecard Parameters	H
 Kart bulunamadı.	Card not found.	H
 Kaydı Sakla	Keep the Record	H
@@ -200,7 +194,6 @@ Sorumlu	Responsible	H
 Sorun Sürüyor	Problem Persists	H
 Sorunu Kısaca Yazınız	Briefly Describe the Problem	H
 Sökülen Parçalar	Removed Parts	H
-Sözleşme Süreleri	Contract Periods	E	Contract Periods
 Takvimde iş bulunmamaktadır.	There are no jobs in the calendar.	H
 Takyidat	Encumbrances	E	Encumbrances
 Talebi Gönder	Send Request	H
@@ -212,7 +205,6 @@ Tamamlanan dosyanız bulunmamaktadır.	You have no completed files.	H
 Taşıyıcı	Carrier	H
 Tedarikçi	Supplier	H
 Tedarikçi Teklif Talepleri	Supplier Requests for Quotation	H
-Tedarikçi Ödemeleri	Supplier Payments	H
 Teklif	Quotation	H
 Teklif Karşılaştırma	Quotation Comparison	H
 Teklif Talebi Gönder	Send Request for Quotation	H
@@ -223,7 +215,6 @@ Telefon	Phone	H
 Tesis	Facility	H
 Tesis Kuralları ve Tarife	Facility Rules and Tariff	H
 Tesis İzin No	Facility Permit No	H
-Tesis İzin Numarası	Facility Permit Number	H
 Tesis İşlemleri	Facility Operations	H
 Tesise Talep Gönder	Send Request to Facility	H
 Teslim	Delivery	H
@@ -242,7 +233,6 @@ Tür	Type	H
 Uygunsuzluklar	Nonconformities	H
 Vazgeç	Cancel	H
 Vekâlet	Delegation	H
-Yaklaşan Sevkiyatlar	Upcoming Shipments	H
 Yanıt Bekleyenler	Awaiting Response	H
 Yanıt Son Zamanı	Response Deadline	H
 Yanıt ve Düzeltici Faaliyet	Response and Corrective Action	H
@@ -252,7 +242,6 @@ Yat	Yacht	H
 Yat Sahibine Göre Rolünüz	Your Role in Relation to the Yacht Owner	H
 Yat Sahibinin Adı Soyadı / Unvanı	Yacht Owner's Full Name / Company Name	H
 Yat Sahibinin Cep Telefonu	Yacht Owner's Mobile Phone	H
-Yat Sahibinin E-Postası	Yacht Owner's E-mail	H
 Yatlarım	My Yachts	H
 Yatın Adı	Yacht Name	H
 Yatın Bulunduğu Yer	Yacht Location	H
@@ -261,7 +250,6 @@ Yazışma Gir	Enter Correspondence	H
 Yazışma Özeti	Correspondence Summary	H
 Yazışmayı Kaydet	Save Correspondence	H
 Yeni Değer	New Value	H
-Yeni E-Posta	New E-mail	H
 Yeni Hedef Tarih	New Target Date	H
 Yeni IBAN	New IBAN	H
 Yeni Parola	New Password	H
@@ -294,7 +282,6 @@ Yükle	Upload	H
 Ürün	Product	H
 Üst Kademe Gerekçesi	Reason for Higher Level	H
 İSG Eğitimi Geçerlilik Bitişi	OHS Training Expiry Date	H
-İdari İşlemlerim	My Administrative Requests	H
 İlerleme Fotoğrafları, Videoları ve Belgeleri	Progress Photos, Videos and Documents	H
 İlerleme Raporu (PDF)	Progress Report (PDF)	H
 İlk Kullanım Turunu Yeniden Başlat	Restart the First-Use Tour	H
@@ -343,28 +330,19 @@ Belge	Document	H
 Dosya No	File No	H
 Hasar Dosya No	Claim File No	H
 · {} · {} Gün	· {} · {} Days	
-· {} → {} kopuk: {}	· {} → {} broken: {}	
 · {} bağlı kayıt	· {} linked records	
-· {} bağsız	· {} unlinked	
 · {} bekleyen	· {} pending	
-· {} boş	· {} empty	
 · {} cm	· {} cm	
-· {} deneme	· {} attempts	
 · {} denetim önerilen firma	· {} firms recommended for audit	
 · {} düzeltme	· {} corrections	
 · {} Gün	· {} Days	
 · {} gün gecikme	· {} days overdue	
 · {} gün gecikmede	· {} days overdue	
-· {} gün gecikti	· {} days late	
-· {} gün kaldı	· {} days left	
-· {} ilişkili bulgu	· {} related findings	
 · {} incelemesi bekliyor	· {} awaiting review	
 · {} izinsiz geçiş türü	· {} unauthorised transition types	
 · {} kademeli düşüş	· {} gradual decline	
-· {} karar bekliyor	· {} awaiting decision	
 · {} kayıt	· {} records	
 · {} kez ertelendi: {}	· postponed {} times: {}	
-· {} kez yeniden çalıştırıldı	· rerun {} times	
 · {} km	· {} km	
 · {} Namına	· On Behalf of {}	
 · {} özel nitelikli	· {} special category	
@@ -373,69 +351,34 @@ Hasar Dosya No	Claim File No	H
 · {} süre uyarısı	· {} deadline warnings	
 · {} TL	· {} TL	
 · {} uyarı	· {} warnings	
-· Açık Olaylar: {}	· Open Incidents: {}	
-· Akış: {}	· Flow: {}	
-· Alt Sağlayıcılar: {}	· Sub-providers: {}	
 · Amaç: {}	· Purpose: {}	
 · Ana veri: {} {}	· Master data: {} {}	
-· Aşama: {}	· Stage: {}	
 · Bağlı Olduğu Belge: {}	· Linked Document: {}	
 · Bağlı Olduğu İş Emri: {}	· Linked Work Order: {}	
-· Bakım: {}	· Maintenance: {}	
-· Başarı Ölçütü: {}	· Success Criterion: {}	
 · Başlangıç: {}	· Start: {}	
-· Başvuru {}	· Application {}	
 · Bedel Türü: {}	· Charge Type: {}	
-· Beklemede: {}	· On Hold: {}	
-· Beklenen eylem: {}	· Expected action: {}	
 · Beklenen: {}	· Expected: {}	
-· Beklenmeyen biçim {}	· Unexpected format {}	
-· Beklenmeyen koşul: {}	· Unexpected condition: {}	
 · Beyan: {}	· Declaration: {}	
-· Bildirilen: {}	· Reported: {}	
-· bitiş {}	· ends {}	
 · Bitiş: {}	· End: {}	
 · BT Şartnamesi: {}	· IT Specification: {}	
 · Bulgu: {}	· Finding: {}	
-· CEO Notu: {}	· CEO Note: {}	
 · Çakışma: {}	· Conflict: {}	
-· Çıkar çatışması → yeniden atama: {}	· Conflict of interest → reassignment: {}	
-· Dahil: {}	· Included: {}	
-· Deneme: {}	· Trial: {}	
-· Denetçi: {}	· Auditor: {}	
 · Dış Firma: {}	· External Firm: {}	
-· Diğer Dosyaları: {}	· Other Files: {}	
-· Doğru sürüm: {}	· Correct version: {}	
-· Doğrulandı {}	· Verified {}	
-· Dosya: {}	· File: {}	
 · Dosyası Belirsiz {}	· File Unclear {}	
 · Duraklama: {} saat	· Pause: {} hours	
-· Eğitim ve Gelişim İhtiyacı: {}	· Training and Development Need: {}	
 · Ek Poliçe: {}	· Additional Policy: {}	
 · Eksik: {}	· Missing: {}	
 · En yakın yanıt: {}	· Nearest response: {}	
-· Engel: {}	· Obstacle: {}	
-· Eski: {}	· Old: {}	
-· Etkilenen kararlar: {}	· Affected decisions: {}	
 · ETTN {}	· ETTN {}	
-· Fark: {} · {}	· Difference: {} · {}	
 · Fatura {}	· Invoice {}	
 · Fatura: {}	· Invoice: {}	
 · Faturanızı {} tarihli, {} TCMB satış kuru {} ile TL düzenleyiniz	· Please issue your invoice in TL dated {} at the {} CBRT selling rate of {}	
-· Fazla Ücret: {}	· Overtime Pay: {}	
 · Gecikme: {}	· Delay: {}	
-· Gecikti {}	· Late {}	
-· Geçerlilik {}	· Validity {}	
 · Geçerlilik: {}	· Validity: {}	
 · Gerçekleşti: {}	· Actual: {}	
 · Gerekçe: {}	· Reason: {}	
-· Gerekli Belge: {}	· Required Document: {}	
 · Giden {} · Engellenen {}	· Outgoing {} · Blocked {}	
 · Gönderen: {}	· Sender: {}	
-· Görev: {}	· Task: {}	
-· görüntülü {}	· video {}	
-· Güven: {}	· Confidence: {}	
-· Hariç: {}	· Excluded: {}	
 · Hasar Dosya No: {}	· Claim File No: {}	
 · Hata: {}	· Error: {}	
 · Hazırlayan: {}	· Prepared by: {}	
@@ -443,149 +386,87 @@ Hasar Dosya No	Claim File No	H
 · Hedef: {}	· Target: {}	
 · Hesap: {}	· Account: {}	
 · Hizmet kümesi: {}	· Service cluster: {}	
-· Hukuk ve Uyum: {}	· Legal and Compliance: {}	
 · İade: {}	· Return: {}	
 · İhbar: {} ({} öder)	· Notification: {} ({} pays)	
 · İlk: {}	· First: {}	
-· İSG eğitimi geçen {}	· OHS training passed {}	
 · İstisna: {}	· Exception: {}	
-· İstisna: {} · {}	· Exception: {} · {}	
 · İtiraz Son: {}	· Objection Deadline: {}	
 · İtiraz: {}	· Objection: {}	
-· İzin {} gün	· Leave {} days	
 · İzin No: {}	· Permit No: {}	
 · İzinler: {}	· Permissions: {}	
-· İzleme: {}	· Monitoring: {}	
-· Kabul {} · Red {}	· Accepted {} · Rejected {}	
-· Kabul Ölçütü: {}	· Acceptance Criterion: {}	
 · Kabul Sınıfı {}	· Acceptance Class {}	
 · Kalan Bakiye: {} gün{}	· Remaining Balance: {} days{}	
-· Kalan: {} gün	· Remaining: {} days	
 · Kalemler: {}	· Items: {}	
-· Kalibrasyon: {}	· Calibration: {}	
 · Kanıt: {}	· Evidence: {}	
 · Kapasite %{}	· Capacity %{}	
-· Kaptan: {} {}	· Captain: {} {}	
 · Karar {}	· Decision {}	
 · Karar: {}	· Decision: {}	
 · Karşılanan {}	· Covered {}	
-· Kayıt {}	· Record {}	
 · Kayıt tamlığı %{}	· Record completeness %{}	
 · Kaynak: {}	· Source: {}	
-· Kesinti: {}	· Deduction: {}	
-· Keşif: {}	· Survey: {}	
 · Kıdem: {}	· Seniority: {}	
-· Kod: {}	· Code: {}	
-· Komisyon {}	· Commission {}	
 · Koordinatör: {}	· Coordinator: {}	
 · Mahsup: {}	· Set-off: {}	
 · Maliyet aralığı dışı: {} kalem	· Outside cost range: {} items	
 · Malzeme: {}	· Material: {}	
-· Mükerrer aday grup: {}	· Duplicate candidate group: {}	
-· Nöbet {}	· On-call {}	
-· Olay: {}	· Incident: {}	
 · Onay işlemleri yat sahibine gönderilir.	· Approval actions are sent to the Yacht Owner.	
-· Onayda {} EUR	· Pending approval {} EUR	
-· Onayda: Sürüm {}	· Pending approval: Version {}	
-· Ortalama keşif süresi {} dk	· Average survey time {} min	
-· Ortalama zorluk {}	· Average difficulty {}	
-· Ödeme Günü: {}	· Payment Day: {}	
-· Ödenen {}	· Paid {}	
 · Önceki: {}	· Previous: {}	
 · Önem: {}	· Severity: {}	
 · Öneri: {}	· Recommendation: {}	
-· Önerilen Dosya Sorumlusu: {}	· Proposed File Manager: {}	
 · Önlem Bekleyen {}	· Awaiting Measures {}	
 · Paket: {}	· Package: {}	
 · Parça {}	· Part {}	
-· Paylaşım: {}	· Sharing: {}	
-· Plan Teknik Müdür onayı bekliyor	· Plan awaiting Technical Supervisor approval	
 · Poliçe No: {}	· Policy No: {}	
 · Rapor: {} · Sonuç: {}	· Report: {} · Result: {}	
-· Raporlar: {}	· Reports: {}	
 · Rev.{} · {}	· Rev.{} · {}	
 · Rev.{}{}	· Rev.{}{}	
 · Risk: {}	· Risk: {}	
 · Sabit set {}	· Fixed set {}	
-· Saha düzeni: {}	· Site order: {}	
 · Saklama sonu: {}	· Retention end: {}	
-· Serbest Zaman: {}	· Time Off in Lieu: {}	
 · Seri {}	· Serial {}	
 · Sınır: {}	· Limit: {}	
-· Sıradaki: {}	· Next: {}	
 · Sistem: {}	· System: {}	
 · Sistemin durdurduğu adım:	· Step stopped by the system:	
-· Son çalışma başarısız: {}	· Last run failed: {}	
-· Son karar: {}	· Last decision: {}	
-· Son kullanım {}	· Expires {}	
-· Son Teslim: {} 12:00	· Final Delivery: {} 12:00	
 · Son: {}	· Last: {}	
-· Sonraki: {}	· Next: {}	
-· Sonuç {}	· Result {}	
 · Sonuç: {}	· Result: {}	
-· Sözleşme Taahhüdü: {}	· Contractual Commitment: {}	
 · Süre:	· Duration:	
 · Süreklilik Seviyesi: {}	· Continuity Level: {}	
 · Sürüm {}	· Version {}	
-· Şikâyet {}	· Complaint {}	
 · Tahmini Onarım Süresi: {} iş günü	· Estimated Repair Time: {} working days	
-· Tahsilat: {}	· Collection: {}	
 · Takip: {}	· Follow-up: {}	
 · Talep: {}	· Request: {}	
-· Tamamlandı {}	· Completed {}	
-· Tarama: {}	· Scan: {}	
 · Tedarikçi: {}	· Supplier: {}	
 · Teknik Pay: {} {}	· Technical Share: {} {}	
-· Teknik sahip: {}	· Technical owner: {}	
-· Teslim {}	· Delivery {}	
-· Teslim alacağınız cihazlar: {}	· Devices you will receive: {}	
-· Teslim Ölçütü: {}	· Delivery Criterion: {}	
 · Tevkifat: {}	· Withholding: {}	
 · Tutulan: {}	· Retained: {}	
-· Türkiye Tebligat Adresi: {}	· Address for Service in Türkiye: {}	
 · Uygunsuzluk Kesintisi: {}	· Non-conformity Deduction: {}	
-· Üreten: {}	· Produced by: {}	
 · Üst Limit: {}	· Upper Limit: {}	
 · Vade {}	· Due {}	
 · Vade: {}	· Due date: {}	
-· Verildi {}	· Given {}	
 · Yanıt Bekleyen: {}	· Awaiting Response: {}	
 · Yanıt son: {}	· Response deadline: {}	
-· Yanıt Son: {}	· Response Deadline: {}	
 · Yanıt: {}	· Response: {}	
 · Yanıtınız: {}	· Your response: {}	
 · YATONET önerisi: {}	· YATONET suggestion: {}	
 · Yazılı İhtar: {}	· Written Notice: {}	
-· Yedek {}	· Backup {}	
-· Yedek: {}	· Backup: {}	
 · Yeni hedef {}	· New target {}	
-· Yeni: {} · +{} iş günü · {}	· New: {} · +{} working days · {}	
 · Yeniden Değerlendirme: {}	· Reassessment: {}	
-· Yenileme: {}	· Renewal: {}	
 · yürürlük {}	· effective {}	
 · Yürürlük: {}	· Effective: {}	
-"Diğer" ile girilip onay bekleyen kayıtlar	Records entered as "Other" awaiting approval	
 {} · {} · {} · {} eş zamanlı iş	{} · {} · {} · {} concurrent jobs	
 {} · Düzenle	{} · Edit	
-{} · Gönderilen {}, onaylanan {} · Üç aylık ortalama {} · Hedef %{}	{} · Sent {}, approved {} · Three-month average {} · Target %{}	
 {} · Planlandı	{} · Scheduled	
 {} · Talep Edildi	{} · Requested	
 {} · Yeni Sürüm	{} · New Version	
-{} ({} varlık)	{} ({} assets)	
-{} (alınmadı: {})	{} (not received: {})	
 {} (WhatsApp sohbeti)	{} (WhatsApp chat)	
 {} {} CEO onayına gönderildi.	{} {} sent for CEO approval.	
 {} {} gönderilmiştir.	{} {} has been sent.	
 {} açıldı.	{} opened.	
 {} aktif iş emri	{} active work orders	
-{} ayda bir	every {} months	
 {} Ticari İşler Direktörü onayına gönderildi.	{} sent for IT Manager approval.	
 {} Dakika Kaldı	{} Minutes Left	
 {} doğrulamaya gönderildi.	{} sent for verification.	
-{} dosya · küçük grup, değer gösterilmez	{} files · small group, values not shown	
-{} dosya · medyan {} gün · %90'lık {} gün · ortalama {} gün	{} files · median {} days · 90th percentile {} days · average {} days	
 {} Dosyada Bekleniyor	{} Awaited in File	
-{} Fatura {} Günü Geçti	{} Invoice {} Days Overdue	
 {} gerekçe	{} reasons	
 {} görünüşü bölgeleri	{} view zones	
 {} görünüşü hasar haritası	{} view damage map	
@@ -608,19 +489,14 @@ Hasar Dosya No	Claim File No	H
 {} kritik eşik	{} critical threshold	
 {} numaralı talebiniz birim onayına gönderilmiştir.	Your request no. {} has been sent for unit approval.	
 {} okunmamış	{} unread	
-{} rapor · Gönderilen {}	{} reports · Sent {}	
 {} Rapor Gecikti	{} Report Overdue	
 {} sa {} dk	{} h {} min	
 {} saat {} dakika	{} hours {} minutes	
 {} Saat {} Dakika Geçti	{} Hours {} Minutes Overdue	
-{} saat aşıldı	{} hours exceeded	
-{} saat gecikti	{} hours late	
 {} saat kaldı	{} hours left	
 {} Saat Kaldı	{} Hours Left	
 {} seç	select {}	
 {} Sürümü	{} Version	
-{} teklif · {}	{} quotations · {}	
-{} teklif · {} · Kısmi onay {}	{} quotations · {} · Partial approval {}	
 {} Teknik Müdür onayına gönderildi.	{} sent for Technical Manager approval.	
 {} uyarı eşiği	{} warning threshold	
 {} Uygunsuzluk	{} Non-conformity	
@@ -630,19 +506,15 @@ Hasar Dosya No	Claim File No	H
 {}, YATONET 360 hesabınız oluşturulmuştur.	{}, your YATONET 360 account has been created.	
 {}, your LİMİT GLOBAL MARINE staff account has been created.	{}, your LİMİT GLOBAL MARINE staff account has been created.	
 {}, your YATONET 360 account has been created.	{}, your YATONET 360 account has been created.	
-{}: {} iş · Kritik {} · Yüksek {} · Beklemede {}	{}: {} jobs · Critical {} · High {} · On Hold {}	
 {}: {} kaydedildi.	{}: {} saved.	
 {}: hatırlatma gönderildi.	{}: reminder sent.	
 {}na Gönder	Send to {}	
-%{} · Kesinti {} dk	%{} · Downtime {} min	
 ← Ana Sayfa	← Home	
 ← Dosyalar	← Files	
 ← Geri	← Back	
 ← Giriş Ekranı	← Sign-in Screen	
-← İş Emirleri	← Work Orders	
 ← Toplantılar	← Meetings	
 ↳ {} (Ana: {})	↳ {} (Main: {})	
-☺ Profil	☺ Profile	
 ⚠ Acil	⚠ Emergency	
 ⚠ Acil: Yata Erişim İzni	⚠ Emergency: Yacht Access Permission	
 ⚠ Bu dosyada çalışma durdurulmuştur.	⚠ Work on this file has been stopped.	
@@ -650,7 +522,6 @@ Hasar Dosya No	Claim File No	H
 ⚠ Sigorta şirketinin e-posta adresi bekleniyor.	⚠ The insurance company's e-mail address is awaited.	
 ⚠ Takvim boş: iş günü sayaçları yalnız Pazar gününü düşüyor.	⚠ Calendar empty: working-day counters exclude Sundays only.	
 ⚠ Veri İhlali Bildir	⚠ Report Data Breach	
-✉ Mesajlar	✉ Messages	
 ✔ Yeni parolanızla giriş yapabilirsiniz. Girişte doğrulama kodu yine istenecektir.	✔ You can sign in with your new password. The verification code will still be requested at sign-in.	
 1. Mükerrerlik Kontrolü	1. Duplicate Check	
 1. Tekne Türü	1. Vessel Type	
@@ -667,10 +538,8 @@ Hasar Dosya No	Claim File No	H
 45. Gün	Day 45	
 5. Gövde Malzemesi	5. Hull Material	
 6. Bayrak	6. Flag	
-7 gün içinde sevki gereken sipariş bulunmamaktadır.	There are no orders to be shipped within 7 days.	
 7 Günlük Konum Planı	7-Day Location Plan	
 7. Kullanım	7. Use	
-7/24 Destek Hattı:	24/7 Support Line:	
 8. Klas	8. Class	
 9. İmal Yılı (Bilinmiyorsa Boş)	9. Year Built (Leave Blank if Unknown)	
 A Sınıfı Serbest Bırakma Onayları	Class A Release Approvals	
@@ -683,7 +552,6 @@ Acil durumlarda lütfen Acil Durum düğmesini kullanınız. Gönderilen mesaj s
 Acil Erişim	Emergency Access	
 Acil erişim bulunmamaktadır.	There is no emergency access.	
 Acil Erişim Kapsamı	Emergency Access Scope	
-Acil Erişim Talep Et	Request Emergency Access	
 Acil Erişimler (Son 90 Gün)	Emergency Access (Last 90 Days)	
 Acil Geçici Açılış	Emergency Temporary Opening	
 Acil Göreve Müsaitim	Available for Emergency Duty	
@@ -695,7 +563,6 @@ Acil Müdahale Gerekçesi	Emergency Response Justification
 Acil müdahale için ekibin yata erişmesine izin vermeniz istenmektedir.	You are requested to allow the team to access the yacht for emergency response.	E	You are requested to allow the team to access the yacht for emergency response.
 Acil Müdahale Sonuç Kaydı	Emergency Response Outcome Record	
 Acil Ödeme Gerekçesi	Urgent Payment Justification	
-Acil Risk (haciz veya tedbirli yatta onay beklemeden)	Urgent Risk (on a seized or attached yacht, without waiting for approval)	
 Acil Tedbir	Emergency Measure	
 Acil Tedbir Değerlendirmesi	Emergency Measure Assessment	
 Acil Tedbir Fiyat Teklifi	Emergency Measure Quotation	
@@ -705,7 +572,6 @@ Aç	Open
 Açık Alacak (sistemce, KDV dahil):	Open Receivable (system-calculated, VAT included):	
 Açık Bakiye:	Open Balance:	
 Açık Beklemede işareti bulunmamaktadır.	There are no open On Hold flags.	
-Açık Dosya Planı (devir, tamamlatma veya durdurma)	Open File Plan (handover, completion or stoppage)	
 Açık dosyanız bulunmamaktadır.	You have no open files.	
 Açık fatura bulunmamaktadır.	There are no open invoices.	
 Açık Faturalar	Open Invoices	
@@ -731,7 +597,6 @@ Açılış Özeti	Opening Summary
 Açtığım Kayıtlar	Records I Opened	
 Ad	Name	
 Ad Farkı Teyit Notu	Name Difference Confirmation Note	
-Ad, Unvan, Vergi No veya TCKN	Name, Title, Tax No or Turkish ID No	
 Aday	Candidate	
 Aday Firma Teması	Candidate Firm Contact	
 Aday firmalar	Candidate firms	
@@ -752,7 +617,6 @@ Akademi ve Özel Gün Rızaları	Academy and Special Day Consents
 Akıbet	Outcome	
 Aktar	Transfer	
 Aktaranın Notu (İsteğe Bağlı)	Transferor's Note (Optional)	
-Aktarılan listede test veya örnek kayıt olabileceği değerlendirilen kayıtlardır. "Ayıklandı" kaydı listelerden çıkarır, kayıt silinmez.	These are records in the imported list assessed as possible test or sample records. "Cleaned" removes the record from lists; the record is not deleted.	
 Aktarım Hedefi	Transfer Target	
 Aktif	Active	
 Aktif Rol	Active Role	
@@ -761,7 +625,6 @@ Alan	Field
 Alan adı tanımlı değil.	Domain name is not defined.	
 Alan Miktarı	Area Size	
 Alan sözlüğünde bu araca bağlı alan yok.	There are no fields linked to this tool in the field dictionary.	
-Alan veya Varlık	Field or Entity	
 Alanlar	Fields	
 Alarm Kuralları	Alarm Rules	
 Alıcı	Recipient	
@@ -801,14 +664,10 @@ Anahtar Türü	Key Type
 Anahtarlar	Keys	
 Analiz Et	Analyse	
 Analizi Kaydet	Save Analysis	
-Annex 2 PDF	Annex 2 PDF	
 API Anahtarı	API Key	
-API anahtarı bulunmamaktadır.	There are no API keys.	
-API Anahtarları	API Keys	
 Ara Doğrulama	Interim Verification	
 Ara Kademesiz Dönem:	Interim Period Without Levels:	
 Ara Ver	Pause	
-Arama Terimi (ad, telefon, e-posta)	Search Term (name, phone, e-mail)	
 Aramak için en az iki harf yazınız.	Please type at least two letters to search.	
 Aramayı dosya numarası, yat adı veya kişi adıyla yeniden deneyiniz.	Please search again by file number, yacht name or person name.	
 Aramayı farklı bir sözcükle veya kayıt numarasıyla yeniden deneyiniz.	Please search again with a different word or record number.	
@@ -852,7 +711,6 @@ Aylık	Monthly
 Aylık CEO Raporu PDF	Monthly CEO Report PDF	
 Aylık CEO Raporu Word	Monthly CEO Report Word	
 Aylık Göstergeler · Son 12 Ay	Monthly Indicators · Last 12 Months	
-Aylık Mali Sonuç (RP-TIC-002)	Monthly Financial Result (RP-TIC-002)	
 Aylık performans raporu, sigortacı verisi kaydedilince burada oluşur.	The monthly performance report appears here once insurer data is recorded.	
 Aynı Kesintinin Ana Olayı	Main Incident of the Same Outage	
 Ayrı Dosya Gerekçesi	Separate File Justification	
@@ -923,7 +781,6 @@ Bekleyen e-posta bulunmamaktadır.	There are no pending e-mails.
 Bekleyen ihbar bulunmamaktadır.	There are no pending notifications.	
 Bekleyen İletilerle Birleştir	Merge with Pending Messages	
 Bekleyen işlem bulunmamaktadır.	There are no pending actions.	
-Bekleyen işleminiz bulunmamaktadır.	You have no pending actions.	
 Bekleyen saha doğrulaması bulunmamaktadır.	There are no pending site verifications.	
 Bekleyenlerin Tümünü Onayla	Approve All Pending	
 Bekliyor	Pending	
@@ -943,7 +800,6 @@ Belge Süreleri:	Document Durations:
 Belge Talebi	Document Request	
 Belge Türü	Document Type	
 Belge Uygun	Document Suitable	
-Belge ve Giriş Kontrolü Şartları (sertifika, uygunluk belgesi, giriş kontrolü)	Document and Incoming Inspection Requirements (certificate, declaration of conformity, incoming inspection)	
 Belge Yükle	Upload Document	
 Belgeler	Documents	
 Belgelere Erişiliyor	Accessing Documents	
@@ -976,9 +832,7 @@ Bildirim Türü	Notification Type
 Bildirim Zamanı	Notification Time	
 Bildirimi Gönderen Temsilci Adresi	Address of the Representative Sending the Notification	
 Bildirimi Kaydet	Save Notification	
-Bildiriminizin zamanı kayda geçer ve İnsan Kaynaklarına iletilir. Ayrılış işlemleri için imzalı istifa dilekçeniz İnsan Kaynaklarınca ayrıca alınır.	The time of your notification is recorded and forwarded to Human Resources. For departure procedures, your signed resignation letter is collected separately by Human Resources.	
 Bileti Kapat	Close Ticket	
-Bilgi İşlem Uzmanına Gönder	Send to Deputy IT Manager	
 Bilgi Sınıfı	Information Class	
 Bilgi Sınıfı Politikası	Information Class Policy	
 Bilgi Teknolojisi	Information Technology	
@@ -990,7 +844,6 @@ Bilinmiyor	Unknown
 Birim E-posta Kutuları	Unit Mailboxes	
 Birim Fiyat	Unit Price	
 Birim Kontrolüne Gönder	Send for Unit Review	
-Birimler satın alma talebi gönderdiğinde burada görünür.	Appears here when units send purchase requests.	
 Birinci Teyit: İçeriği Gördüm	First Confirmation: I Have Seen the Content	
 Birleştir	Merge	
 Birlikte imza tamamlandı	Joint signature completed	
@@ -1002,7 +855,6 @@ Bitiş: {}	End: {}
 Biyometrik Açılış	Biometric Unlock	
 Bordro Dosyasını İndir	Download Payroll File	
 Bordroya Aktar	Transfer to Payroll	
-Boş · Geçici Vekil: {}	Vacant · Temporary Deputy: {}	
 Boş Şablon	Blank Template	
 Boy (m)	Length (m)	
 Boyuna Konum (m)	Longitudinal Position (m)	
@@ -1010,10 +862,8 @@ Boyut	Size
 Bölge	Region	
 Bölge {} kaydedildi (Rev.{}).	Zone {} saved (Rev.{}).	
 Bölge Katsayıları	Regional Coefficients	
-Bölge Kaydı (yeni sürüm)	Zone Record (new version)	
 Bölge Kodu	Zone Code	
 Bölge Kodu (Hasar Haritası / Bulgu)	Zone Code (Damage Map / Finding)	
-Bölge Kodu (ör. S1, P1)	Zone Code (e.g. S1, P1)	
 Bölgesel Kapasite · Ağ Geliştirme Önerisi	Regional Capacity · Network Development Proposal	
 Bölgesiz	No Region	
 Bölgeyi Kaydet	Save Zone	
@@ -1023,7 +873,6 @@ Branş (Uygun Firmaları Listelemek İçin)	Branch (To List Suitable Firms)
 Branş Deneyimi (Yıl)	Branch Experience (Years)	
 Branş Limiti Kaydet	Save Branch Limit	
 Branş Nöbeti (Teknik Uzman)	Branch On-call (Technical Specialist)	
-Branş ve teknik yönetici nöbetleri, dönem başından en az 25 gün önce Operasyon Müdürüne iletilir.	Branch and technical supervisor on-call rosters are sent to the Deputy Operations Manager at least 25 days before the start of the period.	
 Branş Yetkinliği ve Saha Doğrulama	Branch Competence and Site Verification	
 Brüt (EUR)	Gross (EUR)	
 Brüt Aylık (TL)	Gross Monthly (TL)	
@@ -1040,7 +889,6 @@ Bu form acil durumlar için değildir. Acil durumda 7/24 Destek Hattını arayı
 Bu keşifte söküm, numune, çalıştırma veya parça değişimi izni yoktur.	No disassembly, sampling, operation or part replacement is permitted in this survey.	
 Bu kullanıcı grubu için teyit makamı tanımlı değildir.	No confirming authority is defined for this user group.	
 Bu parça için gerçekleşen teslim kaydı bulunmamaktadır.	There is no recorded delivery for this part.	
-Bu personele Çözüm Ortağı Aydınlatma Metni (KVKK-03) iletilmiştir.	The Solution Partner Privacy Notice (KVKK-03) has been provided to this staff member.	
 Bu rolde aktif personel bulunmamaktadır.	There are no active staff in this role.	
 Bu role vekâlet edebilecek uygun kişi bulunmamaktadır.	There is no suitable person to deputise for this role.	
 Bu sayfa hakkında	About this page	
@@ -1048,7 +896,6 @@ Bu tercih yalnız bu cihazda geçerlidir. Kesilen yükleme, aynı dosya yeniden 
 Bu yat için önceki dosya bulunmamaktadır.	There are no previous files for this yacht.	
 Bu yıl için bütçe kaydı bulunmamaktadır.	There is no budget record for this year.	
 Bu yıl için plan satırı bulunmamaktadır.	There are no plan lines for this year.	
-Bugün için görev bulunmamaktadır.	There are no tasks for today.	
 Bulgu	Finding	
 Bulgu · Parça	Finding · Part	
 Bulgu Ekle	Add Finding	
@@ -1058,7 +905,6 @@ Bulguyla Kaydet	Save with Finding
 Bulunamadı	Not Found	
 Bulundu	Found	
 Bütçe – Gerçekleşme	Budget – Actual	
-Bütçe {} · Gerçekleşen {} · Faturalanan gelir {}	Budget {} · Actual {} · Invoiced revenue {}	
 Bütçe Dönemi	Budget Period	
 Bütçe Yılı	Budget Year	
 Bütçeyi Onayla	Approve Budget	
@@ -1098,7 +944,6 @@ Cihaz Kaydını Uygula	Apply Device Record
 Çelişen Belgeler	Conflicting Documents	
 Çelişki Bildir	Report Conflict	
 Çelişkili Tanımları Göster	Show Conflicting Definitions	
-Çerçeve Sözleşme Ek-1 (Sicilden)	Framework Agreement Annex 1 (from Registry)	
 Çevre	Environment	
 Çevrim Süresi	Cycle Time	
 Çıkar	Remove	
@@ -1124,9 +969,7 @@ Dağıtım Bekleyen Talepler	Requests Awaiting Distribution
 Dağıtım Listesi	Distribution List	
 Dahili	Extension	
 Dahili tanımlı değil.	No extension defined.	
-Damga Vergisi Oranı (binde, İnsan Kaynakları Uzmanı)	Stamp Duty Rate (per mille, Human Resources Manager)	
 Davet Edildi	Invited	
-Davet Edilenler (taraf ve kişi)	Invitees (party and person)	
 Davet Gönder	Send Invitation	
 Davet Yanıtları	Invitation Responses	
 Dayanak	Basis	
@@ -1140,7 +983,6 @@ Değerlendirmeyi Başlat	Start Assessment
 Değerlendirmeyi Kaydet	Save Assessment	
 Değerler aynı olmadan teklif gönderilemez ve iş emri verilemez.	A quotation cannot be sent and a work order cannot be issued until the values match.	
 Değişikliği İşle	Apply Change	
-Değişikliği Öner	Propose Change	
 Değişiklik	Change	
 Değişiklik bulunmamaktadır.	There are no changes.	
 Değişiklik Geçmişi	Change History	
@@ -1165,18 +1007,15 @@ Denetim Bulgusu	Audit Finding
 Denetim Sonucu	Audit Result	
 Denetim Talebini Kaydet	Save Audit Request	
 Denetle	Audit	
-Denetlenecek Süreçler (virgülle)	Processes to Audit (comma-separated)	
 Deniz Denemesi	Sea Trial	
 Deniz Denemesi ve Kaptan	Sea Trial and Captain	
 Derhal Kapatma Gerekçesi	Immediate Closure Justification	
 Ders Adı	Course Name	
 Ders bağı yok	No course link	
 Ders Ekle	Add Course	
-Devam etmeden önce aşağıdaki eğitimleri okuyup her biri için beyanınızı veriniz.	Before continuing, please read the trainings below and give your declaration for each.	
 Devam Kararı	Continuation Decision	
 Devam Önerisi	Continuation Recommendation	
 Devam Önerisi:	Continuation Recommendation:	
-Devir Dayanağı (Satış Sözleşmesi, Ruhsat vb.)	Transfer Basis (Sales Contract, Licence etc.)	
 Devir Notu	Handover Note	
 Devir Tarihi	Transfer Date	
 Devralan	Transferee	
@@ -1187,10 +1026,8 @@ Dış bağlantılar kapalı	External connections closed
 Dış Firma Kuralı	External Firm Rule	
 Dış Hizmet Erişimi	External Service Access	
 Dış Neden	External Cause	
-Dış Rapor Sonucu (varsa)	External Report Result (if any)	
 Dış Sertifika Kaydı	External Certificate Record	
 Dış Taraf	External Party	
-Dışa Aktar (CSV)	Export (CSV)	
 Dışarıdan Gelen Değişiklik Talepleri	External Change Requests	
 Diğer	Other	
 Diğer Yetkili (Ad, Görev ve Dayanak)	Other Authorised Person (Name, Position and Basis)	
@@ -1212,7 +1049,6 @@ Doğrulamanın Dayanağı	Basis of Verification
 Doğrulandı	Verified	
 Doğrulanmadı	Not Verified	
 Doğum Günüm	My Birthday	
-Doğum Tarihi (yıllık izin yaş kuralı için)	Date of Birth (for annual leave age rule)	
 Dosya	File	
 Dosya Aç	Open File	
 Dosya Ara (Dosya No veya Yat Adı)	Search File (File No or Yacht Name)	
@@ -1240,7 +1076,6 @@ Dosyada Kayıtlı Değil	Not Registered in File
 Dosyada yat sahibi veya yetkili temsilci kaydı bulunmamaktadır.	There is no Yacht Owner or authorised representative record in the file.	
 Dosyalara Dağıt	Distribute to Files	
 Dosyalarınız yükleniyor…	Your files are uploading…	
-Dosyalarınızı açıp sıradaki adımı başlatabilirsiniz.	You can open your files and start the next step.	
 Dosyalı	With File	
 Dosyanız için teklif gönderildiğinde burada onayınıza sunulur.	When a quotation is sent for your file, it is presented here for your approval.	
 Dosyanıza kontrol noktası planlandığında burada görünür.	Appears here when a checkpoint is scheduled for your file.	
@@ -1249,7 +1084,6 @@ Dosyaya aktarılmış e-postayı seçiniz	Please select an e-mail transferred to
 Dosyaya atanmadığınız için yazışmayı salt okunur izlersiniz.	As you are not assigned to the file, you follow the correspondence read-only.	
 Dosyaya Bağla	Link to File	
 Dosyaya İşle	Record in File	
-Dosyaya Özel Onay Yetkilisi (Ek-3)	File-specific Approval Authority (Annex 3)	
 Dosyayı Aç	Open the File	
 Dosyayı Birleştir	Merge File	
 Dosyayla Eşleştir	Match with File	
@@ -1258,7 +1092,6 @@ Dönem	Period
 Dönem (YYYY-AA)	Period (YYYY-MM)	
 Dönem Bütçesi	Period Budget	
 Dönem Kartlarını Kaydet	Save Period Cards	
-Dönem Öner	Propose Period	
 Dönem seçimini değiştirerek kapanmış dosyaların sapmasını görüntüleyiniz.	Change the period selection to view the deviation of closed files.	
 Dönem Türü	Period Type	
 Dönemde kademe atlaması bulunmamaktadır.	There are no level skips in this period.	
@@ -1270,7 +1103,6 @@ Dönemi Kaydet	Save Period
 Dönüldü	Returned	
 Durdur	Stop	
 Durdurma Koşulu	Stop Condition	
-Durdurma Nedeni (ciddi ve yakın tehlike)	Stop Reason (serious and imminent danger)	
 Durum Boyutları	Status Dimensions	
 Durum Dağılımı	Status Distribution	
 Durum Değişikliği Gerekçesi	Status Change Reason	
@@ -1292,7 +1124,6 @@ Düzelt ve Yeniden Çalıştır	Correct and Rerun
 Düzeltildi	Corrected	
 Düzeltme Gerekçesi	Correction Reason	
 Düzeltme İste	Request Correction	
-Düzeltme Talebi Gönder	Send Correction Request	
 Düzeltmenin Tamamlandığı Tarih	Date Correction Completed	
 Düzeltmeyi Kaydet	Save Correction	
 Düzenleyen	Issued by	
@@ -1302,17 +1133,14 @@ E-imzaya Gönder	Send for E-signature
 E-posta Değiştir	Change E-mail	
 E-postalar	E-mails	
 Eğilim	Trend	
-Eğilim (son 12 ay)	Trend (last 12 months)	
 Eğitim	Training	
 Eğitim Adı	Training Name	
 Eğitim Kaydı	Training Record	
 Eğitim Senaryoları	Training Scenarios	
 Eğitim ve Gelişim İhtiyacı	Training and Development Need	
 Eğitimi Kaydet	Save Training	
-Ek (dosyadaki fotoğraf, video, ses veya belge)	Attachment (photo, video, audio or document in the file)	
 Ek (İsteğe Bağlı)	Attachment (Optional)	
 Ek Fiyat Teklifi İçin Ana Teklif	Main Quotation for the Additional Quotation	
-Ek II Değişiklik Talebi · Onaya Gönder	Annex II Change Request · Send for Approval	
 Ek İnceleme Gerektiren Alan	Area Requiring Further Review	
 Ek İş Günü	Additional Working Days	
 Ek Süre (Gün)	Additional Time (Days)	
@@ -1320,14 +1148,6 @@ Ek Teklif Değil	Not an Additional Quotation
 Ek yok	No attachment	
 Ek-1 Keşif Bedeli	Annex 1 Survey Fee	
 Ek-1 Operasyonel İş Emri	Annex 1 Operational Work Order	
-Ek-1 Rev.{} Operasyon Müdürü onayına gönderildi.	Annex 1 Rev.{} sent for Operations Supervisor approval.	
-Ek-2 Onay Sınırı (EUR)	Annex 2 Approval Limit (EUR)	
-Ek-2 özel hükmü: sözleşme güvenli elektronik imzalı nüshayla yürürlüğe girer	Annex 2 special provision: the contract enters into force with the copy signed by qualified electronic signature	E	Annex 2 special provision: the contract enters into force with the copy signed by qualified electronic signature
-Ek-2 PDF	Annex 2 PDF	
-Ek-2 PDF (English)	Annex 2 PDF (English)	
-Ek-2 PDF (Türkçe)	Annex 2 PDF (Turkish)	
-Ek-2’yi Temsilci Onayına Gönder	Send Annex 2 for Representative Approval	
-Ek-3 Onay Yılı	Annex 3 Approval Year	
 Eki İndir	Download Attachment	
 Ekibinizde süre aşımı veya eksik kayıt olduğunda burada uyarı görünür.	A warning appears here when there is an overdue deadline or missing record in your team.	
 Ekibinizdeki işlerin süresi yaklaşınca burada görünür.	Your team's jobs appear here as their deadlines approach.	
@@ -1349,7 +1169,6 @@ Ekipman Markası	Equipment Make
 Ekipman Modeli	Equipment Model	
 Ekipmana bağlı değil	Not linked to equipment	
 Ekipmanı Kaydet	Save Equipment	
-Ekran (içerik yöneticisi görünümü)	Screen (content manager view)	
 Eksik Alan Gerekçesi	Missing Field Justification	
 Eksik Belgeleri İste	Request Missing Documents	
 Eksik bilgiyi keşiften veya ruhsattan işleyiniz.	Please complete the missing information from the survey or the registration certificate.	
@@ -1368,13 +1187,11 @@ Eksper veya Klas Katılacak	Loss Adjuster or Class to Attend
 Eksperi Ekle	Add Loss Adjuster	
 Ekspertiz Raporu	Loss Adjuster Report	
 Ekspertiz Raporu Yükle	Upload Loss Adjuster Report	
-Ekspertiz raporunuzu paylaşmak isterseniz yükleyebilirsiniz.	You may upload your loss adjuster report if you wish to share it.	
 El değiştiren kurumsal cihazlar (devralan onaylayınca zimmet devralana geçer)	Corporate devices changing hands (custody passes to the recipient once the recipient confirms)	
 Elle Kontrolleri Kaydet	Save Manual Checks	
 Emniyeti Etkiliyor	Affects Safety	
 En çok {} gün · {}	Max. {} days · {}	
 En İyi	Best	
-Endeks {}	Index {}	
 Engelleyen	Blocked by	
 English	English	
 Enine Konum (cm)	Transverse Position (cm)	
@@ -1382,7 +1199,6 @@ Entegrasyon anahtarı üretildiğinde burada listelenir.	Listed here when an int
 Entegrasyonlar	Integrations	
 Entegrasyonlar Çalışıyor	Integrations Running	
 Envanter	Inventory	
-Envantere Göre Eksik (yoksa boş bırakınız)	Missing per Inventory (leave blank if none)	
 Erişilemeyen Alanlar	Inaccessible Areas	
 Erişim Bitişi	Access End	
 Erişim İncelemesi	Access Review	
@@ -1394,11 +1210,9 @@ Erken Denetim	Early Audit
 Erteleme Gerekçesi	Postponement Reason	
 Ertelemeyi Kaydet	Save Postponement	
 Ertelenen Kalemler	Postponed Items	
-Ertelenen Kalemler (her satıra bir kalem)	Postponed Items (one item per line)	
 Esas Alınan Son Bilgi Tarihi	Latest Information Date Relied Upon	
 Esas No	Case No	
 Esas Onarıma Devam	Continue with Main Repair	
-Eskalasyon (süre dolduktan kaç saat sonra)	Escalation (hours after the deadline)	
 Eski Rol	Old Role	
 Eski Rolün İzinlerini de Ekle	Also Add the Permissions of the Old Role	
 Eş Zamanlı İş Kapasitesi	Concurrent Job Capacity	
@@ -1425,14 +1239,11 @@ Etkin Değil	Not Effective
 Etkinleştir	Activate	
 Etkiyi Güncelle	Update Impact	
 Evet	Yes	
-Evlilik Tarihi (paylaşım rızasıyla)	Marriage Date (with consent to share)	
 Excel Satırları (Kod, Maliyet, Maliyet Tarihi, Kaynak Norm)	Excel Rows (Code, Cost, Cost Date, Source Norm)	
 Excel'den Toplu Güncelleme	Bulk Update from Excel	
-Excel'e Aktar	Export to Excel	
 Eylem	Action	
 Eylemler	Actions	
 Faaliyet	Activity	
-Faaliyet (ne yapılırken)	Activity (what was being done)	
 Faiz Oranını Kaydet	Save Interest Rate	
 Faiz Türü	Interest Type	
 Fark (EUR)	Difference (EUR)	
@@ -1443,10 +1254,8 @@ Fark yok	No difference
 Fatura	Invoice	
 Fatura Bilgisi	Invoice Details	
 Fatura Bilgisini Kaydet	Save Invoice Details	
-Fatura Kayıtları (virgülle)	Invoice Records (comma-separated)	
 Fatura No (Muhasebeden)	Invoice No (from Accounting)	
 Fatura PDF	Invoice PDF	
-Faturalanmamış iş {} · Tahsil edilmemiş {} · Firmaya ödenmemiş {}	Uninvoiced work {} · Uncollected {} · Unpaid to firm {}	
 Faturalar İçin Ödeme Listesi Oluştur	Create Payment List for Invoices	
 Faturasız iş bildirimi bulunmamaktadır.	There are no notices of work without an invoice.	
 Faturayı İade Et	Return Invoice	
@@ -1454,9 +1263,7 @@ Faz	Phase
 Faz Özeti	Phase Summary	
 Fazla Çalışma Karşılığı Serbest Zaman	Time Off in Lieu of Overtime	
 Fesih Bildirim Süresi (Gün)	Termination Notice Period (Days)	
-Fesih Öner	Propose Termination	
 Filo ve Cari Hesap	Fleet and Current Account	
-Fire Oranı (%)	Wastage Rate (%)	
 Firma Ana Kaydı	Firm Master Record	
 Firma Başvurusu Görüş Talepleri	Firm Application Opinion Requests	
 Firma branşı için saha doğrulaması istendiğinde burada görünür.	Appears here when site verification is requested for a firm branch.	
@@ -1469,7 +1276,6 @@ Firma Haritası	Firm Map
 Firma Hatırlatma	Firm Reminder	
 Firma İşi Bıraktı	Firm Abandoned the Job	
 Firma Kabulünü Elle Kaydet	Record Firm Acceptance Manually	
-Firma Karşılaştırması (iş karışımına göre normalize)	Firm Comparison (normalised by job mix)	
 Firma Kaydında Düzeltme Talebi	Correction Request for Firm Record	
 Firma Kaynaklı	Firm-caused	
 Firma onarım yöntem raporu gönderdiğinde onayınız için burada görünür.	Appears here for your approval when the firm sends a repair method report.	
@@ -1482,11 +1288,9 @@ Paydaş Yönetimi Uzmanının önerisi bekleniyor.	The Firm Management Superviso
 Firmada Görüşülen Kişi	Contact Person at the Firm	
 Firmalar	Firms	
 Firmanın İşi Bırakma Gerekçesi	Firm's Reason for Abandoning the Job	
-Firmanın Sistem Erişimi Yok · Islak İmzalı Kabul	Firm Has No System Access · Wet-Signed Acceptance	
 Firmanın Tahmini Tutarı (EUR)	Firm's Estimated Amount (EUR)	
 Firmaya Gönder	Send to Firm	
 Firmaya İade Et	Return to Firm	
-Fiş Tarihi	Slip Date	
 Fiyat (EUR)	Price (EUR)	
 Fiyat Kartı	Price Card	
 Fiyat Kartı Ekle	Add Price Card	
@@ -1499,7 +1303,6 @@ Formdaki Bildirim Zamanı	Notification Time on the Form
 Formları Yazdır	Print Forms	
 Formu Aç	Open Form	
 Fotoğraf Çek	Take Photo	
-Fotoğraf Ekle (en çok 5)	Add Photos (max. 5)	
 Fotoğraf eklenmemiştir.	No photos have been added.	
 Fotoğraf Yükle	Upload Photo	
 Fotoğraf, Video veya PDF	Photo, Video or PDF	
@@ -1516,7 +1319,6 @@ Garanti Kapsamı	Warranty Coverage
 Garanti Kararını Kaydet	Save Warranty Decision	
 Garanti Kaydı	Warranty Record	
 Garanti Kayıt No	Warranty Record No	
-Garanti Kaynağı (garanti tanımlıysa)	Warranty Source (if a warranty is defined)	
 Garanti Keşfi	Warranty Survey	
 Garanti Maliyet Kaydı	Warranty Cost Record	
 Garanti tanımlı · {} ay · {}	Warranty defined · {} months · {}	
@@ -1525,7 +1327,6 @@ Garanti Yeniden Doğrulama	Warranty Re-verification
 Garanti yeniden doğrulama: {}.	Warranty re-verification: {}.	
 Gecelik sınırı aşan kısım yalnız Ticari İşler Direktörünün istisna onayıyla ödenir.	The portion exceeding the nightly limit is paid only with the Commercial Affairs Director's exception approval.	
 Gecikme Bedeli (EUR)	Delay Charge (EUR)	
-Gecikme Gerekçesi (72 saat aşıldıysa)	Delay Justification (if 72 hours exceeded)	
 Geçerlilik Bitişi	Expiry	
 Geçerlilik Bitişi (Varsa)	Expiry (If Any)	
 Geçerlilik Sonu	Expiry	
@@ -1543,8 +1344,6 @@ Geçmişi Göster	Show History
 Geçti	Passed	
 Geldiği Kanal	Channel Received	
 Gelen Bilgiyle Kaydet	Save with Received Information	
-Gelen satın alma talebi bulunmamaktadır.	There are no incoming purchase requests.	
-Gelen Satın Alma Talepleri	Incoming Purchase Requests	
 Gelen Talep Aç	Open Incoming Request	
 Gelen talep bulunmamaktadır.	There are no incoming requests.	
 Geliş Kanalı	Arrival Channel	
@@ -1554,7 +1353,6 @@ Genel	General
 GENEL (en) Öner	Propose GENERAL (en)	
 GENEL (tr) Öner	Propose GENERAL (tr)	
 Genel Duyuru	General Announcement	
-Genel e-posta:	General e-mail:	
 Genel Gider Planı	Overhead Plan	
 Genel Gideri Kaydet	Save Overhead	
 Genel Müdür Yardımcısı	Deputy General Manager	
@@ -1571,7 +1369,6 @@ Gerçekleştiği Zaman	Time It Occurred
 Gerekçe (Bant Dışıysa)	Justification (If Out of Band)	
 Gerekçe (Düşürmede Zorunlu)	Justification (Mandatory for Downgrade)	
 Gerekçe Türü	Justification Type	
-Gereken Branş (seçilirse o branşın nöbetçi Teknik Uzmanı çağrılır)	Required Branch (if selected, the on-call Technical Specialist of that branch is called)	
 Gerekli	Required	
 Gerekli Belge	Required Document	
 Gerekli Değil	Not Required	
@@ -1596,18 +1393,15 @@ Gider Tarihi	Expense Date
 Girdiler	Inputs	
 Giriş	Entry	
 Giriş Kararı	Entry Decision	
-Girişe {} gün kaldı	{} days to entry	
 Gizle	Hide	
 Gizlilik Yükümlülüğünü Okudum	I Have Read the Confidentiality Obligation	
 GMY Onayı İste	Request DGM Approval	
 Gönderen	Sender	
-Gönderen (adres veya numara)	Sender (address or number)	
 Gönderen Adres	Sender Address	
 Gönderen kişiye iade edilirken: {}	On return to the sender: {}	
 Gönderenin Dosyadaki Tarafı	Sender's Party in the File	
 Gönderilecek: {}	To be sent: {}	
 Gönderilecek: Dosya Sorumlusu	To be sent: File Manager	
-Gönderilecek: Genel Müdür Yardımcısı	To be sent: Deputy General Manager	
 Gönderilecek: Kalite Uzmanı	To be sent: Quality Manager	
 Gönderilmiş mutabakat raporu bulunmamaktadır.	There are no sent reconciliation reports.	
 Gönderilmiş teklif bulunmamaktadır.	There are no sent quotations.	
@@ -1672,7 +1466,6 @@ Güncel Kaydı Yükle	Upload Current Record
 Güncel Tarih	Current Date	
 Güncelle	Update	
 Gündem	Agenda	
-Günlük Fiilî Gider (EUR, tesis tarifesinden)	Daily Actual Cost (EUR, from facility tariff)	
 Günlük Fotoğrafı {}	Daily Log Photo {}	
 Günlük Harcırah	Daily Allowance	
 Günlük Tutar (EUR)	Daily Amount (EUR)	
@@ -1688,13 +1481,11 @@ Güzergâh	Route
 Güzergâh (Çıkış – Varış)	Route (Departure – Arrival)	
 Haber Türü	News Type	
 Haberimi Duyur	Announce My News	
-Haberiniz yalnız sizin talebinizle ve yalnız LGM personeline 7 gün süreyle duyurulur.	Your news is announced only at your request and only to LGM staff for 7 days.	
 Haciz İhbarını Kaydet	Save Seizure Notice	
 Haciz İhbarname No	Seizure Notice No	
 Hakediş	Progress Payment	
 Hakediş Gönder	Send Progress Payment	
 Hakedişler	Progress Payments	
-Ham Veri (yuvarlanmadan)	Raw Data (unrounded)	
 Hareket Tarihi	Transaction Date	
 Hareket Tutarı (EUR)	Transaction Amount (EUR)	
 Hareket Türü	Transaction Type	
@@ -1715,13 +1506,11 @@ Hayır	No
 Hazırlayan (düzeltme için)	Preparer (for correction)	
 Hedef	Target	
 Hedef · {}	Target · {}	
-Hedef (değişmeyecekse boş bırakınız)	Target (leave blank if unchanged)	
 Hedef Bitiş	Target End	
 Hedef Kitle	Target Audience	
 Hedef Tarihi Değiştir	Change Target Date	
 Hedef ve Eşik Değişiklikleri	Target and Threshold Changes	
 Hedefi Kaydet	Save Target	
-Henüz atama yapılmadı.	No assignment has been made yet.	
 Her ayın {}. günü	Day {} of each month	
 Hesabı Aç	Open the Account	
 Hesabı Bul	Find the Account	
@@ -1739,9 +1528,6 @@ Hizmet Hesabı	Service Account
 Hizmet Hesapları	Service Accounts	
 Hizmet Seviyesi Ölçümü	Service Level Measurement	
 Hizmet Türü	Service Type	
-Hoş Geldiniz, {}	Welcome, {}	
-Hukuk Görüşü İste	Request Legal Opinion	
-Hukuk Kararı Öner	Propose Legal Decision	
 Hukuk Kararı Önerisi	Legal Decision Proposal	
 Hukuk Kararı Türü	Legal Decision Type	
 Hukuk Onayı Gerekçesi	Legal Approval Justification	
@@ -1756,13 +1542,9 @@ Islak İmzalı Teslimi Kaydet	Save Wet-Signed Delivery
 Islak İmzalı Zimmet (Sistem Erişimi Olmayan Personel)	Wet-Signed Custody (Staff Without System Access)	
 İade Al	Take Back	
 İade Alındı	Returned	
-İade edilen kaydınız bulunmamaktadır.	You have no returned records.	
-İade edilen talep bulunmamaktadır.	There are no returned requests.	
 İade Edilenler	Returned	
 İade Et	Return	
 İade Gerekçesi	Return Reason	
-İade Gerekçesi (iade edilecekse)	Return Reason (if to be returned)	
-İade Gerekçesi (teknik şart eksikse)	Return Reason (if technical requirements are missing)	
 İade Gerekçesi:	Return Reason:	
 İade Nedeni	Reason for Return	
 İade Tutarı (TL)	Refund Amount (TL)	
@@ -1772,13 +1554,11 @@ Islak İmzalı Zimmet (Sistem Erişimi Olmayan Personel)	Wet-Signed Custody (Sta
 İç Denetim Örneklemi	Internal Audit Sample	
 İç Denetim Planı ve Bulgu Takibi	Internal Audit Plan and Finding Follow-up	
 İç Kayıtlar	Internal Records	
-İç kayıttır, dışarıya gönderilmez. A4 çıktı yalnız istenince üretilir.	This is an internal record and is not sent outside. An A4 printout is produced only on request.	
 İç Mesaj	Internal Message	
 İç Neden	Internal Cause	
 İçerik	Content	
 İçerik Türü	Content Type	
 İdari Bütçe	Administrative Budget	
-İdari İşler Uzmanına Gönder	Send to Administrative Affairs Manager	
 İdari Talepler	Administrative Requests	
 İdari Tedarikçiler	Administrative Suppliers	
 İhbar Eden	Notified by	
@@ -1794,7 +1574,6 @@ Islak İmzalı Zimmet (Sistem Erişimi Olmayan Personel)	Wet-Signed Custody (Sta
 İkinci Kaynak Planı	Second-Source Plan	
 İkinci Teyit: Sigortaya Gönder	Second Confirmation: Send to Insurer	
 İkiz Görev · Risk Uzmanı · Asıl Rolünüz:	Dual Role · OHS Officer · Your Primary Role:	
-İlçe Teyit Kaynağı (Vergi Levhası, Ticaret Sicili, Saha Ziyareti vb.)	District Confirmation Source (Tax Certificate, Trade Registry, Site Visit etc.)	
 İlerleme	Progress	
 İlerleme Fotoğrafını Portala Aç	Publish Progress Photo to Portal	
 İlerleme Kaydet	Save Progress	
@@ -1817,7 +1596,6 @@ Islak İmzalı Zimmet (Sistem Erişimi Olmayan Personel)	Wet-Signed Custody (Sta
 İlk adım: Aylık mutabakat raporu gönderildiğinde burada görünür.	First step: The monthly reconciliation report appears here once sent.	
 İlk adım: Banka, kasa veya cari hareketlerini Ön Muhasebe'den girdikten sonra ay kapanınca mutabakatı yapınız.	First step: After entering bank, cash or account transactions in Pre-Accounting, perform the reconciliation when the month closes.	
 İlk adım: Bayram veya planlı bakım duyurusu için şerit metnini talep ediniz.	First step: Request the banner text for a holiday or planned maintenance announcement.	
-İlk adım: Belgeyi dosyanın Belgeler bölümünden yükleyiniz.	First step: Upload the document from the Documents section of the file.	
 İlk adım: Bölge veya tekne bilgisini değiştirerek yeniden arayınız.	First step: Search again after changing the region or vessel information.	
 İlk adım: Bu yat için kapanan dosyalar burada geçmiş olarak görünür.	First step: Closed files for this yacht appear here as history.	
 İlk adım: Dışarıdan gelen değişiklik talebini Talebi Kaydet ile kaydediniz.	First step: Record the external change request with Save Request.	
@@ -1829,8 +1607,6 @@ Islak İmzalı Zimmet (Sistem Erişimi Olmayan Personel)	Wet-Signed Custody (Sta
 İlk adım: Dosyada teklif hazırlandığında burada görünür.	First step: Appears here when a quotation is prepared on the file.	
 İlk adım: Dosyanız açıldığında paylaştığınız belgeyi buradan gönderebilirsiniz.	First step: Once your file is opened, you can send the document you share from here.	
 İlk adım: Dosyanıza belge eklendiğinde burada görünür.	First step: Appears here when a document is added to your file.	
-İlk adım: Dönemde teklif gönderildiğinde dağılım burada oluşur.	First step: The distribution is built here when quotations are sent in the period.	
-İlk adım: Dönemde teklif gönderildiğinde muhatap dağılımı burada oluşur.	First step: The counterparty distribution is built here when quotations are sent in the period.	
 İlk adım: Excel dosyasını yükleyerek toplu güncellemeyi başlatınız.	First step: Start the bulk update by uploading the Excel file.	
 İlk adım: Faturanız işlendiğinde ödeme durumuyla burada görünür.	First step: Your invoice appears here with its payment status once processed.	
 İlk adım: Filonuzdaki yat için dosya açıldığında burada görünür.	First step: Appears here when a file is opened for a yacht in your fleet.	
@@ -1839,8 +1615,6 @@ Islak İmzalı Zimmet (Sistem Erişimi Olmayan Personel)	Wet-Signed Custody (Sta
 İlk adım: Garanti talebi tamamlanan dosyanızın ayrıntısından iletilir.	First step: A warranty request is submitted from the details of your completed file.	
 İlk adım: Gelen ramak kala bildirimlerine 120 saat içinde önlem faaliyeti atayınız.	First step: Assign a preventive action to incoming near-miss reports within 120 hours.	
 İlk adım: Hakediş gönderdiğinizde burada görünür.	First step: Appears here when you send a progress payment.	
-İlk adım: Hakediş onaylanıp ödeme talimatı verildiğinde burada görünür.	First step: Appears here when the progress payment is approved and a payment instruction is given.	
-İlk adım: Hasar Bildir veya Yeni Talep ile bildirim yaptığınızda yatınız burada görünür.	First step: Your yacht appears here when you notify via Report Damage or New Request.	
 İlk adım: Hatalı entegrasyon kaydı karantinaya alındığında burada uzlaştırılır.	First step: Reconciled here when a faulty integration record is quarantined.	
 İlk adım: İç denetim örneklemi atandığında burada görünür.	First step: Appears here when an internal audit sample is assigned.	
 İlk adım: İlgili kayıt oluştuğunda burada görünür.	First step: Appears here when the related record is created.	
@@ -1856,28 +1630,21 @@ Islak İmzalı Zimmet (Sistem Erişimi Olmayan Personel)	Wet-Signed Custody (Sta
 İlk adım: Kurumsal e-posta sağlayıcı hesabı açılınca EPOSTA_ALAN_ADI ve DKIM seçicisini ortam dosyasına giriniz.	First step: Once the corporate e-mail provider account is opened, enter EPOSTA_ALAN_ADI and the DKIM selector in the environment file.	
 İlk adım: Kurumsal müşteri talep gönderdiğinde burada görünür.	First step: Appears here when a corporate customer sends a request.	
 İlk adım: LGM teklif talebi gönderdiğinde burada görünür.	First step: Appears here when LGM sends a quotation request.	
-İlk adım: LGM tesisinizden izin talep ettiğinde burada görünür.	First step: Appears here when LGM requests permission from your facility.	
 İlk adım: Mükerrer olmadığını teyit ederek açılışa devam ediniz.	First step: Continue the opening by confirming it is not a duplicate.	
 İlk adım: Onaylı tekliften iş emrini Firmaya Gönder ile açınız.	First step: Open the work order from the approved quotation with Send to Firm.	
-İlk adım: Ödeme listesi oluşturduğunuzda burada saklanır.	First step: Stored here when you create a payment list.	
 İlk adım: Öz denetimi Öz Denetimi Başlat ile başlatınız.	First step: Start the self-audit with Start Self-Audit.	
 İlk adım: Parça teslim alındığında süre burada hesaplanır.	First step: The duration is calculated here when the part is received.	
 İlk adım: Personelinizi bu bölümdeki formla ekleyiniz.	First step: Add your staff with the form in this section.	
 İlk adım: Proforma hazırlandığında burada görünür.	First step: Appears here when a proforma is prepared.	
-İlk adım: Resmî veya klas onayı gereken işlemi Etiketle ile işaretleyiniz.	First step: Mark the transaction requiring official or class approval with Tag.	
 İlk adım: Rolünüze periyodik iş tanımlandığında burada görünür.	First step: Appears here when a periodic job is defined for your role.	
 İlk adım: Sağlayıcıyı Matrise Ekle ile tanımlayınız.	First step: Define the provider with Add to Matrix.	
 İlk adım: Santral hesabındaki dahili numaraları kişilere tanımlayınız.	First step: Assign the extension numbers of the PBX account to people.	
-İlk adım: Sigorta şirketi kullanıcısı hesap açtığında burada görünür.	First step: Appears here when an insurance company user opens an account.	
 İlk adım: Sigorta şirketinin bildirim e-postası için gönderen alan adı ve alan desenlerini Şablon Kurallarına tanımlayınız.	First step: Define the sender domain and field patterns for the insurance company's notification e-mail in Template Rules.	
-İlk adım: Siparişin sevk tarihi yaklaştığında burada görünür.	First step: Appears here when the order's shipment date approaches.	
 İlk adım: Sistem kesintisi sırasında telefon veya e-postayla yaptığınız işi gerçekleştiği zamanla işleyiniz.	First step: Record work done by phone or e-mail during a system outage with the time it occurred.	
 İlk adım: Sistem kesintisi veya olay kaydedildiğinde burada görünür.	First step: Appears here when a system outage or incident is recorded.	
 İlk adım: Sorununuzu Talep Gönder ile iletiniz.	First step: Submit your issue with Send Request.	
-İlk adım: Sözleşme taahhüt süresini Süreyi Kaydet ile tanımlayınız.	First step: Define the contractual commitment period with Save Duration.	
 İlk adım: Takip gereken konuyu Konu Aç ile açınız.	First step: Open the issue to be followed with Open Issue.	
 İlk adım: Tedarikçi faturası işlendiğinde burada görünür.	First step: Appears here when a supplier invoice is processed.	
-İlk adım: Teklif kararları geldiğinde dağılım burada oluşur.	First step: The distribution is built here when quotation decisions arrive.	
 İlk adım: Teklif statüsü değiştiğinde geçiş burada görünür.	First step: The transition appears here when the quotation status changes.	
 İlk adım: Teklifiniz kabul edilip sipariş gönderildiğinde burada görünür.	First step: Appears here when your quotation is accepted and an order is sent.	
 İlk adım: Teknik rapor hazırlandığında burada görünür.	First step: Appears here when the technical report is prepared.	
@@ -1886,10 +1653,7 @@ Islak İmzalı Zimmet (Sistem Erişimi Olmayan Personel)	Wet-Signed Custody (Sta
 İlk adım: Tesisinizde planlanan iş olduğunda burada görünür.	First step: Appears here when work is planned at your facility.	
 İlk adım: Tevkifatlı fatura işlendiğinde bu ayın listesinde görünür.	First step: Appears in this month's list when an invoice with withholding is processed.	
 İlk adım: Türü seçip zorunlu alanları doldurarak ilk paydaş kaydını açınız.	First step: Select the type and fill in the mandatory fields to open the first stakeholder record.	
-İlk adım: Yasal ayıp veya rücu kaydı açıldığında burada izlenir.	First step: Tracked here when a statutory defect or recourse record is opened.	
-İlk adım: Yat sahibini veya yetkili temsilciyi dosyanın Taraflar bölümünden ekleyiniz.	First step: Add the Yacht Owner or authorised representative from the Parties section of the file.	
 İlk adım: Yeni dosya açıldığında ticari atama bekleyen dosya burada görünür.	First step: Files awaiting commercial assignment appear here when a new file is opened.	
-İlk adım: Yeni duyuru yayımlandığında burada görünür.	First step: Appears here when a new announcement is published.	
 İlk adım: Yurt dışında yerel firma gerektiğinde Talep Aç ile talep açınız.	First step: Open a request with Open Request when a local firm is needed abroad.	
 İlk Dönem İzlemesi · Yeni Aktif Firmalar	Initial Period Monitoring · New Active Firms	
 İlk Fotoğraflar	Initial Photos	
@@ -1919,19 +1683,14 @@ Islak İmzalı Zimmet (Sistem Erişimi Olmayan Personel)	Wet-Signed Custody (Sta
 İndirim Gerekçesi	Discount Justification	
 İndirim Oranı (%)	Discount Rate (%)	
 İndirme	Download	
-İndirme, silme, saklama süresi değişikliği ve geri yükleme Ticari İşler Direktörü ve BT ve Firma Yönetimi Direktörü onayından sonra yapılır.	Downloads, deletions, retention period changes and restores are carried out after approval by the IT Manager and the IT and Firm Management Director.	
 İngilizce	English	
-İngilizce Başlık (Yabancı Kullanıcılar İçin)	English Title (For Foreign Users)	
 İngilizce Karşılık	English Equivalent	
 İngilizce Metin	English Text	
-İngilizce Metin (onaylı çeviri)	English Text (approved translation)	
 İngilizce Öneri	English Proposal	
 İptal Et	Cancel	
-İSG Görüşü İste	Request OHS Opinion	
 İSG İhlali	OHS Violation	
 İsteğe Bağlı	Optional	
 İstenecek Belgeler	Documents to Request	
-İstenen Belgeler (virgülle ayırınız)	Requested Documents (separate with commas)	
 İstenen Son İş Günü	Requested Last Working Day	
 İstenen Tarih ve Saat	Requested Date and Time	
 İstifa Bildirimi	Resignation Notice	
@@ -1961,7 +1720,6 @@ Islak İmzalı Zimmet (Sistem Erişimi Olmayan Personel)	Wet-Signed Custody (Sta
 İş Türü	Job Type	
 İş Türü Kuralı	Job Type Rule	
 İşareti Aç	Open Flag	
-İşçilik Normu (saat)	Labour Norm (hours)	
 İşe Giriş	Onboarding	
 İşe Giriş Tarihi	Start Date of Employment	
 İşe Giriş ve Hesap Açılışı	Onboarding and Account Opening	
@@ -1969,9 +1727,7 @@ Islak İmzalı Zimmet (Sistem Erişimi Olmayan Personel)	Wet-Signed Custody (Sta
 İşi Durdur ve Bildir	Stop Work and Notify	
 İşi Yeniden Başlat	Restart Work	
 İşin Niteliği	Nature of the Work	
-İşlem (kod veya ad yazınız)	Operation (type code or name)	
 İşlem İzlerini Gör	View Audit Trail	
-İşlem Kodu	Operation Code	
 İşlem Kodu Öner	Propose Operation Code	
 İşlem önerileri	Operation suggestions	
 İşlem sürüyor	Processing	
@@ -1979,11 +1735,9 @@ Islak İmzalı Zimmet (Sistem Erişimi Olmayan Personel)	Wet-Signed Custody (Sta
 İşlem veya Kod	Operation or Code	
 İşlem, Branş veya Kod	Operation, Branch or Code	
 İşlemden Bul	Find by Operation	
-İşleminizi bekleyen kayıt bulunmamaktadır.	There are no records awaiting your action.	
 İşleminizi Bekleyenler	Awaiting Your Action	
 İşlev veya Risk Değişikliği Gerekçesi	Justification for Change in Function or Risk	
 İtiraz	Objection	
-İtiraz (5 iş günü)	Objection (5 working days)	
 İtiraz Edilen Fatura	Disputed Invoice	
 İtiraz Kalemi	Objection Item	
 İtiraz kararı kaydedildi: {}.	Objection decision recorded: {}.	
@@ -2001,7 +1755,6 @@ Islak İmzalı Zimmet (Sistem Erişimi Olmayan Personel)	Wet-Signed Custody (Sta
 İzin No	Permit No	
 İzin Talebi	Leave Request	
 İzin talebiniz gönderildi: {} gün.	Your leave request has been sent: {} days.	
-İzin Talep Et	Request Leave	
 İzin Türü	Leave Type	
 İzin Verilen Kullanım	Permitted Use	
 İzinler ve Hak Türleri	Leave and Entitlement Types	
@@ -2012,8 +1765,6 @@ Islak İmzalı Zimmet (Sistem Erişimi Olmayan Personel)	Wet-Signed Custody (Sta
 İzlenebilirlik	Traceability	
 İzni Geri Al	Revoke Permission	
 İzni Veren	Granted by	
-K4 Tek Kaynak Bağımlılığı (Son 24 Ay)	K4 Single-Source Dependency (Last 24 Months)	
-Kabul bekleyen sipariş bulunmamaktadır.	There are no orders awaiting acceptance.	
 Kabul Eden Firma	Accepting Firm	
 Kabul Edilen Kısım (Kısmi Kabulde)	Accepted Portion (for Partial Acceptance)	
 Kabul Edilmedi	Not Accepted	
@@ -2029,7 +1780,6 @@ Kabul Sınıfı	Acceptance Class
 Kabulü Kaydet	Save Acceptance	
 Kaç Ayda Bir	Every How Many Months	
 Kademe	Level	
-Kademe {}	Level {}	
 Kademe Atlamaları	Level Skips	
 Kademeyi Atla	Skip Level	
 Kağıt Fiş	Paper Slip	
@@ -2037,7 +1787,6 @@ Kaldı	Remaining
 Kaldır	Remove	
 Kaldırıldı	Removed	
 Kaldırma Gerekçesi	Removal Reason	
-Kaldırma Gerekçesi (kalemi kullanımdan kaldırmak için)	Removal Reason (to withdraw the item from use)	
 Kaldırma ve Taşıma	Lifting and Transport	
 Kalem Açıklaması	Item Description	
 Kalem Ara	Search Items	
@@ -2050,11 +1799,9 @@ Kalemi Kullanımdan Kaldır	Withdraw Item from Use
 Kalemler ve Eksper Raporu	Items and Loss Adjuster Report	
 Kalemleri Göster	Show Items	
 Kalıcı Askı Gerekçesi	Permanent Suspension Justification	
-Kalıcı Askı Öner	Propose Permanent Suspension	
 Kalıp Derinliği (m)	Mould Depth (m)	
 Kalıp Genişliği (m)	Mould Breadth (m)	
 Kalibrasyon Durumu	Calibration Status	
-Kalite Kontrolü Gerekçesi (Uygun Değil ise zorunlu)	Quality Control Justification (mandatory if Not Suitable)	
 Kalite Kuralları	Quality Rules	
 Kalite Planı	Quality Plan	
 Kalite Planını Onaya Gönder	Send Quality Plan for Approval	
@@ -2068,7 +1815,6 @@ Kanıt	Evidence
 Kanıt Açıklaması	Evidence Description	
 Kanıt Belgesi	Evidence Document	
 Kanıt İste	Request Evidence	
-Kanıt İstenecek Personel (kurumsal e-posta)	Staff to Request Evidence From (corporate e-mail)	
 Kanıt Sayımı Yapıldı	Evidence Count Completed	
 Kanıt Talepleri	Evidence Requests	
 Kanıt Türü	Evidence Type	
@@ -2089,7 +1835,6 @@ Kapanış Özeti (Kök Neden ve Önlem)	Closure Summary (Root Cause and Measure)
 Kapanma Nedeni	Closure Reason	
 Kapanma Nedeni (Kapalı için)	Closure Reason (for Closed)	
 Kapasite	Capacity	
-Kapasite (ton)	Capacity (tonnes)	
 Kapasite girilmemiştir.	No capacity has been entered.	
 Kapasite İstisnası İste	Request Capacity Exception	
 Kapasite İstisnası Kararları	Capacity Exception Decisions	
@@ -2098,7 +1843,6 @@ Kapasiteyi Kaydet	Save Capacity
 Kapatılabilir	Can Be Closed	
 Kapatma Gerekçesi	Closing Justification	
 Kapsam	Scope	
-Kapsam Hazırlık Toplantısı (TPL-06)	Scope Preparation Meeting (TPL-06)	
 Kapsam Kararı	Scope Decision	
 Kapsam ve Metraj Cetveli	Scope and Bill of Quantities	
 Kapsama	Coverage	
@@ -2131,13 +1875,11 @@ Karnem	My Scorecard
 Karşı Bakiye (EUR)	Counter Balance (EUR)	
 Karşı Taraf	Counterparty	
 Karşı Taraf (Sigorta Şirketi, Broker, Acente)	Counterparty (Insurance Company, Broker, Agency)	
-Karşı Taraf (verisi etkilenen firma veya kurum, varsa)	Counterparty (firm or institution whose data is affected, if any)	
 Karşı Tarafın Yetkili Kişileri	Counterparty's Authorised Persons	
 Karşılanan Tutar (EUR)	Covered Amount (EUR)	
 Karşılandı	Covered	
 Karşılayan	Covered by	
 Kart Komisyonu (EUR)	Card Commission (EUR)	
-Kart Öner	Propose Card	
 Kartela Araması	Kartela Search	
 Kartela Kaleminin Kapsadığı İşlemler	Operations Covered by the Kartela Item	
 Kartela Kodu (Varsa)	Kartela Code (If Any)	
@@ -2171,13 +1913,10 @@ Kayıt Türü	Record Type
 Kayıt Türü veya Durum Ara	Search Record Type or Status	
 Kayıt ve Teslim	Registration and Delivery	
 Kayıt yok.	No records.	
-Kayıt, gerekçenizle Kademe {} makamına geri döner.	The record returns to the Level {} authority with your justification.	
 Kayıtlar	Records	
-Kayıtlı liste bulunmamaktadır.	There are no saved lists.	
 Kayıtlı Listeler	Saved Lists	
 Kayıtlı ölçüm cihazı bulunmamaktadır.	There are no registered measuring instruments.	
 Kayıtlı yat yok.	No registered yachts.	
-Kayıttan sonra teklif, proforma ve ödeme talepleri yat sahibine düzenlenir.	After registration, quotations, proformas and payment requests are issued to the Yacht Owner.	
 Kaynak (Ekip, Firma, Ekipman)	Resource (Team, Firm, Equipment)	
 Kaynak Norm	Source Norm	
 Kaynaklar	Resources	
@@ -2193,7 +1932,6 @@ Kendi rollerim	My own roles
 Kesin Teslim	Final Delivery	
 Kesin Teslim Tarihi	Final Delivery Date	
 Kesinti	Downtime	
-Kesinti (gündelik)	Deduction (daily)	
 Kesinti ve Olay Kayıtları	Outage and Incident Records	
 Kesinti ve Platform Dışı İşlem	Outage and Off-Platform Transaction	
 Kesintiyi Kapat	Close Outage	
@@ -2209,12 +1947,10 @@ Keşif Görevi Aç	Open Survey Task
 Keşif Teklifini Gönder	Send Survey Quotation	
 Keşif Ücreti Talebi	Survey Fee Request	
 Keşifte İzinli İşlemler	Operations Permitted in the Survey	
-Keşifte Yapılan İşlemler (yalnız izinli olanlar)	Operations Performed in the Survey (permitted ones only)	
 Kıdem {} (damga {})	Seniority {} (stamp duty {})	
 Kıdem Tavanı (TL, İnsan Kaynakları Uzmanı)	Severance Pay Ceiling (TL, Human Resources Manager)	
 Kılavuzu Aç	Open the Guide	
 Kır-cam erişimi açıldığında burada görünür.	Appears here when break-glass access is opened.	
-Kırılımlar (net süre)	Breakdowns (net time)	
 Kırmızı: firma yok · Sarı: tek firma · Yeşil: iki ve üzeri firma	Red: no firm · Yellow: single firm · Green: two or more firms	
 Kısa Form (Basit İş)	Short Form (Simple Job)	
 Kısa Teknik Tanım	Short Technical Description	
@@ -2269,7 +2005,6 @@ Kontrolünüze kayıt gönderildiğinde burada görünür.	Appears here when a r
 Konu	Subject	
 Konu Aç	Open Issue	
 Konu Türü	Issue Type	
-Konum (enlem,boylam)	Location (latitude,longitude)	
 Konum kayda eklenecek.	The location will be added to the record.	
 Konum Referansı	Location Reference	
 Konum Türü	Location Type	
@@ -2298,11 +2033,9 @@ Kök Neden	Root Cause
 Kök Neden Analizi	Root Cause Analysis	
 Kök Nedeni Kaydet	Save Root Cause	
 Kritik	Critical	
-Kritik bildirimler bu kurallardan etkilenmez.	Critical notifications are not affected by these rules.	
 Kritik Bulgular	Critical Findings	
 Kritik dosya: acil tedbir değerlendirmesi sahaya ulaşma süresi içinde yapılır.	Critical file: the emergency measure assessment is carried out within the time to reach the site.	
 Kritik görevde (yerine geçecek kişide eşdeğer yeterlilik aranır)	In a critical duty (equivalent competence is required of the replacement)	
-Kritik İş Akışları (son 24 saat)	Critical Workflows (last 24 hours)	
 Kritik iş akışları çalıştıkça son 24 saatin ölçümleri burada görünür.	Measurements for the last 24 hours appear here as critical workflows run.	
 Kritik Olay (Davet SMS ile de Gider)	Critical Incident (Invitation Also Sent by SMS)	
 Kritik Sınıf	Critical Class	
@@ -2322,7 +2055,6 @@ Kuralı Kaydet	Save Rule
 Kuralları Göster	Show Rules	
 Kurtarma Ek-1 İş Emri	Salvage Annex 1 Work Order	
 Kurtarma Sağlayıcı Ödemesi	Salvage Provider Payment	
-Kurtarma Süresi (dakika)	Recovery Time (minutes)	
 Kurtarma talebi açtığınızda burada izlenir.	Tracked here when you open a salvage request.	
 Kurtarma, Çekme ve Dalgıçlık	Salvage, Towage and Diving	
 Kurula Bildirildi	Reported to the Board	
@@ -2331,10 +2063,8 @@ Kurum	Institution
 Kurum Yetkilisi	Institution Officer	
 Kurumsal Belgeler	Corporate Documents	
 Kurumsal E-posta	Corporate E-mail	
-Kurumsal E-postayla Teslim Onayı (sigorta, Ek-2)	Delivery Approval by Corporate E-mail (insurance, Annex 2)	
 Kurumsal Ek-2	Corporate Annex 2	
 Kurumsal İtibar Riski	Corporate Reputation Risk	
-Kurumsal Kanal (KEP, e-posta, adres)	Corporate Channel (KEP, e-mail, address)	
 Kurumsal Müşteri	Corporate Customer	
 Kurumsal Müşteri Tanımı	Corporate Customer Definition	
 Kurumsal Onay {}	Corporate Approval {}	
@@ -2348,7 +2078,6 @@ KVKK Veri İşleyen Sözleşmesi İmzalandı	KVKK Data Processor Agreement Signe
 LGM Dosya No	LGM File No	
 LGM Düzeltmesi	LGM Correction	
 Liman ve Marina İzni	Port and Marina Permit	
-Limit (EUR, KDV hariç)	Limit (EUR, excluding VAT)	
 Limit Aşım Gerekçesi	Limit Overrun Justification	
 LİMİT GLOBAL MARINE — {}	LİMİT GLOBAL MARINE — {}	
 Liste Kaydet	Save List	
@@ -2361,7 +2090,6 @@ Lot	Lot
 m-durum m-{}	m-durum m-{}	
 Madde Sorumlusu	Item Owner	
 Mahsup İtirazları	Set-off Objections	
-Mahsup Öner	Propose Set-off	
 Mahsup Türü	Set-off Type	
 Mahsup ve Malzeme Avansı	Set-off and Material Advance	
 Makam	Authority	
@@ -2383,7 +2111,6 @@ Malzeme	Material
 Malzeme Avansı İste	Request Material Advance	
 Malzeme Ekle	Add Material	
 Malzeme İhtiyacı	Material Requirement	
-Malzeme Veri Föyleri (her malzeme için)	Material Data Sheets (for each material)	
 Marka	Make	
 Marka/Model Bazında Hasar	Damage by Make/Model	
 Maskeleme geri döndürülemez	Masking cannot be undone	
@@ -2391,7 +2118,6 @@ Maskeli Kopya	Masked Copy
 Masraf Açıklaması (Tesis Bedeli)	Expense Description (Facility Fee)	
 Masraf Ekle	Add Expense	
 Masraf Fişi	Expense Slip	
-Masraf Gönder	Submit Expense	
 Masraf Türü	Expense Type	
 Master planı Düzenle ile değiştirdiğinizde geçmiş burada görünür.	The history appears here when you change the master plan with Edit.	
 Matrise Ekle	Add to Matrix	
@@ -2455,8 +2181,6 @@ Müşteri Ana Kaydı	Customer Master Record
 Müşteri İlerleme Özeti	Customer Progress Summary	
 Müşteri Talimatı	Customer Instruction	
 Müşteri Türü	Customer Type	
-Ne Değişti	What Changed	
-Ne Değişti:	What Changed:	
 Ne Oldu	What Happened	
 Ne Yapıldı	What Was Done	
 Neden	Reason	
@@ -2469,7 +2193,6 @@ Nihai Kapanış Özeti: {}	Final Closure Summary: {}
 No	No	
 Nokta	Point	
 Nokta Türü	Point Type	
-Not (isteğe bağlı)	Note (optional)	
 Not (İsteğe Bağlı)	Note (Optional)	
 Notlar	Notes	
 Nöbet	On-call	
@@ -2482,7 +2205,6 @@ Nöbet Devri	On-call Handover
 Nöbet Takvimi	On-call Calendar	
 Nöbetçiler	On-call Staff	
 Nöbeti Devret	Hand Over On-call	
-Nöbette Fiilî Çalışma (dakika)	Actual On-call Work (minutes)	
 Numara	Number	
 Numara Bloğu Al	Get Number Block	
 Numarayı Doğrula	Verify Number	
@@ -2501,7 +2223,6 @@ Olası mükerrer dosya bulunamadı.	No possible duplicate file was found.
 Olay	Incident	
 Olay Açıklaması	Incident Description	
 Olay Bazlı Erişimler	Incident-based Access	
-Olay Bilgisini Gönder	Send Incident Information	
 Olay kaydı açıldı: {}	Incident record opened: {}	
 Olay Kaydına Bağla	Link to Incident Record	
 Olay Komutası	Incident Command	
@@ -2525,22 +2246,16 @@ Onay İste	Request Approval
 Onay Kanalı	Approval Channel	
 Onay Kodu:	Approval Code:	
 Onay Limitleri	Approval Limits	
-Onay makamınıza bir kayıt geldiğinde burada görünür ve size bildirim gider.	When a record reaches your approval authority, it appears here and you are notified.	
-Onay Süresi (dakika)	Approval Time (minutes)	
 Onay Süresi ve Üst Kademeye Geçiş	Approval Time and Escalation	
 Onay Tarihi	Approval Date	
 Onay Türü	Approval Type	
 Onay Yetkilisini Kaydet	Save Approval Authority	
 Onay Yetkisi	Approval Authority	
-Onaya gönderdiğiniz işlemler sonuçlanana kadar burada izlenir.	Actions you send for approval are tracked here until concluded.	
-Onaya gönderilmiş işleminiz bulunmamaktadır.	You have no actions sent for approval.	
 Onaya Gönderilmiş İşlemlerim	My Actions Sent for Approval	
 Onayı Kaydet	Save Approval	
 Onayın Geldiği E-posta Adresi	E-mail Address the Approval Came From	
 Onayın Geliş Zamanı	Time Approval Received	
-Onayınızı bekleyen kayıt bulunmamaktadır.	There are no records awaiting your approval.	
 Onayınızı bekleyen onarım yöntem raporu bulunmamaktadır.	There are no repair method reports awaiting your approval.	
-Onayla ve Aktif Yap	Approve and Activate	
 Onayla ve Kapat	Approve and Close	
 Onaylanan idari talep dağıtıma hazır olduğunda burada görünür.	Appears here when an approved administrative request is ready for distribution.	
 Onaylandı	Approved	
@@ -2549,7 +2264,6 @@ Onaylayabileceklerimin Tümünü Seç	Select All I Can Approve
 Onaylayacak Kişi	Approver	
 Onaylayan	Approved by	
 Onaylayan Yetkili	Approving Authorised Person	
-Onaylayan Yetkili (Ek-2 / Ek-3)	Approving Authorised Person (Annex 2 / Annex 3)	
 Onaylı	Approved	
 Onaylı İngilizce	Approved English	
 Onaylı İstisna	Approved Exception	
@@ -2575,7 +2289,6 @@ Oran Değişikliği	Rate Change
 Oran Yürürlüğü	Rate Effective Date	
 Oranı Kaydet	Save Rate	
 Orijinal Parça No	Original Part No	
-ornek@firma.com / 05xx xxx xx xx	example@firm.com / 05xx xxx xx xx	
 Ortalama Süre (Gün)	Average Duration (Days)	
 Ortam	Environment	
 Oryantasyon	Orientation	
@@ -2629,23 +2342,18 @@ Otomatik yenileme hükmü var	Has an automatic renewal clause
 Öncelik Soruları	Priority Questions	
 Öncelik Teyidi	Priority Confirmation	
 Öncelik Yükseltme Gerekçesi	Priority Escalation Justification	
-Öncesi Kanıtı	Before Evidence	
 Önem	Severity	
 Öneri	Proposal	
 Öneri Gerekçesi	Proposal Justification	
 Öneri Metni	Proposal Text	
 Öneri: {}	Proposal: {}	
 Önerilen Durum	Proposed Status	
-Önerilen Firma (varsa)	Proposed Firm (if any)	
 Önerilen İşlemler	Proposed Actions	
 Önerilen seviye	Proposed level	
 Önerilen Tesisler	Proposed Facilities	
-Öneriyi Karara Bağla	Decide on the Proposal	
 Öneriyi Kaydet	Save Proposal	
-Öneriyi Risk Derecesi Yap	Make the Proposal the Risk Rating	
 Önlem Faaliyeti	Preventive Action	
 Önlemi Ata	Assign the Measure	
-Önümüzdeki 7 gün için takvim kaydınız bulunmamaktadır.	You have no calendar entries for the next 7 days.	
 Önümüzdeki 7 günde kontrol noktası veya toplantı bulunmamaktadır.	There are no checkpoints or meetings in the next 7 days.	
 Önümüzdeki 7 günde özel gün bulunmamaktadır.	There are no special days in the next 7 days.	
 ör. 1:20 veya Ölçeksiz	e.g. 1:20 or Not to Scale	
@@ -2697,7 +2405,6 @@ Periyodik İşler	Periodic Jobs
 Periyot	Period	
 Personel	Staff	
 Personel ayrıldığında erişim kapatma kontrolü burada görünür.	The access closure check appears here when a staff member leaves.	
-Personel idari talep gönderdiğinde burada görünür.	Appears here when staff send an administrative request.	
 Personel izin talebi gönderdiğinde bakiye kontrolünüz için burada görünür.	Appears here for your balance check when staff send a leave request.	
 Personel Kartı	Staff Card	
 Personel Kimliği	Staff ID	
@@ -2716,13 +2423,11 @@ Planlanan Konumum · 7 Gün	My Planned Location · 7 Days
 Planlanan Zaman	Planned Time	
 Planlı Alt Dosya Aç	Open Planned Sub-file	
 Planlı alt dosya talebi açıldı: {}	Planned sub-file request opened: {}	
-Planlı işiniz bulunmamaktadır.	You have no planned jobs.	
 Planlı İşler	Planned Jobs	
 Platform	Platform	
 Platform Kaydını Esas Al	Rely on the Platform Record	
 Poliçe Bitişi	Policy Expiry	
 Poliçe Limiti (EUR)	Policy Limit (EUR)	
-Portal giriş ve kullanım soruları:	Portal sign-in and usage questions:	
 Portal Kayıt Referansı	Portal Registration Reference	
 Portal Rehberi	Portal Guide	
 Portala Aç	Publish to Portal	
@@ -2759,14 +2464,11 @@ Rapor Türü	Report Type
 Rapora eklenecek fotoğraflar (en çok 6)	Photos to add to the report (max. 6)	
 Rapora Taslak Olarak Bağla	Link to Report as Draft	
 Raporlar	Reports	
-Raporlar · Aylık Mutabakat	Reports · Monthly Reconciliation	
 Raporlarım	My Reports	
 Raporu Gönder	Send Report	
 Raporu Kaydet	Save Report	
-Raporu Kontrole Gönder	Send Report for Review	
 Raporu Onayla ve Gönder	Approve and Send Report	
 Reddedildi	Rejected	
-Reddedilen {} · Süresi dolan {}	Rejected {} · Expired {}	
 Reddedilen Talebi Direktöre Taşı	Escalate Rejected Request to Director	
 Referans Hat	Reference Line	
 Referans Hat · Boyuna	Reference Line · Longitudinal	
@@ -2806,8 +2508,6 @@ Rollerdeki İzin Sınırları	Permission Limits in Roles
 Rolünüz için onaylı ekran kartı bulunmamaktadır.	There is no approved screen card for your role.	
 Rolünüze periyodik iş tanımlandığında burada tarihleriyle görünür.	Appears here with dates when a periodic job is defined for your role.	
 Rolünüze tanımlı periyodik iş bulunmamaktadır.	No periodic jobs are defined for your role.	
-RP-TIC-002 PDF	RP-TIC-002 PDF	
-RP-TIC-002 Word	RP-TIC-002 Word	
 Ruhsat / plaka	Licence / plate	
 Sabit Hukuki Metinler	Fixed Legal Texts	
 Sağlayıcı	Provider	
@@ -2838,7 +2538,6 @@ Satır Ekle	Add Line
 Satır Türü	Line Type	
 Savunma Son Günü	Defence Deadline	
 Savunma Son Tarihi	Defence Deadline Date	
-Savunmayı Gönder	Send Defence	
 Sayaçlar	Counters	
 Sayfa başlıklarının yanındaki ? simgesiyle her sayfanın kısa açıklamasını açabilirsiniz.	You can open a short description of each page with the ? icon next to page titles.	
 Sayfalar	Pages	
@@ -2877,14 +2576,12 @@ Sınıflandırma Öner	Propose Classification
 Sınır (İsteğe Bağlı)	Limit (Optional)	
 Sınır Aşımı İstisna Gerekçesi (İsteğe Bağlı)	Limit Overrun Exception Justification (Optional)	
 Sınırları Kaydet	Save Limits	
-Sır Yenilendi, Kapat	Secret Renewed, Close	
 Sicil Bilgisini Kaydet	Save Registry Information	
 Sicil Limanı	Port of Registry	
 Sicil No	Registry No	
 Paydaş Yönetimi Uzmanı	Registry Officer	
 Paydaş Yönetimi Uzmanına Ata	Assign to Registry Officer	
 Sigorta E-postası	Insurance E-mail	
-Sigorta Ek-2 Listesi	Insurance Annex 2 List	
 Sigorta Eksperi	Insurance Loss Adjuster	
 Sigorta Hasar Dosya No	Insurance Claim File No	
 Sigorta Mutabakat Raporları	Insurance Reconciliation Reports	
@@ -2904,14 +2601,11 @@ Sigorta Toplu Ödemesi	Insurance Bulk Payment
 Sigorta ve Panel	Insurance and Panel	
 Sigortacı Aylık Performans Raporları	Insurer Monthly Performance Reports	
 Sigortacı Bazında Kârlılık (Son 12 Ay)	Profitability by Insurer (Last 12 Months)	
-Sigortadan İstenecek Eksik Bilgi veya Belge (sigorta görevlendirmesinde)	Missing Information or Documents to Request from the Insurer (in insurance assignments)	
 Sigortalı Dosyada Yat Sahibi İtirazı	Yacht Owner Objection in an Insured File	
 Sigortanın Bildirdiği Ödeme Tutarı (KDV Hariç)	Payment Amount Notified by the Insurer (Excluding VAT)	
 Sigortaya Bildirildi	Notified to Insurer	
 Sigortaya Gönderim Teyidi	Confirmation of Sending to Insurer	
-Silsilenizde bekleyen kayıt bulunmamaktadır.	There are no records pending in your chain.	
 Silsilenizde Bekleyenler	Pending in Your Chain	
-Silsilenizdeki ara kademelerde bekleyen onaylar burada görünür.	Approvals pending at intermediate levels in your chain appear here.	
 Sipariş	Order	
 Sipariş açtığınızda teslim alınana kadar burada izlenir.	Tracked here from when you open an order until it is received.	
 Sipariş Dili	Order Language	
@@ -2919,39 +2613,30 @@ Siparişi Onaya Gönder	Send Order for Approval
 Siparişlerim	My Orders	
 Siparişte gecikme veya eksik belge olduğunda burada uyarı görünür.	A warning appears here when there is a delay or missing document in an order.	
 Sistem	System	
-Sistem açılınca sırayla gönderilir	Sent in order once the system is up	
 Sistem Dışı Erişim	Off-System Access	
 Sistem durdurdu:	System stopped:	
-Sistem Erişimi Yok · Islak İmza	No System Access · Wet Signature	
 Sistem İzleme	System Monitoring	
 Sistem kesintisinde alternatif formla alındı	Received via alternative form during system outage	
 Sisteme Dönmeyen Yatlar	Yachts Not Returning to the System	
 Sisteme Erişememe Nedeni	Reason for Unable to Access the System	
 Sisteme Gir	Enter the System	
 Sistemin Önerdiği Öncelik:	System-Suggested Priority:	
-Size atanan işin süresi yaklaşınca burada sayaçla görünür.	Appears here with a countdown when the deadline of a job assigned to you approaches.	
 Size atanmış yeni malzeme talebi bulunmamaktadır.	There are no new material requests assigned to you.	
 Size bağlanan dosyalar burada listelenir.	Files linked to you are listed here.	
 Size iş atandığında burada görünür.	Appears here when a job is assigned to you.	
-Size iş emri, çağrı veya hakediş işi düştüğünde burada görünür.	Appears here when a work order, call or progress payment task falls to you.	
 Size malzeme talebi atandığında burada görünür.	Appears here when a material request is assigned to you.	
-Size planlı iş atandığında burada tarihiyle görünür.	Appears here with its date when a planned job is assigned to you.	
 Size teklif veya onay işi düştüğünde burada görünür.	Appears here when a quotation or approval task falls to you.	
 Sohbet Dökümü (.txt)	Chat Export (.txt)	
 Son 100 kayıt. Bu görüntüleme de kayda geçmiştir.	Last 100 records. This view has also been recorded.	
 Son 12 ayda bu süreçte görev almadım	I have not taken part in this process in the last 12 months	
 Son 12 ayda tahsil edilen sigortalı dosya oluştuğunda kârlılık burada hesaplanır.	Profitability is calculated here once insured files are collected in the last 12 months.	
 Son 180 günde teslim tarihi gelen sipariş bulunmamaktadır.	There are no orders with a delivery date in the last 180 days.	
-Son 24 ayda tek tedarikçiden alınan K4 parça olduğunda burada gözden geçirmeniz istenir.	You are asked to review here when K4 parts have been bought from a single supplier in the last 24 months.	
-Son 72 saatte tamamlanan işiniz bulunmamaktadır.	You have no jobs completed in the last 72 hours.	
 Son 72 Saatte Tamamlananlar	Completed in the Last 72 Hours	
 Son 90 günde ayrılan personel bulunmamaktadır.	There are no staff who left in the last 90 days.	
 Son Alanı Geri Al	Undo Last Zone	
 Son Geçerlilik	Final Validity	
 Son İş Günü	Last Working Day	
 Son kapanışından 12 ay geçip yeni dosyası açılmayan yat olduğunda burada görünür.	Appears here when a yacht has had no new file opened for 12 months since its last closure.	
-Son Kullanma Tarihi (raf ömrü varsa)	Expiry Date (if shelf life applies)	
-Son Onay Makamı (tutara göre):	Final Approval Authority (by amount):	
 Son Ödeme Tarihi	Payment Due Date	
 Son: {}	Last: {}	
 Sonlandır	Terminate	
@@ -2963,7 +2648,6 @@ Sonraki Adım	Next Step
 Sonraki Etki	Subsequent Impact	
 Sonraki İşlem:	Next Action:	
 Sonraki Muayene	Next Inspection	
-Sonrası Kanıtı	After Evidence	
 Sonucu Kaydet	Save Result	
 Sonuç	Result	
 Sonuç bulunamadı.	No results found.	
@@ -2992,9 +2676,7 @@ Sözleşmeyi Onayla	Approve Contract
 Sözlükte İzinli Olmayan Geçişler · Son 90 Gün	Transitions Not Permitted in the Dictionary · Last 90 Days	
 Standart KDV	Standard VAT	
 Standart, üretici kılavuzu, klas kuralı	Standard, manufacturer manual, class rule	
-Statü Gerekçesi	Status Justification	
 Statü Kararını Kaydet	Save Status Decision	
-Statü Önerisi Gönder	Send Status Proposal	
 Stok, sözleşme veya bakım tarihi yaklaştığında burada uyarı görünür.	A warning appears here when a stock, contract or maintenance date approaches.	
 Su Alma Kontrolü	Water Ingress Check	
 Su Alma Riski	Water Ingress Risk	
@@ -3003,7 +2685,6 @@ Su Alma Yok	No Water Ingress
 Süre	Duration	
 Süre (Dakika)	Duration (Minutes)	
 Süre (Gün, En Çok 30)	Duration (Days, Max. 30)	
-Süre (saat)	Duration (hours)	
 Süre (Saat)	Duration (Hours)	
 Süre Aşımı	Deadline Exceeded	
 Süre Türü	Duration Type	
@@ -3014,13 +2695,9 @@ Süreklilik Seviyesi	Continuity Level
 Süreklilik Testleri	Continuity Tests	
 Süreklilik Testleri ve Alt Ortam Verisi	Continuity Tests and Lower Environment Data	
 Süreler	Durations	
-Süreli İstisna	Time-limited Exception	
 Süreli işlerinizi ve toplantılarınızı kişisel takviminize aktarır	Transfers your time-bound jobs and meetings to your personal calendar	
 Süresi aşılan veya iade edilen konu olduğunda burada görünür.	Appears here when an issue is overdue or returned.	
 Süresi dolan veya dolmak üzere olan sertifika bulunmamaktadır.	There are no expired or expiring certificates.	
-Süresi Dolmak Üzere Olan Yetki Belgeleri	Authorisation Documents About to Expire	
-Süresi dolmak üzere olan yetki belgesi bulunmamaktadır.	There are no authorisation documents about to expire.	
-Süresi yaklaşan işiniz bulunmamaktadır.	You have no jobs with approaching deadlines.	
 Süreye Etkisi (Ek Gün)	Impact on Duration (Additional Days)	
 Süreyi Göster	Show Duration	
 Süreyi Kaydet	Save Duration	
@@ -3081,8 +2758,6 @@ Talep Et (Muhasebe ve Finans Uzmanı)	Request (Commercial Officer)
 Talep Konusu	Request Subject	
 Talep No	Request No	
 Talep Özeti	Request Summary	
-Tali Branş (isteğe bağlı)	Tertiary Branch (optional)	
-Talimat (isteğe bağlı)	Instruction (optional)	
 Talimat Değişikliği	Instruction Change	
 Talimat Değişikliği Bildir	Report Instruction Change	
 Talimat Metni	Instruction Text	
@@ -3092,14 +2767,12 @@ Talimatı Gönder	Send Instruction
 Talimatı Kaydet	Save Instruction	
 Tam Onay Kaydet	Save Full Approval	
 Tam Ziya Teslimini Kaydet	Save Total Loss Delivery	
-Tamamladığınız işler 72 saat boyunca burada görünür.	Jobs you complete appear here for 72 hours.	
 Tamamlanacak Eylem	Action to Be Completed	
 Tamamlanma	Completion	
 Tamamlatma İste	Request Completion	
 Tanıklı Erişim:	Witnessed Access:	
 Tanıklık	Witnessing	
 Tanımladığınız vekâletler burada geçmişiyle görünür.	Delegations you define appear here with their history.	
-Tanımlanmayan türde önceliğe göre süre ve 24 saat eskalasyon geçerlidir.	For undefined types, the priority-based duration and 24-hour escalation apply.	
 Tanımlı periyodik iş bulunmamaktadır.	There are no defined periodic jobs.	
 Tara	Scan	
 Taraf	Party	
@@ -3109,7 +2782,6 @@ Taraf No (KDV İstisna Yazısı)	Party No (VAT Exemption Letter)
 Taraf No (Tarama ve Risk Olayı)	Party No (Screening and Risk Event)	
 Taraf No (Varsa)	Party No (If Any)	
 Taraflar	Parties	
-Tarih Belirsiz	Date Uncertain	
 Tarih ve Saat	Date and Time	
 Tarih-Saat	Date-Time	
 Taslak bulunmamaktadır.	There are no drafts.	
@@ -3120,11 +2792,8 @@ Taşıma Onayı İste	Request Transport Approval
 Taşıma Tarih ve Saati	Transport Date and Time	
 Tatil Adı	Holiday Name	
 Tavanı Kaydet	Save Ceiling	
-Tazminat Onayına Gönder	Send for Compensation Approval	
-TCMB Döviz Satış Kuru · Bilgi Amaçlıdır	CBRT Foreign Exchange Selling Rate · For Information Only	
 TCMB Kuru	CBRT Rate	
 TCMB Satış Kuru	CBRT Selling Rate	
-TCMB Satış Kuru (yalnız yayın yoksa)	CBRT Selling Rate (only if not published)	
 Tebliğ Zamanı	Time of Service	
 Tedarik	Procurement	
 Tedarik Uzmanı	Procurement Officer	
@@ -3132,7 +2801,6 @@ Tedarik Uyarıları	Procurement Warnings
 Tedarik uyarısı bulunmamaktadır.	There are no procurement warnings.	
 Tedarikçi Fatura No	Supplier Invoice No	
 Tedarikçi Karnesi (Son 180 Gün)	Supplier Scorecard (Last 180 Days)	
-Tedarikçinin Sistem Erişimi Yok · Islak İmzalı Kabul	Supplier Has No System Access · Wet-Signed Acceptance	
 Tedbir	Measure	
 Tedbir Uygula	Apply Measure	
 Tehlikeli Atık Çıkar	Remove Hazardous Waste	
@@ -3140,7 +2808,6 @@ Tek İşlem Limiti (EUR)	Single Transaction Limit (EUR)
 Tek İşlem Sınırı (EUR)	Single Transaction Limit (EUR)	
 Tek Kaynak veya Boş Kapasite	Single Source or Spare Capacity	
 Tek Sefer	One-off	
-Tek tedarikçiden alınan K4 parça bulunmamaktadır.	There are no K4 parts bought from a single supplier.	
 Teklif (EUR)	Quotation (EUR)	
 Teklif Adımları	Quotation Steps	
 Teklif bulunmamaktadır.	There are no quotations.	
@@ -3154,17 +2821,14 @@ Teklifi Kaydet	Save Quotation
 Teklifte	In Quotation	
 Teknik	Technical	
 Teknik atama bekleyen dosya bulunmamaktadır.	There are no files awaiting technical assignment.	
-Teknik Bilgi (boy, gövde, tahrik vb.)	Technical Information (length, hull, propulsion etc.)	
 Teknik Bitişten Mali Kapanışa	From Technical Completion to Financial Closure	
 Teknik Branş	Technical Branch	
 Teknik Gerekçe	Technical Justification	
-Teknik Görüş İste	Request Technical Opinion	
 Teknik Kabul	Technical Acceptance	
 Teknik kapanışı gelen dosya burada kapanış onayınızı bekler.	A file reaching technical closure awaits your closure approval here.	
 Teknik kapanışı yapılan dosya mali kapanışınız için burada görünür.	A technically closed file appears here for your financial closure.	
 Teknik kapanışı yapılıp mali kapanışı bekleyen dosya bulunmamaktadır.	There are no files technically closed and awaiting financial closure.	
 Teknik Kaynak	Technical Resource	
-Teknik Kontrole Gönder	Send for Technical Review	
 Teknik Müdüre Bildir	Notify the Technical Manager	
 Teknik Müdüre Gönder	Send to Technical Manager	
 Teknik Pay (Metraja Dahil Değil)	Technical Allowance (Not Included in Quantities)	
@@ -3179,8 +2843,6 @@ Teknik Uzman keşfi	Technical Specialist survey
 Teknik Müdür Nöbeti	Technical Supervisor On-call	
 Teknik Müdürden İstenen Görüş	Opinion Requested from the Technical Supervisor	
 Tekrar	Repeat	
-Tekrar Süresi (dakika)	Repeat Interval (minutes)	
-Tekrarlayan garanti olayında tüm alanlar, diğer olaylarda problem, doğrudan neden ve kök neden doldurulur.	For a recurring warranty event all fields are filled in; for other events, the problem, direct cause and root cause.	
 Tekrarlayan Olay	Recurring Incident	
 Telafi Kontrolü	Compensation Check	
 Telefon Numarası Doğrulaması	Phone Number Verification	
@@ -3229,7 +2891,6 @@ Teyit Kanalı	Confirmation Channel
 Teyit Notu	Confirmation Note	
 Ticari	Commercial	
 Ticari İşler Direktörü	Commercial Affairs Director	
-Ticari İşler Direktörüne Gönder	Send to Commercial Affairs Director	
 Ticari Serbest Bırakmayı Beklet	Hold Commercial Release	
 Muhasebe ve Finans Uzmanı	Commercial Officer	
 Ticari Temerrüt Faizi	Commercial Default Interest	
@@ -3240,11 +2901,8 @@ Toplantı Başkanlığı	Meeting Chair
 Toplantı bulunmamaktadır.	There are no meetings.	
 Toplantı Kararları	Meeting Decisions	
 Toplantı Planla	Schedule Meeting	
-Toplantı veya kontrol noktası planlandığında takviminizde görünür.	Appears in your calendar when a meeting or checkpoint is scheduled.	
 Toplantı Zamanı	Meeting Time	
 Toplantıda alınan kararları bu bölümden ekleyip onaya gönderiniz.	Add the decisions taken in the meeting from this section and send them for approval.	
-Toplantıda yalnız ⚠ işaretli maddeler görüşülür.	Only items marked ⚠ are discussed in the meeting.	
-Toplantılara Git	Go to Meetings	
 Toplantıyı İptal Et	Cancel Meeting	
 Toplantıyı Onayla	Approve Meeting	
 Toplu aktarım bulunmamaktadır.	There are no bulk transfers.	
@@ -3270,7 +2928,6 @@ Tümünü Okundu İşaretle	Mark All as Read
 Tümünü Seç	Select All	
 Türkçe	Turkish	
 Türkçe Metin	Turkish Text	
-Türkçe Metin (ekrandaki gibi)	Turkish Text (as on screen)	
 Türkiye	Türkiye	
 Türkiye Tebligat Adresi	Address for Service in Türkiye	
 Türkiye'de Kalış Bitiş Tarihi	End Date of Stay in Türkiye	
@@ -3281,7 +2938,6 @@ Ulaşım Planı Tarihi	Transport Plan Date
 Ulusal Ekipleri Göster	Show National Teams	
 Unvan	Title	
 Uyarı	Warning	
-Uyarı (süre dolmadan kaç dakika önce)	Warning (minutes before the deadline)	
 Uyarı bulunmamaktadır.	There are no warnings.	
 Uyarılar	Warnings	
 Uygula	Apply	
@@ -3313,7 +2969,6 @@ Uzama Var	Extension Required
 Uzama Yok	No Extension	
 Uzat	Extend	
 Uzatma Gerekçesi	Extension Justification	
-Uzatma Talep Et	Request Extension	
 Uzlaştırıldı	Reconciled	
 Uzlaştırmayı Kaydet	Save Reconciliation	
 Ücret Bandı ve Teklifleri	Fee Band and Quotations	
@@ -3362,7 +3017,6 @@ Veri Föyü {}	Data Sheet {}
 Veri İhlali Kayıtları	Data Breach Records	
 Veri ihlali şüphesi bildirildiğinde burada değerlendirmeye açılır.	Opened for assessment here when a suspected data breach is reported.	
 Veri kalitesi kuralına uymayan kayıt olduğunda burada görünür.	Appears here when a record does not comply with a data quality rule.	
-Veri Kaybı Süresi (dakika)	Data Loss Window (minutes)	
 Veri Kümeleri	Data Sets	
 Veri Profilleme	Data Profiling	
 Veri Sahibi Birim	Data Owner Unit	
@@ -3378,16 +3032,13 @@ Veritabanı Hesapları	Database Accounts
 Veriyi Kaydet	Save Data	
 veya Kapatma Gerekçesi	or Closure Justification	
 Vize Bitişi	Visa Expiry	
-Web:	Web:	
 WhatsApp İletileri	WhatsApp Messages	
 WhatsApp Sohbeti	WhatsApp Chat	
-WhatsApp'ta sohbeti açıp "Sohbeti dışa aktar" → "Medya olmadan" ile aldığınız .txt dosyasını seçiniz. Her iletinin yazanı ve saati korunur.	Open the chat in WhatsApp and select the .txt file obtained with "Export chat" → "Without media". The author and time of each message are preserved.	
 Word	Word	
 Ya Olursa Analizi	What-If Analysis	
 Yabancı Yat Belgesi	Foreign Yacht Document	
 Yakıt Seviyesi	Fuel Level	
 Yaklaşan Toplantılar	Upcoming Meetings	
-Yaklaşan toplantınız bulunmamaktadır.	You have no upcoming meetings.	
 Yalnız belgesi geçerli ve uygun olanlar	Only those with valid and suitable documents	
 Yalnız Bilgi	Information Only	
 Yalnız cevapsız e-postalar	Only unanswered e-mails	
@@ -3420,7 +3071,6 @@ Yapılan İşler	Work Done
 Yardım İçeriği Ekle	Add Help Content	
 Yardımda Ara	Search Help	
 Yasal Ayıp ve Rücu Kayıtları	Statutory Defect and Recourse Records	
-Yat Ağırlığı (ton)	Yacht Weight (tonnes)	
 Yat Belgeleri ve Kışlama	Yacht Documents and Wintering	
 Yat Belgelerini Düzelt	Correct Yacht Documents	
 Yat belgesinde malik olarak ben yazılı değilim (yatı kullanıyorum)	I am not listed as owner on the yacht document (I use the yacht)	
@@ -3434,7 +3084,6 @@ Yat Sahibi (Biliniyorsa)	Yacht Owner (If Known)
 Yat Sahibi İtirazını Kaydet	Save Yacht Owner Objection	
 Yat Sahibi Kaydında Düzeltme Talebi	Correction Request for Yacht Owner Record	
 Yat Sahibi Onayı İste	Request Yacht Owner Approval	
-Yat sahibi sigorta onayıyla yürüyen işe itiraz ederse kaydedilir: çalışmalar geçici olarak durdurulur, yat sahibine onaylı itiraz bildirimi gider ve Dosya Sorumlusuna arama görevi açılır.	Recorded if the Yacht Owner objects to work proceeding on insurer approval: work is temporarily stopped, an approved objection notice is sent to the Yacht Owner and a call task is opened for the File Manager.	
 Yat Sahibine Ayrı Teklif	Separate Quotation to Yacht Owner	
 Yat Sahibine Bildirilsin	Notify the Yacht Owner	
 Yat Sahibine Gönder	Send to Yacht Owner	
@@ -3457,7 +3106,6 @@ Yayımlanmış Çizelgede Değişiklik	Change to Published Roster
 Yayın Başlangıcı (İsteğe Bağlı)	Publication Start (Optional)	
 Yayın Seti	Release Set	
 Yayın Setleri	Release Sets	
-Yayında duyuru bulunmamaktadır.	There are no published announcements.	
 Yayınlar	Publications	
 Yazılı Dayanak	Written Basis	
 Yazılı İhtar Üret	Generate Written Notice	
@@ -3467,7 +3115,6 @@ Yedek İşlemi Talebi	Backup Operation Request
 Yedek kaydı bulunmamaktadır.	There are no backup records.	
 Yedekler	Backups	
 Yediemin Çözüm Ortağı	Custodian Solution Partner	
-Yediemin Dayanağı (mahkeme veya icra kararı)	Custody Basis (court or enforcement decision)	
 Yediemin Olacak Taraf	Party to Act as Custodian	
 Yeni	New	
 Yeni Araç (taslak doğar)	New Tool (created as draft)	
@@ -3487,8 +3134,6 @@ Yeni Hasar Oluştu	New Damage Occurred
 Yeni Hasarın Tanımı	Description of the New Damage	
 Yeni hesap, sicilde kayıtlı numaranızdan geri aranarak teyit edilince geçerli olur.	The new account becomes valid once confirmed by a call back to your number on record in the registry.	
 Yeni İçerik	New Content	
-Yeni idari talep bulunmamaktadır.	There are no new administrative requests.	
-Yeni İdari Talepler	New Administrative Requests	
 Yeni İhbar	New Notification	
 Yeni ihbarı Yeni İhbar düğmesiyle kaydediniz.	Record a new notification with the New Notification button.	
 Yeni İleti	New Message	
@@ -3504,7 +3149,6 @@ Yeni öneriler kaydedilirken de denetlenir.	New proposals are also checked when 
 Yeni Periyot (Ay)	New Period (Months)	
 Yeni Rol	New Role	
 Yeni Sahibin Taraf No	New Owner's Party No	
-Yeni Saklama Süresi (gün)	New Retention Period (days)	
 Yeni Son Tarih	New Deadline	
 Yeni Sözleşme Kaydı	New Contract Record	
 Yeni Sürüm	New Version	
@@ -3524,8 +3168,6 @@ Yeniden Değerlendirme Sonucunu Kaydet	Save Reassessment Result
 Yeniden Gönder	Resend	
 Yeniden İnceleme	Re-review	
 Yeniden Testle Kapat	Close with Retest	
-Yenileme Öner	Propose Renewal	
-Yenilenen Belge (varsa)	Renewed Document (if any)	
 Yenilenmiş Belgeyi Yükle	Upload Renewed Document	
 Yer	Location	
 Yer almaz	Not included	
@@ -3534,20 +3176,16 @@ Yerinde Müdahale İsteniyor (Ayrı Teklif)	On-site Intervention Requested (Sepa
 Yeterli	Sufficient	
 Yetersiz	Insufficient	
 Yetki belgenizi Yenilenmiş Belgeyi Yükle ile ekleyiniz.	Add your authorisation document with Upload Renewed Document.	
-Yetki belgesi bekleyen dosya bulunmamaktadır.	There are no files awaiting an authorisation document.	
-Yetki Belgesi Bekleyen Dosyalar	Files Awaiting Authorisation Document	
 Yetki belgesi bulunmamaktadır.	There are no authorisation documents.	
 Yetki Belgesi Kontrolü	Authorisation Document Check	
 Yetki belgesi olmadan talep açabilir ve dosyayı izleyebilirsiniz. Teklif onayı gibi işlemler yalnız yetki belgesinde yazılı kapsam, tutar ve süre içinde yapılabilir.	You can open requests and follow the file without an authorisation document. Actions such as quotation approval can only be performed within the scope, amount and period stated in the authorisation document.	
 Yetki belgesi yok.	No authorisation document.	
-Yetki belgesinin süresi 30 gün içinde dolacaksa burada uyarı görünür.	A warning appears here if the authorisation document expires within 30 days.	
 Yetki Bitişi	Authority End	
 Yetki Dayanağı	Basis of Authority	
 Yetki Kayıtlarından Doldur	Fill from Authority Records	
 Yetki sınırınızı aşan veya yetki belgenizde yer almayan işlemler yat sahibinin onayına iletilir.	Actions exceeding your authority limit or not covered by your authorisation document are forwarded to the Yacht Owner for approval.	
 Yetki Ver	Grant Authority	
 Yetkilendirme Yazısı (Tarih / Sayı)	Authorisation Letter (Date / Number)	
-Yetkilendirme Yazısı (tarih ve sayı)	Authorisation Letter (date and number)	
 Yetkiler Tutarlı	Permissions Consistent	
 Yetkili Alıcı Doğrulaması	Authorised Recipient Verification	
 Yetkili E-postası	Authorised Person's E-mail	
@@ -3606,7 +3244,6 @@ Zimmetle	Assign Custody
 Zimmetlerim	My Custody Items	
 Zorluk Katsayısı Bekleyenler	Awaiting Difficulty Coefficient	
 Zorunlu	Mandatory	
-· {} sa {} dk kaldı	· {} h {} min left	
 Belgeyi Görüntüle	View Document	
 Çalışma izni gereken aktif iş bulunmamaktadır.	There is no active work requiring a work permit.	
 Çözüm Ortağı hakediş gönderdiğinde ilerleme ve kabul kanıtlarıyla burada görünür.	Appears here with progress and acceptance evidence when a Solution Partner sends a progress payment.	
@@ -3615,7 +3252,6 @@ Doğrulama bekleyen hakediş bulunmamaktadır.	There are no progress payments aw
 Dosya Sorumlusu ve Teknik Uzmana Gönder	Send to File Manager and Technical Specialist	
 Giriş kontrolü bekleyen malzeme bulunmamaktadır.	There are no materials awaiting incoming inspection.	
 Gizli hasar	Hidden damage	
-Günlük Saha Koordinasyonu (TPL-01)	Daily Site Coordination (TPL-01)	
 Kur Farkı Faturası No	Exchange Difference Invoice No	
 Kur Farkı Faturasını Kaydet	Save Exchange Difference Invoice	
 Sahanızdaki iş emri aktif olduğunda günlük kaydı buradan tutulur.	The daily log is kept from here when a work order on your site is active.	
@@ -3632,11 +3268,7 @@ Geliş Zamanı	Time Received
 Kapanış Hedef Tarihi	Closure Target Date	
 İzin belgesi yüklendi	Permit document uploaded	
 ({} gün)	({} days)	
-(eksik: {})	(missing: {})	
-(en eski {} dk)	(oldest {} min)	
-(FR-HUK-002)	(FR-HUK-002)	
 (süresi dolan {})	(expired {})	
-[●] Alanları (her satır "Alan: Değer")	[●] Fields (each line "Field: Value")	
 [Gerekçe]	[Justification]	
 Asbest veya Eski TBT Boyası Şüphesi Var mı?	Is There a Suspicion of Asbestos or Old TBT Paint?	
 Ek İnceleme Gerektiren Alan Var mı?	Is There an Area Requiring Further Review?	
@@ -3646,12 +3278,10 @@ Hangi dosya?	Which file?
 Kimliği nasıl doğruladınız?	How did you verify the identity?	
 Neden?	Why?	
 Önerilen İşlemler İçin Resmî / Klas Onayı Gerekir mi?	Is Official / Class Approval Required for the Proposed Operations?	
-Hukuki işaretli olmayan metnin İngilizcesi kaydedildiği anda kullanılır. Hukuki işaretli metnin İngilizcesi CEO onaylayana kadar ekranda Türkçe metin gösterilir.	The English of texts not flagged as legal is used as soon as it is saved. For legal-flagged texts, the Turkish text is shown on screen until the CEO approves the English.	
 Hukuki metin (İngilizcesi CEO onayıyla kullanılır)	Legal text (English used with CEO approval)	
 Eki Kaydet	Save Attachment	
 İmza Türü	Signature Type	
 · {} gece	· {} nights	
-· Gerçekleşen {}	· Actual {}	
 Bağlanacak Masraf Fişi	Expense Slip to Link	
 Başlangıç (Kalkış / Giriş)	Start (Departure / Check-in)	
 Bitiş (Varış / Çıkış, İsteğe Bağlı)	End (Arrival / Check-out, Optional)	
@@ -3663,14 +3293,12 @@ Gidiş Tarihi	Departure Date
 İptal Gerekçesi	Cancellation Reason	
 Konaklama (Gece)	Accommodation (Nights)	
 Masrafı Bağla	Link Expense	
-Mesafe (km, Biliniyorsa)	Distance (km, If Known)	
 Rezervasyon Kaydı	Reservation Record	
 Rezervasyon Numarası	Reservation Number	
 Rezervasyon Türü	Reservation Type	
 Rezervasyonu İptal Et	Cancel Reservation	
 Rezervasyonu Kaydet	Save Reservation	
 Rezervasyonu Tamamla ve Bildir	Complete and Notify Reservations	
-Sağlayıcı (havayolu, otel vb.)	Provider (airline, hotel etc.)	
 Seyahat tamamlandı. Tahmini {}, gerçekleşen {}, fark {}.	Trip completed. Estimated {}, actual {}, difference {}.	
 Seyahati İptal Et	Cancel Trip	
 Seyahati Tamamla	Complete Trip	
@@ -3685,16 +3313,8 @@ Yurt dışındaki yatta keşfi Teknik Uzmanımız yapar. Onaylı kapsamın fiyat
 Banka Hesapları	Bank Accounts	
 Hesap Ekle	Add Account	
 SWIFT Kodu	SWIFT Code	
-TR..	TR..	
-Yeni Hesap	New Account	
 Rol Devirleri	Role Handovers	
 İkiz Görev Planını Uygula	Apply Dual Duty Plan	
-· Bağlı: {}	· Linked: {}	
-· {} açık kalem	· {} open items	
-5xx xxx xx xx	5xx xxx xx xx	
-Phone number, part {} of 4 ({} digits)	Phone number, part {} of 4 ({} digits)	
-tel-kutu h{}	tel-kutu h{}	
-Telefon numarası, {}. bölüm ({} hane)	Phone number, part {} of 4 ({} digits)	
 5xx · xxx xx xx	5xx · xxx xx xx	
 Hoş Geldiniz,	Welcome,	
 Bugün {} {} saat {}	Today {} {} at {}	
@@ -3720,21 +3340,17 @@ Atanacak: {}	To be assigned: {}
 Belge: {} geçerli, {} süresi dolmuş · Personel: {} · Tesis: {} · Ekipman: {} ({} kullanılamaz)	Documents: {} valid, {} expired · Personnel: {} · Facilities: {} · Equipment: {} ({} unusable)	
 Çıkar Çatışması → Yeniden Atama: {}	Conflict of Interest → Reassignment: {}	
 Dönem kartları kaydedildi: {} · {}	Period scorecards saved: {} · {}	
-Dönem Puanı: {} · Dosya Performansı: {} ({} dosya) · Denetim: {} · Açık Düzeltici Faaliyet: {} · Kapasite: {}{} · Risk Derecesi Önerisi: {} (mevcut: {})	Period Score: {} · File Performance: {} ({} files) · Audit: {} · Open Corrective Actions: {} · Capacity: {}{} · Risk Grade Proposal: {} (current: {})	
 İş Emri: {} · Tamamlanan: {} · Açık Uygunsuzluk: {}	Work Orders: {} · Completed: {} · Open Nonconformities: {}	
 Karar: {} · Hedef {}	Decision: {} · Target {}	
 Önerilen Dosya Sorumlusu: {}	Proposed File Manager: {}	
-Teknik Müdür: {} · Kalite Uzmanı: {}	Technical Manager: {} · Quality Manager: {}	
 Üç dönem kademeli düşüş{}	Three-period gradual decline{}	
 kp-dolum kp-{}	kp-dolum kp-{}	
 kp-oran kp-{}	kp-oran kp-{}	
-Ana Veri Model Referansı (LGM içi)	Master Data Model Reference (LGM internal)	
 Arşivdeki Dosyalar	Archived Files	
 Aylık Mutabakat	Monthly Reconciliation	
 Belge Kataloğu (Ek II)	Document Catalogue (Annex II)	
 Belge Önceliği	Document Precedence	
 Branş ve İşlem Kataloğu	Trade and Operation Catalogue	
-Değişiklik Biletleri (DGS)	Change Tickets (DGS)	
 Dönem Performans Kartları	Period Performance Cards	
 Durum Sözlüğü	Status Dictionary	
 Entegrasyon Envanteri	Integration Inventory	
@@ -3763,7 +3379,6 @@ Olay İzleme	Incident Monitoring
 Pazarlama İletileri	Marketing Messages	
 Rapor ve Gösterge Kataloğu	Report and Indicator Catalogue	
 Risk Esaslı Denetim Planı	Risk-Based Audit Plan	
-RP-TIC-002 Aylık Yönetim Raporu	RP-TIC-002 Monthly Management Report	
 Sağlayıcı Bağlantıları	Provider Connections	
 Santral Dahilileri	PBX Extensions	
 Satış Görüşmeleri	Sales Meetings	
@@ -3786,7 +3401,6 @@ Yıllık Eğitim Planı	Annual Training Plan
 Yönetim Panosu	Management Dashboard	
 Yönetim Raporu Ekleri	Management Report Annexes	
 Zorunlu Formlar	Mandatory Forms	
-Desen	Pattern	
 Tanımlı şablon kuralı bulunmamaktadır.	No template rule has been defined.	
 Yeni Şablon Kuralı	New Template Rule	
 İngilizce Metin (Onaylı Çeviri)	English Text (Approved Translation)	
@@ -3813,16 +3427,13 @@ Ek Test (Gerekiyorsa)	Additional Test (if Required)
 Ekran (İçerik Yöneticisi Görünümü)	Screen (Content Manager View)	
 Envantere Göre Eksik (Yoksa Boş Bırakınız)	Missing per Inventory (Leave Blank if None)	
 Ertelenen Kalemler (Her Satıra Bir Kalem)	Postponed Items (One Item per Line)	
-Eskalasyon (Süre Dolduktan Kaç Saat Sonra)	Escalation (Hours After the Deadline)	
 Evlilik Tarihi (Paylaşım Rızasıyla)	Marriage Date (With Consent to Share)	
 Faaliyet (Ne Yapılırken)	Activity (What Was Being Done)	
 Fatura Kayıtları (Virgülle)	Invoice Records (Comma-separated)	
-Firma Karşılaştırması (İş Karışımına Göre Normalize)	Firm Comparison (Normalised by Job Mix)	
 Fotoğraf (İsteğe Bağlı)	Photo (Optional)	
 Fotoğraf Ekle (En Çok 5)	Add Photos (Max. 5)	
 Garanti Kaynağı (Garanti Tanımlıysa)	Warranty Source (if a Warranty Is Defined)	
 Gecikme Gerekçesi (72 Saat Aşıldıysa)	Delay Justification (if 72 Hours Exceeded)	
-Gereken Branş (Seçilirse O Branşın Nöbetçi Teknik Uzmanı Çağrılır)	Required Branch (if Selected, the On-call Technical Specialist of That Branch Is Called)	
 Gönderen (Adres veya Numara)	Sender (Address or Number)	
 Günlük Fiilî Gider (EUR, Tesis Tarifesinden)	Daily Actual Cost (EUR, From Facility Tariff)	
 Ham Veri (Yuvarlanmadan)	Raw Data (Unrounded)	
@@ -3844,7 +3455,6 @@ Kırılımlar (Net Süre)	Breakdowns (Net Time)
 Konum (Enlem, Boylam)	Location (Latitude, Longitude)	
 Kritik İş Akışları (Son 24 Saat)	Critical Workflows (Last 24 Hours)	
 Kurtarma Süresi (Dakika)	Recovery Time (Minutes)	
-Kurumsal E-postayla Teslim Onayı (Sigorta, Ek-2)	Delivery Approval by Corporate E-mail (Insurance, Annex 2)	
 Kurumsal Kanal (KEP, E-posta, Adres)	Corporate Channel (KEP, E-mail, Address)	
 Limit (EUR, KDV Hariç)	Limit (EUR, Excluding VAT)	
 Malzeme Veri Föyleri (Her Malzeme için)	Material Data Sheets (for Each Material)	
@@ -3861,7 +3471,6 @@ Teknik Bilgi (Boy, Gövde, Tahrik Vb.)	Technical Information (Length, Hull, Prop
 Tekrar Süresi (Dakika)	Repeat Interval (Minutes)	
 Tutar (KDV Hariç)	Amount (Excluding VAT)	
 Türkçe Metin (Ekrandaki Gibi)	Turkish Text (As on Screen)	
-Uyarı (Süre Dolmadan Kaç Dakika Önce)	Warning (Minutes Before the Deadline)	
 Veri Kaybı Süresi (Dakika)	Data Loss Window (Minutes)	
 Yat Ağırlığı (Ton)	Yacht Weight (Tonnes)	
 Yediemin Dayanağı (Mahkeme veya İcra Kararı)	Custody Basis (Court or Enforcement Decision)	
@@ -3876,12 +3485,10 @@ Tarihi Belirsiz İşler	Jobs Without a Date
 Bağlama Noktaları	Mooring Points	
 Beklemede	On Hold	
 Bölgeler	Regions	
-Bu dosyaların konumu bağlama noktası kaydıyla eşleşmediği için haritada gösterilemiyor. Bağlama noktalarının koordinatları ana veriye girildikçe haritaya yerleşirler.	These files cannot be shown on the map because their location does not match a mooring point record. They will appear on the map as mooring point coordinates are entered in the master data.	
 Deseni Gizle	Hide Pattern	
 Deseni Göster	Show Pattern	
 Devam Eden	In Progress	
 Harita tam ekran	Map full screen	
-Marina, Liman, Çekek Yeri	Marina, Port, Haul-out Yard	
 Tam ekran için tıklayınız	Click for full screen	
 Tam Ekran İçin Tıklayınız	Click for Full Screen	
 Teknik Desen	Technical Pattern	
@@ -3962,7 +3569,6 @@ Karar Bekleniyor	Decision Pending
 Karar Verildi	Decision Made	
 Yükseltilmedi	Not Escalated	
 bd-kart bd-{}{}	bd-kart bd-{}{}	
-Dosya:	File:	
 Atanmamış	Not Assigned	
 En Eski	Oldest	
 En Yeni	Newest	
@@ -3975,7 +3581,6 @@ Statü	Status
 {} Rev.{}	{} Rev.{}	
 {} sütununa göre sırala	Sort by {}	
 Düğmeler	Buttons	
-karar için gereken verileri derleyip gösterir.	compiles and shows the data needed for the decision.	
 Pasife Al / Etkinleştir	Deactivate / Activate	
 Eğitim ve Akademi	Training and Academy	
 Simülasyon	Simulation	
@@ -4025,7 +3630,6 @@ Yönetim ve Raporlar
 Yürürlük		
 {} → Genel Müdür Yardımcısı		
 Bakiye		
-CEO adına (onaya gitmeden kaydedilir)		
 CEO Adına Kaydet		
 Hareket		
 Kayıtlı banka veya kasa hareketi bulunmamaktadır.		
@@ -4043,7 +3647,6 @@ Sayfa
 Verilmedi		
 {} hakkında açıklama		
 Sigorta Onay Tutarı		
-Atamayı Yap		
 Belgelere Git		
 Bu dosyanın özetini görme yetkiniz bulunmamaktadır.		
 Dosya özeti yükleniyor…		
@@ -4099,7 +3702,6 @@ Güncellenme
 Hata		
 Hedef Alan		
 Hedefi Aşan		
-Her bağlantı onaylı ve askıda değilse çalışır. Sıradaki adım sütunu ne yapılacağını gösterir.		
 İnceleyiniz		
 İstek		
 Kayıt		
@@ -4151,27 +3753,22 @@ Toplam (EUR)
 Toplam Bütçe		
 Toplam Gelir		
 Toplam Gider		
-Tutarlar EUR. Kümülatif nakit eksiye düşen haftada tahsilatı hızlandırma veya ödeme planını gözden geçirme gerekir.		
 Atama Talebi Aç		
 Boş		
 Dolu		
 En Yakın Son Tarih		
 Engelleyici		
-Excel İçin İndir (CSV)		
 Excel Olarak İndir		
 Geçici Vekil		
 Görevli / Geçici Vekil		
 Kayıt No		
-Kayıtları Excel'de açılabilen dosya (CSV) olarak indirir		
 Kilit Roller		
 kpi kpi-{}{}		
 Kural no, mevzuat, yükümlülük veya sorumlu rol		
-Kutucuğa tıklayarak o durumdaki kuralları süzersiniz. Görevlerin kanıtı ve doğrulaması KVKK ve Uyum sayfasındaki Uyum Görevleri bölümündedir.		
 Matrisin tamamını Excel dosyası olarak indirir		
 Mevzuat		
 Süzgece uyan kural yok.		
 Talep		
-Uyum Görevlerine Git →		
 Vekilsiz		
 Yasal ayıp veya rücu kaydı açıldığında burada izlenir.		
 Yasal ayıp veya rücu kaydı bulunmamaktadır.		
@@ -4186,17 +3783,13 @@ Sınır
 Sigorta şirketi denetim talebi bulunmamaktadır.		
 Bağlı Değil		
 Ders		
-Derse Git →		
 Karar verildi: {}.		
 Nasıl kullanılır?		
 Sicil		
 Sigorta portalı hesabı bulunmamaktadır.		
 Sigorta şirketi kullanıcısı hesap açtığında burada görünür.		
 Kayıtlı yetkili listesi bulunmamaktadır.		
-Sigorta şirketinin onay yetkilisi ve kurumsal temsilci listesini (Ek-2) kaydettiğinizde burada sürümüyle görünür.		
-Kurumsal müşteriyi Sigorta Ek-2 Listesi sayfasındaki Kurumsal Müşteri Tanımı bölümünde tanımladığınızda Ek-2 kaydı burada hazırlanır.		
 Tanımlı kurumsal müşteri bulunmamaktadır.		
-Kurumsal müşteriyi Sigorta Ek-2 menüsündeki Kurumsal Müşteri Tanımı bölümünde tanımladığınızda Ek-2 kaydı burada hazırlanır.		
 {} Saat Gecikti		
 %90'lık (Gün)		
 2 Saat Aşıldı		
@@ -4234,7 +3827,6 @@ Bilet No
 Boyutlar		
 Brüt		
 Brüt (TL)		
-BT Şartnamesi		
 Bu Ay İş Etkisi (Dk)		
 Bu Dönem Brüt		
 Bugün		
@@ -4289,7 +3881,6 @@ Gerçekleşen Kayıt
 Gerçekleşme		
 Gerçekleşmezse		
 Gereksinim		
-Girdi		
 Giriş Süresi		
 Girişe {} Gün Kaldı		
 Görüşen		
@@ -4368,7 +3959,6 @@ Müdür Notu
 Müşteri		
 Müşteriye		
 Nem		
-Net Medyan (Gün)		
 Norm (Saat)		
 Nöbetçi		
 nöbeti size devretti		
@@ -4438,7 +4028,6 @@ Tek İşlem Üst Limiti (EUR)
 Teknik Şart		
 Teslim Alacağınız Cihazlar		
 Teyit		
-Tutulan		
 Ulaşım		
 Uygunsuzluk No		
 Uyum Kuralları		
@@ -4486,16 +4075,13 @@ Geri yükleme testi kaydı bulunmamaktadır.	There are no restore test records.
 Sıradaki	Next	
 Tedarikçi Kabulü	Supplier Acceptance	
 · Kalan Süre Yaklaşık {} Saat	· Approx. {} Hours Remaining	
-Kurumsal müşteriyi Sigortacı Yetkilileri ve Onay Adresleri menüsündeki Kurumsal Müşteri Tanımı bölümünde tanımladığınızda Ek-2 kaydı burada hazırlanır.	Once you define the corporate client in the Corporate Client Definition section of the Insurer Authorised Persons and Approval Addresses menu, its Annex 2 record is prepared here.	
 Rol bilgisi alınamadı.	Role information could not be retrieved.	
 Rollere Göre Zorunlu Senaryolar	Mandatory Scenarios by Role	
 Sayfayı yenileyip tekrar açınız.	Please refresh the page and open it again.	
 Senaryolar	Scenarios	
-Sigorta Çerçeve Sözleşmesi Ek-2 · Sigorta şirketlerinin yetkili kişileri, onay adresleri ve onay sınırları	Insurance Framework Agreement Annex 2 · Authorised persons, approval addresses and approval limits of insurers	
 Sigortacı Yetkilileri ve Onay Adresleri	Insurer Authorised Persons and Approval Addresses	
 Toplam Süre	Total Duration	
 Zorunlu Senaryo	Mandatory Scenarios	
-Durdurma nöbetçi Dosya Sorumlusu, nöbetçi Operasyon Müdürü veya Dosya Sorumlusundadır.	Stopping is done by the on-call File Officer, the on-call Operations Officer or the File Officer.	
 Aramaya uyan seçenek bulunmamaktadır.	No option matches the search.	
 Aramayı kısaltınız veya farklı bir kelime yazınız.	Shorten the search or type a different word.	
 SWIFT Kodu (İsteğe Bağlı)	SWIFT Code (Optional)	
@@ -4623,7 +4209,6 @@ Kapasite Teyidi Eski	Capacity Confirmation Outdated
 Kapasitesi Tanımsız	Capacity Undefined	
 Kritik / Yüksek	Critical / High	
 Uyarı Yok	No Warnings	
-Yük / Kullanılabilir	Load / Available	
 Analiz dönemini genişleterek yeniden uygulayınız.	Widen the analysis period and apply again.	
 Bu girdide kayıt oluştuğunda burada görünür.	Appears here once a record exists for this input.	
 Çözüm Ortağına iş emri verildiğinde burada aktif iş ve kapasite görünür.	Active jobs and capacity appear here once a work order is issued to a Solution Partner.	
@@ -4680,7 +4265,6 @@ Güvenlik Uyarısı
 Hizmet		
 İleti		
 İş Emri No		
-Konu No		
 Kök neden belirlenmedi		
 Kur		
 KVKK Sözleşmesi		
@@ -4810,13 +4394,9 @@ Onay Yolu
 Yeniden Onaya Gönder		
 İlk adım: Belgeyi aşağıdaki Belge Yükle alanından yükleyiniz.		
 İlk adım: Dosyanıza yüklenen ve size gönderilen belgeler burada listelenir.		
-İlk adım: Yat sahibi veya yetkili temsilci dosyaya taraf olarak kaydedildiğinde teslim alıcısı burada doğrulanır.		
 Kutucuğa tıklayarak o durumdaki kuralları süzersiniz.		
-Size atanan işlem olduğunda burada görünür ve size bildirim gider.		
-Size atanan işler burada listelenir.		
 Size bildirim gönderildiğinde burada görünür.		
 Teknik atama bekleyen dosya olduğunda burada görünür.		
-Toplantıya davet edildiğinizde burada görünür.		
 Tutanağı Gir ve Kapat		
 [●] Alanları (Her Satır "Alan: Değer")		
 {} Dakika		
@@ -4851,10 +4431,8 @@ Hukuk Kararı Öner (Hukuk, Risk ve Uyum Direktörü)
 Kalıcı Askı Öner (Teknik Müdür, Hukuk, Risk ve Uyum Direktörü)		
 Kart Öner (Ticari İşler Direktörü)		
 Kuruluş Unvanı (İsteğe Bağlı)		
-Kurumsal E-postayla Teslim Onayı (Sigortacı veya Kurumsal Müşteri Onay Adresi)		
 Kurumsal Müşteri Yetkilileri ve Onay Adresleri		
 Kurumsal müşteriyi Sigortacı Yetkilileri ve Onay Adresleri menüsündeki Kurumsal Müşteri Tanımı bölümünde tanımladığınızda yetkili ve onay adresi tablosu burada hazırlanır.		
-Mahsup Öner (Muhasebe ve Finans Uzmanı)		
 Müşteri Ara		
 Olay Bilgisini Gönder (İnsan Kaynakları Uzmanı)		
 Onay Sınırı (EUR)		
@@ -4873,7 +4451,6 @@ Tarafı Ekle
 Tazminat Onayına Gönder (Genel Müdür Yardımcısı)		
 Teknik Görüş İste (Teknik Müdür)		
 Teknik Kontrole Gönder (Saha Koordinatörü veya Teknik Uzman)		
-Uzatma Talep Et (Kalite Uzmanı)		
 Üst Kademeye İlet		
 Yat Tipi: {}		
 Yenileme Öner (Ticari İşler Direktörü)		
@@ -4979,7 +4556,6 @@ Kanıt Yükleyip Kapat
 Marka (Listede Yok)		
 Marka ve Modeli Kaydet		
 Model (Listede Yok)		
-Yazmaya başlayın		
 Durdurma Nedeni (İşi Durdurmak İçin)		
 Çekince Kararının Gerekçesi		
 Çekinceyi Kabul Et		
@@ -4998,7 +4574,6 @@ Kurumsal E-postayla Teslim Onayı (Sigorta Şirketinin Onay Adresi)
 Yurt dışında yerleşik firma (Türkiye'deki işinde hakedişi KDV-2 beyanı gerektirir)		
 Faturayı Kaydet		
 Tedarikçi Faturası (Portal Kullanıcısı Olmayan Tedarikçi)		
-CEO'nun takip edilecek toplantısı veya işi bulunmamaktadır.		
 Belgeyi Kaydet		
 Davetli Katılımı		
 Deneme hesaplarına giden ileti bulunmamaktadır.		
@@ -5110,7 +4685,6 @@ Kataloglar ve Sözlükler
 {} · Sorumlu: {}		
 {} sekmesinde {} iş sizi bekliyor.		
 Bekleyen saha işiniz yok. Sahalarım sekmesinden sahanızı açıp günlük koordinasyonu ve yeni hasarı kaydedersiniz.		
-Bir bölüme erişmeniz gerekiyorsa İdari İşlemlerim altındaki Erişim Talebi sayfasından talep açınız.		
 Bölüme Git		
 Bu Aşamada		
 Bu Aşamada Yapılacaklar · {}		
@@ -5194,13 +4768,11 @@ Firma kayıtlarını Paydaş Yönetimi Uzmanı açar.	Firm records are opened by
 Branş Yetkinliğini Doğrudan Kaydet	Save Trade Competence Directly	
 Seviye Strateji ve Paydaş İlişkileri Direktörünün onayıyla kesinleşir.	The level becomes final with the approval of the Strategy and Corporate Development Director.	
 Kararınızı Bekleyen Statü Önerisi	Status Proposal Awaiting Your Decision	
-Ağa Kabul Kararı	Network Admission Decision	
 Koşulların Son Tarihi	Deadline for Conditions	
 Askıya Alma veya Ağdan Çıkarma	Suspension or Removal from Network	
 Bu firma için kararınızı bekleyen öneri yok.	There is no proposal awaiting your decision for this firm.	
 Ağ Statüsü: {}	Network Status: {}	
 Risk Derecesi: {}	Risk Rating: {}	
-Bu öneriyi siz hazırladınız; görev ayrılığı gereği karar başka bir yetkilidedir.	You prepared this proposal; under segregation of duties the decision rests with another authorised person.	
 Bu firma için karar bekleyen statü önerisi vardır; karar verilince yeni öneri gönderebilirsiniz.	A status proposal for this firm is awaiting a decision; you can send a new proposal once it is decided.	
 Onay Bekleyen Öneri:	Proposal Awaiting Approval:	
 Öneri Gerekçesi:	Proposal Reason:	
@@ -5243,3 +4815,4 @@ Bu öneriyi siz hazırladınız; görev ayrılığı gereği kararı karttan {} 
 Menünüz	Your Menu	
 Nerede	Where	
 Sol Menü	Left Menu	
+Çalışanlar İdari Talebim sayfasından talep gönderdiğinde veya onaylanan sipariş teslim girişi beklediğinde burada görünür.		

@@ -1,6 +1,6 @@
 # YATONET 360 Yönetici ve İşletim El Kitabı
 
-Kapsam: Bilgi Teknolojileri ve Firma Yönetimi Direktörü, Bilgi İşlem Müdürü, Bilgi İşlem Müdür Yardımcısı ve Sistem Yöneticisi. Kişi adı değil rol yazılır.
+Kapsam: Ticari İşler Direktörü ve Bilgi İşlem Uzmanı (R01 rol yapısı; sistem yöneticisi işleri Bilgi İşlem Uzmanı rolündedir). Kişi adı değil rol yazılır.
 
 ## 1. Bileşenler
 
@@ -24,15 +24,15 @@ Gizli değerler yalnız sunucudaki ortam dosyasında (`.env.local`) veya Güvenl
 ## 4. Erişim yönetimi
 
 - Rol atamaları İdari Talebim altındaki Erişim Talebi sayfasından talep edilir, onaydan sonra Erişim ve Rol sayfasında uygulanır; uygulama sonrası gerçek izinler onay kaydıyla karşılaştırılır.
-- Dönemsel erişim incelemesi: ayrıcalıklı hesaplar üç ayda bir, diğerleri altı ayda bir. Ortak erişim envanteri (roller, gruplar, entegrasyon anahtarları, veritabanı hesapları, acil erişimler) üç ayda bir Bilgi İşlem Müdürüne görev olarak düşer.
-- Sunucuda ortak yönetici hesabı yoktur; kalıcı yönetici yetkisi yalnız `altyapi/yoneticiler.txt` listesindekilere verilir. Sunucu hesapları ve sudo yetkileri her gün ajan tarafından bildirilir; onaylı listede olmayan yetki Bilgi İşlem Müdürüne görev açar.
-- Acil (kır-cam) erişim: talep Bilgi Güvenliği ve BT sayfasının Güvenlik Alarmları bölümündeki Acil Erişim kısmından açılır, Bilgi İşlem Müdürü (kendi talebinde Direktör) onaylar; kişisel veriye dokunuyorsa veri sahibinin onayı kaydedilir. Onayla birlikte ajan, kişinin sunucu hesabına süreli yetki açar; erişim kapatılınca yetki kaldırılır ve oturumlar sonlandırılır. Kapanışta paylaşılan sırrın yenilendiği teyit edilir ve kullanan ile onaylayan dışındaki biri bağımsız inceleme yazar.
+- Dönemsel erişim incelemesi: ayrıcalıklı hesaplar üç ayda bir, diğerleri altı ayda bir. İnceleme paketini Bilgi İşlem Uzmanı hazırlar ve Ticari İşler Direktörünün onayına gönderir. Ortak erişim envanteri (roller, gruplar, entegrasyon anahtarları, veritabanı hesapları, acil erişimler) üç ayda bir Bilgi İşlem Uzmanına görev olarak düşer.
+- Sunucuda ortak yönetici hesabı yoktur; kalıcı yönetici yetkisi yalnız `altyapi/yoneticiler.txt` listesindekilere verilir. Sunucu hesapları ve sudo yetkileri her gün ajan tarafından bildirilir; onaylı listede olmayan yetki Bilgi İşlem Uzmanına görev açar.
+- Acil (kır-cam) erişim: talep Bilgi Güvenliği ve BT sayfasının Güvenlik Alarmları bölümündeki Acil Erişim kısmından açılır, Ticari İşler Direktörü onaylar (Ticari İşler Direktörünün kendi talebini Genel Müdür Yardımcısı onaylar); kişisel veriye dokunuyorsa veri sahibinin onayı kaydedilir. Onayla birlikte ajan, kişinin sunucu hesabına süreli yetki açar; erişim kapatılınca yetki kaldırılır ve oturumlar sonlandırılır. Kapanışta paylaşılan sırrın yenilendiği teyit edilir ve kullanan ile onaylayan dışındaki biri bağımsız inceleme yazar.
 
 ## 5. Yedekleme
 
 - Dört saatlik yedek 48 saat; gece tam yedek 30 gün, Pazar yedekleri 12 hafta, ayın 1'i yedekleri 6 ay saklanır. Gece tam yedek ikinci konuma ve silinemez kovaya da yazılır; ikinci konum yoksa set "Eksik" sayılır ve görev açılır.
 - Yedek dosyaları şifrelidir. Uygulama hesabı yedeği yalnız bırakma klasörüne yazar; arşiv ve kova yalnız yedek hesabına açıktır.
-- Yedek indirme, silme, saklama süresi değişikliği ve geri yükleme yalnız talep ve Bilgi İşlem Müdürü ile Direktör onayıyla yapılır; onaylı işlemi sunucu ajanı uygular ve sonucu kayda yazar.
+- Yedek indirme, silme, saklama süresi değişikliği ve geri yükleme yalnız Bilgi İşlem Uzmanının açtığı talep ve Ticari İşler Direktörünün onayıyla yapılır; onaylı işlemi sunucu ajanı uygular ve sonucu kayda yazar.
 
 ## 6. Kurtarma hedefleri
 
@@ -42,7 +42,7 @@ Gizli değerler yalnız sunucudaki ortam dosyasında (`.env.local`) veya Güvenl
 | Önemli (teklif, iş emri, belge yükleme, fatura bilgisi) | 48 saat | 24 saat |
 | Destek (raporlar, Akademi, duyuru, harita) | 120 saat | 24 saat |
 
-Her ay örnek geri yükleme testi, düzenli aralıklarla tam tatbikat yapılır (`altyapi/05_kurtarma_tatbikati.sh`); sonuç hedefle karşılaştırılıp onay zincirine gider.
+Her ay örnek geri yükleme testi, düzenli aralıklarla tam tatbikat yapılır (`altyapi/05_kurtarma_tatbikati.sh`); sonuç hedefle karşılaştırılır. Örnek test sonucu Ticari İşler Direktörüne İncelendi Olarak Kaydet kartıyla bilgi olarak gider (onay sayılmaz); tam sistem testi ve felaket tatbikatı sonucu Ticari İşler Direktörünün onayına gider.
 
 ## 7. İzleme ve olaylar
 
