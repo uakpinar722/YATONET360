@@ -59,7 +59,7 @@ interface KaliteV {
   gereklilikler: { kimlik: string; km_no?: string | null; gereklilik: string; dogrulama: string; durum: string }[];
   uygunsuzluklar: { kimlik: string; uygunsuzluk_no: string; sinif: string; emniyet_isareti: boolean; gercek_durum: string; tasarruf_karari: string | null; statu: string; firma_yaniti: string | null; ortakKarar?: OrtakDurum | null }[];
   kontrolNoktalari: { kimlik: string; kontrol_noktasi_no: string; nokta_turu: string; kontrol_ozelligi: string; sonuc: string | null; serbest_birakma_zamani: string | null; onaya_gonderme_zamani: string | null; iade_gerekcesi: string | null; sinif: string | null; ortakKarar?: OrtakDurum | null }[];
-  testler: { kimlik: string; test_no: string; test_grubu: string; kabul_olcutu: string; sonuc: string | null; durum: string; sonuc_girer?: boolean; kontrol_eder?: boolean; karar_verir?: boolean }[]; testPlanlar?: boolean;
+  testler: { kimlik: string; test_no: string; test_grubu: string; kabul_olcutu: string; sonuc: string | null; durum: string; sonuc_girer?: boolean; kontrol_eder?: boolean; karar_verir?: boolean }[]; testPlanlar?: boolean; direktorYerine?: boolean;
   acikIsler: { kimlik: string; tanim: string; hedef_tarih: string; kapanis_zamani: string | null }[];
 }
 
@@ -121,6 +121,11 @@ export function KaliteBolumu({ id, roller }: { id: string; roller: string[] }) {
               <OrtakKararYolu d={u.ortakKarar} />
               {u.ortakKarar.tur === 0 && <div className="ilk-adim">İlk adım: Hukuk, Risk ve Uyum Direktörü teknik tasarrufu seçip Kararı Teknik Müdüre Gönder der; Teknik Müdür onaylayınca karar kayda işlenir.</div>}
               {roller.includes('Teknik Müdür') && u.ortakKarar.sira.includes('Teknik Müdür') && <OrtakKararTm id={u.kimlik} yap={yap} />}
+              {v.direktorYerine && !kalite && u.ortakKarar.sira.includes(KM) && <>{/* KAT4-T1 (CEO 21.12.2026), KLT-2 (a): Direktör yokken Direktör makamının kararını Genel Müdür Yardımcısı verir */}
+                <div className="not">Hukuk, Risk ve Uyum Direktörü görevde olmadığından Direktör makamının kararı size düşmüştür; kararınız Vekâleten işaretlenir.</div>
+                <label htmlFor={`tg-${u.kimlik}`}>Teknik Tasarruf</label><select id={`tg-${u.kimlik}`} value={a.karar} onChange={(e) => setKs({ ...ks, [u.kimlik]: { ...a, karar: e.target.value } })}>{TASARRUF.filter((x) => u.sinif !== 'Kritik' || x !== 'Olduğu Gibi Kabul').map((x) => <option key={x}>{x}</option>)}</select>
+                <button className="btn2 kucuk birincil" onClick={() => void yap(() => istek(`/uygunsuzluk/${u.kimlik}/tasarruf`, { karar: a.karar }), 'Karar Teknik Müdürün onayına gönderildi.')}>Kararı Teknik Müdüre Gönder</button>
+              </>}
             </>}
             {kalite && u.statu !== 'Kapalı' && <>
               {(!u.ortakKarar || roller.includes(KM)) && <>{/* EKS-8: Kritik ve Emniyet işaretlide teknik tasarrufu Hukuk, Risk ve Uyum Direktörü önerir (sunucu kuralı değişmedi) */}

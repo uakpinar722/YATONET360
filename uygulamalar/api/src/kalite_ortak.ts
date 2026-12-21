@@ -131,10 +131,30 @@ export async function direktorMakamiDevri(c: Db, nesne: string, aktor?: string |
   return kart;
 }
 
-/** İki makamın geçerli sahipleri (dosyaya atanmış Teknik Müdür, yoksa tüm Teknik Müdürler; Hukuk, Risk ve Uyum Direktörü). */
+/**
+ * KAT4-T1 (CEO 21.12.2026), KLT-2 kuralı (a): Hukuk, Risk ve Uyum Direktörü yokken (rol boş veya tüm sahipleri vekâlet vererek görevden ayrı) Kritik ve Emniyet
+ * işaretli uygunsuzluk kararında ve A sınıfı serbest bırakmada Direktör makamının kararını Genel Müdür Yardımcısı verir; karar ortak_karar'a makam Direktör,
+ * vekaleten işaretli yazılır. Direktörün vekili (Hukuk ve Uyum Uzmanı) yalnız hazırlık yapar (YG-1058). Kural (b), Kalite Uzmanı yokken Direktörün karar
+ * vermesi, kalite.ts kontrolYetkisi içindedir (YG-1688).
+ */
+export async function direktorYok(db: Db): Promise<boolean> {
+  return !(await db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref
+    WHERE r.rol_adi = $1 AND a.atama_durumu = 'Aktif' AND a.baslangic_tarihi <= current_date AND (a.bitis_tarihi IS NULL OR a.bitis_tarihi >= current_date) AND h.hesap_durumu = 'Aktif'
+      AND NOT EXISTS (SELECT 1 FROM vekalet v WHERE v.asil_ref = a.kullanici_ref AND v.durum = 'Aktif' AND v.baslangic_tarihi <= current_date AND v.bitis_tarihi >= current_date) LIMIT 1`, [HRU])).rowCount;
+}
+/** Kişi Direktör makamında karar verebilir mi: Direktör rolü (asıl) veya Direktör yokken Genel Müdür Yardımcısı (vekâleten). */
+export async function direktorMakami(db: Db, k: string): Promise<{ yetkili: boolean; vekaleten: boolean }> {
+  const r = (await db.query(`SELECT x.rol_adi FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2)`, [k, [HRU, GMY]])).rows.map((x) => x.rol_adi as string);
+  if (r.includes(HRU)) return { yetkili: true, vekaleten: false };
+  if (r.includes(GMY) && await direktorYok(db)) return { yetkili: true, vekaleten: true };
+  return { yetkili: false, vekaleten: false };
+}
+
+/** İki makamın geçerli sahipleri (dosyaya atanmış Teknik Müdür, yoksa tüm Teknik Müdürler; Hukuk, Risk ve Uyum Direktörü, Direktör yokken Genel Müdür Yardımcısı). */
 export async function ortakMakamSahipleri(c: Db, dosya: string, yalniz?: string): Promise<string[]> {
   const ty = (await c.query(`SELECT DISTINCT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Teknik Müdür' AND bitis_zamani IS NULL`, [dosya])).rows.map((x) => x.kullanici_ref as string);
-  const tm = ty.length ? ty : await rolSahipleri(c, await rolId(c, TM)); const hru = await rolSahipleri(c, await rolId(c, HRU));
+  const tm = ty.length ? ty : await rolSahipleri(c, await rolId(c, TM));
+  const hru = [...await rolSahipleri(c, await rolId(c, HRU)), ...(await direktorYok(c) ? await rolSahipleri(c, await rolId(c, GMY)) : [])]; // KLT-2 (a)
   return [...new Set(yalniz === TM ? tm : yalniz === HRU ? hru : [...tm, ...hru])];
 }
 

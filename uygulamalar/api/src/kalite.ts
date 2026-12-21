@@ -6,7 +6,7 @@ import { dosyaErisimi } from './dosya.js';
 import { dilKod, rolId, yatTarafinaYaz } from './ihbar.js';
 import { kartAc, kartKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
-import { anlasmazlikKartiAc, direktorMakamiDevri, ortakKararDurumu, ortakKararOku, ortakKararYaz, ortakMakamSahipleri } from './kalite_ortak.js';
+import { anlasmazlikKartiAc, direktorMakami, direktorMakamiDevri, ortakKararDurumu, ortakKararOku, ortakKararYaz, ortakMakamSahipleri } from './kalite_ortak.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { kapanisKapisi } from './saha.js';
@@ -257,9 +257,11 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     const n = (await b.db.query(`SELECT * FROM uygunsuzluk WHERE kimlik = $1`, [id])).rows[0];
     return n && (await dosyaErisimi(b.db, k, n.dosya_ref) || (await rolVar(k, ['Hukuk, Risk ve Uyum Direktörü']) && !(await rolSahipleri(b.db, await rolId(b.db, KK))).length)) ? n : undefined; // YG-1688
   };
-  // YG-1688, KLT-2: görevde Kalite Uzmanı yoksa karar Hukuk, Risk ve Uyum Direktörüne düşer; bağımsızlık teyidi zorunlu, karar Vekâleten işaretlenir.
+  // KAT4-T1 (CEO 21.12.2026), KLT-2 iki kuraldır: (a) Direktör yokken Kritik ve Emniyet işaretli kararda Direktör makamının kararını Genel Müdür Yardımcısı verir
+  // (kalite_ortak.ts direktorMakami; vekâleten işaretlenir); (b) görevde Kalite Uzmanı yoksa Kalite Uzmanının kararı Hukuk, Risk ve Uyum Direktörüne düşer
+  // (YG-1688; bağımsızlık teyidi zorunlu, karar Vekâleten işaretlenir).
   const kontrolYetkisi = async (k: string, son: boolean, teyit: unknown): Promise<{ hata?: string; kod?: number; vekaleten: boolean }> => {
-    if (son) return (await rolVar(k, [KM])) ? { vekaleten: false } : { kod: 403, hata: '', vekaleten: false };
+    if (son) { const d = await direktorMakami(b.db, k); return d.yetkili ? { vekaleten: d.vekaleten } : { kod: 403, hata: '', vekaleten: false }; } // KLT-2 (a)
     if (await rolVar(k, [KK])) return { vekaleten: false };
     // R01: eski Kalite Müdürü (doğrudan) ve Kalite Yöneticisi (Uzman yokken vekâleten) yetkileri Hukuk, Risk ve Uyum Direktöründe birleşti; Uzman yokken karar bağımsızlık teyidiyle vekâleten işlenir (YG-1688).
     if (await rolVar(k, [KM]) && (await rolSahipleri(b.db, await rolId(b.db, KK))).length) return { vekaleten: false };
@@ -288,11 +290,11 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
       if ((await ortakKararDurumu(c, 'Kritik Uygunsuzluk Kararı', n.kimlik, u.ortak_karar_turu)).sonuc === 'Üst Makamda') throw Object.assign(new Error('Makamlar farklı karar verdi; karar Genel Müdür Yardımcısındadır.'), { statusCode: 409 });
       const tur = u.ortak_karar_turu + 1;
       await c.query(`UPDATE uygunsuzluk SET ortak_karar_turu = $2, bedel_sorumlusu = $3, sorumluluk_ihbar_tarihi = $4, mahsup_referansi = $5 WHERE kimlik = $1`, [n.kimlik, tur, g.bedel ?? null, g.ihbar ?? null, g.mahsup?.trim() ?? null]);
-      await ortakKararYaz(c, { konu: 'Kritik Uygunsuzluk Kararı', nesne: n.kimlik, tur, makam: KM, karar: 'Onayladı', yapan: o.kullanici, onerilen: g.karar });
-      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Kritik Uygunsuzluk Kararı Önerildi', nesneTuru: 'Uygunsuzluk', nesneKimligi: n.kimlik, yeni: { makam: KM, tasarruf: g.karar, tur }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      await ortakKararYaz(c, { konu: 'Kritik Uygunsuzluk Kararı', nesne: n.kimlik, tur, makam: KM, karar: 'Onayladı', yapan: o.kullanici, onerilen: g.karar, vekaleten: yt.vekaleten });
+      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Kritik Uygunsuzluk Kararı Önerildi', nesneTuru: 'Uygunsuzluk', nesneKimligi: n.kimlik, yeni: { makam: KM, tasarruf: g.karar, tur, vekaleten: yt.vekaleten || undefined }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       const d = (await c.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [n.dosya_ref])).rows[0];
       await bildir(c, { olay: `ncr-oneri:${n.kimlik}:${tur}`, kullanicilar: (await ortakMakamSahipleri(c, n.dosya_ref, 'Teknik Müdür')).filter((x) => x !== o.kullanici), baslik: `${n.uygunsuzluk_no} · Kritik Uygunsuzluk Kararı Onayınızı Bekliyor`, ozet: `${d.dosya_no} · Hukuk, Risk ve Uyum Direktörü: ${g.karar}`, oncelik: 'Kritik', eposta: true });
-      return { statu: n.statu, vekaleten: false, ortakKarar: 'Teknik Müdür onayı bekleniyor' };
+      return { statu: n.statu, vekaleten: yt.vekaleten, ortakKarar: 'Teknik Müdür onayı bekleniyor' };
     });
     if (!(await b.db.query(`UPDATE uygunsuzluk SET tasarruf_karari = $2, tasarruf_onaylayan_ref = $3, bedel_sorumlusu = $4, sorumluluk_ihbar_tarihi = $5, mahsup_referansi = $6, statu = 'İşlemde', tasarruf_vekaleten = $7 WHERE kimlik = $1 AND statu <> 'Kapalı'`, [n.kimlik, g.karar, o.kullanici, g.bedel ?? null, g.ihbar ?? null, g.mahsup?.trim() ?? null, yt.vekaleten])).rowCount) return y.code(409).send({ hata: 'Uygunsuzluk kapalıdır.' });
     if (yt.vekaleten) await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Vekâleten Teknik Tasarruf', nesneTuru: 'Uygunsuzluk', nesneKimligi: n.kimlik, yeni: { karar: g.karar, bagimsizlikTeyidi: true }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
@@ -471,11 +473,15 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     return n && await erisim(n.dosya_ref, k) ? n : undefined;
   };
   /** Dosyaya atanmış Teknik Müdür (yoksa tüm Teknik Müdürler) ve Kalite Uzmanı. */
-  const serbestMakamlari = async (c: Db, dosya: string) => {
-    const ty = (await c.query(`SELECT DISTINCT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Teknik Müdür' AND bitis_zamani IS NULL`, [dosya])).rows.map((x) => x.kullanici_ref as string);
-    return [...new Set([...(ty.length ? ty : await rolSahipleri(c, await rolId(c, 'Teknik Müdür'))), ...await rolSahipleri(c, await rolId(c, KM))])];
-  };
+  const serbestMakamlari = (c: Db, dosya: string) => ortakMakamSahipleri(c, dosya); // KLT-2 (a): Direktör yokken Genel Müdür Yardımcısı dahil
   const A_MAKAM = ['Teknik Müdür', KM];
+  /** A sınıfı noktada kişinin karar verebildiği makamlar; Direktör yokken Genel Müdür Yardımcısı Direktör makamında vekâleten karar verir (KLT-2 (a)). */
+  const aMakamlarim = async (db: Db, k: string): Promise<{ roller: string[]; vekaleten: boolean }> => {
+    const roller = (await db.query(`SELECT x.rol_adi FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2)`, [k, A_MAKAM])).rows.map((r) => r.rol_adi as string);
+    const d = roller.includes(KM) ? null : await direktorMakami(db, k);
+    if (d?.yetkili) roller.push(KM);
+    return { roller, vekaleten: Boolean(d?.vekaleten) };
+  };
   // EKS8-T7 (CEO 20.12.2026): onaya gönderen veya teknik kabulü veren karar veremez (403). Direktör makamının tüm sahipleri bu nedenle takılıyorsa
   // makamın kararı Genel Müdür Yardımcısına (o da takılıyorsa CEO'ya) geçer; koşul sonradan oluşmuşsa kart burada da açılır.
   const gorevAyriligi = async (y: FastifyReply, nokta: string, kisi: string) => {
@@ -511,7 +517,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
   });
   s.post('/kontrol-noktasi/:id/serbest-birak', oturumlu, async (i, y) => {
     const o = i.oturum!; const n = await aNoktasi((i.params as { id: string }).id, o.kullanici); if (!n) return yok(y);
-    const rol = (await b.db.query(`SELECT x.rol_adi FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2)`, [o.kullanici, A_MAKAM])).rows.map((r) => r.rol_adi as string);
+    const am = await aMakamlarim(b.db, o.kullanici); const rol = am.roller;
     if (!rol.length || n.sinif !== 'A') return y.code(403).send({ hata: 'A sınıfı kontrol noktasını Teknik Müdür ve Hukuk, Risk ve Uyum Direktörü serbest bırakır.' });
     if (n.serbest_birakma_zamani) return y.code(409).send({ hata: 'Kontrol noktası serbest bırakılmıştır.' });
     if (!n.onaya_gonderme_zamani) return y.code(409).send({ hata: 'Kalite Uzmanının "Onaya Gönder" adımı bekleniyor.' });
@@ -527,7 +533,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
       if (ok.karar_verenler.includes(o.kullanici)) throw Object.assign(new Error('Kararınız kaydedilmiştir; diğer makamın kararı bekleniyor. Ortak kararın iki makamında aynı kişi karar veremez.'), { statusCode: 409 });
       const onay = k.onaylar as string[]; const yeni = rol.find((r) => !onay.includes(r));
       if (!yeni) throw Object.assign(new Error('Kararınız kaydedilmiştir; diğer makamın kararı bekleniyor.'), { statusCode: 409 });
-      await ortakKararYaz(c, { konu: 'A Sınıfı Serbest Bırakma', nesne: n.kimlik, tur: k.onay_turu, makam: yeni, karar: 'Onayladı', yapan: o.kullanici });
+      await ortakKararYaz(c, { konu: 'A Sınıfı Serbest Bırakma', nesne: n.kimlik, tur: k.onay_turu, makam: yeni, karar: 'Onayladı', yapan: o.kullanici, vekaleten: yeni === KM && am.vekaleten });
       const tum = [...onay, yeni]; const tam = A_MAKAM.every((r) => tum.includes(r));
       await c.query(`UPDATE kontrol_noktasi SET onaylar = $2, serbest_birakma_zamani = CASE WHEN $3::boolean THEN now() END, dogrulayanlar = CASE WHEN $4 = ANY(dogrulayanlar) THEN dogrulayanlar ELSE array_append(dogrulayanlar, $4) END WHERE kimlik = $1`, [n.kimlik, JSON.stringify(tum), tam, o.kullanici]);
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'A Sınıfı Serbest Bırak', nesneTuru: 'Kontrol Noktası', nesneKimligi: n.kimlik, yeni: { makam: yeni, serbest: tam }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
@@ -539,7 +545,8 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
   });
   s.post('/kontrol-noktasi/:id/iade', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { gerekce?: string }; const n = await aNoktasi((i.params as { id: string }).id, o.kullanici); if (!n) return yok(y);
-    if (!(await rolVar(o.kullanici, A_MAKAM)) || n.sinif !== 'A') return y.code(403).send({ hata: 'A sınıfı kontrol noktasını Teknik Müdür ve Hukuk, Risk ve Uyum Direktörü iade eder.' });
+    const am = await aMakamlarim(b.db, o.kullanici);
+    if (!am.roller.length || n.sinif !== 'A') return y.code(403).send({ hata: 'A sınıfı kontrol noktasını Teknik Müdür ve Hukuk, Risk ve Uyum Direktörü iade eder.' });
     if (n.serbest_birakma_zamani) return y.code(409).send({ hata: 'Kontrol noktası serbest bırakılmıştır.' });
     if (!n.onaya_gonderme_zamani) return y.code(409).send({ hata: 'Onayda bekleyen bir serbest bırakma bulunmamaktadır.' });
     if (n.onaya_gonderen_ref === o.kullanici || n.teknik_kabul_eden_ref === o.kullanici) return gorevAyriligi(y, n.kimlik, o.kullanici); // EKS8-T7: iade de serbest bırakma kararıdır
@@ -552,10 +559,10 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
       const ok = await ortakKararOku(c, 'A Sınıfı Serbest Bırakma', n.kimlik, k.onay_turu);
       if (ok.durum.sonuc === 'Üst Makamda') throw Object.assign(new Error('Makamlar farklı karar verdi; karar Genel Müdür Yardımcısındadır.'), { statusCode: 409 });
       if (ok.karar_verenler.includes(o.kullanici)) throw Object.assign(new Error('Kararınız kaydedilmiştir; diğer makamın kararı bekleniyor. Ortak kararın iki makamında aynı kişi karar veremez.'), { statusCode: 409 });
-      const benim = (await c.query(`SELECT x.rol_adi FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2)`, [o.kullanici, A_MAKAM])).rows.map((r) => r.rol_adi as string);
+      const benim = am.roller;
       const makam = benim.find((r) => ok.durum.makamlar.find((m) => m.makam === r)?.durum === 'Bekliyor');
       if (!makam) throw Object.assign(new Error('Kararınız kaydedilmiştir; diğer makamın kararı bekleniyor.'), { statusCode: 409 });
-      await ortakKararYaz(c, { konu: 'A Sınıfı Serbest Bırakma', nesne: n.kimlik, tur: k.onay_turu, makam, karar: 'İade Etti', yapan: o.kullanici, gerekce: g.gerekce });
+      await ortakKararYaz(c, { konu: 'A Sınıfı Serbest Bırakma', nesne: n.kimlik, tur: k.onay_turu, makam, karar: 'İade Etti', yapan: o.kullanici, gerekce: g.gerekce, vekaleten: makam === KM && am.vekaleten });
       const diger = ok.durum.makamlar.find((m) => m.makam !== makam);
       if (diger?.durum === 'Onayladı') {
         const kart = await anlasmazlikKartiAc(c, { konu: 'A Sınıfı Serbest Bırakma', nesne: n.kimlik, baslik: `${n.dosya_no} · ${n.kontrol_noktasi_no} · A Sınıfı Serbest Bırakmada Anlaşmazlık`,
@@ -577,7 +584,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
   });
   /** YG-1686: Teknik Müdür ve Hukuk, Risk ve Uyum Direktörü ekranındaki serbest bırakma kartları; diğer makamın onay durumu satırıyla. */
   s.get('/serbest-birakma-onaylari', oturumlu, async (i) => {
-    const o = i.oturum!; const km = await rolVar(o.kullanici, [KM]); const ty = await rolVar(o.kullanici, ['Teknik Müdür']);
+    const o = i.oturum!; const km = (await direktorMakami(b.db, o.kullanici)).yetkili; const ty = await rolVar(o.kullanici, ['Teknik Müdür']); // KLT-2 (a): Direktör yokken Genel Müdür Yardımcısı
     if (!km && !ty) return {};
     // EKS-8: gönderen kişi adıyla değil rolüyle yazılır; kart iki makamın ortak karar durumunu, sıranın kimde olduğunu ve kişinin karar verip veremeyeceğini taşır.
     const r = (await b.db.query(`SELECT n.kimlik, n.kontrol_noktasi_no, n.nokta_turu, n.kontrol_ozelligi, n.kabul_olcutu, n.sonuc, n.kanit_belge_ref, (SELECT s.surum_no FROM belge_surum s WHERE s.kimlik = n.kanit_surum_ref) kanit_surum, n.onaylar, n.onaya_gonderme_zamani, n.onay_turu, n.onaya_gonderen_ref, e.teknik_kabul_eden_ref,
@@ -873,6 +880,8 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
       // YK-1: satır düğmeleri kayıt uçlarının görev ayrılığı denetimiyle gösterilir (sonucu hazırlayan girer; kontrol hazırlayan dışında; karar ikisi dışında); kişi kimlikleri gönderilmez.
       testler: (await b.db.query(`SELECT kimlik, test_no, test_grubu, kabul_olcutu, sonuc, durum, hazirlayan_ref = $2 AS sonuc_girer, hazirlayan_ref IS DISTINCT FROM $2 AS kontrol_eder, (hazirlayan_ref IS DISTINCT FROM $2 AND kontrol_eden_ref IS DISTINCT FROM $2) AS karar_verir FROM test_kaydi WHERE dosya_ref = $1 ORDER BY olusturma_zamani DESC`, [id, o.kullanici])).rows,
       testPlanlar: !(await testEngeli(id, o.kullanici)),
+      // KLT-2 (a): Direktör yokken Genel Müdür Yardımcısı Kritik ve Emniyet işaretli uygunsuzlukta Direktör makamının kararını verir (ekran yönlendirmesi).
+      direktorYerine: (await direktorMakami(b.db, o.kullanici)).vekaleten,
       acikIsler: await q(`SELECT p.kimlik, p.tanim, p.hedef_tarih::text, p.kapanis_zamani FROM acik_is_kalemi p JOIN kabul_kaydi a ON a.kimlik = p.kabul_ref WHERE a.dosya_ref = $1`),
     };
   });

@@ -213,3 +213,51 @@ describe('Kritik uygunsuzlukta ortak karar (KLT-1)', () => {
     expect((await o.ist('GET', '/api/kalite/kritik-uygunsuzluklar', await o.gir('tu'))).statusCode).toBe(404);
   });
 });
+
+describe('KAT4-T1 (CEO 21.12.2026): KLT-2 iki kuraldır', () => {
+  const HRU = 'Hukuk, Risk ve Uyum Direktörü';
+  const izin = (n: string) => o.sup.query(`INSERT INTO vekalet (kimlik, asil_ref, vekil_ref, rol_ref, vekalet_nedeni, kapsam, baslangic_tarihi, bitis_tarihi, atayan_ref, yalniz_hazirlik) SELECT $1, $2, $3, kimlik, 'İzin', 'Açık işler', current_date, current_date + 3, $2, true FROM rol WHERE rol_adi = $4`, [n, o.K.hru, o.K.kk, HRU]);
+  const izinBitir = (n: string) => o.sup.query(`UPDATE vekalet SET baslangic_tarihi = current_date - 5, bitis_tarihi = current_date - 1 WHERE kimlik = $1`, [n]);
+  it('(a) Direktör yokken Kritik uygunsuzlukta Direktör makamının kararını Genel Müdür Yardımcısı verir; Direktör görevdeyken veremez', async () => {
+    const d = await dosya(); const id = await ncr(d); const u = `/api/uygunsuzluk/${id}`;
+    expect((await o.ist('POST', `${u}/tasarruf`, await o.gir('gmyx'), { karar: 'Düzeltme' })).statusCode).toBe(403);
+    expect((await o.ist('GET', '/api/kalite/kritik-uygunsuzluklar', await o.gir('gmyx'))).statusCode).toBe(404);
+    expect((await o.ist('GET', `/api/dosya/${d.kimlik}/kalite`, await o.gir('gmyx'))).json().direktorYerine).toBe(false);
+    await izin('VKL-2026-97001');
+    try {
+      expect((await o.ist('GET', `/api/dosya/${d.kimlik}/kalite`, await o.gir('gmyx'))).json().direktorYerine).toBe(true);
+      expect((await o.ist('GET', '/api/kalite/kritik-uygunsuzluklar', await o.gir('gmyx'))).json().find((x: { kimlik: string }) => x.kimlik === id)).toMatchObject({ siraBende: true });
+      expect((await o.ist('POST', `${u}/tasarruf`, await o.gir('kk'), { karar: 'Düzeltme' })).statusCode).toBe(403); // vekil (hazırlık) karar vermez
+      const r = await o.ist('POST', `${u}/tasarruf`, await o.gir('gmyx'), { karar: 'Düzeltme' }); expect(r.statusCode, r.body).toBe(200);
+      expect(r.json()).toMatchObject({ ortakKarar: 'Teknik Müdür onayı bekleniyor', vekaleten: true });
+      expect((await o.sup.query(`SELECT makam, vekaleten, yapan_ref FROM ortak_karar WHERE nesne_ref = $1`, [id])).rows).toEqual([{ makam: HRU, vekaleten: true, yapan_ref: o.K.gmyx }]);
+      expect((await o.ist('POST', `${u}/ortak-karar`, await o.gir('ty'), { karar: 'Onayla' })).json()).toMatchObject({ sonuc: 'Anlaşıldı', tasarruf: 'Düzeltme' });
+    } finally { await izinBitir('VKL-2026-97001'); }
+    const id2 = await ncr(d);
+    expect((await o.ist('POST', `/api/uygunsuzluk/${id2}/tasarruf`, await o.gir('gmyx'), { karar: 'Düzeltme' })).statusCode).toBe(403); // Direktör döndü
+  });
+  it('(a) Direktör yokken A sınıfı serbest bırakmada Direktör makamının kararını Genel Müdür Yardımcısı verir (vekâleten)', async () => {
+    const d = await dosya(); const { id, kanit } = await aNoktasi(d); const ou = `/api/kontrol-noktasi/${id}`;
+    expect((await o.ist('POST', `${ou}/onaya-gonder`, await o.gir('kk'), { sonuc: 'Uygun', kanit })).statusCode).toBe(200);
+    expect((await o.ist('POST', `${ou}/serbest-birak`, await o.gir('gmyx'), {})).statusCode).toBe(403);
+    await izin('VKL-2026-97002');
+    try {
+      expect((await liste('gmyx', id))!.siraBende).toBe(true);
+      expect((await o.ist('POST', `${ou}/serbest-birak`, await o.gir('gmyx'), {})).json()).toMatchObject({ serbest: false });
+      expect((await o.ist('POST', `${ou}/serbest-birak`, await o.gir('ty'), {})).json()).toMatchObject({ serbest: true });
+      expect((await o.sup.query(`SELECT makam, vekaleten FROM ortak_karar WHERE nesne_ref = $1 ORDER BY zaman`, [id])).rows).toEqual([{ makam: HRU, vekaleten: true }, { makam: 'Teknik Müdür', vekaleten: false }]);
+    } finally { await izinBitir('VKL-2026-97002'); }
+  });
+  it('(b) görevde Kalite Uzmanı yokken Kalite Uzmanının tasarrufunu Direktör bağımsızlık teyidiyle vekâleten verir', async () => {
+    const d = await dosya();
+    const r0 = await o.ist('POST', `/api/dosya/${d.kimlik}/uygunsuzluk`, await o.gir('kk'), { kaynak: 'Ara kontrol', yer: 'Y', olcut: `Ö${Math.random()}`, durum: 'Çatlak', belge: await o.belge(d.kimlik, 'ds'), sinif: 'Majör' }); expect(r0.statusCode, r0.body).toBe(200);
+    const u = `/api/uygunsuzluk/${r0.json().kimlik}/tasarruf`;
+    expect((await o.ist('POST', u, await o.gir('hru'), { karar: 'Düzeltme' })).json()).toMatchObject({ vekaleten: false }); // Uzman görevdeyken Direktör de verir (R01)
+    await o.sup.query(`UPDATE rol_atamasi SET atama_durumu = 'Askıda' WHERE rol_ref = (SELECT kimlik FROM rol WHERE rol_adi = 'Kalite Uzmanı') AND atama_durumu = 'Aktif'`);
+    try {
+      const r1 = await o.ist('POST', u, await o.gir('hru'), { karar: 'Düzeltme' }); expect(r1.statusCode).toBe(400); expect(r1.json().hata).toContain('bağımsızlık teyidi');
+      expect((await o.ist('POST', u, await o.gir('hru'), { karar: 'Düzeltme', bagimsizlikTeyidi: true })).json()).toMatchObject({ statu: 'İşlemde', vekaleten: true });
+      expect((await o.ist('POST', u, await o.gir('gmyx'), { karar: 'Düzeltme' })).statusCode).toBe(403); // Direktör görevde: Genel Müdür Yardımcısı vermez
+    } finally { await o.sup.query(`UPDATE rol_atamasi SET atama_durumu = 'Aktif' WHERE rol_ref = (SELECT kimlik FROM rol WHERE rol_adi = 'Kalite Uzmanı') AND atama_durumu = 'Askıda'`); }
+  });
+});
