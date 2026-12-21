@@ -10,14 +10,13 @@ import { WhatsappSablonlari } from './IletisimKutusu';
 import { BelgeSec } from './Kalite';
 import { KapasiteIstisnaKarar } from './KapasiteIstisnasi';
 import { eur, tarih, tarihSaat } from './bicim';
-import { Fragment, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { istek, type Ben } from './api';
 import { DosyaHaritasi, IsListeleri, KonumPlani } from './IsGorunumu';
 import { GozdenGecirmeler } from './YonetimTakip';
-import { OzelGunler } from './OzelGunler';
 import { GelenIletiler } from './GelenIletiler';
 import { PostaKutulari, IhbarTaslaklari } from './PostaKutulari';
-import { RamakKala } from './RamakKala';
+import { RamakKalaBildirimleri } from './RamakKala';
 import { SantralGorusmelerim } from './Santral';
 import { DuyuruSeritleri } from './Serit';
 import { PazarlamaIletileri } from './Pazarlama';
@@ -31,14 +30,14 @@ import { OnayaGonder } from './Dugme';
 import { basHarfBuyuk, kodsuz } from './Yazim';
 import { dugmeRenk } from './dugmeRenk';
 import { Katilimcilar } from './Katilimcilar';
-import { OturumBaglami, SiradakiAdim, bolumeGit, mfMakami, sayfayaGit, useIlkOn } from './SiradakiAdim';
+import { IlkOn, KapaliBolum, OturumBaglami, SiradakiAdim, TekSatirBolum, bolumeGit, mfMakami, sayfayaGit, useIlkOn } from './SiradakiAdim';
 import { OrtakKararAyrinti, OrtakKararYolu, type OrtakDurum } from './OrtakKarar';
 import { asilIsSayfasi } from './menuKurgusu';
 export { Bos };
 
 export interface Kart {
   kimlik: string; tur: string; kategori: string; baslik: string; ozet: string | null; nesne_turu?: string | null; nesne_kimligi?: string | null; dosya_no?: string | null; oncelik: string; yaklasan?: boolean; son_zaman: string | null; sure_notu?: string | null; olusturma_zamani?: string; ortak_statu?: string; beklemede?: boolean; gecikmis?: boolean;
-  kademe: number; kademe_sayisi: number; zincir_adlari?: string[] | null; durum: string; makam?: string; sonraki_rol?: string | null; hazirlayan_adi?: string | null; gerekce?: string | null; vekaleten?: boolean; arz_notlari?: string | null;
+  kademe: number; kademe_sayisi: number; zincir_adlari?: string[] | null; durum: string; makam?: string; sonraki_rol?: string | null; hazirlayan_adi?: string | null; gerekce?: string | null; vekaleten?: boolean; arz_notlari?: string | null; kaynak_rol?: string | null;
 }
 export interface BugunVeri {
   zincirde?: (Kart & { makam?: string })[]; onay: Kart[]; islem: Kart[]; gorev: Kart[]; iade: Kart[]; gonderilmis: Kart[]; sureUyarilari: Kart[];
@@ -81,14 +80,21 @@ const ONCELIK: Record<string, string> = { Kritik: 'kirmizi', 'Yüksek': 'turuncu
 export const Rozet = ({ s, c, y }: { s: string; c: string; y?: string }) => <em className={`rozet ${s}${y ? ` ${y}` : ''}`}>{c}</em>;
 /** YG-1401: boş ekran kullanıcıya ilk adımı gösterir; sayfa verilirse düğme o sayfayı açar. */
 
+/**
+ * GMYB-T14 (CEO 21.12.2026): çok rollü kişide kartın hangi rolü adına geldiği küçük rozetle yazar (onay kartında bekleyen makam, işlem ve görev kartında
+ * sahip veya üst rol). Bugün sayfası sağlar; bağlam yoksa (tek rollü kişi, başka ekran) rozet çıkmaz.
+ */
+const KartRolu = createContext<((k: Kart) => string | null) | null>(null);
+
 function KartUst({ k, sayac = true }: { k: Kart; sayac?: boolean }) {
+  const rolu = useContext(KartRolu)?.(k) ?? null;
   // CEO 16.12.2026: geçen/kalan süre yalnız Son Tarih rozetinde (kutuda tek uyarı).
   return (
     <><span id={`kart-${k.kimlik}`} className="kart-capa" aria-hidden="true" />
       {(() => { const b = kartBaslik(k.baslik); const m = /^(LGM-\d{4}-\d{2}-\d{4})(?: · (.*))?$/.exec(b); const r = null; /* CEO 16.12.2026: kutuda tek "geçti" uyarısı; son tarih rozeti varken sağ üst sayaç gösterilmez */ // CEO 14.12.2026: dosya numarası tıklanınca özet açılır
         return m ? <DosyaOzetAc no={m[1]!} ek={m[2] ?? null}>{r}</DosyaOzetAc> : <div className="ust2"><b>{b}</b>{r}</div>; })()}
       {/* CEO 15.12.2026: durum, öncelik ve son tarih tek satırda, aralarında eşit boşluk (CEO 11.12.2026: son tarih uyarı gibi) */}
-      {(k.ortak_statu || k.beklemede || k.gecikmis || k.yaklasan || k.oncelik !== 'Normal' || (sayac && k.son_zaman)) && <div className="kart-durum">{k.ortak_statu && <Rozet s="gri" c={k.ortak_statu} />}{k.beklemede && <Rozet s="sari" c="Beklemede" />}{k.gecikmis && <Rozet s="kirmizi" c="Gecikmiş" />}{k.yaklasan && !k.gecikmis && <Rozet s="sari" c="Süresi Yaklaşıyor" />}{/* BGN-1 */}{k.oncelik !== 'Normal' && <Rozet s={ONCELIK[k.oncelik] ?? 'gri'} c={k.oncelik} />}{sayac && k.son_zaman && <SonTarih zaman={k.son_zaman} not={k.sure_notu} gecikmis={k.gecikmis} />}</div>}
+      {(rolu || k.ortak_statu || k.beklemede || k.gecikmis || k.yaklasan || k.oncelik !== 'Normal' || (sayac && k.son_zaman)) && <div className="kart-durum">{rolu && <Rozet s="lac kart-rol" c={rolu} />}{k.ortak_statu && <Rozet s="gri" c={k.ortak_statu} />}{k.beklemede && <Rozet s="sari" c="Beklemede" />}{k.gecikmis && <Rozet s="kirmizi" c="Gecikmiş" />}{k.yaklasan && !k.gecikmis && <Rozet s="sari" c="Süresi Yaklaşıyor" />}{/* BGN-1 */}{k.oncelik !== 'Normal' && <Rozet s={ONCELIK[k.oncelik] ?? 'gri'} c={k.oncelik} />}{sayac && k.son_zaman && <SonTarih zaman={k.son_zaman} not={k.sure_notu} gecikmis={k.gecikmis} />}</div>}
       {k.ozet && <ParcaliSatir metin={k.ozet} />}{/* CEO 11.12.2026: kısa parçalar rozet, uzun cümle altta */}
     </>
   );
@@ -276,16 +282,24 @@ function YukselenCagri({ varsa }: { varsa?: (n: number) => void }) {
     <div className="dugmeler"><button className="btn evet" disabled={!(n[x.kimlik] ?? '').trim()} onClick={() => void istek(`/nobet/cagri/${x.kimlik}/donus`, { not: n[x.kimlik] }).then(() => { setM('Dönüş kaydedildi.'); return yk(); }).catch((e) => setM(e.message))}>Döndüm</button></div></div>; })}</>;
 }
 
-/** YG-1584: olay yöneticisi olduğunuz açık olaylar; bilgilendirilecek makamlar hatırlatılır. */
+/**
+ * YG-1584: olay yöneticisi olduğunuz açık olaylar; bilgilendirilecek makamlar hatırlatılır.
+ * GMYB-T7 (CEO 21.12.2026): kart Acil başlığının altında ve kısadır: olay no, tür, dosya ve bilgilendirilecek makamlar; dosyalı olayda Dosyaya Git.
+ * Devralınmamış olayda Olayı Devral düğmesi kartta; süreklilik seviyesi formu Süreklilik Seviyesi düğmesiyle açılır.
+ */
+type OlayKarti = { kimlik: string; olay_no: string; olay_turu: string; ozet: string; dosya_no: string | null; bilgilendir: string[]; ben?: boolean; yonetici?: string | null; sureklilik_seviyesi?: string | null; seviyeler?: string[] };
 function OlayYoneticisiKarti({ varsa }: { varsa?: (n: number) => void }) {
-  const [l, setL] = useState<{ kimlik: string; olay_no: string; olay_turu: string; ozet: string; dosya_no: string | null; bilgilendir: string[] }[]>([]);
+  const [l, setL] = useState<OlayKarti[]>([]); const [acik, setAcik] = useState<string | null>(null);
   useBildir(l.length, varsa);
-  useEffect(() => { void istek<typeof l>('/olay/yoneticisi-oldugum').then(setL).catch(() => setL([])); }, []);
+  const yk = () => void istek<OlayKarti[]>('/olay/yoneticisi-oldugum').then(setL).catch(() => setL([]));
+  useEffect(yk, []);
   if (l.length === 0) return null;
   return <>{l.map((x) => <div key={x.kimlik} className="hata kart-sol" data-t="olay-yoneticisi"><div className="ust2"><b>Olay Yöneticisi: Siz · {x.olay_no}</b><Rozet s="kirmizi" c="Acil" /></div>
-    <ParcaliSatir metin={`${yz(x.olay_turu)}${yz(x.dosya_no ? ` · ${x.dosya_no}` : '')} · ${yz(x.ozet)}`} />
+    <ParcaliSatir metin={`${yz(x.olay_turu)}${yz(x.dosya_no ? ` · ${x.dosya_no}` : '')}${yz(x.sureklilik_seviyesi ? ` · Süreklilik Seviyesi: ${x.sureklilik_seviyesi}` : '')}`} />
     <div className="not">Bilgilendiriniz: {x.bilgilendir.join(', ')}</div>
-    <OlayYonetimi x={x} yenile={() => void istek<typeof l>('/olay/yoneticisi-oldugum').then(setL).catch(() => setL([]))} /></div>)}</>;
+    <div className="dugmeler">{x.dosya_no && <button type="button" className="btn2 kucuk git" onClick={() => window.dispatchEvent(new CustomEvent('dosya-git', { detail: x.dosya_no }))}>Dosyaya Git</button>}
+      {x.ben && <button type="button" className="btn2 kucuk birincil" aria-expanded={acik === x.kimlik} onClick={() => setAcik(acik === x.kimlik ? null : x.kimlik)}>Süreklilik Seviyesi</button>}</div>
+    {(!x.ben || acik === x.kimlik) && <OlayYonetimi x={x} yenile={yk} />}</div>)}</>;
 }
 
 /** YG-264: olayı devralma ve süreklilik seviyesi kaydı. */
@@ -313,23 +327,13 @@ function NobetDevirKarti({ varsa }: { varsa?: (n: number) => void }) {
       <div className="dugmeler"><button className="btn evet" onClick={() => void istek(`/nobet/devir/${x.kimlik}/onayla`, {}).then(() => { setM('Nöbet devri onaylandı.'); return yk(); }).catch((e) => setM(e.message))}>Devraldım</button></div></div>)}</>;
 }
 
+/** GMYB-T3 (CEO 21.12.2026): Planlanan Konumum tek satır ("Bugün: Merkez Ofis · Yarın: Merkez Ofis"); tatil adı parantezde. */
 function KonumSeridi() {
   const [p, setP] = useState<{ tarih: string; konum: string; tatil?: string | null }[]>([]);
   useEffect(() => { void istek<{ tarih: string; konum: string; tatil?: string | null }[]>('/konum-plani/ben').then(setP).catch(() => setP([])); }, []);
-  const gunler = Array.from({ length: 7 }, (_, i) => new Date(Date.now() + i * 86_400_000));
-  // CEO 11.12.2026: bugün, hafta sonu / resmî tatil ve diğer günler ayrı renkte.
-  return (
-    <div className="konum7">{gunler.map((g, i) => {
-      const x = p.find((z) => z.tarih === g.toLocaleDateString('sv-SE', { timeZone: TZ }));
-      const haftaSonu = ['Sat', 'Sun'].includes(g.toLocaleDateString('en-US', { weekday: 'short', timeZone: TZ }));
-      const sinif = [i === 0 ? 'k7-bugun' : '', haftaSonu || x?.tatil ? 'k7-tatil' : ''].filter(Boolean).join(' ') || undefined;
-      return <div key={g.toISOString()} className={sinif} title={x?.tatil ?? undefined}>
-        <b>{g.toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', timeZone: TZ })}</b>
-        <span>{g.toLocaleDateString('tr-TR', { weekday: 'short', timeZone: TZ })}</span>
-        <i>{x?.konum || '—'}</i>
-        {x?.tatil && <small className="k7-tatil-ad">{x.tatil}</small>}
-      </div>; })}</div>
-  );
+  if (!p.length) return null; // EKS-2 (CEO 19.12.2026): boş kutu görünmez; planı girilmemiş kişide şerit gösterilmez
+  const gun = (n: number) => { const t = new Date(Date.now() + n * 86_400_000).toLocaleDateString('sv-SE', { timeZone: TZ }); const x = p.find((z) => z.tarih === t); return x ? `${x.konum}${x.tatil ? ` (${x.tatil})` : ''}` : '—'; };
+  return <TekSatirBolum b="Planlanan Konumum">{`Bugün: ${gun(0)} · Yarın: ${gun(1)}`}</TekSatirBolum>;
 }
 
 /** YG-169: Direktör, GMY ve CEO, sırası gelmeyen işi gerekçeyle öne alabilir; atlanan kademeler bilgilenir. */
@@ -358,7 +362,8 @@ export const aciliyetSirasi = (l: Kart[]) => [...l].sort((a, b) => Number(Boolea
  */
 export function KayitGrubu<T>({ ad, l, ciz, kimlik, ek, acik = false }: { ad: string; l: T[]; ciz: (x: T) => ReactNode; kimlik?: (x: T) => string; ek?: ReactNode; acik?: boolean }) {
   const [ac, setAc] = useState(acik); const [tum, setTum] = useState(false);
-  useEffect(() => { if (acik) setAc(true); }, [acik]);
+  // GMY Bugün sadeleştirme (CEO 21.12.2026): grup, Sıradaki Adımınız kartı değişince onu izler. Sayfa açılırken acil kutular yüklenmeden seçilen ilk kart grubunu açık bırakıyordu; kart başka kutuya geçince grup kapanır (EKS-2b: yalnız gösterilen işin grubu açık).
+  useEffect(() => { setAc(acik); }, [acik]);
   useEffect(() => {
     if (!kimlik) return undefined;
     const f = (e: Event) => { const id = (e as CustomEvent<string>).detail; if (l.some((x) => kimlik(x) === id)) { setAc(true); setTum(true); } };
@@ -408,7 +413,9 @@ function RolPanosu({ rol, children }: { rol: string; children: ReactNode }) {
     const say = () => {
       const grup = [...g.querySelectorAll<HTMLElement>('.kart-grup')].reduce((t, e) => t + Number(e.dataset.sayi ?? 0), 0);
       const tek = [...g.querySelectorAll('.kart-sol')].filter((e) => !e.parentElement?.closest('.kart-sol, .kart-grup')).length;
-      setN(grup + tek);
+      // GMYB-T11 (CEO 21.12.2026): panoya taşınan Gelen Kutusu ve Birim E-posta Kutuları bekleyen ileti sayısını data-pano-sayi ile bildirir; sayı pano başlığında görünür.
+      const ileti = [...g.querySelectorAll<HTMLElement>('[data-pano-sayi]')].reduce((t, e) => t + Number(e.dataset.panoSayi ?? 0), 0);
+      setN(grup + tek + ileti);
       setBos(![...g.children].some((e) => !e.matches('.bolum, .bolum-aciklama, .bos, .talimat, [role="status"]')));
     };
     say(); const m = new MutationObserver(say); m.observe(g, { childList: true, subtree: true }); return () => m.disconnect();
@@ -457,10 +464,13 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
   const sureU = veri.sureUyarilari.filter((k, n, l) => l.findIndex((x) => x.kimlik === k.kimlik) === n); const gonderilmisT = ceo ? [] : tekil(veri.gonderilmis);
   const duyurular = veri.duyurular.filter((d) => d.tur !== 'Özel Gün');
   const ozelGunVar = (veri.ozelGunler?.length ?? 0) > 0 || veri.duyurular.some((d) => d.tur === 'Özel Gün');
-  const kartVar = veriTam.onay.length + veriTam.islem.length + veriTam.gorev.length + veriTam.iade.length + veriTam.gonderilmis.length + veriTam.sureUyarilari.length + (veriTam.zincirde?.length ?? 0) > 0;
+  // GMYB-T8 (CEO 21.12.2026): Kartlarda Ara yalnız sayfadaki iş kartı 10'u aştığında görünür ve tek satırdır.
+  const kartSayisi = new Set([...veriTam.onay, ...veriTam.islem, ...veriTam.gorev, ...veriTam.iade, ...veriTam.gonderilmis, ...veriTam.sureUyarilari, ...(veriTam.zincirde ?? [])].map((k) => k.kimlik)).size;
   const takvimeAktar = lgm && <> <a className="btn2 kucuk" href="/api/takvim/gorevlerim.ics" download title="Süreli işlerinizi ve toplantılarınızı kişisel takviminize aktarır">Takvime Aktar</a></>;
-  // EKS-2b: Takvime Aktar, Süre Uyarıları kutusu boş kalınca (süreli işler yukarıdaki kutularda) Yaklaşan Toplantılar başlığında, o da yoksa süreli işin gösterildiği ilk kutuda.
-  const takvimKutusu = sureT.length ? 'sure' : !ceo && !aranan && veri.toplantilar.length ? 'toplanti' : !sureU.length ? null : acilKartlar.length ? 'acil' : onayT.length ? 'onay' : islemT.length ? 'islem' : gorevT.length ? 'gorev' : null;
+  // GMYB-T1, T2 (CEO 21.12.2026): toplantılar takvimdedir; sayfada kartı duran işin son zamanı takvimde tekrarlanmaz.
+  const takvimL = lgm && !ceo && !aranan ? takvimSatirlari(veri, gorulen) : [];
+  // EKS-2b: Takvime Aktar, Süre Uyarıları kutusu boş kalınca (süreli işler yukarıdaki kutularda) Takvim başlığında, o da yoksa süreli işin gösterildiği ilk kutuda.
+  const takvimKutusu = sureT.length ? 'sure' : takvimL.length ? 'takvim' : !sureU.length ? null : acilKartlar.length ? 'acil' : onayT.length ? 'onay' : islemT.length ? 'islem' : gorevT.length ? 'gorev' : null;
   const kartGoster = (k: Kart) => (onayMi(k) ? <OnayKarti key={k.kimlik} k={k} yenile={yenile} /> : <IslemKarti key={k.kimlik} k={k} yenile={yenile} />);
   const ilkKart = (l: Kart[]) => aciliyetSirasi(l)[0]!;
   const ilk = (l: Kart[]) => kartBaslik(ilkKart(l).baslik);
@@ -482,6 +492,20 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
     : gorevT.length > 0 ? { metin: `Bugün için ${gorevT.length} göreviniz var. Sıradaki: ${ilk(gorevT)}`, dugme: 'Göreve Git', hedef: 'bugun-gorev', kart: ilkKart(gorevT).kimlik }
     : null;
   const asil = asilIsSayfasi({ roller: ben.roller, izinler: ben.izinler });
+  // Rol sırası: asıl rol, vekâlet ve ikiz görev; bir bölüm birden çok rolün ise bu sıradaki ilk rolün panosunda bir kez görünür.
+  const rolSirasi = [...new Set([...ben.roller.filter((x) => !x.atama_turu || ['Asıl', 'Olağan'].includes(x.atama_turu)).map((x) => x.rol_adi), ...veri0.vekaletler.map((v) => v.rol), ...ben.roller.map((x) => x.rol_adi)])];
+  const cokRol = rolSirasi.length > 1;
+  const sahip = (r: string[]) => rolSirasi.find((x) => r.includes(x));
+  // GMYB-T14 (CEO 21.12.2026): çok rollü kişide kartın geldiği rol; vekâlet rolü "Vekâleti", ikiz görev "(İkiz Görev)" ekiyle.
+  const vekilRoller = new Set([...veri0.vekaletler.map((v) => v.rol), ...ben.roller.filter((x) => x.atama_turu === 'Geçici Vekil').map((x) => x.rol_adi)]);
+  const ikizRoller = new Set(ben.roller.filter((x) => x.atama_turu === 'İkiz Görev').map((x) => x.rol_adi));
+  const kartRolu = (k: Kart) => { const r = (onayMi(k) ? k.makam : k.kaynak_rol) ?? null; return !r ? null : vekilRoller.has(r) ? `${r} Vekâleti` : ikizRoller.has(r) ? `${r} (İkiz Görev)` : r; };
+  // GMYB-T4, T5 (CEO 21.12.2026): İşler ve Operasyon Haritası Genel Müdür Yardımcısının, ekibin 7 Günlük Konum Planı Genel Müdür Yardımcısı ve CEO'nun Bugün sayfasında yoktur
+  // (Dosyalar, Göstergeler ve Bütçe, Yönetim ve Raporlar sayfalarında). Kişinin Operasyon Müdürü veya Teknik Müdür rolü de varsa bölüm o rolün panosunda kalır.
+  const OPTM = ['Operasyon Müdürü', 'Teknik Müdür'];
+  const izlemeGmy = rol('Genel Müdür Yardımcısı') ? OPTM : null; const izlemeUst = rol('Genel Müdür Yardımcısı', 'CEO') ? OPTM : null;
+  // GMYB-T11 (CEO 21.12.2026): Gelen Kutusu WhatsApp iletisini genel olarak gören rolün (Dosya Sorumlusu, Operasyon Müdürü) panosundadır; Birim E-posta Kutuları kutuya erişimi veren rolün panosunda.
+  const GELEN = ['Dosya Sorumlusu', 'Operasyon Müdürü'];
 
   // EKS-2b (CEO 19.12.2026): rol bölümleri; r rolü verilmeyen bölüm ortaktır. Koşulu tutmayan bölüm listeye girmez (yüklenmez).
   const bolumler: { r: string[] | null; el: ReactNode }[] = ([
@@ -525,29 +549,27 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
     [['Muhasebe ve Finans Uzmanı'], !mf && <MasrafBelgeKontrol yenile={yenile} />], // EKS-6: MF ekranında Ödeme Hazırlığı sekmesinde
     [['Ticari İşler Direktörü'], <EkipSureleri />], // EKS-6 (CEO 19.12.2026): Ekip kutusu MF Uzmanının ekranında yok; ekip süreleri Ticari İşler Direktöründe
     [['Muhasebe ve Finans Uzmanı', 'Ticari İşler Direktörü'], !mf && <TahsilatIzleme />], // EKS-6: MF ekranında Tahsilat ve Mutabakat sekmesinde
-    [null, lgm && <HaftaVeGecmis veri={veri} gizle={gorulen} />],
-    [null, lgm && <GelenIletiler />],
-    [null, lgm && <PostaKutulari haric={['operasyon']} />],
+    [null, lgm && <HaftaVeGecmis veri={veri} gizle={gorulen} takvim={takvimL} ek={takvimKutusu === 'takvim' ? takvimeAktar : undefined} />],
+    [rol(...GELEN) ? GELEN : null, lgm && <GelenIletiler />],
+    ...(cokRol ? rolSirasi.map((x) => [[x], lgm && <PostaKutulari haric={['operasyon']} rolSirasi={rolSirasi} rol={x} />]) : []),
+    [null, lgm && <PostaKutulari haric={['operasyon']} {...(cokRol ? { rolSirasi, rol: null } : {})} />],
     [lgm ? ['Bilgi İşlem Uzmanı', 'Ticari İşler Direktörü'] : [], <WhatsappSablonlari />],
     [lgm ? ['Operasyon Müdürü', 'Dosya Sorumlusu'] : [], <IhbarTaslaklari />],
     [null, lgm && <SantralGorusmelerim />],
     [lgm ? ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Hukuk, Risk ve Uyum Direktörü', 'Strateji ve Paydaş İlişkileri Direktörü', 'Teknik ve Operasyon Direktörü', 'Bilgi İşlem Uzmanı'] : [], <DuyuruSeritleri />],
     [lgm ? ['Strateji ve Paydaş İlişkileri Direktörü', 'Müşteri ve Paydaş Gelişim Uzmanı'] : [], <PazarlamaIletileri />],
     [lgm ? ['Muhasebe ve Finans Uzmanı', 'Ticari İşler Direktörü', 'Genel Müdür Yardımcısı', 'CEO', 'Operasyon Müdürü', 'Teknik ve Operasyon Direktörü'] : [], <ButceKapanislari />],
-    [null, lgm && <RamakKala />],
-    [null, lgm && <OzelGunler />],
+    [['Risk Uzmanı'], lgm && <RamakKalaBildirimleri />], // GMYB-T13: bildirim formu Nöbet ve Acil sayfasında; önlem bekleyen liste Risk Uzmanında kalır
     [null, lgm && ustKademe && <GozdenGecirmeler />],
-    [null, lgm && <IsListeleri />],
-    [null, lgm && <KonumPlani />],
-    [null, lgm && <DosyaHaritasi />],
+    [izlemeGmy, lgm && <IsListeleri />],
+    [izlemeUst, lgm && <KonumPlani />],
+    [izlemeGmy, lgm && <DosyaHaritasi />],
   ] as [string[] | null, ReactNode][]).filter(([r, el]) => el && (!r || rol(...r))).map(([r, el]) => ({ r, el }));
-  // Rol sırası: asıl rol, vekâlet ve ikiz görev; bir bölüm birden çok rolün ise bu sıradaki ilk rolün panosunda bir kez görünür.
-  const rolSirasi = [...new Set([...ben.roller.filter((x) => !x.atama_turu || ['Asıl', 'Olağan'].includes(x.atama_turu)).map((x) => x.rol_adi), ...veri0.vekaletler.map((v) => v.rol), ...ben.roller.map((x) => x.rol_adi)])];
-  const cokRol = rolSirasi.length > 1;
-  const sahip = (r: string[]) => rolSirasi.find((x) => r.includes(x));
+  const acilUst = !ceo && !aranan && lgm && (ust.olay ?? 0) + (ust.cagri ?? 0) > 0;
+  const ozelGunMetni = [...veri.duyurular.filter((d) => d.tur === 'Özel Gün').map((d) => d.baslik), ...(veri.ozelGunler ?? []).map((x) => `${x.gun.slice(3)}.${x.gun.slice(0, 2)} ${x.ad} · ${x.tur}`)].join('; ');
 
   return (
-    <>
+    <KartRolu.Provider value={cokRol ? kartRolu : null}>
       {!diger && <>
       <h1 className="selam selam-ust">{/* CEO 18.12.2026: karşılama en üstte */}<span className="selam-hos">Hoş Geldiniz,</span> <span className="selam-ad">{ben.adSoyad}</span></h1>
       {!aranan && (sirada
@@ -557,13 +579,15 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
       {yonlendirme && !aranan && <SiradakiAdim tekSatir bos baslik="Yönlendirme" metin={yonlendirme} />}
       </>}
 
-      {(kartVar || aranan) && <div className="ozet bugun-ara">{/* BGN-3; EKS-2: kart yoksa arama kutusu da görünmez */}<label htmlFor="bugun-ara">Kartlarda Ara</label><input id="bugun-ara" type="search" placeholder="Dosya no, yat adı veya kelime" value={ara} onChange={(e) => setAra(e.target.value)} />{aranan && <div className="not">Arama sırasında yalnız eşleşen iş kartları gösterilir; paneller, toplantılar ve diğer bölümler arama temizlenince geri gelir.</div>}</div>}
+      {(kartSayisi > 10 || aranan) && <div className="ozet bugun-ara">{/* BGN-3; GMYB-T8: yalnız 10'dan çok kartta, tek satır */}<label htmlFor="bugun-ara">Kartlarda Ara</label><input id="bugun-ara" type="search" placeholder="Dosya no, yat adı veya kelime" value={ara} onChange={(e) => setAra(e.target.value)} />{aranan && <div className="not">Arama sırasında yalnız eşleşen iş kartları gösterilir; paneller, toplantılar ve diğer bölümler arama temizlenince geri gelir.</div>}</div>}
 
       {/* EKS-2 (CEO 19.12.2026): kutu sırası Acil, Onay, İşlem, Süre, Duyuru; boş kutu görünmez. Diğer bölümler bunların altında önceliğe göre (BGN-1). */}
       <section id="bugun-acil">{/* 1. Acil */}
-        {!ceo && !aranan && lgm && <><NobetDevirKarti varsa={bildir('devir')} />{rol('Operasyon Müdürü', 'Risk Uzmanı', 'Ticari İşler Direktörü', 'Hukuk, Risk ve Uyum Direktörü', 'Genel Müdür Yardımcısı') && <OlayYoneticisiKarti varsa={bildir('olay')} />}<YukselenCagri varsa={bildir('cagri')} /></>}
+        {!ceo && !aranan && lgm && <NobetDevirKarti varsa={bildir('devir')} />}
+        {/* GMYB-T7 (CEO 21.12.2026): olay yöneticisi kartı ve yükselen çağrı Acil başlığının altında */}
+        {(acilKartlar.length > 0 || acilUst) && <Bolum b="⚠ Acil" ek={takvimKutusu === 'acil' ? takvimeAktar : undefined} />}
+        {!ceo && !aranan && lgm && <>{rol('Operasyon Müdürü', 'Risk Uzmanı', 'Ticari İşler Direktörü', 'Hukuk, Risk ve Uyum Direktörü', 'Genel Müdür Yardımcısı') && <OlayYoneticisiKarti varsa={bildir('olay')} />}<YukselenCagri varsa={bildir('cagri')} /></>}
         {acilKartlar.length > 0 && <>{/* YG-1635: acil kartlar Süre Uyarılarının üstünde */}
-          <Bolum b="⚠ Acil" ek={takvimKutusu === 'acil' ? takvimeAktar : undefined} />
           {/* CEO 14.12.2026: acil ve süre kartlarında da işlem düğmeleri; kartın kendi bölümündeki düğmelerle aynıdır */}
           {/* EKS-2b: aynı türden acil kartlar tek satırda sayıyla; Sıradaki Adımınız kartının gösterdiği işin grubu açık başlar */}
           <KartGruplari l={acilKartlar} hedef={sirada?.kart} acik={Boolean(aranan)} ciz={(k) => <div key={`acil-${k.kimlik}`} className="acil-sar">{veri.onay.includes(k) ? <OnayKarti k={k} yenile={yenile} /> : <IslemKarti k={k} yenile={yenile} />}</div>} /></>}
@@ -610,25 +634,16 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
               </div>
             ))}
           </div>}
-          {ozelGunVar && (
-            <div className="ozet duyuru" data-t="ozel-gunler">
-              <b className="pano-baslik">ÖZEL GÜNLER</b>{/* CEO 18.12.2026 */}
-              {veri.duyurular.filter((d) => d.tur === 'Özel Gün').map((d) => <div key={d.kimlik} className="duyuru-satir"><div className="ust2"><span>{d.baslik}</span></div>{d.govde && <div className="not">{d.govde}</div>}</div>)}
-              {veri.ozelGunler?.map((x) => <div key={`${x.ad}-${x.gun}-${x.tur}`}>{x.gun.slice(3)}.{x.gun.slice(0, 2)} · {x.ad} · {x.tur}</div>)}
-            </div>
-          )}
         </div>
+        {/* GMYB-T12 (CEO 21.12.2026): Özel Günler Duyuru Panosunun altında tek satır; doğum günü kaydı Profil sayfasında */}
+        {ozelGunVar && <TekSatirBolum b="Özel Günler">{ozelGunMetni}</TekSatirBolum>}
       </section>}
 
       {!aranan && <>
-      {lgm && <div id="bugun-egitim"><OkunacakEgitimler varsa={bildir('egitim')} /></div>}{/* CEO 14.12.2026: zorunlu eğitimler; EKS-2: Sıradaki Adımınız kartı da yönlendirir */}
-      {!diger && <RollerKutusu roller={ben.roller} />}{/* ROL-1; CEO 11.12.2026: asıl, vekil ve ikiz görev başlıklı tek kutu */}
-      {veri.vekaletler.map((v) => (
-        <div key={v.kimlik} className="ozet kart-sol">
-          <div className="ust2"><b>Vekâleten Yürütülen İşler</b><Rozet s="gri" c={`Bitiş: ${v.bitis.split('-').reverse().join('.')}`} /></div>
-          <ParcaliSatir metin={`${yz(v.rol)} · ${yz(v.asil)} Adına`} />
-        </div>
-      ))}
+      {/* GMYB-T16 (CEO 21.12.2026; CEO 14.12.2026 kararını değiştirir): eğitimler yerinde, kapalı başlar; başlıkta ders sayısı ve kırmızı zorunlu sayısı. Sıradaki Adımınız eğitimi gösterince açık */}
+      {lgm && <OkunacakEgitimler varsa={bildir('egitim')} ac={sirada?.hedef === 'bugun-egitim'} />}
+      {/* GMYB-T6 (CEO 21.12.2026): Rollerim kutusu Profil sayfasında; Bugün'de yalnız vekâletin rolü ve bitiş tarihi tek satır */}
+      {veri.vekaletler.map((v) => <TekSatirBolum key={v.kimlik} b="Vekâlet">{`${v.rol} Vekâleti · Bitiş: ${v.bitis.split('-').reverse().join('.')}`}</TekSatirBolum>)}
       </>}
 
       {!ceo && !aranan && <>
@@ -636,14 +651,7 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
       {cokRol ? <>{rolSirasi.map((r) => { const l = bolumler.filter((e) => e.r && sahip(e.r) === r); return l.length ? <RolPanosu key={r} rol={r}>{l.map((e, n) => <Fragment key={n}>{e.el}</Fragment>)}</RolPanosu> : null; })}
         {bolumler.filter((e) => !e.r).map((e, n) => <Fragment key={n}>{e.el}</Fragment>)}</>
         : bolumler.map((e, n) => <Fragment key={n}>{e.el}</Fragment>)}
-      {veri.toplantilar.length > 0 && <Bolum b="Yaklaşan Toplantılar" ek={takvimKutusu === 'toplanti' ? takvimeAktar : undefined} />}
-      {veri.toplantilar.map((t) => (
-        <div key={t.kimlik} className="ozet kart-sol">
-          <div className="ust2"><b>{t.konu}</b><SonTarih zaman={t.baslangic} etiket="" kucuk /></div>
-          <div className="tpl-alt"><span className="not">{t.tpl_ad ?? t.tpl_kod}</span><Katilimcilar toplanti={t.kimlik} sayi={t.katilimci} /></div>
-        </div>
-      ))}
-
+      {/* GMYB-T1 (CEO 21.12.2026): Yaklaşan Toplantılar ayrı kutu değildir; toplantılar Takvim · 7 Gün içindedir */}
       {(veri.baskanlik?.length ?? 0) > 0 && <>{/* YG-1586: Toplantı Başkanlığı */}
         <Bolum b="Toplantı Başkanlığı" />
         {veri.baskanlik!.map((t) => <div key={t.kimlik} className="ozet kart-sol">
@@ -652,17 +660,18 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
           <div className="tpl-alt"><span /><Katilimcilar toplanti={t.kimlik} sayi={t.katilimci} /></div>
           {t.kapanis_bekliyor && <div className="dugmeler"><button type="button" className="btn2 kucuk git" onClick={() => window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'toplanti' }))}>Tutanağı Gir ve Kapat</button></div>}
         </div>)}</>}
-      {lgm && (<><Bolum b="Planlanan Konumum · 7 Gün" /><KonumSeridi /></>)}
+      {lgm && <KonumSeridi />}
       </>}
-      {gonderilmisT.length > 0 && <><Bolum b="Onaya Gönderilmiş İşlemlerim" />
+      {/* GMY Bugün sadeleştirme (CEO 21.12.2026): izleme bölümü, sizden işlem beklemez; kapalı başlar, başlıkta kayıt sayısı */}
+      {gonderilmisT.length > 0 && <KapaliBolum b="Onaya Gönderilmiş İşlemlerim" sayi={`${gonderilmisT.length} Kayıt`}>
         <KartGruplari l={gonderilmisT} ciz={(k) => (
           <div key={k.kimlik} className="ozet kart-sol">
             <div className="ust2"><b>{kartBaslik(k.baslik)}</b><Rozet s="sari" c={`${k.makam ?? 'Onay Makamı'} Kontrolünde`} /></div>
             <OnayYolu k={k} />
             <div className="dugmeler"><KayitDugmesi k={k} /></div>
           </div>
-        )} /></>}
-    </>
+        )} /></KapaliBolum>}
+    </KartRolu.Provider>
   );
 }
 
@@ -1445,44 +1454,50 @@ export function TahsilatIzleme() {
       <ParcaliSatir metin={`${yz(x.muhatap)} · Vade: ${yz(x.vade.split('-').reverse().join('.'))} · Kalan: ${yz(x.kalan.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }))} EUR${yz(x.basamak ? ` · Takip: ${x.basamak}` : '')}${yz(x.ihtar ? ` · Yazılı İhtar: ${sonYazi(x.ihtar)}` : '')}`} />{x.gecikme >= 15 && x.muhatap !== 'Sigorta Şirketi' && <IhtarUret fatura={x.kimlik} />}</div>)}{tumu}</>;
 }
 
+type TakvimSatiri = NonNullable<BugunVeri['takvim']>[number];
+/**
+ * GMYB-T1, T2 (CEO 21.12.2026): takvim satırları. Yaklaşan toplantılar (son 1 saatte başlayan dahil) takvime eklenir; Bugün kutularında veya Planlı İşlerde
+ * kartı duran işin "Son Zaman" satırı gösterilmez (iş kartta görünür).
+ */
+function takvimSatirlari(veri: BugunVeri, gizle: Set<string>): TakvimSatiri[] {
+  const planli = new Set([...veri.islem, ...veri.gorev].filter((k) => k.oncelik === 'Planlı').map((k) => k.kimlik));
+  const tk = (veri.takvim ?? []).filter((x) => !x.kart || !(gizle.has(x.kart) || planli.has(x.kart)));
+  const var_ = new Set(tk.flatMap((x) => (x.toplanti ? [x.toplanti] : [])));
+  const tpl = veri.toplantilar.filter((t) => !var_.has(t.kimlik)).map((t) => ({ zaman: t.baslangic, baslik: t.konu, tur: 'Toplantı', toplanti: t.kimlik }));
+  return [...tk, ...tpl].sort((a, b) => Date.parse(a.zaman) - Date.parse(b.zaman));
+}
+
 /** YG-1579, YG-1585: Planlı İşler, 7 günlük Takvim (Bugün, Yarın, tarih ve gün adı) ve Son 72 Saatte Tamamlananlar. */
-function HaftaVeGecmis({ veri, gizle }: { veri: BugunVeri; gizle?: Set<string> }) {
+function HaftaVeGecmis({ veri, gizle, takvim, ek }: { veri: BugunVeri; gizle?: Set<string>; takvim: TakvimSatiri[]; ek?: ReactNode }) {
   const planli = [...veri.islem, ...veri.gorev].filter((k) => k.oncelik === 'Planlı' && !gizle?.has(k.kimlik)); // EKS-2b: Bugün kutularında gösterilen kart tekrarlanmaz
   const gun = (z: string) => new Date(z).toLocaleDateString('sv-SE', { timeZone: TZ });
   const bugunG = gun(new Date().toISOString()); const yarinG = gun(new Date(Date.now() + 86_400_000).toISOString());
   const etiket = (g: string) => g === bugunG ? 'Bugün' : g === yarinG ? 'Yarın' : new Date(`${g}T12:00:00Z`).toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', weekday: 'long', timeZone: 'UTC' });
-  const gunler = [...new Set((veri.takvim ?? []).map((x) => gun(x.zaman)))];
+  // GMY Bugün sadeleştirme (CEO 21.12.2026, EKS6-T5): Planlı İşler ve tamamlananlarda ilk 10 kayıt, kalanı Tümünü Göster (n).
+  const pl = useIlkOn(planli); const tm = useIlkOn(veri.tamamlanan);
+  // GMYB-T1 (CEO 21.12.2026): takvimde bugün ve yarın açık (en çok 10 satır); kalan günler Tümünü Göster (n) ile açılır.
+  const [tumTakvim, setTumTakvim] = useState(false);
+  const gorunen = tumTakvim ? takvim : takvim.filter((x) => [bugunG, yarinG].includes(gun(x.zaman))).slice(0, 10);
+  const gunler = [...new Set(gorunen.map((x) => gun(x.zaman)))];
+  const tb = new Map(veri.toplantilar.map((t) => [t.kimlik, t]));
   return <>
     {/* EKS-2 (CEO 19.12.2026): boş kutu görünmez */}
     {planli.length > 0 && <Bolum b="Planlı İşler" />}
-    {planli.map((k) => <div key={`p-${k.kimlik}`} className="ozet kart-sol"><KartUst k={k} /></div>)}
-    {gunler.length > 0 && <Bolum b="Takvim · 7 Gün" />}
+    {pl.gorunen.map((k) => <div key={`p-${k.kimlik}`} className="ozet kart-sol"><KartUst k={k} /></div>)}{pl.tumu}
+    {/* GMYB-T1, T2 (CEO 21.12.2026): takvim açık; toplantılar burada, sayfada kartı duran işin son zamanı tekrarlanmaz; başlıkta kayıt sayısı ve Takvime Aktar */}
+    {takvim.length > 0 && <><Bolum b="Takvim · 7 Gün" ek={<><em className="rozet gri">{takvim.length} Kayıt</em>{ek}</>} />
+    {gunler.length === 0 && <div className="ozet takvim-bos"><span className="not">Bugün ve yarın için takvim kaydınız yok; sonraki günler Tümünü Göster ile açılır.</span></div>}
     {gunler.map((g) => <div key={g} className="ozet kart-sol"><b>{etiket(g)}</b>
-      <div className="takvim-liste">{(veri.takvim ?? []).filter((x) => gun(x.zaman) === g).map((x, i) => <div key={i} className="tk-satir">{/* CEO 11.12.2026: saat · tür etiketi · başlık */}
+      <div className="takvim-liste">{gorunen.filter((x) => gun(x.zaman) === g).map((x, i) => <div key={i} className="tk-satir">{/* CEO 11.12.2026: saat · tür etiketi · başlık */}
         <span className="tk-saat">{new Date(x.zaman).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: TZ })}</span><span className="tk-tur">{kartBaslik(x.tur)}</span><span className="tk-baslik">{(() => { const m = /^(Günlük|Haftalık|Aylık|Üç Aylık|Altı Aylık|Yıllık|Sezonluk) · (.+)$/.exec(x.baslik); // CEO 14.12.2026: dönem ifadesi rozette
           return m ? <><em className="rozet donem">{m[1]}</em> {kartBaslik(m[2]!)}</> : kartBaslik(x.baslik); })()}</span>
         {/* CEO 14.12.2026: takvim satırından ilgili yere: süreli iş kendi kartına (işlem düğmeleriyle), toplantı Toplantılar sayfasına */}
+        {x.toplanti && tb.has(x.toplanti) && <Katilimcilar toplanti={x.toplanti} sayi={tb.get(x.toplanti)!.katilimci} />}
         {(x.kart || x.toplanti) && <button type="button" className="btn2 kucuk git tk-git" onClick={() => x.toplanti ? window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'toplanti' })) : kartiGoster(x.kart!)}>{x.toplanti ? 'Toplantıya Git' : 'İşe Git'}</button>}</div>)}</div></div>)}
-    {(veri.tamamlanan ?? []).length > 0 && <Bolum b="Son 72 Saatte Tamamlananlar" />}
-    {(veri.tamamlanan ?? []).map((k) => <div key={`t-${k.kimlik}`} className="ozet kart-sol"><div className="ust2"><b>{k.baslik}</b><Rozet s="gri" c={k.durum} /></div><ParcaliSatir metin={`${yz(k.tur)} · ${yz(sonYazi(k.kapanma_zamani))}`} /></div>)}
+    {!tumTakvim && takvim.length > gorunen.length && <div className="grup-tumu"><button type="button" className="btn2 kucuk" onClick={() => setTumTakvim(true)}>Tümünü Göster ({takvim.length})</button></div>}</>}
+    {(veri.tamamlanan ?? []).length > 0 && <KapaliBolum b="Son 72 Saatte Tamamlananlar" sayi={`${veri.tamamlanan!.length} Kayıt`}>
+    {tm.gorunen.map((k) => <div key={`t-${k.kimlik}`} className="ozet kart-sol"><div className="ust2"><b>{k.baslik}</b><Rozet s="gri" c={k.durum} /></div><ParcaliSatir metin={`${yz(k.tur)} · ${yz(sonYazi(k.kapanma_zamani))}`} /></div>)}{tm.tumu}</KapaliBolum>}
   </>;
-}
-
-/** ROL-1 (CEO 11.12.2026): kişinin rolleri tek kutuda Asıl Görev, Geçici Vekil ve İkiz Görev başlıklarıyla; boş başlık gösterilmez. */
-function RollerKutusu({ roller }: { roller: { kimlik: string; rol_adi: string; atama_turu?: string | null }[] }) {
-  const gruplar: [string, string, typeof roller][] = [
-    ['Asıl Görev', 'asil', roller.filter((r) => !r.atama_turu || r.atama_turu === 'Asıl' || r.atama_turu === 'Olağan')],
-    ['Geçici Vekil', 'vekil', roller.filter((r) => r.atama_turu === 'Geçici Vekil')],
-    ['İkiz Görev', 'ikiz', roller.filter((r) => r.atama_turu === 'İkiz Görev')],
-  ];
-  if (!roller.length) return null;
-  return <div className="ozet roller-kutu" aria-label="Rollerim">
-    {gruplar.filter(([, , l]) => l.length).map(([ad, tur, l]) => (
-      <div key={tur} className={`rk-grup rk-${tur}`}>
-        <div className="rk-baslik">{ad}<span className="rk-sayi">{l.length}</span></div>
-        <div className="rk-liste">{l.map((r) => <span key={r.kimlik} className="rk-rol">{r.rol_adi}</span>)}</div>
-      </div>))}
-  </div>;
 }
 
 interface Bildirim { kimlik: string; zaman: string; baslik: string; ozet: string | null; okunma_zamani: string | null; dosya_no?: string | null; is_ref?: string | null; gorev_durumu?: string | null }
@@ -1568,8 +1583,11 @@ export function Bildirimler({ yenile }: { yenile: () => void }) {
  * CEO 14.12.2026: okunmamış zorunlu ders ve kendi rol oryantasyonu Bugün sayfasının en üstünde. Dersler sonradan yayımlanınca mevcut hesabı
  * kilitlemez (YG-1396); bu bölüm okunana kadar görünür kalır. "Derse Git" Eğitim ve Akademi sayfasında dersi açar.
  */
-function OkunacakEgitimler({ varsa }: { varsa?: (n: number) => void }) {
-  const [l, setL] = useState<{ kimlik: string; ad: string; tur: string; surum: number; degisiklik_notu: string | null; beyan: boolean }[] | null>(null);
+type Ders = { kimlik: string; ad: string; tur: string; surum: number; degisiklik_notu: string | null; beyan: boolean };
+/** GMYB-T10 (CEO 21.12.2026): aynı türden rol dersleri tek satırda toplanır ("Rol Oryantasyonu · n Ders"); satır açılınca dersler görünür. Zorunlu dersler ayrı satırdadır. */
+const DERS_GRUBU: Record<string, string> = { Oryantasyon: 'Rol Oryantasyonu', 'Rol Müfredatı': 'Rol Müfredatı' };
+function OkunacakEgitimler({ varsa, ac = false }: { varsa?: (n: number) => void; ac?: boolean }) {
+  const [l, setL] = useState<Ders[] | null>(null); const [grup, setGrup] = useState<Record<string, boolean>>({});
   useBildir(l?.length ?? 0, varsa);
   useEffect(() => { void istek<{ dersler: NonNullable<typeof l> }>('/akademi').then((v) => setL(v.dersler.filter((d) => !d.beyan && ['Zorunlu', 'Oryantasyon', 'Rol Müfredatı'].includes(d.tur)))).catch(() => setL(null)); }, []);
   if (!l || l.length === 0) return null;
@@ -1577,12 +1595,22 @@ function OkunacakEgitimler({ varsa }: { varsa?: (n: number) => void }) {
     window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'egitim' }));
     let n = 0; const t = window.setInterval(() => { const el = document.getElementById(`ders-${id}`) as HTMLDetailsElement | null; if (el) { el.open = true; el.scrollIntoView({ behavior: 'smooth', block: 'start' }); window.clearInterval(t); } else if (++n > 40) window.clearInterval(t); }, 150);
   };
-  return <><Bolum b="Okumanız Gereken Eğitimler" />
+  const zorunlu = l.filter((d) => d.tur === 'Zorunlu').length;
+  const satir = (d: Ders) => <tr key={d.kimlik}><td data-ad="Ders"><b>{d.ad}</b>{d.degisiklik_notu && <div className="not">Güncelleme Notu: {d.degisiklik_notu}</div>}</td>
+    <td data-ad="Tür" className="sut-dar"><em className={`rozet ${d.tur === 'Zorunlu' ? 'kirmizi' : 'mavi'}`}>{d.tur}</em></td><td data-ad="Sürüm" className="sut-dar">{d.surum}</td>
+    <td className="sut-dar"><button type="button" className="btn2 kucuk git" onClick={() => git(d.kimlik)}>Derse Git</button></td></tr>;
+  const gruplar = Object.keys(DERS_GRUBU).map((t) => [t, l.filter((d) => d.tur === t)] as const).filter(([, x]) => x.length > 0);
+  type Oge = { d: Ders } | { t: string; x: readonly Ders[] };
+  const ogeler: Oge[] = [...l.filter((d) => !DERS_GRUBU[d.tur]).map((d): Oge => ({ d })), ...gruplar.flatMap(([t, x]): Oge[] => (x.length > 1 ? [{ t, x }] : x.map((d) => ({ d }))))];
+  const grupSatiri = (o: { t: string; x: readonly Ders[] }) => <Fragment key={`g-${o.t}`}>
+    <tr className="ders-grup"><td colSpan={4}><button type="button" className="btn2 kucuk birincil" aria-expanded={Boolean(grup[o.t])} onClick={() => setGrup({ ...grup, [o.t]: !grup[o.t] })}>{`${DERS_GRUBU[o.t]} · ${o.x.length} Ders`}</button></td></tr>
+    {grup[o.t] && o.x.map(satir)}</Fragment>;
+  const ogeCiz = (o: Oge) => ('d' in o ? satir(o.d) : grupSatiri(o));
+  // GMYB-T16 (CEO 21.12.2026): kutu kapalı başlar; başlıkta ders sayısı ve kırmızı zorunlu sayısı; Sıradaki Adımınız eğitimi gösterince açılır (ac).
+  return <KapaliBolum b="Okumanız Gereken Eğitimler" id="bugun-egitim" ac={ac} uyari sayi={`${l.length} Ders`} ek={zorunlu > 0 && <em className="rozet kirmizi">{zorunlu} Zorunlu</em>}>
     <div className="ozet kart-sol acil-kart">
       <div className="tablo"><STablo className="kartli"><thead><tr><th>Ders</th><th className="sut-dar">Tür</th><th className="sut-dar">Sürüm</th><th className="sut-dar" /></tr></thead>
-        <tbody>{l.map((d) => <tr key={d.kimlik}><td data-ad="Ders"><b>{d.ad}</b>{d.degisiklik_notu && <div className="not">Güncelleme Notu: {d.degisiklik_notu}</div>}</td>
-          <td data-ad="Tür" className="sut-dar"><em className={`rozet ${d.tur === 'Zorunlu' ? 'kirmizi' : 'mavi'}`}>{d.tur}</em></td><td data-ad="Sürüm" className="sut-dar">{d.surum}</td>
-          <td className="sut-dar"><button type="button" className="btn2 kucuk git" onClick={() => git(d.kimlik)}>Derse Git</button></td></tr>)}</tbody></STablo></div></div></>;
+        <tbody><IlkOn l={ogeler} sutun={4} ciz={ogeCiz} /></tbody></STablo></div></div></KapaliBolum>;
 }
 
 /** CEO 18.12.2026: CEO'nun toplantıları, kapanış bekleyen başkanlıkları ve onay dışı işleri; CEO Asistanı takip eder ve hatırlatır (salt okunur). */

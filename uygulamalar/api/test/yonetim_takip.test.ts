@@ -33,7 +33,14 @@ describe('ön muhasebe raporları, gözden geçirmeler, yönetim değerlendirmes
     const l = (await o.ist('GET', '/api/gozden-gecirmeler', await o.gir('opm'))).json();
     expect(l.some((x: { konu: string; gecikti: boolean }) => x.konu === 'Gözden Firma' && x.gecikti)).toBe(true);
     expect((await o.ist('GET', '/api/gozden-gecirmeler', await o.gir('ds'))).statusCode).toBe(404);
-    const y = (await o.ist('GET', '/api/yonetim-degerlendirmesi', await o.gir('skg'))).json();
+    // GMYB-T9 (CEO 21.12.2026): Bugün sayfasında kartı duran gözden geçirme görevi listede tekrarlanmaz; kartsız kayıt (firma) kalır.
+    const { kartAc } = await import('../src/is_motoru.js');
+    await kartAc(o.db, { tur: 'Periyodik Gözden Geçirme', kategori: 'gorev', baslik: 'Kartlı Gözden Geçirme', sahipKullanici: o.K.opm, sonZaman: new Date(Date.now() + 2 * 86_400_000) });
+    const l2 = (await o.ist('GET', '/api/gozden-gecirmeler', await o.gir('opm'))).json() as { konu: string; tur: string }[];
+    expect(l2.some((x) => x.konu === 'Kartlı Gözden Geçirme')).toBe(false);
+    expect(l2.some((x) => x.konu === 'Gözden Firma')).toBe(true);
+    expect((await o.ist('GET', '/api/bugun', await o.gir('opm'))).json().gorev.some((k: { baslik: string }) => k.baslik === 'Kartlı Gözden Geçirme')).toBe(true);
+    const y =(await o.ist('GET', '/api/yonetim-degerlendirmesi', await o.gir('skg'))).json();
     for (const k of ['guvenlikOlaylari', 'surekliliktestleri', 'destekTalepleri', 'denetimBulgulari', 'istisnalar', 'acikDuzelticiEylemler']) expect(y[k]).toHaveProperty('kayitlar');
   });
   it('görüşme hedefi yalnız TİD/GMY/CEO girer; gerçekleşen sayılır; gelecek tarihli görüşme kaydedilmez', async () => {

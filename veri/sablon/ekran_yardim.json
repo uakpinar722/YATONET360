@@ -579,7 +579,7 @@
    {
     "kod": "A10-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, gönderilmeye hazır belgeleri, dosya görevlerinizi, onayınızı bekleyen kayıtları ve iş emirlerinin durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, gönderilmeye hazır belgeleri, dosya görevlerinizi, onayınızı bekleyen kayıtları ve iş emirlerinin durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Ramak Kala Bildir bağlantısındadır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar."
    },
    {
     "kod": "A10-2",
@@ -668,9 +668,9 @@
     "metin": "Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız."
    },
    {
-    "hedef": ".ic > .ozet[style*=\"margin-bottom:8px;border-left:4px solid var(--brz)\"]",
+    "hedef": "bolum:Vekâlet",
     "baslik": "Vekâlet",
-    "metin": "Vekâlet süresince yürüttüğünüz işler bu kartta toplanır."
+    "metin": "Vekâleten yürüttüğünüz rol ve vekâletin bitiş tarihi Bugün sayfasında tek satırda yazar; vekâlet işleri kartlarda rol rozetiyle görünür."
    }
   ]
  },
@@ -684,7 +684,7 @@
    {
     "kod": "A11-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, atama bekleyen dosyaları, müdahale gereken konuları, nöbet çağrılarını, kapasite ve dosya uyarılarını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, atama bekleyen dosyaları, müdahale gereken konuları, nöbet çağrılarını, kapasite ve dosya uyarılarını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Ramak Kala Bildir bağlantısındadır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar."
    },
    {
     "kod": "A11-2",
@@ -769,9 +769,9 @@
     "metin": "Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız."
    },
    {
-    "hedef": ".ic > .ozet[style*=\"margin-bottom:8px;border-left:4px solid var(--brz)\"]",
+    "hedef": "bolum:Vekâlet",
     "baslik": "Vekâlet",
-    "metin": "Vekâlet süresince yürüttüğünüz işler bu kartta toplanır."
+    "metin": "Vekâleten yürüttüğünüz rol ve vekâletin bitiş tarihi Bugün sayfasında tek satırda yazar; vekâlet işleri kartlarda rol rozetiyle görünür."
    }
   ]
  },
@@ -785,7 +785,7 @@
    {
     "kod": "A14-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, iş emirlerinin durumunu, yeni görevlerinizi, onayınızı bekleyen kayıtları ve dosya uyarılarını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, iş emirlerinin durumunu, yeni görevlerinizi, onayınızı bekleyen kayıtları ve dosya uyarılarını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Ramak Kala Bildir bağlantısındadır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar."
    },
    {
     "kod": "A14-2",
@@ -856,9 +856,9 @@
     "metin": "Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız."
    },
    {
-    "hedef": ".ic > .ozet[style*=\"margin-bottom:8px;border-left:4px solid var(--brz)\"]",
+    "hedef": "bolum:Vekâlet",
     "baslik": "Vekâlet",
-    "metin": "Vekâlet süresince yürüttüğünüz işler bu kartta toplanır."
+    "metin": "Vekâleten yürüttüğünüz rol ve vekâletin bitiş tarihi Bugün sayfasında tek satırda yazar; vekâlet işleri kartlarda rol rozetiyle görünür."
    }
   ]
  },
@@ -872,7 +872,7 @@
    {
     "kod": "A15-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, ekibin iş emirlerini, onayınızı bekleyen kayıtları, şikâyetler için istenen teknik görüşleri ve gözetim uyarılarını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır. Kritik ve Emniyet işaretli uygunsuzlukta ve A sınıfı serbest bırakmada Hukuk, Risk ve Uyum Direktörüyle ortak karar verirsiniz: Ortak Karar şeridi iki makamın kararını, zamanını ve sıranın hangi makamda olduğunu gösterir; Direktörün önerdiği kararı Onayla veya gerekçeyle Reddet ile sonuçlandırırsınız, makamlar farklı karar verirse karar Genel Müdür Yardımcısına çıkar."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, ekibin iş emirlerini, onayınızı bekleyen kayıtları, şikâyetler için istenen teknik görüşleri ve gözetim uyarılarını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Ramak Kala Bildir bağlantısındadır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar. Kritik ve Emniyet işaretli uygunsuzlukta ve A sınıfı serbest bırakmada Hukuk, Risk ve Uyum Direktörüyle ortak karar verirsiniz: Ortak Karar şeridi iki makamın kararını, zamanını ve sıranın hangi makamda olduğunu gösterir; Direktörün önerdiği kararı Onayla veya gerekçeyle Reddet ile sonuçlandırırsınız, makamlar farklı karar verirse karar Genel Müdür Yardımcısına çıkar."
    },
    {
     "kod": "A15-2",
@@ -975,9 +975,9 @@
     "metin": "Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız."
    },
    {
-    "hedef": ".ic > .ozet[style*=\"margin-bottom:8px;border-left:4px solid var(--brz)\"]",
+    "hedef": "bolum:Vekâlet",
     "baslik": "Vekâlet",
-    "metin": "Vekâlet süresince yürüttüğünüz işler bu kartta toplanır."
+    "metin": "Vekâleten yürüttüğünüz rol ve vekâletin bitiş tarihi Bugün sayfasında tek satırda yazar; vekâlet işleri kartlarda rol rozetiyle görünür."
    }
   ]
  },
@@ -991,7 +991,7 @@
    {
     "kod": "A18-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan tedarik işlerinizi, yeni malzeme taleplerini, onaya gönderdiğiniz siparişleri, tedarik uyarılarını ve siparişlerin durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
+    "aciklama": "Bu sayfada süresi yaklaşan tedarik işlerinizi, yeni malzeme taleplerini, onaya gönderdiğiniz siparişleri, tedarik uyarılarını ve siparişlerin durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Ramak Kala Bildir bağlantısındadır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar."
    },
    {
     "kod": "A18-2",
@@ -1080,9 +1080,9 @@
     "metin": "Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız."
    },
    {
-    "hedef": ".ic > .ozet[style*=\"margin-bottom:8px;border-left:4px solid var(--brz)\"]",
+    "hedef": "bolum:Vekâlet",
     "baslik": "Vekâlet",
-    "metin": "Vekâlet süresince yürüttüğünüz işler bu kartta toplanır."
+    "metin": "Vekâleten yürüttüğünüz rol ve vekâletin bitiş tarihi Bugün sayfasında tek satırda yazar; vekâlet işleri kartlarda rol rozetiyle görünür."
    }
   ]
  },
@@ -1096,7 +1096,7 @@
    {
     "kod": "A22-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, yeni görevlerinizi, kontrolünüzü bekleyen ve iade edilen kayıtları ve onaya gönderdiğiniz işlemleri tek bakışta görürsünüz. En üstteki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Teklif, ödeme ve tahsilat işleriniz üstteki sekmelerdedir; sekme başlığındaki sayı o sekmede bekleyen işi gösterir. Muhasebe ve Finans Uzmanı onay vermez; masraf fişinde belge kontrolünü Uygundur ile yapar, onay Direktör ve Genel Müdür Yardımcısındadır."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, yeni görevlerinizi, kontrolünüzü bekleyen ve iade edilen kayıtları ve onaya gönderdiğiniz işlemleri tek bakışta görürsünüz. En üstteki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Ramak Kala Bildir bağlantısındadır. Teklif, ödeme ve tahsilat işleriniz üstteki sekmelerdedir; sekme başlığındaki sayı o sekmede bekleyen işi gösterir. Muhasebe ve Finans Uzmanı onay vermez; masraf fişinde belge kontrolünü Uygundur ile yapar, onay Direktör ve Genel Müdür Yardımcısındadır."
    },
    {
     "kod": "A22-2",
@@ -1184,7 +1184,7 @@
    {
     "kod": "A23-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, sahalarınızdaki iş emirlerini, onayınızı bekleyen kayıtları ve günün saha planını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, sahalarınızdaki iş emirlerini, onayınızı bekleyen kayıtları ve günün saha planını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Ramak Kala Bildir bağlantısındadır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar."
    },
    {
     "kod": "A23-2",
@@ -1278,7 +1278,7 @@
    {
     "kod": "A27-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, son onayınızı bekleyen kayıtları, teklif süresi uyarılarını ve mali erken uyarıları tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, son onayınızı bekleyen kayıtları, teklif süresi uyarılarını ve mali erken uyarıları tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Ramak Kala Bildir bağlantısındadır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar."
    },
    {
     "kod": "A27-2",
@@ -1361,7 +1361,7 @@
    {
     "kod": "A28-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, bakiye kontrolü bekleyen izin taleplerini ve onaya gönderdiğiniz işlemlerin durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, bakiye kontrolü bekleyen izin taleplerini ve onaya gönderdiğiniz işlemlerin durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Ramak Kala Bildir bağlantısındadır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar."
    },
    {
     "kod": "A28-2",
@@ -1446,7 +1446,7 @@
    {
     "kod": "A30-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, kayda almanız gereken yeni idari talepleri, onaya gönderdiğiniz ve iade edilen satın alma taleplerini görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, kayda almanız gereken yeni idari talepleri, onaya gönderdiğiniz ve iade edilen satın alma taleplerini görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Ramak Kala Bildir bağlantısındadır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar."
    },
    {
     "kod": "A30-2",
@@ -1550,7 +1550,7 @@
    {
     "kod": "A32-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan destek işlerinizi, birim e-posta kutusunu, kuyruk özetini ve onaya gönderdiğiniz hesap kurtarma taleplerini görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
+    "aciklama": "Bu sayfada süresi yaklaşan destek işlerinizi, birim e-posta kutusunu, kuyruk özetini ve onaya gönderdiğiniz hesap kurtarma taleplerini görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Ramak Kala Bildir bağlantısındadır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar."
    },
    {
     "kod": "A32-2",
@@ -1664,7 +1664,7 @@
    {
     "kod": "A36-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, işleminizi bekleyen kayıtları, onaya gönderdiğiniz işlemleri ve sicil özetini tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
+    "aciklama": "Bu sayfada süresi yaklaşan işlerinizi, işleminizi bekleyen kayıtları, onaya gönderdiğiniz işlemleri ve sicil özetini tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Ramak Kala Bildir bağlantısındadır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar."
    },
    {
     "kod": "A36-2",
@@ -1796,7 +1796,7 @@
    {
     "kod": "A40-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada acil durumları, itibar riskini, süresi yaklaşan işlerinizi, onayınızı ve işleminizi bekleyen kayıtları, incelemenize gelen raporları ve ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
+    "aciklama": "Bu sayfada acil durumları, itibar riskini, süresi yaklaşan işlerinizi, onayınızı ve işleminizi bekleyen kayıtları, incelemenize gelen raporları ve ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Ramak Kala Bildir bağlantısındadır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar."
    },
    {
     "kod": "A40-2",
@@ -1917,9 +1917,9 @@
     "metin": "Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız."
    },
    {
-    "hedef": ".ic [onclick=\"git(5)\"]",
+    "hedef": "bolum:Vekâlet",
     "baslik": "Vekâlet",
-    "metin": "Vekâlet süresince yürüttüğünüz Müdürlük işleri bu kartta ve Vekâlet sayfasında toplanır."
+    "metin": "Vekâleten yürüttüğünüz rol ve vekâletin bitiş tarihi Bugün sayfasında tek satırda yazar; vekâlet ettiğiniz Müdürlük işleri kartlarda rol rozetiyle görünür ve Vekâlet sayfasında toplanır."
    }
   ]
  },
@@ -1933,7 +1933,7 @@
    {
     "kod": "A41-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada acil durumları, süresi yaklaşan işlerinizi, onayınızı ve işleminizi bekleyen kayıtları, incelemenize gelen raporları ve ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
+    "aciklama": "Bu sayfada acil durumları, süresi yaklaşan işlerinizi, onayınızı ve işleminizi bekleyen kayıtları, incelemenize gelen raporları ve ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Ramak Kala Bildir bağlantısındadır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar."
    },
    {
     "kod": "A41-2",
@@ -2024,9 +2024,9 @@
     "metin": "Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız."
    },
    {
-    "hedef": ".ic [onclick=\"git(5)\"]",
+    "hedef": "bolum:Vekâlet",
     "baslik": "Vekâlet",
-    "metin": "Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır."
+    "metin": "Vekâleten yürüttüğünüz rol ve vekâletin bitiş tarihi Bugün sayfasında tek satırda yazar; vekâlet işleri kartlarda rol rozetiyle görünür ve Vekâlet sayfasında toplanır."
    }
   ]
  },
@@ -2040,7 +2040,7 @@
    {
     "kod": "A42-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada süresi yaklaşan kontrollerinizi, kontrol noktalarınızı, kararınızı bekleyen kayıtları ve gönderdiğiniz işlerin durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
+    "aciklama": "Bu sayfada süresi yaklaşan kontrollerinizi, kontrol noktalarınızı, kararınızı bekleyen kayıtları ve gönderdiğiniz işlerin durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Ramak Kala Bildir bağlantısındadır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar."
    },
    {
     "kod": "A42-2",
@@ -2146,9 +2146,9 @@
     "metin": "Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız."
    },
    {
-    "hedef": ".ic [onclick=\"git(5)\"]",
+    "hedef": "bolum:Vekâlet",
     "baslik": "Vekâlet",
-    "metin": "Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır."
+    "metin": "Vekâleten yürüttüğünüz rol ve vekâletin bitiş tarihi Bugün sayfasında tek satırda yazar; vekâlet işleri kartlarda rol rozetiyle görünür ve Vekâlet sayfasında toplanır."
    }
   ]
  },
@@ -2162,7 +2162,7 @@
    {
     "kod": "A46-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada acil durumları, süresi yaklaşan işlerinizi, çalışma izni uyarılarını ve günün İSG görevlerini tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
+    "aciklama": "Bu sayfada acil durumları, süresi yaklaşan işlerinizi, çalışma izni uyarılarını ve günün İSG görevlerini tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Ramak Kala Bildir bağlantısındadır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar."
    },
    {
     "kod": "A46-2",
@@ -2292,9 +2292,9 @@
     "metin": "Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız."
    },
    {
-    "hedef": ".ic [onclick=\"git(5)\"]",
+    "hedef": "bolum:Vekâlet",
     "baslik": "Vekâlet",
-    "metin": "Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır."
+    "metin": "Vekâleten yürüttüğünüz rol ve vekâletin bitiş tarihi Bugün sayfasında tek satırda yazar; vekâlet işleri kartlarda rol rozetiyle görünür ve Vekâlet sayfasında toplanır."
    }
   ]
  },
@@ -2308,7 +2308,7 @@
    {
     "kod": "A49-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada acil kalite, güvenlik, veri ve haciz olaylarını, süresi yaklaşan kararlarınızı, onayınızı ve görüşünüzü bekleyen kayıtları, incelemenizi bekleyen raporları ve ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
+    "aciklama": "Bu sayfada acil kalite, güvenlik, veri ve haciz olaylarını, süresi yaklaşan kararlarınızı, onayınızı ve görüşünüzü bekleyen kayıtları, incelemenizi bekleyen raporları ve ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Ramak Kala Bildir bağlantısındadır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar."
    },
    {
     "kod": "A49-2",
@@ -2412,9 +2412,9 @@
     "metin": "Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız."
    },
    {
-    "hedef": ".ic [onclick=\"git(5)\"]",
+    "hedef": "bolum:Vekâlet",
     "baslik": "Vekâlet",
-    "metin": "Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır."
+    "metin": "Vekâleten yürüttüğünüz rol ve vekâletin bitiş tarihi Bugün sayfasında tek satırda yazar; vekâlet işleri kartlarda rol rozetiyle görünür ve Vekâlet sayfasında toplanır."
    }
   ]
  },
@@ -2428,7 +2428,7 @@
    {
     "kod": "A50-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada acil veri olaylarını, süresi yaklaşan işlerinizi, size düşen başvuru ve görevleri, iade edilen kayıtları ve Direktöre sunduğunuz işleri tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
+    "aciklama": "Bu sayfada acil veri olaylarını, süresi yaklaşan işlerinizi, size düşen başvuru ve görevleri, iade edilen kayıtları ve Direktöre sunduğunuz işleri tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Ramak Kala Bildir bağlantısındadır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar."
    },
    {
     "kod": "A50-2",
@@ -2503,9 +2503,9 @@
     "metin": "Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız."
    },
    {
-    "hedef": ".ic [onclick=\"git(5)\"]",
+    "hedef": "bolum:Vekâlet",
     "baslik": "Vekâlet",
-    "metin": "Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır."
+    "metin": "Vekâleten yürüttüğünüz rol ve vekâletin bitiş tarihi Bugün sayfasında tek satırda yazar; vekâlet işleri kartlarda rol rozetiyle görünür ve Vekâlet sayfasında toplanır."
    }
   ]
  },
@@ -2519,7 +2519,7 @@
    {
     "kod": "A52-1",
     "ad": "Bugün",
-    "aciklama": "Bu sayfada acil gelen talepleri, süresi yaklaşan işlerinizi, işleminizi bekleyen şikâyet, hesap ve rıza kayıtlarını ve birim e-posta kutusunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır."
+    "aciklama": "Bu sayfada acil gelen talepleri, süresi yaklaşan işlerinizi, işleminizi bekleyen şikâyet, hesap ve rıza kayıtlarını ve birim e-posta kutusunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Ramak Kala Bildir bağlantısındadır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar."
    },
    {
     "kod": "A52-2",
@@ -2604,9 +2604,9 @@
     "metin": "Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız."
    },
    {
-    "hedef": ".ic [onclick=\"git(4)\"]",
+    "hedef": "bolum:Vekâlet",
     "baslik": "Vekâlet",
-    "metin": "Vekâlet süresince yürüttüğünüz işler bu kartta ve Vekâlet sayfasında toplanır."
+    "metin": "Vekâleten yürüttüğünüz rol ve vekâletin bitiş tarihi Bugün sayfasında tek satırda yazar; vekâlet işleri kartlarda rol rozetiyle görünür ve Vekâlet sayfasında toplanır."
    }
   ]
  }

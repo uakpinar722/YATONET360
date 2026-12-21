@@ -6,7 +6,7 @@ import { Bolum, Talimat } from './BolumAciklama';
 import { Oncelik } from './Dosya';
 import { tarihSaat } from './bicim';
 
-type Ozet = { kod: string; yeni: number; cevapsiz: number; en_eski: string | null; son_esitleme: string | null; baglanti_hatasi: boolean; tam: boolean; yonetici: boolean };
+type Ozet = { kod: string; yeni: number; cevapsiz: number; en_eski: string | null; son_esitleme: string | null; baglanti_hatasi: boolean; tam: boolean; yonetici: boolean; roller?: string[] };
 type Oneri = { kimlik: string; dosyaNo: string };
 export type GelenPosta = { kimlik: string; gonderen: string; gonderen_adi: string | null; gonderen_turu: string; konu: string | null; metin: string | null; ekler: { ad: string; red: string | null }[]; alinma_zamani: string; oncelik: string; kritik_sozcuk: string | null; guvenlik_olayi: boolean; durum: string; aktarim_son_zamani: string; yanitlandi: boolean; oneriler: Oneri[]; gecikti: boolean };
 const zaman = (z: string) => tarihSaat(z);
@@ -49,14 +49,23 @@ function KutuListesi({ kod, yonetici }: { kod: string; yonetici: boolean }) {
   );
 }
 
-/** YG-1538, YG-1668: kişinin birim e-posta kutuları; yeni, cevapsız ve en eski bekleyen özetiyle. Salt okunur kutuda liste açılmaz. */
-export function PostaKutulari({ haric = [] }: { haric?: string[] }) {
+/** Aynı Bugün sayfasındaki rol panolarının kutu özetini tek istekle alması için kısa süreli ortak istek. */
+let kutuIstegi: { zaman: number; p: Promise<Ozet[]> } | null = null;
+const kutulariAl = () => { if (!kutuIstegi || Date.now() - kutuIstegi.zaman > 3000) kutuIstegi = { zaman: Date.now(), p: istek<Ozet[]>('/eposta-kutulari') }; return kutuIstegi.p; };
+
+/**
+ * YG-1538, YG-1668: kişinin birim e-posta kutuları; yeni, cevapsız ve en eski bekleyen özetiyle. Salt okunur kutuda liste açılmaz.
+ * GMYB-T11 (CEO 21.12.2026): rolSirasi verilirse (çok rollü kişi) yalnız erişimi rol sırasındaki ilk olarak rol'den gelen kutular gösterilir; rol null ise
+ * erişimi rol sırasındaki bir rolden gelmeyen kutular (ortak). Yeni ileti sayısı data-pano-sayi ile pano başlığına yazar.
+ */
+export function PostaKutulari({ haric = [], rolSirasi, rol = null }: { haric?: string[]; rolSirasi?: string[]; rol?: string | null }) {
   const [l, setL] = useState<Ozet[]>([]); const [acik, setAcik] = useState('');
-  useEffect(() => void istek<Ozet[]>('/eposta-kutulari').then(setL).catch(() => setL([])), []);
-  const g = l.filter((x) => !haric.includes(x.kod) || !x.tam);
+  useEffect(() => void kutulariAl().then(setL).catch(() => setL([])), []);
+  const sahip = (x: Ozet) => rolSirasi?.find((r) => x.roller?.includes(r)) ?? null;
+  const g = l.filter((x) => (!haric.includes(x.kod) || !x.tam) && (!rolSirasi || sahip(x) === rol));
   if (g.length === 0) return null;
   return (
-    <div>
+    <div data-pano-sayi={g.reduce((t, x) => t + (x.tam ? x.yeni : 0), 0)}>
       <Bolum b="Birim E-posta Kutuları" />
       {/* CEO 14.12.2026: tablo; sayılar sağa yaslı, bağlantı durumu rozette, açılan kutu tablonun altında. */}
       <div className="tablo"><STablo className="kartli esit-sutun"><thead><tr><th className="sut-dar">Kutu</th><th className="sut-dar tutar">Yeni</th><th className="sut-dar tutar">Cevapsız</th><th className="sut-dar">En Eski</th><th>Durum</th><th className="sut-dar" /></tr></thead>

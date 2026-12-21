@@ -31,7 +31,7 @@ import { TeklifSayfasi } from './TeklifPerformans';
 import { BeklemedeEskalasyonlari } from './TeklifIzleme';
 import { GunlukSayfasi, Kullanicilarim, KurumHesap, TedarikciAna, TesisAna } from './Portallar';
 import { BrokerAna, YetkiBelgeleri } from './Broker';
-import { DosyaHaritasi } from './IsGorunumu';
+import { DosyaHaritasi, IsListeleri } from './IsGorunumu';
 import { DugmeAciklamalari, IlkKullanimTuru, SayfaAciklama } from './Yonlendirme';
 import { DuyuruYayimla, Mesajlar } from './Iletisim';
 import { HesapKurtarma } from './Kurtarma';
@@ -51,9 +51,9 @@ import { VeriSozlugu } from './VeriUyum';
 import { DurumSozlugu } from './DurumSozlugu';
 import { lgmMenusu, mfEkraniVar, type MenuOgesi } from './menuKurgusu';
 import { MF_SAYFALARI, MF_SEKMELERI, MF_TASINAN, MuhasebeFinansEkrani, mfHedefSayfa, mfKartlari, type MfSekme } from './MuhasebeFinans';
-import { konumYonlendiriciKur } from './DosyaBag';
+import { konumaGit, konumYonlendiriciKur } from './DosyaBag';
 import { Talimat } from './BolumAciklama';
-import { OturumBaglami } from './SiradakiAdim';
+import { MF_UZMANI, OturumBaglami } from './SiradakiAdim';
 
 // MOD-1, EKS-1 (CEO 19.12.2026): LGM iç rollerinin menü ve sayfa erişim kuralları menuKurgusu.ts dosyasındadır (KONU_ROLLERI dahil).
 type Sayfa = 'ceodiger' | 'ayarlar' | 'bt' | 'hukuk' | 'yonetim' | 'ik' | 'paydas' | 'saha' | 'acil' | 'egitim' | 'simulasyon' | 'periyodik' | 'moduller' | 'atama' | 'ticgosterge' | 'tickapanis' | 'belgelerim' | 'yenitalep' | 'yetkilerim' | 'teklifgecis' | 'eskalasyon' | 'teklifperf' | 'kartela' | 'sozsure' | 'kvkk' | 'yetkibelge' | 'kullanicilarim' | 'gunluk' | 'karnepar' | 'firmaisemri' | 'ek2' | 'tedodeme' | 'tedsiparis' | 'tedteklif' | 'kurum' | 'ana' | 'bildirim' | 'roller' | 'iz' | 'profil' | 'mesaj' | 'idari' | 'yardim' | 'erisim' | 'erisimrol' | 'kurtarma' | 'vekalet' | 'duyuru' | 'toplanti' | 'dosya' | 'ara' | 'nobet' | 'sicil' | 'deneme' | 'kataloglar' | 'mfteklif' | 'mfodeme' | 'mftahsilat';
@@ -137,9 +137,14 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
   // EKS-6: Bugün sekmesi genel Bugün sayfasıdır; MF bölümleri kendi sekmesinde, boş ekranda İlk Adım işi bekleyen sekmeye götürür.
   const mfKl = mf ? mfKartlari(oturum.kartlar) : null;
   const mfIlk = mfKl ? MF_SEKMELERI.find((x) => x.s !== 'ana' && mfKl[x.s].length > 0) ?? MF_SEKMELERI[1]! : null;
-  const bugunSayfasi = <Bugun ben={ben} veri={veri} hata={hata} yenile={yenile} {...(mf && mfIlk ? { mf: true, yonlendirme: MF_SEKMELERI[0]!.yonlendirme, ilkAdim: { metin: 'Teklif ve proforma, ödeme hazırlığı ve tahsilat işleriniz bu ekranın üstteki sekmelerindedir; işi bekleyen sekmenin başlığında sayı yazar.', dugme: `${mfIlk.ad} Sekmesini Aç`, git: () => git(mfIlk.s) } } : {})} />;
+  // GMYB-T15 (CEO 21.12.2026): Muhasebe ve Finans Uzmanı yalnız ikiz görevse Bugün sekmesindeki Yönlendirme satırı gösterilmez; sekme başlıklarındaki sayılar yeterlidir.
+  const mfYalnizIkiz = ben.roller.some((r) => r.rol_adi === MF_UZMANI) && ben.roller.filter((r) => r.rol_adi === MF_UZMANI).every((r) => r.atama_turu === 'İkiz Görev');
+  // GMYB-T4, T5 (CEO 21.12.2026): Bugün'den kalkan izleme bölümleri. İşler Dosyalar sayfasında, Operasyon Haritası Göstergeler ve Bütçe sayfasında (Genel Müdür Yardımcısı);
+  // ekibin 7 Günlük Konum Planı Yönetim ve Raporlar sayfasında (Genel Müdür Yardımcısı ve CEO). Bölümlerin uç noktası ve yetki kuralı değişmedi.
+  const gmy = lgm && oturum.roller.includes('Genel Müdür Yardımcısı'); const gmyCeo = gmy || (lgm && oturum.roller.includes('CEO'));
+  const bugunSayfasi = <Bugun ben={ben} veri={veri} hata={hata} yenile={yenile} {...(mf && mfIlk ? { mf: true, yonlendirme: mfYalnizIkiz ? undefined : MF_SEKMELERI[0]!.yonlendirme, ilkAdim: { metin: 'Teklif ve proforma, ödeme hazırlığı ve tahsilat işleriniz bu ekranın üstteki sekmelerindedir; işi bekleyen sekmenin başlığında sayı yazar.', dugme: `${mfIlk.ad} Sekmesini Aç`, git: () => git(mfIlk.s) } } : {})} />;
   const mfEkrani = (s: MfSekme) => <MuhasebeFinansEkrani sekme={s} git={(x) => git(x)} bugun={bugunSayfasi} yenile={() => void yenile()} />;
-  const nobetAcil = <NobetAcil kisim="hepsi" cizelge={ben.izinler.includes('nobet.hazirla')} izinli={ben.izinler.includes('ihbar.kaydet')} dosyaAc={(id) => { setAcikDosya(id); git('dosya'); }} />;
+  const nobetAcil = <NobetAcil kisim="hepsi" cizelge={ben.izinler.includes('nobet.hazirla')} izinli={ben.izinler.includes('ihbar.kaydet')} ramakKala={lgm} dosyaAc={(id) => { setAcikDosya(id); git('dosya'); }} />;
   const icerik: Record<Sayfa, ReactNode> = {
     ceodiger: <Bugun ben={ben} veri={veri} hata={hata} yenile={yenile} diger />,
     ana: ben.grup.startsWith('Bireysel') || ben.grup === 'Kurumsal Müşteri' ? <YatSahibiAna ben={ben} /> : ben.grup === 'İş Birliği Firması' ? <><FirmaAna ben={ben} /><AcilDurumBolumu /></> : ben.grup.startsWith('Broker') ? <><BrokerAna ben={ben} /><AcilDurumBolumu /></> : ben.grup.startsWith('Sigorta') ? <><SigortaAna ben={ben} /><DosyaHaritasi /></> : ben.grup.startsWith('Tesis Yetkilisi') ? <><TesisAna ben={ben} /><AcilDurumBolumu /></> : ben.grup === 'Tedarikçi' ? <TedarikciAna ben={ben} /> : ben.roller.some((r) => r.rol_adi === 'Muhasebe Hizmeti') ? <MuhasebeAna ben={ben} veri={veri} ek={<Bugun ben={ben} veri={veri} hata={hata} yenile={yenile} />} /> : mf ? mfEkrani('ana') : bugunSayfasi,
@@ -151,7 +156,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
     belgelerim: <Belgelerim />,
     yenitalep: <YeniTalep bitti={() => git('ana')} />,
     yetkilerim: <YetkilerimSayfasi ben={ben} />,
-    profil: <Profilim />,
+    profil: <Profilim roller={lgm || ben.roller.some((r) => r.rol_adi === 'Muhasebe Hizmeti') ? ben.roller : undefined} />, // GMYB-T6: Rollerim kutusu
     erisim: <ErisimTalebi />,
     erisimrol: <ErisimVeRol />,
     kurtarma: <HesapKurtarma />,
@@ -159,8 +164,8 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
     atama: <AtamaSayfasi />,
     saha: <SahaSorumlusu />,
     moduller: <Moduller />, // YG-1349
-    ticgosterge: <MaliBolumler haric={mf ? MF_TASINAN : undefined} />, // EKS-3: göstergeler ilk bölüm; EKS-6: MF ekranına taşınan bölümler MF Uzmanında burada tekrar edilmez
-    ayarlar: <SistemAyarlari />, bt: <BilgiGuvenligiBT />, hukuk: <HukukUyumDenetim />, yonetim: <YonetimRaporlar />, ik: <InsanKaynaklariIdari />, paydas: <MusteriPaydas />, // MOD-1
+    ticgosterge: <MaliBolumler haric={[...(mf ? MF_TASINAN : []), ...(gmy ? [] : ['Operasyon Haritası'])]} />, // EKS-3: göstergeler ilk bölüm; EKS-6: MF ekranına taşınan bölümler MF Uzmanında burada tekrar edilmez; GMYB-T4
+    ayarlar: <SistemAyarlari />, bt: <BilgiGuvenligiBT />, hukuk: <HukukUyumDenetim />, yonetim: <YonetimRaporlar haric={gmyCeo ? undefined : ['7 Günlük Konum Planı']} />, ik: <InsanKaynaklariIdari />, paydas: <MusteriPaydas />, // MOD-1
     tickapanis: <TahsilatKapanis />,
     mesaj: <Mesajlar lgm={lgm} yenile={() => void yenile()} />,
     duyuru: <DuyuruYayimla />,
@@ -168,7 +173,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
     periyodik: <PeriyodikIslerSayfasi />, // CEO 11.12.2026
     egitim: <><h1>Eğitim ve Akademi</h1><Akademi /><Sertifikalarim /><DenemeDegerlendirme /></>,
     simulasyon: <><h1>Simülasyon</h1><EgitimSenaryolari /><CokluSimulasyon /><YzSenaryo /></>,
-    dosya: <><Dosyalar ben={ben} acikDosya={acikDosya} acildi={() => setAcikDosya(null)} /><DosyaArsivi /></>,
+    dosya: <><Dosyalar ben={ben} acikDosya={acikDosya} acildi={() => setAcikDosya(null)} />{gmy && <IsListeleri />}<DosyaArsivi /></>, // GMYB-T4: İşler Genel Müdür Yardımcısında Bugün yerine burada
     ara: lgm ? <AramaSonucu q={araQ} ac={(id) => { setAcikDosya(id); git('dosya'); }} /> : <KendiArama ben={ben} q={araQ} />,
     idari: <IdariIslemler ben={ben} git={(s) => git(s as Sayfa)} sayfalar={lgm ? <DigerSayfalarim l={lgmM.idari} git={(s) => git(s as Sayfa)} /> : null} />, // EKS-1, EKS-10: İdari Talebim
     kvkk: <KvkkEkrani />,
@@ -215,6 +220,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
           {lgm && <button className={`ust-bag${sayfa === 'idari' || lgmM.idari.some((m) => m.s === sayfa) ? ' secili' : ''}`} onClick={() => git('idari')}>İdari Talebim</button>}{/* EKS-10 (CEO 19.12.2026): herkes için tek giriş */}
           <KuyrukGostergesi />
           <button className="ust-bag ub-uyari" onClick={() => setIhlal(!ihlal)}><span className="ub-simge" aria-hidden="true">⚠</span> Veri İhlali Bildir</button>
+          {lgm && <button className="ust-bag" onClick={() => konumaGit('nobet', 'Ramak Kala Bildir')}><span className="ub-simge" aria-hidden="true">!</span> Ramak Kala Bildir</button>}{/* GMYB-T13 (CEO 21.12.2026): form Nöbet ve Acil sayfasında */}
           <button className="ust-bag" onClick={() => git('profil')}><span className="ub-simge" aria-hidden="true">☺</span> Profil</button>
         </div>
       </div>
