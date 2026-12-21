@@ -623,7 +623,7 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
       </section>}
 
       {!aranan && <>
-      {lgm && <OkunacakEgitimler varsa={bildir('egitim')} ac={sirada?.hedef === 'bugun-egitim'} />}{/* CEO 14.12.2026: zorunlu eğitimler; EKS-2: Sıradaki Adımınız kartı da yönlendirir. GMY Bugün sadeleştirme (CEO 21.12.2026): kapalı, başlıkta ders ve zorunlu sayısı; Sıradaki Adımınız eğitimi gösteriyorsa açık */}
+      {lgm && <div id="bugun-egitim"><OkunacakEgitimler varsa={bildir('egitim')} /></div>}{/* CEO 14.12.2026: zorunlu eğitimler açık ve üstte; EKS-2: Sıradaki Adımınız kartı da yönlendirir. GMY Bugün sadeleştirme (CEO 21.12.2026): tabloda ilk 10 ders */}
       {!diger && <RollerKutusu roller={ben.roller} />}{/* ROL-1; CEO 11.12.2026: asıl, vekil ve ikiz görev başlıklı tek kutu */}
       {veri.vekaletler.map((v) => (
         <div key={v.kimlik} className="ozet kart-sol">
@@ -1575,7 +1575,7 @@ export function Bildirimler({ yenile }: { yenile: () => void }) {
  * CEO 14.12.2026: okunmamış zorunlu ders ve kendi rol oryantasyonu Bugün sayfasının en üstünde. Dersler sonradan yayımlanınca mevcut hesabı
  * kilitlemez (YG-1396); bu bölüm okunana kadar görünür kalır. "Derse Git" Eğitim ve Akademi sayfasında dersi açar.
  */
-function OkunacakEgitimler({ varsa, ac = false }: { varsa?: (n: number) => void; ac?: boolean }) {
+function OkunacakEgitimler({ varsa }: { varsa?: (n: number) => void }) {
   const [l, setL] = useState<{ kimlik: string; ad: string; tur: string; surum: number; degisiklik_notu: string | null; beyan: boolean }[] | null>(null);
   useBildir(l?.length ?? 0, varsa);
   useEffect(() => { void istek<{ dersler: NonNullable<typeof l> }>('/akademi').then((v) => setL(v.dersler.filter((d) => !d.beyan && ['Zorunlu', 'Oryantasyon', 'Rol Müfredatı'].includes(d.tur)))).catch(() => setL(null)); }, []);
@@ -1584,13 +1584,12 @@ function OkunacakEgitimler({ varsa, ac = false }: { varsa?: (n: number) => void;
     window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'egitim' }));
     let n = 0; const t = window.setInterval(() => { const el = document.getElementById(`ders-${id}`) as HTMLDetailsElement | null; if (el) { el.open = true; el.scrollIntoView({ behavior: 'smooth', block: 'start' }); window.clearInterval(t); } else if (++n > 40) window.clearInterval(t); }, 150);
   };
-  const zorunlu = l.filter((d) => d.tur === 'Zorunlu').length;
-  return <KapaliBolum b="Okumanız Gereken Eğitimler" id="bugun-egitim" ac={ac} uyari sayi={`${l.length} Ders`} ek={zorunlu > 0 && <em className="rozet kirmizi">{zorunlu} Zorunlu</em>}>
+  return <><Bolum b="Okumanız Gereken Eğitimler" />
     <div className="ozet kart-sol acil-kart">
       <div className="tablo"><STablo className="kartli"><thead><tr><th>Ders</th><th className="sut-dar">Tür</th><th className="sut-dar">Sürüm</th><th className="sut-dar" /></tr></thead>
         <tbody><IlkOn l={l} sutun={4} ciz={(d) => <tr key={d.kimlik}><td data-ad="Ders"><b>{d.ad}</b>{d.degisiklik_notu && <div className="not">Güncelleme Notu: {d.degisiklik_notu}</div>}</td>
           <td data-ad="Tür" className="sut-dar"><em className={`rozet ${d.tur === 'Zorunlu' ? 'kirmizi' : 'mavi'}`}>{d.tur}</em></td><td data-ad="Sürüm" className="sut-dar">{d.surum}</td>
-          <td className="sut-dar"><button type="button" className="btn2 kucuk git" onClick={() => git(d.kimlik)}>Derse Git</button></td></tr>} /></tbody></STablo></div></div></KapaliBolum>;
+          <td className="sut-dar"><button type="button" className="btn2 kucuk git" onClick={() => git(d.kimlik)}>Derse Git</button></td></tr>} /></tbody></STablo></div></div></>;
 }
 
 /** CEO 18.12.2026: CEO'nun toplantıları, kapanış bekleyen başkanlıkları ve onay dışı işleri; CEO Asistanı takip eder ve hatırlatır (salt okunur). */

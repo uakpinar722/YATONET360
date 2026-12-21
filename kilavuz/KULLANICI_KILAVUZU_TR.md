@@ -439,7 +439,7 @@ Roller: Dosya Sorumlusu
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, gönderilmeye hazır belgeleri, dosya görevlerinizi, onayınızı bekleyen kayıtları ve iş emirlerinin durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim, gözden geçirmeler, okunacak eğitimler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında kayıt sayısı yazar; uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır.
+Bu sayfada süresi yaklaşan işlerinizi, gönderilmeye hazır belgeleri, dosya görevlerinizi, onayınızı bekleyen kayıtları ve iş emirlerinin durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında kayıt sayısı yazar; uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır.
 
 ### Dosyalarım
 
@@ -503,7 +503,7 @@ Roller: Operasyon Müdürü
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, atama bekleyen dosyaları, müdahale gereken konuları, nöbet çağrılarını, kapasite ve dosya uyarılarını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim, gözden geçirmeler, okunacak eğitimler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında kayıt sayısı yazar; uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır.
+Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, atama bekleyen dosyaları, müdahale gereken konuları, nöbet çağrılarını, kapasite ve dosya uyarılarını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında kayıt sayısı yazar; uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır.
 
 ### Gözetim Dosyaları
 
@@ -560,7 +560,7 @@ Roller: Teknik Uzman
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, iş emirlerinin durumunu, yeni görevlerinizi, onayınızı bekleyen kayıtları ve dosya uyarılarını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim, gözden geçirmeler, okunacak eğitimler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında kayıt sayısı yazar; uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır.
+Bu sayfada süresi yaklaşan işlerinizi, iş emirlerinin durumunu, yeni görevlerinizi, onayınızı bekleyen kayıtları ve dosya uyarılarını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında kayıt sayısı yazar; uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır.
 
 ### Dosyalarım
 
@@ -606,7 +606,7 @@ Roller: Teknik Müdür
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, ekibin iş emirlerini, onayınızı bekleyen kayıtları, şikâyetler için istenen teknik görüşleri ve gözetim uyarılarını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim, gözden geçirmeler, okunacak eğitimler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında kayıt sayısı yazar; uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır. Kritik ve Emniyet işaretli uygunsuzlukta ve A sınıfı serbest bırakmada Hukuk, Risk ve Uyum Direktörüyle ortak karar verirsiniz: Ortak Karar şeridi iki makamın kararını, zamanını ve sıranın hangi makamda olduğunu gösterir; Direktörün önerdiği kararı Onayla veya gerekçeyle Reddet ile sonuçlandırırsınız, makamlar farklı karar verirse karar Genel Müdür Yardımcısına çıkar.
+Bu sayfada süresi yaklaşan işlerinizi, ekibin iş emirlerini, onayınızı bekleyen kayıtları, şikâyetler için istenen teknik görüşleri ve gözetim uyarılarını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında kayıt sayısı yazar; uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır. Kritik ve Emniyet işaretli uygunsuzlukta ve A sınıfı serbest bırakmada Hukuk, Risk ve Uyum Direktörüyle ortak karar verirsiniz: Ortak Karar şeridi iki makamın kararını, zamanını ve sıranın hangi makamda olduğunu gösterir; Direktörün önerdiği kararı Onayla veya gerekçeyle Reddet ile sonuçlandırırsınız, makamlar farklı karar verirse karar Genel Müdür Yardımcısına çıkar.
 
 ### Gözetim Dosyaları
 
@@ -678,7 +678,7 @@ Roller: Tedarik Uzmanı
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan tedarik işlerinizi, yeni malzeme taleplerini, onaya gönderdiğiniz siparişleri, tedarik uyarılarını ve siparişlerin durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim, gözden geçirmeler, okunacak eğitimler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında kayıt sayısı yazar; uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır.
+Bu sayfada süresi yaklaşan tedarik işlerinizi, yeni malzeme taleplerini, onaya gönderdiğiniz siparişleri, tedarik uyarılarını ve siparişlerin durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında kayıt sayısı yazar; uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır.
 
 ### Malzeme Talepleri
 
@@ -739,7 +739,7 @@ Roller: Muhasebe ve Finans Uzmanı
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, yeni görevlerinizi, kontrolünüzü bekleyen ve iade edilen kayıtları ve onaya gönderdiğiniz işlemleri tek bakışta görürsünüz. En üstteki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim, gözden geçirmeler, okunacak eğitimler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında kayıt sayısı yazar; uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Teklif, ödeme ve tahsilat işleriniz üstteki sekmelerdedir; sekme başlığındaki sayı o sekmede bekleyen işi gösterir. Muhasebe ve Finans Uzmanı onay vermez; masraf fişinde belge kontrolünü Uygundur ile yapar, onay Direktör ve Genel Müdür Yardımcısındadır.
+Bu sayfada süresi yaklaşan işlerinizi, yeni görevlerinizi, kontrolünüzü bekleyen ve iade edilen kayıtları ve onaya gönderdiğiniz işlemleri tek bakışta görürsünüz. En üstteki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında kayıt sayısı yazar; uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Teklif, ödeme ve tahsilat işleriniz üstteki sekmelerdedir; sekme başlığındaki sayı o sekmede bekleyen işi gösterir. Muhasebe ve Finans Uzmanı onay vermez; masraf fişinde belge kontrolünü Uygundur ile yapar, onay Direktör ve Genel Müdür Yardımcısındadır.
 
 ### Teklif ve Proforma
 
@@ -781,7 +781,7 @@ Roller: Saha Koordinatörü
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, sahalarınızdaki iş emirlerini, onayınızı bekleyen kayıtları ve günün saha planını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim, gözden geçirmeler, okunacak eğitimler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında kayıt sayısı yazar; uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır.
+Bu sayfada süresi yaklaşan işlerinizi, sahalarınızdaki iş emirlerini, onayınızı bekleyen kayıtları ve günün saha planını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında kayıt sayısı yazar; uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır.
 
 ### Sahalarım
 
@@ -834,7 +834,7 @@ Roller: Ticari İşler Direktörü
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, son onayınızı bekleyen kayıtları, teklif süresi uyarılarını ve mali erken uyarıları tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim, gözden geçirmeler, okunacak eğitimler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında kayıt sayısı yazar; uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır.
+Bu sayfada süresi yaklaşan işlerinizi, son onayınızı bekleyen kayıtları, teklif süresi uyarılarını ve mali erken uyarıları tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında kayıt sayısı yazar; uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır.
 
 ### Onay Ayrıntısı
 
@@ -878,7 +878,7 @@ Roller: İnsan Kaynakları Uzmanı
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, bakiye kontrolü bekleyen izin taleplerini ve onaya gönderdiğiniz işlemlerin durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim, gözden geçirmeler, okunacak eğitimler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında kayıt sayısı yazar; uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır.
+Bu sayfada süresi yaklaşan işlerinizi, bakiye kontrolü bekleyen izin taleplerini ve onaya gönderdiğiniz işlemlerin durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında kayıt sayısı yazar; uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır.
 
 ### İzin Kontrolü
 
@@ -920,7 +920,7 @@ Roller: İdari İşler Uzmanı
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, kayda almanız gereken yeni idari talepleri, onaya gönderdiğiniz ve iade edilen satın alma taleplerini görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim, gözden geçirmeler, okunacak eğitimler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında kayıt sayısı yazar; uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır.
+Bu sayfada süresi yaklaşan işlerinizi, kayda almanız gereken yeni idari talepleri, onaya gönderdiğiniz ve iade edilen satın alma taleplerini görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında kayıt sayısı yazar; uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır.
 
 ### Talepler
 
@@ -979,7 +979,7 @@ Roller: Bilgi İşlem Uzmanı
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan destek işlerinizi, birim e-posta kutusunu, kuyruk özetini ve onaya gönderdiğiniz hesap kurtarma taleplerini görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim, gözden geçirmeler, okunacak eğitimler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında kayıt sayısı yazar; uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır.
+Bu sayfada süresi yaklaşan destek işlerinizi, birim e-posta kutusunu, kuyruk özetini ve onaya gönderdiğiniz hesap kurtarma taleplerini görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında kayıt sayısı yazar; uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır.
 
 ### Destek Kuyruğu
 
@@ -1046,7 +1046,7 @@ Roller: Paydaş Yönetimi Uzmanı
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, işleminizi bekleyen kayıtları, onaya gönderdiğiniz işlemleri ve sicil özetini tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim, gözden geçirmeler, okunacak eğitimler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında kayıt sayısı yazar; uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır.
+Bu sayfada süresi yaklaşan işlerinizi, işleminizi bekleyen kayıtları, onaya gönderdiğiniz işlemleri ve sicil özetini tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında kayıt sayısı yazar; uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır.
 
 ### Başvuru ve Kayıt
 
@@ -1127,7 +1127,7 @@ Roller: Strateji ve Paydaş İlişkileri Direktörü
 
 ### Bugün
 
-Bu sayfada acil durumları, itibar riskini, süresi yaklaşan işlerinizi, onayınızı ve işleminizi bekleyen kayıtları, incelemenize gelen raporları ve ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim, gözden geçirmeler, okunacak eğitimler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında kayıt sayısı yazar; uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır.
+Bu sayfada acil durumları, itibar riskini, süresi yaklaşan işlerinizi, onayınızı ve işleminizi bekleyen kayıtları, incelemenize gelen raporları ve ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında kayıt sayısı yazar; uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır.
 
 ### Onaylar
 
@@ -1211,7 +1211,7 @@ Roller: Teknik ve Operasyon Direktörü
 
 ### Bugün
 
-Bu sayfada acil durumları, süresi yaklaşan işlerinizi, onayınızı ve işleminizi bekleyen kayıtları, incelemenize gelen raporları ve ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim, gözden geçirmeler, okunacak eğitimler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında kayıt sayısı yazar; uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır.
+Bu sayfada acil durumları, süresi yaklaşan işlerinizi, onayınızı ve işleminizi bekleyen kayıtları, incelemenize gelen raporları ve ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında kayıt sayısı yazar; uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır.
 
 ### Kararlar
 
@@ -1268,7 +1268,7 @@ Roller: Kalite Uzmanı
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan kontrollerinizi, kontrol noktalarınızı, kararınızı bekleyen kayıtları ve gönderdiğiniz işlerin durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim, gözden geçirmeler, okunacak eğitimler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında kayıt sayısı yazar; uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır.
+Bu sayfada süresi yaklaşan kontrollerinizi, kontrol noktalarınızı, kararınızı bekleyen kayıtları ve gönderdiğiniz işlerin durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında kayıt sayısı yazar; uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır.
 
 ### Kontrol
 
@@ -1341,7 +1341,7 @@ Roller: Risk Uzmanı
 
 ### Bugün
 
-Bu sayfada acil durumları, süresi yaklaşan işlerinizi, çalışma izni uyarılarını ve günün İSG görevlerini tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim, gözden geçirmeler, okunacak eğitimler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında kayıt sayısı yazar; uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır.
+Bu sayfada acil durumları, süresi yaklaşan işlerinizi, çalışma izni uyarılarını ve günün İSG görevlerini tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında kayıt sayısı yazar; uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır.
 
 ### Çalışma İzni Takibi
 
@@ -1431,7 +1431,7 @@ Roller: Hukuk, Risk ve Uyum Direktörü
 
 ### Bugün
 
-Bu sayfada acil kalite, güvenlik, veri ve haciz olaylarını, süresi yaklaşan kararlarınızı, onayınızı ve görüşünüzü bekleyen kayıtları, incelemenizi bekleyen raporları ve ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim, gözden geçirmeler, okunacak eğitimler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında kayıt sayısı yazar; uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır.
+Bu sayfada acil kalite, güvenlik, veri ve haciz olaylarını, süresi yaklaşan kararlarınızı, onayınızı ve görüşünüzü bekleyen kayıtları, incelemenizi bekleyen raporları ve ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında kayıt sayısı yazar; uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır.
 
 ### Kararlar
 
@@ -1504,7 +1504,7 @@ Roller: Hukuk ve Uyum Uzmanı
 
 ### Bugün
 
-Bu sayfada acil veri olaylarını, süresi yaklaşan işlerinizi, size düşen başvuru ve görevleri, iade edilen kayıtları ve Direktöre sunduğunuz işleri tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim, gözden geçirmeler, okunacak eğitimler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında kayıt sayısı yazar; uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır.
+Bu sayfada acil veri olaylarını, süresi yaklaşan işlerinizi, size düşen başvuru ve görevleri, iade edilen kayıtları ve Direktöre sunduğunuz işleri tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında kayıt sayısı yazar; uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır.
 
 ### KVKK
 
@@ -1554,7 +1554,7 @@ Roller: Müşteri ve Paydaş Gelişim Uzmanı
 
 ### Bugün
 
-Bu sayfada acil gelen talepleri, süresi yaklaşan işlerinizi, işleminizi bekleyen şikâyet, hesap ve rıza kayıtlarını ve birim e-posta kutusunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim, gözden geçirmeler, okunacak eğitimler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında kayıt sayısı yazar; uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır.
+Bu sayfada acil gelen talepleri, süresi yaklaşan işlerinizi, işleminizi bekleyen şikâyet, hesap ve rıza kayıtlarını ve birim e-posta kutusunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında kayıt sayısı yazar; uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır.
 
 ### Talepler
 
