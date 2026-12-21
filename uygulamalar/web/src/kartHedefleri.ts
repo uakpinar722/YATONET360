@@ -243,6 +243,7 @@ export const KART_HEDEFI: Record<string, [string, string | null, string]> = {
   "Kurtarma Ek-1 Onayı": ["dosya", "Kurtarma Ek-1 İş Emri", "Ek-1'e Git"],
   "Kurtarma Koordinatör Onayı": ["dosya", "Kurtarma, Çekme ve Dalgıçlık", "Kurtarmaya Git"],
   "Kurtarma Sonuç Kontrolü": ["dosya", "Operasyon Sonuç Tutanağı", "Sonuç Tutanağına Git"],
+  "Operasyon Sonuç Bilgilendirmesi İletimi": ["dosya", "Operasyon Sonuç Tutanağı", "Sonuç Tutanağına Git"],
   "Kurumsal E-posta Onayı": ["ana", "Gelen Kutusu", "Gelen Kutusuna Git"],
   "Kurumsal İletişim Talebi": ["paydas", "Kurumsal İletişim Talepleri", "Talebe Git"],
   "Kurumsal İtibar Riski": ["paydas", "Kurumsal İtibar Riski", "İtibar Riskine Git"],

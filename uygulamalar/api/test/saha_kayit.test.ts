@@ -3,18 +3,24 @@ import { COOKIE_ADI } from '../src/ayarlar.js';
 import { suankiAdim, totpKodu } from '../src/kripto.js';
 import { performansOlayIsle } from '../src/karne.js';
 import { sahaSureIsle } from '../src/saha_kayit.js';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { disTurEngeli } from '../src/belge.js';
+import { belgeKuyruguIsle } from '../src/belge_uret.js';
+import { Depo } from '../src/depo.js';
 import { parolaOzetle } from '../src/parola.js';
 import { ana, ortamKur, type Ortam } from './yardimci.js';
 
 const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', sc: 'Paydaş Yönetimi Uzmanı', fym: 'Strateji ve Paydaş İlişkileri Direktörü', kk: 'Kalite Uzmanı', ik: 'İnsan Kaynakları Uzmanı', km: 'Kalite Uzmanı' };
 let o: Ortam; let f: string; let fC: string; let fK: string; let f2C: string;
-const disGir = async (ad: string, kurulus: string) => {
+const disGir = async (ad: string, kurulus: string | null, grup = 'İş Birliği Firması') => {
   const oz = await parolaOzetle('Sinama-Parolasi-2026!'); const ep = `${ad}@deneme.yatonet.local`;
-  const k = (await o.sup.query(`INSERT INTO kullanici_hesabi (hesap_turu, kullanici_grubu, ad_soyad, kullanici_adi, e_posta, parola_ozeti, dogrulama_yontemi, izin_adimi_zamani, portal_rehberi_beyani) VALUES ('Dış Kullanıcı','İş Birliği Firması',$1,$2,$2,$3,'Doğrulama uygulaması (6 haneli kod)',now(),now()) RETURNING kimlik`, [ad, ep, oz])).rows[0].kimlik as string;
-  await o.sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) SELECT $1, kimlik FROM rol WHERE rol_adi = 'Firma Yetkilisi'`, [k]);
+  const k = (await o.sup.query(`INSERT INTO kullanici_hesabi (hesap_turu, kullanici_grubu, ad_soyad, kullanici_adi, e_posta, parola_ozeti, dogrulama_yontemi, izin_adimi_zamani, portal_rehberi_beyani) VALUES ('Dış Kullanıcı',$4,$1,$2,$2,$3,'Doğrulama uygulaması (6 haneli kod)',now(),now()) RETURNING kimlik`, [ad, ep, oz, grup])).rows[0].kimlik as string;
+  if (kurulus) await o.sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) SELECT $1, kimlik FROM rol WHERE rol_adi = 'Firma Yetkilisi'`, [k]);
   await o.sup.query(`INSERT INTO aydinlatma_kaydi (ilgili_kisi_ref, ilgili_kisi_grubu, aydinlatma_metni, metin_surumu, dil, sunum_kanali) VALUES ($1,'Çalışan','KVKK-03','R00','Türkçe','Web')`, [k]);
   await o.sup.query(`INSERT INTO kullanim_kosullari_kabulu (kullanici_ref, prt_surumu, dil) VALUES ($1,'R00','Türkçe')`, [k]);
-  await o.sup.query(`INSERT INTO kurulus_kullanici VALUES ($1,$2)`, [kurulus, k]);
+  if (kurulus) await o.sup.query(`INSERT INTO kurulus_kullanici VALUES ($1,$2)`, [kurulus, k]);
   const ck = (r: any) => r.cookies.find((c: any) => c.name === COOKIE_ADI)?.value as string;
   const c = ck(await o.s.inject({ method: 'POST', url: '/api/kimlik/giris', headers: ana.H, payload: { kimlik: ep, parola: 'Sinama-Parolasi-2026!' } }));
   const g = (await o.ist('GET', '/api/kimlik/kurulum', c)).json().gizli as string;
@@ -330,9 +336,125 @@ describe('kurtarma sonuç tutanağı (YG-644, YG-275)', () => {
     expect((await o.ist('POST', `${u}/sonuc`, fC, { degerler: D })).statusCode).toBe(200); expect((await o.ist('POST', `${u}/sonuc`, fC, { degerler: D })).statusCode).toBe(409);
     const ds = await o.gir('ds'); const K = `/api/kurtarma/${k}/sonuc-kontrol`;
     expect((await o.ist('POST', K, ds, { karar: 'İade' })).statusCode).toBe(400); expect((await o.ist('POST', K, ds, { karar: 'İade', gerekce: 'Eksik' })).statusCode).toBe(200);
-    expect((await o.ist('POST', `${u}/sonuc`, fC, { degerler: D })).statusCode).toBe(200); expect((await o.ist('POST', K, ds, { karar: 'Onayla' })).statusCode).toBe(200);
+    expect((await o.ist('POST', `${u}/sonuc`, fC, { degerler: D })).statusCode).toBe(200); expect((await o.ist('POST', K, ds, { karar: 'Onayla', ekHizmet: 'Yok' })).statusCode).toBe(200);
     expect((await o.sup.query(`SELECT count(*)::int n FROM belge_uretim WHERE tur = 'Kurtarma Sonuç Tutanağı' AND nesne = $1`, [k])).rows[0].n).toBe(1);
     const { kurtarmaSonucTanim } = await import('../src/belge_uret.js'); const v = await kurtarmaSonucTanim(o.db, k); expect(v.t.kod).toBe('FR-OPS-013');
     const b0 = v.t.bolumler[0]!; expect(b0.tur === 'tablo' ? b0.satirlar.length : 0).toBe(27);
+  });
+});
+
+describe('Operasyon Sonuç Bilgilendirmesi, yat sahibi nüshası (YG-2086 KLN-2)', () => {
+  const SAHIP = 'sahip.kln2@deneme.yatonet.local';
+  // Sağlayıcı tutanağı girer ve kontrole gönderir; dosyada e-postalı yat sahibi tarafı vardır.
+  const hazirla = async (ek: Record<string, string> = {}, x: { eposta?: boolean } = {}) => {
+    const { SATIRLAR } = await import('../src/kurtarma_sonuc.js');
+    const fr = (await o.sup.query(`SELECT kurulus_ref r FROM kurulus_kullanici WHERE kullanici_ref = $1`, [fK])).rows[0].r;
+    const d = (await o.dosyaAc({}, {})).kimlik as string; await o.sup.query(`UPDATE dosya SET dosya_sorumlusu_ref = $2 WHERE kimlik = $1`, [d, o.K.ds]);
+    await o.sup.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE bitis_zamani IS NULL`); // kapasite sınırı sınanmıyor
+    await o.sup.query(`INSERT INTO dosya_ekibi_atamasi (dosya_ref, kullanici_ref, rol, olusturan_ref) VALUES ($1,$2,'Dosya Sorumlusu',$2)`, [d, o.K.ds]);
+    await o.sup.query(`UPDATE dosya_tarafi SET aktif = false WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi'`, [d]);
+    await o.sup.query(`INSERT INTO dosya_tarafi (dosya_ref, taraf_rolu, kisi_adi_soyadi, telefon, eposta, olusturan_ref) VALUES ($1,'Yat Sahibi','Sahip','+905550003334',$2,$3)`, [d, x.eposta === false ? null : SAHIP, o.K.ds]);
+    const k = (await o.sup.query(`INSERT INTO kurtarma_operasyonu (dosya_ref, hizmet_turu, saglayici_ref, hazirlayan_ref, baslama_zamani) VALUES ($1,'Dalgıçlık',$2,$3,now()) RETURNING kimlik`, [d, fr, o.K.ds])).rows[0].kimlik as string;
+    const D: Record<string, string> = { ...Object.fromEntries(SATIRLAR.map((a: string) => [a, 'Yok'])), [SATIRLAR[2]!]: 'Saha Firma / Dalış Teknesi / Dalgıç Ekibi', [SATIRLAR[7]!]: 'Uygulanmaz', [SATIRLAR[8]!]: 'Uygulanmaz', [SATIRLAR[9]!]: 'Plan A / Dalgıç Ali Deniz / 12 m / 40 dk / DK-1', [SATIRLAR[21]!]: 'Makbuz 1.250 EUR', ...ek };
+    const g = await o.ist('POST', `/api/firma-portal/kurtarma/${k}/sonuc`, fC, { degerler: D }); expect(g.statusCode, g.body).toBe(200);
+    return { d, k, S: SATIRLAR as string[], K: `/api/kurtarma/${k}/sonuc-kontrol` };
+  };
+  const nusha = async (k: string) => (await o.sup.query(`SELECT * FROM belge_uretim WHERE tur = 'Operasyon Sonuç Bilgilendirmesi' AND nesne = $1`, [k])).rows;
+
+  it('onayla aynı işlemde yat sahibi nüshası üretilir; aynı KS numarası, Yat Sahibi Nüshası ibaresi, 9 bölüm, imzasız kapanış; Uygulanmaz satırlar gizli; BLD-111 e-postası', async () => {
+    const { d, k, K } = await hazirla(); const ds = await o.gir('ds');
+    const l = (await o.ist('GET', `/api/dosya/${d}/kurtarma-sonuc`, ds)).json()[0];
+    expect(l.uyarilar).toEqual([]); expect(l.yatSahibiNushasi.map((x: { baslik: string }) => x.baslik)).toHaveLength(9);
+    const r = await o.ist('POST', K, ds, { karar: 'Onayla', ekHizmet: '2 saat ek bekleme' }); expect(r.statusCode, r.body).toBe(200);
+    const u = await nusha(k); expect(u).toHaveLength(1);
+    const no = (await o.sup.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [d])).rows[0].dosya_no as string;
+    expect(u[0].gonder.eposta).toBe(SAHIP); expect(u[0].gonder.konu).toBe(`${no} Operasyon Sonuç Bilgilendirmesi`);
+    expect(u[0].gonder.metin).toContain(`${no} numaralı dosyadaki Dalgıçlık operasyonunun sonuç bilgilendirmesi`); expect(u[0].gonder.metin).not.toContain('[');
+    const { kurtarmaSonucTanim } = await import('../src/belge_uret.js'); const { yatSahibiNushasiTanim } = await import('../src/kurtarma_sonuc.js');
+    const v = await yatSahibiNushasiTanim(o.db, k); const p = await kurtarmaSonucTanim(o.db, k);
+    expect(v.t.no).toBe(p.t.no); expect(v.t.no).toMatch(/-KS\d{2}$/); expect(v.t.kod).toBe('FR-OPS-013'); expect(v.t.ad).toBe('Operasyon Sonuç Bilgilendirmesi');
+    expect(v.t.bandEk).toEqual([{ et: 'Nüsha', deger: 'Yat Sahibi Nüshası' }]); expect(v.t.matbuBas![0]).toContain('imzalatılmaz');
+    const tablo = v.t.bolumler.filter((b) => b.tur === 'tablo') as { baslik: string; satirlar: string[][] }[];
+    expect(tablo).toHaveLength(10); const kap = tablo.at(-1)!; expect(kap.baslik).toBe('Kapanış'); expect(kap.satirlar[0]!.join(' ')).toContain('Dosya Sorumlusu · YATONET 360 onayı'); expect(kap.satirlar[0]![1]).toContain('imza alınmaz');
+    const et = tablo.flatMap((b) => b.satirlar.map((x) => x[0]));
+    expect(et).not.toContain('Kurtarma: Tehlike / Müdahale / Sonuç / Korunan Çevre'); expect(et).not.toContain('Çekme: Rota / Süre / Bağlantı / Seyir / Durum'); expect(et).toContain('Dalış: Plan / Dalgıçlar / Derinlik / Süre / Kayıt No');
+    expect(et).toContain('Operasyon Dosya No / Kapsam Onayı Sürümü'); expect(JSON.stringify(v.t)).toContain('Dalgıç Ali Deniz'); // KLN2-S6: dalgıç adları kalır
+    // KLN2-S2: satır 22 (sağlayıcı ek masrafı) gitmez, yerine Dosya Sorumlusunun kaydı.
+    expect(et).not.toContain('Ek Masraflar / Makbuzlar'); expect(JSON.stringify(v.t)).not.toContain('1.250'); expect(tablo.flatMap((b) => b.satirlar).find((x) => x[0] === 'Ek Hizmet / Ek Süre Kaydı')![1]).toBe('2 saat ek bekleme');
+    expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Operasyon Sonuç Bilgilendirmesi İletimi' AND nesne_kimligi = $1`, [d])).rows[0].n).toBe(0);
+  });
+
+  it('KLN2-S1: satır 3 Hizmet Koordinasyonu: LİMİT GLOBAL MARINE; sağlayıcı adı yat sahibi nüshasında yoktur', async () => {
+    const { k, K } = await hazirla(); expect((await o.ist('POST', K, await o.gir('ds'), { karar: 'Onayla', ekHizmet: 'Yok' })).statusCode).toBe(200);
+    const { yatSahibiNushasiTanim } = await import('../src/kurtarma_sonuc.js'); const v = await yatSahibiNushasiTanim(o.db, k);
+    const satirlar = v.t.bolumler.flatMap((b) => (b.tur === 'tablo' ? b.satirlar : []));
+    expect(satirlar.find((x) => x[0] === 'Hizmet Koordinasyonu')![1]).toBe('LİMİT GLOBAL MARINE');
+    expect(JSON.stringify(v.t)).not.toContain('Saha Firma'); expect(JSON.stringify(v.t)).not.toContain('Hizmet Sağlayıcı');
+  });
+
+  it('KLN2-S2: Ek Hizmet / Ek Süre Kaydı onayda zorunludur ve tutar içeremez', async () => {
+    const { k, K } = await hazirla(); const ds = await o.gir('ds');
+    expect((await o.ist('POST', K, ds, { karar: 'Onayla' })).json().hata).toContain('Ek Hizmet / Ek Süre Kaydı alanını doldurunuz');
+    for (const t of ['Ek bekleme 500 EUR', '€ 200 ek dalış', '1.500,00 TL', 'ek çekme 300 dolar', 'USD 40']) { const r = await o.ist('POST', K, ds, { karar: 'Onayla', ekHizmet: t }); expect(r.statusCode, t).toBe(400); expect(r.json().hata).toContain('tutar yazılamaz'); }
+    expect(await nusha(k)).toHaveLength(0);
+    expect((await o.ist('POST', K, ds, { karar: 'Onayla', ekHizmet: '1 ek dalış, 45 dk ek bekleme' })).statusCode).toBe(200);
+    expect((await o.sup.query(`SELECT ek_hizmet_kaydi FROM kurtarma_sonuc WHERE operasyon_ref = $1`, [k])).rows[0].ek_hizmet_kaydi).toBe('1 ek dalış, 45 dk ek bekleme');
+  });
+
+  it('KLN2-S3: sigortalı dosyada nüsha sigorta şirketine gitmez ve sigorta kullanıcısına kapalıdır', async () => {
+    const { d, k, K } = await hazirla();
+    const st = (await o.sup.query(`INSERT INTO dosya_tarafi (dosya_ref, taraf_rolu, kisi_adi_soyadi, eposta, olusturan_ref) VALUES ($1,'Sigorta Şirketi','Deneme Sigorta','hasar@sigorta.deneme.local',$2) RETURNING kimlik`, [d, o.K.ds])).rows[0].kimlik;
+    await o.sup.query(`INSERT INTO dosya_sigorta_kaydi (dosya_ref, sigortaci_adi, sigorta_taraf_ref) VALUES ($1,'Deneme Sigorta',$2) ON CONFLICT (dosya_ref) DO UPDATE SET sigortaci_adi = 'Deneme Sigorta', sigorta_taraf_ref = $2`, [d, st]);
+    expect((await o.ist('POST', K, await o.gir('ds'), { karar: 'Onayla', ekHizmet: 'Yok' })).statusCode).toBe(200);
+    const u = await nusha(k); expect(u).toHaveLength(1); expect(u[0].gonder.eposta).toBe(SAHIP);
+    expect((await o.sup.query(`SELECT count(*)::int n FROM sigorta_gonderim WHERE dosya_ref = $1`, [d])).rows[0].n).toBe(0);
+    expect(disTurEngeli('Sigorta Şirketi / Eksper', { belge_turu: 'Operasyon Sonuç Bilgilendirmesi', bilgi_sinifi: 'Gizli' })).toBe(true);
+    expect(disTurEngeli('Sigorta Şirketi / Eksper', { belge_turu: 'Kurtarma Sonuç Tutanağı', bilgi_sinifi: 'Gizli' })).toBe(false);
+  });
+
+  it('portalda yat sahibi nüshayı görür; hizmet sağlayıcı göremez', async () => {
+    const { d, k, K } = await hazirla(); expect((await o.ist('POST', K, await o.gir('ds'), { karar: 'Onayla', ekHizmet: 'Yok' })).statusCode).toBe(200);
+    await belgeKuyruguIsle({ db: o.db, webAdresi: 'http://x', depo: new Depo(mkdtempSync(join(tmpdir(), 'kln2'))), eposta: o.posta, sms: o.sms } as never, 50);
+    const u = (await nusha(k))[0]; expect(u.durum, u.son_hata).toBe('Üretildi');
+    const ad = (await o.sup.query(`SELECT ad FROM belge WHERE kimlik = $1`, [u.belge_ref])).rows[0].ad as string; expect(ad).toMatch(/^Operasyon Sonuç Bilgilendirmesi .*-KS\d{2}$/);
+    const sahip = await disGir('kln2sahip', null, 'Bireysel Müşteri (Yat Sahibi/Yetkilisi)');
+    await o.sup.query(`UPDATE dosya_tarafi SET kullanici_ref = $2 WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi' AND aktif`, [d, sahip.k]);
+    await o.sup.query(`INSERT INTO aydinlatma_kaydi (ilgili_kisi_ref, ilgili_kisi_grubu, aydinlatma_metni, metin_surumu, dil, sunum_kanali) VALUES ($1,'Müşteri','KVKK-01','R00','Türkçe','Web')`, [sahip.k]);
+    const pb = await o.ist('GET', '/api/portal/belgelerim', sahip.c); expect(pb.statusCode, pb.body).toBe(200);
+    expect(pb.json().map((x: { ad: string }) => x.ad)).toContain(ad);
+    expect(disTurEngeli('İş Birliği Firması', { belge_turu: 'Operasyon Sonuç Bilgilendirmesi', bilgi_sinifi: 'Gizli' })).toBe(true);
+    expect((await o.ist('GET', `/api/belge/${u.belge_ref}/surum/1/indir`, fC)).statusCode).toBe(404);
+    expect(JSON.stringify((await o.ist('GET', `/api/firma-portal/kurtarma/${k}/sonuc`, fC)).json())).not.toContain('Ek Hizmet / Ek Süre Kaydı');
+  });
+
+  it('KLN2-S4: fiyat, tutar veya sigorta kapsamı ifadesinde önizleme uyarısı; onay yerine gerekçeyle iade', async () => {
+    const { d, k, K, S } = await hazirla({}, {}); const ds = await o.gir('ds');
+    await o.sup.query(`UPDATE kurtarma_sonuc SET veriler = veriler || jsonb_build_object($2::text, 'Çekme bedeli sağlayıcı teklifindedir; hasar sigorta kapsamındadır.') WHERE operasyon_ref = $1`, [k, S[6]]);
+    const l = (await o.ist('GET', `/api/dosya/${d}/kurtarma-sonuc`, ds)).json()[0]; expect(l.uyarilar).toEqual([`${S[6]}: fiyat, tutar veya sigorta kapsamı ifadesi`]);
+    const r = await o.ist('POST', K, ds, { karar: 'Onayla', ekHizmet: 'Yok' }); expect(r.statusCode).toBe(409); expect(r.json().hata).toContain('gerekçeyle hizmet sağlayıcıya iade ediniz');
+    expect((await o.ist('POST', K, ds, { karar: 'İade', gerekce: 'Bedel ve sigorta ifadesini çıkarınız.' })).statusCode).toBe(200);
+    expect((await o.sup.query(`SELECT durum, iade_gerekcesi FROM kurtarma_sonuc WHERE operasyon_ref = $1`, [k])).rows[0]).toEqual({ durum: 'İade', iade_gerekcesi: 'Bedel ve sigorta ifadesini çıkarınız.' });
+    expect(await nusha(k)).toHaveLength(0);
+    // Tutar da uyarı verir; halatı tutarak gibi ifade uyarı vermez.
+    const { nushaUyarilari } = await import('../src/kurtarma_sonuc.js');
+    expect(nushaUyarilari({ [S[20]!]: 'Bekleme 2 saat, 150 EUR' })).toHaveLength(1); expect(nushaUyarilari({ [S[6]!]: 'Halatı tutarak yat çekildi.' })).toEqual([]);
+  });
+
+  it('KLN2-S6: yaralanmada yalnız olayın varlığı ve resmî bildirim kaydı; sağlık ayrıntısı yazılmaz', async () => {
+    const { k, K, S } = await hazirla({ 'Olay / Yaralanma / Hasar / Kirlilik / Resmî Bildirim': 'Dalgıç elinden yaralandı, hastaneye kaldırıldı. Pervanede çizik var.' }); const ds = await o.gir('ds');
+    expect((await o.ist('POST', K, ds, { karar: 'Onayla', ekHizmet: 'Yok' })).json().hata).toContain('resmî bildirim kaydını yazınız');
+    expect((await o.ist('POST', K, ds, { karar: 'Onayla', ekHizmet: 'Yok', resmiBildirim: 'SG-2026-123' })).statusCode).toBe(200);
+    const { yatSahibiNushasiTanim, yaralanmaVar } = await import('../src/kurtarma_sonuc.js'); const v = await yatSahibiNushasiTanim(o.db, k);
+    const s15 = v.t.bolumler.flatMap((b) => (b.tur === 'tablo' ? b.satirlar : [])).find((x) => x[0] === S[14])![1] as string;
+    expect(s15).toBe('Pervanede çizik var. Yaralanma olayı yaşanmıştır; sağlık bilgisi bu nüshada yer almaz. Resmî bildirim: SG-2026-123.');
+    expect(JSON.stringify(v.t)).not.toContain('hastane');
+    expect(yaralanmaVar({ [S[14]!]: 'Yaralanma yok. Kirlilik yok.' })).toBe(false);
+  });
+
+  it('e-posta yoksa Dosya Sorumlusuna iletme görevi açılır; vefat işaretli dosyada nüsha gönderilmez', async () => {
+    const a = await hazirla({}, { eposta: false }); expect((await o.ist('POST', a.K, await o.gir('ds'), { karar: 'Onayla', ekHizmet: 'Yok' })).statusCode).toBe(200);
+    expect((await nusha(a.k))[0].gonder).toBeNull(); expect((await o.kart('Operasyon Sonuç Bilgilendirmesi İletimi', a.d)).sahip_kullanici_ref).toBe(o.K.ds);
+    const b = await hazirla(); await o.sup.query(`UPDATE dosya SET vefat_isareti = true WHERE kimlik = $1`, [b.d]);
+    expect((await o.ist('POST', b.K, await o.gir('ds'), { karar: 'Onayla', ekHizmet: 'Yok' })).statusCode).toBe(200); expect(await nusha(b.k)).toHaveLength(0);
   });
 });

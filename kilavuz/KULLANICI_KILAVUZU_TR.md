@@ -124,7 +124,7 @@ Bu sayfada en üstteki Sıradaki Adım kartında sizden beklenen işi, ardından
 
 ### Dosya Özeti
 
-Bu sayfada dosyanızın ilerlemesini, paylaşılan fotoğrafları ve dosya belgelerini görür, Dosya Sorumlunuza mesaj gönderirsiniz.
+Bu sayfada dosyanızın ilerlemesini, paylaşılan fotoğrafları ve dosya belgelerini görür, Dosya Sorumlunuza mesaj gönderirsiniz. Kurtarma, çekme veya dalış operasyonu tamamlandığında Operasyon Sonuç Bilgilendirmesi de dosya belgelerinizde yer alır ve e-postanıza gönderilir.
 
 ### Belgelerim
 

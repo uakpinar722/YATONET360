@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { FastifyInstance, FastifyReply } from 'fastify';
-import type { Pool } from 'pg';
+import type { Pool, PoolClient } from 'pg';
 import { dilKod, rolId, yatTarafinaYaz } from './ihbar.js';
 import { gorevFormlari } from './form_katalogu.js';
 import { kartAc, kartKapat } from './is_motoru.js';
@@ -17,7 +17,7 @@ type Blok = { t: 'b' | 'a' | 'm'; m: string };
 let tanimlar: Record<string, Blok[]> | null = null;
 
 /** D-200: kurumsal dosyada yürürlükteki Ek-2'nin Müşteri Sözleşme Muhatabı e-postası. */
-export async function kurumsalMuhatap(db: Pool, dosya: string): Promise<string | null> {
+export async function kurumsalMuhatap(db: Pool | PoolClient, dosya: string): Promise<string | null> {
   const s = (await db.query(`SELECT e.satirlar FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref JOIN kurumsal_kurum c ON c.taraf_ref = y.yat_sahibi_ref JOIN kurumsal_ek2 e ON e.kurum_ref = c.kimlik AND e.durum = 'Yürürlükte' WHERE d.kimlik = $1 ORDER BY e.surum DESC LIMIT 1`, [dosya])).rows[0]?.satirlar as { muhatap?: { iletisim?: string } } | undefined;
   return /[^\s,;]+@[^\s,;]+\.[^\s,;]+/.exec(s?.muhatap?.iletisim ?? '')?.[0] ?? null;
 }
