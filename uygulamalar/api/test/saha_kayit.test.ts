@@ -427,6 +427,47 @@ describe('Operasyon Sonuç Bilgilendirmesi, yat sahibi nüshası (YG-2086 KLN-2)
     expect(JSON.stringify((await o.ist('GET', `/api/firma-portal/kurtarma/${k}/sonuc`, fC)).json())).not.toContain('Ek Hizmet / Ek Süre Kaydı');
   });
 
+  it('KLN2-K1: sağlayıcı nüshası (Kurtarma Sonuç Tutanağı) yat sahibine kapalıdır; yat sahibi yalnız kendi nüshasını görür; LGM ve sağlayıcı ikisini de görür', async () => {
+    const { d, k, K } = await hazirla(); expect((await o.ist('POST', K, await o.gir('ds'), { karar: 'Onayla', ekHizmet: 'Yok' })).statusCode).toBe(200);
+    await belgeKuyruguIsle({ db: o.db, webAdresi: 'http://x', depo: new Depo(mkdtempSync(join(tmpdir(), 'kln2k1'))), eposta: o.posta, sms: o.sms } as never, 50);
+    const bel = async (tur: string) => (await o.sup.query(`SELECT b.kimlik, b.ad FROM belge_uretim u JOIN belge b ON b.kimlik = u.belge_ref WHERE u.tur = $1 AND u.nesne = $2`, [tur, k])).rows[0] as { kimlik: string; ad: string };
+    const ys = await bel('Operasyon Sonuç Bilgilendirmesi'); const sg = await bel('Kurtarma Sonuç Tutanağı'); expect(ys?.kimlik).toBeTruthy(); expect(sg?.kimlik).toBeTruthy();
+    const grup = 'Bireysel Müşteri (Yat Sahibi/Yetkilisi)'; const sahip = await disGir('kln2k1sahip', null, grup);
+    await o.sup.query(`UPDATE dosya_tarafi SET kullanici_ref = $2 WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi' AND aktif`, [d, sahip.k]);
+    await o.sup.query(`INSERT INTO aydinlatma_kaydi (ilgili_kisi_ref, ilgili_kisi_grubu, aydinlatma_metni, metin_surumu, dil, sunum_kanali) VALUES ($1,'Müşteri','KVKK-01','R00','Türkçe','Web')`, [sahip.k]);
+    // Liste: portal belgelerim ve dosya belge listesi.
+    const pb = await o.ist('GET', '/api/portal/belgelerim', sahip.c); expect(pb.statusCode, pb.body).toBe(200);
+    const adlar = pb.json().map((x: { ad: string }) => x.ad); expect(adlar).toContain(ys.ad); expect(adlar).not.toContain(sg.ad);
+    const pd = await o.ist('GET', `/api/portal/dosya/${d}`, sahip.c); expect(pd.statusCode, pd.body).toBe(200);
+    const l = pd.json().belgeler.map((x: { kimlik: string }) => x.kimlik); expect(l).toContain(ys.kimlik); expect(l).not.toContain(sg.kimlik);
+    // Doğrudan erişim: indirme ve önizleme kapalı; tür engeli dosya bağı denetiminden önce uygulanır.
+    expect((await o.ist('GET', `/api/belge/${sg.kimlik}/surum/1/indir`, sahip.c)).statusCode).toBe(404);
+    expect((await o.ist('GET', `/api/belge/${sg.kimlik}/surum/1/onizleme`, sahip.c)).statusCode).toBe(404);
+    const { belgeErisimi } = await import('../src/belge.js');
+    expect(await belgeErisimi(o.db, sahip.k, grup, sg.kimlik)).toBeNull();
+    for (const g of [grup, 'Kurumsal Müşteri']) { expect(disTurEngeli(g, { belge_turu: 'Kurtarma Sonuç Tutanağı', bilgi_sinifi: 'Gizli' })).toBe(true); expect(disTurEngeli(g, { belge_turu: 'Operasyon Sonuç Bilgilendirmesi', bilgi_sinifi: 'Gizli' })).toBe(false); }
+    // LGM ikisini de görür; sağlayıcının görünürlüğü değişmez.
+    const lgm = (await o.ist('GET', `/api/belge?bagTuru=Dosya&bagKimligi=${d}`, await o.gir('ds'))).json().map((x: { kimlik: string }) => x.kimlik);
+    expect(lgm).toContain(ys.kimlik); expect(lgm).toContain(sg.kimlik);
+    expect(disTurEngeli('LGM İç Rolü', { belge_turu: 'Kurtarma Sonuç Tutanağı', bilgi_sinifi: 'Gizli' })).toBe(false);
+    expect(disTurEngeli('İş Birliği Firması', { belge_turu: 'Kurtarma Sonuç Tutanağı', bilgi_sinifi: 'Gizli' })).toBe(false);
+  });
+
+  it('KLN-2 İngilizce nüsha sözleşme Ek-2 ile birebir: Operation Outcome Notice, giriş paragrafı, satır etiketleri, kapanış ve e-posta konusu', async () => {
+    const { d, k, K } = await hazirla(); await o.sup.query(`UPDATE dosya SET yazisma_dili = 'İngilizce' WHERE kimlik = $1`, [d]);
+    expect((await o.ist('POST', K, await o.gir('ds'), { karar: 'Onayla', ekHizmet: 'Yok' })).statusCode).toBe(200);
+    const no = (await o.sup.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [d])).rows[0].dosya_no as string;
+    const u = (await nusha(k))[0]; expect(u.gonder.konu).toBe(`${no} Operation Outcome Notice`); expect(u.gonder.metin).toContain('The operation outcome notice for the diving operation');
+    const { yatSahibiNushasiTanim } = await import('../src/kurtarma_sonuc.js'); const v = await yatSahibiNushasiTanim(o.db, k);
+    expect(v.t.ad).toBe('Operation Outcome Notice'); expect(v.t.bandEk).toEqual([{ et: 'Copy', deger: "Yacht Owner's Copy" }]);
+    expect(v.t.matbuBas![0]).toBe('To be completed upon completion of the Operation. Fields that are not relevant shall be marked “Not applicable”. This Notice only conveys the operation record to the yacht owner/authorised person via YATONET 360 and is not signed by the yacht owner; the Yacht is delivered under the Yacht Delivery Record (FR-OPS-010). Unless expressly and separately stated, this Notice does not constitute technical acceptance, admission of fault, waiver of payment, settlement or release.');
+    const tablo = v.t.bolumler.filter((b) => b.tur === 'tablo') as { baslik: string; sutunlar: { ad: string }[]; satirlar: string[][] }[];
+    const et = tablo.slice(0, -1).flatMap((b) => b.satirlar.map((x) => x[0]));
+    for (const a of ['Yacht / Flag / Registry / Hull No.', 'Service Coordination', 'Type of Service', 'Request / Commencement / Completion Date and Time', 'Diving: Plan / Divers / Depth / Duration / Log No.', 'Reason for Suspension / Delay / Resumption', 'Additional Service / Additional Time Record', 'Delivered by / Capacity / Instrument of Authority', 'Attachments / Photograph List / Report Version']) expect(et).toContain(a);
+    expect(tablo[0]!.sutunlar.map((x) => x.ad)).toEqual(['Field', 'Information / Record']);
+    const kap = tablo.at(-1)!; expect(kap.satirlar[0]![0]).toContain('Coordination of the Service'); expect(kap.satirlar[0]![1]).toContain('Notification via YATONET 360 (no signature obtained)');
+  });
+
   it('KLN2-S4: fiyat, tutar veya sigorta kapsamı ifadesinde önizleme uyarısı; onay yerine gerekçeyle iade', async () => {
     const { d, k, K, S } = await hazirla({}, {}); const ds = await o.gir('ds');
     await o.sup.query(`UPDATE kurtarma_sonuc SET veriler = veriler || jsonb_build_object($2::text, 'Çekme bedeli sağlayıcı teklifindedir; hasar sigorta kapsamındadır.') WHERE operasyon_ref = $1`, [k, S[6]]);

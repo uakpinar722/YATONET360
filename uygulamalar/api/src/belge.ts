@@ -30,10 +30,12 @@ export const PARCA = 4 * 1024 * 1024;
 const MUSTERI_BELGESI = ['Fiyat Teklifi', 'Teknik Rapor', 'Onay Belgesi', 'Sigorta Onay Belgesi', 'Proforma', 'Ödeme Talebi', 'Ödeme Sorumluluğu', 'Mutabakat Raporu', 'Ön Bilgilendirme Formu', 'Operasyon Sonuç Bilgilendirmesi'];
 /** YG-2086 KLN-2: yat sahibi nüshası hizmet sağlayıcıya ve sigorta şirketine (KLN2-S3) kapalıdır. */
 const YAT_SAHIBI_NUSHASI = ['Operasyon Sonuç Bilgilendirmesi'];
+/** KLN2-K1 (CEO 21.12.2026): sağlayıcı nüshası (sağlayıcı adı ve satır 22 masrafları) yat sahibine/müşteriye kapalıdır; yat sahibi yalnız kendi nüshasını görür. */
+const SAGLAYICI_NUSHASI = ['Kurtarma Sonuç Tutanağı'];
 export function disKapaliTurler(grup: string): string[] {
   if (grup === 'LGM İç Rolü') return [];
   const firma = grup === 'İş Birliği Firması' || grup === 'Tedarikçi' || grup.startsWith('Tesis');
-  return firma ? [...MUSTERI_BELGESI, 'Uyuşmazlık Paketi'] : grup.startsWith('Sigorta') ? ['İş Emri', 'Uyuşmazlık Paketi', ...YAT_SAHIBI_NUSHASI] : ['İş Emri', 'Uyuşmazlık Paketi'];
+  return firma ? [...MUSTERI_BELGESI, 'Uyuşmazlık Paketi'] : grup.startsWith('Sigorta') ? ['İş Emri', 'Uyuşmazlık Paketi', ...YAT_SAHIBI_NUSHASI] : /^(Bireysel|Kurumsal) Müşteri/.test(grup) ? ['İş Emri', 'Uyuşmazlık Paketi', ...SAGLAYICI_NUSHASI] : ['İş Emri', 'Uyuşmazlık Paketi'];
 }
 export function disTurEngeli(grup: string, e: { belge_turu: string; bilgi_sinifi: string }): boolean {
   if (grup === 'LGM İç Rolü') return false;

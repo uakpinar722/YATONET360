@@ -124,7 +124,7 @@ On this page the Next Step card at the top shows what is expected from you, foll
 
 ### File Summary
 
-On this page you see your file's progress, shared photos and file documents, and send messages to your File Manager. When a salvage, towing or diving operation is completed, the Operation Result Information is also added to your file documents and sent to your e-mail.
+On this page you see your file's progress, shared photos and file documents, and send messages to your File Manager. When a salvage, towage or diving operation is completed, the Operation Outcome Notice is also added to your file documents and sent to your e-mail.
 
 ### My Documents
 
