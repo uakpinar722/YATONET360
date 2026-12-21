@@ -108,6 +108,8 @@ import { dugmeRenk } from './dugmeRenk';
 import { Rozet, type BugunVeri } from './Bugun';
 import { AdimAdim, KonuSayfasi, SiradakiAdim, Zorunlu, bolumeGit, useIlkOn, type Adim } from './SiradakiAdim';
 import { GostergelerButce } from './TicariEkran';
+import { DosyaHaritasi, KonumPlani } from './IsGorunumu';
+import { RamakKalaFormu } from './RamakKala';
 
 /** YG-202: gerçekleşen teslimlerden ortalama tedarik süresi. */
 function TedarikSuresi({ id }: { id: string }) {
@@ -903,7 +905,8 @@ function AlternatifFormBlogu() {
 }
 
 /** CEO 11.12.2026: Nöbet ve Acil ayrı menü sayfaları; nöbetçiler kutusu ikisinde de görünür (acil çağrıyı açan kimi arayacağını görür). */
-export function NobetAcil({ dosyaAc, izinli, cizelge, kisim = 'hepsi' }: { dosyaAc: (id: string) => void; izinli: boolean; cizelge: boolean; kisim?: 'nobet' | 'acil' | 'hepsi' }) {
+/** GMYB-T13 (CEO 21.12.2026): ramakKala verilirse (LGM personeli) Ramak Kala Bildir formu acil çağrının altında yer alır; üst çubuktaki bağlantı bu bölümü açar. */
+export function NobetAcil({ dosyaAc, izinli, cizelge, kisim = 'hepsi', ramakKala = false }: { dosyaAc: (id: string) => void; izinli: boolean; cizelge: boolean; kisim?: 'nobet' | 'acil' | 'hepsi'; ramakKala?: boolean }) {
   // EKS-1 (CEO 19.12.2026): Nöbet ve Acil tek sayfa. Sıra: nöbetçiler, acil çağrı, nöbet çağrıları ve devri, takvim ve çizelge hazırlığı.
   const nb = kisim !== 'acil'; const ac = kisim !== 'nobet';
   const [n, setN] = useState<{ mesaiIcinde: boolean; dosyaSorumlusu: string | null; teknikUzman: string | null; operasyonYoneticisi: string | null; teknikYonetici: string | null; branslar?: string[] } | null>(null);
@@ -936,6 +939,7 @@ export function NobetAcil({ dosyaAc, izinli, cizelge, kisim = 'hepsi' }: { dosya
           <label htmlFor="ac-o">Olay Özeti</label><textarea className="metin-alani" id="ac-o" value={f.olay} onChange={(e) => setF({ ...f, olay: e.target.value })} />
           <button className="btn" onClick={() => void yap(() => istek<{ kimlik: string }>('/acil/cagri', { ...f, hatirlatma112: h112 }).then((r) => dosyaAc(r.kimlik)))}>Acil Çağrı Aç</button>
         </div></>}
+      {ac && ramakKala && <RamakKalaFormu />}
       {nb && <><NobetCagrilari />
       <NobetDevri />
       <NobetTakvimi />
@@ -1445,6 +1449,7 @@ const { CEO, GMY, ASISTAN, TID, SPI, HRU, TOD, OPM, TM, BIU, HUU, RU, IKU, IIU, 
 const MALI4 = [CEO, GMY, TID, MFU];
 
 /** EKS-6 (CEO 19.12.2026): haric, kişinin Muhasebe ve Finans ekranındaki sekmelere taşınan bölümlerdir (MF_TASINAN); bu sayfada tekrar edilmez. */
+/** GMYB-T4 (CEO 21.12.2026): Operasyon Haritası Genel Müdür Yardımcısında Bugün yerine bu sayfadadır; diğer rollerde haric ile gizlenir (Panel.tsx). Uç noktası her LGM rolüne açıktır, rol listesi yoktur. */
 export function MaliBolumler({ haric }: { haric?: readonly string[] } = {}) {
   return <KonuSayfasi baslik="Göstergeler ve Bütçe" sayfa="ticgosterge" haric={haric} yonlendirme="Bölüm başlığına basarak açınız; yalnız rolünüzün görebildiği mali bölümler listelenir." bolumler={[
     { b: 'Göstergeler ve Bütçe Özeti', el: <GostergelerButce />, roller: [CEO, GMY, TID] },
@@ -1462,6 +1467,7 @@ export function MaliBolumler({ haric }: { haric?: readonly string[] } = {}) {
     { b: 'Bütçe Dönemi', el: <ButceDonemi />, roller: [CEO, GMY, TID, SPI, HRU, TOD, BIU, IKU, MFU] },
     { b: 'Kurumsal Belgeler', el: <KurumBelgeleri />, roller: [CEO, GMY, TID, HRU, MFU, PYU] },
     { b: 'IBAN Teyidi', el: <IbanTeyit />, roller: [MFU] },
+    { b: 'Operasyon Haritası', el: <DosyaHaritasi />, acik: true }, // GMYB-T4
   ]} />;
 }
 
@@ -1532,8 +1538,9 @@ export function HukukUyumDenetim() {
   ]} />;
 }
 
-export function YonetimRaporlar() {
-  return <KonuSayfasi baslik="Yönetim ve Raporlar" sayfa="yonetim" yonlendirme="Bölüm başlığına basarak açınız; yalnız rolünüzün görebildiği rapor ve göstergeler listelenir." bolumler={[
+/** GMYB-T5 (CEO 21.12.2026): ekibin 7 Günlük Konum Planı Genel Müdür Yardımcısı ve CEO'da Bugün yerine bu sayfadadır; diğer rollerde haric ile gizlenir (Panel.tsx). Uç noktası her LGM rolüne açıktır, rol listesi yoktur. */
+export function YonetimRaporlar({ haric }: { haric?: readonly string[] } = {}) {
+  return <KonuSayfasi baslik="Yönetim ve Raporlar" sayfa="yonetim" haric={haric} yonlendirme="Bölüm başlığına basarak açınız; yalnız rolünüzün görebildiği rapor ve göstergeler listelenir." bolumler={[
     { b: 'CEO Yazışmaları', el: <CeoYazisma />, roller: [CEO, ASISTAN], acik: true }, // YG-961: CEO Asistanı
     { b: 'Toplu Dışa Aktarma', el: <DisaAktarim />, roller: [CEO, GMY, TID, SPI, HRU, TOD, OPM, TM], acik: true },
     { b: 'Yönetim Panosu', el: <YonetimPanosu />, roller: [CEO, GMY, ASISTAN, TID, SPI, HRU, TOD, OPM, TM], acik: true },
@@ -1550,6 +1557,7 @@ export function YonetimRaporlar() {
     { b: 'Veri Kalitesi', el: <VeriKalitesi />, roller: [CEO, GMY, TID, SPI, TOD, OPM, BIU, MFU, PYU, TDU, DS], acik: true },
     { b: 'Sahiplik ve Devir', el: <SahiplikDevri />, acik: true },
     { b: 'Firma Kapsama Raporu', el: <FirmaKapsamaRaporu />, roller: [CEO, GMY, SPI, PYU] },
+    { b: '7 Günlük Konum Planı', el: <KonumPlani />, acik: true }, // GMYB-T5
   ]} />;
 }
 

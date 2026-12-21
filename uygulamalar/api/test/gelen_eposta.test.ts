@@ -57,6 +57,8 @@ describe('Kurumsal e-posta kutuları (YG-1538, YG-568, YG-1508, YG-1668, YG-1579
     const oz = (await o.ist('GET', '/api/eposta-kutulari', tod)).json() as { kod: string; tam: boolean; yeni: number }[];
     expect(oz.map((x) => [x.kod, x.tam])).toEqual([['operasyon', false], ['tedarik', false], ['teknik', false]]);
     expect(oz.find((x) => x.kod === 'operasyon')!.yeni).toBeGreaterThanOrEqual(1);
+    // GMYB-T11 (CEO 21.12.2026): erişimi veren rol yanıtta yazar (çok rollü kişide kutu o rolün panosunda)
+    expect((oz as unknown as { roller: string[] }[]).every((x) => x.roller.includes('Teknik ve Operasyon Direktörü'))).toBe(true);
     expect((await o.ist('GET', '/api/eposta-kutusu/operasyon', tod)).statusCode).toBe(404);
     expect((await o.ist('GET', '/api/eposta-kutusu/operasyon', mpm)).statusCode).toBe(404);
     expect(((await o.ist('GET', '/api/eposta-kutulari', mpm)).json() as { kod: string }[]).map((x) => x.kod)).toEqual(['info']);

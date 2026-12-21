@@ -168,14 +168,16 @@ async function birimKullanicilari(c: Db, birimler: string[], roller: string[] = 
 }
 
 /** Kişinin görebildiği kutular: tam erişim (birim, ek rol, operasyon@ için mesai dışı nöbetçi), salt okunur (özet) ve yöneticilik. */
-export async function kutuErisimi(c: Db, kullanici: string, simdi = new Date()): Promise<Record<string, { tam: boolean; yonetici: boolean; bt: boolean }>> {
+/** GMYB-T11 (CEO 21.12.2026): roller, kutuya erişimi veren rollerinizdir; çok rollü kişinin Bugün sayfasında kutu bu rolün panosunda gösterilir (yetki değişmez). */
+export async function kutuErisimi(c: Db, kullanici: string, simdi = new Date()): Promise<Record<string, { tam: boolean; yonetici: boolean; bt: boolean; roller: string[] }>> {
   const roller = (await c.query(`SELECT r.rol_adi, r.rol_sahibi_birim FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [kullanici])).rows as { rol_adi: string; rol_sahibi_birim: string }[];
   const nobetci = !mesaiIcinde(simdi) && (await (await import('./acil.js')).nobetci(c, 'Dosya Sorumlusu', simdi)) === kullanici;
-  const s: Record<string, { tam: boolean; yonetici: boolean; bt: boolean }> = {};
+  const s: Record<string, { tam: boolean; yonetici: boolean; bt: boolean; roller: string[] }> = {};
   for (const k of (await c.query(`SELECT * FROM eposta_kutusu ORDER BY kod`)).rows) {
     const tam = roller.some((r) => k.birimler.includes(r.rol_sahibi_birim) || k.ek_roller.includes(r.rol_adi)) || (k.kod === 'operasyon' && nobetci);
     const ozet = roller.some((r) => k.salt_okunur_roller.includes(r.rol_adi));
-    if (tam || ozet) s[k.kod] = { tam, yonetici: roller.some((r) => k.yonetici_rolleri.includes(r.rol_adi)), bt: roller.some((r) => r.rol_sahibi_birim === BT) };
+    const veren = [...new Set([...roller.filter((r) => k.birimler.includes(r.rol_sahibi_birim) || k.ek_roller.includes(r.rol_adi) || k.salt_okunur_roller.includes(r.rol_adi)).map((r) => r.rol_adi), ...(k.kod === 'operasyon' && nobetci ? ['Dosya Sorumlusu'] : [])])];
+    if (tam || ozet) s[k.kod] = { tam, yonetici: roller.some((r) => k.yonetici_rolleri.includes(r.rol_adi)), bt: roller.some((r) => r.rol_sahibi_birim === BT), roller: veren };
   }
   return s;
 }
@@ -272,7 +274,7 @@ export function gelenEpostaYollari(s: FastifyInstance, b: Baglam) {
         count(e.*) FILTER (WHERE NOT e.yanitlandi AND NOT e.silinecek AND e.durum <> 'Kapatıldı' AND (NOT e.guvenlik_olayi OR $2)) cevapsiz,
         min(e.alinma_zamani) FILTER (WHERE e.durum = 'Bekliyor' AND NOT e.silinecek AND (NOT e.guvenlik_olayi OR $2)) en_eski
       FROM eposta_kutusu k LEFT JOIN gelen_eposta e ON e.kutu = k.kod WHERE k.kod = ANY($1) GROUP BY k.kod, k.son_esitleme, k.son_hata ORDER BY k.kod`, [kodlar, Object.values(er).some((x) => x.bt)])).rows;
-    return r.map((x) => ({ ...x, yeni: Number(x.yeni), cevapsiz: Number(x.cevapsiz), tam: er[x.kod]!.tam, yonetici: er[x.kod]!.yonetici }));
+    return r.map((x) => ({ ...x, yeni: Number(x.yeni), cevapsiz: Number(x.cevapsiz), tam: er[x.kod]!.tam, yonetici: er[x.kod]!.yonetici, roller: er[x.kod]!.roller }));
   });
 
   s.get('/eposta-kutusu/:kod', oturumlu, async (i, y) => {

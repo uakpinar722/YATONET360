@@ -8,11 +8,11 @@ export const SAYFA_ACIKLAMA: Record<string, string> = {
   yetkilerim: 'Bu sayfada rolünüzün size verdiği yetkiler ve izinler listelenir. Eksik bir yetki gerektiğinde birim amirinize başvurunuz.',
   atama: 'Bu sayfada dosyalara ekip ataması yapılır; uygun adaylar iş yükü ve yetkinliğe göre önerilir. Atama yetkisi olan roller atamayı buradan kaydeder.',
   saha: 'Bu sayfada sahadaki işler, günlük saha kayıtları ve saha koordinasyonu izlenir. Sekme başlığındaki sayı o sekmede bekleyen işi gösterir.',
-  ticgosterge: 'Bu sayfada ticari göstergeler ve bütçe gerçekleşmeleri dönemsel olarak gösterilir. Bölümler kapalı başlar; yalnız rolünüzün görebildiği bölümler listelenir.',
+  ticgosterge: 'Bu sayfada ticari göstergeler ve bütçe gerçekleşmeleri dönemsel olarak gösterilir; Genel Müdür Yardımcısı dosyaların bölge özetli Operasyon Haritasını da burada görür. Bölümler kapalı başlar; yalnız rolünüzün görebildiği bölümler listelenir.', // GMYB-T4
   // EKS-11 (CEO 19.12.2026): konu sayfalarının "?" açıklaması (bölüm listesi Ticari.tsx KonuSayfasi ile aynı)
   bt: 'Bu sayfada güvenlik alarmları, erişim envanteri ve erişim kapatma, yedek ve geri yükleme, entegrasyonlar, kesinti ve platform dışı işlem ile sistem izleme bölümleri yer alır. Bölümler kapalı başlar; yalnız rolünüzün görebildiği bölümler listelenir.',
   hukuk: 'Bu sayfada kişisel veri envanteri, iç denetim, kilit roller, Resmî Gazete taraması, mevzuat uyum matrisi, sözleşme takibi ve hukuki metinler yer alır. Bölümler kapalı başlar; yalnız rolünüzün görebildiği bölümler listelenir.',
-  yonetim: 'Bu sayfada yönetim panosu, aylık yönetim raporu, firma ve operasyon haritaları, süre ve sapma analizi, kapasite ve veri kalitesi gibi rapor ve göstergeler yer alır. Bölümler kapalı başlar; yalnız rolünüzün görebildiği bölümler listelenir.',
+  yonetim: 'Bu sayfada yönetim panosu, aylık yönetim raporu, firma ve operasyon haritaları, süre ve sapma analizi, kapasite ve veri kalitesi gibi rapor ve göstergeler yer alır; Genel Müdür Yardımcısı ve CEO ekibin 7 Günlük Konum Planını da burada görür. Bölümler kapalı başlar; yalnız rolünüzün görebildiği bölümler listelenir.', // GMYB-T5
   ik: 'Bu sayfada ikiz görev ve geçici vekil atamaları, insan kaynakları yönetimi, idari işler, demirbaş ve cihazlar, geçiş ücretleri ve ücret bandı yer alır. Bölümler kapalı başlar; yalnız rolünüzün görebildiği bölümler listelenir.',
   paydas: 'Bu sayfada müşteri ana kaydı, paydaş kayıtları, gelen ve kurumsal iletişim talepleri, memnuniyet görüşmeleri, sigorta ve panel ile firma poliçeleri yer alır. Bölümler kapalı başlar; yalnız rolünüzün görebildiği bölümler listelenir.',
   ayarlar: 'Bu sayfada sistem ayarları ve parametreler yönetilir. Değişiklikler yetkili rolün onayıyla yürürlüğe girer ve kayıt altına alınır. Bölümler kapalı başlar; yalnız rolünüzün görebildiği bölümler listelenir.',
@@ -38,12 +38,12 @@ export const SAYFA_ACIKLAMA: Record<string, string> = {
   tedsiparis: 'Bu sayfada size verilen siparişler, teslim tarihleri ve durumlarıyla listelenir.',
   tedteklif: 'Bu sayfada sizden istenen teklifler listelenir; teklifinizi süresi içinde buradan iletiniz.',
   kurum: 'Bu sayfada kurumunuzun hesap bilgileri, iletişim bilgileri ve kullanıcıları yer alır.',
-  acil: 'Bu sayfada nöbetçiler, acil çağrı kaydı, nöbet çağrıları ve devri, nöbet takvimi ve çizelge hazırlığı tek yerde yer alır.', // EKS-1: Nöbet ve Acil tek sayfa
+  acil: 'Bu sayfada nöbetçiler, acil çağrı kaydı, ramak kala bildirimi, nöbet çağrıları ve devri, nöbet takvimi ve çizelge hazırlığı tek yerde yer alır; üst çubuktaki Ramak Kala Bildir bağlantısı bildirim formunu açar.', // EKS-1: Nöbet ve Acil tek sayfa
   karnepar: 'Bu sayfada Çözüm Ortağı performans karnesinin puan ve kesinti parametreleri alanlarına göre gruplu gösterilir. Teknik ve Operasyon Direktörü değer değişikliğini gerekçesiyle önerir; Genel Müdür Yardımcısı görüşü ve CEO onayıyla ertesi gün yürürlüğe girer. Geçmiş dönem puanları yeniden hesaplanmaz.',
   eskalasyon: 'Bu sayfada beklemedeki dosyalar gün sayısıyla izlenir. 10. günde Operasyon Müdürüne bildirim gider; 45. günde Operasyon Müdürüne Devam, Kontrollü Askıda veya Kapanış karar kartı açılır. Kararı Operasyon Müdürü dosyanın Beklemede İşareti bölümündeki Devam, Kontrollü Askıda veya Kapanış düğmesiyle verir. Engel kalkınca dosyadaki Beklemede satırında Kaldır ile bekleme kaldırılır.',
   ana: 'Bu sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; altında Acil, Onay, İşlem, Süre ve Duyuru kutuları bu sırayla gelir, boş kutu gösterilmez.', // EKS-2
-  dosya: 'Bu sayfada yetkili olduğunuz dosyaları arar, açar ve dosya işlemlerini yürütürsünüz. Açtığınız dosyada en üstte Bu Aşamada Yapılacaklar bölümü durur; bu aşamaya ait bölümler açık, diğerleri kapalıdır.',
-  nobet: 'Bu sayfada nöbetçiler, acil çağrı kaydı, nöbet çağrıları ve devri, nöbet takvimi ve çizelge hazırlığı tek yerde yer alır.', // EKS-1: Nöbet ve Acil tek sayfa
+  dosya: 'Bu sayfada yetkili olduğunuz dosyaları arar, açar ve dosya işlemlerini yürütürsünüz. Açtığınız dosyada en üstte Bu Aşamada Yapılacaklar bölümü durur; bu aşamaya ait bölümler açık, diğerleri kapalıdır. Genel Müdür Yardımcısı iş emirlerinin İşler listesini de burada görür.', // GMYB-T4
+  nobet: 'Bu sayfada nöbetçiler, acil çağrı kaydı, ramak kala bildirimi, nöbet çağrıları ve devri, nöbet takvimi ve çizelge hazırlığı tek yerde yer alır; üst çubuktaki Ramak Kala Bildir bağlantısı bildirim formunu açar.', // EKS-1: Nöbet ve Acil tek sayfa
   sicil: 'Bu sayfada Çözüm Ortağı ve aday firma sicil kayıtları incelenir ve güncellenir.',
   roller: 'Bu sayfada sistemdeki rollerin birimi, kademesi ve ayrıcalık durumu listelenir.',
   iz: 'Bu sayfada sistemde yapılan işlemlerin değiştirilemez kayıtları aranır; görüntüleme de kayda geçer.',
@@ -58,7 +58,7 @@ export const SAYFA_ACIKLAMA: Record<string, string> = {
   kataloglar: 'Bu sayfada işlem kataloğu, belge kataloğu, veri sözlüğü ve durum sözlüğü salt okunur olarak yer alır; değişikliği yetkili rol Sistem Ayarları ve Parametreler sayfasından yapar.', // EKS12-T3
   kvkk: 'Bu sayfada kişisel veri başvuruları, saklama ve ihlal kayıtları yönetilir.',
   bildirim: 'Bu sayfada size gelen bildirimler listelenir; okunanlar işaretlenir.',
-  profil: 'Bu sayfada iletişim bilgileriniz, dil tercihiniz ve izinleriniz yer alır.',
+  profil: 'Bu sayfada iletişim bilgileriniz, rolleriniz (Rollerim), doğum günü kaydınız, dil tercihiniz ve izinleriniz yer alır.', // GMYB-T6, T12
   mesaj: 'Bu sayfada dosya taraflarıyla yazışmalar yürütülür.',
   yardim: 'Bu sayfada destek talebi açar, kılavuzlara ulaşır ve ilk kullanım turunu yeniden başlatırsınız.',
   ara: 'Bu sayfada dosya numarası, yat adı veya taraf adıyla arama sonuçları listelenir.',

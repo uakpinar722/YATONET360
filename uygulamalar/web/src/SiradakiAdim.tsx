@@ -1,5 +1,5 @@
 import { createContext, Fragment, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Bolum, Talimat } from './BolumAciklama';
+import { BOLUM_ACIKLAMA, Bolum, SoruIpucu, Talimat } from './BolumAciklama';
 import { Bos } from './Bos';
 import { KART_HEDEFI } from './kartHedefleri';
 import type { Kart } from './Bugun';
@@ -48,6 +48,15 @@ export function KapaliBolum({ b, sayi, ek, ac = false, id, uyari = false, childr
     <summary data-bolum={b}><span className="kt-ad">{b}</span><em className="rozet gri">{sayi}</em>{ek}</summary>
     <Talimat b={b} />{children}
   </details>;
+}
+
+/**
+ * GMY Bugün tercihleri (CEO 21.12.2026; GMYB-T3, T6, T12): Bugün sayfasında yalnız bilgi veren küçük bölüm tek satırdır: başlık etiketi, tek cümle ve ? açıklaması.
+ * Başlık anahtarı data-bolum'dadır; bolumAc ve kart düğmeleri bölümü bulur.
+ */
+export function TekSatirBolum({ b, children }: { b: string; children: ReactNode }) {
+  const metin = BOLUM_ACIKLAMA[b];
+  return <div className="sirada sirada-tek tek-bilgi" data-bolum={b}><span className="st-et">{b}</span><span className="sirada-metin">{children}</span>{metin && <SoruIpucu metin={metin} etiket={`${b} hakkında açıklama`} />}</div>;
 }
 
 /** Sayfa içindeki bölüme kaydırır (Sıradaki Adım düğmesi listedeki işe götürür). */

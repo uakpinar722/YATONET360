@@ -7,6 +7,8 @@ import { GorevTanimim } from './Memnuniyet';
 import { STablo } from './SiraliTablo';
 import { tarihSaat } from './bicim';
 import { hatirlatmaAyariAc } from './Hatirlatma';
+import { Bolum } from './BolumAciklama';
+import { DogumGunum } from './OzelGunler';
 
 /** Parola yenileme bağlantısından açılan ekran (YG-1156). Metinler G-2 parola adımıyla aynıdır. */
 export function ParolaYenile({ belirtec, bitti }: { belirtec: string; bitti: () => void }) {
@@ -52,7 +54,25 @@ interface Profil { adSoyad: string; ePosta: string | null; telefon: string | nul
 const izinAdi = (z: Izin) => z.amac ?? z.kanal ?? z.tur.replace('Özel gün – ', '');
 
 /** A1-5 ve YG-1627: kişisel bilgiler, dil, parola, izinler. */
-export function Profilim() {
+/** ROL-1 (CEO 11.12.2026): kişinin rolleri tek kutuda Asıl Görev, Geçici Vekil ve İkiz Görev başlıklarıyla; boş başlık gösterilmez. GMYB-T6 (CEO 21.12.2026): kutu Bugün yerine Profil sayfasındadır. */
+export function RollerKutusu({ roller }: { roller: { kimlik: string; rol_adi: string; atama_turu?: string | null }[] }) {
+  const gruplar: [string, string, typeof roller][] = [
+    ['Asıl Görev', 'asil', roller.filter((r) => !r.atama_turu || r.atama_turu === 'Asıl' || r.atama_turu === 'Olağan')],
+    ['Geçici Vekil', 'vekil', roller.filter((r) => r.atama_turu === 'Geçici Vekil')],
+    ['İkiz Görev', 'ikiz', roller.filter((r) => r.atama_turu === 'İkiz Görev')],
+  ];
+  if (!roller.length) return null;
+  return <div className="ozet roller-kutu" aria-label="Rollerim">
+    {gruplar.filter(([, , l]) => l.length).map(([ad, tur, l]) => (
+      <div key={tur} className={`rk-grup rk-${tur}`}>
+        <div className="rk-baslik">{ad}<span className="rk-sayi">{l.length}</span></div>
+        <div className="rk-liste">{l.map((r) => <span key={r.kimlik} className="rk-rol">{r.rol_adi}</span>)}</div>
+      </div>))}
+  </div>;
+}
+
+/** roller: LGM personeli ve muhasebe hizmeti kullanıcısında Rollerim kutusu (GMYB-T6); doğum günü kaydı rıza veren LGM personelinde (GMYB-T12). */
+export function Profilim({ roller }: { roller?: { kimlik: string; rol_adi: string; atama_turu?: string | null }[] } = {}) {
   const [p, setP] = useState<Profil | null>(null); const [wifi, setWifi] = useState(wifiBekleSecili);
   const [hata, setHata] = useState(''); const [not, setNot] = useState('');
   const [ep, setEp] = useState({ yeni: '', parola: '', kod: '' }); const [kapat, setKapat] = useState(false); const [eski, setEski] = useState(''); const [yeni, setYeni] = useState('');
@@ -85,6 +105,8 @@ export function Profilim() {
         <dt>E-posta</dt><dd>{p.ePosta ?? '—'}</dd>
         <dt>Cep Telefonu</dt><dd>{p.telefon ?? '—'}</dd>
       </dl></div>
+      {roller && roller.length > 0 && <><Bolum b="Rollerim" /><RollerKutusu roller={roller} /></>}
+      <DogumGunum />
       {p.iletisimGecmisi.length > 0 && <>
         <h2 className="ara">Önceki İletişim Bilgileri</h2>
         <div className="not">Bildirimler yalnız güncel bilgilerinize gönderilir; önceki bilgiler geçmiş kayıtlarda kanıt olarak korunur.</div>

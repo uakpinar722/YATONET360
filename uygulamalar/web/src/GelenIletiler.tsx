@@ -38,8 +38,9 @@ export function GelenIletiler() {
   const talimat = (x: Ileti, dosya: string) => void istek<{ dosya: string }>(`/gelen-ileti/${x.kimlik}/aktar`, { dosya })
     .then((r) => istek(`/dosya/${r.dosya}/talimat`, { kanal: 'WhatsApp', tur: 'Talimat', gonderen: `+${x.gonderen}`, zaman: x.alinma_zamani, metin: icerik(x) || '[içerik]' }))
     .then(() => { setM('İleti dosyaya aktarıldı ve talimat olarak kaydedildi.'); yk(); }).catch((e) => setM(e.message));
+  // GMYB-T11 (CEO 21.12.2026): çok rollü kişide kutu rol panosundadır; bekleyen ileti sayısı data-pano-sayi ile pano başlığına yazar.
   return (
-    <div>
+    <div data-pano-sayi={sayi['Tümü']}>
       <Bolum b="Gelen Kutusu" ad={`Gelen Kutusu · ${sayi['Tümü']}`} />
       <div className="dugmeler">{(Object.keys(sayi) as Filtre[]).map((k) => <button key={k} type="button" className={`btn2 kucuk${f === k ? ' secili' : ''}`} aria-pressed={f === k} onClick={() => setF(k)}>{k} ({sayi[k]})</button>)}</div>
       {m && <div className="not" role="status">{m}</div>}
