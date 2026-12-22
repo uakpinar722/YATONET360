@@ -585,7 +585,7 @@ YG-1492	DIS	-	Fazla çalışma ve harcırah ödemelerinin banka/bordro entegrasy
 YG-1562	DIS	-	Mobil uygulamada hasar bildirimi mobil derleme ve mağaza yayınına bağlı; web formu tamam.	-	M
 YG-1307	DIS	-	Muhasebe, e-fatura ve banka hazır sistemlerinin seçimi ve bağlantısı bekleniyor.	-	L
 YG-1323	DIS	-	Banka ve POS sağlayıcısı seçimi ve entegrasyonu bekleniyor.	-	L
-YG-1330	DIS	-	WhatsApp Business Platform (Meta resmî API), kurumsal numara ve onaylı şablonlar bekleniyor.	-	L
+YG-1330	DIS	-	WhatsApp Business Platform (Meta resmî API), kurumsal numara ve onaylı şablonlar bekleniyor; pazarlama için MARKETING kategorili şablon (BLD-K2, YG-3165).	-	L
 YG-1954	DIS	Microsoft 365 uygulama yetkisi (OAuth istemci kimliği) ile IMAP/SMTP veya Graph bağlantısı yazılır.	Kurumsal e-posta Microsoft 365 hesabı ve uygulama kaydı açılmadı.	-	M
 YG-2086	KOD	Yat sahibine gidecek Operasyon Sonuç Bilgilendirmesi nüshası (yat tarafına uygun alanlarla) üretilir.	Dışa giden metin onaylı metin gerektirebilir.	-	S
 YG-2100	KOD	Gerçek geri yükleme kaydına kapanış onay kartı (Bilgi İşlem Uzmanı → Ticari İşler Direktörü) ve bakım duyurusu yayımlama yetkisi eklenir.	-	-	S
@@ -602,3 +602,4 @@ YG-3118	KOD	Yaralanma kaydında resmî tutanak numarası zorunlu alan olur; "Yok
 YG-3125	KOD	Uzmanın Dış veya Tümü kapsamlı duyurusu Direktör onayından sonra Genel Müdür Yardımcısı onayına gider.	Kapandı: 1372a20 (SNR-K4).	-	S
 YG-3126	KOD	Hukuk, Risk ve Uyum Direktörünün Muhasebe ve Finans Uzmanı ikiz görevi ikiz planından ve atamalardan kaldırılır; ders ve görev tanımları güncellenir (snr-3 dalı).	Geri alındı: ODM-T2 A (CEO 22.12.2026), revert 7b2af00; ROL-4 yürürlükte, kodlanacak iş yok.	-	M
 YG-3127	KOD	Uygulama kademesinin duyuru hazırlamadığı kural snr-3 dalında işlenir; main'e alınınca teyit edilir.	Kapandı: kural dc8f8b5 ile main'de (Uygulama kademesi duyuru hazırlayamaz); snr-3 birleşimi c9089fb.	-	S
+YG-3147	KOD	PDF belgelerinde miktar ekrandaki kuralla yazılır (belge_uret.ts miktarYaz: tam sayı ondalıksız, ondalıklı virgülle); belge örnekleri ve testleri güncellenir.	-	-	S
