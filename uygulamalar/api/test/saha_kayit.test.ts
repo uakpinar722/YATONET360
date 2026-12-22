@@ -576,9 +576,27 @@ describe('Operasyon Sonuç Bilgilendirmesi, yat sahibi nüshası (YG-2086 KLN-2)
     await o.sup.query(`UPDATE dosya SET vefat_temsilci_eposta = $2 WHERE kimlik = $1`, [b.d, TEMSILCI]);
     l = (await o.ist('GET', `/api/dosya/${b.d}/kurtarma-sonuc`, ds)).json()[0]; expect(l).toMatchObject({ ysGonderimBekliyor: true, ysGonderilebilir: true });
     expect((await o.ist('POST', G, await o.gir('oy'), {})).statusCode).toBe(404); // yalnız Dosya Sorumlusu
+    // DNT12-K3 (CEO 22.12.2026): gizlilik denetimi iletiyi durdurursa 409; işlem geri alınır, görev kartı açık kalır, kuyruğa ileti girmez.
+    const surum = (await o.sup.query(`SELECT surum_ref FROM belge_uretim WHERE tur = 'Operasyon Sonuç Bilgilendirmesi' AND nesne = $1`, [b.k])).rows[0].surum_ref as string;
+    const hassas = (v: boolean) => o.sup.query(`UPDATE belge SET hassas_icerik = $2 WHERE kimlik = (SELECT belge_ref FROM belge_surum WHERE kimlik = $1)`, [surum, v]);
+    await hassas(true);
+    const r1 = await o.ist('POST', G, ds, {}); expect(r1.statusCode).toBe(409);
+    expect(r1.json().hata).toBe('Bilgilendirme gönderilemedi; gizlilik denetimi iletiyi durdurdu. Hukuk, Risk ve Uyum Direktörüyle temsilcinin e-posta adresini ve bilgilendirme belgesini kontrol edip yeniden gönderiniz.');
+    expect(await sayi(TEMSILCI)).toBe(0); expect((await o.kart('Operasyon Sonuç Bilgilendirmesi Gönderimi', b.k)).durum).toBe('Bekliyor');
+    expect((await o.sup.query(`SELECT 1 FROM denetim_izi WHERE nesne_kimligi = $1 AND eylem = 'Operasyon Sonuç Bilgilendirmesi Gönderildi'`, [b.k])).rowCount).toBe(0);
+    await hassas(false);
     const r = await o.ist('POST', G, ds, {}); expect(r.statusCode, r.body).toBe(200);
     expect(await sayi(TEMSILCI)).toBe(1); expect(await sayi()).toBe(0); // alıcı temsilcidir, vefat eden yat sahibi değil
     expect((await o.kart('Operasyon Sonuç Bilgilendirmesi Gönderimi', b.k)).durum).not.toBe('Bekliyor');
     expect((await o.ist('POST', G, ds, {})).statusCode).toBe(409); // ikinci kez gönderilmez
+    // DNT12-K1 (CEO 22.12.2026): temsilcinin adresine yalnız Operasyon Sonuç Bilgilendirmesi gider; başka dosya belgesi veya başka olay durur.
+    const { disGonder } = await import('../src/bildirim.js'); const { hasarPaylasimEngeli } = await import('../src/yetki_ek.js');
+    const baska = (await o.sup.query(`SELECT kimlik FROM belge_surum WHERE belge_ref = $1`, [await o.belge(b.d, 'ds')])).rows[0].kimlik as string;
+    expect(await disGonder(o.db, { olay: `baska-belge:${b.k}`, eposta: TEMSILCI, konu: 'K', metin: 'M', ekler: [baska] })).toBe(false);
+    expect(await disGonder(o.db, { olay: `bld111:${b.k}`, eposta: TEMSILCI, konu: 'K', metin: 'M', ekler: [surum, baska] })).toBe(false); // bilgilendirmeye başka belge iliştirilemez
+    expect(await disGonder(o.db, { olay: `teklif:${b.k}`, eposta: TEMSILCI, konu: 'K', metin: 'M', ekler: [surum] })).toBe(false); // aynı belge başka olayla gitmez
+    expect(await hasarPaylasimEngeli(o.db, 'Dosya', b.d, TEMSILCI)).toContain('bekleniyor'); // elle paylaşım (olay yok) da durur
+    expect(await hasarPaylasimEngeli(o.db, 'Dosya', b.d, TEMSILCI, { olay: `bld111:${b.k}`, ekler: [surum] })).toBeNull();
+    expect((await o.sup.query(`SELECT count(*)::int n FROM gonderim WHERE hedef = $1`, [TEMSILCI])).rows[0].n).toBe(1);
   });
 });

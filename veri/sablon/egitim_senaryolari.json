@@ -44413,7 +44413,7 @@
    },
    {
     "rol": "Hukuk, Risk ve Uyum Direktörü",
-    "durum": "Mirasçılar tek temsilcide anlaştı; temsilciyi ve mirasçılık belgesini kaydettiniz.",
+    "durum": "Mirasçılar tek temsilcide anlaştı; temsilcinin adını, e-posta adresini ve mirasçılık belgesini kaydettiniz.",
     "soru": "Bu kayıtla dosyada ne değişir?",
     "puan": 20,
     "secenekler": [
@@ -44428,7 +44428,7 @@
       "dogru": true
      }
     ],
-    "aciklama": "Vefat askısı, Hukuk, Risk ve Uyum Direktörü temsilciyi ve mirasçılık belgesini kaydedince kalkar; temsilci atanınca devam bildirimi gider.",
+    "aciklama": "Vefat askısı, Hukuk, Risk ve Uyum Direktörü temsilcinin adını, e-posta adresini ve mirasçılık belgesini kaydedince kalkar; temsilci atanınca devam bildirimi gider, bekletilen Operasyon Sonuç Bilgilendirmesi temsilcinin e-postasına gönderilebilir.",
     "kaynak": "YG-1936; YG-1521; YG-1477"
    },
    {
@@ -56049,7 +56049,7 @@
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Dosyayı mirasçılarla yürütür; temsilciyi ve mirasçılık belgesini kaydederim, vefat askısı kalkar.",
+      "metin": "Dosyayı mirasçılarla yürütür; temsilcinin adını, e-posta adresini ve mirasçılık belgesini kaydederim, vefat askısı kalkar.",
       "dogru": true
      },
      {
@@ -56062,7 +56062,7 @@
       "metin": "Alacağı Muhasebe ve Finans Uzmanına iade edip konuyu kapatırım."
      }
     ],
-    "aciklama": "Hukuk, Risk ve Uyum Direktörü müşterinin ölümünde dosyayı mirasçılarla yürütür; vefat askısı Hukuk, Risk ve Uyum Direktörü temsilci ve mirasçılık belgesini kaydedince kalkar.",
+    "aciklama": "Hukuk, Risk ve Uyum Direktörü müşterinin ölümünde dosyayı mirasçılarla yürütür; vefat askısı Hukuk, Risk ve Uyum Direktörü temsilcinin adını, e-posta adresini ve mirasçılık belgesini kaydedince kalkar; bilgilendirmeler temsilcinin e-postasına gider.",
     "kaynak": "Hukuk, Risk ve Uyum Direktörü görev tanımı (K-197, K-217); YG-1936"
    },
    {

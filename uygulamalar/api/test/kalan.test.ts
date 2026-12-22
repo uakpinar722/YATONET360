@@ -95,6 +95,9 @@ describe('vefat, ön kayıt, izin belgesi (YG-1521, YG-344, YG-952)', () => {
     const d = await o.dosyaAc({}, {}); await o.sup.query(`UPDATE dosya SET vefat_isareti = true WHERE kimlik = $1`, [d.kimlik]);
     const bl = (await o.sup.query(`INSERT INTO belge (ad, belge_turu, bilgi_sinifi, bag_turu, bag_kimligi, kaynak_kanali, belge_tarihi, olusturan_ref) VALUES ('M','K','Gizli','Dosya',$1,'Sistem',current_date,$2) RETURNING kimlik`, [d.kimlik, o.K.ds])).rows[0].kimlik;
     expect((await o.ist('POST', `/api/dosya/${d.kimlik}/vefat-temsilci`, await o.gir('ds'), { temsilci: 'T', eposta: 't@mirasci.local', belge: bl })).statusCode).toBe(403);
+    // DNT12-K2 (CEO 22.12.2026): dosya ekranındaki temsilci kutusu için Hukuk, Risk ve Uyum Direktörü vefat işaretini ve dosya belgelerini görür.
+    const dh = await o.ist('GET', `/api/dosya/${d.kimlik}`, await o.gir('hud')); expect(dh.statusCode, dh.body).toBe(200); expect(dh.json().vefat_isareti).toBe(true);
+    const yb = await o.belge(d.kimlik, 'hud'); const bh = await o.ist('GET', `/api/belge?bagTuru=Dosya&bagKimligi=${d.kimlik}`, await o.gir('hud')); expect(bh.statusCode, bh.body).toBe(200); expect(bh.json().map((x: { kimlik: string }) => x.kimlik)).toContain(yb);
     // DNT-Ö12 (CEO 22.12.2026): temsilcinin e-posta adresi zorunludur ve geçerli biçimde olmalıdır.
     for (const eposta of [undefined, '', 'gecersiz']) { const r = await o.ist('POST', `/api/dosya/${d.kimlik}/vefat-temsilci`, await o.gir('hud'), { temsilci: 'T', eposta, belge: bl }); expect(r.statusCode).toBe(400); expect(r.json().hata).toBe('Temsilci, geçerli e-posta adresi ve dosyaya yüklenmiş mirasçılık belgesi zorunludur.'); }
     expect((await o.ist('POST', `/api/dosya/${d.kimlik}/vefat-temsilci`, await o.gir('hud'), { temsilci: 'T', eposta: ' t@mirasci.local ', belge: bl })).statusCode).toBe(200);

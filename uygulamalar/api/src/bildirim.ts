@@ -223,7 +223,7 @@ export async function disGonder(db: Db, g: { olay: string; telefon?: string | nu
   if (g.eposta && g.ekler?.length && !g.sigortaTeyitli) {
     const { hasarPaylasimEngeli } = await import('./yetki_ek.js');
     for (const r of (await db.query(`SELECT DISTINCT e.bag_kimligi FROM belge_surum s JOIN belge e ON e.kimlik = s.belge_ref WHERE s.kimlik = ANY($1::uuid[]) AND e.bag_turu = 'Dosya'`, [g.ekler])).rows) {
-      const h = await hasarPaylasimEngeli(db, 'Dosya', r.bag_kimligi, g.eposta);
+      const h = await hasarPaylasimEngeli(db, 'Dosya', r.bag_kimligi, g.eposta, { olay: g.olay, ekler: g.ekler }); // DNT12-K1
       if (h) { await bildirGizlilikDurdurma(db, g.olay, h); return false; }
     }
   }

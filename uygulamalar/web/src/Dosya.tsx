@@ -396,6 +396,8 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
       {hata && <div className="hata" role="alert">{hata}</div>}
       {not && <div className="uyari" role="status">{not}</div>}
       {d.musteri_risk_olayi && <div className="uyari" role="status">Müşteri Risk Olayı: {d.musteri_risk_olayi}</div>}
+      {/* DNT12-K2 (CEO 22.12.2026): vefat işaretli dosyada temsilci kaydı kutusu yalnız Hukuk, Risk ve Uyum Direktörüne görünür. */}
+      {d.vefat_isareti && roller.includes('Hukuk, Risk ve Uyum Direktörü') && <VefatTemsilci id={id} belgeler={belgeler} tamam={(x) => { setHata(''); setNot(x); return yukle(); }} />}
       <div className="ozet">
         {/* CEO 14.12.2026: dosya özeti etiket–değer satırları; durumlar rozet */}
         <div className="dosya-rozetler"><Oncelik o={d.oncelik} /><em className={`rozet ${durumRenk(d.statu)}`}>{d.statu}</em>{d.asama && <em className={`rozet ${durumRenk(d.asama)}`}>{d.asama}</em>}{d.hasar_ilerleyebilir && <em className="rozet kirmizi">Hasar İlerleyebilir</em>}{d.bireysel6502 && <em className="rozet sari">6502 Kapsamında</em>}</div>
@@ -907,6 +909,21 @@ function IhbarFotograflari({ talep }: { talep: string }) {
 }
 
 /** MT-3 (CEO 14.12.2026): acil kayıtta "Diğer / Bilinmiyor" seçilen dosyada Dosya Sorumlusu müşteri türünü belirler; belirlenene kadar teklif hazırlanamaz. */
+/** DNT12-K2 (CEO 22.12.2026): Hukuk, Risk ve Uyum Direktörü temsilcinin adını, e-postasını ve dosyaya yüklenmiş mirasçılık belgesini kaydeder; vefat askısı kalkar, kutu kapanır. */
+function VefatTemsilci({ id, belgeler, tamam }: { id: string; belgeler: Belge[]; tamam: (m: string) => unknown }) {
+  const [t, setT] = useState(''); const [e, setE] = useState(''); const [b, setB] = useState(''); const [m, setM] = useState('');
+  const kaydet = () => { setM(''); void istek(`/dosya/${id}/vefat-temsilci`, { temsilci: t.trim(), eposta: e.trim(), belge: b }).then(() => tamam('Temsilci kaydedildi; vefat askısı kalktı ve işlemler yeniden başladı.')).catch((x: Error) => setM(x.message)); };
+  return <div id="vt-k" className="form-kutu"><Bolum b="Vefat Temsilcisi Kaydı" />
+    <div className="not">Mirasçılık belgesini dosyaya yükleyin, temsilcinin adını ve e-postasını yazıp Kaydet deyin; işlemler yeniden başlar ve bekletilen bilgilendirme Dosya Sorumlusunca gönderilebilir.</div>
+    {belgeler.length === 0 ? <Bos m="Dosyaya yüklenmiş belge bulunmamaktadır." adim="Mirasçılık belgesini aşağıdaki Belgeler bölümünde Belge Yükle alanından yükleyiniz; belge burada seçilebilir olur." /> : <>
+      <div className="form-iki"><div><label htmlFor="vt-t">Temsilci (Ad Soyad)</label><input required id="vt-t" value={t} onChange={(x) => setT(x.target.value)} /></div>
+        <div><label htmlFor="vt-e">E-posta</label><input required id="vt-e" type="email" value={e} onChange={(x) => setE(x.target.value)} /></div></div>
+      <label htmlFor="vt-b">Mirasçılık Belgesi</label><select required id="vt-b" value={b} onChange={(x) => setB(x.target.value)}><option value="">Seçiniz</option>{belgeler.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.ad}</option>)}</select>
+      {m && <div className="hata" role="alert">{m}</div>}
+      <button type="button" className="btn2 kucuk evet" disabled={!t.trim() || !e.trim() || !b} onClick={kaydet}>Kaydet</button></>}
+  </div>;
+}
+
 function MusteriTuruBelirle({ id, aciklama, yenile }: { id: string; aciklama: string | null; yenile: () => unknown }) {
   const [t, setT] = useState(''); const [m, setM] = useState('');
   return <div id="mt-b" className="uyari">

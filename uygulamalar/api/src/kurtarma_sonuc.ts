@@ -231,7 +231,9 @@ export function kurtarmaSonucYollari(s: FastifyInstance, b: Baglam) {
       const dil = dilKod(k.yazisma_dili); const en = dil === 'en';
       const metin = await metinGetir(c, 'BLD-111', dil, { Yat: k.yat_adi, Yacht: k.yat_adi, 'Dosya No': k.dosya_no, 'File No': k.dosya_no, 'hizmet türü': k.hizmet_turu, 'service type': HIZMET_EN[k.hizmet_turu] ?? k.hizmet_turu, bağlantı: b.webAdresi, link: b.webAdresi })
         + await (await import('./aydinlatma_acik.js')).mirasciAydinlatmaEki(c, k.dosya_no, dil === 'en' ? 'en' : 'tr');
-      await disGonder(c, { olay: `bld111:${id}`, eposta, konu: en ? `${k.dosya_no} Operation Outcome Notice` : `${k.dosya_no} Operasyon Sonuç Bilgilendirmesi`, metin, ekler: [u.surum_ref] });
+      // DNT12-K3 (CEO 22.12.2026): gizlilik veya paylaşım denetimi iletiyi durdurursa kuyruğa girmez; işlem geri alınır, görev kartı açık kalır.
+      if (!(await disGonder(c, { olay: `bld111:${id}`, eposta, konu: en ? `${k.dosya_no} Operation Outcome Notice` : `${k.dosya_no} Operasyon Sonuç Bilgilendirmesi`, metin, ekler: [u.surum_ref] })))
+        return dur('Bilgilendirme gönderilemedi; gizlilik denetimi iletiyi durdurdu. Hukuk, Risk ve Uyum Direktörüyle temsilcinin e-posta adresini ve bilgilendirme belgesini kontrol edip yeniden gönderiniz.');
       await kartKapat(c, GONDERIM_KARTI, id);
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Operasyon Sonuç Bilgilendirmesi Gönderildi', nesneTuru: 'Kurtarma', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');

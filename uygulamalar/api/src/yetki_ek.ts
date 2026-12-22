@@ -71,7 +71,8 @@ export async function hasarPaylasimEngeliTelefon(db: Db, dosya: string, telefon:
   return 'Bu alıcıyla paylaşım için onaylı hasar bilgisi paylaşım talebi bekleniyor.';
 }
 
-export async function hasarPaylasimEngeli(db: Db, bagTuru: string, dosya: string, alici: string): Promise<string | null> {
+/** DNT12-K1: `ileti` gönderimin olay anahtarı ve ek sürümleridir; temsilci istisnası yalnız Operasyon Sonuç Bilgilendirmesi için bunlara bakar. */
+export async function hasarPaylasimEngeli(db: Db, bagTuru: string, dosya: string, alici: string, ileti?: { olay?: string; ekler?: string[] }): Promise<string | null> {
   if (bagTuru !== 'Dosya') return null;
   // YG-1449, ONY-16: izin kaydı varsa izin kapsamındaki rol grubunda seçilmeyen tarafla paylaşılmaz.
   const rol = (await db.query(`SELECT taraf_rolu FROM dosya_tarafi WHERE dosya_ref = $1::uuid AND lower(eposta COLLATE "C") = lower($2 COLLATE "C") AND aktif LIMIT 1`, [dosya, alici])).rows[0]?.taraf_rolu as string | undefined;
@@ -79,8 +80,12 @@ export async function hasarPaylasimEngeli(db: Db, bagTuru: string, dosya: string
   if (grup) { const iz = (await db.query(`SELECT taraflar FROM bilgi_paylasim_izni WHERE dosya_ref = $1::uuid`, [dosya])).rows[0]?.taraflar as string[] | undefined; if (iz && !iz.includes(grup)) return 'Yat sahibi bu tarafla bilgi paylaşımına izin vermemiştir.'; }
   if (rol) return null;
   if ((await db.query(`SELECT 1 FROM onay_talebi WHERE dosya_ref = $1::uuid AND lower(eposta COLLATE "C") = lower($2 COLLATE "C") LIMIT 1`, [dosya, alici])).rowCount) return null; // onay alıcısı (ör. kaptan)
-  // DNT-Ö12 (CEO 22.12.2026): Hukuk, Risk ve Uyum Direktörünün mirasçılık belgesiyle kaydettiği temsilci, vefat eden yat sahibinin yerine dosyanın alıcısıdır.
-  if ((await db.query(`SELECT 1 FROM dosya WHERE kimlik = $1::uuid AND NOT vefat_isareti AND vefat_temsilci IS NOT NULL AND lower(vefat_temsilci_eposta COLLATE "C") = lower($2 COLLATE "C")`, [dosya, alici])).rowCount) return null;
+  // DNT-Ö12 (CEO 22.12.2026): Hukuk, Risk ve Uyum Direktörünün mirasçılık belgesiyle kaydettiği temsilcinin e-postasına, vefat eden yat sahibinin yerine bilgilendirme gider.
+  // DNT12-K1 (CEO 22.12.2026): istisna dardır; yalnız bu dosyanın kurtarma operasyonuna ait Operasyon Sonuç Bilgilendirmesi gönderimi (olay bld111:<operasyon>)
+  // ve yalnız o bilgilendirmenin üretilmiş sürümü ekliyse geçer. Temsilci adresine başka dosya belgesi onaylı paylaşım talebi olmadan gitmez.
+  const op = ileti?.olay?.startsWith('bld111:') ? ileti.olay.slice(7) : null;
+  if (op && (await db.query(`SELECT 1 FROM dosya d JOIN kurtarma_operasyonu k ON k.dosya_ref = d.kimlik WHERE d.kimlik = $1::uuid AND k.kimlik::text = $3 AND NOT d.vefat_isareti AND d.vefat_temsilci IS NOT NULL AND lower(d.vefat_temsilci_eposta COLLATE "C") = lower($2 COLLATE "C")
+      AND NOT EXISTS (SELECT 1 FROM unnest($4::uuid[]) e WHERE e NOT IN (SELECT u.surum_ref FROM belge_uretim u WHERE u.tur = 'Operasyon Sonuç Bilgilendirmesi' AND u.nesne = k.kimlik::text AND u.surum_ref IS NOT NULL))`, [dosya, alici, op, ileti?.ekler ?? []])).rowCount) return null;
   if ((await db.query(`SELECT 1 FROM hasar_paylasim_talebi WHERE dosya_ref = $1::uuid AND lower(alici COLLATE "C") = lower($2 COLLATE "C") AND durum = 'Onaylandı' LIMIT 1`, [dosya, alici])).rowCount) return null;
   return 'Bu alıcıyla paylaşım için onaylı hasar bilgisi paylaşım talebi bekleniyor.';
 }
