@@ -518,6 +518,19 @@ describe('Operasyon Sonuç Bilgilendirmesi, yat sahibi nüshası (YG-2086 KLN-2)
     expect(nushaUyarilari({ [S[20]!]: 'Bekleme 2 saat, 150 EUR' })).toHaveLength(1); expect(nushaUyarilari({ [S[6]!]: 'Halatı tutarak yat çekildi.' })).toEqual([]);
   });
 
+  // DNT-171 (KLN2-S1): sağlayıcının adı yalnız satır 3'te değil, serbest metinde de yat sahibi nüshasına yazılmaz; önizlemede uyarı, onay yerine iade.
+  it('DNT-171: sağlayıcının adı serbest metinde geçerse önizleme uyarısı ve onay yerine iade', async () => {
+    const { d, k, K, S } = await hazirla({}, {}); const ds = await o.gir('ds');
+    const unvan = (await o.sup.query(`SELECT u.ticari_unvan FROM kurtarma_operasyonu k JOIN kurulus u ON u.kimlik = k.saglayici_ref WHERE k.kimlik = $1`, [k])).rows[0].ticari_unvan as string;
+    await o.sup.query(`UPDATE kurtarma_sonuc SET veriler = veriler || jsonb_build_object($2::text, $3::text) WHERE operasyon_ref = $1`, [k, S[6], `Dalış ${unvan} ekibince tamamlandı.`]);
+    const l = (await o.ist('GET', `/api/dosya/${d}/kurtarma-sonuc`, ds)).json()[0]; expect(l.uyarilar).toEqual([`${S[6]}: hizmet sağlayıcının adı`]);
+    const r = await o.ist('POST', K, ds, { karar: 'Onayla', ekHizmet: 'Yok' }); expect(r.statusCode).toBe(409);
+    expect(await nusha(k)).toHaveLength(0);
+    const { nushaUyarilari } = await import('../src/kurtarma_sonuc.js');
+    expect(nushaUyarilari({ [S[6]!]: 'Deniz Kurtarma ekibi çalıştı.' }, 'Deniz Kurtarma Ltd. Şti.')).toHaveLength(1); // hukuki ek olmadan da
+    expect(nushaUyarilari({ [S[2]!]: 'Deniz Kurtarma Ltd. Şti.' }, 'Deniz Kurtarma Ltd. Şti.')).toEqual([]); // satır 3 nüshada "LİMİT GLOBAL MARINE" olur
+  });
+
   it('KLN2-S6: yaralanmada yalnız olayın varlığı ve resmî bildirim kaydı; sağlık ayrıntısı yazılmaz', async () => {
     const { k, K, S } = await hazirla({ 'Olay / Yaralanma / Hasar / Kirlilik / Resmî Bildirim': 'Dalgıç elinden yaralandı, hastaneye kaldırıldı. Pervanede çizik var.' }); const ds = await o.gir('ds');
     expect((await o.ist('POST', K, ds, { karar: 'Onayla', ekHizmet: 'Yok' })).json().hata).toContain('resmî tutanak numarasını yazınız');

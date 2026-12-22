@@ -41,10 +41,20 @@ export const tutarVar = (s: string) => TUTAR.test(s);
 export const tutanakNoGecersiz = (s: string | null | undefined) => /^\s*(yok\.?|[-–—.]+)?\s*$/iu.test(s ?? '');
 export const yaralanmaVar = (v: Record<string, string>) => parcala(v[SATIRLAR[14]!] ?? '').some((x) => YARALANMA.test(x) && !OLUMSUZ.test(x));
 
-/** KLN2-S4: önizleme uyarıları; Dosya Sorumlusu metni düzeltemez, gerekçeyle iade eder. */
-export function nushaUyarilari(v: Record<string, string>): string[] {
-  const u: string[] = [];
-  for (const a of SATIRLAR) { if (a === SATIRLAR[21]) continue; const m = v[a] ?? ''; if (TUTAR.test(m)) u.push(`${a}: tutar veya para birimi`); else if (TICARI.test(m)) u.push(`${a}: fiyat, tutar veya sigorta kapsamı ifadesi`); }
+/** DNT-171: sağlayıcı unvanı ve hukuki ekleri çıkarılmış kısa adı (ör. "Deniz Kurtarma Ltd. Şti." → "Deniz Kurtarma"); 4 harften kısa ad aranmaz. */
+const saglayiciAdlari = (unvan: string | null | undefined): string[] => {
+  const t = (unvan ?? '').trim(); if (!t) return [];
+  const kisa = t.replace(/[\s,]+(ltd|şti|a\.?ş|san|tic|ve|limited|inc|llc|co|gmbh|srl|s\.?a)(\.|\s|,|$).*$/iu, '').trim();
+  return [...new Set([t, kisa])].filter((x) => x.length >= 4).map((x) => x.toLocaleLowerCase('tr-TR'));
+};
+/** KLN2-S4: önizleme uyarıları; Dosya Sorumlusu metni düzeltemez, gerekçeyle iade eder. DNT-171 (KLN2-S1): sağlayıcının adı serbest metinde de yat sahibi nüshasına yazılmaz. */
+export function nushaUyarilari(v: Record<string, string>, saglayici?: string | null): string[] {
+  const u: string[] = []; const adlar = saglayiciAdlari(saglayici);
+  for (const [n, a] of SATIRLAR.entries()) {
+    if (n === 21) continue; const m = v[a] ?? '';
+    if (TUTAR.test(m)) u.push(`${a}: tutar veya para birimi`); else if (TICARI.test(m)) u.push(`${a}: fiyat, tutar veya sigorta kapsamı ifadesi`);
+    if (n !== 2 && adlar.some((x) => m.toLocaleLowerCase('tr-TR').includes(x))) u.push(`${a}: hizmet sağlayıcının adı`); // satır 3 nüshada "Hizmet Koordinasyonu" olur
+  }
   return u;
 }
 
@@ -150,14 +160,14 @@ export function kurtarmaSonucYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!UUID.test(id) || o.grup !== 'LGM İç Rolü' || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
     // YK-1: kontrol kararını dosyanın Dosya Sorumlusu verir (kayıt ucuyla aynı denetim).
-    const l = (await b.db.query(`SELECT k.kimlik, k.hizmet_turu, s.veriler, s.durum, s.ek_hizmet_kaydi, s.yaralanma_bildirimi, d.dosya_sorumlusu_ref = $2 AS kontrol_eder FROM kurtarma_operasyonu k JOIN kurtarma_sonuc s ON s.operasyon_ref = k.kimlik JOIN dosya d ON d.kimlik = k.dosya_ref WHERE k.dosya_ref = $1 ORDER BY s.zaman DESC`, [id, o.kullanici])).rows;
+    const l = (await b.db.query(`SELECT k.kimlik, k.hizmet_turu, s.veriler, s.durum, s.ek_hizmet_kaydi, s.yaralanma_bildirimi, d.dosya_sorumlusu_ref = $2 AS kontrol_eder, (SELECT u.ticari_unvan FROM kurulus u WHERE u.kimlik = k.saglayici_ref) AS saglayici FROM kurtarma_operasyonu k JOIN kurtarma_sonuc s ON s.operasyon_ref = k.kimlik JOIN dosya d ON d.kimlik = k.dosya_ref WHERE k.dosya_ref = $1 ORDER BY s.zaman DESC`, [id, o.kullanici])).rows;
     // YG-2086 KLN-2: yat sahibi nüshasının önizlemesi ve KLN2-S4 uyarıları.
-    return l.map(({ ek_hizmet_kaydi: ek, yaralanma_bildirimi: rb, ...x }) => ({ ...x, yatSahibiNushasi: yatSahibiBolumleri(x.veriler, { ekHizmet: ek, resmiBildirim: rb }, 'tr'), uyarilar: nushaUyarilari(x.veriler), yaralanma: yaralanmaVar(x.veriler) }));
+    return l.map(({ ek_hizmet_kaydi: ek, yaralanma_bildirimi: rb, saglayici, ...x }) => ({ ...x, yatSahibiNushasi: yatSahibiBolumleri(x.veriler, { ekHizmet: ek, resmiBildirim: rb }, 'tr'), uyarilar: nushaUyarilari(x.veriler, saglayici), yaralanma: yaralanmaVar(x.veriler) }));
   });
   s.post('/kurtarma/:id/sonuc-kontrol', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { karar?: string; gerekce?: string; ekHizmet?: string; resmiBildirim?: string };
     if (!UUID.test(id)) return yok(y);
-    const k = (await b.db.query(`SELECT o.dosya_ref, o.hizmet_turu, d.dosya_no, d.dosya_sorumlusu_ref, s.veriler FROM kurtarma_operasyonu o JOIN dosya d ON d.kimlik = o.dosya_ref LEFT JOIN kurtarma_sonuc s ON s.operasyon_ref = o.kimlik WHERE o.kimlik = $1`, [id])).rows[0];
+    const k = (await b.db.query(`SELECT o.dosya_ref, o.hizmet_turu, d.dosya_no, d.dosya_sorumlusu_ref, s.veriler, (SELECT u.ticari_unvan FROM kurulus u WHERE u.kimlik = o.saglayici_ref) AS saglayici FROM kurtarma_operasyonu o JOIN dosya d ON d.kimlik = o.dosya_ref LEFT JOIN kurtarma_sonuc s ON s.operasyon_ref = o.kimlik WHERE o.kimlik = $1`, [id])).rows[0];
     if (!k || k.dosya_sorumlusu_ref !== o.kullanici) return yok(y);
     if (!['Onayla', 'İade'].includes(g.karar ?? '') || (g.karar === 'İade' && !g.gerekce?.trim())) return y.code(400).send({ hata: 'Karar geçersizdir; iadede gerekçe zorunludur.' });
     // YG-2086 KLN-2: yat sahibi nüshası onayla birlikte üretilir; S2 Ek Hizmet / Ek Süre Kaydı zorunlu ve tutarsız, S4 uyarısı varsa onay yerine iade, S6 yaralanmada resmî bildirim.
@@ -166,7 +176,7 @@ export function kurtarmaSonucYollari(s: FastifyInstance, b: Baglam) {
       if (!ekHizmet) return y.code(400).send({ hata: `${EK_HIZMET} alanını doldurunuz; ek hizmet veya ek süre yoksa "Yok" yazınız.` });
       if (tutarVar(ekHizmet)) return y.code(400).send({ hata: `${EK_HIZMET} alanına tutar yazılamaz; yalnız hizmeti ve süreyi yazınız.` });
       const v = (k.veriler ?? {}) as Record<string, string>;
-      if (nushaUyarilari(v).length) return y.code(409).send({ hata: 'Tutanakta fiyat, tutar veya sigorta kapsamı ifadesi vardır; metni düzeltemezsiniz, tutanağı gerekçeyle hizmet sağlayıcıya iade ediniz.' });
+      if (nushaUyarilari(v, k.saglayici).length) return y.code(409).send({ hata: 'Tutanakta yat sahibi nüshasına yazılamayan fiyat, tutar, sigorta kapsamı ifadesi ya da hizmet sağlayıcının adı vardır; metni düzeltemezsiniz, tutanağı gerekçeyle hizmet sağlayıcıya iade ediniz.' });
       if (yaralanmaVar(v) && tutanakNoGecersiz(resmi)) return y.code(400).send({ hata: 'Tutanakta yaralanma kaydı vardır; resmî tutanak numarasını yazınız. Boş değer, "Yok" veya "-" kabul edilmez.' }); // KLN2-K3
     }
     const c = await b.db.connect();
