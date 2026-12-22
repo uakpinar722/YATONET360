@@ -1,10 +1,14 @@
+import { randomUUID } from 'node:crypto';
+import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { ortamOku } from '../src/ayarlar.js';
+import type { Baglam } from '../src/kimlik.js';
 import { kuyrukIsle, whatsappBelgeKuyrugaAl, whatsappKuyrugaAl } from '../src/bildirim.js';
 import { numaraGuncellikIsle } from '../src/numara_dogrulama.js';
 import { metaWhatsappGondericisi, whatsappDurumIsle } from '../src/whatsapp_gonderici.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', bim: 'Bilgi İşlem Uzmanı', btfy: 'Ticari İşler Direktörü' };
+const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', bim: 'Bilgi İşlem Uzmanı', btfy: 'Ticari İşler Direktörü', hd: 'Hukuk, Risk ve Uyum Direktörü', mpm: 'Strateji ve Paydaş İlişkileri Direktörü' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test130', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });
@@ -103,5 +107,44 @@ describe('Görüşme kaydını durdurma ve özet (YG-1520)', () => {
     expect((await o.sup.query(`SELECT kayit_durduruldu, itiraz_edildi, durduran_ref FROM gorusme_ses_kaydi WHERE kimlik = $1`, [sk])).rows[0]).toEqual({ kayit_durduruldu: true, itiraz_edildi: true, durduran_ref: o.K.ds });
     const z = await o.ist('POST', `/api/ses-kaydi/${sk}/ozet`, ds, { ozet: 'Teslim tarihi 10 Aralık olarak teyit edildi.' }); expect(z.statusCode, z.body).toBe(200); expect(z.json().gonderildi).toBe(true);
     expect((await o.sup.query(`SELECT metin FROM gonderim WHERE olay_anahtari = $1`, [`gorusme-ozeti:${sk}`])).rows[0].metin).toBe('Teslim tarihi 10 Aralık olarak teyit edildi.');
+  });
+});
+
+// DNT-174…DNT-194 (CEO 22.12.2026 bildirim denetimi): kuyruk işçisi, kanal ve gizlilik düzeltmelerinin kalıcı testleri.
+type Giden = { hedef: string; metin: string; ek?: unknown };
+const sahte = () => { const l: Giden[] = []; return { l, g: { async gonder(h: string, m: string, ek?: unknown) { l.push({ hedef: h, metin: m, ek }); return '' as unknown as void; } } }; };
+const bag = (x: Partial<Baglam>): Baglam => ({ db: o.db, sms: sahte().g, eposta: sahte().g, anahtar: 'ab'.repeat(32), guvenliCerez: false, webAdresi: 'http://x', ...x } as Baglam);
+const temizle = () => o.sup.query(`UPDATE gonderim SET durum = 'Gönderildi' WHERE durum = 'Bekliyor'`);
+const bekle = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const VT = 'yatonet360_test130';
+
+describe('Bildirim kuyruğu denetimi (DNT-174…DNT-194)', () => {
+  it('DNT-182: bağlantı tur ortasında koparsa gönderilmiş ileti Gönderildi kalır, izi yazılmıştır ve yeniden gitmez', async () => {
+    await temizle();
+    const T = new Date('2026-11-04T07:00:00Z'); const a = randomUUID();
+    for (const n of [1, 2]) await o.sup.query(`INSERT INTO gonderim (olay_anahtari, kanal, hedef, konu, metin, plan_zamani) VALUES ($1,'E-posta',$2,'K2','K2 ileti',$3)`, [`dnt182:${n}:${a}`, `dnt182-${n}-${a}@ornek.com`, new Date(T.getTime() + n * 1000)]);
+    const giden: Giden[] = []; let kes!: () => void; const kesildi = new Promise<void>((r) => { kes = r; });
+    const posta = { async gonder(h: string, m: string) { giden.push({ hedef: h, metin: m }); if (giden.length === 2) { await kesildi; throw new Error('bağlantı yok'); } } };
+    const ayri = new pg.Pool({ host: 'localhost', user: 'yatonet_uygulama', password: ortamOku().YATONET_DB_PAROLA, database: VT, max: 2 }); ayri.on('error', () => {}); ayri.on('connect', (cl) => { cl.on('error', () => {}); });
+    const islem = kuyrukIsle(bag({ db: ayri, eposta: posta }), new Date(T.getTime() + 60_000)).then(() => 'tamam', (e) => `hata: ${(e as Error).message}`);
+    while (giden.length < 2) await bekle(20);
+    await o.sup.query(`SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1 AND usename = 'yatonet_uygulama' AND state LIKE 'idle in transaction%'`, [VT]); // süreç veya bağlantı kesintisi
+    kes(); expect(await islem).toMatch(/^hata/); await ayri.end().catch(() => {});
+    const ilk = (await o.sup.query(`SELECT kimlik, durum FROM gonderim WHERE olay_anahtari = $1`, [`dnt182:1:${a}`])).rows[0];
+    expect(ilk.durum).toBe('Gönderildi');
+    expect((await o.sup.query(`SELECT count(*)::int n FROM denetim_izi WHERE nesne_kimligi = $1 AND eylem = 'Entegrasyon Çağrısı' AND sonuc = 'Başarılı'`, [ilk.kimlik])).rows[0].n).toBe(1);
+    const yeni = sahte(); await kuyrukIsle(bag({ eposta: yeni.g }), new Date(T.getTime() + 120_000));
+    expect(yeni.l.map((x) => x.hedef)).toEqual([`dnt182-2-${a}@ornek.com`]);
+  });
+
+  it('DNT-184: Kritik ileti 09:00 yığınının (50+) önünde gider', async () => {
+    await temizle();
+    const T = new Date('2026-11-05T06:00:00Z'); const a = randomUUID();
+    await o.sup.query(`INSERT INTO gonderim (olay_anahtari, kanal, hedef, konu, metin, plan_zamani) SELECT 'dnt184:' || g || ':' || $2, 'E-posta', 'dnt184-' || g || '@ornek.com', 'Toplu', 'Ertelenmiş', $1 FROM generate_series(1, 60) g`, [T, a]);
+    await o.sup.query(`INSERT INTO gonderim (olay_anahtari, kanal, hedef, konu, metin, oncelik, plan_zamani) VALUES ($1,'SMS','+905550007070','ACİL','Acil ileti','Kritik',$2)`, [`dnt184-kritik:${a}`, new Date(T.getTime() + 5000)]);
+    const s = sahte();
+    expect(await kuyrukIsle(bag({ sms: s.g }), new Date(T.getTime() + 10_000))).toBe(50);
+    expect((await o.sup.query(`SELECT durum FROM gonderim WHERE olay_anahtari = $1`, [`dnt184-kritik:${a}`])).rows[0].durum).toBe('Gönderildi');
+    expect(s.l.map((x) => x.hedef)).toEqual(['+905550007070']);
   });
 });

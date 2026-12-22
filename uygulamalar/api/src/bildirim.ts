@@ -277,61 +277,74 @@ export async function birKez(db: Db, ad: string, anahtar: string): Promise<boole
  * WhatsApp ve dış servisler bağlanana kadar deneme kutusu çalışır; test ortamı gerçek kişiye gönderemez (YG-524).
  */
 export async function kuyrukIsle(b: Baglam, simdi = new Date(), limit = 50): Promise<number> {
-  const c = await b.db.connect(); let n = 0; const iz: Parameters<typeof izYaz>[1][] = [];
+  const c = await b.db.connect(); let n = 0; const islenen: string[] = [];
   try {
-    await c.query('BEGIN');
-    const { rows } = await c.query(`SELECT * FROM gonderim WHERE durum = 'Bekliyor' AND plan_zamani <= $1 ORDER BY plan_zamani LIMIT $2 FOR UPDATE SKIP LOCKED`, [simdi, limit]);
-    for (const g of rows) {
-      try {
-        if (g.kanal === 'E-posta') {
-          const ek = g.ek_surumler?.length ? (await c.query(`SELECT dosya_adi, depo_anahtari FROM belge_surum WHERE kimlik = ANY($1) AND depo_anahtari NOT LIKE 'kritik/%'`, [g.ek_surumler])).rows.map((r) => ({ ad: r.dosya_adi as string, yol: join((b.depo ?? new Depo()).kok, r.depo_anahtari as string) })) : undefined;
-          await b.eposta.gonder(g.hedef, g.metin, ek, g.konu);
-        }
-        else if (g.kanal === 'SMS') { // YG-1446
-          const isk = await b.sms.gonder(g.hedef, smsMetni(g.metin));
-          if (typeof isk === 'string' && isk) await c.query(`UPDATE gonderim SET saglayici_kimligi = $2 WHERE kimlik = $1`, [g.kimlik, isk]); // NetGSM teslim raporu bu kimliğe yazılır
-          if (g.metin.length > 300 && g.kullanici_ref && !(await c.query(`SELECT 1 FROM gonderim WHERE olay_anahtari = $1 AND kanal = 'E-posta'`, [g.olay_anahtari])).rowCount) {
-            const ep = (await c.query(`SELECT e_posta FROM kullanici_hesabi WHERE kimlik = $1`, [g.kullanici_ref])).rows[0]?.e_posta as string | undefined;
-            if (ep) await kuyruk(c, g.olay_anahtari, g.kullanici_ref, 'E-posta', ep, g.konu, g.metin, g.oncelik, simdi);
-          }
-        }
-        else if (b.whatsapp && ((await import('./dis_koruma.js')).uretimOrtami() || (await import('./dis_koruma.js')).testAlicisiMi(g.hedef))) { // YG-1330, YG-1459: Meta resmî API; üretim dışında yalnız test alıcısı
-          const ek = g.ek_surumler?.length ? (await c.query(`SELECT dosya_adi, depo_anahtari FROM belge_surum WHERE kimlik = ANY($1) AND depo_anahtari NOT LIKE 'kritik/%'`, [g.ek_surumler])).rows.map((r) => ({ ad: r.dosya_adi as string, yol: join((b.depo ?? new Depo()).kok, r.depo_anahtari as string) })) : undefined;
-          const kimlik = await b.whatsapp.gonder(c, { telefon: g.hedef, metin: g.metin, konu: g.konu, ekler: ek });
-          await c.query(`UPDATE gonderim SET saglayici_kimligi = $2 WHERE kimlik = $1`, [g.kimlik, kimlik]); // YG-513: teslim raporu bu kimliğe yazılır
-        }
-        else await b.sms.gonder(g.hedef, g.metin); // WhatsApp sağlayıcısı bağlanmadıysa deneme kutusu
-        await c.query(`UPDATE gonderim SET durum = 'Gönderildi', gonderim_zamani = $2, deneme = deneme + 1 WHERE kimlik = $1`, [g.kimlik, simdi]);
-        iz.push({ eylem: 'Entegrasyon Çağrısı', nesneTuru: 'Gönderim', nesneKimligi: g.kimlik, kanal: g.kanal, sonuc: 'Başarılı' }); // YG-1184
-        n++;
-      } catch (e) {
-        // YG-1310: kalıcı hata (geçersiz numara veya adres, engelli alıcı) yeniden denenmez; geçici hata bekleme aralığıyla yeniden denenir.
-        iz.push({ eylem: 'Entegrasyon Çağrısı', nesneTuru: 'Gönderim', nesneKimligi: g.kimlik, kanal: g.kanal, sonuc: 'Başarısız', gerekce: (e as Error).message.slice(0, 200) }); // YG-1184
-        const kalici = (e as { kalici?: boolean }).kalici === true || /geçersiz|invalid|unknown (user|number|recipient)|blacklist|kara liste|engellen/i.test((e as Error).message);
-        const d = kalici ? AZAMI_DENEME : g.deneme + 1;
-        if (d >= AZAMI_DENEME) {
-          await c.query(`UPDATE gonderim SET durum = 'Başarısız', deneme = $2, son_hata = $3, kok_neden = $4 WHERE kimlik = $1`, [g.kimlik, g.deneme + 1, `${kalici ? 'Kalıcı hata: ' : ''}${(e as Error).message}`.slice(0, 200), kokNeden(kalici)]);
-          const h = g.kullanici_ref ? (await c.query(`SELECT e_posta, cep_telefonu FROM kullanici_hesabi WHERE kimlik = $1`, [g.kullanici_ref])).rows[0] : null;
-          const alt = g.kanal === 'E-posta' ? (h?.cep_telefonu ? ['SMS', h.cep_telefonu] : null) : (h?.e_posta ? ['E-posta', h.e_posta] : null);
-          if (alt) await kuyruk(c, g.olay_anahtari + ':alternatif', g.kullanici_ref, alt[0], alt[1], g.konu, g.metin, g.oncelik, simdi);
-          else if (g.kullanici_ref) await c.query(`INSERT INTO bildirim (kullanici_ref, baslik, ozet) VALUES ($1,$2,$3)`, [g.kullanici_ref, 'İletişim Bilginizi Kontrol Ediniz', `"${g.konu}" bildirimi ulaştırılamadı.`]);
-          // YG-513: Kritik iletinin teslim edilememesi görünür kalır: Bilgi İşlem Uzmanına kanal doğrulama görevi, Bilgi İşlem Uzmanına eskalasyon.
-          if (g.oncelik === 'Kritik') {
-            const { kartAc } = await import('./is_motoru.js');
-            const rol = (await c.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Bilgi İşlem Uzmanı'`)).rows[0]?.kimlik as string | undefined;
-            const alici = g.kullanici_ref ? (await c.query(`SELECT ad_soyad FROM kullanici_hesabi WHERE kimlik = $1`, [g.kullanici_ref])).rows[0]?.ad_soyad : null;
-            const ozet = `${g.kanal} · ${alici ?? g.hedef} · "${g.konu}" · ${alt ? `${alt[0]} kanalından yeniden gönderiliyor` : 'alternatif kanal yok'}. Alıcının iletişim bilgisini doğrulayınız; gerekirse telefonla ulaşınız.`;
-            if (rol) await kartAc(c, { tur: 'Kritik Bildirim Teslim Hatası', kategori: 'gorev', baslik: `Kritik Bildirim Ulaştırılamadı · ${g.konu}`.slice(0, 200), ozet, oncelik: 'Kritik', sahipRol: rol, nesneTuru: 'Gönderim', nesneKimligi: g.kimlik, simdi });
-            const bimRol = (await c.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Bilgi İşlem Uzmanı'`)).rows[0]?.kimlik as string | undefined; const bim = bimRol ? await rolSahipleri(c, bimRol) : [];
-            await bildir(c, { olay: `kritik-teslim-hatasi:${g.kimlik}`, kullanicilar: bim, baslik: `Eskalasyon: Kritik Bildirim Ulaştırılamadı · ${g.konu}`.slice(0, 200), ozet, oncelik: 'Kritik' }, simdi);
-          }
-        } else await c.query(`UPDATE gonderim SET deneme = $2, son_hata = $3, plan_zamani = $4 WHERE kimlik = $1`, [g.kimlik, d, (e as Error).message.slice(0, 200), new Date(simdi.getTime() + SONRAKI_DAKIKA[d - 1]! * 60_000)]);
+    // DNT-182: her ileti kendi kısa işleminde gönderilir ve "Gönderildi" işareti ile gönderim izi hemen kalıcı olur; kesintide en çok o anki ileti tekrarlanır.
+    // Satır FOR UPDATE SKIP LOCKED ile alınır (iki işçi aynı iletiyi almaz). Tur başladıktan sonra kuyruğa giren iletiler (alternatif kanal, görev e-postası) sonraki turda işlenir.
+    const bas = (await c.query(`SELECT clock_timestamp() t`)).rows[0].t as Date;
+    while (islenen.length < limit) {
+      await c.query('BEGIN');
+      // DNT-184: Kritik ileti, mesai başı (09:00) yığınının önünde gider.
+      const g = (await c.query(`SELECT * FROM gonderim WHERE durum = 'Bekliyor' AND plan_zamani <= $1 AND olusturma_zamani <= $2 AND NOT (kimlik = ANY($3::uuid[]))
+        ORDER BY (oncelik = 'Kritik') DESC, plan_zamani LIMIT 1 FOR UPDATE SKIP LOCKED`, [simdi, bas, islenen])).rows[0];
+      if (!g) { await c.query('COMMIT'); break; }
+      islenen.push(g.kimlik);
+      if (await gonderimIsle(b, c, g, simdi)) n++;
+      await c.query('COMMIT');
+    }
+  } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
+  return n;
+}
+
+/** Tek iletinin gönderimi; çağıran işlem açıktır ve satır kilitlidir. Gönderildiyse true. */
+async function gonderimIsle(b: Baglam, c: PoolClient, g: Record<string, any>, simdi: Date): Promise<boolean> {
+  const izYazC = (k: Parameters<typeof izYaz>[1]) => izYaz(c, k);
+  try {
+    if (g.kanal === 'E-posta') {
+      const ek = g.ek_surumler?.length ? (await c.query(`SELECT dosya_adi, depo_anahtari FROM belge_surum WHERE kimlik = ANY($1) AND depo_anahtari NOT LIKE 'kritik/%'`, [g.ek_surumler])).rows.map((r) => ({ ad: r.dosya_adi as string, yol: join((b.depo ?? new Depo()).kok, r.depo_anahtari as string) })) : undefined;
+      await b.eposta.gonder(g.hedef, g.metin, ek, g.konu);
+    }
+    else if (g.kanal === 'SMS') { // YG-1446
+      const isk = await b.sms.gonder(g.hedef, smsMetni(g.metin));
+      if (typeof isk === 'string' && isk) await c.query(`UPDATE gonderim SET saglayici_kimligi = $2 WHERE kimlik = $1`, [g.kimlik, isk]); // NetGSM teslim raporu bu kimliğe yazılır
+      if (g.metin.length > 300 && g.kullanici_ref && !(await c.query(`SELECT 1 FROM gonderim WHERE olay_anahtari = $1 AND kanal = 'E-posta'`, [g.olay_anahtari])).rowCount) {
+        const ep = (await c.query(`SELECT e_posta FROM kullanici_hesabi WHERE kimlik = $1`, [g.kullanici_ref])).rows[0]?.e_posta as string | undefined;
+        if (ep) await kuyruk(c, g.olay_anahtari, g.kullanici_ref, 'E-posta', ep, g.konu, g.metin, g.oncelik, simdi);
       }
     }
-    await c.query('COMMIT');
-  } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
-  for (const k of iz) await izYaz(b.db, k).catch(() => {});
-  return n;
+    else if (b.whatsapp && ((await import('./dis_koruma.js')).uretimOrtami() || (await import('./dis_koruma.js')).testAlicisiMi(g.hedef))) { // YG-1330, YG-1459: Meta resmî API; üretim dışında yalnız test alıcısı
+      const ek = g.ek_surumler?.length ? (await c.query(`SELECT dosya_adi, depo_anahtari FROM belge_surum WHERE kimlik = ANY($1) AND depo_anahtari NOT LIKE 'kritik/%'`, [g.ek_surumler])).rows.map((r) => ({ ad: r.dosya_adi as string, yol: join((b.depo ?? new Depo()).kok, r.depo_anahtari as string) })) : undefined;
+      const kimlik = await b.whatsapp.gonder(c, { telefon: g.hedef, metin: g.metin, konu: g.konu, ekler: ek });
+      await c.query(`UPDATE gonderim SET saglayici_kimligi = $2 WHERE kimlik = $1`, [g.kimlik, kimlik]); // YG-513: teslim raporu bu kimliğe yazılır
+    }
+    else await b.sms.gonder(g.hedef, g.metin); // WhatsApp sağlayıcısı bağlanmadıysa deneme kutusu
+    await c.query(`UPDATE gonderim SET durum = 'Gönderildi', gonderim_zamani = $2, deneme = deneme + 1 WHERE kimlik = $1`, [g.kimlik, simdi]);
+    await izYazC({ eylem: 'Entegrasyon Çağrısı', nesneTuru: 'Gönderim', nesneKimligi: g.kimlik, kanal: g.kanal, sonuc: 'Başarılı' }); // YG-1184; DNT-182: iz iletiyle aynı işlemde
+    return true;
+  } catch (e) {
+    // YG-1310: kalıcı hata (geçersiz numara veya adres, engelli alıcı) yeniden denenmez; geçici hata bekleme aralığıyla yeniden denenir.
+    await izYazC({ eylem: 'Entegrasyon Çağrısı', nesneTuru: 'Gönderim', nesneKimligi: g.kimlik, kanal: g.kanal, sonuc: 'Başarısız', gerekce: (e as Error).message.slice(0, 200) }); // YG-1184
+    const kalici = (e as { kalici?: boolean }).kalici === true || /geçersiz|invalid|unknown (user|number|recipient)|blacklist|kara liste|engellen/i.test((e as Error).message);
+    const d = kalici ? AZAMI_DENEME : g.deneme + 1;
+    if (d >= AZAMI_DENEME) {
+      await c.query(`UPDATE gonderim SET durum = 'Başarısız', deneme = $2, son_hata = $3, kok_neden = $4 WHERE kimlik = $1`, [g.kimlik, g.deneme + 1, `${kalici ? 'Kalıcı hata: ' : ''}${(e as Error).message}`.slice(0, 200), kokNeden(kalici)]);
+      const h = g.kullanici_ref ? (await c.query(`SELECT e_posta, cep_telefonu FROM kullanici_hesabi WHERE kimlik = $1`, [g.kullanici_ref])).rows[0] : null;
+      const alt = g.kanal === 'E-posta' ? (h?.cep_telefonu ? ['SMS', h.cep_telefonu] : null) : (h?.e_posta ? ['E-posta', h.e_posta] : null);
+      if (alt) await kuyruk(c, g.olay_anahtari + ':alternatif', g.kullanici_ref, alt[0], alt[1], g.konu, g.metin, g.oncelik, simdi);
+      else if (g.kullanici_ref) await c.query(`INSERT INTO bildirim (kullanici_ref, baslik, ozet) VALUES ($1,$2,$3)`, [g.kullanici_ref, 'İletişim Bilginizi Kontrol Ediniz', `"${g.konu}" bildirimi ulaştırılamadı.`]);
+      // YG-513: Kritik iletinin teslim edilememesi görünür kalır: Bilgi İşlem Uzmanına kanal doğrulama görevi, Bilgi İşlem Uzmanına eskalasyon.
+      if (g.oncelik === 'Kritik') {
+        const { kartAc } = await import('./is_motoru.js');
+        const rol = (await c.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Bilgi İşlem Uzmanı'`)).rows[0]?.kimlik as string | undefined;
+        const alici = g.kullanici_ref ? (await c.query(`SELECT ad_soyad FROM kullanici_hesabi WHERE kimlik = $1`, [g.kullanici_ref])).rows[0]?.ad_soyad : null;
+        const ozet = `${g.kanal} · ${alici ?? g.hedef} · "${g.konu}" · ${alt ? `${alt[0]} kanalından yeniden gönderiliyor` : 'alternatif kanal yok'}. Alıcının iletişim bilgisini doğrulayınız; gerekirse telefonla ulaşınız.`;
+        if (rol) await kartAc(c, { tur: 'Kritik Bildirim Teslim Hatası', kategori: 'gorev', baslik: `Kritik Bildirim Ulaştırılamadı · ${g.konu}`.slice(0, 200), ozet, oncelik: 'Kritik', sahipRol: rol, nesneTuru: 'Gönderim', nesneKimligi: g.kimlik, simdi });
+        const bimRol = (await c.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Bilgi İşlem Uzmanı'`)).rows[0]?.kimlik as string | undefined; const bim = bimRol ? await rolSahipleri(c, bimRol) : [];
+        await bildir(c, { olay: `kritik-teslim-hatasi:${g.kimlik}`, kullanicilar: bim, baslik: `Eskalasyon: Kritik Bildirim Ulaştırılamadı · ${g.konu}`.slice(0, 200), ozet, oncelik: 'Kritik' }, simdi);
+      }
+    } else await c.query(`UPDATE gonderim SET deneme = $2, son_hata = $3, plan_zamani = $4 WHERE kimlik = $1`, [g.kimlik, d, (e as Error).message.slice(0, 200), new Date(simdi.getTime() + SONRAKI_DAKIKA[d - 1]! * 60_000)]);
+  }
+  return false;
 }
 
 /**
