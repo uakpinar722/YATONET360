@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { birKez } from './bildirim.js';
+import { birKez, disKapilari, sigortaAdresiMi } from './bildirim.js';
 import { istekBaglami } from './denetim.js';
 import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
@@ -216,10 +216,20 @@ export function zamanlayiciYollari(s: FastifyInstance, b: Baglam) {
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
-      const e = (await c.query(`SELECT kanal, hedef, son_hata FROM gonderim WHERE kimlik = $1 AND durum = 'Başarısız' FOR UPDATE`, [id])).rows[0];
+      const e = (await c.query(`SELECT kanal, hedef, son_hata, olay_anahtari, konu, metin, ek_surumler FROM gonderim WHERE kimlik = $1 AND durum = 'Başarısız' FOR UPDATE`, [id])).rows[0];
       if (!e) { await c.query('ROLLBACK'); return y.code(409).send({ hata: 'Yalnız başarısız gönderim yeniden çalıştırılır.' }); }
       const yeni = g.hedef?.trim() || e.hedef;
       if (e.kanal === 'E-posta' ? !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(yeni) : !/^\+?[0-9 ()-]{10,20}$/.test(yeni)) { await c.query('ROLLBACK'); return y.code(400).send({ hata: 'Hedef adresi veya numarası geçersiz.' }); }
+      // DNT-189: hedef değişince dış iletinin kapıları (K-241 sigorta ikili teyidi, metin gizliliği, hassas görsel, hasar paylaşım onayı) yeni hedef için yeniden çalışır.
+      if (yeni !== e.hedef) {
+        const eposta = e.kanal === 'E-posta' ? yeni : null; const telefon = e.kanal === 'E-posta' ? null : yeni;
+        const engel = (await sigortaAdresiMi(c, eposta)) ? 'Sigorta şirketine ileti ikili teyitle gider; bu ileti yeni hedefe yeniden çalıştırılamaz.' : await disKapilari(c, { olay: e.olay_anahtari, eposta, telefon, konu: e.konu, metin: e.metin, ekler: e.ek_surumler });
+        if (engel) {
+          await c.query('ROLLBACK');
+          await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Gönderim Yeniden Çalıştırma Reddedildi', nesneTuru: 'Gönderim', nesneKimligi: id, yeni: { hedef: yeni }, gerekce: engel, sonuc: 'Başarısız', adres: i.ip, iliski: i.id });
+          return y.code(409).send({ hata: `Yeni hedefe gönderilemez: ${engel}` });
+        }
+      }
       await c.query(`INSERT INTO gonderim_yeniden_calistirma (gonderim_ref, yapan_ref, eski_hedef, yeni_hedef, eski_hata, kok_neden, gerekce) VALUES ($1,$2,$3,$4,$5,$6,$7)`, [id, o.kullanici, e.hedef, yeni, e.son_hata, g.kokNeden, g.gerekce.trim()]);
       await gonderimKayitGuncelle(c, { kimlik: esit(id) }, { hedef: yeni, kok_neden: g.kokNeden, durum: 'Bekliyor', deneme: 0, son_hata: null, plan_zamani: SIMDI });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Gönderim Yeniden Çalıştırıldı', nesneTuru: 'Gönderim', nesneKimligi: id, eski: { hedef: e.hedef }, yeni: { hedef: yeni }, gerekce: g.gerekce.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });

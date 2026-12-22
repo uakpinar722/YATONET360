@@ -6,7 +6,7 @@ import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ortamOku } from '../src/ayarlar.js';
 import type { Baglam } from '../src/kimlik.js';
-import { bildir, kaliciHata, kuyrukIsle, whatsappBelgeKuyrugaAl, whatsappKuyrugaAl } from '../src/bildirim.js';
+import { bildir, disGonder, kaliciHata, kuyrukIsle, whatsappBelgeKuyrugaAl, whatsappKuyrugaAl } from '../src/bildirim.js';
 import { numaraGuncellikIsle } from '../src/numara_dogrulama.js';
 import { metaWhatsappGondericisi, whatsappDurumIsle } from '../src/whatsapp_gonderici.js';
 import { ortamKur, type Ortam } from './yardimci.js';
@@ -315,5 +315,60 @@ describe('Bildirim kuyruğu denetimi (DNT-174…DNT-194)', () => {
     const s = sahte(); await kuyrukIsle(bag({ sms: s.g }), new Date(Date.now() + 7 * 86_400_000), 500);
     expect(s.l.filter((x) => x.metin.includes('Kış bakım'))).toHaveLength(0);
     expect((await o.sup.query(`SELECT durum, son_hata FROM gonderim WHERE olay_anahtari = $1`, [`pazarlama:${id}:${y.kimlik}:SMS`])).rows[0]).toEqual({ durum: 'Başarısız', son_hata: 'İzin geri alındı: ticari ileti onayı gönderim anında geçerli değil' });
+  });
+
+  const dosyaBelgesi = async (dosya: string, depo = 'yok/rapor') => {
+    const be = (await o.sup.query(`INSERT INTO belge (ad, belge_turu, bilgi_sinifi, bag_turu, bag_kimligi, kaynak_kanali, belge_tarihi, olusturan_ref) VALUES ($3,'Teknik Rapor','Gizli','Dosya',$1,'Sistem',(now() AT TIME ZONE 'Europe/Istanbul')::date,$2) RETURNING kimlik`, [dosya, o.K.ds, `Rapor ${randomUUID().slice(0, 8)}`])).rows[0].kimlik as string;
+    const sv = (await o.sup.query(`INSERT INTO belge_surum (belge_ref, surum_no, dosya_adi, uzanti, boyut, ozet_sha256, depo_anahtari, tarama_kaynagi, yukleyen_ref, durum, onay_zamani) VALUES ($1,1,'rapor.pdf','pdf',10,'x',$3,'Sistem',$2,'Yürürlükte',now()) RETURNING kimlik`, [be, o.K.ds, depo])).rows[0].kimlik as string;
+    return { be, sv };
+  };
+  const dosyaKur = async () => {
+    const d = await o.dosyaAc(); await o.ekipKur(d.kimlik); await o.sup.query(`UPDATE dosya SET dosya_sorumlusu_ref = $2 WHERE kimlik = $1`, [d.kimlik, o.K.ds]);
+    const eposta = (await o.sup.query(`SELECT eposta FROM dosya_tarafi WHERE dosya_ref = $1 AND aktif AND eposta IS NOT NULL AND taraf_rolu <> 'Sigorta Şirketi' LIMIT 1`, [d.kimlik])).rows[0].eposta as string;
+    return { d, eposta };
+  };
+
+  it('DNT-187: gizlilik kapısı dış iletiyi durdurunca denetim izine "Dış İleti Durduruldu" yazılır (hedef maskeli)', async () => {
+    const olay = `dnt187:${randomUUID()}`;
+    expect(await disGonder(o.db, { olay, eposta: 'kim@ornek.com', konu: 'Bilgi', metin: 'Bulgu LGM-2026-12-0001-B001 ayrıntısı ektedir.' })).toBe(false);
+    const iz = (await o.sup.query(`SELECT sonuc, gerekce, yeni_deger FROM denetim_izi WHERE eylem = 'Dış İleti Durduruldu' AND nesne_kimligi = $1`, [olay])).rows;
+    expect(iz).toHaveLength(1); expect(iz[0].sonuc).toBe('Başarısız'); expect(iz[0].gerekce).toBeTruthy();
+    expect(JSON.stringify(iz[0].yeni_deger)).not.toContain('kim@ornek.com');
+  });
+
+  it('DNT-189: başarısız ekli ileti, dosya tarafı olmayan yeni adrese yeniden çalıştırılamaz; dosya tarafına çalıştırılabilir', async () => {
+    const { d, eposta } = await dosyaKur(); const { sv } = await dosyaBelgesi(d.kimlik);
+    const g = (await o.sup.query(`INSERT INTO gonderim (olay_anahtari, kanal, hedef, konu, metin, durum, deneme, son_hata, kok_neden, ek_surumler, dosya_ref) VALUES ($1,'E-posta','yanlis@ornek.com','Rapor','Rapor ektedir.','Başarısız',3,'Kalıcı hata','Geçersiz veya engelli hedef',$2,$3) RETURNING kimlik`, [`dnt189:${randomUUID()}`, [sv], d.kimlik])).rows[0].kimlik;
+    const bim = await o.gir('bim');
+    const r = await o.ist('POST', `/api/gonderim/${g}/yeniden`, bim, { hedef: 'baska.kisi@ornek.com', kokNeden: 'Yanlış iletişim bilgisi', gerekce: 'Adres düzeltildi' });
+    expect(r.statusCode, r.body).toBe(409); expect(r.json().hata).toMatch(/paylaşım/);
+    expect((await o.sup.query(`SELECT durum, hedef FROM gonderim WHERE kimlik = $1`, [g])).rows[0]).toEqual({ durum: 'Başarısız', hedef: 'yanlis@ornek.com' });
+    expect((await o.sup.query(`SELECT count(*)::int n FROM denetim_izi WHERE eylem = 'Gönderim Yeniden Çalıştırma Reddedildi' AND nesne_kimligi = $1`, [g])).rows[0].n).toBe(1);
+    const t = await o.ist('POST', `/api/gonderim/${g}/yeniden`, bim, { hedef: eposta, kokNeden: 'Yanlış iletişim bilgisi', gerekce: 'Dosya tarafının adresi' });
+    expect(t.statusCode, t.body).toBe(200);
+  });
+
+  it('DNT-193: bekleme sırasında imha edilen ya da kritik depodaki ek gönderim anında iletiyi durdurur; Dosya Sorumlusu haberdar olur', async () => {
+    await temizle();
+    const { d, eposta } = await dosyaKur(); const a = await dosyaBelgesi(d.kimlik); const k = await dosyaBelgesi(d.kimlik, 'kritik/x');
+    const ins = async (sv: string) => (await o.sup.query(`INSERT INTO gonderim (olay_anahtari, kanal, hedef, konu, metin, ek_surumler, dosya_ref) VALUES ($1,'E-posta',$2,'Rapor','Rapor ektedir.',$3,$4) RETURNING kimlik`, [`dnt193:${randomUUID()}`, eposta, [sv], d.kimlik])).rows[0].kimlik as string;
+    const g1 = await ins(a.sv); const g2 = await ins(k.sv);
+    await o.sup.query(`UPDATE belge SET imha_zamani = now() WHERE kimlik = $1`, [a.be]);
+    const p = sahte(); await kuyrukIsle(bag({ eposta: p.g }), new Date(Date.now() + 60_000), 500);
+    expect(p.l.filter((x) => x.hedef === eposta)).toHaveLength(0);
+    const l = (await o.sup.query(`SELECT kimlik, durum, son_hata FROM gonderim WHERE kimlik = ANY($1::uuid[])`, [[g1, g2]])).rows;
+    expect(l.map((x) => x.durum)).toEqual(['Başarısız', 'Başarısız']);
+    expect(l.find((x) => x.kimlik === g1).son_hata).toMatch(/imha/); expect(l.find((x) => x.kimlik === g2).son_hata).toMatch(/kritik/);
+    expect((await o.sup.query(`SELECT count(*)::int n FROM bildirim WHERE kullanici_ref = $1 AND olay_anahtari = ANY($2::text[])`, [o.K.ds, [`ek-durduruldu:${g1}`, `ek-durduruldu:${g2}`]])).rows[0].n).toBe(2);
+  });
+
+  it('DNT-194: ek listesi iletiyle aynı komutta yazılır; var olan (gönderilmiş) kaydın eki sonradan değişmez', async () => {
+    const { d, eposta } = await dosyaKur(); const a = await dosyaBelgesi(d.kimlik); const b2 = await dosyaBelgesi(d.kimlik);
+    const olay = `dnt194:${randomUUID()}`;
+    expect(await disGonder(o.db, { olay, eposta, konu: 'Rapor', metin: 'Rapor ektedir.', acil: true, ekler: [a.sv] })).toBe(true);
+    expect((await o.sup.query(`SELECT ek_surumler FROM gonderim WHERE olay_anahtari = $1`, [olay])).rows[0].ek_surumler).toEqual([a.sv]);
+    await o.sup.query(`UPDATE gonderim SET durum = 'Gönderildi' WHERE olay_anahtari = $1`, [olay]);
+    await disGonder(o.db, { olay, eposta, konu: 'Rapor', metin: 'Rapor ektedir.', acil: true, ekler: [b2.sv] });
+    expect((await o.sup.query(`SELECT ek_surumler FROM gonderim WHERE olay_anahtari = $1`, [olay])).rows[0].ek_surumler).toEqual([a.sv]);
   });
 });
