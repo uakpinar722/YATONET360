@@ -8,7 +8,7 @@ import { rolSahipleri } from './makam.js';
 import type { Pool, PoolClient } from 'pg';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 
-/** YG-600, YG-626: metin kütüphanesinin sahibi BT ve Firma Yönetimi Direktörlüğü; anlamı etkileyen değişiklik yeni sürümle ve Genel Müdür Yardımcısı onayıyla yayımlanır, CEO bilgilendirilir (CEO 12.11.2026). */
+/** YG-600, YG-626: metin kütüphanesinin sahibi Ticari İşler Direktörü, firma, sicil ve paydaş metinlerinde Strateji ve Paydaş İlişkileri Direktörü (YG-3131, 0657); anlamı etkileyen değişiklik yeni sürümle ve Genel Müdür Yardımcısı onayıyla yayımlanır, CEO bilgilendirilir (CEO 12.11.2026). */
 const ONAY = 'Genel Müdür Yardımcısı';
 const SAHIP = 'Ticari İşler Direktörü';
 const DUZENLER = [SAHIP, 'Müşteri ve Paydaş Gelişim Uzmanı'];

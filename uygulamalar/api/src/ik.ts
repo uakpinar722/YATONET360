@@ -224,7 +224,7 @@ export function ikYollari(s: FastifyInstance, b: Baglam) {
     for (const x of l) { const bk = x.izin_turu === 'Yıllık' ? await izinBakiyesi(b.db, x.personel_ref, Number(String(x.baslangic).slice(0, 4)), x.baslangic) : null; x.kalan_bakiye = bk ? bk.hak - bk.kullanilan : null; delete x.personel_ref; }
     return l;
   });
-  // YK-1: ikm (İK Müdürü: damga oranı, kıdem tavanı, kurul kararı) ve hud (derhal kapatma) bayrakları kayıt uçlarının rol denetimiyle aynıdır.
+  // YK-1: ikm (İnsan Kaynakları Uzmanı: damga oranı, kıdem tavanı, kurul kararı) ve hud (derhal kapatma) bayrakları kayıt uçlarının rol denetimiyle aynıdır.
   s.get('/ik/yetki', oturumlu, async (i) => ({ ik: await ikMi(i.oturum!.kullanici), isg: await rolVar(i.oturum!.kullanici, [ISG]), tid: await rolVar(i.oturum!.kullanici, [TID]), ikm: await rolVar(i.oturum!.kullanici, [IKM]), hud: await rolVar(i.oturum!.kullanici, [HUD]) }));
   s.get('/ik/personel', oturumlu, async (i, y) => {
     if (!(await ikMi(i.oturum!.kullanici))) return y.code(403).send({ hata: 'Personel kayıtlarını İnsan Kaynakları görür.' });
@@ -387,7 +387,7 @@ export function ikYollari(s: FastifyInstance, b: Baglam) {
   });
   s.get('/disiplin', oturumlu, async (i, y) => { // Yönetmelik 16.1: yalnız yetkili roller.
     if (!(await rolVar(i.oturum!.kullanici, [...IK, HUD, GMY]))) return y.code(403).send({ hata: 'Disiplin kayıtlarına yalnız yetkili roller erişir.' });
-    // YK-1: kararVerir, POST /disiplin/:id/karar denetimiyle aynıdır (Fesihte CEO, diğerinde İK Müdürü; kendi kaydına karar verilmez). Personel kimliği ekrana gönderilmez.
+    // YK-1: kararVerir, POST /disiplin/:id/karar denetimiyle aynıdır (Fesihte CEO, diğerinde İnsan Kaynakları Uzmanı; kendi kaydına karar verilmez). Personel kimliği ekrana gönderilmez.
     const k = i.oturum!.kullanici; const ceo = await rolVar(k, ['CEO']); const ikm = await rolVar(k, [IKM]);
     return (await b.db.query(`SELECT d.kimlik, h.ad_soyad, d.olay_tarihi::text, d.konu, d.kademe, d.savunma_son::text, d.savunma, d.karar, d.karar_tarihi::text, d.itiraz, d.itiraz_sonucu, d.personel_ref FROM disiplin_kaydi d JOIN kullanici_hesabi h ON h.kimlik = d.personel_ref ORDER BY d.zaman DESC LIMIT 200`)).rows
       .map(({ personel_ref, ...d }) => ({ ...d, kararVerir: (d.kademe === 'Fesih' ? ceo : ikm) && personel_ref !== k }));
@@ -410,7 +410,7 @@ export function ikYollari(s: FastifyInstance, b: Baglam) {
     const d = (await b.db.query(`SELECT * FROM disiplin_kaydi WHERE kimlik = $1`, [id])).rows[0];
     if (!d) return yok(y);
     if (d.kademe === 'Fesih' ? !(await rolVar(o.kullanici, ['CEO'])) : !(await rolVar(o.kullanici, [IKM]))) return y.code(403).send({ hata: d.kademe === 'Fesih' ? 'Fesih kararını CEO verir.' : 'Kurul kararını İnsan Kaynakları Uzmanı kaydeder.' });
-    if (d.personel_ref === o.kullanici) return y.code(403).send({ hata: 'Görev ayrılığı gereği kendi disiplin kaydınıza karar veremezsiniz.' }); // DNT-31 (ikiz görevde İK Müdürü)
+    if (d.personel_ref === o.kullanici) return y.code(403).send({ hata: 'Görev ayrılığı gereği kendi disiplin kaydınıza karar veremezsiniz.' }); // DNT-31 (ikiz görevde İnsan Kaynakları Uzmanı)
     if (d.karar) return y.code(409).send({ hata: 'Karar kaydedilmiştir.' });
     if (!g.karar?.trim()) return y.code(400).send({ hata: 'Kararı yazmanızı rica ederiz.' });
     if (!d.savunma && new Date(d.savunma_son) >= new Date(istanbulBugun())) return y.code(409).send({ hata: 'Karar, savunma alındıktan veya savunma süresi dolduktan sonra kaydedilir.' });

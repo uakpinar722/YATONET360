@@ -197,3 +197,20 @@ describe('DNT-202: ders, senaryo, yardım ve açıklama metinlerinde rol tekrar�
   });
 });
 
+describe('DNT-206: kodda R01 kalıntısı (davranış değişmez)', () => {
+  const kod = (d: string, l: string[] = []) => { for (const f of readdirSync(d)) { const y = join(d, f); if (statSync(y).isDirectory()) kod(y, l); else if (/\.(ts|tsx)$/.test(f)) l.push(y); } return l; };
+  const dosyalar = () => [...kod(join(KOK, 'uygulamalar', 'api', 'src')), ...kod(join(KOK, 'uygulamalar', 'web', 'src'))];
+  it("R01'de olmayan kademe ('Müdür Yardımcısı') ve var olmayan rol adı değer olarak kullanılmaz; aynı rol bir listede iki kez geçmez", () => {
+    const bulgu: string[] = [];
+    for (const f of dosyalar()) {
+      const s = readFileSync(f, 'utf8');
+      for (const m of s.matchAll(/'(Müdür Yardımcısı|Müşteri ve Paydaş İlişkileri Uzmanı)'/g)) bulgu.push(`${f.slice(KOK.length)}: ${m[1]}`);
+      for (const m of s.matchAll(/IN \(('[^']+')(?:, ('[^']+'))+\)/g)) { const l = m[0].slice(4, -1).split(', '); if (new Set(l).size !== l.length) bulgu.push(`${f.slice(KOK.length)}: ${m[0]}`); }
+    }
+    expect(bulgu).toEqual([]);
+  });
+  it('açıklama satırlarında kapalı "BT ve Firma Yönetimi" ve "İK Müdürü/Sorumlusu" adları geçmez', () => {
+    const bulgu = dosyalar().flatMap((f) => (readFileSync(f, 'utf8').match(/BT ve Firma Yönetimi|Bilgi Teknolojileri ve Firma Yönetimi|İK Müdürü|İK Sorumlusu/g) ?? []).map((m) => `${f.slice(KOK.length)}: ${m}`));
+    expect(bulgu).toEqual([]);
+  });
+});

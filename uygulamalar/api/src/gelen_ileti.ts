@@ -228,7 +228,7 @@ export async function medyaIndir(c: PoolClient, i: { kimlik: string; medya_kimli
 async function iletiYetkisi(db: Db, kullanici: string, ileti: { kullanici_ref: string | null; onerilen_dosyalar: string[] }): Promise<boolean> {
   if (ileti.kullanici_ref === kullanici) return true;
   for (const d of ileti.onerilen_dosyalar ?? []) if (await dosyaErisimi(db, kullanici, d)) return true;
-  return (await db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi IN ('Dosya Sorumlusu', 'Operasyon Müdürü', 'Operasyon Müdürü', 'Operasyon Müdürü') LIMIT 1`, [kullanici])).rowCount! > 0;
+  return (await db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi IN ('Dosya Sorumlusu', 'Operasyon Müdürü') LIMIT 1`, [kullanici])).rowCount! > 0;
 }
 
 export function gelenIletiYollari(s: FastifyInstance, b: Baglam) {

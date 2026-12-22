@@ -102,7 +102,7 @@ export function tamOturumGerekli(b: Baglam, adimSerbest = false) {
 /** YG-1157: deneme sınırı aşımı ve hesap bekletmesi güvenlik ekibine (Bilgi İşlem Uzmanı) bildirilir; aynı olay bir kez bildirilir. */
 export async function guvenlikEkibineBildir(db: Pool, olay: string, baslik: string, ozet: string) {
   const { bildir } = await import('./bildirim.js');
-  const kisiler = (await db.query(`SELECT DISTINCT a.kullanici_ref FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.atama_durumu = 'Aktif' AND r.rol_adi IN ('Bilgi İşlem Uzmanı', 'Bilgi İşlem Uzmanı')`)).rows.map((r) => r.kullanici_ref as string);
+  const kisiler = (await db.query(`SELECT DISTINCT a.kullanici_ref FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.atama_durumu = 'Aktif' AND r.rol_adi IN ('Bilgi İşlem Uzmanı')`)).rows.map((r) => r.kullanici_ref as string);
   if (kisiler.length) await bildir(db, { olay, kullanicilar: kisiler, baslik, ozet, oncelik: 'Yüksek' });
 }
 /**

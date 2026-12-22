@@ -199,7 +199,7 @@ export async function caymaSureIsle(db: Pool): Promise<number> {
 belgeBagiKaydet('İzin', async (db, k, id) => {
   const t = (await db.query(`SELECT personel_ref FROM izin_talebi WHERE kimlik::text = $1`, [id])).rows[0]; if (!t) return 'yok';
   if (t.personel_ref === k) return 'tamam';
-  return (await db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi IN ('İnsan Kaynakları Uzmanı', 'İnsan Kaynakları Uzmanı') LIMIT 1`, [k])).rowCount ? 'tamam' : 'yetkisiz';
+  return (await db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = 'İnsan Kaynakları Uzmanı' LIMIT 1`, [k])).rowCount ? 'tamam' : 'yetkisiz';
 });
 
 /** YG-051, YG-052: Saha Koordinatörü talebinin ve geri çekmenin kararı. Atama onaylanınca Teknik Müdüre atama işi düşer; geri çekme onaylanınca atama devir notuyla biter. */

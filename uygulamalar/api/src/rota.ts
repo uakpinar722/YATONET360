@@ -52,7 +52,7 @@ const gunGecerli = (x: unknown) => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$
 export function rotaYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const tarifeYetkili = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi IN ('İdari İşler Uzmanı', 'İdari İşler Uzmanı') LIMIT 1`, [k])).rowCount);
+  const tarifeYetkili = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi IN ('İdari İşler Uzmanı') LIMIT 1`, [k])).rowCount);
 
   // Rota: seçilen yerler sırayla (çıkış, ara duraklar, varış); hizmet tanımlı değilse km elle girilir.
   s.post('/rota/hesapla', oturumlu, async (i, y) => {

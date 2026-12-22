@@ -242,14 +242,14 @@ export function zamanlayiciYollari(s: FastifyInstance, b: Baglam) {
     } finally { c.release(); }
   });
   s.get('/zamanlanmis-isler', oturumlu, async (i, y) => {
-    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi IN ('Bilgi İşlem Uzmanı', 'Bilgi İşlem Uzmanı')`, [i.oturum!.kullanici])).rowCount) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
+    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi IN ('Bilgi İşlem Uzmanı')`, [i.oturum!.kullanici])).rowCount) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
     return (await b.db.query(`SELECT ad, etki, periyot_sn, son_baslangic, son_bitis, son_sure_ms, son_hata, hata_sayisi, cakisma_sayisi, son_cakisma,
         (son_bitis IS NULL OR son_bitis < now() - make_interval(secs => periyot_sn * $1)) AND son_baslangic < now() - make_interval(secs => periyot_sn * $1) gecikti
       FROM zamanlanmis_is_durumu ORDER BY ad`, [GECIKME_KAT])).rows;
   });
   // YG-1354: son arka plan işleri (sürenler önce).
   s.get('/arka-plan-isleri', oturumlu, async (i, y) => {
-    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi IN ('Bilgi İşlem Uzmanı', 'Bilgi İşlem Uzmanı')`, [i.oturum!.kullanici])).rowCount) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
+    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi IN ('Bilgi İşlem Uzmanı')`, [i.oturum!.kullanici])).rowCount) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
     return (await b.db.query(`SELECT a.kimlik, a.tur, a.kaynak, h.ad_soyad baslatan, a.baslangic, a.bitis, a.deneme, a.sonuc, a.etkilenen_kayit, a.hata, a.iliski_kimligi FROM arka_plan_isi a LEFT JOIN kullanici_hesabi h ON h.kimlik = a.baslatan_ref ORDER BY a.sonuc <> 'Sürüyor', a.baslangic DESC LIMIT 100`)).rows;
   });
 }

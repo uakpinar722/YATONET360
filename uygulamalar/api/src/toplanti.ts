@@ -13,7 +13,7 @@ import { istanbulBugun } from './yat.js';
 
 type Db = Pool | PoolClient;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const SIRA: Record<string, number> = { CEO: 9, 'Genel Müdür Yardımcısı': 8, Direktör: 7, Müdür: 6, 'Müdür Yardımcısı': 5, Yönetici: 4 };
+const SIRA: Record<string, number> = { CEO: 9, 'Genel Müdür Yardımcısı': 8, Direktör: 7, Müdür: 6 }; // DNT-206: R01'de Müdür Yardımcısı ve Yönetici kademesi yoktur
 const KATILIM = ['Zorunlu', 'İsteğe Bağlı', 'Yalnız Bilgi'];
 const HATIRLATMA: [string, number][] = [['24 Saat', 1440], ['1 Saat', 60], ['15 Dakika', 15]];
 const VEKIL_SON_DK = 60;

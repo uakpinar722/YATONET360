@@ -218,8 +218,8 @@ export function acilYollari(s: FastifyInstance, b: Baglam) {
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   const islem = async <T>(f: (c: PoolClient) => Promise<T>) => { const c = await b.db.connect(); try { await c.query('BEGIN'); const r = await f(c); await c.query('COMMIT'); return r; } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); } };
 
-  // YG-244: çizelgeyi Operasyon Müdürü hazırlar, Operasyon Müdürü onaylar; en az 10 gün önce yayımlanır, ay başına tek yürürlükte.
-  // YG-241, NBT-1: adaylar katmanın rol sahipleridir; Operasyon Müdürü nöbeti Operasyon Müdürü, Teknik Müdür nöbeti Teknik Müdür ve Teknik Müdürdür.
+  // YG-244: çizelgeyi Operasyon Müdürü hazırlar ve yayımlar (nobet.hazirla); en az 10 gün önce yayımlanır, ay başına tek yürürlükte.
+  // YG-241, NBT-1: adaylar katmanın rol sahipleridir; Operasyon Müdürü nöbeti Operasyon Müdürleri, Teknik Müdür nöbeti Teknik Müdürlerdir.
   const KATMAN_ROL: Record<string, string[]> = { 'Dosya Sorumlusu': ['Dosya Sorumlusu'], 'Teknik Uzman': ['Teknik Uzman'], 'Operasyon Müdürü': ['Operasyon Müdürü'], 'Teknik Müdür': ['Teknik Müdür'], 'BT': ['Ticari İşler Direktörü', 'Bilgi İşlem Uzmanı'] }; // YG-279
   const katmanAdaylari = async () => (await b.db.query(`SELECT u.kimlik, u.ad_soyad, array_agg(DISTINCT k.katman) katmanlar FROM kullanici_hesabi u JOIN rol_atamasi a ON a.kullanici_ref = u.kimlik AND a.atama_durumu = 'Aktif' JOIN rol r ON r.kimlik = a.rol_ref JOIN jsonb_each($1::jsonb) k(katman, roller) ON r.rol_adi IN (SELECT jsonb_array_elements_text(k.roller)) WHERE u.kullanici_grubu = 'LGM İç Rolü' GROUP BY u.kimlik, u.ad_soyad ORDER BY u.ad_soyad`, [JSON.stringify(KATMAN_ROL)])).rows as { kimlik: string; ad_soyad: string; katmanlar: string[] }[];
   s.get('/nobet/adaylar', { preHandler: izinGerekli(b, 'nobet.hazirla') }, async () => katmanAdaylari());

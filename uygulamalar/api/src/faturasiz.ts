@@ -80,7 +80,7 @@ export function faturasizYollari(s: FastifyInstance, b: Baglam) {
   /** Ticari ve mali roller: faturasız işlerde gönderilen fatura düzenleme bildirimleri. */
   s.get('/faturasiz-is', { preHandler: tamOturumGerekli(b) }, async (i, y) => {
     const o = i.oturum!;
-    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi IN ('Muhasebe ve Finans Uzmanı', 'Ticari İşler Direktörü', 'Genel Müdür Yardımcısı', 'CEO', 'Muhasebe ve Finans Uzmanı') LIMIT 1`, [o.kullanici])).rowCount) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
+    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi IN ('Muhasebe ve Finans Uzmanı', 'Ticari İşler Direktörü', 'Genel Müdür Yardımcısı', 'CEO') LIMIT 1`, [o.kullanici])).rowCount) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
     return (await b.db.query(`SELECT x.kaynak_turu, coalesce(e.is_emri_no, s.siparis_no) no, d.dosya_no, x.neden, x.esas_tarih::text, x.kur::float8, x.kur_tarihi::text, x.tutar_eur::float8, x.zaman
       FROM faturasiz_is_bildirimi x JOIN dosya d ON d.kimlik = x.dosya_ref LEFT JOIN is_emri e ON x.kaynak_turu = 'İş Emri' AND e.kimlik = x.kaynak_ref LEFT JOIN tedarik_siparisi s ON x.kaynak_turu = 'Sipariş' AND s.kimlik = x.kaynak_ref ORDER BY x.zaman DESC LIMIT 200`)).rows;
   });

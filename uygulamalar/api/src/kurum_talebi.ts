@@ -21,7 +21,7 @@ const TUR = 'Kurumsal İletişim Talebi'; const YON = 'Kurumsal Talep Görüşme
 const MPM = 'Müşteri ve Paydaş Gelişim Uzmanı'; const MPM_TURLERI = ['Sigorta Şirketi', 'Sigorta Brokeri', 'Sigorta Acentesi', 'Kurumsal Müşteri']; // A53-S1
 
 /**
- * YG-1556: "Hesap Oluştur" kurumsal iletişim talebi Paydaş Yönetimi Uzmanına görev, BT ve Firma Yönetimi Direktörüne bilgi olarak düşer;
+ * YG-1556: "Hesap Oluştur" kurumsal iletişim talebi Paydaş Yönetimi Uzmanına görev, Strateji ve Paydaş İlişkileri Direktörüne bilgi olarak düşer;
  * Müdür ilgili birime yönlendirir; hesap görüşmeden sonra ilgili birimin davetiyle açılır, talepten kendiliğinden hesap açılmaz.
  */
 export function kurumTalebiYollari(s: FastifyInstance, b: Baglam) {

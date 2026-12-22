@@ -22,7 +22,7 @@ export interface YedekAyari { veritabani: string; superParola: string; anahtar: 
 const anahtarAl = (a: string) => createHash('sha256').update(`${a}:yedek`).digest();
 const SY = 'Bilgi İşlem Uzmanı'; const BIM = 'Bilgi İşlem Uzmanı';
 
-/** YG-1278: tam geri yükleme testi ve felaket tatbikatı sonucunun son kabulünü BT ve Firma Yönetimi Direktörü verir. */
+/** YG-1278: tam geri yükleme testi ve felaket tatbikatı sonucunun son kabulünü Ticari İşler Direktörü verir. */
 kapanisKaydet('Geri Yükleme Testi Sonucu', async (c, k, karar) => {
   if (karar !== 'Onayla' && karar !== 'Reddet') return;
   await c.query(`UPDATE geri_yukleme_testi SET kabul = $2, kabul_zamani = now() WHERE kimlik = $1 AND kabul = 'Onay Bekliyor'`, [k.nesne_kimligi, karar === 'Onayla' ? 'Kabul Edildi' : 'Reddedildi']);

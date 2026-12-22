@@ -52,7 +52,7 @@ kapanisKaydet('Kurum Bilgi Değişikliği', async (c, k, karar) => {
   await bildir(c, { olay: `kurum-bilgi:${t.kimlik}`, kullanicilar: [t.talep_eden_ref], baslik: 'Bilgi Değişikliği Talebi', ozet: karar === 'Onayla' ? 'Talebiniz işlendi.' : 'Talebiniz kabul edilmedi.' });
 });
 
-// K-178: itirazı BT ve Firma Yönetimi Direktörü karara bağlar; kabulde başvuru yeniden incelemeye döner.
+// K-178: itirazı Genel Müdür Yardımcısı karara bağlar (R01: kabul kararını Strateji ve Paydaş İlişkileri Direktörü verir); kabulde başvuru yeniden incelemeye döner.
 kapanisKaydet('Firma Kabul İtirazı', async (c, k, karar) => {
   if (!['Onayla', 'Reddet', 'Gerekçeyle İade Et'].includes(karar)) return; // ara kademe geçişi kaydı değiştirmez
   const t = (await c.query(`SELECT * FROM kurum_kabul_itirazi WHERE kimlik = $1 AND durum = 'İncelemede'`, [k.nesne_kimligi])).rows[0];

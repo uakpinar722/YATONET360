@@ -321,7 +321,7 @@ async function bildirGizlilikDurdurma(db: Db, olay: string, neden: string, h: { 
 export async function smsKesintisiBildir(db: Db): Promise<void> {
   const saat = new Date().toISOString().slice(0, 13);
   if (!(await birKez(db, 'sms_kesinti', saat))) return;
-  await bildir(db, { olay: `sms-kesinti:${saat}`, kullanicilar: (await db.query(`SELECT a.kullanici_ref FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.atama_durumu = 'Aktif' AND x.rol_adi IN ('Bilgi İşlem Uzmanı', 'Bilgi İşlem Uzmanı', 'Ticari İşler Direktörü')`)).rows.map((r) => r.kullanici_ref as string), baslik: '⚠ SMS Gönderilemiyor', ozet: 'SMS sağlayıcısı hata veriyor; kodlar e-postayla gönderiliyor.', oncelik: 'Kritik', eposta: true });
+  await bildir(db, { olay: `sms-kesinti:${saat}`, kullanicilar: (await db.query(`SELECT a.kullanici_ref FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.atama_durumu = 'Aktif' AND x.rol_adi IN ('Bilgi İşlem Uzmanı', 'Ticari İşler Direktörü')`)).rows.map((r) => r.kullanici_ref as string), baslik: '⚠ SMS Gönderilemiyor', ozet: 'SMS sağlayıcısı hata veriyor; kodlar e-postayla gönderiliyor.', oncelik: 'Kritik', eposta: true });
 }
 
 /** V-258: giriş kodu SMS'le gider; SMS hata verirse kayıtlı e-postaya gider. İkisi de yoksa null. */

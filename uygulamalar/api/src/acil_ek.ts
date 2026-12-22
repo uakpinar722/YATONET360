@@ -90,7 +90,7 @@ export const ACILIYET = `CASE m.olay_turu WHEN 'Can Güvenliği' THEN 1 WHEN 'Ki
 async function donemIlan(c: Db, g: { bolge: string; olay: string; ilanEden: string; oneren: string }, webAdresi: string) {
   const d = (await c.query(`INSERT INTO olaganustu_donem (ilan_eden, sebep, bolge, olay) VALUES ($1,$2,$3,$4) RETURNING kimlik, baslangic`, [g.ilanEden, `${g.bolge} · ${g.olay}`, g.bolge, g.olay])).rows[0];
   await donemBildir(c, d.kimlik, g.bolge, { olay: g.olay, tarih: gunAy(d.baslangic) }, 'bas', g.oneren, webAdresi);
-  // YG-1542: web sitesi duyuru şeridi GMY onayıyla BT ve Firma Yönetimince yayımlanır.
+  // YG-1542: web sitesi duyuru şeridi GMY onayıyla Ticari İşler Direktörlüğünce yayımlanır.
   const serit = await metinGetir(c, 'BLD-98', 'tr', { 'Bölge': g.bolge, Region: g.bolge, telefon: (await destekHatti(c)) ?? '[telefon]', phone: (await destekHatti(c)) ?? '[phone]' }); // MTN-2, CEO 18.11.2026
   await (await import('./serit.js')).seritTalebiAc(c, { tur: 'Olağanüstü Olay', metinTr: serit, baslangic: d.baslangic, talepEden: g.oneren, olaganustu: d.kimlik }); // YG-1542: GMY onayı ve yayın kaydı
   return d.kimlik as string;

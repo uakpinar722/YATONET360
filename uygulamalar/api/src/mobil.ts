@@ -58,7 +58,7 @@ const pazarlamaGeriAl = (db: Db, kisi: string, kanal: string, nereden: string) =
 // YG-1561: yat sahibi adına işlem yapan kullanıcı belgesini kendi kaydına yükler.
 belgeBagiKaydet('Yat Yetkilisi', async (db, k, id) => { if (!(await db.query(`SELECT 1 FROM yat_yetkilisi_kaydi WHERE kullanici_ref = $1`, [id])).rowCount) return 'yok'; return k === id ? 'tamam' : 'yetkisiz'; });
 // Ayrılış: istifa dilekçesini İnsan Kaynakları ekler.
-belgeBagiKaydet('Personel', async (db, k, id) => { if (!(await db.query(`SELECT 1 FROM personel_karti WHERE kullanici_ref = $1`, [id])).rowCount) return 'yok'; return (await db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi IN ('İnsan Kaynakları Uzmanı', 'İnsan Kaynakları Uzmanı') LIMIT 1`, [k])).rowCount ? 'tamam' : 'yetkisiz'; });
+belgeBagiKaydet('Personel', async (db, k, id) => { if (!(await db.query(`SELECT 1 FROM personel_karti WHERE kullanici_ref = $1`, [id])).rowCount) return 'yok'; return (await db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'İnsan Kaynakları Uzmanı' LIMIT 1`, [k])).rowCount ? 'tamam' : 'yetkisiz'; });
 
 export function mobilYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };

@@ -231,7 +231,7 @@ export async function firmaKapsamaRaporu(db: Db, aday = false) {
   return (await db.query(`SELECT y.ana_brans, y.kapsama, coalesce(y.bolge, '-') AS bolge, count(DISTINCT u.kimlik) FILTER (WHERE u.kayit_asamasi = ANY($1) AND ($2 OR (u.ag_statusu = 'Aktif' AND y.durum = 'Aktif')))::int AS firma FROM brans_yetkinligi y JOIN kurulus u ON u.kimlik = y.kurulus_ref WHERE 'Çözüm Ortağı' = ANY(u.kayit_rolleri) GROUP BY 1, 2, 3 ORDER BY 1, 2, 3`, [asama, aday])).rows as { ana_brans: string; kapsama: string; bolge: string; firma: number }[];
 }
 
-/** YG-1660: her ayın ilk çalışmasında kapsama raporu BT ve Firma Yönetimi Direktörüne, aday firma kapsama raporu GMY'ye bildirilir. */
+/** YG-1660: her ayın ilk çalışmasında kapsama raporu Strateji ve Paydaş İlişkileri Direktörüne, aday firma kapsama raporu GMY'ye bildirilir. */
 export async function kapsamaRaporIsle(db: Pool, simdi = new Date()): Promise<number> {
   const ay = istanbulBugun(simdi).slice(0, 7);
   if (!(await birKez(db, 'firma_kapsama_raporu', ay))) return 0;

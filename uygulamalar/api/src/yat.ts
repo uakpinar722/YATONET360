@@ -89,7 +89,7 @@ export async function yatBulVeyaAc(c: Db, g: YatGirdisi, kullanici: string): Pro
   const md = g.markaDiger?.trim(); const mo = g.modelDiger?.trim();
   if (!mm && md && mo && !/^bilinmiyor$/i.test(md) && !/^bilinmiyor$/i.test(mo) && !(await c.query(`SELECT 1 FROM is_karti WHERE tur = 'Marka Model Onayı' AND durum = 'Bekliyor' AND lower(ozet) = lower($1)`, [`${md} / ${mo}`])).rowCount) {
     const { kartAc } = await import('./is_motoru.js');
-    // YG-1528: Teknik Müdür teknik bilgiler için görüş verir (Onaya Gönder), BT ve Firma Yönetimi Direktörü ana veriye eklemeyi onaylar.
+    // YG-1528: Teknik Müdür teknik bilgiler için görüş verir (Onaya Gönder), Ticari İşler Direktörü ana veriye eklemeyi onaylar.
     const rol = (await c.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Teknik Müdür'`)).rows[0]?.kimlik as string | undefined;
     const btd = (await c.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Ticari İşler Direktörü'`)).rows[0]?.kimlik as string | undefined;
     if (rol) await kartAc(c, { tur: 'Marka Model Onayı', baslik: `Marka–Model Listesine Ekleme · ${md} ${mo}`, ozet: `${md} / ${mo}`, hazirlayan: kullanici, zincir: btd ? [rol, btd] : [rol], nesneTuru: 'Yat', nesneKimligi: rows[0].kimlik });

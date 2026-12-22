@@ -13,15 +13,11 @@ import { ceoGirisEngeli, ceoMu, kayitSahibi } from './ceo_kurali.js';
 
 const IHTIYAC = 'İdari Talep'; const SIPARIS = 'İdari Sipariş'; const SORUMLU = 'İdari İşler Uzmanı';
 
-/** YG-1619: personelin ilk amiri (varsa birim Müdür Yardımcısı) ve son karar makamı; Risk Uzmanında Müdür hem ilk amir hem son makamdır (YG-1683). */
+/** YG-1619: personelin karar makamı (onayMakami). DNT-206: R01'de Müdür Yardımcısı kademesi olmadığından ayrı ilk amir adımı yoktur. */
 export async function ihtiyacZinciri(c: PoolClient, kullanici: string): Promise<string[]> {
   const r = (await c.query(`SELECT x.kimlik, x.kademe, x.rol_sahibi_birim birim FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' ORDER BY (a.atama_turu <> 'Asıl'), (a.rol_ref IN (SELECT kimlik FROM rol WHERE rol_adi = 'Risk Uzmanı')), a.baslangic_tarihi LIMIT 1 /* YG-1690: ikiz görev asıl rol değildir */`, [kullanici])).rows[0];
   if (!r) throw Object.assign(new Error('Aktif rol bulunamadı.'), { statusCode: 409 });
   const son = await onayMakami(c, r.kimlik); const z: string[] = [];
-  if (!['Müdür', 'Müdür Yardımcısı', 'Direktör'].includes(r.kademe)) {
-    const my = (await c.query(`SELECT kimlik FROM rol WHERE rol_sahibi_birim = $1 AND kademe = 'Müdür Yardımcısı' AND rol_durumu = 'Aktif' LIMIT 1`, [r.birim])).rows[0]?.kimlik as string | undefined;
-    if (my && my !== son && (await rolSahipleri(c, my)).length) z.push(my);
-  }
   z.push(son);
   return z;
 }

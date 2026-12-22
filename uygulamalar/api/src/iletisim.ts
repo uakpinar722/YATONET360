@@ -51,7 +51,7 @@ export function iletisimYollari(s: FastifyInstance, b: Baglam) {
   // YG-560, YG-561: LGM içi duyuruyu Müdür ve üstü doğrudan yayımlar; dış kapsamda bir üst kademe onaylar; CEO onaysızdır.
   // SNR-K1 (CEO 21.12.2026, R01 dersleri): Uzman duyuru taslağını hazırlayıp onaya gönderir; her kapsamda bağlı olduğu Direktör onaylayınca yayımlanır.
   // SNR-K4 (CEO 22.12.2026): Uzmanın dış kullanıcıları kapsayan (Dış, Tümü) duyurusu sırayla iki onaydan geçer: önce birim Direktörü, sonra Genel Müdür Yardımcısı. LGM içi Uzman duyurusu yalnız Direktör onayıdır.
-  // YG-1413, YG-1141: güncelleme sürüm kaydıyla birlikte sürüm notu olarak Duyuru'da yayımlanır (tüm kullanıcılar); acil platform değişikliği sonradan BT ve Firma Yönetimi Direktörü onayına sunulur.
+  // YG-1413, YG-1141: güncelleme sürüm kaydıyla birlikte sürüm notu olarak Duyuru'da yayımlanır (tüm kullanıcılar); acil platform değişikliği sonradan Ticari İşler Direktörü onayına sunulur.
   s.post('/surum-notu', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { surum?: string; notlar?: string; acil?: boolean; bilet?: string };
     const roller = await kullaniciRolleri(b.db, o.kullanici);

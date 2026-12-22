@@ -8,7 +8,7 @@ const HAZIRLAR = ['Bilgi İşlem Uzmanı'];
 const BTD = 'Ticari İşler Direktörü';
 
 /**
- * YG-1390, YG-1391: arayüz sabit metinleri onaylı çeviri kütüphanesinden gelir. Kütüphaneyi BT ve Firma Yönetimi Direktörlüğü yönetir:
+ * YG-1390, YG-1391: arayüz sabit metinleri onaylı çeviri kütüphanesinden gelir. Kütüphaneyi Ticari İşler Direktörlüğü yönetir:
  * öneriyi Bilgi İşlem Uzmanı yazar, Direktör onaylar; hukuki işaretli metnin İngilizcesini CEO onaylar.
  * Onaylanmamış karşılık kullanılmaz, ekran Türkçe kalır. Öneri değişince eski onaylı karşılık yeni onaya kadar kullanılmaya devam eder.
  * V-1308 (CEO, 08.12.2026): hukuki işaretli olmayan metnin İngilizcesi Direktör onayı beklemeden, kaydedildiği anda kullanılır;

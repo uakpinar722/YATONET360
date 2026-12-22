@@ -36,7 +36,7 @@ export function kesintiYollari(s: FastifyInstance, b: Baglam) {
       geriGirisler: yonetir ? (await b.db.query(`SELECT g.referans, g.islem_turu, round(extract(epoch FROM (g.geri_giris_zamani - g.islem_zamani)) / 3600, 1)::float gecikme_saat, g.gecikme_gerekcesi, d.dosya_no FROM gecici_referans g JOIN dosya d ON d.kimlik = g.dosya_ref WHERE g.geri_giris_zamani IS NOT NULL ORDER BY g.geri_giris_zamani DESC LIMIT 100`)).rows : [],
       referanslarim: (await b.db.query(`SELECT g.kimlik, g.referans, g.kullanildi, g.dosya_ref IS NOT NULL bagli, k.durum FROM gecici_referans g JOIN kesinti k ON k.kimlik = g.kesinti_ref WHERE g.sorumlu_ref = $1 AND (g.dosya_ref IS NULL) ORDER BY g.referans`, [o.kullanici])).rows };
   });
-  // Kesinti hemen açılır; olağan dışı istisna BT ve Firma Yönetimi Direktörü onayıyla açılır.
+  // Kesinti hemen açılır; olağan dışı istisna Ticari İşler Direktörü onayıyla açılır.
   s.post('/kesinti', oturumlu, async (i, y) => {
     const o = i.oturum!; if (!(await rolVar(o.kullanici, YONETIR))) return yok(y);
     const g = (i.body ?? {}) as { tur?: string; neden?: string; kapsam?: string };

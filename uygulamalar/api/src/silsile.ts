@@ -4,13 +4,14 @@ import { acilisKancasi } from './dosya.js';
 import { onayMakami, rolSahipleri } from './makam.js';
 
 type Db = Pool | PoolClient;
-const SIRA: Record<string, number> = { 'Yönetici': 1, 'Müdür Yardımcısı': 2, 'Müdür': 3, 'Direktör': 4 };
+// DNT-206: R01'de Yönetici ve Müdür Yardımcısı kademesi yoktur (kurulum.ts kademeBul); birimdeki tek ara kademe Müdürdür.
+const SIRA: Record<string, number> = { 'Müdür': 3, 'Direktör': 4 };
 
-/** YG-1555: rolün üstündeki dolu kademeler (Yönetici, Müdür Yardımcısı, Müdür, bağlı Direktör); boş kademe atlanır. */
+/** YG-1555: rolün üstündeki dolu kademeler (birim Müdürü, bağlı Direktör); boş kademe atlanır. */
 export async function silsileUstleri(db: Db, rol: string, dahil = false): Promise<string[]> {
   const r = (await db.query(`SELECT rol_sahibi_birim, kademe FROM rol WHERE kimlik = $1`, [rol])).rows[0]; if (!r) return [];
   const sira = SIRA[r.kademe] ?? 0; const roller: string[] = dahil ? [rol] : [];
-  for (const x of (await db.query(`SELECT kimlik, kademe FROM rol WHERE rol_sahibi_birim = $1 AND kimlik <> $2 AND rol_durumu = 'Aktif' AND kademe = ANY($3)`, [r.rol_sahibi_birim, rol, ['Yönetici', 'Müdür Yardımcısı', 'Müdür']])).rows)
+  for (const x of (await db.query(`SELECT kimlik, kademe FROM rol WHERE rol_sahibi_birim = $1 AND kimlik <> $2 AND rol_durumu = 'Aktif' AND kademe = ANY($3)`, [r.rol_sahibi_birim, rol, ['Müdür']])).rows)
     if (SIRA[x.kademe]! > sira) roller.push(x.kimlik);
   if (sira < 4) {
     const mudur = r.kademe === 'Müdür' ? rol : (await db.query(`SELECT kimlik FROM rol WHERE rol_sahibi_birim = $1 AND kademe = 'Müdür' AND rol_durumu = 'Aktif' LIMIT 1`, [r.rol_sahibi_birim])).rows[0]?.kimlik;

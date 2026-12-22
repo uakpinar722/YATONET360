@@ -123,8 +123,6 @@ export async function karneMakami(db: Db, rol: { ad: string; kimlik: string }): 
 /** YG-966: yönetici zinciri bağlı personelin karnesini görür. */
 export async function zincirdeMi(db: Db, bakan: string, personel: string): Promise<boolean> {
   const rol = await karneRolu(db, personel); if (!rol) return false;
-  const my = (await db.query(`SELECT m.kimlik FROM rol x JOIN rol m ON m.rol_sahibi_birim = x.rol_sahibi_birim AND m.kademe = 'Müdür Yardımcısı' AND m.rol_durumu = 'Aktif' WHERE x.kimlik = $1 AND x.kademe NOT IN ('Müdür', 'Müdür Yardımcısı', 'Direktör') LIMIT 1`, [rol.kimlik])).rows[0]?.kimlik as string | undefined;
-  if (my && (await rolSahipleri(db, my)).includes(bakan)) return true;
   let m = await karneMakami(db, rol).catch(() => null);
   for (let i = 0; m && i < 8; i++) {
     if ((await rolSahipleri(db, m)).includes(bakan)) return true;
@@ -140,7 +138,7 @@ async function satirYaz(c: Db, id: string, satirlar: Satir[]) {
 }
 const num = (x: unknown) => (x === null || x === undefined ? null : Number(x));
 
-/** YG-1615: her ayın başında önceki ayın puantajı İK Sorumlusuna düşer; son: izleyen 3. iş günü 12:00 (Ticari İşler Direktörü onayına gönderilir). */
+/** YG-1615: her ayın başında önceki ayın puantajı İnsan Kaynakları Uzmanına düşer; son: izleyen 3. iş günü 12:00 (Ticari İşler Direktörü onayına gönderilir). */
 export async function puantajGorevi(db: Pool, simdi = new Date()): Promise<boolean> {
   const b = new Date(`${istanbulAy(simdi)}-01T00:00:00Z`); const onceki = new Date(Date.UTC(b.getUTCFullYear(), b.getUTCMonth() - 1, 1)).toISOString().slice(0, 7);
   if (!(await birKez(db, 'puantaj_donem', onceki))) return false;
@@ -149,7 +147,7 @@ export async function puantajGorevi(db: Pool, simdi = new Date()): Promise<boole
   return true;
 }
 
-/** Her ayın başında bir önceki dönemin kapanışı İK Sorumlusuna düşer; son: izleyen 5. iş günü 12:00. */
+/** Her ayın başında bir önceki dönemin kapanışı İnsan Kaynakları Uzmanına düşer; son: izleyen 5. iş günü 12:00. */
 export async function karneKapanisGorevi(db: Pool, simdi = new Date()): Promise<boolean> {
   const b = new Date(`${istanbulAy(simdi)}-01T00:00:00Z`); const onceki = new Date(Date.UTC(b.getUTCFullYear(), b.getUTCMonth() - 1, 1)).toISOString().slice(0, 7);
   if (!(await birKez(db, 'karne_donem_kapanis', onceki))) return false;

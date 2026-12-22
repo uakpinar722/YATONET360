@@ -8,7 +8,7 @@ import { istanbulBugun, istanbulYil, istanbulAy } from './yat.js';
 type Db = Pool | PoolClient;
 const MALI = ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Muhasebe ve Finans Uzmanı'];
 const SATIS_HEDEF = ['Ticari İşler Direktörü', 'Genel Müdür Yardımcısı', 'CEO'];
-const SATIS = [...SATIS_HEDEF, 'Müşteri ve Paydaş Gelişim Uzmanı', 'Müşteri ve Paydaş İlişkileri Uzmanı'];
+const SATIS = [...SATIS_HEDEF, 'Müşteri ve Paydaş Gelişim Uzmanı']; // DNT-206: var olmayan rol adı listeden çıkarıldı
 const YONETIM = ['CEO', 'Genel Müdür Yardımcısı', 'Strateji ve Paydaş İlişkileri Direktörü', 'Hukuk, Risk ve Uyum Direktörü'];
 const ayAraligi = (donem: string) => { const s = new Date(`${donem}-01T00:00:00Z`); s.setUTCMonth(s.getUTCMonth() + 1); return [`${donem}-01`, s.toISOString().slice(0, 10)] as const; };
 

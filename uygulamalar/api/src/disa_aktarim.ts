@@ -10,7 +10,7 @@ import { UUID } from './yat.js';
 
 type Db = Pool | PoolClient;
 const TUR = 'Toplu Dışa Aktarma Onayı';
-const KADEME = ['Yönetici', 'Müdür Yardımcısı', 'Müdür', 'Direktör', 'Genel Müdür Yardımcısı', 'CEO'];
+const KADEME = ['Müdür', 'Direktör', 'Genel Müdür Yardımcısı', 'CEO']; // DNT-206: R01'de Yönetici ve Müdür Yardımcısı kademesi yoktur
 const MALI = ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Teknik ve Operasyon Direktörü', 'Operasyon Müdürü', 'Muhasebe ve Finans Uzmanı'];
 /** V-395: en çok 5.000 kayıt; 1.000 kaydı aşan veya hassas alan içeren aktarım ek onaya gider; hazır aktarım 24 saat geçerli, bir kez indirilir. */
 export const AKTARIM = { azami: 5000, onaySiniri: 1000, gecerlilikSaat: 24 };

@@ -66,7 +66,7 @@ export async function destekAylikIstatistik(db: Pool, simdi = new Date()): Promi
       count(*) FILTER (WHERE kullanici_dogrulama = 'Sorun Sürüyor')::int surdu
     FROM destek_talebi WHERE olusturma_zamani >= $1 AND olusturma_zamani < $2`, p)).rows[0];
   const yuzde = (a: number, b2: number) => (b2 ? `%${Math.round((100 * a) / b2)}` : '—');
-  const dsr = await rolId(db, 'Bilgi İşlem Uzmanı'); const sahip = (await rolSahipleri(db, dsr)).length ? dsr : await rolId(db, 'Bilgi İşlem Uzmanı');
+  const sahip = await rolId(db, 'Bilgi İşlem Uzmanı'); // R01: Destek Sorumlusu ve yedeği aynı role (Bilgi İşlem Uzmanı) indi
   await kartAc(db, { tur: 'Aylık Destek İstatistiği', kategori: 'gorev', baslik: `${donem} · Aylık Destek İstatistiği`, ozet: `Açılan ${s.acilan} (D1 ${s.d1}, D2 ${s.d2}, D3 ${s.d3}, D4 ${s.d4}) · Çözülen ${s.cozulen} · Yanıt süresi uyumu ${yuzde(s.yanit_uyum, s.yanitli)} · Çözüm süresi uyumu ${yuzde(s.cozum_uyum, s.cozulen)} · Ortalama çözüm ${s.ort_saat ?? '—'} saat · Sorun sürüyor ${s.surdu}. Değerlendirip Bilgi İşlem Uzmanına sununuz; SSS ve Akademi içerik önerisi varsa ekleyiniz.`, sahipRol: sahip, nesneTuru: 'Destek Dönemi', nesneKimligi: donem });
   return true;
 }
@@ -77,13 +77,13 @@ export async function cihazKontrolGorevi(db: Pool, simdi = new Date()): Promise<
   const ceyrek = `${ist.getUTCFullYear()}-Q${ay / 3 + 1}`;
   if (!(await birKez(db, 'cihaz_kontrol', ceyrek))) return false;
   const l = (await db.query(`SELECT varlik_no FROM varlik WHERE tur IN ('Cihaz', 'Demirbaş ve Cihaz') AND durum = 'Zimmette' ORDER BY varlik_no`)).rows.map((r) => r.varlik_no as string);
-  const dsr = await rolId(db, 'Bilgi İşlem Uzmanı'); const sahip = (await rolSahipleri(db, dsr)).length ? dsr : await rolId(db, 'Bilgi İşlem Uzmanı');
+  const sahip = await rolId(db, 'Bilgi İşlem Uzmanı'); // R01: Destek Sorumlusu ve yedeği aynı role (Bilgi İşlem Uzmanı) indi
   const son = new Date(`${new Date(Date.UTC(ist.getUTCFullYear(), ay + 1, 0)).toISOString().slice(0, 10)}T17:00:00+03:00`);
   await kartAc(db, { tur: 'Üç Aylık Cihaz Kontrolü', kategori: 'gorev', baslik: `${ceyrek} · Kurumsal Cihaz Kontrolü`, ozet: `${l.length} cihaz: ${l.slice(0, 40).join(', ')}${l.length > 40 ? ' …' : ''}. Ekran kilidi, şifreleme, güncelleme ve zimmet uyumunu kontrol ediniz.`, sahipRol: sahip, sonZaman: son, nesneTuru: 'Cihaz Kontrol Dönemi', nesneKimligi: ceyrek });
   return true;
 }
 
-/** YG-279: mesai dışında D1 uygulama hatası nöbetçi BT'ye görev olarak düşer; nöbetçi yoksa BT ve Firma Yönetimi Direktörüne. */
+/** YG-279: mesai dışında D1 uygulama hatası nöbetçi BT'ye görev olarak düşer; nöbetçi yoksa Ticari İşler Direktörüne. */
 export async function btNobetGorevi(c: Pool | PoolClient, talep: string, no: string, belirti: string, simdi = new Date()): Promise<boolean> {
   if (mesaiIcinde(simdi)) return false;
   const n = await (await import('./acil.js')).nobetci(c, 'BT', simdi);
@@ -125,7 +125,7 @@ export function destekYollari(s: FastifyInstance, b: Baglam) {
     return yetki ? { t, yetki } : undefined;
   };
 
-  // YG-1409, YG-1504: her ekrandan açılır; dosyalı talep dosyanın Dosya Sorumlusuna, teknik veya dosyasız talep BT ve Firma Yönetimi Direktörlüğüne görev olur.
+  // YG-1409, YG-1504: her ekrandan açılır; dosyalı talep dosyanın Dosya Sorumlusuna, teknik veya dosyasız talep Ticari İşler Direktörüne görev olur.
   s.post('/destek', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { tur?: string; hizmet?: string; ekran?: string; dosya?: string; nesneTuru?: string; nesneKimligi?: string; belirti?: string; etki?: string; beklenen?: string; ekranGoruntusu?: string; etkilenen?: number; sistemKullanilamiyor?: boolean; kritikSurec?: boolean; guvenlik?: boolean; veriButunlugu?: boolean; musteriMali?: boolean; ilgili?: string };
     const tur = g.tur ?? 'Hata';
@@ -149,7 +149,7 @@ export function destekYollari(s: FastifyInstance, b: Baglam) {
       if (atanan) await kartAc(c, { tur: 'Destek Talebi', kategori: 'gorev', baslik, ozet: g.belirti.trim().slice(0, 200), oncelik: seviye === 'D1' ? 'Kritik' : 'Yüksek', sahipKullanici: atanan, nesneTuru: 'Destek Talebi', nesneKimligi: t.kimlik });
       else await kartAc(c, { tur: 'Destek Talebi', kategori: 'gorev', baslik, ozet: g.belirti.trim().slice(0, 200), oncelik: seviye === 'D1' ? 'Kritik' : seviye === 'D2' ? 'Yüksek' : 'Normal', sahipRol: await rolId(c, BT[0]!), nesneTuru: 'Destek Talebi', nesneKimligi: t.kimlik });
       if (seviye === 'D1') { const al: string[] = []; for (const r of BT) al.push(...await rolSahipleri(c, await rolId(c, r))); await bildir(c, { olay: `destek-d1:${t.kimlik}`, kullanicilar: [...new Set(al)], baslik: `D1 Destek Talebi: ${no}`, ozet: g.belirti.trim().slice(0, 200), oncelik: 'Kritik', sms: true, acil: true }); }
-      // YG-279: mesai dışında D1 uygulama hatası nöbetçi BT'ye görev olarak düşer; nöbetçi yoksa BT ve Firma Yönetimi Direktörüne.
+      // YG-279: mesai dışında D1 uygulama hatası nöbetçi BT'ye görev olarak düşer; nöbetçi yoksa Ticari İşler Direktörüne.
       if (seviye === 'D1' && tur === 'Hata') await btNobetGorevi(c, t.kimlik, no, g.belirti.trim(), simdi);
       await c.query('COMMIT');
       return { kimlik: t.kimlik, talepNo: no, seviye };

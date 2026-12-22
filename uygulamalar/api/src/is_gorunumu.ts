@@ -72,7 +72,7 @@ export function isGorunumuYollari(s: FastifyInstance, b: Baglam) {
     const kritik = (await b.db.query(`SELECT u.kimlik, u.uygunsuzluk_no, d.dosya_no, u.gercek_durum FROM uygunsuzluk u JOIN dosya d ON d.kimlik = u.dosya_ref JOIN is_emri e ON e.dosya_ref = d.kimlik WHERE u.sinif = 'Kritik' AND u.statu NOT IN ('Kapalı', 'Geçersiz') AND ${kapsam} GROUP BY u.kimlik, u.uygunsuzluk_no, d.dosya_no, u.gercek_durum`, [o.kullanici])).rows;
     return { noktalar, kritik };
   });
-  // YG-1691, YG-1693: Kalite Uzmanı, Müdür Yardımcısı ve Hukuk, Risk ve Uyum Direktörüne tüm açık Kritik uygunsuzluklar acil kart olarak (karar seviyesi; günlük izleme).
+  // YG-1691, YG-1693: Kalite Uzmanı ve Hukuk, Risk ve Uyum Direktörüne tüm açık Kritik uygunsuzluklar acil kart olarak (karar seviyesi; günlük izleme).
   s.get('/kalite/kritik-uygunsuzluklar', oturumlu, async (i, y) => {
     const rl = (await roller(b.db, i.oturum!.kullanici)).map((r) => r.rol_adi as string);
     // KAT4-T1, KLT-2 (a): Direktör yokken Genel Müdür Yardımcısı Direktör makamında karar verir (vekâleten).
@@ -123,7 +123,7 @@ export function isGorunumuYollari(s: FastifyInstance, b: Baglam) {
     // YG-1588: Teknik Müdürde ciddi tehlikeyle durdurulan dosyalar (Karar Seviyesi: Siz) ve teknik atama kuyruğu (öncelik → kalan süre → geliş).
     const tm = l.some((r) => r.rol_adi === 'Teknik Müdür');
     const durdurulan = !tm ? [] : (await b.db.query(`SELECT d.kimlik, d.dosya_no, y.yat_adi, (SELECT e.durdurma_nedeni FROM is_emri e WHERE e.dosya_ref = d.kimlik AND e.statu = 'Durduruldu' LIMIT 1) neden FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref WHERE d.calisma_durduruldu AND d.statu NOT IN ('Kapalı', 'Teknik Kapalı')`)).rows;
-    const kuyruk = tm ? (await b.db.query(TEK_KUYRUK)).rows : undefined; // YG-1587: Müdür Yardımcısı atamayı yalnız vekâlette Atama sayfasında yapar
+    const kuyruk = tm ? (await b.db.query(TEK_KUYRUK)).rows : undefined; // YG-1587: Teknik Müdür vekili atamayı yalnız vekâlette Atama sayfasında yapar
     await notEkle(dosyalar, 'Teknik Müdür');
     // YG-1588: zorluk katsayısı bekleyen dosyalar (teklif onayından 8 saat) Teknik Müdür panosunda ayrı bölümde.
     const zorluk = !tm ? [] : (await b.db.query(`SELECT k.nesne_kimligi kimlik, d.dosya_no, y.yat_adi, k.son_zaman son FROM is_karti k JOIN dosya d ON d.kimlik::text = k.nesne_kimligi JOIN yat y ON y.kimlik = d.yat_ref WHERE k.tur = 'Zorluk Katsayısı Girişi' AND k.durum = 'Bekliyor' ORDER BY k.son_zaman NULLS LAST LIMIT 50`)).rows;
@@ -189,9 +189,9 @@ export function isGorunumuYollari(s: FastifyInstance, b: Baglam) {
     await b.db.query(`INSERT INTO gozetim_notu (dosya_ref, rol, hafta, notu, yazan_ref) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (dosya_ref, rol, hafta) DO UPDATE SET notu = EXCLUDED.notu, yazan_ref = EXCLUDED.yazan_ref, zaman = now()`, [id, rol, hafta(), notu, o.kullanici]);
     return { tamam: true };
   });
-  // YG-1582, YG-1583: Operasyon panosu. Operasyon Müdürü gözetimindeki dosyaları, Müdür ve Müdür Yardımcısı tüm aktif dosyaları kapsar.
+  // YG-1582, YG-1583: Operasyon panosu. Operasyon Müdürü tüm aktif dosyaları kapsar.
   /**
-   * YG-1583, YG-1587: Müdür Yardımcısının Atama sayfası yalnız vekâlette görünür: Operasyon Müdürü vekâletinde Dosya Sorumlusu, Teknik Müdür vekâletinde
+   * YG-1583, YG-1587: Atama sayfası vekile yalnız vekâlette görünür: Operasyon Müdürü vekâletinde Dosya Sorumlusu, Teknik Müdür vekâletinde
    * Teknik Uzman, Teknik Müdür ve Saha Koordinatörü ataması. YATONET önerisi en düşük yüklü ve dolu olmayan kişidir; atama kabul adımı olmadan yürürlüğe girer.
    */
   s.get('/atama-sayfasi', oturumlu, async (i) => {
@@ -237,7 +237,7 @@ export function isGorunumuYollari(s: FastifyInstance, b: Baglam) {
     const dolu = ekip.filter((e) => e.yuk >= ust * 0.8); const bos = ekip.filter((e) => e.yuk <= ust * 0.5).sort((a, c) => a.yuk - c.yuk);
     const oneri = dolu.length && bos.length ? `${dolu.map((e) => e.ad_soyad).join(', ')} kapasitesinin %80'ine ulaştı; yeni dosyalar ${bos.slice(0, 2).map((e) => e.ad_soyad).join(', ')} üzerinden dengelenebilir (öneri Operasyon Müdürüne).` : null;
     // YG-1584: atama kuyruğu (yalnız Müdürlük); öncelik sınıfı, sonra hizmet süresinin dolmasına en az kalan, sonra geliş sırası; önerilen Dosya Sorumlusu en düşük yüklü ve %100 olmayan kişi.
-    const kuyruk = l.some((r) => r.rol_adi === 'Operasyon Müdürü') ? (await b.db.query(OP_KUYRUK)).rows : undefined; // YG-1583: Müdür Yardımcısı atamayı yalnız vekâlette Atama sayfasında yapar
+    const kuyruk = l.some((r) => r.rol_adi === 'Operasyon Müdürü') ? (await b.db.query(OP_KUYRUK)).rows : undefined; // YG-1583: Operasyon Müdürü vekili atamayı yalnız vekâlette Atama sayfasında yapar
     // CEO 11.12.2026: atamayı yapan kişi kendini atayamaz (görev ayrılığı); öneri en düşük yüklü başka Dosya Sorumlusudur.
     const oneriKisi = ekip.filter((e) => e.yuk < ust && e.kimlik !== i.oturum!.kullanici).sort((a, c) => a.yuk - c.yuk)[0];
     const onerilen = oneriKisi?.ad_soyad ?? null; const onerilenKimlik = oneriKisi?.kimlik ?? null;
@@ -270,7 +270,7 @@ export function isGorunumuYollari(s: FastifyInstance, b: Baglam) {
       FROM is_emri e JOIN dosya d ON d.kimlik = e.dosya_ref JOIN yat x ON x.kimlik = d.yat_ref JOIN kurulus k ON k.kimlik = e.kurulus_ref LEFT JOIN kullanici_hesabi h ON h.kimlik = d.dosya_sorumlusu_ref
       WHERE e.statu NOT IN ('İptal', 'Yerine Geçti') AND NOT EXISTS (SELECT 1 FROM is_emri n WHERE n.is_emri_no = e.is_emri_no AND n.surum > e.surum)
         AND ($1 OR EXISTS (SELECT 1 FROM dosya_ekibi_atamasi a WHERE a.dosya_ref = d.kimlik AND a.kullanici_ref = $2 AND a.bitis_zamani IS NULL) OR d.dosya_sorumlusu_ref = $2
-          OR EXISTS (SELECT 1 FROM dosya_ekibi_atamasi a JOIN rol_atamasi ra ON ra.kullanici_ref = a.kullanici_ref AND ra.atama_durumu = 'Aktif' JOIN rol r ON r.kimlik = ra.rol_ref WHERE a.dosya_ref = d.kimlik AND a.bitis_zamani IS NULL AND r.rol_sahibi_birim = ANY($3::text[])))`, [tum, o.kullanici, l.filter((r) => ['Müdür', 'Müdür Yardımcısı'].includes(r.kademe)).map((r) => r.birim)])).rows // YG-1084: müdür birimindeki personelin dosyalarını görür
+          OR EXISTS (SELECT 1 FROM dosya_ekibi_atamasi a JOIN rol_atamasi ra ON ra.kullanici_ref = a.kullanici_ref AND ra.atama_durumu = 'Aktif' JOIN rol r ON r.kimlik = ra.rol_ref WHERE a.dosya_ref = d.kimlik AND a.bitis_zamani IS NULL AND r.rol_sahibi_birim = ANY($3::text[])))`, [tum, o.kullanici, l.filter((r) => r.kademe === 'Müdür').map((r) => r.birim)])).rows // YG-1084: müdür birimindeki personelin dosyalarını görür
       .map((x) => ({ ...x, cozum_ortagi: adGorur ? x.cozum_ortagi : null }));
     const bugun = tarihStr(new Date()); const simdi = Date.now();
     return {

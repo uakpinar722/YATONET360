@@ -74,7 +74,7 @@ export function belgeKuralYollari(s: FastifyInstance, b: Baglam) {
       oneriler: (await b.db.query(`SELECT kimlik, grup, uzantilar, azami_bayt, gerekce, durum, olusturma_zamani FROM dosya_siniri_onerisi ORDER BY olusturma_zamani DESC LIMIT 20`)).rows,
     };
   });
-  // YG-605: tür kuralı BT ve Firma Yönetimi Direktörünce tanımlanır.
+  // YG-605: tür kuralı Ticari İşler Direktörünce tanımlanır.
   s.post('/belge-kurallari/tur', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { tur?: string; zorunlu?: string[]; disKapali?: string[] };
     if (!(await rolde(o.kullanici, [BTD]))) return yok(y);
@@ -86,7 +86,7 @@ export function belgeKuralYollari(s: FastifyInstance, b: Baglam) {
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Belge Türü Kuralı', nesneTuru: 'Belge Türü', nesneKimligi: g.tur.trim(), yeni: { zorunlu, kapali }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });
-  // YG-604: sınır değişikliğini Bilgi İşlem Uzmanı önerir, BT ve Firma Yönetimi Direktörü onaylar.
+  // YG-604: sınır değişikliğini Bilgi İşlem Uzmanı önerir, Ticari İşler Direktörü onaylar.
   s.post('/dosya-siniri/oneri', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { grup?: string; uzantilar?: string[]; azamiMb?: number; gerekce?: string };
     if (!(await rolde(o.kullanici, [BIM]))) return yok(y);

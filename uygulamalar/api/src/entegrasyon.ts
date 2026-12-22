@@ -28,7 +28,7 @@ export async function entegrasyonAcik(db: Db, ad: string): Promise<boolean> {
 
 /**
  * YG-1296: her entegrasyonun gönderen/alan sistemi, kayıt sahibi, tetikleyicisi, sıklığı, bilgi sınıfı, hata sorumlusu ve hizmet beklentisi tanımlanır;
- * paylaşım amacı BT ve Firma Yönetimi Direktörü ile Hukuk, Risk ve Uyum Direktörü onaylamadan bağlantı üretime açılmaz.
+ * paylaşım amacı Ticari İşler Direktörü ile Hukuk, Risk ve Uyum Direktörü onaylamadan bağlantı üretime açılmaz.
  * YG-1306: güvenlik olayı veya ciddi veri uyuşmazlığında bağlantı gerekçe, etkilenen işler, geçici yöntem, kullanıcı bildirimi ve yeniden açma ölçütüyle askıya alınır.
  */
 /** Sağlayıcı bağlantıları: kod hazırdır, ortam dosyasına hesap bilgisi girilince çalışır (V-1290). */

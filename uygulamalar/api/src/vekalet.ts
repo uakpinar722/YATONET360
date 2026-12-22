@@ -43,8 +43,6 @@ export function vekaletYollari(s: FastifyInstance, b: Baglam) {
       return (await onayMakami(b.db, asil.rol)) === aday.rol ? 4 : null;
     }
     if (aday.birim === asil.birim && aday.kademe === asil.kademe) return 2;
-    const cift = new Set(['Müdür', 'Müdür Yardımcısı']);
-    if (aday.birim === asil.birim && cift.has(aday.kademe) && cift.has(asil.kademe)) return 3;
     return (await onayMakami(b.db, asil.rol)) === aday.rol ? 4 : null;
   }
   /** YG-1744: izinli, raporlu ya da bugün aktif vekâleti olan kişi öncelik hesabında aday sayılmaz. */

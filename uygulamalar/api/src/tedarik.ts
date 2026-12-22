@@ -141,7 +141,7 @@ export function tedarikYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id)) return yok(y);
     const k = (await b.db.query(`SELECT k.nesne_kimligi, k.zincir, k.kademe, (SELECT x.rol_adi FROM rol x WHERE x.kimlik = k.zincir[array_length(k.zincir, 1)]) son_makam FROM is_karti k WHERE k.kimlik = $1 AND k.tur = 'Tedarik Siparişi'`, [id])).rows[0];
     if (!k) return yok(y);
-    const yetkili = (await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND (a.rol_ref = ANY($2::text[]) OR x.rol_adi IN ('Tedarik Uzmanı', 'Tedarik Uzmanı', 'Tedarik Uzmanı'))`, [o.kullanici, k.zincir])).rowCount;
+    const yetkili = (await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND (a.rol_ref = ANY($2::text[]) OR x.rol_adi IN ('Tedarik Uzmanı'))`, [o.kullanici, k.zincir])).rowCount;
     if (!yetkili) return yok(y);
     const s = (await b.db.query(`SELECT s.*, ku.ticari_unvan, ku.kayit_asamasi, ku.ag_statusu FROM tedarik_siparisi s JOIN kurulus ku ON ku.kimlik = s.kurulus_ref WHERE s.kimlik = $1`, [k.nesne_kimligi])).rows[0];
     if (!s) return yok(y);

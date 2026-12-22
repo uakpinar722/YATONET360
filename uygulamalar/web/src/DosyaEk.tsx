@@ -662,7 +662,7 @@ function KartelaToplu({ yenile }: { yenile: () => void }) {
   </details>;
 }
 
-/** YG-1660: Firma Kapsama Raporu (BT ve Firma Yönetimi Direktörü) ve aday raporu (GMY). Yetkisiz rolde görünmez. */
+/** YG-1660: Firma Kapsama Raporu (Strateji ve Paydaş İlişkileri Direktörü) ve aday raporu (GMY). Yetkisiz rolde görünmez. */
 export function FirmaKapsamaRaporu() {
   const [aday, setAday] = useState(false); const [l, setL] = useState<{ ana_brans: string; kapsama: string; bolge: string; firma: number }[] | null>(null);
   useEffect(() => { void istek<NonNullable<typeof l>>(`/rapor/firma-kapsama${aday ? '?aday=1' : ''}`).then(setL).catch(() => setL(null)); }, [aday]);

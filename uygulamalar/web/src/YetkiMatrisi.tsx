@@ -4,7 +4,7 @@ import { istek } from './api';
 import { Talimat } from './BolumAciklama';
 import { STablo, durumRenk } from './SiraliTablo';
 
-/** YG-996: yetki matrisi görünümü; işlev veya risk değişiminde gerekçeli değişiklik talebi (rol makamı ve BT ve Firma Yönetimi Direktörü onayı). */
+/** YG-996: yetki matrisi görünümü; işlev veya risk değişiminde gerekçeli değişiklik talebi (rol makamı ve Ticari İşler Direktörü onayı). */
 export function YetkiMatrisi() {
   type V = { izinler: string[]; roller: string[]; rolIzinleri: string[]; talepler: { kimlik: string; rol_adi: string; izin: string; islem: string; risk: string; gerekce: string; durum: string; hazirlayan: string }[]; hazirlar: boolean };
   const [rol, setRol] = useState(''); const [v, setV] = useState<V | null>(null); const [f, setF] = useState({ izin: '', islem: 'Ekle', risk: 'Orta', gerekce: '' }); const [m, setM] = useState('');
