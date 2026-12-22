@@ -302,6 +302,13 @@ describe('vefat ve itiraz (YG-1477, YG-1497)', () => {
     const ku = await hazir({}, { musteriTuru: 'Kurumsal Müşteri' });
     expect((await o.ist('POST', `/api/dosya/${ku.kimlik}/vefat`, await o.gir('ds'), {})).statusCode).toBe(409);
   });
+  it('DNT-181: vefat iptali kaydın dosya bağıyla çalışır; olay anahtarında dosya kimliği olmayan (teklif kimlikli) bekleyen ileti de durur', async () => {
+    const d = await hazir();
+    const tel = (await o.sup.query(`SELECT telefon FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi' AND aktif AND telefon IS NOT NULL LIMIT 1`, [d.kimlik])).rows[0]?.telefon ?? '+905550001181';
+    const g = (await o.sup.query(`INSERT INTO gonderim (olay_anahtari, kanal, hedef, konu, metin, plan_zamani, dosya_ref) VALUES ($1,'SMS',$2,'Bilgilendirme','Sigorta kararı bilgilendirmesi',now() + interval '10 hours',$3) RETURNING kimlik`, [`bld38:${crypto.randomUUID()}`, tel, d.kimlik])).rows[0].kimlik;
+    expect((await o.ist('POST', `/api/dosya/${d.kimlik}/vefat`, await o.gir('ds'), { tarih: '2026-12-20' })).statusCode).toBe(200);
+    expect((await o.sup.query(`SELECT durum, son_hata FROM gonderim WHERE kimlik = $1`, [g])).rows[0]).toEqual({ durum: 'Başarısız', son_hata: 'Vefat işareti' });
+  });
   it('sigortalı dosyada itiraz: işler durur, BLD-40 gider, DS kırmızı görev; sigortasızda yok', async () => {
     const d = await hazir({ sigortaci: 'SG', hasarNo: 'H-1' }, { musteriTuru: 'Sigorta Şirketi' }); const c = await o.gir('ds');
     expect((await o.ist('POST', `/api/dosya/${d.kimlik}/itiraz`, c, {})).json().durduruldu).toBe(true);

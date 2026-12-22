@@ -299,7 +299,7 @@ export async function kuyrukIsle(b: Baglam, simdi = new Date(), limit = 50): Pro
       await c.query('BEGIN');
       // DNT-184: Kritik ileti, mesai başı (09:00) yığınının önünde gider.
       const g = (await c.query(`SELECT * FROM gonderim WHERE durum = 'Bekliyor' AND plan_zamani <= $1 AND olusturma_zamani <= $2 AND NOT (kimlik = ANY($3::uuid[]))
-        ORDER BY (oncelik = 'Kritik') DESC, plan_zamani LIMIT 1 FOR UPDATE SKIP LOCKED`, [simdi, bas, islenen])).rows[0];
+        ORDER BY (oncelik <> 'Kritik'), plan_zamani LIMIT 1 FOR UPDATE SKIP LOCKED`, [simdi, bas, islenen])).rows[0];
       if (!g) { await c.query('COMMIT'); break; }
       islenen.push(g.kimlik);
       if (await gonderimIsle(b, c, g, simdi)) n++;

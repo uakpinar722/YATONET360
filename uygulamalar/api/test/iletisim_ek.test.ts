@@ -371,4 +371,14 @@ describe('Bildirim kuyruğu denetimi (DNT-174…DNT-194)', () => {
     await disGonder(o.db, { olay, eposta, konu: 'Rapor', metin: 'Rapor ektedir.', acil: true, ekler: [b2.sv] });
     expect((await o.sup.query(`SELECT ek_surumler FROM gonderim WHERE olay_anahtari = $1`, [olay])).rows[0].ek_surumler).toEqual([a.sv]);
   });
+
+  it('DNT-192: gönderim kişi dizini ve Kritik öncelikli kuyruk dizini vardır; tümünü okundu sorgusu kişi dizinini kullanır', async () => {
+    const d = (await o.sup.query(`SELECT indexname FROM pg_indexes WHERE tablename = 'gonderim' AND indexname IN ('gonderim_kullanici', 'gonderim_kuyruk_oncelik', 'gonderim_dosya') ORDER BY 1`)).rows.map((r) => r.indexname);
+    expect(d).toEqual(['gonderim_dosya', 'gonderim_kullanici', 'gonderim_kuyruk_oncelik']);
+    await o.sup.query(`SET enable_seqscan = off`);
+    try {
+      const p = (await o.sup.query(`EXPLAIN SELECT 1 FROM gonderim WHERE kullanici_ref = $1`, [o.K.ds])).rows.map((r) => r['QUERY PLAN']).join(' ');
+      expect(p).toContain('gonderim_kullanici');
+    } finally { await o.sup.query(`RESET enable_seqscan`); }
+  });
 });
