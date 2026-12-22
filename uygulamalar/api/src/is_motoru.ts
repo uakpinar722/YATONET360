@@ -9,6 +9,8 @@ import { KAPANIS } from './kapanis.js';
 import { rolSahipleri, uzmanSonMakamDuzelt, zinciriDuzelt } from './makam.js';
 import { etkinRoller } from './yetki.js';
 import { MESLEKI } from './onay_sure.js';
+/** DNT-Ö6 (CEO 22.12.2026): kademe atlanmayan kart türleri: meslekî onaylar ve duyuru onayı (SNR-K1/K4: Uzman → Direktör → dış kitlede Genel Müdür Yardımcısı, sırayla). */
+export const KADEME_ATLANMAZ = new Set([...MESLEKI, 'Duyuru Yayımı']);
 import { hesapGuncelle } from './kimlik_arayuz.js';
 
 /** Buton standardı YG-1637: ara kademede Onaya Gönder, son makamda Onayla / Reddet, her kademede Gerekçeyle İade Et. */
@@ -219,7 +221,7 @@ export function isYollari(s: FastifyInstance, b: Baglam) {
     const genel = ustAd.some((r) => r.rol_adi === 'CEO' || r.rol_adi === 'Genel Müdür Yardımcısı');
     const zincirde = genel || ustAd.some((r) => r.kademe === 'Direktör') ? (await b.db.query(
       `SELECT ${SECIM}, (SELECT rol_adi FROM rol WHERE kimlik = k.zincir[k.kademe + 1]) AS makam FROM is_karti k
-        WHERE k.durum = 'Bekliyor' AND k.kategori = 'onay' AND k.hazirlayan_ref IS DISTINCT FROM $2 AND NOT k.tur = ANY($3) AND NOT k.zincir[k.kademe + 1] = ANY($1) AND ($4 OR k.zincir && $1::text[]) ORDER BY k.olusturma_zamani DESC LIMIT 100`, [roller, kullanici, [...MESLEKI], genel])).rows : undefined; // YG-1580: silsile bölümü yalnız Direktör ve üstüne
+        WHERE k.durum = 'Bekliyor' AND k.kategori = 'onay' AND k.hazirlayan_ref IS DISTINCT FROM $2 AND NOT k.tur = ANY($3) AND NOT k.zincir[k.kademe + 1] = ANY($1) AND ($4 OR k.zincir && $1::text[]) ORDER BY k.olusturma_zamani DESC LIMIT 100`, [roller, kullanici, [...KADEME_ATLANMAZ], genel])).rows : undefined; // YG-1580: silsile bölümü yalnız Direktör ve üstüne
     const s = oncelikSirala; // BGN-1
     return { zincirde: zincirde ? s(zincirde) : zincirde, onay: s(onay.rows), islem: s(islem.rows.filter((r) => r.kategori === 'islem')), gorev: s(islem.rows.filter((r) => r.kategori === 'gorev')), iade: s(iade.rows), gonderilmis: s(gonderilmis.rows) };
   }
@@ -334,7 +336,7 @@ export function isYollari(s: FastifyInstance, b: Baglam) {
         if (k.tur !== 'Fiyat Teklifi' && k.tur !== 'Teknik Rapor') kapanisKarari = 'Reddet';
       } else if (karar === 'Kademe Atla') { // YG-169, YG-170
         if (k.durum !== 'Bekliyor' || k.kategori !== 'onay') return dur(409, 'Bu kayıt üzerinde işlem yapılmıştır.');
-        if (MESLEKI.has(k.tur) || k.hazirlayan_ref === o.kullanici) return dur(403, 'Bu kayıtta kademe atlanmaz.');
+        if (KADEME_ATLANMAZ.has(k.tur) || k.hazirlayan_ref === o.kullanici) return dur(403, 'Bu kayıtta kademe atlanmaz.');
         const ad = (await c.query(`SELECT kimlik, rol_adi, kademe FROM rol WHERE kimlik = ANY($1)`, [roller])).rows;
         if (!ad.some((r) => r.kademe === 'Direktör' || r.rol_adi === 'Genel Müdür Yardımcısı' || r.rol_adi === 'CEO')) return dur(403, 'Kademe atlama Direktör, Genel Müdür Yardımcısı ve CEO içindir.');
         const son = k.zincir.length - 1; let j = -1;

@@ -274,6 +274,22 @@ describe('duyuru (YG-560, YG-561)', () => {
       expect((await sup.query(`SELECT ek_belge_ref FROM duyuru WHERE kimlik = $1`, [r2.json().kimlik])).rows[0].ek_belge_ref).toBeNull();
     } finally { await sup.query(`DELETE FROM rol_atamasi WHERE kullanici_ref = $1 AND rol_ref = $2`, [K[SIS], gmy]); }
   });
+  // DNT-Ö6 (CEO 22.12.2026): duyuru onay kartlarında (SNR-K1/K4) Kademe Atla kapalıdır; Genel Müdür Yardımcısı Direktör adımını atlayamaz, kart silsile bölümünde görünmez.
+  it('duyuru onayında kademe atlanmaz; kart silsile bölümünde listelenmez (DNT-Ö6)', async () => {
+    const u = await gir(DES);
+    const gmy = (await sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Genel Müdür Yardımcısı'`)).rows[0].kimlik as string;
+    await sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) VALUES ($1,$2)`, [K[SIS], gmy]);
+    try {
+      const g = await gir(SIS);
+      const id = (await yeni(u, { baslik: 'Atlanmaz Duyuru', kapsam: 'Dış' })).json().kimlik as string;
+      const kart = (await sup.query(`SELECT is_karti_ref k FROM duyuru WHERE kimlik = $1`, [id])).rows[0].k as string;
+      const bg = (await ist('GET', '/api/bugun', g)).json();
+      expect((bg.zincirde ?? []).map((x: any) => x.kimlik)).not.toContain(kart);
+      const r = await ist('POST', `/api/is/${kart}/karar`, g, { karar: 'Kademe Atla', gerekce: 'Acil' });
+      expect(r.statusCode, r.body).toBe(403);
+      expect((await sup.query(`SELECT kademe, durum FROM is_karti WHERE kimlik = $1`, [kart])).rows[0]).toMatchObject({ kademe: 0, durum: 'Bekliyor' });
+    } finally { await sup.query(`DELETE FROM rol_atamasi WHERE kullanici_ref = $1 AND rol_ref = $2`, [K[SIS], gmy]); }
+  });
   it('dış kapsamlı duyuru üst kademe onayına gider, onaylanmadan görünmez', async () => {
     const b = await gir(BIM);
     const d = await yeni(b, { baslik: 'Dış Duyuru', kapsam: 'Dış' });
