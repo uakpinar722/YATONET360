@@ -244,7 +244,12 @@ export const whatsappHatti = () => Boolean(process.env.WHATSAPP_TELEFON_KIMLIGI 
  */
 export const whatsappPazarlamaSablonu = () => process.env.WHATSAPP_PAZARLAMA_SABLONU?.trim() || null;
 export const whatsappPazarlamaAcik = () => whatsappHatti() && Boolean(whatsappPazarlamaSablonu());
-export type DisIleti = { olay: string; telefon?: string | null; eposta?: string | null; konu: string; metin: string; epostaEki?: string; oncelik?: string; acil?: boolean; sigortaTeyitli?: boolean; ekler?: string[]; whatsappKod?: string; smsDe?: boolean };
+/**
+ * elle: BLD-K3 (CEO 22.12.2026, karma): kullanıcının elle başlattığı gönderim (yazılı ihtar, onay bağlantısı, pazarlama, Operasyon Sonuç Bilgilendirmesi, görüşme özeti).
+ * Kapı durdurursa çağıran işlemi geri alır ve kullanıcıya nedeni gösterir (409). elle verilmezse gönderim sistemin kendiliğinden ürettiği bildirimdir:
+ * akış sürer, dosyanın Dosya Sorumlusuna (yoksa Operasyon Müdürüne) ileti başına bir kez "İleti Gönderilemedi" görevi açılır.
+ */
+export type DisIleti = { olay: string; telefon?: string | null; eposta?: string | null; konu: string; metin: string; epostaEki?: string; oncelik?: string; acil?: boolean; sigortaTeyitli?: boolean; ekler?: string[]; whatsappKod?: string; smsDe?: boolean; elle?: boolean };
 /** Dış ileti kuyruğa alındıysa true; gizlilik kapısı veya vefat engeli durdurduysa false (neden için disGonderSonuc). */
 export async function disGonder(db: Db, g: DisIleti, simdi = new Date()): Promise<boolean> {
   return (await disGonderSonuc(db, g, simdi)).gonderildi;
@@ -253,7 +258,7 @@ export async function disGonderSonuc(db: Db, g: DisIleti, simdi = new Date()): P
   if ((await import('./egitim.js')).egitimOrtami()) return { gonderildi: true }; // YG-1398: eğitim ortamında dış ileti teknik olarak üretilmez
   if (await sigortaAdresiMi(db, g.eposta, g.sigortaTeyitli)) throw new Error(SIGORTA_TEYIT);
   const kapi = await disKapilari(db, { ...g, ekler: g.eposta ? g.ekler : undefined }); // ek yalnız e-postayla gider
-  if (kapi) { await bildirGizlilikDurdurma(db, g.olay, kapi, g); return { gonderildi: false, neden: kapi }; }
+  if (kapi) { await bildirGizlilikDurdurma(db, g.olay, kapi, g); if (!g.elle) await sistemIletisiDurduGorevi(db, g, kapi); return { gonderildi: false, neden: kapi }; }
   const plan = g.oncelik === 'Kritik' || g.acil ? simdi : await sonrakiIsMesaisi(db, simdi); // YG-521
   // YG-1444: yat tarafı ve tesise WhatsApp + e-posta; WhatsApp hattı tanımlıysa SMS yerine WhatsApp, "Teslime hazır" ve e-postası olmayanda ayrıca SMS.
   const wa = Boolean(g.telefon && g.whatsappKod && whatsappHatti());
@@ -266,6 +271,18 @@ export async function disGonderSonuc(db: Db, g: DisIleti, simdi = new Date()): P
     return { gonderildi: false, neden: VEFAT_ENGELI, vefat: true };
   }
   return { gonderildi: Boolean(g.telefon || g.eposta) };
+}
+
+/** BLD-K3: sistemin ürettiği dış ileti kapıda durunca dosya sorumlusuna görev (ileti başına bir kez). */
+async function sistemIletisiDurduGorevi(db: Db, g: DisIleti, neden: string): Promise<void> {
+  if (!(await birKez(db, 'ileti_durdu_gorevi', g.olay.slice(0, 300)))) return;
+  const d = (await db.query(`SELECT d.kimlik, d.dosya_no, d.dosya_sorumlusu_ref FROM dosya d WHERE d.kimlik = coalesce(gonderim_dosyasi($1), (SELECT x.kimlik FROM dosya x WHERE x.dosya_no = substring($2 FROM 'LGM-[0-9]{4}-[0-9]{2}-[0-9]{4}')))`, [g.olay, `${g.konu} ${g.metin}`])).rows[0];
+  const rol = d?.dosya_sorumlusu_ref ? undefined : (await db.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Operasyon Müdürü'`)).rows[0]?.kimlik as string | undefined;
+  if (!d?.dosya_sorumlusu_ref && !rol) return;
+  const { kartAc } = await import('./is_motoru.js');
+  await kartAc(db, { tur: 'Dış İleti Gönderilemedi', kategori: 'gorev', baslik: `${d ? `${d.dosya_no} · ` : ''}İleti Gönderilemedi: ${g.konu}`.slice(0, 200),
+    ozet: `${neden} Bilgiyi alıcıya uygun yoldan (telefon veya onaylı paylaşım) iletiniz ya da metni düzeltip yeniden gönderiniz.`.slice(0, 1000), oncelik: 'Yüksek',
+    sahipKullanici: d?.dosya_sorumlusu_ref ?? undefined, sahipRol: rol, nesneTuru: d ? 'Dosya' : 'Gönderim', nesneKimligi: d?.kimlik ?? g.olay.slice(0, 200) });
 }
 
 const SIGORTA_TEYIT = 'Sigorta şirketine gönderim ikili teyit gerektirir.';

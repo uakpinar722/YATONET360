@@ -33,7 +33,7 @@ kapanisKaydet(TUR, async (c, k, karar, yapan) => {
 export async function pazarlamaGonder(db: Db, id: string, gonderen: string, web: string, anahtar: string): Promise<{ kuyruk: number; engel: number }> {
   const p = (await db.query(`SELECT * FROM pazarlama_iletisi WHERE kimlik = $1 AND durum = 'Onaylandı'`, [id])).rows[0];
   if (!p) throw Object.assign(new Error('Yalnız CEO onaylı ileti gönderilir.'), { statusCode: 409 });
-  const { retBaglantisi } = await import('./mobil.js'); const { disGonder, whatsappKuyrugaAl, whatsappHatti, whatsappPazarlamaAcik, sonrakiIsMesaisi } = await import('./bildirim.js');
+  const { retBaglantisi } = await import('./mobil.js'); const { disGonderSonuc, whatsappKuyrugaAl, whatsappHatti, whatsappPazarlamaAcik, sonrakiIsMesaisi } = await import('./bildirim.js');
   const mesai = await sonrakiIsMesaisi(db, new Date()); // BLD-K2: pazarlama her kanalda yalnız mesai içinde çıkar
   // BLD-K4: vefat işaretli dosyanın yat sahibi pazarlama listesine girmez.
   const kisiler = (await db.query(`SELECT h.kimlik, h.e_posta, h.cep_telefonu, h.tercih_dili, coalesce(array_remove(array_agg(r.kanal) FILTER (WHERE r.durum = 'Verildi' AND NOT coalesce(r.gonderim_engeli, false)), NULL), '{}') onayli
@@ -50,7 +50,10 @@ export async function pazarlamaGonder(db: Db, id: string, gonderen: string, web:
     const metin = `${en ? p.metin_en : p.metin_tr}\n${RET_METNI[dil]}: ${retBaglantisi(web, anahtar, k.kimlik, kanal)}`;
     const olay = `pazarlama:${id}:${k.kimlik}:${kanal}`;
     if (kanal === 'WhatsApp') await whatsappKuyrugaAl(db, { olay, telefon: hedef!, konu: p.konu, metin }, mesai);
-    else await disGonder(db, { olay, telefon: kanal === 'SMS' ? hedef : null, eposta: kanal === 'E-posta' ? hedef : null, konu: p.konu, metin });
+    else { // BLD-K3: kullanıcının başlattığı gönderim; kapı durdurursa gönderim geri alınır, neden gösterilir
+      const gn = await disGonderSonuc(db, { olay, telefon: kanal === 'SMS' ? hedef : null, eposta: kanal === 'E-posta' ? hedef : null, konu: p.konu, metin, elle: true });
+      if (!gn.gonderildi && !gn.vefat) throw Object.assign(new Error(`Pazarlama iletisi gönderilemedi: ${gn.neden} İleti metnini düzeltip yeniden onaya gönderiniz.`), { statusCode: 409 });
+    }
     await db.query(`INSERT INTO pazarlama_gonderimi (ileti_ref, kisi_ref, kanal, sonuc) VALUES ($1,$2,$3,'Kuyruğa Alındı') ON CONFLICT DO NOTHING`, [id, k.kimlik, kanal]); kuyruk++;
   }
   await db.query(`UPDATE pazarlama_iletisi SET durum = 'Gönderildi', gonderen_ref = $2, gonderim_zamani = now() WHERE kimlik = $1`, [id, gonderen]);

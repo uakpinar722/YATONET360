@@ -458,4 +458,17 @@ describe('yazılı ihtar (YG-546)', () => {
     expect((await o.ist('GET', `/api/fatura/${f}/yazili-ihtarlar`, tid)).json()[0]).toMatchObject({ son: ileri, kanal: 'E-posta', kalan_eur: '1234.56' });
     expect((await o.sup.query(`SELECT count(*)::int n FROM gonderim WHERE olay_anahtari LIKE $1`, [`bld29:${f}%`])).rows[0].n).toBeGreaterThan(0);
   });
+  it('BLD-K3: ihtar e-postası gizlilik kapısında durursa ihtar ve belge kaydı geri alınır, kullanıcı nedeni görür (409)', async () => {
+    const { d } = await kurumsal(); const tid = await o.gir('tid'); const ileri = istanbulBugun(new Date(Date.now() + 12 * 86_400_000));
+    const f = await fatura(d, { toplam: 800, vade: '2026-01-01' });
+    const once = (await o.sup.query(`SELECT metin FROM sablon_metni WHERE kod = 'BLD-29' AND dil = 'tr' AND durum = 'Yürürlükte' ORDER BY surum DESC LIMIT 1`)).rows[0].metin as string;
+    await o.sup.query(`UPDATE sablon_metni SET metin = metin || ' Bulgu LGM-2026-12-0001-B001.' WHERE kod = 'BLD-29' AND dil = 'tr'`);
+    try {
+      const r = await o.ist('POST', `/api/fatura/${f}/yazili-ihtar`, tid, { son: ileri, kanal: 'E-posta' });
+      expect(r.statusCode, r.body).toBe(409); expect(r.json().hata).toMatch(/^İhtar e-postayla gönderilemedi: /);
+      expect((await o.ist('GET', `/api/fatura/${f}/yazili-ihtarlar`, tid)).json()).toHaveLength(0);
+      expect((await o.sup.query(`SELECT count(*)::int n FROM belge WHERE bag_turu = 'Müşteri Faturası' AND bag_kimligi = $1`, [f])).rows[0].n).toBe(0);
+      expect((await o.sup.query(`SELECT count(*)::int n FROM gonderim WHERE olay_anahtari LIKE $1`, [`bld29:${f}%`])).rows[0].n).toBe(0);
+    } finally { await o.sup.query(`UPDATE sablon_metni SET metin = $1 WHERE kod = 'BLD-29' AND dil = 'tr'`, [once]); }
+  });
 });

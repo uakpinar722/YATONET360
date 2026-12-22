@@ -81,7 +81,7 @@ export function sesKaydiYollari(s: FastifyInstance, b: Baglam) {
     if (!ozet?.trim()) return y.code(400).send({ hata: 'Görüşme özetini yazınız.' });
     const t = (await b.db.query(`SELECT eposta, telefon FROM dosya_tarafi WHERE dosya_ref = $1 AND aktif AND taraf_rolu = $2 ORDER BY (eposta IS NULL) LIMIT 1`, [k.dosya_ref, k.karsi_taraf_rolu])).rows[0];
     await b.db.query(`UPDATE gorusme_ses_kaydi SET gorusme_ozeti = $2, ozet_gonderim_zamani = CASE WHEN $3 THEN now() ELSE ozet_gonderim_zamani END WHERE kimlik = $1`, [id, ozet.trim().slice(0, 4000), Boolean(t?.eposta || t?.telefon)]);
-    const gitti = t ? await (await import('./bildirim.js')).disGonder(b.db, { olay: `gorusme-ozeti:${id}`, eposta: t.eposta, telefon: t.eposta ? null : t.telefon, konu: `${k.dosya_no} · Görüşme Özeti`, metin: ozet.trim().slice(0, 4000) }) : false;
+    const gitti = t ? await (await import('./bildirim.js')).disGonder(b.db, { elle: true, olay: `gorusme-ozeti:${id}`, eposta: t.eposta, telefon: t.eposta ? null : t.telefon, konu: `${k.dosya_no} · Görüşme Özeti`, metin: ozet.trim().slice(0, 4000) }) : false;
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Görüşme Özeti Girildi', nesneTuru: 'gorusme_ses_kaydi', nesneKimligi: id, yeni: { gonderildi: gitti }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { gonderildi: gitti };
   });

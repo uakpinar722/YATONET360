@@ -50,17 +50,29 @@ export function yaziliIhtarYollari(s: FastifyInstance, b: Baglam) {
       ],
     };
     const pdf = await pdfUret(t);
+    let eposta: { metin: string; eposta: string; telefon: string | null } | null = null;
     if (g.kanal === 'E-posta') { // YG-897, BLD-29: ihtar PDF'i e-postayla gider; KEP CEO kararıyla kapsam dışıdır, metin KEP içerdiği sürece BLD-29 gönderilmez
       const bildirimMetni = await (await import('./metin.js')).metinGetir(b.db, 'BLD-29', dil, { 'Dosya No': f.dosya_no, 'File No': f.dosya_no, vade: gunAy(f.vade), 'due date': gunAy(f.vade), 'bağlantı': b.webAdresi, link: b.webAdresi });
       if (/\bKEP\b/.test(bildirimMetni)) return y.code(409).send({ hata: 'BLD-29 onaylı metni KEP gönderimini anlatıyor; KEP kapsam dışı olduğundan metin CEO onayıyla güncellenene kadar ihtar e-postayla gönderilmez. İhtarı "PDF (elden)" veya "Posta" kanalıyla üretiniz.' });
       const yt = (await b.db.query(`SELECT eposta, telefon FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi' AND aktif LIMIT 1`, [f.dosya])).rows[0];
       if (!yt?.eposta) return y.code(409).send({ hata: 'Yat sahibinin e-posta adresi kayıtlı değildir.' });
-      const { Depo } = await import('./depo.js'); const { Readable } = await import('node:stream'); const depo = new Depo(); const al = await depo.al(Readable.from(pdf), pdf.length + 1);
-      const belge = (await (await import('./belge_arayuz.js')).sistemBelgesiKaydet(b.db, { ad: `Yazılı İhtar ${f.fatura_no}`, tur: 'Yazılı İhtar', bagTuru: 'Müşteri Faturası', bagKimligi: id, olusturan: o.kullanici, dosyaAdi: `${f.fatura_no}-IHTAR-${dil.toUpperCase()}.pdf`, uzanti: 'pdf', boyut: al.boyut, ozet: al.ozet, anahtar: depo.yerlestir(al.yol, al.ozet) })).belge;
-      await (await import('./bildirim.js')).disGonder(b.db, { olay: `bld29:${id}:${g.son}`, eposta: yt.eposta, telefon: yt.telefon, konu: `${f.dosya_no} Yazılı İhtar`, metin: bildirimMetni, ekler: [belge] });
+      eposta = { metin: bildirimMetni, eposta: yt.eposta, telefon: yt.telefon };
     }
-    await b.db.query(`INSERT INTO yazili_ihtar (fatura_ref, dil, son_odeme_tarihi, kanal, kalan_eur, ureten_ref) VALUES ($1,$2,$3,$4,$5,$6)`, [id, dil, g.son, g.kanal, kalan, o.kullanici]);
-    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Yazılı İhtar Üretildi', nesneTuru: 'Fatura', nesneKimligi: id, yeni: { son: g.son, kanal: g.kanal, kalan }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    // BLD-K3 (CEO 22.12.2026): ihtar e-postası kullanıcının başlattığı gönderimdir; belge kaydı, gönderim ve ihtar kaydı tek işlemdedir.
+    // Gizlilik veya paylaşım kapısı ya da vefat engeli iletiyi durdurursa işlem geri alınır ve kullanıcı nedeni görür (DNT12-K3 gibi).
+    const c = await b.db.connect();
+    try {
+      await c.query('BEGIN');
+      if (eposta) {
+        const { Depo } = await import('./depo.js'); const { Readable } = await import('node:stream'); const depo = new Depo(); const al = await depo.al(Readable.from(pdf), pdf.length + 1);
+        const belge = (await (await import('./belge_arayuz.js')).sistemBelgesiKaydet(c, { ad: `Yazılı İhtar ${f.fatura_no}`, tur: 'Yazılı İhtar', bagTuru: 'Müşteri Faturası', bagKimligi: id, olusturan: o.kullanici, dosyaAdi: `${f.fatura_no}-IHTAR-${dil.toUpperCase()}.pdf`, uzanti: 'pdf', boyut: al.boyut, ozet: al.ozet, anahtar: depo.yerlestir(al.yol, al.ozet) })).belge;
+        const gn = await (await import('./bildirim.js')).disGonderSonuc(c, { olay: `bld29:${id}:${g.son}`, eposta: eposta.eposta, telefon: eposta.telefon, konu: `${f.dosya_no} Yazılı İhtar`, metin: eposta.metin, ekler: [belge], elle: true });
+        if (!gn.gonderildi) { await c.query('ROLLBACK'); return y.code(409).send({ hata: `İhtar e-postayla gönderilemedi: ${gn.neden} İhtarı "PDF (elden)" veya "Posta" kanalıyla üretebilir ya da Hukuk, Risk ve Uyum Direktörüne danışabilirsiniz.` }); }
+      }
+      await c.query(`INSERT INTO yazili_ihtar (fatura_ref, dil, son_odeme_tarihi, kanal, kalan_eur, ureten_ref) VALUES ($1,$2,$3,$4,$5,$6)`, [id, dil, g.son, g.kanal, kalan, o.kullanici]);
+      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Yazılı İhtar Üretildi', nesneTuru: 'Fatura', nesneKimligi: id, yeni: { son: g.son, kanal: g.kanal, kalan }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      await c.query('COMMIT');
+    } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
     return y.type('application/pdf').header('Content-Disposition', `inline; filename="${encodeURIComponent(`${f.fatura_no}-IHTAR-${dil.toUpperCase()}.pdf`)}"`).send(pdf);
   });
 

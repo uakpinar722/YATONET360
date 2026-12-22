@@ -464,4 +464,32 @@ describe('Bildirim kuyruğu denetimi (DNT-174…DNT-194)', () => {
       expect((await o.sup.query(`SELECT durum, son_hata FROM gonderim WHERE olay_anahtari = $1`, [`pazarlama:${once}:${y.kimlik}:SMS`])).rows[0]).toEqual({ durum: 'Başarısız', son_hata: 'Vefat işareti: vefat eden yat sahibine otomatik ileti gitmez' });
     } finally { await o.sup.query(`UPDATE dosya SET vefat_isareti = false WHERE kimlik = $1`, [d.kimlik]); }
   });
+
+  it('BLD-K3: sistemin ürettiği ileti kapıda durunca akış sürer, Dosya Sorumlusuna ileti başına bir kez "İleti Gönderilemedi" görevi açılır', async () => {
+    const { d, eposta } = await dosyaKur(); const olay = `bld101:${randomUUID()}`;
+    const g = { olay, eposta, konu: `${d.dosyaNo} Faturanız Düzenlendi`, metin: 'Bulgu LGM-2026-12-0001-B001 ayrıntısı.' };
+    expect(await disGonder(o.db, g)).toBe(false);
+    expect(await disGonder(o.db, g)).toBe(false);
+    const k = (await o.sup.query(`SELECT baslik, sahip_kullanici_ref, kategori, nesne_kimligi FROM is_karti WHERE tur = 'Dış İleti Gönderilemedi' AND nesne_kimligi = $1`, [d.kimlik])).rows;
+    expect(k).toHaveLength(1);
+    expect(k[0]).toMatchObject({ sahip_kullanici_ref: o.K.ds, kategori: 'gorev', baslik: `${d.dosyaNo} · İleti Gönderilemedi: ${d.dosyaNo} Faturanız Düzenlendi` });
+  });
+
+  it('BLD-K3: kullanıcının başlattığı onay bağlantısı ve pazarlama gönderimi kapıda durursa işlem geri alınır ve 409 döner; görev açılmaz', async () => {
+    const { onayTalebiAc } = await import('../src/onay.js');
+    const c = await o.db.connect();
+    try {
+      await c.query('BEGIN');
+      await expect(onayTalebiAc(c, { ony: 'ONY-27', alanlar: { 'Dosya No': 'LGM-2026-12-0001', 'File No': 'LGM-2026-12-0001', 'bağlantı': 'http://x', link: 'http://x' }, aliciAd: 'Alıcı', eposta: 'kim@ornek.com', webAdresi: 'http://x', konu: 'Bulgu LGM-2026-12-0001-B001' })).rejects.toMatchObject({ statusCode: 409, message: expect.stringMatching(/^Onay bağlantısı gönderilemedi: /) });
+    } finally { await c.query('ROLLBACK'); c.release(); }
+    const y = await yatSahibi();
+    await o.sup.query(`INSERT INTO acik_riza (ilgili_kisi_ref, riza_turu, kanal, kaynak, metin_surumu) VALUES ($1, 'Ticari elektronik ileti onayı', 'E-posta', 'Test', 'R00')`, [y.kimlik]);
+    const id = await pazarlamaIletisi('E-posta', 'Bulgu LGM-2026-12-0001-B001 içeren hatalı kampanya metni.');
+    const once = (await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Dış İleti Gönderilemedi'`)).rows[0].n;
+    const r = await o.ist('POST', `/api/pazarlama-iletisi/${id}/gonder`, await o.gir('mpm'), {});
+    expect(r.statusCode, r.body).toBe(409); expect(r.json().hata).toMatch(/^Pazarlama iletisi gönderilemedi: /);
+    expect((await o.sup.query(`SELECT durum FROM pazarlama_iletisi WHERE kimlik = $1`, [id])).rows[0].durum).toBe('Onaylandı');
+    expect((await o.sup.query(`SELECT count(*)::int n FROM gonderim WHERE olay_anahtari LIKE $1`, [`pazarlama:${id}:%`])).rows[0].n).toBe(0);
+    expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Dış İleti Gönderilemedi'`)).rows[0].n).toBe(once);
+  });
 });

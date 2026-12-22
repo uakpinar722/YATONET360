@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { createHash, randomBytes, randomInt } from 'node:crypto';
-import { bildir, disGonder, smsKesintisiBildir } from './bildirim.js';
+import { bildir, disGonder, disGonderSonuc, smsKesintisiBildir } from './bildirim.js';
 import { belgeUret } from './belge_uret.js';
 import { izYaz } from './denetim.js';
 import { ozet, rastgeleBelirtec } from './kripto.js';
@@ -65,7 +65,9 @@ export async function onayTalebiAc(c: Db, g: OnayGirdisi): Promise<{ kimlik: str
   const dosyaNo = g.dosya ? (await c.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [g.dosya])).rows[0]?.dosya_no ?? '' : '';
   const ad = g.belgeAdi ?? baslik;
   const ileti = await metinGetir(c, g.ony === 'ONY-23' ? 'BLD-05T' : g.ony === 'ONY-26' ? 'BLD-41' : 'BLD-05', dil, { /* YG-207: ONY-23'te onaylı BLD-05T; TZ-9: ONY-26'da BLD-41 */ 'Dosya No': dosyaNo, 'File No': dosyaNo, 'belge adı': ad, 'document name': ad, 'bağlantı': baglanti, link: baglanti });
-  await disGonder(c, { olay: `onay-bag:${id}`, telefon: g.telefon, eposta: g.eposta, konu: g.konu ?? ad, metin: ileti, acil: g.ony === 'ONY-28' || g.ony === 'ONY-29' });
+  // BLD-K3: onay bağlantısı kullanıcının başlattığı gönderimdir; kapı durdurursa işlem geri alınır, kullanıcı nedeni görür (DNT12-K3 gibi).
+  const gn = await disGonderSonuc(c, { olay: `onay-bag:${id}`, telefon: g.telefon, eposta: g.eposta, konu: g.konu ?? ad, metin: ileti, acil: g.ony === 'ONY-28' || g.ony === 'ONY-29', elle: true });
+  if (!gn.gonderildi && (g.telefon || g.eposta)) throw Object.assign(new Error(`Onay bağlantısı gönderilemedi: ${gn.neden} Alıcı bilgisini veya belgeyi kontrol edip yeniden deneyiniz.`), { statusCode: 409 });
   if (g.kullanici) await bildir(c, { olay: `onay-bag:${id}`, kullanicilar: [g.kullanici], baslik: `Onayınızı Bekliyor: ${ad}`, ozet: dosyaNo || null });
   return { kimlik: id, baglanti };
 }
