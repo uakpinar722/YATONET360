@@ -867,6 +867,11 @@ describe('YG-2456: masraf takviminde pazar ve resmî tatil kaydırması', () => 
     // 19 Haziran 2033 pazar: onay 20 Haziran.
     expect(await masrafTakvimi(o.db, '2033-06-01', new Date('2033-06-10T09:00:00+03:00'))).toMatchObject({ onay: '2033-06-20', onayKaydirildi: true });
     expect(await masrafTakvimi(o.db, '2033-01-01', new Date('2033-04-20T09:00:00+03:00'))).toMatchObject({ kalanGun: 0 });
+    // DNT-170: teslim günü sabahı ve tatile kayan teslim gününe kadar dönem değişmez; 12:00'den sonra sonraki dönem
+    expect(await masrafTakvimi(o.db, '2033-03-01', new Date('2033-03-15T10:00:00+03:00'))).toMatchObject({ sonTeslim: '2033-03-16', onay: '2033-03-19' });
+    expect(await masrafTakvimi(o.db, '2033-03-01', new Date('2033-03-16T11:00:00+03:00'))).toMatchObject({ sonTeslim: '2033-03-16', onay: '2033-03-19' });
+    expect(await masrafTakvimi(o.db, '2033-03-01', new Date('2033-03-16T13:00:00+03:00'))).toMatchObject({ sonTeslim: '2033-04-01', onay: '2033-04-05' });
+    expect(await masrafTakvimi(o.db, '2033-04-01', new Date('2033-05-02T09:00:00+03:00'))).toMatchObject({ sonTeslim: '2033-05-03', onay: '2033-05-06' });
     const c = await o.gir('ds'); expect((await o.ist('GET', '/api/masraf/takvim?fisTarihi=x', c)).statusCode).toBe(400);
     expect(Object.keys((await o.ist('GET', `/api/masraf/takvim?fisTarihi=${istanbulBugun()}`, c)).json())).toEqual(['kalanGun', 'sonTeslim', 'onay', 'odeme', 'teslimKaydirildi', 'onayKaydirildi', 'odemeKaydirildi']);
   });

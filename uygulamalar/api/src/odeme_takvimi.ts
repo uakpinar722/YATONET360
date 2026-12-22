@@ -32,11 +32,16 @@ export async function onerilenVadeler(db: Db, simdi = new Date()) {
  * sonraki iş günü (KLN-3, CEO 21.12.2026); ödeme günü ayın 7'si veya 21'i, pazar veya resmî tatile denk gelirse sonraki iş günü (YG-2462, ödeme takvimiyle aynı).
  */
 export async function masrafTakvimi(db: Db, fisTarihi: string, simdi = new Date()) {
-  const b = gun(simdi); const [y, a, d] = b.split('-').map(Number) as [number, number, number];
+  const b = gun(simdi); const [y, a] = b.split('-').map(Number) as [number, number, number];
   const ay = (yy: number, aa: number, dd: number) => new Date(Date.UTC(yy, aa - 1, dd)).toISOString().slice(0, 10);
-  const ilk = d < 15; const [ty, ta] = ilk ? [y, a] : [new Date(Date.UTC(y, a, 1)).getUTCFullYear(), new Date(Date.UTC(y, a, 1)).getUTCMonth() + 1];
-  const teslim = ay(ty, ta, ilk ? 15 : 1); const onay = ay(ty, ta, ilk ? 19 : 5); const odeme = ay(ty, ta, ilk ? 21 : 7);
-  const sonTeslim = await isGununeKaydir(db, teslim); const onayGunu = await isGununeKaydir(db, onay); const odemeGunu = await isGununeKaydir(db, odeme);
+  // DNT-170: bir sonraki son teslim, kaydırılmış teslim gününün 12:00'si henüz geçmemiş ilk dönemdir. Önceden yalnız takvim gününe bakılıyordu: ayın 15'i
+  // (ya da 1'i) sabahı veya teslim günü tatile kayınca, süresi dolmamış dönem atlanıp sonraki dönem gösteriliyordu.
+  let teslim = '', sonTeslim = '', onay = '', odeme = '';
+  for (const [k, gn] of [[0, 1], [0, 15], [1, 1], [1, 15], [2, 1]] as const) {
+    const t = ay(y, a + k, gn); const st = await isGununeKaydir(db, t);
+    if (Date.parse(`${st}T12:00:00+03:00`) > simdi.getTime()) { teslim = t; sonTeslim = st; onay = ay(y, a + k, gn === 1 ? 5 : 19); odeme = ay(y, a + k, gn === 1 ? 7 : 21); break; }
+  }
+  const onayGunu = await isGununeKaydir(db, onay); const odemeGunu = await isGununeKaydir(db, odeme);
   const kalanGun = Math.round((Date.parse(`${fisTarihi}T00:00:00Z`) + 30 * 86_400_000 - Date.parse(`${b}T00:00:00Z`)) / 86_400_000);
   return { kalanGun: Math.max(0, kalanGun), sonTeslim, onay: onayGunu, odeme: odemeGunu, teslimKaydirildi: sonTeslim !== teslim, onayKaydirildi: onayGunu !== onay, odemeKaydirildi: odemeGunu !== odeme };
 }
