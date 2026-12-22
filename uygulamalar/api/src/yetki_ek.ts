@@ -79,6 +79,8 @@ export async function hasarPaylasimEngeli(db: Db, bagTuru: string, dosya: string
   if (grup) { const iz = (await db.query(`SELECT taraflar FROM bilgi_paylasim_izni WHERE dosya_ref = $1::uuid`, [dosya])).rows[0]?.taraflar as string[] | undefined; if (iz && !iz.includes(grup)) return 'Yat sahibi bu tarafla bilgi paylaşımına izin vermemiştir.'; }
   if (rol) return null;
   if ((await db.query(`SELECT 1 FROM onay_talebi WHERE dosya_ref = $1::uuid AND lower(eposta COLLATE "C") = lower($2 COLLATE "C") LIMIT 1`, [dosya, alici])).rowCount) return null; // onay alıcısı (ör. kaptan)
+  // DNT-Ö12 (CEO 22.12.2026): Hukuk, Risk ve Uyum Direktörünün mirasçılık belgesiyle kaydettiği temsilci, vefat eden yat sahibinin yerine dosyanın alıcısıdır.
+  if ((await db.query(`SELECT 1 FROM dosya WHERE kimlik = $1::uuid AND NOT vefat_isareti AND vefat_temsilci IS NOT NULL AND lower(vefat_temsilci_eposta COLLATE "C") = lower($2 COLLATE "C")`, [dosya, alici])).rowCount) return null;
   if ((await db.query(`SELECT 1 FROM hasar_paylasim_talebi WHERE dosya_ref = $1::uuid AND lower(alici COLLATE "C") = lower($2 COLLATE "C") AND durum = 'Onaylandı' LIMIT 1`, [dosya, alici])).rowCount) return null;
   return 'Bu alıcıyla paylaşım için onaylı hasar bilgisi paylaşım talebi bekleniyor.';
 }

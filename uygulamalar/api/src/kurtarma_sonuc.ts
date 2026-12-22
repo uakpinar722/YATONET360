@@ -173,9 +173,9 @@ export function kurtarmaSonucYollari(s: FastifyInstance, b: Baglam) {
     const l = (await b.db.query(`SELECT k.kimlik, k.hizmet_turu, s.veriler, s.durum, s.ek_hizmet_kaydi, s.yaralanma_bildirimi, d.dosya_sorumlusu_ref = $2 AS kontrol_eder, (SELECT u.ticari_unvan FROM kurulus u WHERE u.kimlik = k.saglayici_ref) AS saglayici FROM kurtarma_operasyonu k JOIN kurtarma_sonuc s ON s.operasyon_ref = k.kimlik JOIN dosya d ON d.kimlik = k.dosya_ref WHERE k.dosya_ref = $1 ORDER BY s.zaman DESC`, [id, o.kullanici])).rows;
     // YG-2086 KLN-2: yat sahibi nüshasının önizlemesi ve KLN2-S4 uyarıları.
     // DNT-Ö7: vefat nedeniyle bekletilen nüsha; temsilci kaydedilince (vefat askısı kalkınca) Dosya Sorumlusu gönderir.
-    const vefat = (await b.db.query(`SELECT vefat_isareti, vefat_temsilci FROM dosya WHERE kimlik = $1`, [id])).rows[0];
+    const vefat = (await b.db.query(`SELECT vefat_isareti, vefat_temsilci, vefat_temsilci_eposta FROM dosya WHERE kimlik = $1`, [id])).rows[0];
     const bekleyen = new Set((await b.db.query(`SELECT nesne_kimligi FROM is_karti WHERE tur = $1 AND durum = 'Bekliyor' AND nesne_kimligi = ANY($2::text[])`, [GONDERIM_KARTI, l.map((x) => String(x.kimlik))])).rows.map((r) => r.nesne_kimligi as string));
-    return l.map(({ ek_hizmet_kaydi: ek, yaralanma_bildirimi: rb, saglayici, ...x }) => ({ ...x, ysGonderimBekliyor: bekleyen.has(String(x.kimlik)), ysGonderilebilir: bekleyen.has(String(x.kimlik)) && !!x.kontrol_eder && !vefat?.vefat_isareti && !!vefat?.vefat_temsilci, yatSahibiNushasi: yatSahibiBolumleri(x.veriler, { ekHizmet: ek, resmiBildirim: rb }, 'tr'), uyarilar: nushaUyarilari(x.veriler, saglayici), yaralanma: yaralanmaVar(x.veriler) }));
+    return l.map(({ ek_hizmet_kaydi: ek, yaralanma_bildirimi: rb, saglayici, ...x }) => ({ ...x, ysGonderimBekliyor: bekleyen.has(String(x.kimlik)), ysGonderilebilir: bekleyen.has(String(x.kimlik)) && !!x.kontrol_eder && !vefat?.vefat_isareti && !!vefat?.vefat_temsilci && !!vefat?.vefat_temsilci_eposta, yatSahibiNushasi: yatSahibiBolumleri(x.veriler, { ekHizmet: ek, resmiBildirim: rb }, 'tr'), uyarilar: nushaUyarilari(x.veriler, saglayici), yaralanma: yaralanmaVar(x.veriler) }));
   });
   s.post('/kurtarma/:id/sonuc-kontrol', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { karar?: string; gerekce?: string; ekHizmet?: string; resmiBildirim?: string };
@@ -215,9 +215,11 @@ export function kurtarmaSonucYollari(s: FastifyInstance, b: Baglam) {
   s.post('/kurtarma/:id/yat-sahibi-nushasi/gonder', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!UUID.test(id)) return yok(y);
-    const k = (await b.db.query(`SELECT o.dosya_ref, o.hizmet_turu, d.dosya_no, d.yazisma_dili, d.dosya_sorumlusu_ref, d.vefat_isareti, d.vefat_temsilci, y.yat_adi FROM kurtarma_operasyonu o JOIN dosya d ON d.kimlik = o.dosya_ref JOIN yat y ON y.kimlik = d.yat_ref WHERE o.kimlik = $1`, [id])).rows[0];
+    const k = (await b.db.query(`SELECT o.dosya_ref, o.hizmet_turu, d.dosya_no, d.yazisma_dili, d.dosya_sorumlusu_ref, d.vefat_isareti, d.vefat_temsilci, d.vefat_temsilci_eposta, y.yat_adi FROM kurtarma_operasyonu o JOIN dosya d ON d.kimlik = o.dosya_ref JOIN yat y ON y.kimlik = d.yat_ref WHERE o.kimlik = $1`, [id])).rows[0];
     if (!k || k.dosya_sorumlusu_ref !== o.kullanici) return yok(y);
     if (k.vefat_isareti || !k.vefat_temsilci) return y.code(409).send({ hata: 'Mirasçı veya temsilci kaydedilmeden bilgilendirme gönderilmez.' });
+    // DNT-Ö12 (CEO 22.12.2026): alıcı temsilcinin e-postasıdır; vefat eden yat sahibinin adresine geri dönülmez.
+    if (!k.vefat_temsilci_eposta?.trim()) return y.code(409).send({ hata: 'Temsilcinin e-posta adresi kayıtlı değildir; Hukuk, Risk ve Uyum Direktörü temsilci kaydına e-postayı ekledikten sonra gönderiniz.' });
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
@@ -225,8 +227,7 @@ export function kurtarmaSonucYollari(s: FastifyInstance, b: Baglam) {
       if (!(await c.query(`SELECT 1 FROM is_karti WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor' FOR UPDATE`, [GONDERIM_KARTI, id])).rowCount) return dur('Gönderilmeyi bekleyen bilgilendirme bulunmamaktadır.');
       const u = (await c.query(`SELECT surum_ref FROM belge_uretim WHERE tur = 'Operasyon Sonuç Bilgilendirmesi' AND nesne = $1 AND durum = 'Üretildi'`, [id])).rows[0];
       if (!u?.surum_ref) return dur('Bilgilendirme belgesi henüz üretilmemiştir; kısa süre sonra yeniden deneyiniz.');
-      const eposta = (await c.query(`SELECT eposta FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi' AND aktif AND eposta IS NOT NULL LIMIT 1`, [k.dosya_ref])).rows[0]?.eposta as string | undefined;
-      if (!eposta) return dur('Yat sahibi tarafında e-posta adresi kayıtlı değildir; adresi kaydettikten sonra gönderiniz.');
+      const eposta = k.vefat_temsilci_eposta as string;
       const dil = dilKod(k.yazisma_dili); const en = dil === 'en';
       const metin = await metinGetir(c, 'BLD-111', dil, { Yat: k.yat_adi, Yacht: k.yat_adi, 'Dosya No': k.dosya_no, 'File No': k.dosya_no, 'hizmet türü': k.hizmet_turu, 'service type': HIZMET_EN[k.hizmet_turu] ?? k.hizmet_turu, bağlantı: b.webAdresi, link: b.webAdresi })
         + await (await import('./aydinlatma_acik.js')).mirasciAydinlatmaEki(c, k.dosya_no, dil === 'en' ? 'en' : 'tr');

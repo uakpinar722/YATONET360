@@ -564,13 +564,21 @@ describe('Operasyon Sonuç Bilgilendirmesi, yat sahibi nüshası (YG-2086 KLN-2)
     let l = (await o.ist('GET', `/api/dosya/${b.d}/kurtarma-sonuc`, ds)).json()[0]; expect(l).toMatchObject({ ysGonderimBekliyor: true, ysGonderilebilir: false });
     expect((await o.ist('POST', G, ds, {})).statusCode).toBe(409); // temsilci kaydedilmeden gönderilmez
     await belgeKuyruguIsle({ db: o.db, webAdresi: 'http://x', depo: new Depo(mkdtempSync(join(tmpdir(), 'dnto7'))), eposta: o.posta, sms: o.sms } as never, 50);
-    const sayi = async () => (await o.sup.query(`SELECT count(*)::int n FROM gonderim WHERE olay_anahtari = $1 AND hedef = $2`, [`bld111:${b.k}`, SAHIP])).rows[0].n as number;
+    const TEMSILCI = 'temsilci.dnt12@deneme.yatonet.local';
+    const sayi = async (hedef = SAHIP) => (await o.sup.query(`SELECT count(*)::int n FROM gonderim WHERE olay_anahtari = $1 AND hedef = $2`, [`bld111:${b.k}`, hedef])).rows[0].n as number;
     expect(await sayi()).toBe(0);
+    // DNT-Ö12 (CEO 22.12.2026): temsilci e-postası kayıtlı değilse (eski kayıt) gönderilmez; yat sahibinin adresine geri dönülmez.
     await o.sup.query(`UPDATE dosya SET vefat_isareti = false, vefat_temsilci = 'Mirasçı Temsilci' WHERE kimlik = $1`, [b.d]);
+    l = (await o.ist('GET', `/api/dosya/${b.d}/kurtarma-sonuc`, ds)).json()[0]; expect(l).toMatchObject({ ysGonderimBekliyor: true, ysGonderilebilir: false });
+    const r0 = await o.ist('POST', G, ds, {}); expect(r0.statusCode).toBe(409);
+    expect(r0.json().hata).toBe('Temsilcinin e-posta adresi kayıtlı değildir; Hukuk, Risk ve Uyum Direktörü temsilci kaydına e-postayı ekledikten sonra gönderiniz.');
+    expect(await sayi()).toBe(0); expect((await o.kart('Operasyon Sonuç Bilgilendirmesi Gönderimi', b.k)).durum).toBe('Bekliyor');
+    await o.sup.query(`UPDATE dosya SET vefat_temsilci_eposta = $2 WHERE kimlik = $1`, [b.d, TEMSILCI]);
     l = (await o.ist('GET', `/api/dosya/${b.d}/kurtarma-sonuc`, ds)).json()[0]; expect(l).toMatchObject({ ysGonderimBekliyor: true, ysGonderilebilir: true });
     expect((await o.ist('POST', G, await o.gir('oy'), {})).statusCode).toBe(404); // yalnız Dosya Sorumlusu
     const r = await o.ist('POST', G, ds, {}); expect(r.statusCode, r.body).toBe(200);
-    expect(await sayi()).toBe(1); expect((await o.kart('Operasyon Sonuç Bilgilendirmesi Gönderimi', b.k)).durum).not.toBe('Bekliyor');
+    expect(await sayi(TEMSILCI)).toBe(1); expect(await sayi()).toBe(0); // alıcı temsilcidir, vefat eden yat sahibi değil
+    expect((await o.kart('Operasyon Sonuç Bilgilendirmesi Gönderimi', b.k)).durum).not.toBe('Bekliyor');
     expect((await o.ist('POST', G, ds, {})).statusCode).toBe(409); // ikinci kez gönderilmez
   });
 });
