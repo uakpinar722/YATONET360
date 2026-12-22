@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { belgeUret, dosyaBilgi } from './belge_uret.js';
+import { disGonder } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
 import { dilKod } from './ihbar.js';
@@ -15,6 +16,8 @@ type Db = Pool | PoolClient;
 /** YG-644: Kurtarma, Çekme ve Dalgıçlık Hizmet Sağlayıcı Sözleşmesi Ek-2; tüm sözleşmelerde aynı 27 satır. */
 export const SATIRLAR = ['Operasyon Dosya No / Ek-1 Sürümü', 'Yat / Bayrak / Sicil / Gövde No', 'Hizmet Sağlayıcı / Araç / Personel', 'Hizmet Türü', 'Talep / İşe Başlama / İşin Bitişi Tarih-Saati', 'Başlangıç Yeri / Bitiş Yeri / Son Koordinat', 'Operasyon Özeti / Fiilen Yapılan İş', 'Kurtarma: Tehlike / Müdahale / Sonuç / Korunan Çevre', 'Çekme: Rota / Süre / Bağlantı / Seyir / Durum', 'Dalış: Plan / Dalgıçlar / Derinlik / Süre / Kayıt No', 'Kaptan / Operasyon Sorumlusu / Dalış Amiri', 'Hava / Deniz / Görüş / Akıntı / Ölçümler', 'Sapma / Değişiklik / Talimat / Onay Kaydı', 'Durdurma / Gecikme / Yeniden Başlama Nedeni', 'Olay / Yaralanma / Hasar / Kirlilik / Resmî Bildirim', 'Yatın İlk Durumu ve Son Durumu', 'Önceden Mevcut Hasar / Operasyon Sırasında Tespit Edilen Hasar', 'Fotoğraf / Video / Seyir / VHF / Dalış Kaydı', 'Kullanılan Araç / Ekipman / Arıza / Test Kaydı', 'Tamamlanmayan İş / Açık Risk / Geçici Tedbir', 'Süre / Ölçüm / Bekleme Kaydı', 'Ek Masraflar / Makbuzlar', 'Teslim Yeri / Tarihi / Saati', 'Teslim Eden / Sıfatı / Yetki Belgesi', 'Teslim Alan / Sıfatı / Yetki Belgesi', 'Teslim Edilen Anahtar / Evrak / Eşya / Numune', 'Ekler / Fotoğraf Listesi / Rapor Sürümü'];
 const KART = 'Kurtarma Sonuç Kontrolü';
+/** DNT-Ö7 (CEO 22.12.2026): vefat işaretli dosyada üretilen ama gönderilmeyen yat sahibi nüshası için Dosya Sorumlusu görevi. */
+export const GONDERIM_KARTI = 'Operasyon Sonuç Bilgilendirmesi Gönderimi';
 
 /* YG-2086 KLN-2 (CEO 21.12.2026): yat sahibi nüshası "Operasyon Sonuç Bilgilendirmesi" (yat sahibi sözleşmesi Ek-2). Satırlar sağlayıcı nüshasıyla aynı sırada;
    satır 3 "Hizmet Koordinasyonu: LİMİT GLOBAL MARINE" (KLN2-S1), satır 22 yerine Dosya Sorumlusunun yazdığı "Ek Hizmet / Ek Süre Kaydı" (KLN2-S2).
@@ -98,10 +101,17 @@ export async function yatSahibiNushasiTanim(db: Db, id: string) {
 
 const HIZMET_EN: Record<string, string> = { Kurtarma: 'salvage', 'Çekme / Refakat': 'towage / escort', Dalgıçlık: 'diving', 'Birden Fazla': 'combined' };
 /** YG-2086 KLN-2: onayla aynı işlemde yat sahibi nüshası üretilir ve BLD-111 ile e-postayla (PDF ekli) gider; BLD-91 (YNT-2) düzeni.
- *  Kurumsal müşteride Ek-2 muhatabına gider; e-posta yoksa Dosya Sorumlusuna görev; vefat işaretli dosyada gönderilmez. Sigorta şirketine gitmez (KLN2-S3). */
+ *  Kurumsal müşteride Ek-2 muhatabına gider; e-posta yoksa Dosya Sorumlusuna görev. Sigorta şirketine gitmez (KLN2-S3).
+ *  DNT-Ö7 (CEO 22.12.2026): vefat işaretli dosyada nüsha üretilir ama gönderilmez; Dosya Sorumlusuna görev kartı açılır, mirasçı veya temsilci
+ *  kaydedilince (vefat askısı kalkar, YG-1521) Dosya Sorumlusu "Gönder" ile iletir. */
 async function yatSahibiNushasiGonder(c: PoolClient, op: string, dosya: string, hizmet: string, web: string): Promise<void> {
   const d = (await c.query(`SELECT d.dosya_no, d.yazisma_dili, d.vefat_isareti, d.musteri_turu, d.dosya_sorumlusu_ref, y.yat_adi, t.eposta FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref LEFT JOIN dosya_tarafi t ON t.dosya_ref = d.kimlik AND t.taraf_rolu = 'Yat Sahibi' AND t.aktif WHERE d.kimlik = $1 LIMIT 1`, [dosya])).rows[0];
-  if (!d || d.vefat_isareti) return;
+  if (!d) return;
+  if (d.vefat_isareti) {
+    await belgeUret(c, { tur: 'Operasyon Sonuç Bilgilendirmesi', nesne: op, dosya });
+    if (d.dosya_sorumlusu_ref) await kartAc(c, { tur: GONDERIM_KARTI, kategori: 'gorev', baslik: `${d.dosya_no} · Operasyon Sonuç Bilgilendirmesi Bekletiliyor`, ozet: 'Vefat işaretli dosya; bilgilendirme üretildi, gönderilmedi. Mirasçı veya temsilci kaydedilince Operasyon Sonuç Tutanağı bölümünden Gönder ile iletiniz.', sahipKullanici: d.dosya_sorumlusu_ref, nesneTuru: 'Kurtarma', nesneKimligi: op });
+    return;
+  }
   const eposta = d.musteri_turu === 'Kurumsal Müşteri' ? await (await import('./memnuniyet.js')).kurumsalMuhatap(c, dosya) : (d.eposta as string | null);
   const dil = dilKod(d.yazisma_dili); const en = dil === 'en';
   const metin = await metinGetir(c, 'BLD-111', dil, { Yat: d.yat_adi, Yacht: d.yat_adi, 'Dosya No': d.dosya_no, 'File No': d.dosya_no, 'hizmet türü': hizmet, 'service type': HIZMET_EN[hizmet] ?? hizmet, bağlantı: web, link: web });
@@ -162,7 +172,10 @@ export function kurtarmaSonucYollari(s: FastifyInstance, b: Baglam) {
     // YK-1: kontrol kararını dosyanın Dosya Sorumlusu verir (kayıt ucuyla aynı denetim).
     const l = (await b.db.query(`SELECT k.kimlik, k.hizmet_turu, s.veriler, s.durum, s.ek_hizmet_kaydi, s.yaralanma_bildirimi, d.dosya_sorumlusu_ref = $2 AS kontrol_eder, (SELECT u.ticari_unvan FROM kurulus u WHERE u.kimlik = k.saglayici_ref) AS saglayici FROM kurtarma_operasyonu k JOIN kurtarma_sonuc s ON s.operasyon_ref = k.kimlik JOIN dosya d ON d.kimlik = k.dosya_ref WHERE k.dosya_ref = $1 ORDER BY s.zaman DESC`, [id, o.kullanici])).rows;
     // YG-2086 KLN-2: yat sahibi nüshasının önizlemesi ve KLN2-S4 uyarıları.
-    return l.map(({ ek_hizmet_kaydi: ek, yaralanma_bildirimi: rb, saglayici, ...x }) => ({ ...x, yatSahibiNushasi: yatSahibiBolumleri(x.veriler, { ekHizmet: ek, resmiBildirim: rb }, 'tr'), uyarilar: nushaUyarilari(x.veriler, saglayici), yaralanma: yaralanmaVar(x.veriler) }));
+    // DNT-Ö7: vefat nedeniyle bekletilen nüsha; temsilci kaydedilince (vefat askısı kalkınca) Dosya Sorumlusu gönderir.
+    const vefat = (await b.db.query(`SELECT vefat_isareti, vefat_temsilci FROM dosya WHERE kimlik = $1`, [id])).rows[0];
+    const bekleyen = new Set((await b.db.query(`SELECT nesne_kimligi FROM is_karti WHERE tur = $1 AND durum = 'Bekliyor' AND nesne_kimligi = ANY($2::text[])`, [GONDERIM_KARTI, l.map((x) => String(x.kimlik))])).rows.map((r) => r.nesne_kimligi as string));
+    return l.map(({ ek_hizmet_kaydi: ek, yaralanma_bildirimi: rb, saglayici, ...x }) => ({ ...x, ysGonderimBekliyor: bekleyen.has(String(x.kimlik)), ysGonderilebilir: bekleyen.has(String(x.kimlik)) && !!x.kontrol_eder && !vefat?.vefat_isareti && !!vefat?.vefat_temsilci, yatSahibiNushasi: yatSahibiBolumleri(x.veriler, { ekHizmet: ek, resmiBildirim: rb }, 'tr'), uyarilar: nushaUyarilari(x.veriler, saglayici), yaralanma: yaralanmaVar(x.veriler) }));
   });
   s.post('/kurtarma/:id/sonuc-kontrol', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { karar?: string; gerekce?: string; ekHizmet?: string; resmiBildirim?: string };
@@ -192,6 +205,34 @@ export function kurtarmaSonucYollari(s: FastifyInstance, b: Baglam) {
         await yatSahibiNushasiGonder(c, id, k.dosya_ref, k.hizmet_turu, b.webAdresi);
       }
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Kurtarma Sonuç Kontrolü', nesneTuru: 'Kurtarma', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      await c.query('COMMIT');
+      return { tamam: true };
+    } catch (h) { await c.query('ROLLBACK').catch(() => {}); throw h; } finally { c.release(); }
+  });
+
+  // DNT-Ö7 (CEO 22.12.2026): vefat nedeniyle bekletilen yat sahibi nüshasını Dosya Sorumlusu, mirasçı veya temsilci kaydedildikten sonra gönderir.
+  // Gönderim üretilmiş sürümle yapılır (belge yeniden üretilmez); temsilci kaydından sonraki ilk iletiye KVKK-01 bağlantısı eklenir (YG-1477).
+  s.post('/kurtarma/:id/yat-sahibi-nushasi/gonder', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string };
+    if (!UUID.test(id)) return yok(y);
+    const k = (await b.db.query(`SELECT o.dosya_ref, o.hizmet_turu, d.dosya_no, d.yazisma_dili, d.dosya_sorumlusu_ref, d.vefat_isareti, d.vefat_temsilci, y.yat_adi FROM kurtarma_operasyonu o JOIN dosya d ON d.kimlik = o.dosya_ref JOIN yat y ON y.kimlik = d.yat_ref WHERE o.kimlik = $1`, [id])).rows[0];
+    if (!k || k.dosya_sorumlusu_ref !== o.kullanici) return yok(y);
+    if (k.vefat_isareti || !k.vefat_temsilci) return y.code(409).send({ hata: 'Mirasçı veya temsilci kaydedilmeden bilgilendirme gönderilmez.' });
+    const c = await b.db.connect();
+    try {
+      await c.query('BEGIN');
+      const dur = async (hata: string) => { await c.query('ROLLBACK'); return y.code(409).send({ hata }); };
+      if (!(await c.query(`SELECT 1 FROM is_karti WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor' FOR UPDATE`, [GONDERIM_KARTI, id])).rowCount) return dur('Gönderilmeyi bekleyen bilgilendirme bulunmamaktadır.');
+      const u = (await c.query(`SELECT surum_ref FROM belge_uretim WHERE tur = 'Operasyon Sonuç Bilgilendirmesi' AND nesne = $1 AND durum = 'Üretildi'`, [id])).rows[0];
+      if (!u?.surum_ref) return dur('Bilgilendirme belgesi henüz üretilmemiştir; kısa süre sonra yeniden deneyiniz.');
+      const eposta = (await c.query(`SELECT eposta FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi' AND aktif AND eposta IS NOT NULL LIMIT 1`, [k.dosya_ref])).rows[0]?.eposta as string | undefined;
+      if (!eposta) return dur('Yat sahibi tarafında e-posta adresi kayıtlı değildir; adresi kaydettikten sonra gönderiniz.');
+      const dil = dilKod(k.yazisma_dili); const en = dil === 'en';
+      const metin = await metinGetir(c, 'BLD-111', dil, { Yat: k.yat_adi, Yacht: k.yat_adi, 'Dosya No': k.dosya_no, 'File No': k.dosya_no, 'hizmet türü': k.hizmet_turu, 'service type': HIZMET_EN[k.hizmet_turu] ?? k.hizmet_turu, bağlantı: b.webAdresi, link: b.webAdresi })
+        + await (await import('./aydinlatma_acik.js')).mirasciAydinlatmaEki(c, k.dosya_no, dil === 'en' ? 'en' : 'tr');
+      await disGonder(c, { olay: `bld111:${id}`, eposta, konu: en ? `${k.dosya_no} Operation Outcome Notice` : `${k.dosya_no} Operasyon Sonuç Bilgilendirmesi`, metin, ekler: [u.surum_ref] });
+      await kartKapat(c, GONDERIM_KARTI, id);
+      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Operasyon Sonuç Bilgilendirmesi Gönderildi', nesneTuru: 'Kurtarma', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
       return { tamam: true };
     } catch (h) { await c.query('ROLLBACK').catch(() => {}); throw h; } finally { c.release(); }

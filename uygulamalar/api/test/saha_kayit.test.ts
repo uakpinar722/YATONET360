@@ -549,10 +549,28 @@ describe('Operasyon Sonuç Bilgilendirmesi, yat sahibi nüshası (YG-2086 KLN-2)
     expect(yaralanmaVar({ [S[14]!]: 'Yaralanma yok. Kirlilik yok.' })).toBe(false);
   });
 
-  it('e-posta yoksa Dosya Sorumlusuna iletme görevi açılır; vefat işaretli dosyada nüsha gönderilmez', async () => {
+  it('e-posta yoksa Dosya Sorumlusuna iletme görevi açılır', async () => {
     const a = await hazirla({}, { eposta: false }); expect((await o.ist('POST', a.K, await o.gir('ds'), { karar: 'Onayla', ekHizmet: 'Yok' })).statusCode).toBe(200);
     expect((await nusha(a.k))[0].gonder).toBeNull(); expect((await o.kart('Operasyon Sonuç Bilgilendirmesi İletimi', a.d)).sahip_kullanici_ref).toBe(o.K.ds);
-    const b = await hazirla(); await o.sup.query(`UPDATE dosya SET vefat_isareti = true WHERE kimlik = $1`, [b.d]);
-    expect((await o.ist('POST', b.K, await o.gir('ds'), { karar: 'Onayla', ekHizmet: 'Yok' })).statusCode).toBe(200); expect(await nusha(b.k)).toHaveLength(0);
+  });
+  // DNT-Ö7 (CEO 22.12.2026): vefat işaretli dosyada nüsha üretilir ama gönderilmez; Dosya Sorumlusuna görev kartı açılır.
+  // Mirasçı veya temsilci kaydedilince (vefat askısı kalkar) Dosya Sorumlusu "Gönder" ile iletir.
+  it('DNT-Ö7: vefat işaretli dosyada nüsha üretilir, gönderilmez; temsilci kaydedilince Dosya Sorumlusu gönderir', async () => {
+    const b = await hazirla(); await o.sup.query(`UPDATE dosya SET vefat_isareti = true WHERE kimlik = $1`, [b.d]); const ds = await o.gir('ds');
+    expect((await o.ist('POST', b.K, ds, { karar: 'Onayla', ekHizmet: 'Yok' })).statusCode).toBe(200);
+    const u = await nusha(b.k); expect(u).toHaveLength(1); expect(u[0].gonder).toBeNull();
+    const kart = await o.kart('Operasyon Sonuç Bilgilendirmesi Gönderimi', b.k); expect(kart).toMatchObject({ durum: 'Bekliyor', sahip_kullanici_ref: o.K.ds, kategori: 'gorev' });
+    const G = `/api/kurtarma/${b.k}/yat-sahibi-nushasi/gonder`;
+    let l = (await o.ist('GET', `/api/dosya/${b.d}/kurtarma-sonuc`, ds)).json()[0]; expect(l).toMatchObject({ ysGonderimBekliyor: true, ysGonderilebilir: false });
+    expect((await o.ist('POST', G, ds, {})).statusCode).toBe(409); // temsilci kaydedilmeden gönderilmez
+    await belgeKuyruguIsle({ db: o.db, webAdresi: 'http://x', depo: new Depo(mkdtempSync(join(tmpdir(), 'dnto7'))), eposta: o.posta, sms: o.sms } as never, 50);
+    const sayi = async () => (await o.sup.query(`SELECT count(*)::int n FROM gonderim WHERE olay_anahtari = $1 AND hedef = $2`, [`bld111:${b.k}`, SAHIP])).rows[0].n as number;
+    expect(await sayi()).toBe(0);
+    await o.sup.query(`UPDATE dosya SET vefat_isareti = false, vefat_temsilci = 'Mirasçı Temsilci' WHERE kimlik = $1`, [b.d]);
+    l = (await o.ist('GET', `/api/dosya/${b.d}/kurtarma-sonuc`, ds)).json()[0]; expect(l).toMatchObject({ ysGonderimBekliyor: true, ysGonderilebilir: true });
+    expect((await o.ist('POST', G, await o.gir('oy'), {})).statusCode).toBe(404); // yalnız Dosya Sorumlusu
+    const r = await o.ist('POST', G, ds, {}); expect(r.statusCode, r.body).toBe(200);
+    expect(await sayi()).toBe(1); expect((await o.kart('Operasyon Sonuç Bilgilendirmesi Gönderimi', b.k)).durum).not.toBe('Bekliyor');
+    expect((await o.ist('POST', G, ds, {})).statusCode).toBe(409); // ikinci kez gönderilmez
   });
 });

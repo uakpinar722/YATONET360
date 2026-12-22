@@ -49,7 +49,7 @@ export function KurtarmaEk1Firma() {
       {v.durum === 'Onaylandı' && <button className="btn2 kucuk evet" onClick={() => void istek(`/firma-portal/kurtarma/${s}/ek1/kabul`, {}).then(() => { setM('İş emri kabul edildi.'); return yk(s); }).catch((e) => setM(e.message))}>Kabul Ediyorum</button>}</>}</details>;
 }
 
-type K = { kimlik: string; hizmet_turu: string; veriler: Record<string, string>; durum: string; kontrol_eder?: boolean; yatSahibiNushasi: { baslik: string; satirlar: [string, string][] }[]; uyarilar: string[]; yaralanma: boolean };
+type K = { kimlik: string; hizmet_turu: string; veriler: Record<string, string>; durum: string; kontrol_eder?: boolean; yatSahibiNushasi: { baslik: string; satirlar: [string, string][] }[]; uyarilar: string[]; yaralanma: boolean; ysGonderimBekliyor?: boolean; ysGonderilebilir?: boolean };
 /** Dosya Sorumlusu sonuç tutanağını kontrol eder. YG-2086 KLN-2: yat sahibi nüshasının önizlemesi; Ek Hizmet / Ek Süre Kaydı onayda yazılır (tutarsız);
  *  fiyat, tutar veya sigorta kapsamı uyarısında metin düzeltilmez, tutanak gerekçeyle iade edilir; yaralanmada resmî tutanak numarası istenir; boş, "Yok" veya "-" kabul edilmez (KLN2-K3). */
 export function KurtarmaSonucKontrol({ dosya }: { dosya: string }) {
@@ -64,5 +64,8 @@ export function KurtarmaSonucKontrol({ dosya }: { dosya: string }) {
         {x.uyarilar.length > 0 && <div className="uyari" role="alert" data-t="ys-uyari">Tutanakta yat sahibi nüshasına yazılamayan fiyat, tutar, sigorta kapsamı ifadesi ya da hizmet sağlayıcının adı vardır; metni düzeltemezsiniz, tutanağı gerekçeyle hizmet sağlayıcıya iade ediniz.{x.uyarilar.map((u) => <div key={u}>{u}</div>)}</div>}
         <label htmlFor={`kk-ek-${x.kimlik}`}>Ek Hizmet / Ek Süre Kaydı</label><input required id={`kk-ek-${x.kimlik}`} value={ek} placeholder='Tutar yazılmaz; yoksa "Yok"' onChange={(e) => setEk(e.target.value)} />
         {x.yaralanma && <><label htmlFor={`kk-rb-${x.kimlik}`}>Resmî Bildirim Kaydı</label><input required id={`kk-rb-${x.kimlik}`} value={rb} placeholder="Resmî tutanak numarasını yazınız" onChange={(e) => setRb(e.target.value)} /></>}
-        <label htmlFor={`kk-${x.kimlik}`}>İade Gerekçesi</label><input required id={`kk-${x.kimlik}`} value={g} onChange={(e) => setG(e.target.value)} /><button className="btn2 kucuk evet" disabled={x.uyarilar.length > 0 || !ek.trim() || (x.yaralanma && !rb.trim())} onClick={() => is(x.kimlik, 'Onayla')}>Onayla</button><button className="btn2 kucuk hayir" disabled={!g.trim()} onClick={() => is(x.kimlik, 'İade')}>Gerekçeyle İade Et</button></>}</div>; })}</details>;
+        <label htmlFor={`kk-${x.kimlik}`}>İade Gerekçesi</label><input required id={`kk-${x.kimlik}`} value={g} onChange={(e) => setG(e.target.value)} /><button className="btn2 kucuk evet" disabled={x.uyarilar.length > 0 || !ek.trim() || (x.yaralanma && !rb.trim())} onClick={() => is(x.kimlik, 'Onayla')}>Onayla</button><button className="btn2 kucuk hayir" disabled={!g.trim()} onClick={() => is(x.kimlik, 'İade')}>Gerekçeyle İade Et</button></>}
+      {/* DNT-Ö7 (CEO 22.12.2026): vefat işaretli dosyada nüsha üretilir, gönderilmez; mirasçı veya temsilci kaydedilince Dosya Sorumlusu gönderir. */}
+      {x.ysGonderimBekliyor && <div className="not" data-t="ys-bekliyor">Vefat işaretli dosya: yat sahibi nüshası üretildi, gönderilmedi.{x.ysGonderilebilir ? '' : ' Mirasçı veya temsilci kaydedilince gönderebilirsiniz.'}</div>}
+      {x.ysGonderilebilir && <button className="btn2 kucuk birincil" onClick={() => void istek(`/kurtarma/${x.kimlik}/yat-sahibi-nushasi/gonder`, {}).then(() => { setM('Bilgilendirme yat sahibi tarafına gönderildi.'); return yk(); }).catch((e) => setM(e.message))}>Gönder</button>}</div>; })}</details>;
 }
