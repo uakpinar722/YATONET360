@@ -27,14 +27,15 @@ kapanisKaydet(TUR, async (c, k, karar, yapan) => {
 export async function pazarlamaGonder(db: Db, id: string, gonderen: string, web: string, anahtar: string): Promise<{ kuyruk: number; engel: number }> {
   const p = (await db.query(`SELECT * FROM pazarlama_iletisi WHERE kimlik = $1 AND durum = 'Onaylandı'`, [id])).rows[0];
   if (!p) throw Object.assign(new Error('Yalnız CEO onaylı ileti gönderilir.'), { statusCode: 409 });
-  const { retBaglantisi } = await import('./mobil.js'); const { disGonder, whatsappKuyrugaAl } = await import('./bildirim.js');
+  const { retBaglantisi } = await import('./mobil.js'); const { disGonder, whatsappKuyrugaAl, whatsappHatti } = await import('./bildirim.js');
   const kisiler = (await db.query(`SELECT h.kimlik, h.e_posta, h.cep_telefonu, h.tercih_dili, coalesce(array_remove(array_agg(r.kanal) FILTER (WHERE r.durum = 'Verildi' AND NOT coalesce(r.gonderim_engeli, false)), NULL), '{}') onayli
     FROM kullanici_hesabi h LEFT JOIN acik_riza r ON r.ilgili_kisi_ref = h.kimlik AND r.riza_turu = 'Ticari elektronik ileti onayı' AND r.imha_zamani IS NULL
     WHERE h.kullanici_grubu LIKE 'Bireysel%' AND h.hesap_durumu = 'Aktif' GROUP BY h.kimlik`)).rows as { kimlik: string; e_posta: string | null; cep_telefonu: string | null; tercih_dili: string; onayli: string[] }[];
   let kuyruk = 0; let engel = 0;
   for (const k of kisiler) for (const kanal of p.kanallar as string[]) {
     const hedef = kanal === 'E-posta' ? k.e_posta : k.cep_telefonu;
-    const neden = !k.onayli.includes(kanal) ? 'Bu kanalda ticari ileti onayı yok' : !hedef ? 'Kanal adresi kayıtlı değil' : null;
+    // DNT-177 (YG-559): WhatsApp hattı bağlı değilse WhatsApp onaylı kişiye ileti başka kanaldan gitmez; engel kaydı düşer.
+    const neden = !k.onayli.includes(kanal) ? 'Bu kanalda ticari ileti onayı yok' : !hedef ? 'Kanal adresi kayıtlı değil' : kanal === 'WhatsApp' && !whatsappHatti() ? 'WhatsApp hattı bağlı değil' : null;
     if (neden) { await db.query(`INSERT INTO pazarlama_gonderimi (ileti_ref, kisi_ref, kanal, sonuc, neden) VALUES ($1,$2,$3,'Engellendi',$4) ON CONFLICT DO NOTHING`, [id, k.kimlik, kanal, neden]); engel++; continue; }
     const en = k.tercih_dili === 'İngilizce' && p.metin_en; const dil = en ? 'en' : 'tr';
     const metin = `${en ? p.metin_en : p.metin_tr}\n${RET_METNI[dil]}: ${retBaglantisi(web, anahtar, k.kimlik, kanal)}`;

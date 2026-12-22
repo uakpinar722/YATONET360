@@ -324,23 +324,56 @@ export function pazarlamaKisisi(olay: string): string | null {
   const p = olay.replace(/:alternatif$/, '').split(':'); return p[0] === 'pazarlama' && p.length >= 4 ? p.slice(2, -1).join(':') : null;
 }
 
+/** YG-1446, DNT-177: SMS en çok 300 karakterle gider; NetGSM iş kimliği teslim raporu için kayda yazılır. Her SMS yolu bunu kullanır. */
+async function smsIle(b: Baglam, c: PoolClient, g: Record<string, any>): Promise<void> {
+  const isk = await b.sms.gonder(g.hedef, smsMetni(g.metin));
+  if (typeof isk === 'string' && isk) await c.query(`UPDATE gonderim SET saglayici_kimligi = $2 WHERE kimlik = $1`, [g.kimlik, isk]);
+}
+
+/**
+ * Gönderim anı denetimi; iletiyi durduran neden ya da null.
+ * DNT-177 (YG-559): pazarlama iletisi yalnız onay verilen kanaldan çıkar; WhatsApp hattı bağlı değilse başka kanala geçmez, durdurulur.
+ * DNT-179 (YG-484, YG-559): ticari ileti onayı (kanal başına; ret bağlantısı, profil veya İYS ile geri alma dahil) ve hesap durumu gönderim anında yeniden okunur.
+ */
+async function gonderimAniEngeli(c: PoolClient, g: Record<string, any>, waHazir: boolean): Promise<string | null> {
+  const kisi = pazarlamaKisisi(g.olay_anahtari);
+  if (kisi) {
+    const onayKanali = g.olay_anahtari.replace(/:alternatif$/, '').split(':').at(-1);
+    if (onayKanali !== g.kanal) return 'Engellendi: bu kanalda ticari ileti onayı yok';
+    if (g.kanal === 'WhatsApp' && !waHazir) return 'Engellendi: WhatsApp hattı bağlı değil';
+    const izin = (await c.query(`SELECT 1 FROM kullanici_hesabi h WHERE h.kimlik = $1 AND h.hesap_durumu = 'Aktif' AND EXISTS (SELECT 1 FROM acik_riza r WHERE r.ilgili_kisi_ref = h.kimlik
+      AND r.riza_turu = 'Ticari elektronik ileti onayı' AND r.kanal = $2 AND r.durum = 'Verildi' AND NOT coalesce(r.gonderim_engeli, false) AND r.imha_zamani IS NULL)`, [kisi, g.kanal])).rowCount;
+    if (!izin) return 'İzin geri alındı: ticari ileti onayı gönderim anında geçerli değil';
+  }
+  return null;
+}
+
+/** Gönderim anında durdurulan ileti kayıtla kapanır (Başarısız, neden) ve denetim izine yazılır; başka kanala geçmez. */
+async function gonderimDurdur(c: PoolClient, g: Record<string, any>, neden: string): Promise<void> {
+  await c.query(`UPDATE gonderim SET durum = 'Başarısız', son_hata = $2, kok_neden = 'Diğer' WHERE kimlik = $1`, [g.kimlik, neden.slice(0, 200)]);
+  await izYaz(c, { eylem: 'Dış İleti Durduruldu', nesneTuru: 'Gönderim', nesneKimligi: g.kimlik, kanal: g.kanal, yeni: { olay: g.olay_anahtari, hedef: '***' }, gerekce: neden, sonuc: 'Başarısız' });
+}
+
 /** Tek iletinin gönderimi; çağıran işlem açıktır ve satır kilitlidir. Gönderildiyse true. */
 async function gonderimIsle(b: Baglam, c: PoolClient, g: Record<string, any>, simdi: Date): Promise<boolean> {
   const izYazC = (k: Parameters<typeof izYaz>[1]) => izYaz(c, k);
+  const dk = await import('./dis_koruma.js');
+  const waHazir = Boolean(b.whatsapp) && (dk.uretimOrtami() || dk.testAlicisiMi(g.hedef)); // YG-1330, YG-1459: Meta resmî API; üretim dışında yalnız test alıcısı
+  const engel = await gonderimAniEngeli(c, g, waHazir);
+  if (engel) { await gonderimDurdur(c, g, engel); return false; }
   try {
     if (g.kanal === 'E-posta') {
       const ek = g.ek_surumler?.length ? (await c.query(`SELECT dosya_adi, depo_anahtari FROM belge_surum WHERE kimlik = ANY($1) AND depo_anahtari NOT LIKE 'kritik/%'`, [g.ek_surumler])).rows.map((r) => ({ ad: r.dosya_adi as string, yol: join((b.depo ?? new Depo()).kok, r.depo_anahtari as string) })) : undefined;
       await b.eposta.gonder(g.hedef, g.metin, ek, g.konu);
     }
     else if (g.kanal === 'SMS') { // YG-1446
-      const isk = await b.sms.gonder(g.hedef, smsMetni(g.metin));
-      if (typeof isk === 'string' && isk) await c.query(`UPDATE gonderim SET saglayici_kimligi = $2 WHERE kimlik = $1`, [g.kimlik, isk]); // NetGSM teslim raporu bu kimliğe yazılır
+      await smsIle(b, c, g);
       if (g.metin.length > 300 && g.kullanici_ref && !(await c.query(`SELECT 1 FROM gonderim WHERE olay_anahtari = $1 AND kanal = 'E-posta'`, [g.olay_anahtari])).rowCount) {
         const ep = (await c.query(`SELECT e_posta FROM kullanici_hesabi WHERE kimlik = $1`, [g.kullanici_ref])).rows[0]?.e_posta as string | undefined;
         if (ep) await kuyruk(c, g.olay_anahtari, g.kullanici_ref, 'E-posta', ep, g.konu, g.metin, g.oncelik, simdi);
       }
     }
-    else if (b.whatsapp && ((await import('./dis_koruma.js')).uretimOrtami() || (await import('./dis_koruma.js')).testAlicisiMi(g.hedef))) { // YG-1330, YG-1459: Meta resmî API; üretim dışında yalnız test alıcısı
+    else if (waHazir && b.whatsapp) {
       const ek = g.ek_surumler?.length ? (await c.query(`SELECT dosya_adi, depo_anahtari FROM belge_surum WHERE kimlik = ANY($1) AND depo_anahtari NOT LIKE 'kritik/%'`, [g.ek_surumler])).rows.map((r) => ({ ad: r.dosya_adi as string, yol: join((b.depo ?? new Depo()).kok, r.depo_anahtari as string) })) : undefined;
       // DNT-185: şablon dili alıcının tercih dilinden (hesap) ya da dosyanın yazışma dilinden; DNT-183: metin önceki denemede gittiyse yalnız ek gider.
       const dil = (await c.query(`SELECT coalesce((SELECT CASE WHEN tercih_dili = 'İngilizce' THEN 'en' ELSE 'tr' END FROM kullanici_hesabi WHERE kimlik = $1),
@@ -348,7 +381,7 @@ async function gonderimIsle(b: Baglam, c: PoolClient, g: Record<string, any>, si
       const kimlik = await b.whatsapp.gonder(c, { telefon: g.hedef, metin: g.metin, konu: g.konu, ekler: ek, dil: dil ?? undefined, metinKimligi: g.saglayici_kimligi });
       await c.query(`UPDATE gonderim SET saglayici_kimligi = $2 WHERE kimlik = $1`, [g.kimlik, kimlik]); // YG-513: teslim raporu bu kimliğe yazılır
     }
-    else await b.sms.gonder(g.hedef, g.metin); // WhatsApp sağlayıcısı bağlanmadıysa deneme kutusu
+    else await smsIle(b, c, g); // WhatsApp sağlayıcısı bağlanmadıysa SMS (DNT-177: 300 karakter sınırı ve sağlayıcı kimliği bu yolda da); pazarlama buraya gelmez
     await c.query(`UPDATE gonderim SET durum = 'Gönderildi', gonderim_zamani = $2, deneme = deneme + 1 WHERE kimlik = $1`, [g.kimlik, simdi]);
     await izYazC({ eylem: 'Entegrasyon Çağrısı', nesneTuru: 'Gönderim', nesneKimligi: g.kimlik, kanal: g.kanal, sonuc: 'Başarılı' }); // YG-1184; DNT-182: iz iletiyle aynı işlemde
     return true;

@@ -273,4 +273,47 @@ describe('Bildirim kuyruğu denetimi (DNT-174…DNT-194)', () => {
     expect((await o.sup.query(`SELECT durum, metin FROM gonderim WHERE kimlik = $1`, [r1[0].kimlik])).rows[0]).toEqual({ durum: 'Gönderildi', metin: 'Yarış Bir' });
     expect((await o.sup.query(`SELECT metin FROM gonderim WHERE kullanici_ref = $1 AND durum = 'Bekliyor'`, [o.K.ds])).rows).toEqual([{ metin: 'Yarış İki' }]);
   });
+
+  const yatSahibi = async () => (await o.sup.query(`SELECT kimlik, cep_telefonu FROM kullanici_hesabi WHERE e_posta = 'yatsahibi@deneme.yatonet.local'`)).rows[0] as { kimlik: string; cep_telefonu: string };
+  const pazarlamaIletisi = async (kanal: string, metin: string) => (await o.sup.query(`INSERT INTO pazarlama_iletisi (konu, metin_tr, kanallar, hazirlayan_ref, durum) VALUES ('Kampanya',$2, ARRAY[$3], $1, 'Onaylandı') RETURNING kimlik`, [o.K.mpm, metin, kanal])).rows[0].kimlik as string;
+
+  it('DNT-177: yalnız WhatsApp onayı olan kişiye, WhatsApp hattı bağlı değilken ticari ileti SMS ile gitmez; kuyrukta kalan kayıt da başka kanala geçmez', async () => {
+    await temizle(); const y = await yatSahibi();
+    await o.sup.query(`INSERT INTO acik_riza (ilgili_kisi_ref, riza_turu, kanal, kaynak, metin_surumu) VALUES ($1, 'Ticari elektronik ileti onayı', 'WhatsApp', 'Test', 'R00')`, [y.kimlik]);
+    const id = await pazarlamaIletisi('WhatsApp', 'Yaz kampanyası. '.repeat(25));
+    const { pazarlamaGonder } = await import('../src/pazarlama.js');
+    await pazarlamaGonder(o.db, id, o.K.mpm!, 'http://x', 'ab'.repeat(32));
+    expect((await o.sup.query(`SELECT sonuc, neden FROM pazarlama_gonderimi WHERE ileti_ref = $1 AND kisi_ref = $2`, [id, y.kimlik])).rows).toEqual([{ sonuc: 'Engellendi', neden: 'WhatsApp hattı bağlı değil' }]);
+    expect((await o.sup.query(`SELECT count(*)::int n FROM gonderim WHERE olay_anahtari LIKE $1`, [`pazarlama:${id}:%`])).rows[0].n).toBe(0);
+    // Hat bağlıyken kuyruğa girmiş, sonra hat kopmuş kayıt: SMS'e düşmez, kayıtla durur.
+    const olay = `pazarlama:${id}:${y.kimlik}:WhatsApp`;
+    await whatsappKuyrugaAl(o.db, { olay, telefon: y.cep_telefonu, konu: 'Kampanya', metin: 'Yaz kampanyası.' });
+    const s = sahte(); await kuyrukIsle(bag({ sms: s.g }), new Date(Date.now() + 60_000), 500);
+    expect(s.l.filter((x) => x.metin.includes('Yaz kampanyası'))).toHaveLength(0);
+    const g = (await o.sup.query(`SELECT kimlik, durum, son_hata FROM gonderim WHERE olay_anahtari = $1`, [olay])).rows[0];
+    expect(g).toMatchObject({ durum: 'Başarısız', son_hata: 'Engellendi: WhatsApp hattı bağlı değil' });
+    expect((await o.sup.query(`SELECT count(*)::int n FROM denetim_izi WHERE eylem = 'Dış İleti Durduruldu' AND nesne_kimligi = $1`, [g.kimlik])).rows[0].n).toBe(1);
+  });
+
+  it('DNT-177: WhatsApp yedeği SMS olduğunda da 300 karakter sınırı ve sağlayıcı kimliği uygulanır', async () => {
+    await temizle(); const olay = `dnt177-sms:${randomUUID()}`;
+    await whatsappKuyrugaAl(o.db, { olay, telefon: '+905390001777', konu: 'BLD-12', metin: `Dosyanız için yeni bir adım vardır. ${'Ayrıntı metni burada yer alır. '.repeat(15)}` });
+    const l: Giden[] = []; const sms = { async gonder(h: string, m: string) { l.push({ hedef: h, metin: m }); return 'IS-177'; } };
+    await kuyrukIsle(bag({ sms }), new Date(Date.now() + 60_000), 500);
+    expect(l.find((x) => x.hedef === '+905390001777')?.metin.length).toBeLessThanOrEqual(300);
+    expect((await o.sup.query(`SELECT durum, saglayici_kimligi FROM gonderim WHERE olay_anahtari = $1`, [olay])).rows[0]).toEqual({ durum: 'Gönderildi', saglayici_kimligi: 'IS-177' });
+  });
+
+  it('DNT-179: ret bağlantısıyla onay geri alınınca kuyruktaki ticari ileti gönderim anında durdurulur', async () => {
+    await temizle(); const y = await yatSahibi();
+    await o.sup.query(`INSERT INTO acik_riza (ilgili_kisi_ref, riza_turu, kanal, kaynak, metin_surumu) VALUES ($1, 'Ticari elektronik ileti onayı', 'SMS', 'Test', 'R00')`, [y.kimlik]);
+    const id = await pazarlamaIletisi('SMS', 'Kış bakım kampanyamız başladı.');
+    const { pazarlamaGonder } = await import('../src/pazarlama.js'); const { retBaglantisi } = await import('../src/mobil.js');
+    expect((await pazarlamaGonder(o.db, id, o.K.mpm!, 'http://x', 'ab'.repeat(32))).kuyruk).toBeGreaterThanOrEqual(1);
+    const ret = await o.s.inject({ method: 'GET', url: retBaglantisi('', 'ab'.repeat(32), y.kimlik, 'SMS') });
+    expect(ret.statusCode, ret.body).toBe(200);
+    const s = sahte(); await kuyrukIsle(bag({ sms: s.g }), new Date(Date.now() + 7 * 86_400_000), 500);
+    expect(s.l.filter((x) => x.metin.includes('Kış bakım'))).toHaveLength(0);
+    expect((await o.sup.query(`SELECT durum, son_hata FROM gonderim WHERE olay_anahtari = $1`, [`pazarlama:${id}:${y.kimlik}:SMS`])).rows[0]).toEqual({ durum: 'Başarısız', son_hata: 'İzin geri alındı: ticari ileti onayı gönderim anında geçerli değil' });
+  });
 });
