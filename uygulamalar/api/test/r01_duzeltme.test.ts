@@ -214,3 +214,17 @@ describe('DNT-206: kodda R01 kalıntısı (davranış değişmez)', () => {
     expect(bulgu).toEqual([]);
   });
 });
+
+describe('DNT-208: kod ve veri dosyalarında eski rol adı', () => {
+  it('uygulama kodundaki metin değerlerinde 38 eski rol adının hiçbiri geçmez', () => {
+    const s = goc('0646_org_r01.sql');
+    const eski = new Set([...(/INSERT INTO r01_esleme \(eski, yeni, direktor, mudur, temsilci\) VALUES([\s\S]*?);\n/.exec(s)![1]!).matchAll(/^\s*\('([^']+)'/gm)].map((m) => m[1]!));
+    const gez = (d: string, l: string[] = []) => { for (const f of readdirSync(d)) { const y = join(d, f); if (statSync(y).isDirectory()) gez(y, l); else if (/\.(ts|tsx|mjs)$/.test(f)) l.push(y); } return l; };
+    const l = [...gez(join(KOK, 'uygulamalar', 'api', 'src')), ...gez(join(KOK, 'uygulamalar', 'web', 'src')), join(KOK, 'uygulamalar', 'web', 'tarayici_akis.mjs'), join(KOK, 'uygulamalar', 'web', 'tarayici_testi.mjs')];
+    const bulgu = l.flatMap((f) => [...readFileSync(f, 'utf8').matchAll(/'([^'\n]{3,80})'|"([^"\n]{3,80})"/g)].map((m) => m[1] ?? m[2]!).filter((v) => eski.has(v)).map((v) => `${f.slice(KOK.length)}: ${v}`));
+    expect(bulgu).toEqual([]);
+  });
+  it('veri dosyalarında (alan sözlüğü, form kataloğu, değer listeleri) Bilgi Teknolojileri ve Firma Yönetimi geçmez', () => {
+    for (const f of ['veri/sablon/alan_sozlugu.json', 'veri/form_katalogu.tsv', 'veri/deger_listeleri.tsv']) expect(readFileSync(join(KOK, f), 'utf8'), f).not.toMatch(/BT ve Firma Yönetimi|Bilgi Teknolojileri ve Firma Yönetimi/);
+  });
+});

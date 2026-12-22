@@ -134,7 +134,8 @@ const tasmaYok = async (p, ad) => { const v = p.viewportSize(); await p.setViewp
   await p.setViewportSize({ width: 1280, height: 800 }); await p.waitForTimeout(250);
   kontrol(`${ad} web görünümünde taşmaz ve yaslaması uygun`, await p.evaluate(() => { const o = document.querySelector('.ozet, .not'); const h = document.querySelector('h1, .bolum'); return document.documentElement.scrollWidth <= window.innerWidth && (!o || getComputedStyle(o).textAlign === 'justify') && (!h || ['left', 'start'].includes(getComputedStyle(h).textAlign)); }));
   await p.setViewportSize(v); };
-const R = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Yöneticisi', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Yönetici', tm: 'Teknik Müdür', ts: 'Muhasebe ve Finans Sorumlusu (Ticari Sorumlu)', mfm: 'Muhasebe ve Finans Müdürü', mfy: 'Muhasebe ve Finans Müdür Yardımcısı', fmy: 'Firma Yönetimi Müdür Yardımcısı', tid: 'Ticari İşler Direktörü', sc: 'Sicil Sorumlusu', fym: 'Firma Yönetimi Müdürü', pyu: 'Paydaş Yönetimi Uzmanı', spi: 'Strateji ve Paydaş İlişkileri Direktörü' };
+// DNT-207 (R01): hesaplar R01 rolleriyle açılır; eski kısaltmalar korunur, kişi göç 0646 eşlemesindeki yeni role (uzman) atanır.
+const R = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', ts: 'Muhasebe ve Finans Uzmanı', mfm: 'Muhasebe ve Finans Uzmanı', mfy: 'Muhasebe ve Finans Uzmanı', fmy: 'Paydaş Yönetimi Uzmanı', tid: 'Ticari İşler Direktörü', sc: 'Paydaş Yönetimi Uzmanı', fym: 'Paydaş Yönetimi Uzmanı', pyu: 'Paydaş Yönetimi Uzmanı', spi: 'Strateji ve Paydaş İlişkileri Direktörü' };
 try {
   const E = {};
   for (const [k, r] of Object.entries(R)) E[k] = await hesap(k, r);
@@ -163,7 +164,7 @@ try {
   await pDs.api(`/ihbar/${t.kimlik}/mukerrerlik`, { sonuc: 'Mükerrer değil' });
   const d = await pDs.api(`/ihbar/${t.kimlik}/acilis`, { karar: 'Kabul', ozet: 'Açılış', musteriTuru: 'Sigorta Şirketi' });
   const pOpm = await al('opm', E); const pTm = await al('tm', E);
-  for (const [p, k, r] of [[pOpm, 'ds', 'Dosya Sorumlusu'], [pOpm, 'oy', 'Operasyon Yöneticisi'], [pTm, 'tu', 'Teknik Uzman'], [pTm, 'ty', 'Teknik Yönetici']]) await p.api(`/dosya/${d.kimlik}/ekip`, { kullanici: kimlikler[k], rol: r });
+  for (const [p, k, r] of [[pOpm, 'ds', 'Dosya Sorumlusu'], [pOpm, 'oy', 'Operasyon Müdürü'], [pTm, 'tu', 'Teknik Uzman'], [pTm, 'ty', 'Teknik Müdür']]) await p.api(`/dosya/${d.kimlik}/ekip`, { kullanici: kimlikler[k], rol: r });
   await pDs.api(`/dosya/${d.kimlik}/yat-bilgisi`, { tahrik: 'Dizel' });
   await sup.query(`UPDATE yat SET gecici_kayit = false WHERE kimlik = (SELECT yat_ref FROM dosya WHERE kimlik = $1)`, [d.kimlik]);
   await sup.query(`INSERT INTO onay_talebi (dosya_ref, ony_kod, baslik, metin, dugme, alici_ad, telefon, belirtec_ozeti, durum, son_gecerlilik) VALUES ($1,'ONY-01','k','m','d','a','+905550002222',$2,'Onaylandı',now())`, [d.kimlik, `e2e${tek}`]);
@@ -180,7 +181,7 @@ try {
   }
   await (await al('ty', E)); await dosyaAc(sayfalar.ty, d.dosyaNo);
   await sayfalar.ty.getByText('900.000,50 EUR').first().waitFor();
-  await yokla('Operasyon Yöneticisi ve Teknik Yönetici yat değerine ekrandan ortak karar verir', async () => (await sup.query(`SELECT durum FROM dosya_yat_degeri WHERE dosya_ref = $1`, [d.kimlik])).rows[0].durum === 'Kesin');
+  await yokla('Operasyon Müdürü ve Teknik Müdür yat değerine ekrandan ortak karar verir', async () => (await sup.query(`SELECT durum FROM dosya_yat_degeri WHERE dosya_ref = $1`, [d.kimlik])).rows[0].durum === 'Kesin');
   const isEmriForm = async (p, tur, kapsam, bedel, teklif) => {
     await p.getByLabel('Tür', { exact: true }).selectOption(tur);
     await p.getByLabel('Firma', { exact: true }).locator(`option[value="${firma}"]`).waitFor({ state: 'attached', timeout: 90_000 }); // yük altında firma listesi geç gelebilir
@@ -206,7 +207,7 @@ try {
   const pOy = await al('oy', E); await dosyaAc(pOy, d.dosyaNo);
   await isEmriForm(pOy, 'KN', 'Keşif', '0');
   const kn = `${d.dosyaNo}-KN01`;
-  kontrol('Operasyon Yöneticisi keşif iş emrini ekrandan açar', await pOy.getByText(kn).first().waitFor({ timeout: 10000 }).then(() => true).catch(() => false));
+  kontrol('Operasyon Müdürü keşif iş emrini ekrandan açar', await pOy.getByText(kn).first().waitFor({ timeout: 10000 }).then(() => true).catch(() => false));
   const pDsKn = await al('ds', E); await dosyaAc(pDsKn, d.dosyaNo);
   for (let n = 0; n < 5 && !(await pDsKn.getByRole('button', { name: 'Firmaya Gönder', exact: true }).count()); n++) { await pDsKn.waitForTimeout(1000); await pDsKn.reload(); await dosyaAc(pDsKn, d.dosyaNo); } // KR-13: iş emri ekrana gelmeden tıklanmaz
   await tikla(pDsKn, 'Firmaya Gönder');
@@ -229,7 +230,7 @@ try {
   kontrol('Teknik Uzman plan ve cetveli ekrandan gönderir', true);
   await kartKarar(E, 'ty', `${d.dosyaNo} · Kalite Planı`, 'Onayla');
   await kartKarar(E, 'ty', `${d.dosyaNo}-MT01 · Kapsam ve Metraj`, 'Onayla');
-  kontrol('Teknik Yönetici plan ve cetveli Bugün ekranından onaylar', true);
+  kontrol('Teknik Müdür plan ve cetveli Bugün ekranından onaylar', true);
 
   // Firma fiyatı
   const pF = await firmaIsEmri(kn, 'Rapor');
@@ -249,7 +250,7 @@ try {
   await pR.locator('#rp-ek').selectOption('Hayır'); await pR.locator('#rp-bu').selectOption('Uyumlu');
   await tikla(pR, 'Raporu Kontrole Gönder');
   await kartKarar(E, 'ty', `${d.dosyaNo}-TR01`, 'Onaya Gönder');
-  kontrol('Teknik Yönetici raporu kontrol eder', true);
+  kontrol('Teknik Müdür raporu kontrol eder', true);
 
   // Teklif
   const pTs = await al('ts', E); await dosyaAc(pTs, d.dosyaNo);
@@ -358,7 +359,7 @@ try {
   kontrol('karne parametreleri başlangıç değerleriyle görünür', (await pTod.getByLabel('Kalite: Minör uygunsuzluk kesintisi', { exact: true }).inputValue()) === '5');
 
   // Sigorta Ek-2 sayfası (YG-219)
-  E.mpm = await hesap('mpm', 'Müşteri ve Paydaş İlişkileri Müdürü');
+  E.mpm = await hesap('mpm', 'Müşteri ve Paydaş Gelişim Uzmanı');
   const pMpm = await al('mpm', E);
   await pMpm.getByRole('button', { name: 'Sigorta Ek-2' }).first().click();
   await pMpm.getByLabel('Sigorta Şirketi', { exact: true }).fill(`E2E Ek2 ${tek}`);
@@ -386,7 +387,7 @@ try {
   await firmaKabul(ie.is_emri_no);
   await dosyaAc(pDs, d.dosyaNo); const ieKart = pDs.locator('.soru', { hasText: ie.is_emri_no });
   await ieKart.getByRole('button', { name: 'Saha Kayıtları' }).click(); await ieKart.getByLabel('Başlangıç Toplantısı Tarihi', { exact: true }).fill('2026-12-01');
-  await ieKart.getByLabel('Toplantı Katılımcıları', { exact: true }).fill('Saha Sorumlusu, Firma Yetkilisi'); await ieKart.getByLabel('Konuşulanlar', { exact: true }).fill('İSG ve iş programı');
+  await ieKart.getByLabel('Toplantı Katılımcıları', { exact: true }).fill('Saha Koordinatörü, Firma Yetkilisi'); await ieKart.getByLabel('Konuşulanlar', { exact: true }).fill('İSG ve iş programı');
   await ieKart.getByRole('button', { name: 'Toplantıyı Kaydet' }).click(); await pDs.waitForTimeout(500); await hataVarsa(pDs, 'Başlangıç toplantısı');
   kontrol('başlangıç toplantısı ekrandan kaydedilir', (await sup.query(`SELECT 1 FROM baslangic_toplantisi t JOIN is_emri e ON e.kimlik = t.is_emri_ref WHERE e.is_emri_no = $1`, [ie.is_emri_no])).rowCount === 1);
   await ieKart.getByLabel('Sapma Açıklaması', { exact: true }).fill('Yöntem bildirimi eksik'); await ieKart.getByLabel('Sapma Kararı', { exact: true }).selectOption('Değişiklik Talebi');
@@ -406,7 +407,7 @@ try {
   kontrol('zorunlu alan olmadan gün kapanmaz', (await pF2.getByRole('alert').first().textContent()).includes('zorunlu alan'));
   await pF2.getByLabel('Fotoğraf', { exact: true }).setInputFiles(dosyaYaz('gunluk')); await pF2.waitForTimeout(500);
   await pF2.getByLabel('Bir Sonraki Çalışma Günü Planı', { exact: true }).fill('Montaj'); await pF2.getByLabel('Sorumlu', { exact: true }).fill('Usta'); await pF2.getByLabel('Ölçümler', { exact: true }).fill('Yok'); await pF2.getByLabel('Engel', { exact: true }).fill('Yok');
-  await pF2.getByLabel('Saha Düzeni (Saha Sorumlusu atanmamışsa zorunlu; düzenliyse "Uygun")', { exact: true }).fill('Uygun');
+  await pF2.getByLabel('Saha Düzeni (Saha Koordinatörü atanmamışsa zorunlu; düzenliyse "Uygun")', { exact: true }).fill('Uygun');
   await tikla(pF2, 'Günü Kapat');
   kontrol('günlük kayıt kapatılır', (await sup.query(`SELECT g.durum FROM firma_gunluk_kaydi g JOIN is_emri e ON e.kimlik = g.is_emri_ref WHERE e.is_emri_no = $1`, [ie.is_emri_no])).rows[0]?.durum === 'Kapatıldı');
   await pF2.getByLabel('Ürün', { exact: true }).fill('Kovan'); await pF2.getByLabel('Parça No', { exact: true }).fill('PN-1'); await pF2.getByLabel('Parça Miktarı', { exact: true }).fill('1'); await pF2.getByLabel('Lot No', { exact: true }).fill('L-1');
@@ -501,9 +502,9 @@ try {
   const t2 = await pDs.api('/ihbar', { kanal: 'Telefon', sahibiAdi: 'Kaptan', sahibiTuru: 'Yatın Kaptanı', yetkiDurumu: 'Doğrulandı', telefon: '+905550001111', konum: 'Bodrum', yatDurumu: 'Bağlı', ihtiyac: 'Hasar', sigortaci: sgAd, hasarNo: `J${tek}`, yat: { adi: `E2E Yat2 ${tek}`, markaDiger: 'M', modelDiger: 'N', boy: 14, govde: 'Fiber', tur: 'Motor Yat', bayrak: 'Türk', kullanim: 'Özel', klas: 'Hayır' }, yatSahibi: { ad: 'Sahip', telefon: '+905550002222', eposta: `sahip2${tek}@deneme.yatonet.local` }, cevaplar: {} });
   await pDs.api(`/ihbar/${t2.kimlik}/mukerrerlik`, { sonuc: 'Mükerrer değil' });
   const d2 = await pDs.api(`/ihbar/${t2.kimlik}/acilis`, { karar: 'Kabul', ozet: 'Açılış', musteriTuru: 'Sigorta Şirketi' });
-  for (const [p, k, r] of [[pOpm, 'ds', 'Dosya Sorumlusu'], [pOpm, 'oy', 'Operasyon Yöneticisi'], [pTm, 'tu', 'Teknik Uzman'], [pTm, 'ty', 'Teknik Yönetici']]) await p.api(`/dosya/${d2.kimlik}/ekip`, { kullanici: kimlikler[k], rol: r });
-  E.kk = await hesap('kk', 'Kalite Uzmanı (Kalite Kontrolör)'); E.tds = await hesap('tds', 'Tedarik Sorumlusu'); E.tym = await hesap('tym', 'Tedarik Yönetimi Müdürü'); E.to = await hesap('to', 'Teknik ve Operasyon Direktörü');
-  for (const [k, r] of [['kk', 'Kalite Kontrolör'], ['tds', 'Tedarik Sorumlusu']]) await sup.query(`INSERT INTO dosya_ekibi_atamasi (dosya_ref, kullanici_ref, rol, olusturan_ref) VALUES ($1,$2,$3,$4)`, [d2.kimlik, kimlikler[k], r, kimlikler.opm]);
+  for (const [p, k, r] of [[pOpm, 'ds', 'Dosya Sorumlusu'], [pOpm, 'oy', 'Operasyon Müdürü'], [pTm, 'tu', 'Teknik Uzman'], [pTm, 'ty', 'Teknik Müdür']]) await p.api(`/dosya/${d2.kimlik}/ekip`, { kullanici: kimlikler[k], rol: r });
+  E.kk = await hesap('kk', 'Kalite Uzmanı'); E.tds = await hesap('tds', 'Tedarik Uzmanı'); E.tym = await hesap('tym', 'Tedarik Uzmanı'); E.to = await hesap('to', 'Teknik ve Operasyon Direktörü');
+  for (const [k, r] of [['kk', 'Kalite Uzmanı'], ['tds', 'Tedarik Uzmanı']]) await sup.query(`INSERT INTO dosya_ekibi_atamasi (dosya_ref, kullanici_ref, rol, olusturan_ref) VALUES ($1,$2,$3,$4)`, [d2.kimlik, kimlikler[k], r, kimlikler.opm]);
   await sup.query(`INSERT INTO kalite_plani (dosya_ref, surum, kabul_sinifi, ozet, durum, hazirlayan_ref) VALUES ($1,1,'D','Ö','Onaylı',$2)`, [d2.kimlik, kimlikler.tu]);
   const ie2 = (await sup.query(`INSERT INTO is_emri (is_emri_no, is_emri_turu, dosya_ref, kurulus_ref, uygulama_yeri, kapsam, firma_bedeli_eur, statu, hazirlayan_ref) VALUES ($1,'ON',$2,$3,'Bodrum','K',500,'Aktif',$4) RETURNING kimlik, is_emri_no`, [`${d2.dosyaNo}-ON01`, d2.kimlik, firma, kimlikler.oy])).rows[0];
   await sup.query(`INSERT INTO is_emri_kalemi (is_emri_ref, aciklama, miktar, birim) VALUES ($1,'Kalem A',4,'saat')`, [ie2.kimlik]);
@@ -538,7 +539,7 @@ try {
   await pK.locator('#n-y').fill('Güverte'); await pK.locator('#n-o').fill('Şartname 4'); await pK.locator('#n-d').fill('Çizik'); await pK.getByLabel('Uygunsuzluk Kanıtı', { exact: true }).setInputFiles(dosyaYaz('f')); await pK.getByText('Dosya yüklendi.').first().waitFor();
   await tikla(pK, 'Uygunsuzluk Aç');
   let uy = 0; for (let i = 0; i < 20 && uy !== 1; i++) { uy = (await sup.query(`SELECT count(*)::int n FROM uygunsuzluk WHERE dosya_ref = $1`, [d2.kimlik])).rows[0].n; if (uy !== 1) await pK.waitForTimeout(250); }
-  kontrol('Kalite Kontrolör uygunsuzluğu ekrandan açar', uy === 1);
+  kontrol('Kalite Uzmanı uygunsuzluğu ekrandan açar', uy === 1);
   await dosyaAc(pT2, d2.dosyaNo);
   await pT2.locator('#kk-e').selectOption(ie2.kimlik); await pT2.locator('#kk-b').fill(new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10)); await pT2.locator('#kk-t').fill('Rötuş'); await pT2.locator('#kk-i').fill('Görsel'); await pT2.locator('#kk-h').fill(new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10));
   await pT2.locator('#kk-bd').fill('0'); for (const x of ['mali', 'garanti', 'guvenlik', 'musteri']) await pT2.locator(`#kk-${x}`).fill('Yok'); // YG-415
@@ -630,7 +631,7 @@ try {
   kontrol('muhasebe Tedarikçi Ödemeleri sayfasını açar', await pMt.getByText('Açık Faturalar').first().isVisible());
   kontrol('tedarikçi teklif verir, siparişi kodla kabul eder, sevk bildirir', (await sup.query(`SELECT count(*)::int n FROM tedarik_sevki WHERE siparis_ref = $1`, [sp2.kimlik])).rows[0].n === 1);
   // Bugün: kademe atlama ve geri çekme
-  const atlaR = (await sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Muhasebe ve Finans Müdürü'`)).rows[0].kimlik; const atlaS = (await sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Ticari İşler Direktörü'`)).rows[0].kimlik;
+  const atlaR = (await sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Muhasebe ve Finans Uzmanı'`)).rows[0].kimlik; const atlaS = (await sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Ticari İşler Direktörü'`)).rows[0].kimlik;
   const atlaB = `E2E Kademe ${tek}`; await sup.query(`INSERT INTO is_karti (tur, kategori, baslik, hazirlayan_ref, zincir) VALUES ('Deneme','onay',$1,$2,$3)`, [atlaB, kimlikler.ds, [atlaR, atlaS]]);
   const pTd2 = await al('tid', E);
   const atlaK = pTd2.locator('.ozet', { hasText: atlaB }); await atlaK.waitFor();
@@ -645,10 +646,10 @@ try {
   await pDs3.getByRole('button', { name: /Veri İhlali Bildir/ }).click();
   const ihAd = `E2E İhlal ${tek}`; await pDs3.locator('#vi-o').fill(ihAd); await tikla(pDs3, 'Bildir'); await pDs3.waitForTimeout(600); await hataVarsa(pDs3, 'İhlal');
   kontrol('kullanıcı üst menüden veri ihlali bildirir', (await sup.query(`SELECT 1 FROM veri_ihlali WHERE ozet = $1`, [ihAd])).rowCount === 1);
-  E.hud2 = await hesap('hud2', 'Hukuk ve Uyum Direktörü'); E.huu2 = await hesap('huu2', 'Hukuk ve Uyum Uzmanı'); E.iks2 = await hesap('iks2', 'İnsan Kaynakları Sorumlusu');
+  E.hud2 = await hesap('hud2', 'Hukuk, Risk ve Uyum Direktörü'); E.huu2 = await hesap('huu2', 'Hukuk ve Uyum Uzmanı'); E.iks2 = await hesap('iks2', 'İnsan Kaynakları Uzmanı');
   const pHud = await al('hud2', E); await pHud.getByRole('button', { name: /KVKK ve Uyum/ }).first().click();
   const ihK = pHud.locator('.soru', { hasText: ihAd }); await ihK.waitFor(); await ihK.getByRole('button', { name: 'Değerlendirmeyi Başlat' }).click(); await pHud.waitForTimeout(600); await hataVarsa(pHud, 'Değerlendirme');
-  kontrol('Hukuk ve Uyum Direktörü ekrandan değerlendirmeyi başlatır', (await sup.query(`SELECT ust_yonetim_bilgi_zamani z FROM veri_ihlali WHERE ozet = $1`, [ihAd])).rows[0].z !== null);
+  kontrol('Hukuk, Risk ve Uyum Direktörü ekrandan değerlendirmeyi başlatır', (await sup.query(`SELECT ust_yonetim_bilgi_zamani z FROM veri_ihlali WHERE ozet = $1`, [ihAd])).rows[0].z !== null);
   const pHuu = await al('huu2', E); await pHuu.getByRole('button', { name: /KVKK ve Uyum/ }).first().click();
   const bsAd = `E2E Başvuran ${tek}`; await pHuu.locator('#kb-a').fill(bsAd); await pHuu.locator('#kb-i').fill('a@b.local'); await pHuu.locator('#kb-y').fill('KEP'); await pHuu.locator('#kb-d').fill('2026-11-05'); await tikla(pHuu, 'Başvuruyu Kaydet'); await pHuu.waitForTimeout(600); await hataVarsa(pHuu, 'Başvuru');
   kontrol('Hukuk ve Uyum Uzmanı başvuruyu ekrandan kaydeder', (await sup.query(`SELECT son_yanit_tarihi::text s FROM ilgili_kisi_basvurusu WHERE basvuran_ad_soyad = $1`, [bsAd])).rows[0]?.s === '2026-12-05');

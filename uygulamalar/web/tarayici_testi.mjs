@@ -252,9 +252,9 @@ try {
   await p.getByRole('heading', { name: 'Erişim Talebi' }).waitFor();
   await p.getByLabel('Erişim Verilecek Kullanıcı', { exact: true }).locator('option', { hasText: 'Deneme CEO' }).waitFor({ state: 'attached' });
   kontrol('talep düğmesi eksik bilgide kapalı', await p.getByRole('button', { name: 'Talebi Gönder' }).isDisabled());
-  kontrol('rol serbest metin değil, listeden seçilir', (await p.getByLabel('Talep Edilen Rol', { exact: true }).locator('option').count()) === 49);
+  kontrol('rol serbest metin değil, listeden seçilir', (await p.getByLabel('Talep Edilen Rol', { exact: true }).locator('option').count()) === 23); // R01: 22 iç rol ve Seçiniz
   await p.getByLabel('Erişim Verilecek Kullanıcı', { exact: true }).selectOption({ label: 'Deneme CEO' });
-  await p.getByLabel('Talep Edilen Rol', { exact: true }).selectOption({ label: 'Bilgi İşlem Destek Sorumlusu' });
+  await p.getByLabel('Talep Edilen Rol', { exact: true }).selectOption({ label: 'Bilgi İşlem Uzmanı' });
   await p.getByLabel('Görev ve İş Gerekçesi', { exact: true }).fill('Tarayıcı testi');
   await p.getByLabel('Kapsam', { exact: true }).fill('Sentetik');
   await p.getByLabel('Talep Edilen Süre Sonu', { exact: true }).fill('2030-01-15');
