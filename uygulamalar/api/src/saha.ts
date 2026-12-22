@@ -626,6 +626,8 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
       const d = (await c.query(`SELECT * FROM dosya WHERE kimlik = $1 FOR UPDATE`, [id])).rows[0];
       const a = (await c.query(`SELECT * FROM dosya WHERE kimlik = $1`, [g.ana])).rows[0];
       if (!d || !a) throw Object.assign(new Error('Dosya bulunamadı.'), { statusCode: 404 });
+      // DNT-169: seçim listesiyle (birlestir/ara) aynı kural: iki dosyayı da görebilmeli, ana dosya da birleştirme yetkisinin bölge ve durum kapsamında olmalı.
+      if (!(await dosyaErisimi(c, o.kullanici, id)) || !(await dosyaErisimi(c, o.kullanici, g.ana!)) || !(await izinKapsamda(c, o.kullanici, 'dosya.ata.operasyon', g.ana!))) throw Object.assign(new Error('Dosya bulunamadı veya erişim yetkiniz yok.'), { statusCode: 404 });
       if (d.statu === 'Kapalı' || a.statu === 'Kapalı') throw Object.assign(new Error('Birleştirme açık dosyalarda yapılır.'), { statusCode: 409 });
       await dosyaAlanYaz(c, id, { birlestirilen_ana_dosya_ref: g.ana, kapanma_nedeni: 'Birleştirildi', kapanis_zamani: SIMDI });
       await statuYaz(c, d, { statu: 'Kapalı', asama: d.asama }, `Birleştirildi: ${a.dosya_no}. ${g.gerekce!.trim()}`, o.kullanici);

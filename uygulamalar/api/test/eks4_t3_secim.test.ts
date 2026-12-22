@@ -117,6 +117,9 @@ describe('EKS4-T3 tercihleri: taraf, ana dosya ve rol seçimi', () => {
     expect(l).toContain(a.dosyaNo); for (const x of [b, c, k]) expect(l).not.toContain(x.dosyaNo);
     expect(((await o.ist('GET', `/api/dosya/${b.kimlik}/birlestir/ara?q=${encodeURIComponent(a.dosyaNo)}`, opm)).json() as { dosya_no: string }[]).map((x) => x.dosya_no)).toEqual([a.dosyaNo]);
     for (const x of ['ds', 'tid', 'bim']) expect((await o.ist('GET', `/api/dosya/${b.kimlik}/birlestir/ara`, await o.gir(x))).statusCode).toBe(404);
+    // DNT-169: listede olmayan (görmediği kritik) dosyaya kimlikle ya da dosya numarasıyla birleştirme yapılamaz
+    for (const g of [{ ana: c.kimlik }, { anaNo: c.dosyaNo }]) expect((await o.ist('POST', `/api/dosya/${b.kimlik}/birlestir`, opm, { ...g, gerekce: 'Aynı olay' })).statusCode).toBe(404);
+    expect((await o.sup.query(`SELECT birlestirilen_ana_dosya_ref FROM dosya WHERE kimlik = $1`, [b.kimlik])).rows[0].birlestirilen_ana_dosya_ref).toBeNull();
     expect((await o.ist('POST', `/api/dosya/${b.kimlik}/birlestir`, opm, { anaNo: a.dosyaNo, gerekce: 'Aynı olay' })).json().anaNo).toBe(a.dosyaNo);
     expect((await o.ist('GET', `/api/dosya/${b.kimlik}/birlestir/ara`, opm)).json()).toEqual([]);
   });
