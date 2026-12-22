@@ -1822,7 +1822,7 @@
 },
 {
 "t": "m",
-"m": "Ödeme talimatını kendisi hazırladıysa, onayladıysa veya teknik kabulü verdiyse ödemeyi “Ödendi Olarak Kaydet” ile kaydedemez; ödemeyi Muhasebe ve Finans Uzmanı rolündeki başka bir kişi kaydeder (ROL-4)."
+"m": "Ödeme talimatını kendisi hazırladıysa, onayladıysa veya teknik kabulü verdiyse ödemeyi “Ödendi Olarak Kaydet” ile kaydedemez; ödemeyi Muhasebe ve Finans Uzmanı rolündeki başka bir kişi kaydeder; bu rol Direktör kademesindeki rol sahibine ikiz görev olarak verilmez (SNR-K5)."
 },
 {
 "t": "m",

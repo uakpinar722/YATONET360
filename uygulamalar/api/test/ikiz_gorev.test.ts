@@ -3,7 +3,7 @@ import { rolDevriIsle } from '../src/ikiz_gorev.js';
 import { zinciriDuzelt } from '../src/makam.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-// ROL-1, ROL-2 (CEO 10.12.2026) ve İKZ-2 (R01, CEO 19.12.2026): asıl rol sahipleri CEO, GMY ve dört Direktör; 17 ikiz görev / geçici vekil satırı dağıtılır.
+// ROL-1, ROL-2 (CEO 10.12.2026) ve İKZ-2 (R01, CEO 19.12.2026): asıl rol sahipleri CEO, GMY ve dört Direktör; 16 ikiz görev / geçici vekil satırı dağıtılır (SNR-K5: Hukuk, Risk ve Uyum Direktörünün Muhasebe ve Finans Uzmanı satırı kaldırıldı).
 // R01: eski Bilgi Teknolojileri ve Firma Yönetimi Direktörünün kişisi Ticari İşler Direktörüdür (btd); İKZ-2 Strateji ve Paydaş İlişkileri Direktörüne de satır verdiğinden bu rol sahibi (skd) kadroya eklendi.
 const KADRO = { cg: 'CEO', gmy: 'Genel Müdür Yardımcısı', tod: 'Teknik ve Operasyon Direktörü', btd: 'Ticari İşler Direktörü', hud: 'Hukuk, Risk ve Uyum Direktörü', skd: 'Strateji ve Paydaş İlişkileri Direktörü' };
 let o: Ortam; let say = 0;
@@ -25,15 +25,15 @@ beforeAll(async () => {
 afterAll(async () => { await o.kapat(); });
 
 describe('ikiz görev planı (ROL-1)', () => {
-  it('yalnız CEO uygular; İKZ-2 17 satır atanır (ROL-4 dahil), asıl rol işaretlenir, yeniden çalıştırmak bir şey değiştirmez', async () => {
+  it('yalnız CEO uygular; İKZ-2 16 satır atanır (SNR-K5: ROL-4 satırı yok), asıl rol işaretlenir, yeniden çalıştırmak bir şey değiştirmez', async () => {
     expect((await o.ist('POST', '/api/ikiz-gorev/uygula', await o.gir('gmy'), {})).statusCode).toBe(404);
     const r = await o.ist('POST', '/api/ikiz-gorev/uygula', await o.gir('cg'), {});
     expect(r.statusCode).toBe(200);
-    expect(r.json()).toMatchObject({ eksikKisi: [], atlanan: [] }); expect(r.json().atanan).toHaveLength(17);
-    expect((await o.sup.query(`SELECT count(*)::int n FROM rol_atamasi WHERE atama_turu IN ('Geçici Vekil', 'İkiz Görev') AND atama_durumu = 'Aktif'`)).rows[0].n).toBe(17);
+    expect(r.json()).toMatchObject({ eksikKisi: [], atlanan: [] }); expect(r.json().atanan).toHaveLength(16);
+    expect((await o.sup.query(`SELECT count(*)::int n FROM rol_atamasi WHERE atama_turu IN ('Geçici Vekil', 'İkiz Görev') AND atama_durumu = 'Aktif'`)).rows[0].n).toBe(16);
     for (const [k, rol] of Object.entries(KADRO)) if (k !== 'cg') expect(await atama(o.K[k]!, rol)).toEqual({ atama_turu: 'Asıl', atama_durumu: 'Aktif' }); // R01: İKZ-2'de CEO'ya ikiz satır yoktur
     const tekrar = (await o.ist('POST', '/api/ikiz-gorev/uygula', await o.gir('cg'), {})).json();
-    expect(tekrar.atanan).toEqual([]); expect(tekrar.atlanan).toHaveLength(17);
+    expect(tekrar.atanan).toEqual([]); expect(tekrar.atlanan).toHaveLength(16);
     expect(await devirler()).toEqual([]); // asıl işaretlemesi devir başlatmaz
     // Kişi ekranında asıl rol önce gelir; ikiz görev türü gösterilir.
     const ben = (await o.ist('GET', '/api/ben', await o.gir('gmy'))).json();
@@ -41,13 +41,13 @@ describe('ikiz görev planı (ROL-1)', () => {
     expect(ben.roller.find((x: { rol_adi: string }) => x.rol_adi === 'Dosya Sorumlusu').atama_turu).toBe('İkiz Görev');
     const tk = (await o.ist('GET', '/api/ikiz-gorev', await o.gir('tod'))).json();
     expect(tk.yonetici).toBe(true); expect(tk.atamalar.filter((a: { benim: boolean }) => a.benim)).toHaveLength(4); // Teknik Müdür, Teknik Uzman, Saha Koordinatörü, Paydaş Yönetimi Uzmanı
-    expect((await o.ist('GET', '/api/ikiz-gorev', await o.gir('cg'))).json().atamalar).toHaveLength(17);
+    expect((await o.ist('GET', '/api/ikiz-gorev', await o.gir('cg'))).json().atamalar).toHaveLength(16);
   });
 
   it('onay makamları beş kişiyle doğru çözülür; hazırlayan kendi kaydını onaylamaz', async () => {
     expect(await zinciriDuzelt(o.db, [await rid('Operasyon Müdürü')], o.K.gmy)).toEqual([await rid('Teknik ve Operasyon Direktörü')]); // R01: GMY tek vekil; kendi kaydı bağlı Direktöre çıkar (ROL-3 kalktı)
     expect(await zinciriDuzelt(o.db, [await rid('Paydaş Yönetimi Uzmanı')], o.K.tod)).toEqual([await rid('Strateji ve Paydaş İlişkileri Direktörü')]);
-    expect(await zinciriDuzelt(o.db, [await rid('Muhasebe ve Finans Uzmanı')], o.K.gmy)).toEqual([await rid('Muhasebe ve Finans Uzmanı')]); // R01: ikinci sahip Hukuk, Risk ve Uyum Direktörü (ROL-4) makamda kalır
+    expect(await zinciriDuzelt(o.db, [await rid('Muhasebe ve Finans Uzmanı')], o.K.gmy)).toEqual([await rid('Ticari İşler Direktörü')]); // SNR-K5: Muhasebe ve Finans Uzmanının ikinci sahibi yok; GMY'nin kendi kaydında makam bağlı Direktöre çıkar
     expect(await zinciriDuzelt(o.db, [await rid('Teknik Müdür')], o.K.tod)).toEqual([await rid('Genel Müdür Yardımcısı')]); // R01: Teknik Müdür vekili ve Direktör aynı kişi; makam GMY'ye çıkar
     // R01: ROL-3 kalktı; Operasyon Müdürlüğü Teknik ve Operasyon Direktörüne bağlıdır.
     expect(await (await import('../src/makam.js')).onayMakami(o.db, await rid('Operasyon Müdürü'))).toBe(await rid('Teknik ve Operasyon Direktörü'));
