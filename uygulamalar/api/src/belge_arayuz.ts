@@ -23,6 +23,14 @@ export async function sistemBelgesiKaydet(db: Db, g: { ad: string; tur: string; 
   return { belge, surum };
 }
 
+/** DNT-168: yayımlanan duyurunun eki duyuru onayıyla yürürlüğe girer (en son sürüm); önceki yürürlükteki sürüm Yerine Geçti olur. */
+export async function duyuruEkiniYururlugeAl(db: Db, belge: string): Promise<void> {
+  const s = (await db.query(`SELECT s.kimlik, s.durum FROM belge_surum s JOIN belge e ON e.kimlik = s.belge_ref WHERE s.belge_ref = $1 AND e.bag_turu = 'Duyuru' AND e.imha_zamani IS NULL ORDER BY s.surum_no DESC LIMIT 1`, [belge])).rows[0];
+  if (!s || s.durum !== 'Taslak') return; // karantina, inceleme ve iptal sürümü yürürlüğe alınmaz
+  await db.query(`UPDATE belge_surum SET durum = 'Yerine Geçti' WHERE belge_ref = $1 AND durum = 'Yürürlükte'`, [belge]);
+  await db.query(`UPDATE belge_surum SET durum = 'Yürürlükte', onay_zamani = now() WHERE kimlik = $1`, [s.kimlik]);
+}
+
 /** Dosyaya veya dosyanın yatına bağlı belgenin inceleme sonucu; geçerlilik bitişi girilirse yenileme isteği düşer. Belge adı döner (bulunamazsa satır yok). */
 export async function belgeIncelemeYaz(db: Db, g: { belge: string; dosya: string; yat: string | null; sonuc: string; not: string | null; inceleyen: string; gecerlilikBitis: string | null }): Promise<QueryResult> {
   return db.query(`UPDATE belge SET inceleme_sonucu = $3, inceleme_notu = $4, inceleyen_ref = $5, inceleme_zamani = now(), gecerlilik_bitis = coalesce($7::date, gecerlilik_bitis), yenileme_istendi = CASE WHEN $7::date IS NOT NULL THEN NULL ELSE yenileme_istendi END WHERE kimlik = $1 AND ((bag_turu = 'Dosya' AND bag_kimligi = $2::text) OR (bag_turu = 'Yat' AND bag_kimligi = $6::text)) RETURNING ad`, [g.belge, g.dosya, g.sonuc, g.not, g.inceleyen, g.yat, g.gecerlilikBitis]);

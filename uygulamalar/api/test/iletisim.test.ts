@@ -247,6 +247,33 @@ describe('duyuru (YG-560, YG-561)', () => {
       }
     } finally { await sup.query(`DELETE FROM rol_atamasi WHERE kullanici_ref = $1 AND rol_ref = $2`, [K[SIS], gmy]); }
   });
+  // DNT-167: onaylayan makam eki görür; onay sürecine giren duyurunun eki Uzman tarafından sonradan değiştirilemez (onaysız içerik yayımı).
+  it('duyuru eki: Direktör onaylamadan önce eki açar; onaydan sonra ek değiştirilemez (DNT-167)', async () => {
+    const u = await gir(DES), d = await gir(BIM), c = await gir(YAT);
+    const yukle = async (id: string) => { const r = await s.inject({ method: 'POST', url: `/api/belge/yukle?ad=Ek${Math.random()}&tur=${encodeURIComponent('Dosya Belgesi')}&bagTuru=Duyuru&bagKimligi=${id}&kaynak=Elden&dosya=ek.pdf`, headers: { ...H, 'content-type': 'application/octet-stream' }, cookies: { [COOKIE_ADI]: u }, payload: Buffer.from(`%PDF-1.4 ${Math.random()}`) }); expect(r.statusCode, r.body).toBe(200); return r.json().belge as string; };
+    const gmy = (await sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Genel Müdür Yardımcısı'`)).rows[0].kimlik as string;
+    await sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) VALUES ($1,$2)`, [K[SIS], gmy]);
+    try {
+      const g = await gir(SIS);
+      const r = await yeni(u, { baslik: 'Ekli Uzman Duyurusu', kapsam: 'Dış' }); const id = r.json().kimlik as string;
+      const ek1 = await yukle(id), ek2 = await yukle(id); // ikinci ek onaydan önce yüklenir, sonra bağlanmak istenir
+      expect((await ist('POST', `/api/duyuru/${id}/ek`, u, { belge: ek1 })).statusCode).toBe(200); // ilk makam karar vermeden önce ek bağlanır
+      expect((await ist('GET', `/api/belge/${ek1}/surum/1/indir`, d)).statusCode).toBe(200); // Direktör onaylayacağı eki açar
+      expect((await ist('GET', `/api/belge/${ek1}/surum/1/indir`, c)).statusCode).toBe(404); // yayımlanmadan hedef kitle açamaz
+      const kart = (await sup.query(`SELECT is_karti_ref k FROM duyuru WHERE kimlik = $1`, [id])).rows[0].k as string;
+      expect((await ist('POST', `/api/is/${kart}/karar`, d, { karar: 'Onaya Gönder' })).statusCode).toBe(200);
+      expect((await ist('GET', `/api/belge/${ek1}/surum/1/indir`, g)).statusCode).toBe(200); // Genel Müdür Yardımcısı da açar
+      expect((await s.inject({ method: 'POST', url: `/api/belge/yukle?ad=Ek2&tur=${encodeURIComponent('Dosya Belgesi')}&bagTuru=Duyuru&bagKimligi=${id}&kaynak=Elden&dosya=ek.pdf`, headers: { ...H, 'content-type': 'application/octet-stream' }, cookies: { [COOKIE_ADI]: u }, payload: Buffer.from(`%PDF-1.4 ${Math.random()}`) })).statusCode).not.toBe(200); // Direktör onayından sonra duyuruya yeni ek yüklenmez
+      expect((await ist('POST', `/api/duyuru/${id}/ek`, u, { belge: ek2 })).statusCode).toBe(409); // Direktör onayından sonra değişmez
+      expect((await ist('POST', `/api/is/${kart}/karar`, g, { karar: 'Onayla' })).statusCode).toBe(200);
+      expect((await ist('POST', `/api/duyuru/${id}/ek`, u, { belge: ek2 })).statusCode).toBe(409); // yayımlanan duyurunun eki değişmez
+      expect((await ist('GET', `/api/belge/${ek1}/surum/1/indir`, c)).statusCode).toBe(200); // DNT-168: yayımlanan duyurunun eki hedefteki dış kullanıcıya açılır
+      expect((await sup.query(`SELECT ek_belge_ref FROM duyuru WHERE kimlik = $1`, [id])).rows[0].ek_belge_ref).toBe(ek1);
+      // Oluştururken verilen başka kayda ait belge ek olarak bağlanmaz
+      const r2 = await ist('POST', '/api/duyuru', u, { baslik: 'Ek Kimlikli', kapsam: 'LGM', ekBelge: ek1 });
+      expect((await sup.query(`SELECT ek_belge_ref FROM duyuru WHERE kimlik = $1`, [r2.json().kimlik])).rows[0].ek_belge_ref).toBeNull();
+    } finally { await sup.query(`DELETE FROM rol_atamasi WHERE kullanici_ref = $1 AND rol_ref = $2`, [K[SIS], gmy]); }
+  });
   it('dış kapsamlı duyuru üst kademe onayına gider, onaylanmadan görünmez', async () => {
     const b = await gir(BIM);
     const d = await yeni(b, { baslik: 'Dış Duyuru', kapsam: 'Dış' });

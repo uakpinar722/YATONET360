@@ -7,24 +7,32 @@ import { kartAc } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { onayMakami, rolSahipleri } from './makam.js';
 import { bildir } from './bildirim.js';
-import { kullaniciRolleri } from './yetki.js';
+import { etkinRoller, kullaniciRolleri } from './yetki.js';
 import { SIMDI, hesapGuncelle } from './kimlik_arayuz.js';
+import { duyuruEkiniYururlugeAl } from './belge_arayuz.js';
 
 const UST_KADEME = new Set(['CEO', 'Genel Müdür Yardımcısı', 'Direktör', 'Müdür']);
 const KAPSAM = ['LGM', 'Dış', 'Tümü'];
 
 // YG-560: duyuru ekini yayımlayan yükler; yayındaki duyurunun hedefindeki kullanıcı görüntüler.
-belgeBagiKaydet('Duyuru', async (db, k, id) => {
+/** DNT-167: onaya giden duyurunun eki yalnız ilk makam karar vermeden önce ya da iadeden sonra değişir. */
+const ekDegisir = (d: { is_karti_ref: string | null; durum: string; kart_durumu: string | null; kademe: number | null }) => !d.is_karti_ref || d.durum === 'İade Edildi' || (d.durum === 'Onay Bekliyor' && d.kart_durumu === 'Bekliyor' && d.kademe === 0);
+belgeBagiKaydet('Duyuru', async (db, k, id, amac) => {
   if (!/^[0-9a-f-]{36}$/.test(id)) return 'yok';
-  const d = (await db.query(`SELECT yayimlayan_ref, durum, duyuru_hedefte(kimlik, $2) hedefte FROM duyuru WHERE kimlik = $1`, [id, k])).rows[0];
+  const d = (await db.query(`SELECT d.yayimlayan_ref, d.durum, d.is_karti_ref, duyuru_hedefte(d.kimlik, $2) hedefte, k.zincir, k.durum AS kart_durumu, k.kademe FROM duyuru d LEFT JOIN is_karti k ON k.kimlik = d.is_karti_ref WHERE d.kimlik = $1`, [id, k])).rows[0];
   if (!d) return 'yok';
-  return d.yayimlayan_ref === k || (d.durum === 'Yayında' && d.hedefte) ? 'tamam' : 'yetkisiz';
+  if (amac === 'yukle') return d.yayimlayan_ref === k && ekDegisir(d) ? 'tamam' : 'yetkisiz'; // DNT-167: onaylanan duyuruya yeni ek ya da ekin yeni sürümü yüklenmez
+  if (d.yayimlayan_ref === k || (d.durum === 'Yayında' && d.hedefte)) return 'tamam';
+  // DNT-167: onay zincirindeki makam, onaylayacağı duyurunun ekini görür.
+  if (d.zincir && (await etkinRoller(db, k, true)).some((r) => (d.zincir as string[]).includes(r.kimlik))) return 'tamam';
+  return 'yetkisiz';
 });
 
 /** YG-561: dış kapsamlı duyuru üst kademe onayıyla yayımlanır. */
 kapanisKaydet('Duyuru Yayımı', async (c, k, karar) => {
   const d = { Onayla: 'Yayında', Reddet: 'Reddedildi', 'Gerekçeyle İade Et': 'İade Edildi', 'Yeniden Gönder': 'Onay Bekliyor' }[karar];
   if (d) await c.query(`UPDATE duyuru SET durum = $2, yayim_zamani = CASE WHEN $2 = 'Yayında' THEN now() ELSE yayim_zamani END WHERE kimlik = $1`, [k.nesne_kimligi, d]);
+  if (d === 'Yayında') { const ek = (await c.query(`SELECT ek_belge_ref FROM duyuru WHERE kimlik = $1`, [k.nesne_kimligi])).rows[0]?.ek_belge_ref; if (ek) await duyuruEkiniYururlugeAl(c, ek); } // DNT-168
 });
 
 /**
@@ -68,7 +76,7 @@ export function iletisimYollari(s: FastifyInstance, b: Baglam) {
   s.post('/duyuru', oturumlu, async (i, y) => {
     const o = i.oturum!;
     if (o.grup !== 'LGM İç Rolü') return y.code(403).send({ hata: 'Bu işlem için yetkiniz bulunmamaktadır.' });
-    const { baslik, govde, zorunlu, kapsam, bitis, tur, hedefGruplar, hedefRoller, hedefBirimler, hedefBolgeler, yayinBaslangic, baslikEn, govdeEn, ekBelge } = (i.body ?? {}) as { baslik?: string; govde?: string; zorunlu?: boolean; kapsam?: string; bitis?: string; tur?: string; hedefGruplar?: string[]; hedefRoller?: string[]; hedefBirimler?: string[]; yayinBaslangic?: string; baslikEn?: string; govdeEn?: string; ekBelge?: string ; hedefBolgeler?: string[] };
+    const { baslik, govde, zorunlu, kapsam, bitis, tur, hedefGruplar, hedefRoller, hedefBirimler, hedefBolgeler, yayinBaslangic, baslikEn, govdeEn } = (i.body ?? {}) as { baslik?: string; govde?: string; zorunlu?: boolean; kapsam?: string; bitis?: string; tur?: string; hedefGruplar?: string[]; hedefRoller?: string[]; hedefBirimler?: string[]; yayinBaslangic?: string; baslikEn?: string; govdeEn?: string; ekBelge?: string ; hedefBolgeler?: string[] };
     // YG-560: hedef grup, rol ve birim tanımlı değerlerden seçilir; rol adı kimliğe çevrilir.
     const liste = (x: unknown) => (Array.isArray(x) ? x.filter((v): v is string => typeof v === 'string' && v.trim() !== '') : []);
     const hRol = liste(hedefRoller).length ? (await b.db.query(`SELECT kimlik FROM rol WHERE rol_adi = ANY($1::text[])`, [liste(hedefRoller)])).rows.map((r) => r.kimlik as string) : [];
@@ -92,7 +100,7 @@ export function iletisimYollari(s: FastifyInstance, b: Baglam) {
       await c.query('BEGIN');
       const { rows } = await c.query(
         `INSERT INTO duyuru (baslik, govde, zorunlu, kapsam, yayimlayan_ref, bitis_zamani, durum, tur, hedef_gruplar, hedef_roller, hedef_birimler, yayin_baslangic, baslik_en, govde_en, ek_belge_ref, hedef_bolgeler, tur_aciklamasi) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) RETURNING kimlik`,
-        [baslik.trim(), govde?.trim() || null, Boolean(zorunlu), kapsam, o.kullanici, bitis || null, dogrudan ? 'Yayında' : 'Onay Bekliyor', tur ?? 'Genel', liste(hedefGruplar), hRol, liste(hedefBirimler), yayinBaslangic || null, baslikEn?.trim() || null, govdeEn?.trim() || null, ekBelge && /^[0-9a-f-]{36}$/.test(ekBelge) ? ekBelge : null, liste(hedefBolgeler), tur === 'Diğer' ? turAciklamasi : null]); // YG-560
+        [baslik.trim(), govde?.trim() || null, Boolean(zorunlu), kapsam, o.kullanici, bitis || null, dogrudan ? 'Yayında' : 'Onay Bekliyor', tur ?? 'Genel', liste(hedefGruplar), hRol, liste(hedefBirimler), yayinBaslangic || null, baslikEn?.trim() || null, govdeEn?.trim() || null, null /* DNT-167: ek yalnız /duyuru/:id/ek ile, duyuruya yüklenmiş belgeden bağlanır */, liste(hedefBolgeler), tur === 'Diğer' ? turAciklamasi : null]); // YG-560
       const id = rows[0].kimlik as string;
       if (!dogrudan) {
         const zincir = await duyuruZinciri(c, hazirlayan.kimlik, Boolean(uzman), kapsam);
@@ -107,12 +115,15 @@ export function iletisimYollari(s: FastifyInstance, b: Baglam) {
     } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
   });
   // YG-560: ek, duyuru kaydına yüklenen belgedir; yalnız yayımlayan bağlar.
+  // DNT-167: onaya giden duyurunun eki yalnız ilk makam karar vermeden önce ya da iadeden sonra değişir; onaylanan duyurunun eki sonradan değiştirilemez.
   s.post('/duyuru/:id/ek', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const { belge } = (i.body ?? {}) as { belge?: string };
-    const d = /^[0-9a-f-]{36}$/.test(id) ? (await b.db.query(`SELECT yayimlayan_ref FROM duyuru WHERE kimlik = $1`, [id])).rows[0] : null;
+    const d = /^[0-9a-f-]{36}$/.test(id) ? (await b.db.query(`SELECT d.yayimlayan_ref, d.durum, d.is_karti_ref, k.durum AS kart_durumu, k.kademe FROM duyuru d LEFT JOIN is_karti k ON k.kimlik = d.is_karti_ref WHERE d.kimlik = $1`, [id])).rows[0] : null;
     if (!d || d.yayimlayan_ref !== o.kullanici) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
+    if (!ekDegisir(d)) return y.code(409).send({ hata: 'Onay sürecine girmiş duyurunun eki değiştirilemez; yeni ek için yeni duyuru hazırlayınız.' });
     if (!belge || !/^[0-9a-f-]{36}$/.test(belge) || !(await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND bag_turu = 'Duyuru' AND bag_kimligi = $2`, [belge, id])).rowCount) return y.code(400).send({ hata: 'Eki duyuruya yükleyip seçiniz.' });
     await b.db.query(`UPDATE duyuru SET ek_belge_ref = $2 WHERE kimlik = $1`, [id, belge]);
+    if (d.durum === 'Yayında') await duyuruEkiniYururlugeAl(b.db, belge); // DNT-168: onaysız yayımlanan duyurunun eki hedef kitleye açılır
     return { tamam: true };
   });
 
