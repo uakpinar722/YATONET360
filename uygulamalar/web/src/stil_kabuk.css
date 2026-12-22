@@ -1652,3 +1652,8 @@ tr.ders-grup td { padding-top: 6px; padding-bottom: 6px; }
 tr.ders-grup .btn2 { margin: 0; }
 .rozet.kart-rol { font-weight: 600; }
 .ozet.takvim-bos { padding: 10px 14px; }
+/* EKSD-2, EKSD-24, EKSD-25, EKSD-26, EKSD-29 (CEO 22.12.2026): telefonda etiketli satırın etiketi üstte, değeri altta tek sütundur; uzun değer (adres, bağlantı, kod) satır içinde kırılır, ekrandan taşmaz. */
+.bd-kart { grid-template-columns: 38px minmax(0, 1fr); }
+.bd-govde, .parcali, .ps-etiketli { min-width: 0; }
+.pe-deger, .ps-metin, .ps-liste li { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 640px) { .ps-etiketli, .ps-etiketli:has(.pe-simge) { flex-direction: column; flex-wrap: nowrap; align-items: stretch; } .ps-etiketli .pe-et, .ps-etiketli:has(.pe-simge) .pe-et { flex: none; } .bd-kart { grid-template-columns: minmax(0, 1fr); } .bd-simge { display: none; } .bd-alt { flex-wrap: wrap; } }

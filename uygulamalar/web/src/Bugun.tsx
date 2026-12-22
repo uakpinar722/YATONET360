@@ -1500,7 +1500,10 @@ function HaftaVeGecmis({ veri, gizle, takvim, ek }: { veri: BugunVeri; gizle?: S
   </>;
 }
 
-interface Bildirim { kimlik: string; zaman: string; baslik: string; ozet: string | null; okunma_zamani: string | null; dosya_no?: string | null; is_ref?: string | null; gorev_durumu?: string | null }
+interface Bildirim { kimlik: string; zaman: string; baslik: string; ozet: string | null; okunma_zamani: string | null; dosya_no?: string | null; is_ref?: string | null; gorev_durumu?: string | null; tamamlandi?: boolean }
+/** EKSD-2 (CEO 22.12.2026): bildirim açıklamasındaki bağlantı metin olarak yazılmaz; "Bağlantıyı Aç" düğmesiyle verilir (telefonda uzun adres ekrandan taşmaz). */
+const BAGLANTI = /https?:\/\/[^\s<>"]+[^\s<>".,;:!?)]/g;
+const ozetBaglanti = (m: string) => ({ metin: m.replace(BAGLANTI, '').replace(/[ \t]{2,}/g, ' ').replace(/\s+([.,;:])/g, '$1').replace(/:\./g, '.').trim(), bag: m.match(BAGLANTI)?.[0] ?? null });
 /** CEO 11.12.2026: bildirimden ilgili iş kartına git; Bugün açılır, kart görünene kadar beklenir, kaydırılır ve kısa süre vurgulanır. */
 function kartaGit(id: string): void {
   window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'ana' }));
@@ -1543,16 +1546,18 @@ export function Bildirimler({ yenile }: { yenile: () => void }) {
   const [hata, setHata] = useState(''); const [suz, setSuz] = useState<'tum' | 'yeni' | 'sure' | 'onay'>('tum'); const [sira, setSira] = useState<'yeni' | 'eski' | 'okunmamis' | 'tur'>('yeni');
   useEffect(() => { istek<Bildirim[]>('/bildirimler').then(setL).catch((e) => setHata(e.message)); }, []);
   const hepsi = () => istek('/bildirimler/okundu', {}).then(() => { yenile(); return istek<Bildirim[]>('/bildirimler'); }).then(setL).catch((e) => setHata(e.message));
-  const okunmamis = l?.filter((b) => !b.okunma_zamani).length ?? 0;
+  // EKSD-1 (CEO 22.12.2026): işi biten bildirim (sunucuda tamamlandi) okunmamış sayılmaz; "Yeni" yerine "Tamamlandı" rozetini taşır.
+  const yeni = (b: Bildirim) => !b.okunma_zamani && !b.tamamlandi;
+  const okunmamis = l?.filter(yeni).length ?? 0;
   const TUR_SIRA: Record<string, number> = { sure: 0, onay: 1, gorev: 2, genel: 3 };
-  const gorunen = (l ?? []).filter((b) => suz === 'tum' || (suz === 'yeni' ? !b.okunma_zamani : bildirimTuru(b.baslik) === suz)).sort((x, z) => { // CEO 11.12.2026: sıralama seçeneği
+  const gorunen = (l ?? []).filter((b) => suz === 'tum' || (suz === 'yeni' ? yeni(b) : bildirimTuru(b.baslik) === suz)).sort((x, z) => { // CEO 11.12.2026: sıralama seçeneği
     const zaman = +new Date(z.zaman) - +new Date(x.zaman);
     if (sira === 'eski') return -zaman;
-    if (sira === 'okunmamis') return (x.okunma_zamani ? 1 : 0) - (z.okunma_zamani ? 1 : 0) || zaman;
+    if (sira === 'okunmamis') return (yeni(x) ? 0 : 1) - (yeni(z) ? 0 : 1) || zaman;
     if (sira === 'tur') return (TUR_SIRA[bildirimTuru(x.baslik)] ?? 9) - (TUR_SIRA[bildirimTuru(z.baslik)] ?? 9) || zaman;
     return zaman; });
   const { parca, gezgin } = useSayfa(gorunen, 25);
-  const sayi = (k: typeof suz) => (l ?? []).filter((b) => k === 'tum' || (k === 'yeni' ? !b.okunma_zamani : bildirimTuru(b.baslik) === k)).length;
+  const sayi = (k: typeof suz) => (l ?? []).filter((b) => k === 'tum' || (k === 'yeni' ? yeni(b) : bildirimTuru(b.baslik) === k)).length;
   return (
     <>
       <div className="bd-baslik"><h1>Bildirimler</h1>{okunmamis > 0 && <span className="rozet sari">{okunmamis} Okunmamış</span>}
@@ -1561,16 +1566,16 @@ export function Bildirimler({ yenile }: { yenile: () => void }) {
       {l?.length === 0 && <Bos m="Bildirim bulunmamaktadır." adim="Size bildirim gönderildiğinde burada görünür." sayfa="profil" etiket="Bildirim Tercihlerini Ayarla" />}
       {!!l?.length && <div className="bd-arac"><div className="bd-suzgec" role="tablist">{([['tum', 'Tümü'], ['yeni', 'Okunmamış'], ['sure', 'Süre Aşımı'], ['onay', 'Onay']] as const).map(([k, et]) => <button type="button" role="tab" key={k} aria-selected={suz === k} className={suz === k ? 'cs-oge secili' : 'cs-oge'} onClick={() => setSuz(k)}>{et} <b>{sayi(k)}</b></button>)}</div>
         <label className="bd-sira"><span>Sırala</span><select value={sira} onChange={(e) => setSira(e.target.value as typeof sira)}><option value="yeni">En Yeni</option><option value="eski">En Eski</option><option value="okunmamis">Önce Okunmamış</option><option value="tur">Türe Göre</option></select></label></div>}
-      <div className="bd-liste">{parca.map((b) => { const t = bildirimTuru(b.baslik); return (
-        <div key={b.kimlik} className={`bd-kart bd-${t}${b.okunma_zamani ? ' okundu' : ''}`}>
+      <div className="bd-liste">{parca.map((b) => { const t = bildirimTuru(b.baslik); const oz = b.ozet ? ozetBaglanti(b.ozet) : null; return (
+        <div key={b.kimlik} className={`bd-kart bd-${t}${yeni(b) ? '' : ' okundu'}`}>
           <span className="bd-simge" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={BILDIRIM_SIMGE[t]} /></svg></span>
           <div className="bd-govde">
-            <div className="bd-ust"><b>{kartBaslik(b.baslik)}</b>{!b.okunma_zamani && <span className="bd-yeni">Yeni</span>}</div>
+            <div className="bd-ust"><b>{kartBaslik(b.baslik)}</b>{b.tamamlandi ? <span className="rozet yesil">Tamamlandı</span> : !b.okunma_zamani && <span className="bd-yeni">Yeni</span>}</div>
             <div className="bd-zaman">{sonYazi(b.zaman)}</div>
-            {b.ozet && <div className="bd-ozet"><ParcaliSatir metin={ilkHarf(b.ozet)} /></div>}{/* CEO 14.12.2026: çok cümleli açıklama satır satır */}
+            {oz?.metin && <div className="bd-ozet"><ParcaliSatir metin={ilkHarf(oz.metin)} /></div>}{/* CEO 14.12.2026: çok cümleli açıklama satır satır */}
             <div className="bd-alt"><span className="bd-baglar">
-              {b.is_ref && !['Tamamlandı', 'İptal', 'Onaylandı', 'Reddedildi'].includes(b.gorev_durumu ?? '') && <button type="button" className="btn2 kucuk btn-olumlu" onClick={() => kartaGit(b.is_ref!)}>{t === 'onay' ? 'Onaya Git' : 'İşe Git'}</button>}
-              {b.is_ref && ['Tamamlandı', 'İptal', 'Onaylandı', 'Reddedildi'].includes(b.gorev_durumu ?? '') && <span className="rozet gri">İş Kapandı</span>}
+              {b.is_ref && !b.tamamlandi && <button type="button" className="btn2 kucuk btn-olumlu" onClick={() => kartaGit(b.is_ref!)}>{t === 'onay' ? 'Onaya Git' : 'İşe Git'}</button>}
+              {oz?.bag && !b.tamamlandi && <a className="btn2 kucuk birincil" href={oz.bag} target="_blank" rel="noopener noreferrer">Bağlantıyı Aç</a>}
               {b.dosya_no && <button type="button" className="btn2 kucuk" onClick={() => window.dispatchEvent(new CustomEvent('dosya-git', { detail: b.dosya_no }))}>Dosyayı Aç · {b.dosya_no}</button>}</span>
               <button type="button" className="bd-gizle" onClick={() => void istek(`/bildirim/${b.kimlik}/gizle`, {}).then(() => { yenile(); return istek<Bildirim[]>('/bildirimler'); }).then(setL).catch((e) => setHata(e.message))}>Gizle</button></div>
           </div>

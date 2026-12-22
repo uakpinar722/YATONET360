@@ -4,7 +4,7 @@ import type { FastifyInstance } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
-import { bildir, bildirimGizle, mesaiIcinde, tumBildirimOkundu } from './bildirim.js';
+import { BILDIRIM_TAMAMLANDI, bildir, bildirimGizle, mesaiIcinde, tumBildirimOkundu } from './bildirim.js';
 import { KAPANIS } from './kapanis.js';
 import { rolSahipleri, uzmanSonMakamDuzelt, zinciriDuzelt } from './makam.js';
 import { etkinRoller } from './yetki.js';
@@ -266,7 +266,7 @@ export function isYollari(s: FastifyInstance, b: Baglam) {
         FROM duyuru d JOIN kullanici_hesabi h ON h.kimlik = $1 LEFT JOIN duyuru_okuma r ON r.duyuru_ref = d.kimlik AND r.kullanici_ref = $1
         WHERE d.durum = 'Yayında' AND d.kapsam = ANY($2) AND (d.bitis_zamani IS NULL OR d.bitis_zamani > now()) AND (d.yayin_baslangic IS NULL OR d.yayin_baslangic <= now()) AND duyuru_hedefte(d.kimlik, $1) AND (NOT d.zorunlu OR r.zaman IS NULL) ORDER BY d.zorunlu DESC, d.yayim_zamani DESC LIMIT 5`, [o.kullanici, kapsam]);
     const ood = await b.db.query(`SELECT baslangic FROM olaganustu_donem WHERE bitis IS NULL ORDER BY baslangic DESC LIMIT 1`);
-    const say = await b.db.query(`SELECT count(*)::int n FROM bildirim WHERE kullanici_ref = $1 AND okunma_zamani IS NULL`, [o.kullanici]);
+    const say = await b.db.query(`SELECT count(*)::int n FROM bildirim n WHERE n.kullanici_ref = $1 AND n.okunma_zamani IS NULL AND NOT ${BILDIRIM_TAMAMLANDI()}`, [o.kullanici]);
     const msj = await b.db.query(`SELECT count(*)::int n FROM ic_mesaj WHERE alici_ref = $1 AND okunma_zamani IS NULL`, [o.kullanici]);
     const vek = await b.db.query(`SELECT v.kimlik, v.bitis_tarihi::text AS bitis, h.ad_soyad AS asil, r.rol_adi AS rol FROM vekalet v JOIN kullanici_hesabi h ON h.kimlik = v.asil_ref JOIN rol r ON r.kimlik = v.rol_ref WHERE v.vekil_ref = $1 AND v.durum = 'Aktif' AND v.baslangic_tarihi <= current_date AND v.bitis_tarihi >= current_date ORDER BY v.bitis_tarihi`, [o.kullanici]);
     // YG-1586: Toplantı Başkanlığı; başkanı olunan planlı toplantılar (7 gün içinde başlayacak veya süresi bitip kapanışı bekleyen).
@@ -415,8 +415,8 @@ export function isYollari(s: FastifyInstance, b: Baglam) {
   // YG-1626: okunmamışlar önde.
   s.get('/bildirimler', oturumlu, async (i) => {
     // YG-514: kayıt bağlantısı (dosya numarası başlıktan, iş kartı is_ref'ten); YG-509: gizlenenler listelenmez.
-    const { rows } = await b.db.query(`SELECT n.kimlik, n.zaman, n.baslik, n.ozet, n.okunma_zamani, n.is_ref, coalesce(d.dosya_no, substring(n.baslik FROM 'LGM-[0-9]{4}-[0-9]{2}-[0-9]{4}')) dosya_no, c.durum gorev_durumu
-      FROM bildirim n LEFT JOIN dosya d ON d.kimlik = n.dosya_ref LEFT JOIN is_karti c ON c.kimlik = n.is_ref WHERE n.kullanici_ref = $1 AND n.gizlenme_zamani IS NULL ORDER BY (n.okunma_zamani IS NULL) DESC, n.zaman DESC LIMIT 200`, [i.oturum!.kullanici]);
+    const { rows } = await b.db.query(`SELECT n.kimlik, n.zaman, n.baslik, n.ozet, n.okunma_zamani, n.is_ref, coalesce(d.dosya_no, substring(n.baslik FROM 'LGM-[0-9]{4}-[0-9]{2}-[0-9]{4}')) dosya_no, c.durum gorev_durumu, ${BILDIRIM_TAMAMLANDI()} tamamlandi
+      FROM bildirim n LEFT JOIN dosya d ON d.kimlik = n.dosya_ref LEFT JOIN is_karti c ON c.kimlik = n.is_ref WHERE n.kullanici_ref = $1 AND n.gizlenme_zamani IS NULL ORDER BY (n.okunma_zamani IS NULL AND NOT ${BILDIRIM_TAMAMLANDI()}) DESC, n.zaman DESC LIMIT 200`, [i.oturum!.kullanici]);
     return rows;
   });
   s.post('/bildirim/:id/gizle', oturumlu, async (i, y) => {
