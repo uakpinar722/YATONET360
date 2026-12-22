@@ -1,6 +1,6 @@
 // R01 düzeltme (CEO 22.12.2026 denetim, DNT-195…DNT-208): göç 0657_r01_duzeltme, 0646 düzeltmeleri ve metin taramaları.
 // Kanıt testleri denetimin geçici dosyasından (zz_r01_denetim.test.ts) alınıp beklentileri düzeltilmiş davranışa çevrildi.
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { gocDogrula, IZINLER, sablonSahibi } from '../araclar/kurulum.js';
@@ -166,6 +166,34 @@ describe('DNT-203: 0657 doğrulaması bozuk durumu yakalar', () => {
     expect(eski).toHaveLength(38);
     for (const a of eski) expect(d, a).toContain(`'${a}'`);
     expect(s).toContain('ADD COLUMN IF NOT EXISTS aktif');
+  });
+});
+
+/** DNT-202: aynı rolün yan yana iki kez geçtiği anlamsız cümleler ("X → X", "X ve X", "X Xnin"). */
+const ROLLER = readFileSync(join(KOK, 'veri', 'roller.tsv'), 'utf8').split(/\r?\n/).filter(Boolean).map((l) => l.split('\t')[0]!);
+const kac = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const TEKRAR = new RegExp(`(?<![A-Za-zçğıöşüÇĞİÖŞÜ])(${ROLLER.map(kac).sort((a, b) => b.length - a.length).join('|')})(?!l[iüu]k|l[iüu]ğ| Asistanı| Yardımcısı)[a-zçğıöşü]*(?: *(?:,|ve|veya|ile|→|->|/|ya da) *| +)\\1(?! Asistanı| Yardımcısı)(?![a-zçğıöşü]* için)[a-zçğıöşü]*`, 'g');
+/** "Direktör için Genel Müdür Yardımcısı, Genel Müdür Yardımcısı ve CEO Asistanı için CEO" gibi "… için X, X …" sıralaması meşrudur. */
+function tekrarlar(s: string): string[] { return [...s.matchAll(TEKRAR)].filter((m) => !s.slice(0, m.index).endsWith('için ')).map((m) => m[0]); }
+
+describe('DNT-202: ders, senaryo, yardım ve açıklama metinlerinde rol tekrarı yok', () => {
+  it('tarayıcı örnekleri: tekrar yakalanır, meşru sıralar yakalanmaz', () => {
+    expect(tekrarlar('kademe sayacı Risk Uzmanı → Risk Uzmanı → CEO biçimindedir')).toHaveLength(1);
+    expect(tekrarlar('Teknik Müdür Teknik Müdürün sunduğu raporu')).toHaveLength(1);
+    expect(tekrarlar('Bilgi İşlem Uzmanı veya Bilgi İşlem Uzmanının işidir')).toHaveLength(1);
+    expect(tekrarlar('direktörler için Genel Müdür Yardımcısı; Genel Müdür Yardımcısı için CEO')).toEqual([]);
+    expect(tekrarlar('CEO, CEO Asistanı, Genel Müdür Yardımcısı')).toEqual([]);
+  });
+  it('veri/sablon ve web açıklamalarında aynı rol yan yana iki kez geçmez', () => {
+    const gez = (d: string, l: string[] = []) => { for (const f of readdirSync(d)) { const y = join(d, f); if (statSync(y).isDirectory()) gez(y, l); else if (/\.(json|tsv)$/.test(f)) l.push(y); } return l; };
+    const dosyalar = [...gez(join(KOK, 'veri', 'sablon')), join(KOK, 'uygulamalar', 'web', 'src', 'BolumAciklama.tsx')];
+    const bulgu = dosyalar.flatMap((f) => tekrarlar(readFileSync(f, 'utf8')).map((m) => `${f.slice(KOK.length)}: ${m}`));
+    expect(bulgu).toEqual([]);
+  });
+  it('R01D-K4 (BNK-1): firma ödeme talimatında "ikili" ya da "birlikte" onay yazmaz; tek onay ve bankada çift imza yazılır', () => {
+    const s = readFileSync(join(KOK, 'veri', 'sablon', 'akademi_dersleri.json'), 'utf8') + readFileSync(join(KOK, 'veri', 'sablon', 'ekran_yardim.json'), 'utf8');
+    expect(s).not.toMatch(/Ticari İşler Direktörü ile Ticari İşler Direktörünün ikili onay|ödeme talimat[^"]{0,80}Ticari İşler Direktörüyle birlikte onay|Ödeme Talimatında Ortak Onay/);
+    expect(s).toContain('Firma ödeme talimatını Ticari İşler Direktörü onaylar; bankada ödeme Ticari İşler Direktörü ile Genel Müdür Yardımcısının çift imzasıyla yapılır.');
   });
 });
 

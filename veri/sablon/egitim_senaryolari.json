@@ -7628,12 +7628,12 @@
       "metin": "Raporu Teknik Uzmana doğrudan gönderip beklerim."
      }
     ],
-    "aciklama": "Teknik Müdür Teknik Müdürün sunduğu raporu kademe bekleme süresi içinde (Kritik 30 dk, Yüksek 2 saat, Normal 4 saat, Planlı 8 saat) kontrol edip Teknik Müdür onayına sunar veya gerekçeli revizyon ister.",
+    "aciklama": "Teknik Müdür, Teknik Uzmanın sunduğu raporu kademe bekleme süresi içinde (Kritik 30 dk, Yüksek 2 saat, Normal 4 saat, Planlı 8 saat) kontrol edip onaylar veya gerekçeli revizyon ister.",
     "kaynak": "Teknik Müdür görev tanımı, Günlük (CEO kararı 27.10.2026), Sürekli; YG-1587"
    },
    {
     "rol": "Teknik Müdür",
-    "durum": "Raporu uygun buldunuz; Teknik Müdür toplantıda ve Muhasebe ve Finans Uzmanı son onayı sizin vermenizi istiyor.",
+    "durum": "Raporu uygun buldunuz; Teknik Müdür toplantıda ve Dosya Sorumlusu son onayı sizin vermenizi istiyor.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -42739,14 +42739,14 @@
       "metin": "Hukuk, Risk ve Uyum Direktörünü vekil seçerim."
      },
      {
-      "metin": "Vekilimin Risk Uzmanı olduğunu, Risk Uzmanı yoksa vekili CEO'nun görevlendireceğini bilir; Genel Müdür Yardımcısını vekil olarak düşünmem.",
+      "metin": "Vekilimin başka bir Risk Uzmanı olduğunu, başka Risk Uzmanı yoksa vekili CEO'nun görevlendireceğini bilir; Genel Müdür Yardımcısını vekil olarak düşünmem.",
       "dogru": true
      },
      {
       "metin": "Vekil seçmeden izne çıkarım."
      }
     ],
-    "aciklama": "Risk Uzmanının vekili Risk Uzmanıdır; Risk Uzmanı yoksa vekili CEO görevlendirir; vekil bulgularını CEO'ya sunar; Genel Müdür Yardımcısı iç denetimin rapor zincirinde ve vekâletinde yer almaz.",
+    "aciklama": "Risk Uzmanının vekili başka bir Risk Uzmanıdır; başka Risk Uzmanı yoksa vekili CEO görevlendirir; vekil bulgularını CEO'ya sunar; Genel Müdür Yardımcısı iç denetimin rapor zincirinde ve vekâletinde yer almaz.",
     "kaynak": "Risk Uzmanı görev tanımı, Vekili (CEO kararı); YG-1675"
    }
   ]
