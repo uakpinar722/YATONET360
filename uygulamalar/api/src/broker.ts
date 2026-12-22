@@ -33,7 +33,25 @@ export function brokerYollari(s: FastifyInstance, b: Baglam) {
   });
   s.get('/broker/yetki-belgeleri', oturumlu, async (i, y) => {
     const o = i.oturum!; if (!(await broker(o.kullanici))) return yok(y);
-    return (await b.db.query(`SELECT y.kimlik, d.kimlik dosya, d.dosya_no, x.yat_adi, y.yetkili_islemler kapsam, y.parasal_sinir, y.gecerlilik_bitisi::text bitis, y.yetki_durumu, (SELECT durum FROM yetki_yenileme r WHERE r.yetki_ref = y.kimlik ORDER BY r.zaman DESC LIMIT 1) yenileme FROM yetki_kaydi y JOIN dosya_tarafi t ON t.kimlik = y.dosya_tarafi_ref JOIN dosya d ON d.kimlik = y.dosya_ref JOIN yat x ON x.kimlik = d.yat_ref WHERE t.kullanici_ref = $1 ORDER BY y.gecerlilik_bitisi NULLS LAST`, [o.kullanici])).rows;
+    // EKSD-18 (CEO 22.12.2026): yetki kaydı henüz açılmamış (Bekleniyor) dosyalar da listelenir; satırdan ilk yetki belgesi yüklenir (bekleyen: true, kimlik dosya tarafıdır).
+    const bekleyen = (await b.db.query(`SELECT t.kimlik, d.kimlik dosya, d.dosya_no, x.yat_adi, ARRAY[]::text[] kapsam, NULL::numeric parasal_sinir, NULL::text bitis, 'Bekleniyor' yetki_durumu,
+        CASE WHEN EXISTS (SELECT 1 FROM is_karti k WHERE k.tur = 'Yetki Belgesi Kontrolü' AND k.nesne_kimligi = t.kimlik::text AND k.durum = 'Bekliyor') THEN 'Kontrolde' END yenileme, true bekleyen
+      FROM dosya_tarafi t JOIN dosya d ON d.kimlik = t.dosya_ref JOIN yat x ON x.kimlik = d.yat_ref ${SON_YETKI} WHERE t.kullanici_ref = $1 AND t.aktif AND y.kimlik IS NULL ORDER BY d.olusturma_zamani DESC LIMIT 200`, [o.kullanici])).rows;
+    const kayitli = (await b.db.query(`SELECT y.kimlik, d.kimlik dosya, d.dosya_no, x.yat_adi, y.yetkili_islemler kapsam, y.parasal_sinir, y.gecerlilik_bitisi::text bitis, y.yetki_durumu, (SELECT durum FROM yetki_yenileme r WHERE r.yetki_ref = y.kimlik ORDER BY r.zaman DESC LIMIT 1) yenileme, false bekleyen FROM yetki_kaydi y JOIN dosya_tarafi t ON t.kimlik = y.dosya_tarafi_ref JOIN dosya d ON d.kimlik = y.dosya_ref JOIN yat x ON x.kimlik = d.yat_ref WHERE t.kullanici_ref = $1 ORDER BY y.gecerlilik_bitisi NULLS LAST`, [o.kullanici])).rows;
+    return [...bekleyen, ...kayitli];
+  });
+  // EKSD-18 (CEO 22.12.2026): yetki kaydı beklenen dosyada ilk yetki belgesi yüklenir; Dosya Sorumlusu belgeyi doğrular ve yetki kaydını açar (Yetki Belgesi Kontrolü görevi).
+  s.post('/broker/taraf/:id/yetki-belgesi', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { belge?: string; bitis?: string };
+    if (!UUID.test(id) || !(await broker(o.kullanici))) return yok(y);
+    const k = (await b.db.query(`SELECT t.dosya_ref, d.dosya_no, d.dosya_sorumlusu_ref, y.kimlik yetki FROM dosya_tarafi t JOIN dosya d ON d.kimlik = t.dosya_ref ${SON_YETKI} WHERE t.kimlik = $1 AND t.kullanici_ref = $2 AND t.aktif`, [id, o.kullanici])).rows[0]; if (!k) return yok(y);
+    if (k.yetki) return y.code(409).send({ hata: 'Bu dosyada yetki kaydınız bulunmaktadır; yenilenmiş belgeyi Yenilenmiş Belgeyi Yükle ile ekleyiniz.' });
+    if (!g.belge || !UUID.test(g.belge) || !(await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND bag_turu = 'Dosya' AND bag_kimligi = $2`, [g.belge, k.dosya_ref])).rowCount) return y.code(400).send({ hata: 'Yetki belgesini dosyaya yükleyip seçiniz.' });
+    if (g.bitis && !/^d{4}-d{2}-d{2}$/.test(g.bitis)) return y.code(400).send({ hata: 'Bitiş tarihini kontrol ediniz.' });
+    if ((await b.db.query(`SELECT 1 FROM is_karti WHERE tur = 'Yetki Belgesi Kontrolü' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id])).rowCount) return y.code(409).send({ hata: 'Yetki belgeniz kontrol ediliyor; sonuç size bildirilir.' });
+    if (k.dosya_sorumlusu_ref) await kartAc(b.db, { tur: 'Yetki Belgesi Kontrolü', kategori: 'gorev', baslik: `${k.dosya_no} · Yetki Belgesi`, ozet: `Belgeyi doğrulayıp yetki kaydını açınız.${g.bitis ? ` Beyan edilen bitiş: ${g.bitis.split('-').reverse().join('.')}` : ''}`, oncelik: 'Yüksek', sahipKullanici: k.dosya_sorumlusu_ref, nesneTuru: 'Dosya Tarafı', nesneKimligi: id });
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Yetki Belgesi Yüklendi', nesneTuru: 'Dosya Tarafı', nesneKimligi: id, yeni: { belge: g.belge }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    return { tamam: true };
   });
   // Yenilenmiş belge yüklenir; Dosya Sorumlusu doğrular ve yeni yetki kaydını açar.
   s.post('/broker/yetki/:id/yenile', oturumlu, async (i, y) => {
