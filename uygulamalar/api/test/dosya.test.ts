@@ -699,6 +699,7 @@ describe('yat belgeleri ve kışlama (YG-098)', () => {
     expect((await ist('POST', `/api/yat/${yat}/duzelt`, c, { alanlar: { sicil_limani: 'Bodrum' }, gerekce: 'Ruhsattan', kaynak: 'Ruhsat' })).statusCode).toBe(200); // YG-1442
     expect((await sup.query(`SELECT sicil_limani FROM yat WHERE kimlik = $1`, [yat])).rows[0].sicil_limani).toBe('Bodrum');
     expect((await ist('POST', `/api/yat/${yat}/duzelt`, c, { alanlar: { mmsi: '27112' }, gerekce: 'G' })).statusCode).toBe(400); // YG-091
+    for (const k of ['constructor', 'toString', 'hasOwnProperty']) expect((await ist('POST', `/api/yat/${yat}/duzelt`, c, { alanlar: { [k]: 'x' }, gerekce: 'G' })).statusCode, k).toBe(400); // DNT-173: nesne yöntemi adı alan değildir (500 değil)
     expect((await ist('POST', `/api/yat/${yat}/duzelt`, c, { alanlar: { mmsi: '271123456', motor_adedi: 2, motor_marka_model: 'Volvo Penta D6', motor_gucu_hp: 440 }, gerekce: 'Ruhsattan', kaynak: 'Ruhsat' })).statusCode).toBe(200);
     expect((await sup.query(`SELECT mmsi, motor_adedi FROM yat WHERE kimlik = $1`, [yat])).rows[0]).toEqual({ mmsi: '271123456', motor_adedi: 2 });
   });

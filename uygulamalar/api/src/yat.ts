@@ -157,13 +157,15 @@ export function yatYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id)) return y.code(404).send({ hata: 'Yat kaydı bulunamadı; bilgileri kontrol etmenizi rica ederiz.' });
     if (!g.tarafNo?.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(g.devirTarihi ?? '') || !g.dayanak?.trim()) return y.code(400).send({ hata: 'Yeni sahibin taraf numarası, devir tarihi ve dayanak belge (satış sözleşmesi, ruhsat vb.) zorunludur.' });
     if (g.devirTarihi! > istanbulBugun()) return y.code(400).send({ hata: 'Devir tarihini bugün veya geçmiş bir tarih olarak girmenizi rica ederiz.' });
-    const yt = (await b.db.query(`SELECT yat_adi, yat_sahibi_ref FROM yat WHERE kimlik = $1`, [id])).rows[0]; if (!yt) return y.code(404).send({ hata: 'Yat kaydı bulunamadı; bilgileri kontrol etmenizi rica ederiz.' });
     const t = (await b.db.query(`SELECT kimlik, unvan_ad_soyad FROM taraf WHERE taraf_no = $1 AND durum = 'Aktif'`, [g.tarafNo.trim()])).rows[0];
     if (!t) return y.code(400).send({ hata: 'Bu numarada aktif taraf kaydı bulunamadı.' });
-    if (t.kimlik === yt.yat_sahibi_ref) return y.code(409).send({ hata: 'Seçilen taraf zaten yatın sahibidir.' });
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
+      // DNT-173: yatın sahibi kilitle okunur; eşzamanlı iki devirde ikincisi önceki sahibi bayat değerle yazmaz.
+      const yt = (await c.query(`SELECT yat_adi, yat_sahibi_ref FROM yat WHERE kimlik = $1 FOR UPDATE`, [id])).rows[0];
+      if (!yt) { await c.query('ROLLBACK'); return y.code(404).send({ hata: 'Yat kaydı bulunamadı; bilgileri kontrol etmenizi rica ederiz.' }); }
+      if (t.kimlik === yt.yat_sahibi_ref) { await c.query('ROLLBACK'); return y.code(409).send({ hata: 'Seçilen taraf zaten yatın sahibidir.' }); }
       await c.query(`INSERT INTO yat_sahip_gecmisi (yat_ref, onceki_sahip_ref, yeni_sahip_ref, devir_tarihi, dayanak, kaydeden_ref) VALUES ($1,$2,$3,$4,$5,$6)`, [id, yt.yat_sahibi_ref, t.kimlik, g.devirTarihi, g.dayanak.trim(), o.kullanici]);
       await c.query(`UPDATE yat SET yat_sahibi_ref = $2, yetkili_malik_ref = NULL, guncelleme_zamani = now() WHERE kimlik = $1`, [id, t.kimlik]);
       const acik = (await c.query(`SELECT kimlik, dosya_no, dosya_sorumlusu_ref FROM dosya WHERE yat_ref = $1 AND statu NOT IN ('Kapalı', 'İptal')`, [id])).rows;
@@ -180,7 +182,7 @@ export function yatYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id)) return y.code(404).send({ hata: 'Yat kaydı bulunamadı; bilgileri kontrol etmenizi rica ederiz.' });
     if (!gerekce?.trim()) return y.code(400).send({ hata: 'Değişiklik gerekçesi zorunludur.' });
     if (kaynak && !KAYNAKLAR.includes(kaynak)) return y.code(400).send({ hata: 'Bilgi kaynağı geçersiz.' });
-    const ad = Object.keys(alanlar ?? {}).filter((a) => DUZELTILEBILIR[a]);
+    const ad = Object.keys(alanlar && typeof alanlar === 'object' ? alanlar : {}).filter((a) => anahtarla(DUZELTILEBILIR, a)); // DNT-173: "constructor", "toString" gibi nesne yöntemi adları alan sayılmaz (sütun adı olarak SQL'e gidip 500 veriyordu)
     if (!ad.length) return y.code(400).send({ hata: 'Düzeltilecek alan yok.' });
     if (alanlar!.mmsi && !/^[0-9]{9}$/.test(String(alanlar!.mmsi))) return y.code(400).send({ hata: 'MMSI 9 haneli rakam olmalıdır.' }); // YG-091 // Yat değeri ve mülkiyet burada değişmez (YG-116, YG-476).
     const eski = (await b.db.query(`SELECT ${ad.join(',')} FROM yat WHERE kimlik = $1`, [id])).rows[0];
