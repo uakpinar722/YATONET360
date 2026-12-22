@@ -25,7 +25,7 @@ import { eur, miktar as miktarYaz, sayiOku, tarih as gunBicim, tarih, isoZaman, 
 import { TevkifatListesi } from './Tevkifat';
 import { SigortaDosyaAyrinti, SigortaIhbar, SigortaKullaniciKapatma, SigortaMutabakat, SigortaTalimat } from './SigortaIhbar';
 import { OdemeYatSahibine } from './OdemeYatSahibine';
-import { useEffect, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { IkYonetimi, PersonelIslemlerim } from './Ik';
 import { istek, type Ben } from './api';
 import { BelgeSec, belgeYukle } from './Kalite';
@@ -107,7 +107,7 @@ import { Bolum, Talimat } from './BolumAciklama';
 import { CeoAdinaSaglayici } from './CeoAdina';
 import { dugmeRenk } from './dugmeRenk';
 import { Rozet, type BugunVeri } from './Bugun';
-import { AdimAdim, KonuSayfasi, SiradakiAdim, Zorunlu, bolumeGit, useIlkOn, type Adim } from './SiradakiAdim';
+import { AdimAdim, IlkOn, KapaliBolum, KonuSayfasi, SiradakiAdim, Zorunlu, bolumeGit, useIlkOn, type Adim } from './SiradakiAdim';
 import { GostergelerButce } from './TicariEkran';
 import { DosyaHaritasi, KonumPlani } from './IsGorunumu';
 import { RamakKalaFormu } from './RamakKala';
@@ -1716,18 +1716,28 @@ export function MuhasebeAna({ veri, ek }: { ben?: Ben; veri?: BugunVeri | null; 
   const al = (id: string) => f[id] ?? { no: '', tarih: '', kur: '', kurTarihi: '', pdf: '' };
   const yaz = (id: string, k: string, v: string) => setF({ ...f, [id]: { ...al(id), [k]: v } });
   const bekleyen = l.filter((x) => x.durum === 'Muhasebeye İletildi'); const isler = veri ? veri.onay.length + veri.islem.length + veri.sureUyarilari.length : 0;
-  const sirada = bekleyen[0] ? <SiradakiAdim metin={`${bekleyen[0].proforma_no} (${bekleyen[0].dosya_no}) proformasının fatura bilgisi bekleniyor.`} dugme="Fatura Bilgisini Gir" tikla={() => bolumeGit(`pf-${bekleyen[0]!.kimlik}`)} />
+  // EKSD-20 (CEO 22.12.2026; EKS6-T5 ilk 10 kuralı): fatura bekleyenler üstte tabloda (satırdaki düğme fatura bilgisi formunu açar); faturalananlar kapalı kutuda tablo, ilk 10 kayıt ve dosya no araması.
+  const [form, setForm] = useState<string | null>(null); const [ara, setAra] = useState('');
+  const digerleri = l.filter((x) => x.durum !== 'Muhasebeye İletildi'); const q = ara.trim().toLocaleLowerCase('tr');
+  const bulunan = q ? digerleri.filter((x) => x.dosya_no.toLocaleLowerCase('tr').includes(q) || x.proforma_no.toLocaleLowerCase('tr').includes(q)) : digerleri;
+  const formAc = (id: string) => { setForm(id); window.setTimeout(() => bolumeGit(`pf-${id}`), 50); };
+  const sirada = bekleyen[0] ? <SiradakiAdim metin={`${bekleyen[0].proforma_no} (${bekleyen[0].dosya_no}) proformasının fatura bilgisi bekleniyor.`} dugme="Fatura Bilgisini Gir" tikla={() => formAc(bekleyen[0]!.kimlik)} />
     : isler > 0 ? <SiradakiAdim metin={`Onay ve görevlerinizde bekleyen ${isler} iş var.`} dugme="Onay ve Görevlerime Git" tikla={() => bolumeGit('mh-gorev')} />
     : <SiradakiAdim bos metin="Şu an fatura bilgisi bekleyen proforma yok. Yeni proforma iletildiğinde burada görünür ve bildirim alırsınız." dugme="Proformalara Git" tikla={() => bolumeGit('mh-proforma')} />;
   return <>{ek !== undefined && sirada}<h1 id="mh-proforma">Proformalar</h1><DurumSayilari ogeler={[['Fatura Bekleyen Proforma', l.filter((x) => !x.fatura_no).length], ['Faturalanan Proforma', l.filter((x) => x.fatura_no).length]]} />{m && <div className="not" role="status">{m}</div>}{l.length === 0 && <Bos m="Muhasebeye iletilen proforma bulunmamaktadır." adim="Proformayı muhasebeye ilettiğinizde fatura bilgisi girişi için burada görünür." />}
-    {l.map((x) => { const v = al(x.kimlik); return <div className="ozet" id={`pf-${x.kimlik}`} key={x.kimlik}>
-      <div><b>{x.proforma_no}</b> · {x.dosya_no} · {x.muhatap} · KDV Hariç {eur(Number(x.kdv_haric_eur))} · KDV {eur(Number(x.kdv_eur))} · Toplam {eur(Number(x.toplam_eur))} · {x.durum}{x.fatura_no ? ` · Fatura ${x.fatura_no}` : ''}</div>
-      {x.durum === 'Muhasebeye İletildi' && <>
+    {bekleyen.length > 0 && <><Bolum b="Fatura Bekleyen Proformalar" /><div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Proforma No</th><th className="sut-dar">Dosya No</th><th>Muhatap</th><th className="tutar">KDV Hariç</th><th className="tutar">KDV</th><th className="tutar">Toplam</th><th className="sut-dar" /></tr></thead>
+    <tbody>{bekleyen.map((x) => { const v = al(x.kimlik); return <Fragment key={x.kimlik}><tr id={`pf-${x.kimlik}`}><td data-ad="Proforma No" className="sut-dar"><b>{x.proforma_no}</b></td><td data-ad="Dosya No" className="sut-dar">{x.dosya_no}</td><td data-ad="Muhatap">{x.muhatap}</td><td data-ad="KDV Hariç" className="tutar">{eur(Number(x.kdv_haric_eur))}</td><td data-ad="KDV" className="tutar">{eur(Number(x.kdv_eur))}</td><td data-ad="Toplam" className="tutar">{eur(Number(x.toplam_eur))}</td>
+      <td className="sut-dar sag-hiza"><button type="button" className={`btn2 kucuk ${form === x.kimlik ? 'git' : 'birincil'}`} onClick={() => setForm(form === x.kimlik ? null : x.kimlik)}>{form === x.kimlik ? 'Formu Kapat' : 'Fatura Bilgisini Gir'}</button></td></tr>
+      {form === x.kimlik && <tr><td colSpan={7}>
         <div className="iki-tarih"><div><label htmlFor={`mh-n-${x.kimlik}`}>Fatura No</label><input required id={`mh-n-${x.kimlik}`} value={v.no} onChange={(e) => yaz(x.kimlik, 'no', e.target.value)} /></div><div><label htmlFor={`mh-t-${x.kimlik}`}>Fatura Tarihi</label><input required id={`mh-t-${x.kimlik}`} type="date" value={v.tarih} onChange={(e) => yaz(x.kimlik, 'tarih', e.target.value)} /></div></div>
         <div className="iki-tarih"><div><label htmlFor={`mh-k-${x.kimlik}`}>TCMB Satış Kuru (Yalnız Yayın Yoksa)</label><input id={`mh-k-${x.kimlik}`} inputMode="decimal" value={v.kur} onChange={(e) => yaz(x.kimlik, 'kur', e.target.value)} /></div><div><label htmlFor={`mh-kt-${x.kimlik}`}>Kur Tarihi</label><input id={`mh-kt-${x.kimlik}`} type="date" value={v.kurTarihi} onChange={(e) => yaz(x.kimlik, 'kurTarihi', e.target.value)} /></div></div>
         <label htmlFor={`mh-p-${x.kimlik}`}>Fatura PDF</label><input id={`mh-p-${x.kimlik}`} type="file" accept=".pdf" onChange={(e) => { const d = e.target.files?.[0]; if (d) void belgeYukle(d, 'Müşteri Faturası', x.kimlik).then((b) => yaz(x.kimlik, 'pdf', b)).catch((h) => setM(h.message)); }} />
-        <button className="btn2 kucuk birincil" disabled={!v.no.trim() || !v.tarih || !v.pdf} onClick={() => void istek(`/fatura/${x.kimlik}/bilgi`, { no: v.no, tarih: v.tarih, kur: v.kur ? sayiOku(v.kur, false) : undefined, kurTarihi: v.kurTarihi || undefined, pdf: v.pdf }).then(() => { setM('Fatura bilgisi kaydedildi.'); return yk(); }).catch((h) => setM(h.message))}>Fatura Bilgisini Kaydet</button>
-      </>}
-    </div>; })}<TevkifatListesi />
+        <button className="btn2 kucuk birincil" disabled={!v.no.trim() || !v.tarih || !v.pdf} onClick={() => void istek(`/fatura/${x.kimlik}/bilgi`, { no: v.no, tarih: v.tarih, kur: v.kur ? sayiOku(v.kur, false) : undefined, kurTarihi: v.kurTarihi || undefined, pdf: v.pdf }).then(() => { setM('Fatura bilgisi kaydedildi.'); setForm(null); return yk(); }).catch((h) => setM(h.message))}>Fatura Bilgisini Kaydet</button>
+      </td></tr>}</Fragment>; })}</tbody></STablo></div></>}
+    {digerleri.length > 0 && <KapaliBolum b="Faturalanan Proformalar" sayi={`${digerleri.length} Kayıt`}>
+      {digerleri.length > 10 && <div className="ozet bugun-ara"><label htmlFor="mh-ara">Dosya No veya Proforma No ile Ara</label><input id="mh-ara" value={ara} onChange={(e) => setAra(e.target.value)} /></div>}
+      {bulunan.length === 0 ? <div className="not">Aramanıza uyan proforma bulunmamaktadır.</div> : <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Proforma No</th><th className="sut-dar">Dosya No</th><th>Muhatap</th><th className="tutar">Toplam</th><th className="sut-dar">Fatura No</th><th className="sut-dar">Fatura Tarihi</th><th className="sut-dar">Durum</th></tr></thead>
+      <tbody><IlkOn key={q} l={bulunan} sutun={7} ciz={(x) => <tr key={x.kimlik}><td data-ad="Proforma No" className="sut-dar"><b>{x.proforma_no}</b></td><td data-ad="Dosya No" className="sut-dar">{x.dosya_no}</td><td data-ad="Muhatap">{x.muhatap}</td><td data-ad="Toplam" className="tutar">{eur(Number(x.toplam_eur))}</td><td data-ad="Fatura No" className="sut-dar">{x.fatura_no || '—'}</td><td data-ad="Fatura Tarihi" className="sut-dar">{x.fatura_tarihi ? tarih(x.fatura_tarihi) : '—'}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em></td></tr>} /></tbody></STablo></div>}
+    </KapaliBolum>}<TevkifatListesi />
     {ek !== undefined && <details id="mh-gorev" open={isler > 0 || undefined}><summary>Onay ve Görevlerim</summary><Talimat b="Onay ve Görevlerim" />{ek}</details>}</>;
 }
