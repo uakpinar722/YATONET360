@@ -252,4 +252,25 @@ describe('Bildirim kuyruğu denetimi (DNT-174…DNT-194)', () => {
     expect((await o.sup.query(`SELECT durum, son_hata, deneme, plan_zamani, olusturma_zamani, now() simdi FROM gonderim WHERE kimlik = $1`, [g])).rows[0]).toMatchObject({ durum: 'Başarısız' });
     expect((await o.sup.query(`SELECT baslik FROM bildirim WHERE kullanici_ref = $1 AND olay_anahtari = $2`, [o.K.ds, `teslim-basarisiz:${g}`])).rows).toEqual([{ baslik: '⚠ Dış İleti Ulaştırılamadı' }]);
   });
+
+  it('DNT-176: mesai dışı birleştirme, gönderilmekte olan (kilitli) satıra yazmaz; yeni bildirim ayrı kayıtla kuyrukta kalır (iki gerçek bağlantı)', async () => {
+    await temizle();
+    const GECE = new Date('2026-11-03T20:00:00Z'); // Salı 23:00 TSİ
+    await bildir(o.db, { olay: `dnt176-1:${randomUUID()}`, kullanicilar: [o.K.ds!], baslik: 'Yarış Bir', eposta: true }, GECE);
+    const r1 = (await o.sup.query(`SELECT kimlik, plan_zamani FROM gonderim WHERE kullanici_ref = $1 AND durum = 'Bekliyor'`, [o.K.ds])).rows;
+    expect(r1).toHaveLength(1);
+    let birak!: () => void; const kapi = new Promise<void>((r) => { birak = r; });
+    const giden: Giden[] = [];
+    const posta = { async gonder(h: string, m: string) { giden.push({ hedef: h, metin: m }); await kapi; } };
+    const islem = kuyrukIsle(bag({ eposta: posta }), new Date(new Date(r1[0].plan_zamani).getTime() + 60_000)); // birinci bağlantı: satırı kilitler, gönderimde bekler
+    while (!giden.length) await bekle(20);
+    let bitti = false;
+    const ikinci = bildir(o.db, { olay: `dnt176-2:${randomUUID()}`, kullanicilar: [o.K.ds!], baslik: 'Yarış İki', eposta: true }, GECE).then(() => { bitti = true; }); // ikinci bağlantı
+    for (let n = 0; n < 100 && !bitti; n++) await bekle(20);
+    expect(bitti).toBe(true); // kilitli satırı beklemedi
+    birak(); await islem; await ikinci;
+    expect(giden.map((x) => x.metin)).toEqual(['Yarış Bir']);
+    expect((await o.sup.query(`SELECT durum, metin FROM gonderim WHERE kimlik = $1`, [r1[0].kimlik])).rows[0]).toEqual({ durum: 'Gönderildi', metin: 'Yarış Bir' });
+    expect((await o.sup.query(`SELECT metin FROM gonderim WHERE kullanici_ref = $1 AND durum = 'Bekliyor'`, [o.K.ds])).rows).toEqual([{ metin: 'Yarış İki' }]);
+  });
 });

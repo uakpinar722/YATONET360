@@ -100,7 +100,8 @@ export async function bildir(db: Db, b: Bildirimi, simdi = new Date()): Promise<
     const ekle = async (kanal: string, hedef: string, konu: string, m: string) => {
       // YG-521: mesai dışında ertelenen iletiler sonraki iş günü 09:00'da kişi ve kanal başına tek toplu iletide gider (Kritik, acil ve toplantı hatırlatması ertelenmez).
       const ertelendi = !kritik && plan.getTime() > simdi.getTime() + 60_000;
-      if ((kr?.birlestir || ertelendi) && (await db.query(`UPDATE gonderim SET metin = metin || E'\n' || $4, konu = CASE WHEN konu LIKE '%(toplu)' THEN konu ELSE konu || ' (toplu)' END WHERE kimlik = (SELECT kimlik FROM gonderim WHERE kullanici_ref = $1 AND kanal = $2 AND hedef = $3 AND durum = 'Bekliyor' AND oncelik <> 'Kritik' AND ($5::timestamptz IS NULL OR plan_zamani = $5) ORDER BY plan_zamani LIMIT 1)`, [k, kanal, hedef, m, kr?.birlestir ? null : plan])).rowCount) return;
+      // DNT-176: gönderilmekte olan (kilitli) ya da gönderilmiş satıra eklenmez; satır bulunamazsa yeni ileti ayrı kayıtla kuyruğa girer.
+      if ((kr?.birlestir || ertelendi) && (await db.query(`UPDATE gonderim SET metin = metin || E'\n' || $4, konu = CASE WHEN konu LIKE '%(toplu)' THEN konu ELSE konu || ' (toplu)' END WHERE kimlik = (SELECT kimlik FROM gonderim WHERE kullanici_ref = $1 AND kanal = $2 AND hedef = $3 AND durum = 'Bekliyor' AND oncelik <> 'Kritik' AND ($5::timestamptz IS NULL OR plan_zamani = $5) ORDER BY plan_zamani LIMIT 1 FOR UPDATE SKIP LOCKED) AND durum = 'Bekliyor'`, [k, kanal, hedef, m, kr?.birlestir ? null : plan])).rowCount) return;
       await kuyruk(db, b.olay, k, kanal, hedef, konu, m, b.oncelik, plan);
     };
     // YG-519: dış kullanıcı seçtiği kanaldan alır. WhatsApp bağlanana kadar e-posta yedek kanaldır.
