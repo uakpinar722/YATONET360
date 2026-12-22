@@ -309,6 +309,32 @@ describe('vefat ve itiraz (YG-1477, YG-1497)', () => {
     expect((await o.ist('POST', `/api/dosya/${d.kimlik}/vefat`, await o.gir('ds'), { tarih: '2026-12-20' })).statusCode).toBe(200);
     expect((await o.sup.query(`SELECT durum, son_hata FROM gonderim WHERE kimlik = $1`, [g])).rows[0]).toEqual({ durum: 'Başarısız', son_hata: 'Vefat işareti' });
   });
+  it('BLD-K4: vefatta yalnız yat sahibinin kendi adreslerine ileti durur; kaptan ve temsilciye sürer; engel gönderim yolunda tek yerde (kuyruğa alırken ve gönderim anında)', async () => {
+    const { disGonder, kuyrukIsle } = await import('../src/bildirim.js');
+    const d = await hazir(); const u = crypto.randomUUID().slice(0, 8);
+    await o.sup.query(`UPDATE dosya_tarafi SET eposta = $2, telefon = '+905550004441' WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi'`, [d.kimlik, `sahip-${u}@ornek.com`]);
+    await o.sup.query(`INSERT INTO dosya_tarafi (dosya_ref, taraf_rolu, kisi_adi_soyadi, telefon, eposta, olusturan_ref) VALUES ($1,'Kaptan','Kaptan','+905550004442',$2,$3)`, [d.kimlik, `kaptan-${u}@ornek.com`, o.K.ds]);
+    const bekle = async (olay: string, kanal: string, hedef: string) => (await o.sup.query(`INSERT INTO gonderim (olay_anahtari, kanal, hedef, konu, metin, plan_zamani, dosya_ref) VALUES ($1,$2,$3,'Bilgi','Bilgi',now() + interval '10 hours',$4) RETURNING kimlik`, [olay, kanal, hedef, d.kimlik])).rows[0].kimlik as string;
+    const sahipSms = await bekle(`bld38:${crypto.randomUUID()}`, 'SMS', '0555 000 44 41'); const kaptanSms = await bekle(`bld38:${crypto.randomUUID()}`, 'SMS', '+905550004442');
+    expect((await o.ist('POST', `/api/dosya/${d.kimlik}/vefat`, await o.gir('ds'), { tarih: '2026-12-20' })).statusCode).toBe(200);
+    const durum = async (id: string) => (await o.sup.query(`SELECT durum FROM gonderim WHERE kimlik = $1`, [id])).rows[0].durum;
+    expect(await durum(sahipSms)).toBe('Başarısız'); expect(await durum(kaptanSms)).toBe('Bekliyor');
+    // Kuyruğa alırken: dosya kimlikli olay anahtarıyla (ör. BLD-29 yazılı ihtar, BLD-40) yat sahibine gitmez, kaptana ve kayıtlı temsilciye gider.
+    expect(await disGonder(o.db, { olay: `bld40:${d.kimlik}`, eposta: `SAHIP-${u}@ornek.com`, telefon: '+905550004441', konu: 'Bilgi', metin: 'Bilgi', acil: true })).toBe(false);
+    expect((await o.sup.query(`SELECT count(*)::int n FROM gonderim WHERE olay_anahtari = $1`, [`bld40:${d.kimlik}`])).rows[0].n).toBe(0);
+    expect(await disGonder(o.db, { olay: `bld40k:${d.kimlik}`, telefon: '+905550004442', konu: 'Bilgi', metin: 'Bilgi', acil: true })).toBe(true);
+    await o.sup.query(`UPDATE dosya SET vefat_temsilci = 'Temsilci', vefat_temsilci_eposta = $2 WHERE kimlik = $1`, [d.kimlik, `temsilci-${u}@ornek.com`]);
+    expect(await disGonder(o.db, { olay: `bld111t:${d.kimlik}`, eposta: `temsilci-${u}@ornek.com`, konu: `${d.dosyaNo} Bilgi`, metin: 'Bilgi', acil: true })).toBe(true);
+    // Gönderim anında: işaretten önce kuyruğa girmiş, dosya bağı olmayan ama metninde dosya numarası geçen ileti de gitmez.
+    const e = await o.dosyaAc(); await o.ekipKur(e.kimlik);
+    await o.sup.query(`UPDATE dosya_tarafi SET telefon = '+905550004443' WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi'`, [e.kimlik]);
+    const g = (await o.sup.query(`INSERT INTO gonderim (olay_anahtari, kanal, hedef, konu, metin) VALUES ($1,'SMS','+905550004443','Bilgi',$2) RETURNING kimlik`, [`bld101:${crypto.randomUUID()}`, `${e.dosyaNo} faturanız düzenlendi.`])).rows[0].kimlik;
+    await o.sup.query(`UPDATE dosya SET vefat_isareti = true WHERE kimlik = $1`, [e.kimlik]);
+    const giden: string[] = []; const sms = { async gonder(h: string) { giden.push(h); return ''; } };
+    await kuyrukIsle({ db: o.db, sms, eposta: sms } as never, new Date(Date.now() + 60_000), 1000);
+    expect(giden).not.toContain('+905550004443');
+    expect((await o.sup.query(`SELECT durum, son_hata FROM gonderim WHERE kimlik = $1`, [g])).rows[0]).toEqual({ durum: 'Başarısız', son_hata: 'Vefat işareti: vefat eden yat sahibine otomatik ileti gitmez' });
+  });
   it('sigortalı dosyada itiraz: işler durur, BLD-40 gider, DS kırmızı görev; sigortasızda yok', async () => {
     const d = await hazir({ sigortaci: 'SG', hasarNo: 'H-1' }, { musteriTuru: 'Sigorta Şirketi' }); const c = await o.gir('ds');
     expect((await o.ist('POST', `/api/dosya/${d.kimlik}/itiraz`, c, {})).json().durduruldu).toBe(true);

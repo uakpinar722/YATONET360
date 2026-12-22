@@ -35,9 +35,11 @@ export async function pazarlamaGonder(db: Db, id: string, gonderen: string, web:
   if (!p) throw Object.assign(new Error('Yalnız CEO onaylı ileti gönderilir.'), { statusCode: 409 });
   const { retBaglantisi } = await import('./mobil.js'); const { disGonder, whatsappKuyrugaAl, whatsappHatti, whatsappPazarlamaAcik, sonrakiIsMesaisi } = await import('./bildirim.js');
   const mesai = await sonrakiIsMesaisi(db, new Date()); // BLD-K2: pazarlama her kanalda yalnız mesai içinde çıkar
+  // BLD-K4: vefat işaretli dosyanın yat sahibi pazarlama listesine girmez.
   const kisiler = (await db.query(`SELECT h.kimlik, h.e_posta, h.cep_telefonu, h.tercih_dili, coalesce(array_remove(array_agg(r.kanal) FILTER (WHERE r.durum = 'Verildi' AND NOT coalesce(r.gonderim_engeli, false)), NULL), '{}') onayli
     FROM kullanici_hesabi h LEFT JOIN acik_riza r ON r.ilgili_kisi_ref = h.kimlik AND r.riza_turu = 'Ticari elektronik ileti onayı' AND r.imha_zamani IS NULL
-    WHERE h.kullanici_grubu LIKE 'Bireysel%' AND h.hesap_durumu = 'Aktif' GROUP BY h.kimlik`)).rows as { kimlik: string; e_posta: string | null; cep_telefonu: string | null; tercih_dili: string; onayli: string[] }[];
+    WHERE h.kullanici_grubu LIKE 'Bireysel%' AND h.hesap_durumu = 'Aktif'
+      AND NOT EXISTS (SELECT 1 FROM dosya_tarafi t JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.kullanici_ref = h.kimlik AND t.taraf_rolu = 'Yat Sahibi' AND d.vefat_isareti) GROUP BY h.kimlik`)).rows as { kimlik: string; e_posta: string | null; cep_telefonu: string | null; tercih_dili: string; onayli: string[] }[];
   let kuyruk = 0; let engel = 0;
   for (const k of kisiler) for (const kanal of p.kanallar as string[]) {
     const hedef = kanal === 'E-posta' ? k.e_posta : k.cep_telefonu;

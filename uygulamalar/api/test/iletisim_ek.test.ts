@@ -445,4 +445,23 @@ describe('Bildirim kuyruğu denetimi (DNT-174…DNT-194)', () => {
     await kuyrukIsle(bag({ sms: s.g }), new Date('2026-11-04T06:01:00Z'), 500);
     expect(s.l.filter((x) => x.metin.includes('Gece kampanyası'))).toHaveLength(1);
   });
+
+  it('BLD-K4: vefat işaretli dosyanın yat sahibi pazarlama listesine girmez; kuyruktaki pazarlama iletisi de gönderim anında durur', async () => {
+    await temizle(); const y = await yatSahibi();
+    const { d } = await dosyaKur();
+    await o.sup.query(`UPDATE dosya_tarafi SET kullanici_ref = $2 WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi'`, [d.kimlik, y.kimlik]);
+    await o.sup.query(`INSERT INTO acik_riza (ilgili_kisi_ref, riza_turu, kanal, kaynak, metin_surumu) VALUES ($1, 'Ticari elektronik ileti onayı', 'SMS', 'Test', 'R00')`, [y.kimlik]);
+    const once = await pazarlamaIletisi('SMS', 'Vefattan önce kuyruğa giren kampanya.');
+    const { pazarlamaGonder } = await import('../src/pazarlama.js');
+    await pazarlamaGonder(o.db, once, o.K.mpm!, 'http://x', 'ab'.repeat(32));
+    await o.sup.query(`UPDATE dosya SET vefat_isareti = true WHERE kimlik = $1`, [d.kimlik]);
+    try {
+      const sonra = await pazarlamaIletisi('SMS', 'Vefattan sonra hazırlanan kampanya.');
+      await pazarlamaGonder(o.db, sonra, o.K.mpm!, 'http://x', 'ab'.repeat(32));
+      expect((await o.sup.query(`SELECT count(*)::int n FROM pazarlama_gonderimi WHERE ileti_ref = $1 AND kisi_ref = $2`, [sonra, y.kimlik])).rows[0].n).toBe(0);
+      const s = sahte(); await kuyrukIsle(bag({ sms: s.g }), new Date(Date.now() + 7 * 86_400_000), 500); // vefat engeli mesai kaydırmasından önce işler
+      expect(s.l.filter((x) => x.metin.includes('kampanya'))).toHaveLength(0);
+      expect((await o.sup.query(`SELECT durum, son_hata FROM gonderim WHERE olay_anahtari = $1`, [`pazarlama:${once}:${y.kimlik}:SMS`])).rows[0]).toEqual({ durum: 'Başarısız', son_hata: 'Vefat işareti: vefat eden yat sahibine otomatik ileti gitmez' });
+    } finally { await o.sup.query(`UPDATE dosya SET vefat_isareti = false WHERE kimlik = $1`, [d.kimlik]); }
+  });
 });

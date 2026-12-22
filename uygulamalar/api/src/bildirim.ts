@@ -169,11 +169,29 @@ export function smsMetni(m: string, sinir = 300): string {
   return [ilk.length > yer ? `${ilk.slice(0, yer - 1).trimEnd()}…` : ilk, bag].filter(Boolean).join(' ');
 }
 
-/** DNT-194: ek listesi ve dosya bağı iletiyle aynı komutta yazılır; ileti eksiz kuyruğa girip gönderilemez, var olan (gönderilmiş) kaydın eki değişmez. */
-async function kuyruk(db: Db, olay: string, k: string | null, kanal: string, hedef: string, konu: string, metin: string, oncelik: string | undefined, plan: Date, ek?: { ekler?: string[] | null; dosya?: string | null }) {
+/**
+ * BLD-K4 (CEO 22.12.2026, A; YG-1477, K-208): vefat işaretli dosyada yalnız vefat eden yat sahibinin kendi adreslerine (Yat Sahibi tarafının e-postası
+ * ve telefonu, yat sahibinin kullanıcı hesabı) otomatik ileti gitmez. Kaptan, kayıtlı temsilci (DNT-Ö12), sigorta, firma ve diğer taraflara ileti sürer.
+ * Denetim gönderim yolunda tek yerdedir (kuyruğa alırken ve gönderim anında); dosya, kaydın dosya bağından ya da olay anahtarı ve metindeki dosya numarasından bulunur.
+ */
+export const VEFAT_ENGELI = 'Vefat işareti: vefat eden yat sahibine otomatik ileti gitmez';
+export async function vefatSahibiHedefi(db: Db, g: { dosya?: string | null; olay: string; konu?: string; metin?: string; kanal: string; hedef: string; kullanici?: string | null }): Promise<boolean> {
+  return Boolean((await db.query(`WITH x AS (SELECT coalesce($1::uuid, gonderim_dosyasi($2), (SELECT d.kimlik FROM dosya d WHERE d.dosya_no = substring($3 FROM 'LGM-[0-9]{4}-[0-9]{2}-[0-9]{4}'))) d)
+    SELECT 1 FROM x WHERE EXISTS (SELECT 1 FROM dosya vd JOIN dosya_tarafi vt ON vt.dosya_ref = vd.kimlik AND vt.taraf_rolu = 'Yat Sahibi' LEFT JOIN kullanici_hesabi vh ON vh.kimlik = vt.kullanici_ref
+    WHERE vd.kimlik = x.d AND vd.vefat_isareti AND NOT ($4::text = 'E-posta' AND lower($5::text COLLATE "C") = lower(coalesce(vd.vefat_temsilci_eposta, '') COLLATE "C"))
+      AND (($4::text = 'E-posta' AND lower($5::text COLLATE "C") IN (lower(vt.eposta COLLATE "C"), lower(vh.e_posta COLLATE "C")))
+        OR ($4::text <> 'E-posta' AND right(regexp_replace($5::text, '\\D', '', 'g'), 10) IN (right(regexp_replace(vt.telefon, '\\D', '', 'g'), 10), right(regexp_replace(vh.cep_telefonu, '\\D', '', 'g'), 10)))
+        OR ($6::text IS NOT NULL AND vt.kullanici_ref = $6::text)))`, [g.dosya ?? null, g.olay, `${g.konu ?? ''} ${g.metin ?? ''}`, g.kanal, g.hedef, g.kullanici ?? null])).rowCount);
+}
+
+/** DNT-194: ek listesi ve dosya bağı iletiyle aynı komutta yazılır; ileti eksiz kuyruğa girip gönderilemez, var olan (gönderilmiş) kaydın eki değişmez.
+ *  BLD-K4: vefat eden yat sahibinin adresine ileti kuyruğa alınmaz (false döner). */
+async function kuyruk(db: Db, olay: string, k: string | null, kanal: string, hedef: string, konu: string, metin: string, oncelik: string | undefined, plan: Date, ek?: { ekler?: string[] | null; dosya?: string | null }): Promise<boolean> {
+  if (await vefatSahibiHedefi(db, { dosya: ek?.dosya, olay, konu, metin, kanal, hedef, kullanici: k })) return false;
   await db.query(
     `INSERT INTO gonderim (olay_anahtari, kullanici_ref, kanal, hedef, konu, metin, oncelik, plan_zamani, ek_surumler, dosya_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT (olay_anahtari, kanal, hedef) DO NOTHING`,
     [olay, k, kanal, hedef, konu, metin, oncelik ?? 'Normal', plan, ek?.ekler ?? [], ek?.dosya ?? null]);
+  return true;
 }
 
 /** YG-260, YG-1508, YG-489: WhatsApp kanalı iletisi dış kuyruğa girer (sağlayıcı bağlanana kadar deneme kutusu); aynı olay aynı numaraya iki kez gitmez. */
@@ -226,18 +244,28 @@ export const whatsappHatti = () => Boolean(process.env.WHATSAPP_TELEFON_KIMLIGI 
  */
 export const whatsappPazarlamaSablonu = () => process.env.WHATSAPP_PAZARLAMA_SABLONU?.trim() || null;
 export const whatsappPazarlamaAcik = () => whatsappHatti() && Boolean(whatsappPazarlamaSablonu());
-export async function disGonder(db: Db, g: { olay: string; telefon?: string | null; eposta?: string | null; konu: string; metin: string; epostaEki?: string; oncelik?: string; acil?: boolean; sigortaTeyitli?: boolean; ekler?: string[]; whatsappKod?: string; smsDe?: boolean }, simdi = new Date()): Promise<boolean> {
-  if ((await import('./egitim.js')).egitimOrtami()) return true; // YG-1398: eğitim ortamında dış ileti teknik olarak üretilmez
+export type DisIleti = { olay: string; telefon?: string | null; eposta?: string | null; konu: string; metin: string; epostaEki?: string; oncelik?: string; acil?: boolean; sigortaTeyitli?: boolean; ekler?: string[]; whatsappKod?: string; smsDe?: boolean };
+/** Dış ileti kuyruğa alındıysa true; gizlilik kapısı veya vefat engeli durdurduysa false (neden için disGonderSonuc). */
+export async function disGonder(db: Db, g: DisIleti, simdi = new Date()): Promise<boolean> {
+  return (await disGonderSonuc(db, g, simdi)).gonderildi;
+}
+export async function disGonderSonuc(db: Db, g: DisIleti, simdi = new Date()): Promise<{ gonderildi: boolean; neden?: string; vefat?: boolean }> {
+  if ((await import('./egitim.js')).egitimOrtami()) return { gonderildi: true }; // YG-1398: eğitim ortamında dış ileti teknik olarak üretilmez
   if (await sigortaAdresiMi(db, g.eposta, g.sigortaTeyitli)) throw new Error(SIGORTA_TEYIT);
   const kapi = await disKapilari(db, { ...g, ekler: g.eposta ? g.ekler : undefined }); // ek yalnız e-postayla gider
-  if (kapi) { await bildirGizlilikDurdurma(db, g.olay, kapi, g); return false; }
+  if (kapi) { await bildirGizlilikDurdurma(db, g.olay, kapi, g); return { gonderildi: false, neden: kapi }; }
   const plan = g.oncelik === 'Kritik' || g.acil ? simdi : await sonrakiIsMesaisi(db, simdi); // YG-521
   // YG-1444: yat tarafı ve tesise WhatsApp + e-posta; WhatsApp hattı tanımlıysa SMS yerine WhatsApp, "Teslime hazır" ve e-postası olmayanda ayrıca SMS.
   const wa = Boolean(g.telefon && g.whatsappKod && whatsappHatti());
-  if (wa) await kuyruk(db, g.olay, null, 'WhatsApp', g.telefon!, g.whatsappKod!, g.metin, g.oncelik, plan);
-  if (g.telefon && (!wa || g.smsDe || !g.eposta)) await kuyruk(db, g.olay, null, 'SMS', g.telefon, g.konu, g.metin, g.oncelik, plan);
-  if (g.eposta) await kuyruk(db, g.olay, null, 'E-posta', g.eposta, g.konu, g.metin + (g.epostaEki ?? ''), g.oncelik, plan, { ekler: g.ekler }); // YG-692: matbu kapanış yalnız e-postada; DNT-194: ek aynı komutta
-  return Boolean(g.telefon || g.eposta);
+  const sonuc: boolean[] = [];
+  if (wa) sonuc.push(await kuyruk(db, g.olay, null, 'WhatsApp', g.telefon!, g.whatsappKod!, g.metin, g.oncelik, plan));
+  if (g.telefon && (!wa || g.smsDe || !g.eposta)) sonuc.push(await kuyruk(db, g.olay, null, 'SMS', g.telefon, g.konu, g.metin, g.oncelik, plan));
+  if (g.eposta) sonuc.push(await kuyruk(db, g.olay, null, 'E-posta', g.eposta, g.konu, g.metin + (g.epostaEki ?? ''), g.oncelik, plan, { ekler: g.ekler })); // YG-692: matbu kapanış yalnız e-postada; DNT-194: ek aynı komutta
+  if (sonuc.length && !sonuc.some(Boolean)) { // BLD-K4: tüm hedefler vefat eden yat sahibinin adresi
+    await izYaz(db, { eylem: 'Dış İleti Durduruldu', nesneTuru: 'Gönderim', nesneKimligi: g.olay.slice(0, 200), yeni: { olay: g.olay, eposta: g.eposta ?? null, telefon: g.telefon ?? null }, gerekce: VEFAT_ENGELI, sonuc: 'Başarısız' });
+    return { gonderildi: false, neden: VEFAT_ENGELI, vefat: true };
+  }
+  return { gonderildi: Boolean(g.telefon || g.eposta) };
 }
 
 const SIGORTA_TEYIT = 'Sigorta şirketine gönderim ikili teyit gerektirir.';
@@ -364,7 +392,10 @@ async function gonderimAniEngeli(c: PoolClient, g: Record<string, any>, waHazir:
     if (r) return `Ek gönderilemez (${r.ad ?? 'belge bulunamadı'}: ${r.imha ? 'imha edildi' : r.kritik ? 'kritik sınıf' : r.durum ?? 'kayıt yok'})`;
     const h = await (await import('./gorsel_gizlilik.js')).hassasEkEngeli(c, g.ek_surumler); if (h) return `Ek gönderilemez: ${h}`;
   }
+  // BLD-K4: kuyruktaki ileti gönderim anında da vefat engeline bakar (işaret kuyruğa alındıktan sonra girilmiş olabilir).
+  if (await vefatSahibiHedefi(c, { dosya: g.dosya_ref, olay: g.olay_anahtari, konu: g.konu, metin: g.metin, kanal: g.kanal, hedef: g.hedef, kullanici: g.kullanici_ref })) return VEFAT_ENGELI;
   const kisi = pazarlamaKisisi(g.olay_anahtari);
+  if (kisi && (await c.query(`SELECT 1 FROM dosya_tarafi t JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.kullanici_ref = $1 AND t.taraf_rolu = 'Yat Sahibi' AND d.vefat_isareti LIMIT 1`, [kisi])).rowCount) return VEFAT_ENGELI;
   if (kisi) {
     const onayKanali = g.olay_anahtari.replace(/:alternatif$/, '').split(':').at(-1);
     if (onayKanali !== g.kanal) return 'Engellendi: bu kanalda ticari ileti onayı yok';
