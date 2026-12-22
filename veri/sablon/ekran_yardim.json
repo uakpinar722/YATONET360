@@ -148,7 +148,7 @@
    {
     "kod": "A3-4",
     "ad": "Kullanıcılarım",
-    "aciklama": "Bu sayfa yalnız kurum yetkilisinde görünür. Kurumunuzun kullanıcılarını, rollerini ve onay sınırlarını görür; Kullanıcı Ekle bölümünden yeni kullanıcıyı rolüyle davet eder, ayrılan kullanıcının hesabını kapatırsınız."
+    "aciklama": "Bu sayfada kurumunuzun kullanıcılarını, rollerini ve onay sınırlarını görür; Kullanıcı Ekle bölümünden yeni kullanıcıyı rolüyle davet eder, ayrılan kullanıcının hesabını kapatırsınız. Sayfa yalnız kurum yetkilisinde görünür."
    }
   ],
   "dugmeler": {

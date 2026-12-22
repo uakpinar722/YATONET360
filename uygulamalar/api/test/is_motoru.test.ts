@@ -137,6 +137,11 @@ describe('onay zinciri (YG-1637)', () => {
     await karar(CEO, id, 'Onayla');
     const l = (await ist('GET', '/api/bildirimler', await gir(SIS))).json();
     expect(l[0].baslik).toMatch(/^Onaylandı/);
+    // EKSD-1 (CEO 22.12.2026): iş kapanınca ara makamın "Onayınızı Bekliyor" bildirimi Tamamlandı olur ve okunmamış sayısından düşer.
+    const ld = (await ist('GET', '/api/bildirimler', await gir(DEN))).json() as { is_ref: string | null; tamamlandi: boolean; okunma_zamani: string | null }[];
+    expect(ld.filter((x) => x.is_ref === id).length).toBeGreaterThan(0);
+    expect(ld.filter((x) => x.is_ref === id).every((x) => x.tamamlandi)).toBe(true);
+    expect((await bugun(DEN)).okunmamisBildirim).toBe(0);
     await ist('POST', '/api/bildirimler/okundu', await gir(SIS));
     expect((await bugun(SIS)).okunmamisBildirim).toBe(0);
   });

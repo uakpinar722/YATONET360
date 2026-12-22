@@ -49,7 +49,9 @@ export function brokerYollari(s: FastifyInstance, b: Baglam) {
     if (!g.belge || !UUID.test(g.belge) || !(await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND bag_turu = 'Dosya' AND bag_kimligi = $2`, [g.belge, k.dosya_ref])).rowCount) return y.code(400).send({ hata: 'Yetki belgesini dosyaya yükleyip seçiniz.' });
     if (g.bitis && !/^d{4}-d{2}-d{2}$/.test(g.bitis)) return y.code(400).send({ hata: 'Bitiş tarihini kontrol ediniz.' });
     if ((await b.db.query(`SELECT 1 FROM is_karti WHERE tur = 'Yetki Belgesi Kontrolü' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id])).rowCount) return y.code(409).send({ hata: 'Yetki belgeniz kontrol ediliyor; sonuç size bildirilir.' });
-    if (k.dosya_sorumlusu_ref) await kartAc(b.db, { tur: 'Yetki Belgesi Kontrolü', kategori: 'gorev', baslik: `${k.dosya_no} · Yetki Belgesi`, ozet: `Belgeyi doğrulayıp yetki kaydını açınız.${g.bitis ? ` Beyan edilen bitiş: ${g.bitis.split('-').reverse().join('.')}` : ''}`, oncelik: 'Yüksek', sahipKullanici: k.dosya_sorumlusu_ref, nesneTuru: 'Dosya Tarafı', nesneKimligi: id });
+    // Dosya Sorumlusu atanmamışsa görev Operasyon Müdürü rolüne düşer; belge sahipsiz kalmaz.
+    const sahip = k.dosya_sorumlusu_ref ? { sahipKullanici: k.dosya_sorumlusu_ref as string } : { sahipRol: (await b.db.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Operasyon Müdürü'`)).rows[0]?.kimlik as string };
+    await kartAc(b.db, { tur: 'Yetki Belgesi Kontrolü', kategori: 'gorev', baslik: `${k.dosya_no} · Yetki Belgesi`, ozet: `Belgeyi doğrulayıp yetki kaydını açınız.${g.bitis ? ` Beyan edilen bitiş: ${g.bitis.split('-').reverse().join('.')}` : ''}`, oncelik: 'Yüksek', ...sahip, nesneTuru: 'Dosya Tarafı', nesneKimligi: id });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Yetki Belgesi Yüklendi', nesneTuru: 'Dosya Tarafı', nesneKimligi: id, yeni: { belge: g.belge }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });

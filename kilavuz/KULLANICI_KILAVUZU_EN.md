@@ -196,7 +196,7 @@ On this page you view and download the current documents of your organisation's 
 
 ### My Users
 
-This page is shown only to the organisation authorised person. You see your organisation's users, their roles and approval limits; you invite a new user with their role from the Add User section and close the account of a user who has left.
+On this page you see your organisation's users, their roles and approval limits; you invite a new user with their role from the Add User section and close the account of a user who has left. The page is shown only to the organisation's authorised person.
 
 ### Buttons
 

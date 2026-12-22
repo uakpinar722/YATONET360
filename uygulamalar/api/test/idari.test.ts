@@ -99,9 +99,19 @@ describe('acente ve broker ana ekranı A6 (YG-1573)', () => {
     const d = await o.dosyaAc(); const brk = await o.gir('ide');
     const t = (await o.sup.query(`INSERT INTO dosya_tarafi (dosya_ref, taraf_rolu, kisi_adi_soyadi, kullanici_ref, olusturan_ref) VALUES ($1,'Yetkili Temsilci','Broker',$2,$3) RETURNING kimlik`, [d.kimlik, o.K.ide, o.K.ds])).rows[0].kimlik;
     expect((await o.ist('GET', '/api/broker/ana', brk)).json().bekleyen.some((x: { kimlik: string }) => x.kimlik === d.kimlik)).toBe(true);
+    { // EKSD-18 (CEO 22.12.2026): yetki kaydı beklenen dosya Yetki Belgeleri listesinde; ilk belge satırdan yüklenir, Dosya Sorumlusuna kontrol görevi açılır
+      const bek = (await o.ist('GET', '/api/broker/yetki-belgeleri', brk)).json().find((x: { kimlik: string }) => x.kimlik === t);
+      expect(bek).toMatchObject({ bekleyen: true, yetki_durumu: 'Bekleniyor', dosya: d.kimlik });
+      const ib = (await o.sup.query(`INSERT INTO belge (ad, belge_turu, bag_turu, bag_kimligi, kaynak_kanali, belge_tarihi, olusturan_ref) VALUES ('İlk Yetki','Yetki Belgesi','Dosya',$1,'Sistem',current_date,$2) RETURNING kimlik`, [d.kimlik, o.K.ds])).rows[0].kimlik;
+      expect((await o.ist('POST', `/api/broker/taraf/${t}/yetki-belgesi`, brk, {})).statusCode).toBe(400);
+      expect((await o.ist('POST', `/api/broker/taraf/${t}/yetki-belgesi`, brk, { belge: ib })).statusCode).toBe(200);
+      expect((await o.ist('POST', `/api/broker/taraf/${t}/yetki-belgesi`, brk, { belge: ib })).statusCode).toBe(409);
+      expect((await o.ist('GET', '/api/broker/yetki-belgeleri', brk)).json().find((x: { kimlik: string }) => x.kimlik === t)?.yenileme).toBe('Kontrolde');
+      expect((await o.ist('POST', `/api/broker/taraf/${t}/yetki-belgesi`, await o.gir('ds'), { belge: ib })).statusCode).toBe(404);
+    }
     const y = (await o.sup.query(`INSERT INTO yetki_kaydi (dosya_ref, dosya_tarafi_ref, yetki_dayanagi_turu, belge_duzenleyen, belge_tarihi, gecerlilik_baslangici, gecerlilik_bitisi, yetkili_islemler, parasal_sinir, dogrulayan_ref, dogrulama_kaniti, olusturan_ref) VALUES ($1,$2,'Vekâletname','Noter','2026-01-01','2026-01-01', current_date + 40, '{Onay}', 5000, $3, 'Belge', $3) RETURNING kimlik`, [d.kimlik, t, o.K.ds])).rows[0].kimlik;
     expect((await o.ist('GET', '/api/broker/ana', brk)).json().dolan.some((x: { kimlik: string }) => x.kimlik === d.kimlik)).toBe(true);
-    expect((await o.ist('GET', '/api/broker/yetki-belgeleri', brk)).json()[0]).toMatchObject({ kimlik: y, kapsam: ['Onay'] });
+    expect((await o.ist('GET', '/api/broker/yetki-belgeleri', brk)).json().find((x: { kimlik: string }) => x.kimlik === y)).toMatchObject({ kimlik: y, kapsam: ['Onay'], bekleyen: false });
     expect(await yetkiSureUyari(o.db)).toBeGreaterThanOrEqual(1); expect(await yetkiSureUyari(o.db)).toBe(0);
     const be = (await o.sup.query(`INSERT INTO belge (ad, belge_turu, bag_turu, bag_kimligi, kaynak_kanali, belge_tarihi, olusturan_ref) VALUES ('Yetki','Yetki Belgesi','Dosya',$1,'Sistem',current_date,$2) RETURNING kimlik`, [d.kimlik, o.K.ds])).rows[0].kimlik;
     expect((await o.ist('POST', `/api/broker/yetki/${y}/yenile`, brk, { belge: be, bitis: '2027-12-31' })).statusCode).toBe(200);

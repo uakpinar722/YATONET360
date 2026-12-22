@@ -196,7 +196,7 @@ Bu sayfada kurumunuzun dosyalarına ait yürürlükteki belgeleri görüntüler 
 
 ### Kullanıcılarım
 
-Bu sayfa yalnız kurum yetkilisinde görünür. Kurumunuzun kullanıcılarını, rollerini ve onay sınırlarını görür; Kullanıcı Ekle bölümünden yeni kullanıcıyı rolüyle davet eder, ayrılan kullanıcının hesabını kapatırsınız.
+Bu sayfada kurumunuzun kullanıcılarını, rollerini ve onay sınırlarını görür; Kullanıcı Ekle bölümünden yeni kullanıcıyı rolüyle davet eder, ayrılan kullanıcının hesabını kapatırsınız. Sayfa yalnız kurum yetkilisinde görünür.
 
 ### Düğmeler
 
