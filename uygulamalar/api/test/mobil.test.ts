@@ -122,3 +122,23 @@ describe('ret bağlantısı (YG-484), hesap kapatma (YG-492), Yat Yetkilisi (YG-
     expect(await yetkiliOnaylari(o.db, bid)).toEqual([]);
   });
 });
+
+describe('webhook anahtarı sabit süreli karşılaştırma (DNT-191)', () => {
+  it('İYS ret ve NetGSM teslim raporu başlığı timingSafeEqual ile (uzunluk denetimiyle) karşılaştırılır', async () => {
+    const { readFileSync } = await import('node:fs'); const { sabitSureliEsit } = await import('../src/kripto.js');
+    expect(sabitSureliEsit('gizli-deger', 'gizli-deger')).toBe(true);
+    expect(sabitSureliEsit('gizli-degeX', 'gizli-deger')).toBe(false);
+    expect(sabitSureliEsit('kisa', 'gizli-deger')).toBe(false);
+    expect(sabitSureliEsit(undefined, 'gizli-deger')).toBe(false);
+    expect(sabitSureliEsit('', '')).toBe(false); // anahtar tanımlı değilse hiçbir başlık geçmez
+    const kaynak = (f: string) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
+    expect(kaynak('mobil.ts')).toMatch(/sabitSureliEsit\(i\.headers\['x-iys-anahtar'\], anahtar\)/);
+    expect(kaynak('mobil.ts')).not.toMatch(/headers\['x-iys-anahtar'\] !==/);
+    expect(kaynak('entegrasyon.ts')).toMatch(/sabitSureliEsit\(Array\.isArray\(h\) \? h\[0\] : h, k\)/);
+    process.env.IYS_GIZLI = 'iys-gizli-anahtar';
+    try {
+      expect((await o.s.inject({ method: 'POST', url: '/api/iletisim/iys-ret', headers: { 'x-yatonet': '1', 'x-iys-anahtar': 'iys-gizli-anahtaR' }, payload: { kisi: o.K.ds, kanal: 'E-posta' } })).statusCode).toBe(403);
+      expect((await o.s.inject({ method: 'POST', url: '/api/iletisim/iys-ret', headers: { 'x-yatonet': '1', 'x-iys-anahtar': 'iys-gizli-anahtar' }, payload: { kisi: o.K.ds, kanal: 'E-posta' } })).statusCode).toBe(200);
+    } finally { delete process.env.IYS_GIZLI; }
+  });
+});

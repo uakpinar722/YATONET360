@@ -4,6 +4,7 @@ import type { Pool, PoolClient } from 'pg';
 import { belgeBagiKaydet } from './belge.js';
 import { bildir, mesaiIcinde } from './bildirim.js';
 import { izYaz } from './denetim.js';
+import { sabitSureliEsit } from './kripto.js';
 import { dosyaErisimi } from './dosya.js';
 import { rolId } from './ihbar.js';
 import { kartAc, kartKapat } from './is_motoru.js';
@@ -217,7 +218,7 @@ export function mobilYollari(s: FastifyInstance, b: Baglam) {
   });
   s.post('/iletisim/iys-ret', async (i, y) => {
     const g = (i.body ?? {}) as { kisi?: string; kanal?: string }; const anahtar = process.env.IYS_GIZLI;
-    if (!anahtar || i.headers['x-iys-anahtar'] !== anahtar) return y.code(403).send({ hata: 'Yetkisiz.' });
+    if (!sabitSureliEsit(i.headers['x-iys-anahtar'], anahtar)) return y.code(403).send({ hata: 'Yetkisiz.' }); // DNT-191
     if (!g.kisi || !g.kanal) return y.code(400).send({ hata: 'Kişi ve kanal zorunludur.' });
     await pazarlamaGeriAl(b.db, g.kisi, g.kanal, 'İYS');
     return { tamam: true };

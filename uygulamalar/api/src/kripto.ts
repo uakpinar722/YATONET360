@@ -1,6 +1,12 @@
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
 export const ozet = (s: string) => createHash('sha256').update(s).digest('hex');
+/** DNT-191: gizli değer (webhook başlığı gibi) sabit süreli karşılaştırılır; uzunluk farkı veya boş beklenen değer eşleşmez. */
+export function sabitSureliEsit(gelen: unknown, beklenen: string | undefined | null): boolean {
+  if (!beklenen || typeof gelen !== 'string') return false;
+  const a = Buffer.from(gelen); const b = Buffer.from(beklenen);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
 export const rastgeleBelirtec = () => randomBytes(32).toString('base64url');
 
 /** YG-1196: gizli değerler anahtarı veriden ayrı tutularak saklanır. */

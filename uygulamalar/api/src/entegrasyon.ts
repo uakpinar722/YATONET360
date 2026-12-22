@@ -5,6 +5,7 @@ import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
 import { kartAc } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
+import { sabitSureliEsit } from './kripto.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { UUID } from './yat.js';
@@ -77,7 +78,7 @@ export function entegrasyonYollari(s: FastifyInstance, b: Baglam) {
   // NetGSM SMS teslim raporu webhook'u (imzasız; kayıtta verilen başlık doğrulanır) ve kaydı (Bilgi İşlem).
   s.post('/webhook/netgsm-sms-rapor', async (i, y) => {
     const k = (await import('./ayarlar.js')).ortamOku().NETGSM_RAPOR_ANAHTARI; const h = i.headers['x-yatonet-rapor'];
-    if (!k || (Array.isArray(h) ? h[0] : h) !== k) { await (await import('./webhook.js')).webhookReddiYaz(b.db, 'netgsm-sms', 'Başlık geçersiz', i.ip); return y.code(401).send({ hata: 'Yetkisiz' }); }
+    if (!sabitSureliEsit(Array.isArray(h) ? h[0] : h, k)) { /* DNT-191 */ await (await import('./webhook.js')).webhookReddiYaz(b.db, 'netgsm-sms', 'Başlık geçersiz', i.ip); return y.code(401).send({ hata: 'Yetkisiz' }); }
     const g = (i.body ?? {}) as { numbers?: { jobid?: string; number?: string; status?: number; deliveredDate?: string; errorCode?: number }[] };
     return { islenen: await (await import('./bildirim.js')).smsRaporIsle(b.db, (g.numbers ?? []).slice(0, 5000)) };
   });
