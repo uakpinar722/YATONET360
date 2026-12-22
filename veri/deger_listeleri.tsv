@@ -1702,7 +1702,7 @@ LST_MARKA_MODEL_DURUMU	Araştırma yarım	Katalog araştırması tamamlanmamış
 LST_MARKA_MODEL_DURUMU	Katalog kaydı yok	Katalogda karşılığı yok (F–I 1.203, U–Z 1.374, ad farkı 33; toplam 2.610); sistem fotoğraf ve teknik veri durumundan kendiliğinden günceller	(p152 (uygulaması))	6
 LST_MARKA_MODEL_KAYNAK	Türkiye Kaynaklı	96 marka, 589 model; ESKİDİ – ana veriye taşındı (EK)	Marka-Model xlsx 'Türkiye Kaynaklı'; EK	1
 LST_MARKA_MODEL_KAYNAK	Geniş Katalog	644 marka, 15.384 model; ESKİDİ – ana veriye taşındı (EK); YATONET’te tek kaynak “Yat Marka-Model Ana Verisi” (yat_marka_model_ana_verisi); Word serileri (LGM-2026-012) arşiv/okuma	Marka-Model xlsx 'Geniş Katalog'; EK; (1)	2
-LST_MARKA_MODEL_ONAY	Onay bekliyor	“Diğer” ile girilen yeni marka/model; BT ve Firma Yönetimi Direktörlüğü onay bekleyenler listesinde	(p152 (uygulaması))	1
+LST_MARKA_MODEL_ONAY	Onay bekliyor	“Diğer” ile girilen yeni marka/model; Ticari İşler Direktörünün onay bekleyenler listesinde	(p152 (uygulaması))	1
 LST_MARKA_MODEL_ONAY	Onaylandı	Yeni ad Yat Marka-Model Ana Verisine eklendi; yat kaydı yeni ana veri kaydına bağlanır	(p152 (uygulaması))	2
 LST_MARKA_MODEL_ONAY	Onaylanmadı – serbest metin	Ad ana veriye eklenmez; yat kaydında serbest metin (marka_diger / model_diger) olarak kalır (EK)	(p152 (uygulaması))	3
 LST_MASRAF_BAGI	Dosya	Dosyaya bağlı masraf		1

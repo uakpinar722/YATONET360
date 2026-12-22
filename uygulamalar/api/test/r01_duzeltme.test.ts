@@ -1,0 +1,171 @@
+// R01 düzeltme (CEO 22.12.2026 denetim, DNT-195…DNT-208): göç 0657_r01_duzeltme, 0646 düzeltmeleri ve metin taramaları.
+// Kanıt testleri denetimin geçici dosyasından (zz_r01_denetim.test.ts) alınıp beklentileri düzeltilmiş davranışa çevrildi.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { gocDogrula, IZINLER, sablonSahibi } from '../araclar/kurulum.js';
+import { KOK } from '../src/ayarlar.js';
+import { ortamKur, type Ortam } from './yardimci.js';
+
+const K = join(KOK, 'veritabani', 'gocler');
+const G = '0657_r01_duzeltme.sql';
+const goc = (f: string) => readFileSync(join(K, f), 'utf8');
+const KADRO = { ds: 'Dosya Sorumlusu', opm: 'Operasyon Müdürü', tm: 'Teknik Müdür', kk: 'Kalite Uzmanı', kk2: 'Kalite Uzmanı', hrd: 'Hukuk, Risk ve Uyum Direktörü', ss: 'Saha Koordinatörü', tid: 'Ticari İşler Direktörü', spd: 'Strateji ve Paydaş İlişkileri Direktörü' };
+const ESKI_KOK = /(Bilgi Teknolojileri ve Firma|BT ve Firma Yönetimi|Firma Yönetimi|Risk ve Kalite Direktör|Hukuk ve Uyum Direktör|Strateji ve Kurumsal|Muhasebe ve Finans (Müdür|Yönetici|Sorumlu)|İnsan Kaynakları (Müdür|Sorumlu)|İdari İşler (Müdür|Sorumlu)|Bilgi İşlem (Müdür|Destek)|Sistem Yönetici|Sicil Sorumlu|Kalite (Müdür|Yönetici|Kontrolör)|İSG Sorumlu|İç Denetim Müdür|İç Denetçi|Müşteri ve Paydaş İlişkileri Müdür|Operasyon (Müdür Yardımcı|Yönetici)|Teknik (Müdür Yardımcı|Yönetici)|Saha Sorumlu|Tedarik (Yönetimi|Müdür|Yönetici|Sorumlu))/;
+let o: Ortam;
+const rolId = async (ad: string) => (await o.sup.query(`SELECT kimlik FROM rol WHERE rol_adi = $1`, [ad])).rows[0].kimlik as string;
+const uygula = () => o.sup.query(goc(G));
+beforeAll(async () => { o = await ortamKur('yatonet360_test_r01duz', KADRO); }, 180_000);
+afterAll(async () => { await o?.kapat(); });
+
+describe('DNT-195: adı değişen kart türleri', () => {
+  it('R01 öncesi açılmış "Saha Sorumlusu Talebi" kartı 0657 ile yeni türe geçer; onay talebi uygular, atama görevi açılır ve dosya kilitlenmez', async () => {
+    const d = await o.dosyaAc({}, {}); const c = await o.gir('opm');
+    expect((await o.ist('POST', `/api/dosya/${d.kimlik}/saha-sorumlusu-talebi`, c, { gerekce: 'Yerinde koordinasyon' })).statusCode).toBe(200);
+    const k = await o.kart('Saha Koordinatörü Talebi', d.kimlik);
+    await o.sup.query(`UPDATE is_karti SET tur = 'Saha Sorumlusu Talebi', baslik = replace(baslik, 'Saha Koordinatörü', 'Saha Sorumlusu') WHERE kimlik = $1`, [k.kimlik]); // R01 öncesi kart (demo: LGM-2026-12-0160)
+    await uygula();
+    expect((await o.sup.query(`SELECT tur, baslik FROM is_karti WHERE kimlik = $1`, [k.kimlik])).rows[0]).toMatchObject({ tur: 'Saha Koordinatörü Talebi', baslik: expect.stringContaining('Saha Koordinatörü') });
+    const r = await o.karar(k.kimlik, 'tm', 'Onayla'); expect(r.statusCode, r.body).toBe(200);
+    expect((await o.sup.query(`SELECT durum FROM saha_sorumlusu_talebi WHERE dosya_ref = $1`, [d.kimlik])).rows[0].durum).not.toBe('Bekliyor');
+    expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Saha Koordinatörü Ataması' AND nesne_kimligi = $1`, [d.kimlik])).rows[0].n).toBe(1);
+  });
+  it('kapanmış eski türlü kart geçmiş olarak eski adla kalır', async () => {
+    const k = (await o.sup.query(`INSERT INTO is_karti (tur, kategori, baslik, sahip_rol_ref, durum) VALUES ('Kalite Kontrolör Ataması', 'islem', 'Eski', $1, 'Tamamlandı') RETURNING kimlik`, [await rolId('Kalite Uzmanı')])).rows[0].kimlik;
+    await uygula();
+    expect((await o.sup.query(`SELECT tur FROM is_karti WHERE kimlik = $1`, [k])).rows[0].tur).toBe('Kalite Kontrolör Ataması');
+  });
+});
+
+describe('DNT-196, DNT-208: göç yolunda izin seti sıfırdan kurulumla aynıdır', () => {
+  it('sıfırdan kurulumda iç rollerin izinleri IZINLER listesidir; uzmanda dosya atama izni yoktur', async () => {
+    const l = (await o.sup.query(`SELECT r.rol_adi || ' :: ' || i.izin x FROM rol_izni i JOIN rol r ON r.kimlik = i.rol_ref WHERE r.kullanici_gruplari = 'LGM İç Rolü' AND r.rol_durumu = 'Aktif'`)).rows.map((x) => x.x as string);
+    expect(new Set(l)).toEqual(new Set(IZINLER.map(([r, i]) => `${r} :: ${i}`)));
+  });
+  it('R01 öncesi kurulumda müdürün atama izni 0646 ile uzmana geçer; 0657 bu farkı kapatır ve izin seti IZINLER ile aynı olur', async () => {
+    const izinler = async () => new Set((await o.sup.query(`SELECT r.rol_adi || ' :: ' || i.izin x FROM rol_izni i JOIN rol r ON r.kimlik = i.rol_ref WHERE r.kullanici_gruplari = 'LGM İç Rolü' AND r.rol_durumu = 'Aktif'`)).rows.map((x) => x.x as string));
+    const once = await izinler();
+    await o.sup.query('BEGIN');
+    try {
+      // R00 kurulumundaki iki müdür ve atama izinleri (0645'te durmuş kurulumun karşılığı).
+      await o.sup.query(`INSERT INTO rol (kimlik, rol_adi, rol_sahibi_birim, kademe, kullanici_gruplari, katalog_rolu) VALUES ('ROL-901', 'Kalite Müdürü', 'Kalite Müdürlüğü', 'Müdür', 'LGM İç Rolü', true), ('ROL-902', 'Tedarik Yönetimi Müdürü', 'Tedarik Yönetimi Müdürlüğü', 'Müdür', 'LGM İç Rolü', true)`);
+      await o.sup.query(`INSERT INTO rol_izni (rol_ref, izin) VALUES ('ROL-901', 'dosya.ata.kalite'), ('ROL-902', 'dosya.ata.tedarik'), ('ROL-901', 'dosya.tum')`);
+      await o.sup.query(goc('0646_org_r01.sql'));
+      const ara = await izinler();
+      expect(ara.has('Kalite Uzmanı :: dosya.ata.kalite') && ara.has('Tedarik Uzmanı :: dosya.ata.tedarik')).toBe(true); // DNT-196 kusuru
+      await o.sup.query(goc(G)); await gocDogrula(o.sup as never, K, G);
+      expect(await izinler()).toEqual(once);
+      expect(once).toEqual(new Set(IZINLER.map(([r, i]) => `${r} :: ${i}`)));
+    } finally { await o.sup.query('ROLLBACK'); }
+  });
+  it('atama izni olmayan Kalite Uzmanı başka bir uzmanı dosyaya atayamaz (403)', async () => {
+    const d = await o.dosyaAc({}, {});
+    expect((await o.ata(d.kimlik, 'kk2', 'Kalite Uzmanı', 'kk')).statusCode).toBe(403);
+  });
+});
+
+describe('DNT-197, DNT-198, DNT-200: tanım metinleri ve yetkili roller', () => {
+  it('Durum Sözlüğünde eski rol kökü yok; hazırlık durumlarının yetkili rolü Uzman (iç denetim Risk Uzmanı)', async () => {
+    const l = (await o.sup.query(`SELECT kayit_turu, durum, concat_ws(' | ', is_anlami, giris_kosulu, cikis_kosulu, otomatik_bildirim, yetkili_rol) m FROM durum_sozlugu`)).rows;
+    expect(l.filter((x) => ESKI_KOK.test(x.m)).map((x) => `${x.kayit_turu}/${x.durum}`)).toEqual([]);
+    const y = Object.fromEntries((await o.sup.query(`SELECT kayit_turu || '/' || durum k, yetkili_rol FROM durum_sozlugu WHERE (kayit_turu, durum) IN (('ic_denetim','Açık'),('tedarik_siparisi','Onay Bekliyor'),('sozlesme_kaydi','Taslak'),('degisiklik_bileti','Onayda'),('uygunsuzluk','İşlemde'),('dosya_performans','Onaylandı'))`)).rows.map((x) => [x.k, x.yetkili_rol]));
+    expect(y).toMatchObject({ 'ic_denetim/Açık': 'Risk Uzmanı', 'tedarik_siparisi/Onay Bekliyor': 'Tedarik Uzmanı', 'sozlesme_kaydi/Taslak': 'Paydaş Yönetimi Uzmanı', 'degisiklik_bileti/Onayda': 'Bilgi İşlem Uzmanı', 'uygunsuzluk/İşlemde': 'Kalite Uzmanı' });
+    expect(y['dosya_performans/Onaylandı']).toBe('Hukuk, Risk ve Uyum Direktörü'); // onay durumu Direktörde kalır
+    const g = (await o.sup.query(`SELECT giris_kosulu FROM durum_sozlugu WHERE kayit_turu = 'ic_denetim' AND durum = 'Açık'`)).rows[0].giris_kosulu as string;
+    expect(g).toMatch(/^Risk Uzmanı süreç/); expect(g).not.toMatch(/Risk Uzmanı veya Risk Uzmanı/);
+  });
+  it('form, entegrasyon, toplantı, harita ve parametre metinlerinde eski rol yok; süreç sahibi Direktör', async () => {
+    const m = (await o.sup.query(`SELECT concat_ws(' | ', (SELECT string_agg(concat_ws(' ', dolduran, goren, onaylayan), ' ') FROM form_katalogu), (SELECT string_agg(concat_ws(' ', kayit_sahibi, hata_sorumlusu), ' ') FROM entegrasyon_tanimi),
+      (SELECT string_agg(katilimcilar, ' ') FROM toplanti_katalogu), (SELECT string_agg(firma_adi_gorunur, ' ') FROM harita_katmani), (SELECT string_agg(aciklama, ' ') FROM sistem_parametresi)) m`)).rows[0].m as string;
+    expect(m.match(ESKI_KOK)).toBeNull();
+    expect((await o.sup.query(`SELECT ad, kayit_sahibi FROM entegrasyon_tanimi WHERE ad IN ('Banka', 'WhatsApp', 'KEP ve e-İmza') ORDER BY ad`)).rows).toEqual([
+      { ad: 'Banka', kayit_sahibi: 'Ticari İşler Direktörü' }, { ad: 'KEP ve e-İmza', kayit_sahibi: 'Hukuk, Risk ve Uyum Direktörü' }, { ad: 'WhatsApp', kayit_sahibi: 'Strateji ve Paydaş İlişkileri Direktörü' }]);
+    expect((await o.sup.query(`SELECT dolduran FROM form_katalogu WHERE kod = 'FR-KLT-004'`)).rows[0].dolduran).toBe('Kalite Uzmanı');
+  });
+  it('0657 ikinci kez uygulanınca hiçbir tanım satırı değişmez', async () => {
+    const ozet = async () => (await o.sup.query(`SELECT md5(string_agg(d::text, '' ORDER BY kayit_turu, durum)) FROM durum_sozlugu d`)).rows[0].md5 as string;
+    const a = await ozet(); await uygula(); expect(await ozet()).toBe(a);
+  });
+});
+
+describe('DNT-199: metin kütüphanesinin sahibi', () => {
+  it('sütun varsayılanı Ticari İşler Direktörü; kapalı rol sahibi yok; firma ve sicil metinleri Strateji ve Paydaş İlişkileri Direktöründe', async () => {
+    const v = (await o.sup.query(`SELECT column_default d FROM information_schema.columns WHERE table_name = 'sablon_metni' AND column_name = 'sahip_rol'`)).rows[0].d;
+    expect(v).toContain('Ticari İşler Direktörü');
+    const n = (await o.sup.query(`SELECT count(*) FILTER (WHERE sahip_rol = 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü')::int eski, count(*)::int top FROM sablon_metni`)).rows[0];
+    expect(n.eski).toBe(0); expect(n.top).toBeGreaterThan(100);
+    const s = Object.fromEntries((await o.sup.query(`SELECT DISTINCT kod, sahip_rol FROM sablon_metni WHERE kod IN ('BLD-103', 'BLD-10', 'BLD-93', 'M1')`)).rows.map((x) => [x.kod, x.sahip_rol]));
+    expect(s).toEqual({ 'BLD-103': 'Strateji ve Paydaş İlişkileri Direktörü', 'BLD-10': 'Ticari İşler Direktörü', 'BLD-93': 'Ticari İşler Direktörü', M1: 'Ticari İşler Direktörü' });
+  });
+  it('kurulumdaki kural (sablonSahibi) göçteki SQL kuralıyla her metinde aynı sonucu verir', async () => {
+    const tanim = /CREATE OR REPLACE FUNCTION pg_temp\.r01_sablon_sahip[\s\S]*?\$\$;/.exec(goc(G))![0];
+    await o.sup.query(tanim);
+    const l = (await o.sup.query(`SELECT DISTINCT kod, baslik, pg_temp.r01_sablon_sahip(kod, baslik) s FROM sablon_metni`)).rows;
+    expect(l.filter((x) => sablonSahibi(x.kod, x.baslik) !== x.s).map((x) => x.kod)).toEqual([]);
+    expect(l.filter((x) => x.s === 'Strateji ve Paydaş İlişkileri Direktörü').length).toBeGreaterThan(10);
+  });
+});
+
+describe('DNT-201: Bilgi Teknolojileri ve Firma Yönetimi ayrımı (YG-3131)', () => {
+  it('0646 r01_bt: bilgi güvenliği kapsamı Ticari İşler Direktörüne, Çözüm Ortakları paydaşa; iki konu birlikteyse metinde iki Direktör yazılır', async () => {
+    const sql = goc('0646_org_r01.sql');
+    for (const f of ['r01_bt', 'r01_bt_metin']) await o.sup.query(new RegExp(`CREATE OR REPLACE FUNCTION pg_temp\\.${f}\\([\\s\\S]*?\\$\\$;`).exec(sql)![0]);
+    const bt = async (f: string, s: string) => (await o.sup.query(`SELECT pg_temp.${f}($1) r`, [s])).rows[0].r as string;
+    expect(await bt('r01_bt', 'Bilgi Güvenliği Olayı Kapsam Onayı')).toBe('Ticari İşler Direktörü');
+    expect(await bt('r01_bt', 'Çözüm Ortaklarının SGK ve vergi borcu yazısının alınması')).toBe('Strateji ve Paydaş İlişkileri Direktörü');
+    expect(await bt('r01_bt', 'Firma Kapsama Raporu')).toBe('Strateji ve Paydaş İlişkileri Direktörü');
+    expect(await bt('r01_bt_metin', 'Firma sicili ve bilgi işlem erişimi')).toBe('Strateji ve Paydaş İlişkileri Direktörü ile Ticari İşler Direktörü');
+    expect(await bt('r01_bt_metin', 'Yedek ve bilgi işlem')).toBe('Ticari İşler Direktörü');
+  });
+  it('0646 ile yanlış Direktöre giden açık kart ve MUM-043 0657 ile düzelir; kişisel veri kuralları (R01D-K1) değişmez', async () => {
+    const spd = await rolId('Strateji ve Paydaş İlişkileri Direktörü'); const tid = await rolId('Ticari İşler Direktörü');
+    const k = (await o.sup.query(`INSERT INTO is_karti (tur, kategori, baslik, zincir) VALUES ('Bilgi Güvenliği Olayı Kapsam Onayı', 'onay', 'D2', $1) RETURNING kimlik`, [[spd]])).rows[0].kimlik;
+    const kvkk = (await o.sup.query(`SELECT mum_no, sorumlu_rol, dogrulayan_rol FROM uyum_kurali WHERE mum_no IN ('MUM-023','MUM-024','MUM-025','MUM-028','MUM-029') ORDER BY 1`)).rows;
+    await o.sup.query(`UPDATE uyum_kurali SET sorumlu_rol = 'Ticari İşler Direktörü' WHERE mum_no = 'MUM-043'`); // demodaki 0646 sonucu
+    await o.sup.query(`INSERT INTO uyum_gorevi (mum_no, ad, nesne_turu, nesne, son_tarih, sorumlu_rol, dogrulayan_rol, gerekli_kanit) VALUES ('MUM-043', 'Çözüm Ortaklarının SGK ve vergi borcu yazısının alınması (2 yılda bir)', 'Firma', 'F1', current_date + 30, 'Ticari İşler Direktörü', 'Hukuk, Risk ve Uyum Direktörü', 'Yazı')`);
+    await uygula();
+    expect((await o.sup.query(`SELECT zincir FROM is_karti WHERE kimlik = $1`, [k])).rows[0].zincir).toEqual([tid]);
+    expect((await o.sup.query(`SELECT count(*)::int n FROM denetim_izi WHERE eylem = 'R01 Makam Düzeltmesi' AND nesne_kimligi = $1`, [k])).rows[0].n).toBe(1);
+    expect((await o.sup.query(`SELECT sorumlu_rol FROM uyum_kurali WHERE mum_no = 'MUM-043'`)).rows[0].sorumlu_rol).toBe('Strateji ve Paydaş İlişkileri Direktörü');
+    expect((await o.sup.query(`SELECT DISTINCT sorumlu_rol FROM uyum_gorevi WHERE mum_no = 'MUM-043' AND durum <> 'Kapalı'`)).rows).toEqual([{ sorumlu_rol: 'Strateji ve Paydaş İlişkileri Direktörü' }]);
+    expect((await o.sup.query(`SELECT mum_no, sorumlu_rol, dogrulayan_rol FROM uyum_kurali WHERE mum_no IN ('MUM-023','MUM-024','MUM-025','MUM-028','MUM-029') ORDER BY 1`)).rows).toEqual(kvkk);
+  });
+});
+
+describe('DNT-204: taşınan açık onayda görev ayrılığı yükseltmesi (YG-3043)', () => {
+  it('makamın tek sahibi kaydı hazırlayansa karar bir üst makama çıkar ve iz yazılır; başkasının hazırladığı kart değişmez', async () => {
+    const hrd = await rolId('Hukuk, Risk ve Uyum Direktörü'); const gmy = await rolId('Genel Müdür Yardımcısı'); // kadroda tek sahibi hrd
+    const kart = async (h: string) => (await o.sup.query(`INSERT INTO is_karti (tur, kategori, baslik, hazirlayan_ref, zincir) VALUES ('Deneme', 'onay', 'DNT-204', $1, $2) RETURNING kimlik`, [h, [hrd]])).rows[0].kimlik as string;
+    const a = await kart(o.K.hrd!); const b = await kart(o.K.ds!);
+    await uygula();
+    expect((await o.sup.query(`SELECT zincir, kademe FROM is_karti WHERE kimlik = $1`, [a])).rows[0]).toEqual({ zincir: [gmy], kademe: 0 });
+    expect((await o.sup.query(`SELECT zincir FROM is_karti WHERE kimlik = $1`, [b])).rows[0].zincir).toEqual([hrd]);
+    expect((await o.sup.query(`SELECT yeni_deger->'zincir' z FROM denetim_izi WHERE eylem = 'Görev Ayrılığı Makamı Yükseltildi' AND nesne_kimligi = $1`, [a])).rows).toEqual([{ z: [gmy] }]);
+    const r = await o.karar(a, 'hrd', 'Onayla'); expect(r.statusCode).toBe(403); // hazırlayan karar veremez; kart üst makamda bekler
+  });
+});
+
+describe('DNT-203: 0657 doğrulaması bozuk durumu yakalar', () => {
+  it('uzmanda atama izni veya açık kartta eski tür kalırsa doğrulama düşer', async () => {
+    for (const bozuk of [`INSERT INTO rol_izni (rol_ref, izin) SELECT kimlik, 'dosya.ata.kalite' FROM rol WHERE rol_adi = 'Kalite Uzmanı'`,
+      `INSERT INTO is_karti (tur, kategori, baslik, sahip_rol_ref) SELECT 'Kalite Kontrolör Ataması', 'islem', 'Eski', kimlik FROM rol WHERE rol_adi = 'Kalite Uzmanı'`,
+      `UPDATE durum_sozlugu SET giris_kosulu = 'Sistem Yöneticisi açınca' WHERE kayit_turu = 'yedek_islem_talebi' AND durum = 'Onay Bekliyor'`,
+      `INSERT INTO rol (kimlik, rol_adi, rol_sahibi_birim, kademe, kullanici_gruplari, katalog_rolu) VALUES ('ROL-903', 'İç Denetçi', 'İç Denetim Müdürlüğü', 'Denetçi', 'LGM İç Rolü', true)`,
+      `ALTER TABLE sablon_metni ALTER COLUMN sahip_rol SET DEFAULT 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü'`]) {
+      await o.sup.query('BEGIN');
+      try {
+        await o.sup.query(bozuk);
+        await expect(gocDogrula(o.sup as never, K, G)).rejects.toThrow('Göç doğrulaması başarısız');
+      } finally { await o.sup.query('ROLLBACK'); }
+    }
+    await gocDogrula(o.sup as never, K, G);
+  });
+  it('0646 doğrulaması 38 eski rolün tamamını denetler; 0646 ikinci kez uygulanabilir (DNT-205)', () => {
+    const d = goc(join('dogrula', '0646_org_r01.sql')); const s = goc('0646_org_r01.sql');
+    const eski = [...(/INSERT INTO r01_esleme \(eski, yeni, direktor, mudur, temsilci\) VALUES([\s\S]*?);\n/.exec(s)![1]!).matchAll(/^\s*\('([^']+)'/gm)].map((m) => m[1]!);
+    expect(eski).toHaveLength(38);
+    for (const a of eski) expect(d, a).toContain(`'${a}'`);
+    expect(s).toContain('ADD COLUMN IF NOT EXISTS aktif');
+  });
+});
+

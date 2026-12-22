@@ -72,7 +72,12 @@ INSERT INTO r01_birim VALUES
 
 -- Bilgi Teknolojileri ve Firma Yönetimi Direktörü bağlam ayrımı: firma, çözüm ortağı, sicil, statü, askı, kapsama → Strateji ve Paydaş İlişkileri Direktörü; diğerleri (bilgi işlem) → Ticari İşler Direktörü.
 CREATE OR REPLACE FUNCTION pg_temp.r01_bt(baglam text) RETURNS text LANGUAGE sql IMMUTABLE AS $$
-  SELECT CASE WHEN coalesce(baglam, '') ~* '(firma|çözüm ortağ|cozum|sicil|statü|statu|askı|aski|kapsam|kuruluş|kurulus|paydaş|kabul|karne|aday|bölgesel)' THEN 'Strateji ve Paydaş İlişkileri Direktörü' ELSE 'Ticari İşler Direktörü' END $$;
+  SELECT CASE WHEN coalesce(baglam, '') ~* '(firma|çözüm ortağ|çözüm ortak|Çözüm Ortağ|Çözüm Ortak|cozum ortag|cozum ortak|sicil|statü|statu|askı|aski|kapsama|kuruluş|kurulus|paydaş|kabul|karne|aday|bölgesel)' THEN 'Strateji ve Paydaş İlişkileri Direktörü' ELSE 'Ticari İşler Direktörü' END $$;
+-- DNT-201 (YG-3131): "kapsam" yalnız "kapsama" (firma kapsama raporu) olarak aranır, bilgi güvenliği kapsamı paydaş sayılmaz; "Çözüm Ortakları" biçimi yakalanır.
+-- Serbest metinde iki konu birlikte geçiyorsa (firma/paydaş ve bilgi işlem/güvenlik) iki Direktör birlikte yazılır (r01_bt_metin); rol kimliği tek makam ister, r01_bt ile ayrılır.
+CREATE OR REPLACE FUNCTION pg_temp.r01_bt_metin(baglam text) RETURNS text LANGUAGE sql IMMUTABLE AS $$
+  SELECT CASE WHEN pg_temp.r01_bt(baglam) = 'Strateji ve Paydaş İlişkileri Direktörü' AND coalesce(baglam, '') ~* '(bilgi işlem|bilgi güvenli|Bilgi Güvenli|bilgi teknoloji|siber)'
+    THEN 'Strateji ve Paydaş İlişkileri Direktörü ile Ticari İşler Direktörü' ELSE pg_temp.r01_bt(baglam) END $$;
 -- Rol adı eşlemesi: onay = true ise müdür kademesinin onay/karar yetkisi Direktöre gider (ONAY YETKİSİ İSTİSNASI).
 CREATE OR REPLACE FUNCTION pg_temp.r01_ad(ad text, onay boolean DEFAULT false, baglam text DEFAULT NULL) RETURNS text LANGUAGE sql STABLE AS $$
   SELECT CASE WHEN ad = 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü' THEN pg_temp.r01_bt(baglam)
@@ -85,7 +90,7 @@ CREATE OR REPLACE FUNCTION pg_temp.r01_metin(t text) RETURNS text LANGUAGE plpgs
 DECLARE r record; s text := t;
 BEGIN
   IF s IS NULL THEN RETURN NULL; END IF;
-  FOR r IN SELECT eski, yeni FROM (SELECT eski, CASE WHEN eski = 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü' THEN pg_temp.r01_bt(t) ELSE yeni END yeni FROM r01_esleme UNION ALL SELECT eski, yeni FROM r01_birim) x ORDER BY length(eski) DESC LOOP
+  FOR r IN SELECT eski, yeni FROM (SELECT eski, CASE WHEN eski = 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü' THEN pg_temp.r01_bt_metin(t) ELSE yeni END yeni FROM r01_esleme UNION ALL SELECT eski, yeni FROM r01_birim) x ORDER BY length(eski) DESC LOOP
     -- Yalnız yalın ad (ardından harf gelmeyen) değişir; ekli biçimler (ör. "...Müdürüne") olduğu gibi kalır.
     s := regexp_replace(s, '(^|[^[:alpha:]])' || regexp_replace(r.eski, '([.^$*+?()\[\]{}|\\-])', '\\\1', 'g') || '(?![[:alpha:]])', '\1' || r.yeni, 'g');
   END LOOP;
@@ -261,7 +266,7 @@ CREATE OR REPLACE FUNCTION pg_temp.r01_metin_onay(t text) RETURNS text LANGUAGE 
 DECLARE r record; s text := t;
 BEGIN
   IF s IS NULL THEN RETURN NULL; END IF;
-  FOR r IN SELECT eski, yeni FROM (SELECT eski, CASE WHEN eski = 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü' THEN pg_temp.r01_bt(t) WHEN mudur THEN direktor ELSE yeni END yeni FROM r01_esleme UNION ALL SELECT eski, yeni FROM r01_birim) x ORDER BY length(eski) DESC LOOP
+  FOR r IN SELECT eski, yeni FROM (SELECT eski, CASE WHEN eski = 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü' THEN pg_temp.r01_bt_metin(t) WHEN mudur THEN direktor ELSE yeni END yeni FROM r01_esleme UNION ALL SELECT eski, yeni FROM r01_birim) x ORDER BY length(eski) DESC LOOP
     s := regexp_replace(s, '(^|[^[:alpha:]])' || regexp_replace(r.eski, '([.^$*+?()\[\]{}|\\-])', '\\\1', 'g') || '(?![[:alpha:]])', '\1' || r.yeni, 'g');
   END LOOP;
   RETURN s;
@@ -305,7 +310,7 @@ UPDATE eposta_kutusu SET birimler = '{}', ek_roller = ARRAY['Tedarik Uzmanı'], 
 UPDATE eposta_kutusu SET birimler = '{}', ek_roller = ARRAY['Bilgi İşlem Uzmanı'], salt_okunur_roller = ARRAY['Ticari İşler Direktörü'], yonetici_rolleri = ARRAY['Ticari İşler Direktörü'] WHERE kod = 'portal';
 
 -- 11) İkiz görev planı (İKZ-2, CEO 19.12.2026): eski satırlar pasif, 16 satır rol adıyla.
-ALTER TABLE ikiz_gorev_plani ADD COLUMN aktif boolean NOT NULL DEFAULT true;
+ALTER TABLE ikiz_gorev_plani ADD COLUMN IF NOT EXISTS aktif boolean NOT NULL DEFAULT true; -- DNT-205: elle yeniden uygulamada sütun zaten varsa kırılmaz
 UPDATE ikiz_gorev_plani SET aktif = false;
 INSERT INTO ikiz_gorev_plani (asil_rol_adi, rol_adi, atama_turu, bagli_rol_adlari, aciklama, sira, aktif) VALUES
   ('Genel Müdür Yardımcısı', 'Operasyon Müdürü', 'Geçici Vekil', '{}', NULL, 10, true), -- R01: GMY tek vekil sahibi; R00'daki CEO ikinci sahip satırının Dosya Sorumlusu bağı taşınmaz (asıl Dosya Sorumlusu gelince Operasyon Müdürü sahipsiz kalmasın)

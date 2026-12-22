@@ -13,6 +13,12 @@ export const CILT_TABLOLARI: [string, string[]][] = [['karne_gosterge', ['hesap'
 
 export const AYRICALIKLI = new Set(['Bilgi İşlem Uzmanı']);
 
+/** DNT-199 (YG-3131): metin kütüphanesinin sahibi. Firma, sicil, çözüm ortağı veya paydaş konusu Strateji ve Paydaş İlişkileri Direktörü; bilgi işlem, güvenlik ya da ipucu yoksa
+ *  Ticari İşler Direktörü. Bağlam kod ve başlıktır (parantez içindeki açıklama hariç); göç 0657 mevcut metinlere aynı kuralı uygular. */
+export function sablonSahibi(kod: string, baslik: string | null): string {
+  return /(firma|çözüm ortağ|çözüm ortak|sicil|paydaş)/i.test(`${kod} ${(baslik ?? '').replace(/\s*\(.*$/, '')}`) ? 'Strateji ve Paydaş İlişkileri Direktörü' : 'Ticari İşler Direktörü';
+}
+
 /** R01 (CEO 19.12.2026): kademe adları onayMakami (makam.ts) ile uyumludur; Uzmanın makamı aynı birimdeki Müdür, yoksa Direktördür. */
 export function kademeBul(ad: string) {
   if (['CEO', 'CEO Asistanı', 'Genel Müdür Yardımcısı'].includes(ad)) return ad;
@@ -224,13 +230,13 @@ async function kurVeritabaniTam(ad: string, ayar: KurulumAyari, bag: (d: string)
   const metin = async (kod: string, dil: string, tur: string, baslik: string | null, m: string | undefined) => {
     if (!m) return;
     const son = (await c.query(`SELECT surum, metin, baslik, durum, hazirlayan_ref FROM sablon_metni WHERE kod = $1 AND dil = $2 ORDER BY surum DESC LIMIT 1`, [kod, dil])).rows[0];
-    if (!son) { await c.query(`INSERT INTO sablon_metni (kod, dil, tur, baslik, metin, onay_dayanagi, yayim_zamani) VALUES ($1,$2,$3,$4,$5,'CEO onaylı metin kütüphanesi (kurulum)',now())`, [kod, dil, tur, baslik, m]); return; }
+    if (!son) { await c.query(`INSERT INTO sablon_metni (kod, dil, tur, baslik, metin, onay_dayanagi, yayim_zamani, sahip_rol) VALUES ($1,$2,$3,$4,$5,'CEO onaylı metin kütüphanesi (kurulum)',now(),$6)`, [kod, dil, tur, baslik, m, sablonSahibi(kod, baslik)]); return; }
     // YG-600: uygulama içinden yönetilen metne kurulum dokunmaz; katalogdaki değişiklik yeni sürüm olur, eski sürüm Yerine Geçti.
     if (son.hazirlayan_ref || son.durum !== 'Yürürlükte') return;
     if (son.metin === m && son.baslik === baslik) return;
     if (son.metin === m) { await c.query(`UPDATE sablon_metni SET baslik = $4 WHERE kod = $1 AND dil = $2 AND surum = $3`, [kod, dil, son.surum, baslik]); return; }
     await c.query(`UPDATE sablon_metni SET durum = 'Yerine Geçti' WHERE kod = $1 AND dil = $2 AND surum = $3`, [kod, dil, son.surum]);
-    await c.query(`INSERT INTO sablon_metni (kod, dil, surum, tur, baslik, metin, onay_dayanagi, degisiklik_gerekcesi, yayim_zamani) VALUES ($1,$2,$3,$4,$5,$6,'CEO onaylı metin kütüphanesi (kurulum)','Katalog güncellemesi',now())`, [kod, dil, `R${String(Number(String(son.surum).replace(/\D/g, '')) + 1).padStart(2, '0')}`, tur, baslik, m]);
+    await c.query(`INSERT INTO sablon_metni (kod, dil, surum, tur, baslik, metin, onay_dayanagi, degisiklik_gerekcesi, yayim_zamani, sahip_rol) VALUES ($1,$2,$3,$4,$5,$6,'CEO onaylı metin kütüphanesi (kurulum)','Katalog güncellemesi',now(),$7)`, [kod, dil, `R${String(Number(String(son.surum).replace(/\D/g, '')) + 1).padStart(2, '0')}`, tur, baslik, m, sablonSahibi(kod, baslik)]);
   };
   for (const [kod, tr, en] of tsv('matbu_M1_M10.tsv')) { await metin(kod!, 'tr', 'Matbu', null, tr); await metin(kod!, 'en', 'Matbu', null, en); }
   // MB-2 (CEO 30.11.2026, öneri kabul): kamera ve konum izni aydınlatma metinleri; izin istenmeden önce gösterilir.
