@@ -6,7 +6,7 @@ import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ortamOku } from '../src/ayarlar.js';
 import type { Baglam } from '../src/kimlik.js';
-import { kuyrukIsle, whatsappBelgeKuyrugaAl, whatsappKuyrugaAl } from '../src/bildirim.js';
+import { bildir, kaliciHata, kuyrukIsle, whatsappBelgeKuyrugaAl, whatsappKuyrugaAl } from '../src/bildirim.js';
 import { numaraGuncellikIsle } from '../src/numara_dogrulama.js';
 import { metaWhatsappGondericisi, whatsappDurumIsle } from '../src/whatsapp_gonderici.js';
 import { ortamKur, type Ortam } from './yardimci.js';
@@ -212,5 +212,44 @@ describe('Bildirim kuyruğu denetimi (DNT-174…DNT-194)', () => {
     expect(cagri).toEqual([null, 'wamid.METIN']);
     expect((await o.sup.query(`SELECT durum FROM gonderim WHERE olay_anahtari = $1`, [olay])).rows[0].durum).toBe('Gönderildi');
     delete process.env.YATONET_TEST_ALICILARI;
+  });
+
+  it('DNT-174, DNT-175: geçersiz e-posta ve telefonda alternatif zinciri bir halkada durur; Kritik görev alıcı ve kanal başına saatte bir açılır, görev iletisinin hatası görev açmaz', async () => {
+    await temizle();
+    await o.sup.query(`UPDATE kullanici_hesabi SET cep_telefonu = '+905550003333' WHERE kimlik = $1`, [o.K.oy]);
+    const olay = `dnt174:${randomUUID()}`;
+    const kartSay = async () => (await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Kritik Bildirim Teslim Hatası'`)).rows[0].n as number;
+    const once = await kartSay();
+    await bildir(o.db, { olay, kullanicilar: [o.K.oy!], baslik: 'Kritik Döngü', eposta: true, oncelik: 'Kritik' });
+    const hatali = { async gonder() { throw Object.assign(new Error('Geçersiz alıcı'), { kalici: true }); } };
+    for (let t = 1; t <= 6; t++) await kuyrukIsle(bag({ sms: hatali, eposta: hatali }), new Date(Date.now() + t * 60_000), 500);
+    const l = (await o.sup.query(`SELECT kanal, durum FROM gonderim WHERE olay_anahtari LIKE $1 ORDER BY olusturma_zamani`, [`${olay}%`])).rows;
+    expect(l).toEqual([{ kanal: 'E-posta', durum: 'Başarısız' }, { kanal: 'SMS', durum: 'Başarısız' }]);
+    expect(await kartSay() - once).toBe(2); // E-posta ve SMS için birer görev; görev e-postalarının hatası yeni görev açmadı
+    expect((await o.sup.query(`SELECT count(*)::int n FROM gonderim WHERE durum = 'Bekliyor' AND olay_anahtari NOT LIKE 'kanal-kesinti:%'`)).rows[0].n).toBe(0);
+    expect((await o.sup.query(`SELECT count(*)::int n FROM bildirim WHERE kullanici_ref = $1 AND baslik = 'İletişim Bilginizi Kontrol Ediniz' AND olay_anahtari = $2`, [o.K.oy, `iletisim-kontrol:${olay}`])).rows[0].n).toBe(1);
+  });
+
+  it('DNT-174: "invalid" geçen sağlayıcı hatası kalıcı sayılmaz; sağlayıcı kesintisinde ileti başına görev değil tek Kanal Kesintisi bildirimi', async () => {
+    await temizle();
+    expect(kaliciHata(new Error('Invalid login: 535 Authentication failed'))).toBe(false);
+    expect(kaliciHata(new Error('invalid recipient'))).toBe(true);
+    const a = randomUUID(); const T = Date.now();
+    await o.sup.query(`INSERT INTO gonderim (olay_anahtari, kanal, hedef, konu, metin, oncelik, plan_zamani) SELECT 'dnt174k:' || g || ':' || $1, 'E-posta', 'dnt174k-' || g || '@ornek.com', 'Kritik', 'Kritik ileti', 'Kritik', now() FROM generate_series(1, 5) g`, [a]);
+    const kesik = { async gonder() { throw new Error('Invalid login: 535 Authentication failed'); } };
+    for (const dk of [1, 3, 10]) await kuyrukIsle(bag({ eposta: kesik }), new Date(T + dk * 60_000), 500);
+    const l = (await o.sup.query(`SELECT kimlik, durum, kok_neden FROM gonderim WHERE olay_anahtari LIKE $1`, [`dnt174k:%:${a}`])).rows;
+    expect(l.map((x) => [x.durum, x.kok_neden])).toEqual(Array(5).fill(['Başarısız', 'Sağlayıcı veya bağlantı hatası']));
+    expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Kritik Bildirim Teslim Hatası' AND nesne_kimligi = ANY($1::text[])`, [l.map((x) => x.kimlik)])).rows[0].n).toBe(0);
+    expect((await o.sup.query(`SELECT count(*)::int n FROM bildirim WHERE kullanici_ref = $1 AND olay_anahtari LIKE 'kanal-kesinti:E-posta:%'`, [o.K.bim])).rows[0].n).toBe(1);
+  });
+
+  it('DNT-190: portal hesabı olmayan alıcıya giden ileti kalıcı düşünce Dosya Sorumlusu haberdar olur', async () => {
+    await temizle();
+    const d = await o.dosyaAc(); await o.ekipKur(d.kimlik); await o.sup.query(`UPDATE dosya SET dosya_sorumlusu_ref = $2 WHERE kimlik = $1`, [d.kimlik, o.K.ds]);
+    const g = (await o.sup.query(`INSERT INTO gonderim (olay_anahtari, kanal, hedef, konu, metin, dosya_ref) VALUES ($1,'SMS','+905550009090','Bilgi','Bilgi',$2) RETURNING kimlik`, [`dnt190:${randomUUID()}`, d.kimlik])).rows[0].kimlik;
+    await kuyrukIsle(bag({ sms: { async gonder() { throw new Error('unknown number'); } } }), new Date(Date.now() + 60_000), 500);
+    expect((await o.sup.query(`SELECT durum, son_hata, deneme, plan_zamani, olusturma_zamani, now() simdi FROM gonderim WHERE kimlik = $1`, [g])).rows[0]).toMatchObject({ durum: 'Başarısız' });
+    expect((await o.sup.query(`SELECT baslik FROM bildirim WHERE kullanici_ref = $1 AND olay_anahtari = $2`, [o.K.ds, `teslim-basarisiz:${g}`])).rows).toEqual([{ baslik: '⚠ Dış İleti Ulaştırılamadı' }]);
   });
 });
