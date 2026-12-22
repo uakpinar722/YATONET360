@@ -56,7 +56,7 @@ export const SAYFA_ACIKLAMA: Record<string, string> = {
   moduller: 'Bu sayfada YATONET 360 modülleri ve her birinin bulunduğu sayfa ile bölüm yer alır; düğme sizi doğrudan o bölüme götürür.',
   idari: 'Bu sayfada Ne Talep Etmek İstiyorsunuz? seçimiyle izin, masraf, özel araç, seyahat, yurt dışı görevlendirme, malzeme veya hizmet talebinizi açar ya da erişim talebi ve vekâlet sayfasına geçersiniz; altındaki Taleplerim tablosu talebinizin durumunu ve nerede beklediğini gösterir. Toplantılar, eğitim ve sol menüde olmayan diğer sayfalarınız kapalı Diğer Sayfalarım kutusunda, puantaj, zimmet ve karne gibi işleriniz kapalı Diğer Kişisel İşlemlerim kutusundadır.', // EKS-1, EKS-10 (EKS-11 güncel)
   kataloglar: 'Bu sayfada işlem kataloğu, belge kataloğu, veri sözlüğü ve durum sözlüğü salt okunur olarak yer alır; değişikliği yetkili rol Sistem Ayarları ve Parametreler sayfasından yapar.', // EKS12-T3
-  kvkk: 'Bu sayfada kişisel veri başvuruları, saklama ve ihlal kayıtları yönetilir.',
+  kvkk: 'Bu sayfada veri ihlali kayıtları, ilgili kişi başvuruları, uyum görevleri, imha listeleri, saklama planı ve kapsamı, bilgi sınıfı politikası ve VERBİS eşik kontrolü yer alır. Bölümler kapalı başlar; bekleyen işi olan bölüm açık gelir ve yalnız rolünüzün görebildiği bölümler listelenir.', // EKSD-24
   bildirim: 'Bu sayfada size gelen bildirimler listelenir; okunanlar işaretlenir.',
   profil: 'Bu sayfada iletişim bilgileriniz, rolleriniz (Rollerim), doğum günü kaydınız, dil tercihiniz ve izinleriniz yer alır.', // GMYB-T6, T12
   mesaj: 'Bu sayfada dosya taraflarıyla yazışmalar yürütülür.',
