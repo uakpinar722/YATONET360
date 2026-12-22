@@ -144,7 +144,8 @@ export interface KonuBolumu { b: string; el: ReactNode; roller?: readonly string
  * EKS-6 (CEO 19.12.2026): haric verilen bölümler bu sayfada gösterilmez (kişinin başka bir ekranında, ör. Muhasebe ve Finans sekmelerinde durduğu için);
  * bekleyen verilirse bölüm başlıklarındaki bekleyen iş sayıları kart türü eşlemesi yerine bundan okunur; bas verilirse sayfa başındaki tek satır onun yerine kullanılır.
  */
-export function KonuSayfasi({ baslik, sayfa, yonlendirme, bolumler, ust, haric, bekleyen, bas }: { baslik: string; sayfa: string; yonlendirme: string; bolumler: KonuBolumu[]; ust?: ReactNode; haric?: readonly string[]; bekleyen?: Readonly<Record<string, number>>; bas?: ReactNode }) {
+/** EKSD-28 (CEO 22.12.2026): tekTalimat verilirse sayfada tek "Nasıl kullanılır?" çubuğu kalır (bas içinde); bölümlerin açıklaması başlıktaki ? düğmesiyle açılır. */
+export function KonuSayfasi({ baslik, sayfa, yonlendirme, bolumler, ust, haric, bekleyen, bas, tekTalimat = false }: { baslik: string; sayfa: string; yonlendirme: string; bolumler: KonuBolumu[]; ust?: ReactNode; haric?: readonly string[]; bekleyen?: Readonly<Record<string, number>>; bas?: ReactNode; tekTalimat?: boolean }) {
   const c = useContext(OturumBaglami);
   const gorunen = bolumler.filter((x) => (!x.roller || !c || x.roller.some((r) => c.roller.includes(r))) && !haric?.includes(x.b));
   const bek = bekleyen ?? (c ? bekleyenSayilari(c.kartlar, sayfa) : {});
@@ -157,7 +158,7 @@ export function KonuSayfasi({ baslik, sayfa, yonlendirme, bolumler, ust, haric, 
       : <SiradakiAdim tekSatir bos baslik="Yönlendirme" metin={yonlendirme} />}
     {ust}
     {gorunen.length === 0 ? <Bos m="Bu sayfada rolünüze açık bölüm bulunmamaktadır." adim="Bir bölüme erişmeniz gerekiyorsa İdari Talebim altındaki Erişim Talebi sayfasından talep açınız." />
-      : gorunen.map((x) => x.acik ? <Fragment key={x.b}>{x.el}</Fragment> : <KonuKatla key={x.b} b={x.b} n={bek[x.b] ?? 0} ac={x.ac}>{x.el}</KonuKatla>)}
+      : gorunen.map((x) => x.acik ? <Fragment key={x.b}>{x.el}</Fragment> : <KonuKatla key={x.b} b={x.b} n={bek[x.b] ?? 0} ac={x.ac} tekTalimat={tekTalimat}>{x.el}</KonuKatla>)}
   </>;
 }
 
@@ -166,7 +167,7 @@ export function KonuSayfasi({ baslik, sayfa, yonlendirme, bolumler, ust, haric, 
  * İçerik kendi başlığını taşıyorsa aynı başlık iki kez görünmesin diye içteki ilk başlık gizlenir; içerik açılır kutuysa kendiliğinden açılır ve özet bilgisi başlığa taşınır.
  * Bölüm boş kalırsa "İlk Adım" yönlendirmesi gösterilir.
  */
-function KonuKatla({ b, n, ac = false, children }: { b: string; n: number; ac?: boolean; children: ReactNode }) {
+function KonuKatla({ b, n, ac = false, tekTalimat = false, children }: { b: string; n: number; ac?: boolean; tekTalimat?: boolean; children: ReactNode }) {
   const [yuklendi, setYuklendi] = useState(ac || n > 0);
   const govde = useRef<HTMLDivElement>(null); const [ek, setEk] = useState(''); const [bos, setBos] = useState(false); const [icBaslik, setIcBaslik] = useState(false);
   useEffect(() => { if (n > 0) setYuklendi(true); }, [n]);
@@ -185,8 +186,8 @@ function KonuKatla({ b, n, ac = false, children }: { b: string; n: number; ac?: 
     return () => { m.disconnect(); window.clearTimeout(zaman); };
   }, [yuklendi]);
   return <details className={`katla konu-katla${n ? ' bekleyenli' : ''}`} id={bolumKimligi(b)} open={ac || n > 0} onToggle={(e) => { if (e.currentTarget.open) setYuklendi(true); }}>
-    <summary data-bolum={b}><span className="kt-ad">{b}</span>{ek && <span className="oz-ek">{ek}</span>}{n > 0 && <em className="rozet kirmizi">{n} Bekleyen</em>}</summary>
-    {yuklendi && <><Talimat b={b} /><div className={`katla-govde${icBaslik ? ' ic-baslik' : ''}`} ref={govde}>{children}</div>
+    <summary data-bolum={b}><span className="kt-ad">{b}</span>{ek && <span className="oz-ek">{ek}</span>}{n > 0 && <em className="rozet kirmizi">{n} Bekleyen</em>}{tekTalimat && BOLUM_ACIKLAMA[b] && <SoruIpucu metin={BOLUM_ACIKLAMA[b]!} etiket={`${b} hakkında açıklama`} />}</summary>
+    {yuklendi && <>{!tekTalimat && <Talimat b={b} />}<div className={`katla-govde${icBaslik ? ' ic-baslik' : ''}`} ref={govde}>{children}</div>
       {bos && <Bos m="Bu bölümde şu an gösterilecek kayıt bulunmamaktadır." adim="Yeni kayıt oluştuğunda burada listelenir; ne yapacağınızı Nasıl Kullanılır? açıklamasında bulursunuz." />}</>}
   </details>;
 }

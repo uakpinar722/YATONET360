@@ -22,7 +22,6 @@ import { DuyuruSeritleri } from './Serit';
 import { PazarlamaIletileri } from './Pazarlama';
 import { ButceKapanislari } from './RiskRezervi';
 import { Bos } from './Bos';
-import { AD } from './AlanDeger';
 import { Bolum, Talimat, SoruIpucu } from './BolumAciklama';
 import { DosyaOzetAc, GitDugmesi, BolumeGit, DosyaBag, konumaGit, ihbaraGit } from './DosyaBag';
 import { KART_HEDEFI } from './kartHedefleri';
@@ -1063,22 +1062,19 @@ function TedarikGostergeleri() {
 /** YG-1608, TZ-6: Kontrol Bekleyenler — sigorta onay tutarı onaylı teklifin KDV hariç toplamından farklıysa doğrulanır veya gerekçeyle iade edilir. */
 export function SigortaTutarKontrol() {
   type K = { kimlik: string; dosya_no: string; teklif_no: string; onaylanan_tutar_eur: string; teklif_kdv_haric_eur: string; onay_tarihi: string };
-  const [l, setL] = useState<K[] | null>(null); const [g, setG] = useState<Record<string, string>>({}); const [m, setM] = useState('');
+  const [l, setL] = useState<K[] | null>(null); const [g, setG] = useState<Record<string, string>>({}); const [m, setM] = useState(''); const [iade, setIade] = useState<string | null>(null);
   const yk = () => istek<{ yetkili: boolean; kayitlar: K[] }>('/ticari/kontrol-bekleyenler').then((r) => setL(r.yetkili ? r.kayitlar : null)).catch(() => setL(null));
   useEffect(() => { void yk(); }, []);
   if (!l) return null;
   const karar = (id: string, k: string) => void istek(`/sigorta-onayi/${id}/tutar-kontrol`, { karar: k, gerekce: g[id] }).then(() => { setM(k === 'Doğrulandı' ? 'Tutar doğrulandı.' : 'Kayıt gerekçeyle iade edildi.'); return yk(); }).catch((e) => setM(e.message));
   return <><Bolum b="Kontrol Bekleyenler" />{m && <div className="not" role="status">{m}</div>}
-    {l.length === 0 ? <Bos m="Kontrol bekleyen kaydınız bulunmamaktadır." adim="Kontrolünüze kayıt gönderildiğinde burada görünür." /> : <KayitGrubu ad="Sigorta Onay Tutarı" l={l} kimlik={(x) => x.kimlik} ciz={(x) => <div key={x.kimlik} className="ozet kart-sol">
-      {/* CEO 14.12.2026: başlık ve numaralar rozette; tutarlar hizalı satırlarda; fark ayrı ve renkli. */}
-      <div className="kart-ust"><b>Sigorta Onay Tutarı</b> <em className="rozet lac">{x.dosya_no}</em> <em className="rozet gri">{x.teklif_no}</em></div>
-      <AD et="Onay Tutarı">{eur(Number(x.onaylanan_tutar_eur))}</AD>
-      <AD et="Onaylı Teklif (KDV Hariç)">{eur(Number(x.teklif_kdv_haric_eur))}</AD>
-      <AD et="Fark"><em className="rozet kirmizi">{eur(Number(x.onaylanan_tutar_eur) - Number(x.teklif_kdv_haric_eur))}</em></AD>
-      <AD et="Onay Tarihi">{tarih(x.onay_tarihi)}</AD>
-      <label htmlFor={`stk-${x.kimlik}`}>İade Gerekçesi (İade Edilecekse)</label><input id={`stk-${x.kimlik}`} value={g[x.kimlik] ?? ''} onChange={(e) => setG({ ...g, [x.kimlik]: e.target.value })} />
-      <div className="dugmeler"><button className="btn evet" onClick={() => karar(x.kimlik, 'Doğrulandı')}>Doğrulandı</button><button className="btn hayir" disabled={!g[x.kimlik]?.trim()} onClick={() => karar(x.kimlik, 'Gerekçeyle İade Et')}>Gerekçeyle İade Et</button></div>
-    </div>} />}</>;
+    {/* EKSD-28 (CEO 22.12.2026): Sigorta Onay Tutarı kayıtları tabloda, ilk 10 satır + Tümünü Göster; her satırda Doğrulandı ve İade Et düğmesi, iade gerekçesi satırın altında açılır. */}
+    {l.length === 0 ? <Bos m="Kontrol bekleyen kaydınız bulunmamaktadır." adim="Kontrolünüze kayıt gönderildiğinde burada görünür." /> : <><div className="not">Sigorta Onay Tutarı · {l.length} kayıt kontrolünüzü bekliyor.</div><div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Dosya No</th><th className="sut-dar">Teklif No</th><th className="tutar">Onay Tutarı</th><th className="tutar">Onaylı Teklif (KDV Hariç)</th><th className="tutar">Fark</th><th className="sut-dar">Onay Tarihi</th><th className="sut-dar" /></tr></thead>
+      <tbody><IlkOn l={l} sutun={7} ciz={(x) => <Fragment key={x.kimlik}><tr><td data-ad="Dosya No" className="sut-dar"><b>{x.dosya_no}</b></td><td data-ad="Teklif No" className="sut-dar">{x.teklif_no}</td><td data-ad="Onay Tutarı" className="tutar">{eur(Number(x.onaylanan_tutar_eur))}</td><td data-ad="Onaylı Teklif (KDV Hariç)" className="tutar">{eur(Number(x.teklif_kdv_haric_eur))}</td>
+        <td data-ad="Fark" className="tutar"><em className="rozet kirmizi">{eur(Number(x.onaylanan_tutar_eur) - Number(x.teklif_kdv_haric_eur))}</em></td><td data-ad="Onay Tarihi" className="sut-dar">{tarih(x.onay_tarihi)}</td>
+        <td className="sut-dar sag-hiza"><div className="dugmeler"><button type="button" className="btn2 kucuk evet" onClick={() => karar(x.kimlik, 'Doğrulandı')}>Doğrulandı</button><button type="button" className="btn2 kucuk hayir" aria-expanded={iade === x.kimlik} onClick={() => setIade(iade === x.kimlik ? null : x.kimlik)}>İade Et</button></div></td></tr>
+        {iade === x.kimlik && <tr><td colSpan={7}><label htmlFor={`stk-${x.kimlik}`}>İade Gerekçesi</label><input id={`stk-${x.kimlik}`} value={g[x.kimlik] ?? ''} onChange={(e) => setG({ ...g, [x.kimlik]: e.target.value })} />
+          <div className="dugmeler"><button type="button" className="btn2 kucuk hayir" disabled={!g[x.kimlik]?.trim()} onClick={() => karar(x.kimlik, 'Gerekçeyle İade Et')}>Gerekçeyle İade Et</button></div></td></tr>}</Fragment>} /></tbody></STablo></div></>}</>;
 }
 
 /** EKS-6 (CEO 19.12.2026): kisim verilirse yalnız o kısım çizilir; "odeme" ödeme listesi ön kontrolü (Ödeme Hazırlığı), "banka" eşleşmeyen banka hareketi ve kur uyuşmazlığı (Tahsilat ve Mutabakat). */

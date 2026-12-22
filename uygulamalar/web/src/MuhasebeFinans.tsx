@@ -174,6 +174,8 @@ function MfSekmesi({ s, ad, yonlendirme, l, bolumSay, yenile }: { s: Exclude<MfS
     <SiradakiAdim tekSatir bos baslik="Yönlendirme" metin={yonlendirme} />
     <Talimat b={ad} />
   </>;
-  const liste = l.length ? <KartListesi l={sirali} yenile={yenile} /> : <Bos m="Bu sekmede bekleyen iş kartınız bulunmamaktadır." adim="Size bu konuda iş açıldığında kart burada ve Bugün sekmesinde görünür; karttaki düğme işin yapılacağı yere götürür." />;
-  return <KonuSayfasi key={s} baslik={ad} sayfa={s} yonlendirme={yonlendirme} bekleyen={bek} bas={bas} bolumler={bolumler(s, liste, yenile)} />;
+  // EKSD-28 (CEO 22.12.2026): iş kartı yokken boş durum cümlesi sekmedeki diğer bölümlerde kontrolünüzü bekleyen kayıtları da sayar.
+  const digerBek = ilkBolum ? <Bos m={`Bu sekmede bekleyen iş kartınız yok; ${ilkBolum} bölümünde ${bek[ilkBolum]} kayıt kontrolünüzü bekliyor.`} adim={`${ilkBolum} bölümünü açıp satırdaki düğmeyle kaydı sonuçlandırınız.`} /> : null;
+  const liste = l.length ? <KartListesi l={sirali} yenile={yenile} /> : digerBek ?? <Bos m="Bu sekmede bekleyen iş kartınız bulunmamaktadır." adim="Size bu konuda iş açıldığında kart burada ve Bugün sekmesinde görünür; karttaki düğme işin yapılacağı yere götürür." />;
+  return <KonuSayfasi key={s} tekTalimat baslik={ad} sayfa={s} yonlendirme={yonlendirme} bekleyen={bek} bas={bas} bolumler={bolumler(s, liste, yenile)} />;
 }
