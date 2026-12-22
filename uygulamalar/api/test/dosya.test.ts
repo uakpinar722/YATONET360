@@ -462,6 +462,11 @@ describe('Beklemede (YG-068, YG-069, YG-070, YG-1491)', () => {
     expect(r.statusCode, r.body).toBe(200); expect(r.json().sayacDurur).toBe(true);
     expect((await sup.query(`SELECT statu, asama FROM dosya WHERE kimlik = $1`, [d.kimlik])).rows[0]).toEqual({ statu: 'Aktif', asama: 'Keşif' });
     expect((await bek(d.kimlik)).statusCode).toBe(409);
+    // EKSD1-K1 (CEO 22.12.2026): işareti yalnız Dosya Sorumlusu veya Operasyon Müdürü kaldırır; diğer roller 403.
+    expect((await ist('POST', `/api/beklemede/${r.json().kimlik}/kaldir`, await gir('tu'), {})).statusCode).toBe(403);
+    expect((await ist('POST', `/api/beklemede/${r.json().kimlik}/kaldir`, await gir('ds'), {})).statusCode).toBe(200);
+    expect((await ist('POST', `/api/beklemede/${r.json().kimlik}/kaldir`, await gir('ds'), {})).statusCode).toBe(409);
+    expect((await ist('POST', `/api/beklemede/${(await bek(d.kimlik)).json().kimlik}/kaldir`, await gir('opm'), {})).statusCode).toBe(200);
   });
   it('sayaç: Bilgi işler, Parça yalnız tedarikçi kaynaklıysa durur', async () => {
     const d = await hazir();

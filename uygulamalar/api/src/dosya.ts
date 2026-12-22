@@ -1029,6 +1029,8 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
   s.post('/beklemede/:id/kaldir', oturumlu, async (i, y) => {
     const o = i.oturum!; const r = await beklemedeGetir((i.params as { id: string }).id, o.kullanici);
     if (!r) return yok(y);
+    // EKSD1-K1 (CEO 22.12.2026): işareti yalnız dosyanın Dosya Sorumlusu veya Operasyon Müdürü kaldırır (ekrandaki düğme koşuluyla aynı).
+    if (!(await b.db.query(`SELECT 1 FROM dosya WHERE kimlik = $1 AND dosya_sorumlusu_ref = $2 UNION ALL SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $2 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Operasyon Müdürü' LIMIT 1`, [r.dosya_ref, o.kullanici])).rowCount) return y.code(403).send({ hata: 'Beklemede işaretini dosyanın Dosya Sorumlusu veya Operasyon Müdürü kaldırır.' });
     if (r.kaldirilma_zamani) return y.code(409).send({ hata: 'İşaret kaldırılmıştır.' });
     if (!(await b.db.query(`UPDATE beklemede_isareti SET kaldirilma_zamani = now(), guncelleme_zamani = now() WHERE kimlik = $1 AND kaldirilma_zamani IS NULL`, [r.kimlik])).rowCount) return y.code(409).send({ hata: 'İşaret kaldırılmıştır.' }); // DNT-42
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Beklemede Kaldırıldı', nesneTuru: 'Dosya', nesneKimligi: r.dosya_ref, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
