@@ -1,6 +1,6 @@
 // Geliştirme ortamını kurar: gizli değerler, veritabanı, göçler, başlangıç verisi, deneme hesapları. Tekrar çalıştırılabilir.
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import pg from 'pg';
 import { ENV_YOLU, KOK, ortamOku } from '../src/ayarlar.js';
@@ -67,14 +67,86 @@ export async function gocDogrula(c: pg.Client, klasor: string, f: string) {
   }
 }
 
-export async function kurVeritabani(ad: string, ayar: { superParola: string; uygulamaParola: string; denemeHesap: boolean; dagitim?: { ortam: string | undefined; anahtar: string; bilet?: string } }) {
+type KurulumAyari = { superParola: string; uygulamaParola: string; denemeHesap: boolean; dagitim?: { ortam: string | undefined; anahtar: string; bilet?: string } };
+
+/** Uygulama rolü küme düzeyindedir (veri tabanıyla kopyalanmaz); her kurulumda parola eşitlenir. */
+async function uygulamaRolu(a: pg.Client, uygulamaParola: string) {
+  const rol = await a.query(`SELECT 1 FROM pg_roles WHERE rolname = 'yatonet_uygulama'`);
+  const parola = `'${uygulamaParola.replace(/'/g, "''")}'`;
+  await a.query(rol.rowCount ? `ALTER ROLE yatonet_uygulama LOGIN PASSWORD ${parola}` : `CREATE ROLE yatonet_uygulama LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD ${parola}`);
+}
+
+/**
+ * HZ test şablonu (CEO 22.12.2026): testlerde her dosya kendi veri tabanını kurar; göçler ve başlangıç verisi bir kez şablon veri tabanına kurulur,
+ * sonraki her test veri tabanı CREATE DATABASE ... TEMPLATE ile kopyalanır. Yalnız test ortamında (vitest veya YATONET_ORTAM=test) ve yatonet360_test
+ * adlı, henüz olmayan veri tabanında kullanılır; dağıtım kaydı istenen kurulum (npm run kurulum) eskisi gibi tam kurulur. YATONET_TEST_SABLON=0 kapatır.
+ * Şablon adı içerik özetini (göçler, veri/, kurulum betiği, PostgreSQL sürümü), veri tabanı günü (current_date) ve seçenekleri taşır; içerik veya gün
+ * değişince yeni şablon kurulur, eskisini test/vt_temizlik.ts kaldırır.
+ */
+export const SABLON_ONEK = 'yatonet360_sablon_';
+const SABLON_KILIDI = 736_051_222; // pg_advisory_lock anahtarı: aynı sunucuda şablonu kuran/kopyalayan süreçler sıraya girer
+let icerikOzetiBellek: string | null = null;
+export function sablonIcerikOzeti() {
+  if (icerikOzetiBellek) return icerikOzetiBellek;
+  const h = createHash('sha256');
+  const gez = (d: string) => { for (const f of readdirSync(d, { withFileTypes: true }).sort((x, y) => (x.name < y.name ? -1 : x.name > y.name ? 1 : 0))) { const y = join(d, f.name); if (f.isDirectory()) gez(y); else if (f.isFile()) { h.update(y.slice(KOK.length).replace(/\\/g, '/') + '\0'); h.update(readFileSync(y)); h.update('\0'); } } };
+  gez(join(KOK, 'veritabani', 'gocler')); gez(join(KOK, 'veri'));
+  for (const f of ['kurulum.ts', 'cilt_temizle.ts']) { h.update(f + '\0'); h.update(readFileSync(join(KOK, 'uygulamalar', 'api', 'araclar', f))); }
+  return (icerikOzetiBellek = h.digest('hex').slice(0, 16));
+}
+/** Geçerli şablonların ortak öneki (içerik özeti, sunucu sürümü ve veri tabanı günü); seçenek eki sonra gelir. */
+export async function sablonGecerliOnek(a: pg.Client) {
+  const r = (await a.query(`SELECT current_setting('server_version_num') s, to_char(current_date, 'YYYYMMDD') g`)).rows[0];
+  return `${SABLON_ONEK}${createHash('sha256').update(sablonIcerikOzeti() + r.s).digest('hex').slice(0, 16)}_${r.g}_`;
+}
+function sablonKullanilir(ad: string, ayar: KurulumAyari) {
+  if (ayar.dagitim || process.env.YATONET_TEST_SABLON === '0' || !/^yatonet360_test[a-z0-9_]*$/.test(ad)) return false;
+  return process.env.VITEST === 'true' || ortamOku().YATONET_ORTAM === 'test';
+}
+/** Şablona bağlantı açıkken PostgreSQL kopyalamayı ve yeniden adlandırmayı reddeder (55006); kalan bağlantı kapatılıp yeniden denenir. */
+async function baglantisiz(a: pg.Client, vt: string, sql: string) {
+  for (let i = 0; ; i++) {
+    try { await a.query(sql); return; } catch (e) {
+      if ((e as { code?: string }).code !== '55006' || i >= 5) throw e;
+      await a.query(`SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1 AND pid <> pg_backend_pid()`, [vt]);
+      await new Promise((r) => setTimeout(r, 200 * (i + 1)));
+    }
+  }
+}
+async function sablondanKur(ad: string, ayar: KurulumAyari, a: pg.Client, bag: (d: string) => pg.Client) {
+  const sablon = (await sablonGecerliOnek(a)) + (ayar.denemeHesap ? 'd' : 'y');
+  await a.query(`SELECT pg_advisory_lock($1)`, [SABLON_KILIDI]);
+  try {
+    if (!(await a.query(`SELECT 1 FROM pg_database WHERE datname = $1`, [sablon])).rowCount) {
+      // Yarım kalmış kurulum şablon sayılmaz: önce geçici adla kurulur, bağlantı kapanınca yeniden adlandırılır.
+      const gecici = sablon + 'k';
+      const t0 = Date.now(); console.log('test şablonu kuruluyor:', sablon);
+      await a.query(`DROP DATABASE IF EXISTS "${gecici}" WITH (FORCE)`);
+      await a.query(`CREATE DATABASE "${gecici}"`);
+      const c = await kurVeritabaniTam(gecici, ayar, bag); await c.end();
+      await baglantisiz(a, gecici, `ALTER DATABASE "${gecici}" RENAME TO "${sablon}"`);
+      console.log(`test şablonu kuruldu: ${sablon} (${Math.round((Date.now() - t0) / 1000)} sn)`);
+    }
+    await baglantisiz(a, sablon, `CREATE DATABASE "${ad}" TEMPLATE "${sablon}"`);
+  } finally { await a.query(`SELECT pg_advisory_unlock($1)`, [SABLON_KILIDI]); }
+  const c = bag(ad); await c.connect();
+  return c;
+}
+
+export async function kurVeritabani(ad: string, ayar: KurulumAyari) {
   const bag = (database: string) => new pg.Client({ host: 'localhost', port: 5432, user: 'postgres', password: ayar.superParola, database });
   const a = bag('postgres'); await a.connect();
-  const rol = await a.query(`SELECT 1 FROM pg_roles WHERE rolname = 'yatonet_uygulama'`);
-  const parola = `'${ayar.uygulamaParola.replace(/'/g, "''")}'`;
-  await a.query(rol.rowCount ? `ALTER ROLE yatonet_uygulama LOGIN PASSWORD ${parola}` : `CREATE ROLE yatonet_uygulama LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD ${parola}`);
-  if (!(await a.query(`SELECT 1 FROM pg_database WHERE datname = $1`, [ad])).rowCount) await a.query(`CREATE DATABASE "${ad}"`);
-  await a.end();
+  try {
+    await uygulamaRolu(a, ayar.uygulamaParola);
+    if ((await a.query(`SELECT 1 FROM pg_database WHERE datname = $1`, [ad])).rowCount) return await kurVeritabaniTam(ad, ayar, bag);
+    if (sablonKullanilir(ad, ayar)) return await sablondanKur(ad, ayar, a, bag);
+    await a.query(`CREATE DATABASE "${ad}"`);
+  } finally { await a.end(); }
+  return kurVeritabaniTam(ad, ayar, bag);
+}
+
+/** Veri tabanı var olmalıdır; göçler ve başlangıç verisi tekrar çalıştırılabilir biçimde uygulanır. */
+async function kurVeritabaniTam(ad: string, ayar: KurulumAyari, bag: (d: string) => pg.Client) {
   const c = bag(ad); await c.connect();
   await c.query(`CREATE TABLE IF NOT EXISTS sema_gocu (dosya text PRIMARY KEY, uygulama_zamani timestamptz NOT NULL DEFAULT now())`);
   const klasor = join(KOK, 'veritabani', 'gocler');

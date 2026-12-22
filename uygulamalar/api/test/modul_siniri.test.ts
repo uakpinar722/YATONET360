@@ -61,4 +61,10 @@ describe('TT-1b: test veri tabanı temizliği', () => {
     for (const ad of ['yatonet360_test', 'yatonet360_test51y', 'yatonet360_test121oz', 'yatonet360_test_goc_sozlesmesi']) expect(TEST_VT.test(ad), ad).toBe(true);
     for (const ad of ['yatonet360', 'postgres', 'template1', 'yatonet360_canli', 'yatonet360_test; DROP']) expect(TEST_VT.test(ad), ad).toBe(false);
   });
+  it('HZ test şablonu: şablon adı test veri tabanı sayılmaz; şablon temizliği yalnız şablon adlarını seçer', async () => {
+    const { TEST_VT, TEST_SABLON } = await import('./vt_temizlik.js');
+    const s = 'yatonet360_sablon_0123456789abcdef_20261222_y';
+    expect(TEST_VT.test(s)).toBe(false); expect(TEST_SABLON.test(s)).toBe(true); expect(TEST_SABLON.test(s + 'k')).toBe(true);
+    for (const ad of ['yatonet360', 'yatonet360_egitim', 'yatonet360_ozdenetim', 'yatonet360_test5', 'yatonet360_sablon_x; DROP']) expect(TEST_SABLON.test(ad), ad).toBe(false);
+  });
 });

@@ -22,6 +22,8 @@ jobs:
       - run: npm run derle -w uygulamalar/web
   test:
     # HZ (CEO 22.12.2026 "işleri hızlandır"): test dosyaları 4 paralel işe bölünür; her iş kendi PostgreSQL hizmetiyle çalışır, iş içinde dosyalar yine sıralıdır.
+    # HZ test şablonu: her parça göçleri ve başlangıç verisini bir kez şablon veri tabanına kurar (araclar/kurulum.ts), test dosyaları şablondan kopyalanır;
+    # şablon maliyeti parça başına bir tam kurulumdur, bu yüzden 4 parça korunur.
     name: API testleri (birim, entegrasyon, yetki) ${{ matrix.parca }}/4
     runs-on: ubuntu-latest
     needs: derleme
