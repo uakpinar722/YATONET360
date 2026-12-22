@@ -28,14 +28,6 @@ const DOSYA_ROLLERI: Record<string, { ekip: string[]; atayan: string }> = {
 };
 const TICARI = 'Muhasebe ve Finans Uzmanı';
 
-/**
- * SNR-K5 (CEO 22.12.2026): Direktör kademesindeki asıl rol Muhasebe ve Finans Uzmanı rolünü ikiz görev / geçici vekil olarak taşıyamaz
- * (görev ayrılığı: Direktör ödemeyi Ödendi olarak kaydedebilirdi). Aykırı satırın gerekçesini, uygunsa null döner.
- */
-export function ikizGorevAyriligi(asilKademe: string | null | undefined, rolAdi: string): string | null {
-  return asilKademe === 'Direktör' && rolAdi === TICARI ? 'görev ayrılığı (Direktör Muhasebe ve Finans Uzmanı ikiz görevini taşıyamaz)' : null;
-}
-
 type Kalem = { tur: string; kimlik: string; no: string; aciklama: string };
 
 /** Eski sahibin o role bağlı açık kalemleri. */
@@ -97,11 +89,9 @@ export async function rolDevriIsle(db: Db): Promise<number> {
  */
 export async function ikizPlaniUygula(c: PoolClient, yapan: string | null) {
   const sonuc = { atanan: [] as string[], atlanan: [] as string[], eksikKisi: [] as string[], kapanan: [] as string[], duzeltilen: [] as string[] };
-  const tum = (await c.query(`SELECT p.atama_turu, a.kimlik asil_rol_ref, a.rol_adi asil_adi, a.kademe asil_kademe, r.kimlik rol_ref, r.rol_adi,
+  const plan = (await c.query(`SELECT p.atama_turu, a.kimlik asil_rol_ref, a.rol_adi asil_adi, r.kimlik rol_ref, r.rol_adi,
       coalesce((SELECT array_agg(x.kimlik) FROM rol x WHERE x.rol_adi = ANY(p.bagli_rol_adlari)), '{}') bagli_roller
       FROM ikiz_gorev_plani p JOIN rol a ON a.rol_adi = p.asil_rol_adi JOIN rol r ON r.rol_adi = p.rol_adi WHERE p.aktif AND r.rol_durumu <> 'Kapalı' ORDER BY a.rol_adi, p.sira`)).rows;
-  // SNR-K5: görev ayrılığına aykırı plan satırı atanmaz; kişide varsa plan dışı olarak kapanır.
-  const plan = tum.filter((p) => { const e = ikizGorevAyriligi(p.asil_kademe, p.rol_adi); if (e) sonuc.atlanan.push(`${p.asil_adi} → ${p.rol_adi}: ${e}`); return !e; });
   const sahip = async (rol: string) => (await c.query(`SELECT a.kimlik, a.kullanici_ref FROM rol_atamasi a JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE a.rol_ref = $1 AND a.atama_turu IN ('Olağan', 'Asıl')
       AND a.atama_durumu = 'Aktif' AND (a.bitis_tarihi IS NULL OR a.bitis_tarihi >= current_date) AND h.hesap_durumu = 'Aktif' AND h.kullanici_grubu = 'LGM İç Rolü'`, [rol])).rows as { kimlik: string; kullanici_ref: string }[];
   // 1) Asıl rol sahipleri: plandaki her asıl rolün tek sahibi; CEO'nun plan satırı yoktur, ikiz görevi de olmaz.

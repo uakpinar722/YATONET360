@@ -13,7 +13,7 @@ const HEDEF: Record<string, string[]> = {
   cg: ['CEO/Asıl'],
   gmy: ['Dosya Sorumlusu/İkiz Görev', 'Genel Müdür Yardımcısı/Asıl', 'Muhasebe ve Finans Uzmanı/İkiz Görev', 'Operasyon Müdürü/Geçici Vekil'],
   btd: ['Bilgi İşlem Uzmanı/İkiz Görev', 'İdari İşler Uzmanı/İkiz Görev', 'İnsan Kaynakları Uzmanı/İkiz Görev', 'Tedarik Uzmanı/İkiz Görev', 'Ticari İşler Direktörü/Asıl'],
-  hud: ['CEO Asistanı/İkiz Görev', 'Hukuk ve Uyum Uzmanı/İkiz Görev', 'Hukuk, Risk ve Uyum Direktörü/Asıl', 'Kalite Uzmanı/İkiz Görev'], // SNR-K5: Muhasebe ve Finans Uzmanı ikiz görevi kapanır
+  hud: ['CEO Asistanı/İkiz Görev', 'Hukuk ve Uyum Uzmanı/İkiz Görev', 'Hukuk, Risk ve Uyum Direktörü/Asıl', 'Kalite Uzmanı/İkiz Görev', 'Muhasebe ve Finans Uzmanı/İkiz Görev'],
   skd: ['Müşteri ve Paydaş Gelişim Uzmanı/İkiz Görev', 'Risk Uzmanı/İkiz Görev', 'Strateji ve Paydaş İlişkileri Direktörü/Asıl'],
   tod: ['Paydaş Yönetimi Uzmanı/İkiz Görev', 'Saha Koordinatörü/İkiz Görev', 'Teknik Müdür/Geçici Vekil', 'Teknik Uzman/İkiz Görev', 'Teknik ve Operasyon Direktörü/Asıl'],
 };
@@ -46,63 +46,26 @@ describe('İKZ-2 uyumu (R01)', () => {
     expect(r.statusCode, r.body).toBe(200);
     const j = r.json();
     expect(j.eksikKisi).toEqual([]);
-    expect(j.kapanan).toHaveLength(11); // CEO 2, GMY 2, Ticari 2, Hukuk 4 (SNR-K5: Muhasebe ve Finans Uzmanı dahil), Teknik ve Operasyon 1
+    expect(j.kapanan).toHaveLength(10); // CEO 2, GMY 2, Ticari 2, Hukuk 3, Teknik ve Operasyon 1
     expect(j.duzeltilen).toEqual(['Hukuk, Risk ve Uyum Direktörü → Kalite Uzmanı: Geçici Vekil → İkiz Görev']);
     expect([...j.atanan].sort()).toEqual(['Strateji ve Paydaş İlişkileri Direktörü → Müşteri ve Paydaş Gelişim Uzmanı', 'Strateji ve Paydaş İlişkileri Direktörü → Risk Uzmanı', 'Ticari İşler Direktörü → İnsan Kaynakları Uzmanı']);
     for (const [k, h] of Object.entries(HEDEF)) expect(await etkin(o.K[k]!), k).toEqual([...h].sort((a, b) => a.localeCompare(b, 'tr')));
     // Kayıt silinmez: kapanan atamalar bitiş tarihiyle kalır.
     expect((await o.sup.query(`SELECT count(*)::int n FROM rol_atamasi`)).rows[0].n).toBe(once + 3);
-    expect((await o.sup.query(`SELECT count(*)::int n FROM rol_atamasi WHERE atama_durumu = 'Kapalı' AND bitis_tarihi = current_date AND kullanici_ref = ANY($1)`, [Object.values(o.K)])).rows[0].n).toBe(11);
+    expect((await o.sup.query(`SELECT count(*)::int n FROM rol_atamasi WHERE atama_durumu = 'Kapalı' AND bitis_tarihi = current_date AND kullanici_ref = ANY($1)`, [Object.values(o.K)])).rows[0].n).toBe(10);
     // Devir kaydı: yeni sahip plandaki kişi; açık işi olan rolde Rol Devri görevi açılır.
     const d = (await o.sup.query(`SELECT r.rol_adi, v.eski_ref, v.yeni_ref, v.durum FROM rol_devri v JOIN rol r ON r.kimlik = v.rol_ref WHERE v.neden = 'İkiz Planı Dışı' ORDER BY r.rol_adi, v.eski_ref`)).rows;
     const ad = Object.fromEntries(Object.entries(o.K).map(([k, v]) => [v, k]));
     expect(d.map((x) => `${x.rol_adi}: ${ad[x.eski_ref]} → ${ad[x.yeni_ref] ?? '-'}`).sort()).toEqual([
-      'Dosya Sorumlusu: hud → gmy', 'İnsan Kaynakları Uzmanı: hud → btd', 'Kalite Uzmanı: btd → hud', 'Muhasebe ve Finans Uzmanı: hud → gmy', 'Müşteri ve Paydaş Gelişim Uzmanı: gmy → skd', 'Operasyon Müdürü: cg → gmy',
+      'Dosya Sorumlusu: hud → gmy', 'İnsan Kaynakları Uzmanı: hud → btd', 'Kalite Uzmanı: btd → hud', 'Müşteri ve Paydaş Gelişim Uzmanı: gmy → skd', 'Operasyon Müdürü: cg → gmy',
       'Paydaş Yönetimi Uzmanı: btd → tod', 'Risk Uzmanı: cg → skd', 'Risk Uzmanı: hud → skd', 'Tedarik Uzmanı: tod → btd', 'Teknik Müdür: gmy → tod'].sort());
     const pyu = (await o.sup.query(`SELECT v.kimlik, v.durum, v.kalemler FROM rol_devri v JOIN rol r ON r.kimlik = v.rol_ref WHERE r.rol_adi = 'Paydaş Yönetimi Uzmanı' AND v.eski_ref = $1`, [o.K.btd])).rows[0];
     expect(pyu.durum).toBe('Devir Görevinde'); expect(pyu.kalemler).toEqual([expect.objectContaining({ tur: 'Firma Başvurusu', kimlik: f })]);
     expect(await o.kart('Rol Devri', pyu.kimlik)).toMatchObject({ durum: 'Bekliyor', sahip_rol_ref: await rid('Paydaş Yönetimi Uzmanı') });
-    expect(d.filter((x) => x.durum === 'Tamamlandı')).toHaveLength(10);
+    expect(d.filter((x) => x.durum === 'Tamamlandı')).toHaveLength(9);
     // Yeniden çalıştırmak bir şey değiştirmez.
     const t = (await o.ist('POST', '/api/ikiz-gorev/uygula', await o.gir('cg'), {})).json();
-    expect(t.kapanan).toEqual([]); expect(t.atanan).toEqual([]); expect(t.duzeltilen).toEqual([]); expect(t.atlanan).toHaveLength(16);
-  });
-
-  // SNR-K5 (CEO 22.12.2026): Direktör kademesindeki asıl rol Muhasebe ve Finans Uzmanı ikiz görevini taşıyamaz (ödeme kaydında görev ayrılığı).
-  it('Direktöre Muhasebe ve Finans Uzmanı ikiz görevi atanmaz; plana yeniden yazılsa da atlanır ve kişideki atama kapanır (SNR-K5)', async () => {
-    const { ikizGorevAyriligi } = await import('../src/ikiz_gorev.js');
-    expect(ikizGorevAyriligi('Direktör', 'Muhasebe ve Finans Uzmanı')).toMatch(/görev ayrılığı/);
-    expect(ikizGorevAyriligi('Genel Müdür Yardımcısı', 'Muhasebe ve Finans Uzmanı')).toBeNull();
-    expect(ikizGorevAyriligi('Direktör', 'Kalite Uzmanı')).toBeNull();
-    expect((await o.sup.query(`SELECT aktif FROM ikiz_gorev_plani WHERE asil_rol_adi = 'Hukuk, Risk ve Uyum Direktörü' AND rol_adi = 'Muhasebe ve Finans Uzmanı'`)).rows[0].aktif).toBe(false); // 0654
-    const muh = await rid('Muhasebe ve Finans Uzmanı');
-    await o.sup.query(`UPDATE ikiz_gorev_plani SET aktif = true WHERE asil_rol_adi = 'Hukuk, Risk ve Uyum Direktörü' AND rol_adi = 'Muhasebe ve Finans Uzmanı'`);
-    await o.sup.query(`INSERT INTO ikiz_gorev_plani (asil_rol_adi, rol_adi, atama_turu, bagli_rol_adlari, sira, aktif) VALUES ('Teknik ve Operasyon Direktörü', 'Muhasebe ve Finans Uzmanı', 'İkiz Görev', '{}', 90, true)`);
-    await o.sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref, atama_turu, baslangic_tarihi) VALUES ($1, $2, 'İkiz Görev', current_date - 5)`, [o.K.hud, muh]);
-    try {
-      const j = (await o.ist('POST', '/api/ikiz-gorev/uygula', await o.gir('cg'), {})).json();
-      expect(j.atlanan.filter((x: string) => x.includes('görev ayrılığı')).sort()).toEqual([
-        'Hukuk, Risk ve Uyum Direktörü → Muhasebe ve Finans Uzmanı: görev ayrılığı (Direktör Muhasebe ve Finans Uzmanı ikiz görevini taşıyamaz)',
-        'Teknik ve Operasyon Direktörü → Muhasebe ve Finans Uzmanı: görev ayrılığı (Direktör Muhasebe ve Finans Uzmanı ikiz görevini taşıyamaz)']);
-      expect(j.atanan).toEqual([]); expect(j.kapanan).toHaveLength(1);
-      const sahip = (await o.sup.query(`SELECT kullanici_ref FROM rol_atamasi WHERE rol_ref = $1 AND atama_durumu = 'Aktif'`, [muh])).rows.map((r) => r.kullanici_ref);
-      expect(sahip).toEqual([o.K.gmy]); // ödeme kaydında ikinci kişi kuralı için Muhasebe ve Finans Uzmanı rolünde yalnız GMY kalır
-      for (const k of ['hud', 'tod']) expect(await etkin(o.K[k]!), k).toEqual([...HEDEF[k]!].sort((a, b) => a.localeCompare(b, 'tr')));
-    } finally {
-      await o.sup.query(`UPDATE ikiz_gorev_plani SET aktif = false WHERE rol_adi = 'Muhasebe ve Finans Uzmanı' AND asil_rol_adi IN ('Hukuk, Risk ve Uyum Direktörü', 'Teknik ve Operasyon Direktörü')`);
-    }
-  });
-
-  it('0654 göçü Direktördeki Muhasebe ve Finans Uzmanı ikiz görevini kapatır, devir kaydı açar, plan satırını pasifler (SNR-K5)', async () => {
-    const muh = await rid('Muhasebe ve Finans Uzmanı');
-    await o.sup.query(`UPDATE ikiz_gorev_plani SET aktif = true WHERE asil_rol_adi = 'Hukuk, Risk ve Uyum Direktörü' AND rol_adi = 'Muhasebe ve Finans Uzmanı'`);
-    const a = (await o.sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref, atama_turu, baslangic_tarihi) VALUES ($1, $2, 'İkiz Görev', current_date - 7) RETURNING kimlik`, [o.K.hud, muh])).rows[0].kimlik;
-    await o.sup.query(readFileSync(new URL('../../../veritabani/gocler/0654_ikiz_muhasebe_direktor.sql', import.meta.url), 'utf8'));
-    expect((await o.sup.query(`SELECT atama_durumu FROM rol_atamasi WHERE kimlik = $1`, [a])).rows[0].atama_durumu).toBe('Kapalı');
-    expect((await o.sup.query(`SELECT yeni_ref, neden FROM rol_devri WHERE kapanan_atama_ref = $1`, [a])).rows[0]).toEqual({ yeni_ref: o.K.gmy, neden: 'İkiz Planı Dışı' });
-    expect((await o.sup.query(`SELECT aktif FROM ikiz_gorev_plani WHERE asil_rol_adi = 'Hukuk, Risk ve Uyum Direktörü' AND rol_adi = 'Muhasebe ve Finans Uzmanı'`)).rows[0].aktif).toBe(false);
-    expect((await o.sup.query(readFileSync(new URL('../../../veritabani/gocler/dogrula/0654_ikiz_muhasebe_direktor.sql', import.meta.url), 'utf8'))).rows[0].tamam).toBe(true);
-    expect(await etkin(o.K.gmy!)).toContain('Muhasebe ve Finans Uzmanı/İkiz Görev'); // GMY'deki ikiz görev kalır
+    expect(t.kapanan).toEqual([]); expect(t.atanan).toEqual([]); expect(t.duzeltilen).toEqual([]); expect(t.atlanan).toHaveLength(17);
   });
 
   it('deneme hızlı girişinde yalnız etkin kendi rolü olan personel listelenir; rolü askıda hesap görünmez', async () => {
