@@ -46,6 +46,8 @@ export async function sonrakiIsMesaisi(db: Db, d: Date): Promise<Date> {
 
 export interface Bildirimi {
   olay: string; kullanicilar: string[]; baslik: string; ozet?: string | null; oncelik?: string; isRef?: string | null;
+  /** DNT-Ö9: bildirimin hangi rol adına gittiği (rol kimliği). Verilmezse isRef kartının rollerinden kişinin taşıdığı tek rol alınır. */
+  rol?: string | null;
   /** Dış kanal. Sistem içi bildirim her zaman yazılır. */
   eposta?: boolean; sms?: boolean; acil?: boolean;
 }
@@ -64,6 +66,18 @@ export function sessizSonu(plan: Date, bas: string, bit: string): Date {
   return new Date(gun + b1 * 60_000 - 3 * 3_600_000);
 }
 
+/**
+ * DNT-Ö9 (CEO 22.12.2026): çok rollü kişide her rolün sessiz saat aralığı ayrı uygulanır; aralıklar en erken başlangıç ve en geç bitişle birleştirilmez.
+ * Bildirim kişinin taşıdığı bir role bağlıysa yalnız o rolün aralığına bakılır (o rolde aralık yoksa ertelenmez).
+ * Role bağlı değilse kişinin aralıklarından HERHANGİ BİRİNE düşen bildirim ertelenir; erteleme başka bir aralığa düşerse onun sonuna da kayar.
+ */
+export function sessizPlan(plan: Date, pencereler: { rol: string; bas: string; bit: string }[], rol: string | null): Date {
+  const l = rol ? pencereler.filter((p) => p.rol === rol) : pencereler;
+  let p = plan;
+  for (let n = 0; n <= l.length; n++) { const q = l.reduce((x, w) => sessizSonu(x, w.bas, w.bit), p); if (q.getTime() === p.getTime()) break; p = q; }
+  return p;
+}
+
 export async function bildir(db: Db, b: Bildirimi, simdi = new Date()): Promise<void> {
   const kritik = b.oncelik === 'Kritik' || Boolean(b.acil);
   for (const k of new Set(b.kullanicilar)) {
@@ -75,11 +89,14 @@ export async function bildir(db: Db, b: Bildirimi, simdi = new Date()): Promise<
     if (!h || h.hesap_durumu !== 'Aktif') continue;
     let plan = kritik ? simdi : await sonrakiIsMesaisi(db, simdi); // YG-521: resmî tatil atlanır
     const metin = b.ozet ? `${b.baslik}: ${b.ozet}` : b.baslik;
-    // YG-510: kullanıcının rollerindeki bildirim kuralı (en kısıtlayıcısı); Kritik bildirim etkilenmez.
-    const kr = kritik ? null : (await db.query(`SELECT max(k.tekrar_dakika) tekrar, bool_or(k.birlestir) birlestir, min(to_char(k.sessiz_baslangic, 'HH24:MI')) bas, max(to_char(k.sessiz_bitis, 'HH24:MI')) bit
+    // YG-510: kullanıcının rollerindeki bildirim kuralı (tekrar ve birleştirmede en kısıtlayıcısı); Kritik bildirim etkilenmez.
+    const kr = kritik ? null : (await db.query(`SELECT max(k.tekrar_dakika) tekrar, bool_or(k.birlestir) birlestir
       FROM bildirim_kurali k JOIN rol_atamasi a ON a.rol_ref = k.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows[0];
+    // DNT-Ö9: sessiz saat aralıkları rol başına ayrı (sessizPlan).
+    const pencereler = kritik ? [] : (await db.query(`SELECT DISTINCT k.rol_ref rol, to_char(k.sessiz_baslangic, 'HH24:MI') bas, to_char(k.sessiz_bitis, 'HH24:MI') bit
+      FROM bildirim_kurali k JOIN rol_atamasi a ON a.rol_ref = k.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND k.sessiz_baslangic IS NOT NULL AND k.sessiz_bitis IS NOT NULL`, [k])).rows as { rol: string; bas: string; bit: string }[];
     if (kr?.tekrar && (await db.query(`SELECT 1 FROM bildirim WHERE kullanici_ref = $1 AND baslik = $2 AND olay_anahtari IS DISTINCT FROM $3 AND zaman > $4::timestamptz - make_interval(mins => $5)`, [k, b.baslik, b.olay, simdi, kr.tekrar])).rowCount) continue;
-    if (kr?.bas && kr?.bit) plan = sessizSonu(plan, kr.bas, kr.bit);
+    if (pencereler.length) plan = sessizPlan(plan, pencereler, await bildirimRolu(db, b, k));
     const ekle = async (kanal: string, hedef: string, konu: string, m: string) => {
       // YG-521: mesai dışında ertelenen iletiler sonraki iş günü 09:00'da kişi ve kanal başına tek toplu iletide gider (Kritik, acil ve toplantı hatırlatması ertelenmez).
       const ertelendi = !kritik && plan.getTime() > simdi.getTime() + 60_000;
@@ -96,6 +113,18 @@ export async function bildir(db: Db, b: Bildirimi, simdi = new Date()): Promise<
       else if (h.e_posta) await ekle('E-posta', h.e_posta, b.baslik, metin);
     }
   }
+}
+
+/** DNT-Ö9: bildirimin kişi için hangi rol adına olduğu. Açık rol kişinin aktif rolüyse o; yoksa isRef kartının rollerinden (sahip, üst rol, onay zinciri)
+ *  kişinin taşıdığı tek rol. Birden çok ya da hiç eşleşme yoksa bildirim role bağlı sayılmaz (null). */
+async function bildirimRolu(db: Db, b: Bildirimi, kullanici: string): Promise<string | null> {
+  if (!b.rol && !b.isRef) return null;
+  const roller = new Set((await db.query(`SELECT rol_ref FROM rol_atamasi WHERE kullanici_ref = $1 AND atama_durumu = 'Aktif'`, [kullanici])).rows.map((r) => r.rol_ref as string));
+  if (b.rol) return roller.has(b.rol) ? b.rol : null;
+  const k = (await db.query(`SELECT sahip_rol_ref, ust_rol_ref, zincir FROM is_karti WHERE kimlik::text = $1`, [b.isRef])).rows[0];
+  if (!k) return null;
+  const es = [...new Set([k.sahip_rol_ref, k.ust_rol_ref, ...(k.zincir ?? [])].filter((x): x is string => !!x && roller.has(x)))];
+  return es.length === 1 ? es[0]! : null;
 }
 
 /** YG-1143: bildirim tablosu yalnız bu modülden yazılır; okuma, gizleme ve saklama süresi sonunda silme buradandır. */

@@ -93,6 +93,37 @@ describe('veri kalitesi (YG-1249, 1252, 1254, 1255)', () => {
     expect((await say()).n).toBe(2);
     expect((await o.ist('GET', '/api/bildirim-kurali', await o.gir('ds'))).statusCode).toBe(404);
   });
+  // DNT-Ö9 (CEO 22.12.2026): çok rollü kişide her rolün sessiz saat aralığı ayrı uygulanır (en erken başlangıç ile en geç bitiş birleştirilmez).
+  // Bildirim bir role bağlıysa o rolün aralığına bakılır; role bağlı değilse kişinin aralıklarından HERHANGİ BİRİNE düşerse ertelenir.
+  it('DNT-Ö9: çok rollü kişide sessiz saatler rol başına ayrı uygulanır; role bağsız bildirim herhangi bir aralıkta ertelenir', async () => {
+    const rid = async (ad: string) => (await o.sup.query(`SELECT kimlik FROM rol WHERE rol_adi = $1`, [ad])).rows[0].kimlik as string;
+    const tu = await rid('Teknik Uzman'), opm = await rid('Operasyon Müdürü'); const kisi = o.K.tu!;
+    await o.sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) VALUES ($1,$2)`, [kisi, opm]);
+    const eskiEposta = (await o.sup.query(`SELECT e_posta FROM kullanici_hesabi WHERE kimlik = $1`, [kisi])).rows[0].e_posta as string; // giriş e-postayla; sonda geri yazılır
+    await o.sup.query(`UPDATE kullanici_hesabi SET e_posta = 'tu-o9@ornek.com' WHERE kimlik = $1`, [kisi]);
+    const kural = (r: string, b: string, e: string) => o.sup.query(`INSERT INTO bildirim_kurali (rol_ref, sessiz_baslangic, sessiz_bitis, guncelleyen_ref) VALUES ($1,$2,$3,$4) ON CONFLICT (rol_ref) DO UPDATE SET sessiz_baslangic = $2, sessiz_bitis = $3, tekrar_dakika = NULL, birlestir = false`, [r, b, e, o.K.bim]);
+    try {
+      await kural(tu, '09:00', '11:00'); await kural(opm, '14:00', '15:00'); // birleştirilse 09:00–15:00 olurdu
+      let n = 0; const plan = async (saat: string, ek: { rol?: string; isRef?: string } = {}) => { const ol = `o9:${++n}`; // ertelenen iletiler aynı plan zamanında birleşir (YG-521); ileti başlığıyla aranır
+        await bildir(o.db, { olay: ol, kullanicilar: [kisi], baslik: `Ö9 ${n}`, eposta: true, ...ek }, new Date(`2026-11-24T${saat}:00+03:00`));
+        return new Date((await o.sup.query(`SELECT plan_zamani FROM gonderim WHERE kullanici_ref = $1 AND metin LIKE $2`, [kisi, `%Ö9 ${n}%`])).rows[0].plan_zamani).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' }); };
+      expect(await plan('12:00')).toBe('12:00'); // iki aralığın arası: role bağsız bildirim ertelenmez
+      expect(await plan('10:00')).toBe('11:00'); // role bağsız: Teknik Uzman aralığında
+      expect(await plan('14:30')).toBe('15:00'); // role bağsız: Operasyon Müdürü aralığında
+      expect(await plan('10:00', { rol: opm })).toBe('10:00'); // Operasyon Müdürü adına: yalnız onun aralığı
+      expect(await plan('14:30', { rol: tu })).toBe('14:30'); // Teknik Uzman adına: yalnız onun aralığı
+      expect(await plan('10:00', { rol: tu })).toBe('11:00');
+      const kart = await (await import('../src/is_motoru.js')).kartAc(o.db, { tur: 'Deneme Görevi', kategori: 'gorev', baslik: 'Ö9', sahipRol: opm, nesneTuru: 'Deneme', nesneKimligi: 'o9' });
+      expect(await plan('10:00', { isRef: kart })).toBe('10:00'); // görev kartının rolü (Operasyon Müdürü) esas alınır
+      await kural(opm, '10:30', '12:00'); // art arda aralıklar: 10:00 → 11:00 → 12:00
+      expect(await plan('10:00')).toBe('12:00');
+    } finally {
+      await o.sup.query(`DELETE FROM bildirim_kurali WHERE rol_ref = ANY($1)`, [[tu, opm]]);
+      await (await import('../src/is_motoru.js')).kartKapat(o.db, 'Deneme Görevi', 'o9');
+      await o.sup.query(`UPDATE kullanici_hesabi SET e_posta = $2 WHERE kimlik = $1`, [kisi, eskiEposta]);
+      await o.sup.query(`DELETE FROM rol_atamasi WHERE kullanici_ref = $1 AND rol_ref = $2`, [kisi, opm]);
+    }
+  });
   it('bildirim dosyaya ve kullanıcının görevine bağlanır; gizlemek görevi kapatmaz (YG509-BAG)', async () => {
     const d = await o.dosyaAc(); const ds = await o.gir('ds');
     const kart = await (await import('../src/is_motoru.js')).kartAc(o.db, { tur: 'Deneme Görevi', kategori: 'gorev', baslik: 'Bağ', sahipKullanici: o.K.ds, nesneTuru: 'Dosya', nesneKimligi: d.kimlik });
