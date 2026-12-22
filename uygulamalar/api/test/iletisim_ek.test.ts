@@ -253,6 +253,27 @@ describe('Bildirim kuyruğu denetimi (DNT-174…DNT-194)', () => {
     expect((await o.sup.query(`SELECT baslik FROM bildirim WHERE kullanici_ref = $1 AND olay_anahtari = $2`, [o.K.ds, `teslim-basarisiz:${g}`])).rows).toEqual([{ baslik: '⚠ Dış İleti Ulaştırılamadı' }]);
   });
 
+  it('DNT-190 (kök neden): turdan hemen önce, aynı milisaniyede kuyruğa giren ileti aynı turda işlenir (tur başı milisaniyeye kırpılmaz)', async () => {
+    await temizle();
+    // İleti tur başından hemen önce eklenir ve kayıt zamanı, tur başını okuyan sorgunun okuduğu saatle mikro saniyesine kadar eşitlenir (en kötü durum: aynı an).
+    // Eski kodda tur başı JS Date'e (milisaniye) kırpıldığından bu ileti turdan düşüyor, "Bekliyor" kalıyordu (CI 17:00 UTC hatası).
+    const a = randomUUID(); let n = 0;
+    const sarmal = { connect: async () => {
+      const c = await o.db.connect() as pg.PoolClient & Record<string, unknown>; const q = c.query.bind(c); const birak = c.release; let ilk = true;
+      c.query = ((...x: Parameters<typeof q>) => {
+        if (!ilk || !/clock_timestamp\(\)/.test(String(x[0]))) return q(...x);
+        ilk = false; const olay = `dnt190ms:${++n}:${a}`;
+        return q(`INSERT INTO gonderim (olay_anahtari, kanal, hedef, konu, metin) VALUES ($1,'E-posta',$2,'Ms','Ms ileti')`, [olay, `dnt190ms-${n}@ornek.com`])
+          .then(() => q(`WITH z AS (SELECT clock_timestamp() c), u AS (UPDATE gonderim SET olusturma_zamani = (SELECT c FROM z) WHERE olay_anahtari = '${olay}') ${String(x[0]).replace('clock_timestamp()', '(SELECT c FROM z)')}`));
+      }) as typeof q;
+      c.release = ((h?: Error | boolean) => { delete (c as Record<string, unknown>).query; c.release = birak; return birak(h); }) as typeof birak;
+      return c;
+    } };
+    const s = sahte();
+    for (let t = 0; t < 5; t++) await kuyrukIsle(bag({ db: sarmal as never, eposta: s.g }), new Date(Date.now() + 60_000), 500);
+    expect((await o.sup.query(`SELECT durum, count(*)::int n FROM gonderim WHERE olay_anahtari LIKE $1 GROUP BY durum`, [`dnt190ms:%:${a}`])).rows).toEqual([{ durum: 'Gönderildi', n: 5 }]);
+  });
+
   it('DNT-176: mesai dışı birleştirme, gönderilmekte olan (kilitli) satıra yazmaz; yeni bildirim ayrı kayıtla kuyrukta kalır (iki gerçek bağlantı)', async () => {
     await temizle();
     const GECE = new Date('2026-11-03T20:00:00Z'); // Salı 23:00 TSİ

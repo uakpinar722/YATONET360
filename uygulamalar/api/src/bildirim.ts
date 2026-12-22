@@ -346,11 +346,12 @@ export async function kuyrukIsle(b: Baglam, simdi = new Date(), limit = 50): Pro
   try {
     // DNT-182: her ileti kendi kısa işleminde gönderilir ve "Gönderildi" işareti ile gönderim izi hemen kalıcı olur; kesintide en çok o anki ileti tekrarlanır.
     // Satır FOR UPDATE SKIP LOCKED ile alınır (iki işçi aynı iletiyi almaz). Tur başladıktan sonra kuyruğa giren iletiler (alternatif kanal, görev e-postası) sonraki turda işlenir.
-    const bas = (await c.query(`SELECT clock_timestamp() t`)).rows[0].t as Date;
+    // DNT-190: tur başı mikro saniye duyarlığıyla metin olarak tutulur; JS Date milisaniyeye kırptığından turdan hemen önce (aynı milisaniyede) kuyruğa giren ileti turdan düşüyordu.
+    const bas = (await c.query(`SELECT clock_timestamp()::text t`)).rows[0].t as string;
     while (islenen.length < limit) {
       await c.query('BEGIN');
       // DNT-184: Kritik ileti, mesai başı (09:00) yığınının önünde gider.
-      const g = (await c.query(`SELECT * FROM gonderim WHERE durum = 'Bekliyor' AND plan_zamani <= $1 AND olusturma_zamani <= $2 AND NOT (kimlik = ANY($3::uuid[]))
+      const g = (await c.query(`SELECT * FROM gonderim WHERE durum = 'Bekliyor' AND plan_zamani <= $1 AND olusturma_zamani <= $2::timestamptz AND NOT (kimlik = ANY($3::uuid[]))
         ORDER BY (oncelik <> 'Kritik'), plan_zamani LIMIT 1 FOR UPDATE SKIP LOCKED`, [simdi, bas, islenen])).rows[0];
       if (!g) { await c.query('COMMIT'); break; }
       islenen.push(g.kimlik);
