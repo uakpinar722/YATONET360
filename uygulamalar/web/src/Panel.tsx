@@ -18,6 +18,7 @@ import { Bildirimler, Bugun, type BugunVeri } from './Bugun';
 import { AramaSonucu, Dosyalar } from './Dosya';
 import { ErisimTalebi, ErisimVeRol } from './Erisim';
 import { Profilim } from './Hesabim';
+import { SigortaKullaniciKapatma } from './SigortaIhbar';
 import { AcilDurumBolumu, Belgelerim, YatSahibiAna, YeniTalep, YetkilerimSayfasi } from './Portal';
 import { DenetimArama, IhlalBildir, KvkkEkrani } from './Kvkk';
 import { FirmaAna, IdariIslemler, MuhasebeAna, NobetAcil, SigortaAna, SigortaEk2, KurumsalTanim, TedarikciOdemeleri, MaliBolumler, SistemAyarlari, BilgiGuvenligiBT, HukukUyumDenetim, YonetimRaporlar, InsanKaynaklariIdari, MusteriPaydas, DosyaArsivi } from './Ticari';
@@ -53,7 +54,8 @@ import { lgmMenusu, mfEkraniVar, type MenuOgesi } from './menuKurgusu';
 import { MF_SAYFALARI, MF_SEKMELERI, MF_TASINAN, MuhasebeFinansEkrani, mfHedefSayfa, mfKartlari, type MfSekme } from './MuhasebeFinans';
 import { konumaGit, konumYonlendiriciKur } from './DosyaBag';
 import { Talimat } from './BolumAciklama';
-import { MF_UZMANI, OturumBaglami } from './SiradakiAdim';
+import { KonuKatla, MF_UZMANI, OturumBaglami } from './SiradakiAdim';
+import { Bos } from './Bos';
 
 // MOD-1, EKS-1 (CEO 19.12.2026): LGM iç rollerinin menü ve sayfa erişim kuralları menuKurgusu.ts dosyasındadır (KONU_ROLLERI dahil).
 type Sayfa = 'ceodiger' | 'ayarlar' | 'bt' | 'hukuk' | 'yonetim' | 'ik' | 'paydas' | 'saha' | 'acil' | 'egitim' | 'simulasyon' | 'periyodik' | 'moduller' | 'atama' | 'ticgosterge' | 'tickapanis' | 'belgelerim' | 'yenitalep' | 'yetkilerim' | 'teklifgecis' | 'eskalasyon' | 'teklifperf' | 'kartela' | 'sozsure' | 'kvkk' | 'yetkibelge' | 'kullanicilarim' | 'gunluk' | 'karnepar' | 'firmaisemri' | 'ek2' | 'tedodeme' | 'tedsiparis' | 'tedteklif' | 'kurum' | 'ana' | 'bildirim' | 'roller' | 'iz' | 'profil' | 'mesaj' | 'idari' | 'yardim' | 'erisim' | 'erisimrol' | 'kurtarma' | 'vekalet' | 'duyuru' | 'toplanti' | 'dosya' | 'ara' | 'nobet' | 'sicil' | 'deneme' | 'kataloglar' | 'mfteklif' | 'mfodeme' | 'mftahsilat';
@@ -65,20 +67,22 @@ const tarih = (s: string) => damga(s); // CEO 16.12.2026: saniyeli ve ayraçlı
 /** YG-1638: telefonda her satır kart olur, her bilginin başında sütun adı yazar. */
 /** CEO 11.12.2026: kısa içerikli sütun (zaman, tarih, sonuç, durum, tutar, no) içeriği kadar dar, açıklama sütunu kalan alanı alır. */
 const sutunSinifi = (b: string) => (/^(Zaman|Tarih|Sonuç|Durum|Tutar|No|Numara|Sıra|Kod|Oran|Adet|Süre)$|Tarihi$|Zamanı$| No$/u.test(b) ? 'sut-dar' : /Açıklama|Ayrıntı|Not|Gerekçe|Konu|Özet/u.test(b) ? 'sut-genis' : undefined);
-function Tablo<T>({ yol, baslik, satir }: { yol: string; baslik: string[]; satir: (x: T) => (string | null)[] }) {
+function Tablo<T>({ yol, baslik, satir, arama }: { yol: string; baslik: string[]; satir: (x: T) => (string | null)[]; arama?: string }) {
   const [d, setD] = useState<T[] | null>(null);
-  const [h, setH] = useState('');
+  const [h, setH] = useState(''); const [q, setQ] = useState(''); // EKSD-41 (CEO 22.12.2026): arama verilirse tablonun üstünde arama kutusu
+  const qn = q.trim().toLocaleLowerCase('tr'); const suzulen = qn ? (d ?? []).filter((x) => satir(x).join(' ').toLocaleLowerCase('tr').includes(qn)) : (d ?? []);
   useEffect(() => { istek<T[]>(yol).then(setD).catch((e) => setH(e.message)); }, [yol]);
   const [sira, setSira] = useState<Sira>(null); // CEO 11.12.2026: sıralama tüm veride, sonra sayfalama
-  const { parca, gezgin } = useSayfa(veriSirala(d ?? [], sira, (x, i) => String(satir(x)[i] ?? ''))); // YG-1367
+  const { parca, gezgin } = useSayfa(veriSirala(suzulen, sira, (x, i) => String(satir(x)[i] ?? ''))); // YG-1367
   if (h) return <div className="hata" role="alert">{h}</div>;
   if (!d) return null;
-  return (
-    <div className="tablo"><STablo className="kartli" sira={sira} onSirala={setSira}>
+  return (<>
+    {arama && <><label htmlFor="tb-ara">{arama}</label><input id="tb-ara" type="search" value={q} onChange={(e) => setQ(e.target.value)} /></>}
+    {arama && qn && suzulen.length === 0 ? <Bos m="Aramanıza uyan kayıt bulunmamaktadır." adim="Aramayı farklı bir sözcükle yeniden deneyiniz." /> : <div className="tablo"><STablo className="kartli" sira={sira} onSirala={setSira}>
       <thead><tr>{baslik.map((b) => <th key={b} className={sutunSinifi(b)}>{b}</th>)}</tr></thead>
       <tbody>{parca.map((x, i) => <tr key={i}>{satir(x).map((c, j) => <td key={j} data-ad={baslik[j]} className={sutunSinifi(baslik[j] ?? '')}>{c ?? '—'}</td>)}</tr>)}</tbody>
-    </STablo>{gezgin}</div>
-  );
+    </STablo>{gezgin}</div>}
+  </>);
 }
 
 
@@ -112,6 +116,10 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
   const [deneme, setDeneme] = useState<DenemeVeri | null>(null);
   useEffect(() => { void istek<DenemeVeri>('/deneme/senaryolar').then(setDeneme).catch(() => setDeneme(null)); }, []);
   useEffect(() => { const f = (e: Event) => setSayfa((e as CustomEvent<Sayfa>).detail); window.addEventListener('sayfa-git', f); return () => window.removeEventListener('sayfa-git', f); }, []); // YG-1628
+  // EKSD-22 (CEO 22.12.2026): dış kullanıcıda Veri İhlali Bildir Profil ve Yardım sayfalarındaki bağlantıdan aynı pencereyi açar.
+  useEffect(() => { const f = () => setIhlal(true); window.addEventListener('ihlal-ac', f); return () => window.removeEventListener('ihlal-ac', f); }, []);
+  const [bildirAcik, setBildirAcik] = useState(false);
+  useEffect(() => { if (!bildirAcik) return undefined; const f = (e: MouseEvent) => { if (!(e.target instanceof Element && e.target.closest('.ub-menu'))) setBildirAcik(false); }; document.addEventListener('click', f); return () => document.removeEventListener('click', f); }, [bildirAcik]);
   // EKS-1 (CEO 19.12.2026): LGM sol menüsü yalnız rolün asıl işi; erişimi olan diğer sayfalar İdari Talebim altındaki "Diğer Sayfalarım" kutusunda.
   const lgmM = lgm ? lgmMenusu({ roller: ben.roller, izinler: ben.izinler, vekaletRolleri: veri?.vekaletler.map((v) => v.rol) }) : { ana: [] as MenuOgesi[], idari: [] as MenuOgesi[] };
   // EKS-6 (CEO 19.12.2026): etkin rollerinden biri Muhasebe ve Finans Uzmanı olan kişide Bugün dört sekmeli Muhasebe ve Finans ekranıdır; sekmeler ayrı sayfa anahtarıdır (Geri ve bağlantılar için).
@@ -156,7 +164,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
     belgelerim: <Belgelerim />,
     yenitalep: <YeniTalep bitti={() => git('ana')} />,
     yetkilerim: <YetkilerimSayfasi ben={ben} />,
-    profil: <Profilim roller={lgm || ben.roller.some((r) => r.rol_adi === 'Muhasebe Hizmeti') ? ben.roller : undefined} />, // GMYB-T6: Rollerim kutusu
+    profil: <Profilim roller={lgm || ben.roller.some((r) => r.rol_adi === 'Muhasebe Hizmeti') ? ben.roller : undefined} ek={ben.roller.some((r) => r.rol_adi === 'Sigorta Şirketi Kullanıcısı') ? <SigortaKullaniciKapatma /> : undefined} />, // GMYB-T6: Rollerim kutusu; EKSD-16: sigortacının hesap kapatma talebi Profil'de
     erisim: <ErisimTalebi />,
     erisimrol: <ErisimVeRol />,
     kurtarma: <HesapKurtarma />,
@@ -192,12 +200,12 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
     tedodeme: mf ? mfEkrani('mfodeme') : <><TedarikciOdemeleri /><TevkifatListesi /></>, // EKS-6: MF Uzmanında Ödeme Hazırlığı sekmesi
     tedsiparis: <TedarikciAna ben={ben} bolum="siparis" />,
     tedteklif: <TedarikciAna ben={ben} bolum="teklif" />,
-    kurum: <KurumHesap baslik={ben.grup === 'İş Birliği Firması' ? 'Firma' : 'Hesap'} />,
+    kurum: <KurumHesap baslik={ben.grup === 'İş Birliği Firması' ? 'Firma' : 'Hesap'} tedarikciPortali={ben.grup === 'Tedarikçi' || ben.grup.startsWith('Tesis')} />, // EKSD-14 (CEO 22.12.2026): tedarikçi ve tesis hesabında fatura ve sipariş dili
     sicil: <FirmaSicil ben={ben} />,
     nobet: nobetAcil, // EKS-1: Nöbet ve Acil tek sayfa; eski "acil" bağlantıları da aynı sayfayı açar
     acil: nobetAcil,
     yardim: <DestekSayfasi lgm={lgm} />, // YG-1409–1412, YG-1504
-    roller: <><h1>Rol Kataloğu</h1><Tablo<Rol> yol="/yetki/roller" baslik={['Rol', 'Birim', 'Kademe', 'Ayrıcalıklı', 'İş Amacı', 'Sahip Rol', 'Gözden Geçirme']} satir={(r) => [r.rol_adi, r.rol_sahibi_birim, r.kademe, r.ayricalikli_rol ? 'Evet' : 'Hayır', r.is_amaci ?? '—', r.sahip_rol ?? '—', r.gozden_gecirme_ay ? `${r.gozden_gecirme_ay} ay` : '—']} /><IzinTanimlari />{ben.izinler.includes('rol_katalogu.duzenle') && <RolTanimi />}</>,
+    roller: <><h1>Rol Kataloğu</h1><Tablo<Rol> yol="/yetki/roller" baslik={['Rol', 'Birim', 'Kademe', 'Ayrıcalıklı', 'İş Amacı', 'Sahip Rol', 'Gözden Geçirme']} satir={(r) => [r.rol_adi, r.rol_sahibi_birim, r.kademe, r.ayricalikli_rol ? 'Evet' : 'Hayır', r.is_amaci ?? '—', r.sahip_rol ?? '—', r.gozden_gecirme_ay ? `${r.gozden_gecirme_ay} ay` : '—']} arama="Rol veya Birim Ara" /><KonuKatla b="İzinler ve Hak Türleri" n={0}><IzinTanimlari /></KonuKatla>{/* EKSD-41 (CEO 22.12.2026): rol listesi aramalı; izin tanımları kapalı kutuda */}{ben.izinler.includes('rol_katalogu.duzenle') && <RolTanimi />}</>,
     iz: <><DenetimArama /><h1>İşlem İzi</h1><p className="not">Son 100 kayıt. Bu görüntüleme de kayda geçmiştir.</p><Tablo<Iz> yol="/denetim/izler" baslik={['Zaman', 'Kullanıcı', 'İşlem', 'Sonuç', 'Açıklama']} satir={(r) => [tarih(r.olay_zamani), r.aktor, r.eylem, r.sonuc, r.gerekce]} /></>,
   };
   return (
@@ -215,13 +223,16 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
       <div className="ara-satir">
         <input aria-label="Ara" placeholder={lgm ? 'Ara: Dosya No, Hasar Dosya No, Yat, Firma, Kişi' : 'Ara: Dosya No, Yat Adı'} onKeyDown={(e) => { const q = e.currentTarget.value.trim(); if (e.key === 'Enter' && q.length >= 2) { setAraQ(q); git('ara'); } }} />
         <div className="ara-bag">
-          <button className="ust-bag" onClick={() => git('bildirim')}><span className="ub-simge" aria-hidden="true">🔔</span> Bildirimler <em className={b > 0 ? 'sayi dolu' : 'sayi'} aria-label={`${b} okunmamış`}>{b}</em></button>{/* EKS-7, EKS-1: Bildirimler tüm kullanıcılarda üst çubukta */}
-          <button className="ust-bag" onClick={() => git('mesaj')}><span className="ub-simge" aria-hidden="true">✉</span> Mesajlar <em className={(veri?.okunmamisMesaj ?? 0) > 0 ? 'sayi dolu' : 'sayi'}>{veri?.okunmamisMesaj ?? 0}</em></button>
-          {lgm && <button className={`ust-bag${sayfa === 'idari' || lgmM.idari.some((m) => m.s === sayfa) ? ' secili' : ''}`} onClick={() => git('idari')}>İdari Talebim</button>}{/* EKS-10 (CEO 19.12.2026): herkes için tek giriş */}
+          {/* EKSD-22, EKSD-35 (CEO 22.12.2026): telefonda üst çubuk tek satır simgedir; yazı yalnız geniş ekranda görünür, ad aria-label'dadır. */}
+          <button className="ust-bag" aria-label="Bildirimler" onClick={() => git('bildirim')}><span className="ub-simge" aria-hidden="true">🔔</span><span className="ub-yazi"> Bildirimler</span> <em className={b > 0 ? 'sayi dolu' : 'sayi'} aria-label={`${b} okunmamış`}>{b}</em></button>{/* EKS-7, EKS-1: Bildirimler tüm kullanıcılarda üst çubukta */}
+          <button className="ust-bag" aria-label="Mesajlar" onClick={() => git('mesaj')}><span className="ub-simge" aria-hidden="true">✉</span><span className="ub-yazi"> Mesajlar</span> <em className={(veri?.okunmamisMesaj ?? 0) > 0 ? 'sayi dolu' : 'sayi'}>{veri?.okunmamisMesaj ?? 0}</em></button>
+          {lgm && <button className={`ust-bag${sayfa === 'idari' || lgmM.idari.some((m) => m.s === sayfa) ? ' secili' : ''}`} aria-label="İdari Talebim" onClick={() => git('idari')}><span className="ub-simge" aria-hidden="true">▤</span><span className="ub-yazi"> İdari Talebim</span></button>}{/* EKS-10 (CEO 19.12.2026): herkes için tek giriş */}
           <KuyrukGostergesi />
-          <button className="ust-bag ub-uyari" onClick={() => setIhlal(!ihlal)}><span className="ub-simge" aria-hidden="true">⚠</span> Veri İhlali Bildir</button>
-          {lgm && <button className="ust-bag" onClick={() => konumaGit('nobet', 'Ramak Kala Bildir')}><span className="ub-simge" aria-hidden="true">!</span> Ramak Kala Bildir</button>}{/* GMYB-T13 (CEO 21.12.2026): form Nöbet ve Acil sayfasında */}
-          <button className="ust-bag" onClick={() => git('profil')}><span className="ub-simge" aria-hidden="true">☺</span> Profil</button>
+          {/* EKSD-35 (CEO 22.12.2026): LGM personelinde Veri İhlali ve Ramak Kala tek "Bildir" menüsünde. EKSD-22: dış kullanıcıda Veri İhlali Bildir Profil ve Yardım sayfalarındadır. */}
+          {lgm && <div className="ub-menu"><button type="button" className="ust-bag ub-uyari" aria-label="Bildir" aria-expanded={bildirAcik} onClick={() => setBildirAcik(!bildirAcik)}><span className="ub-simge" aria-hidden="true">⚠</span><span className="ub-yazi"> Bildir</span></button>
+            {bildirAcik && <div className="ub-acilir" role="menu"><button type="button" role="menuitem" className="ust-bag ub-uyari" onClick={() => { setBildirAcik(false); setIhlal(true); }}><span className="ub-simge" aria-hidden="true">⚠</span> Veri İhlali Bildir</button>
+              <button type="button" role="menuitem" className="ust-bag" onClick={() => { setBildirAcik(false); konumaGit('nobet', 'Ramak Kala Bildir'); }}><span className="ub-simge" aria-hidden="true">!</span> Ramak Kala Bildir</button></div>}</div>}{/* GMYB-T13 (CEO 21.12.2026): form Nöbet ve Acil sayfasında */}
+          <button className="ust-bag ub-profil" aria-label="Profil" onClick={() => git('profil')}><span className="ub-simge" aria-hidden="true">☺</span><span className={`ub-yazi${lgm ? "" : " ub-yazi-kalir"}`}> Profil</span></button>
         </div>
       </div>
       {veri?.olaganustu && <div className="ood" role="alert">⚠ Olağanüstü Olay Dönemi · Başlangıç: {tarihSaat(veri.olaganustu)} · Süreler Askıdadır</div>}
@@ -234,7 +245,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
           ))}
         </nav>
         <main>
-          {sayfa !== 'ana' && !mfSekmesi && <div className="geri-satir"><button type="button" className="btn2 kucuk geri-dugme" onClick={geri}>Geri</button></div>}
+          {sayfa !== 'ana' && !mfSekmesi && <div className="geri-satir"><button type="button" className="btn2 kucuk geri-dugme" onClick={geri}>Geri</button></div>}{/* EKSD-23 (CEO 22.12.2026): sayfa açıklamasının "?" simgesi sayfa başlığının yanındadır (SayfaAciklama başlığı bulur) */}
           {(() => { const isg = ben.roller.some((r) => r.rol_adi === 'Risk Uzmanı'); const asil = ben.roller.filter((r) => r.rol_adi !== 'Risk Uzmanı').map((r) => r.rol_adi); return isg && asil.length > 0 && <div className="not" role="note">İkiz Görev · Risk Uzmanı · Asıl Rolünüz: <b>{[...new Set(asil)].join(', ')}</b></div>; })() /* YG-1670 */}
           {/* CEO 14.12.2026: Veri İhlali Bildir sayfa içine değil, arkası karartılmış ayrı pencerede açılır (Esc veya dışarı tıklama kapatır). */}
           {ihlal && <div className="perde" role="dialog" aria-modal="true" aria-label="Veri İhlali Bildir" onClick={(e) => { if (e.target === e.currentTarget) setIhlal(false); }} onKeyDown={(e) => { if (e.key === 'Escape') setIhlal(false); }}><div className="perde-kutu"><IhlalBildir kapat={() => setIhlal(false)} /></div></div>}{lgm && <IlkKullanimTuru />}<KayitCakismasi /><TakilanAdim /><DugmeAciklamalari /><SayfaAciklama key={sayfa} sayfa={sayfa} /><OturumBaglami.Provider value={oturum}>{icerik[sayfa]}</OturumBaglami.Provider>

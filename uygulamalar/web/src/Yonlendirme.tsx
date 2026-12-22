@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 /** YG-1653 (1): her sayfa için tek cümlelik "Bu sayfada…" açıklaması. */
 export const SAYFA_ACIKLAMA: Record<string, string> = {
@@ -69,9 +70,26 @@ const oku = (): Record<string, boolean> => { try { return JSON.parse(localStorag
 /** Başlığın yanında sabit "?" simgesi; açıklama varsayılan kapalı, kullanıcının tercihi sayfa başına hatırlanır. */
 export function SayfaAciklama({ sayfa }: { sayfa: string }) {
   const [acik, setAcik] = useState(() => Boolean(oku()[sayfa]));
-  const metin = SAYFA_ACIKLAMA[sayfa]; if (!metin) return null;
+  const metin = SAYFA_ACIKLAMA[sayfa];
+  // EKSD-23 (CEO 22.12.2026): "?" ayrı satırda değil, sayfa başlığının (main içindeki ilk h1) sağındadır. Başlık sonradan çizilir veya yeniden yazılırsa yeniden bağlanır.
+  const [yer, setYer] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    const main = document.querySelector('main'); if (!metin || !main) return undefined;
+    let host: HTMLSpanElement | null = null;
+    const bagla = () => {
+      if (host?.isConnected) return;
+      const h1 = main.querySelector('h1'); if (!h1) { setYer(null); return; }
+      host = document.createElement('span'); host.className = 'sa-yer'; h1.appendChild(host); setYer(host);
+    };
+    bagla(); const g = new MutationObserver(bagla); g.observe(main, { childList: true, subtree: true });
+    return () => { g.disconnect(); host?.remove(); };
+  }, [sayfa, metin]);
+  if (!metin) return null;
   const degistir = () => { const y = !acik; setAcik(y); try { localStorage.setItem(SAKLA, JSON.stringify({ ...oku(), [sayfa]: y })); } catch { /* tarayıcı depolaması kapalı */ } };
-  return <div className="sayfa-aciklama"><button type="button" className="soru-isareti" aria-expanded={acik} aria-label="Bu sayfa hakkında" onClick={degistir}>?</button>{acik && <span className="not">{metin}</span>}</div>;
+  const dugme = <button type="button" className="soru-isareti" aria-expanded={acik} aria-label="Bu sayfa hakkında" onClick={degistir}>?</button>;
+  // EKSD-23: başlık bulunduysa "?" ve açıklama başlığın içinde (yanında ve altında); başlıksız sayfada eski yerinde kalır.
+  if (yer) return createPortal(<>{dugme}{acik && <span className="sa-metin">{metin}</span>}</>, yer);
+  return <div className="sayfa-aciklama">{dugme}{acik && <span className="not">{metin}</span>}</div>;
 }
 
 /** YG-1653 (2): ilk girişte 5 adımlık tur; "Atla" serbest; Yardım sayfasından yeniden başlatılır. */
@@ -79,7 +97,7 @@ const TUR = [
   { b: 'Sıradaki Adımınız', m: 'Bugün sayfasının en üstündeki kart sizden beklenen en acil işi tek cümleyle yazar; düğmeye basınca o işe gidersiniz. Altında Acil, Onay, İşlem, Süre ve Duyuru kutuları bu sırayla gelir; boş kutu gösterilmez.' }, // EKS-2
   { b: 'Süre Uyarıları', m: 'Süresi geçen ve yaklaşan işleriniz burada önceliğe göre görünür; tüm listelerde önce süresi geçenler, sonra Kritik ve süresi yaklaşanlar gelir.' },
   { b: 'Sol Menü ve İdari Talebim', m: 'Sol menüde yalnız rolünüzün asıl işi vardır. İzin, masraf ve seyahat gibi taleplerinizi üst çubuktaki İdari Talebim\'den açarsınız; toplantılar, vekâlet, erişim talebi, eğitim ve ara sıra kullandığınız sayfalar da oradadır.' }, // EKS-1, EKS-10
-  { b: '"?" Simgesi', m: 'Her sayfa başlığının yanındaki "?" simgesi o sayfanın ne işe yaradığını tek cümleyle açıklar.' },
+  { b: '"?" Simgesi', m: 'Her sayfa başlığının yanındaki "?" simgesi o sayfanın ne işe yaradığını tek cümleyle açıklar.' }, // EKSD-23: simge artık gerçekten başlığın yanında
   { b: 'Yardım ve Vekâlet', m: 'Sağ üstteki Yardım düğmesiyle destek alırsınız; izne çıkarken İdari Talebim altındaki Vekâlet sayfasından vekil tanımlarsınız.' }, // EKS-1
 ];
 const TUR_ANAHTAR = 'yatonet-ilk-tur-bitti';

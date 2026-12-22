@@ -1659,3 +1659,34 @@ tr.ders-grup .btn2 { margin: 0; }
 @media (max-width: 640px) { .ps-etiketli, .ps-etiketli:has(.pe-simge) { flex-direction: column; flex-wrap: nowrap; align-items: stretch; } .ps-etiketli .pe-et, .ps-etiketli:has(.pe-simge) .pe-et { flex: none; } .bd-kart { grid-template-columns: minmax(0, 1fr); } .bd-simge { display: none; } .bd-alt { flex-wrap: wrap; } }
 /* EKSD-29 (CEO 22.12.2026): telefonda kart görünümlü tabloda başlıksız hücre ":" ile başlamaz; hücreler kart genişliğini aşmaz, dar sütun metni satır içinde kırılır. */
 @media (max-width: 760px) { table.kartli td:not([data-ad])::before, table.kartli td[data-ad=""]::before { content: none; } table.kartli tr, table.kartli td { box-sizing: border-box; max-width: 100%; } table.kartli td.sut-dar { white-space: normal; } }
+/* EKSD-22, EKSD-35 (CEO 22.12.2026): telefonda üst çubuk tek satır simge; arama kutusu aynı satırda daralır. LGM'de Veri İhlali ve Ramak Kala tek Bildir menüsünde. */
+.ub-menu { position: relative; }
+.ub-acilir { position: absolute; right: 0; top: calc(100% + 6px); z-index: 9; display: grid; gap: 6px; min-width: 220px; padding: 8px; background: #fff; border: 1px solid var(--ciz); border-radius: 10px; box-shadow: 0 8px 22px rgba(22, 36, 66, .16); }
+.ara-bag .ub-acilir .ust-bag { justify-content: flex-start; }
+@media (max-width: 760px) {
+  .ara-satir { flex-wrap: nowrap; gap: 6px; padding: 8px 12px; }
+  .ara-satir > input { flex: 1 1 auto; min-width: 0; width: 0; }
+  .ara-bag { flex: none; flex-wrap: nowrap; gap: 4px; }
+  .ara-bag .ust-bag { padding: 6px 8px; gap: 3px; }
+  .ara-bag .ub-yazi:not(.ub-yazi-kalir) { display: none; }
+  .ara-bag button[data-aciklama]::after { content: none; }
+}
+/* EKSD-3 (CEO 22.12.2026): dosya ilerleme çubuğu gerçek yüzdeyle ve yüzde yazısıyla */
+.dosya-ilerleme { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
+.ilerleme-cubuk { flex: 1; height: 8px; background: #e8eaed; border-radius: 4px; overflow: hidden; }
+.ilerleme-cubuk i { display: block; height: 100%; background: var(--lac); }
+.ilerleme-yuzde { flex: none; font-weight: 700; font-size: 13.5px; color: var(--lac); }
+/* EKSD-5 (CEO 22.12.2026): geri bağlantısı başlıkla aynı satırda, solda */
+.geri-baslik { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.geri-baslik h1 { margin-bottom: 8px; }
+/* EKSD-23 (CEO 22.12.2026): sayfa "?" simgesi başlığın sağında; açıklama başlığın altında düz metin */
+h1 .sa-yer { display: inline; }
+h1 .sa-yer .soru-isareti { margin-left: 10px; vertical-align: middle; font-family: 'Source Sans 3', system-ui, sans-serif; font-size: 14px; }
+h1 .sa-metin { display: block; margin-top: 4px; font-family: 'Source Sans 3', system-ui, sans-serif; font-size: 14px; font-weight: 400; color: var(--gri); line-height: 1.45; }
+/* EKSD-9 (CEO 22.12.2026): geri dönüşü zor işlemler ikincil, kırmızı çerçeveli */
+.btn2.hayir.cerceveli { background: #fff; color: var(--hata); border-color: var(--hata); }
+.btn2.hayir.cerceveli:hover:not(:disabled) { background: #FBEDEB; }
+/* EKSD-35 (CEO 22.12.2026): telefonda pano kartları tek sütun (geniş ekranda CEO 15.12.2026 tek sıra kuralı sürer) */
+@media (max-width: 760px) { .yp-kartlar { grid-auto-flow: row; grid-template-columns: 1fr; grid-auto-columns: auto; overflow-x: visible; } }
+/* EKSD-34 (CEO 22.12.2026): telefonda CEO Ajandası tarih rozeti başlığın altına iner */
+@media (max-width: 760px) { .ajanda-satir .ust2 { flex-direction: column; align-items: flex-start; gap: 4px; } .ajanda-satir .ust2 > b { overflow-wrap: normal; word-break: normal; } }
