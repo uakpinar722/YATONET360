@@ -170,7 +170,7 @@ describe('ilk giriş adımları (KVKK-10)', () => {
     expect((await ist('GET', '/api/ben', c)).json().eksik).toEqual(['kosullar']);
     await sup.query(`DELETE FROM hukuki_metin WHERE kod = 'PRT-01' AND surum = 'R01'`);
   });
-  // KVK-T1 (CEO 22.12.2026): KVKK-03 R01'de yalnız rol adı değişti; 0655 göçü R00'ı yerine geçirir, Çözüm Ortağı kullanıcısında aydınlatma adımı yeniden açılır.
+  // KVK-T1 (CEO 22.12.2026): KVKK-03 R01'de yalnız rol adı değişti; 0654 göçü R00'ı yerine geçirir, Çözüm Ortağı kullanıcısında aydınlatma adımı yeniden açılır.
   it('KVKK-03 R01 yürürlükte; yeni sürüm Çözüm Ortağında aydınlatma adımını yeniden açar (KVK-T1)', async () => {
     const yeniAd = 'Hukuk, Risk ve Uyum Direktörünün onayıyla bilgi verilir', eskiAd = 'Hukuk ve Uyum Direktörünün onayıyla bilgi verilir';
     const r01 = (await sup.query(`SELECT durum, govde::text g, degisiklik_gerekcesi FROM hukuki_metin WHERE kod = 'KVKK-03' AND surum = 'R01'`)).rows[0];
@@ -184,8 +184,8 @@ describe('ilk giriş adımları (KVKK-10)', () => {
       expect((await ist('GET', '/api/ben', c)).json().eksik).toEqual([]);
       expect(JSON.stringify((await ist('GET', '/api/ilk-giris/metin/aydinlatma', c)).json())).toContain(eskiAd);
       const { readFileSync } = await import('node:fs');
-      await sup.query(readFileSync(new URL('../../../veritabani/gocler/0655_kvkk03_r01.sql', import.meta.url), 'utf8'));
-      expect((await sup.query(readFileSync(new URL('../../../veritabani/gocler/dogrula/0655_kvkk03_r01.sql', import.meta.url), 'utf8'))).rows[0].tamam).toBe(true);
+      await sup.query(readFileSync(new URL('../../../veritabani/gocler/0654_kvkk03_r01.sql', import.meta.url), 'utf8'));
+      expect((await sup.query(readFileSync(new URL('../../../veritabani/gocler/dogrula/0654_kvkk03_r01.sql', import.meta.url), 'utf8'))).rows[0].tamam).toBe(true);
       expect((await sup.query(`SELECT surum, durum FROM hukuki_metin WHERE kod = 'KVKK-03' ORDER BY surum`)).rows).toEqual([{ surum: 'R00', durum: 'Yerine Geçti' }, { surum: 'R01', durum: 'Yürürlükte' }]);
       expect((await ist('GET', '/api/ben', c)).json().eksik).toEqual(['aydinlatma']); // yeni sürüm bir sonraki girişte yeniden okunur
       const m = (await ist('GET', '/api/ilk-giris/metin/aydinlatma', c)).json(); expect(m.surum).toBe('R01'); expect(JSON.stringify(m)).toContain(yeniAd);
