@@ -381,4 +381,26 @@ describe('Bildirim kuyruğu denetimi (DNT-174…DNT-194)', () => {
       expect(p).toContain('gonderim_kullanici');
     } finally { await o.sup.query(`RESET enable_seqscan`); }
   });
+
+  it('BLD-K1: WhatsApp seçen kullanıcıya WhatsApp hattı bağlı değilken ileti e-postayla gider; e-postası yoksa SMS', async () => {
+    await temizle();
+    const y = (await o.sup.query(`UPDATE kullanici_hesabi SET bildirim_kanali = 'WhatsApp' WHERE e_posta = 'yatsahibi@deneme.yatonet.local' RETURNING kimlik, e_posta, cep_telefonu`)).rows[0];
+    try {
+      const olay = `bldk1:${randomUUID()}`;
+      await bildir(o.db, { olay, kullanicilar: [y.kimlik], baslik: 'Uzun Bildirim', ozet: 'Ayrıntı '.repeat(60), eposta: true, oncelik: 'Kritik' });
+      expect((await o.sup.query(`SELECT kanal, hedef FROM gonderim WHERE olay_anahtari = $1`, [olay])).rows).toEqual([{ kanal: 'E-posta', hedef: y.e_posta }]);
+      // Hat bağlıyken WhatsApp kanalında kuyruğa girmiş kayıt: hat koptuysa e-postayla gider.
+      const olay2 = `bldk1-wa:${randomUUID()}`;
+      await o.sup.query(`INSERT INTO gonderim (olay_anahtari, kullanici_ref, kanal, hedef, konu, metin, oncelik) VALUES ($1,$2,'WhatsApp',$3,'Bilgi','Bilgi metni','Kritik')`, [olay2, y.kimlik, y.cep_telefonu]);
+      const s = sahte(); const p = sahte(); await kuyrukIsle(bag({ sms: s.g, eposta: p.g }), new Date(Date.now() + 60_000), 500);
+      expect(p.l.filter((x) => x.metin === 'Bilgi metni').map((x) => x.hedef)).toEqual([y.e_posta]);
+      expect(s.l.filter((x) => x.metin === 'Bilgi metni')).toHaveLength(0);
+      expect((await o.sup.query(`SELECT kanal, durum FROM gonderim WHERE olay_anahtari = $1`, [olay2])).rows[0]).toEqual({ kanal: 'E-posta', durum: 'Gönderildi' });
+      // E-postası olmayan kullanıcı: SMS.
+      const z = (await o.sup.query(`INSERT INTO kullanici_hesabi (hesap_turu, kullanici_grubu, ad_soyad, kullanici_adi, cep_telefonu, parola_ozeti, dogrulama_yontemi, bildirim_kanali, hesap_durumu) SELECT hesap_turu, kullanici_grubu, 'Deneme Epostasız', $1, '+905390001234', parola_ozeti, dogrulama_yontemi, 'WhatsApp', 'Aktif' FROM kullanici_hesabi WHERE e_posta = 'yatsahibi@deneme.yatonet.local' RETURNING kimlik`, [`epostasiz-${randomUUID().slice(0, 8)}`])).rows[0].kimlik;
+      const olay3 = `bldk1-sms:${randomUUID()}`;
+      await bildir(o.db, { olay: olay3, kullanicilar: [z], baslik: 'Bilgi', eposta: true, oncelik: 'Kritik' });
+      expect((await o.sup.query(`SELECT kanal FROM gonderim WHERE olay_anahtari = $1`, [olay3])).rows).toEqual([{ kanal: 'SMS' }]);
+    } finally { await o.sup.query(`UPDATE kullanici_hesabi SET bildirim_kanali = 'E-posta' WHERE kimlik = $1`, [y.kimlik]); }
+  });
 });

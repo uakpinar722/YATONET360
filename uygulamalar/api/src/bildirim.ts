@@ -104,14 +104,15 @@ export async function bildir(db: Db, b: Bildirimi, simdi = new Date()): Promise<
       if ((kr?.birlestir || ertelendi) && (await db.query(`UPDATE gonderim SET metin = metin || E'\n' || $4, konu = CASE WHEN konu LIKE '%(toplu)' THEN konu ELSE konu || ' (toplu)' END WHERE kimlik = (SELECT kimlik FROM gonderim WHERE kullanici_ref = $1 AND kanal = $2 AND hedef = $3 AND durum = 'Bekliyor' AND oncelik <> 'Kritik' AND ($5::timestamptz IS NULL OR plan_zamani = $5) ORDER BY plan_zamani LIMIT 1 FOR UPDATE SKIP LOCKED) AND durum = 'Bekliyor'`, [k, kanal, hedef, m, kr?.birlestir ? null : plan])).rowCount) return;
       await kuyruk(db, b.olay, k, kanal, hedef, konu, m, b.oncelik, plan);
     };
-    // YG-519: dış kullanıcı seçtiği kanaldan alır. WhatsApp bağlanana kadar e-posta yedek kanaldır.
+    // YG-519: dış kullanıcı seçtiği kanaldan alır. BLD-K1 (CEO 22.12.2026, A): WhatsApp hattı bağlanana kadar e-posta yedek kanaldır; e-postası yoksa SMS.
     const dis = h.kullanici_grubu !== 'LGM İç Rolü';
     const ana = dis ? h.bildirim_kanali : 'E-posta';
     if (b.eposta && ana === 'E-posta' && h.e_posta) await ekle('E-posta', h.e_posta, b.baslik, metin);
     if (((b.eposta && ana === 'SMS') || b.sms) && h.cep_telefonu) await ekle('SMS', h.cep_telefonu, b.baslik, metin);
     if (b.eposta && ana === 'WhatsApp') {
-      if (h.cep_telefonu) await ekle('WhatsApp', h.cep_telefonu, b.baslik, whatsappMetni(b.baslik));
+      if (h.cep_telefonu && whatsappHatti()) await ekle('WhatsApp', h.cep_telefonu, b.baslik, whatsappMetni(b.baslik));
       else if (h.e_posta) await ekle('E-posta', h.e_posta, b.baslik, metin);
+      else if (h.cep_telefonu && !b.sms) await ekle('SMS', h.cep_telefonu, b.baslik, metin);
     }
   }
 }
@@ -403,7 +404,16 @@ async function gonderimIsle(b: Baglam, c: PoolClient, g: Record<string, any>, si
       const kimlik = await b.whatsapp.gonder(c, { telefon: g.hedef, metin: g.metin, konu: g.konu, ekler: ek, dil: dil ?? undefined, metinKimligi: g.saglayici_kimligi });
       await c.query(`UPDATE gonderim SET saglayici_kimligi = $2 WHERE kimlik = $1`, [g.kimlik, kimlik]); // YG-513: teslim raporu bu kimliğe yazılır
     }
-    else await smsIle(b, c, g); // WhatsApp sağlayıcısı bağlanmadıysa SMS (DNT-177: 300 karakter sınırı ve sağlayıcı kimliği bu yolda da); pazarlama buraya gelmez
+    else { // WhatsApp hattı bağlı değil (pazarlama buraya gelmez, DNT-177)
+      // BLD-K1 (CEO 22.12.2026, A): hesabı olan alıcıya ileti e-postayla gider; e-postası yoksa SMS (300 karakter sınırı ve sağlayıcı kimliği, DNT-177).
+      const ep = g.kullanici_ref ? (await c.query(`SELECT e_posta FROM kullanici_hesabi WHERE kimlik = $1`, [g.kullanici_ref])).rows[0]?.e_posta as string | undefined : undefined;
+      if (ep && (await c.query(`SELECT 1 FROM gonderim WHERE olay_anahtari = $1 AND kanal = 'E-posta' AND hedef = $2`, [g.olay_anahtari, ep])).rowCount) { await gonderimDurdur(c, g, 'WhatsApp hattı bağlı değil; aynı ileti e-postayla ayrıca gönderilmiştir'); return false; }
+      if (ep) {
+        await c.query(`UPDATE gonderim SET kanal = 'E-posta', hedef = $2 WHERE kimlik = $1`, [g.kimlik, ep]);
+        Object.assign(g, { kanal: 'E-posta', hedef: ep });
+        await b.eposta.gonder(ep, g.metin, undefined, g.konu);
+      } else await smsIle(b, c, g);
+    }
     await c.query(`UPDATE gonderim SET durum = 'Gönderildi', gonderim_zamani = $2, deneme = deneme + 1 WHERE kimlik = $1`, [g.kimlik, simdi]);
     await izYazC({ eylem: 'Entegrasyon Çağrısı', nesneTuru: 'Gönderim', nesneKimligi: g.kimlik, kanal: g.kanal, sonuc: 'Başarılı' }); // YG-1184; DNT-182: iz iletiyle aynı işlemde
     return true;
