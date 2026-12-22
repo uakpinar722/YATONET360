@@ -97,7 +97,9 @@ function deger(t: string, k: Kol, n: number, K: Kural): unknown {
   if (/iban/.test(ad)) return 'TR000000000000000000000000';
   if (/(^|_)ay$/.test(ad)) return `2026-${String(9 + n).padStart(2, '0')}`;
   if (/donem$|^donem/.test(ad)) return `2026-${String(9 + n).padStart(2, '0')}`;
-  if (/(_no|^no|kod)$/.test(ad)) return `DNM-${t.slice(0, 8).toUpperCase()}-${n + 1}`;
+  // EKSD-25 (CEO 22.12.2026): numara alanı okunur numara biçiminde (Deneme · yıl · sıra); tablo adı parçası (DNM-OLAY_KAY-1 gibi sistem kodu) ekrana çıkmaz.
+  if (/(_no|^no)$/.test(ad)) return `DNM-2026-${String(n + 1).padStart(4, '0')}`;
+  if (/kod$/.test(ad)) return `DNM-${t.slice(0, 8).toUpperCase()}-${n + 1}`;
   if (/(ad|adi|baslik|konu|unvan|ad_soyad)$/.test(ad)) return `Deneme ${BASLIK(t)} ${n + 1}`;
   if (/il$/.test(ad)) return ['Muğla', 'Antalya', 'İstanbul'][n % 3];
   if (/ilce$/.test(ad)) return ['Bodrum', 'Kaş', 'Tuzla'][n % 3];
