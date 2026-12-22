@@ -129,7 +129,7 @@ export function Blok({ baslik, anahtar, sade = false, children }: { baslik: stri
   const one = c.one.has(b) || c.one.has(baslik); const n = c.bekleyen[b] ?? c.bekleyen[baslik] ?? 0;
   return <details className={`katla${one ? ' asamada' : ''}${n ? ' bekleyenli' : ''}`} id={bolumKimligi(baslik)} open={one || n > 0}>
     <summary data-bolum={b}><span className="kt-ad">{baslik}</span>{one && <em className="rozet yesil">Bu Aşamada</em>}{n > 0 && <em className="rozet kirmizi">{n} Bekleyen</em>}</summary>
-    <Talimat b={b} />{govde}
+    <Talimat b={b} />{/* EKSD-29 (CEO 22.12.2026): dosya ayrıntısında blok zaten kapalı açılan kutudur; içerik ikinci kutuya alınmaz (iç içe kutu tek kata iner). */}<div className="blok-duz">{children}</div>
   </details>;
 }
 

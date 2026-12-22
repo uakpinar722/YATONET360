@@ -1657,3 +1657,5 @@ tr.ders-grup .btn2 { margin: 0; }
 .bd-govde, .parcali, .ps-etiketli { min-width: 0; }
 .pe-deger, .ps-metin, .ps-liste li { min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 640px) { .ps-etiketli, .ps-etiketli:has(.pe-simge) { flex-direction: column; flex-wrap: nowrap; align-items: stretch; } .ps-etiketli .pe-et, .ps-etiketli:has(.pe-simge) .pe-et { flex: none; } .bd-kart { grid-template-columns: minmax(0, 1fr); } .bd-simge { display: none; } .bd-alt { flex-wrap: wrap; } }
+/* EKSD-29 (CEO 22.12.2026): telefonda kart görünümlü tabloda başlıksız hücre ":" ile başlamaz; hücreler kart genişliğini aşmaz, dar sütun metni satır içinde kırılır. */
+@media (max-width: 760px) { table.kartli td:not([data-ad])::before, table.kartli td[data-ad=""]::before { content: none; } table.kartli tr, table.kartli td { box-sizing: border-box; max-width: 100%; } table.kartli td.sut-dar { white-space: normal; } }

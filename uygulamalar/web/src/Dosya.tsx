@@ -61,7 +61,7 @@ interface DosyaAyrinti extends DosyaSatir {
   talep: { talep_sahibi_adi: string; talep_sahibi_turu: string; ihbar_yetki_durumu: string; yat_mevcut_durumu: string };
   musteri_risk_olayi?: string | null; taraflar: { kimlik: string; taraf_rolu: string; kisi_adi_soyadi: string; telefon: string | null; eposta: string | null; tarama_sonucu?: string | null; baslangic_zamani?: string | null; diger_dosya?: number }[];
   sigorta: { sigortaci_adi: string | null; sigorta_hasar_dosya_no: string | null; police_no: string | null; eposta: string | null; onay_yetkilisi_eposta: string | null } | null;
-  ekip: Ekip[]; sureler: Sure[]; teklifAdimlari?: { adim: string; son: string | null; tamamlandi: string | null }[]; bekleme: Bekleme[]; konular: Konu[]; yapilacaklar: { is: string; sorumlu: string; engel?: boolean; hedef?: string | null; form?: { hedef: string; rol?: string } }[];
+  ekip: Ekip[]; sureler: Sure[]; teklifAdimlari?: { adim: string; son: string | null; tamamlandi: string | null }[]; bekleme: Bekleme[]; konular: Konu[]; yapilacaklar: { is: string; sorumlu: string; kisi?: string | null; engel?: boolean; hedef?: string | null; form?: { hedef: string; rol?: string } }[];
   gecmis: { yeni_statu: string; yeni_asama: string | null; gerekce: string; olusturma_zamani: string; yapan: string | null; sonraki_sorumlu_rol: string | null; tamamlanan_kosullar?: string[] | null; belgeler?: string[] | null }[];
 }
 const saat = (s: string) => tarihSaat(s);
@@ -401,7 +401,8 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
       <div className="ozet">
         {/* CEO 14.12.2026: dosya özeti etiket–değer satırları; durumlar rozet */}
         <div className="dosya-rozetler"><Oncelik o={d.oncelik} /><em className={`rozet ${durumRenk(d.statu)}`}>{d.statu}</em>{d.asama && <em className={`rozet ${durumRenk(d.asama)}`}>{d.asama}</em>}{d.hasar_ilerleyebilir && <em className="rozet kirmizi">Hasar İlerleyebilir</em>}{d.bireysel6502 && <em className="rozet sari">6502 Kapsamında</em>}</div>
-        {acikBekleme.map((b) => <div key={b.kimlik} className="uyari">Beklemede: {b.neden} · Hedef: {gun(b.hedef_tarih)} · {b.sorumlu}{b.sayac_durur ? ' · Süre Durdu' : ''} <button className="btn2 kucuk hayir" onClick={() => void yap(() => istek(`/beklemede/${b.kimlik}/kaldir`, {}))}>Kaldır</button></div>)}
+        {/* EKSD-29 (CEO 22.12.2026): Beklemede işaretini kaldırma ikincil bağlantıdır, onay sorar ve yalnız dosyanın Dosya Sorumlusuna veya Operasyon Müdürüne görünür (süre durduran işareti açan makamlar). */}
+        {acikBekleme.map((b) => <div key={b.kimlik} className="uyari">Beklemede: {b.neden} · Hedef: {gun(b.hedef_tarih)} · {b.sorumlu}{b.sayac_durur ? ' · Süre Durdu' : ''}{(d.yetki.dosyaSorumlusu || benimRoller.has('Operasyon Müdürü')) && <> <button type="button" className="lnk" onClick={() => { if (window.confirm(`Beklemede işareti (${b.neden}) kaldırılsın mı? Dosyanın süreleri yeniden işlemeye başlar.`)) void yap(() => istek(`/beklemede/${b.kimlik}/kaldir`, {})); }}>İşareti Kaldır</button></>}</div>)}
         <AD et="Müşteri Türü">{d.musteri_turu === 'Belirlenmedi' ? <em className="rozet kirmizi">Belirlenmedi</em> : d.musteri_turu}</AD>
         {d.yetki.musteriTuru && <MusteriTuruBelirle id={id} aciklama={d.musteri_turu_aciklama ?? null} yenile={yukle} />}
         <AD et="Dosya Niteliği">{d.dosya_niteligi}</AD>
@@ -415,11 +416,12 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
         <div className="ozet asama-blok">
           {siradaki ? <SiradakiAdim tekSatir acil={Boolean(siradaki.engel)} baslik="Sıradaki Adım" metin={`${siradaki.is.replace(/ \(Zorunlu: Kritik Öncelik\)$/, '')} · Sorumlu: ${siradaki.sorumlu}`} dugme={siradaki.form ? 'Formu Aç' : one.length ? 'Bölüme Git' : undefined} tikla={() => { if (siradaki.form) { if (siradaki.form.rol) { setRol(siradaki.form.rol); setKisi(''); } formAc(siradaki.form.hedef); } else if (one[0]) bolumAc(one[0]); }} />
             : <SiradakiAdim tekSatir bos baslik="İlk Adım" metin={one.length ? `Bu aşamada bekleyen kayıtlı iş yoktur; aşağıda "Bu Aşamada" rozetli ${one[0]} bölümünden başlayınız.` : 'Bu dosyada bekleyen kayıtlı iş yoktur; gerekli bölümü aşağıdan açınız.'} dugme={one.length ? 'Bölüme Git' : undefined} tikla={one.length ? () => bolumAc(one[0]!) : undefined} />}
-          {d.yapilacaklar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>İş</th><th className="sut-dar">Durum</th><th className="sut-dar">Sorumlu Rol</th><th className="sut-dar">Hedef</th><th className="sut-dar" /></tr></thead>
+          {d.yapilacaklar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>İş</th><th className="sut-dar">Durum</th><th className="sut-dar">Sorumlu Rol</th><th className="sut-dar">Kişi</th><th className="sut-dar">Hedef</th><th className="sut-dar" /></tr></thead>
           <tbody>{d.yapilacaklar.map((y, n) => <tr key={`${y.is}-${n}`}>
             <td data-ad="İş"><b>{y.is.replace(/ \(Zorunlu: Kritik Öncelik\)$/, '')}</b></td>
             {/* CEO 15.12.2026: ikazlar ayrı sütunda alt alta aynı hizada */}<td data-ad="Durum" className="sut-dar">{y.engel ? <em className="rozet kirmizi">İlerlemeyi Engelliyor</em> : / \(Zorunlu: Kritik Öncelik\)$/.test(y.is) ? <em className="rozet sari">Kritik Öncelikte Zorunlu</em> : '—'}</td>
             <td data-ad="Sorumlu Rol" className="sut-dar">{y.sorumlu}</td>
+            <td data-ad="Kişi" className="sut-dar">{y.kisi || '—'}</td>
             <td data-ad="Hedef" className="sut-dar">{y.hedef ? saat(y.hedef) : '—'}</td>
             <td className="sut-dar">{y.form && <button className="btn2 kucuk birincil" onClick={() => { if (y.form!.rol) { setRol(y.form!.rol); setKisi(''); } formAc(y.form!.hedef); }}>Formu Aç</button>}</td>
           </tr>)}</tbody></STablo></div>}
