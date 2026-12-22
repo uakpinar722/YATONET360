@@ -1803,7 +1803,7 @@
    {
     "kod": "A40-2",
     "ad": "Onaylar",
-    "aciklama": "Bu sayfada şikâyet itirazlarını karara bağlar, uzmanların onaya gönderdiği duyuruyu ve aylık sigorta performans raporunu onaylarsınız."
+    "aciklama": "Bu sayfada şikâyet itirazlarını karara bağlar, uzmanların onaya gönderdiği duyuruyu ve aylık sigorta performans raporunu onaylarsınız; dış kullanıcıları kapsayan duyuruyu onayınızdan sonra Genel Müdür Yardımcısı onaylar."
    },
    {
     "kod": "A40-3",
@@ -2541,7 +2541,7 @@
    {
     "kod": "A52-5",
     "ad": "İletişim",
-    "aciklama": "Bu sayfada sosyal medya bildirimlerini değerlendirir, rıza ve İYS kayıtlarını izlersiniz; duyuru taslağını Duyuru Yayımla sayfasında hazırlar ve Onaya Gönder ile Strateji ve Paydaş İlişkileri Direktörüne sunarsınız, duyuru onaydan sonra yayımlanır."
+    "aciklama": "Bu sayfada sosyal medya bildirimlerini değerlendirir, rıza ve İYS kayıtlarını izlersiniz; duyuru taslağını Duyuru Yayımla sayfasında hazırlar ve Onaya Gönder ile Strateji ve Paydaş İlişkileri Direktörüne sunarsınız, duyuru onaydan sonra yayımlanır; dış kullanıcıları kapsayan duyuru Direktörden sonra Genel Müdür Yardımcısının da onayıyla yayımlanır."
    },
    {
     "kod": "A52-6",

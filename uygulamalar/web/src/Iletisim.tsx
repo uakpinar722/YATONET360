@@ -53,9 +53,9 @@ export function Mesajlar({ lgm, yenile }: { lgm: boolean; yenile: () => void }) 
   );
 }
 
-/** YG-560, YG-561: LGM içi duyuruyu Müdür ve üstü yayımlar; dış kapsamlı duyuru bir üst kademenin onayına gider; CEO onaysızdır. SNR-K1: Uzman taslağı Direktörün onayına gönderir. */
+/** YG-560, YG-561: LGM içi duyuruyu Müdür ve üstü yayımlar; dış kapsamlı duyuru bir üst kademenin onayına gider; CEO onaysızdır. SNR-K1: Uzman taslağı Direktörün onayına gönderir. SNR-K4: Uzmanın dış duyurusu Direktörden sonra Genel Müdür Yardımcısının onayına gider. */
 export function DuyuruYayimla() {
-  const [yetki, setYetki] = useState<{ kapsamlar: string[]; onaysiz: string[]; onaylayan?: string } | null>(null); const [liste, setListe] = useState<Yayim[]>([]);
+  const [yetki, setYetki] = useState<{ kapsamlar: string[]; onaysiz: string[]; onaylayan?: string; disOnaylayan?: string } | null>(null); const [liste, setListe] = useState<Yayim[]>([]);
   const [baslik, setBaslik] = useState(''); const [govde, setGovde] = useState(''); const [kapsam, setKapsam] = useState(''); const [zorunlu, setZorunlu] = useState(false); const [bitis, setBitis] = useState('');
   const [hata, setHata] = useState(''); const [not, setNot] = useState('');
   const [dTur, setDTur] = useState('Genel'); const [dTurAciklama, setDTurAciklama] = useState(''); // YG-563
@@ -70,7 +70,7 @@ export function DuyuruYayimla() {
   const [ek, setEk] = useState<File | null>(null); // YG-560
   const [secenek, setSecenek] = useState<{ gruplar: string[]; roller: string[]; birimler: string[]; bolgeler: string[] }>({ gruplar: [], roller: [], birimler: [], bolgeler: [] });
   const yukle = () => istek<Yayim[]>('/duyuru/yayimlarim').then(setListe).catch((e) => setHata(e.message));
-  useEffect(() => { void istek<{ kapsamlar: string[]; onaysiz: string[]; onaylayan?: string; gruplar?: string[]; roller?: string[]; birimler?: string[]; bolgeler?: string[] }>('/duyuru/yetkim').then((y) => { setYetki(y); setKapsam(y.kapsamlar[0] ?? ''); setSecenek({ gruplar: y.gruplar ?? [], roller: y.roller ?? [], birimler: y.birimler ?? [], bolgeler: y.bolgeler ?? [] }); }).catch((e) => setHata(e.message)); void yukle(); }, []);
+  useEffect(() => { void istek<{ kapsamlar: string[]; onaysiz: string[]; onaylayan?: string; disOnaylayan?: string; gruplar?: string[]; roller?: string[]; birimler?: string[]; bolgeler?: string[] }>('/duyuru/yetkim').then((y) => { setYetki(y); setKapsam(y.kapsamlar[0] ?? ''); setSecenek({ gruplar: y.gruplar ?? [], roller: y.roller ?? [], birimler: y.birimler ?? [], bolgeler: y.bolgeler ?? [] }); }).catch((e) => setHata(e.message)); void yukle(); }, []);
   const gonder = async (e: FormEvent) => {
     e.preventDefault(); setHata(''); setNot('');
     try {
@@ -115,7 +115,7 @@ export function DuyuruYayimla() {
           <label htmlFor="d-k">Hedef Kitle</label>
           <select id="d-k" value={kapsam} onChange={(e) => setKapsam(e.target.value)}>{yetki.kapsamlar.map((k) => <option key={k} value={k}>{KAPSAM_AD[k]}</option>)}</select></div>
           {dTur === 'Diğer' && <><label htmlFor="d-ta">Duyuru Türü Açıklaması</label><input required id="d-ta" maxLength={120} value={dTurAciklama} onChange={(e) => setDTurAciklama(e.target.value)} placeholder="Duyurunun türünü yazınız" /></>}{/* CEO 11.12.2026 */}
-          <div className="not">{yetki.onaysiz.includes(kapsam) ? 'Bu duyuru doğrudan yayımlanır.' : yetki.onaylayan ? `Bu duyuru ${yetki.onaylayan} onayladıktan sonra yayımlanır. Onaya Gönder ile iletiniz; sonucu Duyurularım tablosunda izleyiniz.` : 'Bu duyuru bir üst kademenin onayından sonra yayımlanır.'}</div>
+          <div className="not">{yetki.onaysiz.includes(kapsam) ? 'Bu duyuru doğrudan yayımlanır.' : yetki.onaylayan ? `Bu duyuru ${(kapsam !== 'LGM' && yetki.disOnaylayan) || yetki.onaylayan} onayladıktan sonra yayımlanır. Onaya Gönder ile iletiniz; sonucu Duyurularım tablosunda izleyiniz.` : 'Bu duyuru bir üst kademenin onayından sonra yayımlanır.'}</div>
           {([['gruplar', 'Kullanıcı Grubu'], ['roller', 'Rol'], ['birimler', 'Birim'], ['bolgeler', 'Bölge (Yalnız Kuruluş Kullanıcıları)']] as const).map(([k, l]) => secenek[k].length > 0 && <div key={k}>
             <CokluSecim kimlik={`d-h-${k}`} baslik={`Hedef ${l} (Seçilmezse Tümü)`} secenekler={secenek[k]} secili={hedef[k]} degis={(l2) => setHedef({ ...hedef, [k]: l2 })} /></div>)}
           <div className="yan"><label htmlFor="d-yb">Yayın Başlangıcı (İsteğe Bağlı)</label>

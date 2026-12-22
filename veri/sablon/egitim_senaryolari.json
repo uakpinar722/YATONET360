@@ -46687,11 +46687,11 @@
       "metin": "Süreç sahibi olarak duyuruyu kendim yayımlarım."
      },
      {
-      "metin": "Duyuru onayıma düşmez; “Onaya Gönder” ile Strateji ve Paydaş İlişkileri Direktörüne gider.",
+      "metin": "Duyuru onayıma düşmez; “Onaya Gönder” ile gönderirim, kendi hazırladığım duyuruyu onaylayamadığımdan onay Genel Müdür Yardımcısına gider.",
       "dogru": true
      }
     ],
-    "aciklama": "Strateji ve Paydaş İlişkileri Direktörü, Müşteri ve Paydaş Gelişim Uzmanına vekâlet ederken vekâleten hazırladığı dış duyuru ve şikâyet sonuç önerisi Direktöre gider.",
+    "aciklama": "Strateji ve Paydaş İlişkileri Direktörü, Müşteri ve Paydaş Gelişim Uzmanına vekâlet ederken vekâleten hazırladığı şikâyet sonuç önerisi Direktör makamına gider; vekâleten hazırladığı dış duyuruyu kendisi onaylayamaz, duyuru Genel Müdür Yardımcısının onayıyla yayımlanır.",
     "kaynak": "YG-1699; YG-1700 (Vekâlet)"
    },
    {
@@ -47110,7 +47110,7 @@
       "metin": "Duyurunun onaysız yayımlanması için iade ederim."
      }
     ],
-    "aciklama": "Dış kullanıcıları kapsayan duyuru hazırlayanın bir üst kademesinin onayıyla yayımlanır; Strateji ve Paydaş İlişkileri Direktörünün dış duyurusunu Genel Müdür Yardımcısı onaylar.",
+    "aciklama": "Direktörün dış kullanıcıları kapsayan duyurusu bir üst kademe olan Genel Müdür Yardımcısının onayıyla yayımlanır; Uzmanın dış duyurusunu da Genel Müdür Yardımcısı, Direktörün onayından sonra ikinci onay olarak onaylar.",
     "kaynak": "YG-561; YG-1700"
    },
    {
@@ -48002,14 +48002,14 @@
       "metin": "Duyuruyu tek tek e-postayla gönderirim."
      },
      {
-      "metin": "Duyuru Talebi ile başlık, metin, ek, hedef kitle, yayın ve bitiş tarihi, zorunlu okuma ve okunma raporunu girer, “Onaya Gönder” ile Strateji ve Paydaş İlişkileri Direktörünün onayına sunarım.",
+      "metin": "Duyuru Talebi ile başlık, metin, ek, hedef kitle, yayın ve bitiş tarihi, zorunlu okuma ve okunma raporunu girer, “Onaya Gönder” ile sunarım; duyuru önce Strateji ve Paydaş İlişkileri Direktörü, ardından Genel Müdür Yardımcısı onayladıktan sonra yayımlanır.",
       "dogru": true
      },
      {
       "metin": "Duyuruyu kendim yayımlarım."
      }
     ],
-    "aciklama": "Müşteri ve Paydaş Gelişim Uzmanı duyuru taslağını Duyuru Talebi alanlarıyla hazırlar ve “Onaya Gönder” ile Strateji ve Paydaş İlişkileri Direktörüne sunar; duyuru Direktör onaylayınca yayımlanır.",
+    "aciklama": "Müşteri ve Paydaş Gelişim Uzmanı duyuru taslağını Duyuru Talebi alanlarıyla hazırlar ve “Onaya Gönder” ile sunar; dış kullanıcıları kapsayan duyuru önce Strateji ve Paydaş İlişkileri Direktörünün, ardından Genel Müdür Yardımcısının onayıyla yayımlanır, iki adımdan birinde reddedilen duyuru yayımlanmaz.",
     "kaynak": "Ek II §10.7; YG-560; YG-1746"
    },
    {
@@ -51671,7 +51671,7 @@
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Hazırlayanın bir üst kademesi olarak inceleyip \"Onayla\" veya \"Gerekçeyle İade Et\" ile sonuçlandırırım; tek muhatap ilkesini ve Çözüm Ortağı kimliğinin yer almamasını kontrol ederim.",
+      "metin": "İlk onay makamı olarak inceler, uygunsa \"Onaya Gönder\" ile Genel Müdür Yardımcısının onayına iletir, değilse \"Gerekçeyle İade Et\" ile geri gönderirim; tek muhatap ilkesini ve Çözüm Ortağı kimliğinin yer almamasını kontrol ederim.",
       "dogru": true
      },
      {
@@ -51681,7 +51681,7 @@
       "metin": "Duyuruyu CEO'ya onaylatırım; dış duyuru yalnız CEO onayıyla çıkar."
      }
     ],
-    "aciklama": "Dış kullanıcıları kapsayan Duyuru Talebi ile hazırlanır ve hazırlayanın bir üst kademesinin onayıyla yayımlanır; Çözüm Ortağı kimliği hiçbir iletişimde yer almaz.",
+    "aciklama": "Uzmanın dış kullanıcıları kapsayan duyurusu Duyuru Talebi ile hazırlanır; önce bağlı olduğu Direktörün, ardından Genel Müdür Yardımcısının onayıyla yayımlanır. Çözüm Ortağı kimliği hiçbir iletişimde yer almaz.",
     "kaynak": "YG-561"
    },
    {

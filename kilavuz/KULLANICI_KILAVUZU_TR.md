@@ -1133,7 +1133,7 @@ Bu sayfada acil durumları, itibar riskini, süresi yaklaşan işlerinizi, onay�
 
 ### Onaylar
 
-Bu sayfada şikâyet itirazlarını karara bağlar, uzmanların onaya gönderdiği duyuruyu ve aylık sigorta performans raporunu onaylarsınız.
+Bu sayfada şikâyet itirazlarını karara bağlar, uzmanların onaya gönderdiği duyuruyu ve aylık sigorta performans raporunu onaylarsınız; dış kullanıcıları kapsayan duyuruyu onayınızdan sonra Genel Müdür Yardımcısı onaylar.
 
 ### Ürün ve Yardım
 
@@ -1572,7 +1572,7 @@ Bu sayfada paydaş kayıtlarını, kurum kullanıcılarının hesap kurtarma kon
 
 ### İletişim
 
-Bu sayfada sosyal medya bildirimlerini değerlendirir, rıza ve İYS kayıtlarını izlersiniz; duyuru taslağını Duyuru Yayımla sayfasında hazırlar ve Onaya Gönder ile Strateji ve Paydaş İlişkileri Direktörüne sunarsınız, duyuru onaydan sonra yayımlanır.
+Bu sayfada sosyal medya bildirimlerini değerlendirir, rıza ve İYS kayıtlarını izlersiniz; duyuru taslağını Duyuru Yayımla sayfasında hazırlar ve Onaya Gönder ile Strateji ve Paydaş İlişkileri Direktörüne sunarsınız, duyuru onaydan sonra yayımlanır; dış kullanıcıları kapsayan duyuru Direktörden sonra Genel Müdür Yardımcısının da onayıyla yayımlanır.
 
 ### Sigorta ve Raporlar
 

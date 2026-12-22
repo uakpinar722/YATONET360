@@ -196,7 +196,7 @@ describe('duyuru (YG-560, YG-561)', () => {
     expect(yk.kapsamlar).toEqual(['LGM', 'Dış', 'Tümü']); expect(yk.onaysiz).toEqual([]); expect(yk.onaylayan).toBe('Ticari İşler Direktörü');
     expect((await ist('GET', '/api/duyuru/yetkim', d)).json()).toMatchObject({ onaysiz: ['LGM'], onaylayan: 'Genel Müdür Yardımcısı' });
     const gorur = async (b: string) => (await ist('GET', '/api/bugun', c)).json().duyurular.map((x: { baslik: string }) => x.baslik).includes(b);
-    for (const [kapsam, karar, sonuc] of [['LGM', 'Onayla', 'Yayında'], ['Tümü', 'Onayla', 'Yayında'], ['LGM', 'Reddet', 'Reddedildi']] as const) {
+    for (const [kapsam, karar, sonuc] of [['LGM', 'Onayla', 'Yayında'], ['LGM', 'Reddet', 'Reddedildi']] as const) { // SNR-K4: LGM içi Uzman duyurusu yalnız Direktör onayıdır
       const baslik = `Uzman Taslağı ${kapsam} ${karar}`;
       const r = await yeni(u, { baslik, kapsam });
       expect(r.json().durum, r.body).toBe('Onay Bekliyor');
@@ -209,7 +209,43 @@ describe('duyuru (YG-560, YG-561)', () => {
       expect(k.statusCode, k.body).toBe(200);
       expect((await sup.query(`SELECT durum FROM duyuru WHERE kimlik = $1`, [r.json().kimlik])).rows[0].durum).toBe(sonuc);
       expect(await gorur(baslik)).toBe(sonuc === 'Yayında');
+      expect((await sup.query(`SELECT cardinality(zincir) n FROM is_karti WHERE kimlik = $1`, [kart.kimlik])).rows[0].n).toBe(1); // tek adım
     }
+  });
+  // SNR-K4 (CEO 22.12.2026): Uzmanın dış kullanıcıları kapsayan duyurusu sırayla önce birim Direktörü, sonra Genel Müdür Yardımcısı onayından geçer.
+  it('Uzmanın dış duyurusu Direktör → Genel Müdür Yardımcısı onayıyla yayımlanır; iki adımdan birinde ret yayımlatmaz (SNR-K4)', async () => {
+    const u = await gir(DES), d = await gir(BIM), c = await gir(YAT); // dış kapsamı yat sahibi görür
+    expect((await ist('GET', '/api/duyuru/yetkim', u)).json()).toMatchObject({ onaylayan: 'Ticari İşler Direktörü', disOnaylayan: 'Ticari İşler Direktörü ve Genel Müdür Yardımcısı' });
+    expect((await ist('GET', '/api/duyuru/yetkim', d)).json()).toMatchObject({ onaylayan: 'Genel Müdür Yardımcısı', disOnaylayan: 'Genel Müdür Yardımcısı' });
+    const gmy = (await sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Genel Müdür Yardımcısı'`)).rows[0].kimlik as string;
+    const tid = (await sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Ticari İşler Direktörü'`)).rows[0].kimlik as string;
+    await sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) VALUES ($1,$2)`, [K[SIS], gmy]);
+    try {
+      const g = await gir(SIS);
+      const gorur = async (b: string) => (await ist('GET', '/api/bugun', c)).json().duyurular.map((x: { baslik: string }) => x.baslik).includes(b);
+      const durum = async (id: string) => (await sup.query(`SELECT durum FROM duyuru WHERE kimlik = $1`, [id])).rows[0].durum as string;
+      for (const [kapsam, ret] of [['Dış', null], ['Tümü', null], ['Dış', 'Direktör'], ['Tümü', 'GMY']] as const) {
+        const baslik = `Uzman Dış ${kapsam} ${ret ?? 'Onay'}`;
+        const r = await yeni(u, { baslik, kapsam }); const id = r.json().kimlik as string;
+        expect(r.json().durum, r.body).toBe('Onay Bekliyor');
+        const kart = (await sup.query(`SELECT k.kimlik, k.zincir, k.kademe FROM duyuru x JOIN is_karti k ON k.kimlik = x.is_karti_ref WHERE x.kimlik = $1`, [id])).rows[0];
+        expect(kart.zincir).toEqual([tid, gmy]); expect(kart.kademe).toBe(0); // sıralı zincir: önce Direktör, sonra GMY
+        expect((await ist('POST', `/api/is/${kart.kimlik}/karar`, g, { karar: 'Onayla' })).statusCode).not.toBe(200); // GMY sırası gelmeden onaylayamaz
+        if (ret === 'Direktör') {
+          expect((await ist('POST', `/api/is/${kart.kimlik}/karar`, d, { karar: 'Onayla' })).statusCode).toBe(400); // ara kademede son onay verilmez
+          expect((await ist('POST', `/api/is/${kart.kimlik}/karar`, d, { karar: 'Gerekçeyle İade Et', gerekce: 'Metin eksik' })).statusCode).toBe(200); // Direktör adımındaki ret
+          expect(await durum(id)).toBe('İade Edildi'); expect(await gorur(baslik)).toBe(false); continue;
+        }
+        const k1 = await ist('POST', `/api/is/${kart.kimlik}/karar`, d, { karar: 'Onaya Gönder' }); // Direktör onaylayıp Genel Müdür Yardımcısına gönderir
+        expect(k1.statusCode, k1.body).toBe(200);
+        expect(await durum(id)).toBe('Onay Bekliyor'); expect(await gorur(baslik)).toBe(false); // Direktör onayı tek başına yayımlatmaz
+        expect((await sup.query(`SELECT kademe, durum FROM is_karti WHERE kimlik = $1`, [kart.kimlik])).rows[0]).toMatchObject({ kademe: 1, durum: 'Bekliyor' });
+        const k2 = await ist('POST', `/api/is/${kart.kimlik}/karar`, g, ret === 'GMY' ? { karar: 'Reddet', gerekce: 'Uygun değil' } : { karar: 'Onayla' });
+        expect(k2.statusCode, k2.body).toBe(200);
+        expect(await durum(id)).toBe(ret === 'GMY' ? 'Reddedildi' : 'Yayında');
+        expect(await gorur(baslik)).toBe(ret !== 'GMY');
+      }
+    } finally { await sup.query(`DELETE FROM rol_atamasi WHERE kullanici_ref = $1 AND rol_ref = $2`, [K[SIS], gmy]); }
   });
   it('dış kapsamlı duyuru üst kademe onayına gider, onaylanmadan görünmez', async () => {
     const b = await gir(BIM);

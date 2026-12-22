@@ -1133,7 +1133,7 @@ On this page you see at a glance emergencies, reputational risk, your work with 
 
 ### Approvals
 
-On this page you decide complaint objections and approve announcements sent for approval by the specialists and the monthly insurance performance report.
+On this page you decide complaint objections and approve announcements sent for approval by the specialists and the monthly insurance performance report; an announcement that covers external users is then approved by the Deputy General Manager.
 
 ### Product and Help
 
@@ -1572,7 +1572,7 @@ On this page you handle stakeholder records, the account recovery check for orga
 
 ### Contact
 
-On this page you assess social media notifications and monitor consent and IYS records; you prepare an announcement draft on the Publish Announcement page and submit it with Submit for Approval to the Strategy and Stakeholder Relations Director; the announcement is published after approval.
+On this page you assess social media notifications and monitor consent and IYS records; you prepare an announcement draft on the Publish Announcement page and submit it with Submit for Approval to the Strategy and Stakeholder Relations Director; the announcement is published after approval, and an announcement that covers external users is published after the Director and then the Deputy General Manager approve it.
 
 ### Insurance and Reports
 

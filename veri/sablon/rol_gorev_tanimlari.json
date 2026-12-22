@@ -890,6 +890,10 @@
 },
 {
 "t": "m",
+"m": "Uzmanın hazırladığı ve dış kullanıcıları kapsayan duyuruda, bağlı olduğu Direktörün onayından sonra ikinci onay."
+},
+{
+"t": "m",
 "m": "Ticari vekil olarak limit içinde temsil."
 },
 {
@@ -4470,7 +4474,7 @@
 },
 {
 "t": "m",
-"m": "Müşteri ve Paydaş Gelişim Uzmanının hazırladığı, LGM personeli dışındaki kullanıcıları kapsayan Duyuru Talebi ile hazırlayanın bir üst kademesi olarak onaylar."
+"m": "Müşteri ve Paydaş Gelişim Uzmanının Duyuru Talebi ile hazırladığı, LGM personeli dışındaki kullanıcıları kapsayan duyuruyu ilk onay makamı olarak inceler; uygunsa “Onaya Gönder” ile Genel Müdür Yardımcısının onayına iletir, değilse gerekçeyle iade eder."
 },
 {
 "t": "m",
@@ -4682,7 +4686,7 @@
 },
 {
 "t": "m",
-"m": "Kurumsal iletişim içeriği onayı (dış kullanıcıya duyuruda hazırlayanın bir üst kademesi olarak)."
+"m": "Kurumsal iletişim içeriği onayı (Uzmanın dış kullanıcıya duyurusunda ilk onay; ikinci onay Genel Müdür Yardımcısınındır)."
 },
 {
 "t": "m",
@@ -4856,7 +4860,7 @@
 },
 {
 "t": "m",
-"m": "Müşteri ve paydaş ilişkilerini, Duyurular modülünü, CRM paydaş kayıtlarını, rıza ve ticari ileti (İYS) kayıtlarını, müşteri geri bildirimini ve şikâyetlerin kaydı, ilk teyidi, ara bilgilendirmesi ve sonuç hazırlığını yürütür; şikâyet sonucunu ve dış duyuruyu Strateji ve Paydaş İlişkileri Direktörünün onayına sunar. Sosyal Medya Kutusunun haftalık taramasını yürütür; olumsuz yorumda anlık bilgi alır, 2 saat içinde iç değerlendirmeyi yapar; yanıtı sözcü onaylı Sosyal Medya Yanıt Şablonuyla verir, şikâyetse SKnn kaydının açıldığını ve yanıtla doğan personel görevinin atandığını izler."
+"m": "Müşteri ve paydaş ilişkilerini, Duyurular modülünü, CRM paydaş kayıtlarını, rıza ve ticari ileti (İYS) kayıtlarını, müşteri geri bildirimini ve şikâyetlerin kaydı, ilk teyidi, ara bilgilendirmesi ve sonuç hazırlığını yürütür; şikâyet sonucunu Strateji ve Paydaş İlişkileri Direktörünün, dış duyuruyu önce Strateji ve Paydaş İlişkileri Direktörünün, ardından Genel Müdür Yardımcısının onayına sunar. Sosyal Medya Kutusunun haftalık taramasını yürütür; olumsuz yorumda anlık bilgi alır, 2 saat içinde iç değerlendirmeyi yapar; yanıtı sözcü onaylı Sosyal Medya Yanıt Şablonuyla verir, şikâyetse SKnn kaydının açıldığını ve yanıtla doğan personel görevinin atandığını izler."
 },
 {
 "t": "b",
@@ -4868,7 +4872,7 @@
 },
 {
 "t": "m",
-"m": "Duyurular modülünün süreç sahibidir; Duyuru Talebi ile başlık, metin, ek, hedef kitle, yayın ve bitiş tarihi, zorunlu okuma ve okunma raporuyla hazırlar; LGM personeli dışındaki kullanıcıları (Çözüm Ortakları, tedarikçiler, sigorta şirketleri, yat sahipleri) kapsayan duyuruları Strateji ve Paydaş İlişkileri Direktörünün onayına sunar."
+"m": "Duyurular modülünün süreç sahibidir; Duyuru Talebi ile başlık, metin, ek, hedef kitle, yayın ve bitiş tarihi, zorunlu okuma ve okunma raporuyla hazırlar; LGM personeli dışındaki kullanıcıları (Çözüm Ortakları, tedarikçiler, sigorta şirketleri, yat sahipleri) kapsayan duyuruları “Onaya Gönder” ile önce Strateji ve Paydaş İlişkileri Direktörünün, ardından Genel Müdür Yardımcısının onayına sunar; LGM içi duyuru yalnız Direktör onayıyla yayımlanır."
 },
 {
 "t": "m",
@@ -5080,7 +5084,7 @@
 },
 {
 "t": "m",
-"m": "Kendi hazırladığı dış duyuruyu onaylayamaz; dış duyuru Strateji ve Paydaş İlişkileri Direktörünün onayıyla yayımlanır."
+"m": "Kendi hazırladığı dış duyuruyu onaylayamaz; dış duyuru önce Strateji ve Paydaş İlişkileri Direktörünün, ardından Genel Müdür Yardımcısının onayıyla yayımlanır."
 },
 {
 "t": "m",

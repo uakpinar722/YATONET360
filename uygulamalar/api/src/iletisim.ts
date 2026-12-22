@@ -27,11 +27,22 @@ kapanisKaydet('Duyuru Yayımı', async (c, k, karar) => {
   if (d) await c.query(`UPDATE duyuru SET durum = $2, yayim_zamani = CASE WHEN $2 = 'Yayında' THEN now() ELSE yayim_zamani END WHERE kimlik = $1`, [k.nesne_kimligi, d]);
 });
 
+/**
+ * SNR-K4 (CEO 22.12.2026): duyurunun onay zinciri. İlk makam hazırlayanın onay makamıdır; Uzmanın dış kullanıcıları kapsayan duyurusunda
+ * ardından Genel Müdür Yardımcısı onaylar (sıralı iki adım). LGM içi Uzman duyurusu ve Müdür ve üstünün dış duyurusu tek adımdır.
+ */
+async function duyuruZinciri(db: Parameters<typeof onayMakami>[0], hazirlayanRol: string, uzman: boolean, kapsam: string): Promise<string[]> {
+  const z = [await onayMakami(db, hazirlayanRol)];
+  if (uzman && kapsam !== 'LGM') { const g = await rolId(db, 'Genel Müdür Yardımcısı'); if (g && !z.includes(g)) z.push(g); }
+  return z;
+}
+
 export function iletisimYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
 
   // YG-560, YG-561: LGM içi duyuruyu Müdür ve üstü doğrudan yayımlar; dış kapsamda bir üst kademe onaylar; CEO onaysızdır.
   // SNR-K1 (CEO 21.12.2026, R01 dersleri): Uzman duyuru taslağını hazırlayıp onaya gönderir; her kapsamda bağlı olduğu Direktör onaylayınca yayımlanır.
+  // SNR-K4 (CEO 22.12.2026): Uzmanın dış kullanıcıları kapsayan (Dış, Tümü) duyurusu sırayla iki onaydan geçer: önce birim Direktörü, sonra Genel Müdür Yardımcısı. LGM içi Uzman duyurusu yalnız Direktör onayıdır.
   // YG-1413, YG-1141: güncelleme sürüm kaydıyla birlikte sürüm notu olarak Duyuru'da yayımlanır (tüm kullanıcılar); acil platform değişikliği sonradan BT ve Firma Yönetimi Direktörü onayına sunulur.
   s.post('/surum-notu', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { surum?: string; notlar?: string; acil?: boolean; bilet?: string };
@@ -84,7 +95,8 @@ export function iletisimYollari(s: FastifyInstance, b: Baglam) {
         [baslik.trim(), govde?.trim() || null, Boolean(zorunlu), kapsam, o.kullanici, bitis || null, dogrudan ? 'Yayında' : 'Onay Bekliyor', tur ?? 'Genel', liste(hedefGruplar), hRol, liste(hedefBirimler), yayinBaslangic || null, baslikEn?.trim() || null, govdeEn?.trim() || null, ekBelge && /^[0-9a-f-]{36}$/.test(ekBelge) ? ekBelge : null, liste(hedefBolgeler), tur === 'Diğer' ? turAciklamasi : null]); // YG-560
       const id = rows[0].kimlik as string;
       if (!dogrudan) {
-        const kart = await kartAc(c, { tur: 'Duyuru Yayımı', baslik: `${kapsam === 'LGM' ? 'Duyuru Onayı' : 'Dış Duyuru Onayı'} · ${baslik.trim()}`, ozet: govde?.trim() || undefined, hazirlayan: o.kullanici, zincir: [await onayMakami(c, hazirlayan.kimlik)], nesneTuru: 'duyuru', nesneKimligi: id });
+        const zincir = await duyuruZinciri(c, hazirlayan.kimlik, Boolean(uzman), kapsam);
+        const kart = await kartAc(c, { tur: 'Duyuru Yayımı', baslik: `${kapsam === 'LGM' ? 'Duyuru Onayı' : 'Dış Duyuru Onayı'} · ${baslik.trim()}`, ozet: govde?.trim() || undefined, hazirlayan: o.kullanici, zincir, nesneTuru: 'duyuru', nesneKimligi: id });
         await c.query(`UPDATE duyuru SET is_karti_ref = $2 WHERE kimlik = $1`, [id, kart]);
       }
       { const sahip = kapsam === 'LGM' ? 'İnsan Kaynakları Uzmanı' : 'Müşteri ve Paydaş Gelişim Uzmanı'; const sr = (await c.query(`SELECT kimlik FROM rol WHERE rol_adi = $1`, [sahip])).rows[0]?.kimlik; // YG-562
@@ -116,8 +128,10 @@ export function iletisimYollari(s: FastifyInstance, b: Baglam) {
     if (roller.some((r) => r.rol_adi === 'CEO')) return { kapsamlar: KAPSAM, onaysiz: KAPSAM, ...secenek };
     // SNR-K1: onaya giden duyurunun onay makamı ekranda adıyla yazılır (Uzman → bağlı Direktör; Direktör → Genel Müdür Yardımcısı).
     const makamAdi = async (rol: string) => (await b.db.query(`SELECT rol_adi FROM rol WHERE kimlik = $1`, [await onayMakami(b.db, rol)])).rows[0]?.rol_adi as string;
-    if (ust) return { kapsamlar: KAPSAM, onaysiz: ['LGM'], onaylayan: await makamAdi(ust.kimlik), ...secenek };
-    if (uzman) return { kapsamlar: KAPSAM, onaysiz: [], onaylayan: await makamAdi(uzman.kimlik), ...secenek };
+    // SNR-K4: dış kapsamın onaylayanları ayrıca döner (Uzman: Direktör ve Genel Müdür Yardımcısı).
+    const adlar = async (rol: string, uz: boolean) => (await b.db.query(`SELECT r.rol_adi FROM unnest($1::text[]) WITH ORDINALITY u(k, n) JOIN rol r ON r.kimlik = u.k ORDER BY u.n`, [await duyuruZinciri(b.db, rol, uz, 'Dış')])).rows.map((r) => r.rol_adi as string);
+    if (ust) return { kapsamlar: KAPSAM, onaysiz: ['LGM'], onaylayan: await makamAdi(ust.kimlik), disOnaylayan: await makamAdi(ust.kimlik), ...secenek };
+    if (uzman) return { kapsamlar: KAPSAM, onaysiz: [], onaylayan: await makamAdi(uzman.kimlik), disOnaylayan: (await adlar(uzman.kimlik, true)).join(' ve '), ...secenek };
     return { kapsamlar: [], onaysiz: [] };
   });
 
