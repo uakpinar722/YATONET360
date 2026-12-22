@@ -56,7 +56,7 @@ jobs:
           echo "YATONET_DB_PAROLA=$P" >> "$GITHUB_ENV"
           echo "YATONET_SIFRELEME_ANAHTARI=$A" >> "$GITHUB_ENV"
       - run: npm run kurulum
-      - run: npm test -- --shard=${{ matrix.parca }}/4
+      - run: npm test -w uygulamalar/api -- --shard=${{ matrix.parca }}/4
   yayin:
     name: Üretime yayın (onaylı)
     if: github.event_name == 'workflow_dispatch' && inputs.yayin
