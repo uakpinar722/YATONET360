@@ -47,7 +47,7 @@ export function brokerYollari(s: FastifyInstance, b: Baglam) {
     const k = (await b.db.query(`SELECT t.dosya_ref, d.dosya_no, d.dosya_sorumlusu_ref, y.kimlik yetki FROM dosya_tarafi t JOIN dosya d ON d.kimlik = t.dosya_ref ${SON_YETKI} WHERE t.kimlik = $1 AND t.kullanici_ref = $2 AND t.aktif`, [id, o.kullanici])).rows[0]; if (!k) return yok(y);
     if (k.yetki) return y.code(409).send({ hata: 'Bu dosyada yetki kaydınız bulunmaktadır; yenilenmiş belgeyi Yenilenmiş Belgeyi Yükle ile ekleyiniz.' });
     if (!g.belge || !UUID.test(g.belge) || !(await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND bag_turu = 'Dosya' AND bag_kimligi = $2`, [g.belge, k.dosya_ref])).rowCount) return y.code(400).send({ hata: 'Yetki belgesini dosyaya yükleyip seçiniz.' });
-    if (g.bitis && !/^d{4}-d{2}-d{2}$/.test(g.bitis)) return y.code(400).send({ hata: 'Bitiş tarihini kontrol ediniz.' });
+    if (g.bitis && !/^\d{4}-\d{2}-\d{2}$/.test(g.bitis)) return y.code(400).send({ hata: 'Bitiş tarihini kontrol ediniz.' });
     if ((await b.db.query(`SELECT 1 FROM is_karti WHERE tur = 'Yetki Belgesi Kontrolü' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id])).rowCount) return y.code(409).send({ hata: 'Yetki belgeniz kontrol ediliyor; sonuç size bildirilir.' });
     // Dosya Sorumlusu atanmamışsa görev Operasyon Müdürü rolüne düşer; belge sahipsiz kalmaz.
     const sahip = k.dosya_sorumlusu_ref ? { sahipKullanici: k.dosya_sorumlusu_ref as string } : { sahipRol: (await b.db.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Operasyon Müdürü'`)).rows[0]?.kimlik as string };
