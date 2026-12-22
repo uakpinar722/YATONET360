@@ -124,11 +124,11 @@ Bu sayfada en üstteki Sıradaki Adım kartında sizden beklenen işi, ardından
 
 ### Dosya Özeti
 
-Bu sayfada dosyanızın ilerlemesini, paylaşılan fotoğrafları ve dosya belgelerini görür, Dosya Sorumlunuza mesaj gönderirsiniz. Kurtarma, çekme veya dalış operasyonu tamamlandığında Operasyon Sonuç Bilgilendirmesi de dosya belgelerinizde yer alır ve e-postanıza gönderilir.
+Bu sayfada dosyanızın ilerlemesini, paylaşılan fotoğrafları ve dosya belgelerini görür, Dosya Sorumlunuza mesaj gönderirsiniz. Kurtarma, çekme veya dalış operasyonu tamamlandığında Operasyon Sonuç Bilgilendirmesi de dosya belgelerinizde yer alır ve e-postanıza gönderilir. Fiyat teklifi, proforma ve Operasyon Sonuç Bilgilendirmesi gibi müşteri belgelerini yalnız Yat Sahibi ve Yetkili Temsilci görür; Kaptan, İşletmeci ve Yat Yönetim Şirketi bu belgeleri görmez ve indiremez.
 
 ### Belgelerim
 
-Bu sayfada dosyalarınızın yürürlükteki belgelerini (teklif, sözleşme, teslim belgesi, fatura ve garanti belgesi) görüntüler ve indirirsiniz; garanti talebini tamamlanan dosyanın ayrıntısından iletirsiniz.
+Bu sayfada dosyalarınızın yürürlükteki belgelerini (teklif, sözleşme, teslim belgesi, fatura ve garanti belgesi) görüntüler ve indirirsiniz; garanti talebini tamamlanan dosyanın ayrıntısından iletirsiniz. Teklif, proforma ve Operasyon Sonuç Bilgilendirmesi gibi müşteri belgeleri yalnız Yat Sahibi ve Yetkili Temsilciye görünür.
 
 ### Profil
 

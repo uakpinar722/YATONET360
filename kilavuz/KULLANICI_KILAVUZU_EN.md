@@ -124,11 +124,11 @@ On this page the Next Step card at the top shows what is expected from you, foll
 
 ### File Summary
 
-On this page you see your file's progress, shared photos and file documents, and send messages to your File Manager. When a salvage, towage or diving operation is completed, the Operation Outcome Notice is also added to your file documents and sent to your e-mail.
+On this page you see your file's progress, shared photos and file documents, and send messages to your File Manager. When a salvage, towage or diving operation is completed, the Operation Outcome Notice is also added to your file documents and sent to your e-mail. Customer documents such as the price quotation, the proforma and the Operation Outcome Notice are visible only to the Yacht Owner and the Authorised Representative; the Captain, the Operator and the Yacht Management Company cannot see or download them.
 
 ### My Documents
 
-On this page you view and download the current documents of your files (quotation, contract, delivery document, invoice and warranty certificate); you send a warranty request from the details of the completed file.
+On this page you view and download the current documents of your files (quotation, contract, delivery document, invoice and warranty certificate); you send a warranty request from the details of the completed file. Customer documents such as the quotation, the proforma and the Operation Outcome Notice are shown only to the Yacht Owner and the Authorised Representative.
 
 ### Profile
 
