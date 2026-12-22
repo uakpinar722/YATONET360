@@ -28,6 +28,9 @@ export const PARCA = 4 * 1024 * 1024;
  * ve kendi grubuna kapalı türleri göremez (kendi yüklediği hariç): firma, tedarikçi ve tesis müşteri/fiyat belgelerini; müşteri ve sigorta iş emrini görmez.
  */
 const MUSTERI_BELGESI = ['Fiyat Teklifi', 'Teknik Rapor', 'Onay Belgesi', 'Sigorta Onay Belgesi', 'Proforma', 'Ödeme Talebi', 'Ödeme Sorumluluğu', 'Mutabakat Raporu', 'Ön Bilgilendirme Formu', 'Operasyon Sonuç Bilgilendirmesi'];
+/** DNT-Ö8 (CEO 22.12.2026): müşteri belgeleri (fiyat, ödeme, müşteri onayı, yat sahibi nüshası); portalda yalnız Yat Sahibi ve Yetkili Temsilci görür,
+ *  Kaptan, İşletmeci ve Yat Yönetim Şirketi görmez. Teknik Rapor operasyonel belgedir, bu sınıfta değildir. */
+export const YAT_SAHIBI_BELGESI = MUSTERI_BELGESI.filter((t) => t !== 'Teknik Rapor');
 /** YG-2086 KLN-2: yat sahibi nüshası hizmet sağlayıcıya ve sigorta şirketine (KLN2-S3) kapalıdır. */
 const YAT_SAHIBI_NUSHASI = ['Operasyon Sonuç Bilgilendirmesi'];
 /** KLN2-K1 (CEO 21.12.2026): sağlayıcı nüshası (sağlayıcı adı ve satır 22 masrafları) yat sahibine/müşteriye kapalıdır; yat sahibi yalnız kendi nüshasını görür. */

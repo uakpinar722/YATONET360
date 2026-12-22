@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import { randomInt } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import { KURAL } from './ayarlar.js';
-import { belgeBagiKaydet, disTurEngeli } from './belge.js';
+import { belgeBagiKaydet, disTurEngeli, YAT_SAHIBI_BELGESI } from './belge.js';
 import { izYaz } from './denetim.js';
 import { acilisKancasi, dosyaErisimi, kapiKaydet } from './dosya.js';
 import { dilKod, ihbarAlindiGonder, ihbarKaydet, rolId, yatTarafinaYaz } from './ihbar.js';
@@ -26,12 +26,17 @@ type Db = Pool | PoolClient;
 export const GRUP_YAT = 'Bireysel Müşteri (Yat Sahibi/Yetkilisi)';
 const MUSTERI_GRUPLARI = [GRUP_YAT, 'Kurumsal Müşteri'];
 const benimDosyalarim = `EXISTS (SELECT 1 FROM dosya_tarafi t WHERE t.dosya_ref = d.kimlik AND t.kullanici_ref = $1 AND t.aktif AND t.taraf_rolu IN ('Yat Sahibi', 'Yetkili Temsilci', 'Kaptan', 'İşletmeci', 'Yat Yönetim Şirketi')) OR EXISTS (SELECT 1 FROM kurumsal_kullanici u JOIN kurumsal_kurum c ON c.kimlik = u.kurum_ref JOIN yat ky ON ky.yat_sahibi_ref = c.taraf_ref WHERE u.kullanici_ref = $1 AND ky.kimlik = d.yat_ref)`;
+/** DNT-Ö8 (CEO 22.12.2026): kullanıcı belgenin dosyasında Yat Sahibi veya Yetkili Temsilci mi (kurumsal müşteride yatın sahibi kurumun kullanıcısı); d dosya, $1 kullanıcı. */
+const musteriTarafim = `(EXISTS (SELECT 1 FROM dosya_tarafi t WHERE t.dosya_ref = d.kimlik AND t.kullanici_ref = $1 AND t.aktif AND t.taraf_rolu IN ('Yat Sahibi', 'Yetkili Temsilci')) OR EXISTS (SELECT 1 FROM kurumsal_kullanici u JOIN kurumsal_kurum c ON c.kimlik = u.kurum_ref JOIN yat ky ON ky.yat_sahibi_ref = c.taraf_ref WHERE u.kullanici_ref = $1 AND ky.kimlik = d.yat_ref))`;
 // DNT-39: dış kullanıcıya belge ekranıyla aynı kural (belge.ts disTurEngeli): Kurumsal sınıf, gruba kapalı türler (iş emri, uyuşmazlık paketi), hassas ve imha edilmiş belgeler listelenmez.
-const disaAcik = <T extends { belge_turu: string; bilgi_sinifi: string; olusturan_ref: string | null }>(grup: string, k: string, l: T[]) => l.filter((e) => e.olusturan_ref === k || !disTurEngeli(grup, e)).map(({ belge_turu: _t, bilgi_sinifi: _s, olusturan_ref: _o, ...x }) => x);
+// DNT-Ö8: müşteri belgeleri (YAT_SAHIBI_BELGESI) yalnız Yat Sahibi ve Yetkili Temsilciye; her sorgu musteri_tarafi sütununu vermek zorundadır (liste ve indirme aynı süzgeç).
+const disaAcik = <T extends { belge_turu: string; bilgi_sinifi: string; olusturan_ref: string | null; musteri_tarafi: boolean }>(grup: string, k: string, l: T[]) => l
+  .filter((e) => (e.olusturan_ref === k || !disTurEngeli(grup, e)) && (e.musteri_tarafi || !YAT_SAHIBI_BELGESI.includes(e.belge_turu)))
+  .map(({ belge_turu: _t, bilgi_sinifi: _s, olusturan_ref: _o, musteri_tarafi: _m, ...x }) => x);
 const BELGE_KOSUL = `e.bag_turu = 'Dosya' AND s.durum = 'Yürürlükte' AND e.bilgi_sinifi <> 'Kritik' AND e.imha_zamani IS NULL AND NOT coalesce(e.hassas_icerik, false)`;
 /** KLN2 (CEO 21.12.2026): portalda listelenen belge indirilebilir ve ön izlenebilir; Belgelerim (birleştirilmemiş dosyalar) ile Dosya Özeti (müşteri grupları) listeleriyle aynı sorgu ve süzgeç. */
 export async function portalBelgesiAcik(db: Db, kullanici: string, grup: string, belge: string): Promise<boolean> {
-  const l = (await db.query(`SELECT e.belge_turu, e.bilgi_sinifi, e.olusturan_ref, d.birlestirilen_ana_dosya_ref IS NULL AS ana FROM belge e JOIN belge_surum s ON s.belge_ref = e.kimlik JOIN dosya d ON d.kimlik::text = e.bag_kimligi WHERE e.kimlik::text = $2 AND ${BELGE_KOSUL} AND (${benimDosyalarim})`, [kullanici, belge])).rows as { belge_turu: string; bilgi_sinifi: string; olusturan_ref: string | null; ana: boolean }[];
+  const l = (await db.query(`SELECT e.belge_turu, e.bilgi_sinifi, e.olusturan_ref, ${musteriTarafim} AS musteri_tarafi, d.birlestirilen_ana_dosya_ref IS NULL AS ana FROM belge e JOIN belge_surum s ON s.belge_ref = e.kimlik JOIN dosya d ON d.kimlik::text = e.bag_kimligi WHERE e.kimlik::text = $2 AND ${BELGE_KOSUL} AND (${benimDosyalarim})`, [kullanici, belge])).rows as { belge_turu: string; bilgi_sinifi: string; olusturan_ref: string | null; musteri_tarafi: boolean; ana: boolean }[];
   return disaAcik(grup, kullanici, l.filter((x) => x.ana || MUSTERI_GRUPLARI.includes(grup))).length > 0;
 }
 
@@ -313,20 +318,22 @@ export function portalYollari(s: FastifyInstance, b: Baglam) {
     return y.header('content-type', 'application/pdf').header('content-disposition', `attachment; filename="${r.dosyaAdi}"`).header('x-content-type-options', 'nosniff').send(r.pdf);
   });
   // YG-1566, YG-1565: Belgelerim; kullanıcının (yetkilide yetki kapsamındaki) dosyalarının yürürlükteki belgeleri, Kritik sınıf hariç.
-  s.get('/portal/belgelerim', oturumlu, async (i) => disaAcik(i.oturum!.grup, i.oturum!.kullanici, (await b.db.query(`SELECT e.kimlik, e.ad, s.surum_no, d.dosya_no, y.yat_adi, e.olusturma_zamani, e.belge_turu, e.bilgi_sinifi, e.olusturan_ref FROM belge e JOIN belge_surum s ON s.belge_ref = e.kimlik JOIN dosya d ON d.kimlik::text = e.bag_kimligi JOIN yat y ON y.kimlik = d.yat_ref
+  s.get('/portal/belgelerim', oturumlu, async (i) => disaAcik(i.oturum!.grup, i.oturum!.kullanici, (await b.db.query(`SELECT e.kimlik, e.ad, s.surum_no, d.dosya_no, y.yat_adi, e.olusturma_zamani, e.belge_turu, e.bilgi_sinifi, e.olusturan_ref, ${musteriTarafim} AS musteri_tarafi FROM belge e JOIN belge_surum s ON s.belge_ref = e.kimlik JOIN dosya d ON d.kimlik::text = e.bag_kimligi JOIN yat y ON y.kimlik = d.yat_ref
       WHERE ${BELGE_KOSUL} AND d.birlestirilen_ana_dosya_ref IS NULL AND (${benimDosyalarim}) ORDER BY e.olusturma_zamani DESC LIMIT 200`, [i.oturum!.kullanici])).rows));
   s.get('/portal/dosya/:id', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const red = musteri(o.grup, y); if (red) return red;
     if (!UUID.test(id)) return y.code(404).send({ hata: 'Dosya bulunamadı; dosya bilgisini kontrol etmenizi rica ederiz.' });
     const d = (await b.db.query(`SELECT d.kimlik, d.dosya_no, d.statu, d.asama, d.ilerleme_yuzdesi, d.acilis_tarihi, d.tahmini_teslim_tarihi::text, y.yat_adi, h.ad_soyad AS dosya_sorumlusu FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref LEFT JOIN kullanici_hesabi h ON h.kimlik = d.dosya_sorumlusu_ref WHERE d.kimlik = $2 AND (${benimDosyalarim})`, [o.kullanici, id])).rows[0];
     if (!d) return y.code(404).send({ hata: 'Dosya bulunamadı; dosya bilgisini kontrol etmenizi rica ederiz.' });
-    const belgeler = disaAcik(o.grup, o.kullanici, (await b.db.query(`SELECT e.kimlik, e.ad, s.surum_no, e.belge_turu, e.bilgi_sinifi, e.olusturan_ref FROM belge e JOIN belge_surum s ON s.belge_ref = e.kimlik WHERE ${BELGE_KOSUL} AND e.bag_kimligi = $1 ORDER BY e.olusturma_zamani DESC`, [id])).rows); // DNT-39
+    const belgeler = disaAcik(o.grup, o.kullanici, (await b.db.query(`SELECT e.kimlik, e.ad, s.surum_no, e.belge_turu, e.bilgi_sinifi, e.olusturan_ref, ${musteriTarafim} AS musteri_tarafi FROM belge e JOIN belge_surum s ON s.belge_ref = e.kimlik JOIN dosya d ON d.kimlik::text = e.bag_kimligi WHERE ${BELGE_KOSUL} AND e.bag_kimligi = $2 ORDER BY e.olusturma_zamani DESC`, [o.kullanici, id])).rows); // DNT-39, DNT-Ö8
+    // DNT-Ö8: teklif ve fatura kayıtları da müşteri belgesidir; Kaptan, İşletmeci ve Yat Yönetim Şirketi görmez.
+    const musteriTarafi = Boolean((await b.db.query(`SELECT ${musteriTarafim} AS m FROM dosya d WHERE d.kimlik = $2`, [o.kullanici, id])).rows[0]?.m);
     const kurtarma = (await b.db.query(`SELECT k.hizmet_turu, k.baslama_zamani, CASE WHEN k.saglayici_aciklama_onayi THEN u.ticari_unvan END AS saglayici FROM kurtarma_operasyonu k JOIN kurulus u ON u.kimlik = k.saglayici_ref WHERE k.dosya_ref = $1`, [d.kimlik])).rows; // YG-486
     // YG-206: teklif yat sahibinden saklanmaz, salt okunur; firma ve maliyet bilgisi yoktur.
-    const teklifler = (await b.db.query(`SELECT f.kimlik, f.teklif_no, f.surum_no, f.teklif_turu, f.teklif_muhatabi, f.statu, f.karar, f.genel_toplam_eur, f.bildirilen_sure_gun FROM fiyat_teklifi f WHERE f.dosya_ref = $1 AND f.statu IN ('Gönderildi', 'Karar') ORDER BY f.olusturma_zamani`, [d.kimlik])).rows;
+    const teklifler = (await b.db.query(`SELECT f.kimlik, f.teklif_no, f.surum_no, f.teklif_turu, f.teklif_muhatabi, f.statu, f.karar, f.genel_toplam_eur, f.bildirilen_sure_gun FROM fiyat_teklifi f WHERE f.dosya_ref = $1 AND f.statu IN ('Gönderildi', 'Karar') AND $2 ORDER BY f.olusturma_zamani`, [d.kimlik, musteriTarafi])).rows;
     const kalemler = (await b.db.query(`SELECT teklif_ref, sira_no, aciklama, miktar, birim, tutar_eur, onay_durumu FROM fiyat_teklifi_kalemi WHERE teklif_ref = ANY($1::uuid[]) ORDER BY sira_no`, [teklifler.map((x) => x.kimlik)])).rows;
     // YG-458: fatura bilgisi; belgeyi muhasebe iletir, burada yalnız kayıt görünür.
-    const faturalar = (await b.db.query(`SELECT kimlik, fatura_no, fatura_tarihi::text, toplam_eur, toplam_tl, durum FROM musteri_faturasi WHERE dosya_ref = $1 AND fatura_no IS NOT NULL AND muhatap <> 'Sigorta Şirketi' ORDER BY fatura_tarihi`, [d.kimlik])).rows;
+    const faturalar = (await b.db.query(`SELECT kimlik, fatura_no, fatura_tarihi::text, toplam_eur, toplam_tl, durum FROM musteri_faturasi WHERE dosya_ref = $1 AND fatura_no IS NOT NULL AND muhatap <> 'Sigorta Şirketi' AND $2 ORDER BY fatura_tarihi`, [d.kimlik, musteriTarafi])).rows;
     const teslim = (await b.db.query(`SELECT teslime_hazir_zamani, teslim_son_tarihi::text, GREATEST(teslim_son_tarihi - current_date, 0) AS kalan_gun FROM dosya WHERE kimlik = $1`, [d.kimlik])).rows[0]; // YG-481
     // YG-1450: düğme yalnız süresi içinde ve bireysel kayıtta görünür.
     const cayma = Boolean((await b.db.query(`SELECT 1 FROM on_bilgilendirme_cayma_kaydi WHERE dosya_ref = $1 AND cayma_zamani IS NULL AND cayma_bitis > now() LIMIT 1`, [id])).rowCount);

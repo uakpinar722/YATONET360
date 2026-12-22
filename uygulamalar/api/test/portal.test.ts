@@ -303,6 +303,33 @@ describe('portal görünürlüğü (YG-459, YG-1565)', () => {
     expect((await ist('GET', `/api/onay/${o.json().belirtec}`)).json().baslik).toBe('Mülkiyet ve Takyidat Beyanı');
     expect((await ist('POST', `/api/portal/onay/${ana.onaylar[0].kimlik}/ac`, b.c, {})).statusCode).toBe(404);
   });
+  // DNT-Ö8 (CEO 22.12.2026): Kaptan, İşletmeci ve Yat Yönetim Şirketi müşteri belgelerini (Fiyat Teklifi, Proforma, Operasyon Sonuç Bilgilendirmesi
+  // ve aynı sınıftaki ticari belgeler) görmez ve indiremez; yalnız Yat Sahibi ve Yetkili Temsilci görür. Liste ve indirme aynı kuraldan.
+  it('DNT-Ö8: Kaptan, İşletmeci ve Yat Yönetim Şirketi müşteri belgelerini görmez ve indiremez; operasyonel belgeyi görür', async () => {
+    const tel = '+905550100090'; const d = await dosyaAc({ sahipTel: tel }); const sahip = await kaydol(tel);
+    const { belgeErisimi } = await import('../src/belge.js');
+    const bel = async (ad: string, tur: string) => { const e = (await sup.query(`INSERT INTO belge (ad, belge_turu, bilgi_sinifi, bag_turu, bag_kimligi, kaynak_kanali, belge_tarihi, olusturan_ref) VALUES ($1,$2,'Gizli','Dosya',$3,'Sistem',current_date,$4) RETURNING kimlik`, [ad, tur, d.kimlik, K.ds])).rows[0].kimlik as string;
+      await sup.query(`INSERT INTO belge_surum (belge_ref, surum_no, dosya_adi, uzanti, boyut, ozet_sha256, depo_anahtari, tarama_kaynagi, yukleyen_ref, durum) VALUES ($1,1,'a.pdf','pdf',1,$2,$2,'Sistem',$3,'Yürürlükte')`, [e, `oz-o8-${ad}`, K.ds]); return e; };
+    const ticari: Record<string, string> = {};
+    for (const t of ['Fiyat Teklifi', 'Proforma', 'Operasyon Sonuç Bilgilendirmesi', 'Ödeme Talebi', 'Onay Belgesi']) ticari[t] = await bel(`Ö8 ${t}`, t);
+    const op = await bel('Ö8 Teknik Rapor', 'Teknik Rapor');
+    const adlar = (l: { ad: string }[]) => l.map((x) => x.ad).filter((x) => x.startsWith('Ö8')).sort();
+    const hepsi = [...Object.keys(ticari).map((t) => `Ö8 ${t}`), 'Ö8 Teknik Rapor'].sort();
+    expect(adlar((await ist('GET', '/api/portal/belgelerim', sahip.c)).json())).toEqual(hepsi);
+    expect(adlar((await ist('GET', `/api/portal/dosya/${d.kimlik}`, sahip.c)).json().belgeler)).toEqual(hepsi);
+    for (const [n, rol] of ['Kaptan', 'İşletmeci', 'Yat Yönetim Şirketi', 'Yetkili Temsilci'].entries()) {
+      const k = await kaydol(`+90555010009${n + 1}`, `Taraf ${n}`);
+      await sup.query(`INSERT INTO dosya_tarafi (dosya_ref, taraf_rolu, kisi_adi_soyadi, telefon, kullanici_ref, olusturan_ref) VALUES ($1,$2,$3,$4,$5,$6)`, [d.kimlik, rol, `Taraf ${n}`, `+90555010009${n + 1}`, k.kimlik, K.ds]);
+      const grup = (await sup.query(`SELECT kullanici_grubu FROM kullanici_hesabi WHERE kimlik = $1`, [k.kimlik])).rows[0].kullanici_grubu as string;
+      const beklenen = rol === 'Yetkili Temsilci' ? hepsi : ['Ö8 Teknik Rapor'];
+      expect(adlar((await ist('GET', '/api/portal/belgelerim', k.c)).json()), rol).toEqual(beklenen);
+      const dz = await ist('GET', `/api/portal/dosya/${d.kimlik}`, k.c); expect(dz.statusCode, rol).toBe(200);
+      expect(adlar(dz.json().belgeler), rol).toEqual(beklenen);
+      for (const id of Object.values(ticari)) expect(Boolean(await belgeErisimi(db, k.kimlik, grup, id)), rol).toBe(rol === 'Yetkili Temsilci');
+      expect(Boolean(await belgeErisimi(db, k.kimlik, grup, op)), rol).toBe(true);
+      if (rol !== 'Yetkili Temsilci') { expect(dz.json().teklifler, rol).toEqual([]); expect(dz.json().faturalar, rol).toEqual([]); }
+    }
+  });
   it('portal ihbarı Operasyon Müdürüne düşer, numara alır; en fazla 5 fotoğraf; belge yükleyemez', async () => {
     const a = await kaydol('+905550100020');
     const c = await ist('POST', '/api/portal/ihbar', a.c, { yatAdi: 'Portal Teknesi', konum: 'Fethiye', ozet: 'Çarpma', sigorta: 'Yurt Dışında Sigortalı' });
