@@ -77,7 +77,7 @@ const kayitOl = async (telefon: string, ek: object = {}) => { await o.ist('POST'
 const cerez = (r: { cookies: { name: string; value: string }[] }) => r.cookies[0]!.value;
 const hazirla = async (r: { cookies: { name: string; value: string }[] }) => {
   const c = cerez(r); const kimlik = (await o.ist('GET', '/api/ben', c)).json().kimlik;
-  await o.sup.query(`INSERT INTO aydinlatma_kaydi (ilgili_kisi_ref, ilgili_kisi_grubu, aydinlatma_metni, metin_surumu, dil, sunum_kanali) VALUES ($1, 'Müşteri', 'KVKK-01', 'R00', 'Türkçe', 'Web')`, [kimlik]);
+  await o.sup.query(`INSERT INTO aydinlatma_kaydi (ilgili_kisi_ref, ilgili_kisi_grubu, aydinlatma_metni, metin_surumu, dil, sunum_kanali) VALUES ($1, 'Müşteri', 'KVKK-01', (SELECT max(hm.surum) FROM hukuki_metin hm WHERE hm.kod = ('KVKK-01')::text AND hm.durum = 'Yürürlükte'), 'Türkçe', 'Web')`, [kimlik]);
   await o.sup.query(`INSERT INTO kullanim_kosullari_kabulu (kullanici_ref, prt_surumu, dil) VALUES ($1,'R00','Türkçe')`, [kimlik]);
   await o.sup.query(`UPDATE kullanici_hesabi SET izin_adimi_zamani = now() WHERE kimlik = $1`, [kimlik]);
   return c;

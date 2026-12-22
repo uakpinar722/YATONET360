@@ -18,7 +18,7 @@ const disGir = async (ad: string, kurulus: string | null, grup = 'İş Birliği 
   const oz = await parolaOzetle('Sinama-Parolasi-2026!'); const ep = `${ad}@deneme.yatonet.local`;
   const k = (await o.sup.query(`INSERT INTO kullanici_hesabi (hesap_turu, kullanici_grubu, ad_soyad, kullanici_adi, e_posta, parola_ozeti, dogrulama_yontemi, izin_adimi_zamani, portal_rehberi_beyani) VALUES ('Dış Kullanıcı',$4,$1,$2,$2,$3,'Doğrulama uygulaması (6 haneli kod)',now(),now()) RETURNING kimlik`, [ad, ep, oz, grup])).rows[0].kimlik as string;
   if (kurulus) await o.sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) SELECT $1, kimlik FROM rol WHERE rol_adi = 'Firma Yetkilisi'`, [k]);
-  await o.sup.query(`INSERT INTO aydinlatma_kaydi (ilgili_kisi_ref, ilgili_kisi_grubu, aydinlatma_metni, metin_surumu, dil, sunum_kanali) VALUES ($1,'Çalışan','KVKK-03','R00','Türkçe','Web')`, [k]);
+  await o.sup.query(`INSERT INTO aydinlatma_kaydi (ilgili_kisi_ref, ilgili_kisi_grubu, aydinlatma_metni, metin_surumu, dil, sunum_kanali) VALUES ($1,'Çalışan','KVKK-03',(SELECT max(hm.surum) FROM hukuki_metin hm WHERE hm.kod = ('KVKK-03')::text AND hm.durum = 'Yürürlükte'),'Türkçe','Web')`, [k]);
   await o.sup.query(`INSERT INTO kullanim_kosullari_kabulu (kullanici_ref, prt_surumu, dil) VALUES ($1,'R00','Türkçe')`, [k]);
   if (kurulus) await o.sup.query(`INSERT INTO kurulus_kullanici VALUES ($1,$2)`, [kurulus, k]);
   const ck = (r: any) => r.cookies.find((c: any) => c.name === COOKIE_ADI)?.value as string;
@@ -419,7 +419,7 @@ describe('Operasyon Sonuç Bilgilendirmesi, yat sahibi nüshası (YG-2086 KLN-2)
     const ad = (await o.sup.query(`SELECT ad FROM belge WHERE kimlik = $1`, [u.belge_ref])).rows[0].ad as string; expect(ad).toMatch(/^Operasyon Sonuç Bilgilendirmesi .*-KS\d{2}$/);
     const sahip = await disGir('kln2sahip', null, 'Bireysel Müşteri (Yat Sahibi/Yetkilisi)');
     await o.sup.query(`UPDATE dosya_tarafi SET kullanici_ref = $2 WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi' AND aktif`, [d, sahip.k]);
-    await o.sup.query(`INSERT INTO aydinlatma_kaydi (ilgili_kisi_ref, ilgili_kisi_grubu, aydinlatma_metni, metin_surumu, dil, sunum_kanali) VALUES ($1,'Müşteri','KVKK-01','R00','Türkçe','Web')`, [sahip.k]);
+    await o.sup.query(`INSERT INTO aydinlatma_kaydi (ilgili_kisi_ref, ilgili_kisi_grubu, aydinlatma_metni, metin_surumu, dil, sunum_kanali) VALUES ($1,'Müşteri','KVKK-01',(SELECT max(hm.surum) FROM hukuki_metin hm WHERE hm.kod = ('KVKK-01')::text AND hm.durum = 'Yürürlükte'),'Türkçe','Web')`, [sahip.k]);
     const pb = await o.ist('GET', '/api/portal/belgelerim', sahip.c); expect(pb.statusCode, pb.body).toBe(200);
     expect(pb.json().map((x: { ad: string }) => x.ad)).toContain(ad);
     expect(disTurEngeli('İş Birliği Firması', { belge_turu: 'Operasyon Sonuç Bilgilendirmesi', bilgi_sinifi: 'Gizli' })).toBe(true);
@@ -434,7 +434,7 @@ describe('Operasyon Sonuç Bilgilendirmesi, yat sahibi nüshası (YG-2086 KLN-2)
     const ys = await bel('Operasyon Sonuç Bilgilendirmesi'); const sg = await bel('Kurtarma Sonuç Tutanağı'); expect(ys?.kimlik).toBeTruthy(); expect(sg?.kimlik).toBeTruthy();
     const grup = 'Bireysel Müşteri (Yat Sahibi/Yetkilisi)'; const sahip = await disGir('kln2k1sahip', null, grup);
     await o.sup.query(`UPDATE dosya_tarafi SET kullanici_ref = $2 WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi' AND aktif`, [d, sahip.k]);
-    await o.sup.query(`INSERT INTO aydinlatma_kaydi (ilgili_kisi_ref, ilgili_kisi_grubu, aydinlatma_metni, metin_surumu, dil, sunum_kanali) VALUES ($1,'Müşteri','KVKK-01','R00','Türkçe','Web')`, [sahip.k]);
+    await o.sup.query(`INSERT INTO aydinlatma_kaydi (ilgili_kisi_ref, ilgili_kisi_grubu, aydinlatma_metni, metin_surumu, dil, sunum_kanali) VALUES ($1,'Müşteri','KVKK-01',(SELECT max(hm.surum) FROM hukuki_metin hm WHERE hm.kod = ('KVKK-01')::text AND hm.durum = 'Yürürlükte'),'Türkçe','Web')`, [sahip.k]);
     // Liste: portal belgelerim ve dosya belge listesi.
     const pb = await o.ist('GET', '/api/portal/belgelerim', sahip.c); expect(pb.statusCode, pb.body).toBe(200);
     const adlar = pb.json().map((x: { ad: string }) => x.ad); expect(adlar).toContain(ys.ad); expect(adlar).not.toContain(sg.ad);
@@ -468,7 +468,7 @@ describe('Operasyon Sonuç Bilgilendirmesi, yat sahibi nüshası (YG-2086 KLN-2)
     // Bireysel yat sahibi: A dosyası.
     const sahip = await disGir('kln2indirsahip', null, 'Bireysel Müşteri (Yat Sahibi/Yetkilisi)');
     await o.sup.query(`UPDATE dosya_tarafi SET kullanici_ref = $2 WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi' AND aktif`, [a.d, sahip.k]);
-    await o.sup.query(`INSERT INTO aydinlatma_kaydi (ilgili_kisi_ref, ilgili_kisi_grubu, aydinlatma_metni, metin_surumu, dil, sunum_kanali) VALUES ($1,'Müşteri','KVKK-01','R00','Türkçe','Web')`, [sahip.k]);
+    await o.sup.query(`INSERT INTO aydinlatma_kaydi (ilgili_kisi_ref, ilgili_kisi_grubu, aydinlatma_metni, metin_surumu, dil, sunum_kanali) VALUES ($1,'Müşteri','KVKK-01',(SELECT max(hm.surum) FROM hukuki_metin hm WHERE hm.kod = ('KVKK-01')::text AND hm.durum = 'Yürürlükte'),'Türkçe','Web')`, [sahip.k]);
     const r = await indir(aYs, sahip.c); expect(r.statusCode, r.body).toBe(200); expect(pdfMi(r)).toBe(true);
     const on = await onizle(aYs, sahip.c); expect(on.statusCode, on.body).toBe(200); expect(on.headers['content-type']).toContain('application/pdf');
     expect((await indir(aSg, sahip.c)).statusCode).toBe(404); expect((await onizle(aSg, sahip.c)).statusCode).toBe(404);
@@ -480,7 +480,7 @@ describe('Operasyon Sonuç Bilgilendirmesi, yat sahibi nüshası (YG-2086 KLN-2)
     await o.sup.query(`UPDATE yat SET yat_sahibi_ref = $2 WHERE kimlik = (SELECT yat_ref FROM dosya WHERE kimlik = $1)`, [b2.d, tr]);
     const kur = await disGir('kln2indirkurum', null, 'Kurumsal Müşteri');
     await o.sup.query(`INSERT INTO kurumsal_kullanici (kullanici_ref, kurum_ref, rol, onay_siniri, yetkili, ekleyen_ref) VALUES ($1,$2,'Onaylayan',100,true,$3)`, [kur.k, kr, o.K.ds]);
-    await o.sup.query(`INSERT INTO aydinlatma_kaydi (ilgili_kisi_ref, ilgili_kisi_grubu, aydinlatma_metni, metin_surumu, dil, sunum_kanali) VALUES ($1,'Müşteri','KVKK-04','R00','Türkçe','Web')`, [kur.k]);
+    await o.sup.query(`INSERT INTO aydinlatma_kaydi (ilgili_kisi_ref, ilgili_kisi_grubu, aydinlatma_metni, metin_surumu, dil, sunum_kanali) VALUES ($1,'Müşteri','KVKK-04',(SELECT max(hm.surum) FROM hukuki_metin hm WHERE hm.kod = ('KVKK-04')::text AND hm.durum = 'Yürürlükte'),'Türkçe','Web')`, [kur.k]);
     const rk = await indir(bYs, kur.c); expect(rk.statusCode, rk.body).toBe(200); expect(pdfMi(rk)).toBe(true);
     expect((await indir(bSg, kur.c)).statusCode).toBe(404); expect((await indir(aYs, kur.c)).statusCode).toBe(404); expect((await indir(aSg, kur.c)).statusCode).toBe(404);
     const lk = await liste(kur.c); expect(lk).toContain(bYs); for (const x of [bSg, aYs, aSg]) expect(lk).not.toContain(x);

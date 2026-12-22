@@ -170,6 +170,32 @@ describe('ilk giriş adımları (KVKK-10)', () => {
     expect((await ist('GET', '/api/ben', c)).json().eksik).toEqual(['kosullar']);
     await sup.query(`DELETE FROM hukuki_metin WHERE kod = 'PRT-01' AND surum = 'R01'`);
   });
+  // KVK-T1 (CEO 22.12.2026): KVKK-03 R01'de yalnız rol adı değişti; 0655 göçü R00'ı yerine geçirir, Çözüm Ortağı kullanıcısında aydınlatma adımı yeniden açılır.
+  it('KVKK-03 R01 yürürlükte; yeni sürüm Çözüm Ortağında aydınlatma adımını yeniden açar (KVK-T1)', async () => {
+    const yeniAd = 'Hukuk, Risk ve Uyum Direktörünün onayıyla bilgi verilir', eskiAd = 'Hukuk ve Uyum Direktörünün onayıyla bilgi verilir';
+    const r01 = (await sup.query(`SELECT durum, govde::text g, degisiklik_gerekcesi FROM hukuki_metin WHERE kod = 'KVKK-03' AND surum = 'R01'`)).rows[0];
+    expect(r01.durum).toBe('Yürürlükte'); expect(r01.g).toContain(yeniAd); expect(r01.g).not.toContain(eskiAd); expect(r01.degisiklik_gerekcesi).toContain('CEO onayı: 22.12.2026');
+    // Göç öncesi durum: R00 (eski rol adı) yürürlükte, R01 yok sayılır.
+    await sup.query(`UPDATE hukuki_metin SET durum = 'Taslak' WHERE kod = 'KVKK-03' AND surum = 'R01'`);
+    await sup.query(`INSERT INTO hukuki_metin (kod, dil, surum, baslik, govde) SELECT kod, dil, 'R00', baslik, replace(govde::text, $1, $2)::jsonb FROM hukuki_metin WHERE kod = 'KVKK-03' AND surum = 'R01'`, [yeniAd, eskiAd]);
+    try {
+      const c = await davetle((await yeni('İş Birliği Firması', 'Firma Yetkilisi')).belirtec);
+      await ist('POST', '/api/ilk-giris/kosullar', c, { kabul: true }); await ist('POST', '/api/ilk-giris/aydinlatma', c, { bilgilendim: true }); await ist('POST', '/api/ilk-giris/rehber', c, { okudum: true });
+      expect((await ist('GET', '/api/ben', c)).json().eksik).toEqual([]);
+      expect(JSON.stringify((await ist('GET', '/api/ilk-giris/metin/aydinlatma', c)).json())).toContain(eskiAd);
+      const { readFileSync } = await import('node:fs');
+      await sup.query(readFileSync(new URL('../../../veritabani/gocler/0655_kvkk03_r01.sql', import.meta.url), 'utf8'));
+      expect((await sup.query(readFileSync(new URL('../../../veritabani/gocler/dogrula/0655_kvkk03_r01.sql', import.meta.url), 'utf8'))).rows[0].tamam).toBe(true);
+      expect((await sup.query(`SELECT surum, durum FROM hukuki_metin WHERE kod = 'KVKK-03' ORDER BY surum`)).rows).toEqual([{ surum: 'R00', durum: 'Yerine Geçti' }, { surum: 'R01', durum: 'Yürürlükte' }]);
+      expect((await ist('GET', '/api/ben', c)).json().eksik).toEqual(['aydinlatma']); // yeni sürüm bir sonraki girişte yeniden okunur
+      const m = (await ist('GET', '/api/ilk-giris/metin/aydinlatma', c)).json(); expect(m.surum).toBe('R01'); expect(JSON.stringify(m)).toContain(yeniAd);
+      expect((await ist('POST', '/api/ilk-giris/aydinlatma', c, { bilgilendim: true })).json().eksik).toEqual([]);
+    } finally {
+      await sup.query(`DELETE FROM aydinlatma_kaydi WHERE aydinlatma_metni = 'KVKK-03' AND metin_surumu = 'R00'`);
+      await sup.query(`DELETE FROM hukuki_metin WHERE kod = 'KVKK-03' AND surum = 'R00'`);
+      await sup.query(`UPDATE hukuki_metin SET durum = 'Yürürlükte' WHERE kod = 'KVKK-03' AND surum = 'R01'`);
+    }
+  });
   it('başka grubun metni ve izinsiz metin istenemez', async () => {
     const c = await davetle((await yeni('LGM İç Rolü', 'Dosya Sorumlusu')).belirtec);
     expect((await ist('GET', '/api/ilk-giris/metin/KVKK-01', c)).statusCode).toBe(404);

@@ -138,7 +138,7 @@ describe('Yat Yetkilisi onayı ve süre (YG-1031, YG-1070, YG-1086, YG-1566)', (
 describe('dış kullanıcı sızıntı denetimi (YG-296, YG-993, YG-1076, YG-1159, YG-1174, YG-1623)', () => {
   it('yat sahibi ve sigorta uçları firma adı, hasar sırrı ve takyidat dönmez; dış kullanıcıya iç uçlar kapalı', async () => {
     const ad = (await o.sup.query(`INSERT INTO kullanici_hesabi (hesap_turu, kullanici_grubu, ad_soyad, kullanici_adi, e_posta, parola_ozeti, dogrulama_yontemi) SELECT 'Müşteri/Kurum', 'Bireysel Müşteri (Yat Sahibi/Yetkilisi)', 'Dis', 'dis@x.local', 'dis@x.local', parola_ozeti, dogrulama_yontemi FROM kullanici_hesabi WHERE kimlik = $1 RETURNING kimlik`, [o.K.ds])).rows[0].kimlik;
-    await o.sup.query(`INSERT INTO aydinlatma_kaydi (ilgili_kisi_ref, ilgili_kisi_grubu, aydinlatma_metni, metin_surumu, dil, sunum_kanali) VALUES ($1, 'Müşteri', 'KVKK-01', 'R00', 'Türkçe', 'Web')`, [ad]);
+    await o.sup.query(`INSERT INTO aydinlatma_kaydi (ilgili_kisi_ref, ilgili_kisi_grubu, aydinlatma_metni, metin_surumu, dil, sunum_kanali) VALUES ($1, 'Müşteri', 'KVKK-01', (SELECT max(hm.surum) FROM hukuki_metin hm WHERE hm.kod = ('KVKK-01')::text AND hm.durum = 'Yürürlükte'), 'Türkçe', 'Web')`, [ad]);
     await o.sup.query(`INSERT INTO kullanim_kosullari_kabulu (kullanici_ref, prt_surumu, dil) VALUES ($1,'R00','Türkçe')`, [ad]); await o.sup.query(`UPDATE kullanici_hesabi SET izin_adimi_zamani = now() WHERE kimlik = $1`, [ad]);
     const d = await o.dosyaAc({}, {}); const f = await firma('Sızıntı Testi Tersanesi');
     await o.sup.query(`UPDATE dosya_tarafi SET kullanici_ref = $2 WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi'`, [d.kimlik, ad]);

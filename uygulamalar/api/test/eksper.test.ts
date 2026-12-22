@@ -29,7 +29,7 @@ describe('bağımsız Sigorta Eksperi (YG-1570)', () => {
     expect((await o.sup.query(`SELECT kullanici_grubu FROM kullanici_hesabi WHERE e_posta = $1`, [EP])).rows[0].kullanici_grubu).toBe('Sigorta Şirketi / Eksper');
     // Davetle açılan hesabın ilk girişi tamamlanmış sayılır (parola, aydınlatma, kullanım koşulları).
     const h = (await o.sup.query(`UPDATE kullanici_hesabi SET parola_ozeti = (SELECT parola_ozeti FROM kullanici_hesabi WHERE kimlik = $2), izin_adimi_zamani = now() WHERE e_posta = $1 RETURNING kimlik`, [EP, o.K.ds])).rows[0].kimlik;
-    await o.sup.query(`INSERT INTO aydinlatma_kaydi (ilgili_kisi_ref, ilgili_kisi_grubu, aydinlatma_metni, metin_surumu, dil, sunum_kanali) VALUES ($1,'Müşteri',$2,'R00','Türkçe','Web')`, [h, aydinlatmaKodu('Sigorta Şirketi / Eksper')]);
+    await o.sup.query(`INSERT INTO aydinlatma_kaydi (ilgili_kisi_ref, ilgili_kisi_grubu, aydinlatma_metni, metin_surumu, dil, sunum_kanali) VALUES ($1,'Müşteri',$2,(SELECT max(hm.surum) FROM hukuki_metin hm WHERE hm.kod = ($2)::text AND hm.durum = 'Yürürlükte'),'Türkçe','Web')`, [h, aydinlatmaKodu('Sigorta Şirketi / Eksper')]);
     await o.sup.query(`INSERT INTO kullanim_kosullari_kabulu (kullanici_ref, prt_surumu, dil) VALUES ($1,'R00','Türkçe')`, [h]);
     await o.sup.query(`UPDATE davet SET kullanildi = now() WHERE kullanici_ref = $1`, [h]).catch(() => {});
     const e = await eksperGir();

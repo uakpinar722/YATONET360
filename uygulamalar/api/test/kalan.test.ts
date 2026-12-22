@@ -70,7 +70,7 @@ describe('yat sahibi cayma düğmesi (YG-1450)', () => {
   it('yalnız yat sahibi açar; ONY-18 onayı cayma ve iade görevi doğurur', { timeout: 90_000 }, async () => { // ilk PDF üretimi yavaş ortamda (CI) uzun sürer
     const d = await o.dosyaAc({}, {}); await o.sup.query(`UPDATE dosya_tarafi SET kullanici_ref = $2 WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi'`, [d.kimlik, o.K.iks]);
     await o.sup.query(`UPDATE kullanici_hesabi SET kullanici_grubu = 'Kurumsal Müşteri', izin_adimi_zamani = now() WHERE kimlik = $1`, [o.K.iks]);
-    await o.sup.query(`INSERT INTO aydinlatma_kaydi (ilgili_kisi_ref, ilgili_kisi_grubu, aydinlatma_metni, metin_surumu, dil, sunum_kanali) VALUES ($1,'Çalışan','KVKK-04','R00','Türkçe','Web')`, [o.K.iks]);
+    await o.sup.query(`INSERT INTO aydinlatma_kaydi (ilgili_kisi_ref, ilgili_kisi_grubu, aydinlatma_metni, metin_surumu, dil, sunum_kanali) VALUES ($1,'Çalışan','KVKK-04',(SELECT max(hm.surum) FROM hukuki_metin hm WHERE hm.kod = ('KVKK-04')::text AND hm.durum = 'Yürürlükte'),'Türkçe','Web')`, [o.K.iks]);
     await o.sup.query(`INSERT INTO kullanim_kosullari_kabulu (kullanici_ref, prt_surumu, dil) VALUES ($1,'R00','Türkçe')`, [o.K.iks]);
     const c = await o.gir('iks'); const u = `/api/portal/dosya/${d.kimlik}/cayma`;
     expect((await o.ist('POST', u, await o.gir('ds'), {})).statusCode).toBe(404);
@@ -969,7 +969,7 @@ describe('onaylı ilerleme fotoğrafı (YG-458)', () => {
     const d = await o.dosyaAc({}, {}); await o.ekipKur(d.kimlik);
     await o.sup.query(`UPDATE dosya_tarafi SET kullanici_ref = $2 WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi'`, [d.kimlik, o.K.iks]);
     await o.sup.query(`UPDATE kullanici_hesabi SET kullanici_grubu = 'Kurumsal Müşteri', izin_adimi_zamani = now() WHERE kimlik = $1`, [o.K.iks]);
-    await o.sup.query(`INSERT INTO aydinlatma_kaydi (ilgili_kisi_ref, ilgili_kisi_grubu, aydinlatma_metni, metin_surumu, dil, sunum_kanali) SELECT $1,'Çalışan','KVKK-04','R00','Türkçe','Web' WHERE NOT EXISTS (SELECT 1 FROM aydinlatma_kaydi WHERE ilgili_kisi_ref = $1 AND aydinlatma_metni = 'KVKK-04')`, [o.K.iks]);
+    await o.sup.query(`INSERT INTO aydinlatma_kaydi (ilgili_kisi_ref, ilgili_kisi_grubu, aydinlatma_metni, metin_surumu, dil, sunum_kanali) SELECT $1,'Çalışan','KVKK-04',(SELECT max(hm.surum) FROM hukuki_metin hm WHERE hm.kod = ('KVKK-04')::text AND hm.durum = 'Yürürlükte'),'Türkçe','Web' WHERE NOT EXISTS (SELECT 1 FROM aydinlatma_kaydi WHERE ilgili_kisi_ref = $1 AND aydinlatma_metni = 'KVKK-04')`, [o.K.iks]);
     await o.sup.query(`INSERT INTO kullanim_kosullari_kabulu (kullanici_ref, prt_surumu, dil) SELECT $1,'R00','Türkçe' WHERE NOT EXISTS (SELECT 1 FROM kullanim_kosullari_kabulu WHERE kullanici_ref = $1)`, [o.K.iks]);
     const foto = await o.belge(d.kimlik, 'ds', 'Firma X Saha Foto', 'jpg'); const pdf = await o.belge(d.kimlik, 'ds', 'Rapor', 'pdf');
     const u = `/api/dosya/${d.kimlik}/ilerleme-fotografi`;
@@ -1072,7 +1072,7 @@ describe('firma belgesi müşteriye kapalı (YG-1074)', () => {
     const d = await o.dosyaAc({}, {}); await o.ekipKur(d.kimlik);
     await o.sup.query(`UPDATE dosya_tarafi SET kullanici_ref = $2 WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi'`, [d.kimlik, o.K.iks]);
     await o.sup.query(`UPDATE kullanici_hesabi SET kullanici_grubu = 'Kurumsal Müşteri', izin_adimi_zamani = now() WHERE kimlik = $1`, [o.K.iks]);
-    await o.sup.query(`INSERT INTO aydinlatma_kaydi (ilgili_kisi_ref, ilgili_kisi_grubu, aydinlatma_metni, metin_surumu, dil, sunum_kanali) SELECT $1,'Çalışan','KVKK-04','R00','Türkçe','Web' WHERE NOT EXISTS (SELECT 1 FROM aydinlatma_kaydi WHERE ilgili_kisi_ref = $1 AND aydinlatma_metni = 'KVKK-04')`, [o.K.iks]);
+    await o.sup.query(`INSERT INTO aydinlatma_kaydi (ilgili_kisi_ref, ilgili_kisi_grubu, aydinlatma_metni, metin_surumu, dil, sunum_kanali) SELECT $1,'Çalışan','KVKK-04',(SELECT max(hm.surum) FROM hukuki_metin hm WHERE hm.kod = ('KVKK-04')::text AND hm.durum = 'Yürürlükte'),'Türkçe','Web' WHERE NOT EXISTS (SELECT 1 FROM aydinlatma_kaydi WHERE ilgili_kisi_ref = $1 AND aydinlatma_metni = 'KVKK-04')`, [o.K.iks]);
     await o.sup.query(`INSERT INTO kullanim_kosullari_kabulu (kullanici_ref, prt_surumu, dil) SELECT $1,'R00','Türkçe' WHERE NOT EXISTS (SELECT 1 FROM kullanim_kosullari_kabulu WHERE kullanici_ref = $1)`, [o.K.iks]);
     const f = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, olusturan_ref) VALUES ($1,'FR','Çözüm Ortağı',$2) RETURNING kimlik`, [`S-FR${Date.now()}`, o.K.ds])).rows[0].kimlik;
     const e = (await o.sup.query(`INSERT INTO is_emri (is_emri_no, is_emri_turu, dosya_ref, kurulus_ref, uygulama_yeri, kapsam, hazirlayan_ref) VALUES ($1,'KN',$2,$3,'M','K',$4) RETURNING kimlik`, [`${d.dosyaNo}-KN01`, d.kimlik, f, o.K.ds])).rows[0].kimlik;

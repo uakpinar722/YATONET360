@@ -369,7 +369,7 @@ describe('veri kalitesi (YG-1249, 1252, 1254, 1255)', () => {
   it('dosya yazışması: dış taraf yalnız kendi başlığını görür, LGM rolle görünür; tehlike ifadesi Kritik; yanıt görevi; öncelik düşürme onaylı (YG1663-YAZISMA)', async () => {
     const d = await o.dosyaAc(); await o.ata(d.kimlik, 'ds', 'Dosya Sorumlusu', 'opm'); await o.sup.query(`UPDATE dosya SET dosya_sorumlusu_ref = $2, oncelik = 'Normal' WHERE kimlik = $1`, [d.kimlik, o.K.ds]);
     await o.sup.query(`UPDATE kullanici_hesabi SET kullanici_grubu = 'Bireysel Müşteri (Yat Sahibi/Yetkilisi)' WHERE kimlik = ANY($1)`, [[o.K.ys, o.K.ys2]]);
-    await o.sup.query(`INSERT INTO aydinlatma_kaydi (ilgili_kisi_ref, ilgili_kisi_grubu, aydinlatma_metni, metin_surumu, dil, sunum_kanali) SELECT unnest($1::text[]), 'Müşteri', 'KVKK-01', 'R00', 'Türkçe', 'Web'`, [[o.K.ys, o.K.ys2]]);
+    await o.sup.query(`INSERT INTO aydinlatma_kaydi (ilgili_kisi_ref, ilgili_kisi_grubu, aydinlatma_metni, metin_surumu, dil, sunum_kanali) SELECT unnest($1::text[]), 'Müşteri', 'KVKK-01', (SELECT max(hm.surum) FROM hukuki_metin hm WHERE hm.kod = ('KVKK-01')::text AND hm.durum = 'Yürürlükte'), 'Türkçe', 'Web'`, [[o.K.ys, o.K.ys2]]);
     await o.sup.query(`INSERT INTO dosya_tarafi (dosya_ref, taraf_rolu, kisi_adi_soyadi, kullanici_ref, olusturan_ref) VALUES ($1,'Yetkili Temsilci','Temsilci A',$2,$4), ($1,'Kaptan','Kaptan B',$3,$4)`, [d.kimlik, o.K.ys, o.K.ys2, o.K.ds]);
     const ys = await o.gir('ys'), ys2 = await o.gir('ys2'), ds = await o.gir('ds'); const u = `/api/dosya/${d.kimlik}/yazisma`;
     const r1 = await o.ist("POST", u, ys, { metin: "Teslim tarihi nedir?" }); const m1 = r1.json(); expect(m1.oncelik, r1.body).toBe("Normal");

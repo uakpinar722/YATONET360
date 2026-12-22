@@ -105,7 +105,7 @@ describe('kurtarma (YG-210, YG-276, YG-486, YG-1515)', () => {
     const oz = await parolaOzetle(PAROLA);
     const fk = (await o.sup.query(`INSERT INTO kullanici_hesabi (hesap_turu, kullanici_grubu, ad_soyad, kullanici_adi, e_posta, parola_ozeti, dogrulama_yontemi, izin_adimi_zamani, portal_rehberi_beyani) VALUES ('Dış','İş Birliği Firması','F','frm.kurtarma','frm@kurtarma.local',$1,'Doğrulama uygulaması (6 haneli kod)',now(),now()) RETURNING kimlik`, [oz])).rows[0].kimlik;
     await o.sup.query(`INSERT INTO kurulus_kullanici (kurulus_ref, kullanici_ref) VALUES ($1,$2)`, [firma, fk]);
-    await o.sup.query(`INSERT INTO aydinlatma_kaydi (ilgili_kisi_ref, ilgili_kisi_grubu, aydinlatma_metni, metin_surumu, dil, sunum_kanali) VALUES ($1,'Çalışan','KVKK-03','R00','Türkçe','Web')`, [fk]);
+    await o.sup.query(`INSERT INTO aydinlatma_kaydi (ilgili_kisi_ref, ilgili_kisi_grubu, aydinlatma_metni, metin_surumu, dil, sunum_kanali) VALUES ($1,'Çalışan','KVKK-03',(SELECT max(hm.surum) FROM hukuki_metin hm WHERE hm.kod = ('KVKK-03')::text AND hm.durum = 'Yürürlükte'),'Türkçe','Web')`, [fk]);
     await o.sup.query(`INSERT INTO kullanim_kosullari_kabulu (kullanici_ref, prt_surumu, dil) VALUES ($1,'R00','Türkçe')`, [fk]);
     frm = await giris('frm@kurtarma.local');
     const te = (await o.sup.query(`SELECT e_posta FROM kullanici_hesabi WHERE kimlik = $1`, [o.K.tod])).rows[0].e_posta; tod = await giris(te);
@@ -204,7 +204,7 @@ describe('acil müsaitlik (YG-273) ve firma yanıtı (YG-1483)', () => {
 describe('konum (YG-1658)', () => {
   it('sahibi gönderir; izin yoksa kayıtlı konum; nöbetçi görür ve durdurur', async () => {
     const p = (await o.sup.query(`INSERT INTO kullanici_hesabi (hesap_turu, kullanici_grubu, ad_soyad, kullanici_adi, e_posta, parola_ozeti, dogrulama_yontemi, izin_adimi_zamani) VALUES ('Dış','Kurumsal Müşteri','P','p.konum','p@konum.local',$1,'Doğrulama uygulaması (6 haneli kod)',now()) RETURNING kimlik`, [await parolaOzetle(PAROLA)])).rows[0].kimlik;
-    await o.sup.query(`INSERT INTO aydinlatma_kaydi (ilgili_kisi_ref, ilgili_kisi_grubu, aydinlatma_metni, metin_surumu, dil, sunum_kanali) VALUES ($1,'Çalışan','KVKK-04','R00','Türkçe','Web')`, [p]);
+    await o.sup.query(`INSERT INTO aydinlatma_kaydi (ilgili_kisi_ref, ilgili_kisi_grubu, aydinlatma_metni, metin_surumu, dil, sunum_kanali) VALUES ($1,'Çalışan','KVKK-04',(SELECT max(hm.surum) FROM hukuki_metin hm WHERE hm.kod = ('KVKK-04')::text AND hm.durum = 'Yürürlükte'),'Türkçe','Web')`, [p]);
     await o.sup.query(`INSERT INTO kullanim_kosullari_kabulu (kullanici_ref, prt_surumu, dil) VALUES ($1,'R00','Türkçe')`, [p]);
     const c = (await giris('p@konum.local')).c;
     const r = await o.ist('POST', '/api/portal/acil', c, { tur: 'Yangın', yatAdi: 'Y', konum: 'Göcek' }); expect(r.statusCode, r.body).toBe(200); const t = r.json().talep as string; expect(t).toBeTruthy();

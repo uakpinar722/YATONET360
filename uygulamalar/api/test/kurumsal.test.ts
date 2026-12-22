@@ -11,7 +11,7 @@ let o: Ortam; let tarafNo: string; let taraf: string; let kurum: string; let yC:
 const gir = async (ep: string) => {
   const oz = await parolaOzetle(PR);
   const k = (await o.sup.query(`UPDATE kullanici_hesabi SET parola_ozeti = $2, izin_adimi_zamani = now() WHERE e_posta = $1 RETURNING kimlik`, [ep, oz])).rows[0].kimlik as string;
-  await o.sup.query(`INSERT INTO aydinlatma_kaydi (ilgili_kisi_ref, ilgili_kisi_grubu, aydinlatma_metni, metin_surumu, dil, sunum_kanali) VALUES ($1,'Çalışan','KVKK-04','R00','Türkçe','Web')`, [k]);
+  await o.sup.query(`INSERT INTO aydinlatma_kaydi (ilgili_kisi_ref, ilgili_kisi_grubu, aydinlatma_metni, metin_surumu, dil, sunum_kanali) VALUES ($1,'Çalışan','KVKK-04',(SELECT max(hm.surum) FROM hukuki_metin hm WHERE hm.kod = ('KVKK-04')::text AND hm.durum = 'Yürürlükte'),'Türkçe','Web')`, [k]);
   await o.sup.query(`INSERT INTO kullanim_kosullari_kabulu (kullanici_ref, prt_surumu, dil) VALUES ($1,'R00','Türkçe')`, [k]);
   const ck = (r: any) => r.cookies.find((c: any) => c.name === COOKIE_ADI)?.value as string;
   const c = ck(await o.s.inject({ method: 'POST', url: '/api/kimlik/giris', headers: ana.H, payload: { kimlik: ep, parola: PR } }));

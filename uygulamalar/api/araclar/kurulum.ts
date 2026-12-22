@@ -102,7 +102,9 @@ export async function kurVeritabani(ad: string, ayar: { superParola: string; uyg
   const mk = join(KOK, 'veri', 'metinler');
   for (const f of readdirSync(mk).filter((x) => x.endsWith('.json'))) {
     const m = JSON.parse(readFileSync(join(mk, f), 'utf8'));
-    await c.query(`INSERT INTO hukuki_metin (kod, dil, surum, baslik, govde) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (kod, dil, surum) DO UPDATE SET baslik = EXCLUDED.baslik, govde = EXCLUDED.govde`, [m.kod, m.dil, m.surum, m.baslik, JSON.stringify(m.govde)]);
+    await c.query(`INSERT INTO hukuki_metin (kod, dil, surum, baslik, govde, degisiklik_gerekcesi) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (kod, dil, surum) DO UPDATE SET baslik = EXCLUDED.baslik, govde = EXCLUDED.govde, degisiklik_gerekcesi = coalesce(EXCLUDED.degisiklik_gerekcesi, hukuki_metin.degisiklik_gerekcesi)`, [m.kod, m.dil, m.surum, m.baslik, JSON.stringify(m.govde), m.degisiklik_gerekcesi ?? null]);
+    // KVK-T1: dosyadaki sürüm yürürlüğe girince aynı metnin eski yürürlükteki sürümü "Yerine Geçti" olur (hukuki metin onayındaki düzen).
+    await c.query(`UPDATE hukuki_metin SET durum = 'Yerine Geçti' WHERE kod = $1 AND dil = $2 AND surum < $3 AND durum = 'Yürürlükte'`, [m.kod, m.dil, m.surum]);
   }
   // Yat Marka-Model Ana Verisi LGM-2026-012 (YG-1527). Toplu yüklenir; yalnız ilk kurulumda.
   if (!(await c.query(`SELECT 1 FROM yat_marka_model LIMIT 1`)).rowCount) {

@@ -1,7 +1,8 @@
 {
 "kod": "KVKK-03",
 "dil": "tr",
-"surum": "R00",
+"surum": "R01",
+"degisiklik_gerekcesi": "KVK-T1: rol adı R01 örgüt yapısına göre Hukuk, Risk ve Uyum Direktörü olarak güncellendi; metnin başka bir yeri değişmedi. CEO onayı: 22.12.2026.",
 "baslik": "LİMİT GLOBAL MARINE DENİZCİLİK ONARIM VE TEKNİK HİZMETLER SANAYİ VE TİCARET LİMİTED ŞİRKETİ",
 "govde": [
 "LİMİT GLOBAL MARINE DENİZCİLİK ONARIM VE TEKNİK HİZMETLER SANAYİ VE TİCARET LİMİTED ŞİRKETİ",
@@ -55,7 +56,7 @@
 "teknik denetim kuruluşları (klas kuruluşu, bağımsız uzman),",
 "hukuki ve mali danışmanlar, LGM adına fatura düzenleyen muhasebe hizmeti, bankalar ile SMS ve barındırma hizmet sağlayıcıları,",
 "kanunen yetkili kamu kurum ve kuruluşları.",
-"Firmanızın ve personelinizin kimlik bilgileri müşteriye ve sigorta şirketine hiçbir durumda aktarılmaz; yalnız mahkeme veya yetkili resmî makamın yasal talebinde Hukuk ve Uyum Direktörünün onayıyla bilgi verilir. WhatsApp ve e-posta ile yapılan yazışmalar, bu hizmetleri sağlayan şirketlerin yurt dışındaki sunucularına KVKK m.9 çerçevesinde aktarılabilir; YATONET 360’taki veriler yalnızca Türkiye’de barındırılır.",
+"Firmanızın ve personelinizin kimlik bilgileri müşteriye ve sigorta şirketine hiçbir durumda aktarılmaz; yalnız mahkeme veya yetkili resmî makamın yasal talebinde Hukuk, Risk ve Uyum Direktörünün onayıyla bilgi verilir. WhatsApp ve e-posta ile yapılan yazışmalar, bu hizmetleri sağlayan şirketlerin yurt dışındaki sunucularına KVKK m.9 çerçevesinde aktarılabilir; YATONET 360’taki veriler yalnızca Türkiye’de barındırılır.",
 "Acil durum bildirimindeki konum verileriniz yalnız acil müdahaleyi yürüten LGM personeli ve görevlendirilen ekiple ve kanuni yükümlülük hâlinde yetkili kamu kurum ve kuruluşlarıyla paylaşılır; konum verisi Türkiye’de tutulur, yurt dışına aktarılmaz.",
 "6. Saklama Süresi",
 "Genel kural: Kişisel verileriniz amacın gerektirdiği süre boyunca ve sözleşme ilişkisinin sona ermesinden itibaren en fazla 5 yıl saklanır; sicil kurum özeti (unvan, vergi no, statü geçmişi, son karne puanı, ayrılış nedeni) ile veri ihlali kayıtları 10 yıl saklanır (KVKK-07).",
