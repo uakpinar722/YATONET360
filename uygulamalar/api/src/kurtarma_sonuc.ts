@@ -37,6 +37,8 @@ const parcala = (m: string) => m.split(/(?<=[.;\n])\s*/).map((x) => x.trim()).fi
 /** KLN2-S6: sağlık bilgisi taşıyan bölüm yat sahibi nüshasına yazılmaz. */
 const SAGLIK = /(yaral|injur|hastane|hospital|ambulans|ambulance|tedavi|treatment|tıbbi|medical|sağlık|health|kırık|fracture|bilinç|conscious|ilk yardım|first aid)/iu;
 export const tutarVar = (s: string) => TUTAR.test(s);
+/** KLN2-K3 (CEO 21.12.2026): yaralanmada resmî tutanak numarası zorunludur; boş, "Yok", "Yok." ve "-" gibi değerler numara sayılmaz. */
+export const tutanakNoGecersiz = (s: string | null | undefined) => /^\s*(yok\.?|[-–—.]+)?\s*$/iu.test(s ?? '');
 export const yaralanmaVar = (v: Record<string, string>) => parcala(v[SATIRLAR[14]!] ?? '').some((x) => YARALANMA.test(x) && !OLUMSUZ.test(x));
 
 /** KLN2-S4: önizleme uyarıları; Dosya Sorumlusu metni düzeltemez, gerekçeyle iade eder. */
@@ -165,7 +167,7 @@ export function kurtarmaSonucYollari(s: FastifyInstance, b: Baglam) {
       if (tutarVar(ekHizmet)) return y.code(400).send({ hata: `${EK_HIZMET} alanına tutar yazılamaz; yalnız hizmeti ve süreyi yazınız.` });
       const v = (k.veriler ?? {}) as Record<string, string>;
       if (nushaUyarilari(v).length) return y.code(409).send({ hata: 'Tutanakta fiyat, tutar veya sigorta kapsamı ifadesi vardır; metni düzeltemezsiniz, tutanağı gerekçeyle hizmet sağlayıcıya iade ediniz.' });
-      if (yaralanmaVar(v) && !resmi) return y.code(400).send({ hata: 'Tutanakta yaralanma kaydı vardır; resmî bildirim kaydını yazınız (bildirim yoksa "Yok").' });
+      if (yaralanmaVar(v) && tutanakNoGecersiz(resmi)) return y.code(400).send({ hata: 'Tutanakta yaralanma kaydı vardır; resmî tutanak numarasını yazınız. Boş değer, "Yok" veya "-" kabul edilmez.' }); // KLN2-K3
     }
     const c = await b.db.connect();
     try {

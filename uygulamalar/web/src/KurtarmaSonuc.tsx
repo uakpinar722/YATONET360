@@ -51,7 +51,7 @@ export function KurtarmaEk1Firma() {
 
 type K = { kimlik: string; hizmet_turu: string; veriler: Record<string, string>; durum: string; kontrol_eder?: boolean; yatSahibiNushasi: { baslik: string; satirlar: [string, string][] }[]; uyarilar: string[]; yaralanma: boolean };
 /** Dosya Sorumlusu sonuç tutanağını kontrol eder. YG-2086 KLN-2: yat sahibi nüshasının önizlemesi; Ek Hizmet / Ek Süre Kaydı onayda yazılır (tutarsız);
- *  fiyat, tutar veya sigorta kapsamı uyarısında metin düzeltilmez, tutanak gerekçeyle iade edilir; yaralanmada resmî bildirim kaydı istenir. */
+ *  fiyat, tutar veya sigorta kapsamı uyarısında metin düzeltilmez, tutanak gerekçeyle iade edilir; yaralanmada resmî tutanak numarası istenir; boş, "Yok" veya "-" kabul edilmez (KLN2-K3). */
 export function KurtarmaSonucKontrol({ dosya }: { dosya: string }) {
   const [l, setL] = useState<K[]>([]); const [g, setG] = useState(''); const [ek, setEk] = useState(''); const [rb, setRb] = useState(''); const [m, setM] = useState('');
   const yk = () => istek<K[]>(`/dosya/${dosya}/kurtarma-sonuc`).then(setL).catch(() => setL([]));
@@ -63,6 +63,6 @@ export function KurtarmaSonucKontrol({ dosya }: { dosya: string }) {
       {kontrol && <><Bolum b="Yat Sahibi Nüshası Önizlemesi" /><div className="ozet" data-t="ys-onizleme">{x.yatSahibiNushasi.map((b) => <div key={b.baslik}><strong>{b.baslik}</strong>{b.satirlar.map(([a, d]) => <div key={a}>{a}: {d || '---'}</div>)}</div>)}</div>
         {x.uyarilar.length > 0 && <div className="uyari" role="alert" data-t="ys-uyari">Tutanakta fiyat, tutar veya sigorta kapsamı ifadesi vardır; metni düzeltemezsiniz, tutanağı gerekçeyle hizmet sağlayıcıya iade ediniz.{x.uyarilar.map((u) => <div key={u}>{u}</div>)}</div>}
         <label htmlFor={`kk-ek-${x.kimlik}`}>Ek Hizmet / Ek Süre Kaydı</label><input required id={`kk-ek-${x.kimlik}`} value={ek} placeholder='Tutar yazılmaz; yoksa "Yok"' onChange={(e) => setEk(e.target.value)} />
-        {x.yaralanma && <><label htmlFor={`kk-rb-${x.kimlik}`}>Resmî Bildirim Kaydı</label><input required id={`kk-rb-${x.kimlik}`} value={rb} placeholder='Bildirim yoksa "Yok"' onChange={(e) => setRb(e.target.value)} /></>}
+        {x.yaralanma && <><label htmlFor={`kk-rb-${x.kimlik}`}>Resmî Bildirim Kaydı</label><input required id={`kk-rb-${x.kimlik}`} value={rb} placeholder="Resmî tutanak numarasını yazınız" onChange={(e) => setRb(e.target.value)} /></>}
         <label htmlFor={`kk-${x.kimlik}`}>İade Gerekçesi</label><input required id={`kk-${x.kimlik}`} value={g} onChange={(e) => setG(e.target.value)} /><button className="btn2 kucuk evet" disabled={x.uyarilar.length > 0 || !ek.trim() || (x.yaralanma && !rb.trim())} onClick={() => is(x.kimlik, 'Onayla')}>Onayla</button><button className="btn2 kucuk hayir" disabled={!g.trim()} onClick={() => is(x.kimlik, 'İade')}>Gerekçeyle İade Et</button></>}</div>; })}</details>;
 }

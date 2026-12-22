@@ -520,7 +520,14 @@ describe('Operasyon Sonuç Bilgilendirmesi, yat sahibi nüshası (YG-2086 KLN-2)
 
   it('KLN2-S6: yaralanmada yalnız olayın varlığı ve resmî bildirim kaydı; sağlık ayrıntısı yazılmaz', async () => {
     const { k, K, S } = await hazirla({ 'Olay / Yaralanma / Hasar / Kirlilik / Resmî Bildirim': 'Dalgıç elinden yaralandı, hastaneye kaldırıldı. Pervanede çizik var.' }); const ds = await o.gir('ds');
-    expect((await o.ist('POST', K, ds, { karar: 'Onayla', ekHizmet: 'Yok' })).json().hata).toContain('resmî bildirim kaydını yazınız');
+    expect((await o.ist('POST', K, ds, { karar: 'Onayla', ekHizmet: 'Yok' })).json().hata).toContain('resmî tutanak numarasını yazınız');
+    // KLN2-K3 (CEO 21.12.2026): yaralanmada resmî tutanak numarası boş, "Yok" veya tire olamaz.
+    for (const resmiBildirim of ['Yok', 'yok', 'Yok.', ' YOK ', '-', '--', '—', '', '   '] as const) {
+      const r = await o.ist('POST', K, ds, { karar: 'Onayla', ekHizmet: 'Yok', resmiBildirim });
+      expect(r.statusCode, resmiBildirim).toBe(400); expect(r.json().hata).toBe('Tutanakta yaralanma kaydı vardır; resmî tutanak numarasını yazınız. Boş değer, "Yok" veya "-" kabul edilmez.');
+    }
+    const { tutanakNoGecersiz } = await import('../src/kurtarma_sonuc.js');
+    expect(tutanakNoGecersiz('Yoklama-12')).toBe(false); expect(tutanakNoGecersiz('SG-2026-123')).toBe(false); expect(tutanakNoGecersiz(null)).toBe(true);
     expect((await o.ist('POST', K, ds, { karar: 'Onayla', ekHizmet: 'Yok', resmiBildirim: 'SG-2026-123' })).statusCode).toBe(200);
     const { yatSahibiNushasiTanim, yaralanmaVar } = await import('../src/kurtarma_sonuc.js'); const v = await yatSahibiNushasiTanim(o.db, k);
     const s15 = v.t.bolumler.flatMap((b) => (b.tur === 'tablo' ? b.satirlar : [])).find((x) => x[0] === S[14])![1] as string;
