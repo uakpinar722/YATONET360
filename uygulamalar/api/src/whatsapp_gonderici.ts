@@ -4,6 +4,7 @@ import type { Pool, PoolClient } from 'pg';
 import { izYaz } from './denetim.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
+import { telefonE164 } from './sms.js';
 import { UUID } from './yat.js';
 
 type Db = Pool | PoolClient;
@@ -15,10 +16,13 @@ type Db = Pool | PoolClient;
  * Onaylı şablon yoksa gönderim başarısız sayılır ve görünür kalır. Her gönderimin sağlayıcı ileti kimliği kaydedilir; teslim ve okundu raporu buna yazılır (YG-513).
  */
 export const META_SURUM = 'v21.0';
-export interface WhatsappIletisi { telefon: string; metin: string; konu: string; ekler?: { ad: string; yol: string }[] }
+/** dil: alıcının yazışma veya tercih dili (DNT-185); verilmezse numara önekinden. metinKimligi: metin önceki denemede gittiyse sağlayıcı kimliği; yalnız ekler gider (DNT-183). */
+export interface WhatsappIletisi { telefon: string; metin: string; konu: string; ekler?: { ad: string; yol: string }[]; dil?: 'tr' | 'en'; metinKimligi?: string | null }
 export interface WhatsappGonderici { gercekSaglayici: true; gonder(db: Db, i: WhatsappIletisi): Promise<string> }
 
 const numara = (t: string) => t.replace(/\D/g, '').replace(/^00/, '');
+/** DNT-185: Meta alıcısı E.164 biçimindedir ("0532…" → "+90532…"); SMS ile aynı yardımcı. */
+export const whatsappAlici = (t: string) => telefonE164(t);
 
 /** Gönderimin şablonu: aynı BLD kodu ve dilde onaylı şablon, yoksa GENEL; parametreler metinden doldurulamıyorsa GENEL tek parametreyle metnin tamamını taşır. */
 export async function sablonSec(db: Db, konu: string, dil: 'tr' | 'en'): Promise<{ meta_adi: string; parametreler: string[]; genel: boolean } | null> {
@@ -98,11 +102,16 @@ export function metaWhatsappGondericisi(e: Record<string, string | undefined>, g
   return {
     gercekSaglayici: true,
     async gonder(db, i) {
-      const to = numara(i.telefon);
-      let id: string | undefined;
-      if (await oturumPenceresiAcik(db, to)) id = (await api('messages', { messaging_product: 'whatsapp', to, type: 'text', text: { body: i.metin.slice(0, 4096) } })).messages?.[0]?.id;
-      else {
-        const dil = to.startsWith('90') ? 'tr' : 'en'; const s = await sablonSec(db, i.konu, dil);
+      const to = whatsappAlici(i.telefon);
+      const dil: 'tr' | 'en' = i.dil ?? (to.startsWith('+90') ? 'tr' : 'en'); // DNT-185: şablon dili alıcının yazışma veya tercih dilinden
+      // DNT-183: ekler önce yüklenir (yükleme hatasında alıcıya henüz bir şey gitmemiştir); metin önceki denemede gittiyse yeniden gönderilmez.
+      const medyalar: { id: string; ad: string }[] = [];
+      for (const ek of i.ekler ?? []) { const f = new FormData(); f.append('messaging_product', 'whatsapp'); f.append('file', new Blob([readFileSync(ek.yol)]), ek.ad); medyalar.push({ id: String((await api('media', f)).id), ad: ek.ad }); }
+      let id: string | undefined = i.metinKimligi ?? undefined;
+      // DNT-186 (YG-571, MSJ-3): oturum penceresindeki serbest metin de şablon değişkeniyle aynı süzgeçten (tutar, kod, kişisel veri) geçer.
+      if (!id && await oturumPenceresiAcik(db, to)) id = (await api('messages', { messaging_product: 'whatsapp', to, type: 'text', text: { body: (whatsappDegeri(i.metin, dil) || '-').slice(0, 4096) } })).messages?.[0]?.id;
+      else if (!id) {
+        const s = await sablonSec(db, i.konu, dil);
         if (!s) throw new Error('Oturum penceresi kapalı ve onaylı WhatsApp şablonu yok');
         const onayli = s.genel ? null : (await db.query(`SELECT metin FROM sablon_metni WHERE kod = $1 AND dil = $2 AND durum = 'Yürürlükte' ORDER BY surum DESC LIMIT 1`, [i.konu, dil])).rows[0]?.metin as string | undefined;
         const cikan = onayli ? parametreCikar(onayli, i.metin) : null;
@@ -110,13 +119,11 @@ export function metaWhatsappGondericisi(e: Record<string, string | undefined>, g
         if (!s.genel && !cikan) throw new Error('İleti onaylı metinle eşleşmedi; WhatsApp şablonuyla gönderilemez');
         id = (await api('messages', { messaging_product: 'whatsapp', to, type: 'template', template: { name: s.meta_adi, language: { code: dil === 'tr' ? 'tr' : 'en' }, components: [{ type: 'body', parameters: parametreler.map((text) => ({ type: 'text', text })) }] } })).messages?.[0]?.id;
       }
-      // YG-1171: belge eki; kapıdan (gizlilik, hasar paylaşımı) kuyruğa alınırken geçmiştir.
-      for (const ek of i.ekler ?? []) {
-        const f = new FormData(); f.append('messaging_product', 'whatsapp'); f.append('file', new Blob([readFileSync(ek.yol)]), ek.ad);
-        const medya = (await api('media', f)).id;
-        await api('messages', { messaging_product: 'whatsapp', to, type: 'document', document: { id: medya, filename: ek.ad } });
-      }
       if (!id) throw new Error('WhatsApp ileti kimliği dönmedi');
+      // YG-1171: belge eki; kapıdan (gizlilik, hasar paylaşımı) kuyruğa alınırken ve gönderim anında geçmiştir. DNT-183: belge iletisi düşerse metnin kimliği hatayla döner.
+      for (const m of medyalar) {
+        try { await api('messages', { messaging_product: 'whatsapp', to, type: 'document', document: { id: m.id, filename: m.ad } }); } catch (h) { throw Object.assign(h as Error, { metinKimligi: id }); }
+      }
       return id;
     },
   };

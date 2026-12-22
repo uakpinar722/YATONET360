@@ -130,8 +130,9 @@ export async function netgsmIstek(e: Record<string, string | undefined>, getir: 
   }
   throw new Error('NetGSM yetkilendirme başarısız');
 }
-/** NetGSM alıcı biçimi E.164 (+905XXXXXXXXX); yurt içi 0 ve 90 önekleri dönüştürülür. */
-export function netgsmAlici(t: string): string { const r = t.replace(/[^\d]/g, '').replace(/^00/, ''); return r.startsWith('90') ? `+${r}` : r.startsWith('0') ? `+90${r.slice(1)}` : r.length === 10 ? `+90${r}` : `+${r}`; }
+/** DNT-185: telefon E.164 biçimine (+905XXXXXXXXX) çevrilir; yurt içi 0 ve 90 önekleri dönüştürülür. SMS (NetGSM) ve WhatsApp (Meta) aynı yardımcıyı kullanır. */
+export const netgsmAlici = (t: string): string => telefonE164(t);
+export function telefonE164(t: string): string { const r = t.replace(/[^\d]/g, '').replace(/^00/, ''); return r.startsWith('90') ? `+${r}` : r.startsWith('0') ? `+90${r.slice(1)}` : r.length === 10 ? `+90${r}` : `+${r}`; }
 
 /**
  * YG-1006, YG-517: NetGSM SMS v3 (/sms/v3/send, Türkçe kodlama, onaylı başlık SMS_BASLIK) ve doğrulama kodu için OTP servisi (/sms/v3/send/otp; tek SMS,

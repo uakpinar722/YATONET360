@@ -1,3 +1,6 @@
+import { writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -74,8 +77,8 @@ describe('WhatsApp Business Platform (YG-1330, YG-1459, YG-513, YG-1662, YG-1171
     const b = { db: o.db, sms: o.sms, eposta: o.posta, whatsapp: wa } as unknown as Parameters<typeof kuyrukIsle>[0];
     // Mesai saatinde önceki testlerin e-postaları da hemen planlanır; 50 kayıtlık sınır WhatsApp iletilerini dışarıda bırakmasın.
     await kuyrukIsle(b, new Date(), 1000);
-    expect(istekler.find((x) => (x.govde as { to?: string }).to === '905390007701')?.govde).toMatchObject({ type: 'text', text: { body: 'Pencere içi metin' } });
-    expect(istekler.find((x) => (x.govde as { to?: string }).to === '905390007702')?.govde).toMatchObject({ type: 'template', template: { name: 'lgm_genel_v2', components: [{ parameters: [{ text: 'Pencere dışı metin' }] }] } });
+    expect(istekler.find((x) => (x.govde as { to?: string }).to === '+905390007701')?.govde).toMatchObject({ type: 'text', text: { body: 'Pencere içi metin' } });
+    expect(istekler.find((x) => (x.govde as { to?: string }).to === '+905390007702')?.govde).toMatchObject({ type: 'template', template: { name: 'lgm_genel_v2', components: [{ parameters: [{ text: 'Pencere dışı metin' }] }] } });
     const g = (await o.sup.query(`SELECT olay_anahtari, saglayici_kimligi, durum FROM gonderim WHERE olay_anahtari IN ('wa-deneme-1', 'wa-deneme-2') ORDER BY olay_anahtari`)).rows;
     expect(g.map((x) => x.durum)).toEqual(['Gönderildi', 'Gönderildi']); expect(g[0].saglayici_kimligi).toMatch(/^wamid\.G/);
     await whatsappDurumIsle(o.db, [{ kimlik: g[0].saglayici_kimligi, durum: 'delivered', zaman: new Date() }, { kimlik: g[0].saglayici_kimligi, durum: 'read', zaman: new Date() }, { kimlik: g[1].saglayici_kimligi, durum: 'failed', zaman: new Date(), hata: 'Re-engagement message' }]);
@@ -146,5 +149,68 @@ describe('Bildirim kuyruğu denetimi (DNT-174…DNT-194)', () => {
     expect(await kuyrukIsle(bag({ sms: s.g }), new Date(T.getTime() + 10_000))).toBe(50);
     expect((await o.sup.query(`SELECT durum FROM gonderim WHERE olay_anahtari = $1`, [`dnt184-kritik:${a}`])).rows[0].durum).toBe('Gönderildi');
     expect(s.l.map((x) => x.hedef)).toEqual(['+905550007070']);
+  });
+
+  // Sahte Meta (fetch) ve sahte veri tabanı: gönderici birim testleri.
+  const getirKayit = (medyaHata = false, belgeHata = false) => {
+    const istekler: { yol: string; govde: any }[] = [];
+    const getir = (async (adres: string, s: { body: unknown }) => {
+      const yol = String(adres).split('/').pop()!; const govde = typeof s.body === 'string' ? JSON.parse(s.body) : 'FormData'; istekler.push({ yol, govde });
+      if (yol === 'media') return medyaHata ? { ok: false, status: 500, json: async () => ({ error: { message: 'medya yüklenemedi' } }) } : { ok: true, status: 200, json: async () => ({ id: 'MEDYA1' }) };
+      if (belgeHata && govde.type === 'document') return { ok: false, status: 500, json: async () => ({ error: { message: 'belge iletisi gitmedi' } }) };
+      return { ok: true, status: 200, json: async () => ({ messages: [{ id: `wamid.${istekler.length}` }] }) };
+    }) as unknown as typeof fetch;
+    return { istekler, getir };
+  };
+  const sahteDb = (pencere: boolean, kayit: unknown[][] = []) => ({ query: async (sql: string, p: unknown[]) => {
+    kayit.push(p);
+    if (/FROM gelen_ileti/.test(sql)) return { rowCount: pencere ? 1 : 0, rows: pencere ? [{}] : [] };
+    if (/FROM whatsapp_sablonu/.test(sql)) return { rowCount: 1, rows: [{ meta_adi: `lgm_bld_26_${p[1]}`, parametreler: ['Dosya No'], bld_kodu: 'BLD-26' }] };
+    if (/FROM sablon_metni/.test(sql)) return { rowCount: 1, rows: [{ metin: p[1] === 'tr' ? 'LİMİT GLOBAL MARINE: [Dosya No] numaralı dosyanız için ödeme talebi iletilmiştir.' : 'LİMİT GLOBAL MARINE: A payment request has been issued for file [File No].' }] };
+    return { rowCount: 0, rows: [] };
+  } });
+  const META = { WHATSAPP_TELEFON_KIMLIGI: '1', WHATSAPP_ERISIM_JETONU: 'x' };
+
+  it('DNT-185, DNT-186: yerel numara E.164 olur; oturum penceresindeki serbest metinden tutar süzülür', async () => {
+    const { istekler, getir } = getirKayit();
+    await metaWhatsappGondericisi(META, getir)!.gonder(sahteDb(true) as never, { telefon: '0532 123 45 67', metin: 'LİMİT GLOBAL MARINE: Ödeme talebi 1.500,00 EUR tutarındadır.', konu: 'BLD-26' });
+    expect(istekler[0]!.govde.to).toBe('+905321234567');
+    expect(istekler[0]!.govde.text.body).not.toContain('1.500,00');
+    expect(istekler[0]!.govde.text.body).toContain('Ödeme talebi');
+  });
+
+  it('DNT-185: şablon dili numara önekinden değil alıcının dilinden seçilir (+90 numaralı İngilizce alıcı)', async () => {
+    const { istekler, getir } = getirKayit(); const kayit: unknown[][] = [];
+    await metaWhatsappGondericisi(META, getir)!.gonder(sahteDb(false, kayit) as never, { telefon: '+905321234567', metin: 'LİMİT GLOBAL MARINE: A payment request has been issued for file LGM-2026-12-0001.', konu: 'BLD-26', dil: 'en' });
+    expect(istekler).toHaveLength(1);
+    expect(istekler[0]!.govde.template).toMatchObject({ name: 'lgm_bld_26_en', language: { code: 'en' }, components: [{ parameters: [{ text: 'LGM-2026-12-0001' }] }] });
+  });
+
+  it('DNT-183: ek yüklenemezse metin hiç gitmez; belge iletisi düşerse yeniden denemede metin tekrar gitmez', async () => {
+    const yol = join(tmpdir(), `dnt183_${randomUUID()}.pdf`); writeFileSync(yol, '%PDF-1.4 deneme');
+    const ileti = { telefon: '+905321234567', metin: 'Belgeniz ektedir.', konu: 'BLD-26', ekler: [{ ad: 'a.pdf', yol }] };
+    const m = getirKayit(true); const w = metaWhatsappGondericisi(META, m.getir)!;
+    for (let n = 0; n < 2; n++) await expect(w.gonder(sahteDb(true) as never, ileti)).rejects.toThrow(/medya/);
+    expect(m.istekler.filter((x) => x.yol === 'messages')).toHaveLength(0);
+    const b2 = getirKayit(false, true); const w2 = metaWhatsappGondericisi(META, b2.getir)!;
+    const h = await w2.gonder(sahteDb(true) as never, ileti).then(() => null, (e) => e as Error & { metinKimligi?: string });
+    expect(h?.metinKimligi).toMatch(/^wamid\./);
+    const b3 = getirKayit(); const id = await metaWhatsappGondericisi(META, b3.getir)!.gonder(sahteDb(true) as never, { ...ileti, metinKimligi: h!.metinKimligi });
+    expect(id).toBe(h!.metinKimligi);
+    expect(b3.istekler.filter((x) => x.yol === 'messages').map((x) => x.govde.type)).toEqual(['document']);
+  });
+
+  it('DNT-183: kuyruk, belge iletisi düşen WhatsApp gönderiminde metin kimliğini yazar; yeniden denemede metin tekrar gitmez', async () => {
+    await temizle(); process.env.YATONET_TEST_ALICILARI = '+905390007799';
+    const olay = `dnt183:${randomUUID()}`;
+    await whatsappKuyrugaAl(o.db, { olay, telefon: '+905390007799', konu: 'BLD-26', metin: 'Belgeniz ektedir.' });
+    const cagri: (string | null | undefined)[] = [];
+    const wa = { gercekSaglayici: true as const, async gonder(_db: unknown, i: { metinKimligi?: string | null }) { cagri.push(i.metinKimligi); if (cagri.length === 1) throw Object.assign(new Error('WhatsApp: belge iletisi gitmedi'), { metinKimligi: 'wamid.METIN' }); return i.metinKimligi ?? 'wamid.YENI'; } };
+    await kuyrukIsle(bag({ whatsapp: wa }), new Date());
+    expect((await o.sup.query(`SELECT durum, saglayici_kimligi FROM gonderim WHERE olay_anahtari = $1`, [olay])).rows[0]).toEqual({ durum: 'Bekliyor', saglayici_kimligi: 'wamid.METIN' });
+    await kuyrukIsle(bag({ whatsapp: wa }), new Date(Date.now() + 120_000));
+    expect(cagri).toEqual([null, 'wamid.METIN']);
+    expect((await o.sup.query(`SELECT durum FROM gonderim WHERE olay_anahtari = $1`, [olay])).rows[0].durum).toBe('Gönderildi');
+    delete process.env.YATONET_TEST_ALICILARI;
   });
 });

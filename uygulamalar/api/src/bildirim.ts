@@ -296,6 +296,11 @@ export async function kuyrukIsle(b: Baglam, simdi = new Date(), limit = 50): Pro
   return n;
 }
 
+/** Pazarlama iletisinin olay anahtarı pazarlama:<ileti>:<kişi>:<kanal>; kişi kimliği döner. */
+export function pazarlamaKisisi(olay: string): string | null {
+  const p = olay.replace(/:alternatif$/, '').split(':'); return p[0] === 'pazarlama' && p.length >= 4 ? p.slice(2, -1).join(':') : null;
+}
+
 /** Tek iletinin gönderimi; çağıran işlem açıktır ve satır kilitlidir. Gönderildiyse true. */
 async function gonderimIsle(b: Baglam, c: PoolClient, g: Record<string, any>, simdi: Date): Promise<boolean> {
   const izYazC = (k: Parameters<typeof izYaz>[1]) => izYaz(c, k);
@@ -314,7 +319,10 @@ async function gonderimIsle(b: Baglam, c: PoolClient, g: Record<string, any>, si
     }
     else if (b.whatsapp && ((await import('./dis_koruma.js')).uretimOrtami() || (await import('./dis_koruma.js')).testAlicisiMi(g.hedef))) { // YG-1330, YG-1459: Meta resmî API; üretim dışında yalnız test alıcısı
       const ek = g.ek_surumler?.length ? (await c.query(`SELECT dosya_adi, depo_anahtari FROM belge_surum WHERE kimlik = ANY($1) AND depo_anahtari NOT LIKE 'kritik/%'`, [g.ek_surumler])).rows.map((r) => ({ ad: r.dosya_adi as string, yol: join((b.depo ?? new Depo()).kok, r.depo_anahtari as string) })) : undefined;
-      const kimlik = await b.whatsapp.gonder(c, { telefon: g.hedef, metin: g.metin, konu: g.konu, ekler: ek });
+      // DNT-185: şablon dili alıcının tercih dilinden (hesap) ya da dosyanın yazışma dilinden; DNT-183: metin önceki denemede gittiyse yalnız ek gider.
+      const dil = (await c.query(`SELECT coalesce((SELECT CASE WHEN tercih_dili = 'İngilizce' THEN 'en' ELSE 'tr' END FROM kullanici_hesabi WHERE kimlik = $1),
+        (SELECT CASE WHEN yazisma_dili = 'İngilizce' THEN 'en' ELSE 'tr' END FROM dosya WHERE kimlik = $2)) dil`, [g.kullanici_ref ?? pazarlamaKisisi(g.olay_anahtari), g.dosya_ref])).rows[0]?.dil as 'tr' | 'en' | null;
+      const kimlik = await b.whatsapp.gonder(c, { telefon: g.hedef, metin: g.metin, konu: g.konu, ekler: ek, dil: dil ?? undefined, metinKimligi: g.saglayici_kimligi });
       await c.query(`UPDATE gonderim SET saglayici_kimligi = $2 WHERE kimlik = $1`, [g.kimlik, kimlik]); // YG-513: teslim raporu bu kimliğe yazılır
     }
     else await b.sms.gonder(g.hedef, g.metin); // WhatsApp sağlayıcısı bağlanmadıysa deneme kutusu
@@ -322,6 +330,8 @@ async function gonderimIsle(b: Baglam, c: PoolClient, g: Record<string, any>, si
     await izYazC({ eylem: 'Entegrasyon Çağrısı', nesneTuru: 'Gönderim', nesneKimligi: g.kimlik, kanal: g.kanal, sonuc: 'Başarılı' }); // YG-1184; DNT-182: iz iletiyle aynı işlemde
     return true;
   } catch (e) {
+    // DNT-183: WhatsApp metni gitti, belge iletisi düştü; metnin kimliği yazılır, yeniden denemede metin tekrar gönderilmez.
+    const mk = (e as { metinKimligi?: string }).metinKimligi; if (mk) await c.query(`UPDATE gonderim SET saglayici_kimligi = $2 WHERE kimlik = $1`, [g.kimlik, mk]);
     // YG-1310: kalıcı hata (geçersiz numara veya adres, engelli alıcı) yeniden denenmez; geçici hata bekleme aralığıyla yeniden denenir.
     await izYazC({ eylem: 'Entegrasyon Çağrısı', nesneTuru: 'Gönderim', nesneKimligi: g.kimlik, kanal: g.kanal, sonuc: 'Başarısız', gerekce: (e as Error).message.slice(0, 200) }); // YG-1184
     const kalici = (e as { kalici?: boolean }).kalici === true || /geçersiz|invalid|unknown (user|number|recipient)|blacklist|kara liste|engellen/i.test((e as Error).message);
