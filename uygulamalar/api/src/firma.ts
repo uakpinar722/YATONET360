@@ -15,7 +15,7 @@ import { belgeUret } from './belge_uret.js';
 import { performansOlayIsle } from './karne.js';
 import { isBasiAvansEngeli } from './tedarik.js';
 import { kosulEngeli } from './onay_ek.js';
-import { askiIsKararlariAc, gorevlendirmeKontrolu, klasBildirimSonu, ON_KOSULLAR } from './firma_ek.js';
+import { askiIsKararlariAc, askiIsKararlariniKapat, gorevlendirmeKontrolu, klasBildirimSonu, ON_KOSULLAR } from './firma_ek.js';
 import { ilaveIsYetkiEngeli, yabanciBayrakEngeli } from './teslim_ek.js';
 import { isAcmaEngeli as blokeSozlesmeDisi, sozlesmeEngeli } from './alacak.js';
 import { baslangicToplantiEngeli, isDurduBildir } from './saha_kayit.js';
@@ -179,6 +179,7 @@ kapanisKaydet(ACIL_ASKI_TEYIDI, async (c, k, karar, yapan) => {
   const onceki = (await c.query(`SELECT eski_deger->>'ag' ag FROM denetim_izi WHERE eylem = $2 AND nesne_kimligi = $1 ORDER BY kimlik DESC LIMIT 1`, [k.nesne_kimligi, ACIL_ASKI_EYLEMI])).rows[0]?.ag as string | undefined;
   if (!onceki || !['Aktif', 'Kısıtlı'].includes(onceki)) return;
   if (!(await c.query(`UPDATE kurulus SET ag_statusu = $2, son_statu_karar_zamani = now(), guncelleme_zamani = now() WHERE kimlik = $1::uuid AND ag_statusu = 'Geçici Askıda' RETURNING kimlik`, [k.nesne_kimligi, onceki])).rowCount) return;
+  await askiIsKararlariniKapat(c, k.nesne_kimligi); // DNT-172: askı kalktı, iş kararları gerekmez
   const gerekce = ((await c.query(`SELECT gerekce FROM is_karti_adim WHERE is_ref = $1 ORDER BY kimlik DESC LIMIT 1`, [k.kimlik])).rows[0]?.gerekce as string | null) ?? '';
   await izYaz(c, { aktor: yapan, eylem: 'Acil Geçici Askı Teyit Edilmedi', nesneTuru: 'Kuruluş', nesneKimligi: k.nesne_kimligi, eski: { ag: 'Geçici Askıda' }, yeni: { ag: onceki }, gerekce: gerekce || undefined, sonuc: 'Başarılı' });
   await cozumOrtaginaBildir(c, k.nesne_kimligi, 'BLD-105', 'Statü Kararı', { tarih: gunAy(new Date()), statü: onceki, gerekçe: gerekce || 'Acil geçici askı teyit edilmedi.' });
@@ -269,6 +270,7 @@ export async function statuKarariUygula(db: Db, id: string, g: StatuGirdisi, a: 
     if (!r.rowCount) return hata(404, 'Kayıt bulunamadı veya erişim yetkiniz yok.');
     if (g.ag && g.ag !== mevcut) await db.query(`UPDATE kurulus SET pasif_nedeni = $2, son_iyilestirme_kaniti_ref = coalesce($3, son_iyilestirme_kaniti_ref) WHERE kimlik = $1`, [id, g.ag === 'Pasif' ? g.pasifNedeni : null, g.kanit && UUID.test(g.kanit) ? g.kanit : null]); // YG-357, YG-359
     if (g.ag === 'Geçici Askıda') await (await import('./firma_ek.js')).askiIsKararlariAc(db, id); // YG-1660: her açık iş için ayrı karar
+    if (mevcut === 'Geçici Askıda' && (g.ag === 'Aktif' || g.ag === 'Kısıtlı')) await askiIsKararlariniKapat(db, id); // DNT-172
     { // MTN-4 (CEO 26.11.2026): Çözüm Ortağı yaşam döngüsü bildirimleri (portal + e-posta); kabul kararında BLD-104/104K/104R, yalnız statü değişiminde BLD-105, geçici askıda BLD-106.
       const f = (await db.query(`SELECT ticari_unvan, kayit_rolleri, (SELECT string_agg(DISTINCT kapsama, ', ') FROM brans_yetkinligi WHERE kurulus_ref = $1) kapsama FROM kurulus WHERE kimlik = $1`, [id])).rows[0];
       const alicilar = (await db.query(`SELECT kullanici_ref FROM kurulus_kullanici WHERE kurulus_ref = $1`, [id])).rows.map((r) => r.kullanici_ref as string);

@@ -208,13 +208,21 @@ export async function dosyaKapanisIsleri(c: Db, dosya: string) {
 /** YG-1660: geçici askıda her açık iş emri için ayrı karar kaydı ve Dosya Sorumlusuna görev. Öneri: iş başlamadıysa Devir, durdurulmuşsa Güvenli Durdurma, sürüyorsa Ek Gözetim. */
 export async function askiIsKararlariAc(c: Db, firma: string): Promise<number> {
   let n = 0;
-  for (const e of (await c.query(`SELECT e.kimlik, e.is_emri_no, e.statu, d.dosya_sorumlusu_ref, d.oncelik FROM is_emri e JOIN dosya d ON d.kimlik = e.dosya_ref WHERE e.kurulus_ref = $1 AND e.statu IN ('Kabul Bekliyor', 'Başlangıç Kontrolünde', 'Aktif', 'Çekinceli', 'Durduruldu') AND NOT EXISTS (SELECT 1 FROM aski_is_karari a WHERE a.is_emri_ref = e.kimlik AND a.karar IS NULL)`, [firma])).rows) {
+  for (const e of (await c.query(`SELECT e.kimlik, e.is_emri_no, e.statu, d.dosya_sorumlusu_ref, d.oncelik FROM is_emri e JOIN dosya d ON d.kimlik = e.dosya_ref WHERE e.kurulus_ref = $1 AND e.statu IN ('Kabul Bekliyor', 'Başlangıç Kontrolünde', 'Aktif', 'Çekinceli', 'Durduruldu')`, [firma])).rows) {
     const oneri = ['Kabul Bekliyor', 'Başlangıç Kontrolünde', 'Çekinceli'].includes(e.statu) ? 'Devir' : e.statu === 'Durduruldu' ? 'Güvenli Durdurma' : 'Ek Gözetim';
-    const a = (await c.query(`INSERT INTO aski_is_karari (is_emri_ref, kurulus_ref, oneri) VALUES ($1,$2,$3) RETURNING kimlik`, [e.kimlik, firma, oneri])).rows[0];
+    // DNT-172: önceki askıdan karar verilmeden kalan kayıt yeniden kullanılır (askı kalkınca kartı kapanmıştı); açık kartı yoksa yeniden açılır.
+    const a = (await c.query(`INSERT INTO aski_is_karari (is_emri_ref, kurulus_ref, oneri) VALUES ($1,$2,$3) ON CONFLICT (is_emri_ref) WHERE karar IS NULL DO UPDATE SET kurulus_ref = EXCLUDED.kurulus_ref, oneri = EXCLUDED.oneri RETURNING kimlik`, [e.kimlik, firma, oneri])).rows[0];
+    if ((await c.query(`SELECT 1 FROM is_karti WHERE tur = 'Geçici Askı İş Kararı' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [a.kimlik])).rowCount) continue;
     if (e.dosya_sorumlusu_ref) await kartAc(c, { tur: 'Geçici Askı İş Kararı', kategori: 'gorev', baslik: `${e.is_emri_no} · Firma Geçici Askıda`, ozet: `Öneri: ${oneri}. Güvenli Durdurma, Kontrollü Devam, Ek Gözetim veya Devir kararını veriniz.`, oncelik: e.oncelik === 'Kritik' ? 'Kritik' : 'Yüksek', sahipKullanici: e.dosya_sorumlusu_ref, nesneTuru: 'Askı İş Kararı', nesneKimligi: a.kimlik });
     n++;
   }
   return n;
+}
+
+/** DNT-172: geçici askı kalkınca (acil askı teyit edilmedi ya da statü Aktif veya Kısıtlı oldu) karar bekleyen iş kararlarının kartları kapanır; kayıt yeni askıda yeniden kullanılır. */
+export async function askiIsKararlariniKapat(c: Db, firma: string): Promise<number> {
+  const ids = (await c.query(`SELECT kimlik::text FROM aski_is_karari WHERE kurulus_ref = $1 AND karar IS NULL`, [firma])).rows.map((r) => r.kimlik as string);
+  return ids.length ? kartlariKapat(c, { tur: 'Geçici Askı İş Kararı', nesne: ids, acik: true }, 'Geri Çekildi') : 0;
 }
 
 /** YG-1660: Firma Kapsama Raporu; branş, kapsama türü ve bölge başına onaylı aktif firma sayısı. Aday raporu kayıt sürecindeki firmaları sayar. Aktif firması kalmayan satır "Boş" görünür. */
@@ -886,13 +894,14 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
   s.get('/aski/acik-isler', oturumlu, async (i, y) => {
     if (!(await rolVar(i.oturum!.kullanici, [FYM, BTD]))) return yok(y);
     return (await b.db.query(`SELECT a.kimlik, k.ticari_unvan, e.is_emri_no, e.statu, d.dosya_no, a.oneri, h.ad_soyad dosya_sorumlusu, a.olusturma_zamani FROM aski_is_karari a JOIN kurulus k ON k.kimlik = a.kurulus_ref JOIN is_emri e ON e.kimlik = a.is_emri_ref JOIN dosya d ON d.kimlik = e.dosya_ref LEFT JOIN kullanici_hesabi h ON h.kimlik = d.dosya_sorumlusu_ref
-      WHERE a.karar IS NULL ORDER BY k.ticari_unvan, d.dosya_no LIMIT 100`)).rows;
+      WHERE a.karar IS NULL AND k.ag_statusu = 'Geçici Askıda' ORDER BY k.ticari_unvan, d.dosya_no LIMIT 100`)).rows;
   });
   s.post('/aski-karari/:id', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { karar?: string; gerekce?: string };
     if (!UUID.test(id)) return yok(y);
-    const a = (await b.db.query(`SELECT a.*, e.is_emri_no, e.dosya_ref, e.statu, d.dosya_sorumlusu_ref FROM aski_is_karari a JOIN is_emri e ON e.kimlik = a.is_emri_ref JOIN dosya d ON d.kimlik = e.dosya_ref WHERE a.kimlik = $1 AND a.karar IS NULL`, [id])).rows[0];
+    const a = (await b.db.query(`SELECT a.*, e.is_emri_no, e.dosya_ref, e.statu, d.dosya_sorumlusu_ref, (SELECT k.ag_statusu FROM kurulus k WHERE k.kimlik = a.kurulus_ref) ag FROM aski_is_karari a JOIN is_emri e ON e.kimlik = a.is_emri_ref JOIN dosya d ON d.kimlik = e.dosya_ref WHERE a.kimlik = $1 AND a.karar IS NULL`, [id])).rows[0];
     if (!a) return yok(y);
+    if (a.ag !== 'Geçici Askıda') return y.code(409).send({ hata: 'Firma artık geçici askıda değildir; bu iş için askı kararı gerekmez.' }); // DNT-172
     if (a.dosya_sorumlusu_ref !== o.kullanici && !(await rolVar(o.kullanici, [OPM]))) return y.code(403).send({ hata: 'Kararı Dosya Sorumlusu veya Operasyon Müdürü verir.' });
     const karar = g.karar ?? a.oneri;
     if (!['Güvenli Durdurma', 'Kontrollü Devam', 'Ek Gözetim', 'Devir'].includes(karar)) return y.code(400).send({ hata: 'Kararı seçmenizi rica ederiz.' });
@@ -900,7 +909,7 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
-      await c.query(`UPDATE aski_is_karari SET karar = $2, gerekce = $3, karar_veren_ref = $4, karar_zamani = now() WHERE kimlik = $1`, [id, karar, g.gerekce?.trim() || null, o.kullanici]);
+      if (!(await c.query(`UPDATE aski_is_karari SET karar = $2, gerekce = $3, karar_veren_ref = $4, karar_zamani = now() WHERE kimlik = $1 AND karar IS NULL`, [id, karar, g.gerekce?.trim() || null, o.kullanici])).rowCount) { await c.query('ROLLBACK'); return y.code(409).send({ hata: 'Bu iş için karar verilmiştir.' }); } // DNT-172: eşzamanlı ikinci karar
       if (karar === 'Güvenli Durdurma' && a.statu === 'Aktif') await c.query(`UPDATE is_emri SET statu = 'Durduruldu', durdurma_nedeni = 'Firma geçici askıda: güvenli durdurma', guncelleme_zamani = now() WHERE kimlik = $1`, [a.is_emri_ref]);
       if (karar === 'Devir' && a.dosya_sorumlusu_ref) await kartAc(c, { tur: 'Firma Değiştir', kategori: 'gorev', baslik: `${a.is_emri_no} · Firma Geçici Askıda · Devir`, ozet: g.gerekce?.trim() || 'Geçici askı kararı: Devir', oncelik: 'Yüksek', sahipKullanici: a.dosya_sorumlusu_ref, nesneTuru: 'İş Emri', nesneKimligi: a.is_emri_ref });
       await kartlariKapat(c, { tur: 'Geçici Askı İş Kararı', nesne: id, acik: true });

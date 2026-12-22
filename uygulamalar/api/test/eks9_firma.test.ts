@@ -58,6 +58,25 @@ describe('EKS-9 B: Acil Güvenlik: Geçici Askıya Al', () => {
     expect(await firmaya('Statü Kararı')).toBe(1); // BLD-105
     expect((await o.sup.query(`SELECT 1 FROM denetim_izi WHERE eylem = 'Acil Geçici Askı Teyit Edilmedi' AND nesne_kimligi = $1`, [f])).rowCount).toBe(1);
   });
+  // DNT-172: teyit edilmeyen acil askıdan sonra açık işlerin askı kararı kartları kapanır ve karar verilemez (Aktif iş "firma geçici askıda" gerekçesiyle durdurulamaz); yeni askıda kart yeniden açılır.
+  it('DNT-172: askı kalkınca iş kararı kartı kapanır, karar verilemez; yeni askıda yeniden açılır', async () => {
+    const f = await firma(); const d = await o.dosyaAc();
+    await o.sup.query(`UPDATE dosya SET dosya_sorumlusu_ref = $2 WHERE kimlik = $1`, [d.kimlik, o.K.ds]);
+    const e = (await o.sup.query(`INSERT INTO is_emri (is_emri_no, is_emri_turu, dosya_ref, kurulus_ref, uygulama_yeri, kapsam, statu, hazirlayan_ref) VALUES ($1,'ON',$2,$3,'M','K','Aktif',$4) RETURNING kimlik`, [`${d.dosyaNo}-ON72`, d.kimlik, f, o.K.ds])).rows[0].kimlik as string;
+    expect((await askiya(f)).statusCode).toBe(200);
+    const a = (await o.sup.query(`SELECT kimlik FROM aski_is_karari WHERE is_emri_ref = $1 AND karar IS NULL`, [e])).rows[0].kimlik as string;
+    const acikKart = async () => (await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Geçici Askı İş Kararı' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [a])).rows[0].n as number;
+    expect(await acikKart()).toBe(1);
+    expect((await o.karar((await o.kart(TUR, f)).kimlik, 'spi', 'Reddet', 'Risk yok')).statusCode).toBe(200);
+    expect(await ag(f)).toBe('Aktif');
+    expect(await acikKart()).toBe(0);
+    expect((await o.ist('GET', '/api/aski/acik-isler', await o.gir('spi'))).json().map((x: { kimlik: string }) => x.kimlik)).not.toContain(a);
+    expect((await o.ist('POST', `/api/aski-karari/${a}`, await o.gir('ds'), { karar: 'Güvenli Durdurma', gerekce: 'Askı' })).statusCode).toBe(409);
+    expect((await o.sup.query(`SELECT statu FROM is_emri WHERE kimlik = $1`, [e])).rows[0].statu).toBe('Aktif');
+    const r = await askiya(f, 'pyu', 'Yeniden risk'); expect(r.statusCode, r.body).toBe(200);
+    expect(await acikKart()).toBe(1); // aynı karar kaydı, kart yeniden açık
+    expect((await o.ist('POST', `/api/aski-karari/${a}`, await o.gir('ds'), { karar: 'Ek Gözetim' })).statusCode).toBe(200);
+  });
   it('Onayla: askı sürer', async () => {
     const f = await firma();
     expect((await askiya(f)).statusCode).toBe(200);
