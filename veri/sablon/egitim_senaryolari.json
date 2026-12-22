@@ -29688,7 +29688,7 @@
   "adimlar": [
    {
     "rol": "Bilgi İşlem Uzmanı",
-    "durum": "Ana veri aktarımında 412 telefon kaydının 0XXX XXX XX XX biçimine normalize edilmediği anlaşıldı; betikle toplu düzeltme hazırlıyorsunuz.",
+    "durum": "Ana veri aktarımında 412 telefon kaydının 0XXX XXX XX XX biçimine düzeltilmediği anlaşıldı; betikle toplu düzeltme hazırlıyorsunuz.",
     "soru": "Düzeltme kaydına neleri yazarsınız?",
     "puan": 20,
     "secenekler": [
@@ -29706,7 +29706,7 @@
       "dogru": true
      }
     ],
-    "aciklama": "Toplu düzeltmeyi Bilgi İşlem Uzmanı veri kümesi, kapsam, gerekçe, örnek doğrulama, öncesindeki başarılı yedek, betik sürümü ve SHA-256 özeti ile beklenen kayıt sayısıyla kaydeder; düzeltme betikle yapılır, kayıt kanıttır. Telefonlar 0XXX XXX XX XX biçimine normalize edilir.",
+    "aciklama": "Toplu düzeltmeyi Bilgi İşlem Uzmanı veri kümesi, kapsam, gerekçe, örnek doğrulama, öncesindeki başarılı yedek, betik sürümü ve SHA-256 özeti ile beklenen kayıt sayısıyla kaydeder; düzeltme betikle yapılır, kayıt kanıttır. Telefonlar 0XXX XXX XX XX biçimine düzeltilmiş olarak kaydedilir.",
     "kaynak": "YG-2112; YG-1338; YG-1247"
    },
    {
@@ -59258,7 +59258,7 @@
       "metin": "Onayı veren kişinin unvanı müdürse yeterli sayarım."
      }
     ],
-    "aciklama": "Kayıtlı Listeler, sigorta şirketlerinin yetkili listelerini sürüm ve durumla; yetkililerin e-postası, görevi, sınırı ve yetki bitişiyle gösterir. Ek-2 listesini Müşteri ve Paydaş Gelişim Uzmanı görür ve kaydeder.",
+    "aciklama": "Kayıtlı Listeler bölümünde sigorta şirketini arayıp seçersiniz; seçilen şirketin yürürlükteki yetkili listesi sürüm ve durumla, yetkililerin e-postası, görevi, sınırı ve yetki bitişiyle tek tabloda görünür. Ek-2 listesini Müşteri ve Paydaş Gelişim Uzmanı görür ve kaydeder.",
     "kaynak": "YATONET 360 · Kayıtlı Listeler; YG-1522"
    },
    {

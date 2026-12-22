@@ -148,7 +148,7 @@
    {
     "kod": "A3-4",
     "ad": "Kullanıcılarım",
-    "aciklama": "Bu sayfada kurumunuzun kullanıcılarını, rollerini ve onay sınırlarını görürsünüz; yetkiliyseniz Kullanıcı Ekle bölümünden yeni kullanıcıyı rolüyle davet eder, ayrılan kullanıcının hesabını kapatırsınız."
+    "aciklama": "Bu sayfa yalnız kurum yetkilisinde görünür. Kurumunuzun kullanıcılarını, rollerini ve onay sınırlarını görür; Kullanıcı Ekle bölümünden yeni kullanıcıyı rolüyle davet eder, ayrılan kullanıcının hesabını kapatırsınız."
    }
   ],
   "dugmeler": {
@@ -347,7 +347,8 @@
   "dugmeler": {
    "Teklifi İncele ve Onayla": "Fiyat teklifi açılır; yetki belgenizdeki kapsam ve limit içinde onayınızı verirsiniz.",
    "Yetki Belgesi Yükle": "Seçtiğiniz yetki belgesi sisteme yüklenir; yetki kaydınız tanımlanana kadar onay işlemleri yat sahibine gönderilir.",
-   "Yenilenmiş Belgeyi Yükle": "Süresi dolmak üzere olan yetki belgesinin yerine yenisi yüklenir."
+   "Yenilenmiş Belgeyi Yükle": "Süresi dolmak üzere olan yetki belgesinin yerine yenisi yüklenir.",
+   "Belgeyi Yükle": "Yetki kaydı beklenen dosyada ilk yetki belgeniz Dosya Sorumlusunun kontrolüne gönderilir."
   },
   "tur": [
    {
@@ -1124,7 +1125,8 @@
    "Sekmesini Aç": "İşi bekleyen sekme açılır; kayıt değişmez.",
    "Kontrole Git": "Kontrolünüzü bekleyen kayda gidilir; kayıt değişmez.",
    "A22-4|Eşleştir": "Seçtiğiniz banka hareketi ilgili kayıtla eşleştirilir.",
-   "A22-3|Teyit Et": "IBAN Teyidi bölümünde karantinadaki banka hesabı bilgisini kayıtlı numaradan geri arayarak teyit ettiğiniz kayda geçer; teyit edilmeyen hesaba ödeme yapılmaz."
+   "A22-3|Teyit Et": "IBAN Teyidi bölümünde karantinadaki banka hesabı bilgisini kayıtlı numaradan geri arayarak teyit ettiğiniz kayda geçer; teyit edilmeyen hesaba ödeme yapılmaz.",
+   "A22-2|Fatura Bilgisini Gir": "Proformanın satırının altında fatura bilgisi formu açılır; kayıt değişmez."
   },
   "tur": [
    {

@@ -196,7 +196,7 @@ Bu sayfada kurumunuzun dosyalarına ait yürürlükteki belgeleri görüntüler 
 
 ### Kullanıcılarım
 
-Bu sayfada kurumunuzun kullanıcılarını, rollerini ve onay sınırlarını görürsünüz; yetkiliyseniz Kullanıcı Ekle bölümünden yeni kullanıcıyı rolüyle davet eder, ayrılan kullanıcının hesabını kapatırsınız.
+Bu sayfa yalnız kurum yetkilisinde görünür. Kurumunuzun kullanıcılarını, rollerini ve onay sınırlarını görür; Kullanıcı Ekle bölümünden yeni kullanıcıyı rolüyle davet eder, ayrılan kullanıcının hesabını kapatırsınız.
 
 ### Düğmeler
 
@@ -317,6 +317,7 @@ Bu sayfada yat sahiplerinden aldığınız yetki belgelerinin kapsamını, limit
 - **Teklifi İncele ve Onayla**: Fiyat teklifi açılır; yetki belgenizdeki kapsam ve limit içinde onayınızı verirsiniz.
 - **Yetki Belgesi Yükle**: Seçtiğiniz yetki belgesi sisteme yüklenir; yetki kaydınız tanımlanana kadar onay işlemleri yat sahibine gönderilir.
 - **Yenilenmiş Belgeyi Yükle**: Süresi dolmak üzere olan yetki belgesinin yerine yenisi yüklenir.
+- **Belgeyi Yükle**: Yetki kaydı beklenen dosyada ilk yetki belgeniz Dosya Sorumlusunun kontrolüne gönderilir.
 
 ### İlk Kullanım
 
@@ -762,6 +763,7 @@ Bu sayfada vadesi geçen alacakları ve yazılı ihtarı, eşleşmeyen banka har
 - **Kontrole Git**: Kontrolünüzü bekleyen kayda gidilir; kayıt değişmez.
 - **Eşleştir**: Seçtiğiniz banka hareketi ilgili kayıtla eşleştirilir.
 - **Teyit Et**: IBAN Teyidi bölümünde karantinadaki banka hesabı bilgisini kayıtlı numaradan geri arayarak teyit ettiğiniz kayda geçer; teyit edilmeyen hesaba ödeme yapılmaz.
+- **Fatura Bilgisini Gir**: Proformanın satırının altında fatura bilgisi formu açılır; kayıt değişmez.
 
 ### İlk Kullanım
 

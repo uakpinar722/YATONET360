@@ -196,7 +196,7 @@ On this page you view and download the current documents of your organisation's 
 
 ### My Users
 
-On this page you see your organisation's users, their roles and approval limits; if you are authorised, you invite a new user with their role from the Add User section and close the account of a user who has left.
+This page is shown only to the organisation authorised person. You see your organisation's users, their roles and approval limits; you invite a new user with their role from the Add User section and close the account of a user who has left.
 
 ### Buttons
 
@@ -317,6 +317,7 @@ On this page you see the scope, limit and term of the authority documents receiv
 - **Review and Approve Quotation**: The price quotation opens; you give your approval within the scope and limit of your authorisation document.
 - **Upload Authorisation Document**: The authorisation document you select is uploaded to the system; until your authority record is defined, approval actions are sent to the Yacht Owner.
 - **Upload Renewed Document**: A new document is uploaded to replace the authorisation document about to expire.
+- **Upload Document**: For a file awaiting an authority record, your first authority document is sent to the File Manager for checking.
 
 ### First Use
 
@@ -762,6 +763,7 @@ On this tab you follow and record overdue receivables and written notices, unmat
 - **Go to Check**: You go to the record awaiting your check; the record does not change.
 - **Match**: The bank transaction you select is matched with the related record.
 - **Confirm**: In the IBAN Confirmation section, your confirmation of the quarantined bank account details by calling back the registered number is recorded; no payment is made to an unconfirmed account.
+- **Enter Invoice Details**: The invoice details form opens under the proforma row; the record does not change.
 
 ### First Use
 
