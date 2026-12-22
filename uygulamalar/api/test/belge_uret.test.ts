@@ -400,11 +400,31 @@ describe('Hasar Konum Şeması (YG-704, YG-132)', () => {
     const svg = Buffer.from((s[0] as { src: string }).src.split(',')[1]!, 'base64').toString();
     expect(svg).toContain('url(#tara)'); expect(svg).toContain('120,52'); expect(svg).not.toContain('40,13'); // yalnız Rev.2 çizilir
     const tablo = s[1] as { satirlar: unknown[][] };
-    expect(tablo.satirlar[0]![0]).toBe('S1 · Rev.2'); expect(tablo.satirlar[0]![2]).toBe('1,50 m²');
+    expect(tablo.satirlar[0]![0]).toBe('S1 · Rev.2'); expect(tablo.satirlar[0]![2]).toBe('1,5 m²'); // EKSD-12: miktar ondalıksa virgülle, gereksiz sıfırsız
     expect((await hasarKonumSemasi(o.db, d.kimlik, 'en'))[0]!.baslik).toBe('Damage Location Diagram');
     const { semaSvg } = await import('../src/hasar_semasi.js'); const S1 = [{ bolge_kodu: 'S1', gorunus: ['Profil', 'Plan'], cizim_isaret: { n: [[1, 1], [2, 2]] as [number, number][] }, referans_hat: 'H', boyuna_konum_m: '1', enine_konum_cm: null, alan_miktar: null, birim: null, incelenmedi: false, surum: 1 }];
     expect(semaSvg(S1, false, { tur: 'Yelkenli Yat', boy: 12 })).toContain('x1="170" y1="55" x2="170" y2="2"'); // yelkenlide direk
     expect(semaSvg(S1, false, { tur: 'Motor Yat', boy: 12 })).toContain('Tam boy 12 m'); expect(semaSvg(S1, false, { tur: 'Motor Yat', boy: null })).toContain('ölçeksiz');
+  });
+});
+
+describe('EKSD-12: PDF belgelerinde miktar biçimi (CEO 22.12.2026)', () => {
+  it('miktar tam sayıysa ondalıksız, ondalıklıysa virgülle yazılır; tutar iki ondalıklı kalır (teklif, iş emri, sipariş)', async () => {
+    const { miktarBicim } = await import('../src/metin.js'); const { miktarYaz, siparisTanim } = await import('../src/belge_uret.js');
+    expect([miktarBicim(2), miktarBicim('2.000'), miktarBicim(2.5), miktarBicim(1500), miktarBicim(0.125), miktarBicim(2.5, 'en'), miktarBicim(1500, 'en')]).toEqual(['2', '2', '2,5', '1.500', '0,125', '2.5', '1,500']);
+    expect(miktarYaz({ miktar: '2.000', birim: 'adet' }, 'tr')).toBe('2 adet'); expect(miktarYaz({ miktar: '2.500', birim: 'kg', teknik_pay: '0.500' }, 'tr')).toBe('2,5 kg + teknik pay 0,5');
+    const d = await o.dosyaAc(); const t = await teklif(d);
+    await o.sup.query(`INSERT INTO fiyat_teklifi_kalemi (teklif_ref, sira_no, aciklama, isin_niteligi, bedel_turu, miktar, birim, birim_satis_fiyati_eur, tutar_eur, onay_durumu)
+      VALUES ($1,2,'Paslanmaz Cıvata','Onarım','Malzeme',2,'adet',10.5,21,'Onaylandı'), ($1,3,'Epoksi Reçine','Onarım','Malzeme',2.5,'kg',40,100,'Onaylandı')`, [t]);
+    const m = JSON.stringify((await teklifTanim(o.db, t, 'ABCD-1234', 'http://x')).t);
+    expect(m).toContain('"2 adet"'); expect(m).toContain('"2,5 kg"'); expect(m).toContain('"1 saat"'); expect(m).not.toMatch(/\d,00 (adet|kg|saat)/);
+    expect(m).toContain('10,50'); expect(m).toContain('100,00'); expect(m).toContain('1.200,00'); // tutarlar iki ondalıklı
+    const k = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, olusturan_ref) VALUES ($1,$2,'Tedarikçi',$3) RETURNING kimlik`, [`S-E12${Date.now()}`, `Tedarikçi E12 ${Date.now()}`, o.K.ds])).rows[0].kimlik;
+    const s = (await o.sup.query(`INSERT INTO tedarik_siparisi (siparis_no, dosya_ref, kurulus_ref, tedarikci_teklif_ref, nihai_kullanim_yeri, kdv_haric_eur, kdv_eur, toplam_eur, teslim_tarihi, teslim_yeri, kabul_olcutu, secim_gerekcesi, hazirlayan_ref)
+      VALUES ('SP-EKSD12',$1,$2,'TT-78','Bodrum',1510,0,1510,current_date + 5,'Örnek Marina','Orijinal ambalaj','Fiyat',$3) RETURNING kimlik`, [d.kimlik, k, o.K.ds])).rows[0].kimlik;
+    await o.sup.query(`INSERT INTO tedarik_siparisi_kalemi (siparis_ref, satir_no, urun_tanimi, uretici_parca_no, miktar, birim, birim_bedel_eur, toplam_eur) VALUES ($1,1,'Conta','C-1',1500,'adet',1,1500), ($1,2,'Yağ','Y-1',2.5,'lt',4,10)`, [s]);
+    const j = JSON.stringify((await siparisTanim(o.db, s, 'KOD3', 'https://x')).t);
+    expect(j).toContain('"1.500"'); expect(j).toContain('"2,5"');
   });
 });
 

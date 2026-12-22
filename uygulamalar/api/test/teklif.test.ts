@@ -410,7 +410,7 @@ describe('bireysel onay ve cayma (YG-152, YG-466, YG-468)', () => {
     expect((await o.sup.query(`SELECT secilmeyen_kalemler FROM is_emri WHERE kimlik = $1`, [ie.json().kimlik])).rows[0].secilmeyen_kalemler).toBe('2. Alternatif İnceleme (Alternatif)');
     expect((await o.sup.query(`SELECT aciklama, teknik_pay::float tp, olculemez FROM is_emri_kalemi WHERE is_emri_ref = $1`, [ie.json().kimlik])).rows).toEqual([{ aciklama: 'İnceleme', tp: 1.5, olculemez: true }]);
     const { miktarYaz } = await import('../src/belge_uret.js');
-    expect(miktarYaz({ miktar: 10, birim: 'saat', olculemez: true, teknik_pay: 1.5 }, 'tr')).toBe('10,00 saat (tahmini) + teknik pay 1,50');
+    expect(miktarYaz({ miktar: 10, birim: 'saat', olculemez: true, teknik_pay: 1.5 }, 'tr')).toBe('10 saat (tahmini) + teknik pay 1,5'); // EKSD-12
   });
   it('erken ifa kutusu işaretliyse iş emri açılır; cayma kaydedilince engellenir', async () => {
     const g = await gonder(); const e = (await o.ist('GET', `/api/onay/${g.belirtec}`)).json();

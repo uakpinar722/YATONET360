@@ -10,7 +10,7 @@ import { bildir, disGonder } from './bildirim.js';
 import { Depo } from './depo.js';
 import { kartAc } from './is_motoru.js';
 import type { Baglam } from './kimlik.js';
-import { gunAy, metinGetir, tutar, type Dil } from './metin.js';
+import { gunAy, metinGetir, miktarBicim, tutar, type Dil } from './metin.js';
 import { matbu, matbuYukle } from './matbu.js';
 import { pdfUret, type BelgeTanim, type Bolum, type Renk } from './pdf.js';
 import { altNumara } from './sure.js';
@@ -26,8 +26,8 @@ export async function belgeUret(c: Db, g: { tur: UretimTuru; nesne: string; dosy
   await c.query(`INSERT INTO belge_uretim (tur, nesne, dosya_ref, gonder) VALUES ($1,$2,$3,$4) ON CONFLICT (tur, nesne) DO UPDATE SET gonder = CASE WHEN belge_uretim.durum = 'Bekliyor' THEN coalesce(EXCLUDED.gonder, belge_uretim.gonder) ELSE EXCLUDED.gonder END, durum = 'Bekliyor', deneme = 0`, [g.tur, g.nesne, g.dosya, g.gonder ? JSON.stringify(g.gonder) : null]);
 }
 
-/** YG-683: paket birimli kalemde miktar yerine Maktuen yazılır. YG-196: ölçülemeyen değer tahmini işaretlenir, teknik pay ayrı yazılır. */
-export const miktarYaz = (k: { miktar: unknown; birim: string; olculemez?: boolean; teknik_pay?: unknown }, dil: Dil) => (/^paket$/i.test(k.birim) ? (dil === 'en' ? 'Lump sum' : 'Maktuen') : `${tutar(Number(k.miktar), dil)} ${k.birim}${k.olculemez ? (dil === 'en' ? ' (estimated)' : ' (tahmini)') : ''}${Number(k.teknik_pay) > 0 ? (dil === 'en' ? ` + technical allowance ${tutar(Number(k.teknik_pay), dil)}` : ` + teknik pay ${tutar(Number(k.teknik_pay), dil)}`) : ''}`);
+/** YG-683: paket birimli kalemde miktar yerine Maktuen yazılır. YG-196: ölçülemeyen değer tahmini işaretlenir, teknik pay ayrı yazılır. EKSD-12: miktar ve teknik pay tam sayıysa ondalıksız, ondalıklıysa virgülle (miktarBicim); tutar sütunları iki ondalıklı kalır. */
+export const miktarYaz = (k: { miktar: unknown; birim: string; olculemez?: boolean; teknik_pay?: unknown }, dil: Dil) => (/^paket$/i.test(k.birim) ? (dil === 'en' ? 'Lump sum' : 'Maktuen') : `${miktarBicim(Number(k.miktar), dil)} ${k.birim}${k.olculemez ? (dil === 'en' ? ' (estimated)' : ' (tahmini)') : ''}${Number(k.teknik_pay) > 0 ? (dil === 'en' ? ` + technical allowance ${miktarBicim(Number(k.teknik_pay), dil)}` : ` + teknik pay ${miktarBicim(Number(k.teknik_pay), dil)}`) : ''}`);
 
 /** YG-878: teklifte KDV durumu kullanıcıdan alınmaz, taraf kaydından gelir. */
 async function kdvDurumMetni(db: Db, dosya: string, muhatap: string, dil: Dil, kayit?: { kdv: number; tevkifat: number }): Promise<string> {
@@ -525,7 +525,7 @@ export async function siparisTanim(db: Db, id: string, kod: string, web: string)
   const bolumler: Bolum[] = [
     { baslik: L.sip, tur: 'alanlar', alanlar: [{ et: L.ted, deger: s.ticari_unvan }, { et: L.day, deger: s.tedarikci_teklif_ref }, { et: L.kis, deger: s.kismi_teslim_izni ? L.izin : L.izinYok }, { et: L.ter, deger: s.uzun_terminli ? L.uzun : null }] },
     { baslik: L.kal, tur: 'tablo', sutunlar: [{ ad: L.sira, hiza: 'ort' }, { ad: L.urun }, { ad: L.parca }, { ad: L.mik, hiza: 'sag' }, { ad: L.bir, hiza: 'ort' }],
-      satirlar: kl.map((x) => [x.satir_no, x.urun_tanimi, x.uretici_parca_no, en ? String(Number(x.miktar)) : String(Number(x.miktar)).replace('.', ','), x.birim]) },
+      satirlar: kl.map((x) => [x.satir_no, x.urun_tanimi, x.uretici_parca_no, miktarBicim(Number(x.miktar), en ? 'en' : 'tr'), x.birim]) },
     { baslik: L.tes, tur: 'alanlar', alanlar: [{ et: L.tt, deger: gunAy(s.teslim_tarihi) }, { et: L.ty, deger: s.teslim_yeri, genis: true }, { et: L.nk, deger: s.nihai_kullanim_yeri, genis: true }] },
     { baslik: L.olc, tur: 'metin', metin: s.kabul_olcutu },
     { baslik: L.bd, tur: 'alanlar', alanlar: [{ et: L.bd, deger: L.bdD, genis: true }] },

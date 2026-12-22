@@ -1,5 +1,6 @@
 import type { Pool, PoolClient } from 'pg';
 import type { Bolum } from './pdf.js';
+import { miktarBicim } from './metin.js';
 
 type Db = Pool | PoolClient;
 const G = 400; const Y = 130;
@@ -54,6 +55,6 @@ export async function hasarKonumSemasi(db: Db, dosya: string, dil: 'tr' | 'en'):
   B.push({ baslik: en ? 'Damage Areas' : 'Hasar Bölgeleri', tur: 'tablo',
     sutunlar: [{ ad: en ? 'Area' : 'Bölge' }, { ad: en ? 'Reference Line · Longitudinal' : 'Referans Hat · Boyuna' }, { ad: en ? 'Extent' : 'Alan / Miktar', hiza: 'sag' }, { ad: en ? 'Findings' : 'Bulgular' }, { ad: en ? 'Scope Lines' : 'Teklif Kalemleri' }],
     satirlar: bolgeler.map((b) => [`${b.bolge_kodu} · Rev.${b.surum}${b.incelenmedi ? (en ? ' (not inspected)' : ' (incelenmedi)') : ''}`, `${b.referans_hat} · ${b.boyuna_konum_m} m${b.enine_konum_cm ? ` · ${b.enine_konum_cm} cm` : ''}`,
-      b.alan_miktar ? `${Number(b.alan_miktar).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${b.birim ?? ''}`.trim() : '—', bul(bulgu, b.bolge_kodu), bul(kalem, b.bolge_kodu)]) });
+      b.alan_miktar ? `${miktarBicim(Number(b.alan_miktar), en ? 'en' : 'tr')} ${b.birim ?? ''}`.trim() : '—', bul(bulgu, b.bolge_kodu), bul(kalem, b.bolge_kodu)]) });
   return B;
 }

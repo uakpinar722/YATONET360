@@ -7,6 +7,13 @@ export function tutar(x: number, dil: Dil = 'tr'): string {
   return x.toLocaleString(dil === 'en' ? 'en-US' : 'tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
+/** EKSD-12 (CEO 22.12.2026): miktar tam sayıysa ondalıksız ("2 adet"), ondalıklıysa virgülle ("2,5 kg"; İngilizcede "2.5 kg"); binlik ayırıcı tutardaki gibidir.
+ *  Tutar (para) tutar() ile iki ondalıklı kalır. Sayıya çevrilemeyen değer olduğu gibi yazılır. */
+export function miktarBicim(x: number | string, dil: Dil = 'tr'): string {
+  const n = Number(x);
+  return Number.isFinite(n) ? n.toLocaleString(dil === 'en' ? 'en-US' : 'tr-TR', { maximumFractionDigits: 3 }) : String(x);
+}
+
 export function gunAy(d: Date | string): string {
   const t = typeof d === 'string' ? new Date(d) : d;
   return new Intl.DateTimeFormat('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Istanbul' }).format(t);
