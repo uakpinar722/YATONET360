@@ -591,14 +591,14 @@ YG-2086	KOD	Yat sahibine gidecek Operasyon Sonuç Bilgilendirmesi nüshası (yat
 YG-2100	KOD	Gerçek geri yükleme kaydına kapanış onay kartı (Bilgi İşlem Uzmanı → Ticari İşler Direktörü) ve bakım duyurusu yayımlama yetkisi eklenir.	-	-	S
 YG-2456	KOD	Masraf son teslim, onay ve ödeme günleri pazar veya resmî tatile denk gelirse sonraki iş gününe kaydırılır.	-	-	S
 YG-3010	KOD	İngilizcesi boş arayüz metinlerine terim kuralına uygun İngilizce yazılır; hukuki işaretliler CEO onayına gider.	Hukuki işaretli metinlerin İngilizcesi CEO onayı ister.	-	M
-YG-3042	METIN	-	KVKK-03 aydınlatma metninde eski rol adı; yeni sürüm CEO onayı ister (YG-2580 akışı).	KVKK-03 yeni sürümünde rol adı "Hukuk, Risk ve Uyum Direktörü" olarak yayımlansın mı?	S
+YG-3042	METIN	-	Kapandı: KVK-T1 (CEO 22.12.2026) ile KVKK-03 R01 yayımlandı (6529631; göç 0654_kvkk03_r01, 1e28171).	-	S
 YG-3045	KOD	Personel kartına iş e-postası alanı ve kurumsal e-posta hesabı–kişi atama geçmişi tablosu, ekranı ve devir öncesi arşiv teyidi eklenir.	Gerçek hesapların açılışı e-posta sağlayıcısına bağlı; kayıt tarafı beklemeden yazılabilir.	-	M
 YG-3048	KOD	/firma/:id/statu ağa kabul ve ret için tamamen kapatılır; testlerin firma kurulumu kart akışına çevrilir.	-	-	M
 YG-3064	KOD	Ders ve senaryo metinleri yeni ekran adlarıyla güncellenir (EGT-1 gereği CEO ön onaylı içerik).	CEO kararıyla bir sonraki ders güncellemesine bırakıldı (EKS12-T5).	-	S
 YG-3065	KOD	GMYB-T1…T15 uygulanır, dal testlerle main'e alınır.	-	-	M
 YG-3066	KOD	Eğitim bölümü kapalı ve sayılı başlar; Sıradaki Adımınız eğitimi gösterince açılır.	-	-	S
 YG-3082	DIS	Gerçek kişi serbest meslek ödemesinde stopaj parametreden hesaplanır, ödeme ve muhasebe görevine yazılır.	KLN-1 (CEO 21.12.2026): stopaj uygulama soruları muhasebecide; cevap bekleniyor.	-	S
-YG-3118	KOD	Yaralanma kaydında resmî tutanak numarası zorunlu alan olur; "Yok" kabul edilmez.	-	-	S
-YG-3125	KOD	Uzmanın Dış veya Tümü kapsamlı duyurusu Direktör onayından sonra Genel Müdür Yardımcısı onayına gider (snr-3 dalı).	-	-	S
-YG-3126	KOD	Hukuk, Risk ve Uyum Direktörünün Muhasebe ve Finans Uzmanı ikiz görevi ikiz planından ve atamalardan kaldırılır; ders ve görev tanımları güncellenir (snr-3 dalı).	-	-	M
-YG-3127	KOD	Uygulama kademesinin duyuru hazırlamadığı kural snr-3 dalında işlenir; main'e alınınca teyit edilir.	-	-	S
+YG-3118	KOD	Yaralanma kaydında resmî tutanak numarası zorunlu alan olur; "Yok" kabul edilmez.	Kapandı: e921d56 (KLN2-K3).	-	S
+YG-3125	KOD	Uzmanın Dış veya Tümü kapsamlı duyurusu Direktör onayından sonra Genel Müdür Yardımcısı onayına gider.	Kapandı: 1372a20 (SNR-K4).	-	S
+YG-3126	KOD	Hukuk, Risk ve Uyum Direktörünün Muhasebe ve Finans Uzmanı ikiz görevi ikiz planından ve atamalardan kaldırılır; ders ve görev tanımları güncellenir (snr-3 dalı).	Geri alındı: ODM-T2 A (CEO 22.12.2026), revert 7b2af00; ROL-4 yürürlükte, kodlanacak iş yok.	-	M
+YG-3127	KOD	Uygulama kademesinin duyuru hazırlamadığı kural snr-3 dalında işlenir; main'e alınınca teyit edilir.	Kapandı: kural dc8f8b5 ile main'de (Uygulama kademesi duyuru hazırlayamaz); snr-3 birleşimi c9089fb.	-	S
