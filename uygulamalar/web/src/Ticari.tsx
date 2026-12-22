@@ -1260,6 +1260,10 @@ export function SigortaEk2() {
   useEffect(() => { void yukle(); }, []);
   const deg = (n: number, x: Partial<Ek2Satir>) => setS(s.map((a, i) => (i === n ? { ...a, ...x } : a)));
   const kayitli = l.some((x) => x.sigortaci_adi.toLocaleLowerCase('tr-TR') === sig.trim().toLocaleLowerCase('tr-TR') && x.durum === 'Yürürlükte');
+  const [ara, setAra] = useState(''); const [secAd, setSecAd] = useState('');
+  const adlar = [...new Set(l.map((x) => x.sigortaci_adi))].sort((a, b) => a.localeCompare(b, 'tr'));
+  const secAdi = secAd || adlar[0] || '';
+  const secili = l.filter((x) => x.sigortaci_adi === secAdi).sort((a, b) => Number(b.durum === 'Yürürlükte') - Number(a.durum === 'Yürürlükte') || b.surum - a.surum)[0];
   return (
     <>
       {/* SEK-1 (CEO 15.12.2026): sayfa adı sözleşme ek numarası değil, işlevi; kaynak ek alt satırda */}
@@ -1268,8 +1272,11 @@ export function SigortaEk2() {
       {hata && <div className="hata" role="alert">{hata}</div>}
       <Blok baslik="Kayıtlı Listeler">
         {l.length === 0 && <Bos m="Kayıtlı yetkili listesi bulunmamaktadır." adim="Sigorta şirketinin onay yetkilisi ve kurumsal temsilci listesini kaydettiğinizde burada sürümüyle görünür." />}
-        {/* CEO 14.12.2026: sigortacı başına kart; sürüm ve durum rozet, adresler tablo */}
-        {l.map((x) => <div key={x.kimlik} className="ozet kart-sol"><div className="ust2"><b>{x.sigortaci_adi}</b><span><em className="rozet lac">Sürüm {x.surum}</em> <em className={`rozet ${x.durum === 'Yürürlükte' ? 'yesil' : 'gri'}`}>{x.durum}</em></span></div>
+        {/* EKSD-27 (CEO 22.12.2026): üstte sigortacı araması ve seçimi; seçilen sigortacının yürürlükteki (yoksa son) listesi tek tabloda. CEO 14.12.2026: sürüm ve durum rozet, adresler tablo */}
+        {l.length > 0 && <div className="yan"><label htmlFor="e2-ara">Sigorta Şirketi Ara</label><input id="e2-ara" value={ara} onChange={(e) => setAra(e.target.value)} />
+          <label htmlFor="e2-sec">Sigorta Şirketi</label><select id="e2-sec" value={secili?.sigortaci_adi ?? ''} onChange={(e) => setSecAd(e.target.value)}>{adlar.filter((a) => !ara.trim() || a.toLocaleLowerCase('tr-TR').includes(ara.trim().toLocaleLowerCase('tr-TR')) || a === secili?.sigortaci_adi).map((a) => <option key={a} value={a}>{a}</option>)}</select></div>}
+        {l.length > 0 && <div className="not">{adlar.length} sigorta şirketinin listesi kayıtlıdır; görmek istediğiniz şirketi seçiniz.</div>}
+        {secili && [secili].map((x) => <div key={x.kimlik} className="ozet kart-sol"><div className="ust2"><b>{x.sigortaci_adi}</b><span><em className="rozet lac">Sürüm {x.surum}</em> <em className={`rozet ${x.durum === 'Yürürlükte' ? 'yesil' : 'gri'}`}>{x.durum}</em></span></div>
           <div className="tablo"><STablo className="kartli"><thead><tr><th>Ad</th><th>E-posta</th><th>Görev</th><th className="tutar">Sınır</th><th className="sut-dar">Bitiş</th></tr></thead>
             <tbody>{x.adresler.map((a) => <tr key={a.eposta}><td data-ad="Ad"><b>{a.ad}</b></td><td data-ad="E-posta">{a.eposta}</td>
               <td data-ad="Görev">{a.onay && <em className="rozet yesil">Onay Adresi</em>} {a.temsilci && <em className="rozet mavi">Kurumsal Temsilci</em>}{!a.onay && !a.temsilci && '—'}</td>

@@ -4,6 +4,7 @@ import { istek } from './api';
 import { Bolum } from './BolumAciklama';
 import { STablo } from './SiraliTablo';
 import { Bos } from './Bos';
+import { IlkOn } from './SiradakiAdim'; // EKSD-27: ilk 10 kayıt
 
 type H = { kimlik: string; ad_soyad: string; e_posta: string; hesap_durumu: string; sigortaci_adi: string; tsb_kodu: string | null };
 
@@ -19,12 +20,12 @@ export function SigortaHesaplari() {
     {/* CEO 14.12.2026: tablo; sicil bağı ve hesap durumu rozet, işlemler satırda */}
     
     {l.length === 0 ? <Bos m="Sigorta portalı hesabı bulunmamaktadır." adim="Sigorta şirketi kullanıcısı hesap açtığında burada görünür." /> : <div className="tablo"><STablo className="kartli"><thead><tr><th>Sigorta Şirketi</th><th className="sut-dar">Sicil</th><th>Kullanıcı</th><th>E-posta</th><th className="sut-dar">Hesap</th><th className="sut-dar" /></tr></thead>
-      <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Sigorta Şirketi"><b>{x.sigortaci_adi}</b></td>
+      <tbody><IlkOn l={l} sutun={6} ciz={(x) => <tr key={x.kimlik}><td data-ad="Sigorta Şirketi"><b>{x.sigortaci_adi}</b></td>
         <td data-ad="Sicil" className="sut-dar">{x.tsb_kodu ? <em className="rozet yesil">Bağlı</em> : <em className="rozet sari">Bağlı Değil</em>}</td>
         <td data-ad="Kullanıcı">{x.ad_soyad}</td><td data-ad="E-posta">{x.e_posta}</td>
         <td data-ad="Hesap" className="sut-dar"><em className={`rozet ${x.hesap_durumu === 'Aktif' ? 'yesil' : x.hesap_durumu === 'Kapalı' ? 'gri' : 'sari'}`}>{x.hesap_durumu}</em></td>
         <td className="sut-dar">{!x.tsb_kodu && f.tsbKodu && <button className="btn2 kucuk evet" onClick={() => void istek(`/sigorta-kullanici/${x.kimlik}/bagla`, { tsbKodu: f.tsbKodu }).then(() => { setM('Kullanıcı seçili şirket kaydına bağlandı.'); return yk(); }).catch((e) => setM(e.message))}>Seçili Şirkete Bağla</button>}
-          {x.hesap_durumu !== 'Kapalı' && <button className="btn2 kucuk" onClick={() => setK({ ...k, id: x.kimlik })}>Kapat</button>}</td></tr>)}</tbody></STablo></div>}
+          {x.hesap_durumu !== 'Kapalı' && <button className="btn2 kucuk" onClick={() => setK({ ...k, id: x.kimlik })}>Kapat</button>}</td></tr>} /></tbody></STablo></div>}
     {k.id && <div className="ozet"><div>Hesap kapatma: {l.find((x) => x.kimlik === k.id)?.ad_soyad}</div>
       <div className="yan"><label htmlFor="sh-kt">Bildirim Türü</label><select id="sh-kt" value={k.tur} onChange={(e) => setK({ ...k, tur: e.target.value })}>{['Ayrılış', 'Görev Değişikliği'].map((x) => <option key={x}>{x}</option>)}</select>
       <label htmlFor="sh-kk">Bildirim Kanalı</label><select id="sh-kk" value={k.kanal} onChange={(e) => setK({ ...k, kanal: e.target.value })}>{['E-posta', 'Telefon', 'Yazı'].map((x) => <option key={x}>{x}</option>)}</select>
