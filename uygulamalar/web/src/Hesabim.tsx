@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { istek, wifiBekleAyarla, wifiBekleSecili } from './api';
 import { BiyometrikGiris, IzinYonetimi } from './Izinler';
 import { OnayYetkisi } from './Nitelik';
@@ -72,7 +72,7 @@ export function RollerKutusu({ roller }: { roller: { kimlik: string; rol_adi: st
 }
 
 /** roller: LGM personeli ve muhasebe hizmeti kullanıcısında Rollerim kutusu (GMYB-T6); doğum günü kaydı rıza veren LGM personelinde (GMYB-T12). */
-export function Profilim({ roller }: { roller?: { kimlik: string; rol_adi: string; atama_turu?: string | null }[] } = {}) {
+export function Profilim({ roller, ek }: { roller?: { kimlik: string; rol_adi: string; atama_turu?: string | null }[]; ek?: ReactNode } = {}) {
   const [p, setP] = useState<Profil | null>(null); const [wifi, setWifi] = useState(wifiBekleSecili);
   const [hata, setHata] = useState(''); const [not, setNot] = useState('');
   const [ep, setEp] = useState({ yeni: '', parola: '', kod: '' }); const [kapat, setKapat] = useState(false); const [eski, setEski] = useState(''); const [yeni, setYeni] = useState('');
@@ -106,7 +106,7 @@ export function Profilim({ roller }: { roller?: { kimlik: string; rol_adi: strin
         <dt>Cep Telefonu</dt><dd>{p.telefon ?? '—'}</dd>
       </dl></div>
       {roller && roller.length > 0 && <><Bolum b="Rollerim" /><RollerKutusu roller={roller} /></>}
-      <DogumGunum />
+      {!p.dis && <DogumGunum />}{/* EKSD-43 (CEO 22.12.2026): personel bölümleri dış kullanıcıda istek atılmadan gizlenir */}
       {p.iletisimGecmisi.length > 0 && <>
         <h2 className="ara">Önceki İletişim Bilgileri</h2>
         <div className="not">Bildirimler yalnız güncel bilgilerinize gönderilir; önceki bilgiler geçmiş kayıtlarda kanıt olarak korunur.</div>
@@ -148,6 +148,13 @@ export function Profilim({ roller }: { roller?: { kimlik: string; rol_adi: strin
         {p.dis && kanal.length > 0 && <div className="kanallar">{kanal.map(kutu)}</div>}
       </>)}
 
+      {/* EKSD-22 (CEO 22.12.2026): dış kullanıcıda Veri İhlali Bildir üst çubukta değil, Profil ve Yardım sayfalarındadır; aynı bildirim penceresini açar. */}
+      {p.dis && <>
+        <h2 className="ara">Veri İhlali Bildir</h2>
+        <div className="not">Kişisel verilerinizin izinsiz görüldüğünü, kaybolduğunu veya değiştirildiğini düşünüyorsanız bildiriniz; bildiriminiz Bilgi İşlem Uzmanı ile Hukuk, Risk ve Uyum Direktörüne iletilir.</div>
+        <button type="button" className="btn2 ertele" onClick={() => window.dispatchEvent(new Event('ihlal-ac'))}>Veri İhlali Bildir</button>
+      </>}
+      {ek}
       {p.dis && <>
         <h2 className="ara">Hesabımı Kapat</h2>
         <div className="not">Hesabınız kapatılır; dosya kayıtları yasal saklama süresince korunur.</div>
@@ -171,10 +178,10 @@ export function Profilim({ roller }: { roller?: { kimlik: string; rol_adi: strin
         <div className="not">Parola değişince hatırlanan cihazlar da unutulur; bu cihazlarda yeniden doğrulama kodu sorulur.</div>
       </form>
       <HatirlananCihazlar />{/* BH-1 */}
-      <GorevTanimim />{/* YG-1627: LGM personelinde Görev Tanımım */}
+      {!p.dis && <GorevTanimim />}{/* YG-1627: LGM personelinde Görev Tanımım */}
       <IzinYonetimi />{/* MB-2: kamera ve konum izni */}<BiyometrikGiris />{/* YG-505 */}
-      <OnayYetkisi />{/* YAP-2 */}
-      <IkizGorevler />{/* ROL-1 */}{/* CEO 14.12.2026: Şirket Bilgileri ve LGM Banka Hesapları Sistem Ayarları ve Parametreler sayfasında */}
+      {!p.dis && <OnayYetkisi />}{/* YAP-2 */}
+      {!p.dis && <IkizGorevler />}{/* ROL-1 */}{/* CEO 14.12.2026: Şirket Bilgileri ve LGM Banka Hesapları Sistem Ayarları ve Parametreler sayfasında */}
     </>
   );
 }

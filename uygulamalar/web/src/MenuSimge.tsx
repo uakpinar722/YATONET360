@@ -48,6 +48,7 @@ const ESLE: Record<string, string> = {
   teklifgecis: 'gecis', eskalasyon: 'eskalasyon', sozsure: 'sure', karnepar: 'ayar', firmaisemri: 'isemri', gunluk: 'gunluk', kartela: 'kartela', tedsiparis: 'siparis', tedteklif: 'teklif',
   ayarlar: 'ayar', kataloglar: 'roller', bt: 'anahtar', hukuk: 'kvkk', yonetim: 'grafik', ik: 'yetki', paydas: 'duyuru', // MOD-1
   belgelerim: 'belge', yenitalep: 'yeni', bildirim: 'bildirim', yetkilerim: 'yetki', yetkibelge: 'belge', saha: 'saha',
+  kullanicilarim: 'atama', // EKSD-7 (CEO 22.12.2026): Kullanıcılarım Belgelerim ile aynı simgeyi taşımaz
 };
 export function MenuSimge({ sayfa }: { sayfa: string }) {
   return <svg className="ms" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={Y[ESLE[sayfa] ?? ''] ?? Y.belge} /></svg>;

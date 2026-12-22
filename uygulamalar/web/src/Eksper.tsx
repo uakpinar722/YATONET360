@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Bos } from './Bos';
+import { createPortal } from 'react-dom';
 import { STablo, durumRenk } from './SiraliTablo';
 import { belgeGonder, istek } from './api';
 import { Bolum, Talimat } from './BolumAciklama';
@@ -16,7 +16,7 @@ type EksperAna = {
 
 /** YG-1570 (A5): bağımsız Sigorta Eksperinin ekranı; davet yanıtı, parça incelemesi randevusu ve isteğe bağlı ekspertiz raporu. */
 export function EksperBolumu({ dosyalar }: { dosyalar: { kimlik: string; ad: string }[] }) {
-  const [v, setV] = useState<EksperAna | null>(null); const [m, setM] = useState(''); const [z, setZ] = useState<Record<string, string>>({}); const [rd, setRd] = useState('');
+  const [v, setV] = useState<EksperAna | null>(null); const [m, setM] = useState(''); const [z, setZ] = useState<Record<string, string>>({}); const [rd, setRd] = useState(''); const [rf, setRf] = useState<File | null>(null);
   const yk = () => istek<EksperAna>('/eksper/ana').then(setV).catch(() => setV(null));
   useEffect(() => { void yk(); }, []);
   if (!v?.eksper) return null;
@@ -28,17 +28,16 @@ export function EksperBolumu({ dosyalar }: { dosyalar: { kimlik: string; ad: str
     if (!r.ok) throw new Error(j.hata ?? 'Yükleme tamamlanamadı.');
   };
   return <>
-    <div className="not">{v.unvan ? `${v.unvan} · ` : ''}Sigorta Eksperi{v.sirketler?.length ? ` · ${v.sirketler.join(', ')}` : ''}</div>
+    {/* EKSD-17 (CEO 22.12.2026): kurum satırı sayfa başlığının altında (yer tutucu varsa); boş kutular gösterilmez (EKS-2). */}
+    {(() => { const satir = <div className="not">{v.unvan ? `${v.unvan} · ` : ''}Sigorta Eksperi{v.sirketler?.length ? ` · ${v.sirketler.join(', ')}` : ''}</div>; const yer = document.getElementById('eksper-kimlik'); return yer ? createPortal(satir, yer) : satir; })()}
     {m && <div className="not" role="status">{m}</div>}
-    <Bolum b="Yanıt Bekleyen Davetler" />
-    {!v.davetler?.length && <Bos m="Yanıt bekleyen davet bulunmamaktadır." adim="Sigorta şirketi sizi bir dosyaya görevlendirdiğinde davet burada görünür." />}
+    {(v.davetler?.length ?? 0) > 0 && <Bolum b="Yanıt Bekleyen Davetler" />}
     {v.davetler?.map((x) => <div className="ozet" key={x.kimlik}><b>{x.nokta_turu} Noktası Daveti · {saat(x.planlanan_zaman)}</b>
       <div className="not">{x.konum ? `${x.konum} · ` : ''}{x.hasar_no ? `Hasar Dosya No: ${x.hasar_no} · ` : ''}LGM Dosya No: {x.dosya_no} · İş: {x.kontrol_ozelligi}</div>
       <div className="not">Katılmamanız hâlinde bu aşama fotoğraf ve video kaydıyla belgelenerek ilerleyecektir.{x.yanit ? ` · Yanıtınız: ${x.yanit}` : ''}</div>
       <div className="dugmeler"><button className="btn2 kucuk evet" onClick={() => is(istek(`/eksper/davet/${x.kimlik}/yanit`, { yanit: 'Katılacağım' }), 'Katılım durumunuz kaydedildi.')}>Katılacağım</button>
         <button className="btn2 kucuk hayir" onClick={() => is(istek(`/eksper/davet/${x.kimlik}/yanit`, { yanit: 'Katılmayacağım' }), 'Katılım durumunuz kaydedildi.')}>Katılmayacağım</button></div></div>)}
-    <Bolum b="Parça İncelemesi" />
-    {!v.parcalar?.length && <Bos m="İncelemeniz için bekletilen parça bulunmamaktadır." adim="İncelemeniz için parça bekletildiğinde burada görünür; randevu talep edebilirsiniz." />}
+    {(v.parcalar?.length ?? 0) > 0 && <Bolum b="Parça İncelemesi" />}
     {v.parcalar?.map((x) => <div className="ozet" key={x.dosya}><b>{x.parca} parça · Son Tarih: {gun(x.son_tarih)}</b>
       <div className="not">{x.konum ? `${x.konum} · ` : ''}{x.hasar_no ? `Hasar Dosya No: ${x.hasar_no} · ` : ''}LGM Dosya No: {x.dosya_no}</div>
       <div className="not">Sökülen parçalar incelemeniz için bekletilmektedir.</div>
@@ -49,7 +48,8 @@ export function EksperBolumu({ dosyalar }: { dosyalar: { kimlik: string; ad: str
     <Bolum b="Ekspertiz Raporu" />
     
     <label htmlFor="ek-d">Dosya</label><select id="ek-d" value={rd} onChange={(e) => setRd(e.target.value)}><option value="">Seçiniz</option>{dosyalar.map((d) => <option key={d.kimlik} value={d.kimlik}>{d.ad}</option>)}</select>
-    <label htmlFor="ek-r">Ekspertiz Raporu Yükle</label><input id="ek-r" type="file" accept=".pdf" disabled={!rd} onChange={(e) => { const f = e.target.files?.[0]; if (f) is(raporYukle(f), 'Ekspertiz raporunuz yüklendi; Dosya Sorumlusu bilgilendirildi.'); }} />
+    <label htmlFor="ek-r">Ekspertiz Raporu (PDF)</label><input id="ek-r" type="file" accept=".pdf" disabled={!rd} onChange={(e) => setRf(e.target.files?.[0] ?? null)} />
+    <button type="button" className="btn2 birincil" disabled={!rd || !rf} onClick={() => { if (rf) { is(raporYukle(rf), 'Ekspertiz raporunuz yüklendi; Dosya Sorumlusu bilgilendirildi.'); setRf(null); } }}>Raporu Gönder</button>{/* EKSD-17: dosya ve rapor seçilince gönderilir */}
   </>;
 }
 

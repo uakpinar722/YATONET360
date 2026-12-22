@@ -35,11 +35,12 @@ export function YardimIcerigi({ yalnizVideo = false, videoBasligi = 'Eğitim Vid
       {v.yonetici === 'Tam' && tur !== 'Sıkça Sorulan Soru' && <><label htmlFor={`yd-f-${x.kimlik}`}>{tur === 'Video' ? 'Video Dosyası (MP4)' : 'Kılavuz Dosyası (PDF)'}</label><input id={`yd-f-${x.kimlik}`} type="file" accept={tur === 'Video' ? '.mp4,.mov' : '.pdf'} onChange={(e) => { const d = e.target.files?.[0]; if (d) is(dosyaYukle(d, x.kimlik), 'Dosya yüklendi.'); }} /></>}</div>}
   </div>)}</>; };
   return <>{!yalnizVideo && <IletisimKutusu />}{/* CEO 11.12.2026: Akademide (yalnız video) iletişim kutusu gösterilmez */}{m && <div className="not" role="status">{m}</div>}
-    {!yalnizVideo && <><label htmlFor="yd-q">Yardımda Ara</label><input id="yd-q" type="search" value={q} onChange={(e) => { setQ(e.target.value); void yk(e.target.value); }} /></>}
+    {/* EKSD-21 (CEO 22.12.2026): yardım içeriği yayımlanana kadar arama kutusu ve boş içerik kutusu gizlenir (içerik yöneticisi boş durumu görür). */}
+    {!yalnizVideo && (v.icerik.length > 0 || q) && <><label htmlFor="yd-q">Yardımda Ara</label><input id="yd-q" type="search" value={q} onChange={(e) => { setQ(e.target.value); void yk(e.target.value); }} /></>}
     {grup('Video', videoBasligi)}
     {!yalnizVideo && grup('Sıkça Sorulan Soru', 'Sıkça Sorulan Sorular')}
     {!yalnizVideo && grup('Kılavuz', 'Kılavuzlar')}
-    {!yalnizVideo && v.icerik.length === 0 && <Bos m={q ? 'Aramanıza uyan içerik bulunamadı.' : 'Henüz yardım içeriği eklenmemiştir.'} adim={q ? 'Aramayı farklı bir sözcükle yeniden deneyiniz.' : 'Yardım içerikleri yayımlandığında burada konu başlıklarıyla görünür.'} />}
+    {!yalnizVideo && v.icerik.length === 0 && (q || v.yonetici) && <Bos m={q ? 'Aramanıza uyan içerik bulunamadı.' : 'Henüz yardım içeriği eklenmemiştir.'} adim={q ? 'Aramayı farklı bir sözcükle yeniden deneyiniz.' : 'Yardım içerikleri yayımlandığında burada konu başlıklarıyla görünür.'} />}
     {!yalnizVideo && v.yonetici && <details><summary>Yardım İçeriği Ekle</summary><Talimat b="Yardım İçeriği Ekle" />
       <label htmlFor="yd-t">İçerik Türü</label><select id="yd-t" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}>{(v.yonetici === 'Tam' ? ['Video', 'Sıkça Sorulan Soru', 'Kılavuz'] : ['Sıkça Sorulan Soru']).map((x) => <option key={x}>{x}</option>)}</select>
       <label htmlFor="yd-b">{f.tur === 'Sıkça Sorulan Soru' ? 'Soru' : 'Başlık'}</label><input id="yd-b" value={f.baslik} onChange={(e) => setF({ ...f, baslik: e.target.value })} />

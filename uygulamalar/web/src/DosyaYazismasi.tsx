@@ -1,3 +1,4 @@
+import { Bos } from './Bos';
 import { Blok } from './SiradakiAdim';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
@@ -24,7 +25,7 @@ export function DosyaYazismasi({ id, ic, dosyaSorumlusu }: { id: string; ic?: bo
     <Blok anahtar="Dosya Yazışması" baslik={`Dosya Yazışması${ic && v.yanitBekleyen ? ` · Yanıt Bekleyen: ${v.yanitBekleyen}` : ''}`} sade><div>
       {ic && !v.yazabilir && <div className="not">Dosyaya atanmadığınız için yazışmayı salt okunur izlersiniz.</div>}
       {ic && (v.taraflar?.length ?? 0) > 0 && <><label htmlFor={`dy-t-${id}`}>Dış Taraf</label><select required id={`dy-t-${id}`} value={taraf} onChange={(e) => setTaraf(e.target.value)}><option value="">Tümü</option>{v.taraflar!.map((t) => <option key={t.kimlik} value={t.kimlik}>{t.ad_soyad}</option>)}</select></>}
-      <div className="ozet">{liste.length === 0 ? <>Mesaj bulunmamaktadır.<div className="ilk-adim">İlk adım: Dosya tarafına mesajı aşağıdaki alandan yazıp gönderiniz.</div></> : liste.map((x) => <div key={x.kimlik}>
+      <div className="ozet">{liste.length === 0 ? <Bos m="Mesaj bulunmamaktadır." adim="Dosya tarafına mesajı aşağıdaki alandan yazıp gönderiniz." /> : liste.map((x) => <div key={x.kimlik}>
         <div className="not">{zaman(x.zaman)} · {x.gonderen}{ic && x.taraf ? ` · ${x.taraf}` : ''}{ic && x.oncelik ? ` · ${x.oncelik}${x.bekleyen_oncelik ? ` (Düşürme onayda: ${x.bekleyen_oncelik})` : ''}` : ''}{ic && !x.lgm && !x.yanitlandi_zamani && x.yanit_son ? ` · Yanıt son: ${zaman(x.yanit_son)}` : ''}</div>
         <div>{x.metin}</div>
         {x.ek_belge_ref && <div className="not">Ek: {x.ek_ad ?? 'Belge'}</div>}{x.konum && <div className="not">Konum: <a href={`https://www.openstreetmap.org/?mlat=${x.konum.split(',')[0]}&mlon=${x.konum.split(',')[1]}`} target="_blank" rel="noreferrer">{x.konum}</a></div>}{ic && x.kanal && x.kanal !== 'Program' && <div className="not">Kanal: {x.kanal}</div>}
