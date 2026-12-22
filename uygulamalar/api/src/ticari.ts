@@ -931,6 +931,9 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     if (!(await (await import('./belge.js')).isEmriBelgesiMi(b.db, g.belge, e.kimlik))) return y.code(400).send({ hata: 'Hakediş için Gerçekleşme kanıtını eklemenizi rica ederiz.' }); // DNT-11
     if (e.firma_bedeli_eur === null || e.firma_bedeli_eur === undefined) return y.code(409).send({ hata: 'İş emrinin firma bedeli tanımlı değildir; boş bedel sıfır sayılmaz. Bedeli değişiklik onayıyla tanımlayınız.' }); // YG-852
     if ((await b.db.query(`SELECT 1 FROM hakedis WHERE kanit_belge_ref = $1`, [g.belge])).rowCount) return y.code(409).send({ hata: 'Aynı kanıt daha önce kullanılmıştır; bu dönemin kanıtını eklemenizi rica ederiz.' });
+    // EKSD-10 (CEO 22.12.2026): fatura kuru firmadan alınmaz; fatura tarihine göre sistemin TCMB satış kurundan doldurulur (YG-875). Kur yayını yoksa boş kalır, ödeme talimatında Muhasebe tamamlar (YG-846).
+    const fk = g.faturaTarihi && /^\d{4}-\d{2}-\d{2}$/.test(g.faturaTarihi) ? await (await import('./doviz.js')).faturaKuru(b.db, g.faturaTarihi) : null;
+    const kur = fk && !('hata' in fk) ? fk.kur : null;
     return islem(async (c) => {
       await c.query(`SELECT 1 FROM is_emri WHERE kimlik = $1 FOR UPDATE`, [id]); // DNT-28: eşzamanlı iki hakediş birlikte bedeli aşamaz
       const kum = Number((await c.query(`SELECT coalesce(sum(bu_donem_brut), 0) t FROM hakedis WHERE is_emri_ref = $1 AND statu <> 'Reddedildi'`, [id])).rows[0].t);
@@ -943,7 +946,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
       const kes = hakedisKesintisi(Number(g.brut), bedel, await parametre(c, 'hakedis_kesinti_esik_eur'), await parametre(c, 'hakedis_kesinti_orani'), Boolean(e.banka_mektubu_ref)); // YG-838: banka mektubu varsa kesinti yok
       const no = await altNumara(c, e.dosya_no, 'HK');
       const sira = (await c.query(`SELECT coalesce(max(sira_no), 0) + 1 n FROM hakedis WHERE is_emri_ref = $1`, [id])).rows[0].n;
-      const r = (await c.query(`INSERT INTO hakedis (hakedis_no, is_emri_ref, dosya_ref, sira_no, bu_donem_brut, kumulatif, kesinti, net, kanit_belge_ref, firma_fatura_no, firma_fatura_tarihi, firma_fatura_kuru, giren_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING kimlik`, [no, id, e.dosya_ref, sira, g.brut, R2(kum + Number(g.brut)), kes, R2(Number(g.brut) - kes), g.belge, g.faturaNo ?? null, g.faturaTarihi || null, Number(g.faturaKuru) > 0 ? g.faturaKuru : null, o.kullanici])).rows[0];
+      const r = (await c.query(`INSERT INTO hakedis (hakedis_no, is_emri_ref, dosya_ref, sira_no, bu_donem_brut, kumulatif, kesinti, net, kanit_belge_ref, firma_fatura_no, firma_fatura_tarihi, firma_fatura_kuru, giren_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING kimlik`, [no, id, e.dosya_ref, sira, g.brut, R2(kum + Number(g.brut)), kes, R2(Number(g.brut) - kes), g.belge, g.faturaNo ?? null, g.faturaTarihi || null, kur, o.kullanici])).rows[0];
       // MC-9: yurt dışında yerleşik firmanın Türkiye'deki işe hakedişinde sorumlu sıfatıyla KDV (2 No.lu KDV) beyanı; yurt dışındaki yatta yapılan işte (yararlanma yurt dışında) doğmaz.
       if ((await c.query(`SELECT 1 FROM kurulus k JOIN dosya d ON d.kimlik = $2 WHERE k.kimlik = $1 AND k.yurt_disi_firma AND NOT d.yurt_disi`, [e.kurulus_ref, e.dosya_ref])).rowCount) {
         const { rolId } = await import('./ihbar.js');

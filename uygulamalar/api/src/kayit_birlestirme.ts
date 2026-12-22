@@ -96,7 +96,7 @@ export function kayitBirlestirmeYollari(s: FastifyInstance, b: Baglam) {
     const l = await turlerim(i.oturum!.kullanici); if (!l.length) return ret(y);
     const ad = (tablo: Tur, ref: string) => `(SELECT ${TURLER[tablo].sql} FROM ${tablo} x WHERE x.kimlik = k.${ref})`;
     const durum = (ref: string) => `CASE k.tur ${l.map((t) => `WHEN '${t}' THEN ${ad(t, ref)}`).join(' ')} END`;
-    return (await b.db.query(`SELECT k.kimlik, k.tur, k.durum, k.gerekce, k.zaman, k.celisen_alanlar, (SELECT sum(jsonb_array_length(x->'kimlikler')) FROM jsonb_array_elements(k.tasinan) x)::int tasinan_sayisi,
+    return (await b.db.query(`SELECT k.kimlik, k.tur, k.durum, k.gerekce, k.zaman, k.celisen_alanlar, CASE WHEN jsonb_typeof(k.tasinan) = 'array' THEN (SELECT sum(jsonb_array_length(x->'kimlikler')) FROM jsonb_array_elements(k.tasinan) x WHERE jsonb_typeof(x->'kimlikler') = 'array') END::int tasinan_sayisi, -- EKSD-31 (CEO 22.12.2026): biçimi bozuk tek kayıt listeyi düşürmez; sayı boş görünür
       ${durum('ana_ref')} ana, ${durum('eski_ref')} eski
       FROM kayit_birlestirme k WHERE k.tur = ANY($1) ORDER BY k.zaman DESC LIMIT 50`, [l])).rows;
   });

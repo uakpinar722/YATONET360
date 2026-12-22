@@ -84,6 +84,13 @@ export function dovizYollari(s: FastifyInstance, b: Baglam) {
     for (const pb of PARA_BIRIMLERI) { const k = await kurGetir(b.db, pb); if (k) l.push({ pb, ...k, zaman: (await b.db.query(`SELECT zaman FROM doviz_kuru WHERE para_birimi = $1 AND tarih = $2::date`, [pb, k.tarih])).rows[0]?.zaman ?? null }); }
     return l;
   });
+  // EKSD-10 (CEO 22.12.2026): hakediş formunda fatura tarihine göre sistemin TCMB satış kuru salt okunur gösterilir.
+  s.get('/doviz-kuru/fatura', oturumlu, async (i, y) => {
+    const t = String((i.query as { tarih?: string }).tarih ?? '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(t)) return y.code(400).send({ hata: 'Fatura tarihini seçiniz.' });
+    const k = await faturaKuru(b.db, t);
+    return 'hata' in k ? { kur: null, tarih: null } : { kur: k.kur, tarih: k.tarih };
+  });
   // YG-1324: piyasa bilgi kuru (son değer); hesaplarda kullanılmaz.
   s.get('/piyasa-kurlari', oturumlu, async () => (await b.db.query(`SELECT DISTINCT ON (para_birimi) para_birimi pb, kur::float kur, zaman, kaynak FROM piyasa_kuru ORDER BY para_birimi, zaman DESC`)).rows);
   // TCMB yayınına erişilemediğinde Muhasebe ve Finans rolü günün satış kurunu elle girer; TCMB kaydı varsa değiştirilemez.

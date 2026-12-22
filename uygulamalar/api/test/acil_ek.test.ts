@@ -110,6 +110,15 @@ describe('kurtarma (YG-210, YG-276, YG-486, YG-1515)', () => {
     frm = await giris('frm@kurtarma.local');
     const te = (await o.sup.query(`SELECT e_posta FROM kullanici_hesabi WHERE kimlik = $1`, [o.K.tod])).rows[0].e_posta; tod = await giris(te);
   });
+  it('EKSD-8: acil müsaitlik kutusu kayıtlı süreyle açılır; müsait değilken süre gönderilmezse kayıtlı süre korunur', async () => {
+    const u = '/api/firma-portal/acil-musaitlik';
+    expect((await o.ist('POST', u, frm.c, { musait: true })).statusCode).toBe(400);
+    expect((await o.ist('POST', u, frm.c, { musait: true, yanitDk: 45 })).statusCode).toBe(200);
+    expect((await o.ist('GET', u, frm.c)).json()).toEqual({ musait: true, yanitDk: 45 });
+    expect((await o.ist('POST', u, frm.c, { musait: false })).statusCode).toBe(200);
+    expect((await o.ist('GET', u, frm.c)).json()).toEqual({ musait: false, yanitDk: 45 });
+    expect((await o.ist('GET', u, await o.gir('ds'))).statusCode).toBe(404);
+  });
   it('eksik onay eksik tarafa aralıkla hatırlatılır; üçüncüde Operasyon Müdürü bilgilenir, sonra durur (YG-210)', async () => {
     const { kurtarmaOnayHatirlat } = await import('../src/kurtarma_hatir.js');
     const k = await YENI();

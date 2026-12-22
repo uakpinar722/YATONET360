@@ -122,6 +122,10 @@ describe('nöbet (YG-244, YG-246, YG-1517)', () => {
     const c = await o.gir('ds');
     expect((await o.ist('POST', '/api/nobet/devir', c, { devralan: o.K.oy, liste: ['Telefon, şarj ve batarya'] })).statusCode).toBe(400);
     expect((await o.ist('POST', '/api/nobet/devir', c, { devralan: o.K.oy, liste: ['Telefon, şarj ve batarya', 'SIM PIN ve ekran kilidi', 'WhatsApp Business ve kurumsal e-posta oturumu', 'YATONET oturumu'] })).json().hata).toContain('disk şifrelemesi'); // YG-245
+    { // EKSD-36 (CEO 22.12.2026): devralan listesi yalnız nöbet rotasındaki kişiler, rolüyle
+      const k = (await o.ist('GET', '/api/nobet/devir', c)).json().kisiler as { kimlik: string; rol: string }[];
+      expect(k.length).toBeGreaterThan(0); expect(k.every((x) => /Dosya Sorumlusu|Teknik Uzman|Operasyon Müdürü|Teknik Müdür|Ticari İşler Direktörü|Bilgi İşlem Uzmanı/.test(x.rol))).toBe(true);
+    }
     const r = await o.ist('POST', '/api/nobet/devir', c, { devralan: o.K.oy, liste: (await o.ist('GET', '/api/nobet/devir', c)).json().liste });
     expect((await o.ist('POST', `/api/nobet/devir/${r.json().kimlik}/onayla`, c)).statusCode).toBe(404);
     expect((await o.ist('POST', `/api/nobet/devir/${r.json().kimlik}/onayla`, await o.gir('oy'))).statusCode).toBe(200);

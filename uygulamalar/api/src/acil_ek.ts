@@ -371,11 +371,18 @@ export function acilEkYollari(s: FastifyInstance, b: Baglam) {
     const r = await kurulusGuncelle(b.db, { kimlik: id }, { acil_hizmet_verir: g.hizmetVerir, acil_arama_sirasi: g.aramaSirasi });
     return r.rowCount ? { tamam: true } : yok(y);
   });
+  // EKSD-8 (CEO 22.12.2026): kutu firmanın kayıtlı müsaitliği ve yanıt süresiyle dolu açılır.
+  s.get('/firma-portal/acil-musaitlik', oturumlu, async (i, y) => {
+    const f = await firmam(i.oturum!.kullanici); if (!f) return yok(y);
+    const r = (await b.db.query(`SELECT acil_musaitlik, acil_yanit_dk FROM kurulus WHERE kimlik = $1`, [f])).rows[0];
+    return { musait: r?.acil_musaitlik ?? null, yanitDk: r?.acil_yanit_dk ?? null };
+  });
   s.post('/firma-portal/acil-musaitlik', oturumlu, async (i, y) => {
     const f = await firmam(i.oturum!.kullanici); const g = (i.body ?? {}) as { musait?: boolean; yanitDk?: number };
     if (!f) return yok(y);
-    if (typeof g.musait !== 'boolean' || !(Number(g.yanitDk) > 0)) return y.code(400).send({ hata: 'Müsaitlik ve yanıt süresini girmenizi rica ederiz.' });
-    await kurulusGuncelle(b.db, { kimlik: f }, { acil_musaitlik: g.musait, acil_yanit_dk: g.yanitDk, acil_musaitlik_zamani: SIMDI }); // YG-327
+    // EKSD-8 (CEO 22.12.2026): müsait değilken süre alanı gizlidir; süre gelmezse kayıtlı süre korunur.
+    if (typeof g.musait !== 'boolean' || (g.musait && !(Number(g.yanitDk) > 0)) || (g.yanitDk !== undefined && g.yanitDk !== null && !(Number(g.yanitDk) > 0))) return y.code(400).send({ hata: 'Müsaitlik ve yanıt süresini girmenizi rica ederiz.' });
+    await kurulusGuncelle(b.db, { kimlik: f }, { acil_musaitlik: g.musait, ...(Number(g.yanitDk) > 0 ? { acil_yanit_dk: Number(g.yanitDk) } : {}), acil_musaitlik_zamani: SIMDI }); // YG-327
     return { tamam: true };
   });
 

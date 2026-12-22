@@ -1,6 +1,6 @@
 # YATONET 360 API Dokümanı
 
-Kaynak koddan üretilmiştir (`npm run api-dokumani`); 247 modül, 1633 uç nokta. Elle düzeltilmez; kod değişince yeniden üretilir.
+Kaynak koddan üretilmiştir (`npm run api-dokumani`); 248 modül, 1642 uç nokta. Elle düzeltilmez; kod değişince yeniden üretilir.
 
 ## Genel Kurallar
 
@@ -77,6 +77,7 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 247 modül, 1633 uç nokt
 | GET | `/api/acil/resmi-bildirim-sureleri` | Oturum | YG-277, TZ-3 (CEO 26.11.2026): çevresel olayda resmî bildirim süreleri; değer girilmeden "süre parametresi bekleniyor" görünür. Değeri Hukuk, Risk ve Uyum Direktörü girer. |
 | POST | `/api/acil/resmi-bildirim-suresi` | Oturum | — |
 | POST | `/api/firma/:id/acil-bilgi` | Oturum | YG-273: arama sırası ve hizmet verme sicilde; müsaitlik ve beyan edilen yanıt süresi firma tarafından güncel tutulur. |
+| GET | `/api/firma-portal/acil-musaitlik` | Oturum | EKSD-8 (CEO 22.12.2026): kutu firmanın kayıtlı müsaitliği ve yanıt süresiyle dolu açılır. |
 | POST | `/api/firma-portal/acil-musaitlik` | Oturum | — |
 | POST | `/api/dosya/:id/kurtarma` | Oturum | YG-210, K-216: firma, yat sahibi ve koordinatör kodlu onayı; acilde iş beklemez, acil olmayanda başlamadan tamamlanır. |
 | GET | `/api/dosya/:id/kurtarma` | Oturum | — |
@@ -309,6 +310,7 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 247 modül, 1633 uç nokt
 |---|---|---|---|
 | GET | `/api/broker/ana` | Oturum | — |
 | GET | `/api/broker/yetki-belgeleri` | Oturum | — |
+| POST | `/api/broker/taraf/:id/yetki-belgesi` | Oturum | EKSD-18 (CEO 22.12.2026): yetki kaydı beklenen dosyada ilk yetki belgesi yüklenir; Dosya Sorumlusu belgeyi doğrular ve yetki kaydını açar (Yetki Belgesi Kontrolü görevi). |
 | POST | `/api/broker/yetki/:id/yenile` | Oturum | Yenilenmiş belge yüklenir; Dosya Sorumlusu doğrular ve yeni yetki kaydını açar. |
 
 ### butce
@@ -400,6 +402,7 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 247 modül, 1633 uç nokt
 | Yöntem | Yol | Erişim | Açıklama |
 |---|---|---|---|
 | GET | `/api/doviz-kurlari` | Oturum | YG-1356: ana sayfa kur şeridi (bilgi amaçlı); son yayın tarihi ile. |
+| GET | `/api/doviz-kuru/fatura` | Oturum | EKSD-10 (CEO 22.12.2026): hakediş formunda fatura tarihine göre sistemin TCMB satış kuru salt okunur gösterilir. |
 | GET | `/api/piyasa-kurlari` | Oturum | YG-1324: piyasa bilgi kuru (son değer); hesaplarda kullanılmaz. |
 | POST | `/api/doviz-kuru` | Oturum | TCMB yayınına erişilemediğinde Muhasebe ve Finans rolü günün satış kurunu elle girer; TCMB kaydı varsa değiştirilemez. |
 
@@ -1001,6 +1004,15 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 247 modül, 1633 uç nokt
 | GET | `/api/yurtdisi-gorev/makam` | Oturum | — |
 | POST | `/api/yurtdisi-gorev` | Oturum | — |
 
+### ik_eposta
+
+| Yöntem | Yol | Erişim | Açıklama |
+|---|---|---|---|
+| GET | `/api/eposta-hesabi` | Oturum | — |
+| GET | `/api/eposta-hesabi/kim` | Oturum | Kayıt izi: numaralı hesabın verilen tarihte kimde olduğu (başlangıç ve bitiş dahil). |
+| POST | `/api/eposta-hesabi` | Oturum | — |
+| POST | `/api/eposta-hesabi/:id/sonlandir` | Oturum | Ayrılış veya devirde: kutu arşivlenip boşaltıldığı teyit edilir, takma ad kaldırılır, atama biter; hesap yeni kişiye atanabilir. |
+
 ### ik_plan
 
 | Yöntem | Yol | Erişim | Açıklama |
@@ -1023,10 +1035,10 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 247 modül, 1633 uç nokt
 
 | Yöntem | Yol | Erişim | Açıklama |
 |---|---|---|---|
-| POST | `/api/surum-notu` | Oturum | YG-560, YG-561: LGM içi duyuruyu Müdür ve üstü doğrudan yayımlar; dış kapsamda bir üst kademe onaylar; CEO onaysızdır. YG-1413, YG-1141: güncelleme sürüm kaydıyla birlikte sürüm notu olarak Duyuru'da yayımlanır (tüm kullanıcılar); acil platform değişikliği sonradan BT ve Firma Yönetimi Direktörü onayına sunulur. |
+| POST | `/api/surum-notu` | Oturum | YG-560, YG-561: LGM içi duyuruyu Müdür ve üstü doğrudan yayımlar; dış kapsamda bir üst kademe onaylar; CEO onaysızdır. SNR-K1 (CEO 21.12.2026, R01 dersleri): Uzman duyuru taslağını hazırlayıp onaya gönderir; her kapsamda bağlı olduğu Direktör onaylayınca yayımlanır. SNR-K4 (CEO 22.12.2026): Uzmanın dış kullanıcıları kapsayan (Dış, Tümü) duyurusu sırayla iki onaydan geçer: önce birim Direktörü, sonra Genel Müdür Yardımcısı. LGM içi Uzman duyurusu yalnız Direktör onayıdır. YG-1413, YG-1141: güncelleme sürüm kaydıyla birlikte sürüm notu olarak Duyuru'da yayımlanır (tüm kullanıcılar); acil platform değişikliği sonradan BT ve Firma Yönetimi Direktörü onayına sunulur. |
 | GET | `/api/surumler` | Oturum | — |
 | POST | `/api/duyuru` | Oturum | — |
-| POST | `/api/duyuru/:id/ek` | Oturum | YG-560: ek, duyuru kaydına yüklenen belgedir; yalnız yayımlayan bağlar. |
+| POST | `/api/duyuru/:id/ek` | Oturum | YG-560: ek, duyuru kaydına yüklenen belgedir; yalnız yayımlayan bağlar. DNT-167: onaya giden duyurunun eki yalnız ilk makam karar vermeden önce ya da iadeden sonra değişir; onaylanan duyurunun eki sonradan değiştirilemez. |
 | GET | `/api/duyuru/yetkim` | Oturum | — |
 | GET | `/api/duyuru/yayimlarim` | Oturum | YG-560: okunma oranı. Hedef kitle zorunlu duyuruda kapsamdaki aktif hesaplardır. |
 | GET | `/api/mesaj/kisiler` | Oturum | — |
@@ -1483,6 +1495,7 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 247 modül, 1633 uç nokt
 | POST | `/api/firma-portal/kurtarma/:id/sonuc` | Oturum | — |
 | GET | `/api/dosya/:id/kurtarma-sonuc` | Oturum | — |
 | POST | `/api/kurtarma/:id/sonuc-kontrol` | Oturum | — |
+| POST | `/api/kurtarma/:id/yat-sahibi-nushasi/gonder` | Oturum | DNT-Ö7 (CEO 22.12.2026): vefat nedeniyle bekletilen yat sahibi nüshasını Dosya Sorumlusu, mirasçı veya temsilci kaydedildikten sonra gönderir. Gönderim üretilmiş sürümle yapılır (belge yeniden üretilmez); temsilci kaydından sonraki ilk iletiye KVKK-01 bağlantısı eklenir (YG-1477). |
 
 ### kurum_hesap
 
@@ -1827,7 +1840,7 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 247 modül, 1633 uç nokt
 | GET | `/api/portal/ara` | Oturum | YG-1565: Onayınızı Bekleyenler, Dosyalarım. YG-459: firma, maliyet ve iç yazışma yoktur. YG-1374: yat sahibi, temsilci ve kurumsal kullanıcı yalnız kendi dosyalarında dosya no ve yat adıyla arar. |
 | GET | `/api/portal/ana` | Oturum | — |
 | GET | `/api/portal/dosya/:id/ilerleme-raporu` | Oturum | YG-460: RP-RAP-001 İlerleme Raporu (PDF) yat sahibinin kendi dosyası için. |
-| GET | `/api/portal/belgelerim` | Oturum | — |
+| GET | `/api/portal/belgelerim` | Oturum | YG-1566, YG-1565: Belgelerim; kullanıcının (yetkilide yetki kapsamındaki) dosyalarının yürürlükteki belgeleri, Kritik sınıf hariç. |
 | GET | `/api/portal/dosya/:id` | Oturum | — |
 | POST | `/api/portal/onay/:id/ac` | Oturum | Portal kullanıcısının bekleyen onayı: bağlantıyı kaybetse de hesabından açar (YG-465). |
 | POST | `/api/portal/ihbar` | Oturum | YG-011, YG-1553, YG-1562: portal kısa formu; hasar içerikli talep Operasyona düşer. YG-485: aydınlatma ilk girişte onaylandı. |
@@ -2476,6 +2489,7 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 247 modül, 1633 uç nokt
 | GET | `/api/on-muhasebe/cari` | Oturum | Cari hareket: müşteri ve sigortada fatura borç, tahsilat alacak; Çözüm Ortağında doğrulanmış hakediş alacak, ödeme borç; elle girilen banka/kasa hareketleri cariye eklenir. |
 | GET | `/api/mali-hareket` | Oturum | YG-850: gelir, maliyet ve nakit hareketleri ayrı satırlar; dosya ve tür süzgeci, satır başına kaynak kayıt. |
 | POST | `/api/ozel-arac-onayi` | Oturum | YG-920, YG-921: masraf; limit EUR, form TL; 30 gün sınırı; aşan ödenmez; belgesiz ve mükerrer kabul edilmez; 250 EUR üstü TİD. YG-922: Saha Koordinatörü dışındaki personel özel araç kullanımını yolculuktan önce birim amirinin onayına sunar. |
+| GET | `/api/masraf/takvim` | Oturum | YG-920, YG-2456, KLN-3: masraf formundaki takvim; son teslim, onay ve ödeme günü pazar veya resmî tatilde ilk iş gününe kayar. |
 | GET | `/api/masraf/taslaklarim` | Oturum | YG-920: taslak masraf fişleri ve onaya gönderme. |
 | POST | `/api/masraf/:id/gonder` | Oturum | — |
 | POST | `/api/masraf` | Oturum | — |

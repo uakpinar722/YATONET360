@@ -289,7 +289,12 @@ export function portalYollari(s: FastifyInstance, b: Baglam) {
     // YG-1565: sonraki adım; yat sahibinden beklenen iş varsa o, yoksa LGM tarafındaki adım.
     const onayBek = (await b.db.query(`SELECT 1 FROM onay_talebi WHERE dosya_ref = $1 AND alici_kullanici_ref = $2 AND durum = 'Bekliyor' AND son_gecerlilik > now() LIMIT 1`, [d.kimlik, kim ?? null])).rowCount;
     const mesajBek = (await b.db.query(`SELECT 1 FROM dosya_yazismasi WHERE dosya_ref = $1 AND dis_taraf_ref = $2 AND lgm AND okunma_zamani IS NULL LIMIT 1`, [d.kimlik, kim ?? null])).rowCount;
-    const sonrakiAdim = durum.renk === 'gri' ? 'Dosya tamamlanmıştır.' : onayBek ? 'Onayınızı bekleyen belge bulunmaktadır.' : mesajBek ? 'Dosya Sorumlunuzdan yanıtlanmamış mesajınız bulunmaktadır.' : bek.length ? 'Beklenen bilgi veya belge için Dosya Sorumlunuz sizinle iletişime geçecektir.' : 'Dosyanızda LGM ekibinin çalışması sürmektedir.';
+    const sonrakiAdim = durum.renk === 'gri' ? 'Dosya tamamlanmıştır.' : onayBek ? 'Onayınızı bekleyen belge bulunmaktadır.' : mesajBek ? 'Dosya Sorumlunuzdan yanıtlanmamış mesajınız bulunmaktadır.' : bek.length ? 'Beklenen bilgi veya belge için Dosya Sorumlunuz sizinle iletişime geçecektir.'
+      // EKSD-3 (CEO 22.12.2026): sonraki adım dosyanın durumuna göre yazılır; Teslime Hazır dosyada yat sahibinin yapacağı iş söylenir.
+      : durum.ad === 'Teslime Hazır' ? 'Yatınız teslime hazırdır; teslim randevunuzu Dosya Sorumlunuzla belirleyip teslim süresi içinde yatınızı teslim alınız.'
+      : durum.ad === 'Talebiniz Alındı' ? 'Talebiniz inceleniyor; keşif için Dosya Sorumlunuz sizinle iletişime geçecektir.'
+      : durum.ad === 'Keşif Planlandı' ? 'Keşif planlanmıştır; keşif günü ve saati için Dosya Sorumlunuz sizinle iletişime geçecektir.'
+      : 'Dosyanızda LGM ekibinin çalışması sürmektedir.';
     return { kimlik: d.kimlik, dosyaNo: d.dosya_no, yat: d.yat_adi, durum: durum.ad, renk: durum.renk, ilerleme: Number(d.ilerleme_yuzdesi), acilis: d.acilis_tarihi, dosyaSorumlusu: d.dosya_sorumlusu ?? null, sonrakiAdim };
   };
 

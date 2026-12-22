@@ -181,6 +181,13 @@ describe('Bugün (YG-1635)', () => {
     const a = await kartAc(db, { tur: 'Deneme', baslik: 'K', sahipKullanici: K[CEO] });
     const r = await kartAc(db, { tur: 'Deneme', baslik: 'R', sahipRol: R['Risk Uzmanı']! });
     expect((await bugun(CEO)).islem.map((x: any) => x.kimlik)).toContain(a);
+    { // EKSD-33 (CEO 22.12.2026): gecikme yükseltmesiyle (üst rol) gelen kart işaretlidir; kişinin kendi kartı değildir
+      const u = await kartAc(db, { tur: 'Deneme', baslik: 'Yükselen', sahipKullanici: K[DEN] });
+      await sup.query(`UPDATE is_karti SET ust_rol_ref = (SELECT kimlik FROM rol WHERE rol_adi = 'CEO') WHERE kimlik = $1`, [u]);
+      const l = (await bugun(CEO)).islem as { kimlik: string; yukseltme: boolean }[];
+      expect(l.find((x) => x.kimlik === u)?.yukseltme).toBe(true); expect(l.find((x) => x.kimlik === a)?.yukseltme).toBe(false);
+      await sup.query(`UPDATE is_karti SET durum = 'Tamamlandı' WHERE kimlik = $1`, [u]);
+    }
     expect((await bugun(DEN)).islem.map((x: any) => x.kimlik)).toEqual([r]);
     expect((await karar(DEN, a, 'Tamamlandı')).statusCode).toBe(403);
     expect((await karar(CEO, a, 'Tamamlandı')).json().durum).toBe('Tamamlandı');

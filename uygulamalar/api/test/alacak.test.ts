@@ -428,6 +428,12 @@ describe('ekipman, sözleşme ve belge birleştirme (YG-1244, V-1112)', () => {
     expect((await o.ist('GET', `/api/birlestirme/yonlendir/firma_ekipmani/${e}`, fym)).json()).toEqual({ kimlik: a, yonlendirildi: true });
     const g = (await o.ist('GET', '/api/birlestirme', fym)).json(); expect(g[0]).toMatchObject({ tur: 'firma_ekipmani', ana: 'Tork Anahtarı · TA-77' });
     expect((await o.ist('GET', '/api/birlestirme', hud)).json().some((z: { tur: string }) => z.tur === 'firma_ekipmani')).toBe(false);
+    { // EKSD-31 (CEO 22.12.2026): taşınan kayıt listesi bozuk biçimli (dizi olmayan) tek kayıt tüm listeyi 500 hatasıyla düşürmez
+      const t = (await o.sup.query(`SELECT tasinan FROM kayit_birlestirme WHERE kimlik = $1`, [r.json().kimlik])).rows[0].tasinan;
+      await o.sup.query(`UPDATE kayit_birlestirme SET tasinan = '{}'::jsonb WHERE kimlik = $1`, [r.json().kimlik]);
+      const b = await o.ist('GET', '/api/birlestirme', fym); expect(b.statusCode, b.body).toBe(200); expect(b.json()[0]).toMatchObject({ kimlik: r.json().kimlik, tasinan_sayisi: null });
+      await o.sup.query(`UPDATE kayit_birlestirme SET tasinan = $2::jsonb WHERE kimlik = $1`, [r.json().kimlik, JSON.stringify(t)]);
+    }
     expect((await o.ist('POST', `/api/birlestirme/${r.json().kimlik}/geri-al`, hud, { gerekce: 'X' })).statusCode).toBe(403);
     expect((await o.ist('POST', `/api/birlestirme/${r.json().kimlik}/geri-al`, fym, { gerekce: 'Farklı aletler' })).statusCode).toBe(200);
     expect((await o.ist('GET', `/api/birlestirme/yonlendir/firma_ekipmani/${e}`, fym)).json().yonlendirildi).toBe(false);

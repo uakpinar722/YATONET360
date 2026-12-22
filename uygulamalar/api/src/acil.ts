@@ -352,7 +352,9 @@ export function acilYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; if (o.grup !== 'LGM İç Rolü') return y.code(403).send({ hata: 'Nöbet devri LGM personeli arasında yapılır.' });
     return {
       liste: DEVIR_LISTESI, cihazlarim: await (await import('./varlik.js')).zimmettekiCihazlar(b.db, o.kullanici),
-      kisiler: (await b.db.query(`SELECT kimlik, ad_soyad FROM kullanici_hesabi WHERE kullanici_grubu = 'LGM İç Rolü' AND hesap_durumu = 'Aktif' AND kimlik <> $1 ORDER BY ad_soyad`, [o.kullanici])).rows,
+      // EKSD-36 (CEO 22.12.2026): devralan listesi yalnız nöbet rotasındaki kişilerdir (nöbet katmanlarının rolleri, NBT-1 ve YG-279), "Ad · Rol" biçiminde.
+      kisiler: (await b.db.query(`SELECT u.kimlik, u.ad_soyad, string_agg(DISTINCT r.rol_adi, ', ' ORDER BY r.rol_adi) AS rol FROM kullanici_hesabi u JOIN rol_atamasi a ON a.kullanici_ref = u.kimlik AND a.atama_durumu = 'Aktif' JOIN rol r ON r.kimlik = a.rol_ref
+        WHERE u.kullanici_grubu = 'LGM İç Rolü' AND u.hesap_durumu = 'Aktif' AND u.kimlik <> $1 AND r.rol_adi = ANY($2::text[]) GROUP BY u.kimlik, u.ad_soyad ORDER BY u.ad_soyad, rol`, [o.kullanici, [...new Set(Object.values(KATMAN_ROL).flat())]])).rows,
       bekleyen: (await b.db.query(`SELECT n.kimlik, h.ad_soyad AS devreden, n.acik_olaylar, n.kontrol_listesi, (SELECT array_agg(v.varlik_no || ' ' || v.ad) FROM varlik v WHERE v.kimlik = ANY(n.cihazlar)) cihazlar FROM nobet_devri n JOIN kullanici_hesabi h ON h.kimlik = n.devreden_ref WHERE n.devralan_ref = $1 AND n.devralan_onay_zamani IS NULL ORDER BY n.kimlik`, [o.kullanici])).rows,
     };
   });

@@ -390,6 +390,9 @@ describe('TCMB döviz kuru (YG-1356, YG-825, YG-955)', () => {
     expect(await eurCevir(o.db, 900, 'GBP', '2026-01-02')).toBe(1080);
     // YG-875 (T-YG875): fatura kuru önceki iş günü kaydından kopyalanır; farklı elle değer reddedilir; kayıt yoksa elle kabul edilir
     expect(await faturaKuru(o.db, '2026-01-05')).toEqual({ kur: 45, tarih: '2026-01-02', kaynak: 'TCMB' });
+    // EKSD-10 (CEO 22.12.2026): hakediş formu fatura tarihinin kurunu salt okunur gösterir
+    expect((await o.ist('GET', '/api/doviz-kuru/fatura?tarih=2026-01-05', await o.gir('ds'))).json()).toEqual({ kur: 45, tarih: '2026-01-02' });
+    expect((await o.ist('GET', '/api/doviz-kuru/fatura?tarih=x', await o.gir('ds'))).statusCode).toBe(400);
     expect(await faturaKuru(o.db, '2026-01-05', { kur: 46, tarih: '2026-01-02' })).toHaveProperty('hata');
     expect(await faturaKuru(o.db, '2026-03-05', { kur: 47.5, tarih: '2026-03-04' })).toEqual({ kur: 47.5, tarih: '2026-03-04', kaynak: 'Elle' });
     expect(await faturaKuru(o.db, '2026-03-05')).toHaveProperty('hata');
@@ -463,8 +466,10 @@ describe('hakediş ve firma ödemesi (YG-829, YG-834, YG-836, YG-838, YG-928)', 
     const yukle = async () => { const r = await o.s.inject({ method: 'POST', url: `/api/belge/yukle?ad=K${Math.random()}.pdf&tur=${encodeURIComponent('İş Emri Kanıtı')}&bagTuru=${encodeURIComponent('İş Emri')}&bagKimligi=${e}&kaynak=Elden&dosya=k.pdf`, headers: { ...ana.H, 'content-type': 'application/octet-stream' }, cookies: { [COOKIE_ADI]: firmaC }, payload: Buffer.from(`%PDF-1.4 ${Math.random()}`) }); expect(r.statusCode, r.body).toBe(200); return r.json().belge as string; };
     const b1 = await yukle(); const b2 = await yukle();
     expect((await o.ist('POST', u, firmaC, { brut: 100 })).statusCode).toBe(400);
-    const r = await o.ist('POST', u, firmaC, { brut: 1000, belge: b1 });
+    const r = await o.ist('POST', u, firmaC, { brut: 1000, belge: b1, faturaTarihi: '2026-01-05', faturaKuru: 99 });
     expect(r.statusCode, r.body).toBe(200); expect(r.json()).toMatchObject({ hakedisNo: `${d.dosyaNo}-HK01`, kesinti: 50, net: 950 });
+    // EKSD-10 (CEO 22.12.2026): firmanın yazdığı kur kullanılmaz; sistem fatura tarihinin TCMB satış kurunu yazar
+    expect(Number((await o.sup.query(`SELECT firma_fatura_kuru FROM hakedis WHERE kimlik = $1`, [r.json().kimlik])).rows[0].firma_fatura_kuru)).toBe(45);
     expect((await o.ist('POST', u, firmaC, { brut: 100, belge: b1 })).json().hata).toContain('Aynı kanıt');
     expect((await o.ist('POST', u, firmaC, { brut: 11000.01, belge: b2 })).json().hata).toContain('aşıyor');
   });
