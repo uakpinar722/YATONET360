@@ -1,13 +1,14 @@
 import { Blok } from './SiradakiAdim';
+import { Bos } from './Bos';
 import { IzinKapisi } from './Izinler';
 import { STablo, durumRenk } from './SiraliTablo';
 import { belgeGonder } from './api';
 import { AD } from './AlanDeger';
 import { DurumSayilari } from './DurumSayilari';
-import { eur, sayiOku, damga } from './bicim';
+import { eur, miktar, sayiOku, damga } from './bicim';
 import { ProsesLgm } from './Proses';
 import { useEffect, useState } from 'react';
-import { istek, type Ben } from './api';
+import { ApiHatasi, istek, type Ben } from './api';
 import { BelgeSec } from './Kalite';
 import { Bolum, Talimat } from './BolumAciklama';
 import { Oncelik } from './Dosya';
@@ -285,12 +286,15 @@ export function EkipKartiDogrula({ kod }: { kod: string }) {
 
 export function Kullanicilarim() {
   const [v, setV] = useState<KurumsalV | null>(null); const [f, setF] = useState({ ad: '', eposta: '', telefon: '', rol: 'İzleyici', sinir: '' }); const [ge, setGe] = useState<Record<string, string>>({});
-  const yukle = () => istek<KurumsalV>('/kurumsal/kullanicilar').then(setV);
+  // EKSD-6 (CEO 22.12.2026): kurum bağı tanımlı değilse (sunucu 404) kırmızı hata yerine İlk Adım yönlendirmesi gösterilir.
+  const [bagYok, setBagYok] = useState(false);
+  const yukle = () => istek<KurumsalV>('/kurumsal/kullanicilar').then((x) => { setBagYok(false); setV(x); }).catch((e) => { if (e instanceof ApiHatasi && e.kod === 404) { setBagYok(true); return; } throw e; });
   const { yap, Mesaj } = useYap(yukle);
   useEffect(() => { void yap(yukle); }, []);
   return (
     <>
       <h1>Kullanıcılarım</h1><Mesaj />
+      {bagYok && <Bos m="Kurum kaydınız tamamlanmadı." adim="Kurumunuzun kullanıcılarını burada yönetebilmeniz için kurum kaydınızın tamamlanması gerekir; LGM Merkez ile iletişime geçiniz." />}
       {v && <>
         <div className="ozet"><div>{v.kurum} · Onay Sınırı: {eur(v.ek2Siniri)} · Rolünüz: {v.rol}</div>{v.yetkili && v.kurumId && <div><a href={`/api/kurumsal-kurum/${v.kurumId}/ek2.pdf`} target="_blank" rel="noreferrer">Yetkili ve Onay Adresi Tablosu PDF</a> · <a href={`/api/kurumsal-kurum/${v.kurumId}/ek2.pdf?dil=en`} target="_blank" rel="noreferrer">Yetkili ve Onay Adresi Tablosu PDF (İngilizce)</a>{/* EKS-5 */}</div>}</div>
         <Blok baslik="Kullanıcılar">
@@ -426,11 +430,13 @@ export function TedarikciAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' |
   // YG-1577: kabul edilmiş, sevki yapılmamış ve teslimi 7 gün içinde olan siparişler
   const bugun = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' }); const sinir = new Date(Date.now() + 7 * 86_400_000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
   const teslimT = (s: TedarikciV['siparisler'][number]) => String(s.tedarikci_teslim_tarihi ?? s.teslim_tarihi);
+  // EKSD-11 (CEO 22.12.2026): sevk edilmiş, faturası henüz girilmemiş sipariş bekleyen iştir (Fatura Gönderiniz); Sıradaki Adım ve Bekleyen İşlerim aynı listeden okur.
+  const faturaS = v.siparisler.filter((s) => s.tedarikci_kabul === 'Kabul' && s.sevk_var && !['Kapandı', 'İptal'].includes(s.statu) && !v.faturalar.some((f) => f.siparis_no === s.siparis_no));
   const yaklasan = v.siparisler.filter((s) => s.tedarikci_kabul && !s.sevk_var && !['Teslim Alındı', 'Kapandı', 'İptal'].includes(s.statu) && (s.tedarikci_teslim_tarihi ?? s.teslim_tarihi) && (s.tedarikci_teslim_tarihi ?? s.teslim_tarihi)! <= sinir).sort((a, c) => teslimT(a).localeCompare(teslimT(c)));
   const teklifKart = (t: TedarikciV['talepler'][number]) => (
     <div className="soru" id={`tt-${t.kimlik}`} key={t.kimlik}>
       <span><b className="koyu">{t.talep_no}</b> <SonTarih zaman={t.son_zaman} kucuk /></span>
-      {t.kalemler.map((k) => { const a = fy[k.kimlik] ?? { fiyat: '', sure: '' }; return <div key={k.kimlik}><div>{k.urun_tanimi}{k.uretici_parca_no ? ` · ${k.uretici_parca_no}` : ''} · {k.miktar} {k.birim}</div><div className="iki-tarih"><div><label htmlFor={`tf-${k.kimlik}`}>Birim Fiyat (EUR)</label><input id={`tf-${k.kimlik}`} inputMode="decimal" value={a.fiyat} onChange={(e) => setFy({ ...fy, [k.kimlik]: { ...a, fiyat: e.target.value } })} /></div><div><label htmlFor={`ts-${k.kimlik}`}>Teslim Süresi (Gün)</label><input id={`ts-${k.kimlik}`} inputMode="numeric" value={a.sure} onChange={(e) => setFy({ ...fy, [k.kimlik]: { ...a, sure: e.target.value } })} /></div></div></div>; })}
+      {t.kalemler.map((k) => { const a = fy[k.kimlik] ?? { fiyat: '', sure: '' }; return <div key={k.kimlik}><div>{k.urun_tanimi}{k.uretici_parca_no ? ` · ${k.uretici_parca_no}` : ''} · {miktar(k.miktar)} {k.birim}</div><div className="iki-tarih"><div><label htmlFor={`tf-${k.kimlik}`}>Birim Fiyat (EUR)</label><input id={`tf-${k.kimlik}`} inputMode="decimal" value={a.fiyat} onChange={(e) => setFy({ ...fy, [k.kimlik]: { ...a, fiyat: e.target.value } })} /></div><div><label htmlFor={`ts-${k.kimlik}`}>Teslim Süresi (Gün)</label><input id={`ts-${k.kimlik}`} inputMode="numeric" value={a.sure} onChange={(e) => setFy({ ...fy, [k.kimlik]: { ...a, sure: e.target.value } })} /></div></div></div>; })}
       <button className="btn2 birincil" onClick={() => void yap(() => istek(`/tedarikci-portal/talep/${t.kimlik}/yanit`, { kalemler: t.kalemler.map((k) => ({ kimlik: k.kimlik, fiyat: sayi(fy[k.kimlik]?.fiyat ?? ''), sure: sayiOku(fy[k.kimlik]?.sure ?? '') })) }), 'Teklifiniz iletildi; geçerlilik 30 gündür.')}>Teklifi Gönder</button>
     </div>
   );
@@ -439,7 +445,7 @@ export function TedarikciAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' |
     return (
       <div className="soru" id={`ts-${s.kimlik}`} key={s.kimlik}>
         <span><b className="koyu">{s.siparis_no}</b> · {s.statu} · {eur(s.kdv_haric_eur)} (KDV Hariç) · Teslim Yeri: {s.teslim_yeri}{s.fatura_kuru ? ` · Faturanızı ${s.fatura_kuru.tarih.split('-').reverse().join('.')} tarihli, ${s.fatura_kuru.kurTarihi.split('-').reverse().join('.')} TCMB satış kuru ${String(s.fatura_kuru.kur).replace('.', ',')} ile TL düzenleyiniz` : ''}</span>
-        {s.kalemler.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Ürün</th><th className="sut-dar">Üretici Parça No</th><th className="tutar">Miktar</th><th className="sut-dar">Birim</th><th className="tutar">Birim Bedel</th></tr></thead><tbody>{s.kalemler.map((k) => <tr key={k.uretici_parca_no + k.urun_tanimi}><td data-ad="Ürün"><b>{k.urun_tanimi}</b></td><td data-ad="Üretici Parça No" className="sut-dar">{k.uretici_parca_no}</td><td data-ad="Miktar" className="tutar">{k.miktar}</td><td data-ad="Birim" className="sut-dar">{k.birim}</td><td data-ad="Birim Bedel" className="tutar">{eur(k.birim_bedel_eur)}</td></tr>)}</tbody></STablo></div>}
+        {s.kalemler.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Ürün</th><th className="sut-dar">Üretici Parça No</th><th className="tutar">Miktar</th><th className="sut-dar">Birim</th><th className="tutar">Birim Bedel</th></tr></thead><tbody>{s.kalemler.map((k) => <tr key={k.uretici_parca_no + k.urun_tanimi}><td data-ad="Ürün"><b>{k.urun_tanimi}</b></td><td data-ad="Üretici Parça No" className="sut-dar">{k.uretici_parca_no}</td><td data-ad="Miktar" className="tutar">{miktar(k.miktar)}</td><td data-ad="Birim" className="sut-dar">{k.birim}</td><td data-ad="Birim Bedel" className="tutar">{eur(k.birim_bedel_eur)}</td></tr>)}</tbody></STablo></div>}
         {s.statu === 'Verildi' && !s.tedarikci_kabul && <>
           <div className="iki-tarih"><div><label htmlFor={`sk-t-${s.kimlik}`}>Teslim Tarihi</label><input id={`sk-t-${s.kimlik}`} type="date" value={a.teslim} onChange={(e) => setKa({ ...ka, [s.kimlik]: { ...a, teslim: e.target.value } })} /></div><div><label htmlFor={`sk-k-${s.kimlik}`}>Onay Kodu</label><input id={`sk-k-${s.kimlik}`} inputMode="numeric" value={a.kod} onChange={(e) => setKa({ ...ka, [s.kimlik]: { ...a, kod: e.target.value } })} /></div></div>
           <button className="btn evet" onClick={() => void yap(() => istek(`/tedarikci-portal/siparis/${s.kimlik}/yanit`, { kabul: true, kod: a.kod, teslim: a.teslim }), 'Siparişi kabul ettiniz.')}>Siparişi Kabul Ediyorum</button>
@@ -478,21 +484,25 @@ export function TedarikciAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' |
     </>
   );
   // EKS-7 (CEO 19.12.2026): ana sayfada tek Sıradaki Adım ve bekleyen tüm işler tek listede (kabul bekleyen sipariş, teklif talebi, yaklaşan sevkiyat).
-  const ilkS = gorunenS[0]; const ilkT = bekT[0]; const ilkY = yaklasan[0];
+  const ilkS = gorunenS[0]; const ilkT = bekT[0]; const ilkY = yaklasan[0]; const ilkF = faturaS[0];
   const sirada = ilkS ? <SiradakiAdim metin={`${ilkS.siparis_no} siparişi kabulünüzü bekliyor.`} dugme="Siparişi Yanıtla" tikla={() => bolumeGit(`ts-${ilkS.kimlik}`)} />
     : ilkT ? <SiradakiAdim metin={`${ilkT.talep_no} teklif talebine fiyat ve teslim süresi bekleniyor.`} dugme="Teklifi Hazırla" tikla={() => bolumeGit(`tt-${ilkT.kimlik}`)} />
+    : ilkY && teslimT(ilkY) < bugun ? <SiradakiAdim acil metin={`${ilkY.siparis_no} siparişinin sevki gecikti (Teslim: ${teslimT(ilkY).split('-').reverse().join('.')}).`} dugme="Siparişlere Git" tikla={() => sayfayaGit('tedsiparis')} />
+    : ilkF ? <SiradakiAdim metin={`${ilkF.siparis_no} siparişi sevk edildi; faturanızı gönderiniz.`} dugme="Fatura Gönderiniz" tikla={() => bolumeGit(`ts-${ilkF.kimlik}`)} />
     : ilkY ? <SiradakiAdim acil={teslimT(ilkY) < bugun} metin={`${ilkY.siparis_no} siparişinin sevki ${teslimT(ilkY) < bugun ? 'gecikti' : 'yaklaşıyor'} (Teslim: ${teslimT(ilkY).split('-').reverse().join('.')}).`} dugme="Siparişlere Git" tikla={() => sayfayaGit('tedsiparis')} />
     : <SiradakiAdim bos metin="Şu an sizden beklenen bir işlem yok. Siparişlerinizi ve faturalarınızı Siparişler sayfasından izleyebilirsiniz." dugme="Siparişlere Git" tikla={() => sayfayaGit('tedsiparis')} />;
   return (
     <>
       <h1 className="selam"><span className="selam-hos">Hoş Geldiniz,</span> <span className="selam-ad">{ben.adSoyad}</span></h1><Mesaj />
       {sirada}
-      <DurumSayilari ogeler={[['Teklif Talebi', v.talepler.length], ['Açık Sipariş', v.siparisler.filter((x) => !['Teslim Alındı', 'Kapandı', 'İptal'].includes(x.statu)).length], ['Ödeme Bekleyen Fatura', v.faturalar.filter((x) => x.odeme_durumu !== 'Ödendi').length]]} />
+      {/* EKSD-11: Teklif Talebi sayısı Teklifler sayfasındaki listeyle aynı kuraldan (yanıt bekleyen talepler) sayılır. */}
+      <DurumSayilari ogeler={[['Teklif Talebi', bekT.length], ['Açık Sipariş', v.siparisler.filter((x) => !['Teslim Alındı', 'Kapandı', 'İptal'].includes(x.statu)).length], ['Ödeme Bekleyen Fatura', v.faturalar.filter((x) => x.odeme_durumu !== 'Ödendi').length]]} />
       <TedarikciUygunsuzluk yap={yap} />
       <Blok baslik="Bekleyen İşlerim">
-        {gorunenS.length + bekT.length + yaklasan.length === 0 && <div className="not">Bekleyen işiniz bulunmamaktadır.<div className="ilk-adim">İlk adım: LGM teklif talebi veya sipariş gönderdiğinde burada görünür ve bildirim alırsınız.</div></div>}
+        {gorunenS.length + bekT.length + yaklasan.length + faturaS.length === 0 && <div className="not">Bekleyen işiniz bulunmamaktadır.<div className="ilk-adim">İlk adım: LGM teklif talebi veya sipariş gönderdiğinde burada görünür ve bildirim alırsınız.</div></div>}
         {yaklasan.map((s) => { const tt = teslimT(s); return <div key={`y-${s.kimlik}`} className={tt < bugun ? 'hata kart-sol' : 'ozet kart-sol'}><b>Yaklaşan Sevkiyat</b> · {s.siparis_no} · Teslim: {tt.split('-').reverse().join('.')}{tt < bugun ? ' · Gecikti' : ''} <button className="lnk" onClick={() => sayfayaGit('tedsiparis')}>Siparişlere Git</button></div>; })}
         {gorunenS.map(siparisKart)}
+        {faturaS.map((s) => <div key={`f-${s.kimlik}`}><div className="ozet kart-sol"><b>Fatura Gönderiniz</b> · {s.siparis_no} · Sevk Edildi</div>{siparisKart(s)}</div>)}
         {bekT.map(teklifKart)}
       </Blok>
     </>
@@ -563,7 +573,7 @@ export function TeklifTalebiBolumu({ id, roller }: { id: string; roller: string[
           <tbody>{kar.map((x) => <tr key={x.kimlik}><td>{x.talepNo}{x.enDusuk ? ' · En Düşük' : ''}</td><td>{x.tedarikci}</td><td>{x.eksikFiyat ? 'Fiyatı eksik kalem var' : eur(x.kdvHaric)}</td><td>{x.teslimGun !== null ? `${x.teslimGun} Gün` : '---'}</td><td>{x.gecerlilik ? tarih(x.gecerlilik) : '---'}</td><td>{x.onayMakami}</td></tr>)}</tbody></STablo>
         <div className="not">En düşük teklif dışındaki seçimde gerekçe siparişte yazılır; onay makamı sistemce belirlenir.</div></>}
       {l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Talep No</th><th>Tedarikçi</th><th className="sut-dar">Durum</th><th className="sut-dar">Geçerlilik</th><th>Kalemler</th></tr></thead>
-      <tbody>{l.map((t) => <tr key={t.kimlik}><td data-ad="Talep No"><b>{t.talep_no}</b></td><td data-ad="Tedarikçi">{t.ticari_unvan}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(t.durum)}`}>{t.durum}</em></td><td data-ad="Geçerlilik" className="sut-dar">{t.gecerlilik ? tarih(t.gecerlilik) : '—'}</td><td data-ad="Kalemler">{t.kalemler.length ? t.kalemler.map((k, n) => <div key={n}>{k.urun_tanimi} · {k.miktar} {k.birim}{k.birim_fiyat_eur !== null ? ` · ${eur(k.birim_fiyat_eur)} · ${k.teslim_suresi_gun} Gün` : ''}</div>) : '—'}</td></tr>)}</tbody></STablo></div>}
+      <tbody>{l.map((t) => <tr key={t.kimlik}><td data-ad="Talep No"><b>{t.talep_no}</b></td><td data-ad="Tedarikçi">{t.ticari_unvan}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(t.durum)}`}>{t.durum}</em></td><td data-ad="Geçerlilik" className="sut-dar">{t.gecerlilik ? tarih(t.gecerlilik) : '—'}</td><td data-ad="Kalemler">{t.kalemler.length ? t.kalemler.map((k, n) => <div key={n}>{k.urun_tanimi} · {miktar(k.miktar)} {k.birim}{k.birim_fiyat_eur !== null ? ` · ${eur(k.birim_fiyat_eur)} · ${k.teslim_suresi_gun} Gün` : ''}</div>) : '—'}</td></tr>)}</tbody></STablo></div>}
       {ts && <>
         <div className="yan"><label htmlFor="tt-t">Tedarikçi</label><select id="tt-t" value={f.tedarikci} onChange={(e) => setF({ ...f, tedarikci: e.target.value })}><option value="">Seçiniz</option>{ted.filter((x) => !x.engel).map((x) => <option key={x.kimlik} value={x.kimlik}>{x.ticari_unvan}</option>)}</select>
         <label htmlFor="tt-s">Yanıt Son Zamanı</label><input id="tt-s" type="datetime-local" value={f.sonZaman} onChange={(e) => setF({ ...f, sonZaman: e.target.value })} /></div>

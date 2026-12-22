@@ -24,3 +24,8 @@ export const sayiOku = (x: string | number | null | undefined, binlik = true): n
 
 /** DNT-84: tarih alanı boş veya geçersizse undefined döner; tarayıcıda "Invalid time value" hatası yerine sunucunun Türkçe zorunlu alan uyarısı görünür. */
 export const isoZaman = (x: string | null | undefined): string | undefined => { if (!x) return undefined; const d = new Date(x); return Number.isNaN(d.getTime()) ? undefined : d.toISOString(); };
+/**
+ * EKSD-12 (CEO 22.12.2026): miktar yazımı tek kuraldan. Tam sayı ondalıksız ("2 adet"), ondalıklı virgülle ("2,5 kg"); sunucudan gelen "2.000" (numeric) iki bin okunmaz.
+ * Sayıya çevrilemeyen değer olduğu gibi yazılır; boş değer tire.
+ */
+export const miktar = (x: string | number | null | undefined) => (x === null || x === undefined || x === '' ? '—' : Number.isFinite(Number(x)) ? Number(x).toLocaleString('tr-TR', { maximumFractionDigits: 3 }) : String(x));

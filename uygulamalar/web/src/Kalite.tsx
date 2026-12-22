@@ -7,7 +7,7 @@ import { OnayaGonder } from './Dugme';
 import { useEffect, useState } from 'react';
 import { belgeGonder, istek } from './api';
 import type { KuyrukKalemi } from './KatalogKuyrugu';
-import { sayiOku } from './bicim';
+import { miktar, sayiOku } from './bicim';
 import { Bolum, SoruIpucu } from './BolumAciklama';
 import { STablo, durumRenk } from './SiraliTablo';
 import { dugmeRenk } from './dugmeRenk';
@@ -277,7 +277,7 @@ export function TedarikBolumu({ id, roller }: { id: string; roller: string[] }) 
         </div>
       ))}
       {v.girisler.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Kayıt No</th><th className="sut-dar">Lot</th><th className="tutar">Miktar</th><th className="sut-dar">Kabul Kararı</th><th>İşlem</th></tr></thead>
-      <tbody>{v.girisler.map((m) => <tr key={m.kimlik}><td data-ad="Kayıt No"><b>{m.kayit_no}</b></td><td data-ad="Lot" className="sut-dar">{m.lot_no}</td><td data-ad="Miktar" className="tutar">{m.miktar}</td><td data-ad="Kabul Kararı" className="sut-dar"><em className={`rozet ${durumRenk(m.kabul_karari ?? 'Kontrol Bekliyor')}`}>{m.kabul_karari ?? 'Kontrol Bekliyor'}</em></td><td data-ad="İşlem">{m.benim && !m.kabul_karari && <div className="dugmeler">{['Kabul', 'Koşullu Kabul', 'Karantina', 'Ret', 'İade Edildi'].map((k) => <button key={k} className={`btn2 kucuk ${dugmeRenk(String(k))}`} onClick={() => yap(istek(`/malzeme-giris/${m.kimlik}/karar`, { karar: k }), 'Karar kaydedildi.')}>{k}</button>)}</div>}
+      <tbody>{v.girisler.map((m) => <tr key={m.kimlik}><td data-ad="Kayıt No"><b>{m.kayit_no}</b></td><td data-ad="Lot" className="sut-dar">{m.lot_no}</td><td data-ad="Miktar" className="tutar">{miktar(m.miktar)}</td><td data-ad="Kabul Kararı" className="sut-dar"><em className={`rozet ${durumRenk(m.kabul_karari ?? 'Kontrol Bekliyor')}`}>{m.kabul_karari ?? 'Kontrol Bekliyor'}</em></td><td data-ad="İşlem">{m.benim && !m.kabul_karari && <div className="dugmeler">{['Kabul', 'Koşullu Kabul', 'Karantina', 'Ret', 'İade Edildi'].map((k) => <button key={k} className={`btn2 kucuk ${dugmeRenk(String(k))}`} onClick={() => yap(istek(`/malzeme-giris/${m.kimlik}/karar`, { karar: k }), 'Karar kaydedildi.')}>{k}</button>)}</div>}
         {(m.kabul_karari === 'Kabul' || m.kabul_karari === 'Koşullu Kabul') && <SupheliBildir id={m.kimlik} yap={yap} />}</td></tr>)}</tbody></STablo></div>}
       {ts && <>
         <div className="yan"><label htmlFor="sp-ted">Tedarikçi</label><select id="sp-ted" value={f.tedarikci} onChange={(e) => setF({ ...f, tedarikci: e.target.value })}><option value="">Seçiniz</option>{ted.map((x) => <option key={x.kimlik} value={x.kimlik} disabled={Boolean(x.engel)}>{x.ticari_unvan}{x.engel ? ` · ${x.engel}` : ''}</option>)}</select>

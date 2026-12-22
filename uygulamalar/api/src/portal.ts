@@ -307,7 +307,9 @@ export function portalYollari(s: FastifyInstance, b: Baglam) {
     const onaylar = (await b.db.query(`SELECT t.kimlik, t.ony_kod, t.baslik, t.belge_adi, t.son_gecerlilik, d.dosya_no FROM onay_talebi t LEFT JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.alici_kullanici_ref = $1 AND t.durum = 'Bekliyor' AND t.son_gecerlilik > now() AND (t.alici_taraf_ref IS NULL OR EXISTS (SELECT 1 FROM dosya_tarafi x WHERE x.kimlik = t.alici_taraf_ref AND x.aktif)) ORDER BY t.olusturma_zamani DESC`, [o.kullanici])).rows;
     if (yetkili?.belge_durumu === 'Geçerli') { const var0 = new Set(onaylar.map((x) => x.kimlik)); for (const x of await (await import('./yetki_ek.js')).yetkiliOnaylari(b.db, o.kullanici)) if (!var0.has(x.kimlik)) onaylar.push(x); } // YG-1566
     const limitAsan = yetkili?.belge_durumu === 'Geçerli' ? await (await import('./yetki_ek.js')).yetkiliLimitAsanlar(b.db, o.kullanici) : []; // YG-1449
-    return { yetkili, onaylar, limitAsan, dosyalar: await Promise.all(dosyalar.map((x) => kart(x, o.kullanici))), talepler: talepler.map((t) => ({ kimlik: t.kimlik, dosyaNo: t.talep_no, yat: t.yat_adi, durum: 'Talebiniz Alındı', renk: 'yeşil', zaman: t.kayda_gecis_zamani })) };
+    // EKSD-6 (CEO 22.12.2026): Kullanıcılarım menüsü yalnız kurum yetkilisinde görünür (kurum bağı olmayan veya yetkili olmayan kurumsal kullanıcıda çıkmaz).
+    const kurumYetkilisi = o.grup === 'Kurumsal Müşteri' && Boolean((await (await import('./kurumsal.js')).kurumsalKullanici(b.db, o.kullanici))?.yetkili);
+    return { yetkili, kurumYetkilisi, onaylar, limitAsan, dosyalar: await Promise.all(dosyalar.map((x) => kart(x, o.kullanici))), talepler: talepler.map((t) => ({ kimlik: t.kimlik, dosyaNo: t.talep_no, yat: t.yat_adi, durum: 'Talebiniz Alındı', renk: 'yeşil', zaman: t.kayda_gecis_zamani })) };
   });
 
   // YG-460: RP-RAP-001 İlerleme Raporu (PDF) yat sahibinin kendi dosyası için.

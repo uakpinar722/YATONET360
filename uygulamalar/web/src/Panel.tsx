@@ -105,8 +105,8 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
   useEffect(() => { if (geriDonus.current) geriDonus.current = false; else if (onceki.current !== sayfa) { gecmis.current.push(onceki.current); if (gecmis.current.length > 30) gecmis.current.shift(); } onceki.current = sayfa; }, [sayfa]);
   const geri = () => { const s = gecmis.current.pop() ?? 'ana'; geriDonus.current = true; setSayfa(s); };
   // YG-1566, YG-1565: yat sahibi ve Yat Yetkilisi alt menüsü.
-  const ysahip = ben.grup.startsWith('Bireysel') || ben.grup === 'Kurumsal Müşteri'; const [yyetkili, setYyetkili] = useState(false);
-  useEffect(() => { if (ysahip) void istek<{ yetkili: unknown }>('/portal/ana').then((r) => setYyetkili(Boolean(r.yetkili))).catch(() => {}); }, [ysahip]);
+  const ysahip = ben.grup.startsWith('Bireysel') || ben.grup === 'Kurumsal Müşteri'; const [yyetkili, setYyetkili] = useState(false); const [kurumYetkilisi, setKurumYetkilisi] = useState(false);
+  useEffect(() => { if (ysahip) void istek<{ yetkili: unknown; kurumYetkilisi?: boolean }>('/portal/ana').then((r) => { setYyetkili(Boolean(r.yetkili)); setKurumYetkilisi(Boolean(r.kurumYetkilisi)); }).catch(() => {}); }, [ysahip]);
   useEffect(() => { const f = (e: Event) => { setAraQ((e as CustomEvent<string>).detail); setSayfa('ara'); }; window.addEventListener('dosya-git', f); return () => window.removeEventListener('dosya-git', f); }, []); // YG-735
   // DGR-2 (CEO 16.12.2026): deneme senaryoları yalnız deneme ortamında; uç nokta üretimde 404 döner, menü öğesi o zaman görünmez.
   const [deneme, setDeneme] = useState<DenemeVeri | null>(null);
@@ -128,7 +128,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
     ...(deneme ? [{ s: 'deneme' as Sayfa, ad: 'Deneme Senaryoları', ik: '✓' }] : []), // DGR-2
     ...(ysahip && yyetkili ? [{ s: 'yetkilerim' as Sayfa, ad: 'Yetkilerim', ik: '✓' }] : []), // yat sahibinde Profil üst çubukta
     ...(ben.grup.startsWith('Broker') ? [{ s: 'yetkibelge' as Sayfa, ad: 'Yetki Belgeleri', ik: '▤' }] : []),
-    ...(ben.grup === 'Kurumsal Müşteri' ? [{ s: 'kullanicilarim' as Sayfa, ad: 'Kullanıcılarım', ik: '▦' }] : []),
+    ...(ben.grup === 'Kurumsal Müşteri' && kurumYetkilisi ? [{ s: 'kullanicilarim' as Sayfa, ad: 'Kullanıcılarım', ik: '▦' }] : []), // EKSD-6 (CEO 22.12.2026): yalnız kurum yetkilisinde
     ...(ben.grup === 'İş Birliği Firması' ? [{ s: 'kurum' as Sayfa, ad: 'Firma', ik: '▦' }] : ben.grup === 'Tedarikçi' || ben.grup.startsWith('Tesis') ? [{ s: 'kurum' as Sayfa, ad: 'Hesap', ik: '▦' }] : []),
   ];
   const b = veri?.okunmamisBildirim ?? 0;

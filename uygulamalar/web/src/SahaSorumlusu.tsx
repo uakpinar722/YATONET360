@@ -6,7 +6,7 @@ import { IsDurdur } from './IsDurdur';
 import { IzinKapisi } from './Izinler';
 import { belgeYukle } from './Kalite';
 import { GunlukKayit } from './Portallar';
-import { guvenliAdres } from './bicim';
+import { guvenliAdres, miktar } from './bicim';
 import { Bolum, Talimat } from './BolumAciklama';
 import { SiradakiAdim } from './SiradakiAdim';
 import { STablo, durumRenk } from './SiraliTablo';
@@ -80,7 +80,7 @@ export function SahaSorumlusu() {
 
     {sekme === 'Giriş Kabulü' && <>
       {v.girisler.length ? <div className="tablo"><STablo className="kartli"><thead><tr><th>Kayıt No</th><th>Sipariş No</th><th className="tutar">Miktar</th><th className="sut-dar">Lot</th><th className="sut-dar">İrsaliye</th><th className="sut-dar">Kabul Kararı</th><th>İşlem</th></tr></thead>
-        <tbody>{v.girisler.map((x) => <tr key={x.kimlik}><td data-ad="Kayıt No"><b>{x.kayit_no}</b></td><td data-ad="Sipariş No">{x.siparis_no}</td><td data-ad="Miktar" className="tutar">{x.miktar}</td><td data-ad="Lot" className="sut-dar">{x.lot_no}</td><td data-ad="İrsaliye" className="sut-dar">{x.irsaliye_no}</td><td data-ad="Kabul Kararı" className="sut-dar">{x.kabul_karari ? <em className={`rozet ${durumRenk(x.kabul_karari)}`}>{x.kabul_karari}</em> : '—'}</td><td data-ad="İşlem">
+        <tbody>{v.girisler.map((x) => <tr key={x.kimlik}><td data-ad="Kayıt No"><b>{x.kayit_no}</b></td><td data-ad="Sipariş No">{x.siparis_no}</td><td data-ad="Miktar" className="tutar">{miktar(x.miktar)}</td><td data-ad="Lot" className="sut-dar">{x.lot_no}</td><td data-ad="İrsaliye" className="sut-dar">{x.irsaliye_no}</td><td data-ad="Kabul Kararı" className="sut-dar">{x.kabul_karari ? <em className={`rozet ${durumRenk(x.kabul_karari)}`}>{x.kabul_karari}</em> : '—'}</td><td data-ad="İşlem">
         <div className="tam"><label htmlFor={`ss-k-${x.kimlik}`}>Karar</label><select id={`ss-k-${x.kimlik}`} value={g[`k${x.kimlik}`] ?? ''} onChange={(e) => setG({ ...g, [`k${x.kimlik}`]: e.target.value })}><option value="">Seçiniz</option>{KARARLAR.filter((k) => !(x.kabul_karari === 'Karantina' && k === 'Karantina')).map((k) => <option key={k}>{k}</option>)}</select>
           <button className="btn2 kucuk birincil" disabled={!g[`k${x.kimlik}`]} onClick={() => void yap(() => istek(`/malzeme-giris/${x.kimlik}/karar`, { karar: g[`k${x.kimlik}`] }), 'Giriş kontrolü kararı kaydedildi.')}>Kararı Kaydet</button>
           {x.kabul_karari && <>{foto(`m${x.kimlik}`, x.dosya_ref)}{al(`tn${x.kimlik}`, 'Not')}<OnayaGonder rol="Tedarik Uzmanı" className="btn2 kucuk" onClick={() => void yap(() => istek(`/malzeme-giris/${x.kimlik}/tedarige-gonder`, { not: g[`tn${x.kimlik}`], fotograflar: fot[`m${x.kimlik}`] ?? [] }), 'Giriş kontrolü sonucu Tedarik Uzmanına gönderildi.')}>Talebi Gönder</OnayaGonder></>}</div></td></tr>)}</tbody></STablo></div>

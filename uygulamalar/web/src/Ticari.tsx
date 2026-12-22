@@ -21,7 +21,7 @@ import { SigortaPanel } from './SigortaPanel';
 import { EksperBolumu } from './Eksper';
 import { ArizaBildir } from './Broker';
 import { OdemeTakvimi } from './OdemeTakvimi';
-import { eur, sayiOku, tarih as gunBicim, tarih, isoZaman, tarihSaat } from './bicim';
+import { eur, miktar as miktarYaz, sayiOku, tarih as gunBicim, tarih, isoZaman, tarihSaat } from './bicim';
 import { TevkifatListesi } from './Tevkifat';
 import { SigortaDosyaAyrinti, SigortaIhbar, SigortaKullaniciKapatma, SigortaMutabakat, SigortaTalimat } from './SigortaIhbar';
 import { OdemeYatSahibine } from './OdemeYatSahibine';
@@ -263,7 +263,7 @@ function IlerlemeDogrula({ isEmri }: { isEmri: string }) {
   const [l, setL] = useState<{ kimlik: string; aciklama: string; miktar: string; dogrulandi: boolean }[]>([]); const [h, setH] = useState('');
   const yukle = () => istek<typeof l>(`/is-emri/${isEmri}/ilerlemeler`).then(setL).catch((e) => setH((e as Error).message));
   useEffect(() => { void yukle(); }, [isEmri]);
-  return <>{h && <div className="hata" role="alert">{h}</div>}{l.filter((x) => !x.dogrulandi).map((x) => <button key={x.kimlik} className="btn2 kucuk" onClick={() => void istek(`/is-emri/${isEmri}/ilerleme/${x.kimlik}/dogrula`, {}).then(yukle).catch((e) => setH((e as Error).message))}>{x.aciklama} · {x.miktar} Doğrula</button>)}</>;
+  return <>{h && <div className="hata" role="alert">{h}</div>}{l.filter((x) => !x.dogrulandi).map((x) => <button key={x.kimlik} className="btn2 kucuk" onClick={() => void istek(`/is-emri/${isEmri}/ilerleme/${x.kimlik}/dogrula`, {}).then(yukle).catch((e) => setH((e as Error).message))}>{x.aciklama} · {miktarYaz(x.miktar)} Doğrula</button>)}</>;
 }
 
 /** MSR-1: tesisin kendi tarifesiyle fiyatladığı bedel, belgesiyle ve gerçek tutarıyla Masraf kalemi olur; fiyat kuralı uygulanmaz. */
@@ -568,7 +568,7 @@ function FirmaFiyat({ dosya, yap }: { dosya: string; yap: (f: () => Promise<any>
   const [l, setL] = useState<{ kimlik: string; aciklama: string; miktar: string; birim: string }[]>([]); const [f, setF] = useState<Record<string, string>>({});
   useEffect(() => { void yap(() => istek<typeof l>(`/firma-portal/dosya/${dosya}/kapsam`).then(setL)); }, [dosya]);
   if (!l.length) return null;
-  return <Blok baslik="Firma Fiyat Teklifi">{l.map((s) => <div key={s.kimlik}><label htmlFor={`fy-${s.kimlik}`}>{s.aciklama} · {s.miktar} {s.birim} · Birim Fiyat (EUR)</label><input id={`fy-${s.kimlik}`} inputMode="decimal" value={f[s.kimlik] ?? ''} onChange={(e) => setF({ ...f, [s.kimlik]: e.target.value })} /></div>)}<button className="btn2 birincil" onClick={() => void yap(() => istek(`/firma-portal/dosya/${dosya}/fiyat`, { kalemler: l.map((s) => ({ satir: s.kimlik, fiyat: Number((f[s.kimlik] ?? '').replace(',', '.')) })) }), 'Fiyat teklifiniz gönderildi.')}>Fiyat Teklifini Gönder</button></Blok>;
+  return <Blok baslik="Firma Fiyat Teklifi">{l.map((s) => <div key={s.kimlik}><label htmlFor={`fy-${s.kimlik}`}>{s.aciklama} · {miktarYaz(s.miktar)} {s.birim} · Birim Fiyat (EUR)</label><input id={`fy-${s.kimlik}`} inputMode="decimal" value={f[s.kimlik] ?? ''} onChange={(e) => setF({ ...f, [s.kimlik]: e.target.value })} /></div>)}<button className="btn2 birincil" onClick={() => void yap(() => istek(`/firma-portal/dosya/${dosya}/fiyat`, { kalemler: l.map((s) => ({ satir: s.kimlik, fiyat: Number((f[s.kimlik] ?? '').replace(',', '.')) })) }), 'Fiyat teklifiniz gönderildi.')}>Fiyat Teklifini Gönder</button></Blok>;
 }
 
 /** YG-292, YG-388: firma yalnız kendi uygunsuzluğunu görür ve yanıtlar. */
@@ -691,7 +691,7 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
         {acik.secilmeyenKalemler && <div className="uyari" role="note">Seçilmeyen opsiyon ve alternatifler (uygulanmaz): {acik.secilmeyenKalemler}</div>}
         {(acik.kalemler.length > 0 || acik.bolgeler) && <details open={s === 'Kabul Bekliyor'}><summary>Kapsam</summary><Talimat b="Kapsam" />
           {acik.bolgeler && <BolgeGorunumu bolgeler={acik.bolgeler} />}
-          {acik.kalemler.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Açıklama</th><th className="tutar">Gerçekleşen / Miktar</th><th className="sut-dar">Birim</th><th className="tutar">Teknik Pay</th><th>Teslim Ölçütü</th></tr></thead><tbody>{acik.kalemler.map((k) => <tr key={k.aciklama}><td data-ad="Açıklama"><b>{k.aciklama}</b></td><td data-ad="Gerçekleşen / Miktar" className="tutar">{k.gerceklesen_miktar} / {k.miktar}{k.olculemez ? ' (tahmini)' : ''}</td><td data-ad="Birim" className="sut-dar">{k.birim}</td><td data-ad="Teknik Pay" className="tutar">{Number(k.teknik_pay) > 0 ? `${k.teknik_pay} ${k.birim}` : '—'}</td><td data-ad="Teslim Ölçütü">{k.kabul_olcutu || '—'}</td></tr>)}</tbody></STablo></div>}
+          {acik.kalemler.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Açıklama</th><th className="tutar">Gerçekleşen / Miktar</th><th className="sut-dar">Birim</th><th className="tutar">Teknik Pay</th><th>Teslim Ölçütü</th></tr></thead><tbody>{acik.kalemler.map((k) => <tr key={k.aciklama}><td data-ad="Açıklama"><b>{k.aciklama}</b></td><td data-ad="Gerçekleşen / Miktar" className="tutar">{k.gerceklesen_miktar} / {miktarYaz(k.miktar)}{k.olculemez ? ' (tahmini)' : ''}</td><td data-ad="Birim" className="sut-dar">{k.birim}</td><td data-ad="Teknik Pay" className="tutar">{Number(k.teknik_pay) > 0 ? `${k.teknik_pay} ${k.birim}` : '—'}</td><td data-ad="Teslim Ölçütü">{k.kabul_olcutu || '—'}</td></tr>)}</tbody></STablo></div>}
         </details>}
         <AdimAdim key={`${acik.kimlik}-${s}`} adimlar={adimlar} />
       </>
