@@ -4,6 +4,9 @@ import { istek } from './api';
 import { useSayfa } from './Sayfalama';
 import { GitDugmesi } from './DosyaBag';
 import { tarihSaat } from './bicim';
+import { IlkOn, SiradakiAdim } from './SiradakiAdim';
+import { Bolum } from './BolumAciklama';
+import { Bos } from './Bos';
 
 const tarih = (x: string) => tarihSaat(x);
 
@@ -33,12 +36,16 @@ type E = { dosya_no: string; neden: string; olusturma_zamani: string; hedef_tari
 export function BeklemedeEskalasyonlari() {
   const [v, setV] = useState<E[] | null>(null); const [m, setM] = useState('');
   useEffect(() => { void istek<E[]>('/beklemede-eskalasyonlari').then(setV).catch((e) => setM(e.message)); }, []);
+  // EKSD-30 (CEO 22.12.2026): başta 45. gün kararını bekleyen dosya sayısı; tabloda ? açıklaması ve rozet anlamı; ilk 10 kayıt; Dosya No tek satır, düğme sığar.
+  const karar = (v ?? []).filter((x) => x.gun >= 45 && !x.gun45_karari).length;
   return <><h1>Beklemede Eskalasyonları</h1>{m && <div className="not" role="status">{m}</div>}
+    {v && v.length > 0 && (karar > 0 ? <SiradakiAdim tekSatir acil baslik="Sıradaki Adım" metin={`45. gün kararı bekleyen ${karar} dosya var; kararı Operasyon Müdürü İşleminizi Bekleyenler bölümündeki 45. gün kartında verir.`} /> : <SiradakiAdim tekSatir bos baslik="Yönlendirme" metin="45. gün kararı bekleyen dosya yok; Gün rozeti 10. ve 45. güne yaklaşan dosyaları gösterir." />)}
     {v && (v.length ? <>
-      <div className="renk-aciklama"><span className="rozet gri">10 Günden Az</span><span className="rozet turuncu">10. Gün Yükseltildi</span><span className="rozet kirmizi">45. Gün · Karar Bekleniyor</span><span className="rozet lac">Karar Verildi</span></div>
-      <div className="tablo"><STablo className="kartli"><thead><tr><th>Dosya No</th><th>Neden</th><th>Gün</th><th>Sorumlu</th><th>Hedef Tarih</th><th>10. Gün Yükseltmesi</th><th>45. Gün</th><th>Sıradaki Adım</th><th className="sut-dar" /></tr></thead>
-      <tbody>{v.map((x, n) => <tr key={n}><td data-ad="Dosya No">{x.dosya_no}</td><td data-ad="Neden">{x.neden}</td><td data-ad="Gün"><span className={`rozet ${x.gun >= 45 ? 'kirmizi' : x.gun >= 10 ? 'turuncu' : 'gri'}`}>{x.gun} Gün</span></td><td data-ad="Sorumlu">{x.sorumlu ?? '—'}</td><td data-ad="Hedef Tarih">{x.hedef_tarih ? (() => { const gecti = x.hedef_tarih.slice(0, 10) < new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' }); return <span className={`rozet ${gecti ? 'kirmizi' : 'lac'}`}>{x.hedef_tarih.slice(0, 10).split('-').reverse().join('.')}{gecti ? ' · Geçti' : ''}</span>; })() : '—'}</td><td data-ad="10. Gün Yükseltmesi">{x.eskalasyon_zamani ? <span className="rozet turuncu">↑ {tarih(x.eskalasyon_zamani)}</span> : <span className="rozet gri">Yükseltilmedi</span>}</td><td data-ad="45. Gün">{x.gun45_karari ? <span className="rozet lac">{x.gun45_karari}</span> : x.gun >= 45 ? <span className="rozet kirmizi">Karar Bekleniyor</span> : <span className="rozet gri">{45 - x.gun} Gün Kaldı</span>}</td><td data-ad="Sıradaki Adım">{x.gun45_karari ? `Karar verildi: ${x.gun45_karari}.` : x.gun >= 45 ? 'Operasyon Müdürü İşleminizi Bekleyenler bölümündeki 45. gün kartında kararı verir.' : x.gun >= 10 ? 'Operasyon Müdürü bildirildi; engel kalkınca bekleme kaldırılır.' : 'Dosya Sorumlusu hedef tarihe kadar engeli giderip beklemeyi kaldırır.'}</td>
-        <td className="sut-dar"><GitDugmesi no={x.dosya_no}>Dosyaya Git</GitDugmesi></td></tr>)}</tbody></STablo></div></> : <div className="not">Açık Beklemede işareti bulunmamaktadır.<div className="ilk-adim">İlk adım: Dosyada Beklemede işareti açıldığında burada izlenir.</div></div>)}</>;
+      <Bolum b="Beklemede Eskalasyonları" />
+      <div className="renk-aciklama"><b>Gün Rozeti</b><span className="rozet gri">10 Günden Az</span><span className="rozet turuncu">10. Gün Yükseltildi</span><span className="rozet kirmizi">45. Gün · Karar Bekleniyor</span><span className="rozet lac">Karar Verildi</span></div>
+      <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Dosya No</th><th>Neden</th><th className="sut-dar">Gün</th><th>Sorumlu</th><th className="sut-dar">Hedef Tarih</th><th className="sut-dar">10. Gün Yükseltmesi</th><th className="sut-dar">45. Gün</th><th>Sıradaki Adım</th><th className="sut-dar" /></tr></thead>
+      <tbody><IlkOn l={v} sutun={9} ciz={(x) => <tr key={`${x.dosya_no}-${x.neden}-${x.olusturma_zamani}`}><td data-ad="Dosya No" className="sut-dar">{x.dosya_no}</td><td data-ad="Neden">{x.neden}</td><td data-ad="Gün"><span className={`rozet ${x.gun >= 45 ? 'kirmizi' : x.gun >= 10 ? 'turuncu' : 'gri'}`}>{x.gun} Gün</span></td><td data-ad="Sorumlu">{x.sorumlu ?? '—'}</td><td data-ad="Hedef Tarih">{x.hedef_tarih ? (() => { const gecti = x.hedef_tarih.slice(0, 10) < new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' }); return <span className={`rozet ${gecti ? 'kirmizi' : 'lac'}`}>{x.hedef_tarih.slice(0, 10).split('-').reverse().join('.')}{gecti ? ' · Geçti' : ''}</span>; })() : '—'}</td><td data-ad="10. Gün Yükseltmesi">{x.eskalasyon_zamani ? <span className="rozet turuncu">↑ {tarih(x.eskalasyon_zamani)}</span> : <span className="rozet gri">Yükseltilmedi</span>}</td><td data-ad="45. Gün">{x.gun45_karari ? <span className="rozet lac">{x.gun45_karari}</span> : x.gun >= 45 ? <span className="rozet kirmizi">Karar Bekleniyor</span> : <span className="rozet gri">{45 - x.gun} Gün Kaldı</span>}</td><td data-ad="Sıradaki Adım">{x.gun45_karari ? `Karar verildi: ${x.gun45_karari}.` : x.gun >= 45 ? 'Operasyon Müdürü 45. gün kararını verir.' : x.gun >= 10 ? 'Operasyon Müdürü izliyor.' : 'Dosya Sorumlusu engeli giderir.'}</td>
+        <td className="sut-dar"><GitDugmesi no={x.dosya_no}>Dosyaya Git</GitDugmesi></td></tr>} /></tbody></STablo></div></> : <Bos m="Açık Beklemede işareti bulunmamaktadır." adim="Dosyada Beklemede işareti açıldığında burada izlenir." />)}</>;
 }
 
 /** CEO 11.12.2026: teklif kararı ve statüsü renk kodlu. */

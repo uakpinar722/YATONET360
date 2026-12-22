@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
-import { PostaSatiri, type GelenPosta } from './PostaKutulari';
+import { PostaSatiri, kutulariAl, type GelenPosta } from './PostaKutulari';
+import { STablo } from './SiraliTablo';
+import { KayitSecici } from './KayitSecici';
 import { Bolum } from './BolumAciklama';
 import { Oncelik } from './Dosya';
 import { tarihSaat } from './bicim';
@@ -22,7 +24,8 @@ export function GelenIletiler() {
   const [l, setL] = useState<Ileti[] | null>(null); const [ep, setEp] = useState<GelenPosta[]>([]); const [no, setNo] = useState<Record<string, string>>({}); const [m, setM] = useState(''); const [f, setF] = useState<Filtre>('Tümü');
   const yk = () => {
     void istek<{ iletiler: Ileti[] }>('/gelen-iletiler').then((v) => setL(v.iletiler)).catch(() => setL([]));
-    void istek<GelenPosta[]>('/eposta-kutusu/operasyon').then(setEp).catch(() => setEp([]));
+    // EKSD-43 (CEO 22.12.2026): operasyon@ kutusu yalnız kutuya tam erişimi olan kişide okunur; erişimsiz kişide deneme isteği (404) atılmaz.
+    void kutulariAl().then((k) => (k.some((x) => x.kod === 'operasyon' && x.tam) ? istek<GelenPosta[]>('/eposta-kutusu/operasyon') : [])).then(setEp).catch(() => setEp([]));
   };
   useEffect(yk, []);
   const wa = l ?? [];
@@ -44,17 +47,18 @@ export function GelenIletiler() {
       <Bolum b="Gelen Kutusu" ad={`Gelen Kutusu · ${sayi['Tümü']}`} />
       <div className="dugmeler">{(Object.keys(sayi) as Filtre[]).map((k) => <button key={k} type="button" className={`btn2 kucuk${f === k ? ' secili' : ''}`} aria-pressed={f === k} onClick={() => setF(k)}>{k} ({sayi[k]})</button>)}</div>
       {m && <div className="not" role="status">{m}</div>}
-      {gorunen.flatMap((g) => (g.wa ? [g.wa] : [])).map((x) => (
-        <div key={x.kimlik} className={`kart${x.oncelik === 'Kritik' ? ' kritik' : ''}`}>
-          <div className="not">WhatsApp · {zaman(x.alinma_zamani)} · +{x.gonderen} · {x.gonderen_turu} · <Oncelik o={x.oncelik} />{x.kritik_sozcuk ? ` · "${x.kritik_sozcuk}"` : ''} · {x.durum} · Aktarım son: {zaman(x.aktarim_son_zamani)}{x.gecikti ? ' · Süre geçti' : ''}</div>
-          {x.durum === 'Dosya Sorusu' && <div><strong>Hangi dosya?</strong></div>}
-          <div>{icerik(x)}</div>
-          {x.oneriler.map((d) => <span key={d.kimlik}><button type="button" onClick={() => aktar(x.kimlik, { dosya: d.kimlik })}>{d.dosyaNo} Dosyasına Aktar</button><button type="button" className="btn2 kucuk" onClick={() => talimat(x, d.kimlik)}>{d.dosyaNo} · Talimat Olarak Kaydet</button></span>)}
-          <label htmlFor={`gi-${x.kimlik}`}>Dosya No</label>
-          <input id={`gi-${x.kimlik}`} value={no[x.kimlik] ?? ''} onChange={(e) => setNo({ ...no, [x.kimlik]: e.target.value })} />
-          <button type="button" disabled={!no[x.kimlik]?.trim()} onClick={() => aktar(x.kimlik, { dosyaNo: no[x.kimlik] })}>Aktar</button>
-        </div>
-      ))}
+      {/* EKSD-37 (CEO 22.12.2026): WhatsApp iletileri tablo satırı (Kanal, Zaman, Gönderen, Öncelik, Mesaj); mesaj bir kez yazılır; dosya aramalı seçim kutusuyla seçilir (EKS4-T3), Aktar birincil düğmedir. */}
+      {(() => { const wl = gorunen.flatMap((g) => (g.wa ? [g.wa] : [])); return wl.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Kanal</th><th className="sut-dar">Zaman</th><th>Gönderen</th><th className="sut-dar">Öncelik</th><th>Mesaj</th><th>Dosyaya Aktar</th></tr></thead>
+        <tbody>{wl.map((x) => <tr key={x.kimlik} className={x.oncelik === 'Kritik' ? 'kritik' : undefined}>
+          <td data-ad="Kanal" className="sut-dar">WhatsApp</td>
+          <td data-ad="Zaman" className="sut-dar">{zaman(x.alinma_zamani)}{x.gecikti && <> <em className="rozet kirmizi">Süre Geçti</em></>}</td>
+          <td data-ad="Gönderen">+{x.gonderen} · {x.gonderen_turu}</td>
+          <td data-ad="Öncelik" className="sut-dar"><Oncelik o={x.oncelik} /></td>
+          <td data-ad="Mesaj">{x.durum === 'Dosya Sorusu' && <b>Hangi dosya? </b>}{icerik(x)}</td>
+          <td data-ad="Dosyaya Aktar">{x.oneriler.map((d) => <div key={d.kimlik} className="dugmeler"><button type="button" className="btn2 kucuk birincil" onClick={() => aktar(x.kimlik, { dosya: d.kimlik })}>{d.dosyaNo} Dosyasına Aktar</button><button type="button" className="btn2 kucuk ertele" onClick={() => talimat(x, d.kimlik)}>Talimat Olarak Kaydet</button></div>)}
+            <label htmlFor={`gi-${x.kimlik}`}>Dosya</label><KayitSecici id={`gi-${x.kimlik}`} deger={no[x.kimlik] ?? ''} sec={(d) => setNo({ ...no, [x.kimlik]: d })} ara={(q) => istek<{ dosyalar: { dosya_no: string; yat_adi: string }[] }>(`/ara?q=${encodeURIComponent(q)}`).then((r) => r.dosyalar.map((d) => ({ deger: d.dosya_no, ad: `${d.dosya_no} · ${d.yat_adi}` })))} bos={{ m: 'Dosya bulunamadı.', adim: 'Dosya numarasını veya yat adını yazınız.' }} ipucu="Dosya No veya Yat Adı" />
+            <button type="button" className="btn2 kucuk birincil" disabled={!no[x.kimlik]?.trim()} onClick={() => aktar(x.kimlik, { dosyaNo: no[x.kimlik] })}>Aktar</button></td>
+        </tr>)}</tbody></STablo></div>; })()}
       {gorunen.flatMap((g) => (g.ep ? [g.ep] : [])).map((x) => <PostaSatiri key={x.kimlik} x={x} yenile={yk} mesaj={setM} />)}{tumu}
     </div>
   );

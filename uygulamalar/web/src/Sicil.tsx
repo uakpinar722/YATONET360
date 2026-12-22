@@ -42,6 +42,11 @@ export function FirmaSicil({ ben }: { ben: Ben }) {
   const kayit = ben.izinler.includes('firma.kayit'); // EKS-9: yalnız karar veren Direktör kayıt formlarını görmez; listeyi, firmayı ve karar düğmelerini görür
   const sf = l.find((f) => f.kimlik === secili);
   const rl = ben.roller.map((r) => r.rol_adi); // YK-1: alt bölümlerin formları kayıt uçlarının rol denetimiyle gösterilir
+  // EKSD-31 (CEO 22.12.2026): unvan veya sicil no araması, ilk 10 kayıt (kalanı Tümünü Göster), satırda tek durum rozeti.
+  const [ara, setAra] = useState(''); const q = ara.trim().toLocaleLowerCase('tr');
+  const suzulen = q ? l.filter((f) => `${f.ticari_unvan} ${f.sicil_no}`.toLocaleLowerCase('tr').includes(q)) : l;
+  const { gorunen, tumu } = useIlkOn(suzulen);
+  const sicilci = rl.some((x) => SICIL.includes(x)); // EKSD-43: ana veri bölümleri yalnız sunucunun açtığı rolde yüklenir (deneme isteği atılmaz)
   return (
     <>
       <h1>Firma Sicili</h1>
@@ -50,8 +55,8 @@ export function FirmaSicil({ ben }: { ben: Ben }) {
         : kayit ? <SiradakiAdim tekSatir bos baslik="Yönlendirme" metin="Kayıtlar listesinden firmayı Seç ile açınız; yeni firma için Yeni Kayıt bölümünü açınız." />
         : <SiradakiAdim tekSatir bos baslik="Yönlendirme" metin="Paydaş Yönetimi Uzmanının önerdiği statü kararları Bugün sayfanızdadır; firmayı buradan Seç ile inceleyebilirsiniz." />; })()}
       {hata && <div className="hata" role="alert">{hata}</div>}{not_ && <div className="not" role="status">{not_}</div>}
-      <AnaVeriMukerrer />
-      <AnaVeriEslemesi />
+      {sicilci && <AnaVeriMukerrer />}
+      {sicilci && <AnaVeriEslemesi />}
       <KayitBirlestirme />
       <label><input type="checkbox" checked={aday} onChange={(e) => { setAday(e.target.checked); void yukle(e.target.checked); }} /> Aday Havuzunu Göster</label>
       <label><input type="checkbox" checked={arsiv} onChange={(e) => { setArsiv(e.target.checked); void yukle(aday, e.target.checked); }} /> Arşivi Göster (Çıkarılan, Pasif ve Reddedilen Kayıtlar)</label>
@@ -66,12 +71,14 @@ export function FirmaSicil({ ben }: { ben: Ben }) {
         <label htmlFor="fs-t">Kurumsal Telefon</label><input id="fs-t" type="tel" value={yeni.telefon} onChange={(e) => setYeni({ ...yeni, telefon: e.target.value })} />
         <button className="btn2" onClick={() => void yap(async () => { const r = await istek<{ benzerKayit: number }>('/firma', { ...yeni, mersis: yeni.mersis || undefined, telefon: yeni.telefon || undefined }); if (r.benzerKayit) setTimeout(() => setNot(`Kayıt açıldı. Benzer ${r.benzerKayit} kayıt bulundu; mükerrer kararı bekliyor.`)); }, 'Kayıt açıldı.')}>Kayıt Aç</button>
       </div></details>}
-      <AdFarki />
-      <TestSuphesi />
+      {sicilci && <AdFarki />}
+      {sicilci && <TestSuphesi />}
       <Bolum b="Kayıtlar" />
       {aday && !arsiv && <div className="not">Aday havuzundaki kayıtlar doğrulanmamıştır ("Doğrulanmadı"); firmayla son temastan 1 yıl sonra imha listesine alınır. Aday bilgisi yalnız sicil işleri için kullanılır, dışarıya verilmez.</div>}
       {l.length === 0 && (kayit ? <Bos m="Kayıt bulunmamaktadır." adim="Yeni firma kaydını Kayıt Aç ile başlatınız." /> : <Bos m="Kayıt bulunmamaktadır." adim="Firma kayıtlarını Paydaş Yönetimi Uzmanı açar." />)}
-      {l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Sicil No</th><th>Unvan</th><th>Rol</th><th>Durum</th><th /></tr></thead><tbody>{l.map((f) => <tr key={f.kimlik}><td data-ad="Sicil No">{f.sicil_no}</td><td data-ad="Unvan">{f.ticari_unvan}</td><td data-ad="Rol"><span className="ye-rozetler">{(f.kayit_rolleri ?? [f.kayit_rolu]).map((x) => <em key={x} className={`rozet ${ROL_RENK[x] ?? 'gri'}`}>{x}</em>)}</span></td><td data-ad="Durum"><span className="ye-rozetler">{/* CEO 15.12.2026: kayıt aşaması ve ağ statüsü renkli */}<em className={`rozet ${ASAMA_RENK[f.kayit_asamasi] ?? 'gri'}`}>{f.kayit_asamasi === 'Aday' ? 'Aday · Doğrulanmadı' : f.kayit_asamasi}</em>{['Onaylı', 'Koşullu Onaylı'].includes(f.kayit_asamasi) && f.ag_statusu && <em className={`rozet ${AG_RENK[f.ag_statusu] ?? 'gri'}`}>{f.ag_statusu}</em>}{f.uzun_sure_guncellenmemis && <em className="rozet turuncu">Uzun Süre Güncellenmemiş</em>}</span></td><td data-ad="İşlem"><button className="btn2 kucuk birincil" onClick={() => setSecili(f.kimlik)}>Seç</button></td></tr>)}</tbody></STablo></div>}
+      {l.length > 0 && <><label htmlFor="fs-ara">Unvan veya Sicil No ile Ara</label><input id="fs-ara" type="search" value={ara} onChange={(e) => setAra(e.target.value)} /></>}
+      {l.length > 0 && suzulen.length === 0 && <Bos m="Aramanıza uyan firma bulunmamaktadır." adim="Unvanın bir bölümünü veya sicil numarasını yazınız." />}
+      {suzulen.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Sicil No</th><th>Unvan</th><th>Rol</th><th>Durum</th><th /></tr></thead><tbody>{gorunen.map((f) => <tr key={f.kimlik}><td data-ad="Sicil No">{f.sicil_no}</td><td data-ad="Unvan">{f.ticari_unvan}</td><td data-ad="Rol"><span className="ye-rozetler">{(f.kayit_rolleri ?? [f.kayit_rolu]).map((x) => <em key={x} className={`rozet ${ROL_RENK[x] ?? 'gri'}`}>{x}</em>)}</span></td><td data-ad="Durum"><span className="ye-rozetler">{/* CEO 15.12.2026: kayıt aşaması ve ağ statüsü renkli; EKSD-31: onaylı firmada tek rozet ağ statüsüdür (Koşullu Onaylı öneki korunur) */}{['Onaylı', 'Koşullu Onaylı'].includes(f.kayit_asamasi) && f.ag_statusu ? <em className={`rozet ${AG_RENK[f.ag_statusu] ?? 'gri'}`}>{f.kayit_asamasi === 'Koşullu Onaylı' ? `Koşullu Onaylı · ${f.ag_statusu}` : f.ag_statusu}</em> : <em className={`rozet ${ASAMA_RENK[f.kayit_asamasi] ?? 'gri'}`}>{f.kayit_asamasi === 'Aday' ? 'Aday · Doğrulanmadı' : f.kayit_asamasi}</em>}{f.uzun_sure_guncellenmemis && <em className="rozet turuncu">Uzun Süre Güncellenmemiş</em>}</span></td><td data-ad="İşlem"><button className="btn2 kucuk birincil" onClick={() => setSecili(f.kimlik)}>Seç</button></td></tr>)}</tbody></STablo>{tumu}</div>}
       {secili && <>
         <Bolum b="Seçili Firma" ad={l.find((f) => f.kimlik === secili)?.ticari_unvan} />
         <FirmaOzet id={secili} yenile={yn} yuklendi={setBo} />

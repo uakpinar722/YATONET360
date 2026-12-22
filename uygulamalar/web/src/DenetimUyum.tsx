@@ -1,5 +1,6 @@
 import { OnayaGonder } from './Dugme';
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
+import { OturumBaglami } from './SiradakiAdim';
 import { istek } from './api';
 import { Bolum, Talimat } from './BolumAciklama';
 import { STablo, durumRenk } from './SiraliTablo';
@@ -67,8 +68,10 @@ function SozcuYanit({ id, dosyali, bitti }: { id: string; dosyali: boolean; bitt
 /** YG-586: personel bildirir; Müşteri ve Paydaş Gelişim Uzmanı 2 saat içinde değerlendirir. Personel paylaşıma yanıt vermez. */
 export function SosyalMedya() {
   const [l, setL] = useState<Sm[] | null>(null); const [f, setF] = useState({ platform: '', baglanti: '', ozet: '' }); const [g, setG] = useState<Record<string, string>>({}); const [m, setM] = useState('');
-  const yk = () => istek<Sm[]>('/sosyal-medya').then(setL).catch(() => setL(null));
-  useEffect(() => { void yk(); }, []);
+  // EKSD-43 (CEO 22.12.2026): liste yalnız sunucunun açtığı rollerde okunur (sosyal_medya.ts gorur); diğer rolde deneme isteği atılmaz.
+  const c = useContext(OturumBaglami); const gorur = !c || c.roller.some((r) => ['Müşteri ve Paydaş Gelişim Uzmanı', 'CEO', 'Strateji ve Paydaş İlişkileri Direktörü'].includes(r));
+  const yk = async () => { if (!gorur) { setL(null); return; } await istek<Sm[]>('/sosyal-medya').then(setL).catch(() => setL(null)); };
+  useEffect(() => { void yk(); }, [gorur]);
   const is = (p: Promise<unknown>, t: string) => void p.then(() => { setM(t); return yk(); }).catch((e) => setM(e.message));
   return <details><summary>Sosyal Medya Bildirimi</summary><Talimat b="Sosyal Medya Bildirimi" />{m && <div className="not" role="status">{m}</div>}
     

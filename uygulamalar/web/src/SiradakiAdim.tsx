@@ -121,14 +121,15 @@ export interface DosyaBaglamDegeri { one: ReadonlySet<string>; bekleyen: Readonl
 export const DosyaBaglami = createContext<DosyaBaglamDegeri | null>(null);
 
 /** Başlıklı blok (CEO 14.12.2026: başlıkta ? talimatı). anahtar: açıklama sözlüğündeki ad görünen başlıktan farklıysa; sade: içerik ayrı kutuya alınmaz. */
-export function Blok({ baslik, anahtar, sade = false, children }: { baslik: string; anahtar?: string; sade?: boolean; children: ReactNode }) {
+/** EKSD-39 (CEO 22.12.2026, EKS7-T5): numarasiz verilirse kutu sayfa sırasında numaralanmaz (adım kutuları numarasız, tamamlanan adım ✓ ile). */
+export function Blok({ baslik, anahtar, sade = false, numarasiz = false, tamam = false, children }: { baslik: string; anahtar?: string; sade?: boolean; numarasiz?: boolean; tamam?: boolean; children: ReactNode }) {
   const c = useContext(DosyaBaglami);
   const b = anahtar ?? baslik;
   const govde = sade ? children : <div className="ozet">{children}</div>;
-  if (!c) return <><Bolum b={b} ad={anahtar ? baslik : undefined} sinif={/^\d+\. /.test(baslik) ? 'numarali' : undefined} />{govde}</>;
+  if (!c) return <><Bolum b={b} ad={tamam ? `✓ ${baslik}` : anahtar ? baslik : undefined} sinif={numarasiz || /^\d+\. /.test(baslik) ? 'numarali' : undefined} />{govde}</>;
   const one = c.one.has(b) || c.one.has(baslik); const n = c.bekleyen[b] ?? c.bekleyen[baslik] ?? 0;
   return <details className={`katla${one ? ' asamada' : ''}${n ? ' bekleyenli' : ''}`} id={bolumKimligi(baslik)} open={one || n > 0}>
-    <summary data-bolum={b}><span className="kt-ad">{baslik}</span>{one && <em className="rozet yesil">Bu Aşamada</em>}{n > 0 && <em className="rozet kirmizi">{n} Bekleyen</em>}</summary>
+    <summary data-bolum={b}><span className="kt-ad">{tamam ? `✓ ${baslik}` : baslik}</span>{one && <em className="rozet yesil">Bu Aşamada</em>}{n > 0 && <em className="rozet kirmizi">{n} Bekleyen</em>}</summary>
     <Talimat b={b} />{/* EKSD-29 (CEO 22.12.2026): dosya ayrıntısında blok zaten kapalı açılan kutudur; içerik ikinci kutuya alınmaz (iç içe kutu tek kata iner). */}<div className="blok-duz">{children}</div>
   </details>;
 }
@@ -167,7 +168,7 @@ export function KonuSayfasi({ baslik, sayfa, yonlendirme, bolumler, ust, haric, 
  * İçerik kendi başlığını taşıyorsa aynı başlık iki kez görünmesin diye içteki ilk başlık gizlenir; içerik açılır kutuysa kendiliğinden açılır ve özet bilgisi başlığa taşınır.
  * Bölüm boş kalırsa "İlk Adım" yönlendirmesi gösterilir.
  */
-function KonuKatla({ b, n, ac = false, tekTalimat = false, children }: { b: string; n: number; ac?: boolean; tekTalimat?: boolean; children: ReactNode }) {
+export function KonuKatla({ b, n, ac = false, tekTalimat = false, children }: { b: string; n: number; ac?: boolean; tekTalimat?: boolean; children: ReactNode }) {
   const [yuklendi, setYuklendi] = useState(ac || n > 0);
   const govde = useRef<HTMLDivElement>(null); const [ek, setEk] = useState(''); const [bos, setBos] = useState(false); const [icBaslik, setIcBaslik] = useState(false);
   useEffect(() => { if (n > 0) setYuklendi(true); }, [n]);

@@ -30,7 +30,7 @@ export function PersonelKarne() {
     {bagli.length > 0 && <div><label htmlFor="pk-k">Personel</label><select id="pk-k" value={kisi} onChange={(e) => setKisi(e.target.value)}><option value="">Kendi Karnem</option>{bagli.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.ad_soyad}</option>)}</select></div>}</div>
     {k && <><div className="pk-ust"><b>{k.rol}</b><em className={`rozet ${k.durum === 'Kapalı' ? 'gri' : 'yesil'}`}>Dönem {k.durum}</em></div>
       <div className="pk-ozet">
-        <div className="pk-halka"><Halka oran={k.nihai === null ? null : Math.round(Number(k.nihai))} et="Karne Puanı" boyut={140} /></div>
+        <div className="pk-halka"><Halka oran={k.nihai === null ? null : Math.round(Number(k.nihai))} et="Karne Puanı (100 Üzerinden)" boyut={140} />{/* EKSD-42 (CEO 22.12.2026): yüzdenin ne olduğu yazılır */}</div>
         <div className="kpi-satiri pk-kpi">
           <div className="kpi"><div className="kpi-et">Sistem Puanı</div><div className="kpi-deger">{p(k.sistem)}</div><div className="kpi-alt">Göstergelerden hesaplanır</div></div>
           <div className="kpi kpi-brz"><div className="kpi-et">Yönetici Puanı</div><div className="kpi-deger">{k.yonetici === null ? '—' : p(k.yonetici)}</div><div className="kpi-alt">{k.yonetici === null ? 'Henüz girilmedi' : 'Bağlı olunan yöneticiden'}</div></div>

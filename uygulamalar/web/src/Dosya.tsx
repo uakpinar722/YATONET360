@@ -116,6 +116,8 @@ function SureTablosu({ l }: { l: Sure[] }) {
 }
 // EKS-3: Blok ortak bileşendir (SiradakiAdim.tsx); dosya ayrıntısında kapalı açılır kutu olur, başka yerde eskisi gibi başlık ve kutudur.
 
+/** EKSD-43 (CEO 22.12.2026): yat değeri bölümünü dosya ekibi dışında gören roller (sunucu yat_degeri.ts GORUNUR ile aynı). */
+const YAT_DEGERI_GORUR = ['CEO', 'Genel Müdür Yardımcısı', 'Teknik ve Operasyon Direktörü', 'Operasyon Müdürü', 'Hukuk, Risk ve Uyum Direktörü'];
 export function Dosyalar({ ben, acikDosya, acildi }: { ben: Ben; acikDosya: string | null; acildi: () => void }) {
   const ihbarci = ben.izinler.includes('ihbar.kaydet'); const tumu = ben.izinler.includes('dosya.tum');
   const [ara, setAra] = useState(''); const [ihbarlar, setIhbarlar] = useState<IhbarSatir[]>([]); const [dosyalar, setDosyalar] = useState<DosyaSatir[]>([]);
@@ -296,7 +298,8 @@ function IhbarEkrani({ id, geri }: { id: string; geri: (dosya?: string) => void 
         <div>Marka/Model: {t.marka ?? '—'} {t.model ?? ''} · Boy: {t.tam_boy_m ?? '—'} m · Gövde: {t.govde_malzemesi ?? '—'}</div>
         {t.ilk_yanit_son && !t.ilk_yanit_zamani && <div>İlk Yanıt Son: {saat(t.ilk_yanit_son)} <button className="btn2 kucuk evet" onClick={() => void yap(() => istek(`/ihbar/${id}/ilk-yanit`, {}))}>İlk Yanıt Verildi</button></div>}
       </div>
-      <Blok baslik="1. Mükerrerlik Kontrolü">{!t.mukerrerlik_sonucu && <YzOneriler ihbar={id} />}{/* YG-1106 */}
+      {/* EKSD-39 (CEO 22.12.2026, EKS7-T5): açılış adımları numarasız; tamamlanan adım ✓ ile gösterilir */}
+      <Blok baslik="Mükerrerlik Kontrolü" numarasiz tamam={Boolean(t.mukerrerlik_sonucu)}>{!t.mukerrerlik_sonucu && <YzOneriler ihbar={id} />}{/* YG-1106 */}
         {t.mukerrerlik_sonucu ? <AD et="Sonuç">{t.mukerrerlik_sonucu}</AD> : <>
           {t.adaylar.length === 0 && <div className="not">Olası mükerrer dosya bulunamadı.<div className="ilk-adim">İlk adım: Mükerrer olmadığını teyit ederek açılışa devam ediniz.</div></div>}
           {t.adaylar.map((a: any) => <div key={a.kimlik} className="uyari"><b>{a.dosya_no}</b> · {a.yat_adi} · {a.neden} · {a.statu} <button type="button" className="btn2 kucuk birincil" onClick={() => void yap(() => istek(`/ihbar/${id}/mukerrerlik`, { sonuc: 'Mevcut dosyaya bağlandı', dosya: a.kimlik })).then(() => geri())}>Bu Dosyaya Bağla</button></div>)}
@@ -304,11 +307,12 @@ function IhbarEkrani({ id, geri }: { id: string; geri: (dosya?: string) => void 
           {t.adaylar.length > 0 && <><label htmlFor="m-g">Ayrı Olay Gerekçesi</label><input id="m-g" value={gerekce} onChange={(e) => setGerekce(e.target.value)} /><button className="btn2 birincil" onClick={() => void yap(() => istek(`/ihbar/${id}/mukerrerlik`, { sonuc: 'Ayrı olay (gerekçeli)', gerekce }))}>Ayrı Olay</button></>}
         </>}
       </Blok>
-      {t.ihbar_yetki_durumu !== 'Doğrulandı' && <Blok baslik="2. Yetki Doğrulaması">
+      {t.ihbar_yetki_durumu === 'Doğrulandı' && <Blok baslik="Yetki Doğrulaması" numarasiz tamam><AD et="Sonuç">Doğrulandı</AD></Blok>}
+      {t.ihbar_yetki_durumu !== 'Doğrulandı' && <Blok baslik="Yetki Doğrulaması" numarasiz>
         <label htmlFor="y-d">Doğrulamanın Dayanağı</label><input id="y-d" value={dayanak} onChange={(e) => setDayanak(e.target.value)} />
         <button className="btn2 evet" onClick={() => void yap(() => istek(`/ihbar/${id}/yetki`, { durum: 'Doğrulandı', dayanak }))}>Yetkiyi Doğrula</button>
       </Blok>}
-      <Blok baslik="3. Açılış Kararı">
+      <Blok baslik="Açılış Kararı" numarasiz>
         <div className="yan"><label htmlFor="a-k">Karar</label><select id="a-k" value={karar} onChange={(e) => setKarar(e.target.value)}>{['Kabul', 'Koşullu Açılış', 'Bekletme', 'Yönlendirme', 'Ret'].map((x) => <option key={x}>{x}</option>)}</select>
         <label htmlFor="a-g">Garanti Süresinde Ekipman Var mı?</label><select id="a-g" value={gar.var} onChange={(e) => setGar({ ...gar, var: e.target.value })}><option value="">Bilinmiyor</option><option>Evet</option><option>Hayır</option></select></div>
         {gar.var === 'Evet' && <><label htmlFor="a-gm">Ekipman Markası</label><input id="a-gm" value={gar.marka} onChange={(e) => setGar({ ...gar, marka: e.target.value })} /><label htmlFor="a-gmo">Ekipman Modeli</label><input id="a-gmo" value={gar.model} onChange={(e) => setGar({ ...gar, model: e.target.value })} /><label htmlFor="a-gb">Garanti Bitiş Tarihi</label><input id="a-gb" type="date" value={gar.bitis} onChange={(e) => setGar({ ...gar, bitis: e.target.value })} /></>}
@@ -519,7 +523,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
         <button className="btn2 birincil" onClick={() => void yap(() => istek(`/dosya/${id}/konu`, { baslik: kBaslik, sahip: kSahip, hedefTarih: kTarih, kabulOlcutu: kOlcut, gerekliBelge: kBelge || undefined, konuTuru: kTur })).then(() => { setKBaslik(''); setKOlcut(''); setKBelge(''); })}>Konu Aç</button>
       </Blok>
       <SahaBolumu id={id} d={d} belgeler={belgeler} roller={roller} yenile={() => void yukle()} />
-      <YatDegeriBolumu id={id} />
+      {(d.rollerim.length > 0 || (oturum?.roller ?? []).some((r) => YAT_DEGERI_GORUR.includes(r))) && <YatDegeriBolumu id={id} />}{/* EKSD-43: sunucu kuralıyla aynı roller (yat_degeri.ts GORUNUR) */}
       <SigortaGonderimBolumu id={id} />
       <RaporBolumu id={id} rollerim={d.rollerim} />
       <GarantiMali id={id} />
@@ -904,7 +908,7 @@ function IhbarFotograflari({ talep }: { talep: string }) {
     if (!r.ok) { setM(((await r.json().catch(() => ({}))) as { hata?: string }).hata ?? 'Fotoğraf eklenemedi.'); return; }
     await yk();
   };
-  return <Blok baslik="İlk Fotoğraflar">{m && <div className="hata" role="alert">{m}</div>}
+  return <Blok baslik="İlk Fotoğraflar" numarasiz>{m && <div className="hata" role="alert">{m}</div>}
     {l.length ? l.map((x) => <div key={x.kimlik}>{x.ad}</div>) : <div className="not">Fotoğraf eklenmemiştir.</div>}
     {l.length < 5 && <><label htmlFor="if-k">Fotoğrafın Geldiği Kanal</label><select id="if-k" value={kanal} onChange={(e) => setKanal(e.target.value)}>{['WhatsApp', 'E-posta', 'Elden'].map((x) => <option key={x}>{x}</option>)}</select>
       <label htmlFor="if-f">Fotoğraf Ekle (En Çok 5)</label><input id="if-f" type="file" accept=".jpg,.jpeg,.png,.heic" onChange={(e) => { const f = e.target.files?.[0]; if (f) void yukle(f); e.target.value = ''; }} /></>}</Blok>;

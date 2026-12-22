@@ -159,7 +159,7 @@ export function DosyaEkIslemler({ id, teklifler, sigortali, ticari, ds, roller, 
       </Blok>
       <GarantiKarari id={id} yap={yap} />
       <TalimatKayitlari id={id} />
-      <TeslimIslemleri id={id} ds={ds} ticari={ticari} fotoAcar={ds || rollerim.some((r) => ['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)', 'Saha Koordinatörü'].includes(r))} tu={rollerim.some((r) => r === 'Teknik Uzman' || r === 'Sorumlu Teknik Uzman (Koordinatör)')} yap={yap} />
+      <TeslimIslemleri id={id} ds={ds} roller={roller} rollerim={rollerim} ticari={ticari} fotoAcar={ds || rollerim.some((r) => ['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)', 'Saha Koordinatörü'].includes(r))} tu={rollerim.some((r) => r === 'Teknik Uzman' || r === 'Sorumlu Teknik Uzman (Koordinatör)')} yap={yap} />
       <SahaIslemleri id={id} ty={roller.includes('Teknik Müdür')} yap={yap} />
 
       <Blok baslik="Acil Temas Kaydı" sade>
@@ -233,7 +233,9 @@ function GarantiKarari({ id, yap }: { id: string; yap: Yap }) {
   </Blok>;
 }
 
-function TeslimIslemleri({ id, ds, ticari, fotoAcar, tu, yap }: { id: string; ds: boolean; ticari: boolean; fotoAcar: boolean; tu: boolean; yap: Yap }) {
+function TeslimIslemleri({ id, ds, roller, rollerim, ticari, fotoAcar, tu, yap }: { id: string; ds: boolean; roller: string[]; rollerim: string[]; ticari: boolean; fotoAcar: boolean; tu: boolean; yap: Yap }) {
+  // EKSD-43 (CEO 22.12.2026): bölümler sunucunun açtığı rolde (dosya ekibi veya rol) yüklenir; erişimsiz kişide deneme isteği (404) atılmaz. Sunucu kuralları değişmedi.
+  const ekipte = rollerim.length > 0; const rolde = (...l: string[]) => roller.some((r) => l.includes(r));
   const [bg, setBg] = useState(''); // YG-1867
   const [yd, setYd] = useState({ mevcut: '', yeni: '' }); // YG-1864
   const [islak, setIslak] = useState(''); // YG-1433
@@ -267,17 +269,17 @@ function TeslimIslemleri({ id, ds, ticari, fotoAcar, tu, yap }: { id: string; ds
     <TeslimSure dosya={id} />
     <SigortaFark dosya={id} />
     <OnerilenTesisler dosya={id} />
-    <ZorlukKatsayisi dosya={id} />
+    {rolde('Teknik Müdür') && <ZorlukKatsayisi dosya={id} />}
     <GumrukTalimati dosya={id} />
     <ErisimSeviyesi dosya={id} />
     <OnDegerlendirme dosya={id} />
-    <KritikBulgular dosya={id} />
-    <Randevular dosya={id} />
-    <IletisimBilgisi dosya={id} />
-    <IcIlerleme dosya={id} />
+    {ekipte && <KritikBulgular dosya={id} />}
+    {ekipte && <Randevular dosya={id} />}
+    {ekipte && <IletisimBilgisi dosya={id} />}
+    {ekipte && <IcIlerleme dosya={id} />}
     <DurumBoyutlari dosya={id} />
     <OnayKayitlari dosya={id} />
-    <IlkKapsam dosya={id} />
+    {(ekipte || rolde('Operasyon Müdürü', 'Teknik Müdür')) && <IlkKapsam dosya={id} />}
     <KatalogReferansi dosya={id} />
     <YatKarada dosya={id} />
     <HassasGorsel dosya={id} />
@@ -296,7 +298,7 @@ function TeslimIslemleri({ id, ds, ticari, fotoAcar, tu, yap }: { id: string; ds
     <DosyaWhatsappIletileri id={id} />
     <DosyaPostalari id={id} />
     <NumaraDogrulama id={id} />
-    <SesKayitlari id={id} />
+    {(rollerim.some((r) => r === 'Dosya Sorumlusu' || r === 'Operasyon Müdürü') || rolde('Müşteri ve Paydaş Gelişim Uzmanı', 'Hukuk, Risk ve Uyum Direktörü')) && <SesKayitlari id={id} />}
     <WhatsappSohbet dosya={id} />
     <GonderimDurumu id={id} />
     {fotoAcar && <PortalaAc dosya={id} />}
@@ -434,11 +436,14 @@ export function FirmaAcilIslemleri({ yap }: { yap: Yap }) {
   useEffect(() => { void yi().catch(() => {}); }, []);
   const [l, setL] = useState<{ kimlik: string; hizmet_turu: string; acil: boolean; firma_onay_zamani: string | null; dosya_no: string }[]>([]); const [kod, setKod] = useState(''); const [m, setM] = useState({ musait: true, dk: '' });
   useEffect(() => { void istek<typeof l>('/firma-portal/kurtarma').then(setL).catch(() => {}); }, []);
+  useEffect(() => { void istek<{ musait: boolean | null; yanitDk: number | null }>('/firma-portal/acil-musaitlik').then((r) => setM({ musait: r.musait ?? true, dk: r.yanitDk ? String(r.yanitDk) : '' })).catch(() => {}); }, []);
   return (<>
     {l.filter((x) => !x.firma_onay_zamani).map((x) => <div className="ozet" key={x.kimlik}><div>{x.dosya_no} · {x.hizmet_turu}{x.acil ? ' · Acil' : ''} Sözleşmesi</div><label htmlFor={`fk-${x.kimlik}`}>Onay Kodu</label><input required id={`fk-${x.kimlik}`} inputMode="numeric" value={kod} onChange={(e) => setKod(e.target.value)} /><button className="btn2" disabled={!kod} onClick={() => void yap(() => istek(`/firma-portal/kurtarma/${x.kimlik}/onay`, { kod }).then(() => istek<typeof l>('/firma-portal/kurtarma').then(setL)), 'Onayınız kaydedildi.')}>Sözleşmeyi Onayla</button></div>)}
     {it?.garanti.filter((x) => !x.firma_itiraz).map((x) => <div className="ozet" key={x.kimlik}><div>Garanti Kararı: {x.kayit_no} (2 iş günü içinde itiraz edebilirsiniz)</div><label htmlFor={`gi-${x.kimlik}`}>İtiraz Gerekçesi</label><input required id={`gi-${x.kimlik}`} value={ig[x.kimlik] ?? ''} onChange={(e) => setIg({ ...ig, [x.kimlik]: e.target.value })} /><button className="btn2 ertele" disabled={!ig[x.kimlik]?.trim()} onClick={() => void yap(() => istek(`/firma-portal/garanti/${x.kimlik}/itiraz`, { gerekce: ig[x.kimlik] }).then(yi), 'İtirazınız alındı.')}>İtiraz Et</button></div>)}
     {it?.mahsup.filter((x) => !x.firma_itiraz).map((x) => <div className="ozet" key={x.kimlik}><div>Rücu ve Mahsup: {x.tur} · {eurB(x.tutar_eur)} · {x.aciklama} (5 iş günü içinde itiraz edebilirsiniz)</div><label htmlFor={`mi-${x.kimlik}`}>İtiraz Gerekçesi</label><input required id={`mi-${x.kimlik}`} value={ig[x.kimlik] ?? ''} onChange={(e) => setIg({ ...ig, [x.kimlik]: e.target.value })} /><button className="btn2 ertele" disabled={!ig[x.kimlik]?.trim()} onClick={() => void yap(() => istek(`/firma-portal/mahsup/${x.kimlik}/itiraz`, { gerekce: ig[x.kimlik] }).then(yi), 'İtirazınız alındı.')}>İtiraz Et</button></div>)}
-    <div className="ozet"><label className="kutu"><input type="checkbox" checked={m.musait} onChange={(e) => setM({ ...m, musait: e.target.checked })} /><span>Acil Göreve Müsaitim</span></label><label htmlFor="fk-dk">Yanıt Süresi (Dakika)</label><input required id="fk-dk" inputMode="numeric" value={m.dk} onChange={(e) => setM({ ...m, dk: e.target.value })} /><button className="btn2 birincil" disabled={!m.dk} onClick={() => void yap(() => istek('/firma-portal/acil-musaitlik', { musait: m.musait, yanitDk: Number(m.dk) }), 'Müsaitlik kaydedildi.')}>Müsaitliği Kaydet</button></div>
+    {/* EKSD-8 (CEO 22.12.2026): kutu başlıklı ve ? açıklamalı; süre alanı kayıtlı değerle dolu gelir ve yalnız müsaitken görünür (müsait değilken kayıtlı süre korunur). */}
+    <Bolum b="Acil Görev Müsaitliği" />
+    <div className="ozet"><label className="kutu"><input type="checkbox" checked={m.musait} onChange={(e) => setM({ ...m, musait: e.target.checked })} /><span>Acil Göreve Müsaitim</span></label>{m.musait && <><label htmlFor="fk-dk">Yanıt Süresi (Dakika)</label><input required id="fk-dk" inputMode="numeric" value={m.dk} onChange={(e) => setM({ ...m, dk: e.target.value })} /></>}<button className="btn2 birincil" disabled={m.musait && !(Number(m.dk) > 0)} onClick={() => void yap(() => istek('/firma-portal/acil-musaitlik', { musait: m.musait, yanitDk: Number(m.dk) > 0 ? Number(m.dk) : undefined }), 'Müsaitlik kaydedildi.')}>Müsaitliği Kaydet</button></div>
   </>);
 }
 

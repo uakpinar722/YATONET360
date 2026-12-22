@@ -3,7 +3,8 @@ import { STablo, durumRenk } from './SiraliTablo';
 import { Bos } from './Bos';
 import { belgeYukle } from './Kalite';
 import { tarih, tarihSaat, damga } from './bicim';
-import { useEffect, useState, Fragment } from 'react';
+import { useContext, useEffect, useState, Fragment } from 'react';
+import { OturumBaglami } from './SiradakiAdim';
 import { istek } from './api';
 import { Bolum, Talimat } from './BolumAciklama';
 import { dugmeRenk } from './dugmeRenk';
@@ -51,8 +52,10 @@ type E = { kimlik: string; bildirim_no: string; kategori: string; aciklama: stri
 /** YG-585, YG-587, YG-1068. */
 export function EtikBildirim() {
   const [f, setF] = useState({ kategori: KAT[0]!, aciklama: '' }); const [l, setL] = useState<E[] | null>(null); const [g, setG] = useState<Record<string, string>>({}); const [m, setM] = useState('');
-  const yk = () => istek<E[]>('/etik-bildirim').then(setL).catch(() => setL(null));
-  useEffect(() => { void yk(); }, []);
+  // EKSD-43 (CEO 22.12.2026): bildirim listesi yalnız karar makamı rollerinde (sunucu: Genel Müdür Yardımcısı, Müşteri ve Paydaş Gelişim Uzmanı) okunur; diğer rolde deneme isteği atılmaz.
+  const c = useContext(OturumBaglami); const makam = !c || c.roller.some((r) => r === 'Genel Müdür Yardımcısı' || r === 'Müşteri ve Paydaş Gelişim Uzmanı');
+  const yk = async () => { if (!makam) { setL(null); return; } await istek<E[]>('/etik-bildirim').then(setL).catch(() => setL(null)); };
+  useEffect(() => { void yk(); }, [makam]);
   const karar = (x: E, yatSahibi?: string) => void istek(`/etik-bildirim/${x.kimlik}/karar`, { sonuc: g[x.kimlik], yatSahibi }).then(() => { setM('Karar kaydedildi.'); return yk(); }).catch((e) => setM(e.message));
   return <details><summary>Bildirimler</summary><Talimat b="Bildirimler" />{m && <div className="not" role="status">{m}</div>}
     <label htmlFor="eb-k">Kategori</label><select id="eb-k" value={f.kategori} onChange={(e) => setF({ ...f, kategori: e.target.value })}>{KAT.map((x) => <option key={x}>{x}</option>)}</select><label htmlFor="eb-a">Açıklama</label><input required id="eb-a" value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} /><button className="btn2 kucuk ertele" disabled={!f.aciklama.trim()} onClick={() => void istek('/etik-bildirim', f).then(() => { setM('Bildiriminiz iletildi.'); setF({ ...f, aciklama: '' }); return yk(); }).catch((e) => setM(e.message))}>Bildir</button>

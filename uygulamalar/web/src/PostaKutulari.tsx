@@ -51,7 +51,7 @@ function KutuListesi({ kod, yonetici }: { kod: string; yonetici: boolean }) {
 
 /** Aynı Bugün sayfasındaki rol panolarının kutu özetini tek istekle alması için kısa süreli ortak istek. */
 let kutuIstegi: { zaman: number; p: Promise<Ozet[]> } | null = null;
-const kutulariAl = () => { if (!kutuIstegi || Date.now() - kutuIstegi.zaman > 3000) kutuIstegi = { zaman: Date.now(), p: istek<Ozet[]>('/eposta-kutulari') }; return kutuIstegi.p; };
+export const kutulariAl = () => { if (!kutuIstegi || Date.now() - kutuIstegi.zaman > 3000) kutuIstegi = { zaman: Date.now(), p: istek<Ozet[]>('/eposta-kutulari') }; return kutuIstegi.p; };
 
 /**
  * YG-1538, YG-1668: kişinin birim e-posta kutuları; yeni, cevapsız ve en eski bekleyen özetiyle. Salt okunur kutuda liste açılmaz.
@@ -62,7 +62,8 @@ export function PostaKutulari({ haric = [], rolSirasi, rol = null }: { haric?: s
   const [l, setL] = useState<Ozet[]>([]); const [acik, setAcik] = useState('');
   useEffect(() => void kutulariAl().then(setL).catch(() => setL([])), []);
   const sahip = (x: Ozet) => rolSirasi?.find((r) => x.roller?.includes(r)) ?? null;
-  const g = l.filter((x) => (!haric.includes(x.kod) || !x.tam) && (!rolSirasi || sahip(x) === rol));
+  // EKSD-38 (CEO 22.12.2026): tablo yalnız kutunun sahibi birim rolünde (tam erişim) ve yeni ya da cevapsız ileti varken görünür; salt okunur ve boş kutu satırı gösterilmez.
+  const g = l.filter((x) => x.tam && x.yeni + x.cevapsiz > 0 && !haric.includes(x.kod) && (!rolSirasi || sahip(x) === rol));
   if (g.length === 0) return null;
   return (
     <div data-pano-sayi={g.reduce((t, x) => t + (x.tam ? x.yeni : 0), 0)}>

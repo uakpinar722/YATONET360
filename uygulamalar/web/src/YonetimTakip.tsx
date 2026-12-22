@@ -60,8 +60,8 @@ export function YonetimDegerlendirmesi() {
     <div className="yd-kartlar">{girdiler.map(([ad, x]) => <div key={ad} className={`yd-kart${x.adet ? '' : ' bos'}`}>
       <div className="yd-ust"><b>{ad}</b><span className="yd-adet">{x.adet.toLocaleString('tr-TR')}</span></div>
       {x.kayitlar.length === 0 ? <Bos m="Dönemde kayıt bulunmamaktadır." adim="Bu girdide kayıt oluştuğunda burada görünür." /> : <>
-        <div className="ye-rozetler">{x.kayitlar.slice(0, 8).map((k) => <em key={k} className="rozet gri">{k}</em>)}</div>
-        {x.kayitlar.length > 8 && <details className="yd-tum"><summary>Tümünü Göster ({x.kayitlar.length})</summary><div className="ye-rozetler">{x.kayitlar.slice(8).map((k) => <em key={k} className="rozet gri">{k}</em>)}</div></details>}</>}
+        <div className="ye-rozetler">{x.kayitlar.slice(0, 8).map((k, i) => <em key={`${i}-${k}`} className="rozet gri">{k}</em>)}</div>
+        {x.kayitlar.length > 8 && <details className="yd-tum"><summary>Tümünü Göster ({x.kayitlar.length})</summary><div className="ye-rozetler">{x.kayitlar.slice(8).map((k, i) => <em key={`${i}-${k}`} className="rozet gri">{k}</em>)}</div></details>}</>}
     </div>)}</div></details>;
 }
 
