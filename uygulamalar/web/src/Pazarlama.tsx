@@ -4,10 +4,12 @@ import { istek } from './api';
 import { Bolum, Talimat } from './BolumAciklama';
 
 type Ileti = { kimlik: string; konu: string; metin_tr: string; metin_en: string | null; kanallar: string[]; durum: string; gonderim_zamani: string | null; giden: number; engellenen: number };
-const KANALLAR = ['SMS', 'E-posta', 'WhatsApp'];
 
 /** YG-559, YG-484: pazarlama iletisi; CEO onayından sonra yalnız ticari ileti onayı olanlara gider, onaysızlar engellenir; her iletide ret bağlantısı vardır. */
 export function PazarlamaIletileri() {
+  // BLD-K2 (CEO 22.12.2026): WhatsApp pazarlama kanalı, Meta onaylı pazarlama şablonu tanımlanana kadar seçilemez; açık kanalları sunucu bildirir.
+  const [kn, setKn] = useState<{ kanallar: string[]; whatsappKapali: boolean }>({ kanallar: ['SMS', 'E-posta'], whatsappKapali: true });
+  useEffect(() => { void istek<{ kanallar: string[]; whatsappKapali: boolean }>('/pazarlama-kanallari').then(setKn).catch(() => undefined); }, []);
   const [l, setL] = useState<Ileti[] | null>(null); const [f, setF] = useState({ konu: '', metinTr: '', metinEn: '', kanallar: [] as string[] }); const [m, setM] = useState('');
   const yk = () => void istek<Ileti[]>('/pazarlama-iletileri').then(setL).catch(() => setL(null));
   useEffect(yk, []);
@@ -21,7 +23,8 @@ export function PazarlamaIletileri() {
     <label htmlFor="pz-k">Konu</label><input id="pz-k" value={f.konu} onChange={(e) => setF({ ...f, konu: e.target.value })} />
     <label htmlFor="pz-t">Türkçe Metin</label><textarea id="pz-t" maxLength={1000} value={f.metinTr} onChange={(e) => setF({ ...f, metinTr: e.target.value })} />
     <label htmlFor="pz-e">İngilizce Metin (Onaylı Çeviri)</label><textarea id="pz-e" maxLength={1000} value={f.metinEn} onChange={(e) => setF({ ...f, metinEn: e.target.value })} />
-    {KANALLAR.map((k) => <label key={k} className="kutu"><input type="checkbox" checked={f.kanallar.includes(k)} onChange={(e) => setF({ ...f, kanallar: e.target.checked ? [...f.kanallar, k] : f.kanallar.filter((x) => x !== k) })} /><span>{k}</span></label>)}
+    {kn.kanallar.map((k) => <label key={k} className="kutu"><input type="checkbox" checked={f.kanallar.includes(k)} onChange={(e) => setF({ ...f, kanallar: e.target.checked ? [...f.kanallar, k] : f.kanallar.filter((x) => x !== k) })} /><span>{k}</span></label>)}
+    {kn.whatsappKapali && <div className="not">WhatsApp pazarlama kanalı, Meta onaylı pazarlama şablonu tanımlanana kadar kapalıdır.</div>}
     <OnayaGonder rol="CEO" type="button" className="btn2 kucuk" disabled={f.konu.trim().length < 3 || f.metinTr.trim().length < 10 || !f.kanallar.length} onClick={() => is(istek('/pazarlama-iletisi', f), () => { setF({ konu: '', metinTr: '', metinEn: '', kanallar: [] }); return 'İleti CEO onayına gönderildi.'; })}>Onaya Gönder</OnayaGonder>
   </details>;
 }

@@ -37,6 +37,7 @@ export const SAGLAYICILAR: { ad: string; gerekce: string; anahtarlar: string[] }
   { ad: 'SMS Teslim Raporu (NetGSM)', gerekce: 'YG-513', anahtarlar: ['NETGSM_RAPOR_ANAHTARI'] },
   { ad: 'Kurumsal E-posta (SMTP)', gerekce: 'YG-1538, YG-1327', anahtarlar: ['EPOSTA_SMTP_SUNUCU', 'EPOSTA_ALAN_ADI', 'EPOSTA_OPERASYON_KULLANICI', 'EPOSTA_OPERASYON_PAROLA'] },
   { ad: 'WhatsApp Business (Meta)', gerekce: 'YG-1330, YG-571', anahtarlar: ['WHATSAPP_TELEFON_KIMLIGI', 'WHATSAPP_ERISIM_JETONU', 'WHATSAPP_ISLETME_HESABI_KIMLIGI', 'WHATSAPP_UYGULAMA_SIRRI'] },
+  { ad: 'WhatsApp Pazarlama Şablonu (Meta MARKETING)', gerekce: 'BLD-K2, YG-559', anahtarlar: ['WHATSAPP_PAZARLAMA_SABLONU'] },
   { ad: 'Android Anlık Bildirim (FCM)', gerekce: 'YG-508', anahtarlar: ['FCM_PROJE_KIMLIGI', 'FCM_HIZMET_HESABI', 'FCM_OZEL_ANAHTAR'] },
   { ad: 'iOS Anlık Bildirim (APNs)', gerekce: 'YG-508', anahtarlar: ['APNS_ANAHTAR_KIMLIGI', 'APNS_TAKIM_KIMLIGI', 'APNS_OZEL_ANAHTAR', 'APNS_KONU'] },
   { ad: 'İleti Yönetim Sistemi (İYS, NetGSM üzerinden)', gerekce: 'YG-1208, YG-1211, YG-1329', anahtarlar: ['NETGSM_API_ANAHTARI', 'IYS_MARKA_KODU'] },

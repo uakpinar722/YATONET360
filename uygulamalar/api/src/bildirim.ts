@@ -220,6 +220,12 @@ export async function whatsappKuyrugaAl(db: Db, g: { olay: string; telefon: stri
 /** Portal hesabı olmayan alıcı (yat sahibi, kaptan, sigorta): kayıttaki iletişim bilgisine kuyruktan gider. Aynı olay aynı adrese iki kez gitmez. */
 /** YG-1444: kurumsal WhatsApp hattı tanımlı mı (Meta)? Tanımlı değilse telefon kanalı SMS'tir. */
 export const whatsappHatti = () => Boolean(process.env.WHATSAPP_TELEFON_KIMLIGI && process.env.WHATSAPP_ERISIM_JETONU);
+/**
+ * BLD-K2 (CEO 22.12.2026, A): WhatsApp pazarlama kanalı, Meta'da MARKETING kategorili onaylı şablon kurulup adı WHATSAPP_PAZARLAMA_SABLONU ile tanımlanana
+ * kadar kapalıdır (varsayılan kapalı). Pazarlama iletisi GENEL (UTILITY) işlem şablonuyla gönderilmez.
+ */
+export const whatsappPazarlamaSablonu = () => process.env.WHATSAPP_PAZARLAMA_SABLONU?.trim() || null;
+export const whatsappPazarlamaAcik = () => whatsappHatti() && Boolean(whatsappPazarlamaSablonu());
 export async function disGonder(db: Db, g: { olay: string; telefon?: string | null; eposta?: string | null; konu: string; metin: string; epostaEki?: string; oncelik?: string; acil?: boolean; sigortaTeyitli?: boolean; ekler?: string[]; whatsappKod?: string; smsDe?: boolean }, simdi = new Date()): Promise<boolean> {
   if ((await import('./egitim.js')).egitimOrtami()) return true; // YG-1398: eğitim ortamında dış ileti teknik olarak üretilmez
   if (await sigortaAdresiMi(db, g.eposta, g.sigortaTeyitli)) throw new Error(SIGORTA_TEYIT);
@@ -363,6 +369,7 @@ async function gonderimAniEngeli(c: PoolClient, g: Record<string, any>, waHazir:
     const onayKanali = g.olay_anahtari.replace(/:alternatif$/, '').split(':').at(-1);
     if (onayKanali !== g.kanal) return 'Engellendi: bu kanalda ticari ileti onayı yok';
     if (g.kanal === 'WhatsApp' && !waHazir) return 'Engellendi: WhatsApp hattı bağlı değil';
+    if (g.kanal === 'WhatsApp' && !whatsappPazarlamaSablonu()) return 'Engellendi: WhatsApp pazarlama kanalı kapalı (onaylı pazarlama şablonu yok)'; // BLD-K2
     const izin = (await c.query(`SELECT 1 FROM kullanici_hesabi h WHERE h.kimlik = $1 AND h.hesap_durumu = 'Aktif' AND EXISTS (SELECT 1 FROM acik_riza r WHERE r.ilgili_kisi_ref = h.kimlik
       AND r.riza_turu = 'Ticari elektronik ileti onayı' AND r.kanal = $2 AND r.durum = 'Verildi' AND NOT coalesce(r.gonderim_engeli, false) AND r.imha_zamani IS NULL)`, [kisi, g.kanal])).rowCount;
     if (!izin) return 'İzin geri alındı: ticari ileti onayı gönderim anında geçerli değil';
@@ -384,6 +391,8 @@ async function gonderimIsle(b: Baglam, c: PoolClient, g: Record<string, any>, si
   const waHazir = Boolean(b.whatsapp) && (dk.uretimOrtami() || dk.testAlicisiMi(g.hedef)); // YG-1330, YG-1459: Meta resmî API; üretim dışında yalnız test alıcısı
   const engel = await gonderimAniEngeli(c, g, waHazir);
   if (engel) { await gonderimDurdur(c, g, engel); return false; }
+  // BLD-K2 (CEO 22.12.2026, A): pazarlama iletisi her kanalda yalnız mesai içinde çıkar; mesai dışında kalan kayıt sonraki iş günü mesai başına kayar.
+  if (pazarlamaKisisi(g.olay_anahtari)) { const p = await sonrakiIsMesaisi(c, simdi); if (p.getTime() > simdi.getTime()) { await c.query(`UPDATE gonderim SET plan_zamani = $2 WHERE kimlik = $1`, [g.kimlik, p]); return false; } }
   try {
     if (g.kanal === 'E-posta') {
       const ek = g.ek_surumler?.length ? (await c.query(`SELECT dosya_adi, depo_anahtari FROM belge_surum WHERE kimlik = ANY($1)`, [g.ek_surumler])).rows.map((r) => ({ ad: r.dosya_adi as string, yol: join((b.depo ?? new Depo()).kok, r.depo_anahtari as string) })) : undefined;
@@ -401,7 +410,7 @@ async function gonderimIsle(b: Baglam, c: PoolClient, g: Record<string, any>, si
       // DNT-185: şablon dili alıcının tercih dilinden (hesap) ya da dosyanın yazışma dilinden; DNT-183: metin önceki denemede gittiyse yalnız ek gider.
       const dil = (await c.query(`SELECT coalesce((SELECT CASE WHEN tercih_dili = 'İngilizce' THEN 'en' ELSE 'tr' END FROM kullanici_hesabi WHERE kimlik = $1),
         (SELECT CASE WHEN yazisma_dili = 'İngilizce' THEN 'en' ELSE 'tr' END FROM dosya WHERE kimlik = $2)) dil`, [g.kullanici_ref ?? pazarlamaKisisi(g.olay_anahtari), g.dosya_ref])).rows[0]?.dil as 'tr' | 'en' | null;
-      const kimlik = await b.whatsapp.gonder(c, { telefon: g.hedef, metin: g.metin, konu: g.konu, ekler: ek, dil: dil ?? undefined, metinKimligi: g.saglayici_kimligi });
+      const kimlik = await b.whatsapp.gonder(c, { telefon: g.hedef, metin: g.metin, konu: g.konu, ekler: ek, dil: dil ?? undefined, metinKimligi: g.saglayici_kimligi, pazarlama: Boolean(pazarlamaKisisi(g.olay_anahtari)) });
       await c.query(`UPDATE gonderim SET saglayici_kimligi = $2 WHERE kimlik = $1`, [g.kimlik, kimlik]); // YG-513: teslim raporu bu kimliğe yazılır
     }
     else { // WhatsApp hattı bağlı değil (pazarlama buraya gelmez, DNT-177)

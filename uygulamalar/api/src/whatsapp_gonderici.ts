@@ -17,7 +17,8 @@ type Db = Pool | PoolClient;
  */
 export const META_SURUM = 'v21.0';
 /** dil: alıcının yazışma veya tercih dili (DNT-185); verilmezse numara önekinden. metinKimligi: metin önceki denemede gittiyse sağlayıcı kimliği; yalnız ekler gider (DNT-183). */
-export interface WhatsappIletisi { telefon: string; metin: string; konu: string; ekler?: { ad: string; yol: string }[]; dil?: 'tr' | 'en'; metinKimligi?: string | null }
+/** pazarlama: BLD-K2, pencere dışında yalnız MARKETING kategorili pazarlama şablonuyla (WHATSAPP_PAZARLAMA_SABLONU) gider; GENEL işlem şablonu kullanılmaz. */
+export interface WhatsappIletisi { telefon: string; metin: string; konu: string; ekler?: { ad: string; yol: string }[]; dil?: 'tr' | 'en'; metinKimligi?: string | null; pazarlama?: boolean }
 export interface WhatsappGonderici { gercekSaglayici: true; gonder(db: Db, i: WhatsappIletisi): Promise<string> }
 
 const numara = (t: string) => t.replace(/\D/g, '').replace(/^00/, '');
@@ -110,6 +111,11 @@ export function metaWhatsappGondericisi(e: Record<string, string | undefined>, g
       let id: string | undefined = i.metinKimligi ?? undefined;
       // DNT-186 (YG-571, MSJ-3): oturum penceresindeki serbest metin de şablon değişkeniyle aynı süzgeçten (tutar, kod, kişisel veri) geçer.
       if (!id && await oturumPenceresiAcik(db, to)) id = (await api('messages', { messaging_product: 'whatsapp', to, type: 'text', text: { body: (whatsappDegeri(i.metin, dil) || '-').slice(0, 4096) } })).messages?.[0]?.id;
+      else if (!id && i.pazarlama) { // BLD-K2
+        const ad = e.WHATSAPP_PAZARLAMA_SABLONU?.trim();
+        if (!ad) throw Object.assign(new Error('WhatsApp pazarlama şablonu (MARKETING) tanımlı değil; pazarlama iletisi işlem şablonuyla gönderilmez'), { kalici: true });
+        id = (await api('messages', { messaging_product: 'whatsapp', to, type: 'template', template: { name: ad, language: { code: dil }, components: [{ type: 'body', parameters: [{ type: 'text', text: (whatsappDegeri(i.metin, dil) || '-').slice(0, 1024) }] }] } })).messages?.[0]?.id;
+      }
       else if (!id) {
         const s = await sablonSec(db, i.konu, dil);
         if (!s) throw new Error('Oturum penceresi kapalı ve onaylı WhatsApp şablonu yok');

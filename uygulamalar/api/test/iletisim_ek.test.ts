@@ -403,4 +403,46 @@ describe('Bildirim kuyruğu denetimi (DNT-174…DNT-194)', () => {
       expect((await o.sup.query(`SELECT kanal FROM gonderim WHERE olay_anahtari = $1`, [olay3])).rows).toEqual([{ kanal: 'SMS' }]);
     } finally { await o.sup.query(`UPDATE kullanici_hesabi SET bildirim_kanali = 'E-posta' WHERE kimlik = $1`, [y.kimlik]); }
   });
+
+  it('BLD-K2: WhatsApp pazarlama kanalı MARKETING şablonu tanımlanana kadar kapalı; ekranda seçilemez, gönderimde engellenir', async () => {
+    const mpm = await o.gir('mpm');
+    expect((await o.ist('GET', '/api/pazarlama-kanallari', mpm)).json()).toEqual({ kanallar: ['SMS', 'E-posta'], whatsappKapali: true });
+    const r = await o.ist('POST', '/api/pazarlama-iletisi', mpm, { konu: 'Sezon', metinTr: 'Sezon öncesi bakım dönemimiz başladı.', kanallar: ['WhatsApp'] });
+    expect(r.statusCode).toBe(400); expect(r.json().hata).toMatch(/WhatsApp pazarlama kanalı/);
+    Object.assign(process.env, { WHATSAPP_TELEFON_KIMLIGI: '1', WHATSAPP_ERISIM_JETONU: 'x' }); // hat bağlı, pazarlama şablonu yok
+    try {
+      expect((await o.ist('GET', '/api/pazarlama-kanallari', mpm)).json().whatsappKapali).toBe(true);
+      const y = await yatSahibi();
+      await o.sup.query(`INSERT INTO acik_riza (ilgili_kisi_ref, riza_turu, kanal, kaynak, metin_surumu) VALUES ($1, 'Ticari elektronik ileti onayı', 'WhatsApp', 'Test', 'R00')`, [y.kimlik]);
+      const id = await pazarlamaIletisi('WhatsApp', 'Bahar kampanyası başladı.');
+      const { pazarlamaGonder } = await import('../src/pazarlama.js');
+      await pazarlamaGonder(o.db, id, o.K.mpm!, 'http://x', 'ab'.repeat(32));
+      expect((await o.sup.query(`SELECT sonuc, neden FROM pazarlama_gonderimi WHERE ileti_ref = $1 AND kisi_ref = $2`, [id, y.kimlik])).rows).toEqual([{ sonuc: 'Engellendi', neden: 'WhatsApp pazarlama kanalı kapalı' }]);
+      process.env.WHATSAPP_PAZARLAMA_SABLONU = 'lgm_pazarlama_tr';
+      expect((await o.ist('GET', '/api/pazarlama-kanallari', mpm)).json()).toEqual({ kanallar: ['SMS', 'E-posta', 'WhatsApp'], whatsappKapali: false });
+    } finally { for (const k of ['WHATSAPP_TELEFON_KIMLIGI', 'WHATSAPP_ERISIM_JETONU', 'WHATSAPP_PAZARLAMA_SABLONU']) delete process.env[k]; }
+  });
+
+  it('BLD-K2: pazarlama iletisi WhatsApp pencere dışında GENEL işlem şablonuyla değil yalnız MARKETING şablonuyla gider', async () => {
+    const m = getirKayit();
+    await expect(metaWhatsappGondericisi(META, m.getir)!.gonder(sahteDb(false) as never, { telefon: '+905321234567', metin: 'Bahar kampanyası başladı.', konu: 'Kampanya', pazarlama: true })).rejects.toThrow(/pazarlama şablonu/);
+    expect(m.istekler).toHaveLength(0);
+    const n = getirKayit();
+    await metaWhatsappGondericisi({ ...META, WHATSAPP_PAZARLAMA_SABLONU: 'lgm_pazarlama' }, n.getir)!.gonder(sahteDb(false) as never, { telefon: '+905321234567', metin: 'Bahar kampanyası başladı.', konu: 'Kampanya', pazarlama: true, dil: 'tr' });
+    expect(n.istekler[0]!.govde.template).toMatchObject({ name: 'lgm_pazarlama', language: { code: 'tr' } });
+  });
+
+  it('BLD-K2: pazarlama iletisi mesai dışında gönderilmez, sonraki iş günü mesai başına kayar', async () => {
+    await temizle(); const y = await yatSahibi();
+    await o.sup.query(`INSERT INTO acik_riza (ilgili_kisi_ref, riza_turu, kanal, kaynak, metin_surumu) VALUES ($1, 'Ticari elektronik ileti onayı', 'SMS', 'Test', 'R00')`, [y.kimlik]);
+    const GECE = new Date('2026-11-03T20:00:00Z'); // Salı 23:00 TSİ
+    const olay = `pazarlama:${randomUUID()}:${y.kimlik}:SMS`;
+    await o.sup.query(`INSERT INTO gonderim (olay_anahtari, kanal, hedef, konu, metin, plan_zamani) VALUES ($1,'SMS',$2,'Kampanya','Gece kampanyası',$3)`, [olay, y.cep_telefonu, GECE]);
+    const s = sahte(); await kuyrukIsle(bag({ sms: s.g }), new Date(GECE.getTime() + 60_000), 500);
+    expect(s.l.filter((x) => x.metin.includes('Gece kampanyası'))).toHaveLength(0);
+    const g = (await o.sup.query(`SELECT durum, plan_zamani FROM gonderim WHERE olay_anahtari = $1`, [olay])).rows[0];
+    expect(g.durum).toBe('Bekliyor'); expect(new Date(g.plan_zamani).toISOString()).toBe('2026-11-04T06:00:00.000Z'); // Çarşamba 09:00 TSİ
+    await kuyrukIsle(bag({ sms: s.g }), new Date('2026-11-04T06:01:00Z'), 500);
+    expect(s.l.filter((x) => x.metin.includes('Gece kampanyası'))).toHaveLength(1);
+  });
 });
