@@ -819,7 +819,9 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
       // YG-345: unvan veya telefon benzerliği otomatik birleştirilmez; mükerrer kararına düşer.
       const benzer = (await c.query(`SELECT kimlik FROM kurulus WHERE kimlik <> $1 AND (regexp_replace(kurumsal_telefon, '[\s()-]', '', 'g') = $2 OR regexp_replace(lower(ticari_unvan), '[^a-z0-9çğıöşü]', '', 'g') = regexp_replace(lower($3), '[^a-z0-9çğıöşü]', '', 'g'))`, [k, tel, unvan])).rows.map((x) => x.kimlik as string);
       if (benzer.length) { const grup = (await c.query(`SELECT mukerrer_grubu FROM kurulus WHERE kimlik = ANY($1::uuid[]) AND mukerrer_grubu IS NOT NULL LIMIT 1`, [benzer])).rows[0]?.mukerrer_grubu ?? `Kayıt ${no}`; await c.query(`UPDATE kurulus SET mukerrer_grubu = $2, mukerrer_karari = 'Karar bekliyor' WHERE kimlik = ANY($1::uuid[]) AND coalesce(mukerrer_karari, '') <> 'Ayrı Kayıt'`, [[k, ...benzer], grup]); }
-      await bildir(c, { olay: `basvuru-c1:${k}`, kullanicilar: await rolSahipleri(c, await rolId(c, FYY)), baslik: `Dağıtım Bekleyen Başvuru · ${no}`, ozet: `${g.rol} · ${unvan.slice(0, 120)} · Paydaş Yönetimi Uzmanına atayınız.` });
+      // K9C-K2 (YG-1650; CEO 23.12.2026, A): bildirim atamayı yapan (/firma/:id/sicil-ata) Strateji ve Paydaş İlişkileri Direktörüne de gider; Paydaş Yönetimi Uzmanı inceleme için almaya devam eder.
+      await bildir(c, { olay: `basvuru-c1:${k}`, kullanicilar: await rolSahipleri(c, await rolId(c, BTD)), baslik: `Dağıtım Bekleyen Başvuru · ${no}`, ozet: `${g.rol} · ${unvan.slice(0, 120)} · Paydaş Yönetimi Uzmanına atayınız.` });
+      await bildir(c, { olay: `basvuru-c1-inceleme:${k}`, kullanicilar: await rolSahipleri(c, await rolId(c, FYY)), baslik: `Dağıtım Bekleyen Başvuru · ${no}`, ozet: `${g.rol} · ${unvan.slice(0, 120)} · Strateji ve Paydaş İlişkileri Direktörü atayınca belge kontrolü görevi açılır.` });
       await izYaz(c, { aktor: null, eylem: 'C-1 Başvurusu Alındı', nesneTuru: 'Kuruluş', nesneKimligi: k, yeni: { sicilNo: no, rol: g.rol }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
       return { tamam: true };

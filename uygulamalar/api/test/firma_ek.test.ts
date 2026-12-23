@@ -279,6 +279,9 @@ describe('Süresi dolmuş zorunlu belge (YG-1648)', () => {
     const k = (await o.sup.query(`SELECT kimlik, sicil_no, kayit_asamasi, beyan_teyidi, atanan_sicil_ref, hizmet_bolgeleri FROM kurulus WHERE vergi_no = $1`, [v])).rows;
     expect(k).toHaveLength(1); expect(k[0]).toMatchObject({ kayit_asamasi: 'Başvuru', beyan_teyidi: 'Teyit Bekliyor', atanan_sicil_ref: null, hizmet_bolgeleri: ['Bodrum', 'Marmaris'] }); expect(k[0].sicil_no).toMatch(/^LGM-SC-\d{5}$/);
     expect((await o.sup.query(`SELECT durum FROM brans_yetkinligi WHERE kurulus_ref = $1`, [k[0].kimlik])).rows[0].durum).toBe('Doğrulama Bekliyor');
+    // K9C-K2 (YG-1650; CEO 23.12.2026, A): yeni başvuru bildirimi atamayı yapan Direktöre ve inceleyen Uzmana gider.
+    const bil = async (kim: string) => (await o.sup.query(`SELECT ozet FROM bildirim WHERE kullanici_ref = $1 AND baslik = $2`, [kim, `Dağıtım Bekleyen Başvuru · ${k[0].sicil_no}`])).rows.map((x) => x.ozet as string);
+    expect(await bil(o.K.btd!)).toEqual([expect.stringContaining('Paydaş Yönetimi Uzmanına atayınız')]); expect(await bil(o.K.sc!)).toHaveLength(1); expect(await bil(o.K.ds!)).toHaveLength(0);
     expect((await o.ist('POST', '/api/iletisim/cozum-ortagi-basvurusu', undefined, { ...B, unvan: 'Başka Unvan' })).statusCode).toBe(200);
     expect((await o.sup.query(`SELECT count(*)::int n FROM kurulus WHERE vergi_no = $1`, [v])).rows[0].n).toBe(1);
   });
