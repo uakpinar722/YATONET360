@@ -61,8 +61,9 @@ const ONCELIK_SIRA = ['Kritik', 'Yüksek', 'Normal', 'Planlı'];
 export function DosyaHaritasi({ ic = true }: { ic?: boolean } = {}) {
   const [v, setV] = useState<H | null>(null); const [b, setB] = useState<string | null>(null); const [f, setF] = useState<F | null>(null); const [a, setA] = useState<Altlik | null>(null);
   const [k, setK] = useState({ dosya: true, firma: true, nokta: true }); const [gizliOn, setGizliOn] = useState<string[]>([]); const [gizliFirma, setGizliFirma] = useState<string[]>([]); const [gizliNokta, setGizliNokta] = useState<string[]>([]); const [tam, setTam] = useState(false); // CEO 15.12.2026: katman ve öğe seçim kutuları
-  // DNT-12: firma katmanı ve altlık yalnız LGM iç rolüne açıktır; sigorta kullanıcısının haritasında bu istekler gönderilmez (404 vermesin).
-  useEffect(() => { void istek<H>('/dosya-haritasi').then(setV).catch(() => setV(null)); if (!ic) return; void istek<F>('/firma-haritasi').then(setF).catch(() => setF(null)); void istek<Altlik>('/harita/altlik').then(setA).catch(() => setA(null)); }, [ic]);
+  // DNT-12: firma katmanı yalnız LGM iç rolüne açıktır; sigorta kullanıcısının haritasında /firma-haritasi isteği gönderilmez (404 vermesin).
+  // DNT12-K2 (CEO 23.12.2026, A): altlık (kıyı çizgisi, kişisel veri yok) Sigorta kullanıcısına da açıldı; her durumda istenir.
+  useEffect(() => { void istek<H>('/dosya-haritasi').then(setV).catch(() => setV(null)); void istek<Altlik>('/harita/altlik').then(setA).catch(() => setA(null)); if (ic) void istek<F>('/firma-haritasi').then(setF).catch(() => setF(null)); }, [ic]);
   useEffect(() => { if (!tam) return; const e = (x: KeyboardEvent) => { if (x.key === 'Escape') setTam(false); }; window.addEventListener('keydown', e); return () => window.removeEventListener('keydown', e); }, [tam]);
   if (!v || !v.bolgeler.length) return null;
   const c = a?.cerceve ?? { bati: 25.6, guney: 35.8, dogu: 45, kuzey: 42.2 }; const kc = Math.cos((((c.guney + c.kuzey) / 2) * Math.PI) / 180);

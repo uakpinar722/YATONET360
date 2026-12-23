@@ -63,6 +63,7 @@ export async function operasyonKatmanlari(db: Pool, kullanici: string, simdi = n
 export function operasyonHaritasiYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  s.get('/harita/altlik', oturumlu, async (i, y) => (i.oturum!.grup !== 'LGM İç Rolü' ? yok(y) : y.header('cache-control', 'private, max-age=86400').send(haritaAltligi())));
+  // DNT12-K2 (CEO 23.12.2026, A): altlık yalnız kıyı çizgisidir, kişisel veri içermez; Sigorta kullanıcısının ana sayfa haritası da kıyıyı çizer. /firma-haritasi iç role kalır.
+  s.get('/harita/altlik', oturumlu, async (i, y) => (i.oturum!.grup !== 'LGM İç Rolü' && !i.oturum!.grup.startsWith('Sigorta') ? yok(y) : y.header('cache-control', 'private, max-age=86400').send(haritaAltligi())));
   s.get('/operasyon-haritasi', oturumlu, async (i, y) => (i.oturum!.grup !== 'LGM İç Rolü' ? yok(y) : operasyonKatmanlari(b.db, i.oturum!.kullanici)));
 }

@@ -509,5 +509,8 @@ describe('operasyon haritasında sigorta görünürlüğü (YG-439)', () => {
     await o.sup.query(`INSERT INTO dosya_sigorta_kaydi (dosya_ref, sigortaci_adi) VALUES ($1,'Deneme Sigorta') ON CONFLICT (dosya_ref) DO UPDATE SET sigortaci_adi = 'Deneme Sigorta'`, [d.kimlik]);
     expect(await say(sigortaC)).toBe(a0 + 1); expect(await say(baskaSigortaC)).toBe(b0);
     expect(((await o.ist('GET', '/api/dosya-haritasi', sigortaC)).json().dosyalar as { sorumlu: string | null }[]).every((x) => x.sorumlu === null)).toBe(true);
+    // DNT12-K2 (CEO 23.12.2026, A): altlık (kıyı çizgisi) Sigorta kullanıcısına açık; firma katmanı iç role kalır.
+    const al = await o.ist('GET', '/api/harita/altlik', sigortaC); expect(al.statusCode).toBe(200); expect(al.json().halkalar.length).toBeGreaterThan(10);
+    expect((await o.ist('GET', '/api/firma-haritasi', sigortaC)).statusCode).toBe(404);
   });
 });
