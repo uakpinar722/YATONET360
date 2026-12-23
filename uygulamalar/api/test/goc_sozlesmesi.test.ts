@@ -28,10 +28,16 @@ describe('göç sözleşmesi (YG-1123)', () => {
     await c.query('BEGIN'); await c.query(readFileSync(join(K, son), 'utf8')); await gocDogrula(c, K, son); await c.query(`INSERT INTO sema_gocu (dosya) VALUES ($1)`, [son]); await c.query('COMMIT');
     expect((await c.query(`SELECT 1 FROM sema_gocu WHERE dosya = $1`, [son])).rowCount).toBe(1);
   });
-  it('0512 ve sonrası geri dönüş betikleri sondan başa uygulanır, ardından göçler doğrulamayla yeniden kurulur', async () => {
-    const l = readdirSync(K).filter((f) => /^\d{4}_.*\.sql$/.test(f) && f >= '0512').sort();
+  // R01D-K2 (CEO 23.12.2026, A): 0646 geri dönüşü kapalıdır (yalnız göç öncesi yedekten geri yükleme). Zincir 0646'dan sonraki göçlerle sınanır;
+  // 0646 geri dönüşü reddedilir ve göç kaydı yerinde kalır. 0512–0645 geri dönüş betikleri R01 verisi üzerinde çalıştırılamaz (betiklerin varlığı ilk testte denetlenir).
+  it('0646 sonrası geri dönüş betikleri sondan başa uygulanır, 0646 geri dönüşü reddedilir; ardından göçler doğrulamayla yeniden kurulur', async () => {
+    const R01 = '0646_org_r01.sql';
+    const l = readdirSync(K).filter((f) => /^\d{4}_.*\.sql$/.test(f) && f > R01).sort();
+    expect(l.length).toBeGreaterThan(5);
     for (const f of [...l].reverse()) await geriAl(c, K, f);
-    expect((await c.query(`SELECT count(*)::int n FROM information_schema.columns WHERE table_name = 'brans_yetkinligi' AND column_name LIKE 'saha_dogrula%'`)).rows[0].n).toBe(0);
+    expect((await c.query(`SELECT count(*)::int n FROM sema_gocu WHERE dosya = ANY($1)`, [l])).rows[0].n).toBe(0);
+    await expect(geriAl(c, K, R01)).rejects.toThrow('R01 (0646) geri dönüşü desteklenmez; göç öncesi yedekten geri yükleyiniz');
+    expect((await c.query(`SELECT 1 FROM sema_gocu WHERE dosya = $1`, [R01])).rowCount).toBe(1);
     for (const f of l) { await c.query('BEGIN'); await c.query(readFileSync(join(K, f), 'utf8')); await gocDogrula(c, K, f); await c.query(`INSERT INTO sema_gocu (dosya) VALUES ($1)`, [f]); await c.query('COMMIT'); }
     expect((await c.query(`SELECT count(*)::int n FROM sema_gocu WHERE dosya = ANY($1)`, [l])).rows[0].n).toBe(l.length);
   });

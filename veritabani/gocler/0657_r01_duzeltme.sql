@@ -1,4 +1,4 @@
--- R01 düzeltme (CEO 22.12.2026 denetim, DNT-195…DNT-204): göç 0646'nın eksik veya hatalı uyguladığı yerler. Kural değişmez (ORG-S, YG-3131, YG-3132, YG-3043).
+-- R01 düzeltme (CEO 22.12.2026 denetim, DNT-195…DNT-204; CEO kararları R01D-K1, R01D-K3, 23.12.2026): göç 0646'nın eksik veya hatalı uyguladığı yerler. Kural değişmez (ORG-S, YG-3131, YG-3132, YG-3043).
 -- Göç hem sıfırdan kurulumda hem 0646'dan geçmiş kurulumda çalışır; her adım yalnız beklenen eski değeri çevirir, ikinci kez çalıştırılınca değişiklik yapmaz.
 -- Kayıt silinmez; yalnız onaylanmamış iki izin satırı kaldırılır (DNT-196). Kapanmış iş kartları, denetim izi ve geçmiş kayıtlar eski adla kalır.
 
@@ -329,7 +329,7 @@ UPDATE sistem_parametresi p SET aciklama = x.yeni FROM (VALUES
 
 -- 7) DNT-201 (YG-3131): 0646'daki ayrım "kapsam" sözcüğünü bilgi güvenliği metninde de paydaş saydı ve "Çözüm Ortakları" biçimini yakalamadı.
 --    Düzeltilmiş kural (r01_bt) ile eski kural (r01_bt_0646) ayrışan açık kartlarda yanlış Direktör doğrusuyla değişir. MUM-043 (Çözüm Ortaklarının SGK ve vergi borcu yazısı)
---    paydaş konusudur. Kişisel veri kuralları MUM-023, 024, 025, 028, 029 bu göçte değişmez (CEO kararı R01D-K1 bekleniyor).
+--    paydaş konusudur. Kişisel veri kuralları için bkz. R01D-K1 bölümü.
 CREATE OR REPLACE FUNCTION pg_temp.r01_bt_0646(baglam text) RETURNS text LANGUAGE sql IMMUTABLE AS $$
   SELECT CASE WHEN coalesce(baglam, '') ~* '(firma|çözüm ortağ|cozum|sicil|statü|statu|askı|aski|kapsam|kuruluş|kurulus|paydaş|kabul|karne|aday|bölgesel)' THEN 'Strateji ve Paydaş İlişkileri Direktörü' ELSE 'Ticari İşler Direktörü' END $$;
 CREATE OR REPLACE FUNCTION pg_temp.r01_bt(baglam text) RETURNS text LANGUAGE sql IMMUTABLE AS $$
@@ -351,6 +351,19 @@ BEGIN
 END $$;
 UPDATE uyum_kurali SET sorumlu_rol = 'Strateji ve Paydaş İlişkileri Direktörü' WHERE mum_no = 'MUM-043' AND sorumlu_rol = 'Ticari İşler Direktörü';
 UPDATE uyum_gorevi SET sorumlu_rol = 'Strateji ve Paydaş İlişkileri Direktörü' WHERE mum_no = 'MUM-043' AND durum <> 'Kapalı' AND sorumlu_rol = 'Ticari İşler Direktörü';
+
+-- 7a) R01D-K1 (CEO 23.12.2026, A; YG-3131 varsayılanı): kişisel veri kurallarında eski Bilgi Teknolojileri ve Firma Yönetimi Direktörünün yeri Ticari İşler Direktörüdür
+--     (MUM-023 aydınlatma, MUM-024 işleme şartı ve açık rıza, MUM-025 yurt dışına aktarım, MUM-029 başvuru yanıtı: doğrulayan; MUM-028 saklama süresi dolan verinin silinmesi: sorumlu).
+--     Sıfırdan kurulumda kurallar göçten sonra veri/uyum_kurallari.tsv'den aynı değerle yüklenir. Bu kuralların açık görevleri ve iş kartları da taşınır;
+--     uyum_kurali, uyum_gorevi ve is_karti üzerindeki kayıt izi tetikleyicisi (kayit_iz) her değişikliği kayit_degisikligi tablosuna yazar.
+UPDATE uyum_kurali SET dogrulayan_rol = 'Ticari İşler Direktörü' WHERE mum_no IN ('MUM-023', 'MUM-024', 'MUM-025', 'MUM-029') AND dogrulayan_rol = 'Strateji ve Paydaş İlişkileri Direktörü';
+UPDATE uyum_kurali SET sorumlu_rol = 'Ticari İşler Direktörü' WHERE mum_no = 'MUM-028' AND sorumlu_rol = 'Strateji ve Paydaş İlişkileri Direktörü';
+UPDATE is_karti k SET sahip_rol_ref = (SELECT kimlik FROM rol WHERE rol_adi = 'Ticari İşler Direktörü')
+  FROM uyum_gorevi g WHERE k.nesne_turu = 'Uyum Görevi' AND k.nesne_kimligi = g.kimlik::text AND k.durum IN ('Bekliyor', 'İade Edildi')
+   AND g.mum_no = 'MUM-028' AND g.durum <> 'Kapalı' AND g.sorumlu_rol = 'Strateji ve Paydaş İlişkileri Direktörü'
+   AND k.sahip_rol_ref = (SELECT kimlik FROM rol WHERE rol_adi = 'Strateji ve Paydaş İlişkileri Direktörü');
+UPDATE uyum_gorevi SET sorumlu_rol = 'Ticari İşler Direktörü' WHERE mum_no = 'MUM-028' AND durum <> 'Kapalı' AND sorumlu_rol = 'Strateji ve Paydaş İlişkileri Direktörü';
+UPDATE uyum_gorevi SET dogrulayan_rol = 'Ticari İşler Direktörü' WHERE mum_no IN ('MUM-023', 'MUM-024', 'MUM-025', 'MUM-029') AND durum <> 'Kapalı' AND dogrulayan_rol = 'Strateji ve Paydaş İlişkileri Direktörü';
 
 -- 8) DNT-204 (YG-3043, EKS6-T1): göçle taşınan açık onay kartında, makamın tek sahibi kaydı hazırlayan kişiyse makam bir üst makama çıkar (zinciriDuzelt kuralı:
 --    rolSahipleri ve onayMakami ile aynı). Yalnız henüz karar verilmemiş kademeler değişir; aynı makam iki kez geçmez. Her yükseltme denetim izine yazılır.
@@ -405,6 +418,54 @@ BEGIN
     END IF;
   END LOOP;
 END $$;
+
+-- 9) R01D-K3 (CEO 23.12.2026, A): R01 öncesinden gelen kurulumda eski adlı tanım satırları silinmez; kapatılır, gizlenir veya yeni adla yazılır.
+--    Sıfırdan kurulumda bu satırlar yoktur; adım boş geçer. İkinci uygulamada değişiklik yapmaz.
+-- 9a) Eski adlı periyodik iş (demoda "Kalite Kontrolör Yetkinlik ve Eğitim İhtiyacı") yeni adlı ikiziyle birlikte görev açıyordu: pasif olur; soruları da pasif.
+UPDATE gozden_gecirme_sorusu SET aktif = false WHERE aktif AND periyodik_ad IN (SELECT ad FROM periyodik_is WHERE ad ~ '(Bilgi Teknolojileri ve Firma|Firma Yönetimi|Risk ve Kalite Direktör|Hukuk ve Uyum Direktör|Strateji ve Kurumsal|Muhasebe ve Finans (Müdür|Yönetici|Sorumlu)|İnsan Kaynakları (Müdür|Sorumlu)|İdari İşler (Müdür|Sorumlu)|Bilgi İşlem (Müdür|Destek)|Sistem Yönetici|Sicil Sorumlu|Kalite (Müdür|Yönetici|Kontrolör)|İSG Sorumlu|İç Denetim Müdür|İç Denetçi|Müşteri ve Paydaş İlişkileri Müdür|Operasyon (Müdür Yardımcı|Yönetici)|Teknik (Müdür Yardımcı|Yönetici)|Saha Sorumlu|Tedarik (Yönetimi|Müdür|Yönetici|Sorumlu))');
+UPDATE periyodik_is SET aktif = false WHERE aktif AND ad ~ '(Bilgi Teknolojileri ve Firma|Firma Yönetimi|Risk ve Kalite Direktör|Hukuk ve Uyum Direktör|Strateji ve Kurumsal|Muhasebe ve Finans (Müdür|Yönetici|Sorumlu)|İnsan Kaynakları (Müdür|Sorumlu)|İdari İşler (Müdür|Sorumlu)|Bilgi İşlem (Müdür|Destek)|Sistem Yönetici|Sicil Sorumlu|Kalite (Müdür|Yönetici|Kontrolör)|İSG Sorumlu|İç Denetim Müdür|İç Denetçi|Müşteri ve Paydaş İlişkileri Müdür|Operasyon (Müdür Yardımcı|Yönetici)|Teknik (Müdür Yardımcı|Yönetici)|Saha Sorumlu|Tedarik (Yönetimi|Müdür|Yönetici|Sorumlu))';
+-- 9b) Değer listelerindeki 28 eski satır: tabloda etkinlik sütunu yoktur; 0646'daki kapalı işaretinin karşılığı olarak açıklama "Kapalı (R01, ...)" ile başlar ve yerine geçen değeri yazar.
+--     Bu listeler (LST_BIRIM, LST_ORG_BIRIMI, LST_ROL, LST_DOSYA_EKIP_ROLU, LST_PERSONEL_ROLU) programda seçim listesi olarak okunmaz; LST_KRITIK_POZISYON_VEKILI eski satırları kapalı role eşleştiğinden kullanılmaz.
+UPDATE deger_listesi d SET aciklama = 'Kapalı (R01, CEO 19.12.2026): yerine ' || x.yeni || ' kullanılır; seçimde gösterilmez.' FROM (VALUES
+  ('LST_BIRIM', 'Bilgi İşlem Müdürlüğü', 'Ticari İşler Direktörlüğü'),
+  ('LST_BIRIM', 'Bilgi Teknolojileri ve Firma Yönetimi Direktörlüğü', 'Ticari İşler Direktörlüğü'),
+  ('LST_BIRIM', 'Hukuk ve Uyum Direktörlüğü', 'Hukuk, Risk ve Uyum Direktörlüğü'),
+  ('LST_BIRIM', 'İç Denetim Müdürlüğü', 'Hukuk, Risk ve Uyum Direktörlüğü'),
+  ('LST_BIRIM', 'İdari İşler Müdürlüğü', 'Ticari İşler Direktörlüğü'),
+  ('LST_BIRIM', 'İnsan Kaynakları Müdürlüğü', 'Ticari İşler Direktörlüğü'),
+  ('LST_BIRIM', 'Kalite Müdürlüğü', 'Hukuk, Risk ve Uyum Direktörlüğü'),
+  ('LST_BIRIM', 'Muhasebe ve Finans Müdürlüğü', 'Ticari İşler Direktörlüğü'),
+  ('LST_BIRIM', 'Müşteri ve Paydaş İlişkileri Müdürlüğü', 'Strateji ve Paydaş İlişkileri Direktörlüğü'),
+  ('LST_BIRIM', 'Strateji ve Kurumsal Gelişim Direktörlüğü', 'Strateji ve Paydaş İlişkileri Direktörlüğü'),
+  ('LST_BIRIM', 'Tedarik Yönetimi Müdürlüğü', 'Teknik ve Operasyon Direktörlüğü'),
+  ('LST_DOSYA_EKIP_ROLU', 'Kalite Kontrolör', 'Kalite Uzmanı'),
+  ('LST_KRITIK_POZISYON_VEKILI', 'Bilgi Teknolojileri ve Firma Yönetimi Direktörü → Bilgi İşlem Müdürü', 'Ticari İşler Direktörü → Muhasebe ve Finans Uzmanı'),
+  ('LST_KRITIK_POZISYON_VEKILI', 'Risk ve Kalite Direktörü → Kalite Müdürü', 'Hukuk, Risk ve Uyum Direktörü → Hukuk ve Uyum Uzmanı'),
+  ('LST_ORG_BIRIMI', 'Bilgi İşlem Müdürlüğü', 'Ticari İşler Direktörlüğü'),
+  ('LST_ORG_BIRIMI', 'Bilgi Teknolojileri ve Firma Yönetimi Direktörlüğü', 'Ticari İşler Direktörlüğü'),
+  ('LST_ORG_BIRIMI', 'Hukuk ve Uyum Direktörlüğü', 'Hukuk, Risk ve Uyum Direktörlüğü'),
+  ('LST_ORG_BIRIMI', 'İç Denetim Müdürlüğü', 'Hukuk, Risk ve Uyum Direktörlüğü'),
+  ('LST_ORG_BIRIMI', 'İdari İşler Müdürlüğü', 'Ticari İşler Direktörlüğü'),
+  ('LST_ORG_BIRIMI', 'İnsan Kaynakları Müdürlüğü', 'Ticari İşler Direktörlüğü'),
+  ('LST_ORG_BIRIMI', 'Kalite Müdürlüğü', 'Hukuk, Risk ve Uyum Direktörlüğü'),
+  ('LST_ORG_BIRIMI', 'Muhasebe ve Finans Müdürlüğü', 'Ticari İşler Direktörlüğü'),
+  ('LST_ORG_BIRIMI', 'Müşteri ve Paydaş İlişkileri Müdürlüğü', 'Strateji ve Paydaş İlişkileri Direktörlüğü'),
+  ('LST_ORG_BIRIMI', 'Strateji ve Kurumsal Gelişim Direktörlüğü', 'Strateji ve Paydaş İlişkileri Direktörlüğü'),
+  ('LST_ORG_BIRIMI', 'Tedarik Yönetimi Müdürlüğü', 'Teknik ve Operasyon Direktörlüğü'),
+  ('LST_PERSONEL_ROLU', 'Firma İSG Sorumlusu', 'Firma Risk Uzmanı'),
+  ('LST_ROL', 'İç Denetçi', 'Risk Uzmanı'),
+  ('LST_ROL', 'Kalite Kontrolör', 'Kalite Uzmanı')
+) x(liste_kodu, deger, yeni) WHERE d.liste_kodu = x.liste_kodu AND d.deger = x.deger AND d.aciklama IS DISTINCT FROM 'Kapalı (R01, CEO 19.12.2026): yerine ' || x.yeni || ' kullanılır; seçimde gösterilmez.';
+-- 9c) İşlem kataloğunda eski adla kalan 6 işlem yürürlüktedir; kapatılmaz, kurulum kaynağındaki (veri/islem_katalogu.tsv) yeni adla yazılır.
+UPDATE brans_kodu b SET ad = x.yeni FROM (VALUES
+  ('KURTARMA-01.04.04-I02', 'Yanaşma veya çekek alanına alma sırasında hatların çözülme sırasını, römorkör/yardımcı araç görevini, bağlama noktalarını ve personel güvenliğini Saha Sorumlusuyla koordine etmek.', 'Yanaşma veya çekek alanına alma sırasında hatların çözülme sırasını, römorkör/yardımcı araç görevini, bağlama noktalarını ve personel güvenliğini Saha Koordinatörüyle koordine etmek.'),
+  ('HAVUZLAMA-01.01.02-I01', 'Üretici kaldırma çizimi, taşıyıcı yapı ve izin verilen sapan/askı noktalarını tekne kimliğiyle eşleştirip operatör ve Saha Sorumlusuna onaylı kopya vermek.', 'Üretici kaldırma çizimi, taşıyıcı yapı ve izin verilen sapan/askı noktalarını tekne kimliğiyle eşleştirip operatör ve Saha Koordinatörüne onaylı kopya vermek.'),
+  ('HAVUZLAMA-01.02.03-I02', 'Kaldırma durduktan ve ağırlık sehpalara aktarıldıktan sonra her desteğin teması ve kilidini operatör/Saha Sorumlusu ile ikinci kez doğrulamak.', 'Kaldırma durduktan ve ağırlık sehpalara aktarıldıktan sonra her desteğin teması ve kilidini operatör/Saha Koordinatörü ile ikinci kez doğrulamak.'),
+  ('HAVUZLAMA-01.04.01-I01', 'İskele, merdiven, çalışma platformu ve düşmeye karşı korumanın yat çevresi, çalışma yüksekliği, zemin ve yük kapasitesine uygun kurulduğunu Saha Sorumlusuna kontrol ettirmek.', 'İskele, merdiven, çalışma platformu ve düşmeye karşı korumanın yat çevresi, çalışma yüksekliği, zemin ve yük kapasitesine uygun kurulduğunu Saha Koordinatörüne kontrol ettirmek.'),
+  ('HAVUZLAMA-01.05.04-I01', 'Yatın bağlama/onarım yerine emniyetli geçişini, çekme ihtiyacını, liman tesisi bildirimini ve hareket iznini kaptan ve Saha Sorumlusuyla koordine etmek.', 'Yatın bağlama/onarım yerine emniyetli geçişini, çekme ihtiyacını, liman tesisi bildirimini ve hareket iznini kaptan ve Saha Koordinatörüyle koordine etmek.'),
+  ('LOJISTIK-01.03.02-I01', 'Örtü/kapalı çalışma alanı tasarımını rüzgâr yükü, yangın algılama, havalandırma, acil çıkış, su tahliyesi ve tekne donanımına erişim şartlarıyla Saha Sorumlusuna onaylatmak.', 'Örtü/kapalı çalışma alanı tasarımını rüzgâr yükü, yangın algılama, havalandırma, acil çıkış, su tahliyesi ve tekne donanımına erişim şartlarıyla Saha Koordinatörüne onaylatmak.')
+) x(kod, eski, yeni) WHERE b.kod = x.kod AND b.ad = x.eski;
+-- 9d) Arayüz metni kütüphanesindeki eski adlı metinler (demoda 46) olduğu gibi kalır: tabloda etkinlik veya gizleme sütunu yoktur, ekranlar bu metinleri kullanmaz.
 
 -- Göç sözleşmesi (YG-1123): uygulandığını gösteren kalıcı işaret; geri dönüşte kaldırılır.
 COMMENT ON COLUMN sablon_metni.sahip_rol IS 'Metnin sahibi rol. R01 düzeltme (0657): varsayılan Ticari İşler Direktörü; firma, sicil, paydaş konusu Strateji ve Paydaş İlişkileri Direktörü (YG-3131).';
