@@ -7,7 +7,7 @@ import { ortamKur, type Ortam } from './yardimci.js';
 
 // DNT12-K3 (CEO 23.12.2026, A): API'deki rol adı denetimlerinde yürürlükteki vekâlet o rolü taşımak sayılır (web ekranı gibi).
 // Süresi biten, kapatılan ya da yalnız hazırlık vekâleti rol vermez; görev ayrılığı (hazırlayan onaylayamaz) vekile de uygulanır.
-const KADRO = { vek: 'Teknik Uzman', vopm: 'Operasyon Müdürü', vtm: 'Teknik Müdür', vkm: 'Kalite Uzmanı', vss: 'Saha Koordinatörü', kceo: 'CEO', ru1: 'Risk Uzmanı', ru2: 'Risk Uzmanı', hru: 'Hukuk, Risk ve Uyum Direktörü', kuz: 'Kalite Uzmanı' };
+const KADRO = { vek: 'Teknik Uzman', vopm: 'Operasyon Müdürü', vtm: 'Teknik Müdür', vkm: 'Kalite Uzmanı', vss: 'Saha Koordinatörü', kceo: 'CEO', ru1: 'Risk Uzmanı', ru2: 'Risk Uzmanı', hru: 'Hukuk, Risk ve Uyum Direktörü', kuz: 'Kalite Uzmanı', biu: 'Bilgi İşlem Uzmanı', spd: 'Strateji ve Paydaş İlişkileri Direktörü', pyu: 'Paydaş Yönetimi Uzmanı' };
 const PANO: [string, string, keyof typeof KADRO][] = [['/api/operasyon-pano', 'Operasyon Müdürü', 'vopm'], ['/api/teknik-pano', 'Teknik Müdür', 'vtm'], ['/api/kalite-pano', 'Kalite Uzmanı', 'vkm'], ['/api/saha-sorumlusu/ana', 'Saha Koordinatörü', 'vss']];
 let o: Ortam; let n = 0;
 beforeAll(async () => { o = await ortamKur('yatonet360_test_vekalet_rol', KADRO); }, 120_000);
@@ -83,6 +83,22 @@ describe('vekâlet rol denetiminde rol sayılır (DNT12-K3)', () => {
     const r = await o.ist('GET', `/api/is/${k}/karar-kontrolleri`, c); expect(r.statusCode, r.body).toBe(200);
     await kapat(v);
     expect((await o.ist('GET', `/api/is/${k}/karar-kontrolleri`, c)).statusCode).toBe(404);
+  });
+  it('YG-1645: Bilgi İşlem Uzmanının vekili erişim envanteri işlemlerini yapar (erisim_inceleme.ts ETKIN_ROL_ATAMASI)', async () => {
+    const c = await o.gir('vek');
+    expect((await o.ist('GET', '/api/erisim-inceleme/envanter', c)).statusCode).toBe(404);
+    const v = await vekalet(o.K.biu!, 'Bilgi İşlem Uzmanı');
+    expect((await o.ist('GET', '/api/erisim-inceleme/envanter', c)).statusCode).toBe(200);
+    expect((await o.ist('POST', '/api/erisim-inceleme/envanter/incelendi', c, { donem: 'x' })).statusCode).toBe(400); // yetki geçer, girdi denetimi çalışır
+    await kapat(v);
+    expect((await o.ist('GET', '/api/erisim-inceleme/envanter', c)).statusCode).toBe(404);
+  });
+});
+
+describe('Kabul Sistemi dağıtımı (K9C-K2, YG-1650)', () => {
+  it('Strateji ve Paydaş İlişkileri Direktörü bölümü atama düğmesiyle görür; Paydaş Yönetimi Uzmanı düğmesiz izler', async () => {
+    const d = (await o.ist('GET', '/api/firma/kabul-sistemi', await o.gir('spd'))).json(); expect(d.atar).toBe(true); expect(d.hazirlar).toBe(false);
+    const u = (await o.ist('GET', '/api/firma/kabul-sistemi', await o.gir('pyu'))).json(); expect(u.atar).toBe(false); expect(u.hazirlar).toBe(true);
   });
 });
 

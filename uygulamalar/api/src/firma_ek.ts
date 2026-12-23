@@ -64,9 +64,9 @@ export async function sicilKaliteAylik(db: Pool, simdi = new Date()): Promise<nu
   }
   // YG-1654: Ocak, Nisan, Temmuz ve Ekim'de biten dönemin karne özeti gözden geçirme görevi Paydaş Yönetimi Uzmanına.
   if (ay % 3 === 0 && await birKez(db, 'karne-ozeti', donem)) { await kartAc(db, { tur: KARNE_OZETI_GOREV, kategori: 'gorev', baslik: `${donem} · ${KARNE_OZETI_GOREV}`, ozet: 'Biten dönemin karne puanlarını gözden geçirip özet paketini Dönem Performans Kartlarından "Onaya Gönder" ile Strateji ve Paydaş İlişkileri Direktörüne sununuz.', sahipRol: await rolId(db, 'Paydaş Yönetimi Uzmanı'), sonZaman: await isGunuSonu(db, simdi, 10), nesneTuru: 'Karne Dönemi', nesneKimligi: donem, simdi }); n++; }
-  // YG-1651: her ay geçen ayın kabul göstergeleri görevi Paydaş Yönetimi Uzmanına; paket Müdür Yardımcısı ve Müdür onayına gider.
+  // YG-1651: her ay geçen ayın kabul göstergeleri görevi Paydaş Yönetimi Uzmanına; paket Strateji ve Paydaş İlişkileri Direktörü onayına gider.
   if (await birKez(db, 'kabul-aylik', donem)) { const once = new Date(Date.UTC(yil, ay - 1, 1)).toISOString().slice(0, 7); await kartAc(db, { tur: KABUL_AYLIK, kategori: 'gorev', baslik: `${once} · ${KABUL_AYLIK}`, ozet: 'Geçen ayın kabul göstergelerini değerlendirip paketi onaya sununuz.', sahipRol: await rolId(db, 'Paydaş Yönetimi Uzmanı'), sonZaman: await isGunuSonu(db, simdi, 5), nesneTuru: 'Kabul Sistemi', nesneKimligi: once, simdi }); n++; }
-  // YG-1650: her Ocak geçen yılın kabul sistemi gözden geçirmesi Paydaş Yönetimi Uzmanına; iyileştirme önerisi Müdür Yardımcısı ve Müdür onayına gider.
+  // YG-1650: her Ocak geçen yılın kabul sistemi gözden geçirmesi Paydaş Yönetimi Uzmanına; iyileştirme önerisi Strateji ve Paydaş İlişkileri Direktörü onayına gider.
   if (ay === 0 && await birKez(db, 'kabul-yillik', String(yil - 1))) { await kartAc(db, { tur: KABUL_YILLIK, kategori: 'gorev', baslik: `${yil - 1} · ${KABUL_YILLIK}`, ozet: 'Geçen yılın kabul göstergelerini (başvuru, karar, ortalama süre, süre aşımı) değerlendirip iyileştirme önerisini "Onaya Gönder" ile sununuz.', sahipRol: await rolId(db, 'Paydaş Yönetimi Uzmanı'), sonZaman: await isGunuSonu(db, simdi, 15), nesneTuru: 'Kabul Sistemi', nesneKimligi: String(yil - 1), simdi }); n++; }
   return n;
 }

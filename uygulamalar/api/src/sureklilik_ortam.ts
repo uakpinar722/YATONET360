@@ -9,7 +9,8 @@ import { UUID, istanbulBugun } from './yat.js';
 import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 const BT = ['Bilgi İşlem Uzmanı', 'Ticari İşler Direktörü'];
-const GUVENLIK = ['Bilgi İşlem Uzmanı', 'Ticari İşler Direktörü'];
+// K9C-K5 (YG-1646; CEO 23.12.2026, A): güvenlik onayını Ticari İşler Direktörü verir (onay kartı da ona açılır); Bilgi İşlem Uzmanı onay vermez.
+const GUVENLIK = ['Ticari İşler Direktörü'];
 /** YG-1287: başarı ölçütleri; sayısal olanlar "en çok", diğerleri "Evet" beklenir. */
 export const OLCUTLER: { kod: string; ad: string; tur: 'dakika' | 'saat' | 'evet' }[] = [
   { kod: 'kurtarmaDk', ad: 'Kurtarma süresi (dk)', tur: 'dakika' }, { kod: 'veriKaybiDk', ad: 'Veri kaybı (dk)', tur: 'dakika' }, { kod: 'rolKatilimi', ad: 'Rol katılımı', tur: 'evet' },
@@ -39,7 +40,9 @@ export function sureklilikOrtamYollari(s: FastifyInstance, b: Baglam) {
     return {
       olcutler: OLCUTLER,
       testler: (await b.db.query(`SELECT t.kimlik, t.ad, t.senaryo, t.plan_tarihi::text, t.olcutler, t.sonuclar, t.durum, (SELECT json_agg(json_build_object('kimlik', s.kimlik, 'olcut', s.olcut, 'hedef', s.hedef, 'gerceklesen', s.gerceklesen, 'durum', s.durum, 'hedefTarih', s.hedef_tarih)) FROM sureklilik_sapmasi s WHERE s.test_ref = t.kimlik) sapmalar FROM sureklilik_testi t ORDER BY t.plan_tarihi DESC LIMIT 50`)).rows,
-      kopyalar: (await b.db.query(`SELECT k.kimlik, k.ortam, k.amac, k.veri_kapsami, k.veri_sahibi_rol, k.maskeleme_yontemi, k.erisim_bitis::text, k.durum, k.veri_sahibi_onay_ref IS NOT NULL sahip_onayi, k.guvenlik_onay_ref IS NOT NULL guvenlik_onayi, k.imha_zamani FROM alt_ortam_kopyasi k ORDER BY k.zaman DESC LIMIT 50`)).rows,
+      kopyalar: (await b.db.query(`SELECT k.kimlik, k.ortam, k.amac, k.veri_kapsami, k.veri_sahibi_rol, k.maskeleme_yontemi, k.erisim_bitis::text, k.durum, k.veri_sahibi_onay_ref IS NOT NULL sahip_onayi, k.guvenlik_onay_ref IS NOT NULL guvenlik_onayi, k.imha_zamani,
+        (k.durum = 'Onayda' AND k.talep_eden_ref IS DISTINCT FROM $2 AND ((k.veri_sahibi_rol = ANY($1::text[]) AND k.veri_sahibi_onay_ref IS NULL) OR (k.guvenlik_onay_ref IS NULL AND $1::text[] && $3::text[]))) karar /* K9C-K5: Onayla/Reddet yalnız karar sahibine */
+        FROM alt_ortam_kopyasi k ORDER BY k.zaman DESC LIMIT 50`, [r, i.oturum!.kullanici, GUVENLIK])).rows,
       roller: r,
     };
   });

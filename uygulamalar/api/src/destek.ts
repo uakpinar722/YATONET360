@@ -68,7 +68,7 @@ export async function destekAylikIstatistik(db: Pool, simdi = new Date()): Promi
     FROM destek_talebi WHERE olusturma_zamani >= $1 AND olusturma_zamani < $2`, p)).rows[0];
   const yuzde = (a: number, b2: number) => (b2 ? `%${Math.round((100 * a) / b2)}` : '—');
   const sahip = await rolId(db, 'Bilgi İşlem Uzmanı'); // R01: Destek Sorumlusu ve yedeği aynı role (Bilgi İşlem Uzmanı) indi
-  await kartAc(db, { tur: 'Aylık Destek İstatistiği', kategori: 'gorev', baslik: `${donem} · Aylık Destek İstatistiği`, ozet: `Açılan ${s.acilan} (D1 ${s.d1}, D2 ${s.d2}, D3 ${s.d3}, D4 ${s.d4}) · Çözülen ${s.cozulen} · Yanıt süresi uyumu ${yuzde(s.yanit_uyum, s.yanitli)} · Çözüm süresi uyumu ${yuzde(s.cozum_uyum, s.cozulen)} · Ortalama çözüm ${s.ort_saat ?? '—'} saat · Sorun sürüyor ${s.surdu}. Değerlendirip Bilgi İşlem Uzmanına sununuz; SSS ve Akademi içerik önerisi varsa ekleyiniz.`, sahipRol: sahip, nesneTuru: 'Destek Dönemi', nesneKimligi: donem });
+  await kartAc(db, { tur: 'Aylık Destek İstatistiği', kategori: 'gorev', baslik: `${donem} · Aylık Destek İstatistiği`, ozet: `Açılan ${s.acilan} (D1 ${s.d1}, D2 ${s.d2}, D3 ${s.d3}, D4 ${s.d4}) · Çözülen ${s.cozulen} · Yanıt süresi uyumu ${yuzde(s.yanit_uyum, s.yanitli)} · Çözüm süresi uyumu ${yuzde(s.cozum_uyum, s.cozulen)} · Ortalama çözüm ${s.ort_saat ?? '—'} saat · Sorun sürüyor ${s.surdu}. Değerlendirip İstatistiği değerlendiriniz; SSS ve Akademi içerik önerisi varsa ekleyiniz.`, sahipRol: sahip, nesneTuru: 'Destek Dönemi', nesneKimligi: donem });
   return true;
 }
 

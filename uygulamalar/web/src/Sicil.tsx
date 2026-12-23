@@ -116,7 +116,7 @@ export function FirmaSicil({ ben }: { ben: Ben }) {
   );
 }
 
-/** YG-1650 (A37): ön inceleme, kanıta bağlı puanlama ve karar önerisi (Strateji ve Paydaş İlişkileri Direktörü → Müdür Yardımcısı → Müdür). */
+/** YG-1650 (A37): ön inceleme, kanıta bağlı puanlama ve karar önerisi (YG-360: Paydaş Yönetimi Uzmanı hazırlar, Strateji ve Paydaş İlişkileri Direktörü karar verir). */
 type Yap = (f: () => Promise<unknown>, t: string) => Promise<void>;
 const AG_SECENEK = ['Aktif', 'Kısıtlı', 'Geçici Askıda', 'Askıda', 'Çıkarıldı'];
 const RISK_SECENEK = ['Tercihli', 'Standart', 'Yakın İzleme'];

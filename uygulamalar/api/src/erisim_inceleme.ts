@@ -11,6 +11,7 @@ import { isGunuSonu } from './teklif.js';
 import { UUID, istanbulYil, istanbulAy } from './yat.js';
 import { disHesaplariPasifYap, hesapDurumuYaz, oturumlariSonlandir } from './kimlik_arayuz.js';
 import { rolAtamasiGuncelle } from './erisim_arayuz.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 const BTM = 'Bilgi İşlem Uzmanı'; const BIMY = 'Bilgi İşlem Uzmanı'; const PAKET = 'Erişim İnceleme Paketi'; const BTD = 'Ticari İşler Direktörü'; const KART = 'Erişim İncelemesi';
@@ -145,7 +146,8 @@ export async function disHesapPasifIsle(db: Pool, simdi = new Date()): Promise<n
 export function erisimIncelemeYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const yetkiliMi = async (k: string, l: string[]) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, l])).rowCount);
+  // DNT14-2 / YG-1645 (DNT12-K3): işlemi yapanın rol denetiminde yürürlükteki vekâlet rol sayılır; envanter kalemleri (atama kayıtları) rol_atamasi'ndan okunur.
+  const yetkiliMi = async (k: string, l: string[]) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, l])).rowCount);
 
   // YG-1045: rol açıklaması, görev, son giriş ve önceki karar görünür.
   s.get('/erisim-inceleme', oturumlu, async (i, y) => {

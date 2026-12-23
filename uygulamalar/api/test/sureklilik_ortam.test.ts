@@ -4,7 +4,7 @@ import { altOrtamIsle } from '../src/sureklilik_ortam.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 import { istanbulBugun } from '../src/yat.js';
 
-const KADRO = { sy: 'Bilgi İşlem Uzmanı', bim: 'Bilgi İşlem Uzmanı', opm: 'Operasyon Müdürü', ds: 'Dosya Sorumlusu' };
+const KADRO = { sy: 'Bilgi İşlem Uzmanı', bim: 'Bilgi İşlem Uzmanı', opm: 'Operasyon Müdürü', ds: 'Dosya Sorumlusu', tid: 'Ticari İşler Direktörü' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test105', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });
@@ -32,7 +32,12 @@ describe('süreklilik testi, alt ortam verisi, eskalasyon (YG-1287, 1119, 1280, 
     expect((await o.ist('POST', '/api/alt-ortam-kopyasi', sy, { ...tem, erisimBitis: gun(45) })).statusCode).toBe(400);
     const k = (await o.ist('POST', '/api/alt-ortam-kopyasi', sy, tem)).json().kimlik;
     expect((await o.ist('POST', `/api/alt-ortam-kopyasi/${k}/karar`, await o.gir('opm'), { onay: true })).json().durum).toBe('Onayda');
-    expect((await o.ist('POST', `/api/alt-ortam-kopyasi/${k}/karar`, await o.gir('bim'), { onay: true })).json().durum).toBe('Aktif');
+    // K9C-K5 (YG-1646): güvenlik onayı Ticari İşler Direktöründe; Bilgi İşlem Uzmanına Onayla/Reddet gösterilmez ve API kabul etmez.
+    const kp = async (x: string) => ((await o.ist('GET', '/api/sureklilik-ortam', await o.gir(x))).json().kopyalar as { kimlik: string; karar: boolean }[]).find((z) => z.kimlik === k)!;
+    expect((await kp('bim')).karar).toBe(false); expect((await kp('tid')).karar).toBe(true);
+    expect((await o.ist('POST', `/api/alt-ortam-kopyasi/${k}/karar`, await o.gir('bim'), { onay: true })).statusCode).toBe(404);
+    expect((await o.ist('POST', `/api/alt-ortam-kopyasi/${k}/karar`, await o.gir('tid'), { onay: true })).json().durum).toBe('Aktif');
+    expect((await kp('tid')).karar).toBe(false);
     await o.sup.query(`UPDATE alt_ortam_kopyasi SET erisim_bitis = current_date - 1 WHERE kimlik = $1`, [k]);
     expect(await altOrtamIsle(o.db)).toBe(1);
     expect((await o.ist('POST', `/api/alt-ortam-kopyasi/${k}/imha`, sy, { kanit: 'Veri tabanı silindi, disk sıfırlandı' })).statusCode).toBe(200);

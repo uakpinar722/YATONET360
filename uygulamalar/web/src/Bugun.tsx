@@ -528,7 +528,7 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
     [['Paydaş Yönetimi Uzmanı'], <SicilKalitesi />],
     [['Paydaş Yönetimi Uzmanı', 'Strateji ve Paydaş İlişkileri Direktörü'], <DonemKartlari />],
     [null, <FirmaDenetimPlani />], // denetçi olarak atanan herkes görür
-    [['Paydaş Yönetimi Uzmanı'], <KabulSistemi />],
+    [['Paydaş Yönetimi Uzmanı', 'Strateji ve Paydaş İlişkileri Direktörü'], <KabulSistemi />], // K9C-K2 (YG-1650): dağıtımı (Paydaş Yönetimi Uzmanına Ata) Direktör yapar; Uzman listeyi izler, göstergeleri hazırlar
     [['Hukuk, Risk ve Uyum Direktörü'], <HukukGorusleri />],
     [['Teknik Müdür', 'Risk Uzmanı'], <BirimGorusleri />],
     [['Risk Uzmanı'], <IsgIsiDurdur />],
@@ -1285,7 +1285,7 @@ function SicilKalitesi() {
   </details>;
 }
 
-/** YG-1650 (A37): Dağıtım Bekleyen Başvurular ("Paydaş Yönetimi Uzmanına Ata"), kabul sistemi aylık göstergeleri, yıllık iyileştirme önerisi. */
+/** YG-1650 (A37): Dağıtım Bekleyen Başvurular ("Paydaş Yönetimi Uzmanına Ata", K9C-K2: Strateji ve Paydaş İlişkileri Direktörü), kabul sistemi aylık göstergeleri, yıllık iyileştirme önerisi (Uzman hazırlar, Direktör onaylar). */
 function KabulSistemi() {
   type G = { ay: string; basvuru: number; on_inceleme: number; karar: number; onayli: number; kosullu: number; reddedildi: number; ort_gun: string | null; sure_asimi: number };
   const [v, setV] = useState<{ dagitim: { kimlik: string; sicil_no: string; ticari_unvan: string; kayit_rolu: string; olusturma_zamani: string; basvuru_kanali: string | null; beyan_teyidi: string | null; mukerrer_karari: string | null }[]; sorumlular: { kimlik: string; ad_soyad: string }[]; gostergeler: G[]; yillik: { yil: string; son_zaman: string | null } | null; aylik: { ay: string; son_zaman: string | null } | null; atar: boolean; hazirlar: boolean } | null>(null);
@@ -1336,7 +1336,7 @@ function DonemKartlari() {
       <ParcaliSatir metin={`Dönem Puanı: ${yz(x.yetersiz_veri ? 'Yetersiz Veri' : s(x.donem_puani))} · Dosya Performansı: ${yz(s(x.agirlikli_ortalama))} (${yz(x.kapanan_dosya_sayisi)} dosya) · Denetim: ${yz(x.denetim)} · Açık Düzeltici Faaliyet: ${yz(x.acik_duzeltici)} · Kapasite: ${yz(x.kapasite_is ?? '---')}${yz(x.acik_emniyet_uygunsuzlugu ? ' · Açık emniyet riski' : '')} · Risk Derecesi Önerisi: ${yz(x.risk_derecesi_onerisi)} (Mevcut: ${yz(x.risk_derecesi ?? '---')})`} />
       {!x.yetersiz_veri && x.donem_puani !== null && <div className="dk-grafik">
         <Cubuklar bicim={(d) => d.toLocaleString('tr-TR', { maximumFractionDigits: 1 })} veri={([['Kalite', x.kalite_ortalamasi], ['Süre', x.sure_ortalamasi], ['Maliyet', x.maliyet_ortalamasi], ['İletişim', x.iletisim_ortalamasi], ['Uyum', x.uyum_ortalamasi]] as const).filter(([, d]) => d !== null).map(([et, d]) => ({ et, deger: Number(d), renk: Number(d) >= 85 ? '#2E7D4F' : Number(d) >= 70 ? '#1F3A66' : '#C0392B' }))} /><Halka oran={Math.round(Number(x.donem_puani))} hedef={85} uyari={70} et="Dönem Puanı" boyut={110} /></div>}
-      {x.kademeli_dusus && <ParcaliSatir metin={`Üç dönem kademeli düşüş${yz(x.oneri_bekliyor ? ' · Öneri Paydaş Yönetimi Uzmanı Kontrolünde' : '')}`} />}
+      {x.kademeli_dusus && <ParcaliSatir metin={`Üç dönem kademeli düşüş${yz(x.oneri_bekliyor ? ' · Öneri Strateji ve Paydaş İlişkileri Direktörü Onayında' : '')}`} />}
       {x.kademeli_dusus && v.oneriVerir && !x.oneri_bekliyor && <><label htmlFor={`kd-o-${x.kimlik}`}>Öneri</label><select required id={`kd-o-${x.kimlik}`} value={f.oneri} onChange={(e) => setG({ ...g, [x.kimlik]: { ...f, oneri: e.target.value } })}><option value="">Seçiniz</option><option>Erken Denetim</option><option>Gelişim Görüşmesi</option></select>
         <label htmlFor={`kd-g-${x.kimlik}`}>Gerekçe</label><input required id={`kd-g-${x.kimlik}`} value={f.gerekce} onChange={(e) => setG({ ...g, [x.kimlik]: { ...f, gerekce: e.target.value } })} />
         <OnayaGonder rol="Strateji ve Paydaş İlişkileri Direktörü" className="btn2 kucuk" disabled={!f.oneri || !f.gerekce.trim()} onClick={() => void istek(`/firma/${x.kimlik}/kademeli-dusus-onerisi`, f).then(() => { setM('Öneri Strateji ve Paydaş İlişkileri Direktörüne gönderildi.'); yk(); }).catch((e) => setM(e.message))}>Onaya Gönder</OnayaGonder></>}
@@ -1344,7 +1344,7 @@ function DonemKartlari() {
     {v.donem && (v.kayit ? <ParcaliSatir metin={`Dönem kartları kaydedildi: ${yz(v.kayit.ad_soyad)} · ${yz(tarih(v.kayit.zaman))}`} />
       : v.kaydeder && <div className="dugmeler"><button className="btn2 kucuk birincil" onClick={() => void istek('/firma/donem-kartlari/kaydet', { donem: v.donem }).then(() => { setM('Dönem kartları kaydedildi.'); yk(); }).catch((e) => setM(e.message))}>Dönem Kartlarını Kaydet</button></div>)}
     {v.donem && v.oneriVerir && <><Bolum b="Üç Aylık Karne Özeti" ad={`Üç Aylık Karne Özeti · ${ucAylikAralik(v.donem)}`} />
-      {v.ozetBekliyor ? <div className="not">Özet Paydaş Yönetimi Uzmanı Kontrolünde</div> : <><label htmlFor="karne-oz">Gözden Geçirme Değerlendirmesi</label><textarea required id="karne-oz" rows={2} value={oz} onChange={(e) => setOz(e.target.value)} />
+      {v.ozetBekliyor ? <div className="not">Özet Strateji ve Paydaş İlişkileri Direktörü Onayında</div> : <><label htmlFor="karne-oz">Gözden Geçirme Değerlendirmesi</label><textarea required id="karne-oz" rows={2} value={oz} onChange={(e) => setOz(e.target.value)} />
         <div className="dugmeler"><OnayaGonder rol="Strateji ve Paydaş İlişkileri Direktörü" className="btn2 kucuk" disabled={!oz.trim()} onClick={() => void istek('/firma/karne-ozeti', { donem: v.donem, degerlendirme: oz }).then(() => { setM('Karne özeti Strateji ve Paydaş İlişkileri Direktörüne gönderildi.'); setOz(''); yk(); }).catch((e) => setM(e.message))}>Onaya Gönder</OnayaGonder></div></>}</>}
     {v.ilkDonem.length > 0 && <><Bolum b="İlk Dönem İzlemesi · Yeni Aktif Firmalar" />
     {/* CEO 15.12.2026: grafikle desteklenir — toplamlar, firmaların iş emri ve tamamlanma çubuğu */}
