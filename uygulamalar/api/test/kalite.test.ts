@@ -82,12 +82,25 @@ describe('uygunsuzluk (YG-283, YG-284, YG-285, YG-392)', () => {
     const p = await o.ist('POST', `/api/dosya/${d.kimlik}/kalite-plani`, tu, { sinif: 'B', ozet: 'Ö', risk: 'Orta', teknikKaynak: 'ISO 12215', gereklilikler: G }); expect(p.statusCode, p.body).toBe(200);
     const kp = await o.kart('Kalite Planı', p.json().kimlik); for (const k of ['ty', 'tm']) { if ((await o.kart('Kalite Planı', p.json().kimlik)).durum !== 'Bekliyor') break; await o.karar(kp.kimlik, k, (await o.sup.query(`SELECT kademe = cardinality(zincir) - 1 son FROM is_karti WHERE kimlik = $1`, [kp.kimlik])).rows[0].son ? 'Onayla' : 'Onaya Gönder'); }
     const ka = await o.kart('Kalite Uzmanı Ataması', d.kimlik); expect(ka.durum).toBe('Bekliyor');
+    // K9C-K1 (CEO 23.12.2026, A): görev dosya.ata.kalite iznini taşıyan Hukuk, Risk ve Uyum Direktörüne açılır.
+    expect((await o.sup.query(`SELECT r.rol_adi FROM rol r WHERE r.kimlik = $1`, [ka.sahip_rol_ref])).rows[0].rol_adi).toBe('Hukuk, Risk ve Uyum Direktörü');
     expect(Math.round((new Date(ka.son_zaman).getTime() - Date.now()) / 3_600_000)).toBeLessThanOrEqual(24);
     expect((await o.ist('POST', `/api/dosya/${d.kimlik}/ekip`, await o.gir('km'), { rol: 'Kalite Uzmanı', kullanici: o.K.kk })).statusCode).toBe(200);
     expect((await o.kart('Kalite Uzmanı Ataması', d.kimlik)).durum).toBe('Tamamlandı');
     // T-YG1687-YEDEK: yedek kontrolör asıl kontrolörden farklı
     expect((await o.ist('POST', `/api/dosya/${d.kimlik}/ekip`, await o.gir('km'), { rol: 'Yedek Kalite Uzmanı', kullanici: o.K.kk })).statusCode).toBe(400);
     expect((await o.ist('POST', `/api/dosya/${d.kimlik}/ekip`, await o.gir('km'), { rol: 'Yedek Kalite Uzmanı', kullanici: o.K.kk2 })).statusCode).toBe(200);
+  });
+  it('K9C-K1 göç 0658: Kalite Uzmanında kalan açık atama kartı Direktöre geçer, kayıt izi yazılır; kapanmış kart değişmez; doğrulama geçer', async () => {
+    const { gocDogrula } = await import('../araclar/kurulum.js'); const { KOK } = await import('../src/ayarlar.js'); const { join } = await import('node:path');
+    const km = (await o.sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Kalite Uzmanı'`)).rows[0].kimlik; const hru = (await o.sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Hukuk, Risk ve Uyum Direktörü'`)).rows[0].kimlik;
+    const d = await dosya(); const ac = async (durum: string) => (await o.sup.query(`INSERT INTO is_karti (tur, kategori, baslik, durum, sahip_rol_ref, zincir, nesne_turu, nesne_kimligi) VALUES ('Kalite Uzmanı Ataması','islem','Eski Kart',$1,$2,'{}','Dosya',$3) RETURNING kimlik`, [durum, km, d.kimlik])).rows[0].kimlik as string;
+    const acik = await ac('Bekliyor'); const kapali = await ac('Tamamlandı');
+    const G = join(KOK, 'veritabani', 'gocler'); await o.sup.query(readFileSync(join(G, '0658_kalite_uzmani_atama_karti.sql'), 'utf8')); await gocDogrula(o.sup as never, G, '0658_kalite_uzmani_atama_karti.sql');
+    const sahip = async (k: string) => (await o.sup.query(`SELECT sahip_rol_ref FROM is_karti WHERE kimlik = $1`, [k])).rows[0].sahip_rol_ref;
+    expect(await sahip(acik)).toBe(hru); expect(await sahip(kapali)).toBe(km);
+    const iz = (await o.sup.query(`SELECT degisen FROM kayit_degisikligi WHERE tablo = 'is_karti' AND nesne = $1 ORDER BY kimlik DESC LIMIT 1`, [acik])).rows[0];
+    expect(iz.degisen.sahip_rol_ref).toEqual({ eski: km, yeni: hru });
   });
   it('kapsamlı kök neden kararı, olay izleme, yönetim gözden geçirmesi (T-YG1693)', async () => {
     const d = await dosya(); const e = await isEmri(d);

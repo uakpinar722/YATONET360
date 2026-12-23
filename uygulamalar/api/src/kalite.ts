@@ -159,10 +159,11 @@ kapanisKaydet('Kalite Planı', async (c, k, karar) => {
     const p = (await c.query(`UPDATE kalite_plani p SET durum = 'Onaylı' FROM dosya d WHERE p.kimlik = $1 AND d.kimlik = p.dosya_ref RETURNING p.dosya_ref, p.kabul_sinifi, d.dosya_no, d.oncelik`, [k.nesne_kimligi])).rows[0];
     if (p) await c.query(`UPDATE kalite_plani SET durum = 'Yerine Geçti' WHERE dosya_ref = $1 AND durum = 'Onaylı' AND kimlik <> $2`, [p.dosya_ref, k.nesne_kimligi]); // DNT-162: önceki onaylı sürüm geçerliliğini yitirir
     // YG-1485: kabul sınıflı planda Kalite Uzmanı atanmamışsa Kalite Uzmanına atama görevi açılır.
-    // YG-1687: görev Kalite Uzmanına (atanmamışsa Kalite Uzmanına); 24 saat, Kritik dosyada 8 saat ve Kritik öncelik.
+    // YG-1687, K9C-K1 (CEO 23.12.2026, A): görev dosyaya Kalite Uzmanı atama iznini (dosya.ata.kalite) taşıyan Hukuk, Risk ve Uyum Direktörüne açılır (R01 izni Uzmandan almıştır; göç 0658 açık kartları taşır);
+    // 24 saat, Kritik dosyada 8 saat ve Kritik öncelik.
     if (p && !(await c.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Kalite Uzmanı' AND bitis_zamani IS NULL`, [p.dosya_ref])).rowCount) {
-      const ky = await rolId(c, 'Kalite Uzmanı'); const kritik = p.oncelik === 'Kritik';
-      await kartAc(c, { tur: 'Kalite Uzmanı Ataması', kategori: 'islem', baslik: `${p.dosya_no} · Kalite Uzmanı Ata`, ozet: `${p.kabul_sinifi} sınıfı kalite planı onaylandı`, oncelik: kritik ? 'Kritik' : 'Yüksek', sonZaman: new Date(Date.now() + (kritik ? 8 : 24) * 3_600_000), sahipRol: (await rolSahipleri(c, ky)).length ? ky : await rolId(c, KM), nesneTuru: 'Dosya', nesneKimligi: p.dosya_ref });
+      const kritik = p.oncelik === 'Kritik';
+      await kartAc(c, { tur: 'Kalite Uzmanı Ataması', kategori: 'islem', baslik: `${p.dosya_no} · Kalite Uzmanı Ata`, ozet: `${p.kabul_sinifi} sınıfı kalite planı onaylandı`, oncelik: kritik ? 'Kritik' : 'Yüksek', sonZaman: new Date(Date.now() + (kritik ? 8 : 24) * 3_600_000), sahipRol: await rolId(c, KM), nesneTuru: 'Dosya', nesneKimligi: p.dosya_ref });
     }
   }
   else if (karar === 'Reddet') await c.query(`UPDATE kalite_plani SET durum = 'Reddedildi' WHERE kimlik = $1`, [k.nesne_kimligi]);
