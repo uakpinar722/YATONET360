@@ -3,6 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import type { Pool } from 'pg';
 import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 /** Yat Marka-Model Ana Verisi sütunları (LGM-2026-012; ilk kurulum dosyasıyla aynı). */
 export const MARKA_MODEL_SUTUNLARI = ['marka_kodu', 'marka', 'model', 'turkiye_kaynakli', 'katalog_seri', 'katalog_no', 'tekne_turu', 'boy_m', 'govde_malzemesi', 'tahrik_turu', 'fotograf', 'teknik_veri', 'durum'];
@@ -60,7 +61,7 @@ export async function markaModelYenile(db: Pool, g: { dosyaAdi: string; metin: s
 
 export function markaModelYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
-  const yetkili = async (k: string) => (await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY ($2)`, [k, YETKILI])).rowCount! > 0;
+  const yetkili = async (k: string) => (await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY ($2)`, [k, YETKILI])).rowCount! > 0;
   s.post('/yat/marka-model/yenile', { ...oturumlu, bodyLimit: 20 * 1024 * 1024 }, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { dosyaAdi?: string; metin?: string };
     if (!(await yetkili(o.kullanici))) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });

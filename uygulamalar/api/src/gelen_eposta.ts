@@ -8,6 +8,7 @@ import { dosyaErisimi } from './dosya.js';
 import { aktarimSonZamani, kritikSozcuk } from './gelen_ileti.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID, istanbulYil } from './yat.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 
@@ -170,7 +171,7 @@ async function birimKullanicilari(c: Db, birimler: string[], roller: string[] = 
 /** Kişinin görebildiği kutular: tam erişim (birim, ek rol, operasyon@ için mesai dışı nöbetçi), salt okunur (özet) ve yöneticilik. */
 /** GMYB-T11 (CEO 21.12.2026): roller, kutuya erişimi veren rollerinizdir; çok rollü kişinin Bugün sayfasında kutu bu rolün panosunda gösterilir (yetki değişmez). */
 export async function kutuErisimi(c: Db, kullanici: string, simdi = new Date()): Promise<Record<string, { tam: boolean; yonetici: boolean; bt: boolean; roller: string[] }>> {
-  const roller = (await c.query(`SELECT r.rol_adi, r.rol_sahibi_birim FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [kullanici])).rows as { rol_adi: string; rol_sahibi_birim: string }[];
+  const roller = (await c.query(`SELECT r.rol_adi, r.rol_sahibi_birim FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [kullanici])).rows as { rol_adi: string; rol_sahibi_birim: string }[];
   const nobetci = !mesaiIcinde(simdi) && (await (await import('./acil.js')).nobetci(c, 'Dosya Sorumlusu', simdi)) === kullanici;
   const s: Record<string, { tam: boolean; yonetici: boolean; bt: boolean; roller: string[] }> = {};
   for (const k of (await c.query(`SELECT * FROM eposta_kutusu ORDER BY kod`)).rows) {
@@ -337,8 +338,8 @@ export function gelenEpostaYollari(s: FastifyInstance, b: Baglam) {
   });
 
   // YG-013: şablon kurallarını Operasyon Müdürü tanımlar; Operasyon Müdürlüğü görür.
-  const opBirimi = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_sahibi_birim = 'Operasyon Müdürlüğü' LIMIT 1`, [k])).rowCount);
-  const opMuduru = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Operasyon Müdürü' LIMIT 1`, [k])).rowCount);
+  const opBirimi = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_sahibi_birim = 'Operasyon Müdürlüğü' LIMIT 1`, [k])).rowCount);
+  const opMuduru = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Operasyon Müdürü' LIMIT 1`, [k])).rowCount);
   s.get('/eposta-sablon-kurallari', oturumlu, async (i, y) => {
     const o = i.oturum!; if (o.grup !== 'LGM İç Rolü' || !(await opBirimi(o.kullanici))) return yok(y);
     return { alanlar: TASLAK_ALANLARI, duzenler: await opMuduru(o.kullanici), kurallar: (await b.db.query(`SELECT kimlik, gonderen_alan_adi, alan, desen, aktif FROM eposta_sablon_kurali ORDER BY gonderen_alan_adi, alan`)).rows };

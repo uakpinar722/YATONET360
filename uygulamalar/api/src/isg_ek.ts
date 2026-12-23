@@ -7,6 +7,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { icPersonelSecenekleri } from './personel_secim.js';
 import { UUID } from './yat.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 const ISG = 'Risk Uzmanı'; const IKM = 'İnsan Kaynakları Uzmanı'; const IKS = 'İnsan Kaynakları Uzmanı';
 const SONUC = ['Çalışmaya Uygun', 'Çalışmaya Uygun Değil']; const YON = ["OSGB'den Gelen", "OSGB'ye İletilen"];
@@ -33,7 +34,7 @@ export async function isgAylikRapor(db: Pool, simdi = new Date()): Promise<boole
 export function isgEkYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const roller = async (k: string) => (await b.db.query(`SELECT x.rol_adi FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows.map((r) => r.rol_adi as string);
+  const roller = async (k: string) => (await b.db.query(`SELECT x.rol_adi FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows.map((r) => r.rol_adi as string);
 
   s.get('/isg/kayitlar', oturumlu, async (i, y) => {
     const r = await roller(i.oturum!.kullanici); const isg = r.includes(ISG);

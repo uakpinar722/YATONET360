@@ -8,6 +8,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { UUID } from './yat.js';
 import { SIMDI, esit, formKaydiKayitGuncelle } from './genel_arayuz.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 const TY = 'Teknik ve Operasyon Direktörü'; const TS = 'Tedarik Uzmanı'; // R01: talep dağıtımı ve karantina kararı Teknik ve Operasyon Direktöründe
@@ -25,7 +26,7 @@ export async function dagitimaAc(c: Db, form: string, simdi = new Date()) {
 export function tedarikDagitimYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const roller = async (k: string) => (await b.db.query(`SELECT x.rol_adi FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows.map((r) => r.rol_adi as string);
+  const roller = async (k: string) => (await b.db.query(`SELECT x.rol_adi FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows.map((r) => r.rol_adi as string);
 
   // YG-1592, YG-1593: Dağıtım Bekleyen Talepler (öncelik → kalan süre → geliş) ve Ekip Uyarıları (48 saati aşan tedarikçi kabulü, geciken teslim).
   s.get('/tedarik-pano', oturumlu, async (i, y) => {

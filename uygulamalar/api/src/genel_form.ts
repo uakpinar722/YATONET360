@@ -11,6 +11,7 @@ import { kapanisKaydet } from './kapanis.js';
 import { kartAc } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 const KOK = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
@@ -169,7 +170,7 @@ export function genelFormYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   const katalog = async (kod: string) => (await b.db.query(`SELECT kod, ad, dolduran, onaylayan, surum, durum FROM form_katalogu WHERE kod = $1`, [kod])).rows[0] as { kod: string; ad: string; dolduran: string | null; onaylayan: string | null; surum: number; durum: string } | undefined;
-  const rollerim = async (k: string) => (await b.db.query(`SELECT x.rol_adi FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows.map((r) => r.rol_adi as string);
+  const rollerim = async (k: string) => (await b.db.query(`SELECT x.rol_adi FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows.map((r) => r.rol_adi as string);
   /** Bağlam: firma kullanıcısı kendi iş emrinde; LGM personeli erişebildiği dosyada; dosyasız araçta dolduran veya onaylayan rolü. */
   const baglam = async (o: { kullanici: string; grup: string }, kat: { dolduran: string | null; onaylayan: string | null }, dosya?: string | null, isEmri?: string | null) => {
     if (isEmri) {

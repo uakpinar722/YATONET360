@@ -9,6 +9,7 @@ import { pdfUret, type BelgeTanim, type Bolum } from './pdf.js';
 import { panoGostergeleri } from './yonetim_panosu.js';
 import { yonetimRaporu } from './yonetim_raporu.js';
 import { UUID } from './yat.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 const t = (x: unknown) => Number(x ?? 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -61,7 +62,7 @@ export async function belgeIcerik(tanim: BelgeTanim, bicim: string): Promise<{ v
 export function raporBelgeYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
+  const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
   // DNT-47: varsayılan önceki ay İstanbul takvimine göre (sunucu UTC iken ayın ilk gecesi iki ay önceye düşüyordu).
   const donem = (q: unknown) => { const d = (q as { donem?: string }).donem; if (d && /^\d{4}-(0[1-9]|1[0-2])$/.test(d)) return d; const [y, a] = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' }).split('-').map(Number); return new Date(Date.UTC(y!, a! - 2, 1)).toISOString().slice(0, 7); };
   const gonder = async (y: FastifyReply, tanim: BelgeTanim, q: unknown) => { const x = await belgeIcerik(tanim, (q as { bicim?: string }).bicim === 'docx' ? 'docx' : 'pdf'); return y.header('content-type', x.tur).header('content-disposition', `attachment; filename="${tanim.no}.${x.uzanti}"`).send(x.veri); };

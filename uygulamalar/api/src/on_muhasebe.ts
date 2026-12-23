@@ -6,6 +6,7 @@ import { R2 } from './para.js';
 import { istanbulBugun } from './yat.js';
 import { rolSahipleri } from './makam.js';
 import { rolId } from './ihbar.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 /** ONM-1 (CEO 14.12.2026): Ön Muhasebe'de kayıt girişini Muhasebe ve Finans Uzmanı (veya etkin vekili) yapar; CEO, GMY ve TİD yalnız izler. */
 export const ONM_GIRIS_HATA = 'Ön muhasebe kayıt girişini Muhasebe ve Finans Uzmanı yapar; CEO, Genel Müdür Yardımcısı ve Ticari İşler Direktörü kayıtları izler.';
@@ -36,7 +37,7 @@ export async function mutabakatListesi(db: Db, donem: string) {
 
 export function onMuhasebeYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
-  const yetkili = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2) LIMIT 1`, [k, ROLLER])).rowCount);
+  const yetkili = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2) LIMIT 1`, [k, ROLLER])).rowCount);
   const yasak = (y: FastifyReply) => y.code(403).send({ hata: 'Ön muhasebe kayıtları yalnız CEO, Genel Müdür Yardımcısı, Ticari İşler Direktörü ve Muhasebe ve Finans Uzmanına açıktır.' });
 
   s.get('/on-muhasebe/mutabakat', oturumlu, async (i, y) => {

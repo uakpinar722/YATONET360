@@ -9,6 +9,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID, istanbulYil, istanbulAy } from './yat.js';
 import { izinlerdenBiriGerekli } from './yetki.js';
 import { R2 } from './para.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 type P = Record<string, number>;
@@ -218,7 +219,7 @@ export function karneYollari(s: FastifyInstance, b: Baglam) {
     return { donem: await sonDonem(id), olaylar: await olaylar(id) };
   });
 
-  const toDirektor = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Teknik ve Operasyon Direktörü' LIMIT 1`, [k])).rowCount);
+  const toDirektor = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Teknik ve Operasyon Direktörü' LIMIT 1`, [k])).rowCount);
   s.get('/karne-parametre', oturumlu, async (i, y) => {
     if (!(await toDirektor(i.oturum!.kullanici))) return yok(y);
     return { yururlukte: await parametre(b.db), onayda: (await b.db.query(`SELECT surum, deger FROM karne_parametresi WHERE durum = 'Onayda' ORDER BY surum DESC LIMIT 1`)).rows[0] ?? null };

@@ -37,6 +37,7 @@ import { kabulKaydiEkleFirma } from './kalite_arayuz.js';
 import { sapmaKaydiGuncelleEkIsEmriRef } from './saha_arayuz.js';
 import { firmaFiyatTeklifiEkleFirma, firmaFiyatTeklifiGuncelleToplamEur } from './teklif_arayuz.js';
 import { unvanTurkce } from './unvan.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 const GRUP = 'İş Birliği Firması';
@@ -398,7 +399,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
   // YG-360, YG-361, YG-362: statü kararını Paydaş Yönetimi Uzmanı hazırlar, Paydaş Yönetimi Uzmanı verir. Kalıcı askı ve çıkarma Direktörde.
   // YG-1651: başvuru ön incelemesinde Teknik Müdürlük ve İSG görüşü istenir; görüş Uygun / Koşullu / Uygun Değil, onay kademesi değildir.
   const BIRIM_ROL: Record<string, string> = { 'Teknik Müdürlük': 'Teknik Müdür', 'İSG': 'Risk Uzmanı' };
-  const rolde = async (k: string, r: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = $2`, [k, r])).rowCount);
+  const rolde = async (k: string, r: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = $2`, [k, r])).rowCount);
   s.post('/firma/:id/birim-gorusu', { preHandler: izinGerekli(b, 'firma.kayit') /* EKS9-T5: görüşleri öneriyi hazırlayan Uzman toplar (R01) */ }, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const { birim } = (i.body ?? {}) as { birim?: string };
     if (!UUID.test(id)) return yok(y);
@@ -446,7 +447,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     return { tamam: true };
   });
   // YG-1697 (A51-S1): Hukuk, Risk ve Uyum Direktörü bekleyen görüşleri görür ve "Görüşü Gönder" ile talep eden role iletir.
-  const hudMu = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = 'Hukuk, Risk ve Uyum Direktörü'`, [k])).rowCount);
+  const hudMu = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = 'Hukuk, Risk ve Uyum Direktörü'`, [k])).rowCount);
   s.get('/firma-hukuk-gorusu/bekleyen', oturumlu, async (i, y) => {
     if (!(await hudMu(i.oturum!.kullanici))) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
     return (await b.db.query(`SELECT g.kimlik, k.ticari_unvan, g.oneri, h.ad_soyad isteyen, g.olusturma_zamani FROM firma_hukuk_gorusu g JOIN kurulus k ON k.kimlik = g.kurulus_ref JOIN kullanici_hesabi h ON h.kimlik = g.isteyen_ref WHERE g.durum = 'Bekliyor' ORDER BY g.olusturma_zamani`)).rows;

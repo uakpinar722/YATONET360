@@ -4,6 +4,7 @@ import { dosyaErisimi } from './dosya.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID, istanbulBugun } from './yat.js';
 import { SIMDI, esit, koru, yatMarkaModelKayitGuncelle } from './marka_arayuz.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 const SICIL = ['Paydaş Yönetimi Uzmanı'];
 const TEKNIK = ['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)', 'Teknik Müdür'];
@@ -20,7 +21,7 @@ const KURAL: [RegExp, RegExp][] = [
 export function anaVeriEkYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const roller = async (k: string) => (await b.db.query(`SELECT x.rol_adi FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows.map((r) => r.rol_adi as string);
+  const roller = async (k: string) => (await b.db.query(`SELECT x.rol_adi FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows.map((r) => r.rol_adi as string);
 
   // YG-1266: teyit durumu, son teyit tarihi, enlem, boylam kullanıcıya doldurtulur; mükerrer grubu varsa karar önce verilir.
   s.post('/baglama-noktasi/:id/teyit', oturumlu, async (i, y) => {

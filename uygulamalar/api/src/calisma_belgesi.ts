@@ -4,6 +4,7 @@ import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { gunAy } from './metin.js';
 import type { BelgeTanim, Bolum } from './pdf.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 const IK = ['İnsan Kaynakları Uzmanı'];
@@ -38,7 +39,7 @@ export function calismaBelgesiYollari(s: FastifyInstance, b: Baglam) {
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   s.get('/personel/:id/calisma-belgesi.pdf', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
-    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[])`, [o.kullanici, IK])).rowCount) return yok(y);
+    if (!(await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[])`, [o.kullanici, IK])).rowCount) return yok(y);
     const v = await calismaBelgesiTanim(b.db, id); if (!v) return y.code(409).send({ hata: 'Çalışma belgesi, ayrılış tarihi kayıtlı personel için üretilir.' });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Çalışma Belgesi Üretildi', nesneTuru: 'Personel', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     const { pdfUret } = await import('./pdf.js');

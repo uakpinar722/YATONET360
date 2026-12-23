@@ -21,6 +21,7 @@ import { kurtarmaBelgeEngeli } from './firma_ek.js';
 import { SIMDI, kurulusGuncelle, isEmriGuncelle } from './firma_arayuz.js';
 import { hesapGuncelle } from './kimlik_arayuz.js';
 import { esit, olayKaydiKayitEkle, olayKaydiKayitGuncelle } from './guvenlik_arayuz.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 const OPM = 'Operasyon Müdürü'; const GMY = 'Genel Müdür Yardımcısı'; const TOD = 'Teknik ve Operasyon Direktörü';
@@ -144,7 +145,7 @@ export function acilEkYollari(s: FastifyInstance, b: Baglam) {
   webAdresiKapanis = b.webAdresi;
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
+  const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
   const islem = async <T>(f: (c: PoolClient) => Promise<T>) => { const c = await b.db.connect(); try { await c.query('BEGIN'); const r = await f(c); await c.query('COMMIT'); return r; } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); } };
   const kodDogru = async (k: string, kod?: string) => {
     const h = (await b.db.query(`SELECT totp_gizli_sifreli, totp_son_adim FROM kullanici_hesabi WHERE kimlik = $1`, [k])).rows[0];
@@ -170,7 +171,7 @@ export function acilEkYollari(s: FastifyInstance, b: Baglam) {
   s.get('/nobet/yukselen-cagrilarim', oturumlu, async (i) => {
     const o = i.oturum!; if (o.grup !== LGM) return [];
     return (await b.db.query(`SELECT c.kimlik, c.hat, c.arayan, c.telefon, c.ozet, c.sorumlu_rol, c.kademe, c.son_zaman FROM nobet_cagrisi c WHERE c.donus_zamani IS NULL AND c.kademe > 0
-      AND c.sorumlu_rol IN (SELECT x.rol_adi FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif') ORDER BY c.son_zaman`, [o.kullanici])).rows;
+      AND c.sorumlu_rol IN (SELECT x.rol_adi FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif') ORDER BY c.son_zaman`, [o.kullanici])).rows;
   });
   s.get('/nobet/cagrilar', oturumlu, async (i, y) => {
     if (i.oturum!.grup !== LGM) return yok(y);
@@ -188,7 +189,7 @@ export function acilEkYollari(s: FastifyInstance, b: Baglam) {
   // YG-1584: açık olaylarda olay yöneticisi rolündeki kullanıcıya "Olay Yöneticisi: Siz" kartı ve bilgilendirilecek makamlar.
   s.get('/olay/yoneticisi-oldugum', oturumlu, async (i) => {
     const o = i.oturum!; if (o.grup !== LGM) return [];
-    const r = (await b.db.query(`SELECT x.rol_adi FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [o.kullanici])).rows.map((z) => z.rol_adi as string);
+    const r = (await b.db.query(`SELECT x.rol_adi FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [o.kullanici])).rows.map((z) => z.rol_adi as string);
     const turler = Object.entries(KOMUTA).filter(([, k]) => k.yonetici.some((x) => r.includes(x))).map(([t]) => t); if (!turler.length) return [];
     const l = (await b.db.query(`SELECT k.kimlik, k.olay_no, k.olay_turu, k.ozet, k.olusturma_zamani, d.dosya_no, k.olay_yoneticisi_ref = $2 AS ben, h.ad_soyad AS yonetici, k.sureklilik_seviyesi FROM olay_kaydi k LEFT JOIN dosya d ON d.kimlik = k.dosya_ref LEFT JOIN kullanici_hesabi h ON h.kimlik = k.olay_yoneticisi_ref WHERE k.durum = 'Açık' AND k.ana_olay_ref IS NULL AND k.olay_turu = ANY($1::text[]) ORDER BY k.olusturma_zamani DESC LIMIT 20`, [turler, o.kullanici])).rows;
     const seviyeler = (await b.db.query(`SELECT deger FROM deger_listesi WHERE liste_kodu = 'LST_SUREKLILIK_SEVIYESI' ORDER BY sira`)).rows.map((x) => x.deger as string);
@@ -251,7 +252,7 @@ export function acilEkYollari(s: FastifyInstance, b: Baglam) {
   // YG-1282: kurtarma adımları sırayla işlenir; önceki hizmet açılmadan sonraki açılmaz, başarısız adımda geri dönüş kaydedilir. Adımı Teknik Kurtarma Lideri (Bilgi İşlem Uzmanı) veya Bilgi İşlem Uzmanı girer.
   s.get('/olay/:id/kurtarma', oturumlu, async (i, y) => {
     const { id } = i.params as { id: string }; if (i.oturum!.grup !== LGM || !UUID.test(id)) return yok(y);
-    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [i.oturum!.kullanici, OLAY_IZLEYEN])).rowCount) return yok(y); // DNT-92
+    if (!(await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [i.oturum!.kullanici, OLAY_IZLEYEN])).rowCount) return yok(y); // DNT-92
     const adimlar =(await b.db.query(`SELECT sira, hizmet, sonuc, aciklama, zaman FROM olay_kurtarma_adimi WHERE olay_ref = $1 ORDER BY zaman`, [id])).rows;
     const acilan = new Set(adimlar.filter((x) => x.sonuc === 'Açıldı').map((x) => x.hizmet as string));
     return { sira: KURTARMA_SIRASI, adimlar, siradaki: KURTARMA_SIRASI.find((h) => !acilan.has(h)) ?? null };
@@ -510,7 +511,7 @@ export function acilEkYollari(s: FastifyInstance, b: Baglam) {
   const konumYetkisi = async (k: string) => {
     const { nobetci } = await import('./acil.js');
     const katman = new Set<string>(); for (const x of ['Dosya Sorumlusu', 'Teknik Uzman', 'Operasyon Müdürü', 'Teknik Müdür'] as const) if ((await nobetci(b.db, x)) === k) katman.add(x);
-    const ust = Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[]) LIMIT 1`, [k, KONUM_UST])).rowCount);
+    const ust = Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[]) LIMIT 1`, [k, KONUM_UST])).rowCount);
     return { gorurHepsi: katman.size > 0 || ust, durdururHepsi: katman.has('Dosya Sorumlusu') || katman.has('Operasyon Müdürü') || ust }; // CEO 15.12.2026: Operasyon Müdürü ve üst kademesi de durdurur
   };
   const KONUM_SORUMLU = `(t.ilk_sorumlu_ref = $1 OR d.dosya_sorumlusu_ref = $1)`;

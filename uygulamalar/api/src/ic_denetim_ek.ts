@@ -8,6 +8,7 @@ import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { UUID, istanbulYil, istanbulAy } from './yat.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 const IDM = 'Risk Uzmanı'; const ID = 'Risk Uzmanı'; const CEO = 'CEO';
 const PLAN = 'Yıllık İç Denetim Planı';
@@ -34,7 +35,7 @@ export async function denetimPlaniGorevi(db: Pool, simdi = new Date()): Promise<
 export function icDenetimEkYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const roller = async (k: string) => (await b.db.query(`SELECT x.rol_adi FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows.map((r) => r.rol_adi as string);
+  const roller = async (k: string) => (await b.db.query(`SELECT x.rol_adi FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows.map((r) => r.rol_adi as string);
   const durum = async () => (await b.db.query(`SELECT x.sinif, count(*) FILTER (WHERE x.durum = 'Açık')::int acik, count(*) FILTER (WHERE x.durum = 'Kapandı')::int kapandi FROM ic_denetim_bulgu x GROUP BY x.sinif ORDER BY x.sinif`)).rows as { sinif: string; acik: number; kapandi: number }[];
 
   s.get('/ic-denetim/ek', oturumlu, async (i, y) => {

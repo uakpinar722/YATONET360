@@ -10,6 +10,7 @@ import { tutar } from './metin.js';
 import { toplantiKatilimciKayitEkle, toplantiKayitEkle } from './toplanti_arayuz.js';
 import { R2 } from './para.js';
 import { istanbulYil, istanbulAy } from './yat.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 /**
  * CEO 06.11.2026: her yıl Kasım başında içinde bulunulan yılın bilanço çalışması ile gelecek yılın bütçe çalışması başlar;
@@ -110,7 +111,7 @@ export async function butceDonemiIsle(db: Pool, simdi = new Date()): Promise<num
 export function butceYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const roller = async (k: string) => (await b.db.query(`SELECT r.rol_adi, r.kademe FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows as { rol_adi: string; kademe: string }[];
+  const roller = async (k: string) => (await b.db.query(`SELECT r.rol_adi, r.kademe FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows as { rol_adi: string; kademe: string }[];
   const TUMU = ['CEO', GMY, MFM, TID];
   const BIRIM = ['İnsan Kaynakları Uzmanı', 'Bilgi İşlem Uzmanı', GMY, MFM];
 

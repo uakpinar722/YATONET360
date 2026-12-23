@@ -9,6 +9,7 @@ import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
 import { acikRizaKayitEkle } from './hesabim_arayuz.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 const YETKILI = ['Müşteri ve Paydaş Gelişim Uzmanı', 'Ticari İşler Direktörü'];
 const KANAL = ['Kendi Portalı', 'E-posta Şablonu', 'YATONET 360 Portalı'];
@@ -51,7 +52,7 @@ export async function sigortaPortalFaturaGorevi(db: Pool, simdi = new Date()): P
 export function sigortaKurumYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const yetkili = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, YETKILI])).rowCount);
+  const yetkili = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, YETKILI])).rowCount);
 
   s.post('/fatura/:id/sigorta-portal-yukleme', oturumlu, async (i, y) => { // YG-897: portala yüklenen faturanın portal referansı kayda geçer, görev kapanır
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { referans?: string };

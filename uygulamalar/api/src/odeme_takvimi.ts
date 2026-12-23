@@ -4,6 +4,7 @@ import { birKez, bildir } from './bildirim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { isGunuSonu } from './teklif.js';
 import { UUID } from './yat.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 const MUHASEBE_SQL = `x.rol_adi IN ('Muhasebe ve Finans Uzmanı')`;
@@ -82,7 +83,7 @@ export async function odemeTakvimiUyariIsle(db: Pool, simdi = new Date()): Promi
 export function odemeTakvimiYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const muhasebe = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND ${MUHASEBE_SQL} LIMIT 1`, [k])).rowCount);
+  const muhasebe = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND ${MUHASEBE_SQL} LIMIT 1`, [k])).rowCount);
   s.get('/odeme-takvimi', oturumlu, async (i, y) => {
     if (!(await muhasebe(i.oturum!.kullanici))) return yok(y);
     return { satirlar: await odemeTakvimi(b.db), oneri: await onerilenVadeler(b.db) };

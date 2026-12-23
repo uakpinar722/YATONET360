@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { istanbulBugun } from './yat.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 export const PARA_BIRIMLERI = ['EUR', 'USD', 'GBP'] as const;
@@ -96,7 +97,7 @@ export function dovizYollari(s: FastifyInstance, b: Baglam) {
   // TCMB yayınına erişilemediğinde Muhasebe ve Finans rolü günün satış kurunu elle girer; TCMB kaydı varsa değiştirilemez.
   s.post('/doviz-kuru', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { tarih?: string; pb?: string; satis?: number };
-    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi LIKE 'Muhasebe ve Finans%'`, [o.kullanici])).rowCount) return y.code(403).send({ hata: 'Kuru Muhasebe ve Finans rolü girer.' });
+    if (!(await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi LIKE 'Muhasebe ve Finans%'`, [o.kullanici])).rowCount) return y.code(403).send({ hata: 'Kuru Muhasebe ve Finans rolü girer.' });
     if (!g.tarih || !/^\d{4}-\d{2}-\d{2}$/.test(g.tarih) || !PARA_BIRIMLERI.includes(g.pb as never) || !(Number(g.satis) > 0)) return y.code(400).send({ hata: 'Tarih, para birimi ve satış kuru zorunludur.' });
     const r = await b.db.query(`INSERT INTO doviz_kuru (tarih, para_birimi, satis, kaynak, giren_ref) VALUES ($1,$2,$3,'Elle',$4) ON CONFLICT (tarih, para_birimi) DO UPDATE SET satis = EXCLUDED.satis, giren_ref = EXCLUDED.giren_ref, zaman = now() WHERE doviz_kuru.kaynak = 'Elle'`, [g.tarih, g.pb, Number(g.satis), o.kullanici]);
     return r.rowCount ? { tamam: true } : y.code(409).send({ hata: 'Bu tarih için TCMB kuru kayıtlıdır.' });

@@ -7,6 +7,7 @@ import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
 import { dosyaAlanYaz } from './dosya_arayuz.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 const TICARI = 'Muhasebe ve Finans Uzmanı'; const YONETICI = 'Ticari İşler Direktörü'; // R01: birden çok uzmanda dosya ataması bağlı Direktördedir
 const KART = 'Muhasebe ve Finans Uzmanı Ataması';
@@ -22,7 +23,7 @@ export async function ticariAtamaAc(c: PoolClient, dosya: string): Promise<void>
 export function ticariAtamaYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const rolVar = async (k: string, r: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = $2 LIMIT 1`, [k, r])).rowCount);
+  const rolVar = async (k: string, r: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = $2 LIMIT 1`, [k, r])).rowCount);
   // YG-1610: adaylar açık dosya sayısı ve izin durumuyla listelenir.
   const adaylar = async () => (await b.db.query(`SELECT DISTINCT h.kimlik, h.ad_soyad, (SELECT count(*)::int FROM dosya d WHERE d.ticari_sorumlu_ref = h.kimlik AND d.statu NOT IN ('Kapalı', 'Teknik Kapalı')) acik_dosya, p.personel_durumu FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref LEFT JOIN personel_karti p ON p.kullanici_ref = h.kimlik WHERE a.atama_durumu = 'Aktif' AND x.rol_adi = $1 ORDER BY h.ad_soyad`, [TICARI])).rows as { kimlik: string; ad_soyad: string; acik_dosya: number; personel_durumu: string | null }[];
 

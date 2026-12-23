@@ -8,6 +8,7 @@ import { sayac } from './sure.js';
 import { izinGerekli, kullaniciIzinleri } from './yetki.js';
 import { yatMarkaModelEkleYat } from './marka_arayuz.js';
 import { aramaKelimesi, tarafSecenekleri } from './taraf_secim.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -234,7 +235,7 @@ export function yatYollari(s: FastifyInstance, b: Baglam) {
   // YG-926: taraf pasife alınır (gerekçeyle); pasif yat sahibiyle yeni dosya açılmaz. Operasyon Müdürü veya Müşteri ve Paydaş Gelişim Uzmanı.
   s.post('/taraf/:no/pasif', ihbarci, async (i, y) => {
     const o = i.oturum!; const { no } = i.params as { no: string }; const g = (i.body ?? {}) as { pasif?: boolean; gerekce?: string };
-    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi IN ('Operasyon Müdürü', 'Müşteri ve Paydaş Gelişim Uzmanı')`, [o.kullanici])).rowCount) return y.code(403).send({ hata: 'Tarafı Operasyon Müdürü veya Müşteri ve Paydaş Gelişim Uzmanı pasife alır.' });
+    if (!(await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi IN ('Operasyon Müdürü', 'Müşteri ve Paydaş Gelişim Uzmanı')`, [o.kullanici])).rowCount) return y.code(403).send({ hata: 'Tarafı Operasyon Müdürü veya Müşteri ve Paydaş Gelişim Uzmanı pasife alır.' });
     if (typeof g.pasif !== 'boolean' || (g.pasif && !g.gerekce?.trim())) return y.code(400).send({ hata: 'Durum ve gerekçe zorunludur.' });
     const r = await b.db.query(`UPDATE taraf SET pasif = $2, pasif_gerekcesi = $3, pasif_yapan_ref = $4, pasif_zamani = now() WHERE taraf_no = $1 RETURNING kimlik`, [no, g.pasif, g.gerekce?.trim() || null, o.kullanici]);
     if (!r.rowCount) return y.code(404).send({ hata: 'Kayıt bulunamadı; bilgileri kontrol etmenizi rica ederiz.' });

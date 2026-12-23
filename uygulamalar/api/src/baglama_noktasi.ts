@@ -9,6 +9,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID, sayiGirdi, istanbulYil } from './yat.js';
 import { dosyaAlanYaz } from './dosya_arayuz.js';
 import { esit, firmaTesisiKayitGuncelle, koru } from './firma_arayuz.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 const SICIL = ['Paydaş Yönetimi Uzmanı'];
 const KURAL = ['Serbest', 'Kayıt Şartlı', 'Ücretli', 'Kısıtlı', 'Yasak'];
@@ -37,7 +38,7 @@ export async function tesisTeyitIsle(db: Pool, simdi = new Date()): Promise<numb
 export function baglamaNoktasiYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const sicilci = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[]) LIMIT 1`, [k, SICIL])).rowCount);
+  const sicilci = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[]) LIMIT 1`, [k, SICIL])).rowCount);
   const say = (x: unknown) => (x === undefined || x === null || x === '' ? null : Number(x));
 
   // YG-331: yatın bulunduğu tesis; dosya konumundan öneri, Dosya Sorumlusu (dosyaya erişimi olan LGM personeli) seçer.

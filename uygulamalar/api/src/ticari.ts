@@ -33,6 +33,7 @@ import { teslimKaydiKayitEkle, teslimKaydiKayitGuncelle } from './teslim_arayuz.
 import { ucuncuKisiOdemeGuncelleDurum } from './alacak_arayuz.js';
 import { R2 } from './para.js';
 import { kayitSahibi } from './ceo_kurali.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 const TICARI = 'Muhasebe ve Finans Uzmanı';
@@ -356,7 +357,7 @@ belgeBagiKaydet('Masraf', async (db, k, id) => {
   if (t.personel_ref === k) return 'tamam';
   // CEO-1: CEO adına girilen fişin görselini hazırlayan CEO Asistanı yükler (kağıt fiş görselsiz onaylanmaz).
   if ((await db.query(`SELECT 1 FROM is_karti WHERE nesne_kimligi = $1 AND tur = 'Masraf Fişi' AND hazirlayan_ref = $2 LIMIT 1`, [id, k])).rowCount) return 'tamam';
-  return (await db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi LIKE 'Muhasebe ve Finans%' LIMIT 1`, [k])).rowCount ? 'tamam' : 'yok';
+  return (await db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi LIKE 'Muhasebe ve Finans%' LIMIT 1`, [k])).rowCount ? 'tamam' : 'yok';
 });
 kapanisKaydet('Masraf Fişi', async (c, k, karar) => {
   // YG-920: kağıt fişte fiş görseli yüklenmeden onay verilmez (ara kademe dahil).
@@ -503,7 +504,7 @@ export async function izinBakiyesi(db: Pool | PoolClient, personel: string, yil:
 }
 
 const MUHASEBE = 'Muhasebe Hizmeti';
-const muhasebeHizmetiMi = async (db: Pool | PoolClient, k: string) => Boolean((await db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2`, [k, MUHASEBE])).rowCount);
+const muhasebeHizmetiMi = async (db: Pool | PoolClient, k: string) => Boolean((await db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2`, [k, MUHASEBE])).rowCount);
 const MUHASEBE_GORUR = ['Muhasebeye İletildi', 'Faturalandı', 'Kısmi Tahsil', 'Tahsil Edildi'];
 /** YG-1025: fatura PDF'i proforma kaydına bağlanır; Muhasebe Hizmeti ve Muhasebe ve Finans Uzmanı yükler. */
 belgeBagiKaydet('Müşteri Faturası', async (db, k, id) => {
@@ -518,7 +519,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   const islem = async <T>(f: (c: PoolClient) => Promise<T>) => { const c = await b.db.connect(); try { await c.query('BEGIN'); const r = await f(c); await c.query('COMMIT'); return r; } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); } };
-  const roller = async (k: string) => (await b.db.query(`SELECT r.rol_adi FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows.map((r) => r.rol_adi as string);
+  const roller = async (k: string) => (await b.db.query(`SELECT r.rol_adi FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows.map((r) => r.rol_adi as string);
   const ticariMi = async (k: string) => (await roller(k)).includes(TICARI);
   const teklifGetir = async (id: string, k: string) => {
     if (!UUID.test(id)) return undefined;
@@ -636,7 +637,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
   // YG-882: KDV tevkifatlı faturalar ayrı listelenir; aylık KDV iade dosyası için CSV dökümü alınır (Muhasebe Hizmeti ve Muhasebe ve Finans Uzmanı).
   s.get('/muhasebe/tevkifatli', oturumlu, async (i, y) => {
     const k = i.oturum!.kullanici; const q = i.query as { ay?: string; bicim?: string };
-    const yetkili = (await muhasebeHizmetiMi(b.db, k)) || (await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[])`, [k, [MFM, MFMY, 'Muhasebe ve Finans Uzmanı']])).rowCount;
+    const yetkili = (await muhasebeHizmetiMi(b.db, k)) || (await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[])`, [k, [MFM, MFMY, 'Muhasebe ve Finans Uzmanı']])).rowCount;
     if (!yetkili) return yok(y);
     if (!/^\d{4}-\d{2}$/.test(q.ay ?? '')) return y.code(400).send({ hata: 'Ayı YYYY-AA biçiminde seçiniz.' });
     const l = (await b.db.query(`SELECT m.fatura_no, m.fatura_tarihi::text fatura_tarihi, d.dosya_no, m.muhatap, m.kdv_matrahi_eur, m.kdv_orani, m.kdv_eur, m.tevkifat_orani, m.tevkifat_eur, m.kur, m.toplam_tl, m.kdv_tl FROM musteri_faturasi m JOIN dosya d ON d.kimlik = m.dosya_ref WHERE m.kdv_durumu = 'KDV tevkifatlı' AND m.fatura_no IS NOT NULL AND to_char(m.fatura_tarihi, 'YYYY-MM') = $1 ORDER BY m.fatura_tarihi, m.fatura_no`, [q.ay])).rows;
@@ -652,7 +653,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
   s.post('/dosya/:id/odeme-yat-sahibine', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { dayanak?: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
-    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[])`, [o.kullanici, ['Muhasebe ve Finans Uzmanı', MFM, MFMY]])).rowCount) return y.code(403).send({ hata: 'Bu kaydı Muhasebe ve Finans Uzmanı veya Ticari İşler Direktörlüğü girer.' });
+    if (!(await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[])`, [o.kullanici, ['Muhasebe ve Finans Uzmanı', MFM, MFMY]])).rowCount) return y.code(403).send({ hata: 'Bu kaydı Muhasebe ve Finans Uzmanı veya Ticari İşler Direktörlüğü girer.' });
     if (!g.dayanak?.trim()) return y.code(400).send({ hata: 'Sigorta şirketinin bildiriminin tarih ve sayısını (veya e-posta kaydını) yazınız.' });
     const d = (await b.db.query(`SELECT dosya_no, musteri_turu, dosya_niteligi, odeme_yat_sahibine_zamani, dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1`, [id])).rows[0];
     if (d.musteri_turu !== 'Sigorta Şirketi' && d.dosya_niteligi !== 'Sigorta bağlantılı') return y.code(409).send({ hata: 'Bu kayıt sigorta bağlantılı dosyada yapılır.' });
@@ -1142,7 +1143,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
   });
 
   // YG-1080, YG-917: ön muhasebe kayıtları yalnız CEO, GMY, Ticari İşler Direktörü ve Muhasebe ve Finans Uzmanına açıktır; resmî defter tutulmaz.
-  const onMuhasebeci = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[]) LIMIT 1`, [k, ON_MUHASEBE])).rowCount);
+  const onMuhasebeci = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[]) LIMIT 1`, [k, ON_MUHASEBE])).rowCount);
   const TARIH_OK = (x?: string) => /^\d{4}-\d{2}-\d{2}$/.test(x ?? '');
   s.post('/on-muhasebe/genel-gider', oturumlu, async (i, y) => {
     if (!(await (await import('./on_muhasebe.js')).onMuhasebeGirisci(b.db, i.oturum!.kullanici))) return y.code(403).send({ hata: (await import('./on_muhasebe.js')).ONM_GIRIS_HATA }); // ONM-1
@@ -1172,7 +1173,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
   s.get('/on-muhasebe/cari', oturumlu, async (i, y) => {
     const q = (i.query ?? {}) as { tur?: string; ref?: string };
     // YG-1611: cari mutabakat ekstresi Muhasebe ve Finans Uzmanına da açıktır (seçilen cari için işlem bazında; hesap bakiyeleri kapalı).
-    if (!(await onMuhasebeci(i.oturum!.kullanici)) && !(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Muhasebe ve Finans Uzmanı'`, [i.oturum!.kullanici])).rowCount) return y.code(403).send({ hata: ON_MUHASEBE_HATA });
+    if (!(await onMuhasebeci(i.oturum!.kullanici)) && !(await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Muhasebe ve Finans Uzmanı'`, [i.oturum!.kullanici])).rowCount) return y.code(403).send({ hata: ON_MUHASEBE_HATA });
     if (!['Müşteri', 'Sigorta Şirketi', 'Çözüm Ortağı', 'Tedarikçi'].includes(q.tur ?? '') || !q.ref?.trim()) return y.code(400).send({ hata: 'Cari türünü ve cariyi seçiniz.' });
     const satirlar = q.tur === 'Çözüm Ortağı' || q.tur === 'Tedarikçi'
       ? (await b.db.query(`SELECT * FROM (SELECT h.olusturma_zamani::date tarih, 'Hakediş ' || h.hakedis_no aciklama, 0::numeric borc, h.net alacak FROM hakedis h JOIN is_emri e ON e.kimlik = h.is_emri_ref WHERE e.kurulus_ref::text = $1 AND h.statu IN ('Doğrulandı', 'Ödeme Talimatında', 'Ödendi')
@@ -1191,7 +1192,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
   // YG-850: gelir, maliyet ve nakit hareketleri ayrı satırlar; dosya ve tür süzgeci, satır başına kaynak kayıt.
   s.get('/mali-hareket', oturumlu, async (i, y) => {
     const o = i.oturum!; const q = (i.query ?? {}) as { dosya?: string; tur?: string };
-    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[]) LIMIT 1`, [o.kullanici, ON_MUHASEBE])).rowCount) return y.code(403).send({ hata: ON_MUHASEBE_HATA });
+    if (!(await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[]) LIMIT 1`, [o.kullanici, ON_MUHASEBE])).rowCount) return y.code(403).send({ hata: ON_MUHASEBE_HATA });
     if (q.dosya && !UUID.test(q.dosya)) return y.code(400).send({ hata: 'Dosya geçersizdir.' });
     if (q.tur && !['Gelir', 'Maliyet', 'Nakit Giriş', 'Nakit Çıkış'].includes(q.tur)) return y.code(400).send({ hata: 'Hareket türünü seçiniz.' });
     const satirlar = (await b.db.query(`SELECT m.tur, m.kaynak, m.kaynak_ref, m.tarih::text, m.tutar_eur::float tutar, m.belge_no, d.dosya_no FROM mali_hareket m LEFT JOIN dosya d ON d.kimlik = m.dosya_ref WHERE ($1::uuid IS NULL OR m.dosya_ref = $1) AND ($2::text IS NULL OR m.tur = $2) ORDER BY m.tarih DESC, m.tur LIMIT 500`, [q.dosya ?? null, q.tur ?? null])).rows;
@@ -1265,7 +1266,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     // YG-922: şirket aracı tahsis edilmez, yakıt masraf türü değildir; km bedeli Saha Koordinatörüne açıktır, diğer personelde özel araç kullanımı önceden onaylanmış olmalıdır.
     if (/yakıt|akaryakıt/i.test(g.tur)) return y.code(400).send({ hata: 'Şirket aracı tahsis edilmediğinden yakıt masrafı girilmez; özel araçla yolculukta km bedeli kullanılır.' });
     if (g.tur === 'Km') {
-      const ss = (await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Saha Koordinatörü'`, [kisi])).rowCount;
+      const ss = (await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Saha Koordinatörü'`, [kisi])).rowCount;
       if (!ss && !(await b.db.query(`SELECT 1 FROM ozel_arac_onayi WHERE personel_ref = $1 AND tarih = $2::date AND durum = 'Onaylandı'`, [kisi, g.tarih])).rowCount) return y.code(409).send({ hata: 'Km bedeli için o günkü özel araç kullanımının önceden onaylanmış olması gerekir.' });
     }
     const eur = R2(Number(g.tutarTl) / Number(g.kur));

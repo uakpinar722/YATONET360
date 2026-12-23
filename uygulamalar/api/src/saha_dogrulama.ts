@@ -7,6 +7,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { izinGerekli, izinlerdenBiriGerekli } from './yetki.js';
 import { UUID } from './yat.js';
 import { bransYetkinligiKayitGuncelle, esit, bransYetkinligiGuncelleSahaDogrulamaDurumu } from './firma_arayuz.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 const TUR = 'Saha Doğrulama';
 const TU = 'Teknik Uzman';
@@ -18,7 +19,7 @@ const TU = 'Teknik Uzman';
 export function sahaDogrulamaYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const tu = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = $2 LIMIT 1`, [k, TU])).rowCount);
+  const tu = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = $2 LIMIT 1`, [k, TU])).rowCount);
 
   s.get('/firma/:id/branslar', { preHandler: izinlerdenBiriGerekli(b, ['firma.kayit', 'firma.onay']) /* EKS-9 */ }, async (i, y) => {
     const { id } = i.params as { id: string }; if (!UUID.test(id)) return yok(y);

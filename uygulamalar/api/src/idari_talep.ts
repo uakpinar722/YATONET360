@@ -10,6 +10,7 @@ import { onayMakami, rolSahipleri } from './makam.js';
 import { sayac } from './sure.js';
 import { UUID, istanbulBugun, istanbulYil, istanbulAy } from './yat.js';
 import { ceoGirisEngeli, ceoMu, kayitSahibi } from './ceo_kurali.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 const IHTIYAC = 'İdari Talep'; const SIPARIS = 'İdari Sipariş'; const SORUMLU = 'İdari İşler Uzmanı';
 
@@ -56,7 +57,7 @@ export async function ceoMasrafRaporIsle(db: Pool, simdi = new Date()): Promise<
 export function idariTalepYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
+  const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
 
   s.get('/idari-talep', oturumlu, async (i, y) => {
     const o = i.oturum!; if (o.grup !== 'LGM İç Rolü') return yok(y);

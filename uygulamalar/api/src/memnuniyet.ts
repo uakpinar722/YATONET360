@@ -9,6 +9,7 @@ import { gorevFormlari } from './form_katalogu.js';
 import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 const MPM = 'Müşteri ve Paydaş Gelişim Uzmanı'; const GORUSME = 'Memnuniyet Görüşmesi';
 const ozet = (b: string) => createHash('sha256').update(b).digest('hex');
@@ -68,7 +69,7 @@ export function memnuniyetYollari(s: FastifyInstance, b: Baglam) {
     } catch (h) { await c.query('ROLLBACK').catch(() => {}); throw h; } finally { c.release(); }
   });
 
-  const mpm = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, [MPM, 'Müşteri ve Paydaş Gelişim Uzmanı']])).rowCount); // YG-1698: Müdür Yardımcısı da görüşmeyi yürütür
+  const mpm = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, [MPM, 'Müşteri ve Paydaş Gelişim Uzmanı']])).rowCount); // YG-1698: Müdür Yardımcısı da görüşmeyi yürütür
   s.get('/anket-gorusme', oturumlu, async (i, y) => {
     if (!(await mpm(i.oturum!.kullanici))) return yok(y);
     return (await b.db.query(`SELECT a.kimlik, d.dosya_no, a.genel, a.iletisim, a.is_kalitesi, a.yorum FROM memnuniyet_anketi a JOIN dosya d ON d.kimlik = a.dosya_ref WHERE least(a.genel, a.iletisim, a.is_kalitesi) <= 2 AND a.gorusme_sonucu IS NULL ORDER BY a.cevap_zamani`)).rows;
@@ -91,7 +92,7 @@ export function memnuniyetYollari(s: FastifyInstance, b: Baglam) {
   // YG-973: personel kendi rolünün görev tanımını görür; karne göstergeleri Karnem ekranındadır.
   s.get('/gorev-tanimim', oturumlu, async (i, y) => {
     const o = i.oturum!; if (o.grup !== 'LGM İç Rolü') return yok(y);
-    const roller = (await b.db.query(`SELECT x.rol_adi FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [o.kullanici])).rows.map((r) => r.rol_adi as string);
+    const roller = (await b.db.query(`SELECT x.rol_adi FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [o.kullanici])).rows.map((r) => r.rol_adi as string);
     tanimlar ??= JSON.parse(readFileSync(join(KOK, 'veri/sablon/rol_gorev_tanimlari.json'), 'utf-8')) as Record<string, Blok[]>;
     // YG-1513: form listesi bölümü belge kataloğundan üretilir.
     const doldur = await (await import('./akademi.js')).parametreDoldurucu(b.db); // CEO 15.12.2026: tutarlar Mali Parametrelerden ({{p:kod}})

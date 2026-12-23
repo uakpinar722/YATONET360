@@ -8,6 +8,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { sayac } from './sure.js';
 import { UUID } from './yat.js';
 import { koru, kurulusGuncelle, kurulusOlustur } from './firma_arayuz.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 export type Satir = Record<string, string | undefined>;
 const SICIL = ['Paydaş Yönetimi Uzmanı'];
@@ -133,7 +134,7 @@ export async function anaVeriYukle(c: PoolClient, g: { firmalar: Satir[]; noktal
 export function anaVeriYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const sicilci = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[]) LIMIT 1`, [k, SICIL])).rowCount);
+  const sicilci = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[]) LIMIT 1`, [k, SICIL])).rowCount);
 
   s.get('/ana-veri/alan-eslemesi', oturumlu, async (i, y) => (await sicilci(i.oturum!.kullanici)) ? ALAN_ESLEMESI : yok(y)); // YG-1288
 

@@ -3,6 +3,7 @@ import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID, istanbulYil } from './yat.js';
 import { icRolAdlari } from './personel_secim.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 const IKM = 'İnsan Kaynakları Uzmanı'; const IKS = 'İnsan Kaynakları Uzmanı'; const ISG = 'Risk Uzmanı'; // YG-1029: İSG eğitim planı satırları
 const TARIH = /^\d{4}-\d{2}-\d{2}$/;
@@ -11,7 +12,7 @@ const TARIH = /^\d{4}-\d{2}-\d{2}$/;
 export function ikPlanYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
+  const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
 
   // Gerçekleşme: hedef rollerdeki görevdeki personelden plan yılında dersi beyanla tamamlayan (ders bağlı) veya aynı adlı eğitim kaydı bulunan (ders bağsız) oran.
   s.get('/ik/egitim-plani', oturumlu, async (i, y) => {

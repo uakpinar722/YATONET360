@@ -10,6 +10,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { onayMakami, rolSahipleri } from './makam.js';
 import { etkinRoller, kullaniciRolleri } from './yetki.js';
 import { istanbulBugun } from './yat.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -309,7 +310,7 @@ export function toplantiYollari(s: FastifyInstance, b: Baglam) {
 
   // Ek II §1.8: vekil talebi katılımcının üst makamına gider; en geç toplantıdan 1 saat önce onaylanmalıdır.
   // YG-1357: periyodik iş (gözden geçirme, yenileme vb.) tanımlarını Direktör, Genel Müdür Yardımcısı veya CEO girer; sahibi rol, periyodu ay olarak tutulur.
-  const tanimlayan = async (k: string) => (await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.kademe IN ('Direktör', 'Genel Müdür Yardımcısı', 'CEO')`, [k])).rowCount;
+  const tanimlayan = async (k: string) => (await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.kademe IN ('Direktör', 'Genel Müdür Yardımcısı', 'CEO')`, [k])).rowCount;
   s.get('/periyodik-isler', oturumlu, async (i, y) => {
     const o = i.oturum!; const e = lgmDegil(o.grup, y); if (e) return e;
     const isler = (await b.db.query(`SELECT p.kimlik, p.ad, r.rol_adi sahip_rol, p.periyot_ay, p.periyot_turu, p.sonraki_tarih::text sonraki_tarih, p.aktif, EXISTS (SELECT 1 FROM rol_atamasi a WHERE a.rol_ref = p.sahip_rol_ref AND a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif') sahibim, (SELECT karar FROM periyodik_sonuc s WHERE s.periyodik_ref = p.kimlik ORDER BY s.zaman DESC LIMIT 1) son_karar FROM periyodik_is p JOIN rol r ON r.kimlik = p.sahip_rol_ref ORDER BY p.aktif DESC, p.sonraki_tarih`, [o.kullanici])).rows;

@@ -7,6 +7,7 @@ import { rolId } from './ihbar.js';
 import { kartAc } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 /**
  * YG-1301, YG-1302: tek API sürümlüdür. /api/v1/... yolu /api/... ile aynı (güncel) sürüme yönlenir; her yanıt X-API-Surum başlığını taşır.
@@ -52,7 +53,7 @@ export async function anahtarSureIsle(db: Pool, simdi = new Date()): Promise<num
 export function apiSurumYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const btMi = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[]) LIMIT 1`, [k, BT])).rowCount);
+  const btMi = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[]) LIMIT 1`, [k, BT])).rowCount);
 
   // Entegrasyon istemcisinin kimlik ve sürüm sorgusu (hizmet hesabı anahtarıyla).
   s.get('/entegrasyon/kimlik', async (i, y) => {

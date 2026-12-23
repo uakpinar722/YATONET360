@@ -3,6 +3,7 @@ import type { Pool } from 'pg';
 import { KAPASITE, kapasiteYuku } from './dosya.js';
 import { firmaAdiGorur } from './is_gorunumu.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 const GORUR = ['CEO', 'Genel Müdür Yardımcısı', 'Teknik ve Operasyon Direktörü', 'Operasyon Müdürü', 'Teknik Müdür', 'Paydaş Yönetimi Uzmanı', 'Strateji ve Paydaş İlişkileri Direktörü'];
 const UFUK = 14; // gün
@@ -46,7 +47,7 @@ export function kapasiteYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   s.get('/kapasite', oturumlu, async (i, y) => {
-    const l = (await b.db.query(`SELECT r.rol_adi, r.kademe, r.rol_sahibi_birim birim FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [i.oturum!.kullanici])).rows;
+    const l = (await b.db.query(`SELECT r.rol_adi, r.kademe, r.rol_sahibi_birim birim FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [i.oturum!.kullanici])).rows;
     if (!l.some((r) => GORUR.includes(r.rol_adi))) return yok(y);
     return kapasiteAnalizi(b.db, firmaAdiGorur(l));
   });

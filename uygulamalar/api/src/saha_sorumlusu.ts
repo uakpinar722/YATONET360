@@ -4,6 +4,7 @@ import { izYaz } from './denetim.js';
 import { kartAc } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 /**
  * YG-1609 (A23, telefon öncelikli; YG-506): Saha Koordinatörü ana ekranı. Sahalarım (en fazla 3 saha; TPL-01 Günlük Saha Koordinasyonu kaydı; yeni/gizli hasar
@@ -19,7 +20,7 @@ export function sahaSorumlusuYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   const sahalarim = async (k: string) => (await b.db.query(`SELECT d.kimlik, d.dosya_no, y.yat_adi, EXISTS (SELECT 1 FROM is_emri e WHERE e.dosya_ref = d.kimlik AND e.statu = 'Durduruldu') durdu FROM dosya_ekibi_atamasi a JOIN dosya d ON d.kimlik = a.dosya_ref JOIN yat y ON y.kimlik = d.yat_ref WHERE a.kullanici_ref = $1 AND a.rol = $2 AND a.bitis_zamani IS NULL AND d.statu <> 'Kapalı' ORDER BY d.dosya_no`, [k, SS])).rows as { kimlik: string; dosya_no: string; yat_adi: string; durdu: boolean }[];
-  const sahaSorumlusu = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2`, [k, SS])).rowCount);
+  const sahaSorumlusu = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2`, [k, SS])).rowCount);
 
   s.get('/saha-sorumlusu/ana', oturumlu, async (i, y) => {
     const k = i.oturum!.kullanici; if (!(await sahaSorumlusu(k))) return yok(y);

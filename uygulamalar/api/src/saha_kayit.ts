@@ -11,6 +11,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID, istanbulBugun, istanbulYil, istanbulAy } from './yat.js';
 import { gozdenGecirmeTarihleriniKur, SIMDI, isEmriGuncelle } from './firma_arayuz.js';
 import { acikKonuEkleSahaKayit, acikKonuEkleSahaKayit2 } from './dosya_arayuz.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 const KABUL = ['Kabul', 'Koşullu Kabul', 'Karantina', 'Ret'];
 const SAPMA_TUR = ['Kapsam', 'Yöntem', 'Süre', 'Maliyet', 'Kalite', 'Güvenlik', 'Belge'];
@@ -104,7 +105,7 @@ export function sahaKayitYollari(s: FastifyInstance, b: Baglam) {
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   const firmaIsi = async (id: string, k: string) => (UUID.test(id) ? (await b.db.query(`SELECT e.* FROM is_emri e JOIN kurulus_kullanici x ON x.kurulus_ref = e.kurulus_ref WHERE e.kimlik = $1 AND x.kullanici_ref = $2`, [id, k])).rows[0] : undefined);
   const lgmIsi = async (id: string, k: string) => { if (!UUID.test(id)) return undefined; const e = (await b.db.query(`SELECT * FROM is_emri WHERE kimlik = $1`, [id])).rows[0]; return e && await dosyaErisimi(b.db, k, e.dosya_ref) ? e : undefined; };
-  const rolVar = async (k: string, l: string[]) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[]) LIMIT 1`, [k, l])).rowCount);
+  const rolVar = async (k: string, l: string[]) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[]) LIMIT 1`, [k, l])).rowCount);
   const isBelgesi = async (belge: unknown, isEmri: string) => (await import('./belge.js')).isEmriBelgesiMi(b.db, belge, isEmri); // DNT-11: ortak kural
 
   // YG-420: firma, aktif iş emrinde öngördüğü gecikmeyi nedeni ve yeni tahmini bitiş tarihiyle bildirir; Dosya ve Saha Koordinatörüne gider.

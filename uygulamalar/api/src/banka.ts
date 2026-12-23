@@ -10,6 +10,7 @@ import { faturaTahsilatIsle } from './ticari.js';
 import { webhookIsleyicisiEkle } from './webhook.js';
 import { R2 } from './para.js';
 import { istanbulBugun } from './yat.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 /**
  * YG-905, YG-1322: banka ekstresi içe aktarımı ve tahsilat eşleştirmesi. Bankanın verdiği ekstre dosyası (CSV; noktalı virgül, virgül veya sekme ayraçlı)
@@ -123,7 +124,7 @@ webhookIsleyicisiEkle('banka', 'ekstre', async (c, o) => {
 
 export function bankaYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
-  const roller = async (k: string) => (await b.db.query(`SELECT r.rol_adi FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows.map((x) => x.rol_adi as string);
+  const roller = async (k: string) => (await b.db.query(`SELECT r.rol_adi FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows.map((x) => x.rol_adi as string);
   const yok = { hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' };
 
   s.post('/banka/ekstre', oturumlu, async (i, y) => {

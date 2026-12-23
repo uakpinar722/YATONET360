@@ -9,6 +9,7 @@ import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri, zinciriDuzelt } from './makam.js';
 import { UUID } from './yat.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 /**
  * EKS-8 (CEO 19.12.2026, KLT-1): ortak karar. A sınıfı serbest bırakma ile Kritik ve Emniyet işaretli uygunsuzluk kararı Teknik Müdür ile
@@ -144,7 +145,7 @@ export async function direktorYok(db: Db): Promise<boolean> {
 }
 /** Kişi Direktör makamında karar verebilir mi: Direktör rolü (asıl) veya Direktör yokken Genel Müdür Yardımcısı (vekâleten). */
 export async function direktorMakami(db: Db, k: string): Promise<{ yetkili: boolean; vekaleten: boolean }> {
-  const r = (await db.query(`SELECT x.rol_adi FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2)`, [k, [HRU, GMY]])).rows.map((x) => x.rol_adi as string);
+  const r = (await db.query(`SELECT x.rol_adi FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2)`, [k, [HRU, GMY]])).rows.map((x) => x.rol_adi as string);
   if (r.includes(HRU)) return { yetkili: true, vekaleten: false };
   if (r.includes(GMY) && await direktorYok(db)) return { yetkili: true, vekaleten: true };
   return { yetkili: false, vekaleten: false };
@@ -235,7 +236,7 @@ kapanisKaydet(DEVIR_KARTI, async (c, k, karar, yapan) => {
 export function kaliteOrtakYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2) LIMIT 1`, [k, r])).rowCount);
+  const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2) LIMIT 1`, [k, r])).rowCount);
   const islem = async <T>(f: (c: PoolClient) => Promise<T>) => { const c = await b.db.connect(); try { await c.query('BEGIN'); const r = await f(c); await c.query('COMMIT'); return r; } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); } };
 
   // EKS-8 (KLT-1): Kritik ve Emniyet işaretli uygunsuzlukta Hukuk, Risk ve Uyum Direktörünün önerdiği teknik tasarrufu Teknik Müdür onaylar veya gerekçeyle reddeder.

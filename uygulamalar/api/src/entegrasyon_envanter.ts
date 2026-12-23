@@ -6,6 +6,7 @@ import { rolId } from './ihbar.js';
 import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { tcknGecerli, UUID, vergiNoGecerli } from './yat.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 const GORUR = ['Ticari İşler Direktörü', 'Bilgi İşlem Uzmanı', 'Hukuk, Risk ve Uyum Direktörü', 'CEO', 'Genel Müdür Yardımcısı', 'Muhasebe ve Finans Uzmanı'];
 const DUZENLER = ['Ticari İşler Direktörü', 'Bilgi İşlem Uzmanı'];
@@ -65,7 +66,7 @@ export function topluDogrula(g: { beyanSayi: number; beyanOzet: string; semaSuru
 export function entegrasyonEnvanterYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const rolde = async (k: string, l: string[]) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, l])).rowCount);
+  const rolde = async (k: string, l: string[]) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, l])).rowCount);
 
   // YG-1297, 1298, 1317: envanter; her bağlantının son veri zamanı (son gelen kayıt veya toplu aktarım) gösterilir.
   s.get('/entegrasyon-envanteri', oturumlu, async (i, y) => {

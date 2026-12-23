@@ -18,6 +18,7 @@ import { BUGUN, tarafGuncelle } from './yat_arayuz.js';
 import { esit, sozlesmeKaydiKayitEkle, sozlesmeKaydiKayitGuncelle } from './sozlesme_arayuz.js';
 import { R2 } from './para.js';
 import { aramaKelimesi, tarafSecenekleri } from './taraf_secim.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 const HUD = 'Hukuk, Risk ve Uyum Direktörü'; const GMY = 'Genel Müdür Yardımcısı'; const TID = 'Ticari İşler Direktörü'; const MFM = 'Muhasebe ve Finans Uzmanı'; const TICARI = 'Muhasebe ve Finans Uzmanı';
@@ -131,7 +132,7 @@ export async function gecikmeFaizi(db: Db, f: { vade: string | Date | null; kala
 export function alacakYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
+  const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
   const islem = async <T>(f: (c: PoolClient) => Promise<T>) => { const c = await b.db.connect(); try { await c.query('BEGIN'); const r = await f(c); await c.query('COMMIT'); return r; } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); } };
   const dosyaNo = async (id: string) => (await b.db.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [id])).rows[0]?.dosya_no as string;
 

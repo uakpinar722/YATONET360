@@ -12,6 +12,7 @@ import { sayac } from './sure.js';
 import { UUID, sayiGirdi, istanbulYil } from './yat.js';
 import { R2 } from './para.js';
 import { kayitSahibi } from './ceo_kurali.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 /**
  * SEY-1 (CEO 09.12.2026): personel seyahat talebi ve rezervasyon takibi.
@@ -30,7 +31,7 @@ const bugun = () => new Date(Date.now() + 3 * 3_600_000).toISOString().slice(0, 
 const tr = (d: string) => d.split('-').reverse().join('.');
 
 async function roller(db: Db, k: string): Promise<string[]> {
-  return (await db.query(`SELECT r.rol_adi FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows.map((x) => x.rol_adi as string);
+  return (await db.query(`SELECT r.rol_adi FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows.map((x) => x.rol_adi as string);
 }
 /** Seyahatin sahibi personel, İdari İşler, GMY ve CEO görür; onay makamı talebi kendi iş kartından görür. */
 async function gorur(db: Db, k: string, t: { personel_ref: string }): Promise<boolean> {

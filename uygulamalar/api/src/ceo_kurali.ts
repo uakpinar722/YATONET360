@@ -1,5 +1,6 @@
 import type { FastifyReply } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 
@@ -7,7 +8,7 @@ type Db = Pool | PoolClient;
 export const CEO_GIRIS_YOK = 'CEO kayıt girişi yapmaz; bu kayıt CEO adına CEO Asistanı tarafından girilir.';
 
 const rolVar = async (db: Db, k: string, rol: string) => Boolean((await db.query(
-  `SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2 LIMIT 1`, [k, rol])).rowCount);
+  `SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2 LIMIT 1`, [k, rol])).rowCount);
 
 export const ceoMu = (db: Db, k: string) => rolVar(db, k, 'CEO');
 

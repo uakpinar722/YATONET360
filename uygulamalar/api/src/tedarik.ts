@@ -16,6 +16,7 @@ import { belgeUret } from './belge_uret.js';
 import { UUID, sayiGirdi, istanbulBugun } from './yat.js';
 import { R2 } from './para.js';
 import { tedarikciFaturasiKayitEkle } from './odeme_arayuz.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 
 /** YG-908: iş başı avansı gerekiyorsa tahsil edilmeden onarım iş emri aktif olmaz; hesap parça kuralıyla aynıdır. */
@@ -75,7 +76,7 @@ export function tedarikYollari(s: FastifyInstance, b: Baglam) {
   // YG-1482 (A): iade edilemeyen ve müşteriye yansıtılmayacak parça kararı Ticari İşler Direktöründedir; karar sonrası tedarikçiye fatura düzenleme bildirimi teslim tarihine göre gider.
   s.post('/tedarik/siparis/:id/musteriye-yansitilmaz', { preHandler: tamOturumGerekli(b) }, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { gerekce?: string };
-    if (!/^[0-9a-f-]{36}$/.test(id) || !(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Ticari İşler Direktörü' LIMIT 1`, [o.kullanici])).rowCount) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
+    if (!/^[0-9a-f-]{36}$/.test(id) || !(await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Ticari İşler Direktörü' LIMIT 1`, [o.kullanici])).rowCount) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
     if (!g.gerekce?.trim()) return y.code(400).send({ hata: 'Parçanın iade edilemeyip müşteriye yansıtılmama gerekçesini yazınız.' });
     if ((await b.db.query(`SELECT 1 FROM onay_talebi WHERE dosya_ref = (SELECT dosya_ref FROM tedarik_siparisi WHERE kimlik = $1) AND baslik ILIKE '%iadesiz parça%' AND durum = 'Onaylandı' LIMIT 1`, [id])).rowCount)
       return y.code(409).send({ hata: 'Müşteri iadesiz parça onayı vermiştir; parça müşteri faturasına girer.' });
@@ -88,7 +89,7 @@ export function tedarikYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   const islem = async <T>(f: (c: PoolClient) => Promise<T>) => { const c = await b.db.connect(); try { await c.query('BEGIN'); const r = await f(c); await c.query('COMMIT'); return r; } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); } };
-  const tedarikSorumlusu = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = 'Tedarik Uzmanı'`, [k])).rowCount);
+  const tedarikSorumlusu = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = 'Tedarik Uzmanı'`, [k])).rowCount);
 
   // YG-823, YG-906: Tedarik Uzmanı hazırlar; T&O Direktörü teknik onay (TDR-1) → limite göre son makam.
   s.post('/dosya/:id/siparis', oturumlu, async (i, y) => {
@@ -141,7 +142,7 @@ export function tedarikYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id)) return yok(y);
     const k = (await b.db.query(`SELECT k.nesne_kimligi, k.zincir, k.kademe, (SELECT x.rol_adi FROM rol x WHERE x.kimlik = k.zincir[array_length(k.zincir, 1)]) son_makam FROM is_karti k WHERE k.kimlik = $1 AND k.tur = 'Tedarik Siparişi'`, [id])).rows[0];
     if (!k) return yok(y);
-    const yetkili = (await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND (a.rol_ref = ANY($2::text[]) OR x.rol_adi IN ('Tedarik Uzmanı'))`, [o.kullanici, k.zincir])).rowCount;
+    const yetkili = (await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND (a.rol_ref = ANY($2::text[]) OR x.rol_adi IN ('Tedarik Uzmanı'))`, [o.kullanici, k.zincir])).rowCount;
     if (!yetkili) return yok(y);
     const s = (await b.db.query(`SELECT s.*, ku.ticari_unvan, ku.kayit_asamasi, ku.ag_statusu FROM tedarik_siparisi s JOIN kurulus ku ON ku.kimlik = s.kurulus_ref WHERE s.kimlik = $1`, [k.nesne_kimligi])).rows[0];
     if (!s) return yok(y);
@@ -214,7 +215,7 @@ export function tedarikYollari(s: FastifyInstance, b: Baglam) {
     if (!m) return yok(y);
     // YG-1593: karantinadaki ürün için nihai kararı (10 gün içinde) kontrol eden veya Teknik ve Operasyon Direktörü verir.
     const karantinada = m.kabul_karari === 'Karantina';
-    const tmy = karantinada && (await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = 'Teknik ve Operasyon Direktörü'`, [o.kullanici])).rowCount;
+    const tmy = karantinada && (await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = 'Teknik ve Operasyon Direktörü'`, [o.kullanici])).rowCount;
     if (m.kontrol_eden_ref !== o.kullanici && !tmy) return y.code(403).send({ hata: 'Kontrolü sistemin belirlediği sorumlu yapar.' });
     if (m.kabul_karari && !karantinada) return y.code(409).send({ hata: 'Karar verilmiştir.' });
     if (karantinada && karar === 'Karantina') return y.code(409).send({ hata: 'Ürün zaten karantinadadır; kabul, ret veya iade kararı veriniz.' });
@@ -241,7 +242,7 @@ export function tedarikYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id)) return yok(y);
     const t = (await b.db.query(`SELECT kimlik, siparis_no, dosya_ref, kurulus_ref, statu FROM tedarik_siparisi WHERE kimlik = $1`, [id])).rows[0];
     if (!t) return yok(y);
-    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = 'Tedarik Uzmanı'`, [o.kullanici])).rowCount)
+    if (!(await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = 'Tedarik Uzmanı'`, [o.kullanici])).rowCount)
       return (await dosyaErisimi(b.db, o.kullanici, t.dosya_ref)) ? y.code(403).send({ hata: 'Portalsız tedarikçinin faturasını Tedarik Uzmanı girer.' }) : yok(y);
     if (!['Verildi', 'Kısmi Teslim', 'Teslim Alındı'].includes(t.statu)) return y.code(409).send({ hata: 'Fatura verilmiş siparişe girilir.' });
     if ((await b.db.query(`SELECT 1 FROM kurulus_kullanici WHERE kurulus_ref = $1 LIMIT 1`, [t.kurulus_ref])).rowCount) return y.code(409).send({ hata: 'Tedarikçinin portal kullanıcısı vardır; faturayı tedarikçi portaldan girer.' });
@@ -260,7 +261,7 @@ export function tedarikYollari(s: FastifyInstance, b: Baglam) {
     const t = (await b.db.query(`SELECT * FROM tedarik_siparisi WHERE kimlik = $1`, [id])).rows[0];
     if (!t) return yok(y);
     // TED-1 (CEO 10.12.2026): üçlü eşleştirmeyi Muhasebe ve Finans rolleri ve Tedarik Uzmanı kaydeder; bu roller dosya ekibinde olmasa da siparişi eşleştirir.
-    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2)`, [o.kullanici, ESLESTIREN])).rowCount)
+    if (!(await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2)`, [o.kullanici, ESLESTIREN])).rowCount)
       return (await dosyaErisimi(b.db, o.kullanici, t.dosya_ref)) ? y.code(403).send({ hata: 'Fatura eşleştirmesini Muhasebe ve Finans veya Tedarik Uzmanı kaydeder.' }) : yok(y);
     if (!g.no?.trim() || !g.tarih || !(Number(g.tutar) > 0)) return y.code(400).send({ hata: 'Fatura no, tarih ve tutar zorunludur.' });
     // DNT-151: ödeme tedarikçinin portala girdiği fatura tutarıyla yapılır; eşleştirmede yazılan tutar ondan farklıysa eşleşme kaydedilmez.

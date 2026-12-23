@@ -4,6 +4,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { kartRolDevri } from './is_motoru.js';
 import { kaliteKuraliSahipDevri } from './veri_arayuz.js';
 import { rolIzinleriniKopyala } from './yetki_arayuz.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 const YONETIM = ['CEO', 'Genel Müdür Yardımcısı'];
 
@@ -15,7 +16,7 @@ const YONETIM = ['CEO', 'Genel Müdür Yardımcısı'];
 export function sahiplikYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const yonetim = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[])`, [k, YONETIM])).rowCount);
+  const yonetim = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[])`, [k, YONETIM])).rowCount);
   const rol = async (ad: unknown) => (typeof ad === 'string' ? ((await b.db.query(`SELECT kimlik, rol_adi FROM rol WHERE rol_adi = $1`, [ad])).rows[0] as { kimlik: string; rol_adi: string } | undefined) : undefined);
 
   s.get('/sahiplik', oturumlu, async (i, y) => {

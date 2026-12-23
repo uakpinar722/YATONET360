@@ -6,13 +6,14 @@ import { kullaniciIzinleri } from './yetki.js';
 import { haftaAnahtari } from './uyum_tarama.js';
 import { UUID, istanbulBugun } from './yat.js';
 import { uygunsuzlukGuncelleDirektorSorumluBirim } from './kalite_arayuz.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Rol = { rol_adi: string; kademe: string; birim: string };
 const TEDARIK = ['Tedarik Uzmanı'];
 const BITMIS = ['Tamamlandı', 'Kapalı', 'İptal', 'Yerine Geçti'];
 const BASLAMAMIS = ['Taslak', 'İç Onayda', 'Kabul Bekliyor', 'Başlangıç Kontrolünde'];
 const GUN = 86_400_000;
-const roller = async (db: Pool, k: string): Promise<Rol[]> => (await db.query(`SELECT r.rol_adi, r.kademe, r.rol_sahibi_birim birim FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows;
+const roller = async (db: Pool, k: string): Promise<Rol[]> => (await db.query(`SELECT r.rol_adi, r.kademe, r.rol_sahibi_birim birim FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows;
 const ustYonetim = (r: Rol) => r.birim === 'Üst Yönetim' || r.kademe === 'Direktör' || r.rol_adi === 'Genel Müdür Yardımcısı' || r.rol_adi === 'CEO';
 /** YG-811, YG-364: firma adı yalnız Firma Yönetimi, Operasyon ve üst yönetime görünür. */
 export const firmaAdiGorur = (l: Rol[]) => l.some((r) => ['Strateji ve Paydaş İlişkileri Direktörlüğü', 'Operasyon Müdürlüğü'].includes(r.birim) || ustYonetim(r) || r.rol_adi === 'Strateji ve Paydaş İlişkileri Direktörü');

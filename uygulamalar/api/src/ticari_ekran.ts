@@ -6,6 +6,7 @@ import { ESIK, maliKapanis, yonetimEkleri } from './yonetim_ek.js';
 import { yonetimRaporu } from './yonetim_raporu.js';
 import { R2 } from './para.js';
 import { istanbulAy, istanbulYil } from './yat.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 const GORUR = ['Ticari İşler Direktörü', 'Genel Müdür Yardımcısı', 'CEO'];
 const R1 = (x: number) => Math.round(x * 10) / 10;
@@ -63,7 +64,7 @@ export async function ticariKapanis(db: Pool, donem: string) {
 export function ticariEkranYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const gorur = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, GORUR])).rowCount);
+  const gorur = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, GORUR])).rowCount);
   const donemAl = (q: unknown) => { const d = (q as { donem?: string })?.donem; const n = new Date(); return d && /^\d{4}-(0[1-9]|1[0-2])$/.test(d) ? d : new Date(Date.UTC(istanbulYil(n), istanbulAy(n) - 1, 1)).toISOString().slice(0, 7); };
   s.get('/ticari/butce-birim', oturumlu, async (i, y) => { // CEO 11.12.2026: bütçe tablosunda birime tıklayınca ayrıntı
     if (!(await gorur(i.oturum!.kullanici))) return yok(y);

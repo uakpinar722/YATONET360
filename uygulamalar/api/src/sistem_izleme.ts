@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool } from 'pg';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 const BT = ['Bilgi İşlem Uzmanı', 'Ticari İşler Direktörü', 'CEO', 'Genel Müdür Yardımcısı'];
 /** YG-778: kritik iş akışları; istek yolu önekine göre. */
@@ -54,7 +55,7 @@ export function sistemIzlemeYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   s.get('/sistem-izleme', oturumlu, async (i, y) => {
-    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [i.oturum!.kullanici, BT])).rowCount) return yok(y);
+    if (!(await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [i.oturum!.kullanici, BT])).rowCount) return yok(y);
     return sistemIzleme(b.db);
   });
 }

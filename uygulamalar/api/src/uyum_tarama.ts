@@ -6,6 +6,7 @@ import { rolId } from './ihbar.js';
 import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID, istanbulYil, istanbulAy } from './yat.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 const HUD = 'Hukuk, Risk ve Uyum Direktörü';
 const TARAMA = 'Resmî Gazete Taraması'; const GOZDEN = 'Uyum Kuralı Gözden Geçirme'; const MATRIS = 'Uyum Matrisi Gözden Geçirme';
@@ -47,7 +48,7 @@ export async function uyumTaramaGorevi(db: Pool, simdi = new Date()): Promise<nu
 export function uyumTaramaYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const hudMu = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[]) LIMIT 1`, [k, [HUD, 'Hukuk ve Uyum Uzmanı']])).rowCount); // YG-1695: Uzman da taramayı yürütür
+  const hudMu = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[]) LIMIT 1`, [k, [HUD, 'Hukuk ve Uyum Uzmanı']])).rowCount); // YG-1695: Uzman da taramayı yürütür
 
   s.get('/resmi-gazete', oturumlu, async (i, y) => {
     if (!(await hudMu(i.oturum!.kullanici))) return yok(y);

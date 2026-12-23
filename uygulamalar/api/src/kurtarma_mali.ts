@@ -4,6 +4,7 @@ import { dosyaErisimi } from './dosya.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
 import { R2 } from './para.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 const TICARI = 'Muhasebe ve Finans Uzmanı';
 const MFM = 'Muhasebe ve Finans Uzmanı';
@@ -16,7 +17,7 @@ const KURTARMA_BEDEL = ['Kurtarma', 'Çekme / Refakat', 'Dalgıçlık'];
 export function kurtarmaMaliYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const rolVar = async (k: string, rol: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2`, [k, rol])).rowCount);
+  const rolVar = async (k: string, rol: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2`, [k, rol])).rowCount);
   // Sağlayıcıya ödenen tutar firma ve müşteri kullanıcılarına gösterilmez.
   const lgmMi = async (k: string) => !(await b.db.query(`SELECT 1 FROM kurulus_kullanici WHERE kullanici_ref = $1 UNION ALL SELECT 1 FROM dosya_tarafi WHERE kullanici_ref = $1 LIMIT 1`, [k])).rowCount;
 

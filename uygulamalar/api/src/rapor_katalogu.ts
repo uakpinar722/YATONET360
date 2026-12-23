@@ -8,6 +8,7 @@ import { UUID } from './yat.js';
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 /** CEO 15.12.2026: rapor kaynaklarında teknik tablo adı yerine veri sözlüğündeki varlık adı (veri/sozluk_sema_eslemesi.tsv). */
 let TABLO_ADLARI: Record<string, string> | null = null;
@@ -65,7 +66,7 @@ export async function raporKatalogIsle(db: Pool): Promise<number> {
 export function raporKataloguYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const rolde = async (k: string, l: string[]) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, l])).rowCount);
+  const rolde = async (k: string, l: string[]) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, l])).rowCount);
 
   s.get('/rapor-katalogu', oturumlu, async (i, y) => {
     const o = i.oturum!; if (!(await rolde(o.kullanici, GORUR))) return yok(y);

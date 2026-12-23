@@ -4,6 +4,7 @@ import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { R2 } from './para.js';
 import { istanbulBugun, istanbulYil, istanbulAy } from './yat.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 const MALI = ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Muhasebe ve Finans Uzmanı'];
@@ -117,7 +118,7 @@ export async function yonetimDegerlendirmesi(db: Db, bas: string, son: string) {
 export function yonetimTakipYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const rolde = async (k: string, l: string[]) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, l])).rowCount);
+  const rolde = async (k: string, l: string[]) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, l])).rowCount);
   const donemAl = (q: unknown) => { const d = (q as { donem?: string })?.donem; const n = new Date(); return d && /^\d{4}-(0[1-9]|1[0-2])$/.test(d) ? d : new Date(Date.UTC(istanbulYil(n), istanbulAy(n) - 1, 1)).toISOString().slice(0, 7); }; // DNT-97: önceki ay İstanbul takvimiyle
   s.get('/on-muhasebe/kdv-ozeti', oturumlu, async (i, y) => ((await rolde(i.oturum!.kullanici, MALI)) ? kdvOzeti(b.db, donemAl(i.query)) : yok(y)));
   s.get('/on-muhasebe/butce-gerceklesme', oturumlu, async (i, y) => {
@@ -126,7 +127,7 @@ export function yonetimTakipYollari(s: FastifyInstance, b: Baglam) {
   });
   s.get('/gozden-gecirmeler', oturumlu, async (i, y) => {
     const o = i.oturum!; if (o.grup !== 'LGM İç Rolü') return yok(y);
-    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND (r.kademe IN ('Müdür', 'Direktör') OR r.rol_sahibi_birim = 'Üst Yönetim' OR r.rol_adi IN ('Genel Müdür Yardımcısı', 'CEO')) LIMIT 1`, [o.kullanici])).rowCount) return yok(y);
+    if (!(await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND (r.kademe IN ('Müdür', 'Direktör') OR r.rol_sahibi_birim = 'Üst Yönetim' OR r.rol_adi IN ('Genel Müdür Yardımcısı', 'CEO')) LIMIT 1`, [o.kullanici])).rowCount) return yok(y);
     return gozdenGecirmeler(b.db, o.kullanici);
   });
   s.get('/yonetim-degerlendirmesi', oturumlu, async (i, y) => {

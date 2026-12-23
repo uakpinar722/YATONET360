@@ -4,6 +4,7 @@ import { izYaz } from './denetim.js';
 import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 const YETKILI = ['Bilgi İşlem Uzmanı', 'Ticari İşler Direktörü'];
@@ -54,7 +55,7 @@ export async function uzlastir(db: Db, g: { entegrasyon: string; donem: string; 
 export function entegrasyonUzlastirmaYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const yetkili = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, YETKILI])).rowCount);
+  const yetkili = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, YETKILI])).rowCount);
   s.get('/entegrasyon/karantina', oturumlu, async (i, y) => ((await yetkili(i.oturum!.kullanici)) ? (await b.db.query(`SELECT k.kimlik, e.ad, k.dis_kimlik, k.beklenen_sonuc, k.hata, k.olusturma_zamani FROM entegrasyon_kaydi k JOIN entegrasyon_tanimi e ON e.kimlik = k.entegrasyon_ref WHERE k.durum = 'Karantina' ORDER BY k.olusturma_zamani`)).rows : yok(y)));
   // YG-1308: yetkili yeniden deneme talebi kaydedilir; kayıt karantinada ve donmuş kalır, sonuç gelince entegrasyonSonucu yeni kayıt açar.
   s.post('/entegrasyon/kayit/:id/yeniden-dene', oturumlu, async (i, y) => {

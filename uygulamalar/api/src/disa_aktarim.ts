@@ -7,6 +7,7 @@ import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { onayMakami } from './makam.js';
 import { UUID } from './yat.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 const TUR = 'Toplu Dışa Aktarma Onayı';
@@ -35,7 +36,7 @@ export const csvUstBilgi = (rapor: string, filtre: string) => [`Rapor;${csv(rapo
 export function disaAktarimYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const roller = async (k: string) => (await b.db.query(`SELECT r.kimlik, r.rol_adi, r.kademe FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.kullanici_gruplari = 'LGM İç Rolü'`, [k])).rows as { kimlik: string; rol_adi: string; kademe: string }[];
+  const roller = async (k: string) => (await b.db.query(`SELECT r.kimlik, r.rol_adi, r.kademe FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.kullanici_gruplari = 'LGM İç Rolü'`, [k])).rows as { kimlik: string; rol_adi: string; kademe: string }[];
   const setler = (r: { rol_adi: string; kademe: string }[]) => r.some((x) => KADEME.includes(x.kademe)) ? Object.entries(SETLER).filter(([, v]) => !v.roller || r.some((x) => v.roller!.includes(x.rol_adi))).map(([ad, v]) => ({ ad, alanlar: v.alanlar, hassas: v.hassas })) : [];
   const say = async (db: Db, st: Set_) => Number((await db.query(`SELECT count(*) n FROM (${st.sql('1')}) z`)).rows[0].n);
 

@@ -13,6 +13,7 @@ import { altNumara, sayac, teklifSayaciBaslat } from './sure.js';
 import { yururlukSurumu } from './teklif.js';
 import { UUID } from './yat.js';
 import { kartelaKalemiEkleRapor } from './teklif_arayuz.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 const SAAT: Record<string, string> = { Kritik: 'rapor_sure_saat_kritik', Yüksek: 'rapor_sure_saat_yuksek', Normal: 'rapor_sure_saat_normal', Planlı: 'rapor_sure_saat_planli' };
@@ -210,7 +211,7 @@ export function raporYollari(s: FastifyInstance, b: Baglam) {
   s.post('/dosya/:id/kart-onerisi', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { ana?: string; alt?: string; tali?: string; islem?: string; birim?: string; maliyet?: number; gerekce?: string; kuyruk?: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
-    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2)`, [o.kullanici, ['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)']])).rowCount) return y.code(403).send({ hata: 'Kart önerisini Teknik Uzman hazırlar.' });
+    if (!(await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2)`, [o.kullanici, ['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)']])).rowCount) return y.code(403).send({ hata: 'Kart önerisini Teknik Uzman hazırlar.' });
     if (!g.ana?.trim() || !g.alt?.trim() || !g.tali?.trim() || !g.islem?.trim() || !g.birim?.trim() || !(Number(g.maliyet) > 0) || !g.gerekce?.trim()) return y.code(400).send({ hata: 'Branş, işlem, birim, pozitif maliyet ve gerekçeyi yazmanızı rica ederiz.' }); // YG-859
     // YG-857: yeni kalem LGM-2026-013 listesindeki bir tali branşa bağlanır; kod o tali koddan üretilir.
     if (!(await b.db.query(`SELECT 1 FROM kartela_kalemi WHERE ana_brans = $1 AND alt_brans = $2 AND tali_brans = $3 LIMIT 1`, [g.ana.trim(), g.alt.trim(), g.tali.trim()])).rowCount) return y.code(400).send({ hata: 'Ana, alt ve tali branşı kartelada tanımlı branş listesinden seçiniz; kalem kodu tali branş koduna bağlanır.' });
@@ -226,7 +227,7 @@ export function raporYollari(s: FastifyInstance, b: Baglam) {
 
   // YG-662: katalog geliştirme kuyruğu. Ticari İşler Direktörü ve teknik yönetim tüm kuyruğu, dosya ekibi kendi dosyasının kalemlerini görür.
   const KUYRUK_ROLLER = ['Ticari İşler Direktörü', 'Teknik Müdür'];
-  const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2)`, [k, r])).rowCount);
+  const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2)`, [k, r])).rowCount);
   const KUYRUK_SQL = `SELECT q.kimlik, q.dosya_ref, d.dosya_no, q.aciklama, q.birim, q.durum, q.kartela_kodu, q.karar_gerekcesi, q.olusturma_zamani, o.islem oneri_islem FROM katalog_gelistirme_kaydi q JOIN dosya d ON d.kimlik = q.dosya_ref LEFT JOIN kart_onerisi o ON o.kimlik = q.kart_onerisi_ref`;
   s.get('/katalog-gelistirme', oturumlu, async (i, y) => {
     const o = i.oturum!; const { durum } = i.query as { durum?: string };

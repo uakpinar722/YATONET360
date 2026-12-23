@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { Pool } from 'pg';
 import type { Baglam } from './kimlik.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 /** AK-1a: hassas alanlar alan_erisim_kurali tablosunda; her API yanıtı çıkışta buradan geçer, gizlenen alan rapor veya aramada da açılmaz. */
 export interface AlanKurali { alan: string; davranis: 'Gizle' | 'Maskele'; yasak_gruplar: string[]; yalniz_roller: string[]; kapsam?: 'Genel' | 'Dosya'; dosya_ekibine_acik?: boolean }
@@ -42,7 +43,7 @@ export function alanSuz(d: unknown, m: Map<string, AlanKurali>, b: Baglami, deri
 export function alanYollari(s: FastifyInstance, b: Baglam) {
   s.addHook('preSerialization', async (i, _y, g) => {
     const o = i.oturum; if (!o || g === null || typeof g !== 'object') return g;
-    const roller = (await b.db.query(`SELECT x.rol_adi FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [o.kullanici])).rows.map((r) => r.rol_adi as string);
+    const roller = (await b.db.query(`SELECT x.rol_adi FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [o.kullanici])).rows.map((r) => r.rol_adi as string);
     const d = i.url.match(/^\/api\/dosya\/([0-9a-f-]{36})(?:[/?]|$)/)?.[1];
     const ekip = d && o.grup === 'LGM İç Rolü' ? Boolean((await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND bitis_zamani IS NULL UNION ALL SELECT 1 FROM dosya WHERE kimlik = $1 AND $2 IN (dosya_sorumlusu_ref, yedek_sorumlu_ref, ticari_sorumlu_ref) LIMIT 1`, [d, o.kullanici])).rowCount) : null;
     return alanSuz(g, await kurallar(b.db), { grup: o.grup, roller, ekip });

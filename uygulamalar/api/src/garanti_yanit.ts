@@ -16,6 +16,7 @@ import { gunAy, tutar, type Dil } from './metin.js';
 import type { BelgeTanim, Bolum, Hucre } from './pdf.js';
 import { UUID } from './yat.js';
 import { SIMDI, esit, garantiSikayetKayitGuncelle, garantiSikayetGuncelleYanitZamani } from './saha_arayuz.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 const KOK = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
@@ -109,7 +110,7 @@ export async function garantiYanitTanim(db: Db, id: string): Promise<{ dosyaAdi:
 export function garantiYanitYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2) LIMIT 1`, [k, r])).rowCount);
+  const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2) LIMIT 1`, [k, r])).rowCount);
   const kayit = async (id: string, k: string) => { if (!UUID.test(id)) return null; const g = (await b.db.query(`SELECT g.*, d.dosya_no, d.dosya_sorumlusu_ref FROM garanti_sikayet g JOIN dosya d ON d.kimlik = g.dosya_ref WHERE g.kimlik = $1`, [id])).rows[0]; return g && ((await dosyaErisimi(b.db, k, g.dosya_ref)) || (await rolVar(k, [HAZIRLAYAN, ONAYCI, SKGD]))) ? g : null; }; // şikâyet yönetimi müşteri ilişkileri birimindedir
   const hazirlayabilir = async (g: Record<string, any>, k: string) => g.dosya_sorumlusu_ref === k || await rolVar(k, [HAZIRLAYAN]);
   /** İtirazı ilk kararı vermeyen üst kademe inceler: ilk karar Teknik Müdürden değilse Teknik Müdür, değilse Genel Müdür Yardımcısı. */

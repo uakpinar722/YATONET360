@@ -7,6 +7,7 @@ import { kartAc, kartKapat, kartlariKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
 import { SIMDI, esit, icDenetimOrneklemiKayitGuncelle } from './yonetim_arayuz.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 const ID = 'Risk Uzmanı'; const IDM = 'Risk Uzmanı';
 export const KANIT_TURLERI = ['Belge', 'Kayıt', 'Gözlem', 'Ölçüm', 'Yetkili Görüşme']; // Cilt II §8.12
@@ -26,7 +27,7 @@ export async function ucAylikMaliKontrol(db: Pool, simdi = new Date()): Promise<
 export function icDenetciYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const rolde = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
+  const rolde = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
   const denetimim = async (k: string, id: string) => UUID.test(id) ? (await b.db.query(`SELECT * FROM ic_denetim WHERE kimlik = $1 AND denetci_ref = $2 AND durum = 'Açık'`, [id, k])).rows[0] : undefined;
 
   s.get('/ic-denetim/:id/kanitlar', oturumlu, async (i, y) => {

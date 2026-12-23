@@ -5,6 +5,7 @@ import type { Baglam } from './kimlik.js';
 import { izYaz } from './denetim.js';
 import { tutar } from './metin.js';
 import { sigortaKaydiGuncelle } from './dosya_arayuz.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 export const KURUMSAL_EPOSTA = 'Sözleşmede Tanımlı Kurumsal E-posta';
@@ -48,7 +49,7 @@ export async function onayYetkilileri(db: Db, dosya: string): Promise<{ ad: stri
 
 export function sigortaEk2Yollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
-  const yetkili = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[]) LIMIT 1`, [k, SAHIP])).rowCount);
+  const yetkili = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[]) LIMIT 1`, [k, SAHIP])).rowCount);
 
   s.get('/dosya/:id/sigorta-onay-yetkilileri', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };

@@ -26,6 +26,7 @@ import { kokNedenAnaliziKayitEkle } from './kalite_arayuz.js';
 import { hakedisMahsubuKayitEkle } from './odeme_arayuz.js';
 import { gonderimGuncelleDurum } from './bildirim_arayuz.js';
 import { talepKopyala } from './ihbar_arayuz.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 const ONEM_ONCELIK: Record<string, string> = { Kritik: 'Kritik', Yüksek: 'Yüksek', Orta: 'Normal', Düşük: 'Planlı', Gözlem: 'Planlı' };
 const BAGLAMSIZ = /^(sağ|sol|ön|arka|sancak|iskele|baş|kıç|üst|alt)(\s+taraf(ı|ta)?)?$/i;
@@ -206,7 +207,7 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
   // YK-1: aynı denetim keşif listesindeki "Planı Onayla" düğmesinin gösterilmesinde kullanılır.
   const planOnayEngeli = async (k: { dosya_ref: string; olusturan_ref: string | null }, kullanici: string): Promise<string | null> => {
     const ty = (await b.db.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Teknik Müdür' AND bitis_zamani IS NULL LIMIT 1`, [k.dosya_ref])).rows[0]?.kullanici_ref;
-    const rolde = Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Teknik Müdür'`, [kullanici])).rowCount);
+    const rolde = Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Teknik Müdür'`, [kullanici])).rowCount);
     if (ty ? ty !== kullanici : !rolde) return 'Keşif planını dosyanın Teknik Müdürü onaylar.';
     if (k.olusturan_ref === kullanici) return 'Planın, hazırlayan dışında bir yetkili tarafından onaylanmasını rica ederiz.';
     return null;
@@ -484,7 +485,7 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
     const d = await getir(id, o.kullanici);
     if (!d) return yok(y);
     const q = (t: string) => b.db.query(t, [id]).then((r) => r.rows);
-    const ustKademe = Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND (x.kademe = 'Direktör' OR x.rol_adi IN ('CEO', 'Genel Müdür Yardımcısı')) LIMIT 1`, [o.kullanici])).rowCount);
+    const ustKademe = Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND (x.kademe = 'Direktör' OR x.rol_adi IN ('CEO', 'Genel Müdür Yardımcısı')) LIMIT 1`, [o.kullanici])).rowCount);
     return {
       // YK-1: onaylar / tamamlar bayrakları kayıt uçlarının denetimiyle aynıdır; sorumlu ve hazırlayan kimliği ekrana gönderilmez.
       kesifler: await Promise.all((await b.db.query(`SELECT kimlik, amac_kapsam, durum, planlanan_baslangic, planlanan_bitis, cikis_durumu, supheli_malzeme, plan_onay_zamani, izinli_islemler, yapilan_islemler, dosya_ref, olusturan_ref, sorumlu_ref FROM kesif WHERE dosya_ref = $1 ORDER BY olusturma_zamani DESC`, [id])).rows.map(async ({ dosya_ref, olusturan_ref, sorumlu_ref, ...k }) => ({ ...k, onaylar: k.durum === 'Planlandı' && !k.plan_onay_zamani && !(await planOnayEngeli({ dosya_ref, olusturan_ref }, o.kullanici)), tamamlar: sorumlu_ref === o.kullanici }))),
@@ -736,7 +737,7 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id)) return yok(y);
     const k = (await b.db.query(`SELECT g.*, d.dosya_no, d.dosya_sorumlusu_ref FROM garanti_sikayet g JOIN dosya d ON d.kimlik = g.dosya_ref WHERE g.kimlik = $1`, [id])).rows[0];
     if (!k || k.karar !== 'Garanti') return yok(y);
-    const yetkili = (await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND rol IN ('Kalite Uzmanı', 'Yedek Kalite Uzmanı') AND bitis_zamani IS NULL UNION SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $2 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Kalite Uzmanı'`, [k.dosya_ref, o.kullanici])).rowCount;
+    const yetkili = (await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND rol IN ('Kalite Uzmanı', 'Yedek Kalite Uzmanı') AND bitis_zamani IS NULL UNION SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $2 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Kalite Uzmanı'`, [k.dosya_ref, o.kullanici])).rowCount;
     if (!yetkili) return y.code(403).send({ hata: 'Garanti yeniden doğrulamasını Kalite Uzmanı yapar.' });
     if (!['Doğrulandı', 'Doğrulanmadı'].includes(g.sonuc ?? '')) return y.code(400).send({ hata: 'Sonucu seçmenizi rica ederiz.' });
     if (g.sonuc === 'Doğrulanmadı' && !g.aciklama?.trim()) return y.code(400).send({ hata: 'Doğrulanmadı sonucunda açıklama zorunludur.' });

@@ -5,6 +5,7 @@ import { rolId } from './ihbar.js';
 import { kartAc } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Tanim = { kayitTuru: string; durum: string; isAnlami: string; girisKosulu: string; cikisKosulu: string; yetkiliRol: string; izinliGecisler: string[]; zorunluAciklama: boolean; sureDurur: boolean; otomatikBildirim: string | null; musteriAdi: string | null };
 /** YG-634: onaylı tanım sözlüğe işlenir; belgelerin uyarlanması öneren kişiye görev olur. */
@@ -35,7 +36,7 @@ export function durumSozluguYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   const icKullanici = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM kullanici_hesabi WHERE kimlik = $1 AND kullanici_grubu = 'LGM İç Rolü'`, [k])).rowCount);
-  const yetkili = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, ROLLER])).rowCount);
+  const yetkili = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, ROLLER])).rowCount);
 
   // Tüm LGM personeli okur; tanımsız durumlar ve aynı adın farklı anlamları ayrıca listelenir.
   s.get('/durum-sozlugu', oturumlu, async (i, y) => {
@@ -68,7 +69,7 @@ export function durumSozluguYollari(s: FastifyInstance, b: Baglam) {
     if (baska) return y.code(409).send({ hata: `"${g.durum}" durumu ${baska.kayit_turu} kaydında "${baska.is_anlami}" anlamıyla tanımlıdır; aynı ad farklı anlam taşıyamaz.` });
     // YG-634: değişiklik CEO onayıyla uygulanır; CEO'nun kendi kaydı doğrudan işlenir. Her iki yolda belgelerin uyarlanması görevi doğar.
     const t: Tanim = { kayitTuru: g.kayitTuru!, durum: g.durum!, isAnlami: g.isAnlami!.trim(), girisKosulu: g.girisKosulu!.trim(), cikisKosulu: g.cikisKosulu!.trim(), yetkiliRol: g.yetkiliRol!.trim(), izinliGecisler: gecis, zorunluAciklama: g.zorunluAciklama === true, sureDurur: g.sureDurur === true, otomatikBildirim: g.otomatikBildirim?.trim() || null, musteriAdi: g.musteriAdi?.trim() || null };
-    const ceo = (await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = 'CEO'`, [o.kullanici])).rowCount;
+    const ceo = (await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = 'CEO'`, [o.kullanici])).rowCount;
     if (!ceo) {
       const c = await b.db.connect();
       try {

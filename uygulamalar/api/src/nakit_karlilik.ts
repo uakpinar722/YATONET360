@@ -5,6 +5,7 @@ import { parametre } from './teklif.js';
 import { kapasiteAnalizi } from './kapasite.js';
 import { R2 } from './para.js';
 import { istanbulBugun } from './yat.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 const GORUR = ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Muhasebe ve Finans Uzmanı'];
@@ -75,10 +76,10 @@ export async function sigortaciKarlilik(db: Db, simdi = new Date()) {
 export function nakitKarlilikYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const gorur = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, GORUR])).rowCount);
+  const gorur = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, GORUR])).rowCount);
   s.get('/nakit-tahmini', oturumlu, async (i, y) => ((await gorur(i.oturum!.kullanici)) ? { haftalar: await nakitTahmini(b.db), karlilik: await sigortaciKarlilik(b.db), giderPlani: (await b.db.query(`SELECT kimlik, kalem, tutar_eur, tekrar, ayin_gunu, tarih::text, baslangic::text, bitis::text FROM nakit_gider_plani WHERE aktif ORDER BY kalem`)).rows } : yok(y)));
   // Genel gider planını (kira, ücret, vergi, abonelik gibi) Muhasebe ve Finans Uzmanı veya TİD girer; tutar EUR karşılığıdır.
-  const planci = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, ['Muhasebe ve Finans Uzmanı', 'Ticari İşler Direktörü']])).rowCount);
+  const planci = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, ['Muhasebe ve Finans Uzmanı', 'Ticari İşler Direktörü']])).rowCount);
   // YG-940: "ya olursa" analizi; kayıt değiştirmez. Tahsilat oranı %0–100, gecikme 0–180 gün, hacim ve gider değişimi %-90…+300.
   s.post('/ya-olursa', oturumlu, async (i, y) => {
     if (!(await gorur(i.oturum!.kullanici))) return yok(y);

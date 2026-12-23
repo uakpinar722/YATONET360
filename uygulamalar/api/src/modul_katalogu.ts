@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { kullaniciIzinleri } from './yetki.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 /**
  * YG-1349: YATONET 360 ekran ve modül kataloğu (Cilt VIII §2.8). Modüller ayrı menü girişi değil, mevcut sayfaların içindeki bölümlerdir;
@@ -47,7 +48,7 @@ export function modulKataloguYollari(s: FastifyInstance, b: Baglam) {
   s.get('/modul-katalogu', { preHandler: tamOturumGerekli(b) }, async (i, y) => {
     const o = i.oturum!;
     if (o.grup !== 'LGM İç Rolü') return y.code(403).send({ hata: 'Modül kataloğu LGM iç rolleri içindir.' });
-    const roller = (await b.db.query(`SELECT DISTINCT x.rol_adi FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [o.kullanici])).rows.map((r) => r.rol_adi as string);
+    const roller = (await b.db.query(`SELECT DISTINCT x.rol_adi FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [o.kullanici])).rows.map((r) => r.rol_adi as string);
     return { moduller: kullaniciKatalogu(roller, await kullaniciIzinleri(b.db, o.kullanici)) };
   });
 }

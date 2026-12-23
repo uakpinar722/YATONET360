@@ -7,6 +7,7 @@ import { rolId } from './ihbar.js';
 import { kartAc } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { BUGUN, tarafGuncelle } from './yat_arayuz.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 /**
  * YG-1294: otomatik yaptırım taraması. Liste Hukuk, Risk ve Uyum Direktörünce yüklenir (sistem liste içeriği üretmez); müşteri ana kayıtları listeye karşı
@@ -57,7 +58,7 @@ export async function yaptirimTaramaIsle(db: Pool, limit = 500): Promise<number>
 
 export function yaptirimYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
-  const hud = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2 LIMIT 1`, [k, HUD])).rowCount);
+  const hud = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2 LIMIT 1`, [k, HUD])).rowCount);
   const yok = { hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' };
 
   /** Liste yükleme: başlık satırında Ad (veya Name) sütunu; isteğe bağlı Ülke. Yükleme sonrası tüm aktif kayıtlar taranır. */

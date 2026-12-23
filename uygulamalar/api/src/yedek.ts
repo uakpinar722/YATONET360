@@ -17,6 +17,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { olayKaydiKayitEkle } from './guvenlik_arayuz.js';
 import { sayiGirdi, istanbulBugun, istanbulYil, istanbulAy } from './yat.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 export interface YedekAyari { veritabani: string; superParola: string; anahtar: string; klasor: string; ikinciKlasor?: string; depoKok?: string; port?: number; nesneDepo?: import('./nesne_depo.js').NesneDepo | null }
 const anahtarAl = (a: string) => createHash('sha256').update(`${a}:yedek`).digest();
@@ -195,7 +196,7 @@ export async function geriYuklemeTestiKaydet(db: Pool, g: GeriYuklemeTesti, kim:
 
 export function yedekYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
-  const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
+  const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
   s.get('/yedekler', oturumlu, async (i, y) => {
     if (!(await rolVar(i.oturum!.kullanici, [SY, BIM]))) return y.code(403).send({ hata: 'Yedek kayıtlarını Bilgi İşlem Uzmanı görür.' });
     return { yedekler: (await b.db.query(`SELECT y.kimlik, y.tur, y.baslangic, y.bitis, y.boyut, y.tablo_sayisi, y.satir_sayisi, y.belge_sayisi, y.ikinci_konum, y.durum, y.hata, ol.olay_no FROM yedek_kaydi y LEFT JOIN olay_kaydi ol ON ol.kimlik = y.olay_ref ORDER BY y.baslangic DESC LIMIT 60`)).rows, testler: (await b.db.query(`SELECT tur, kurtarma_dakika, veri_kaybi_dakika, sonuc, kabul, zaman FROM geri_yukleme_testi ORDER BY zaman DESC LIMIT 12`)).rows };

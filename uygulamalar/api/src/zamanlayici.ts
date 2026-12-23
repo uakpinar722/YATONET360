@@ -12,6 +12,7 @@ import { kartAc } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { hesapGuncelle, oturumlariSonlandir } from './kimlik_arayuz.js';
 import { SIMDI, esit, gonderimKayitGuncelle } from './bildirim_arayuz.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 /** Gecikme eşiği: son başarılı bitişten bu yana periyodun üç katı geçtiyse iş gecikmiş sayılır. */
 const GECIKME_KAT = 3;
@@ -156,7 +157,7 @@ export function zamanlayiciYollari(s: FastifyInstance, b: Baglam) {
     return { tamam: true };
   });
   // YG-536: türe göre eşikleri süreç sahibi yönetim tanımlar; değişiklik gerekçeyle izlenir.
-  const yonetim = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi IN ('CEO', 'Genel Müdür Yardımcısı', 'Operasyon Müdürü')`, [k])).rowCount);
+  const yonetim = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi IN ('CEO', 'Genel Müdür Yardımcısı', 'Operasyon Müdürü')`, [k])).rowCount);
   s.get('/gorev-esigi', oturumlu, async (i, y) => {
     if (!(await yonetim(i.oturum!.kullanici))) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
     // CEO 15.12.2026: tür listeden seçilir; liste koddaki onay/görev kartı türleri (veri/sablon/gorev_turleri.json) ve sistemde açılmış kart türleridir.
@@ -200,7 +201,7 @@ export function zamanlayiciYollari(s: FastifyInstance, b: Baglam) {
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Hizmet Hesabı Envanteri', nesneTuru: 'Hizmet Hesabı', nesneKimligi: g.hesap, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });
-  const bi = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[])`, [k, BI])).rowCount);
+  const bi = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[])`, [k, BI])).rowCount);
   // YG-1309: başarısız gönderimler görünür kuyrukta; dosyası, kök nedeni ve önceki yeniden çalıştırmalarıyla.
   s.get('/gonderim/basarisiz', oturumlu, async (i, y) => {
     if (!(await bi(i.oturum!.kullanici))) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
@@ -242,14 +243,14 @@ export function zamanlayiciYollari(s: FastifyInstance, b: Baglam) {
     } finally { c.release(); }
   });
   s.get('/zamanlanmis-isler', oturumlu, async (i, y) => {
-    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi IN ('Bilgi İşlem Uzmanı')`, [i.oturum!.kullanici])).rowCount) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
+    if (!(await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi IN ('Bilgi İşlem Uzmanı')`, [i.oturum!.kullanici])).rowCount) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
     return (await b.db.query(`SELECT ad, etki, periyot_sn, son_baslangic, son_bitis, son_sure_ms, son_hata, hata_sayisi, cakisma_sayisi, son_cakisma,
         (son_bitis IS NULL OR son_bitis < now() - make_interval(secs => periyot_sn * $1)) AND son_baslangic < now() - make_interval(secs => periyot_sn * $1) gecikti
       FROM zamanlanmis_is_durumu ORDER BY ad`, [GECIKME_KAT])).rows;
   });
   // YG-1354: son arka plan işleri (sürenler önce).
   s.get('/arka-plan-isleri', oturumlu, async (i, y) => {
-    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi IN ('Bilgi İşlem Uzmanı')`, [i.oturum!.kullanici])).rowCount) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
+    if (!(await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi IN ('Bilgi İşlem Uzmanı')`, [i.oturum!.kullanici])).rowCount) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
     return (await b.db.query(`SELECT a.kimlik, a.tur, a.kaynak, h.ad_soyad baslatan, a.baslangic, a.bitis, a.deneme, a.sonuc, a.etkilenen_kayit, a.hata, a.iliski_kimligi FROM arka_plan_isi a LEFT JOIN kullanici_hesabi h ON h.kimlik = a.baslatan_ref ORDER BY a.sonuc <> 'Sürüyor', a.baslangic DESC LIMIT 100`)).rows;
   });
 }

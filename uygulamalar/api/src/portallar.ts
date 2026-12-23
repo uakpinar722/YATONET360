@@ -15,6 +15,7 @@ import { hesapGuncelle } from './kimlik_arayuz.js';
 import { esit, tedarikciFaturasiKayitEkle } from './odeme_arayuz.js';
 import { tedarikSiparisiKayitGuncelle } from './tedarik_arayuz.js';
 import { teslimKaydiKayitGuncelle } from './teslim_arayuz.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 const TALEP = ['Saha Girişi', 'Çalışma İzni', 'Çekek Randevusu', 'Kalış Uzatma'];
@@ -42,8 +43,8 @@ belgeBagiKaydet('Kuruluş', async (db, k, id, amac) => {
   if ((await db.query(`SELECT 1 FROM kurulus_kullanici WHERE kullanici_ref = $1 AND kurulus_ref = $2`, [k, id])).rowCount) return 'tamam';
   if (!(await db.query(`SELECT 1 FROM kurulus WHERE kimlik = $1`, [id])).rowCount) return 'yok';
   // BLG-1: imzalı sözleşme ve firma belgelerini firma sicili yetkisi olan LGM personeli de yükler ve görür; GMY de yükler ve görür (CEO 09.12.2026).
-  void amac; if ((await db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Genel Müdür Yardımcısı' LIMIT 1`, [k])).rowCount) return 'tamam';
-  if ((await db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi IN ('Paydaş Yönetimi Uzmanı', 'Hukuk, Risk ve Uyum Direktörü') LIMIT 1`, [k])).rowCount) return 'tamam'; // firma sözleşmesini açabilen / gören roller
+  void amac; if ((await db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Genel Müdür Yardımcısı' LIMIT 1`, [k])).rowCount) return 'tamam';
+  if ((await db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi IN ('Paydaş Yönetimi Uzmanı', 'Hukuk, Risk ve Uyum Direktörü') LIMIT 1`, [k])).rowCount) return 'tamam'; // firma sözleşmesini açabilen / gören roller
   return (await (await import('./yetki.js')).kullaniciIzinleri(db as import('pg').Pool, k)).includes('firma.kayit') ? 'tamam' : 'yetkisiz';
 });
 
@@ -73,7 +74,7 @@ export function tesisTedarikciYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   const islem = async <T>(f: (c: PoolClient) => Promise<T>) => { const c = await b.db.connect(); try { await c.query('BEGIN'); const r = await f(c); await c.query('COMMIT'); return r; } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); } };
-  const rolBak = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2) LIMIT 1`, [k, r])).rowCount);
+  const rolBak = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2) LIMIT 1`, [k, r])).rowCount);
 
   // YG-1447: tesis işlemini Dosya Sorumlusu açar. İlk talepte BLD-23 teslim ve taşıma kısıtı tesise gider.
   s.post('/dosya/:id/tesis-talebi', oturumlu, async (i, y) => {

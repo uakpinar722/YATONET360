@@ -5,6 +5,7 @@ import { onayMakami, rolSahipleri } from './makam.js';
 import { UUID } from './yat.js';
 import { SIMDI, esit, personelZimmetKayitEkle, personelZimmetKayitGuncelle } from './varlik_arayuz.js';
 import { ceoGirisEngeli, ceoMu } from './ceo_kurali.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 const TARIH = /^\d{4}-\d{2}-\d{2}$/;
 const ZIMMET_ROL = ['İdari İşler Uzmanı', 'İnsan Kaynakları Uzmanı'];
@@ -12,7 +13,7 @@ const ZIMMET_ROL = ['İdari İşler Uzmanı', 'İnsan Kaynakları Uzmanı'];
 export function personelEkYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
+  const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
   const amirMi = async (amir: string, personel: string) => {
     const r = (await b.db.query(`SELECT rol_ref FROM rol_atamasi WHERE kullanici_ref = $1 AND atama_durumu = 'Aktif' LIMIT 1`, [personel])).rows[0]?.rol_ref as string | undefined;
     return r ? (await rolSahipleri(b.db, await onayMakami(b.db, r))).includes(amir) : false;

@@ -5,6 +5,7 @@ import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 /**
  * Yapay Zekâ Öneri Kaydı (Alan Sözlüğü yz_oneri_kaydi; Cilt VIII ¶328). Yapay zekâ yalnız öneri üretir; her öneri bu kayda düşer ve insan kararı olmadan kullanılmaz.
@@ -175,7 +176,7 @@ export function yapayZekaYollari(s: FastifyInstance, b: Baglam) {
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   const oneri = async (id: string) => (UUID.test(id) ? (await b.db.query(`SELECT * FROM yz_oneri_kaydi WHERE kimlik = $1 AND imha_zamani IS NULL`, [id])).rows[0] : undefined);
   /** Rapor taslağında karar ve düzeltme dosyanın Teknik Uzmanınındır; diğer önerilerde dosyaya erişen LGM personeli. */
-  const opBirimi = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_sahibi_birim = 'Operasyon Müdürlüğü' LIMIT 1`, [k])).rowCount);
+  const opBirimi = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_sahibi_birim = 'Operasyon Müdürlüğü' LIMIT 1`, [k])).rowCount);
   const yetkili = async (o: { kullanici: string; grup: string }, x: { dosya_ref: string | null; oneri_konusu: string }) => {
     if (o.grup !== 'LGM İç Rolü') return false;
     if (!x.dosya_ref) return x.oneri_konusu === MUKERRER && (await opBirimi(o.kullanici)); // YG-1106: ihbar aşamasında dosya yoktur; karar Operasyon Müdürlüğündedir
@@ -262,7 +263,7 @@ export function yapayZekaYollari(s: FastifyInstance, b: Baglam) {
     if (o.grup !== 'LGM İç Rolü' || !UUID.test(id)) return yok(y);
     const t = (await b.db.query(`SELECT t.kimlik, t.talep_no, t.yat_ref, t.ihtiyac_tanimi, t.yat_mevcut_konumu, t.bildirim_alinma_zamani, t.talep_sahibi_telefon, y.yat_adi FROM talep t JOIN yat y ON y.kimlik = t.yat_ref WHERE t.kimlik = $1`, [id])).rows[0];
     if (!t) return yok(y);
-    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_sahibi_birim = 'Operasyon Müdürlüğü' LIMIT 1`, [o.kullanici])).rowCount) return yok(y);
+    if (!(await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_sahibi_birim = 'Operasyon Müdürlüğü' LIMIT 1`, [o.kullanici])).rowCount) return yok(y);
     const ad = (await b.db.query(`SELECT x.talep_no, x.ihtiyac_tanimi, x.yat_mevcut_konumu, x.bildirim_alinma_zamani, z.yat_adi FROM talep x JOIN yat z ON z.kimlik = x.yat_ref WHERE x.kimlik <> $1 AND x.bildirim_alinma_zamani > $2::timestamptz - interval '60 days'
         AND (x.yat_ref = $3 OR tr_norm(z.yat_adi) = tr_norm($4) OR (x.talep_sahibi_telefon IS NOT NULL AND right(regexp_replace(x.talep_sahibi_telefon, '\\D', '', 'g'), 10) = right(regexp_replace(coalesce($5, ''), '\\D', '', 'g'), 10)) OR tr_norm(coalesce(x.yat_mevcut_konumu, '')) = tr_norm(coalesce($6, '-')))
         ORDER BY x.bildirim_alinma_zamani DESC LIMIT 30`, [id, t.bildirim_alinma_zamani, t.yat_ref, t.yat_adi, t.talep_sahibi_telefon, t.yat_mevcut_konumu])).rows;
@@ -289,7 +290,7 @@ export function yapayZekaYollari(s: FastifyInstance, b: Baglam) {
     return x ? { kimlik: x } : bagliDegil(y);
   });
   // YG-1108: eğitim için kurgusal senaryo; İnsan Kaynakları Uzmanı ister, kabul edilen öneri pasif senaryo taslağı olarak eklenir.
-  const ikMuduru = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'İnsan Kaynakları Uzmanı' LIMIT 1`, [k])).rowCount);
+  const ikMuduru = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'İnsan Kaynakları Uzmanı' LIMIT 1`, [k])).rowCount);
   s.post('/egitim/yz/senaryo', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { konu?: string; rol?: string };
     if (o.grup !== 'LGM İç Rolü' || !(await ikMuduru(o.kullanici))) return yok(y);

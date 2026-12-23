@@ -5,6 +5,7 @@ import { kartAc } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 const HAZIRLAR = ['Bilgi İşlem Uzmanı']; const GORUR = [...HAZIRLAR, 'Ticari İşler Direktörü', 'CEO'];
 const TUR = 'Toplu Veri Düzeltme Onayı';
@@ -22,7 +23,7 @@ kapanisKaydet(TUR, async (c, k, karar) => {
 export function topluDuzeltmeYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
+  const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
   const kayit = async (id: string) => (await b.db.query(`SELECT * FROM toplu_duzeltme WHERE kimlik = $1`, [id])).rows[0];
 
   s.get('/toplu-duzeltme', oturumlu, async (i, y) => ((await rolVar(i.oturum!.kullanici, GORUR)) ? { hazirlar: await rolVar(i.oturum!.kullanici, HAZIRLAR), kayitlar: (await b.db.query(`SELECT kimlik, kapsam, veri_kumesi, beklenen_kayit, gerceklesen_kayit, durum, betik_surumu, olusturma_zamani FROM toplu_duzeltme ORDER BY olusturma_zamani DESC LIMIT 50`)).rows } : yok(y)));

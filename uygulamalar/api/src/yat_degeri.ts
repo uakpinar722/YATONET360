@@ -11,6 +11,7 @@ import { metinGetir } from './metin.js';
 import { ek2Engeli, KURUMSAL_EPOSTA } from './sigorta_ek2.js';
 import { sigortaAdresiBekleniyor, sigortayaHazirla } from './sigorta_gonderim.js';
 import { SIMDI, dosyaAlanYaz } from './dosya_arayuz.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 export const GORUS_ROLLERI = ['Operasyon Müdürü', 'Teknik Müdür'];
@@ -97,7 +98,7 @@ export function yatDegeriYollari(s: FastifyInstance, b: Baglam) {
   });
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   const atanmisRol = async (dosya: string, k: string) => (await b.db.query(`SELECT rol FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND rol = ANY($3) AND bitis_zamani IS NULL`, [dosya, k, GORUS_ROLLERI])).rows.map((r) => r.rol as string);
-  const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2) LIMIT 1`, [k, r])).rowCount);
+  const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2) LIMIT 1`, [k, r])).rowCount);
 
   // YG-985, YG-1172: yalnız dosyaya atanmış iki rol ve yetkili üst roller görür; diğerine kaydın varlığı da söylenmez.
   s.get('/dosya/:id/yat-degeri', oturumlu, async (i, y) => {

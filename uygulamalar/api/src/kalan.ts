@@ -26,6 +26,7 @@ import { fiyatTeklifiKayitGuncelle } from './teklif_arayuz.js';
 import { yatKayitGuncelle } from './yat_arayuz.js';
 import { R2 } from './para.js';
 import { aramaKelimesi, tarafSecenekleri } from './taraf_secim.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 const TIC = 'Muhasebe ve Finans Uzmanı'; const TID = 'Ticari İşler Direktörü'; const MFM = 'Muhasebe ve Finans Uzmanı'; const HUD = 'Hukuk, Risk ve Uyum Direktörü';
@@ -199,7 +200,7 @@ export async function caymaSureIsle(db: Pool): Promise<number> {
 belgeBagiKaydet('İzin', async (db, k, id) => {
   const t = (await db.query(`SELECT personel_ref FROM izin_talebi WHERE kimlik::text = $1`, [id])).rows[0]; if (!t) return 'yok';
   if (t.personel_ref === k) return 'tamam';
-  return (await db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = 'İnsan Kaynakları Uzmanı' LIMIT 1`, [k])).rowCount ? 'tamam' : 'yetkisiz';
+  return (await db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = 'İnsan Kaynakları Uzmanı' LIMIT 1`, [k])).rowCount ? 'tamam' : 'yetkisiz';
 });
 
 /** YG-051, YG-052: Saha Koordinatörü talebinin ve geri çekmenin kararı. Atama onaylanınca Teknik Müdüre atama işi düşer; geri çekme onaylanınca atama devir notuyla biter. */
@@ -484,7 +485,7 @@ export function kalanYollari(s: FastifyInstance, b: Baglam) {
 
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
+  const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
 
   // YG-589: marinada tablet veya kâğıtla imzalatılan ön bilgilendirme nüshası teklife bağlanır; kâğıt cayma formu Dosya Sorumlusunca kayda alınır ve cayma işler.
   const dsMi = async (dosya: string, k: string) => Boolean((await b.db.query(`SELECT 1 FROM dosya WHERE kimlik = $1 AND dosya_sorumlusu_ref = $2`, [dosya, k])).rowCount);
@@ -758,7 +759,7 @@ export function kalanYollari(s: FastifyInstance, b: Baglam) {
 
   // YG-1078: dışa aktarım; görüntüleme gibi iz kaydına girer.
   s.get('/rapor/yasal-ayip.csv', oturumlu, async (i, y) => {
-    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND (x.rol_adi LIKE '%Direktörü' OR x.rol_adi IN ('Genel Müdür Yardımcısı', 'CEO')) LIMIT 1`, [i.oturum!.kullanici])).rowCount) return yok(y);
+    if (!(await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND (x.rol_adi LIKE '%Direktörü' OR x.rol_adi IN ('Genel Müdür Yardımcısı', 'CEO')) LIMIT 1`, [i.oturum!.kullanici])).rowCount) return yok(y);
     const ayip = (await b.db.query(`SELECT d.dosya_no, g.kayit_no, g.statu, coalesce(g.karar, '') karar, g.olusturma_zamani::date::text tarih FROM garanti_sikayet g JOIN dosya d ON d.kimlik = g.dosya_ref WHERE EXISTS (SELECT 1 FROM unnest(g.kayit_turu) x WHERE x ILIKE '%ayıp%') ORDER BY g.olusturma_zamani`)).rows;
     const rucu = (await b.db.query(`SELECT d.dosya_no, u.ticari_unvan, m.tur, m.tutar_eur, m.kalan_eur, m.statu, m.olusturma_zamani::date::text tarih FROM hakedis_mahsubu m JOIN dosya d ON d.kimlik = m.dosya_ref JOIN kurulus u ON u.kimlik = m.kurulus_ref ORDER BY m.olusturma_zamani`)).rows;
     const h = (x: unknown) => `"${String(x ?? '').replace(/"/g, '""')}"`; const s2 = (n: unknown) => Number(n).toFixed(2).replace('.', ',');
@@ -990,7 +991,7 @@ export function kalanYollari(s: FastifyInstance, b: Baglam) {
 
   // YG-1078: yasal ayıp ve rücu listesi yalnız Direktör ve üstü; Müdürler göremez.
   s.get('/rapor/yasal-ayip', oturumlu, async (i, y) => {
-    const r = (await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND (x.rol_adi LIKE '%Direktörü' OR x.rol_adi IN ('Genel Müdür Yardımcısı', 'CEO')) LIMIT 1`, [i.oturum!.kullanici])).rowCount;
+    const r = (await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND (x.rol_adi LIKE '%Direktörü' OR x.rol_adi IN ('Genel Müdür Yardımcısı', 'CEO')) LIMIT 1`, [i.oturum!.kullanici])).rowCount;
     if (!r) return yok(y);
     const ayip = (await b.db.query(`SELECT g.kayit_no, d.dosya_no, g.kayit_turu, g.statu, g.karar, g.olusturma_zamani::date::text tarih FROM garanti_sikayet g JOIN dosya d ON d.kimlik = g.dosya_ref WHERE EXISTS (SELECT 1 FROM unnest(g.kayit_turu) x WHERE x ILIKE '%ayıp%') ORDER BY g.olusturma_zamani DESC LIMIT 500`)).rows;
     const rucu = (await b.db.query(`SELECT d.dosya_no, u.ticari_unvan, m.tur, m.tutar_eur, m.kalan_eur, m.statu, m.olusturma_zamani::date::text tarih FROM hakedis_mahsubu m JOIN dosya d ON d.kimlik = m.dosya_ref JOIN kurulus u ON u.kimlik = m.kurulus_ref ORDER BY m.olusturma_zamani DESC LIMIT 500`)).rows;

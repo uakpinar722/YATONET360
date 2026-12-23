@@ -9,6 +9,7 @@ import { rolSahipleri } from './makam.js';
 import { sayac } from './sure.js';
 import { UUID, anahtarla, istanbulYil } from './yat.js';
 import { icDenetimBulguKayitEkle } from './ic_arayuz.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 const GMY = 'Genel Müdür Yardımcısı'; const MPM = 'Müşteri ve Paydaş Gelişim Uzmanı'; const IDM = 'Risk Uzmanı'; const CEO = 'CEO'; const ID = 'Risk Uzmanı';
 const KATEGORI: Record<string, string> = { 'Yönlendirme Komisyonu': GMY, 'Etik Bildirim': GMY, 'Suistimal Şüphesi': GMY, 'Sosyal Medya': MPM, 'Doğrudan Müşteri Talebi': MPM };
@@ -24,7 +25,7 @@ kapanisKaydet('İç Denetim Raporu', async (c, k, karar) => {
 export function etikDenetimYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const roller = async (k: string) => (await b.db.query(`SELECT x.rol_adi FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows.map((r) => r.rol_adi as string);
+  const roller = async (k: string) => (await b.db.query(`SELECT x.rol_adi FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows.map((r) => r.rol_adi as string);
 
   s.post('/etik-bildirim', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { kategori?: string; aciklama?: string; dosya?: string };

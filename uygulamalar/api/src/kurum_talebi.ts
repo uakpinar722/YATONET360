@@ -13,6 +13,7 @@ import { UUID, sayiGirdi, istanbulYil } from './yat.js';
 import { kurumsalKullaniciKayitEkle, kurumsalKurumKayitEkle } from './kurumsal_arayuz.js';
 import { aramaKelimesi, tarafSecenekleri } from './taraf_secim.js';
 import { sigortaKullaniciKayitEkle } from './sigorta_arayuz.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 export const KURUM_TURLERI = ['Sigorta Şirketi', 'Sigorta Brokeri', 'Sigorta Acentesi', 'Kurumsal Müşteri', 'Marina / Tersane / Çekek Sahası', 'Tedarikçi', 'Çözüm Ortağı Adayı']; // YG-1560
 const EPOSTA = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -27,7 +28,7 @@ const MPM = 'Müşteri ve Paydaş Gelişim Uzmanı'; const MPM_TURLERI = ['Sigor
 export function kurumTalebiYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
+  const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
 
   // Herkese açık; aynı adresten 24 saatte yinelenen talep yeni görev açmaz, yanıt aynıdır.
   s.post('/iletisim/kurum-talebi', async (i, y) => {

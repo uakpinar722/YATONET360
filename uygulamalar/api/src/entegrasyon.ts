@@ -9,6 +9,7 @@ import { sabitSureliEsit } from './kripto.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { UUID } from './yat.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 const HAZIRLAR = ['Bilgi İşlem Uzmanı']; const GORUR = [...HAZIRLAR, 'Ticari İşler Direktörü', 'Hukuk, Risk ve Uyum Direktörü', 'CEO', 'Genel Müdür Yardımcısı'];
@@ -64,7 +65,7 @@ export const SAGLAYICILAR: { ad: string; gerekce: string; anahtarlar: string[] }
 export function entegrasyonYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
+  const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
 
   s.get('/entegrasyon', oturumlu, async (i, y) => {
     if (!(await rolVar(i.oturum!.kullanici, GORUR))) return yok(y);

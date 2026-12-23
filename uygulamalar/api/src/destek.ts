@@ -11,6 +11,7 @@ import { rolSahipleri } from './makam.js';
 import { tatilGunleri } from './sure.js';
 import { UUID } from './yat.js';
 import { belgeBagiKaydet } from './belge.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 const SAAT = 3_600_000; const TZ = 3 * SAAT;
 const BT = ['Ticari İşler Direktörü', 'Bilgi İşlem Uzmanı']; // YG-1641: Destek Sorumlusu kuyruğu yürütür
@@ -110,13 +111,13 @@ belgeBagiKaydet('Destek Talebi', async (db, k, id) => {
   const t = (await db.query(`SELECT t.acan_ref, t.atanan_ref, d.dosya_sorumlusu_ref FROM destek_talebi t LEFT JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.kimlik = $1`, [id])).rows[0];
   if (!t) return 'yok';
   if ([t.acan_ref, t.atanan_ref, t.dosya_sorumlusu_ref].includes(k)) return 'tamam';
-  return (await db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[]) LIMIT 1`, [k, BT])).rowCount ? 'tamam' : 'yetkisiz';
+  return (await db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[]) LIMIT 1`, [k, BT])).rowCount ? 'tamam' : 'yetkisiz';
 });
 
 export function destekYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const btMi = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[]) LIMIT 1`, [k, BT])).rowCount);
+  const btMi = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[]) LIMIT 1`, [k, BT])).rowCount);
   const talep = async (id: string, k: string) => {
     if (!UUID.test(id)) return undefined;
     const t = (await b.db.query(`SELECT t.*, d.dosya_sorumlusu_ref FROM destek_talebi t LEFT JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.kimlik = $1`, [id])).rows[0];

@@ -10,6 +10,7 @@ import { onayMakami, rolSahipleri } from './makam.js';
 import { UUID, sayiGirdi, istanbulYil, istanbulAy, istanbulBugun } from './yat.js';
 import { esit, firmaEkipmaniKayitGuncelle } from './kalan_arayuz.js';
 import { olcumCihaziKayitGuncelle } from './kalite_arayuz.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 const HUD = 'Hukuk, Risk ve Uyum Direktörü'; const GMY = 'Genel Müdür Yardımcısı'; const MFM = 'Muhasebe ve Finans Uzmanı';
@@ -131,7 +132,7 @@ belgeBagiKaydet('Uyum Görevi', async (db, k, id) => { const r = (await db.query
 export function uyumYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const rolleri = async (k: string) => (await b.db.query(`SELECT x.rol_adi FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows.map((r) => r.rol_adi as string);
+  const rolleri = async (k: string) => (await b.db.query(`SELECT x.rol_adi FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows.map((r) => r.rol_adi as string);
   // YG-1545: kural kodu ve olay adı kullanıcıya gösterilmez.
   // YG-1544: önceki yılın ortalama çalışan sayısı ve bilanço toplamı eşiklerle gösterilir; bilanço muhasebe hizmetinden gelen değerle Muhasebe ve Finans Uzmanınca girilir.
   s.get('/verbis-esik', oturumlu, async (i, y) => {

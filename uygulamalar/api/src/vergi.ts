@@ -17,13 +17,14 @@ import { musteriFaturasiKayitEkle, odemeTalebiKayitEkle } from './ticari_arayuz.
 import { R2 } from './para.js';
 import { yabanciBayrakliMi } from './bayrak.js';
 import { aramaKelimesi, tarafSecenekleri } from './taraf_secim.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 const MFM = 'Ticari İşler Direktörü' /* R01: eski Muhasebe ve Finans Müdürünün vergi profili ve istisna kararı Direktörde */; const TICARI = 'Muhasebe ve Finans Uzmanı';
 const AYRI_TURLER = ['Acil Tedbir', 'Keşif Söküm-Montaj', 'Bekleme ve Muhafaza'];
 const TALEP_TURU: Record<string, string> = { 'Acil Tedbir': 'Acil Tedbir Bedeli', 'Keşif Söküm-Montaj': 'Ara Ödeme', 'Bekleme ve Muhafaza': 'Ara Ödeme' };
 
-const mfmMi = async (db: Db, k: string) => Boolean((await db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2 LIMIT 1`, [k, MFM])).rowCount);
+const mfmMi = async (db: Db, k: string) => Boolean((await db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2 LIMIT 1`, [k, MFM])).rowCount);
 // Dayanak belgeyi yalnız Muhasebe ve Finans Uzmanı yükler ve görür; bağ kimliği sigorta şirketi adı veya taraf numarasıdır.
 belgeBagiKaydet('Vergi Dayanağı', async (db, k) => (await mfmMi(db, k) ? 'tamam' : 'yetkisiz'));
 
@@ -99,12 +100,12 @@ export async function damgaVergisiGorevi(c: Db, g: { dosya: string | null; belge
 export function vergiYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const rolVar = async (k: string, rol: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2 LIMIT 1`, [k, rol])).rowCount);
+  const rolVar = async (k: string, rol: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2 LIMIT 1`, [k, rol])).rowCount);
   const islem = async <T>(f: (c: PoolClient) => Promise<T>) => { const c = await b.db.connect(); try { await c.query('BEGIN'); const r = await f(c); await c.query('COMMIT'); return r; } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); } };
 
   // YG-879: profil o şirketin faturalarına kendiliğinden uygulanır; değişiklik yalnız yürürlük tarihinden sonrakilere; eski profil silinmez.
   s.get('/sigorta-vergi-profili', oturumlu, async (i, y) => {
-    if (!(await mfmMi(b.db, i.oturum!.kullanici)) && !(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2 LIMIT 1`, [i.oturum!.kullanici, TICARI])).rowCount) return yok(y); // R01: Uzman görür, Direktör kaydeder
+    if (!(await mfmMi(b.db, i.oturum!.kullanici)) && !(await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2 LIMIT 1`, [i.oturum!.kullanici, TICARI])).rowCount) return yok(y); // R01: Uzman görür, Direktör kaydeder
     return (await b.db.query(`SELECT sigortaci_adi, kdv_uygulamasi, tevkifat_pay, tevkifat_payda, yururluk::text FROM sigorta_vergi_profili ORDER BY sigortaci_adi, yururluk DESC`)).rows;
   });
   s.post('/sigorta-vergi-profili', oturumlu, async (i, y) => {

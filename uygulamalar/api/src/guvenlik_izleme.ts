@@ -12,6 +12,7 @@ import { rolSahipleri } from './makam.js';
 import { sayac } from './sure.js';
 import { UUID, anahtarla, istanbulYil } from './yat.js';
 import { hesapGuncelle, oturumlariSonlandir } from './kimlik_arayuz.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 const BTM = 'Bilgi İşlem Uzmanı'; const BTD = 'Ticari İşler Direktörü';
 const GOREN = [BTM, BTD]; const KARAR = [BTD]; // R01: eski Bilgi İşlem Müdürü ve Direktör kararları (tedbir, kural değişikliği) Ticari İşler Direktöründe; Uzman görür ve uygular
@@ -58,7 +59,7 @@ export async function guvenlikTara(db: Pool, simdi = new Date()): Promise<number
 export function guvenlikIzlemeYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const roller = async (k: string) => (await b.db.query(`SELECT x.rol_adi FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows.map((r) => r.rol_adi as string);
+  const roller = async (k: string) => (await b.db.query(`SELECT x.rol_adi FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows.map((r) => r.rol_adi as string);
   const var_ = async (k: string, l: string[]) => (await roller(k)).some((r) => l.includes(r));
 
   s.get('/guvenlik', oturumlu, async (i, y) => {

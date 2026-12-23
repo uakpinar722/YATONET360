@@ -3,6 +3,7 @@ import type { Pool, PoolClient } from 'pg';
 import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 
@@ -35,7 +36,7 @@ export const PAYDAS_TAM_SQL = (p: string) => `(length(trim(${p}.unvan)) > 0 AND 
   AND (${p}.kisi_turu <> 'Tüzel kişi' OR (coalesce(trim(${p}.vergi_no), '') <> '' AND coalesce(trim(${p}.yetkili_ad), '') <> '')) AND (${p}.tur <> 'Sigorta Şirketi' OR ${p}.sigorta_tsb_kodu IS NOT NULL))`;
 
 async function birimde(db: Db, kullanici: string): Promise<boolean> {
-  return Boolean((await db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_sahibi_birim = $2 LIMIT 1`, [kullanici, BIRIM])).rowCount);
+  return Boolean((await db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_sahibi_birim = $2 LIMIT 1`, [kullanici, BIRIM])).rowCount);
 }
 
 export function paydasYollari(s: FastifyInstance, b: Baglam) {

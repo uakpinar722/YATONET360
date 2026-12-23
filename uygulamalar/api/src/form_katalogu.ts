@@ -10,6 +10,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { kapanisKaydet } from './kapanis.js';
 import { kartAc } from './is_motoru.js';
 import { rolId } from './ihbar.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 // YG-1691: Ek II Değişiklik Talebi onayı; onaylanınca yürürlükteki aracın yeni sürümü taslak açılır (doldurulmuş kayıtlar geriye dönük değişmez).
 kapanisKaydet('Ek II Değişiklik Talebi', async (c, k, karar) => {
@@ -91,7 +92,7 @@ export function aracAlanlari(kod: string, ad: string): Alan[] {
 export function formKataloguYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const yonetir = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[])`, [k, YONETIR])).rowCount);
+  const yonetir = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[])`, [k, YONETIR])).rowCount);
 
   // Katalog: secim=1 yalnız yürürlükteki araçları verir (yeni kayıtta seçim listesi).
   s.get('/form-katalogu', oturumlu, async (i, y) => {
@@ -99,7 +100,7 @@ export function formKataloguYollari(s: FastifyInstance, b: Baglam) {
     const q = i.query as { secim?: string; ara?: string };
     const { rows } = await b.db.query(`SELECT kod, ad, sinif, bicim, bolum, dolduran, goren, onaylayan, kanal, dil, dayanak, ek2_notu, sistem_karsiligi, yerine, surum, yururluk_tarihi, durum, iptal_zamani, iptal_gerekcesi
       FROM form_katalogu WHERE ($1::boolean IS NOT TRUE OR durum = 'Yürürlükte') AND ($2::text IS NULL OR kod ILIKE '%' || $2 || '%' OR ad ILIKE '%' || $2 || '%') ORDER BY kod`, [q.secim === '1', q.ara?.trim() || null]);
-    const km = Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = 'Kalite Uzmanı'`, [o.kullanici])).rowCount);
+    const km = Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = 'Kalite Uzmanı'`, [o.kullanici])).rowCount);
     return { yonetir: await yonetir(o.kullanici), degisiklikTalebi: km, kalemler: rows };
   });
   s.get('/form-katalogu/:kod/alanlar', oturumlu, async (i, y) => {
@@ -129,7 +130,7 @@ export function formKataloguYollari(s: FastifyInstance, b: Baglam) {
   // YG-1691: Kalite Uzmanı Ek II Değişiklik Talebini hazırlar, "Onaya Gönder" → Hukuk, Risk ve Uyum Direktörü.
   s.post('/form-katalogu/:kod/degisiklik-talebi', oturumlu, async (i, y) => {
     const o = i.oturum!; const { kod } = i.params as { kod: string }; const g = (i.body ?? {}) as { degisiklik?: string; gerekce?: string };
-    if (!KOD.test(kod) || !(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = 'Kalite Uzmanı'`, [o.kullanici])).rowCount) return yok(y);
+    if (!KOD.test(kod) || !(await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = 'Kalite Uzmanı'`, [o.kullanici])).rowCount) return yok(y);
     const k = (await b.db.query(`SELECT ad, durum FROM form_katalogu WHERE kod = $1`, [kod])).rows[0]; if (!k) return yok(y);
     if (k.durum !== 'Yürürlükte') return y.code(409).send({ hata: 'Değişiklik talebi yürürlükteki araç için açılır.' });
     if (!g.degisiklik?.trim() || !g.gerekce?.trim()) return y.code(400).send({ hata: 'Değişiklik ve gerekçe zorunludur.' });

@@ -7,6 +7,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { gunAy } from './metin.js';
 import { pdfUret, type BelgeTanim } from './pdf.js';
 import { UUID } from './yat.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 const KOK = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const GORUR = ['Paydaş Yönetimi Uzmanı', 'Strateji ve Paydaş İlişkileri Direktörü']; // EKS-9: karar veren Direktör de görür
@@ -52,7 +53,7 @@ export function firmaEk1Yollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   // Sicil birimi ve firmanın kendi kullanıcısı görür.
-  const erisir = async (k: string, kurulus: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, GORUR])).rowCount)
+  const erisir = async (k: string, kurulus: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, GORUR])).rowCount)
     || Boolean((await b.db.query(`SELECT 1 FROM kurulus_kullanici WHERE kurulus_ref = $1 AND kullanici_ref = $2`, [kurulus, k])).rowCount);
   s.get('/firma/:id/cerceve-ek1', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };

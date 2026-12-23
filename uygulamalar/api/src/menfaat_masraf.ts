@@ -7,6 +7,7 @@ import { kartAc } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID, istanbulBugun } from './yat.js';
 import { SIMDI, esit, personelMasrafFisiKayitGuncelle } from './ticari_arayuz.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 const HUD = 'Hukuk, Risk ve Uyum Direktörü'; const MFY = 'Muhasebe ve Finans Uzmanı';
 
@@ -23,7 +24,7 @@ export async function fisAsliHatirlat(db: Pool, simdi = new Date()): Promise<num
 export function menfaatMasrafYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const rolVar = async (k: string, r: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = $2 LIMIT 1`, [k, r])).rowCount);
+  const rolVar = async (k: string, r: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = $2 LIMIT 1`, [k, r])).rowCount);
 
   // YG-412: firma kaptan veya mürettebattan gelen menfaat talebini bildirir; kayıt yalnız Hukuk, Risk ve Uyum Direktörüne görünür.
   s.post('/firma-portal/is-emri/:id/menfaat-bildirimi', oturumlu, async (i, y) => {

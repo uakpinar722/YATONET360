@@ -14,6 +14,7 @@ import { SIMDI, kurulusGuncelle, kurulusKullaniciEkleKurumHesap } from './firma_
 import { hesapGuncelle, oturumlariSonlandir } from './kimlik_arayuz.js';
 import { esit, tedarikciFaturasiKayitGuncelle } from './odeme_arayuz.js';
 import { R2 } from './para.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 const EPOSTA = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const GRUPLAR: Record<string, { grup: string; rol: string }> = {
@@ -140,7 +141,7 @@ export function kurumHesapYollari(s: FastifyInstance, b: Baglam) {
 
   // YG-1662: itiraz kararı Kabul / Kısmi Kabul / Ret; Kabul ve Kısmi Kabulde başvuru yeniden incelemeye döner, kabul edilen kısım incelemeye yazılır.
   const BTD = 'Genel Müdür Yardımcısı'; // R01 (CEO 19.12.2026): firma kabul itirazı GMY'de
-  const btdMi = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2`, [k, BTD])).rowCount);
+  const btdMi = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2`, [k, BTD])).rowCount);
   s.get('/kurum-kabul-itirazlari', oturumlu, async (i, y) => {
     if (!(await btdMi(i.oturum!.kullanici))) return yok(y);
     return (await b.db.query(`SELECT t.kimlik, t.karar_asamasi, t.gerekce, t.olusturma_zamani, u.ticari_unvan, k.son_zaman FROM kurum_kabul_itirazi t JOIN kurulus u ON u.kimlik = t.kurulus_ref
@@ -211,7 +212,7 @@ export function kurumHesapYollari(s: FastifyInstance, b: Baglam) {
   // YG-1053: dış taraf ayrılışı veya görev değişikliğini e-posta/telefon/yazıyla bildirdiyse Paydaş Yönetimi Uzmanı veya Müşteri ve Paydaş Gelişim Uzmanı kaydeder; hesap hemen kapanır, bildirim zamanı ve kanalı tutulur.
   s.post('/dis-kullanici/:id/ayrilis-bildirimi', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { tur?: string; kanal?: string; bildirimZamani?: string; aciklama?: string };
-    if (o.grup !== 'LGM İç Rolü' || !(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi IN ('Paydaş Yönetimi Uzmanı', 'Müşteri ve Paydaş Gelişim Uzmanı')`, [o.kullanici])).rowCount) return yok(y);
+    if (o.grup !== 'LGM İç Rolü' || !(await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi IN ('Paydaş Yönetimi Uzmanı', 'Müşteri ve Paydaş Gelişim Uzmanı')`, [o.kullanici])).rowCount) return yok(y);
     const h = (await b.db.query(`SELECT ad_soyad, hesap_durumu, kullanici_grubu FROM kullanici_hesabi WHERE kimlik = $1`, [id])).rows[0];
     if (!h || h.kullanici_grubu === 'LGM İç Rolü') return yok(y);
     if (!['Ayrılış', 'Görev Değişikliği'].includes(g.tur ?? '') || !['E-posta', 'Telefon', 'Yazı'].includes(g.kanal ?? '') || !g.bildirimZamani || Number.isNaN(Date.parse(g.bildirimZamani))) return y.code(400).send({ hata: 'Bildirim türü, kanalı ve bildirim zamanı zorunludur.' });
@@ -251,7 +252,7 @@ export function kurumHesapYollari(s: FastifyInstance, b: Baglam) {
     } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
   });
 
-  const muhasebeMi = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[]) LIMIT 1`, [k, MUHASEBE])).rowCount);
+  const muhasebeMi = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[]) LIMIT 1`, [k, MUHASEBE])).rowCount);
   // YG-845: tedarikçi ödemesi tahsilattan bağımsız, faturadan 60 gün vadeli planlanır; üçlü eşleşme tamamlanmadan ödenmez.
   s.get('/tedarikci-odemeleri', oturumlu, async (i, y) => {
     if (!(await muhasebeMi(i.oturum!.kullanici))) return yok(y);

@@ -4,6 +4,7 @@ import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { zorunluFormlar } from './zorunlu_form.js';
 import { ASGARI_GRUP } from './analiz.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 const ISG = 'Risk Uzmanı'; const RAMAK_KART = 'Ramak Kala Önlemi';
@@ -78,7 +79,7 @@ export async function gostergeleriHesapla(db: Db, gor: (birim: string) => boolea
 export function gostergeYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
+  const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
   // Cilt I §9.3: hedef ve eşiği iş sahibi belirler; CEO ve GMY yürürlüğe alır. Değişiklik izlenir.
   s.post('/gosterge/hedef', oturumlu, async (i, y) => {
     const o = i.oturum!; if (!(await rolVar(o.kullanici, ['CEO', 'Genel Müdür Yardımcısı']))) return yok(y);
@@ -102,7 +103,7 @@ export function gostergeYollari(s: FastifyInstance, b: Baglam) {
     await kartAc(b.db, { tur: RAMAK_KART, kategori: 'gorev', baslik: `Ramak Kala Önlemi · ${g.faaliyet.trim().slice(0, 60)}`, ozet: g.aciklama.trim().slice(0, 200), sahipRol: await rolId(b.db, ISG), sonZaman: new Date(Date.now() + 120 * 3_600_000), nesneTuru: 'ramak_kala', nesneKimligi: String(id) });
     return { tamam: true };
   });
-  const isgMi = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2 LIMIT 1`, [k, ISG])).rowCount);
+  const isgMi = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2 LIMIT 1`, [k, ISG])).rowCount);
   s.get('/ramak-kala', oturumlu, async (i, y) => {
     const o = i.oturum!; if (o.grup !== 'LGM İç Rolü' || !(await isgMi(o.kullanici))) return yok(y);
     return {

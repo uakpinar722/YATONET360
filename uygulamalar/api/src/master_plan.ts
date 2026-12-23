@@ -3,6 +3,7 @@ import type { Pool } from 'pg';
 import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { xlsxUret } from './xlsx.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 const DURUM = ['Verilecek', 'Görev Verildi', 'Sürüyor', 'Bekliyor', 'Düzeltilecek', 'Tamamlandı'];
 const MP_YONETIR = ['CEO', 'Genel Müdür Yardımcısı'];
@@ -30,7 +31,7 @@ export async function masterPlanAktar(db: Pool, satirlar: Record<string, string>
 export function masterPlanYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const roller = async (k: string) => (await b.db.query(`SELECT x.rol_adi FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows.map((r) => r.rol_adi as string);
+  const roller = async (k: string) => (await b.db.query(`SELECT x.rol_adi FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows.map((r) => r.rol_adi as string);
 
   // YG-776: CEO ve GMY tüm kartları, muhatap rol kendi kartlarını görür; faz ve muhatap özeti.
   s.get('/master-plan', oturumlu, async (i, y) => {

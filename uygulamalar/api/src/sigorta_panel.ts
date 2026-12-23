@@ -6,6 +6,7 @@ import { kartAc, kartKapat, kartlariKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { UUID } from './yat.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 const SKGD = 'Strateji ve Paydaş İlişkileri Direktörü'; const MPM = 'Müşteri ve Paydaş Gelişim Uzmanı'; const HUD = 'Hukuk, Risk ve Uyum Direktörü';
 /** YG-1702: panel başvuru dosyasının içeriği (¶828, Cilt I ¶2489); sunumda süre rakamı yer almaz (K-235). */
@@ -15,7 +16,7 @@ export const PANEL_BELGELERI = ['Şirket profili ve organizasyon', 'YATONET 360 
 export function sigortaPanelYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const rolde = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
+  const rolde = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
   const sirket = async (tsb: string | undefined) => (await b.db.query(`SELECT tsb_kodu, tam_unvan FROM sigorta_sirketi WHERE tsb_kodu = $1`, [tsb ?? ''])).rows[0] as { tsb_kodu: string; tam_unvan: string } | undefined;
 
   s.get('/sigorta-panel', oturumlu, async (i, y) => {

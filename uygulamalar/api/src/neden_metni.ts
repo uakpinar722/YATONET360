@@ -5,6 +5,7 @@ import { rolId } from './ihbar.js';
 import { kapanisKaydet } from './kapanis.js';
 import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 /**
  * YG-1387, HG-1 (V-1126): onay gerektiren adımın hukuki gerekçesi ve ilgili belge bölümü ekranda yalnız "Neden?" bağlantısında gösterilir.
@@ -36,7 +37,7 @@ export async function nedenGorevleriAc(db: Pool): Promise<number> {
 export function nedenMetniYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const hazirlar = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2)`, [k, HAZIRLAR])).rowCount);
+  const hazirlar = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2)`, [k, HAZIRLAR])).rowCount);
 
   // Ekranlardaki Neden? bağlantısı: yalnız yürürlükteki metin; yoksa bağlantı gösterilmez.
   s.get('/neden', oturumlu, async (i, y) => {

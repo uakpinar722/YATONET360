@@ -9,6 +9,7 @@ import { KAPANIS } from './kapanis.js';
 import { rolSahipleri, uzmanSonMakamDuzelt, zinciriDuzelt } from './makam.js';
 import { etkinRoller } from './yetki.js';
 import { MESLEKI } from './onay_sure.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 /** DNT-Ö6 (CEO 22.12.2026): kademe atlanmayan kart türleri: meslekî onaylar ve duyuru onayı (SNR-K1/K4: Uzman → Direktör → dış kitlede Genel Müdür Yardımcısı, sırayla). */
 export const KADEME_ATLANMAZ = new Set([...MESLEKI, 'Duyuru Yayımı']);
 import { hesapGuncelle } from './kimlik_arayuz.js';
@@ -245,7 +246,7 @@ export function isYollari(s: FastifyInstance, b: Baglam) {
   // CEO 18.12.2026: CEO'nun Bugün ekranında yalnız onaya ilişkin işler kalır; toplantılarını ve onay dışı işlerini CEO Asistanı izler (salt okunur).
   s.get('/bugun/ceo-ajandasi', oturumlu, async (i, y) => {
     const o = i.oturum!;
-    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'CEO Asistanı'`, [o.kullanici])).rowCount) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
+    if (!(await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'CEO Asistanı'`, [o.kullanici])).rowCount) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
     const ceo = (await b.db.query(`SELECT a.kullanici_ref k, a.rol_ref r FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE x.rol_adi = 'CEO' AND a.atama_durumu = 'Aktif' AND a.atama_turu IN ('Asıl', 'Olağan') LIMIT 1`)).rows[0];
     if (!ceo) return { toplantilar: [], baskanlik: [], isler: [] };
     const toplantilar = (await b.db.query(`SELECT DISTINCT t.kimlik, t.konu, t.baslangic FROM toplanti t LEFT JOIN toplanti_katilimci p ON p.toplanti_ref = t.kimlik WHERE (p.kullanici_ref = $1 OR t.baskan_ref = $1) AND t.durum = 'Planlandı' AND t.baslangic BETWEEN now() AND now() + interval '7 days' ORDER BY t.baslangic LIMIT 30`, [ceo.k])).rows;

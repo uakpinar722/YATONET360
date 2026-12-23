@@ -7,6 +7,7 @@ import { rolId } from './ihbar.js';
 import { kapanisKaydet } from './kapanis.js';
 import { kartAc } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 const BIM = 'Bilgi İşlem Uzmanı'; const BTD = 'Ticari İşler Direktörü';
@@ -62,7 +63,7 @@ kapanisKaydet('Dosya Sınırı Değişikliği', async (c, k, karar, yapan) => {
 export function belgeKuralYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const rolde = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[])`, [k, r])).rowCount);
+  const rolde = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[])`, [k, r])).rowCount);
   void kurallariYukle(b.db).catch(() => {});
 
   s.get('/belge-kurallari', oturumlu, async (i, y) => {

@@ -15,6 +15,7 @@ import { paylasimIptalEt } from './belge_arayuz.js';
 import { belgeErisimGrubuKayitEkle } from './hesap_arayuz.js';
 import { yatYetkilisiKaydiGuncelleBelgeDurumu } from './kalan_arayuz.js';
 import { mobilCihazGuncelleDurum } from './mobil_arayuz.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 // YG-1646: değişiklik biletinin öncesi/sonrası kanıtı bilete bağlanır; yalnız hazırlayan ve Bilgi İşlem Uzmanı erişir.
@@ -22,7 +23,7 @@ belgeBagiKaydet('Değişiklik Bileti', async (db, k, id) => {
   if (!UUID.test(id)) return 'yok';
   const r = (await db.query(`SELECT hazirlayan_ref FROM degisiklik_bileti WHERE kimlik = $1`, [id])).rows[0]; if (!r) return 'yok';
   if (r.hazirlayan_ref === k) return 'tamam';
-  return (await db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = 'Bilgi İşlem Uzmanı' LIMIT 1`, [k])).rowCount ? 'tamam' : 'yetkisiz';
+  return (await db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = 'Bilgi İşlem Uzmanı' LIMIT 1`, [k])).rowCount ? 'tamam' : 'yetkisiz';
 });
 const HUD = 'Hukuk, Risk ve Uyum Direktörü'; const BIM = 'Bilgi İşlem Uzmanı'; const MPI = 'Müşteri ve Paydaş Gelişim Uzmanı'; const OPM = 'Operasyon Müdürü'; const TOD = 'Teknik ve Operasyon Direktörü';
 
@@ -179,7 +180,7 @@ kapanisKaydet('Hasar Bilgisi Paylaşımı', async (c, k, karar) => {
 export function yetkiEkYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
+  const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
 
   // YG-296, YG-1168: firma kimliği yalnız mahkeme veya resmî makam talebiyle, Hukuk, Risk ve Uyum Direktörü onayıyla.
   s.post('/dosya/:id/firma-kimlik-aciklama', oturumlu, async (i, y) => {

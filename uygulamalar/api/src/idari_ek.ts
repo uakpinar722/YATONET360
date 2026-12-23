@@ -11,6 +11,7 @@ import { sayac } from './sure.js';
 import { UUID, sayiGirdi, istanbulBugun, istanbulYil, istanbulAy } from './yat.js';
 import { SIMDI, esit, personelZimmetKayitGuncelle, varlikGuncelleDurum, varlikGuncelleDurum2, varlikGuncelleDurum3 } from './varlik_arayuz.js';
 import { islemde } from './vt.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 const SOR = 'İdari İşler Uzmanı'; const MUD = 'İdari İşler Uzmanı'; const TID = 'Ticari İşler Direktörü';
 const gunEkle = (d: Date, n: number) => new Date(+d + n * 86_400_000);
@@ -55,7 +56,7 @@ const CIHAZ_TURU = ['Cihaz', 'Demirbaş ve Cihaz'];
 export function idariEkYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
+  const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
 
   // A30 / A31 özet verisi.
   s.get('/idari-ana', oturumlu, async (i, y) => {

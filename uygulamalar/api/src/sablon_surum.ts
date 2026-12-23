@@ -7,6 +7,7 @@ import { kartAc } from './is_motoru.js';
 import { rolSahipleri } from './makam.js';
 import type { Pool, PoolClient } from 'pg';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 /** YG-600, YG-626: metin kütüphanesinin sahibi Ticari İşler Direktörü, firma, sicil ve paydaş metinlerinde Strateji ve Paydaş İlişkileri Direktörü (YG-3131, 0657); anlamı etkileyen değişiklik yeni sürümle ve Genel Müdür Yardımcısı onayıyla yayımlanır, CEO bilgilendirilir (CEO 12.11.2026). */
 const ONAY = 'Genel Müdür Yardımcısı';
@@ -52,7 +53,7 @@ export function yazimDuzeltmesiMi(eski: string, yeni: string): boolean {
 export function sablonSurumYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const duzenler = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[])`, [k, DUZENLER])).rowCount);
+  const duzenler = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[])`, [k, DUZENLER])).rowCount);
 
   s.get('/sablon-metni', oturumlu, async (i, y) => {
     const o = i.oturum!; if (o.grup !== 'LGM İç Rolü') return yok(y);

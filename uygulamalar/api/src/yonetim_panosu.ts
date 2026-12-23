@@ -3,6 +3,7 @@ import type { Pool } from 'pg';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { zorunluFormlar } from './zorunlu_form.js';
 import { gostergeleriHesapla } from './gosterge.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Gosterge = { kod: string; ad: string; deger: number; birim: string; birimAdi: string; uyari: boolean; esik?: number; kirilim?: { et: string; n: number }[]; soru?: string };
 /** Göstergenin sahibi olan müdürlük; Müdür kendi müdürlüğünü, Direktör bağlı müdürlüklerini, GMY ve CEO tümünü görür. */
@@ -22,7 +23,7 @@ export function yonetimPanosuYollari(s: FastifyInstance, b: Baglam) {
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
 
   s.get('/yonetim-panosu', oturumlu, async (i, y) => {
-    const roller = (await b.db.query(`SELECT r.rol_adi, r.kademe, r.rol_sahibi_birim FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.kullanici_gruplari = 'LGM İç Rolü'`, [i.oturum!.kullanici])).rows as { rol_adi: string; kademe: string; rol_sahibi_birim: string }[];
+    const roller = (await b.db.query(`SELECT r.rol_adi, r.kademe, r.rol_sahibi_birim FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.kullanici_gruplari = 'LGM İç Rolü'`, [i.oturum!.kullanici])).rows as { rol_adi: string; kademe: string; rol_sahibi_birim: string }[];
     // YG-1029: CEO Asistanı üst yönetim toplantıları için panoyu salt okunur ve tüm kapsamla görür; hedef giremez.
     const tum = roller.some((r) => r.rol_adi === 'CEO' || r.rol_adi === 'Genel Müdür Yardımcısı' || r.rol_adi === 'CEO Asistanı');
     const birimler = new Set<string>(); for (const r of roller) { if (r.kademe === 'Müdür') birimler.add(r.rol_sahibi_birim); for (const x of BAGLI[r.rol_adi] ?? []) birimler.add(x); }

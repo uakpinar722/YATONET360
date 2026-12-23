@@ -20,6 +20,7 @@ import { dosyaAlanYaz, sigortaKaydiGuncelle } from './dosya_arayuz.js';
 import { SIMDI, bulguKayitGuncelle, esit } from './saha_arayuz.js';
 import { fiyatTeklifiKalemiKayitEkle, fiyatTeklifiKalemiKayitGuncelle, fiyatTeklifiKayitEkle, fiyatTeklifiKayitGuncelle, fiyatTeklifiGuncelleStatu, fiyatTeklifiKalemiGuncelleOnayDurumu } from './teklif_arayuz.js';
 import { R2 } from './para.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 const TICARI = 'Muhasebe ve Finans Uzmanı'; const MFM = 'Muhasebe ve Finans Uzmanı'; const TID = 'Ticari İşler Direktörü'; const GMY = 'Genel Müdür Yardımcısı'; const HUD = 'Hukuk, Risk ve Uyum Direktörü';
@@ -104,7 +105,7 @@ export function onayEkYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   const dsYaDaYedek = async (dosya: string, k: string) => { const d = (await b.db.query(`SELECT dosya_sorumlusu_ref, yedek_sorumlu_ref FROM dosya WHERE kimlik = $1`, [dosya])).rows[0]; return d?.dosya_sorumlusu_ref === k || d?.yedek_sorumlu_ref === k; };
-  const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
+  const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
   const islem = async <T>(f: (c: PoolClient) => Promise<T>) => { const c = await b.db.connect(); try { await c.query('BEGIN'); const r = await f(c); await c.query('COMMIT'); return r; } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); } };
   const dosyaBelgesi = async (belge: string | undefined, dosya: string) => Boolean(belge && UUID.test(belge) && (await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND bag_turu = 'Dosya' AND bag_kimligi::text = $2`, [belge, dosya])).rowCount);
   const teklif = async (id: string, k: string) => { if (!UUID.test(id)) return undefined; const t = (await b.db.query(`SELECT f.*, d.dosya_no, d.musteri_turu, d.dosya_sorumlusu_ref FROM fiyat_teklifi f JOIN dosya d ON d.kimlik = f.dosya_ref WHERE f.kimlik = $1`, [id])).rows[0]; return t && await dosyaErisimi(b.db, k, t.dosya_ref) ? t : undefined; };
@@ -297,7 +298,7 @@ export function onayEkYollari(s: FastifyInstance, b: Baglam) {
   });
 
   // YG-1697 (A51-S6): Yurt Dışı Uygunluk Kontrolü; Hukuk, Risk ve Uyum Direktörü veya Uzmanı kaydeder.
-  const hukukMu = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[]) LIMIT 1`, [k, [HUD, 'Hukuk ve Uyum Uzmanı']])).rowCount);
+  const hukukMu = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[]) LIMIT 1`, [k, [HUD, 'Hukuk ve Uyum Uzmanı']])).rowCount);
   s.get('/yurt-disi-uygunluk/bekleyen', oturumlu, async (i) => (await hukukMu(i.oturum!.kullanici)) ? (await b.db.query(`SELECT d.kimlik, d.dosya_no, d.konum, y.yat_adi, k.son_zaman FROM is_karti k JOIN dosya d ON d.kimlik::text = k.nesne_kimligi JOIN yat y ON y.kimlik = d.yat_ref WHERE k.tur = 'Yurt Dışı İzin Kontrolü' AND k.durum = 'Bekliyor' ORDER BY k.son_zaman NULLS LAST`)).rows : []);
   s.post('/dosya/:id/yurt-disi-uygunluk', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { liman?: boolean; calisma?: boolean; gumruk?: boolean; aciklama?: string; sonuc?: string };

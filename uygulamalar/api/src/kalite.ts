@@ -17,6 +17,7 @@ import { pdfUret, type Bolum } from './pdf.js';
 import { SIMDI, dosyaAlanYaz, beklemedeIsaretiKayitEkle, esit } from './dosya_arayuz.js';
 import { isEmriGuncelle } from './firma_arayuz.js';
 import { malzemeGirisKabuluKayitGuncelle } from './tedarik_arayuz.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 const KK = 'Kalite Uzmanı';
@@ -173,7 +174,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   const islem = async <T>(f: (c: PoolClient) => Promise<T>) => { const c = await b.db.connect(); try { await c.query('BEGIN'); const r = await f(c); await c.query('COMMIT'); return r; } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); } };
-  const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2) LIMIT 1`, [k, r])).rowCount);
+  const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2) LIMIT 1`, [k, r])).rowCount);
   const erisim = async (dosya: string, k: string) => UUID.test(dosya) && await dosyaErisimi(b.db, k, dosya);
   const TEKNIK = ['Teknik Uzman', 'Teknik Müdür', 'Sorumlu Teknik Uzman (Koordinatör)', 'Saha Koordinatörü'];
   const firmam = async (k: string) => (await b.db.query(`SELECT kurulus_ref FROM kurulus_kullanici WHERE kullanici_ref = $1 LIMIT 1`, [k])).rows[0]?.kurulus_ref as string | undefined;
@@ -422,7 +423,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     const sinif = k.kabul_sinifi ?? p?.kabul_sinifi ?? 'D';
     // DNT-162 (YG-1686): A sınıfında olumsuz sonucu (Düzeltme gerekli, Reddedildi) noktayı kontrol eden Kalite Uzmanı kaydeder; olumlu sonuç onaya gönderilir.
     const gereken = sinif === 'A' && !['Uygun', 'Koşullu uygun'].includes(g.sonuc!) ? [...SERBEST_ROLLERI.A!, KK] : SERBEST_ROLLERI[sinif]!;
-    const benimRol = (await b.db.query(`SELECT x.rol_adi FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2)`, [o.kullanici, gereken])).rows.map((r) => r.rol_adi as string);
+    const benimRol = (await b.db.query(`SELECT x.rol_adi FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2)`, [o.kullanici, gereken])).rows.map((r) => r.rol_adi as string);
     // YG-1688, V-1125: görevde Kalite Uzmanı yokken Kalite Uzmanının payına düşen serbest bırakma Hukuk, Risk ve Uyum Direktörüne vekâleten düşer; bağımsızlık teyidi zorunludur.
     let vekaleten = false;
     if (gereken.includes(KK) && !benimRol.includes(KK)) { const yt = await kontrolYetkisi(o.kullanici, false, g.bagimsizlikTeyidi); if (yt.vekaleten) { if (yt.hata) return y.code(yt.kod!).send({ hata: yt.hata }); benimRol.push(KK); vekaleten = true; } }
@@ -477,7 +478,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
   const A_MAKAM = ['Teknik Müdür', KM];
   /** A sınıfı noktada kişinin karar verebildiği makamlar; Direktör yokken Genel Müdür Yardımcısı Direktör makamında vekâleten karar verir (KLT-2 (a)). */
   const aMakamlarim = async (db: Db, k: string): Promise<{ roller: string[]; vekaleten: boolean }> => {
-    const roller = (await db.query(`SELECT x.rol_adi FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2)`, [k, A_MAKAM])).rows.map((r) => r.rol_adi as string);
+    const roller = (await db.query(`SELECT x.rol_adi FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2)`, [k, A_MAKAM])).rows.map((r) => r.rol_adi as string);
     const d = roller.includes(KM) ? null : await direktorMakami(db, k);
     if (d?.yetkili) roller.push(KM);
     return { roller, vekaleten: Boolean(d?.vekaleten) };

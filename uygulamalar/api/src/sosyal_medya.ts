@@ -10,6 +10,7 @@ import { sayac } from './sure.js';
 import { haftaAnahtari } from './uyum_tarama.js';
 import { UUID, anahtarla, istanbulYil } from './yat.js';
 import { garantiSikayetEkleSosyalMedya } from './saha_arayuz.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 const MPM = 'Müşteri ve Paydaş Gelişim Uzmanı';
 const DEG = 'Sosyal Medya Değerlendirmesi'; const TARAMA = 'Sosyal Medya Haftalık Tarama';
@@ -48,7 +49,7 @@ export async function sosyalMedyaIsle(db: Pool, simdi = new Date()): Promise<num
 export function sosyalMedyaYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const gorur = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[]) LIMIT 1`, [k, [MPM, 'CEO', 'Strateji ve Paydaş İlişkileri Direktörü']])).rowCount);
+  const gorur = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[]) LIMIT 1`, [k, [MPM, 'CEO', 'Strateji ve Paydaş İlişkileri Direktörü']])).rowCount);
 
   s.post('/sosyal-medya', oturumlu, async (i, y) => {
     const o = i.oturum!; if (o.grup !== 'LGM İç Rolü') return yok(y);
@@ -70,11 +71,11 @@ export function sosyalMedyaYollari(s: FastifyInstance, b: Baglam) {
     if (!(await gorur(i.oturum!.kullanici))) return yok(y);
     return (await b.db.query(`SELECT k.kimlik, k.kayit_no, k.kaynak, k.platform, k.baglanti, k.ozet, k.tespit_zamani, k.olumsuz, k.degerlendirme, k.sonuc, k.degerlendirme_zamani, (SELECT dosya_no FROM dosya WHERE kimlik = k.dosya_ref) dosya_no, (SELECT kayit_no FROM garanti_sikayet WHERE kimlik = k.sikayet_ref) sikayet_no, k.yanit_varyant, k.yanit_zamani, ${await sozcuMu(i.oturum!.kullanici)} AS yanitlar, (k.olumsuz AND k.degerlendirme_zamani IS NULL AND k.tespit_zamani < now() - interval '2 hours') AS gecikti FROM sosyal_medya_kaydi k ORDER BY k.degerlendirme_zamani IS NULL DESC, k.tespit_zamani DESC LIMIT 200`)).rows;
   });
-  const sozcuMu = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2 LIMIT 1`, [k, SOZCU])).rowCount);
+  const sozcuMu = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2 LIMIT 1`, [k, SOZCU])).rowCount);
   // YG-1466: Müşteri ve Paydaş Gelişim Uzmanı paylaşımı dosyayla eşleştirir; Dosya Sorumlusu bilgilendirilir.
   s.post('/sosyal-medya/:id/dosya', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const { dosyaNo } = (i.body ?? {}) as { dosyaNo?: string };
-    if (!UUID.test(id) || !(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[])`, [o.kullanici, [MPM, SOZCU]])).rowCount) return yok(y);
+    if (!UUID.test(id) || !(await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[])`, [o.kullanici, [MPM, SOZCU]])).rowCount) return yok(y);
     const d = (await b.db.query(`SELECT kimlik, dosya_no, dosya_sorumlusu_ref FROM dosya WHERE dosya_no = $1`, [dosyaNo?.trim() ?? ''])).rows[0];
     if (!d) return y.code(400).send({ hata: 'Dosya numarası bulunamadı.' });
     const r = (await b.db.query(`UPDATE sosyal_medya_kaydi SET dosya_ref = $2 WHERE kimlik = $1 RETURNING kayit_no, platform, ozet`, [id, d.kimlik])).rows[0]; if (!r) return yok(y);
@@ -116,7 +117,7 @@ export function sosyalMedyaYollari(s: FastifyInstance, b: Baglam) {
   // YG-1466: dosyayla eşleşen paylaşım şikâyetse SKnn kaydı kendiliğinden açılır (kanal Sosyal Medya; 10 iş günü yanıt; Şikâyet Takibi). Yanıt platformda sözcünün onaylı şablonuyla verilir.
   s.post('/sosyal-medya/:id/sikayet', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
-    if (!UUID.test(id) || !(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2`, [o.kullanici, MPM])).rowCount) return yok(y);
+    if (!UUID.test(id) || !(await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2`, [o.kullanici, MPM])).rowCount) return yok(y);
     const k = (await b.db.query(`SELECT s.*, d.dosya_no, d.konum FROM sosyal_medya_kaydi s LEFT JOIN dosya d ON d.kimlik = s.dosya_ref WHERE s.kimlik = $1`, [id])).rows[0]; if (!k) return yok(y);
     if (!k.dosya_ref) return y.code(409).send({ hata: 'Şikâyet kaydı için önce paylaşımı dosyayla eşleştiriniz.' });
     if (k.sikayet_ref) return y.code(409).send({ hata: 'Bu paylaşım için şikâyet kaydı açılmıştır.' });
@@ -138,7 +139,7 @@ export function sosyalMedyaYollari(s: FastifyInstance, b: Baglam) {
   });
   s.post('/sosyal-medya/:id/degerlendir', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { degerlendirme?: string; sonuc?: string };
-    if (!UUID.test(id) || !(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2`, [o.kullanici, MPM])).rowCount) return yok(y);
+    if (!UUID.test(id) || !(await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2`, [o.kullanici, MPM])).rowCount) return yok(y);
     if (!g.degerlendirme?.trim() || !SONUC.includes(g.sonuc ?? '')) return y.code(400).send({ hata: 'Değerlendirme ve sonuç zorunludur.' });
     const r = await b.db.query(`UPDATE sosyal_medya_kaydi SET degerlendirme = $2, sonuc = $3, degerlendiren_ref = $4, degerlendirme_zamani = now() WHERE kimlik = $1 AND degerlendirme_zamani IS NULL`, [id, g.degerlendirme.trim(), g.sonuc, o.kullanici]);
     if (!r.rowCount) return y.code(409).send({ hata: 'Kayıt değerlendirilmiştir veya bulunamadı.' });

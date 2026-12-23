@@ -16,6 +16,7 @@ import { isGunuSonu, parametre } from './teklif.js';
 import { UUID, sayiGirdi } from './yat.js';
 import { GRUP_YAT } from './portal.js';
 import { izinGerekli } from './yetki.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 const ACIL_ALICILAR = ['Operasyon Müdürü', 'Teknik Müdür', 'Teknik ve Operasyon Direktörü', 'Genel Müdür Yardımcısı', 'CEO'];
@@ -227,7 +228,7 @@ export function acilYollari(s: FastifyInstance, b: Baglam) {
   // yayımdan (dönem başından 10 gün önce) en az 15 gün önce, yani dönem başından 25 gün önce Operasyon Müdürüne iletilir. Geç iletim kaydedilir ve işaretlenir.
   const TEKNIK_YON = ['Teknik Müdür'];
   const teknikHazirlayan = async (k: string) => {
-    const r = (await b.db.query(`SELECT x.rol_adi FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows.map((z) => z.rol_adi as string);
+    const r = (await b.db.query(`SELECT x.rol_adi FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows.map((z) => z.rol_adi as string);
     return r.includes('Teknik Müdür') || r.includes('Teknik Müdür');
   };
   const teknikAdaylar = async () => {
@@ -257,7 +258,7 @@ export function acilYollari(s: FastifyInstance, b: Baglam) {
   });
   s.get('/nobet/teknik-taraf', oturumlu, async (i, y) => {
     const o = i.oturum!; const donem = String((i.query as { donem?: string }).donem ?? '');
-    const izin = (await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2)`, [o.kullanici, ['Operasyon Müdürü', 'Teknik Müdür']])).rowCount;
+    const izin = (await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2)`, [o.kullanici, ['Operasyon Müdürü', 'Teknik Müdür']])).rowCount;
     if (!izin || !/^\d{4}-\d{2}$/.test(donem)) return yok(y);
     const r = (await b.db.query(`SELECT t.kimlik, t.vardiyalar, t.gec, t.iletim_zamani, h.ad_soyad hazirlayan FROM nobet_teknik_taraf t JOIN kullanici_hesabi h ON h.kimlik = t.hazirlayan_ref WHERE t.donem = $1 ORDER BY t.iletim_zamani DESC LIMIT 1`, [donem])).rows[0];
     return r ?? null;
@@ -552,7 +553,7 @@ export function acilYollari(s: FastifyInstance, b: Baglam) {
 
   // YG-262: emniyet olayı veya iş durdurma tüm alıcılara; yeniden başlatma izni Teknik Müdürde.
   // YG-1670: Risk Uzmanı ana ekranından sahadaki aktif işleri görür ve dosya ekibinde olmasa da işi durdurabilir.
-  const isgMi = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Risk Uzmanı' LIMIT 1`, [k])).rowCount);
+  const isgMi = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Risk Uzmanı' LIMIT 1`, [k])).rowCount);
   s.get('/isg/sahadaki-isler', oturumlu, async (i, y) => {
     if (!(await isgMi(i.oturum!.kullanici))) return yok(y);
     return (await b.db.query(`SELECT d.kimlik, d.dosya_no, y.yat_adi, d.konum, count(e.kimlik)::int aktif, string_agg(DISTINCT k.ticari_unvan, ', ') firmalar

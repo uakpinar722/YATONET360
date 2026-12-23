@@ -9,6 +9,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID, istanbulBugun } from './yat.js';
 import type { Satir } from './ana_veri.js';
 import { unvanTurkce } from './unvan.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 /** YG-1291: kaynak Excel dosyaları bu tarihte dondurulur. */
 export const DONDURMA = '2026-12-15';
@@ -84,7 +85,7 @@ export async function gocKaydet(c: PoolClient, g: { tur: 'Deneme' | 'Gerçek'; o
 export function gocYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
+  const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
   const GOR = [VERI_SAHIBI, 'Genel Müdür Yardımcısı', 'Bilgi İşlem Uzmanı', 'Ticari İşler Direktörü'];
   s.get('/goc', oturumlu, async (i, y) => ((await rolVar(i.oturum!.kullanici, GOR)) ? { dondurma: DONDURMA, calismalar: (await b.db.query(`SELECT kimlik, tur, zaman, mutabik, kabul, sonuc->'sayi' sayi FROM goc_calismasi ORDER BY zaman DESC LIMIT 20`)).rows, degisiklikler: (await b.db.query(`SELECT kimlik, kaynak, kayit, alan, eski, yeni, gerekce, durum FROM goc_degisiklik ORDER BY olusturma_zamani DESC`)).rows } : yok(y)));
   // YG-1291: dondurmadan sonraki zorunlu değişikliği veri sahibi kaydeder, GMY uygun görür; gerçek göçten sonra uygulanır.

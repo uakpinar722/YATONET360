@@ -17,6 +17,7 @@ import { DOSYA_TABLOSU } from './karar_kontrol.js';
 import { belgeGuncelle, belgeIncelemeYaz, dosyaPaylasimlariniIptalEt } from './belge_arayuz.js';
 import { hesapOlustur } from './kimlik_arayuz.js';
 import { rolAta } from './erisim_arayuz.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 /** DNT-43: YYYY-AA-GG biçiminde ve takvimde var olan tarih (Date.parse 2026-02-31'i kabul eder; veri tabanı reddeder ve genel biçim uyarısı döner, bu denetim alana özgü ileti verir). */
 export const takvimTarihi = (t: unknown): t is string => typeof t === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t) && !Number.isNaN(Date.parse(`${t}T00:00:00Z`)) && new Date(`${t}T00:00:00Z`).toISOString().slice(0, 10) === t;
@@ -68,7 +69,7 @@ export async function dosyaErisimi(db: Db, kullanici: string, id: string): Promi
     // YG-1161: Kritik düzeydeki dosyayı tüm dosya yetkisi tek başına açmaz; yalnız CEO ve GMY ile dosyanın erişim grubu (ekip, ek yetki, vekil) görür.
     const d = (await db.query(`SELECT erisim_seviyesi = 'Kritik (erişim grubu)' k FROM dosya WHERE kimlik::text = $1`, [id])).rows[0];
     if (!d) return false; // DNT-91: olmayan dosya erişilebilir sayılmaz; uçlar 500 yerine 404 döner
-    if (!d.k || (await db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [kullanici, KRITIK_GOREN])).rowCount) return true;
+    if (!d.k || (await db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [kullanici, KRITIK_GOREN])).rowCount) return true;
   }
   // YG-995: onaylı, süresi dolmamış dosya bazlı ek erişim.
   if ((await db.query(`SELECT 1 FROM dosya_ek_yetki WHERE dosya_ref::text = $1 AND kullanici_ref = $2 AND durum = 'Aktif' AND bitis > now()`, [id, kullanici])).rowCount) return true;
@@ -437,13 +438,13 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
   s.get('/dosya/:id/erisim-seviyesi', { preHandler: tamOturumGerekli(b) }, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (o.grup !== 'LGM İç Rolü' || !UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-    const duzenler = Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [o.kullanici, ['Operasyon Müdürü', 'Genel Müdür Yardımcısı', 'CEO']])).rowCount);
+    const duzenler = Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [o.kullanici, ['Operasyon Müdürü', 'Genel Müdür Yardımcısı', 'CEO']])).rowCount);
     return { seviye: (await b.db.query(`SELECT erisim_seviyesi FROM dosya WHERE kimlik = $1`, [id])).rows[0]?.erisim_seviyesi, secenekler: ERISIM_SEVIYESI, duzenler };
   });
   s.post('/dosya/:id/erisim-seviyesi', { preHandler: tamOturumGerekli(b) }, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { seviye?: string; gerekce?: string };
     if (o.grup !== 'LGM İç Rolü' || !UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [o.kullanici, ['Operasyon Müdürü', 'Genel Müdür Yardımcısı', 'CEO']])).rowCount) return y.code(403).send({ hata: 'Erişim düzeyini Operasyon Müdürü, Genel Müdür Yardımcısı veya CEO değiştirir.' });
+    if (!(await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [o.kullanici, ['Operasyon Müdürü', 'Genel Müdür Yardımcısı', 'CEO']])).rowCount) return y.code(403).send({ hata: 'Erişim düzeyini Operasyon Müdürü, Genel Müdür Yardımcısı veya CEO değiştirir.' });
     if (!(ERISIM_SEVIYESI as readonly string[]).includes(g.seviye ?? '') || !g.gerekce?.trim()) return y.code(400).send({ hata: 'Erişim düzeyini ve gerekçeyi giriniz.' });
     const eski = (await b.db.query(`SELECT erisim_seviyesi FROM dosya WHERE kimlik = $1`, [id])).rows[0]?.erisim_seviyesi;
     await b.db.query(`UPDATE dosya SET erisim_seviyesi = $2, guncelleme_zamani = now() WHERE kimlik = $1`, [id, g.seviye]);
@@ -583,7 +584,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
               (SELECT neden FROM beklemede_isareti k WHERE k.dosya_ref = d.kimlik AND k.kaldirilma_zamani IS NULL ORDER BY k.olusturma_zamani DESC LIMIT 1) AS beklemede,
               (SELECT min(s.bitis) FROM dosya_sure s WHERE s.dosya_ref = d.kimlik AND s.tamamlanma IS NULL) AS sonraki_son
          FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref LEFT JOIN kullanici_hesabi h ON h.kimlik = d.dosya_sorumlusu_ref
-        WHERE d.birlestirilen_ana_dosya_ref IS NULL AND (d.arsiv_zamani IS NOT NULL) = $3 AND ($4::text IS NULL OR d.dosya_no ILIKE '%' || $4 || '%' OR y.yat_adi ILIKE '%' || $4 || '%') AND (($1 AND (d.erisim_seviyesi <> 'Kritik (erişim grubu)' OR EXISTS (SELECT 1 FROM rol_atamasi ra JOIN rol rx ON rx.kimlik = ra.rol_ref WHERE ra.kullanici_ref = $2 AND ra.atama_durumu = 'Aktif' AND rx.rol_adi IN ('CEO', 'Genel Müdür Yardımcısı')))) OR EXISTS (SELECT 1 FROM dosya_ekibi_atamasi a WHERE a.dosya_ref = d.kimlik AND a.kullanici_ref = $2 AND a.bitis_zamani IS NULL))
+        WHERE d.birlestirilen_ana_dosya_ref IS NULL AND (d.arsiv_zamani IS NOT NULL) = $3 AND ($4::text IS NULL OR d.dosya_no ILIKE '%' || $4 || '%' OR y.yat_adi ILIKE '%' || $4 || '%') AND (($1 AND (d.erisim_seviyesi <> 'Kritik (erişim grubu)' OR EXISTS (SELECT 1 FROM ${ETKIN_ROL_ATAMASI} ra JOIN rol rx ON rx.kimlik = ra.rol_ref WHERE ra.kullanici_ref = $2 AND ra.atama_durumu = 'Aktif' AND rx.rol_adi IN ('CEO', 'Genel Müdür Yardımcısı')))) OR EXISTS (SELECT 1 FROM dosya_ekibi_atamasi a WHERE a.dosya_ref = d.kimlik AND a.kullanici_ref = $2 AND a.bitis_zamani IS NULL))
         ORDER BY d.statu = 'Kapalı', array_position(ARRAY['Kritik','Yüksek','Normal','Planlı'], d.oncelik), sonraki_son NULLS LAST, d.acilis_tarihi ASC LIMIT 300` /* YG-039: öncelik, sözleşme süre taahhüdü (en yakın süre), geliş sırası; müşteri kayırılmaz */, [tum, o.kullanici, arsiv === '1', ara?.trim() || null])).rows;
   });
 
@@ -608,7 +609,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
   });
 
   /** MT-3: "Belirlenmedi" müşteri türünü dosyanın Dosya Sorumlusu veya Operasyon Müdürü belirler (kayıt ucu ve ekran düğmesi aynı denetimi kullanır). */
-  const musteriTuruBelirler = async (d: { dosya_sorumlusu_ref: string | null }, k: string) => d.dosya_sorumlusu_ref === k || Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Operasyon Müdürü'`, [k])).rowCount);
+  const musteriTuruBelirler = async (d: { dosya_sorumlusu_ref: string | null }, k: string) => d.dosya_sorumlusu_ref === k || Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Operasyon Müdürü'`, [k])).rowCount);
 
   s.get('/dosya/:id', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
@@ -633,7 +634,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     // YG-105: müşteri (yat sahibi) kaydındaki risk olayı ve vefat işareti dosya ekranında gösterilir.
     const risk = (await b.db.query(`SELECT r.risk_olayi FROM dosya_tarafi t JOIN taraf r ON r.kimlik = t.taraf_ref WHERE t.dosya_ref = $1 AND t.aktif AND t.taraf_rolu = 'Yat Sahibi' AND r.risk_olayi IS NOT NULL LIMIT 1`, [id])).rows[0]?.risk_olayi ?? (d.vefat_isareti ? 'Vefat' : null);
     // YG-086: kanuni sorumluluk bitişi sistem alanıdır; yalnız Direktör ve üstü görür.
-    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND (r.rol_adi LIKE '%Direktörü' OR r.rol_adi IN ('CEO', 'Genel Müdür Yardımcısı')) LIMIT 1`, [o.kullanici])).rowCount) delete (d as Record<string, unknown>).kanuni_sorumluluk_bitis;
+    if (!(await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND (r.rol_adi LIKE '%Direktörü' OR r.rol_adi IN ('CEO', 'Genel Müdür Yardımcısı')) LIMIT 1`, [o.kullanici])).rowCount) delete (d as Record<string, unknown>).kanuni_sorumluluk_bitis;
     // YG-378: fiziksel ilerleme ve finansal gerçekleşme ayrı; finansal = reddedilmemiş hakediş brütü ÷ iptal edilmemiş iş emri firma bedeli.
     const fg = (await b.db.query(`SELECT coalesce(sum(e.firma_bedeli_eur), 0)::float b, coalesce((SELECT sum(h.bu_donem_brut) FROM hakedis h WHERE h.dosya_ref = $1 AND h.statu <> 'Reddedildi'), 0)::float h FROM is_emri e WHERE e.dosya_ref = $1 AND e.statu NOT IN ('İptal', 'Yerine Geçti', 'Taslak')`, [id])).rows[0];
     const gerceklesme = { fiziksel: d.ilerleme_yuzdesi === null || d.ilerleme_yuzdesi === undefined ? null : Number(d.ilerleme_yuzdesi), finansal: fg.b > 0 ? Math.floor((fg.h / fg.b) * 10000) / 100 : null };
@@ -1009,7 +1010,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     const durur = beklemedeSayacDurur({ neden: g.neden!, nedenAciklamasi: n.aciklama, isEmri: Boolean(g.isEmri), tedarikciKaynakli: g.tedarikciKaynakli }); // YG-1366: kural katmanından
     if ((await b.db.query(`SELECT 1 FROM beklemede_isareti WHERE dosya_ref = $1 AND neden = $2 AND kaldirilma_zamani IS NULL AND kayit_referansi IS NOT DISTINCT FROM $3`, [id, g.neden, g.isEmri || null])).rowCount) return y.code(409).send({ hata: 'Bu nedenle açık işaret vardır.' });
     // YG-046: süreyi durduran işaret yalnız Dosya Sorumlusu, dosyanın Operasyon Müdürü veya Operasyon Müdürünce konur.
-    if (durur && !(await b.db.query(`SELECT 1 FROM dosya WHERE kimlik = $1 AND dosya_sorumlusu_ref = $2 UNION ALL SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND rol = 'Operasyon Müdürü' AND bitis_zamani IS NULL UNION ALL SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $2 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Operasyon Müdürü' LIMIT 1`, [id, o.kullanici])).rowCount) return y.code(403).send({ hata: 'Süreyi durduran Beklemede işaretini Dosya Sorumlusu, Operasyon Müdürü koyar.' });
+    if (durur && !(await b.db.query(`SELECT 1 FROM dosya WHERE kimlik = $1 AND dosya_sorumlusu_ref = $2 UNION ALL SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND rol = 'Operasyon Müdürü' AND bitis_zamani IS NULL UNION ALL SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $2 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Operasyon Müdürü' LIMIT 1`, [id, o.kullanici])).rowCount) return y.code(403).send({ hata: 'Süreyi durduran Beklemede işaretini Dosya Sorumlusu, Operasyon Müdürü koyar.' });
     const r = (await b.db.query(`INSERT INTO beklemede_isareti (dosya_ref, neden, sorumlu_ref, hedef_tarih, durum_mesaji, kanit_belge_ref, sayac_durur, olusturan_ref, kayit_turu, kayit_referansi) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING kimlik`, [id, g.neden, g.sorumlu, g.hedefTarih, g.mesaj?.trim() || null, g.kanitBelge, durur, o.kullanici, g.isEmri ? 'İş Emri' : 'Dosya', g.isEmri || null])).rows[0];
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Beklemede İşareti', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { neden: g.neden, hedef: g.hedefTarih }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     // BLD-06: Müşteri kararı ve bilgi dışında yat tarafı bilgilendirilir. Vefat işaretinde otomatik ileti durur (YG-1477).
@@ -1030,7 +1031,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const r = await beklemedeGetir((i.params as { id: string }).id, o.kullanici);
     if (!r) return yok(y);
     // EKSD1-K1 (CEO 22.12.2026): işareti yalnız dosyanın Dosya Sorumlusu veya Operasyon Müdürü kaldırır (ekrandaki düğme koşuluyla aynı).
-    if (!(await b.db.query(`SELECT 1 FROM dosya WHERE kimlik = $1 AND dosya_sorumlusu_ref = $2 UNION ALL SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $2 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Operasyon Müdürü' LIMIT 1`, [r.dosya_ref, o.kullanici])).rowCount) return y.code(403).send({ hata: 'Beklemede işaretini dosyanın Dosya Sorumlusu veya Operasyon Müdürü kaldırır.' });
+    if (!(await b.db.query(`SELECT 1 FROM dosya WHERE kimlik = $1 AND dosya_sorumlusu_ref = $2 UNION ALL SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $2 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Operasyon Müdürü' LIMIT 1`, [r.dosya_ref, o.kullanici])).rowCount) return y.code(403).send({ hata: 'Beklemede işaretini dosyanın Dosya Sorumlusu veya Operasyon Müdürü kaldırır.' });
     if (r.kaldirilma_zamani) return y.code(409).send({ hata: 'İşaret kaldırılmıştır.' });
     if (!(await b.db.query(`UPDATE beklemede_isareti SET kaldirilma_zamani = now(), guncelleme_zamani = now() WHERE kimlik = $1 AND kaldirilma_zamani IS NULL`, [r.kimlik])).rowCount) return y.code(409).send({ hata: 'İşaret kaldırılmıştır.' }); // DNT-42
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Beklemede Kaldırıldı', nesneTuru: 'Dosya', nesneKimligi: r.dosya_ref, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
@@ -1150,7 +1151,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
   const TEKNIK = ['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)', 'Teknik Müdür'];
   s.get('/dosya/:id/belge-inceleme', oturumlu, async (i, y) => {
     const d = await dosyaGetir((i.params as { id: string }).id, i.oturum!.kullanici); if (!d) return yok(y);
-    const teknik = Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[])`, [i.oturum!.kullanici, TEKNIK])).rowCount);
+    const teknik = Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[])`, [i.oturum!.kullanici, TEKNIK])).rowCount);
     const belgeler = (await b.db.query(`SELECT b.kimlik, b.ad, b.belge_turu, b.bag_turu, b.inceleme_sonucu, b.inceleme_notu, b.inceleme_zamani, b.gecerlilik_bitis::text gecerlilik_bitis FROM belge b WHERE (b.bag_turu = 'Dosya' AND b.bag_kimligi = $1::text) OR (b.bag_turu = 'Yat' AND b.bag_kimligi = $2::text) ORDER BY b.olusturma_zamani DESC LIMIT 100`, [d.kimlik, d.yat_ref])).rows;
     return { teknik, belgeler };
   });
@@ -1158,7 +1159,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { id, belge } = i.params as { id: string; belge: string }; const g = (i.body ?? {}) as { sonuc?: string; not?: string; gecerlilikBitis?: string };
     if (g.gecerlilikBitis && !takvimTarihi(g.gecerlilikBitis)) return y.code(400).send({ hata: 'Geçerlilik bitiş tarihini geçerli giriniz.' });
     const d = await dosyaGetir(id, o.kullanici); if (!d || !UUID.test(belge)) return yok(y);
-    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[])`, [o.kullanici, TEKNIK])).rowCount) return y.code(403).send({ hata: 'Belge incelemesini teknik personel yapar.' });
+    if (!(await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[])`, [o.kullanici, TEKNIK])).rowCount) return y.code(403).send({ hata: 'Belge incelemesini teknik personel yapar.' });
     if (!['Uygun', 'Eksik'].includes(g.sonuc ?? '')) return y.code(400).send({ hata: 'Uygun veya Eksik seçiniz.' });
     if (g.sonuc === 'Eksik' && !g.not?.trim()) return y.code(400).send({ hata: 'Eksik olan hususu yazınız.' });
     const r = await belgeIncelemeYaz(b.db, { belge, dosya: d.kimlik, yat: d.yat_ref, sonuc: g.sonuc!, not: g.not?.trim() || null, inceleyen: o.kullanici, gecerlilikBitis: g.gecerlilikBitis || null });

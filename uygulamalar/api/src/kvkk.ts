@@ -22,6 +22,7 @@ import { personelKartiKayitGuncelle } from './ik_arayuz.js';
 import { fiyatTeklifiKayitGuncelle } from './teklif_arayuz.js';
 import { musteriFaturasiKayitGuncelle } from './ticari_arayuz.js';
 import { konumKaydiSilZaman } from './acil_arayuz.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 const HUD = 'Hukuk, Risk ve Uyum Direktörü'; const HUU = 'Hukuk ve Uyum Uzmanı'; const BIM = 'Bilgi İşlem Uzmanı'; const GMY = 'Genel Müdür Yardımcısı';
@@ -224,7 +225,7 @@ kapanisKaydet('KVKK Başvuru Kararı', async (c, k, karar, yapan) => {
 export function kvkkYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
+  const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
   // YG-1224: saklama planı; veri grubu, iş amacı, bilgi sınıfı, süre, başlangıç olayı, sorumlu ve imha yöntemi (LGM personeline açık).
   s.get('/kvkk/saklama-plani', oturumlu, async (i, y) => (i.oturum!.grup !== 'LGM İç Rolü' ? yok(y) : (await b.db.query(`SELECT kod, grup, is_amaci, bilgi_sinifi, sure_ay, baslangic_olayi, sorumlu_unvan, imha_yontemi, dayanak, otomatik FROM saklama_plani ORDER BY kod`)).rows));
 
@@ -421,7 +422,7 @@ export function kvkkYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const l = await liste((i.params as { id: string }).id);
     if (!l) return yok(y);
     if (l.durum !== 'Birim Kontrolünde') return y.code(409).send({ hata: 'Liste birim kontrolünde değildir.' });
-    const rl = (await b.db.query(`SELECT x.rol_adi FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [o.kullanici])).rows.map((r) => r.rol_adi as string);
+    const rl = (await b.db.query(`SELECT x.rol_adi FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [o.kullanici])).rows.map((r) => r.rol_adi as string);
     const r = await b.db.query(`UPDATE imha_kalemi k SET birim_kontrol_eden_ref = $2 FROM saklama_plani p WHERE k.liste_ref = $1 AND p.kod = k.grup_kod AND k.durum = 'Listede' AND p.sorumlu_unvan = ANY($3::text[])`, [l.kimlik, o.kullanici, rl]);
     if (!r.rowCount) return y.code(403).send({ hata: 'Size ait kalem bulunmamaktadır.' });
     await kartlariKapat(b.db, { tur: 'İmha Birim Kontrolü', nesne: l.kimlik, durum: ['Bekliyor'], sahipRol: (await b.db.query(`SELECT kimlik FROM rol WHERE rol_adi = ANY($1::text[])`, [rl])).rows.map((r) => r.kimlik as string) });

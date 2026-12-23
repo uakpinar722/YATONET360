@@ -23,6 +23,7 @@ import { acilKonumGuncelleAktif } from './acil_arayuz.js';
 import { islemde } from './vt.js';
 import { unvanTurkce } from './unvan.js';
 import { aramaKelimesi, tarafSecenekleri } from './taraf_secim.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 const FYM = 'Paydaş Yönetimi Uzmanı'; const TM = 'Teknik Müdür'; const HUD = 'Hukuk, Risk ve Uyum Direktörü'; const OPM = 'Operasyon Müdürü'; const BTD = 'Strateji ve Paydaş İlişkileri Direktörü'; const TID = 'Ticari İşler Direktörü'; const TIC = 'Muhasebe ve Finans Uzmanı';
@@ -307,7 +308,7 @@ kapanisKaydet('Kalıcı Askı Önerisi', async (c, k, karar) => {
 export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
+  const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
   const firmam = async (k: string) => (await b.db.query(`SELECT kurulus_ref FROM kurulus_kullanici WHERE kullanici_ref = $1 LIMIT 1`, [k])).rows[0]?.kurulus_ref as string | undefined;
   const dosyaBelgesi = async (belge: string | undefined, dosya: string) => Boolean(belge && UUID.test(belge) && (await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND bag_turu = 'Dosya' AND bag_kimligi::text = $2`, [belge, dosya])).rowCount);
   const isGunuGecti = async (t: Date, gun: number) => { const { isGunuSonu } = await import('./teklif.js'); return Date.now() > (await isGunuSonu(b.db, t, gun)).getTime(); }; // YG-1472: resmî tatil ve arife dahil

@@ -4,6 +4,7 @@ import { izYaz } from './denetim.js';
 import { Depo } from './depo.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 
@@ -20,7 +21,7 @@ export async function sesKaydiErisimi(db: Db, kullanici: string, dosya: string):
   if (!d) return null;
   if (d.dosya_sorumlusu_ref === kullanici) return 'Dosya Sorumlusu';
   if ((await db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND rol = 'Operasyon Müdürü' AND bitis_zamani IS NULL`, [dosya, kullanici])).rowCount) return 'Operasyon Müdürü';
-  const roller = (await db.query(`SELECT r.rol_adi FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [kullanici])).rows.map((r) => r.rol_adi as string);
+  const roller = (await db.query(`SELECT r.rol_adi FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [kullanici])).rows.map((r) => r.rol_adi as string);
   if (roller.includes('Müşteri ve Paydaş Gelişim Uzmanı') && (await db.query(`SELECT 1 FROM garanti_sikayet WHERE dosya_ref = $1 LIMIT 1`, [dosya])).rowCount) return 'Müşteri ve Paydaş Gelişim Uzmanı';
   if (roller.includes('Hukuk, Risk ve Uyum Direktörü') && (await db.query(`SELECT 1 FROM uyusmazlik_kaydi WHERE dosya_ref = $1 LIMIT 1`, [dosya])).rowCount) return 'Hukuk, Risk ve Uyum Direktörü';
   return null;

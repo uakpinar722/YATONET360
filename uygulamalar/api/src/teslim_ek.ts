@@ -19,6 +19,7 @@ import { onayTalebiGuncelle } from './onay_arayuz.js';
 import { R2 } from './para.js';
 import { telefonBicimi } from './ana_veri.js';
 import { yabanciBayrakliMi } from './bayrak.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 const SECIMLER = ['İade', 'Montaj', 'Süreli Bekletme', 'Hurda-Bertaraf', 'Sigorta Eksperi İncelemesi İçin Bekletme'];
@@ -272,7 +273,7 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
 
   // YK-2 (CEO 15.12.2026): yat sahibi veya yetkili temsilci dosyaya elle taraf olarak eklenir; dosyanın Dosya Sorumlusu veya Operasyon Müdürü ve üstü ekler.
   const TARAF_EKLER = ['Operasyon Müdürü', 'Teknik ve Operasyon Direktörü', 'Genel Müdür Yardımcısı', 'CEO'];
-  const tarafEkler = async (k: string, dosya: string) => Boolean((await b.db.query(`SELECT 1 FROM dosya WHERE kimlik = $2 AND dosya_sorumlusu_ref = $1 UNION ALL SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($3) LIMIT 1`, [k, dosya, TARAF_EKLER])).rowCount);
+  const tarafEkler = async (k: string, dosya: string) => Boolean((await b.db.query(`SELECT 1 FROM dosya WHERE kimlik = $2 AND dosya_sorumlusu_ref = $1 UNION ALL SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($3) LIMIT 1`, [k, dosya, TARAF_EKLER])).rowCount);
   s.get('/dosya/:id/taraf-ekleme', oturumlu, async (i, y) => {
     const { id } = i.params as { id: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, i.oturum!.kullanici, id))) return yok(y);
@@ -317,7 +318,7 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
   s.post('/dosya/:id/barinma-gideri', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { tutar?: number };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
-    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Muhasebe ve Finans Uzmanı'`, [o.kullanici])).rowCount) return y.code(403).send({ hata: 'Barınma giderini Muhasebe ve Finans Uzmanı girer.' });
+    if (!(await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Muhasebe ve Finans Uzmanı'`, [o.kullanici])).rowCount) return y.code(403).send({ hata: 'Barınma giderini Muhasebe ve Finans Uzmanı girer.' });
     if (!(Number(g.tutar) >= 0) || g.tutar === undefined || g.tutar === null) return y.code(400).send({ hata: 'Barınma gideri tutarını giriniz.' });
     if (!(await b.db.query(`SELECT 1 FROM dosya WHERE kimlik = $1 AND teslim_son_tarihi IS NOT NULL AND teslim_son_tarihi < current_date`, [id])).rowCount) return y.code(409).send({ hata: 'Barınma gideri, teslim için verilen sürenin dolmasından sonra girilir.' });
     await dosyaAlanYaz(b.db, id, { barinma_gideri_eur: Number(g.tutar), barinma_gideri_giren_ref: o.kullanici, barinma_gideri_zamani: SIMDI });

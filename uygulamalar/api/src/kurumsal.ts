@@ -9,6 +9,7 @@ import { rolSahipleri } from './makam.js';
 import { hesapGuncelle, oturumlariSonlandir } from './kimlik_arayuz.js';
 import { sayiGirdi } from './yat.js';
 import { aramaKelimesi, tarafSecenekleri } from './taraf_secim.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 const EPOSTA = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -47,7 +48,7 @@ const davetGonder = async (c: PoolClient, b: Baglam, g: { ad: string; eposta: st
 export function kurumsalYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const mpmMi = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2 LIMIT 1`, [k, MPM])).rowCount);
+  const mpmMi = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2 LIMIT 1`, [k, MPM])).rowCount);
   const adresVar = async (e: string) => Boolean((await b.db.query(`SELECT 1 FROM kullanici_hesabi WHERE lower(e_posta COLLATE "C") = lower($1::text COLLATE "C") LIMIT 1`, [e])).rowCount);
 
   // EKS4-T3-TN1 (CEO 21.12.2026): Kurumsal Müşteri Tanımı formundaki taraf seçimi; kayıt ucuyla aynı denetim (yalnız Müşteri ve Paydaş Gelişim Uzmanı), yalnız kurumu henüz tanımlanmamış kurumsal müşteri. Yalnız okuma.

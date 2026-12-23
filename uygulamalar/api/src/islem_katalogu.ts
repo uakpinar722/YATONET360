@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 const YONETIR = ['Teknik ve Operasyon Direktörü', 'Teknik Müdür', 'CEO'];
@@ -59,7 +60,7 @@ export function islemKataloguYollari(s: FastifyInstance, b: Baglam) {
   });
   // Yeni kod: biçim ve üst kod veritabanı kısıtıyla doğrulanır; kaldırılmış kodun numarası yeniden verilemez (kod birincil anahtardır).
   s.post('/brans-kodu', oturumlu, async (i, y) => {
-    const o = i.oturum!; if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[])`, [o.kullanici, YONETIR])).rowCount) return yok(y);
+    const o = i.oturum!; if (!(await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[])`, [o.kullanici, YONETIR])).rowCount) return yok(y);
     const g = (i.body ?? {}) as { kod?: string; duzey?: string; ad?: string };
     if (!g.kod?.trim() || !(g.duzey! in SIRA) || !g.ad?.trim()) return y.code(400).send({ hata: 'Kod, düzey ve ad zorunludur.' });
     const kod = g.kod.trim().toLocaleUpperCase('tr');
@@ -73,7 +74,7 @@ export function islemKataloguYollari(s: FastifyInstance, b: Baglam) {
   });
   s.post('/brans-kodu/:kod/kaldir', oturumlu, async (i, y) => {
     const o = i.oturum!; const { kod } = i.params as { kod: string }; const g = (i.body ?? {}) as { gerekce?: string };
-    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[])`, [o.kullanici, YONETIR])).rowCount) return yok(y);
+    if (!(await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[])`, [o.kullanici, YONETIR])).rowCount) return yok(y);
     if (!g.gerekce?.trim()) return y.code(400).send({ hata: 'Kaldırma gerekçesi zorunludur.' });
     if ((await b.db.query(`SELECT 1 FROM brans_kodu WHERE ust_kod = $1 AND durum = 'Yürürlükte'`, [kod])).rowCount) return y.code(409).send({ hata: 'Altında yürürlükte kod bulunduğundan bu kodu kaldırmadan önce alt kodları kapatmanızı rica ederiz.' });
     const r = await b.db.query(`UPDATE brans_kodu SET durum = 'Yürürlükten Kalktı', kaldirma_gerekcesi = $2, kaldiran_ref = $3 WHERE kod = $1 AND durum = 'Yürürlükte'`, [kod, g.gerekce.trim(), o.kullanici]);

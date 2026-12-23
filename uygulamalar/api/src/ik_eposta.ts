@@ -3,6 +3,7 @@ import type { Pool, PoolClient } from 'pg';
 import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { istanbulBugun } from './yat.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 const BIU = 'Bilgi İşlem Uzmanı'; const TID = 'Ticari İşler Direktörü';
@@ -23,7 +24,7 @@ export async function isEpostasi(db: Db, kisi: string): Promise<{ hesap: string;
 export function ikEpostaYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const roller = async (k: string) => (await b.db.query(`SELECT x.rol_adi FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2)`, [k, [BIU, TID]])).rows.map((r) => r.rol_adi as string);
+  const roller = async (k: string) => (await b.db.query(`SELECT x.rol_adi FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2)`, [k, [BIU, TID]])).rows.map((r) => r.rol_adi as string);
   const SATIR = `SELECT e.kimlik, e.hesap, e.takma_ad, e.gorunen_ad, e.baslangic::text, e.bitis::text, e.durum, e.arsiv_teyidi_zamani, h.ad_soyad FROM eposta_hesap_atamasi e JOIN kullanici_hesabi h ON h.kimlik = e.personel_ref`;
 
   s.get('/eposta-hesabi', oturumlu, async (i, y) => {

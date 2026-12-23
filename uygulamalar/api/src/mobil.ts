@@ -14,6 +14,7 @@ import { UUID, sayiGirdi } from './yat.js';
 import { hesapGuncelle, oturumlariSonlandir } from './kimlik_arayuz.js';
 import { SIMDI, acikRizaKayitGuncelle, esit } from './hesabim_arayuz.js';
 import { yatYetkilisiKaydiKayitGuncelle } from './kalan_arayuz.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 /** YG-1022: dosya veya iş emri üzerindeki başarılı işlemde cihaz konumu gönderildiyse işlem zamanıyla konum izi yazılır. */
 /** YG-490: 1.2.3 biçimindeki sürümleri karşılaştırır (a < b → negatif). */
@@ -58,7 +59,7 @@ const pazarlamaGeriAl = (db: Db, kisi: string, kanal: string, nereden: string) =
 // YG-1561: yat sahibi adına işlem yapan kullanıcı belgesini kendi kaydına yükler.
 belgeBagiKaydet('Yat Yetkilisi', async (db, k, id) => { if (!(await db.query(`SELECT 1 FROM yat_yetkilisi_kaydi WHERE kullanici_ref = $1`, [id])).rowCount) return 'yok'; return k === id ? 'tamam' : 'yetkisiz'; });
 // Ayrılış: istifa dilekçesini İnsan Kaynakları ekler.
-belgeBagiKaydet('Personel', async (db, k, id) => { if (!(await db.query(`SELECT 1 FROM personel_karti WHERE kullanici_ref = $1`, [id])).rowCount) return 'yok'; return (await db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'İnsan Kaynakları Uzmanı' LIMIT 1`, [k])).rowCount ? 'tamam' : 'yetkisiz'; });
+belgeBagiKaydet('Personel', async (db, k, id) => { if (!(await db.query(`SELECT 1 FROM personel_karti WHERE kullanici_ref = $1`, [id])).rowCount) return 'yok'; return (await db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'İnsan Kaynakları Uzmanı' LIMIT 1`, [k])).rowCount ? 'tamam' : 'yetkisiz'; });
 
 export function mobilYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
@@ -139,7 +140,7 @@ export function mobilYollari(s: FastifyInstance, b: Baglam) {
   });
 
   // YG-1369: çakışma ekranı. Süreç sahibi (kaydın Dosya Sorumlusu) veya Operasyon Müdürü görür ve karar verir.
-  const opMuduru = async (k: string) => (await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Operasyon Müdürü'`, [k])).rowCount! > 0;
+  const opMuduru = async (k: string) => (await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Operasyon Müdürü'`, [k])).rowCount! > 0;
   s.get('/mobil/cakismalar', oturumlu, async (i) => {
     const k = i.oturum!.kullanici; const tum = await opMuduru(k);
     return (await b.db.query(`SELECT m.istemci_kimlik kimlik, m.yol, m.govde, m.temel_zaman, m.zaman, h.ad_soyad gonderen, d.dosya_no FROM mobil_esitleme m JOIN kullanici_hesabi h ON h.kimlik = m.kullanici_ref LEFT JOIN dosya d ON d.kimlik = m.dosya_ref

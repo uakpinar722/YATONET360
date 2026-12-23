@@ -5,6 +5,7 @@ import { izYaz } from './denetim.js';
 import { kartAc } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID, istanbulBugun } from './yat.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 const GRUP = 'Broker, Acente, Yat Brokeri, Kaptan';
 /** Yetki durumu: kayıt yoksa Bekleniyor; bitişe 90 gün veya daha az kaldıysa Süresi Doluyor; geçmişse Süresi Doldu. */
@@ -24,7 +25,7 @@ export async function yetkiSureUyari(db: Pool, simdi = new Date()): Promise<numb
 /** YG-1573: acente ve broker ana ekranı (A6); birden çok yat sahibi adına dosya bazında çalışma ve yetki belgeleri. */
 export function brokerYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
-  const broker = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = $2 LIMIT 1`, [k, GRUP])).rowCount);
+  const broker = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = $2 LIMIT 1`, [k, GRUP])).rowCount);
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   s.get('/broker/ana', oturumlu, async (i, y) => {
     const o = i.oturum!; if (!(await broker(o.kullanici))) return yok(y);

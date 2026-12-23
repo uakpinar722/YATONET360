@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { anahtarla } from './yat.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 /**
  * TN-23, YG-1567, YG-1523: şirket bilgileri (7/24 Destek Hattı, genel telefon ve e-posta, web adresi, MERSİS ve ticaret sicil numarası) program içinden girilir.
@@ -52,16 +53,16 @@ export function sirketBilgisiYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   /** VSH-1: kişi birimde etkin role veya o birimdeki bir rolün etkin vekâletine sahipse; CEO kayıt girmez (CEO-1). */
-  const birimde = async (k: string, birim: string) => !(await ceo(k)) && Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_sahibi_birim = $2
+  const birimde = async (k: string, birim: string) => !(await ceo(k)) && Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_sahibi_birim = $2
       UNION ALL SELECT 1 FROM vekalet v JOIN rol x ON x.kimlik = v.rol_ref WHERE v.vekil_ref = $1 AND v.durum = 'Aktif' AND v.baslangic_tarihi <= current_date AND v.bitis_tarihi >= current_date AND x.rol_sahibi_birim = $2 LIMIT 1`, [k, birim])).rowCount);
   const BANKA_SAHIBI = 'Ticari İşler Direktörlüğü';
-  const ceo = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = 'CEO' LIMIT 1`, [k])).rowCount);
+  const ceo = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = 'CEO' LIMIT 1`, [k])).rowCount);
 
   // HSP-1, VSH-1: banka hesapları LGM personeline görünür; ekleme, SWIFT ve etkinlik değişikliğini Ticari İşler Direktörlüğü yapar; her değişiklik denetim izine yazılır.
   // YG-1159: banka alanı yalnız mali, ticari ve yönetim rollerine görünür (hesaplar teklif belgesinde müşteriye zaten gider; program içi liste sınırlıdır).
   const HESAP_GORUR = ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Muhasebe ve Finans Uzmanı'];
   s.get('/lgm-banka-hesaplari', oturumlu, async (i, y) => {
-    if (i.oturum!.grup !== 'LGM İç Rolü' || !(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [i.oturum!.kullanici, HESAP_GORUR])).rowCount) return yok(y);
+    if (i.oturum!.grup !== 'LGM İç Rolü' || !(await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [i.oturum!.kullanici, HESAP_GORUR])).rowCount) return yok(y);
     return { duzenler: await birimde(i.oturum!.kullanici, BANKA_SAHIBI), sahip: BANKA_SAHIBI, hesaplar: await lgmBankaHesaplari(b.db, true) };
   });
   s.post('/lgm-banka-hesabi', oturumlu, async (i, y) => {

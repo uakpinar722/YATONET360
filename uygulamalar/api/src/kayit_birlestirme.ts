@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 const KARSILASTIRILMAZ = new Set(['kimlik', 'olusturma_zamani', 'guncelleme_zamani', 'kayit_surumu', 'birlestirilen_ana_ref', 'olusturan_ref', 'taraf_no']);
 type Tur = 'yat' | 'taraf' | 'firma_ekipmani' | 'sozlesme_kaydi' | 'belge';
@@ -21,7 +22,7 @@ const TURLER: Record<Tur, { ad: string; sahip: string; ara: string; sira: string
  */
 export function kayitBirlestirmeYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
-  const turlerim = async (k: string) => { const r = new Set((await b.db.query(`SELECT r.rol_adi FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows.map((x) => x.rol_adi as string)); return (Object.keys(TURLER) as Tur[]).filter((t) => r.has(TURLER[t].sahip)); };
+  const turlerim = async (k: string) => { const r = new Set((await b.db.query(`SELECT r.rol_adi FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows.map((x) => x.rol_adi as string)); return (Object.keys(TURLER) as Tur[]).filter((t) => r.has(TURLER[t].sahip)); };
   const yetkili = async (k: string, tur?: string) => { const l = await turlerim(k); return tur === undefined ? l.length > 0 : l.includes(tur as Tur); };
   const ret = (y: FastifyReply, tur?: string) => y.code(403).send({ hata: `Kayıt birleştirmeyi ${turMu(tur) ? TURLER[tur].sahip : 'kayıt türünün veri sahibi'} yapar.` });
   const turMu = (t: unknown): t is Tur => typeof t === 'string' && Object.hasOwn(TURLER, t);

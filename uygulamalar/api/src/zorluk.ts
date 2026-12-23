@@ -7,6 +7,7 @@ import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
 import { dosyaAlanYaz } from './dosya_arayuz.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 const OLCUTLER = ['oncelik', 'brans', 'kabulSinifi', 'tutarBandi', 'erisim', 'gizliHasar'] as const;
 export const ZORLUK_KARTI = 'Zorluk Katsayısı Girişi';
@@ -61,7 +62,7 @@ export async function zorlukGoreviIsle(db: Pool, simdi = new Date()): Promise<nu
 export function zorlukYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const tm = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = 'Teknik Müdür' LIMIT 1`, [k])).rowCount);
+  const tm = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = 'Teknik Müdür' LIMIT 1`, [k])).rowCount);
 
   s.get('/dosya/:id/zorluk', oturumlu, async (i, y) => {
     const { id } = i.params as { id: string };

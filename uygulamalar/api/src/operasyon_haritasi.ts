@@ -7,6 +7,7 @@ import { mesaiIcinde } from './bildirim.js';
 import { firmaRengi, NOKTA_GRUBU_SQL } from './firma_haritasi.js';
 import { firmaAdiGorur } from './is_gorunumu.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 /**
  * YG-1336, YG-809: operasyon haritası LGM sunucusunda çizilir. Altlık, Natural Earth 1:50m kıyı ve sınır verisinin Türkiye çerçevesine kırpılmış hâlidir (veri/harita);
@@ -21,7 +22,7 @@ const ACIK = `d.statu IN ('Açılış Kontrolünde', 'Aktif', 'Kontrollü Askıd
 type Rol = { rol_adi: string; kademe: string; birim: string };
 
 export async function operasyonKatmanlari(db: Pool, kullanici: string, simdi = new Date()) {
-  const roller = (await db.query(`SELECT r.rol_adi, r.kademe, r.rol_sahibi_birim birim FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [kullanici])).rows as Rol[];
+  const roller = (await db.query(`SELECT r.rol_adi, r.kademe, r.rol_sahibi_birim birim FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [kullanici])).rows as Rol[];
   const adGorur = firmaAdiGorur(roller);
   const tanim = (await db.query(`SELECT katman, gorebilen_roller, esik_renk_kurali, veri_kaynagi, zaman_kisiti FROM harita_katmani ORDER BY sira`)).rows as { katman: string; gorebilen_roller: string[]; esik_renk_kurali: string | null; veri_kaynagi: string; zaman_kisiti: string | null }[];
   const katmanlar = tanim.map((k) => {

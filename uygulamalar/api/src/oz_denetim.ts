@@ -22,6 +22,7 @@ import { rolAtaAdla } from './erisim_arayuz.js';
 import { sistemBulgusuKayitEkle } from './problem_arayuz.js';
 import { aydinlatmaKaydiEkleOzDenetim, kullanimKosullariKabuluEkleOzDenetim } from './ilk_arayuz.js';
 import { sistemDersBeyaniEkleOzDenetim } from './akademi_arayuz.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 /**
  * YG-1652: Sistem Öz Denetimi. Her çalışma ayrı ve sentetik bir veritabanı kurar, beş farklı süreçten beş senaryo dener
@@ -229,7 +230,7 @@ export async function ozDenetimZamanla(db: Pool, simdi = new Date()): Promise<bo
 export function ozDenetimYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const yetkili = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, ROLLER])).rowCount);
+  const yetkili = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, ROLLER])).rowCount);
   s.get('/oz-denetim', oturumlu, async (i, y) => {
     if (!(await yetkili(i.oturum!.kullanici))) return yok(y);
     const calismalar = (await b.db.query(`SELECT c.kimlik, c.calisma_no, c.tur, c.sonuc, c.aciklama, c.baslangic, c.bitis, ys.surum FROM oz_denetim_calismasi c LEFT JOIN yayin_seti ys ON ys.kimlik = c.yayin_ref ORDER BY c.baslangic DESC LIMIT 30`)).rows;

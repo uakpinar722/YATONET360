@@ -6,6 +6,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { isGunuSonu } from './teklif.js';
 import { UUID } from './yat.js';
 import { duyuruEkleGeriYukleme, duyuruEkleGeriYukleme2 } from './iletisim_arayuz.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 const SY = 'Bilgi İşlem Uzmanı'; const BIM = 'Bilgi İşlem Uzmanı';
 const TUR = 'Geri Yükleme Sonrası Yeniden Giriş';
@@ -18,7 +19,7 @@ const anSaat = (z: Date) => z.toLocaleString('tr-TR', { day: '2-digit', month: '
 export function geriYuklemeYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const yetkili = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, [SY, BIM]])).rowCount);
+  const yetkili = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, [SY, BIM]])).rowCount);
 
   s.post('/geri-yukleme/kayit', oturumlu, async (i, y) => {
     const o = i.oturum!; if (!(await yetkili(o.kullanici))) return yok(y);

@@ -8,6 +8,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { haftaAnahtari } from './uyum_tarama.js';
 import { UUID } from './yat.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 const KY = 'Kalite Uzmanı'; const KMY = 'Kalite Uzmanı'; const KM = 'Kalite Uzmanı'; const HRUD = 'Hukuk, Risk ve Uyum Direktörü'; // R01: kalite onayları Direktörde
 
@@ -124,9 +125,9 @@ export async function cozulenKartlariKapat(db: Pool | PoolClient, simdi = new Da
 export function kaliteDisiplinYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const yetkili = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[]) LIMIT 1`, [k, [KY, KMY, KM]])).rowCount);
+  const yetkili = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[]) LIMIT 1`, [k, [KY, KMY, KM]])).rowCount);
   // R01: Kalite Uzmanının kendi kontrol kayıtlarının eksik takibi ve düzeltme istemi denetim işidir; kimse kendi işini denetlemez, eski Kalite Yöneticisi/Müdürü gözetimi Hukuk, Risk ve Uyum Direktöründedir.
-  const denetler = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2 LIMIT 1`, [k, HRUD])).rowCount);
+  const denetler = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2 LIMIT 1`, [k, HRUD])).rowCount);
   s.get('/kalite/eksik-kontrol-kayitlari', oturumlu, async (i, y) => {
     if (!(await denetler(i.oturum!.kullanici))) return yok(y);
     return (await b.db.query(`SELECT x.*, h.ad_soyad kontrolor_adi, EXISTS (SELECT 1 FROM is_karti k WHERE k.tur = 'Kontrol Kaydı Düzeltme' AND k.nesne_kimligi = x.kimlik::text AND k.durum = 'Bekliyor') istendi FROM (${EKSIKLER}) x LEFT JOIN kullanici_hesabi h ON h.kimlik = x.kontrolor ORDER BY x.zaman LIMIT 200`, [new Date()])).rows;

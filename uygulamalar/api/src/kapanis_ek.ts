@@ -15,6 +15,7 @@ import { DURAK_SN } from './sure.js';
 import { isGunuSonu } from './teklif.js';
 import { UUID } from './yat.js';
 import { zorunluFormlar } from './zorunlu_form.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 const KK = 'Kalite Uzmanı'; const KM = 'Hukuk, Risk ve Uyum Direktörü' /* R01: kaldırılan Kalite Müdürünün onayı Direktörde */; const GOREV = 'Dosya Performans Değerlendirmesi'; const ONAY = 'Dosya Performans Onayı';
@@ -89,7 +90,7 @@ gonderimIsleyici(SIGORTA_KAPANIS, async (c, r) => {
 export function kapanisEkYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const rolVar = async (k: string, r: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = $2 LIMIT 1`, [k, r])).rowCount);
+  const rolVar = async (k: string, r: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = $2 LIMIT 1`, [k, r])).rowCount);
   const yetkiliKk = async (k: string, id: string) => {
     const a = (await b.db.query(`SELECT kullanici_ref k FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Kalite Uzmanı' AND bitis_zamani IS NULL LIMIT 1`, [id])).rows[0];
     return a ? a.k === k : rolVar(k, KK);

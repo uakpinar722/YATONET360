@@ -11,6 +11,7 @@ import { parametre } from './teklif.js';
 import { UUID } from './yat.js';
 import { dosyaAlanYaz } from './dosya_arayuz.js';
 import { R2 } from './para.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = PoolClient | Pool;
 const KART = 'Risk Rezervi Talebi'; const TOD = 'Teknik ve Operasyon Direktörü'; const OPM = 'Operasyon Müdürü';
@@ -64,7 +65,7 @@ kapanisKaydet(KART, async (c, k, karar, yapan) => {
 export function riskRezerviYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const gorur = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, GORUR])).rowCount);
+  const gorur = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, GORUR])).rowCount);
   const dsMi = async (d: string, k: string) => Boolean((await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND rol = 'Dosya Sorumlusu' AND bitis_zamani IS NULL`, [d, k])).rowCount);
 
   // KR-16: kapanan dosyaların bütçe görüntüsü (maliyet görebilen roller); ±%5 dışı sapmalar önce.
@@ -79,7 +80,7 @@ export function riskRezerviYollari(s: FastifyInstance, b: Baglam) {
     return { kapanislar, butcesiz, nedenGirer: neden };
   });
   // ±%5 dışı sapmaya neden türü (İç Neden / Dış Neden) ve açıklama Teknik ve Operasyon Direktörü veya Teknik Müdür tarafından girilir; dış nedenli sapma karnede ayrı gösterilir.
-  const nedenGirer = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi IN ('Teknik ve Operasyon Direktörü', 'Teknik Müdür') LIMIT 1`, [k])).rowCount);
+  const nedenGirer = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi IN ('Teknik ve Operasyon Direktörü', 'Teknik Müdür') LIMIT 1`, [k])).rowCount);
   s.post('/dosya-butce-kapanisi/neden', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { dosyaNo?: string; tur?: string; aciklama?: string };
     if (!(await nedenGirer(o.kullanici))) return yok(y);

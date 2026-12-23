@@ -6,6 +6,7 @@ import { rolId } from './ihbar.js';
 import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID, istanbulBugun } from './yat.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 const BT = ['Bilgi İşlem Uzmanı', 'Ticari İşler Direktörü'];
 const GUVENLIK = ['Bilgi İşlem Uzmanı', 'Ticari İşler Direktörü'];
@@ -29,7 +30,7 @@ export async function altOrtamIsle(db: Pool): Promise<number> {
 export function sureklilikOrtamYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const roller = async (k: string) => (await b.db.query(`SELECT x.rol_adi FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows.map((r) => r.rol_adi as string);
+  const roller = async (k: string) => (await b.db.query(`SELECT x.rol_adi FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows.map((r) => r.rol_adi as string);
   const iz = (i: { oturum?: { kullanici: string; oturum: string }; ip: string; id: string }, eylem: string, tur: string, id: string, gerekce?: string) => izYaz(b.db, { aktor: i.oturum!.kullanici, oturum: i.oturum!.oturum, eylem, nesneTuru: tur, nesneKimligi: id, gerekce, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
 
   s.get('/sureklilik-ortam', oturumlu, async (i, y) => {

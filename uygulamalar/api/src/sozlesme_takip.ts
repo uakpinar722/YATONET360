@@ -8,6 +8,7 @@ import { rolId } from './ihbar.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { UUID } from './yat.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 /** YG-208: kurumsal Ek-2'deki güvenli elektronik imza özel hükmünün sözleşme kaydındaki karşılığı. */
 export const E_IMZA_HUKMU = 'Güvenli elektronik imza (Ek-2 özel hükmü)';
@@ -24,7 +25,7 @@ export async function sozlesmeKarariBildir(db: Db, kullanici: string, sozlesme: 
   const kime = [...new Set([...(await rolSahipleri(db, await rolId(db, 'CEO'))), ...(await rolSahipleri(db, await rolId(db, GMY)))])].filter((x) => x !== kullanici);
   if (!kime.length) return;
   const s = (await db.query(`SELECT s.sozlesme_turu, coalesce(k.ticari_unvan, t.unvan_ad_soyad, s.taraf_adi) taraf FROM sozlesme_kaydi s LEFT JOIN kurulus k ON k.kimlik = s.kurulus_ref LEFT JOIN taraf t ON t.kimlik = s.taraf_ref WHERE s.kimlik = $1`, [sozlesme])).rows[0];
-  const rol = (await db.query(`SELECT string_agg(r.rol_adi, ', ' ORDER BY r.rol_adi) r FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [kullanici])).rows[0]?.r ?? '---';
+  const rol = (await db.query(`SELECT string_agg(r.rol_adi, ', ' ORDER BY r.rol_adi) r FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [kullanici])).rows[0]?.r ?? '---';
   await bildir(db, { olay: `sozlesme-karar:${sozlesme}:${eylem}:${Date.now()}`, kullanicilar: kime, baslik: `Sözleşme Kararı: ${eylem}`, ozet: `${s?.sozlesme_turu ?? 'Sözleşme'} · ${s?.taraf ?? '---'} · Karar veren: ${rol}` });
 }
 const IMZA = ['Güvenli Elektronik İmza', 'Islak İmza'];
@@ -34,7 +35,7 @@ belgeBagiKaydet('Sözleşme', async (db, k, id, amac) => {
   if (!UUID.test(id)) return 'yok';
   const s = (await db.query(`SELECT sozlesme_sahibi_rolu FROM sozlesme_kaydi WHERE kimlik = $1`, [id])).rows[0];
   if (!s) return 'yok';
-  const r = (await db.query(`SELECT r.rol_adi FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows.map((x) => x.rol_adi as string);
+  const r = (await db.query(`SELECT r.rol_adi FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows.map((x) => x.rol_adi as string);
   if (r.includes(HUD) || r.includes('CEO') || (s.sozlesme_sahibi_rolu && r.includes(s.sozlesme_sahibi_rolu))) return 'tamam';
   void amac; return r.includes(GMY) ? 'tamam' : 'yetkisiz';
 });
@@ -66,7 +67,7 @@ export async function sozlesmeYenilemeIsle(db: Pool, simdi = new Date()): Promis
 export function sozlesmeTakipYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const roller = async (k: string) => (await b.db.query(`SELECT x.rol_adi FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows.map((r) => r.rol_adi as string);
+  const roller = async (k: string) => (await b.db.query(`SELECT x.rol_adi FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows.map((r) => r.rol_adi as string);
   const sahipRolleri = async () => (await b.db.query(`SELECT deger FROM deger_listesi WHERE liste_kodu = 'LST_SOZLESME_SAHIBI'`)).rows.map((r) => r.deger as string);
   /** Hukuk, Risk ve Uyum Direktörü ve CEO tümünü; Sözleşme Sahibi rolündeki kişi kendi türlerini görür. */
   const gorur = async (k: string, sahipRol: string | null) => { const r = await roller(k); return r.includes(HUD) || r.includes('CEO') || r.includes(GMY) || (sahipRol !== null && r.includes(sahipRol)); };

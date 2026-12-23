@@ -7,6 +7,7 @@ import { rolId } from './ihbar.js';
 import { kartAc } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { istanbulYil, istanbulAy } from './yat.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 const MPM = 'Müşteri ve Paydaş Gelişim Uzmanı';
 
@@ -33,7 +34,7 @@ export function sigortaSirketiYollari(s: FastifyInstance, b: Baglam) {
   // YG-453: sigorta şirketinin yazılı olarak yetkilendirdiği kişiye (yetkili veya eksper) sigorta portalı hesabı açılır; kişi yalnız o şirketin dosyalarını görür.
   s.post('/sigorta-kullanici', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { tsbKodu?: string; ad?: string; eposta?: string; telefon?: string; dayanak?: string };
-    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2`, [o.kullanici, MPM])).rowCount) return yok(y);
+    if (!(await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2`, [o.kullanici, MPM])).rowCount) return yok(y);
     const sg = (await b.db.query(`SELECT tsb_kodu, tam_unvan FROM sigorta_sirketi WHERE tsb_kodu = $1 AND durum = 'Aktif'`, [g.tsbKodu ?? ''])).rows[0];
     if (!sg) return y.code(400).send({ hata: 'Sigorta şirketini listeden seçiniz.' });
     const eposta = g.eposta?.trim();
@@ -54,14 +55,14 @@ export function sigortaSirketiYollari(s: FastifyInstance, b: Baglam) {
 
   // YG-453: Müşteri ve Paydaş Gelişim Uzmanı açtığı sigorta portalı hesaplarını görür; kapatma ayrılış bildirimiyle (/dis-kullanici/:id/ayrilis-bildirimi) yapılır.
   s.get('/sigorta-kullanicilar', oturumlu, async (i, y) => {
-    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2`, [i.oturum!.kullanici, MPM])).rowCount) return yok(y);
+    if (!(await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2`, [i.oturum!.kullanici, MPM])).rowCount) return yok(y);
     return (await b.db.query(`SELECT h.kimlik, h.ad_soyad, h.e_posta, h.hesap_durumu, s.sigortaci_adi, s.tsb_kodu FROM sigorta_kullanici s JOIN kullanici_hesabi h ON h.kimlik = s.kullanici_ref ORDER BY s.sigortaci_adi, h.hesap_durumu, h.ad_soyad`)).rows;
   });
 
   // YG-1758: siciline bağlanmamış (veya yanlış bağlı) kullanıcı, Müşteri ve Paydaş Gelişim Uzmanınca şirket kaydına bağlanır; unvan sicilden alınır.
   s.post('/sigorta-kullanici/:id/bagla', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { tsbKodu?: string };
-    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2`, [o.kullanici, MPM])).rowCount) return yok(y);
+    if (!(await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2`, [o.kullanici, MPM])).rowCount) return yok(y);
     const sg = (await b.db.query(`SELECT tsb_kodu, tam_unvan FROM sigorta_sirketi WHERE tsb_kodu = $1 AND durum = 'Aktif'`, [g.tsbKodu ?? ''])).rows[0];
     if (!sg) return y.code(400).send({ hata: 'Sigorta şirketini listeden seçiniz.' });
     const eski = (await b.db.query(`SELECT sigortaci_adi, tsb_kodu FROM sigorta_kullanici WHERE kullanici_ref = $1`, [id])).rows[0];
@@ -74,7 +75,7 @@ export function sigortaSirketiYollari(s: FastifyInstance, b: Baglam) {
   // Kayıt açılışında ve yıllık güncellemede MERSİS unvanıyla teyit edilir.
   s.post('/sigorta-sirketi', oturumlu, async (i, y) => {
     const o = i.oturum!;
-    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2`, [o.kullanici, MPM])).rowCount) return yok(y);
+    if (!(await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2`, [o.kullanici, MPM])).rowCount) return yok(y);
     const g = (i.body ?? {}) as { tsbKodu?: string; kisaAd?: string; tamUnvan?: string; mersisUnvani?: string; teyitTarihi?: string; durum?: string };
     if (!/^\d{4}$/.test(g.tsbKodu ?? '') || !g.kisaAd?.trim() || !g.tamUnvan?.trim() || !g.mersisUnvani?.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(g.teyitTarihi ?? '')) return y.code(400).send({ hata: 'TSB kodu, kısa ad, tam unvan, MERSİS unvanı ve teyit tarihi zorunludur.' });
     if (g.durum && g.durum !== 'Aktif' && g.durum !== 'Pasif') return y.code(400).send({ hata: 'Durum Aktif veya Pasif olmalıdır.' });

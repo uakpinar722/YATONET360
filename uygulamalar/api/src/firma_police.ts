@@ -6,6 +6,7 @@ import { kartAc } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { isGunuSonu } from './teklif.js';
 import { istanbulBugun, istanbulYil, istanbulAy } from './yat.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 const FYM = 'Paydaş Yönetimi Uzmanı'; const BTD = 'Strateji ve Paydaş İlişkileri Direktörü'; const GMY = 'Genel Müdür Yardımcısı';
 export type PoliceSatiri = { kimlik: string; ticari_unvan: string; sicil_no: string; bitis: string | null; limit_eur: string | null; gozetim: boolean | null; durum: 'Eksik' | 'Süresi Dolmuş' | 'Düşük' | 'Uygun'; tavsiye: boolean };
@@ -37,7 +38,7 @@ export function firmaPoliceYollari(s: FastifyInstance, b: Baglam) {
   // YG-343: branşa göre asgari limit; tanımsız branşta LMT-1 geçerlidir.
   s.post('/firma/police-brans-limit', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { brans?: string; limit?: unknown }; const l = Number(g.limit);
-    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = $2 LIMIT 1`, [o.kullanici, BTD])).rowCount) return yok(y); // R01: branş asgari limiti (eski Firma Yönetimi Müdürü kararı) Strateji ve Paydaş İlişkileri Direktöründe
+    if (!(await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = $2 LIMIT 1`, [o.kullanici, BTD])).rowCount) return yok(y); // R01: branş asgari limiti (eski Firma Yönetimi Müdürü kararı) Strateji ve Paydaş İlişkileri Direktöründe
     if (!g.brans?.trim() || !(l > 0)) return y.code(400).send({ hata: 'Branş ve limit zorunludur.' });
     await b.db.query(`INSERT INTO firma_police_brans_limit (brans, limit_eur, giren_ref) VALUES ($1,$2,$3) ON CONFLICT (brans) DO UPDATE SET limit_eur = $2, giren_ref = $3, zaman = now()`, [g.brans.trim(), l, o.kullanici]);
     return { tamam: true };
@@ -45,7 +46,7 @@ export function firmaPoliceYollari(s: FastifyInstance, b: Baglam) {
   // YG-1471 (BLD-95, CEO 17.11.2026): poliçe tavsiye hatırlatması; varyant listedeki duruma göre seçilir, aynı firmaya aynı gün bir kez.
   s.post('/firma/:id/police-hatirlat', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
-    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = $2 LIMIT 1`, [o.kullanici, FYM])).rowCount) return yok(y);
+    if (!(await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = $2 LIMIT 1`, [o.kullanici, FYM])).rowCount) return yok(y);
     const s0 = (await policeListesi(b.db)).find((x) => x.kimlik === id); if (!s0) return yok(y);
     if (s0.durum === 'Uygun' && !s0.tavsiye) return y.code(409).send({ hata: 'Bu firmanın poliçesi uygun görünmektedir.' });
     const kod = s0.durum === 'Süresi Dolmuş' ? 'BLD-95S' : s0.durum === 'Düşük' ? 'BLD-95D' : 'BLD-95';
@@ -58,7 +59,7 @@ export function firmaPoliceYollari(s: FastifyInstance, b: Baglam) {
     return { kod };
   });
   s.get('/firma/police-listesi', oturumlu, async (i, y) => {
-    const yetkili = (await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [i.oturum!.kullanici, [FYM, BTD, GMY]])).rowCount;
+    const yetkili = (await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [i.oturum!.kullanici, [FYM, BTD, GMY]])).rowCount;
     return yetkili ? policeListesi(b.db) : yok(y);
   });
 }

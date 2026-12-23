@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 /** YG-1611, YG-1080 uzlaştırması: Muhasebe ve Finans Uzmanı işlem bazında kontrol yapar; hesap bakiyesi, genel gider, bütçe ve ödeme takvimi toplamları dört role kapalıdır. */
 export const MALI_KONTROL = ['Muhasebe ve Finans Uzmanı', 'Ticari İşler Direktörü', 'Genel Müdür Yardımcısı', 'CEO'];
@@ -10,7 +11,7 @@ const CARI = ['Müşteri', 'Sigorta Şirketi', 'Çözüm Ortağı', 'Tedarikçi'
 export function maliKontrolYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const yetkili = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[]) LIMIT 1`, [k, MALI_KONTROL])).rowCount);
+  const yetkili = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[]) LIMIT 1`, [k, MALI_KONTROL])).rowCount);
 
   // Kontrol Uyarıları: 24 saati aşan, cariye eşleşmemiş banka hareketi; fatura kuru ile kayıtlı TCMB satış kuru arasında fark.
   s.get('/mali-kontrol', oturumlu, async (i, y) => {
