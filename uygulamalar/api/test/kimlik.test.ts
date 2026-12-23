@@ -291,7 +291,7 @@ describe('işlem izi (YG-1183, YG-1186)', () => {
 
 describe('başlangıç verisi (YG-1124)', () => {
   it('değer listeleri ve roller yüklü', async () => {
-    expect((await sup.query(`SELECT count(*)::int n FROM deger_listesi`)).rows[0].n).toBe(2591); // +2 YG032-S1, S2 (CEO 21.11.2026); R01: kalkan birim, kademe ve rol değerleri temiz kurulum listesinden çıktı (mevcut veri tabanında kayıtlar kalır)
+    expect((await sup.query(`SELECT count(*)::int n FROM deger_listesi`)).rows[0].n).toBe(2592); // +2 YG032-S1, S2 (CEO 21.11.2026); +1 DNT-17 erişim talebi İkinci Onay aşaması; R01: kalkan birim, kademe ve rol değerleri temiz kurulum listesinden çıktı (mevcut veri tabanında kayıtlar kalır)
     const o = (await sup.query(`SELECT deger FROM deger_listesi WHERE liste_kodu = 'LST_OLCU_BIRIMI'`)).rows.map((r) => r.deger);
     expect(o).toContain('m² × kat');
     // R01 kademeleri (kurulum.ts kademeBul): Müdür, Uzman, Uygulama.

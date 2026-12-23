@@ -118,3 +118,19 @@ export async function yetkiIkinciOnayGmyde(db: Db, kullanici: string): Promise<b
   if (await yalnizVekaletle(db, kullanici, 'Bilgi İşlem Uzmanı')) return true;
   return Boolean((await db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Ticari İşler Direktörü' LIMIT 1`, [kullanici])).rowCount);
 }
+
+/**
+ * DNT-19a (R01 §9, CEO 19.12.2026): "Bilgi İşlem Uzmanının yaptığı yetki değişikliklerinde ikinci onay Ticari İşler Direktöründedir; aynı kişi olduğunda onay
+ * Genel Müdür Yardımcısına çıkar." Bilgi İşlem Uzmanı adımını yapan kişi için ikinci onay makamının rol adı:
+ * - adımı Ticari İşler Direktörü yürütüyorsa (vekâlet ya da ikiz görev; yetkiIkinciOnayGmyde) Genel Müdür Yardımcısı (DNT-17);
+ * - kendi rolüyle Bilgi İşlem Uzmanında Ticari İşler Direktörü; ancak talebin iş onayını Ticari İşler Direktörü (rolün geçerli sahibi ya da vekili) verdiyse
+ *   Direktörün onayı zaten alınmıştır, ikinci onay istenmez (null).
+ * Görev ayrılığı onay motorunda (zinciriDuzelt: hazırlayan ve ayrık kişiler) uygulanır; makamda başka kimse yoksa onay bir üste çıkar.
+ */
+export async function yetkiIkinciOnayMakami(db: Db, kullanici: string, isOnayiVeren?: string | null): Promise<string | null> {
+  if (await yetkiIkinciOnayGmyde(db, kullanici)) return 'Genel Müdür Yardımcısı';
+  const tid = (await db.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Ticari İşler Direktörü'`)).rows[0]?.kimlik as string | undefined;
+  if (!tid) return null;
+  if (isOnayiVeren && (await rolSahipleri(db, tid)).includes(isOnayiVeren)) return null;
+  return 'Ticari İşler Direktörü';
+}
