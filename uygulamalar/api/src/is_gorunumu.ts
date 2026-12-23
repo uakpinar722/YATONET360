@@ -77,7 +77,7 @@ export function isGorunumuYollari(s: FastifyInstance, b: Baglam) {
     const rl = (await roller(b.db, i.oturum!.kullanici)).map((r) => r.rol_adi as string);
     // KAT4-T1, KLT-2 (a): Direktör yokken Genel Müdür Yardımcısı Direktör makamında karar verir (vekâleten).
     if (!rl.includes('Hukuk, Risk ve Uyum Direktörü') && (await (await import('./kalite_ortak.js')).direktorMakami(b.db, i.oturum!.kullanici)).vekaleten) rl.push('Hukuk, Risk ve Uyum Direktörü');
-    if (!rl.some((r) => ['Kalite Uzmanı', 'Hukuk, Risk ve Uyum Direktörü', 'Teknik Müdür'].includes(r))) return yok(y); // EKS-8 (KLT-1): Teknik Müdür ortak karar makamıdır
+    if (!rl.some((r) => ['Kalite Uzmanı', 'Hukuk, Risk ve Uyum Direktörü', 'Teknik Müdür'].includes(r))) return rl.includes('Genel Müdür Yardımcısı') ? [] : yok(y); // EKS-8 (KLT-1): Teknik Müdür ortak karar makamıdır. DNT-12: Direktör varken GMY'nin bölümü boş liste alır (404 değil; Direktörün dolu olup olmadığını ekran bilemez).
     const l = (await b.db.query(`SELECT u.ortak_karar_turu, u.kimlik, u.uygunsuzluk_no, d.dosya_no, u.gercek_durum, u.statu, u.sinif, u.emniyet_isareti, u.olusturma_zamani, u.direktor_sorumlu_birim, u.direktor_hedef_tarihi::text direktor_hedef FROM uygunsuzluk u JOIN dosya d ON d.kimlik = u.dosya_ref WHERE (u.sinif = 'Kritik' OR u.emniyet_isareti) AND u.statu NOT IN ('Kapalı', 'Geçersiz') ORDER BY u.olusturma_zamani LIMIT 50`)).rows;
     // EKS-8: iki makamın ortak karar durumu; sıra kişinin makamındaysa ve kişi bu turda başka makamda karar vermediyse siraBende.
     const { ortakKararOku } = await import('./kalite_ortak.js');

@@ -180,7 +180,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
     toplanti: <Toplantilar />,
     periyodik: <PeriyodikIslerSayfasi />, // CEO 11.12.2026
     egitim: <><h1>Eğitim ve Akademi</h1><Akademi /><Sertifikalarim /><DenemeDegerlendirme /></>,
-    simulasyon: <><h1>Simülasyon</h1><EgitimSenaryolari /><CokluSimulasyon /><YzSenaryo /></>,
+    simulasyon: <><h1>Simülasyon</h1><EgitimSenaryolari /><CokluSimulasyon />{ben.roller.some((r) => r.rol_adi === 'İnsan Kaynakları Uzmanı') && <YzSenaryo />}</>, // DNT-12: YZ senaryo listesi yalnız İK Uzmanına açık (diğer rollerde 404 isteği gitmesin)
     dosya: <><Dosyalar ben={ben} acikDosya={acikDosya} acildi={() => setAcikDosya(null)} />{gmy && <IsListeleri />}<DosyaArsivi /></>, // GMYB-T4: İşler Genel Müdür Yardımcısında Bugün yerine burada
     ara: lgm ? <AramaSonucu q={araQ} ac={(id) => { setAcikDosya(id); git('dosya'); }} /> : <KendiArama ben={ben} q={araQ} />,
     idari: <IdariIslemler ben={ben} git={(s) => git(s as Sayfa)} sayfalar={lgm ? <DigerSayfalarim l={lgmM.idari} git={(s) => git(s as Sayfa)} /> : null} />, // EKS-1, EKS-10: İdari Talebim

@@ -31,7 +31,7 @@ type SgT = { kimlik: string; teklif_turu: string; dosya_no: string; genel_toplam
 export function BrokerAna({ ben }: { ben: Ben }) {
   const [v, setV] = useState<{ dosyalar: D[]; bekleyen: D[]; dolan: D[] } | null>(null);
   const [sg, setSg] = useState<{ dosyalar: SgD[]; bekleyen: SgT[] } | null>(null); const [tk, setTk] = useState<string | null>(null);
-  const yukle = () => { void istek<NonNullable<typeof v>>('/broker/ana').then(setV).catch(() => setV({ dosyalar: [], bekleyen: [], dolan: [] })); void istek<NonNullable<typeof sg>>('/sigorta/ana').then(setSg).catch(() => setSg(null)); };
+  const yukle = () => { void istek<NonNullable<typeof v>>('/broker/ana').then(setV).catch(() => setV({ dosyalar: [], bekleyen: [], dolan: [] })); if (ben.grup.startsWith('Sigorta')) void istek<NonNullable<typeof sg>>('/sigorta/ana').then(setSg).catch(() => setSg(null)); }; // DNT-12: /sigorta/ana yalnız sigorta kullanıcısına açık; broker grubunda 403 veren istek gönderilmez
   useEffect(yukle, []);
   if (!v) return null;
   if (tk) return <SigortaTeklifKarari kimlik={tk} geri={() => { setTk(null); yukle(); }} />;

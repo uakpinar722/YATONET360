@@ -541,7 +541,7 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
     [['Tedarik Uzmanı'], <TedarikGostergeleri />],
     [['Tedarik Uzmanı'], <KaynakRisk mudur={rol('Tedarik Uzmanı')} />],
     [['Operasyon Müdürü'], <MudurlukGostergeleri />],
-    [['Kalite Uzmanı'], <EksikKontrolKayitlari />],
+    [['Hukuk, Risk ve Uyum Direktörü'], <EksikKontrolKayitlari />], // DNT-12: R01 denetimi Direktörde (API denetler); Kalite Uzmanı kendi kaydını denetlemez, 404 alıyordu
     [['Kalite Uzmanı'], <KaliteVeriDogrulama />],
     [['Hukuk, Risk ve Uyum Direktörü', 'Kalite Uzmanı'], <OlayIzleme rkd={rol('Hukuk, Risk ve Uyum Direktörü')} km={rol('Kalite Uzmanı')} />],
     [['Operasyon Müdürü'], <OperasyonPano />],

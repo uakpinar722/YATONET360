@@ -221,7 +221,7 @@ describe('KAT4-T1 (CEO 21.12.2026): KLT-2 iki kuraldır', () => {
   it('(a) Direktör yokken Kritik uygunsuzlukta Direktör makamının kararını Genel Müdür Yardımcısı verir; Direktör görevdeyken veremez', async () => {
     const d = await dosya(); const id = await ncr(d); const u = `/api/uygunsuzluk/${id}`;
     expect((await o.ist('POST', `${u}/tasarruf`, await o.gir('gmyx'), { karar: 'Düzeltme' })).statusCode).toBe(403);
-    expect((await o.ist('GET', '/api/kalite/kritik-uygunsuzluklar', await o.gir('gmyx'))).statusCode).toBe(404);
+    expect((await o.ist('GET', '/api/kalite/kritik-uygunsuzluklar', await o.gir('gmyx'))).json()).toEqual([]); // DNT-12: Direktör görevdeyken GMY'nin bölümü boş (404 değil)
     expect((await o.ist('GET', `/api/dosya/${d.kimlik}/kalite`, await o.gir('gmyx'))).json().direktorYerine).toBe(false);
     await izin('VKL-2026-97001');
     try {
