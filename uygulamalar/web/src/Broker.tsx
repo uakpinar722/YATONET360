@@ -3,12 +3,8 @@ import { Bos } from './Bos';
 import { useEffect, useState } from 'react';
 import { istek, type Ben } from './api';
 import { BelgeSec } from './Kalite';
-import { Bolum, Talimat } from './BolumAciklama';
-import { eur } from './bicim';
+import { Bolum } from './BolumAciklama';
 import { SiradakiAdim, bolumeGit, sayfayaGit } from './SiradakiAdim';
-import { SigortaTeklifKarari } from './Ticari';
-import { SigortaDosyaAyrinti } from './SigortaIhbar';
-import { EksperBolumu } from './Eksper';
 import { STablo, durumRenk } from './SiraliTablo';
 
 type D = { kimlik: string; dosya_no: string; statu: string; yat_adi: string; yat_sahibi: string | null; yetki: string; bitis: string | null };
@@ -22,37 +18,28 @@ export function ArizaBildir({ url }: { url: string }) {
   return <div><label htmlFor={`ab-${url}`}>Arızayı Kısaca Yazınız</label><input required id={`ab-${url}`} value={b} onChange={(e) => setB(e.target.value)} /><button className="btn2 kucuk birincil" disabled={!b.trim()} onClick={() => void istek(url, { belirti: b }).then(() => setM('Arıza bildiriminiz Dosya Sorumlusuna iletildi.')).catch((x) => setM(x.message))}>Gönder</button></div>;
 }
 
-type SgD = { kimlik: string; dosyaNo: string; ilerleme?: number; garanti: string | null; fotograflar?: { kimlik: string; aciklama: string }[]; raporlar?: { kimlik: string; rapor_no: string }[] };
-type SgT = { kimlik: string; teklif_turu: string; dosya_no: string; genel_toplam_eur: string; sigorta_karar_son: string | null };
 /**
  * YG-1573 A6 acente ve broker ana ekranı. EKS-4/EKS-7 (CEO 19.12.2026): kendi sade ana sayfası; sigorta şirketi ana sayfası artık eklenmez.
  * "Dosyalarım" ve "Dosyalar" tek listedir; yetki belgesi yükleme ve yenileme yalnız Yetki Belgeleri sayfasındadır.
+ * DNT12-K1 (CEO 23.12.2026, A): /sigorta/ana broker grubuna kapalı olduğundan brokerde hiç görünmeyen bölümler kaldırıldı
+ * (kararı bekleyen teklif listesi, İlerleme/fotoğraf/rapor sütunu, Diğer İşlemler kutusu). Dış kullanıcı ekranı çok sade kalır.
  */
 export function BrokerAna({ ben }: { ben: Ben }) {
   const [v, setV] = useState<{ dosyalar: D[]; bekleyen: D[]; dolan: D[] } | null>(null);
-  const [sg, setSg] = useState<{ dosyalar: SgD[]; bekleyen: SgT[] } | null>(null); const [tk, setTk] = useState<string | null>(null);
-  const yukle = () => { void istek<NonNullable<typeof v>>('/broker/ana').then(setV).catch(() => setV({ dosyalar: [], bekleyen: [], dolan: [] })); if (ben.grup.startsWith('Sigorta')) void istek<NonNullable<typeof sg>>('/sigorta/ana').then(setSg).catch(() => setSg(null)); }; // DNT-12: /sigorta/ana yalnız sigorta kullanıcısına açık; broker grubunda 403 veren istek gönderilmez
-  useEffect(yukle, []);
+  useEffect(() => { void istek<NonNullable<typeof v>>('/broker/ana').then(setV).catch(() => setV({ dosyalar: [], bekleyen: [], dolan: [] })); }, []);
   if (!v) return null;
-  if (tk) return <SigortaTeklifKarari kimlik={tk} geri={() => { setTk(null); yukle(); }} />;
-  const ek = new Map((sg?.dosyalar ?? []).map((d) => [d.dosyaNo, d])); const teklif = sg?.bekleyen ?? [];
-  const sirada = teklif[0] ? <SiradakiAdim metin={`${teklif[0].teklif_turu} · ${teklif[0].dosya_no} kararınızı bekliyor${teklif[0].sigorta_karar_son ? ` · Son Tarih: ${tarih(teklif[0].sigorta_karar_son)}` : ''}.`} dugme="Teklifi İncele" tikla={() => setTk(teklif[0]!.kimlik)} />
-    : v.bekleyen.length ? <SiradakiAdim acil metin={`${v.bekleyen.length} dosyada sizden yetki belgesi bekleniyor (${v.bekleyen.map((x) => x.dosya_no).slice(0, 3).join(', ')}).`} dugme="Yetki Belgesini Yükle" tikla={() => sayfayaGit('yetkibelge')} />
+  const sirada = v.bekleyen.length ? <SiradakiAdim acil metin={`${v.bekleyen.length} dosyada sizden yetki belgesi bekleniyor (${v.bekleyen.map((x) => x.dosya_no).slice(0, 3).join(', ')}).`} dugme="Yetki Belgesini Yükle" tikla={() => sayfayaGit('yetkibelge')} />
     : v.dolan.length ? <SiradakiAdim metin={`${v.dolan.length} dosyada yetki belgenizin süresi doluyor; yenilenmiş belgeyi yükleyiniz.`} dugme="Yetki Belgesini Yenile" tikla={() => sayfayaGit('yetkibelge')} />
     : <SiradakiAdim bos metin="Şu an sizden beklenen bir işlem yok. Yetkili olduğunuz dosyaları aşağıdaki listeden izleyebilirsiniz." dugme="Dosyalarıma Git" tikla={() => bolumeGit('br-dosyalar')} />;
   return <>
     <h1 className="selam"><span className="selam-hos">Hoş Geldiniz,</span> <span className="selam-ad">{ben.adSoyad}</span></h1>
     {sirada}
     <DurumSayilari ogeler={[['Yetkili Dosya', v.dosyalar.length], ['Yetki Belgesi Bekleyen', v.bekleyen.length], ['Süresi Dolan Yetki', v.dolan.length]]} />
-    {teklif.length > 0 && <><Bolum b="Kararınızı Bekleyen Teklifler" />{teklif.map((b) => <div className="ozet" key={b.kimlik}><b>{b.teklif_turu} · {b.dosya_no}</b><div>{eur(b.genel_toplam_eur)}{b.sigorta_karar_son ? ` · Son Tarih: ${tarih(b.sigorta_karar_son)}` : ''}</div><button className="btn" onClick={() => setTk(b.kimlik)}>İncele</button></div>)}</>}
     <div id="br-dosyalar"><Bolum b="Dosyalarım" /></div>
-    {v.dosyalar.length ? <div className="tablo"><STablo className="kartli"><thead><tr><th>Dosya</th><th>Yat</th><th>Yat Sahibi</th><th className="sut-dar">Statü</th><th className="sut-dar">Yetki</th><th className="sut-dar">Bitiş</th><th>İlerleme</th><th className="sut-dar" /></tr></thead>
-      <tbody>{v.dosyalar.map((x) => { const d = ek.get(x.dosya_no); return <tr key={x.kimlik}><td data-ad="Dosya"><b>{x.dosya_no}</b></td><td data-ad="Yat">{x.yat_adi}</td><td data-ad="Yat Sahibi">{x.yat_sahibi || '—'}</td><td data-ad="Statü" className="sut-dar"><em className={`rozet ${durumRenk(x.statu)}`}>{x.statu}</em></td><td data-ad="Yetki" className="sut-dar"><em className={`rozet ${x.yetki === 'Geçerli' ? 'yesil' : 'kirmizi'}`}>{x.yetki}</em></td><td data-ad="Bitiş" className="sut-dar">{x.bitis ? tarih(x.bitis) : '—'}</td>
-        <td data-ad="İlerleme">{d ? <>%{d.ilerleme ?? 0}<div><a href={`/api/sigorta/dosya/${d.kimlik}/ilerleme-raporu`}>İlerleme Raporu (PDF)</a></div>{(d.fotograflar ?? []).map((f) => <div key={f.kimlik}><a href={`/api/portal/fotograf/${f.kimlik}`}>{f.aciklama}</a></div>)}{(d.raporlar ?? []).map((r) => <div key={r.kimlik}><a href={`/api/sigorta/rapor/${r.kimlik}`}>Teknik Rapor {r.rapor_no}</a></div>)}</> : '—'}</td>
-        <td className="sut-dar">{x.yetki === 'Geçerli' && ['Teknik Kapalı', 'Kapalı'].includes(x.statu) ? <ArizaBildir url={`/broker/dosya/${x.kimlik}/ariza-bildirimi`} /> : d?.garanti ? <ArizaBildir url={`/sigorta/dosya/${d.kimlik}/ariza-bildirimi`} /> : null}</td></tr>; })}</tbody></STablo></div>
+    {v.dosyalar.length ? <div className="tablo"><STablo className="kartli"><thead><tr><th>Dosya</th><th>Yat</th><th>Yat Sahibi</th><th className="sut-dar">Statü</th><th className="sut-dar">Yetki</th><th className="sut-dar">Bitiş</th><th className="sut-dar" /></tr></thead>
+      <tbody>{v.dosyalar.map((x) => <tr key={x.kimlik}><td data-ad="Dosya"><b>{x.dosya_no}</b></td><td data-ad="Yat">{x.yat_adi}</td><td data-ad="Yat Sahibi">{x.yat_sahibi || '—'}</td><td data-ad="Statü" className="sut-dar"><em className={`rozet ${durumRenk(x.statu)}`}>{x.statu}</em></td><td data-ad="Yetki" className="sut-dar"><em className={`rozet ${x.yetki === 'Geçerli' ? 'yesil' : 'kirmizi'}`}>{x.yetki}</em></td><td data-ad="Bitiş" className="sut-dar">{x.bitis ? tarih(x.bitis) : '—'}</td>
+        <td className="sut-dar">{x.yetki === 'Geçerli' && ['Teknik Kapalı', 'Kapalı'].includes(x.statu) ? <ArizaBildir url={`/broker/dosya/${x.kimlik}/ariza-bildirimi`} /> : null}</td></tr>)}</tbody></STablo></div>
       : <Bos m="Dosya bulunmamaktadır." adim="Size bağlanan dosyalar burada listelenir; yetki belgesi istenirse Sıradaki Adım kartı sizi Yetki Belgeleri sayfasına götürür." />}
-    {sg && sg.dosyalar.length > 0 && <details><summary>Diğer İşlemler</summary><Talimat b="Diğer İşlemler" />
-      <SigortaDosyaAyrinti dosyalar={sg.dosyalar.map((d) => ({ kimlik: d.kimlik, ad: d.dosyaNo }))} /><EksperBolumu dosyalar={sg.dosyalar.map((d) => ({ kimlik: d.kimlik, ad: d.dosyaNo }))} /></details>}
   </>;
 }
 
