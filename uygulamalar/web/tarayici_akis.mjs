@@ -610,7 +610,9 @@ try {
   await pTc.getByLabel('Birim Fiyat (EUR)', { exact: true }).fill('40'); await pTc.getByLabel('Teslim Süresi (Gün)', { exact: true }).fill('3');
   await tasmaYok(pTc, 'tedarikci_portali');
   await tikla(pTc, 'Teklifi Gönder');
-  const sp2 = (await sup.query(`INSERT INTO tedarik_siparisi (siparis_no, dosya_ref, kurulus_ref, tedarikci_teklif_ref, nihai_kullanim_yeri, kdv_haric_eur, kdv_eur, toplam_eur, teslim_tarihi, teslim_yeri, kabul_olcutu, secim_gerekcesi, statu, hazirlayan_ref) VALUES ($1,$2,$3,'T','K',80,16,96,'2027-01-20','Marina','Ö','G','Verildi',$4) RETURNING kimlik`, [`${d2.dosyaNo}-SP09`, d2.kimlik, ted, kimlikler.tds])).rows[0];
+  // DNT14-3: deneme siparişi de kodla aynı biçimde numaralanır (SP-YYYY-NNNNN, sayaç dis:SP:YYYY; sure.ts disNumara).
+  const spNo = (await sup.query(`INSERT INTO numara_sayaci VALUES ('dis:SP:' || to_char(now() AT TIME ZONE 'Europe/Istanbul', 'YYYY'), 1) ON CONFLICT (anahtar) DO UPDATE SET son = numara_sayaci.son + 1 RETURNING 'SP-' || split_part(anahtar, ':', 3) || '-' || lpad(son::text, 5, '0') AS no`)).rows[0].no;
+  const sp2 = (await sup.query(`INSERT INTO tedarik_siparisi (siparis_no, dosya_ref, kurulus_ref, tedarikci_teklif_ref, nihai_kullanim_yeri, kdv_haric_eur, kdv_eur, toplam_eur, teslim_tarihi, teslim_yeri, kabul_olcutu, secim_gerekcesi, statu, hazirlayan_ref) VALUES ($1,$2,$3,'T','K',80,16,96,'2027-01-20','Marina','Ö','G','Verildi',$4) RETURNING kimlik`, [spNo, d2.kimlik, ted, kimlikler.tds])).rows[0];
   await sup.query(`INSERT INTO tedarik_siparisi_kalemi (siparis_ref, satir_no, urun_tanimi, uretici_parca_no, miktar, birim, birim_bedel_eur, toplam_eur) VALUES ($1,1,'Filtre','F-9',2,'adet',40,80)`, [sp2.kimlik]);
   await al('tdc', E);
   await pTc.locator(`#sk-t-${sp2.kimlik}`).fill('2027-01-15'); await pTc.locator(`#sk-k-${sp2.kimlik}`).fill(await kod('tdc'));
