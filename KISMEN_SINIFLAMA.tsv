@@ -602,4 +602,3 @@ YG-3118	KOD	Yaralanma kaydında resmî tutanak numarası zorunlu alan olur; "Yok
 YG-3125	KOD	Uzmanın Dış veya Tümü kapsamlı duyurusu Direktör onayından sonra Genel Müdür Yardımcısı onayına gider.	Kapandı: 1372a20 (SNR-K4).	-	S
 YG-3126	KOD	Hukuk, Risk ve Uyum Direktörünün Muhasebe ve Finans Uzmanı ikiz görevi ikiz planından ve atamalardan kaldırılır; ders ve görev tanımları güncellenir (snr-3 dalı).	Geri alındı: ODM-T2 A (CEO 22.12.2026), revert 7b2af00; ROL-4 yürürlükte, kodlanacak iş yok.	-	M
 YG-3127	KOD	Uygulama kademesinin duyuru hazırlamadığı kural snr-3 dalında işlenir; main'e alınınca teyit edilir.	Kapandı: kural dc8f8b5 ile main'de (Uygulama kademesi duyuru hazırlayamaz); snr-3 birleşimi c9089fb.	-	S
-YG-3147	KOD	PDF belgelerinde miktar ekrandaki kuralla yazılır (belge_uret.ts miktarYaz: tam sayı ondalıksız, ondalıklı virgülle); belge örnekleri ve testleri güncellenir.	-	-	S
