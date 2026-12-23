@@ -372,20 +372,15 @@ describe('öncelik (YG-036, YG-1595)', () => {
     expect((await karar(k.kimlik, 'ty', 'Onayla')).statusCode).toBe(200);
     expect((await sup.query(`SELECT oncelik FROM dosya WHERE kimlik = $1`, [d.kimlik])).rows[0].oncelik).toBe('Normal');
   });
-  it('görüş ayrılığında sırayla üst kademeye gider; son kademede ret kapatır', async () => {
+  it('K9C-K3: ilk görüş ayrılığından sonra konu doğrudan Teknik ve Operasyon Direktörüne gider; Direktörün reddi kapatır', async () => {
     const d = await hazir({ oncelik: 'Yüksek', oncelikGerekcesi: 'G' });
     await ist('POST', `/api/dosya/${d.kimlik}/oncelik`, await gir('ds'), { oncelik: 'Planlı', gerekce: 'G' });
     const t = (await sup.query(`SELECT kimlik FROM oncelik_talebi WHERE dosya_ref = $1`, [d.kimlik])).rows[0];
     await karar((await kart('Öncelik Düşürme', t.kimlik)).kimlik, 'oy', 'Onaya Gönder');
     await karar((await kart('Öncelik Düşürme', t.kimlik)).kimlik, 'ty', 'Reddet', 'Hayır');
-    const omy = await sup.query(`SELECT * FROM is_karti WHERE tur = 'Öncelik Düşürme' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [t.kimlik]);
-    expect(omy.rowCount).toBe(1); expect((await sup.query(`SELECT kademe FROM oncelik_talebi WHERE kimlik = $1`, [t.kimlik])).rows[0].kademe).toBe(1);
-    // İlk makam da iade ederek karşı çıkabilir.
-    expect((await karar(omy.rows[0].kimlik, 'omy', 'Gerekçeyle İade Et', 'Hayır')).statusCode).toBe(200);
-    const son3 = await sup.query(`SELECT * FROM is_karti WHERE tur = 'Öncelik Düşürme' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [t.kimlik]);
-    await karar(son3.rows[0].kimlik, 'opm', 'Onaya Gönder'); await karar(son3.rows[0].kimlik, 'tm', 'Reddet', 'Hayır');
+    expect((await sup.query(`SELECT kademe FROM oncelik_talebi WHERE kimlik = $1`, [t.kimlik])).rows[0].kademe).toBe(1);
     const tod = await sup.query(`SELECT * FROM is_karti WHERE tur = 'Öncelik Düşürme' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [t.kimlik]);
-    expect(tod.rows[0].zincir).toHaveLength(1);
+    expect(tod.rowCount).toBe(1); expect(tod.rows[0].zincir).toEqual([(await sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Teknik ve Operasyon Direktörü'`)).rows[0].kimlik]);
     await karar(tod.rows[0].kimlik, 'tod', 'Reddet', 'Hayır');
     expect((await sup.query(`SELECT durum FROM oncelik_talebi WHERE kimlik = $1`, [t.kimlik])).rows[0].durum).toBe('Reddedildi');
     expect((await sup.query(`SELECT oncelik FROM dosya WHERE kimlik = $1`, [d.kimlik])).rows[0].oncelik).toBe('Yüksek');

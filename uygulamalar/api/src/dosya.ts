@@ -301,8 +301,11 @@ acilisKancasi(async (c, dosya, _web, yapan) => {
   }
 });
 
-/** YG-036: görüş ayrılığında sırayla üst kademeye. Sahibi olmayan kademe atlanır. */
-const DUSURME_KADEMELERI = [['Operasyon Müdürü', 'Teknik Müdür'], ['Operasyon Müdürü', 'Teknik Müdür'], ['Operasyon Müdürü', 'Teknik Müdür'], ['Teknik ve Operasyon Direktörü']];
+/**
+ * YG-036: görüş ayrılığında üst kademeye. Sahibi olmayan kademe atlanır.
+ * K9C-K3 (CEO 23.12.2026, A): Operasyon Müdürü ile Teknik Müdür arasındaki ilk görüş ayrılığından sonra konu doğrudan Teknik ve Operasyon Direktörüne gider (adım üç kez tekrarlanmaz).
+ */
+const DUSURME_KADEMELERI = [['Operasyon Müdürü', 'Teknik Müdür'], ['Teknik ve Operasyon Direktörü']];
 
 async function dusurmeKarti(c: PoolClient, t: { kimlik: string; dosya_no: string; yeni_oncelik: string; gerekce: string; talep_eden_ref: string }, kademe: number): Promise<boolean> {
   for (let k = kademe; k < DUSURME_KADEMELERI.length; k++) {
@@ -327,7 +330,10 @@ kapanisKaydet('Öncelik Düşürme', async (c, k, karar, yapan) => {
   } else if (karar === 'Reddet' || karar === 'Gerekçeyle İade Et') {
     // İade motorda hazırlayana döner; burada görüş ayrılığıdır, üst kademeye taşınır.
     await kartlariKapat(c, { nesne: t.kimlik, tur: 'Öncelik Düşürme', durum: ['Bekliyor', 'İade Edildi'] }, 'Reddedildi');
-    if (!(await dusurmeKarti(c, t, t.kademe + 1))) await c.query(`UPDATE oncelik_talebi SET durum = 'Reddedildi', karar_zamani = now() WHERE kimlik = $1`, [t.kimlik]);
+    // K9C-K3: Müdürler kademesindeki ret Direktöre çıkar; Direktör kartındaki ret talebi kapatır. K9C-K3 öncesi açılmış talepte (kademe 1–2, Müdürler kartı) de karta bakılır.
+    const zincir: string[] = k.kimlik ? (await c.query(`SELECT zincir FROM is_karti WHERE kimlik = $1`, [k.kimlik])).rows[0]?.zincir ?? [] : [];
+    const direktorde = k.kimlik ? zincir.includes(await rolId(c, 'Teknik ve Operasyon Direktörü')) : t.kademe >= 3 || t.kademe === DUSURME_KADEMELERI.length - 1;
+    if (direktorde || !(await dusurmeKarti(c, t, DUSURME_KADEMELERI.length - 1))) await c.query(`UPDATE oncelik_talebi SET durum = 'Reddedildi', karar_zamani = now() WHERE kimlik = $1`, [t.kimlik]);
   }
 });
 
