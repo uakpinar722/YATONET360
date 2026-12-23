@@ -376,7 +376,8 @@ describe('Bildirim kuyruğu denetimi (DNT-174…DNT-194)', () => {
     const g1 = await ins(a.sv); const g2 = await ins(k.sv);
     await o.sup.query(`UPDATE belge SET imha_zamani = now() WHERE kimlik = $1`, [a.be]);
     const p = sahte(); await kuyrukIsle(bag({ eposta: p.g }), new Date(Date.now() + 60_000), 500);
-    expect(p.l.filter((x) => x.hedef === eposta)).toHaveLength(0);
+    // Mesai içinde dosya açılışının kendi iletileri de gider; yalnız ekli iletiler sayılır.
+    expect(p.l.filter((x) => x.hedef === eposta && Array.isArray(x.ek) && x.ek.length > 0)).toHaveLength(0);
     const l = (await o.sup.query(`SELECT kimlik, durum, son_hata FROM gonderim WHERE kimlik = ANY($1::uuid[])`, [[g1, g2]])).rows;
     expect(l.map((x) => x.durum)).toEqual(['Başarısız', 'Başarısız']);
     expect(l.find((x) => x.kimlik === g1).son_hata).toMatch(/imha/); expect(l.find((x) => x.kimlik === g2).son_hata).toMatch(/kritik/);
