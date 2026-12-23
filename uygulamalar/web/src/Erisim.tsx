@@ -7,7 +7,7 @@ import { Bolum } from './BolumAciklama';
 interface Secenekler { kullanicilar: { kimlik: string; ad_soyad: string }[]; roller: { kimlik: string; rol_adi: string; rol_sahibi_birim: string; ayricalikli_rol: boolean; veri_sahibi: boolean; onay_makami?: string | null }[] }
 interface Talep { kimlik: string; talep_asamasi: string; sure_sonu: string; kullanici: string; rol: string }
 interface Daraltma { kimlik: string; donem: string; kullanici: string; rol: string; gerekce: string | null; karar_veren: string | null; karar_zamani: string | null }
-interface Uygulanacak { kimlik: string; sure_sonu: string; kapsam: string; is_gerekcesi: string; kullanici: string; rol: string; onaylayan: string; kendi: boolean; cakisma: string | null; asama?: string; ikinci_onaylayan?: string | null; ikinciOnayGerekir?: boolean; ikinciOnayMakami?: string | null }
+interface Uygulanacak { kimlik: string; sure_sonu: string; kapsam: string; is_gerekcesi: string; kullanici: string; rol: string; onaylayan: string; kendi: boolean; cakisma: string | null; asama?: string; ikinci_onaylayan?: string | null; ikinciOnayGerekir?: boolean; ikinciOnayMakami?: string | null; ikinciOnayIsOnayindan?: boolean }
 
 const gun = (s: string) => s.split('-').reverse().join('.');
 const ASAMA: Record<string, string> = { 'İş Onayı': 'Birim Onayında', 'Teknik Atama': 'Bilgi İşlem Uzmanında', Bildirim: 'Tamamlandı', Reddedildi: 'Reddedildi', 'İade Edildi': 'İade Edildi' };
@@ -114,7 +114,9 @@ export function ErisimVeRol() {
           <div className="not">Onaylayan: {t.onaylayan}</div>
           {t.ikinci_onaylayan && <div className="not">İkinci Onay: {t.ikinci_onaylayan}</div>}
           {t.asama === 'İkinci Onay' && <div><em className="rozet sari">{t.ikinciOnayMakami === 'Genel Müdür Yardımcısı' ? <>Genel Müdür Yardımcısının İkinci Onayı Bekleniyor</> : t.ikinciOnayMakami === 'Ticari İşler Direktörü' ? <>Ticari İşler Direktörünün İkinci Onayı Bekleniyor</> : <>İkinci Onay Bekleniyor</>}</em></div>}
-          {t.ikinciOnayGerekir && t.asama !== 'İkinci Onay' && (t.ikinciOnayMakami === 'Genel Müdür Yardımcısı'
+          {t.ikinciOnayGerekir && t.asama !== 'İkinci Onay' && (t.ikinciOnayIsOnayindan
+            ? <div className="uyari">İş onayını Ticari İşler Direktörü verdiğinden yetki değişikliği önce Genel Müdür Yardımcısının ikinci onayına gider, onaydan sonra uygularsınız.</div>
+            : t.ikinciOnayMakami === 'Genel Müdür Yardımcısı'
             ? <div className="uyari">Bilgi İşlem Uzmanı adımını Ticari İşler Direktörü yürüttüğünden yetki değişikliği önce Genel Müdür Yardımcısının ikinci onayına gider.</div>
             : <div className="uyari">Bilgi İşlem Uzmanının yaptığı yetki değişikliği önce Ticari İşler Direktörünün ikinci onayına gider, onaydan sonra uygularsınız.</div>)}
           {t.cakisma && <div className="uyari"><b>Çakışan Rol:</b> {t.cakisma}</div>}

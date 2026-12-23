@@ -10,9 +10,16 @@ import { fileURLToPath } from 'node:url';
 const KOK = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const WEB = join(KOK, 'uygulamalar', 'web', 'src'); const TSV = join(KOK, 'veri', 'sablon', 'arayuz_metinleri.tsv');
 
+/**
+ * DNT-19d: cümle içindeki noktalı virgül ("…dolmuştur; yenileyiniz") metindir. Önceden ";" kod işareti sayıldığından bu metinler kütüphaneye hiç girmiyor,
+ * İngilizce ekranda Türkçe kalıyordu. Harf, rakam, tırnak ya da yer tutucudan sonra gelip boşlukla harf, tırnak, yer tutucu veya parantezle süren ";" metin
+ * içi sayılır; kod parçası (")); setAc(", "5; return", "x; const") kod olarak kalır.
+ */
+const METIN_ICI_NOKTALI_VIRGUL = /(?<=[\p{L}\d}'"])\s*;\s+(?!(?:return|const|let|var|await|if|for|while|else|break|continue)\b|set[A-Z]|[a-z]\w*\()(?=[\p{L}"'{(])/gu;
+
 /** Ekranda görünen metin mi: harf içerir, kod/biçim değildir. */
 export function metinMi(s: string): boolean {
-  const t = s.trim();
+  const t = s.trim().replace(METIN_ICI_NOKTALI_VIRGUL, ', ');
   if (t.length < 2 || t.length > 200 || !/[A-Za-zÇĞİÖŞÜçğıöşü]{2}/.test(t)) return false;
   if (/[$`]|\{(?!\})/.test(t)) return false; // çözülmemiş şablon alanı
   if (/^[:;,!}]|^\(\/|^\[k,/.test(t) || /[{}]/.test(t.replace(/\{\}/g, '')) || /\w\.\w+\(|=>|\bRecord\b|\.test\(|\bString\(|\)\s*\?|\?\?|\?\s*:/.test(t)) return false; // kod parçası

@@ -11,6 +11,7 @@ import { sunucuKur } from '../src/sunucu.js';
 
 const VT = 'yatonet360_test5'; const PAROLA = 'Sinama-Parolasi-2026!';
 const CEO = 'ceo@deneme.yatonet.local', SIS = 'sistem@deneme.yatonet.local', DEN = 'denetci@deneme.yatonet.local', YAT = 'yatsahibi@deneme.yatonet.local', BIM = 'bimuduru@deneme.yatonet.local';
+const GMY = 'gmy-erisim@deneme.yatonet.local'; // DNT-19d: iş onayını Ticari İşler Direktörü verdiğinde ikinci onay Genel Müdür Yardımcısındadır
 let s: FastifyInstance; let sup: pg.Client; let db: pg.Pool; const sms = new DenemeKutusu(null);
 const H = { 'x-yatonet': '1' };
 const cerez = (r: any) => r.cookies.find((c: any) => c.name === COOKIE_ADI)?.value as string;
@@ -37,6 +38,8 @@ beforeAll(async () => {
   sup = await kurVeritabani(VT, { superParola: e.POSTGRES_SUPER_PAROLA!, uygulamaParola: e.YATONET_DB_PAROLA!, denemeHesap: false });
   await sup.query(`UPDATE akademi_ders SET aktif = false WHERE kod IS NOT NULL`); // EGT-1: sistem dersleri egitim_icerik.test.ts içinde sınanır; burada ilk giriş eğitim adımı kilitlemez
   await denemeHesaplari(sup, null);
+  { const g = (await sup.query(`INSERT INTO kullanici_hesabi (hesap_turu, kullanici_grubu, ad_soyad, kullanici_adi, e_posta, cep_telefonu, parola_ozeti, dogrulama_yontemi) VALUES ('İç Kullanıcı','LGM İç Rolü','Deneme Genel Müdür Yardımcısı',$1,$1,'+905550000019','x','Doğrulama uygulaması (6 haneli kod)') RETURNING kimlik`, [GMY])).rows[0].kimlik;
+    await sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref, atama_turu) SELECT $1, kimlik, 'Asıl' FROM rol WHERE rol_adi = 'Genel Müdür Yardımcısı'`, [g]); }
   await sup.query(`UPDATE kullanici_hesabi SET parola_ozeti = $1, izin_adimi_zamani = now()`, [await parolaOzetle(PAROLA)]);
   await sup.query(`INSERT INTO aydinlatma_kaydi (ilgili_kisi_ref, ilgili_kisi_grubu, aydinlatma_metni, metin_surumu, dil, sunum_kanali) SELECT kimlik, 'Çalışan', CASE WHEN kullanici_grubu = 'LGM İç Rolü' THEN 'KVKK-05' ELSE 'KVKK-01' END, (SELECT max(hm.surum) FROM hukuki_metin hm WHERE hm.kod = (CASE WHEN kullanici_grubu = 'LGM İç Rolü' THEN 'KVKK-05' ELSE 'KVKK-01' END)::text AND hm.durum = 'Yürürlükte'), 'Türkçe', 'Web' FROM kullanici_hesabi`);
   await sup.query(`INSERT INTO kullanim_kosullari_kabulu (kullanici_ref, prt_surumu, dil) SELECT kimlik, 'R00', 'Türkçe' FROM kullanici_hesabi`);
@@ -66,6 +69,12 @@ describe('erişim talebi uçtan uca', () => {
     const saat = (new Date(is.son_zaman).getTime() - Date.now()) / 3_600_000;
     expect(saat).toBeGreaterThan(23); expect(saat).toBeLessThanOrEqual(24);
     expect((await ist('GET', '/api/erisim/uygulanacak', sis)).json().map((x: any) => x.kimlik)).toContain(id);
+    // DNT-19d (R01 §9): iş onayını Ticari İşler Direktörü verdiğinden Bilgi İşlem Uzmanının değişikliği Genel Müdür Yardımcısının ikinci onayına gider.
+    const io = await ist('POST', `/api/erisim/${id}/uygula`, sis);
+    expect(io.json()).toEqual({ ikinciOnay: true, makam: 'Genel Müdür Yardımcısı' });
+    const ik = (await sup.query(`SELECT kimlik FROM is_karti WHERE tur = 'Erişim Talebi İkinci Onay' AND nesne_kimligi = $1`, [id])).rows[0].kimlik as string;
+    expect((await ist('POST', `/api/is/${ik}/karar`, bim, { karar: 'Onayla' })).statusCode).toBe(403);
+    expect((await ist('POST', `/api/is/${ik}/karar`, await gir(GMY), { karar: 'Onayla' })).statusCode).toBe(200);
     const u = await ist('POST', `/api/erisim/${id}/uygula`, sis);
     expect(u.json().izinDogrulandi).toBe(true);
     expect(u.json().karsilastirma).toMatchObject({ rolAtandi: true, grupUyumlu: true, onaysizAyricalikliIzin: [] }); // YG1042-KARSILASTIR

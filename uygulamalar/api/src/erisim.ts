@@ -4,7 +4,7 @@ import type { Pool, PoolClient } from 'pg';
 import { izYaz } from './denetim.js';
 import { kapanisKaydet } from './kapanis.js';
 import { kartAc, kartKapat } from './is_motoru.js';
-import { onayMakami, yetkiIkinciOnayMakami } from './makam.js';
+import { onayMakami, yetkiIkinciOnayGmyde, yetkiIkinciOnayMakami } from './makam.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { izinGerekli, kullaniciIzinleri } from './yetki.js';
 import { oturumlariSonlandir } from './kimlik_arayuz.js';
@@ -34,7 +34,7 @@ kapanisKaydet('Erişim Talebi', async (c, k, karar, yapan) => {
 
 /**
  * DNT-19a (R01 §9): Bilgi İşlem Uzmanının uyguladığı onaylı erişim talebi ikinci onaydan sonra uygulanır; ikinci onay Ticari İşler Direktöründedir
- * (iş onayını Direktör verdiyse ayrıca istenmez). DNT-17 (R01 §8–§9): adımı Ticari İşler Direktörü yürütürken (vekâlet ya da ikiz görev; makam.ts yetkiIkinciOnayMakami)
+ * (DNT-19d: iş onayını Direktör verdiyse ikinci onay Genel Müdür Yardımcısındadır). DNT-17 (R01 §8–§9): adımı Ticari İşler Direktörü yürütürken (vekâlet ya da ikiz görev; makam.ts yetkiIkinciOnayMakami)
  * ikinci onay Genel Müdür Yardımcısındadır. Onayda talep yeniden uygulamaya açılır ve uygulamayı isteyen kişi bilgilendirilir; retle talep kapanır,
  * uygulama işi de kapanır. Uygulamayı isteyen kişi, iade sonrası Geri Çek ile isteğini geri alırsa talep yeniden uygulamaya hazır olur (ikinci onay yeniden istenir).
  */
@@ -125,10 +125,12 @@ export function erisimYollari(s: FastifyInstance, b: Baglam) {
          FROM erisim_talebi t JOIN kullanici_hesabi k ON k.kimlik = t.kullanici_ref JOIN rol r ON r.kimlik = t.rol_ref LEFT JOIN kullanici_hesabi o ON o.kimlik = t.is_onayi_veren LEFT JOIN kullanici_hesabi g ON g.kimlik = t.ikinci_onay_veren
         WHERE t.talep_asamasi IN ('Teknik Atama', 'İkinci Onay') ORDER BY t.is_onayi_zamani`, [i.oturum!.kullanici]);
     // DNT-19a, DNT-17: uygulama ikinci onaydan sonradır; makam Ticari İşler Direktörü, adımı Direktör yürütüyorsa Genel Müdür Yardımcısı (iş onayı kimlik alanı gösterilmez).
+    // DNT-19d: Genel Müdür Yardımcısına gidişin nedeni ekranda ayrı yazılır: adımı Direktör yürütüyor ya da iş onayını Direktör verdi.
+    const yurutme = await yetkiIkinciOnayGmyde(b.db, i.oturum!.kullanici);
     const l = [];
     for (const { is_onayi_ref, ...x } of rows) {
       const makam = x.ikinci_onaylayan ? null : await yetkiIkinciOnayMakami(b.db, i.oturum!.kullanici, is_onayi_ref);
-      l.push({ ...x, ikinciOnayGerekir: Boolean(makam), ikinciOnayMakami: x.ikinci_makam ?? makam });
+      l.push({ ...x, ikinciOnayGerekir: Boolean(makam), ikinciOnayMakami: x.ikinci_makam ?? makam, ikinciOnayIsOnayindan: makam === 'Genel Müdür Yardımcısı' && !yurutme });
     }
     return l;
   });
@@ -149,7 +151,7 @@ export function erisimYollari(s: FastifyInstance, b: Baglam) {
       { const ae = await hesapAyrimEngeli(c, t.kullanici_ref, t.rol_ref); if (ae) return dur(409, ae); }
       // YG-1008, DNT-17: talep eden, iş onayını veren ve ikinci onayı veren kişi atamayı yapamaz.
       if (t.talep_eden_ref === o.kullanici || t.is_onayi_veren === o.kullanici || t.ikinci_onay_veren === o.kullanici) return dur(403, 'Talep eden veya onaylayan kişi atamayı yapamaz.');
-      // DNT-19a (R01 §9): Bilgi İşlem Uzmanının yetki değişikliği Ticari İşler Direktörünün ikinci onayına gider (iş onayını Direktör verdiyse istenmez).
+      // DNT-19a (R01 §9): Bilgi İşlem Uzmanının yetki değişikliği Ticari İşler Direktörünün ikinci onayına gider (DNT-19d: iş onayını Direktör verdiyse Genel Müdür Yardımcısına).
       // DNT-17 (R01 §8–§9): adımı Ticari İşler Direktörü yürütüyorsa (vekâlet ya da ikiz görev) ikinci onay Genel Müdür Yardımcısındadır.
       const ikinciMakam = t.ikinci_onay_veren ? null : await yetkiIkinciOnayMakami(c, o.kullanici, t.is_onayi_veren);
       if (ikinciMakam) {
@@ -157,7 +159,7 @@ export function erisimYollari(s: FastifyInstance, b: Baglam) {
         const ad = (await c.query(`SELECT k.ad_soyad, r.rol_adi, to_char(t.sure_sonu, 'DD.MM.YYYY') bitis FROM erisim_talebi t JOIN kullanici_hesabi k ON k.kimlik = t.kullanici_ref JOIN rol r ON r.kimlik = t.rol_ref WHERE t.kimlik = $1`, [id])).rows[0];
         const cakisma = (await c.query(`SELECT 1 FROM rol_atamasi a JOIN rol_cakisma z ON (z.rol_a = $2 AND z.rol_b = a.rol_ref) OR (z.rol_b = $2 AND z.rol_a = a.rol_ref) WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' LIMIT 1`, [t.kullanici_ref, t.rol_ref])).rowCount;
         // Görev ayrılığı: uygulamayı isteyen (hazırlayan), talep eden, iş onayını veren ve yetkiyi alacak kişi ikinci onayı veremez; makamda başkası yoksa onay CEO'ya çıkar.
-        const kart = await kartAc(c, { tur: IKINCI_ONAY, baslik: `Yetki Değişikliği İkinci Onayı · ${id}`, ozet: `${ad.ad_soyad} · ${ad.rol_adi} · Bitiş: ${ad.bitis}${cakisma ? ' · Çakışan rol var (risk kabulü uygulamada istenir)' : ''}${ikinciMakam === 'Genel Müdür Yardımcısı' ? ' · Bilgi İşlem Uzmanı adımını Ticari İşler Direktörü yürütüyor' : ''}`.slice(0, 300), hazirlayan: o.kullanici, zincir: [makamRol], ayrik: [t.talep_eden_ref, t.is_onayi_veren, t.kullanici_ref].filter(Boolean), nesneTuru: 'erisim_talebi', nesneKimligi: id });
+        const kart = await kartAc(c, { tur: IKINCI_ONAY, baslik: `Yetki Değişikliği İkinci Onayı · ${id}`, ozet: `${ad.ad_soyad} · ${ad.rol_adi} · Bitiş: ${ad.bitis}${cakisma ? ' · Çakışan rol var (risk kabulü uygulamada istenir)' : ''}${ikinciMakam !== 'Genel Müdür Yardımcısı' ? '' : (await yetkiIkinciOnayGmyde(c, o.kullanici)) ? ' · Bilgi İşlem Uzmanı adımını Ticari İşler Direktörü yürütüyor' : ' · İş onayını Ticari İşler Direktörü verdi'}`.slice(0, 300), hazirlayan: o.kullanici, zincir: [makamRol], ayrik: [t.talep_eden_ref, t.is_onayi_veren, t.kullanici_ref].filter(Boolean), nesneTuru: 'erisim_talebi', nesneKimligi: id });
         await c.query(`UPDATE erisim_talebi SET talep_asamasi = 'İkinci Onay', ikinci_onay_isteyen = $2 WHERE kimlik = $1`, [id, o.kullanici]);
         await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Yetki Değişikliği İkinci Onaya Gönderildi', nesneTuru: 'erisim_talebi', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
         // Görev ayrılığıyla makam üste çıktıysa (ör. Ticari İşler Direktörü talep eden ya da yetkiyi alan kişiyse) gerçek makam döner.

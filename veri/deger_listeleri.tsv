@@ -662,7 +662,7 @@ LST_ERISIM_TALEBI_ASAMASI	Başvuru	Kullanıcı, görev, rol, kapsam ve süre gir
 LST_ERISIM_TALEBI_ASAMASI	İş Onayı	Yönetici/sponsor gerçek ihtiyacı doğrular		2
 LST_ERISIM_TALEBI_ASAMASI	Kontrol	Veri sahibi ve görev ayrılığı; risk/çakışma kararı		3
 LST_ERISIM_TALEBI_ASAMASI	Teknik Atama	Onaylı rol ve ortam uygulanır		4
-LST_ERISIM_TALEBI_ASAMASI	İkinci Onay	Bilgi İşlem Uzmanının yetki değişikliğini Ticari İşler Direktörü onaylar; adımı Ticari İşler Direktörü yürütürken Genel Müdür Yardımcısı onaylar (DNT-17, DNT-19a, R01 §9)		5
+LST_ERISIM_TALEBI_ASAMASI	İkinci Onay	Bilgi İşlem Uzmanının yetki değişikliğini Ticari İşler Direktörü onaylar; adımı Ticari İşler Direktörü yürütürken ya da iş onayını Direktör verdiğinde Genel Müdür Yardımcısı onaylar (DNT-17, DNT-19a, DNT-19d, R01 §9)		5
 LST_ERISIM_TALEBI_ASAMASI	Bildirim	Kullanım şartı ve bitiş tarihi; kullanıcı kabulü		6
 LST_ERKEN_UYARI_ALANI	Kârlılık			1
 LST_ERKEN_UYARI_ALANI	Nakit			2

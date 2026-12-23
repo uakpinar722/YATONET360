@@ -5,7 +5,7 @@ import { ortamKur, type Ortam } from './yardimci.js';
 // DNT-17 (R01 §8–§9, CEO 19.12.2026): Bilgi İşlem Uzmanının yaptığı yetki değişikliklerinde ikinci onay Ticari İşler Direktöründedir; aynı kişi olduğunda
 // (Ticari İşler Direktörü Bilgi İşlem Uzmanına vekâlet ederken ya da rolü ikiz görevle yürütürken) ikinci onay Genel Müdür Yardımcısına çıkar.
 // DNT-19a (R01 §9): kendi rolüyle Bilgi İşlem Uzmanının uyguladığı erişim talebi de Ticari İşler Direktörünün ikinci onayından sonra uygulanır;
-// iş onayını Ticari İşler Direktörü verdiyse Direktörün onayı alınmış sayılır, ikinci onay istenmez.
+// DNT-19d (§9 "aynı kişi olduğunda onay Genel Müdür Yardımcısına çıkar", dört göz): iş onayını Ticari İşler Direktörü verdiyse ikinci onay Genel Müdür Yardımcısındadır.
 const KADRO = { ybim: 'Bilgi İşlem Uzmanı', ytid: 'Ticari İşler Direktörü', ytid2: 'Ticari İşler Direktörü', ygmy: 'Genel Müdür Yardımcısı', yceo: 'CEO', ytm: 'Teknik Müdür', yhdf: 'Paydaş Yönetimi Uzmanı', yhdf2: 'Paydaş Yönetimi Uzmanı', yhdf3: 'Paydaş Yönetimi Uzmanı' };
 const SON = '2030-01-15';
 let o: Ortam;
@@ -49,13 +49,21 @@ describe('DNT-17: yetki değişikliğinde Genel Müdür Yardımcısı ikinci ona
     expect((await o.sup.query(`SELECT atayan_ref a, onaylayan_ref n FROM rol_atamasi WHERE erisim_talebi_ref = $1`, [id])).rows[0]).toEqual({ a: o.K.ybim, n: o.K.ytm });
   });
 
-  it('DNT-19a: iş onayını Ticari İşler Direktörü verdiyse ayrıca ikinci onay istenmez', async () => {
-    expect(await yetkiIkinciOnayMakami(o.db, o.K.ybim!, o.K.ytid)).toBeNull();
+  it('DNT-19d: iş onayını Ticari İşler Direktörü verdiyse ikinci onay yine istenir ve Genel Müdür Yardımcısına gider', async () => {
+    expect(await yetkiIkinciOnayMakami(o.db, o.K.ybim!, o.K.ytid)).toBe('Genel Müdür Yardımcısı');
     const id = await talep('yhdf', 'İdari İşler Uzmanı'); await isOnayi(id, 'ytid');
-    expect((await o.ist('GET', '/api/erisim/uygulanacak', await o.gir('ybim'))).json().find((x: any) => x.kimlik === id)).toMatchObject({ ikinciOnayGerekir: false });
-    const u = await uygula(id, 'ybim'); expect(u.statusCode, u.body).toBe(200); expect(u.json().izinDogrulandi).toBe(true);
+    expect((await o.ist('GET', '/api/erisim/uygulanacak', await o.gir('ybim'))).json().find((x: any) => x.kimlik === id)).toMatchObject({ ikinciOnayGerekir: true, ikinciOnayMakami: 'Genel Müdür Yardımcısı', ikinciOnayIsOnayindan: true });
+    const u = await uygula(id, 'ybim'); expect(u.statusCode, u.body).toBe(200); expect(u.json()).toEqual({ ikinciOnay: true, makam: 'Genel Müdür Yardımcısı' });
+    expect(await atandi('yhdf', 'İdari İşler Uzmanı')).toBe(false);
+    const k = await o.kart('Erişim Talebi İkinci Onay', id);
+    expect(k.zincir).toEqual([await rol('Genel Müdür Yardımcısı')]);
+    expect(k.ozet).not.toContain('Ticari İşler Direktörü yürütüyor'); expect(k.ozet).toContain('İş onayını Ticari İşler Direktörü verdi');
+    expect((await o.karar(k.kimlik, 'ytid', 'Onayla')).statusCode).toBe(403); // iş onayını veren Direktör ikinci onayı veremez
+    expect((await o.karar(k.kimlik, 'ytid2', 'Onayla')).statusCode).toBe(403); // makam Genel Müdür Yardımcısındadır
+    expect((await o.karar(k.kimlik, 'ygmy', 'Onayla')).statusCode).toBe(200);
+    expect((await o.sup.query(`SELECT ikinci_onay_veren v FROM erisim_talebi WHERE kimlik = $1`, [id])).rows[0].v).toBe(o.K.ygmy);
+    const u2 = await uygula(id, 'ybim'); expect(u2.statusCode, u2.body).toBe(200); expect(u2.json().izinDogrulandi).toBe(true);
     expect(await atandi('yhdf', 'İdari İşler Uzmanı')).toBe(true);
-    expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Erişim Talebi İkinci Onay' AND nesne_kimligi = $1`, [id])).rows[0].n).toBe(0);
   });
 
   it('DNT-19a: Ticari İşler Direktörünün reddi kendi rolüyle Bilgi İşlem Uzmanının değişikliğini durdurur', async () => {
@@ -70,7 +78,7 @@ describe('DNT-17: yetki değişikliğinde Genel Müdür Yardımcısı ikinci ona
     await o.sup.query(`INSERT INTO vekalet (kimlik, asil_ref, vekil_ref, rol_ref, vekalet_nedeni, kapsam, baslangic_tarihi, bitis_tarihi, atayan_ref) VALUES ('VKL-2026-96701', $1, $2, $3, 'İzin', 'Açık işler', current_date, current_date + 5, $2)`, [o.K.ybim, o.K.ytid, await rol('Bilgi İşlem Uzmanı')]);
     expect(await yetkiIkinciOnayGmyde(o.db, o.K.ytid!)).toBe(true);
     const id = await talep('yhdf2'); await isOnayi(id);
-    expect((await o.ist('GET', '/api/erisim/uygulanacak', await o.gir('ytid'))).json().find((x: any) => x.kimlik === id).ikinciOnayGerekir).toBe(true);
+    expect((await o.ist('GET', '/api/erisim/uygulanacak', await o.gir('ytid'))).json().find((x: any) => x.kimlik === id)).toMatchObject({ ikinciOnayGerekir: true, ikinciOnayIsOnayindan: false });
     const u = await uygula(id, 'ytid'); expect(u.statusCode, u.body).toBe(200); expect(u.json()).toEqual({ ikinciOnay: true, makam: 'Genel Müdür Yardımcısı' });
     expect(await asama(id)).toBe('İkinci Onay'); expect(await atandi('yhdf2')).toBe(false);
     const k = await o.kart('Erişim Talebi İkinci Onay', id);

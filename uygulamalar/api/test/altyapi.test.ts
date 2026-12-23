@@ -128,6 +128,10 @@ describe('çeviri kütüphanesi, terim denetimi ve kılavuz (YG-1390, YG-1393, Y
   it('tüm ekranların sabit metinleri kütüphanededir; değişkenli metin yer tutucuyla alınır', async () => {
     const { cikar } = await import('../araclar/arayuz_metni_cikar.js');
     expect(cikar('<button>Kaydet</button><input placeholder="Ara" /><span>{`${n} gün kaldı`}</span>')).toEqual(expect.arrayContaining(['Kaydet', 'Ara', '{} gün kaldı']));
+    // DNT-19d: cümle içi noktalı virgüllü metin de alınır (önceden kod sayılıp atlanıyordu); kod parçası alınmaz.
+    const nv = cikar('<p>Kayıt bulunamadı; dönemi genişletiniz.</p>{`${id} uygulandı; kaydı kontrol ediniz.`}<i>5; return</i><b>[])); setAc(await istek</b>');
+    expect(nv).toEqual(expect.arrayContaining(['Kayıt bulunamadı; dönemi genişletiniz.', '{} uygulandı; kaydı kontrol ediniz.']));
+    expect(nv.some((m) => m.includes('return') || m.includes('setAc'))).toBe(false);
     const tsv = new Set(readFileSync(join(KOK, 'veri', 'sablon', 'arayuz_metinleri.tsv'), 'utf8').split(/\r?\n/).slice(1).map((l) => l.split('\t')[0]));
     const eksik = readdirSync(WEB).filter((f) => f.endsWith('.tsx')).flatMap((f) => cikar(readFileSync(join(WEB, f), 'utf8'))).filter((m) => !tsv.has(m));
     expect(eksik, 'Yeni ekran metni kütüphaneye eklenmeli: npx tsx araclar/arayuz_metni_cikar.ts --yaz').toEqual([]);

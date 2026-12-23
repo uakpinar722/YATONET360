@@ -810,7 +810,7 @@
 },
 {
 "t": "m",
-"m": "Vekâlet hâllerinde kendisine çıkan onayları verir: Hukuk, Risk ve Uyum Direktörünün yokluğunda hukuki onayları; Ticari İşler Direktörü ile Strateji ve Paydaş İlişkileri Direktörünün yokluğunda vekil uzmanın yalnız hazırladığı işlerin onaylarını; Ticari İşler Direktörünün Muhasebe ve Finans Uzmanına, Teknik ve Operasyon Direktörünün Tedarik Uzmanına vekâleten hazırladığı işlerin onayını; Ticari İşler Direktörü Bilgi İşlem Uzmanı adımını yürütürken (vekâlet veya ikiz görev) yetki değişikliklerindeki ikinci onayı (onaylı erişim talebi sizin onayınızdan sonra uygulanır; reddederseniz uygulanmaz); hazırlayan kendi kaydını onaylayamaz, makamda başka kimse yoksa onay bir üst makama çıkar."
+"m": "Vekâlet hâllerinde kendisine çıkan onayları verir: Hukuk, Risk ve Uyum Direktörünün yokluğunda hukuki onayları; Ticari İşler Direktörü ile Strateji ve Paydaş İlişkileri Direktörünün yokluğunda vekil uzmanın yalnız hazırladığı işlerin onaylarını; Ticari İşler Direktörünün Muhasebe ve Finans Uzmanına, Teknik ve Operasyon Direktörünün Tedarik Uzmanına vekâleten hazırladığı işlerin onayını; Ticari İşler Direktörü Bilgi İşlem Uzmanı adımını yürütürken (vekâlet veya ikiz görev) ya da talebin iş onayını Ticari İşler Direktörü verdiğinde yetki değişikliklerindeki ikinci onayı (onaylı erişim talebi sizin onayınızdan sonra uygulanır; reddederseniz uygulanmaz); hazırlayan kendi kaydını onaylayamaz, makamda başka kimse yoksa onay bir üst makama çıkar."
 },
 {
 "t": "m",
@@ -1260,7 +1260,7 @@
 },
 {
 "t": "m",
-"m": "Bilgi İşlem Uzmanının kendi kullanacağı süreli ayrıcalıklı erişimi onaylar; Bilgi İşlem Uzmanının yaptığı yetki değişikliklerinde ikinci onayı verir (Erişim Talebi İkinci Onay işi; onaylı erişim talebi bu onaydan sonra uygulanır, reddedilirse uygulanmaz; iş onayını kendisi verdiyse ayrıca istenmez). Acil (kır-cam) erişim talebini ve alt ortama alınan gerçek veri kopyasının güvenlik onayını da verir; Bilgi İşlem Uzmanı bu onayları veremez."
+"m": "Bilgi İşlem Uzmanının kendi kullanacağı süreli ayrıcalıklı erişimi onaylar; Bilgi İşlem Uzmanının yaptığı yetki değişikliklerinde ikinci onayı verir (Erişim Talebi İkinci Onay işi; onaylı erişim talebi bu onaydan sonra uygulanır, reddedilirse uygulanmaz; iş onayını kendisi verdiyse ikinci onay Genel Müdür Yardımcısına gider). Acil (kır-cam) erişim talebini ve alt ortama alınan gerçek veri kopyasının güvenlik onayını da verir; Bilgi İşlem Uzmanı bu onayları veremez."
 },
 {
 "t": "m",
@@ -2504,7 +2504,7 @@
 },
 {
 "t": "m",
-"m": "Kullanıcı ve rol tanımlarını yalnız talep sahibinin bağlı olduğu amirin onayladığı talep kaydıyla yapar; çakışan rol ve görev ayrılığı uyarısını onaylayana gösterir; en az yetki ve görev ayrılığını gözetir, ortak kullanıcı ve paylaşılan onay hesabına izin vermez; yaptığı yetki değişikliklerinde ikinci onay Ticari İşler Direktöründedir: onaylı erişim talebini \"İkinci Onaya Gönder\" ile gönderir, Direktör onayladıktan sonra uygular; talebin iş onayını Ticari İşler Direktörü verdiyse ikinci onay ayrıca istenmez."
+"m": "Kullanıcı ve rol tanımlarını yalnız talep sahibinin bağlı olduğu amirin onayladığı talep kaydıyla yapar; çakışan rol ve görev ayrılığı uyarısını onaylayana gösterir; en az yetki ve görev ayrılığını gözetir, ortak kullanıcı ve paylaşılan onay hesabına izin vermez; yaptığı yetki değişikliklerinde ikinci onay Ticari İşler Direktöründedir: onaylı erişim talebini \"İkinci Onaya Gönder\" ile gönderir, Direktör onayladıktan sonra uygular; talebin iş onayını Ticari İşler Direktörü verdiyse ikinci onay Genel Müdür Yardımcısına gider."
 },
 {
 "t": "m",

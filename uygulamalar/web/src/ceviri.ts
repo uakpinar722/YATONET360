@@ -31,7 +31,8 @@ function cevir(n: Node) {
 
 export function ceviriBaslat(s: Record<string, string>) {
   sozluk = s; document.documentElement.lang = 'en';
-  kaliplar = Object.entries(s).filter(([k]) => k.includes('{}')).map(([k, en]) => ({ r: new RegExp(`^${k.split('{}').map(kacir).join('(.+?)')}$`), en }));
+  // DNT-19d: en uzun sabit kısmı olan kalıp önce denenir; kısa genel kalıp (ör. "{} gönderilmiştir.") uzun cümleyi yarım çevirmez.
+  kaliplar = Object.entries(s).filter(([k]) => k.includes('{}')).sort(([a], [b]) => b.replace(/\{\}/g, '').length - a.replace(/\{\}/g, '').length).map(([k, en]) => ({ r: new RegExp(`^${k.split('{}').map(kacir).join('(.+?)')}$`), en }));
   if (!Object.keys(s).length) return;
   cevir(document.body);
   gozcu?.disconnect();
