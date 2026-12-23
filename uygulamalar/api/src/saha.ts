@@ -195,7 +195,7 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
       if (d.oncelik === 'Kritik') await c.query(`UPDATE kesif SET plan_onay_zamani = now() WHERE kimlik = $1`, [k.kimlik]);
       else {
         const ty = (await c.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Teknik Müdür' AND bitis_zamani IS NULL LIMIT 1`, [id])).rows[0]?.kullanici_ref as string | undefined;
-        await kartAc(c, { tur: 'Keşif Planı Onayı', kategori: 'gorev', baslik: `${d.dosya_no} · Keşif Planı Onayı`, ozet: g.amac!.trim().slice(0, 300), oncelik: d.oncelik === 'Yüksek' ? 'Yüksek' : 'Normal', ...(ty ? { sahipKullanici: ty } : { sahipRol: 'Teknik Müdür' }), nesneTuru: 'Keşif', nesneKimligi: k.kimlik });
+        await kartAc(c, { tur: 'Keşif Planı Onayı', kategori: 'gorev', baslik: `${d.dosya_no} · Keşif Planı Onayı`, ozet: g.amac!.trim().slice(0, 300), oncelik: d.oncelik === 'Yüksek' ? 'Yüksek' : 'Normal', ...(ty ? { sahipKullanici: ty } : { sahipRol: await rolId(c, 'Teknik Müdür') }) /* DNT-20f: rol kimliği */, nesneTuru: 'Keşif', nesneKimligi: k.kimlik });
       }
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Keşif Görevi Açıldı', nesneTuru: 'Dosya', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       return k;

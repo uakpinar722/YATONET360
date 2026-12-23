@@ -1001,6 +1001,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     const { saha, dogrulayan } = await hakedisDogrulayani(h.dosya_ref);
     if (o.kullanici !== dogrulayan) return y.code(403).send({ hata: `Hakedişi ${saha ? 'Saha Koordinatörü' : 'Dosya Sorumlusu'} doğrular.` });
     if (h.statu !== 'Doğrulama Bekliyor') return y.code(409).send({ hata: 'Hakediş sonuçlanmıştır.' });
+    if (karar === 'Reddet' && !gerekce?.trim()) return y.code(400).send({ hata: 'İade gerekçesini yazmanızı rica ederiz.' }); // DNT-20f: Gerekçeyle İade Et (YG-1609)
     const statu = karar === 'Reddet' ? 'Reddedildi' : 'Doğrulandı';
     if (!(await b.db.query(`UPDATE hakedis SET statu = $2, dogrulayan_ref = $3, dogrulama_zamani = now() WHERE kimlik = $1 AND statu = 'Doğrulama Bekliyor'`, [id, statu, o.kullanici])).rowCount) return y.code(409).send({ hata: 'Hakediş sonuçlanmıştır.' }); // DNT-28
     await kartKapat(b.db, 'Hakediş Doğrulama', id); // DNT-121

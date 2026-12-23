@@ -53,6 +53,13 @@ describe('keşif (YG-049, YG-056, YG-111)', () => {
     expect((await o.ist('POST', `/api/kesif/${k}/plan-onay`, await o.gir('ty'), {})).statusCode).toBe(409);
     expect((await o.kart('Keşif Planı Onayı', k)).durum).toBe('Tamamlandı');
   });
+  it('DNT-20f: dosyaya Teknik Müdür atanmamışsa keşif planı onay görevi Teknik Müdür rolüne (rol kimliğiyle) açılır', async () => {
+    const d = await hazir(); await o.sup.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE dosya_ref = $1 AND rol = 'Teknik Müdür'`, [d.kimlik]);
+    const k = (await kesifAc(d.kimlik, {}, false)).json().kimlik;
+    const c = await o.kart('Keşif Planı Onayı', k);
+    expect(c.sahip_kullanici_ref).toBeNull();
+    expect((await o.sup.query(`SELECT rol_adi FROM rol WHERE kimlik = $1`, [c.sahip_rol_ref])).rows[0]?.rol_adi).toBe('Teknik Müdür');
+  });
   it('tamamlama: fotoğraf eksikse kapanmaz; erişilemeyen alan açık konu olur; keşif sayacı kapanır; teklife geçilir', async () => {
     const d = await hazir(); const k = (await kesifAc(d.kimlik)).json().kimlik; const c = await o.gir('tu');
     const t = (x: object) => o.ist('POST', `/api/kesif/${k}/tamamla`, c, { ...TAMAM, ...x });

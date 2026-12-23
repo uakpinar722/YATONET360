@@ -481,6 +481,14 @@ describe('hakediş ve firma ödemesi (YG-829, YG-834, YG-836, YG-838, YG-928)', 
     expect((await o.ist('POST', u, firmaC, { brut: 5000, belge: await bl() })).json().hata).toContain('dilimlerle');
     expect((await o.ist('POST', u, firmaC, { brut: 10000, belge: await bl() })).json().tur).toBe('Nihai Hakediş');
   });
+  it('DNT-20f: Saha Koordinatörü yoksa Dosya Sorumlusu hakedişi gerekçesiyle iade eder; gerekçesiz iade edilmez', async () => {
+    const { d, e } = await isEmri(5000); const b1 = await o.belge(d.kimlik, 'ds');
+    const h = (await o.ist('POST', `/api/firma-portal/is-emri/${e}/hakedis`, firmaC, { brut: 1000, belge: b1, faturaNo: `F-${Math.random()}` })).json().kimlik;
+    const ds = await o.gir('ds');
+    const r0 = await o.ist('POST', `/api/hakedis/${h}/dogrula`, ds, { karar: 'Reddet' }); expect(r0.statusCode).toBe(400); expect(r0.json().hata).toContain('gerekçe');
+    const r = await o.ist('POST', `/api/hakedis/${h}/dogrula`, ds, { karar: 'Reddet', gerekce: 'Kanıt fotoğrafı eksik' }); expect(r.statusCode, r.body).toBe(200); expect(r.json().statu).toBe('Reddedildi');
+    expect((await o.sup.query(`SELECT count(*)::int n FROM denetim_izi WHERE eylem = 'Hakediş Gerekçeyle İade Edildi' AND nesne_kimligi = $1`, [h])).rows[0].n).toBe(1);
+  });
   it('doğrulama: Saha yoksa DS; talimat kapıları: fatura, IBAN, SGK; ikili onay; plan 120 gün', async () => {
     const { d, e } = await isEmri(5000); const b1 = await o.belge(d.kimlik, 'ds');
     await o.sup.query(`UPDATE kurulus SET yurt_disi_firma = true WHERE kimlik = $1`, [firma]); // MC-9
