@@ -5,7 +5,7 @@ import { rolId } from './ihbar.js';
 import { kartAc, kartKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
-import { kaliteVekiliMi, rolSahipleri } from './makam.js';
+import { kaliteVekiliMi, rolSahipleri, yalnizVekaletle } from './makam.js';
 import { VEKIL_TABLOSU } from './vekalet.js';
 import { sayac } from './sure.js';
 import { UUID, anahtarla, istanbulYil } from './yat.js';
@@ -88,7 +88,10 @@ export function etikDenetimYollari(s: FastifyInstance, b: Baglam) {
     if (!g.surec?.trim() || !g.kapsam?.trim() || g.cikarYok !== true) return y.code(400).send({ hata: 'Süreç, kapsam ve çıkar çatışması beyanı zorunludur.' });
     if (g.sonOnIkiAyGorevYok !== true) return y.code(409).send({ hata: 'Bağımsızlık gereği son 12 ayda görev aldığınız veya sorumlu olduğunuz sürecin başka bir denetçi tarafından denetlenmesini rica ederiz.' });
     const no = `DNT-${istanbulYil()}-${String(await sayac(b.db, 'ic_denetim')).padStart(4, '0')}`;
-    const t = (await b.db.query(`INSERT INTO ic_denetim (denetim_no, surec, kapsam, denetci_ref, vekaleten, kalite_sureci) VALUES ($1,$2,$3,$4,$5,$6) RETURNING kimlik`, [no, g.surec.trim(), g.kapsam.trim(), o.kullanici, r.includes(IDM), g.kaliteSureci === true])).rows[0];
+    // DNT-19b: R01 birleşmesinden (İç Denetçi ve İç Denetim Müdürü → Risk Uzmanı) kalan "her açılış vekâleten" hatası düzeltildi; kayıt yalnız açan kişi
+    // Risk Uzmanı rolünü yürürlükteki vekâletle taşıyorsa (kendi ataması yok; makam.ts yalnizVekaletle) vekâleten sayılır.
+    const vekaleten = await yalnizVekaletle(b.db, o.kullanici, IDM);
+    const t = (await b.db.query(`INSERT INTO ic_denetim (denetim_no, surec, kapsam, denetci_ref, vekaleten, kalite_sureci) VALUES ($1,$2,$3,$4,$5,$6) RETURNING kimlik`, [no, g.surec.trim(), g.kapsam.trim(), o.kullanici, vekaleten, g.kaliteSureci === true])).rows[0];
     return { kimlik: t.kimlik, no };
   });
   // VKL-K1: Risk Uzmanına vekâlet eden Kalite Uzmanı, denetçisi görünse de kalite süreci kaydında işlem yapamaz.
@@ -139,7 +142,7 @@ export function etikDenetimYollari(s: FastifyInstance, b: Baglam) {
     await icDenetimBulguKayitEkle(b.db, { denetim_ref: id, sinif: g.sinif, tanim: g.tanim.trim(), kosul: t(g.kosul), olcut: t(g.olcut), neden: t(g.neden), etki: t(g.etki), hedef_tarih: g.hedefTarih || null }, []);
     return { tamam: true };
   });
-  // YG-1675, YG-1681, YG-1682: Risk Uzmanı → Müdür → CEO; Müdür yürüttüyse veya yoksa doğrudan CEO; GMY ve Risk Direktörü zincirde değildir.
+  // YG-1675, YG-1681, YG-1682 (R01): Risk Uzmanı raporu doğrudan CEO'ya verir; GMY ve Risk Direktörü zincirde değildir.
   s.post('/ic-denetim/:id/rapor', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { ozet?: string };
     if (!UUID.test(id)) return yok(y);
@@ -148,11 +151,10 @@ export function etikDenetimYollari(s: FastifyInstance, b: Baglam) {
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
-      const idm = await rolId(c, IDM); const cg = await rolId(c, CEO); const sahipler = (await rolSahipleri(c, idm)).filter((k) => k !== o.kullanici);
-      // VKL-K1: kalite süreci raporu Risk Uzmanına vekâlet eden Kalite Uzmanına gitmez; o kademede böyle biri varsa rapor doğrudan CEO'ya gider.
-      const kaliteVekilVar = d.kalite_sureci ? (await Promise.all(sahipler.map((k) => kaliteVekiliMi(c, k)))).some(Boolean) : false;
-      const mudurYok = sahipler.length === 0 || kaliteVekilVar;
-      const zincir = d.vekaleten || mudurYok ? [cg] : [idm, cg];
+      // R01 (EKS6-T1 "uzmanlar onay vermez"), DNT-19b: İç Denetim Müdürü kademesi kalktı; Risk Uzmanı raporu doğrudan CEO'ya verir. Önceden her açılış
+      // vekâleten yazıldığından zincir fiilen hep CEO idi; vekâlet bayrağı düzeltilince başka bir Risk Uzmanı ara kademe olmasın diye zincir açıkça CEO'dur.
+      // VKL-K1: rapor Risk Uzmanına vekâlet eden Kalite Uzmanına gitmez (zincirde Risk Uzmanı kademesi yoktur).
+      const cg = await rolId(c, CEO); const zincir = [cg];
       await c.query(`UPDATE ic_denetim SET durum = 'Raporda', rapor_ozeti = $2, rapor_zamani = now() WHERE kimlik = $1`, [id, g.ozet.trim()]); // YG-961: Taslak rapor süresi
       // YG-1672: denetim bitimi raporun sunulduğu andır; rapor 120 saat içinde CEO'ya sunulur (Süre Uyarılarında sayaçla görünür).
       await kartAc(c, { tur: 'İç Denetim Raporu', baslik: `${d.denetim_no} · İç Denetim Raporu`, ozet: d.vekaleten ? 'Vekâleten Yürütüldü' : undefined, hazirlayan: o.kullanici, zincir, sonZaman: new Date(Date.now() + 120 * 3_600_000), nesneTuru: 'İç Denetim', nesneKimligi: id });

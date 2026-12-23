@@ -75,4 +75,24 @@ describe('VKL-K1: Kalite süreci işareti', () => {
     const k = await o.kart('İç Denetim Raporu', kalite);
     expect(k.zincir).toEqual([(await o.sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'CEO'`)).rows[0].kimlik]);
   });
+
+  // DNT-19b: açılış yalnız açan kişi Risk Uzmanı rolünü yürürlükteki vekâletle taşıyorsa vekâleten yazılır (R01 birleşmesinden kalan "hep vekâleten" düzeltildi).
+  it('DNT-19b: kendi rolüyle açılan kayıt vekâleten değildir; vekilin açtığı kayıt vekâletendir', async () => {
+    const vk = async (id: string) => (await o.sup.query(`SELECT vekaleten FROM ic_denetim WHERE kimlik = $1`, [id])).rows[0].vekaleten as boolean;
+    expect(await vk(kalite)).toBe(false); expect(await vk(olagan)).toBe(false); // Risk Uzmanı kendi atamasıyla açtı
+    const a = await ac('kku', false, 'Ödeme Süreci'); expect(a.statusCode, a.body).toBe(200); expect(await vk(a.json().kimlik)).toBe(true); // vekâlet tablosuyla vekil
+    const b2 = await ac('kku2', false, 'Teklif Süreci'); expect(b2.statusCode, b2.body).toBe(200); expect(await vk(b2.json().kimlik)).toBe(false); // ikiz görev kendi atamasıdır
+    expect((await o.ist('GET', '/api/ic-denetim', await o.gir('kku'))).json().denetimler.find((d: any) => d.kimlik === a.json().kimlik).vekaleten).toBe(true);
+    const r = await o.ist('POST', `/api/ic-denetim/${a.json().kimlik}/rapor`, await o.gir('kku'), { ozet: 'Ödeme süreci denetimi' }); expect(r.statusCode, r.body).toBe(200);
+    expect((await o.kart('İç Denetim Raporu', a.json().kimlik)).ozet).toBe('Vekâleten Yürütüldü');
+    const r2 = await o.ist('POST', `/api/ic-denetim/${b2.json().kimlik}/rapor`, await o.gir('kku2'), { ozet: 'Teklif süreci denetimi' }); expect(r2.statusCode, r2.body).toBe(200);
+    const k2 = await o.kart('İç Denetim Raporu', b2.json().kimlik);
+    expect(k2.ozet).toBeNull(); expect(k2.zincir).toEqual([(await o.sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'CEO'`)).rows[0].kimlik]); // R01: rapor doğrudan CEO'ya
+  });
+
+  it('DNT-19b: vekâlet sona erince aynı kişinin açtığı kayıt vekâleten değildir (rol de yoktur)', async () => {
+    await o.sup.query(`UPDATE vekalet SET bitis_tarihi = current_date - 1, baslangic_tarihi = current_date - 3 WHERE kimlik = 'VKL-2026-96601'`);
+    expect((await ac('kku', false, 'Satın Alma Süreci')).statusCode).toBe(404);
+    await o.sup.query(`UPDATE vekalet SET bitis_tarihi = current_date + 5, baslangic_tarihi = current_date WHERE kimlik = 'VKL-2026-96601'`);
+  });
 });
