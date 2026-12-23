@@ -70,7 +70,7 @@ export function tedarikDagitimYollari(s: FastifyInstance, b: Baglam) {
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Şüpheli Ürün Bildirildi', nesneTuru: 'Malzeme Giriş', nesneKimligi: id, gerekce, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });
-  // Tedarik Uzmanı (veya Müdür Yardımcısı) kullanımı durdurur: kayıt karantinaya alınır, teslim alınan miktar geri düşülür, 10 günlük karantina kararı görevi açılır, dosya ekibine bildirim gider.
+  // Teknik ve Operasyon Direktörü kullanımı durdurur: kayıt karantinaya alınır, teslim alınan miktar geri düşülür, 10 günlük karantina kararı görevi açılır, dosya ekibine bildirim gider.
   s.post('/malzeme-giris/:id/kullanimi-durdur', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!UUID.test(id) || !(await roller(o.kullanici)).some((x) => [TYM, TMY].includes(x))) return yok(y);

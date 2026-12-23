@@ -9,7 +9,7 @@ import { geriYuklemeTestiKaydet } from './yedek.js';
 
 /**
  * Sunucu ajanının yedek uçları ("altyapi" izinli hizmet hesabı anahtarıyla).
- * YG-1277: yedek ortamı üretim kimliğinden ayrıdır; Ticari İşler Direktörü ve Direktör onaylı yedek işlemi (indirme, silme, saklama süresi değişikliği)
+ * YG-1277: yedek ortamı üretim kimliğinden ayrıdır; Ticari İşler Direktörü onaylı yedek işlemi (indirme, silme, saklama süresi değişikliği)
  * yalnız yedek hesabıyla çalışan ajan tarafından uygulanır ve sonucu talebe yazılır. Geri yükleme ajan tarafından uygulanmaz (prosedürle, gözetimde).
  * YG-1273, YG-1279: otomatik kurtarma tatbikatının sonucu süreç sınıfı hedefiyle karşılaştırılır ve onay zincirine gider.
  */

@@ -621,7 +621,7 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
     const kayit = donem ? (await b.db.query(`SELECT r.zaman, h.ad_soyad FROM firma_donem_karti_kaydi r JOIN kullanici_hesabi h ON h.kimlik = r.kaydeden_ref WHERE r.donem_sonu = $1::date`, [donem])).rows[0] ?? null : null;
     return { kartlar: l, ilkDonem, donem, ozetBekliyor, kayit, kaydeder: await rolVar(i.oturum!.kullanici, [FYMY]), oneriVerir: await rolVar(i.oturum!.kullanici, [FYMY, FYY]) };
   });
-  // YG-1655: dönem kartı puanı sistemce hesaplanır; Müdür Yardımcısı "Dönem Kartlarını Kaydet" ile dönemi kaydeder, ayrı onay adımı yoktur.
+  // YG-1655: dönem kartı puanı sistemce hesaplanır; Paydaş Yönetimi Uzmanı "Dönem Kartlarını Kaydet" ile dönemi kaydeder, ayrı onay adımı yoktur.
   s.post('/firma/donem-kartlari/kaydet', oturumlu, async (i, y) => {
     const o = i.oturum!; const { donem } = (i.body ?? {}) as { donem?: string };
     if (!(await rolVar(o.kullanici, [FYMY]))) return yok(y);
@@ -635,7 +635,7 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Dönem Kartları Kaydedildi', nesneTuru: 'Karne Dönemi', nesneKimligi: donem!, yeni: { firma: p.length, kademeliDusus: dusus }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { firma: p.length, kademeliDusus: dusus };
   });
-  // YG-1654: üç aylık karne özeti gözden geçirme paketi; Paydaş Yönetimi Uzmanı veya Yöneticisi hazırlar, Strateji ve Paydaş İlişkileri Direktörü onaylar.
+  // YG-1654: üç aylık karne özeti gözden geçirme paketi; Paydaş Yönetimi Uzmanı hazırlar, Strateji ve Paydaş İlişkileri Direktörü onaylar.
   s.post('/firma/karne-ozeti', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { donem?: string; degerlendirme?: string };
     if (!(await rolVar(o.kullanici, [FYMY, FYY]))) return yok(y);

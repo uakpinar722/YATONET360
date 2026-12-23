@@ -2,7 +2,7 @@
 # YATONET 360 sunucu ajanı. Alt komutlar:
 #   kir-cam      YG-1190: onaylı (Aktif) acil erişimi süreli sudo yetkisi olarak açar; kapatılan erişimin yetkisini kaldırır ve oturumlarını sonlandırır.
 #   envanter     YG-1042, YG-1197: işletim sistemi hesapları, gruplar ve sudo yetkileri YATONET 360'a bildirilir; onay kayıtlarıyla karşılaştırma orada yapılır.
-#   yedek-islem  YG-1277: Ticari İşler Direktörü ve Direktör onaylı yedek işlemleri (indirme, silme, saklama süresi, geri yükleme) yedek hesabıyla uygulanır.
+#   yedek-islem  YG-1277: Bilgi İşlem Uzmanının açtığı, Ticari İşler Direktörü onaylı yedek işlemleri (indirme, silme, saklama süresi, geri yükleme) yedek hesabıyla uygulanır.
 set -euo pipefail
 . /etc/yatonet/ajan.env; . /usr/local/lib/yatonet-ortak.sh
 ACIL_GRUP=yatonet-acil; SUDO_DIZINI=/etc/sudoers.d

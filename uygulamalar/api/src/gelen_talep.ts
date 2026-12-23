@@ -98,7 +98,7 @@ export function gelenTalepYollari(s: FastifyInstance, b: Baglam) {
     if (!(await mpi(i.oturum!.kullanici))) return yok(y);
     return { roller: YONLENDIRILEBILIR, yonlendirir: await yonlendirir(i.oturum!.kullanici), hasarKonulari: HASAR, talepler: (await b.db.query(`SELECT kimlik, talep_no, kanal, konu, ad_soyad, e_posta, telefon, mesaj, dosya_no, durum, yonlenen_rol, olusturma_zamani FROM gelen_talep ORDER BY olusturma_zamani DESC LIMIT 100`)).rows };
   });
-  // YG-1699 (A52-S2): Müdür Yardımcısı hasar içerikli talebi Operasyon Müdürüne aktarır.
+  // YG-1699 (A52-S2): Müşteri ve Paydaş Gelişim Uzmanı hasar içerikli talebi Operasyon Müdürüne aktarır.
   s.post('/gelen-talep/:id/operasyona-aktar', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!UUID.test(id) || !(await mpi(o.kullanici))) return yok(y);

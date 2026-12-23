@@ -28,7 +28,7 @@ kapanisKaydet('Geri Yükleme Testi Sonucu', async (c, k, karar) => {
   await c.query(`UPDATE geri_yukleme_testi SET kabul = $2, kabul_zamani = now() WHERE kimlik = $1 AND kabul = 'Onay Bekliyor'`, [k.nesne_kimligi, karar === 'Onayla' ? 'Kabul Edildi' : 'Reddedildi']);
 });
 
-/** YG-1277: ayrıcalıklı yedek işlemi (indirme, silme, saklama süresi, geri yükleme) Ticari İşler Direktörü ve Direktör onayından sonra yapılır. */
+/** YG-1277: ayrıcalıklı yedek işlemi (indirme, silme, saklama süresi, geri yükleme) Bilgi İşlem Uzmanının talebi Ticari İşler Direktörünce onaylandıktan sonra yapılır. */
 kapanisKaydet('Yedek İşlem Talebi', async (c, k, karar) => {
   if (karar !== 'Onayla' && karar !== 'Reddet') return;
   await c.query(`UPDATE yedek_islem_talebi SET durum = $2, karar_zamani = now() WHERE kimlik = $1 AND durum = 'Onay Bekliyor'`, [k.nesne_kimligi, karar === 'Onayla' ? 'Onaylandı' : 'Reddedildi']);
@@ -220,7 +220,7 @@ export function yedekYollari(s: FastifyInstance, b: Baglam) {
       return { olayNo: no, olay: ol };
     } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
   });
-  // YG-1277: ayrıcalıklı yedek işlemi talebi; talep eden karar veremez, onay zinciri Ticari İşler Direktörü → Direktör.
+  // YG-1277: ayrıcalıklı yedek işlemi talebi; talep eden karar veremez, talebi Bilgi İşlem Uzmanı açar, Ticari İşler Direktörü onaylar.
   s.post('/yedek/:id/islem-talebi', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { islem?: string; gerekce?: string; gun?: number };
     if (!(await rolVar(o.kullanici, [SY, BIM]))) return y.code(403).send({ hata: 'Yedek işlemi talebini Bilgi İşlem Uzmanı açar.' });

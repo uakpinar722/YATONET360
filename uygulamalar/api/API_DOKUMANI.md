@@ -1,6 +1,6 @@
 # YATONET 360 API Dokümanı
 
-Kaynak koddan üretilmiştir (`npm run api-dokumani`); 248 modül, 1642 uç nokta. Elle düzeltilmez; kod değişince yeniden üretilir.
+Kaynak koddan üretilmiştir (`npm run api-dokumani`); 248 modül, 1643 uç nokta. Elle düzeltilmez; kod değişince yeniden üretilir.
 
 ## Genel Kurallar
 
@@ -281,8 +281,8 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 248 modül, 1642 uç nokt
 | Yöntem | Yol | Erişim | Açıklama |
 |---|---|---|---|
 | GET | `/api/belge-kurallari` | Oturum | — |
-| POST | `/api/belge-kurallari/tur` | Oturum | YG-605: tür kuralı BT ve Firma Yönetimi Direktörünce tanımlanır. |
-| POST | `/api/dosya-siniri/oneri` | Oturum | YG-604: sınır değişikliğini Bilgi İşlem Uzmanı önerir, BT ve Firma Yönetimi Direktörü onaylar. |
+| POST | `/api/belge-kurallari/tur` | Oturum | YG-605: tür kuralı Ticari İşler Direktörünce tanımlanır. |
+| POST | `/api/dosya-siniri/oneri` | Oturum | YG-604: sınır değişikliğini Bilgi İşlem Uzmanı önerir, Ticari İşler Direktörü onaylar. |
 
 ### belge_onceligi
 
@@ -338,7 +338,7 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 248 modül, 1642 uç nokt
 
 | Yöntem | Yol | Erişim | Açıklama |
 |---|---|---|---|
-| POST | `/api/destek` | Oturum | YG-1409, YG-1504: her ekrandan açılır; dosyalı talep dosyanın Dosya Sorumlusuna, teknik veya dosyasız talep BT ve Firma Yönetimi Direktörlüğüne görev olur. |
+| POST | `/api/destek` | Oturum | YG-1409, YG-1504: her ekrandan açılır; dosyalı talep dosyanın Dosya Sorumlusuna, teknik veya dosyasız talep Ticari İşler Direktörüne görev olur. |
 | GET | `/api/destek` | Oturum | — |
 | POST | `/api/destek/:id/mesaj` | Oturum | — |
 | GET | `/api/destek/:id` | Oturum | — |
@@ -606,8 +606,8 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 248 modül, 1642 uç nokt
 | GET | `/api/ekip-karti/:kod` | Oturumsuz | — |
 | GET | `/api/sicil/suresi-dolmus-belgeler` | Oturum | YG-1660: geçici askı iş kararı; öneri öndeğerdir. Güvenli Durdurma iş emrini durdurur, Devir firma değiştirme görevi açar. YG-1648: aktif firmada süresi dolmuş ve aynı türde geçerli yenisi olmayan belge; SGK ve vergi borcu yazısında yeni iş emri verilmez, hakediş ödemesi bekletilir. |
 | GET | `/api/firma/donem-kartlari` | Oturum | — |
-| POST | `/api/firma/donem-kartlari/kaydet` | Oturum | YG-1655: dönem kartı puanı sistemce hesaplanır; Müdür Yardımcısı "Dönem Kartlarını Kaydet" ile dönemi kaydeder, ayrı onay adımı yoktur. |
-| POST | `/api/firma/karne-ozeti` | Oturum | YG-1654: üç aylık karne özeti gözden geçirme paketi; Paydaş Yönetimi Uzmanı veya Yöneticisi hazırlar, Strateji ve Paydaş İlişkileri Direktörü onaylar. |
+| POST | `/api/firma/donem-kartlari/kaydet` | Oturum | YG-1655: dönem kartı puanı sistemce hesaplanır; Paydaş Yönetimi Uzmanı "Dönem Kartlarını Kaydet" ile dönemi kaydeder, ayrı onay adımı yoktur. |
+| POST | `/api/firma/karne-ozeti` | Oturum | YG-1654: üç aylık karne özeti gözden geçirme paketi; Paydaş Yönetimi Uzmanı hazırlar, Strateji ve Paydaş İlişkileri Direktörü onaylar. |
 | POST | `/api/firma/:id/kademeli-dusus-onerisi` | Oturum | — |
 | GET | `/api/firma-denetim-plani` | Oturum | — |
 | POST | `/api/firma-denetim-programi` | Oturum | YG-1654: yıllık firma denetim programı taslağı; İç Denetim planı ve açık iç denetimlerle çakışma kontrol edilir, program Strateji ve Paydaş İlişkileri Direktörü onayına gider. |
@@ -753,7 +753,7 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 248 modül, 1642 uç nokt
 | GET | `/api/iletisim/gelen-talep-konulari` | Oturumsuz | — |
 | POST | `/api/iletisim/gelen-talep` | Oturumsuz | Herkese açık (web sitesi formu); saatte 5'ten fazla talep aynı adresten kabul edilmez. |
 | GET | `/api/gelen-talepler` | Oturum | — |
-| POST | `/api/gelen-talep/:id/operasyona-aktar` | Oturum | YG-1699 (A52-S2): Müdür Yardımcısı hasar içerikli talebi Operasyon Müdürüne aktarır. |
+| POST | `/api/gelen-talep/:id/operasyona-aktar` | Oturum | YG-1699 (A52-S2): Müşteri ve Paydaş Gelişim Uzmanı hasar içerikli talebi Operasyon Müdürüne aktarır. |
 | POST | `/api/gelen-talep/:id/yonlendir` | Oturum | "Diğer" veya yanlış konudaki talep Strateji ve Paydaş İlişkileri Direktörlüğünce seçilen role yönlendirilir. |
 
 ### genel_form
@@ -969,7 +969,7 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 248 modül, 1642 uç nokt
 | Yöntem | Yol | Erişim | Açıklama |
 |---|---|---|---|
 | GET | `/api/ik/izin-kontrol` | Oturum | YG-1615: birim amirinden geçip İK kontrolüne gelen izinler; başlangıca kalan gün ve yıllık izinde güncel bakiye. |
-| GET | `/api/ik/yetki` | Oturum | YK-1: ikm (İK Müdürü: damga oranı, kıdem tavanı, kurul kararı) ve hud (derhal kapatma) bayrakları kayıt uçlarının rol denetimiyle aynıdır. |
+| GET | `/api/ik/yetki` | Oturum | YK-1: ikm (İnsan Kaynakları Uzmanı: damga oranı, kıdem tavanı, kurul kararı) ve hud (derhal kapatma) bayrakları kayıt uçlarının rol denetimiyle aynıdır. |
 | GET | `/api/ik/personel` | Oturum | — |
 | POST | `/api/ik/personel/:id` | Oturum | — |
 | POST | `/api/ik/ise-giris` | Oturum | YG-1003: iç kullanıcının kaynağı İK işe giriş kaydıdır. Hesap rolsüz açılır; görev rolü Erişim Talebi (rol makamı onayı, Bilgi İşlem Uzmanı uygulaması, çakışan rol ve hesap ayrımı denetimi) ile atanır; unvan rolü kendiliğinden doğurmaz. Erişim süresi işe girişten bir yıldır (yıllık gözden geçirme). |
@@ -1035,7 +1035,7 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 248 modül, 1642 uç nokt
 
 | Yöntem | Yol | Erişim | Açıklama |
 |---|---|---|---|
-| POST | `/api/surum-notu` | Oturum | YG-560, YG-561: LGM içi duyuruyu Müdür ve üstü doğrudan yayımlar; dış kapsamda bir üst kademe onaylar; CEO onaysızdır. SNR-K1 (CEO 21.12.2026, R01 dersleri): Uzman duyuru taslağını hazırlayıp onaya gönderir; her kapsamda bağlı olduğu Direktör onaylayınca yayımlanır. SNR-K4 (CEO 22.12.2026): Uzmanın dış kullanıcıları kapsayan (Dış, Tümü) duyurusu sırayla iki onaydan geçer: önce birim Direktörü, sonra Genel Müdür Yardımcısı. LGM içi Uzman duyurusu yalnız Direktör onayıdır. YG-1413, YG-1141: güncelleme sürüm kaydıyla birlikte sürüm notu olarak Duyuru'da yayımlanır (tüm kullanıcılar); acil platform değişikliği sonradan BT ve Firma Yönetimi Direktörü onayına sunulur. |
+| POST | `/api/surum-notu` | Oturum | YG-560, YG-561: LGM içi duyuruyu Müdür ve üstü doğrudan yayımlar; dış kapsamda bir üst kademe onaylar; CEO onaysızdır. SNR-K1 (CEO 21.12.2026, R01 dersleri): Uzman duyuru taslağını hazırlayıp onaya gönderir; her kapsamda bağlı olduğu Direktör onaylayınca yayımlanır. SNR-K4 (CEO 22.12.2026): Uzmanın dış kullanıcıları kapsayan (Dış, Tümü) duyurusu sırayla iki onaydan geçer: önce birim Direktörü, sonra Genel Müdür Yardımcısı. LGM içi Uzman duyurusu yalnız Direktör onayıdır. YG-1413, YG-1141: güncelleme sürüm kaydıyla birlikte sürüm notu olarak Duyuru'da yayımlanır (tüm kullanıcılar); acil platform değişikliği sonradan Ticari İşler Direktörü onayına sunulur. |
 | GET | `/api/surumler` | Oturum | — |
 | POST | `/api/duyuru` | Oturum | — |
 | POST | `/api/duyuru/:id/ek` | Oturum | YG-560: ek, duyuru kaydına yüklenen belgedir; yalnız yayımlayan bağlar. DNT-167: onaya giden duyurunun eki yalnız ilk makam karar vermeden önce ya da iadeden sonra değişir; onaylanan duyurunun eki sonradan değiştirilemez. |
@@ -1098,15 +1098,15 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 248 modül, 1642 uç nokt
 | Yöntem | Yol | Erişim | Açıklama |
 |---|---|---|---|
 | GET | `/api/kalite-pano` | Oturum | YG-814–817: iş birimi iş emri; tedarik kolunda sipariş. Listeler iş emri başlangıç, kabul/teslim ve sipariş kayıtlarından oluşur. YG-1685: Kalite Uzmanının atandığı dosyalardaki açık kontrol noktaları ve Kritik uygunsuzluklar (acil kart; kontrol noktası kapatılmaz). |
-| GET | `/api/kalite/kritik-uygunsuzluklar` | Oturum | YG-1691, YG-1693: Kalite Uzmanı, Müdür Yardımcısı ve Hukuk, Risk ve Uyum Direktörüne tüm açık Kritik uygunsuzluklar acil kart olarak (karar seviyesi; günlük izleme). |
+| GET | `/api/kalite/kritik-uygunsuzluklar` | Oturum | YG-1691, YG-1693: Kalite Uzmanı ve Hukuk, Risk ve Uyum Direktörüne tüm açık Kritik uygunsuzluklar acil kart olarak (karar seviyesi; günlük izleme). |
 | POST | `/api/uygunsuzluk/:id/direktor-karar` | Oturum | YG-1694: Kritik ve emniyet işaretli uygunsuzlukta Hukuk, Risk ve Uyum Direktörü kapanış için sorumlu birimi ve hedef tarihi "Kararı Kaydet" ile tanımlar. |
 | GET | `/api/raporlarim` | Oturum | YG-1585: Raporlarım; hazırlanan teknik raporların durumu yalnız "[Makam] Kontrolünde", "Onaylandı" (son 30 gün) veya "İade Edildi" olarak gösterilir; ara onaylar ayrıca bildirilmez. |
-| GET | `/api/teknik-pano` | Oturum | YG-1586, YG-1587: teknik gözetim panosu. Teknik Müdür gözetimindeki, Teknik Müdür ve Yardımcısı tüm açık dosyaları kapsar; Teknik Uzman yükü gösterilmez. |
+| GET | `/api/teknik-pano` | Oturum | YG-1586, YG-1587: teknik gözetim panosu. Teknik Müdür tüm açık dosyaları kapsar; Teknik Uzman yükü gösterilmez. |
 | GET | `/api/kalite/eksik-planlar` | Oturum | — |
 | POST | `/api/dosya/:id/kalite-eksikligi-bildir` | Oturum | — |
-| POST | `/api/dosya/:id/saha-sorumlusu-bildir` | Oturum | YG-1586: Teknik Müdür Saha Koordinatörü ihtiyacını Teknik Müdüre bildirir; atama ayrı onay aranmadan Teknik Müdürdedir. |
+| POST | `/api/dosya/:id/saha-sorumlusu-bildir` | Oturum | YG-1586: dosyaya atanmış Teknik Müdür Saha Koordinatörü ihtiyacını bildirir; atama ayrı onay aranmadan Teknik Müdürdedir. |
 | POST | `/api/dosya/:id/gozetim-notu` | Oturum | — |
-| GET | `/api/atama-sayfasi` | Oturum | YG-1582, YG-1583: Operasyon panosu. Operasyon Müdürü gözetimindeki dosyaları, Müdür ve Müdür Yardımcısı tüm aktif dosyaları kapsar. YG-1583, YG-1587: Müdür Yardımcısının Atama sayfası yalnız vekâlette görünür: Operasyon Müdürü vekâletinde Dosya Sorumlusu, Teknik Müdür vekâletinde Teknik Uzman, Teknik Müdür ve Saha Koordinatörü ataması. YATONET önerisi en düşük yüklü ve dolu olmayan kişidir; atama kabul adımı olmadan yürürlüğe girer. |
+| GET | `/api/atama-sayfasi` | Oturum | YG-1582, YG-1583: Operasyon panosu. Operasyon Müdürü tüm aktif dosyaları kapsar. YG-1583, YG-1587: Atama sayfası vekile yalnız vekâlette görünür: Operasyon Müdürü vekâletinde Dosya Sorumlusu, Teknik Müdür vekâletinde Teknik Uzman, Teknik Müdür ve Saha Koordinatörü ataması. YATONET önerisi en düşük yüklü ve dolu olmayan kişidir; atama kabul adımı olmadan yürürlüğe girer. |
 | GET | `/api/operasyon-pano` | Oturum | — |
 | GET | `/api/is-listeleri` | Oturum | — |
 | GET | `/api/konum-plani/ben` | Oturum | YG-812: kişinin kendisi, amirleri (aynı birimde Müdür ve üstü), Operasyon ve Teknik Müdürlükleri, GMY ve CEO görür; dış kullanıcı göremez. YG-1631: kişinin kendi 7 günlük konum planı (Bugün şeridi). |
@@ -1386,7 +1386,7 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 248 modül, 1642 uç nokt
 | Yöntem | Yol | Erişim | Açıklama |
 |---|---|---|---|
 | GET | `/api/kesinti` | Oturum | — |
-| POST | `/api/kesinti` | Oturum | Kesinti hemen açılır; olağan dışı istisna BT ve Firma Yönetimi Direktörü onayıyla açılır. |
+| POST | `/api/kesinti` | Oturum | Kesinti hemen açılır; olağan dışı istisna Ticari İşler Direktörü onayıyla açılır. |
 | GET | `/api/kesinti/personel` | Oturum | EKS4-T3: referans sorumlusunun seçim kutusu; referans üretme ucuyla aynı denetim (kesintiyi yöneten roller), yalnız okuma. |
 | POST | `/api/kesinti/:id/referans` | Oturum | Benzersiz geçici referanslar kesinti boyunca kullanılmak üzere kişiye üretilir (GR-YYYY-NNNNN); yeniden verilmez. |
 | POST | `/api/gecici-referans/:id/geri-giris` | Oturum | Sisteme geri giriş: kanal, yetkili kişi, asgari veri, saklama yeri ve ana dosya bağı zorunlu. |
@@ -1799,6 +1799,7 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 248 modül, 1642 uç nokt
 | Yöntem | Yol | Erişim | Açıklama |
 |---|---|---|---|
 | GET | `/api/pazarlama-iletileri` | Oturum | — |
+| GET | `/api/pazarlama-kanallari` | Oturum | — |
 | POST | `/api/pazarlama-iletisi` | Oturum | — |
 | POST | `/api/pazarlama-iletisi/:id/gonder` | Oturum | — |
 
@@ -2326,7 +2327,7 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 248 modül, 1642 uç nokt
 | GET | `/api/tedarik-pano` | Oturum | YG-1592, YG-1593: Dağıtım Bekleyen Talepler (öncelik → kalan süre → geliş) ve Ekip Uyarıları (48 saati aşan tedarikçi kabulü, geciken teslim). |
 | GET | `/api/tedarik/geri-cagirma` | Oturum | YG-1593: geri çağırma taraması; üretici parça no, ürün tanımı veya lot ile etkilenen giriş kayıtları, siparişler ve dosyalar (en az 3 karakter). |
 | POST | `/api/malzeme-giris/:id/supheli` | Oturum | YG-1594: kabul edilmiş üründe şüphe (sahte, hasarlı, geri çağrılmış olabilir) dosyaya erişimi olan LGM personelince gerekçeyle bildirilir; Tedarik Uzmanına Kritik kart açılır. |
-| POST | `/api/malzeme-giris/:id/kullanimi-durdur` | Oturum | Tedarik Uzmanı (veya Müdür Yardımcısı) kullanımı durdurur: kayıt karantinaya alınır, teslim alınan miktar geri düşülür, 10 günlük karantina kararı görevi açılır, dosya ekibine bildirim gider. |
+| POST | `/api/malzeme-giris/:id/kullanimi-durdur` | Oturum | Teknik ve Operasyon Direktörü kullanımı durdurur: kayıt karantinaya alınır, teslim alınan miktar geri düşülür, 10 günlük karantina kararı görevi açılır, dosya ekibine bildirim gider. |
 | GET | `/api/tedarik-sorumlusu-pano` | Oturum | YG-1590: Tedarik Uzmanının kendi talepleri, siparişleri ve uyarıları. |
 | POST | `/api/tedarik/dagitim/:id/cikar-catismasi` | Oturum | YG-1592: atanan Tedarik Uzmanı çıkar çatışmasını gerekçeyle bildirir; görevi kapanır, Tedarik Uzmanına yeniden atama görevi açılır. |
 | POST | `/api/tedarik/dagitim/:id` | Oturum | — |
@@ -2455,7 +2456,7 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 248 modül, 1642 uç nokt
 | POST | `/api/teklif/:id/proforma` | Oturum | — |
 | POST | `/api/fatura/:id/muhasebeye` | Oturum | — |
 | GET | `/api/fatura/:id/gelen-bilgi` | Oturum | YG-1318, YG-1321: muhasebe programından veya e-fatura entegratöründen gelen, işlenmeyi bekleyen fatura bilgisi (no, tarih, ETTN, PDF). |
-| GET | `/api/muhasebe/tevkifatli` | Oturum | YG-875, YG-884, YG-900, K-193: fatura no, tarih ve kuru muhasebeden gelince Muhasebe ve Finans Uzmanı girer; kur önceki iş günü TCMB satış; TL tutar nihai; vade sigortada 30 gün. YG-1025: Muhasebe Hizmeti muhasebeye iletilen proformaları ve faturalandırdıklarını görür (maliyet ve firma bilgisi yok). YG-882: KDV tevkifatlı faturalar ayrı listelenir; aylık KDV iade dosyası için CSV dökümü alınır (Muhasebe Hizmeti, Muhasebe ve Finans Uzmanı/Müdür Yardımcısı, Muhasebe ve Finans Uzmanı). |
+| GET | `/api/muhasebe/tevkifatli` | Oturum | YG-875, YG-884, YG-900, K-193: fatura no, tarih ve kuru muhasebeden gelince Muhasebe ve Finans Uzmanı girer; kur önceki iş günü TCMB satış; TL tutar nihai; vade sigortada 30 gün. YG-1025: Muhasebe Hizmeti muhasebeye iletilen proformaları ve faturalandırdıklarını görür (maliyet ve firma bilgisi yok). YG-882: KDV tevkifatlı faturalar ayrı listelenir; aylık KDV iade dosyası için CSV dökümü alınır (Muhasebe Hizmeti ve Muhasebe ve Finans Uzmanı). |
 | POST | `/api/dosya/:id/odeme-yat-sahibine` | Oturum | YG-892: sigorta şirketi ödemeyi yat sahibine yapacağını bildirince dosya ticari olarak sigortasız işlenir; sonraki proforma, ödeme talebi ve teklif yat sahibine düzenlenir. |
 | GET | `/api/masraf/belge-kontrol` | Oturum | YG-1610: ekip süre uyarıları; nihai kabulden 48 saat içinde proforma, muhasebeye iletilen proformada 48 saat içinde fatura bilgisi. YG-1610: belge kontrolü kademesinde bekleyen masraf fişleri; fiş ayrıntısıyla tek listede (karar /is/:id/karar ile verilir). |
 | GET | `/api/muhasebe-ekip-sureleri` | Oturum | — |
@@ -2779,7 +2780,7 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 248 modül, 1642 uç nokt
 |---|---|---|---|
 | GET | `/api/yedekler` | Oturum | — |
 | POST | `/api/yedek/:id/olay-bagla` | Oturum | YG-1642: başarısız yedek işi 8 saat içinde OLY-YYYY-NNNN olay kaydına bağlanır; kart tamamlanır. |
-| POST | `/api/yedek/:id/islem-talebi` | Oturum | YG-1277: ayrıcalıklı yedek işlemi talebi; talep eden karar veremez, onay zinciri Ticari İşler Direktörü → Direktör. |
+| POST | `/api/yedek/:id/islem-talebi` | Oturum | YG-1277: ayrıcalıklı yedek işlemi talebi; talep eden karar veremez, talebi Bilgi İşlem Uzmanı açar, Ticari İşler Direktörü onaylar. |
 | GET | `/api/yedek/islem-talepleri` | Oturum | — |
 | POST | `/api/geri-yukleme-testi` | Oturum | YG-1279: hedeflerle karşılaştırma; kritik süreçler 24 saat kesinti, 4 saat veri kaybı. |
 

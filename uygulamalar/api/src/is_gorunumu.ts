@@ -103,7 +103,7 @@ export function isGorunumuYollari(s: FastifyInstance, b: Baglam) {
     return (await b.db.query(`SELECT r.kimlik, r.rapor_no, r.rapor_turu, d.dosya_no, CASE r.durum WHEN 'Onaylı' THEN 'Onaylandı' WHEN 'Kontrolde' THEN coalesce((SELECT x.rol_adi FROM is_karti k JOIN rol x ON x.kimlik = k.zincir[k.kademe + 1] WHERE k.tur = 'Teknik Rapor' AND k.nesne_kimligi = r.kimlik::text AND k.durum = 'Bekliyor' ORDER BY k.olusturma_zamani DESC LIMIT 1), 'Onay Makamı') || ' Kontrolünde' ELSE r.durum END durum
       FROM teknik_rapor r JOIN dosya d ON d.kimlik = r.dosya_ref WHERE r.hazirlayan_ref = $1 AND (r.durum IN ('Kontrolde', 'İade Edildi') OR (r.durum = 'Onaylı' AND r.olusturma_zamani > now() - interval '30 days')) ORDER BY r.olusturma_zamani DESC LIMIT 30`, [o.kullanici])).rows;
   });
-  // YG-1586, YG-1587: teknik gözetim panosu. Teknik Müdür gözetimindeki, Teknik Müdür ve Yardımcısı tüm açık dosyaları kapsar; Teknik Uzman yükü gösterilmez.
+  // YG-1586, YG-1587: teknik gözetim panosu. Teknik Müdür tüm açık dosyaları kapsar; Teknik Uzman yükü gösterilmez.
   s.get('/teknik-pano', oturumlu, async (i, y) => {
     const o = i.oturum!; const l = await roller(b.db, o.kullanici);
     const mudur = l.some((r) => ['Teknik Müdür'].includes(r.rol_adi)); const ty = l.some((r) => r.rol_adi === 'Teknik Müdür');
@@ -163,7 +163,7 @@ export function isGorunumuYollari(s: FastifyInstance, b: Baglam) {
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Kalite Eksikliği Bildirildi', nesneTuru: 'Dosya', nesneKimligi: id, gerekce: eksik.join(', '), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { eksik };
   });
-  // YG-1586: Teknik Müdür Saha Koordinatörü ihtiyacını Teknik Müdüre bildirir; atama ayrı onay aranmadan Teknik Müdürdedir.
+  // YG-1586: dosyaya atanmış Teknik Müdür Saha Koordinatörü ihtiyacını bildirir; atama ayrı onay aranmadan Teknik Müdürdedir.
   s.post('/dosya/:id/saha-sorumlusu-bildir', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!/^[0-9a-f-]{36}$/.test(id) || !(await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND rol = 'Teknik Müdür' AND bitis_zamani IS NULL`, [id, o.kullanici])).rowCount) return yok(y);

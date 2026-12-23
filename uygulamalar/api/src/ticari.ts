@@ -633,7 +633,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
   });
   // YG-875, YG-884, YG-900, K-193: fatura no, tarih ve kuru muhasebeden gelince Muhasebe ve Finans Uzmanı girer; kur önceki iş günü TCMB satış; TL tutar nihai; vade sigortada 30 gün.
   // YG-1025: Muhasebe Hizmeti muhasebeye iletilen proformaları ve faturalandırdıklarını görür (maliyet ve firma bilgisi yok).
-  // YG-882: KDV tevkifatlı faturalar ayrı listelenir; aylık KDV iade dosyası için CSV dökümü alınır (Muhasebe Hizmeti, Muhasebe ve Finans Uzmanı/Müdür Yardımcısı, Muhasebe ve Finans Uzmanı).
+  // YG-882: KDV tevkifatlı faturalar ayrı listelenir; aylık KDV iade dosyası için CSV dökümü alınır (Muhasebe Hizmeti ve Muhasebe ve Finans Uzmanı).
   s.get('/muhasebe/tevkifatli', oturumlu, async (i, y) => {
     const k = i.oturum!.kullanici; const q = i.query as { ay?: string; bicim?: string };
     const yetkili = (await muhasebeHizmetiMi(b.db, k)) || (await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[])`, [k, [MFM, MFMY, 'Muhasebe ve Finans Uzmanı']])).rowCount;
