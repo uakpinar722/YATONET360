@@ -7,6 +7,7 @@ import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID, istanbulBugun } from './yat.js';
 import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
+import { rolAlicilari } from './makam.js';
 
 const BT = ['Bilgi İşlem Uzmanı', 'Ticari İşler Direktörü'];
 // K9C-K5 (YG-1646; CEO 23.12.2026, A): güvenlik onayını Ticari İşler Direktörü verir (onay kartı da ona açılır); Bilgi İşlem Uzmanı onay vermez.
@@ -115,7 +116,7 @@ export function sureklilikOrtamYollari(s: FastifyInstance, b: Baglam) {
     const r = await b.db.query(`UPDATE alt_ortam_kopyasi SET durum = 'İmha Edildi', imha_zamani = now(), imha_kaniti = $2 WHERE kimlik = $1 AND durum = 'Aktif' RETURNING veri_sahibi_rol`, [id, g.kanit.trim()]);
     if (!r.rowCount) return y.code(409).send({ hata: 'Yalnız aktif kopya imha edilir.' });
     await kartKapat(b.db, 'Alt Ortam Verisi İmhası', id);
-    const sahip = (await b.db.query(`SELECT a.kullanici_ref FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE x.rol_adi = $1 AND a.atama_durumu = 'Aktif'`, [r.rows[0].veri_sahibi_rol])).rows.map((x) => x.kullanici_ref as string);
+    const sahip = await rolAlicilari(b.db, [r.rows[0].veri_sahibi_rol]); // DNT-19c: vekil de alır
     if (sahip.length) await bildir(b.db, { olay: `alt-ortam-imha:${id}`, kullanicilar: sahip, baslik: 'Alt ortamdaki verinin imhası tamamlandı', ozet: g.kanit.trim().slice(0, 150) });
     await iz(i, 'Alt Ortam Verisi İmha Edildi', 'Alt Ortam Kopyası', id, g.kanit); return { tamam: true };
   });

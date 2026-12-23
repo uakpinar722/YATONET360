@@ -4,7 +4,7 @@ import { izYaz } from './denetim.js';
 import type { Pool, PoolClient } from 'pg';
 import type { Baglam } from './kimlik.js';
 import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
-import { onayMakami, rolSahipleri } from './makam.js';
+import { onayMakami, rolAlicilari, rolSahipleri } from './makam.js';
 
 type Db = Pool | PoolClient;
 const TZ_FARK_DK = 180; // Türkiye UTC+3, yaz saati uygulanmaz.
@@ -312,7 +312,7 @@ export async function disKapilari(db: Db, g: { olay: string; telefon?: string | 
 /** Kaçak ileti gitmez; Hukuk ve Uyum görür. DNT-187: her durdurma denetim izine de yazılır (olay, neden, kanal; hedef maskeli). */
 async function bildirGizlilikDurdurma(db: Db, olay: string, neden: string, h: { telefon?: string | null; eposta?: string | null } = {}) {
   await izYaz(db, { eylem: 'Dış İleti Durduruldu', nesneTuru: 'Gönderim', nesneKimligi: olay.slice(0, 200), kanal: h.eposta ? 'E-posta' : h.telefon ? 'SMS' : undefined, yeni: { olay, eposta: h.eposta ?? null, telefon: h.telefon ?? null }, gerekce: neden, sonuc: 'Başarısız' });
-  const r = (await db.query(`SELECT a.kullanici_ref FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE x.rol_adi = 'Hukuk, Risk ve Uyum Direktörü' AND a.atama_durumu = 'Aktif'`)).rows.map((x) => x.kullanici_ref as string);
+  const r = await rolAlicilari(db, ['Hukuk, Risk ve Uyum Direktörü']); // DNT-19c: rolün yürürlükteki tam vekili de alır
   if (r.length) await bildir(db, { olay: `gizlilik:${olay}`, kullanicilar: r, baslik: '⚠ Dış İleti Durduruldu', ozet: neden, oncelik: 'Yüksek' });
 }
 
@@ -321,7 +321,7 @@ async function bildirGizlilikDurdurma(db: Db, olay: string, neden: string, h: { 
 export async function smsKesintisiBildir(db: Db): Promise<void> {
   const saat = new Date().toISOString().slice(0, 13);
   if (!(await birKez(db, 'sms_kesinti', saat))) return;
-  await bildir(db, { olay: `sms-kesinti:${saat}`, kullanicilar: (await db.query(`SELECT a.kullanici_ref FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.atama_durumu = 'Aktif' AND x.rol_adi IN ('Bilgi İşlem Uzmanı', 'Ticari İşler Direktörü')`)).rows.map((r) => r.kullanici_ref as string), baslik: '⚠ SMS Gönderilemiyor', ozet: 'SMS sağlayıcısı hata veriyor; kodlar e-postayla gönderiliyor.', oncelik: 'Kritik', eposta: true });
+  await bildir(db, { olay: `sms-kesinti:${saat}`, kullanicilar: await rolAlicilari(db, ['Bilgi İşlem Uzmanı', 'Ticari İşler Direktörü']), baslik: '⚠ SMS Gönderilemiyor', ozet: 'SMS sağlayıcısı hata veriyor; kodlar e-postayla gönderiliyor.', oncelik: 'Kritik', eposta: true });
 }
 
 /** V-258: giriş kodu SMS'le gider; SMS hata verirse kayıtlı e-postaya gider. İkisi de yoksa null. */
@@ -373,7 +373,7 @@ const hedefAnahtari = (kanal: string, hedef: string) => (kanal === 'E-posta' ? h
 export async function kanalKesintisiBildir(db: Db, kanal: string, simdi = new Date()): Promise<boolean> {
   const saat = simdi.toISOString().slice(0, 13);
   if (!(await birKez(db, 'kanal_kesinti', `${kanal}:${saat}`))) return false;
-  const al = (await db.query(`SELECT DISTINCT a.kullanici_ref FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.atama_durumu = 'Aktif' AND x.rol_adi IN ('Bilgi İşlem Uzmanı', 'Ticari İşler Direktörü')`)).rows.map((r) => r.kullanici_ref as string);
+  const al = await rolAlicilari(db, ['Bilgi İşlem Uzmanı', 'Ticari İşler Direktörü']); // DNT-19c
   await bildir(db, { olay: `kanal-kesinti:${kanal}:${saat}`, kullanicilar: al, baslik: `⚠ Kanal Kesintisi: ${kanal}`, ozet: `${kanal} sağlayıcısı veya bağlantısı hata veriyor; Kritik iletiler ulaştırılamıyor. Sağlayıcı durumunu denetleyiniz; başarısız iletiler Başarısız Gönderimler listesindedir.`, oncelik: 'Kritik', eposta: kanal !== 'E-posta', sms: kanal === 'E-posta' }, simdi);
   return true;
 }
@@ -382,7 +382,7 @@ export async function kanalKesintisiBildir(db: Db, kanal: string, simdi = new Da
 async function teslimHatasiDosyaEkibine(db: Db, g: { kimlik: string; hedef: string; olay_anahtari: string; dosya_ref?: string | null; oncelik?: string }, neden: string, onek = 'teslim-basarisiz'): Promise<void> {
   if (!g.dosya_ref && onek === 'teslim-basarisiz') return;
   const ds = g.dosya_ref ? (await db.query(`SELECT dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1`, [g.dosya_ref])).rows[0]?.dosya_sorumlusu_ref : null;
-  const al = ds ? [ds] : (await db.query(`SELECT a.kullanici_ref FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE r.rol_adi = 'Operasyon Müdürü' AND a.atama_durumu = 'Aktif'`)).rows.map((r) => r.kullanici_ref as string);
+  const al = ds ? [ds] : await rolAlicilari(db, ['Operasyon Müdürü']); // DNT-19c: vekil de alır
   if (al.length) await bildir(db, { olay: `${onek}:${g.kimlik}`, kullanicilar: al, baslik: onek === 'wa-teslim-basarisiz' ? '⚠ WhatsApp İletisi Teslim Edilemedi' : onek === 'ek-durduruldu' ? '⚠ Ekli Dış İleti Durduruldu' : '⚠ Dış İleti Ulaştırılamadı', ozet: `${g.hedef} · ${g.olay_anahtari} · ${neden}; kanalı doğrulayınız veya alternatif kanaldan bildiriniz`, oncelik: g.oncelik === 'Kritik' ? 'Kritik' : 'Yüksek' });
 }
 

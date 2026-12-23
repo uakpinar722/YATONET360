@@ -7,6 +7,7 @@ import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { istanbulBugun } from './yat.js';
 import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
+import { rolAlicilari } from './makam.js';
 
 const TMY = 'Tedarik Uzmanı'; const TYM = 'Tedarik Uzmanı';
 const oran = (a: number, b: number) => (b ? Math.round((1000 * a) / b) / 10 : null);
@@ -81,7 +82,7 @@ export async function tedarikciKarnesi(db: Pool, simdi = new Date()) {
 export async function tedarikciKarneUyarisi(db: Pool, simdi = new Date()): Promise<number> {
   const ay = new Date(simdi.getTime() + 3 * 3_600_000).toISOString().slice(0, 7); let n = 0;
   // CEO 26.11.2026: karne takibi Tedarik Uzmanında; sicil kararına dayanak olabileceğinden Paydaş Yönetimi Uzmanı de bilgilenir.
-  const kisiler = (await db.query(`SELECT DISTINCT a.kullanici_ref FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($1::text[])`, [[TYM, 'Paydaş Yönetimi Uzmanı']])).rows.map((z) => z.kullanici_ref as string);
+  const kisiler = await rolAlicilari(db, [TYM, 'Paydaş Yönetimi Uzmanı']); // DNT-19c: vekil de alır
   for (const t of (await tedarikciKarnesi(db, simdi)).filter((x) => x.esikAlti)) {
     if (!(await birKez(db, 'tedarikci-karne-esik', `${t.kimlik}:${ay}`))) continue;
     await bildir(db, { olay: `tedarikci-karne:${t.kimlik}:${ay}`, kullanicilar: kisiler, baslik: `${t.unvan} · Tedarikçi Karnesi Eşik Altında`, ozet: `Son 180 gün: puan ${String(t.puan).replace('.', ',')} (eşik ${t.esik}), zamanında teslim %${String(t.zamanindaOrani ?? 0).replace('.', ',')}, kabul %${String(t.kabulOrani ?? 0).replace('.', ',')}, ${t.siparis} sipariş.`, oncelik: 'Yüksek' }, simdi); n++;

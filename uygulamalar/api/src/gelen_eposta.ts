@@ -9,6 +9,7 @@ import { aktarimSonZamani, kritikSozcuk } from './gelen_ileti.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID, istanbulYil } from './yat.js';
 import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
+import { rolAlicilari } from './makam.js';
 
 type Db = Pool | PoolClient;
 
@@ -165,7 +166,7 @@ async function ihbarTaslagiUret(c: PoolClient, eposta: string, gonderen: string,
 }
 
 async function birimKullanicilari(c: Db, birimler: string[], roller: string[] = []): Promise<string[]> {
-  return (await c.query(`SELECT DISTINCT a.kullanici_ref FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.atama_durumu = 'Aktif' AND (r.rol_sahibi_birim = ANY($1) OR r.rol_adi = ANY($2))`, [birimler, roller])).rows.map((r) => r.kullanici_ref as string);
+  return rolAlicilari(c, roller, birimler); // DNT-19c: rolün yürürlükteki tam vekili de alır
 }
 
 /** Kişinin görebildiği kutular: tam erişim (birim, ek rol, operasyon@ için mesai dışı nöbetçi), salt okunur (özet) ve yöneticilik. */

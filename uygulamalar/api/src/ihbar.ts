@@ -4,7 +4,7 @@ import { bildir, birKez, disGonder } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { kartAc, kartlariKapat } from './is_motoru.js';
 import type { Baglam } from './kimlik.js';
-import { rolSahipleri } from './makam.js';
+import { rolAlicilari, rolSahipleri } from './makam.js';
 import { epostaKapanisi, metinGetir, type Dil } from './metin.js';
 import { sureBaslat, sureBitir, talepNumarasi } from './sure.js';
 import { UUID, tarafNo, yatBulVeyaAc, type YatGirdisi } from './yat.js';
@@ -180,7 +180,7 @@ export async function ihbarKaydet(c: PoolClient, g: IhbarGirdisi, kullanici: str
   await sureBaslat(c, { tur: 'İlk Yanıt', oncelik, baslangic: bildirimZamani, talep: id });
   // YG-012: e-posta veya telefonla gelen ihbar Kritik ve Yüksek öncelikte ilk yanıt süresinde, Normal ve Planlı öncelikte 24 saatte kayda aktarılır; aşım Operasyon Müdürüne bildirilir.
   if (['E-posta', 'Telefon'].includes(g.kanal ?? '') && (await import('./gelen_ileti.js')).aktarimSonZamani(bildirimZamani, oncelik) < simdi) {
-    const om = (await c.query(`SELECT a.kullanici_ref FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE r.rol_adi = 'Operasyon Müdürü' AND a.atama_durumu = 'Aktif'`)).rows.map((r) => r.kullanici_ref as string);
+    const om = await rolAlicilari(c, ['Operasyon Müdürü']); // DNT-19c
     if (om.length) await bildir(c, { olay: `ihbar-aktarim-gecikti:${id}`, kullanicilar: om, baslik: `İhbar Geç Kayda Alındı: ${no}`, ozet: `${g.kanal} · ${oncelik} · alındığı saat ile kayda aktarıldığı saat arasındaki süre aktarım süresini aştı`, oncelik: 'Yüksek' }, simdi);
   }
   // YG-1558: liste dışı girilen sigorta şirketi ana veri güncelleme görevi açar.

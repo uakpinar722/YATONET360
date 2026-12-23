@@ -1,6 +1,6 @@
 import type { Pool, PoolClient } from 'pg';
 import { bildir, birKez } from './bildirim.js';
-import { onayMakami, rolSahipleri } from './makam.js';
+import { onayMakami, rolAlicilari, rolSahipleri } from './makam.js';
 import { kartKademeIlerlet } from './is_motoru.js';
 import { isKartiAdimKayitEkle } from './is_arayuz.js';
 
@@ -38,7 +38,7 @@ export async function onaySureIsle(db: Pool, simdi = new Date()): Promise<number
     const ustRol = son ? (k.rol_adi === 'CEO' ? null : await onayMakami(db, makam)) : (k.zincir[k.kademe + 1] as string);
     if (await iz(db, k.kimlik, k.kademe, 'Süre Doldu', makam)) {
       await bildir(db, { olay: `onay-sure:${anahtar}:d`, kullanicilar: sahip, baslik: `Onay Süresi Doldu: ${k.baslik}`, oncelik: k.oncelik, eposta: true }, simdi);
-      const bilgi = ustRol ? await rolSahipleri(db, ustRol) : (await db.query(`SELECT a.kullanici_ref FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE r.rol_adi = 'CEO Asistanı' AND a.atama_durumu = 'Aktif'`)).rows.map((r) => r.kullanici_ref as string);
+      const bilgi = ustRol ? await rolSahipleri(db, ustRol) : await rolAlicilari(db, ['CEO Asistanı']); // DNT-19c
       await bildir(db, { olay: `onay-sure:${anahtar}:b`, kullanicilar: bilgi, baslik: `Bilgi: Onay Süresi Doldu: ${k.baslik}`, oncelik: k.oncelik }, simdi);
       n++;
     }

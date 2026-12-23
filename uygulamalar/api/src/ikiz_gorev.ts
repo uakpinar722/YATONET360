@@ -8,6 +8,7 @@ import { rolVekaletiKapat } from './vekalet.js';
 import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { isGunuSonu } from './teklif.js';
+import { rolAlicilari } from './makam.js';
 
 type Db = Pool | PoolClient;
 const GECICI = `('Geçici Vekil', 'İkiz Görev')`;
@@ -64,7 +65,7 @@ export async function rolDevriIsle(db: Db): Promise<number> {
         sahipRol: await rolId(db, atayan), sonZaman: await isGunuSonu(db, new Date(), 2), nesneTuru: 'Rol Devri', nesneKimligi: v.kimlik });
       await db.query(`UPDATE rol_devri SET durum = 'Devir Görevinde', kalemler = $2 WHERE kimlik = $1`, [v.kimlik, JSON.stringify(kalemler)]);
     } else await db.query(`UPDATE rol_devri SET durum = 'Tamamlandı', kalemler = $2, tamamlanma_zamani = now() WHERE kimlik = $1`, [v.kimlik, JSON.stringify(kalemler)]);
-    const ceo = (await db.query(`SELECT a.kullanici_ref FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE r.rol_adi = 'CEO' AND a.atama_durumu = 'Aktif'`)).rows.map((r) => r.kullanici_ref as string);
+    const ceo = await rolAlicilari(db, ['CEO']); // DNT-19c
     await bildir(db, { olay: `rol-devri:${v.kimlik}`, kullanicilar: [v.eski_ref, ...(v.yeni_ref ? [v.yeni_ref] : []), ...ceo], baslik: `Rol Devri · ${v.rol_adi}`,
       ozet: `${kime}. ${plan ? `İkiz görev planında olmayan atama kapandı${v.yeni_ad ? '; rol plandaki sahibinde.' : '.'}` : v.yeni_ad ? 'İkiz görev / geçici vekil ataması kapandı; rol yeni sahibinde.' : 'İkinci sahip ataması kapandı.'}${kalemler.length ? ` Devredilecek ${kalemler.length} açık kalem için görev açıldı.` : ' Devredilecek açık kalem yok.'}` });
     await izYaz(db, { aktor: null, eylem: 'Rol Devri', nesneTuru: 'Rol Devri', nesneKimligi: v.kimlik, yeni: { rol: v.rol_adi, eski: v.eski_ref, yeni: v.yeni_ref, kalem: kalemler.length }, sonuc: 'Başarılı' });

@@ -10,6 +10,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { webhookIsleyicisiEkle, webhookReddiYaz } from './webhook.js';
 import { UUID, istanbulYil } from './yat.js';
 import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
+import { rolAlicilari } from './makam.js';
 
 type Db = Pool | PoolClient;
 
@@ -97,7 +98,7 @@ async function gonderenBul(c: Db, numara: string) {
   return { tur: (kayitli ? 'Kayıtlı Taraf' : 'Kayıtsız') as 'Kayıtlı Taraf' | 'Kayıtsız', kullanici: null, dosyalar: [] as { kimlik: string; dosya_no: string }[] };
 }
 
-const rolKullanicilari = async (c: Db, rol: string) => (await c.query(`SELECT a.kullanici_ref FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE r.rol_adi = $1 AND a.atama_durumu = 'Aktif'`, [rol])).rows.map((r) => r.kullanici_ref as string);
+const rolKullanicilari = async (c: Db, rol: string) => rolAlicilari(c, [rol]); // DNT-19c: bildirim alıcısı; vekil de alır
 
 /** Onaylı metin dış kuyruğa WhatsApp kanalıyla girer (sağlayıcı bağlanana kadar deneme kutusu); eğitim ortamında üretilmez. */
 async function yanitKuyrugaAl(c: Db, ileti: string, numara: string, kod: string, simdi: Date, alanlar: Record<string, string> = {}): Promise<string | null> {

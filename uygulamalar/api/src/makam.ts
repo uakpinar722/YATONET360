@@ -134,3 +134,12 @@ export async function yetkiIkinciOnayMakami(db: Db, kullanici: string, isOnayiVe
   if (isOnayiVeren && (await rolSahipleri(db, tid)).includes(isOnayiVeren)) return null;
   return 'Ticari İşler Direktörü';
 }
+
+/**
+ * DNT-19c (DNT12-K3 sonucu): role yönelik bildirimin alıcıları. Rolün bugün geçerli asıl sahipleri ile yürürlükteki tam vekâletle (yalnız hazırlık değil) rolü
+ * yürüten vekiller (ETKIN_ROL_ATAMASI); vekâlet veren asıl da almaya devam eder. Aynı kişi bir kez döner. roller rol adlarıdır; birimler verilirse o birimlerin
+ * rolleri de eklenir. Atama adayı listeleri bu işlevi kullanmaz (gerçek sahipler).
+ */
+export async function rolAlicilari(db: Db, roller: string[], birimler: string[] = []): Promise<string[]> {
+  return (await db.query(`SELECT DISTINCT a.kullanici_ref k FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.atama_durumu = 'Aktif' AND (r.rol_adi = ANY($1::text[]) OR r.rol_sahibi_birim = ANY($2::text[]))`, [roller, birimler])).rows.map((r) => r.k as string);
+}

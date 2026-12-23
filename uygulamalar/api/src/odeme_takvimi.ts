@@ -5,6 +5,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { isGunuSonu } from './teklif.js';
 import { UUID } from './yat.js';
 import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
+import { rolAlicilari } from './makam.js';
 
 type Db = Pool | PoolClient;
 const MUHASEBE_SQL = `x.rol_adi IN ('Muhasebe ve Finans Uzmanı')`;
@@ -65,7 +66,7 @@ export async function odemeTakvimi(db: Db, simdi = new Date()) {
 
 /** YG-918: vadeden 72 saat önce ve vade günü Muhasebe ve Finans rollerine birer kez uyarı. */
 export async function odemeTakvimiUyariIsle(db: Pool, simdi = new Date()): Promise<number> {
-  const al = (await db.query(`SELECT DISTINCT a.kullanici_ref FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.atama_durumu = 'Aktif' AND ${MUHASEBE_SQL}`)).rows.map((r) => r.kullanici_ref as string);
+  const al = await rolAlicilari(db, ['Muhasebe ve Finans Uzmanı']); // DNT-19c: vekil de alır (MUHASEBE_SQL ile aynı rol)
   if (!al.length) return 0;
   let n = 0; const bugun = gun(simdi);
   for (const s of await odemeTakvimi(db, simdi)) {

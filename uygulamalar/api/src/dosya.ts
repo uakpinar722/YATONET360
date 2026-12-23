@@ -8,7 +8,7 @@ import { ONCELIK_SIRA, dilKod, rolId, yatTarafinaYaz } from './ihbar.js';
 import { kartAc, kartKapat, kartGuncelle, kartlariKapat, kartDevret } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
-import { rolSahipleri } from './makam.js';
+import { rolAlicilari, rolSahipleri } from './makam.js';
 import { DURAK_SN, altNumara, sureBaslat, sureBitir, sureRengi } from './sure.js';
 import { surumCakismasi } from './surum.js';
 import { UUID, maskeTckn, anahtarla, istanbulBugun } from './yat.js';
@@ -430,7 +430,7 @@ export async function cerceveKontrol(c: Db, dosya: string, dosyaNo: string): Pro
 export async function acikKonuGecikmeIsle(db: Pool, simdi = new Date()): Promise<number> {
   const bugun = new Date(simdi.getTime() + 180 * 60_000).toISOString().slice(0, 10); let n = 0;
   const { rows } = await db.query(`SELECT k.kimlik, k.konu_no, k.baslik, k.sahip_ref, to_char(k.hedef_tarih, 'YYYY-MM-DD') hedef, ($1::date - k.hedef_tarih) gun, d.dosya_no, d.dosya_sorumlusu_ref FROM acik_konu k JOIN dosya d ON d.kimlik = k.dosya_ref WHERE k.statu IN ('Açık', 'İşlemde', 'Doğrulamada') AND k.hedef_tarih < $1::date`, [bugun]);
-  const om = (await db.query(`SELECT a.kullanici_ref FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.atama_durumu = 'Aktif' AND x.rol_adi = 'Operasyon Müdürü'`)).rows.map((r) => r.kullanici_ref as string);
+  const om = await rolAlicilari(db, ['Operasyon Müdürü']); // DNT-19c: vekil de alır
   for (const k of rows) {
     const ozet = `${k.dosya_no} · ${k.konu_no} · Hedef: ${k.hedef.split('-').reverse().join('.')} · ${k.gun} gün gecikme`;
     if (await birKez(db, 'konu-gecikme', `${k.kimlik}:${k.hedef}`)) { await bildir(db, { olay: `konu-gecikme:${k.kimlik}:${k.hedef}`, kullanicilar: [...new Set([k.sahip_ref, k.dosya_sorumlusu_ref].filter(Boolean))], baslik: `Gecikmiş Açık Konu: ${k.baslik}`, ozet, oncelik: 'Yüksek' }, simdi); n++; }
