@@ -14,8 +14,64 @@ interface Satir { kullanici: string; ad_soyad: string; rol: string; rol_adi: str
 /**
  * K9C-K4 (YG-1693; CEO 23.12.2026, A): Risk Uzmanının vekili başka bir Risk Uzmanıdır (genel sıra uygulanmaz; Hukuk, Risk ve Uyum Direktörü vekâlet etmez).
  * Görevde başka Risk Uzmanı yoksa vekili CEO görevlendirir; CEO, Direktör dışındaki iç personelden birini seçer.
+ * DNT-16: R01 tablosu (§8) Risk Uzmanına "Kalite Uzmanı (iç denetimde kalite süreçleri hariç); CEO başka kişi görevlendirebilir" yazar; bu ayrılık CEO kararına sunuldu,
+ * karar gelene kadar K9C-K4 kuralı geçerlidir ve Risk Uzmanı aşağıdaki vekil tablosuna bağlanmamıştır.
  */
 const RISK_UZMANI = 'Risk Uzmanı'; const RISK_DIREKTORU = 'Hukuk, Risk ve Uyum Direktörü';
+
+/** Vekil tablosunda özel basamaklar. */
+export const AYNI_ROL = 'Aynı roldeki diğer kişi';
+export const CEO_GOREVLENDIRIR = 'CEO’nun görevlendirdiği personel';
+export const ONAY_MAKAMI = 'Rolün onay makamı';
+
+/**
+ * DNT-16: R01 "8. Asıl, Vekil ve İkiz Görev Tablosu" Vekil sütunu (LGM_Organizasyon_Sadelestirme_R01, CEO 19.12.2026). Aday sırası hem vekil listesinde hem atamada denetlenir.
+ * Her satır öncelik sırasıyla basamaklardır ("; yoksa" ve "o da yoksa" yeni basamaktır). Bütün rollerde aynı roldeki diğer kişi ilk basamaktır (YG-1478),
+ * tablo basamakları bitince rolün onay makamı vekâlet eder (YG-1058, YG-1478: tablo vekili yoksa üst makam).
+ * hazirlik: tablo vekili "yalnız hazırlık" yapar; makamın kararları Genel Müdür Yardımcısına gider (vekalet.yalniz_hazirlik, YG-1058, YG-1997). Aynı rolden ya da onay makamından vekil tam vekildir.
+ * Vekil kendi hazırladığı işi onaylayamaz (YG-1034, YG-1056): Direktör vekil olduğunda kendi hazırladığının onayı genel görev ayrılığıyla Genel Müdür Yardımcısına çıkar
+ * (Muhasebe ve Finans Uzmanı, Bilgi İşlem Uzmanı, Tedarik Uzmanı satırları).
+ */
+export const VEKIL_TABLOSU: Readonly<Record<string, { basamak: readonly (readonly string[])[]; hazirlik?: true }>> = {
+  'CEO': { basamak: [['Genel Müdür Yardımcısı'], ['Teknik ve Operasyon Direktörü']] }, // YG-1058: T&O Direktörü yalnız CEO ve GMY birlikte yokken
+  'CEO Asistanı': { basamak: [[AYNI_ROL], [CEO_GOREVLENDIRIR]] },
+  'Genel Müdür Yardımcısı': { basamak: [['Teknik ve Operasyon Direktörü']] },
+  'Ticari İşler Direktörü': { basamak: [['Muhasebe ve Finans Uzmanı']], hazirlik: true },
+  'Muhasebe ve Finans Uzmanı': { basamak: [['Ticari İşler Direktörü']] },
+  'İnsan Kaynakları Uzmanı': { basamak: [['İdari İşler Uzmanı']] },
+  'İdari İşler Uzmanı': { basamak: [['İnsan Kaynakları Uzmanı']] },
+  'Bilgi İşlem Uzmanı': { basamak: [['Ticari İşler Direktörü']] },
+  'Hukuk, Risk ve Uyum Direktörü': { basamak: [['Hukuk ve Uyum Uzmanı']], hazirlik: true },
+  'Hukuk ve Uyum Uzmanı': { basamak: [['Hukuk, Risk ve Uyum Direktörü']] },
+  'Kalite Uzmanı': { basamak: [['Risk Uzmanı']] },
+  'Strateji ve Paydaş İlişkileri Direktörü': { basamak: [['Müşteri ve Paydaş Gelişim Uzmanı']], hazirlik: true },
+  'Müşteri ve Paydaş Gelişim Uzmanı': { basamak: [['Paydaş Yönetimi Uzmanı']] },
+  'Paydaş Yönetimi Uzmanı': { basamak: [['Müşteri ve Paydaş Gelişim Uzmanı']] },
+  'Teknik ve Operasyon Direktörü': { basamak: [['Teknik Müdür'], ['Operasyon Müdürü']] },
+  'Operasyon Müdürü': { basamak: [['Teknik ve Operasyon Direktörü']] },
+  'Dosya Sorumlusu': { basamak: [[AYNI_ROL], ['Operasyon Müdürü']] },
+  'Teknik Müdür': { basamak: [['Teknik ve Operasyon Direktörü']] },
+  'Teknik Uzman': { basamak: [[AYNI_ROL], ['Teknik Müdür']] },
+  'Saha Koordinatörü': { basamak: [[AYNI_ROL], ['Teknik Müdür']] },
+  'Tedarik Uzmanı': { basamak: [['Teknik ve Operasyon Direktörü']] },
+};
+
+/** DNT-16: rolün uygulanan vekil basamakları: aynı rol, tablo basamakları, onay makamı. Tabloda olmayan rolde aynı rol ve onay makamı. */
+export function vekilBasamaklari(rolAdi: string): { roller: readonly string[]; hazirlik: boolean }[] {
+  const t = VEKIL_TABLOSU[rolAdi];
+  const tablo = (t?.basamak ?? []).filter((x) => !(x.length === 1 && x[0] === AYNI_ROL)).map((roller) => ({ roller, hazirlik: Boolean(t?.hazirlik) }));
+  return [{ roller: [AYNI_ROL], hazirlik: false }, ...tablo, { roller: [ONAY_MAKAMI], hazirlik: false }];
+}
+
+/** DNT-16: adayın basamağı (1 en öncelikli) ve vekâletin yalnız hazırlık olup olmadığı; uygun değilse null. */
+export function vekilBasamagi(asilRolAdi: string, aday: { rolAdi: string; ayniRol: boolean; onayMakami: boolean }): { basamak: number; hazirlik: boolean } | null {
+  const l = vekilBasamaklari(asilRolAdi);
+  for (let i = 0; i < l.length; i++) {
+    const b = l[i]!;
+    if (b.roller.some((r) => (r === AYNI_ROL ? aday.ayniRol : r === ONAY_MAKAMI ? aday.onayMakami : r === CEO_GOREVLENDIRIR ? aday.rolAdi !== 'CEO' : r === aday.rolAdi))) return { basamak: i + 1, hazirlik: b.hazirlik };
+  }
+  return null;
+}
 
 /** İKZ-2 uyumu: kapanan ikiz görev / geçici vekil atamasına bağlı etkin vekâlet kapanır. */
 export async function rolVekaletiKapat(db: Pick<Pool | PoolClient, 'query'>, asil: string, rol: string): Promise<void> {
@@ -29,28 +85,13 @@ export function vekaletYollari(s: FastifyInstance, b: Baglam) {
     `SELECT a.kullanici_ref AS kullanici, h.ad_soyad, r.kimlik AS rol, r.rol_adi, r.rol_sahibi_birim AS birim, r.kademe FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref
       WHERE h.kullanici_grubu = 'LGM İç Rolü' AND h.hesap_durumu = 'Aktif' AND a.atama_durumu = 'Aktif' AND a.baslangic_tarihi <= current_date AND (a.bitis_tarihi IS NULL OR a.bitis_tarihi >= current_date) ORDER BY h.ad_soyad`)).rows;
 
-  /** YG-1478: önce aynı rol veya aynı kademe; Müdür ve Müdür Yardımcısı birbirine; yoksa ilk dolu üst kademe. YG-1058: Genel Müdür Yardımcısı CEO'ya vekâlet eder. */
-  /** YG-1744: uygun adayın öncelik basamağı (1 en öncelikli); uygun değilse null. */
-  async function seviye(asil: Satir, aday: Satir): Promise<number | null> {
+  /** DNT-16, YG-1744: uygun adayın vekil tablosundaki basamağı (1 en öncelikli) ve yalnız hazırlık olup olmadığı; uygun değilse null. */
+  async function seviyeBilgi(asil: Satir, aday: Satir): Promise<{ basamak: number; hazirlik: boolean } | null> {
     if (aday.kullanici === asil.kullanici) return null;
-    if (asil.rol_adi === RISK_UZMANI) return asil.ceoAtar ? (aday.rol_adi === RISK_DIREKTORU ? null : 5) : aday.rol === asil.rol ? 1 : null; // K9C-K4
-    if (aday.rol === asil.rol) return 1;
-    if (asil.rol_adi === 'CEO') { // YG-1058: T&O Direktörü yalnız CEO ve GMY birlikte yokken.
-      if (aday.rol_adi === 'Genel Müdür Yardımcısı') return 2;
-      if (aday.rol_adi !== 'Teknik ve Operasyon Direktörü') return null;
-      return (await yokMu('Genel Müdür Yardımcısı')) ? 3 : null;
-    }
-    // YG-1660, R01 (CEO 19.12.2026): Ticari İşler Direktörüne GMY ancak vekili Muhasebe ve Finans Uzmanı da yokken vekâlet eder.
-    if (asil.rol_adi === 'Ticari İşler Direktörü' && aday.rol_adi === 'Genel Müdür Yardımcısı') return (await yokMu('Muhasebe ve Finans Uzmanı')) ? 2 : null; // tablo vekili yokken GMY aynı basamakta
-    // YG-1058: GMY ve Direktör vekilleri kritik pozisyon vekil tablosundan (LST_KRITIK_POZISYON_VEKILI); tablo vekili yoksa üst makam.
-    if (asil.kademe === 'Direktör' || asil.rol_adi === 'Genel Müdür Yardımcısı') {
-      const tablo = await kritikVekiller(asil.rol_adi);
-      if (tablo.includes(aday.rol_adi)) return 2;
-      return (await onayMakami(b.db, asil.rol)) === aday.rol ? 4 : null;
-    }
-    if (aday.birim === asil.birim && aday.kademe === asil.kademe) return 2;
-    return (await onayMakami(b.db, asil.rol)) === aday.rol ? 4 : null;
+    if (asil.rol_adi === RISK_UZMANI) { const s = asil.ceoAtar ? (aday.rol_adi === RISK_DIREKTORU ? null : 5) : aday.rol === asil.rol ? 1 : null; return s === null ? null : { basamak: s, hazirlik: false }; } // K9C-K4 (R01 tablosuyla ayrılığı CEO kararında)
+    return vekilBasamagi(asil.rol_adi, { rolAdi: aday.rol_adi, ayniRol: aday.rol === asil.rol, onayMakami: (await onayMakami(b.db, asil.rol)) === aday.rol });
   }
+  async function seviye(asil: Satir, aday: Satir): Promise<number | null> { return (await seviyeBilgi(asil, aday))?.basamak ?? null; }
   /** YG-1744: izinli, raporlu ya da bugün aktif vekâleti olan kişi öncelik hesabında aday sayılmaz. */
   async function kisiYok(k: string): Promise<boolean> {
     return Boolean((await b.db.query(`SELECT 1 FROM kullanici_hesabi h LEFT JOIN personel_karti p ON p.kullanici_ref = h.kimlik WHERE h.kimlik = $1 AND (p.personel_durumu IN ('İzinli', 'Raporlu', 'Görevlendirmede') OR EXISTS (SELECT 1 FROM vekalet v WHERE v.asil_ref = h.kimlik AND v.durum = 'Aktif' AND v.baslangic_tarihi <= current_date AND v.bitis_tarihi >= current_date))`, [k])).rowCount);
@@ -60,16 +101,6 @@ export function vekaletYollari(s: FastifyInstance, b: Baglam) {
     let en: number | null = null;
     for (const k of kadro) { if (await kisiYok(k.kullanici)) continue; const s = await seviye(asil, k); if (s !== null && (en === null || s < en)) en = s; }
     return en;
-  }
-
-  /** Rol sahibi izinli, raporlu ya da kendisi vekâlete bırakılmışsa yok sayılır. */
-  async function yokMu(rolAdi: string): Promise<boolean> {
-    return Boolean((await b.db.query(`SELECT 1 FROM kullanici_hesabi h JOIN rol_atamasi a ON a.kullanici_ref = h.kimlik JOIN rol x ON x.kimlik = a.rol_ref LEFT JOIN personel_karti p ON p.kullanici_ref = h.kimlik WHERE x.rol_adi = $1 AND a.atama_durumu = 'Aktif' AND (p.personel_durumu IN ('İzinli', 'Raporlu', 'Görevlendirmede') OR EXISTS (SELECT 1 FROM vekalet v WHERE v.asil_ref = h.kimlik AND v.durum = 'Aktif')) LIMIT 1`, [rolAdi])).rowCount);
-  }
-
-  async function kritikVekiller(rolAdi: string): Promise<string[]> {
-    const r = (await b.db.query(`SELECT deger FROM deger_listesi WHERE liste_kodu = 'LST_KRITIK_POZISYON_VEKILI' AND split_part(deger, ' → ', 1) = $1`, [rolAdi])).rows[0];
-    return r ? String(r.deger).split(' → ')[1]!.split(' / ').map((x) => x.replace(/\s*\(.*\)$/, '').trim()) : [];
   }
 
   /** Vekili birim amiri atar (YG-1478). */
@@ -126,19 +157,20 @@ export function vekaletYollari(s: FastifyInstance, b: Baglam) {
     const a = alt.find((x) => x.kullanici === asil && x.rol === rol);
     if (!a) return y.code(403).send({ hata: 'Bu görevli için vekil atama yetkiniz bulunmamaktadır.' });
     const adaylar = kadro.filter((k) => k.kullanici === vekil);
-    let uygun = false; let sv: number | null = null; for (const k of adaylar) { const s = await seviye(a, k); if (s !== null) { uygun = true; sv = sv === null ? s : Math.min(sv, s); } }
+    let sb: { basamak: number; hazirlik: boolean } | null = null; for (const k of adaylar) { const s = await seviyeBilgi(a, k); if (s && (!sb || s.basamak < sb.basamak)) sb = s; }
+    const uygun = sb !== null; const sv = sb?.basamak ?? null;
     if (!uygun && a.rol_adi === RISK_UZMANI && !a.ceoAtar && (await enIyiSeviye(a, kadro)) === null) return y.code(400).send({ hata: 'Görevde başka Risk Uzmanı bulunmadığından vekili CEO görevlendirir.' }); // K9C-K4
     if (!uygun) return y.code(400).send({ hata: 'Bu role vekâlet için başka bir kişi seçmenizi rica ederiz.' });
     if (await kisiYok(vekil)) return y.code(400).send({ hata: 'Seçilen kişi izinli, raporlu, görevlendirmede veya kendisi vekâlete bırakılmış; görevde olan bir kişi seçmenizi rica ederiz.' }); // YG-1478
-    { const en = await enIyiSeviye(a, kadro); if (en !== null && sv! > en) return y.code(400).send({ hata: 'Öncelikli vekil adayı vardır (Sıra: aynı rol, aynı birim ve kademe, Müdür–Müdür Yardımcısı, onay makamı); listeden seçiniz.' }); } // YG-1744
+    { const en = await enIyiSeviye(a, kadro); if (en !== null && sv! > en) return y.code(400).send({ hata: 'Öncelikli vekil adayı vardır (Sıra: aynı rol, vekil tablosu, onay makamı); listeden seçiniz.' }); } // YG-1744
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
       const cakisan = await c.query(`SELECT 1 FROM vekalet WHERE asil_ref = $1 AND rol_ref = $2 AND durum = 'Aktif' AND baslangic_tarihi <= $4 AND bitis_tarihi >= $3`, [asil, rol, baslangic, bitis]);
       if (cakisan.rowCount) { await c.query('ROLLBACK'); return y.code(409).send({ hata: 'Bu tarihlerde görevlinin aktif vekâleti bulunmaktadır.' }); }
       const id = await kayitNo(c, 'VKL');
-      // YG-1058: Hukuk, Risk ve Uyum Direktörüne aynı rol dışından vekâlet yalnız hazırlıktır; onaylar GMY'ye gider.
-      const hazirlik = a.rol_adi === 'Hukuk, Risk ve Uyum Direktörü' && !adaylar.some((k) => k.rol === a.rol);
+      // YG-1058, DNT-16: vekil tablosunda "yalnız hazırlık" işaretli Direktör vekili hazırlık yapar; makamın onayları GMY'ye gider (aynı rolden ya da onay makamından vekil tam vekildir).
+      const hazirlik = Boolean(sb?.hazirlik);
       await c.query(`INSERT INTO vekalet (kimlik, asil_ref, vekil_ref, rol_ref, vekalet_nedeni, kapsam, baslangic_tarihi, bitis_tarihi, atayan_ref, yalniz_hazirlik, neden_aciklamasi) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`, [id, asil, vekil, rol, neden, kapsam.trim(), baslangic, bitis, o.kullanici, hazirlik, neden === 'Diğer' ? nedenAciklamasi!.trim() : null]);
       await bildir(c, { olay: `vekalet:${id}`, kullanicilar: [asil, vekil], baslik: `Vekâlet · ${id}`, ozet: `${a.rol_adi} · ${baslangic.split('-').reverse().join('.')} – ${bitis.split('-').reverse().join('.')}` });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Vekâlet Atandı', nesneTuru: 'vekalet', nesneKimligi: id, yeni: { asil, vekil, rol, baslangic, bitis }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
