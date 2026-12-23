@@ -71,6 +71,7 @@ export function tedarikDagitimYollari(s: FastifyInstance, b: Baglam) {
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Şüpheli Ürün Bildirildi', nesneTuru: 'Malzeme Giriş', nesneKimligi: id, gerekce, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });
+  // DNT12-K4 (CEO 23.12.2026, A): malzeme kullanımını yalnız Teknik ve Operasyon Direktörü durdurur (vekili dahil, DNT12-K3); başka role açılmaz, kod bu kararla aynen kalır.
   // Teknik ve Operasyon Direktörü kullanımı durdurur: kayıt karantinaya alınır, teslim alınan miktar geri düşülür, 10 günlük karantina kararı görevi açılır, dosya ekibine bildirim gider.
   s.post('/malzeme-giris/:id/kullanimi-durdur', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };

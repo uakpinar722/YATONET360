@@ -1769,7 +1769,7 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 248 modül, 1643 uç nokt
 
 | Yöntem | Yol | Erişim | Açıklama |
 |---|---|---|---|
-| GET | `/api/harita/altlik` | Oturum | — |
+| GET | `/api/harita/altlik` | Oturum | DNT12-K2 (CEO 23.12.2026, A): altlık yalnız kıyı çizgisidir, kişisel veri içermez; Sigorta kullanıcısının ana sayfa haritası da kıyıyı çizer. /firma-haritasi iç role kalır. |
 | GET | `/api/operasyon-haritasi` | Oturum | — |
 
 ### oz_denetim
@@ -2327,7 +2327,7 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 248 modül, 1643 uç nokt
 | GET | `/api/tedarik-pano` | Oturum | YG-1592, YG-1593: Dağıtım Bekleyen Talepler (öncelik → kalan süre → geliş) ve Ekip Uyarıları (48 saati aşan tedarikçi kabulü, geciken teslim). |
 | GET | `/api/tedarik/geri-cagirma` | Oturum | YG-1593: geri çağırma taraması; üretici parça no, ürün tanımı veya lot ile etkilenen giriş kayıtları, siparişler ve dosyalar (en az 3 karakter). |
 | POST | `/api/malzeme-giris/:id/supheli` | Oturum | YG-1594: kabul edilmiş üründe şüphe (sahte, hasarlı, geri çağrılmış olabilir) dosyaya erişimi olan LGM personelince gerekçeyle bildirilir; Tedarik Uzmanına Kritik kart açılır. |
-| POST | `/api/malzeme-giris/:id/kullanimi-durdur` | Oturum | Teknik ve Operasyon Direktörü kullanımı durdurur: kayıt karantinaya alınır, teslim alınan miktar geri düşülür, 10 günlük karantina kararı görevi açılır, dosya ekibine bildirim gider. |
+| POST | `/api/malzeme-giris/:id/kullanimi-durdur` | Oturum | DNT12-K4 (CEO 23.12.2026, A): malzeme kullanımını yalnız Teknik ve Operasyon Direktörü durdurur (vekili dahil, DNT12-K3); başka role açılmaz, kod bu kararla aynen kalır. Teknik ve Operasyon Direktörü kullanımı durdurur: kayıt karantinaya alınır, teslim alınan miktar geri düşülür, 10 günlük karantina kararı görevi açılır, dosya ekibine bildirim gider. |
 | GET | `/api/tedarik-sorumlusu-pano` | Oturum | YG-1590: Tedarik Uzmanının kendi talepleri, siparişleri ve uyarıları. |
 | POST | `/api/tedarik/dagitim/:id/cikar-catismasi` | Oturum | YG-1592: atanan Tedarik Uzmanı çıkar çatışmasını gerekçeyle bildirir; görevi kapanır, Tedarik Uzmanına yeniden atama görevi açılır. |
 | POST | `/api/tedarik/dagitim/:id` | Oturum | — |
