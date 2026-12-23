@@ -37,7 +37,8 @@ export function masterPlanYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; if (o.grup !== 'LGM İç Rolü') return yok(y);
     const r = await roller(o.kullanici); const tum = r.some((x) => MP_YONETIR.includes(x));
     const l = (await b.db.query(`SELECT islem_no, faz, is_akisi, yapilacak, muhatap, on_kosul, hedef_tarih::text, siklik, beklenen_cikti, kapanis_kaniti, kabul_makami, baglanti, durum, verildigi_tarih::text, tamamlanma_tarihi::text, kayit_no, ceo_notu FROM master_plan_karti WHERE $1 OR muhatap = ANY($2::text[]) ORDER BY islem_no`, [tum, r])).rows;
-    if (!l.length && !tum) return yok(y);
+    // DNT-12: kartı olmayan iç rol 404 yerine boş liste alır (bölüm her iç rolün Kişisel sayfasında yüklenir; ekran boşsa gizlenir).
+    if (!l.length && !tum) return { kartlar: [], faz: [], muhatap: [], yonetir: false, ceo: false };
     const g = bugun(); const kartlar = l.map((k) => ({ ...k, renk: kartRengi(k, g) }));
     const ozetle = (anahtar: 'faz' | 'muhatap') => [...new Set(kartlar.map((k) => k[anahtar] as string))].sort().map((a) => {
       const x = kartlar.filter((k) => k[anahtar] === a);

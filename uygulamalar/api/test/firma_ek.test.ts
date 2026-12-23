@@ -297,6 +297,8 @@ describe('Süresi dolmuş zorunlu belge (YG-1648)', () => {
     expect((await o.ist('POST', `/api/firma/${f}/kademeli-dusus-onerisi`, my, { oneri: 'Erken Denetim', gerekce: 'Üç dönem düşüş' })).json().gonderilecek).toBe('Strateji ve Paydaş İlişkileri Direktörü');
     expect((await o.ist('POST', `/api/firma/${f}/kademeli-dusus-onerisi`, my, { oneri: 'Erken Denetim', gerekce: 'x' })).statusCode).toBe(409);
     const v = (await o.ist('GET', '/api/firma-denetim-plani', my)).json(); expect(v.riskli.some((x: { kimlik: string }) => x.kimlik === f)).toBe(true);
+    // DNT-12: denetçi ataması olmayan iç rol 404 değil boş plan alır; plan ve öneri görmez.
+    const bos = await o.ist('GET', '/api/firma-denetim-plani', await o.gir('ds')); expect(bos.statusCode).toBe(200); expect(bos.json()).toMatchObject({ planlar: [], riskli: [], planlar_mi: false });
     const U = `/api/firma/${f}/denetim-plani`; const B = { tur: 'Saha ve Tesis', tarih: '2026-12-10', denetci: o.K.tm, riskGerekcesi: 'Yakın İzleme' };
     expect((await o.ist('POST', U, my, B)).statusCode).toBe(409);
     expect((await o.ist('POST', U, my, { ...B, denetci: o.K.ds, cikarYok: true })).statusCode).toBe(409); // başvuruyu açan denetçi olamaz

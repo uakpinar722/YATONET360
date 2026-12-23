@@ -17,6 +17,8 @@ describe('Master Plan takip listesi (YG-776)', () => {
     expect(g.kartlar).toHaveLength(2); expect(g.faz[0]).toMatchObject({ kart: 2, gecikti: 1 });
     const t = (await o.ist('GET', '/api/master-plan', await o.gir('tid'))).json();
     expect(t.kartlar.map((k: { islem_no: string }) => k.islem_no)).toEqual(['İŞLEM NO-001']);
+    // DNT-12: kartı olmayan iç rol 404 değil boş liste alır (bölüm her iç rolde yüklenir).
+    const bos = await o.ist('GET', '/api/master-plan', await o.gir('ds')); expect(bos.statusCode).toBe(200); expect(bos.json()).toMatchObject({ kartlar: [], yonetir: false });
     const tid = await o.gir('tid'); const u = encodeURIComponent('İŞLEM NO-001');
     expect((await o.ist('POST', `/api/master-plan/${u}`, tid, { ceoNotu: 'x' })).statusCode).toBe(403);
     expect((await o.ist('POST', `/api/master-plan/${u}`, tid, { durum: 'Tamamlandı', tamamlanma: '2026-11-10' })).statusCode).toBe(400);

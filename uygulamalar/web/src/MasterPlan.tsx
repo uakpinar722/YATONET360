@@ -15,7 +15,7 @@ export function MasterPlan() {
   const [v, setV] = useState<{ kartlar: K[]; faz: O[]; muhatap: O[]; yonetir: boolean; ceo: boolean } | null>(null); const [g, setG] = useState<Record<string, string>>({}); const [m, setM] = useState(''); const [f, setF] = useState('');
   const yk = () => istek<NonNullable<typeof v>>('/master-plan').then(setV).catch(() => setV(null));
   useEffect(() => { void yk(); }, []);
-  if (!v) return null;
+  if (!v || (!v.kartlar.length && !v.yonetir)) return null; // DNT-12: kartı olmayan rol bölümü görmez
   const ozT = (b: string, l: O[]) => l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>{b}</th><th className="tutar">Kart</th><th className="tutar">Tamamlandı</th><th className="tutar">Sürüyor</th><th className="tutar">Bekliyor</th><th className="tutar">Verilecek</th><th className="tutar">Gecikti</th><th className="tutar">Oran</th></tr></thead>
     <tbody>{l.map((x) => <tr key={x.ad}><td data-ad={b}><b>{x.ad}</b></td><td data-ad="Kart" className="tutar">{x.kart}</td><td data-ad="Tamamlandı" className="tutar">{x.tamamlandi}</td><td data-ad="Sürüyor" className="tutar">{x.suruyor}</td><td data-ad="Bekliyor" className="tutar">{x.bekliyor}</td><td data-ad="Verilecek" className="tutar">{x.verilecek}</td><td data-ad="Gecikti" className="tutar">{x.gecikti ? <em className="rozet kirmizi">{x.gecikti}</em> : '—'}</td><td data-ad="Oran" className="tutar">%{x.oran}</td></tr>)}</tbody></STablo></div>;
   const al = (k: string, et: string, tip = 'text') => <span key={k}><label htmlFor={`mp-${k}`}>{et}</label><input id={`mp-${k}`} type={tip} value={g[k] ?? ''} onChange={(e) => setG({ ...g, [k]: e.target.value })} /></span>;

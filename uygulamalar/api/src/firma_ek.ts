@@ -664,9 +664,11 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
   // YG-1654 (A38): Risk Esaslı Denetim Planı; ertelemede gerekçe ve yeni tarih zorunlu; denetçi LGM personelidir ve çıkar çatışması olmadığını beyan eder.
   const DENETIM_TURLERI = ['Belge ve Sicil', 'Uzaktan Dosya', 'Saha ve Tesis', 'Olay Sonrası', 'Takip', 'Yeniden Kabul'];
   s.get('/firma-denetim-plani', oturumlu, async (i, y) => {
-    const o = i.oturum!; const yon = await rolVar(o.kullanici, FY_YONETIM);
+    const o = i.oturum!; if (o.grup !== 'LGM İç Rolü') return yok(y);
+    const yon = await rolVar(o.kullanici, FY_YONETIM);
     const l = (await b.db.query(`SELECT d.kimlik, d.tur, d.planlanan_tarih::text, d.durum, d.risk_gerekcesi, d.erteleme_sayisi, d.son_erteleme_gerekcesi, d.sonuc, k.sicil_no, k.ticari_unvan, h.ad_soyad denetci, d.denetci_ref = $1 benim FROM firma_denetim_plani d JOIN kurulus k ON k.kimlik = d.kurulus_ref JOIN kullanici_hesabi h ON h.kimlik = d.denetci_ref WHERE $2 OR d.denetci_ref = $1 ORDER BY d.durum = 'Tamamlandı', d.planlanan_tarih LIMIT 200`, [o.kullanici, yon])).rows;
-    if (!yon && !l.length) return yok(y);
+    // DNT-12: denetçi ataması olmayan iç rol 404 yerine boş plan alır (bölüm her iç rolün Bugün sayfasında yüklenir; ekran boşsa gizlenir).
+    if (!yon && !l.length) return { planlar: [], riskli: [], turler: DENETIM_TURLERI, planlar_mi: false, program_mi: false };
     const riskli = yon ? (await b.db.query(`SELECT k.kimlik, k.sicil_no, k.ticari_unvan, concat_ws(', ', CASE WHEN k.risk_derecesi = 'Yakın İzleme' THEN 'Yakın İzleme' END, CASE WHEN p.acik_emniyet_uygunsuzlugu THEN 'Açık emniyet uygunsuzluğu' END, CASE WHEN p.risk_derecesi_onerisi = 'Yakın İzleme' THEN 'Dönem önerisi Yakın İzleme' END) neden
         FROM kurulus k LEFT JOIN LATERAL (SELECT * FROM performans_donem_puani WHERE kurulus_ref = k.kimlik ORDER BY donem_sonu DESC LIMIT 1) p ON true
         WHERE k.ag_statusu IN ('Aktif', 'Kısıtlı', 'Geçici Askıda') AND (k.risk_derecesi = 'Yakın İzleme' OR p.acik_emniyet_uygunsuzlugu OR p.risk_derecesi_onerisi = 'Yakın İzleme')
