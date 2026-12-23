@@ -426,6 +426,44 @@
     ]
    },
    {
+    "id": "spd",
+    "ad": "Strateji ve Paydaş İlişkileri Direktörü",
+    "eposta": "strateji@deneme.yatonet.local",
+    "giris": "Deneme Girişi → LGM Personeli → Strateji ve Paydaş İlişkileri Direktörü",
+    "senaryolar": [
+     {
+      "kod": "SP-1",
+      "ad": "Firma Başvurusunu Dağıtma",
+      "adimlar": [
+       "Bugün sayfasında Kabul Sistemi bölümünü açın.",
+       "Dağıtım Bekleyen Başvurular listesinde bir başvuruyu seçin.",
+       "Paydaş Yönetimi Uzmanı kutusundan bir kişi seçip Paydaş Yönetimi Uzmanına Ata deyin."
+      ],
+      "beklenen": "Başvuru listeden çıkar ve seçilen Paydaş Yönetimi Uzmanına atanır; atama bildirimi Uzmana ve size gelir."
+     },
+     {
+      "kod": "SP-2",
+      "ad": "Firma Statü Önerisine Karar",
+      "adimlar": [
+       "Bugün sayfasında Onayınızı Bekleyenler bölümünde Paydaş Yönetimi Uzmanının gönderdiği Statü Önerisi kartını açın.",
+       "Önerilen statüyü ve gerekçeyi okuyun.",
+       "Onaylayın ya da gerekçe yazarak reddedin."
+      ],
+      "beklenen": "Onayda firmanın statüsü değişir ve firmaya Statü Kararı bildirimi gider; retle statü değişmez, Uzmana ret bildirimi gelir."
+     },
+     {
+      "kod": "SP-3",
+      "ad": "Kalıcı Askı Önerisine Karar",
+      "adimlar": [
+       "Teknik Müdür ve Operasyon Müdürü görüşünden sonra size gelen Kalıcı Askı Önerisi kartını açın.",
+       "Hukuk ve Uyum görüşü gelmeden Onayla deyin ve uyarıyı görün.",
+       "Hukuk, Risk ve Uyum Direktörü görüşünü verdikten sonra kartı yeniden açıp kararınızı verin."
+      ],
+      "beklenen": "Hukuk ve Uyum görüşü gelmeden karar verilemez (Hukuk ve Uyum Görüşü Bekleniyor); görüşten sonra verdiğiniz karar kaydedilir."
+     }
+    ]
+   },
+   {
     "id": "sicil",
     "ad": "Paydaş Yönetimi Uzmanı",
     "eposta": "sicil@deneme.yatonet.local",
@@ -445,9 +483,9 @@
    },
    {
     "id": "destek",
-    "ad": "Destek Sorumlusu",
+    "ad": "Bilgi İşlem Uzmanı (Destek)",
     "eposta": "destek@deneme.yatonet.local",
-    "giris": "Deneme Girişi → LGM Personeli → Destek Sorumlusu",
+    "giris": "Deneme Girişi → LGM Personeli → Bilgi İşlem Uzmanı (Destek)",
     "senaryolar": [
      {
       "kod": "DS-1",
