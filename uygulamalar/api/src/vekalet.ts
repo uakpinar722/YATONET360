@@ -41,7 +41,8 @@ export const VEKIL_TABLOSU: Readonly<Record<string, { basamak: readonly (readonl
   /**
    * K9C-K4R (CEO 23.12.2026, A; K9C-K4 kalktı): Risk Uzmanının vekili Kalite Uzmanıdır (iç denetimde kalite süreçleri hariç); CEO başka kişi görevlendirebilir.
    * İç denetim bağımsızlığı (YG-1673–YG-1682): Hukuk, Risk ve Uyum Direktörü onay makamı olarak da CEO görevlendirmesiyle de vekil olmaz; Kalite Uzmanı yokken vekili CEO görevlendirir.
-   * Kalite süreçleri istisnası: ic_denetim.surec ve ic_denetim_plani.surecler serbest metindir, kalite sürecini ayırt eden güvenilir işaret yoktur; program bu istisnayı kendiliğinden uygulayamaz.
+   * Kalite süreçleri istisnası (VKL-K1, CEO 23.12.2026, A): iç denetim kaydındaki "Kalite süreci" işaretiyle uygulanır (ic_denetim.kalite_sureci, göç 0660; makam.ts kaliteVekiliMi).
+   * Risk Uzmanına vekâlet eden Kalite Uzmanı işaretli kaydı görmez ve işlem yapamaz; kaydın denetçisini CEO görevlendirir (etik_denetim.ts /ic-denetim/:id/ata).
    */
   'Risk Uzmanı': { basamak: [['Kalite Uzmanı']], onayMakamiYok: true, ceoGorevlendirir: { haric: ['Hukuk, Risk ve Uyum Direktörü'] } },
   'Kalite Uzmanı': { basamak: [['Risk Uzmanı']] },

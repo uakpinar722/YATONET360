@@ -82,3 +82,27 @@ export async function zinciriDuzelt(db: Db, zincir: string[], hazirlayan?: strin
   }
   return sonuc;
 }
+
+/** Kişinin rolü kendi atamasıyla (asıl, ikiz görev, geçici vekil; tarih aralığında, rol Aktif) taşıyıp taşımadığı. Vekâlet sayılmaz. */
+export async function kendiRoluVar(db: Db, kullanici: string, rolAdi: string): Promise<boolean> {
+  return Boolean((await db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND r.rol_adi = $2 AND a.atama_durumu = 'Aktif'
+      AND a.baslangic_tarihi <= current_date AND (a.bitis_tarihi IS NULL OR a.bitis_tarihi >= current_date) AND r.rol_durumu = 'Aktif' LIMIT 1`, [kullanici, rolAdi])).rowCount);
+}
+
+/**
+ * VKL-K1, DNT-17: kişi rolü yalnız yürürlükteki vekâletle (vekalet tablosu, yalnız hazırlık olmayan; ETKIN_ROL_ATAMASI'nın vekâlet kısmı) taşıyor, kendi ataması yok.
+ * Aynı roldeki diğer kişi vekil olduğunda rolü kendi atamasıyla da taşıdığından vekâleten sayılmaz.
+ */
+export async function yalnizVekaletle(db: Db, kullanici: string, rolAdi: string): Promise<boolean> {
+  const v = (await db.query(`SELECT 1 FROM vekalet v JOIN rol r ON r.kimlik = v.rol_ref WHERE v.vekil_ref = $1 AND r.rol_adi = $2 AND v.durum = 'Aktif' AND NOT v.yalniz_hazirlik
+      AND v.baslangic_tarihi <= current_date AND v.bitis_tarihi >= current_date LIMIT 1`, [kullanici, rolAdi])).rowCount;
+  return Boolean(v) && !(await kendiRoluVar(db, kullanici, rolAdi));
+}
+
+/**
+ * VKL-K1 (CEO 23.12.2026, A; K9C-K4R istisnası): Risk Uzmanına vekâlet eden Kalite Uzmanı (Risk Uzmanı rolü yalnız vekâletle, Kalite Uzmanı rolü kendi atamasıyla),
+ * "Kalite süreci" işaretli iç denetim kaydında işlem yapamaz; bu kayıtları CEO'nun görevlendirdiği kişi yürütür. CEO görevlendirmesiyle vekil olan başka rol bu kurala girmez.
+ */
+export async function kaliteVekiliMi(db: Db, kullanici: string): Promise<boolean> {
+  return (await yalnizVekaletle(db, kullanici, 'Risk Uzmanı')) && (await kendiRoluVar(db, kullanici, 'Kalite Uzmanı'));
+}

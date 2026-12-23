@@ -6,7 +6,7 @@ import { rolId } from './ihbar.js';
 import { kartAc, kartKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
-import { rolSahipleri } from './makam.js';
+import { kaliteVekiliMi, rolSahipleri } from './makam.js';
 import { UUID, istanbulYil, istanbulAy } from './yat.js';
 import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
@@ -39,11 +39,15 @@ export function icDenetimEkYollari(s: FastifyInstance, b: Baglam) {
   const durum = async () => (await b.db.query(`SELECT x.sinif, count(*) FILTER (WHERE x.durum = 'Açık')::int acik, count(*) FILTER (WHERE x.durum = 'Kapandı')::int kapandi FROM ic_denetim_bulgu x GROUP BY x.sinif ORDER BY x.sinif`)).rows as { sinif: string; acik: number; kapandi: number }[];
 
   s.get('/ic-denetim/ek', oturumlu, async (i, y) => {
-    const o = i.oturum!; const r = await roller(o.kullanici); const tum = r.includes(IDM) || r.includes(CEO); if (!tum && !r.includes(ID)) return yok(y);
+    const o = i.oturum!; const r = await roller(o.kullanici); const tum = r.includes(IDM) || r.includes(CEO);
+    // VKL-K1: CEO'nun görevlendirdiği kişi kendi kaydının bulgularını izler; Risk Uzmanına vekâlet eden Kalite Uzmanı kalite süreci bulgularını görmez.
+    const atanmis = Boolean((await b.db.query(`SELECT 1 FROM ic_denetim WHERE denetci_ref = $1 LIMIT 1`, [o.kullanici])).rowCount);
+    if (!tum && !r.includes(ID) && !atanmis) return yok(y);
+    const kv = await kaliteVekiliMi(b.db, o.kullanici);
     return {
       planlar: (await b.db.query(`SELECT kimlik, yil, surecler, aciklama, durum FROM ic_denetim_plani ORDER BY yil DESC LIMIT 5`)).rows,
       planHazirlar: r.includes(IDM), raporlar: r.includes(IDM),
-      bulgular: (await b.db.query(`SELECT x.kimlik, d.denetim_no, x.sinif, x.tanim, x.durum, x.takip_sonucu, x.takip_notu FROM ic_denetim_bulgu x JOIN ic_denetim d ON d.kimlik = x.denetim_ref WHERE d.durum <> 'Açık' AND ($1 OR d.denetci_ref = $2) ORDER BY x.durum, x.zaman`, [tum, o.kullanici])).rows,
+      bulgular: (await b.db.query(`SELECT x.kimlik, d.denetim_no, x.sinif, x.tanim, x.durum, x.takip_sonucu, x.takip_notu FROM ic_denetim_bulgu x JOIN ic_denetim d ON d.kimlik = x.denetim_ref WHERE d.durum <> 'Açık' AND ($1 OR d.denetci_ref = $2) AND NOT ($3 AND d.kalite_sureci) ORDER BY x.durum, x.zaman`, [tum, o.kullanici, kv])).rows,
       ozet: tum ? await durum() : [],
     };
   });
@@ -70,8 +74,11 @@ export function icDenetimEkYollari(s: FastifyInstance, b: Baglam) {
   s.post('/ic-denetim/bulgu/:id/takip', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { sonuc?: string; not?: string };
     if (!UUID.test(id)) return yok(y);
-    const r = await roller(o.kullanici); if (!r.includes(ID) && !r.includes(IDM)) return yok(y);
-    const x = (await b.db.query(`SELECT x.durum, d.durum AS ddurum FROM ic_denetim_bulgu x JOIN ic_denetim d ON d.kimlik = x.denetim_ref WHERE x.kimlik = $1`, [id])).rows[0]; if (!x) return yok(y);
+    const r = await roller(o.kullanici);
+    const x = (await b.db.query(`SELECT x.durum, d.durum AS ddurum, d.kalite_sureci, d.denetci_ref FROM ic_denetim_bulgu x JOIN ic_denetim d ON d.kimlik = x.denetim_ref WHERE x.kimlik = $1`, [id])).rows[0]; if (!x) return yok(y);
+    // VKL-K1: kalite süreci bulgusunu Risk Uzmanına vekâlet eden Kalite Uzmanı izleyemez; CEO'nun görevlendirdiği denetçi izler.
+    const yetkili = x.kalite_sureci && x.denetci_ref === o.kullanici ? !(await kaliteVekiliMi(b.db, o.kullanici)) : (r.includes(ID) || r.includes(IDM)) && !(x.kalite_sureci && (await kaliteVekiliMi(b.db, o.kullanici)));
+    if (!yetkili) return yok(y);
     if (x.ddurum === 'Açık') return y.code(409).send({ hata: 'Takip denetimi rapordan sonra yapılır.' });
     if (x.durum === 'Kapandı') return y.code(409).send({ hata: 'Bulgu kapanmıştır.' });
     if ((g.sonuc !== 'Etkin' && g.sonuc !== 'Etkin Değil') || !g.not?.trim()) return y.code(400).send({ hata: 'Takip sonucu ve açıklama zorunludur.' });

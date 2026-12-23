@@ -4967,3 +4967,7 @@ Erişim incelemesinde Daralt kararı verildiğinde uygulamanız için burada gö
 Uygulanacak erişim daraltması bulunmamaktadır.	There is no access restriction to apply.	
 Uygulandı Olarak Bildir	Report as Applied	
 Uygulanacak Erişim Daraltmaları	Access Restrictions to Apply	
+Kalite süreci	Quality process	
+Kalite Süreci	Quality Process	
+Denetlenen süreç bir kalite süreciyse işaretleyiniz. Risk Uzmanına vekâlet eden Kalite Uzmanı işaretli kayıtta işlem yapamaz, bu kaydı CEO'nun görevlendirdiği kişi yürütür.	Tick this if the audited process is a quality process. A Quality Specialist acting as deputy for the Risk Specialist cannot act on a marked record, the person appointed by the CEO carries it out.	
+Görevlendirilecek Kişi	Person to Appoint	

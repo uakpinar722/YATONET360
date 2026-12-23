@@ -8,6 +8,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
 import { SIMDI, esit, icDenetimOrneklemiKayitGuncelle } from './yonetim_arayuz.js';
 import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
+import { kaliteVekiliMi } from './makam.js';
 
 const ID = 'Risk Uzmanı'; const IDM = 'Risk Uzmanı';
 export const KANIT_TURLERI = ['Belge', 'Kayıt', 'Gözlem', 'Ölçüm', 'Yetkili Görüşme']; // Cilt II §8.12
@@ -28,12 +29,17 @@ export function icDenetciYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   const rolde = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
-  const denetimim = async (k: string, id: string) => UUID.test(id) ? (await b.db.query(`SELECT * FROM ic_denetim WHERE kimlik = $1 AND denetci_ref = $2 AND durum = 'Açık'`, [id, k])).rows[0] : undefined;
+  // VKL-K1: Risk Uzmanına vekâlet eden Kalite Uzmanı kalite süreci kaydında kanıt toplayamaz ve göremez.
+  const denetimim = async (k: string, id: string) => {
+    const d = UUID.test(id) ? (await b.db.query(`SELECT * FROM ic_denetim WHERE kimlik = $1 AND denetci_ref = $2 AND durum = 'Açık'`, [id, k])).rows[0] : undefined;
+    return d?.kalite_sureci && (await kaliteVekiliMi(b.db, k)) ? undefined : d;
+  };
 
   s.get('/ic-denetim/:id/kanitlar', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; if (!UUID.test(id)) return yok(y);
-    const d = (await b.db.query(`SELECT denetci_ref FROM ic_denetim WHERE kimlik = $1`, [id])).rows[0];
+    const d = (await b.db.query(`SELECT denetci_ref, kalite_sureci FROM ic_denetim WHERE kimlik = $1`, [id])).rows[0];
     if (!d || (d.denetci_ref !== o.kullanici && !(await rolde(o.kullanici, [IDM, 'CEO'])))) return yok(y);
+    if (d.kalite_sureci && (await kaliteVekiliMi(b.db, o.kullanici))) return yok(y); // VKL-K1
     const kanitlar = (await b.db.query(`SELECT k.tur, k.aciklama, k.zaman FROM ic_denetim_kanit k WHERE k.denetim_ref = $1 ORDER BY k.zaman`, [id])).rows;
     const talepler = (await b.db.query(`SELECT t.kimlik, t.konu, t.son_tarih::text son_tarih, t.yanit, t.yanit_zamani, h.ad_soyad istenen FROM ic_denetim_kanit_talebi t JOIN kullanici_hesabi h ON h.kimlik = t.istenen_ref WHERE t.denetim_ref = $1 ORDER BY t.zaman`, [id])).rows;
     return { kanitlar, talepler };
