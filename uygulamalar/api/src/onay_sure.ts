@@ -5,7 +5,11 @@ import { kartKademeIlerlet } from './is_motoru.js';
 import { isKartiAdimKayitEkle } from './is_arayuz.js';
 
 type Db = Pool | PoolClient;
-/** YG-171, YG-172: mesleki kararlar üst kademeye geçmez, kademe atlanmaz. */
+/**
+ * YG-171, YG-172: mesleki kararlar (Teknik Rapor, Kapsam ve Metraj Cetveli, Kalite Planı) süre aşımıyla üst kademeye geçmez, kademe atlanmaz.
+ * DNT-20c (R01 §9): bu, görev ayrılığı çıkışını kaldırmaz. Hazırlayan onay makamının (Teknik Müdür) tek gerçek sahibiyse kart açılırken (is_motoru kartAc →
+ * makam.ts zinciriDuzelt) onay Teknik ve Operasyon Direktörüne, o da aynı kişiyse Genel Müdür Yardımcısına çıkar; süre aşımı ya da kademe atlaması değildir.
+ */
 export const MESLEKI = new Set(['Kalite Planı', 'Kapsam Cetveli', 'Teknik Rapor']);
 const DK: Record<string, string> = { Kritik: 'onay_sure_dk_kritik', Yüksek: 'onay_sure_dk_yuksek', Normal: 'onay_sure_dk_normal', Planlı: 'onay_sure_dk_planli' };
 
