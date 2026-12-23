@@ -8,11 +8,11 @@ import { ONCELIK_SIRA, dilKod, rolId, yatTarafinaYaz } from './ihbar.js';
 import { kartAc, kartKapat, kartGuncelle, kartlariKapat, kartDevret } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
-import { rolAlicilari, rolSahipleri } from './makam.js';
+import { atamaUstMakamlari, rolAlicilari, rolSahipleri } from './makam.js';
 import { DURAK_SN, altNumara, sureBaslat, sureBitir, sureRengi } from './sure.js';
 import { surumCakismasi } from './surum.js';
 import { UUID, maskeTckn, anahtarla, istanbulBugun } from './yat.js';
-import { izinGerekli, kullaniciIzinleri } from './yetki.js';
+import { etkinRoller, izinGerekli, kullaniciIzinleri } from './yetki.js';
 import { DOSYA_TABLOSU } from './karar_kontrol.js';
 import { belgeGuncelle, belgeIncelemeYaz, dosyaPaylasimlariniIptalEt } from './belge_arayuz.js';
 import { hesapOlustur } from './kimlik_arayuz.js';
@@ -44,6 +44,39 @@ const EKIP: Record<string, { rol: string; izin: string; tekil: boolean }> = {
 /** YG-146, YG-958: kapasite eşikleri; Saha Koordinatöründe dosya sayısı, diğerlerinde zorluk katsayıları toplamı. */
 export const KAPASITE: Record<string, number> = { 'Dosya Sorumlusu': 25, 'Teknik Uzman': 15, 'Sorumlu Teknik Uzman (Koordinatör)': 15, 'Saha Koordinatörü': 3 };
 const KAPASITE_GRUP: Record<string, string[]> = { 'Dosya Sorumlusu': ['Dosya Sorumlusu'], 'Teknik Uzman': ['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)'], 'Sorumlu Teknik Uzman (Koordinatör)': ['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)'], 'Saha Koordinatörü': ['Saha Koordinatörü'] };
+
+/** DNT-20b: üst makama çıkan atamada görevin açıldığı kart türü (mevcut atama kartları; kart, atama yapılınca kapanır). */
+const ATAMA_KARTI: Record<string, string> = {
+  'Dosya Sorumlusu': 'Dosya Ekibi Ataması', 'Yedek Sorumlu': 'Dosya Ekibi Ataması', 'Operasyon Müdürü': 'Dosya Ekibi Ataması', 'Tedarik Uzmanı': 'Dosya Ekibi Ataması',
+  'Teknik Uzman': 'Teknik Ekip Ataması', 'Sorumlu Teknik Uzman (Koordinatör)': 'Teknik Ekip Ataması', 'Teknik Müdür': 'Teknik Ekip Ataması',
+  'Saha Koordinatörü': 'Saha Koordinatörü Ataması', 'Kalite Uzmanı': 'Kalite Uzmanı Ataması', 'Yedek Kalite Uzmanı': 'Kalite Uzmanı Ataması',
+};
+
+/**
+ * DNT-20b (R01 §9): kişinin, atama izni olmadan üst makam sıfatıyla yapabildiği dosya ekibi atamaları. Atama izninin sahibi rolün gerçek tek sahibi
+ * atanacak kişiyse (kimse kendini atayamaz) atama hakkı üst makama çıkar (makam.ts atamaUstMakamlari). Atanan verilirse yalnız o kişi için, verilmezse
+ * rolün tek gerçek sahibi için bakılır. Dönen değer izin kodlarıdır (dosya.ata.*).
+ */
+export async function ustMakamAtamaIzinleri(db: Db, kullanici: string, atanan?: string): Promise<string[]> {
+  const benim = (await etkinRoller(db, kullanici, true)).map((r) => r.kimlik);
+  const sonuc: string[] = [];
+  for (const izin of [...new Set(Object.values(EKIP).map((x) => x.izin))]) {
+    const kisiler = atanan ? [atanan] : await atamaTekSahipleri(db, izin);
+    for (const k of kisiler) if (k !== kullanici && (await atamaUstMakamlari(db, izin, k)).some((e) => benim.includes(e)) && !sonuc.includes(izin)) sonuc.push(izin);
+  }
+  return sonuc;
+}
+/** İzni taşıyan rollerin, makamda tek gerçek sahip olan kişileri (önizleme hesabı ve vekâlet vermiş asıl sayılmaz). */
+async function atamaTekSahipleri(db: Db, izin: string): Promise<string[]> {
+  const roller = (await db.query(`SELECT DISTINCT r.kimlik FROM rol_izni z JOIN rol r ON r.kimlik = z.rol_ref WHERE z.izin = $1 AND r.rol_durumu = 'Aktif' AND (z.gecerlilik_bitis IS NULL OR z.gecerlilik_bitis >= current_date)`, [izin])).rows.map((r) => r.kimlik as string);
+  const l: string[] = [];
+  for (const r of roller) {
+    const yokta = (await db.query(`SELECT asil_ref FROM vekalet WHERE rol_ref = $1 AND durum = 'Aktif' AND NOT yalniz_hazirlik AND baslangic_tarihi <= current_date AND bitis_tarihi >= current_date`, [r])).rows.map((x) => x.asil_ref as string);
+    const s = (await rolSahipleri(db, r)).filter((k) => !yokta.includes(k));
+    if (s.length === 1 && !l.includes(s[0]!)) l.push(s[0]!);
+  }
+  return l;
+}
 
 export async function kapasiteYuku(db: Db, kullanici: string, rol: string): Promise<number> {
   const grup = KAPASITE_GRUP[rol]; if (!grup) return 0;
@@ -644,7 +677,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     // YG-378: fiziksel ilerleme ve finansal gerçekleşme ayrı; finansal = reddedilmemiş hakediş brütü ÷ iptal edilmemiş iş emri firma bedeli.
     const fg = (await b.db.query(`SELECT coalesce(sum(e.firma_bedeli_eur), 0)::float b, coalesce((SELECT sum(h.bu_donem_brut) FROM hakedis h WHERE h.dosya_ref = $1 AND h.statu <> 'Reddedildi'), 0)::float h FROM is_emri e WHERE e.dosya_ref = $1 AND e.statu NOT IN ('İptal', 'Yerine Geçti', 'Taslak')`, [id])).rows[0];
     const gerceklesme = { fiziksel: d.ilerleme_yuzdesi === null || d.ilerleme_yuzdesi === undefined ? null : Number(d.ilerleme_yuzdesi), finansal: fg.b > 0 ? Math.floor((fg.h / fg.b) * 10000) / 100 : null };
-    return { ...d, gerceklesme, musteri_risk_olayi: risk, yat, talep, taraflar, sigorta, ekip, gecmis, bekleme, sureler, teklifAdimlari, konular, iliskiler, yapilacaklar: await yapilacaklar(b.db, d), izinler: izinler.filter((x) => x.startsWith('dosya.') || x === 'yat.duzelt'), rollerim: ekip.filter((e) => e.kullanici === o.kullanici).map((e) => e.rol), bireysel6502: d.musteri_turu === 'Bireysel Müşteri' && !/ticari/i.test(yat.kullanim_amaci ?? ''),
+    return { ...d, gerceklesme, musteri_risk_olayi: risk, yat, talep, taraflar, sigorta, ekip, gecmis, bekleme, sureler, teklifAdimlari, konular, iliskiler, yapilacaklar: await yapilacaklar(b.db, d), izinler: izinler.filter((x) => x.startsWith('dosya.') || x === 'yat.duzelt'), ustAtamaIzinleri: await ustMakamAtamaIzinleri(b.db, o.kullanici) /* DNT-20b */, rollerim: ekip.filter((e) => e.kullanici === o.kullanici).map((e) => e.rol), bireysel6502: d.musteri_turu === 'Bireysel Müşteri' && !/ticari/i.test(yat.kullanim_amaci ?? ''),
       // YK-1 (CEO 15.12.2026): düğme yalnız işlemi yapabilene gösterilir; bayraklar kayıt uçlarının denetimiyle aynıdır.
       yetki: { dosyaSorumlusu: d.dosya_sorumlusu_ref === o.kullanici, sigortaAdresi: d.dosya_sorumlusu_ref === o.kullanici || d.yedek_sorumlu_ref === o.kullanici, musteriTuru: d.musteri_turu === 'Belirlenmedi' && await musteriTuruBelirler(d, o.kullanici) } };
   });
@@ -675,7 +708,22 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     const t = anahtarla(EKIP, g.rol);
     if (!t || !g.kullanici) return y.code(400).send({ hata: 'Kişi ve rol seçiniz.' });
     const izinler = await kullaniciIzinleri(b.db, o.kullanici);
-    if (!izinler.includes(t.izin)) return y.code(403).send({ hata: 'Bu atamayı yapma yetkiniz bulunmamaktadır.' });
+    // DNT-20b (R01 §9): atama izninin sahibi rolün gerçek tek sahibi atanacak kişiyse atama hakkı üst makama çıkar (Operasyon Müdürü ve Teknik Müdür →
+    // Teknik ve Operasyon Direktörü → Genel Müdür Yardımcısı → CEO; Hukuk, Risk ve Uyum Direktörü → Genel Müdür Yardımcısı).
+    const ustMakamla = !izinler.includes(t.izin) && g.kullanici !== o.kullanici && (await ustMakamAtamaIzinleri(b.db, o.kullanici, g.kullanici)).includes(t.izin);
+    if (!izinler.includes(t.izin) && !ustMakamla) return y.code(403).send({ hata: 'Bu atamayı yapma yetkiniz bulunmamaktadır.' });
+    if (g.kullanici === o.kullanici) { // YG-054, V-1133, DNT-20b: kimse kendini atayamaz; makamda başka gerçek sahip yoksa atama ve görevi üst makama çıkar.
+      const ust = await atamaUstMakamlari(b.db, t.izin, o.kullanici);
+      if (ust.length) {
+        const d0 = UUID.test(id) ? (await b.db.query(`SELECT dosya_no, oncelik, statu FROM dosya WHERE kimlik = $1`, [id])).rows[0] : undefined;
+        if (!d0) return yok(y);
+        const ad = (await b.db.query(`SELECT r.rol_adi, h.ad_soyad FROM rol r, kullanici_hesabi h WHERE r.kimlik = $1 AND h.kimlik = $2`, [ust[0], o.kullanici])).rows[0];
+        const tur = ATAMA_KARTI[g.rol!] ?? 'Dosya Ekibi Ataması';
+        if (d0.statu !== 'Kapalı' && !(await b.db.query(`SELECT 1 FROM is_karti WHERE tur = $1 AND nesne_kimligi = $2 AND sahip_rol_ref = $3 AND durum = 'Bekliyor'`, [tur, id, ust[0]])).rowCount)
+          await kartAc(b.db, { tur, kategori: 'islem', baslik: `${d0.dosya_no} · ${g.rol} Ata (Görev Ayrılığı: Üst Makam)`, ozet: `${ad.ad_soyad} rolün tek gerçek sahibi olduğundan kendini atayamaz; ${g.rol} ataması üst makamda (R01 §9).`, oncelik: d0.oncelik === 'Kritik' ? 'Kritik' : 'Normal', sahipRol: ust[0], nesneTuru: 'Dosya', nesneKimligi: id });
+        return y.code(409).send({ hata: `Görev ayrılığı gereği kendinizi atayamazsınız. Bu rolde sizden başka yetkili olmadığından atama ${ad.rol_adi} makamına gönderildi.` });
+      }
+    }
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
@@ -729,6 +777,11 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
         if (eski) { await c.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now(), devir_notu = $2 WHERE kimlik = $1`, [eski.kimlik, g.devirNotu!.trim()]); await atamaKapanisKontrolu(c, id, eski.kullanici_ref); } // YG-312
       } else if ((await c.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND rol = $3 AND bitis_zamani IS NULL`, [id, g.kullanici, g.rol])).rowCount) return dur(409, 'Kişi bu rolde zaten atanmıştır.');
       await c.query(`INSERT INTO dosya_ekibi_atamasi (dosya_ref, kullanici_ref, rol, olusturan_ref) VALUES ($1,$2,$3,$4)`, [id, g.kullanici, g.rol, o.kullanici]);
+      if (ustMakamla) { // DNT-20b: üst makamın atama görevi atamayla kapanır; atama izine üst makam sıfatıyla yazılır.
+        const benim = (await etkinRoller(c, o.kullanici, true)).map((r) => r.kimlik);
+        await kartlariKapat(c, { tur: ATAMA_KARTI[g.rol!] ?? 'Dosya Ekibi Ataması', nesne: id, sahipRol: benim, durum: ['Bekliyor'] });
+        await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Üst Makam Ataması', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { rol: g.rol, kullanici: g.kullanici }, gerekce: 'R01 §9: atama izninin sahibi rolün tek gerçek sahibi atanan kişi; kimse kendini atayamaz, atama üst makamda.', sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      }
       if (g.rol === 'Kalite Uzmanı') await kartKapat(c, 'Kalite Uzmanı Ataması', id); // YG-1687
       if (g.rol === 'Saha Koordinatörü') { // R01 (CEO 19.12.2026): Saha Koordinatörünü Teknik Müdür atar; YATONET 360 dosyanın Operasyon Müdürünü bilgilendirir.
         const om = (await c.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Operasyon Müdürü' AND bitis_zamani IS NULL`, [id])).rows.map((r) => r.kullanici_ref as string);
