@@ -4,7 +4,7 @@ import { rolId } from './ihbar.js';
 import { kartAc } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
-import { onayMakami } from './makam.js';
+import { onayMakami, yetkiIkinciOnayGmyde } from './makam.js';
 import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 const HAZIRLAR = ['Bilgi İşlem Uzmanı'];
@@ -53,7 +53,8 @@ export function yetkiMatrisiYollari(s: FastifyInstance, b: Baglam) {
     if (g.islem === 'Kaldır' && !var_) return y.code(409).send({ hata: 'Rolde bu izin yoktur.' });
     if ((await b.db.query(`SELECT 1 FROM yetki_matrisi_talebi WHERE rol_ref = $1 AND izin = $2 AND durum = 'Onay Bekliyor'`, [r.kimlik, izin])).rowCount) return y.code(409).send({ hata: 'Bu rol ve izin için bekleyen talep vardır.' });
     const t = (await b.db.query(`INSERT INTO yetki_matrisi_talebi (rol_ref, izin, islem, risk, gerekce, hazirlayan_ref) VALUES ($1,$2,$3,$4,$5,$6) RETURNING kimlik`, [r.kimlik, izin, g.islem, g.risk, g.gerekce.trim(), o.kullanici])).rows[0];
-    const btd = await rolId(b.db, BTD); const mk = await onayMakami(b.db, r.kimlik).catch(() => btd);
+    // DNT-17 (R01 §9): Bilgi İşlem Uzmanı adımını Ticari İşler Direktörü yürütüyorsa (vekâlet ya da ikiz görev) ikinci onay Ticari İşler Direktörü yerine Genel Müdür Yardımcısındadır.
+    const btd = await rolId(b.db, (await yetkiIkinciOnayGmyde(b.db, o.kullanici)) ? 'Genel Müdür Yardımcısı' : BTD); const mk = await onayMakami(b.db, r.kimlik).catch(() => btd);
     await kartAc(b.db, { tur: TUR, baslik: `${g.rol} · ${izin} · ${g.islem}`, ozet: `Risk: ${g.risk} · ${g.gerekce.trim()}`.slice(0, 300), oncelik: g.risk === 'Yüksek' ? 'Yüksek' : 'Normal', hazirlayan: o.kullanici, zincir: mk === btd ? [btd] : [mk, btd], nesneTuru: 'Yetki Matrisi Talebi', nesneKimligi: t.kimlik });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Yetki Matrisi Değişiklik Talebi', nesneTuru: 'Rol', nesneKimligi: r.kimlik, yeni: { izin, islem: g.islem, risk: g.risk }, gerekce: g.gerekce.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { kimlik: t.kimlik };

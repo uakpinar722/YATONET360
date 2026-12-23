@@ -1,4 +1,5 @@
 import type { Pool, PoolClient } from 'pg';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 
@@ -105,4 +106,15 @@ export async function yalnizVekaletle(db: Db, kullanici: string, rolAdi: string)
  */
 export async function kaliteVekiliMi(db: Db, kullanici: string): Promise<boolean> {
   return (await yalnizVekaletle(db, kullanici, 'Risk Uzmanı')) && (await kendiRoluVar(db, kullanici, 'Kalite Uzmanı'));
+}
+
+/**
+ * DNT-17 (R01 §8 ve §9, CEO 19.12.2026): Bilgi İşlem Uzmanının yaptığı yetki değişikliklerinde ikinci onay Ticari İşler Direktöründedir; aynı kişi olduğunda
+ * onay Genel Müdür Yardımcısına çıkar ("Ticari İşler Direktörü (yetki değişikliklerinde ikinci onay Genel Müdür Yardımcısında)", vekil sütunu).
+ * Bilgi İşlem Uzmanı adımını yapan kişi rolü yalnız vekâletle taşıyorsa (vekalet tablosu; kendi ataması yok) ya da kendisi Ticari İşler Direktörü rolünü taşıyorsa
+ * (R01 §8: Bilgi İşlem Uzmanı rolü boşken Ticari İşler Direktörü ikiz görevle yürütür) Ticari İşler Direktörünün denetimi bağımsız değildir; ikinci onay Genel Müdür Yardımcısındadır.
+ */
+export async function yetkiIkinciOnayGmyde(db: Db, kullanici: string): Promise<boolean> {
+  if (await yalnizVekaletle(db, kullanici, 'Bilgi İşlem Uzmanı')) return true;
+  return Boolean((await db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Ticari İşler Direktörü' LIMIT 1`, [kullanici])).rowCount);
 }

@@ -6,7 +6,7 @@ import { rolId } from './ihbar.js';
 import { kartAc, kartKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
-import { rolSahipleri } from './makam.js';
+import { rolSahipleri, yetkiIkinciOnayGmyde } from './makam.js';
 import { isGunuSonu } from './teklif.js';
 import { UUID, istanbulYil, istanbulAy } from './yat.js';
 import { disHesaplariPasifYap, hesapDurumuYaz, oturumlariSonlandir } from './kimlik_arayuz.js';
@@ -209,17 +209,19 @@ export function erisimIncelemeYollari(s: FastifyInstance, b: Baglam) {
     const l = (await b.db.query(`SELECT kullanici_ref, oneri FROM erisim_inceleme_kalemi WHERE inceleme_ref = $1 AND karar IS NULL`, [id])).rows;
     if (l.some((x) => !x.oneri)) return y.code(409).send({ hata: 'Paketteki tüm kalemlere öneri yazınız.' });
     const ist = l.filter((x) => x.oneri !== 'Koru').length;
+    // DNT-17 (R01 §9): paketi Bilgi İşlem Uzmanı adımında Ticari İşler Direktörü hazırladıysa (vekâlet ya da ikiz görev) paket onayı Genel Müdür Yardımcısındadır.
+    const makam = (await yetkiIkinciOnayGmyde(b.db, o.kullanici)) ? 'Genel Müdür Yardımcısı' : BTD;
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
       await c.query(`UPDATE erisim_inceleme SET durum = 'Onayda', hazirlayan_ref = $2 WHERE kimlik = $1`, [id, o.kullanici]);
       await kartKapat(c, KART, id);
       // Paketteki kişi kendi erişimini onaylayamaz (ayrik): makam bir üste çıkar.
-      await kartAc(c, { tur: PAKET, baslik: `${e.donem} · ${PAKET}`, ozet: `${l.length} ayrıcalıklı erişim · ${ist} istisna`, hazirlayan: o.kullanici, ayrik: l.map((x) => x.kullanici_ref as string), zincir: [await rolId(c, BTD)], nesneTuru: 'Erişim İncelemesi', nesneKimligi: id });
+      await kartAc(c, { tur: PAKET, baslik: `${e.donem} · ${PAKET}`, ozet: `${l.length} ayrıcalıklı erişim · ${ist} istisna`, hazirlayan: o.kullanici, ayrik: l.map((x) => x.kullanici_ref as string), zincir: [await rolId(c, makam)], nesneTuru: 'Erişim İncelemesi', nesneKimligi: id });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Erişim İnceleme Paketi Onaya Gönderildi', nesneTuru: 'Erişim İncelemesi', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
     } catch (h) { await c.query('ROLLBACK').catch(() => {}); throw h; } finally { c.release(); }
-    return { durum: 'Onayda', makam: BTD }; // R01: paket onayı (eski Bilgi İşlem Müdürü) Ticari İşler Direktöründe
+    return { durum: 'Onayda', makam }; // R01: paket onayı (eski Bilgi İşlem Müdürü) Ticari İşler Direktöründe
   });
   // YG-1644: daraltma Bilgi İşlem Uzmanınca uygulanır, kararı verene "Uygulandı" gider.
   // YG-1644: uygulanmayı bekleyen daraltma kararları (Erişim Daraltma kartları); Bilgi İşlem Uzmanı "Uygulandı Olarak Bildir" ile kapatır.

@@ -7,7 +7,7 @@ import { Bolum } from './BolumAciklama';
 interface Secenekler { kullanicilar: { kimlik: string; ad_soyad: string }[]; roller: { kimlik: string; rol_adi: string; rol_sahibi_birim: string; ayricalikli_rol: boolean; veri_sahibi: boolean; onay_makami?: string | null }[] }
 interface Talep { kimlik: string; talep_asamasi: string; sure_sonu: string; kullanici: string; rol: string }
 interface Daraltma { kimlik: string; donem: string; kullanici: string; rol: string; gerekce: string | null; karar_veren: string | null; karar_zamani: string | null }
-interface Uygulanacak { kimlik: string; sure_sonu: string; kapsam: string; is_gerekcesi: string; kullanici: string; rol: string; onaylayan: string; kendi: boolean; cakisma: string | null }
+interface Uygulanacak { kimlik: string; sure_sonu: string; kapsam: string; is_gerekcesi: string; kullanici: string; rol: string; onaylayan: string; kendi: boolean; cakisma: string | null; asama?: string; ikinci_onaylayan?: string | null; ikinciOnayGerekir?: boolean }
 
 const gun = (s: string) => s.split('-').reverse().join('.');
 const ASAMA: Record<string, string> = { 'İş Onayı': 'Birim Onayında', 'Teknik Atama': 'Bilgi İşlem Uzmanında', Bildirim: 'Tamamlandı', Reddedildi: 'Reddedildi', 'İade Edildi': 'İade Edildi' };
@@ -93,8 +93,8 @@ export function ErisimVeRol() {
   const uygula = async (id: string) => {
     setHata(''); setNot('');
     try {
-      const rk = risk[id]; const r = await istek<{ izinDogrulandi: boolean }>(`/erisim/${id}/uygula`, rk ? { riskKabulu: rk } : {});
-      setNot(r.izinDogrulandi ? `${id} uygulanmış, gerçek yetki onay kaydıyla karşılaştırılmıştır; kullanıcıya bildirim gönderilmiştir.` : `${id} uygulandı ancak yetki doğrulanamadı; kaydı kontrol ediniz.`);
+      const rk = risk[id]; const r = await istek<{ izinDogrulandi?: boolean; ikinciOnay?: boolean }>(`/erisim/${id}/uygula`, rk ? { riskKabulu: rk } : {});
+      setNot(r.ikinciOnay ? `${id} Genel Müdür Yardımcısının ikinci onayına gönderildi; onaylandığında bildirim alır ve talebi uygularsınız.` : r.izinDogrulandi ? `${id} uygulanmış, gerçek yetki onay kaydıyla karşılaştırılmıştır; kullanıcıya bildirim gönderilmiştir.` : `${id} uygulandı ancak yetki doğrulanamadı; kaydı kontrol ediniz.`);
       void yukle();
     } catch (x) { setHata((x as Error).message); }
   };
@@ -112,6 +112,9 @@ export function ErisimVeRol() {
           <div className="not">Kapsam: {t.kapsam}</div>
           <div className="not">Gerekçe: {t.is_gerekcesi}</div>
           <div className="not">Onaylayan: {t.onaylayan}</div>
+          {t.ikinci_onaylayan && <div className="not">İkinci Onay: {t.ikinci_onaylayan}</div>}
+          {t.asama === 'İkinci Onay' && <div><em className="rozet sari">Genel Müdür Yardımcısının İkinci Onayı Bekleniyor</em></div>}
+          {t.ikinciOnayGerekir && t.asama !== 'İkinci Onay' && <div className="uyari">Bilgi İşlem Uzmanı adımını Ticari İşler Direktörü yürüttüğünden yetki değişikliği önce Genel Müdür Yardımcısının ikinci onayına gider.</div>}
           {t.cakisma && <div className="uyari"><b>Çakışan Rol:</b> {t.cakisma}</div>}
           {t.cakisma && (() => { const v = risk[t.kimlik] ?? { sahip: '', gerekce: '', telafi: '', yenidenInceleme: '' }; const d = (x: Partial<typeof v>) => setRisk({ ...risk, [t.kimlik]: { ...v, ...x } }); return <>
             <label htmlFor={`rk-s-${t.kimlik}`}>Risk Kabulü Sahibi</label><input id={`rk-s-${t.kimlik}`} value={v.sahip} onChange={(e) => d({ sahip: e.target.value })} />
@@ -119,7 +122,7 @@ export function ErisimVeRol() {
             <label htmlFor={`rk-t-${t.kimlik}`}>Telafi Kontrolü</label><input id={`rk-t-${t.kimlik}`} value={v.telafi} onChange={(e) => d({ telafi: e.target.value })} />
             <label htmlFor={`rk-y-${t.kimlik}`}>Yeniden İnceleme</label><input id={`rk-y-${t.kimlik}`} type="date" value={v.yenidenInceleme} onChange={(e) => d({ yenidenInceleme: e.target.value })} /></>; })()}
           {t.kendi && <div className="uyari">Kendi hesabınıza yetki tanımlayamazsınız.</div>}
-          <div className="dugmeler"><button className="btn" disabled={t.kendi} onClick={() => void uygula(t.kimlik)}>Uygula ve Kullanıcıya Bildir</button></div>
+          <div className="dugmeler"><button className="btn" disabled={t.kendi || t.asama === 'İkinci Onay'} onClick={() => void uygula(t.kimlik)}>{t.ikinciOnayGerekir && t.asama !== 'İkinci Onay' ? <>İkinci Onaya Gönder</> : <>Uygula ve Kullanıcıya Bildir</>}</button></div>
         </div>
       ))}
       <ErisimDaraltma />
