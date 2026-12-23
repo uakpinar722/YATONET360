@@ -10,7 +10,12 @@ import { kullaniciRolleri } from './yetki.js';
 const EN_COK_GUN = 30; // YG-1056
 const NEDEN = ['İzin', 'Hastalık', 'Görev değişikliği', 'Ayrılık', 'Ulaşım veya olağanüstü durum', 'Diğer']; // CEO 11.12.2026: Diğer seçilince gerekçe zorunlu (göç 0616)
 
-interface Satir { kullanici: string; ad_soyad: string; rol: string; rol_adi: string; birim: string; kademe: string }
+interface Satir { kullanici: string; ad_soyad: string; rol: string; rol_adi: string; birim: string; kademe: string; ceoAtar?: boolean }
+/**
+ * K9C-K4 (YG-1693; CEO 23.12.2026, A): Risk Uzmanının vekili başka bir Risk Uzmanıdır (genel sıra uygulanmaz; Hukuk, Risk ve Uyum Direktörü vekâlet etmez).
+ * Görevde başka Risk Uzmanı yoksa vekili CEO görevlendirir; CEO, Direktör dışındaki iç personelden birini seçer.
+ */
+const RISK_UZMANI = 'Risk Uzmanı'; const RISK_DIREKTORU = 'Hukuk, Risk ve Uyum Direktörü';
 
 /** İKZ-2 uyumu: kapanan ikiz görev / geçici vekil atamasına bağlı etkin vekâlet kapanır. */
 export async function rolVekaletiKapat(db: Pick<Pool | PoolClient, 'query'>, asil: string, rol: string): Promise<void> {
@@ -28,6 +33,7 @@ export function vekaletYollari(s: FastifyInstance, b: Baglam) {
   /** YG-1744: uygun adayın öncelik basamağı (1 en öncelikli); uygun değilse null. */
   async function seviye(asil: Satir, aday: Satir): Promise<number | null> {
     if (aday.kullanici === asil.kullanici) return null;
+    if (asil.rol_adi === RISK_UZMANI) return asil.ceoAtar ? (aday.rol_adi === RISK_DIREKTORU ? null : 5) : aday.rol === asil.rol ? 1 : null; // K9C-K4
     if (aday.rol === asil.rol) return 1;
     if (asil.rol_adi === 'CEO') { // YG-1058: T&O Direktörü yalnız CEO ve GMY birlikte yokken.
       if (aday.rol_adi === 'Genel Müdür Yardımcısı') return 2;
@@ -71,6 +77,9 @@ export function vekaletYollari(s: FastifyInstance, b: Baglam) {
     const benim = new Set((await kullaniciRolleri(b.db, kullanici)).map((r) => r.kimlik));
     const kadro = await icKadro(); const alt: Satir[] = [];
     for (const k of kadro) if (benim.has(await onayMakami(b.db, k.rol)) && (k.kullanici !== kullanici || k.rol_adi === 'CEO')) alt.push(k);
+    // K9C-K4: görevde başka Risk Uzmanı yoksa Risk Uzmanının vekilini CEO görevlendirir.
+    if ((await kullaniciRolleri(b.db, kullanici)).some((r) => r.rol_adi === 'CEO'))
+      for (const k of kadro) if (k.rol_adi === RISK_UZMANI && k.kullanici !== kullanici && !alt.some((x) => x.kullanici === k.kullanici && x.rol === k.rol) && (await enIyiSeviye(k, kadro)) === null) alt.push({ ...k, ceoAtar: true });
     return { alt, kadro };
   }
 
@@ -118,6 +127,7 @@ export function vekaletYollari(s: FastifyInstance, b: Baglam) {
     if (!a) return y.code(403).send({ hata: 'Bu görevli için vekil atama yetkiniz bulunmamaktadır.' });
     const adaylar = kadro.filter((k) => k.kullanici === vekil);
     let uygun = false; let sv: number | null = null; for (const k of adaylar) { const s = await seviye(a, k); if (s !== null) { uygun = true; sv = sv === null ? s : Math.min(sv, s); } }
+    if (!uygun && a.rol_adi === RISK_UZMANI && !a.ceoAtar && (await enIyiSeviye(a, kadro)) === null) return y.code(400).send({ hata: 'Görevde başka Risk Uzmanı bulunmadığından vekili CEO görevlendirir.' }); // K9C-K4
     if (!uygun) return y.code(400).send({ hata: 'Bu role vekâlet için başka bir kişi seçmenizi rica ederiz.' });
     if (await kisiYok(vekil)) return y.code(400).send({ hata: 'Seçilen kişi izinli, raporlu, görevlendirmede veya kendisi vekâlete bırakılmış; görevde olan bir kişi seçmenizi rica ederiz.' }); // YG-1478
     { const en = await enIyiSeviye(a, kadro); if (en !== null && sv! > en) return y.code(400).send({ hata: 'Öncelikli vekil adayı vardır (Sıra: aynı rol, aynı birim ve kademe, Müdür–Müdür Yardımcısı, onay makamı); listeden seçiniz.' }); } // YG-1744
