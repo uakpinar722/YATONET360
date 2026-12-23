@@ -12,7 +12,7 @@ const GMY = 'Genel Müdür Yardımcısı', TID = 'Ticari İşler Direktörü', H
 const MFU = 'Muhasebe ve Finans Uzmanı', MPG = 'Müşteri ve Paydaş Gelişim Uzmanı', PYU = 'Paydaş Yönetimi Uzmanı', TM = 'Teknik Müdür', OPM = 'Operasyon Müdürü';
 const ik = (...x: string[][]) => [[AYNI_ROL], ...x, [ONAY_MAKAMI]];
 
-/** R01 §8 Vekil sütunu, belgedeki sırayla ("; yoksa" yeni basamak). Risk Uzmanı satırı ayrıca sınanır. */
+/** R01 §8 Vekil sütunu, belgedeki sırayla ("; yoksa" yeni basamak). */
 const R01: Record<string, string[][]> = {
   'CEO': ik([GMY], [TOD]),
   'CEO Asistanı': ik([CEO_GOREVLENDIRIR]),
@@ -24,6 +24,7 @@ const R01: Record<string, string[][]> = {
   'Bilgi İşlem Uzmanı': ik([TID]),
   [HRU]: ik(['Hukuk ve Uyum Uzmanı']),
   'Hukuk ve Uyum Uzmanı': ik([HRU]),
+  'Risk Uzmanı': [[AYNI_ROL], ['Kalite Uzmanı']], // K9C-K4R: onay makamına (Direktör) düşmez; CEO ayrıca görevlendirebilir
   'Kalite Uzmanı': ik(['Risk Uzmanı']),
   [SPD]: ik([MPG]),
   [MPG]: ik([PYU]),
@@ -81,7 +82,7 @@ describe('R01 vekil tablosu eşlemesi (DNT-16)', () => {
   });
   it('tablo programdaki bütün açık iç rolleri kapsar ve yalnız var olan rollere başvurur', async () => {
     const roller = (await o.sup.query(`SELECT rol_adi FROM rol WHERE rol_durumu <> 'Kapalı' AND kullanici_gruplari LIKE '%LGM İç Rolü%'`)).rows.map((r) => r.rol_adi as string);
-    expect([...Object.keys(VEKIL_TABLOSU), 'Risk Uzmanı'].sort()).toEqual([...roller].sort());
+    expect(Object.keys(VEKIL_TABLOSU).sort()).toEqual([...roller].sort());
     for (const b of Object.values(VEKIL_TABLOSU)) for (const s of b.basamak) for (const r of s) if (r !== AYNI_ROL && r !== CEO_GOREVLENDIRIR) expect(roller, r).toContain(r);
   });
   it('her satırda vekil listesi, görevdeki kadroda dolu ilk basamağın kişileridir', async () => {

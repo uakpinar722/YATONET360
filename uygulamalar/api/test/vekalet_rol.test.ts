@@ -102,26 +102,35 @@ describe('Kabul Sistemi dağıtımı (K9C-K2, YG-1650)', () => {
   });
 });
 
-describe('Risk Uzmanının vekili (K9C-K4, YG-1693)', () => {
+describe('Risk Uzmanının vekili (K9C-K4R, CEO 23.12.2026)', () => {
   type Sec = { kimlik: string; rol: string; rolAdi: string; vekiller: { kimlik: string }[] };
   const secenek = async (k: string) => ((await o.ist('GET', '/api/vekalet', await o.gir(k))).json().secenek as Sec[]).filter((x) => x.kimlik === o.K.ru1 && x.rolAdi === 'Risk Uzmanı');
   const ata = async (k: string, vekil: string) => o.ist('POST', '/api/vekalet', await o.gir(k), { asil: o.K.ru1, rol: await rolId(o.db, 'Risk Uzmanı'), vekil, neden: 'İzin', kapsam: 'Açık işler', baslangic: istanbulBugun(), bitis: istanbulBugun() });
-  it('vekil yalnız başka bir Risk Uzmanıdır; aynı birimdeki Uzman ve Direktör seçilemez; CEO bu durumda atamaz', async () => {
-    const ru = (await o.sup.query(`SELECT a.kullanici_ref k FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE r.rol_adi = 'Risk Uzmanı' AND a.atama_durumu = 'Aktif' AND h.hesap_durumu = 'Aktif' AND h.kullanici_grubu = 'LGM İç Rolü' AND a.kullanici_ref <> $1`, [o.K.ru1])).rows.map((x) => x.k as string);
-    const l = await secenek('hru'); expect(l).toHaveLength(1); expect(l[0]!.vekiller.map((v) => v.kimlik).sort()).toEqual(ru.sort()); expect(ru).toContain(o.K.ru2);
-    expect(await secenek('kceo')).toHaveLength(0);
-    for (const v of [o.K.kuz!, o.K.hru!]) expect((await ata('hru', v)).statusCode).toBe(400);
+  const kapatK = (r: { json: () => { kimlik: string } }) => kapat(r.json().kimlik);
+  const sahip = async (rol: string, haric: string[] = []) => (await o.sup.query(`SELECT a.kullanici_ref k FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE r.rol_adi = $1 AND a.atama_durumu = 'Aktif' AND h.hesap_durumu = 'Aktif' AND h.kullanici_grubu = 'LGM İç Rolü' AND NOT (a.kullanici_ref = ANY($2::text[]))`, [rol, haric])).rows.map((x) => x.k as string);
+  const kapaRol = async (rol: string, haric: string[]) => (await o.sup.query(`UPDATE rol_atamasi a SET atama_durumu = 'Kapalı' FROM rol r WHERE r.kimlik = a.rol_ref AND r.rol_adi = $1 AND a.atama_durumu = 'Aktif' AND NOT (a.kullanici_ref = ANY($2::text[])) RETURNING a.kimlik`, [rol, haric])).rows.map((x) => x.kimlik as string);
+  const ac = (idler: string[]) => o.sup.query(`UPDATE rol_atamasi SET atama_durumu = 'Aktif' WHERE kimlik = ANY($1)`, [idler]);
+  it('önce başka Risk Uzmanı, yoksa Kalite Uzmanı; Direktör vekil olamaz; birim amiri atar', async () => {
+    const l = await secenek('hru'); expect(l).toHaveLength(1); expect(l[0]!.vekiller.map((v) => v.kimlik).sort()).toEqual((await sahip('Risk Uzmanı', [o.K.ru1!])).sort());
+    expect((await ata('hru', o.K.kuz!)).json().hata).toContain('Öncelikli vekil adayı');
+    const diger = await kapaRol('Risk Uzmanı', [o.K.ru1!]);
+    try {
+      expect((await secenek('hru'))[0]!.vekiller.map((v) => v.kimlik).sort()).toEqual((await sahip('Kalite Uzmanı')).sort());
+      expect((await ata('hru', o.K.hru!)).statusCode).toBe(400);
+      const r = await ata('hru', o.K.kuz!); expect(r.statusCode, r.body).toBe(200); await kapatK(r);
+    } finally { await ac(diger); }
   });
-  it('görevde başka Risk Uzmanı yoksa vekili CEO görevlendirir; Direktör vekil olamaz', async () => {
-    const diger = (await o.sup.query(`UPDATE rol_atamasi a SET atama_durumu = 'Kapalı' FROM rol r WHERE r.kimlik = a.rol_ref AND r.rol_adi = 'Risk Uzmanı' AND a.atama_durumu = 'Aktif' AND a.kullanici_ref <> $1 RETURNING a.kimlik`, [o.K.ru1])).rows.map((x) => x.kimlik);
+  it('Kalite Uzmanı da yokken Direktöre düşmez; vekili CEO görevlendirir', async () => {
+    const diger = [...await kapaRol('Risk Uzmanı', [o.K.ru1!]), ...await kapaRol('Kalite Uzmanı', [])];
     try {
       expect((await secenek('hru'))[0]!.vekiller).toEqual([]);
-      const r = await ata('hru', o.K.kuz!); expect(r.statusCode).toBe(400); expect(r.json().hata).toContain('CEO görevlendirir');
-      const c = await secenek('kceo'); expect(c).toHaveLength(1);
-      const v = c[0]!.vekiller.map((x) => x.kimlik); expect(v).toContain(o.K.kuz); expect(v).not.toContain(o.K.hru); expect(v).not.toContain(o.K.ru1);
-      expect((await ata('kceo', o.K.hru!)).statusCode).toBe(400);
-      const a = await ata('kceo', o.K.kuz!); expect(a.statusCode, a.body).toBe(200);
-      await o.sup.query(`UPDATE vekalet SET durum = 'Kapalı', kapanis_zamani = now() WHERE kimlik = $1`, [a.json().kimlik]);
-    } finally { await o.sup.query(`UPDATE rol_atamasi SET atama_durumu = 'Aktif' WHERE kimlik = ANY($1)`, [diger]); }
+      const r = await ata('hru', o.K.hru!); expect(r.statusCode).toBe(400); expect(r.json().hata).toContain('CEO görevlendirir');
+    } finally { await ac(diger); }
+  });
+  it('CEO her zaman başka kişi görevlendirebilir (Direktör hariç)', async () => {
+    const c = await secenek('kceo'); expect(c).toHaveLength(1);
+    const v = c[0]!.vekiller.map((x) => x.kimlik); expect(v).toContain(o.K.biu); expect(v).toContain(o.K.ru2); expect(v).not.toContain(o.K.hru); expect(v).not.toContain(o.K.ru1); expect(v).not.toContain(o.K.kceo);
+    expect((await ata('kceo', o.K.hru!)).statusCode).toBe(400);
+    const a = await ata('kceo', o.K.biu!); expect(a.statusCode, a.body).toBe(200); await kapatK(a);
   });
 });

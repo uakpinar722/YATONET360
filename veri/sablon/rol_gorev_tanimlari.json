@@ -3618,7 +3618,7 @@
 },
 {
 "t": "a",
-"m": "Vekili: başka bir Risk Uzmanı; görevde başka Risk Uzmanı yoksa vekili CEO görevlendirir, Hukuk, Risk ve Uyum Direktörü vekil olamaz."
+"m": "Vekili: görevdeki başka bir Risk Uzmanı; yoksa Kalite Uzmanı (iç denetimde kalite süreçleri hariç). CEO başka kişi görevlendirebilir; Hukuk, Risk ve Uyum Direktörü vekil olamaz."
 },
 {
 "t": "b",
@@ -4024,7 +4024,7 @@
 },
 {
 "t": "a",
-"m": "Vekili: Risk Uzmanı."
+"m": "Vekili: Risk Uzmanı. Görevde başka Risk Uzmanı yokken Risk Uzmanına vekâlet eder (iç denetimde kalite süreçleri hariç); CEO başka kişi görevlendirebilir."
 },
 {
 "t": "b",

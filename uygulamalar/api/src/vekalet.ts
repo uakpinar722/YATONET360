@@ -11,13 +11,6 @@ const EN_COK_GUN = 30; // YG-1056
 const NEDEN = ['İzin', 'Hastalık', 'Görev değişikliği', 'Ayrılık', 'Ulaşım veya olağanüstü durum', 'Diğer']; // CEO 11.12.2026: Diğer seçilince gerekçe zorunlu (göç 0616)
 
 interface Satir { kullanici: string; ad_soyad: string; rol: string; rol_adi: string; birim: string; kademe: string; ceoAtar?: boolean }
-/**
- * K9C-K4 (YG-1693; CEO 23.12.2026, A): Risk Uzmanının vekili başka bir Risk Uzmanıdır (genel sıra uygulanmaz; Hukuk, Risk ve Uyum Direktörü vekâlet etmez).
- * Görevde başka Risk Uzmanı yoksa vekili CEO görevlendirir; CEO, Direktör dışındaki iç personelden birini seçer.
- * DNT-16: R01 tablosu (§8) Risk Uzmanına "Kalite Uzmanı (iç denetimde kalite süreçleri hariç); CEO başka kişi görevlendirebilir" yazar; bu ayrılık CEO kararına sunuldu,
- * karar gelene kadar K9C-K4 kuralı geçerlidir ve Risk Uzmanı aşağıdaki vekil tablosuna bağlanmamıştır.
- */
-const RISK_UZMANI = 'Risk Uzmanı'; const RISK_DIREKTORU = 'Hukuk, Risk ve Uyum Direktörü';
 
 /** Vekil tablosunda özel basamaklar. */
 export const AYNI_ROL = 'Aynı roldeki diğer kişi';
@@ -31,8 +24,10 @@ export const ONAY_MAKAMI = 'Rolün onay makamı';
  * hazirlik: tablo vekili "yalnız hazırlık" yapar; makamın kararları Genel Müdür Yardımcısına gider (vekalet.yalniz_hazirlik, YG-1058, YG-1997). Aynı rolden ya da onay makamından vekil tam vekildir.
  * Vekil kendi hazırladığı işi onaylayamaz (YG-1034, YG-1056): Direktör vekil olduğunda kendi hazırladığının onayı genel görev ayrılığıyla Genel Müdür Yardımcısına çıkar
  * (Muhasebe ve Finans Uzmanı, Bilgi İşlem Uzmanı, Tedarik Uzmanı satırları).
+ * onayMakamiYok: tablo basamakları bitince onay makamına düşülmez. ceoGorevlendirir: CEO, sıradan bağımsız olarak haric dışındaki iç personelden birini görevlendirebilir;
+ * birim amirinin listesinde görevde tablo vekili yoksa vekili CEO görevlendirir.
  */
-export const VEKIL_TABLOSU: Readonly<Record<string, { basamak: readonly (readonly string[])[]; hazirlik?: true }>> = {
+export const VEKIL_TABLOSU: Readonly<Record<string, { basamak: readonly (readonly string[])[]; hazirlik?: true; onayMakamiYok?: true; ceoGorevlendirir?: { haric: readonly string[] } }>> = {
   'CEO': { basamak: [['Genel Müdür Yardımcısı'], ['Teknik ve Operasyon Direktörü']] }, // YG-1058: T&O Direktörü yalnız CEO ve GMY birlikte yokken
   'CEO Asistanı': { basamak: [[AYNI_ROL], [CEO_GOREVLENDIRIR]] },
   'Genel Müdür Yardımcısı': { basamak: [['Teknik ve Operasyon Direktörü']] },
@@ -43,6 +38,12 @@ export const VEKIL_TABLOSU: Readonly<Record<string, { basamak: readonly (readonl
   'Bilgi İşlem Uzmanı': { basamak: [['Ticari İşler Direktörü']] },
   'Hukuk, Risk ve Uyum Direktörü': { basamak: [['Hukuk ve Uyum Uzmanı']], hazirlik: true },
   'Hukuk ve Uyum Uzmanı': { basamak: [['Hukuk, Risk ve Uyum Direktörü']] },
+  /**
+   * K9C-K4R (CEO 23.12.2026, A; K9C-K4 kalktı): Risk Uzmanının vekili Kalite Uzmanıdır (iç denetimde kalite süreçleri hariç); CEO başka kişi görevlendirebilir.
+   * İç denetim bağımsızlığı (YG-1673–YG-1682): Hukuk, Risk ve Uyum Direktörü onay makamı olarak da CEO görevlendirmesiyle de vekil olmaz; Kalite Uzmanı yokken vekili CEO görevlendirir.
+   * Kalite süreçleri istisnası: ic_denetim.surec ve ic_denetim_plani.surecler serbest metindir, kalite sürecini ayırt eden güvenilir işaret yoktur; program bu istisnayı kendiliğinden uygulayamaz.
+   */
+  'Risk Uzmanı': { basamak: [['Kalite Uzmanı']], onayMakamiYok: true, ceoGorevlendirir: { haric: ['Hukuk, Risk ve Uyum Direktörü'] } },
   'Kalite Uzmanı': { basamak: [['Risk Uzmanı']] },
   'Strateji ve Paydaş İlişkileri Direktörü': { basamak: [['Müşteri ve Paydaş Gelişim Uzmanı']], hazirlik: true },
   'Müşteri ve Paydaş Gelişim Uzmanı': { basamak: [['Paydaş Yönetimi Uzmanı']] },
@@ -60,11 +61,13 @@ export const VEKIL_TABLOSU: Readonly<Record<string, { basamak: readonly (readonl
 export function vekilBasamaklari(rolAdi: string): { roller: readonly string[]; hazirlik: boolean }[] {
   const t = VEKIL_TABLOSU[rolAdi];
   const tablo = (t?.basamak ?? []).filter((x) => !(x.length === 1 && x[0] === AYNI_ROL)).map((roller) => ({ roller, hazirlik: Boolean(t?.hazirlik) }));
-  return [{ roller: [AYNI_ROL], hazirlik: false }, ...tablo, { roller: [ONAY_MAKAMI], hazirlik: false }];
+  return [{ roller: [AYNI_ROL], hazirlik: false }, ...tablo, ...(t?.onayMakamiYok ? [] : [{ roller: [ONAY_MAKAMI], hazirlik: false }])];
 }
 
 /** DNT-16: adayın basamağı (1 en öncelikli) ve vekâletin yalnız hazırlık olup olmadığı; uygun değilse null. */
-export function vekilBasamagi(asilRolAdi: string, aday: { rolAdi: string; ayniRol: boolean; onayMakami: boolean }): { basamak: number; hazirlik: boolean } | null {
+export function vekilBasamagi(asilRolAdi: string, aday: { rolAdi: string; ayniRol: boolean; onayMakami: boolean }, ceoAtar = false): { basamak: number; hazirlik: boolean } | null {
+  const c = VEKIL_TABLOSU[asilRolAdi]?.ceoGorevlendirir;
+  if (ceoAtar) return c && aday.rolAdi !== 'CEO' && !c.haric.includes(aday.rolAdi) ? { basamak: 1, hazirlik: false } : null; // CEO görevlendirmesinde sıra yoktur
   const l = vekilBasamaklari(asilRolAdi);
   for (let i = 0; i < l.length; i++) {
     const b = l[i]!;
@@ -88,8 +91,7 @@ export function vekaletYollari(s: FastifyInstance, b: Baglam) {
   /** DNT-16, YG-1744: uygun adayın vekil tablosundaki basamağı (1 en öncelikli) ve yalnız hazırlık olup olmadığı; uygun değilse null. */
   async function seviyeBilgi(asil: Satir, aday: Satir): Promise<{ basamak: number; hazirlik: boolean } | null> {
     if (aday.kullanici === asil.kullanici) return null;
-    if (asil.rol_adi === RISK_UZMANI) { const s = asil.ceoAtar ? (aday.rol_adi === RISK_DIREKTORU ? null : 5) : aday.rol === asil.rol ? 1 : null; return s === null ? null : { basamak: s, hazirlik: false }; } // K9C-K4 (R01 tablosuyla ayrılığı CEO kararında)
-    return vekilBasamagi(asil.rol_adi, { rolAdi: aday.rol_adi, ayniRol: aday.rol === asil.rol, onayMakami: (await onayMakami(b.db, asil.rol)) === aday.rol });
+    return vekilBasamagi(asil.rol_adi, { rolAdi: aday.rol_adi, ayniRol: aday.rol === asil.rol, onayMakami: (await onayMakami(b.db, asil.rol)) === aday.rol }, asil.ceoAtar);
   }
   async function seviye(asil: Satir, aday: Satir): Promise<number | null> { return (await seviyeBilgi(asil, aday))?.basamak ?? null; }
   /** YG-1744: izinli, raporlu ya da bugün aktif vekâleti olan kişi öncelik hesabında aday sayılmaz. */
@@ -108,9 +110,9 @@ export function vekaletYollari(s: FastifyInstance, b: Baglam) {
     const benim = new Set((await kullaniciRolleri(b.db, kullanici)).map((r) => r.kimlik));
     const kadro = await icKadro(); const alt: Satir[] = [];
     for (const k of kadro) if (benim.has(await onayMakami(b.db, k.rol)) && (k.kullanici !== kullanici || k.rol_adi === 'CEO')) alt.push(k);
-    // K9C-K4: görevde başka Risk Uzmanı yoksa Risk Uzmanının vekilini CEO görevlendirir.
+    // K9C-K4R: tabloda "CEO başka kişi görevlendirebilir" olan rolde (Risk Uzmanı) CEO her zaman vekil görevlendirebilir.
     if ((await kullaniciRolleri(b.db, kullanici)).some((r) => r.rol_adi === 'CEO'))
-      for (const k of kadro) if (k.rol_adi === RISK_UZMANI && k.kullanici !== kullanici && !alt.some((x) => x.kullanici === k.kullanici && x.rol === k.rol) && (await enIyiSeviye(k, kadro)) === null) alt.push({ ...k, ceoAtar: true });
+      for (const k of kadro) if (VEKIL_TABLOSU[k.rol_adi]?.ceoGorevlendirir && k.kullanici !== kullanici && !alt.some((x) => x.kullanici === k.kullanici && x.rol === k.rol)) alt.push({ ...k, ceoAtar: true });
     return { alt, kadro };
   }
 
@@ -159,7 +161,7 @@ export function vekaletYollari(s: FastifyInstance, b: Baglam) {
     const adaylar = kadro.filter((k) => k.kullanici === vekil);
     let sb: { basamak: number; hazirlik: boolean } | null = null; for (const k of adaylar) { const s = await seviyeBilgi(a, k); if (s && (!sb || s.basamak < sb.basamak)) sb = s; }
     const uygun = sb !== null; const sv = sb?.basamak ?? null;
-    if (!uygun && a.rol_adi === RISK_UZMANI && !a.ceoAtar && (await enIyiSeviye(a, kadro)) === null) return y.code(400).send({ hata: 'Görevde başka Risk Uzmanı bulunmadığından vekili CEO görevlendirir.' }); // K9C-K4
+    if (!uygun && VEKIL_TABLOSU[a.rol_adi]?.ceoGorevlendirir && !a.ceoAtar && (await enIyiSeviye(a, kadro)) === null) return y.code(400).send({ hata: 'Görevde tablo vekili bulunmadığından vekili CEO görevlendirir.' }); // K9C-K4R
     if (!uygun) return y.code(400).send({ hata: 'Bu role vekâlet için başka bir kişi seçmenizi rica ederiz.' });
     if (await kisiYok(vekil)) return y.code(400).send({ hata: 'Seçilen kişi izinli, raporlu, görevlendirmede veya kendisi vekâlete bırakılmış; görevde olan bir kişi seçmenizi rica ederiz.' }); // YG-1478
     { const en = await enIyiSeviye(a, kadro); if (en !== null && sv! > en) return y.code(400).send({ hata: 'Öncelikli vekil adayı vardır (Sıra: aynı rol, vekil tablosu, onay makamı); listeden seçiniz.' }); } // YG-1744

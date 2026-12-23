@@ -27562,8 +27562,8 @@
       "metin": "İSG görevini izin süresince boş bırakırım."
      }
     ],
-    "aciklama": "10 gün ve üzeri izinde rol vekâleti atanmadan izin başlamaz; Risk Uzmanının vekili Risk Uzmanı görevini (ikiz görev olarak da) taşıyan başka bir LGM personelidir; görevde başka Risk Uzmanı yoksa vekili CEO görevlendirir; OSGB uzmanı vekil olamaz.",
-    "kaynak": "Risk Uzmanı görev tanımı, Vekili ve Olay bazlı (K-207); YG-1693"
+    "aciklama": "10 gün ve üzeri izinde rol vekâleti atanmadan izin başlamaz; Risk Uzmanının vekili Risk Uzmanı görevini (ikiz görev olarak da) taşıyan başka bir LGM personeli, görevde başka Risk Uzmanı yoksa Kalite Uzmanıdır (iç denetimde kalite süreçleri hariç); CEO başka kişi görevlendirebilir; OSGB uzmanı vekil olamaz.",
+    "kaynak": "Risk Uzmanı görev tanımı, Vekili ve Olay bazlı (K-207); K9C-K4R (CEO 23.12.2026)"
    },
    {
     "rol": "Risk Uzmanı",
@@ -38080,8 +38080,8 @@
       "metin": "İzni 9 iş gününe bölüp iki ayrı talep açmasını isterim."
      }
     ],
-    "aciklama": "10 iş günü ve üzeri izin talebinde birim amiri karar vermeden önce izin dönemiyle çakışan aktif rol vekâleti atanmış olmalıdır; yoksa karar verilemez. Risk Uzmanının vekili başka bir Risk Uzmanıdır; görevde başka Risk Uzmanı yoksa vekili CEO görevlendirir, Hukuk, Risk ve Uyum Direktörü vekil olamaz.",
-    "kaynak": "YG-2493; YG-1057; YG-1693; Risk Uzmanı görev tanımı, Vekili (CEO kararı)"
+    "aciklama": "10 iş günü ve üzeri izin talebinde birim amiri karar vermeden önce izin dönemiyle çakışan aktif rol vekâleti atanmış olmalıdır; yoksa karar verilemez. Risk Uzmanının vekili görevdeki başka bir Risk Uzmanı, görevde başka Risk Uzmanı yoksa Kalite Uzmanıdır (iç denetimde kalite süreçleri hariç); CEO başka kişi görevlendirebilir; Hukuk, Risk ve Uyum Direktörü vekil olamaz.",
+    "kaynak": "YG-2493; YG-1057; K9C-K4R (CEO 23.12.2026); Risk Uzmanı görev tanımı, Vekili"
    },
    {
     "rol": "Hukuk ve Uyum Uzmanı",
@@ -42676,8 +42676,8 @@
       "metin": "Denetimleri Genel Müdür Yardımcısına devrederim."
      }
     ],
-    "aciklama": "Risk Uzmanının vekili görevdeki başka bir Risk Uzmanıdır; vekâlet edilen Risk Uzmanının atanmış denetimlerini vekil \"Vekâleten\" yürütür. Görevde başka Risk Uzmanı yoksa vekili CEO görevlendirir.",
-    "kaynak": "Risk Uzmanı görev tanımı, Vekili (K-207); YG-1672; YG-1693"
+    "aciklama": "Risk Uzmanının vekili görevdeki başka bir Risk Uzmanıdır; vekâlet edilen Risk Uzmanının atanmış denetimlerini vekil \"Vekâleten\" yürütür. Görevde başka Risk Uzmanı yoksa vekil Kalite Uzmanıdır (iç denetimde kalite süreçleri hariç); CEO başka kişi görevlendirebilir.",
+    "kaynak": "Risk Uzmanı görev tanımı, Vekili (K-207); YG-1672; K9C-K4R (CEO 23.12.2026)"
    },
    {
     "rol": "Risk Uzmanı",
@@ -42739,15 +42739,15 @@
       "metin": "Hukuk, Risk ve Uyum Direktörünü vekil seçerim."
      },
      {
-      "metin": "Vekilimin başka bir Risk Uzmanı olduğunu, başka Risk Uzmanı yoksa vekili CEO'nun görevlendireceğini bilir; Genel Müdür Yardımcısını vekil olarak düşünmem.",
+      "metin": "Görevde başka Risk Uzmanı kalmadığından vekilimin Kalite Uzmanı olacağını (iç denetimde kalite süreçleri hariç), CEO'nun başka kişi görevlendirebileceğini bilir; Genel Müdür Yardımcısını vekil olarak düşünmem.",
       "dogru": true
      },
      {
       "metin": "Vekil seçmeden izne çıkarım."
      }
     ],
-    "aciklama": "Risk Uzmanının vekili başka bir Risk Uzmanıdır; başka Risk Uzmanı yoksa vekili CEO görevlendirir; vekil bulgularını CEO'ya sunar; Genel Müdür Yardımcısı iç denetimin rapor zincirinde ve vekâletinde yer almaz.",
-    "kaynak": "Risk Uzmanı görev tanımı, Vekili (CEO kararı); YG-1675"
+    "aciklama": "Risk Uzmanının vekili görevdeki başka bir Risk Uzmanı, görevde başka Risk Uzmanı yoksa Kalite Uzmanıdır (iç denetimde kalite süreçleri hariç); CEO başka kişi görevlendirebilir; vekil bulgularını CEO'ya sunar; Genel Müdür Yardımcısı iç denetimin rapor zincirinde ve vekâletinde yer almaz.",
+    "kaynak": "Risk Uzmanı görev tanımı, Vekili; K9C-K4R (CEO 23.12.2026); YG-1675"
    }
   ]
  },
