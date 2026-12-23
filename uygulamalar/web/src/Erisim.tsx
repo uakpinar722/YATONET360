@@ -6,6 +6,7 @@ import { Bolum } from './BolumAciklama';
 
 interface Secenekler { kullanicilar: { kimlik: string; ad_soyad: string }[]; roller: { kimlik: string; rol_adi: string; rol_sahibi_birim: string; ayricalikli_rol: boolean; veri_sahibi: boolean; onay_makami?: string | null }[] }
 interface Talep { kimlik: string; talep_asamasi: string; sure_sonu: string; kullanici: string; rol: string }
+interface Daraltma { kimlik: string; donem: string; kullanici: string; rol: string; gerekce: string | null; karar_veren: string | null; karar_zamani: string | null }
 interface Uygulanacak { kimlik: string; sure_sonu: string; kapsam: string; is_gerekcesi: string; kullanici: string; rol: string; onaylayan: string; kendi: boolean; cakisma: string | null }
 
 const gun = (s: string) => s.split('-').reverse().join('.');
@@ -63,6 +64,26 @@ export function ErisimTalebi() {
   );
 }
 
+/** YG-1644: erişim incelemesinde verilen daraltma kararını uygulayan Bilgi İşlem Uzmanı "Uygulandı Olarak Bildir" der; kararı verene "Uygulandı" bildirimi gider. */
+function ErisimDaraltma() {
+  const [l, setL] = useState<Daraltma[] | null>(null); const [m, setM] = useState(''); const [h, setH] = useState('');
+  const yukle = () => istek<Daraltma[]>('/erisim-inceleme/daraltma').then(setL).catch(() => setL(null));
+  useEffect(() => { void yukle(); }, []);
+  if (!l) return null;
+  const bildir = (id: string) => { setM(''); setH(''); void istek(`/erisim-inceleme/kalem/${id}/uygulandi`, {}).then(() => { setM('Daraltma uygulandı olarak kaydedildi; kararı verene bildirim gönderildi.'); return yukle(); }).catch((e) => setH((e as Error).message)); };
+  return <>
+    <Bolum b="Uygulanacak Erişim Daraltmaları" />
+    {h && <div className="hata" role="alert">{h}</div>}{m && <div className="basari" role="status">{m}</div>}
+    {l.length === 0 && <Bos m="Uygulanacak erişim daraltması bulunmamaktadır." adim="Erişim incelemesinde Daralt kararı verildiğinde uygulamanız için burada görünür." />}
+    {l.map((x) => <div key={x.kimlik} className="ozet kart-sol">
+      <div className="ust2"><b>{x.kullanici}</b> · {x.rol}</div>
+      <div className="not">Dönem: {x.donem}{x.karar_veren && <> · Karar: {x.karar_veren}</>}</div>
+      {x.gerekce && <div className="not">Gerekçe: {x.gerekce}</div>}
+      <div className="dugmeler"><button className="btn2 kucuk evet" onClick={() => bildir(x.kimlik)}>Uygulandı Olarak Bildir</button></div>
+    </div>)}
+  </>;
+}
+
 /** A33-2: onaylı talepler; kendi hesabına yetki engellidir. */
 export function ErisimVeRol() {
   const [l, setL] = useState<Uygulanacak[] | null>(null);
@@ -101,6 +122,7 @@ export function ErisimVeRol() {
           <div className="dugmeler"><button className="btn" disabled={t.kendi} onClick={() => void uygula(t.kimlik)}>Uygula ve Kullanıcıya Bildir</button></div>
         </div>
       ))}
+      <ErisimDaraltma />
     </>
   );
 }

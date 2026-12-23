@@ -70,6 +70,17 @@ describe('erişim incelemesi (YG-1044–1047, YG-1639, YG-1644)', () => {
     const btm = await o.gir('btm'); const U = `/api/guvenlik/hesap/${t}/askiya-al`; expect((await o.ist('POST', U, await o.gir('opm'), { gerekce: 'G' })).statusCode).toBe(404); expect((await o.ist('POST', U, btm, {})).statusCode).toBe(400); expect((await o.ist('POST', U, btm, { gerekce: 'Şüphe' })).statusCode).toBe(200); expect(await d(t)).toBe('Askıda');
     expect((await o.ist('POST', `/api/guvenlik/hesap/${c}/ac`, btm, { gerekce: 'G' })).statusCode).toBe(409);
   });
+  it('T-YG1644: Daralt kararı Bilgi İşlem Uzmanının listesine düşer; Uygulandı Olarak Bildir ile kapanır, kararı verene "Uygulandı" gider', async () => {
+    const k = (await o.sup.query(`SELECT kimlik FROM erisim_inceleme_kalemi ORDER BY kimlik LIMIT 1`)).rows[0].kimlik as string;
+    await o.sup.query(`UPDATE erisim_inceleme_kalemi SET karar = 'Daralt', gerekce = 'Yetki fazla', karar_ref = $2, karar_zamani = now(), uygulandi = false WHERE kimlik = $1`, [k, o.K.opm]);
+    const btm = await o.gir('btm');
+    expect((await o.ist('GET', '/api/erisim-inceleme/daraltma', await o.gir('opm'))).statusCode).toBe(404);
+    expect(((await o.ist('GET', '/api/erisim-inceleme/daraltma', btm)).json() as { kimlik: string }[]).map((x) => x.kimlik)).toContain(k);
+    expect((await o.ist('POST', `/api/erisim-inceleme/kalem/${k}/uygulandi`, btm, {})).statusCode).toBe(200);
+    expect(((await o.ist('GET', '/api/erisim-inceleme/daraltma', btm)).json() as { kimlik: string }[]).map((x) => x.kimlik)).not.toContain(k);
+    expect((await o.sup.query(`SELECT 1 FROM bildirim WHERE kullanici_ref = $1 AND olay_anahtari = $2`, [o.K.opm, `erisim-uygulandi:${k}`])).rowCount).toBe(1);
+    expect((await o.ist('POST', `/api/erisim-inceleme/kalem/${k}/uygulandi`, btm, {})).statusCode).toBe(409);
+  });
 });
 
 describe('etik bildirim (YG-585, YG-587, YG-1068)', () => {

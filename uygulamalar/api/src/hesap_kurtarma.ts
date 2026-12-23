@@ -21,12 +21,9 @@ export async function teyitMakami(db: Pool | PoolClient, kullanici: string, grup
     return r.rows[0] ? { rol: await onayMakami(db, r.rows[0].rol_ref), dis: false } : null;
   }
   if (grup === 'İş Birliği Firması' || grup === 'Tedarikçi' || grup.startsWith('Tesis Yetkilisi')) return { rol: await bul('Paydaş Yönetimi Uzmanı'), dis: true };
-  // YG-1699 (A52-S1): Müdür Yardımcısı yoksa teyit Müşteri ve Paydaş Gelişim Uzmanında.
-  if (grup === 'Kurumsal Müşteri' || grup.startsWith('Sigorta Şirketi') || grup.startsWith('Broker') || grup.startsWith('Acente')) {
-    const my = await bul('Müşteri ve Paydaş Gelişim Uzmanı');
-    const var_ = (await db.query(`SELECT 1 FROM rol_atamasi a JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE a.rol_ref = $1 AND a.atama_durumu = 'Aktif' AND h.hesap_durumu = 'Aktif' LIMIT 1`, [my])).rowCount;
-    return { rol: var_ ? my : await bul('Müşteri ve Paydaş Gelişim Uzmanı'), dis: true };
-  }
+  // YG-1699 (A52-S1), R01: kurumsal müşteri, sigorta şirketi, broker ve acentede teyit Müşteri ve Paydaş Gelişim Uzmanındadır (eski Müdür Yardımcısı / Müdür ayrımı tek role indi).
+  // Rol boşken ikiz görevli (Strateji ve Paydaş İlişkileri Direktörü), sahibi yokken vekili (Paydaş Yönetimi Uzmanı) rol sahibi sayılır (rolSahipleri, R01 §8).
+  if (grup === 'Kurumsal Müşteri' || grup.startsWith('Sigorta Şirketi') || grup.startsWith('Broker') || grup.startsWith('Acente')) return { rol: await bul('Müşteri ve Paydaş Gelişim Uzmanı'), dis: true };
   return null;
 }
 

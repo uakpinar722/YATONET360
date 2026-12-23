@@ -105,7 +105,7 @@ export const KART_HEDEFI: Record<string, [string, string | null, string]> = {
   "Entegrasyon İncelemesi": ["bt", "Entegrasyon Envanteri", "Envantere Git"],
   "Entegrasyon Uzlaştırma": ["bt", "Entegrasyon Karantinası", "Karantinaya Git"],
   "Entegrasyon Üretime Açma Onayı": ["bt", "Entegrasyonlar", "Entegrasyona Git"],
-  "Erişim Daraltma": ["erisimrol", null, "Erişim ve Role Git"],
+  "Erişim Daraltma": ["erisimrol", "Uygulanacak Erişim Daraltmaları", "Daraltmaya Git"],
   "Erişim Envanteri İncelemesi": ["bt", "Erişim Envanteri", "Envantere Git"],
   "Erişim İnceleme Paketi": ["idari", "Erişim İncelemesi", "İncelemeye Git"],
   "Erişim İncelemesi": ["idari", "Erişim İncelemesi", "İncelemeye Git"],

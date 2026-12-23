@@ -57,7 +57,7 @@ export function tedarikDagitimYollari(s: FastifyInstance, b: Baglam) {
        WHERE ($1 = '' OR k.uretici_parca_no ILIKE $4) AND ($2 = '' OR k.urun_tanimi ILIKE $5) AND ($3 = '' OR m.lot_no ILIKE $6)
        ORDER BY m.olusturma_zamani DESC LIMIT 200`, [parca, urun, lot, kacis(parca), kacis(urun), kacis(lot)])).rows;
   });
-  // YG-1594: kabul edilmiş üründe şüphe (sahte, hasarlı, geri çağrılmış olabilir) dosyaya erişimi olan LGM personelince gerekçeyle bildirilir; Tedarik Uzmanına Kritik kart açılır.
+  // YG-1594: kabul edilmiş üründe şüphe (sahte, hasarlı, geri çağrılmış olabilir) dosyaya erişimi olan LGM personelince gerekçeyle bildirilir; Teknik ve Operasyon Direktörüne Kritik kart açılır (R01: TYM ve TMY aynı rol).
   s.post('/malzeme-giris/:id/supheli', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const gerekce = String(((i.body ?? {}) as { gerekce?: string }).gerekce ?? '').trim();
     if (!UUID.test(id) || o.grup !== 'LGM İç Rolü') return yok(y);

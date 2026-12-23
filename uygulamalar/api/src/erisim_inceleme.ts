@@ -31,7 +31,7 @@ async function incelemeAc(db: Db, baslik: string, makam: string, kapsam: string,
 /** YG-1046, YG-1639: ayrıcalıklı hesaplar 3 ayda bir, diğerleri 6 ayda bir; birim müdürleri kendi birimini inceler. */
 export async function erisimIncelemeAc(db: Pool, simdi = new Date()): Promise<void> {
   const y = istanbulYil(simdi); const c = Math.floor(istanbulAy(simdi) / 3) + 1; const btm = await rolId(db, BTM);
-  // YG-1645 (A34): Müdür Yardımcısı görevdeyse paketi o hazırlar ve Ticari İşler Direktörü onayına gönderir; yoksa Müdür doğrudan karar verir.
+  // YG-1645 (A34), R01: ayrıcalıklı hesap paketini Bilgi İşlem Uzmanı hazırlar ve Ticari İşler Direktörü onayına gönderir; rolde kimse yoksa inceleme paketsiz açılır.
   const bimy = await rolId(db, BIMY); const paket = (await rolSahipleri(db, bimy)).length > 0;
   if (await birKez(db, 'erisim_inceleme_ayricalikli', `${y}-Q${c}`)) await incelemeAc(db, paket ? 'Üç Aylık Ayrıcalıklı Hesap Erişim İnceleme Paketi' : 'Ayrıcalıklı Hesap İncelemesi', paket ? bimy : btm, 'Ayrıcalıklı', `${y}-Q${c}`, `${KALEM} AND r.ayricalikli_rol`, [], simdi, paket);
   // YG-1044: ortak envanter (API anahtarları, veritabanı hesapları, dış portal ve acil erişim) üç ayda bir Bilgi İşlem Uzmanınca incelenir.
@@ -101,13 +101,13 @@ async function kapanisKontrol(c: Db, inceleme: string) {
   await kartKapat(c, KART, inceleme);
 }
 
-/** YG-1645: paket onaylanınca öneriler karar olarak uygulanır; iade veya retle paket Müdür Yardımcısına döner. */
+/** YG-1645: paket onaylanınca öneriler karar olarak uygulanır; iade veya retle paket Bilgi İşlem Uzmanına döner. */
 kapanisKaydet(PAKET, async (c, k, karar, yapan) => {
   if (!['Onayla', 'Reddet', 'Gerekçeyle İade Et'].includes(karar)) return;
   const e = (await c.query(`SELECT kimlik, donem, rol_ref FROM erisim_inceleme WHERE kimlik = $1::uuid AND durum = 'Onayda'`, [k.nesne_kimligi])).rows[0]; if (!e) return;
   if (karar !== 'Onayla') {
     await c.query(`UPDATE erisim_inceleme SET durum = 'Açık' WHERE kimlik = $1`, [e.kimlik]);
-    await kartAc(c, { tur: KART, kategori: 'gorev', baslik: `${e.donem} · ${PAKET} · İade Edildi`, ozet: 'Bilgi İşlem Uzmanı paketi geri gönderdi; önerileri gözden geçirip yeniden gönderiniz.', sahipRol: e.rol_ref, nesneTuru: 'Erişim İncelemesi', nesneKimligi: e.kimlik });
+    await kartAc(c, { tur: KART, kategori: 'gorev', baslik: `${e.donem} · ${PAKET} · İade Edildi`, ozet: 'Ticari İşler Direktörü paketi geri gönderdi; önerileri gözden geçirip yeniden gönderiniz.', sahipRol: e.rol_ref, nesneTuru: 'Erişim İncelemesi', nesneKimligi: e.kimlik });
     return;
   }
   for (const x of (await c.query(`SELECT * FROM erisim_inceleme_kalemi WHERE inceleme_ref = $1 AND karar IS NULL`, [e.kimlik])).rows) {
@@ -181,7 +181,7 @@ export function erisimIncelemeYollari(s: FastifyInstance, b: Baglam) {
     if (!k || !(await rolSahipleri(b.db, k.makam)).includes(o.kullanici)) return yok(y);
     if (k.kullanici_ref === o.kullanici) return y.code(403).send({ hata: 'Kendi erişiminizle ilgili kararın başka bir yetkili tarafından verilmesini rica ederiz.' });
     if (!KARARLAR.includes(g.karar ?? '') || (g.karar !== 'Koru' && !g.gerekce?.trim()) || (g.karar === 'Süre Uzat' && !/^\d{4}-\d{2}-\d{2}$/.test(g.yeniBitis ?? ''))) return y.code(400).send({ hata: 'Karar geçersizdir; Koru dışında gerekçe, süre uzatmada yeni bitiş zorunludur.' });
-    // YG-1645: pakette Müdür Yardımcısı öneri yazar; karar Ticari İşler Direktörü onayıyla uygulanır.
+    // YG-1645, R01: pakette Bilgi İşlem Uzmanı öneri yazar; öneriler Ticari İşler Direktörünün paket onayıyla karar olarak uygulanır.
     if (k.paket) {
       await b.db.query(`UPDATE erisim_inceleme_kalemi SET oneri = $2, oneri_gerekce = $3, oneri_bitis = $4 WHERE kimlik = $1`, [id, g.karar, g.gerekce?.trim() || null, g.karar === 'Süre Uzat' ? g.yeniBitis : null]);
       return { oneri: true };
@@ -222,6 +222,12 @@ export function erisimIncelemeYollari(s: FastifyInstance, b: Baglam) {
     return { durum: 'Onayda', makam: BTD }; // R01: paket onayı (eski Bilgi İşlem Müdürü) Ticari İşler Direktöründe
   });
   // YG-1644: daraltma Bilgi İşlem Uzmanınca uygulanır, kararı verene "Uygulandı" gider.
+  // YG-1644: uygulanmayı bekleyen daraltma kararları (Erişim Daraltma kartları); Bilgi İşlem Uzmanı "Uygulandı Olarak Bildir" ile kapatır.
+  s.get('/erisim-inceleme/daraltma', oturumlu, async (i, y) => {
+    if (!(await yetkiliMi(i.oturum!.kullanici, ['Bilgi İşlem Uzmanı']))) return yok(y);
+    return (await b.db.query(`SELECT k.kimlik, e.donem, h.ad_soyad kullanici, r.rol_adi rol, k.gerekce, v.ad_soyad karar_veren, k.karar_zamani FROM erisim_inceleme_kalemi k JOIN erisim_inceleme e ON e.kimlik = k.inceleme_ref
+        JOIN kullanici_hesabi h ON h.kimlik = k.kullanici_ref JOIN rol r ON r.kimlik = k.rol_ref LEFT JOIN kullanici_hesabi v ON v.kimlik = k.karar_ref WHERE k.karar = 'Daralt' AND NOT k.uygulandi ORDER BY k.karar_zamani LIMIT 200`)).rows;
+  });
   s.post('/erisim-inceleme/kalem/:id/uygulandi', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!UUID.test(id) || !(await yetkiliMi(o.kullanici, ['Bilgi İşlem Uzmanı']))) return yok(y);

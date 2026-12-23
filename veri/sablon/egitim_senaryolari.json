@@ -32160,7 +32160,7 @@
       "metin": "Görevi okunmadan kapatırım."
      },
      {
-      "metin": "Seviyeye göre açılan ve çözülen talepleri, yanıt ve çözüm süresi uyumunu ve tekrarları değerlendirip Ticari İşler Direktörüne sunarım.",
+      "metin": "Seviyeye göre açılan ve çözülen talepleri, yanıt ve çözüm süresi uyumunu ve sorun sürüyor sayısını değerlendirip \"İncelendi Olarak Kaydet\" ile kapatırım.",
       "dogru": true
      },
      {
@@ -32170,8 +32170,8 @@
       "metin": "Süre aşımı olan talepleri istatistikten çıkarırım."
      }
     ],
-    "aciklama": "Bilgi İşlem Uzmanı destek talep istatistiklerini (seviye, süre, tekrar) aylık raporlar; önceki ayın istatistiği sistemce hesaplanır, Bilgi İşlem Uzmanı değerlendirip Ticari İşler Direktörüne sunar.",
-    "kaynak": "Bilgi İşlem Uzmanı görev tanımı, Aylık; YG-2556"
+    "aciklama": "Önceki ayın destek istatistiği sistemce hesaplanır ve Bilgi İşlem Uzmanına \"Aylık Destek İstatistiği\" görevi olarak açılır; Bilgi İşlem Uzmanı değerlendirip \"İncelendi Olarak Kaydet\" ile kapatır. Aylık rapor onay sayılmaz.",
+    "kaynak": "Bilgi İşlem Uzmanı görev tanımı, Aylık; YG-2556; YG-1662"
    }
   ]
  },
@@ -39887,7 +39887,7 @@
  {
   "kod": "EGT-KL-22",
   "ad": "Geciken Kontrol Noktası ve Kalite Uzmanı Ataması",
-  "ozet": "Bekletme ve tanıklık noktalarına kontrolör atanmasını izler, gecikmeyi eskale eder ve Kalite Uzmanı vekâletinde atama kurallarını uygular.",
+  "ozet": "Kalite Uzmanı Ata görevinin süresini izler, bekletme noktasında yazılı serbest bırakmayı korur, yokluktaki Kalite Uzmanına atama yapmaz ve geciken kontrol kaydında kontrolörden düzeltme ister.",
   "sira": 427,
   "sure_dk": 10,
   "dosya": {
@@ -39897,8 +39897,8 @@
   },
   "adimlar": [
    {
-    "rol": "Kalite Uzmanı",
-    "durum": "EGT-3205'te pervane şaftı montajındaki bekletme noktası talebine 26 saattir Kalite Uzmanı atanmamış; dosya Normal öncelikli.",
+    "rol": "Hukuk, Risk ve Uyum Direktörü",
+    "durum": "EGT-3205'te pervane şaftı montajı için B sınıfı kalite planı onaylandı; dosyada Kalite Uzmanı yok. \"Kalite Uzmanı Ata\" göreviniz 20 saattir açık; dosya Normal öncelikli.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -39906,18 +39906,18 @@
       "metin": "Firmaya bekletme noktasını beklemeden devam etmesini söylerim."
      },
      {
-      "metin": "Kontrolü kendim yapıp noktayı serbest bırakırım."
+      "metin": "Atamayı Kalite Uzmanlarının kendi aralarında yapmasını beklerim."
      },
      {
-      "metin": "Geciken kontrol noktasını \"Kalite Uzmanına İlet\" ile eskale ederim.",
+      "metin": "Görevden dosyaya görevde olan ve bu işte uygulayıcı olmayan bir Kalite Uzmanı atarım; atama yapılınca görev kendiliğinden kapanır.",
       "dogru": true
      },
      {
       "metin": "Gecikmeyi aylık rapora bırakırım."
      }
     ],
-    "aciklama": "Kalite Uzmanı bekletme ve tanıklık noktası taleplerine Kalite Uzmanı atanmasını izler, geciken kontrol noktalarını eskale eder; Kalite Uzmanı ataması kontrol noktası talebinden itibaren 24 saat içinde hedeflenir.",
-    "kaynak": "Kalite Uzmanı görev tanımı, Günlük; YG-1689; Kalite Uzmanı görev tanımı, Karne göstergeleri"
+    "aciklama": "Kabul sınıflı kalite planı onaylandığında dosyada Kalite Uzmanı yoksa \"Kalite Uzmanı Ata\" görevi Hukuk, Risk ve Uyum Direktörüne açılır; son zaman 24 saat, Kritik dosyada 8 saattir ve sayaç Süre Uyarılarında görünür. Dosyaya Kalite Uzmanı atanınca görev kapanır.",
+    "kaynak": "YG-1687; YG-2549; K9C-K1 (CEO 23.12.2026)"
    },
    {
     "rol": "Kalite Uzmanı",
@@ -39943,18 +39943,18 @@
     "kaynak": "YG-383; YG-386"
    },
    {
-    "rol": "Kalite Uzmanı",
-    "durum": "Kalite Uzmanı izinli ve vekâleti size geçti. Atama listesinde uygun görünen bir Kalite Uzmanının da onaylı izni var.",
+    "rol": "Hukuk, Risk ve Uyum Direktörü",
+    "durum": "Başka bir dosyada Kalite Uzmanı atayacaksınız. Listede uygun görünen Kalite Uzmanının onaylı izni bugün başladı.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Görevde olan, bu işte uygulayıcı olmayan ve çıkar ilişkisi bulunmayan bir Kalite Uzmanını \"Vekâleten\" atarım.",
+      "metin": "Görevde olan, bu işte uygulayıcı olmayan ve çıkar ilişkisi bulunmayan başka bir Kalite Uzmanını atarım.",
       "dogru": true
      },
      {
       "metin": "İzinli Kalite Uzmanını dönüşünde yapması için atarım.",
-      "durdurur": "Onaylı izin süresince sistem kişiye yeni atamayı engeller; sistem işlemi durdurdu."
+      "durdurur": "Seçilen kişi izinli olduğundan yeni dosya rolü verilemez; sistem işlemi durdurdu."
      },
      {
       "metin": "Atamayı Kalite Uzmanı dönene kadar ertelerim."
@@ -39963,31 +39963,31 @@
       "metin": "Kontrolü Teknik Uzmana yaptırırım."
      }
     ],
-    "aciklama": "Kalite Uzmanı vekâletinde Kalite Uzmanı ataması ve ilk kademe işleri Kalite Uzmanına düşer; atamada bağımsızlık ve çıkar çatışması kontrolü yapılır; onaylı izin süresince sistem kişiye yeni atamayı engeller.",
-    "kaynak": "YG-1689; YG-951; Kalite Uzmanı görev tanımı, Sürekli"
+    "aciklama": "İzinli, raporlu veya ayrılmakta olan kişiye yeni dosya rolü verilmez; sistem \"vekilini veya başka birini seçiniz\" uyarısıyla atamayı durdurur. Kalite Uzmanı atamasında bağımsızlık ve çıkar çatışması kontrolü yapılır.",
+    "kaynak": "YG-1479; YG-951; YG-1687"
    },
    {
-    "rol": "Kalite Uzmanı",
-    "durum": "Kritik öncelikli başka bir dosyada kontrolör atama görevi 9 saattir açık.",
+    "rol": "Hukuk, Risk ve Uyum Direktörü",
+    "durum": "Pazartesi açılan \"Eksik Kontrol Kayıtları\" görevinizde, planlanan zamanından 24 saati geçmiş ve sonucu ile kanıtı girilmemiş bir tanıklık noktası var.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Normal dosyalardaki 24 saatlik süreyi esas alırım."
+      "metin": "Kaydı kendim tamamlarım."
      },
      {
-      "metin": "Görevi ertesi güne bırakırım."
+      "metin": "Kontrol noktasını serbest bırakırım."
      },
      {
-      "metin": "Atamayı Operasyon Müdürüne devrederim."
+      "metin": "Gecikmeyi aylık rapora bırakırım."
      },
      {
-      "metin": "Kritik dosyada 8 saatlik atama süresinin aşıldığını görür, hemen bağımsız bir kontrolör atar ve gecikmeyi \"Kalite Uzmanına İlet\" ile bildiririm.",
+      "metin": "Kayıtta \"Düzeltme İste\" derim; dosyanın Kalite Uzmanına kayıt düzeltme görevi açılır.",
       "dogru": true
      }
     ],
-    "aciklama": "\"Kalite Uzmanı Ata\" görevinin son zamanı 24 saat, Kritik dosyada 8 saattir ve Kritik önceliklidir; geciken kontrol noktası Kalite Uzmanına iletilir.",
-    "kaynak": "YG-2549; YG-1689"
+    "aciklama": "Planlanan zamanından 24 saat geçmiş, sonucu ve kanıtı girilmemiş kontrol noktaları her pazartesi Hukuk, Risk ve Uyum Direktörünün \"Eksik Kontrol Kayıtları\" görevine düşer. \"Düzeltme İste\" ile dosyanın Kalite Uzmanına \"Kontrol Kaydı Düzeltme\" görevi açılır ve bildirim gider; dosyada Kalite Uzmanı yoksa önce atama yapılır.",
+    "kaynak": "YG-1687"
    }
   ]
  },

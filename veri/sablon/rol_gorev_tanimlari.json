@@ -2632,7 +2632,7 @@
 },
 {
 "t": "m",
-"m": "Destek hizmet seviyesi, destek talep istatistikleri (seviye, süre, tekrar) ve platform olayları raporunu Ticari İşler Direktörüne sunar."
+"m": "Önceki ayın destek istatistiği (seviyeye göre açılan ve çözülen talepler, yanıt ve çözüm süresi uyumu, ortalama çözüm süresi, sorun sürüyor sayısı) sistemce hesaplanıp “Aylık Destek İstatistiği” görevi olarak açılır; değerlendirip “İncelendi Olarak Kaydet” ile kapatır."
 },
 {
 "t": "m",

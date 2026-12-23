@@ -55,7 +55,7 @@ export function eskalasyonTuru(t: { guvenlik: boolean; kritik_surec: boolean; hi
 }
 
 /** YG-1410: yanıt ve çözüm süresi aşılınca BT yönetimi bir kez uyarılır. */
-/** YG-1641: ay başında önceki ayın destek istatistiği (seviyeye göre açılan, kapanan, yanıt ve çözüm süresi uyumu, ortalama çözüm süresi) Destek Sorumlusuna görev olarak; bir kez. */
+/** YG-1641, YG-2556: ay başında önceki ayın destek istatistiği (seviyeye göre açılan, kapanan, yanıt ve çözüm süresi uyumu, ortalama çözüm süresi) Bilgi İşlem Uzmanına görev olarak, bir kez; "İncelendi Olarak Kaydet" ile kapanır (YG-1662). */
 export async function destekAylikIstatistik(db: Pool, simdi = new Date()): Promise<boolean> {
   const ist = new Date(simdi.getTime() + 3 * 3_600_000); const bas = new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth() - 1, 1)); const bit = new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), 1));
   const donem = bas.toISOString().slice(0, 7);
@@ -194,7 +194,7 @@ export function destekYollari(s: FastifyInstance, b: Baglam) {
   });
 
   // YG-1412: çözüm kaydı dört unsurla; kullanıcı doğrulamadan kayıt kapanmaz, sessizlik memnuniyet sayılmaz.
-  // YG-1645: Destek Sorumlusu çözemediği talebi gerekçeyle Bilgi İşlem Uzmanına gönderir (yoksa Bilgi İşlem Uzmanına).
+  // YG-1645, R01: Bilgi İşlem Uzmanı çözemediği talebi gerekçeyle Ticari İşler Direktörüne gönderir (Destek Eskalasyonu kartı).
   s.post('/destek/:id/ust-kademe', oturumlu, async (i, y) => {
     const o = i.oturum!; const a = await talep((i.params as { id: string }).id, o.kullanici); const gerekce = String(((i.body ?? {}) as { gerekce?: string }).gerekce ?? '').trim();
     if (!a || a.yetki !== 'cozen' || !(await btMi(o.kullanici))) return yok(y);
