@@ -9,7 +9,7 @@ import { dilKod, ihbarAlindiGonder, ihbarKaydet, rolId, yatTarafinaYaz } from '.
 import { kartAc } from './is_motoru.js';
 import { cerezYaz, kimlikNormalle, tamOturumGerekli, type Baglam } from './kimlik.js';
 import { ozet, rastgeleBelirtec } from './kripto.js';
-import { rolSahipleri } from './makam.js';
+import { rolBirSahibi } from './makam.js';
 import { onayFormKaydet, onaySonucKaydet, onayTalebiAc } from './onay.js';
 import { tarafNo, UUID } from './yat.js';
 import { onayEngeli, talepEngeli } from './kurumsal.js';
@@ -389,7 +389,8 @@ export function portalYollari(s: FastifyInstance, b: Baglam) {
       const yat = (await c.query(`SELECT kimlik FROM yat WHERE yat_sahibi_ref = $1 AND lower(yat_adi) = lower($2) LIMIT 1`, [sahip.kimlik, g.yatAdi.trim()])).rows[0];
       // YG-1553: mesai içinde Operasyon Müdürü kuyruğu; mesai dışında nöbetçi Dosya Sorumlusu (nöbetçi yoksa Operasyon Müdürü).
       const mesai = (await import('./bildirim.js')).mesaiIcinde(new Date());
-      const ilk = (!mesai ? await (await import('./acil.js')).nobetci(c, 'Dosya Sorumlusu') : null) ?? (await rolSahipleri(c, await rolId(c, 'Operasyon Müdürü')))[0] ?? o.kullanici;
+      // DNT-20e: kart tek kişiye belirli sırayla düşer (Asıl sahip, vekil, ikiz görev sahibi, en erken atama); önizleme hesabı seçilmez (DNT-20a).
+      const ilk = (!mesai ? await (await import('./acil.js')).nobetci(c, 'Dosya Sorumlusu') : null) ?? (await rolBirSahibi(c, await rolId(c, 'Operasyon Müdürü'))) ?? o.kullanici;
       const r = await ihbarKaydet(c, {
         kanal: 'Portal', sahibiAdi: h.ad_soyad, sahibiTuru: 'Yat Sahibi', telefon: h.cep_telefonu ?? undefined, eposta: h.e_posta ?? undefined, konum: g.konum, yatDurumu: 'Beyan edilmedi', ihtiyac: `${g.ozet.trim()}${g.tur === 'Talep' ? ' · Bildirim Türü: Bakım veya Diğer Talep' : g.tur === 'Hasar' ? ' · Bildirim Türü: Hasar' : ''}${g.sigorta?.trim() ? ` · Sigorta Durumu: ${g.sigorta.trim().slice(0, 40)}` : ''}`, // EKS-4: tek formda seçilen tür açılışta görünür // DNT-135: yurt dışı sigorta veya sigortasız beyanı kaybolmaz; açılışta görünür
         yat: yat ? { yatId: yat.kimlik } : { adi: g.yatAdi, markaDiger: '', modelDiger: '' }, sigortaci: g.sigorta === 'Türkiye\'de Sigortalı' ? g.sigortaci : undefined, hasarNo: g.hasarNo, dil: h.tercih_dili, oncelik: 'Normal', cevaplar: {},

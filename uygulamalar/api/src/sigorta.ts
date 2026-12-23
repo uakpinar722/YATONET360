@@ -8,7 +8,7 @@ import { kartAc } from './is_motoru.js';
 import { statuYaz } from './dosya.js';
 import { ihbarAlindiGonder, ihbarKaydet, rolId } from './ihbar.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
-import { rolSahipleri } from './makam.js';
+import { rolBirSahibi } from './makam.js';
 import { metinGetir } from './metin.js';
 import { musteriDurumu } from './portal.js';
 import { UUID } from './yat.js';
@@ -237,7 +237,7 @@ export function sigortaYollari(s: FastifyInstance, b: Baglam) {
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
-      const ilk = (await rolSahipleri(c, await rolId(c, 'Operasyon Müdürü')))[0] ?? o.kullanici;
+      const ilk = (await rolBirSahibi(c, await rolId(c, 'Operasyon Müdürü'))) ?? o.kullanici; // DNT-20e: belirli sıra (Asıl, vekil, ikiz görev, en erken atama)
       const h = (await c.query(`SELECT ad_soyad, cep_telefonu, e_posta FROM kullanici_hesabi WHERE kimlik = $1`, [o.kullanici])).rows[0];
       const r = await ihbarKaydet(c, { kanal: 'Portal', sahibiAdi: h.ad_soyad, sahibiTuru: 'Sigorta Şirketi', yetkiDurumu: 'Doğrulandı', telefon: h.cep_telefonu ?? undefined, eposta: h.e_posta ?? undefined, konum: g.konum, yatDurumu: 'Sigorta bildirimi', ihtiyac: [g.ozet.trim(), g.hizmet?.trim() && `İstenen hizmet: ${g.hizmet.trim()}`, g.yetkili?.trim() && `Dosya yetkilisi: ${g.yetkili.trim()}`].filter(Boolean).join(' · '), yat: { adi: g.yatAdi, markaDiger: '', modelDiger: '' }, sigortaci: sir, policeNo: g.policeNo, hasarNo: g.hasarNo.trim(), yatSahibi: g.sahipAd ? { ad: g.sahipAd, telefon: g.sahipTel } : undefined, cevaplar: {} }, o.kullanici, { ilkSorumlu: ilk });
       if ('hata' in r) { await c.query('ROLLBACK'); return y.code(400).send({ hata: r.hata }); }
