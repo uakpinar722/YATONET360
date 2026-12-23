@@ -8,7 +8,7 @@ import { UUID } from './yat.js';
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
+import { ETKIN_ROL_ATAMASI, onizlemeDegil } from './etkin_rol.js';
 
 /** CEO 15.12.2026: rapor kaynaklarında teknik tablo adı yerine veri sözlüğündeki varlık adı (veri/sozluk_sema_eslemesi.tsv). */
 let TABLO_ADLARI: Record<string, string> | null = null;
@@ -81,7 +81,7 @@ export function raporKataloguYollari(s: FastifyInstance, b: Baglam) {
       dagitim: (await b.db.query(`SELECT d.kimlik, d.kod, h.ad_soyad, d.amac, d.bitis::text, d.durum, d.cikis_nedeni FROM rapor_dagitim d JOIN kullanici_hesabi h ON h.kimlik = d.kullanici_ref ORDER BY d.durum, d.kod`)).rows,
       yayinlar: (await b.db.query(`SELECT y.kimlik, y.kod, y.surum, y.donem, y.durum, y.gerekce, y.etkilenen_kararlar, y.zaman, (SELECT x.donem || ' / ' || x.zaman::date FROM rapor_yayini x WHERE x.kimlik = y.dogru_yayin_ref) dogru FROM rapor_yayini y ORDER BY y.zaman DESC LIMIT 100`)).rows,
       hedefGecmisi: (await b.db.query(`SELECT g.kod, g.hedef, g.uyari_esigi, g.kritik_esik, g.gerekce, h.ad_soyad, g.zaman FROM gosterge_hedefi_gecmisi g LEFT JOIN kullanici_hesabi h ON h.kimlik = g.guncelleyen_ref ORDER BY g.zaman DESC LIMIT 100`)).rows,
-      kisiler: (await b.db.query(`SELECT DISTINCT h.kimlik, h.ad_soyad FROM kullanici_hesabi h JOIN rol_atamasi a ON a.kullanici_ref = h.kimlik AND a.atama_durumu = 'Aktif' WHERE h.kullanici_grubu = 'LGM İç Rolü' AND h.hesap_durumu = 'Aktif' ORDER BY h.ad_soyad`)).rows,
+      kisiler: (await b.db.query(`SELECT DISTINCT h.kimlik, h.ad_soyad FROM kullanici_hesabi h JOIN rol_atamasi a ON a.kullanici_ref = h.kimlik AND a.atama_durumu = 'Aktif' AND ${onizlemeDegil('a.kullanici_ref')} WHERE h.kullanici_grubu = 'LGM İç Rolü' AND h.hesap_durumu = 'Aktif' ORDER BY h.ad_soyad`)).rows,
     };
   });
 

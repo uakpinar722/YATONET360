@@ -3,6 +3,7 @@ import type { Pool, PoolClient } from 'pg';
 import { bildir } from './bildirim.js';
 import { onayMakami, rolSahipleri } from './makam.js';
 import { belgeGuncelle } from './belge_arayuz.js';
+import { onizlemeDegil } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 
@@ -15,7 +16,7 @@ export async function hesapKapanisDevri(db: Db, kullanici: string): Promise<numb
   const h = (await db.query(`SELECT kullanici_grubu FROM kullanici_hesabi WHERE kimlik = $1`, [kullanici])).rows[0];
   if (!h) return 0;
   const roller = (await db.query(`SELECT rol_ref FROM rol_atamasi WHERE kullanici_ref = $1 AND atama_durumu = 'Aktif'`, [kullanici])).rows.map((r) => r.rol_ref as string);
-  const opm = (await db.query(`SELECT a.kullanici_ref FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE r.rol_adi = 'Operasyon Müdürü' AND a.atama_durumu = 'Aktif' AND a.kullanici_ref <> $1 LIMIT 1`, [kullanici])).rows[0]?.kullanici_ref ?? null;
+  const opm = (await db.query(`SELECT a.kullanici_ref FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE r.rol_adi = 'Operasyon Müdürü' AND a.atama_durumu = 'Aktif' AND ${onizlemeDegil('a.kullanici_ref')} AND a.kullanici_ref <> $1 LIMIT 1`, [kullanici])).rows[0]?.kullanici_ref ?? null;
   let amir: string | null = null;
   for (const r of roller) { amir = (await rolSahipleri(db, await onayMakami(db, r))).find((x) => x !== kullanici) ?? null; if (amir) break; }
   const varsayilan = h.kullanici_grubu === 'LGM İç Rolü' ? amir ?? opm : opm;
@@ -32,7 +33,7 @@ export async function hesapKapanisDevri(db: Db, kullanici: string): Promise<numb
   }
   // 2) Makamı yalnız bu kişide olan bekleyen onaylar: makamın üst makamı bilgilendirilir ve karar vermesi istenir (onay zinciri kendiliğinden değiştirilmez).
   for (const k of (await db.query(`SELECT k.kimlik, k.baslik, k.zincir[k.kademe + 1] makam FROM is_karti k WHERE k.durum = 'Bekliyor' AND k.kategori = 'onay' AND k.zincir[k.kademe + 1] = ANY($1::text[])
-      AND NOT EXISTS (SELECT 1 FROM rol_atamasi a WHERE a.rol_ref = k.zincir[k.kademe + 1] AND a.atama_durumu = 'Aktif' AND a.kullanici_ref <> $2)`, [roller, kullanici])).rows) {
+      AND NOT EXISTS (SELECT 1 FROM rol_atamasi a WHERE a.rol_ref = k.zincir[k.kademe + 1] AND a.atama_durumu = 'Aktif' AND ${onizlemeDegil('a.kullanici_ref')} AND a.kullanici_ref <> $2)`, [roller, kullanici])).rows) {
     const ust = (await rolSahipleri(db, await onayMakami(db, k.makam))).filter((x) => x !== kullanici);
     await bildir(db, { olay: `makam-bos:${k.kimlik}:${kullanici}`, kullanicilar: ust, baslik: `Makamı Boşalan Onay: ${k.baslik}`, ozet: 'Onay makamındaki tek kişinin hesabı kapandı. Vekil atayınız veya kararı üst makam olarak veriniz.', oncelik: 'Yüksek', eposta: true });
     await yaz('Onay', k.kimlik, ust[0] ?? null, `${k.baslik}: makam boşaldı, üst makam bilgilendirildi`); n++;

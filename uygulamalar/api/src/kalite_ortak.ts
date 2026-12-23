@@ -9,7 +9,7 @@ import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri, zinciriDuzelt } from './makam.js';
 import { UUID } from './yat.js';
-import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
+import { ETKIN_ROL_ATAMASI, onizlemeDegil } from './etkin_rol.js';
 
 /**
  * EKS-8 (CEO 19.12.2026, KLT-1): ortak karar. A sınıfı serbest bırakma ile Kritik ve Emniyet işaretli uygunsuzluk kararı Teknik Müdür ile
@@ -140,7 +140,7 @@ export async function direktorMakamiDevri(c: Db, nesne: string, aktor?: string |
  */
 export async function direktorYok(db: Db): Promise<boolean> {
   return !(await db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref
-    WHERE r.rol_adi = $1 AND a.atama_durumu = 'Aktif' AND a.baslangic_tarihi <= current_date AND (a.bitis_tarihi IS NULL OR a.bitis_tarihi >= current_date) AND h.hesap_durumu = 'Aktif'
+    WHERE r.rol_adi = $1 AND a.atama_durumu = 'Aktif' AND ${onizlemeDegil('a.kullanici_ref')} AND a.baslangic_tarihi <= current_date AND (a.bitis_tarihi IS NULL OR a.bitis_tarihi >= current_date) AND h.hesap_durumu = 'Aktif'
       AND NOT EXISTS (SELECT 1 FROM vekalet v WHERE v.asil_ref = a.kullanici_ref AND v.durum = 'Aktif' AND v.baslangic_tarihi <= current_date AND v.bitis_tarihi >= current_date) LIMIT 1`, [HRU])).rowCount;
 }
 /** Kişi Direktör makamında karar verebilir mi: Direktör rolü (asıl) veya Direktör yokken Genel Müdür Yardımcısı (vekâleten). */

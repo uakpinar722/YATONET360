@@ -10,7 +10,7 @@ import { tutar } from './metin.js';
 import { toplantiKatilimciKayitEkle, toplantiKayitEkle } from './toplanti_arayuz.js';
 import { R2 } from './para.js';
 import { istanbulYil, istanbulAy } from './yat.js';
-import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
+import { ETKIN_ROL_ATAMASI, onizlemeDegil } from './etkin_rol.js';
 
 /**
  * CEO 06.11.2026: her yıl Kasım başında içinde bulunulan yılın bilanço çalışması ile gelecek yılın bütçe çalışması başlar;
@@ -67,7 +67,7 @@ export async function asamaTarihi(db: Pool, yil: number, a: Asama, simdi = new D
 const gunOnce = (d: Date, n: number) => new Date(d.getTime() - n * 86_400_000);
 
 async function rolKisileri(db: Pool, roller: string[], direktorler: boolean): Promise<string[]> {
-  return (await db.query(`SELECT DISTINCT a.kullanici_ref k FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE a.atama_durumu = 'Aktif' AND h.hesap_durumu = 'Aktif' AND (r.rol_adi = ANY($1) OR ($2 AND r.kademe = 'Direktör'))`, [roller, direktorler])).rows.map((r) => r.k as string);
+  return (await db.query(`SELECT DISTINCT a.kullanici_ref k FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE a.atama_durumu = 'Aktif' AND ${onizlemeDegil('a.kullanici_ref')} AND h.hesap_durumu = 'Aktif' AND (r.rol_adi = ANY($1) OR ($2 AND r.kademe = 'Direktör'))`, [roller, direktorler])).rows.map((r) => r.k as string);
 }
 
 /** Zamanlayıcı: Kasımın ilk gününden itibaren bir kez dönemi açar; Aralıkta takvim eksikse CEO'ya yükseltir. */

@@ -3,7 +3,7 @@ import type { Pool } from 'pg';
 import { KAPASITE, kapasiteYuku } from './dosya.js';
 import { firmaAdiGorur } from './is_gorunumu.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
-import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
+import { ETKIN_ROL_ATAMASI, onizlemeDegil } from './etkin_rol.js';
 
 const GORUR = ['CEO', 'Genel Müdür Yardımcısı', 'Teknik ve Operasyon Direktörü', 'Operasyon Müdürü', 'Teknik Müdür', 'Paydaş Yönetimi Uzmanı', 'Strateji ve Paydaş İlişkileri Direktörü'];
 const UFUK = 14; // gün
@@ -17,7 +17,7 @@ const AKTIF = ['Açılış Kontrolünde', 'Aktif', 'Kontrollü Askıda'];
 export async function kapasiteAnalizi(db: Pool, adGorur: boolean) {
   const personel = [];
   for (const rol of Object.keys(KAPASITE)) {
-    for (const p of (await db.query(`SELECT DISTINCT h.kimlik, h.ad_soyad FROM kullanici_hesabi h JOIN rol_atamasi a ON a.kullanici_ref = h.kimlik AND a.atama_durumu = 'Aktif' JOIN rol r ON r.kimlik = a.rol_ref WHERE r.rol_adi = $1 AND h.hesap_durumu = 'Aktif' ORDER BY h.ad_soyad`, [rol])).rows) {
+    for (const p of (await db.query(`SELECT DISTINCT h.kimlik, h.ad_soyad FROM kullanici_hesabi h JOIN rol_atamasi a ON a.kullanici_ref = h.kimlik AND a.atama_durumu = 'Aktif' AND ${onizlemeDegil('a.kullanici_ref')} JOIN rol r ON r.kimlik = a.rol_ref WHERE r.rol_adi = $1 AND h.hesap_durumu = 'Aktif' ORDER BY h.ad_soyad`, [rol])).rows) {
       const yuk = await kapasiteYuku(db, p.kimlik, rol); const esik = KAPASITE[rol]!;
       const x = (await db.query(`SELECT
           (SELECT count(DISTINCT d.kimlik)::int FROM dosya_ekibi_atamasi e JOIN dosya d ON d.kimlik = e.dosya_ref WHERE e.kullanici_ref = $1 AND e.bitis_zamani IS NULL AND d.statu = ANY($2) AND d.oncelik IN ('Kritik', 'Yüksek')) kritik,

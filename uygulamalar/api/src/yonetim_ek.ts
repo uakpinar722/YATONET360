@@ -8,7 +8,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { raporCalistir } from './rapor_katalogu.js';
 import { R2 } from './para.js';
-import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
+import { ETKIN_ROL_ATAMASI, onizlemeDegil } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 const GORUR = ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Muhasebe ve Finans Uzmanı', 'Strateji ve Paydaş İlişkileri Direktörü'];
@@ -114,7 +114,7 @@ export function yonetimEkYollari(s: FastifyInstance, b: Baglam) {
   // YG-1672: örneklemdeki dosya Risk Uzmanınca Risk Uzmanına atanır; denetçiye görev açılır, dönemin tüm dosyaları atanınca örneklem görevi kapanır.
   s.get('/ic-denetim/denetciler', oturumlu, async (i, y) => {
     if (!(await rolde(i.oturum!.kullanici, ['Risk Uzmanı']))) return yok(y);
-    return (await b.db.query(`SELECT DISTINCT h.kimlik, h.ad_soyad FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE a.atama_durumu = 'Aktif' AND x.rol_adi = 'Risk Uzmanı' AND h.hesap_durumu = 'Aktif' ORDER BY h.ad_soyad`)).rows;
+    return (await b.db.query(`SELECT DISTINCT h.kimlik, h.ad_soyad FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE a.atama_durumu = 'Aktif' AND ${onizlemeDegil('a.kullanici_ref')} AND x.rol_adi = 'Risk Uzmanı' AND h.hesap_durumu = 'Aktif' ORDER BY h.ad_soyad`)).rows;
   });
   s.post('/ic-denetim/orneklem/ata', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { donem?: string; dosya?: string; denetci?: string };

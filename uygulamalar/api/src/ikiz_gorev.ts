@@ -9,6 +9,7 @@ import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { isGunuSonu } from './teklif.js';
 import { rolAlicilari } from './makam.js';
+import { onizlemeDegil } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 const GECICI = `('Geçici Vekil', 'İkiz Görev')`;
@@ -138,7 +139,7 @@ export async function ikizPlaniUygula(c: PoolClient, yapan: string | null) {
   // 4) Kapanan atamalar için devir kaydı: yeni sahip rolün asıl sahibi, yoksa rolü planla tutan kişi (önizleme hesapları sayılmaz).
   const planKisileri = [...izinli.keys()];
   for (const x of kapanan) {
-    const yeni = (await c.query(`SELECT a.kullanici_ref FROM rol_atamasi a JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE a.rol_ref = $1 AND a.atama_durumu = 'Aktif' AND a.kullanici_ref <> $2 AND h.hesap_durumu = 'Aktif'
+    const yeni = (await c.query(`SELECT a.kullanici_ref FROM rol_atamasi a JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE a.rol_ref = $1 AND a.atama_durumu = 'Aktif' AND ${onizlemeDegil('a.kullanici_ref')} AND a.kullanici_ref <> $2 AND h.hesap_durumu = 'Aktif'
         AND (a.atama_turu IN ('Olağan', 'Asıl') OR a.kullanici_ref = ANY($3::text[])) ORDER BY (a.atama_turu IN ('Olağan', 'Asıl')) DESC, (a.atama_turu = 'Geçici Vekil') DESC, a.olusturma_zamani LIMIT 1`, [x.rol, x.kullanici, planKisileri])).rows[0]?.kullanici_ref ?? null;
     await c.query(`INSERT INTO rol_devri (rol_ref, eski_ref, yeni_ref, kapanan_atama_ref, neden) VALUES ($1, $2, $3, $4, 'İkiz Planı Dışı')`, [x.rol, x.kullanici, yeni, x.kimlik]);
   }

@@ -2,10 +2,10 @@ import type { FastifyInstance } from 'fastify';
 import { bildir } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
-import { rolSahipleri } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { tutar } from './metin.js';
 import { sigortaOnayiGuncelleTutarKontrolSonucu } from './teklif_arayuz.js';
+import { rolSahibiMi } from './makam.js';
 
 const TICARI = 'Muhasebe ve Finans Uzmanı';
 const UUID = /^[0-9a-f-]{36}$/;
@@ -17,7 +17,7 @@ const FARKLI = `FROM sigorta_onayi s JOIN fiyat_teklifi t ON t.kimlik = s.teklif
 /** YG-1608, TZ-6 (CEO 26.11.2026): Muhasebe ve Finans Uzmanının "Kontrol Bekleyenler" bölümü — sigorta onay tutarı doğrulaması. */
 export function sigortaTutarYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
-  const ticariMi = async (k: string) => (await rolSahipleri(b.db, await rolId(b.db, TICARI))).includes(k);
+  const ticariMi = async (k: string) => (await rolSahibiMi(b.db, await rolId(b.db, TICARI), k));
 
   s.get('/ticari/kontrol-bekleyenler', oturumlu, async (i, y) => {
     if (i.oturum!.grup !== 'LGM İç Rolü') return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });

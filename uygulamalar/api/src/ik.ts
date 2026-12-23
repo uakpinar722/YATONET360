@@ -6,7 +6,7 @@ import { rolId } from './ihbar.js';
 import { kartAc, kartKapat, kartDevret } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
-import { onayMakami, rolSahipleri } from './makam.js';
+import { onayMakami, rolSahipleri, rolSahibiMi } from './makam.js';
 import { isGunuSonu } from './teklif.js';
 import { UUID, istanbulBugun } from './yat.js';
 import { dosyaAlanYaz, SIMDI, ekipAtamasiEkle, ekipAtamasiGuncelle } from './dosya_arayuz.js';
@@ -92,7 +92,7 @@ async function birimAmiri(c: Db, k: string): Promise<string | null> {
 async function birimAmiriMi(c: Db, personel: string, kullanici: string): Promise<boolean> {
   if (personel === kullanici) return false;
   const r = (await c.query(`SELECT a.rol_ref FROM rol_atamasi a WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' ORDER BY (a.atama_turu <> 'Asıl'), (a.rol_ref IN (SELECT kimlik FROM rol WHERE rol_adi = 'Risk Uzmanı')), a.baslangic_tarihi LIMIT 1`, [personel])).rows[0];
-  return Boolean(r) && (await rolSahipleri(c, await onayMakami(c, r.rol_ref))).includes(kullanici);
+  return Boolean(r) && (await rolSahibiMi(c, await onayMakami(c, r.rol_ref), kullanici));
 }
 const dosyaDevret = async (c: Db, atama: string, yeni: string, yapan: string): Promise<string | null> => {
   const a = (await ekipAtamasiGuncelle(c, { kimlik: atama, bitis_zamani: null }, { bitis_zamani: SIMDI }, ['dosya_ref', 'rol'])).rows[0];

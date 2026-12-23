@@ -9,7 +9,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { jsonSablonDoldur, saglayiciyaGonder, type Getirici } from './sms.js';
 import { webhookReddiYaz } from './webhook.js';
 import { UUID } from './yat.js';
-import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
+import { ETKIN_ROL_ATAMASI, onizlemeDegil } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 
@@ -234,7 +234,7 @@ export function santralYollari(s: FastifyInstance, b: Baglam) {
   s.get('/santral/dahililer', oturumlu, async (i, y) => {
     if (!(await rolVar(i.oturum!.kullanici, BT))) return yok(y);
     return { dahililer: (await b.db.query(`SELECT d.kullanici_ref, h.ad_soyad, d.dahili FROM santral_dahili d JOIN kullanici_hesabi h ON h.kimlik = d.kullanici_ref ORDER BY d.dahili`)).rows,
-      kisiler: (await b.db.query(`SELECT kimlik, ad_soyad FROM kullanici_hesabi WHERE kullanici_grubu = 'LGM İç Rolü' AND hesap_durumu = 'Aktif' ORDER BY ad_soyad`)).rows };
+      kisiler: (await b.db.query(`SELECT kimlik, ad_soyad FROM kullanici_hesabi WHERE kullanici_grubu = 'LGM İç Rolü' AND hesap_durumu = 'Aktif' AND ${onizlemeDegil('kimlik')} ORDER BY ad_soyad`)).rows };
   });
   s.post('/santral/dahili', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { kullanici?: string; dahili?: string };

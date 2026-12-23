@@ -4,7 +4,7 @@ import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { R2 } from './para.js';
 import { istanbulBugun, istanbulYil, istanbulAy } from './yat.js';
-import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
+import { ETKIN_ROL_ATAMASI, onizlemeDegil } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 const MALI = ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Muhasebe ve Finans Uzmanı'];
@@ -146,7 +146,7 @@ export function yonetimTakipYollari(s: FastifyInstance, b: Baglam) {
       donem, hedefGirer: await rolde(o.kullanici, SATIS_HEDEF),
       ozet: hedef.map((h) => { const g = gerc.find((x) => x.gorusen_ref === h.kullanici_ref)?.n ?? 0; return { kimlik: h.kullanici_ref, ad: h.ad_soyad, hedef: h.hedef, gerceklesen: g, oran: h.hedef ? Math.round((100 * g) / h.hedef) : null }; }),
       gorusmeler: (await b.db.query(`SELECT g.kimlik, g.tarih::text, g.kurum, g.kurum_turu, g.tur, g.sonuc, g.sonraki_adim, k.ad_soyad FROM satis_gorusmesi g JOIN kullanici_hesabi k ON k.kimlik = g.gorusen_ref WHERE g.tarih >= $1 AND g.tarih < $2 ORDER BY g.tarih DESC`, [bas, son])).rows,
-      kisiler: (await b.db.query(`SELECT DISTINCT h.kimlik, h.ad_soyad FROM kullanici_hesabi h JOIN rol_atamasi a ON a.kullanici_ref = h.kimlik AND a.atama_durumu = 'Aktif' JOIN rol r ON r.kimlik = a.rol_ref WHERE r.rol_adi = ANY($1::text[]) ORDER BY h.ad_soyad`, [SATIS])).rows,
+      kisiler: (await b.db.query(`SELECT DISTINCT h.kimlik, h.ad_soyad FROM kullanici_hesabi h JOIN rol_atamasi a ON a.kullanici_ref = h.kimlik AND a.atama_durumu = 'Aktif' AND ${onizlemeDegil('a.kullanici_ref')} JOIN rol r ON r.kimlik = a.rol_ref WHERE r.rol_adi = ANY($1::text[]) ORDER BY h.ad_soyad`, [SATIS])).rows,
     };
   });
   s.post('/satis-hedefi', oturumlu, async (i, y) => {

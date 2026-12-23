@@ -6,7 +6,7 @@ import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
 import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
-import { onayMakami, rolSahipleri } from './makam.js';
+import { onayMakami, rolSahipleri, rolSahibiMi } from './makam.js';
 import { UUID, sayiGirdi, istanbulYil, istanbulAy, istanbulBugun } from './yat.js';
 import { esit, firmaEkipmaniKayitGuncelle } from './kalan_arayuz.js';
 import { olcumCihaziKayitGuncelle } from './kalite_arayuz.js';
@@ -127,7 +127,7 @@ export async function sureUyariIsle(db: Pool, simdi = new Date()): Promise<numbe
   return n;
 }
 
-belgeBagiKaydet('Uyum Görevi', async (db, k, id) => { const r = (await db.query(`SELECT sorumlu_rol FROM uyum_gorevi WHERE kimlik::text = $1`, [id])).rows[0]; if (!r) return 'yok'; return (await rolSahipleri(db, await rolId(db, r.sorumlu_rol))).includes(k) ? 'tamam' : 'yetkisiz'; });
+belgeBagiKaydet('Uyum Görevi', async (db, k, id) => { const r = (await db.query(`SELECT sorumlu_rol FROM uyum_gorevi WHERE kimlik::text = $1`, [id])).rows[0]; if (!r) return 'yok'; return (await rolSahibiMi(db, await rolId(db, r.sorumlu_rol), k)) ? 'tamam' : 'yetkisiz'; });
 
 export function uyumYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };

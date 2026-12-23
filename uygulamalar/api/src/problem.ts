@@ -6,7 +6,7 @@ import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { sayac } from './sure.js';
 import { UUID, istanbulBugun, istanbulYil } from './yat.js';
-import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
+import { ETKIN_ROL_ATAMASI, onizlemeDegil } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 const ROLLER = ['Bilgi İşlem Uzmanı', 'Ticari İşler Direktörü', 'Risk Uzmanı', 'Hukuk, Risk ve Uyum Direktörü'];
@@ -31,7 +31,7 @@ export function problemYollari(s: FastifyInstance, b: Baglam) {
     return {
       problemler: (await b.db.query(`SELECT p.kimlik, p.problem_no, p.kaynak, p.baslik, p.gecici_cozum, p.hedef_tarih::text, p.durum, h.ad_soyad sorumlu FROM problem_kaydi p JOIN kullanici_hesabi h ON h.kimlik = p.sorumlu_ref ORDER BY p.durum = 'Kapalı', p.olusturma_zamani DESC LIMIT 200`)).rows,
       bulgular: (await b.db.query(`SELECT b.kimlik, b.bulgu_no, b.kosul, b.kok_neden, b.hedef_tarih::text, b.durum, b.istisna_bitis::text, h.ad_soyad sorumlu, b.sorumlu_ref, (SELECT count(*)::int FROM sistem_bulgusu x WHERE x.kok_neden = b.kok_neden AND x.kimlik <> b.kimlik) iliskili FROM sistem_bulgusu b JOIN kullanici_hesabi h ON h.kimlik = b.sorumlu_ref ORDER BY b.durum = 'Kapalı', b.olusturma_zamani DESC LIMIT 200`)).rows,
-      kisiler: (await b.db.query(`SELECT DISTINCT h.kimlik, h.ad_soyad FROM kullanici_hesabi h JOIN rol_atamasi a ON a.kullanici_ref = h.kimlik WHERE a.atama_durumu = 'Aktif' AND h.kullanici_grubu = 'LGM İç Rolü' AND h.hesap_durumu = 'Aktif' ORDER BY h.ad_soyad LIMIT 500`)).rows,
+      kisiler: (await b.db.query(`SELECT DISTINCT h.kimlik, h.ad_soyad FROM kullanici_hesabi h JOIN rol_atamasi a ON a.kullanici_ref = h.kimlik WHERE a.atama_durumu = 'Aktif' AND ${onizlemeDegil('a.kullanici_ref')} AND h.kullanici_grubu = 'LGM İç Rolü' AND h.hesap_durumu = 'Aktif' ORDER BY h.ad_soyad LIMIT 500`)).rows,
     };
   });
 

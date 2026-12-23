@@ -7,7 +7,7 @@ import { kartAc, kartKapat } from './is_motoru.js';
 import { EK_SORGU } from './karne_olcumler.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
-import { onayMakami, rolSahipleri } from './makam.js';
+import { onayMakami, rolSahibiMi } from './makam.js';
 import { dosyaButcesi } from './risk_rezervi.js';
 import { DURAK_SN } from './sure.js';
 import { isGunuSonu } from './teklif.js';
@@ -126,7 +126,7 @@ export async function zincirdeMi(db: Db, bakan: string, personel: string): Promi
   const rol = await karneRolu(db, personel); if (!rol) return false;
   let m = await karneMakami(db, rol).catch(() => null);
   for (let i = 0; m && i < 8; i++) {
-    if ((await rolSahipleri(db, m)).includes(bakan)) return true;
+    if ((await rolSahibiMi(db, m, bakan))) return true;
     const r = (await db.query(`SELECT rol_adi FROM rol WHERE kimlik = $1`, [m])).rows[0];
     if (r.rol_adi === 'CEO') return false;
     m = await onayMakami(db, m).catch(() => null);
@@ -209,7 +209,7 @@ export function personelKarneYollari(s: FastifyInstance, b: Baglam) {
   s.post('/personel-karne/yonetici-puani', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { kullanici?: string; donem?: string; puan?: unknown; gerekce?: string }; const puan = Number(g.puan);
     const rol = g.kullanici ? await karneRolu(b.db, g.kullanici) : null; if (!rol || !g.kullanici) return yok(y);
-    const m = await karneMakami(b.db, rol); if (!m || !(await rolSahipleri(b.db, m)).includes(o.kullanici)) return yok(y);
+    const m = await karneMakami(b.db, rol); if (!m || !(await rolSahibiMi(b.db, m, o.kullanici))) return yok(y);
     if (!DONEM.test(g.donem ?? '') || !(puan >= 0 && puan <= 100) || !g.gerekce?.trim()) return y.code(400).send({ hata: 'Dönem, 0–100 arası puan ve gerekçe zorunludur.' });
     const r = await b.db.query(`INSERT INTO personel_karne_donem (personel_ref, donem, rol_adi, yonetici_puani, yonetici_gerekce, yonetici_ref) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (personel_ref, donem) DO UPDATE SET yonetici_puani = $4, yonetici_gerekce = $5, yonetici_ref = $6 WHERE personel_karne_donem.durum = 'Açık' RETURNING kimlik`, [g.kullanici, g.donem, rol.ad, puan, g.gerekce.trim(), o.kullanici]);
     return r.rowCount ? { tamam: true } : y.code(409).send({ hata: 'Bu dönem kapanmıştır.' });
@@ -241,7 +241,7 @@ export function personelKarneYollari(s: FastifyInstance, b: Baglam) {
   s.post('/personel-karne/degerlendirme', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { kullanici?: string; tur?: string; donem?: string; gorusmeTarihi?: string; notlar?: string; egitim?: string };
     const rol = g.kullanici ? await karneRolu(b.db, g.kullanici) : null; if (!rol || !g.kullanici) return yok(y);
-    const m = await karneMakami(b.db, rol); if (!m || !(await rolSahipleri(b.db, m)).includes(o.kullanici)) return yok(y);
+    const m = await karneMakami(b.db, rol); if (!m || !(await rolSahibiMi(b.db, m, o.kullanici))) return yok(y);
     const gecerli = g.tur === 'Üç Aylık' ? /^\d{4}-Q[1-4]$/.test(g.donem ?? '') : g.tur === 'Yıllık' && /^\d{4}$/.test(g.donem ?? '');
     if (!gecerli || !/^\d{4}-\d{2}-\d{2}$/.test(g.gorusmeTarihi ?? '') || !g.notlar?.trim() || (g.tur === 'Yıllık' && !g.egitim?.trim())) return y.code(400).send({ hata: 'Dönem, görüşme tarihi ve notlar zorunludur; yıllık değerlendirmede eğitim ve gelişim ihtiyacı da yazılır.' });
     const r = await b.db.query(`INSERT INTO personel_degerlendirme (personel_ref, tur, donem, gorusme_tarihi, notlar, egitim_ihtiyaci, amir_ref) VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING RETURNING kimlik`, [g.kullanici, g.tur, g.donem, g.gorusmeTarihi, g.notlar.trim(), g.egitim?.trim() || null, o.kullanici]);
@@ -267,7 +267,7 @@ export function personelKarneYollari(s: FastifyInstance, b: Baglam) {
     } catch (h) { await c.query('ROLLBACK').catch(() => {}); throw h; } finally { c.release(); }
   });
 
-  const makamRolleri = async (k: string) => (await b.db.query(`SELECT kimlik FROM rol`)).rows.map((r) => r.kimlik as string).reduce(async (a, r) => ((await rolSahipleri(b.db, r)).includes(k) ? [...(await a), r] : a), Promise.resolve([] as string[]));
+  const makamRolleri = async (k: string) => (await b.db.query(`SELECT kimlik FROM rol`)).rows.map((r) => r.kimlik as string).reduce(async (a, r) => ((await rolSahibiMi(b.db, r, k)) ? [...(await a), r] : a), Promise.resolve([] as string[]));
   s.get('/personel-karne/itiraz-bekleyen', oturumlu, async (i, y) => {
     const o = i.oturum!; if (o.grup !== 'LGM İç Rolü') return yok(y);
     return (await b.db.query(`SELECT t.kimlik, t.konu, d.donem, d.nihai_puan, h.ad_soyad FROM personel_karne_itiraz t JOIN personel_karne_donem d ON d.kimlik = t.donem_ref JOIN kullanici_hesabi h ON h.kimlik = t.itiraz_eden_ref WHERE t.durum = 'İncelemede' AND t.makam_rol_ref = ANY($1::text[]) AND t.itiraz_eden_ref <> $2 ORDER BY t.olusturma_zamani`, [await makamRolleri(o.kullanici), o.kullanici])).rows;
@@ -276,7 +276,7 @@ export function personelKarneYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { karar?: string; gerekce?: string };
     if (!UUID.test(id)) return yok(y);
     const t = (await b.db.query(`SELECT t.*, d.personel_ref, d.donem FROM personel_karne_itiraz t JOIN personel_karne_donem d ON d.kimlik = t.donem_ref WHERE t.kimlik = $1`, [id])).rows[0];
-    if (!t || t.itiraz_eden_ref === o.kullanici || !(await rolSahipleri(b.db, t.makam_rol_ref)).includes(o.kullanici)) return yok(y);
+    if (!t || t.itiraz_eden_ref === o.kullanici || !(await rolSahibiMi(b.db, t.makam_rol_ref, o.kullanici))) return yok(y);
     if (!['Kabul', 'Kısmi Kabul', 'Ret'].includes(g.karar ?? '') || !g.gerekce?.trim()) return y.code(400).send({ hata: 'Karar ve gerekçe zorunludur.' });
     const c = await b.db.connect();
     try {
@@ -300,7 +300,7 @@ export function personelKarneYollari(s: FastifyInstance, b: Baglam) {
   s.post('/personel-karne/agirlik', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { rol?: string; degerler?: { kimlik: string; agirlik: number }[]; gerekce?: string };
     const r = (await b.db.query(`SELECT kimlik, rol_adi ad FROM rol WHERE rol_adi = $1`, [g.rol ?? ''])).rows[0]; if (!r) return yok(y);
-    const m = await karneMakami(b.db, r).catch(() => null); if (!m || !(await rolSahipleri(b.db, m)).includes(o.kullanici)) return yok(y);
+    const m = await karneMakami(b.db, r).catch(() => null); if (!m || !(await rolSahibiMi(b.db, m, o.kullanici))) return yok(y);
     const mevcut = new Set((await b.db.query(`SELECT kimlik FROM karne_gosterge WHERE rol_adi = $1`, [r.ad])).rows.map((x) => x.kimlik as string)); const d = g.degerler ?? [];
     if (!g.gerekce?.trim() || d.length !== mevcut.size || new Set(d.map((x) => x.kimlik)).size !== mevcut.size || d.some((x) => !mevcut.has(x.kimlik) || !(Number(x.agirlik) >= 0)) || Math.abs(d.reduce((t, x) => t + Number(x.agirlik), 0) - 100) > 0.001) return y.code(400).send({ hata: 'Tüm göstergeler, toplamı 100 olan ağırlıklar ve gerekçe zorunludur.' });
     const c = await b.db.connect();

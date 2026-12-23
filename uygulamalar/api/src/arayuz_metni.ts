@@ -1,8 +1,8 @@
 import type { FastifyInstance } from 'fastify';
 import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
-import { rolSahipleri } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
+import { rolSahibiMi } from './makam.js';
 
 const HAZIRLAR = ['Bilgi İşlem Uzmanı'];
 const BTD = 'Ticari İşler Direktörü';
@@ -31,7 +31,7 @@ export function terimBulgusu(metin: string, dil: 'tr' | 'en'): string | null {
 
 export function arayuzMetniYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
-  const sahip = async (k: string, roller: string[]) => { for (const r of roller) if ((await rolSahipleri(b.db, await rolId(b.db, r))).includes(k)) return true; return false; };
+  const sahip = async (k: string, roller: string[]) => { for (const r of roller) if ((await rolSahibiMi(b.db, await rolId(b.db, r), k))) return true; return false; };
 
   s.get('/arayuz-metinleri', oturumlu, async () => {
     const l = (await b.db.query(`SELECT tr, en_onayli FROM arayuz_metni WHERE en_onayli IS NOT NULL`)).rows;

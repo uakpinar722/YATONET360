@@ -10,6 +10,7 @@ import { bildir } from './bildirim.js';
 import { etkinRoller, kullaniciRolleri } from './yetki.js';
 import { SIMDI, hesapGuncelle } from './kimlik_arayuz.js';
 import { duyuruEkiniYururlugeAl } from './belge_arayuz.js';
+import { onizlemeDegil } from './etkin_rol.js';
 
 const UST_KADEME = new Set(['CEO', 'Genel Müdür Yardımcısı', 'Direktör', 'Müdür']);
 const KAPSAM = ['LGM', 'Dış', 'Tümü'];
@@ -167,10 +168,10 @@ export function iletisimYollari(s: FastifyInstance, b: Baglam) {
     const { rows } = await b.db.query(`WITH aday AS (
         SELECT a.rol_ref rol, a.kullanici_ref k, CASE WHEN a.atama_turu IN ('Olağan', 'Asıl') THEN 2 ELSE 3 END oncelik, a.kullanici_ref asil
           FROM rol_atamasi a JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref
-         WHERE a.atama_durumu = 'Aktif' AND a.baslangic_tarihi <= current_date AND (a.bitis_tarihi IS NULL OR a.bitis_tarihi >= current_date) AND h.hesap_durumu = 'Aktif' AND h.kullanici_grubu = 'LGM İç Rolü'
+         WHERE a.atama_durumu = 'Aktif' AND a.baslangic_tarihi <= current_date AND (a.bitis_tarihi IS NULL OR a.bitis_tarihi >= current_date) AND h.hesap_durumu = 'Aktif' AND h.kullanici_grubu = 'LGM İç Rolü' AND ${onizlemeDegil('a.kullanici_ref')}
         UNION ALL
         SELECT v.rol_ref, v.vekil_ref, 1, v.asil_ref FROM vekalet v JOIN kullanici_hesabi h ON h.kimlik = v.vekil_ref
-         WHERE v.durum = 'Aktif' AND NOT v.yalniz_hazirlik AND v.baslangic_tarihi <= current_date AND v.bitis_tarihi >= current_date AND h.hesap_durumu = 'Aktif'
+         WHERE v.durum = 'Aktif' AND NOT v.yalniz_hazirlik AND v.baslangic_tarihi <= current_date AND v.bitis_tarihi >= current_date AND h.hesap_durumu = 'Aktif' AND ${onizlemeDegil('v.vekil_ref')}
       ), yurutme AS (
         SELECT DISTINCT x.rol, x.k FROM aday x
          WHERE NOT (x.oncelik > 1 AND EXISTS (SELECT 1 FROM aday v WHERE v.rol = x.rol AND v.oncelik = 1 AND v.asil = x.k))

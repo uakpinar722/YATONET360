@@ -3,7 +3,7 @@ import type { Pool, PoolClient } from 'pg';
 import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { istanbulBugun } from './yat.js';
-import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
+import { ETKIN_ROL_ATAMASI, onizlemeDegil } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 const BIU = 'Bilgi İşlem Uzmanı'; const TID = 'Ticari İşler Direktörü';
@@ -34,7 +34,7 @@ export function ikEpostaYollari(s: FastifyInstance, b: Baglam) {
       yonetir,
       aktif: (await b.db.query(`${SATIR} WHERE e.durum = 'Aktif' ORDER BY lower(e.hesap)`)).rows,
       gecmis: (await b.db.query(`${SATIR} WHERE e.durum = 'Sona Erdi' ORDER BY e.bitis DESC, lower(e.hesap) LIMIT 200`)).rows,
-      personeller: yonetir ? (await b.db.query(`SELECT h.kimlik, h.ad_soyad FROM kullanici_hesabi h WHERE h.kullanici_grubu = 'LGM İç Rolü' AND h.hesap_durumu = 'Aktif' AND NOT EXISTS (SELECT 1 FROM eposta_hesap_atamasi e WHERE e.personel_ref = h.kimlik AND e.durum = 'Aktif') ORDER BY h.ad_soyad`)).rows : [],
+      personeller: yonetir ? (await b.db.query(`SELECT h.kimlik, h.ad_soyad FROM kullanici_hesabi h WHERE h.kullanici_grubu = 'LGM İç Rolü' AND h.hesap_durumu = 'Aktif' AND ${onizlemeDegil('h.kimlik')} AND NOT EXISTS (SELECT 1 FROM eposta_hesap_atamasi e WHERE e.personel_ref = h.kimlik AND e.durum = 'Aktif') ORDER BY h.ad_soyad`)).rows : [],
     };
   });
 

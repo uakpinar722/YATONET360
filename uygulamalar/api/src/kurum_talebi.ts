@@ -6,7 +6,7 @@ import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
 import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
-import { rolSahipleri } from './makam.js';
+import { rolSahipleri, rolSahibiMi } from './makam.js';
 import { silsileBildir } from './silsile.js';
 import { isGunuSonu } from './teklif.js';
 import { UUID, sayiGirdi, istanbulYil } from './yat.js';
@@ -48,7 +48,7 @@ export function kurumTalebiYollari(s: FastifyInstance, b: Baglam) {
     return { tamam: true };
   });
 
-  const erisir = async (k: string, t: { yon_rol: string | null }) => (await rolVar(k, [FYM, BTD])) || (t.yon_rol ? (await rolSahipleri(b.db, t.yon_rol)).includes(k) : false);
+  const erisir = async (k: string, t: { yon_rol: string | null }) => (await rolVar(k, [FYM, BTD])) || (t.yon_rol ? (await rolSahibiMi(b.db, t.yon_rol, k)) : false);
   s.get('/kurum-talebi', oturumlu, async (i, y) => {
     const k = i.oturum!.kullanici; const yon = (await b.db.query(`SELECT a.rol_ref FROM ${ETKIN_ROL_ATAMASI} a WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows.map((r) => r.rol_ref as string);
     const ust = await rolVar(k, [FYM, BTD]);

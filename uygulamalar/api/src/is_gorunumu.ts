@@ -6,7 +6,7 @@ import { kullaniciIzinleri } from './yetki.js';
 import { haftaAnahtari } from './uyum_tarama.js';
 import { UUID, istanbulBugun } from './yat.js';
 import { uygunsuzlukGuncelleDirektorSorumluBirim } from './kalite_arayuz.js';
-import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
+import { ETKIN_ROL_ATAMASI, onizlemeDegil } from './etkin_rol.js';
 
 type Rol = { rol_adi: string; kademe: string; birim: string };
 const TEDARIK = ['Tedarik Uzmanı'];
@@ -201,7 +201,7 @@ export function isGorunumuYollari(s: FastifyInstance, b: Baglam) {
     if (!v.includes('Operasyon Müdürü') && !v.includes('Teknik Müdür')) return {};
     const { kapasiteYuku, KAPASITE } = await import('./dosya.js');
     const ekip = async (rol: string) => {
-      const l = (await b.db.query(`SELECT DISTINCT h.kimlik, h.ad_soyad ad FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE a.atama_durumu = 'Aktif' AND r.rol_adi = $1 AND h.hesap_durumu = 'Aktif' AND h.kimlik <> $2 AND NOT EXISTS (SELECT 1 FROM vekalet v WHERE v.asil_ref = h.kimlik AND v.durum = 'Aktif' AND v.baslangic_tarihi <= current_date AND v.bitis_tarihi >= current_date)` /* R01: vekâlet bırakan (izinli) asıl, dosya rolüne önerilmez */, [rol, o.kullanici])).rows as { kimlik: string; ad: string; yuk: number; ust: number | null }[];
+      const l = (await b.db.query(`SELECT DISTINCT h.kimlik, h.ad_soyad ad FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE a.atama_durumu = 'Aktif' AND ${onizlemeDegil('a.kullanici_ref')} AND r.rol_adi = $1 AND h.hesap_durumu = 'Aktif' AND h.kimlik <> $2 AND NOT EXISTS (SELECT 1 FROM vekalet v WHERE v.asil_ref = h.kimlik AND v.durum = 'Aktif' AND v.baslangic_tarihi <= current_date AND v.bitis_tarihi >= current_date)` /* R01: vekâlet bırakan (izinli) asıl, dosya rolüne önerilmez */, [rol, o.kullanici])).rows as { kimlik: string; ad: string; yuk: number; ust: number | null }[];
       for (const e of l) { e.yuk = Number(await kapasiteYuku(b.db, e.kimlik, rol)); e.ust = KAPASITE[rol] ?? null; }
       return l.sort((a, c) => a.yuk - c.yuk || a.ad.localeCompare(c.ad, 'tr'));
     };
@@ -232,7 +232,7 @@ export function isGorunumuYollari(s: FastifyInstance, b: Baglam) {
     // YG-1484: önemli (Kritik veya Yüksek öncelikli) açık şikâyet Operasyon Müdürlüğünce izlenir.
     if (mudur) mudahale.push(...(await b.db.query(`SELECT d.dosya_no || ' · ' || g.kayit_no || ' · ' || coalesce(g.sikayet_konusu, '') baslik, g.yanit_son::text son_zaman, 'Önemli Şikâyet' tur FROM garanti_sikayet g JOIN dosya d ON d.kimlik = g.dosya_ref
       WHERE g.statu <> 'Kapalı' AND g.oncelik IN ('Kritik', 'Yüksek') AND EXISTS (SELECT 1 FROM unnest(g.kayit_turu) x WHERE x ILIKE 'şik%' OR x ILIKE 'Şik%') ORDER BY g.olusturma_zamani LIMIT 20`)).rows);
-    const ekip = (await b.db.query(`SELECT DISTINCT h.kimlik, h.ad_soyad FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE a.atama_durumu = 'Aktif' AND r.rol_adi = 'Dosya Sorumlusu' AND h.hesap_durumu = 'Aktif' ORDER BY h.ad_soyad`)).rows;
+    const ekip = (await b.db.query(`SELECT DISTINCT h.kimlik, h.ad_soyad FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE a.atama_durumu = 'Aktif' AND ${onizlemeDegil('a.kullanici_ref')} AND r.rol_adi = 'Dosya Sorumlusu' AND h.hesap_durumu = 'Aktif' ORDER BY h.ad_soyad`)).rows;
     const { kapasiteYuku, KAPASITE } = await import('./dosya.js'); const ust = KAPASITE['Dosya Sorumlusu'] ?? 25;
     for (const e of ekip) e.yuk = await kapasiteYuku(b.db, e.kimlik, 'Dosya Sorumlusu');
     const dolu = ekip.filter((e) => e.yuk >= ust * 0.8); const bos = ekip.filter((e) => e.yuk <= ust * 0.5).sort((a, c) => a.yuk - c.yuk);
@@ -290,7 +290,7 @@ export function isGorunumuYollari(s: FastifyInstance, b: Baglam) {
     const l = await roller(b.db, o.kullanici);
     const genel = l.some((r) => ['Operasyon Müdürlüğü', 'Teknik Müdürlük'].includes(r.birim) || r.rol_adi === 'Genel Müdür Yardımcısı' || r.rol_adi === 'CEO');
     const amirBirim = l.filter((r) => ['Müdür', 'Direktör'].includes(r.kademe)).map((r) => r.birim);
-    const kisiler = (await b.db.query(`SELECT DISTINCT h.kimlik FROM kullanici_hesabi h JOIN rol_atamasi a ON a.kullanici_ref = h.kimlik AND a.atama_durumu = 'Aktif' JOIN rol r ON r.kimlik = a.rol_ref WHERE h.kullanici_grubu = 'LGM İç Rolü' AND h.hesap_durumu = 'Aktif' AND ($1 OR h.kimlik = $2 OR r.rol_sahibi_birim = ANY($3::text[]))`, [genel, o.kullanici, amirBirim])).rows.map((r) => r.kimlik as string);
+    const kisiler = (await b.db.query(`SELECT DISTINCT h.kimlik FROM kullanici_hesabi h JOIN rol_atamasi a ON a.kullanici_ref = h.kimlik AND a.atama_durumu = 'Aktif' AND ${onizlemeDegil('a.kullanici_ref')} JOIN rol r ON r.kimlik = a.rol_ref WHERE h.kullanici_grubu = 'LGM İç Rolü' AND h.hesap_durumu = 'Aktif' AND ($1 OR h.kimlik = $2 OR r.rol_sahibi_birim = ANY($3::text[]))`, [genel, o.kullanici, amirBirim])).rows.map((r) => r.kimlik as string);
     // YG-1694: İç Denetim personelinin 7 günlük konum planı Direktör ekranında gösterilmez; yalnız izin durumu görünür (bağımsızlık).
     const gizli = l.some((r) => r.rol_adi === 'Hukuk, Risk ve Uyum Direktörü') && !genel ? new Set((await b.db.query(`SELECT a.kullanici_ref FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.atama_durumu = 'Aktif' AND r.rol_sahibi_birim = 'Hukuk, Risk ve Uyum Direktörlüğü' AND a.kullanici_ref <> $1`, [o.kullanici])).rows.map((r) => r.kullanici_ref as string)) : new Set<string>();
     const plan = await konumPlani(b.db, kisiler.length ? kisiler : [o.kullanici]);

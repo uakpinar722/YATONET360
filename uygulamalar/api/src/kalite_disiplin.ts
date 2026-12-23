@@ -8,7 +8,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { haftaAnahtari } from './uyum_tarama.js';
 import { UUID } from './yat.js';
-import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
+import { ETKIN_ROL_ATAMASI, onizlemeDegil } from './etkin_rol.js';
 
 const KY = 'Kalite Uzmanı'; const KMY = 'Kalite Uzmanı'; const KM = 'Kalite Uzmanı'; const HRUD = 'Hukuk, Risk ve Uyum Direktörü'; // R01: kalite onayları Direktörde
 
@@ -45,7 +45,7 @@ export async function kaliteKontrolorAylikRapor(db: Pool, simdi = new Date()): P
       (SELECT count(*)::int FROM kontrol_noktasi n WHERE h.kimlik = ANY(n.dogrulayanlar) AND n.serbest_birakma_zamani >= $1 AND n.serbest_birakma_zamani < $2) kontrol,
       (SELECT count(*)::int FROM kontrol_noktasi n WHERE h.kimlik = ANY(n.dogrulayanlar) AND n.serbest_birakma_zamani >= $1 AND n.serbest_birakma_zamani < $2 AND n.kanit_surum_ref IS NOT NULL) kanitli,
       (SELECT count(*)::int FROM uygunsuzluk u WHERE u.acan_ref = h.kimlik AND u.olusturma_zamani >= $1 AND u.olusturma_zamani < $2) uygunsuzluk
-    FROM kullanici_hesabi h WHERE h.kimlik IN (SELECT a.kullanici_ref FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE r.rol_adi = 'Kalite Uzmanı' AND a.atama_durumu = 'Aktif') ORDER BY h.ad_soyad`, p)).rows;
+    FROM kullanici_hesabi h WHERE h.kimlik IN (SELECT a.kullanici_ref FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE r.rol_adi = 'Kalite Uzmanı' AND a.atama_durumu = 'Aktif' AND ${onizlemeDegil('a.kullanici_ref')}) ORDER BY h.ad_soyad`, p)).rows;
   const satir = l.map((x) => `${x.ad_soyad}: kontrol ${x.kontrol}, uygunsuzluk ${x.uygunsuzluk}, kayıt tamlığı ${x.kontrol ? `%${Math.round((100 * x.kanitli) / x.kontrol)}` : '—'}`);
   await kartAc(db, { tur: 'Kalite Uzmanı Raporu', kategori: 'onay', baslik: `${donem} · Kalite Uzmanı Raporu · Aylık`, ozet: (satir.length ? satir.join(' · ') : 'Dönemde kayıtlı Kalite Uzmanı yoktur.').slice(0, 1500), zincir: [await rolId(db, HRUD)], nesneTuru: 'Kalite Uzmanı Raporu', nesneKimligi: donem, simdi });
   return true;

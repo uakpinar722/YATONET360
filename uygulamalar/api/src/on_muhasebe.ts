@@ -4,13 +4,13 @@ import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { R2 } from './para.js';
 import { istanbulBugun } from './yat.js';
-import { rolSahipleri } from './makam.js';
+import { rolSahibiMi } from './makam.js';
 import { rolId } from './ihbar.js';
 import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 /** ONM-1 (CEO 14.12.2026): Ön Muhasebe'de kayıt girişini Muhasebe ve Finans Uzmanı (veya etkin vekili) yapar; CEO, GMY ve TİD yalnız izler. */
 export const ONM_GIRIS_HATA = 'Ön muhasebe kayıt girişini Muhasebe ve Finans Uzmanı yapar; CEO, Genel Müdür Yardımcısı ve Ticari İşler Direktörü kayıtları izler.';
-export const onMuhasebeGirisci = async (db: Pool | PoolClient, k: string) => (await rolSahipleri(db, await rolId(db, 'Muhasebe ve Finans Uzmanı'))).includes(k);
+export const onMuhasebeGirisci = async (db: Pool | PoolClient, k: string) => (await rolSahibiMi(db, await rolId(db, 'Muhasebe ve Finans Uzmanı'), k));
 
 type Db = Pool | PoolClient;
 

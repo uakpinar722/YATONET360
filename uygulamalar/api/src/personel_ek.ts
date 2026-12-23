@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
-import { onayMakami, rolSahipleri } from './makam.js';
+import { onayMakami, rolSahibiMi } from './makam.js';
 import { UUID } from './yat.js';
 import { SIMDI, esit, personelZimmetKayitEkle, personelZimmetKayitGuncelle } from './varlik_arayuz.js';
 import { ceoGirisEngeli, ceoMu } from './ceo_kurali.js';
@@ -16,7 +16,7 @@ export function personelEkYollari(s: FastifyInstance, b: Baglam) {
   const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
   const amirMi = async (amir: string, personel: string) => {
     const r = (await b.db.query(`SELECT rol_ref FROM rol_atamasi WHERE kullanici_ref = $1 AND atama_durumu = 'Aktif' LIMIT 1`, [personel])).rows[0]?.rol_ref as string | undefined;
-    return r ? (await rolSahipleri(b.db, await onayMakami(b.db, r))).includes(amir) : false;
+    return r ? (await rolSahibiMi(b.db, await onayMakami(b.db, r), amir)) : false;
   };
 
   s.get('/personel-ek', oturumlu, async (i, y) => {

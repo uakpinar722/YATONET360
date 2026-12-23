@@ -7,7 +7,7 @@ import { dilKod, rolId, yatTarafinaYaz } from './ihbar.js';
 import { kartAc, kartKapat, kartlariKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
-import { rolSahipleri, onayMakami } from './makam.js';
+import { rolSahipleri, onayMakami, rolSahibiMi } from './makam.js';
 import { gunAy, tutar } from './metin.js';
 import { kutuAyikla, onaySonucKaydet, onayTalebiAc } from './onay.js';
 import { kapanisKapisi } from './saha.js';
@@ -33,7 +33,7 @@ import { teslimKaydiKayitEkle, teslimKaydiKayitGuncelle } from './teslim_arayuz.
 import { ucuncuKisiOdemeGuncelleDurum } from './alacak_arayuz.js';
 import { R2 } from './para.js';
 import { kayitSahibi } from './ceo_kurali.js';
-import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
+import { ETKIN_ROL_ATAMASI, onizlemeDegil } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 const TICARI = 'Muhasebe ve Finans Uzmanı';
@@ -223,7 +223,7 @@ const ON_MUHASEBE_HATA = 'Ön muhasebe kayıtları yalnız CEO, Genel Müdür Ya
  * muhasebeye iletilen proformanın faturası 48 saatte girilmemişse Muhasebe Hizmetine ve Muhasebe ve Finans Uzmanına bir kez bildirim gider.
  */
 export async function proformaSureIsle(db: Db, simdi = new Date()): Promise<number> {
-  const al = async (roller: string[]) => (await db.query(`SELECT DISTINCT a.kullanici_ref FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($1)`, [roller])).rows.map((x) => x.kullanici_ref as string);
+  const al = async (roller: string[]) => (await db.query(`SELECT DISTINCT a.kullanici_ref FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.atama_durumu = 'Aktif' AND ${onizlemeDegil('a.kullanici_ref')} AND r.rol_adi = ANY($1)`, [roller])).rows.map((x) => x.kullanici_ref as string);
   let n = 0;
   for (const d of (await db.query(`SELECT d.kimlik, d.dosya_no FROM kabul_kaydi k JOIN dosya d ON d.kimlik = k.dosya_ref WHERE k.kabul_turu = 'Nihai Kabul' AND k.olusturma_zamani <= $1::timestamptz - interval '48 hours' AND k.olusturma_zamani > $1::timestamptz - interval '30 days'
       AND NOT EXISTS (SELECT 1 FROM musteri_faturasi f WHERE f.dosya_ref = d.kimlik AND f.olusturma_zamani >= k.olusturma_zamani) AND d.statu <> 'Kapalı'`, [simdi])).rows) {
@@ -244,7 +244,7 @@ export async function proformaSureIsle(db: Db, simdi = new Date()): Promise<numb
  * YG-838: güvence kesintisi son hakedişten 12 ay sonra Muhasebe ve Finans Uzmanına iade görevi olarak düşer.
  */
 export async function riskUyariIsle(db: Db, simdi = new Date()): Promise<number> {
-  const rolu = async (r: string) => (await db.query(`SELECT a.kullanici_ref FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.atama_durumu = 'Aktif' AND x.rol_adi = $1`, [r])).rows.map((z) => z.kullanici_ref as string);
+  const rolu = async (r: string) => (await db.query(`SELECT a.kullanici_ref FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.atama_durumu = 'Aktif' AND ${onizlemeDegil('a.kullanici_ref')} AND x.rol_adi = $1`, [r])).rows.map((z) => z.kullanici_ref as string);
   let n = 0;
   for (const s of (await db.query(`SELECT s.kimlik, s.siparis_no, s.teslim_tarihi::text t, s.hazirlayan_ref FROM tedarik_siparisi s WHERE s.statu IN ('Verildi', 'Kısmi Teslim') AND s.teslim_tarihi < $1::date - 7`, [istanbulBugun(simdi)])).rows) {
     if (!(await birKez(db, 'siparis-gecikme-7', s.kimlik))) continue;
@@ -271,7 +271,7 @@ export async function kartelaEksperRaporuIsle(db: Db, simdi = new Date()): Promi
   if (!(await birKez(db, 'kartela-eksper-raporu', donem))) return 0;
   const l = (await db.query(`SELECT k.kartela_kodu, k.tutar_eur::float t, e.eksper_tutar_eur::float e FROM eksper_karsilastirma e JOIN fiyat_teklifi_kalemi k ON k.kimlik = e.kalem_ref
       WHERE k.kartela_kodu IS NOT NULL AND e.eksper_tutar_eur > 0 AND e.zaman >= $1::date AND e.zaman < ($1::date + interval '1 month')`, [`${donem}-01`])).rows as { kartela_kodu: string; t: number; e: number }[];
-  const al = (await db.query(`SELECT a.kullanici_ref FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.atama_durumu = 'Aktif' AND x.rol_adi = 'Ticari İşler Direktörü'`)).rows.map((r) => r.kullanici_ref as string);
+  const al = (await db.query(`SELECT a.kullanici_ref FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.atama_durumu = 'Aktif' AND ${onizlemeDegil('a.kullanici_ref')} AND x.rol_adi = 'Ticari İşler Direktörü'`)).rows.map((r) => r.kullanici_ref as string);
   if (!al.length) return 0;
   const sap = l.map((x) => ({ kod: x.kartela_kodu, s: (x.t - x.e) / x.e * 100 }));
   const ort = sap.length ? Math.round(sap.reduce((a, x) => a + x.s, 0) / sap.length * 10) / 10 : null;
@@ -1223,7 +1223,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     const { ihtiyacZinciri } = await import('./idari_talep.js');
     const z = await ihtiyacZinciri(c, kullanici); const son = z[z.length - 1]!; const ilk = z.length > 1 ? z[0]! : null;
     const my = await rolId(c, 'Muhasebe ve Finans Uzmanı');
-    const kontrol = (await rolSahipleri(c, my)).includes(kullanici) ? await rolId(c, 'Ticari İşler Direktörü') : my; // R01 (CEO kararı 29.10.2026, kart 04): Uzmanın kendi fişinin belge kontrolü Ticari İşler Direktöründe
+    const kontrol = (await rolSahibiMi(c, my, kullanici)) ? await rolId(c, 'Ticari İşler Direktörü') : my; // R01 (CEO kararı 29.10.2026, kart 04): Uzmanın kendi fişinin belge kontrolü Ticari İşler Direktöründe
     const sira = [ilk, (await rolSahipleri(c, kontrol)).length ? kontrol : null, son].filter((x): x is string => Boolean(x));
     return [...new Set(sira)];
   }

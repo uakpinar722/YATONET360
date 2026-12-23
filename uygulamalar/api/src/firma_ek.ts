@@ -6,7 +6,7 @@ import { dosyaErisimi } from './dosya.js';
 import { rolId } from './ihbar.js';
 import { kartAc, kartKapat, kartGuncelle, kartlariKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
-import { rolSahipleri } from './makam.js';
+import { rolSahipleri, rolSahibiMi } from './makam.js';
 import { dogrulamaKodu } from './belge.js';
 import QRCode from 'qrcode';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
@@ -750,12 +750,12 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id) || !(await rolVar(o.kullanici, [...SICIL_ROLLER, FYY, BTD]))) return yok(y); // EKS-9
     const f = (await b.db.query(`SELECT kayit_asamasi, on_inceleme_son FROM kurulus WHERE kimlik = $1`, [id])).rows[0]; if (!f) return yok(y);
     const l = (await b.db.query(`SELECT r.kimlik, r.oneri, r.kapsama, r.puanlar, r.gerekce, r.durum, r.olusturma_zamani, h.ad_soyad hazirlayan, (SELECT x.rol_adi FROM is_karti c JOIN rol x ON x.kimlik = c.zincir[c.kademe + 1] WHERE c.tur = $2 AND c.nesne_kimligi = r.kimlik::text AND c.durum = 'Bekliyor' LIMIT 1) makam FROM firma_karar_onerisi r JOIN kullanici_hesabi h ON h.kimlik = r.hazirlayan_ref WHERE r.kurulus_ref = $1 ORDER BY r.olusturma_zamani DESC`, [id, KARAR_ONERI])).rows;
-    return { asama: f.kayit_asamasi, son: f.on_inceleme_son, oneriler: l, hazirlar: (await rolSahipleri(b.db, await rolId(b.db, FYY))).includes(o.kullanici), oneriTurleri: ONERILER, kapsamalar: KAPSAMA };
+    return { asama: f.kayit_asamasi, son: f.on_inceleme_son, oneriler: l, hazirlar: (await rolSahibiMi(b.db, await rolId(b.db, FYY), o.kullanici)), oneriTurleri: ONERILER, kapsamalar: KAPSAMA };
   });
   s.post('/firma/:id/karar-onerisi', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     const g = (i.body ?? {}) as { oneri?: string; kapsama?: string; gerekce?: string; kosulSonTarih?: string; puanlar?: { baslik?: string; puan?: number; kanit?: string }[] };
-    if (!UUID.test(id) || !(await rolSahipleri(b.db, await rolId(b.db, FYY))).includes(o.kullanici)) return yok(y);
+    if (!UUID.test(id) || !(await rolSahibiMi(b.db, await rolId(b.db, FYY), o.kullanici))) return yok(y);
     const f = (await b.db.query(`SELECT ticari_unvan, sicil_no, kayit_asamasi, olusturan_ref FROM kurulus WHERE kimlik = $1`, [id])).rows[0]; if (!f) return yok(y);
     if (f.kayit_asamasi !== 'İncelemede') return y.code(409).send({ hata: 'Karar önerisi ön incelemedeki (İncelemede) başvuru için hazırlanır.' });
     if (!ONERILER.includes(g.oneri ?? '')) return y.code(400).send({ hata: 'Öneriyi seçiniz.' });
@@ -835,7 +835,7 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
     const sorumlular = (await b.db.query(`SELECT kimlik, ad_soyad FROM kullanici_hesabi WHERE kimlik = ANY($1::text[]) ORDER BY ad_soyad`, [await rolSahipleri(b.db, await rolId(b.db, 'Paydaş Yönetimi Uzmanı'))])).rows;
     const yillik = (await b.db.query(`SELECT nesne_kimligi yil, son_zaman FROM is_karti WHERE tur = $1 AND durum = 'Bekliyor' ORDER BY olusturma_zamani DESC LIMIT 1`, [KABUL_YILLIK])).rows[0] ?? null;
     const aylik = (await b.db.query(`SELECT nesne_kimligi ay, son_zaman FROM is_karti WHERE tur = $1 AND durum = 'Bekliyor' ORDER BY olusturma_zamani DESC LIMIT 1`, [KABUL_AYLIK])).rows[0] ?? null;
-    return { dagitim, sorumlular, gostergeler: await kabulGostergeleri(b.db), yillik, aylik, atar: await rolVar(o.kullanici, [BTD]) /* R01: birden çok Uzmanda atama bağlı Direktörde */, hazirlar: (await rolSahipleri(b.db, await rolId(b.db, FYY))).includes(o.kullanici) };
+    return { dagitim, sorumlular, gostergeler: await kabulGostergeleri(b.db), yillik, aylik, atar: await rolVar(o.kullanici, [BTD]) /* R01: birden çok Uzmanda atama bağlı Direktörde */, hazirlar: (await rolSahibiMi(b.db, await rolId(b.db, FYY), o.kullanici)) };
   });
   s.post('/firma/:id/sicil-ata', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const { kullanici } = (i.body ?? {}) as { kullanici?: string };
@@ -850,7 +850,7 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
   });
   s.post('/firma/kabul-gostergeleri/onaya-gonder', oturumlu, async (i, y) => {
     const o = i.oturum!; const { degerlendirme } = (i.body ?? {}) as { degerlendirme?: string };
-    if (!(await rolSahipleri(b.db, await rolId(b.db, FYY))).includes(o.kullanici)) return yok(y);
+    if (!(await rolSahibiMi(b.db, await rolId(b.db, FYY), o.kullanici))) return yok(y);
     const g = (await b.db.query(`SELECT kimlik, nesne_kimligi ay FROM is_karti WHERE tur = $1 AND durum = 'Bekliyor' ORDER BY olusturma_zamani DESC LIMIT 1`, [KABUL_AYLIK])).rows[0];
     if (!g) return y.code(409).send({ hata: 'Bekleyen aylık kabul göstergeleri görevi yoktur.' });
     if (!degerlendirme?.trim()) return y.code(400).send({ hata: 'Değerlendirmeyi yazınız.' });
@@ -863,7 +863,7 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
   });
   s.post('/firma/kabul-iyilestirme', oturumlu, async (i, y) => {
     const o = i.oturum!; const { oneri } = (i.body ?? {}) as { oneri?: string };
-    if (!(await rolSahipleri(b.db, await rolId(b.db, FYY))).includes(o.kullanici)) return yok(y);
+    if (!(await rolSahibiMi(b.db, await rolId(b.db, FYY), o.kullanici))) return yok(y);
     const g = (await b.db.query(`SELECT kimlik, nesne_kimligi yil FROM is_karti WHERE tur = $1 AND durum = 'Bekliyor' ORDER BY olusturma_zamani DESC LIMIT 1`, [KABUL_YILLIK])).rows[0];
     if (!g) return y.code(409).send({ hata: 'Bekleyen yıllık kabul sistemi gözden geçirmesi yoktur.' });
     if (!oneri?.trim()) return y.code(400).send({ hata: 'İyileştirme önerisini yazınız.' });

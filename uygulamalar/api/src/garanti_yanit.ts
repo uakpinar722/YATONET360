@@ -9,7 +9,7 @@ import { dosyaErisimi } from './dosya.js';
 import { rolId } from './ihbar.js';
 import { kartAc, kartKapat, kartlariKapat } from './is_motoru.js';
 import { bildir, birKez } from './bildirim.js';
-import { rolSahipleri } from './makam.js';
+import { rolSahipleri, rolSahibiMi } from './makam.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { gunAy, tutar, type Dil } from './metin.js';
@@ -142,7 +142,7 @@ export function garantiYanitYollari(s: FastifyInstance, b: Baglam) {
     const teknikGorusler = (await b.db.query(`SELECT t.kimlik, t.soru, t.gorus, t.istem_zamani, t.gorus_zamani, h.ad_soyad veren FROM sikayet_teknik_gorus t LEFT JOIN kullanici_hesabi h ON h.kimlik = t.veren_ref WHERE t.kayit_ref = $1 ORDER BY t.istem_zamani`, [g.kimlik])).rows; // YG-1701
     const sorveyorler = (await b.db.query(`SELECT kimlik, sorveyor_adi, kurum, iletisim, gerekce, zaman, rapor_tarihi::text rapor_tarihi, sonuc FROM garanti_sikayet_sorveyor WHERE kayit_ref = $1 ORDER BY zaman`, [g.kimlik])).rows; // YG-1424
     // YG-1699 (A52-S3): sonuç Müdürde; şikâyeti kendisi takip eden (vekâlette) sonucu Direktör onayına gönderir.
-    const sonucVerir = sikayetMi(g) && !g.sikayet_sonucu && !g.onay_bekleyen_karar && (await rolSahipleri(b.db, await rolId(b.db, ONAYCI))).includes(o.kullanici);
+    const sonucVerir = sikayetMi(g) && !g.sikayet_sonucu && !g.onay_bekleyen_karar && (await rolSahibiMi(b.db, await rolId(b.db, ONAYCI), o.kullanici));
     return { sonucVerir, sonucOnaya: sonucVerir && g.sikayet_takip_ref === o.kullanici, sonucOnayda: g.onay_bekleyen_karar && sikayetMi(g) ? g.onay_bekleyen_karar : null, yazilar, teknikGorusler, gorusIster: await rolVar(o.kullanici, [ONAYCI]), sorveyorler, sorveyorYetkili: Boolean(g.itiraz_zamani) && await sorveyorYetkili(g, o.kullanici), kaliteYonlendirir: await rolVar(o.kullanici, [ONAYCI]), hazirlar: await hazirlayabilir(g, o.kullanici), itiraz: { zaman: g.itiraz_zamani, son: g.itiraz_son, makam: g.itiraz_makami, sonuc: g.itiraz_sonucu, no: g.itiraz_no }, itirazKarar: Boolean(g.itiraz_zamani && !g.itiraz_sonucu && g.itiraz_makami && g.karar_veren_ref !== o.kullanici && (await rolVar(o.kullanici, [g.itiraz_makami]))), yanitVar: Boolean(g.yanit_zamani), takipSon: g.takip_son };
   });
 

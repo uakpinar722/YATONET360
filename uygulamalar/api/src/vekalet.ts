@@ -6,6 +6,7 @@ import { kayitNo } from './erisim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { onayMakami } from './makam.js';
 import { kullaniciRolleri } from './yetki.js';
+import { onizlemeDegil } from './etkin_rol.js';
 
 const EN_COK_GUN = 30; // YG-1056
 const NEDEN = ['İzin', 'Hastalık', 'Görev değişikliği', 'Ayrılık', 'Ulaşım veya olağanüstü durum', 'Diğer']; // CEO 11.12.2026: Diğer seçilince gerekçe zorunlu (göç 0616)
@@ -87,7 +88,7 @@ export function vekaletYollari(s: FastifyInstance, b: Baglam) {
 
   const icKadro = async (): Promise<Satir[]> => (await b.db.query(
     `SELECT a.kullanici_ref AS kullanici, h.ad_soyad, r.kimlik AS rol, r.rol_adi, r.rol_sahibi_birim AS birim, r.kademe FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref
-      WHERE h.kullanici_grubu = 'LGM İç Rolü' AND h.hesap_durumu = 'Aktif' AND a.atama_durumu = 'Aktif' AND a.baslangic_tarihi <= current_date AND (a.bitis_tarihi IS NULL OR a.bitis_tarihi >= current_date) ORDER BY h.ad_soyad`)).rows;
+      WHERE h.kullanici_grubu = 'LGM İç Rolü' AND h.hesap_durumu = 'Aktif' AND a.atama_durumu = 'Aktif' AND ${onizlemeDegil('a.kullanici_ref')} AND a.baslangic_tarihi <= current_date AND (a.bitis_tarihi IS NULL OR a.bitis_tarihi >= current_date) ORDER BY h.ad_soyad`)).rows;
 
   /** DNT-16, YG-1744: uygun adayın vekil tablosundaki basamağı (1 en öncelikli) ve yalnız hazırlık olup olmadığı; uygun değilse null. */
   async function seviyeBilgi(asil: Satir, aday: Satir): Promise<{ basamak: number; hazirlik: boolean } | null> {

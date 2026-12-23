@@ -11,7 +11,7 @@ import { kartAc, kartKapat, kartlariKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { coz, totpDogrula } from './kripto.js';
-import { rolSahipleri } from './makam.js';
+import { rolSahipleri, rolSahibiMi } from './makam.js';
 import { metinGetir, gunAy } from './metin.js';
 import { onaySonucKaydet, onayTalebiAc } from './onay.js';
 import { sigortayaHazirla } from './sigorta_gonderim.js';
@@ -350,12 +350,12 @@ export function acilEkYollari(s: FastifyInstance, b: Baglam) {
   s.get('/acil/resmi-bildirim-sureleri', oturumlu, async (i, y) => {
     if (i.oturum!.grup !== 'LGM İç Rolü') return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
     const l = (await b.db.query(`SELECT muhatap, sure_saat, dayanak FROM resmi_bildirim_suresi ORDER BY muhatap`)).rows;
-    const hud = (await rolSahipleri(b.db, await rolId(b.db, 'Hukuk, Risk ve Uyum Direktörü'))).includes(i.oturum!.kullanici);
+    const hud = (await rolSahibiMi(b.db, await rolId(b.db, 'Hukuk, Risk ve Uyum Direktörü'), i.oturum!.kullanici));
     return { duzenler: hud, sureler: l };
   });
   s.post('/acil/resmi-bildirim-suresi', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { muhatap?: string; saat?: number; dayanak?: string };
-    if (!(await rolSahipleri(b.db, await rolId(b.db, 'Hukuk, Risk ve Uyum Direktörü'))).includes(o.kullanici)) return y.code(403).send({ hata: 'Resmî bildirim süresini Hukuk, Risk ve Uyum Direktörü girer.' });
+    if (!(await rolSahibiMi(b.db, await rolId(b.db, 'Hukuk, Risk ve Uyum Direktörü'), o.kullanici))) return y.code(403).send({ hata: 'Resmî bildirim süresini Hukuk, Risk ve Uyum Direktörü girer.' });
     if (!(Number(g.saat) > 0) || !g.dayanak?.trim()) return y.code(400).send({ hata: 'Süre (saat) ve mevzuat dayanağı zorunludur.' });
     const r = await b.db.query(`UPDATE resmi_bildirim_suresi SET sure_saat = $2, dayanak = $3, giren_ref = $4, guncelleme_zamani = now() WHERE muhatap = $1`, [g.muhatap, Number(g.saat), g.dayanak.trim(), o.kullanici]);
     if (!r.rowCount) return y.code(400).send({ hata: 'Muhatap geçersizdir.' });

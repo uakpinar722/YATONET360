@@ -1,6 +1,6 @@
 import type { FastifyReply } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
-import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
+import { ETKIN_ROL_ATAMASI, onizlemeDegil } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 
@@ -27,7 +27,7 @@ export async function kayitSahibi(db: Db, k: string, adina: unknown, y: FastifyR
   if (adina === undefined || adina === null || adina === '') return { kisi: k, ceoAdina: false };
   if (adina !== 'CEO' || !(await rolVar(db, k, 'CEO Asistanı'))) { y.code(403).send({ hata: 'CEO adına kaydı yalnız CEO Asistanı girer.' }); return null; }
   const ceo = (await db.query(`SELECT a.kullanici_ref k FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref
-    WHERE r.rol_adi = 'CEO' AND a.atama_durumu = 'Aktif' AND h.hesap_durumu = 'Aktif' ORDER BY (a.atama_turu NOT IN ('Asıl', 'Olağan')), a.baslangic_tarihi LIMIT 1`)).rows[0]?.k as string | undefined;
+    WHERE r.rol_adi = 'CEO' AND a.atama_durumu = 'Aktif' AND ${onizlemeDegil('a.kullanici_ref')} AND h.hesap_durumu = 'Aktif' ORDER BY (a.atama_turu NOT IN ('Asıl', 'Olağan')), a.baslangic_tarihi LIMIT 1`)).rows[0]?.k as string | undefined;
   if (!ceo) { y.code(409).send({ hata: 'Etkin CEO hesabı bulunamadı.' }); return null; }
   return { kisi: ceo, ceoAdina: true };
 }

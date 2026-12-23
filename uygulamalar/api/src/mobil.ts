@@ -9,7 +9,7 @@ import { dosyaErisimi } from './dosya.js';
 import { rolId } from './ihbar.js';
 import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
-import { rolSahipleri } from './makam.js';
+import { rolSahibiMi } from './makam.js';
 import { UUID, sayiGirdi } from './yat.js';
 import { hesapGuncelle, oturumlariSonlandir } from './kimlik_arayuz.js';
 import { SIMDI, acikRizaKayitGuncelle, esit } from './hesabim_arayuz.js';
@@ -74,7 +74,7 @@ export function mobilYollari(s: FastifyInstance, b: Baglam) {
   });
   s.post('/mobil/surum', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { platform?: string; enAz?: string; guncel?: string; magaza?: string };
-    if (!(await rolSahipleri(b.db, await rolId(b.db, 'Bilgi İşlem Uzmanı'))).includes(o.kullanici)) return y.code(403).send({ hata: 'Mobil sürüm bilgisini Bilgi İşlem Uzmanı girer.' });
+    if (!(await rolSahibiMi(b.db, await rolId(b.db, 'Bilgi İşlem Uzmanı'), o.kullanici))) return y.code(403).send({ hata: 'Mobil sürüm bilgisini Bilgi İşlem Uzmanı girer.' });
     const v = /^\d+\.\d+\.\d+$/; if (!v.test(g.enAz ?? '') || !v.test(g.guncel ?? '')) return y.code(400).send({ hata: 'Sürümleri 1.2.3 biçiminde yazınız.' });
     if (g.magaza?.trim() && !/^https:\/\//i.test(g.magaza.trim())) return y.code(400).send({ hata: 'Mağaza bağlantısı https:// ile başlamalıdır.' }); // DNT-10
     if (surumKarsilastir(g.enAz!, g.guncel!) > 0) return y.code(400).send({ hata: 'En düşük sürümü güncel sürüme eşit veya ondan küçük girmenizi rica ederiz.' });
@@ -237,7 +237,7 @@ export function mobilYollari(s: FastifyInstance, b: Baglam) {
   });
   s.post('/yat-yetkilisi/:id/dogrula', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { islemler?: string[]; limit?: number; bitis?: string; odeme?: boolean; bilgi?: boolean };
-    if (!(await rolSahipleri(b.db, await rolId(b.db, 'Müşteri ve Paydaş Gelişim Uzmanı'))).includes(o.kullanici)) return y.code(403).send({ hata: 'Kontrolü Müşteri ve Paydaş Gelişim Uzmanı yapar.' });
+    if (!(await rolSahibiMi(b.db, await rolId(b.db, 'Müşteri ve Paydaş Gelişim Uzmanı'), o.kullanici))) return y.code(403).send({ hata: 'Kontrolü Müşteri ve Paydaş Gelişim Uzmanı yapar.' });
     if (!g.islemler?.length || !g.bitis || g.limit === undefined || !(sayiGirdi(g.limit) && Number(g.limit) >= 0) || !g.islemler.every((x) => /^ONY-\d{2}$/.test(x))) return y.code(400).send({ hata: 'Belgede yazılı işlem türleri, tek işlem limiti ve bitiş tarihini girmenizi rica ederiz; yetki yalnız belgede yazılı kapsamla tanımlanır.' }); // YG-1072
     const r = await yatYetkilisiKaydiKayitGuncelle(b.db, { kullanici_ref: esit(id), belge_durumu: 'Kontrolde' }, { belge_durumu: 'Geçerli', islem_turleri: g.islemler, ust_limit_eur: g.limit ?? null, bitis_tarihi: g.bitis, odeme_yetkisi: Boolean(g.odeme), bilgi_paylasim_izni: Boolean(g.bilgi), dogrulayan_ref: o.kullanici });
     if (!r.rowCount) return y.code(409).send({ hata: 'Kontrol bekleyen belge bulunmamaktadır.' });

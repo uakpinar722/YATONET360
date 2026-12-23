@@ -5,7 +5,7 @@ import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
 import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
-import { rolSahipleri } from './makam.js';
+import { rolSahipleri, rolSahibiMi } from './makam.js';
 import { UUID, anahtarla, istanbulYil } from './yat.js';
 
 type Db = Pool | PoolClient;
@@ -58,9 +58,9 @@ export async function kanaldanGelenTalep(c: Db, g: { kanal: 'Telefon' | 'WhatsAp
 export function gelenTalepYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const mpi = async (k: string) => (await rolSahipleri(b.db, await rolId(b.db, MPM))).includes(k) || (await rolSahipleri(b.db, await rolId(b.db, MPY))).includes(k);
+  const mpi = async (k: string) => (await rolSahibiMi(b.db, await rolId(b.db, MPM), k)) || (await rolSahibiMi(b.db, await rolId(b.db, MPY), k));
   // YG-1699 (A52-S2): yönlendirme Müdürde; rolSahipleri vekâleti de kapsadığından Müdür Yardımcısı yalnız vekâlette yönlendirir.
-  const yonlendirir = async (k: string) => (await rolSahipleri(b.db, await rolId(b.db, MPM))).includes(k);
+  const yonlendirir = async (k: string) => (await rolSahibiMi(b.db, await rolId(b.db, MPM), k));
   const HASAR = ['Yat / hasar / bakım', 'Garanti veya şikâyet bildirimi', 'Diğer'];
 
   /**

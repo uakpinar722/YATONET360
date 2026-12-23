@@ -6,7 +6,7 @@ import { rolId } from './ihbar.js';
 import { kartAc, kartKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
-import { rolSahipleri, yetkiIkinciOnayGmyde } from './makam.js';
+import { rolSahipleri, yetkiIkinciOnayGmyde, rolSahibiMi } from './makam.js';
 import { isGunuSonu } from './teklif.js';
 import { UUID, istanbulYil, istanbulAy } from './yat.js';
 import { disHesaplariPasifYap, hesapDurumuYaz, oturumlariSonlandir } from './kimlik_arayuz.js';
@@ -155,7 +155,7 @@ export function erisimIncelemeYollari(s: FastifyInstance, b: Baglam) {
     const acik = (await b.db.query(`SELECT kimlik, donem, kapsam, rol_ref, son_zaman, paket FROM erisim_inceleme WHERE durum = 'Açık' ORDER BY olusturma_zamani`)).rows;
     const r = [];
     for (const x of acik) {
-      if (!(await rolSahipleri(b.db, x.rol_ref)).includes(o.kullanici)) continue;
+      if (!(await rolSahibiMi(b.db, x.rol_ref, o.kullanici))) continue;
       const kalemler = (await b.db.query(`SELECT k.kimlik, h.ad_soyad, h.son_giris_zamani, r.rol_adi, r.kademe, r.ayricalikli_rol, k.karar, k.oneri, k.oneri_gerekce, (SELECT string_agg(z.izin, ', ' ORDER BY z.izin) FROM rol_izni z WHERE z.rol_ref = k.rol_ref) izinler, (SELECT p.karar FROM erisim_inceleme_kalemi p WHERE p.atama_ref = k.atama_ref AND p.karar IS NOT NULL AND p.kimlik <> k.kimlik ORDER BY p.karar_zamani DESC LIMIT 1) onceki FROM erisim_inceleme_kalemi k JOIN kullanici_hesabi h ON h.kimlik = k.kullanici_ref JOIN rol r ON r.kimlik = k.rol_ref WHERE k.inceleme_ref = $1 ORDER BY h.ad_soyad`, [x.kimlik])).rows;
       r.push({ kimlik: x.kimlik, donem: x.donem, kapsam: x.kapsam, son: x.son_zaman, paket: x.paket, kalemler });
     }
@@ -178,7 +178,7 @@ export function erisimIncelemeYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { karar?: string; gerekce?: string; yeniBitis?: string };
     if (!UUID.test(id)) return yok(y);
     const k = (await b.db.query(`SELECT k.*, e.rol_ref makam, e.kimlik inceleme, e.paket FROM erisim_inceleme_kalemi k JOIN erisim_inceleme e ON e.kimlik = k.inceleme_ref WHERE k.kimlik = $1 AND e.durum = 'Açık'`, [id])).rows[0];
-    if (!k || !(await rolSahipleri(b.db, k.makam)).includes(o.kullanici)) return yok(y);
+    if (!k || !(await rolSahibiMi(b.db, k.makam, o.kullanici))) return yok(y);
     if (k.kullanici_ref === o.kullanici) return y.code(403).send({ hata: 'Kendi erişiminizle ilgili kararın başka bir yetkili tarafından verilmesini rica ederiz.' });
     if (!KARARLAR.includes(g.karar ?? '') || (g.karar !== 'Koru' && !g.gerekce?.trim()) || (g.karar === 'Süre Uzat' && !/^\d{4}-\d{2}-\d{2}$/.test(g.yeniBitis ?? ''))) return y.code(400).send({ hata: 'Karar geçersizdir; Koru dışında gerekçe, süre uzatmada yeni bitiş zorunludur.' });
     // YG-1645, R01: pakette Bilgi İşlem Uzmanı öneri yazar; öneriler Ticari İşler Direktörünün paket onayıyla karar olarak uygulanır.
@@ -205,7 +205,7 @@ export function erisimIncelemeYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!UUID.test(id)) return yok(y);
     const e = (await b.db.query(`SELECT * FROM erisim_inceleme WHERE kimlik = $1 AND paket AND durum = 'Açık'`, [id])).rows[0];
-    if (!e || !(await rolSahipleri(b.db, e.rol_ref)).includes(o.kullanici)) return yok(y);
+    if (!e || !(await rolSahibiMi(b.db, e.rol_ref, o.kullanici))) return yok(y);
     const l = (await b.db.query(`SELECT kullanici_ref, oneri FROM erisim_inceleme_kalemi WHERE inceleme_ref = $1 AND karar IS NULL`, [id])).rows;
     if (l.some((x) => !x.oneri)) return y.code(409).send({ hata: 'Paketteki tüm kalemlere öneri yazınız.' });
     const ist = l.filter((x) => x.oneri !== 'Koru').length;

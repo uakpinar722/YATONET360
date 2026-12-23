@@ -8,7 +8,7 @@ import { dilKod, ihbarAlindiGonder, ihbarKaydet, rolId, yatTarafinaYaz } from '.
 import { kartAc, kartlariKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
-import { rolSahipleri } from './makam.js';
+import { rolSahipleri, rolSahibiMi } from './makam.js';
 import { tutar } from './metin.js';
 import { onaySonucKaydet, onayTalebiAc } from './onay.js';
 import { altNumara, sureBaslat } from './sure.js';
@@ -16,7 +16,7 @@ import { isGunuSonu, parametre } from './teklif.js';
 import { UUID, sayiGirdi } from './yat.js';
 import { GRUP_YAT } from './portal.js';
 import { izinGerekli } from './yetki.js';
-import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
+import { ETKIN_ROL_ATAMASI, onizlemeDegil } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 const ACIL_ALICILAR = ['Operasyon Müdürü', 'Teknik Müdür', 'Teknik ve Operasyon Direktörü', 'Genel Müdür Yardımcısı', 'CEO'];
@@ -222,7 +222,7 @@ export function acilYollari(s: FastifyInstance, b: Baglam) {
   // YG-244: çizelgeyi Operasyon Müdürü hazırlar ve yayımlar (nobet.hazirla); en az 10 gün önce yayımlanır, ay başına tek yürürlükte.
   // YG-241, NBT-1: adaylar katmanın rol sahipleridir; Operasyon Müdürü nöbeti Operasyon Müdürleri, Teknik Müdür nöbeti Teknik Müdürlerdir.
   const KATMAN_ROL: Record<string, string[]> = { 'Dosya Sorumlusu': ['Dosya Sorumlusu'], 'Teknik Uzman': ['Teknik Uzman'], 'Operasyon Müdürü': ['Operasyon Müdürü'], 'Teknik Müdür': ['Teknik Müdür'], 'BT': ['Ticari İşler Direktörü', 'Bilgi İşlem Uzmanı'] }; // YG-279
-  const katmanAdaylari = async () => (await b.db.query(`SELECT u.kimlik, u.ad_soyad, array_agg(DISTINCT k.katman) katmanlar FROM kullanici_hesabi u JOIN rol_atamasi a ON a.kullanici_ref = u.kimlik AND a.atama_durumu = 'Aktif' JOIN rol r ON r.kimlik = a.rol_ref JOIN jsonb_each($1::jsonb) k(katman, roller) ON r.rol_adi IN (SELECT jsonb_array_elements_text(k.roller)) WHERE u.kullanici_grubu = 'LGM İç Rolü' GROUP BY u.kimlik, u.ad_soyad ORDER BY u.ad_soyad`, [JSON.stringify(KATMAN_ROL)])).rows as { kimlik: string; ad_soyad: string; katmanlar: string[] }[];
+  const katmanAdaylari = async () => (await b.db.query(`SELECT u.kimlik, u.ad_soyad, array_agg(DISTINCT k.katman) katmanlar FROM kullanici_hesabi u JOIN rol_atamasi a ON a.kullanici_ref = u.kimlik AND a.atama_durumu = 'Aktif' AND ${onizlemeDegil('a.kullanici_ref')} JOIN rol r ON r.kimlik = a.rol_ref JOIN jsonb_each($1::jsonb) k(katman, roller) ON r.rol_adi IN (SELECT jsonb_array_elements_text(k.roller)) WHERE u.kullanici_grubu = 'LGM İç Rolü' GROUP BY u.kimlik, u.ad_soyad ORDER BY u.ad_soyad`, [JSON.stringify(KATMAN_ROL)])).rows as { kimlik: string; ad_soyad: string; katmanlar: string[] }[];
   s.get('/nobet/adaylar', { preHandler: izinGerekli(b, 'nobet.hazirla') }, async () => katmanAdaylari());
   // YG-244, YG-1587: teknik taraf (branş nöbeti Teknik Uzman, teknik yönetici nöbeti Teknik Müdür) Teknik Müdürce (veya Teknik Müdürce) hazırlanır;
   // yayımdan (dönem başından 10 gün önce) en az 15 gün önce, yani dönem başından 25 gün önce Operasyon Müdürüne iletilir. Geç iletim kaydedilir ve işaretlenir.
@@ -267,7 +267,7 @@ export function acilYollari(s: FastifyInstance, b: Baglam) {
   s.get('/is/:id/nobet-cizelgesi', oturumlu, async (i, y) => {
     const { id } = i.params as { id: string }; if (!UUID.test(id)) return yok(y);
     const k = (await b.db.query(`SELECT nesne_kimligi, zincir, kademe FROM is_karti WHERE kimlik = $1 AND tur = 'Nöbet Çizelgesi'`, [id])).rows[0]; if (!k) return yok(y);
-    if (!(await rolSahipleri(b.db, k.zincir[k.kademe])).includes(i.oturum!.kullanici)) return yok(y);
+    if (!(await rolSahibiMi(b.db, k.zincir[k.kademe], i.oturum!.kullanici))) return yok(y);
     const c = (await b.db.query(`SELECT donem, surum FROM nobet_cizelgesi WHERE kimlik = $1`, [k.nesne_kimligi])).rows[0]; if (!c) return yok(y);
     const v = (await b.db.query(`SELECT v.katman, h.ad_soyad, v.kullanici_ref, v.baslangic, v.bitis FROM nobet_vardiyasi v JOIN kullanici_hesabi h ON h.kimlik = v.kullanici_ref WHERE v.cizelge_ref = $1 ORDER BY v.baslangic, v.katman`, [k.nesne_kimligi])).rows;
     const [yil, ay] = c.donem.split('-').map(Number); const gunSay = new Date(Date.UTC(yil, ay, 0)).getUTCDate();
@@ -354,7 +354,7 @@ export function acilYollari(s: FastifyInstance, b: Baglam) {
     return {
       liste: DEVIR_LISTESI, cihazlarim: await (await import('./varlik.js')).zimmettekiCihazlar(b.db, o.kullanici),
       // EKSD-36 (CEO 22.12.2026): devralan listesi yalnız nöbet rotasındaki kişilerdir (nöbet katmanlarının rolleri, NBT-1 ve YG-279), "Ad · Rol" biçiminde.
-      kisiler: (await b.db.query(`SELECT u.kimlik, u.ad_soyad, string_agg(DISTINCT r.rol_adi, ', ' ORDER BY r.rol_adi) AS rol FROM kullanici_hesabi u JOIN rol_atamasi a ON a.kullanici_ref = u.kimlik AND a.atama_durumu = 'Aktif' JOIN rol r ON r.kimlik = a.rol_ref
+      kisiler: (await b.db.query(`SELECT u.kimlik, u.ad_soyad, string_agg(DISTINCT r.rol_adi, ', ' ORDER BY r.rol_adi) AS rol FROM kullanici_hesabi u JOIN rol_atamasi a ON a.kullanici_ref = u.kimlik AND a.atama_durumu = 'Aktif' AND ${onizlemeDegil('a.kullanici_ref')} JOIN rol r ON r.kimlik = a.rol_ref
         WHERE u.kullanici_grubu = 'LGM İç Rolü' AND u.hesap_durumu = 'Aktif' AND u.kimlik <> $1 AND r.rol_adi = ANY($2::text[]) GROUP BY u.kimlik, u.ad_soyad ORDER BY u.ad_soyad, rol`, [o.kullanici, [...new Set(Object.values(KATMAN_ROL).flat())]])).rows,
       bekleyen: (await b.db.query(`SELECT n.kimlik, h.ad_soyad AS devreden, n.acik_olaylar, n.kontrol_listesi, (SELECT array_agg(v.varlik_no || ' ' || v.ad) FROM varlik v WHERE v.kimlik = ANY(n.cihazlar)) cihazlar FROM nobet_devri n JOIN kullanici_hesabi h ON h.kimlik = n.devreden_ref WHERE n.devralan_ref = $1 AND n.devralan_onay_zamani IS NULL ORDER BY n.kimlik`, [o.kullanici])).rows,
     };

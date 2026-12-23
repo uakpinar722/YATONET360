@@ -3,6 +3,7 @@ import type { Pool, PoolClient } from 'pg';
 import { bildir } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
+import { onizlemeDegil } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 
@@ -153,7 +154,7 @@ export function egitimYollari(s: FastifyInstance, b: Baglam) {
       FROM egitim_oturumu o JOIN egitim_senaryosu s ON s.kod = o.senaryo_kod JOIN kullanici_hesabi h ON h.kimlik = o.kuran_ref
       WHERE o.kuran_ref = $1 OR EXISTS (SELECT 1 FROM egitim_oturum_katilimci k WHERE k.oturum_ref = o.kimlik AND k.kullanici_ref = $1) ORDER BY o.durum = 'Sürüyor' DESC, o.baslangic DESC LIMIT 30`, [o.kullanici])).rows;
     const senaryolar = egitmen ? (await b.db.query(`SELECT kod, ad, adimlar FROM egitim_senaryosu WHERE aktif ORDER BY sira`)).rows.map((x) => ({ kod: x.kod, ad: x.ad, roller: senaryoRolleri(x as Senaryo) })) : [];
-    const personel = egitmen ? (await b.db.query(`SELECT DISTINCT h.kimlik, h.ad_soyad FROM kullanici_hesabi h JOIN rol_atamasi a ON a.kullanici_ref = h.kimlik AND a.atama_durumu = 'Aktif' JOIN rol r ON r.kimlik = a.rol_ref WHERE h.hesap_durumu = 'Aktif' AND r.kullanici_gruplari = 'LGM İç Rolü' ORDER BY h.ad_soyad`)).rows : [];
+    const personel = egitmen ? (await b.db.query(`SELECT DISTINCT h.kimlik, h.ad_soyad FROM kullanici_hesabi h JOIN rol_atamasi a ON a.kullanici_ref = h.kimlik AND a.atama_durumu = 'Aktif' AND ${onizlemeDegil('a.kullanici_ref')} JOIN rol r ON r.kimlik = a.rol_ref WHERE h.hesap_durumu = 'Aktif' AND r.kullanici_gruplari = 'LGM İç Rolü' ORDER BY h.ad_soyad`)).rows : [];
     return { egitmen, oturumlar, senaryolar, personel };
   });
   s.post('/egitim/oturum', oturumlu, async (i, y) => {

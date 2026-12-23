@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
-import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
+import { ETKIN_ROL_ATAMASI, onizlemeDegil } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 /** Parasal son onay sırası (Cilt I §7.1, Cilt VI): ara kademelerin parasal son onay yetkisi yoktur (TN-8); onları görüş/ara onay olarak geçer. */
@@ -46,7 +46,7 @@ export function onayYetkisiYollari(s: FastifyInstance, b: Baglam) {
   s.get('/onay-yetkisi', oturumlu, async (i, y) => {
     const o = i.oturum!; if (o.grup !== 'LGM İç Rolü') return yok(y);
     const hepsi = await ceo(o.kullanici);
-    const kisiler = hepsi ? (await b.db.query(`SELECT DISTINCT a.kullanici_ref k, h.ad_soyad FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($1::text[]) ORDER BY h.ad_soyad`, [[...PARASAL_SIRA]])).rows : [{ k: o.kullanici, ad_soyad: null }];
+    const kisiler = hepsi ? (await b.db.query(`SELECT DISTINCT a.kullanici_ref k, h.ad_soyad FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE a.atama_durumu = 'Aktif' AND ${onizlemeDegil('a.kullanici_ref')} AND r.rol_adi = ANY($1::text[]) ORDER BY h.ad_soyad`, [[...PARASAL_SIRA]])).rows : [{ k: o.kullanici, ad_soyad: null }];
     const satirlar = []; for (const k of kisiler) satirlar.push({ kullanici: k.k, ad: k.ad_soyad, nitelik: await kullaniciNiteligi(b.db, k.k) });
     return { duzenler: hepsi, ben: i.oturum!.kullanici, satirlar, makamlar: await Promise.all(PARASAL_SIRA.map(async (r) => ({ rol: r, limitEur: await makamLimiti(b.db, r) }))) };
   });

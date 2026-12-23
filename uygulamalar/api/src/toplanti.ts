@@ -7,10 +7,10 @@ import { rolId } from './ihbar.js';
 import { kapanisKaydet } from './kapanis.js';
 import { kartAc, kartKapat, kartGuncelle } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
-import { onayMakami, rolSahipleri } from './makam.js';
+import { onayMakami, rolSahipleri, rolSahibiMi } from './makam.js';
 import { etkinRoller, kullaniciRolleri } from './yetki.js';
 import { istanbulBugun } from './yat.js';
-import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
+import { ETKIN_ROL_ATAMASI, onizlemeDegil } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -151,7 +151,7 @@ export function toplantiYollari(s: FastifyInstance, b: Baglam) {
 
   s.get('/toplanti/secenek', oturumlu, async (i, y) => {
     const o = i.oturum!; const e = lgmDegil(o.grup, y); if (e) return e;
-    const kisiler = await b.db.query(`SELECT kimlik, ad_soyad FROM kullanici_hesabi WHERE kullanici_grubu = 'LGM İç Rolü' AND hesap_durumu = 'Aktif' AND kimlik <> $1 ORDER BY ad_soyad`, [o.kullanici]);
+    const kisiler = await b.db.query(`SELECT kimlik, ad_soyad FROM kullanici_hesabi WHERE kullanici_grubu = 'LGM İç Rolü' AND hesap_durumu = 'Aktif' AND ${onizlemeDegil('kimlik')} AND kimlik <> $1 ORDER BY ad_soyad`, [o.kullanici]);
     const dosyaTurleri = (await b.db.query(`SELECT 1 FROM dosya WHERE dosya_sorumlusu_ref = $1 AND statu NOT IN ('Kapalı') LIMIT 1`, [o.kullanici])).rowCount ? (await b.db.query(`SELECT kod, ad, katilimcilar FROM toplanti_katalogu WHERE dosyaya_bagli AND duzenleyen_rol = 'Dosya Sorumlusu' ORDER BY kod`)).rows.map((c) => ({ ...c, dosyaGerekli: true })) : [];
     return { turler: [...(await planlanabilir(o.kullanici)).map((c) => ({ kod: c.kod, ad: c.ad, katilimcilar: c.katilimcilar })), ...dosyaTurleri], kisiler: kisiler.rows };
   });
@@ -204,7 +204,7 @@ export function toplantiYollari(s: FastifyInstance, b: Baglam) {
       const { dosyaErisimi } = await import('./dosya.js');
       for (const k of v.rows.filter((x) => x.kullanici_grubu !== 'LGM İç Rolü')) if (!g.dosya || !(await dosyaErisimi(b.db, k.kimlik, g.dosya))) return y.code(400).send({ hata: 'Dış katılımcı yalnız erişimi olduğu dosyanın toplantısına eklenir.' });
     }
-    const oto = await b.db.query(`SELECT DISTINCT a.kullanici_ref k FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE a.atama_durumu = 'Aktif' AND h.hesap_durumu = 'Aktif' AND (r.rol_adi = ANY($1) OR r.kademe = ANY($2))`, [c.oto_roller, c.oto_kademeler]);
+    const oto = await b.db.query(`SELECT DISTINCT a.kullanici_ref k FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE a.atama_durumu = 'Aktif' AND ${onizlemeDegil('a.kullanici_ref')} AND h.hesap_durumu = 'Aktif' AND (r.rol_adi = ANY($1) OR r.kademe = ANY($2))`, [c.oto_roller, c.oto_kademeler]);
     for (const r of oto.rows) if (!liste.has(r.k)) liste.set(r.k, 'Zorunlu');
     liste.set(o.kullanici, 'Zorunlu');
     if (liste.size < 2) return y.code(400).send({ hata: 'En az bir katılımcı seçilmelidir.' });
@@ -334,7 +334,7 @@ export function toplantiYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { id } = i.params as { id: string };
     const p = UUID.test(id) ? (await b.db.query(`SELECT kimlik, ad, sahip_rol_ref, sonraki_tarih::text tarih FROM periyodik_is WHERE kimlik = $1`, [id])).rows[0] : undefined;
     if (!p) return y.code(404).send({ hata: 'Kayıt bulunamadı; bilgileri kontrol etmenizi rica ederiz.' });
-    if (!(await rolSahipleri(b.db, p.sahip_rol_ref)).includes(o.kullanici) && !(await tanimlayan(o.kullanici))) return y.code(403).send({ hata: 'Paketi işin sahibi rol veya Direktör kademesi görür.' });
+    if (!(await rolSahibiMi(b.db, p.sahip_rol_ref, o.kullanici)) && !(await tanimlayan(o.kullanici))) return y.code(403).send({ hata: 'Paketi işin sahibi rol veya Direktör kademesi görür.' });
     const v = p.tarih ? (await b.db.query(`SELECT tur, icerik, zaman FROM gozden_gecirme_paketi WHERE periyodik_ref = $1 AND donem_tarihi = $2`, [id, p.tarih])).rows[0] : undefined;
     if (v) return { donem: p.tarih, tur: v.tur, zaman: v.zaman, ...v.icerik };
     const icerik = await gozdenGecirmePaketi(b.db, p, p.tarih ?? istanbulBugun());
@@ -351,13 +351,13 @@ export function toplantiYollari(s: FastifyInstance, b: Baglam) {
   });
   s.get('/gozden-gecirme-sorulari', oturumlu, async (i, y) => {
     if (i.oturum!.grup !== 'LGM İç Rolü') return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-    const km = (await rolSahipleri(b.db, await rolId(b.db, KM))).includes(i.oturum!.kullanici);
+    const km = (await rolSahibiMi(b.db, await rolId(b.db, KM), i.oturum!.kullanici));
     if (!km) return { yetkili: false, sorular: [] };
     return { yetkili: true, sorular: (await b.db.query(`SELECT kimlik, periyodik_ad, soru, sira, onayli, aktif FROM gozden_gecirme_sorusu ORDER BY periyodik_ad, sira`)).rows };
   });
   s.post('/gozden-gecirme-sorulari', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { onayla?: string[]; duzenle?: { kimlik: string; soru?: string; aktif?: boolean }[]; ekle?: { periyodikAd: string; soru: string } };
-    if (!(await rolSahipleri(b.db, await rolId(b.db, KM))).includes(o.kullanici)) return y.code(403).send({ hata: 'Gözden geçirme sorularını Hukuk, Risk ve Uyum Direktörü onaylar ve düzenler.' });
+    if (!(await rolSahibiMi(b.db, await rolId(b.db, KM), o.kullanici))) return y.code(403).send({ hata: 'Gözden geçirme sorularını Hukuk, Risk ve Uyum Direktörü onaylar ve düzenler.' });
     for (const d of g.duzenle ?? []) if (UUID.test(d.kimlik)) await b.db.query(`UPDATE gozden_gecirme_sorusu SET soru = coalesce($2, soru), aktif = coalesce($3, aktif), onayli = true, onaylayan_ref = $4, onay_zamani = now() WHERE kimlik = $1`, [d.kimlik, d.soru?.trim() || null, d.aktif ?? null, o.kullanici]);
     if (g.ekle?.periyodikAd && g.ekle.soru?.trim()) await b.db.query(`INSERT INTO gozden_gecirme_sorusu (periyodik_ad, soru, sira, onayli, onaylayan_ref, onay_zamani) SELECT $1, $2, coalesce(max(sira), 0) + 1, true, $3, now() FROM gozden_gecirme_sorusu WHERE periyodik_ad = $1 ON CONFLICT DO NOTHING`, [g.ekle.periyodikAd, g.ekle.soru.trim(), o.kullanici]);
     const on = (g.onayla ?? []).filter((x) => UUID.test(x));
@@ -369,7 +369,7 @@ export function toplantiYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { karar?: string; kontroller?: Record<string, string>; aciklama?: string; kosul?: string; yeniPeriyotAy?: number };
     const p = UUID.test(id) ? (await b.db.query(`SELECT * FROM periyodik_is WHERE kimlik = $1 AND aktif`, [id])).rows[0] : undefined;
     if (!p) return y.code(404).send({ hata: 'Kayıt bulunamadı; bilgileri kontrol etmenizi rica ederiz.' });
-    if (!(await rolSahipleri(b.db, p.sahip_rol_ref)).includes(o.kullanici) && !(await tanimlayan(o.kullanici))) return y.code(403).send({ hata: 'Sonucu işin sahibi rol veya Direktör kademesi girer.' });
+    if (!(await rolSahibiMi(b.db, p.sahip_rol_ref, o.kullanici)) && !(await tanimlayan(o.kullanici))) return y.code(403).send({ hata: 'Sonucu işin sahibi rol veya Direktör kademesi girer.' });
     if (!['Sürdür', 'Koşullu Sürdür', 'Değiştir', 'Askıya Al'].includes(g.karar ?? '') || !g.aciklama?.trim()) return y.code(400).send({ hata: 'Karar ve açıklama zorunludur.' });
     const ozel = (await b.db.query(`SELECT soru FROM gozden_gecirme_sorusu WHERE periyodik_ad = $1 AND onayli AND aktif ORDER BY sira`, [p.ad])).rows.map((r) => r.soru as string); // TZ-5: türe özgü onaylı sorular
     if ([...KONTROL, ...ozel].some((m) => !['Evet', 'Hayır', 'Uygulanamaz'].includes(g.kontroller?.[m] ?? ''))) return y.code(400).send({ hata: 'Kontrol listesindeki her maddeyi yanıtlayınız.' });
@@ -392,7 +392,7 @@ export function toplantiYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { id } = i.params as { id: string }; const { olay } = (i.body ?? {}) as { olay?: string };
     const p = UUID.test(id) ? (await b.db.query(`SELECT * FROM periyodik_is WHERE kimlik = $1 AND aktif AND periyot_turu = 'Olaya Bağlı'`, [id])).rows[0] : undefined;
     if (!p) return y.code(404).send({ hata: 'Kayıt bulunamadı; bilgileri kontrol etmenizi rica ederiz.' });
-    if (!(await rolSahipleri(b.db, p.sahip_rol_ref)).includes(o.kullanici) && !(await tanimlayan(o.kullanici))) return y.code(403).send({ hata: 'Olayı işin sahibi rol veya Direktör kademesi kaydeder.' });
+    if (!(await rolSahibiMi(b.db, p.sahip_rol_ref, o.kullanici)) && !(await tanimlayan(o.kullanici))) return y.code(403).send({ hata: 'Olayı işin sahibi rol veya Direktör kademesi kaydeder.' });
     if (!olay?.trim()) return y.code(400).send({ hata: 'Olayı yazınız.' });
     const k = await kartAc(b.db, { tur: 'Periyodik İş', kategori: 'gorev', baslik: `Olaya Bağlı · ${p.ad}`, ozet: olay.trim().slice(0, 300), sahipRol: p.sahip_rol_ref, nesneTuru: 'periyodik_is', nesneKimligi: id });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Olaya Bağlı Periyodik İş Açıldı', nesneTuru: 'Periyodik İş', nesneKimligi: id, gerekce: olay.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });

@@ -4,7 +4,7 @@ import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { sayac } from './sure.js';
 import { UUID } from './yat.js';
-import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
+import { ETKIN_ROL_ATAMASI, onizlemeDegil } from './etkin_rol.js';
 
 const YETKILI = ['İdari İşler Uzmanı'];
 const BTM = 'Bilgi İşlem Uzmanı';
@@ -77,7 +77,7 @@ export function varlikYollari(s: FastifyInstance, b: Baglam) {
     if (!(await yetkili(i.oturum!.kullanici))) return yok(y);
     return {
       varliklar: (await b.db.query(`SELECT v.kimlik, v.varlik_no, v.tur, v.tur_aciklama, v.ad, v.seri_no, v.durum, h.ad_soyad zimmetli FROM varlik v LEFT JOIN personel_zimmet z ON z.varlik_ref = v.kimlik AND z.iade_zamani IS NULL LEFT JOIN kullanici_hesabi h ON h.kimlik = z.personel_ref ORDER BY v.varlik_no`)).rows,
-      personel: (await b.db.query(`SELECT kimlik, ad_soyad FROM kullanici_hesabi WHERE kullanici_grubu = 'LGM İç Rolü' AND hesap_durumu = 'Aktif' ORDER BY ad_soyad`)).rows,
+      personel: (await b.db.query(`SELECT kimlik, ad_soyad FROM kullanici_hesabi WHERE kullanici_grubu = 'LGM İç Rolü' AND hesap_durumu = 'Aktif' AND ${onizlemeDegil('kimlik')} ORDER BY ad_soyad`)).rows,
     };
   });
   /** CEO 18.12.2026: Demirbaş ve Cihaz (ör. dizüstü) cihaz kurallarına da tabidir (MDM, kayıp veri ihlali bildirimi). */

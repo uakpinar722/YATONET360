@@ -6,9 +6,10 @@ import { rolId } from './ihbar.js';
 import { kartAc, kartKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
-import { onayMakami, rolSahipleri } from './makam.js';
+import { onayMakami, rolSahipleri, rolSahibiMi } from './makam.js';
 import { UUID, istanbulBugun } from './yat.js';
 import { icRolAdlari } from './personel_secim.js';
+import { onizlemeDegil } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 const IK = ['İnsan Kaynakları Uzmanı']; const TURLER = ['Zorunlu', 'Oryantasyon', 'Rol Müfredatı', 'Saha Oryantasyonu', 'Seçimli'];
@@ -134,7 +135,7 @@ export function akademiYollari(s: FastifyInstance, b: Baglam) {
       await c.query('BEGIN');
       const d = (await c.query(`UPDATE akademi_ders SET icerik = $2, degisiklik_notu = $3, surum = surum + 1 WHERE kimlik = $1 AND aktif RETURNING ad, surum, roller`, [id, g.icerik.trim(), g.degisiklik.trim()])).rows[0];
       if (!d) { await c.query('ROLLBACK'); return yok(y); }
-      const kisiler = (await c.query(`SELECT DISTINCT a.kullanici_ref k FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.atama_durumu = 'Aktif' AND r.rol_sahibi_birim <> 'Dış Kullanıcı' AND (cardinality($1::text[]) = 0 OR r.rol_adi = ANY($1::text[]))`, [d.roller])).rows.map((r) => r.k as string);
+      const kisiler = (await c.query(`SELECT DISTINCT a.kullanici_ref k FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.atama_durumu = 'Aktif' AND ${onizlemeDegil('a.kullanici_ref')} AND r.rol_sahibi_birim <> 'Dış Kullanıcı' AND (cardinality($1::text[]) = 0 OR r.rol_adi = ANY($1::text[]))`, [d.roller])).rows.map((r) => r.k as string);
       await bildir(c, { olay: `akademi:${id}:${d.surum}`, kullanicilar: kisiler, baslik: `Güncelleme Notu: ${d.ad}`, ozet: g.degisiklik.trim().slice(0, 200) });
       await c.query('COMMIT');
       return { surum: d.surum };
@@ -152,7 +153,7 @@ export function akademiYollari(s: FastifyInstance, b: Baglam) {
   });
 
   // YG-970: ilk amir karne verisine dayanarak hazırlar, silsile devam eder.
-  const hazirlayanMi = async (k: string, z: string[]) => (await rolSahipleri(b.db, z[0]!)).includes(k);
+  const hazirlayanMi = async (k: string, z: string[]) => (await rolSahibiMi(b.db, z[0]!, k));
   s.get('/deneme/bekleyen', oturumlu, async (i, y) => {
     const o = i.oturum!; if (o.grup !== 'LGM İç Rolü') return yok(y);
     const l = (await b.db.query(`SELECT d.personel_ref, d.bitis_tarihi::text, d.zincir, h.ad_soyad FROM deneme_degerlendirme d JOIN kullanici_hesabi h ON h.kimlik = d.personel_ref WHERE d.durum = 'Hazırlanıyor' AND d.personel_ref <> $1`, [o.kullanici])).rows;

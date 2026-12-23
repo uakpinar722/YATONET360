@@ -4,8 +4,9 @@ import { bildir } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
 import { rolId } from './ihbar.js';
-import { kartAc, kartKapat, rolSahipleri } from './is_motoru.js';
+import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
+import { rolSahibiMi } from './makam.js';
 
 type Db = Pool | PoolClient;
 const UUID = /^[0-9a-f-]{36}$/;
@@ -27,7 +28,7 @@ export async function kapasiteIstisnasiVar(db: Db, dosya: string, firma: string)
  */
 export function kapasiteIstisnasiYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
-  const tod = async (k: string) => (await rolSahipleri(b.db, await rolId(b.db, TOD))).includes(k);
+  const tod = async (k: string) => (await rolSahibiMi(b.db, await rolId(b.db, TOD), k));
 
   s.post('/dosya/:id/kapasite-istisnasi', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { firma?: string; gerekce?: string };

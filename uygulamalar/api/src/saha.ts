@@ -17,7 +17,7 @@ import { aramaKelimesi } from './taraf_secim.js';
 import { birKez, bildir } from './bildirim.js';
 import { sigortaAdresiBekleniyor, sigortayaHazirla } from './sigorta_gonderim.js';
 import { metinGetir, tutar } from './metin.js';
-import { rolSahipleri } from './makam.js';
+import { rolSahipleri, rolSahibiMi } from './makam.js';
 import { SIMDI, dosyaAlanYaz, dosyaOlustur, dosyaTeslimTarihiYaz, dosyaYenidenAcildi, dosyaTaraflariniKopyala, statuGecmisiEkle, acikKonuKayitEkle, esit, acikKonuEkleSaha } from './dosya_arayuz.js';
 import { onayTalebiGuncelle } from './onay_arayuz.js';
 import { dosyaPaylasimlariniIptalEt } from './belge_arayuz.js';
@@ -770,7 +770,7 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id)) return yok(y);
     const k = (await b.db.query(`SELECT * FROM garanti_sikayet WHERE kimlik = $1`, [id])).rows[0];
     // YG-1699 (A52-Z1): şikâyet sonucu Strateji ve Paydaş İlişkileri Direktöründe (vekâlet dahil); dosya ekibinde olması gerekmez.
-    const sonucMakami = Boolean(k && g.sikayetSonucu && k.kayit_turu.includes('Şikâyet') && (await rolSahipleri(b.db, await rolId(b.db, 'Strateji ve Paydaş İlişkileri Direktörü'))).includes(o.kullanici));
+    const sonucMakami = Boolean(k && g.sikayetSonucu && k.kayit_turu.includes('Şikâyet') && (await rolSahibiMi(b.db, await rolId(b.db, 'Strateji ve Paydaş İlişkileri Direktörü'), o.kullanici)));
     if (!k || (!sonucMakami && !(await dosyaErisimi(b.db, o.kullanici, k.dosya_ref)))) return yok(y);
     if (!g.gerekce?.trim()) return y.code(400).send({ hata: 'Karar gerekçesi zorunludur.' });
     if (k.statu === 'Kapalı') return y.code(409).send({ hata: 'Kayıt kapanmıştır; yeniden karar verilemez.' }); // DNT-58

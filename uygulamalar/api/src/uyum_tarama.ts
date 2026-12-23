@@ -6,7 +6,7 @@ import { rolId } from './ihbar.js';
 import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID, istanbulYil, istanbulAy } from './yat.js';
-import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
+import { ETKIN_ROL_ATAMASI, onizlemeDegil } from './etkin_rol.js';
 
 const HUD = 'Hukuk, Risk ve Uyum Direktörü';
 const TARAMA = 'Resmî Gazete Taraması'; const GOZDEN = 'Uyum Kuralı Gözden Geçirme'; const MATRIS = 'Uyum Matrisi Gözden Geçirme';
@@ -32,7 +32,7 @@ export const haftaAnahtari = (d: Date) => {
 export async function uyumTaramaGorevi(db: Pool, simdi = new Date()): Promise<number> {
   let n = 0; const hud = await rolId(db, HUD);
   // YG-1695: haftalık tarama Hukuk ve Uyum Uzmanının görevidir; Uzman yoksa Direktöre düşer.
-  const uzman = await rolId(db, 'Hukuk ve Uyum Uzmanı'); const taramaSahibi = (await db.query(`SELECT 1 FROM rol_atamasi WHERE rol_ref = $1 AND atama_durumu = 'Aktif' LIMIT 1`, [uzman])).rowCount ? uzman : hud;
+  const uzman = await rolId(db, 'Hukuk ve Uyum Uzmanı'); const taramaSahibi = (await db.query(`SELECT 1 FROM rol_atamasi WHERE rol_ref = $1 AND atama_durumu = 'Aktif' AND ${onizlemeDegil('kullanici_ref')} LIMIT 1`, [uzman])).rowCount ? uzman : hud;
   const h = haftaAnahtari(simdi);
   if (await birKez(db, 'resmi-gazete', h)) {
     const t = (await db.query(`INSERT INTO resmi_gazete_tarama (donem) VALUES ($1) ON CONFLICT (donem) DO UPDATE SET donem = EXCLUDED.donem RETURNING kimlik`, [h])).rows[0].kimlik as string;

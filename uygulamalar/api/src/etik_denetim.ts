@@ -10,7 +10,7 @@ import { VEKIL_TABLOSU } from './vekalet.js';
 import { sayac } from './sure.js';
 import { UUID, anahtarla, istanbulYil } from './yat.js';
 import { icDenetimBulguKayitEkle } from './ic_arayuz.js';
-import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
+import { ETKIN_ROL_ATAMASI, onizlemeDegil } from './etkin_rol.js';
 
 const GMY = 'Genel Müdür Yardımcısı'; const MPM = 'Müşteri ve Paydaş Gelişim Uzmanı'; const IDM = 'Risk Uzmanı'; const CEO = 'CEO'; const ID = 'Risk Uzmanı';
 const KATEGORI: Record<string, string> = { 'Yönlendirme Komisyonu': GMY, 'Etik Bildirim': GMY, 'Suistimal Şüphesi': GMY, 'Sosyal Medya': MPM, 'Doğrudan Müşteri Talebi': MPM };
@@ -74,9 +74,9 @@ export function etikDenetimYollari(s: FastifyInstance, b: Baglam) {
     if (!tum && !r.includes(ID) && !atanmis) return yok(y);
     const kv = await kaliteVekiliMi(b.db, o.kullanici);
     const l = (await b.db.query(`SELECT d.kimlik, d.denetim_no, d.surec, d.kapsam, d.durum, d.vekaleten, d.kalite_sureci, d.denetci_ref, d.erisim_bitis::text erisim_bitis, d.erisim_amaci, (SELECT json_agg(json_build_object('sinif', x.sinif, 'tanim', x.tanim) ORDER BY x.zaman) FROM ic_denetim_bulgu x WHERE x.denetim_ref = d.kimlik) bulgular FROM ic_denetim d WHERE ($1 OR d.denetci_ref = $2) AND NOT ($3 AND d.kalite_sureci) ORDER BY d.durum = 'Sonuçlandı', d.olusturma_zamani DESC LIMIT 100`, [tum, o.kullanici, kv])).rows;
-    const denetciler = r.includes(IDM) ? (await b.db.query(`SELECT DISTINCT h.kimlik, h.ad_soyad FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE a.atama_durumu = 'Aktif' AND x.rol_adi = $1 ORDER BY h.ad_soyad`, [ID])).rows : [];
+    const denetciler = r.includes(IDM) ? (await b.db.query(`SELECT DISTINCT h.kimlik, h.ad_soyad FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE a.atama_durumu = 'Aktif' AND ${onizlemeDegil('a.kullanici_ref')} AND x.rol_adi = $1 ORDER BY h.ad_soyad`, [ID])).rows : [];
     // VKL-K1: CEO kalite süreci kaydına görevlendireceği kişiyi iç personelden seçer (Hukuk, Risk ve Uyum Direktörü, Kalite Uzmanı ve CEO hariç).
-    const kaliteAdaylari = r.includes(CEO) ? (await b.db.query(`SELECT h.kimlik, h.ad_soyad FROM kullanici_hesabi h WHERE h.kullanici_grubu = 'LGM İç Rolü' AND h.hesap_durumu = 'Aktif'
+    const kaliteAdaylari = r.includes(CEO) ? (await b.db.query(`SELECT h.kimlik, h.ad_soyad FROM kullanici_hesabi h WHERE h.kullanici_grubu = 'LGM İç Rolü' AND h.hesap_durumu = 'Aktif' AND ${onizlemeDegil('h.kimlik')}
         AND NOT EXISTS (SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = h.kimlik AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($1::text[])) ORDER BY h.ad_soyad`, [KALITE_GOREVLI_DISI])).rows : [];
     return { acabilir: r.includes(ID) || r.includes(IDM), atayabilir: r.includes(IDM), kaliteAtayabilir: r.includes(CEO), kaliteVekili: kv, denetciler, kaliteAdaylari, ben: o.kullanici, denetimler: l };
   });

@@ -6,6 +6,7 @@ import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { BUGUN, kilitRolAta, rolAtamasiGuncelle, rolAtamasiOnayla } from './erisim_arayuz.js';
 import { istanbulYil } from './yat.js';
+import { onizlemeDegil } from './etkin_rol.js';
 
 const TUR = 'Kilit Rol Ataması';
 /** Onay makamı olan iç roller (CEO hariç) ve sonradan eklenen kilit roller. */
@@ -46,10 +47,10 @@ export function kilitRolYollari(s: FastifyInstance, b: Baglam) {
               (SELECT string_agg(h.ad_soyad, ', ') FROM rol_atamasi a JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref LEFT JOIN kilit_rol_talebi t ON t.vekil_atama_ref = a.kimlik AND t.durum = 'Onayda'
                 WHERE a.rol_ref = r.kimlik AND a.atama_durumu = 'Aktif' AND (a.bitis_tarihi IS NULL OR a.bitis_tarihi >= current_date) AND h.hesap_durumu = 'Aktif' AND t.kimlik IS NULL AND a.atama_turu IN ('Olağan', 'Asıl')) AS sahip,
               coalesce((SELECT h.ad_soyad FROM kilit_rol_talebi t JOIN kullanici_hesabi h ON h.kimlik = t.vekil_ref WHERE t.rol_ref = r.kimlik AND t.durum = 'Onayda'),
-                (SELECT string_agg(h.ad_soyad, ', ') FROM rol_atamasi a JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE a.rol_ref = r.kimlik AND a.atama_durumu = 'Aktif' AND a.atama_turu IN ('Geçici Vekil', 'İkiz Görev'))) AS vekil, -- ROL-1
+                (SELECT string_agg(h.ad_soyad, ', ') FROM rol_atamasi a JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE a.rol_ref = r.kimlik AND a.atama_durumu = 'Aktif' AND ${onizlemeDegil('a.kullanici_ref')} AND a.atama_turu IN ('Geçici Vekil', 'İkiz Görev'))) AS vekil, -- ROL-1
               (SELECT t.talep_no || ' · ' || h.ad_soyad FROM kilit_rol_talebi t JOIN kullanici_hesabi h ON h.kimlik = t.aday_ref WHERE t.rol_ref = r.kimlik AND t.durum = 'Onayda') AS talep
          FROM rol r WHERE r.kimlik IN (${KILIT}) ORDER BY r.rol_adi`)).rows;
-    const personel = direktor(r) ? (await b.db.query(`SELECT kimlik, ad_soyad FROM kullanici_hesabi WHERE kullanici_grubu = 'LGM İç Rolü' AND hesap_durumu = 'Aktif' ORDER BY ad_soyad`)).rows : [];
+    const personel = direktor(r) ? (await b.db.query(`SELECT kimlik, ad_soyad FROM kullanici_hesabi WHERE kullanici_grubu = 'LGM İç Rolü' AND hesap_durumu = 'Aktif' AND ${onizlemeDegil('kimlik')} ORDER BY ad_soyad`)).rows : [];
     return { talepEder: direktor(r), personel, roller: l.map((x) => ({ ...x, kirmizi: !x.sahip })) };
   });
   s.post('/kilit-rol/talep', oturumlu, async (i, y) => {
@@ -61,7 +62,7 @@ export function kilitRolYollari(s: FastifyInstance, b: Baglam) {
     if ((await b.db.query(`SELECT 1 FROM kilit_rol_talebi WHERE rol_ref = $1 AND durum = 'Onayda'`, [g.rol])).rowCount) return y.code(409).send({ hata: 'Bu rol için onayda bekleyen talep vardır.' });
     // ROL-1: ikiz görev / geçici vekille yürüyen rol boş sayılır; zaten geçici görevlisi olduğundan ayrıca vekil atanmaz.
     const bos = !(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE a.rol_ref = $1 AND a.atama_durumu = 'Aktif' AND (a.bitis_tarihi IS NULL OR a.bitis_tarihi >= current_date) AND h.hesap_durumu = 'Aktif' AND a.atama_turu IN ('Olağan', 'Asıl')`, [g.rol])).rowCount;
-    const geciciVar = (await b.db.query(`SELECT 1 FROM rol_atamasi WHERE rol_ref = $1 AND atama_durumu = 'Aktif' AND atama_turu IN ('Geçici Vekil', 'İkiz Görev')`, [g.rol])).rowCount;
+    const geciciVar = (await b.db.query(`SELECT 1 FROM rol_atamasi WHERE rol_ref = $1 AND atama_durumu = 'Aktif' AND ${onizlemeDegil('kullanici_ref')} AND atama_turu IN ('Geçici Vekil', 'İkiz Görev')`, [g.rol])).rowCount;
     if (g.vekil && (!bos || geciciVar)) return y.code(400).send({ hata: geciciVar ? 'Rol geçici vekille yürütülmektedir; ayrıca vekil atanmaz.' : 'Rol dolu olduğundan geçici vekil atamasına gerek yoktur.' });
     const c = await b.db.connect();
     try {

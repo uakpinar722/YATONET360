@@ -8,7 +8,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { UUID } from './yat.js';
 import { SIMDI, esit, formKaydiKayitGuncelle } from './genel_arayuz.js';
-import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
+import { ETKIN_ROL_ATAMASI, onizlemeDegil } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 const TY = 'Teknik ve Operasyon Direktörü'; const TS = 'Tedarik Uzmanı'; // R01: talep dağıtımı ve karantina kararı Teknik ve Operasyon Direktöründe
@@ -40,7 +40,7 @@ export function tedarikDagitimYollari(s: FastifyInstance, b: Baglam) {
       ...(await b.db.query(`SELECT siparis_no, 'Geciken Teslim' tur FROM tedarik_siparisi WHERE statu IN ('Verildi', 'Kısmi Teslim') AND coalesce(tedarikci_teslim_tarihi, teslim_tarihi) < current_date`)).rows,
       ...(await b.db.query(`SELECT s.siparis_no, 'Karantina Kararı 10 Günü Aştı' tur FROM malzeme_giris_kabulu m JOIN tedarik_siparisi s ON s.kimlik = m.siparis_ref WHERE m.kabul_karari = 'Karantina' AND m.onay_zamani < now() - interval '10 days'`)).rows, // YG-1593
     ];
-    const sorumlular = (await b.db.query(`SELECT DISTINCT h.kimlik, h.ad_soyad FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE a.atama_durumu = 'Aktif' AND x.rol_adi = $1 AND h.hesap_durumu = 'Aktif' ORDER BY h.ad_soyad`, [TS])).rows;
+    const sorumlular = (await b.db.query(`SELECT DISTINCT h.kimlik, h.ad_soyad FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE a.atama_durumu = 'Aktif' AND ${onizlemeDegil('a.kullanici_ref')} AND x.rol_adi = $1 AND h.hesap_durumu = 'Aktif' ORDER BY h.ad_soyad`, [TS])).rows;
     // YG-1594: açık şüpheli ürün kartları Tedarik Uzmanı ve Müdür Yardımcısına "Kullanımı Durdur ve Karantinaya Al" ile gösterilir.
     const supheli = !r.some((x) => [TYM, TMY].includes(x)) ? [] : (await b.db.query(`SELECT k.nesne_kimligi kimlik, k.baslik, k.ozet, k.olusturma_zamani FROM is_karti k WHERE k.tur = 'Şüpheli Ürün' AND k.durum = 'Bekliyor' ORDER BY k.olusturma_zamani LIMIT 50`)).rows;
     return { bekleyen, uyarilar, sorumlular, dagitir: r.includes(TY), supheli };

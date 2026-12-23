@@ -1,5 +1,5 @@
 import type { Pool, PoolClient } from 'pg';
-import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
+import { ETKIN_ROL_ATAMASI, ROL_SAHIBI_ATAMASI, onizlemeDegil } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 
@@ -44,22 +44,69 @@ export async function uzmanSonMakamDuzelt(db: Db, zincir: string[]): Promise<str
   return [...zincir.filter((x) => x !== ust), ust];
 }
 
-/** Geçerli sahipler: rolün asıl sahipleri ve o rolde vekâlet yürütenler. */
-export async function rolSahipleri(db: Db, rol: string): Promise<string[]> {
+/**
+ * Geçerli sahipler: rolün asıl sahipleri ve o rolde vekâlet yürütenler.
+ * DNT-20a (R01 §9): "Rolü Önizle" hesapları (rol-…@deneme.yatonet.local) yönlendirme, onay, alıcı, aday ve atama sahibi sayılmaz; varsayılan olarak çıkarılır.
+ * Oturumdaki kişinin rolü taşıyıp taşımadığı (ekran ve işlem yetkisi) rolSahibiMi ile sorulur; önizleme hesabı orada sayılır.
+ */
+export async function rolSahipleri(db: Db, rol: string, onizlemeDahil = false): Promise<string[]> {
+  const oz = (ref: string) => (onizlemeDahil ? '' : ` AND ${onizlemeDegil(ref)}`);
   const { rows } = await db.query(
     `SELECT a.kullanici_ref k FROM rol_atamasi a JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref
-      WHERE a.rol_ref = $1 AND a.atama_durumu = 'Aktif' AND a.baslangic_tarihi <= current_date AND (a.bitis_tarihi IS NULL OR a.bitis_tarihi >= current_date) AND h.hesap_durumu = 'Aktif'
+      WHERE a.rol_ref = $1 AND a.atama_durumu = 'Aktif' AND a.baslangic_tarihi <= current_date AND (a.bitis_tarihi IS NULL OR a.bitis_tarihi >= current_date) AND h.hesap_durumu = 'Aktif'${oz('a.kullanici_ref')}
      UNION
      SELECT v.vekil_ref FROM vekalet v JOIN kullanici_hesabi h ON h.kimlik = v.vekil_ref
-      WHERE v.rol_ref = $1 AND v.durum = 'Aktif' AND NOT v.yalniz_hazirlik AND v.baslangic_tarihi <= current_date AND v.bitis_tarihi >= current_date AND h.hesap_durumu = 'Aktif'
+      WHERE v.rol_ref = $1 AND v.durum = 'Aktif' AND NOT v.yalniz_hazirlik AND v.baslangic_tarihi <= current_date AND v.bitis_tarihi >= current_date AND h.hesap_durumu = 'Aktif'${oz('v.vekil_ref')}
      UNION
      SELECT a.kullanici_ref FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref
-      WHERE r.rol_adi = 'Genel Müdür Yardımcısı' AND a.atama_durumu = 'Aktif' AND h.hesap_durumu = 'Aktif' AND NOT EXISTS (SELECT 1 FROM vekalet gv2 WHERE gv2.asil_ref = a.kullanici_ref AND gv2.durum = 'Aktif' AND gv2.baslangic_tarihi <= current_date AND gv2.bitis_tarihi >= current_date) AND EXISTS (SELECT 1 FROM vekalet v WHERE v.rol_ref = $1 AND v.durum = 'Aktif' AND v.yalniz_hazirlik AND v.baslangic_tarihi <= current_date AND v.bitis_tarihi >= current_date)
+      WHERE r.rol_adi = 'Genel Müdür Yardımcısı' AND a.atama_durumu = 'Aktif' AND h.hesap_durumu = 'Aktif'${oz('a.kullanici_ref')} AND NOT EXISTS (SELECT 1 FROM vekalet gv2 WHERE gv2.asil_ref = a.kullanici_ref AND gv2.durum = 'Aktif' AND gv2.baslangic_tarihi <= current_date AND gv2.bitis_tarihi >= current_date) AND EXISTS (SELECT 1 FROM vekalet v WHERE v.rol_ref = $1 AND v.durum = 'Aktif' AND v.yalniz_hazirlik AND v.baslangic_tarihi <= current_date AND v.bitis_tarihi >= current_date)
      UNION
      SELECT a.kullanici_ref FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref
-      WHERE r.rol_adi = 'CEO' AND a.atama_durumu = 'Aktif' AND h.hesap_durumu = 'Aktif' AND EXISTS (SELECT 1 FROM vekalet v WHERE v.rol_ref = $1 AND v.durum = 'Aktif' AND v.yalniz_hazirlik AND v.baslangic_tarihi <= current_date AND v.bitis_tarihi >= current_date)
-        AND NOT EXISTS (SELECT 1 FROM rol_atamasi ga JOIN rol gr ON gr.kimlik = ga.rol_ref JOIN kullanici_hesabi gh ON gh.kimlik = ga.kullanici_ref WHERE gr.rol_adi = 'Genel Müdür Yardımcısı' AND ga.atama_durumu = 'Aktif' AND gh.hesap_durumu = 'Aktif' AND NOT EXISTS (SELECT 1 FROM vekalet gv WHERE gv.asil_ref = ga.kullanici_ref AND gv.durum = 'Aktif' AND gv.baslangic_tarihi <= current_date AND gv.bitis_tarihi >= current_date))`, [rol]); // YG-1058: yalnız hazırlık vekâletinde onay GMY'ye; YG-1697 (A41-S12): GMY de yoksa CEO'ya
+      WHERE r.rol_adi = 'CEO' AND a.atama_durumu = 'Aktif' AND h.hesap_durumu = 'Aktif'${oz('a.kullanici_ref')} AND EXISTS (SELECT 1 FROM vekalet v WHERE v.rol_ref = $1 AND v.durum = 'Aktif' AND v.yalniz_hazirlik AND v.baslangic_tarihi <= current_date AND v.bitis_tarihi >= current_date)
+        AND NOT EXISTS (SELECT 1 FROM rol_atamasi ga JOIN rol gr ON gr.kimlik = ga.rol_ref JOIN kullanici_hesabi gh ON gh.kimlik = ga.kullanici_ref WHERE gr.rol_adi = 'Genel Müdür Yardımcısı' AND ga.atama_durumu = 'Aktif' AND gh.hesap_durumu = 'Aktif'${oz('ga.kullanici_ref')} AND NOT EXISTS (SELECT 1 FROM vekalet gv WHERE gv.asil_ref = ga.kullanici_ref AND gv.durum = 'Aktif' AND gv.baslangic_tarihi <= current_date AND gv.bitis_tarihi >= current_date))`, [rol]); // YG-1058: yalnız hazırlık vekâletinde onay GMY'ye; YG-1697 (A41-S12): GMY de yoksa CEO'ya
   return rows.map((r) => r.k as string);
+}
+
+/** DNT-20a: verilen kişi (oturumdaki kullanıcı) rolün geçerli sahibi mi; ekran ve işlem yetkisi denetimi. Önizleme hesabı kendi rolünde sayılır (rolünün ekranlarını görür). */
+export async function rolSahibiMi(db: Db, rol: string, kullanici: string | null | undefined): Promise<boolean> {
+  return Boolean(kullanici) && (await rolSahipleri(db, rol, true)).includes(kullanici!);
+}
+
+/**
+ * DNT-20e: role düşen işi tek kişiye verirken seçilen sahip; sıra belirlidir: Asıl (Olağan) sahip, sonra vekil (yürürlükteki vekâlet veya Geçici Vekil ataması),
+ * sonra ikiz görev sahibi, sonra en erken atama. Vekâlet vermiş (yokta olan) asıl ve önizleme hesapları (DNT-20a) seçilmez. Sahip yoksa null.
+ */
+export async function rolBirSahibi(db: Db, rol: string): Promise<string | null> {
+  const yokta = (await db.query(`SELECT asil_ref FROM vekalet WHERE rol_ref = $1 AND durum = 'Aktif' AND NOT yalniz_hazirlik AND baslangic_tarihi <= current_date AND bitis_tarihi >= current_date`, [rol])).rows.map((r) => r.asil_ref as string);
+  const tum = await rolSahipleri(db, rol);
+  const sahipler = tum.filter((k) => !yokta.includes(k));
+  const aday = sahipler.length ? sahipler : tum;
+  if (!aday.length) return null;
+  const r = (await db.query(`SELECT x.k FROM (
+      SELECT a.kullanici_ref k, CASE WHEN a.atama_turu IN ('Asıl', 'Olağan') THEN 1 WHEN a.atama_turu = 'Geçici Vekil' THEN 2 WHEN a.atama_turu = 'İkiz Görev' THEN 3 ELSE 4 END s, a.baslangic_tarihi t, a.olusturma_zamani z
+        FROM rol_atamasi a WHERE a.rol_ref = $1 AND a.atama_durumu = 'Aktif' AND a.kullanici_ref = ANY($2::text[])
+      UNION ALL
+      SELECT v.vekil_ref, 2, v.baslangic_tarihi, v.olusturma_zamani FROM vekalet v WHERE v.rol_ref = $1 AND v.durum = 'Aktif' AND NOT v.yalniz_hazirlik
+        AND v.baslangic_tarihi <= current_date AND v.bitis_tarihi >= current_date AND v.vekil_ref = ANY($2::text[])) x
+    ORDER BY x.s, x.t, x.z, x.k LIMIT 1`, [rol, aday])).rows[0];
+  return (r?.k as string | undefined) ?? [...aday].sort()[0]!;
+}
+
+/**
+ * DNT-20b (R01 §9, CEO 19.12.2026: "kimse kendini atayamaz"; "makamda hazırlayandan başka kimse yoksa onay bir üst makama çıkar"): dosya ekibi atama izninin
+ * (dosya.ata.operasyon, dosya.ata.teknik, dosya.ata.kalite, dosya.ata.tedarik) sahibi rollerinden, gerçek tek sahibi atanacak kişi olan rolün üst makamları.
+ * Üst makam görev ayrılığı zinciriyle (zinciriDuzelt; onayMakami silsilesi) bulunur: Operasyon Müdürü ve Teknik Müdür → Teknik ve Operasyon Direktörü,
+ * o da aynı kişiyse → Genel Müdür Yardımcısı → CEO; Hukuk, Risk ve Uyum Direktörü → Genel Müdür Yardımcısı. Rolün atanacak kişiden başka gerçek sahibi varsa
+ * o rol için üst makam doğmaz (atamayı o kişi yapar). Dönen değer rol kimlikleridir.
+ */
+export async function atamaUstMakamlari(db: Db, izin: string, atanan: string): Promise<string[]> {
+  const roller = (await db.query(`SELECT DISTINCT r.kimlik FROM rol_izni z JOIN rol r ON r.kimlik = z.rol_ref WHERE z.izin = $1 AND r.rol_durumu = 'Aktif' AND (z.gecerlilik_bitis IS NULL OR z.gecerlilik_bitis >= current_date)`, [izin])).rows.map((r) => r.kimlik as string);
+  const ust: string[] = [];
+  for (const r of roller) {
+    const e = (await zinciriDuzelt(db, [r], atanan))[0];
+    if (e && e !== r && !roller.includes(e) && !ust.includes(e)) ust.push(e);
+  }
+  return ust;
 }
 
 /**
@@ -131,15 +178,15 @@ export async function yetkiIkinciOnayMakami(db: Db, kullanici: string, isOnayiVe
   if (await yetkiIkinciOnayGmyde(db, kullanici)) return 'Genel Müdür Yardımcısı';
   const tid = (await db.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Ticari İşler Direktörü'`)).rows[0]?.kimlik as string | undefined;
   if (!tid) return null;
-  if (isOnayiVeren && (await rolSahipleri(db, tid)).includes(isOnayiVeren)) return 'Genel Müdür Yardımcısı';
+  if (isOnayiVeren && (await rolSahibiMi(db, tid, isOnayiVeren))) return 'Genel Müdür Yardımcısı';
   return 'Ticari İşler Direktörü';
 }
 
 /**
  * DNT-19c (DNT12-K3 sonucu): role yönelik bildirimin alıcıları. Rolün bugün geçerli asıl sahipleri ile yürürlükteki tam vekâletle (yalnız hazırlık değil) rolü
  * yürüten vekiller (ETKIN_ROL_ATAMASI); vekâlet veren asıl da almaya devam eder. Aynı kişi bir kez döner. roller rol adlarıdır; birimler verilirse o birimlerin
- * rolleri de eklenir. Atama adayı listeleri bu işlevi kullanmaz (gerçek sahipler).
+ * rolleri de eklenir. Atama adayı listeleri bu işlevi kullanmaz (gerçek sahipler). DNT-20a: önizleme hesapları alıcı sayılmaz (ROL_SAHIBI_ATAMASI).
  */
 export async function rolAlicilari(db: Db, roller: string[], birimler: string[] = []): Promise<string[]> {
-  return (await db.query(`SELECT DISTINCT a.kullanici_ref k FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.atama_durumu = 'Aktif' AND (r.rol_adi = ANY($1::text[]) OR r.rol_sahibi_birim = ANY($2::text[]))`, [roller, birimler])).rows.map((r) => r.k as string);
+  return (await db.query(`SELECT DISTINCT a.kullanici_ref k FROM ${ROL_SAHIBI_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.atama_durumu = 'Aktif' AND (r.rol_adi = ANY($1::text[]) OR r.rol_sahibi_birim = ANY($2::text[]))`, [roller, birimler])).rows.map((r) => r.k as string);
 }
