@@ -8,7 +8,7 @@ import { kartAc, kartKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { anlasmazlikKartiAc, direktorMakami, direktorMakamiDevri, ortakKararDurumu, ortakKararOku, ortakKararYaz, ortakMakamSahipleri } from './kalite_ortak.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
-import { rolSahipleri } from './makam.js';
+import { rolSahipleri, zinciriDuzelt } from './makam.js';
 import { kapanisKapisi } from './saha.js';
 import { altNumara } from './sure.js';
 import { UUID, sayiGirdi, anahtarla } from './yat.js';
@@ -18,6 +18,23 @@ import { SIMDI, dosyaAlanYaz, beklemedeIsaretiKayitEkle, esit } from './dosya_ar
 import { isEmriGuncelle } from './firma_arayuz.js';
 import { malzemeGirisKabuluKayitGuncelle } from './tedarik_arayuz.js';
 import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
+
+/**
+ * DNT-20d (R01 §9, CEO 19.12.2026): test kaydında hazırlayan, kontrol eden ve karar veren üç ayrı kişidir; kararı Teknik Müdür verir. Teknik Müdür rolünün
+ * gerçek sahipleri yalnız hazırlayan ve/veya kontrol eden kişiden ibaretse (önizleme hesabı ve vekâlet vermiş asıl sayılmaz) karar bir üst makama çıkar
+ * (zinciriDuzelt, onayMakami silsilesi: Teknik ve Operasyon Direktörü, o da aynı kişiyse Genel Müdür Yardımcısı). Kararı verecek makamın rol kimliği.
+ */
+export async function testKararMakami(db: Pool | PoolClient, t: { hazirlayan_ref: string | null; kontrol_eden_ref: string | null }): Promise<string> {
+  const tm = await rolId(db, 'Teknik Müdür');
+  return (await zinciriDuzelt(db, [tm], t.hazirlayan_ref, t.kontrol_eden_ref ? [t.kontrol_eden_ref] : []))[0] ?? tm;
+}
+/** DNT-20d: kişi test kararını verebilir mi (üç ayrı kişi kuralı ve karar makamının rolü; ETKIN_ROL_ATAMASI: asıl, ikiz görev, yürürlükteki vekâlet). */
+export async function testKararVerir(db: Pool | PoolClient, kullanici: string, t: { hazirlayan_ref: string | null; kontrol_eden_ref: string | null }): Promise<{ verir: boolean; makam: string }> {
+  const m = await testKararMakami(db, t);
+  const makam = (await db.query(`SELECT rol_adi FROM rol WHERE kimlik = $1`, [m])).rows[0]?.rol_adi as string;
+  if (kullanici === t.hazirlayan_ref || kullanici === t.kontrol_eden_ref) return { verir: false, makam };
+  return { verir: Boolean((await db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a WHERE a.kullanici_ref = $1 AND a.rol_ref = $2 AND a.atama_durumu = 'Aktif' LIMIT 1`, [kullanici, m])).rowCount), makam };
+}
 
 type Db = Pool | PoolClient;
 const KK = 'Kalite Uzmanı';
@@ -718,7 +735,8 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     if (!t || !(await erisim(t.dosya_ref, o.kullanici))) return yok(y);
     if (t.durum !== 'Kararda') return y.code(409).send({ hata: 'Test karar aşamasında değildir.' });
     if (o.kullanici === t.hazirlayan_ref || o.kullanici === t.kontrol_eden_ref) return y.code(403).send({ hata: 'Hazırlayan, kontrol eden ve karar veren ayrı kişilerdir.' });
-    if (!(await rolVar(o.kullanici, TEST_KARAR))) return y.code(403).send({ hata: 'Test kararını Teknik Müdür kademesi verir.' }); // DNT-162 (YG-1485: test kaydı Teknik Müdür onayıyla kesinleşir)
+    // DNT-162 (YG-1485: test kaydı Teknik Müdür onayıyla kesinleşir); DNT-20d: Teknik Müdür hazırlayan veya kontrol edense karar üst makama çıkar (R01 §9).
+    { const kv = await testKararVerir(b.db, o.kullanici, t); if (!kv.verir) return y.code(403).send({ hata: kv.makam === TEST_KARAR[0] ? 'Test kararını Teknik Müdür kademesi verir.' : `Görev ayrılığı gereği bu testin kararını ${kv.makam} verir.` }); }
     if (!(await b.db.query(`UPDATE test_kaydi SET karar_veren_ref = $2, durum = 'Tamamlandı' WHERE kimlik = $1 AND durum = 'Kararda' AND hazirlayan_ref <> $2 AND kontrol_eden_ref IS DISTINCT FROM $2`, [id, o.kullanici])).rowCount) return y.code(409).send({ hata: 'Test karar aşamasında değildir.' }); // DNT-29
     return { durum: 'Tamamlandı', sonuc: t.sonuc };
   });
@@ -880,7 +898,8 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
       uygunsuzluklar: await Promise.all((await q(`SELECT kimlik, uygunsuzluk_no, sinif, emniyet_isareti, gercek_durum, tasarruf_karari, hedef_zamani, statu, firma_yaniti, ortak_karar_turu FROM uygunsuzluk WHERE dosya_ref = $1 ORDER BY olusturma_zamani DESC`)).map(async ({ ortak_karar_turu: t, ...x }) => ({ ...x, ortakKarar: x.sinif === 'Kritik' || x.emniyet_isareti ? await ortakKararDurumu(b.db, 'Kritik Uygunsuzluk Kararı', x.kimlik, t) : null }))),
       kontrolNoktalari: await Promise.all((await q(`SELECT n.kimlik, n.kontrol_noktasi_no, n.nokta_turu, n.kontrol_ozelligi, n.planlanan_zaman, n.sonuc, n.serbest_birakma_zamani, n.onaya_gonderme_zamani, n.iade_gerekcesi, n.onay_turu, coalesce(e.kabul_sinifi, (SELECT p.kabul_sinifi FROM kalite_plani p WHERE p.dosya_ref = e.dosya_ref AND p.durum = 'Onaylı' ORDER BY p.surum DESC LIMIT 1)) AS sinif FROM kontrol_noktasi n JOIN is_emri e ON e.kimlik = n.is_emri_ref WHERE e.dosya_ref = $1 ORDER BY n.planlanan_zaman`)).map(async ({ onay_turu: t, ...x }) => ({ ...x, ortakKarar: x.sinif === 'A' && t > 0 && (x.onaya_gonderme_zamani || x.serbest_birakma_zamani) ? await ortakKararDurumu(b.db, 'A Sınıfı Serbest Bırakma', x.kimlik, t) : null }))),
       // YK-1: satır düğmeleri kayıt uçlarının görev ayrılığı denetimiyle gösterilir (sonucu hazırlayan girer; kontrol hazırlayan dışında; karar ikisi dışında); kişi kimlikleri gönderilmez.
-      testler: (await b.db.query(`SELECT kimlik, test_no, test_grubu, kabul_olcutu, sonuc, durum, hazirlayan_ref = $2 AS sonuc_girer, hazirlayan_ref IS DISTINCT FROM $2 AS kontrol_eder, (hazirlayan_ref IS DISTINCT FROM $2 AND kontrol_eden_ref IS DISTINCT FROM $2) AS karar_verir FROM test_kaydi WHERE dosya_ref = $1 ORDER BY olusturma_zamani DESC`, [id, o.kullanici])).rows,
+      testler: await Promise.all((await b.db.query(`SELECT kimlik, test_no, test_grubu, kabul_olcutu, sonuc, durum, hazirlayan_ref, kontrol_eden_ref, hazirlayan_ref = $2 AS sonuc_girer, hazirlayan_ref IS DISTINCT FROM $2 AS kontrol_eder FROM test_kaydi WHERE dosya_ref = $1 ORDER BY olusturma_zamani DESC`, [id, o.kullanici])).rows
+        .map(async ({ hazirlayan_ref, kontrol_eden_ref, ...x }) => ({ ...x, karar_verir: x.durum === 'Kararda' ? (await testKararVerir(b.db, o.kullanici, { hazirlayan_ref, kontrol_eden_ref })).verir : hazirlayan_ref !== o.kullanici && kontrol_eden_ref !== o.kullanici }))), // DNT-20d: karar düğmesi karar makamına
       testPlanlar: !(await testEngeli(id, o.kullanici)),
       // KLT-2 (a): Direktör yokken Genel Müdür Yardımcısı Kritik ve Emniyet işaretli uygunsuzlukta Direktör makamının kararını verir (ekran yönlendirmesi).
       direktorYerine: (await direktorMakami(b.db, o.kullanici)).vekaleten,
