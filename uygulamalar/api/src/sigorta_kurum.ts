@@ -116,7 +116,7 @@ export function pazarlamaAdimi(g: { izinVar: boolean; dosyaVar: boolean; teslimV
   if (!g.talep) return 'Talep';
   return g.talep === 'Şimdilik Geç' && g.teslimVar && !g.teslim ? 'Teslim' : null;
 }
-const AMACLAR = ['Bakım ve sezon hatırlatmaları', 'Hizmet ve kampanya tanıtımları']; const KANALLAR = ['SMS', 'E-posta', 'Telefon', 'WhatsApp'];
+const AMACLAR = ['Bakım ve sezon hatırlatmaları', 'Hizmet ve kampanya tanıtımları']; const KANALLAR = ['SMS', 'E-posta', 'Telefon']; // WA-PZR-1
 const DOSYAM = `SELECT d.statu FROM dosya_tarafi t JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.kullanici_ref = $1 AND t.aktif`;
 
 export function pazarlamaYollari(s: FastifyInstance, b: Baglam) {

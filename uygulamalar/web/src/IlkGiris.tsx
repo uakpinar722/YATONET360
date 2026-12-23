@@ -163,7 +163,7 @@ export function Davet({ belirtec, bitti }: { belirtec: string; bitti: () => void
 }
 
 export const AMAC = ['Bakım ve sezon hatırlatmaları', 'Hizmet ve kampanya tanıtımları'];
-export const KANAL = ['SMS', 'E-posta', 'Telefon', 'WhatsApp'];
+export const KANAL = ['SMS', 'E-posta', 'Telefon']; // WA-PZR-1: WhatsApp ticari ileti kanalı değildir
 export const IZIN_METNI = T;
 const OZEL = ['Özel gün – Doğum günü paylaşımı', 'Özel gün – Evlilik yıl dönümü paylaşımı', 'Özel gün – İşe giriş yıl dönümü paylaşımı'];
 
@@ -234,7 +234,7 @@ export function IlkAdimlar({ ben, bitti }: { ben: Ben; bitti: () => void }) {
           <label>{t.soru}</label>
           {kutu(AMAC[0]!, t.am1)}{kutu(AMAC[1]!, t.am2)}
           <label>{t.ka}</label>
-          <div className="kanallar">{kutu('SMS', t.k1)}{kutu('E-posta', t.k2)}{kutu('Telefon', t.k3)}{kutu('WhatsApp', t.k4)}</div>
+          <div className="kanallar">{kutu('SMS', t.k1)}{kutu('E-posta', t.k2)}{kutu('Telefon', t.k3)}</div>
           <button type="button" className={`btn2 ust-bosluk ${dugmeRenk(String(t.tum))}`} onClick={() => void izinGonder(new Set([...AMAC, ...KANAL]))}>{t.tum}</button>
         </>
       )}

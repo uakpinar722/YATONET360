@@ -12,7 +12,9 @@ import { parolaDogrula, parolaKuraliHatasi, parolaOzetle } from './parola.js';
 import { SIMDI, hesapGuncelle, oturumlariSonlandir, parolaYaz } from './kimlik_arayuz.js';
 
 const AMACLAR = ['Bakım ve sezon hatırlatmaları', 'Hizmet ve kampanya tanıtımları'];
-const KANALLAR = ['SMS', 'E-posta', 'Telefon', 'WhatsApp'];
+const KANALLAR = ['SMS', 'E-posta', 'Telefon']; // WA-PZR-1: WhatsApp ticari ileti kanalı değildir (yalnız işlem bildirimi kanalı)
+/** WA-PZR-1: daha önce verilmiş WhatsApp ticari ileti onayı profilde yalnız geri alınabilmek için görünür; yeni onay verilmez. */
+const ESKI_WA = { tur: 'Ticari elektronik ileti onayı', amac: null, kanal: 'WhatsApp' };
 const OZEL_GUN = ['Özel gün – Doğum günü paylaşımı', 'Özel gün – Evlilik yıl dönümü paylaşımı', 'Özel gün – İşe giriş yıl dönümü paylaşımı'];
 const GENEL = 'Kayıtlı bir hesap varsa parola yenileme bağlantısı gönderilmiştir.';
 
@@ -77,7 +79,7 @@ export function hesabimYollari(s: FastifyInstance, b: Baglam) {
     const gecmis = (await b.db.query(`SELECT tur, deger, gecerli, to_char(olusturma_zamani AT TIME ZONE 'Europe/Istanbul', 'DD.MM.YYYY') baslangic, to_char(gecersiz_zamani AT TIME ZONE 'Europe/Istanbul', 'DD.MM.YYYY') bitis FROM ana_iletisim_gecmisi WHERE kayit_turu = 'Kullanıcı' AND kayit_ref = $1 AND NOT gecerli ORDER BY gecersiz_zamani DESC`, [o.kullanici])).rows;
     return { iletisimGecmisi: gecmis,
       adSoyad: rows[0].ad_soyad, ePosta: rows[0].e_posta, telefon: rows[0].cep_telefonu, dil: rows[0].tercih_dili === 'İngilizce' ? 'en' : 'tr', kanal: rows[0].bildirim_kanali, dis: o.grup !== 'LGM İç Rolü',
-      izinler: izinVar ? secenekler(o.grup).map((x) => ({ ...x, verildi: r.rows.some((v) => v.riza_turu === x.tur && v.amac === x.amac && v.kanal === x.kanal) })) : [],
+      izinler: izinVar ? [...secenekler(o.grup), ...(r.rows.some((v) => v.riza_turu === ESKI_WA.tur && v.kanal === ESKI_WA.kanal) ? [ESKI_WA] : [])].map((x) => ({ ...x, verildi: r.rows.some((v) => v.riza_turu === x.tur && v.amac === x.amac && v.kanal === x.kanal) })) : [],
     };
   });
 
@@ -127,7 +129,7 @@ export function hesabimYollari(s: FastifyInstance, b: Baglam) {
   s.post('/profil/izin', oturumlu, async (i, y) => {
     const o = i.oturum!;
     const { tur, amac, kanal, ver } = (i.body ?? {}) as { tur?: string; amac?: string | null; kanal?: string | null; ver?: boolean };
-    const sec = secenekler(o.grup).find((x) => x.tur === tur && x.amac === (amac ?? null) && x.kanal === (kanal ?? null));
+    const sec = [...secenekler(o.grup), ...(ver ? [] : [ESKI_WA])].find((x) => x.tur === tur && x.amac === (amac ?? null) && x.kanal === (kanal ?? null));
     if (!sec || !(o.grup === 'LGM İç Rolü' || o.grup.startsWith('Bireysel'))) return y.code(400).send({ hata: 'Geçersiz izin.' });
     const kos = `ilgili_kisi_ref = $1 AND riza_turu = $2 AND amac IS NOT DISTINCT FROM $3 AND kanal IS NOT DISTINCT FROM $4 AND durum = 'Verildi'`;
     const prm = [o.kullanici, sec.tur, sec.amac, sec.kanal];

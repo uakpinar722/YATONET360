@@ -47246,7 +47246,7 @@
       "metin": "SMS onayını da kendiliğimden geri alırım."
      }
     ],
-    "aciklama": "Pazarlama açık rızası ve ticari elektronik ileti onayı SMS, e-posta, telefon ve WhatsApp kanalları için ayrı alınır.",
+    "aciklama": "Pazarlama açık rızası ve ticari elektronik ileti onayı SMS, e-posta ve telefon kanalları için ayrı alınır (WhatsApp pazarlama kanalı değildir, WA-PZR-1).",
     "kaynak": "YG-1208; YG-559"
    },
    {

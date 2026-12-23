@@ -298,21 +298,21 @@ describe('Bildirim kuyruğu denetimi (DNT-174…DNT-194)', () => {
   const yatSahibi = async () => (await o.sup.query(`SELECT kimlik, cep_telefonu FROM kullanici_hesabi WHERE e_posta = 'yatsahibi@deneme.yatonet.local'`)).rows[0] as { kimlik: string; cep_telefonu: string };
   const pazarlamaIletisi = async (kanal: string, metin: string) => (await o.sup.query(`INSERT INTO pazarlama_iletisi (konu, metin_tr, kanallar, hazirlayan_ref, durum) VALUES ('Kampanya',$2, ARRAY[$3], $1, 'Onaylandı') RETURNING kimlik`, [o.K.mpm, metin, kanal])).rows[0].kimlik as string;
 
-  it('DNT-177: yalnız WhatsApp onayı olan kişiye, WhatsApp hattı bağlı değilken ticari ileti SMS ile gitmez; kuyrukta kalan kayıt da başka kanala geçmez', async () => {
+  it('DNT-177, WA-PZR-1: yalnız WhatsApp onayı olan kişiye ticari ileti SMS ile gitmez; kuyrukta kalan WhatsApp pazarlama kaydı da başka kanala geçmez', async () => {
     await temizle(); const y = await yatSahibi();
     await o.sup.query(`INSERT INTO acik_riza (ilgili_kisi_ref, riza_turu, kanal, kaynak, metin_surumu) VALUES ($1, 'Ticari elektronik ileti onayı', 'WhatsApp', 'Test', 'R00')`, [y.kimlik]);
     const id = await pazarlamaIletisi('WhatsApp', 'Yaz kampanyası. '.repeat(25));
     const { pazarlamaGonder } = await import('../src/pazarlama.js');
     await pazarlamaGonder(o.db, id, o.K.mpm!, 'http://x', 'ab'.repeat(32));
-    expect((await o.sup.query(`SELECT sonuc, neden FROM pazarlama_gonderimi WHERE ileti_ref = $1 AND kisi_ref = $2`, [id, y.kimlik])).rows).toEqual([{ sonuc: 'Engellendi', neden: 'WhatsApp hattı bağlı değil' }]);
+    expect((await o.sup.query(`SELECT sonuc, neden FROM pazarlama_gonderimi WHERE ileti_ref = $1 AND kisi_ref = $2`, [id, y.kimlik])).rows).toEqual([{ sonuc: 'Engellendi', neden: 'Pazarlama iletisi WhatsApp kanalından gönderilmez' }]);
     expect((await o.sup.query(`SELECT count(*)::int n FROM gonderim WHERE olay_anahtari LIKE $1`, [`pazarlama:${id}:%`])).rows[0].n).toBe(0);
-    // Hat bağlıyken kuyruğa girmiş, sonra hat kopmuş kayıt: SMS'e düşmez, kayıtla durur.
+    // Önceden kuyruğa girmiş WhatsApp pazarlama kaydı: SMS'e düşmez, kayıtla durur.
     const olay = `pazarlama:${id}:${y.kimlik}:WhatsApp`;
     await whatsappKuyrugaAl(o.db, { olay, telefon: y.cep_telefonu, konu: 'Kampanya', metin: 'Yaz kampanyası.' });
     const s = sahte(); await kuyrukIsle(bag({ sms: s.g }), new Date(Date.now() + 60_000), 500);
     expect(s.l.filter((x) => x.metin.includes('Yaz kampanyası'))).toHaveLength(0);
     const g = (await o.sup.query(`SELECT kimlik, durum, son_hata FROM gonderim WHERE olay_anahtari = $1`, [olay])).rows[0];
-    expect(g).toMatchObject({ durum: 'Başarısız', son_hata: 'Engellendi: WhatsApp hattı bağlı değil' });
+    expect(g).toMatchObject({ durum: 'Başarısız', son_hata: 'Engellendi: pazarlama iletisi WhatsApp kanalından gönderilmez (WA-PZR-1)' });
     expect((await o.sup.query(`SELECT count(*)::int n FROM denetim_izi WHERE eylem = 'Dış İleti Durduruldu' AND nesne_kimligi = $1`, [g.kimlik])).rows[0].n).toBe(1);
   });
 
@@ -426,32 +426,56 @@ describe('Bildirim kuyruğu denetimi (DNT-174…DNT-194)', () => {
     } finally { await o.sup.query(`UPDATE kullanici_hesabi SET bildirim_kanali = 'E-posta' WHERE kimlik = $1`, [y.kimlik]); }
   });
 
-  it('BLD-K2: WhatsApp pazarlama kanalı MARKETING şablonu tanımlanana kadar kapalı; ekranda seçilemez, gönderimde engellenir', async () => {
+  it('WA-PZR-1: WhatsApp pazarlama kanalı kalıcı olarak yok; hat bağlı olsa da ekranda seçilemez, gönderimde engellenir', async () => {
     const mpm = await o.gir('mpm');
-    expect((await o.ist('GET', '/api/pazarlama-kanallari', mpm)).json()).toEqual({ kanallar: ['SMS', 'E-posta'], whatsappKapali: true });
+    expect((await o.ist('GET', '/api/pazarlama-kanallari', mpm)).json()).toEqual({ kanallar: ['SMS', 'E-posta'] });
     const r = await o.ist('POST', '/api/pazarlama-iletisi', mpm, { konu: 'Sezon', metinTr: 'Sezon öncesi bakım dönemimiz başladı.', kanallar: ['WhatsApp'] });
-    expect(r.statusCode).toBe(400); expect(r.json().hata).toMatch(/WhatsApp pazarlama kanalı/);
-    Object.assign(process.env, { WHATSAPP_TELEFON_KIMLIGI: '1', WHATSAPP_ERISIM_JETONU: 'x' }); // hat bağlı, pazarlama şablonu yok
+    expect(r.statusCode).toBe(400); expect(r.json().hata).toMatch(/WhatsApp kanalından gönderilmez/);
+    Object.assign(process.env, { WHATSAPP_TELEFON_KIMLIGI: '1', WHATSAPP_ERISIM_JETONU: 'x', WHATSAPP_PAZARLAMA_SABLONU: 'lgm_pazarlama_tr' }); // hat bağlı; eski şablon değişkeni artık okunmaz
     try {
-      expect((await o.ist('GET', '/api/pazarlama-kanallari', mpm)).json().whatsappKapali).toBe(true);
+      expect((await o.ist('GET', '/api/pazarlama-kanallari', mpm)).json()).toEqual({ kanallar: ['SMS', 'E-posta'] });
       const y = await yatSahibi();
       await o.sup.query(`INSERT INTO acik_riza (ilgili_kisi_ref, riza_turu, kanal, kaynak, metin_surumu) VALUES ($1, 'Ticari elektronik ileti onayı', 'WhatsApp', 'Test', 'R00')`, [y.kimlik]);
       const id = await pazarlamaIletisi('WhatsApp', 'Bahar kampanyası başladı.');
       const { pazarlamaGonder } = await import('../src/pazarlama.js');
       await pazarlamaGonder(o.db, id, o.K.mpm!, 'http://x', 'ab'.repeat(32));
-      expect((await o.sup.query(`SELECT sonuc, neden FROM pazarlama_gonderimi WHERE ileti_ref = $1 AND kisi_ref = $2`, [id, y.kimlik])).rows).toEqual([{ sonuc: 'Engellendi', neden: 'WhatsApp pazarlama kanalı kapalı' }]);
-      process.env.WHATSAPP_PAZARLAMA_SABLONU = 'lgm_pazarlama_tr';
-      expect((await o.ist('GET', '/api/pazarlama-kanallari', mpm)).json()).toEqual({ kanallar: ['SMS', 'E-posta', 'WhatsApp'], whatsappKapali: false });
+      expect((await o.sup.query(`SELECT sonuc, neden FROM pazarlama_gonderimi WHERE ileti_ref = $1 AND kisi_ref = $2`, [id, y.kimlik])).rows).toEqual([{ sonuc: 'Engellendi', neden: 'Pazarlama iletisi WhatsApp kanalından gönderilmez' }]);
+      // Hat bağlıyken bile kuyruktaki WhatsApp pazarlama satırı gönderilmez.
+      await temizle(); const olay = `pazarlama:${id}:${y.kimlik}:WhatsApp`;
+      await whatsappKuyrugaAl(o.db, { olay, telefon: y.cep_telefonu, konu: 'Kampanya', metin: 'Bahar kampanyası başladı.' });
+      const w: unknown[] = []; await kuyrukIsle(bag({ whatsapp: { gercekSaglayici: true, async gonder(_d: unknown, i: unknown) { w.push(i); return 'wamid.x'; } } } as Partial<Baglam>), new Date(Date.now() + 60_000), 500);
+      expect(w).toHaveLength(0);
+      expect((await o.sup.query(`SELECT durum, son_hata FROM gonderim WHERE olay_anahtari = $1`, [olay])).rows[0]).toEqual({ durum: 'Başarısız', son_hata: 'Engellendi: pazarlama iletisi WhatsApp kanalından gönderilmez (WA-PZR-1)' });
     } finally { for (const k of ['WHATSAPP_TELEFON_KIMLIGI', 'WHATSAPP_ERISIM_JETONU', 'WHATSAPP_PAZARLAMA_SABLONU']) delete process.env[k]; }
   });
 
-  it('BLD-K2: pazarlama iletisi WhatsApp pencere dışında GENEL işlem şablonuyla değil yalnız MARKETING şablonuyla gider', async () => {
-    const m = getirKayit();
-    await expect(metaWhatsappGondericisi(META, m.getir)!.gonder(sahteDb(false) as never, { telefon: '+905321234567', metin: 'Bahar kampanyası başladı.', konu: 'Kampanya', pazarlama: true })).rejects.toThrow(/pazarlama şablonu/);
-    expect(m.istekler).toHaveLength(0);
-    const n = getirKayit();
-    await metaWhatsappGondericisi({ ...META, WHATSAPP_PAZARLAMA_SABLONU: 'lgm_pazarlama' }, n.getir)!.gonder(sahteDb(false) as never, { telefon: '+905321234567', metin: 'Bahar kampanyası başladı.', konu: 'Kampanya', pazarlama: true, dil: 'tr' });
-    expect(n.istekler[0]!.govde.template).toMatchObject({ name: 'lgm_pazarlama', language: { code: 'tr' } });
+  it('WA-PZR-1: pazarlama şablonu değişkeni ve kurulum uyarısı kalktı; WhatsApp gönderici pazarlama şablonu kullanmaz', async () => {
+    const { SAGLAYICILAR } = await import('../src/entegrasyon.js');
+    expect(SAGLAYICILAR.flatMap((x) => x.anahtarlar)).not.toContain('WHATSAPP_PAZARLAMA_SABLONU');
+    const { readFileSync } = await import('node:fs');
+    for (const f of ['bildirim.ts', 'whatsapp_gonderici.ts', 'pazarlama.ts', 'entegrasyon.ts']) expect(readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8'), f).not.toContain('WHATSAPP_PAZARLAMA_SABLONU');
+    const n = getirKayit(); // pencere kapalı: işlem (GENEL) şablonu seçilir; MARKETING yolu yoktur
+    await expect(metaWhatsappGondericisi({ ...META, WHATSAPP_PAZARLAMA_SABLONU: 'lgm_pazarlama' } as never, n.getir)!.gonder(sahteDb(false) as never, { telefon: '+905321234567', metin: 'Bahar kampanyası başladı.', konu: 'Kampanya', dil: 'tr' })).rejects.toThrow();
+    expect(n.istekler.some((x) => (x.govde as { template?: { name?: string } } | undefined)?.template?.name === 'lgm_pazarlama')).toBe(false);
+  });
+
+  it('WA-PZR-1: bildirim kanalı WhatsApp olan kişiye pazarlama BLD-K1 sırasıyla tek kanaldan gider: önce e-posta, olmazsa SMS', async () => {
+    await temizle();
+    const y = (await o.sup.query(`UPDATE kullanici_hesabi SET bildirim_kanali = 'WhatsApp' WHERE e_posta = 'yatsahibi@deneme.yatonet.local' RETURNING kimlik`)).rows[0];
+    try {
+      await o.sup.query(`UPDATE acik_riza SET durum = 'Geri Alındı', gonderim_engeli = true WHERE ilgili_kisi_ref = $1 AND riza_turu = 'Ticari elektronik ileti onayı'`, [y.kimlik]);
+      for (const k of ['E-posta', 'SMS']) await o.sup.query(`INSERT INTO acik_riza (ilgili_kisi_ref, riza_turu, kanal, kaynak, metin_surumu) VALUES ($1, 'Ticari elektronik ileti onayı', $2, 'Test', 'R00')`, [y.kimlik, k]);
+      const ileti = async () => (await o.sup.query(`INSERT INTO pazarlama_iletisi (konu, metin_tr, kanallar, hazirlayan_ref, durum) VALUES ('Kampanya','Sonbahar bakım kampanyası', ARRAY['SMS','E-posta'], $1, 'Onaylandı') RETURNING kimlik`, [o.K.mpm])).rows[0].kimlik as string;
+      const { pazarlamaGonder } = await import('../src/pazarlama.js');
+      const a = await ileti(); await pazarlamaGonder(o.db, a, o.K.mpm!, 'http://x', 'ab'.repeat(32));
+      expect((await o.sup.query(`SELECT kanal FROM pazarlama_gonderimi WHERE ileti_ref = $1 AND kisi_ref = $2 AND sonuc = 'Kuyruğa Alındı'`, [a, y.kimlik])).rows).toEqual([{ kanal: 'E-posta' }]);
+      await o.sup.query(`UPDATE acik_riza SET durum = 'Geri Alındı', gonderim_engeli = true WHERE ilgili_kisi_ref = $1 AND kanal = 'E-posta' AND riza_turu = 'Ticari elektronik ileti onayı'`, [y.kimlik]);
+      const b2 = await ileti(); await pazarlamaGonder(o.db, b2, o.K.mpm!, 'http://x', 'ab'.repeat(32));
+      expect((await o.sup.query(`SELECT kanal, sonuc FROM pazarlama_gonderimi WHERE ileti_ref = $1 AND kisi_ref = $2 ORDER BY kanal`, [b2, y.kimlik])).rows).toEqual([{ kanal: 'SMS', sonuc: 'Kuyruğa Alındı' }]);
+    } finally {
+      await o.sup.query(`UPDATE kullanici_hesabi SET bildirim_kanali = 'E-posta' WHERE kimlik = $1`, [y.kimlik]);
+      await o.sup.query(`UPDATE acik_riza SET durum = 'Geri Alındı', gonderim_engeli = true WHERE ilgili_kisi_ref = $1 AND riza_turu = 'Ticari elektronik ileti onayı'`, [y.kimlik]);
+    }
   });
 
   it('BLD-K2: pazarlama iletisi mesai dışında gönderilmez, sonraki iş günü mesai başına kayar', async () => {

@@ -15,13 +15,13 @@ type Db = Pool | PoolClient;
  * sistemce engellenir ve "Engellendi" olarak kaydedilir. Her iletinin sonuna kişiye ve kanala özgü imzalı ret bağlantısı eklenir.
  */
 const HAZIRLAR = ['Strateji ve Paydaş İlişkileri Direktörü', 'Müşteri ve Paydaş Gelişim Uzmanı']; const TUR = 'Pazarlama İletisi';
-export const PAZARLAMA_KANALLARI = ['SMS', 'E-posta', 'WhatsApp'] as const;
-/** BLD-K2 (CEO 22.12.2026, A): WhatsApp pazarlama kanalı, MARKETING kategorili onaylı şablon tanımlanana kadar seçilemez. */
-export async function acikPazarlamaKanallari(): Promise<string[]> {
-  const { whatsappPazarlamaAcik } = await import('./bildirim.js');
-  return PAZARLAMA_KANALLARI.filter((k) => k !== 'WhatsApp' || whatsappPazarlamaAcik());
-}
-const WA_KAPALI = 'WhatsApp pazarlama kanalı, Meta onaylı pazarlama şablonu tanımlanana kadar kapalıdır; SMS veya E-posta kanalını seçiniz.';
+/** WA-PZR-1 (CEO 23.12.2026): pazarlama yalnız SMS ve e-postayla gider; WhatsApp pazarlama kanalı yoktur (WhatsApp yalnız işlem iletileri içindir). */
+export const PAZARLAMA_KANALLARI = ['SMS', 'E-posta'] as const;
+/** WA-PZR-1, BLD-K1 sırası: bildirim kanalı WhatsApp olan kişiye pazarlama önce e-postayla, olmazsa SMS ile tek kanaldan gider (kanal onayı ayrıca aranır). */
+const WA_YERINE = ['E-posta', 'SMS'] as const;
+export async function acikPazarlamaKanallari(): Promise<string[]> { return [...PAZARLAMA_KANALLARI]; }
+const WA_KAPALI = 'Pazarlama iletisi WhatsApp kanalından gönderilmez; SMS veya E-posta kanalını seçiniz.';
+const WA_ENGEL = 'Pazarlama iletisi WhatsApp kanalından gönderilmez';
 const RET_METNI = { tr: 'Bu tür iletileri almak istemiyorsanız', en: 'To stop receiving such messages' };
 
 kapanisKaydet(TUR, async (c, k, karar, yapan) => {
@@ -34,28 +34,32 @@ kapanisKaydet(TUR, async (c, k, karar, yapan) => {
 export async function pazarlamaGonder(db: Db, id: string, gonderen: string, web: string, anahtar: string): Promise<{ kuyruk: number; engel: number }> {
   const p = (await db.query(`SELECT * FROM pazarlama_iletisi WHERE kimlik = $1 AND durum = 'Onaylandı'`, [id])).rows[0];
   if (!p) throw Object.assign(new Error('Yalnız CEO onaylı ileti gönderilir.'), { statusCode: 409 });
-  const { retBaglantisi } = await import('./mobil.js'); const { disGonderSonuc, whatsappKuyrugaAl, whatsappHatti, whatsappPazarlamaAcik, sonrakiIsMesaisi } = await import('./bildirim.js');
-  const mesai = await sonrakiIsMesaisi(db, new Date()); // BLD-K2: pazarlama her kanalda yalnız mesai içinde çıkar
+  const { retBaglantisi } = await import('./mobil.js'); const { disGonderSonuc } = await import('./bildirim.js'); // BLD-K2: mesai dışı pazarlama iletisini gönderim kuyruğu sonraki iş günü mesai başına kaydırır
   // BLD-K4: vefat işaretli dosyanın yat sahibi pazarlama listesine girmez.
-  const kisiler = (await db.query(`SELECT h.kimlik, h.e_posta, h.cep_telefonu, h.tercih_dili, coalesce(array_remove(array_agg(r.kanal) FILTER (WHERE r.durum = 'Verildi' AND NOT coalesce(r.gonderim_engeli, false)), NULL), '{}') onayli
+  const kisiler = (await db.query(`SELECT h.kimlik, h.e_posta, h.cep_telefonu, h.tercih_dili, h.bildirim_kanali, coalesce(array_remove(array_agg(r.kanal) FILTER (WHERE r.durum = 'Verildi' AND NOT coalesce(r.gonderim_engeli, false)), NULL), '{}') onayli
     FROM kullanici_hesabi h LEFT JOIN acik_riza r ON r.ilgili_kisi_ref = h.kimlik AND r.riza_turu = 'Ticari elektronik ileti onayı' AND r.imha_zamani IS NULL
     WHERE h.kullanici_grubu LIKE 'Bireysel%' AND h.hesap_durumu = 'Aktif'
-      AND NOT EXISTS (SELECT 1 FROM dosya_tarafi t JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.kullanici_ref = h.kimlik AND t.taraf_rolu = 'Yat Sahibi' AND d.vefat_isareti) GROUP BY h.kimlik`)).rows as { kimlik: string; e_posta: string | null; cep_telefonu: string | null; tercih_dili: string; onayli: string[] }[];
+      AND NOT EXISTS (SELECT 1 FROM dosya_tarafi t JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.kullanici_ref = h.kimlik AND t.taraf_rolu = 'Yat Sahibi' AND d.vefat_isareti) GROUP BY h.kimlik`)).rows as { kimlik: string; e_posta: string | null; cep_telefonu: string | null; tercih_dili: string; bildirim_kanali: string | null; onayli: string[] }[];
   let kuyruk = 0; let engel = 0;
-  for (const k of kisiler) for (const kanal of p.kanallar as string[]) {
-    const hedef = kanal === 'E-posta' ? k.e_posta : k.cep_telefonu;
-    // DNT-177 (YG-559): WhatsApp hattı bağlı değilse WhatsApp onaylı kişiye ileti başka kanaldan gitmez; engel kaydı düşer.
-    const neden = !k.onayli.includes(kanal) ? 'Bu kanalda ticari ileti onayı yok' : !hedef ? 'Kanal adresi kayıtlı değil' : kanal === 'WhatsApp' && !whatsappHatti() ? 'WhatsApp hattı bağlı değil' : kanal === 'WhatsApp' && !whatsappPazarlamaAcik() ? 'WhatsApp pazarlama kanalı kapalı' : null;
-    if (neden) { await db.query(`INSERT INTO pazarlama_gonderimi (ileti_ref, kisi_ref, kanal, sonuc, neden) VALUES ($1,$2,$3,'Engellendi',$4) ON CONFLICT DO NOTHING`, [id, k.kimlik, kanal, neden]); engel++; continue; }
-    const en = k.tercih_dili === 'İngilizce' && p.metin_en; const dil = en ? 'en' : 'tr';
-    const metin = `${en ? p.metin_en : p.metin_tr}\n${RET_METNI[dil]}: ${retBaglantisi(web, anahtar, k.kimlik, kanal)}`;
-    const olay = `pazarlama:${id}:${k.kimlik}:${kanal}`;
-    if (kanal === 'WhatsApp') await whatsappKuyrugaAl(db, { olay, telefon: hedef!, konu: p.konu, metin }, mesai);
-    else { // BLD-K3: kullanıcının başlattığı gönderim; kapı durdurursa gönderim geri alınır, neden gösterilir
-      const gn = await disGonderSonuc(db, { olay, telefon: kanal === 'SMS' ? hedef : null, eposta: kanal === 'E-posta' ? hedef : null, konu: p.konu, metin, elle: true });
-      if (!gn.gonderildi && !gn.vefat) throw Object.assign(new Error(`Pazarlama iletisi gönderilemedi: ${gn.neden} İleti metnini düzeltip yeniden onaya gönderiniz.`), { statusCode: 409 });
+  for (const k of kisiler) {
+    const adres = (kanal: string) => (kanal === 'E-posta' ? k.e_posta : k.cep_telefonu);
+    // WA-PZR-1: bildirim kanalı WhatsApp olan kişiye ileti seçilen kanallardan yalnız BLD-K1 sırasıyla ilk uygun olanından (onaylı ve adresi kayıtlı) gider.
+    const yerine = k.bildirim_kanali === 'WhatsApp' ? WA_YERINE.find((x) => (p.kanallar as string[]).includes(x) && k.onayli.includes(x) && adres(x)) : undefined;
+    for (const kanal of p.kanallar as string[]) {
+      const hedef = adres(kanal);
+      // DNT-177 (YG-559): ileti yalnız onay verilen kanaldan çıkar; onaysız kanala geçmez, engel kaydı düşer. WA-PZR-1: eski taslakta kalan WhatsApp kanalı engel kaydıyla kapanır.
+      const neden = kanal === 'WhatsApp' ? WA_ENGEL : !k.onayli.includes(kanal) ? 'Bu kanalda ticari ileti onayı yok' : !hedef ? 'Kanal adresi kayıtlı değil' : null;
+      if (yerine && kanal !== yerine && kanal !== 'WhatsApp') continue; // WA-PZR-1: aynı ileti ikinci kanaldan tekrarlanmaz
+      if (neden) { await db.query(`INSERT INTO pazarlama_gonderimi (ileti_ref, kisi_ref, kanal, sonuc, neden) VALUES ($1,$2,$3,'Engellendi',$4) ON CONFLICT DO NOTHING`, [id, k.kimlik, kanal, neden]); engel++; continue; }
+      const en = k.tercih_dili === 'İngilizce' && p.metin_en; const dil = en ? 'en' : 'tr';
+      const metin = `${en ? p.metin_en : p.metin_tr}\n${RET_METNI[dil]}: ${retBaglantisi(web, anahtar, k.kimlik, kanal)}`;
+      const olay = `pazarlama:${id}:${k.kimlik}:${kanal}`;
+      { // BLD-K3: kullanıcının başlattığı gönderim; kapı durdurursa gönderim geri alınır, neden gösterilir
+        const gn = await disGonderSonuc(db, { olay, telefon: kanal === 'SMS' ? hedef : null, eposta: kanal === 'E-posta' ? hedef : null, konu: p.konu, metin, elle: true });
+        if (!gn.gonderildi && !gn.vefat) throw Object.assign(new Error(`Pazarlama iletisi gönderilemedi: ${gn.neden} İleti metnini düzeltip yeniden onaya gönderiniz.`), { statusCode: 409 });
+      }
+      await db.query(`INSERT INTO pazarlama_gonderimi (ileti_ref, kisi_ref, kanal, sonuc) VALUES ($1,$2,$3,'Kuyruğa Alındı') ON CONFLICT DO NOTHING`, [id, k.kimlik, kanal]); kuyruk++;
     }
-    await db.query(`INSERT INTO pazarlama_gonderimi (ileti_ref, kisi_ref, kanal, sonuc) VALUES ($1,$2,$3,'Kuyruğa Alındı') ON CONFLICT DO NOTHING`, [id, k.kimlik, kanal]); kuyruk++;
   }
   await db.query(`UPDATE pazarlama_iletisi SET durum = 'Gönderildi', gonderen_ref = $2, gonderim_zamani = now() WHERE kimlik = $1`, [id, gonderen]);
   return { kuyruk, engel };
@@ -74,13 +78,13 @@ export function pazarlamaIletisiYollari(s: FastifyInstance, b: Baglam) {
   });
   s.get('/pazarlama-kanallari', oturumlu, async (i, y) => {
     const o = i.oturum!; if (o.grup !== 'LGM İç Rolü' || !(await hazirlar(o.kullanici))) return yok(y);
-    const kanallar = await acikPazarlamaKanallari(); return { kanallar, whatsappKapali: !kanallar.includes('WhatsApp') };
+    return { kanallar: await acikPazarlamaKanallari() };
   });
   s.post('/pazarlama-iletisi', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { konu?: string; metinTr?: string; metinEn?: string; kanallar?: string[] };
     if (o.grup !== 'LGM İç Rolü' || !(await hazirlar(o.kullanici))) return yok(y);
     const kanallar = [...new Set((g.kanallar ?? []).filter((x) => (PAZARLAMA_KANALLARI as readonly string[]).includes(x)))];
-    if ((g.kanallar ?? []).includes('WhatsApp') && !(await acikPazarlamaKanallari()).includes('WhatsApp')) return y.code(400).send({ hata: WA_KAPALI });
+    if ((g.kanallar ?? []).includes('WhatsApp')) return y.code(400).send({ hata: WA_KAPALI }); // WA-PZR-1
     if ((g.konu?.trim().length ?? 0) < 3 || (g.metinTr?.trim().length ?? 0) < 10 || (g.metinTr?.length ?? 0) > 1000 || !kanallar.length) return y.code(400).send({ hata: 'Konu, Türkçe metin (10-1000 karakter) ve en az bir kanal zorunludur.' });
     const c = await b.db.connect();
     try {

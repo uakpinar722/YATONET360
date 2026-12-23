@@ -97,15 +97,27 @@ describe('parola yenileme (YG-1156)', () => {
 describe('profil ve izinler (YG-1211, YG-1390)', () => {
   it('izin verilir, geri alınır, kayıt silinmez', async () => {
     const c = await yatGiris();
-    const iz = { tur: 'Ticari elektronik ileti onayı', kanal: 'WhatsApp' };
+    const iz = { tur: 'Ticari elektronik ileti onayı', kanal: 'Telefon' };
     expect((await ist('POST', '/api/profil/izin', c, { ...iz, ver: true })).statusCode).toBe(200);
     await ist('POST', '/api/profil/izin', c, { ...iz, ver: true });
-    const secili = () => ist('GET', '/api/profil', c).then((r) => r.json().izinler.find((x: any) => x.kanal === 'WhatsApp').verildi);
+    const secili = () => ist('GET', '/api/profil', c).then((r) => r.json().izinler.find((x: any) => x.kanal === 'Telefon').verildi);
     expect(await secili()).toBe(true);
     await ist('POST', '/api/profil/izin', c, { ...iz, ver: false });
     expect(await secili()).toBe(false);
-    const { rows } = await sup.query(`SELECT durum, geri_alma_kanali, gonderim_engeli FROM acik_riza WHERE kanal = 'WhatsApp'`);
+    const { rows } = await sup.query(`SELECT durum, geri_alma_kanali, gonderim_engeli FROM acik_riza WHERE kanal = 'Telefon'`);
     expect(rows).toEqual([{ durum: 'Geri Alındı', geri_alma_kanali: 'YATONET 360 profili', gonderim_engeli: true }]);
+  });
+  it('WA-PZR-1: WhatsApp ticari ileti onayı verilemez; önceden verilmiş onay profilde görünür ve geri alınabilir', async () => {
+    const c = await yatGiris(); const iz = { tur: 'Ticari elektronik ileti onayı', kanal: 'WhatsApp' };
+    const wa = () => ist('GET', '/api/profil', c).then((r) => r.json().izinler.find((x: any) => x.kanal === 'WhatsApp'));
+    expect(await wa()).toBeUndefined();
+    expect((await ist('POST', '/api/profil/izin', c, { ...iz, ver: true })).statusCode).toBe(400);
+    const ben = (await ist('GET', '/api/ben', c)).json().kimlik;
+    await sup.query(`INSERT INTO acik_riza (ilgili_kisi_ref, riza_turu, kanal, kaynak, metin_surumu) VALUES ($1, 'Ticari elektronik ileti onayı', 'WhatsApp', 'Test', 'R00')`, [ben]);
+    expect((await wa()).verildi).toBe(true);
+    expect((await ist('POST', '/api/profil/izin', c, { ...iz, ver: false })).statusCode).toBe(200);
+    expect(await wa()).toBeUndefined();
+    expect((await sup.query(`SELECT durum FROM acik_riza WHERE ilgili_kisi_ref = $1 AND kanal = 'WhatsApp'`, [ben])).rows).toEqual([{ durum: 'Geri Alındı' }]);
   });
   it('listede olmayan izin ve başka grubun izni reddedilir', async () => {
     const c = await yatGiris();

@@ -12,7 +12,7 @@ import { acikRizaKayitEkle } from './hesabim_arayuz.js';
 
 const DAVET_GUN = 7; // G2-1
 const AMACLAR = ['Bakım ve sezon hatırlatmaları', 'Hizmet ve kampanya tanıtımları'];
-const KANALLAR = ['SMS', 'E-posta', 'Telefon', 'WhatsApp'];
+const KANALLAR = ['SMS', 'E-posta', 'Telefon']; // WA-PZR-1: WhatsApp ticari ileti kanalı değildir
 const OZEL_GUN = ['Özel gün – Doğum günü paylaşımı', 'Özel gün – Evlilik yıl dönümü paylaşımı', 'Özel gün – İşe giriş yıl dönümü paylaşımı'];
 
 const GECERSIZ = 'Bu davet bağlantısı geçersiz veya süresi dolmuştur; davet gönderen birimden yenilemesini isteyiniz.';
