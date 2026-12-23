@@ -1124,7 +1124,7 @@
 },
 {
 "t": "m",
-"m": "D1 seviyesindeki destek olaylarını (sistem kullanılamıyor, kritik süreç durdu, güvenlik olayı) izler; 4 saatte geçici çözüm hedefini takip eder."
+"m": "D1 seviyesindeki destek olaylarını (sistem kullanılamıyor, kritik süreç durdu, güvenlik olayı) izler; 4 saatte geçici çözüm hedefini takip eder. Bilgi İşlem Uzmanının çözemeyip “Ticari İşler Direktörüne Gönder” ile ilettiği destek talebi kendisine Destek Eskalasyonu görevi olarak açılır."
 },
 {
 "t": "a",
@@ -1260,7 +1260,7 @@
 },
 {
 "t": "m",
-"m": "Bilgi İşlem Uzmanının kendi kullanacağı süreli ayrıcalıklı erişimi onaylar; Bilgi İşlem Uzmanının yaptığı yetki değişikliklerinde ikinci onayı verir."
+"m": "Bilgi İşlem Uzmanının kendi kullanacağı süreli ayrıcalıklı erişimi onaylar; Bilgi İşlem Uzmanının yaptığı yetki değişikliklerinde ikinci onayı verir. Acil (kır-cam) erişim talebini ve alt ortama alınan gerçek veri kopyasının güvenlik onayını da verir; Bilgi İşlem Uzmanı bu onayları veremez."
 },
 {
 "t": "m",
@@ -2604,7 +2604,7 @@
 },
 {
 "t": "m",
-"m": "Destek kuyruğunu işler, eskalasyon gereken talepleri belirler; D1 talebini anında Ticari İşler Direktörüne bildirir."
+"m": "Destek kuyruğunu işler, eskalasyon gereken talepleri belirler; çözemediği talebi gerekçesiyle “Ticari İşler Direktörüne Gönder” ile iletir ve Destek Eskalasyonu görevi Ticari İşler Direktörüne açılır; D1 talebini anında Ticari İşler Direktörüne bildirir."
 },
 {
 "t": "a",
@@ -2628,7 +2628,7 @@
 },
 {
 "t": "m",
-"m": "Örnek kayıt geri yükleme testini yapar; kayıt sayısı, ilişki, belge erişimi ve örnek iş akışını doğrular; sonucu Ticari İşler Direktörüne sunar."
+"m": "Örnek kayıt geri yükleme testini yapar; kayıt sayısı, ilişki, belge erişimi ve örnek iş akışını doğrular; sonucu “Testi Kaydet” ile kaydeder ve sonuç Ticari İşler Direktörüne inceleme kartı olarak gider."
 },
 {
 "t": "m",
@@ -2796,7 +2796,7 @@
 },
 {
 "t": "m",
-"m": "Kendi kullanacağı süreli ayrıcalıklı erişimi onaylayamaz (Ticari İşler Direktörü onaylar)."
+"m": "Kendi kullanacağı süreli ayrıcalıklı erişimi onaylayamaz (Ticari İşler Direktörü onaylar). Acil (kır-cam) erişim talebini ve alt ortam veri kopyasının güvenlik onayını da veremez; bu onaylar Ticari İşler Direktöründedir."
 },
 {
 "t": "m",
@@ -2950,7 +2950,7 @@
 },
 {
 "t": "m",
-"m": "Kalite Uzmanı birden fazla olduğunda kontrol noktası olan dosyalarda kontrol atamasını YATONET 360 önerisiyle yapar; bağımsızlık (aynı işte uygulayıcı olmama) ve çıkar çatışması kontrolünü yapar."
+"m": "Kabul sınıflı kalite planı onaylanıp dosyada Kalite Uzmanı yoksa YATONET 360'ın kendisine açtığı “Kalite Uzmanı Ata” görevini 24 saatte (Kritik dosyada 8 saatte) sonuçlandırır; Kalite Uzmanını YATONET 360 önerisiyle atar, bağımsızlık (aynı işte uygulayıcı olmama) ve çıkar çatışması kontrolünü yapar."
 },
 {
 "t": "m",
@@ -3618,7 +3618,7 @@
 },
 {
 "t": "a",
-"m": "Vekili: Kalite Uzmanı (iç denetimde kalite süreçleri hariç); CEO başka kişi görevlendirebilir."
+"m": "Vekili: başka bir Risk Uzmanı; görevde başka Risk Uzmanı yoksa vekili CEO görevlendirir, Hukuk, Risk ve Uyum Direktörü vekil olamaz."
 },
 {
 "t": "b",
@@ -4052,7 +4052,7 @@
 },
 {
 "t": "m",
-"m": "Kabul sınıflı dosyada YATONET 360'ın kendiliğinden açtığı kontrol atama görevini sonuçlandırır; Kalite Uzmanı birden fazla olduğunda atamayı Hukuk, Risk ve Uyum Direktörü YATONET 360 önerisiyle yapar; tanıklık noktalarına zamanında katılımı ve iş yükünü planlar."
+"m": "Kabul sınıflı kalite planı onaylanıp dosyada Kalite Uzmanı yoksa YATONET 360 “Kalite Uzmanı Ata” görevini Hukuk, Risk ve Uyum Direktörüne açar; atamayı Direktör YATONET 360 önerisiyle yapar. Atandığı dosyada tanıklık noktalarına zamanında katılımı ve iş yükünü planlar."
 },
 {
 "t": "m",
@@ -4526,7 +4526,7 @@
 },
 {
 "t": "m",
-"m": "Aynı roldeki uzman birden fazla olduğunda iş atamasını YATONET 360 önerisiyle yapar."
+"m": "Aynı roldeki uzman birden fazla olduğunda iş atamasını YATONET 360 önerisiyle yapar. Yeni firma başvurusunun bildirimi Paydaş Yönetimi Uzmanıyla birlikte kendisine gelir; başvuruyu Kabul Sistemi bölümündeki Dağıtım Bekleyen Başvurular listesinden “Paydaş Yönetimi Uzmanına Ata” ile dağıtır; atanan Uzmana Başvuru Belge Kontrolü görevi açılır."
 },
 {
 "t": "a",
@@ -5318,7 +5318,7 @@
 },
 {
 "t": "m",
-"m": "Bekleyen başvuru ve belge doğrulama işlerini yürütür."
+"m": "Bekleyen başvuru ve belge doğrulama işlerini yürütür; yeni firma başvurusunun bildirimi kendisine ve Strateji ve Paydaş İlişkileri Direktörüne gelir, başvuruyu Direktör “Paydaş Yönetimi Uzmanına Ata” ile atayınca Başvuru Belge Kontrolü görevi açılır."
 },
 {
 "t": "a",

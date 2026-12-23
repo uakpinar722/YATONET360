@@ -160,7 +160,7 @@ describe('DNT-203: 0657 doğrulaması bozuk durumu yakalar', () => {
   });
   it('0646 doğrulaması 38 eski rolün tamamını denetler; 0646 ikinci kez uygulanabilir (DNT-205)', () => {
     const d = goc(join('dogrula', '0646_org_r01.sql')); const s = goc('0646_org_r01.sql');
-    const eski = [...(/INSERT INTO r01_esleme \(eski, yeni, direktor, mudur, temsilci\) VALUES([\s\S]*?);\n/.exec(s)![1]!).matchAll(/^\s*\('([^']+)'/gm)].map((m) => m[1]!);
+    const eski = [...(/INSERT INTO r01_esleme \(eski, yeni, direktor, mudur, temsilci\) VALUES([\s\S]*?);\r?\n/.exec(s)![1]!).matchAll(/^\s*\('([^']+)'/gm)].map((m) => m[1]!); // \r?: Windows çalışma kopyasında CRLF
     expect(eski).toHaveLength(38);
     for (const a of eski) expect(d, a).toContain(`'${a}'`);
     expect(s).toContain('ADD COLUMN IF NOT EXISTS aktif');
@@ -195,6 +195,74 @@ describe('DNT-202: ders, senaryo, yardım ve açıklama metinlerinde rol tekrar�
   });
 });
 
+/**
+ * DNT-15: R01 göçünden kalan anlamsız ders ve senaryo cümleleri.
+ * "X; o atanmamışsa X" gibi kendine dönen geri dönüş, "[Birim Adı]" yer tutucusu ve R01'de olmayan "Müdür Yardımcısı" kademesi.
+ * R00 (kapalı) rol dersleri aktif: false ile hiçbir ekranda gösterilmez; R00 katmanlarını anlattıkları için Müdür Yardımcısı taramasına girmez.
+ */
+const SUF = '[a-zçğıöşü]*';
+const RG = `(?<![A-Za-zçğıöşüÇĞİÖŞÜ])(${ROLLER.map(kac).sort((a, b) => b.length - a.length).join('|')})`;
+const OZ_DONUS = [
+  new RegExp(`${RG}${SUF}[,;] *(?:o(?: da)? )?atanmamışsa,? \\1(?![a-zçğıöşü]* Asistanı| Yardımcısı)`, 'g'), // "Bilgi İşlem Uzmanıdır; o atanmamışsa Bilgi İşlem Uzmanıdır"
+  new RegExp(`${RG}${SUF} (?:yoksa|atanmamışsa) (?:ve|veya) \\1${SUF} (?:atanmamışsa|yoksa)`, 'g'), // "Kalite Uzmanı yoksa ve Kalite Uzmanı atanmamışsa"
+  new RegExp(`${RG} yoksa \\1n?[ae] (?:görev|kart)`, 'g'), // "Kalite Uzmanı yoksa Kalite Uzmanına görev açılır"
+];
+const YER_TUTUCU = /\[Birim Adı\]|\[[^\]\n"{}]{0,40}Müdürü\]/g;
+const MUDUR_YARDIMCISI = /(?<!Genel )Müdür Yardımcı/g;
+type Ders = { kod: string; ad: string; tur: string; roller: string[]; icerik: string; aktif?: boolean };
+const DERSLER = () => JSON.parse(readFileSync(join(KOK, 'veri', 'sablon', 'akademi_dersleri.json'), 'utf8')) as Ders[];
+const SABLONLAR = () => { const gez = (d: string, l: string[] = []) => { for (const f of readdirSync(d)) { const y = join(d, f); if (statSync(y).isDirectory()) gez(y, l); else if (/\.(json|tsv)$/.test(f)) l.push(y); } return l; }; return [...gez(join(KOK, 'veri', 'sablon')), join(KOK, 'uygulamalar', 'web', 'src', 'BolumAciklama.tsx')]; };
+/** Dersin kendi rolü için: "Tedarik Uzmanı atanmamışsa … size açılır" (okuyan zaten o roldedir). */
+function kendineDonus(d: Ders): string[] {
+  if (d.roller.length !== 1) return [];
+  const r = kac(d.roller[0]!);
+  return [...d.icerik.matchAll(new RegExp(`(?<![A-Za-zçğıöşüÇĞİÖŞÜ]|başka )${r}${SUF} (?:atanmamışsa|yoksa)[^.\\n]{0,60}\\b(?:size|siz)\\b`, 'g'))].map((m) => m[0]);
+}
+
+describe('DNT-15: ders ve senaryolarda kendine dönen geri dönüş, yer tutucu ve kapalı kademe yok', () => {
+  it('tarayıcı örnekleri: kusurlu cümle yakalanır, meşru cümle yakalanmaz', () => {
+    const oz = (s: string) => OZ_DONUS.flatMap((re) => [...s.matchAll(re)].map((m) => m[0]));
+    expect(oz('Çözemediğiniz talepleri ilettiğiniz ilk üst kademe Bilgi İşlem Uzmanıdır; o atanmamışsa Bilgi İşlem Uzmanıdır.')).toHaveLength(1);
+    expect(oz('"Kalite Uzmanı Ata" görevi Kalite Uzmanına, atanmamışsa Kalite Uzmanına açılır')).toHaveLength(1);
+    expect(oz('Kabul sınıflı dosyada Kalite Uzmanı yoksa ve Kalite Uzmanı atanmamışsa görev size açılır.')).toHaveLength(1);
+    expect(oz('dosyada Kalite Uzmanı yoksa Kalite Uzmanına görev açılır')).toHaveLength(1);
+    expect(oz('Saha Koordinatörü; atanmamışsa Dosya Sorumlusu doğrular.')).toEqual([]);
+    expect(oz('Şikâyet görüş talebi dosyaya atanmış Teknik Müdür yoksa Teknik Müdür rolüne düşer.')).toEqual([]);
+    expect('Rol tanımı “[Birim Adı] Müdürü Kontrolünde” görünür'.match(YER_TUTUCU)).toHaveLength(1);
+    expect('Durum “[Makam] Kontrolünde” görünür; [Ad Soyad], [Rol] sıfatıyla'.match(YER_TUTUCU)).toBeNull();
+    expect('Müdür Yardımcısı kademesindesiniz'.match(MUDUR_YARDIMCISI)).toHaveLength(1);
+    expect('Genel Müdür Yardımcısı onaylar'.match(MUDUR_YARDIMCISI)).toBeNull();
+    expect(kendineDonus({ kod: 'x', ad: 'x', tur: 'Oryantasyon', roller: ['Tedarik Uzmanı'], icerik: '- Tedarik Uzmanı atanmamışsa şüpheli ürün kartı size açılır.' })).toHaveLength(1);
+    expect(kendineDonus({ kod: 'x', ad: 'x', tur: 'Oryantasyon', roller: ['Risk Uzmanı'], icerik: 'Görevde başka Risk Uzmanı yoksa vekilinizi CEO görevlendirir.' })).toEqual([]);
+  });
+  it('veri/sablon ve web açıklamalarında "X; o atanmamışsa X" ve "[Birim Adı]" yok', () => {
+    const bulgu = SABLONLAR().flatMap((f) => { const s = readFileSync(f, 'utf8'); return [...OZ_DONUS, YER_TUTUCU].flatMap((re) => [...s.matchAll(re)].map((m) => `${f.slice(KOK.length)}: ${m[0]}`)); });
+    expect(bulgu).toEqual([]);
+  });
+  it('hiçbir derste okuyanın kendi rolü kendisine geri dönüş olarak yazılmaz', () => {
+    expect(DERSLER().flatMap((d) => kendineDonus(d).map((m) => `${d.kod}: ${m}`))).toEqual([]);
+  });
+  it('etkin derslerde ve diğer şablonlarda tek başına "Müdür Yardımcısı" geçmez; geçen dersler R00 (kapalı) derslerdir', () => {
+    const dersler = DERSLER();
+    expect(dersler.filter((d) => d.aktif !== false && d.icerik.match(MUDUR_YARDIMCISI)).map((d) => d.kod)).toEqual([]);
+    expect(dersler.filter((d) => d.aktif === false && !d.ad.endsWith('(R00, kapalı)')).map((d) => d.kod)).toEqual([]);
+    const bulgu = SABLONLAR().filter((f) => !f.endsWith('akademi_dersleri.json')).flatMap((f) => (readFileSync(f, 'utf8').match(MUDUR_YARDIMCISI) ?? []).map((m) => `${f.slice(KOK.length)}: ${m}`));
+    expect(bulgu).toEqual([]);
+  });
+  it('rol oryantasyon dersindeki senaryo listesi ve sayıları senaryo dosyasındaki adım rolleriyle aynıdır (SIM-K1)', () => {
+    type Senaryo = { kod: string; ad: string; sira: number; aktif?: boolean; adimlar: { rol: string }[] };
+    const sen = (JSON.parse(readFileSync(join(KOK, 'veri', 'sablon', 'egitim_senaryolari.json'), 'utf8')) as Senaryo[]).filter((s) => s.aktif !== false);
+    const ana = (s: Senaryo) => { const n: Record<string, number> = {}; for (const a of s.adimlar) n[a.rol] = (n[a.rol] ?? 0) + 1; const m = Math.max(...Object.values(n)); return Object.keys(n).filter((r) => n[r] === m); };
+    for (const d of DERSLER().filter((x) => x.aktif !== false && x.tur === 'Oryantasyon')) {
+      const rol = d.roller[0]!; const kat = sen.filter((s) => s.adimlar.some((a) => a.rol === rol)).sort((a, b) => a.sira - b.sira);
+      const zor = new Set(kat.filter((s) => ana(s).includes(rol)).map((s) => s.kod));
+      const bolum = d.icerik.slice(d.icerik.indexOf('## Eğitim Senaryolarınız'));
+      expect(bolum, d.kod).toContain(`katıldığı ${kat.length} senaryo. "(Zorunlu)" işaretli ${zor.size} senaryoda`);
+      expect(bolum.split('\n').filter((l) => l.startsWith('- ')), d.kod).toEqual(kat.map((s) => `- ${s.ad}${zor.has(s.kod) ? ' (Zorunlu)' : ''}`));
+    }
+  });
+});
+
 describe('DNT-206: kodda R01 kalıntısı (davranış değişmez)', () => {
   const kod = (d: string, l: string[] = []) => { for (const f of readdirSync(d)) { const y = join(d, f); if (statSync(y).isDirectory()) kod(y, l); else if (/\.(ts|tsx)$/.test(f)) l.push(y); } return l; };
   const dosyalar = () => [...kod(join(KOK, 'uygulamalar', 'api', 'src')), ...kod(join(KOK, 'uygulamalar', 'web', 'src'))];
@@ -216,7 +284,7 @@ describe('DNT-206: kodda R01 kalıntısı (davranış değişmez)', () => {
 describe('DNT-208: kod ve veri dosyalarında eski rol adı', () => {
   it('uygulama kodundaki metin değerlerinde 38 eski rol adının hiçbiri geçmez', () => {
     const s = goc('0646_org_r01.sql');
-    const eski = new Set([...(/INSERT INTO r01_esleme \(eski, yeni, direktor, mudur, temsilci\) VALUES([\s\S]*?);\n/.exec(s)![1]!).matchAll(/^\s*\('([^']+)'/gm)].map((m) => m[1]!));
+    const eski = new Set([...(/INSERT INTO r01_esleme \(eski, yeni, direktor, mudur, temsilci\) VALUES([\s\S]*?);\r?\n/.exec(s)![1]!).matchAll(/^\s*\('([^']+)'/gm)].map((m) => m[1]!));
     const gez = (d: string, l: string[] = []) => { for (const f of readdirSync(d)) { const y = join(d, f); if (statSync(y).isDirectory()) gez(y, l); else if (/\.(ts|tsx|mjs)$/.test(f)) l.push(y); } return l; };
     const l = [...gez(join(KOK, 'uygulamalar', 'api', 'src')), ...gez(join(KOK, 'uygulamalar', 'web', 'src')), join(KOK, 'uygulamalar', 'web', 'tarayici_akis.mjs'), join(KOK, 'uygulamalar', 'web', 'tarayici_testi.mjs')];
     const bulgu = l.flatMap((f) => [...readFileSync(f, 'utf8').matchAll(/'([^'\n]{3,80})'|"([^"\n]{3,80})"/g)].map((m) => m[1] ?? m[2]!).filter((v) => eski.has(v)).map((v) => `${f.slice(KOK.length)}: ${v}`));

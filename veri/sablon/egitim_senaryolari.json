@@ -3818,7 +3818,7 @@
   "adimlar": [
    {
     "rol": "Teknik ve Operasyon Direktörü",
-    "durum": "EGT-0302'de öncelik düşürme talebinde yöneticiler, müdür yardımcıları ve müdürler mutabakat sağlayamadı; karar \"Kademe 4 / 4\" olarak size geldi.",
+    "durum": "EGT-0302'de öncelik düşürme talebinde Operasyon Müdürü ile Teknik Müdür mutabakat sağlayamadı; talep kararınıza geldi.",
     "soru": "Kararınıza kadar dosyanın önceliği nedir?",
     "puan": 20,
     "secenekler": [
@@ -3833,7 +3833,7 @@
       "metin": "Planlı"
      }
     ],
-    "aciklama": "Öncelik düşürmede mutabakat yoksa karar Teknik ve Operasyon Direktörüne gider; karara kadar dosya mevcut önceliğinde kalır.",
+    "aciklama": "Öncelik düşürmede Operasyon Müdürü ile Teknik Müdür arasındaki ilk görüş ayrılığından sonra karar Teknik ve Operasyon Direktörüne gider; karara kadar dosya mevcut önceliğinde kalır.",
     "kaynak": "YG-036; YG-1667"
    },
    {
@@ -5302,7 +5302,7 @@
  {
   "kod": "EGT-OP-44",
   "ad": "Öncelik Düşürmede Ortak Karar",
-  "ozet": "Öncelik düşürme talebinde Teknik Müdürle ortak kararı ve görüş ayrılığında silsileyi uygular.",
+  "ozet": "Öncelik düşürme talebinde Teknik Müdürle ortak kararı ve görüş ayrılığında kararı Teknik ve Operasyon Direktörüne taşıma kuralını uygular.",
   "sira": 144,
   "sure_dk": 10,
   "dosya": {
@@ -5325,7 +5325,7 @@
       "metin": "Tek başıma onaylayıp önceliği hemen düşürürüm."
      },
      {
-      "metin": "Talebi Operasyon Müdürüne gönderirim."
+      "metin": "Talebi Teknik ve Operasyon Direktörüne gönderirim."
      }
     ],
     "aciklama": "Öncelik düşürme talebi Operasyon Müdürü ve Teknik Müdür tarafından birlikte değerlendirilir; diğer yöneticinin kararı kartta görünür.",
@@ -5341,14 +5341,14 @@
       "metin": "Benim onayım geçerli sayılır."
      },
      {
-      "metin": "Karar Operasyon ve Teknik Müdürlere çıkar; karara kadar dosya Yüksek'te kalır.",
+      "metin": "Karar Teknik ve Operasyon Direktörüne çıkar; karara kadar dosya Yüksek'te kalır.",
       "dogru": true
      },
      {
       "metin": "Talep kapanır, yeniden açılamaz."
      }
     ],
-    "aciklama": "Hemfikir olunmazsa karar Operasyon ve Teknik Müdürlere, mutabakat yoksa Teknik ve Operasyon Direktörüne çıkar; karara kadar mevcut öncelik sürer.",
+    "aciklama": "Operasyon Müdürü ile Teknik Müdür hemfikir olmazsa karar doğrudan Teknik ve Operasyon Direktörüne çıkar; karara kadar mevcut öncelik sürer.",
     "kaynak": "Operasyon Müdürü görev tanımı Sürekli (CEO kararı 28.10.2026); YG-036"
    },
    {
@@ -6670,7 +6670,7 @@
       "metin": "Kalite Uzmanı ben atarım."
      },
      {
-      "metin": "Kalite Uzmanına 'Kalite Uzmanı Ata' görevi kendiliğinden açılır; atanana kadar test kaydını Teknik Uzman girer, Teknik Müdür onaylar.",
+      "metin": "Hukuk, Risk ve Uyum Direktörüne 'Kalite Uzmanı Ata' görevi kendiliğinden açılır; atanana kadar test kaydını Teknik Uzman girer, Teknik Müdür onaylar.",
       "dogru": true
      },
      {
@@ -6680,7 +6680,7 @@
       "metin": "Test kayıtlarını ben girerim."
      }
     ],
-    "aciklama": "Kalite planı onaylanınca dosyada Kalite Uzmanı yoksa Kalite Uzmanına görev açılır; Kalite Uzmanı yoksa test kaydını Teknik Uzman girer ve Teknik Müdür onaylar.",
+    "aciklama": "Kalite planı onaylanınca dosyada Kalite Uzmanı yoksa \"Kalite Uzmanı Ata\" görevi Hukuk, Risk ve Uyum Direktörüne açılır; Kalite Uzmanı atanana kadar test kaydını Teknik Uzman girer ve Teknik Müdür onaylar.",
     "kaynak": "YG-1485; YG-2193"
    },
    {
@@ -18187,7 +18187,7 @@
    },
    {
     "rol": "Ticari İşler Direktörü",
-    "durum": "Ticari İşler Direktörlüğünün gerçekleşen gideri dönem bütçesini %12 aştı; Yüksek öncelikli bildirim size geldi. Birim müdürü ek bütçeyi sizden onaylamanızı istiyor.",
+    "durum": "Ticari İşler Direktörlüğünün gerçekleşen gideri dönem bütçesini %12 aştı; Yüksek öncelikli bildirim size geldi. Direktörlükteki bir uzman ek bütçeyi sizden onaylamanızı istiyor.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -27562,8 +27562,8 @@
       "metin": "İSG görevini izin süresince boş bırakırım."
      }
     ],
-    "aciklama": "10 gün ve üzeri izinde rol vekâleti atanmadan izin başlamaz; Risk Uzmanının vekili aynı ikiz görevi taşıyan başka bir LGM personelidir, yoksa Hukuk, Risk ve Uyum Direktörünün belirleyeceği yetkin personeldir; OSGB uzmanı vekil olamaz.",
-    "kaynak": "Risk Uzmanı görev tanımı, Vekili ve Olay bazlı (K-207)"
+    "aciklama": "10 gün ve üzeri izinde rol vekâleti atanmadan izin başlamaz; Risk Uzmanının vekili Risk Uzmanı görevini (ikiz görev olarak da) taşıyan başka bir LGM personelidir; görevde başka Risk Uzmanı yoksa vekili CEO görevlendirir; OSGB uzmanı vekil olamaz.",
+    "kaynak": "Risk Uzmanı görev tanımı, Vekili ve Olay bazlı (K-207); YG-1693"
    },
    {
     "rol": "Risk Uzmanı",
@@ -30237,7 +30237,7 @@
     "puan": 20,
     "secenekler": [
      {
-      "metin": "\"Uygulandı Olarak Bildir\" ile kararı veren birim müdürüne; uygulama kaydı incelemeye bağlanır.",
+      "metin": "Kararı veren amire \"Uygulandı\" bildirimi gider; uygulama kaydı incelemeye bağlanır.",
       "dogru": true
      },
      {
@@ -30250,7 +30250,7 @@
       "metin": "Yalnız erişimi kapanan kullanıcılara."
      }
     ],
-    "aciklama": "Erişim inceleme kararının uygulanmasından sonra Bilgi İşlem Uzmanı kararı veren birim müdürüne \"Uygulandı\" bildirimi gönderir ve uygulama kaydı incelemeye bağlanır.",
+    "aciklama": "Erişim inceleme kararının uygulanmasından sonra kararı veren amire \"Uygulandı\" bildirimi gider ve uygulama kaydı incelemeye bağlanır.",
     "kaynak": "YG-1644; YG-1642"
    },
    {
@@ -38080,8 +38080,8 @@
       "metin": "İzni 9 iş gününe bölüp iki ayrı talep açmasını isterim."
      }
     ],
-    "aciklama": "10 iş günü ve üzeri izin talebinde birim amiri karar vermeden önce izin dönemiyle çakışan aktif rol vekâleti atanmış olmalıdır; yoksa karar verilemez. Risk Uzmanının vekili Kalite Uzmanıdır (iç denetimde kalite süreçleri hariç); CEO başka kişi görevlendirebilir.",
-    "kaynak": "YG-2493; YG-1057; Risk Uzmanı görev tanımı, Vekili (CEO kararı)"
+    "aciklama": "10 iş günü ve üzeri izin talebinde birim amiri karar vermeden önce izin dönemiyle çakışan aktif rol vekâleti atanmış olmalıdır; yoksa karar verilemez. Risk Uzmanının vekili başka bir Risk Uzmanıdır; görevde başka Risk Uzmanı yoksa vekili CEO görevlendirir, Hukuk, Risk ve Uyum Direktörü vekil olamaz.",
+    "kaynak": "YG-2493; YG-1057; YG-1693; Risk Uzmanı görev tanımı, Vekili (CEO kararı)"
    },
    {
     "rol": "Hukuk ve Uyum Uzmanı",
@@ -38265,7 +38265,7 @@
  {
   "kod": "EGT-KL-09",
   "ad": "Kritik Dosyada Kalite Uzmanı Ataması ve Aylık Göstergeler",
-  "ozet": "Kalite Uzmanı yokken kontrolör atamasını, aylık kalite göstergelerini, TPL-02 temsilini ve kaliteye yönlendirilen şikâyeti yürütür.",
+  "ozet": "Kalite Uzmanı atamasını (Hukuk, Risk ve Uyum Direktörü), aylık kalite göstergelerini, TPL-02 temsilini ve kaliteye yönlendirilen şikâyeti yürütür.",
   "sira": 414,
   "sure_dk": 15,
   "dosya": {
@@ -38275,8 +38275,8 @@
   },
   "adimlar": [
    {
-    "rol": "Kalite Uzmanı",
-    "durum": "EGT-3109'da A kabul sınıflı kalite planı onaylandı; dosyada Kalite Uzmanı yok ve Kalite Uzmanı rolü boş olduğundan \"Kalite Uzmanı Ata\" görevi size açıldı. Dosya Kritik öncelikli.",
+    "rol": "Hukuk, Risk ve Uyum Direktörü",
+    "durum": "EGT-3109'da A kabul sınıflı kalite planı onaylandı; dosyada Kalite Uzmanı yok ve \"Kalite Uzmanı Ata\" görevi size açıldı. Dosya Kritik öncelikli.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -38294,11 +38294,11 @@
       "metin": "Görevi Kalite Uzmanı atanana kadar bekletirim."
      }
     ],
-    "aciklama": "Kabul sınıflı kalite planı onaylanıp dosyada Kalite Uzmanı yoksa \"Kalite Uzmanı Ata\" görevi Kalite Uzmanına, atanmamışsa Kalite Uzmanına açılır; son zaman 24 saat, Kritik dosyada 8 saattir.",
-    "kaynak": "YG-2549; YG-2193"
+    "aciklama": "Kabul sınıflı kalite planı onaylanıp dosyada Kalite Uzmanı yoksa \"Kalite Uzmanı Ata\" görevi Hukuk, Risk ve Uyum Direktörüne açılır; son zaman 24 saat, Kritik dosyada 8 saattir.",
+    "kaynak": "YG-2549; YG-2193; YG-1687"
    },
    {
-    "rol": "Kalite Uzmanı",
+    "rol": "Hukuk, Risk ve Uyum Direktörü",
     "durum": "En az iş yükü olan Kalite Uzmanı onaylı yıllık izninde; listede görünmesini bekliyordunuz.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
@@ -39502,7 +39502,7 @@
       "metin": "Kalite Uzmanı kendim atarım; yetki bendedir."
      },
      {
-      "metin": "\"Kalite Uzmanı Ata\" görevinin Kalite Uzmanına (rolde kimse yoksa Hukuk, Risk ve Uyum Direktörüne) açıldığını bilir, atamanın süresinde yapıldığını izlerim.",
+      "metin": "\"Kalite Uzmanı Ata\" görevinin Hukuk, Risk ve Uyum Direktörüne açıldığını bilir, atamanın süresinde yapıldığını izlerim.",
       "dogru": true
      },
      {
@@ -39512,8 +39512,8 @@
       "metin": "Atama gerekmez; Kalite Uzmanları görev listesine bakar."
      }
     ],
-    "aciklama": "Kabul sınıflı kalite planı onaylanıp dosyada Kalite Uzmanı yoksa \"Kalite Uzmanı Ata\" görevi Kalite Uzmanına, atanmamışsa Kalite Uzmanına açılır; Kalite Uzmanı bekletme ve tanıklık noktalarına kontrolör atanmasını izler.",
-    "kaynak": "YG-2549; Kalite Uzmanı görev tanımı, Günlük"
+    "aciklama": "Kabul sınıflı kalite planı onaylanıp dosyada Kalite Uzmanı yoksa \"Kalite Uzmanı Ata\" görevi Hukuk, Risk ve Uyum Direktörüne açılır; Kalite Uzmanı bekletme ve tanıklık noktalarına kontrolör atanmasını izler.",
+    "kaynak": "YG-2549; YG-1687; Kalite Uzmanı görev tanımı, Günlük"
    }
   ]
  },
@@ -40134,7 +40134,7 @@
   },
   "adimlar": [
    {
-    "rol": "Kalite Uzmanı",
+    "rol": "Hukuk, Risk ve Uyum Direktörü",
     "durum": "EGT-3301'de A kabul sınıflı kalite planı onaylandı ve \"Kalite Uzmanı Ata\" görevi size açıldı; dosya Kritik öncelikli.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
@@ -40153,11 +40153,11 @@
       "metin": "Kalite Uzmanlarından gönüllü olanı beklerim."
      }
     ],
-    "aciklama": "Kabul sınıflı dosyada YATONET 360'ın kendiliğinden açtığı Kalite Uzmanı atama görevini Kalite Uzmanı sonuçlandırır; son zaman 24 saat, Kritik dosyada 8 saattir.",
-    "kaynak": "Kalite Uzmanı görev tanımı, Sürekli (K-209); YG-2549; Kalite Uzmanı görev tanımı, Karne göstergeleri"
+    "aciklama": "Kabul sınıflı dosyada YATONET 360'ın kendiliğinden açtığı Kalite Uzmanı atama görevini Hukuk, Risk ve Uyum Direktörü sonuçlandırır; son zaman 24 saat, Kritik dosyada 8 saattir.",
+    "kaynak": "Kalite Uzmanı görev tanımı, Sürekli (K-209); YG-2549; YG-1687; Kalite Uzmanı görev tanımı, Karne göstergeleri"
    },
    {
-    "rol": "Kalite Uzmanı",
+    "rol": "Hukuk, Risk ve Uyum Direktörü",
     "durum": "İş yükü en uygun Kalite Uzmanının kardeşi, işi yapan Çözüm Ortağında usta olarak çalışıyor.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
@@ -40176,11 +40176,11 @@
       "metin": "Atayıp çıkar ilişkisini dosya notuna yazarım."
      }
     ],
-    "aciklama": "Kalite Uzmanı kontrol noktası olan dosyalara Kalite Uzmanı atarken bağımsızlık (aynı işte uygulayıcı olmama) ve çıkar çatışması kontrolünü yapar.",
+    "aciklama": "Hukuk, Risk ve Uyum Direktörü kontrol noktası olan dosyalara Kalite Uzmanı atarken bağımsızlık (aynı işte uygulayıcı olmama) ve çıkar çatışması kontrolünü yapar.",
     "kaynak": "Kalite Uzmanı görev tanımı, Sürekli"
    },
    {
-    "rol": "Kalite Uzmanı",
+    "rol": "Hukuk, Risk ve Uyum Direktörü",
     "durum": "Kalan uygun Kalite Uzmanının aynı gün üç tanıklık noktası var; diğer uygun Kalite Uzmanı ise onaylı yıllık izninde.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
@@ -40200,11 +40200,11 @@
       "dogru": true
      }
     ],
-    "aciklama": "Atama görevini alan Kalite Uzmanı ekibin iş yükünü dengeler ve tanıklık noktalarına zamanında katılımı planlar; onaylı izin süresince sistem kişiye yeni atamayı engeller.",
+    "aciklama": "Atama görevini alan Hukuk, Risk ve Uyum Direktörü Kalite Uzmanlarının iş yükünü dengeler ve tanıklık noktalarına zamanında katılımı planlar; onaylı izin süresince sistem kişiye yeni atamayı engeller.",
     "kaynak": "Kalite Uzmanı görev tanımı, Sürekli; YG-951"
    },
    {
-    "rol": "Kalite Uzmanı",
+    "rol": "Hukuk, Risk ve Uyum Direktörü",
     "durum": "Atama tamamlandı. Kalite Uzmanı, asıl kontrolör izne çıkabileceği için dosyaya yedek kontrolör eklemenizi istiyor.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
@@ -42647,7 +42647,7 @@
  {
   "kod": "EGT-KL-45",
   "ad": "Risk Uzmanına Vekâlet ve Görev Ayrılığı",
-  "ozet": "Tek Risk Uzmanının yokluğunda denetimleri vekâleten yürütür; kendi yürüttüğü denetimde görev ayrılığını ve kendi vekâlet zincirini uygular.",
+  "ozet": "Diğer Risk Uzmanının yokluğunda denetimlerini vekâleten yürütür; kendi yürüttüğü denetimde görev ayrılığını ve kendi vekâlet zincirini uygular.",
   "sira": 450,
   "sure_dk": 10,
   "dosya": {
@@ -42658,7 +42658,7 @@
   "adimlar": [
    {
     "rol": "Risk Uzmanı",
-    "durum": "Birimdeki tek Risk Uzmanı raporlu; görevde başka Risk Uzmanı yok.",
+    "durum": "Birimdeki diğer Risk Uzmanı raporlu ve vekili olarak siz atandınız; görevdeki tek Risk Uzmanı sizsiniz.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -42666,7 +42666,7 @@
       "metin": "Denetimleri denetçi dönene kadar dondururum."
      },
      {
-      "metin": "İlk dolu üst kademe olarak denetçinin atanmış denetimlerini \"Vekâleten\" kendim yürütürüm.",
+      "metin": "Vekil olarak raporlu Risk Uzmanının atanmış denetimlerini \"Vekâleten\" yürütürüm.",
       "dogru": true
      },
      {
@@ -42676,8 +42676,8 @@
       "metin": "Denetimleri Genel Müdür Yardımcısına devrederim."
      }
     ],
-    "aciklama": "Risk Uzmanının vekili aynı roldeki görevde olan diğer Risk Uzmanı, yoksa ilk dolu üst kademe olan Risk Uzmanıdır; vekâlet edilen denetçinin atanmış denetimleri diğer Risk Uzmanı tarafından yürütülür.",
-    "kaynak": "Risk Uzmanı görev tanımı, Vekili (K-207); YG-1672"
+    "aciklama": "Risk Uzmanının vekili görevdeki başka bir Risk Uzmanıdır; vekâlet edilen Risk Uzmanının atanmış denetimlerini vekil \"Vekâleten\" yürütür. Görevde başka Risk Uzmanı yoksa vekili CEO görevlendirir.",
+    "kaynak": "Risk Uzmanı görev tanımı, Vekili (K-207); YG-1672; YG-1693"
    },
    {
     "rol": "Risk Uzmanı",
