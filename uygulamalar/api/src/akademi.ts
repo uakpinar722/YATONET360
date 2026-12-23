@@ -25,6 +25,7 @@ export async function denemeZinciri(db: Db, rolKimlik: string): Promise<string[]
   const z: string[] = [];
   z.push(m);
   const mk = (await db.query(`SELECT kademe FROM rol WHERE kimlik = $1`, [m])).rows[0].kademe as string;
+  // K9C-K6 (YG-970; CEO 23.12.2026, A): Direktöre doğrudan bağlı Uzmanda (R01, müdürlüksüz birim) son deneme süresi kararını Genel Müdür Yardımcısı verir; kod bu kararla aynen kalır.
   if (m !== GMY) z.push(mk === 'Direktör' ? GMY : await onayMakami(db, m)); // ROL-3: müdürü GMY'ye bağlı birimde son karar GMY'dir
   return z;
 }
