@@ -146,7 +146,7 @@ export function onayEkYollari(s: FastifyInstance, b: Baglam) {
     if (!t) return yok(y);
     if (t.teklif_muhatabi !== 'Sigorta Şirketi' || t.karar !== 'Ret') return y.code(409).send({ hata: 'Seçenek, sigortanın onaylamadığı teklifte kaydedilir.' });
     if (!['Devam', 'Kapanış', 'Devir'].includes(g.secim ?? '')) return y.code(400).send({ hata: 'Yat sahibinin seçimini girmenizi rica ederiz.' });
-    if (!(await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND x.rol_adi = 'Dosya Sorumlusu' AND a.atama_durumu = 'Aktif'`, [o.kullanici])).rowCount) return y.code(403).send({ hata: 'Seçimi Dosya Sorumlusu kaydeder.' });
+    if (!(await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND x.rol_adi = 'Dosya Sorumlusu' AND a.atama_durumu = 'Aktif'`, [o.kullanici])).rowCount) return y.code(403).send({ hata: 'Seçimi Dosya Sorumlusu kaydeder.' });
     return islem(async (c) => {
       if (g.secim === 'Devam') await kartAc(c, { tur: 'Fiyat Teklifi Hazırla', kategori: 'islem', baslik: `${t.dosya_no} · Yat Sahibine Fiyat Teklifi`, ozet: 'Yat sahibi devam etmek istiyor.', sahipRol: await rolId(c, TICARI), nesneTuru: 'Teklif', nesneKimligi: t.kimlik });
       else await kartAc(c, { tur: g.secim === 'Kapanış' ? 'Dosya Kapanışı' : 'Dosya Devri', kategori: 'islem', baslik: `${t.dosya_no} · ${g.secim}`, ozet: 'Yat sahibinin seçimi kaydedildi.', sahipKullanici: t.dosya_sorumlusu_ref ?? o.kullanici, nesneTuru: 'Dosya', nesneKimligi: t.dosya_ref });

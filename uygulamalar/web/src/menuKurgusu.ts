@@ -116,6 +116,12 @@ export function lgmMenusu(g: MenuGirdisi): { ana: MenuOgesi[]; idari: MenuOgesi[
   return { ana, idari };
 }
 
+/**
+ * DNT14-1 (DNT12-K3, CEO 23.12.2026): rol sayılan vekâletler API'deki ETKIN_ROL_ATAMASI kuralıyla aynıdır: bugün yürürlükte olan vekâlet,
+ * yalnız hazırlık vekâleti hariç (YG-1058). Kutu, menü ve bölüm süzmede bu liste kullanılır; kişinin kendi rolleri (ben.roller) ayrı kalır.
+ */
+export const vekaletRolAdlari = (l?: readonly { rol: string; hazirlik?: boolean }[] | null): string[] => (l ?? []).filter((v) => !v.hazirlik).map((v) => v.rol);
+
 /** EKS-6: kişinin etkin rollerinden (asıl, ikiz görev, vekâlet) biri Muhasebe ve Finans Uzmanıysa Bugün dört sekmeli Muhasebe ve Finans ekranıdır. */
 export const mfEkraniVar = (g: Pick<MenuGirdisi, 'roller' | 'vekaletRolleri'>) => [...g.roller.map((r) => r.rol_adi), ...(g.vekaletRolleri ?? [])].includes(MFU);
 

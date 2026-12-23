@@ -50,7 +50,7 @@ import { IslemKatalogu } from './IslemKatalogu';
 import { FormKatalogu } from './FormKatalogu';
 import { VeriSozlugu } from './VeriUyum';
 import { DurumSozlugu } from './DurumSozlugu';
-import { lgmMenusu, mfEkraniVar, type MenuOgesi } from './menuKurgusu';
+import { lgmMenusu, mfEkraniVar, vekaletRolAdlari, type MenuOgesi } from './menuKurgusu';
 import { MF_SAYFALARI, MF_SEKMELERI, MF_TASINAN, MuhasebeFinansEkrani, mfHedefSayfa, mfKartlari, type MfSekme } from './MuhasebeFinans';
 import { konumaGit, konumYonlendiriciKur } from './DosyaBag';
 import { Talimat } from './BolumAciklama';
@@ -121,9 +121,9 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
   const [bildirAcik, setBildirAcik] = useState(false);
   useEffect(() => { if (!bildirAcik) return undefined; const f = (e: MouseEvent) => { if (!(e.target instanceof Element && e.target.closest('.ub-menu'))) setBildirAcik(false); }; document.addEventListener('click', f); return () => document.removeEventListener('click', f); }, [bildirAcik]);
   // EKS-1 (CEO 19.12.2026): LGM sol menüsü yalnız rolün asıl işi; erişimi olan diğer sayfalar İdari Talebim altındaki "Diğer Sayfalarım" kutusunda.
-  const lgmM = lgm ? lgmMenusu({ roller: ben.roller, izinler: ben.izinler, vekaletRolleri: veri?.vekaletler.map((v) => v.rol) }) : { ana: [] as MenuOgesi[], idari: [] as MenuOgesi[] };
+  const lgmM = lgm ? lgmMenusu({ roller: ben.roller, izinler: ben.izinler, vekaletRolleri: vekaletRolAdlari(veri?.vekaletler) }) : { ana: [] as MenuOgesi[], idari: [] as MenuOgesi[] };
   // EKS-6 (CEO 19.12.2026): etkin rollerinden biri Muhasebe ve Finans Uzmanı olan kişide Bugün dört sekmeli Muhasebe ve Finans ekranıdır; sekmeler ayrı sayfa anahtarıdır (Geri ve bağlantılar için).
-  const mf = lgm && mfEkraniVar({ roller: ben.roller, vekaletRolleri: veri?.vekaletler.map((v) => v.rol) });
+  const mf = lgm && mfEkraniVar({ roller: ben.roller, vekaletRolleri: vekaletRolAdlari(veri?.vekaletler) });
   useEffect(() => { konumYonlendiriciKur(mf ? mfHedefSayfa : null); return () => konumYonlendiriciKur(null); }, [mf]); // kart düğmesi eski sayfa yerine sekmeyi açar
   const mfSekmesi = mf && MF_SAYFALARI.includes(sayfa);
   const menu: { s: Sayfa; ad: string; ik: string; izin?: string }[] = [
@@ -141,7 +141,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
   ];
   const b = veri?.okunmamisBildirim ?? 0;
   // EKS-3 (CEO 19.12.2026): büyük sayfalar bölümleri kişinin etkin rollerine (asıl, ikiz görev, vekâlet) göre süzer, bekleyen iş kartlarıyla rozetler.
-  const oturum = { roller: [...new Set([...ben.roller.map((r) => r.rol_adi), ...(veri?.vekaletler.map((v) => v.rol) ?? [])])], kartlar: veri ? [...new Map([...veri.onay, ...veri.islem, ...veri.gorev, ...veri.iade, ...veri.sureUyarilari].map((k) => [k.kimlik, k])).values()] : [] };
+  const oturum = { roller: [...new Set([...ben.roller.map((r) => r.rol_adi), ...vekaletRolAdlari(veri?.vekaletler)])], kartlar: veri ? [...new Map([...veri.onay, ...veri.islem, ...veri.gorev, ...veri.iade, ...veri.sureUyarilari].map((k) => [k.kimlik, k])).values()] : [] };
   // EKS-6: Bugün sekmesi genel Bugün sayfasıdır; MF bölümleri kendi sekmesinde, boş ekranda İlk Adım işi bekleyen sekmeye götürür.
   const mfKl = mf ? mfKartlari(oturum.kartlar) : null;
   const mfIlk = mfKl ? MF_SEKMELERI.find((x) => x.s !== 'ana' && mfKl[x.s].length > 0) ?? MF_SEKMELERI[1]! : null;

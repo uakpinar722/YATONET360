@@ -50,7 +50,7 @@ export function kurumTalebiYollari(s: FastifyInstance, b: Baglam) {
 
   const erisir = async (k: string, t: { yon_rol: string | null }) => (await rolVar(k, [FYM, BTD])) || (t.yon_rol ? (await rolSahipleri(b.db, t.yon_rol)).includes(k) : false);
   s.get('/kurum-talebi', oturumlu, async (i, y) => {
-    const k = i.oturum!.kullanici; const yon = (await b.db.query(`SELECT a.rol_ref FROM rol_atamasi a WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows.map((r) => r.rol_ref as string);
+    const k = i.oturum!.kullanici; const yon = (await b.db.query(`SELECT a.rol_ref FROM ${ETKIN_ROL_ATAMASI} a WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows.map((r) => r.rol_ref as string);
     const ust = await rolVar(k, [FYM, BTD]);
     if (!ust && !(await b.db.query(`SELECT 1 FROM kurum_talebi WHERE yonlenen_birim = ANY($1) LIMIT 1`, [yon])).rowCount) return yok(y);
     return {

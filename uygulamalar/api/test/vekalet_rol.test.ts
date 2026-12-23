@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { rolId } from '../src/ihbar.js';
 import { kartAc } from '../src/is_motoru.js';
 import { istanbulBugun } from '../src/yat.js';
+import { vekaletRolAdlari } from '../../web/src/menuKurgusu.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
 // DNT12-K3 (CEO 23.12.2026, A): API'deki rol adı denetimlerinde yürürlükteki vekâlet o rolü taşımak sayılır (web ekranı gibi).
@@ -49,6 +50,39 @@ describe('vekâlet rol denetiminde rol sayılır (DNT12-K3)', () => {
     const k2 = await kartAc(o.db, { tur: 'Deneme Onayı', baslik: 'Vekil Kararı', hazirlayan: o.K.vtm!, zincir: [await rolId(o.db, 'Operasyon Müdürü')] });
     const r3 = await o.karar(k2, 'vek', 'Onayla'); expect(r3.statusCode, r3.body).toBe(200);
     await kapat(v);
+  });
+  // DNT14-1: web ekranının rol listesi (asıl roller + vekaletRolAdlari) API'deki ETKIN_ROL_ATAMASI ile aynıdır; ekranda kutusu görünen rolün ucu 404 vermez.
+  it('web rol listesi API ile aynı: yalnız hazırlık vekâleti ekranda rol sayılmaz; tam vekâlet sayılır ve uç açılır', async () => {
+    const c = await o.gir('vek');
+    const h = await vekalet(o.K.vtm!, 'Teknik Müdür', { hazirlik: true }); const v = await vekalet(o.K.vopm!, 'Operasyon Müdürü');
+    const l = (await o.ist('GET', '/api/bugun', c)).json().vekaletler as { rol: string; hazirlik: boolean }[];
+    expect(l.map((x) => [x.rol, x.hazirlik]).sort()).toEqual([['Operasyon Müdürü', false], ['Teknik Müdür', true]]); // Vekâlet satırı ikisinde de görünür
+    expect(vekaletRolAdlari(l)).toEqual(['Operasyon Müdürü']);
+    expect((await o.ist('GET', '/api/operasyon-pano', c)).statusCode).toBe(200);
+    expect((await o.ist('GET', '/api/teknik-pano', c)).statusCode).toBe(404);
+    const ben = (await o.ist('GET', '/api/ben', c)).json().roller as { rol_adi: string }[]; // kişinin kendi rolleri ayrı kalır
+    expect(ben.map((x) => x.rol_adi)).toEqual(['Teknik Uzman']);
+    await kapat(h); await kapat(v);
+  });
+  it('süresi biten asıl atama web listesinde olmadığı gibi API rol denetiminde de rol vermez (YG-1008)', async () => {
+    const id = (await o.sup.query(`UPDATE rol_atamasi a SET baslangic_tarihi = current_date - 10, bitis_tarihi = current_date - 1 FROM rol r WHERE r.kimlik = a.rol_ref AND r.rol_adi = 'Operasyon Müdürü' AND a.kullanici_ref = $1 RETURNING a.kimlik, a.baslangic_tarihi`, [o.K.vopm])).rows[0];
+    try {
+      const c = await o.gir('vopm');
+      expect(((await o.ist('GET', '/api/ben', c)).json().roller as { rol_adi: string }[]).map((x) => x.rol_adi)).not.toContain('Operasyon Müdürü');
+      expect((await o.ist('GET', '/api/operasyon-pano', c)).statusCode).toBe(404);
+    } finally { await o.sup.query(`UPDATE rol_atamasi SET baslangic_tarihi = current_date, bitis_tarihi = NULL WHERE kimlik = $1`, [id.kimlik]); }
+    expect((await o.ist('GET', '/api/operasyon-pano', await o.gir('vopm'))).statusCode).toBe(200);
+  });
+  // DNT14-2: sorgu biçimi farklı olduğu için DNT12-K3'te kalan rol denetimleri de vekâleti sayar (ör. karar kontrol listesinde makam).
+  it('vekil, vekâlet ettiği makamdaki onay kartının karar kontrollerini görür; vekâlet kapanınca göremez', async () => {
+    const opm = await rolId(o.db, 'Operasyon Müdürü');
+    const k = await kartAc(o.db, { tur: 'Deneme Onayı', baslik: 'Vekil Karar Kontrolü', hazirlayan: o.K.vtm!, zincir: [opm] });
+    const c = await o.gir('vek');
+    expect((await o.ist('GET', `/api/is/${k}/karar-kontrolleri`, c)).statusCode).toBe(404);
+    const v = await vekalet(o.K.vopm!, 'Operasyon Müdürü');
+    const r = await o.ist('GET', `/api/is/${k}/karar-kontrolleri`, c); expect(r.statusCode, r.body).toBe(200);
+    await kapat(v);
+    expect((await o.ist('GET', `/api/is/${k}/karar-kontrolleri`, c)).statusCode).toBe(404);
   });
 });
 

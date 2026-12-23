@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
 
@@ -19,7 +20,7 @@ export function kararKontrolYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id)) return yok(y);
     const k = (await b.db.query(`SELECT kimlik, tur, kategori, hazirlayan_ref, zincir, sahip_kullanici_ref, son_zaman, durum, nesne_turu, nesne_kimligi FROM is_karti WHERE kimlik = $1`, [id])).rows[0];
     if (!k || k.kategori !== 'onay') return yok(y);
-    const makam = k.sahip_kullanici_ref === o.kullanici || (await b.db.query(`SELECT 1 FROM rol_atamasi WHERE kullanici_ref = $1 AND atama_durumu = 'Aktif' AND rol_ref = ANY($2::text[])`, [o.kullanici, k.zincir ?? []])).rowCount;
+    const makam = k.sahip_kullanici_ref === o.kullanici || (await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND a.rol_ref = ANY($2::text[])` /* DNT14-2: makamda vekâlet yürüten de makamdır */, [o.kullanici, k.zincir ?? []])).rowCount;
     if (!makam) return yok(y);
     const m: Madde[] = [];
     const karar = (await b.db.query(`SELECT 1 FROM is_karti_adim WHERE is_ref = $1 AND yapan_ref = $2`, [id, o.kullanici])).rowCount;

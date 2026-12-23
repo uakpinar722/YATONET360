@@ -92,7 +92,7 @@ export async function gozdenGecirmeler(db: Db, kullanici: string) {
       SELECT 'Firma Gözden Geçirmesi' tur, ticari_unvan konu, sonraki_gozden_gecirme_tarihi tarih FROM kurulus WHERE sonraki_gozden_gecirme_tarihi IS NOT NULL AND 'Çözüm Ortağı' = ANY(kayit_rolleri) AND ag_statusu IS DISTINCT FROM 'Çıkarıldı'
       UNION ALL SELECT 'Risk Kabulü Yeniden İnceleme', sahip_rol || ': ' || left(gerekce, 60), yeniden_inceleme FROM risk_kabulu
       UNION ALL SELECT 'Gözden Geçirme Görevi', baslik, son_zaman::date FROM is_karti WHERE durum = 'Bekliyor' AND son_zaman IS NOT NULL AND kategori NOT IN ('islem', 'gorev') AND (tur ILIKE '%gözden geçirme%' OR baslik ILIKE '%gözden geçirme%')
-        AND (sahip_kullanici_ref = $1 OR sahip_rol_ref IN (SELECT rol_ref FROM rol_atamasi WHERE kullanici_ref = $1 AND atama_durumu = 'Aktif'))
+        AND (sahip_kullanici_ref = $1 OR sahip_rol_ref IN (SELECT e.rol_ref FROM ${ETKIN_ROL_ATAMASI} e WHERE e.kullanici_ref = $1 AND e.atama_durumu = 'Aktif'))
     ) x WHERE tarih <= current_date + 30 ORDER BY tarih`, [kullanici])).rows.map((r) => ({ tur: r.tur, konu: r.konu, tarih: new Date(r.tarih).toISOString().slice(0, 10), gecikti: new Date(r.tarih) < new Date(istanbulBugun()) }));
 }
 

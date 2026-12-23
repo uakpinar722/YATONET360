@@ -669,7 +669,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const r = await roller(o.kullanici); if (!r.some((x) => ['Muhasebe ve Finans Uzmanı', MFMY].includes(x))) return yok(y);
     return (await b.db.query(`SELECT k.kimlik, k.kademe, cardinality(k.zincir) kademe_sayisi, k.son_zaman, h.ad_soyad personel, f.masraf_turu, f.fis_tarihi::text, f.tutar_tl, f.kur, f.tutar_eur, f.odenecek_eur, f.belge_turu, f.belge_ozeti, f.belge_ref IS NOT NULL gorsel_var, f.istisna_gerekcesi
       FROM is_karti k JOIN personel_masraf_fisi f ON f.kimlik::text = k.nesne_kimligi JOIN kullanici_hesabi h ON h.kimlik = f.personel_ref
-      WHERE k.tur = 'Masraf Fişi' AND k.durum = 'Bekliyor' AND f.personel_ref <> $1 AND k.zincir[k.kademe + 1] IN (SELECT a.rol_ref FROM rol_atamasi a WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif') ORDER BY k.olusturma_zamani LIMIT 100`, [o.kullanici])).rows;
+      WHERE k.tur = 'Masraf Fişi' AND k.durum = 'Bekliyor' AND f.personel_ref <> $1 AND k.zincir[k.kademe + 1] IN (SELECT a.rol_ref FROM ${ETKIN_ROL_ATAMASI} a WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif') ORDER BY k.olusturma_zamani LIMIT 100`, [o.kullanici])).rows;
   });
   s.get('/muhasebe-ekip-sureleri', oturumlu, async (i, y) => {
     const r = await roller(i.oturum!.kullanici); if (!r.some((x) => ['Muhasebe ve Finans Uzmanı', MFM, 'Ticari İşler Direktörü'].includes(x))) return yok(y);

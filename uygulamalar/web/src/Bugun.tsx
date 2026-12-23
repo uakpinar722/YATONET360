@@ -31,7 +31,7 @@ import { dugmeRenk } from './dugmeRenk';
 import { Katilimcilar } from './Katilimcilar';
 import { IlkOn, KapaliBolum, OturumBaglami, SiradakiAdim, TekSatirBolum, bolumeGit, mfMakami, sayfayaGit, useIlkOn } from './SiradakiAdim';
 import { OrtakKararAyrinti, OrtakKararYolu, type OrtakDurum } from './OrtakKarar';
-import { asilIsSayfasi } from './menuKurgusu';
+import { asilIsSayfasi, vekaletRolAdlari } from './menuKurgusu';
 export { Bos };
 
 export interface Kart {
@@ -41,7 +41,7 @@ export interface Kart {
 }
 export interface BugunVeri {
   zincirde?: (Kart & { makam?: string })[]; onay: Kart[]; islem: Kart[]; gorev: Kart[]; iade: Kart[]; gonderilmis: Kart[]; sureUyarilari: Kart[];
-  duyurular: { kimlik: string; baslik: string; govde: string | null; zorunlu: boolean; tur?: string; ek_belge_ref?: string | null; ek_surum?: number | null }[]; ozelGunler?: { ad: string; gun: string; tur: string }[]; olaganustu: string | null; okunmamisBildirim: number; okunmamisMesaj: number; toplantilar: { kimlik: string; tpl_kod: string; tpl_ad?: string | null; konu: string; baslangic: string; katilimci?: number }[]; baskanlik?: { kimlik: string; tpl_kod: string; tpl_ad?: string | null; konu: string; baslangic: string; kapanis_bekliyor: boolean; tutanak_var: boolean; katilimci: number }[]; tamamlanan?: { kimlik: string; tur: string; baslik: string; durum: string; kapanma_zamani: string }[]; takvim?: { zaman: string; baslik: string; tur: string; kart?: string; toplanti?: string }[]; vekaletler: { kimlik: string; bitis: string; asil: string; rol: string }[];
+  duyurular: { kimlik: string; baslik: string; govde: string | null; zorunlu: boolean; tur?: string; ek_belge_ref?: string | null; ek_surum?: number | null }[]; ozelGunler?: { ad: string; gun: string; tur: string }[]; olaganustu: string | null; okunmamisBildirim: number; okunmamisMesaj: number; toplantilar: { kimlik: string; tpl_kod: string; tpl_ad?: string | null; konu: string; baslangic: string; katilimci?: number }[]; baskanlik?: { kimlik: string; tpl_kod: string; tpl_ad?: string | null; konu: string; baslangic: string; kapanis_bekliyor: boolean; tutanak_var: boolean; katilimci: number }[]; tamamlanan?: { kimlik: string; tur: string; baslik: string; durum: string; kapanma_zamani: string }[]; takvim?: { zaman: string; baslik: string; tur: string; kart?: string; toplanti?: string }[]; vekaletler: { kimlik: string; bitis: string; asil: string; rol: string; hazirlik?: boolean }[];
 }
 
 const TZ = 'Europe/Istanbul';
@@ -446,7 +446,9 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
   if (hata) return <div className="hata" role="alert">{hata}</div>;
   if (!veri0) return null;
   // EKS-2 (CEO 19.12.2026): rolü ilgilendirmeyen kutu yüklenmez. Liste, kutunun uç noktasının sunucuda veri verdiği rollerdir (vekâlet edilen rol dahil).
-  const rolAdlari = [...ben.roller.map((r) => r.rol_adi), ...veri0.vekaletler.map((v) => v.rol)];
+  // DNT14-1 (DNT12-K3): liste API'deki ETKIN_ROL_ATAMASI kuralıyla aynıdır; yalnız hazırlık vekâleti rol sayılmaz (YG-1058), o rolün kutuları gösterilmez.
+  const vekRoller = vekaletRolAdlari(veri0.vekaletler);
+  const rolAdlari = [...ben.roller.map((r) => r.rol_adi), ...vekRoller];
   const rol = (...l: string[]) => rolAdlari.some((r) => l.includes(r));
   const ustKademe = ben.roller.some((r) => ['Müdür', 'Direktör'].includes(r.kademe) || r.rol_sahibi_birim === 'Üst Yönetim' || ['Genel Müdür Yardımcısı', 'CEO'].includes(r.rol_adi)); // yonetim_takip.ts gözden geçirmeler
   // CEO 18.12.2026: asıl CEO'nun ekranında yalnız onayına gelen işler; toplantı ve onay dışı işleri CEO Asistanı izler (CEO Ajandası).
@@ -504,7 +506,7 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
     : null;
   const asil = asilIsSayfasi({ roller: ben.roller, izinler: ben.izinler });
   // Rol sırası: asıl rol, vekâlet ve ikiz görev; bir bölüm birden çok rolün ise bu sıradaki ilk rolün panosunda bir kez görünür.
-  const rolSirasi = [...new Set([...ben.roller.filter((x) => !x.atama_turu || ['Asıl', 'Olağan'].includes(x.atama_turu)).map((x) => x.rol_adi), ...veri0.vekaletler.map((v) => v.rol), ...ben.roller.map((x) => x.rol_adi)])];
+  const rolSirasi = [...new Set([...ben.roller.filter((x) => !x.atama_turu || ['Asıl', 'Olağan'].includes(x.atama_turu)).map((x) => x.rol_adi), ...vekRoller, ...ben.roller.map((x) => x.rol_adi)])];
   const cokRol = rolSirasi.length > 1;
   const sahip = (r: string[]) => rolSirasi.find((x) => r.includes(x));
   // GMYB-T14 (CEO 21.12.2026): çok rollü kişide kartın geldiği rol; vekâlet rolü "Vekâleti", ikiz görev "(İkiz Görev)" ekiyle.

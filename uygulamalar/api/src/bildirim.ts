@@ -3,6 +3,7 @@ import { Depo } from './depo.js';
 import { izYaz } from './denetim.js';
 import type { Pool, PoolClient } from 'pg';
 import type { Baglam } from './kimlik.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 import { onayMakami, rolSahipleri } from './makam.js';
 
 type Db = Pool | PoolClient;
@@ -91,10 +92,10 @@ export async function bildir(db: Db, b: Bildirimi, simdi = new Date()): Promise<
     const metin = b.ozet ? `${b.baslik}: ${b.ozet}` : b.baslik;
     // YG-510: kullanıcının rollerindeki bildirim kuralı (tekrar ve birleştirmede en kısıtlayıcısı); Kritik bildirim etkilenmez.
     const kr = kritik ? null : (await db.query(`SELECT max(k.tekrar_dakika) tekrar, bool_or(k.birlestir) birlestir
-      FROM bildirim_kurali k JOIN rol_atamasi a ON a.rol_ref = k.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows[0];
+      FROM bildirim_kurali k JOIN ${ETKIN_ROL_ATAMASI} a ON a.rol_ref = k.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows[0];
     // DNT-Ö9: sessiz saat aralıkları rol başına ayrı (sessizPlan).
     const pencereler = kritik ? [] : (await db.query(`SELECT DISTINCT k.rol_ref rol, to_char(k.sessiz_baslangic, 'HH24:MI') bas, to_char(k.sessiz_bitis, 'HH24:MI') bit
-      FROM bildirim_kurali k JOIN rol_atamasi a ON a.rol_ref = k.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND k.sessiz_baslangic IS NOT NULL AND k.sessiz_bitis IS NOT NULL`, [k])).rows as { rol: string; bas: string; bit: string }[];
+      FROM bildirim_kurali k JOIN ${ETKIN_ROL_ATAMASI} a ON a.rol_ref = k.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND k.sessiz_baslangic IS NOT NULL AND k.sessiz_bitis IS NOT NULL`, [k])).rows as { rol: string; bas: string; bit: string }[];
     if (kr?.tekrar && (await db.query(`SELECT 1 FROM bildirim WHERE kullanici_ref = $1 AND baslik = $2 AND olay_anahtari IS DISTINCT FROM $3 AND zaman > $4::timestamptz - make_interval(mins => $5)`, [k, b.baslik, b.olay, simdi, kr.tekrar])).rowCount) continue;
     if (pencereler.length) plan = sessizPlan(plan, pencereler, await bildirimRolu(db, b, k));
     const ekle = async (kanal: string, hedef: string, konu: string, m: string) => {
@@ -121,7 +122,7 @@ export async function bildir(db: Db, b: Bildirimi, simdi = new Date()): Promise<
  *  kişinin taşıdığı tek rol. Birden çok ya da hiç eşleşme yoksa bildirim role bağlı sayılmaz (null). */
 async function bildirimRolu(db: Db, b: Bildirimi, kullanici: string): Promise<string | null> {
   if (!b.rol && !b.isRef) return null;
-  const roller = new Set((await db.query(`SELECT rol_ref FROM rol_atamasi WHERE kullanici_ref = $1 AND atama_durumu = 'Aktif'`, [kullanici])).rows.map((r) => r.rol_ref as string));
+  const roller = new Set((await db.query(`SELECT a.rol_ref FROM ${ETKIN_ROL_ATAMASI} a WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [kullanici])).rows.map((r) => r.rol_ref as string));
   if (b.rol) return roller.has(b.rol) ? b.rol : null;
   const k = (await db.query(`SELECT sahip_rol_ref, ust_rol_ref, zincir FROM is_karti WHERE kimlik::text = $1`, [b.isRef])).rows[0];
   if (!k) return null;

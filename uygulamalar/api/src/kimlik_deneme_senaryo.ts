@@ -6,6 +6,7 @@ import { bildir } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { denemeGirisiAcik } from './kimlik_deneme.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 import { rolSahipleri } from './makam.js';
 import { UUID } from './yat.js';
 
@@ -46,7 +47,7 @@ export function gorselCoz(x: unknown): { tur: string; icerik: Buffer } | { hata:
 export function denemeSenaryoYollari(s: FastifyInstance, b: Baglam) {
   const kapali = async (_i: FastifyRequest, y: FastifyReply) => { if (!denemeGirisiAcik()) return y.code(404).send({ hata: 'Bulunamadı.' }); };
   const oturumlu = { preHandler: [kapali, tamOturumGerekli(b)] };
-  const ceoMu = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'CEO' LIMIT 1`, [k])).rowCount);
+  const ceoMu = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'CEO' LIMIT 1`, [k])).rowCount);
   const yetkisiz = (y: FastifyReply) => y.code(403).send({ hata: 'Bildirilen sorunları yalnız CEO görür.' });
 
   s.get('/deneme/senaryolar', oturumlu, async (i) => {
