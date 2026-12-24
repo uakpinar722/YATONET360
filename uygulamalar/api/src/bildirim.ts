@@ -3,7 +3,7 @@ import { Depo } from './depo.js';
 import { izYaz } from './denetim.js';
 import type { Pool, PoolClient } from 'pg';
 import type { Baglam } from './kimlik.js';
-import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
+import { ETKIN_ROL_ATAMASI, onizlemeDegil } from './etkin_rol.js';
 import { onayMakami, rolAlicilari, rolSahipleri } from './makam.js';
 
 type Db = Pool | PoolClient;
@@ -81,7 +81,10 @@ export function sessizPlan(plan: Date, pencereler: { rol: string; bas: string; b
 
 export async function bildir(db: Db, b: Bildirimi, simdi = new Date()): Promise<void> {
   const kritik = b.oncelik === 'Kritik' || Boolean(b.acil);
-  for (const k of new Set(b.kullanicilar)) {
+  // ONZ-K1 (CEO 24.12.2026, A): "Rolü Önizle" hesabına bildirim yazılmaz; Bugün ekranına kart düşmediği gibi zil sayacı da boş kalır.
+  const alicilar = [...new Set(b.kullanicilar)].filter(Boolean);
+  const onizleme = alicilar.length ? new Set((await db.query(`SELECT kimlik FROM kullanici_hesabi WHERE kimlik = ANY($1::text[]) AND NOT ${onizlemeDegil('kimlik')}`, [alicilar])).rows.map((r) => r.kimlik as string)) : new Set<string>();
+  for (const k of alicilar.filter((x) => !onizleme.has(x))) {
     const yeni = await db.query(
       `INSERT INTO bildirim (kullanici_ref, baslik, ozet, is_ref, olay_anahtari) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (kullanici_ref, olay_anahtari) WHERE olay_anahtari IS NOT NULL DO NOTHING RETURNING kimlik`,
       [k, b.baslik, b.ozet ?? null, b.isRef ?? null, b.olay]);

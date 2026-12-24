@@ -9,7 +9,7 @@ import { KAPANIS } from './kapanis.js';
 import { rolSahipleri, uzmanSonMakamDuzelt, zinciriDuzelt } from './makam.js';
 import { etkinRoller } from './yetki.js';
 import { MESLEKI } from './onay_sure.js';
-import { ETKIN_ROL_ATAMASI, onizlemeDegil } from './etkin_rol.js';
+import { ETKIN_ROL_ATAMASI, onizlemeDegil, onizlemeHesabiMi } from './etkin_rol.js';
 /** DNT-Ö6 (CEO 22.12.2026): kademe atlanmayan kart türleri: meslekî onaylar ve duyuru onayı (SNR-K1/K4: Uzman → Direktör → dış kitlede Genel Müdür Yardımcısı, sırayla). */
 export const KADEME_ATLANMAZ = new Set([...MESLEKI, 'Duyuru Yayımı']);
 import { hesapGuncelle } from './kimlik_arayuz.js';
@@ -200,6 +200,11 @@ export function isYollari(s: FastifyInstance, b: Baglam) {
 
   /** Kişinin karar verebileceği adaylar: rolü sıradaki makam; kendi hazırladığı ve daha önce karar verdiği kartlar hariç (YG-1034). */
   async function kartlarim(kullanici: string) {
+    // ONZ-K1 (CEO 24.12.2026, A): "Rolü Önizle" hesabının Bugün ekranına hiçbir kart düşmez; rol kuyruğu, onay zinciri, süre uyarısı, takvim ve hatırlatma bu listeden beslenir.
+    if (onizlemeHesabiMi((await b.db.query(`SELECT e_posta FROM kullanici_hesabi WHERE kimlik = $1`, [kullanici])).rows[0]?.e_posta)) return { zincirde: undefined, onay: [], islem: [], gorev: [], iade: [], gonderilmis: [] } as unknown as Awaited<ReturnType<typeof kartlarimTum>>;
+    return kartlarimTum(kullanici);
+  }
+  async function kartlarimTum(kullanici: string) {
     const etkin = await etkinRoller(b.db, kullanici, true); const roller = etkin.map((r) => r.kimlik);
     const vekilRoller = etkin.filter((r) => r.vekalet).map((r) => r.kimlik);
     const onay = await b.db.query(
