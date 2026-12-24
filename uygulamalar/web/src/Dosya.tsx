@@ -593,8 +593,17 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
   );
 }
 
+/**
+ * ONY-1 (CEO 24.12.2026): "… onayı bekliyor" yazısı onayı verecek kişiyi ve kartın yerini söyler; ad soyad sunucudan gelir.
+ * Onay oturumdaki kişiye düşmüyorsa kim olduğu ve kartın onun Bugün sayfasında olduğu yazılır; önizleme hesabına ayrıca onay verilemeyeceği notu çıkar.
+ */
+export function OnayBekliyorYazi({ konu, rolun, kisi, onizlemede }: { konu: string; rolun: string; kisi?: { ad: string; ben: boolean } | null; onizlemede?: boolean }) {
+  if (!kisi || kisi.ben) return <>{konu}, {rolun} onayını bekliyor.</>;
+  return <><span>{konu}, dosyanın {rolun} ({kisi.ad}) onayını bekliyor; onay kartı onun Bugün sayfasındadır.</span>{onizlemede && <div className="not" role="note">Önizlemede onay verilemez; ilgili kişinin girişiyle onaylayınız.</div>}</>;
+}
 interface Saha {
-  kesifler: { kimlik: string; amac_kapsam: string; durum: string; planlanan_baslangic: string; cikis_durumu: string | null; plan_onay_zamani?: string | null; izinli_islemler?: string[]; yapilan_islemler?: string[]; onaylar: boolean; tamamlar: boolean }[];
+  kesifler: { kimlik: string; amac_kapsam: string; durum: string; planlanan_baslangic: string; cikis_durumu: string | null; plan_onay_zamani?: string | null; izinli_islemler?: string[]; yapilan_islemler?: string[]; onaylar: boolean; onayBekleyen?: { ad: string; ben: boolean } | null; tamamlar: boolean }[];
+  onizlemede?: boolean;
   bulgular: { kimlik: string; bulgu_no: string; konum_referansi: string; bolge_kodu: string | null; aciklama: string; hasar_onem_derecesi: string; bulgu_etiketi: string; yonlendirme: string; beyanla_celisen: boolean; tam_ziya_onerisi: boolean; sigortaciya_bildirim_zamani: string | null; teyit_bekliyor?: boolean }[];
   gorseller: { gorsel_no: string | null; asama: string; cekim_kalemi: string; bolge_kodu: string | null; cekilemedi_nedeni: string | null }[];
   bolgeler?: unknown[];
@@ -680,7 +689,7 @@ function SahaBolumu({ id, d, belgeler, roller, yenile }: { id: string; d: DosyaA
       <Blok baslik="Keşif">
         {v.kesifler.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Planlanan Başlangıç</th><th>Amaç ve Kapsam</th><th className="sut-dar">Durum</th><th>Çıkış Durumu</th><th>İşlem</th></tr></thead>
           <tbody>{v.kesifler.map((k) => <tr key={k.kimlik}><td data-ad="Planlanan Başlangıç" className="sut-dar"><b>{saat(k.planlanan_baslangic)}</b></td><td data-ad="Amaç ve Kapsam">{k.amac_kapsam}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(k.durum)}`}>{k.durum}</em></td><td data-ad="Çıkış Durumu">{k.cikis_durumu || '—'}</td>
-            <td data-ad="İşlem">{k.durum === 'Planlandı' && !k.plan_onay_zamani ? <>Plan Teknik Müdür onayı bekliyor {k.onaylar && <button className="btn2 kucuk evet" onClick={() => void yap(() => istek(`/kesif/${k.kimlik}/plan-onay`, {}))}>Planı Onayla</button>}</> : '—'}</td></tr>)}</tbody></STablo></div>}
+            <td data-ad="İşlem">{k.durum === 'Planlandı' && !k.plan_onay_zamani ? (k.onaylar ? <>Plan Teknik Müdür onayı bekliyor <button className="btn2 kucuk evet" onClick={() => void yap(() => istek(`/kesif/${k.kimlik}/plan-onay`, {}))}>Planı Onayla</button></> : <OnayBekliyorYazi konu="Plan" rolun="Teknik Müdürünün" kisi={k.onayBekleyen} onizlemede={v.onizlemede} />) : '—'}</td></tr>)}</tbody></STablo></div>}
         {d.statu === 'Aktif' && d.asama === 'Keşif' && !acikKesif && d.rollerim.some((r) => ['Dosya Sorumlusu', 'Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)'].includes(r)) && <>
           <label htmlFor="ks-a">Keşfin Amacı ve Kapsamı</label><input id="ks-a" value={amac} onChange={(e) => setAmac(e.target.value)} />
           <div className="iki-tarih"><div><label htmlFor="ks-b">Başlangıç</label><input id="ks-b" type="datetime-local" value={kBas} onChange={(e) => setKBas(e.target.value)} /></div><div><label htmlFor="ks-s">Bitiş</label><input id="ks-s" type="datetime-local" value={kBit} onChange={(e) => setKBit(e.target.value)} /></div></div>

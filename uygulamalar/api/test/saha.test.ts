@@ -53,6 +53,24 @@ describe('keşif (YG-049, YG-056, YG-111)', () => {
     expect((await o.ist('POST', `/api/kesif/${k}/plan-onay`, await o.gir('ty'), {})).statusCode).toBe(409);
     expect((await o.kart('Keşif Planı Onayı', k)).durum).toBe('Tamamlandı');
   });
+  it('ONY-1: plan onayı bekleyen kişinin adı sunucudan gelir; onay kendisine düşmeyene kimin onaylayacağı, önizleme hesabına onay verilemeyeceği bildirilir', async () => {
+    const d = await hazir(); await kesifAc(d.kimlik, {}, false);
+    const ad = async (k: string) => (await o.sup.query(`SELECT ad_soyad FROM kullanici_hesabi WHERE kimlik = $1`, [k])).rows[0].ad_soyad as string;
+    const saha = async (k: string) => { const r = await o.ist('GET', `/api/dosya/${d.kimlik}/saha`, await o.gir(k)); expect(r.statusCode, r.body).toBe(200); return r.json(); };
+    const tu = await saha('tu'); expect(tu.onizlemede).toBe(false);
+    expect(tu.kesifler[0]).toMatchObject({ onaylar: false, onayBekleyen: { ad: await ad(o.K.ty!), ben: false } });
+    expect((await saha('ty')).kesifler[0]).toMatchObject({ onaylar: true, onayBekleyen: { ben: true } });
+    // Dosyada Teknik Müdür yoksa kural rol sahipleridir (planOnayEngeli); önizleme hesabı rol sahibi sayılmaz, onay veremez.
+    await o.sup.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE dosya_ref = $1 AND rol = 'Teknik Müdür'`, [d.kimlik]);
+    const tm = await saha('tm'); expect(tm.kesifler[0]).toMatchObject({ onaylar: true, onayBekleyen: { ben: true } }); expect(tm.kesifler[0].onayBekleyen.ad).toContain(await ad(o.K.tm!));
+    const eski = (await o.sup.query(`SELECT e_posta FROM kullanici_hesabi WHERE kimlik = $1`, [o.K.tm!])).rows[0].e_posta;
+    await o.sup.query(`UPDATE kullanici_hesabi SET e_posta = 'rol-ony1-tm@deneme.yatonet.local' WHERE kimlik = $1`, [o.K.tm!]);
+    try {
+      const p = await saha('tm'); expect(p.onizlemede).toBe(true);
+      expect(p.kesifler[0]).toMatchObject({ onaylar: false, onayBekleyen: { ben: false } }); expect(p.kesifler[0].onayBekleyen.ad).not.toContain(await ad(o.K.tm!));
+      const r = await o.ist('POST', `/api/kesif/${p.kesifler[0].kimlik}/plan-onay`, await o.gir('tm'), {}); expect(r.statusCode).toBe(403); expect(r.json().hata).toContain('Önizlemede onay verilemez');
+    } finally { await o.sup.query(`UPDATE kullanici_hesabi SET e_posta = $2 WHERE kimlik = $1`, [o.K.tm!, eski]); }
+  });
   it('DNT-20f: dosyaya Teknik Müdür atanmamışsa keşif planı onay görevi Teknik Müdür rolüne (rol kimliğiyle) açılır', async () => {
     const d = await hazir(); await o.sup.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE dosya_ref = $1 AND rol = 'Teknik Müdür'`, [d.kimlik]);
     const k = (await kesifAc(d.kimlik, {}, false)).json().kimlik;

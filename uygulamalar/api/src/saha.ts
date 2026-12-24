@@ -26,7 +26,7 @@ import { kokNedenAnaliziKayitEkle } from './kalite_arayuz.js';
 import { hakedisMahsubuKayitEkle } from './odeme_arayuz.js';
 import { gonderimGuncelleDurum } from './bildirim_arayuz.js';
 import { talepKopyala } from './ihbar_arayuz.js';
-import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
+import { ETKIN_ROL_ATAMASI, onizlemeHesabiMi } from './etkin_rol.js';
 
 const ONEM_ONCELIK: Record<string, string> = { Kritik: 'Kritik', Yüksek: 'Yüksek', Orta: 'Normal', Düşük: 'Planlı', Gözlem: 'Planlı' };
 const BAGLAMSIZ = /^(sağ|sol|ön|arka|sancak|iskele|baş|kıç|üst|alt)(\s+taraf(ı|ta)?)?$/i;
@@ -209,8 +209,17 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
     const ty = (await b.db.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Teknik Müdür' AND bitis_zamani IS NULL LIMIT 1`, [k.dosya_ref])).rows[0]?.kullanici_ref;
     const rolde = Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Teknik Müdür'`, [kullanici])).rowCount);
     if (ty ? ty !== kullanici : !rolde) return 'Keşif planını dosyanın Teknik Müdürü onaylar.';
+    if (onizlemeHesabiMi((await b.db.query(`SELECT e_posta FROM kullanici_hesabi WHERE kimlik = $1`, [kullanici])).rows[0]?.e_posta)) return 'Önizlemede onay verilemez; ilgili kişinin girişiyle onaylayınız.'; // ONY-1, DNT-20a
     if (k.olusturan_ref === kullanici) return 'Planın, hazırlayan dışında bir yetkili tarafından onaylanmasını rica ederiz.';
     return null;
+  };
+  // ONY-1 (CEO 24.12.2026): onayı bekleyen kişinin adı planOnayEngeli kuralıyla bulunur: dosya ekibindeki Teknik Müdür, yoksa Teknik Müdür rolünün gerçek sahipleri (önizleme hesabı sayılmaz).
+  const planOnaylayan = async (dosya: string, kullanici: string): Promise<{ ad: string; ben: boolean }> => {
+    const ty = (await b.db.query(`SELECT a.kullanici_ref k, h.ad_soyad FROM dosya_ekibi_atamasi a JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE a.dosya_ref = $1 AND a.rol = 'Teknik Müdür' AND a.bitis_zamani IS NULL LIMIT 1`, [dosya])).rows[0];
+    if (ty) return { ad: ty.ad_soyad, ben: ty.k === kullanici };
+    const l = await rolSahipleri(b.db, await rolId(b.db, 'Teknik Müdür'));
+    const adlar = l.length ? (await b.db.query(`SELECT ad_soyad FROM kullanici_hesabi WHERE kimlik = ANY($1::text[]) ORDER BY ad_soyad`, [l])).rows.map((r) => r.ad_soyad as string) : [];
+    return { ad: adlar.join(', ') || 'atanmamış', ben: l.includes(kullanici) };
   };
   s.post('/kesif/:id/plan-onay', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
@@ -487,8 +496,9 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
     const q = (t: string) => b.db.query(t, [id]).then((r) => r.rows);
     const ustKademe = Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND (x.kademe = 'Direktör' OR x.rol_adi IN ('CEO', 'Genel Müdür Yardımcısı')) LIMIT 1`, [o.kullanici])).rowCount);
     return {
+      onizlemede: onizlemeHesabiMi((await b.db.query(`SELECT e_posta FROM kullanici_hesabi WHERE kimlik = $1`, [o.kullanici])).rows[0]?.e_posta), // ONY-1: önizleme hesabında onay verilemez notu
       // YK-1: onaylar / tamamlar bayrakları kayıt uçlarının denetimiyle aynıdır; sorumlu ve hazırlayan kimliği ekrana gönderilmez.
-      kesifler: await Promise.all((await b.db.query(`SELECT kimlik, amac_kapsam, durum, planlanan_baslangic, planlanan_bitis, cikis_durumu, supheli_malzeme, plan_onay_zamani, izinli_islemler, yapilan_islemler, dosya_ref, olusturan_ref, sorumlu_ref FROM kesif WHERE dosya_ref = $1 ORDER BY olusturma_zamani DESC`, [id])).rows.map(async ({ dosya_ref, olusturan_ref, sorumlu_ref, ...k }) => ({ ...k, onaylar: k.durum === 'Planlandı' && !k.plan_onay_zamani && !(await planOnayEngeli({ dosya_ref, olusturan_ref }, o.kullanici)), tamamlar: sorumlu_ref === o.kullanici }))),
+      kesifler: await Promise.all((await b.db.query(`SELECT kimlik, amac_kapsam, durum, planlanan_baslangic, planlanan_bitis, cikis_durumu, supheli_malzeme, plan_onay_zamani, izinli_islemler, yapilan_islemler, dosya_ref, olusturan_ref, sorumlu_ref FROM kesif WHERE dosya_ref = $1 ORDER BY olusturma_zamani DESC`, [id])).rows.map(async ({ dosya_ref, olusturan_ref, sorumlu_ref, ...k }) => ({ ...k, onaylar: k.durum === 'Planlandı' && !k.plan_onay_zamani && !(await planOnayEngeli({ dosya_ref, olusturan_ref }, o.kullanici)), onayBekleyen: k.durum === 'Planlandı' && !k.plan_onay_zamani ? await planOnaylayan(dosya_ref, o.kullanici) : null, tamamlar: sorumlu_ref === o.kullanici }))),
       bulgular: await q(`SELECT kimlik, bulgu_no, ekipman_ref, konum_referansi, bolge_kodu, aciklama, hasar_onem_derecesi, bulgu_etiketi, bilgi_turu, yonlendirme, tam_ziya_onerisi, beyanla_celisen, sigortaciya_bildirim_zamani, teyit_bekliyor FROM bulgu WHERE dosya_ref = $1 ORDER BY bulgu_no`),
       gorseller: await q(`SELECT g.gorsel_no, g.asama, g.cekim_kalemi, g.bolge_kodu, g.cekilemedi_nedeni, g.cekim_zamani, g.belge_ref FROM gorsel_kanit g WHERE g.dosya_ref = $1 ORDER BY g.olusturma_zamani`),
       olcumler: await q(`SELECT olcum_no, olcum_noktasi, olculen_buyukluk, ozet_deger, birim, gecerlilik, sinir_disi FROM olcum_kaydi WHERE dosya_ref = $1 ORDER BY olcum_no`),
