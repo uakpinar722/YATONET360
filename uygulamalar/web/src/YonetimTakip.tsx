@@ -29,9 +29,18 @@ export function OnMuhasebeRaporlari() {
       <div className="tablo"><STablo className="kartli"><thead><tr><th>Birim</th><th className="tutar">Bütçe</th><th className="tutar">Gerçekleşen</th><th className="tutar">Fark</th><th className="sut-dar">Kullanım</th></tr></thead>
         <tbody>{b.satir.map((x) => <tr key={x.birim}><td data-ad="Birim"><b>{x.birim}</b></td><td data-ad="Bütçe" className="tutar">{e(x.butce)}</td><td data-ad="Gerçekleşen" className="tutar">{e(x.gerceklesen)}</td><td data-ad="Fark" className={`tutar${x.fark < 0 ? ' eksi' : ''}`}>{e(x.fark)}</td>
           <td data-ad="Kullanım" className="sut-dar">{x.oran === null ? '—' : <em className={`rozet ${x.oran > 100 ? 'kirmizi' : 'yesil'}`}>%{x.oran}</em>}</td></tr>)}</tbody></STablo></div>
-      <div className="kpi-satiri"><div className="kpi kpi-brz"><div className="kpi-et">Toplam Bütçe</div><div className="kpi-deger">{e(b.toplam.butce)} EUR</div><div className="kpi-alt">Onaylı birim bütçeleri.</div></div>
-        <div className="kpi kpi-kirmizi"><div className="kpi-et">Toplam Gider</div><div className="kpi-deger">{e(b.toplam.gerceklesen)} EUR</div><div className="kpi-alt">Gerçekleşen gider.</div></div>
-        <div className="kpi kpi-yesil"><div className="kpi-et">Toplam Gelir</div><div className="kpi-deger">{e(b.gelir)} EUR</div><div className="kpi-alt">Gerçekleşen gelir.</div></div></div></>}</details>;
+      <div className="kpi-satiri"><div className="kpi kpi-dolu mavi"><div className="kpi-et">Toplam Bütçe</div><div className="kpi-deger">{e(b.toplam.butce)} EUR</div><div className="kpi-alt">Onaylı birim bütçeleri.</div></div>
+        <div className="kpi kpi-dolu kirmizi"><div className="kpi-et">Toplam Gider</div><div className="kpi-deger">{e(b.toplam.gerceklesen)} EUR</div><div className="kpi-alt">Gerçekleşen gider.</div></div>
+        <div className="kpi kpi-dolu yesil"><div className="kpi-et">Toplam Gelir</div><div className="kpi-deger">{e(b.gelir)} EUR</div><div className="kpi-alt">Gerçekleşen gelir.</div></div></div>
+      {/* BGR-1 (CEO 24.12.2026): bütçe–gerçekleşme ve gelir–gider grafiği. */}
+      {(() => { const enb = Math.max(1, ...b.satir.flatMap((x) => [x.butce, x.gerceklesen]), b.gelir, b.toplam.gerceklesen); const w = (n: number) => `${Math.max(0, Math.round((n / enb) * 100))}%`; const net = b.gelir - b.toplam.gerceklesen;
+        return <div className="bgr"><div className="bgr-kutu"><div className="bgr-baslik">Birim Bazında Bütçe ve Gerçekleşen</div><div className="bgr-aciklama"><span className="bgr-lej butce" />Bütçe<span className="bgr-lej gercek" />Gerçekleşen<span className="bgr-lej asim" />Bütçe Aşımı</div>
+          {b.satir.map((x) => <div key={x.birim} className="bgr-satir"><span className="bgr-et">{x.birim}</span><div className="bgr-cubuklar"><span className="bgr-cubuk butce" style={{ width: w(x.butce) }}><i>{e(x.butce)}</i></span><span className={`bgr-cubuk ${x.gerceklesen > x.butce ? 'asim' : 'gercek'}`} style={{ width: w(x.gerceklesen) }}><i>{e(x.gerceklesen)}</i></span></div></div>)}</div>
+          <div className="bgr-kutu"><div className="bgr-baslik">Gelir ve Gider</div>
+            <div className="bgr-satir"><span className="bgr-et">Gelir</span><div className="bgr-cubuklar"><span className="bgr-cubuk gelir" style={{ width: w(b.gelir) }}><i>{e(b.gelir)}</i></span></div></div>
+            <div className="bgr-satir"><span className="bgr-et">Gider</span><div className="bgr-cubuklar"><span className="bgr-cubuk asim" style={{ width: w(b.toplam.gerceklesen) }}><i>{e(b.toplam.gerceklesen)}</i></span></div></div>
+            <div className={`bgr-net ${net < 0 ? 'eksi' : ''}`}>Gelir − Gider: <b>{e(net)} EUR</b></div></div></div>; })()}
+    </>}</details>;
 }
 
 /** YG-805: yaklaşan ve geciken gözden geçirmeler. */
