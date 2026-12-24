@@ -1846,3 +1846,5 @@ details > button.btn2, fieldset > button.btn2, details > .ozet > button.btn2, .f
 .yp-kartlar > .kpi > .kpi-deger { text-align: center; }
 .yp-kartlar > .kpi > .kpi-alt { justify-content: center; }
 .yp-kartlar > .kpi > .kpi-alt { display: flex; align-items: center; gap: 8px; }
+/* PG-1 (CEO 24.12.2026): tutar ve değer hücreleri bölünmez. */
+td.tutar { white-space: nowrap; }

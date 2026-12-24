@@ -48,7 +48,7 @@ function girdiVar(n: ReactNode): boolean {
 function islemAyir(baslikSatiri: Oge, satirlar: Oge[]): { baslik: Oge; satirlar: Oge[] } | null {
   const ths = Children.toArray(baslikSatiri.props.children) as Oge[]; const son = ths.length - 1;
   // TBL-S1 (CEO 24.12.2026): son sütun İşlem ya da veri girişi (input, select, textarea) içeriyorsa satırın altına ayrı satır olarak iner; başlığı etiket olur.
-  const et = metin(ths[son]!.props.children).trim();
+  const et = metin(ths[son]!.props.children).replace(/[↕▲▼]/g, '').trim();
   if (son < 1 || (et !== 'İşlem' && !satirlar.some((s) => { const tr = s.type === Fragment ? anaSatir(s) : s; return tr ? girdiVar((Children.toArray(tr.props.children) as ReactNode[])[son]) : false; }))) return null;
   const bol = (tr: Oge, cift: boolean, k: string): Oge[] => {
     const tds = Children.toArray(tr.props.children) as Oge[]; const td = tds[son];
