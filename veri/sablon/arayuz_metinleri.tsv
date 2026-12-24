@@ -5127,3 +5127,5 @@ Yeni teslim tarihi {}; taraflara iletildi.{}	New delivery date {}; the parties w
 Yetki belgeniz sisteme ulaşana kadar dosyaları, teknik raporu ve fiyat teklifini görüntüleyebilirsiniz; onay veremezsiniz. Onay işlemleri yat sahibine gönderilir.	Until your authorisation document reaches the system you can view files, the technical report and the price offer; you cannot approve. Approval actions are sent to the yacht owner.	
 Gönderilecek: Hukuk, Risk ve Uyum Direktörü	To be sent: Legal, Risk and Compliance Director	
 Hukuk, Risk ve Uyum Direktörünün Kararında	Awaiting Legal, Risk and Compliance Director Decision	
+Fatura Düzenleme Bildirimi gelince faturanızı bildirimdeki tarih ve kurla düzenleyiniz; hakedişi fatura tarihi olmadan gönderebilirsiniz.	When the Invoice Issuance Notice arrives, issue your invoice with the date and exchange rate in the notice; you may send the progress payment without an invoice date.	
+Faturanızı Fatura Düzenleme Bildirimindeki {} tarihi ve {} kuruyla düzenleyiniz; kur bildirimden alınır.	Issue your invoice with the date {} and exchange rate {} given in the Invoice Issuance Notice; the rate is taken from the notice.	

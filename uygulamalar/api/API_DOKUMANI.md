@@ -2473,7 +2473,7 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 248 modül, 1643 uç nokt
 | POST | `/api/dosya/:id/teslim` | Oturum | — |
 | GET | `/api/dosya/:id/teslim-eden-adaylari` | Oturum | YG-1434 |
 | POST | `/api/firma-portal/is-emri/:id/hakedis` | Oturum | YG-835, YG-836, YG-838: firma hakediş girer; kanıt zorunlu ve tek; kümülatif iş emri bedelini aşamaz; kesinti sistemce. |
-| POST | `/api/firma-portal/hakedis/:id/fatura` | Oturum | YG-846, K-193: firma, fatura düzenleme bildiriminden sonra fatura no, tarih ve kuru girer. |
+| POST | `/api/firma-portal/hakedis/:id/fatura` | Oturum | YG-846, K-193: firma, fatura düzenleme bildiriminden sonra fatura no ve tarihini girer. EKSD-10 (CEO 22.12.2026), DNT-22b: kur firmadan alınmaz; bildirimdeki kur yazılır, fatura tarihi bildirimdeki tarihle aynı olmalıdır. |
 | POST | `/api/hakedis/:id/fatura-iade` | Oturum | YG-420: Muhasebe ve Finans Uzmanı, ödeme talimatı açılmamış hakedişte firma faturasını gerekçeyle iade eder; fatura bilgileri silinir, firma yeniden girer. |
 | POST | `/api/hakedis/:id/dogrula` | Oturum | — |
 | POST | `/api/hakedis/:id/odeme-talimati` | Oturum | YG-829, YG-831, YG-839, YG-843, YG-1428: Muhasebe ve Finans Uzmanı hazırlar; MF Müdürü + TİD onaylar. Üçlü eşleştirme, belge ve IBAN kapısı. |

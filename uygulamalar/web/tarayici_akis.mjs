@@ -448,7 +448,7 @@ try {
   const pH = await firmaIsEmri(ie.is_emri_no, 'Hakediş');
   await pH.getByLabel('Hakediş Kanıtı', { exact: true }).setInputFiles(TEMP.replace('.pdf', '3.pdf'));
   await pH.getByText('Dosya yüklendi.').first().waitFor();
-  await pH.getByLabel('Brüt (EUR)', { exact: true }).fill('510'); await pH.getByLabel('Fatura No', { exact: true }).fill(`H${tek}`); await pH.getByLabel('Fatura Tarihi', { exact: true }).fill('2026-11-10'); await pH.getByLabel('TCMB Satış Kuru', { exact: true }).fill('40,1234');
+  await pH.getByLabel('Brüt (EUR)', { exact: true }).fill('510'); await pH.getByLabel('Fatura No', { exact: true }).fill(`H${tek}`); await pH.getByLabel('Fatura Tarihi', { exact: true }).fill('2026-11-10'); // EKSD-10, DNT-22b: kur girilmez; Fatura Düzenleme Bildirimindeki kur yazılır
   await tikla(pH, 'Hakediş Gönder');
   const h = (await sup.query(`SELECT hakedis_no FROM hakedis WHERE is_emri_ref = $1`, [ie.kimlik])).rows[0];
   kontrol('firma hakedişi kanıtla portaldan gönderir', Boolean(h));

@@ -529,7 +529,7 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
 }
 
 interface IsEmri { kimlik: string; dosya: string; isEmriNo: string; anaIsEmriNo?: string | null; tur: string; statu: string; dosyaNo: string; oncelik: string; yat: string; yatTuru: string | null; yer: string; kapsam: string; bedel: string | null; yanitSon: string | null; yanit: string | null }
-interface FirmaAyrinti extends IsEmri { bolgeler?: Parameters<typeof BolgeGorunumu>[0]['bolgeler']; secilmeyenKalemler?: string | null; kalemler: { aciklama: string; miktar: string; birim: string; gerceklesen_miktar: string; kabul_olcutu?: string | null; teknik_pay?: string; olculemez?: boolean }[]; guvenlik?: string[]; bitis?: string | null }
+interface FirmaAyrinti extends IsEmri { faturaBildirimi?: { tarih: string; kur: number } | null; bolgeler?: Parameters<typeof BolgeGorunumu>[0]['bolgeler']; secilmeyenKalemler?: string | null; kalemler: { aciklama: string; miktar: string; birim: string; gerceklesen_miktar: string; kabul_olcutu?: string | null; teknik_pay?: string; olculemez?: boolean }[]; guvenlik?: string[]; bitis?: string | null }
 interface AcilCagri { kimlik: string; cagri_no: string; son_zaman: string; konum: string; yat_tipi: string | null; olay_turu: string; tehlike: string; hizmet_turu: string | null; erisim: string | null; erisim_konumu: string | null }
 
 /** YG-371, YG-372, YG-373: izni firma tesisten alır ve belgesini yükler; LGM düzenlemez. Sıcak iş ve kapalı alanda gaz ölçümü istenir. */
@@ -612,12 +612,6 @@ function YetkiBelgeleri() {
 }
 
 const KAPALI_IE = ['Kapalı', 'İptal', 'Yerine Geçti'];
-/** EKSD-10 (CEO 22.12.2026): hakediş formunda fatura tarihine göre sistemin TCMB satış kuru salt okunur; sunucu kuru aynı kaynaktan kendisi yazar. */
-function FaturaKuru({ tarih }: { tarih: string }) {
-  const [k, setK] = useState<{ kur: number | null; tarih: string | null } | null>(null);
-  useEffect(() => { setK(null); if (!/^\d{4}-\d{2}-\d{2}$/.test(tarih)) return; void istek<{ kur: number | null; tarih: string | null }>(`/doviz-kuru/fatura?tarih=${tarih}`).then(setK).catch(() => setK(null)); }, [tarih]);
-  return <><label htmlFor="f-fk">TCMB Satış Kuru</label><input id="f-fk" readOnly value={!tarih ? 'Fatura tarihini seçiniz' : k?.kur ? `${String(k.kur).replace('.', ',')} (${k.tarih!.split('-').reverse().join('.')})` : 'Kur yayını yok; Muhasebe tamamlar'} /></>;
-}
 
 export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'isemri' }) {
   const [l, setL] = useState<IsEmri[] | null>(null); const [ac, setAc] = useState<AcilCagri[]>([]); const [acik, setAcik] = useState<FirmaAyrinti | null>(null); const [kod, setKod] = useState(''); const [not_, setNot_] = useState(''); const [tahmini, setTahmini] = useState(''); const [brut, setBrut] = useState(''); const [fat, setFat] = useState(''); const [fatT, setFatT] = useState(''); const [kalem, setKalem] = useState(''); const [miktar, setMiktar] = useState(''); const [belge, setBelge] = useState('');
@@ -685,8 +679,12 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
         <div className="not">Ara ve nihai hakediş bu ekrandan verilir; iş emri bedelini tamamlayan hakediş nihai hakediş olarak kaydedilir.</div>{/* YG-1430 */}
         <BelgeSec ad="Hakediş Kanıtı" bagTuru="İş Emri" bagKimligi={acik.kimlik} deger={belge} sec={setBelge} />
         <div className="iki-tarih"><div><label htmlFor="f-br">Brüt (EUR)</label><input id="f-br" inputMode="decimal" value={brut} onChange={(e) => setBrut(e.target.value)} /></div><div><label htmlFor="f-fn">Fatura No</label><input id="f-fn" value={fat} onChange={(e) => setFat(e.target.value)} /></div></div>
-        <div className="iki-tarih"><div><label htmlFor="f-ft">Fatura Tarihi</label><input id="f-ft" type="date" value={fatT} onChange={(e) => setFatT(e.target.value)} /></div><div><FaturaKuru tarih={fatT} /></div></div>{/* EKSD-10 (CEO 22.12.2026): kur fatura tarihine göre sistemden gelir, firma yalnız görür */}
-        <button className="btn2 birincil" onClick={() => void yap(() => istek(`/firma-portal/is-emri/${acik.kimlik}/hakedis`, { brut: sayiOku(brut), faturaNo: fat, faturaTarihi: fatT || undefined, belge }), (r) => `${r.tur} doğrulamaya gönderildi.`)}>Hakediş Gönder</button>
+        {/* EKSD-10 (CEO 22.12.2026), DNT-22b: fatura kuru firmadan alınmaz; Fatura Düzenleme Bildirimindeki tarih ve kur gösterilir, kur sunucuda bildirimden yazılır. Bildirim gelmeden fatura tarihi girilmez. */}
+        {acik.faturaBildirimi
+          ? <><div className="not">{`Faturanızı Fatura Düzenleme Bildirimindeki ${gunBicim(acik.faturaBildirimi.tarih)} tarihi ve ${String(acik.faturaBildirimi.kur).replace('.', ',')} kuruyla düzenleyiniz; kur bildirimden alınır.`}</div>
+            <div className="iki-tarih"><div><label htmlFor="f-ft">Fatura Tarihi</label><input id="f-ft" type="date" value={fatT} onChange={(e) => setFatT(e.target.value)} /></div></div></>
+          : <div className="not">Fatura Düzenleme Bildirimi gelince faturanızı bildirimdeki tarih ve kurla düzenleyiniz; hakedişi fatura tarihi olmadan gönderebilirsiniz.</div>}
+        <button className="btn2 birincil" onClick={() => void yap(() => istek(`/firma-portal/is-emri/${acik.kimlik}/hakedis`, { brut: sayiOku(brut), faturaNo: fat, faturaTarihi: acik.faturaBildirimi && fatT ? fatT : undefined, belge }), (r) => `${r.tur} doğrulamaya gönderildi.`)}>Hakediş Gönder</button>
       </Blok>,
     ].filter(Boolean);
     const raporVar = t === 'KN' || t === 'AC';

@@ -425,6 +425,22 @@ kapanisKaydet('Banka Hesabı Onayı', async (c, k, karar, yapan) => {
 });
 
 type FaturaBilgisi = { tarih: string; kur: number; kurTarihi: string };
+/**
+ * DNT-22b (EKSD-10, CEO 22.12.2026: fatura kuru firmadan alınmaz): firma faturasının esası, programın firmaya gönderdiği Fatura Düzenleme Bildirimindeki
+ * (BLD-80) tarih ve kurdur. Müşteri faturası doğmayan işte (garanti, iptal, 7 gün kuralı) faturasız iş bildirimindeki tarih ve kur (YG-1482), diğerlerinde
+ * dosyanın Esas Müşteri Faturasının tarihi ve kuru (YG-846). Firma faturası girişi ve firma ödeme talimatı kapısı aynı esası kullanır. Yeni bildirim önce gelir.
+ */
+export async function faturaBildirimiEsaslari(db: Db, isEmri: string, dosya: string): Promise<{ tarih: string; kur: number; kurTarihi: string | null; faturasiz: boolean }[]> {
+  const fsz = (await db.query(`SELECT esas_tarih::text AS tarih, kur::float8 AS kur, kur_tarihi::text AS "kurTarihi", true AS faturasiz FROM faturasiz_is_bildirimi WHERE kaynak_turu = 'İş Emri' AND kaynak_ref = $1 ORDER BY esas_tarih DESC`, [isEmri])).rows;
+  return fsz.length ? fsz : (await db.query(`SELECT fatura_tarihi::text AS tarih, kur::float8 AS kur, kur_tarihi::text AS "kurTarihi", false AS faturasiz FROM musteri_faturasi WHERE dosya_ref = $1 AND fatura_no IS NOT NULL AND fatura_tarihi IS NOT NULL AND kur IS NOT NULL ORDER BY fatura_tarihi DESC`, [dosya])).rows;
+}
+/** DNT-22b: firmanın yazdığı fatura tarihi bildirimdeki tarihle aynı olmalıdır; kur bildirimden alınır. Hata metni ya da kullanılacak kur döner. */
+async function firmaFaturaKuru(db: Db, isEmri: string, dosya: string, tarih: string): Promise<{ kur: number } | { hata: string; kod: number }> {
+  const esas = await faturaBildirimiEsaslari(db, isEmri, dosya);
+  if (!esas.length) return { kod: 409, hata: 'Fatura Düzenleme Bildirimi henüz gönderilmemiştir; faturanızı bildirim geldikten sonra bildirimdeki tarih ve kurla düzenleyiniz.' };
+  const e = esas.find((x) => x.tarih === tarih);
+  return e ? { kur: e.kur } : { kod: 400, hata: `Fatura tarihinin Fatura Düzenleme Bildirimindeki tarihle (${gunAy(esas[0]!.tarih)}) aynı olmasını rica ederiz.` };
+}
 const firmaKisileri = async (db: Db, kurulus: string) => (await db.query(`SELECT u.kullanici_ref, h.e_posta FROM kurulus_kullanici u JOIN kullanici_hesabi h ON h.kimlik = u.kullanici_ref WHERE u.kurulus_ref = $1`, [kurulus])).rows as { kullanici_ref: string; e_posta: string | null }[];
 
 /** YG-421, K-193 (BLD-80 Rev., CEO 17.11.2026): firmaya fatura düzenleme bildirimi. TL tutar KDV hariç; kesinti yoksa cümle çıkmaz; fatura açıklaması iş emri ve hakediş numarasıyla.
@@ -923,7 +939,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
 
   // YG-835, YG-836, YG-838: firma hakediş girer; kanıt zorunlu ve tek; kümülatif iş emri bedelini aşamaz; kesinti sistemce.
   s.post('/firma-portal/is-emri/:id/hakedis', oturumlu, async (i, y) => {
-    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { brut?: number; belge?: string; faturaNo?: string; faturaTarihi?: string; faturaKuru?: number };
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { brut?: number; belge?: string; faturaNo?: string; faturaTarihi?: string };
     const f = await firmam(o.kullanici);
     if (!f || !UUID.test(id)) return yok(y);
     const e = (await b.db.query(`SELECT e.*, d.dosya_no FROM is_emri e JOIN dosya d ON d.kimlik = e.dosya_ref WHERE e.kimlik = $1 AND e.kurulus_ref = $2`, [id, f])).rows[0];
@@ -932,9 +948,15 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     if (!(await (await import('./belge.js')).isEmriBelgesiMi(b.db, g.belge, e.kimlik))) return y.code(400).send({ hata: 'Hakediş için Gerçekleşme kanıtını eklemenizi rica ederiz.' }); // DNT-11
     if (e.firma_bedeli_eur === null || e.firma_bedeli_eur === undefined) return y.code(409).send({ hata: 'İş emrinin firma bedeli tanımlı değildir; boş bedel sıfır sayılmaz. Bedeli değişiklik onayıyla tanımlayınız.' }); // YG-852
     if ((await b.db.query(`SELECT 1 FROM hakedis WHERE kanit_belge_ref = $1`, [g.belge])).rowCount) return y.code(409).send({ hata: 'Aynı kanıt daha önce kullanılmıştır; bu dönemin kanıtını eklemenizi rica ederiz.' });
-    // EKSD-10 (CEO 22.12.2026): fatura kuru firmadan alınmaz; fatura tarihine göre sistemin TCMB satış kurundan doldurulur (YG-875). Kur yayını yoksa boş kalır, ödeme talimatında Muhasebe tamamlar (YG-846).
-    const fk = g.faturaTarihi && /^\d{4}-\d{2}-\d{2}$/.test(g.faturaTarihi) ? await (await import('./doviz.js')).faturaKuru(b.db, g.faturaTarihi) : null;
-    const kur = fk && !('hata' in fk) ? fk.kur : null;
+    // EKSD-10 (CEO 22.12.2026), DNT-22b: fatura kuru firmadan alınmaz; firmaya gönderilen Fatura Düzenleme Bildirimindeki tarih ve kurdan gelir. Fatura tarihi
+    // bildirimdeki tarihle aynı olmalıdır; bildirim gelmeden fatura tarihi girilmez (hakediş fatura bilgisi olmadan gönderilebilir).
+    let kur: number | null = null;
+    if (g.faturaTarihi) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(g.faturaTarihi)) return y.code(400).send({ hata: 'Fatura tarihini kontrol etmenizi rica ederiz.' });
+      const fk = await firmaFaturaKuru(b.db, e.kimlik, e.dosya_ref, g.faturaTarihi);
+      if ('hata' in fk) return y.code(fk.kod).send({ hata: fk.hata });
+      kur = fk.kur;
+    }
     return islem(async (c) => {
       await c.query(`SELECT 1 FROM is_emri WHERE kimlik = $1 FOR UPDATE`, [id]); // DNT-28: eşzamanlı iki hakediş birlikte bedeli aşamaz
       const kum = Number((await c.query(`SELECT coalesce(sum(bu_donem_brut), 0) t FROM hakedis WHERE is_emri_ref = $1 AND statu <> 'Reddedildi'`, [id])).rows[0].t);
@@ -959,17 +981,20 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
       return { kimlik: r.kimlik, hakedisNo: no, tur: R2(kum + Number(g.brut)) >= bedel ? 'Nihai Hakediş' : 'Ara Hakediş', kesinti: kes, net: R2(Number(g.brut) - kes) };
     });
   });
-  // YG-846, K-193: firma, fatura düzenleme bildiriminden sonra fatura no, tarih ve kuru girer.
+  // YG-846, K-193: firma, fatura düzenleme bildiriminden sonra fatura no ve tarihini girer. EKSD-10 (CEO 22.12.2026), DNT-22b: kur firmadan alınmaz;
+  // bildirimdeki kur yazılır, fatura tarihi bildirimdeki tarihle aynı olmalıdır.
   s.post('/firma-portal/hakedis/:id/fatura', oturumlu, async (i, y) => {
-    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { no?: string; tarih?: string; kur?: number };
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { no?: string; tarih?: string };
     const f = await firmam(o.kullanici);
     if (!f || !UUID.test(id)) return yok(y);
-    const h = (await b.db.query(`SELECT h.statu FROM hakedis h JOIN is_emri e ON e.kimlik = h.is_emri_ref WHERE h.kimlik = $1 AND e.kurulus_ref = $2`, [id, f])).rows[0];
+    const h = (await b.db.query(`SELECT h.statu, h.is_emri_ref, h.dosya_ref FROM hakedis h JOIN is_emri e ON e.kimlik = h.is_emri_ref WHERE h.kimlik = $1 AND e.kurulus_ref = $2`, [id, f])).rows[0];
     if (!h) return yok(y);
     if (!['Doğrulama Bekliyor', 'Doğrulandı'].includes(h.statu)) return y.code(409).send({ hata: 'Bu aşamada fatura bilgisi kilitlidir; değişiklik için Muhasebe ve Finans ile iletişime geçmenizi rica ederiz.' });
-    if (!g.no?.trim() || !g.tarih || !(Number(g.kur) > 0)) return y.code(400).send({ hata: 'Fatura no, tarih ve kuru girmenizi rica ederiz.' });
-    await b.db.query(`UPDATE hakedis SET firma_fatura_no = $2, firma_fatura_tarihi = $3, firma_fatura_kuru = $4 WHERE kimlik = $1`, [id, g.no.trim(), g.tarih, g.kur]);
-    return { tamam: true };
+    if (!g.no?.trim() || !g.tarih || !/^\d{4}-\d{2}-\d{2}$/.test(g.tarih)) return y.code(400).send({ hata: 'Fatura no ve tarihini girmenizi rica ederiz.' });
+    const fk = await firmaFaturaKuru(b.db, h.is_emri_ref, h.dosya_ref, g.tarih);
+    if ('hata' in fk) return y.code(fk.kod).send({ hata: fk.hata });
+    await b.db.query(`UPDATE hakedis SET firma_fatura_no = $2, firma_fatura_tarihi = $3, firma_fatura_kuru = $4 WHERE kimlik = $1`, [id, g.no.trim(), g.tarih, fk.kur]);
+    return { tamam: true, kur: fk.kur };
   });
   // YG-420: Muhasebe ve Finans Uzmanı, ödeme talimatı açılmamış hakedişte firma faturasını gerekçeyle iade eder; fatura bilgileri silinir, firma yeniden girer.
   s.post('/hakedis/:id/fatura-iade', oturumlu, async (i, y) => {
@@ -1034,8 +1059,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     // YG-846: firma faturası Esas Müşteri Faturası ile aynı tarih ve kurda olmalı.
     if (!h.firma_fatura_tarihi || !h.firma_fatura_kuru) return y.code(409).send({ hata: 'Firma faturasının tarih ve kuru bekleniyor.' });
     // YG-1482: müşteri faturası doğmayan işte (garanti, iptal) esas, sistemin bildirdiği teknik kabul tarihi ve kurudur.
-    const fsz = (await b.db.query(`SELECT esas_tarih::text AS tarih, kur FROM faturasiz_is_bildirimi WHERE kaynak_turu = 'İş Emri' AND kaynak_ref = $1`, [h.is_emri_ref])).rows;
-    const esas = fsz.length ? fsz : (await b.db.query(`SELECT fatura_tarihi::text AS tarih, kur FROM musteri_faturasi WHERE dosya_ref = $1 AND fatura_no IS NOT NULL`, [h.dosya_ref])).rows;
+    const esas = await faturaBildirimiEsaslari(b.db, h.is_emri_ref, h.dosya_ref); const fsz = esas.filter((x) => x.faturasiz); // DNT-22b: firma faturası girişiyle aynı esas
     if (!esas.length) return y.code(409).send({ hata: 'Esas Müşteri Faturası bekleniyor.' });
     const ft = (await b.db.query(`SELECT $1::date::text AS t`, [h.firma_fatura_tarihi])).rows[0].t;
     if (!esas.some((x) => x.tarih === ft && Number(x.kur) === Number(h.firma_fatura_kuru))) return y.code(409).send({ hata: fsz.length ? 'Firma faturasının tarihi veya kuru, fatura düzenleme bildirimindeki tarih ve kurla aynı değildir.' : 'Firma faturasının tarihi veya kuru Esas Müşteri Faturası ile aynı değildir.' });

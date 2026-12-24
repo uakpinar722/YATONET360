@@ -822,7 +822,9 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     const bolgeler = (await b.db.query(`SELECT DISTINCT ON (h.bolge_kodu) h.bolge_kodu, h.gorunus, h.referans_hat, h.boyuna_konum_m, h.enine_konum_cm, h.cizim_isaret FROM hasar_bolgesi h
         WHERE h.dosya_ref = $1 AND upper(h.bolge_kodu) IN (SELECT upper(s.bolge_kodu) FROM is_emri_kalemi k JOIN kapsam_satiri s ON s.kimlik = k.satir_ref WHERE k.is_emri_ref = $2 AND s.bolge_kodu IS NOT NULL)
         ORDER BY h.bolge_kodu, h.surum DESC`, [e.dosya_ref, e.kimlik])).rows;
-    return { ...firmaGorunum(e), kalemler, guvenlik, bolgeler };
+    // EKSD-10, DNT-22b: Hakediş formunda fatura kuru girilmez; firmaya gönderilen Fatura Düzenleme Bildirimindeki tarih ve kur salt okunur gösterilir (bildirim yoksa boş).
+    const fb = (await (await import('./ticari.js')).faturaBildirimiEsaslari(b.db, e.kimlik, e.dosya_ref))[0];
+    return { ...firmaGorunum(e), kalemler, guvenlik, bolgeler, faturaBildirimi: fb ? { tarih: fb.tarih, kur: fb.kur } : null };
   });
 
   // YG-224, YG-325: Kabul / Koşullu Kabul / Çekince / Ret; kabul onay koduyla tek adımda. Sessizlik kabul sayılmaz.

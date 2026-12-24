@@ -581,8 +581,9 @@ describe('Sigortalı hasar dosyası kılavuzu (DNT-21): ihbardan arşive, R01 de
     const th = ok(await o.ist('POST', '/api/tahsilat', h, { fatura: S.proforma, tarih: bugunT, kanal: 'Havale', tutar: kalan }), '#69 tahsilat');
     beklenen(69, th.durum === 'Tahsil Edildi', `fatura ${th.durum} (kılavuz: Tahsil Edildi)`);
     beklenen(69, (await o.sup.query(`SELECT 1 FROM bildirim n JOIN kullanici_hesabi u ON u.kimlik = n.kullanici_ref WHERE u.e_posta = 'firma@deneme.yatonet.local' AND n.baslik ILIKE '%Fatura Düzenleme%'`)).rowCount! > 0, 'firmaya Fatura Düzenleme Bildirimi gitmedi');
-    // Firma faturasını bildirimdeki tarih ve kurla girer.
-    ok(await o.ist('POST', `/api/firma-portal/hakedis/${S.hakedis}/fatura`, f, { no: 'FRM2026000000001', tarih: bugunT, kur }), '#69 firma faturası');
+    // Firma faturasını bildirimdeki tarihle girer; kur firmadan alınmaz, bildirimdeki kur yazılır (EKSD-10, DNT-22b).
+    const ff69 = ok(await o.ist('POST', `/api/firma-portal/hakedis/${S.hakedis}/fatura`, f, { no: 'FRM2026000000001', tarih: bugunT }), '#69 firma faturası');
+    beklenen(69, ff69.kur === kur && Number((await o.sup.query(`SELECT firma_fatura_kuru FROM hakedis WHERE kimlik = $1`, [S.hakedis])).rows[0].firma_fatura_kuru) === kur, `firma faturasının kuru bildirimdeki kur değil (${ff69.kur})`);
     // 70. GMY (Muhasebe ve Finans Uzmanı) ödeme talimatı hazırlar; TİD onaylar.
     const r70 = await o.ist('POST', `/api/hakedis/${S.hakedis}/odeme-talimati`, g);
     if (!beklenen(70, r70.statusCode === 200, `GMY ödeme talimatı hazırlayamadı (${r70.statusCode} ${r70.body.slice(0, 200)})`)) throw new Error('talimat');
