@@ -1976,3 +1976,8 @@ table.bk-kalem td:nth-child(4) { text-align: right; } table.bk-kalem td:nth-chil
 .cb-deger { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kp-grafik .cb-satir { grid-template-columns: minmax(9rem, 11rem) minmax(120px, 1fr) 4rem !important; }
 @media (max-width: 640px) { .cb-satir { grid-template-columns: 1fr 9.5rem !important; } }
+/* TBL-D3 (CEO 24.12.2026): Ön Muhasebe hesap tablosu dengeli; eksi bakiye kırmızı. */
+table.om-hesap { table-layout: fixed; width: 100%; }
+table.om-hesap th:nth-child(1) { width: 18%; } table.om-hesap th:nth-child(2) { width: 42%; } table.om-hesap th:nth-child(3) { width: 24%; text-align: right; } table.om-hesap th:nth-child(4) { width: 16%; text-align: center; }
+table.om-hesap td:nth-child(3) { text-align: right; } table.om-hesap td:nth-child(4) { text-align: center; }
+table td.tutar.eksi, table td.tutar.eksi b { color: #B03A2E; }
