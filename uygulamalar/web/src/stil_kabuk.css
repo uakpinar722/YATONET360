@@ -1794,3 +1794,15 @@ main .bolum.sirada-baslik { counter-increment: none; } main .bolum.sirada-baslik
 .ack-sec:hover { border-color: var(--r); }
 .ack-sec.secili { background: color-mix(in srgb, var(--r) 9%, #fff); border-color: var(--r); box-shadow: 0 0 0 2px color-mix(in srgb, var(--r) 30%, transparent); }
 textarea.ack-ozet { min-height: 64px; }
+/* FTG-2 (CEO 24.12.2026): fotoğraf kutucukları hafif renkli, yazılar sola yaslı; aşama seçimi düğme şeridi. */
+.ftg-asama { margin: 6px 0 2px; } .ftg-asama .mh-suzgec { margin: 4px 0 0; }
+.ftg-kutu { justify-items: start; text-align: left; background: #F3F7FC; border-color: #D3DFEE; transition: background .15s, border-color .15s; }
+.ftg-kutu:hover { background: #E8F0FA; border-color: #9DB6D6; }
+.ftg-kutu .ftg-ad, .ftg-kutu small { grid-column: 2; justify-self: start; }
+.ftg-kutu .ftg-isaret { background: #fff; border-color: #9DB6D6; }
+.ftg-kutu.cekildi { background: #EAF5EE; border-color: #A9D3B7; } .ftg-kutu.cekildi:hover { background: #DFF0E5; }
+.ftg-kutu.cekilemedi { background: #FFF4E0; border-color: #EBCB8F; } .ftg-kutu.cekilemedi:hover { background: #FDEBCB; }
+.ftg-kutu.sirada { background: #FBF3E8; border: 2px solid #B07D42; box-shadow: none; }
+.ftg-kutu.sirada .ftg-isaret { border-color: #B07D42; }
+.ftg-kutu.secili { outline: 0; background: #DCE7F5; border: 2px solid var(--lac); }
+.ftg-kutu.secili .ftg-isaret { background: var(--lac); border-color: var(--lac); }

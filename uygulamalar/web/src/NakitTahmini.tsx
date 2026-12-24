@@ -13,9 +13,9 @@ type V = { haftalar: { baslangic: string; giris: number; cikis: number; firma: n
 function YaOlursa() {
   const [f, setF] = useState({ tahsilatGecikmeGun: '0', tahsilatOrani: '100', hacimDegisimi: '0', giderDegisimi: '0' }); const [r, setR] = useState<{ nakit: { enDusukHafta: string; enDusukKumulatif: number; eksiHaftaSayisi: number; temelSonKumulatif: number; senaryoSonKumulatif: number }; kapasite: { asanPersonel: { ad: string; rol: string; senaryoDoluluk: number }[]; asanFirma: { firma: string; senaryoDoluluk: number }[] } } | null>(null); const [m, setM] = useState('');
   const A = (k: keyof typeof f, et: string) => <><label htmlFor={`yo-${k}`}>{et}</label><input id={`yo-${k}`} inputMode="numeric" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></>;
-  return <><Bolum b="Ya Olursa Analizi" />{m && <div className="not" role="status">{m}</div>}
+  return <><Bolum b="Nakit Akışı Senaryo Analizi" />{m && <div className="not" role="status">{m}</div>}
     <div className="yan">{A('tahsilatGecikmeGun', 'Tahsilat Gecikmesi (Gün)')}{A('tahsilatOrani', 'Tahsil Edilen Oran (%)')}{A('hacimDegisimi', 'İş Hacmi Değişimi (%)')}{A('giderDegisimi', 'Genel Gider Değişimi (%)')}</div>
-    <button className="btn2 kucuk" onClick={() => { setM(''); void istek<NonNullable<typeof r>>('/ya-olursa', Object.fromEntries(Object.entries(f).map(([k, v]) => [k, Number(v)]))).then(setR).catch((e) => setM(e.message)); }}>Analiz Et</button>
+    <button className="btn2 kucuk birincil" onClick={() => { setM(''); void istek<NonNullable<typeof r>>('/ya-olursa', Object.fromEntries(Object.entries(f).map(([k, v]) => [k, Number(v)]))).then(setR).catch((e) => setM(e.message)); }}>Analiz Et</button>
     {r && <><div className="kpi-satiri">
       <div className="kpi kpi-brz"><div className="kpi-et">13. Hafta · Temel</div><div className="kpi-deger">{t(r.nakit.temelSonKumulatif)} EUR</div><div className="kpi-alt">Bugünkü varsayımlarla kümülatif nakit.</div></div>
       <div className={`kpi ${r.nakit.senaryoSonKumulatif < 0 ? 'kpi-kirmizi' : 'kpi-yesil'}`}><div className="kpi-et">13. Hafta · Senaryo</div><div className="kpi-deger">{t(r.nakit.senaryoSonKumulatif)} EUR</div><div className="kpi-alt">Girilen varsayımlarla kümülatif nakit.</div></div>

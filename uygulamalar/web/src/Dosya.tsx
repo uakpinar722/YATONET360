@@ -744,7 +744,7 @@ function SahaBolumu({ id, d, belgeler, roller, yenile }: { id: string; d: DosyaA
       </Blok>
       <Blok baslik="Yönlendirmeli Fotoğraf">
         {/* YG-1452: çekim listesi seçilen aşamaya göre; çekilen satır yeşil, çekilemeyen sarı rozetle görünür. */}
-        <label htmlFor="gr-a">Aşama</label><select id="gr-a" value={gAsama} onChange={(e) => setGAsama(e.target.value)}>{FOTO_ASAMA.map((x) => <option key={x}>{x}</option>)}</select>
+        <div className="ftg-asama"><span className="ftg-grup-et">Aşama</span><div className="mh-suzgec" role="tablist" aria-label="Aşama">{FOTO_ASAMA.map((x) => <button type="button" role="tab" key={x} aria-selected={gAsama === x} className={gAsama === x ? 'secili' : undefined} onClick={() => setGAsama(x)}>{x}</button>)}</div></div>
         {/* FTG-1 (CEO 24.12.2026): çekim listesi gruplu kutucuklarda; ilerleme çubuğu, sıradaki çekim vurgulu; kutucuğa basınca Kalem seçilir. */}
         {(() => { const durum = (k: string) => { const l = v.gorseller.filter((g) => g.cekim_kalemi === k && g.asama === gAsama); const y = l.find((g) => g.gorsel_no) ?? l[0]; return { l, y, d: y?.gorsel_no ? 'cekildi' : y?.cekilemedi_nedeni ? 'cekilemedi' : 'bekliyor' }; };
           const ds = KALEMLER.map((k) => ({ k, ...durum(k) })); const biten = ds.filter((x) => x.d !== 'bekliyor').length; const siradaki = ds.find((x) => x.d === 'bekliyor')?.k;
