@@ -120,6 +120,8 @@ function SureTablosu({ l }: { l: Sure[] }) {
 const YAT_DEGERI_GORUR = ['CEO', 'Genel Müdür Yardımcısı', 'Teknik ve Operasyon Direktörü', 'Operasyon Müdürü', 'Hukuk, Risk ve Uyum Direktörü'];
 /** DSY-S1 (CEO 24.12.2026): dosya listesi sıralama seçenekleri; sütun başlıkları da aynı sıralamayı değiştirir. */
 const SIRALAMA: { ad: string; s: { i: number; yon: 1 | -1 } }[] = [{ ad: 'En Yeni Dosya', s: { i: 0, yon: -1 } }, { ad: 'En Eski Dosya', s: { i: 0, yon: 1 } }, { ad: 'Önceliğe Göre (Kritik Önce)', s: { i: 2, yon: 1 } }, { ad: 'Duruma Göre', s: { i: 3, yon: 1 } }, { ad: 'Yat Adına Göre (A–Z)', s: { i: 1, yon: 1 } }, { ad: 'Dosya Sorumlusuna Göre', s: { i: 4, yon: 1 } }];
+/** BLT-1: dosyaya yüklenebilen belge türleri; İstenecek Belgeler kontrolü bu adlarla eşleşir. */
+const BELGE_TURLERI = ['Dosya Belgesi', 'Ruhsat / Tonilato', 'Tescil Belgesi', 'Kimlik', 'Pasaport', 'İmza Sirküleri', 'Vergi Levhası', 'Klas Sertifikası', 'Vekâletname', 'Yetkili Temsilci Beyanı', 'Olay Fotoğrafı', 'Ekspertiz Raporu', 'Poliçe'];
 export function Dosyalar({ ben, acikDosya, acildi }: { ben: Ben; acikDosya: string | null; acildi: () => void }) {
   const ihbarci = ben.izinler.includes('ihbar.kaydet'); const tumu = ben.izinler.includes('dosya.tum');
   const [ara, setAra] = useState(''); const [ihbarlar, setIhbarlar] = useState<IhbarSatir[]>([]); const [dosyalar, setDosyalar] = useState<DosyaSatir[]>([]);
@@ -387,8 +389,10 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
     return () => { m.disconnect(); window.clearTimeout(t); };
   }, [d]); // eslint-disable-line react-hooks/exhaustive-deps
   const yap = async (f: () => Promise<any>) => { setHata(''); setNot(''); try { const r = await f(); if (r?.uyari) setNot(r.uyari); await yukle(); setSonrakiForm(true); } catch (x) { setHata((x as Error).message); window.scrollTo(0, 0); } };
+  // BLT-1 (CEO 24.12.2026): belge türü seçilir; istenen belge kontrolü türe bakar (dosya adına bağlı kalmaz).
+  const [yBelgeTur, setYBelgeTur] = useState('Dosya Belgesi');
   const yukleBelge = async (f: File) => {
-    const q = new URLSearchParams({ ad: f.name, tur: 'Dosya Belgesi', bagTuru: 'Dosya', bagKimligi: id, kaynak: 'Elden', dosya: f.name });
+    const q = new URLSearchParams({ ad: f.name, tur: yBelgeTur, bagTuru: 'Dosya', bagKimligi: id, kaynak: 'Elden', dosya: f.name });
     if (yIe) q.set('isEmri', yIe); if (yUr) q.set('ureten', yUr); // YG-606
     const r = await belgeGonder(q, f);
     const j = await r.json().catch(() => ({}));
@@ -529,7 +533,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
               <td data-ad="Yürürlük" className="sut-dar">{gecerli?.yururluk ? String(gecerli.yururluk).slice(0, 10).split('-').reverse().join('.') : '—'}</td>
               <td data-ad="İşlem"><div className="belge-islem"><a className="btn2 kucuk" href={`/api/belge/${b.kimlik}/surum/${gecerli?.no}/indir`}>İndir</a>{gecerli && <a className="btn2 kucuk" href={`/api/belge/${b.kimlik}/surum/${gecerli.no}/onizleme`} target="_blank" rel="noreferrer">Ön İzle</a>}<Paylas belge={b.kimlik} no={gecerli?.no} /><EImza belge={b.kimlik} /></div></td></tr>; })}</tbody></STablo></div>}
         <IsEmriSec dosya={id} deger={yIe} degisti={setYIe} kimlik="b-yie" /><UretenSec dosya={id} deger={yUr} degisti={setYUr} kimlik="b-yur" />
-        <label htmlFor="b-y">Belge Yükle</label><input id="b-y" type="file" onChange={(e) => { const f = e.target.files?.[0]; if (f) void yap(() => yukleBelge(f)); }} />
+        <div className="iki-tarih"><div><label htmlFor="b-yt">Belge Türü</label><select id="b-yt" value={yBelgeTur} onChange={(e) => setYBelgeTur(e.target.value)}>{BELGE_TURLERI.map((x) => <option key={x}>{x}</option>)}</select></div><div><label htmlFor="b-y">Belge Yükle</label><input id="b-y" type="file" onChange={(e) => { const f = e.target.files?.[0]; if (f) void yap(() => yukleBelge(f)); e.target.value = ''; }} /></div></div>
       </Blok>
       {d.statu !== 'Kapalı' && <Blok anahtar="Dosya Beklemede İşareti" baslik="Beklemede İşareti">
         {d.izinler.includes('dosya.ata.operasyon') && acikBekleme.filter((b) => b.karar45_bekliyor).map((b) => <Gun45Karar key={b.kimlik} b={b} yap={yap} />)}{/* EKS11-K6 */}

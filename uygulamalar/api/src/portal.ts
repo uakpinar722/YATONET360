@@ -164,8 +164,8 @@ export async function belgeListesi(db: Pool | PoolClient, dosya: string) {
       (SELECT t.talep_sahibi_turu FROM talep t WHERE t.dosya_ref = d.kimlik ORDER BY t.olusturma_zamani LIMIT 1) ihbar_eden
     FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref LEFT JOIN taraf s ON s.kimlik = y.yat_sahibi_ref WHERE d.kimlik = $1`, [dosya])).rows[0];
   if (!d) return [];
-  const yuklu = (await db.query(`SELECT lower(coalesce(belge_turu, '') || ' ' || ad) a FROM belge WHERE bag_turu = 'Dosya' AND bag_kimligi::text = $1`, [dosya])).rows.map((r) => r.a as string);
-  const var_ = (...k: string[]) => yuklu.some((a) => k.some((x) => a.includes(x)));
+  const yuklu = (await db.query(`SELECT lower(coalesce(belge_turu, '') || ' ' || ad) a FROM belge WHERE bag_turu = 'Dosya' AND bag_kimligi::text = $1`, [dosya])).rows.map((r) => (r.a as string).normalize('NFKD').replace(/[\u0300-\u036f]/g, '')); // BLT-1: İ/ı ve şapkalı harfler eşleşmeyi bozmaz
+  const var_ = (...k: string[]) => yuklu.some((a) => k.some((x) => a.includes(x.normalize('NFKD').replace(/[\u0300-\u036f]/g, ''))));
   const tuzel = /tüzel|şirket/i.test(d.kisi_turu ?? '');
   const l: { belge: string; grup: 'Genel' | 'Yata Özel'; zorunlu: boolean; durum: string }[] = [];
   const ekle = (belge: string, grup: 'Genel' | 'Yata Özel', zorunlu: boolean, var__: boolean) => l.push({ belge, grup, zorunlu, durum: var__ ? 'Alındı' : zorunlu ? 'Eksik' : 'Varsa' });
