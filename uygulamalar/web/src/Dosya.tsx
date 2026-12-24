@@ -292,7 +292,8 @@ function IhbarEkrani({ id, geri }: { id: string; geri: (dosya?: string) => void 
   };
   return (
     <>
-      <button className="lnk" onClick={() => geri()}>← Dosyalar</button>
+      {/* YOL-1 (CEO 24.12.2026): tek başına duran geri bağlantısı yerine konum şeridi; Dosyalar'a dönüş buradan. */}
+      <nav className="yol-izi" aria-label="Konum"><button type="button" onClick={() => geri()}>Dosyalar</button><span aria-hidden="true">›</span><b>İhbar {t.talep_no}</b></nav>
       <h1>{t.talep_no} · {t.yat_adi}</h1>
       {hata && <div className="hata" role="alert">{hata}</div>}
       <IhbarFotograflari talep={id} />
@@ -411,7 +412,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
   const izinliRoller = EKIP_ROLLERI.filter((r) => (['Dosya Sorumlusu', 'Yedek Sorumlu', 'Operasyon Müdürü'].includes(r) && ataIzni('dosya.ata.operasyon')) || (['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)', 'Teknik Müdür', 'Saha Koordinatörü'].includes(r) && ataIzni('dosya.ata.teknik')) || ((r === 'Kalite Uzmanı' || r === 'Yedek Kalite Uzmanı') && ataIzni('dosya.ata.kalite')) || (r === 'Tedarik Uzmanı' && ataIzni('dosya.ata.tedarik')));
   return (
     <>
-      <button className="lnk" onClick={geri}>← Dosyalar</button>
+      <nav className="yol-izi" aria-label="Konum"><button type="button" onClick={geri}>Dosyalar</button><span aria-hidden="true">›</span><b>{d.dosya_no}</b></nav>
       <h1>{d.dosya_no} · {d.yat.yat_adi}</h1>
       {hata && <div className="hata" role="alert">{hata}</div>}
       {not && <div className="uyari" role="status">{not}</div>}
@@ -735,7 +736,14 @@ function SahaBolumu({ id, d, belgeler, roller, yenile }: { id: string; d: DosyaA
       <Blok baslik="Yönlendirmeli Fotoğraf">
         {/* YG-1452: çekim listesi seçilen aşamaya göre; çekilen satır yeşil, çekilemeyen sarı rozetle görünür. */}
         <label htmlFor="gr-a">Aşama</label><select id="gr-a" value={gAsama} onChange={(e) => setGAsama(e.target.value)}>{FOTO_ASAMA.map((x) => <option key={x}>{x}</option>)}</select>
-        {KALEMLER.map((k) => { const l = v.gorseller.filter((g) => g.cekim_kalemi === k && g.asama === gAsama); const y = l.find((g) => g.gorsel_no) ?? l[0]; return <div key={k}>{y?.gorsel_no ? <i className="rozet yesil">Çekildi</i> : y?.cekilemedi_nedeni ? <i className="rozet sari">Çekilemedi</i> : <i className="rozet gri">Bekliyor</i>} {k}{l.filter((g) => g.gorsel_no).map((g) => ` · ${g.gorsel_no}${g.bolge_kodu ? ` (${g.bolge_kodu})` : ''}`).join('')}{y?.cekilemedi_nedeni ? ` · ${y.cekilemedi_nedeni}` : ''}</div>; })}
+        {/* FTG-1 (CEO 24.12.2026): çekim listesi gruplu kutucuklarda; ilerleme çubuğu, sıradaki çekim vurgulu; kutucuğa basınca Kalem seçilir. */}
+        {(() => { const durum = (k: string) => { const l = v.gorseller.filter((g) => g.cekim_kalemi === k && g.asama === gAsama); const y = l.find((g) => g.gorsel_no) ?? l[0]; return { l, y, d: y?.gorsel_no ? 'cekildi' : y?.cekilemedi_nedeni ? 'cekilemedi' : 'bekliyor' }; };
+          const ds = KALEMLER.map((k) => ({ k, ...durum(k) })); const biten = ds.filter((x) => x.d !== 'bekliyor').length; const siradaki = ds.find((x) => x.d === 'bekliyor')?.k;
+          const gruplar = [...new Set(KALEMLER.map((k) => k.split(' – ')[0]!))];
+          return <div className="ftg"><div className="ftg-ozet"><b>{biten} / {ds.length}</b> fotoğraf tamam<span className="ftg-cubuk"><span style={{ width: `${Math.round((biten / Math.max(ds.length, 1)) * 100)}%` }} /></span>{siradaki && <span className="ftg-sira">Sıradaki: <b>{siradaki}</b></span>}</div>
+            {gruplar.map((gr) => <div key={gr} className="ftg-grup"><div className="ftg-grup-et">{gr}</div><div className="ftg-kutular">{ds.filter((x) => x.k.startsWith(gr + ' – ')).map((x) => <button type="button" key={x.k} className={`ftg-kutu ${x.d}${x.k === siradaki ? ' sirada' : ''}${x.k === gKalem ? ' secili' : ''}`} onClick={() => { setGKalem(x.k); document.getElementById('gr-k')?.scrollIntoView({ block: 'center' }); }}>
+              <span className="ftg-isaret" aria-hidden="true">{x.d === 'cekildi' ? '✓' : x.d === 'cekilemedi' ? '!' : ''}</span><span className="ftg-ad">{x.k.split(' – ').slice(1).join(' – ')}</span>
+              <small>{x.d === 'cekildi' ? x.l.filter((g) => g.gorsel_no).map((g) => `${g.gorsel_no}${g.bolge_kodu ? ` (${g.bolge_kodu})` : ''}`).join(', ') : x.d === 'cekilemedi' ? `Çekilemedi · ${x.y!.cekilemedi_nedeni}` : 'Bekliyor'}</small></button>)}</div></div>)}</div>; })()}
         <label htmlFor="gr-k">Kalem</label><select id="gr-k" value={gKalem} onChange={(e) => setGKalem(e.target.value)}>{KALEMLER.map((k) => <option key={k}>{k}</option>)}</select>
         <FotoYonu kalem={gKalem} bolge={gBolge} />
         {gKalem.startsWith('Bölge') && <><label htmlFor="gr-b">Bölge Kodu</label><input id="gr-b" value={gBolge} onChange={(e) => setGBolge(e.target.value)} /></>}

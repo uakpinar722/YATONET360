@@ -205,6 +205,25 @@ async function kurVeritabaniTam(ad: string, ayar: KurulumAyari, bag: (d: string)
     await c.query(`UPDATE yat_marka_model m SET boy_m = t.boy, durum = coalesce(t.durum, m.durum) FROM unnest($1::text[], $2::text[], $3::numeric[], $4::text[]) t(marka, model, boy, durum)
       WHERE t.marka = m.marka AND t.model = m.model AND (m.boy_m IS DISTINCT FROM t.boy OR m.durum IS DISTINCT FROM coalesce(t.durum, m.durum))`, g);
   }
+  // YMM-K2 A (CEO 24.12.2026): kaynakla doğrulama dosyası (marka, model, dogrulama, boy_m, kaynak_url, not). Satır (marka, model) ile eşleşir; dogrulama, kaynak_url
+  // ve doluysa boy_m güncellenir. dogrulama = 'Yeni' olan satır katalogda yoksa Doğrulandı olarak eklenir. Dosyada olmayan satır Doğrulanmadı kalır (seçim listesinde görünmez, silinmez).
+  {
+    const dv = readFileSync(join(KOK, 'veri', 'yat_marka_model_dogrulama.tsv'), 'utf8').split(/\r?\n/).slice(1).filter((l) => l.trim()).map((l) => l.split('\t').map((x) => x.trim()));
+    const boyu = (s: string | undefined) => { const n = Number((s ?? '').replace(',', '.')); return s && Number.isFinite(n) && n > 0 && n < 10000 ? n : null; };
+    const gecerli = dv.filter((r) => r[0] && r[1] && ['Doğrulandı', 'Doğrulanmadı', 'Bulunamadı', 'Yeni'].includes(r[2] ?? ''));
+    if (gecerli.length) {
+      const yeni = gecerli.filter((r) => r[2] === 'Yeni');
+      for (const r of yeni) {
+        const kod = (await c.query(`SELECT marka_kodu FROM yat_marka_model WHERE tr_norm(marka) = tr_norm($1) LIMIT 1`, [r[0]])).rows[0]?.marka_kodu
+          ?? `MRK-${String(Number((await c.query(`SELECT coalesce(max(substring(marka_kodu from 5)::int), 0) n FROM yat_marka_model WHERE marka_kodu ~ '^MRK-[0-9]+$'`)).rows[0].n) + 1).padStart(4, '0')}`;
+        await c.query(`INSERT INTO yat_marka_model (marka_kodu, marka, model, boy_m, dogrulama, kaynak_url, kaynak) VALUES ($1,$2,$3,$4,'Doğrulandı',$5,'YMM-K2 doğrulama') ON CONFLICT DO NOTHING`, [kod, r[0], r[1], boyu(r[3]), r[4] || null]);
+      }
+      await c.query(`UPDATE yat_marka_model m SET dogrulama = t.d, kaynak_url = coalesce(t.u, m.kaynak_url), boy_m = coalesce(t.b, m.boy_m), guncelleme_zamani = now()
+        FROM unnest($1::text[], $2::text[], $3::text[], $4::numeric[], $5::text[]) t(marka, model, d, b, u)
+        WHERE lower(m.marka) = lower(t.marka) AND lower(m.model) = lower(t.model) AND (m.dogrulama IS DISTINCT FROM t.d OR m.kaynak_url IS DISTINCT FROM coalesce(t.u, m.kaynak_url) OR m.boy_m IS DISTINCT FROM coalesce(t.b, m.boy_m))`,
+        [gecerli.map((r) => r[0]), gecerli.map((r) => r[1]), gecerli.map((r) => (r[2] === 'Yeni' ? 'Doğrulandı' : r[2])), gecerli.map((r) => boyu(r[3])), gecerli.map((r) => r[4] || null)]);
+    }
+  }
   // Kartela: CEO'nun Excel çalışması bitene kadar 2026.2 Taslak olarak yüklenir (KRT-8 sonrası Yürürlükte).
   // KRT-8: kurulu sistemde sürüm ve maliyetler kaynak dosyayla eşitlenir; kart önerisiyle eklenen kalemlere dokunulmaz.
   if ((await c.query(`SELECT 1 FROM kartela_surumu LIMIT 1`)).rowCount) {

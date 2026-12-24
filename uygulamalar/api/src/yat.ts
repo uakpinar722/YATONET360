@@ -73,11 +73,13 @@ export async function yatBulVeyaAc(c: Db, g: YatGirdisi, kullanici: string): Pro
   // YG-090: gövde no, IMO veya sicil bilgisi aynıysa mevcut yat kaydı kullanılır (ad tekillik anahtarı değildir).
   const es = g.govdeNo || g.imoNo || g.sicil?.trim() ? await c.query(`SELECT kimlik FROM yat WHERE lower(govde_no) = lower($1) OR imo_no = $2 OR ($3::text <> '' AND tr_norm(trim(sicil_bilgisi)) = tr_norm(trim($3))) LIMIT 1`, [g.govdeNo ?? null, g.imoNo ?? null, g.sicil?.trim() ?? '']) : null;
   if (es?.rows[0]) return { kimlik: es.rows[0].kimlik, yeni: false };
-  let mm: { kimlik: string; boy_m: string | null; govde_malzemesi: string | null; tahrik_turu: string | null; tekne_turu: string | null } | undefined;
+  let mm: { kimlik: string; boy_m: string | null; govde_malzemesi: string | null; tahrik_turu: string | null; tekne_turu: string | null; dogrulama?: string } | undefined;
   if (g.markaModelId) {
     if (!UUID.test(g.markaModelId)) return { hata: 'Marka veya model bulunamadı.' };
-    mm = (await c.query(`SELECT kimlik, boy_m, govde_malzemesi, tahrik_turu, tekne_turu FROM yat_marka_model WHERE kimlik = $1`, [g.markaModelId])).rows[0];
+    mm = (await c.query(`SELECT kimlik, boy_m, govde_malzemesi, tahrik_turu, tekne_turu, dogrulama FROM yat_marka_model WHERE kimlik = $1`, [g.markaModelId])).rows[0];
     if (!mm) return { hata: 'Marka veya model bulunamadı.' };
+    // YMM-K2 A: kaynakla doğrulanmamış katalog satırının boy, gövde, tahrik ve tekne türü yat kaydına kopyalanmaz; bağ (marka_model_ref) kurulur, değerler beyandan gelir.
+    if (mm.dogrulama !== 'Doğrulandı') mm = { kimlik: mm.kimlik, boy_m: null, govde_malzemesi: null, tahrik_turu: null, tekne_turu: null, dogrulama: mm.dogrulama };
   } else if (g.markaDiger === undefined && g.modelDiger === undefined) return { hata: 'Marka ve model seçiniz; listede yoksa "Diğer" ile yazınız.' };
   const anaBoy = mm?.boy_m ? Number(mm.boy_m) : null; const anaGovde = mm?.govde_malzemesi ?? null;
   const boy = anaBoy ?? g.boy ?? null; const govde = anaGovde ?? g.govde ?? 'Bilinmiyor';
@@ -124,15 +126,15 @@ export function yatYollari(s: FastifyInstance, b: Baglam) {
   const yonetici = { preHandler: izinGerekli(b, 'yat.duzelt') };
   const q = (x: unknown) => String(x ?? '').trim();
 
-  // YG-1527: yazdıkça daralan liste.
+  // YG-1527: yazdıkça daralan liste. YMM-K2 A (CEO 24.12.2026): seçim listesinde yalnız kaynakla doğrulanmış (Doğrulandı) marka ve model görünür; diğerleri silinmez.
   s.get('/yat/marka', oturumlu, async (i) => {
     const a = q((i.query as { q?: string }).q);
-    return (await b.db.query(`SELECT marka, min(marka_kodu) AS kod, count(*)::int AS model_sayisi FROM yat_marka_model WHERE $1 = '' OR tr_norm(marka) LIKE tr_norm($1) || '%' OR tr_norm(marka) LIKE '%' || tr_norm($1) || '%' GROUP BY marka ORDER BY CASE WHEN tr_norm(marka) LIKE tr_norm($1) || '%' THEN 0 WHEN tr_norm(marka) LIKE '% ' || tr_norm($1) || '%' OR tr_norm(marka) LIKE '%-' || tr_norm($1) || '%' THEN 1 ELSE 2 END, tr_norm(marka) LIMIT CASE WHEN $1 = '' THEN 2000 ELSE 100 END` /* MRK-1 (CEO 18.12.2026): boş aramada tüm markalar listelenir */ /* YG-1558: baştan, kelime başı, içeren */, [a])).rows;
+    return (await b.db.query(`SELECT marka, min(marka_kodu) AS kod, count(*)::int AS model_sayisi FROM yat_marka_model WHERE dogrulama = 'Doğrulandı' AND ($1 = '' OR tr_norm(marka) LIKE tr_norm($1) || '%' OR tr_norm(marka) LIKE '%' || tr_norm($1) || '%') GROUP BY marka ORDER BY CASE WHEN tr_norm(marka) LIKE tr_norm($1) || '%' THEN 0 WHEN tr_norm(marka) LIKE '% ' || tr_norm($1) || '%' OR tr_norm(marka) LIKE '%-' || tr_norm($1) || '%' THEN 1 ELSE 2 END, tr_norm(marka) LIMIT CASE WHEN $1 = '' THEN 2000 ELSE 100 END` /* MRK-1 (CEO 18.12.2026): boş aramada tüm markalar listelenir */ /* YG-1558: baştan, kelime başı, içeren */, [a])).rows;
   });
   s.get('/yat/model', oturumlu, async (i) => {
     const { marka, q: a } = i.query as { marka?: string; q?: string };
     const lgm = i.oturum!.grup === 'LGM İç Rolü'; // YG-1532
-    return (await b.db.query(`SELECT kimlik, model, tekne_turu, boy_m, govde_malzemesi FROM yat_marka_model WHERE tr_norm(marka) = tr_norm($1) AND ($2 = '' OR tr_norm(model) LIKE '%' || tr_norm($2) || '%') ORDER BY CASE WHEN tr_norm(model) LIKE tr_norm($2) || '%' THEN 0 WHEN tr_norm(model) LIKE '% ' || tr_norm($2) || '%' OR tr_norm(model) LIKE '%-' || tr_norm($2) || '%' THEN 1 ELSE 2 END, nullif(substring(model from '^[0-9]+'), '')::int NULLS LAST, tr_norm(model) LIMIT 500` /* YMM-K1: sayısal sıra, markanın tüm modelleri */ /* YG-1558 */, [q(marka), q(a)])).rows.map((r) => (lgm ? { ...r, tur: anaVeriTuru(r.tekne_turu), tekne_turu: undefined, boy_m: r.boy_m === null ? null : Number(r.boy_m) } : { kimlik: r.kimlik, model: r.model }));
+    return (await b.db.query(`SELECT kimlik, model, tekne_turu, boy_m, govde_malzemesi FROM yat_marka_model WHERE dogrulama = 'Doğrulandı' AND tr_norm(marka) = tr_norm($1) AND ($2 = '' OR tr_norm(model) LIKE '%' || tr_norm($2) || '%') ORDER BY CASE WHEN tr_norm(model) LIKE tr_norm($2) || '%' THEN 0 WHEN tr_norm(model) LIKE '% ' || tr_norm($2) || '%' OR tr_norm(model) LIKE '%-' || tr_norm($2) || '%' THEN 1 ELSE 2 END, nullif(substring(model from '^[0-9]+'), '')::int NULLS LAST, tr_norm(model) LIMIT 500` /* YMM-K1: sayısal sıra, markanın tüm modelleri */ /* YG-1558 */, [q(marka), q(a)])).rows.map((r) => (lgm ? { ...r, tur: anaVeriTuru(r.tekne_turu), tekne_turu: undefined, boy_m: r.boy_m === null ? null : Number(r.boy_m) } : { kimlik: r.kimlik, model: r.model }));
   });
   // YG-090: aynı adlı yat uyarısı için arama.
   s.get('/yat/ara', ihbarci, async (i) => {

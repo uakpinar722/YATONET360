@@ -121,9 +121,21 @@ describe('kimlik doğrulamaları (YG-926)', () => {
 });
 
 describe('marka-model (YG-1527, YG-1529)', () => {
-  it('ana veri yüklüdür, aranır; model seçilince boy ve gövde "teyit bekliyor" ile gelir', async () => {
+  it('ana veri yüklüdür; seçim listesinde yalnız kaynakla doğrulanan marka ve model görünür (YMM-K2); doğrulanan model seçilince boy ve gövde "teyit bekliyor" ile gelir', async () => {
     expect((await sup.query(`SELECT count(*)::int n FROM yat_marka_model`)).rows[0].n).toBe(15384);
     const c = await gir('ds');
+    // YMM-K2 A: doğrulanmamış satır silinmez ama listede görünmez; seçilse de boyu ve gövdesi yat kaydına kopyalanmaz. Test doğrulama dosyasına güvenmez.
+    const dog = async (marka: string, model?: string) => sup.query(`UPDATE yat_marka_model SET dogrulama = 'Doğrulandı', kaynak_url = 'https://ornek.kaynak/test' WHERE marka = $1 AND ($2::text IS NULL OR model = $2)`, [marka, model ?? null]);
+    await sup.query(`UPDATE yat_marka_model SET dogrulama = 'Doğrulanmadı' WHERE marka = '3D Tender'`);
+    expect((await ist('GET', '/api/yat/marka?q=3D', c)).json().some((m: any) => m.marka === '3D Tender')).toBe(false);
+    expect((await ist('GET', `/api/yat/model?marka=${encodeURIComponent('3D Tender')}`, c)).json()).toEqual([]);
+    { const k = (await sup.query(`SELECT kimlik FROM yat_marka_model WHERE marka = '3D Tender' AND model = 'DREAM 7'`)).rows[0].kimlik as string;
+      const t0 = await ihbar({ yat: { adi: 'Doğrulanmamış Katalog Yat', markaModelId: k, bayrak: 'Türk', kullanim: 'Özel', klas: 'Hayır' } });
+      const y0 = (await sup.query(`SELECT y.* FROM yat y JOIN talep t ON t.yat_ref = y.kimlik WHERE t.kimlik = $1`, [t0.kimlik])).rows[0];
+      expect([y0.marka_model_ref, y0.tam_boy_m, y0.katalog_teyit, y0.boy_kaynagi]).toEqual([k, null, null, null]); }
+    await dog('3D Tender', 'DREAM 7'); await dog('3D Tender', 'DREAM 6');
+    for (const mk of (await sup.query(`SELECT DISTINCT marka FROM yat_marka_model WHERE tr_norm(marka) LIKE 'ma%' ORDER BY marka LIMIT 6`)).rows.concat((await sup.query(`SELECT DISTINCT marka FROM yat_marka_model WHERE tr_norm(marka) LIKE '_%ma%' ORDER BY marka LIMIT 6`)).rows).map((r) => r.marka as string)) await dog(mk);
+    expect((await ist('GET', `/api/yat/model?marka=${encodeURIComponent('3D Tender')}`, c)).json().map((m: any) => m.model).sort()).toEqual(['DREAM 6', 'DREAM 7']);
     expect((await ist('GET', '/api/yat/marka?q=3D', c)).json().some((m: any) => m.marka === '3D Tender')).toBe(true);
     { const l = (await ist('GET', '/api/yat/marka?q=ma', c)).json() as { marka: string }[]; const i0 = l.findIndex((m) => !m.marka.toLowerCase().startsWith('ma')); // YG-1558: baştan eşleşenler önce
       if (i0 >= 0) expect(l.slice(i0).every((m) => !m.marka.toLowerCase().startsWith('ma'))).toBe(true); }
@@ -154,6 +166,7 @@ describe('geçici yat kaydı (DNT-22a; YG-023, YG-214, YG-2229)', () => {
   });
   it('kimlik önceden tamamsa mükerrerlik kararıyla kalkar; karar verilmeden ve mevcut dosyaya bağlanan ihbarda geçici kalır', async () => {
     const mm = (await sup.query(`SELECT kimlik FROM yat_marka_model WHERE boy_m IS NOT NULL AND govde_malzemesi IS NOT NULL AND govde_malzemesi <> 'Bilinmiyor' AND tahrik_turu IS NOT NULL LIMIT 1`)).rows[0].kimlik as string;
+    await sup.query(`UPDATE yat_marka_model SET dogrulama = 'Doğrulandı' WHERE kimlik = $1`, [mm]); // YMM-K2: katalogdan kopyalama yalnız doğrulanmış modelde
     const c = await gir('ds');
     const t = await ihbar({ yat: { adi: `Katalog Tam ${Math.random()}`, markaModelId: mm, bayrak: 'Türk', kullanim: 'Özel', klas: 'Hayır' } });
     expect((await yat(t.kimlik)).gecici_kayit).toBe(true); // kimlik tam, mükerrerlik kontrolü yapılmadı (YG-023)

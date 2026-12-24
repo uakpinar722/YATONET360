@@ -11,17 +11,20 @@ type Model = { kimlik: string; model: string; boy_m: number | null; govde_malzem
  * MRK-1 (CEO 18.12.2026): tarayıcının öneri kutusu (datalist) sonradan gelen listeyi göstermiyordu ve boş alanda marka çıkmıyordu.
  * Alana tıklayınca tüm markalar kaydırılabilir listede açılır, yazdıkça daralır; tıklanan marka seçilir. Listede yoksa "Listede Yok (Diğer)" kullanılır.
  */
+/** YMM-K2 A (CEO 24.12.2026): seçim listesinde yalnız kaynakla doğrulanmış marka ve model bulunur; liste boşsa veya marka bulunamazsa kullanıcı Diğer'e yönlendirilir. */
+export const MARKA_YONLENDIRME = "Marka ve model listesi kaynakla doğrulanarak dolduruluyor. Listede yoksa 'Listede yok (Diğer)' kutusunu işaretleyip yazınız; kayıt Teknik Müdür onayına gider.";
 export function MarkaAra({ id, deger, degis }: { id: string; deger: string; degis: (m: string) => void }) {
-  const [acik, setAcik] = useState(false); const [l, setL] = useState<{ marka: string }[]>([]);
+  const [acik, setAcik] = useState(false); const [l, setL] = useState<{ marka: string }[]>([]); const [yuklendi, setYuklendi] = useState(false); const [katalogBos, setKatalogBos] = useState(false);
+  useEffect(() => { void istek<{ marka: string }[]>('/yat/marka?q=').then((x) => setKatalogBos(x.length === 0)).catch(() => {}); }, []); // YMM-K2: doğrulanmış marka hiç yoksa yönlendirme baştan görünür
   useEffect(() => {
     if (!acik) return;
-    const z = setTimeout(() => void istek<{ marka: string }[]>(`/yat/marka?q=${encodeURIComponent(deger.trim())}`).then(setL).catch(() => {}), 150);
+    const z = setTimeout(() => void istek<{ marka: string }[]>(`/yat/marka?q=${encodeURIComponent(deger.trim())}`).then((x) => { setL(x); setYuklendi(true); }).catch(() => {}), 150);
     return () => clearTimeout(z);
   }, [deger, acik]);
   return <div className="marka-ara" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setAcik(false); }}>
     <input id={id} value={deger} onChange={(e) => { degis(e.target.value); setAcik(true); }} onFocus={() => setAcik(true)} onClick={() => setAcik(true)} placeholder="Tıklayın veya yazmaya başlayın" autoComplete="off" role="combobox" aria-expanded={acik} aria-controls={`${id}-liste`} />
     {acik && l.length > 0 && <div id={`${id}-liste`} className="oneri-listesi" role="listbox">{l.map((m) => <button type="button" key={m.marka} className="oneri" role="option" aria-selected={m.marka === deger} onMouseDown={(e) => e.preventDefault()} onClick={() => { degis(m.marka); setAcik(false); }}>{m.marka}</button>)}</div>}
-    {acik && deger.trim() !== '' && l.length === 0 && <div className="not">Bu adla marka bulunamadı; "Listede Yok (Diğer)" kutusunu işaretleyip elle yazınız.</div>}
+    {(katalogBos || (acik && yuklendi && l.length === 0)) && <div className="not" role="note">{MARKA_YONLENDIRME}</div>}
   </div>;
 }
 
