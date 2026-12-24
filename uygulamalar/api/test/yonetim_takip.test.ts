@@ -28,6 +28,16 @@ describe('ön muhasebe raporları, gözden geçirmeler, yönetim değerlendirmes
     expect(await butceSapmaIsle(o.db, t)).toBe(1); expect(await butceSapmaIsle(o.db, t)).toBe(0);
     expect((await o.sup.query(`SELECT ozet FROM bildirim WHERE kullanici_ref = $1 AND baslik = 'Bütçe Sapması · Operasyon Müdürlüğü'`, [o.K.tid])).rows[0].ozet).toContain('800,00 EUR');
   });
+  it('BGR-2: birim ayrıntısı bütçe kalemlerini ve gerçekleşen kalem dökümünü verir; yetki bütçe–gerçekleşme ucuyla aynı', async () => {
+    const yol = (birim: string, yil = '2031') => `/api/on-muhasebe/butce-gerceklesme/birim?yil=${yil}&birim=${encodeURIComponent(birim)}`;
+    const r = await o.ist('GET', yol('Operasyon Müdürlüğü'), await o.gir('mfm')); expect(r.statusCode, r.body).toBe(200);
+    const v = r.json();
+    expect(v).toMatchObject({ yil: 2031, birim: 'Operasyon Müdürlüğü', butce: 1000, gerceklesen: 800, kalemSayisi: 1 });
+    expect(v.butceKalemleri).toEqual([{ kategori: 'Diğer', aciklama: 'Hizmet', tutar: 1000 }]);
+    expect(v.kalemler).toEqual([expect.objectContaining({ kaynak: 'Hakediş', tarih: '2031-03-01', tutar: 800 })]);
+    expect((await o.ist('GET', yol('Operasyon Müdürlüğü'), await o.gir('ds'))).statusCode).toBe(404);
+    expect((await o.ist('GET', yol('', 'abc'), await o.gir('mfm'))).statusCode).toBe(400);
+  });
   it('gözden geçirmeler yöneticide görünür, personelde kapalı; yönetim değerlendirmesi kaynak kayıtlarla gelir', async () => {
     await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, olusturan_ref, sonraki_gozden_gecirme_tarihi) VALUES ('S-GG1','Gözden Firma','Çözüm Ortağı',$1, current_date - 2)`, [o.K.ds]);
     const l = (await o.ist('GET', '/api/gozden-gecirmeler', await o.gir('opm'))).json();

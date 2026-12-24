@@ -56,8 +56,11 @@ export async function butceBirimAyrinti(db: Db, yil: number, birim: string) {
       WHERE h.statu IN ('Doğrulandı', 'Ödeme Talimatında', 'Ödendi') AND h.olusturma_zamani >= $1 AND h.olusturma_zamani < $2`, [bas, son])).rows) kalemler.push({ kaynak: 'Hakediş', ...r, tutar: Number(r.tutar) });
   const aylik = Array.from({ length: 12 }, (_, i) => R2(kalemler.filter((k) => Number(k.tarih.slice(5, 7)) === i + 1).reduce((a, k) => a + k.tutar, 0)));
   const kaynaklar = [...new Set(kalemler.map((k) => k.kaynak))].map((k) => ({ kaynak: k, tutar: R2(kalemler.filter((x) => x.kaynak === k).reduce((a, x) => a + x.tutar, 0)), adet: kalemler.filter((x) => x.kaynak === k).length }));
-  const butce = Number((await db.query(`SELECT coalesce(sum(tutar_eur), 0)::float8 b FROM butce_talebi WHERE yil = $1 AND birim = $2`, [yil, birim])).rows[0].b);
-  return { yil, birim, butce: R2(butce), gerceklesen: R2(kalemler.reduce((a, k) => a + k.tutar, 0)), aylik, kaynaklar, enBuyuk: kalemler.sort((a, c) => c.tutar - a.tutar).slice(0, 10).map((k) => ({ ...k, tutar: R2(k.tutar) })) };
+  // BGR-2 (CEO 24.12.2026): bütçe kalemleri (kategori, açıklama, tutar) ve gerçekleşen kalemlerin tarih sıralı dökümü (en yeni 200 kalem).
+  const butceKalemleri = (await db.query(`SELECT kategori, aciklama, tutar_eur::float8 tutar FROM butce_talebi WHERE yil = $1 AND birim = $2 ORDER BY kategori, tutar_eur DESC`, [yil, birim])).rows.map((r) => ({ kategori: r.kategori as string, aciklama: r.aciklama as string, tutar: R2(Number(r.tutar)) }));
+  const butce = butceKalemleri.reduce((a, k) => a + k.tutar, 0);
+  const dokum = [...kalemler].sort((a, c) => c.tarih.localeCompare(a.tarih) || c.tutar - a.tutar).slice(0, 200).map((k) => ({ ...k, tutar: R2(k.tutar) }));
+  return { yil, birim, butce: R2(butce), gerceklesen: R2(kalemler.reduce((a, k) => a + k.tutar, 0)), aylik, kaynaklar, butceKalemleri, kalemler: dokum, kalemSayisi: kalemler.length, enBuyuk: kalemler.sort((a, c) => c.tutar - a.tutar).slice(0, 10).map((k) => ({ ...k, tutar: R2(k.tutar) })) };
 }
 
 /**
@@ -124,6 +127,13 @@ export function yonetimTakipYollari(s: FastifyInstance, b: Baglam) {
   s.get('/on-muhasebe/butce-gerceklesme', oturumlu, async (i, y) => {
     if (!(await rolde(i.oturum!.kullanici, MALI))) return yok(y);
     const yil = Number((i.query as { yil?: string })?.yil) || istanbulYil(); return butceGerceklesme(b.db, yil);
+  });
+  // BGR-2 (CEO 24.12.2026): Bütçe – Gerçekleşme tablosunda birime basınca ayrıntı; yetki bütçe–gerçekleşme ucuyla aynıdır (mali roller).
+  s.get('/on-muhasebe/butce-gerceklesme/birim', oturumlu, async (i, y) => {
+    if (!(await rolde(i.oturum!.kullanici, MALI))) return yok(y);
+    const q = (i.query ?? {}) as { yil?: string; birim?: string }; const yil = Number(q.yil);
+    if (!Number.isInteger(yil) || yil < 2020 || yil > 2100 || !q.birim?.trim()) return y.code(400).send({ hata: 'Yıl ve birim zorunludur.' });
+    return butceBirimAyrinti(b.db, yil, q.birim.trim());
   });
   s.get('/gozden-gecirmeler', oturumlu, async (i, y) => {
     const o = i.oturum!; if (o.grup !== 'LGM İç Rolü') return yok(y);

@@ -15,7 +15,8 @@ export function OnMuhasebeRaporlari() {
   const [k, setK] = useState<{ kesim: string; satir: { durum: string; oran: number; fatura: number; matrah: number; kdv: number; tevkifat: number; beyan: number }[]; toplam: { matrah: number; kdv: number; tevkifat: number; beyan: number; kdvTl: number } } | null>(null);
   const [b, setB] = useState<{ butceDurumu: string | null; satir: { birim: string; butce: number; gerceklesen: number; fark: number; oran: number | null }[]; gelir: number; toplam: { butce: number; gerceklesen: number } } | null>(null);
   useEffect(() => { void istek<NonNullable<typeof k>>(`/on-muhasebe/kdv-ozeti?donem=${d}`).then(setK).catch(() => setK(null)); }, [d]);
-  useEffect(() => { void istek<NonNullable<typeof b>>(`/on-muhasebe/butce-gerceklesme?yil=${y}`).then(setB).catch(() => setB(null)); }, [y]);
+  const [sec, setSec] = useState<string | null>(null);
+  useEffect(() => { setSec(null); void istek<NonNullable<typeof b>>(`/on-muhasebe/butce-gerceklesme?yil=${y}`).then(setB).catch(() => setB(null)); }, [y]);
   if (!k && !b) return null;
   return <details><summary>Ön Muhasebe Raporları</summary><Talimat b="Ön Muhasebe Raporları" />
     {/* CEO 14.12.2026: KDV ve bütçe tablo; toplam satırı vurgulu, aşım rozetli */}
@@ -26,8 +27,10 @@ export function OnMuhasebeRaporlari() {
         <div className="kpi kpi-dolu yesil"><div className="kpi-et">KDV</div><div className="kpi-deger">{e(k.toplam.kdv)} EUR</div><div className="kpi-alt">Tevkifat {e(k.toplam.tevkifat)} EUR.</div></div>
         <div className="kpi kpi-dolu turuncu"><div className="kpi-et">Beyan Edilecek</div><div className="kpi-deger">{e(k.toplam.beyan)} EUR</div><div className="kpi-alt">TL karşılığı {e(k.toplam.kdvTl)} TL.</div></div></div></>}
     {b && <><Bolum b="Bütçe – Gerçekleşme" /><div className="yan"><label htmlFor="om-y">Yıl</label><input id="om-y" type="number" value={y} onChange={(x) => setY(Number(x.target.value))} /></div>{b.butceDurumu !== 'Onaylandı' && <div className="uyari">Bütçe dönemi: {b.butceDurumu ?? 'Açılmadı'}. Bütçe onaylanmadan birim bütçeleri sıfır görünür; bütçe çalışması Kasım başında açılır.</div>}
+      {sec ? <ButceBirimAyrinti yil={y} birim={sec} kapat={() => setSec(null)} /> : <>
+      <div className="not">Ayrıntısını görmek istediğiniz birimin adına basınız.</div>
       <div className="tablo"><STablo className="kartli"><thead><tr><th>Birim</th><th className="tutar">Bütçe</th><th className="tutar">Gerçekleşen</th><th className="tutar">Fark</th><th className="sut-dar">Kullanım</th></tr></thead>
-        <tbody>{b.satir.map((x) => <tr key={x.birim}><td data-ad="Birim"><b>{x.birim}</b></td><td data-ad="Bütçe" className="tutar">{e(x.butce)}</td><td data-ad="Gerçekleşen" className="tutar">{e(x.gerceklesen)}</td><td data-ad="Fark" className={`tutar${x.fark < 0 ? ' eksi' : ''}`}>{e(x.fark)}</td>
+        <tbody>{b.satir.map((x) => <tr key={x.birim}><td data-ad="Birim"><button type="button" className="baglanti bgr-birim" onClick={() => setSec(x.birim)}>{x.birim}</button></td><td data-ad="Bütçe" className="tutar">{e(x.butce)}</td><td data-ad="Gerçekleşen" className="tutar">{e(x.gerceklesen)}</td><td data-ad="Fark" className={`tutar${x.fark < 0 ? ' eksi' : ''}`}>{e(x.fark)}</td>
           <td data-ad="Kullanım" className="sut-dar">{x.oran === null ? '—' : <em className={`rozet ${x.oran > 100 ? 'kirmizi' : 'yesil'}`}>%{x.oran}</em>}</td></tr>)}</tbody></STablo></div>
       <div className="kpi-satiri"><div className="kpi kpi-dolu mavi"><div className="kpi-et">Toplam Bütçe</div><div className="kpi-deger">{e(b.toplam.butce)} EUR</div><div className="kpi-alt">Onaylı birim bütçeleri.</div></div>
         <div className="kpi kpi-dolu kirmizi"><div className="kpi-et">Toplam Gider</div><div className="kpi-deger">{e(b.toplam.gerceklesen)} EUR</div><div className="kpi-alt">Gerçekleşen gider.</div></div>
@@ -40,7 +43,32 @@ export function OnMuhasebeRaporlari() {
             <div className="bgr-satir"><span className="bgr-et">Gelir</span><div className="bgr-cubuklar"><span className="bgr-cubuk gelir" style={{ width: w(b.gelir) }}><i>{e(b.gelir)}</i></span></div></div>
             <div className="bgr-satir"><span className="bgr-et">Gider</span><div className="bgr-cubuklar"><span className="bgr-cubuk asim" style={{ width: w(b.toplam.gerceklesen) }}><i>{e(b.toplam.gerceklesen)}</i></span></div></div>
             <div className={`bgr-net ${net < 0 ? 'eksi' : ''}`}>Gelir − Gider: <b>{e(net)} EUR</b></div></div></div>; })()}
-    </>}</details>;
+    </>}</>}</details>;
+}
+
+type BirimAyrintisi = { butce: number; gerceklesen: number; kaynaklar: { kaynak: string; tutar: number; adet: number }[]; butceKalemleri: { kategori: string; aciklama: string; tutar: number }[]; kalemler: { kaynak: string; tarih: string; aciklama: string; tutar: number }[]; kalemSayisi: number };
+/** BGR-2 (CEO 24.12.2026): Bütçe – Gerçekleşme tablosunda birime basınca aynı yerde açılan ayrıntı; kısa özet, bütçe kalemleri ve gerçekleşen gider dökümü. Kapat ile tabloya dönülür. */
+function ButceBirimAyrinti({ yil, birim, kapat }: { yil: number; birim: string; kapat: () => void }) {
+  const [v, setV] = useState<BirimAyrintisi | null>(null); const [h, setH] = useState('');
+  useEffect(() => { setV(null); setH(''); void istek<BirimAyrintisi>(`/on-muhasebe/butce-gerceklesme/birim?yil=${yil}&birim=${encodeURIComponent(birim)}`).then(setV).catch((x: Error) => setH(x.message)); }, [yil, birim]);
+  const kalan = v ? v.butce - v.gerceklesen : 0;
+  return <div className="bgr-kutu bgr-ayrinti" role="region" aria-label={`${birim} ayrıntısı`}>
+    <div className="bgr-ayrinti-bas"><span className="bgr-baslik">{birim} · {yil}</span><button type="button" className="btn2 kucuk hayir" onClick={kapat}>Kapat</button></div>
+    {h && <div className="hata" role="alert">{h}</div>}
+    {v && <>
+      <div className="kpi-satiri"><div className="kpi kpi-dolu mavi"><div className="kpi-et">Bütçe</div><div className="kpi-deger">{e(v.butce)} EUR</div><div className="kpi-alt">{v.butceKalemleri.length} bütçe kalemi.</div></div>
+        <div className={`kpi kpi-dolu ${v.gerceklesen > v.butce ? 'kirmizi' : 'turuncu'}`}><div className="kpi-et">Gerçekleşen</div><div className="kpi-deger">{e(v.gerceklesen)} EUR</div><div className="kpi-alt">{v.kalemSayisi} gider kalemi.</div></div>
+        <div className={`kpi kpi-dolu ${kalan < 0 ? 'kirmizi' : 'yesil'}`}><div className="kpi-et">Kalan</div><div className="kpi-deger">{e(kalan)} EUR</div><div className="kpi-alt">{kalan < 0 ? 'Bütçe aşıldı.' : 'Kullanılabilir bütçe.'}</div></div></div>
+      {v.kaynaklar.length > 0 && <div className="not">Kaynağa göre: {v.kaynaklar.map((k) => `${k.kaynak} ${e(k.tutar)} EUR (${k.adet})`).join(' · ')}.</div>}
+      <div className="bgr-baslik">Gerçekleşen Gider</div>
+      {v.kalemler.length === 0 ? <Bos m="Bu birimde yıl içinde gerçekleşen gider kalemi bulunmamaktadır." adim="Onaylanan masraf fişi, teslim alınan idari sipariş veya doğrulanan hakediş burada görünür." /> : <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Tarih</th><th className="sut-dar">Kaynak</th><th>Açıklama</th><th className="tutar">Tutar</th></tr></thead>
+        <tbody>{v.kalemler.map((k, i) => <tr key={i}><td data-ad="Tarih" className="sut-dar">{k.tarih.split('-').reverse().join('.')}</td><td data-ad="Kaynak" className="sut-dar">{k.kaynak}</td><td data-ad="Açıklama">{k.aciklama}</td><td data-ad="Tutar" className="tutar">{e(k.tutar)}</td></tr>)}</tbody></STablo></div>}
+      {v.kalemSayisi > v.kalemler.length && <div className="not">En yeni {v.kalemler.length} kalem gösterilmektedir; toplam {v.kalemSayisi} kalem vardır.</div>}
+      <div className="bgr-baslik">Bütçe Kalemleri</div>
+      {v.butceKalemleri.length === 0 ? <Bos m="Bu birim için bu yıla girilmiş bütçe kalemi bulunmamaktadır." adim="Bütçe kalemleri Bütçe Dönemi bölümünde birimlerce girilir ve CEO onayıyla kesinleşir." /> : <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Kategori</th><th>Açıklama</th><th className="tutar">Tutar</th></tr></thead>
+        <tbody>{v.butceKalemleri.map((k, i) => <tr key={i}><td data-ad="Kategori" className="sut-dar">{k.kategori}</td><td data-ad="Açıklama">{k.aciklama}</td><td data-ad="Tutar" className="tutar">{e(k.tutar)}</td></tr>)}</tbody></STablo></div>}
+    </>}
+  </div>;
 }
 
 /** YG-805: yaklaşan ve geciken gözden geçirmeler. */
