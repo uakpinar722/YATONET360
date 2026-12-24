@@ -21,10 +21,14 @@ const saat = (s: string) => tarihSaat(s);
 const gun = (s: string) => s.split('-').reverse().join('.');
 
 /** Ek II §1.8; YG-576…YG-584: katalogdaki kodla adı birlikte görünür. */
+/** TPL-G1 (CEO 24.12.2026): Bugün'deki Tutanağı Gir ve Kapat düğmesi o toplantının ayrıntısını açar ve tutanak alanına götürür. */
+let bekleyenToplanti: string | null = null;
+export function toplantiyaGit(id: string) { bekleyenToplanti = id; window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'toplanti' })); window.dispatchEvent(new CustomEvent('toplanti-git', { detail: id })); }
 export function Toplantilar() {
   const [liste, setListe] = useState<Satir[]>([]); const [sec, setSec] = useState<{ turler: Tur[]; kisiler: Kisi[] } | null>(null);
-  const [acik, setAcik] = useState<string | null>(null); const [plan, setPlan] = useState(false); const [hata, setHata] = useState('');
+  const [acik, setAcik] = useState<string | null>(() => { const b = bekleyenToplanti; bekleyenToplanti = null; return b; }); const [plan, setPlan] = useState(false); const [hata, setHata] = useState('');
   const yukle = () => istek<Satir[]>('/toplanti').then(setListe).catch((e) => setHata(e.message));
+  useEffect(() => { const f = (e: Event) => { bekleyenToplanti = null; setAcik((e as CustomEvent<string>).detail); }; window.addEventListener('toplanti-git', f); return () => window.removeEventListener('toplanti-git', f); }, []);
   useEffect(() => { void yukle(); void istek<{ turler: Tur[]; kisiler: Kisi[] }>('/toplanti/secenek').then(setSec).catch((e) => setHata(e.message)); }, []);
   if (acik) return <ToplantiAyrinti id={acik} kisiler={sec?.kisiler ?? []} geri={() => { setAcik(null); void yukle(); }} />;
   return (
@@ -109,6 +113,8 @@ function ToplantiAyrinti({ id, kisiler, geri }: { id: string; kisiler: Kisi[]; g
   const [tutanak, setTutanak] = useState(''); const [vekil, setVekil] = useState('');
   const yukle = () => istek<Ayrinti>(`/toplanti/${id}`).then((x) => { setT(x); setTutanak(x.tutanak ?? ''); }).catch((e) => setHata(e.message));
   useEffect(() => { void yukle(); }, [id]);
+  const [kaydirildi, setKaydirildi] = useState(false); // TPL-G1: açılınca tutanak alanına gider
+  useEffect(() => { if (!t || kaydirildi) return; setKaydirildi(true); setTimeout(() => document.getElementById('t-t')?.scrollIntoView({ block: 'center' }), 100); }, [t]); // eslint-disable-line react-hooks/exhaustive-deps
   const yap = async (f: () => Promise<unknown>) => { setHata(''); try { await f(); await yukle(); } catch (x) { setHata((x as Error).message); } };
   if (!t) return hata ? <div className="hata" role="alert">{hata}</div> : null;
   const acik = t.durum === 'Planlandı'; const yonetir = t.baskanim || t.duzenleyenim;

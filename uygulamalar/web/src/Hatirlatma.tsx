@@ -1,3 +1,4 @@
+import { toplantiyaGit } from './Toplanti';
 import { useCallback, useEffect, useState } from 'react';
 import { istek } from './api';
 import { SoruIpucu } from './BolumAciklama';
@@ -49,7 +50,7 @@ export function Hatirlatma() {
   const ertelendi = (x: Kayit) => sakla({ ...gizli, [anahtar(x)]: simdi + ertele * 60_000 });
   const tumunuKapat = () => sakla({ ...gizli, ...Object.fromEntries(goster.map((x) => [anahtar(x), +new Date(x.zaman) + 86_400_000])) });
   const git = (x: Kayit) => {
-    if (x.toplanti) window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'toplanti' }));
+    if (x.toplanti) toplantiyaGit(x.toplanti);
     else { window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'ana' })); kartiGoster(x.kart!, 5000); } // EKS-2b: kart kapalı grupta olsa da açılır
     ertelendi(x);
   };

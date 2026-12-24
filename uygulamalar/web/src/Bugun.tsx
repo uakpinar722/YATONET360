@@ -23,6 +23,7 @@ import { PazarlamaIletileri } from './Pazarlama';
 import { ButceKapanislari } from './RiskRezervi';
 import { Bos } from './Bos';
 import { Bolum, Talimat, SoruIpucu } from './BolumAciklama';
+import { toplantiyaGit } from './Toplanti';
 import { DosyaOzetAc, GitDugmesi, BolumeGit, DosyaBag, konumaGit, ihbaraGit } from './DosyaBag';
 import { KART_HEDEFI } from './kartHedefleri';
 import { OnayaGonder } from './Dugme';
@@ -674,7 +675,7 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
           <div className="ust2"><b>{t.konu}</b>{t.kapanis_bekliyor ? <Rozet s="sari" c={t.tutanak_var ? 'Kapanış Bekliyor' : 'Tutanak Bekliyor'} /> : <SonTarih zaman={t.baslangic} etiket="" kucuk />}</div>
           <ParcaliSatir parcalar={[t.tpl_ad ?? t.tpl_kod, t.kapanis_bekliyor ? 'Kararlar ve tutanak bekleniyor; toplantı kapatılmadı.' : 'Başkanı olduğunuz toplantı.']} />
           <div className="tpl-alt"><span /><Katilimcilar toplanti={t.kimlik} sayi={t.katilimci} /></div>
-          {t.kapanis_bekliyor && <div className="dugmeler"><button type="button" className="btn2 kucuk git" onClick={() => window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'toplanti' }))}>Tutanağı Gir ve Kapat</button></div>}
+          {t.kapanis_bekliyor && <div className="dugmeler"><button type="button" className="btn2 kucuk git" onClick={() => toplantiyaGit(t.kimlik)}>Tutanağı Gir ve Kapat</button></div>}
         </div>)}</>}
       {lgm && <KonumSeridi />}
       </>}
@@ -1514,7 +1515,7 @@ function HaftaVeGecmis({ veri, gizle, takvim, ek }: { veri: BugunVeri; gizle?: S
           return m ? <><em className="rozet donem">{m[1]}</em> {kartBaslik(m[2]!)}</> : kartBaslik(x.baslik); })()}</span>
         {/* CEO 14.12.2026: takvim satırından ilgili yere: süreli iş kendi kartına (işlem düğmeleriyle), toplantı Toplantılar sayfasına */}
         {x.toplanti && tb.has(x.toplanti) && <Katilimcilar toplanti={x.toplanti} sayi={tb.get(x.toplanti)!.katilimci} />}
-        {(x.kart || x.toplanti) && <button type="button" className="btn2 kucuk git tk-git" onClick={() => x.toplanti ? window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'toplanti' })) : kartiGoster(x.kart!)}>{x.toplanti ? 'Toplantıya Git' : 'İşe Git'}</button>}</div>)}</div></div>)}
+        {(x.kart || x.toplanti) && <button type="button" className="btn2 kucuk git tk-git" onClick={() => x.toplanti ? toplantiyaGit(x.toplanti) : kartiGoster(x.kart!)}>{x.toplanti ? 'Toplantıya Git' : 'İşe Git'}</button>}</div>)}</div></div>)}
     {!tumTakvim && takvim.length > gorunen.length && <div className="grup-tumu"><button type="button" className="btn2 kucuk" onClick={() => setTumTakvim(true)}>Tümünü Göster ({takvim.length})</button></div>}</>}
     {(veri.tamamlanan ?? []).length > 0 && <KapaliBolum b="Son 72 Saatte Tamamlananlar" sayi={`${veri.tamamlanan!.length} Kayıt`}>
     {tm.gorunen.map((k) => <div key={`t-${k.kimlik}`} className="ozet kart-sol"><div className="ust2"><b>{k.baslik}</b><Rozet s="gri" c={k.durum} /></div><ParcaliSatir metin={`${yz(k.tur)} · ${yz(sonYazi(k.kapanma_zamani))}`} /></div>)}{tm.tumu}</KapaliBolum>}
