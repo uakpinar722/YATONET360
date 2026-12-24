@@ -192,6 +192,8 @@ function OnayKarti({ k, yenile }: { k: Kart; yenile: () => void }) {
 
 /** EKS-8: kalite_ortak.ts ANLASMAZLIK_KARTI ile aynı. */
 const ANLASMAZLIK_KARTLARI = ['A Sınıfı Serbest Bırakma Anlaşmazlığı', 'Kritik Uygunsuzluk Kararı Anlaşmazlığı', 'A Sınıfı Serbest Bırakma Direktör Makamı Kararı']; // EKS8-T7: DEVIR_KARTI
+/** KSF-2: yalnız kendi işlemiyle kapanan görev kartları (is_motoru.ts ISLEMLE_KAPANIR); Tamamlandı düğmesi gösterilmez, yönlendirme yazılır. */
+const ISLEMLE_KAPANIR: Record<string, string> = { 'Keşif Planı Onayı': 'Bu kart, keşif planı onaylanınca kendiliğinden kapanır. Dosyanın Keşif bölümünde Planı Onayla düğmesini kullanınız.' };
 const INCELEME = ['Aylık İSG Göstergeleri', 'Aylık Destek İstatistiği', 'Haftalık Uygunsuzluk Süre Raporu', 'Firma Kapsama Raporu', 'Örnek Geri Yükleme Testi Sonucu', 'Ayrıcalıklı Erişim İncelemesi Sonucu', 'Üç Aylık Karne Özeti Sonucu']; // YG-1694: is_motoru.ts INCELEME_TURLERI
 /** YG-442: kendi portalını kullanan sigortacı için paket indirilir, yükleme referansı kaydedilince görev kapanır. */
 function SigortaPortalYukleme({ id, yenile }: { id: string; yenile: () => void }) {
@@ -246,9 +248,9 @@ function IslemKarti({ k, yenile }: { k: Kart; yenile: () => void }) {
       <KartUst k={k} />
       {hata && <div className="hata" role="alert">{hata}</div>}
       {k.tur === 'Sigorta Portalına Yükleme' && <SigortaPortalYukleme id={k.kimlik} yenile={yenile} />}
-      {INCELEME.includes(k.tur) && <div className="not">İncelediğiniz kayda geçer; gönderen kişiye bilgi gider.</div>}
+      {INCELEME.includes(k.tur) && <div className="not">İncelediğiniz kayda geçer; gönderen kişiye bilgi gider.</div>}{ISLEMLE_KAPANIR[k.tur] && <div className="not">{ISLEMLE_KAPANIR[k.tur]}</div>}
       {/* CEO 15.12.2026: işlem gerektiren kartta işin yapılacağı yere götüren düğme; kayıt dosya ekranında açılır */}
-      <div className="dugmeler"><KartHedefDugmesi k={k} />{INCELEME.includes(k.tur) ? <button className="btn2 evet" title="İncelediğiniz kayda geçer; gönderen kişiye bilgi gider." onClick={() => void istek(`/is/${k.kimlik}/karar`, { karar: 'İncelendi' }).then(yenile).catch((e) => setHata(e.message))}>İncelendi Olarak Kaydet</button> : <button className="btn2 evet" onClick={() => void istek(`/is/${k.kimlik}/karar`, { karar: 'Tamamlandı' }).then(yenile).catch((e) => setHata(e.message))}>Tamamlandı</button>}<button className="btn2 ertele" onClick={() => setEr(er ? null : { yeniSon: '', gerekce: '' })}>Ertele</button></div>
+      <div className="dugmeler"><KartHedefDugmesi k={k} />{INCELEME.includes(k.tur) ? <button className="btn2 evet" title="İncelediğiniz kayda geçer; gönderen kişiye bilgi gider." onClick={() => void istek(`/is/${k.kimlik}/karar`, { karar: 'İncelendi' }).then(yenile).catch((e) => setHata(e.message))}>İncelendi Olarak Kaydet</button> : !ISLEMLE_KAPANIR[k.tur] && <button className="btn2 evet" onClick={() => void istek(`/is/${k.kimlik}/karar`, { karar: 'Tamamlandı' }).then(yenile).catch((e) => setHata(e.message))}>Tamamlandı</button>}<button className="btn2 ertele" onClick={() => setEr(er ? null : { yeniSon: '', gerekce: '' })}>Ertele</button></div>
       {er && <div className="tam"><label htmlFor={`er-s-${k.kimlik}`}>Yeni Son Tarih</label><input required id={`er-s-${k.kimlik}`} type="datetime-local" value={er.yeniSon} onChange={(e) => setEr({ ...er, yeniSon: e.target.value })} /><label htmlFor={`er-g-${k.kimlik}`}>Gerekçe</label><input required id={`er-g-${k.kimlik}`} value={er.gerekce} onChange={(e) => setEr({ ...er, gerekce: e.target.value })} /><button className="btn2 kucuk birincil" disabled={!er.yeniSon || !er.gerekce.trim()} onClick={() => void istek(`/is/${k.kimlik}/ertele`, { yeniSon: new Date(er.yeniSon).toISOString(), gerekce: er.gerekce }).then(yenile).catch((e) => setHata(e.message))}>Ertelemeyi Kaydet</button></div>}
     </div>
   );
@@ -331,7 +333,7 @@ function NobetDevirKarti({ varsa }: { varsa?: (n: number) => void }) {
 }
 
 /** GMYB-T3 (CEO 21.12.2026): Planlanan Konumum tek satır ("Bugün: Merkez Ofis · Yarın: Merkez Ofis"); tatil adı parantezde. */
-function KonumSeridi() {
+export function KonumSeridi() { // KNM-1: Bugün sayfasında kullanılmaz
   const [p, setP] = useState<{ tarih: string; konum: string; tatil?: string | null }[]>([]);
   useEffect(() => { void istek<{ tarih: string; konum: string; tatil?: string | null }[]>('/konum-plani/ben').then(setP).catch(() => setP([])); }, []);
   if (!p.length) return null; // EKS-2 (CEO 19.12.2026): boş kutu görünmez; planı girilmemiş kişide şerit gösterilmez
@@ -677,7 +679,7 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
           <div className="tpl-alt"><span /><Katilimcilar toplanti={t.kimlik} sayi={t.katilimci} /></div>
           {t.kapanis_bekliyor && <div className="dugmeler"><button type="button" className="btn2 kucuk git" onClick={() => toplantiyaGit(t.kimlik)}>Tutanağı Gir ve Kapat</button></div>}
         </div>)}</>}
-      {lgm && <KonumSeridi />}
+      {/* KNM-1 (CEO 24.12.2026): Bugün sayfasında Planlanan Konumum şeridi gösterilmez; 7 günlük konum planı kendi ekranında kalır (K-157). */}
       </>}
       {/* GMY Bugün sadeleştirme (CEO 21.12.2026): izleme bölümü, sizden işlem beklemez; kapalı başlar, başlıkta kayıt sayısı */}
       {gonderilmisT.length > 0 && <KapaliBolum b="Onaya Gönderilmiş İşlemlerim" sayi={`${gonderilmisT.length} Kayıt`}>
