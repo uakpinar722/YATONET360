@@ -21,7 +21,7 @@ interface Kart { kimlik: string; dosyaNo: string; yat: string; durum: string; re
 interface OnayKart { kimlik: string; baslik: string; belge_adi: string; dosya_no: string | null }
 interface Yetkili { rol: string; sahip_ad: string; belge_durumu: string; ust_limit_eur: string | null; bitis_tarihi: string | null; odeme_yetkisi: boolean }
 interface Ana { yetkili: Yetkili | null; onaylar: (OnayKart & { ony_kod?: string })[]; dosyalar: Kart[]; talepler: Kart[] }
-interface OnayEkran { baslik: string; metin: string; dugme: string; kutular: { ad: string; zorunlu?: boolean }[]; formTuru: string | null; durum: string; epostaKodu: boolean; telefonSonu: string | null; dosyaNo: string | null; onyKod: string; dil?: string; secenekler?: { kimlik: string; ad: string }[] | null }
+interface OnayEkran { baslik: string; metin: string; dugme: string; kutular: { ad: string; zorunlu?: boolean }[]; formTuru: string | null; durum: string; epostaKodu: boolean; telefonSonu: string | null; kodKanali?: string | null; dosyaNo: string | null; onyKod: string; dil?: string; secenekler?: { kimlik: string; ad: string }[] | null }
 
 const Durum = ({ k }: { k: Kart }) => <span className={`m-durum m-${k.renk === 'kırmızı' ? 'k' : k.renk === 'sarı' ? 's' : k.renk === 'gri' ? 'g' : 'y'}`}>{k.durum}</span>;
 const MULKIYET = ['Malik', 'Finansal kiralama (leasing)', 'Kredi / ipotekli', 'Miras (elbirliği)', 'Paylı'];
@@ -318,7 +318,8 @@ export function OnayEkrani({ belirtec, gomulu, geri }: { belirtec: string; gomul
         <label htmlFor="o-fb">{t.dil === 'en' ? 'Invoice Details (name or company, tax / ID no., tax office, address)' : 'Fatura Bilgileri (ad soyad veya unvan, vergi / kimlik no, vergi dairesi, adres)'}</label><textarea id="o-fb" maxLength={500} value={faturaBilgisi} onChange={(e) => setFaturaBilgisi(e.target.value)} />{/* YG-476 */}
       </>}
       {t.kutular.map((k) => <label className="kutu" key={k.ad}><input type="checkbox" checked={Boolean(kutu[k.ad])} onChange={(e) => setKutu((o) => ({ ...o, [k.ad]: e.target.checked }))} /><span>{k.ad}</span></label>)}
-      {not && <div className="not" role="status">{not}</div>}
+      {/* S4: düğme kanaldan bağımsız "Onaylıyorum"; kodun gittiği gerçek kanal bu bilgi satırında yazılır */}
+      {not ? <div className="not" role="status">{not}</div> : t.kodKanali && <div className="not" role="status">{t.kodKanali === 'E-posta Kodu' ? 'Kod e-posta adresinize gönderilmiştir.' : `Kod ••${t.telefonSonu ?? ''} ile biten telefonunuza gönderilmiştir.`}</div>}
       {hata && <div className="hata" role="alert">{hata}</div>}
       <button type="button" className="btn2 birincil" onClick={() => void kodIste('SMS')}>SMS Kodu Gönder</button>
       {t.epostaKodu && <button type="button" className="lnk" onClick={() => void kodIste('E-posta')}>Kodu E-postayla Gönder</button>}

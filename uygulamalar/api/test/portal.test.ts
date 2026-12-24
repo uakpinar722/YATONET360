@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
 import { denemeHesaplari, kurVeritabani } from '../araclar/kurulum.js';
@@ -238,6 +239,16 @@ describe('onay ekranı (YG-466, YG-476, YG-1433)', () => {
     const y = await dosyaAc(); const bb = await beyanLinki(y.kimlik);
     expect((await ist('POST', `/api/onay/${bb}/kod`, undefined, { kanal: 'E-posta' })).statusCode).toBe(403);
     expect(sms).toBeDefined();
+  });
+  it('onay düğmesi kanaldan bağımsız "Onaylıyorum"; gerçek kanal bilgi satırında (S4)', async () => {
+    const tsv = readFileSync('../../veri/sablon/onay_ekran_metinleri.tsv', 'utf8').split(/\r?\n/).map((l) => l.split('\t'));
+    for (const k of ['ONY-23', 'ONY-24', 'ONY-25', 'ONY-26', 'ONY-27', 'ONY-30']) expect(tsv.find((r) => r[0] === k)?.slice(7, 9), k).toEqual(['Onaylıyorum', 'I approve']);
+    expect(tsv.filter((r) => /SMS|e-posta|E-mail/i.test(`${r[7]} ${r[8]}`)).map((r) => r[0])).toEqual([]);
+    expect((await sup.query(`SELECT DISTINCT dugme FROM sablon_metni WHERE kod IN ('ONY-23','ONY-24','ONY-25','ONY-26','ONY-27','ONY-30') AND dil = 'tr'`)).rows.map((r) => r.dugme)).toEqual(['Onaylıyorum']);
+    const d = await dosyaAc({ sahipTel: '+441234567891' }); const b = await beyanLinki(d.kimlik);
+    expect((await ist('GET', `/api/onay/${b}`)).json().kodKanali).toBeNull();
+    expect((await ist('POST', `/api/onay/${b}/kod`, undefined, { kanal: 'E-posta' })).json().kanal).toBe('E-posta');
+    const e = (await ist('GET', `/api/onay/${b}`)).json(); expect(e.kodKanali).toBe('E-posta Kodu'); expect(e.dugme).not.toMatch(/SMS/);
   });
   it('İngilizce dosyada ekran ve mesaj İngilizce', async () => {
     const d = await dosyaAc({ dil: 'İngilizce' });

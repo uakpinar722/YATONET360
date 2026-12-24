@@ -100,6 +100,8 @@ export function onayYollari(s: FastifyInstance, b: Baglam) {
     // YG-479, K-168: SMS iki kez ulaşmazsa veya yurt dışı numarada e-posta kodu seçilebilir.
     epostaKodu: Boolean(t.eposta) && (t.sms_gonderim_sayisi >= 2 || Boolean(t.sms_hata_zamani) || !t.telefon || !String(t.telefon).startsWith('+90')),
     telefonSonu: t.telefon ? String(t.telefon).slice(-2) : null,
+    // S4: onay düğmesi kanaldan bağımsızdır ("Onaylıyorum"); geçerli kodun gerçek kanalı düğmenin üstündeki bilgi satırında yazılır.
+    kodKanali: t.kod_ozeti && t.kod_son && new Date(t.kod_son) > new Date() ? (t.kod_kanali ?? null) : null,
   });
   // DNT-165: alıcı tarafın dosya ilişkisi bitirildiyse (eski sahip, değişen yetkili malik) bekleyen onay artık verilemez.
   const gecerli = (t: Record<string, any>) => t.durum === 'Bekliyor' && new Date(t.son_gecerlilik) > new Date() && !t.vefat_isareti && t.alici_aktif !== false;
