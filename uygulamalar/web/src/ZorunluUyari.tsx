@@ -19,7 +19,8 @@ export function ZorunluUyari() {
   const [m, setM] = useState<string | null>(null);
   useEffect(() => {
     const f = (ev: MouseEvent) => {
-      const d = [...document.querySelectorAll<HTMLButtonElement>('button:disabled')].find((b) => { const r = b.getBoundingClientRect(); return r.width > 0 && ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom; });
+      // UYR-1 (CEO 24.12.2026): yalnız imlecin gerçekten üstünde olduğu kapalı düğme alınır; kaydırma kutusunda gizli kalan başka bir düğme yanlış uyarı vermez.
+      const d = document.elementsFromPoint(ev.clientX, ev.clientY).map((e) => e.closest('button')).find((b): b is HTMLButtonElement => Boolean(b && b.disabled));
       if (!d) return;
       // Düğmenin kutusu: zorunlu alan içeren en yakın üst öğe (en fazla 6 kat).
       let k: Element | null = d.parentElement; let n = 0;
