@@ -25,8 +25,6 @@ const DENEME_KODU = 'DNT21-DENEME-KODU';
 const BILINEN_SAPMALAR: string[] = [
   // Program: rol kuyruğuna (sahip rol) açılan kart, o rolün önizleme hesabının Bugün ekranında da görünür (kartlarim rol eşleşmesi önizlemeyi ayıklamaz). Kılavuz: önizleme hesabına hiçbir iş düşmez.
   '#0 A: önizleme hesabının Bugün ekranında kart var (rol-paydas-yonetimi-uzmani@deneme.yatonet.local: Ana Veri Güncelleme · <dosya> · Liste Dışı Sigorta Şirketi)',
-  // Program: her yeni yat Geçici Yat Kaydı açılır; geçici kaydı kaldıran işlem yok (alan sözlüğü: "kimlik tamamlanınca kaldırılır"). Kılavuz bu engeli bilmez.
-  '#33 teklif onaya gönderilemiyor: "Teklif için önce Geçici yat kaydını doğrulamanızı rica ederiz." (portaldan açılan yat geçici kayıttır; geçici kaydı kaldıran bir işlem programda yok)',
   // Kılavuzda adım yok: Onay aşaması kapısı zorunlu belge ister (YG-1439, V-1147).
   '#36 Onay aşamasına geçilemiyor: Teklif onayına geçmek için eksik belge: Ruhsat / Tonilato veya Tescil Belgesi. (kılavuzda belge yükleme adımı yok)',
   // Program R01 §9 kuralını (makamda hazırlayandan başka kimse yoksa üst makam) uygular; kılavuzun adım 14 ve 42 açıklaması kademenin atlandığını yazar.
@@ -203,6 +201,7 @@ describe('Sigortalı hasar dosyası kılavuzu (DNT-21): ihbardan arşive, R01 de
     const mm = (await o.sup.query(`SELECT kimlik FROM yat_marka_model ORDER BY kimlik LIMIT 1`)).rows[0]?.kimlik as string | undefined;
     ok(await o.ist('POST', `/api/dosya/${S.dosya}/yat-bilgisi`, g, mm ? { markaModelId: mm } : { markaDiger: 'Deneme Marka', modelDiger: 'Deneme Model' }), '#7 marka');
     ok(await o.ist('POST', `/api/dosya/${S.dosya}/yat-bilgisi`, g, { boy: 14.5, govde: 'Fiber', tahrik: 'Çift dizel, şaft', kaynak: 'Ruhsat', genislik: 4.2, derinlik: 1.1 }), '#7 yat bilgisi');
+    beklenen(7, (await o.sup.query(`SELECT gecici_kayit FROM yat WHERE kimlik = (SELECT yat_ref FROM dosya WHERE kimlik = $1)`, [S.dosya])).rows[0].gecici_kayit === false, 'mükerrerlik kontrolü ve yat kimliği tamamlandığı hâlde Geçici Yat Kaydı kalkmadı (DNT-22a)');
     await kartDusmeli(7, 'Teknik Ekip Ataması', S.dosya, ['tod'], 'Teknik Uzman ve Teknik Müdür Ata');
     // 8. GMY kendini Dosya Sorumlusu atayamaz; kart üst makama (TOD) açılır; TOD Dosya Sorumlusu ve Operasyon Müdürü olarak GMY'yi atar.
     const r8 = await o.ata(S.dosya!, 'gmy', 'Dosya Sorumlusu', 'gmy');
@@ -339,13 +338,8 @@ describe('Sigortalı hasar dosyası kılavuzu (DNT-21): ihbardan arşive, R01 de
     beklenen(31, kl.every((k) => !k.bant_disi), 'kartela maliyetindeki firma fiyatı bant dışı işaretlendi');
     // 32. Taslak gözden geçirilir (masraf kalemi ve hariç hususlar isteğe bağlı; bu denemede eklenmez).
     // 33. HUD onaya gönderir → İç Onayda; kart TİD'e düşer (toplam 5.000,00 EUR'nun altında, son makam Ticari İşler Direktörü).
-    let r33 = await o.ist('POST', `/api/teklif/${S.teklif}/onaya-gonder`, h);
-    if (r33.statusCode === 409 && r33.body.includes('Geçici yat kaydını')) {
-      // Kılavuzda yeri olmayan engel: portaldan açılan yat "Geçici Yat Kaydı"dır ve kaydı doğrulayan bir uç/düğme yoktur. Sapma yazılır; senaryo sürsün diye kayıt doğrudan düzeltilir.
-      sapma(33, 'teklif onaya gönderilemiyor: "Teklif için önce Geçici yat kaydını doğrulamanızı rica ederiz." (portaldan açılan yat geçici kayıttır; geçici kaydı kaldıran bir işlem programda yok)');
-      await o.sup.query(`UPDATE yat SET gecici_kayit = false WHERE kimlik = (SELECT yat_ref FROM dosya WHERE kimlik = $1)`, [S.dosya]);
-      r33 = await o.ist('POST', `/api/teklif/${S.teklif}/onaya-gonder`, h);
-    }
+    // DNT-22a: portaldan açılan yat geçici kayıttır; mükerrerlik kontrolü (adım 3) ve kimlik bilgisi (adım 7) tamamlanınca geçici kayıt kalkmıştır.
+    const r33 = await o.ist('POST', `/api/teklif/${S.teklif}/onaya-gonder`, h);
     if (!beklenen(33, r33.statusCode === 200, `teklif onaya gönderilemedi (${r33.statusCode} ${r33.body.slice(0, 200)})`)) throw new Error('onaya gönder');
     beklenen(33, r33.json().sonMakam === 'Ticari İşler Direktörü', `teklifin son makamı ${r33.json().sonMakam} (kılavuz: Ticari İşler Direktörü)`);
     beklenen(33, (await teklifDurumu()).statu === 'İç Onayda', `teklif ${(await teklifDurumu()).statu} (kılavuz: İç Onayda)`);

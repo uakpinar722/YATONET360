@@ -138,6 +138,43 @@ describe('marka-model (YG-1527, YG-1529)', () => {
   });
 });
 
+describe('geçici yat kaydı (DNT-22a; YG-023, YG-214, YG-2229)', () => {
+  const acilan: string[] = []; // bu bölümün ekip atamaları sonda biter; sonraki bölümlerin kapasite sınırı etkilenmez
+  afterAll(async () => { await sup.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE dosya_ref = ANY($1::uuid[]) AND bitis_zamani IS NULL`, [acilan]); });
+  const yat = async (talep: string) => (await sup.query(`SELECT y.kimlik, y.gecici_kayit, y.diger_onay_durumu FROM yat y JOIN talep t ON t.yat_ref = y.kimlik WHERE t.kimlik = $1`, [talep])).rows[0] as { kimlik: string; gecici_kayit: boolean; diger_onay_durumu: string | null };
+  const izi = async (yatId: string) => (await sup.query(`SELECT degisen -> 'gecici_kayit' d FROM kayit_degisikligi WHERE tablo = 'yat' AND nesne = $1 AND degisen ? 'gecici_kayit'`, [yatId])).rows.map((r) => r.d);
+  it('mükerrerlik kontrolü yapıldıktan sonra kimlik Yat Bilgisini Kaydet ile tamamlanınca kalkar; "Diğer" modelin onay beklemesi yat kaydını geçici tutmaz', async () => {
+    const d = await dosyaAc(); acilan.push(d.kimlik); await ekipKur(d.kimlik); // "Diğer" ile yazılmış marka ve model (Teknik Müdür onayı bekliyor), boy, gövde var; tahrik yok
+    let y = await yat(d.talep.kimlik);
+    expect([y.gecici_kayit, y.diger_onay_durumu]).toEqual([true, 'Bekliyor']); // mükerrerlik kontrolü yapıldı ama kimlik eksik (tahrik)
+    expect((await ist('POST', `/api/dosya/${d.kimlik}/yat-bilgisi`, await gir('ds'), { tahrik: 'Tek dizel, şaft' })).statusCode).toBe(200);
+    y = await yat(d.talep.kimlik);
+    expect([y.gecici_kayit, y.diger_onay_durumu]).toEqual([false, 'Bekliyor']); // model listesi onayı ayrı konu; yat kaydı kalıcı oldu
+    expect(await izi(y.kimlik)).toEqual([{ eski: true, yeni: false }]); // kayıt izi tetikleyicisi (yat_iz)
+  });
+  it('kimlik önceden tamamsa mükerrerlik kararıyla kalkar; karar verilmeden ve mevcut dosyaya bağlanan ihbarda geçici kalır', async () => {
+    const mm = (await sup.query(`SELECT kimlik FROM yat_marka_model WHERE boy_m IS NOT NULL AND govde_malzemesi IS NOT NULL AND govde_malzemesi <> 'Bilinmiyor' AND tahrik_turu IS NOT NULL LIMIT 1`)).rows[0].kimlik as string;
+    const c = await gir('ds');
+    const t = await ihbar({ yat: { adi: `Katalog Tam ${Math.random()}`, markaModelId: mm, bayrak: 'Türk', kullanim: 'Özel', klas: 'Hayır' } });
+    expect((await yat(t.kimlik)).gecici_kayit).toBe(true); // kimlik tam, mükerrerlik kontrolü yapılmadı (YG-023)
+    expect((await ist('POST', `/api/ihbar/${t.kimlik}/mukerrerlik`, c, { sonuc: 'Mükerrer değil' })).statusCode).toBe(200);
+    expect((await yat(t.kimlik)).gecici_kayit).toBe(false);
+    // Mevcut dosyaya bağlanan ihbarın yat kaydı ana kayıt değildir; geçici kalır.
+    const d = await dosyaAc();
+    const t2 = await ihbar({ yat: { adi: `Katalog Bağlı ${Math.random()}`, markaModelId: mm, bayrak: 'Türk', kullanim: 'Özel', klas: 'Hayır' } });
+    expect((await ist('POST', `/api/ihbar/${t2.kimlik}/mukerrerlik`, c, { sonuc: 'Mevcut dosyaya bağlandı', dosya: d.kimlik })).statusCode).toBe(200);
+    expect((await yat(t2.kimlik)).gecici_kayit).toBe(true);
+  });
+  it('"Bilinmiyor" marka-model kimliği eksik saymaz; gövde malzemesi bilinmiyorsa geçici kalır, Yat Bilgisini Kaydet ile tamamlanınca kalkar', async () => {
+    const d = await dosyaAc({ yat: { adi: `Bilinmeyen ${Math.random()}`, markaDiger: 'Bilinmiyor', modelDiger: 'Bilinmiyor', boy: 11, govde: 'Bilinmiyor', bayrak: 'Türk', kullanim: 'Özel', klas: 'Hayır' } });
+    acilan.push(d.kimlik); expect((await ata(d.kimlik, 'ds', 'Dosya Sorumlusu', 'opm')).statusCode).toBe(200); const c = await gir('ds');
+    expect((await ist('POST', `/api/dosya/${d.kimlik}/yat-bilgisi`, c, { tahrik: 'Dıştan takma' })).statusCode).toBe(200);
+    expect((await yat(d.talep.kimlik)).gecici_kayit).toBe(true); // gövde malzemesi bilinmiyor
+    expect((await ist('POST', `/api/dosya/${d.kimlik}/yat-bilgisi`, c, { govde: 'Fiber', kaynak: 'Ruhsat' })).statusCode).toBe(200);
+    expect((await yat(d.talep.kimlik)).gecici_kayit).toBe(false);
+  });
+});
+
 describe('ihbar kaydı (YG-006, YG-020, YG-033)', () => {
   it('T-YG002: ilk durum Eksik / İncelemede / Yeni / Acil ve eksik bilgi listesi', async () => {
     const ilk = async (e: object) => (await sup.query(`SELECT ilk_siniflandirma, eksik_bilgiler FROM talep WHERE kimlik = $1`, [(await ihbar(e)).kimlik])).rows[0];

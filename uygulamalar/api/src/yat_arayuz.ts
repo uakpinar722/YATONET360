@@ -38,3 +38,20 @@ export function yatGuncelleTamBoyM(db: YazDb, p: unknown[]): Promise<QueryResult
 export function yatGuncelleLehtarMuvafakatiRef(db: YazDb, p: unknown[]): Promise<QueryResult> { return db.query(`UPDATE yat SET lehtar_muvafakati_ref = $2, guncelleme_zamani = now() WHERE kimlik = (SELECT yat_ref FROM dosya WHERE kimlik = $1)`, p); }
 /** portal modülünün işlemi; SQL sabittir (YG-1143). */
 export function yatGuncelleYatSahibiRef(db: YazDb, p: unknown[]): Promise<QueryResult> { return db.query(`UPDATE yat SET yat_sahibi_ref = $1 WHERE kimlik = (SELECT yat_ref FROM talep WHERE kimlik = $2)`, p); }
+/**
+ * DNT-22a (YG-023, alan sözlüğü yat.gecici_kayit "kimlik tamamlanınca kaldırılır"): geçici yat kaydı iki koşul birlikte sağlanınca kalkar;
+ * çağıran olay (mükerrerlik kararı, Yat Bilgisini Kaydet, Marka ve Modeli Kaydet, yat kaydı düzeltme) hangisi sonra gelirse onda kalkar.
+ * 1. Yatın ihbarında mükerrerlik kontrolü yapılmıştır ve ihbar bu yat kaydıyla sürer (Mükerrer değil veya gerekçeli ayrı olay; mevcut dosyaya
+ *    bağlanan ihbarın yat kaydı ana kayıt olmadığından geçici kalır).
+ * 2. Kimlik alanları tamdır: ad, marka/model (listedeki model ya da "Diğer" / "Bilinmiyor" ile yazılmış marka ve model; YG-2229), boy, gövde malzemesi, tahrik.
+ * "Diğer" ile yazılan modelin Teknik Müdür onayını beklemesi (diger_onay_durumu) marka–model listesinin konusudur; yat kaydını geçici tutmaz.
+ * Değişiklik yat tablosunun kayıt izi tetikleyicisiyle (kayit_iz) kayıt izine yazılır. Kaldırıldıysa true döner.
+ */
+export async function yatGeciciKaydiKaldir(db: YazDb, yat: string | null | undefined): Promise<boolean> {
+  if (!yat) return false;
+  return Boolean((await db.query(`UPDATE yat y SET gecici_kayit = false, guncelleme_zamani = now() WHERE y.kimlik = $1 AND y.gecici_kayit
+    AND nullif(trim(y.yat_adi), '') IS NOT NULL
+    AND (y.marka_model_ref IS NOT NULL OR (nullif(trim(y.marka_diger), '') IS NOT NULL AND nullif(trim(y.model_diger), '') IS NOT NULL))
+    AND y.tam_boy_m IS NOT NULL AND nullif(trim(y.govde_malzemesi), '') IS NOT NULL AND y.govde_malzemesi <> 'Bilinmiyor' AND nullif(trim(y.tahrik_turu), '') IS NOT NULL
+    AND EXISTS (SELECT 1 FROM talep t WHERE t.yat_ref = y.kimlik AND t.mukerrerlik_sonucu IN ('Mükerrer değil', 'Ayrı olay (gerekçeli)'))`, [yat])).rowCount);
+}

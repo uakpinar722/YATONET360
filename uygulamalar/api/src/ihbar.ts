@@ -9,7 +9,7 @@ import { epostaKapanisi, metinGetir, type Dil } from './metin.js';
 import { sureBaslat, sureBitir, talepNumarasi } from './sure.js';
 import { UUID, tarafNo, yatBulVeyaAc, type YatGirdisi } from './yat.js';
 import { izinGerekli } from './yetki.js';
-import { tarafOlustur, esit, yatKayitGuncelle } from './yat_arayuz.js';
+import { tarafOlustur, esit, yatKayitGuncelle, yatGeciciKaydiKaldir } from './yat_arayuz.js';
 
 type Db = Pool | PoolClient;
 export const ONCELIK_SIRA = ['Planlı', 'Normal', 'Yüksek', 'Kritik'];
@@ -371,6 +371,8 @@ export function ihbarYollari(s: FastifyInstance, b: Baglam) {
         if ((h.ana_kimlik ? h.ana_statu : h.statu) === 'Kapalı') return dur(409, 'Kapalı dosyaya bağlanamaz; yeni dosya açınız veya ayrı olay seçiniz.');
       }
       await c.query(`UPDATE talep SET mukerrerlik_sonucu = $2, mukerrer_dosya_ref = $3, ayrim_gerekcesi = $4, statu = CASE WHEN $3::uuid IS NOT NULL THEN 'Birleştirildi' ELSE statu END, guncelleme_zamani = now() WHERE kimlik = $1`, [id, g.sonuc, hedef?.kimlik ?? null, g.gerekce?.trim() || null]);
+      // DNT-22a (YG-023): mükerrerlik kontrolüyle ilk kayıt tamamlanır; yat kimliği de tamamsa geçici yat kaydı burada, değilse kimlik tamamlanınca kalkar.
+      if (!hedef) await yatGeciciKaydiKaldir(c, t.yat_ref);
       if (hedef) {
         await sureBitir(c, { tur: 'İlk Yanıt', talep: id });
         await kartlariKapat(c, { nesne: id, durum: ['Bekliyor'] });

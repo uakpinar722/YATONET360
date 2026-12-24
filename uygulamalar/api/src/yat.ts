@@ -9,6 +9,7 @@ import { izinGerekli, kullaniciIzinleri } from './yetki.js';
 import { yatMarkaModelEkleYat } from './marka_arayuz.js';
 import { aramaKelimesi, tarafSecenekleri } from './taraf_secim.js';
 import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
+import { yatGeciciKaydiKaldir } from './yat_arayuz.js';
 
 type Db = Pool | PoolClient;
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -195,6 +196,7 @@ export function yatYollari(s: FastifyInstance, b: Baglam) {
     if (kaynak && ad.includes('tam_boy_m')) { degerler.push(kaynak); kume.push(`boy_kaynagi = $${degerler.length + 1}`); }
     if (kaynak && ad.includes('govde_malzemesi')) { degerler.push(kaynak); kume.push(`govde_kaynagi = $${degerler.length + 1}`); }
     await b.db.query(`UPDATE yat SET ${kume.join(', ')}, guncelleme_zamani = now() WHERE kimlik = $1`, [id, ...degerler]);
+    await yatGeciciKaydiKaldir(b.db, id); // DNT-22a: düzeltme kimliği tamamlarsa (mükerrerlik kontrolü yapılmışsa) geçici yat kaydı kalkar
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Yat Kaydı Düzeltildi', nesneTuru: 'Yat', nesneKimligi: id, eski, yeni: alanlar, gerekce: gerekce.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     if (!(await (await import('./dosya.js')).yatEksikleri(b.db, id)).length) await kartKapat(b.db, 'Eksik Yat Bilgisi', id); // YG-1245
     // YG-096: bayrak, kullanım ve klas bilgisi tamamlanınca görev kapanır.

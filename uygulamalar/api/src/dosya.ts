@@ -21,7 +21,7 @@ import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 /** DNT-43: YYYY-AA-GG biçiminde ve takvimde var olan tarih (Date.parse 2026-02-31'i kabul eder; veri tabanı reddeder ve genel biçim uyarısı döner, bu denetim alana özgü ileti verir). */
 export const takvimTarihi = (t: unknown): t is string => typeof t === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t) && !Number.isNaN(Date.parse(`${t}T00:00:00Z`)) && new Date(`${t}T00:00:00Z`).toISOString().slice(0, 10) === t;
-import { tarafGuncelle, yatKayitGuncelle, yatGuncelleTamBoyM } from './yat_arayuz.js';
+import { tarafGuncelle, yatKayitGuncelle, yatGuncelleTamBoyM, yatGeciciKaydiKaldir } from './yat_arayuz.js';
 import { SIMDI, esit, koru, talepKayitGuncelle } from './ihbar_arayuz.js';
 
 type Db = Pool | PoolClient;
@@ -832,11 +832,13 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     const d = await dosyaGetir(id, o.kullanici);
     if (!d) return yok(y);
     if (await surumCakismasi(b.db, y, 'yat', d.yat_ref, g.surum)) return y; // YG-1382
+    // DNT-22a (YG-023): Yat Bilgisini Kaydet ve Marka ve Modeli Kaydet kimliği tamamlayabilir; mükerrerlik kontrolü de yapılmışsa geçici yat kaydı kalkar.
+    const bitir = async () => { await yatGeciciKaydiKaldir(b.db, d.yat_ref); return { tamam: true }; };
     // YG-1707: kalıp genişliği ve derinliği GMO tarifeli kalemler için.
     if (g.genislik !== undefined || g.derinlik !== undefined) {
       if ((g.genislik !== undefined && !(g.genislik > 0)) || (g.derinlik !== undefined && !(g.derinlik > 0))) return y.code(400).send({ hata: 'Genişlik veya derinlik geçersiz.' });
       await yatKayitGuncelle(b.db, { kimlik: esit(d.yat_ref) }, { genislik_m: koru(g.genislik ?? null), derinlik_m: koru(g.derinlik ?? null) });
-      if (g.boy === undefined && !g.govde && !g.tahrik && !g.teyit) return { tamam: true };
+      if (g.boy === undefined && !g.govde && !g.tahrik && !g.teyit) return bitir();
     }
     // CEO 17.12.2026: portaldan gelen yatta marka boş kalıyordu ve Teklif kapısı markayı istiyordu; marka ve model dosya ekranından da girilir.
     // Listede olmayan marka-model "Diğer" ile yazılır ve açılıştaki gibi Marka Model Onayı kartı açılır (YG-093, YG-1528).
@@ -854,7 +856,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
         }
       }
       await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Yat Marka ve Modeli Girildi', nesneTuru: 'Yat', nesneKimligi: d.yat_ref, yeni: { markaModelId: g.markaModelId ?? null, markaDiger: g.markaDiger ?? null, modelDiger: g.modelDiger ?? null }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
-      if (g.boy === undefined && !g.govde && !g.tahrik && !g.teyit) return { tamam: true };
+      if (g.boy === undefined && !g.govde && !g.tahrik && !g.teyit) return bitir();
     }
     const eski = (await b.db.query(`SELECT tam_boy_m, govde_malzemesi, tahrik_turu, katalog_teyit FROM yat WHERE kimlik = $1`, [d.yat_ref])).rows[0];
     const kaynak = ['Ruhsat', 'Telefon (kaptan / yat sahibi)', 'Teknik Uzman keşfi'].includes(g.kaynak ?? '') ? g.kaynak! : null;
@@ -869,7 +871,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
       await kartKapat(b.db, 'Eksik Bilgi', id);
       if (!(await b.db.query(`SELECT 1 FROM is_karti WHERE tur = 'Teknik Ekip Ataması' AND nesne_kimligi = $1`, [id])).rowCount) await kartAc(b.db, { tur: 'Teknik Ekip Ataması', baslik: `${d.dosya_no} · Teknik Uzman ve Teknik Müdür Ata`, ozet: d.kisa_teknik_tanim.slice(0, 200), sahipRol: await rolId(b.db, 'Teknik Müdür'), kategori: 'islem', nesneTuru: 'Dosya', nesneKimligi: id });
     }
-    return { tamam: true };
+    return bitir();
   });
 
   // MT-3 (CEO 14.12.2026): "Belirlenmedi" müşteri türünü dosyanın Dosya Sorumlusu (veya Operasyon Müdürü) üç türden birine çevirir; nitelik ve ödeme sorumlusu türe göre yazılır.
