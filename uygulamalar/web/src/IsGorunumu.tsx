@@ -111,7 +111,8 @@ export function DosyaHaritasi({ ic = true }: { ic?: boolean } = {}) {
           <span className="bk-oncelik">{ONCELIK_SIRA.map((p) => <span key={p} className={`bk-on${x.oncelik[p] ? '' : ' sifir'}`}><i className="hk-daire" style={{ background: RENK[p] }} /><span>{p}</span><b>{(x.oncelik[p] ?? 0).toLocaleString('tr-TR')}</b></span>)}</span></button>)}</div></>}
       {ky && <div className="hrt-disarida" role="note"><div className="hd-ust"><b>Haritada Gösterilemeyen Dosyalar</b><span className="bk-sayilar"><span><b>{ky.devamEden.toLocaleString('tr-TR')}</b> Devam Eden</span><span><b>{ky.beklemede.toLocaleString('tr-TR')}</b> Beklemede</span></span>
         <span className="bk-oncelik">{ONCELIK_SIRA.filter((p) => ky.oncelik[p]).map((p) => <span key={p} className="bk-on" style={{ borderColor: RENK[p], color: RENK[p] }}>{p} {ky.oncelik[p]!.toLocaleString('tr-TR')}</span>)}</span></div>
-        <div className="hd-metin">Bu dosyaların bulunduğu yer (ör. Marmaris, Bodrum) ana verideki bir marina, liman veya çekek yeriyle eşleşmiyor ya da o noktanın koordinatı girilmemiş; bu yüzden haritaya yerleştirilemiyor. Bağlama noktalarının enlem ve boylamı ana veriye girildiğinde dosyalar haritada kendiliğinden görünür.</div></div>}
+        <div className="hd-metin">Bu dosyaların yeri (ör. Marmaris, Bodrum) ana verideki bir marina, liman veya çekek yeriyle eşleşmiyor ya da o noktanın koordinatı girilmemiş.</div>
+        <div className="hd-adim"><span className="hd-et">Ne Yapılmalı</span> Bağlama noktasının enlem ve boylamı ana veriye girildiğinde dosyalar haritada kendiliğinden görünür.</div></div>}
     </>; })()}
   </details>;
 }
