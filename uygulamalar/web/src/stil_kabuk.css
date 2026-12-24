@@ -1900,3 +1900,11 @@ table td { text-align: left; }
 .kp-grafik .cb-satir { grid-template-columns: minmax(9rem, 11rem) minmax(120px, 1fr) minmax(3rem, max-content); font-size: 14px; }
 .kp-grafik .cb-iz { height: 16px; }
 @media (max-width: 640px) { .kp-grafik { grid-template-columns: 1fr; justify-items: center; } .kp-grafik .cubuklar { width: 100%; } }
+/* KPS-2 (CEO 24.12.2026): Çözüm Ortakları tablosunda sütunlar dengeli; sayılar ortalı, doluluk çubuğu ve yüzdesi bitişik. */
+table.kp-firma { table-layout: fixed; width: 100%; }
+table.kp-firma th:nth-child(1) { width: 22%; } table.kp-firma th:nth-child(2) { width: 13%; } table.kp-firma th:nth-child(3) { width: 21%; }
+table.kp-firma th:nth-child(4) { width: 9%; } table.kp-firma th:nth-child(5) { width: 10%; } table.kp-firma th:nth-child(6) { width: 25%; }
+table.kp-firma th:nth-child(2), table.kp-firma th:nth-child(4), table.kp-firma th:nth-child(5), table.kp-firma td:nth-child(2), table.kp-firma td:nth-child(4), table.kp-firma td:nth-child(5) { text-align: center; }
+table.kp-firma .kp-doluluk { display: grid; grid-template-columns: minmax(0, 1fr) 3.2em; align-items: center; gap: 8px; width: 100%; }
+table.kp-firma .kp-doluluk b { text-align: right; }
+table.kp-firma td .ye-rozetler { display: flex; flex-wrap: wrap; gap: 4px; }
