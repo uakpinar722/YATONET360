@@ -5,19 +5,19 @@ import { istek } from './api';
 import { BelgeSec } from './Kalite';
 
 interface Madde { madde: string; kritik: boolean; sonuc: string | null; aciklama: string | null; kanit_tanimi: string | null; kanit_belge_ref: string | null }
-interface Kayit { kimlik: string; kayitNo: string; kod: string; ad: string | null; statu: string; eksikler: string | null; hazirlayanBenim: boolean; maddeler: Madde[] }
+interface Kayit { kimlik: string; kayitNo: string; kod: string; ad: string | null; statu: string; eksikler: string | null; hazirlayanBenim: boolean; maddeler: Madde[]; iptalGerekcesi?: string | null; iptalEdebilir?: boolean }
 
 /** YG-685: kontrol listesi Evet / Hayır / Uygulanmaz; renkli durum tablosu PDF. */
 export function KontrolListeleri({ dosya, kayitlar, yap }: { dosya: string; kayitlar: { kimlik: string; kayit_no: string; kontrol_listesi: string; statu: string }[]; yap: (f: () => Promise<any>, tamam?: string) => Promise<void> }) {
   const [kodlar, setKodlar] = useState<{ kod: string; ad: string | null }[]>([]); const [kod, setKod] = useState('');
-  const [acik, setAcik] = useState<Kayit | null>(null); const [ac, setAc] = useState<Record<string, string>>({}); const [kn, setKn] = useState<Record<string, string>>({}); const [eksik, setEksik] = useState('');
+  const [acik, setAcik] = useState<Kayit | null>(null); const [ac, setAc] = useState<Record<string, string>>({}); const [kn, setKn] = useState<Record<string, string>>({}); const [eksik, setEksik] = useState(''); const [iptal, setIptal] = useState('');
   useEffect(() => { void istek<typeof kodlar>('/kontrol-listesi-kodlari').then(setKodlar).catch(() => setKodlar([])); }, []);
   const getir = (id: string) => void istek<Kayit>(`/kontrol-listesi/${id}`).then(setAcik).catch(() => setAcik(null));
   const yanit = (m: Madde, sonuc: string) => void yap(() => istek(`/kontrol-listesi/${acik!.kimlik}/madde`, { madde: m.madde, sonuc, aciklama: ac[m.madde] || undefined, kanit: kn[m.madde] || undefined })).then(() => getir(acik!.kimlik));
   const renk = (s: string | null) => (s === 'Evet' ? 'rozet' : s === 'Hayır' ? 'rozet kirmizi' : 'rozet gri');
   return <div className="tam">
     {kayitlar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Kayıt No</th><th className="sut-dar">Statü</th><th className="sut-dar" /></tr></thead>
-    <tbody>{kayitlar.map((x) => <tr key={x.kimlik}><td data-ad="Kayıt No"><b>{x.kayit_no}</b> {/^[A-Z]{2}-[A-Z]{3}-\d{3}$/.test(x.kontrol_listesi) && <PdfBag kod={x.kontrol_listesi} id={x.kimlik} />}</td><td data-ad="Statü" className="sut-dar"><em className={`rozet ${x.statu === 'Taslak' ? 'sari' : 'lac'}`}>{x.statu}</em></td><td className="sut-dar"><div className="dugmeler"><button className="btn2 kucuk birincil" onClick={() => getir(x.kimlik)}>Aç</button><a className="btn2 kucuk" href={`/api/kontrol-listesi/${x.kimlik}/pdf`} target="_blank" rel="noreferrer">Durum Tablosu</a></div></td></tr>)}</tbody></STablo></div>}
+    <tbody>{kayitlar.map((x) => <tr key={x.kimlik}><td data-ad="Kayıt No"><b>{x.kayit_no}</b> {/^[A-Z]{2}-[A-Z]{3}-\d{3}$/.test(x.kontrol_listesi) && <PdfBag kod={x.kontrol_listesi} id={x.kimlik} />}</td><td data-ad="Statü" className="sut-dar"><em className={`rozet ${x.statu === 'Taslak' ? 'sari' : x.statu === 'İptal' ? 'gri' : 'lac'}`}>{x.statu}</em></td><td className="sut-dar"><div className="dugmeler"><button className="btn2 kucuk birincil" onClick={() => getir(x.kimlik)}>Aç</button><a className="btn2 kucuk" href={`/api/kontrol-listesi/${x.kimlik}/pdf`} target="_blank" rel="noreferrer">Durum Tablosu</a></div></td></tr>)}</tbody></STablo></div>}
     <label htmlFor={`kl-k-${dosya}`}>Kontrol Listesi</label><select required id={`kl-k-${dosya}`} value={kod} onChange={(e) => setKod(e.target.value)}><option value="">Seçiniz</option>{kodlar.map((x) => <option key={x.kod} value={x.kod}>{x.kod}{x.ad ? ` · ${x.ad}` : ''}</option>)}</select>
     <button className="btn2 kucuk" disabled={!kod} onClick={() => void yap(() => istek<{ kimlik: string }>(`/dosya/${dosya}/kontrol-listesi`, { kod }).then((r) => getir(r.kimlik)), 'Kontrol listesi açıldı.')}>Kontrol Listesi Aç</button>
     {acik && <div className="tam"><b>{acik.kayitNo}{acik.ad ? ` · ${acik.ad}` : ''} · {acik.statu}</b>
@@ -30,6 +30,11 @@ export function KontrolListeleri({ dosya, kayitlar, yap }: { dosya: string; kayi
       </tr>)}</tbody></STablo></div>}
       {acik.statu === 'Taslak' && !acik.hazirlayanBenim && <><label htmlFor="kl-e">Eksikler</label><input id="kl-e" value={eksik} onChange={(e) => setEksik(e.target.value)} />
         <button className="btn2 evet" onClick={() => void yap(() => istek(`/kontrol-listesi/${acik.kimlik}/tamamla`, { eksikler: eksik || undefined }), 'Kontrol listesi onaylandı.').then(() => getir(acik.kimlik))}>Kontrol Listesini Onayla</button></>}
+      {acik.statu === 'İptal' && acik.iptalGerekcesi && <div className="not">İptal Gerekçesi: {acik.iptalGerekcesi}</div>}
+      {/* S7: yanlış açılan taslak liste gerekçeyle iptal edilir; kayıt silinmez, Teslim kapısını kilitlemez */}
+      {acik.iptalEdebilir && <div className="tam"><div className="not">Liste yanlış açıldıysa gerekçe yazarak iptal ediniz. Kayıt silinmez; iptal edilen liste teslimi bekletmez.</div>
+        <label htmlFor="kl-ig">İptal Gerekçesi</label><input id="kl-ig" maxLength={1000} value={iptal} onChange={(e) => setIptal(e.target.value)} />
+        <button className="btn2 hayir" disabled={!iptal.trim()} onClick={() => void yap(() => istek(`/kontrol-listesi/${acik.kimlik}/iptal`, { gerekce: iptal.trim() }), 'Kontrol listesi iptal edildi.').then(() => { setIptal(''); getir(acik.kimlik); })}>Listeyi İptal Et</button></div>}
     </div>}
   </div>;
 }

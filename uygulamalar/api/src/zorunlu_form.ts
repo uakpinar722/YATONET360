@@ -44,7 +44,7 @@ const BRANS_FORM: { kod: string; ad: string; branslar: string[]; sql: string }[]
     ['KL-TEK-008', ['OTOMASYON-01', 'SEYIR-01']], ['KL-TEK-009', ['MANEVRA-01', 'HIDROLIK-01']], ['KL-TEK-010', ['GUVERTE-01', 'KALDIRMA-01']],
     ['KL-TEK-011', ['AKISKAN-01', 'GAZYAKIT-01']], ['KL-TEK-012', ['IKLIMLENDIRME-01', 'SOGUTMA-01']], ['KL-TEK-013', ['YANGIN-01']], ['KL-TEK-014', ['CAMKAPI-01']],
     ['KL-TEK-015', ['DEKORASYON-01', 'MARANGOZLUK-01', 'DOSEME-01', 'MUTFAK-01', 'KONFOR-01']],
-  ] as [string, string[]][]).map(([kod, branslar]) => ({ kod, ad: 'Teknik Branş Kontrol Listesi', branslar, sql: `SELECT 1 FROM kontrol_listesi_kaydi WHERE dosya_ref = $1 AND kontrol_listesi = '${kod}' LIMIT 1` })),
+  ] as [string, string[]][]).map(([kod, branslar]) => ({ kod, ad: 'Teknik Branş Kontrol Listesi', branslar, sql: `SELECT 1 FROM kontrol_listesi_kaydi WHERE dosya_ref = $1 AND kontrol_listesi = '${kod}' AND statu <> 'İptal' LIMIT 1` })),
   { kod: 'FR-ONR-003', ad: 'Kaplama Uygulama Kaydı', branslar: ['BOYA-01', 'SUALTI-01'], sql: `SELECT 1 FROM form_kaydi WHERE dosya_ref = $1 AND form_kodu = 'FR-ONR-003' LIMIT 1` },
   { kod: 'FR-ONR-004', ad: 'Sıcak İş ve Kaynak Proses Kaydı', branslar: ['CELIK-01', 'ALUMINYUM-01', 'METAL-01'], sql: `SELECT 1 FROM form_kaydi WHERE dosya_ref = $1 AND form_kodu = 'FR-ONR-004' LIMIT 1` },
   { kod: 'FR-ONR-005', ad: 'Proses Kaydı (Kompozit Laminasyon ve Kür)', branslar: ['KOMPOZIT-01'], sql: `SELECT 1 FROM proses_kaydi WHERE dosya_ref = $1 AND proses_turu = 'Kompozit Laminasyon ve Kür' LIMIT 1` },
@@ -70,7 +70,7 @@ export async function zorunluFormlar(db: Db, dosya: string): Promise<FormDurumu[
   for (const f of KOSULLU) if ((await db.query(f.kosul, [dosya])).rowCount) l.push({ kod: f.kod, ad: f.ad, var: Boolean((await db.query(f.sql, [dosya])).rowCount) });
   for (const f of [HAKEDIS]) if ((await db.query(f.kosul, [dosya])).rowCount) l.push({ kod: f.kod, ad: f.ad, var: Boolean((await db.query(f.sql, [dosya])).rowCount) });
   const br = new Set((await db.query(`SELECT DISTINCT split_part(k.kartela_kodu, '.', 1) b FROM fiyat_teklifi_kalemi k JOIN fiyat_teklifi t ON t.kimlik = k.teklif_ref WHERE t.dosya_ref = $1 AND k.onay_durumu = 'Onaylandı' AND k.kartela_kodu IS NOT NULL`, [dosya])).rows.map((r) => r.b as string));
-  if (br.size && (await db.query(`SELECT 1 FROM kesif WHERE dosya_ref = $1 LIMIT 1`, [dosya])).rowCount) l.push({ kod: 'KL-TEK-001', ad: 'Teknik Branş Kontrol Listesi · ortak', var: Boolean((await db.query(`SELECT 1 FROM kontrol_listesi_kaydi WHERE dosya_ref = $1 AND kontrol_listesi = 'KL-TEK-001' LIMIT 1`, [dosya])).rowCount) });
+  if (br.size && (await db.query(`SELECT 1 FROM kesif WHERE dosya_ref = $1 LIMIT 1`, [dosya])).rowCount) l.push({ kod: 'KL-TEK-001', ad: 'Teknik Branş Kontrol Listesi · ortak', var: Boolean((await db.query(`SELECT 1 FROM kontrol_listesi_kaydi WHERE dosya_ref = $1 AND kontrol_listesi = 'KL-TEK-001' AND statu <> 'İptal' LIMIT 1`, [dosya])).rowCount) });
   for (const f of BRANS_FORM) if (f.branslar.some((x) => br.has(x)) && !l.some((x) => x.kod === f.kod)) l.push({ kod: f.kod, ad: f.ad, var: Boolean((await db.query(f.sql, [dosya])).rowCount) });
   // Ek II: kullanılmayan zorunlu form için gerekçeli istisna ve eşdeğer kontrol.
   const ist = new Map((await db.query(`SELECT form_kodu, gerekce, esdeger_kontrol FROM zorunlu_form_istisnasi WHERE dosya_ref = $1`, [dosya])).rows.map((r) => [r.form_kodu as string, `${r.gerekce} · Eşdeğer kontrol: ${r.esdeger_kontrol}`]));

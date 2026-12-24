@@ -505,7 +505,7 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id)) return yok(y);
     const k = (await b.db.query(`SELECT dosya_ref, statu FROM kontrol_listesi_kaydi WHERE kimlik = $1`, [id])).rows[0];
     if (!k || !(await dosyaErisimi(b.db, o.kullanici, k.dosya_ref))) return yok(y);
-    if (k.statu !== 'Taslak') return y.code(409).send({ hata: 'Kayıt tamamlanmıştır.' });
+    if (k.statu !== 'Taslak') return y.code(409).send({ hata: k.statu === 'İptal' ? 'Kontrol listesi iptal edilmiştir.' : 'Kayıt tamamlanmıştır.' });
     if (!(KL_SONUC as readonly string[]).includes(g.sonuc ?? '')) return y.code(400).send({ hata: 'Sonucu seçiniz: Evet, Hayır, Uygulanmaz.' });
     if (g.sonuc === 'Hayır' && !g.aciklama?.trim()) return y.code(400).send({ hata: 'Hayır yanıtında açıklama zorunludur.' });
     // YG-613: kanıt tanımlı maddede Uygun sonucu, dosyaya yüklenmiş kanıt belgesi olmadan kabul edilmez.
@@ -521,8 +521,9 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
   s.post('/kontrol-listesi/:id/tamamla', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const { eksikler } = (i.body ?? {}) as { eksikler?: string };
     if (!UUID.test(id)) return yok(y);
-    const k = (await b.db.query(`SELECT dosya_ref, hazirlayan_ref FROM kontrol_listesi_kaydi WHERE kimlik = $1`, [id])).rows[0];
+    const k = (await b.db.query(`SELECT dosya_ref, hazirlayan_ref, statu FROM kontrol_listesi_kaydi WHERE kimlik = $1`, [id])).rows[0];
     if (!k || !(await dosyaErisimi(b.db, o.kullanici, k.dosya_ref))) return yok(y);
+    if (k.statu === 'İptal') return y.code(409).send({ hata: 'Kontrol listesi iptal edilmiştir.' }); // S7
     if (k.hazirlayan_ref === o.kullanici) return y.code(403).send({ hata: 'Onayın hazırlayan dışında bir kişi tarafından verilmesini rica ederiz.' });
     const m = (await b.db.query(`SELECT sonuc FROM kontrol_listesi_maddesi WHERE kayit_ref = $1`, [id])).rows;
     if (m.some((x) => !x.sonuc)) return y.code(409).send({ hata: 'Tüm maddeleri yanıtlayınız.' });
@@ -531,7 +532,19 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
     if ((await b.db.query(`SELECT 1 FROM kontrol_listesi_maddesi WHERE kayit_ref = $1 AND sonuc = 'Evet' AND (kanit_tanimi IS NOT NULL OR kritik) AND kanit_belge_ref IS NULL LIMIT 1`, [id])).rowCount) return y.code(409).send({ hata: 'Kanıtı eksik Evet yanıtlı madde var.' });
     await b.db.query(`UPDATE kontrol_listesi_maddesi SET kanit_kontrol_eden_ref = $2, kanit_kontrol_zamani = now() WHERE kayit_ref = $1 AND kanit_belge_ref IS NOT NULL`, [id, o.kullanici]);
     // DNT-29: tamamlanmış liste yeniden onaylanmaz; onaylayan ezilmez.
-    if (!(await b.db.query(`UPDATE kontrol_listesi_kaydi SET statu = 'Tamamlandı', eksikler = $2, onaylayan_ref = $3, onay_zamani = now() WHERE kimlik = $1 AND statu IS DISTINCT FROM 'Tamamlandı'`, [id, eksikler?.trim() || null, o.kullanici])).rowCount) return y.code(409).send({ hata: 'Kontrol listesi onaylanmıştır.' });
+    if (!(await b.db.query(`UPDATE kontrol_listesi_kaydi SET statu = 'Tamamlandı', eksikler = $2, onaylayan_ref = $3, onay_zamani = now() WHERE kimlik = $1 AND statu = 'Taslak'`, [id, eksikler?.trim() || null, o.kullanici])).rowCount) return y.code(409).send({ hata: 'Kontrol listesi onaylanmış veya iptal edilmiştir.' }); // S7: iptal edilen liste onaylanmaz
+    return { tamam: true };
+  });
+  // S7 (kılavuz yürüyüşü): yanlış açılan taslak liste Teslim kapısını kilitliyordu. Onaylanmamış listeyi Dosya Sorumlusu veya listeyi açan kişi gerekçeyle iptal eder; kayıt silinmez, durumu İptal olur.
+  s.post('/kontrol-listesi/:id/iptal', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string }; const gerekce = String((i.body as { gerekce?: string } | undefined)?.gerekce ?? '').trim();
+    if (!UUID.test(id)) return yok(y);
+    const k = (await b.db.query(`SELECT k.dosya_ref, k.hazirlayan_ref, k.statu, k.kayit_no, d.dosya_sorumlusu_ref FROM kontrol_listesi_kaydi k JOIN dosya d ON d.kimlik = k.dosya_ref WHERE k.kimlik = $1`, [id])).rows[0];
+    if (!k || !(await dosyaErisimi(b.db, o.kullanici, k.dosya_ref))) return yok(y);
+    if (k.hazirlayan_ref !== o.kullanici && k.dosya_sorumlusu_ref !== o.kullanici) return y.code(403).send({ hata: 'Kontrol listesini Dosya Sorumlusu veya listeyi açan kişi iptal eder.' });
+    if (!gerekce) return y.code(400).send({ hata: 'İptal gerekçesini yazmanızı rica ederiz.' });
+    if (!(await b.db.query(`UPDATE kontrol_listesi_kaydi SET statu = 'İptal', iptal_gerekcesi = $2, iptal_eden_ref = $3, iptal_zamani = now() WHERE kimlik = $1 AND statu = 'Taslak'`, [id, gerekce.slice(0, 1000), o.kullanici])).rowCount) return y.code(409).send({ hata: k.statu === 'İptal' ? 'Kontrol listesi iptal edilmiştir.' : 'Onaylanmış kontrol listesi iptal edilmez.' });
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Kontrol Listesi İptal Edildi', nesneTuru: 'Kontrol Listesi', nesneKimligi: id, eski: { statu: 'Taslak' }, yeni: { statu: 'İptal', kayitNo: k.kayit_no }, gerekce, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });
 

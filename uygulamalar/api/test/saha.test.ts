@@ -296,6 +296,33 @@ describe('ölçüm, bölge, kontrol listesi (YG-131, YG-134, YG-135)', () => {
   });
 });
 
+describe('kontrol listesi iptali (S7)', () => {
+  it('taslak liste Dosya Sorumlusu veya açan kişi tarafından gerekçeyle iptal edilir; kayıt silinmez, Teslim kapısını kilitlemez; onaylı liste iptal edilmez', async () => {
+    const d = await hazir(); const tu = await o.gir('tu'); const ds = await o.gir('ds'); const ty = await o.gir('ty');
+    const k = (await o.ist('POST', `/api/dosya/${d.kimlik}/kontrol-listesi`, tu, { kod: 'KL-ISG-001' })).json();
+    const teslim = async () => { await o.sup.query(`UPDATE dosya SET asama = 'Kontrol' WHERE kimlik = $1`, [d.kimlik]); return o.ist('POST', `/api/dosya/${d.kimlik}/asama`, ds, { asama: 'Teslim', gerekce: 'Kontroller bitti' }); };
+    const r1 = await teslim(); expect(r1.statusCode).toBe(409); expect(r1.json().hata).toContain('kontrol listesinin tamamlanması');
+    expect((await o.ist('GET', `/api/kontrol-listesi/${k.kimlik}`, ty)).json().iptalEdebilir).toBe(false);
+    expect((await o.ist('POST', `/api/kontrol-listesi/${k.kimlik}/iptal`, ty, { gerekce: 'Yanlış liste' })).statusCode).toBe(403);
+    expect((await o.ist('POST', `/api/kontrol-listesi/${k.kimlik}/iptal`, tu, { gerekce: ' ' })).statusCode).toBe(400);
+    expect((await o.ist('GET', `/api/kontrol-listesi/${k.kimlik}`, tu)).json().iptalEdebilir).toBe(true);
+    expect((await o.ist('GET', `/api/kontrol-listesi/${k.kimlik}`, ds)).json().iptalEdebilir).toBe(true);
+    const r = await o.ist('POST', `/api/kontrol-listesi/${k.kimlik}/iptal`, ds, { gerekce: 'Yanlış liste açıldı' }); expect(r.statusCode, r.body).toBe(200);
+    expect((await o.sup.query(`SELECT statu, iptal_gerekcesi, iptal_eden_ref FROM kontrol_listesi_kaydi WHERE kimlik = $1`, [k.kimlik])).rows[0]).toEqual({ statu: 'İptal', iptal_gerekcesi: 'Yanlış liste açıldı', iptal_eden_ref: o.K.ds });
+    expect((await o.sup.query(`SELECT count(*)::int n FROM kontrol_listesi_maddesi WHERE kayit_ref = $1`, [k.kimlik])).rows[0].n).toBe(k.maddeler.length);
+    expect((await o.ist('POST', `/api/kontrol-listesi/${k.kimlik}/iptal`, tu, { gerekce: 'Tekrar' })).statusCode).toBe(409);
+    expect((await o.ist('POST', `/api/kontrol-listesi/${k.kimlik}/madde`, tu, { madde: k.maddeler[0], sonuc: 'Evet' })).json().hata).toContain('iptal');
+    expect((await o.ist('POST', `/api/kontrol-listesi/${k.kimlik}/tamamla`, ty, {})).statusCode).toBe(409);
+    const v = (await o.ist('GET', `/api/kontrol-listesi/${k.kimlik}`, tu)).json(); expect(v.statu).toBe('İptal'); expect(v.iptalGerekcesi).toBe('Yanlış liste açıldı'); expect(v.iptalEdebilir).toBe(false);
+    const r2 = await teslim(); expect(r2.statusCode === 200 || !String(r2.json().hata).includes('kontrol listesinin tamamlanması'), r2.body).toBe(true);
+    expect((await o.sup.query(`SELECT gerekce FROM denetim_izi WHERE eylem = 'Kontrol Listesi İptal Edildi' AND nesne_kimligi = $1`, [k.kimlik])).rows[0]?.gerekce).toBe('Yanlış liste açıldı');
+    // onaylanmış liste iptal edilmez
+    const k2 = (await o.ist('POST', `/api/dosya/${d.kimlik}/kontrol-listesi`, tu, { kod: 'KL-ISG-001' })).json();
+    await o.sup.query(`UPDATE kontrol_listesi_kaydi SET statu = 'Tamamlandı', onaylayan_ref = $2, onay_zamani = now() WHERE kimlik = $1`, [k2.kimlik, o.K.ty]);
+    expect((await o.ist('POST', `/api/kontrol-listesi/${k2.kimlik}/iptal`, tu, { gerekce: 'Geç kaldı' })).statusCode).toBe(409);
+  });
+});
+
 describe('dosya işlemi, kapanış, yeniden açma, birleştirme (YG-024, YG-075, YG-080, YG-148)', () => {
   const tutanak = { tur: 'Askı', gerekce: 'G', talepEden: 'Sahip', yatDurumu: 'Bağlı', yapilan: 'Keşif', acik: 'Teklif', teslim: 'Yok' };
   it('askı tutanağı Operasyon Müdürü onayıyla Kontrollü Askıda yapar', async () => {
