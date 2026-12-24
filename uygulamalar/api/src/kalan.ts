@@ -27,6 +27,7 @@ import { yatKayitGuncelle } from './yat_arayuz.js';
 import { R2 } from './para.js';
 import { aramaKelimesi, tarafSecenekleri } from './taraf_secim.js';
 import { ETKIN_ROL_ATAMASI, onizlemeDegil } from './etkin_rol.js';
+import { NAKIT_HAFTA } from './nakit_karlilik.js';
 
 type Db = Pool | PoolClient;
 const TIC = 'Muhasebe ve Finans Uzmanı'; const TID = 'Ticari İşler Direktörü'; const MFM = 'Muhasebe ve Finans Uzmanı'; const HUD = 'Hukuk, Risk ve Uyum Direktörü';
@@ -920,6 +921,8 @@ export function kalanYollari(s: FastifyInstance, b: Baglam) {
   });
 
   // YG-1039: hizmet süresi ve performans parametrelerini T&O Direktörü, mali ve fiyat parametrelerini Ticari İşler Direktörü önerir.
+  // NKT-K1 A: alt ve üst sınırı olan parametreler (tam sayı); öneri bu aralık dışında kabul edilmez.
+  const PARAMETRE_SINIRI: Record<string, { alt: number; ust: number }> = { [NAKIT_HAFTA.kod]: { alt: NAKIT_HAFTA.alt, ust: NAKIT_HAFTA.ust } };
   const HIZMET_PARAMETRESI = /^(rapor_sure_saat_|onay_sure_dk_|tedarik_|acil_cagri_dk|nobet_donus_dk|onarim_sure_tamponu|kis_|hizmet_)/;
   // YG-1601: dosyaya ait giden yazışmaların kopyası (ticari koldan gidenler dahil); yalnız dosyaya erişimi olan LGM personeli.
   s.get('/dosya/:id/yazismalar', oturumlu, async (i, y) => {
@@ -977,6 +980,7 @@ export function kalanYollari(s: FastifyInstance, b: Baglam) {
     if (kod === 'fiyat_katsayisi' || kod === 'ara_kademesiz_donem') return yok(y);
     if (!g.gerekce?.trim()) return y.code(400).send({ hata: 'Değişiklik gerekçesini yazmanızı rica ederiz.' });
     if (g.deger !== null && g.deger !== undefined && !(Number(g.deger) >= 0)) return y.code(400).send({ hata: 'Değer geçersizdir.' });
+    { const sn = PARAMETRE_SINIRI[kod]; if (sn && !(Number.isInteger(Number(g.deger)) && Number(g.deger) >= sn.alt && Number(g.deger) <= sn.ust)) return y.code(400).send({ hata: `Değer ${sn.alt} ile ${sn.ust} arasında tam sayı olmalıdır.` }); } // NKT-K1 A
     const e = (await b.db.query(`SELECT deger, aciklama FROM sistem_parametresi WHERE kod = $1`, [kod])).rows[0]; if (!e) return yok(y);
     const yeni = g.deger === null || g.deger === undefined ? null : Number(g.deger);
     // YG-853: değişikliği Ticari İşler Direktörü önerir; Genel Müdür Yardımcısı uygun görüşle (Onaya Gönder) CEO'ya arz eder, CEO onaylayınca yürürlüğe girer.
