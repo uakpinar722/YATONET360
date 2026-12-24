@@ -114,8 +114,8 @@ YG-043	KOD	Teklif sayacını Firma Teknik Raporu ve Firma Fiyat Teklifi girişin
 YG-045	KOD	LGM personeli için atama anında başlayan sayaç tüm görev türlerine genelleştirilir (keşifte Çözüm Ortağı başlangıcı KSF-1 kararıyla gönderim anı olarak kalır).	-	-	M
 YG-046	KOD	Süre durdurmayı yetkili rollerle sınırla; duraklama süresini performans görünümünde ayrı göster.	-	-	M
 YG-050	KOD	Yüksek riskli iş, çok firma, karaya alma, 5.000 EUR üstü iş ve Teknik Müdürlük talebinde Saha Koordinatörü atamasını zorunlu kapı yap.	-	-	M
-YG-053	KOD	Saha Koordinatörü atanmamış dosyada günlük saha düzeni görevi Firma Yetkilisine, gözetim bildirimi Dosya Sorumlusuna yönlendirilir; hakediş doğrulamasında Dosya Sorumlusu yedeği uygulanır.	-	-	M
-YG-054	KOD	Görev kaydına atayan, uygulayan, kontrol eden ve karar veren alanları eklenir; aynı kişinin uygulayıp kontrol etmesi veya karar vermesi genel motor kuralıyla engellenir.	-	-	M
+YG-053	KOD	Saha Koordinatörü atanmamış dosyada günlük saha düzeni görevi Firma Yetkilisine, gözetim bildirimi Dosya Sorumlusuna yönlendirilir; hakediş doğrulamasında ve gerekçeli iadesinde Dosya Sorumlusu yedeği uygulanır (DNT-20f).	-	-	M
+YG-054	KOD	Görev kaydına atayan, uygulayan, kontrol eden ve karar veren alanları eklenir; aynı kişinin uygulayıp kontrol etmesi veya karar vermesi genel motor kuralıyla engellenir; kimse kendini atayamaz, rolde başka gerçek sahip yoksa atama üst makama çıkar (DNT-20b).	-	-	M
 YG-055	KOD	Keşif planı Teknik Müdür onayına bağlanır ve müşteri ekranında yalnız onaylanmış kapsamdan üretilen özet gösterilir.	-	-	M
 YG-056	KOD	Keşifte izinli işlemler listesi dışındaki söküm, numune, çalıştırma ve parça değişimi kayıtlarını engelle.	-	-	M
 YG-058	KOD	Görev kartı statülerini Açık-İşlemde-Doğrulamada-Kapalı-Geçersiz kümesine eşle, Beklemede ve Gecikmiş rozetlerini ekle.	-	-	M
