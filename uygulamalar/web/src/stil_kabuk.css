@@ -1734,3 +1734,8 @@ main .bolum.sirada-baslik { counter-increment: none; } main .bolum.sirada-baslik
 .yp-kartlar > .kpi > .kpi-deger { padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid #E9E1D3; line-height: 1.2; }
 .yp-kartlar > .kpi > .kpi-alt { margin-bottom: 4px; }
 .yp-kartlar > .kpi > .yp-konu { margin-top: 4px; }
+/* TBL-S1 (CEO 24.12.2026): veri girişi sütunu satır altına iner; alanlar yan yana. */
+.islem-ic > .islem-et { flex: 0 0 100%; font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--brz-metin); }
+.islem-ic > .tam { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.islem-ic > .tam > input, .islem-ic > .tam > select { flex: 1 1 140px; max-width: 220px; margin: 0; }
+.islem-ic > .tam > input[aria-label$="gerekçe"] { flex: 2 1 260px; max-width: none; }
