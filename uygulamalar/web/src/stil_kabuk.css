@@ -1786,3 +1786,11 @@ main .bolum.sirada-baslik { counter-increment: none; } main .bolum.sirada-baslik
 .if-dosya { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 4px 10px; background: #F2F8F4; border: 1px solid #BFDCC8; border-radius: 99px; font-size: 12.5px; color: #1F5A38; }
 .if-dosya::before { content: '✓ '; font-weight: 800; }
 .if-ekle { align-items: end; }
+/* ACK-1 (CEO 24.12.2026): Açılış Kararı seçim düğmeleri. */
+.ack-karar { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 4px 0 14px; }
+.ack-sec { --r: #6B7480; display: grid; gap: 3px; text-align: left; padding: 10px 12px; background: #fff; border: 1px solid var(--ciz); border-left: 4px solid var(--r); border-radius: 10px; font: inherit; color: var(--lac); cursor: pointer; }
+.ack-sec.yesil { --r: #2E7D4F; } .ack-sec.sari { --r: #C9861A; } .ack-sec.lac { --r: #1F4E8C; } .ack-sec.kirmizi { --r: #C0392B; } .ack-sec.gri { --r: #7D8896; }
+.ack-sec b { font-size: 14.5px; } .ack-sec small { font-size: 12px; color: #6B7480; line-height: 1.35; }
+.ack-sec:hover { border-color: var(--r); }
+.ack-sec.secili { background: color-mix(in srgb, var(--r) 9%, #fff); border-color: var(--r); box-shadow: 0 0 0 2px color-mix(in srgb, var(--r) 30%, transparent); }
+textarea.ack-ozet { min-height: 64px; }
