@@ -20,6 +20,11 @@ export type Karar = 'Onaya Gönder' | 'Onayla' | 'Reddet' | 'Gerekçeyle İade E
 export const INCELEME_TURLERI: Record<string, string | null> = { 'Aylık İSG Göstergeleri': 'Risk Uzmanı', 'Aylık Destek İstatistiği': null, 'Haftalık Uygunsuzluk Süre Raporu': null,
   // YG-1662 (V-1143): Strateji ve Paydaş İlişkileri Direktörünün İncelemenizi Bekleyen Raporları; onay sayılmaz.
   'Firma Kapsama Raporu': null, 'Örnek Geri Yükleme Testi Sonucu': 'Bilgi İşlem Uzmanı', 'Ayrıcalıklı Erişim İncelemesi Sonucu': 'Bilgi İşlem Uzmanı', 'Üç Aylık Karne Özeti Sonucu': 'Paydaş Yönetimi Uzmanı' };
+/**
+ * KSF-2 (CEO 24.12.2026): yalnız kendi işlemiyle kapanan görev kartları; genel Tamamlandı kararı bu kartları kapatmaz (iş yapılmadan kart kapanıp onay kaybolmasın).
+ * Keşif Planı Onayı kartı yalnız plan onaylanınca (saha.ts /kesif/:id/plan-onay, kartlariKapat) kapanır. Değer, kartta ve redde gösterilen yönlendirmedir.
+ */
+export const ISLEMLE_KAPANIR: Record<string, string> = { 'Keşif Planı Onayı': 'Bu kart, keşif planı onaylanınca kendiliğinden kapanır. Dosyanın Keşif bölümünde Planı Onayla düğmesini kullanınız.' };
 export const INCELENDI_METNI = 'İncelediğiniz kayda geçer; gönderen kişiye bilgi gider.';
 
 export interface KartGirdisi {
@@ -94,7 +99,8 @@ export async function kartlariKapat(db: Pool | PoolClient, s: KartSecimi, durum:
 /** Kartın süresi, önceliği, özeti, bağlı nesnesi veya üst kademe bilgisi değişir; değişen kart sayısını döner. */
 export interface KartAlanlari {
   sonZaman?: Date; sonZamanEkleSn?: number; oncelik?: string; ozetEk?: string; nesneTuru?: string; nesneKimligi?: string;
-  sahipRol?: string; ustRol?: string | null; ustKademeZamani?: Date;
+  sahipRol?: string | null; ustRol?: string | null; ustKademeZamani?: Date;
+  /** KSF-2: görev kartının sahibi kişi (null: kart role düşer). */ sahipKullanici?: string | null;
   /** EKS8-T7: görev ayrılığında kart üst makama geçer; zincir baştan başlar. */ zincir?: string[]; ayrik?: string[];
 }
 
@@ -108,6 +114,7 @@ export async function kartGuncelle(db: Pool | PoolClient, s: KartSecimi, a: Kart
   if (a.nesneTuru !== undefined) ata('nesne_turu = ?', a.nesneTuru);
   if (a.nesneKimligi !== undefined) ata('nesne_kimligi = ?', a.nesneKimligi);
   if (a.sahipRol !== undefined) ata('sahip_rol_ref = ?', a.sahipRol);
+  if (a.sahipKullanici !== undefined) ata('sahip_kullanici_ref = ?', a.sahipKullanici);
   if (a.ustRol !== undefined) ata('ust_rol_ref = ?', a.ustRol);
   if (a.ustKademeZamani !== undefined) ata('ust_kademe_zamani = ?', a.ustKademeZamani);
   if (a.zincir !== undefined) { ata('zincir = ?', a.zincir); set.push('kademe = 0'); }
@@ -365,6 +372,7 @@ export function isYollari(s: FastifyInstance, b: Baglam) {
         yeni = { durum: 'Tamamlandı', kademe: k.kademe, kapanir: true }; baslik = `İncelendi: ${k.baslik}`;
         const gr = INCELEME_TURLERI[k.tur]; hedef = k.hazirlayan_ref ? [k.hazirlayan_ref] : gr ? await rolSahipleri(c, (await c.query(`SELECT kimlik FROM rol WHERE rol_adi = $1`, [gr])).rows[0]?.kimlik ?? '') : [];
       } else if (karar === 'Tamamlandı') {
+        if (k.tur in ISLEMLE_KAPANIR) return dur(409, ISLEMLE_KAPANIR[k.tur]!); // KSF-2
         if (k.kategori === 'onay' || k.durum !== 'Bekliyor' || !(k.sahip_kullanici_ref === o.kullanici || roller.includes(k.sahip_rol_ref) || roller.includes(k.ust_rol_ref))) return dur(403, 'Bu işlem için yetkiniz bulunmamaktadır.');
         yeni = { durum: 'Tamamlandı', kademe: k.kademe, kapanir: true };
       } else {

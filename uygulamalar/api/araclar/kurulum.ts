@@ -379,6 +379,25 @@ export async function ikizPlanUyumu(ad: string, superParola: string) {
   } finally { c.release(); await havuz.end(); }
 }
 
+/**
+ * KSF-2 (CEO 24.12.2026): plan onayı bekleyen keşiflerin Keşif Planı Onayı kartı eşitlenir (saha.ts kesifPlanKartlariniEsitle): açık kart yoksa görev ayrılığı
+ * kuralının makamına yeniden açılır, planı hazırlayanda duran kart doğru makama geçer. Her kurulumda çalışır; tekrar çalıştırılabilir, kayıt silmez.
+ */
+export async function kesifPlanEsitle(ad: string, superParola: string) {
+  const havuz = new pg.Pool({ host: 'localhost', port: 5432, user: 'postgres', password: superParola, database: ad, max: 1 });
+  const c = await havuz.connect();
+  try {
+    const { kesifPlanKartlariniEsitle } = await import('../src/saha.js');
+    await c.query('BEGIN');
+    try {
+      const r = await kesifPlanKartlariniEsitle(c);
+      await c.query('COMMIT');
+      if (r.acilan || r.tasinan) console.log(`keşif planı onay kartları: ${r.acilan} yeniden açıldı, ${r.tasinan} doğru makama geçti`);
+      return r;
+    } catch (e) { await c.query('ROLLBACK'); throw e; }
+  } finally { c.release(); await havuz.end(); }
+}
+
 /** Deneme hesabının rol etiketi: etkin hesapta etkin rolü (asıl/olağan önce; askıdaki asıl rol de sayılır), kapalı veya rolsüz hesapta "Kapalı Hesap". */
 const ETIKET_SQL = `SELECT lower(h.e_posta) e, h.kullanici_grubu, h.ad_soyad, CASE WHEN h.hesap_durumu = 'Aktif' THEN (SELECT r.rol_adi FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref
     WHERE a.kullanici_ref = h.kimlik AND a.atama_durumu IN ('Aktif', 'Askıda') AND r.rol_durumu = 'Aktif' AND (a.atama_durumu = 'Aktif' OR a.atama_turu IN ('Olağan', 'Asıl'))
@@ -423,6 +442,7 @@ if (process.argv[1]?.endsWith('kurulum.ts')) {
   const dosya = join(KOK, '.araclar', egitim ? 'deneme_hesaplari_egitim.txt' : 'deneme_hesaplari.txt');
   if (deneme) await denemeHesaplari(c, dosya);
   await ikizPlanUyumu(egitim ? 'yatonet360_egitim' : 'yatonet360', e.POSTGRES_SUPER_PAROLA!); // İKZ-2 uyumu (R01): bir kez
+  await kesifPlanEsitle(egitim ? 'yatonet360_egitim' : 'yatonet360', e.POSTGRES_SUPER_PAROLA!); // KSF-2: her kurulumda
   if (deneme) {
     // RL-1, R01: önizleme hesapları kurulmuşsa rol başına bir hesaba eşitlenir; deneme etiketleri güncel rol adlarıyla yazılır.
     if ((await c.query(`SELECT 1 FROM kullanici_hesabi WHERE e_posta LIKE 'rol-%@deneme.yatonet.local' LIMIT 1`)).rowCount) {

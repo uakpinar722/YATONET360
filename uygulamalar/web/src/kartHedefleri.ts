@@ -221,7 +221,7 @@ export const KART_HEDEFI: Record<string, [string, string | null, string]> = {
   "Kayıt Yıldönümü Gözden Geçirme": ["ana", "Sicil Kalitesi", "Sicil Kalitesine Git"],
   "Kayıt Yıldönümü Paketi": ["ana", "Sicil Kalitesi", "Sicil Kalitesine Git"],
   "Kesin Teslim Tarihi": ["dosya", "Kesin Teslim Tarihi", "Teslim Tarihine Git"],
-  "Keşif Planı Onayı": ["dosya", "Keşif", "Keşfe Git"],
+  "Keşif Planı Onayı": ["dosya", "Keşif", "Planı Onaylamaya Git"], // KSF-2: kart yalnız Planı Onayla ile kapanır
   "Keşif Talebi Hazır": ["dosya", "İş Emirleri", "İş Emrine Git"],
   "Keşif Ücreti Ödeme Talebi": ["dosya", "Ödeme ve Fatura", "Ödeme Talebine Git"],
   "Kışlık Hazırlık Sorumlusu": ["dosya", "Kışlık Hazırlık", "Kışlık Hazırlığa Git"],

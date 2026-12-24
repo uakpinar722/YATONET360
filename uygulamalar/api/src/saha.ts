@@ -1,7 +1,7 @@
 import { zorunluFormlar } from './zorunlu_form.js';
 import { KL_SONUC, klSonuc } from './kontrol_listesi.js';
 import type { FastifyInstance, FastifyReply } from 'fastify';
-import type { PoolClient } from 'pg';
+import type { Pool, PoolClient } from 'pg';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi, kapiKaydet, statuYaz } from './dosya.js';
 import { dilKod, rolId, ONCELIK_SIRA, yatTarafinaYaz } from './ihbar.js';
@@ -17,7 +17,7 @@ import { aramaKelimesi } from './taraf_secim.js';
 import { birKez, bildir } from './bildirim.js';
 import { sigortaAdresiBekleniyor, sigortayaHazirla } from './sigorta_gonderim.js';
 import { metinGetir, tutar } from './metin.js';
-import { rolSahipleri, rolSahibiMi } from './makam.js';
+import { rolSahipleri, rolSahibiMi, zinciriDuzelt } from './makam.js';
 import { SIMDI, dosyaAlanYaz, dosyaOlustur, dosyaTeslimTarihiYaz, dosyaYenidenAcildi, dosyaTaraflariniKopyala, statuGecmisiEkle, acikKonuKayitEkle, esit, acikKonuEkleSaha } from './dosya_arayuz.js';
 import { onayTalebiGuncelle } from './onay_arayuz.js';
 import { dosyaPaylasimlariniIptalEt } from './belge_arayuz.js';
@@ -153,6 +153,53 @@ export async function kesifIzinEngeli(db: { query: PoolClient['query'] }, dosya:
   return k && !((k.izinli_islemler ?? []) as string[]).includes(islem) ? `Keşif planında "${islem}" izni yoktur; bu işlem keşifte yapılamaz, onarım iş emriyle yapılır.` : null;
 }
 
+const IYELIK: Record<string, string> = { 'Teknik Müdür': 'Teknik Müdürünün', 'Teknik ve Operasyon Direktörü': 'Teknik ve Operasyon Direktörünün', 'Genel Müdür Yardımcısı': 'Genel Müdür Yardımcısının', CEO: "CEO'nun" };
+/** KSF-2: keşif planını onaylayacak makam. kullanici doluysa onay o kişidedir (dosyanın Teknik Müdürü); boşsa rolün gerçek sahiplerindedir. rolun ekran yazısıdır. */
+export interface PlanOnayMakami { kullanici: string | null; rol: string; rolAdi: string; ust: boolean; rolun: string }
+/**
+ * YG-055, KSF-2 (R01 §9, CEO 24.12.2026: "makamda hazırlayandan başka kimse yoksa onay bir üst makama çıkar"): keşif planı dosyanın Teknik Müdürüne gider.
+ * Dosyanın Teknik Müdürü planı hazırlayan kişiyse veya dosya ekibinde Teknik Müdür yoksa makam Teknik Müdür rolüdür ve görev ayrılığı zinciriyle bulunur
+ * (makam.ts zinciriDuzelt, onayMakami silsilesi): rolde hazırlayandan başka gerçek sahip yoksa Teknik ve Operasyon Direktörü, o da aynı kişiyse Genel Müdür
+ * Yardımcısı, o da aynı kişiyse CEO. Görev ayrılığında yalnız planı hazırlayan ayrıktır; Dosya Sorumlusu planı hazırlamadıysa onay makamında kalır (YG-055 ve
+ * YG-1034 yalnız hazırlayanı ayırır). Plan onayı engeli, plan-onay ucu, kart açılışı, ONY-1 yazısı ve eşitleme bu tek kuralı kullanır.
+ */
+export async function kesifPlanOnayMakami(db: Pool | PoolClient, k: { dosya_ref: string; olusturan_ref: string | null }): Promise<PlanOnayMakami> {
+  const tm = await rolId(db, 'Teknik Müdür');
+  const ty = (await db.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Teknik Müdür' AND bitis_zamani IS NULL LIMIT 1`, [k.dosya_ref])).rows[0]?.kullanici_ref as string | undefined;
+  if (ty && ty !== k.olusturan_ref) return { kullanici: ty, rol: tm, rolAdi: 'Teknik Müdür', ust: false, rolun: 'dosyanın Teknik Müdürünün' };
+  const rol = (await zinciriDuzelt(db, [tm], k.olusturan_ref))[0] ?? tm;
+  const rolAdi = rol === tm ? 'Teknik Müdür' : ((await db.query(`SELECT rol_adi FROM rol WHERE kimlik = $1`, [rol])).rows[0].rol_adi as string);
+  return { kullanici: null, rol, rolAdi, ust: rol !== tm, rolun: IYELIK[rolAdi] ?? `${rolAdi} makamının` };
+}
+
+/** KSF-2: Keşif Planı Onayı kartını kural makamına açar; makam üste çıktıysa görev ayrılığı izi yazılır. */
+async function kesifPlanKartiAc(c: Pool | PoolClient, k: { kimlik: string; dosya_ref: string; olusturan_ref: string | null }, d: { dosya_no: string; oncelik: string }, ozet: string, aktor: string | null): Promise<string> {
+  const m = await kesifPlanOnayMakami(c, k);
+  const not = m.ust ? `Görev ayrılığı: planı hazırlayan onaylayamaz; onay ${m.rolAdi} makamındadır. ` : '';
+  const id = await kartAc(c, { tur: 'Keşif Planı Onayı', kategori: 'gorev', baslik: `${d.dosya_no} · Keşif Planı Onayı`, ozet: (not + ozet).slice(0, 300), oncelik: d.oncelik === 'Yüksek' ? 'Yüksek' : 'Normal', ...(m.kullanici ? { sahipKullanici: m.kullanici } : { sahipRol: m.rol }) /* DNT-20f: rol kimliği */, nesneTuru: 'Keşif', nesneKimligi: k.kimlik });
+  if (m.ust) await izYaz(c, { aktor, eylem: 'Görev Ayrılığı Kademe Atlaması', nesneTuru: 'Keşif Planı Onayı', nesneKimligi: id, yeni: { makam: m.rolAdi, kesif: k.kimlik }, gerekce: 'R01 §9: planı hazırlayan Teknik Müdür makamında tek kişi olduğundan onay bir üst makama çıktı (KSF-2).', sonuc: 'Başarılı' });
+  return id;
+}
+
+/**
+ * KSF-2 (CEO 24.12.2026): plan onayı bekleyen keşiflerin (Aktif dosyada, Planlandı, plan onaysız) Keşif Planı Onayı kartını eşitler; kurulumda her çalıştırmada
+ * yürür, tekrar çalıştırılabilir, kayıt silmez. Açık kart yoksa kural makamına (kesifPlanOnayMakami) yeniden açılır; açık kart görev ayrılığına takılan kişide
+ * (planı hazırlayan) ya da üst makama çıkması gereken Teknik Müdür rolünde duruyorsa doğru makama geçer.
+ */
+export async function kesifPlanKartlariniEsitle(db: Pool | PoolClient): Promise<{ acilan: number; tasinan: number }> {
+  const l = (await db.query(`SELECT k.kimlik::text kimlik, k.dosya_ref, k.olusturan_ref, k.amac_kapsam, d.dosya_no, d.oncelik FROM kesif k JOIN dosya d ON d.kimlik = k.dosya_ref
+    WHERE k.durum = 'Planlandı' AND k.plan_onay_zamani IS NULL AND d.statu = 'Aktif' ORDER BY k.olusturma_zamani`)).rows;
+  let acilan = 0; let tasinan = 0;
+  for (const k of l) {
+    const acik = (await db.query(`SELECT kimlik, sahip_kullanici_ref, sahip_rol_ref FROM is_karti WHERE tur = 'Keşif Planı Onayı' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [k.kimlik])).rows;
+    if (!acik.length) { await kesifPlanKartiAc(db, k, k, String(k.amac_kapsam ?? ''), null); acilan++; continue; }
+    const m = await kesifPlanOnayMakami(db, k);
+    const yanlis = acik.filter((x) => (k.olusturan_ref && x.sahip_kullanici_ref === k.olusturan_ref) || (m.ust && !x.sahip_kullanici_ref && x.sahip_rol_ref !== m.rol)).map((x) => x.kimlik as string);
+    if (yanlis.length) tasinan += await kartGuncelle(db, { kimlik: yanlis, durum: ['Bekliyor'] }, m.kullanici ? { sahipKullanici: m.kullanici, sahipRol: null } : { sahipKullanici: null, sahipRol: m.rol });
+  }
+  return { acilan, tasinan };
+}
+
 export function sahaYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Dosya bulunamadı veya erişim yetkiniz yok.' });
@@ -192,34 +239,30 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
       }
       await (await import('./randevu.js')).randevuBildir(c, b, { dosya: id, tur: 'Keşif', zaman: new Date(g.baslangic!), yer: g.bulusma?.trim() || d.konum, yapan: o.kullanici }); // YG-552
       // YG-055: keşif planı dosyanın Teknik Müdürünün onayına gider; Kritik dosyada beklenmez (onay sonradan da verilebilir).
+      // KSF-2: kart, görev ayrılığı kuralıyla bulunan makama açılır (kesifPlanOnayMakami).
       if (d.oncelik === 'Kritik') await c.query(`UPDATE kesif SET plan_onay_zamani = now() WHERE kimlik = $1`, [k.kimlik]);
-      else {
-        const ty = (await c.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Teknik Müdür' AND bitis_zamani IS NULL LIMIT 1`, [id])).rows[0]?.kullanici_ref as string | undefined;
-        await kartAc(c, { tur: 'Keşif Planı Onayı', kategori: 'gorev', baslik: `${d.dosya_no} · Keşif Planı Onayı`, ozet: g.amac!.trim().slice(0, 300), oncelik: d.oncelik === 'Yüksek' ? 'Yüksek' : 'Normal', ...(ty ? { sahipKullanici: ty } : { sahipRol: await rolId(c, 'Teknik Müdür') }) /* DNT-20f: rol kimliği */, nesneTuru: 'Keşif', nesneKimligi: k.kimlik });
-      }
+      else await kesifPlanKartiAc(c, { kimlik: k.kimlik, dosya_ref: id, olusturan_ref: o.kullanici }, d, g.amac!.trim(), o.kullanici);
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Keşif Görevi Açıldı', nesneTuru: 'Dosya', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       return k;
     });
     return r;
   });
 
-  // YG-055: keşif planını dosyanın Teknik Müdürü (yoksa Teknik Müdür rolü) onaylar; planı hazırlayan onaylayamaz.
+  // YG-055, KSF-2: keşif planını kesifPlanOnayMakami kuralının makamı onaylar (dosyanın Teknik Müdürü; hazırlayan oysa veya ekipte yoksa görev ayrılığı zinciri).
   // YK-1: aynı denetim keşif listesindeki "Planı Onayla" düğmesinin gösterilmesinde kullanılır.
   const planOnayEngeli = async (k: { dosya_ref: string; olusturan_ref: string | null }, kullanici: string): Promise<string | null> => {
-    const ty = (await b.db.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Teknik Müdür' AND bitis_zamani IS NULL LIMIT 1`, [k.dosya_ref])).rows[0]?.kullanici_ref;
-    const rolde = Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Teknik Müdür'`, [kullanici])).rowCount);
-    if (ty ? ty !== kullanici : !rolde) return 'Keşif planını dosyanın Teknik Müdürü onaylar.';
+    const m = await kesifPlanOnayMakami(b.db, k);
+    if (!(m.kullanici ? m.kullanici === kullanici : await rolSahibiMi(b.db, m.rol, kullanici))) return m.ust ? `Görev ayrılığı gereği planı hazırlayan onaylayamaz; keşif planını ${m.rolAdi} onaylar.` : 'Keşif planını dosyanın Teknik Müdürü onaylar.';
     if (onizlemeHesabiMi((await b.db.query(`SELECT e_posta FROM kullanici_hesabi WHERE kimlik = $1`, [kullanici])).rows[0]?.e_posta)) return 'Önizlemede onay verilemez; ilgili kişinin girişiyle onaylayınız.'; // ONY-1, DNT-20a
     if (k.olusturan_ref === kullanici) return 'Planın, hazırlayan dışında bir yetkili tarafından onaylanmasını rica ederiz.';
     return null;
   };
-  // ONY-1 (CEO 24.12.2026): onayı bekleyen kişinin adı planOnayEngeli kuralıyla bulunur: dosya ekibindeki Teknik Müdür, yoksa Teknik Müdür rolünün gerçek sahipleri (önizleme hesabı sayılmaz).
-  const planOnaylayan = async (dosya: string, kullanici: string): Promise<{ ad: string; ben: boolean }> => {
-    const ty = (await b.db.query(`SELECT a.kullanici_ref k, h.ad_soyad FROM dosya_ekibi_atamasi a JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE a.dosya_ref = $1 AND a.rol = 'Teknik Müdür' AND a.bitis_zamani IS NULL LIMIT 1`, [dosya])).rows[0];
-    if (ty) return { ad: ty.ad_soyad, ben: ty.k === kullanici };
-    const l = await rolSahipleri(b.db, await rolId(b.db, 'Teknik Müdür'));
+  // ONY-1 (CEO 24.12.2026), KSF-2: onayı bekleyen kişinin adı ve makamı planOnayEngeli ile aynı kuraldan (kesifPlanOnayMakami) gelir; rolde planı hazırlayan ve önizleme hesabı sayılmaz.
+  const planOnaylayan = async (k: { dosya_ref: string; olusturan_ref: string | null }, kullanici: string): Promise<{ ad: string; ben: boolean; rolun: string }> => {
+    const m = await kesifPlanOnayMakami(b.db, k);
+    const l = m.kullanici ? [m.kullanici] : (await rolSahipleri(b.db, m.rol)).filter((x) => x !== k.olusturan_ref);
     const adlar = l.length ? (await b.db.query(`SELECT ad_soyad FROM kullanici_hesabi WHERE kimlik = ANY($1::text[]) ORDER BY ad_soyad`, [l])).rows.map((r) => r.ad_soyad as string) : [];
-    return { ad: adlar.join(', ') || 'atanmamış', ben: l.includes(kullanici) };
+    return { ad: adlar.join(', ') || 'atanmamış', ben: l.includes(kullanici), rolun: m.rolun };
   };
   s.post('/kesif/:id/plan-onay', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
@@ -498,7 +541,7 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
     return {
       onizlemede: onizlemeHesabiMi((await b.db.query(`SELECT e_posta FROM kullanici_hesabi WHERE kimlik = $1`, [o.kullanici])).rows[0]?.e_posta), // ONY-1: önizleme hesabında onay verilemez notu
       // YK-1: onaylar / tamamlar bayrakları kayıt uçlarının denetimiyle aynıdır; sorumlu ve hazırlayan kimliği ekrana gönderilmez.
-      kesifler: await Promise.all((await b.db.query(`SELECT kimlik, amac_kapsam, durum, planlanan_baslangic, planlanan_bitis, cikis_durumu, supheli_malzeme, plan_onay_zamani, izinli_islemler, yapilan_islemler, dosya_ref, olusturan_ref, sorumlu_ref FROM kesif WHERE dosya_ref = $1 ORDER BY olusturma_zamani DESC`, [id])).rows.map(async ({ dosya_ref, olusturan_ref, sorumlu_ref, ...k }) => ({ ...k, onaylar: k.durum === 'Planlandı' && !k.plan_onay_zamani && !(await planOnayEngeli({ dosya_ref, olusturan_ref }, o.kullanici)), onayBekleyen: k.durum === 'Planlandı' && !k.plan_onay_zamani ? await planOnaylayan(dosya_ref, o.kullanici) : null, tamamlar: sorumlu_ref === o.kullanici }))),
+      kesifler: await Promise.all((await b.db.query(`SELECT kimlik, amac_kapsam, durum, planlanan_baslangic, planlanan_bitis, cikis_durumu, supheli_malzeme, plan_onay_zamani, izinli_islemler, yapilan_islemler, dosya_ref, olusturan_ref, sorumlu_ref FROM kesif WHERE dosya_ref = $1 ORDER BY olusturma_zamani DESC`, [id])).rows.map(async ({ dosya_ref, olusturan_ref, sorumlu_ref, ...k }) => ({ ...k, onaylar: k.durum === 'Planlandı' && !k.plan_onay_zamani && !(await planOnayEngeli({ dosya_ref, olusturan_ref }, o.kullanici)), onayBekleyen: k.durum === 'Planlandı' && !k.plan_onay_zamani ? await planOnaylayan({ dosya_ref, olusturan_ref }, o.kullanici) : null, tamamlar: sorumlu_ref === o.kullanici }))),
       bulgular: await q(`SELECT kimlik, bulgu_no, ekipman_ref, konum_referansi, bolge_kodu, aciklama, hasar_onem_derecesi, bulgu_etiketi, bilgi_turu, yonlendirme, tam_ziya_onerisi, beyanla_celisen, sigortaciya_bildirim_zamani, teyit_bekliyor FROM bulgu WHERE dosya_ref = $1 ORDER BY bulgu_no`),
       gorseller: await q(`SELECT g.gorsel_no, g.asama, g.cekim_kalemi, g.bolge_kodu, g.cekilemedi_nedeni, g.cekim_zamani, g.belge_ref FROM gorsel_kanit g WHERE g.dosya_ref = $1 ORDER BY g.olusturma_zamani`),
       olcumler: await q(`SELECT olcum_no, olcum_noktasi, olculen_buyukluk, ozet_deger, birim, gecerlilik, sinir_disi FROM olcum_kaydi WHERE dosya_ref = $1 ORDER BY olcum_no`),

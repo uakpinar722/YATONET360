@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', hd: 'Hukuk, Risk ve Uyum Direktörü', mpd: 'Müşteri ve Paydaş Gelişim Uzmanı', mpm: 'Strateji ve Paydaş İlişkileri Direktörü' }; // R01: mpd = takip (Uzman), mpm = şikâyet sonucu (eski MPİ Müdürü → Direktör)
+const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', hd: 'Hukuk, Risk ve Uyum Direktörü', mpd: 'Müşteri ve Paydaş Gelişim Uzmanı', mpm: 'Strateji ve Paydaş İlişkileri Direktörü', tod: 'Teknik ve Operasyon Direktörü', gmy: 'Genel Müdür Yardımcısı' }; // R01: mpd = takip (Uzman), mpm = şikâyet sonucu (eski MPİ Müdürü → Direktör)
 let o: Ortam;
 const hazir = async (e: Record<string, unknown> = {}, ac: Record<string, unknown> = {}) => { const d = await o.dosyaAc(e, ac); await o.ekipKur(d.kimlik); return d; };
 // YG-055: plan Teknik Müdür onayıyla tamamlanabilir olur.
@@ -116,6 +116,76 @@ describe('keşif (YG-049, YG-056, YG-111)', () => {
     expect(r.statusCode).toBe(409); expect(r.json().hata).toContain('teyit');
     await o.ist('POST', `/api/dosya/${d.kimlik}/yat-bilgisi`, c, { teyit: 'Teyit edildi' });
     expect((await o.ist('POST', `/api/kesif/${k}/tamamla`, c, TAMAM)).statusCode).toBe(200);
+  });
+});
+
+describe('KSF-2: keşif planı onayında görev ayrılığı ve kartın kapanışı (R01 §9, CEO 24.12.2026)', () => {
+  // Planı, dosyada hem Teknik Uzman hem Teknik Müdür olan kişi (ty) hazırlar; tm'nin Teknik Müdür rolü askıya alınınca ty rolün tek gerçek sahibidir.
+  const tekTm = async () => {
+    const d = await hazir();
+    await o.sup.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE dosya_ref = $1 AND rol = 'Teknik Uzman'`, [d.kimlik]);
+    await o.sup.query(`INSERT INTO dosya_ekibi_atamasi (dosya_ref, kullanici_ref, rol, olusturan_ref) VALUES ($1, $2, 'Teknik Uzman', $3)`, [d.kimlik, o.K.ty, o.K.tm]);
+    await o.sup.query(`UPDATE rol_atamasi SET atama_durumu = 'Askıda' WHERE kullanici_ref = $1`, [o.K.tm]);
+    const r = await o.ist('POST', `/api/dosya/${d.kimlik}/kesif`, await o.gir('ty'), { amac: 'Hasar tespiti', baslangic: '2026-11-20T09:00:00Z', bitis: '2026-11-20T12:00:00Z' });
+    expect(r.statusCode, r.body).toBe(200);
+    return { d, k: r.json().kimlik as string };
+  };
+  // Test kurulumunda eklenen ikinci rol ataması geri alınır (test veri tabanı).
+  const geriAl = async () => { await o.sup.query(`UPDATE rol_atamasi SET atama_durumu = 'Aktif' WHERE kullanici_ref = $1`, [o.K.tm]); await o.sup.query(`UPDATE rol_atamasi SET atama_durumu = 'Kapalı' WHERE kullanici_ref = $1 AND rol_ref = (SELECT kimlik FROM rol WHERE rol_adi = 'Teknik ve Operasyon Direktörü')`, [o.K.ty]); };
+  const rolAdi = async (id: string | null) => (await o.sup.query(`SELECT rol_adi FROM rol WHERE kimlik = $1`, [id])).rows[0]?.rol_adi as string | undefined;
+
+  it('hazırlayan dosyanın tek Teknik Müdürüyse onay Teknik ve Operasyon Direktörüne çıkar; kart, engel ve ONY-1 yazısı aynı makamı gösterir, Direktör onaylar', async () => {
+    try {
+      const { d, k } = await tekTm();
+      const c = await o.kart('Keşif Planı Onayı', k);
+      expect(c.durum).toBe('Bekliyor'); expect(c.sahip_kullanici_ref).toBeNull(); expect(await rolAdi(c.sahip_rol_ref)).toBe('Teknik ve Operasyon Direktörü');
+      expect(c.ozet).toContain('Görev ayrılığı');
+      const ds = (await o.ist('GET', `/api/dosya/${d.kimlik}/saha`, await o.gir('ds'))).json();
+      expect(ds.kesifler[0]).toMatchObject({ onaylar: false, onayBekleyen: { ben: false, rolun: 'Teknik ve Operasyon Direktörünün' } });
+      expect(ds.kesifler[0].onayBekleyen.ad).toContain('tod');
+      const r = await o.ist('POST', `/api/kesif/${k}/plan-onay`, await o.gir('ty'), {}); expect(r.statusCode).toBe(403); expect(r.json().hata).toContain('Teknik ve Operasyon Direktörü');
+      expect((await o.ist('GET', `/api/dosya/${d.kimlik}/saha`, await o.gir('tod'))).json().kesifler[0]).toMatchObject({ onaylar: true, onayBekleyen: { ben: true } });
+      const ok = await o.ist('POST', `/api/kesif/${k}/plan-onay`, await o.gir('tod'), {}); expect(ok.statusCode, ok.body).toBe(200);
+      expect((await o.kart('Keşif Planı Onayı', k)).durum).toBe('Tamamlandı');
+      expect((await o.sup.query(`SELECT plan_onaylayan_ref FROM kesif WHERE kimlik = $1`, [k])).rows[0].plan_onaylayan_ref).toBe(o.K.tod);
+    } finally { await geriAl(); }
+  });
+  it('hazırlayan Direktörlüğün de tek sahibiyse onay Genel Müdür Yardımcısına çıkar; Dosya Sorumlusu olan Genel Müdür Yardımcısı planı hazırlamadığından onaylar', async () => {
+    try {
+      await o.sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) SELECT $1, kimlik FROM rol WHERE rol_adi = 'Teknik ve Operasyon Direktörü'`, [o.K.ty]);
+      await o.sup.query(`UPDATE rol_atamasi SET atama_durumu = 'Askıda' WHERE kullanici_ref = $1`, [o.K.tod]);
+      const { d, k } = await tekTm();
+      await o.sup.query(`INSERT INTO dosya_ekibi_atamasi (dosya_ref, kullanici_ref, rol, olusturan_ref) VALUES ($1, $2, 'Dosya Sorumlusu', $3)`, [d.kimlik, o.K.gmy, o.K.opm]);
+      expect(await rolAdi((await o.kart('Keşif Planı Onayı', k)).sahip_rol_ref)).toBe('Genel Müdür Yardımcısı');
+      const { kesifPlanOnayMakami } = await import('../src/saha.js');
+      expect(await kesifPlanOnayMakami(o.sup as never, { dosya_ref: d.kimlik, olusturan_ref: o.K.ty! })).toMatchObject({ kullanici: null, rolAdi: 'Genel Müdür Yardımcısı', ust: true, rolun: 'Genel Müdür Yardımcısının' });
+      expect((await o.ist('POST', `/api/kesif/${k}/plan-onay`, await o.gir('ty'), {})).statusCode).toBe(403);
+      const ok = await o.ist('POST', `/api/kesif/${k}/plan-onay`, await o.gir('gmy'), {}); expect(ok.statusCode, ok.body).toBe(200);
+      expect((await o.kart('Keşif Planı Onayı', k)).durum).toBe('Tamamlandı');
+    } finally { await o.sup.query(`UPDATE rol_atamasi SET atama_durumu = 'Aktif' WHERE kullanici_ref = $1`, [o.K.tod]); await geriAl(); }
+  });
+  it('Keşif Planı Onayı kartı genel Tamamlandı kararıyla kapanmaz; yalnız Planı Onayla ile kapanır', async () => {
+    const d = await hazir(); const k = (await kesifAc(d.kimlik, {}, false)).json().kimlik;
+    const c = await o.kart('Keşif Planı Onayı', k);
+    const r = await o.karar(c.kimlik, 'ty', 'Tamamlandı'); expect(r.statusCode).toBe(409); expect(r.json().hata).toContain('Planı Onayla');
+    expect((await o.kart('Keşif Planı Onayı', k)).durum).toBe('Bekliyor');
+    expect((await o.sup.query(`SELECT plan_onay_zamani FROM kesif WHERE kimlik = $1`, [k])).rows[0].plan_onay_zamani).toBeNull();
+    expect((await o.ist('POST', `/api/kesif/${k}/plan-onay`, await o.gir('ty'), {})).statusCode).toBe(200);
+    expect((await o.kart('Keşif Planı Onayı', k)).durum).toBe('Tamamlandı');
+  });
+  it('eşitleme: plan onayı bekleyen keşfin kapanmış kartını kural makamına yeniden açar, hazırlayanda duran kartı taşır; tekrar çalıştırılabilir', async () => {
+    const { kesifPlanKartlariniEsitle } = await import('../src/saha.js');
+    const d = await hazir(); const k = (await kesifAc(d.kimlik, {}, false)).json().kimlik;
+    await o.sup.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Keşif Planı Onayı' AND nesne_kimligi = $1`, [k]); // eski hata: kart plan onaylanmadan kapanmıştı
+    const acik = async () => (await o.sup.query(`SELECT sahip_kullanici_ref FROM is_karti WHERE tur = 'Keşif Planı Onayı' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [k])).rows;
+    expect(await acik()).toHaveLength(0);
+    expect((await kesifPlanKartlariniEsitle(o.sup as never)).acilan).toBeGreaterThanOrEqual(1);
+    expect(await acik()).toEqual([{ sahip_kullanici_ref: o.K.ty }]);
+    await kesifPlanKartlariniEsitle(o.sup as never); expect(await acik()).toHaveLength(1);
+    await o.sup.query(`UPDATE is_karti SET sahip_kullanici_ref = $2 WHERE tur = 'Keşif Planı Onayı' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [k, o.K.tu]); // planı hazırlayan (tu) üzerinde
+    expect((await kesifPlanKartlariniEsitle(o.sup as never)).tasinan).toBeGreaterThanOrEqual(1);
+    expect(await acik()).toEqual([{ sahip_kullanici_ref: o.K.ty }]);
+    expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Keşif Planı Onayı' AND nesne_kimligi = $1`, [k])).rows[0].n).toBe(2); // kapanan kart silinmez
   });
 });
 
