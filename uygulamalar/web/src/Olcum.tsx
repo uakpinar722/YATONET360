@@ -16,7 +16,10 @@ const sayi = (s: string) => (s.trim() === '' ? undefined : sayiOku(s, false)); /
 export function Olcum({ dosya, olcumler, ekip, yenile }: { dosya: string; olcumler: O[]; ekip: K[]; yenile: () => void }) {
   const bos = { nokta: '', buyukluk: '', birim: '', yontem: '', cihaz: '', kalibrasyon: 'Geçerli', ham: '', deger: '', nominal: '', tolerans: '', gecerlilik: 'Geçerli', ikinci: '', gerekce: '' };
   const [f, setF] = useState(bos); const [ie, setIe] = useState(''); const [m, setM] = useState('');
-  const d = sayi(f.deger); const n = sayi(f.nominal); const t = sayi(f.tolerans);
+  // OLC-1 (CEO 24.12.2026): Özet Değer boş bırakılırsa ham verideki sayıların ortalamasıyla kendiliğinden dolar.
+  const hamSayi = (f.ham.match(/-?d+(?:[.,]d+)?/g) ?? []).map((x) => Number(x.replace(',', '.'))).filter((x) => Number.isFinite(x));
+  const otomatik = hamSayi.length ? Math.round((hamSayi.reduce((a, b) => a + b, 0) / hamSayi.length) * 1000) / 1000 : undefined;
+  const d = sayi(f.deger) ?? otomatik; const n = sayi(f.nominal); const t = sayi(f.tolerans);
   const sinirDisi = d !== undefined && n !== undefined && t !== undefined && Math.abs(d - n) > t;
   const al = (k: keyof typeof bos, et: string, ek: Record<string, unknown> = {}) => <><label htmlFor={`ol-${k}`}>{et}</label><input id={`ol-${k}`} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} {...ek} /></>;
   const kaydet = () => void istek<{ olcumNo: string; sinirDisi: boolean }>(`/dosya/${dosya}/olcum`, { nokta: f.nokta, buyukluk: f.buyukluk, birim: f.birim, yontem: f.yontem, cihaz: f.cihaz, kalibrasyon: f.kalibrasyon, ham: f.ham, deger: d, nominal: n, tolerans: t, gecerlilik: f.gecerlilik, ikinci: f.ikinci || undefined, gerekce: f.gerekce || undefined, isEmri: ie || undefined })
@@ -30,7 +33,7 @@ export function Olcum({ dosya, olcumler, ekip, yenile }: { dosya: string; olcuml
     <label htmlFor="ol-kalibrasyon">Kalibrasyon Durumu</label><select id="ol-kalibrasyon" value={f.kalibrasyon} onChange={(e) => setF({ ...f, kalibrasyon: e.target.value, gecerlilik: e.target.value === 'Süresi geçmiş' && f.gecerlilik === 'Geçerli' ? 'Sınırlı' : f.gecerlilik })}>{['Geçerli', 'Saha doğrulaması', 'Süresi geçmiş'].map((x) => <option key={x}>{x}</option>)}</select>
     {f.kalibrasyon === 'Süresi geçmiş' && <div className="uyari">Kalibrasyonu geçmiş cihaz sonucu kesin değer olarak kullanılmaz; bilgi olarak kaydedilir.</div>}
     <label htmlFor="ol-ham">Ham Veri (Yuvarlanmadan)</label><textarea id="ol-ham" rows={2} value={f.ham} onChange={(e) => setF({ ...f, ham: e.target.value })} />
-    {al('deger', 'Özet Değer', { inputMode: 'decimal' })}{al('nominal', 'Nominal Değer', { inputMode: 'decimal' })}{al('tolerans', 'Tolerans (±)', { inputMode: 'decimal' })}
+    {al('deger', otomatik !== undefined && !f.deger.trim() ? `Özet Değer (Ham Veriden: ${String(otomatik).replace('.', ',')})` : 'Özet Değer', { inputMode: 'decimal', placeholder: otomatik !== undefined ? String(otomatik).replace('.', ',') : 'Ham veri girilince kendiliğinden dolar' })}{al('nominal', 'Nominal Değer', { inputMode: 'decimal' })}{al('tolerans', 'Tolerans (±)', { inputMode: 'decimal' })}
     <label htmlFor="ol-gecerlilik">Geçerlilik</label><select id="ol-gecerlilik" value={f.gecerlilik} onChange={(e) => setF({ ...f, gecerlilik: e.target.value })}>{['Geçerli', 'Sınırlı', 'Geçersiz'].filter((x) => !(x === 'Geçerli' && f.kalibrasyon === 'Süresi geçmiş')).map((x) => <option key={x}>{x}</option>)}</select>
     {f.gecerlilik === 'Geçersiz' && al('gerekce', 'Geçersizlik Gerekçesi')}
     {sinirDisi && <><div className="uyari">Sonuç tolerans dışındadır; farklı bir ikinci doğrulayan zorunludur.</div>
