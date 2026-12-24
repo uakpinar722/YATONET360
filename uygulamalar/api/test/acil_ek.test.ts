@@ -74,7 +74,7 @@ describe('NBT-1 (CEO 24.12.2026): nöbette yalnız iki nöbetçi rolü', () => {
       await nobetCagriIsle(o.db, new Date(Date.now() + 14 * 60_000)); expect((await satir()).kademe).toBe(0);
       await nobetCagriIsle(o.db, new Date(Date.now() + 16 * 60_000)); expect(await satir()).toEqual({ sorumlu_rol: 'Teknik ve Operasyon Direktörü', sorumlu_ref: null, kademe: 1 }); // NBT-2
       expect((await o.sup.query(`SELECT kullanici_ref FROM bildirim WHERE olay_anahtari LIKE $1`, [`nobet-cagri:${cg.json().kimlik}:1:%`])).rows.map((x) => x.kullanici_ref)).toEqual([o.K.tod]);
-      await o.ist('POST', `/api/nobet/cagri/${cg.json().kimlik}/donus`, await o.gir('tod'), { not: 'Arandı' });
+      await o.sup.query(`UPDATE nobet_cagrisi SET donus_zamani = now(), donus_notu = 'Arandı', donen_ref = $2 WHERE kimlik = $1`, [cg.json().kimlik, o.K.tod]); // TOD oturumu açılmaz: kurtarma testi TOD'un TOTP kurulumunu kendisi yapar
     } finally { await o.sup.query(`UPDATE nobet_cizelgesi SET durum = 'Yerine Geçti' WHERE kimlik = $1`, [cz]); }
   });
 });
