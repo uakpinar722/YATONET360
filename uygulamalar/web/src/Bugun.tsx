@@ -1622,7 +1622,7 @@ function OkunacakEgitimler({ varsa, ac = false }: { varsa?: (n: number) => void;
     let n = 0; const t = window.setInterval(() => { const el = document.getElementById(`ders-${id}`) as HTMLDetailsElement | null; if (el) { el.open = true; el.scrollIntoView({ behavior: 'smooth', block: 'start' }); window.clearInterval(t); } else if (++n > 40) window.clearInterval(t); }, 150);
   };
   const zorunlu = l.filter((d) => d.tur === 'Zorunlu').length;
-  const satir = (d: Ders) => <tr key={d.kimlik}><td data-ad="Ders"><b>{d.ad}</b>{d.degisiklik_notu && <div className="not">Güncelleme Notu: {d.degisiklik_notu}</div>}</td>
+  const satir = (d: Ders) => <tr key={d.kimlik}><td data-ad="Ders"><b>{d.ad}</b>{d.degisiklik_notu && <div className="not ders-notu">{/* CEO 24.12.2026: etiket ve açıklama farklı renk ve yazımda */}<span className="dn-et">Güncelleme Notu</span> {d.degisiklik_notu}</div>}</td>
     <td data-ad="Tür" className="sut-dar"><em className={`rozet ${d.tur === 'Zorunlu' ? 'kirmizi' : 'mavi'}`}>{d.tur}</em></td><td data-ad="Sürüm" className="sut-dar">{d.surum}</td>
     <td className="sut-dar"><button type="button" className="btn2 kucuk git" onClick={() => git(d.kimlik)}>Derse Git</button></td></tr>;
   const gruplar = Object.keys(DERS_GRUBU).map((t) => [t, l.filter((d) => d.tur === t)] as const).filter(([, x]) => x.length > 0);
