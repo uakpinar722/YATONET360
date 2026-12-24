@@ -826,6 +826,20 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
   });
 
+  /**
+   * S5 (kılavuz yürüyüşü): "Diğer" ile girilen yat doğrulanmış marka-modele geçince o adın bekleyen Marka Model Onayı kartı "Doğrulanmış modele geçildi" notuyla kapanır.
+   * Aynı Diğer adını kullanan başka yat varsa kart açık kalır; kart bu yata bağlıysa o yata aktarılır.
+   */
+  const markaModelKartiniKapat = async (db: Pool, yat: string, md: string, mo: string, yapan: string) => {
+    const kart = (await db.query(`SELECT kimlik, nesne_kimligi FROM is_karti WHERE tur = 'Marka Model Onayı' AND durum IN ('Bekliyor', 'İade Edildi') AND lower(ozet) = lower($1)`, [`${md} / ${mo}`])).rows as { kimlik: string; nesne_kimligi: string }[];
+    if (!kart.length) return;
+    const diger = (await db.query(`SELECT kimlik FROM yat WHERE kimlik <> $1 AND marka_model_ref IS NULL AND lower(trim(marka_diger)) = lower($2) AND lower(trim(model_diger)) = lower($3) ORDER BY olusturma_zamani LIMIT 1`, [yat, md, mo])).rows[0]?.kimlik as string | undefined;
+    if (diger) { for (const k of kart) if (k.nesne_kimligi === yat) await kartGuncelle(db, { kimlik: k.kimlik }, { nesneTuru: 'Yat', nesneKimligi: diger }); return; }
+    const kimlikler = kart.map((k) => k.kimlik);
+    if (!(await kartlariKapat(db, { kimlik: kimlikler, durum: ['Bekliyor', 'İade Edildi'] }))) return;
+    await kartGuncelle(db, { kimlik: kimlikler }, { ozetEk: ' · Doğrulanmış modele geçildi' });
+    await izYaz(db, { aktor: yapan, eylem: 'Marka Model Onayı Kartı Kapandı', nesneTuru: 'Yat', nesneKimligi: yat, yeni: { markaDiger: md, modelDiger: mo }, gerekce: 'Doğrulanmış modele geçildi', sonuc: 'Başarılı' });
+  };
   // YG-1530: eksik bilgi tamamlanınca teknik atama kartı açılır.
   s.post('/dosya/:id/yat-bilgisi', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { boy?: number; govde?: string; tahrik?: string; kaynak?: string; teyit?: string; genislik?: number; derinlik?: number; surum?: number; markaModelId?: string; markaDiger?: string; modelDiger?: string };
@@ -845,7 +859,9 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     if (g.markaModelId || g.markaDiger !== undefined || g.modelDiger !== undefined) {
       if (g.markaModelId) {
         if (!UUID.test(g.markaModelId) || !(await b.db.query(`SELECT 1 FROM yat_marka_model WHERE kimlik = $1`, [g.markaModelId])).rowCount) return y.code(400).send({ hata: 'Marka veya model bulunamadı.' });
+        const once = (await b.db.query(`SELECT marka_diger, model_diger FROM yat WHERE kimlik = $1 AND marka_model_ref IS NULL`, [d.yat_ref])).rows[0] as { marka_diger: string | null; model_diger: string | null } | undefined;
         await yatKayitGuncelle(b.db, { kimlik: esit(d.yat_ref) }, { marka_model_ref: g.markaModelId, marka_diger: null, model_diger: null, diger_onay_durumu: null });
+        if (once?.marka_diger && once.model_diger) await markaModelKartiniKapat(b.db, d.yat_ref, once.marka_diger.trim(), once.model_diger.trim(), o.kullanici);
       } else {
         const md = g.markaDiger?.trim() ?? ''; const mo = g.modelDiger?.trim() ?? '';
         if (!md || !mo) return y.code(400).send({ hata: '"Diğer" seçildiğinde marka ve modeli yazınız; bilinmiyorsa "Bilinmiyor" yazınız.' });

@@ -468,6 +468,26 @@ describe('aşama kapıları (YG-065, YG-1468)', () => {
     expect((await sup.query(`SELECT marka_model_ref, marka_diger FROM yat WHERE kimlik = $1`, [yat])).rows[0]).toMatchObject({ marka_model_ref: mm, marka_diger: null });
     await sup.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE dosya_ref = $1 AND bitis_zamani IS NULL`, [d.kimlik]); // sonraki testlerin kapasite hesabını etkilemesin
   });
+  it('Diğer markadan doğrulanmış modele geçilince Marka Model Onayı kartı kapanır; aynı adı kullanan başka yat varsa açık kalır (S5)', async () => {
+    const d = await dosyaAc(); await ekipKur(d.kimlik); const c = await gir('ds'); const ad = `S5 Tersanesi ${Math.random().toString(36).slice(2, 7)}`;
+    const yat = (await sup.query(`SELECT yat_ref FROM dosya WHERE kimlik = $1`, [d.kimlik])).rows[0].yat_ref as string;
+    const yat2 = (await sup.query(`SELECT yat_ref FROM dosya WHERE kimlik = $1`, [(await dosyaAc()).kimlik])).rows[0].yat_ref as string;
+    const mm = (await sup.query(`SELECT kimlik FROM yat_marka_model LIMIT 1`)).rows[0].kimlik;
+    const kartim = async () => (await sup.query(`SELECT durum, ozet, nesne_kimligi FROM is_karti WHERE tur = 'Marka Model Onayı' AND ozet LIKE $1`, [`${ad} / S5%`])).rows;
+    const yaz = async (g: object) => { const r = await ist('POST', `/api/dosya/${d.kimlik}/yat-bilgisi`, c, g); expect(r.statusCode, r.body).toBe(200); };
+    await yaz({ markaDiger: ad, modelDiger: 'S5 40' });
+    expect(await kartim()).toMatchObject([{ durum: 'Bekliyor', nesne_kimligi: yat }]);
+    await sup.query(`UPDATE yat SET marka_model_ref = NULL, marka_diger = $2, model_diger = 'S5 40', diger_onay_durumu = 'Bekliyor' WHERE kimlik = $1`, [yat2, ad]);
+    await yaz({ markaModelId: mm }); // başka yat aynı Diğer adını kullanıyor: kart açık kalır, o yata aktarılır
+    expect(await kartim()).toMatchObject([{ durum: 'Bekliyor', nesne_kimligi: yat2 }]);
+    await yaz({ markaDiger: ad, modelDiger: 'S5 40' });
+    expect(await kartim()).toHaveLength(1); // aynı ad için ikinci kart açılmaz
+    await sup.query(`UPDATE yat SET marka_model_ref = $2, marka_diger = NULL, model_diger = NULL, diger_onay_durumu = NULL WHERE kimlik = $1`, [yat2, mm]);
+    await yaz({ markaModelId: mm }); // adı kullanan başka yat kalmadı: kart kapanır
+    const k = await kartim(); expect(k).toHaveLength(1); expect(k[0].durum).toBe('Tamamlandı'); expect(k[0].ozet).toContain('Doğrulanmış modele geçildi');
+    expect((await sup.query(`SELECT gerekce FROM denetim_izi WHERE eylem = 'Marka Model Onayı Kartı Kapandı' AND nesne_kimligi = $1 ORDER BY olay_zamani DESC LIMIT 1`, [yat])).rows[0]?.gerekce).toBe('Doğrulanmış modele geçildi');
+    await sup.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE dosya_ref = $1 AND bitis_zamani IS NULL`, [d.kimlik]);
+  });
   it('yalnız sıradaki aşama; teklif öncesi marka, boy, gövde ve tahrik zorunlu', async () => {
     const d = await dosyaAc(); await ekipKur(d.kimlik); const c = await gir('ds');
     expect((await ist('POST', `/api/dosya/${d.kimlik}/asama`, c, { asama: 'Onay', gerekce: 'x' })).statusCode).toBe(400);
