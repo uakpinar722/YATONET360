@@ -5146,3 +5146,5 @@ Bu dosyaların yeri (ör. Marmaris, Bodrum) ana verideki bir marina, liman veya 
 Bu ihbarı görme yetkiniz bulunmamaktadır.		
 Ne Yapılmalı		
 Bu işi {} yapar; form yalnız onun ekranında açılır. İş, onun Bugün sayfasında görünür.		
+conic-gradient(var(--grc-renk) {}deg, #ECE6DC 0)		
+mh-kart {}		

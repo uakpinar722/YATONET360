@@ -1707,3 +1707,25 @@ main .bolum.sirada-baslik { counter-increment: none; } main .bolum.sirada-baslik
 .hrt-disarida .hd-metin { color: #3F4A58; line-height: 1.55; }
 .hrt-disarida .hd-adim { margin-top: 8px; padding-top: 8px; border-top: 1px dashed #DCE2EA; color: var(--lac); line-height: 1.55; }
 .hrt-disarida .hd-et { display: inline-block; margin-right: 6px; font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--brz-metin); }
+/* GRC-1 (CEO 24.12.2026): Fiziksel İlerleme ve Finansal Gerçekleşme halka göstergesi. */
+.grc-satir { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px 20px; }
+.grc { grid-template-columns: auto minmax(0, 1fr); gap: 14px; --grc-renk: #2E7D4F; }
+.grc + .grc { --grc-renk: #1F4E8C; }
+.grc-halka { position: relative; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; }
+.grc-halka::before { content: ''; position: absolute; inset: 8px; border-radius: 50%; background: #fff; }
+.grc-halka b { position: relative; font-size: 14px; text-align: center; color: var(--lac); }
+.grc-yazi { display: grid; gap: 2px; }
+.grc-yazi .grc-et { font-size: 14.5px; }
+.grc-yazi small { color: #5B6573; font-size: 12.5px; line-height: 1.4; }
+.grc.bos .grc-halka b { color: #8A93A0; }
+/* MH-1 (CEO 24.12.2026): Mali Hareketler özet kartları ve tür şeridi. */
+.mh-suzgec { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 14px; }
+.mh-suzgec button { padding: 7px 14px; border: 1px solid var(--ciz); border-radius: 99px; background: #fff; color: var(--lac); font-weight: 600; font-size: 13.5px; cursor: pointer; }
+.mh-suzgec button.secili { background: var(--lac); border-color: var(--lac); color: #fff; }
+.mh-toplam { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 0 0 16px; }
+.mh-kart { --mh: #6B7480; display: grid; gap: 6px; padding: 14px 16px; background: #fff; border: 1px solid var(--ciz); border-top: 4px solid var(--mh); border-radius: 12px; box-shadow: 0 1px 2px rgba(15, 30, 60, .05); }
+.mh-kart.yesil { --mh: #2E7D4F; } .mh-kart.kirmizi { --mh: #C0392B; } .mh-kart.mavi { --mh: #1F4E8C; } .mh-kart.sari { --mh: #C9861A; }
+.mh-kart .mh-et { font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--mh); }
+.mh-kart b { font-size: 19px; color: var(--lac); font-variant-numeric: tabular-nums; }
+.mh-cubuk { display: block; height: 6px; background: #EEF0F3; border-radius: 99px; overflow: hidden; }
+.mh-cubuk span { display: block; height: 100%; background: var(--mh); border-radius: 99px; }

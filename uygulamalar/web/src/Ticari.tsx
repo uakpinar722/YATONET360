@@ -1391,10 +1391,11 @@ function MaliHareketler() {
   useEffect(() => { void istek<NonNullable<typeof v>>(`/mali-hareket${tur ? `?tur=${encodeURIComponent(tur)}` : ''}`).then(setV).catch(() => setV(null)); }, [tur]);
   if (!v) return null;
   return <><Bolum b="Mali Hareketler" /><div className="ozet">
-    <label htmlFor="mh-t">Hareket Türü</label><select id="mh-t" value={tur} onChange={(e) => setTur(e.target.value)}><option value="">Tümü</option>{['Gelir', 'Maliyet', 'Nakit Giriş', 'Nakit Çıkış'].map((x) => <option key={x}>{x}</option>)}</select>
+    {/* MH-1 (CEO 24.12.2026): toplamlar renkli özet kartlarında, tür seçimi düğme şeridinde. */}
+    <div className="mh-suzgec" role="tablist" aria-label="Hareket Türü">{['', 'Gelir', 'Maliyet', 'Nakit Giriş', 'Nakit Çıkış'].map((x) => <button type="button" role="tab" key={x || 'tum'} aria-selected={tur === x} className={tur === x ? 'secili' : undefined} onClick={() => setTur(x)}>{x || 'Tümü'}</button>)}</div>
     {/* CEO 14.12.2026: estetik tablo, renkli satırlar; tür renkli rozette, tutar sağa yaslı. */}
     {v.satirlar.length === 0 ? <Bos m="Hareket bulunmamaktadır." adim="Gelir, maliyet, tahsilat ve ödeme kayıtları oluştukça burada listelenir." /> : <>
-      <div className="mh-toplam">{Object.entries(v.toplam).map(([k, x]) => <span key={k} className="mh-kutu"><em className={`rozet ${MH_RENK[k] ?? 'gri'}`}>{k}</em><b>{eur(x)}</b></span>)}</div>
+      <div className="mh-toplam">{Object.entries(v.toplam).map(([k, x]) => { const enb = Math.max(...Object.values(v.toplam).map(Math.abs), 1); return <div key={k} className={`mh-kart ${MH_RENK[k] ?? 'gri'}`}><span className="mh-et">{k}</span><b>{eur(x)}</b><span className="mh-cubuk"><span style={{ width: `${Math.round((Math.abs(x) / enb) * 100)}%` }} /></span></div>; })}</div>
       <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Tarih</th><th className="sut-dar">Tür</th><th>Kaynak</th><th>Dosya</th><th>Belge</th><th className="sut-dar tutar">Tutar</th></tr></thead>
         <tbody>{v.satirlar.slice(0, 100).map((x) => <tr key={x.kaynak + x.kaynak_ref}>
           <td data-ad="Tarih" className="sut-dar">{x.tarih.split('-').reverse().join('.')}</td>
