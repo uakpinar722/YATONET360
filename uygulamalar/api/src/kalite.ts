@@ -836,6 +836,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!(await erisim(id, o.kullanici))) return yok(y);
     if (!(await rolVar(o.kullanici, ['Teknik Müdür', KM]))) return y.code(403).send({ hata: 'Nihai kabulü Teknik Müdür veya Hukuk, Risk ve Uyum Direktörü kaydeder.' });
+    { const sira = await nihaiKabulSirasi(b.db, id); if (sira) return y.code(409).send({ hata: sira }); } // S1: aşama ve teknik kabul sırası
     if ((await b.db.query(`SELECT 1 FROM uygunsuzluk WHERE dosya_ref = $1 AND statu NOT IN ('Kapalı', 'Geçersiz') LIMIT 1`, [id])).rowCount) return y.code(409).send({ hata: 'Nihai kabul için açık uygunsuzluğun kapanması bekleniyor.' });
     const eng = await kabulEngeli(b.db, { kimlik: '00000000-0000-0000-0000-000000000000', dosya_ref: id }, 'Kabul');
     if (eng) return y.code(409).send({ hata: eng });
@@ -903,9 +904,25 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
       testPlanlar: !(await testEngeli(id, o.kullanici)),
       // KLT-2 (a): Direktör yokken Genel Müdür Yardımcısı Kritik ve Emniyet işaretli uygunsuzlukta Direktör makamının kararını verir (ekran yönlendirmesi).
       direktorYerine: (await direktorMakami(b.db, o.kullanici)).vekaleten,
+      nihaiKabulEngeli: await nihaiKabulSirasi(b.db, id), // S1: düğme koşul sağlanmadan pasif, nedeni yanında
       acikIsler: await q(`SELECT p.kimlik, p.tanim, p.hedef_tarih::text, p.kapanis_zamani FROM acik_is_kalemi p JOIN kabul_kaydi a ON a.kimlik = p.kabul_ref WHERE a.dosya_ref = $1`),
     };
   });
+}
+
+/** S1 (kılavuz yürüyüşü): nihai kabul yalnız dosya Kontrol aşamasındayken (veya Teslimde) ve teknik kabul verilmişken alınır. Eksik koşulları yazar; uygunsa null. */
+export async function nihaiKabulSirasi(db: Pool | PoolClient, dosya: string): Promise<string | null> {
+  const r = (await db.query(`SELECT d.asama, EXISTS (SELECT 1 FROM kabul_kaydi a WHERE a.dosya_ref = d.kimlik AND a.kabul_turu = 'Nihai Kabul') verildi,
+      EXISTS (SELECT 1 FROM is_emri e WHERE e.dosya_ref = d.kimlik AND e.statu NOT IN ('Taslak', 'İptal', 'Yerine Geçti') AND e.teknik_kabul_sonucu IN ('Kabul', 'Koşullu Kabul', 'Paket Kabulü')) kabullu,
+      (SELECT count(*)::int FROM is_emri e WHERE e.dosya_ref = d.kimlik AND e.is_emri_turu IN ('ON', 'EK', 'GR') AND e.statu = 'Tamamlandı' AND coalesce(e.teknik_kabul_sonucu, '') NOT IN ('Kabul', 'Koşullu Kabul', 'Paket Kabulü')) bekleyen
+    FROM dosya d WHERE d.kimlik = $1`, [dosya])).rows[0];
+  if (!r) return 'Dosya bulunamadı.';
+  if (r.verildi) return 'Nihai kabul kaydedilmiştir.';
+  const eksik: string[] = [];
+  if (!['Kontrol', 'Teslim'].includes(r.asama)) eksik.push(`dosyanın Kontrol aşamasına geçmesi (şu an ${r.asama ?? 'aşama yok'})`);
+  if (!r.kabullu) eksik.push('iş emrinin teknik kabulü');
+  else if (r.bekleyen) eksik.push(`${r.bekleyen} iş emrinin teknik kabulü`);
+  return eksik.length ? `Nihai kabul için eksik: ${eksik.join('; ')}.` : null;
 }
 
 kapanisKaydet('Koşullu Kabul Etki Onayı', async (c, k, karar) => { // YG-415

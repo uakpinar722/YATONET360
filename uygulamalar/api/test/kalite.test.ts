@@ -11,6 +11,8 @@ const ileri = (g: number) => istanbulBugun(new Date(Date.now() + g * 86_400_000)
 const dosya = async () => { await o.sup.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE bitis_zamani IS NULL`); const d = await o.dosyaAc(); await o.ekipKur(d.kimlik); for (const [k, r] of [['kk', 'Kalite Uzmanı'], ['ts', 'Tedarik Uzmanı']]) await o.sup.query(`INSERT INTO dosya_ekibi_atamasi (dosya_ref, kullanici_ref, rol, olusturan_ref) VALUES ($1,$2,$3,$4)`, [d.kimlik, o.K[k!], r, o.K.oy]); return d; };
 let ieSay = 10; // iş emri numarası rastgele değil sayaçla: aynı dosyada çakışma olmaz
 const isEmri = async (d: { kimlik: string; dosyaNo: string }, statu = 'Aktif', tur = 'ON') => (await o.sup.query(`INSERT INTO is_emri (is_emri_no, is_emri_turu, dosya_ref, kurulus_ref, uygulama_yeri, kapsam, firma_bedeli_eur, statu, hazirlayan_ref) VALUES ($1,$2,$3,$4,'Y','K',1000,$5,$6) RETURNING kimlik`, [`${d.dosyaNo}-${tur}${++ieSay}`, tur, d.kimlik, firma, statu, o.K.oy])).rows[0].kimlik as string;
+/** S1: nihai kabul için dosya Kontrol aşamasında ve teknik kabulü verilmiş bir iş emri. */
+const kabuleHazir = async (d: { kimlik: string; dosyaNo: string }) => { const e = await isEmri(d, 'Tamamlandı'); await o.sup.query(`UPDATE is_emri SET teknik_kabul_sonucu = 'Kabul' WHERE kimlik = $1`, [e]); await o.sup.query(`UPDATE dosya SET asama = 'Kontrol' WHERE kimlik = $1`, [d.kimlik]); };
 const ncr = async (d: { kimlik: string }, x: object, kim = 'kk') => o.ist('POST', `/api/dosya/${d.kimlik}/uygunsuzluk`, await o.gir(kim), { kaynak: 'Ara kontrol', yer: 'Y', olcut: `Ö${Math.random()}`, durum: 'Fark', belge: await o.belge(d.kimlik, 'ds'), ...x });
 
 beforeAll(async () => {
@@ -305,8 +307,23 @@ describe('kabul (YG-281, YG-287, YG-289, YG-400, YG-401)', () => {
     expect((await o.sup.query(`SELECT metin FROM gonderim WHERE olay_anahtari LIKE $1 LIMIT 1`, [`bld15:${ai}%`])).rows[0]?.metin).toContain('tamamlanmıştır');
     expect((await o.ist('POST', `/api/dosya/${d.kimlik}/nihai-kabul`, await o.gir('ty'))).statusCode).toBe(409);
   });
+  it('nihai kabul sırası: Kontrol aşaması ve teknik kabul olmadan verilmez, düğme nedeniyle pasif (S1)', async () => {
+    const d = await dosya(); const ty = await o.gir('ty'); const u = `/api/dosya/${d.kimlik}/nihai-kabul`;
+    const engel = async () => (await o.ist('GET', `/api/dosya/${d.kimlik}/kalite`, ty)).json().nihaiKabulEngeli as string | null;
+    const r1 = await o.ist('POST', u, ty); expect(r1.statusCode).toBe(409); expect(r1.json().hata).toContain('Kontrol aşamasına'); expect(r1.json().hata).toContain('teknik kabul');
+    expect(await engel()).toContain('Kontrol aşamasına');
+    const e = await isEmri(d, 'Tamamlandı');
+    await o.sup.query(`UPDATE dosya SET asama = 'Kontrol' WHERE kimlik = $1`, [d.kimlik]);
+    const r2 = await o.ist('POST', u, ty); expect(r2.statusCode).toBe(409); expect(r2.json().hata).not.toContain('Kontrol aşamasına'); expect(r2.json().hata).toContain('teknik kabul');
+    expect((await o.sup.query(`SELECT count(*)::int n FROM kabul_kaydi WHERE dosya_ref = $1 AND kabul_turu = 'Nihai Kabul'`, [d.kimlik])).rows[0].n).toBe(0);
+    await o.sup.query(`UPDATE is_emri SET teknik_kabul_sonucu = 'Kabul' WHERE kimlik = $1`, [e]);
+    expect(await engel()).toBeNull();
+    const r3 = await o.ist('POST', u, ty); expect(r3.statusCode, r3.body).toBe(200);
+    expect(await engel()).toContain('kaydedilmiştir');
+    expect(readFileSync('../web/src/Kalite.tsx', 'utf8')).toMatch(/disabled=\{Boolean\(v\.nihaiKabulEngeli\)\}/);
+  });
   it('nihai kabul: bütünleşik test şartı, garanti başlangıcı', async () => {
-    const d = await dosya(); const ty = await o.gir('ty');
+    const d = await dosya(); const ty = await o.gir('ty'); await kabuleHazir(d);
     const ek = (g: string) => o.sup.query(`INSERT INTO test_kaydi (test_no, dosya_ref, test_grubu, amac_kapsam, yontem, kabul_olcutu, durdurma_kosulu, sonuc, durum, hazirlayan_ref) VALUES ($1,$2,$3,'A','Y','Ö','D','Başarılı','Tamamlandı',$4)`, [`${d.dosyaNo}-TX${Math.random()}`, d.kimlik, g, o.K.tu]);
     await ek('Makine ve Tahrik'); await ek('Elektrik/Elektronik');
     expect((await o.ist('POST', `/api/dosya/${d.kimlik}/nihai-kabul`, ty)).json().hata).toContain('Bütünleşik');
@@ -320,7 +337,7 @@ describe('kabul (YG-281, YG-287, YG-289, YG-400, YG-401)', () => {
     expect((await o.ist('POST', `/api/dosya/${d.kimlik}/garanti`, await o.gir('ds'), { tanimli: false })).statusCode).toBe(409);
   });
   it('garanti kararı verilmeden nihai kabulde garanti oluşmaz (T-YG870-YOK)', async () => {
-    const d = await dosya(); const ty = await o.gir('ty');
+    const d = await dosya(); const ty = await o.gir('ty'); await kabuleHazir(d);
     const r = await o.ist('POST', `/api/dosya/${d.kimlik}/nihai-kabul`, ty);
     expect(r.statusCode, r.body).toBe(200); expect(r.json().garantiBaslangic).toBeNull();
     expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Garanti Kararı' AND nesne_kimligi = $1`, [d.kimlik])).rows[0].n).toBe(1);

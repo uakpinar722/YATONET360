@@ -60,7 +60,7 @@ interface KaliteV {
   uygunsuzluklar: { kimlik: string; uygunsuzluk_no: string; sinif: string; emniyet_isareti: boolean; gercek_durum: string; tasarruf_karari: string | null; statu: string; firma_yaniti: string | null; ortakKarar?: OrtakDurum | null }[];
   kontrolNoktalari: { kimlik: string; kontrol_noktasi_no: string; nokta_turu: string; kontrol_ozelligi: string; sonuc: string | null; serbest_birakma_zamani: string | null; onaya_gonderme_zamani: string | null; iade_gerekcesi: string | null; sinif: string | null; ortakKarar?: OrtakDurum | null }[];
   testler: { kimlik: string; test_no: string; test_grubu: string; kabul_olcutu: string; sonuc: string | null; durum: string; sonuc_girer?: boolean; kontrol_eder?: boolean; karar_verir?: boolean }[]; testPlanlar?: boolean; direktorYerine?: boolean;
-  acikIsler: { kimlik: string; tanim: string; hedef_tarih: string; kapanis_zamani: string | null }[];
+  acikIsler: { kimlik: string; tanim: string; hedef_tarih: string; kapanis_zamani: string | null }[]; nihaiKabulEngeli?: string | null;
 }
 
 /** YG-288, YG-283, YG-286, YG-383, YG-401: dosya içinde kalite planı, uygunsuzluk, kontrol noktası, test ve nihai kabul. */
@@ -213,7 +213,7 @@ export function KaliteBolumu({ id, roller }: { id: string; roller: string[] }) {
       {v.acikIsler.length > 0 && <Blok baslik="Açık İşler">{v.acikIsler.map((x) => <div key={x.kimlik} className="soru"><span>{x.tanim} · Hedef: {x.hedef_tarih.split('-').reverse().join('.')} · {x.kapanis_zamani ? 'Kapalı' : 'Açık'}</span>
         {!x.kapanis_zamani && <><BelgeSec ad="Açık İş Kapanış Kanıtı" bagTuru="Dosya" bagKimligi={id} deger={ak[x.kimlik] ?? ''} sec={(k) => setAk({ ...ak, [x.kimlik]: k })} />
           <button className="btn2 kucuk evet" disabled={!ak[x.kimlik]} onClick={() => void yap(() => istek(`/acik-is/${x.kimlik}/kapat`, { kanit: ak[x.kimlik] }), 'Açık iş kapatıldı; yat sahibine bildirildi.')}>Açık İşi Kapat</button></>}</div>)}</Blok>}
-      {(roller.includes(KM) || roller.includes('Teknik Müdür') || roller.includes('Teknik Müdür')) && <button className="btn2 evet" onClick={() => void yap(() => istek(`/dosya/${id}/nihai-kabul`, {}), 'Nihai kabul kaydedildi; garanti başladı.')}>Nihai Kabul</button>}
+      {(roller.includes(KM) || roller.includes('Teknik Müdür')) && <div className="yan">{/* S1: nihai kabul Kontrol aşamasında ve teknik kabulden sonra; koşul sağlanmadan düğme pasif, nedeni yanında */}<button className="btn2 evet" disabled={Boolean(v.nihaiKabulEngeli)} onClick={() => void yap(() => istek(`/dosya/${id}/nihai-kabul`, {}), 'Nihai kabul kaydedildi; garanti başladı.')}>Nihai Kabul</button>{v.nihaiKabulEngeli && <span className="not">{v.nihaiKabulEngeli}</span>}</div>}
     </>
   );
 }
