@@ -1739,3 +1739,10 @@ main .bolum.sirada-baslik { counter-increment: none; } main .bolum.sirada-baslik
 .islem-ic > .tam { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .islem-ic > .tam > input, .islem-ic > .tam > select { flex: 1 1 140px; max-width: 220px; margin: 0; }
 .islem-ic > .tam > input[aria-label$="gerekçe"] { flex: 2 1 260px; max-width: none; }
+/* GI-1 (CEO 24.12.2026): Giden İletiler tablosu. */
+.gi-tablo td.gi-zaman { white-space: nowrap; color: #4A5563; font-variant-numeric: tabular-nums; }
+.gi-tablo td.gi-alici { white-space: nowrap; font-weight: 600; color: var(--lac); max-width: 240px; overflow: hidden; text-overflow: ellipsis; }
+.gi-kod { font-size: 14px; letter-spacing: .12em; font-variant-numeric: tabular-nums; }
+/* DSY-S2 düzeltme: Sırala kutusu tablonun üst şeridinde, ölçülü boyutta. */
+.tablo-sirala { padding: 10px 14px 8px; margin: 0; font-size: 13px; font-weight: 700; color: var(--lac); }
+.tablo-sirala select { min-width: 200px; min-height: 36px; padding: 4px 34px 4px 12px; font-size: 14px; border-radius: 8px; }

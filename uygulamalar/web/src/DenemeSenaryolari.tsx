@@ -153,7 +153,8 @@ function GidenIletiler() {
     <Bolum b="Giden İletiler (Onay Kodları)" ek={<button type="button" className="btn2 kucuk birincil" onClick={() => void yukle()}>Yenile</button>} />
     {hata && <div className="hata" role="alert">{hata}</div>}
     {l && l.length === 0 && <Bos m="Deneme hesaplarına giden ileti bulunmamaktadır." adim="Onay ekranında Kodu E-postayla Gönder'e bastığınızda kod birkaç saniye içinde burada görünür." />}
-    {l && l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Zaman</th><th>Alıcı</th><th className="sut-dar">Kod</th><th>İleti</th></tr></thead>
-      <tbody>{l.map((x, i) => <tr key={`${x.zaman}-${i}`}><td data-ad="Zaman">{tarihSaat(x.zaman)}</td><td data-ad="Alıcı">{x.alici}</td><td data-ad="Kod"><b>{kod(x.metin) ?? '—'}</b></td><td data-ad="İleti">{x.metin}</td></tr>)}</tbody></STablo></div>}
+    {/* GI-1 (CEO 24.12.2026): sade ileti tablosu; zaman ve alıcı tek satır, kod yalnız varsa rozetle. */}
+    {l && l.length > 0 && (() => { const kodlu = l.some((x) => kod(x.metin)); return <div className="tablo gi-tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Zaman</th><th>Alıcı</th>{kodlu && <th className="sut-dar">Kod</th>}<th>İleti</th></tr></thead>
+      <tbody>{l.map((x, i) => <tr key={`${x.zaman}-${i}`}><td data-ad="Zaman" className="gi-zaman">{tarihSaat(x.zaman)}</td><td data-ad="Alıcı" className="gi-alici" title={x.alici}>{x.alici.replace(/@deneme.yatonet.local$/, '')}</td>{kodlu && <td data-ad="Kod">{kod(x.metin) ? <em className="rozet lac gi-kod">{kod(x.metin)}</em> : null}</td>}<td data-ad="İleti">{x.metin}</td></tr>)}</tbody></STablo></div>; })()}
   </>;
 }
