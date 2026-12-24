@@ -1956,3 +1956,9 @@ button.secenek:not(.secili):not([aria-pressed="true"]), button.sn-secenek:not(.s
 .vs-ara > button { height: 46px; min-width: 96px; align-self: end; margin-bottom: 0; }
 @media (max-width: 640px) { .vs-ara { grid-template-columns: 1fr !important; } }
 .ds-gecis { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; } .ds-gecis > span { color: #8A93A0; font-weight: 700; }
+/* SRT-2 (CEO 24.12.2026): Duyuru şeridi kartları türe göre renkli kenar; tarih aralığı oklu. */
+.srt-kart.kirmizi { border-left-color: #C0392B; } .srt-kart.mavi { border-left-color: #1F4E8C; } .srt-kart.yesil { border-left-color: #2E7D4F; } .srt-kart.sari { border-left-color: #C9861A; }
+.srt-aralik { display: inline-flex; align-items: center; gap: 8px; color: var(--lac); font-size: 13.5px; }
+.srt-ok { color: #8A93A0; font-weight: 700; } .srt-suresiz { padding: 2px 9px; border-radius: 99px; background: #F1EEE8; color: #5B6573; font-weight: 700; font-size: 12px; }
+.srt-metin { font-size: 15px; }
+.srt-karar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .srt-karar input { width: 240px; margin: 0; }
