@@ -1,4 +1,4 @@
-// DNT-21 (CEO 24.12.2026): sigortalı hasar dosyası kılavuzunun (hasar_kilavuzu_sade.html, 75 adım, 6 aşama; R01 deneme kişi dağılımı) API üzerinden
+// DNT-21 (CEO 24.12.2026): sigortalı hasar dosyası kılavuzunun (hasar_kilavuzu_sade.html, 77 adım, 6 aşama; R01 deneme kişi dağılımı) API üzerinden
 // adım adım yürütülmesi. Her onay ve atama adımında kartın kılavuzun yazdığı kişiye düştüğü, Bugün ekranının kart listesinden (GET /api/bugun) doğrulanır;
 // Rolü Önizle hesaplarına hiçbir kart ve bildirim düşmez. Kılavuzla programın ayrıldığı yer testi eğmez: SAPMA listesine yazılır ve sonda bilinen
 // sapmalar listesiyle (BILINEN_SAPMALAR) karşılaştırılır. Yeni bir sapma da, giderilen bir sapma da testi düşürür; kılavuz sessizce bozulamaz.
@@ -23,17 +23,7 @@ const DENEME_KODU = 'DNT21-DENEME-KODU';
  * Biri giderilince listeden çıkarılır; yeni bir sapma listeye ancak raporlanıp karar beklenirken eklenir.
  */
 const BILINEN_SAPMALAR: string[] = [
-  // Program: rol kuyruğuna (sahip rol) açılan kart, o rolün önizleme hesabının Bugün ekranında da görünür (kartlarim rol eşleşmesi önizlemeyi ayıklamaz). Kılavuz: önizleme hesabına hiçbir iş düşmez.
-  '#0 A: önizleme hesabının Bugün ekranında kart var (rol-paydas-yonetimi-uzmani@deneme.yatonet.local: Ana Veri Güncelleme · <dosya> · Liste Dışı Sigorta Şirketi)',
-  // Kılavuzda adım yok: Onay aşaması kapısı zorunlu belge ister (YG-1439, V-1147).
-  '#36 Onay aşamasına geçilemiyor: Teklif onayına geçmek için eksik belge: Ruhsat / Tonilato veya Tescil Belgesi. (kılavuzda belge yükleme adımı yok)',
-  // Program R01 §9 kuralını (makamda hazırlayandan başka kimse yoksa üst makam) uygular; kılavuzun adım 14 ve 42 açıklaması kademenin atlandığını yazar.
-  '#42 İş Emri Onayı kartı önce TOD\'a düşüyor (Operasyon Müdürü kademesi atlanmıyor, üst makama çıkıyor: TOD "Onaya Gönder", ardından TİD "Onayla"); kılavuz: kademe geçilir, kart doğrudan TİD\'e gelir',
-  // Kılavuzda adım yok: kalite planı gerekliliğine kanıt bağlama ve "Sonrası" fotoğrafı (yalnız adım 54 dikkat notunda engel olarak geçer).
-  '#54 teknik kabul verilemiyor: Teknik kabul için kanıta bağlanmamış gerekliliğin tamamlanması bekleniyor. (kılavuzda gerekliliğe kanıt bağlayan adım yok)',
-  '#54 teknik kabul verilemiyor: Kabul için iş bölgesinin "Sonrası" fotoğrafı bekleniyor: P1 Geniş Plan, P1 Yakın Plan (Ölçekli). (kılavuzda "Sonrası" fotoğrafını çeken adım yok)',
-  // Program: sigortanın dosyada e-posta adresi yoksa (yalnız portal kullanıcısı) kapanış e-postası hazırlanmaz, teyit kartı açılmaz.
-  '#67 Kapanış · Sigortaya Gönderim Teyidi: "Sigortaya Gönderim Teyidi" kartı açılmadı (kılavuz: gmy)',
+  // 24.12.2026: #0 (ONZ-K1) ve #67 (KAP-K1) program tarafında, #36, #42 ve #54 kılavuzun 77 adımlık sürümüyle (ruhsat yükleme, Sonrası fotoğrafı ve kanıt bağlama, TOD → TİD) giderildi.
 ];
 
 let o: Ortam;
@@ -324,7 +314,7 @@ describe('Sigortalı hasar dosyası kılavuzu (DNT-21): ihbardan arşive, R01 de
     await onizlemeTemiz('B');
   });
 
-  it('C. Teklif ve Sigorta Onayı (adım 31–38)', async () => {
+  it('C. Teklif ve Sigorta Onayı (adım 31–39)', async () => {
     const h = await gir('hud'); const g = await gir('gmy');
     const teklifDurumu = async () => (await o.sup.query(`SELECT statu, karar FROM fiyat_teklifi WHERE kimlik = $1`, [S.teklif])).rows[0] as { statu: string; karar: string | null };
     // 31. HUD (dosyanın Muhasebe ve Finans Uzmanı) firma teklifini seçip fiyat teklifini hazırlar; satış = firma birim × 1,3 × bölge katsayısı; kart kapanır.
@@ -355,278 +345,260 @@ describe('Sigortalı hasar dosyası kılavuzu (DNT-21): ihbardan arşive, R01 de
     if (sg35) await sigortaTeyit(35, sg35, 'gmy', 'teklif');
     beklenen(35, (await teklifDurumu()).statu === 'Gönderildi', `teklif ${(await teklifDurumu()).statu} (kılavuz: Gönderildi)`);
     beklenen(35, !(await kartAl('Müşteriye Gönder', S.teklif)), 'Müşteriye Gönder kartı kapanmadı');
-    // 36. GMY Onay aşamasına geçer.
-    let r36 = await o.ist('POST', `/api/dosya/${S.dosya}/asama`, g, { asama: 'Onay', gerekce: 'Teklif sigortaya gönderildi' });
-    if (r36.statusCode === 409 && r36.body.includes('eksik belge')) {
-      // Kılavuzda adımı olmayan kapı (YG-1439, V-1147): zorunlu belgeler (ruhsat/tonilato veya tescil, kimlik) yüklenmeden Onay aşamasına geçilmez. Sapma yazılır; Dosya Sorumlusu belgeleri yükler.
-      sapma(36, `Onay aşamasına geçilemiyor: ${JSON.parse(r36.body).hata} (kılavuzda belge yükleme adımı yok)`);
-      for (const ad of ['Ruhsat']) await o.belge(S.dosya!, 'gmy', ad, 'pdf');
-      r36 = await o.ist('POST', `/api/dosya/${S.dosya}/asama`, g, { asama: 'Onay', gerekce: 'Teklif sigortaya gönderildi' });
-    }
-    beklenen(36, r36.statusCode === 200, `Onay aşamasına geçilemedi (${r36.statusCode} ${r36.body.slice(0, 200)})`);
-    // 37. Sigorta kullanıcısı portalda tüm kalemleri onaylar → dosya kendiliğinden Uygulama.
+    // 36. GMY (Dosya Sorumlusu) Belgeler bölümünden yatın Ruhsat / Tonilato belgesini yükler (YG-1439, V-1147: Onay aşaması kapısı bu belgeyi ister).
+    await o.belge(S.dosya!, 'gmy', 'Ruhsat', 'pdf');
+    // 37. GMY Onay aşamasına geçer.
+    const r36 = await o.ist('POST', `/api/dosya/${S.dosya}/asama`, g, { asama: 'Onay', gerekce: 'Teklif sigortaya gönderildi' });
+    beklenen(37, r36.statusCode === 200, `Onay aşamasına geçilemedi (${r36.statusCode} ${r36.body.slice(0, 200)})`);
+    // 38. Sigorta kullanıcısı portalda tüm kalemleri onaylar → dosya kendiliğinden Uygulama.
     const sc = await o.gir('sigorta');
-    beklenen(37, ((await o.ist('GET', '/api/sigorta/ana', sc)).json().dosyalar ?? []).some((x: { kimlik: string }) => x.kimlik === S.dosya), 'sigorta kullanıcısı dosyayı göremiyor');
+    beklenen(38, ((await o.ist('GET', '/api/sigorta/ana', sc)).json().dosyalar ?? []).some((x: { kimlik: string }) => x.kimlik === S.dosya), 'sigorta kullanıcısı dosyayı göremiyor');
     const siralar = (await o.sup.query(`SELECT sira_no FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1 ORDER BY sira_no`, [S.teklif])).rows.map((r) => r.sira_no as number);
     const r37 = await o.ist('POST', `/api/sigorta/teklif/${S.teklif}/karar`, sc, { siralar });
-    beklenen(37, r37.statusCode === 200, `sigorta onayı verilemedi (${r37.statusCode} ${r37.body.slice(0, 200)})`);
-    beklenen(37, (await teklifDurumu()).karar === 'Tam Onay', `teklif kararı ${(await teklifDurumu()).karar}`);
-    beklenen(37, (await dosyaDurumu()).asama === 'Uygulama', `dosya aşaması ${(await dosyaDurumu()).asama} (kılavuz: Uygulama)`);
-    // 38. Sigortalı ve 20.000,00 EUR altı: avans alınmaz; avans görevi açılmaz.
-    beklenen(38, !(await kartAl('Avans Talebi Hazırla', S.teklif)), 'avans gerekmeyen teklifte Avans Talebi Hazırla kartı açıldı');
+    beklenen(38, r37.statusCode === 200, `sigorta onayı verilemedi (${r37.statusCode} ${r37.body.slice(0, 200)})`);
+    beklenen(38, (await teklifDurumu()).karar === 'Tam Onay', `teklif kararı ${(await teklifDurumu()).karar}`);
+    beklenen(38, (await dosyaDurumu()).asama === 'Uygulama', `dosya aşaması ${(await dosyaDurumu()).asama} (kılavuz: Uygulama)`);
+    // 39. Sigortalı ve 20.000,00 EUR altı: avans alınmaz; avans görevi açılmaz.
+    beklenen(39, !(await kartAl('Avans Talebi Hazırla', S.teklif)), 'avans gerekmeyen teklifte Avans Talebi Hazırla kartı açıldı');
     await onizlemeTemiz('C');
   });
 
-  it('D. Onarım (adım 39–55)', async () => {
+  it('D. Onarım (adım 40–56)', async () => {
     const g = await gir('gmy'); const t = await gir('tod'); const h = await gir('hud'); const f = await firmaGir();
     const ieDurum = async (id: string) => (await o.sup.query(`SELECT statu FROM is_emri WHERE kimlik = $1`, [id])).rows[0].statu as string;
-    // 39. TOD (Teknik Uzman) kalite planını hazırlar (B sınıfı); onay GMY'ye çıkar.
+    // 40. TOD (Teknik Uzman) kalite planını hazırlar (B sınıfı); onay GMY'ye çıkar.
     const kp = await o.ist('POST', `/api/dosya/${S.dosya}/kalite-plani`, t, { sinif: 'B', ozet: 'İskele borda laminasyon ve jelkot onarımı', risk: 'Orta', teknikKaynak: 'Üretici onarım kılavuzu, ISO 12215', gereklilikler: [{ gereklilik: 'Laminasyon katları eksiksiz', dogrulama: 'Katman sayımı fotoğrafı' }] });
-    if (!beklenen(39, kp.statusCode === 200, `kalite planı hazırlanamadı (${kp.statusCode} ${kp.body.slice(0, 200)})`)) throw new Error('kalite planı');
+    if (!beklenen(40, kp.statusCode === 200, `kalite planı hazırlanamadı (${kp.statusCode} ${kp.body.slice(0, 200)})`)) throw new Error('kalite planı');
     S.kalitePlani = kp.json().kimlik;
-    const k40 = await kartDusmeli(40, 'Kalite Planı', S.kalitePlani, ['gmy'], 'Kalite Planı Rev.0 onayı');
-    // 40. GMY onaylar; HUD'a Kalite Uzmanı Ata kartı; HUD kendini seçince kart GMY'ye açılır; GMY HUD'u Kalite Uzmanı atar.
-    if (k40) await karar(40, k40.kimlik, 'gmy', 'Onayla', 'Kalite Planı');
-    beklenen(40, (await o.sup.query(`SELECT durum FROM kalite_plani WHERE kimlik = $1`, [S.kalitePlani])).rows[0].durum === 'Onaylı', 'kalite planı Onaylı olmadı');
-    await kartDusmeli(40, 'Kalite Uzmanı Ataması', S.dosya, ['hud'], 'Kalite Uzmanı Ata');
+    const k40 = await kartDusmeli(41, 'Kalite Planı', S.kalitePlani, ['gmy'], 'Kalite Planı Rev.0 onayı');
+    // 41. GMY onaylar; HUD'a Kalite Uzmanı Ata kartı; HUD kendini seçince kart GMY'ye açılır; GMY HUD'u Kalite Uzmanı atar.
+    if (k40) await karar(41, k40.kimlik, 'gmy', 'Onayla', 'Kalite Planı');
+    beklenen(41, (await o.sup.query(`SELECT durum FROM kalite_plani WHERE kimlik = $1`, [S.kalitePlani])).rows[0].durum === 'Onaylı', 'kalite planı Onaylı olmadı');
+    await kartDusmeli(41, 'Kalite Uzmanı Ataması', S.dosya, ['hud'], 'Kalite Uzmanı Ata');
     const r40 = await o.ist('POST', `/api/dosya/${S.dosya}/ekip`, h, { kullanici: K.hud, rol: 'Kalite Uzmanı' });
-    beklenen(40, r40.statusCode === 409, `HUD kendini Kalite Uzmanı atarken ${r40.statusCode} döndü`);
+    beklenen(41, r40.statusCode === 409, `HUD kendini Kalite Uzmanı atarken ${r40.statusCode} döndü`);
     const k40b = await kartAl('Kalite Uzmanı Ataması', S.dosya, 'Üst Makam');
-    if (beklenen(40, Boolean(k40b), 'Kalite Uzmanı üst makam atama kartı açılmadı')) beklenen(40, JSON.stringify(await kartKimde(k40b!.kimlik)) === JSON.stringify(['gmy']), `Kalite Uzmanı üst makam kartı ${(await kartKimde(k40b!.kimlik)).join(', ')} kişisinde`);
+    if (beklenen(41, Boolean(k40b), 'Kalite Uzmanı üst makam atama kartı açılmadı')) beklenen(41, JSON.stringify(await kartKimde(k40b!.kimlik)) === JSON.stringify(['gmy']), `Kalite Uzmanı üst makam kartı ${(await kartKimde(k40b!.kimlik)).join(', ')} kişisinde`);
     const a40 = await o.ist('POST', `/api/dosya/${S.dosya}/ekip`, g, { kullanici: K.hud, rol: 'Kalite Uzmanı' });
-    beklenen(40, a40.statusCode === 200, `GMY HUD'u Kalite Uzmanı atayamadı (${a40.statusCode} ${a40.body.slice(0, 200)})`);
-    beklenen(40, !(await kartAl('Kalite Uzmanı Ataması', S.dosya)), 'Kalite Uzmanı atama kartları kapanmadı');
-    // 41. GMY (Operasyon Müdürü) onarım iş emrini oluşturur; firma bedeli 5.000,00 EUR altında → İç Onayda.
+    beklenen(41, a40.statusCode === 200, `GMY HUD'u Kalite Uzmanı atayamadı (${a40.statusCode} ${a40.body.slice(0, 200)})`);
+    beklenen(41, !(await kartAl('Kalite Uzmanı Ataması', S.dosya)), 'Kalite Uzmanı atama kartları kapanmadı');
+    // 42. GMY (Operasyon Müdürü) onarım iş emrini oluşturur; firma bedeli 5.000,00 EUR altında → İç Onayda.
     const bedel = Number((await o.sup.query(`SELECT toplam_eur FROM firma_fiyat_teklifi WHERE kimlik = $1`, [S.firmaTeklifi])).rows[0].toplam_eur);
     expect(bedel).toBeLessThan(5000);
-    const on = ok(await o.ist('POST', `/api/dosya/${S.dosya}/is-emri`, g, { tur: 'ON', firma: S.firma, secimGerekcesi: 'Keşfi yapan firma', yer: 'Göcek Marina', kapsam: 'İskele borda laminasyon ve jelkot onarımı', teknikSonuc: 'Borda yüzeyi düzgün, laminasyon sağlam', teklif: S.teklif, bedel }), '#41');
+    const on = ok(await o.ist('POST', `/api/dosya/${S.dosya}/is-emri`, g, { tur: 'ON', firma: S.firma, secimGerekcesi: 'Keşfi yapan firma', yer: 'Göcek Marina', kapsam: 'İskele borda laminasyon ve jelkot onarımı', teknikSonuc: 'Borda yüzeyi düzgün, laminasyon sağlam', teklif: S.teklif, bedel }), '#42');
     S.onarimIE = on.kimlik;
-    beklenen(41, (await ieDurum(S.onarimIE!)) === 'İç Onayda', `onarım iş emri ${await ieDurum(S.onarimIE!)} (kılavuz: İç Onayda)`);
-    // 42. Kart TİD'e düşer (Operasyon Müdürü kademesi "kendiliğinden geçilir"); TİD onaylar → Kabul Bekliyor.
-    const k42 = await kartAl('İş Emri', S.onarimIE);
-    if (beklenen(42, Boolean(k42), 'İş Emri Onayı kartı açılmadı')) {
-      const kim = await kartKimde(k42!.kimlik);
-      if (JSON.stringify(kim) === JSON.stringify(['tod'])) {
-        // Program R01 §9 kuralını uygular: hazırlayan (GMY) Operasyon Müdürü makamının tek sahibi; makam atlanmaz, üst makama (TOD) çıkar. Zincir TOD → TİD yürütülür.
-        sapma(42, 'İş Emri Onayı kartı önce TOD\'a düşüyor (Operasyon Müdürü kademesi atlanmıyor, üst makama çıkıyor: TOD "Onaya Gönder", ardından TİD "Onayla"); kılavuz: kademe geçilir, kart doğrudan TİD\'e gelir');
-        await karar(42, k42!.kimlik, 'tod', 'Onaya Gönder', 'Onarım İş Emri');
-        beklenen(42, JSON.stringify(await kartKimde(k42!.kimlik)) === JSON.stringify(['tid']), `TOD'dan sonra kart ${(await kartKimde(k42!.kimlik)).join(', ')} kişisinde (beklenen: tid)`);
-      } else beklenen(42, JSON.stringify(kim) === JSON.stringify(['tid']), `İş Emri Onayı kartı ${kim.join(', ') || 'kimsede'} görünüyor (kılavuz: tid)`);
-      await karar(42, k42!.kimlik, 'tid', 'Onayla', 'Onarım İş Emri');
+    beklenen(42, (await ieDurum(S.onarimIE!)) === 'İç Onayda', `onarım iş emri ${await ieDurum(S.onarimIE!)} (kılavuz: İç Onayda)`);
+    // 43. R01 §9: hazırlayan GMY Operasyon Müdürü makamının tek sahibi olduğundan kart önce üst makama (TOD) düşer; TOD "Onaya Gönder", ardından TİD "Onayla" → Kabul Bekliyor.
+    const k43 = await kartDusmeli(43, 'İş Emri', S.onarimIE, ['tod'], 'İş Emri Onayı (TOD)');
+    if (k43 && await karar(43, k43.kimlik, 'tod', 'Onaya Gönder', 'Onarım İş Emri')) {
+      beklenen(43, JSON.stringify(await kartKimde(k43.kimlik)) === JSON.stringify(['tid']), `TOD'dan sonra kart ${(await kartKimde(k43.kimlik)).join(', ') || 'kimsede'} kişisinde (kılavuz: tid)`);
+      await karar(43, k43.kimlik, 'tid', 'Onayla', 'Onarım İş Emri');
     }
-    beklenen(42, (await ieDurum(S.onarimIE!)) === 'Kabul Bekliyor', `onarım iş emri ${await ieDurum(S.onarimIE!)} (kılavuz: Kabul Bekliyor)`);
-    // 43. Firma kodla kabul eder → Başlangıç Kontrolünde; 5.000,00 EUR altı, tek firma: Saha Koordinatörü kartı açılmaz.
-    ok(await o.ist('POST', `/api/firma-portal/is-emri/${S.onarimIE}/yanit`, f, { yanit: 'Kabul', kod: await firmaKodu() }), '#43');
-    beklenen(43, (await ieDurum(S.onarimIE!)) === 'Başlangıç Kontrolünde', `onarım iş emri ${await ieDurum(S.onarimIE!)} (kılavuz: Başlangıç Kontrolünde)`);
-    beklenen(43, !(await kartAl('Saha Koordinatörü Ataması', S.dosya)), 'Saha Koordinatörü atama kartı açıldı (kılavuz: koşullar yok)');
-    // 44. GMY başlangıç toplantısını kaydeder.
-    ok(await o.ist('POST', `/api/is-emri/${S.onarimIE}/baslangic-toplantisi`, g, { tarih: new Date().toISOString().slice(0, 10), katilimcilar: 'Firma ekip lideri, Teknik Uzman', konusulanlar: 'İş sırası, güvenlik, çalışma saatleri' }), '#44');
-    // 45. TOD işe başlama kontrolü (10 ön koşul) → Aktif; TOD'a Teslim Tarihi · Sigortaya Gönderim Teyidi kartı.
+    beklenen(43, (await ieDurum(S.onarimIE!)) === 'Kabul Bekliyor', `onarım iş emri ${await ieDurum(S.onarimIE!)} (kılavuz: Kabul Bekliyor)`);
+    // 44. Firma kodla kabul eder → Başlangıç Kontrolünde; 5.000,00 EUR altı, tek firma: Saha Koordinatörü kartı açılmaz.
+    ok(await o.ist('POST', `/api/firma-portal/is-emri/${S.onarimIE}/yanit`, f, { yanit: 'Kabul', kod: await firmaKodu() }), '#44');
+    beklenen(44, (await ieDurum(S.onarimIE!)) === 'Başlangıç Kontrolünde', `onarım iş emri ${await ieDurum(S.onarimIE!)} (kılavuz: Başlangıç Kontrolünde)`);
+    beklenen(44, !(await kartAl('Saha Koordinatörü Ataması', S.dosya)), 'Saha Koordinatörü atama kartı açıldı (kılavuz: koşullar yok)');
+    // 45. GMY başlangıç toplantısını kaydeder.
+    ok(await o.ist('POST', `/api/is-emri/${S.onarimIE}/baslangic-toplantisi`, g, { tarih: new Date().toISOString().slice(0, 10), katilimcilar: 'Firma ekip lideri, Teknik Uzman', konusulanlar: 'İş sırası, güvenlik, çalışma saatleri' }), '#45');
+    // 46. TOD işe başlama kontrolü (10 ön koşul) → Aktif; TOD'a Teslim Tarihi · Sigortaya Gönderim Teyidi kartı.
     const ON_KOSUL = ['Saha Erişimi', 'Güvenlik İzni', 'Enerji Kesme', 'Çizim ve Üretici Verisi', 'Müşteri Malı', 'Malzeme', 'Ekipman', 'Onaylar', 'İSG Koordinasyonu Yapıldı', 'Absorban ve Bariyer Mevcut'];
     const r45 = await o.ist('POST', `/api/is-emri/${S.onarimIE}/baslangic`, t, { sonuc: 'Başlanabilir', onKosul: ON_KOSUL });
-    beklenen(45, r45.statusCode === 200, `işe başlama kontrolü yapılamadı (${r45.statusCode} ${r45.body.slice(0, 200)})`);
-    beklenen(45, (await ieDurum(S.onarimIE!)) === 'Aktif', `onarım iş emri ${await ieDurum(S.onarimIE!)} (kılavuz: Aktif)`);
-    const sg45 = await kartDusmeli(45, 'Sigortaya Gönderim Teyidi', undefined, ['tod'], 'Teslim Tarihi · Sigortaya Gönderim Teyidi', 'Teslim Tarihi');
-    if (sg45) await sigortaTeyit(45, sg45, 'tod', 'teslim tarihi');
-    // 46. Malzeme tedariği: bu denemede malzemeyi firma sağlar (kılavuz: "gerekiyorsa"); adım yürütülmez.
-    // 47. Firma günlük saha kaydı girip günü kapatır (Saha Koordinatörü atanmadığı için Saha Düzeni zorunlu).
+    beklenen(46, r45.statusCode === 200, `işe başlama kontrolü yapılamadı (${r45.statusCode} ${r45.body.slice(0, 200)})`);
+    beklenen(46, (await ieDurum(S.onarimIE!)) === 'Aktif', `onarım iş emri ${await ieDurum(S.onarimIE!)} (kılavuz: Aktif)`);
+    const sg45 = await kartDusmeli(46, 'Sigortaya Gönderim Teyidi', undefined, ['tod'], 'Teslim Tarihi · Sigortaya Gönderim Teyidi', 'Teslim Tarihi');
+    if (sg45) await sigortaTeyit(46, sg45, 'tod', 'teslim tarihi');
+    // 47. Malzeme tedariği: bu denemede malzemeyi firma sağlar (kılavuz: "gerekiyorsa"); adım yürütülmez.
+    // 48. Firma günlük saha kaydı girip günü kapatır (Saha Koordinatörü atanmadığı için Saha Düzeni zorunlu).
     const fb = async (isEmri: string, ad: string, uzanti = 'jpg') => { const r = await o.s.inject({ method: 'POST', url: `/api/belge/yukle?ad=${encodeURIComponent(ad)}&tur=Foto&bagTuru=${encodeURIComponent('İş Emri')}&bagKimligi=${isEmri}&kaynak=${encodeURIComponent('Sistem')}&dosya=k.${uzanti}${uzanti === 'jpg' ? '&kamera=1' : ''}`, headers: { ...ana.H, 'content-type': 'application/octet-stream' }, cookies: { [(await import('../src/ayarlar.js')).COOKIE_ADI]: f }, payload: uzanti === 'pdf' ? Buffer.from(`%PDF-1.4 ${Math.random()}`) : Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from(String(Math.random()))]) }); expect(r.statusCode, r.body).toBe(200); return r.json().belge as string; };
     const r47 = await o.ist('POST', `/api/firma-portal/is-emri/${S.onarimIE}/gunluk`, f, { faaliyet: 'Hasarlı laminasyon söküldü', fotograflar: [await fb(S.onarimIE!, 'Günlük 1')], olcumler: 'Nem %12', engel: 'Yok', sonrakiPlan: 'Laminasyon', sorumlu: 'Firma ekip lideri', sahaDuzeni: 'Uygun', kapat: true });
-    beklenen(47, r47.statusCode === 200, `günlük kayıt kapatılamadı (${r47.statusCode} ${r47.body.slice(0, 200)})`);
-    // 48. Firma ilerleme kaydeder, TOD doğrular → ilerleme yüzdesi güncellenir.
+    beklenen(48, r47.statusCode === 200, `günlük kayıt kapatılamadı (${r47.statusCode} ${r47.body.slice(0, 200)})`);
+    // 49. Firma ilerleme kaydeder, TOD doğrular → ilerleme yüzdesi güncellenir.
     const kalemler = (await o.sup.query(`SELECT aciklama, miktar::float8 m FROM is_emri_kalemi WHERE is_emri_ref = $1 ORDER BY aciklama`, [S.onarimIE])).rows as { aciklama: string; m: number }[];
     let yuzde = 0;
     for (const k of kalemler) {
       const il = await o.ist('POST', `/api/firma-portal/is-emri/${S.onarimIE}/ilerleme`, f, { kalem: k.aciklama, miktar: k.m, belge: await fb(S.onarimIE!, `İlerleme ${k.aciklama}`) });
-      if (!beklenen(48, il.statusCode === 200, `firma ilerleme kaydedemedi (${il.statusCode} ${il.body.slice(0, 200)})`)) continue;
+      if (!beklenen(49, il.statusCode === 200, `firma ilerleme kaydedemedi (${il.statusCode} ${il.body.slice(0, 200)})`)) continue;
       const dg = await o.ist('POST', `/api/is-emri/${S.onarimIE}/ilerleme/${il.json().kimlik}/dogrula`, t);
-      if (beklenen(48, dg.statusCode === 200, `TOD ilerlemeyi doğrulayamadı (${dg.statusCode} ${dg.body.slice(0, 200)})`)) yuzde = dg.json().ilerleme;
+      if (beklenen(49, dg.statusCode === 200, `TOD ilerlemeyi doğrulayamadı (${dg.statusCode} ${dg.body.slice(0, 200)})`)) yuzde = dg.json().ilerleme;
     }
-    beklenen(48, yuzde === 100, `ilerleme %${yuzde}`);
-    // 49. GMY yat sahibine ilerleme özeti gönderir (kart zamanlanmış işle açılır; özet doğrudan gönderilir).
+    beklenen(49, yuzde === 100, `ilerleme %${yuzde}`);
+    // 50. GMY yat sahibine ilerleme özeti gönderir (kart zamanlanmış işle açılır; özet doğrudan gönderilir).
     const r49 = await o.ist('POST', `/api/dosya/${S.dosya}/ilerleme-ozeti`, g, { sonrakiAdim: 'Laminasyon tamamlandı; jelkot uygulaması bu hafta' });
-    beklenen(49, r49.statusCode === 200, `ilerleme özeti gönderilemedi (${r49.statusCode} ${r49.body.slice(0, 200)})`);
-    // 50. Sökülen parça eksper incelemesi için bekletilir; eksper randevu ister, GMY planlar.
+    beklenen(50, r49.statusCode === 200, `ilerleme özeti gönderilemedi (${r49.statusCode} ${r49.body.slice(0, 200)})`);
+    // 51. Sökülen parça eksper incelemesi için bekletilir; eksper randevu ister, GMY planlar.
     const sp = await o.ist('POST', `/api/dosya/${S.dosya}/sokulen-parca`, g, { ad: 'Hasarlı borda laminasyon parçası', isEmri: S.onarimIE });
-    if (beklenen(50, sp.statusCode === 200, `sökülen parça eklenemedi (${sp.statusCode} ${sp.body.slice(0, 200)})`)) {
+    if (beklenen(51, sp.statusCode === 200, `sökülen parça eklenemedi (${sp.statusCode} ${sp.body.slice(0, 200)})`)) {
       const sc = await o.ist('POST', `/api/sokulen-parca/${sp.json().kimlik}/secim`, g, { secim: 'Sigorta Eksperi İncelemesi İçin Bekletme' });
-      if (beklenen(50, sc.statusCode === 200, `parça seçimi yapılamadı (${sc.statusCode} ${sc.body.slice(0, 200)})`)) {
+      if (beklenen(51, sc.statusCode === 200, `parça seçimi yapılamadı (${sc.statusCode} ${sc.body.slice(0, 200)})`)) {
         const ek = await o.gir('eksper');
         const rv = await o.ist('POST', `/api/eksper/dosya/${S.dosya}/randevu`, ek, { zaman: new Date(Date.now() + 2 * 86_400_000).toISOString() });
-        if (beklenen(50, rv.statusCode === 200, `eksper randevu talep edemedi (${rv.statusCode} ${rv.body.slice(0, 200)})`)) {
-          const kr = await kartDusmeli(50, 'Eksper İnceleme Randevusu', undefined, ['gmy'], 'Parça İncelemesi Randevusu', S.dosyaNo);
+        if (beklenen(51, rv.statusCode === 200, `eksper randevu talep edemedi (${rv.statusCode} ${rv.body.slice(0, 200)})`)) {
+          const kr = await kartDusmeli(51, 'Eksper İnceleme Randevusu', undefined, ['gmy'], 'Parça İncelemesi Randevusu', S.dosyaNo);
           const rid = (await o.sup.query(`SELECT kimlik FROM eksper_inceleme_randevusu WHERE dosya_ref = $1 ORDER BY olusturma_zamani DESC LIMIT 1`, [S.dosya])).rows[0].kimlik;
           const pl = await o.ist('POST', `/api/eksper-randevu/${rid}/planla`, g, { zaman: new Date(Date.now() + 2 * 86_400_000).toISOString() });
-          beklenen(50, pl.statusCode === 200, `GMY randevuyu kaydedemedi (${pl.statusCode} ${pl.body.slice(0, 200)})`);
-          if (kr) beklenen(50, !(await kartAl('Eksper İnceleme Randevusu', kr.kimlik ? undefined : undefined, S.dosyaNo)), 'randevu kartı kapanmadı');
+          beklenen(51, pl.statusCode === 200, `GMY randevuyu kaydedemedi (${pl.statusCode} ${pl.body.slice(0, 200)})`);
+          if (kr) beklenen(51, !(await kartAl('Eksper İnceleme Randevusu', kr.kimlik ? undefined : undefined, S.dosyaNo)), 'randevu kartı kapanmadı');
         }
       }
     }
-    // 51. Ek hasar çıkmadı (adım yürütülmez).
-    // 52. Firma işi bitirir ve hakediş gönderir → Tamamlandı, Doğrulama Bekliyor.
-    ok(await o.ist('POST', `/api/firma-portal/is-emri/${S.onarimIE}/tamamlandi`, f), '#52 tamamlandı');
-    beklenen(52, (await ieDurum(S.onarimIE!)) === 'Tamamlandı', `onarım iş emri ${await ieDurum(S.onarimIE!)} (kılavuz: Tamamlandı)`);
-    const hk = async () => ok(await o.ist('POST', `/api/firma-portal/is-emri/${S.onarimIE}/hakedis`, f, { brut: bedel, belge: await fb(S.onarimIE!, `Hakediş Kanıtı ${Math.random()}`, 'pdf') }), '#52 hakediş').kimlik as string;
+    // 52. Ek hasar çıkmadı (adım yürütülmez).
+    // 53. Firma işi bitirir ve hakediş gönderir → Tamamlandı, Doğrulama Bekliyor.
+    ok(await o.ist('POST', `/api/firma-portal/is-emri/${S.onarimIE}/tamamlandi`, f), '#53 tamamlandı');
+    beklenen(53, (await ieDurum(S.onarimIE!)) === 'Tamamlandı', `onarım iş emri ${await ieDurum(S.onarimIE!)} (kılavuz: Tamamlandı)`);
+    const hk = async () => ok(await o.ist('POST', `/api/firma-portal/is-emri/${S.onarimIE}/hakedis`, f, { brut: bedel, belge: await fb(S.onarimIE!, `Hakediş Kanıtı ${Math.random()}`, 'pdf') }), '#53 hakediş').kimlik as string;
     S.hakedis = await hk();
     const hDurum = async () => (await o.sup.query(`SELECT statu FROM hakedis WHERE kimlik = $1`, [S.hakedis])).rows[0].statu as string;
-    beklenen(52, (await hDurum()) === 'Doğrulama Bekliyor', `hakediş ${await hDurum()} (kılavuz: Doğrulama Bekliyor)`);
-    // 53. Dosya Sorumlusu (GMY; Saha Koordinatörü yok) doğrular: önce gerekçeyle iade, firma yeniden gönderir, sonra Doğrula.
-    const k53 = await kartDusmeli(53, 'Hakediş Doğrulama', S.hakedis, ['gmy'], 'Hakediş Doğrulama');
+    beklenen(53, (await hDurum()) === 'Doğrulama Bekliyor', `hakediş ${await hDurum()} (kılavuz: Doğrulama Bekliyor)`);
+    // 54. Dosya Sorumlusu (GMY; Saha Koordinatörü yok) doğrular: önce gerekçeyle iade, firma yeniden gönderir, sonra Doğrula.
+    const k53 = await kartDusmeli(54, 'Hakediş Doğrulama', S.hakedis, ['gmy'], 'Hakediş Doğrulama');
     const iade = await o.ist('POST', `/api/hakedis/${S.hakedis}/dogrula`, g, { karar: 'Reddet', gerekce: 'Kanıt fotoğrafı okunmuyor; yeniden yükleyiniz.' });
-    beklenen(53, iade.statusCode === 200, `hakediş gerekçeyle iade edilemedi (${iade.statusCode} ${iade.body.slice(0, 200)})`);
-    beklenen(53, (await o.sup.query(`SELECT 1 FROM bildirim n JOIN kullanici_hesabi h ON h.kimlik = n.kullanici_ref WHERE h.e_posta = 'firma@deneme.yatonet.local' AND n.baslik LIKE '%Hakediş İade Edildi%'`)).rowCount === 1, 'firmaya hakediş iade bildirimi gitmedi');
-    if (k53) beklenen(53, !(await kartAl('Hakediş Doğrulama', S.hakedis)), 'iade edilen hakedişin doğrulama kartı kapanmadı');
+    beklenen(54, iade.statusCode === 200, `hakediş gerekçeyle iade edilemedi (${iade.statusCode} ${iade.body.slice(0, 200)})`);
+    beklenen(54, (await o.sup.query(`SELECT 1 FROM bildirim n JOIN kullanici_hesabi h ON h.kimlik = n.kullanici_ref WHERE h.e_posta = 'firma@deneme.yatonet.local' AND n.baslik LIKE '%Hakediş İade Edildi%'`)).rowCount === 1, 'firmaya hakediş iade bildirimi gitmedi');
+    if (k53) beklenen(54, !(await kartAl('Hakediş Doğrulama', S.hakedis)), 'iade edilen hakedişin doğrulama kartı kapanmadı');
     S.hakedis = await hk(); // firma düzeltip yeniden gönderir
-    const k53b = await kartDusmeli(53, 'Hakediş Doğrulama', S.hakedis, ['gmy'], 'Hakediş Doğrulama (yeniden gönderim)');
-    ok(await o.ist('POST', `/api/hakedis/${S.hakedis}/dogrula`, g, { karar: 'Doğrula' }), '#53 doğrula');
-    beklenen(53, (await hDurum()) === 'Doğrulandı', `hakediş ${await hDurum()} (kılavuz: Doğrulandı)`);
-    if (k53b) beklenen(53, !(await kartAl('Hakediş Doğrulama', S.hakedis)), 'Hakediş Doğrulama kartı kapanmadı');
-    // 54. TOD teknik kabul verir; GMY iş emrini kapatır.
-    let r54 = await o.ist('POST', `/api/is-emri/${S.onarimIE}/teknik-kabul`, t, { sonuc: 'Kabul' });
-    for (let n = 0; n < 2 && r54.statusCode === 409; n++) {
-    if (r54.statusCode === 409 && /Sonrası/.test(r54.body)) {
-      sapma(54, `teknik kabul verilemiyor: ${JSON.parse(r54.body).hata} (kılavuzda "Sonrası" fotoğrafını çeken adım yok)`);
-      for (const k of ['Bölge – Geniş Plan', 'Bölge – Yakın Plan (Ölçekli)']) ok(await o.ist('POST', `/api/dosya/${S.dosya}/gorsel`, t, { asama: 'Sonrası', kalem: k, bolge: 'P1', olcek: 'Cetvel', belge: await o.belge(S.dosya!, 'tod', `Sonrası ${k}`, 'jpg') }), '#54 sonrası');
-      r54 = await o.ist('POST', `/api/is-emri/${S.onarimIE}/teknik-kabul`, t, { sonuc: 'Kabul' });
-    }
-    if (r54.statusCode === 409 && /gereklili/i.test(r54.body)) {
-      sapma(54, `teknik kabul verilemiyor: ${JSON.parse(r54.body).hata} (kılavuzda gerekliliğe kanıt bağlayan adım yok)`);
-      for (const x of (await o.sup.query(`SELECT s.kimlik FROM gereklilik_satiri s WHERE s.plan_ref = $1`, [S.kalitePlani])).rows) ok(await o.ist('POST', `/api/gereklilik/${x.kimlik}/kanit`, t, { belge: await o.belge(S.dosya!, 'tod', 'Katman sayımı fotoğrafı', 'pdf'), durum: 'Karşılandı' }), '#54 kanıt');
-      r54 = await o.ist('POST', `/api/is-emri/${S.onarimIE}/teknik-kabul`, t, { sonuc: 'Kabul' });
-    }
-    }
-    beklenen(54, r54.statusCode === 200, `TOD teknik kabul veremedi (${r54.statusCode} ${r54.body.slice(0, 200)})`);
+    const k53b = await kartDusmeli(54, 'Hakediş Doğrulama', S.hakedis, ['gmy'], 'Hakediş Doğrulama (yeniden gönderim)');
+    ok(await o.ist('POST', `/api/hakedis/${S.hakedis}/dogrula`, g, { karar: 'Doğrula' }), '#54 doğrula');
+    beklenen(54, (await hDurum()) === 'Doğrulandı', `hakediş ${await hDurum()} (kılavuz: Doğrulandı)`);
+    if (k53b) beklenen(54, !(await kartAl('Hakediş Doğrulama', S.hakedis)), 'Hakediş Doğrulama kartı kapanmadı');
+    // 55. TOD (Teknik Uzman) Yönlendirmeli Fotoğraf → Aşama = Sonrası: hasar bölgesinin geniş ve yakın planı (ölçek referanslı).
+    for (const k of ['Bölge – Geniş Plan', 'Bölge – Yakın Plan (Ölçekli)']) ok(await o.ist('POST', `/api/dosya/${S.dosya}/gorsel`, t, { asama: 'Sonrası', kalem: k, bolge: 'P1', olcek: 'Cetvel', belge: await o.belge(S.dosya!, 'tod', `Sonrası ${k}`, 'jpg') }), '#55 sonrası');
+    // TOD Kalite Planı → gereklilik satırında kanıt belgesini seçer → Karşılandı.
+    for (const x of (await o.sup.query(`SELECT s.kimlik FROM gereklilik_satiri s WHERE s.plan_ref = $1`, [S.kalitePlani])).rows) ok(await o.ist('POST', `/api/gereklilik/${x.kimlik}/kanit`, t, { belge: await o.belge(S.dosya!, 'tod', 'Katman sayımı fotoğrafı', 'pdf'), durum: 'Karşılandı' }), '#55 kanıt');
+    // TOD teknik kabul verir; GMY iş emrini kapatır.
+    const r54 = await o.ist('POST', `/api/is-emri/${S.onarimIE}/teknik-kabul`, t, { sonuc: 'Kabul' });
+    beklenen(55, r54.statusCode === 200, `TOD teknik kabul veremedi (${r54.statusCode} ${r54.body.slice(0, 200)})`);
     const r54b = await o.ist('POST', `/api/is-emri/${S.onarimIE}/kapat`, g, {});
-    beklenen(54, r54b.statusCode === 200 && (await ieDurum(S.onarimIE!)) === 'Kapalı', `GMY iş emrini kapatamadı (${r54b.statusCode} ${r54b.body.slice(0, 200)})`);
-    // 55. GMY Kontrol aşamasına geçer; keşif iş emri Başlangıç Kontrolünde kalırsa kılavuzun dikkat notu uygulanır (TOD Başlanabilir, firma İş Tamamlandı).
+    beklenen(55, r54b.statusCode === 200 && (await ieDurum(S.onarimIE!)) === 'Kapalı', `GMY iş emrini kapatamadı (${r54b.statusCode} ${r54b.body.slice(0, 200)})`);
+    // 56. GMY Kontrol aşamasına geçer; keşif iş emri Başlangıç Kontrolünde kalırsa kılavuzun dikkat notu uygulanır (TOD Başlanabilir, firma İş Tamamlandı).
     let r55 = await o.ist('POST', `/api/dosya/${S.dosya}/asama`, g, { asama: 'Kontrol', gerekce: 'Onarım tamamlandı' });
     if (r55.statusCode === 409 && (await ieDurum(S.kesifIE!)) === 'Başlangıç Kontrolünde') {
-      ok(await o.ist('POST', `/api/is-emri/${S.kesifIE}/baslangic`, t, { sonuc: 'Başlanabilir', onKosul: ON_KOSUL.filter((x) => x !== 'Absorban ve Bariyer Mevcut') }), '#55 keşif başlanabilir');
-      ok(await o.ist('POST', `/api/firma-portal/is-emri/${S.kesifIE}/tamamlandi`, f), '#55 keşif tamamlandı');
+      ok(await o.ist('POST', `/api/is-emri/${S.kesifIE}/baslangic`, t, { sonuc: 'Başlanabilir', onKosul: ON_KOSUL.filter((x) => x !== 'Absorban ve Bariyer Mevcut') }), '#56 keşif başlanabilir');
+      ok(await o.ist('POST', `/api/firma-portal/is-emri/${S.kesifIE}/tamamlandi`, f), '#56 keşif tamamlandı');
       r55 = await o.ist('POST', `/api/dosya/${S.dosya}/asama`, g, { asama: 'Kontrol', gerekce: 'Onarım tamamlandı' });
     }
-    beklenen(55, r55.statusCode === 200, `Kontrol aşamasına geçilemedi (${r55.statusCode} ${r55.body.slice(0, 200)})`);
+    beklenen(56, r55.statusCode === 200, `Kontrol aşamasına geçilemedi (${r55.statusCode} ${r55.body.slice(0, 200)})`);
     await onizlemeTemiz('D');
   });
 
-  it('E. Kontrol ve Teslim (adım 56–63)', async () => {
+  it('E. Kontrol ve Teslim (adım 57–64)', async () => {
     const g = await gir('gmy'); const t = await gir('tod'); const h = await gir('hud');
-    // 56. Test gerekmiyor (kılavuz: "gerekiyorsa"); açılmaz.
-    // 57. TOD kontrol listesini açar ve doldurur; HUD (Kalite Uzmanı) onaylar → Tamamlandı.
+    // 57. Test gerekmiyor (kılavuz: "gerekiyorsa"); açılmaz.
+    // 58. TOD kontrol listesini açar ve doldurur; HUD (Kalite Uzmanı) onaylar → Tamamlandı.
     const kl = await o.ist('POST', `/api/dosya/${S.dosya}/kontrol-listesi`, t, { kod: 'KL-TEK-001' });
-    if (beklenen(57, kl.statusCode === 200, `kontrol listesi açılamadı (${kl.statusCode} ${kl.body.slice(0, 200)})`)) {
+    if (beklenen(58, kl.statusCode === 200, `kontrol listesi açılamadı (${kl.statusCode} ${kl.body.slice(0, 200)})`)) {
       const { kimlik, maddeler } = kl.json() as { kimlik: string; maddeler: string[] };
       const kanit = await o.belge(S.dosya!, 'tod', 'Kontrol Kanıtı');
-      for (const m of maddeler) ok(await o.ist('POST', `/api/kontrol-listesi/${kimlik}/madde`, t, { madde: m, sonuc: 'Evet', kanit }), '#57 madde');
-      beklenen(57, (await o.ist('POST', `/api/kontrol-listesi/${kimlik}/tamamla`, t, {})).statusCode !== 200, 'listeyi açan TOD kendi listesini onaylayabildi');
+      for (const m of maddeler) ok(await o.ist('POST', `/api/kontrol-listesi/${kimlik}/madde`, t, { madde: m, sonuc: 'Evet', kanit }), '#58 madde');
+      beklenen(58, (await o.ist('POST', `/api/kontrol-listesi/${kimlik}/tamamla`, t, {})).statusCode !== 200, 'listeyi açan TOD kendi listesini onaylayabildi');
       const r = await o.ist('POST', `/api/kontrol-listesi/${kimlik}/tamamla`, h, {});
-      beklenen(57, r.statusCode === 200, `HUD kontrol listesini onaylayamadı (${r.statusCode} ${r.body.slice(0, 200)})`);
+      beklenen(58, r.statusCode === 200, `HUD kontrol listesini onaylayamadı (${r.statusCode} ${r.body.slice(0, 200)})`);
     }
-    // 58. GMY garanti kararını kaydeder (12 ay).
-    ok(await o.ist('POST', `/api/dosya/${S.dosya}/garanti`, g, { tanimli: true, sureAy: 12, kapsam: 'Laminasyon ve jelkot onarımı işçiliği' }), '#58');
-    // 59. TOD (Teknik Müdür) nihai kabul verir.
+    // 59. GMY garanti kararını kaydeder (12 ay).
+    ok(await o.ist('POST', `/api/dosya/${S.dosya}/garanti`, g, { tanimli: true, sureAy: 12, kapsam: 'Laminasyon ve jelkot onarımı işçiliği' }), '#59');
+    // 60. TOD (Teknik Müdür) nihai kabul verir.
     const r59 = await o.ist('POST', `/api/dosya/${S.dosya}/nihai-kabul`, t, {});
-    beklenen(59, r59.statusCode === 200, `nihai kabul verilemedi (${r59.statusCode} ${r59.body.slice(0, 200)})`);
-    // 60. GMY Teslim aşamasına geçer.
+    beklenen(60, r59.statusCode === 200, `nihai kabul verilemedi (${r59.statusCode} ${r59.body.slice(0, 200)})`);
+    // 61. GMY Teslim aşamasına geçer.
     const r60 = await o.ist('POST', `/api/dosya/${S.dosya}/asama`, g, { asama: 'Teslim', gerekce: 'Kontroller tamamlandı' });
-    beklenen(60, r60.statusCode === 200, `Teslim aşamasına geçilemedi (${r60.statusCode} ${r60.body.slice(0, 200)})`);
-    // 61. Teslim süresi değerlendirmesi (Uzama Yok), yetkili alıcı doğrulaması (Portal Hesabı), Teslime Hazır Bildir.
+    beklenen(61, r60.statusCode === 200, `Teslim aşamasına geçilemedi (${r60.statusCode} ${r60.body.slice(0, 200)})`);
+    // 62. Teslim süresi değerlendirmesi (Uzama Yok), yetkili alıcı doğrulaması (Portal Hesabı), Teslime Hazır Bildir.
     const r61a = await o.ist('POST', `/api/dosya/${S.dosya}/teslim-sure`, g, { sonuc: 'Uzama Yok' });
-    beklenen(61, r61a.statusCode === 200, `teslim süresi değerlendirmesi kaydedilemedi (${r61a.statusCode} ${r61a.body.slice(0, 200)})`);
+    beklenen(62, r61a.statusCode === 200, `teslim süresi değerlendirmesi kaydedilemedi (${r61a.statusCode} ${r61a.body.slice(0, 200)})`);
     const sahibi = (await o.sup.query(`SELECT kimlik FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi' AND aktif LIMIT 1`, [S.dosya])).rows[0].kimlik;
-    ok(await o.ist('POST', `/api/dosya/${S.dosya}/teslim-alici-dogrula`, g, { alici: sahibi, yontem: 'Portal Hesabı' }), '#61 alıcı');
-    ok(await o.ist('POST', `/api/dosya/${S.dosya}/teslime-hazir`, g), '#61 teslime hazır');
-    // 62. GMY teslimi başlatır (teslim eden Teknik Uzman TOD) → Onay Bekliyor.
+    ok(await o.ist('POST', `/api/dosya/${S.dosya}/teslim-alici-dogrula`, g, { alici: sahibi, yontem: 'Portal Hesabı' }), '#62 alıcı');
+    ok(await o.ist('POST', `/api/dosya/${S.dosya}/teslime-hazir`, g), '#62 teslime hazır');
+    // 63. GMY teslimi başlatır (teslim eden Teknik Uzman TOD) → Onay Bekliyor.
     const r62 = await o.ist('POST', `/api/dosya/${S.dosya}/teslim`, g, {});
-    beklenen(62, r62.statusCode === 200, `teslim başlatılamadı (${r62.statusCode} ${r62.body.slice(0, 200)})`);
+    beklenen(63, r62.statusCode === 200, `teslim başlatılamadı (${r62.statusCode} ${r62.body.slice(0, 200)})`);
     const teslim = async () => (await o.sup.query(`SELECT durum FROM teslim_kaydi WHERE dosya_ref = $1 ORDER BY olusturma_zamani DESC LIMIT 1`, [S.dosya])).rows[0]?.durum as string | undefined;
-    beklenen(62, (await teslim()) === 'Onay Bekliyor', `teslim kaydı ${await teslim()} (kılavuz: Onay Bekliyor)`);
-    // 63. Yat sahibi teslimi e-posta koduyla onaylar (Teslim Kararı: Kabul) → Teslim Edildi.
-    await portalOnay(63, 'ONY-27', 'Teslim Tutanağı', { form: { teslimKarar: 'Kabul' } });
-    beklenen(63, (await teslim()) === 'Teslim Edildi', `teslim kaydı ${await teslim()} (kılavuz: Teslim Edildi)`);
+    beklenen(63, (await teslim()) === 'Onay Bekliyor', `teslim kaydı ${await teslim()} (kılavuz: Onay Bekliyor)`);
+    // 64. Yat sahibi teslimi e-posta koduyla onaylar (Teslim Kararı: Kabul) → Teslim Edildi.
+    await portalOnay(64, 'ONY-27', 'Teslim Tutanağı', { form: { teslimKarar: 'Kabul' } });
+    beklenen(64, (await teslim()) === 'Teslim Edildi', `teslim kaydı ${await teslim()} (kılavuz: Teslim Edildi)`);
     await onizlemeTemiz('E');
   });
 
-  it('F. Kapanış (adım 64–75)', async () => {
+  it('F. Kapanış (adım 65–77)', async () => {
     const g = await gir('gmy'); const h = await gir('hud'); const f = await firmaGir();
     const kontrol = { yetkiKapsam: true, uygulama: true, testKabul: true, acikKonu: true, garanti: true, yazismaBeyani: true };
     // Teslimden doğan görevler sahiplerince tamamlanır (açık görevle kapanış kontrolü geçmez).
     for (const x of (await o.sup.query(`SELECT kimlik FROM is_karti WHERE tur = 'Doğan Görev' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [S.dosya])).rows) { const kim = await kartKimde(x.kimlik); if (kim[0]) await o.ist('POST', `/api/is/${x.kimlik}/karar`, await gir(kim[0]), { karar: 'Tamamlandı' }); }
-    // 64. GMY teknik kapanışı onaya gönderir; Operasyon Müdürü makamı hazırlayan GMY'de olduğu için kart TOD'a çıkar.
+    // 65. GMY teknik kapanışı onaya gönderir; Operasyon Müdürü makamı hazırlayan GMY'de olduğu için kart TOD'a çıkar.
     const r64 = await o.ist('POST', `/api/dosya/${S.dosya}/kapanis`, g, { ...kontrol, cikis: 'Teknik Kapalı' });
-    if (!beklenen(64, r64.statusCode === 200, `teknik kapanış onaya gönderilemedi (${r64.statusCode} ${r64.body.slice(0, 300)})`)) throw new Error('teknik kapanış');
-    const k65 = await kartDusmeli(65, 'Dosya Kapanışı', r64.json().kimlik, ['tod'], 'Teknik Kapalı Onayı');
-    // 65. TOD onaylar → Teknik Kapalı.
-    if (k65) await karar(65, k65.kimlik, 'tod', 'Onayla', 'Teknik Kapalı');
-    beklenen(65, (await dosyaDurumu()).statu === 'Teknik Kapalı', `dosya ${(await dosyaDurumu()).statu} (kılavuz: Teknik Kapalı)`);
-    // 66. Zamanlanmış iş Nihai Kapanış Özeti kartını ve Kalite Uzmanının performans görevini açar; özet onayı TOD'a çıkar.
+    if (!beklenen(65, r64.statusCode === 200, `teknik kapanış onaya gönderilemedi (${r64.statusCode} ${r64.body.slice(0, 300)})`)) throw new Error('teknik kapanış');
+    const k65 = await kartDusmeli(66, 'Dosya Kapanışı', r64.json().kimlik, ['tod'], 'Teknik Kapalı Onayı');
+    // 66. TOD onaylar → Teknik Kapalı.
+    if (k65) await karar(66, k65.kimlik, 'tod', 'Onayla', 'Teknik Kapalı');
+    beklenen(66, (await dosyaDurumu()).statu === 'Teknik Kapalı', `dosya ${(await dosyaDurumu()).statu} (kılavuz: Teknik Kapalı)`);
+    // 67. Zamanlanmış iş Nihai Kapanış Özeti kartını ve Kalite Uzmanının performans görevini açar; özet onayı TOD'a çıkar.
     await (await import('../src/kapanis_ek.js')).kapanisSonrasiIsle(o.db, 'http://x');
-    const k66 = await kartDusmeli(66, 'Nihai Kapanış Özeti', S.dosya, ['tod'], 'Nihai Kapanış Özeti');
-    if (k66) await karar(66, k66.kimlik, 'tod', 'Onayla', 'Nihai Kapanış Özeti');
-    // 67. GMY kapanış e-postasını iki teyitle sigortaya gönderir.
-    const sg67 = await kartDusmeli(67, 'Sigortaya Gönderim Teyidi', undefined, ['gmy'], 'Kapanış · Sigortaya Gönderim Teyidi', S.dosyaNo);
-    if (sg67) await sigortaTeyit(67, sg67, 'gmy', 'kapanış e-postası');
-    // 68. HUD proformayı hazırlar; TİD onaylar; HUD muhasebeye gönderir.
+    const k66 = await kartDusmeli(67, 'Nihai Kapanış Özeti', S.dosya, ['tod'], 'Nihai Kapanış Özeti');
+    if (k66) await karar(67, k66.kimlik, 'tod', 'Onayla', 'Nihai Kapanış Özeti');
+    // 68. GMY kapanış e-postasını iki teyitle sigortaya gönderir.
+    const sg67 = await kartDusmeli(68, 'Sigortaya Gönderim Teyidi', undefined, ['gmy'], 'Kapanış · Sigortaya Gönderim Teyidi', S.dosyaNo);
+    if (sg67) await sigortaTeyit(68, sg67, 'gmy', 'kapanış e-postası');
+    // 69. HUD proformayı hazırlar; TİD onaylar; HUD muhasebeye gönderir.
     const p = await o.ist('POST', `/api/teklif/${S.teklif}/proforma`, h);
-    if (!beklenen(68, p.statusCode === 200, `proforma hazırlanamadı (${p.statusCode} ${p.body.slice(0, 200)})`)) throw new Error('proforma');
+    if (!beklenen(69, p.statusCode === 200, `proforma hazırlanamadı (${p.statusCode} ${p.body.slice(0, 200)})`)) throw new Error('proforma');
     S.proforma = p.json().kimlik;
-    const k68 = await kartDusmeli(68, 'Proforma', S.proforma, ['tid'], 'Proforma Onayı');
-    if (k68) await karar(68, k68.kimlik, 'tid', 'Onayla', 'Proforma');
-    ok(await o.ist('POST', `/api/fatura/${S.proforma}/muhasebeye`, h), '#68 muhasebeye');
-    // 69. HUD muhasebecinin kestiği faturanın bilgisini ve sigortanın havale tahsilatını kaydeder → Tahsil Edildi.
+    const k68 = await kartDusmeli(69, 'Proforma', S.proforma, ['tid'], 'Proforma Onayı');
+    if (k68) await karar(69, k68.kimlik, 'tid', 'Onayla', 'Proforma');
+    ok(await o.ist('POST', `/api/fatura/${S.proforma}/muhasebeye`, h), '#69 muhasebeye');
+    // 70. HUD muhasebecinin kestiği faturanın bilgisini ve sigortanın havale tahsilatını kaydeder → Tahsil Edildi.
     const bugunT = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' }); const kur = 38.5;
     const pdf = await o.belge(S.dosya!, 'hud', 'Fatura PDF'); await o.sup.query(`UPDATE belge SET bag_turu = 'Müşteri Faturası', bag_kimligi = $2 WHERE kimlik = $1`, [pdf, S.proforma]); // fatura PDF'i Ödeme ve Fatura bölümünden faturaya yüklenir
-    ok(await o.ist('POST', `/api/fatura/${S.proforma}/bilgi`, h, { no: 'GIB2026000000001', tarih: bugunT, kur, kurTarihi: new Date(Date.parse(bugunT) - 86_400_000).toISOString().slice(0, 10), pdf }), '#69 fatura');
+    ok(await o.ist('POST', `/api/fatura/${S.proforma}/bilgi`, h, { no: 'GIB2026000000001', tarih: bugunT, kur, kurTarihi: new Date(Date.parse(bugunT) - 86_400_000).toISOString().slice(0, 10), pdf }), '#70 fatura');
     const kalan = Number((await o.sup.query(`SELECT toplam_eur - tahsil_edilen_eur k FROM musteri_faturasi WHERE kimlik = $1`, [S.proforma])).rows[0].k);
-    const th = ok(await o.ist('POST', '/api/tahsilat', h, { fatura: S.proforma, tarih: bugunT, kanal: 'Havale', tutar: kalan }), '#69 tahsilat');
-    beklenen(69, th.durum === 'Tahsil Edildi', `fatura ${th.durum} (kılavuz: Tahsil Edildi)`);
-    beklenen(69, (await o.sup.query(`SELECT 1 FROM bildirim n JOIN kullanici_hesabi u ON u.kimlik = n.kullanici_ref WHERE u.e_posta = 'firma@deneme.yatonet.local' AND n.baslik ILIKE '%Fatura Düzenleme%'`)).rowCount! > 0, 'firmaya Fatura Düzenleme Bildirimi gitmedi');
+    const th = ok(await o.ist('POST', '/api/tahsilat', h, { fatura: S.proforma, tarih: bugunT, kanal: 'Havale', tutar: kalan }), '#70 tahsilat');
+    beklenen(70, th.durum === 'Tahsil Edildi', `fatura ${th.durum} (kılavuz: Tahsil Edildi)`);
+    beklenen(70, (await o.sup.query(`SELECT 1 FROM bildirim n JOIN kullanici_hesabi u ON u.kimlik = n.kullanici_ref WHERE u.e_posta = 'firma@deneme.yatonet.local' AND n.baslik ILIKE '%Fatura Düzenleme%'`)).rowCount! > 0, 'firmaya Fatura Düzenleme Bildirimi gitmedi');
     // DNT-23: firma portalında Sıradaki Adım "Fatura Bilgisi"ni gösterir; iş emri ayrıntısındaki hakedişte bildirimin tarihi ve kuru yazılıdır.
-    beklenen(69, ((await o.ist('GET', '/api/firma-portal/bekleyenler', f)).json() as { tur: string; isEmri: string | null }[]).some((x) => x.tur === 'Fatura Bilgisi' && x.isEmri === S.onarimIE), 'firma ana sayfasında Fatura Bilgisi bekleyeni yok');
+    beklenen(71, ((await o.ist('GET', '/api/firma-portal/bekleyenler', f)).json() as { tur: string; isEmri: string | null }[]).some((x) => x.tur === 'Fatura Bilgisi' && x.isEmri === S.onarimIE), 'firma ana sayfasında Fatura Bilgisi bekleyeni yok');
     { const hk = ((await o.ist('GET', `/api/firma-portal/is-emri/${S.onarimIE}`, f)).json().hakedisler ?? []) as { kimlik: string; faturaBildirimi: { tarih: string; kur: number } | null }[];
-      const fb = hk.find((x) => x.kimlik === S.hakedis)?.faturaBildirimi; beklenen(69, fb?.tarih === bugunT && fb.kur === kur, `firma portalında hakedişin bildirim tarihi ve kuru yok (${JSON.stringify(fb)})`); }
-    // Firma faturasını bildirimdeki tarihle girer; kur firmadan alınmaz, bildirimdeki kur yazılır (EKSD-10, DNT-22b).
-    const ff69 = ok(await o.ist('POST', `/api/firma-portal/hakedis/${S.hakedis}/fatura`, f, { no: 'FRM2026000000001', tarih: bugunT }), '#69 firma faturası');
-    beklenen(69, ff69.kur === kur && Number((await o.sup.query(`SELECT firma_fatura_kuru FROM hakedis WHERE kimlik = $1`, [S.hakedis])).rows[0].firma_fatura_kuru) === kur, `firma faturasının kuru bildirimdeki kur değil (${ff69.kur})`);
-    // 70. GMY (Muhasebe ve Finans Uzmanı) ödeme talimatı hazırlar; TİD onaylar.
+      const fb = hk.find((x) => x.kimlik === S.hakedis)?.faturaBildirimi; beklenen(71, fb?.tarih === bugunT && fb.kur === kur, `firma portalında hakedişin bildirim tarihi ve kuru yok (${JSON.stringify(fb)})`); }
+    // 71. Firma faturasını bildirimdeki tarihle girer; kur firmadan alınmaz, bildirimdeki kur yazılır (EKSD-10, DNT-22b).
+    const ff69 = ok(await o.ist('POST', `/api/firma-portal/hakedis/${S.hakedis}/fatura`, f, { no: 'FRM2026000000001', tarih: bugunT }), '#71 firma faturası');
+    beklenen(71, ff69.kur === kur && Number((await o.sup.query(`SELECT firma_fatura_kuru FROM hakedis WHERE kimlik = $1`, [S.hakedis])).rows[0].firma_fatura_kuru) === kur, `firma faturasının kuru bildirimdeki kur değil (${ff69.kur})`);
+    // 72. GMY (Muhasebe ve Finans Uzmanı) ödeme talimatı hazırlar; TİD onaylar.
     const r70 = await o.ist('POST', `/api/hakedis/${S.hakedis}/odeme-talimati`, g);
-    if (!beklenen(70, r70.statusCode === 200, `GMY ödeme talimatı hazırlayamadı (${r70.statusCode} ${r70.body.slice(0, 200)})`)) throw new Error('talimat');
+    if (!beklenen(72, r70.statusCode === 200, `GMY ödeme talimatı hazırlayamadı (${r70.statusCode} ${r70.body.slice(0, 200)})`)) throw new Error('talimat');
     S.talimat = r70.json().kimlik;
-    const k70 = await kartDusmeli(70, 'Firma Ödeme Talimatı', S.talimat, ['tid'], 'Ödeme Talimatı');
-    if (k70) await karar(70, k70.kimlik, 'tid', 'Onayla', 'Ödeme Talimatı');
+    const k70 = await kartDusmeli(72, 'Firma Ödeme Talimatı', S.talimat, ['tid'], 'Ödeme Talimatı');
+    if (k70) await karar(72, k70.kimlik, 'tid', 'Onayla', 'Ödeme Talimatı');
     const tal = async () => (await o.sup.query(`SELECT durum FROM odeme_talimati WHERE kimlik = $1`, [S.talimat])).rows[0].durum as string;
-    beklenen(70, (await tal()) === 'Onaylandı', `talimat ${await tal()} (kılavuz: ödemeye hazır)`);
-    // 71. Plan tarihi gelmediği için HUD acil istisna ister; TİD Onaya Gönder, GMY Onayla; HUD banka referansıyla Ödendi kaydeder.
+    beklenen(72, (await tal()) === 'Onaylandı', `talimat ${await tal()} (kılavuz: ödemeye hazır)`);
+    // 73. Plan tarihi gelmediği için HUD acil istisna ister; TİD Onaya Gönder, GMY Onayla; HUD banka referansıyla Ödendi kaydeder.
     const r71 = await o.ist('POST', `/api/odeme-talimati/${S.talimat}/acil`, h, { gerekce: 'Firma nakit ihtiyacı; deneme' });
-    if (beklenen(71, r71.statusCode === 200, `acil istisna istenemedi (${r71.statusCode} ${r71.body.slice(0, 200)})`)) {
-      const k71 = await kartDusmeli(71, 'Acil Ödeme İstisnası', S.talimat, ['tid'], 'Acil Ödeme İstisnası (TİD)');
-      if (k71 && await karar(71, k71.kimlik, 'tid', 'Onaya Gönder', 'Acil Ödeme İstisnası')) {
-        beklenen(71, JSON.stringify(await kartKimde(k71.kimlik)) === JSON.stringify(['gmy']), `acil istisna TİD'den sonra ${(await kartKimde(k71.kimlik)).join(', ')} kişisinde (kılavuz: gmy)`);
-        await karar(71, k71.kimlik, 'gmy', 'Onayla', 'Acil Ödeme İstisnası');
+    if (beklenen(73, r71.statusCode === 200, `acil istisna istenemedi (${r71.statusCode} ${r71.body.slice(0, 200)})`)) {
+      const k71 = await kartDusmeli(73, 'Acil Ödeme İstisnası', S.talimat, ['tid'], 'Acil Ödeme İstisnası (TİD)');
+      if (k71 && await karar(73, k71.kimlik, 'tid', 'Onaya Gönder', 'Acil Ödeme İstisnası')) {
+        beklenen(73, JSON.stringify(await kartKimde(k71.kimlik)) === JSON.stringify(['gmy']), `acil istisna TİD'den sonra ${(await kartKimde(k71.kimlik)).join(', ')} kişisinde (kılavuz: gmy)`);
+        await karar(73, k71.kimlik, 'gmy', 'Onayla', 'Acil Ödeme İstisnası');
       }
     }
-    beklenen(71, (await o.ist('POST', `/api/firma-odemeleri/${S.talimat}/odendi`, g, { referans: 'BNK-DENEME-0' })).statusCode !== 200, 'talimatı hazırlayan GMY ödemeyi kaydedebildi');
+    beklenen(73, (await o.ist('POST', `/api/firma-odemeleri/${S.talimat}/odendi`, g, { referans: 'BNK-DENEME-0' })).statusCode !== 200, 'talimatı hazırlayan GMY ödemeyi kaydedebildi');
     const r71b = await o.ist('POST', `/api/firma-odemeleri/${S.talimat}/odendi`, h, { referans: 'BNK-DENEME-1' });
-    beklenen(71, r71b.statusCode === 200, `HUD ödemeyi kaydedemedi (${r71b.statusCode} ${r71b.body.slice(0, 200)})`);
-    beklenen(71, (await o.sup.query(`SELECT statu FROM hakedis WHERE kimlik = $1`, [S.hakedis])).rows[0].statu === 'Ödendi', 'hakediş Ödendi olmadı');
-    // 72. GMY dosyayı kapatır (Tamamlandı, arşive hazır); TOD onaylar → Kapalı; Garanti İzleme kartı GMY'de.
+    beklenen(73, r71b.statusCode === 200, `HUD ödemeyi kaydedemedi (${r71b.statusCode} ${r71b.body.slice(0, 200)})`);
+    beklenen(73, (await o.sup.query(`SELECT statu FROM hakedis WHERE kimlik = $1`, [S.hakedis])).rows[0].statu === 'Ödendi', 'hakediş Ödendi olmadı');
+    // 74. GMY dosyayı kapatır (Tamamlandı, arşive hazır); TOD onaylar → Kapalı; Garanti İzleme kartı GMY'de.
     const r72 = await o.ist('POST', `/api/dosya/${S.dosya}/kapanis`, g, { ...kontrol, arsiv: true, cikis: 'Kapalı', neden: 'Tamamlandı' });
-    if (beklenen(72, r72.statusCode === 200, `kapanış onaya gönderilemedi (${r72.statusCode} ${r72.body.slice(0, 300)})`)) {
-      const k72 = await kartDusmeli(72, 'Dosya Kapanışı', r72.json().kimlik, ['tod'], 'Kapalı Onayı');
-      if (k72) await karar(72, k72.kimlik, 'tod', 'Onayla', 'Kapalı');
+    if (beklenen(74, r72.statusCode === 200, `kapanış onaya gönderilemedi (${r72.statusCode} ${r72.body.slice(0, 300)})`)) {
+      const k72 = await kartDusmeli(74, 'Dosya Kapanışı', r72.json().kimlik, ['tod'], 'Kapalı Onayı');
+      if (k72) await karar(74, k72.kimlik, 'tod', 'Onayla', 'Kapalı');
     }
-    beklenen(72, (await dosyaDurumu()).statu === 'Kapalı', `dosya ${(await dosyaDurumu()).statu} (kılavuz: Kapalı)`);
-    await kartDusmeli(72, 'Garanti İzleme', S.dosya, ['gmy'], 'Garanti İzleme');
-    // 73. HUD (Kalite Uzmanı) performans değerlendirmesini gönderir; B sınıfı, kritik uygunsuzluk yok → kendiliğinden onaylanır.
-    await kartDusmeli(73, 'Dosya Performans Değerlendirmesi', S.dosya, ['hud'], 'Dosya Performans Değerlendirmesi görevi');
+    beklenen(74, (await dosyaDurumu()).statu === 'Kapalı', `dosya ${(await dosyaDurumu()).statu} (kılavuz: Kapalı)`);
+    await kartDusmeli(74, 'Garanti İzleme', S.dosya, ['gmy'], 'Garanti İzleme');
+    // 75. HUD (Kalite Uzmanı) performans değerlendirmesini gönderir; B sınıfı, kritik uygunsuzluk yok → kendiliğinden onaylanır.
+    await kartDusmeli(75, 'Dosya Performans Değerlendirmesi', S.dosya, ['hud'], 'Dosya Performans Değerlendirmesi görevi');
     const r73 = await o.ist('POST', `/api/dosya/${S.dosya}/performans`, h, { sapma: 'Sapma yok', sinif: 'Yok', bulgular: 'Bulgu yok', etki: 'Olumlu' });
-    beklenen(73, r73.statusCode === 200, `performans değerlendirmesi gönderilemedi (${r73.statusCode} ${r73.body.slice(0, 200)})`);
-    beklenen(73, (await o.sup.query(`SELECT durum FROM dosya_performans WHERE dosya_ref = $1`, [S.dosya])).rows[0]?.durum === 'Onaylandı', 'performans değerlendirmesi kendiliğinden onaylanmadı');
-    // 74. Düşük puan yok; SPD'ye memnuniyet görüşmesi görevi düşmez.
-    beklenen(74, !(await o.sup.query(`SELECT 1 FROM is_karti WHERE baslik LIKE '%' || $1 || '%' AND baslik LIKE '%Memnuniyet Görüşmesi%'`, [S.dosyaNo])).rowCount, 'düşük puan yokken memnuniyet görüşmesi görevi açıldı');
-    // 75. GMY arşive devreder.
+    beklenen(75, r73.statusCode === 200, `performans değerlendirmesi gönderilemedi (${r73.statusCode} ${r73.body.slice(0, 200)})`);
+    beklenen(75, (await o.sup.query(`SELECT durum FROM dosya_performans WHERE dosya_ref = $1`, [S.dosya])).rows[0]?.durum === 'Onaylandı', 'performans değerlendirmesi kendiliğinden onaylanmadı');
+    // 76. Düşük puan yok; SPD'ye memnuniyet görüşmesi görevi düşmez.
+    beklenen(76, !(await o.sup.query(`SELECT 1 FROM is_karti WHERE baslik LIKE '%' || $1 || '%' AND baslik LIKE '%Memnuniyet Görüşmesi%'`, [S.dosyaNo])).rowCount, 'düşük puan yokken memnuniyet görüşmesi görevi açıldı');
+    // 77. GMY arşive devreder.
     const r75 = await o.ist('POST', `/api/dosya/${S.dosya}/arsivle`, g, { bilgiIadesi: 'Üçüncü Taraf Bilgisi Yok' });
-    beklenen(75, r75.statusCode === 200, `arşive devredilemedi (${r75.statusCode} ${r75.body.slice(0, 200)})`);
+    beklenen(77, r75.statusCode === 200, `arşive devredilemedi (${r75.statusCode} ${r75.body.slice(0, 200)})`);
     await onizlemeTemiz('F');
     // Önizleme hesabı kart üzerinde karar veremez (kılavuz: adımların hiçbiri önizleme hesabıyla yapılmaz).
     const bekleyen = (await o.sup.query(`SELECT k.kimlik, r.rol_adi FROM is_karti k JOIN rol r ON r.kimlik = k.zincir[k.kademe + 1] WHERE k.durum = 'Bekliyor' AND k.kategori = 'onay' LIMIT 1`)).rows[0];
