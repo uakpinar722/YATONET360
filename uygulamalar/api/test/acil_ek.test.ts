@@ -7,7 +7,7 @@ import { suankiAdim, totpKodu } from '../src/kripto.js';
 import { parolaOzetle } from '../src/parola.js';
 import { ana, ortamKur, PAROLA, type Ortam } from './yardimci.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', omy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', tod: 'Teknik ve Operasyon Direktörü', ts: 'Muhasebe ve Finans Uzmanı', gmy: 'Genel Müdür Yardımcısı', sc: 'Paydaş Yönetimi Uzmanı', bid: 'Bilgi İşlem Uzmanı', bim: 'Ticari İşler Direktörü', hud: 'Hukuk, Risk ve Uyum Direktörü', cg: 'CEO' };
+const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', omy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', tod: 'Teknik ve Operasyon Direktörü', ts: 'Muhasebe ve Finans Uzmanı', gmy: 'Genel Müdür Yardımcısı', gmy2: 'Genel Müdür Yardımcısı', sc: 'Paydaş Yönetimi Uzmanı', bid: 'Bilgi İşlem Uzmanı', bim: 'Ticari İşler Direktörü', hud: 'Hukuk, Risk ve Uyum Direktörü', cg: 'CEO' };
 let o: Ortam;
 const ck = (r: any) => r.cookies.find((c: any) => c.name === COOKIE_ADI)?.value as string;
 const giris = async (ep: string) => { const c = ck(await o.s.inject({ method: 'POST', url: '/api/kimlik/giris', headers: ana.H, payload: { kimlik: ep, parola: PAROLA } })); const g = (await o.ist('GET', '/api/kimlik/kurulum', c)).json().gizli as string; return { c: ck(await o.ist('POST', '/api/kimlik/dogrula', c, { kod: totpKodu(g, suankiAdim()) })), g }; };
@@ -218,6 +218,29 @@ describe('kurtarma (YG-210, YG-276, YG-486, YG-1515)', () => {
     expect((await o.ist('POST', `/api/kurtarma/${r.json().kimlik}/baslat`, await o.gir('ds'), {})).statusCode).toBe(200);
     const r2 = await o.ist('POST', `/api/dosya/${d.kimlik}/kurtarma`, await o.gir('ds'), { hizmet: 'Dalgıçlık', saglayici: firma, acil: true });
     expect((await o.ist('POST', `/api/kurtarma/${r2.json().kimlik}/baslat`, await o.gir('ds'), {})).json().hata).toContain('Liman izni');
+  });
+  it('NBT-K1: mesai dışında koordinatör onayı Teknik ve Operasyon Direktöründe; 15 dakikada onay gelmezse Genel Müdür Yardımcısına çıkar', async () => {
+    const { kurtarmaKoordinatorSuresi } = await import('../src/acil_ek.js');
+    const k = await YENI(); const k2 = await YENI();
+    await o.sup.query(`UPDATE kurtarma_operasyonu SET koordinator_son_zaman = NULL WHERE kimlik = ANY($1)`, [[k, k2]]);
+    expect(await kurtarmaKoordinatorSuresi(o.db, k2, new Date('2026-12-24T09:00:00Z'))).toBeNull(); // Perşembe 12:00: mesai içi, Direktörde kalır
+    const gece = new Date('2026-12-26T21:00:00Z'); // Pazar 00:00
+    const son = await kurtarmaKoordinatorSuresi(o.db, k, gece); expect(son!.getTime() - gece.getTime()).toBe(15 * 60_000);
+    const kart = async () => (await o.sup.query(`SELECT r.rol_adi FROM is_karti c JOIN rol r ON r.kimlik = c.sahip_rol_ref WHERE c.tur = 'Kurtarma Koordinatör Onayı' AND c.nesne_kimligi = $1 AND c.kapanma_zamani IS NULL`, [k])).rows[0]?.rol_adi;
+    const makam = async (x: string) => (await o.sup.query(`SELECT koordinator_makam FROM kurtarma_operasyonu WHERE kimlik = $1`, [x])).rows[0].koordinator_makam;
+    expect(await kart()).toBe('Teknik ve Operasyon Direktörü');
+    const gmy = await giris((await o.sup.query(`SELECT e_posta FROM kullanici_hesabi WHERE kimlik = $1`, [o.K.gmy2])).rows[0].e_posta); // kodlu onay için kurulumu yapılmamış ikinci GMY hesabı
+    await o.sup.query(`UPDATE kullanici_hesabi SET totp_son_adim = 0 WHERE kimlik = $1`, [o.K.gmy2]);
+    expect((await o.ist('POST', `/api/kurtarma/${k}/koordinator-onay`, gmy.c, { kod: totpKodu(gmy.g, suankiAdim()) })).statusCode).toBe(403); // henüz Direktörde
+    await nobetCagriIsle(o.db, new Date(gece.getTime() + 14 * 60_000)); expect(await makam(k)).toBe('Teknik ve Operasyon Direktörü');
+    await nobetCagriIsle(o.db, new Date(gece.getTime() + 16 * 60_000));
+    expect(await makam(k)).toBe('Genel Müdür Yardımcısı'); expect(await kart()).toBe('Genel Müdür Yardımcısı'); expect(await makam(k2)).toBe('Teknik ve Operasyon Direktörü');
+    expect((await o.sup.query(`SELECT 1 FROM bildirim WHERE olay_anahtari = $1 AND kullanici_ref = $2`, [`kurtarma-koordinator-gmy:${k}`, o.K.gmy2])).rowCount).toBe(1);
+    { const g = await o.ist('GET', `/api/dosya/${d.kimlik}/kurtarma`, gmy.c); expect(g.statusCode, g.body).toBe(200); } expect((await o.ist('GET', `/api/dosya/${d.kimlik}/kurtarma`, gmy.c)).json().find((x: { kimlik: string }) => x.kimlik === k)).toMatchObject({ koordinatorOnaylar: true, koordinator_makam: 'Genel Müdür Yardımcısı' });
+    await o.sup.query(`UPDATE kullanici_hesabi SET totp_son_adim = 0 WHERE kimlik = $1`, [o.K.gmy2]);
+    expect((await o.ist('POST', `/api/kurtarma/${k}/koordinator-onay`, gmy.c, { kod: totpKodu(gmy.g, suankiAdim()) })).statusCode).toBe(200);
+    expect(await kart()).toBeUndefined(); // kart kapandı
+    expect(await nobetCagriIsle(o.db, new Date(gece.getTime() + 40 * 60_000))).toBe(0); // onaylanan operasyon yeniden yükselmez
   });
 });
 

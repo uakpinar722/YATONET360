@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { sayac } from './sure.js';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
-import { bildir, birKez } from './bildirim.js';
+import { bildir, birKez, mesaiIcinde } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
 import { OLAY_IZLEYEN } from './guvenlik.js';
@@ -69,6 +69,32 @@ export async function tedbirSonrasiGorevler(c: Db, dosya: string, dosyaNo: strin
   await kartAc(c, { tur: 'Acil Tedbir Fiyat Teklifi', kategori: 'islem', baslik: `${dosyaNo} · Acil Tedbir Fiyat Teklifi`, ozet: 'Gerçekleşen tutar girilince Acil Tedbir Fiyat Teklifini hazırlayınız.', sahipRol: await rolId(c, 'Muhasebe ve Finans Uzmanı'), nesneTuru: 'Dosya', nesneKimligi: dosya });
 }
 
+/**
+ * NBT-K1 A (CEO 24.12.2026): mesai dışında kurtarma koordinatör onayını Teknik ve Operasyon Direktörü verir; nöbet dönüş süresi (nobet_donus_dk, 15 dakika)
+ * içinde onay gelmezse onay makamı Genel Müdür Yardımcısına çıkar. Mesai içinde onay Direktörde kalır. Açılışta son zaman yazılır; yükseltme nöbet çağrısı işiyle yapılır.
+ */
+export async function kurtarmaKoordinatorSuresi(c: Db, kurtarma: string, simdi = new Date()): Promise<Date | null> {
+  if (mesaiIcinde(simdi)) return null;
+  const son = new Date(simdi.getTime() + (await parametre(c, 'nobet_donus_dk')) * 60_000);
+  await c.query(`UPDATE kurtarma_operasyonu SET koordinator_son_zaman = $2 WHERE kimlik = $1`, [kurtarma, son]);
+  return son;
+}
+
+export async function kurtarmaKoordinatorYukselt(db: Pool, simdi = new Date()): Promise<number> {
+  let n = 0;
+  const gmy = await rolVarsa(db, GMY); if (!gmy) return 0;
+  for (const k of (await db.query(`SELECT k.kimlik, k.acil, d.dosya_no, k.hizmet_turu FROM kurtarma_operasyonu k JOIN dosya d ON d.kimlik = k.dosya_ref
+      WHERE k.koordinator_onay_zamani IS NULL AND k.koordinator_makam = $1 AND k.koordinator_son_zaman <= $2::timestamptz`, [TOD, simdi])).rows) {
+    const u = await db.query(`UPDATE kurtarma_operasyonu SET koordinator_makam = $2 WHERE kimlik = $1 AND koordinator_makam = $3 AND koordinator_onay_zamani IS NULL`, [k.kimlik, GMY, TOD]);
+    if (!u.rowCount) continue;
+    await db.query(`UPDATE is_karti SET sahip_rol_ref = $3, oncelik = 'Kritik' WHERE tur = $1 AND nesne_kimligi = $2 AND kapanma_zamani IS NULL`, ['Kurtarma Koordinatör Onayı', k.kimlik, gmy]);
+    await bildir(db, { olay: `kurtarma-koordinator-gmy:${k.kimlik}`, kullanicilar: await rolSahipleri(db, gmy), baslik: `${k.dosya_no} · Kurtarma Koordinatör Onayı Size Çıktı`, ozet: `Teknik ve Operasyon Direktörüne 15 dakikada ulaşılamadı; ${k.hizmet_turu} için koordinatör onayını vermeniz rica olunur.`, oncelik: 'Kritik', sms: true, acil: true }, simdi);
+    await izYaz(db, { aktor: null, eylem: 'Kurtarma Koordinatör Onayı GMY’ye Çıktı', nesneTuru: 'Kurtarma', nesneKimligi: k.kimlik, eski: { makam: TOD }, yeni: { makam: GMY }, gerekce: 'NBT-K1: mesai dışında Direktöre 15 dakikada ulaşılamadı', sonuc: 'Başarılı' });
+    n++;
+  }
+  return n;
+}
+
 /** YG-243: 15 dakikada dönülmeyen çağrı bir üst katmana çıkar. */
 export async function nobetCagriIsle(db: Pool, simdi = new Date()): Promise<number> {
   let n = 0;
@@ -79,6 +105,7 @@ export async function nobetCagriIsle(db: Pool, simdi = new Date()): Promise<numb
     await db.query(`UPDATE nobet_cagrisi SET kademe = $2, sorumlu_rol = $3, sorumlu_ref = NULL, son_zaman = $4 WHERE kimlik = $1`, [k.kimlik, yeni, z[yeni], new Date(simdi.getTime() + dk * 60_000)]);
     await bildir(db, { olay: `nobet-cagri:${k.kimlik}:${yeni}:${simdi.getTime()}`, kullanicilar: al, baslik: `Yanıtsız Nöbet Çağrısı: ${k.arayan}`, ozet: k.ozet, oncelik: 'Kritik', sms: true, acil: true }, simdi); n++;
   }
+  n += await kurtarmaKoordinatorYukselt(db, simdi);
   // YG-1483: firma iş emrini süresinde kabul etmezse Dosya Sorumlusuna Firma Değiştir görevi.
   for (const e of (await db.query(`SELECT e.kimlik, e.is_emri_no, d.dosya_sorumlusu_ref FROM is_emri e JOIN dosya d ON d.kimlik = e.dosya_ref WHERE e.statu = 'Kabul Bekliyor' AND e.yanit_son <= $1::timestamptz`, [simdi])).rows) {
     if (e.dosya_sorumlusu_ref && await birKez(db, 'firma_degistir', e.kimlik)) { await kartAc(db, { tur: 'Firma Değiştir', kategori: 'gorev', baslik: `${e.is_emri_no} · Firma Yanıt Vermedi`, ozet: 'Kabul süresi doldu; firmayı değiştirmenizi rica ederiz.', oncelik: 'Yüksek', sahipKullanici: e.dosya_sorumlusu_ref, nesneTuru: 'İş Emri', nesneKimligi: e.kimlik }); n++; }
@@ -407,21 +434,24 @@ export function acilEkYollari(s: FastifyInstance, b: Baglam) {
       const firma = (await c.query(`SELECT kullanici_ref FROM kurulus_kullanici WHERE kurulus_ref = $1`, [g.saglayici])).rows.map((x) => x.kullanici_ref as string);
       await bildir(c, { olay: `kurtarma:${r.kimlik}:firma`, kullanicilar: firma, baslik: `${d.dosya_no} · Kurtarma Sözleşmesi Onayı`, ozet: `Onay için: ${b.webAdresi}`, oncelik: g.acil ? 'Kritik' : 'Yüksek', sms: true, acil: Boolean(g.acil) });
       await kartAc(c, { tur: 'Kurtarma Koordinatör Onayı', kategori: 'islem', baslik: `${d.dosya_no} · Kurtarma Koordinatör Onayı`, ozet: g.hizmet, oncelik: g.acil ? 'Kritik' : 'Yüksek', sahipRol: await rolId(c, TOD), nesneTuru: 'Kurtarma', nesneKimligi: r.kimlik });
+      await kurtarmaKoordinatorSuresi(c, r.kimlik); // NBT-K1: mesai dışında 15 dakikada onay gelmezse GMY'ye çıkar
       return { kimlik: r.kimlik };
     });
   });
   // YK-1: koordinatör onayını Teknik ve Operasyon Direktörü verir (NBT-1, CEO 24.12.2026: nöbette Operasyon Müdürü katmanı yoktur; makam değişmez); ekrandaki onay alanı da bu denetimle gösterilir.
-  const koordinatorOnaylar = (k: string) => rolVar(k, [TOD]);
+  // NBT-K1 A (CEO 24.12.2026): mesai dışında Direktöre 15 dakikada ulaşılamayıp makam GMY'ye çıktıysa GMY de onaylar; Direktörün onay yetkisi sürer.
+  const koordinatorOnaylar = async (k: string, makam?: string) => (await rolVar(k, [TOD])) || (makam === GMY && (await rolVar(k, [GMY])));
   s.get('/dosya/:id/kurtarma', oturumlu, async (i, y) => {
     const { id } = i.params as { id: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, i.oturum!.kullanici, id))) return yok(y);
-    const onaylar = await koordinatorOnaylar(i.oturum!.kullanici);
-    return (await b.db.query(`SELECT k.kimlik, k.hizmet_turu, k.acil, k.yat_sahibi_onay_zamani, k.firma_onay_zamani, k.koordinator_onay_zamani, k.baslama_zamani, u.ticari_unvan FROM kurtarma_operasyonu k JOIN kurulus u ON u.kimlik = k.saglayici_ref WHERE k.dosya_ref = $1 ORDER BY k.olusturma_zamani DESC`, [id])).rows.map((r) => ({ ...r, koordinatorOnaylar: onaylar }));
+    const tod = await koordinatorOnaylar(i.oturum!.kullanici); const gmy = !tod && (await koordinatorOnaylar(i.oturum!.kullanici, GMY));
+    return (await b.db.query(`SELECT k.kimlik, k.hizmet_turu, k.acil, k.yat_sahibi_onay_zamani, k.firma_onay_zamani, k.koordinator_onay_zamani, k.koordinator_makam, k.baslama_zamani, u.ticari_unvan FROM kurtarma_operasyonu k JOIN kurulus u ON u.kimlik = k.saglayici_ref WHERE k.dosya_ref = $1 ORDER BY k.olusturma_zamani DESC`, [id])).rows.map((r) => ({ ...r, koordinatorOnaylar: tod || (gmy && r.koordinator_makam === GMY) }));
   });
   s.post('/kurtarma/:id/koordinator-onay', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const { kod } = (i.body ?? {}) as { kod?: string };
     if (!UUID.test(id)) return yok(y);
-    if (!(await koordinatorOnaylar(o.kullanici))) return y.code(403).send({ hata: 'Koordinatör onayını Teknik ve Operasyon Direktörü, gece olay yöneticisi verir.' });
+    const makam = (await b.db.query(`SELECT koordinator_makam FROM kurtarma_operasyonu WHERE kimlik = $1`, [id])).rows[0]?.koordinator_makam as string | undefined;
+    if (!(await koordinatorOnaylar(o.kullanici, makam))) return y.code(403).send({ hata: 'Koordinatör onayını Teknik ve Operasyon Direktörü verir; mesai dışında 15 dakikada ulaşılamazsa Genel Müdür Yardımcısı verir.' });
     if (!(await kodDogru(o.kullanici, kod))) return y.code(401).send({ hata: 'Onay kodu hatalıdır.' });
     const r = await b.db.query(`UPDATE kurtarma_operasyonu SET koordinator_onay_zamani = now(), koordinator_ref = $2 WHERE kimlik = $1 AND koordinator_onay_zamani IS NULL`, [id, o.kullanici]);
     if (!r.rowCount) return y.code(409).send({ hata: 'Onay verilmiştir.' });
