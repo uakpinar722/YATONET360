@@ -20,7 +20,7 @@ import { useContext, useEffect, useRef, useState, type FormEvent } from 'react';
 import { SigortaListesi } from './SigortaListesi';
 import { useSayfa } from './Sayfalama';
 import { DIGER_YER, YerListesi } from './YerListesi';
-import { belgeGonder, istek, type Ben } from './api';
+import { ApiHatasi, belgeGonder, istek, type Ben } from './api';
 import { KayitSecici } from './KayitSecici';
 import { TicariBolumu } from './Ticari';
 import { KaliteBolumu, RaporBolumu, SigortaEposta, SigortaGonderimBolumu, TedarikBolumu, YatDegeriBolumu } from './Kalite';
@@ -275,11 +275,14 @@ function YurtDisiIsaretle({ id, yap }: { id: string; yap: (f: () => Promise<any>
 function IhbarEkrani({ id, geri }: { id: string; geri: (dosya?: string) => void }) {
   const [t, setT] = useState<any>(null); const [hata, setHata] = useState(''); const [dayanak, setDayanak] = useState(''); const [gerekce, setGerekce] = useState('');
   const [gar, setGar] = useState({ var: '', marka: '', model: '', bitis: '' }); const [karar, setKarar] = useState('Kabul'); const [eksikBilgi, setEksikBilgi] = useState(''); const [ozet, setOzet] = useState(''); const [hizmet, setHizmet] = useState('Hasar onarımı'); const [musteri, setMusteri] = useState('Bireysel Müşteri'); const [kosul, setKosul] = useState(''); const [tarih, setTarih] = useState(''); const [acilGecici, setAcilGecici] = useState(false); const [eksik, setEksik] = useState('');
+  const [yetkisiz, setYetkisiz] = useState(false); // DNT-24: ihbar izni ve kart sahipliği olmayan kullanıcıya yönlendirmeli uyarı
   const [sg, setSg] = useState({ ad: '', hasar: '', police: '' }); // DNT-127: sigortalı açılışta sigorta bilgisi formda girilir ve düzeltilir
-  const yukle = () => istek<any>(`/ihbar/${id}`).then((x) => { setT(x); setSg((s) => s.ad || s.hasar ? s : { ad: x.sigortaci_beyan ?? '', hasar: x.sigorta_hasar_dosya_no_beyan ?? '', police: '' }); if (x.sigortaci_beyan) setMusteri((m) => (m === 'Bireysel Müşteri' ? 'Sigorta Şirketi' : m)); }).catch((e) => setHata(e.message));
+  const yukle = () => istek<any>(`/ihbar/${id}`).then((x) => { setT(x); setSg((s) => s.ad || s.hasar ? s : { ad: x.sigortaci_beyan ?? '', hasar: x.sigorta_hasar_dosya_no_beyan ?? '', police: '' }); if (x.sigortaci_beyan) setMusteri((m) => (m === 'Bireysel Müşteri' ? 'Sigorta Şirketi' : m)); }).catch((e) => { if (e instanceof ApiHatasi && e.kod === 403) setYetkisiz(true); else setHata(e.message); });
   useEffect(() => { void yukle(); }, [id]);
   const yap = async (f: () => Promise<any>) => { setHata(''); try { await f(); await yukle(); } catch (x) { setHata((x as Error).message); } };
-  if (!t) return hata ? <div className="hata" role="alert">{hata}</div> : null;
+  // DNT-24 (CEO 24.12.2026): yetki duvarında yalnız kırmızı yazı kalmaz; kullanıcıya ne yapacağı söylenir, geri dönüş düğmesi gösterilir.
+  if (!t && yetkisiz) return <><button className="lnk" onClick={() => geri()}>← Geri</button><Bos m="Bu ihbarı görme yetkiniz bulunmamaktadır." adim="Kart size yanlış düştüyse Yardım | BT Destek'e bildiriniz." sayfa="yardim" etiket="Yardım | BT Destek" /></>;
+  if (!t) return hata ? <><button className="lnk" onClick={() => geri()}>← Geri</button><div className="hata" role="alert">{hata}</div></> : null;
   const acilis = async () => {
     setHata('');
     try {
@@ -383,7 +386,8 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
     setBKanit(j.belge);
   };
   // YG-1360: formu açar (kapalı bölümleri açar, alana kaydırır ve odaklar).
-  const formAc = (h: string) => setTimeout(() => { const el = document.getElementById(h); if (!el) return; for (let p = el.closest('details'); p; p = p.parentElement?.closest('details') ?? null) p.open = true; el.scrollIntoView({ block: 'center' }); el.focus(); }, 0);
+  // FRM-1 (CEO 24.12.2026): form bu kullanıcının ekranında yoksa düğme sessiz kalmaz; işi kimin yapacağı yazılır.
+  const formAc = (h: string, sorumlu?: string) => setTimeout(() => { const el = document.getElementById(h); if (!el) { setNot(`Bu işi ${sorumlu ?? 'ilgili rol'} yapar; form yalnız onun ekranında açılır. İş, onun Bugün sayfasında görünür.`); window.scrollTo(0, 0); return; } for (let p = el.closest('details'); p; p = p.parentElement?.closest('details') ?? null) p.open = true; el.scrollIntoView({ block: 'center' }); el.focus(); }, 0);
   useEffect(() => {
     if (!sonrakiForm || !d) return; setSonrakiForm(false);
     const s = d.yapilacaklar.find((x) => x.form && document.getElementById(x.form.hedef) && (!x.form.rol || document.querySelector(`#${x.form.hedef} option[value="${x.form.rol}"]`)));
@@ -430,7 +434,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
       {/* EKS-3 (CEO 19.12.2026): aşama ve statüye göre "Bu Aşamada Yapılacaklar" en üstte; sıradaki iş tek satır, yapılacaklar tablosu, aşamanın bölümleri ve sonraki aşamaya geçiş. */}
       <div id="yapilacaklar" tabIndex={-1}><Bolum b="Bu Aşamada Yapılacaklar" ad={`Bu Aşamada Yapılacaklar · ${d.statu === 'Aktif' ? d.asama ?? d.statu : d.statu}`} />
         <div className="ozet asama-blok">
-          {siradaki ? <SiradakiAdim tekSatir acil={Boolean(siradaki.engel)} baslik="Sıradaki Adım" metin={`${siradaki.is.replace(/ \(Zorunlu: Kritik Öncelik\)$/, '')} · Sorumlu: ${siradaki.sorumlu}`} dugme={siradaki.form ? 'Formu Aç' : one.length ? 'Bölüme Git' : undefined} tikla={() => { if (siradaki.form) { if (siradaki.form.rol) { setRol(siradaki.form.rol); setKisi(''); } formAc(siradaki.form.hedef); } else if (one[0]) bolumAc(one[0]); }} />
+          {siradaki ? <SiradakiAdim tekSatir acil={Boolean(siradaki.engel)} baslik="Sıradaki Adım" metin={`${siradaki.is.replace(/ \(Zorunlu: Kritik Öncelik\)$/, '')} · Sorumlu: ${siradaki.sorumlu}`} dugme={siradaki.form ? 'Formu Aç' : one.length ? 'Bölüme Git' : undefined} tikla={() => { if (siradaki.form) { if (siradaki.form.rol) { setRol(siradaki.form.rol); setKisi(''); } formAc(siradaki.form.hedef, siradaki.sorumlu); } else if (one[0]) bolumAc(one[0]); }} />
             : <SiradakiAdim tekSatir bos baslik="İlk Adım" metin={one.length ? `Bu aşamada bekleyen kayıtlı iş yoktur; aşağıda "Bu Aşamada" rozetli ${one[0]} bölümünden başlayınız.` : 'Bu dosyada bekleyen kayıtlı iş yoktur; gerekli bölümü aşağıdan açınız.'} dugme={one.length ? 'Bölüme Git' : undefined} tikla={one.length ? () => bolumAc(one[0]!) : undefined} />}
           {d.yapilacaklar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>İş</th><th className="sut-dar">Durum</th><th className="sut-dar">Sorumlu Rol</th><th className="sut-dar">Kişi</th><th className="sut-dar">Hedef</th><th className="sut-dar" /></tr></thead>
           <tbody>{d.yapilacaklar.map((y, n) => <tr key={`${y.is}-${n}`}>
@@ -439,7 +443,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
             <td data-ad="Sorumlu Rol" className="sut-dar">{y.sorumlu}</td>
             <td data-ad="Kişi" className="sut-dar">{y.kisi || '—'}</td>
             <td data-ad="Hedef" className="sut-dar">{y.hedef ? saat(y.hedef) : '—'}</td>
-            <td className="sut-dar">{y.form && <button className="btn2 kucuk birincil" onClick={() => { if (y.form!.rol) { setRol(y.form!.rol); setKisi(''); } formAc(y.form!.hedef); }}>Formu Aç</button>}</td>
+            <td className="sut-dar">{y.form && <button className="btn2 kucuk birincil" onClick={() => { if (y.form!.rol) { setRol(y.form!.rol); setKisi(''); } formAc(y.form!.hedef, y.sorumlu); }}>Formu Aç</button>}</td>
           </tr>)}</tbody></STablo></div>}
           {one.length > 0 && <div className="asama-bolumleri"><span className="ab-et">Bu Aşamanın Bölümleri</span>{one.map((b) => <button key={b} type="button" className="btn2 kucuk" onClick={() => bolumAc(b)}>{b.replace(/^FR-[A-Z]+-\d+ /, '')}</button>)}</div>}
           {d.statu === 'Aktif' && sonraki && (d.yetki.dosyaSorumlusu || d.izinler.includes('dosya.statu')) && <fieldset className="form-kutu" id="asama-gecis"><legend className="fk-baslik">Sonraki Aşama: {sonraki}</legend>

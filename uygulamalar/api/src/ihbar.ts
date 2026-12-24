@@ -1,4 +1,4 @@
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { bildir, birKez, disGonder } from './bildirim.js';
 import { izYaz } from './denetim.js';
@@ -8,7 +8,9 @@ import { rolAlicilari, rolSahipleri } from './makam.js';
 import { epostaKapanisi, metinGetir, type Dil } from './metin.js';
 import { sureBaslat, sureBitir, talepNumarasi } from './sure.js';
 import { UUID, tarafNo, yatBulVeyaAc, type YatGirdisi } from './yat.js';
-import { izinGerekli } from './yetki.js';
+import { izinGerekli, kullaniciIzinleri } from './yetki.js';
+import { tamOturumGerekli } from './kimlik.js';
+import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 import { tarafOlustur, esit, yatKayitGuncelle, yatGeciciKaydiKaldir } from './yat_arayuz.js';
 
 type Db = Pool | PoolClient;
@@ -237,8 +239,45 @@ export async function ihbarAlindiGonder(c: Db, talepId: string, web: string) {
     alanlar: { 'Tekne türü + Yat': [t.tur, t.yat_adi].filter(Boolean).join(' '), 'Boat type + Yacht': [t.tur, t.yat_adi].filter(Boolean).join(' '), 'Dosya No': t.talep_no, 'File No': t.talep_no, 'bağlantı': web, link: web } });
 }
 
+/**
+ * DNT-24 (CEO 24.12.2026): talebe ait bekleyen (durum 'Bekliyor') iş kartının sahibi, ihbar.kaydet izni olmasa da kart sahibi olarak yetki duvarına çarpmaz.
+ * Sahiplik: kartın kişisi (sahip_kullanici_ref); kişisiz kartta sahip rolün (sahip_rol_ref), onay kartında sıradaki makamın etkin sahibi
+ * (ETKIN_ROL_ATAMASI: tarih aralığındaki asıl atama ve yürürlükteki vekâlet; rolSahibiMi ile aynı kural). turler verilirse yalnız o türdeki kartlar sayılır.
+ */
+export async function talepKartSahibiMi(db: Db, talep: string, kullanici: string, turler?: string[]): Promise<boolean> {
+  if (!UUID.test(talep) || !kullanici) return false;
+  return Boolean((await db.query(
+    `SELECT 1 FROM is_karti k WHERE k.nesne_turu = 'Talep' AND k.nesne_kimligi = $1 AND k.durum = 'Bekliyor' AND ($3::text[] IS NULL OR k.tur = ANY($3::text[]))
+        AND (k.sahip_kullanici_ref = $2 OR (k.sahip_kullanici_ref IS NULL AND EXISTS (SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a WHERE a.kullanici_ref = $2 AND a.atama_durumu = 'Aktif'
+          AND a.rol_ref = CASE WHEN k.kategori = 'onay' THEN k.zincir[k.kademe + 1] ELSE k.sahip_rol_ref END))) LIMIT 1`, [talep, kullanici, turler ?? null])).rowCount);
+}
+
+/** DNT-24: açılış kontrolü işlemlerinin kartı; sahibi ihbarı açar, mükerrerlik, yetki doğrulaması, ilk yanıt ve açılış kararını verir. */
+export const ACILIS_KARTI = ['İhbar Açılış Kontrolü'];
+
+/**
+ * DNT-24: ihbar.kaydet izni olan herkes geçer; izni olmayan LGM iç kullanıcısı, ihbara ait bekleyen kartın sahibiyse (turler verilirse o türdeki kartın) geçer.
+ * Diğer herkese 403 aynen döner ve yetkisiz deneme izlenir.
+ */
+export function ihbarciVeyaKartSahibi(b: Baglam, turler?: string[]) {
+  const oturum = tamOturumGerekli(b);
+  return async (i: FastifyRequest, y: FastifyReply) => {
+    await oturum(i, y);
+    if (y.sent) return;
+    const o = i.oturum!;
+    if ((await kullaniciIzinleri(b.db, o.kullanici)).includes('ihbar.kaydet')) return;
+    const id = (i.params as { id?: string } | undefined)?.id;
+    if (o.grup === 'LGM İç Rolü' && id && (await talepKartSahibiMi(b.db, id, o.kullanici, turler))) return;
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Yetkisiz Erişim Denemesi', nesneTuru: 'ihbar.kaydet', nesneKimligi: id && UUID.test(id) ? id : undefined, sonuc: 'Başarısız', adres: i.ip, iliski: i.id });
+    return y.code(403).send({ hata: 'Bu işlem için yetkiniz bulunmamaktadır.' });
+  };
+}
+
 export function ihbarYollari(s: FastifyInstance, b: Baglam) {
   const ihbarci = { preHandler: izinGerekli(b, 'ihbar.kaydet') };
+  // DNT-24: ihbar ekranı bekleyen kartın sahibine, açılış kontrolü işlemleri İhbar Açılış Kontrolü kartının sahibine de açıktır.
+  const ihbarGoren = { preHandler: ihbarciVeyaKartSahibi(b) };
+  const acilisci = { preHandler: ihbarciVeyaKartSahibi(b, ACILIS_KARTI) };
 
   s.get('/ihbar/secenek', ihbarci, async () => {
     const [kanallar, turler, yetki, sorular, tekneTuru, govde, klas, sifat] = await Promise.all(['LST_TALEP_KANALI', 'LST_TALEP_SAHIBI_TURU', 'LST_IHBAR_YETKI_DURUMU', 'LST_IHBAR_ONCELIK_SORUSU', 'LST_TEKNE_TURU', 'LST_GOVDE_MALZEMESI', 'LST_KLAS_DURUMU', 'LST_SIFAT'].map((k) => liste(b.db, k)));
@@ -313,7 +352,7 @@ export function ihbarYollari(s: FastifyInstance, b: Baglam) {
        FROM talep t JOIN yat y ON y.kimlik = t.yat_ref LEFT JOIN dosya_sure u ON u.talep_ref = t.kimlik AND u.tur = 'İlk Yanıt'
       WHERE t.statu NOT IN ('Dosyaya Dönüştü', 'Birleştirildi', 'Kapsam Dışı / Yönlendirme') ORDER BY array_position(ARRAY['Kritik','Yüksek','Normal','Planlı'], t.oncelik), t.bildirim_alinma_zamani LIMIT 200`)).rows);
 
-  s.get('/ihbar/:id', ihbarci, async (i, y) => {
+  s.get('/ihbar/:id', ihbarGoren, async (i, y) => {
     const { id } = i.params as { id: string };
     if (!UUID.test(id)) return y.code(404).send({ hata: 'İhbar kaydı bulunamadı; bilgileri kontrol etmenizi rica ederiz.' });
     const t = (await b.db.query(
@@ -327,7 +366,7 @@ export function ihbarYollari(s: FastifyInstance, b: Baglam) {
     return { ...t, adaylar };
   });
 
-  s.post('/ihbar/:id/ilk-yanit', ihbarci, async (i, y) => {
+  s.post('/ihbar/:id/ilk-yanit', acilisci, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!UUID.test(id)) return y.code(404).send({ hata: 'İhbar kaydı bulunamadı; bilgileri kontrol etmenizi rica ederiz.' });
     const r = await b.db.query(`UPDATE talep SET ilk_yanit_zamani = now(), guncelleme_zamani = now() WHERE kimlik = $1 AND ilk_yanit_zamani IS NULL RETURNING kimlik`, [id]);
@@ -337,7 +376,7 @@ export function ihbarYollari(s: FastifyInstance, b: Baglam) {
     return { tamam: true };
   });
 
-  s.post('/ihbar/:id/yetki', ihbarci, async (i, y) => {
+  s.post('/ihbar/:id/yetki', acilisci, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { durum?: string; dayanak?: string };
     if (!UUID.test(id)) return y.code(404).send({ hata: 'İhbar kaydı bulunamadı; bilgileri kontrol etmenizi rica ederiz.' });
     if (!(await liste(b.db, 'LST_IHBAR_YETKI_DURUMU')).some((x) => x.deger === g.durum)) return y.code(400).send({ hata: 'Yetki durumunu seçiniz.' });
@@ -349,7 +388,7 @@ export function ihbarYollari(s: FastifyInstance, b: Baglam) {
   });
 
   // YG-023, YG-007: kontrol tamamlanmadan ilk kayıt tamamlanmış sayılmaz; ikinci ihbar ilk dosyaya bağlanır, yat sahibine ilk dosyanın numarası bildirilir.
-  s.post('/ihbar/:id/mukerrerlik', ihbarci, async (i, y) => {
+  s.post('/ihbar/:id/mukerrerlik', acilisci, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { sonuc?: string; dosya?: string; gerekce?: string };
     if (!UUID.test(id)) return y.code(404).send({ hata: 'İhbar kaydı bulunamadı; bilgileri kontrol etmenizi rica ederiz.' });
     if (!['Mükerrer değil', 'Mevcut dosyaya bağlandı', 'Ayrı olay (gerekçeli)'].includes(g.sonuc ?? '')) return y.code(400).send({ hata: 'Kontrol sonucunu seçiniz.' });

@@ -5,7 +5,7 @@ import { KURAL } from './ayarlar.js';
 import { belgeBagiKaydet, disTurEngeli, YAT_SAHIBI_BELGESI } from './belge.js';
 import { izYaz } from './denetim.js';
 import { acilisKancasi, dosyaErisimi, kapiKaydet } from './dosya.js';
-import { dilKod, ihbarAlindiGonder, ihbarKaydet, rolId, yatTarafinaYaz } from './ihbar.js';
+import { dilKod, ihbarAlindiGonder, ihbarKaydet, rolId, talepKartSahibiMi, yatTarafinaYaz } from './ihbar.js';
 import { kartAc } from './is_motoru.js';
 import { cerezYaz, kimlikNormalle, tamOturumGerekli, type Baglam } from './kimlik.js';
 import { ozet, rastgeleBelirtec } from './kripto.js';
@@ -81,7 +81,9 @@ belgeBagiKaydet('Talep', async (db, k, id) => {
   if (r.olusturan_ref === k) return 'tamam';
   // YG-017: ihbar kaydetme yetkisi olan LGM personeli ihbara ilk fotoğrafları ekler ve görür.
   const { kullaniciIzinleri } = await import('./yetki.js');
-  return (await kullaniciIzinleri(db as Pool, k)).includes('ihbar.kaydet') ? 'tamam' : 'yetkisiz';
+  if ((await kullaniciIzinleri(db as Pool, k)).includes('ihbar.kaydet')) return 'tamam';
+  // DNT-24: ihbara ait bekleyen kartın sahibi ihbar ekranındaki fotoğrafları da görür.
+  return (await talepKartSahibiMi(db, id, k)) ? 'tamam' : 'yetkisiz';
 });
 
 /** YG-103, YG-476: lehtar varsa muvafakat girilmeden teklif onayı açılmaz; kilit yalnız teklif onayını durdurur. */

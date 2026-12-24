@@ -4,7 +4,7 @@ import type { Pool, PoolClient } from 'pg';
 import { belgeBagiKaydet } from './belge.js';
 import { bildir, birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
-import { ONCELIK_SIRA, dilKod, rolId, yatTarafinaYaz } from './ihbar.js';
+import { ACILIS_KARTI, ONCELIK_SIRA, dilKod, ihbarciVeyaKartSahibi, rolId, yatTarafinaYaz } from './ihbar.js';
 import { kartAc, kartKapat, kartGuncelle, kartlariKapat, kartDevret } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
@@ -491,12 +491,12 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     return { tamam: true };
   });
   const oturumlu = { preHandler: tamOturumGerekli(b) };
-  const ihbarci = { preHandler: izinGerekli(b, 'ihbar.kaydet') };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Dosya bulunamadı veya erişim yetkiniz yok.' });
   const dosyaGetir = async (id: string, k: string) => (UUID.test(id) && await dosyaErisimi(b.db, k, id) ? (await b.db.query(`SELECT * FROM dosya WHERE kimlik = $1`, [id])).rows[0] : undefined);
 
   // YG-030: açılış kararı olmadan sahaya görev açılmaz. Kabul doğrulanmış yetki ister; Koşullu Açılışta izinli ve yasak işler yazılır.
-  s.post('/ihbar/:id/acilis', ihbarci, async (i, y) => {
+  // DNT-24: açılış kararını İhbar Açılış Kontrolü kartının sahibi de verir (ihbar.kaydet izni olmasa da).
+  s.post('/ihbar/:id/acilis', { preHandler: ihbarciVeyaKartSahibi(b, ACILIS_KARTI) }, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     const g = (i.body ?? {}) as { garantiModel?: string; karar?: string; ozet?: string; kosullar?: string; yenidenTarih?: string; gerekce?: string; musteriTuru?: string; hizmetTuru?: string; acilGecici?: boolean; eksikGerekce?: string; tamamlamaTarih?: string; garantiliEkipman?: boolean; garantiMarka?: string; garantiBitis?: string; sigortaci?: string; hasarNo?: string; policeNo?: string; kapsam?: string };
     if (!UUID.test(id)) return y.code(404).send({ hata: 'İhbar kaydı bulunamadı; bilgileri kontrol etmenizi rica ederiz.' });
