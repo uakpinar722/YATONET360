@@ -982,9 +982,10 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     });
   });
   // YG-846, K-193: firma, fatura düzenleme bildiriminden sonra fatura no ve tarihini girer. EKSD-10 (CEO 22.12.2026), DNT-22b: kur firmadan alınmaz;
-  // bildirimdeki kur yazılır, fatura tarihi bildirimdeki tarihle aynı olmalıdır.
+  // bildirimdeki kur yazılır, fatura tarihi bildirimdeki tarihle aynı olmalıdır. DNT-23: web portalındaki Fatura Bilgisi alanı bu ucu kullanır; fatura PDF'i
+  // (iş emrine yüklenmiş belge) isteğe bağlıdır, verilirse hakedişe bağlanır.
   s.post('/firma-portal/hakedis/:id/fatura', oturumlu, async (i, y) => {
-    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { no?: string; tarih?: string };
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { no?: string; tarih?: string; belge?: string };
     const f = await firmam(o.kullanici);
     if (!f || !UUID.test(id)) return yok(y);
     const h = (await b.db.query(`SELECT h.statu, h.is_emri_ref, h.dosya_ref FROM hakedis h JOIN is_emri e ON e.kimlik = h.is_emri_ref WHERE h.kimlik = $1 AND e.kurulus_ref = $2`, [id, f])).rows[0];
@@ -993,7 +994,8 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     if (!g.no?.trim() || !g.tarih || !/^\d{4}-\d{2}-\d{2}$/.test(g.tarih)) return y.code(400).send({ hata: 'Fatura no ve tarihini girmenizi rica ederiz.' });
     const fk = await firmaFaturaKuru(b.db, h.is_emri_ref, h.dosya_ref, g.tarih);
     if ('hata' in fk) return y.code(fk.kod).send({ hata: fk.hata });
-    await b.db.query(`UPDATE hakedis SET firma_fatura_no = $2, firma_fatura_tarihi = $3, firma_fatura_kuru = $4 WHERE kimlik = $1`, [id, g.no.trim(), g.tarih, fk.kur]);
+    if (g.belge && !(await (await import('./belge.js')).isEmriBelgesiMi(b.db, g.belge, h.is_emri_ref))) return y.code(400).send({ hata: 'Fatura PDF\'ini bu iş emrine yüklemenizi rica ederiz.' });
+    await b.db.query(`UPDATE hakedis SET firma_fatura_no = $2, firma_fatura_tarihi = $3, firma_fatura_kuru = $4, firma_fatura_belge_ref = $5 WHERE kimlik = $1`, [id, g.no.trim(), g.tarih, fk.kur, g.belge || null]);
     return { tamam: true, kur: fk.kur };
   });
   // YG-420: Muhasebe ve Finans Uzmanı, ödeme talimatı açılmamış hakedişte firma faturasını gerekçeyle iade eder; fatura bilgileri silinir, firma yeniden girer.
@@ -1006,7 +1008,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     if (!h) return yok(y);
     if (!h.firma_fatura_no) return y.code(409).send({ hata: 'Hakedişte firma faturası yoktur.' });
     if ((await b.db.query(`SELECT 1 FROM odeme_talimati WHERE hakedis_ref = $1 AND durum <> 'Reddedildi'`, [id])).rowCount) return y.code(409).send({ hata: 'Bu hakedişte ödeme talimatı açılmıştır; fatura iadesi için önce talimatın sonuçlanmasını rica ederiz.' });
-    await b.db.query(`UPDATE hakedis SET firma_fatura_no = NULL, firma_fatura_tarihi = NULL, firma_fatura_kuru = NULL, fatura_iade_gerekcesi = $2, fatura_iade_zamani = now(), fatura_iade_eden_ref = $3 WHERE kimlik = $1`, [id, gerekce.trim(), o.kullanici]);
+    await b.db.query(`UPDATE hakedis SET firma_fatura_no = NULL, firma_fatura_tarihi = NULL, firma_fatura_kuru = NULL, firma_fatura_belge_ref = NULL, fatura_iade_gerekcesi = $2, fatura_iade_zamani = now(), fatura_iade_eden_ref = $3 WHERE kimlik = $1`, [id, gerekce.trim(), o.kullanici]);
     const al = (await b.db.query(`SELECT kullanici_ref FROM kurulus_kullanici WHERE kurulus_ref = $1`, [h.kurulus_ref])).rows.map((x) => x.kullanici_ref as string);
     await bildir(b.db, { olay: `fatura-iade:${id}:${Date.now()}`, kullanicilar: al, baslik: `${h.is_emri_no} · ${h.hakedis_no} · Fatura İadesi`, ozet: `${h.firma_fatura_no} numaralı fatura iade edilmiştir: ${gerekce.trim()}. Düzeltilmiş fatura bilgilerini portalden girmenizi rica ederiz.`, oncelik: 'Yüksek' });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Firma Faturası İade Edildi', nesneTuru: 'Hakediş', nesneKimligi: id, gerekce: gerekce.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });

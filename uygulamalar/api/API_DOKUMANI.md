@@ -559,7 +559,7 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 248 modül, 1643 uç nokt
 | GET | `/api/firma-portal/ana` | Oturum | — |
 | POST | `/api/firma-portal/rehber-okundu` | Oturum | — |
 | GET | `/api/firma-portal/bekleyenler` | Oturum | YG-1574: İşleminizi Bekleyenler; acil iş emri, rapor/fiyat son zamanı, uygunsuzluk yanıtı ve kapatılmamış günlük kayıt; en yakın son zaman önce. |
-| GET | `/api/firma-portal/is-emri/:id` | Oturum | — |
+| GET | `/api/firma-portal/is-emri/:id` | Oturum | DNT-23: iş emri ayrıntısı; gönderilen hakedişler fatura durumu ve (fatura bekleyende) Fatura Düzenleme Bildiriminin tarihi ve kuruyla döner. |
 | POST | `/api/firma-portal/is-emri/:id/yanit` | Oturum | YG-224, YG-325: Kabul / Koşullu Kabul / Çekince / Ret; kabul onay koduyla tek adımda. Sessizlik kabul sayılmaz. |
 | POST | `/api/dosya/:id/fiyat-talebi` | Oturum | V-1316 (TST-4 bulgusu): yurt dışı dosyada keşif LGM Teknik Uzmanınca yapılır, firmaya keşif iş emri açılmaz (YG-1486). Onaylı kapsamın fiyatlandırılması için Dosya Sorumlusu veya Operasyon Müdürü uygun Çözüm Ortağına fiyat talebi gönderir; firma kapsamı görür ve fiyat girer. |
 | POST | `/api/firma-portal/dosya/:id/fiyat` | Oturum | YG-426, YG-1540: firma fiyatı yalnız firma ekranından girilir; geçerlilik 30 gün, kısaltılamaz. |
@@ -2473,7 +2473,7 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 248 modül, 1643 uç nokt
 | POST | `/api/dosya/:id/teslim` | Oturum | — |
 | GET | `/api/dosya/:id/teslim-eden-adaylari` | Oturum | YG-1434 |
 | POST | `/api/firma-portal/is-emri/:id/hakedis` | Oturum | YG-835, YG-836, YG-838: firma hakediş girer; kanıt zorunlu ve tek; kümülatif iş emri bedelini aşamaz; kesinti sistemce. |
-| POST | `/api/firma-portal/hakedis/:id/fatura` | Oturum | YG-846, K-193: firma, fatura düzenleme bildiriminden sonra fatura no ve tarihini girer. EKSD-10 (CEO 22.12.2026), DNT-22b: kur firmadan alınmaz; bildirimdeki kur yazılır, fatura tarihi bildirimdeki tarihle aynı olmalıdır. |
+| POST | `/api/firma-portal/hakedis/:id/fatura` | Oturum | YG-846, K-193: firma, fatura düzenleme bildiriminden sonra fatura no ve tarihini girer. EKSD-10 (CEO 22.12.2026), DNT-22b: kur firmadan alınmaz; bildirimdeki kur yazılır, fatura tarihi bildirimdeki tarihle aynı olmalıdır. DNT-23: web portalındaki Fatura Bilgisi alanı bu ucu kullanır; fatura PDF'i (iş emrine yüklenmiş belge) isteğe bağlıdır, verilirse hakedişe bağlanır. |
 | POST | `/api/hakedis/:id/fatura-iade` | Oturum | YG-420: Muhasebe ve Finans Uzmanı, ödeme talimatı açılmamış hakedişte firma faturasını gerekçeyle iade eder; fatura bilgileri silinir, firma yeniden girer. |
 | POST | `/api/hakedis/:id/dogrula` | Oturum | — |
 | POST | `/api/hakedis/:id/odeme-talimati` | Oturum | YG-829, YG-831, YG-839, YG-843, YG-1428: Muhasebe ve Finans Uzmanı hazırlar; MF Müdürü + TİD onaylar. Üçlü eşleştirme, belge ve IBAN kapısı. |

@@ -529,7 +529,10 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
 }
 
 interface IsEmri { kimlik: string; dosya: string; isEmriNo: string; anaIsEmriNo?: string | null; tur: string; statu: string; dosyaNo: string; oncelik: string; yat: string; yatTuru: string | null; yer: string; kapsam: string; bedel: string | null; yanitSon: string | null; yanit: string | null }
-interface FirmaAyrinti extends IsEmri { faturaBildirimi?: { tarih: string; kur: number } | null; bolgeler?: Parameters<typeof BolgeGorunumu>[0]['bolgeler']; secilmeyenKalemler?: string | null; kalemler: { aciklama: string; miktar: string; birim: string; gerceklesen_miktar: string; kabul_olcutu?: string | null; teknik_pay?: string; olculemez?: boolean }[]; guvenlik?: string[]; bitis?: string | null }
+interface FaturaBildirimi { tarih: string; kur: number }
+/** DNT-23: firmanın gönderdiği hakediş; fatura bilgisi tamamlanmamışsa faturaBekleniyor, bildirim geldiyse faturaBildirimi dolu. */
+interface FirmaHakedis { kimlik: string; hakedisNo: string; statu: string; brut: string; net: string; faturaNo: string | null; faturaTarihi: string | null; faturaBekleniyor: boolean; iadeGerekcesi: string | null; faturaBildirimi: FaturaBildirimi | null }
+interface FirmaAyrinti extends IsEmri { faturaBildirimi?: FaturaBildirimi | null; hakedisler?: FirmaHakedis[]; bolgeler?: Parameters<typeof BolgeGorunumu>[0]['bolgeler']; secilmeyenKalemler?: string | null; kalemler: { aciklama: string; miktar: string; birim: string; gerceklesen_miktar: string; kabul_olcutu?: string | null; teknik_pay?: string; olculemez?: boolean }[]; guvenlik?: string[]; bitis?: string | null }
 interface AcilCagri { kimlik: string; cagri_no: string; son_zaman: string; konum: string; yat_tipi: string | null; olay_turu: string; tehlike: string; hizmet_turu: string | null; erisim: string | null; erisim_konumu: string | null }
 
 /** YG-371, YG-372, YG-373: izni firma tesisten alır ve belgesini yükler; LGM düzenlemez. Sıcak iş ve kapalı alanda gaz ölçümü istenir. */
@@ -612,6 +615,35 @@ function YetkiBelgeleri() {
 }
 
 const KAPALI_IE = ['Kapalı', 'İptal', 'Yerine Geçti'];
+const kurYaz = (k: number) => String(k).replace('.', ',');
+type FirmaYap = (f: () => Promise<any>, t?: string) => Promise<any>;
+/**
+ * DNT-23 (EKSD-10, CEO 22.12.2026; DNT-22b): Fatura Düzenleme Bildirimi çoğunlukla hakedişten sonra gelir. Firma, gönderdiği hakedişin fatura bilgisini
+ * bildirim gelince burada girer: fatura no, bildirimdeki tarih (sunucu aynı olmasını denetler), varsa fatura PDF'i. Kur bildirimden yazılır, firma girmez.
+ */
+function FaturaBilgisi({ h, isEmri, yap }: { h: FirmaHakedis; isEmri: string; yap: FirmaYap }) {
+  const fb = h.faturaBildirimi!; const k = h.kimlik.slice(0, 8);
+  const [no, setNo] = useState(h.faturaNo ?? ''); const [t, setT] = useState(fb.tarih); const [pdf, setPdf] = useState('');
+  return <Blok anahtar="Fatura Bilgisi" baslik={`Fatura Bilgisi · ${h.hakedisNo}`}>
+    {h.iadeGerekcesi && <div className="uyari" role="note">{`Önceki faturanız iade edildi: ${h.iadeGerekcesi}`}</div>}
+    <div className="not">{`Fatura Düzenleme Bildirimi: ${gunBicim(fb.tarih)} tarihi, ${kurYaz(fb.kur)} kuru. Fatura tarihi bildirimdeki tarihle aynı olmalıdır; kur bildirimden alınır.`}</div>
+    <div className="iki-tarih"><div><label htmlFor={`fb-no-${k}`}>Fatura No</label><input id={`fb-no-${k}`} value={no} onChange={(e) => setNo(e.target.value)} /></div><div><label htmlFor={`fb-t-${k}`}>Fatura Tarihi</label><input id={`fb-t-${k}`} type="date" value={t} onChange={(e) => setT(e.target.value)} /></div></div>
+    <BelgeSec ad="Fatura PDF" bagTuru="İş Emri" bagKimligi={isEmri} deger={pdf} sec={setPdf} kabul=".pdf" tur="Firma Faturası" />
+    <button className="btn2 birincil" disabled={!no.trim() || !t} onClick={() => void yap(() => istek(`/firma-portal/hakedis/${h.kimlik}/fatura`, { no: no.trim(), tarih: t, belge: pdf || undefined }), 'Fatura bilgisi gönderildi.')}>Faturayı Gönder</button>
+  </Blok>;
+}
+/** DNT-23: iş emrinin gönderilen hakedişleri; fatura bilgisi bekleyen hakedişte bildirim geldiyse Fatura Bilgisi alanı, gelmediyse tek satır not. */
+function FirmaHakedisleri({ l, isEmri, yap }: { l: FirmaHakedis[]; isEmri: string; yap: FirmaYap }) {
+  const bildirimsiz = l.some((h) => h.faturaBekleniyor && !h.faturaBildirimi);
+  return <>
+    <Blok baslik="Gönderilen Hakedişler">
+      <div className="tablo"><STablo className="kartli"><thead><tr><th>Hakediş No</th><th className="tutar">Brüt</th><th className="sut-dar">Statü</th><th>Fatura</th></tr></thead>
+        <tbody>{l.map((h) => <tr key={h.kimlik}><td data-ad="Hakediş No"><b>{h.hakedisNo}</b></td><td data-ad="Brüt" className="tutar">{eur(h.brut)}</td><td data-ad="Statü" className="sut-dar"><em className={`rozet ${durumRenk(h.statu)}`}>{h.statu}</em></td><td data-ad="Fatura">{h.faturaNo && h.faturaTarihi ? `${h.faturaNo} · ${gunBicim(h.faturaTarihi)}` : h.faturaBekleniyor ? <>Fatura bilgisi bekleniyor</> : '—'}</td></tr>)}</tbody></STablo></div>
+      {bildirimsiz && <div className="not">Faturanızı, programın göndereceği Fatura Düzenleme Bildirimindeki tarih ve kurla düzenleyiniz; bildirim gelince fatura bilgisini burada girersiniz.</div>}
+    </Blok>
+    {l.filter((h) => h.faturaBekleniyor && h.faturaBildirimi).map((h) => <FaturaBilgisi key={`${h.kimlik}-${h.faturaBildirimi!.tarih}`} h={h} isEmri={isEmri} yap={yap} />)}
+  </>;
+}
 
 export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'isemri' }) {
   const [l, setL] = useState<IsEmri[] | null>(null); const [ac, setAc] = useState<AcilCagri[]>([]); const [acik, setAcik] = useState<FirmaAyrinti | null>(null); const [kod, setKod] = useState(''); const [not_, setNot_] = useState(''); const [tahmini, setTahmini] = useState(''); const [brut, setBrut] = useState(''); const [fat, setFat] = useState(''); const [fatT, setFatT] = useState(''); const [kalem, setKalem] = useState(''); const [miktar, setMiktar] = useState(''); const [belge, setBelge] = useState('');
@@ -686,13 +718,16 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
           : <div className="not">Fatura Düzenleme Bildirimi gelince faturanızı bildirimdeki tarih ve kurla düzenleyiniz; hakedişi fatura tarihi olmadan gönderebilirsiniz.</div>}
         <button className="btn2 birincil" onClick={() => void yap(() => istek(`/firma-portal/is-emri/${acik.kimlik}/hakedis`, { brut: sayiOku(brut), faturaNo: fat, faturaTarihi: acik.faturaBildirimi && fatT ? fatT : undefined, belge }), (r) => `${r.tur} doğrulamaya gönderildi.`)}>Hakediş Gönder</button>
       </Blok>,
+      // DNT-23: gönderilen hakedişler ve fatura bilgisi iş emri kapansa da bu adımda kalır (bildirim çoğunlukla teknik kabulde veya müşteri faturasında gelir).
+      (acik.hakedisler?.length ?? 0) > 0 && <FirmaHakedisleri key="ghk" l={acik.hakedisler!} isEmri={acik.kimlik} yap={yap} />,
     ].filter(Boolean);
+    const faturaSirada = (acik.hakedisler ?? []).some((h) => h.faturaBekleniyor && h.faturaBildirimi);
     const raporVar = t === 'KN' || t === 'AC';
     const adimlar: Adim[] = [
       { ad: 'Yanıt', durum: yanitta ? 'simdi' : 'bitti', ozet: 'Yanıt verildi', gelecek: '', icerik: yanit.length ? yanit : null },
       { ad: 'İlerleme ve Fotoğraf', durum: calisiyor ? 'simdi' : yanitta ? 'sonra' : 'bitti', ozet: s === 'Tamamlandı' ? 'İş tamamlandı · Parça girişi ve teslim talebi bu adımda' : 'Tamamlandı', gelecek: 'İş emrini kabul ettiğinizde ilerleme, fotoğraf, parça girişi ve teslim bu adımda girilir.', icerik: ilerleme.length ? ilerleme : null },
       ...(raporVar ? [{ ad: 'Rapor', durum: (s === 'Tamamlandı' ? 'simdi' : kapali ? 'bitti' : 'sonra') as Adim['durum'], ozet: 'Rapor adımı tamamlandı', gelecek: t === 'KN' ? 'Keşif sonrası teknik raporunuzu ve fiyat teklifinizi bu adımda gönderirsiniz.' : 'Acil müdahale sonucunu bu adımda bildirirsiniz.', icerik: rapor.length ? rapor : null }] : []),
-      ...(t !== 'KN' ? [{ ad: 'Hakediş', durum: (s === 'Tamamlandı' && !raporVar ? 'simdi' : kapali ? 'bitti' : 'sonra') as Adim['durum'], ozet: 'İş emri kapandı', gelecek: 'İş tamamlanınca hakedişinizi bu adımda gönderirsiniz.', icerik: hakedis.length ? hakedis : null }] : []),
+      ...(t !== 'KN' ? [{ ad: 'Hakediş', durum: ((s === 'Tamamlandı' && !raporVar) || faturaSirada ? 'simdi' : kapali ? 'bitti' : 'sonra') as Adim['durum'], ozet: 'İş emri kapandı', gelecek: 'İş tamamlanınca hakedişinizi bu adımda gönderirsiniz.', icerik: hakedis.length ? hakedis : null }] : []),
     ];
     return (
       <>
@@ -712,6 +747,7 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
   // EKS-7: en acil bekleyen iş tek kartta (acil çağrı → bekleyen işlem → yanıt bekleyen iş emri); yoksa iş emirleri listesi önerilir.
   const ilkBek = bek.find((x) => x.acil) ?? bek[0]; const yanitBekleyen = acikIe.find((e) => e.statu === 'Kabul Bekliyor');
   const sirada = ac.length ? <SiradakiAdim acil metin={`Acil görev çağrısı (${ac[0]!.cagri_no}) yanıtınızı bekliyor: ${ac[0]!.olay_turu} · ${ac[0]!.konum}.`} dugme="Çağrıyı Yanıtla" tikla={() => bolumeGit('acil-cagri')} />
+    : ilkBek?.tur === 'Fatura Bilgisi' && ilkBek.isEmri ? <SiradakiAdim metin={`Fatura bilgisini giriniz: ${ilkBek.baslik}.`} dugme="Fatura Bilgisini Gir" tikla={() => isEmriAc(ilkBek.isEmri!)} /> /* DNT-23: Fatura Düzenleme Bildirimi gelmiş hakediş */
     : ilkBek ? <SiradakiAdim acil={ilkBek.acil} metin={`${ilkBek.tur} · ${ilkBek.baslik}${ilkBek.son ? ` · Son Tarih: ${saat(ilkBek.son)}` : ''}`} dugme={ilkBek.isEmri ? 'İş Emrini Aç' : 'Bekleyen İşlemlere Git'} tikla={() => (ilkBek.isEmri ? isEmriAc(ilkBek.isEmri) : bolumeGit('bekleyenler'))} />
     : yanitBekleyen ? <SiradakiAdim metin={`${yanitBekleyen.isEmriNo} iş emri yanıtınızı bekliyor (${yanitBekleyen.yat}).`} dugme="İş Emrini Aç" tikla={() => isEmriAc(yanitBekleyen.kimlik)} />
     : <SiradakiAdim bos metin="Şu an sizden beklenen bir işlem yok. Açık iş emirlerinizi aşağıdaki listeden izleyebilirsiniz." />; // EKSD-8 (CEO 22.12.2026): iş yokken düğmesiz tek cümle; liste hemen altında

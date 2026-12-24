@@ -9,6 +9,7 @@ import { COOKIE_ADI } from '../src/ayarlar.js';
 import { suankiAdim, totpKodu } from '../src/kripto.js';
 import { ana, ortamKur, type Ortam } from './yardimci.js';
 import { istanbulBugun } from '../src/yat.js';
+import { randomUUID } from 'node:crypto';
 
 const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', ts: 'Muhasebe ve Finans Uzmanı', mfm: 'Muhasebe ve Finans Uzmanı', mfy: 'Muhasebe ve Finans Uzmanı', fmy: 'Paydaş Yönetimi Uzmanı', tid: 'Ticari İşler Direktörü', gmy: 'Genel Müdür Yardımcısı', fym: 'Strateji ve Paydaş İlişkileri Direktörü', sc: 'Paydaş Yönetimi Uzmanı', ik: 'İnsan Kaynakları Uzmanı', my: 'Muhasebe ve Finans Uzmanı' };
 let o: Ortam; let firma: string; let firmaC: string; let tkSay = 10; // teklif numarası sayaçla: aynı dosyada çakışma olmaz
@@ -567,6 +568,38 @@ describe('hakediş ve firma ödemesi (YG-829, YG-834, YG-836, YG-838, YG-928)', 
     expect((await o.ist('POST', u, await o.gir('tid'), { referans: 'B1' })).statusCode).toBe(404); // R01: onaylayan Direktör ödeme kaydı yapamaz
     expect((await o.ist('POST', u, await o.gir('mfm'), { referans: 'B1' })).json().hata).toContain('Ödeme Listesi'); // başka Uzman görev ayrılığından geçer, liste kapısına takılır
     expect((await o.ist('GET', '/api/firma-odemeleri', my)).json().some((x: { kimlik: string }) => x.kimlik === r.json().kimlik)).toBe(true);
+  });
+  // DNT-23 (EKSD-10, DNT-22b): bildirim çoğunlukla hakedişten sonra gelir; firma portalı iş emri ayrıntısında gönderilen hakedişleri bildirim tarih ve kuruyla
+  // listeler, ana sayfadaki Sıradaki Adım "Fatura Bilgisi" bekleyenini gösterir; fatura tarihi bildirimdeki tarihle aynı olmalı, kur bildirimden yazılır.
+  it('DNT-23: firma portalında gönderilen hakedişin Fatura Bilgisi; yanlış tarih reddedilir, bildirimdeki kur yazılır', async () => {
+    const { d, e } = await isEmri(5000); const b1 = await o.belge(d.kimlik, 'ds');
+    const h = (await o.ist('POST', `/api/firma-portal/is-emri/${e}/hakedis`, firmaC, { brut: 1000, belge: b1 })).json().kimlik as string;
+    type Hk = { kimlik: string; hakedisNo: string; statu: string; faturaNo: string | null; faturaTarihi: string | null; faturaBekleniyor: boolean; iadeGerekcesi: string | null; faturaBildirimi: { tarih: string; kur: number } | null };
+    const ie = async () => (await o.ist('GET', `/api/firma-portal/is-emri/${e}`, firmaC)).json().hakedisler as Hk[];
+    const bek = async () => ((await o.ist('GET', '/api/firma-portal/bekleyenler', firmaC)).json() as { tur: string; baslik: string; isEmri: string | null }[]).filter((x) => x.tur === 'Fatura Bilgisi' && x.isEmri === e);
+    // Bildirim gelmeden: hakediş listede, fatura bekleniyor ama Fatura Bilgisi alanı açılmaz ve firmadan beklenen iş yoktur
+    expect(await ie()).toEqual([expect.objectContaining({ kimlik: h, hakedisNo: `${d.dosyaNo}-HK01`, statu: 'Doğrulama Bekliyor', faturaNo: null, faturaBekleniyor: true, faturaBildirimi: null })]);
+    expect(await bek()).toEqual([]);
+    await o.sup.query(`INSERT INTO faturasiz_is_bildirimi (kaynak_turu, kaynak_ref, dosya_ref, neden, esas_tarih, kur, kur_tarihi, kur_kaynagi, tutar_eur) VALUES ('İş Emri', $1, $2, 'Garanti', '2026-11-03', 40.6, '2026-11-02', 'TCMB', 1000)`, [e, d.kimlik]);
+    expect((await ie())[0]!.faturaBildirimi).toEqual({ tarih: '2026-11-03', kur: 40.6 });
+    expect((await bek()).map((x) => x.baslik)).toEqual([expect.stringContaining(`${d.dosyaNo}-HK01`)]);
+    const fu = `/api/firma-portal/hakedis/${h}/fatura`; const no = `FRM-${Math.random()}`;
+    // Yanlış tarih reddedilir; beklenen tarih hata metninde yazar, hakediş değişmez
+    { const r = await o.ist('POST', fu, firmaC, { no, tarih: '2026-11-04' }); expect(r.statusCode).toBe(400); expect(r.json().hata).toContain('03.11.2026'); }
+    expect((await o.sup.query(`SELECT firma_fatura_no FROM hakedis WHERE kimlik = $1`, [h])).rows[0].firma_fatura_no).toBeNull();
+    expect((await o.ist('POST', fu, firmaC, { no, tarih: '2026-11-03', belge: randomUUID() })).statusCode).toBe(400); // PDF bu iş emrine yüklenmiş olmalı
+    const pdf = await o.s.inject({ method: 'POST', url: `/api/belge/yukle?ad=F${Math.random()}.pdf&tur=${encodeURIComponent('Firma Faturası')}&bagTuru=${encodeURIComponent('İş Emri')}&bagKimligi=${e}&kaynak=Elden&dosya=f.pdf`, headers: { ...ana.H, 'content-type': 'application/octet-stream' }, cookies: { [COOKIE_ADI]: firmaC }, payload: Buffer.from(`%PDF-1.4 ${Math.random()}`) });
+    expect(pdf.statusCode, pdf.body).toBe(200);
+    // Doğru tarihle gönderim: kur firmadan alınmaz, bildirimdeki kur yazılır; PDF hakedişe bağlanır
+    { const r = await o.ist('POST', fu, firmaC, { no, tarih: '2026-11-03', kur: 99, belge: pdf.json().belge }); expect(r.statusCode, r.body).toBe(200); expect(r.json().kur).toBe(40.6); }
+    expect((await o.sup.query(`SELECT firma_fatura_no, firma_fatura_tarihi::text t, firma_fatura_kuru::float8 k, firma_fatura_belge_ref::text b FROM hakedis WHERE kimlik = $1`, [h])).rows[0]).toEqual({ firma_fatura_no: no, t: '2026-11-03', k: 40.6, b: pdf.json().belge });
+    expect(await ie()).toEqual([expect.objectContaining({ faturaNo: no, faturaTarihi: '2026-11-03', faturaBekleniyor: false, faturaBildirimi: null })]);
+    expect(await bek()).toEqual([]);
+    // YG-420: iade fatura bilgisiyle PDF bağını da boşaltır; Fatura Bilgisi alanı gerekçeyle yeniden açılır
+    expect((await o.ist('POST', `/api/hakedis/${h}/fatura-iade`, await o.gir('ts'), { gerekce: 'Unvan hatalı' })).statusCode).toBe(200);
+    expect((await o.sup.query(`SELECT firma_fatura_belge_ref FROM hakedis WHERE kimlik = $1`, [h])).rows[0].firma_fatura_belge_ref).toBeNull();
+    expect((await ie())[0]).toMatchObject({ faturaBekleniyor: true, iadeGerekcesi: 'Unvan hatalı', faturaBildirimi: { tarih: '2026-11-03', kur: 40.6 } });
+    expect(await bek()).toHaveLength(1);
   });
 });
 

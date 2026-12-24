@@ -342,6 +342,9 @@ belgeBagiKaydet('İş Emri', async (db, k, id) => {
   return (await dosyaErisimi(db, k, e.dosya_ref)) ? 'tamam' : 'yetkisiz';
 });
 
+/** DNT-23: firma faturası bu hakediş durumlarında girilir (POST /firma-portal/hakedis/:id/fatura ile aynı koşul). */
+const FATURA_GIRILIR = ['Doğrulama Bekliyor', 'Doğrulandı'];
+
 export function firmaYollari(s: FastifyInstance, b: Baglam) {
   portalAdresi = b.webAdresi;
   const oturumlu = { preHandler: tamOturumGerekli(b) };
@@ -808,6 +811,10 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
       l.push({ tur: 'Uygunsuzluk Yanıtı', baslik: `${u.uygunsuzluk_no} · ${u.sinif}`, isEmri: u.is_emri_ref, son: u.hedef_zamani, acil: u.sinif === 'Kritik' });
     for (const g of (await b.db.query(`SELECT k.tarih::text tarih, e.kimlik, e.is_emri_no FROM firma_gunluk_kaydi k JOIN is_emri e ON e.kimlik = k.is_emri_ref WHERE k.kurulus_ref = $1 AND k.durum = 'Açık' AND k.tarih < (now() AT TIME ZONE 'Europe/Istanbul')::date ORDER BY k.tarih`, [f])).rows)
       l.push({ tur: 'Kapatılmamış Günlük Kayıt', baslik: `${g.is_emri_no} · ${g.tarih.split('-').reverse().join('.')}`, isEmri: g.kimlik, son: null, acil: false });
+    // DNT-23 (EKSD-10, DNT-22b): Fatura Düzenleme Bildirimi gelmiş, fatura bilgisi girilmemiş hakediş; bildirim yoksa firmadan beklenen bir şey yoktur.
+    const { faturaBildirimiEsaslari } = await import('./ticari.js');
+    for (const h of (await b.db.query(`SELECT h.hakedis_no, e.kimlik, e.is_emri_no, e.dosya_ref FROM hakedis h JOIN is_emri e ON e.kimlik = h.is_emri_ref WHERE e.kurulus_ref = $1 AND (h.firma_fatura_no IS NULL OR h.firma_fatura_tarihi IS NULL) AND h.statu = ANY($2) ORDER BY h.olusturma_zamani`, [f, FATURA_GIRILIR])).rows)
+      if ((await faturaBildirimiEsaslari(b.db, h.kimlik, h.dosya_ref)).length) l.push({ tur: 'Fatura Bilgisi', baslik: `${h.is_emri_no} · ${h.hakedis_no}`, isEmri: h.kimlik, son: null, acil: false });
     return l.sort((a, c) => Number(c.acil) - Number(a.acil) || (a.son ? new Date(a.son).getTime() : Infinity) - (c.son ? new Date(c.son).getTime() : Infinity));
   });
 
@@ -824,7 +831,11 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
         ORDER BY h.bolge_kodu, h.surum DESC`, [e.dosya_ref, e.kimlik])).rows;
     // EKSD-10, DNT-22b: Hakediş formunda fatura kuru girilmez; firmaya gönderilen Fatura Düzenleme Bildirimindeki tarih ve kur salt okunur gösterilir (bildirim yoksa boş).
     const fb = (await (await import('./ticari.js')).faturaBildirimiEsaslari(b.db, e.kimlik, e.dosya_ref))[0];
-    return { ...firmaGorunum(e), kalemler, guvenlik, bolgeler, faturaBildirimi: fb ? { tarih: fb.tarih, kur: fb.kur } : null };
+    // DNT-23: gönderilen hakedişler; fatura bilgisi (no ve bildirimdeki tarih) tamamlanmamış (doğrulama bekleyen veya doğrulanmış) hakedişte bildirim gelince portalde Fatura Bilgisi alanı açılır.
+    const faturaBildirimi = fb ? { tarih: fb.tarih, kur: fb.kur } : null;
+    const hakedisler = (await b.db.query(`SELECT kimlik, hakedis_no, statu, bu_donem_brut, net, firma_fatura_no, firma_fatura_tarihi::text AS firma_fatura_tarihi, fatura_iade_gerekcesi FROM hakedis WHERE is_emri_ref = $1 ORDER BY sira_no`, [e.kimlik])).rows
+      .map((h) => { const bekliyor = (!h.firma_fatura_no || !h.firma_fatura_tarihi) && FATURA_GIRILIR.includes(h.statu); return { kimlik: h.kimlik, hakedisNo: h.hakedis_no, statu: h.statu, brut: h.bu_donem_brut, net: h.net, faturaNo: h.firma_fatura_no, faturaTarihi: h.firma_fatura_tarihi, faturaBekleniyor: bekliyor, iadeGerekcesi: bekliyor ? h.fatura_iade_gerekcesi : null, faturaBildirimi: bekliyor ? faturaBildirimi : null }; });
+    return { ...firmaGorunum(e), kalemler, guvenlik, bolgeler, faturaBildirimi, hakedisler };
   });
 
   // YG-224, YG-325: Kabul / Koşullu Kabul / Çekince / Ret; kabul onay koduyla tek adımda. Sessizlik kabul sayılmaz.

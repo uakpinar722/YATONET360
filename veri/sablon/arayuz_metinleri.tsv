@@ -5129,3 +5129,11 @@ Gönderilecek: Hukuk, Risk ve Uyum Direktörü	To be sent: Legal, Risk and Compl
 Hukuk, Risk ve Uyum Direktörünün Kararında	Awaiting Legal, Risk and Compliance Director Decision	
 Fatura Düzenleme Bildirimi gelince faturanızı bildirimdeki tarih ve kurla düzenleyiniz; hakedişi fatura tarihi olmadan gönderebilirsiniz.	When the Invoice Issuance Notice arrives, issue your invoice with the date and exchange rate in the notice; you may send the progress payment without an invoice date.	
 Faturanızı Fatura Düzenleme Bildirimindeki {} tarihi ve {} kuruyla düzenleyiniz; kur bildirimden alınır.	Issue your invoice with the date {} and exchange rate {} given in the Invoice Issuance Notice; the rate is taken from the notice.	
+Fatura Bilgisi · {}	Invoice Details · {}	
+Fatura Düzenleme Bildirimi: {} tarihi, {} kuru. Fatura tarihi bildirimdeki tarihle aynı olmalıdır; kur bildirimden alınır.	Invoice Issuance Notice: date {}, exchange rate {}. The invoice date must be the same as the date in the notice; the rate is taken from the notice.	
+Faturanızı, programın göndereceği Fatura Düzenleme Bildirimindeki tarih ve kurla düzenleyiniz; bildirim gelince fatura bilgisini burada girersiniz.	Issue your invoice with the date and exchange rate in the Invoice Issuance Notice the program will send; when the notice arrives, you enter the invoice details here.	
+Faturayı Gönder	Send Invoice	
+Gönderilen Hakedişler	Submitted Progress Payments	
+Önceki faturanız iade edildi: {}	Your previous invoice was returned: {}	
+Fatura bilgisi bekleniyor	Invoice details awaited	
+Fatura bilgisini giriniz: {}.	Please enter the invoice details: {}.	

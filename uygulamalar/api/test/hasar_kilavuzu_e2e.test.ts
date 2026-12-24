@@ -581,6 +581,10 @@ describe('Sigortalı hasar dosyası kılavuzu (DNT-21): ihbardan arşive, R01 de
     const th = ok(await o.ist('POST', '/api/tahsilat', h, { fatura: S.proforma, tarih: bugunT, kanal: 'Havale', tutar: kalan }), '#69 tahsilat');
     beklenen(69, th.durum === 'Tahsil Edildi', `fatura ${th.durum} (kılavuz: Tahsil Edildi)`);
     beklenen(69, (await o.sup.query(`SELECT 1 FROM bildirim n JOIN kullanici_hesabi u ON u.kimlik = n.kullanici_ref WHERE u.e_posta = 'firma@deneme.yatonet.local' AND n.baslik ILIKE '%Fatura Düzenleme%'`)).rowCount! > 0, 'firmaya Fatura Düzenleme Bildirimi gitmedi');
+    // DNT-23: firma portalında Sıradaki Adım "Fatura Bilgisi"ni gösterir; iş emri ayrıntısındaki hakedişte bildirimin tarihi ve kuru yazılıdır.
+    beklenen(69, ((await o.ist('GET', '/api/firma-portal/bekleyenler', f)).json() as { tur: string; isEmri: string | null }[]).some((x) => x.tur === 'Fatura Bilgisi' && x.isEmri === S.onarimIE), 'firma ana sayfasında Fatura Bilgisi bekleyeni yok');
+    { const hk = ((await o.ist('GET', `/api/firma-portal/is-emri/${S.onarimIE}`, f)).json().hakedisler ?? []) as { kimlik: string; faturaBildirimi: { tarih: string; kur: number } | null }[];
+      const fb = hk.find((x) => x.kimlik === S.hakedis)?.faturaBildirimi; beklenen(69, fb?.tarih === bugunT && fb.kur === kur, `firma portalında hakedişin bildirim tarihi ve kuru yok (${JSON.stringify(fb)})`); }
     // Firma faturasını bildirimdeki tarihle girer; kur firmadan alınmaz, bildirimdeki kur yazılır (EKSD-10, DNT-22b).
     const ff69 = ok(await o.ist('POST', `/api/firma-portal/hakedis/${S.hakedis}/fatura`, f, { no: 'FRM2026000000001', tarih: bugunT }), '#69 firma faturası');
     beklenen(69, ff69.kur === kur && Number((await o.sup.query(`SELECT firma_fatura_kuru FROM hakedis WHERE kimlik = $1`, [S.hakedis])).rows[0].firma_fatura_kuru) === kur, `firma faturasının kuru bildirimdeki kur değil (${ff69.kur})`);
