@@ -11,7 +11,7 @@ const BOS = { kod: '', ad: '', sinif: 'İç', bicim: 'Ekran adımı', dolduran: 
 /** YG-601, YG-632, YG-633: Ek II belge kataloğu (FR-RAP-002'nin yerini alan sistem tablosu). */
 export function FormKatalogu() {
   const [v, setV] = useState<{ yonetir: boolean; degisiklikTalebi?: boolean; kalemler: K[] } | null>(null); const [ara, setAra] = useState(''); const [a, setA] = useState<A | null>(null);
-  const [f, setF] = useState(BOS); const [g, setG] = useState<Record<string, string>>({}); const [m, setM] = useState('');
+  const [f, setF] = useState(BOS); const [g, setG] = useState<Record<string, string>>({}); const [m, setM] = useState(''); const [yon, setYon] = useState<string | null>(null);
   const yk = () => void istek<NonNullable<typeof v>>(`/form-katalogu?ara=${encodeURIComponent(ara)}`).then(setV).catch(() => setV(null));
   useEffect(() => { const t = setTimeout(yk, 250); return () => clearTimeout(t); }, [ara]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!v) return null;
@@ -22,18 +22,22 @@ export function FormKatalogu() {
     {m && <div className="not" role="status">{m}</div>}
     
     <label htmlFor="fk-ara">Kod veya Ad Ara</label><input id="fk-ara" value={ara} onChange={(e) => setAra(e.target.value)} />
-    {v.kalemler.map((x) => <div className={x.durum === 'Yürürlükte' ? 'soru' : x.durum === 'İptal' ? 'soru bos' : 'soru hata'} key={x.kod}>
-      <span><b>{x.kod}</b> · {x.ad} · {x.sinif} · {x.bicim} · Sürüm {x.surum} · {x.durum}{x.yerine ? ` → ${x.yerine}` : ''}{x.durum !== 'İptal' ? ` · Sistem: ${x.sistem_karsiligi ?? 'bekliyor'}` : ''}<br />
-        <small>Dolduran: {x.dolduran ?? '—'} · Onaylayan: {x.onaylayan ?? '—'}</small></span>
-      <div className="tam"><button className="btn2 kucuk" onClick={() => void istek<A>(`/form-katalogu/${x.kod}/alanlar`).then(setA).catch((e) => setM(e.message))}>Alanlar</button>{x.durum !== 'İptal' && <a className="btn2 kucuk" href={`/api/form-katalogu/${x.kod}/bos.pdf`} target="_blank" rel="noreferrer">Boş Şablon</a>}
-        {v.yonetir && x.durum !== 'İptal' && <><label htmlFor={`fk-g-${x.kod}`}>Gerekçe</label><input id={`fk-g-${x.kod}`} value={g[x.kod] ?? ''} onChange={(e) => setG({ ...g, [x.kod]: e.target.value })} />
-          {x.durum === 'Taslak' && <button className="btn2 kucuk evet" onClick={() => is(istek(`/form-katalogu/${x.kod}/durum`, { durum: 'Yürürlükte' }), 'Yürürlüğe alındı.')}>Yürürlüğe Al</button>}
+    {/* FK-1 (CEO 24.12.2026): katalog sade kart satırları; sistem adı ve kod dosyası gösterilmez; yönetim alanları yalnız Yönet ile açılır. */}
+    <div className="fk-liste">{v.kalemler.map((x) => <div className={`fk-oge ${x.durum === 'Yürürlükte' ? 'yururlukte' : x.durum === 'İptal' ? 'iptal' : 'taslak'}`} key={x.kod}>
+      <div className="fk-ust"><div className="fk-ad"><span className="fk-kod">{x.kod}</span><b>{x.ad}</b></div>
+        <div className="fk-dugmeler"><button className="btn2 kucuk birincil" onClick={() => void (a?.kod === x.kod ? setA(null) : istek<A>(`/form-katalogu/${x.kod}/alanlar`).then(setA).catch((e) => setM(e.message)))}>{a?.kod === x.kod ? 'Alanları Gizle' : 'Alanlar'}</button>{x.durum !== 'İptal' && <a className="btn2 kucuk git" href={`/api/form-katalogu/${x.kod}/bos.pdf`} target="_blank" rel="noreferrer">Boş Şablon</a>}
+          {(v.yonetir || v.degisiklikTalebi) && x.durum !== 'İptal' && <button className="btn2 kucuk" onClick={() => setYon(yon === x.kod ? null : x.kod)}>{yon === x.kod ? 'Kapat' : 'Yönet'}</button>}</div></div>
+      <div className="fk-bilgi"><em className={`rozet ${x.durum === 'Yürürlükte' ? 'yesil' : x.durum === 'İptal' ? 'gri' : 'sari'}`}>{x.durum}</em><span className="fk-cip">{x.sinif}</span><span className="fk-cip">{x.bicim}</span><span className="fk-cip">Sürüm {x.surum}</span>{x.yerine && <span className="fk-cip">{x.durum === 'İptal' ? 'Yerine' : 'Önceki'}: {x.yerine}</span>}{x.durum !== 'İptal' && !x.sistem_karsiligi && <em className="rozet sari">Ekrana Bağlanmadı</em>}
+        <span className="fk-kim">Dolduran: <b>{x.dolduran ?? '—'}</b> · Onaylayan: <b>{x.onaylayan ?? '—'}</b></span></div>
+      {yon === x.kod && <div className="fk-yonet">
+        {v.yonetir && <><label htmlFor={`fk-g-${x.kod}`}>Gerekçe</label><input id={`fk-g-${x.kod}`} value={g[x.kod] ?? ''} onChange={(e) => setG({ ...g, [x.kod]: e.target.value })} />
+          <div className="dugmeler orta">{x.durum === 'Taslak' && <button className="btn2 kucuk evet" onClick={() => is(istek(`/form-katalogu/${x.kod}/durum`, { durum: 'Yürürlükte' }), 'Yürürlüğe alındı.')}>Yürürlüğe Al</button>}
           {x.durum === 'Yürürlükte' && <button className="btn2 kucuk birincil" onClick={() => is(istek(`/form-katalogu/${x.kod}/durum`, { durum: 'Yeni Sürüm', gerekce: g[x.kod] }), 'Yeni sürüm taslak olarak açıldı.')}>Yeni Sürüm</button>}
-          <button className="btn2 kucuk hayir" onClick={() => is(istek(`/form-katalogu/${x.kod}/durum`, { durum: 'İptal', gerekce: g[x.kod] }), 'İptal edildi; kod yeniden verilmez.')}>İptal Et</button></>}
+          <button className="btn2 kucuk hayir" onClick={() => is(istek(`/form-katalogu/${x.kod}/durum`, { durum: 'İptal', gerekce: g[x.kod] }), 'İptal edildi; kod yeniden verilmez.')}>İptal Et</button></div></>}
         {v.degisiklikTalebi && x.durum === 'Yürürlükte' && <>{/* YG-1691: Ek II Değişiklik Talebi */}<label htmlFor={`fk-d-${x.kod}`}>Değişiklik</label><input id={`fk-d-${x.kod}`} value={g[`d${x.kod}`] ?? ''} onChange={(e) => setG({ ...g, [`d${x.kod}`]: e.target.value })} /><label htmlFor={`fk-dg-${x.kod}`}>Gerekçe</label><input id={`fk-dg-${x.kod}`} value={g[`dg${x.kod}`] ?? ''} onChange={(e) => setG({ ...g, [`dg${x.kod}`]: e.target.value })} />
-          <OnayaGonder rol="Hukuk, Risk ve Uyum Direktörü" className="btn2 kucuk" disabled={!g[`d${x.kod}`]?.trim() || !g[`dg${x.kod}`]?.trim()} onClick={() => is(istek(`/form-katalogu/${x.kod}/degisiklik-talebi`, { degisiklik: g[`d${x.kod}`], gerekce: g[`dg${x.kod}`] }), 'Belge değişiklik talebi Hukuk, Risk ve Uyum Direktörü onayına gönderildi.')}>Belge Değişiklik Talebi · Onaya Gönder</OnayaGonder></>}</div>
-      {a?.kod === x.kod && <div className="tam">{a.alanlar.length ? <div className="tablo"><STablo className="kartli"><thead><tr><th>Alan</th><th className="sut-dar">Tür</th><th className="sut-dar">Biçim</th><th className="sut-dar">Zorunlu</th><th>Liste</th></tr></thead>
-        <tbody>{a.alanlar.map((l) => <tr key={l.alan}><td data-ad="Alan"><b>{l.alan}</b></td><td data-ad="Tür" className="sut-dar">{l.tur}</td><td data-ad="Biçim" className="sut-dar">{l.bicim || '—'}</td><td data-ad="Zorunlu" className="sut-dar">{l.zorunlu}</td><td data-ad="Liste">{l.liste || '—'}</td></tr>)}</tbody></STablo></div> :<div className="not">Alan sözlüğünde bu araca bağlı alan yok.</div>}</div>}</div>)}
+          <div className="dugmeler orta"><OnayaGonder rol="Hukuk, Risk ve Uyum Direktörü" className="btn2 kucuk" disabled={!g[`d${x.kod}`]?.trim() || !g[`dg${x.kod}`]?.trim()} onClick={() => is(istek(`/form-katalogu/${x.kod}/degisiklik-talebi`, { degisiklik: g[`d${x.kod}`], gerekce: g[`dg${x.kod}`] }), 'Belge değişiklik talebi Hukuk, Risk ve Uyum Direktörü onayına gönderildi.')}>Belge Değişiklik Talebi · Onaya Gönder</OnayaGonder></div></>}</div>}
+      {a?.kod === x.kod && <div className="fk-alanlar">{a.alanlar.length ? <div className="tablo"><STablo className="kartli"><thead><tr><th>Alan</th><th className="sut-dar">Tür</th><th className="sut-dar">Biçim</th><th className="sut-dar">Zorunlu</th><th>Liste</th></tr></thead>
+        <tbody>{a.alanlar.map((l) => <tr key={l.alan}><td data-ad="Alan"><b>{l.alan}</b></td><td data-ad="Tür" className="sut-dar">{l.tur}</td><td data-ad="Biçim" className="sut-dar">{l.bicim || '—'}</td><td data-ad="Zorunlu" className="sut-dar">{l.zorunlu}</td><td data-ad="Liste">{l.liste || '—'}</td></tr>)}</tbody></STablo></div> : <div className="not">Alan sözlüğünde bu araca bağlı alan yok.</div>}</div>}</div>)}</div>
     <GenelForm />
     {v.yonetir && <div className="izgara"><b>Yeni Araç (taslak doğar)</b>
       {(['kod', 'ad', 'dolduran', 'onaylayan', 'goren'] as const).map((k) => <div key={k}><label htmlFor={`fk-y-${k}`}>{{ kod: 'Kod', ad: 'Ad', dolduran: 'Dolduran', onaylayan: 'Onaylayan', goren: 'Gören' }[k]}</label><input id={`fk-y-${k}`} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></div>)}

@@ -1936,3 +1936,22 @@ button.secenek:not(.secili):not([aria-pressed="true"]), button.sn-secenek:not(.s
 .uyelik-serit .us-madalyon { width: 76px; height: auto; display: block; filter: drop-shadow(0 2px 3px rgba(18, 31, 61, .18)); }
 @media (max-width: 900px) { .uyelik-serit .us-uc img { height: 52px; } .uyelik-serit .us-uc img.us-scms { height: 76px; } .uyelik-serit .us-madalyon { width: 56px; } }
 @media (max-width: 640px) { .uyelik-serit { grid-template-columns: 1fr 1fr; padding: 12px 16px 10px; } .uyelik-serit .us-orta { grid-column: 1 / -1; grid-row: 2; } .uyelik-serit .us-madalyon { width: 46px; } }
+/* FK-1 (CEO 24.12.2026): Belge Kataloğu sade kart satırları. */
+.fk-liste { display: grid; gap: 8px; margin-top: 10px; }
+.fk-oge { padding: 12px 14px; background: #fff; border: 1px solid #E6DFD3; border-left: 4px solid #2E7D4F; border-radius: 10px; display: grid; gap: 8px; }
+.fk-oge.taslak { border-left-color: #C9861A; } .fk-oge.iptal { border-left-color: #B8BFC8; opacity: .8; }
+.fk-ust { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 14px; }
+.fk-ad { display: flex; align-items: baseline; gap: 10px; min-width: 0; flex-wrap: wrap; }
+.fk-ad b { color: var(--lac); font-size: 15px; }
+.fk-kod { font-size: 11.5px; font-weight: 800; letter-spacing: .04em; color: #8A6A43; background: #FAF3E8; border-radius: 6px; padding: 2px 8px; }
+.fk-dugmeler { display: flex; flex-wrap: wrap; gap: 6px; }
+.fk-bilgi { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 12.5px; }
+.fk-cip { padding: 2px 9px; border-radius: 99px; background: #F1EEE8; color: #4A5563; font-weight: 600; }
+.fk-kim { margin-left: auto; color: #5B6573; } .fk-kim b { color: var(--lac); font-weight: 600; }
+.fk-yonet { display: grid; gap: 6px; padding: 10px 12px; background: #FAF7F2; border: 1px dashed #E2D3BC; border-radius: 8px; }
+.fk-alanlar { margin-top: 2px; }
+/* VS-1 (CEO 24.12.2026): Sözlükte Ara kutularının ikisi aynı genişlikte; Ara düğmesi kutularla aynı yükseklikte. */
+.vs-ara { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto !important; gap: 12px 16px; align-items: end; }
+.vs-ara > * { min-width: 0; } .vs-ara input, .vs-ara select { width: 100%; }
+.vs-ara > button { height: 46px; min-width: 96px; align-self: end; margin-bottom: 0; }
+@media (max-width: 640px) { .vs-ara { grid-template-columns: 1fr !important; } }
