@@ -20,6 +20,8 @@ import { R2 } from './para.js';
 
 /** YG-1564: sigorta ve eksper Muvafakat, Yasal Bekleme ve Ödeme Bekleniyor durumlarını Beklemede görür. */
 const GIZLI_DURUM = ['Muvafakat Bekleniyor', 'Yasal Bekleme Süresinde', 'Ödeme Bekleniyor'];
+/** KAP-K1: portalda yalnız ikinci teyitle sigortaya gönderilmiş kapanış özeti görünür. */
+const KAPANIS_OZETI_KOSUL = `u.tur = 'Nihai Kapanış Özeti' AND u.durum = 'Üretildi' AND u.surum_ref IS NOT NULL AND EXISTS (SELECT 1 FROM sigorta_gonderim g WHERE g.tur = 'Kapanış E-postası' AND g.nesne_kimligi = u.dosya_ref::text AND g.durum = 'Gönderildi')`;
 
 async function kararUygula(c: PoolClient, t: Record<string, any>, onaylananSira: number[], kanal: string, yetkili: string, kaydeden: string, simdi: Date, sureDolumu = false) {
   const kalemler = (await c.query(`SELECT * FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1 ORDER BY sira_no`, [t.kimlik])).rows;
@@ -165,9 +167,19 @@ export function sigortaYollari(s: FastifyInstance, b: Baglam) {
     const baslangic = (await b.db.query(`SELECT min(baslangic_tarihi)::text t FROM is_emri WHERE dosya_ref = $1 AND baslangic_tarihi IS NOT NULL`, [id])).rows[0]?.t ?? null;
     const teklifler = (await b.db.query(`SELECT kimlik, teklif_no, surum_no, teklif_turu, statu, karar, genel_toplam_eur, sigorta_karar_son FROM fiyat_teklifi WHERE dosya_ref = $1 AND teklif_muhatabi = 'Sigorta Şirketi' AND statu <> 'Taslak' ORDER BY teklif_no, surum_no`, [id])).rows;
     const raporlar = (await b.db.query(`SELECT u.kimlik, t.rapor_no, t.rapor_turu, u.olusturma_zamani FROM belge_uretim u JOIN teknik_rapor t ON t.kimlik::text = u.nesne WHERE u.dosya_ref = $1 AND u.tur = 'Teknik Rapor' AND u.durum = 'Üretildi' AND t.durum = 'Onaylı' ORDER BY u.olusturma_zamani`, [id])).rows;
+    const kapanisOzeti = (await b.db.query(`SELECT u.kimlik FROM belge_uretim u WHERE ${KAPANIS_OZETI_KOSUL} AND u.dosya_ref = $1`, [id])).rows[0]?.kimlik ?? null; // KAP-K1
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Dosya Görüntülendi', nesneTuru: 'Dosya', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id, kanal: 'Sigorta Portalı' });
     return { kimlik: d.kimlik, dosyaNo: d.dosya_no, hasarNo: d.sigorta_hasar_dosya_no, policeNo: d.police_no, yat: d.yat_adi, durum: m.ad, renk: m.renk, ilerleme: Number(d.ilerleme_yuzdesi ?? 0),
-      asamalar: [['İhbar', d.ihbar], ['Keşif', kesif], ['Onarım Başlangıcı', baslangic], ['Tahmini Teslim', d.tahmini_teslim], ['Teslim', d.teslim]].map(([ad, tarih]) => ({ ad, tarih })), teklifler, raporlar };
+      asamalar: [['İhbar', d.ihbar], ['Keşif', kesif], ['Onarım Başlangıcı', baslangic], ['Tahmini Teslim', d.tahmini_teslim], ['Teslim', d.teslim]].map(([ad, tarih]) => ({ ad, tarih })), teklifler, raporlar, kapanisOzeti };
+  });
+  // KAP-K1: ikili teyitle sigortaya gönderilmiş Nihai Kapanış Özeti portaldan indirilir (e-posta adresi olmayan sigorta şirketi için de).
+  s.get('/sigorta/kapanis-ozeti/:id', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string }; const sir = await sirketim(o.kullanici);
+    if (!UUID.test(id)) return yok(y);
+    const r = (await b.db.query(`SELECT u.kimlik, d.dosya_no, v.depo_anahtari FROM belge_uretim u JOIN belge_surum v ON v.kimlik = u.surum_ref JOIN dosya d ON d.kimlik = u.dosya_ref LEFT JOIN dosya_sigorta_kaydi s ON s.dosya_ref = d.kimlik WHERE u.kimlik = $3 AND ${KAPANIS_OZETI_KOSUL} AND ${dosyaKosul}`, [sir ?? '', o.kullanici, id])).rows[0];
+    if (!r) return yok(y);
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Belge İndirildi', nesneTuru: 'Nihai Kapanış Özeti', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id, kanal: 'Sigorta Portalı' });
+    return y.header('content-type', 'application/pdf').header('content-disposition', `attachment; filename="${r.dosya_no} Nihai Kapanis Ozeti.pdf"`).header('x-content-type-options', 'nosniff').send((b.depo ?? new Depo()).bagla(r.depo_anahtari));
   });
 
   // YG-1568: seçilen kalemler onaylanır; seçilmeyen onaylanmamış sayılır; ret düğmesi yok. Sürüme bağlıdır (YG-455).

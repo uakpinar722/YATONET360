@@ -69,7 +69,7 @@ async function ozetKartiAc(c: Db, dosya: string, no: string, ds: string | null) 
   await kartAc(c, { tur: OZET, baslik: `${no} · Nihai Kapanış Özeti`, hazirlayan: ds, zincir: [await rolId(c, 'Operasyon Müdürü')], nesneTuru: 'Dosya', nesneKimligi: dosya });
 }
 kapanisKaydet(OZET, async (c, k, karar, yapan) => {
-  const d = (await c.query(`SELECT d.kimlik, d.dosya_no, d.dosya_sorumlusu_ref, d.teslim_tarihi, s.sigorta_hasar_dosya_no, t.eposta FROM dosya d LEFT JOIN dosya_sigorta_kaydi s ON s.dosya_ref = d.kimlik LEFT JOIN dosya_tarafi t ON t.kimlik = s.sigorta_taraf_ref WHERE d.kimlik = $1`, [k.nesne_kimligi])).rows[0];
+  const d = (await c.query(`SELECT d.kimlik, d.dosya_no, d.dosya_sorumlusu_ref, d.teslim_tarihi, s.sigorta_hasar_dosya_no, s.sigortaci_adi, t.eposta FROM dosya d LEFT JOIN dosya_sigorta_kaydi s ON s.dosya_ref = d.kimlik LEFT JOIN dosya_tarafi t ON t.kimlik = s.sigorta_taraf_ref WHERE d.kimlik = $1`, [k.nesne_kimligi])).rows[0];
   if (!d) return;
   if (karar === 'Reddet' || karar === 'Gerekçeyle İade Et') {
     await c.query(`UPDATE nihai_kapanis_ozeti SET durum = 'İade' WHERE dosya_ref = $1 AND durum = 'Onayda'`, [d.kimlik]);
@@ -78,11 +78,25 @@ kapanisKaydet(OZET, async (c, k, karar, yapan) => {
   }
   if (karar !== 'Onayla') return;
   await c.query(`UPDATE nihai_kapanis_ozeti SET durum = 'Onaylandı', onaylayan_ref = $2, onay_zamani = now() WHERE dosya_ref = $1 AND durum = 'Onayda'`, [d.kimlik, yapan]);
-  if (d.eposta && d.sigorta_hasar_dosya_no) await sigortayaHazirla(c, { dosya: d.kimlik, tur: SIGORTA_KAPANIS, nesne: d.kimlik, alici: d.eposta, konu: `${d.dosya_no} Dosya Kapanışı`, metin: await metinGetir(c, 'BLD-77', 'tr', { 'Dosya No': d.dosya_no, 'Hasar Dosya No': d.sigorta_hasar_dosya_no, tarih: gunAy(d.teslim_tarihi ?? new Date()) }) });
+  // KAP-K1: sigortanın e-posta adresi yok ama portal kullanıcısı varsa özet, teklifte olduğu gibi sigorta portalından gider (alıcı boş = Sigorta Portalı).
+  const portal = !d.eposta && d.sigorta_hasar_dosya_no ? (await sigortaPortalKullanicilari(c, d.sigortaci_adi)).length > 0 : false;
+  if ((d.eposta || portal) && d.sigorta_hasar_dosya_no) await sigortayaHazirla(c, { dosya: d.kimlik, tur: SIGORTA_KAPANIS, nesne: d.kimlik, alici: d.eposta ?? null, konu: `${d.dosya_no} Dosya Kapanışı`, metin: await metinGetir(c, 'BLD-77', 'tr', { 'Dosya No': d.dosya_no, 'Hasar Dosya No': d.sigorta_hasar_dosya_no, tarih: gunAy(d.teslim_tarihi ?? new Date()) }) });
   else await belgeUret(c, { tur: OZET, nesne: d.kimlik, dosya: d.kimlik });
 });
 // K-241: ikinci teyitten sonra özet üretilir ve BLD-77 ekiyle gider.
+/** KAP-K1: dosyanın sigorta şirketinin etkin portal kullanıcıları (teklifin portal yolundaki sigorta_kullanici eşleşmesi). */
+export async function sigortaPortalKullanicilari(c: Db, sigortaci: string | null): Promise<string[]> {
+  if (!sigortaci) return [];
+  return (await c.query(`SELECT s.kullanici_ref FROM sigorta_kullanici s JOIN kullanici_hesabi h ON h.kimlik = s.kullanici_ref WHERE lower(s.sigortaci_adi) = lower($1) AND h.hesap_durumu = 'Aktif'`, [sigortaci])).rows.map((r) => r.kullanici_ref as string);
+}
 gonderimIsleyici(SIGORTA_KAPANIS, async (c, r) => {
+  if (!r.alici) { // KAP-K1: portal yolu; özet üretilir, sigorta portalında dosya ayrıntısına düşer, portal kullanıcısına bildirim gider.
+    await belgeUret(c, { tur: OZET, nesne: r.nesne_kimligi, dosya: r.dosya_ref! });
+    const sg = (await c.query(`SELECT s.sigortaci_adi, d.dosya_no FROM dosya d LEFT JOIN dosya_sigorta_kaydi s ON s.dosya_ref = d.kimlik WHERE d.kimlik = $1`, [r.dosya_ref])).rows[0];
+    const kl = await sigortaPortalKullanicilari(c, sg?.sigortaci_adi ?? null);
+    if (kl.length) await bildir(c, { olay: `kapanis-ozeti-portal:${r.nesne_kimligi}`, kullanicilar: kl, baslik: `${sg.dosya_no} · Dosya Kapanışı`, ozet: 'Nihai Kapanış Özeti, sigorta portalında dosya ayrıntısından indirilebilir.' });
+    return { metin: r.metin ?? undefined, ekli: true };
+  }
   await belgeUret(c, { tur: OZET, nesne: r.nesne_kimligi, dosya: r.dosya_ref!, gonder: { olay: `bld77:${r.nesne_kimligi}`, eposta: r.alici!, konu: r.konu, metin: r.metin!, sigortaTeyitli: true } });
   return { metin: r.metin ?? undefined, ekli: true };
 });

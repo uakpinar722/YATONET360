@@ -47,7 +47,7 @@ export function SigortaTalimat({ dosyalar, acik = false }: { dosyalar: { kimlik:
     <button className="btn2 kucuk birincil" disabled={!d || !x.trim()} onClick={() => void istek(`/sigorta/dosya/${d}/talimat-degisikligi`, { metin: x }).then(() => { setM('Talimat değişikliğiniz iletildi.'); setX(''); }).catch((e) => setM(e.message))}>Gönder</button></details>;
 }
 
-type DosyaAyrinti = { dosyaNo: string; hasarNo: string | null; policeNo: string | null; yat: string; durum: string; ilerleme: number; asamalar: { ad: string; tarih: string | null }[]; teklifler: { kimlik: string; teklif_no: string; surum_no: number; teklif_turu: string; statu: string; karar: string | null; genel_toplam_eur: string }[]; raporlar: { kimlik: string; rapor_no: string; rapor_turu: string }[] };
+type DosyaAyrinti = { dosyaNo: string; hasarNo: string | null; policeNo: string | null; yat: string; durum: string; ilerleme: number; asamalar: { ad: string; tarih: string | null }[]; teklifler: { kimlik: string; teklif_no: string; surum_no: number; teklif_turu: string; statu: string; karar: string | null; genel_toplam_eur: string }[]; raporlar: { kimlik: string; rapor_no: string; rapor_turu: string }[]; kapanisOzeti?: string | null };
 /** YG-438: dosyanın salt okunur ayrıntısı; aşama tarihleri, gönderilmiş teklifler ve onaylı raporlar. Firma adı ve maliyet görünmez. */
 export function SigortaDosyaAyrinti({ dosyalar, secili }: { dosyalar: { kimlik: string; ad: string }[]; secili?: { id: string; n: number } }) {
   const [d, setD] = useState(''); const [v, setV] = useState<DosyaAyrinti | null>(null); const [m, setM] = useState(''); const [ac, setAc] = useState(false);
@@ -65,6 +65,7 @@ export function SigortaDosyaAyrinti({ dosyalar, secili }: { dosyalar: { kimlik: 
       <Bolum b="Raporlar" />
       {v.raporlar.length === 0 ? <Bos m="Onaylı rapor bulunmamaktadır." adim="Teknik rapor onaylandığında burada görünür; ek rapor için Talep Gönder düğmesini kullanınız." /> : <div className="tablo"><STablo className="kartli"><thead><tr><th>Rapor No</th><th>Rapor Türü</th></tr></thead>
         <tbody>{v.raporlar.map((x) => <tr key={x.kimlik}><td data-ad="Rapor No"><b><a href={`/api/sigorta/rapor/${x.kimlik}`} target="_blank" rel="noreferrer">{x.rapor_no}</a></b></td><td data-ad="Rapor Türü">{x.rapor_turu}</td></tr>)}</tbody></STablo></div>}
+      {v.kapanisOzeti && <><Bolum b="Kapanış Özeti" /><div className="soru"><span>Dosya kapanmıştır. <a href={`/api/sigorta/kapanis-ozeti/${v.kapanisOzeti}`} target="_blank" rel="noreferrer">Nihai Kapanış Özeti (PDF)</a></span></div></>}
     </>}
   </details>;
 }

@@ -330,6 +330,7 @@ export const BOLUM_ACIKLAMA: Record<string, string> = {
   "Kapanış Aşamaları": "Bu bölümde dosyanın kapanış aşamaları durumu ve tamamlanma koşuluyla gösterilir.",
   "Kapanış Bekleyenler": "Bu bölümde teknik kapanışı gelmiş ve kapanış onayınızı bekleyen dosyalar listelenir. Koşullu kabul edilen dosyalarda açık iş sayısı ve koşul bitiş tarihi ayrıca gösterilir.",
   "Kapanış Kontrolü": "Bu bölümde dosyanın kapanış koşulları kontrol edilir. Kapalı için kapanma nedenini seçip Kapanışı Onaya Gönder, teknik kapanış için Teknik Kapanışı Onaya Gönder dersiniz; talep Operasyon Müdürünün onayına gider.",
+  "Kapanış Özeti": "Bu bölümde dosya kapandığında size gönderilen Nihai Kapanış Özeti bulunur. Bağlantıya tıklayarak özeti PDF olarak indirebilirsiniz.",
   "Kapasite": "Bu bölümde sistemin kapasite göstergeleri görünür: veri tabanı boyutu, bağlantı kullanımı, belge sayısı ve açık dosya sayısı.",
   "Kapasite Analizi": "Bu bölümde önümüzdeki dönem için personelin iş yükü, doluluk oranı, kritik dosya, izin ve nöbet durumu ile Çözüm Ortaklarının aktif iş, kapasite, ekipman ve İSG eğitimi durumu gösterilir; eşiği aşan doluluk renkle belirtilir.",
   "Kapasite İstisnası İste": "Bu formla kapasite sınırının aşılması için istisna talep edersiniz. Gerekçeyi yazıp Onaya Gönder dediğinizde talep Teknik ve Operasyon Direktörüne gider; karar 24 saat içinde verilir.",

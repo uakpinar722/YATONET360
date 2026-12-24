@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { kapanisKodu, kapanisSonrasiIsle, tekneCekim } from '../src/kapanis_ek.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', opm: 'Operasyon Müdürü', kk: 'Kalite Uzmanı', kk2: 'Kalite Uzmanı', km: 'Hukuk, Risk ve Uyum Direktörü', oy: 'Operasyon Müdürü', omy: 'Operasyon Müdürü', tod: 'Teknik ve Operasyon Direktörü' }; // R01: km = eski Kalite Müdürü onayı (Direktör)
+const KADRO = { ds: 'Dosya Sorumlusu', opm: 'Operasyon Müdürü', kk: 'Kalite Uzmanı', kk2: 'Kalite Uzmanı', km: 'Hukuk, Risk ve Uyum Direktörü', oy: 'Operasyon Müdürü', omy: 'Operasyon Müdürü', tod: 'Teknik ve Operasyon Direktörü', sgk: 'Paydaş Yönetimi Uzmanı' }; // R01: km = eski Kalite Müdürü onayı (Direktör)
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test74', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });
@@ -77,5 +77,28 @@ describe('Nihai Kapanış Özeti (YG-1541)', () => {
     expect((await o.ist('POST', u, ds, { adim: 1 })).statusCode).toBe(200); const r = await o.ist('POST', u, ds, { adim: 2 }); expect(r.statusCode, r.body).toBe(200);
     expect((await uretim(d)).gonder).toMatchObject({ eposta: 'hasar@sigorta.local', sigortaTeyitli: true });
     expect((await o.ist('GET', '/api/personel-karne?donem=' + new Date(Date.now() + 3 * 3_600_000).toISOString().slice(0, 7), ds)).statusCode).toBe(200);
+  });
+  it('KAP-K1: sigortanın e-posta adresi yok, portal kullanıcısı varsa özet portaldan gider ve teyit kartı açılır; ikisi de yoksa hazırlanmaz', async () => {
+    await o.sup.query(`UPDATE sistem_parametresi SET deger = 0 WHERE kod = 'sigorta_teyit_bekleme_sn'`);
+    await o.sup.query(`INSERT INTO sigorta_kullanici (kullanici_ref, sigortaci_adi) VALUES ($1, 'Portal Sigorta') ON CONFLICT (kullanici_ref) DO UPDATE SET sigortaci_adi = EXCLUDED.sigortaci_adi`, [o.K.sgk!]);
+    const sigortali = async (sigortaci: string) => {
+      const d = await kapat(); await o.sup.query(`UPDATE dosya SET dosya_sorumlusu_ref = $2, dosya_niteligi = 'Sigorta bağlantılı', musteri_turu = 'Sigorta Şirketi' WHERE kimlik = $1`, [d, o.K.ds!]);
+      await o.sup.query(`INSERT INTO dosya_sigorta_kaydi (dosya_ref, sigortaci_adi, sigorta_hasar_dosya_no, olusturan_ref) VALUES ($1,$2,'H-7',$3)`, [d, sigortaci, o.K.ds!]);
+      await kapanisSonrasiIsle(o.db, 'http://x'); await zincir(d); return d;
+    };
+    const d = await sigortali('Portal Sigorta');
+    const g = (await o.sup.query(`SELECT kimlik, alici, metin FROM sigorta_gonderim WHERE tur = 'Kapanış E-postası' AND nesne_kimligi = $1`, [d])).rows[0];
+    expect(g.alici).toBeNull(); expect(g.metin).toContain('H-7'); expect(await uretim(d)).toBeUndefined();
+    expect((await o.sup.query(`SELECT durum FROM is_karti WHERE tur = 'Sigortaya Gönderim Teyidi' AND nesne_kimligi = $1`, [g.kimlik])).rows[0]?.durum).toBe('Bekliyor');
+    const ds = await o.gir('ds'); const l = (await o.ist('GET', `/api/sigorta-gonderim?dosya=${d}`, ds)).json(); expect(l[0].alici).toBe('Sigorta Portalı');
+    const u = `/api/sigorta-gonderim/${g.kimlik}/teyit`;
+    expect((await o.ist('POST', u, ds, { adim: 1 })).statusCode).toBe(200); const r = await o.ist('POST', u, ds, { adim: 2 }); expect(r.statusCode, r.body).toBe(200);
+    expect((await uretim(d)).gonder).toBeNull();
+    expect((await o.sup.query(`SELECT count(*)::int n FROM bildirim WHERE kullanici_ref = $1 AND olay_anahtari = $2`, [o.K.sgk!, `kapanis-ozeti-portal:${d}`])).rows[0].n).toBe(1);
+    const v = await o.ist('GET', `/api/sigorta/dosya/${d}`, await o.gir('sgk')); expect(v.statusCode, v.body).toBe(200); expect(v.json()).toHaveProperty('kapanisOzeti', null); // PDF kuyruğu işleyince bağlantı açılır
+    // Ne e-posta ne portal kullanıcısı: sigortaya hazırlanmaz, yalnız özet üretilir.
+    const d2 = await sigortali('Portalsız Sigorta');
+    expect((await o.sup.query(`SELECT 1 FROM sigorta_gonderim WHERE tur = 'Kapanış E-postası' AND nesne_kimligi = $1`, [d2])).rowCount).toBe(0);
+    expect((await uretim(d2)).gonder).toBeNull();
   });
 });
