@@ -1845,3 +1845,4 @@ details > button.btn2, fieldset > button.btn2, details > .ozet > button.btn2, .f
 .yp-kartlar > .kpi > .kpi-et { line-height: 1.35; height: calc(2 * 1.35em); min-height: 0; box-sizing: content-box; overflow: hidden; }
 .yp-kartlar > .kpi > .kpi-deger { text-align: center; }
 .yp-kartlar > .kpi > .kpi-alt { justify-content: center; }
+.yp-kartlar > .kpi > .kpi-alt { display: flex; align-items: center; gap: 8px; }
