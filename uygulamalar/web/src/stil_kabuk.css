@@ -1919,3 +1919,8 @@ table.kp-firma td .ye-rozetler { display: flex; flex-wrap: wrap; gap: 4px; }
 table.is-tablo { table-layout: fixed; width: 100%; }
 table.is-tablo th, table.is-tablo td { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-left: 14px; padding-right: 14px; }
 table.is-tablo td.it-no { color: #4A5563; font-variant-numeric: tabular-nums; }
+/* DGM-R1 (CEO 24.12.2026): renksiz düğme kalmaz. Seçim kutucukları hafif lacivert zeminli, bronz kenarlı; üzerine gelince ve seçilince belirginleşir. */
+.diger-sayfalar .ds-oge, .talep-secim .ds-oge { background: #EEF3FA; border: 1px solid #C9D7EA; border-left: 4px solid #B07D42; color: #16264A; font-weight: 700; justify-content: center; }
+.diger-sayfalar .ds-oge:hover, .diger-sayfalar .ds-oge:focus-visible, .talep-secim .ds-oge:hover, .talep-secim .ds-oge:focus-visible { background: #DCE7F5; border-color: #9DB6D6; border-left-color: #8C5E2E; }
+.diger-sayfalar .ds-oge.secili, .talep-secim .ds-oge.secili { background: #16264A; border-color: #16264A; border-left-color: #C79A5E; color: #fff; }
+button.secenek:not(.secili):not([aria-pressed="true"]), button.sn-secenek:not(.secili), button.cevap:not(.secili), button.hap:not(.secili) { background: #EEF3FA; border-color: #C9D7EA; color: #16264A; }
