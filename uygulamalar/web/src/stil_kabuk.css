@@ -1894,3 +1894,9 @@ table td { text-align: left; }
 .egl-lej { display: inline-flex; align-items: center; gap: 6px 10px; font-size: 12px; font-weight: 600; color: #5B6573; }
 .egl-lej i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-left: 4px; } .egl-lej i.a { background: #1F4E8C; } .egl-lej i.k { background: #2E7D4F; } .egl-lej i.b { background: #C46A12; border-radius: 50%; }
 .egl-kap { overflow-x: auto; } .egl-kap svg { display: block; width: 100%; min-width: 480px; height: auto; }
+/* KPS-1 (CEO 24.12.2026): Kapasite Analizi grafikleri büyük; halka üstte, çubuklar tam genişlikte. */
+.grafik-kart:has(.kp-grafik) { grid-template-columns: 1fr; }
+.kp-grafik { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px; align-items: center; }
+.kp-grafik .cb-satir { grid-template-columns: minmax(9rem, 11rem) minmax(120px, 1fr) minmax(3rem, max-content); font-size: 14px; }
+.kp-grafik .cb-iz { height: 16px; }
+@media (max-width: 640px) { .kp-grafik { grid-template-columns: 1fr; justify-items: center; } .kp-grafik .cubuklar { width: 100%; } }
