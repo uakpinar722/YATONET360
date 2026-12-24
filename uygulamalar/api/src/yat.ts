@@ -132,7 +132,7 @@ export function yatYollari(s: FastifyInstance, b: Baglam) {
   s.get('/yat/model', oturumlu, async (i) => {
     const { marka, q: a } = i.query as { marka?: string; q?: string };
     const lgm = i.oturum!.grup === 'LGM İç Rolü'; // YG-1532
-    return (await b.db.query(`SELECT kimlik, model, tekne_turu, boy_m, govde_malzemesi FROM yat_marka_model WHERE tr_norm(marka) = tr_norm($1) AND ($2 = '' OR tr_norm(model) LIKE '%' || tr_norm($2) || '%') ORDER BY CASE WHEN tr_norm(model) LIKE tr_norm($2) || '%' THEN 0 WHEN tr_norm(model) LIKE '% ' || tr_norm($2) || '%' OR tr_norm(model) LIKE '%-' || tr_norm($2) || '%' THEN 1 ELSE 2 END, tr_norm(model) LIMIT 50` /* YG-1558 */, [q(marka), q(a)])).rows.map((r) => (lgm ? { ...r, tur: anaVeriTuru(r.tekne_turu), tekne_turu: undefined, boy_m: r.boy_m === null ? null : Number(r.boy_m) } : { kimlik: r.kimlik, model: r.model }));
+    return (await b.db.query(`SELECT kimlik, model, tekne_turu, boy_m, govde_malzemesi FROM yat_marka_model WHERE tr_norm(marka) = tr_norm($1) AND ($2 = '' OR tr_norm(model) LIKE '%' || tr_norm($2) || '%') ORDER BY CASE WHEN tr_norm(model) LIKE tr_norm($2) || '%' THEN 0 WHEN tr_norm(model) LIKE '% ' || tr_norm($2) || '%' OR tr_norm(model) LIKE '%-' || tr_norm($2) || '%' THEN 1 ELSE 2 END, nullif(substring(model from '^[0-9]+'), '')::int NULLS LAST, tr_norm(model) LIMIT 500` /* YMM-K1: sayısal sıra, markanın tüm modelleri */ /* YG-1558 */, [q(marka), q(a)])).rows.map((r) => (lgm ? { ...r, tur: anaVeriTuru(r.tekne_turu), tekne_turu: undefined, boy_m: r.boy_m === null ? null : Number(r.boy_m) } : { kimlik: r.kimlik, model: r.model }));
   });
   // YG-090: aynı adlı yat uyarısı için arama.
   s.get('/yat/ara', ihbarci, async (i) => {

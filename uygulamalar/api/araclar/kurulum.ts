@@ -194,6 +194,17 @@ async function kurVeritabaniTam(ad: string, ayar: KurulumAyari, bag: (d: string)
        SELECT * FROM unnest($1::text[], $2::text[], $3::text[], $4::boolean[], $5::int[], $6::text[], $7::text[], $8::numeric[], $9::text[], $10::text[], $11::text[], $12::text[], $13::text[])`,
       [sutun((r) => r[0]), sutun((r) => r[1]), sutun((r) => r[2]), sutun((r) => r[3] === 'Evet'), sutun((r) => (r[4] && /^\d+$/.test(r[4]) ? Number(r[4]) : null)), sutun((r) => r[5] || null), sutun((r) => r[6] || null), sutun((r) => { const v = sayi(r[7]); return v !== null && v < 10000 ? v : null; }), sutun((r) => (['Fiber', 'Ahşap', 'Çelik', 'Alüminyum'].includes(r[8] ?? '') ? r[8] : null)), sutun((r) => r[9] || null), sutun((r) => r[10] || null), sutun((r) => r[11] || null), sutun((r) => r[12] || null)]);
   }
+  // YMM-K1 (CEO 24.12.2026): kurulu sistemde boy ve durum kaynak dosyayla eşitlenir (yanlış girilmiş genişlik değerleri boşaltıldı).
+  // Katalogdan kopyalanmış ve kaynağı girilmemiş yat boyu da eski katalog değeriyle aynıysa boşaltılır; boy yeniden istenir.
+  {
+    const mm = readFileSync(join(KOK, 'veri', 'yat_marka_model.tsv'), 'utf8').split(/\r?\n/).slice(1).filter(Boolean).map((l) => l.split('\t'));
+    const boy = mm.map((r) => { const n = Number((r[7] ?? '').replace(',', '.')); return r[7] && Number.isFinite(n) && n > 0 && n < 10000 ? n : null; });
+    const g = [mm.map((r) => r[1]), mm.map((r) => r[2]), boy, mm.map((r) => r[12] || null)];
+    await c.query(`UPDATE yat y SET tam_boy_m = NULL, boy_kaynagi = NULL FROM yat_marka_model m JOIN unnest($1::text[], $2::text[], $3::numeric[]) t(marka, model, boy) ON t.marka = m.marka AND t.model = m.model
+      WHERE y.marka_model_ref = m.kimlik AND t.boy IS NULL AND m.boy_m IS NOT NULL AND y.tam_boy_m = m.boy_m AND (y.boy_kaynagi IS NULL OR y.boy_kaynagi = 'Ana veri (katalog)')`, g.slice(0, 3));
+    await c.query(`UPDATE yat_marka_model m SET boy_m = t.boy, durum = coalesce(t.durum, m.durum) FROM unnest($1::text[], $2::text[], $3::numeric[], $4::text[]) t(marka, model, boy, durum)
+      WHERE t.marka = m.marka AND t.model = m.model AND (m.boy_m IS DISTINCT FROM t.boy OR m.durum IS DISTINCT FROM coalesce(t.durum, m.durum))`, g);
+  }
   // Kartela: CEO'nun Excel çalışması bitene kadar 2026.2 Taslak olarak yüklenir (KRT-8 sonrası Yürürlükte).
   // KRT-8: kurulu sistemde sürüm ve maliyetler kaynak dosyayla eşitlenir; kart önerisiyle eklenen kalemlere dokunulmaz.
   if ((await c.query(`SELECT 1 FROM kartela_surumu LIMIT 1`)).rowCount) {
