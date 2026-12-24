@@ -499,7 +499,6 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
     : sureGec.length > 0 ? { metin: `Süresi geçen ${sureGec.length} işiniz var${sureU.length > sureGec.length ? ` (süresi yaklaşan ${sureU.length - sureGec.length})` : ''}. En eskisi: ${ilk(sureGec)}`, dugme: 'Süre Uyarısına Git', hedef: 'bugun-sure', acil: true, kart: ilkKart(sureGec).kimlik }
     : (ust.atama ?? 0) > 0 ? { metin: `Teknik atama bekleyen ${ust.atama} dosya var${sureU.length ? `; ayrıca süresi yaklaşan ${sureU.length} işiniz var` : ''}. Atama Bekleyenler listesinden ekibi atayınız.`, dugme: 'Atamaya Git', hedef: 'bugun-atama' }
     : sureU.length > 0 ? { metin: `Süresi yaklaşan ${sureU.length} işiniz var. En yakını: ${ilk(sureU)}`, dugme: 'Süre Uyarısına Git', hedef: 'bugun-sure', kart: ilkKart(sureU).kimlik }
-    : duyurular.some((d) => d.zorunlu) ? { metin: `Okumanız gereken zorunlu duyuru var: ${duyurular.find((d) => d.zorunlu)!.baslik}`, dugme: 'Duyuruyu Oku', hedef: 'bugun-duyuru' }
     : (ust.egitim ?? 0) > 0 ? { metin: `Okumanız gereken ${ust.egitim} eğitim var. Dersi okuyup katılım beyanınızı veriniz.`, dugme: 'Eğitime Git', hedef: 'bugun-egitim' }
     : iadeT.length > 0 ? { metin: `Onaya gönderdiğiniz ${iadeT.length} kayıt gerekçeyle iade edildi. Düzeltip yeniden gönderiniz.`, dugme: 'İadeye Git', hedef: 'bugun-iade', kart: ilkKart(iadeT).kimlik }
     : gorevT.length > 0 ? { metin: `Bugün için ${gorevT.length} göreviniz var. Sıradaki: ${ilk(gorevT)}`, dugme: 'Göreve Git', hedef: 'bugun-gorev', kart: ilkKart(gorevT).kimlik }
@@ -586,6 +585,25 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
       {!diger && <>
       <h1 className="selam selam-ust">{/* CEO 18.12.2026: karşılama en üstte */}<span className="selam-hos">Hoş Geldiniz,</span> <span className="selam-ad">{ben.adSoyad}</span></h1>
       {!aranan && <div className="ust-bant">{/* CEO 18.12.2026: tarih-saat ve kur tek bantta; CEO 24.12.2026: karşılamanın hemen altında */}<BugunKutusu />{lgm && <KurSeridi />}</div>}
+      {!diger && !aranan && <section id="bugun-duyuru">{/* CEO 24.12.2026: Duyuru Panosu tarih-kur şeridinin altında, Sıradaki Adımın üstünde; zorunlu duyuru panoda Okudum ile okunur */}
+        {dHata && <div className="hata" role="alert">{dHata}</div>}
+        <div className="izgara-ust">
+          {duyurular.length > 0 && <div className="ozet duyuru">
+            <b className="pano-baslik">DUYURU PANOSU</b>{/* CEO 18.12.2026 */}
+            {duyurular.map((d) => (
+              <div key={d.kimlik} className="duyuru-satir">
+                <div className="ust2"><span className="duyuru-baslik">{d.baslik}</span>{d.zorunlu && <Rozet s="kirmizi" c="Zorunlu" />}</div>
+                {d.govde && <div className={`not duyuru-govde${acikDuyuru.has(d.kimlik) ? ' acik' : ''}`}>{d.govde}</div>}
+                {d.govde && d.govde.length > 260 && <button type="button" className="baglanti duyuru-devam" onClick={() => setAcikDuyuru((s) => { const y = new Set(s); if (y.has(d.kimlik)) y.delete(d.kimlik); else y.add(d.kimlik); return y; })}>{acikDuyuru.has(d.kimlik) ? 'Kısalt' : 'Devamı'}</button>}
+                {d.ek_belge_ref && d.ek_surum && <a className="not" href={`/api/belge/${d.ek_belge_ref}/surum/${d.ek_surum}/indir`}>Eki İndir</a>}
+                {d.zorunlu && <div className="duyuru-okudum-alan">{/* CEO 18.12.2026: Zorunlu sağ üstte, Okudum metnin altında ortada */}<button className="btn2 kucuk evet duyuru-okudum" onClick={() => void okudum(d.kimlik)}>Okudum</button></div>}
+              </div>
+            ))}
+          </div>}
+        </div>
+        {/* GMYB-T12 (CEO 21.12.2026): Özel Günler Duyuru Panosunun altında tek satır; doğum günü kaydı Profil sayfasında */}
+        {ozelGunVar && <TekSatirBolum b="Özel Günler">{ozelGunMetni}</TekSatirBolum>}
+      </section>}
       {!aranan && (sirada
         ? <SiradakiAdim baslik="Sıradaki Adımınız" metin={sirada.metin} dugme={sirada.dugme} acil={sirada.acil} tikla={() => (sirada.kart ? kartiGoster(sirada.kart) : bolumeGit(sirada.hedef))} />
         : ilkAdim ? <SiradakiAdim baslik="Sıradaki Adımınız" bos metin="Şu an sizden beklenen bir iş bulunmamaktadır. Yeni bir iş geldiğinde burada görünür ve size bildirim gider." ilkAdim={ilkAdim.metin} dugme={ilkAdim.dugme} tikla={ilkAdim.git} />
@@ -636,26 +654,7 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
         {sureT.length > 0 && <><Bolum b="Süre Uyarıları" ek={takvimeAktar} /><KartGruplari l={sureT} hedef={sirada?.kart} acik={Boolean(aranan)} ciz={kartGoster} /></>}
       </section>
 
-      {!diger && !aranan && <section id="bugun-duyuru">{/* 5. Duyuru */}
-        {dHata && <div className="hata" role="alert">{dHata}</div>}
-        <div className="izgara-ust">
-          {duyurular.length > 0 && <div className="ozet duyuru">
-            <b className="pano-baslik">DUYURU PANOSU</b>{/* CEO 18.12.2026 */}
-            {duyurular.map((d) => (
-              <div key={d.kimlik} className="duyuru-satir">
-                <div className="ust2"><span className="duyuru-baslik">{d.baslik}</span>{d.zorunlu && <Rozet s="kirmizi" c="Zorunlu" />}</div>
-                {d.govde && <div className={`not duyuru-govde${acikDuyuru.has(d.kimlik) ? ' acik' : ''}`}>{d.govde}</div>}
-                {d.govde && d.govde.length > 260 && <button type="button" className="baglanti duyuru-devam" onClick={() => setAcikDuyuru((s) => { const y = new Set(s); if (y.has(d.kimlik)) y.delete(d.kimlik); else y.add(d.kimlik); return y; })}>{acikDuyuru.has(d.kimlik) ? 'Kısalt' : 'Devamı'}</button>}
-                {d.ek_belge_ref && d.ek_surum && <a className="not" href={`/api/belge/${d.ek_belge_ref}/surum/${d.ek_surum}/indir`}>Eki İndir</a>}
-                {d.zorunlu && <div className="duyuru-okudum-alan">{/* CEO 18.12.2026: Zorunlu sağ üstte, Okudum metnin altında ortada */}<button className="btn2 kucuk evet duyuru-okudum" onClick={() => void okudum(d.kimlik)}>Okudum</button></div>}
-              </div>
-            ))}
-          </div>}
-        </div>
-        {/* GMYB-T12 (CEO 21.12.2026): Özel Günler Duyuru Panosunun altında tek satır; doğum günü kaydı Profil sayfasında */}
-        {ozelGunVar && <TekSatirBolum b="Özel Günler">{ozelGunMetni}</TekSatirBolum>}
-      </section>}
-
+      
       {!aranan && <>
       {/* GMYB-T16 (CEO 21.12.2026; CEO 14.12.2026 kararını değiştirir): eğitimler yerinde, kapalı başlar; başlıkta ders sayısı ve kırmızı zorunlu sayısı. Sıradaki Adımınız eğitimi gösterince açık */}
       {lgm && <OkunacakEgitimler varsa={bildir('egitim')} ac={sirada?.hedef === 'bugun-egitim'} />}
