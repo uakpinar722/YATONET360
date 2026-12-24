@@ -1692,3 +1692,4 @@ h1 .sa-metin { display: block; margin-top: 4px; font-family: 'Source Sans 3', sy
 @media (max-width: 760px) { .ajanda-satir .ust2 { flex-direction: column; align-items: flex-start; gap: 4px; } .ajanda-satir .ust2 > b { overflow-wrap: normal; word-break: normal; } }
 .ders-notu .dn-et { font-size: 11.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--brz-metin); margin-right: 6px; } /* CEO 24.12.2026 */
 .ders-notu { color: var(--lac); font-style: italic; }
+main .bolum.sirada-baslik { counter-increment: none; } main .bolum.sirada-baslik::before { content: none; } /* BGN-N1 (CEO 24.12.2026, A) */
