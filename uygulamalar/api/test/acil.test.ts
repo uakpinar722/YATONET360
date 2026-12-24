@@ -70,11 +70,12 @@ describe('nöbet (YG-244, YG-246, YG-1517)', () => {
     expect((await o.ist('POST', '/api/nobet/cizelge', await o.gir('ds'), { donem: '2099-01', vardiyalar: [v('ds', 'Dosya Sorumlusu')] })).statusCode).toBe(403);
     const buAy = new Date().toISOString().slice(0, 7);
     expect((await o.ist('POST', '/api/nobet/cizelge', c, { donem: buAy, vardiyalar: [v('ds', 'Dosya Sorumlusu')] })).statusCode).toBe(409);
-    { // T-YG244-TEKNIK: teknik taraf Teknik Müdür veya Teknik Müdürce hazırlanır, Operasyon Müdürüne görev açılır; geç iletim işaretlenir
+    { // T-YG244-TEKNIK: teknik taraf (Nöbetçi Teknik Uzman branş nöbetleri; NBT-1) Teknik Müdürce hazırlanır, Operasyon Müdürüne görev açılır; geç iletim işaretlenir
       const tm = await o.gir('tm');
       expect((await o.ist('POST', '/api/nobet/teknik-taraf', await o.gir('ds'), { donem: '2099-01', vardiyalar: [v('tu', 'Teknik Uzman')] })).statusCode).toBe(404);
       expect((await o.ist('POST', '/api/nobet/teknik-taraf', tm, { donem: '2099-01', vardiyalar: [v('ds', 'Teknik Uzman')] })).statusCode).toBe(400);
-      const r = await o.ist('POST', '/api/nobet/teknik-taraf', tm, { donem: '2099-01', vardiyalar: [{ ...v('tu', 'Teknik Uzman'), brans: 'Makine' }, v('ty', 'Teknik Müdür')] });
+      expect((await o.ist('POST', '/api/nobet/teknik-taraf', tm, { donem: '2099-01', vardiyalar: [v('ty', 'Teknik Müdür')] })).statusCode).toBe(400); // NBT-1: Teknik Müdür nöbeti yok
+      const r = await o.ist('POST', '/api/nobet/teknik-taraf', tm, { donem: '2099-01', vardiyalar: [{ ...v('tu', 'Teknik Uzman'), brans: 'Makine' }, v('tu', 'Teknik Uzman')] });
       expect(r.statusCode, r.body).toBe(200); expect(r.json().gec).toBe(false);
       expect(await o.kart('Nöbet Çizelgesi Teknik Taraf', r.json().kimlik)).toBeDefined();
       expect((await o.ist('GET', '/api/nobet/teknik-taraf?donem=2099-01', c)).json().vardiyalar).toHaveLength(2);
@@ -83,13 +84,14 @@ describe('nöbet (YG-244, YG-246, YG-1517)', () => {
     { // YG-241: katmana uymayan kişi alınmaz; adaylar katman bilgisiyle gelir
       const r0 = await o.ist('POST', '/api/nobet/cizelge', c, { donem: buAy, degisiklik: true, vardiyalar: [v('ds', 'Teknik Uzman')] }); expect(r0.statusCode).toBe(400);
       const ad = (await o.ist('GET', '/api/nobet/adaylar', c)).json() as { kimlik: string; katmanlar: string[] }[];
-      expect(ad.find((x) => x.kimlik === o.K.tu)?.katmanlar).toContain('Teknik Uzman'); expect(ad.find((x) => x.kimlik === o.K.oy)?.katmanlar).toContain('Operasyon Müdürü');
+      expect(ad.find((x) => x.kimlik === o.K.tu)?.katmanlar).toContain('Teknik Uzman'); expect(ad.find((x) => x.kimlik === o.K.oy)?.katmanlar ?? []).not.toContain('Operasyon Müdürü'); // NBT-1
+      expect((await o.ist('POST', '/api/nobet/cizelge', c, { donem: buAy, degisiklik: true, vardiyalar: [v('ds', 'Dosya Sorumlusu'), v('tu', 'Teknik Uzman'), v('oy', 'Operasyon Müdürü')] })).statusCode).toBe(400);
     }
-    const r = await o.ist('POST', '/api/nobet/cizelge', c, { donem: buAy, degisiklik: true, vardiyalar: [v('ds', 'Dosya Sorumlusu'), v('tu', 'Teknik Uzman'), v('oy', 'Operasyon Müdürü'), v('ty', 'Teknik Müdür')] });
+    const r = await o.ist('POST', '/api/nobet/cizelge', c, { donem: buAy, degisiklik: true, vardiyalar: [v('ds', 'Dosya Sorumlusu'), v('tu', 'Teknik Uzman')] });
     expect(r.statusCode, r.body).toBe(200);
     expect(await nobetci(o.db, 'Dosya Sorumlusu')).toBeNull();
     { const nk = (await o.kart('Nöbet Çizelgesi', r.json().kimlik)).kimlik; // T-YG1584-NOBET
-      const ay = (await o.ist('GET', `/api/is/${nk}/nobet-cizelgesi`, await o.gir('opm'))).json(); expect(ay.vardiyalar).toHaveLength(4); expect(ay.kontroller[0].sonuc).toBe(true); expect(ay.kontroller[3].ad).toBe('Haftalık dönüşüm'); // YG242-DONUSUM
+      const ay = (await o.ist('GET', `/api/is/${nk}/nobet-cizelgesi`, await o.gir('opm'))).json(); expect(ay.vardiyalar).toHaveLength(2); expect(ay.kontroller[0].sonuc).toBe(true); expect(ay.kontroller[3].ad).toBe('Haftalık dönüşüm'); // YG242-DONUSUM
       expect((await o.ist('GET', `/api/is/${nk}/nobet-cizelgesi`, await o.gir('ds'))).statusCode).toBe(404); }
     await o.karar((await o.kart('Nöbet Çizelgesi', r.json().kimlik)).kimlik, 'opm', 'Onayla');
     expect(await nobetci(o.db, 'Dosya Sorumlusu')).toBe(o.K.ds);
@@ -109,7 +111,7 @@ describe('nöbet (YG-244, YG-246, YG-1517)', () => {
         expect(await o.kart('Nöbetçi Uzman Teyidi', dk.kimlik)).toBeDefined();
       } finally { vi.useRealTimers(); }
     }
-    const r2 = await o.ist('POST', '/api/nobet/cizelge', c, { donem: buAy, degisiklik: true, vardiyalar: [v('ds', 'Dosya Sorumlusu'), v('tu', 'Teknik Uzman'), v('oy', 'Operasyon Müdürü'), v('ty', 'Teknik Müdür')] });
+    const r2 = await o.ist('POST', '/api/nobet/cizelge', c, { donem: buAy, degisiklik: true, vardiyalar: [v('ds', 'Dosya Sorumlusu'), v('tu', 'Teknik Uzman')] });
     await o.karar((await o.kart('Nöbet Çizelgesi', r2.json().kimlik)).kimlik, 'opm', 'Onayla');
     expect((await o.sup.query(`SELECT count(*)::int n FROM nobet_cizelgesi WHERE donem = $1 AND durum = 'Yürürlükte'`, [buAy])).rows[0].n).toBe(1);
     { // T-YG244-TAKVIM: günlük nöbet takvimi ayın her gününü kapsar
@@ -124,7 +126,7 @@ describe('nöbet (YG-244, YG-246, YG-1517)', () => {
     expect((await o.ist('POST', '/api/nobet/devir', c, { devralan: o.K.oy, liste: ['Telefon, şarj ve batarya', 'SIM PIN ve ekran kilidi', 'WhatsApp Business ve kurumsal e-posta oturumu', 'YATONET oturumu'] })).json().hata).toContain('disk şifrelemesi'); // YG-245
     { // EKSD-36 (CEO 22.12.2026): devralan listesi yalnız nöbet rotasındaki kişiler, rolüyle
       const k = (await o.ist('GET', '/api/nobet/devir', c)).json().kisiler as { kimlik: string; rol: string }[];
-      expect(k.length).toBeGreaterThan(0); expect(k.every((x) => /Dosya Sorumlusu|Teknik Uzman|Operasyon Müdürü|Teknik Müdür|Ticari İşler Direktörü|Bilgi İşlem Uzmanı/.test(x.rol))).toBe(true);
+      expect(k.length).toBeGreaterThan(0); expect(k.every((x) => /Dosya Sorumlusu|Teknik Uzman|Ticari İşler Direktörü|Bilgi İşlem Uzmanı/.test(x.rol))).toBe(true);
     }
     const r = await o.ist('POST', '/api/nobet/devir', c, { devralan: o.K.oy, liste: (await o.ist('GET', '/api/nobet/devir', c)).json().liste });
     expect((await o.ist('POST', `/api/nobet/devir/${r.json().kimlik}/onayla`, c)).statusCode).toBe(404);

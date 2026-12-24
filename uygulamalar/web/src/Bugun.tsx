@@ -578,7 +578,7 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
     [izlemeUst, lgm && <KonumPlani />],
     [izlemeGmy, lgm && <DosyaHaritasi />],
   ] as [string[] | null, ReactNode][]).filter(([r, el]) => el && (!r || rol(...r))).map(([r, el]) => ({ r, el }));
-  const acilUst = !ceo && !aranan && lgm && (ust.olay ?? 0) + (ust.cagri ?? 0) > 0;
+  const acilUst = !aranan && lgm && ((ceo ? 0 : ust.olay ?? 0) + (ust.cagri ?? 0) > 0); // NBT-1: nöbet zincirinin son kademesi CEO; yükselen çağrı CEO'da da görünür
   const ozelGunMetni = [...veri.duyurular.filter((d) => d.tur === 'Özel Gün').map((d) => d.baslik), ...(veri.ozelGunler ?? []).map((x) => `${x.gun.slice(3)}.${x.gun.slice(0, 2)} ${x.ad} · ${x.tur}`)].join('; ');
 
   return (
@@ -623,7 +623,7 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
         {!ceo && !aranan && lgm && <NobetDevirKarti varsa={bildir('devir')} />}
         {/* GMYB-T7 (CEO 21.12.2026): olay yöneticisi kartı ve yükselen çağrı Acil başlığının altında */}
         {(acilKartlar.length > 0 || acilUst) && <Bolum b="⚠ Acil" ek={takvimKutusu === 'acil' ? takvimeAktar : undefined} />}
-        {!ceo && !aranan && lgm && <>{rol('Operasyon Müdürü', 'Risk Uzmanı', 'Ticari İşler Direktörü', 'Hukuk, Risk ve Uyum Direktörü', 'Genel Müdür Yardımcısı') && <OlayYoneticisiKarti varsa={bildir('olay')} />}<YukselenCagri varsa={bildir('cagri')} /></>}
+        {!aranan && lgm && <>{!ceo && rol('Operasyon Müdürü', 'Risk Uzmanı', 'Ticari İşler Direktörü', 'Hukuk, Risk ve Uyum Direktörü', 'Genel Müdür Yardımcısı') && <OlayYoneticisiKarti varsa={bildir('olay')} />}<YukselenCagri varsa={bildir('cagri')} /></>}
         {acilKartlar.length > 0 && <>{/* YG-1635: acil kartlar Süre Uyarılarının üstünde */}
           {/* CEO 14.12.2026: acil ve süre kartlarında da işlem düğmeleri; kartın kendi bölümündeki düğmelerle aynıdır */}
           {/* EKS-2b: aynı türden acil kartlar tek satırda sayıyla; Sıradaki Adımınız kartının gösterdiği işin grubu açık başlar */}

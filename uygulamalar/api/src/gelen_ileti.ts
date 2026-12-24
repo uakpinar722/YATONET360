@@ -182,11 +182,11 @@ export async function gelenIletiIsle(c: PoolClient, g: GelenIleti, simdi = new D
   return { kimlik: id, durum, gonderenTuru: k.tur, yanit };
 }
 
-/** YG-260: Kritik sözcük nöbetçi Dosya Sorumlusu, Operasyon Müdürü ve nöbetçi yöneticiye Kritik alarm olarak gider. */
+/** YG-260: Kritik sözcük Operasyon Müdürüne ve nöbetçi Dosya Sorumlusuna Kritik alarm olarak gider (NBT-1, CEO 24.12.2026: Operasyon Müdürü nöbet tutmaz). */
 async function kritikAlarm(c: Db, id: string, numara: string, sozcuk: string, simdi: Date) {
   const { nobetci } = await import('./acil.js');
   const al = new Set<string>(await rolKullanicilari(c, 'Operasyon Müdürü'));
-  for (const katman of ['Dosya Sorumlusu', 'Operasyon Müdürü'] as const) { const n = await nobetci(c, katman, simdi); if (n) al.add(n); } // NBT-1
+  { const n = await nobetci(c, 'Dosya Sorumlusu', simdi); if (n) al.add(n); } // NBT-1
   if (al.size) await bildir(c, { olay: `wa-kritik:${id}`, kullanicilar: [...al], baslik: '⚠ Kritik WhatsApp İletisi', ozet: `+${numara} · "${sozcuk}" ifadesi · gelen kutusunda dosyaya aktarınız.`, oncelik: 'Kritik', acil: true, sms: true }, simdi);
 }
 

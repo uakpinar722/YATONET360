@@ -1,11 +1,13 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { COOKIE_ADI } from '../src/ayarlar.js';
+import { NOBET_KATMANLARI, NOBETCI_ROLLERI } from '../src/acil.js';
 import { nobetCagriIsle } from '../src/acil_ek.js';
+import { ihbarKaydet } from '../src/ihbar.js';
 import { suankiAdim, totpKodu } from '../src/kripto.js';
 import { parolaOzetle } from '../src/parola.js';
 import { ana, ortamKur, PAROLA, type Ortam } from './yardimci.js';
 
-const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', omy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', tod: 'Teknik ve Operasyon Direktörü', ts: 'Muhasebe ve Finans Uzmanı', gmy: 'Genel Müdür Yardımcısı', sc: 'Paydaş Yönetimi Uzmanı', bid: 'Bilgi İşlem Uzmanı', bim: 'Ticari İşler Direktörü', hud: 'Hukuk, Risk ve Uyum Direktörü' };
+const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', omy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', tod: 'Teknik ve Operasyon Direktörü', ts: 'Muhasebe ve Finans Uzmanı', gmy: 'Genel Müdür Yardımcısı', sc: 'Paydaş Yönetimi Uzmanı', bid: 'Bilgi İşlem Uzmanı', bim: 'Ticari İşler Direktörü', hud: 'Hukuk, Risk ve Uyum Direktörü', cg: 'CEO' };
 let o: Ortam;
 const ck = (r: any) => r.cookies.find((c: any) => c.name === COOKIE_ADI)?.value as string;
 const giris = async (ep: string) => { const c = ck(await o.s.inject({ method: 'POST', url: '/api/kimlik/giris', headers: ana.H, payload: { kimlik: ep, parola: PAROLA } })); const g = (await o.ist('GET', '/api/kimlik/kurulum', c)).json().gizli as string; return { c: ck(await o.ist('POST', '/api/kimlik/dogrula', c, { kod: totpKodu(g, suankiAdim()) })), g }; };
@@ -14,24 +16,65 @@ beforeAll(async () => { o = await ortamKur('yatonet360_test39', KADRO); await o.
 afterAll(async () => { await o.kapat(); });
 
 describe('nöbet çağrısı (YG-243)', () => {
-  it('15 dakikada dönülmezse sırayla üst katmana çıkar; dönülünce durur', async () => {
+  it('15 dakikada dönülmezse Genel Müdür Yardımcısına, sonra CEO\'ya çıkar; dönülünce durur (NBT-1)', async () => {
     const ds = await o.gir('ds');
     expect((await o.ist('POST', '/api/nobet/cagri', ds, { hat: 'Yanlış', arayan: 'A', ozet: 'Ö' })).statusCode).toBe(400);
     const r = await o.ist('POST', '/api/nobet/cagri', ds, { hat: 'Operasyon', arayan: 'Kaptan', telefon: '05', ozet: 'Su alıyor' }); expect(r.statusCode, r.body).toBe(200);
     expect(await nobetCagriIsle(o.db)).toBe(0);
     const rol = async () => (await o.sup.query(`SELECT sorumlu_rol, kademe FROM nobet_cagrisi WHERE kimlik = $1`, [r.json().kimlik])).rows[0];
-    let t = Date.now() + 16 * 60_000; await nobetCagriIsle(o.db, new Date(t)); expect((await rol()).sorumlu_rol).toBe('Operasyon Müdürü');
-    expect((await o.sup.query(`SELECT 1 FROM bildirim WHERE kullanici_ref = $1 AND baslik LIKE 'Yanıtsız Nöbet%'`, [o.K.oy])).rowCount).toBe(1);
-    // T-YG1582: yükselen çağrı yalnız yükseldiği katmanın rolünde kart olarak görünür
-    expect((await o.ist('GET', '/api/nobet/yukselen-cagrilarim', await o.gir('oy'))).json().map((x: { kimlik: string }) => x.kimlik)).toContain(r.json().kimlik);
+    let t = Date.now() + 16 * 60_000; await nobetCagriIsle(o.db, new Date(t)); expect(await rol()).toEqual({ sorumlu_rol: 'Genel Müdür Yardımcısı', kademe: 1 });
+    const yanitsiz = async (k?: string) => (await o.sup.query(`SELECT 1 FROM bildirim WHERE kullanici_ref = $1 AND baslik LIKE 'Yanıtsız Nöbet%'`, [k])).rowCount;
+    expect(await yanitsiz(o.K.gmy)).toBe(1); expect(await yanitsiz(o.K.oy)).toBe(0); expect(await yanitsiz(o.K.ty)).toBe(0); // NBT-1: Operasyon Müdürü ve Teknik Müdür nöbet zincirinde yok
+    // T-YG1582: yükselen çağrı yalnız yükseldiği kademenin rolünde kart olarak görünür
+    expect((await o.ist('GET', '/api/nobet/yukselen-cagrilarim', await o.gir('gmy'))).json().map((x: { kimlik: string }) => x.kimlik)).toContain(r.json().kimlik);
+    expect((await o.ist('GET', '/api/nobet/yukselen-cagrilarim', await o.gir('oy'))).json()).toEqual([]);
     expect((await o.ist('GET', '/api/nobet/yukselen-cagrilarim', ds)).json()).toEqual([]);
-    t += 16 * 60_000; await nobetCagriIsle(o.db, new Date(t)); expect((await rol()).sorumlu_rol).toBe('Operasyon Müdürü');
-    t += 16 * 60_000; await nobetCagriIsle(o.db, new Date(t)); expect((await rol()).sorumlu_rol).toBe('Operasyon Müdürü');
+    t += 16 * 60_000; await nobetCagriIsle(o.db, new Date(t)); expect(await rol()).toEqual({ sorumlu_rol: 'CEO', kademe: 2 }); expect(await yanitsiz(o.K.cg)).toBe(1);
+    t += 16 * 60_000; await nobetCagriIsle(o.db, new Date(t)); expect((await rol()).sorumlu_rol).toBe('CEO');
     expect((await o.ist('GET', '/api/nobet/cagrilar', ds)).json()).toHaveLength(1);
     expect((await o.ist('POST', `/api/nobet/cagri/${r.json().kimlik}/donus`, ds, {})).statusCode).toBe(400);
     expect((await o.ist('POST', `/api/nobet/cagri/${r.json().kimlik}/donus`, ds, { not: 'Arandı' })).statusCode).toBe(200);
     expect((await o.ist('POST', `/api/nobet/cagri/${r.json().kimlik}/donus`, ds, { not: 'Arandı' })).statusCode).toBe(409);
     expect(await nobetCagriIsle(o.db, new Date(t + 3_600_000))).toBe(0);
+  });
+});
+
+describe('NBT-1 (CEO 24.12.2026): nöbette yalnız iki nöbetçi rolü', () => {
+  it('nöbetçi listesi iki roldür; mesai dışı ihbar Nöbetçi Dosya Sorumlusuna düşer; 15 dakikada dönülmeyen teknik çağrı GMY\'ye çıkar', async () => {
+    expect([...NOBETCI_ROLLERI]).toEqual(['Dosya Sorumlusu', 'Teknik Uzman']);
+    expect(NOBET_KATMANLARI.filter((k) => k !== 'BT')).toEqual(['Dosya Sorumlusu', 'Teknik Uzman']); // BT katmanı Bilgi İşlem desteğidir, operasyon nöbetçisi değildir
+    const cz = (await o.sup.query(`INSERT INTO nobet_cizelgesi (donem, surum, durum, hazirlayan_ref) VALUES ('2098-01', 1, 'Yürürlükte', $1) RETURNING kimlik`, [o.K.opm])).rows[0].kimlik;
+    const vardiya = (katman: string, k?: string) => o.sup.query(`INSERT INTO nobet_vardiyasi (cizelge_ref, katman, kullanici_ref, baslangic, bitis) VALUES ($1,$2,$3,'2020-01-01T00:00:00Z','2099-01-01T00:00:00Z') RETURNING kimlik`, [cz, katman, k]);
+    await vardiya('Dosya Sorumlusu', o.K.ds); await vardiya('Teknik Uzman', o.K.tu);
+    // Kaldırılan katmanda aktif vardiya açılamaz; eski kayıt yalnız pasif durur (0665).
+    await expect(vardiya('Operasyon Müdürü', o.K.oy)).rejects.toThrow(/nobet_vardiyasi_aktif_katman_check/);
+    await o.sup.query(`INSERT INTO nobet_vardiyasi (cizelge_ref, katman, kullanici_ref, baslangic, bitis, aktif) VALUES ($1,'Teknik Müdür',$2,'2020-01-01T00:00:00Z','2099-01-01T00:00:00Z',false)`, [cz, o.K.ty]);
+    try {
+      // Bugün ve Nöbet sayfasındaki "Nöbetçiler" kutusu yalnız iki rolü taşır.
+      const n = (await o.ist('GET', '/api/nobet/simdi', await o.gir('ds'))).json();
+      expect(Object.keys(n).filter((k) => !['mesaiIcinde', 'branslar'].includes(k)).sort()).toEqual(['dosyaSorumlusu', 'teknikUzman']);
+      expect(n.dosyaSorumlusu).toBeTruthy(); expect(n.teknikUzman).toBeTruthy();
+      // Çizelgeye Operasyon Müdürü veya Teknik Müdür nöbeti yazılamaz; adaylarda bu katmanlar yoktur.
+      const opm = await o.gir('opm'); const vd = (katman: string, k?: string) => ({ katman, kullanici: k, baslangic: '2098-02-01T00:00:00Z', bitis: '2098-03-01T00:00:00Z' });
+      for (const [kt, k] of [['Operasyon Müdürü', o.K.oy], ['Teknik Müdür', o.K.ty]] as const) expect((await o.ist('POST', '/api/nobet/cizelge', opm, { donem: '2098-02', vardiyalar: [vd('Dosya Sorumlusu', o.K.ds), vd('Teknik Uzman', o.K.tu), vd(kt, k)] })).statusCode, kt).toBe(400);
+      expect(new Set(((await o.ist('GET', '/api/nobet/adaylar', opm)).json() as { katmanlar: string[] }[]).flatMap((x) => x.katmanlar))).toEqual(new Set(['Dosya Sorumlusu', 'Teknik Uzman', 'BT']));
+      // Mesai dışı (Pazar 23.00) dış kanaldan gelen ihbarın açılış görevi Nöbetçi Dosya Sorumlusuna düşer.
+      const simdi = new Date('2026-11-15T20:00:00Z'); const c = await o.db.connect(); let talep: string;
+      try {
+        await c.query('BEGIN');
+        const r = await ihbarKaydet(c, { kanal: 'Portal', sahibiAdi: 'Gece Sahibi', sahibiTuru: 'Yat Sahibi', telefon: '+905550109001', konum: 'Göcek', yatDurumu: 'Su alıyor', ihtiyac: 'Gece su alma ihbarı', yat: { adi: 'Gece Teknesi', markaDiger: '', modelDiger: '' }, cevaplar: {} }, o.K.sc!, { ilkSorumlu: o.K.opm! }, simdi);
+        await c.query('COMMIT'); if ('hata' in r) throw new Error(r.hata); talep = r.kimlik;
+      } finally { c.release(); }
+      expect((await o.kart('İhbar Açılış Kontrolü', talep)).sahip_kullanici_ref).toBe(o.K.ds);
+      // Teknik hatta dönülmeyen çağrı Nöbetçi Teknik Uzmandan 15 dakika sonra Genel Müdür Yardımcısına çıkar; Teknik Müdüre gitmez.
+      const cg = await o.ist('POST', '/api/nobet/cagri', await o.gir('ds'), { hat: 'Teknik', arayan: 'Kaptan', ozet: 'Makine arızası' }); expect(cg.statusCode, cg.body).toBe(200);
+      const satir = async () => (await o.sup.query(`SELECT sorumlu_rol, sorumlu_ref, kademe FROM nobet_cagrisi WHERE kimlik = $1`, [cg.json().kimlik])).rows[0];
+      expect(await satir()).toEqual({ sorumlu_rol: 'Teknik Uzman', sorumlu_ref: o.K.tu, kademe: 0 });
+      await nobetCagriIsle(o.db, new Date(Date.now() + 14 * 60_000)); expect((await satir()).kademe).toBe(0);
+      await nobetCagriIsle(o.db, new Date(Date.now() + 16 * 60_000)); expect(await satir()).toEqual({ sorumlu_rol: 'Genel Müdür Yardımcısı', sorumlu_ref: null, kademe: 1 });
+      expect((await o.sup.query(`SELECT kullanici_ref FROM bildirim WHERE olay_anahtari LIKE $1`, [`nobet-cagri:${cg.json().kimlik}:1:%`])).rows.map((x) => x.kullanici_ref)).toEqual([o.K.gmy]);
+      await o.ist('POST', `/api/nobet/cagri/${cg.json().kimlik}/donus`, await o.gir('gmy'), { not: 'Arandı' });
+    } finally { await o.sup.query(`UPDATE nobet_cizelgesi SET durum = 'Yerine Geçti' WHERE kimlik = $1`, [cz]); }
   });
 });
 

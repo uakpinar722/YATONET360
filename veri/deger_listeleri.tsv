@@ -1792,7 +1792,7 @@ LST_MUTABAKAT_SONUCU	Mutabık	10 iş günü içinde itiraz edilmeyen kalemler da
 LST_MUTABAKAT_SONUCU	Farklı	Fark sınıflandırılır; sorumlu ve hedef tarih atanır		2
 LST_NOBET_KADEMESI	1. kademe	Haftalık dönüşümle Nöbetçi Dosya Sorumlusu		1
 LST_NOBET_KADEMESI	2. kademe	Branşa göre çağrılan Teknik Uzman		2
-LST_NOBET_KADEMESI	3. kademe	Operasyon Müdürlüğü ve Teknik Müdürlüğün müdür yardımcıları ve yöneticileri (yönetici nöbeti)		3
+LST_NOBET_KADEMESI	3. kademe	Genel Müdür Yardımcısı (15 dakikada dönülmeyen çağrı; ulaşılamazsa CEO). Operasyon Müdürü ve Teknik Müdür nöbet tutmaz (NBT-1)		3
 LST_NUMUNE_TURU	Numune	Tekil kimlikli numune		1
 LST_NUMUNE_TURU	Sökülen parça	Tekil kimlikli sökülen parça		2
 LST_ODEME_DURUM	Kısmi	Borç kısmen ödendi		1

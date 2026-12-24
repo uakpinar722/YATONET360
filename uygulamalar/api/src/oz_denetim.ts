@@ -51,12 +51,12 @@ const DGS = { konu: 'Öz denetim', gerekce: 'Sentetik deneme', mevcut: 'Sentetik
 export const SENARYOLAR: Senaryo[] = [
   { kod: 'OD-OPS-01', surec: 'Operasyon', ad: 'Tedarik Uzmanı operasyon panosunu açmayı dener', tur: 'Kural İhlali Denemesi', bulgu: 'Yetki', beklenen: 'Erişim reddedilir (YG-1582: pano yalnız Operasyon Müdürü, Müdür Yardımcısı ve Müdürüne açıktır)',
     calistir: async (o) => durum(await o.ist('GET', '/api/operasyon-pano', await o.gir('ts')), [403, 404]) },
-  { kod: 'OD-OPS-02', surec: 'Operasyon', ad: '15 dakikada dönülmeyen nöbet çağrısı', tur: 'Kural İhlali Denemesi', bulgu: 'Süre', beklenen: 'Çağrı Operasyon Müdürüne yükselir (YG-243)',
+  { kod: 'OD-OPS-02', surec: 'Operasyon', ad: '15 dakikada dönülmeyen nöbet çağrısı', tur: 'Kural İhlali Denemesi', bulgu: 'Süre', beklenen: 'Çağrı Genel Müdür Yardımcısına yükselir (YG-243, NBT-1)',
     calistir: async (o) => {
       const r = await o.ist('POST', '/api/nobet/cagri', await o.gir('ds'), { hat: 'Operasyon', arayan: 'Öz Denetim', ozet: 'Sentetik çağrı' }); if (r.statusCode !== 200) return { basarili: false, gerceklesen: `Çağrı açılamadı (HTTP ${r.statusCode})` };
       await nobetCagriIsle(o.db, new Date(Date.now() + 16 * 60_000));
       const rol = (await o.sup.query(`SELECT sorumlu_rol FROM nobet_cagrisi WHERE kimlik = $1`, [r.json().kimlik])).rows[0]?.sorumlu_rol as string;
-      return { basarili: rol === 'Operasyon Müdürü', gerceklesen: `Sorumlu katman: ${rol}` };
+      return { basarili: rol === 'Genel Müdür Yardımcısı', gerceklesen: `Sorumlu kademe: ${rol}` };
     } },
   { kod: 'OD-BT-01', surec: 'Bilgi İşlem', ad: 'Bilgi İşlem Uzmanı değişiklik bileti açar', tur: 'Olağan Akış', bulgu: 'Akış', beklenen: 'Bilet DGS numarası alır ve Ticari İşler Direktörü onayına düşer (YG-1001; R01: eski Bilgi İşlem Müdürü onayı Direktörde)',
     calistir: async (o) => {

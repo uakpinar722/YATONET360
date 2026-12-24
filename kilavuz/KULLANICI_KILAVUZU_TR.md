@@ -659,7 +659,7 @@ Bu sayfada önümüzdeki 7 gün için planlanan konumunuzu, randevularınızı v
 - **Onayla**: Cetvel “Onaylandı” durumuna geçer ve teklif hazırlığında kullanılır.
 - **Atama Yap**: Atanacak rolleri yazan dosyanın Dosya Ekibi bölümüne geçersiniz; atamayı orada YATONET önerisi ve kişilerin kapasitesiyle yaparsınız.
 - **Zorluk Katsayısını Gir**: Dosyanın Zorluk Katsayısı bölümüne geçersiniz; katsayı ve gerekçeniz orada kayda geçer.
-- **Vardiya Ekle**: Branş ve teknik yönetici nöbeti için seçtiğiniz kişi ve saat aralığı nöbet çizelgesinin teknik tarafına satır olarak eklenir.
+- **Vardiya Ekle**: Branş nöbeti (Nöbetçi Teknik Uzman) için seçtiğiniz kişi ve saat aralığı nöbet çizelgesinin teknik tarafına satır olarak eklenir.
 - **Onaya Gönder**: Nöbet çizelgesinin teknik tarafı Operasyon Müdürüne iletilir; Operasyon Müdürü bu vardiyaları çizelgeye ekler ve çizelge onayla yürürlüğe girer.
 
 ### İlk Kullanım

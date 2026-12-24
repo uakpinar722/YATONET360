@@ -849,8 +849,8 @@ export function SigortaAna({ ben }: { ben: Ben }) {
   );
 }
 
-/** EKSD-36: nöbet rotasındaki roller (sunucu acil.ts KATMAN_ROL: dört operasyon katmanı ve BT katmanı) */
-const NOBET_ROTA_ROLLERI = ['Dosya Sorumlusu', 'Teknik Uzman', 'Operasyon Müdürü', 'Teknik Müdür', 'Ticari İşler Direktörü', 'Bilgi İşlem Uzmanı'];
+/** EKSD-36: nöbet rotasındaki roller (sunucu acil.ts KATMAN_ROL: iki nöbetçi rolü ve BT katmanı; NBT-1, CEO 24.12.2026) */
+const NOBET_ROTA_ROLLERI = ['Dosya Sorumlusu', 'Teknik Uzman', 'Ticari İşler Direktörü', 'Bilgi İşlem Uzmanı'];
 const ACIL_TURLER = ['Can Güvenliği', 'Su Alma veya Batma', 'Yangın', 'Sürüklenme veya Bağlama Tehlikesi', 'Kirlilik', 'Diğer'];
 
 /** YG-263, YG-264, YG-244: Acil Çağrı Aç, nöbetçi görünümü, 112 hatırlatması, nöbet devri. */
@@ -961,7 +961,7 @@ export function NobetAcil({ dosyaAc, izinli, cizelge, kisim = 'hepsi', ramakKala
   // EKSD-36 (CEO 22.12.2026): nöbet rotasında olmayan rol yalnız nöbetçi listesini ve Ramak Kala Bildir'i görür (çizelge hazırlayan çizelgeyi de); bölümler kapalı başlar.
   const oturum = useContext(OturumBaglami); const roller = oturum?.roller ?? [];
   const rotada = !oturum || roller.some((r) => NOBET_ROTA_ROLLERI.includes(r));
-  const [n, setN] = useState<{ mesaiIcinde: boolean; dosyaSorumlusu: string | null; teknikUzman: string | null; operasyonYoneticisi: string | null; teknikYonetici: string | null; branslar?: string[] } | null>(null);
+  const [n, setN] = useState<{ mesaiIcinde: boolean; dosyaSorumlusu: string | null; teknikUzman: string | null; branslar?: string[] } | null>(null);
   const { yap, Mesaj } = useYap(() => istek<NonNullable<typeof n>>('/nobet/simdi').then(setN));
   useEffect(() => { void istek<NonNullable<typeof n>>('/nobet/simdi').then(setN).catch(() => {}); }, []);
   const [f, setF] = useState({ telefon: '', yatAdi: '', konum: '', olay: '', olayTuru: ACIL_TURLER[1]!, musteriTuru: 'Bireysel Müşteri', musteriAciklama: '', sigortaci: '', brans: '' }); const [h112, setH112] = useState(false);
@@ -970,7 +970,7 @@ export function NobetAcil({ dosyaAc, izinli, cizelge, kisim = 'hepsi', ramakKala
       <h1>{kisim === 'acil' ? 'Acil' : kisim === 'nobet' ? 'Nöbet' : 'Nöbet ve Acil'}</h1><Mesaj />
       {n && <div className="ozet nobetci-kutu">{/* CEO 11.12.2026: mesai rozeti, sırayla renkli nöbetçi satırları; atanmamış gri */}
         <div className="nk-ust"><span className={`rozet ${n.mesaiIcinde ? 'yesil' : 'lac'}`}>{n.mesaiIcinde ? 'Mesai İçi' : 'Mesai Dışı'}</span><b>Nöbetçiler</b></div>
-        <div className="nk-liste">{([['Nöbetçi Dosya Sorumlusu', n.dosyaSorumlusu], ['Nöbetçi Operasyon Müdürü', n.operasyonYoneticisi], ['Nöbetçi Teknik Uzman', n.teknikUzman], ['Nöbetçi Teknik Müdür', n.teknikYonetici]] as const).map(([et, ad]) => <div key={et} className="nk-satir"><span className="nk-et">{et}</span><span className={ad ? 'nk-ad' : 'nk-ad nk-yok'}>{ad ?? 'Atanmamış'}</span></div>)}</div></div>}
+        <div className="nk-liste">{/* NBT-1 (CEO 24.12.2026): nöbette yalnız iki nöbetçi rolü */}{([['Nöbetçi Dosya Sorumlusu', n.dosyaSorumlusu], ['Nöbetçi Teknik Uzman', n.teknikUzman]] as const).map(([et, ad]) => <div key={et} className="nk-satir"><span className="nk-et">{et}</span><span className={ad ? 'nk-ad' : 'nk-ad nk-yok'}>{ad ?? 'Atanmamış'}</span></div>)}</div></div>}
       {ac && (!izinli || !rotada) && <div className="not">Acil çağrıyı nöbetçi açar; yukarıdaki nöbetçiye ulaşınız.</div>}
       {ac && izinli && rotada && <KonuKatla b="Acil Çağrı Aç" n={0}>
         <div className="ozet">

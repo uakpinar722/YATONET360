@@ -31,11 +31,11 @@ const CAN_CEVRE = ['Can Güvenliği', 'Kirlilik'];
 const DEVIR_LISTESI = ['Telefon, şarj ve batarya', 'SIM PIN ve ekran kilidi', 'WhatsApp Business ve kurumsal e-posta oturumu', 'YATONET oturumu', 'Kurumsal dizüstü bilgisayar: ekran kilidi ve disk şifrelemesi açık', 'Kişisel hesap ve kişisel bulut yedeği kullanılmıyor'];
 
 /** YG-1517: olay tarih-saatine denk gelen yürürlükteki vardiya. Çizelge boşsa null. */
-/** YG-240: nöbet saatleri hafta içi 18:00–09:00, Cumartesi 15:00 sonrası, Pazar ve resmî tatil tüm gün; her katmanda (Dosya Sorumlusu, Teknik Uzman, Operasyon Müdürü, Teknik Müdür; NBT-1) her saat bir vardiyayla kapsanmalıdır. */
+/** YG-240: nöbet saatleri hafta içi 18:00–09:00, Cumartesi 15:00 sonrası, Pazar ve resmî tatil tüm gün; her katmanda (Nöbetçi Dosya Sorumlusu ve Nöbetçi Teknik Uzman; NBT-1, CEO 24.12.2026) her saat bir vardiyayla kapsanmalıdır. */
 export async function nobetKapsamaBosluklari(db: Db, donem: string, vardiyalar: { katman: string; baslangic: string; bitis: string }[]): Promise<string[]> {
   const tatil = new Set((await db.query(`SELECT to_char(tarih, 'YYYY-MM-DD') t FROM resmi_tatil WHERE NOT yarim_gun`)).rows.map((r) => r.t as string));
   const [yil, ay] = donem.split('-').map(Number) as [number, number]; const bos: string[] = [];
-  for (const katman of ['Dosya Sorumlusu', 'Teknik Uzman', 'Operasyon Müdürü', 'Teknik Müdür']) {
+  for (const katman of NOBETCI_ROLLERI) {
     const vl = vardiyalar.filter((v) => v.katman === katman).map((v) => [new Date(v.baslangic).getTime(), new Date(v.bitis).getTime()] as const);
     let acik: string | null = null;
     for (let g = new Date(Date.UTC(yil, ay - 1, 1, -3)); g.getTime() < Date.UTC(yil, ay, 1, -3); g = new Date(g.getTime() + 3_600_000)) {
@@ -50,13 +50,16 @@ export async function nobetKapsamaBosluklari(db: Db, donem: string, vardiyalar: 
   return bos;
 }
 
-/** YG-279: BT katmanı D1 uygulama hataları içindir; nöbet saatleri kapsama zorunluluğu (YG-240) üç operasyon katmanında aranır. */
-export const NOBET_KATMANLARI = ['Dosya Sorumlusu', 'Teknik Uzman', 'Operasyon Müdürü', 'Teknik Müdür', 'BT']; // NBT-1 (CEO 14.12.2026)
-export type NobetKatmani = 'Dosya Sorumlusu' | 'Teknik Uzman' | 'Operasyon Müdürü' | 'Teknik Müdür' | 'BT';
+/** NBT-1 (CEO 24.12.2026): nöbette yalnız iki nöbetçi rolü vardır: Nöbetçi Dosya Sorumlusu ve Nöbetçi Teknik Uzman. Operasyon Müdürü ve Teknik Müdür nöbet tutmaz;
+ * 15 dakikada dönülmeyen çağrı Genel Müdür Yardımcısına, ona ulaşılamazsa CEO'ya çıkar (acil_ek.ts NOBET_ZINCIR). */
+export const NOBETCI_ROLLERI = ['Dosya Sorumlusu', 'Teknik Uzman'] as const;
+/** YG-279: BT katmanı D1 uygulama hataları içindir (Bilgi İşlem desteği); operasyon nöbetçisi sayılmaz ve nöbet saatleri kapsama zorunluluğu (YG-240) aranmaz. */
+export const NOBET_KATMANLARI: string[] = [...NOBETCI_ROLLERI, 'BT'];
+export type NobetKatmani = 'Dosya Sorumlusu' | 'Teknik Uzman' | 'BT';
 
 export async function nobetci(db: Db, katman: NobetKatmani, zaman = new Date(), brans: string | null = null): Promise<string | null> {
   // YG-241: branş verilirse o branşta nöbet tutan öne alınır; yoksa yürürlükteki nöbetçi.
-  return (await db.query(`SELECT v.kullanici_ref FROM nobet_vardiyasi v JOIN nobet_cizelgesi c ON c.kimlik = v.cizelge_ref WHERE c.durum = 'Yürürlükte' AND v.katman = $1 AND v.baslangic <= $2 AND v.bitis > $2 ORDER BY (v.brans = $3::text) IS TRUE DESC, v.baslangic DESC LIMIT 1`, [katman, zaman, brans])).rows[0]?.kullanici_ref ?? null;
+  return (await db.query(`SELECT v.kullanici_ref FROM nobet_vardiyasi v JOIN nobet_cizelgesi c ON c.kimlik = v.cizelge_ref WHERE c.durum = 'Yürürlükte' AND v.aktif AND v.katman = $1 AND v.baslangic <= $2 AND v.bitis > $2 ORDER BY (v.brans = $3::text) IS TRUE DESC, v.baslangic DESC LIMIT 1`, [katman, zaman, brans])).rows[0]?.kullanici_ref ?? null;
 }
 
 /** YG-251, YG-252: ilk iş günü 12:00 (Türkiye). */
@@ -129,8 +132,8 @@ export async function cagriGonder(c: PoolClient, dosya: string, simdi: Date): Pr
   const f = await sirakiSaglayici(c, dosya);
   const d = (await c.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [dosya])).rows[0];
   if (!f) {
-    // YG-271: Kaynak Bulunamadı; kırmızı uyarı nöbetçi Operasyon Müdürüne (NBT-1) ve Operasyon Müdürüne.
-    const al = [...await rolSahipleri(c, await rolId(c, 'Operasyon Müdürü'))]; const y = await nobetci(c, 'Operasyon Müdürü', simdi); if (y) al.push(y);
+    // YG-271: Kaynak Bulunamadı; kırmızı uyarı Operasyon Müdürüne ve nöbetçi Dosya Sorumlusuna (NBT-1, CEO 24.12.2026: Operasyon Müdürü nöbet tutmaz).
+    const al = [...await rolSahipleri(c, await rolId(c, 'Operasyon Müdürü'))]; const y = await nobetci(c, 'Dosya Sorumlusu', simdi); if (y && !al.includes(y)) al.push(y);
     await bildir(c, { olay: `kaynak-yok:${dosya}`, kullanicilar: al, baslik: `Kaynak Bulunamadı: ${d.dosya_no}`, ozet: 'Uygun acil sağlayıcı yanıt vermedi.', oncelik: 'Kritik', sms: true, acil: true }, simdi);
     // YG-271, YG-1667: sözleşmeli kaynak kalmadıysa ve can/çevre riski varsa, uygun çerçevesiz sağlayıcı için Teknik ve Operasyon Direktörü onayı istenir (dosya başına bir kez).
     if (Number(await parametre(c, 'sozlesme_kapisi')) === 1 && !(await c.query(`SELECT 1 FROM acil_cercevesiz_onay WHERE dosya_ref = $1`, [dosya])).rowCount
@@ -199,7 +202,7 @@ async function acilDosyaAc(c: PoolClient, talep: string, g: { konum: string; ola
   if (mesaiDisi && tu) await kartAc(c, { tur: 'Nöbetçi Uzman Teyidi', kategori: 'islem', baslik: `${d.dosya_no} · Nöbetçi Uzman Teyidi`, ozet: 'Onaylayınız veya değiştiriniz.', sonZaman: son12, sahipRol: await rolId(c, 'Teknik Müdür'), nesneTuru: 'Dosya', nesneKimligi: d.kimlik });
   if (mesaiDisi) await kartAc(c, { tur: 'Acil Dosya Devri', kategori: 'islem', baslik: `${d.dosya_no} · Olağan Dosya Sorumlusuna Devir`, ozet: 'İlk iş günü 12:00', sonZaman: son12, sahipRol: await rolId(c, 'Operasyon Müdürü'), nesneTuru: 'Dosya', nesneKimligi: d.kimlik });
   const canCevre = CAN_CEVRE.includes(g.olayTuru!);
-  const yon = (await nobetci(c, 'Operasyon Müdürü', simdi)); const tyon = mesaiDisi ? await nobetci(c, 'Teknik Müdür', simdi) : null; // NBT-1: olay yöneticisi operasyon nöbetçisi; teknik nöbetçi bilgilenir
+  const yon = (await nobetci(c, 'Dosya Sorumlusu', simdi)); const tyon = mesaiDisi ? tu : null; // NBT-1 (CEO 24.12.2026): mesai dışında olay yöneticisi Nöbetçi Dosya Sorumlusu; Nöbetçi Teknik Uzman bilgilenir
   await c.query(`INSERT INTO acil_mudahale (dosya_ref, olay_turu, can_cevre_riski, tehlike, talimat_veren_ref, olay_yoneticisi_ref, hatirlatma_112, sinir_durumu) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`, [d.kimlik, g.olayTuru, canCevre, g.olay, yapan, mesaiDisi ? yon : null, Boolean(g.hatirlatma112), canCevre ? 'Sınırsız' : 'Sınır Altında']);
   const al: string[] = []; for (const rl of ACIL_ALICILAR) al.push(...await rolSahipleri(c, await rolId(c, rl))); if (mesaiDisi && yon) al.push(yon); if (tyon && !al.includes(tyon)) al.push(tyon);
   const cagri = await cagriGonder(c, d.kimlik, simdi);
@@ -220,21 +223,17 @@ export function acilYollari(s: FastifyInstance, b: Baglam) {
   const islem = async <T>(f: (c: PoolClient) => Promise<T>) => { const c = await b.db.connect(); try { await c.query('BEGIN'); const r = await f(c); await c.query('COMMIT'); return r; } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); } };
 
   // YG-244: çizelgeyi Operasyon Müdürü hazırlar ve yayımlar (nobet.hazirla); en az 10 gün önce yayımlanır, ay başına tek yürürlükte.
-  // YG-241, NBT-1: adaylar katmanın rol sahipleridir; Operasyon Müdürü nöbeti Operasyon Müdürleri, Teknik Müdür nöbeti Teknik Müdürlerdir.
-  const KATMAN_ROL: Record<string, string[]> = { 'Dosya Sorumlusu': ['Dosya Sorumlusu'], 'Teknik Uzman': ['Teknik Uzman'], 'Operasyon Müdürü': ['Operasyon Müdürü'], 'Teknik Müdür': ['Teknik Müdür'], 'BT': ['Ticari İşler Direktörü', 'Bilgi İşlem Uzmanı'] }; // YG-279
+  // YG-241, NBT-1 (CEO 24.12.2026): adaylar katmanın rol sahipleridir; nöbetçi rolleri yalnız Dosya Sorumlusu ve Teknik Uzmandır.
+  const KATMAN_ROL: Record<string, string[]> = { 'Dosya Sorumlusu': ['Dosya Sorumlusu'], 'Teknik Uzman': ['Teknik Uzman'], 'BT': ['Ticari İşler Direktörü', 'Bilgi İşlem Uzmanı'] }; // YG-279
   const katmanAdaylari = async () => (await b.db.query(`SELECT u.kimlik, u.ad_soyad, array_agg(DISTINCT k.katman) katmanlar FROM kullanici_hesabi u JOIN rol_atamasi a ON a.kullanici_ref = u.kimlik AND a.atama_durumu = 'Aktif' AND ${onizlemeDegil('a.kullanici_ref')} JOIN rol r ON r.kimlik = a.rol_ref JOIN jsonb_each($1::jsonb) k(katman, roller) ON r.rol_adi IN (SELECT jsonb_array_elements_text(k.roller)) WHERE u.kullanici_grubu = 'LGM İç Rolü' GROUP BY u.kimlik, u.ad_soyad ORDER BY u.ad_soyad`, [JSON.stringify(KATMAN_ROL)])).rows as { kimlik: string; ad_soyad: string; katmanlar: string[] }[];
   s.get('/nobet/adaylar', { preHandler: izinGerekli(b, 'nobet.hazirla') }, async () => katmanAdaylari());
-  // YG-244, YG-1587: teknik taraf (branş nöbeti Teknik Uzman, teknik yönetici nöbeti Teknik Müdür) Teknik Müdürce (veya Teknik Müdürce) hazırlanır;
+  // YG-244, YG-1587: teknik taraf (branş nöbeti, Nöbetçi Teknik Uzman; NBT-1) Teknik Müdürce hazırlanır;
   // yayımdan (dönem başından 10 gün önce) en az 15 gün önce, yani dönem başından 25 gün önce Operasyon Müdürüne iletilir. Geç iletim kaydedilir ve işaretlenir.
-  const TEKNIK_YON = ['Teknik Müdür'];
   const teknikHazirlayan = async (k: string) => {
     const r = (await b.db.query(`SELECT x.rol_adi FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows.map((z) => z.rol_adi as string);
-    return r.includes('Teknik Müdür') || r.includes('Teknik Müdür');
+    return r.includes('Teknik Müdür');
   };
-  const teknikAdaylar = async () => {
-    const tek = new Set((await b.db.query(`SELECT a.kullanici_ref FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($1)`, [TEKNIK_YON])).rows.map((z) => z.kullanici_ref as string));
-    return (await katmanAdaylari()).map((x) => ({ ...x, katmanlar: x.katmanlar.filter((k) => k === 'Teknik Uzman' || (k === 'Teknik Müdür' && tek.has(x.kimlik))) })).filter((x) => x.katmanlar.length);
-  };
+  const teknikAdaylar = async () => (await katmanAdaylari()).map((x) => ({ ...x, katmanlar: x.katmanlar.filter((k) => k === 'Teknik Uzman') })).filter((x) => x.katmanlar.length);
   s.get('/nobet/teknik-adaylar', oturumlu, async (i, y) => (await teknikHazirlayan(i.oturum!.kullanici)) ? teknikAdaylar() : yok(y));
   s.post('/nobet/teknik-taraf', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { donem?: string; vardiyalar?: { katman?: string; kullanici?: string; baslangic?: string; bitis?: string; brans?: string }[] };
@@ -243,8 +242,8 @@ export function acilYollari(s: FastifyInstance, b: Baglam) {
     if (!g.vardiyalar?.length) return y.code(400).send({ hata: 'Vardiyayı girmenizi rica ederiz.' });
     const ad = new Map((await teknikAdaylar()).map((x) => [x.kimlik, x.katmanlar]));
     for (const v of g.vardiyalar) {
-      if (!['Teknik Uzman', 'Teknik Müdür'].includes(v.katman ?? '') || !v.kullanici || !v.baslangic || !v.bitis || new Date(v.bitis) <= new Date(v.baslangic)) return y.code(400).send({ hata: 'Vardiya katman, kişi ve zaman içermelidir.' });
-      if (!ad.get(v.kullanici)?.includes(v.katman!)) return y.code(400).send({ hata: v.katman === 'Teknik Müdür' ? 'Teknik yönetici nöbetine Teknik Müdür yazılır.' : 'Branş nöbetine Teknik Uzman yazılır.' });
+      if (v.katman !== 'Teknik Uzman' || !v.kullanici || !v.baslangic || !v.bitis || new Date(v.bitis) <= new Date(v.baslangic)) return y.code(400).send({ hata: 'Vardiya katman, kişi ve zaman içermelidir.' });
+      if (!ad.get(v.kullanici)?.includes(v.katman!)) return y.code(400).send({ hata: 'Branş nöbetine Teknik Uzman yazılır.' });
     }
     const son = new Date(new Date(`${g.donem}-01T00:00:00+03:00`).getTime() - 25 * 86_400_000); const gec = Date.now() > son.getTime();
     const vardiyalar = g.vardiyalar.map((v) => ({ katman: v.katman, kullanici: v.kullanici, baslangic: v.baslangic, bitis: v.bitis, brans: v.brans?.trim() || null }));
@@ -261,7 +260,8 @@ export function acilYollari(s: FastifyInstance, b: Baglam) {
     const izin = (await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2)`, [o.kullanici, ['Operasyon Müdürü', 'Teknik Müdür']])).rowCount;
     if (!izin || !/^\d{4}-\d{2}$/.test(donem)) return yok(y);
     const r = (await b.db.query(`SELECT t.kimlik, t.vardiyalar, t.gec, t.iletim_zamani, h.ad_soyad hazirlayan FROM nobet_teknik_taraf t JOIN kullanici_hesabi h ON h.kimlik = t.hazirlayan_ref WHERE t.donem = $1 ORDER BY t.iletim_zamani DESC LIMIT 1`, [donem])).rows[0];
-    return r ?? null;
+    // NBT-1 (CEO 24.12.2026): eski iletimlerdeki Teknik Müdür nöbeti vardiyaları çizelgeye aktarılmaz (kayıt silinmez).
+    return r ? { ...r, vardiyalar: (r.vardiyalar as { katman: string }[]).filter((v) => v.katman === 'Teknik Uzman') } : null;
   });
   // YG-1584: nöbet çizelgesi onay ekranı; vardiyalar ve kontroller (her gün her katmanda kapsama, aynı kişide çakışan vardiya, onaylı izindeki kişiye vardiya).
   s.get('/is/:id/nobet-cizelgesi', oturumlu, async (i, y) => {
@@ -272,7 +272,7 @@ export function acilYollari(s: FastifyInstance, b: Baglam) {
     const v = (await b.db.query(`SELECT v.katman, h.ad_soyad, v.kullanici_ref, v.baslangic, v.bitis FROM nobet_vardiyasi v JOIN kullanici_hesabi h ON h.kimlik = v.kullanici_ref WHERE v.cizelge_ref = $1 ORDER BY v.baslangic, v.katman`, [k.nesne_kimligi])).rows;
     const [yil, ay] = c.donem.split('-').map(Number); const gunSay = new Date(Date.UTC(yil, ay, 0)).getUTCDate();
     const bosluk: string[] = [];
-    for (let g = 1; g <= gunSay; g++) for (const kt of ['Dosya Sorumlusu', 'Teknik Uzman', 'Operasyon Müdürü', 'Teknik Müdür']) {
+    for (let g = 1; g <= gunSay; g++) for (const kt of NOBETCI_ROLLERI) {
       const t = new Date(`${c.donem}-${String(g).padStart(2, '0')}T12:00:00+03:00`).getTime();
       if (!v.some((x) => x.katman === kt && new Date(x.baslangic).getTime() <= t && new Date(x.bitis).getTime() > t)) bosluk.push(`${String(g).padStart(2, '0')}.${String(ay).padStart(2, '0')} ${kt}`);
     }
@@ -317,7 +317,7 @@ export function acilYollari(s: FastifyInstance, b: Baglam) {
   s.get('/nobet/simdi', oturumlu, async (i, y) => {
     if (i.oturum!.grup !== 'LGM İç Rolü') return y.code(403).send({ hata: 'Bu sayfa LGM personeline açıktır.' });
     const ad = async (k: string | null) => (k ? (await b.db.query(`SELECT ad_soyad FROM kullanici_hesabi WHERE kimlik = $1`, [k])).rows[0]?.ad_soyad : null);
-    return { mesaiIcinde: mesaiIcinde(new Date()), dosyaSorumlusu: await ad(await nobetci(b.db, 'Dosya Sorumlusu')), teknikUzman: await ad(await nobetci(b.db, 'Teknik Uzman')), operasyonYoneticisi: await ad(await nobetci(b.db, 'Operasyon Müdürü')), teknikYonetici: await ad(await nobetci(b.db, 'Teknik Müdür')), // NBT-1
+    return { mesaiIcinde: mesaiIcinde(new Date()), dosyaSorumlusu: await ad(await nobetci(b.db, 'Dosya Sorumlusu')), teknikUzman: await ad(await nobetci(b.db, 'Teknik Uzman')), // NBT-1 (CEO 24.12.2026): yalnız iki nöbetçi rolü
        branslar: (await b.db.query(`SELECT deger FROM deger_listesi WHERE liste_kodu = 'LST_ANA_BRANS' ORDER BY sira`)).rows.map((x) => x.deger as string) };
   });
   // YG-244: günlük nöbet takvimi; yürürlükteki çizelgenin vardiyaları İstanbul gününe göre (bir vardiya birden çok güne yayılabilir).
@@ -328,7 +328,7 @@ export function acilYollari(s: FastifyInstance, b: Baglam) {
     return (await b.db.query(`SELECT g::date::text gun, v.katman, v.brans, h.ad_soyad, to_char(v.baslangic AT TIME ZONE 'Europe/Istanbul', 'DD.MM HH24:MI') baslangic, to_char(v.bitis AT TIME ZONE 'Europe/Istanbul', 'DD.MM HH24:MI') bitis
       FROM nobet_cizelgesi c JOIN nobet_vardiyasi v ON v.cizelge_ref = c.kimlik JOIN kullanici_hesabi h ON h.kimlik = v.kullanici_ref
       CROSS JOIN LATERAL generate_series(greatest((v.baslangic AT TIME ZONE 'Europe/Istanbul')::date, ($1 || '-01')::date), least(((v.bitis - interval '1 second') AT TIME ZONE 'Europe/Istanbul')::date, (($1 || '-01')::date + interval '1 month' - interval '1 day')::date), interval '1 day') g
-      WHERE c.durum = 'Yürürlükte' AND c.donem = $1 ORDER BY g, CASE v.katman WHEN 'Dosya Sorumlusu' THEN 0 WHEN 'Teknik Uzman' THEN 1 ELSE 2 END, v.baslangic`, [donem])).rows;
+      WHERE c.durum = 'Yürürlükte' AND v.aktif AND c.donem = $1 ORDER BY g, CASE v.katman WHEN 'Dosya Sorumlusu' THEN 0 WHEN 'Teknik Uzman' THEN 1 ELSE 2 END, v.baslangic`, [donem])).rows;
   });
   // YG-246, YG-247: dijital devir; kontrol listesi tamamlanmadan olmaz; devralan onaylar.
   s.post('/nobet/devir', oturumlu, async (i, y) => {

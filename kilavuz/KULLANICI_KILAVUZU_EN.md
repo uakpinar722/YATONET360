@@ -659,7 +659,7 @@ On this page you see your planned location and appointments for the next 7 days 
 - **Approve**: The bill moves to "Approved" status and is used in quotation preparation.
 - **Make Assignment**: You go to the File Team section of the file that lists the roles to be assigned; there you make the assignment with the YATONET proposal and the people's capacity.
 - **Enter Difficulty Coefficient**: You go to the Difficulty Coefficient section of the file; the coefficient and your justification are recorded there.
-- **Add Shift**: The person and time range you select for trade and technical lead on-call duty are added as a row to the technical side of the on-call roster.
+- **Add Shift**: The person and time range you select for trade on-call duty (On-Call Technical Specialist) are added as a row to the technical side of the on-call roster.
 - **Submit for Approval**: The technical side of the on-call roster is sent to the Operations Manager; the Operations Manager adds these shifts to the roster and the roster takes effect once approved.
 
 ### First Use

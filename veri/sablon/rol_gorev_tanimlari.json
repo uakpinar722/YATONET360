@@ -6282,7 +6282,7 @@
 },
 {
 "t": "m",
-"m": "Yönetici nöbetinde (üçüncü kademe) Teknik Müdürle dönüşümlü görev alır; nöbet telefonuna en geç 15 dakikada döner, alt kademeden yükselen çağrıyı devralır; mesai dışında Acil İlk Tedbir anlık bildirimini alır (YATONET 360 yönetici nöbetçisini nöbet çizelgesinden belirler)."
+"m": "Nöbet tutmaz (NBT-1); mesai dışında Acil İlk Tedbir anlık bildirimini alır; can riski, {{p:acil_sinir_eur}} EUR sınırının aşılması veya sağlayıcı bulunamaması hâlinde nöbetçi Dosya Sorumlusunca hemen aranır ve olayı ilk iş saatinde devralır."
 },
 {
 "t": "m",
@@ -6342,7 +6342,7 @@
 },
 {
 "t": "m",
-"m": "Bir sonraki ayın nöbet çizelgesini 45 saat haftalık sınır ve art arda 1 haftadan fazla birinci katman nöbet yasağı kurallarına göre YATONET 360'ta hazırlar; teknik tarafı (branş nöbetleri ve yönetici nöbetinin teknik tarafı) Teknik Müdürden alıp birleştirir ve en az 10 gün önceden yayımlanabilecek biçimde Teknik ve Operasyon Direktörünün onayına sunar; gece çağrıda fiilen çalışan nöbetçinin bir sonraki çalışma günündeki çalışma düzenini düzenler; çizelge değişikliklerini onaylar."
+"m": "Bir sonraki ayın nöbet çizelgesini 45 saat haftalık sınır ve art arda 1 haftadan fazla birinci katman nöbet yasağı kurallarına göre YATONET 360'ta hazırlar; teknik tarafı (Nöbetçi Teknik Uzman branş nöbetleri) Teknik Müdürden alıp birleştirir ve en az 10 gün önceden yayımlanabilecek biçimde Teknik ve Operasyon Direktörünün onayına sunar; gece çağrıda fiilen çalışan nöbetçinin bir sonraki çalışma günündeki çalışma düzenini düzenler; çizelge değişikliklerini onaylar."
 },
 {
 "t": "m",
@@ -6426,11 +6426,11 @@
 },
 {
 "t": "m",
-"m": "Saha veya deniz acilinde (can, yangın, su alma, batma) olay yöneticisi olur; nöbetçi Dosya Sorumlusunun başlattığı Acil İlk Tedbiri yönetir, Teknik ve Operasyon Direktörü ve Genel Müdür Yardımcısını bilgilendirir; mesai dışında olay yöneticisi yönetici nöbetçisidir (Operasyon Müdürü veya Teknik Müdür): Teknik Müdür nöbetteyken can riski, {{p:acil_sinir_eur}} EUR sınırının aşılması veya sağlayıcı bulunamaması hâlinde Operasyon Müdürü hemen aranır ve olayı ilk iş saatinde devralır; gerekirse Olağanüstü Olay Dönemini önerir."
+"m": "Saha veya deniz acilinde (can, yangın, su alma, batma) olay yöneticisi olur; nöbetçi Dosya Sorumlusunun başlattığı Acil İlk Tedbiri yönetir, Teknik ve Operasyon Direktörü ve Genel Müdür Yardımcısını bilgilendirir; mesai dışında olay yöneticisi Nöbetçi Dosya Sorumlusudur: can riski, {{p:acil_sinir_eur}} EUR sınırının aşılması veya sağlayıcı bulunamaması hâlinde Operasyon Müdürü hemen aranır ve olayı ilk iş saatinde devralır; gerekirse Olağanüstü Olay Dönemini önerir."
 },
 {
 "t": "m",
-"m": "Yönetici nöbetinde yükselen acil çağrıda nöbetçi Dosya Sorumlusunun Acil İlk Tedbiri başlattığını doğrular; Dosya Sorumlusundan 15 dakika içinde yanıt alınamayan çağrıyı devralır; Acil İlk Tedbirin başlatılmasını ve Operasyon Müdürü, Teknik Müdür, Teknik ve Operasyon Direktörü, Genel Müdür Yardımcısı ve CEO'ya, mesai dışında ayrıca yönetici nöbetçisine anlık bildirimi sağlar."
+"m": "Mesai dışındaki acilde nöbetçi Dosya Sorumlusunun Acil İlk Tedbiri başlattığını ve anlık bildirimin Operasyon Müdürü, Teknik Müdür, Teknik ve Operasyon Direktörü, Genel Müdür Yardımcısı ve CEO'ya gittiğini ilk iş saatinde doğrular; nöbet çağrısına 15 dakikada dönülmezse çağrı Genel Müdür Yardımcısına, ona ulaşılamazsa CEO'ya yükselir (NBT-1)."
 },
 {
 "t": "m",
@@ -6498,11 +6498,11 @@
 },
 {
 "t": "m",
-"m": "Özel yetki verildiğinde ve mesai dışında olay yöneticisi olarak kurtarma sözleşmesine kodlu YATONET 360 koordinatör onayı"
+"m": "Özel yetki verildiğinde kurtarma sözleşmesine kodlu YATONET 360 koordinatör onayı"
 },
 {
 "t": "m",
-"m": "Operasyon olaylarında olay yöneticisi olarak kaynak yönlendirme; yönetici nöbetinde acil çağrıyı devralma"
+"m": "Operasyon olaylarında olay yöneticisi olarak kaynak yönlendirme"
 },
 {
 "t": "m",
@@ -6888,7 +6888,7 @@
 },
 {
 "t": "m",
-"m": "Acil İlk Tedbir (nöbetçi Dosya Sorumlusu olarak): can, çevre veya yat güvenliği için zararı sınırlayan asgari tedbiri başlatır; tedbiri ve tahmini tutarı Operasyon Müdürü, Teknik Müdür, Teknik ve Operasyon Direktörü, Genel Müdür Yardımcısı ve CEO'ya (mesai dışında ayrıca yönetici nöbetçisine) anında bildirir; Acil Görev Çağrısını (Acil Görev Çağrısı) başlatıp 30 dakikalık sırayı izler, tedbir sınıfını seçer; işlemi, nedeni, kullanılan kaynağı ve sonucu en kısa sürede dosyaya girip olağan onay sürecini başlatır; acilde firmayla telefon, WhatsApp veya yüz yüze kurulan teması firma, kanal, temas saati, görüşülen kişi, verilen talimat ve kabul saatiyle YATONET 360'a elle girer; elle kayıt Acil (AC) iş emrini açar, firmaya bağlantı ve kod gider, otomatik sıralı arama durur; acil ekip yönlendirildiğinde ve Acil İlk Tedbir tamamlandığında yat sahibine giden mesajları gönderir (tutar yazılmaz); tedbir tamamlandı mesajıyla açılan görevle ilk iş günü 12:00'ye kadar yat sahibini arar; kaptan yokken yata bulunduğu tesisin görevlisi refakatinde girildiyse ilk iş günü bilgilendirme aramasını yapar; {{p:acil_sinir_eur}} EUR sınırını aşan kısım için yat sahibi onayını (Acil İlk Tedbir Tutar Onayı) yalnız bireysel veya sigortasız dosyada ister; sigortalı dosyada tedbir kaydı kapanınca sistemin hazırladığı ilk bilgilendirme e-postasını (BLD-74; tutar yok) sigorta şirketine gönderir."
+"m": "Acil İlk Tedbir (nöbetçi Dosya Sorumlusu olarak): can, çevre veya yat güvenliği için zararı sınırlayan asgari tedbiri başlatır; tedbiri ve tahmini tutarı Operasyon Müdürü, Teknik Müdür, Teknik ve Operasyon Direktörü, Genel Müdür Yardımcısı ve CEO'ya (mesai dışında ayrıca nöbetçi Teknik Uzmana) anında bildirir; Acil Görev Çağrısını (Acil Görev Çağrısı) başlatıp 30 dakikalık sırayı izler, tedbir sınıfını seçer; işlemi, nedeni, kullanılan kaynağı ve sonucu en kısa sürede dosyaya girip olağan onay sürecini başlatır; acilde firmayla telefon, WhatsApp veya yüz yüze kurulan teması firma, kanal, temas saati, görüşülen kişi, verilen talimat ve kabul saatiyle YATONET 360'a elle girer; elle kayıt Acil (AC) iş emrini açar, firmaya bağlantı ve kod gider, otomatik sıralı arama durur; acil ekip yönlendirildiğinde ve Acil İlk Tedbir tamamlandığında yat sahibine giden mesajları gönderir (tutar yazılmaz); tedbir tamamlandı mesajıyla açılan görevle ilk iş günü 12:00'ye kadar yat sahibini arar; kaptan yokken yata bulunduğu tesisin görevlisi refakatinde girildiyse ilk iş günü bilgilendirme aramasını yapar; {{p:acil_sinir_eur}} EUR sınırını aşan kısım için yat sahibi onayını (Acil İlk Tedbir Tutar Onayı) yalnız bireysel veya sigortasız dosyada ister; sigortalı dosyada tedbir kaydı kapanınca sistemin hazırladığı ilk bilgilendirme e-postasını (BLD-74; tutar yok) sigorta şirketine gönderir."
 },
 {
 "t": "m",
@@ -6928,7 +6928,7 @@
 },
 {
 "t": "m",
-"m": "Nöbet (birinci kademe, haftalık dönüşüm): nöbet telefonuna en geç 15 dakikada döner; olayın temel riskini sınıflandırıp asgari bilgiyi toplar, gerekli Teknik Uzmanı çağırır, yetkisi dışındaki teknik kararı vermez; yanıt veremezse çağrı yönetici nöbetçisine (Operasyon Müdürü veya Teknik Müdür) yükselir; nöbet devrinde açık olayları YATONET 360 devir kaydıyla aktarır ve nöbet telefonunu ve ihbarın alındığı dizüstü bilgisayarı fiziken teslim eder; nöbeti merkez ofis personeli olarak tutar, sahaya gitmez; can tehlikesi olmayan batma, su alma veya sürüklenmede kaptana 112'yi aramasını hatırlatır, kaptan yoksa 112'yi arar ve saatini kaydeder; Acil İlk Tedbirde ve firma atanmadan marina ile doğrudan temas kurup kaydeder; nöbet hattındaki yat sahibi, yetkili ve temsilci görüşmelerinin ses kaydına alındığını gözetir, giden aramada açılışta “Görüşmemiz kayıt altına alınmaktadır.” der."
+"m": "Nöbet (birinci kademe, haftalık dönüşüm): nöbet telefonuna en geç 15 dakikada döner; olayın temel riskini sınıflandırıp asgari bilgiyi toplar, gerekli Teknik Uzmanı çağırır, yetkisi dışındaki teknik kararı vermez; yanıt veremezse çağrı 15 dakika sonra Genel Müdür Yardımcısına, ona ulaşılamazsa CEO'ya yükselir (NBT-1); nöbet devrinde açık olayları YATONET 360 devir kaydıyla aktarır ve nöbet telefonunu ve ihbarın alındığı dizüstü bilgisayarı fiziken teslim eder; nöbeti merkez ofis personeli olarak tutar, sahaya gitmez; can tehlikesi olmayan batma, su alma veya sürüklenmede kaptana 112'yi aramasını hatırlatır, kaptan yoksa 112'yi arar ve saatini kaydeder; Acil İlk Tedbirde ve firma atanmadan marina ile doğrudan temas kurup kaydeder; nöbet hattındaki yat sahibi, yetkili ve temsilci görüşmelerinin ses kaydına alındığını gözetir, giden aramada açılışta “Görüşmemiz kayıt altına alınmaktadır.” der."
 },
 {
 "t": "m",
@@ -7350,7 +7350,7 @@
 },
 {
 "t": "m",
-"m": "Yönetici nöbetinde (üçüncü kademe) Operasyon Müdürüyle dönüşümlü görev alır; nöbet telefonuna en geç 15 dakikada döner, alt kademeden yükselen çağrıyı devralır; mesai dışındaki olayda olay yöneticisi olur, can riski, {{p:acil_sinir_eur}} EUR sınırının aşılması veya sağlayıcı bulunamaması hâlinde Operasyon Müdürünü hemen arar, gerekirse Olağanüstü Olay Dönemi önerir; yat sahibi, yetkili ve temsilciyle görüşmeyi yalnız kurumsal kayıtlı hattan yapar; mesai dışında Acil İlk Tedbir anlık bildirimini alır (YATONET 360 yönetici nöbetçisini nöbet çizelgesinden belirler)."
+"m": "Nöbet tutmaz (NBT-1); mesai dışındaki acilde Acil İlk Tedbir anlık bildirimini alır; yat sahibi, yetkili ve temsilciyle görüşmeyi yalnız kurumsal kayıtlı hattan yapar."
 },
 {
 "t": "m",
@@ -7426,7 +7426,7 @@
 },
 {
 "t": "m",
-"m": "Bir sonraki ayın nöbet çizelgesinin teknik tarafını (branş nöbetleri ve yönetici nöbetinin teknik tarafı) 45 saat haftalık sınır ve art arda nöbet kuralına göre YATONET 360'ta hazırlayıp yayımdan en az 15 gün önce Operasyon Müdürüne iletir."
+"m": "Bir sonraki ayın nöbet çizelgesinin teknik tarafını (Nöbetçi Teknik Uzman branş nöbetleri) 45 saat haftalık sınır ve art arda nöbet kuralına göre YATONET 360'ta hazırlayıp yayımdan en az 15 gün önce Operasyon Müdürüne iletir."
 },
 {
 "t": "m",
@@ -7514,7 +7514,7 @@
 },
 {
 "t": "m",
-"m": "Yönetici nöbetinde ikinci kademe Teknik Uzmandan 15 dakika içinde yanıt alınamayan çağrıyı devralır, branşa uygun uzmanı devreye alır."
+"m": "Teknik hatta nöbetçi Teknik Uzmandan 15 dakika içinde yanıt alınamayan çağrı Genel Müdür Yardımcısına yükselir (NBT-1); mesai dışında acil dosyaya atanan nöbetçi Teknik Uzmanı ilk iş günü 12:00’ye kadar teyit eder veya değiştirir."
 },
 {
 "t": "m",
@@ -7583,10 +7583,6 @@
 {
 "t": "m",
 "m": "Dosyalarda Teknik Uzmandan revizyon, ek doğrulama ve eskalasyon isteme"
-},
-{
-"t": "m",
-"m": "Mesai dışında olay yöneticisi olarak kurtarma sözleşmesine kodlu YATONET 360 koordinatör onayı; yönetici nöbetinde acil teknik çağrıyı devralma"
 },
 {
 "t": "m",

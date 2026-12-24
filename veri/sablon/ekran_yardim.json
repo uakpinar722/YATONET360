@@ -936,7 +936,7 @@
    "A15-5|Onayla": "Cetvel “Onaylandı” durumuna geçer ve teklif hazırlığında kullanılır.",
    "A15-6|Atama Yap": "Atanacak rolleri yazan dosyanın Dosya Ekibi bölümüne geçersiniz; atamayı orada YATONET önerisi ve kişilerin kapasitesiyle yaparsınız.",
    "A15-7|Zorluk Katsayısını Gir": "Dosyanın Zorluk Katsayısı bölümüne geçersiniz; katsayı ve gerekçeniz orada kayda geçer.",
-   "A15-8|Vardiya Ekle": "Branş ve teknik yönetici nöbeti için seçtiğiniz kişi ve saat aralığı nöbet çizelgesinin teknik tarafına satır olarak eklenir.",
+   "A15-8|Vardiya Ekle": "Branş nöbeti (Nöbetçi Teknik Uzman) için seçtiğiniz kişi ve saat aralığı nöbet çizelgesinin teknik tarafına satır olarak eklenir.",
    "A15-8|Onaya Gönder": "Nöbet çizelgesinin teknik tarafı Operasyon Müdürüne iletilir; Operasyon Müdürü bu vardiyaları çizelgeye ekler ve çizelge onayla yürürlüğe girer."
   },
   "tur": [
