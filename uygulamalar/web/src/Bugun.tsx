@@ -1537,7 +1537,7 @@ function HaftaVeGecmis({ veri, gizle, takvim, ek }: { veri: BugunVeri; gizle?: S
   </>;
 }
 
-interface Bildirim { kimlik: string; zaman: string; baslik: string; ozet: string | null; okunma_zamani: string | null; dosya_no?: string | null; is_ref?: string | null; gorev_durumu?: string | null; tamamlandi?: boolean }
+interface Bildirim { kimlik: string; zaman: string; baslik: string; ozet: string | null; okunma_zamani: string | null; dosya_no?: string | null; is_ref?: string | null; gorev_durumu?: string | null; tamamlandi?: boolean; kart_turu?: string | null; kart_bende?: boolean; dosya_erisimi?: boolean }
 /** EKSD-2 (CEO 22.12.2026): bildirim açıklamasındaki bağlantı metin olarak yazılmaz; "Bağlantıyı Aç" düğmesiyle verilir (telefonda uzun adres ekrandan taşmaz). */
 const BAGLANTI = /https?:\/\/[^\s<>"]+[^\s<>".,;:!?)]/g;
 const ozetBaglanti = (m: string) => ({ metin: m.replace(BAGLANTI, '').replace(/[ \t]{2,}/g, ' ').replace(/\s+([.,;:])/g, '$1').replace(/:\./g, '.').trim(), bag: m.match(BAGLANTI)?.[0] ?? null });
@@ -1578,6 +1578,8 @@ function BugunKutusu() {
 /** CEO 11.12.2026: bildirim türü başlıktan; simge ve renk türe göre. */
 const bildirimTuru = (b: string) => (/^Süre Aşıldı|Gecik|Aşım|Aşıldı|Süresi Azaldı|Süresi Yaklaşıyor/u.test(b) ? 'sure' : /Onay/u.test(b) ? 'onay' : /Atandınız|Görev/u.test(b) ? 'gorev' : 'genel');
 const BILDIRIM_SIMGE: Record<string, string> = { sure: 'M12 8v5l3 2M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM9 2h6', onay: 'M5 12l4 4 10-10', gorev: 'M9 4h6v3H9zM7 5H5v16h14V5h-2M8 12h8M8 16h5', genel: 'M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 21h4' };
+/** KRT-2: fiyat teklifine bağlı bildirim (kart türü veya başlıktaki teklif numarası). */
+const teklifBildirimi = (b: Bildirim) => b.kart_turu === 'Fiyat Teklifi' || /Fiyat Teklifi|-(FT|TK)\d{2}\b/.test(b.baslik);
 export function Bildirimler({ yenile }: { yenile: () => void }) {
   const [l, setL] = useState<Bildirim[] | null>(null);
   const [hata, setHata] = useState(''); const [suz, setSuz] = useState<'tum' | 'yeni' | 'sure' | 'onay'>('tum'); const [sira, setSira] = useState<'yeni' | 'eski' | 'okunmamis' | 'tur'>('yeni');
@@ -1611,9 +1613,10 @@ export function Bildirimler({ yenile }: { yenile: () => void }) {
             <div className="bd-zaman">{sonYazi(b.zaman)}</div>
             {oz?.metin && <div className="bd-ozet"><ParcaliSatir metin={ilkHarf(oz.metin)} /></div>}{/* CEO 14.12.2026: çok cümleli açıklama satır satır */}
             <div className="bd-alt"><span className="bd-baglar">
-              {b.is_ref && !b.tamamlandi && <button type="button" className="btn2 kucuk btn-olumlu" onClick={() => kartaGit(b.is_ref!)}>{t === 'onay' ? 'Onaya Git' : 'İşe Git'}</button>}
+              {/* KRT-2 (CEO 24.12.2026): Onaya Git / İşe Git yalnız kart hâlâ kişide bekliyorsa; değilse yalnız Dosyayı Aç (fiyat teklifinde Teklif bölümüne), dosyayı görme yetkisi yoksa o da yok. */}
+              {b.is_ref && !b.tamamlandi && b.kart_bende && <button type="button" className="btn2 kucuk btn-olumlu" onClick={() => kartaGit(b.is_ref!)}>{t === 'onay' ? 'Onaya Git' : 'İşe Git'}</button>}
               {oz?.bag && !b.tamamlandi && <a className="btn2 kucuk birincil" href={oz.bag} target="_blank" rel="noopener noreferrer">Bağlantıyı Aç</a>}
-              {b.dosya_no && <button type="button" className="btn2 kucuk" onClick={() => window.dispatchEvent(new CustomEvent('dosya-git', { detail: b.dosya_no }))}>Dosyayı Aç · {b.dosya_no}</button>}</span>
+              {b.dosya_no && b.dosya_erisimi !== false && <button type="button" className="btn2 kucuk" onClick={() => (b.is_ref && !b.kart_bende && teklifBildirimi(b) ? konumaGit('dosya', 'Fiyat Teklifleri', b.dosya_no) : window.dispatchEvent(new CustomEvent('dosya-git', { detail: b.dosya_no })))}>Dosyayı Aç · {b.dosya_no}</button>}</span>
               <button type="button" className="bd-gizle" onClick={() => void istek(`/bildirim/${b.kimlik}/gizle`, {}).then(() => { yenile(); return istek<Bildirim[]>('/bildirimler'); }).then(setL).catch((e) => setHata(e.message))}>Gizle</button></div>
           </div>
         </div>); })}</div>{gezgin}

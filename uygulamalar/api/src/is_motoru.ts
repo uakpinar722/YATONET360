@@ -436,8 +436,19 @@ export function isYollari(s: FastifyInstance, b: Baglam) {
   // YG-1626: okunmamışlar önde.
   s.get('/bildirimler', oturumlu, async (i) => {
     // YG-514: kayıt bağlantısı (dosya numarası başlıktan, iş kartı is_ref'ten); YG-509: gizlenenler listelenmez.
-    const { rows } = await b.db.query(`SELECT n.kimlik, n.zaman, n.baslik, n.ozet, n.okunma_zamani, n.is_ref, coalesce(d.dosya_no, substring(n.baslik FROM 'LGM-[0-9]{4}-[0-9]{2}-[0-9]{4}')) dosya_no, c.durum gorev_durumu, ${BILDIRIM_TAMAMLANDI()} tamamlandi
+    // KRT-2 (CEO 24.12.2026): kart_bende = bağlı kart bekliyor ve kişinin Bugün sayfasında (sahibi, bekleyen makamı veya iade edilen hazırlayanı); "Onaya Git / İşe Git" yalnız bunda çıkar.
+    // dosya_erisimi: kişi bağlı dosyayı görebiliyor mu; görmüyorsa "Dosyayı Aç" gösterilmez.
+    const { rows } = await b.db.query(`WITH r AS (SELECT a.rol_ref FROM ${ETKIN_ROL_ATAMASI} a WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif')
+      SELECT n.kimlik, n.zaman, n.baslik, n.ozet, n.okunma_zamani, n.is_ref, coalesce(d.dosya_no, substring(n.baslik FROM 'LGM-[0-9]{4}-[0-9]{2}-[0-9]{4}')) dosya_no, c.durum gorev_durumu, c.tur kart_turu, ${BILDIRIM_TAMAMLANDI()} tamamlandi,
+        coalesce(c.durum = 'Bekliyor' AND (c.sahip_kullanici_ref = $1 OR c.sahip_rol_ref IN (SELECT rol_ref FROM r) OR c.ust_rol_ref IN (SELECT rol_ref FROM r) OR (c.kategori = 'onay' AND c.zincir[c.kademe + 1] IN (SELECT rol_ref FROM r)))
+          OR (c.durum = 'İade Edildi' AND c.hazirlayan_ref = $1), false) kart_bende
       FROM bildirim n LEFT JOIN dosya d ON d.kimlik = n.dosya_ref LEFT JOIN is_karti c ON c.kimlik = n.is_ref WHERE n.kullanici_ref = $1 AND n.gizlenme_zamani IS NULL ORDER BY (n.okunma_zamani IS NULL AND NOT ${BILDIRIM_TAMAMLANDI()}) DESC, n.zaman DESC LIMIT 200`, [i.oturum!.kullanici]);
+    const { dosyaErisimi } = await import('./dosya.js'); const erisim = new Map<string, boolean>();
+    for (const r of rows) {
+      if (!r.dosya_no) { r.dosya_erisimi = false; continue; }
+      if (!erisim.has(r.dosya_no)) { const k = (await b.db.query(`SELECT kimlik FROM dosya WHERE dosya_no = $1`, [r.dosya_no])).rows[0]?.kimlik as string | undefined; erisim.set(r.dosya_no, Boolean(k && (await dosyaErisimi(b.db, i.oturum!.kullanici, k)))); }
+      r.dosya_erisimi = erisim.get(r.dosya_no);
+    }
     return rows;
   });
   s.post('/bildirim/:id/gizle', oturumlu, async (i, y) => {

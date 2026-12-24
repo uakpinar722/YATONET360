@@ -869,13 +869,14 @@ function YenidenAc({ id, yap }: { id: string; yap: (f: () => Promise<any>, tamam
 
 export function AramaSonucu({ q, ac }: { q: string; ac: (id: string) => void }) {
   const [r, setR] = useState<{ kimlik: string; dosya_no: string; yat_adi: string; statu: string; oncelik: string; ana_kimlik: string | null; ana_no: string | null }[] | null>(null); const [hata, setHata] = useState('');
-  const [fl, setFl] = useState<{ kimlik: string; sicil_no: string; ticari_unvan: string; kayit_rolu: string; ag_statusu: string }[]>([]);
-  useEffect(() => { setR(null); void istek<{ dosyalar: NonNullable<typeof r>; firmalar?: typeof fl }>(`/ara?q=${encodeURIComponent(q)}`).then((x) => { setR(x.dosyalar); setFl(x.firmalar ?? []); const tam = x.dosyalar.filter((d) => d.dosya_no === q.trim()); if (tam.length === 1) ac(tam[0]!.kimlik); /* CEO 15.12.2026: tam dosya numarasıyla gelince dosya doğrudan açılır */ }).catch((e) => setHata(e.message)); }, [q]);
+  const [fl, setFl] = useState<{ kimlik: string; sicil_no: string; ticari_unvan: string; kayit_rolu: string; ag_statusu: string }[]>([]); const [yetkisiz, setYetkisiz] = useState(false);
+  useEffect(() => { setR(null); void istek<{ dosyalar: NonNullable<typeof r>; firmalar?: typeof fl; yetkisizKayit?: boolean }>(`/ara?q=${encodeURIComponent(q)}`).then((x) => { setR(x.dosyalar); setFl(x.firmalar ?? []); setYetkisiz(Boolean(x.yetkisizKayit)); const tam = x.dosyalar.filter((d) => d.dosya_no === q.trim()); if (tam.length === 1) ac(tam[0]!.kimlik); /* CEO 15.12.2026: tam dosya numarasıyla gelince dosya doğrudan açılır */ }).catch((e) => setHata(e.message)); }, [q]);
   return (
     <>
       <h1>Arama: {q}</h1>
       {hata && <div className="hata" role="alert">{hata}</div>}
-      {r && r.length === 0 && <Bos m="Sonuç bulunamadı." adim="Aramayı dosya numarası, yat adı veya kişi adıyla yeniden deneyiniz." />}
+      {/* KRT-2 (CEO 24.12.2026): dosya kayıtlı ama görme yetkisi yoksa "Sonuç bulunamadı" yerine yönlendirme */}
+      {r && r.length === 0 && (yetkisiz ? <Bos m="Bu dosya numarası kayıtlı, ancak dosyayı görme yetkiniz yok." adim="Dosyada görev almanız gerekiyorsa Operasyon Müdürüne başvurunuz." /> : <Bos m="Sonuç bulunamadı." adim="Aramayı dosya numarası, yat adı veya kişi adıyla yeniden deneyiniz." />)}
       {r && r.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Dosya No</th><th>Yat</th><th>Durum</th><th className="sut-dar" /></tr></thead><tbody>{r.map((d) => <tr key={d.kimlik}><td data-ad="Dosya No">{d.dosya_no}{d.ana_no ? ` → ${d.ana_no}` : ''}</td><td data-ad="Yat">{d.yat_adi}</td><td data-ad="Durum"><Oncelik o={d.oncelik} /> {d.statu}</td><td data-ad="İşlem" className="sut-dar sag-hiza"><button className="btn2 kucuk birincil" onClick={() => ac(d.ana_kimlik ?? d.kimlik)}>Aç</button></td></tr>)}</tbody></STablo></div>}
       {fl.length > 0 && <><Bolum b="Firmalar" /><div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Sicil No</th><th>Ticari Unvan</th><th>Kayıt Rolü</th><th className="sut-dar">Ağ Statüsü</th></tr></thead>
         <tbody>{fl.map((x) => <tr key={x.kimlik}><td data-ad="Sicil No" className="sut-dar"><b>{x.sicil_no}</b></td><td data-ad="Ticari Unvan">{x.ticari_unvan}</td><td data-ad="Kayıt Rolü">{x.kayit_rolu}</td><td data-ad="Ağ Statüsü" className="sut-dar"><em className={`rozet ${durumRenk(x.ag_statusu)}`}>{x.ag_statusu}</em></td></tr>)}</tbody></STablo></div></>}

@@ -138,7 +138,7 @@ async function bildirimRolu(db: Db, b: Bildirimi, kullanici: string): Promise<st
  * veya onay bağlantısı bildirimindeki onay talebi artık beklemiyorsa (onaylandı, reddedildi, süresi doldu) bildirim tamamlanmış sayılır. Bildirim kaydı değişmez;
  * liste ve sayaç bu kuralla hesaplanır. n: bildirim tablosunun takma adı.
  */
-export const BILDIRIM_TAMAMLANDI = (n = 'n') => `(EXISTS (SELECT 1 FROM is_karti ik WHERE ik.kimlik = ${n}.is_ref AND ik.durum IN ('Tamamlandı', 'İptal', 'Onaylandı', 'Reddedildi'))
+export const BILDIRIM_TAMAMLANDI = (n = 'n') => `(EXISTS (SELECT 1 FROM is_karti ik WHERE ik.kimlik = ${n}.is_ref AND ik.durum NOT IN ('Bekliyor', 'İade Edildi'))
   OR (${n}.olay_anahtari ~ '^onay-bag:[0-9a-f-]{36}$' AND EXISTS (SELECT 1 FROM onay_talebi ot WHERE ot.kimlik = substr(${n}.olay_anahtari, 10)::uuid AND (ot.durum <> 'Bekliyor' OR ot.son_gecerlilik <= now()))))`;
 
 /** YG-1143: bildirim tablosu yalnız bu modülden yazılır; okuma, gizleme ve saklama süresi sonunda silme buradandır. */
