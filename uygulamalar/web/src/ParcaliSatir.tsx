@@ -6,19 +6,8 @@ import { basHarfBuyuk } from './Yazim';
  */
 const ilk = (m: string) => m.replace(/^(\s*)(\p{L})/u, (_t, o: string, h: string) => o + h.toLocaleUpperCase('tr-TR'));
 const basHarf = (m: string) => basHarfBuyuk(m); // CEO 14.12.2026: bağlaçlar küçük
-/**
- * CEO 14.12.2026: birden çok cümleli açıklama tek paragraf değil, zebra satırlı liste olur. Aynı etiketle başlayan cümleler
- * (ör. art arda "Firma fiyatı geldi: …") tek satırda birleşir. Cümle sonu: nokta + boşluk + büyük harf ("Rev.1" bölünmez).
- */
-export function cumleler(m: string): { etiket: string | null; degerler: string[] }[] {
-  const l: { etiket: string | null; degerler: string[] }[] = [];
-  for (const c of m.split(/(?<=[.!?])\s+(?=[\p{Lu}0-9])/u).map((x) => x.trim().replace(/\.$/, '')).filter(Boolean)) {
-    const e = /^([^:]{2,40}):\s+(.+)$/su.exec(c); const et = e ? e[1]!.trim() : null; const d = e ? e[2]!.trim() : c;
-    const o = et ? l.find((x) => x.etiket === et) : undefined;
-    if (o) o.degerler.push(d); else l.push({ etiket: et, degerler: [d] });
-  }
-  return l;
-}
+import { cumleler } from './metinSatir';
+export { cumleler };
 const ETIKETLI = /^([^:·]{2,28}):\s+(.+)$/s;
 /** CEO 11.12.2026: etiketinde "tarih" geçen parça tarih şeridi; gerekçe / uyarı / hatırlatma parçası dikkat çeken ikaz şeridi olur. */
 const IKAZ = /^(gerekçe|uyarı|hatırlatma|dikkat)$/iu;

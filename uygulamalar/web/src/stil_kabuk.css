@@ -1999,3 +1999,24 @@ main input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=ran
 main input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):hover, main select:hover, main textarea:hover { border-color: #9DB6D6; }
 main input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):focus, main select:focus, main textarea:focus { background-color: #fff; border-color: #B07D42; box-shadow: 0 0 0 3px rgba(176, 125, 66, .14); outline: none; }
 main input:disabled, main select:disabled, main textarea:disabled { background-color: #EEF0F3; color: #8A93A0; }
+/* KRT-1 (CEO 24.12.2026): Bugün iş kartı ortak görünümü; dosya numarası, başlık ve durum rozetleri tek satırda; açıklama etiketli kısa satırlar; altta tek eylem düğmesi, Tamamlandı ve Ertele sağda sade bağlantı; kartlar arası dengeli boşluk. */
+.ozet.kart-sol { margin-top: 0; padding: 14px 18px 12px; display: grid; gap: 10px; }
+.ozet.kart-sol + .ozet.kart-sol, details.kart-grup > .ozet.kart-sol + .ozet.kart-sol { margin-top: 12px; }
+details.kart-grup > .ozet.kart-sol { margin-left: 4px; margin-right: 4px; }
+.kart-sol .kart-bas .ust2 { flex-wrap: wrap; align-items: center; row-gap: 6px; column-gap: 12px; }
+.kart-sol .kart-bas .ust2 > b { flex: 1 1 260px; min-width: 0; }
+.kart-sol .kart-bas .kart-durum { margin-left: auto; justify-content: flex-end; gap: 6px; }
+.kart-sol .kart-bas .dosya-ozet { margin-top: 8px; }
+dl.kart-aciklama { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0; margin: 0; border-top: 1px solid #EFE8DC; }
+dl.kart-aciklama .ka-satir { display: contents; }
+dl.kart-aciklama dt, dl.kart-aciklama dd { padding: 6px 0; border-bottom: 1px solid #EFE8DC; }
+dl.kart-aciklama dt { padding-right: 16px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--brz-metin); line-height: 1.7; }
+dl.kart-aciklama dd { margin: 0; font-size: 14px; line-height: 1.5; color: #3F3F3F; min-width: 0; overflow-wrap: anywhere; text-align: left; }
+dl.kart-aciklama .ka-duz dd { grid-column: 1 / -1; color: #5B6573; }
+dl.kart-aciklama .ka-ikaz dt, dl.kart-aciklama .ka-ikaz dd { color: #8A4B0F; }
+.dugmeler.kart-eylem { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 0; padding-top: 2px; }
+.kart-eylem > .btn2 { margin: 0; }
+.kart-eylem .kart-ikincil { margin-left: auto; display: inline-flex; gap: 16px; }
+.kart-eylem .kart-ikincil .lnk { padding: 4px 0; font-size: 14px; color: #5B6573; text-decoration-color: #C9BFAE; }
+.kart-eylem .kart-ikincil .lnk:hover { color: var(--lac); }
+@media (max-width: 560px) { dl.kart-aciklama { grid-template-columns: 1fr; } dl.kart-aciklama dt { padding-bottom: 0; border-bottom: 0; } .kart-eylem .kart-ikincil { margin-left: 0; } }

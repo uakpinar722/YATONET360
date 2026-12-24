@@ -5,6 +5,7 @@ import { useSayfa } from './Sayfalama';
 import { SonTarih } from './SonTarih';
 import { KontrolListesi } from './KontrolListesi';
 import { ParcaliSatir, yz } from './ParcaliSatir';
+import { kartAciklamaSatirlari } from './metinSatir';
 import { VardiyaTablosu } from './VardiyaTablosu';
 import { WhatsappSablonlari } from './IletisimKutusu';
 import { BelgeSec } from './Kalite';
@@ -89,16 +90,25 @@ const KartRolu = createContext<((k: Kart) => string | null) | null>(null);
 /** EKSD-32 (CEO 22.12.2026): aynı türden ve aynı başlıklı tekrar eden kartlar tek kartta sayıyla (ör. 4 Gece); en acil olanı gösterilir, kapanınca sıradaki çıkar. */
 const TekrarSayisi = createContext<ReadonlyMap<string, number>>(new Map());
 
+/** KRT-1 (CEO 24.12.2026): kart açıklaması etiketli kısa satırlar; sıfır ve boş bilgi gösterilmez (metinSatir.ts). */
+function KartAciklama({ metin }: { metin: string }) {
+  const l = kartAciklamaSatirlari(metin); if (!l.length) return null;
+  return <dl className="kart-aciklama">{l.map((x, n) => <div key={n} className={`ka-satir${x.etiket ? '' : ' ka-duz'}${x.etiket && /^(gerekçe|uyarı|hatırlatma|dikkat)$/iu.test(x.etiket) ? ' ka-ikaz' : ''}`}>
+    {x.etiket && <dt>{basHarfBuyuk(x.etiket)}</dt>}<dd>{x.deger.replace(/^(\p{L})/u, (h) => h.toLocaleUpperCase('tr-TR'))}</dd></div>)}</dl>;
+}
+
 function KartUst({ k, sayac = true }: { k: Kart; sayac?: boolean }) {
   const rolu = useContext(KartRolu)?.(k) ?? null; const tekrar = useContext(TekrarSayisi).get(k.kimlik) ?? 0;
-  // CEO 16.12.2026: geçen/kalan süre yalnız Son Tarih rozetinde (kutuda tek uyarı).
+  // CEO 16.12.2026: geçen/kalan süre yalnız Son Tarih rozetinde (kutuda tek uyarı). CEO 15.12.2026: durum, öncelik ve son tarih eşit aralıklı.
+  // KRT-1 (CEO 24.12.2026): dosya numarası bağlantısı, başlık ve durum rozetleri aynı satırda; rozetler satırın sağında.
+  const rozetler = (rolu || tekrar > 1 || k.ortak_statu || k.beklemede || k.gecikmis || k.yaklasan || k.oncelik !== 'Normal' || (sayac && k.son_zaman))
+    ? <span className="kart-durum">{tekrar > 1 && <Rozet s="kirmizi" c={`${tekrar} ${/Yedek/u.test(k.tur) ? 'Gece' : 'Kez'}`} />}{rolu && <Rozet s="lac kart-rol" c={rolu} />}{k.ortak_statu && <Rozet s="gri" c={k.ortak_statu} />}{k.beklemede && <Rozet s="sari" c="Beklemede" />}{k.gecikmis && <Rozet s="kirmizi" c="Gecikmiş" />}{k.yaklasan && !k.gecikmis && <Rozet s="sari" c="Süresi Yaklaşıyor" />}{/* BGN-1 */}{k.oncelik !== 'Normal' && <Rozet s={ONCELIK[k.oncelik] ?? 'gri'} c={k.oncelik} />}{sayac && k.son_zaman && <SonTarih zaman={k.son_zaman} not={k.sure_notu} gecikmis={k.gecikmis} />}</span>
+    : null;
   return (
     <><span id={`kart-${k.kimlik}`} className="kart-capa" aria-hidden="true" />
-      {(() => { const b = kartBaslik(k.baslik); const m = /^(LGM-\d{4}-\d{2}-\d{4})(?: · (.*))?$/.exec(b); const r = null; /* CEO 16.12.2026: kutuda tek "geçti" uyarısı; son tarih rozeti varken sağ üst sayaç gösterilmez */ // CEO 14.12.2026: dosya numarası tıklanınca özet açılır
-        return m ? <DosyaOzetAc no={m[1]!} ek={m[2] ?? null}>{r}</DosyaOzetAc> : <div className="ust2"><b>{b}</b>{r}</div>; })()}
-      {/* CEO 15.12.2026: durum, öncelik ve son tarih tek satırda, aralarında eşit boşluk (CEO 11.12.2026: son tarih uyarı gibi) */}
-      {(rolu || tekrar > 1 || k.ortak_statu || k.beklemede || k.gecikmis || k.yaklasan || k.oncelik !== 'Normal' || (sayac && k.son_zaman)) && <div className="kart-durum">{tekrar > 1 && <Rozet s="kirmizi" c={`${tekrar} ${/Yedek/u.test(k.tur) ? 'Gece' : 'Kez'}`} />}{rolu && <Rozet s="lac kart-rol" c={rolu} />}{k.ortak_statu && <Rozet s="gri" c={k.ortak_statu} />}{k.beklemede && <Rozet s="sari" c="Beklemede" />}{k.gecikmis && <Rozet s="kirmizi" c="Gecikmiş" />}{k.yaklasan && !k.gecikmis && <Rozet s="sari" c="Süresi Yaklaşıyor" />}{/* BGN-1 */}{k.oncelik !== 'Normal' && <Rozet s={ONCELIK[k.oncelik] ?? 'gri'} c={k.oncelik} />}{sayac && k.son_zaman && <SonTarih zaman={k.son_zaman} not={k.sure_notu} gecikmis={k.gecikmis} />}</div>}
-      {k.ozet && <ParcaliSatir metin={k.ozet} />}{/* CEO 11.12.2026: kısa parçalar rozet, uzun cümle altta */}
+      <div className="kart-bas">{(() => { const b = kartBaslik(k.baslik); const m = /^(LGM-\d{4}-\d{2}-\d{4})(?: · (.*))?$/.exec(b); // CEO 14.12.2026: dosya numarası tıklanınca özet açılır
+        return m ? <DosyaOzetAc no={m[1]!} ek={m[2] ?? null}>{rozetler}</DosyaOzetAc> : <div className="ust2"><b>{b}</b>{rozetler}</div>; })()}</div>
+      {k.ozet && <KartAciklama metin={k.ozet} />}
     </>
   );
 }
@@ -229,6 +239,9 @@ const BOLUM_HEDEFI: Record<string, string> = { 'Şikâyet Teknik Görüş Talebi
 /** Kart başlığındaki dosya numarası (LGM-YYYY-AA-NNNN); yoksa null. */
 const kartDosyaNo = (k: Kart) => /^LGM-\d{4}-\d{2}-\d{4}/.exec(k.baslik)?.[0] ?? null;
 
+/** KRT-1: kartın gerçek bir hedefi (sayfa, bölüm veya dosya) var mı; KartHedefDugmesi ile aynı kural. */
+const kartHedefiVar = (k: Kart) => { if (INCELEME.includes(k.tur)) return false; const h = KART_HEDEFI[k.tur]; const no = kartDosyaNo(k) ?? k.dosya_no ?? null;
+  return Boolean((k.nesne_turu === 'Talep' && k.nesne_kimligi && h?.[1] === 'Açılış Bekleyen İhbarlar') || (h && (h[0] !== 'dosya' || no)) || no || BOLUM_HEDEFI[k.tur]); };
 /** CEO 16.12.2026: kartın işleminin yapılacağı yere götüren düğme (kart türüne göre sayfa ve bölüm; dosyalı işte dosyanın ilgili bölümü). */
 function KartHedefDugmesi({ k }: { k: Kart }) {
   if (INCELEME.includes(k.tur)) return null;
@@ -249,8 +262,8 @@ function IslemKarti({ k, yenile }: { k: Kart; yenile: () => void }) {
       {hata && <div className="hata" role="alert">{hata}</div>}
       {k.tur === 'Sigorta Portalına Yükleme' && <SigortaPortalYukleme id={k.kimlik} yenile={yenile} />}
       {INCELEME.includes(k.tur) && <div className="not">İncelediğiniz kayda geçer; gönderen kişiye bilgi gider.</div>}{ISLEMLE_KAPANIR[k.tur] && <div className="not">{ISLEMLE_KAPANIR[k.tur]}</div>}
-      {/* CEO 15.12.2026: işlem gerektiren kartta işin yapılacağı yere götüren düğme; kayıt dosya ekranında açılır */}
-      <div className="dugmeler"><KartHedefDugmesi k={k} />{INCELEME.includes(k.tur) ? <button className="btn2 evet" title="İncelediğiniz kayda geçer; gönderen kişiye bilgi gider." onClick={() => void istek(`/is/${k.kimlik}/karar`, { karar: 'İncelendi' }).then(yenile).catch((e) => setHata(e.message))}>İncelendi Olarak Kaydet</button> : !ISLEMLE_KAPANIR[k.tur] && <button className="btn2 evet" onClick={() => void istek(`/is/${k.kimlik}/karar`, { karar: 'Tamamlandı' }).then(yenile).catch((e) => setHata(e.message))}>Tamamlandı</button>}<button className="btn2 ertele" onClick={() => setEr(er ? null : { yeniSon: '', gerekce: '' })}>Ertele</button></div>
+      {/* CEO 15.12.2026: işlem gerektiren kartta işin yapılacağı yere götüren düğme. KRT-1 (CEO 24.12.2026): kartın altında tek eylem düğmesi (kartın gerçek hedefi); Tamamlandı ve Ertele sade bağlantı olarak sağda kalır. */}
+      <div className="dugmeler kart-eylem">{INCELEME.includes(k.tur) ? <button className="btn2 evet" title="İncelediğiniz kayda geçer; gönderen kişiye bilgi gider." onClick={() => void istek(`/is/${k.kimlik}/karar`, { karar: 'İncelendi' }).then(yenile).catch((e) => setHata(e.message))}>İncelendi Olarak Kaydet</button> : kartHedefiVar(k) ? <KartHedefDugmesi k={k} /> : !ISLEMLE_KAPANIR[k.tur] && <button className="btn2 evet" onClick={() => void istek(`/is/${k.kimlik}/karar`, { karar: 'Tamamlandı' }).then(yenile).catch((e) => setHata(e.message))}>Tamamlandı</button>}<span className="kart-ikincil">{!INCELEME.includes(k.tur) && kartHedefiVar(k) && !ISLEMLE_KAPANIR[k.tur] && <button type="button" className="lnk" onClick={() => void istek(`/is/${k.kimlik}/karar`, { karar: 'Tamamlandı' }).then(yenile).catch((e) => setHata(e.message))}>Tamamlandı</button>}<button type="button" className="lnk" aria-expanded={Boolean(er)} onClick={() => setEr(er ? null : { yeniSon: '', gerekce: '' })}>Ertele</button></span></div>
       {er && <div className="tam"><label htmlFor={`er-s-${k.kimlik}`}>Yeni Son Tarih</label><input required id={`er-s-${k.kimlik}`} type="datetime-local" value={er.yeniSon} onChange={(e) => setEr({ ...er, yeniSon: e.target.value })} /><label htmlFor={`er-g-${k.kimlik}`}>Gerekçe</label><input required id={`er-g-${k.kimlik}`} value={er.gerekce} onChange={(e) => setEr({ ...er, gerekce: e.target.value })} /><button className="btn2 kucuk birincil" disabled={!er.yeniSon || !er.gerekce.trim()} onClick={() => void istek(`/is/${k.kimlik}/ertele`, { yeniSon: new Date(er.yeniSon).toISOString(), gerekce: er.gerekce }).then(yenile).catch((e) => setHata(e.message))}>Ertelemeyi Kaydet</button></div>}
     </div>
   );

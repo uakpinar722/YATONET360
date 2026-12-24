@@ -32,7 +32,10 @@ export async function anaVeriEtkiIsle(db: Pool, simdi = new Date()): Promise<num
   for (const { d, alanlar, adlar, z } of toplu.values()) {
     const s = (await db.query(`SELECT (SELECT count(*) FROM fiyat_teklifi WHERE dosya_ref = $1 AND statu <> 'Karar')::int teklif, (SELECT count(*) FROM is_emri WHERE dosya_ref = $1 AND statu NOT IN ('İptal', 'Kapalı', 'Yerine Geçti'))::int is_emri`, [d.kimlik])).rows[0];
     const ad = [...adlar].join(', ');
-    await kartAc(db, { tur: 'Ana Veri Değişikliği Etkisi', kategori: 'gorev', baslik: `${d.dosya_no} · ${ad} Kaydı Değişti`, ozet: `${z} itibarıyla ${ad.toLocaleLowerCase('tr')} kaydında değişen alanlar: ${[...alanlar].join(', ')}. Önceki değer kayıt izinde korunur; değişiklik geçmiş işlemlere uygulanmaz. Açık ${s.teklif} teklif ve ${s.is_emri} iş emrini değerlendirmenizi rica ederiz.`, sahipKullanici: d.dosya_sorumlusu_ref, nesneTuru: 'Dosya', nesneKimligi: d.kimlik });
+    // KRT-1 (CEO 24.12.2026): kart açıklaması etiketli kısa satırlardır; sıfır sayılar yazılmaz.
+    const acik = [s.teklif ? `${s.teklif} teklif` : '', s.is_emri ? `${s.is_emri} iş emri` : ''].filter(Boolean).join(', ');
+    const ozet = [`Değişen Alanlar: ${[...alanlar].join(', ')}`, `Değişiklik Zamanı: ${z}`, acik ? `Değerlendirilecek Açık Kayıt: ${acik}` : '', 'Not: Önceki değer kayıt izinde korunur; değişiklik geçmiş işlemlere uygulanmaz'].filter(Boolean).join('. ');
+    await kartAc(db, { tur: 'Ana Veri Değişikliği Etkisi', kategori: 'gorev', baslik: `${d.dosya_no} · ${ad} Kaydı Değişti`, ozet, sahipKullanici: d.dosya_sorumlusu_ref, nesneTuru: 'Dosya', nesneKimligi: d.kimlik });
     n++;
   }
   return n;
