@@ -57,7 +57,7 @@ export function GostergelerButce() {
           <Cubuklar veri={[{ et: 'Reddedilen', deger: v.teklifKaybi.reddedilen, renk: RENK.kirmizi }, { et: 'Süresi Dolan', deger: v.teklifKaybi.suresiDolan, renk: RENK.sari }, { et: 'Teknik Ret', deger: v.teknikRet.adet, renk: RENK.turuncu }, { et: 'Ticari Kayıp', deger: v.ticariKayip.adet, renk: RENK.brz }]} />
           <div className="gk-not">Teknik ret {eur(v.teknikRet.tutarEur)} (kısmi onay {v.teknikRet.kismiOnay}) · Ticari kayıp {eur(v.ticariKayip.tutarEur)}</div>
         </div>
-        <div className="gk-sag"><Halka oran={v.teklif.oran} hedef={v.teklif.hedef} uyari={60} et="Dönüşüm" boyut={170} /><div className="gk-aciklama"><i className="gk-cizgi" />Hedef çizgisi</div></div>
+        <div className="gk-sag"><Halka oran={v.teklif.oran} hedef={v.teklif.hedef} uyari={60} et="Dönüşüm" boyut={230} /><div className="gk-aciklama"><i className="gk-cizgi" />Hedef çizgisi</div></div>
       </div>
       <div className="grafik-kart tek"><div className="gk-baslik">Ücret Bandı Toplantısı</div><div className="gk-degerler"><div><span>Durum</span><b>{v.ucretBandi.durum}</b></div><div><span>Bant Sayısı</span><b>{v.ucretBandi.bantSayisi}</b></div><div><span>Son Gözden Geçirme</span><b>{v.ucretBandi.sonGozdenGecirme ? new Date(v.ucretBandi.sonGozdenGecirme).toLocaleDateString('tr-TR') : '—'}</b></div></div></div>
       <Bolum b="Bütçe" ad={`Bütçe · ${v.butce.yil}${v.butce.durum ? ` · ${v.butce.durum}` : ''}`} />
