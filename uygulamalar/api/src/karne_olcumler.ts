@@ -48,7 +48,7 @@ const zorunluEgitim: Sorgu = { kapsam: 'Dönem sonu yerine güncel durum ölçü
 /** Karne Gösterge Kataloğu: kayıtlardan hesaplanabilen göstergeler. Listede olmayan "Ölçüm Yok" kalır. */
 export const EK_SORGU: Record<string, Record<string, Sorgu>> = {
   CEO: { 'İlk seferde kabul oranı (şirket)': ilkKabul(GENEL, false), 'Şirket teklif dönüşüm oranı': donusum, 'Sigorta tahsilat süresi uyumu': tahsilat(`${GENEL} AND d.musteri_turu = 'Sigorta Şirketi'`) },
-  'Operasyon Müdürü': { 'Müdürlük hizmet süresi uyumu': sure(GENEL, false), 'Teklif dönüşümü': donusum, 'Kayıt bütünlüğü (müdürlük)': kayit(GENEL), 'Gözetim dosyalarında süre uyumu': sure(OY, true), 'Gözetim dosyalarında kayıt bütünlüğü': kayit(OY), 'Yönetici nöbeti yanıt süresi': { sql: `SELECT count(*) payda, count(*) FILTER (WHERE n.donus_zamani <= n.son_zaman) pay FROM nobet_cagrisi n WHERE (n.donen_ref = $1 OR n.sorumlu_ref = $1) AND ${ay('n.olusturma_zamani')}` } },
+  'Operasyon Müdürü': { 'Müdürlük hizmet süresi uyumu': sure(GENEL, false), 'Teklif dönüşümü': donusum, 'Kayıt bütünlüğü (müdürlük)': kayit(GENEL), 'Gözetim dosyalarında süre uyumu': sure(OY, true), 'Gözetim dosyalarında kayıt bütünlüğü': kayit(OY) },
   'Teknik ve Operasyon Direktörü': { 'Garanti ve yeniden işlem oranı': garanti(GENEL) },
   'Teknik Müdür': { 'Müdürlük ilk seferde kabul oranı': ilkKabul(GENEL, true), 'Garanti ve yeniden işlem oranı': garanti(GENEL), 'Zorluk katsayısı disiplini': { sql: `SELECT count(DISTINCT f.dosya_ref) payda, count(DISTINCT f.dosya_ref) FILTER (WHERE EXISTS (SELECT 1 FROM dosya_zorluk_kaydi z WHERE z.dosya_ref = f.dosya_ref)) pay FROM fiyat_teklifi f WHERE ${GENEL} AND f.karar IN ${ONAY} AND ${ay('f.karar_zamani')}` }, 'Gözetim dosyalarında teknik rapor süresi': raporSuresi(TY), 'Gözetim dosyalarında ilk seferde kabul': ilkKabul(TY, true), 'Kritik kontrol tamlığı': kritik(TY), 'Müdürlük teknik rapor süresi': raporSuresi(GENEL), 'Müdürlük teknik rapor ilk seferde kabul': raporIlkKabul(GENEL) },
   'Teknik Uzman': { 'Garanti ve yeniden işlem oranı': garanti(TU) },
@@ -67,7 +67,6 @@ export const EK_SORGU: Record<string, Record<string, Sorgu>> = {
 };
 
 // YG-960, YG-961 (CEO 01.12.2026 devam): katalogdaki aynı tanımlı göstergeler başka rollere de mevcut ölçümle bağlanır; yeni ölçümler yalnız kaydı bulunan göstergelerde.
-const nobetYanit: Sorgu = { sql: `SELECT count(*) payda, count(*) FILTER (WHERE n.donus_zamani <= n.son_zaman) pay FROM nobet_cagrisi n WHERE (n.donen_ref = $1 OR n.sorumlu_ref = $1) AND ${ay('n.olusturma_zamani')}` };
 const secimGerekcesi = (k: string): Sorgu => ({ sql: `SELECT count(*) payda, count(*) FILTER (WHERE s.tedarikci_teklif_ref IS NOT NULL OR length(trim(coalesce(s.secim_gerekcesi, ''))) > 0) pay FROM tedarik_siparisi s WHERE ${k} AND ${ay('s.olusturma_zamani')}` });
 const kvkkYanit: Sorgu = { sql: `SELECT count(*) payda, count(*) FILTER (WHERE b.yanit_tarihi <= b.son_yanit_tarihi) pay FROM ilgili_kisi_basvurusu b WHERE ${GENEL} AND b.yanit_tarihi IS NOT NULL AND to_char(b.yanit_tarihi, 'YYYY-MM') = $2` };
 const ihlalBildirim: Sorgu = { kapsam: 'Kurula bildirim kararı verilen ihlaller sayılıyor; süre öğrenme anından başlıyor.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE v.kurul_bildirim_zamani IS NOT NULL AND v.kurul_bildirim_zamani <= v.ogrenme_zamani + interval '72 hours') pay FROM veri_ihlali v WHERE ${GENEL} AND v.bildirim_karari = 'Bildirilecek' AND ${ay('v.ogrenme_zamani')} AND (v.kurul_bildirim_zamani IS NOT NULL OR v.ogrenme_zamani + interval '72 hours' < now())` };
@@ -82,8 +81,8 @@ const uygunsuzlukSure: Sorgu = { kapsam: 'Minör ve Majör uygunsuzlukta kaydın
 const EK_SORGU_2: Record<string, Record<string, Sorgu>> = {
   'Ticari İşler Direktörü': { 'Teklif dönüşüm oranı': donusum, 'Sigorta tahsilat süresi uyumu': tahsilat(`${GENEL} AND d.musteri_turu = 'Sigorta Şirketi'`) },
   'Hukuk, Risk ve Uyum Direktörü': { 'İlk seferde kabul oranı': ilkKabul(GENEL, false), 'KVKK başvuru yanıt süresi': kvkkYanit, 'Veri ihlali bildirim süresi': ihlalBildirim, 'Hukuki görüş süresi': hukukiGorus, 'Sözleşme yenileme hazırlığı': sozlesmeYenileme },
-  'Operasyon Müdürü': { 'Müdürlük hizmet süresi uyumu': sure(GENEL, false), 'Yönetici nöbeti yanıt süresi': nobetYanit, 'Kapanış paketi tamlığı': kayit(GENEL) },
-  'Teknik Müdür': { 'Kritik kontrol tamlığı': kritik(GENEL), 'Yönetici nöbeti yanıt süresi': nobetYanit },
+  'Operasyon Müdürü': { 'Müdürlük hizmet süresi uyumu': sure(GENEL, false), 'Kapanış paketi tamlığı': kayit(GENEL) }, // NBT-K2 (CEO 24.12.2026): Yönetici nöbeti yanıt süresi Müdür karnelerinden kalktı
+  'Teknik Müdür': { 'Kritik kontrol tamlığı': kritik(GENEL) },
   'Teknik ve Operasyon Direktörü': { 'Direktörlük hizmet süresi uyumu': sure(GENEL, true), 'Direktörlük ilk seferde kabul oranı': ilkKabul(GENEL, true) },
   'Teknik Uzman': { 'Keşif raporu süresi': raporSuresi(TU), 'Teknik rapor ilk seferde kabul': raporIlkKabul(TU) },
   'Tedarik Uzmanı': { 'Seçim gerekçesi tamlığı': secimGerekcesi(GENEL) },

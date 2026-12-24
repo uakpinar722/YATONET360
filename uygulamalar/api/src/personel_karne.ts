@@ -101,12 +101,12 @@ export function olcekPuani(deger: number, hedef: string, olcek: number): number 
 export const nihaiPuan = (sistem: number | null, yonetici: number | null) => (sistem === null ? null : yonetici === null ? sistem : yuvarla(sistem * 0.8 + yonetici * 0.2));
 
 export async function karneRolu(db: Db, kullanici: string): Promise<{ ad: string; kimlik: string } | null> {
-  const r = (await db.query(`SELECT x.rol_adi ad, x.kimlik FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND EXISTS (SELECT 1 FROM karne_gosterge g WHERE g.rol_adi = x.rol_adi) LIMIT 1`, [kullanici])).rows[0];
+  const r = (await db.query(`SELECT x.rol_adi ad, x.kimlik FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND EXISTS (SELECT 1 FROM karne_gosterge g WHERE g.rol_adi = x.rol_adi AND g.aktif) LIMIT 1`, [kullanici])).rows[0];
   return r ?? null;
 }
 /** YG-961: puan yalnız kayıtlardan hesaplanır; elle puan girişi yoktur. */
 export async function karneHesapla(db: Db, kullanici: string, rol: { ad: string; kimlik: string }, donem: string): Promise<{ satirlar: Satir[]; sistem: number | null }> {
-  const gs = (await db.query(`SELECT kimlik, gosterge, hesap, hedef, agirlik FROM karne_gosterge WHERE rol_adi = $1 ORDER BY sira`, [rol.ad])).rows as Gosterge[];
+  const gs = (await db.query(`SELECT kimlik, gosterge, hesap, hedef, agirlik FROM karne_gosterge WHERE rol_adi = $1 AND aktif ORDER BY sira`, [rol.ad])).rows as Gosterge[];
   const satirlar: Satir[] = [];
   for (const g of gs) {
     const o = await olc(db, g, kullanici, rol.kimlik, rol.ad, donem); const deger = o ? yuvarla((o.pay / o.payda) * (o.olcek || o.mutlak ? 1 : 100)) : null;
@@ -176,7 +176,7 @@ export function personelKarneYollari(s: FastifyInstance, b: Baglam) {
   s.get('/personel-karne/olcum-kapsami', oturumlu, async (i, y) => {
     const o = i.oturum!; if (o.grup !== 'LGM İç Rolü') return yok(y);
     if (!(await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [o.kullanici, ['İnsan Kaynakları Uzmanı', 'Genel Müdür Yardımcısı', 'CEO', 'Hukuk, Risk ve Uyum Direktörü']])).rowCount) return yok(y);
-    const g = (await b.db.query(`SELECT rol_adi, gosterge, hesap, hedef FROM karne_gosterge ORDER BY rol_adi, sira`)).rows as { rol_adi: string; gosterge: string; hesap: string; hedef: string }[];
+    const g = (await b.db.query(`SELECT rol_adi, gosterge, hesap, hedef FROM karne_gosterge WHERE aktif ORDER BY rol_adi, sira`)).rows as { rol_adi: string; gosterge: string; hesap: string; hedef: string }[];
     const olculemeyen = g.filter((x) => !olculebilir(x.rol_adi, x.gosterge));
     return { toplam: g.length, olculen: g.length - olculemeyen.length, olculemeyen };
   });
@@ -200,7 +200,7 @@ export function personelKarneYollari(s: FastifyInstance, b: Baglam) {
 
   s.get('/personel-karne/bagli', oturumlu, async (i, y) => {
     const o = i.oturum!; if (o.grup !== 'LGM İç Rolü') return yok(y);
-    const l = (await b.db.query(`SELECT DISTINCT h.kimlik, h.ad_soyad FROM kullanici_hesabi h JOIN rol_atamasi a ON a.kullanici_ref = h.kimlik JOIN rol x ON x.kimlik = a.rol_ref JOIN karne_gosterge g ON g.rol_adi = x.rol_adi WHERE a.atama_durumu = 'Aktif' AND h.hesap_durumu = 'Aktif' AND h.kimlik <> $1 ORDER BY h.ad_soyad LIMIT 500`, [o.kullanici])).rows;
+    const l = (await b.db.query(`SELECT DISTINCT h.kimlik, h.ad_soyad FROM kullanici_hesabi h JOIN rol_atamasi a ON a.kullanici_ref = h.kimlik JOIN rol x ON x.kimlik = a.rol_ref JOIN karne_gosterge g ON g.rol_adi = x.rol_adi AND g.aktif WHERE a.atama_durumu = 'Aktif' AND h.hesap_durumu = 'Aktif' AND h.kimlik <> $1 ORDER BY h.ad_soyad LIMIT 500`, [o.kullanici])).rows;
     const r = []; for (const x of l) if (await zincirdeMi(b.db, o.kullanici, x.kimlik)) r.push(x);
     return r;
   });
@@ -223,7 +223,7 @@ export function personelKarneYollari(s: FastifyInstance, b: Baglam) {
     try {
       await c.query('BEGIN');
       if (!(await c.query(`INSERT INTO karne_donem_kapanis (donem, kapatan_ref) VALUES ($1,$2) ON CONFLICT DO NOTHING RETURNING donem`, [g.donem, o.kullanici])).rowCount) { await c.query('ROLLBACK'); return y.code(409).send({ hata: 'Bu dönem kapanmıştır.' }); }
-      const kisiler = (await c.query(`SELECT DISTINCT h.kimlik FROM kullanici_hesabi h JOIN rol_atamasi a ON a.kullanici_ref = h.kimlik JOIN rol x ON x.kimlik = a.rol_ref JOIN karne_gosterge k ON k.rol_adi = x.rol_adi WHERE a.atama_durumu = 'Aktif' AND h.hesap_durumu = 'Aktif'`)).rows;
+      const kisiler = (await c.query(`SELECT DISTINCT h.kimlik FROM kullanici_hesabi h JOIN rol_atamasi a ON a.kullanici_ref = h.kimlik JOIN rol x ON x.kimlik = a.rol_ref JOIN karne_gosterge k ON k.rol_adi = x.rol_adi AND k.aktif WHERE a.atama_durumu = 'Aktif' AND h.hesap_durumu = 'Aktif'`)).rows;
       for (const p of kisiler) {
         const rol = (await karneRolu(c, p.kimlik))!; const h = await karneHesapla(c, p.kimlik, rol, g.donem!);
         const v = (await c.query(`SELECT yonetici_puani FROM personel_karne_donem WHERE personel_ref = $1 AND donem = $2`, [p.kimlik, g.donem])).rows[0];
@@ -301,7 +301,7 @@ export function personelKarneYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const g = (i.body ?? {}) as { rol?: string; degerler?: { kimlik: string; agirlik: number }[]; gerekce?: string };
     const r = (await b.db.query(`SELECT kimlik, rol_adi ad FROM rol WHERE rol_adi = $1`, [g.rol ?? ''])).rows[0]; if (!r) return yok(y);
     const m = await karneMakami(b.db, r).catch(() => null); if (!m || !(await rolSahibiMi(b.db, m, o.kullanici))) return yok(y);
-    const mevcut = new Set((await b.db.query(`SELECT kimlik FROM karne_gosterge WHERE rol_adi = $1`, [r.ad])).rows.map((x) => x.kimlik as string)); const d = g.degerler ?? [];
+    const mevcut = new Set((await b.db.query(`SELECT kimlik FROM karne_gosterge WHERE rol_adi = $1 AND aktif`, [r.ad])).rows.map((x) => x.kimlik as string)); const d = g.degerler ?? [];
     if (!g.gerekce?.trim() || d.length !== mevcut.size || new Set(d.map((x) => x.kimlik)).size !== mevcut.size || d.some((x) => !mevcut.has(x.kimlik) || !(Number(x.agirlik) >= 0)) || Math.abs(d.reduce((t, x) => t + Number(x.agirlik), 0) - 100) > 0.001) return y.code(400).send({ hata: 'Tüm göstergeler, toplamı 100 olan ağırlıklar ve gerekçe zorunludur.' });
     const c = await b.db.connect();
     try {
