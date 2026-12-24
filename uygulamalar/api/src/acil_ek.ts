@@ -7,7 +7,7 @@ import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
 import { OLAY_IZLEYEN } from './guvenlik.js';
 import { dilKod, rolId, yatTarafinaYaz } from './ihbar.js';
-import { kartAc, kartKapat, kartlariKapat } from './is_motoru.js';
+import { kartAc, kartGuncelle, kartKapat, kartlariKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { coz, totpDogrula } from './kripto.js';
@@ -87,7 +87,7 @@ export async function kurtarmaKoordinatorYukselt(db: Pool, simdi = new Date()): 
       WHERE k.koordinator_onay_zamani IS NULL AND k.koordinator_makam = $1 AND k.koordinator_son_zaman <= $2::timestamptz`, [TOD, simdi])).rows) {
     const u = await db.query(`UPDATE kurtarma_operasyonu SET koordinator_makam = $2 WHERE kimlik = $1 AND koordinator_makam = $3 AND koordinator_onay_zamani IS NULL`, [k.kimlik, GMY, TOD]);
     if (!u.rowCount) continue;
-    await db.query(`UPDATE is_karti SET sahip_rol_ref = $3, oncelik = 'Kritik' WHERE tur = $1 AND nesne_kimligi = $2 AND kapanma_zamani IS NULL`, ['Kurtarma Koordinatör Onayı', k.kimlik, gmy]);
+    await kartGuncelle(db, { tur: 'Kurtarma Koordinatör Onayı', nesne: k.kimlik, acik: true }, { sahipRol: gmy, oncelik: 'Kritik' });
     await bildir(db, { olay: `kurtarma-koordinator-gmy:${k.kimlik}`, kullanicilar: await rolSahipleri(db, gmy), baslik: `${k.dosya_no} · Kurtarma Koordinatör Onayı Size Çıktı`, ozet: `Teknik ve Operasyon Direktörüne 15 dakikada ulaşılamadı; ${k.hizmet_turu} için koordinatör onayını vermeniz rica olunur.`, oncelik: 'Kritik', sms: true, acil: true }, simdi);
     await izYaz(db, { aktor: null, eylem: 'Kurtarma Koordinatör Onayı GMY’ye Çıktı', nesneTuru: 'Kurtarma', nesneKimligi: k.kimlik, eski: { makam: TOD }, yeni: { makam: GMY }, gerekce: 'NBT-K1: mesai dışında Direktöre 15 dakikada ulaşılamadı', sonuc: 'Başarılı' });
     n++;
