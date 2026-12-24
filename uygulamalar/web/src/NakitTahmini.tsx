@@ -24,6 +24,8 @@ function YaOlursa() {
       <AD et="Kapasitesi Aşılan Firma">{r.kapasite.asanFirma.length ? r.kapasite.asanFirma.map((x) => `${x.firma} %${x.senaryoDoluluk}`).join(', ') : 'Yok'}</AD></>}</>;
 }
 
+/** NKT-K1 (CEO 24.12.2026): hafta sütunu Pazartesi–Pazar aralığıyla yazılır (ör. 21–27.12.2026). */
+const haftaAralik = (b: string) => { const s = new Date(`${b}T12:00:00`); const e = new Date(s.getTime() + 6 * 86_400_000); const g = (d: Date) => String(d.getDate()).padStart(2, '0'); const a = (d: Date) => String(d.getMonth() + 1).padStart(2, '0'); return s.getMonth() === e.getMonth() ? `${g(s)}–${g(e)}.${a(e)}.${e.getFullYear()}` : s.getFullYear() === e.getFullYear() ? `${g(s)}.${a(s)}–${g(e)}.${a(e)}.${e.getFullYear()}` : `${g(s)}.${a(s)}.${s.getFullYear()}–${g(e)}.${a(e)}.${e.getFullYear()}`; };
 export function NakitTahmini() {
   const [v, setV] = useState<V | null>(null); const [f, setF] = useState({ kalem: '', tutar: '', tekrar: 'Aylık', ayinGunu: '1', tarih: '' }); const [m, setM] = useState('');
   const yk = () => istek<V>('/nakit-tahmini').then(setV).catch(() => setV(null));
@@ -33,7 +35,7 @@ export function NakitTahmini() {
     {/* CEO 14.12.2026: haftalık nakit tablosu; tutarlar sağa hizalı, eksi değer kırmızı */}
     
     <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Hafta</th><th className="tutar">Giriş</th><th className="tutar">Firma</th><th className="tutar">Tedarikçi</th><th className="tutar">Genel Gider</th><th className="tutar">Net</th><th className="tutar">Kümülatif</th></tr></thead>
-      <tbody>{v.haftalar.map((h) => <tr key={h.baslangic}><td data-ad="Hafta" className="sut-dar"><b>{h.baslangic.split('-').reverse().join('.')}</b></td>
+      <tbody>{v.haftalar.map((h) => <tr key={h.baslangic}><td data-ad="Hafta" className="sut-dar"><b>{haftaAralik(h.baslangic)}</b></td>
         <td data-ad="Giriş" className="tutar">{t(h.giris)}</td><td data-ad="Firma" className="tutar">{t(h.firma)}</td><td data-ad="Tedarikçi" className="tutar">{t(h.tedarik)}</td><td data-ad="Genel Gider" className="tutar">{t(h.gider)}</td>
         <td data-ad="Net" className={`tutar${h.net < 0 ? ' eksi' : ''}`}>{t(h.net)}</td><td data-ad="Kümülatif" className="tutar"><em className={`rozet ${h.kumulatif < 0 ? 'kirmizi' : 'yesil'}`}>{t(h.kumulatif)}</em></td></tr>)}</tbody></STablo></div>
     <Bolum b="Genel Gider Planı" />
