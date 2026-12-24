@@ -1869,3 +1869,5 @@ table td { text-align: left; }
 .btd-gerekce { display: block; margin-top: 2px; font-size: 12.5px; color: #5B6573; }
 .btd-onay { margin-top: 14px; }
 @media (max-width: 720px) { .btd-adimlar { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* YP-H3 (CEO 24.12.2026): Yönetim Panosu kartlarında başlıklar da ortalı. */
+.yp-kartlar > .kpi > .kpi-et { justify-content: center; align-items: center; text-align: center; }
