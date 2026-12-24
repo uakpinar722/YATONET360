@@ -94,7 +94,7 @@ export function SayfaAciklama({ sayfa }: { sayfa: string }) {
 
 /** YG-1653 (2): ilk girişte 5 adımlık tur; "Atla" serbest; Yardım sayfasından yeniden başlatılır. */
 const TUR = [
-  { b: 'Sıradaki Adımınız', m: 'Bugün sayfasının en üstündeki kart sizden beklenen en acil işi tek cümleyle yazar; düğmeye basınca o işe gidersiniz. Altında Acil, Onay, İşlem, Süre ve Duyuru kutuları bu sırayla gelir; boş kutu gösterilmez.' }, // EKS-2
+  { b: 'Sıradaki Adımınız', m: 'Tarih-kur şeridi ve Duyuru Panosunun altındaki bu kart sizden beklenen en acil işi tek cümleyle yazar; düğmeye basınca o işe gidersiniz. Altında Acil, Onay, İşlem ve Süre kutuları bu sırayla gelir; boş kutu gösterilmez.' }, // EKS-2; CEO 24.12.2026: Duyuru Panosu şeridin altında
   { b: 'Süre Uyarıları', m: 'Süresi geçen ve yaklaşan işleriniz burada önceliğe göre görünür; tüm listelerde önce süresi geçenler, sonra Kritik ve süresi yaklaşanlar gelir.' },
   { b: 'Sol Menü ve İdari Talebim', m: 'Sol menüde yalnız rolünüzün asıl işi vardır. İzin, masraf ve seyahat gibi taleplerinizi üst çubuktaki İdari Talebim\'den açarsınız; toplantılar, vekâlet, erişim talebi, eğitim ve ara sıra kullandığınız sayfalar da oradadır.' }, // EKS-1, EKS-10
   { b: '"?" Simgesi', m: 'Her sayfa başlığının yanındaki "?" simgesi o sayfanın ne işe yaradığını tek cümleyle açıklar.' }, // EKSD-23: simge artık gerçekten başlığın yanında
