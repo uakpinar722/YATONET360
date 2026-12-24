@@ -1764,3 +1764,8 @@ main .bolum.sirada-baslik { counter-increment: none; } main .bolum.sirada-baslik
 .ftg-kutu.cekilemedi { background: #FFF8EC; border-color: #EBCF9A; } .ftg-kutu.cekilemedi .ftg-isaret { background: #C9861A; border-color: #C9861A; }
 .ftg-kutu.sirada { border: 2px solid #B07D42; box-shadow: 0 0 0 3px rgba(176, 125, 66, .12); }
 .ftg-kutu.secili { outline: 2px solid var(--lac); outline-offset: 1px; }
+/* YOL-1 (CEO 24.12.2026): dosya ve ihbar ekranında konum şeridi. */
+.yol-izi { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 13.5px; color: #6B7480; }
+.yol-izi button { padding: 0; border: 0; background: none; font: inherit; font-weight: 700; color: var(--brz-metin); cursor: pointer; }
+.yol-izi button:hover { text-decoration: underline; }
+.yol-izi b { color: var(--lac); font-weight: 600; }
