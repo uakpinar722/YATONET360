@@ -288,7 +288,7 @@ export function isGorunumuYollari(s: FastifyInstance, b: Baglam) {
   s.get('/konum-plani', oturumlu, async (i, y) => {
     const o = i.oturum!; if (o.grup !== 'LGM İç Rolü') return yok(y);
     const l = await roller(b.db, o.kullanici);
-    const genel = l.some((r) => ['Operasyon Müdürlüğü', 'Teknik Müdürlük'].includes(r.birim) || r.rol_adi === 'Genel Müdür Yardımcısı' || r.rol_adi === 'CEO');
+    const genel = l.some((r) => ['Operasyon Müdürlüğü', 'Teknik Müdürlük'].includes(r.birim) || r.rol_adi === 'Genel Müdür Yardımcısı' || r.rol_adi === 'CEO' || r.rol_adi === 'CEO Asistanı'); // KNM-2 (CEO 24.12.2026): CEO Asistanı da tüm personelin planını görür
     const amirBirim = l.filter((r) => ['Müdür', 'Direktör'].includes(r.kademe)).map((r) => r.birim);
     const kisiler = (await b.db.query(`SELECT DISTINCT h.kimlik FROM kullanici_hesabi h JOIN rol_atamasi a ON a.kullanici_ref = h.kimlik AND a.atama_durumu = 'Aktif' AND ${onizlemeDegil('a.kullanici_ref')} JOIN rol r ON r.kimlik = a.rol_ref WHERE h.kullanici_grubu = 'LGM İç Rolü' AND h.hesap_durumu = 'Aktif' AND ($1 OR h.kimlik = $2 OR r.rol_sahibi_birim = ANY($3::text[]))`, [genel, o.kullanici, amirBirim])).rows.map((r) => r.kimlik as string);
     // YG-1694: İç Denetim personelinin 7 günlük konum planı Direktör ekranında gösterilmez; yalnız izin durumu görünür (bağımsızlık).
