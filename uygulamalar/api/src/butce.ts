@@ -9,7 +9,7 @@ import { rolSahipleri } from './makam.js';
 import { tutar } from './metin.js';
 import { toplantiKatilimciKayitEkle, toplantiKayitEkle } from './toplanti_arayuz.js';
 import { R2 } from './para.js';
-import { istanbulYil, istanbulAy } from './yat.js';
+import { istanbulYil, istanbulAy, istanbulBugun } from './yat.js';
 import { ETKIN_ROL_ATAMASI, onizlemeDegil } from './etkin_rol.js';
 
 /**
@@ -52,6 +52,18 @@ export const ASAMALAR: Asama[] = [
     'Bütçe onay kararı (yürürlük 1 Ocak)',
     'Bütçe–gerçekleşme izleme düzeni (Aylık Yönetim Toplantısında)'] },
 ];
+
+/**
+ * BTD-1 (CEO 24.12.2026): ekrandaki adım şeridi için dönemin aşaması. Kayıtlı durum yalnız Hazırlık ve Onaylandı olduğundan aşama durum ve takvimden türetilir:
+ * Hazırlık (birimler kalem girer) → İnceleme (Birim Bütçe Talepleri toplantı aralığından itibaren; GMY başkanlığında) → Onay (Bütçe Nihai Onay aralığından itibaren; CEO) →
+ * Onaylandı (yürürlük öncesi) → Yürürlükte (1 Ocak). Dönem yıl−1 Kasım–Aralık aylarında yürür.
+ */
+export function butceAsamasi(yil: number, durum: string, simdi = new Date()): 'Açılmadı' | 'Hazırlık' | 'İnceleme' | 'Onay' | 'Onaylandı' | 'Yürürlükte' {
+  const bugun = istanbulBugun(simdi); const bas = (kod: string) => { const a = ASAMALAR.find((x) => x.kod === kod)!; return `${yil - 1}-${String(a.ay + 1).padStart(2, '0')}-${String(a.gun[0]).padStart(2, '0')}`; };
+  if (durum === 'Onaylandı') return bugun >= `${yil}-01-01` ? 'Yürürlükte' : 'Onaylandı';
+  if (durum !== 'Hazırlık') return 'Açılmadı';
+  return bugun >= bas('B4') ? 'Onay' : bugun >= bas('B2') ? 'İnceleme' : 'Hazırlık';
+}
 
 const G = (d: Date) => d.toISOString().slice(0, 10);
 /** Türkiye saatiyle 10:00 toplantı anı. */
@@ -122,7 +134,7 @@ export function butceYollari(s: FastifyInstance, b: Baglam) {
     const d = (await b.db.query(`SELECT yil, durum, onay_zamani, karar_notu FROM butce_donemi WHERE yil = $1`, [yil])).rows[0] ?? { yil, durum: 'Açılmadı' };
     const t = (await b.db.query(`SELECT kimlik, birim, kategori, aciklama, tutar_eur, gerekce FROM butce_talebi WHERE yil = $1 AND ($2 OR birim = ANY($3)) ORDER BY birim, kategori`, [yil, tum, birimler])).rows;
     const toplam = (k: string) => Object.entries(t.reduce<Record<string, number>>((a, x) => ({ ...a, [x[k]]: (a[x[k]] ?? 0) + Number(x.tutar_eur) }), {})).map(([ad, tutarEur]) => ({ ad, tutarEur: R2(tutarEur) }));
-    return { ...d, talepler: t, kategoriToplam: toplam('kategori'), birimToplam: toplam('birim'), birimlerim: birimler, kategoriler: KATEGORILER, onaylayabilir: r.some((x) => x.rol_adi === 'CEO') };
+    return { ...d, asama: butceAsamasi(yil, d.durum), talepler: t, kategoriToplam: toplam('kategori'), birimToplam: toplam('birim'), birimlerim: birimler, kategoriler: KATEGORILER, onaylayabilir: r.some((x) => x.rol_adi === 'CEO') };
   });
 
   s.post('/butce/:yil/talep', oturumlu, async (i, y) => {

@@ -1,5 +1,4 @@
 import { Blok, IlkOn, useIlkOn } from './SiradakiAdim';
-import { AD } from './AlanDeger';
 import { STablo, durumRenk } from './SiraliTablo';
 import { TeslimKurumsalEposta } from './Mutabakat';
 import { NumaraDogrulama, SesKayitlari } from './IletisimKutusu';
@@ -536,28 +535,46 @@ export function TatilTakvimi() {
 }
 
 /** CEO 06.11.2026: yıllık bütçe; birimler talep girer, CEO nihai onay toplantısında onaylar. */
+/** BTD-1 (CEO 24.12.2026): sade düzen; adım şeridi, renkli özet kutuları, birim dağılımı grafiği, "Ne yapılmalı" satırı ve sade kalem tablosu. Onay düğmesi yalnız CEO'da ve Hazırlık durumunda, sağa yaslı. */
+const BTD_ADIM = [{ k: 'Hazırlık', alt: 'Birimler kalem girer' }, { k: 'İnceleme', alt: 'Genel Müdür Yardımcısı inceler' }, { k: 'Onay', alt: 'CEO onaylar' }, { k: 'Yürürlükte', alt: '1 Ocak' }];
+const BTD_SIRA: Record<string, number> = { 'Açılmadı': -1, 'Hazırlık': 0, 'İnceleme': 1, 'Onay': 2, 'Onaylandı': 3, 'Yürürlükte': 4 };
 export function ButceDonemi() {
   const [yil, setYil] = useState(new Date().getFullYear() + 1);
-  const [v, setV] = useState<{ durum: string; talepler: { kimlik: string; birim: string; kategori: string; aciklama: string; tutar_eur: string; gerekce: string }[]; kategoriToplam: { ad: string; tutarEur: number }[]; birimlerim: string[]; kategoriler: string[]; onaylayabilir: boolean } | null>(null);
+  const [v, setV] = useState<{ durum: string; asama: string; talepler: { kimlik: string; birim: string; kategori: string; aciklama: string; tutar_eur: string; gerekce: string }[]; birimToplam: { ad: string; tutarEur: number }[]; birimlerim: string[]; kategoriler: string[]; onaylayabilir: boolean } | null>(null);
   const [f, setF] = useState({ birim: '', kategori: '', aciklama: '', tutar: '', gerekce: '' }); const [m, setM] = useState('');
   const yk = () => istek<NonNullable<typeof v>>(`/butce/${yil}`).then(setV).catch(() => setV(null));
   useEffect(() => { void yk(); }, [yil]);
   if (!v) return null;
   const para = (x: number) => x.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const toplam = v.kategoriToplam.reduce((a, x) => a + x.tutarEur, 0);
+  const toplam = v.birimToplam.reduce((a, x) => a + x.tutarEur, 0);
+  const dagilim = [...v.birimToplam].sort((a, b) => b.tutarEur - a.tutarEur); const enb = Math.max(1, ...dagilim.map((x) => x.tutarEur));
+  const sira = BTD_SIRA[v.asama] ?? -1; const giris = v.durum === 'Hazırlık' && v.birimlerim.length > 0;
+  const yap = v.asama === 'Açılmadı' ? 'Bütçe dönemi her yıl Kasım başında sistemce açılır; bu yıl için şimdilik yapılacak iş yoktur.'
+    : v.asama === 'Yürürlükte' ? 'Bütçe yürürlüktedir; harcamaları Bütçe – Gerçekleşme raporundan izleyiniz.'
+    : v.asama === 'Onaylandı' ? `Bütçe onaylandı; 1 Ocak ${yil} tarihinde yürürlüğe girer. Kalemler değişikliğe kapalıdır.`
+    : v.asama === 'Onay' ? (v.onaylayabilir ? 'Kalemleri kontrol ediniz ve Bütçe Nihai Onay Toplantısında Bütçeyi Onayla düğmesine basınız.' : 'Bütçe CEO onayını bekliyor; birimler son düzeltme kalemlerini girebilir.')
+    : v.asama === 'İnceleme' ? `Genel Müdür Yardımcısı talepleri toplantıda inceler, Ticari İşler Direktörü konsolide taslağı hazırlar.${giris ? ' Gerekiyorsa biriminizin düzeltme kalemini aşağıdan ekleyiniz.' : ''}`
+    : `Birimler kalemlerini girer; Genel Müdür Yardımcısı inceler; CEO onaylar.${giris ? ' Biriminizin kalemlerini aşağıdaki formla giriniz.' : ''}`;
   return <><Bolum b="Bütçe Dönemi" />{m && <div className="not" role="status">{m}</div>}
-    <label htmlFor="bd-y">Bütçe Yılı</label><input id="bd-y" type="number" value={yil} onChange={(e) => setYil(Number(e.target.value))} />
-    <div className="ozet"><AD et="Durum">{v.durum}</AD>{v.kategoriToplam.map((x) => <div key={x.ad}>{x.ad}: {para(x.tutarEur)} EUR</div>)}<div><b>Toplam: {para(toplam)} EUR</b></div></div>
-    {v.talepler.length > 0 && <div className="ozet"><div className="tablo"><STablo className="kartli"><thead><tr><th>Birim</th><th>Kategori</th><th>Açıklama</th><th className="tutar">Tutar</th><th>Gerekçe</th></tr></thead>
-      <tbody>{v.talepler.map((x) => <tr key={x.kimlik}><td data-ad="Birim"><b>{x.birim}</b></td><td data-ad="Kategori">{x.kategori}</td><td data-ad="Açıklama">{x.aciklama}</td><td data-ad="Tutar" className="tutar">{para(Number(x.tutar_eur))} EUR</td><td data-ad="Gerekçe">{x.gerekce}</td></tr>)}</tbody></STablo></div></div>}
-    {v.durum === 'Hazırlık' && v.birimlerim.length > 0 && <>
-      {v.birimlerim.length > 1 && <><label htmlFor="bd-b">Birim</label><select id="bd-b" value={f.birim} onChange={(e) => setF({ ...f, birim: e.target.value })}><option value="">Seçiniz</option>{v.birimlerim.map((x) => <option key={x}>{x}</option>)}</select></>}
-      <label htmlFor="bd-k">Kategori</label><select id="bd-k" value={f.kategori} onChange={(e) => setF({ ...f, kategori: e.target.value })}><option value="">Seçiniz</option>{v.kategoriler.map((x) => <option key={x}>{x}</option>)}</select>
+    <div className="yan"><label htmlFor="bd-y">Bütçe Yılı</label><input id="bd-y" type="number" value={yil} onChange={(e) => setYil(Number(e.target.value))} /></div>
+    <ol className="btd-adimlar" aria-label="Bütçe dönemi aşaması">{BTD_ADIM.map((a, i) => { const d = i < sira ? 'bitti' : i === sira ? 'simdi' : 'sonra'; return <li key={a.k} className={`btd-adim ${d}`} aria-current={d === 'simdi' ? 'step' : undefined}><span className="btd-no">{d === 'bitti' ? '✓' : i + 1}</span><span className="btd-yazi"><b>{a.k}</b><small>{a.alt}</small></span></li>; })}</ol>
+    <div className="btd-yap"><b>Ne yapılmalı:</b> {yap}</div>
+    <div className="kpi-satiri"><div className="kpi kpi-dolu mavi"><div className="kpi-et">Toplam Bütçe</div><div className="kpi-deger">{para(toplam)} EUR</div><div className="kpi-alt">{yil} yılı talepleri.</div></div>
+      <div className="kpi kpi-dolu yesil"><div className="kpi-et">Kalem Sayısı</div><div className="kpi-deger">{v.talepler.length}</div><div className="kpi-alt">Girilen bütçe kalemi.</div></div>
+      <div className="kpi kpi-dolu turuncu"><div className="kpi-et">Birim Sayısı</div><div className="kpi-deger">{v.birimToplam.length}</div><div className="kpi-alt">Kalem giren birim.</div></div></div>
+    {dagilim.length > 0 && <div className="bgr-kutu btd-grafik"><div className="bgr-baslik">Birim Bazında Dağılım</div>
+      {dagilim.map((x) => <div key={x.ad} className="bgr-satir"><span className="bgr-et">{x.ad}</span><div className="bgr-cubuklar"><span className="bgr-cubuk btd" style={{ width: `${Math.max(1, Math.round((x.tutarEur / enb) * 100))}%` }}><i>{para(x.tutarEur)} · %{toplam ? Math.round((1000 * x.tutarEur) / toplam) / 10 : 0}</i></span></div></div>)}</div>}
+    {v.talepler.length === 0 ? <Bos m="Bu yıl için girilmiş bütçe kalemi bulunmamaktadır." adim={giris ? 'Biriminizin ilk kalemini aşağıdaki formla ekleyiniz.' : 'Kalemler bütçe dönemi açıldığında birimlerce girilir.'} />
+      : <div className="tablo btd-tablo"><STablo className="kartli"><thead><tr><th>Birim</th><th className="sut-dar">Kategori</th><th>Açıklama</th><th className="tutar">Tutar (EUR)</th></tr></thead>
+        <tbody>{v.talepler.map((x) => <tr key={x.kimlik}><td data-ad="Birim"><b>{x.birim}</b></td><td data-ad="Kategori" className="sut-dar">{x.kategori}</td><td data-ad="Açıklama">{x.aciklama}<small className="btd-gerekce">{x.gerekce}</small></td><td data-ad="Tutar (EUR)" className="tutar">{para(Number(x.tutar_eur))}</td></tr>)}</tbody></STablo></div>}
+    {giris && <div className="form-kutu"><div className="fk-baslik">Bütçe Kalemi Ekle</div>
+      <div className="form-iki">{v.birimlerim.length > 1 && <div><label htmlFor="bd-b">Birim</label><select id="bd-b" value={f.birim} onChange={(e) => setF({ ...f, birim: e.target.value })}><option value="">Seçiniz</option>{v.birimlerim.map((x) => <option key={x}>{x}</option>)}</select></div>}
+        <div><label htmlFor="bd-k">Kategori</label><select id="bd-k" value={f.kategori} onChange={(e) => setF({ ...f, kategori: e.target.value })}><option value="">Seçiniz</option>{v.kategoriler.map((x) => <option key={x}>{x}</option>)}</select></div>
+        <div><label htmlFor="bd-t">Tutar (EUR)</label><input id="bd-t" value={f.tutar} onChange={(e) => setF({ ...f, tutar: e.target.value })} /></div></div>
       <label htmlFor="bd-a">Kalem Açıklaması</label><input id="bd-a" value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} />
-      <label htmlFor="bd-t">Tutar (EUR)</label><input id="bd-t" value={f.tutar} onChange={(e) => setF({ ...f, tutar: e.target.value })} />
       <label htmlFor="bd-g">Gerekçe</label><input id="bd-g" value={f.gerekce} onChange={(e) => setF({ ...f, gerekce: e.target.value })} />
-      <button className="btn2 birincil" onClick={() => void istek(`/butce/${yil}/talep`, { ...f, birim: f.birim || undefined, tutar: sayiOku(f.tutar) }).then(() => { setF({ ...f, aciklama: '', tutar: '', gerekce: '' }); setM('Talep eklendi.'); return yk(); }).catch((e) => setM(e.message))}>Talep Ekle</button></>}
-    {v.durum === 'Hazırlık' && v.onaylayabilir && <button className="btn2 evet" onClick={() => void istek(`/butce/${yil}/onay`, {}).then(() => { setM('Bütçe onaylandı.'); return yk(); }).catch((e) => setM(e.message))}>Bütçeyi Onayla</button>}</>;
+      <div className="dugmeler sag"><button className="btn2 kucuk birincil" onClick={() => void istek(`/butce/${yil}/talep`, { ...f, birim: f.birim || undefined, tutar: sayiOku(f.tutar) }).then(() => { setF({ ...f, aciklama: '', tutar: '', gerekce: '' }); setM('Talep eklendi.'); return yk(); }).catch((e) => setM(e.message))}>Talep Ekle</button></div></div>}
+    {v.durum === 'Hazırlık' && v.onaylayabilir && v.talepler.length > 0 && <div className="dugmeler sag btd-onay"><button className="btn2 evet" onClick={() => void istek(`/butce/${yil}/onay`, {}).then(() => { setM('Bütçe onaylandı.'); return yk(); }).catch((e) => setM(e.message))}>Bütçeyi Onayla</button></div>}</>;
 }
 
 /** YG-532: LGM poliçesi, imza sirküleri, broker ve acente yetki belgeleri; bitişe göre uyarı. */

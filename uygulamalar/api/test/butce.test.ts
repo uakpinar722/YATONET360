@@ -37,6 +37,16 @@ describe('bilanço ve bütçe dönemi', () => {
     expect(Number((await o.sup.query(`SELECT count(*) n FROM resmi_tatil WHERE extract(year FROM tarih) IN (2026, 2027)`)).rows[0].n)).toBe(33); // TAT-1 yüklü
     expect(await butceDonemiIsle(o.db, new Date('2034-12-01T06:00:00Z'))).toBe(0);
   });
+  it('BTD-1: aşama durum ve takvimden türetilir (Hazırlık → İnceleme → Onay → Onaylandı → Yürürlükte)', async () => {
+    const { butceAsamasi } = await import('../src/butce.js');
+    const a = (d: string, z: string) => butceAsamasi(2031, d, new Date(z));
+    expect(a('Açılmadı', '2030-10-01T09:00:00Z')).toBe('Açılmadı');
+    expect(a('Hazırlık', '2030-11-05T09:00:00Z')).toBe('Hazırlık');
+    expect(a('Hazırlık', '2030-11-17T09:00:00Z')).toBe('İnceleme');
+    expect(a('Hazırlık', '2030-12-08T09:00:00Z')).toBe('Onay');
+    expect(a('Onaylandı', '2030-12-20T09:00:00Z')).toBe('Onaylandı');
+    expect(a('Onaylandı', '2030-12-31T21:30:00Z')).toBe('Yürürlükte'); // İstanbul saatiyle 1 Ocak 00:30
+  });
   it('talep: birim kendi talebini girer, başkasınınkini görmez; CEO onaylar, sonra değişiklik yok', async () => {
     const u = '/api/butce/2031';
     expect((await o.ist('GET', u, await o.gir('ds'))).statusCode).toBe(404);
@@ -45,7 +55,7 @@ describe('bilanço ve bütçe dönemi', () => {
     expect((await o.ist('POST', `${u}/talep`, await o.gir('hud'), g)).statusCode).toBe(200);
     expect((await o.ist('POST', `${u}/talep`, await o.gir('ikm'), { ...g, kategori: 'Personel', tutar: 1500.5 })).statusCode).toBe(200);
     const h = (await o.ist('GET', u, await o.gir('hud'))).json(); expect(h.talepler).toHaveLength(1);
-    const c = (await o.ist('GET', u, await o.gir('bceo'))).json(); expect(c.talepler).toHaveLength(2); expect(c.kategoriToplam).toEqual(expect.arrayContaining([{ ad: 'Personel', tutarEur: 1500.5 }]));
+    const c = (await o.ist('GET', u, await o.gir('bceo'))).json(); expect(c.talepler).toHaveLength(2); expect(c.asama).toBeTruthy(); expect(c.birimToplam).toHaveLength(2); expect(c.kategoriToplam).toEqual(expect.arrayContaining([{ ad: 'Personel', tutarEur: 1500.5 }]));
     expect((await o.ist('POST', `${u}/onay`, await o.gir('gmy'), {})).statusCode).toBe(404);
     const r = await o.ist('POST', `${u}/onay`, await o.gir('bceo'), {}); expect(r.statusCode, r.body).toBe(200); expect(r.json().toplamEur).toBe(4500.5);
     expect((await o.ist('POST', `${u}/talep`, await o.gir('hud'), g)).statusCode).toBe(409);

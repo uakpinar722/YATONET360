@@ -1848,3 +1848,24 @@ details > button.btn2, fieldset > button.btn2, details > .ozet > button.btn2, .f
 .yp-kartlar > .kpi > .kpi-alt { display: flex; align-items: center; gap: 8px; }
 /* PG-1 (CEO 24.12.2026): tutar ve değer hücreleri bölünmez. */
 td.tutar { white-space: nowrap; }
+/* BTD-1 (CEO 24.12.2026): tablo hücrelerinde metin sola yaslı; .ozet/.not gibi iki yana yaslı kutuların içindeki tablolarda büyük boşluk oluşmaz (tutar ve özel hizalı sütunlar kendi kuralını korur). */
+table td { text-align: left; }
+/* BTD-1 (CEO 24.12.2026): Bütçe Dönemi sade düzen; adım şeridi, "Ne yapılmalı" satırı, birim dağılımı çubukları, gerekçe ikinci satırda. */
+.btd-adimlar { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 12px 0 0; padding: 0; counter-reset: none; }
+.btd-adim { position: relative; display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: #fff; border: 1px solid #E6DFD3; border-radius: 12px; }
+.btd-no { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: #EDE8DF; color: var(--lac); font-weight: 800; font-size: 13.5px; }
+.btd-yazi { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.btd-yazi b { font-size: 14px; color: var(--lac); }
+.btd-yazi small { font-size: 12px; color: #5B6573; }
+.btd-adim.bitti .btd-no { background: #1E6B3A; color: #fff; }
+.btd-adim.simdi { border-color: var(--brz); box-shadow: inset 0 -3px 0 var(--brz); background: #FBF6EE; }
+.btd-adim.simdi .btd-no { background: var(--lac); color: #fff; }
+.btd-adim.sonra { background: #F7F5F1; }
+.btd-adim.sonra .btd-yazi, .btd-adim.sonra .btd-no { opacity: .7; }
+.btd-yap { margin-top: 10px; padding: 10px 14px; background: #EEF3FA; border-left: 4px solid var(--lac); border-radius: 8px; color: var(--lac); font-size: 14px; text-align: left; }
+.btd-grafik { margin: 4px 0 12px; }
+.btd-grafik .bgr-cubuklar { padding-right: 150px; }
+.bgr-cubuk.btd { background: #4F7CB3; }
+.btd-gerekce { display: block; margin-top: 2px; font-size: 12.5px; color: #5B6573; }
+.btd-onay { margin-top: 14px; }
+@media (max-width: 720px) { .btd-adimlar { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
