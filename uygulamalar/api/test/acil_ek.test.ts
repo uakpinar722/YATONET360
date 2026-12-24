@@ -22,14 +22,15 @@ describe('nöbet çağrısı (YG-243)', () => {
     const r = await o.ist('POST', '/api/nobet/cagri', ds, { hat: 'Operasyon', arayan: 'Kaptan', telefon: '05', ozet: 'Su alıyor' }); expect(r.statusCode, r.body).toBe(200);
     expect(await nobetCagriIsle(o.db)).toBe(0);
     const rol = async () => (await o.sup.query(`SELECT sorumlu_rol, kademe FROM nobet_cagrisi WHERE kimlik = $1`, [r.json().kimlik])).rows[0];
-    let t = Date.now() + 16 * 60_000; await nobetCagriIsle(o.db, new Date(t)); expect(await rol()).toEqual({ sorumlu_rol: 'Genel Müdür Yardımcısı', kademe: 1 });
+    let t = Date.now() + 16 * 60_000; await nobetCagriIsle(o.db, new Date(t)); expect(await rol()).toEqual({ sorumlu_rol: 'Teknik ve Operasyon Direktörü', kademe: 1 }); // NBT-2
+    t += 16 * 60_000; await nobetCagriIsle(o.db, new Date(t)); expect(await rol()).toEqual({ sorumlu_rol: 'Genel Müdür Yardımcısı', kademe: 2 });
     const yanitsiz = async (k?: string) => (await o.sup.query(`SELECT 1 FROM bildirim WHERE kullanici_ref = $1 AND baslik LIKE 'Yanıtsız Nöbet%'`, [k])).rowCount;
     expect(await yanitsiz(o.K.gmy)).toBe(1); expect(await yanitsiz(o.K.oy)).toBe(0); expect(await yanitsiz(o.K.ty)).toBe(0); // NBT-1: Operasyon Müdürü ve Teknik Müdür nöbet zincirinde yok
     // T-YG1582: yükselen çağrı yalnız yükseldiği kademenin rolünde kart olarak görünür
     expect((await o.ist('GET', '/api/nobet/yukselen-cagrilarim', await o.gir('gmy'))).json().map((x: { kimlik: string }) => x.kimlik)).toContain(r.json().kimlik);
     expect((await o.ist('GET', '/api/nobet/yukselen-cagrilarim', await o.gir('oy'))).json()).toEqual([]);
     expect((await o.ist('GET', '/api/nobet/yukselen-cagrilarim', ds)).json()).toEqual([]);
-    t += 16 * 60_000; await nobetCagriIsle(o.db, new Date(t)); expect(await rol()).toEqual({ sorumlu_rol: 'CEO', kademe: 2 }); expect(await yanitsiz(o.K.cg)).toBe(1);
+    t += 16 * 60_000; await nobetCagriIsle(o.db, new Date(t)); expect(await rol()).toEqual({ sorumlu_rol: 'CEO', kademe: 3 }); expect(await yanitsiz(o.K.cg)).toBe(1);
     t += 16 * 60_000; await nobetCagriIsle(o.db, new Date(t)); expect((await rol()).sorumlu_rol).toBe('CEO');
     expect((await o.ist('GET', '/api/nobet/cagrilar', ds)).json()).toHaveLength(1);
     expect((await o.ist('POST', `/api/nobet/cagri/${r.json().kimlik}/donus`, ds, {})).statusCode).toBe(400);
@@ -71,9 +72,9 @@ describe('NBT-1 (CEO 24.12.2026): nöbette yalnız iki nöbetçi rolü', () => {
       const satir = async () => (await o.sup.query(`SELECT sorumlu_rol, sorumlu_ref, kademe FROM nobet_cagrisi WHERE kimlik = $1`, [cg.json().kimlik])).rows[0];
       expect(await satir()).toEqual({ sorumlu_rol: 'Teknik Uzman', sorumlu_ref: o.K.tu, kademe: 0 });
       await nobetCagriIsle(o.db, new Date(Date.now() + 14 * 60_000)); expect((await satir()).kademe).toBe(0);
-      await nobetCagriIsle(o.db, new Date(Date.now() + 16 * 60_000)); expect(await satir()).toEqual({ sorumlu_rol: 'Genel Müdür Yardımcısı', sorumlu_ref: null, kademe: 1 });
-      expect((await o.sup.query(`SELECT kullanici_ref FROM bildirim WHERE olay_anahtari LIKE $1`, [`nobet-cagri:${cg.json().kimlik}:1:%`])).rows.map((x) => x.kullanici_ref)).toEqual([o.K.gmy]);
-      await o.ist('POST', `/api/nobet/cagri/${cg.json().kimlik}/donus`, await o.gir('gmy'), { not: 'Arandı' });
+      await nobetCagriIsle(o.db, new Date(Date.now() + 16 * 60_000)); expect(await satir()).toEqual({ sorumlu_rol: 'Teknik ve Operasyon Direktörü', sorumlu_ref: null, kademe: 1 }); // NBT-2
+      expect((await o.sup.query(`SELECT kullanici_ref FROM bildirim WHERE olay_anahtari LIKE $1`, [`nobet-cagri:${cg.json().kimlik}:1:%`])).rows.map((x) => x.kullanici_ref)).toEqual([o.K.tod]);
+      await o.ist('POST', `/api/nobet/cagri/${cg.json().kimlik}/donus`, await o.gir('tod'), { not: 'Arandı' });
     } finally { await o.sup.query(`UPDATE nobet_cizelgesi SET durum = 'Yerine Geçti' WHERE kimlik = $1`, [cz]); }
   });
 });

@@ -27,8 +27,8 @@ type Db = Pool | PoolClient;
 const OPM = 'Operasyon Müdürü'; const GMY = 'Genel Müdür Yardımcısı'; const TOD = 'Teknik ve Operasyon Direktörü';
 const LGM = 'LGM İç Rolü';
 /** NBT-1 (CEO 24.12.2026): nöbette yalnız Nöbetçi Dosya Sorumlusu (Operasyon hattı) ve Nöbetçi Teknik Uzman (Teknik hat) vardır; 15 dakikada dönülmeyen çağrı
- * Genel Müdür Yardımcısına, ona da 15 dakikada ulaşılamazsa CEO'ya çıkar. Operasyon Müdürü ve Teknik Müdür nöbet zincirinde yer almaz. */
-const NOBET_ZINCIR: Record<string, string[]> = { Operasyon: ['Dosya Sorumlusu', GMY, 'CEO'], Teknik: ['Teknik Uzman', GMY, 'CEO'] };
+ * önce Teknik ve Operasyon Direktörüne (NBT-2), sonra Genel Müdür Yardımcısına, ona da 15 dakikada ulaşılamazsa CEO'ya çıkar. Operasyon Müdürü ve Teknik Müdür nöbet zincirinde yer almaz. */
+const NOBET_ZINCIR: Record<string, string[]> = { Operasyon: ['Dosya Sorumlusu', TOD, GMY, 'CEO'], Teknik: ['Teknik Uzman', TOD, GMY, 'CEO'] }; // NBT-2 (CEO 24.12.2026): nöbetçiden sonra ilk kademe Teknik ve Operasyon Direktörü
 /** YG-261, Cilt II §7.9 olay komutası tablosu. */
 const KOMUTA: Record<string, { ilk: string | null; yonetici: string[]; bilgi: string[] }> = {
   'Saha veya Deniz Acili': { ilk: 'Dosya Sorumlusu', yonetici: [OPM], bilgi: ['Teknik Müdür', TOD, GMY, 'CEO'] },
