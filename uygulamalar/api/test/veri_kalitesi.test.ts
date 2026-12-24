@@ -336,7 +336,7 @@ describe('veri kalitesi (YG-1249, 1252, 1254, 1255)', () => {
     await o.sup.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE kimlik = $1`, [k]);
     const u = (await o.ist('GET', '/api/unvan-rol', await o.gir('opm'))).json();
     expect(u.find((r: { rol_adi: string }) => r.rol_adi === 'Kalite Uzmanı').unvan).toBe('Kalite Uzmanı');
-    expect(u.find((r: { rol_adi: string }) => r.rol_adi === 'Teknik Müdür')).toMatchObject({ kademe: 'Müdür', birim: 'Teknik Müdürlük' }); // R01: Teknik Yönetici kalktı; rol Teknik Müdür
+    expect(u.find((r: { rol_adi: string }) => r.rol_adi === 'Teknik Müdür')).toMatchObject({ kademe: 'Müdür', birim: 'Teknik ve Operasyon Direktörlüğü' }); // R01: Teknik Yönetici kalktı; ORG-B1: birim direktörlüktür
   });
   it('arka plan işi kimlik, süre, sonuç ve etkilenen kayıtla izlenir; başlatana bitince bildirim gider (YG1354-ISKAYDI)', async () => {
     const { arkaPlanIsi } = await import('../src/zamanlayici.js');

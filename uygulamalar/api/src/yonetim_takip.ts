@@ -5,6 +5,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { R2 } from './para.js';
 import { istanbulBugun, istanbulYil, istanbulAy } from './yat.js';
 import { ETKIN_ROL_ATAMASI, onizlemeDegil } from './etkin_rol.js';
+import { butceBirimiSql, TOD_BIRIMI } from './birim.js';
 
 type Db = Pool | PoolClient;
 const MALI = ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Muhasebe ve Finans Uzmanı'];
@@ -24,18 +25,18 @@ export async function kdvOzeti(db: Db, donem: string) {
 
 /**
  * YG-763: bütçe-gerçekleşme. Bütçe: yılın onaylı bütçe talepleri (birim, kategori). Gerçekleşme (KDV hariç, EUR): onaylı personel masraf fişleri personelin birimine,
- * teslim alınan idari siparişler Ticari İşler Direktörlüğüne, doğrulanan veya ödenen hakedişler Operasyon Müdürlüğüne (hizmet maliyeti) yazılır; gelir faturalanan tutardır.
+ * teslim alınan idari siparişler Ticari İşler Direktörlüğüne, doğrulanan veya ödenen hakedişler Teknik ve Operasyon Direktörlüğüne (hizmet maliyeti) yazılır (ORG-B1); Üst Yönetimde birim rolün adıdır; gelir faturalanan tutardır.
  */
 export async function butceGerceklesme(db: Db, yil: number) {
   const bas = `${yil}-01-01`, son = `${yil + 1}-01-01`;
   const butce = (await db.query(`SELECT t.birim, sum(t.tutar_eur)::float8 b FROM butce_talebi t JOIN butce_donemi d ON d.yil = t.yil WHERE t.yil = $1 GROUP BY 1`, [yil])).rows;
   const durum = (await db.query(`SELECT durum FROM butce_donemi WHERE yil = $1`, [yil])).rows[0]?.durum ?? null;
-  const masraf = (await db.query(`SELECT coalesce((SELECT r.rol_sahibi_birim FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = m.personel_ref ORDER BY a.atama_durumu = 'Aktif' DESC LIMIT 1), 'Belirsiz') birim, sum(m.odenecek_eur)::float8 g FROM personel_masraf_fisi m WHERE m.fis_tarihi >= $1 AND m.fis_tarihi < $2 AND m.durum IN ('Onaylandı', 'Ödendi') GROUP BY 1`, [bas, son])).rows;
+  const masraf = (await db.query(`SELECT coalesce((SELECT ${butceBirimiSql('r')} FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = m.personel_ref ORDER BY a.atama_durumu = 'Aktif' DESC LIMIT 1), 'Belirsiz') birim, sum(m.odenecek_eur)::float8 g FROM personel_masraf_fisi m WHERE m.fis_tarihi >= $1 AND m.fis_tarihi < $2 AND m.durum IN ('Onaylandı', 'Ödendi') GROUP BY 1`, [bas, son])).rows;
   const idari = Number((await db.query(`SELECT coalesce(sum(coalesce(fatura_tutar_eur, siparis_tutar_eur)), 0) g FROM idari_talep WHERE durum IN ('Teslim Alındı', 'Kapandı', 'Sipariş Onaylandı') AND coalesce(teslim_zamani, olusturma_zamani) >= $1 AND coalesce(teslim_zamani, olusturma_zamani) < $2`, [bas, son])).rows[0].g);
   const hizmet = Number((await db.query(`SELECT coalesce(sum(net), 0) g FROM hakedis WHERE statu IN ('Doğrulandı', 'Ödeme Talimatında', 'Ödendi') AND olusturma_zamani >= $1 AND olusturma_zamani < $2`, [bas, son])).rows[0].g);
   const gelir = Number((await db.query(`SELECT coalesce(sum(kdv_haric_eur), 0) g FROM musteri_faturasi WHERE fatura_no IS NOT NULL AND fatura_tarihi >= $1 AND fatura_tarihi < $2 AND durum IN ('Faturalandı', 'Kısmi Tahsil', 'Tahsil Edildi')`, [bas, son])).rows[0].g);
   const g = new Map<string, number>(); for (const m of masraf) g.set(m.birim, (g.get(m.birim) ?? 0) + Number(m.g));
-  g.set('Ticari İşler Direktörlüğü', (g.get('Ticari İşler Direktörlüğü') ?? 0) + idari); g.set('Operasyon Müdürlüğü', (g.get('Operasyon Müdürlüğü') ?? 0) + hizmet);
+  g.set('Ticari İşler Direktörlüğü', (g.get('Ticari İşler Direktörlüğü') ?? 0) + idari); g.set(TOD_BIRIMI, (g.get(TOD_BIRIMI) ?? 0) + hizmet);
   const birimler = [...new Set([...butce.map((x) => x.birim as string), ...g.keys()])].sort();
   const satir = birimler.map((b) => { const bt = Number(butce.find((x) => x.birim === b)?.b ?? 0); const gr = R2(g.get(b) ?? 0); return { birim: b, butce: R2(bt), gerceklesen: gr, fark: R2(bt - gr), oran: bt ? Math.round((1000 * gr) / bt) / 10 : null }; });
   return { yil, butceDurumu: durum, satir, gelir: R2(gelir), toplam: { butce: R2(satir.reduce((a, x) => a + x.butce, 0)), gerceklesen: R2(satir.reduce((a, x) => a + x.gerceklesen, 0)) } };
@@ -43,16 +44,16 @@ export async function butceGerceklesme(db: Db, yil: number) {
 
 /**
  * CEO 11.12.2026: bütçe birim ayrıntısı; gerçekleşme butceGerceklesme ile aynı kurallarla kaynağa (masraf fişi, idari sipariş, hakediş) ve aya göre dökülür,
- * en büyük on kalem listelenir. Masraf fişi personelin birimine, idari sipariş Ticari İşler Direktörlüğüne, hakediş Operasyon Müdürlüğüne yazılır.
+ * en büyük on kalem listelenir. Masraf fişi personelin birimine, idari sipariş Ticari İşler Direktörlüğüne, hakediş Teknik ve Operasyon Direktörlüğüne yazılır.
  */
 export async function butceBirimAyrinti(db: Db, yil: number, birim: string) {
   const bas = `${yil}-01-01`, son = `${yil + 1}-01-01`;
   const kalemler: { kaynak: string; tarih: string; aciklama: string; tutar: number }[] = [];
   for (const r of (await db.query(`SELECT m.fis_tarihi::text tarih, coalesce(m.masraf_turu, 'Masraf') || coalesce(' · ' || m.belge_ozeti, '') aciklama, m.odenecek_eur::float8 tutar FROM personel_masraf_fisi m
-      WHERE m.fis_tarihi >= $1 AND m.fis_tarihi < $2 AND m.durum IN ('Onaylandı', 'Ödendi') AND coalesce((SELECT r.rol_sahibi_birim FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = m.personel_ref ORDER BY a.atama_durumu = 'Aktif' DESC LIMIT 1), 'Belirsiz') = $3`, [bas, son, birim])).rows) kalemler.push({ kaynak: 'Masraf Fişi', ...r, tutar: Number(r.tutar) });
+      WHERE m.fis_tarihi >= $1 AND m.fis_tarihi < $2 AND m.durum IN ('Onaylandı', 'Ödendi') AND coalesce((SELECT ${butceBirimiSql('r')} FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = m.personel_ref ORDER BY a.atama_durumu = 'Aktif' DESC LIMIT 1), 'Belirsiz') = $3`, [bas, son, birim])).rows) kalemler.push({ kaynak: 'Masraf Fişi', ...r, tutar: Number(r.tutar) });
   if (birim === 'Ticari İşler Direktörlüğü') for (const r of (await db.query(`SELECT coalesce(teslim_zamani, olusturma_zamani)::date::text tarih, coalesce(talep_no || ' · ', '') || coalesce(konu, '') aciklama, coalesce(fatura_tutar_eur, siparis_tutar_eur, 0)::float8 tutar FROM idari_talep
       WHERE durum IN ('Teslim Alındı', 'Kapandı', 'Sipariş Onaylandı') AND coalesce(teslim_zamani, olusturma_zamani) >= $1 AND coalesce(teslim_zamani, olusturma_zamani) < $2`, [bas, son])).rows) kalemler.push({ kaynak: 'İdari Sipariş', ...r, tutar: Number(r.tutar) });
-  if (birim === 'Operasyon Müdürlüğü') for (const r of (await db.query(`SELECT h.olusturma_zamani::date::text tarih, h.hakedis_no || coalesce(' · ' || d.dosya_no, '') aciklama, h.net::float8 tutar FROM hakedis h LEFT JOIN dosya d ON d.kimlik = h.dosya_ref
+  if (birim === TOD_BIRIMI) for (const r of (await db.query(`SELECT h.olusturma_zamani::date::text tarih, h.hakedis_no || coalesce(' · ' || d.dosya_no, '') aciklama, h.net::float8 tutar FROM hakedis h LEFT JOIN dosya d ON d.kimlik = h.dosya_ref
       WHERE h.statu IN ('Doğrulandı', 'Ödeme Talimatında', 'Ödendi') AND h.olusturma_zamani >= $1 AND h.olusturma_zamani < $2`, [bas, son])).rows) kalemler.push({ kaynak: 'Hakediş', ...r, tutar: Number(r.tutar) });
   const aylik = Array.from({ length: 12 }, (_, i) => R2(kalemler.filter((k) => Number(k.tarih.slice(5, 7)) === i + 1).reduce((a, k) => a + k.tutar, 0)));
   const kaynaklar = [...new Set(kalemler.map((k) => k.kaynak))].map((k) => ({ kaynak: k, tutar: R2(kalemler.filter((x) => x.kaynak === k).reduce((a, x) => a + x.tutar, 0)), adet: kalemler.filter((x) => x.kaynak === k).length }));

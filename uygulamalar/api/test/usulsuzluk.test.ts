@@ -205,7 +205,7 @@ describe('yönetim panosu (YG-758, YG-759)', () => {
   it('Müdür kendi birimini, Direktör bağlı birimlerini görür; personel göremez', async () => {
     await o.dosyaAc();
     expect((await o.ist('GET', '/api/yonetim-panosu', await o.gir('ds'))).statusCode).toBe(404);
-    const op = (await o.ist('GET', '/api/yonetim-panosu', await o.gir('opm'))).json(); expect(op.kapsam).toEqual(['Operasyon Müdürlüğü']);
+    const op = (await o.ist('GET', '/api/yonetim-panosu', await o.gir('opm'))).json(); expect(op.kapsam).toEqual(['Teknik ve Operasyon Direktörlüğü']); // ORG-B1: birim direktörlüktür
     expect(op.gostergeler.find((x: { kod: string }) => x.kod === 'acik').deger).toBeGreaterThan(0); expect(op.gostergeler.some((x: { kod: string }) => x.kod === 'tahsilat')).toBe(false);
     const ti = (await o.ist('GET', '/api/yonetim-panosu', await o.gir('tid'))).json(); expect(ti.gostergeler.map((x: { kod: string }) => x.kod)).toEqual(['tahsilat']);
     const ca = (await o.ist('GET', '/api/yonetim-panosu', await o.gir('ceoa'))).json(); expect(ca.kapsam).toBe('Tümü'); expect(ca.hedefGirer).toBe(false); // YG-1029

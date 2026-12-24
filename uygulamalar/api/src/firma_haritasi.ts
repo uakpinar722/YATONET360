@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
+import { OPERASYON_EKIBI } from './birim.js';
 
 /**
  * CEO 15.12.2026: haritada bağlama noktaları dört grupta gösterilir; grup kaynak kayıttaki tür ve ad bilgisinden türetilir (ad, kaynakta "Yer — Çekek Yeri" gibi alt türü taşır).
@@ -31,7 +32,7 @@ export function firmaHaritasiYollari(s: FastifyInstance, b: Baglam) {
   s.get('/firma-haritasi', oturumlu, async (i, y) => {
     const o = i.oturum!; if (o.grup !== 'LGM İç Rolü') return yok(y);
     const roller = (await b.db.query(`SELECT r.rol_adi, r.kademe, r.rol_sahibi_birim FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [o.kullanici])).rows as { rol_adi: string; kademe: string; rol_sahibi_birim: string }[];
-    const adGorur = roller.some((r) => ['Strateji ve Paydaş İlişkileri Direktörlüğü', 'Operasyon Müdürlüğü', 'Üst Yönetim'].includes(r.rol_sahibi_birim) || r.kademe === 'Direktör' || r.rol_adi === 'Genel Müdür Yardımcısı' || r.rol_adi === 'CEO' || r.rol_adi === 'Strateji ve Paydaş İlişkileri Direktörü');
+    const adGorur = roller.some((r) => (['Strateji ve Paydaş İlişkileri Direktörlüğü', 'Üst Yönetim'].includes(r.rol_sahibi_birim) || OPERASYON_EKIBI.includes(r.rol_adi)) || r.kademe === 'Direktör' || r.rol_adi === 'Genel Müdür Yardımcısı' || r.rol_adi === 'CEO' || r.rol_adi === 'Strateji ve Paydaş İlişkileri Direktörü');
     const noktalar = (await b.db.query(`SELECT kimlik, ${NOKTA_GRUBU_SQL} AS tur, ad, il, enlem::float8 enlem, boylam::float8 boylam FROM baglama_noktasi WHERE enlem IS NOT NULL AND boylam IS NOT NULL AND (mukerrer_karari IS DISTINCT FROM 'Birleştirildi')`)).rows as { kimlik: string; tur: string; ad: string; il: string | null; enlem: number; boylam: number }[];
     const tesisler = (await b.db.query(`SELECT t.kimlik, t.ad tesis, t.il, t.enlem::float8 enlem, t.boylam::float8 boylam, t.hassas_konum, k.ticari_unvan, k.kayit_rolu, k.kayit_asamasi, k.ag_statusu, k.risk_derecesi FROM firma_tesisi t JOIN kurulus k ON k.kimlik = t.kurulus_ref WHERE t.enlem IS NOT NULL AND t.boylam IS NOT NULL AND 'Çözüm Ortağı' = ANY(k.kayit_rolleri)`)).rows;
     // YG-348 (V-1139): hassas güvenlik konumu genel kullanıcıya açılmaz; genel kullanıcı koordinatı yaklaşık (2 ondalık, ≈1 km) görür.

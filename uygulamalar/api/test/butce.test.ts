@@ -55,6 +55,10 @@ describe('bilanço ve bütçe dönemi', () => {
     expect((await o.ist('POST', `${u}/talep`, await o.gir('hud'), g)).statusCode).toBe(200);
     expect((await o.ist('POST', `${u}/talep`, await o.gir('ikm'), { ...g, kategori: 'Personel', tutar: 1500.5 })).statusCode).toBe(200);
     const h = (await o.ist('GET', u, await o.gir('hud'))).json(); expect(h.talepler).toHaveLength(1);
+    // ORG-B1 A (CEO 24.12.2026): kalem rol adıyla değil birim adıyla kaydedilir (direktörlük; Üst Yönetimde rolün adı).
+    expect(h.birimlerim).toEqual(['Hukuk, Risk ve Uyum Direktörlüğü']); expect(h.talepler[0].birim).toBe('Hukuk, Risk ve Uyum Direktörlüğü');
+    expect((await o.sup.query(`SELECT array_agg(DISTINCT birim ORDER BY birim) b FROM butce_talebi WHERE yil = 2031`)).rows[0].b).toEqual(['Hukuk, Risk ve Uyum Direktörlüğü', 'Ticari İşler Direktörlüğü']);
+    expect((await o.ist('GET', u, await o.gir('gmy'))).json().birimlerim).toEqual(['Genel Müdür Yardımcısı']);
     const c = (await o.ist('GET', u, await o.gir('bceo'))).json(); expect(c.talepler).toHaveLength(2); expect(c.asama).toBeTruthy(); expect(c.birimToplam).toHaveLength(2); expect(c.kategoriToplam).toEqual(expect.arrayContaining([{ ad: 'Personel', tutarEur: 1500.5 }]));
     expect((await o.ist('POST', `${u}/onay`, await o.gir('gmy'), {})).statusCode).toBe(404);
     const r = await o.ist('POST', `${u}/onay`, await o.gir('bceo'), {}); expect(r.statusCode, r.body).toBe(200); expect(r.json().toplamEur).toBe(4500.5);

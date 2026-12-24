@@ -51,7 +51,7 @@ export async function gundemUret(db: Db, kod: string): Promise<string | null> {
       (SELECT string_agg(dosya_no, ', ' ORDER BY dosya_no) FROM (SELECT dosya_no FROM dosya WHERE oncelik = 'Kritik' AND statu NOT IN ('Kapalı', 'Teknik Kapalı') ORDER BY dosya_no LIMIT 10) x) kritik`)).rows[0];
   // YG-584: performans göstergeleri (Cilt I §9) gündeme girer; haftalık operasyonda Operasyon, Teknik ve Kalite göstergeleri, aylık yönetimde tümü. Kritik sapma ve inceleme gerekenler önce.
   const { gostergeleriHesapla } = await import('./gosterge.js');
-  const birimler = kod === 'TPL-02' ? new Set(['Operasyon Müdürlüğü', 'Teknik Müdürlük', 'Hukuk, Risk ve Uyum Direktörlüğü']) : null;
+  const birimler = kod === 'TPL-02' ? new Set(['Teknik ve Operasyon Direktörlüğü', 'Hukuk, Risk ve Uyum Direktörlüğü']) : null;
   const sira = { kirmizi: 0, sari: 1, yesil: 2 } as const;
   const kpi = (await gostergeleriHesapla(db, (x) => !birimler || birimler.has(x))).filter((g) => g.deger !== null)
     .sort((a, c) => (a.renk ? sira[a.renk] : 3) - (c.renk ? sira[c.renk] : 3))

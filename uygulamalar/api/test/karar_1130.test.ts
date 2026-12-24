@@ -94,15 +94,15 @@ describe('CEO 30.11.2026 ikinci parti: tam işlem kataloğu, ölçüm kapsamı, 
     const v = (await o.ist('GET', '/api/personel-karne/olcum-kapsami', await o.gir('cg'))).json();
     expect(v.toplam).toBeGreaterThan(200); expect(v.olculen + v.olculemeyen.length).toBe(v.toplam); expect(v.olculemeyen.length).toBeGreaterThan(0);
   });
-  it('TN-23, YG-1567, VSH-1: Destek Hattını sahibi birim (Operasyon Müdürlüğü) girer, CEO ve diğer birimler yalnız görür; girilmeden M8 ve düğme çıkmaz', async () => {
+  it('TN-23, YG-1567, VSH-1: Destek Hattını sahibi birim (Teknik ve Operasyon Direktörlüğü; ORG-B1) girer, CEO ve diğer birimler yalnız görür; girilmeden M8 ve düğme çıkmaz', async () => {
     await o.sup.query(`DELETE FROM sirket_bilgisi WHERE anahtar = 'destek_hatti'`);
     expect((await o.ist('GET', '/api/destek-hatti')).json()).toEqual({ telefon: null });
     const d = await o.dosyaAc(); await o.ekipKur(d.kimlik);
     const { dosyaBilgi, iletisim } = await import('../src/belge_uret.js'); const { matbuYukle } = await import('../src/matbu.js'); await matbuYukle(o.db);
     expect(await iletisim(o.db, await dosyaBilgi(o.db, d.kimlik, ''), 'tr')).toEqual([]);
-    expect((await o.ist('POST', '/api/sirket-bilgisi', await o.gir('tu'), { anahtar: 'destek_hatti', deger: '+90 555 000 00 00' })).statusCode).toBe(403); // başka birim
+    expect((await o.ist('POST', '/api/sirket-bilgisi', await o.gir('bim'), { anahtar: 'destek_hatti', deger: '+90 555 000 00 00' })).statusCode).toBe(403); // başka birim
     expect((await o.ist('POST', '/api/sirket-bilgisi', await o.gir('cg'), { anahtar: 'destek_hatti', deger: '+90 555 000 00 00' })).statusCode).toBe(403); // CEO-1
-    const ca = (await o.ist('GET', '/api/sirket-bilgisi', await o.gir('cg'))).json(); expect(ca.duzenler).toBe(false); expect(ca.alanlar.find((x: { anahtar: string }) => x.anahtar === 'destek_hatti').sahip).toBe('Operasyon Müdürlüğü');
+    const ca = (await o.ist('GET', '/api/sirket-bilgisi', await o.gir('cg'))).json(); expect(ca.duzenler).toBe(false); expect(ca.alanlar.find((x: { anahtar: string }) => x.anahtar === 'destek_hatti').sahip).toBe('Teknik ve Operasyon Direktörlüğü');
     const cg = await o.gir('opm');
     expect((await o.ist('POST', '/api/sirket-bilgisi', cg, { anahtar: 'destek_hatti', deger: 'abc' })).statusCode).toBe(400);
     expect((await o.ist('POST', '/api/sirket-bilgisi', cg, { anahtar: 'yok', deger: '1' })).statusCode).toBe(400);

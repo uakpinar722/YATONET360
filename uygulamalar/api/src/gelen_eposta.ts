@@ -10,6 +10,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID, istanbulYil } from './yat.js';
 import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 import { rolAlicilari } from './makam.js';
+import { OPERASYON_EKIBI } from './birim.js';
 
 type Db = Pool | PoolClient;
 
@@ -338,8 +339,8 @@ export function gelenEpostaYollari(s: FastifyInstance, b: Baglam) {
     return { durum: 'Kapatıldı' };
   });
 
-  // YG-013: şablon kurallarını Operasyon Müdürü tanımlar; Operasyon Müdürlüğü görür.
-  const opBirimi = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_sahibi_birim = 'Operasyon Müdürlüğü' LIMIT 1`, [k])).rowCount);
+  // YG-013: şablon kurallarını Operasyon Müdürü tanımlar; Operasyon ekibi (Operasyon Müdürü, Dosya Sorumlusu) görür (ORG-B1).
+  const opBirimi = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[]) LIMIT 1`, [k, OPERASYON_EKIBI])).rowCount);
   const opMuduru = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Operasyon Müdürü' LIMIT 1`, [k])).rowCount);
   s.get('/eposta-sablon-kurallari', oturumlu, async (i, y) => {
     const o = i.oturum!; if (o.grup !== 'LGM İç Rolü' || !(await opBirimi(o.kullanici))) return yok(y);

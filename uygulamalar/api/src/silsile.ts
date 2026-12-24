@@ -2,6 +2,7 @@ import type { Pool, PoolClient } from 'pg';
 import { bildir } from './bildirim.js';
 import { acilisKancasi } from './dosya.js';
 import { onayMakami, rolSahipleri } from './makam.js';
+import { EKIP_MUDURU } from './birim.js';
 
 type Db = Pool | PoolClient;
 // DNT-206: R01'de Yönetici ve Müdür Yardımcısı kademesi yoktur (kurulum.ts kademeBul); birimdeki tek ara kademe Müdürdür.
@@ -9,12 +10,13 @@ const SIRA: Record<string, number> = { 'Müdür': 3, 'Direktör': 4 };
 
 /** YG-1555: rolün üstündeki dolu kademeler (birim Müdürü, bağlı Direktör); boş kademe atlanır. */
 export async function silsileUstleri(db: Db, rol: string, dahil = false): Promise<string[]> {
-  const r = (await db.query(`SELECT rol_sahibi_birim, kademe FROM rol WHERE kimlik = $1`, [rol])).rows[0]; if (!r) return [];
+  const r = (await db.query(`SELECT rol_adi, rol_sahibi_birim, kademe FROM rol WHERE kimlik = $1`, [rol])).rows[0]; if (!r) return [];
   const sira = SIRA[r.kademe] ?? 0; const roller: string[] = dahil ? [rol] : [];
-  for (const x of (await db.query(`SELECT kimlik, kademe FROM rol WHERE rol_sahibi_birim = $1 AND kimlik <> $2 AND rol_durumu = 'Aktif' AND kademe = ANY($3)`, [r.rol_sahibi_birim, rol, ['Müdür']])).rows)
-    if (SIRA[x.kademe]! > sira) roller.push(x.kimlik);
+  // ORG-B1 (CEO 24.12.2026): birim direktörlüktür; ekip üyesinin Müdürü EKIP_MUDURU'dan gelir (Dosya Sorumlusu → Operasyon Müdürü; Teknik Uzman, Saha Koordinatörü → Teknik Müdür).
+  const ekipMuduru = EKIP_MUDURU[r.rol_adi] ? (await db.query(`SELECT kimlik FROM rol WHERE rol_adi = $1 AND rol_durumu = 'Aktif'`, [EKIP_MUDURU[r.rol_adi]])).rows[0]?.kimlik as string | undefined : undefined;
+  if (ekipMuduru && SIRA['Müdür']! > sira) roller.push(ekipMuduru);
   if (sira < 4) {
-    const mudur = r.kademe === 'Müdür' ? rol : (await db.query(`SELECT kimlik FROM rol WHERE rol_sahibi_birim = $1 AND kademe = 'Müdür' AND rol_durumu = 'Aktif' LIMIT 1`, [r.rol_sahibi_birim])).rows[0]?.kimlik;
+    const mudur = r.kademe === 'Müdür' ? rol : ekipMuduru;
     // R01: Müdürlüğü olmayan birimde (uzmanlar) bağlı Direktör doğrudan bilgilenir.
     const d = mudur ? await onayMakami(db, mudur).catch(() => null) : ['Uzman', 'Uygulama', 'Sorumlu'].includes(r.kademe) ? await onayMakami(db, rol).catch(() => null) : null;
     if (d && d !== rol) roller.push(d);

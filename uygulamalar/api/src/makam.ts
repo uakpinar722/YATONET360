@@ -1,15 +1,15 @@
 import type { Pool, PoolClient } from 'pg';
 import { ETKIN_ROL_ATAMASI, ROL_SAHIBI_ATAMASI, onizlemeDegil } from './etkin_rol.js';
+import { EKIP_MUDURU } from './birim.js';
 
 type Db = Pool | PoolClient;
 
-/** Cilt I ¶1030: Müdürlüğün bağlı olduğu Direktör. R01 (CEO 19.12.2026): yalnız Operasyon Müdürlüğü ve Teknik Müdürlük kaldı; ikisi de Teknik ve Operasyon Direktörüne bağlıdır (ROL-3 kalktı). */
-const BAGLI_DIREKTOR: Record<string, string> = {
-  'Operasyon Müdürlüğü': 'Teknik ve Operasyon Direktörü', 'Teknik Müdürlük': 'Teknik ve Operasyon Direktörü',
-};
-
 /**
- * YG-1009, YG-1714 (ERS-1): birim personeli → birim Müdürü; Müdürlüğü olmayan birimde (R01 uzmanları) aynı birimin Direktörü; Müdür → bağlı Direktör;
+ * Cilt I ¶1030: Müdürün bağlı olduğu Direktör. R01 (CEO 19.12.2026), ORG-B1 A (CEO 24.12.2026): birim yalnız direktörlüklerdir; Operasyon Müdürü ve Teknik Müdür
+ * Teknik ve Operasyon Direktörlüğü birimindedir ve Teknik ve Operasyon Direktörüne bağlıdır. Müdür, biriminin Direktörüne bağlıdır.
+ * Dosya Sorumlusunun amiri Operasyon Müdürü, Teknik Uzman ve Saha Koordinatörünün amiri Teknik Müdürdür (EKIP_MUDURU).
+ *
+ * YG-1009, YG-1714 (ERS-1): ekip personeli → ekip Müdürü (EKIP_MUDURU); diğer birim personeli (R01 uzmanları) birimin Direktörü; Müdür → birimin Direktörü;
  * Direktör → Genel Müdür Yardımcısı; Üst Yönetim rolleri → CEO.
  */
 export async function onayMakami(db: Db, rolId: string): Promise<string> {
@@ -19,14 +19,15 @@ export async function onayMakami(db: Db, rolId: string): Promise<string> {
   if (r.rol_sahibi_birim === 'Üst Yönetim') return bul('CEO');
   if (r.kademe === 'Direktör') return bul('Genel Müdür Yardımcısı');
   if (r.kademe === 'Müdür') {
-    const d = BAGLI_DIREKTOR[r.rol_sahibi_birim];
+    const d = (await db.query(`SELECT kimlik FROM rol WHERE rol_sahibi_birim = $1 AND kademe = 'Direktör' AND rol_durumu <> 'Kapalı' LIMIT 1`, [r.rol_sahibi_birim])).rows[0];
     if (!d) throw new Error(`Bağlı Direktör tanımsız: ${r.rol_sahibi_birim}`);
-    return bul(d);
+    return d.kimlik;
   }
-  for (const k of ['Müdür', 'Direktör']) {
-    const m = await db.query(`SELECT kimlik FROM rol WHERE rol_sahibi_birim = $1 AND kademe = $2 AND kimlik <> $3 AND rol_durumu <> 'Kapalı' LIMIT 1`, [r.rol_sahibi_birim, k, rolId]);
-    if (m.rows[0]) return m.rows[0].kimlik;
-  }
+  const mudur = EKIP_MUDURU[r.rol_adi];
+  if (mudur) { const m = (await db.query(`SELECT kimlik FROM rol WHERE rol_adi = $1 AND rol_durumu <> 'Kapalı'`, [mudur])).rows[0]; if (m) return m.kimlik; }
+  // Ekip dışındaki birim personeli (R01 uzmanları, Tedarik Uzmanı) biriminin Direktörüne bağlıdır; Müdürler yalnız kendi ekiplerinin amiridir.
+  const m = await db.query(`SELECT kimlik FROM rol WHERE rol_sahibi_birim = $1 AND kademe = 'Direktör' AND kimlik <> $2 AND rol_durumu <> 'Kapalı' LIMIT 1`, [r.rol_sahibi_birim, rolId]);
+  if (m.rows[0]) return m.rows[0].kimlik;
   throw new Error(`Onay makamı tanımsız: ${r.rol_adi}`);
 }
 

@@ -23,10 +23,10 @@ export const cumleBasi = (s: string) => s.charAt(0).toLocaleUpperCase('tr-TR') +
 
 // VSH-1 (CEO 14.12.2026): her bilginin sahibi birimdir; giriş o birimin ekibine (ve vekiline) açıktır, CEO dahil diğerleri görür.
 export const SIRKET_ALANLARI: Record<string, { ad: string; desen: RegExp; ornek: string; sahip: string }> = {
-  destek_hatti: { ad: '7/24 Destek Hattı', desen: /^\+?[0-9 ]{7,20}$/, ornek: '+90 ...', sahip: 'Operasyon Müdürlüğü' },
+  destek_hatti: { ad: '7/24 Destek Hattı', desen: /^\+?[0-9 ]{7,20}$/, ornek: '+90 ...', sahip: 'Teknik ve Operasyon Direktörlüğü' },
   genel_telefon: { ad: 'Genel Telefon', desen: /^\+?[0-9 ]{7,20}$/, ornek: '+90 ...', sahip: 'Ticari İşler Direktörlüğü' },
   genel_eposta: { ad: 'Genel E-posta', desen: /^[^@\s]+@[^@\s]+\.[^@\s]+$/, ornek: 'info@...', sahip: 'Strateji ve Paydaş İlişkileri Direktörlüğü' },
-  operasyon_eposta: { ad: 'Operasyon E-posta (İhbar Alındı 7/24 Destek Hattı satırı)', desen: /^[^@\s]+@[^@\s]+\.[^@\s]+$/, ornek: 'operasyon@...', sahip: 'Operasyon Müdürlüğü' }, // CEO 07.12.2026
+  operasyon_eposta: { ad: 'Operasyon E-posta (İhbar Alındı 7/24 Destek Hattı satırı)', desen: /^[^@\s]+@[^@\s]+\.[^@\s]+$/, ornek: 'operasyon@...', sahip: 'Teknik ve Operasyon Direktörlüğü' }, // CEO 07.12.2026
   portal_eposta: { ad: 'Portal E-posta (giriş ve kullanım soruları)', desen: /^[^@\s]+@[^@\s]+\.[^@\s]+$/, ornek: 'portal@...', sahip: 'Ticari İşler Direktörlüğü' }, // YG-1581, K-228 B1
   web_adresi: { ad: 'Web Adresi', desen: /^[a-z0-9.-]+\.[a-z]{2,}(\/.*)?$/i, ornek: 'www....', sahip: 'Ticari İşler Direktörlüğü' },
   mersis_no: { ad: 'MERSİS No', desen: /^[0-9]{16}$/, ornek: '16 hane', sahip: 'Hukuk, Risk ve Uyum Direktörlüğü' },

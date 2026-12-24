@@ -322,9 +322,9 @@ LST_BIRIM	Üst Yönetim	CEO, CEO Asistanı, Genel Müdür Yardımcısı		1
 LST_BIRIM	Ticari İşler Direktörlüğü	Muhasebe ve Finans Uzmanı, İnsan Kaynakları Uzmanı, İdari İşler Uzmanı, Bilgi İşlem Uzmanı	R01 (CEO 19.12.2026)	2
 LST_BIRIM	Hukuk, Risk ve Uyum Direktörlüğü	Hukuk ve Uyum Uzmanı, Risk Uzmanı, Kalite Uzmanı	R01 (CEO 19.12.2026)	3
 LST_BIRIM	Strateji ve Paydaş İlişkileri Direktörlüğü	Müşteri ve Paydaş Gelişim Uzmanı, Paydaş Yönetimi Uzmanı	R01 (CEO 19.12.2026)	4
-LST_BIRIM	Teknik ve Operasyon Direktörlüğü	Operasyon Müdürlüğü, Teknik Müdürlük, Tedarik Uzmanı	R01 (CEO 19.12.2026)	5
-LST_BIRIM	Operasyon Müdürlüğü	Operasyon Müdürü, Dosya Sorumlusu		6
-LST_BIRIM	Teknik Müdürlük	Teknik Müdür, Teknik Uzman, Saha Koordinatörü		7
+LST_BIRIM	Teknik ve Operasyon Direktörlüğü	Operasyon Müdürü, Dosya Sorumlusu, Teknik Müdür, Teknik Uzman, Saha Koordinatörü, Tedarik Uzmanı	R01 (CEO 19.12.2026), ORG-B1 (CEO 24.12.2026)	5
+LST_BIRIM	Operasyon Müdürlüğü	ORG-B1 (CEO 24.12.2026): birim değildir; Operasyon Müdürü ve Dosya Sorumlusu Teknik ve Operasyon Direktörlüğü birimindedir		6
+LST_BIRIM	Teknik Müdürlük	ORG-B1 (CEO 24.12.2026): birim değildir; Teknik Müdür, Teknik Uzman ve Saha Koordinatörü Teknik ve Operasyon Direktörlüğü birimindedir		7
 LST_BOLGE	1. Marmara	İstanbul; Kocaeli (Kandıra hariç); Yalova; Bursa; Tekirdağ; Balıkesir Marmara kıyısı (Erdek, Bandırma, Marmara); Çanakkale (Ayvacık hariç); Edirne Saros kıyısı (Enez, Keşan)	Ana Veri xlsx Bölgeler	1
 LST_BOLGE	2. Kuzey Ege	İzmir; Balıkesir Ege kıyısı (Ayvalık, Gömeç, Burhaniye, Edremit); Çanakkale Ayvacık		2
 LST_BOLGE	3. Güney Ege	Aydın; Muğla Bodrum ve Milas		3

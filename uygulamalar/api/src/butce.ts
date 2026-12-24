@@ -11,6 +11,7 @@ import { toplantiKatilimciKayitEkle, toplantiKayitEkle } from './toplanti_arayuz
 import { R2 } from './para.js';
 import { istanbulYil, istanbulAy, istanbulBugun } from './yat.js';
 import { ETKIN_ROL_ATAMASI, onizlemeDegil } from './etkin_rol.js';
+import { butceBirimi } from './birim.js';
 
 /**
  * CEO 06.11.2026: her yıl Kasım başında içinde bulunulan yılın bilanço çalışması ile gelecek yılın bütçe çalışması başlar;
@@ -123,13 +124,15 @@ export async function butceDonemiIsle(db: Pool, simdi = new Date()): Promise<num
 export function butceYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const roller = async (k: string) => (await b.db.query(`SELECT r.rol_adi, r.kademe FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows as { rol_adi: string; kademe: string }[];
+  const roller = async (k: string) => (await b.db.query(`SELECT r.rol_adi, r.kademe, r.rol_sahibi_birim FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [k])).rows as { rol_adi: string; kademe: string; rol_sahibi_birim: string }[];
+  /** ORG-B1 A (CEO 24.12.2026): bütçe kalemi rol adıyla değil birim adıyla (direktörlük; Üst Yönetimde rolün adı) kaydedilir; gider de aynı adla eşleşir. */
+  const birimlerim = (r: { rol_adi: string; kademe: string; rol_sahibi_birim: string }[]) => [...new Set(r.filter((x) => x.kademe === 'Direktör' || BIRIM.includes(x.rol_adi)).map(butceBirimi))];
   const TUMU = ['CEO', GMY, MFM, TID];
   const BIRIM = ['İnsan Kaynakları Uzmanı', 'Bilgi İşlem Uzmanı', GMY, MFM];
 
   s.get('/butce/:yil', oturumlu, async (i, y) => {
     const yil = Number((i.params as { yil: string }).yil); const r = await roller(i.oturum!.kullanici);
-    const tum = r.some((x) => TUMU.includes(x.rol_adi)); const birimler = r.filter((x) => x.kademe === 'Direktör' || BIRIM.includes(x.rol_adi)).map((x) => x.rol_adi);
+    const tum = r.some((x) => TUMU.includes(x.rol_adi)); const birimler = birimlerim(r);
     if (!Number.isInteger(yil) || (!tum && !birimler.length)) return yok(y);
     const d = (await b.db.query(`SELECT yil, durum, onay_zamani, karar_notu FROM butce_donemi WHERE yil = $1`, [yil])).rows[0] ?? { yil, durum: 'Açılmadı' };
     const t = (await b.db.query(`SELECT kimlik, birim, kategori, aciklama, tutar_eur, gerekce FROM butce_talebi WHERE yil = $1 AND ($2 OR birim = ANY($3)) ORDER BY birim, kategori`, [yil, tum, birimler])).rows;
@@ -139,7 +142,7 @@ export function butceYollari(s: FastifyInstance, b: Baglam) {
 
   s.post('/butce/:yil/talep', oturumlu, async (i, y) => {
     const o = i.oturum!; const yil = Number((i.params as { yil: string }).yil); const g = (i.body ?? {}) as { birim?: string; kategori?: string; aciklama?: string; tutar?: number; gerekce?: string };
-    const r = await roller(o.kullanici); const birimler = r.filter((x) => x.kademe === 'Direktör' || BIRIM.includes(x.rol_adi)).map((x) => x.rol_adi);
+    const r = await roller(o.kullanici); const birimler = birimlerim(r);
     if (!birimler.length) return yok(y);
     const d = (await b.db.query(`SELECT durum FROM butce_donemi WHERE yil = $1`, [yil])).rows[0];
     if (!d) return y.code(409).send({ hata: 'Bu yılın bütçe dönemi açılmamıştır.' });

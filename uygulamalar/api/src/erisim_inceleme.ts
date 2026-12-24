@@ -12,6 +12,7 @@ import { UUID, istanbulYil, istanbulAy } from './yat.js';
 import { disHesaplariPasifYap, hesapDurumuYaz, oturumlariSonlandir } from './kimlik_arayuz.js';
 import { rolAtamasiGuncelle } from './erisim_arayuz.js';
 import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
+import { OPERASYON_EKIBI, TEKNIK_EKIBI, TOD_BIRIMI } from './birim.js';
 
 type Db = Pool | PoolClient;
 const BTM = 'Bilgi İşlem Uzmanı'; const BIMY = 'Bilgi İşlem Uzmanı'; const PAKET = 'Erişim İnceleme Paketi'; const BTD = 'Ticari İşler Direktörü'; const KART = 'Erişim İncelemesi';
@@ -39,9 +40,14 @@ export async function erisimIncelemeAc(db: Pool, simdi = new Date()): Promise<vo
   const donem = `${y}-H${istanbulAy(simdi) < 6 ? 1 : 2}`;
   if (!(await birKez(db, 'erisim_inceleme', donem))) return;
   const birimler: string[] = [];
+  // ORG-B1 (CEO 24.12.2026): Operasyon Müdürü ve Teknik Müdür kendi ekiplerini inceler; Teknik ve Operasyon Direktörlüğünün kalan rollerini Tedarik Uzmanı inceler (eski müdürlük kapsamı korunur).
+  const ekipler = [...OPERASYON_EKIBI, ...TEKNIK_EKIBI];
   for (const m of BIRIM_MUDUR) {
     const r = (await db.query(`SELECT kimlik, rol_sahibi_birim b FROM rol WHERE rol_adi = $1`, [m])).rows[0]; if (!r) continue;
-    birimler.push(r.b); await incelemeAc(db, `${m} Erişim İncelemesi`, r.kimlik, 'İç', donem, `${KALEM} AND NOT r.ayricalikli_rol AND r.rol_sahibi_birim = $1`, [r.b], simdi);
+    birimler.push(r.b);
+    const ekip = m === 'Operasyon Müdürü' ? OPERASYON_EKIBI : m === 'Teknik Müdür' ? TEKNIK_EKIBI : null;
+    if (ekip) await incelemeAc(db, `${m} Erişim İncelemesi`, r.kimlik, 'İç', donem, `${KALEM} AND NOT r.ayricalikli_rol AND r.rol_adi = ANY($1::text[])`, [ekip], simdi);
+    else await incelemeAc(db, `${m} Erişim İncelemesi`, r.kimlik, 'İç', donem, `${KALEM} AND NOT r.ayricalikli_rol AND r.rol_sahibi_birim = $1${r.b === TOD_BIRIMI ? ' AND NOT r.rol_adi = ANY($2::text[])' : ''}`, r.b === TOD_BIRIMI ? [r.b, ekipler] : [r.b], simdi);
   }
   await incelemeAc(db, 'Diğer Birimler, Dış Kullanıcı ve Hizmet Hesapları', btm, 'Dış ve Diğer', donem, `${KALEM} AND NOT r.ayricalikli_rol AND NOT r.rol_sahibi_birim = ANY($1::text[])`, [birimler], simdi);
 }

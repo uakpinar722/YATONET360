@@ -19,23 +19,23 @@ describe('ön muhasebe raporları, gözden geçirmeler, yönetim değerlendirmes
   });
   it('bütçede %10 üzeri sapmada Ticari İşler Direktörü bir kez uyarılır (T-YG919-SAPMA)', async () => {
     await o.sup.query(`INSERT INTO butce_donemi (yil, durum) VALUES (2031, 'Onaylandı') ON CONFLICT (yil) DO UPDATE SET durum = 'Onaylandı'`);
-    await o.sup.query(`INSERT INTO butce_talebi (yil, birim, kategori, aciklama, tutar_eur, gerekce, giren_ref) VALUES (2031, 'Operasyon Müdürlüğü', 'Diğer', 'Hizmet', 1000, 'G', $1)`, [o.K.tid]);
+    await o.sup.query(`INSERT INTO butce_talebi (yil, birim, kategori, aciklama, tutar_eur, gerekce, giren_ref) VALUES (2031, 'Teknik ve Operasyon Direktörlüğü', 'Diğer', 'Hizmet', 1000, 'G', $1)`, [o.K.tid]);
     const d = await o.dosyaAc();
     const f = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, olusturan_ref) VALUES ('S-BS1','Sapma Firma','Çözüm Ortağı',$1) RETURNING kimlik`, [o.K.ds])).rows[0].kimlik;
     const e = (await o.sup.query(`INSERT INTO is_emri (is_emri_no, is_emri_turu, dosya_ref, kurulus_ref, uygulama_yeri, kapsam, statu, hazirlayan_ref) VALUES ($1,'ON',$2,$3,'Y','K','Aktif',$4) RETURNING kimlik`, [`${d.dosyaNo}-ON91`, d.kimlik, f, o.K.ds])).rows[0].kimlik;
     await o.sup.query(`INSERT INTO hakedis (hakedis_no, is_emri_ref, dosya_ref, sira_no, bu_donem_brut, kumulatif, kesinti, net, statu, giren_ref, olusturma_zamani) VALUES ($1,$2,$3,1,800,800,0,800,'Doğrulandı',$4,'2031-03-01')`, [`${d.dosyaNo}-HK91`, e, d.kimlik, o.K.ds]);
     const t = new Date('2031-06-30T12:00:00Z');
     expect(await butceSapmaIsle(o.db, t)).toBe(1); expect(await butceSapmaIsle(o.db, t)).toBe(0);
-    expect((await o.sup.query(`SELECT ozet FROM bildirim WHERE kullanici_ref = $1 AND baslik = 'Bütçe Sapması · Operasyon Müdürlüğü'`, [o.K.tid])).rows[0].ozet).toContain('800,00 EUR');
+    expect((await o.sup.query(`SELECT ozet FROM bildirim WHERE kullanici_ref = $1 AND baslik = 'Bütçe Sapması · Teknik ve Operasyon Direktörlüğü'`, [o.K.tid])).rows[0].ozet).toContain('800,00 EUR');
   });
   it('BGR-2: birim ayrıntısı bütçe kalemlerini ve gerçekleşen kalem dökümünü verir; yetki bütçe–gerçekleşme ucuyla aynı', async () => {
     const yol = (birim: string, yil = '2031') => `/api/on-muhasebe/butce-gerceklesme/birim?yil=${yil}&birim=${encodeURIComponent(birim)}`;
-    const r = await o.ist('GET', yol('Operasyon Müdürlüğü'), await o.gir('mfm')); expect(r.statusCode, r.body).toBe(200);
+    const r = await o.ist('GET', yol('Teknik ve Operasyon Direktörlüğü'), await o.gir('mfm')); expect(r.statusCode, r.body).toBe(200);
     const v = r.json();
-    expect(v).toMatchObject({ yil: 2031, birim: 'Operasyon Müdürlüğü', butce: 1000, gerceklesen: 800, kalemSayisi: 1 });
+    expect(v).toMatchObject({ yil: 2031, birim: 'Teknik ve Operasyon Direktörlüğü', butce: 1000, gerceklesen: 800, kalemSayisi: 1 });
     expect(v.butceKalemleri).toEqual([{ kategori: 'Diğer', aciklama: 'Hizmet', tutar: 1000 }]);
     expect(v.kalemler).toEqual([expect.objectContaining({ kaynak: 'Hakediş', tarih: '2031-03-01', tutar: 800 })]);
-    expect((await o.ist('GET', yol('Operasyon Müdürlüğü'), await o.gir('ds'))).statusCode).toBe(404);
+    expect((await o.ist('GET', yol('Teknik ve Operasyon Direktörlüğü'), await o.gir('ds'))).statusCode).toBe(404);
     expect((await o.ist('GET', yol('', 'abc'), await o.gir('mfm'))).statusCode).toBe(400);
   });
   it('gözden geçirmeler yöneticide görünür, personelde kapalı; yönetim değerlendirmesi kaynak kayıtlarla gelir', async () => {

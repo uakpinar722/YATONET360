@@ -45,7 +45,7 @@ export async function raporCalistir<T>(db: Db, kod: string, filtre: Record<strin
 export async function gostergeTanimlari(db: Db): Promise<void> {
   for (const g of GOSTERGELER) {
     if ((await db.query(`SELECT 1 FROM rapor_tanimi WHERE kod = $1`, [g.kod])).rowCount) continue;
-    const sahip = (await db.query(`SELECT rol_adi FROM rol WHERE rol_sahibi_birim = $1 ORDER BY kademe = 'Müdür' DESC, kademe = 'Direktör' DESC LIMIT 1`, [g.birimAdi])).rows[0]?.rol_adi ?? g.birimAdi;
+    const sahip = g.sahip ?? (await db.query(`SELECT rol_adi FROM rol WHERE rol_sahibi_birim = $1 ORDER BY kademe = 'Müdür' DESC, kademe = 'Direktör' DESC LIMIT 1`, [g.birimAdi])).rows[0]?.rol_adi ?? g.birimAdi;
     await db.query(`INSERT INTO rapor_tanimi (kod, surum, ad, tur, sahip_rol, amac, kaynak, pay, zaman_boyutu, birim, siklik, beklenen_eylem, test_kaniti, yururluk) VALUES ($1,1,$2,'Gösterge',$3,$4,$5,$6,'Kayıt',$7,'Anlık',$8,'Otomatik test: gosterge','2026-11-01') ON CONFLICT DO NOTHING`,
       [g.kod, g.ad, sahip, `Yönetim panosu göstergesi: ${g.ad}`, g.sql ?? 'Kod içi hesap (gosterge.ts)', g.ad, g.birim, g.yon === 'dusuk' ? 'Eşik aşılınca süreç sahibinin düzeltici eylemi' : 'Eşik altında süreç sahibinin düzeltici eylemi']);
   }
