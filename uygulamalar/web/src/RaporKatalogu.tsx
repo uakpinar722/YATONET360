@@ -18,6 +18,9 @@ export function RaporKatalogu() {
   const yk = () => istek<V>('/rapor-katalogu').then(setV).catch(() => setV(null));
   useEffect(() => { void yk(); }, []);
   if (!v) return null;
+  // RK-2 (CEO 24.12.2026): ad baş harfleri büyük; ölçü adın tekrarıysa ya da sorguysa yerine amaç yazılır; henüz hesaplanmayan gösterge ne zaman dolacağını söyler.
+  const basHarf = (s: string) => s.split(' ').map((w) => (/^(ve|ile|veya|en|ay|gün)$/.test(w) ? w : w.replace(/^([(]?)(\p{Ll})/u, (_m, a: string, h: string) => a + h.toLocaleUpperCase('tr')))).join(' ');
+  const olcuAyni = (t: T) => !t.pay || /\bselect\b/i.test(t.pay) || t.pay.trim().toLocaleLowerCase('tr') === t.ad.trim().toLocaleLowerCase('tr');
   const is = (p: Promise<unknown>, s: string) => void p.then(() => { setM(s); return yk(); }).catch((e) => setM(e.message));
   const al = (k: string, et: string, tip = 'text') => <span key={k}><label htmlFor={`rk-${k}`}>{et}</label><input id={`rk-${k}`} type={tip} value={g[k] ?? ''} onChange={(e) => setG({ ...g, [k]: e.target.value })} /></span>;
   const sec = (k: string, et: string, l: string[]) => <span key={k}><label htmlFor={`rk-${k}`}>{et}</label><select id={`rk-${k}`} value={g[k] ?? ''} onChange={(e) => setG({ ...g, [k]: e.target.value })}><option value="">Seçiniz</option>{l.map((x) => <option key={x}>{x}</option>)}</select></span>;
@@ -26,18 +29,18 @@ export function RaporKatalogu() {
   return <details><summary><span className="oz-bas">Rapor ve Gösterge Kataloğu</span><span className="oz-ek">{v.tanimlar.length} tanım</span></summary><Talimat b="Rapor ve Gösterge Kataloğu" />{m && <div className="not" role="status">{m}</div>}
     {/* CEO 15.12.2026: her tanım kartta; başlıkta ad ve rozetler, tanım etiketli ızgarada, son çalışma durumu altta; rapor kodu ekranda gösterilmez */}
     <div className="rk-kartlar">{v.tanimlar.map((t) => <div className={`rk-kart${t.son_hata ? ' hata' : ''}`} key={t.kod}>
-      <div className="rk-ust"><div><b className="rk-ad">{t.ad}</b><div className="rk-alt">Sürüm {t.surum} · Yürürlük {t.yururluk.split('-').reverse().join('.')} · Sahip: {t.sahip_rol}</div></div>
+      <div className="rk-ust"><div><b className="rk-ad">{basHarf(t.ad)}</b><div className="rk-alt">Sürüm {t.surum} · Yürürlük {t.yururluk.split('-').reverse().join('.')} · Sahip: {t.sahip_rol}</div></div>
         <div className="rk-sag"><span className="ye-rozetler"><em className="rozet lac">{t.tur}</em><em className="rozet gri">{t.siklik}</em>{t.hassasiyet === 'Hassas' ? <em className="rozet sari">Hassas</em> : <em className="rozet gri">{t.hassasiyet}</em>}</span>{v.duzenler && <button className="btn2 kucuk birincil" onClick={() => duzenle(t)}>Yeni Sürüm</button>}</div></div>
       {/* CEO 15.12.2026: tanım üç bilgi kutusunda; kapsam yeşil/kırmızı çip; kaynak Türkçe ad çipleri; beklenen eylem vurgulu */}
       <div className="rk-bilgiler">
-        <div className="rk-bilgi"><span className="rk-et">Ölçü</span><span>{t.pay === t.payda || !t.payda ? t.pay : `${t.pay} / ${t.payda}`}</span></div>
+        <div className="rk-bilgi"><span className="rk-et">{olcuAyni(t) ? 'Amaç' : 'Ölçü'}</span><span>{olcuAyni(t) ? (t.amac || '—') : t.pay === t.payda || !t.payda ? t.pay : `${t.pay} / ${t.payda}`}</span></div>
         <div className="rk-bilgi"><span className="rk-et">Birim ve Yuvarlama</span><span>{t.birim} · {t.yuvarlama}</span></div>
         <div className="rk-bilgi"><span className="rk-et">Zaman ve Kesim</span><span>{t.zaman_boyutu} Tarihi · {kesimYaz(t.kesim)}</span></div>
       </div>
       {(t.dahil || t.haric) && <div className="rk-satir"><span className="rk-et">Kapsam</span><span className="ye-rozetler">{t.dahil?.split(/;\s*/).filter(Boolean).map((x, i) => <em key={`d${i}-${x}`} className="rozet yesil">✓ {x}</em>)}{t.haric?.split(/;\s*/).filter(Boolean).map((x, i) => <em key={`h${i}-${x}`} className="rozet kirmizi">✕ {x}</em>)}</span></div>}
       <div className="rk-satir"><span className="rk-et">Kaynak Kayıtlar</span><span className="ye-rozetler">{/* RK-1 (CEO 24.12.2026): kaynak bir sorguysa sorgu gösterilmez; yalnız okunduğu kayıt türleri adıyla yazılır. */}{(/\bselect\b/i.test(t.kaynak) ? [...new Set([...t.kaynak.matchAll(/\b(?:from|join)\s+([a-z_]+)/gi)].map((m) => m[1]!.toLowerCase()))] : t.kaynak.split(/,\s*/).filter(Boolean)).map((x, i) => <em key={`${i}-${x}`} className="rozet gri">{v.tabloAdlari?.[x.trim()] ?? sade(x)}</em>)}</span></div>
       {t.beklenen_eylem && <div className="rk-eylem"><span className="rk-et">Beklenen Eylem</span><p>{t.beklenen_eylem}</p></div>}
-      <div className="rk-durum">{t.son_hata ? <em className="rozet kirmizi">Son Çalışma Başarısız · {zt(t.son_hata)}</em> : t.son_basarili ? <em className="rozet yesil">Son Başarılı Çalışma · {zt(t.son_basarili.bitis)}{t.son_basarili.satir !== null ? ` · ${t.son_basarili.satir} Satır` : ''}</em> : <em className="rozet gri">Henüz Çalışmadı</em>}
+      <div className="rk-durum">{t.son_hata ? <em className="rozet kirmizi">Son Çalışma Başarısız · {zt(t.son_hata)}</em> : t.son_basarili ? <em className="rozet yesil">Son Başarılı Çalışma · {zt(t.son_basarili.bitis)}{t.son_basarili.satir !== null ? ` · ${t.son_basarili.satir} Satır` : ''}</em> : <><em className="rozet gri">Henüz Hesaplanmadı</em><span className="rk-ilk">İlk değer {t.siklik === 'Anlık' ? 'ilgili kayıt oluştuğunda' : 'dönem sonunda'} hesaplanır.</span></>}
         {t.planli?.map((pl) => <span key={pl.surum}><em className="rozet sari">Sürüm {pl.surum} · {pl.yururluk.split('-').reverse().join('.')} tarihinde yürürlüğe girecek</em><SoruIpucu metin={`${pl.not} · Karşılaştırma etkisi: ${pl.etki}`} /></span>)}</div>
     </div>)}</div>
     {v.duzenler && <div className="form-kutu"><div className="fk-baslik">{g.ad && g.kod ? `${g.ad} · Yeni Sürüm` : 'Yeni Tanım'}</div>
