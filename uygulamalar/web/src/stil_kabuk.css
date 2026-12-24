@@ -1746,3 +1746,21 @@ main .bolum.sirada-baslik { counter-increment: none; } main .bolum.sirada-baslik
 /* DSY-S2 düzeltme: Sırala kutusu tablonun üst şeridinde, ölçülü boyutta. */
 .tablo-sirala { padding: 10px 14px 8px; margin: 0; font-size: 13px; font-weight: 700; color: var(--lac); }
 .tablo-sirala select { min-width: 200px; min-height: 36px; padding: 4px 34px 4px 12px; font-size: 14px; border-radius: 8px; }
+/* FTG-1 (CEO 24.12.2026): Yönlendirmeli Fotoğraf çekim listesi. */
+.ftg { margin: 10px 0 14px; display: grid; gap: 12px; }
+.ftg-ozet { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: 14px; color: #4A5563; }
+.ftg-ozet > b { color: var(--lac); font-size: 16px; }
+.ftg-cubuk { flex: 1 1 160px; max-width: 320px; height: 8px; background: #ECE6DC; border-radius: 99px; overflow: hidden; }
+.ftg-cubuk span { display: block; height: 100%; background: #2E7D4F; border-radius: 99px; }
+.ftg-sira { color: var(--lac); } .ftg-sira b { color: var(--brz-metin); }
+.ftg-grup-et { font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--brz-metin); margin-bottom: 6px; }
+.ftg-kutular { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+.ftg-kutu { display: grid; grid-template-columns: 22px 1fr; grid-template-rows: auto auto; column-gap: 8px; align-items: center; text-align: left; padding: 10px 12px; background: #fff; border: 1px solid var(--ciz); border-radius: 10px; cursor: pointer; font: inherit; color: var(--lac); }
+.ftg-kutu:hover { border-color: #B07D42; }
+.ftg-isaret { grid-row: 1 / 3; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #C4CAD2; font-size: 12px; font-weight: 800; color: #fff; }
+.ftg-ad { font-weight: 700; font-size: 14px; line-height: 1.3; }
+.ftg-kutu small { color: #6B7480; font-size: 12px; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ftg-kutu.cekildi { background: #F2F8F4; border-color: #BFDCC8; } .ftg-kutu.cekildi .ftg-isaret { background: #2E7D4F; border-color: #2E7D4F; }
+.ftg-kutu.cekilemedi { background: #FFF8EC; border-color: #EBCF9A; } .ftg-kutu.cekilemedi .ftg-isaret { background: #C9861A; border-color: #C9861A; }
+.ftg-kutu.sirada { border: 2px solid #B07D42; box-shadow: 0 0 0 3px rgba(176, 125, 66, .12); }
+.ftg-kutu.secili { outline: 2px solid var(--lac); outline-offset: 1px; }
