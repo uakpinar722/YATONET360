@@ -297,15 +297,22 @@ function IhbarEkrani({ id, geri }: { id: string; geri: (dosya?: string) => void 
       <h1>{t.talep_no} · {t.yat_adi}</h1>
       {hata && <div className="hata" role="alert">{hata}</div>}
       <IhbarFotograflari talep={id} />
-      <div className="ozet">
-        <div><Oncelik o={t.oncelik} /> · {t.statu} · Sistemin Önerdiği: {t.onerilen_oncelik}</div>
-        <div>İhbar Eden: {t.talep_sahibi_adi} ({t.talep_sahibi_turu}) · {t.bildirim_kanali}</div>
-        <AD et="Yetki Durumu">{t.ihbar_yetki_durumu}</AD>
-        <div>Konum: {t.yat_mevcut_konumu} · Durum: {t.yat_mevcut_durumu}</div>
-        <AD et="Olay Özeti">{t.ihtiyac_tanimi}</AD>
-        {t.iletisim_kisileri && <AD et="İletişim Kişileri">{t.iletisim_kisileri}</AD>}
-        <div>Marka/Model: {t.marka ?? '—'} {t.model ?? ''} · Boy: {t.tam_boy_m ?? '—'} m · Gövde: {t.govde_malzemesi ?? '—'}</div>
-        {t.ilk_yanit_son && !t.ilk_yanit_zamani && <div>İlk Yanıt Son: {saat(t.ilk_yanit_son)} <button className="btn2 kucuk evet" onClick={() => void yap(() => istek(`/ihbar/${id}/ilk-yanit`, {}))}>İlk Yanıt Verildi</button></div>}
+      {/* IHB-1 (CEO 24.12.2026): ihbar özeti etiketli ızgarada; başta öncelik ve durum, sonda İlk Yanıt şeridi. */}
+      <div className="ozet ihb-ozet">
+        <div className="ihb-ust"><Oncelik o={t.oncelik} /><span className="rozet sari">{t.statu}</span>{t.onerilen_oncelik && t.onerilen_oncelik !== t.oncelik && <span className="ihb-oneri">Sistemin önerdiği: {t.onerilen_oncelik}</span>}</div>
+        <dl className="ihb-izgara">
+          <div><dt>İhbar Eden</dt><dd>{t.talep_sahibi_adi} <small>({t.talep_sahibi_turu})</small></dd></div>
+          <div><dt>Bildirim Kanalı</dt><dd>{t.bildirim_kanali}</dd></div>
+          <div><dt>Yetki Durumu</dt><dd>{t.ihbar_yetki_durumu}</dd></div>
+          <div><dt>Konum</dt><dd>{t.yat_mevcut_konumu || '—'}</dd></div>
+          <div><dt>Yatın Durumu</dt><dd>{t.yat_mevcut_durumu || '—'}</dd></div>
+          <div><dt>Marka / Model</dt><dd>{[t.marka, t.model].filter(Boolean).join(' ') || '—'}</dd></div>
+          <div><dt>Boy</dt><dd>{t.tam_boy_m != null ? `${String(t.tam_boy_m).replace('.', ',')} m` : '—'}</dd></div>
+          <div><dt>Gövde</dt><dd>{t.govde_malzemesi || '—'}</dd></div>
+          {t.iletisim_kisileri && <div><dt>İletişim Kişileri</dt><dd>{t.iletisim_kisileri}</dd></div>}
+          <div className="ihb-genis"><dt>Olay Özeti</dt><dd>{t.ihtiyac_tanimi}</dd></div>
+        </dl>
+        {t.ilk_yanit_son && !t.ilk_yanit_zamani && <div className="ihb-yanit"><span>İlk yanıt için son zaman: <b>{saat(t.ilk_yanit_son)}</b></span><button className="btn2 kucuk evet" onClick={() => void yap(() => istek(`/ihbar/${id}/ilk-yanit`, {}))}>İlk Yanıt Verildi</button></div>}
       </div>
       {/* EKSD-39 (CEO 22.12.2026, EKS7-T5): açılış adımları numarasız; tamamlanan adım ✓ ile gösterilir */}
       <Blok baslik="Mükerrerlik Kontrolü" numarasiz tamam={Boolean(t.mukerrerlik_sonucu)}>{!t.mukerrerlik_sonucu && <YzOneriler ihbar={id} />}{/* YG-1106 */}
@@ -946,9 +953,10 @@ function IhbarFotograflari({ talep }: { talep: string }) {
     await yk();
   };
   return <Blok baslik="İlk Fotoğraflar" numarasiz>{m && <div className="hata" role="alert">{m}</div>}
-    {l.length ? l.map((x) => <div key={x.kimlik}>{x.ad}</div>) : <div className="not">Fotoğraf eklenmemiştir.</div>}
-    {l.length < 5 && <><label htmlFor="if-k">Fotoğrafın Geldiği Kanal</label><select id="if-k" value={kanal} onChange={(e) => setKanal(e.target.value)}>{['WhatsApp', 'E-posta', 'Elden'].map((x) => <option key={x}>{x}</option>)}</select>
-      <label htmlFor="if-f">Fotoğraf Ekle (En Çok 5)</label><input id="if-f" type="file" accept=".jpg,.jpeg,.png,.heic" onChange={(e) => { const f = e.target.files?.[0]; if (f) void yukle(f); e.target.value = ''; }} /></>}</Blok>;
+    {/* IHB-2 (CEO 24.12.2026): eklenen fotoğraflar sayaçlı kutucukta; kanal ve dosya seçimi yan yana. */}
+    <div className="if-ust"><span className="if-sayi"><b>{l.length}</b> / 5 fotoğraf</span>{l.length ? <span className="if-liste">{l.map((x) => <span key={x.kimlik} className="if-dosya" title={x.ad}>{x.ad}</span>)}</span> : <span className="not">Henüz fotoğraf eklenmedi.</span>}</div>
+    {l.length < 5 && <div className="iki-tarih if-ekle"><div><label htmlFor="if-k">Fotoğrafın Geldiği Kanal</label><select id="if-k" value={kanal} onChange={(e) => setKanal(e.target.value)}>{['WhatsApp', 'E-posta', 'Elden'].map((x) => <option key={x}>{x}</option>)}</select></div>
+      <div><label htmlFor="if-f">Fotoğraf Ekle</label><input id="if-f" type="file" accept=".jpg,.jpeg,.png,.heic" onChange={(e) => { const f = e.target.files?.[0]; if (f) void yukle(f); e.target.value = ''; }} /></div></div>}</Blok>;
 }
 
 /** MT-3 (CEO 14.12.2026): acil kayıtta "Diğer / Bilinmiyor" seçilen dosyada Dosya Sorumlusu müşteri türünü belirler; belirlenene kadar teklif hazırlanamaz. */
