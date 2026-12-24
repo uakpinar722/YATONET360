@@ -1908,3 +1908,6 @@ table.kp-firma th:nth-child(2), table.kp-firma th:nth-child(4), table.kp-firma t
 table.kp-firma .kp-doluluk { display: grid; grid-template-columns: minmax(0, 1fr) 3.2em; align-items: center; gap: 8px; width: 100%; }
 table.kp-firma .kp-doluluk b { text-align: right; }
 table.kp-firma td .ye-rozetler { display: flex; flex-wrap: wrap; gap: 4px; }
+/* GRC-2 (CEO 24.12.2026): ilerleme halkaları büyük. */
+.grc-halka { width: 96px; height: 96px; } .grc-halka::before { inset: 11px; } .grc-halka b { font-size: 19px; }
+.grc-yazi .grc-et { font-size: 16px; } .grc-yazi small { font-size: 13.5px; }
