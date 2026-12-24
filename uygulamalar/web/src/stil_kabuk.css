@@ -1965,3 +1965,4 @@ button.secenek:not(.secili):not([aria-pressed="true"]), button.sn-secenek:not(.s
 /* GI-2 (CEO 24.12.2026): Giden İletiler alıcı kısaltması büyük harfli rozet, ileti türü renkli etiket. */
 .gi-rol { display: inline-block; min-width: 44px; text-align: center; padding: 3px 10px; border-radius: 6px; background: #16264A; color: #fff; font-weight: 800; font-size: 12px; letter-spacing: .06em; }
 .gi-ileti { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; } .gi-ileti .rozet { flex: none; }
+.bgr-not { color: #6B7480; font-weight: 400; } .bgr-kutu .bgr-satir .bgr-et { min-width: 0; }

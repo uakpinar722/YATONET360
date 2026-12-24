@@ -67,6 +67,11 @@ export function GostergelerButce() {
           <KpiKutu et="Gerçekleşen" deger={eur(v.butce.toplam.gerceklesen)} alt={v.butce.toplam.butce ? `%${Math.round((v.butce.toplam.gerceklesen / v.butce.toplam.butce) * 100)} Kullanıldı` : 'Bütçe Tanımsız'} ton={v.butce.toplam.butce && v.butce.toplam.gerceklesen > v.butce.toplam.butce ? 'kirmizi' : 'brz'} />
           <KpiKutu et="Faturalanan Gelir" deger={eur(v.butce.gelir)} ton="yesil" />
         </div>
+        {/* BGR-3 (CEO 24.12.2026): yıllık bütçe, gerçekleşen gider ve faturalanan gelir aynı ölçekte çubuk grafikte. */}
+        {(() => { const b = v.butce; const enb = Math.max(1, b.toplam.butce, b.toplam.gerceklesen, b.gelir); const w = (n: number) => `${Math.round((n / enb) * 100)}%`; const net = b.gelir - b.toplam.gerceklesen;
+          return <div className="bgr"><div className="bgr-kutu"><div className="bgr-baslik">Bütçe, Gider ve Gelir · {b.yil}</div>
+            {([['Yıllık Bütçe', b.toplam.butce, 'butce'], ['Gerçekleşen Gider', b.toplam.gerceklesen, b.toplam.butce && b.toplam.gerceklesen > b.toplam.butce ? 'asim' : 'gercek'], ['Faturalanan Gelir', b.gelir, 'gelir']] as const).map(([et, n, s]) => <div key={et} className="bgr-satir"><span className="bgr-et">{et}</span><div className="bgr-cubuklar"><span className={`bgr-cubuk ${s}`} style={{ width: w(n) }}><i>{eur(n)}</i></span></div></div>)}
+            <div className={`bgr-net ${net < 0 ? 'eksi' : ''}`}>Gelir − Gider: <b>{eur(net)}</b>{!b.toplam.butce && <span className="bgr-not"> · Bütçe onaylanınca kullanım oranı da görünür.</span>}</div></div></div>; })()}
         <div className="tablo"><STablo className="butce-tablo"><thead><tr><th>Birim</th><th>Yıllık Bütçe</th><th>Dönem Bütçesi</th><th>Gerçekleşen</th><th>Kullanım</th></tr></thead>
           <tbody>{v.butce.satir.map((x) => <tr key={x.birim} className={`tiklanir${x.asim ? ' gecikti' : ''}${birim === x.birim ? ' secili' : ''}`} tabIndex={0} onClick={() => setBirim(birim === x.birim ? null : x.birim)} onKeyDown={(e) => { if (e.key === 'Enter') setBirim(birim === x.birim ? null : x.birim); }}>
             <td data-ad="Birim"><span className="bt-birim">{x.birim}</span>{x.asim && <Rozet s="kirmizi" c="%10 Aşım" />}</td><td data-ad="Yıllık Bütçe">{eur(x.butce)}</td><td data-ad="Dönem Bütçesi">{eur(x.donemButcesi)}</td><td data-ad="Gerçekleşen"><b>{eur(x.gerceklesen)}</b></td>
