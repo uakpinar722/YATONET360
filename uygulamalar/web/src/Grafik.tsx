@@ -34,11 +34,14 @@ export function Cubuklar({ veri, bicim = (x) => x.toLocaleString('tr-TR') }: { v
 
 /** Aylık sütun grafik (12 ay); seçili ay vurgulu. */
 export function Sutunlar({ veri, etiketler, bicim = (x) => x.toLocaleString('tr-TR'), vurgu }: { veri: number[]; etiketler: string[]; bicim?: (x: number) => string; vurgu?: number }) {
-  const ust = Math.max(1, ...veri); const G = 480, Y = 150, w = G / veri.length;
-  return <svg className="sutunlar" viewBox={`0 0 ${G} ${Y + 22}`} role="img" aria-label={veri.map((d, i) => `${etiketler[i]}: ${bicim(d)}`).join(', ')}>
-    <line x1="0" y1={Y} x2={G} y2={Y} stroke="#DDD5C8" />
-    {veri.map((d, i) => { const h = (d / ust) * (Y - 12); return <g key={i}><rect x={i * w + w * 0.18} y={Y - h} width={w * 0.64} height={h} rx="3" fill={i === vurgu ? RENK.lac : RENK.brz} opacity={d ? 1 : 0.25}><title>{`${etiketler[i]}: ${bicim(d)}`}</title></rect>
-      <text x={i * w + w / 2} y={Y + 15} textAnchor="middle" fontSize="11" fill="#6B7280">{etiketler[i]}</text></g>; })}
+  // GRF-1 (CEO 24.12.2026): tam genişlik, ızgara çizgileri ve eksen değerleri; sıfır olmayan sütunun üstünde kısa değer.
+  const ust = Math.max(1, ...veri); const sol = 44, G = 720, Y = 190, ust2 = 22, w = (G - sol) / veri.length; const yk = (d: number) => Y - (d / ust) * (Y - ust2);
+  const kisa = (d: number) => (d >= 1_000_000 ? `${(d / 1_000_000).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} mn` : d >= 1000 ? `${(d / 1000).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} bin` : d.toLocaleString('tr-TR', { maximumFractionDigits: 0 }));
+  return <svg className="sutunlar" viewBox={`0 0 ${G} ${Y + 24}`} role="img" aria-label={veri.map((d, i) => `${etiketler[i]}: ${bicim(d)}`).join(', ')}>
+    {[0, 0.5, 1].map((p) => <g key={p}><line x1={sol} y1={yk(ust * p)} x2={G} y2={yk(ust * p)} stroke={p ? '#EFE9DF' : '#DDD5C8'} /><text x={sol - 6} y={yk(ust * p) + 4} textAnchor="end" fontSize="11" fill="#8A93A0">{kisa(ust * p)}</text></g>)}
+    {veri.map((d, i) => { const h = Y - yk(d); const x = sol + i * w; return <g key={i}><rect x={x + w * 0.2} y={Y - h} width={w * 0.6} height={h} rx="4" fill={i === vurgu ? RENK.lac : RENK.brz} opacity={d ? 1 : 0.25}><title>{`${etiketler[i]}: ${bicim(d)}`}</title></rect>
+      {d > 0 && <text x={x + w / 2} y={Y - h - 6} textAnchor="middle" fontSize="11.5" fontWeight="700" fill="#16264A">{kisa(d)}</text>}
+      <text x={x + w / 2} y={Y + 17} textAnchor="middle" fontSize="12" fill="#5B6573">{etiketler[i]}</text></g>; })}
   </svg>;
 }
 

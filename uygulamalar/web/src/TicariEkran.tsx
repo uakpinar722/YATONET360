@@ -106,8 +106,8 @@ function BirimAyrinti({ yil, birim, ay, kapat }: { yil: number; birim: string; a
       <Sutunlar veri={v.aylik} etiketler={ay} bicim={eur} vurgu={new Date().getMonth()} />
       {v.kaynaklar.length > 0 && <><div className="gk-alt-baslik">Kaynağa Göre</div><Cubuklar bicim={eur} veri={v.kaynaklar.map((k) => ({ et: `${k.kaynak} (${k.adet})`, deger: k.tutar }))} /></>}
       <div className="gk-alt-baslik">En Büyük Kalemler</div>
-      {v.enBuyuk.length === 0 ? <Bos m="Bu birimde yıl içinde gerçekleşen kalem bulunmamaktadır." adim="Onaylanan masraf fişi, teslim alınan idari sipariş veya doğrulanan hakediş burada görünür." /> : <div className="tablo"><STablo><thead><tr><th>Tarih</th><th>Kaynak</th><th>Açıklama</th><th>Tutar</th></tr></thead>
-        <tbody>{v.enBuyuk.map((k, i) => <tr key={i}><td>{k.tarih.split('-').reverse().join('.')}</td><td>{k.kaynak}</td><td>{k.aciklama}</td><td><b>{eur(k.tutar)}</b></td></tr>)}</tbody></STablo></div>}
+      {v.enBuyuk.length === 0 ? <Bos m="Bu birimde yıl içinde gerçekleşen kalem bulunmamaktadır." adim="Onaylanan masraf fişi, teslim alınan idari sipariş veya doğrulanan hakediş burada görünür." /> : <div className="tablo"><STablo className="kartli bk-kalem" kutu={false}><thead><tr><th>Tarih</th><th>Kaynak</th><th>Açıklama</th><th>Tutar</th></tr></thead>
+        <tbody>{v.enBuyuk.map((k, i) => <tr key={i}><td>{k.tarih.split('-').reverse().join('.')}</td><td><em className="rozet lac">{k.kaynak}</em></td><td>{k.aciklama}</td><td className="tutar"><b>{eur(k.tutar)}</b></td></tr>)}</tbody></STablo></div>}
     </>}
   </div>;
 }
