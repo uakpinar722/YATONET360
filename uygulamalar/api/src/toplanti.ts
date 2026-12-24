@@ -162,7 +162,7 @@ export function toplantiYollari(s: FastifyInstance, b: Baglam) {
   s.get('/toplanti', oturumlu, async (i, y) => {
     const o = i.oturum!; const e = lgmDegil(o.grup, y); if (e) return e;
     const { rows } = await b.db.query(
-      `SELECT DISTINCT t.kimlik, t.tpl_kod, c.ad AS tur, t.konu, t.baslangic, t.sure_dk, t.durum, t.oncelik FROM toplanti t JOIN toplanti_katalogu c ON c.kod = t.tpl_kod LEFT JOIN toplanti_katilimci p ON p.toplanti_ref = t.kimlik
+      `SELECT DISTINCT t.kimlik, t.tpl_kod, c.ad AS tur, t.konu, t.baslangic, t.sure_dk, t.durum, t.oncelik, t.tutanak IS NOT NULL AS tutanak_var FROM toplanti t JOIN toplanti_katalogu c ON c.kod = t.tpl_kod LEFT JOIN toplanti_katilimci p ON p.toplanti_ref = t.kimlik
         WHERE p.kullanici_ref = $1 OR t.duzenleyen_ref = $1 ORDER BY t.baslangic DESC LIMIT 100`, [o.kullanici]);
     return rows;
   });

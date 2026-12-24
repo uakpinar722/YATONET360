@@ -8,7 +8,9 @@ import { istek } from './api';
 import { Bolum, Talimat } from './BolumAciklama';
 import { SonTarih } from './SonTarih';
 
-interface Satir { kimlik: string; tpl_kod: string; tur: string; konu: string; baslangic: string; sure_dk: number; durum: string; oncelik: string }
+interface Satir { kimlik: string; tpl_kod: string; tur: string; konu: string; baslangic: string; sure_dk: number; durum: string; oncelik: string; tutanak_var?: boolean }
+/** TPL-G2 (CEO 24.12.2026): süresi bitmiş, kapatılmamış toplantı "Planlandı" değil, tutanak veya kapanış bekliyor görünür. */
+const bitti = (t: { baslangic: string; sure_dk: number; durum: string }) => t.durum === 'Planlandı' && new Date(t.baslangic).getTime() + (t.sure_dk || 0) * 60000 < Date.now();
 interface Tur { kod: string; ad: string; katilimcilar: string; dosyaGerekli?: boolean }
 interface Kisi { kimlik: string; ad_soyad: string }
 interface Katilimci { kimlik: string; ad_soyad: string; katilim: string; vekil_durumu: string | null; vekil: string | null }
@@ -44,7 +46,7 @@ export function Toplantilar() {
           <thead><tr><th>Toplantı</th><th>Konu</th><th>Zaman</th><th>Durum</th><th /></tr></thead>
           <tbody>{[...liste].sort((a, c) => +new Date(a.baslangic) - +new Date(c.baslangic)).map((t) => ( /* CEO 11.12.2026: ilk toplantı en üstte */
             <tr key={t.kimlik}>
-              <td data-ad="Toplantı">{t.tur}</td><td data-ad="Konu">{t.konu}</td><td data-ad="Zaman">{t.durum === 'Planlandı' ? <SonTarih zaman={t.baslangic} etiket="" kucuk /> : saat(t.baslangic)}</td><td data-ad="Durum">{t.durum}</td>
+              <td data-ad="Toplantı">{t.tur}</td><td data-ad="Konu">{t.konu}</td><td data-ad="Zaman">{t.durum === 'Planlandı' && !bitti(t) ? <SonTarih zaman={t.baslangic} etiket="" kucuk /> : saat(t.baslangic)}</td><td data-ad="Durum">{bitti(t) ? <span className="rozet sari">{t.tutanak_var ? 'Kapanış Bekliyor' : 'Tutanak Bekliyor'}</span> : t.durum}</td>
               <td data-ad="İşlem"><button className="btn2 kucuk birincil" onClick={() => setAcik(t.kimlik)}>Aç</button></td>
             </tr>
           ))}</tbody>
