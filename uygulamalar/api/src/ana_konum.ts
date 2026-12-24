@@ -76,6 +76,8 @@ export async function konumlariDoldur(db: Pool | PoolClient): Promise<{ nokta: n
 }
 
 export function konumYollari(s: FastifyInstance, b: Baglam) {
+  // YER-1 (CEO 24.12.2026): yer adı sözlüğü sunucu açılırken arka planda yüklenir; ilk tıklamada liste beklemeden açılır.
+  if (process.env.NODE_ENV !== 'test') setTimeout(() => { try { yukle(); } catch { /* ilk aramada yeniden denenir */ } }, 2000).unref();
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   // Önizleme: formda adres yazılınca bulunan konum gösterilir.
