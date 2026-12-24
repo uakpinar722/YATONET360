@@ -5179,3 +5179,10 @@ Gider
 {} gün geçti		
 {} gün kaldı		
 İlk adım: Kurumsal belgeyi aşağıdaki Yeni Belge kutusundan ekleyiniz.		
+Ayrıntısını görmek istediğiniz birimin adına basınız.		
+Bu birim için bu yıla girilmiş bütçe kalemi bulunmamaktadır.		
+Bu birimde yıl içinde gerçekleşen gider kalemi bulunmamaktadır.		
+Bütçe Kalemleri		
+Bütçe kalemleri Bütçe Dönemi bölümünde birimlerce girilir ve CEO onayıyla kesinleşir.		
+Gerçekleşen Gider		
+kpi kpi-dolu {}		

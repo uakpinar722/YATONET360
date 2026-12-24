@@ -347,7 +347,7 @@ function IhbarEkrani({ id, geri }: { id: string; geri: (dosya?: string) => void 
         {t.oncelik === 'Kritik' && karar === 'Kabul' && <label className="kutu"><input type="checkbox" checked={acilGecici} onChange={(e) => setAcilGecici(e.target.checked)} /><span>Acil Geçici Açılış</span></label>}
         {(acilGecici || karar === 'Bekletme') && <div className="iki-tarih">{acilGecici && <div><label htmlFor="a-e">Eksik Alan Gerekçesi</label><input id="a-e" value={eksik} onChange={(e) => setEksik(e.target.value)} /></div>}<div><label htmlFor="a-t">{acilGecici ? 'Tamamlama Tarihi' : 'Yeniden Değerlendirme Tarihi'}</label><input id="a-t" type="date" value={tarih} onChange={(e) => setTarih(e.target.value)} /></div></div>}
         <label htmlFor="a-o">Açılış Özeti</label><textarea id="a-o" className="ack-ozet" rows={2} placeholder="Kararın kısa gerekçesi ve ilk notlar" value={ozet} onChange={(e) => setOzet(e.target.value)} />
-        <div className="dugmeler sag"><button className="btn2 birincil" onClick={() => void acilis()}>Kararı Kaydet: {karar}</button></div>
+        <div className="dugmeler orta"><button className="btn2 birincil" onClick={() => void acilis()}>Kararı Kaydet: {karar}</button></div>
       </Blok>
     </>
   );

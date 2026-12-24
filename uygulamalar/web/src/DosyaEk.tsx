@@ -739,7 +739,7 @@ export function KurumBelgeleri() {
     <div><label htmlFor="kb-k">Karşı Taraf (Sigorta Şirketi, Broker, Acente)</label><input id="kb-k" value={f.karsiTaraf} onChange={(e) => setF({ ...f, karsiTaraf: e.target.value })} /></div></div>
     <div className="form-uc"><div><label htmlFor="kb-b">Bitiş</label><input id="kb-b" type="date" value={f.bitis} onChange={(e) => setF({ ...f, bitis: e.target.value })} /></div>
     <div><label htmlFor="kb-y">Yenilenen Belge (Varsa)</label><select id="kb-y" value={f.yenilenen} onChange={(e) => setF({ ...f, yenilenen: e.target.value })}><option value="">Yok</option>{l.filter((x) => x.durum === 'Geçerli').map((x) => <option key={x.kimlik} value={x.kimlik}>{x.tur} · {x.ad}</option>)}</select></div></div>
-    <div className="dugmeler sag">{f.yenilenen && <button type="button" className="btn2 kucuk" onClick={() => setF(bos)}>Vazgeç</button>}<button className="btn2 birincil" disabled={!f.tur || !f.ad.trim() || !f.bitis} onClick={() => void istek('/kurum-belgesi', { ...f, yenilenen: f.yenilenen || undefined }).then(() => { setF(bos); setM('Belge kaydedildi.'); return yk(); }).catch((e) => setM(e.message))}>Belge Kaydet</button></div></fieldset></>;
+    <div className="dugmeler orta">{f.yenilenen && <button type="button" className="btn2 kucuk" onClick={() => setF(bos)}>Vazgeç</button>}<button className="btn2 birincil" disabled={!f.tur || !f.ad.trim() || !f.bitis} onClick={() => void istek('/kurum-belgesi', { ...f, yenilenen: f.yenilenen || undefined }).then(() => { setF(bos); setM('Belge kaydedildi.'); return yk(); }).catch((e) => setM(e.message))}>Belge Kaydet</button></div></fieldset></>;
 }
 
 /** YG-1281, YG-1283: BT kesintisi ve kurumsal kriz olayları; sürümlü etki, yanıt, geçici çözüm, kapanış. */
