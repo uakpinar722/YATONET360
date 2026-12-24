@@ -1829,3 +1829,12 @@ textarea.ack-ozet { min-height: 64px; }
 .bgr-cubuk.gelir { background: #2E7D4F; }
 .bgr-net { padding-top: 8px; border-top: 1px dashed #E6DFD3; color: #2E7D4F; font-size: 13.5px; } .bgr-net.eksi { color: #C0392B; }
 .bgr-cubuklar { padding-right: 90px; }
+/* KB-1 (CEO 24.12.2026): Kurumsal Belgeler bitiş hücresi. */
+.kb-bitis { display: grid; gap: 1px; white-space: nowrap; }
+.kb-bitis small { font-size: 11.5px; font-weight: 700; color: #6B7480; } .kb-bitis small.sari { color: #B7791F; } .kb-bitis small.kirmizi { color: #C0392B; }
+/* BGR-2 (CEO 24.12.2026): Bütçe – Gerçekleşme tablosunda birim adı basılabilir; ayrıntı aynı yerde açılır, Kapat ile dönülür. */
+.bgr-birim { font-weight: 700; text-align: left; text-decoration: underline dotted; text-underline-offset: 3px; }
+.bgr-birim:hover, .bgr-birim:focus-visible { color: var(--brz-metin); }
+.bgr-ayrinti { margin-top: 10px; }
+.bgr-ayrinti-bas { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-bottom: 8px; border-bottom: 1px solid #E6DFD3; }
+.bgr-ayrinti .kpi-satiri { margin: 4px 0; }
