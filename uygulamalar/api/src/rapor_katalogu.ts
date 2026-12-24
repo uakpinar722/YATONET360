@@ -12,7 +12,7 @@ import { ETKIN_ROL_ATAMASI, onizlemeDegil } from './etkin_rol.js';
 
 /** CEO 15.12.2026: rapor kaynaklarında teknik tablo adı yerine veri sözlüğündeki varlık adı (veri/sozluk_sema_eslemesi.tsv). */
 let TABLO_ADLARI: Record<string, string> | null = null;
-function tabloAdlari(): Record<string, string> {
+export function tabloAdlari(): Record<string, string> {
   if (TABLO_ADLARI) return TABLO_ADLARI;
   const kok = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..'); const m: Record<string, string> = {};
   try { for (const s of readFileSync(join(kok, 'veri', 'sozluk_sema_eslemesi.tsv'), 'utf8').split(/\r?\n/).slice(1)) { const [ad, , , tablo] = s.split('\t'); if (ad && tablo && !m[tablo.trim()]) m[tablo.trim()] = ad.trim(); } } catch { /* eşleme dosyası yoksa teknik ad gösterilmez, sadeleştirilir */ }

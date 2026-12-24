@@ -1955,3 +1955,4 @@ button.secenek:not(.secili):not([aria-pressed="true"]), button.sn-secenek:not(.s
 .vs-ara > * { min-width: 0; } .vs-ara input, .vs-ara select { width: 100%; }
 .vs-ara > button { height: 46px; min-width: 96px; align-self: end; margin-bottom: 0; }
 @media (max-width: 640px) { .vs-ara { grid-template-columns: 1fr !important; } }
+.ds-gecis { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; } .ds-gecis > span { color: #8A93A0; font-weight: 700; }

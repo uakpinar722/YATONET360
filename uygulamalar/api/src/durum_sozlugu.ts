@@ -1,3 +1,4 @@
+import { tabloAdlari } from './rapor_katalogu.js';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { izYaz } from './denetim.js';
@@ -47,7 +48,7 @@ export function durumSozluguYollari(s: FastifyInstance, b: Baglam) {
     const turler = kaynak.map((k) => ({ ...k, tanimlar: k.durumlar.map((d) => ({ durum: d, tanim: bul(k.kayit_turu, d) })) }));
     const anlam = new Map<string, Set<string>>();
     for (const x of kayit) { const s2 = anlam.get(x.durum) ?? new Set(); s2.add(x.is_anlami.trim()); anlam.set(x.durum, s2); }
-    return {
+    return { tabloAdlari: tabloAdlari(), // DS-1 (CEO 24.12.2026): kayıt türleri ekranda Türkçe adıyla
       turler, yetkili: await yetkili(i.oturum!.kullanici),
       ozet: { tur: kaynak.length, durum: kaynak.reduce((a, k) => a + k.durumlar.length, 0), tanimli: kayit.length },
       cakisma: [...anlam].filter(([, v]) => v.size > 1).map(([d, v]) => ({ durum: d, anlamlar: [...v] })),
