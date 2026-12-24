@@ -1729,3 +1729,8 @@ main .bolum.sirada-baslik { counter-increment: none; } main .bolum.sirada-baslik
 .mh-kart b { font-size: 19px; color: var(--lac); font-variant-numeric: tabular-nums; }
 .mh-cubuk { display: block; height: 6px; background: #EEF0F3; border-radius: 99px; overflow: hidden; }
 .mh-cubuk span { display: block; height: 100%; background: var(--mh); border-radius: 99px; }
+/* YP-H1 (CEO 24.12.2026): Yönetim Panosu kartlarında başlık ve rakamdan sonra ayraç; başlıklar iki satırlık sabit yükseklikte, rakamlar tüm kartlarda aynı hizada. */
+.yp-kartlar > .kpi > .kpi-et { min-height: calc(2 * 1.35em); padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid #E9E1D3; display: flex; align-items: flex-start; }
+.yp-kartlar > .kpi > .kpi-deger { padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid #E9E1D3; line-height: 1.2; }
+.yp-kartlar > .kpi > .kpi-alt { margin-bottom: 4px; }
+.yp-kartlar > .kpi > .yp-konu { margin-top: 4px; }
