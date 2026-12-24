@@ -715,7 +715,10 @@ function SahaBolumu({ id, d, belgeler, roller, yenile }: { id: string; d: DosyaA
           <label htmlFor="ks-t">Asbest veya Eski TBT Boyası Şüphesi Var mı?</label><select id="ks-t" value={sup} onChange={(e) => setSup(e.target.value)}>{['Hayır', 'Bilinmiyor', 'Evet'].map((x) => <option key={x}>{x}</option>)}</select></div>
           <fieldset><legend>Keşifte Yapılan İşlemler (Yalnız İzinli Olanlar)</legend>{(acikKesif.izinli_islemler ?? []).length === 0 && <div className="not">Bu keşifte söküm, numune, çalıştırma veya parça değişimi izni yoktur.</div>}{(acikKesif.izinli_islemler ?? []).map((x) => <label key={x} className="kutu"><input type="checkbox" checked={yapilan.includes(x)} onChange={(e) => setYapilan(e.target.checked ? [...yapilan, x] : yapilan.filter((z) => z !== x))} /><span>{x}</span></label>)}</fieldset>
           <label className="kutu"><input type="checkbox" checked={sayim} onChange={(e) => setSayim(e.target.checked)} /><span>Kanıt Sayımı Yapıldı</span></label>
-          <button className="btn2 evet" onClick={() => void yap(() => istek(`/kesif/${acikKesif.kimlik}/tamamla`, { tarih: new Date().toISOString(), incelenen: inc, erisilemeyen: eris || undefined, hedefTarih: erisT || undefined, cikis, supheli: sup, kanitSayimi: sayim, yapilan }))}>Keşfi Tamamla</button>
+          {/* KSF-1 (CEO 24.12.2026): plan onaylanmadan Keşfi Tamamla kapalı ve nedeni yazılı; hata düğmenin hemen üstünde görünür, girilen bilgiler korunur. */}
+          {!acikKesif.plan_onay_zamani && <div className="uyari" role="note">Keşif planı henüz onaylanmadı{acikKesif.onayBekleyen && !acikKesif.onayBekleyen.ben ? ` (onaylayacak: ${acikKesif.onayBekleyen.ad})` : ''}. Girdiğiniz bilgiler bu ekranda korunur; plan onaylanınca Keşfi Tamamla'ya basınız.</div>}
+          {hata && <div className="hata" role="alert">{hata}</div>}
+          <button className="btn2 evet" disabled={!acikKesif.plan_onay_zamani} onClick={() => void yap(() => istek(`/kesif/${acikKesif.kimlik}/tamamla`, { tarih: new Date().toISOString(), incelenen: inc, erisilemeyen: eris || undefined, hedefTarih: erisT || undefined, cikis, supheli: sup, kanitSayimi: sayim, yapilan }))}>Keşfi Tamamla</button>
         </>}
       </Blok>
       <BelgeListesi dosya={id} />
