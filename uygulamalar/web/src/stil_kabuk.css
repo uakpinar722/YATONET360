@@ -1841,3 +1841,7 @@ textarea.ack-ozet { min-height: 64px; }
 /* KYD-1 (CEO 24.12.2026): kaydet ve gönder düğmeleri ortada; bölüm içinde tek başına duran düğme ortalanır. */
 .dugmeler.orta { justify-content: center; }
 details > button.btn2, fieldset > button.btn2, details > .ozet > button.btn2, .form-kutu > button.btn2 { display: block; margin: 14px auto 2px; min-width: 160px; }
+/* YP-H2 (CEO 24.12.2026): başlık alanı sabit iki satır (satır yüksekliği açık), ayraçlar tüm kartlarda aynı çizgide; rakamlar ortalı. */
+.yp-kartlar > .kpi > .kpi-et { line-height: 1.35; height: calc(2 * 1.35em); min-height: 0; box-sizing: content-box; overflow: hidden; }
+.yp-kartlar > .kpi > .kpi-deger { text-align: center; }
+.yp-kartlar > .kpi > .kpi-alt { justify-content: center; }
