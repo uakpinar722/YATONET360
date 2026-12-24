@@ -1642,7 +1642,7 @@ details.rol-pano > summary .kt-ad { font-weight: 700; }
 .rol-pano-govde > .bolum:first-child { margin-top: 4px; }
 /* GMY Bugün tercihleri (CEO 21.12.2026): tek satır bilgi bölümleri (Planlanan Konumum, Vekâlet, Özel Günler), tek satır Kartlarda Ara, ders grubu satırı, kart rol rozeti */
 .sirada.sirada-tek.tek-bilgi { border-left-color: var(--brz); margin: 8px 0; }
-.sirada-tek.tek-bilgi .st-et { color: var(--lac); }
+.sirada-tek.tek-bilgi .st-et { color: var(--brz-metin); } /* CEO 24.12.2026: başlık rengi açıklamadan ayrı (bronz başlık, lacivert metin) */
 .sirada-tek.tek-bilgi .sirada-metin { font-size: 14.5px; }
 .ozet.bugun-ara { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 14px; }
 .ozet.bugun-ara label { margin: 0; flex: none; }
