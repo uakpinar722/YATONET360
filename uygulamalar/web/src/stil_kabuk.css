@@ -1915,3 +1915,7 @@ table.kp-firma td .ye-rozetler { display: flex; flex-wrap: wrap; gap: 4px; }
 .ftg-kutular { grid-auto-rows: 64px; align-items: stretch; }
 .ftg-kutu { height: 64px; box-sizing: border-box; align-content: center; border-width: 1px !important; padding: 8px 12px; }
 .ftg-kutu.sirada { box-shadow: inset 0 0 0 1px #B07D42; } .ftg-kutu.secili { box-shadow: inset 0 0 0 1px var(--lac); }
+/* TBL-D1 (CEO 24.12.2026): iş tablolarında sütunlar eşit ve dengeli dağılır; uzun değer tek satırda kısalır, tamamı üzerine gelince görünür. */
+table.is-tablo { table-layout: fixed; width: 100%; }
+table.is-tablo th, table.is-tablo td { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-left: 14px; padding-right: 14px; }
+table.is-tablo td.it-no { color: #4A5563; font-variant-numeric: tabular-nums; }
