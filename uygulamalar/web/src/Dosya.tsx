@@ -3,7 +3,7 @@ import { bolumAc } from './DosyaBag';
 import { bekleyenIhbar, ihbarAlindi } from './DosyaBag';
 import { MarkaAra, YatMarka } from './YatMarka';
 import { EImza } from './EImza';
-import { STablo, durumRenk } from './SiraliTablo';
+import { STablo, durumRenk, veriSirala, type Sira } from './SiraliTablo';
 import { AD } from './AlanDeger';
 import { YzOneriler } from './YzOneriler';
 import { ParcaliSatir } from './ParcaliSatir';
@@ -118,6 +118,8 @@ function SureTablosu({ l }: { l: Sure[] }) {
 
 /** EKSD-43 (CEO 22.12.2026): yat değeri bölümünü dosya ekibi dışında gören roller (sunucu yat_degeri.ts GORUNUR ile aynı). */
 const YAT_DEGERI_GORUR = ['CEO', 'Genel Müdür Yardımcısı', 'Teknik ve Operasyon Direktörü', 'Operasyon Müdürü', 'Hukuk, Risk ve Uyum Direktörü'];
+/** DSY-S1 (CEO 24.12.2026): dosya listesi sıralama seçenekleri; sütun başlıkları da aynı sıralamayı değiştirir. */
+const SIRALAMA: { ad: string; s: { i: number; yon: 1 | -1 } }[] = [{ ad: 'En Yeni Dosya', s: { i: 0, yon: -1 } }, { ad: 'En Eski Dosya', s: { i: 0, yon: 1 } }, { ad: 'Önceliğe Göre (Kritik Önce)', s: { i: 2, yon: 1 } }, { ad: 'Duruma Göre', s: { i: 3, yon: 1 } }, { ad: 'Yat Adına Göre (A–Z)', s: { i: 1, yon: 1 } }, { ad: 'Dosya Sorumlusuna Göre', s: { i: 4, yon: 1 } }];
 export function Dosyalar({ ben, acikDosya, acildi }: { ben: Ben; acikDosya: string | null; acildi: () => void }) {
   const ihbarci = ben.izinler.includes('ihbar.kaydet'); const tumu = ben.izinler.includes('dosya.tum');
   const [ara, setAra] = useState(''); const [ihbarlar, setIhbarlar] = useState<IhbarSatir[]>([]); const [dosyalar, setDosyalar] = useState<DosyaSatir[]>([]);
@@ -135,7 +137,9 @@ export function Dosyalar({ ben, acikDosya, acildi }: { ben: Ben; acikDosya: stri
     if (bekleyenIhbar) ac(bekleyenIhbar);
     const f = (e: Event) => ac((e as CustomEvent<string>).detail); window.addEventListener('ihbar-git', f); return () => window.removeEventListener('ihbar-git', f);
   }, []);
-  const { parca: dosyaSayfasi, gezgin: dosyaGezgini } = useSayfa(dosyalar); // YG-1367
+  const [dSira, setDSira] = useState<Sira>({ i: 0, yon: -1 }); // DSY-S1 (CEO 24.12.2026): sıralama tüm listeye uygulanır, varsayılan en yeni
+  const statuSira = (s: string) => String(Object.keys(STATU_RENK).indexOf(s) + 1 || 9);
+  const { parca: dosyaSayfasi, gezgin: dosyaGezgini } = useSayfa(veriSirala(dosyalar, dSira, (d, i) => [d.dosya_no, d.yat_adi, d.oncelik, `${statuSira(d.statu)} ${d.asama ?? ''}`, d.dosya_sorumlusu ?? ''][i] ?? '')); // YG-1367
   if (dosyaId) return <DosyaEkrani id={dosyaId} roller={ben.roller.map((r) => r.rol_adi)} geri={() => { setDosyaId(null); yukle(); }} />;
   if (ihbarId) return <IhbarEkrani id={ihbarId} geri={(d) => { setIhbarId(null); yukle(); if (d) setDosyaId(d); }} />;
   if (form) return <IhbarFormu bitti={(id) => { setForm(false); yukle(); if (id) setIhbarId(id); }} />;
@@ -154,10 +158,11 @@ export function Dosyalar({ ben, acikDosya, acildi }: { ben: Ben; acikDosya: stri
       </>}
       <Bolum b="Dosya Listesi" ad={kapsam === 'tum' ? 'Tüm Dosyalar' : 'Dosyalarım'} />
       {tumu && <div className="dugmeler"><button className={kapsam === 'tum' ? 'btn2 kucuk secili' : 'btn2 kucuk'} onClick={() => setKapsam('tum')}>Tümü</button><button className={kapsam === 'benim' ? 'btn2 kucuk secili' : 'btn2 kucuk'} onClick={() => setKapsam('benim')}>Dosyalarım</button></div>}
-      <label htmlFor="dl-ara">Dosya Ara (Dosya No veya Yat Adı)</label><input id="dl-ara" value={ara} onChange={(e) => setAra(e.target.value)} />
+      <div className="iki-tarih"><div><label htmlFor="dl-ara">Dosya Ara (Dosya No veya Yat Adı)</label><input id="dl-ara" value={ara} onChange={(e) => setAra(e.target.value)} /></div>
+        <div><label htmlFor="dl-sira">Sırala</label><select id="dl-sira" value={SIRALAMA.findIndex((x) => x.s.i === dSira?.i && x.s.yon === dSira?.yon)} onChange={(e) => setDSira(SIRALAMA[Number(e.target.value)]?.s ?? null)}>{SIRALAMA.findIndex((x) => x.s.i === dSira?.i && x.s.yon === dSira?.yon) < 0 && <option value={-1}>Sütun Başlığına Göre</option>}{SIRALAMA.map((x, i) => <option key={x.ad} value={i}>{x.ad}</option>)}</select></div></div>
       {dosyalar.length === 0 ? <div className="ozet bos">Dosya bulunmamaktadır.{/* YG-1401: boş ekranda ilk adım */}
         <div className="ilk-adim">İlk adım: {ihbarci ? 'yukarıdaki "Yeni İhbar" düğmesiyle ihbarı kaydederek dosyayı başlatınız.' : ara ? 'aramayı temizleyerek tüm dosyalarınızı görebilirsiniz.' : 'size bir dosya atandığında burada listelenir ve Bugün sayfanıza bildirim düşer.'}</div></div> : (
-        <div className="tablo"><STablo className="kartli"><thead><tr><th>Dosya No</th><th>Yat</th><th>Öncelik</th><th>Durum</th><th>Dosya Sorumlusu</th><th /></tr></thead>
+        <div className="tablo"><STablo className="kartli" sira={dSira} onSirala={setDSira}><thead><tr><th>Dosya No</th><th>Yat</th><th>Öncelik</th><th>Durum</th><th>Dosya Sorumlusu</th><th /></tr></thead>
           <tbody>{dosyaSayfasi.map((d) => <tr key={d.kimlik}><td data-ad="Dosya No">{d.dosya_no}</td><td data-ad="Yat">{d.yat_adi}</td><td data-ad="Öncelik"><Oncelik o={d.oncelik} /></td><td data-ad="Durum"><span className={`rozet ${STATU_RENK[d.statu] ?? 'gri'}`}>{d.statu}</span>{d.asama && <span className="durum-asama">{d.asama}</span>}{d.beklemede && <span className="rozet turuncu">Beklemede: {d.beklemede}</span>}</td><td data-ad="Dosya Sorumlusu">{d.dosya_sorumlusu ?? <span className="nk-yok">Atanmamış</span>}</td><td data-ad="İşlem"><button className="btn2 kucuk birincil" onClick={() => setDosyaId(d.kimlik)}>Aç</button></td></tr>)}</tbody>
         </STablo>{dosyaGezgini}</div>
       )}
@@ -340,6 +345,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
   const [yd, setYd] = useState<Record<string, string> | null>(null); const [tBit, setTBit] = useState<Record<string, string>>({}); const [alt, setAlt] = useState({ tanim: '', gerekce: '' }); const [birA, setBirA] = useState(''); const [birG, setBirG] = useState(''); const [rol, setRol] = useState(''); const [adaylar, setAdaylar] = useState<{ kimlik: string; ad_soyad: string; oran: number | null }[]>([]); const [kisi, setKisi] = useState(''); const [devir, setDevir] = useState('');
   const [belgeler, setBelgeler] = useState<Belge[]>([]); const [bNeden, setBNeden] = useState(BEKLEME[0]!); const [bSorumlu, setBSorumlu] = useState(''); const [bTarih, setBTarih] = useState(''); const [bIe, setBIe] = useState(''); const [bKanit, setBKanit] = useState('');
   const [oYeni, setOYeni] = useState(''); const [oGerekce, setOGerekce] = useState(''); const [aGerekce, setAGerekce] = useState('');
+  const [yatDuzelt, setYatDuzelt] = useState(false);
   const [gnsl, setGnsl] = useState(''); const [drn, setDrn] = useState(''); const [yIe, setYIe] = useState(''); const [yUr, setYUr] = useState('');
   const [kTur, setKTur] = useState('İş'); const [kBaslik, setKBaslik] = useState(''); const [kOlcut, setKOlcut] = useState(''); const [kBelge, setKBelge] = useState(''); const [kSahip, setKSahip] = useState(''); const [kTarih, setKTarih] = useState(''); const [boy, setBoy] = useState(''); const [govde, setGovde] = useState(''); const [tahrik, setTahrik] = useState(''); const [kaynak, setKaynak] = useState('Ruhsat');
   const yukle = () => Promise.all([istek<DosyaAyrinti>(`/dosya/${id}`).then(setD), istek<Belge[]>(`/belge?bagTuru=Dosya&bagKimligi=${id}`).then(setBelgeler).catch(() => setBelgeler([]))]).catch((e) => setHata(e.message));
@@ -384,7 +390,11 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
     if (!s?.form) return; if (s.form.rol) { setRol(s.form.rol); setKisi(''); }
     formAc(s.form.hedef);
   }, [sonrakiForm, d]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => setYatDuzelt(false), [d?.yat.kayit_surumu]); // YTB-1: kayıttan sonra form kapanır
   if (!d) return hata ? <div className="hata" role="alert">{hata}</div> : null;
+  const yatEksik = [!(d.yat.marka && d.yat.model) && 'Marka / Model', d.yat.tam_boy_m == null && 'Boy', !d.yat.govde_malzemesi && 'Gövde', !d.yat.tahrik_turu && 'Tahrik'].filter(Boolean) as string[];
+  const yatTam = yatEksik.length === 0;
+  const yatDuzeltAc = () => { setBoy(d.yat.tam_boy_m != null ? String(d.yat.tam_boy_m).replace('.', ',') : ''); setGovde(d.yat.govde_malzemesi ?? ''); setTahrik(d.yat.tahrik_turu ?? ''); setYatDuzelt(true); };
   const ds = d.rollerim.includes('Dosya Sorumlusu');
   const sonraki = d.asama ? ASAMALAR[ASAMALAR.indexOf(d.asama) + 1] : undefined;
   const acikBekleme = d.bekleme.filter((b) => !b.kaldirilma_zamani);
@@ -453,11 +463,15 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
         <ParcaliSatir parcalar={[`Yat Tipi: ${d.yat.tur ?? '—'}`, `Marka / Model: ${[d.yat.marka, d.yat.model].filter(Boolean).join(' ') || '—'}`, `Boy: ${d.yat.tam_boy_m != null ? `${String(d.yat.tam_boy_m).replace('.', ',')} m` : '—'}`, `Gövde Malzemesi: ${d.yat.govde_malzemesi ?? '—'}${d.yat.govde_eslemesi ? ` (${d.yat.govde_eslemesi.tur})` : ''}`, `Tahrik: ${(d.yat.tahrik_turu ?? '—').replace(/^azami/, 'Azami')}`, `Bayrak: ${d.yat.bayrak ?? '—'}`]} />
         {/* YG-096: klaslı veya koda tabi yatta uyarı */}
         {(d.yat.klas_durumu === 'Evet' || d.yat.tabi_kod) && <div className="uyari" role="note">{d.yat.klas_durumu === 'Evet' ? `Klaslı yat${d.yat.klas_kurulusu ? ` (${d.yat.klas_kurulusu})` : ''}` : ''}{d.yat.klas_durumu === 'Evet' && d.yat.tabi_kod ? ' · ' : ''}{d.yat.tabi_kod ? `Tabi olunan kod: ${d.yat.tabi_kod}` : ''}. Onarımda sörveyör katılımı gerekir; klas kuruluşuna en az 48 saat önce bildirim yapınız.</div>}
-        <div className="iki-tarih"><div><label htmlFor="y-b">Boy (m)</label><input id="y-b" inputMode="decimal" value={boy} onChange={(e) => setBoy(e.target.value)} /></div><div><label htmlFor="y-g">Gövde</label><select id="y-g" value={govde} onChange={(e) => setGovde(e.target.value)}><option value="">Seçiniz</option>{['Fiber', 'Ahşap', 'Çelik', 'Alüminyum'].map((x) => <option key={x}>{x}</option>)}</select></div></div>
-        <div className="iki-tarih"><div><label htmlFor="y-t">Tahrik</label><input id="y-t" value={tahrik} onChange={(e) => setTahrik(e.target.value)} /></div><div><label htmlFor="y-k">Kaynak</label><select id="y-k" value={kaynak} onChange={(e) => setKaynak(e.target.value)}>{['Ruhsat', 'Telefon (kaptan / yat sahibi)', 'Teknik Uzman keşfi'].map((x) => <option key={x}>{x}</option>)}</select></div></div>
-        <YatMarka id={id} mevcut={[d.yat.marka, d.yat.model].filter(Boolean).join(' ')} gonder={(g) => void yap(() => istek(`/dosya/${id}/yat-bilgisi`, { surum: d.yat.kayit_surumu, ...g }))} />
-        <div className="iki-tarih"><div><label htmlFor="y-gn">Kalıp Genişliği (m)</label><input id="y-gn" inputMode="decimal" value={gnsl} onChange={(e) => setGnsl(e.target.value)} /></div><div><label htmlFor="y-dr">Kalıp Derinliği (m)</label><input id="y-dr" inputMode="decimal" value={drn} onChange={(e) => setDrn(e.target.value)} /></div></div>
-        <button className="btn2 birincil" onClick={() => void yap(() => istek(`/dosya/${id}/yat-bilgisi`, { surum: d.yat.kayit_surumu, boy: boy ? sayiOku(boy, false) : undefined, govde: govde || undefined, tahrik: tahrik || undefined, kaynak, genislik: gnsl ? sayiOku(gnsl) : undefined, derinlik: drn ? sayiOku(drn) : undefined }))}>Yat Bilgisini Kaydet</button>
+        {/* YTB-1 (CEO 24.12.2026): yat bilgileri bir kez girilince her aşamada yeniden istenmez; kayıtlı bilgi gösterilir, gerekirse Düzelt ile açılır. */}
+        {yatTam && !yatDuzelt ? <div className="dugmeler"><span className="not">Yat bilgileri kayıtlı. Değişiklik gerekirse düzeltiniz.</span><button type="button" className="btn2 kucuk" onClick={yatDuzeltAc}>Yat Bilgisini Düzelt</button></div> : <>
+        {yatEksik.length > 0 && <div className="not">Eksik yat bilgisi: {yatEksik.join(', ')}. Yalnız eksikleri girip kaydediniz; kayıtlı bilgiler korunur.</div>}
+          <div className="iki-tarih"><div><label htmlFor="y-b">Boy (m)</label><input id="y-b" inputMode="decimal" value={boy} onChange={(e) => setBoy(e.target.value)} /></div><div><label htmlFor="y-g">Gövde</label><select id="y-g" value={govde} onChange={(e) => setGovde(e.target.value)}><option value="">Seçiniz</option>{['Fiber', 'Ahşap', 'Çelik', 'Alüminyum'].map((x) => <option key={x}>{x}</option>)}</select></div></div>
+          <div className="iki-tarih"><div><label htmlFor="y-t">Tahrik</label><input id="y-t" value={tahrik} onChange={(e) => setTahrik(e.target.value)} /></div><div><label htmlFor="y-k">Kaynak</label><select id="y-k" value={kaynak} onChange={(e) => setKaynak(e.target.value)}>{['Ruhsat', 'Telefon (kaptan / yat sahibi)', 'Teknik Uzman keşfi'].map((x) => <option key={x}>{x}</option>)}</select></div></div>
+          <YatMarka id={id} mevcut={[d.yat.marka, d.yat.model].filter(Boolean).join(' ')} gonder={(g) => void yap(() => istek(`/dosya/${id}/yat-bilgisi`, { surum: d.yat.kayit_surumu, ...g }))} />
+          <div className="iki-tarih"><div><label htmlFor="y-gn">Kalıp Genişliği (m)</label><input id="y-gn" inputMode="decimal" value={gnsl} onChange={(e) => setGnsl(e.target.value)} /></div><div><label htmlFor="y-dr">Kalıp Derinliği (m)</label><input id="y-dr" inputMode="decimal" value={drn} onChange={(e) => setDrn(e.target.value)} /></div></div>
+          <button className="btn2 birincil" onClick={() => void yap(() => istek(`/dosya/${id}/yat-bilgisi`, { surum: d.yat.kayit_surumu, boy: boy ? sayiOku(boy, false) : undefined, govde: govde || undefined, tahrik: tahrik || undefined, kaynak, genislik: gnsl ? sayiOku(gnsl) : undefined, derinlik: drn ? sayiOku(drn) : undefined }))}>Yat Bilgisini Kaydet</button>
+          {yatDuzelt && <button type="button" className="btn2 kucuk" onClick={() => setYatDuzelt(false)}>Vazgeç</button>}</>}
       </Blok>
       {d.izinler.includes('dosya.ata.operasyon') && !['Kapalı', 'Teknik Kapalı'].includes(d.statu) && <Blok baslik="Alt Dosya">
         <div className="not">Ayrı yetki veya bütçe gerektiren iş için ana dosyaya bağlı alt dosya açılır; taraflar kopyalanır, ekip ayrıca atanır.</div>

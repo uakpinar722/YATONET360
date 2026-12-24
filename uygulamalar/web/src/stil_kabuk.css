@@ -725,7 +725,7 @@ td .rozet + .rozet, td .durum-asama + .rozet { margin-left: 6px; }
 .form-kutu .dugmeler.sag :is(.btn, .btn2).kucuk { min-width: 200px; padding: 10px 22px; }
 /* CEO 11.12.2026: sıralama oku başlıkla aynı satırda, küçük ve soluk. */
 th.siralanir { white-space: nowrap; cursor: pointer; user-select: none; }
-th.siralanir .sira-ok { font-size: 10.5px; opacity: .45; }
+th.siralanir .sira-ok { font-size: 12px; opacity: .75; } /* DSY-S1: belirgin ok */
 th.siralanir.aktif .sira-ok { opacity: 1; color: var(--brz-metin); }
 th.siralanir:hover .sira-ok { opacity: .8; }
 /* Simülasyon: başlangıç hedefi, senaryo kartları, seçenekler. */
