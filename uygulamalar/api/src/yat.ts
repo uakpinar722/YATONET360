@@ -109,6 +109,8 @@ kapanisKaydet('Marka Model Onayı', async (c, k, karar) => {
   const mk = (await c.query(`SELECT marka_kodu FROM yat_marka_model WHERE tr_norm(marka) = tr_norm($1) LIMIT 1`, [md])).rows[0]?.marka_kodu
     ?? `MRK-${String(Number((await c.query(`SELECT coalesce(max(substring(marka_kodu from 5)::int), 0) n FROM yat_marka_model WHERE marka_kodu ~ '^MRK-[0-9]+$'`)).rows[0].n) + 1).padStart(4, '0')}`;
   const id = (await yatMarkaModelEkleYat(c, [mk, md, mo])).rows[0].kimlik;
+  // YMM-K4 (CEO 24.12.2026): onaylanan Diğer marka-model seçim listesine girer; kaynağı yatın ruhsatı ve Teknik Müdür onayıdır.
+  await c.query(`UPDATE yat_marka_model SET dogrulama = 'Doğrulandı', kaynak = coalesce(kaynak, 'YMM-K4: Teknik Müdür onayı (yat ruhsatı)') WHERE kimlik = $1 AND dogrulama IS DISTINCT FROM 'Doğrulandı'`, [id]);
   await c.query(`UPDATE yat SET marka_model_ref = $3, diger_onay_durumu = 'Onaylandı' WHERE marka_model_ref IS NULL AND lower(marka_diger) = lower($1) AND lower(model_diger) = lower($2)`, [md, mo, id]);
 });
 
