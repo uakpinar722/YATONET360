@@ -1971,3 +1971,8 @@ button.secenek:not(.secili):not([aria-pressed="true"]), button.sn-secenek:not(.s
 table.bk-kalem { table-layout: fixed; width: 100%; }
 table.bk-kalem th:nth-child(1) { width: 16%; } table.bk-kalem th:nth-child(2) { width: 16%; } table.bk-kalem th:nth-child(3) { width: 46%; } table.bk-kalem th:nth-child(4) { width: 22%; text-align: right; }
 table.bk-kalem td:nth-child(4) { text-align: right; } table.bk-kalem td:nth-child(3) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* CBK-1 (CEO 24.12.2026): çubuk izleri değer uzunluğundan bağımsız aynı boyda; değer sütunu sabit genişlikte. */
+.cb-satir { grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr) 9.5rem !important; }
+.cb-deger { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kp-grafik .cb-satir { grid-template-columns: minmax(9rem, 11rem) minmax(120px, 1fr) 4rem !important; }
+@media (max-width: 640px) { .cb-satir { grid-template-columns: 1fr 9.5rem !important; } }
