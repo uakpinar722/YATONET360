@@ -218,9 +218,9 @@ async function kurVeritabaniTam(ad: string, ayar: KurulumAyari, bag: (d: string)
           ?? `MRK-${String(Number((await c.query(`SELECT coalesce(max(substring(marka_kodu from 5)::int), 0) n FROM yat_marka_model WHERE marka_kodu ~ '^MRK-[0-9]+$'`)).rows[0].n) + 1).padStart(4, '0')}`;
         await c.query(`INSERT INTO yat_marka_model (marka_kodu, marka, model, boy_m, dogrulama, kaynak_url, kaynak) VALUES ($1,$2,$3,$4,'Doğrulandı',$5,'YMM-K2 doğrulama') ON CONFLICT DO NOTHING`, [kod, r[0], r[1], boyu(r[3]), r[4] || null]);
       }
-      await c.query(`UPDATE yat_marka_model m SET dogrulama = t.d, kaynak_url = coalesce(t.u, m.kaynak_url), boy_m = coalesce(t.b, m.boy_m), guncelleme_zamani = now()
+      await c.query(`UPDATE yat_marka_model m SET dogrulama = t.d, kaynak_url = coalesce(t.u, m.kaynak_url), boy_m = CASE WHEN t.d = 'Doğrulandı' THEN t.b ELSE m.boy_m END /* YMM-K2: doğrulanan modelde yalnız kaynaktaki boy kalır */, guncelleme_zamani = now()
         FROM unnest($1::text[], $2::text[], $3::text[], $4::numeric[], $5::text[]) t(marka, model, d, b, u)
-        WHERE lower(m.marka) = lower(t.marka) AND lower(m.model) = lower(t.model) AND (m.dogrulama IS DISTINCT FROM t.d OR m.kaynak_url IS DISTINCT FROM coalesce(t.u, m.kaynak_url) OR m.boy_m IS DISTINCT FROM coalesce(t.b, m.boy_m))`,
+        WHERE lower(m.marka) = lower(t.marka) AND lower(m.model) = lower(t.model) AND (m.dogrulama IS DISTINCT FROM t.d OR m.kaynak_url IS DISTINCT FROM coalesce(t.u, m.kaynak_url) OR m.boy_m IS DISTINCT FROM CASE WHEN t.d = 'Doğrulandı' THEN t.b ELSE m.boy_m END)`,
         [gecerli.map((r) => r[0]), gecerli.map((r) => r[1]), gecerli.map((r) => (r[2] === 'Yeni' ? 'Doğrulandı' : r[2])), gecerli.map((r) => boyu(r[3])), gecerli.map((r) => r[4] || null)]);
     }
   }
