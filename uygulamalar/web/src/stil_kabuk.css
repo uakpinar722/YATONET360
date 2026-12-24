@@ -1872,3 +1872,25 @@ table td { text-align: left; }
 /* YP-H3 (CEO 24.12.2026): Yönetim Panosu kartlarında başlıklar da ortalı. */
 .yp-kartlar > .kpi > .kpi-et { justify-content: center; align-items: center; text-align: center; }
 .rk-ilk { margin-left: 8px; font-size: 12px; color: #6B7480; }
+.rk-durum-h { display: inline-grid; justify-items: center; gap: 2px; } .rk-durum-h small { font-size: 11.5px; color: #6B7480; line-height: 1.3; max-width: 220px; }
+/* CVR-1 (CEO 24.12.2026): Çevrim Süresi grafiği ve boş durum. */
+.cvr-bos { display: grid; justify-items: center; gap: 6px; padding: 22px 16px; text-align: center; background: #fff; border: 1px dashed #D3DFEE; border-radius: 12px; color: #4A5563; }
+.cvr-bos b { color: var(--lac); font-size: 15px; }
+.cvr-grafik { margin-top: 12px; padding: 14px 16px; background: #fff; border: 1px solid #E6DFD3; border-radius: 12px; display: grid; gap: 10px; }
+.cvr-baslik { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; font-weight: 800; color: var(--lac); font-size: 14px; }
+.cvr-lej { display: inline-flex; align-items: center; gap: 6px 10px; font-size: 12px; font-weight: 600; color: #5B6573; }
+.cvr-lej i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-left: 4px; }
+.cvr-lej i.m, .cvr-isaret.m { background: #16264A; } .cvr-lej i.o, .cvr-isaret.o { background: #C46A12; } .cvr-lej i.p { background: #9DB6D6; border-radius: 2px; }
+.cvr-satir { display: grid; grid-template-columns: 70px 1fr auto; gap: 12px; align-items: center; }
+.cvr-et { font-weight: 700; color: var(--lac); font-size: 13px; }
+.cvr-iz { position: relative; height: 16px; background: #F1EEE8; border-radius: 8px; }
+.cvr-p { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 8px; background: #9DB6D6; } .cvr-satir.yesil .cvr-p { background: #A9D3B7; }
+.cvr-isaret { position: absolute; top: -3px; width: 4px; height: 22px; margin-left: -2px; border-radius: 2px; }
+.cvr-deger { font-size: 12px; color: #4A5563; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cvr-olcek { display: flex; justify-content: space-between; margin-left: 82px; margin-right: 90px; font-size: 11px; color: #8A93A0; }
+/* EGL-1 (CEO 24.12.2026): Eğilim grafiği. */
+.egl-grafik { margin: 12px 0; padding: 14px 16px; background: #fff; border: 1px solid #E6DFD3; border-radius: 12px; display: grid; gap: 8px; }
+.egl-baslik { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; font-weight: 800; color: var(--lac); font-size: 14px; }
+.egl-lej { display: inline-flex; align-items: center; gap: 6px 10px; font-size: 12px; font-weight: 600; color: #5B6573; }
+.egl-lej i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-left: 4px; } .egl-lej i.a { background: #1F4E8C; } .egl-lej i.k { background: #2E7D4F; } .egl-lej i.b { background: #C46A12; border-radius: 50%; }
+.egl-kap { overflow-x: auto; } .egl-kap svg { display: block; width: 100%; min-width: 480px; height: auto; }
