@@ -1994,3 +1994,8 @@ main .bolum::after { content: ''; position: absolute; left: 0; right: 0; top: -2
     linear-gradient(90deg, transparent 0%, #D9C7AD 18%, #D9C7AD calc(50% - 14px), transparent calc(50% - 14px), transparent calc(50% + 14px), #D9C7AD calc(50% + 14px), #D9C7AD 82%, transparent 100%) center / 100% 1px no-repeat; }
 main .bolum:first-of-type, main details > .bolum:first-of-type, main .bolum.sirada-baslik { margin-top: 22px; }
 main .bolum:first-of-type::after, main details > .bolum:first-of-type::after, main .bolum.sirada-baslik::after { content: none; }
+/* GRS-1 (CEO 24.12.2026): giriş kutuları renksiz kalmaz; hafif lacivert zemin ve kenar, odakta beyaz ve bronz çerçeve. */
+main input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]), main select, main textarea { background-color: #F3F6FB; border-color: #CBD7E7; }
+main input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):hover, main select:hover, main textarea:hover { border-color: #9DB6D6; }
+main input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):focus, main select:focus, main textarea:focus { background-color: #fff; border-color: #B07D42; box-shadow: 0 0 0 3px rgba(176, 125, 66, .14); outline: none; }
+main input:disabled, main select:disabled, main textarea:disabled { background-color: #EEF0F3; color: #8A93A0; }
