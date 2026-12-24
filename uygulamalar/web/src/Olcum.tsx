@@ -17,7 +17,7 @@ export function Olcum({ dosya, olcumler, ekip, yenile }: { dosya: string; olcuml
   const bos = { nokta: '', buyukluk: '', birim: '', yontem: '', cihaz: '', kalibrasyon: 'Geçerli', ham: '', deger: '', nominal: '', tolerans: '', gecerlilik: 'Geçerli', ikinci: '', gerekce: '' };
   const [f, setF] = useState(bos); const [ie, setIe] = useState(''); const [m, setM] = useState('');
   // OLC-1 (CEO 24.12.2026): Özet Değer boş bırakılırsa ham verideki sayıların ortalamasıyla kendiliğinden dolar.
-  const hamSayi = (f.ham.match(/-?d+(?:[.,]d+)?/g) ?? []).map((x) => Number(x.replace(',', '.'))).filter((x) => Number.isFinite(x));
+  const hamSayi = (f.ham.match(/-?\d+(?:[.,]\d+)?/g) ?? []).map((x) => Number(x.replace(',', '.'))).filter((x) => Number.isFinite(x));
   const otomatik = hamSayi.length ? Math.round((hamSayi.reduce((a, b) => a + b, 0) / hamSayi.length) * 1000) / 1000 : undefined;
   const d = sayi(f.deger) ?? otomatik; const n = sayi(f.nominal); const t = sayi(f.tolerans);
   const sinirDisi = d !== undefined && n !== undefined && t !== undefined && Math.abs(d - n) > t;
