@@ -30,6 +30,7 @@ export const INCELENDI_METNI = 'İncelediğiniz kayda geçer; gönderen kişiye 
 export interface KartGirdisi {
   tur: string; baslik: string; ozet?: string; oncelik?: string; hazirlayan?: string | null; zincir?: string[];
   sahipKullanici?: string; sahipRol?: string; kategori?: 'onay' | 'islem' | 'gorev'; sonZaman?: Date | null; nesneTuru?: string; nesneKimligi?: string; simdi?: Date; ayrik?: string[]; tutar?: number | null; belgeSurumu?: string | null;
+  /** DGV-1: doğan görevin kaynak ileti kodu (BLD/ONY); kullanıcıya gösterilmez. */ kaynakKod?: string;
 }
 
 export { rolSahipleri };
@@ -65,7 +66,7 @@ export async function kartKapat(db: Pool | PoolClient, tur: string, nesne: strin
 export interface KartSecimi {
   kimlik?: string | string[]; tur?: string | string[]; nesne?: string | string[]; nesneBenzer?: string; baslikBenzer?: string;
   durum?: string[]; durumDisi?: string[]; acik?: boolean; kategori?: string;
-  sahipKullanici?: string; sahipKullaniciDisi?: string[]; sahipRol?: string | string[]; sonZamanSonra?: Date | string;
+  sahipKullanici?: string; sahipKullaniciDisi?: string[]; sahipRol?: string | string[]; sonZamanSonra?: Date | string; kaynakKod?: string | string[];
 }
 
 const dizi = (v: string | string[]) => (Array.isArray(v) ? v : [v]);
@@ -86,6 +87,7 @@ export function kartSecimKosulu(s: KartSecimi, p: unknown[]): string {
   if (s.sahipKullaniciDisi) ekle('sahip_kullanici_ref <> ALL(?::text[])', s.sahipKullaniciDisi);
   if (s.sahipRol !== undefined) ekle('sahip_rol_ref = ANY(?::text[])', dizi(s.sahipRol));
   if (s.sonZamanSonra !== undefined) ekle('son_zaman IS NOT NULL AND son_zaman > ?::timestamptz', s.sonZamanSonra);
+  if (s.kaynakKod !== undefined) ekle('kaynak_kod = ANY(?::text[])', dizi(s.kaynakKod));
   if (!k.length) throw new Error('İş kartı seçimi boş olamaz.');
   return k.join(' AND ');
 }
@@ -99,7 +101,7 @@ export async function kartlariKapat(db: Pool | PoolClient, s: KartSecimi, durum:
 /** Kartın süresi, önceliği, özeti, bağlı nesnesi veya üst kademe bilgisi değişir; değişen kart sayısını döner. */
 export interface KartAlanlari {
   sonZaman?: Date; sonZamanEkleSn?: number; oncelik?: string; ozetEk?: string; nesneTuru?: string; nesneKimligi?: string;
-  sahipRol?: string | null; ustRol?: string | null; ustKademeZamani?: Date;
+  sahipRol?: string | null; ustRol?: string | null; ustKademeZamani?: Date; /** DGV-1 */ baslik?: string; kaynakKod?: string;
   /** KSF-2: görev kartının sahibi kişi (null: kart role düşer). */ sahipKullanici?: string | null;
   /** EKS8-T7: görev ayrılığında kart üst makama geçer; zincir baştan başlar. */ zincir?: string[]; ayrik?: string[];
 }
@@ -119,6 +121,8 @@ export async function kartGuncelle(db: Pool | PoolClient, s: KartSecimi, a: Kart
   if (a.ustKademeZamani !== undefined) ata('ust_kademe_zamani = ?', a.ustKademeZamani);
   if (a.zincir !== undefined) { ata('zincir = ?', a.zincir); set.push('kademe = 0'); }
   if (a.ayrik !== undefined) ata('ayrik_kullanicilar = ?', a.ayrik);
+  if (a.baslik !== undefined) ata('baslik = ?', a.baslik);
+  if (a.kaynakKod !== undefined) ata('kaynak_kod = ?', a.kaynakKod);
   if (!set.length) return 0;
   return (await db.query(`UPDATE is_karti SET ${set.join(', ')} WHERE ${kartSecimKosulu(s, p)}`, p)).rowCount ?? 0;
 }
@@ -153,9 +157,9 @@ export async function kartAc(db: Pool | PoolClient, g: KartGirdisi): Promise<str
   let sonZaman = g.sonZaman ?? null; let sureNotu: string | null = null;
   if (sonZaman) { const { gunSuresiBitis, tatilGunleri } = await import('./sure.js'); const s = gunSuresiBitis(sonZaman, g.simdi ?? new Date(), g.oncelik ?? 'Normal', await tatilGunleri(db)); sonZaman = s.bitis; sureNotu = s.not; }
   const { rows } = await db.query(
-    `INSERT INTO is_karti (tur, kategori, baslik, ozet, oncelik, hazirlayan_ref, zincir, sahip_kullanici_ref, sahip_rol_ref, son_zaman, nesne_turu, nesne_kimligi, kademe, ayrik_kullanicilar, tutar_eur, belge_surumu, sure_notu, atama_zamani)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) RETURNING kimlik`,
-    [g.tur, kategori, g.baslik, g.ozet ?? null, g.oncelik ?? 'Normal', g.hazirlayan ?? null, g.zincir ?? [], g.sahipKullanici ?? null, g.sahipRol ?? null, sonZaman, g.nesneTuru ?? null, g.nesneKimligi ?? null, ilkKademe, g.ayrik ?? [], g.tutar ?? null, g.belgeSurumu ?? null, sureNotu, g.simdi ?? new Date()]); // YG-045: süre atama anından
+    `INSERT INTO is_karti (tur, kategori, baslik, ozet, oncelik, hazirlayan_ref, zincir, sahip_kullanici_ref, sahip_rol_ref, son_zaman, nesne_turu, nesne_kimligi, kademe, ayrik_kullanicilar, tutar_eur, belge_surumu, sure_notu, atama_zamani, kaynak_kod)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19) RETURNING kimlik`,
+    [g.tur, kategori, g.baslik, g.ozet ?? null, g.oncelik ?? 'Normal', g.hazirlayan ?? null, g.zincir ?? [], g.sahipKullanici ?? null, g.sahipRol ?? null, sonZaman, g.nesneTuru ?? null, g.nesneKimligi ?? null, ilkKademe, g.ayrik ?? [], g.tutar ?? null, g.belgeSurumu ?? null, sureNotu, g.simdi ?? new Date(), g.kaynakKod ?? null]); // YG-045: süre atama anından
   const id = rows[0].kimlik as string;
   if (uzmanDuzeltildi) await izYaz(db, { aktor: g.hazirlayan ?? null, eylem: 'Uzman Son Makam Direktöre Yönlendirildi', nesneTuru: g.tur, nesneKimligi: id, eski: { zincir: ilkZincir }, yeni: { zincir: g.zincir }, gerekce: 'R01: uzmanlar onay vermez; son onay rolün bağlı olduğu makama geçti, uzman ara kademede kontrol eder (EKS6-T1).', sonuc: 'Başarılı' });
   if (atlanan.length) await izYaz(db, { aktor: g.hazirlayan ?? null, eylem: 'Görev Ayrılığı Kademe Atlaması', nesneTuru: g.tur, nesneKimligi: id, eski: { zincir: ilkZincir }, yeni: { zincir: g.zincir, atlanan }, gerekce: 'Makamın sahipleri görev ayrılığına takıldığı için onay bir üst makama geçti.', sonuc: 'Başarılı' });
@@ -373,7 +377,9 @@ export function isYollari(s: FastifyInstance, b: Baglam) {
         const gr = INCELEME_TURLERI[k.tur]; hedef = k.hazirlayan_ref ? [k.hazirlayan_ref] : gr ? await rolSahipleri(c, (await c.query(`SELECT kimlik FROM rol WHERE rol_adi = $1`, [gr])).rows[0]?.kimlik ?? '') : [];
       } else if (karar === 'Tamamlandı') {
         if (k.tur in ISLEMLE_KAPANIR) return dur(409, ISLEMLE_KAPANIR[k.tur]!); // KSF-2
-        if (k.kategori === 'onay' || k.durum !== 'Bekliyor' || !(k.sahip_kullanici_ref === o.kullanici || roller.includes(k.sahip_rol_ref) || roller.includes(k.ust_rol_ref))) return dur(403, 'Bu işlem için yetkiniz bulunmamaktadır.');
+        // DGV-1 (CEO 24.12.2026): doğan görevi kartın sahibi veya dosyanın Dosya Sorumlusu tamamlandı olarak işaretler (teknik kapanış tıkanmaz).
+        const dsDogan = k.tur === 'Doğan Görev' && Boolean((await c.query(`SELECT 1 FROM dosya WHERE kimlik::text = $1 AND dosya_sorumlusu_ref = $2`, [k.nesne_kimligi, o.kullanici])).rowCount);
+        if (k.kategori === 'onay' || k.durum !== 'Bekliyor' || !(dsDogan || k.sahip_kullanici_ref === o.kullanici || roller.includes(k.sahip_rol_ref) || roller.includes(k.ust_rol_ref))) return dur(403, 'Bu işlem için yetkiniz bulunmamaktadır.');
         yeni = { durum: 'Tamamlandı', kademe: k.kademe, kapanir: true };
       } else {
         if (k.durum !== 'Bekliyor') return dur(409, 'Bu kayıt üzerinde işlem yapılmıştır.');

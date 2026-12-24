@@ -67,9 +67,75 @@ const EKIP_ROLLERI = ['Dosya Sorumlusu', 'Yedek Sorumlu', 'Operasyon Müdürü',
 const ROL_ADI: Record<string, string> = { 'Muhasebe ve Finans Uzmanı': 'Muhasebe ve Finans Uzmanı' };
 const ILK_YANIT_SAAT: Record<string, number> = { Kritik: 0.5, Yüksek: 2, Normal: 4, Planlı: 8 };
 
+/**
+ * DGV-1 (CEO 24.12.2026): doğan görevin kaynak işi. Kart başlığında iç kod yerine işin kısa adı yazar; kaynak iş gerçekleşince kart kendiliğinden kapanır.
+ * Kaynak iş iki yoldan bilinir: (1) BLD tanımında anılan ileti (ör. BLD-37 → BLD-38 veya BLD-39) veya burada sayılan ileti dosyadan gönderilince;
+ * (2) kayıt koşulu (teklif sigortaya gönderildi, sigorta kararı kaydedildi, ilerleme özeti gönderildi). Eşlenemeyen görevi sahibi veya Dosya Sorumlusu kapatır.
+ */
+type Db0 = Pool | PoolClient;
+const DOGAN_IS: Record<string, { ad: string; kapatan?: string[]; yapildi: string; kosul?: string }> = {
+  'BLD-68': { ad: 'Teklif Gönderimini İzle', kapatan: ['BLD-71', 'BLD-37'], yapildi: 'Teknik Rapor ve Fiyat Teklifi sigortaya gönderildi',
+    kosul: `EXISTS (SELECT 1 FROM fiyat_teklifi f WHERE f.dosya_ref::text = k.nesne_kimligi AND f.gonderim_zamani >= k.olusturma_zamani - interval '1 minute')` },
+  'BLD-37': { ad: 'Sigortaya Bilgi Ver', kapatan: ['BLD-38', 'BLD-39', 'BLD-73'], yapildi: 'Sigorta kararı kaydedildi ve yat sahibine bildirildi',
+    kosul: `EXISTS (SELECT 1 FROM fiyat_teklifi f WHERE f.dosya_ref::text = k.nesne_kimligi AND f.karar_zamani >= k.olusturma_zamani - interval '1 minute')` },
+  // İlerleme özeti dosyada gönderilmişse veya yat teslim edildiyse (özet artık gerekmez) iş yapılmış sayılır.
+  'BLD-02': { ad: 'Müşteri İlerleme Özetini Gönder', kapatan: ['BLD-93'], yapildi: 'Müşteri İlerleme Özeti gönderildi veya yat teslim edildi',
+    kosul: `(EXISTS (SELECT 1 FROM zamanlanmis_is z WHERE z.ad = 'dogan_gorev' AND z.anahtar LIKE 'bld93:' || k.nesne_kimligi || ':%') OR EXISTS (SELECT 1 FROM teslim_kaydi t WHERE t.dosya_ref::text = k.nesne_kimligi AND t.durum LIKE 'Teslim Edildi%'))` },
+  'BLD-93': { ad: 'Müşteri İlerleme Özetini Gönder', kapatan: ['BLD-93'], yapildi: 'Müşteri İlerleme Özeti gönderildi veya yat teslim edildi',
+    kosul: `(EXISTS (SELECT 1 FROM zamanlanmis_is z WHERE z.ad = 'dogan_gorev' AND z.anahtar LIKE 'bld93:' || k.nesne_kimligi || ':%' AND z.zaman > k.olusturma_zamani + interval '1 minute') OR EXISTS (SELECT 1 FROM teslim_kaydi t WHERE t.dosya_ref::text = k.nesne_kimligi AND t.durum LIKE 'Teslim Edildi%'))` },
+  'BLD-38': { ad: 'İşe Başlamayı Bildir', kapatan: ['BLD-02'], yapildi: 'İşe başlama yat sahibine bildirildi' },
+  'BLD-39': { ad: 'Teklifi Yat Sahibine İlet', kapatan: ['BLD-41'], yapildi: 'Teklif yat sahibine iletildi' },
+  'BLD-57': { ad: 'Sigorta Kararını Kayda Gir', kapatan: ['BLD-58'], yapildi: 'Sigorta kararı yat sahibine bildirildi' },
+  'BLD-71': { ad: 'Onarım Planlamasına Başla', kapatan: ['BLD-73'], yapildi: 'Onarım planlamasına başlandığı bildirildi' },
+  'BLD-33': { ad: 'Planlanan Tarihleri Bildir', kapatan: ['BLD-34'], yapildi: 'Güncel plan iletildi' },
+  'BLD-54': { ad: 'Acil Tedbir Gelişmelerini Bildir', kapatan: ['BLD-55'], yapildi: 'Tedbir sonu bildirimi gönderildi' },
+  'BLD-74': { ad: 'Acil Tedbir Bildirimini Gönder', kapatan: ['BLD-55'], yapildi: 'Tedbir sonu bildirimi gönderildi' },
+  'ONY-23': { ad: 'İş Planlamasını Başlat', kapatan: ['BLD-01'], yapildi: 'İş planlaması başlatıldı' },
+};
+const DIS_KOD = /\b(?:BLD|ONY)-\d+[A-Z]?\b/g;
+/** Görev metninden kısa ad (eşlemesi olmayan kaynak için): parantez ve süre ifadeleri atılır, ilk iş cümlesi baş harfleri büyük yazılır. */
+export function doganGorevAdi(kod: string, is: string): string {
+  if (DOGAN_IS[kod]) return DOGAN_IS[kod]!.ad;
+  const s = is.replace(/\([^)]*\)/g, '').replace(/en kısa sürede|1 iş günü içinde|geldiği gün|koşul gerçekleşince|talep gelirse|yanıt gelince/giu, '').split(/[;:,]/)[0]!.replace(/\s+/g, ' ').trim();
+  const ad = s.split(' ').map((w) => (['ve', 'ile', 'veya', 'için'].includes(w) ? w : w.replace(/^\p{L}/u, (h) => h.toLocaleUpperCase('tr-TR')))).join(' ');
+  return (ad || 'Takip Görevi').slice(0, 60);
+}
+/** Kaynağın kapatan iletileri: eşleme listesi ve görev metninde anılan diğer ileti kodları. */
+async function kapatanKodlar(c: Db0, kaynak: string): Promise<string[]> {
+  const tanim = (await c.query(`SELECT dogan_gorev FROM sablon_metni WHERE kod = $1 AND dil = 'tr' AND dogan_gorev IS NOT NULL LIMIT 1`, [kaynak])).rows[0]?.dogan_gorev as string | undefined;
+  return [...new Set([...(DOGAN_IS[kaynak]?.kapatan ?? []), ...(tanim?.match(DIS_KOD) ?? []).filter((x) => x !== kaynak)])];
+}
+async function doganKapat(c: Db0, k: { kimlik: string; kaynak_kod: string | null }, neden: string): Promise<void> {
+  const { kartGuncelle } = await import('./is_motoru.js');
+  if (!(await kartlariKapat(c, { kimlik: k.kimlik, durum: ['Bekliyor', 'İade Edildi'] }))) return;
+  await kartGuncelle(c, { kimlik: k.kimlik }, { ozetEk: ` · İş yapıldı: ${neden}` });
+  await izYaz(c, { eylem: 'Doğan Görev Kendiliğinden Kapandı', nesneTuru: 'Doğan Görev', nesneKimligi: k.kimlik, yeni: { kaynak: k.kaynak_kod }, gerekce: `İş yapıldı: ${neden}`, sonuc: 'Başarılı' });
+}
+/** Dosyadan `kod` iletisi gönderildi: bu iletinin tamamladığı açık doğan görevler kapanır. */
+export async function doganGorevIletiKapat(c: Db0, kod: string, dosyaNo: string): Promise<number> {
+  const acik = (await c.query(`SELECT k.kimlik, k.kaynak_kod FROM is_karti k JOIN dosya d ON d.kimlik::text = k.nesne_kimligi WHERE k.tur = 'Doğan Görev' AND k.durum IN ('Bekliyor', 'İade Edildi') AND d.dosya_no = $1 AND k.kaynak_kod IS NOT NULL`, [dosyaNo])).rows as { kimlik: string; kaynak_kod: string }[];
+  let n = 0;
+  for (const k of acik) if ((await kapatanKodlar(c, k.kaynak_kod)).includes(kod)) { await doganKapat(c, k, DOGAN_IS[k.kaynak_kod]?.yapildi ?? `${kod} iletisi gönderildi`); n++; }
+  return n;
+}
+/** Kayıt koşuluyla eşitleme: kaynak işi gerçekleşmiş açık doğan görevler kapanır (teknik kapanış kapısı ve kurulum eşitlemesi). Başlıktaki iç kod kısa ada çevrilir. */
+export async function doganGorevEsitle(c: Db0, dosya?: string): Promise<number> {
+  const { kartGuncelle } = await import('./is_motoru.js');
+  const l = (await c.query(`SELECT k.kimlik, k.kaynak_kod, k.baslik, k.ozet, k.nesne_kimligi FROM is_karti k WHERE k.tur = 'Doğan Görev' AND k.durum IN ('Bekliyor', 'İade Edildi') AND k.kaynak_kod IS NOT NULL AND ($1::text IS NULL OR k.nesne_kimligi = $1)`, [dosya ?? null])).rows as { kimlik: string; kaynak_kod: string; baslik: string; ozet: string | null }[];
+  let n = 0;
+  for (const k of l) {
+    const ic = /^(.*) · (\S+) Sonrası Görev$/.exec(k.baslik);
+    if (ic) await kartGuncelle(c, { kimlik: k.kimlik }, { baslik: `${ic[1]} · ${doganGorevAdi(k.kaynak_kod, k.ozet ?? '')}` });
+    const t = DOGAN_IS[k.kaynak_kod];
+    if (t?.kosul && (await c.query(`SELECT ${t.kosul} AS v FROM is_karti k WHERE k.kimlik = $1`, [k.kimlik])).rows[0]?.v) { await doganKapat(c, k, t.yapildi); n++; }
+  }
+  return n;
+}
+
 /** YG-1465: şablon kataloğundaki "doğan görev" (Rol – iş; noktalı virgülle birden çok) gönderimle birlikte dosya ekibindeki kişiye, yoksa role açılır.
  *  "En kısa sürede" denen işin üst sınırı dosyanın öncelik ilk yanıt süresidir; "1 iş günü" 24 saattir (pazar, tatil ve gece kaydırmalı). Dışa giden metne süre yazılmaz. */
 export async function doganGorevAc(c: Db, kod: string, dosyaNo: string, olay: string, simdi = new Date()): Promise<number> {
+  await doganGorevIletiKapat(c, kod, dosyaNo); // DGV-1: bu iletinin tamamladığı açık doğan görevler kapanır (yeni görev açılmadan önce)
   const tanim = (await c.query(`SELECT dogan_gorev FROM sablon_metni WHERE kod = $1 AND dil = 'tr' AND dogan_gorev IS NOT NULL AND dogan_gorev !~ '^\\s*[—-]?\\s*$' LIMIT 1`, [kod])).rows[0]?.dogan_gorev as string | undefined;
   if (!tanim) return 0;
   const d = (await c.query(`SELECT kimlik, oncelik, dosya_sorumlusu_ref FROM dosya WHERE dosya_no = $1`, [dosyaNo])).rows[0];
@@ -88,7 +154,7 @@ export async function doganGorevAc(c: Db, kod: string, dosyaNo: string, olay: st
     if (/(gelince|girilince|gerçekleşince|değiştiğinde)/i.test(is)) son = undefined; // koşula bağlı iş: süre koşul gerçekleşince sahibince izlenir
     else if (/en kısa sürede/i.test(is)) son = new Date(simdi.getTime() + (ILK_YANIT_SAAT[d.oncelik] ?? 4) * 3_600_000);
     else if (/1 iş günü/i.test(is)) { const { bitisKaydir, tatilGunleri } = await import('./sure.js'); son = bitisKaydir(new Date(simdi.getTime() + 24 * 3_600_000), d.oncelik, await tatilGunleri(c)).bitis; }
-    await kartAc(c, { tur: 'Doğan Görev', kategori: 'gorev', baslik: `${dosyaNo} · ${kod} Sonrası Görev`, ozet: is.replace(/\s*\(üst sınır: öncelik ilk yanıt süresi\)/, '').replace(/^\p{L}/u, (h) => h.toLocaleUpperCase('tr-TR')), /* CEO 11.12.2026: başlıkta kelime baş harfleri, açıklamada ilk harf büyük */ oncelik: d.oncelik, sahipKullanici: kisi, sahipRol: kisi ? undefined : rolKimlik, sonZaman: son, nesneTuru: 'Dosya', nesneKimligi: d.kimlik });
+    await kartAc(c, { tur: 'Doğan Görev', kategori: 'gorev', baslik: `${dosyaNo} · ${doganGorevAdi(kod, is)}`, kaynakKod: kod, /* DGV-1: başlıkta iç kod yok */ ozet: is.replace(/\s*\(üst sınır: öncelik ilk yanıt süresi\)/, '').replace(/^\p{L}/u, (h) => h.toLocaleUpperCase('tr-TR')), /* CEO 11.12.2026: başlıkta kelime baş harfleri, açıklamada ilk harf büyük */ oncelik: d.oncelik, sahipKullanici: kisi, sahipRol: kisi ? undefined : rolKimlik, sonZaman: son, nesneTuru: 'Dosya', nesneKimligi: d.kimlik });
     n++;
   }
   return n;

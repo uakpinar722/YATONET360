@@ -320,6 +320,9 @@ async function kurVeritabaniTam(ad: string, ayar: KurulumAyari, bag: (d: string)
     for (const r of (await c.query(`SELECT ctid::text y, "${k}" d FROM "${tablo}" WHERE "${k}" ~ '(Cilt [IVX]+|(^|[^A-Za-z])(K|YG|V)-[0-9]|CEO karar|(FR|RP)-[A-Z]+-[0-9])'`)).rows) { const yeni = atifTemizle(r.d); if (yeni !== r.d) { await c.query(`UPDATE "${tablo}" SET "${k}" = $2 WHERE ctid = $1::tid`, [r.y, yeni]); ct++; } }
   }
   if (ct) console.log(`${ct} tanım metninden atıf kaldırıldı`);
+  // DGV-1 (CEO 24.12.2026): açık doğan görevler eşitlenir; kaynak işi zaten gerçekleşmiş kart kapanır, başlıktaki iç kod kısa ada çevrilir (tekrar çalıştırılabilir).
+  const dg = await (await import('../src/ihbar.js')).doganGorevEsitle(c as unknown as import('pg').PoolClient);
+  if (dg) console.log(`${dg} doğan görev kaynak işi gerçekleştiği için kapatıldı`);
   return c;
 }
 

@@ -348,9 +348,9 @@ describe('doğan görev (YG-1465)', () => {
     expect(await say('dogan-doldu')).toBeGreaterThan(0);
     const n = await say('dogan-doldu'); await doganGorevIsle(o.db, new Date(son + 180_000)); expect(await say('dogan-doldu')).toBe(n);
     const { kapanisEksikleri } = await import('../src/saha.js'); // YG-1465: açık doğan görevle dosya kapanmaz
-    expect(await kapanisEksikleri(o.db, { kimlik: d.kimlik }, null)).toContain('Açık Doğan Görev');
+    expect((await kapanisEksikleri(o.db, { kimlik: d.kimlik }, null)).some((x) => x.startsWith('Açık Doğan Görev'))).toBe(true); // DGV-1: görev adlarıyla
     await o.sup.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Doğan Görev' AND nesne_kimligi = $1`, [d.kimlik]);
-    expect(await kapanisEksikleri(o.db, { kimlik: d.kimlik }, null)).not.toContain('Açık Doğan Görev');
+    expect((await kapanisEksikleri(o.db, { kimlik: d.kimlik }, null)).some((x) => x.startsWith('Açık Doğan Görev'))).toBe(false);
   });
 });
 

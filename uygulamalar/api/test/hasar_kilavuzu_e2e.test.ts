@@ -522,8 +522,7 @@ describe('Sigortalı hasar dosyası kılavuzu (DNT-21): ihbardan arşive, R01 de
   it('F. Kapanış (adım 65–77)', async () => {
     const g = await gir('gmy'); const h = await gir('hud'); const f = await firmaGir();
     const kontrol = { yetkiKapsam: true, uygulama: true, testKabul: true, acikKonu: true, garanti: true, yazismaBeyani: true };
-    // Teslimden doğan görevler sahiplerince tamamlanır (açık görevle kapanış kontrolü geçmez).
-    for (const x of (await o.sup.query(`SELECT kimlik FROM is_karti WHERE tur = 'Doğan Görev' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [S.dosya])).rows) { const kim = await kartKimde(x.kimlik); if (kim[0]) await o.ist('POST', `/api/is/${x.kimlik}/karar`, await gir(kim[0]), { karar: 'Tamamlandı' }); }
+    // DGV-1 (CEO 24.12.2026): doğan görevler elle kapatılmaz; kaynak işi kılavuzda yapılmış görevler kendiliğinden kapanır.
     // 65. GMY teknik kapanışı onaya gönderir; Operasyon Müdürü makamı hazırlayan GMY'de olduğu için kart TOD'a çıkar.
     const r64 = await o.ist('POST', `/api/dosya/${S.dosya}/kapanis`, g, { ...kontrol, cikis: 'Teknik Kapalı' });
     if (!beklenen(65, r64.statusCode === 200, `teknik kapanış onaya gönderilemedi (${r64.statusCode} ${r64.body.slice(0, 300)})`)) throw new Error('teknik kapanış');

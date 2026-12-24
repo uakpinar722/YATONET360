@@ -39,7 +39,10 @@ export async function kapanisEksikleri(db: PoolClient | Baglam['db'], d: { kimli
   if ((await db.query(`SELECT 1 FROM acik_konu WHERE dosya_ref = $1 AND statu NOT IN ('Kapalı', 'Geçersiz') LIMIT 1`, [d.kimlik])).rowCount) l.push('Açık Görev');
   if ((await db.query(`SELECT 1 FROM beklemede_isareti WHERE dosya_ref = $1 AND kaldirilma_zamani IS NULL LIMIT 1`, [d.kimlik])).rowCount) l.push('Beklemede işareti açık');
   // YG-1465: dışa verilen sözden doğan görev kapanmadan dosya kapanmaz.
-  if ((await db.query(`SELECT 1 FROM is_karti WHERE tur = 'Doğan Görev' AND nesne_kimligi = $1::text AND durum IN ('Bekliyor', 'İade Edildi') LIMIT 1`, [d.kimlik])).rowCount) l.push('Açık Doğan Görev');
+  // DGV-1 (CEO 24.12.2026): kaynak işi gerçekleşmiş görev önce kendiliğinden kapanır; kalan görevlerin adları yazılır (teknik kapanış ekranında listelenir, sahibi veya Dosya Sorumlusu kapatır).
+  await (await import('./ihbar.js')).doganGorevEsitle(db, d.kimlik);
+  const dogan = (await db.query(`SELECT baslik FROM is_karti WHERE tur = 'Doğan Görev' AND nesne_kimligi = $1::text AND durum IN ('Bekliyor', 'İade Edildi') ORDER BY olusturma_zamani`, [d.kimlik])).rows.map((r) => String(r.baslik).replace(/^LGM-\d{4}-\d{2}-\d{4} · /, ''));
+  if (dogan.length) l.push(`Açık Doğan Görev (${[...new Set(dogan)].join(', ')})`);
   if ((await db.query(`SELECT 1 FROM tedarik_siparisi WHERE dosya_ref = $1 AND statu IN ('Onay Bekliyor', 'Verildi', 'Kısmi Teslim') LIMIT 1`, [d.kimlik])).rowCount) l.push('Açık Tedarik Siparişi'); // YG-416
   if (neden === 'Tamamlandı' && !(await db.query(`SELECT 1 FROM kesif WHERE dosya_ref = $1 AND durum = 'Tamamlandı' LIMIT 1`, [d.kimlik])).rowCount) l.push('Teknik Eksik');
   if (neden === 'Tamamlandı' && (await db.query(`SELECT 1 FROM is_emri WHERE dosya_ref = $1 AND is_emri_turu IN ('ON', 'EK') LIMIT 1`, [d.kimlik])).rowCount && !(await db.query(`SELECT 1 FROM teslim_kaydi WHERE dosya_ref = $1 AND durum LIKE 'Teslim Edildi%' LIMIT 1`, [d.kimlik])).rowCount) l.push('Kabul Bekliyor'); // YG-148
@@ -576,6 +579,16 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
   });
 
   // YG-148, YG-014: her Hayır eksiklik işareti üretir; zorunlu kayıt eksikken Kapalı olmaz. Aktarılmamış yazışma beyanı istenir. Onay Operasyon Müdüründe.
+  // DGV-1 (CEO 24.12.2026): teknik kapanış ekranında açık doğan görevler; kaynak işi gerçekleşenler önce kapanır. Kartın sahibi veya Dosya Sorumlusu "Tamamlandı Olarak İşaretle" ile kapatır.
+  s.get('/dosya/:id/dogan-gorevler', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string };
+    const d = await getir(id, o.kullanici); if (!d) return yok(y);
+    await (await import('./ihbar.js')).doganGorevEsitle(b.db, id);
+    const ds = d.dosya_sorumlusu_ref === o.kullanici;
+    return (await b.db.query(`SELECT k.kimlik, regexp_replace(k.baslik, '^LGM-[0-9]{4}-[0-9]{2}-[0-9]{4} · ', '') ad, k.ozet, k.son_zaman,
+        ($2 OR k.sahip_kullanici_ref = $3 OR EXISTS (SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a WHERE a.kullanici_ref = $3 AND a.atama_durumu = 'Aktif' AND a.rol_ref = k.sahip_rol_ref)) kapatabilir
+      FROM is_karti k WHERE k.tur = 'Doğan Görev' AND k.nesne_kimligi = $1 AND k.durum IN ('Bekliyor', 'İade Edildi') ORDER BY k.olusturma_zamani`, [id, ds, o.kullanici])).rows;
+  });
   s.post('/dosya/:id/kapanis', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     const g = (i.body ?? {}) as { cikis?: string; neden?: string; yetkiKapsam?: boolean; uygulama?: boolean; testKabul?: boolean; acikKonu?: boolean; garanti?: boolean; arsiv?: boolean; yazismaBeyani?: boolean };

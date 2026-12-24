@@ -2020,3 +2020,9 @@ dl.kart-aciklama .ka-ikaz dt, dl.kart-aciklama .ka-ikaz dd { color: #8A4B0F; }
 .kart-eylem .kart-ikincil .lnk { padding: 4px 0; font-size: 14px; color: #5B6573; text-decoration-color: #C9BFAE; }
 .kart-eylem .kart-ikincil .lnk:hover { color: var(--lac); }
 @media (max-width: 560px) { dl.kart-aciklama { grid-template-columns: 1fr; } dl.kart-aciklama dt { padding-bottom: 0; border-bottom: 0; } .kart-eylem .kart-ikincil { margin-left: 0; } }
+/* DGV-1 (CEO 24.12.2026): teknik kapanış ekranında açık doğan görevler; her satırda görev adı, kısa açıklama ve Tamamlandı Olarak İşaretle düğmesi. */
+.dogan-gorevler { margin: 0 0 12px; padding: 10px 12px; border: 1px solid #E6DDCF; border-left: 4px solid #C98A1E; border-radius: 8px; background: #FFFBF3; }
+.dogan-gorevler ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 8px; }
+.dogan-gorevler li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 12px; }
+.dogan-gorevler li span { display: grid; gap: 2px; min-width: 0; } .dogan-gorevler li small { color: #5B6573; font-size: 13px; }
+.dogan-gorevler li .btn2.kucuk { margin: 0; }

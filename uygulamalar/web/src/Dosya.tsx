@@ -785,6 +785,7 @@ function SahaBolumu({ id, d, belgeler, roller, yenile }: { id: string; d: DosyaA
       {d.statu !== 'Kapalı' && d.yurt_disi && (d.rollerim.includes('Dosya Sorumlusu') || d.rollerim.includes('Operasyon Müdürü')) && <FiyatTalebi id={id} yap={yap} />}{/* V-1316 */}
       {d.statu !== 'Kapalı' && d.rollerim.includes('Dosya Sorumlusu') && <>
         <Blok baslik="Kapanış Kontrolü">
+          <DoganGorevler id={id} />{/* DGV-1 */}
           <label htmlFor="kp-n">Kapanma Nedeni (Kapalı için)</label><select id="kp-n" value={kNeden} onChange={(e) => setKNeden(e.target.value)}><option value="">Seçiniz</option>{KAPANMA.map((x) => <option key={x}>{x}</option>)}</select>
           {/* DNT-114: maddeler önceden sabit "Evet" gönderiliyordu; her biri işaretlenir, işaretlenmeyen eksiklik olarak döner */}
           {([['yetkiKapsam', 'Yetki ve kapsam kontrol edildi'], ['uygulama', 'Onaylı kapsamdaki uygulama tamamlandı'], ['testKabul', 'Test ve teknik kabul tamamlandı'], ['acikKonu', 'Açık konu ve görev kalmadı'], ['garanti', 'Garanti bağı kuruldu (garanti yoksa karar kaydedildi)'], ...(d.statu === 'Teknik Kapalı' ? [['arsiv', 'Kayıtlar arşive hazır']] : [])] as [string, string][]).map(([k, ad]) => <label key={k} className="kutu"><input type="checkbox" checked={Boolean(kk[k])} onChange={(e) => setKk({ ...kk, [k]: e.target.checked })} /><span>{ad}</span></label>)}
@@ -994,5 +995,22 @@ function MusteriTuruBelirle({ id, aciklama, yenile }: { id: string; aciklama: st
     <div className="yan"><label htmlFor="mt-s">Müşteri Türü</label><select id="mt-s" value={t} onChange={(e) => setT(e.target.value)}><option value="">Seçiniz</option>{['Bireysel Müşteri', 'Kurumsal Müşteri', 'Sigorta Şirketi'].map((x) => <option key={x}>{x}</option>)}</select></div>
     {m && <div className="hata" role="alert">{m}</div>}
     <button type="button" className="btn2 kucuk evet" disabled={!t} onClick={() => void istek(`/dosya/${id}/musteri-turu`, { tur: t }).then(() => yenile()).catch((e: Error) => setM(e.message))}>Kaydet</button>
+  </div>;
+}
+
+/**
+ * DGV-1 (CEO 24.12.2026): teknik kapanışı bekleten açık doğan görevler. Kaynak işi gerçekleşen görev kendiliğinden kapanır; kalanı kartın sahibi
+ * veya Dosya Sorumlusu genel kart karar ucuyla tamamlandı olarak işaretler. Liste boşsa hiçbir şey gösterilmez.
+ */
+function DoganGorevler({ id }: { id: string }) {
+  const [l, setL] = useState<{ kimlik: string; ad: string; ozet: string | null; kapatabilir: boolean }[]>([]); const [hata, setHata] = useState('');
+  const yukle = () => istek<typeof l>(`/dosya/${id}/dogan-gorevler`).then(setL).catch(() => setL([]));
+  useEffect(() => { void yukle(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!l.length) return null;
+  return <div className="dogan-gorevler">
+    <div className="not">Kapanıştan önce tamamlanması gereken görevler:</div>
+    {hata && <div className="hata" role="alert">{hata}</div>}
+    <ul>{l.map((g) => <li key={g.kimlik}><span><b>{g.ad}</b>{g.ozet && <small>{g.ozet}</small>}</span>
+      {g.kapatabilir && <button type="button" className="btn2 kucuk evet" onClick={() => void istek(`/is/${g.kimlik}/karar`, { karar: 'Tamamlandı' }).then(yukle).catch((e) => setHata((e as Error).message))}>Tamamlandı Olarak İşaretle</button>}</li>)}</ul>
   </div>;
 }
