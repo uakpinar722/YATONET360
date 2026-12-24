@@ -585,6 +585,7 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
     <KartRolu.Provider value={cokRol ? kartRolu : null}>
       {!diger && <>
       <h1 className="selam selam-ust">{/* CEO 18.12.2026: karşılama en üstte */}<span className="selam-hos">Hoş Geldiniz,</span> <span className="selam-ad">{ben.adSoyad}</span></h1>
+      {!aranan && <div className="ust-bant">{/* CEO 18.12.2026: tarih-saat ve kur tek bantta; CEO 24.12.2026: karşılamanın hemen altında */}<BugunKutusu />{lgm && <KurSeridi />}</div>}
       {!aranan && (sirada
         ? <SiradakiAdim baslik="Sıradaki Adımınız" metin={sirada.metin} dugme={sirada.dugme} acil={sirada.acil} tikla={() => (sirada.kart ? kartiGoster(sirada.kart) : bolumeGit(sirada.hedef))} />
         : ilkAdim ? <SiradakiAdim baslik="Sıradaki Adımınız" bos metin="Şu an sizden beklenen bir iş bulunmamaktadır. Yeni bir iş geldiğinde burada görünür ve size bildirim gider." ilkAdim={ilkAdim.metin} dugme={ilkAdim.dugme} tikla={ilkAdim.git} />
@@ -638,7 +639,6 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
       {!diger && !aranan && <section id="bugun-duyuru">{/* 5. Duyuru */}
         {dHata && <div className="hata" role="alert">{dHata}</div>}
         <div className="izgara-ust">
-          <div className="ust-bant">{/* CEO 18.12.2026: tarih-saat ve kur tek lacivert bantta */}<BugunKutusu />{lgm && <KurSeridi />}</div>
           {duyurular.length > 0 && <div className="ozet duyuru">
             <b className="pano-baslik">DUYURU PANOSU</b>{/* CEO 18.12.2026 */}
             {duyurular.map((d) => (
