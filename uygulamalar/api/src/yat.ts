@@ -6,7 +6,7 @@ import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { sayac } from './sure.js';
 import { izinGerekli, kullaniciIzinleri } from './yetki.js';
-import { yatMarkaModelEkleYat } from './marka_arayuz.js';
+import { yatMarkaModelEkleYat, yatMarkaModelKayitGuncelle } from './marka_arayuz.js';
 import { aramaKelimesi, tarafSecenekleri } from './taraf_secim.js';
 import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 import { yatGeciciKaydiKaldir } from './yat_arayuz.js';
@@ -110,7 +110,7 @@ kapanisKaydet('Marka Model Onayı', async (c, k, karar) => {
     ?? `MRK-${String(Number((await c.query(`SELECT coalesce(max(substring(marka_kodu from 5)::int), 0) n FROM yat_marka_model WHERE marka_kodu ~ '^MRK-[0-9]+$'`)).rows[0].n) + 1).padStart(4, '0')}`;
   const id = (await yatMarkaModelEkleYat(c, [mk, md, mo])).rows[0].kimlik;
   // YMM-K4 (CEO 24.12.2026): onaylanan Diğer marka-model seçim listesine girer; kaynağı yatın ruhsatı ve Teknik Müdür onayıdır.
-  await c.query(`UPDATE yat_marka_model SET dogrulama = 'Doğrulandı', kaynak = coalesce(kaynak, 'YMM-K4: Teknik Müdür onayı (yat ruhsatı)') WHERE kimlik = $1 AND dogrulama IS DISTINCT FROM 'Doğrulandı'`, [id]);
+  await yatMarkaModelKayitGuncelle(c, { kimlik: id }, { dogrulama: 'Doğrulandı' });
   await c.query(`UPDATE yat SET marka_model_ref = $3, diger_onay_durumu = 'Onaylandı' WHERE marka_model_ref IS NULL AND lower(marka_diger) = lower($1) AND lower(model_diger) = lower($2)`, [md, mo, id]);
 });
 
