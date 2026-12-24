@@ -58,7 +58,9 @@ function islemAyir(baslikSatiri: Oge, satirlar: Oge[]): { baslik: Oge; satirlar:
   return { baslik: cloneElement(baslikSatiri, {}, ths.slice(0, son)), satirlar: yeni };
 }
 
-export function STablo({ children, onSirala, sira, ...p }: TableHTMLAttributes<HTMLTableElement> & { onSirala?: (s: Sira) => void; sira?: Sira }) {
+/** DSY-S2 (CEO 24.12.2026): 8 ve daha çok satırlı tabloda başlık oklarına ek olarak "Sırala" kutusu; kendi sıralama kutusu olan ekran kutu={false} verir. */
+const KUTU_ESIGI = 8;
+export function STablo({ children, onSirala, sira, kutu, ...p }: TableHTMLAttributes<HTMLTableElement> & { onSirala?: (s: Sira) => void; sira?: Sira; kutu?: boolean }) {
   const [ic, setIc] = useState<Sira>(null); const s = onSirala ? (sira ?? null) : ic; const setS = (x: Sira) => (onSirala ? onSirala(x) : setIc(x));
   const parca = Children.toArray(children) as Oge[];
   const thead = parca.find((c) => isValidElement(c) && c.type === 'thead'); const tbody = parca.find((c) => isValidElement(c) && c.type === 'tbody');
@@ -84,7 +86,12 @@ export function STablo({ children, onSirala, sira, ...p }: TableHTMLAttributes<H
   const hucre = (r: Oge, i: number) => { const tr = r.type === Fragment ? anaSatir(r)! : r; return metin((Children.toArray(tr.props.children)[i] as ReactNode) ?? ''); };
   const sirali = s && !onSirala ? [...satirlar].sort((a, b) => karsilastir(hucre(a, s.i), hucre(b, s.i)) * s.yon) : satirlar;
   const a = islemli(yeniBaslik, sirali);
-  return <table {...p} className={a.sinif}>{parca.map((c) => (c === thead ? cloneElement(thead, { key: 'thead' }, a.baslik) : c === tbody ? cloneElement(tbody, { key: 'tbody' }, a.satirlar) : c))}</table>;
+  const secenek = basliklar.map((th, i) => ({ i, et: metin(th.props.children) })).filter((x) => x.et);
+  const kutuVar = kutu !== false && satirlar.length >= KUTU_ESIGI && secenek.length > 0;
+  const tablo = <table {...p} className={a.sinif}>{parca.map((c) => (c === thead ? cloneElement(thead, { key: 'thead' }, a.baslik) : c === tbody ? cloneElement(tbody, { key: 'tbody' }, a.satirlar) : c))}</table>;
+  if (!kutuVar) return tablo;
+  return <><label className="tablo-sirala"><span>Sırala</span><select value={s ? `${s.i}:${s.yon}` : ''} onChange={(e) => { const [i, y] = e.target.value.split(':').map(Number); setS(e.target.value ? { i: i!, yon: (y === -1 ? -1 : 1) } : null); }}>
+    <option value="">Sıralama Seçiniz</option>{secenek.flatMap((x) => [<option key={`${x.i}:1`} value={`${x.i}:1`}>{x.et} (Artan)</option>, <option key={`${x.i}:-1`} value={`${x.i}:-1`}>{x.et} (Azalan)</option>])}</select></label>{tablo}</>;
 }
 
 /** CEO 15.12.2026: liste tablolarında durum rozeti rengi; anlamı açık olmayan değer lacivert (nötr) kalır. */

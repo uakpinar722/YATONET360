@@ -1693,3 +1693,6 @@ h1 .sa-metin { display: block; margin-top: 4px; font-family: 'Source Sans 3', sy
 .ders-notu .dn-et { font-size: 11.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--brz-metin); margin-right: 6px; } /* CEO 24.12.2026 */
 .ders-notu { color: var(--lac); font-style: italic; }
 main .bolum.sirada-baslik { counter-increment: none; } main .bolum.sirada-baslik::before { content: none; } /* BGN-N1 (CEO 24.12.2026, A) */
+/* DSY-S2 (CEO 24.12.2026): tablo üstü Sırala kutusu; yatay kaymada solda sabit kalır. */
+.tablo-sirala { position: sticky; left: 0; display: inline-flex; align-items: center; gap: 8px; margin: 0 0 8px; font-weight: 600; color: var(--lac); }
+.tablo-sirala select { width: auto; min-width: 220px; margin: 0; }
