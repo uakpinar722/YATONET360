@@ -1924,3 +1924,15 @@ table.is-tablo td.it-no { color: #4A5563; font-variant-numeric: tabular-nums; }
 .diger-sayfalar .ds-oge:hover, .diger-sayfalar .ds-oge:focus-visible, .talep-secim .ds-oge:hover, .talep-secim .ds-oge:focus-visible { background: #DCE7F5; border-color: #9DB6D6; border-left-color: #8C5E2E; }
 .diger-sayfalar .ds-oge.secili, .talep-secim .ds-oge.secili { background: #16264A; border-color: #16264A; border-left-color: #C79A5E; color: #fff; }
 button.secenek:not(.secili):not([aria-pressed="true"]), button.sn-secenek:not(.secili), button.cevap:not(.secili), button.hap:not(.secili) { background: #EEF3FA; border-color: #C9D7EA; color: #16264A; }
+/* BLG-1 (CEO 24.12.2026): giriş ekranının altında Üyelik ve Belge Şeridi; ABYC solda, SCMS sağda, ortada tek satırda altı ISO madalyonu. Logolar özgün oran ve renginde, açık zeminde, gölgesiz. */
+.giris-sayfa { min-height: 100%; display: flex; flex-direction: column; }
+.giris-sayfa > .B { flex: 1 0 auto; min-height: 0; }
+.uyelik-serit { background: #fff; color: #16264A; border-top: 3px solid #A5743F; display: grid; grid-template-columns: minmax(110px, 1fr) auto minmax(110px, 1fr); gap: 12px 20px; align-items: center; padding: 16px 22px 12px; }
+.uyelik-serit .us-uc { display: flex; align-items: center; min-width: 0; } .uyelik-serit .us-sol { justify-content: flex-start; } .uyelik-serit .us-sag { justify-content: flex-end; }
+.uyelik-serit .us-uc img { display: block; height: 72px; width: auto; max-width: 100%; } .uyelik-serit .us-uc img.us-scms { height: 104px; }
+.uyelik-serit .us-orta { display: grid; justify-items: center; gap: 6px; min-width: 0; }
+.uyelik-serit .us-baslik { font-size: 10px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #8A6A43; }
+.uyelik-serit .us-madalyonlar { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; }
+.uyelik-serit .us-madalyon { width: 76px; height: auto; display: block; filter: drop-shadow(0 2px 3px rgba(18, 31, 61, .18)); }
+@media (max-width: 900px) { .uyelik-serit .us-uc img { height: 52px; } .uyelik-serit .us-uc img.us-scms { height: 76px; } .uyelik-serit .us-madalyon { width: 56px; } }
+@media (max-width: 640px) { .uyelik-serit { grid-template-columns: 1fr 1fr; padding: 12px 16px 10px; } .uyelik-serit .us-orta { grid-column: 1 / -1; grid-row: 2; } .uyelik-serit .us-madalyon { width: 46px; } }

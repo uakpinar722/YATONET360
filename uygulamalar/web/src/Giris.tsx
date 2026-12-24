@@ -7,6 +7,7 @@ import { istek, type GirisYaniti } from './api';
 import { YatSahibiKayit } from './Portal';
 import { BasvuruSihirbazi, KurumTalebiFormu } from './KurumTalebi';
 import { dugmeRenk } from './dugmeRenk';
+import { UyelikSeridi } from './UyelikSeridi';
 
 // Metinler onaylı G-1 ekranından (G1_giris_B) alınmıştır.
 const T = {
@@ -101,6 +102,7 @@ export function Giris({ girdi }: { girdi: () => void }) {
   const kodNotu = yanit?.yontem === 'sms' ? t.kodSms : yanit?.smsAcik ? t.kodAppSms : t.kodApp;
 
   return (
+    <div className="giris-sayfa">{/* BLG-1: giriş ekranının altında Üyelik ve Belge Şeridi */}
     <div className="B">
       <div className="foto" />
       <div className="form"><div className="kart">
@@ -194,6 +196,8 @@ export function Giris({ girdi }: { girdi: () => void }) {
           </div>
         </div>
       </div></div>
+    </div>
+    <UyelikSeridi />
     </div>
   );
 }

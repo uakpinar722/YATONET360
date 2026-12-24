@@ -3,6 +3,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, type Browser } from 'playwright-core';
 import type { Dil } from './metin.js';
+import { pdfSeritParcalari } from './uyelik_seridi.js';
 
 const KOK = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 // YG-701 resmî unvan. İletişim ve sicil bilgileri NUM-1 gereği şirket bilgileri (ŞB) kesinleşince parametreden gelir; YG-676 o zaman tamamlanır.
@@ -62,14 +63,17 @@ function stil(t: BelgeTanim, kapak: boolean) {
   const sag = `${t.no} · ${t.surum}`;
   const alt = `${UNVAN}${altBilgiEki ? ` · ${altBilgiEki}` : ''}${t.isaret ? `\n${t.isaret}` : ''}`;
   const altLogo = gorsel('uygulamalar/web/public/yatonet.png');
+  // BLG-1 (CEO 24.12.2026): her sayfanın alt bilgisinde ince Üyelik ve Belge Şeridi; alt kenar boşluğu şerit kadar büyür, gövde ezilmez.
+  const serit = pdfSeritParcalari(178, 0.78);
+  const altKenar = (25 + serit.boyMm - 2.5).toFixed(1);
   return `
-@page { size: A4; margin: 21mm 16mm 25mm;
+@page { size: A4; margin: 21mm 16mm ${altKenar}mm;
   @top-left { content: "${css(ust)}"; font: 9pt Calibri, Carlito, Arial, sans-serif; color: #A6743E; border-bottom: .6pt solid #A6743E; vertical-align: bottom; padding-bottom: 2pt; margin-bottom: 2.5mm; width: 55%; }
   @top-right { content: "${css(sag)}"; font: 9pt Calibri, Carlito, Arial, sans-serif; color: #A6743E; border-bottom: .6pt solid #A6743E; vertical-align: bottom; padding-bottom: 2pt; margin-bottom: 2.5mm; text-align: right; }
-  @bottom-left { content: "${css(alt)}"; white-space: pre-wrap; font: 7.5pt Calibri, Carlito, Arial, sans-serif; color: #6B6B6B; border-top: .5pt solid #D9D4CC; vertical-align: top; padding-top: 3pt; margin-top: 2.5mm; width: 78%; }
-  @bottom-right { content: image-set(url("${altLogo}") 9x) "\\A ${e.sayfa} " counter(page) " / " counter(pages); white-space: pre; font: bold 9pt Calibri, Carlito, Arial, sans-serif; color: #162442; border-top: .5pt solid #D9D4CC; vertical-align: top; padding-top: 3pt; margin-top: 2.5mm; text-align: right; width: 22%; }
+  @bottom-left { content: url("${serit.sol}") "\\A ${css(alt)}"; white-space: pre-wrap; font: 7.5pt Calibri, Carlito, Arial, sans-serif; color: #6B6B6B; vertical-align: top; margin-top: 2.5mm; width: 78%; }
+  @bottom-right { content: url("${serit.sag}") "\\A " image-set(url("${altLogo}") 9x) "\\A ${e.sayfa} " counter(page) " / " counter(pages); white-space: pre; font: bold 9pt Calibri, Carlito, Arial, sans-serif; color: #162442; vertical-align: top; margin-top: 2.5mm; text-align: right; width: 22%; }
 }
-@page :first { @top-left { content: none; border: 0; } @top-right { content: none; border: 0; } ${kapak ? '@bottom-left { content: none; border: 0; } @bottom-right { content: none; border: 0; }' : ''} }
+@page :first { @top-left { content: none; border: 0; } @top-right { content: none; border: 0; } ${kapak ? `@bottom-left { content: url("${serit.sol}"); } @bottom-right { content: url("${serit.sag}"); }` : ''} }
 * { box-sizing: border-box; }
 body { margin: 0; font: 10.5pt/1.35 Calibri, Carlito, Arial, sans-serif; color: #162442; background: #fff; }
 h1, .kapak h1 { font-family: Cambria, Caladea, Georgia, serif; font-weight: 400; }
@@ -103,7 +107,7 @@ tr.ana td { background: #F7F5F1; font-weight: 700; border-top: 1.2pt solid #A674
 .matbu.son { font-size: 9.5pt; color: #333; }
 .kase { margin-top: 3mm; text-align: right; break-inside: avoid; }
 .kase img { width: 55mm; }
-.kapak { break-after: page; height: 250mm; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.kapak { break-after: page; height: ${(297 - 21 - Number(altKenar) - 1).toFixed(1)}mm; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 .kapak .lg { height: 22mm; }
 .kapak .si { width: 120mm; margin: 14mm 0; }
 .kapak h1 { font-size: 26pt; margin: 0 0 4mm; }
