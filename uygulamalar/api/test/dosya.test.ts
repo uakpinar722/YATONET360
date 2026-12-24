@@ -122,7 +122,7 @@ describe('kimlik doğrulamaları (YG-926)', () => {
 
 describe('marka-model (YG-1527, YG-1529)', () => {
   it('ana veri yüklüdür; seçim listesinde yalnız kaynakla doğrulanan marka ve model görünür (YMM-K2); doğrulanan model seçilince boy ve gövde "teyit bekliyor" ile gelir', async () => {
-    expect((await sup.query(`SELECT count(*)::int n FROM yat_marka_model`)).rows[0].n).toBe(15384);
+    expect((await sup.query(`SELECT count(*)::int n FROM yat_marka_model`)).rows[0].n).toBeGreaterThanOrEqual(15384); // YMM-K2: doğrulamada bulunan yeni modeller eklenir
     const c = await gir('ds');
     // YMM-K2 A: doğrulanmamış satır silinmez ama listede görünmez; seçilse de boyu ve gövdesi yat kaydına kopyalanmaz. Test doğrulama dosyasına güvenmez.
     const dog = async (marka: string, model?: string) => sup.query(`UPDATE yat_marka_model SET dogrulama = 'Doğrulandı', kaynak_url = 'https://ornek.kaynak/test' WHERE marka = $1 AND ($2::text IS NULL OR model = $2)`, [marka, model ?? null]);
