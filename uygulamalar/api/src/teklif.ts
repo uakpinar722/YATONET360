@@ -527,7 +527,7 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
       if (!x.aciklama?.trim() || !(Number(x.miktar) > 0) || !x.birim?.trim()) return y.code(400).send({ hata: `${n + 1}. satırda açıklama, miktar ve birim zorunludur.` });
       if (/ekip\s*[-·x×]?\s*saat/i.test(x.birim)) return y.code(400).send({ hata: `${n + 1}. satırda ekip-saat birimi kullanılmaz; ekibin bir saatini saat birimiyle yazınız.` }); // YG-1708
       if (!NITELIK.includes(x.nitelik ?? '')) return y.code(400).send({ hata: `${n + 1}. satırda işin niteliğini seçiniz.` });
-      if (!x.olcut?.trim()) return y.code(400).send({ hata: `${n + 1}. satırda kabul ölçütünü yazınız; ölçütsüz iş fiyatlanmaz ve atanmaz.` }); // YG-137
+      if (!x.olcut?.trim()) return y.code(400).send({ hata: `${n + 1}. satırın (${x.aciklama.trim()}) Kabul Ölçütü boş. Listede bu satırın Düzenle düğmesine basıp Kabul Ölçütü alanını doldurunuz ve Satır Ekle ile geri ekleyiniz; ölçütsüz iş fiyatlanmaz ve atanmaz.` }); // YG-137, CÖL-1 (CEO 25.12.2026)
       if (!BEDEL.includes(x.bedel ?? '')) return y.code(400).send({ hata: `${n + 1}. satırda bedel türünü seçiniz.` });
       if (x.teknikPay !== undefined && !(Number(x.teknikPay) >= 0)) return y.code(400).send({ hata: `${n + 1}. satırda teknik pay sıfır veya pozitif olmalıdır.` }); // YG-196
       if (x.kartela && !(await b.db.query(`SELECT 1 FROM kartela_kalemi WHERE kod = $1 AND surum = $2`, [x.kartela, sur])).rowCount) return y.code(400).send({ hata: `${n + 1}. satırdaki kartela kodu bulunamadı: ${x.kartela}` });

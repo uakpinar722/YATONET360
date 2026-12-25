@@ -5280,3 +5280,7 @@ sayfasında o kişinin senaryo adımları listelenir.
 Seçtiğiniz sıraya göre ilk 300 dosya gösterilmektedir. Aradığınız dosya listede yoksa Dosya Ara kutusuna dosya numarasını veya yat adını yazınız.		
 Deneme Kodunu Göster		
 Deneme ortamı: deneme hesaplarında telefon olmadığından kodu buradan alabilirsiniz.		
+· Ölçüt: {}		
+Kabul Ölçütü Eksik		
+Kabul Ölçütü ölçü birimi değildir (metre, adet Birim alanına yazılır). İşin hangi durumda tamam ve kabul edilmiş sayılacağını yazınız.		
+Örnek: Yüzey düz, 3 kat vernik, kabarma ve akıntı yok		
