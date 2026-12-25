@@ -119,6 +119,8 @@ function SureTablosu({ l }: { l: Sure[] }) {
 /** EKSD-43 (CEO 22.12.2026): yat değeri bölümünü dosya ekibi dışında gören roller (sunucu yat_degeri.ts GORUNUR ile aynı). */
 const YAT_DEGERI_GORUR = ['CEO', 'Genel Müdür Yardımcısı', 'Teknik ve Operasyon Direktörü', 'Operasyon Müdürü', 'Hukuk, Risk ve Uyum Direktörü'];
 /** DSY-S1 (CEO 24.12.2026): dosya listesi sıralama seçenekleri; sütun başlıkları da aynı sıralamayı değiştirir. */
+/** DSY-S3 (CEO 25.12.2026): tablo sütun sırası → sunucudaki sıralama alanı. */
+const SIRA_ALAN = ['no', 'yat', 'oncelik', 'durum', 'sorumlu'];
 const SIRALAMA: { ad: string; s: { i: number; yon: 1 | -1 } }[] = [{ ad: 'En Yeni Dosya', s: { i: 0, yon: -1 } }, { ad: 'En Eski Dosya', s: { i: 0, yon: 1 } }, { ad: 'Önceliğe Göre (Kritik Önce)', s: { i: 2, yon: 1 } }, { ad: 'Duruma Göre', s: { i: 3, yon: 1 } }, { ad: 'Yat Adına Göre (A–Z)', s: { i: 1, yon: 1 } }, { ad: 'Dosya Sorumlusuna Göre', s: { i: 4, yon: 1 } }];
 /** BLT-1: dosyaya yüklenebilen belge türleri; İstenecek Belgeler kontrolü bu adlarla eşleşir. */
 const BELGE_TURLERI = ['Dosya Belgesi', 'Ruhsat / Tonilato', 'Tescil Belgesi', 'Kimlik', 'Pasaport', 'İmza Sirküleri', 'Vergi Levhası', 'Klas Sertifikası', 'Vekâletname', 'Yetkili Temsilci Beyanı', 'Olay Fotoğrafı', 'Ekspertiz Raporu', 'Poliçe'];
@@ -126,20 +128,20 @@ export function Dosyalar({ ben, acikDosya, acildi }: { ben: Ben; acikDosya: stri
   const ihbarci = ben.izinler.includes('ihbar.kaydet'); const tumu = ben.izinler.includes('dosya.tum');
   const [ara, setAra] = useState(''); const [ihbarlar, setIhbarlar] = useState<IhbarSatir[]>([]); const [dosyalar, setDosyalar] = useState<DosyaSatir[]>([]);
   const [kapsam, setKapsam] = useState(tumu ? 'tum' : 'benim'); const [form, setForm] = useState(false); const [ihbarId, setIhbarId] = useState<string | null>(null); const [dosyaId, setDosyaId] = useState<string | null>(acikDosya); const [hata, setHata] = useState('');
+  const [dSira, setDSira] = useState<Sira>({ i: 0, yon: -1 }); // DSY-S1 (CEO 24.12.2026): sıralama tüm listeye uygulanır, varsayılan en yeni
   const sira = useRef(0); // geç dönen eski arama yanıtı yeni sonucu ezmez
   const yukle = () => {
     const n = ++sira.current;
-    void istek<DosyaSatir[]>(`/dosya?kapsam=${kapsam}${ara.trim() ? `&ara=${encodeURIComponent(ara.trim())}` : ''}`).then((l) => { if (n === sira.current) setDosyalar(l); }).catch((e) => setHata(e.message));
+    void istek<DosyaSatir[]>(`/dosya?kapsam=${kapsam}${ara.trim() ? `&ara=${encodeURIComponent(ara.trim())}` : ''}${dSira ? `&sira=${SIRA_ALAN[dSira.i] ?? 'no'}:${dSira.yon === 1 ? 'artan' : 'azalan'}` : ''}`).then((l) => { if (n === sira.current) setDosyalar(l); }).catch((e) => setHata(e.message));
     if (ihbarci) void istek<IhbarSatir[]>('/ihbar').then(setIhbarlar).catch((e) => setHata(e.message));
   };
-  useEffect(yukle, [kapsam, ara]);
+  useEffect(yukle, [kapsam, ara, dSira?.i, dSira?.yon]); // DSY-S3: sıralama değişince liste sunucudan o sırayla yeniden gelir
   useEffect(() => { if (acikDosya) { setDosyaId(acikDosya); setIhbarId(null); acildi(); } }, [acikDosya]);
   useEffect(() => { // Bugün kartındaki İhbara Git
     const ac = (id: string) => { setDosyaId(null); setForm(false); setIhbarId(id); ihbarAlindi(); };
     if (bekleyenIhbar) ac(bekleyenIhbar);
     const f = (e: Event) => ac((e as CustomEvent<string>).detail); window.addEventListener('ihbar-git', f); return () => window.removeEventListener('ihbar-git', f);
   }, []);
-  const [dSira, setDSira] = useState<Sira>({ i: 0, yon: -1 }); // DSY-S1 (CEO 24.12.2026): sıralama tüm listeye uygulanır, varsayılan en yeni
   const statuSira = (s: string) => String(Object.keys(STATU_RENK).indexOf(s) + 1 || 9);
   const { parca: dosyaSayfasi, gezgin: dosyaGezgini } = useSayfa(veriSirala(dosyalar, dSira, (d, i) => [d.dosya_no, d.yat_adi, d.oncelik, `${statuSira(d.statu)} ${d.asama ?? ''}`, d.dosya_sorumlusu ?? ''][i] ?? '')); // YG-1367
   if (dosyaId) return <DosyaEkrani id={dosyaId} roller={ben.roller.map((r) => r.rol_adi)} geri={() => { setDosyaId(null); yukle(); }} />;
@@ -164,9 +166,10 @@ export function Dosyalar({ ben, acikDosya, acildi }: { ben: Ben; acikDosya: stri
         <div><label htmlFor="dl-sira">Sırala</label><select id="dl-sira" value={SIRALAMA.findIndex((x) => x.s.i === dSira?.i && x.s.yon === dSira?.yon)} onChange={(e) => setDSira(SIRALAMA[Number(e.target.value)]?.s ?? null)}>{SIRALAMA.findIndex((x) => x.s.i === dSira?.i && x.s.yon === dSira?.yon) < 0 && <option value={-1}>Sütun Başlığına Göre</option>}{SIRALAMA.map((x, i) => <option key={x.ad} value={i}>{x.ad}</option>)}</select></div></div>
       {dosyalar.length === 0 ? <div className="ozet bos">Dosya bulunmamaktadır.{/* YG-1401: boş ekranda ilk adım */}
         <div className="ilk-adim">İlk adım: {ihbarci ? 'yukarıdaki "Yeni İhbar" düğmesiyle ihbarı kaydederek dosyayı başlatınız.' : ara ? 'aramayı temizleyerek tüm dosyalarınızı görebilirsiniz.' : 'size bir dosya atandığında burada listelenir ve Bugün sayfanıza bildirim düşer.'}</div></div> : (
+        <>{dosyalar.length >= 300 && <div className="not">Seçtiğiniz sıraya göre ilk 300 dosya gösterilmektedir. Aradığınız dosya listede yoksa Dosya Ara kutusuna dosya numarasını veya yat adını yazınız.</div>}
         <div className="tablo"><STablo className="kartli" sira={dSira} onSirala={setDSira} kutu={false}><thead><tr><th>Dosya No</th><th>Yat</th><th>Öncelik</th><th>Durum</th><th>Dosya Sorumlusu</th><th /></tr></thead>
           <tbody>{dosyaSayfasi.map((d) => <tr key={d.kimlik}><td data-ad="Dosya No">{d.dosya_no}</td><td data-ad="Yat">{d.yat_adi}</td><td data-ad="Öncelik"><Oncelik o={d.oncelik} /></td><td data-ad="Durum"><span className={`rozet ${STATU_RENK[d.statu] ?? 'gri'}`}>{d.statu}</span>{d.asama && <span className="durum-asama">{d.asama}</span>}{d.beklemede && <span className="rozet turuncu">Beklemede: {d.beklemede}</span>}</td><td data-ad="Dosya Sorumlusu">{d.dosya_sorumlusu ?? <span className="nk-yok">Atanmamış</span>}</td><td data-ad="İşlem"><button className="btn2 kucuk birincil" onClick={() => setDosyaId(d.kimlik)}>Aç</button></td></tr>)}</tbody>
-        </STablo>{dosyaGezgini}</div>
+        </STablo>{dosyaGezgini}</div></>
       )}
     </>
   );

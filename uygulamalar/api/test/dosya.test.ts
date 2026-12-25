@@ -683,6 +683,14 @@ describe('arama ve erişim', () => {
     expect((await ist('GET', '/api/dosya', await gir('saha'))).json().find((x: any) => x.dosya_no === d.dosyaNo)).toBeUndefined();
     expect((await ist('GET', '/api/dosya?kapsam=tum', await gir('opm'))).json().find((x: any) => x.dosya_no === d.dosyaNo)).toBeDefined();
   });
+  it('DSY-S3: seçilen sıralama sunucuda uygulanır (en yeni önce / en eski önce)', async () => {
+    const t = await gir('opm');
+    const yeni = (await ist('GET', '/api/dosya?kapsam=tum&sira=no:azalan', t)).json() as { acilis_tarihi: string; dosya_no: string }[];
+    const eski = (await ist('GET', '/api/dosya?kapsam=tum&sira=no:artan', t)).json() as { dosya_no: string }[];
+    expect(yeni.length).toBeGreaterThan(1);
+    expect(yeni[0]!.dosya_no).toBe(eski[eski.length - 1]!.dosya_no);
+    expect((await ist('GET', '/api/dosya?kapsam=tum&sira=gecersiz', t)).statusCode).toBe(200);
+  });
   it('dış kullanıcı dosya listesine giremez', async () => {
     const g = await s.inject({ method: 'POST', url: '/api/kimlik/giris', headers: H, payload: { kimlik: 'yatsahibi' + D, parola: PAROLA } });
     const c = ckr(g); await ist('POST', '/api/kimlik/sms', c);

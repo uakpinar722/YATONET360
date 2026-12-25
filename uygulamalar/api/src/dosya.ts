@@ -616,7 +616,11 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
   s.get('/dosya', oturumlu, async (i, y) => {
     const o = i.oturum!;
     if (o.grup !== 'LGM İç Rolü') return y.code(403).send({ hata: 'Bu sayfa LGM personeline açıktır.' });
-    const { kapsam, arsiv, ara } = i.query as { kapsam?: string; arsiv?: string; ara?: string };
+    const { kapsam, arsiv, ara, sira } = i.query as { kapsam?: string; arsiv?: string; ara?: string; sira?: string };
+    // DSY-S3 (CEO 25.12.2026): seçilen sıralama 300 satırlık sınırdan önce sunucuda uygulanır; yoksa en yeni dosyalar listeye hiç gelmeyebilir.
+    const [sAlan, sYon] = String(sira ?? '').split(':'); const yon = sYon === 'artan' ? 'ASC' : 'DESC';
+    const SIRA_SQL: Record<string, string> = { no: `d.olusturma_zamani ${yon}, d.dosya_no ${yon}`, yat: `y.yat_adi ${yon} NULLS LAST`, oncelik: `array_position(ARRAY['Kritik','Yüksek','Normal','Planlı'], d.oncelik) ${yon === 'ASC' ? 'ASC' : 'DESC'}, d.olusturma_zamani DESC`, durum: `d.statu ${yon}, d.asama ${yon} NULLS LAST, d.olusturma_zamani DESC`, sorumlu: `h.ad_soyad ${yon} NULLS LAST, d.olusturma_zamani DESC` };
+    const siraSql = SIRA_SQL[sAlan ?? ''];
     const tum = kapsam === 'tum' && (await kullaniciIzinleri(b.db, o.kullanici)).includes('dosya.tum');
     return (await b.db.query(
       `SELECT d.kimlik, d.dosya_no, d.statu, d.asama, d.oncelik, d.konum, d.acilis_tarihi, y.yat_adi, h.ad_soyad AS dosya_sorumlusu, d.ilerleme_yuzdesi,
@@ -624,7 +628,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
               (SELECT min(s.bitis) FROM dosya_sure s WHERE s.dosya_ref = d.kimlik AND s.tamamlanma IS NULL) AS sonraki_son
          FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref LEFT JOIN kullanici_hesabi h ON h.kimlik = d.dosya_sorumlusu_ref
         WHERE d.birlestirilen_ana_dosya_ref IS NULL AND (d.arsiv_zamani IS NOT NULL) = $3 AND ($4::text IS NULL OR d.dosya_no ILIKE '%' || $4 || '%' OR y.yat_adi ILIKE '%' || $4 || '%') AND (($1 AND (d.erisim_seviyesi <> 'Kritik (erişim grubu)' OR EXISTS (SELECT 1 FROM ${ETKIN_ROL_ATAMASI} ra JOIN rol rx ON rx.kimlik = ra.rol_ref WHERE ra.kullanici_ref = $2 AND ra.atama_durumu = 'Aktif' AND rx.rol_adi IN ('CEO', 'Genel Müdür Yardımcısı')))) OR EXISTS (SELECT 1 FROM dosya_ekibi_atamasi a WHERE a.dosya_ref = d.kimlik AND a.kullanici_ref = $2 AND a.bitis_zamani IS NULL))
-        ORDER BY d.statu = 'Kapalı', array_position(ARRAY['Kritik','Yüksek','Normal','Planlı'], d.oncelik), sonraki_son NULLS LAST, d.acilis_tarihi ASC LIMIT 300` /* YG-039: öncelik, sözleşme süre taahhüdü (en yakın süre), geliş sırası; müşteri kayırılmaz */, [tum, o.kullanici, arsiv === '1', ara?.trim() || null])).rows;
+        ORDER BY ${siraSql ?? `d.statu = 'Kapalı', array_position(ARRAY['Kritik','Yüksek','Normal','Planlı'], d.oncelik), sonraki_son NULLS LAST, d.acilis_tarihi ASC`} LIMIT 300` /* YG-039: öncelik, sözleşme süre taahhüdü (en yakın süre), geliş sırası; müşteri kayırılmaz */, [tum, o.kullanici, arsiv === '1', ara?.trim() || null])).rows;
   });
 
   // YG-092, YG-515: rolün bitmesi kimliği silmez; ilişki bitiş tarihi ve gerekçesiyle kapanır, bitmiş ilişkiye bildirim gitmez (aktif = false).
