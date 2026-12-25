@@ -28,7 +28,7 @@ export function firmaIslevKancasi(s: FastifyInstance, b: Baglam) {
         const l = (await b.db.query(`SELECT islevler FROM kurulus_kullanici WHERE kullanici_ref = $1`, [k])).rows as { islevler: string[] }[];
         if (l.length && !l.some((x) => x.islevler.includes(islev))) {
           await izYaz(b.db, { aktor: k, oturum: i.oturum!.oturum, eylem: 'Yetkisiz Erişim Denemesi', nesneTuru: `Firma İşlevi: ${islev}`, sonuc: 'Başarısız', adres: i.ip, iliski: i.id });
-          return y.code(403).send({ hata: `Bu işlem kurumunuzda "${islev}" işlevi tanımlı kullanıcılar tarafından yapılır.` });
+          return y.code(403).send({ hata: `Bu işlem kurumunuzda "${islev}" işlevi tanımlı kullanıcılar tarafından yapılır. Kurumunuzun yöneticisi Firma sayfasındaki Kullanıcı İşlevleri bölümünden bu işlevi size tanımlayabilir.` /* İŞL-1 (CEO 25.12.2026): uyarı ne yapılacağını söyler */ });
         }
       }
       return (asil as (this: unknown, a: typeof i, c: typeof y) => unknown).call(this, i, y);
