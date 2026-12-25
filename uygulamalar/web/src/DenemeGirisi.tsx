@@ -26,7 +26,7 @@ export function DenemeGirisi({ girdi }: { girdi: () => void }) {
   const gruplar = [...GRUP, ...[...new Set(l.map((x) => x.kullanici_grubu))].filter((g) => !GRUP.some(([k]) => k === g)).map((g) => [g, g] as [string, string])];
   return <details className="deneme-giris" open>
     <summary>Deneme Girişi (SMS ve Doğrulama Kodu Olmadan)</summary>
-    <p className="dg-not">Bu bölüm yalnız deneme ortamında görünür. Erişim kodunu bir kez yazın, ardından denemek istediğiniz kişiye tıklayın.</p>
+    <p className="dg-not">Bu bölüm yalnız deneme ortamında görünür. Erişim kodunu bir kez yazın, ardından denemek istediğiniz kişiye tıklayın. Girişten sonra sol menünün başındaki <b>Deneme Senaryoları</b> sayfasında o kişinin senaryo adımları listelenir.</p>
     <label htmlFor="dg-kod">Deneme Erişim Kodu</label><input id="dg-kod" type="password" autoComplete="off" value={kod} onChange={(e) => setKod(e.target.value)} />
     {hata && <div className="hata" role="alert">{hata}</div>}
     {gruplar.map(([g, ad]) => { const h = l.filter((x) => x.kullanici_grubu === g); return h.length > 0 && <div key={g} className="dg-grup"><div className="dg-baslik">{ad}</div>
