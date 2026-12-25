@@ -2089,3 +2089,8 @@ dl.kart-aciklama .ka-ikaz dt, dl.kart-aciklama .ka-ikaz dd { color: #8A4B0F; }
 .anlik-ik { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: rgba(255, 255, 255, .22); font-weight: 700; }
 @keyframes anlik-gel { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
 .btn2:active:not(:disabled), .btn:active:not(:disabled) { transform: scale(.98); filter: brightness(.94); }
+/* ONK-1/2 (CEO 25.12.2026): onay kodu yönlendirmesi */
+.onay-kodu-yardim { margin-top: 6px; }
+.deneme-kod { margin-top: 6px; padding: 8px 10px; border: 1px dashed var(--brz); border-radius: 8px; background: #FBF4E8; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.deneme-kod .rozet { font-size: 16px; letter-spacing: .12em; }
+.hata-metin { color: #A93226; }

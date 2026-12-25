@@ -2,7 +2,8 @@ import { timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { izYaz } from './denetim.js';
 import { cerezYaz, oturumKapat, tamOturumGerekli, type Baglam } from './kimlik.js';
-import { ozet, rastgeleBelirtec } from './kripto.js';
+import { coz, ozet, rastgeleBelirtec, sifrele, suankiAdim, totpGizliUret, totpKodu } from './kripto.js';
+import { hesapGuncelle } from './kimlik_arayuz.js';
 import { COOKIE_ADI, KOK, KURAL } from './ayarlar.js';
 
 /**
@@ -84,6 +85,18 @@ export function rolOnizlemeYollari(s: FastifyInstance, b: Baglam) {
         .map((m) => ({ zaman: m[1]!, alici: m[2]!, metin: m[3]!, kanal })).filter((x) => x.alici.toLowerCase().endsWith(DENEME_ALANI));
     };
     return [...oku('eposta_kutusu.txt', 'E-posta'), ...oku('sms_kutusu.txt', 'SMS')].sort((a, c) => c.zaman.localeCompare(a.zaman)).slice(0, 30);
+  });
+  // ONK-2 (CEO 25.12.2026): deneme hesabının telefonu olmadığından, onay ekranlarında istenen doğrulama uygulaması kodu deneme ortamında ekranda gösterilir.
+  // Yalnız deneme ortamında ve yalnız oturumdaki deneme hesabının kendi kodu; hesapta uygulama kurulu değilse deneme hesabına kurulur.
+  s.get('/deneme/onay-kodu', oturumlu, async (i, y) => {
+    if (!denemeGirisiAcik()) return y.code(404).send({ hata: 'Bulunamadı.' });
+    const o = await denemeOturumu(i); if (!o) return y.code(404).send({ hata: 'Bulunamadı.' });
+    const h = (await b.db.query(`SELECT totp_gizli_sifreli, totp_son_adim FROM kullanici_hesabi WHERE kimlik = $1`, [o.kullanici])).rows[0];
+    let gizli = h?.totp_gizli_sifreli ? coz(h.totp_gizli_sifreli, b.anahtar) : null;
+    if (!gizli) { gizli = totpGizliUret(); await hesapGuncelle(b.db, { kimlik: o.kullanici }, { totp_gizli_sifreli: sifrele(gizli, b.anahtar) }); }
+    const simdi = suankiAdim(); const adim = Math.max(simdi, Number(h?.totp_son_adim ?? 0) + 1);
+    if (adim > simdi + 1) return y.code(409).send({ hata: 'Kod az önce kullanıldı; 30 saniye sonra yeniden deneyiniz.' });
+    return { kod: totpKodu(gizli, adim), saniye: (adim + 1) * 30 - Math.floor(Date.now() / 1000) };
   });
   s.get('/deneme/roller', oturumlu, async (i, y) => {
     if (!denemeGirisiAcik()) return y.code(404).send({ hata: 'Bulunamadı.' });

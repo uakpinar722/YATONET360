@@ -111,6 +111,7 @@ import { AdimAdim, IlkOn, KapaliBolum, KonuKatla, KonuSayfasi, OturumBaglami, Si
 import { GostergelerButce } from './TicariEkran';
 import { DosyaHaritasi, KonumPlani } from './IsGorunumu';
 import { RamakKalaFormu } from './RamakKala';
+import { OnayKoduYardim } from './DenemeKodu';
 
 /** YG-202: gerçekleşen teslimlerden ortalama tedarik süresi. */
 function TedarikSuresi({ id }: { id: string }) {
@@ -668,7 +669,7 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
     const guvenlik = (m: string) => guv.length > 0 && <Blok key="gv" baslik="Güvenlik Gereği"><Zorunlu metin={m}>{guv.map((x) => <div key={x}>{x}</div>)}</Zorunlu></Blok>;
     const parca = <ParcaVeTeslim key="pt" isEmri={acik.kimlik} yap={yap} />;
     const yanit = s === 'Kabul Bekliyor' ? [guvenlik('Kabul etmeden önce güvenlik gereklerini okuyunuz; işe başlarken uygulanması zorunludur.'), <Blok key="yn" baslik="Yanıt">
-        <label htmlFor="f-k">Onay Kodu</label><input id="f-k" inputMode="numeric" value={kod} onChange={(e) => setKod(e.target.value)} />
+        <label htmlFor="f-k">Onay Kodu</label><input id="f-k" inputMode="numeric" value={kod} onChange={(e) => setKod(e.target.value)} /><OnayKoduYardim yaz={setKod} />
         <button className="btn" onClick={() => void yap(() => istek(`/firma-portal/is-emri/${acik.kimlik}/yanit`, { yanit: 'Kabul', kod }))}>Kabul Ediyorum</button>
         <label htmlFor="f-g">Çekince veya Ret Gerekçesi</label><input id="f-g" value={not_} onChange={(e) => setNot_(e.target.value)} />
         <div className="dugmeler"><button className="btn2 ertele" onClick={() => void yap(() => istek(`/firma-portal/is-emri/${acik.kimlik}/yanit`, { yanit: 'Çekince', aciklama: not_ }))}>Çekince Bildir</button><button className="btn2 hayir" onClick={() => void yap(() => istek(`/firma-portal/is-emri/${acik.kimlik}/yanit`, { yanit: 'Ret', aciklama: not_ }))}>Reddet</button></div>

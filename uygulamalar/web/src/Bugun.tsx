@@ -1,3 +1,4 @@
+import { OnayKoduYardim } from './DenemeKodu';
 import { NedenBaglantisi } from './Neden';
 import { Cubuklar, Halka } from './Grafik';
 import { STablo, durumRenk } from './SiraliTablo';
@@ -172,7 +173,7 @@ function OnayKarti({ k, yenile }: { k: Kart; yenile: () => void }) {
       {k.tur === 'Nöbet Çizelgesi' && <NobetCizelgesiAyrinti id={k.kimlik} />}
       {anlasmazlik && k.nesne_kimligi && <OrtakKararAyrinti nesne={k.nesne_kimligi} />}
       {hata && <div className="hata" role="alert">{hata}</div>}
-      {kodIste && <><label htmlFor={`kd-${k.kimlik}`}>Doğrulama Kodu</label><input id={`kd-${k.kimlik}`} inputMode="numeric" autoComplete="one-time-code" value={kod} onChange={(e) => setKod(e.target.value)} /></>}
+      {kodIste && <><label htmlFor={`kd-${k.kimlik}`}>Doğrulama Kodu</label><input id={`kd-${k.kimlik}`} inputMode="numeric" autoComplete="one-time-code" value={kod} onChange={(e) => setKod(e.target.value)} /><OnayKoduYardim yaz={setKod} /></>}
       {acik ? (
         <div className="gerekce">
           <label htmlFor={`g${k.kimlik}`}>{acik === 'iade' ? 'İade Gerekçesi' : 'Red Gerekçesi'}</label>

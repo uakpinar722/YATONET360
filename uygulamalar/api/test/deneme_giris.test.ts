@@ -60,6 +60,18 @@ describe('Rol önizleme (RL-1)', () => {
     } finally { if (once) fs.writeFileSync(f, once); else fs.rmSync(f, { force: true }); }
   });
 
+  it('ONK-2: deneme oturumunda kendi doğrulama uygulaması kodu alınır ve geçerlidir; üretimde kapalı', async () => {
+    process.env.DENEME_GIRIS_KODU = KOD; process.env.YATONET_ORTAM = 'gelistirme';
+    expect((await o.ist('GET', '/api/deneme/onay-kodu')).statusCode).toBe(401);
+    const g = await o.ist('POST', '/api/deneme/giris', undefined, { kod: KOD, eposta: 'ds@deneme.yatonet.local' });
+    const c = g.cookies.find((x: { name: string }) => x.name === COOKIE_ADI)?.value as string;
+    const r = await o.ist('GET', '/api/deneme/onay-kodu', c); expect(r.statusCode).toBe(200);
+    const { coz, totpDogrula } = await import('../src/kripto.js');
+    const h = (await o.sup.query(`SELECT totp_gizli_sifreli, totp_son_adim FROM kullanici_hesabi WHERE kimlik = $1`, [o.K.ds])).rows[0];
+    expect(totpDogrula(coz(h.totp_gizli_sifreli, 'ab'.repeat(32)), r.json().kod, Number(h.totp_son_adim ?? 0))).not.toBeNull();
+    process.env.YATONET_ORTAM = 'uretim'; expect((await o.ist('GET', '/api/deneme/onay-kodu', c)).statusCode).toBe(404);
+  });
+
   it('deneme oturumundan tek rollü önizleme hesabına geçilir; yalnız rol- önekli deneme hesapları', async () => {
     process.env.DENEME_GIRIS_KODU = KOD; process.env.YATONET_ORTAM = 'gelistirme';
     const h = (await o.sup.query(`INSERT INTO kullanici_hesabi (hesap_turu, kullanici_grubu, ad_soyad, kullanici_adi, e_posta, parola_ozeti, dogrulama_yontemi) SELECT hesap_turu, kullanici_grubu, 'Önizleme · Dosya Sorumlusu', 'rol-dosya-sorumlusu@deneme.yatonet.local', 'rol-dosya-sorumlusu@deneme.yatonet.local', parola_ozeti, dogrulama_yontemi FROM kullanici_hesabi WHERE kimlik = $1 RETURNING kimlik`, [o.K.ds])).rows[0].kimlik;
