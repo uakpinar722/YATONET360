@@ -1,0 +1,36 @@
+import { useEffect, useState } from 'react';
+
+/**
+ * TPK-1 (CEO 25.12.2026): düğmeye basıldıktan sonra çıkan sonuç ya da hata mesajı ekranın görünmeyen bir yerindeyse
+ * (bölümün üstü gibi) aynı mesaj ekranın altında kısa süre gösterilir; kullanıcı işlemin sonucunu hemen görür.
+ * Yalnız kullanıcının bir düğmeye basmasından sonraki birkaç saniyede çıkan role="status" / role="alert" mesajları izlenir.
+ */
+const SURE_MS = 6000;
+const PENCERE_MS = 15000;
+
+export function AnlikMesaj() {
+  const [m, setM] = useState<{ metin: string; hata: boolean; n: number } | null>(null);
+  useEffect(() => {
+    let sonTik = 0;
+    const tik = (e: Event) => { if (e.target instanceof Element && e.target.closest('button, [role="button"], input[type="submit"]')) sonTik = Date.now(); };
+    const gorunur = (el: Element) => { const r = el.getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.bottom <= window.innerHeight; };
+    const incele = (el: Element) => {
+      if (Date.now() - sonTik > PENCERE_MS || el.closest('.anlik-mesaj')) return;
+      const metin = (el.textContent ?? '').trim(); if (!metin || gorunur(el)) return;
+      setM({ metin, hata: el.getAttribute('role') === 'alert', n: Date.now() });
+    };
+    const g = new MutationObserver((l) => {
+      for (const k of l) {
+        const hedef = k.type === 'characterData' ? k.target.parentElement : k.target instanceof Element ? k.target : null;
+        const ad = hedef?.closest('[role="status"], [role="alert"]'); if (ad) { incele(ad); continue; }
+        for (const d of k.addedNodes) if (d instanceof Element) { const e = d.matches('[role="status"], [role="alert"]') ? d : d.querySelector('[role="status"], [role="alert"]'); if (e) incele(e); }
+      }
+    });
+    g.observe(document.body, { childList: true, subtree: true, characterData: true });
+    document.addEventListener('click', tik, true);
+    return () => { g.disconnect(); document.removeEventListener('click', tik, true); };
+  }, []);
+  useEffect(() => { if (!m) return undefined; const z = setTimeout(() => setM(null), SURE_MS); return () => clearTimeout(z); }, [m]);
+  if (!m) return null;
+  return <div className={`anlik-mesaj${m.hata ? ' hata-tur' : ''}`} role="presentation" onClick={() => setM(null)}><span className="anlik-ik" aria-hidden="true">{m.hata ? '!' : '✔'}</span><span>{m.metin}</span></div>;
+}

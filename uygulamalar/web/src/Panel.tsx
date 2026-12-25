@@ -1,3 +1,4 @@
+import { AnlikMesaj } from './AnlikMesaj';
 import { SahaSorumlusu } from './SahaSorumlusu';
 import { RolOnizleme } from './RolOnizleme';
 import { PeriyodikIslerSayfasi } from './Toplanti';
@@ -213,7 +214,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
       <header className="ust-satir">
         <img src="/lgm_yatay_tr.png" alt="LİMİT GLOBAL MARINE" />
         <div className="ust-sag">
-          <RolOnizleme />{/* RL-1: yalnız deneme ortamında */}
+          <RolOnizleme />{/* RL-1: yalnız deneme ortamında */}<AnlikMesaj />{/* TPK-1 */}
           <Hatirlatma />{/* CEO 16.12.2026: süresi yaklaşan iş ve toplantı ekran ortasında hatırlatılır */}
           <ZorunluUyari />{/* CEO 16.12.2026: zorunlu alan boşken kapalı düğmeye basılınca uyarı */}
           <button className="hap" onClick={() => git('yardim')}>{lgm ? 'Yardım | BT Destek' : 'Yardım | LGM Merkez'}</button>
