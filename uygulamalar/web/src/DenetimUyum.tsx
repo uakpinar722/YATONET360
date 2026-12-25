@@ -1,4 +1,5 @@
 import { OnayaGonder } from './Dugme';
+import { Bos } from './Bos';
 import { useContext, useEffect, useState } from 'react';
 import { OturumBaglami } from './SiradakiAdim';
 import { istek } from './api';
@@ -58,12 +59,12 @@ export function ResmiGazete() {
         <label htmlFor={`rg-s-${t.kimlik}`}>Etkilenen Uyum Kuralları{sec.length > 0 && <em className="rozet lac rg-sayi">{sec.length} Seçili</em>}</label>
         <input id={`rg-s-${t.kimlik}`} type="search" value={ara} onChange={(e) => setAra(e.target.value)} placeholder="Kural numarası veya konu ile arayınız" />
         <div className="rg-kurallar" role="group" aria-label="Etkilenen Uyum Kuralları">{suzulmus.map((k) => <label key={k.mum_no} className={`rg-kural${sec.includes(k.mum_no) ? ' secili' : ''}`}><input type="checkbox" checked={sec.includes(k.mum_no)} onChange={(e) => setSec(e.target.checked ? [...sec, k.mum_no] : sec.filter((x) => x !== k.mum_no))} /><b>{k.mum_no}</b><span>{k.yukumluluk}</span></label>)}
-          {suzulmus.length === 0 && <div className="not">Aramaya uyan kural bulunmamaktadır.</div>}</div>
+          {suzulmus.length === 0 && <Bos m="Aramaya uyan kural bulunmamaktadır." adim="Aramayı kısaltınız veya kural numarasıyla arayınız." />}</div>
         <div className="dugmeler orta"><button type="button" className="btn2" onClick={() => setAcik('')}>Vazgeç</button><button type="button" className="btn2 birincil" disabled={eksik(t.kimlik)} onClick={() => kaydet(t.kimlik, 'Değişiklik Var')}>Değişikliği İşle</button></div>
         {eksik(t.kimlik) && <div className="not orta">Açıklamayı yazıp en az bir uyum kuralı seçince Değişikliği İşle düğmesi açılır.</div>}
       </div>}
     </div>)}</div>}
-    {bekleyen.length === 0 && <div className="basari">Bekleyen tarama bulunmamaktadır. Yeni hafta başladığında tarama kartı burada açılır.</div>}
+    {bekleyen.length === 0 && <Bos m="Bekleyen tarama bulunmamaktadır." adim="Yeni hafta başladığında tarama kartı burada kendiliğinden açılır." />}
     {biten.length > 0 && <><div className="rg-ara">Sonuçlanan Taramalar</div><div className="tablo"><STablo className="kartli"><thead><tr><th>Hafta</th><th className="sut-dar">Sonuç</th><th>Etkilenen Uyum Kuralları</th><th>Açıklama</th></tr></thead>
       <tbody>{biten.map((t) => <tr key={t.kimlik}><td data-ad="Hafta"><b>{haftaAraligi(t.donem)}</b></td><td data-ad="Sonuç" className="sut-dar"><em className={`rozet ${t.sonuc === 'Değişiklik Var' ? 'sari' : 'yesil'}`}>{t.sonuc}</em></td><td data-ad="Etkilenen Uyum Kuralları">{t.mum_listesi.length ? t.mum_listesi.map((no) => <em key={no} className="rozet lac" title={kural(no)?.yukumluluk}>{no}</em>) : '—'}</td><td data-ad="Açıklama">{t.aciklama || '—'}</td></tr>)}</tbody></STablo></div></>}
     <UyumBaglari v={v} yenile={() => void yk()} /></details>;

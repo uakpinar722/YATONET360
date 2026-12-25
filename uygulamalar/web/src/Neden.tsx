@@ -22,7 +22,7 @@ export function NedenMetinleri() {
   useEffect(() => { void yk(); }, []);
   if (!v) return null;
   const son = (t: string) => v.metinler.find((x) => x.kart_turu === t);
-  const durum = (t: string) => son(t)?.durum ?? 'Metin Yok';
+  const durum = (t: string) => { const d = son(t)?.durum; return !d || d === 'Yerine Geçti' ? 'Metin Yok' : d; };
   const RENK: Record<string, string> = { 'Yürürlükte': 'yesil', 'Onayda': 'sari', 'Taslak': 'mavi', 'Metin Yok': 'kirmizi' };
   const SIRA: Record<string, number> = { 'Metin Yok': 0, 'Taslak': 1, 'Onayda': 2, 'Yürürlükte': 3 };
   const turler = [...v.turler].sort((a, b) => (SIRA[durum(a)] ?? 9) - (SIRA[durum(b)] ?? 9) || a.localeCompare(b, 'tr'));
