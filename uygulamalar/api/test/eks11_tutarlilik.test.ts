@@ -83,7 +83,7 @@ const UC: Record<string, string> = {
   'Kesinti ve Platform Dışı İşlem': '/kesinti', 'Veri Profilleme': '/veri-profili/dosya', 'Sürüm ve Test Kayıtları': '/surum-hizmet', 'Sistem İzleme': '/sistem-izleme', 'Entegrasyon Envanteri': '/entegrasyon-envanteri',
   'Süreklilik Testleri ve Alt Ortam Verisi': '/sureklilik-ortam',
   'Kişisel Veri Envanteri': '/veri-envanteri', 'İç Denetim': '/ic-denetim', 'Kilit Roller': '/kilit-rol', 'İç Denetim Planı ve Bulgu Takibi': '/ic-denetim/ek', 'Resmî Gazete Taraması': '/resmi-gazete',
-  'Sabit Hukuki Metinler': '/hukuki-metinler', 'Neden? Metinleri': '/neden-metinleri', 'İç Denetim Örneklemi': '/ic-denetim/orneklem', 'Mevzuat Uyum Matrisi': '/uyum-matrisi',
+  'Sabit Hukuki Metinler': '/hukuki-metinler', 'Onay Gerekçe Metinleri': '/neden-metinleri', 'İç Denetim Örneklemi': '/ic-denetim/orneklem', 'Mevzuat Uyum Matrisi': '/uyum-matrisi',
   'Sözleşme Takibi': '/sozlesme-takip', 'Menfaat Bildirimleri': '/menfaat-bildirimleri', 'Yasal Ayıp ve Rücu Kayıtları': '/rapor/yasal-ayip',
   'CEO Yazışmaları': '/ceo-yazisma', 'Toplu Dışa Aktarma': '/disa-aktarim', 'Yönetim Panosu': '/yonetim-panosu', 'Aylık Yönetim Raporu': '/yonetim-raporu', 'Yönetim Raporu Ekleri': `/yonetim-ekleri?donem=${AY}`,
   'Rapor ve Gösterge Kataloğu': '/rapor-katalogu', 'Süre ve Sapma Analizi': `/analiz?bas=${AY}-01&son=${AY}-15`, 'Sigortacı Aylık Performans Raporları': '/sigorta-performans',

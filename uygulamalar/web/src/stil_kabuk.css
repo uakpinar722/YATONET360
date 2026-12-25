@@ -1344,7 +1344,9 @@ details.belge-eski > summary::before { left: 4px; }
 .ds-beklenen { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; padding: 10px 12px; background: #EEF3F9; border-radius: 8px; color: var(--lac); }
 .ds-beklenen span { color: var(--met); }
 .ds-islem { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.ds-kisi-sec { margin-left: auto; max-width: 100%; }
+.ds-kisi-sec { margin-left: 16px; max-width: 100%; }
+/* DS-S1 (CEO 25.12.2026): başlıktaki soru işareti ile yanındaki kutu/düğme birbirine değmez. */
+.bolum .bolum-soru + select { margin-left: 16px; }
 @media (max-width: 700px) { .ds-adim { grid-template-columns: 22px minmax(0, 1fr); } .ds-adim button { grid-column: 2; justify-self: start; } .ds-form { margin-left: 0; } }
 /* RL-1: rol önizleme seçimi üst satırda */
 .rol-onizle select { min-height: 36px; padding: 4px 10px; font-size: 13.5px; font-weight: 700; border: 1px solid #C9861A; background: #FDF1DC; color: #7A2E0E; border-radius: 999px; max-width: 260px; }
@@ -2026,3 +2028,58 @@ dl.kart-aciklama .ka-ikaz dt, dl.kart-aciklama .ka-ikaz dd { color: #8A4B0F; }
 .dogan-gorevler li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 12px; }
 .dogan-gorevler li span { display: grid; gap: 2px; min-width: 0; } .dogan-gorevler li small { color: #5B6573; font-size: 13px; }
 .dogan-gorevler li .btn2.kucuk { margin: 0; }
+/* RG-1 (CEO 25.12.2026): Resmî Gazete taraması kartları */
+.rg-liste { display: grid; gap: 12px; margin-top: 10px; }
+.rg-kart { border: 1px solid var(--ciz); border-left: 5px solid #D9A93A; border-radius: 10px; background: #fff; padding: 12px 16px; }
+.rg-bas { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.rg-bas b { color: var(--lac); font-size: 16px; }
+.rg-kod { margin-left: 10px; font-size: 12.5px; color: #8A93A0; }
+.rg-soru { margin: 8px 0 10px; color: var(--met); font-size: 14.5px; }
+.rg-secim { display: flex; gap: 10px; flex-wrap: wrap; }
+.rg-secim .btn2 { flex: 1 1 180px; }
+.rg-form { display: grid; gap: 6px; margin-top: 10px; }
+.rg-form textarea, .rg-form input[type="search"] { width: 100%; }
+.rg-sayi { margin-left: 8px; }
+.rg-kurallar { max-height: 260px; overflow: auto; border: 1px solid var(--ciz); border-radius: 8px; background: var(--krem); padding: 6px; display: grid; gap: 4px; }
+.rg-kural { display: grid; grid-template-columns: 20px 76px 1fr; gap: 8px; align-items: start; padding: 6px 8px; border-radius: 6px; background: #fff; border: 1px solid transparent; font-weight: 400; font-size: 13.5px; cursor: pointer; }
+.rg-kural input { margin: 2px 0 0; }
+.rg-kural b { color: var(--lac); }
+.rg-kural.secili { border-color: var(--brz); background: #FBF4E8; }
+.rg-ara { font-weight: 700; color: var(--lac); margin: 16px 0 4px; padding-top: 10px; border-top: 1px solid var(--ciz); }
+.ve-ozet { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; }
+.ve-ozet dt { font-weight: 700; color: var(--lac); }
+.ve-ozet dd { margin: 0; }
+/* HM-1 (CEO 25.12.2026): Sabit Hukuki Metinler */
+.hm-tablo td.orta, .hm-tablo th.sut-dar { text-align: center; }
+.hm-baslik { color: var(--met); font-size: 14px; margin-top: 2px; }
+.hm-dil { margin: 0 2px; }
+.hm-form { margin-top: 12px; padding: 14px 16px; border: 1px solid var(--ciz); border-left: 5px solid var(--brz); border-radius: 10px; background: #fff; display: grid; gap: 6px; }
+.hm-form-bas { font-weight: 700; color: var(--lac); font-size: 16px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.hm-diller { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.hm-diller textarea { width: 100%; }
+/* NM-1 (CEO 25.12.2026): Onay Gerekçe Metinleri */
+.nm-sayac { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 10px 0; }
+.nm-sayac span { display: flex; flex-direction: column; align-items: center; padding: 10px; border-radius: 10px; border: 1px solid var(--ciz); font-size: 13.5px; color: var(--met); background: #fff; }
+.nm-sayac b { font-size: 24px; line-height: 1.2; }
+.nm-sayac .kirmizi { border-top: 4px solid #C0392B; } .nm-sayac .kirmizi b { color: #A93226; }
+.nm-sayac .sari { border-top: 4px solid #D9A93A; } .nm-sayac .sari b { color: #9A6B12; }
+.nm-sayac .yesil { border-top: 4px solid #2E7D4F; } .nm-sayac .yesil b { color: #1E6B34; }
+.nm-tablo td.orta, .nm-tablo th.sut-dar { text-align: center; }
+.nm-tablo tr.secili-satir td { background: #FBF4E8; }
+/* UMK-1 (CEO 25.12.2026): Mevzuat Uyum Matrisi durum kutucukları */
+.um-dagilim { display: flex; height: 10px; border-radius: 5px; overflow: hidden; margin: 12px 0 10px; background: var(--ciz); gap: 2px; }
+.um-dagilim i { display: block; min-width: 6px; }
+.um-kpi { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 900px) { .um-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.um-kart { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 8px 10px; border-radius: 12px; border: 1px solid var(--ciz); border-top: 5px solid var(--um-r); background: linear-gradient(180deg, var(--um-a) 0%, #fff 70%); cursor: pointer; text-align: center; font: inherit; color: var(--met); transition: transform .12s, box-shadow .12s; }
+.um-kart:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(22, 36, 66, .12); }
+.um-kart.secili { border-color: var(--um-r); box-shadow: 0 0 0 2px var(--um-r) inset; }
+.um-sayi { font-size: 30px; font-weight: 700; line-height: 1.1; color: var(--um-r); }
+.um-et { font-size: 12.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--lac); }
+.um-alt { font-size: 12.5px; line-height: 1.35; margin-top: 2px; }
+.um-kirmizi { --um-r: #B83227; --um-a: #FCEDEB; } .um-dagilim .um-kirmizi { background: #B83227; }
+.um-mavi { --um-r: #2F5D9E; --um-a: #EAF1FB; } .um-dagilim .um-mavi { background: #2F5D9E; }
+.um-sari { --um-r: #C68A12; --um-a: #FDF4E2; } .um-dagilim .um-sari { background: #C68A12; }
+.um-yesil { --um-r: #2E7D4F; --um-a: #E9F5EE; } .um-dagilim .um-yesil { background: #2E7D4F; }
+.um-gri { --um-r: #7A8494; --um-a: #F1F3F6; } .um-dagilim .um-gri { background: #9AA3B0; }
+.um-ipucu { margin-top: 8px; }

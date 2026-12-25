@@ -1595,7 +1595,7 @@ export function HukukUyumDenetim() {
     { b: 'İç Denetim Planı ve Bulgu Takibi', el: <DenetimPlani />, roller: [CEO, RU], acik: true },
     { b: 'Resmî Gazete Taraması', el: <ResmiGazete />, roller: [HRU, HUU], acik: true },
     { b: 'Sabit Hukuki Metinler', el: <HukukiMetinler />, roller: [CEO, HRU, HUU], acik: true },
-    { b: 'Neden? Metinleri', el: <NedenMetinleri />, roller: [HRU, HUU] },
+    { b: 'Onay Gerekçe Metinleri', el: <NedenMetinleri />, roller: [HRU, HUU] },
     { b: 'İç Denetim Örneklemi', el: <IcDenetimOrneklem />, roller: [RU], acik: true },
     { b: 'Mevzuat Uyum Matrisi', el: <UyumMatrisi />, roller: [CEO, GMY, HRU, HUU, RU], acik: true },
     { b: 'Sözleşme Takibi', el: <SozlesmeTakip />, roller: [CEO, GMY, HRU, OPM, TM, IIU, MPG, PYU, TDU], acik: true },

@@ -26,18 +26,46 @@ export function DenetimPlani() {
 }
 
 type Rg = { taramalar: { kimlik: string; donem: string; sonuc: string | null; aciklama: string | null; mum_listesi: string[] }[]; kurallar: { mum_no: string; mevzuat: string | null; yukumluluk: string }[]; baglar?: { kimlik: string; mum_no: string; bag_turu: string; bag_kodu: string; aciklama: string | null }[]; bagTurleri?: string[] };
-/** YG-807: haftalık Resmî Gazete taraması; değişiklik uyum kuralına işlenir. */
+/** RG-1 (CEO 25.12.2026): ISO hafta kodunu (2026-W52) tarih aralığına çevirir. */
+function haftaAraligi(d: string) {
+  const m = /^(\d{4})-W(\d{2})$/.exec(d); if (!m) return d;
+  const y = Number(m[1]), w = Number(m[2]); const j4 = new Date(Date.UTC(y, 0, 4)); const pzt = new Date(j4); pzt.setUTCDate(j4.getUTCDate() - ((j4.getUTCDay() + 6) % 7) + (w - 1) * 7);
+  const paz = new Date(pzt); paz.setUTCDate(pzt.getUTCDate() + 6);
+  const ay = (x: Date) => x.toLocaleDateString('tr-TR', { month: 'long', timeZone: 'UTC' });
+  return pzt.getUTCMonth() === paz.getUTCMonth() ? `${pzt.getUTCDate()}–${paz.getUTCDate()} ${ay(paz)} ${paz.getUTCFullYear()}` : `${pzt.getUTCDate()} ${ay(pzt)} – ${paz.getUTCDate()} ${ay(paz)} ${paz.getUTCFullYear()}`;
+}
+
+/** YG-807: haftalık Resmî Gazete taraması; değişiklik uyum kuralına işlenir. RG-1 (CEO 25.12.2026): bekleyen haftalar sade kartlarda, sonuçlananlar ayrı tabloda. */
 export function ResmiGazete() {
   const [v, setV] = useState<Rg | null>(null); const [g, setG] = useState<Record<string, string>>({}); const [sec, setSec] = useState<string[]>([]); const [m, setM] = useState('');
+  const [acik, setAcik] = useState(''); const [ara, setAra] = useState('');
   const yk = () => istek<Rg>('/resmi-gazete').then(setV).catch(() => setV(null));
   useEffect(() => { void yk(); }, []);
   if (!v) return null;
-  const kaydet = (id: string, sonuc: string) => void istek(`/resmi-gazete/${id}`, { sonuc, aciklama: g[id], mumlar: sonuc === 'Değişiklik Var' ? sec : [] }).then(() => { setM('Tarama kaydedildi.'); setSec([]); return yk(); }).catch((e) => setM(e.message));
-  return <details><summary>Resmî Gazete Taraması</summary><Talimat b="Resmî Gazete Taraması" />{m && <div className="not" role="status">{m}</div>}
-    {v.taramalar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Dönem</th><th className="sut-dar">Sonuç</th><th>Uyum Kuralları</th><th>Açıklama</th><th>İşlem</th></tr></thead>
-    <tbody>{v.taramalar.map((t) => <tr key={t.kimlik}><td data-ad="Dönem"><b>{t.donem}</b></td><td data-ad="Sonuç" className="sut-dar"><em className={`rozet ${t.sonuc ? 'lac' : 'sari'}`}>{t.sonuc ?? 'Bekliyor'}</em></td><td data-ad="Uyum Kuralları">{t.mum_listesi.length ? t.mum_listesi.join(', ') : '—'}</td><td data-ad="Açıklama">{t.aciklama || '—'}</td><td data-ad="İşlem">{!t.sonuc && <div className="tam"><label htmlFor={`rg-a-${t.kimlik}`}>Değişiklik</label><input id={`rg-a-${t.kimlik}`} value={g[t.kimlik] ?? ''} onChange={(e) => setG({ ...g, [t.kimlik]: e.target.value })} />
-      <label htmlFor={`rg-m-${t.kimlik}`}>İlgili Uyum Kuralları</label><select id={`rg-m-${t.kimlik}`} multiple value={sec} onChange={(e) => setSec([...e.target.selectedOptions].map((o) => o.value))}>{v.kurallar.map((k) => <option key={k.mum_no} value={k.mum_no}>{k.mum_no} · {k.yukumluluk.slice(0, 60)}</option>)}</select>
-      <button className="btn2 kucuk evet" onClick={() => kaydet(t.kimlik, 'Değişiklik Yok')}>Değişiklik Yok</button><button className="btn2 kucuk birincil" onClick={() => kaydet(t.kimlik, 'Değişiklik Var')}>Değişikliği İşle</button></div>}</td></tr>)}</tbody></STablo></div>}
+  const kaydet = (id: string, sonuc: string) => void istek(`/resmi-gazete/${id}`, { sonuc, aciklama: g[id], mumlar: sonuc === 'Değişiklik Var' ? sec : [] }).then(() => { setM('Tarama kaydedildi.'); setSec([]); setAcik(''); setAra(''); return yk(); }).catch((e) => setM(e.message));
+  const bekleyen = v.taramalar.filter((t) => !t.sonuc); const biten = v.taramalar.filter((t) => t.sonuc);
+  const kural = (no: string) => v.kurallar.find((k) => k.mum_no === no);
+  const suzulmus = v.kurallar.filter((k) => !ara || `${k.mum_no} ${k.yukumluluk} ${k.mevzuat ?? ''}`.toLocaleLowerCase('tr').includes(ara.toLocaleLowerCase('tr')));
+  const eksik = (id: string) => !(g[id] ?? '').trim() || sec.length === 0;
+  return <details><summary><span className="oz-bas">Resmî Gazete Taraması</span>{bekleyen.length > 0 && <span className="oz-ek"><em className="rozet sari">{bekleyen.length} Hafta Bekliyor</em></span>}</summary><Talimat b="Resmî Gazete Taraması" />{m && <div className="not" role="status">{m}</div>}
+    {bekleyen.length > 0 && <div className="rg-liste">{bekleyen.map((t) => <div key={t.kimlik} className="rg-kart">
+      <div className="rg-bas"><div><b>{haftaAraligi(t.donem)}</b><span className="rg-kod">{t.donem}</span></div><em className="rozet sari">Bekliyor</em></div>
+      {acik !== t.kimlik ? <>
+        <div className="rg-soru">Bu haftanın Resmî Gazetesinde şirketi ilgilendiren bir değişiklik var mı?</div>
+        <div className="rg-secim"><button type="button" className="btn2 evet" onClick={() => kaydet(t.kimlik, 'Değişiklik Yok')}>Değişiklik Yok</button><button type="button" className="btn2 ertele" onClick={() => { setAcik(t.kimlik); setSec([]); setAra(''); }}>Değişiklik Var</button></div>
+      </> : <div className="rg-form">
+        <label htmlFor={`rg-a-${t.kimlik}`}>Değişikliğin Kısa Açıklaması</label><textarea id={`rg-a-${t.kimlik}`} rows={2} value={g[t.kimlik] ?? ''} onChange={(e) => setG({ ...g, [t.kimlik]: e.target.value })} placeholder="Yayımlanan düzenleme ve etkilediği konu" />
+        <label htmlFor={`rg-s-${t.kimlik}`}>Etkilenen Uyum Kuralları{sec.length > 0 && <em className="rozet lac rg-sayi">{sec.length} Seçili</em>}</label>
+        <input id={`rg-s-${t.kimlik}`} type="search" value={ara} onChange={(e) => setAra(e.target.value)} placeholder="Kural numarası veya konu ile arayınız" />
+        <div className="rg-kurallar" role="group" aria-label="Etkilenen Uyum Kuralları">{suzulmus.map((k) => <label key={k.mum_no} className={`rg-kural${sec.includes(k.mum_no) ? ' secili' : ''}`}><input type="checkbox" checked={sec.includes(k.mum_no)} onChange={(e) => setSec(e.target.checked ? [...sec, k.mum_no] : sec.filter((x) => x !== k.mum_no))} /><b>{k.mum_no}</b><span>{k.yukumluluk}</span></label>)}
+          {suzulmus.length === 0 && <div className="not">Aramaya uyan kural bulunmamaktadır.</div>}</div>
+        <div className="dugmeler orta"><button type="button" className="btn2" onClick={() => setAcik('')}>Vazgeç</button><button type="button" className="btn2 birincil" disabled={eksik(t.kimlik)} onClick={() => kaydet(t.kimlik, 'Değişiklik Var')}>Değişikliği İşle</button></div>
+        {eksik(t.kimlik) && <div className="not orta">Açıklamayı yazıp en az bir uyum kuralı seçince Değişikliği İşle düğmesi açılır.</div>}
+      </div>}
+    </div>)}</div>}
+    {bekleyen.length === 0 && <div className="basari">Bekleyen tarama bulunmamaktadır. Yeni hafta başladığında tarama kartı burada açılır.</div>}
+    {biten.length > 0 && <><div className="rg-ara">Sonuçlanan Taramalar</div><div className="tablo"><STablo className="kartli"><thead><tr><th>Hafta</th><th className="sut-dar">Sonuç</th><th>Etkilenen Uyum Kuralları</th><th>Açıklama</th></tr></thead>
+      <tbody>{biten.map((t) => <tr key={t.kimlik}><td data-ad="Hafta"><b>{haftaAraligi(t.donem)}</b></td><td data-ad="Sonuç" className="sut-dar"><em className={`rozet ${t.sonuc === 'Değişiklik Var' ? 'sari' : 'yesil'}`}>{t.sonuc}</em></td><td data-ad="Etkilenen Uyum Kuralları">{t.mum_listesi.length ? t.mum_listesi.map((no) => <em key={no} className="rozet lac" title={kural(no)?.yukumluluk}>{no}</em>) : '—'}</td><td data-ad="Açıklama">{t.aciklama || '—'}</td></tr>)}</tbody></STablo></div></>}
     <UyumBaglari v={v} yenile={() => void yk()} /></details>;
 }
 
@@ -82,7 +110,8 @@ export function SosyalMedya() {
 }
 
 type HM = { kod: string; dil: string; surum: string; baslik: string; durum: string; govde: string };
-/** YG-1697 (A51-S8): Sabit Hukuki Metinler; metin değişikliği ve İngilizce sürüm "Onaya Gönder" ile CEO'ya; onaylı sürüm yürürlüğe girer. */
+/** YG-1697 (A51-S8): Sabit Hukuki Metinler; metin değişikliği ve İngilizce sürüm "Onaya Gönder" ile Genel Müdür Yardımcısı üzerinden CEO'ya; onaylı sürüm yürürlüğe girer.
+ *  HM-1 (CEO 25.12.2026): her metin tek satırda (ad, yürürlükteki sürüm, diller, durum); değişiklik formu satırdaki düğmeyle açılır. */
 export function HukukiMetinler() {
   const [v, setV] = useState<{ hazirlar: boolean; metinler: HM[] } | null>(null); const [ac, setAc] = useState(''); const [f, setF] = useState<{ tr: string; en: string; gerekce: string }>({ tr: '', en: '', gerekce: '' }); const [m, setM] = useState('');
   const yk = () => istek<NonNullable<typeof v>>('/hukuki-metinler').then(setV).catch(() => setV(null));
@@ -90,12 +119,24 @@ export function HukukiMetinler() {
   if (!v) return null;
   const kodlar = [...new Set(v.metinler.map((x) => x.kod))];
   const yurur = (kod: string, dil: string) => v.metinler.find((x) => x.kod === kod && x.dil === dil && x.durum === 'Yürürlükte');
-  return <details><summary>Sabit Hukuki Metinler</summary><Talimat b="Sabit Hukuki Metinler" />{m && <div className="not" role="status">{m}</div>}
-    {v.metinler.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Kod</th><th className="sut-dar">Dil</th><th className="sut-dar">Sürüm</th><th className="sut-dar">Durum</th></tr></thead>
-    <tbody>{v.metinler.map((x) => <tr key={`${x.kod}-${x.dil}-${x.surum}`}><td data-ad="Kod"><b>{x.kod}</b></td><td data-ad="Dil" className="sut-dar">{x.dil.toUpperCase()}</td><td data-ad="Sürüm" className="sut-dar">{x.surum}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em></td></tr>)}</tbody></STablo></div>}
-    {v.hazirlar && <><label htmlFor="hm-k">Metin</label><select id="hm-k" value={ac} onChange={(e) => { const k = e.target.value; setAc(k); setF({ tr: yurur(k, 'tr')?.govde ?? '', en: yurur(k, 'en')?.govde ?? '', gerekce: '' }); }}><option value="">Seçiniz</option>{kodlar.map((k) => <option key={k}>{k}</option>)}</select>
-      {ac && <>{yurur(ac, 'tr') && <><label htmlFor="hm-tr">Türkçe Metin</label><textarea id="hm-tr" rows={8} value={f.tr} onChange={(e) => setF({ ...f, tr: e.target.value })} /></>}
-        {yurur(ac, 'en') && <><label htmlFor="hm-en">İngilizce Metin</label><textarea id="hm-en" rows={8} value={f.en} onChange={(e) => setF({ ...f, en: e.target.value })} /></>}
-        <label htmlFor="hm-g">Değişiklik Gerekçesi</label><input required id="hm-g" value={f.gerekce} onChange={(e) => setF({ ...f, gerekce: e.target.value })} />
-        <OnayaGonder rol="Genel Müdür Yardımcısı" className="btn2 kucuk" disabled={!f.gerekce.trim()} onClick={() => void istek<{ surum: string }>(`/hukuki-metin/${encodeURIComponent(ac)}`, f).then((r) => { setM(`${ac} ${r.surum} CEO onayına gönderildi.`); setAc(''); return yk(); }).catch((e) => setM(e.message))}>Onaya Gönder</OnayaGonder></>}</>}</details>;
+  const ozet = (kod: string) => { const l = v.metinler.filter((x) => x.kod === kod); const y = l.filter((x) => x.durum === 'Yürürlükte');
+    return { baslik: (y.find((x) => x.dil === 'tr') ?? y[0] ?? l[0])?.baslik ?? '', surum: y[0]?.surum ?? '—', diller: [...new Set(y.map((x) => x.dil.toUpperCase()))].sort((a, b) => (a === 'TR' ? -1 : b === 'TR' ? 1 : 0)), onayda: l.find((x) => x.durum === 'Onayda')?.surum, onceki: new Set(l.filter((x) => x.durum === 'Yerine Geçti').map((x) => x.surum)).size }; };
+  const formAc = (k: string) => { if (ac === k) { setAc(''); return; } setAc(k); setF({ tr: yurur(k, 'tr')?.govde ?? '', en: yurur(k, 'en')?.govde ?? '', gerekce: '' }); };
+  return <details><summary><span className="oz-bas">Sabit Hukuki Metinler</span><span className="oz-ek">{kodlar.length} Metin</span></summary><Talimat b="Sabit Hukuki Metinler" />{m && <div className="not" role="status">{m}</div>}
+    {kodlar.length > 0 && <div className="tablo hm-tablo"><STablo className="kartli" kutu={false}><thead><tr><th>Metin</th><th className="sut-dar">Yürürlükteki Sürüm</th><th className="sut-dar">Diller</th><th className="sut-dar">Durum</th>{v.hazirlar && <th className="sut-dar">İşlem</th>}</tr></thead>
+    <tbody>{kodlar.map((k) => { const o = ozet(k); return <tr key={k}><td data-ad="Metin"><b>{k}</b>{o.baslik && <div className="hm-baslik">{o.baslik}</div>}{o.onceki > 0 && <div className="not">{o.onceki} önceki sürüm arşivde</div>}</td>
+      <td data-ad="Yürürlükteki Sürüm" className="sut-dar orta"><em className="rozet lac">{o.surum}</em></td>
+      <td data-ad="Diller" className="sut-dar orta">{o.diller.map((d) => <em key={d} className="rozet gri hm-dil">{d}</em>)}</td>
+      <td data-ad="Durum" className="sut-dar orta">{o.onayda ? <em className="rozet sari">{o.onayda} Onayda</em> : <em className="rozet yesil">Yürürlükte</em>}</td>
+      {v.hazirlar && <td data-ad="İşlem" className="sut-dar orta">{o.onayda ? <span className="not">Onay Bekleniyor</span> : <button type="button" className={`btn2 kucuk ${ac === k ? 'hayir' : 'birincil'}`} onClick={() => formAc(k)}>{ac === k ? 'Formu Kapat' : 'Değişiklik Öner'}</button>}</td>}</tr>; })}</tbody></STablo></div>}
+    {v.hazirlar && ac && <div className="hm-form">
+      <div className="hm-form-bas">{ac} · {ozet(ac).baslik} <em className="rozet lac">{ozet(ac).surum} → Yeni Sürüm</em></div>
+      <div className="not">Aşağıda yürürlükteki metin açılmıştır. Yalnız değişecek cümleleri düzeltiniz; her paragraf ayrı satırdır. Metnin Türkçe ve İngilizce sürümü birlikte onaya gider ve birlikte yürürlüğe girer, bu yüzden bir dilde yaptığınız değişikliği diğer dile de işleyiniz.</div>
+      <div className="hm-diller">{yurur(ac, 'tr') && <span><label htmlFor="hm-tr">Türkçe Metin</label><textarea id="hm-tr" rows={10} value={f.tr} onChange={(e) => setF({ ...f, tr: e.target.value })} /></span>}
+        {yurur(ac, 'en') && <span><label htmlFor="hm-en">İngilizce Metin</label><textarea id="hm-en" rows={10} value={f.en} onChange={(e) => setF({ ...f, en: e.target.value })} /></span>}</div>
+      <label htmlFor="hm-g">Değişiklik Gerekçesi</label><input required id="hm-g" value={f.gerekce} placeholder="Değişikliğin nedeni: mevzuat değişikliği, kurul kararı, hizmet değişikliği vb." onChange={(e) => setF({ ...f, gerekce: e.target.value })} />
+      <div className="dugmeler orta"><button type="button" className="btn2" onClick={() => setAc('')}>Vazgeç</button>
+        <OnayaGonder rol="Genel Müdür Yardımcısı" className="btn2 birincil" disabled={!f.gerekce.trim()} onClick={() => void istek<{ surum: string }>(`/hukuki-metin/${encodeURIComponent(ac)}`, f).then((r) => { setM(`${ac} ${r.surum} Genel Müdür Yardımcısının onayına gönderildi; ardından CEO onaylar.`); setAc(''); return yk(); }).catch((e) => setM(e.message))}>Onaya Gönder</OnayaGonder></div>
+      {!f.gerekce.trim() && <div className="not orta">Gerekçeyi yazınca Onaya Gönder düğmesi açılır.</div>}
+    </div>}</details>;
 }

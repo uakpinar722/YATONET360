@@ -47,6 +47,8 @@ export function VeriSozlugu() {
 
 type E = { varlik: string; alanSayisi: number; ozelNitelikli: number; saklama: string[]; ilgiliKisi: string | null; kategori: string | null; amac: string | null; hukuki: string | null; alici: string | null; tedbir: string | null; tamam: boolean };
 const ALAN = [['ilgiliKisi', 'İlgili Kişi Grubu'], ['kategori', 'Veri Kategorisi'], ['amac', 'İşleme Amacı'], ['hukuki', 'Hukuki Sebep'], ['alici', 'Alıcı'], ['tedbir', 'Güvenlik Tedbiri']] as const;
+/** VE-1 (CEO 25.12.2026): saklama süresindeki iç belge atfı (KVKK-07 ¶29-31 gibi) ekranda gösterilmez. */
+const saklamaYaz = (x: string) => x.replace(/;?\s*[A-ZÇĞİÖŞÜ]+-\d+\s*¶[^;)]*/g, '').replace(/\(\s*\)/g, '').trim();
 /** YG-1179: kişisel veri envanteri; Hukuk tamamlar. */
 export function VeriEnvanteri() {
   const [l, setL] = useState<E[] | null>(null); const [s, setS] = useState(''); const [f, setF] = useState<Record<string, string>>({}); const [m, setM] = useState('');
@@ -56,7 +58,7 @@ export function VeriEnvanteri() {
   const sec = l.find((x) => x.varlik === s);
   return <details><summary><span className="oz-bas">Kişisel Veri Envanteri</span><span className="oz-ek">{l.filter((x) => x.tamam).length} / {l.length}</span></summary><Talimat b="Kişisel Veri Envanteri" />{m && <div className="not" role="status">{m}</div>}
     <label htmlFor="ve-v">Varlık</label><select id="ve-v" value={s} onChange={(e) => { const x = l.find((z) => z.varlik === e.target.value); setS(e.target.value); setF({ ilgiliKisi: x?.ilgiliKisi ?? '', kategori: x?.kategori ?? '', amac: x?.amac ?? '', hukuki: x?.hukuki ?? '', alici: x?.alici ?? '', tedbir: x?.tedbir ?? '' }); }}><option value="">Seçiniz</option>{l.map((x) => <option key={x.varlik} value={x.varlik}>{x.tamam ? '' : '• '}{x.varlik}</option>)}</select>
-    {sec && <><div className="ozet"><div>{sec.alanSayisi} kişisel alan{sec.ozelNitelikli ? ` · ${sec.ozelNitelikli} özel nitelikli` : ''}</div><div>{sec.saklama.join(' · ')}</div></div>{ALAN.map(([k, et]) => <span key={k}><label htmlFor={`ve-${k}`}>{et}</label><input id={`ve-${k}`} value={f[k] ?? ''} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></span>)}<button className="btn2 kucuk birincil" onClick={() => void istek('/veri-envanteri', { varlik: s, ...f }).then(() => { setM('Envanter kaydedildi.'); return yk(); }).catch((e) => setM(e.message))}>Kaydet</button></>}</details>;
+    {sec && <><dl className="ozet ve-ozet"><dt>Kişisel Alan Sayısı</dt><dd>{sec.alanSayisi}{sec.ozelNitelikli ? ` · ${sec.ozelNitelikli} özel nitelikli` : ''}</dd><dt>Saklama Süresi</dt><dd>{sec.saklama.length ? sec.saklama.map(saklamaYaz).join(' · ') : '—'}</dd></dl>{ALAN.map(([k, et]) => <span key={k}><label htmlFor={`ve-${k}`}>{et}</label><input id={`ve-${k}`} value={f[k] ?? ''} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></span>)}<button className="btn2 kucuk birincil" onClick={() => void istek('/veri-envanteri', { varlik: s, ...f }).then(() => { setM('Envanter kaydedildi.'); return yk(); }).catch((e) => setM(e.message))}>Kaydet</button></>}</details>;
 }
 
 type P = { kimlik: string; problem_no: string; kaynak: string; baslik: string; hedef_tarih: string; durum: string; sorumlu: string };

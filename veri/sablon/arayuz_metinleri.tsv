@@ -5236,3 +5236,39 @@ Bu dosya numarası kayıtlı, ancak dosyayı görme yetkiniz yok.
 Dosyada görev almanız gerekiyorsa Operasyon Müdürüne başvurunuz.		
 Liste yanlış açıldıysa gerekçe yazarak iptal ediniz. Kayıt silinmez; iptal edilen liste teslimi bekletmez.		
 Listeyi İptal Et		
+btn2 tam-ac {}		
+Başlıktaki kutudan denemek istediğiniz kişiyi seçiniz; o kişinin senaryo adımları burada açılır.		
+Deneme kişisi seçilmedi.		
+Deneme Kişisi Seçiniz		
+{} {} Genel Müdür Yardımcısının onayına gönderildi; ardından CEO onaylar.		
+Açıklamayı yazıp en az bir uyum kuralı seçince Değişikliği İşle düğmesi açılır.		
+Aramaya uyan kural bulunmamaktadır.		
+Bekleyen tarama bulunmamaktadır. Yeni hafta başladığında tarama kartı burada açılır.		
+Bu haftanın Resmî Gazetesinde şirketi ilgilendiren bir değişiklik var mı?		
+Değişikliğin Kısa Açıklaması		
+Değişikliğin nedeni: mevzuat değişikliği, kurul kararı, hizmet değişikliği vb.		
+Değişiklik Var		
+Diller		
+Etkilenen Uyum Kuralları		
+Gerekçeyi yazınca Onaya Gönder düğmesi açılır.		
+Kişisel Alan Sayısı		
+Kural numarası veya konu ile arayınız		
+Onay Bekleniyor		
+Saklama Süresi		
+Sonuçlanan Taramalar		
+Yayımlanan düzenleme ve etkilediği konu		
+Yürürlükteki Sürüm		
+{} gerekçe metni CEO onayına gönderildi.		
+Belge adı ve bölüm numarası		
+CEO Onayında		
+Dayanak Belge ve Bölüm		
+durumundaki kurallar listeleniyor.		
+Gerekçe Metni		
+Gerekçe metnini yazınca Onaya Gönder düğmesi açılır.		
+Metin Yok		
+Onay İşi		
+Örnek yapı: Bu onay … nedeniyle gereklidir. Dayanağı … kuralıdır. Onay verilmeden … yapılamaz.		
+Sürüm {} → Yeni Sürüm		
+Tümünü Göster		
+um-kart um-{}{}		
+Yalnız		

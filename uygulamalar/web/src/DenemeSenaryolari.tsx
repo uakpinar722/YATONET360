@@ -123,16 +123,17 @@ function BildirilenSorunlar() {
 
 export function DenemeSenaryolari({ veri }: { veri: DenemeVeri }) {
   const [isaret, setIsaret] = useState<Record<string, boolean>>(isaretOku);
-  const [kisiId, setKisiId] = useState(veri.senaryolar[0]?.id ?? '');
+  // DS-S1 (CEO 25.12.2026): tüm senaryoları gören hesapta kutu "Seçiniz" ile başlar; kişi seçilince senaryolar açılır.
+  const [kisiId, setKisiId] = useState(veri.tumu ? '' : veri.senaryolar[0]?.id ?? '');
   const degistir = (k: string) => { const y = { ...isaret, [k]: !isaret[k] }; if (!y[k]) delete y[k]; setIsaret(y); isaretYaz(y); };
-  const kisi = veri.senaryolar.find((k) => k.id === kisiId) ?? veri.senaryolar[0];
+  const kisi = veri.senaryolar.find((k) => k.id === kisiId) ?? (veri.tumu ? undefined : veri.senaryolar[0]);
   const temizle = () => { if (!kisi) return; const y = Object.fromEntries(Object.entries(isaret).filter(([k]) => !kisi.senaryolar.some((s) => k.startsWith(`${s.kod}:`)))); setIsaret(y); isaretYaz(y); };
   return (
     <>
       <h1>Deneme Senaryoları</h1>
       <GidenIletiler />
-      <Bolum b="Deneme Senaryolarım" ek={veri.tumu ? <select className="ds-kisi-sec" aria-label="Deneme Kişisi" value={kisi?.id ?? ''} onChange={(e) => setKisiId(e.target.value)}>{veri.senaryolar.map((k) => <option key={k.id} value={k.id}>{k.grup} · {k.ad}</option>)}</select> : undefined} />
-      {!kisi ? <Bos m="Bu hesap için deneme senaryosu bulunmamaktadır." adim="Giriş sayfasındaki Deneme Girişi bölümünden senaryosu tanımlı bir deneme kişisiyle giriş yapınız ya da üst satırdaki Rolü Önizle seçimini kullanınız." /> : <>
+      <Bolum b="Deneme Senaryolarım" ek={veri.tumu ? <select className="ds-kisi-sec" aria-label="Deneme Kişisi" value={kisi?.id ?? ''} onChange={(e) => setKisiId(e.target.value)}><option value="" disabled>Deneme Kişisi Seçiniz</option>{veri.senaryolar.map((k) => <option key={k.id} value={k.id}>{k.grup} · {k.ad}</option>)}</select> : undefined} />
+      {veri.tumu && !kisi ? <Bos m="Deneme kişisi seçilmedi." adim="Başlıktaki kutudan denemek istediğiniz kişiyi seçiniz; o kişinin senaryo adımları burada açılır." /> : !kisi ? <Bos m="Bu hesap için deneme senaryosu bulunmamaktadır." adim="Giriş sayfasındaki Deneme Girişi bölümünden senaryosu tanımlı bir deneme kişisiyle giriş yapınız ya da üst satırdaki Rolü Önizle seçimini kullanınız." /> : <>
         <div className="ozet"><dl><dt>Deneme Kişisi</dt><dd>{kisi.ad}</dd><dt>Giriş</dt><dd>{kisi.giris}</dd></dl>
           <div className="not">Adımı tamamladıkça işaretleyiniz; işaretler yalnız bu tarayıcıda saklanır. Beklenmeyen bir şey görürseniz o adımdaki Sorun Bildir düğmesiyle ekran görüntüsünü ekleyip gönderiniz.</div>
           <div className="dugmeler"><button type="button" className="btn2 kucuk" onClick={temizle}>İşaretleri Temizle</button></div></div>

@@ -101,6 +101,8 @@ function deger(t: string, k: Kol, n: number, K: Kural): unknown {
   if (/(_no|^no)$/.test(ad)) return `DNM-2026-${String(n + 1).padStart(4, '0')}`;
   if (/kod$/.test(ad)) return `DNM-${t.slice(0, 8).toUpperCase()}-${n + 1}`;
   if (/(ad|adi|baslik|konu|unvan|ad_soyad)$/.test(ad)) return `Deneme ${BASLIK(t)} ${n + 1}`;
+  // NM-1 (CEO 25.12.2026): iş türü alanına serbest örnek metin değil gerçek bir onay işi türü yazılır.
+  if (/kart_turu$/.test(ad)) return ['Fiyat Teklifi', 'İş Emri', 'Firma Ödeme Talimatı', 'İndirim Talebi'][n % 4];
   if (/il$/.test(ad)) return ['Muğla', 'Antalya', 'İstanbul'][n % 3];
   if (/ilce$/.test(ad)) return ['Bodrum', 'Kaş', 'Tuzla'][n % 3];
   return `Deneme kaydı: ekran incelemesi için örnek metin.`;

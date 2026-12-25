@@ -34,3 +34,14 @@
 /* CEO 16.12.2026: ilk giriş kutucukları tam genişlikte ve alt alta aynı hizada (genel fit-content kuralını geçersiz kılar). */
 label.kutu:has(> input[type="checkbox"]) { width: 100%; align-items: center; margin: 10px 0 0; }
 .tam-metin label.kutu { background: #fff; margin-top: 12px; }
+/* ZRN-1 (CEO 25.12.2026): zorunlu okuma ve onay kutusu */
+.zorunlu { margin: 12px 0 4px; padding: 12px 14px; border: 1px solid #E3C48F; border-left: 5px solid var(--brz); border-radius: 10px; background: #FBF4E8; }
+.zorunlu-bas { display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--lac); font-size: 15.5px; text-transform: uppercase; letter-spacing: .02em; }
+.zorunlu-bas .rozet { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: var(--brz); color: #fff; font-size: 14px; }
+.zorunlu-not { font-size: 14px; color: var(--met); margin: 4px 0 8px; }
+.zorunlu ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.zorunlu li { display: flex; align-items: center; gap: 10px; font-size: 14.5px; color: var(--met); }
+.zorunlu li b { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--brz); color: var(--brz); font-size: 13px; background: #fff; }
+.zorunlu li.tamam b { background: #2E7D4F; border-color: #2E7D4F; color: #fff; }
+.zorunlu li.tamam span { color: #1E6B34; }
+.ilk-ic .btn2.tam-ac { display: block; width: 100%; margin-top: 10px; }

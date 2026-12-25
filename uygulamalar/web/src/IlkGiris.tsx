@@ -17,7 +17,7 @@ const T = {
     uygB: 'Doğrulama Uygulaması', uygN: 'Telefonunuza bir doğrulama uygulaması (ör. Google Authenticator, Microsoft Authenticator) kurunuz ve aşağıdaki karekodu okutunuz.', uygA: 'Karekodu okutamıyorsanız kurulum anahtarını uygulamaya giriniz:', uygK: 'Uygulamadaki 6 haneli kodu giriniz.', dogrula: 'Doğrula',
     uygLgm: 'Telefonunuzu kaybederseniz Bilgi İşlem Uzmanı kimliğinizi doğruladıktan sonra yeni kurulum yapılacaktır.', uygDis: 'Telefonunuzu kaybederseniz kurumunuzun yetkilisinin talebiyle yeni kurulum yapılacaktır.', smsL: 'Doğrulama Uygulaması Kullanamıyorum', smsN: 'Giriş kodu kayıtlı cep telefonunuza SMS ile gönderilecektir.', smsG: 'Kod telefonunuza gönderilmiştir.', geri: '← Geri',
     kosB: 'Kullanım Koşulları', kosN: "YATONET 360'ı kullanmadan önce Portal Kullanım Koşulları'nı okuyunuz. Koşullarda erişiminizin amacı, kapsamı, sorumluluklarınız ve paylaşım kuralları yer almaktadır.", kosK: 'Portal Kullanım Koşullarını okudum ve kabul ediyorum.', devam: 'Devam',
-    ayB: 'Aydınlatma', tam: 'Tam Metni Oku', kapa: 'Tam Metni Kapat', bilgi: 'Bilgilendim', ayK: 'Aydınlatma Metnini okudum, bilgilendim.', acNot: 'Onaylamak için tam metni açınız ve metnin sonundaki kutucuğu işaretleyiniz.',
+    ayB: 'Aydınlatma', tam: 'Tam Metni Oku', kapa: 'Tam Metni Kapat', bilgi: 'Bilgilendim', ayK: 'Aydınlatma Metnini okudum, bilgilendim.', acNot: 'Onaylamak için tam metni açınız ve metnin sonundaki kutucuğu işaretleyiniz.', zorB: 'Zorunlu Okuma ve Onay', zorN: 'Devam edebilmek için bu metni okuyup onaylamanız gerekir.', zor1: 'Tam metni açınız ve okuyunuz.', zor2: 'Metnin sonundaki kutucuğu işaretleyiniz.', zor3: 'Aşağıdaki onay düğmesine basınız.',
     izB: 'İsteğe Bağlı İzinler', izN: 'Bu izinler isteğe bağlıdır; vermeseniz de YATONET 360 kullanımınız etkilenmez.', soru: 'Bakım ve sezon hatırlatmaları almak ister misiniz?', tum: 'Tümünü Onayla', gec: 'Şimdilik Geç',
     am1: "Aydınlatma Metni'nde açıklanan şekilde kişisel verilerimin bakım ve sezon hatırlatmaları amacıyla işlenmesine açık rıza veriyorum.", am2: "Aydınlatma Metni'nde açıklanan şekilde kişisel verilerimin hizmet ve kampanya tanıtımları amacıyla işlenmesine açık rıza veriyorum.", ka: 'Bu amaçlarla tarafıma ticari elektronik ileti gönderilmesine onay veriyorum:',
     k1: 'SMS', k2: 'E-posta', k3: 'Telefon', k4: 'WhatsApp', oz1: 'Doğum günüm paylaşılsın (yaş ve doğum yılı gösterilmez)', oz2: 'Evlilik yıl dönümüm paylaşılsın', oz3: 'İşe giriş yıl dönümüm paylaşılsın',
@@ -36,7 +36,7 @@ const T = {
     uygB: 'Authenticator App', uygN: 'Install an authenticator app on your phone (e.g. Google Authenticator, Microsoft Authenticator) and scan the code below.', uygA: 'If you cannot scan the code, enter the setup key in the app:', uygK: 'Enter the 6-digit code from the app.', dogrula: 'Verify',
     uygLgm: 'If you lose your phone, a new setup is made after the IT Support Officer verifies your identity.', uygDis: 'If you lose your phone, a new setup is made at the request of your organisation’s authorised person.', smsL: 'I Cannot Use an Authenticator App', smsN: 'The sign-in code will be sent by SMS to your registered mobile phone.', smsG: 'The code has been sent to your phone.', geri: '← Back',
     kosB: 'Terms of Use', kosN: 'Please read the Portal Terms of Use before using YATONET 360. The terms set out the purpose and scope of your access, your responsibilities and the sharing rules.', kosK: 'I have read and accept the Portal Terms of Use.', devam: 'Continue',
-    ayB: 'Privacy Notice', tam: 'Read Full Text', kapa: 'Close Full Text', bilgi: 'I Have Been Informed', ayK: 'I have read the Privacy Notice and have been informed.', acNot: 'To confirm, open the full text and tick the box at the end of the text.',
+    ayB: 'Privacy Notice', tam: 'Read Full Text', kapa: 'Close Full Text', bilgi: 'I Have Been Informed', ayK: 'I have read the Privacy Notice and have been informed.', acNot: 'To confirm, open the full text and tick the box at the end of the text.', zorB: 'Mandatory Reading and Confirmation', zorN: 'You must read and confirm this text to continue.', zor1: 'Open and read the full text.', zor2: 'Tick the box at the end of the text.', zor3: 'Press the confirmation button below.',
     izB: 'Optional Permissions', izN: 'These permissions are optional; your use of YATONET 360 is not affected if you do not give them.', soru: 'Would you like to receive maintenance and seasonal reminders?', tum: 'Approve All', gec: 'Skip for Now',
     am1: 'I give my explicit consent to the processing of my personal data, as described in the Privacy Notice, for maintenance and seasonal reminders.', am2: 'I give my explicit consent to the processing of my personal data, as described in the Privacy Notice, for the promotion of services and campaigns.', ka: 'I approve the sending of commercial electronic messages to me for these purposes:',
     k1: 'SMS', k2: 'Email', k3: 'Telephone', k4: 'WhatsApp', oz1: 'Share my birthday (age and year of birth are not shown)', oz2: 'Share my wedding anniversary', oz3: 'Share my work anniversary',
@@ -67,17 +67,21 @@ function TamMetin({ tur, t, onay }: { tur: string; t: (typeof T)['tr']; onay?: {
   const [acik, setAcik] = useState(false);
   const [m, setM] = useState<string[] | null>(null);
   const yukle = async (d?: string) => setM((await istek<{ govde: string[] }>(`/ilk-giris/metin/${tur}${d ? `?dil=${d}` : ''}`)).govde);
+  const [okundu, setOkundu] = useState(false);
   const ac = async () => {
     if (!m) await yukle();
-    setAcik(!acik);
+    setAcik(!acik); setOkundu(true);
   };
+  // ZRN-1 (CEO 25.12.2026): zorunlu okuma ve onay adımları numaralı, durumu işaretli bir kutuda gösterilir.
+  const adim = (tamam: boolean, sira: number, metin: string) => <li className={tamam ? 'tamam' : ''}><b>{tamam ? '✔' : sira}</b><span>{metin}</span></li>;
   return (
     <>
-      <button type="button" className="lnk" onClick={() => void ac()}>{acik ? t.kapa : t.tam}</button>
+      {onay && <div className="zorunlu" role="note"><div className="zorunlu-bas"><span className="rozet">!</span>{t.zorB}</div><div className="zorunlu-not">{t.zorN}</div>
+        <ol>{adim(okundu, 1, t.zor1)}{adim(onay.deger, 2, t.zor2)}{adim(false, 3, t.zor3)}</ol></div>}
+      <button type="button" className={`btn2 tam-ac ${acik ? 'hayir' : 'birincil'}`} onClick={() => void ac()}>{acik ? t.kapa : t.tam}</button>
       {acik && m && <div className="dugmeler"><button type="button" className="lnk" onClick={() => void yukle('tr')}>Türkçe</button> <button type="button" className="lnk" onClick={() => void yukle('en')}>English</button></div>}
       {acik && m && <div className="tam-metin" tabIndex={0}>{m.map((p, i) => <p key={i}>{p}</p>)}
         {onay && <label className="kutu"><input type="checkbox" checked={onay.deger} onChange={(e) => onay.degistir(e.target.checked)} /><span>{onay.metin}</span></label>}</div>}
-      {onay && !onay.deger && <div className="not">{t.acNot}</div>}
     </>
   );
 }
