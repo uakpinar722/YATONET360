@@ -171,17 +171,22 @@ kapanisKaydet('Koşullu Kabul Uzatma', async (c, k, karar) => {
     if (a) await (await import('./dosya_arayuz.js')).beklemedeIsaretiKosulluKaldir(c, a.dosya_ref); } // DNT-162: uzatılan süre dolmadıysa işaret kalkar
 });
 
+/**
+ * YG-1485: kabul sınıflı planda Kalite Uzmanı atanmamışsa Kalite Uzmanına atama görevi açılır.
+ * YG-1687, K9C-K1 (CEO 23.12.2026, A): görev dosyaya Kalite Uzmanı atama iznini (dosya.ata.kalite) taşıyan Hukuk, Risk ve Uyum Direktörüne açılır (R01 izni Uzmandan almıştır; göç 0658 açık kartları taşır);
+ * 24 saat, Kritik dosyada 8 saat ve Kritik öncelik. F2a (CEO 25.12.2026): keşif paketinin ortak onayıyla oluşan onaylı planda da aynı görev açılır.
+ */
+export async function kaliteUzmaniAtamaGorevi(c: PoolClient, p: { dosya_ref: string; dosya_no: string; oncelik: string; kabul_sinifi: string }): Promise<void> {
+  if ((await c.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Kalite Uzmanı' AND bitis_zamani IS NULL`, [p.dosya_ref])).rowCount) return;
+  const kritik = p.oncelik === 'Kritik';
+  await kartAc(c, { tur: 'Kalite Uzmanı Ataması', kategori: 'islem', baslik: `${p.dosya_no} · Kalite Uzmanı Ata`, ozet: `${p.kabul_sinifi} sınıfı kalite planı onaylandı`, oncelik: kritik ? 'Kritik' : 'Yüksek', sonZaman: new Date(Date.now() + (kritik ? 8 : 24) * 3_600_000), sahipRol: await rolId(c, KM), nesneTuru: 'Dosya', nesneKimligi: p.dosya_ref });
+}
+
 kapanisKaydet('Kalite Planı', async (c, k, karar) => {
   if (karar === 'Onayla') {
     const p = (await c.query(`UPDATE kalite_plani p SET durum = 'Onaylı' FROM dosya d WHERE p.kimlik = $1 AND d.kimlik = p.dosya_ref RETURNING p.dosya_ref, p.kabul_sinifi, d.dosya_no, d.oncelik`, [k.nesne_kimligi])).rows[0];
     if (p) await c.query(`UPDATE kalite_plani SET durum = 'Yerine Geçti' WHERE dosya_ref = $1 AND durum = 'Onaylı' AND kimlik <> $2`, [p.dosya_ref, k.nesne_kimligi]); // DNT-162: önceki onaylı sürüm geçerliliğini yitirir
-    // YG-1485: kabul sınıflı planda Kalite Uzmanı atanmamışsa Kalite Uzmanına atama görevi açılır.
-    // YG-1687, K9C-K1 (CEO 23.12.2026, A): görev dosyaya Kalite Uzmanı atama iznini (dosya.ata.kalite) taşıyan Hukuk, Risk ve Uyum Direktörüne açılır (R01 izni Uzmandan almıştır; göç 0658 açık kartları taşır);
-    // 24 saat, Kritik dosyada 8 saat ve Kritik öncelik.
-    if (p && !(await c.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Kalite Uzmanı' AND bitis_zamani IS NULL`, [p.dosya_ref])).rowCount) {
-      const kritik = p.oncelik === 'Kritik';
-      await kartAc(c, { tur: 'Kalite Uzmanı Ataması', kategori: 'islem', baslik: `${p.dosya_no} · Kalite Uzmanı Ata`, ozet: `${p.kabul_sinifi} sınıfı kalite planı onaylandı`, oncelik: kritik ? 'Kritik' : 'Yüksek', sonZaman: new Date(Date.now() + (kritik ? 8 : 24) * 3_600_000), sahipRol: await rolId(c, KM), nesneTuru: 'Dosya', nesneKimligi: p.dosya_ref });
-    }
+    if (p) await kaliteUzmaniAtamaGorevi(c, p);
   }
   else if (karar === 'Reddet') await c.query(`UPDATE kalite_plani SET durum = 'Reddedildi' WHERE kimlik = $1`, [k.nesne_kimligi]);
 });
@@ -893,6 +898,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     if (!(await erisim(id, o.kullanici))) return yok(y);
     const q = (t: string) => b.db.query(t, [id]).then((r) => r.rows);
     return {
+      kesifPaketi: (await q(`SELECT 1 FROM kesif_paketi WHERE dosya_ref = $1 LIMIT 1`)).length > 0, // F2a (CEO 25.12.2026): keşif paketli dosyada plan ortak onayla oluşur; ayrı plan formu yalnız revizyon içindir
       planlar: await q(`SELECT kimlik, surum, kabul_sinifi, ozet, durum, risk_seviyesi, teknik_kaynak, sorumluluklar, kaynaklar, kontrol_duzeni, kayit_teslim, degisiklik_gerekcesi FROM kalite_plani WHERE dosya_ref = $1 ORDER BY surum DESC`),
       gereklilikler: await q(`SELECT g.kimlik, g.km_no, g.gereklilik, g.dogrulama, g.durum FROM gereklilik_satiri g JOIN kalite_plani p ON p.kimlik = g.plan_ref WHERE p.dosya_ref = $1 AND p.durum = 'Onaylı'`),
       // EKS-8 (KLT-1): Kritik ve Emniyet işaretli uygunsuzlukta ve onaya sunulmuş A sınıfı noktada iki makamın ortak karar durumu (rol ve zamanla).

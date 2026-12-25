@@ -5284,3 +5284,56 @@ Deneme ortamı: deneme hesaplarında telefon olmadığından kodu buradan alabil
 Kabul Ölçütü Eksik		
 Kabul Ölçütü ölçü birimi değildir (metre, adet Birim alanına yazılır). İşin hangi durumda tamam ve kabul edilmiş sayılacağını yazınız.		
 Örnek: Yüzey düz, 3 kat vernik, kabarma ve akıntı yok		
+· İade Gerekçesi: {}		
+(kapali ?		
+{} Kabul Ölçütü		
+{} satırda Kabul Ölçütü		
+1. Keşif Raporu		
+2. Fiyat Teklifi Kalemleri		
+Alt Branş (Tümü)		
+Ana Branş (Tümü)		
+Aralık Dışı		
+Bilgileri Kaydet		
+Birim fiyatınız beklenen aralığın dışında; doğruysa bu fiyatla gönderebilirsiniz.		
+Bu dosyada kalite planı, keşif paketinin ortak onayıyla kabul sınıfı ve kalem ölçütlerinden kendiliğinden oluşur. Değişiklik gerekirse Kalite Planı Revizyonu bölümünü kullanınız.		
+Bu dosyada LGM Teknik Raporu, keşif paketinin Operasyon Müdürü ve Teknik Müdür ortak onayıyla kendiliğinden oluşur. Yeni teknik bilgi için Ek Teknik Rapor Yaz bölümünü kullanınız.		
+Bu dosyada Operasyon Müdürü ve Teknik Müdür aynı kişidir; ortak onay için rollerden birinin başka kişiye atanması gerekir.		
+Bulgular:		
+Diğer (Kartelada Yok)		
+Ek Açıklama (İsteğe Bağlı)		
+Ek Açıklama:		
+Ek Teknik Rapor Yaz		
+Elle Fiyat Teklifi Hazırla		
+Firma Birim Fiyatı		
+Firma Değerlendirmesi:		
+Firma Keşif Raporu		
+Firma keşif raporunu ve fiyat teklifini gönderdiğinde paket burada açılır; Operasyon Müdürü ve Teknik Müdür birlikte kontrol edip onaylar.		
+Firma Toplamı		
+Fotoğraflar:		
+İadeyi Gönder		
+İnceleme Tarihi:		
+İşlemler İçin Resmî / Klas Onayı Gerekir mi?		
+Kabul Ölçütü ölçü birimi değildir; işin hangi durumda tamam ve kabul edilmiş sayılacağını yazınız. Firmanın birim fiyatı burada değiştirilmez; düzeltmeleriniz kayda geçer.		
+Kalemlerde yazmayan önerileriniz		
+Kalite Kabul Sınıfı		
+Kalite Planı Revizyonu		
+Kartela Dışı		
+Kartelada Kalem Ara		
+Kartelada Yok		
+Keşif bulgularınızı yazın, yapılacak işleri kartelada arayıp miktar ve birim fiyatını girin; raporu ve teklifi tek düğmeyle gönderin.		
+Keşif Paketi · LGM Kontrolü ve Ortak Onay		
+Keşif paketi bulunmamaktadır.		
+Keşif Raporu ve Fiyat Teklifi		
+Onay bekleniyor: {}. Kabul ölçütleri ve kalite kabul sınıfı tamamlanınca iki makam ayrı ayrı Onayla der.		
+Onayınız kaydedildi; {} onayı bekleniyor.		
+Ödeme Vadesi ve Fatura Bilgisi		
+Önceki Sürümler		
+Raporu ve Teklifi Gönder		
+Raporunuz ve teklifiniz (Rev.{}) LGM kontrolündedir; sonuç size bildirilir.		
+Raporunuz ve teklifiniz (Rev.{}) LGM tarafından kabul edildi.		
+Satır		
+Tahmini Süre:		
+Teklif kalemi bulunmamaktadır.		
+Teklif Kalemleri ve Kabul Ölçütleri		
+Yapılacak işi kartelada arayıp seçiniz; kartelada yoksa Diğer (Kartelada Yok) ile ekleyiniz.		
+Yapılacak İşin Açıklaması		

@@ -131,6 +131,8 @@ export const KART_HEDEFI: Record<string, [string, string | null, string]> = {
   "Firma Yeniden Değerlendirme": ["sicil", "Seçili Firma", "Firma Kaydına Git"],
   "Firmaya Gönder": ["dosya", "İş Emirleri", "İş Emrine Git"],
   "Fiyat Teklifi": ["dosya", "Fiyat Teklifleri", "Teklife Git"],
+  "Keşif Paketi Kontrolü": ["dosya", "Keşif Paketi · LGM Kontrolü ve Ortak Onay", "Kontrole Git"], // F2a (CEO 25.12.2026)
+  "Teklifi Tamamla": ["dosya", "Fiyat Teklifleri", "Teklifi Tamamla"], // F2a
   "Fiyat Teklifi Hazırla": ["dosya", "Fiyat Teklifleri", "Teklif Hazırla"],
   "Form Onayı": ["ana", "Sözlükten Üretilen Formlar", "Forma Git"],
   "Garanti İzleme": ["dosya", "Garanti", "Garantiye Git"],

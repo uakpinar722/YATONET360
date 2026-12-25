@@ -373,6 +373,143 @@ gonderimIsleyici('Fiyat Teklifi', async (c, r) => {
   return { metin, ekli: true, sonuc: { gecerlilik: bit } };
 });
 
+/** F2a (CEO 25.12.2026): teklif hazırlığı ve onaya gönderim ortak işlevdir; Muhasebe ve Finans Uzmanının ucu ve keşif paketinin ortak onayı aynı kuralları kullanır. */
+export interface TeklifGirdisi { firmaTeklifi?: string; muhatap?: string; odemeVadesi?: string; faturaBilgisi?: string; ekTeklif?: string; acilTedbir?: boolean; ekSureGun?: number }
+export interface TeklifEngeli { kod: number; hata: string; [ek: string]: unknown }
+export interface TeklifHazirligi { muhatap: string; cetvel: string; satirlar: Record<string, any>[] }
+export interface IzBaglami { aktor: string; oturum?: string; adres?: string; iliski?: string }
+
+/** Teklif öncesi denetimler (YG-892, YG-1386, YG-180, YG-1729, YG-890, YG-1427); engel varsa ilk engeli döner. db işlemin istemcisi olabilir. */
+export async function teklifHazirligi(db: Db, d: Record<string, any>, g: TeklifGirdisi): Promise<{ engel: TeklifEngeli } | { hazir: TeklifHazirligi }> {
+  const id = d.kimlik as string; const engel = (kod: number, hata: string, ek: Record<string, unknown> = {}) => ({ engel: { kod, hata, ...ek } });
+  const kilit = await ekonomikKilitEngeli(db, id); if (kilit) return engel(409, kilit);
+  if ((await db.query(`SELECT 1 FROM dosya WHERE kimlik = $1 AND musteri_turu = 'Belirlenmedi'`, [id])).rowCount) return engel(409, 'Müşteri türü belirlenmeden teklif hazırlanamaz; Dosya Sorumlusunun türü belirlemesini rica ederiz.'); // MT-3
+  if (d.statu !== 'Aktif') return engel(409, 'Teklif yalnız Aktif dosyada hazırlanır.');
+  const muhatap = g.muhatap ?? (d.odeme_yat_sahibine_zamani ? 'Yat Sahibi' : d.musteri_turu === 'Sigorta Şirketi' ? 'Sigorta Şirketi' : d.musteri_turu === 'Kurumsal Müşteri' ? 'Kurumsal Müşteri' : 'Yat Sahibi'); // YG-892
+  if (!['Sigorta Şirketi', 'Yat Sahibi', 'Kurumsal Müşteri'].includes(muhatap)) return engel(400, 'Muhatap geçersiz.');
+  const cetvel = (await db.query(`SELECT kimlik FROM kapsam_cetveli WHERE dosya_ref = $1 AND durum = 'Onaylı' ORDER BY surum DESC LIMIT 1`, [id])).rows[0];
+  if (!cetvel) return engel(409, 'Teklif için Onaylı kapsam cetveli bekleniyor.', { islem: 'Kapsam Cetveline Git', hedef: 'kapsam-cetveli' }); // YG-1386
+  if (!g.firmaTeklifi || !UUID.test(g.firmaTeklifi)) return engel(400, 'Firma fiyat teklifini seçiniz.');
+  const ft = (await db.query(`SELECT * FROM firma_fiyat_teklifi WHERE kimlik = $1 AND dosya_ref = $2 AND durum IN ('Gönderildi', 'Seçildi')`, [g.firmaTeklifi, id])).rows[0];
+  if (!ft) return engel(404, 'Firma teklifi bulunamadı.');
+  if (new Date(ft.gecerlilik) < new Date(istanbulBugun())) return engel(409, 'Firma teklifinin geçerliliği dolmuştur.');
+  const satirlar = (await db.query(`SELECT s.*, f.kimlik AS firma_kalem, f.birim_fiyat_eur FROM kapsam_satiri s LEFT JOIN firma_fiyat_kalemi f ON f.satir_ref = s.kimlik AND f.teklif_ref = $2 WHERE s.cetvel_ref = $1 ORDER BY s.satir_kodu`, [cetvel.kimlik, g.firmaTeklifi])).rows;
+  // YG-180: Yat Sahibi Talebi yalnız yat sahibine hitaben teklifte; sigortalı dosyada yat sahibine ayrı teklif açılabilir.
+  if (muhatap !== 'Yat Sahibi' && satirlar.some((r) => r.isin_niteligi === 'Yat Sahibi Talebi')) return engel(400, 'Yat Sahibi Talebi niteliği yalnız yat sahibine hitaben teklifte seçilir.');
+  // YG-1729: sigorta şirketinin e-posta adresi de portal kullanıcısı da yoksa sigortaya teklif hazırlanmaz.
+  if (muhatap === 'Sigorta Şirketi') { const sg = (await db.query(`SELECT s.sigortaci_adi, p.eposta FROM dosya_sigorta_kaydi s LEFT JOIN dosya_tarafi p ON p.kimlik = s.sigorta_taraf_ref WHERE s.dosya_ref = $1`, [id])).rows[0];
+    if (!sg?.eposta && !(await db.query(`SELECT 1 FROM sigorta_kullanici WHERE lower(sigortaci_adi) = lower($1) LIMIT 1`, [sg?.sigortaci_adi ?? ''])).rowCount) return engel(409, 'Sigorta şirketinin e-posta adresi bekleniyor; Dosya Sorumlusu dosya ayrıntısından girdikten sonra teklif hazırlanır.'); }
+  // YG-890: sigortanın onayladığı (veya süre dolumuyla karşılanacak sayılan) satır, aynı cetvelden yat sahibine veya kurumsal müşteriye açılan teklife yazılamaz.
+  if (muhatap !== 'Sigorta Şirketi') {
+    const sgOnayli = new Set((await db.query(`SELECT k.satir_ref FROM fiyat_teklifi_kalemi k JOIN fiyat_teklifi f ON f.kimlik = k.teklif_ref WHERE f.dosya_ref = $1 AND f.teklif_muhatabi = 'Sigorta Şirketi' AND f.statu NOT IN ('Yerine Geçti', 'İptal') AND k.onay_durumu = 'Onaylandı' AND k.satir_ref IS NOT NULL`, [id])).rows.map((r) => r.satir_ref as string));
+    const cakisan = satirlar.filter((r) => sgOnayli.has(r.kimlik));
+    if (cakisan.length) return engel(409, `Sigorta şirketinin onayladığı kalem bu teklife yazılamaz: ${cakisan.map((r) => r.satir_kodu).join(', ')}. Yalnız onaylanmayan kalemlerle teklif açınız.`, { cakisan: cakisan.map((r) => r.satir_kodu) });
+  }
+  // YG-1427, K-178: tedarikçiye bağlı satırda geçerli en düşük tedarikçi fiyatı firma fiyatı gibi kartela kuralıyla teklife geçer.
+  const tdf = new Map((await db.query(`SELECT DISTINCT ON (x.satir_ref) x.satir_ref, x.kimlik, x.birim_fiyat_eur FROM tedarikci_teklif_kalemi x JOIN tedarikci_teklif_talebi t ON t.kimlik = x.talep_ref WHERE t.dosya_ref = $1 AND x.satir_ref IS NOT NULL AND x.birim_fiyat_eur IS NOT NULL AND t.durum = 'Yanıtlandı' AND t.gecerlilik >= (now() AT TIME ZONE 'Europe/Istanbul')::date ORDER BY x.satir_ref, x.birim_fiyat_eur`, [id])).rows.map((r) => [r.satir_ref as string, r]));
+  const tdb = new Set((await db.query(`SELECT x.satir_ref FROM tedarikci_teklif_kalemi x JOIN tedarikci_teklif_talebi t ON t.kimlik = x.talep_ref WHERE t.dosya_ref = $1 AND x.satir_ref IS NOT NULL AND t.durum = 'Yanıt Bekliyor' AND t.son_zaman > now()`, [id])).rows.map((r) => r.satir_ref as string));
+  for (const r of satirlar) { const td = tdf.get(r.kimlik); if (td) { r.firma_kalem = null; r.tedarikci_kalem = td.kimlik; r.birim_fiyat_eur = td.birim_fiyat_eur; } }
+  const tdBekleyen = satirlar.filter((r) => !r.tedarikci_kalem && tdb.has(r.kimlik));
+  if (tdBekleyen.length) return engel(409, `Tedarikçi fiyatı bekleyen kalem var: ${tdBekleyen.map((r) => r.satir_kodu).join(', ')}.`, { eksik: tdBekleyen.map((r) => r.satir_kodu) });
+  const eksik = satirlar.filter((r) => r.firma_kalem === null && !r.tedarikci_kalem);
+  if (eksik.length) return engel(409, `Firma fiyatı bekleyen kalem var: ${eksik.map((r) => r.satir_kodu).join(', ')}.`, { eksik: eksik.map((r) => r.satir_kodu) });
+  return { hazir: { muhatap, cetvel: cetvel.kimlik, satirlar } };
+}
+
+/** YG-1599: teklif cetvelden ve firma fiyatlarından oluşur (firma fiyatı × fiyat katsayısı × bölge katsayısı). YG-178: LGM teklifi tek belge. hazirlayan teklifin sahibidir. */
+export async function teklifOlustur(c: PoolClient, d: Record<string, any>, h: TeklifHazirligi, g: TeklifGirdisi, hazirlayan: string, iz: IzBaglami) {
+  const id = d.kimlik as string; const { muhatap, satirlar } = h;
+  const [kat0, bant, kdvO] = [await parametre(c, 'fiyat_katsayisi'), await parametre(c, 'bant_orani'), await parametre(c, 'kdv_orani')];
+  const kat = kat0 * await (await import('./bolge_katsayisi.js')).bolgeKatsayisi(c, id); // YG-856, KS-11
+  const sur = await yururlukSurumu(c);
+  const no = await altNumara(c, d.dosya_no, 'TK');
+  const t = (await c.query(`INSERT INTO fiyat_teklifi (teklif_no, teklif_turu, ana_teklif_ref, dosya_ref, cetvel_ref, teklif_muhatabi, teklif_dili, kdv_orani, odeme_vadesi, fatura_bilgisi, hazirlayan_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING kimlik`,
+    [no, g.acilTedbir ? 'Acil Tedbir Fiyat Teklifi' : g.ekTeklif ? 'Ek Fiyat Teklifi' : 'Fiyat Teklifi', g.ekTeklif || null, id, h.cetvel, muhatap, d.yazisma_dili, kdvO, g.odemeVadesi ?? null, g.faturaBilgisi?.trim() || (await c.query(`SELECT y.fatura_bilgisi_beyani FROM dosya x JOIN yat y ON y.kimlik = x.yat_ref WHERE x.kimlik = $1`, [id])).rows[0]?.fatura_bilgisi_beyani || null, hazirlayan])).rows[0]; // YG-476: girilmezse yat sahibinin beyanı
+  // SÜ-2 (V-1301): yeni tespit süreyi de uzatıyorsa Ek Fiyat Teklifi ek süreyi gün olarak taşır; onaylanınca teslim tarihlerine yansır.
+  if (g.ekTeklif && Number(g.ekSureGun) >= 1) await c.query(`UPDATE fiyat_teklifi SET ek_sure_gun = $2 WHERE kimlik = $1`, [t.kimlik, Math.min(365, Math.trunc(Number(g.ekSureGun)))]);
+  // YG-431: teklifin esası — firma teknik servis raporu (onaylı olan öne), dayandığı katalog/keşif iş emri ve onaylı LGM teknik raporu.
+  await c.query(`UPDATE fiyat_teklifi f SET esas_firma_raporu_ref = r.kimlik, esas_is_emri_ref = r.is_emri_ref FROM (SELECT kimlik, is_emri_ref FROM firma_teknik_raporu WHERE dosya_ref = $2 ORDER BY firma_onayi DESC NULLS LAST, inceleme_tarihi DESC LIMIT 1) r WHERE f.kimlik = $1`, [t.kimlik, id]);
+  await c.query(`UPDATE fiyat_teklifi SET esas_teknik_rapor_ref = (SELECT kimlik FROM teknik_rapor WHERE dosya_ref = $2 AND durum = 'Onaylı' ORDER BY surum DESC, olusturma_zamani DESC LIMIT 1) WHERE kimlik = $1`, [t.kimlik, id]);
+  // YG-1457: bildirilen onarım süresi firmanın tahmini süresinin tampon kadar fazlasıdır (yukarı yuvarlanır); firma iş emrinde kendi süresi kalır.
+  const fs = (await c.query(`SELECT tahmini_sure_gun FROM firma_teknik_raporu WHERE dosya_ref = $1 AND tahmini_sure_gun IS NOT NULL ORDER BY firma_onayi DESC LIMIT 1`, [id])).rows[0]?.tahmini_sure_gun;
+  if (fs) await c.query(`UPDATE fiyat_teklifi SET bildirilen_sure_gun = $2 WHERE kimlik = $1`, [t.kimlik, Math.ceil(Number(fs) * (1 + await parametre(c, 'onarim_sure_tamponu')) - 1e-9)]);
+  // YG-864: ödenen Keşif Ücreti ilk teklife ayrı mahsup satırıyla düşülür; iskonto limitine sayılmaz.
+  if (muhatap !== 'Sigorta Şirketi' && !g.ekTeklif) await c.query(`UPDATE fiyat_teklifi SET kesif_mahsubu_eur = (SELECT coalesce(sum(tutar_eur), 0) FROM odeme_talebi WHERE dosya_ref = $2 AND tur = 'Keşif Ücreti' AND durum = 'Ödendi') WHERE kimlik = $1 AND NOT EXISTS (SELECT 1 FROM fiyat_teklifi x WHERE x.dosya_ref = $2 AND x.kimlik <> $1 AND x.kesif_mahsubu_eur > 0 AND x.statu <> 'İptal')`, [t.kimlik, id]);
+  let n = 0; const hesap: { tutar_eur: number; opsiyon: boolean }[] = []; const kodlar: string[] = []; let bantDisi = 0;
+  for (const r of satirlar) {
+    const k = r.kartela_kodu ? (await c.query(`SELECT maliyet_eur FROM kartela_kalemi WHERE kod = $1 AND surum = $2`, [r.kartela_kodu, sur])).rows[0] : null;
+    // YG-1707: GMO tarifeli kalemin maliyeti yatın boyutlarından hesaplanır.
+    const kMaliyet = k && GMO_KALEMLERI.includes(r.kartela_kodu) ? await gmoMaliyet(c, id, Number(k.maliyet_eur)) : k ? Number(k.maliyet_eur) : null;
+    const hs = kalemHesapla(Number(r.birim_fiyat_eur), Number(r.miktar), kat, bant, kMaliyet);
+    if (hs.bantDisi) bantDisi++;
+    const bantAU = hs.bant; // YG-233
+    if (r.kartela_kodu) kodlar.push(r.kartela_kodu);
+    hesap.push({ tutar_eur: hs.tutar, opsiyon: (r.satir_turu ?? 'Ana Kapsam') !== 'Ana Kapsam' }); // YG-196: opsiyon, koşullu ve alternatif ana toplama girmez
+    await c.query(`INSERT INTO fiyat_teklifi_kalemi (teklif_ref, sira_no, satir_ref, kartela_kodu, kartela_surumu, kartela_disi, aciklama, isin_niteligi, bedel_turu, miktar, birim, firma_kalem_ref, birim_maliyet_eur, birim_satis_fiyati_eur, tutar_eur, bant_disi, tedarikci_kalem_ref, opsiyon, olculemez) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)`,
+      [t.kimlik, ++n, r.kimlik, r.kartela_kodu, r.kartela_kodu ? sur : null, r.kartela_disi, r.aciklama, r.isin_niteligi, r.bedel_turu, r.miktar, r.birim, r.firma_kalem, r.birim_fiyat_eur, hs.birimSatis, hs.tutar, hs.bantDisi, r.tedarikci_kalem ?? null, (r.satir_turu ?? 'Ana Kapsam') !== 'Ana Kapsam', r.olculemez === true]); // YG-196: ana dışı satır opsiyon
+    if (bantAU) await c.query(`UPDATE fiyat_teklifi_kalemi SET bant_alt_eur = $2, bant_ust_eur = $3 WHERE teklif_ref = $1 AND sira_no = $4`, [t.kimlik, bantAU.alt, bantAU.ust, n]);
+  }
+  const top = toplamlar(hesap, null, 0, kdvO);
+  await c.query(`UPDATE fiyat_teklifi SET ara_toplam_eur = $2, kdv_tutari_eur = $3, genel_toplam_eur = $4, onay_limit_tutari_eur = $5 WHERE kimlik = $1`, [t.kimlik, top.ara, top.kdv, top.genel, top.matrah]);
+  await (await import('./resmi_onay.js')).resmiOnayKontrol(c, t.kimlik); // YG-1441
+  const genelT = await teklifKdvUygula(c, t.kimlik);
+  await c.query(`UPDATE firma_fiyat_teklifi SET durum = 'Seçildi' WHERE kimlik = $1`, [g.firmaTeklifi]);
+  // YG-420: aynı dosyada gönderilmiş diğer firma teklifleri Seçilmedi olur; firmalar sonucu portaldan bildirimle öğrenir.
+  { const fk = async (k: string) => (await c.query(`SELECT kullanici_ref FROM kurulus_kullanici WHERE kurulus_ref = $1`, [k])).rows.map((x) => x.kullanici_ref as string);
+    const sec = (await c.query(`SELECT teklif_no, kurulus_ref FROM firma_fiyat_teklifi WHERE kimlik = $1`, [g.firmaTeklifi])).rows[0];
+    if (sec) await bildir(c, { olay: `firma-teklif-sonuc:${g.firmaTeklifi}`, kullanicilar: await fk(sec.kurulus_ref), baslik: `${sec.teklif_no} · Teklif Sonucu: Seçildi` });
+    for (const x of (await c.query(`UPDATE firma_fiyat_teklifi SET durum = 'Seçilmedi' WHERE dosya_ref = (SELECT dosya_ref FROM firma_fiyat_teklifi WHERE kimlik = $1) AND kimlik <> $1 AND durum = 'Gönderildi' RETURNING kimlik, teklif_no, kurulus_ref`, [g.firmaTeklifi])).rows)
+      await bildir(c, { olay: `firma-teklif-sonuc:${x.kimlik}`, kullanicilar: await fk(x.kurulus_ref), baslik: `${x.teklif_no} · Teklif Sonucu: Seçilmedi` }); }
+  // DNT-141: teklif hazırlanınca "Fiyat Teklifi Hazırla" görevi kendiliğinden kapanır (cetvel görevi; ek teklifte ana teklif görevi). Önceden elle "Tamamlandı" deniyordu.
+  { const cv = (await c.query(`SELECT cetvel_ref, ana_teklif_ref FROM fiyat_teklifi WHERE kimlik = $1`, [t.kimlik])).rows[0];
+    for (const n of [cv?.cetvel_ref, cv?.ana_teklif_ref].filter(Boolean)) await kartlariKapat(c, { tur: 'Fiyat Teklifi Hazırla', nesne: String(n), durum: ['Bekliyor'] }); }
+  await izYaz(c, { aktor: iz.aktor, oturum: iz.oturum, eylem: 'Fiyat Teklifi Hazırlandı', nesneTuru: 'Teklif', nesneKimligi: t.kimlik, yeni: { no, toplam: top.ara, hazirlayan }, sonuc: 'Başarılı', adres: iz.adres, iliski: iz.iliski });
+  return { kimlik: t.kimlik as string, teklifNo: no, araToplam: top.ara, genelToplam: genelT, bantDisi, uyarilar: await kartelaUyarilari(c, kodlar) };
+}
+
+/** Teklif satırı dosya bilgisiyle (erişim denetimi çağırandadır). */
+export async function teklifSatiri(db: Db, id: string) {
+  return (await db.query(`SELECT f.*, d.dosya_no, d.oncelik, d.musteri_turu, d.yazisma_dili, d.vefat_isareti, d.statu AS dosya_statu, d.asama AS dosya_asama, d.yat_ref FROM fiyat_teklifi f JOIN dosya d ON d.kimlik = f.dosya_ref WHERE f.kimlik = $1`, [id])).rows[0];
+}
+
+/** YG-194, YG-1552, YG-214: onaya gönderim öncesi kontroller; ilk engeli döner. */
+export async function teklifOnayaEngeli(db: Db, t: Record<string, any>): Promise<{ hata: string; islem?: string; hedef?: string } | null> {
+  if (t.teklif_turu !== 'Acil Tedbir Fiyat Teklifi') { const re = await raporEngeli(db, t.dosya_ref); if (re) return { hata: re }; }
+  if (t.statu !== 'Taslak') return { hata: 'Teklif taslak değildir.' };
+  { const ist = (await db.query(`SELECT yurt_disi_istisna FROM dosya WHERE kimlik = $1`, [t.dosya_ref])).rows[0]?.yurt_disi_istisna; // YG-028
+    if (ist === 'Bekliyor') return { hata: 'Türkiye dışındaki yat talebi CEO istisna onayı beklemektedir.' };
+    if (ist === 'Reddedildi') return { hata: 'Türkiye dışındaki yat talebi için CEO istisna onayı verilmemiştir.' };
+    // YG-1697 (A51-S6): yurt dışı dosyada Hukuk ve Uyumun uygunluk kontrolü "Uygun" olmadan teklif gönderilmez.
+    if ((await db.query(`SELECT 1 FROM dosya WHERE kimlik = $1 AND yurt_disi`, [t.dosya_ref])).rowCount && (await db.query(`SELECT sonuc FROM yurt_disi_uygunluk WHERE dosya_ref = $1`, [t.dosya_ref])).rows[0]?.sonuc !== 'Uygun') return { hata: 'Yurt dışı dosyada Hukuk ve Uyum Yurt Dışı Uygunluk Kontrolü sonucu bekleniyor.' }; }
+  { const sb = await sigortaBildirimEngeli(db, t.dosya_ref); if (sb) return { hata: sb }; } // YG-454
+  if ((await db.query(`SELECT 1 FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1 AND bant_disi LIMIT 1`, [t.kimlik])).rowCount && !t.bant_disi_onay_ref) return { hata: 'Bant dışı kalem için Ticari İşler Direktörünün gerekçeli onayı gereklidir.' };
+  if ((await db.query(`SELECT 1 FROM yat WHERE kimlik = $1 AND gecici_kayit`, [t.yat_ref])).rowCount) return { hata: 'Teklif için önce Geçici yat kaydını doğrulamanızı rica ederiz.' };
+  { const ak = await aritmetikKontrol(db, t.kimlik); if (ak) return { hata: ak }; } // YG-190
+  { const ce = await cetvelDegistiEngeli(db, t.kimlik); if (ce) return { hata: ce }; } // YG-156
+  if (t.teklif_muhatabi === 'Sigorta Şirketi') {
+    const sg = (await db.query(`SELECT sigorta_hasar_dosya_no, cerceve_sozlesme_yok FROM dosya_sigorta_kaydi WHERE dosya_ref = $1`, [t.dosya_ref])).rows[0];
+    if (!sg?.sigorta_hasar_dosya_no) return { hata: 'Gönderim için Sigorta hasar dosya numarası bekleniyor.', islem: 'Hasar Dosya No Gir', hedef: 'de-hn' }; // YG-101
+    if (sg.cerceve_sozlesme_yok && (!t.odeme_vadesi || !t.fatura_bilgisi)) return { hata: 'Çerçeve sözleşmesi olmayan dosyada ödeme vadesi ve fatura bilgisi zorunludur.' }; // YG-1552
+  }
+  return null;
+}
+
+/** Teklifi onay zincirine gönderir; son makam KDV hariç kümülatif toplama göre (YG-173, YG-1461). F2a: teklifin "Teklifi Tamamla" görevi kapanır. */
+export async function teklifOnayaGonder(c: PoolClient, t: Record<string, any>, iz: IzBaglami): Promise<{ sonMakam: string; kumulatif: number }> {
+  const kum = (await dosyaTaahhudu(c, t.dosya_ref, t.kimlik)) + Number(t.onay_limit_tutari_eur);
+  const son = await yurtDisiMi(c, t.dosya_ref) && (await sonMakam(c, kum)) === 'Ticari İşler Direktörü' ? 'Genel Müdür Yardımcısı' : await sonMakam(c, kum); // YG-1461
+  const zincir = await parasalZincir(c, ARA, son);
+  if (!(await c.query(`UPDATE fiyat_teklifi SET statu = 'İç Onayda', kilitli = true, guncelleme_zamani = now() WHERE kimlik = $1 AND statu = 'Taslak'`, [t.kimlik])).rowCount) throw Object.assign(new Error('Teklif bu arada başka bir işlemle değişti; sayfayı yenileyiniz.'), { statusCode: 409 }); // DNT-19: çift gönderim
+  await ekonomikIzle(c, t.dosya_ref, kum);
+  // DNT-117: hazırlayana iade edilmiş eski onay kartı kapanır; aynı teklif için iki onay kartı kalmaz.
+  await kartlariKapat(c, { tur: 'Fiyat Teklifi', nesne: t.kimlik, durum: ['İade Edildi'] }, 'Geri Çekildi');
+  await kartlariKapat(c, { tur: 'Teklifi Tamamla', nesne: t.kimlik, durum: ['Bekliyor'] }); // F2a (CEO 25.12.2026)
+  await kartAc(c, { tur: 'Fiyat Teklifi', oncelik: t.oncelik, baslik: `${t.teklif_no} · Fiyat Teklifi Onayı`, ozet: `${tutar(Number(t.onay_limit_tutari_eur))} EUR (KDV hariç)`, hazirlayan: t.hazirlayan_ref, zincir, tutar: kum, belgeSurumu: `${t.teklif_no} Rev.${t.surum_no}`, nesneTuru: 'Teklif', nesneKimligi: t.kimlik });
+  await izYaz(c, { aktor: iz.aktor, oturum: iz.oturum, eylem: 'Teklif Onaya Gönderildi', nesneTuru: 'Teklif', nesneKimligi: t.kimlik, yeni: { kumulatif: kum, sonMakam: son }, sonuc: 'Başarılı', adres: iz.adres, iliski: iz.iliski });
+  return { sonMakam: son, kumulatif: kum };
+}
+
+
 export function teklifYollari(s: FastifyInstance, b: Baglam) {
   webAdresiTeklif = b.webAdresi;
   const oturumlu = { preHandler: tamOturumGerekli(b) };
@@ -550,96 +687,21 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
     });
   });
 
-  // YG-1599: teklif cetvelden ve firma fiyatlarından oluşur. YG-178: LGM teklifi tek belge.
+  // YG-1599: teklif cetvelden ve firma fiyatlarından oluşur. YG-178: LGM teklifi tek belge. F2a (CEO 25.12.2026): hazırlık ve oluşturma ortak işlevdedir (keşif paketi onayı da kullanır).
   s.post('/dosya/:id/teklif', oturumlu, async (i, y) => {
-    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { firmaTeklifi?: string; muhatap?: string; dil?: string; odemeVadesi?: string; faturaBilgisi?: string; ekTeklif?: string; acilTedbir?: boolean; ekSureGun?: number };
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as TeklifGirdisi;
     const d = await dosyam(id, o.kullanici);
     if (!d) return yok(y);
     const kilit = await ekonomikKilitEngeli(b.db, id); if (kilit) return y.code(409).send({ hata: kilit });
     if (!(await roller(o.kullanici)).includes(TICARI)) return y.code(403).send({ hata: 'Müşteri teklifini Muhasebe ve Finans Uzmanı hazırlar.' });
-    if ((await b.db.query(`SELECT 1 FROM dosya WHERE kimlik = $1 AND musteri_turu = 'Belirlenmedi'`, [id])).rowCount) return y.code(409).send({ hata: 'Müşteri türü belirlenmeden teklif hazırlanamaz; Dosya Sorumlusunun türü belirlemesini rica ederiz.' }); // MT-3
-    if (d.statu !== 'Aktif') return y.code(409).send({ hata: 'Teklif yalnız Aktif dosyada hazırlanır.' });
-    const muhatap = g.muhatap ?? (d.odeme_yat_sahibine_zamani ? 'Yat Sahibi' : d.musteri_turu === 'Sigorta Şirketi' ? 'Sigorta Şirketi' : d.musteri_turu === 'Kurumsal Müşteri' ? 'Kurumsal Müşteri' : 'Yat Sahibi'); // YG-892
-    if (!['Sigorta Şirketi', 'Yat Sahibi', 'Kurumsal Müşteri'].includes(muhatap)) return y.code(400).send({ hata: 'Muhatap geçersiz.' });
-    const cetvel = (await b.db.query(`SELECT kimlik FROM kapsam_cetveli WHERE dosya_ref = $1 AND durum = 'Onaylı' ORDER BY surum DESC LIMIT 1`, [id])).rows[0];
-    if (!cetvel) return y.code(409).send({ hata: 'Teklif için Onaylı kapsam cetveli bekleniyor.', islem: 'Kapsam Cetveline Git', hedef: 'kapsam-cetveli' }); // YG-1386
-    if (!g.firmaTeklifi || !UUID.test(g.firmaTeklifi)) return y.code(400).send({ hata: 'Firma fiyat teklifini seçiniz.' });
-    const ft = (await b.db.query(`SELECT * FROM firma_fiyat_teklifi WHERE kimlik = $1 AND dosya_ref = $2 AND durum IN ('Gönderildi', 'Seçildi')`, [g.firmaTeklifi, id])).rows[0];
-    if (!ft) return y.code(404).send({ hata: 'Firma teklifi bulunamadı.' });
-    if (new Date(ft.gecerlilik) < new Date(istanbulBugun())) return y.code(409).send({ hata: 'Firma teklifinin geçerliliği dolmuştur.' });
-    const satirlar = (await b.db.query(`SELECT s.*, f.kimlik AS firma_kalem, f.birim_fiyat_eur FROM kapsam_satiri s LEFT JOIN firma_fiyat_kalemi f ON f.satir_ref = s.kimlik AND f.teklif_ref = $2 WHERE s.cetvel_ref = $1 ORDER BY s.satir_kodu`, [cetvel.kimlik, g.firmaTeklifi])).rows;
-    // YG-180: Yat Sahibi Talebi yalnız yat sahibine hitaben teklifte; sigortalı dosyada yat sahibine ayrı teklif açılabilir.
-    if (muhatap !== 'Yat Sahibi' && satirlar.some((r) => r.isin_niteligi === 'Yat Sahibi Talebi')) return y.code(400).send({ hata: 'Yat Sahibi Talebi niteliği yalnız yat sahibine hitaben teklifte seçilir.' });
-    // YG-1729: sigorta şirketinin e-posta adresi de portal kullanıcısı da yoksa sigortaya teklif hazırlanmaz.
-    if (muhatap === 'Sigorta Şirketi') { const sg = (await b.db.query(`SELECT s.sigortaci_adi, p.eposta FROM dosya_sigorta_kaydi s LEFT JOIN dosya_tarafi p ON p.kimlik = s.sigorta_taraf_ref WHERE s.dosya_ref = $1`, [id])).rows[0];
-      if (!sg?.eposta && !(await b.db.query(`SELECT 1 FROM sigorta_kullanici WHERE lower(sigortaci_adi) = lower($1) LIMIT 1`, [sg?.sigortaci_adi ?? ''])).rowCount) return y.code(409).send({ hata: 'Sigorta şirketinin e-posta adresi bekleniyor; Dosya Sorumlusu dosya ayrıntısından girdikten sonra teklif hazırlanır.' }); }
-    // YG-890: sigortanın onayladığı (veya süre dolumuyla karşılanacak sayılan) satır, aynı cetvelden yat sahibine veya kurumsal müşteriye açılan teklife yazılamaz.
-    if (muhatap !== 'Sigorta Şirketi') {
-      const sgOnayli = new Set((await b.db.query(`SELECT k.satir_ref FROM fiyat_teklifi_kalemi k JOIN fiyat_teklifi f ON f.kimlik = k.teklif_ref WHERE f.dosya_ref = $1 AND f.teklif_muhatabi = 'Sigorta Şirketi' AND f.statu NOT IN ('Yerine Geçti', 'İptal') AND k.onay_durumu = 'Onaylandı' AND k.satir_ref IS NOT NULL`, [id])).rows.map((r) => r.satir_ref as string));
-      const cakisan = satirlar.filter((r) => sgOnayli.has(r.kimlik));
-      if (cakisan.length) return y.code(409).send({ hata: `Sigorta şirketinin onayladığı kalem bu teklife yazılamaz: ${cakisan.map((r) => r.satir_kodu).join(', ')}. Yalnız onaylanmayan kalemlerle teklif açınız.`, cakisan: cakisan.map((r) => r.satir_kodu) });
-    }
-    // YG-1427, K-178: tedarikçiye bağlı satırda geçerli en düşük tedarikçi fiyatı firma fiyatı gibi kartela kuralıyla teklife geçer.
-    const tdf = new Map((await b.db.query(`SELECT DISTINCT ON (x.satir_ref) x.satir_ref, x.kimlik, x.birim_fiyat_eur FROM tedarikci_teklif_kalemi x JOIN tedarikci_teklif_talebi t ON t.kimlik = x.talep_ref WHERE t.dosya_ref = $1 AND x.satir_ref IS NOT NULL AND x.birim_fiyat_eur IS NOT NULL AND t.durum = 'Yanıtlandı' AND t.gecerlilik >= (now() AT TIME ZONE 'Europe/Istanbul')::date ORDER BY x.satir_ref, x.birim_fiyat_eur`, [id])).rows.map((r) => [r.satir_ref as string, r]));
-    const tdb = new Set((await b.db.query(`SELECT x.satir_ref FROM tedarikci_teklif_kalemi x JOIN tedarikci_teklif_talebi t ON t.kimlik = x.talep_ref WHERE t.dosya_ref = $1 AND x.satir_ref IS NOT NULL AND t.durum = 'Yanıt Bekliyor' AND t.son_zaman > now()`, [id])).rows.map((r) => r.satir_ref as string));
-    for (const r of satirlar) { const td = tdf.get(r.kimlik); if (td) { r.firma_kalem = null; r.tedarikci_kalem = td.kimlik; r.birim_fiyat_eur = td.birim_fiyat_eur; } }
-    const tdBekleyen = satirlar.filter((r) => !r.tedarikci_kalem && tdb.has(r.kimlik));
-    if (tdBekleyen.length) return y.code(409).send({ hata: `Tedarikçi fiyatı bekleyen kalem var: ${tdBekleyen.map((r) => r.satir_kodu).join(', ')}.`, eksik: tdBekleyen.map((r) => r.satir_kodu) });
-    const eksik = satirlar.filter((r) => r.firma_kalem === null && !r.tedarikci_kalem);
-    if (eksik.length) return y.code(409).send({ hata: `Firma fiyatı bekleyen kalem var: ${eksik.map((r) => r.satir_kodu).join(', ')}.`, eksik: eksik.map((r) => r.satir_kodu) });
-    return islem(async (c) => {
-      const [kat0, bant, kdvO] = [await parametre(c, 'fiyat_katsayisi'), await parametre(c, 'bant_orani'), await parametre(c, 'kdv_orani')];
-      const kat = kat0 * await (await import('./bolge_katsayisi.js')).bolgeKatsayisi(c, id); // YG-856, KS-11
-      const sur = await yururlukSurumu(c);
-      const no = await altNumara(c, d.dosya_no, 'TK');
-      const t = (await c.query(`INSERT INTO fiyat_teklifi (teklif_no, teklif_turu, ana_teklif_ref, dosya_ref, cetvel_ref, teklif_muhatabi, teklif_dili, kdv_orani, odeme_vadesi, fatura_bilgisi, hazirlayan_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING kimlik`,
-        [no, g.acilTedbir ? 'Acil Tedbir Fiyat Teklifi' : g.ekTeklif ? 'Ek Fiyat Teklifi' : 'Fiyat Teklifi', g.ekTeklif || null, id, cetvel.kimlik, muhatap, d.yazisma_dili, kdvO, g.odemeVadesi ?? null, g.faturaBilgisi?.trim() || (await c.query(`SELECT y.fatura_bilgisi_beyani FROM dosya x JOIN yat y ON y.kimlik = x.yat_ref WHERE x.kimlik = $1`, [id])).rows[0]?.fatura_bilgisi_beyani || null, o.kullanici])).rows[0]; // YG-476: girilmezse yat sahibinin beyanı
-      // SÜ-2 (V-1301): yeni tespit süreyi de uzatıyorsa Ek Fiyat Teklifi ek süreyi gün olarak taşır; onaylanınca teslim tarihlerine yansır.
-      if (g.ekTeklif && Number(g.ekSureGun) >= 1) await c.query(`UPDATE fiyat_teklifi SET ek_sure_gun = $2 WHERE kimlik = $1`, [t.kimlik, Math.min(365, Math.trunc(Number(g.ekSureGun)))]);
-      // YG-431: teklifin esası — firma teknik servis raporu (onaylı olan öne), dayandığı katalog/keşif iş emri ve onaylı LGM teknik raporu.
-      await c.query(`UPDATE fiyat_teklifi f SET esas_firma_raporu_ref = r.kimlik, esas_is_emri_ref = r.is_emri_ref FROM (SELECT kimlik, is_emri_ref FROM firma_teknik_raporu WHERE dosya_ref = $2 ORDER BY firma_onayi DESC NULLS LAST, inceleme_tarihi DESC LIMIT 1) r WHERE f.kimlik = $1`, [t.kimlik, id]);
-      await c.query(`UPDATE fiyat_teklifi SET esas_teknik_rapor_ref = (SELECT kimlik FROM teknik_rapor WHERE dosya_ref = $2 AND durum = 'Onaylı' ORDER BY surum DESC, olusturma_zamani DESC LIMIT 1) WHERE kimlik = $1`, [t.kimlik, id]);
-      // YG-1457: bildirilen onarım süresi firmanın tahmini süresinin tampon kadar fazlasıdır (yukarı yuvarlanır); firma iş emrinde kendi süresi kalır.
-      const fs = (await c.query(`SELECT tahmini_sure_gun FROM firma_teknik_raporu WHERE dosya_ref = $1 AND tahmini_sure_gun IS NOT NULL ORDER BY firma_onayi DESC LIMIT 1`, [id])).rows[0]?.tahmini_sure_gun;
-      if (fs) await c.query(`UPDATE fiyat_teklifi SET bildirilen_sure_gun = $2 WHERE kimlik = $1`, [t.kimlik, Math.ceil(Number(fs) * (1 + await parametre(c, 'onarim_sure_tamponu')) - 1e-9)]);
-      // YG-864: ödenen Keşif Ücreti ilk teklife ayrı mahsup satırıyla düşülür; iskonto limitine sayılmaz.
-      if (muhatap !== 'Sigorta Şirketi' && !g.ekTeklif) await c.query(`UPDATE fiyat_teklifi SET kesif_mahsubu_eur = (SELECT coalesce(sum(tutar_eur), 0) FROM odeme_talebi WHERE dosya_ref = $2 AND tur = 'Keşif Ücreti' AND durum = 'Ödendi') WHERE kimlik = $1 AND NOT EXISTS (SELECT 1 FROM fiyat_teklifi x WHERE x.dosya_ref = $2 AND x.kimlik <> $1 AND x.kesif_mahsubu_eur > 0 AND x.statu <> 'İptal')`, [t.kimlik, id]);
-      let n = 0; const hesap: { tutar_eur: number; opsiyon: boolean }[] = []; const kodlar: string[] = []; let bantDisi = 0;
-      for (const r of satirlar) {
-        const k = r.kartela_kodu ? (await c.query(`SELECT maliyet_eur FROM kartela_kalemi WHERE kod = $1 AND surum = $2`, [r.kartela_kodu, sur])).rows[0] : null;
-        // YG-1707: GMO tarifeli kalemin maliyeti yatın boyutlarından hesaplanır.
-        const kMaliyet = k && GMO_KALEMLERI.includes(r.kartela_kodu) ? await gmoMaliyet(c, id, Number(k.maliyet_eur)) : k ? Number(k.maliyet_eur) : null;
-        const h = kalemHesapla(Number(r.birim_fiyat_eur), Number(r.miktar), kat, bant, kMaliyet);
-        if (h.bantDisi) bantDisi++;
-        const bantAU = h.bant; // YG-233
-        if (r.kartela_kodu) kodlar.push(r.kartela_kodu);
-        hesap.push({ tutar_eur: h.tutar, opsiyon: (r.satir_turu ?? 'Ana Kapsam') !== 'Ana Kapsam' }); // YG-196: opsiyon, koşullu ve alternatif ana toplama girmez
-        await c.query(`INSERT INTO fiyat_teklifi_kalemi (teklif_ref, sira_no, satir_ref, kartela_kodu, kartela_surumu, kartela_disi, aciklama, isin_niteligi, bedel_turu, miktar, birim, firma_kalem_ref, birim_maliyet_eur, birim_satis_fiyati_eur, tutar_eur, bant_disi, tedarikci_kalem_ref, opsiyon, olculemez) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)`,
-          [t.kimlik, ++n, r.kimlik, r.kartela_kodu, r.kartela_kodu ? sur : null, r.kartela_disi, r.aciklama, r.isin_niteligi, r.bedel_turu, r.miktar, r.birim, r.firma_kalem, r.birim_fiyat_eur, h.birimSatis, h.tutar, h.bantDisi, r.tedarikci_kalem ?? null, (r.satir_turu ?? 'Ana Kapsam') !== 'Ana Kapsam', r.olculemez === true]); // YG-196: ana dışı satır opsiyon
-        if (bantAU) await c.query(`UPDATE fiyat_teklifi_kalemi SET bant_alt_eur = $2, bant_ust_eur = $3 WHERE teklif_ref = $1 AND sira_no = $4`, [t.kimlik, bantAU.alt, bantAU.ust, n]);
-      }
-      const top = toplamlar(hesap, null, 0, kdvO);
-      await c.query(`UPDATE fiyat_teklifi SET ara_toplam_eur = $2, kdv_tutari_eur = $3, genel_toplam_eur = $4, onay_limit_tutari_eur = $5 WHERE kimlik = $1`, [t.kimlik, top.ara, top.kdv, top.genel, top.matrah]);
-      await (await import('./resmi_onay.js')).resmiOnayKontrol(c, t.kimlik); // YG-1441
-      const genelT = await teklifKdvUygula(c, t.kimlik);
-      await c.query(`UPDATE firma_fiyat_teklifi SET durum = 'Seçildi' WHERE kimlik = $1`, [g.firmaTeklifi]);
-      // YG-420: aynı dosyada gönderilmiş diğer firma teklifleri Seçilmedi olur; firmalar sonucu portaldan bildirimle öğrenir.
-      { const fk = async (k: string) => (await c.query(`SELECT kullanici_ref FROM kurulus_kullanici WHERE kurulus_ref = $1`, [k])).rows.map((x) => x.kullanici_ref as string);
-        const sec = (await c.query(`SELECT teklif_no, kurulus_ref FROM firma_fiyat_teklifi WHERE kimlik = $1`, [g.firmaTeklifi])).rows[0];
-        if (sec) await bildir(c, { olay: `firma-teklif-sonuc:${g.firmaTeklifi}`, kullanicilar: await fk(sec.kurulus_ref), baslik: `${sec.teklif_no} · Teklif Sonucu: Seçildi` });
-        for (const x of (await c.query(`UPDATE firma_fiyat_teklifi SET durum = 'Seçilmedi' WHERE dosya_ref = (SELECT dosya_ref FROM firma_fiyat_teklifi WHERE kimlik = $1) AND kimlik <> $1 AND durum = 'Gönderildi' RETURNING kimlik, teklif_no, kurulus_ref`, [g.firmaTeklifi])).rows)
-          await bildir(c, { olay: `firma-teklif-sonuc:${x.kimlik}`, kullanicilar: await fk(x.kurulus_ref), baslik: `${x.teklif_no} · Teklif Sonucu: Seçilmedi` }); }
-      // DNT-141: teklif hazırlanınca "Fiyat Teklifi Hazırla" görevi kendiliğinden kapanır (cetvel görevi; ek teklifte ana teklif görevi). Önceden elle "Tamamlandı" deniyordu.
-      { const cv = (await c.query(`SELECT cetvel_ref, ana_teklif_ref FROM fiyat_teklifi WHERE kimlik = $1`, [t.kimlik])).rows[0];
-        for (const n of [cv?.cetvel_ref, cv?.ana_teklif_ref].filter(Boolean)) await kartlariKapat(c, { tur: 'Fiyat Teklifi Hazırla', nesne: String(n), durum: ['Bekliyor'] }); }
-      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Fiyat Teklifi Hazırlandı', nesneTuru: 'Teklif', nesneKimligi: t.kimlik, yeni: { no, toplam: top.ara }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
-      return { kimlik: t.kimlik, teklifNo: no, araToplam: top.ara, genelToplam: genelT, bantDisi, uyarilar: await kartelaUyarilari(c, kodlar) };
-    });
+    const h = await teklifHazirligi(b.db, d, g);
+    if ('engel' in h) { const { kod, ...ek } = h.engel; return y.code(kod).send(ek); }
+    return islem((c) => teklifOlustur(c, d, h.hazir, g, o.kullanici, { aktor: o.kullanici, oturum: o.oturum, adres: i.ip, iliski: i.id }));
   });
 
   const teklifGetir = async (id: string, k: string) => {
     if (!UUID.test(id)) return undefined;
-    const t = (await b.db.query(`SELECT f.*, d.dosya_no, d.oncelik, d.musteri_turu, d.yazisma_dili, d.vefat_isareti, d.statu AS dosya_statu, d.asama AS dosya_asama, d.yat_ref FROM fiyat_teklifi f JOIN dosya d ON d.kimlik = f.dosya_ref WHERE f.kimlik = $1`, [id])).rows[0];
+    const t = await teklifSatiri(b.db, id);
     return t && await dosyaErisimi(b.db, k, t.dosya_ref) ? t : undefined;
   };
 
@@ -764,35 +826,19 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const t = await teklifGetir((i.params as { id: string }).id, o.kullanici);
     if (!t) return yok(y);
     if (t.hazirlayan_ref !== o.kullanici) return y.code(403).send({ hata: 'Onaya teklifi hazırlayan gönderir.' });
-    if (t.teklif_turu !== 'Acil Tedbir Fiyat Teklifi') { const re = await raporEngeli(b.db, t.dosya_ref); if (re) return y.code(409).send({ hata: re }); }
-    if (t.statu !== 'Taslak') return y.code(409).send({ hata: 'Teklif taslak değildir.' });
-    { const ist = (await b.db.query(`SELECT yurt_disi_istisna FROM dosya WHERE kimlik = $1`, [t.dosya_ref])).rows[0]?.yurt_disi_istisna; // YG-028
-      if (ist === 'Bekliyor') return y.code(409).send({ hata: 'Türkiye dışındaki yat talebi CEO istisna onayı beklemektedir.' });
-      if (ist === 'Reddedildi') return y.code(409).send({ hata: 'Türkiye dışındaki yat talebi için CEO istisna onayı verilmemiştir.' });
-      // YG-1697 (A51-S6): yurt dışı dosyada Hukuk ve Uyumun uygunluk kontrolü "Uygun" olmadan teklif gönderilmez.
-      if ((await b.db.query(`SELECT 1 FROM dosya WHERE kimlik = $1 AND yurt_disi`, [t.dosya_ref])).rowCount && (await b.db.query(`SELECT sonuc FROM yurt_disi_uygunluk WHERE dosya_ref = $1`, [t.dosya_ref])).rows[0]?.sonuc !== 'Uygun') return y.code(409).send({ hata: 'Yurt dışı dosyada Hukuk ve Uyum Yurt Dışı Uygunluk Kontrolü sonucu bekleniyor.' }); }
-    { const sb = await sigortaBildirimEngeli(b.db, t.dosya_ref); if (sb) return y.code(409).send({ hata: sb }); } // YG-454
-    if ((await b.db.query(`SELECT 1 FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1 AND bant_disi LIMIT 1`, [t.kimlik])).rowCount && !t.bant_disi_onay_ref) return y.code(409).send({ hata: 'Bant dışı kalem için Ticari İşler Direktörünün gerekçeli onayı gereklidir.' });
-    if ((await b.db.query(`SELECT 1 FROM yat WHERE kimlik = $1 AND gecici_kayit`, [t.yat_ref])).rowCount) return y.code(409).send({ hata: 'Teklif için önce Geçici yat kaydını doğrulamanızı rica ederiz.' });
-    { const ak = await aritmetikKontrol(b.db, t.kimlik); if (ak) return y.code(409).send({ hata: ak }); } // YG-190
-    { const ce = await cetvelDegistiEngeli(b.db, t.kimlik); if (ce) return y.code(409).send({ hata: ce }); } // YG-156
-    if (t.teklif_muhatabi === 'Sigorta Şirketi') {
-      const sg = (await b.db.query(`SELECT sigorta_hasar_dosya_no, cerceve_sozlesme_yok FROM dosya_sigorta_kaydi WHERE dosya_ref = $1`, [t.dosya_ref])).rows[0];
-      if (!sg?.sigorta_hasar_dosya_no) return y.code(409).send({ hata: 'Gönderim için Sigorta hasar dosya numarası bekleniyor.', islem: 'Hasar Dosya No Gir', hedef: 'de-hn' }); // YG-101
-      if (sg.cerceve_sozlesme_yok && (!t.odeme_vadesi || !t.fatura_bilgisi)) return y.code(409).send({ hata: 'Çerçeve sözleşmesi olmayan dosyada ödeme vadesi ve fatura bilgisi zorunludur.' }); // YG-1552
-    }
-    const kum = (await dosyaTaahhudu(b.db, t.dosya_ref, t.kimlik)) + Number(t.onay_limit_tutari_eur);
-    const son = await yurtDisiMi(b.db, t.dosya_ref) && (await sonMakam(b.db, kum)) === 'Ticari İşler Direktörü' ? 'Genel Müdür Yardımcısı' : await sonMakam(b.db, kum); // YG-1461
-    return islem(async (c) => {
-      const zincir = await parasalZincir(c, ARA, son);
-      if (!(await c.query(`UPDATE fiyat_teklifi SET statu = 'İç Onayda', kilitli = true, guncelleme_zamani = now() WHERE kimlik = $1 AND statu = 'Taslak'`, [t.kimlik])).rowCount) throw Object.assign(new Error('Teklif bu arada başka bir işlemle değişti; sayfayı yenileyiniz.'), { statusCode: 409 }); // DNT-19: çift gönderim
-      await ekonomikIzle(c, t.dosya_ref, kum);
-      // DNT-117: hazırlayana iade edilmiş eski onay kartı kapanır; aynı teklif için iki onay kartı kalmaz.
-      await kartlariKapat(c, { tur: 'Fiyat Teklifi', nesne: t.kimlik, durum: ['İade Edildi'] }, 'Geri Çekildi');
-      await kartAc(c, { tur: 'Fiyat Teklifi', oncelik: t.oncelik, baslik: `${t.teklif_no} · Fiyat Teklifi Onayı`, ozet: `${tutar(Number(t.onay_limit_tutari_eur))} EUR (KDV hariç)`, hazirlayan: o.kullanici, zincir, tutar: kum, belgeSurumu: `${t.teklif_no} Rev.${t.surum_no}`, nesneTuru: 'Teklif', nesneKimligi: t.kimlik });
-      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Teklif Onaya Gönderildi', nesneTuru: 'Teklif', nesneKimligi: t.kimlik, yeni: { kumulatif: kum, sonMakam: son }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
-      return { sonMakam: son, kumulatif: kum };
-    });
+    const e = await teklifOnayaEngeli(b.db, t); if (e) return y.code(409).send(e); // F2a (CEO 25.12.2026): kontroller ortak işlevde
+    return islem((c) => teklifOnayaGonder(c, t, { aktor: o.kullanici, oturum: o.oturum, adres: i.ip, iliski: i.id }));
+  });
+  // F2a (CEO 25.12.2026): kendiliğinden oluşan taslak teklifte ödeme vadesi ve fatura bilgisi teklifi hazırlayanca tamamlanır (YG-1552); boş bırakılan alan korunur.
+  s.post('/teklif/:id/odeme-bilgisi', oturumlu, async (i, y) => {
+    const o = i.oturum!; const t = await teklifGetir((i.params as { id: string }).id, o.kullanici); const g = (i.body ?? {}) as { odemeVadesi?: string; faturaBilgisi?: string };
+    if (!t) return yok(y);
+    if (t.hazirlayan_ref !== o.kullanici) return y.code(403).send({ hata: 'Ödeme bilgisini teklifi hazırlayan girer.' });
+    if (!g.odemeVadesi?.trim() && !g.faturaBilgisi?.trim()) return y.code(400).send({ hata: 'Ödeme vadesini veya fatura bilgisini yazınız.' });
+    const r = await b.db.query(`UPDATE fiyat_teklifi SET odeme_vadesi = coalesce($2, odeme_vadesi), fatura_bilgisi = coalesce($3, fatura_bilgisi), guncelleme_zamani = now() WHERE kimlik = $1 AND statu = 'Taslak' AND NOT kilitli RETURNING odeme_vadesi, fatura_bilgisi`, [t.kimlik, g.odemeVadesi?.trim() || null, g.faturaBilgisi?.trim() || null]);
+    if (!r.rowCount) return y.code(409).send({ hata: 'Ödeme bilgisi taslak teklifte değiştirilir.' });
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Teklif Ödeme Bilgisi', nesneTuru: 'Teklif', nesneKimligi: t.kimlik, eski: { odemeVadesi: t.odeme_vadesi, faturaBilgisi: t.fatura_bilgisi }, yeni: r.rows[0], sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    return { odemeVadesi: r.rows[0].odeme_vadesi, faturaBilgisi: r.rows[0].fatura_bilgisi };
   });
 
   // YG-191: geçerlilik 15 gün, gönderimden başlar. Sigortalıda BLD-71 + BLD-37; bireyselde ONY-23 (YG-466), muvafakat kilidi (YG-103).

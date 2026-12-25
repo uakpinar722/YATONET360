@@ -1,0 +1,428 @@
+import type { FastifyInstance, FastifyReply } from 'fastify';
+import type { Pool, PoolClient } from 'pg';
+import { bildir } from './bildirim.js';
+import { belgeUret } from './belge_uret.js';
+import { izYaz } from './denetim.js';
+import { asamaKendiliginden, dosyaErisimi } from './dosya.js';
+import { rolId } from './ihbar.js';
+import { kartAc, kartlariKapat } from './is_motoru.js';
+import { A_SINIFI_BRANSLAR, asgariKabulSinifi, kaliteUzmaniAtamaGorevi } from './kalite.js';
+import { gereklilikSatiriEkleKesif, kalitePlaniEkleKesif } from './kalite_arayuz.js';
+import { tamOturumGerekli, type Baglam } from './kimlik.js';
+import { tutar } from './metin.js';
+import { firmaFiyatKalemiKayitEkle } from './onay_arayuz.js';
+import { R2 } from './para.js';
+import { raporSonZamani } from './rapor.js';
+import { firmaTeknikRaporuIncelendiKesif, firmaTeknikRaporuYazKesif, katalogGelistirmeKaydiEkleTeklif, teknikRaporEkleKesif } from './rapor_arayuz.js';
+import { altNumara, teklifSayaciBaslat } from './sure.js';
+import { BEDEL, GMO_KALEMLERI, NITELIK, firmaAralikIsaretle, gmoMaliyet, parametre, teklifHazirligi, teklifOlustur, teklifOnayaEngeli, teklifOnayaGonder, teklifSatiri, yururlukSurumu, type IzBaglami } from './teklif.js';
+import { firmaFiyatTeklifiEkleFirma, firmaFiyatTeklifiGuncelleToplamEur } from './teklif_arayuz.js';
+import { UUID, sayiGirdi } from './yat.js';
+import { ekonomikKilitEngeli } from './yat_degeri.js';
+
+/**
+ * F2a (CEO 25.12.2026): keşif paketi. Sahadaki model: LGM firmaya keşif iş emri verir; firma keşif sonunda Teknik Servis Raporunu ve Fiyat Teklifini BİRLİKTE gönderir.
+ * Teklif kalemleri LGM fiyat kartelasından seçilir; kartelada olmayan işlem "Diğer" ile firmaca yazılır ve fiyatlanır. LGM ayrı metraj basamağı yapmaz; metraj firmanın teklifinden gelir.
+ * Firma kartela kaleminin yalnız MALİYET bandını (maliyet × (1 − bant) … maliyet × (1 + bant)) görür; LGM satış fiyatı ve fiyat katsayısı hiçbir firma ucunda yer almaz.
+ * Paketi dosyanın Operasyon Müdürü ve Teknik Müdürü birlikte kontrol eder, gerekirse düzeltir (düzeltme kayda geçer), kabul ölçütlerini ve kalite kabul sınıfını yazar ve ikisi ayrı ayrı onaylar.
+ * Ortak onay tamamlanınca tek işlemde: cetvel Onaylı, LGM Teknik Raporu ve kalite planı onaylı, LGM fiyat teklifi (firma fiyatı × fiyat katsayısı × bölge katsayısı) kendiliğinden oluşur ve
+ * zorunlu bilgi tamamsa parasal onay zincirine gider; dosya Teklif aşamasına geçer. Ek Fiyat Teklifi, Acil Tedbir ve yurt dışı fiyat talebi eski cetvel yolunda kalır.
+ */
+type Db = Pool | PoolClient;
+const OM = 'Operasyon Müdürü', TM = 'Teknik Müdür';
+const KART = 'Keşif Paketi Kontrolü';
+const TAMAMLA = 'Teklifi Tamamla';
+const SATIR_TURU = ['Ana Kapsam', 'Opsiyon', 'Koşullu', 'Alternatif'];
+/** LGM içinde firma birim fiyatını görenler: paketi kontrol eden iki müdür ve teklif/maliyet yetkilileri (YG-296). */
+const FIYAT_GORUR = ['Muhasebe ve Finans Uzmanı', 'Ticari İşler Direktörü', 'Genel Müdür Yardımcısı', 'CEO', 'Teknik ve Operasyon Direktörü'];
+
+const hata = (kod: number, mesaj: string) => Object.assign(new Error(mesaj), { statusCode: kod });
+const sayi = (x: unknown) => Number(String(x ?? '').replace(',', '.'));
+const gun = (t: string | Date) => new Date(t).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' });
+
+/** Maliyet bandı (firmanın gördüğü tek fiyat bilgisi). GMO tarifeli kalemde yatın boyutlarından hesaplanır; hesaplanamazsa bant gösterilmez. */
+async function maliyetBandi(db: Db, dosya: string, kod: string, maliyet: number | string | null, bant: number): Promise<{ alt: number; ust: number } | null> {
+  if (maliyet === null || maliyet === undefined) return null;
+  let m = Number(maliyet);
+  if (GMO_KALEMLERI.includes(kod)) { try { m = await gmoMaliyet(db, dosya, m); } catch { return null; } }
+  return { alt: R2(m * (1 - bant)), ust: R2(m * (1 + bant)) };
+}
+
+/** YG-281: kalite kabul sınıfı alt sınırı; kalite planı kuralına ek olarak paketteki kartela kalemlerinin branşı da aranır (teklif henüz onaylanmamıştır). */
+export async function paketAsgariSinifi(db: Db, dosya: string, kodlar: string[]): Promise<{ sinif: 'A' | 'B' | null; neden: string | null }> {
+  if (kodlar.some((k) => A_SINIFI_BRANSLAR.includes(k.split('.')[0]!))) return { sinif: 'A', neden: 'taşıyıcı yapı, emniyet veya ana sistem işi' };
+  return asgariKabulSinifi(db as PoolClient, dosya, null);
+}
+
+/** Paketin kontrol kartı dosyanın Operasyon Müdürü ve Teknik Müdürüne (atanmamışsa role) açılır; açık kartı olan kişiye ikinci kart açılmaz. */
+async function kontrolKartlari(c: PoolClient, p: { kimlik: string; dosya_ref: string }, ozet: string, roller: string[] = [OM, TM]): Promise<void> {
+  const d = (await c.query(`SELECT dosya_no, oncelik FROM dosya WHERE kimlik = $1`, [p.dosya_ref])).rows[0];
+  const acilan = new Set<string>();
+  for (const rol of roller) {
+    const kisi = (await c.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = $2 AND bitis_zamani IS NULL ORDER BY olusturma_zamani DESC LIMIT 1`, [p.dosya_ref, rol])).rows[0]?.kullanici_ref as string | undefined;
+    const sahip = kisi ?? `rol:${rol}`; if (acilan.has(sahip)) continue; acilan.add(sahip);
+    const rid = await rolId(c, rol);
+    if ((await c.query(`SELECT 1 FROM is_karti WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor' AND (sahip_kullanici_ref = $3 OR (sahip_kullanici_ref IS NULL AND sahip_rol_ref = $4)) LIMIT 1`, [KART, p.kimlik, kisi ?? null, rid])).rowCount) continue;
+    await kartAc(c, { tur: KART, kategori: 'islem', baslik: `${d.dosya_no} · Keşif Paketi · LGM Kontrolü ve Ortak Onay`, ozet, oncelik: d.oncelik, ...(kisi ? { sahipKullanici: kisi } : { sahipRol: rid }), nesneTuru: 'Keşif Paketi', nesneKimligi: p.kimlik });
+  }
+}
+
+/** Paket satırları (firma fiyatıyla). Satış fiyatı ve katsayı hiç okunmaz. */
+async function paketSatirlari(db: Db, p: { cetvel_ref: string; firma_teklifi_ref: string }) {
+  return (await db.query(`SELECT s.kimlik, s.satir_kodu, s.kartela_kodu, s.kartela_disi, s.aciklama, s.miktar, s.birim, s.isin_niteligi, s.bedel_turu, s.satir_turu, s.teknik_pay, s.olculemez, s.kabul_olcutu, f.birim_fiyat_eur, f.aralik_disi
+      FROM kapsam_satiri s LEFT JOIN firma_fiyat_kalemi f ON f.satir_ref = s.kimlik AND f.teklif_ref = $2 WHERE s.cetvel_ref = $1 ORDER BY s.satir_kodu`, [p.cetvel_ref, p.firma_teklifi_ref])).rows;
+}
+
+/** Ortak onayın iki makamı; kişi adı yazılmaz, rol yazılır (OrtakKarar.tsx şeridiyle aynı yapı). */
+function ortakDurum(p: any) {
+  const makam = (ad: string, zaman: Date | null) => ({ makam: ad, durum: zaman ? 'Onayladı' : p.durum === 'İade Edildi' ? 'İade Etti' : 'Bekliyor', zaman, gerekce: null, onerilen: null, vekaleten: false, sira: !zaman && p.durum === 'Kontrolde' });
+  const m = [makam(OM, p.om_onay_zamani), makam(TM, p.tm_onay_zamani)];
+  if (p.durum === 'İade Edildi') for (const x of m) if (x.durum === 'İade Etti' && p.iade_rol && x.makam !== p.iade_rol) x.durum = 'Bekliyor';
+  return { konu: 'Keşif Paketi', tur: p.surum, sirali: false, makamlar: m, ust: null, anlasmazlik: false, sonuc: p.durum === 'Onaylandı' ? 'Anlaşıldı' : p.durum === 'İade Edildi' ? 'İade Edildi' : 'Bekliyor', sira: m.filter((x) => x.sira).map((x) => x.makam) };
+}
+
+/** İki onay tamamlanınca tek işlemde kesinleşir: cetvel, LGM Teknik Raporu, kalite planı, LGM teklifi (ve onaya gönderim), aşama, kartlar ve bildirimler. */
+async function kesinlestir(c: PoolClient, p: any, iz: IzBaglami): Promise<{ teklif: { kimlik: string; teklifNo: string; durum: string } | null; teklifNotu: string | null }> {
+  const d = (await c.query(`SELECT * FROM dosya WHERE kimlik = $1`, [p.dosya_ref])).rows[0];
+  const e = (await c.query(`SELECT e.is_emri_no, e.kapsam, e.uygulama_yeri FROM is_emri e WHERE e.kimlik = $1`, [p.is_emri_ref])).rows[0];
+  const fr = (await c.query(`SELECT * FROM firma_teknik_raporu WHERE kimlik = $1`, [p.firma_raporu_ref])).rows[0];
+  const satirlar = await paketSatirlari(c, p);
+  // 1) Cetvel onaylı (önceki onaylı sürüm Yerine Geçti); firma raporu LGM incelemesinden geçti.
+  await c.query(`UPDATE kapsam_cetveli SET durum = 'Yerine Geçti' WHERE dosya_ref = $1 AND durum = 'Onaylı'`, [p.dosya_ref]);
+  await c.query(`UPDATE kapsam_cetveli SET durum = 'Onaylı', onaylayan_ref = $2, onay_zamani = now() WHERE kimlik = $1`, [p.cetvel_ref, iz.aktor]);
+  await firmaTeknikRaporuIncelendiKesif(c, [fr.kimlik, iz.aktor]);
+  // 2) LGM Teknik Raporu firma raporu alanlarından ve LGM'nin kabul ölçütlerinden onaylı oluşur (dışa giden rapor; firma adı ve fiyat yazılmaz).
+  const yat = (await c.query(`SELECT y.yat_adi, coalesce(m.marka || ' ' || m.model, nullif(concat_ws(' ', y.marka_diger, y.model_diger), '')) mm FROM yat y LEFT JOIN yat_marka_model m ON m.kimlik = y.marka_model_ref WHERE y.kimlik = $1`, [d.yat_ref])).rows[0];
+  const ilk = (await c.query(`SELECT kimlik FROM teknik_rapor WHERE dosya_ref = $1 AND rapor_turu = 'İlk Rapor' AND durum = 'Onaylı' ORDER BY olusturma_zamani LIMIT 1`, [p.dosya_ref])).rows[0]?.kimlik ?? null;
+  const rno = await altNumara(c, d.dosya_no, 'TR');
+  const tr = (await teknikRaporEkleKesif(c, [rno, ilk ? 'Ek Teknik Rapor' : 'İlk Rapor', ilk, p.dosya_ref, fr.kimlik,
+    `Keşif iş emri ${e.is_emri_no} kapsamında yerinde inceleme: ${e.kapsam}`,
+    yat ? `Yat: ${yat.yat_adi}${yat.mm ? ` (${yat.mm})` : ''}` : 'Yat',
+    `İnceleme Tarihi: ${gun(fr.inceleme_tarihi)}. Uygulama Yeri: ${e.uygulama_yeri}.`,
+    `Yerinde inceleme (Çözüm Ortağı keşfi). Kalemlerin kabul ölçütleri ve ${p.kabul_sinifi} kalite kabul sınıfı Operasyon Müdürü ile Teknik Müdürün ortak kontrolünde yazılmıştır.`,
+    fr.bulgular, 'Ortak kontrolde açık soru kaydedilmemiştir.', `${fr.firma_degerlendirmesi}${fr.tahmini_sure_gun ? `\nTahmini Süre: ${fr.tahmini_sure_gun} iş günü.` : ''}`,
+    satirlar.map((s) => `${s.satir_kodu} · ${s.aciklama}: ${String(Number(s.miktar)).replace('.', ',')} ${s.birim} · Kabul Ölçütü: ${s.kabul_olcutu}`).join('\n'),
+    'Rapor, Çözüm Ortağının yerinde keşif bulgularına ve LGM Operasyon Müdürü ile Teknik Müdürünün ortak kontrolüne dayanır.', 'Türkçe', p.tm_onay_ref ?? iz.aktor])).rows[0];
+  await belgeUret(c, { tur: 'Teknik Rapor', nesne: tr.kimlik, dosya: p.dosya_ref });
+  // 3) Kalite planı kabul sınıfı ve kalem ölçütlerinden onaylı oluşur (YG-288, YG-648; gereklilik her satırın kabul ölçütüne bağlıdır).
+  const kp = (await kalitePlaniEkleKesif(c, [p.dosya_ref, p.kabul_sinifi, `Keşif paketi Rev.${p.surum} kalemleri; her kalemin kabul ölçütü gereklilik olarak doğrulanır.`, iz.aktor,
+    'Çözüm Ortağı keşif raporu ve LGM kabul ölçütleri', 'Hazırlayan ve Onay: Operasyon Müdürü ile Teknik Müdür (ortak onay) · Uygulama: Çözüm Ortağı · Saha kontrolü: Saha Koordinatörü · Kanıt ve kayıt: Teknik Uzman',
+    `${p.kabul_sinifi} sınıfı kontrol düzeni`])).rows[0];
+  for (const [n, s] of satirlar.entries()) await gereklilikSatiriEkleKesif(c, [kp.kimlik, `KM${String(n + 1).padStart(2, '0')}`, `${s.satir_kodu} · ${s.aciklama}`, s.kabul_olcutu]);
+  await kaliteUzmaniAtamaGorevi(c, { dosya_ref: p.dosya_ref, dosya_no: d.dosya_no, oncelik: d.oncelik, kabul_sinifi: p.kabul_sinifi });
+  // 4) LGM fiyat teklifi: hazırlayan dosyanın Muhasebe ve Finans Uzmanı (ticari sorumlu); zorunlu bilgi eksikse "Teklifi Tamamla" görevi açılır. Hata onayı geri almaz.
+  let teklif: { kimlik: string; teklifNo: string; durum: string } | null = null; let teklifNotu: string | null = null;
+  const ts = d.ticari_sorumlu_ref as string | null;
+  const tamamla = async (ozet: string, nesneTuru: string, nesne: string) => kartAc(c, { tur: TAMAMLA, kategori: 'islem', baslik: `${d.dosya_no} · Fiyat Teklifini Tamamla`, ozet, oncelik: d.oncelik, ...(ts ? { sahipKullanici: ts } : { sahipRol: await rolId(c, 'Muhasebe ve Finans Uzmanı') }), nesneTuru, nesneKimligi: nesne });
+  if (!ts) { teklifNotu = 'Dosyaya Muhasebe ve Finans Uzmanı atanmadığından teklif kendiliğinden hazırlanamadı.'; await tamamla(`Keşif paketi onaylandı. ${teklifNotu} Fiyat Teklifleri bölümünden teklifi hazırlayınız.`, 'Keşif Paketi', p.kimlik); }
+  else {
+    let gorev: [string, string, string] | null = null; // [özet, nesne türü, nesne]
+    await c.query('SAVEPOINT f2a_teklif');
+    try {
+      const h = await teklifHazirligi(c, d, { firmaTeklifi: p.firma_teklifi_ref });
+      if ('engel' in h) { teklifNotu = h.engel.hata; gorev = [`Keşif paketi onaylandı; teklif hazırlanamadı: ${h.engel.hata}`, 'Keşif Paketi', p.kimlik]; }
+      else {
+        const t = await teklifOlustur(c, d, h.hazir, { firmaTeklifi: p.firma_teklifi_ref }, ts, iz);
+        const satir = (await teklifSatiri(c, t.kimlik))!;
+        const engel = await teklifOnayaEngeli(c, satir);
+        if (engel) { teklifNotu = engel.hata; gorev = [`${t.teklifNo} taslak hazırlandı; onaya gönderilemedi: ${engel.hata}`, 'Teklif', t.kimlik]; teklif = { kimlik: t.kimlik, teklifNo: t.teklifNo, durum: 'Taslak' }; }
+        else { await teklifOnayaGonder(c, satir, iz); teklif = { kimlik: t.kimlik, teklifNo: t.teklifNo, durum: 'İç Onayda' }; }
+      }
+      await c.query('RELEASE SAVEPOINT f2a_teklif');
+    } catch (x) {
+      await c.query('ROLLBACK TO SAVEPOINT f2a_teklif'); teklif = null;
+      teklifNotu = (x as Error).message; gorev = [`Keşif paketi onaylandı; teklif kendiliğinden hazırlanamadı: ${teklifNotu}`, 'Keşif Paketi', p.kimlik];
+    }
+    if (gorev) await tamamla(...gorev);
+  }
+  // 5) Paket kapanır (onaylı paket keşfin tamamlandığını gösterir; saha.ts Teklif kapısı).
+  await c.query(`UPDATE kesif_paketi SET durum = 'Onaylandı', onay_zamani = now(), teknik_rapor_ref = $2, kalite_plani_ref = $3, fiyat_teklifi_ref = $4 WHERE kimlik = $1`, [p.kimlik, tr.kimlik, kp.kimlik, teklif?.kimlik ?? null]);
+  // 6) Dosya Teklif aşamasına kendiliğinden geçer; kapı engeli varsa aşama değişmez ve eksik Dosya Sorumlusuna görev olur (YG-158, aşama ucuyla aynı görev).
+  await c.query('SAVEPOINT f2a_asama');
+  let asamaEngeli: string | null = null;
+  try { asamaEngeli = await asamaKendiliginden(c, p.dosya_ref, 'Teklif', 'Keşif paketi Operasyon Müdürü ve Teknik Müdürün ortak onayıyla kabul edildi', iz.aktor); await c.query('RELEASE SAVEPOINT f2a_asama'); }
+  catch (x) { await c.query('ROLLBACK TO SAVEPOINT f2a_asama'); asamaEngeli = (x as Error).message; }
+  if (asamaEngeli && d.dosya_sorumlusu_ref && !(await c.query(`SELECT 1 FROM is_karti WHERE tur = 'Aşama Kapısı Eksiği' AND nesne_kimligi = $1 AND ozet = $2 AND durum NOT IN ('Tamamlandı', 'İptal')`, [p.dosya_ref, asamaEngeli])).rowCount)
+    await kartAc(c, { tur: 'Aşama Kapısı Eksiği', kategori: 'gorev', baslik: `${d.dosya_no} · Teklif Aşamasına Geçiş İçin Eksik`, ozet: asamaEngeli, oncelik: d.oncelik === 'Kritik' ? 'Kritik' : 'Normal', sahipKullanici: d.dosya_sorumlusu_ref, nesneTuru: 'Dosya', nesneKimligi: p.dosya_ref });
+  // 7) Kartlar kapanır, ilgililere bildirim gider.
+  await kartlariKapat(c, { tur: KART, nesne: p.kimlik, durum: ['Bekliyor'] });
+  const firma = (await c.query(`SELECT kullanici_ref FROM kurulus_kullanici WHERE kurulus_ref = $1`, [p.kurulus_ref])).rows.map((r) => r.kullanici_ref as string);
+  await bildir(c, { olay: `kesif-paketi-onay:${p.kimlik}`, kullanicilar: firma, baslik: `${e.is_emri_no} · Keşif Raporu ve Fiyat Teklifiniz Kabul Edildi` });
+  await bildir(c, { olay: `kesif-paketi-onay-lgm:${p.kimlik}`, kullanicilar: [d.dosya_sorumlusu_ref, ts].filter(Boolean), baslik: `${d.dosya_no} · Keşif Paketi Ortak Onayla Kabul Edildi`, ozet: teklif ? `${teklif.teklifNo} ${teklif.durum === 'İç Onayda' ? 'onay zincirine gönderildi' : 'taslak olarak hazırlandı'}.` : teklifNotu ?? undefined });
+  await izYaz(c, { aktor: iz.aktor, oturum: iz.oturum, eylem: 'Keşif Paketi Ortak Onayla Kabul Edildi', nesneTuru: 'Keşif Paketi', nesneKimligi: p.kimlik, yeni: { surum: p.surum, kabulSinifi: p.kabul_sinifi, teknikRapor: rno, kalitePlani: kp.surum, teklif: teklif?.teklifNo ?? null, teklifNotu }, sonuc: 'Başarılı', adres: iz.adres, iliski: iz.iliski });
+  return { teklif, teklifNotu };
+}
+
+export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
+  const oturumlu = { preHandler: tamOturumGerekli(b) };
+  const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
+  const islem = async <T>(f: (c: PoolClient) => Promise<T>) => { const c = await b.db.connect(); try { await c.query('BEGIN'); const r = await f(c); await c.query('COMMIT'); return r; } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); } };
+  const firmam = async (k: string) => (await b.db.query(`SELECT kurulus_ref FROM kurulus_kullanici WHERE kullanici_ref = $1 LIMIT 1`, [k])).rows[0]?.kurulus_ref as string | undefined;
+  const firmaIsi = async (id: string, k: string) => { const f = await firmam(k); if (!f || !UUID.test(id)) return undefined; return (await b.db.query(`SELECT e.*, d.dosya_no, d.oncelik FROM is_emri e JOIN dosya d ON d.kimlik = e.dosya_ref WHERE e.kimlik = $1 AND e.kurulus_ref = $2`, [id, f])).rows[0]; };
+  const sonPaket = async (db: Db, kosul: 'is_emri_ref' | 'dosya_ref', id: string, kilit = false) => (await db.query(`SELECT * FROM kesif_paketi WHERE ${kosul} = $1 ORDER BY ${kosul === 'dosya_ref' ? 'olusturma_zamani DESC, ' : ''}surum DESC LIMIT 1${kilit ? ' FOR UPDATE' : ''}`, [id])).rows[0];
+  const birimler = async () => (await b.db.query(`SELECT deger FROM deger_listesi WHERE liste_kodu = 'LST_OLCU_BIRIMI' ORDER BY sira, deger`)).rows.map((r) => r.deger as string);
+  const ekipRolleri = async (dosya: string, k: string) => (await b.db.query(`SELECT DISTINCT rol FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND rol = ANY($3) AND bitis_zamani IS NULL`, [dosya, k, [OM, TM]])).rows.map((r) => r.rol as string);
+
+  // ── Firma tarafı ──
+  // Firma portalı kartela araması: maliyet bandıyla döner; LGM satış fiyatı ve katsayı içermez. Yalnız firmanın keşif iş emri bağlamında açılır (GMO bandı yatın boyutuna bağlıdır).
+  s.get('/firma-portal/is-emri/:id/kartela', oturumlu, async (i, y) => {
+    const e = await firmaIsi((i.params as { id: string }).id, i.oturum!.kullanici);
+    if (!e || e.is_emri_turu !== 'KN') return yok(y);
+    const { q: q0, ana, alt } = i.query as { q?: string; ana?: string; alt?: string }; const q = String(q0 ?? '').trim();
+    if (q.length < 2 && !alt?.trim()) return [];
+    const sur = await yururlukSurumu(b.db); const bant = await parametre(b.db, 'bant_orani');
+    const terimler = q.length >= 2 ? [q, ...(await b.db.query(`SELECT karsilik t FROM islem_es_anlami WHERE tr_norm(terim) = tr_norm($1) UNION SELECT terim FROM islem_es_anlami WHERE tr_norm(karsilik) = tr_norm($1)`, [q])).rows.map((r) => r.t as string)] : [];
+    const l = (await b.db.query(`SELECT k.kod, k.ana_brans, k.alt_brans, k.tali_brans, k.islem, k.birim, k.maliyet_eur FROM kartela_kalemi k
+        WHERE k.surum = $1 AND ($2 = '' OR k.kod ILIKE $2 || '%' OR EXISTS (SELECT 1 FROM unnest($3::text[]) t WHERE tr_norm(k.islem) LIKE '%' || tr_norm(t) || '%'))
+          AND ($4::text IS NULL OR k.ana_brans = $4) AND ($5::text IS NULL OR k.alt_brans = $5) ORDER BY k.kod LIMIT $6`, [sur, q.length >= 2 ? q : '', terimler, ana?.trim() || null, alt?.trim() || null, Math.max(10, await parametre(b.db, 'arama_oneri_azami'))])).rows;
+    return Promise.all(l.map(async ({ maliyet_eur, ...k }) => { const bd = await maliyetBandi(b.db, e.dosya_ref, k.kod, maliyet_eur, bant); return { ...k, bandAlt: bd?.alt ?? null, bandUst: bd?.ust ?? null }; }));
+  });
+  s.get('/firma-portal/kartela-branslar', oturumlu, async (i, y) => {
+    if (!(await firmam(i.oturum!.kullanici))) return yok(y);
+    return (await b.db.query(`SELECT DISTINCT ana_brans, alt_brans FROM kartela_kalemi WHERE surum = $1 ORDER BY 1, 2`, [await yururlukSurumu(b.db)])).rows;
+  });
+
+  s.get('/firma-portal/is-emri/:id/kesif-paketi', oturumlu, async (i, y) => {
+    const e = await firmaIsi((i.params as { id: string }).id, i.oturum!.kullanici);
+    if (!e) return yok(y);
+    if (e.is_emri_turu !== 'KN') return y.code(409).send({ hata: 'Keşif raporu ve fiyat teklifi keşif iş emrinde hazırlanır.' });
+    const p = await sonPaket(b.db, 'is_emri_ref', e.kimlik);
+    // Paketten önce eski düzenle gönderilmiş rapor varsa eski ekran sürer (yeni paket açılmaz).
+    if (!p && (await b.db.query(`SELECT 1 FROM firma_teknik_raporu WHERE is_emri_ref = $1`, [e.kimlik])).rowCount) return { durum: 'Eski Akış' };
+    const kl = (await b.db.query(`SELECT y.klas_durumu, y.kullanim_amaci FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref WHERE d.kimlik = $1`, [e.dosya_ref])).rows[0];
+    const ortak = { sonZaman: await raporSonZamani(b.db, e.oncelik, new Date(e.firma_kabul_zamani ?? e.olusturma_zamani ?? Date.now())), birimler: await birimler(), resmiSor: kl?.klas_durumu === 'Evet' || kl?.kullanim_amaci === 'Charter', kabulBekliyor: ['Kabul Bekliyor', 'Çekinceli'].includes(e.statu) };
+    if (!p) return { durum: 'Hazırlanacak', ...ortak };
+    const r = (await b.db.query(`SELECT f.rapor_no, f.inceleme_tarihi::text tarih, f.bulgular, f.onerilen_islemler, f.tahmini_sure_gun sure, f.firma_degerlendirmesi, f.resmi_onay_gerekir, f.fotograflar FROM firma_teknik_raporu f WHERE f.kimlik = $1`, [p.firma_raporu_ref])).rows[0];
+    const bant = await parametre(b.db, 'bant_orani'); const sur = await yururlukSurumu(b.db);
+    const kalemler = await Promise.all((await paketSatirlari(b.db, p)).map(async (x) => {
+      const m = x.kartela_kodu ? (await b.db.query(`SELECT maliyet_eur FROM kartela_kalemi WHERE kod = $1 AND surum = $2`, [x.kartela_kodu, sur])).rows[0]?.maliyet_eur ?? null : null;
+      const bd = x.kartela_kodu ? await maliyetBandi(b.db, e.dosya_ref, x.kartela_kodu, m, bant) : null;
+      return { kartela: x.kartela_kodu, aciklama: x.aciklama, miktar: Number(x.miktar), birim: x.birim, fiyat: x.birim_fiyat_eur === null ? null : Number(x.birim_fiyat_eur), tutar: x.birim_fiyat_eur === null ? null : R2(Number(x.birim_fiyat_eur) * Number(x.miktar)), bandAlt: bd?.alt ?? null, bandUst: bd?.ust ?? null };
+    }));
+    return { durum: p.durum, surum: p.surum, iadeGerekcesi: p.durum === 'İade Edildi' ? p.iade_gerekcesi : null, rapor: { ...r, fotograflar: r.fotograflar ?? [] }, kalemler, toplam: R2(kalemler.reduce((a, k) => a + (k.tutar ?? 0), 0)), ...ortak };
+  });
+
+  // Firma raporu ve teklifi tek işlemde: firma teknik raporu, kapsam cetveli (Onayda), kapsam satırları, firma fiyat teklifi ve kalemleri; aralık işareti; LGM kontrol kartları.
+  s.post('/firma-portal/is-emri/:id/kesif-paketi', oturumlu, async (i, y) => {
+    const o = i.oturum!; const e = await firmaIsi((i.params as { id: string }).id, o.kullanici);
+    const g = (i.body ?? {}) as { tarih?: string; bulgular?: string; oneriler?: string; sure?: number | string; degerlendirme?: string; resmiOnay?: boolean; fotograflar?: string[]; kalemler?: { kartela?: string | null; aciklama?: string; birim?: string; miktar?: number | string; fiyat?: number | string }[] };
+    if (!e) return yok(y);
+    if (e.is_emri_turu !== 'KN') return y.code(409).send({ hata: 'Keşif raporu ve fiyat teklifi keşif iş emrinde hazırlanır.' });
+    if (['Kabul Bekliyor', 'Çekinceli', 'İptal', 'Kapalı', 'Yerine Geçti', 'Taslak', 'İç Onayda'].includes(e.statu)) return y.code(409).send({ hata: 'Raporu ve teklifi keşif iş emrini kabul ettikten sonra gönderebilirsiniz.' });
+    { const kilit = await ekonomikKilitEngeli(b.db, e.dosya_ref); if (kilit) return y.code(409).send({ hata: kilit }); }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(g.tarih ?? '') || !g.bulgular?.trim() || !g.degerlendirme?.trim()) return y.code(400).send({ hata: 'İnceleme tarihi, bulgular ve firma değerlendirmesini yazmanızı rica ederiz.' });
+    const sure = sayi(g.sure); if (!Number.isInteger(sure) || sure < 1) return y.code(400).send({ hata: 'Tahmini süreyi iş günü olarak tam sayı yazınız.' });
+    const kl = (await b.db.query(`SELECT y.klas_durumu, y.kullanim_amaci FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref WHERE d.kimlik = $1`, [e.dosya_ref])).rows[0];
+    if ((kl?.klas_durumu === 'Evet' || kl?.kullanim_amaci === 'Charter') && typeof g.resmiOnay !== 'boolean') return y.code(400).send({ hata: 'İşlemler için resmî / klas onayı gerekip gerekmediğini belirtmenizi rica ederiz.' }); // YG-1441
+    const fotograflar = [...new Set((g.fotograflar ?? []).filter((x) => UUID.test(x)))];
+    if (fotograflar.length && Number((await b.db.query(`SELECT count(*) n FROM belge WHERE kimlik = ANY($1::uuid[]) AND bag_turu = 'İş Emri' AND bag_kimligi = $2`, [fotograflar, e.kimlik])).rows[0].n) !== fotograflar.length) return y.code(400).send({ hata: 'Fotoğraflar bu iş emrine yüklenmiş olmalıdır.' });
+    const ham = g.kalemler ?? [];
+    if (!ham.length) return y.code(400).send({ hata: 'En az bir teklif kalemi ekleyiniz.' });
+    if (ham.length > 200) return y.code(400).send({ hata: 'Bir pakette en çok 200 kalem gönderilir.' });
+    const sur = await yururlukSurumu(b.db); const lst = await birimler();
+    const kalemler: { kartela: string | null; aciklama: string; birim: string; miktar: number; fiyat: number }[] = [];
+    for (const [n, x] of ham.entries()) {
+      const miktar = sayi(x.miktar), fiyat = sayi(x.fiyat);
+      if (!(sayiGirdi(String(x.miktar ?? '').replace(',', '.')) && miktar > 0)) return y.code(400).send({ hata: `${n + 1}. kalemde miktarı yazınız.` });
+      if (!(sayiGirdi(String(x.fiyat ?? '').replace(',', '.')) && fiyat > 0)) return y.code(400).send({ hata: `${n + 1}. kalemde birim fiyatı (EUR) yazınız.` });
+      if (x.kartela) {
+        const k = (await b.db.query(`SELECT kod, islem, birim FROM kartela_kalemi WHERE kod = $1 AND surum = $2`, [x.kartela, sur])).rows[0];
+        if (!k) return y.code(400).send({ hata: `${n + 1}. kalemin kartela kodu yürürlükteki kartelada bulunamadı: ${x.kartela}` });
+        kalemler.push({ kartela: k.kod, aciklama: k.islem, birim: k.birim, miktar: R2(miktar * 1000) / 1000, fiyat: R2(fiyat) }); continue; // açıklama ve birim kartela kaleminden gelir
+      }
+      const aciklama = String(x.aciklama ?? '').trim(); const birim = lst.find((v) => v.toLocaleLowerCase('tr') === String(x.birim ?? '').trim().toLocaleLowerCase('tr'));
+      if (aciklama.length < 3) return y.code(400).send({ hata: `${n + 1}. kalemde (Diğer) yapılacak işin açıklamasını yazınız.` });
+      if (!birim) return y.code(400).send({ hata: `${n + 1}. kalemde (Diğer) birimi listeden seçiniz.` }); // YG-1257
+      if (/genel\s*gider|risk\s*pay/i.test(aciklama)) return y.code(400).send({ hata: 'Genel gider ve risk payı ayrı kalem olarak yazılmaz; birim fiyatlara dahildir.' }); // YG-182
+      kalemler.push({ kartela: null, aciklama, birim, miktar: R2(miktar * 1000) / 1000, fiyat: R2(fiyat) });
+    }
+    return islem(async (c) => {
+      const d = (await c.query(`SELECT dosya_no, oncelik FROM dosya WHERE kimlik = $1 FOR NO KEY UPDATE`, [e.dosya_ref])).rows[0];
+      const onceki = await sonPaket(c, 'is_emri_ref', e.kimlik, true);
+      if (onceki?.durum === 'Kontrolde') throw hata(409, 'Raporunuz ve teklifiniz LGM kontrolündedir; sonuç size bildirilir.');
+      if (onceki?.durum === 'Onaylandı') throw hata(409, 'Raporunuz ve teklifiniz kabul edilmiştir.');
+      const eskiRapor = (await c.query(`SELECT kimlik, inceleme_tarihi::text tarih, bulgular, onerilen_islemler, tahmini_sure_gun, firma_degerlendirmesi FROM firma_teknik_raporu WHERE is_emri_ref = $1`, [e.kimlik])).rows[0];
+      if (eskiRapor && !onceki) throw hata(409, 'Bu iş emrinin raporu önceki düzenle kayıtlıdır.');
+      // Önerilen işlemler serbest metni isteğe bağlıdır; esas teklif kalemleridir (yazılmadıysa kalem listesi yazılır).
+      const oneriler = g.oneriler?.trim() || kalemler.map((k) => `${k.aciklama}: ${String(k.miktar).replace('.', ',')} ${k.birim}`).join('\n');
+      const fr = (await firmaTeknikRaporuYazKesif(c, [await altNumara(c, d.dosya_no, 'FR'), e.dosya_ref, e.kimlik, e.kurulus_ref, g.tarih, g.bulgular!.trim(), oneriler, sure, g.degerlendirme!.trim(), o.kullanici, typeof g.resmiOnay === 'boolean' ? g.resmiOnay : null, fotograflar])).rows[0];
+      if (!fr.yeni && eskiRapor) await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Firma Raporu Yeniden Gönderildi', nesneTuru: 'Firma Teknik Raporu', nesneKimligi: fr.kimlik, eski: eskiRapor, yeni: { tarih: g.tarih, bulgular: g.bulgular!.trim(), oneriler, sure, degerlendirme: g.degerlendirme!.trim() }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id, kanal: 'Firma Portalı' });
+      if (onceki) { // iade edilen sürüm yerine geçer
+        await c.query(`UPDATE kesif_paketi SET durum = 'Yerine Geçti' WHERE kimlik = $1`, [onceki.kimlik]);
+        await c.query(`UPDATE kapsam_cetveli SET durum = 'Yerine Geçti' WHERE kimlik = $1 AND durum = 'Onayda'`, [onceki.cetvel_ref]);
+        await c.query(`UPDATE firma_fiyat_teklifi SET durum = 'Seçilmedi' WHERE kimlik = $1 AND durum = 'Gönderildi'`, [onceki.firma_teklifi_ref]);
+      }
+      const surum = (await c.query(`SELECT coalesce(max(surum), 0) + 1 n FROM kapsam_cetveli WHERE dosya_ref = $1`, [e.dosya_ref])).rows[0].n;
+      const ik = (await c.query(`SELECT hariclar, varsayimlar FROM ilk_kapsam WHERE dosya_ref = $1 AND durum = 'Onaylı' ORDER BY surum DESC LIMIT 1`, [e.dosya_ref])).rows[0]; // YG-139
+      const cv = (await c.query(`INSERT INTO kapsam_cetveli (dosya_ref, surum, durum, hazirlayan_ref, dahil_haric, varsayimlar) VALUES ($1,$2,'Onayda',$3,$4,$5) RETURNING kimlik`, [e.dosya_ref, surum, o.kullanici, ik?.hariclar ?? null, ik?.varsayimlar ?? null])).rows[0];
+      const satirKimlik: string[] = [];
+      for (const [n, k] of kalemler.entries()) {
+        // İşin niteliği ve bedel türü varsayılandır; Operasyon Müdürü veya Teknik Müdür kontrolde düzeltir. Kabul ölçütünü LGM yazar.
+        const sr = (await c.query(`INSERT INTO kapsam_satiri (cetvel_ref, satir_kodu, kartela_kodu, kartela_disi, aciklama, isin_niteligi, bedel_turu, miktar, birim, satir_turu) VALUES ($1,$2,$3,$4,$5,'Onarım','İşçilik',$6,$7,'Ana Kapsam') RETURNING kimlik`,
+          [cv.kimlik, `S${String(n + 1).padStart(3, '0')}`, k.kartela, !k.kartela, k.aciklama, k.miktar, k.birim])).rows[0];
+        satirKimlik.push(sr.kimlik);
+        if (!k.kartela) await katalogGelistirmeKaydiEkleTeklif(c, [e.dosya_ref, sr.kimlik, k.aciklama, k.birim]); // YG-662: kartela dışı kalem katalog geliştirme kuyruğuna
+      }
+      const fno = await altNumara(c, d.dosya_no, 'FFT');
+      const ft = (await firmaFiyatTeklifiEkleFirma(c, [fno, e.dosya_ref, e.kurulus_ref, cv.kimlik, await parametre(c, 'firma_teklif_gecerlilik_gun'), o.kullanici])).rows[0]; // YG-1540
+      for (const [n, k] of kalemler.entries()) await firmaFiyatKalemiKayitEkle(c, { teklif_ref: ft.kimlik, satir_ref: satirKimlik[n], birim_fiyat_eur: k.fiyat }, []);
+      await firmaFiyatTeklifiGuncelleToplamEur(c, [ft.kimlik]);
+      const disi = await firmaAralikIsaretle(c, ft.kimlik); // YG-234: aralık dışı işareti LGM ekranında
+      const p = (await c.query(`INSERT INTO kesif_paketi (dosya_ref, is_emri_ref, kurulus_ref, surum, firma_raporu_ref, cetvel_ref, firma_teklifi_ref, giren_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING kimlik, dosya_ref, surum`,
+        [e.dosya_ref, e.kimlik, e.kurulus_ref, (onceki?.surum ?? 0) + 1, fr.kimlik, cv.kimlik, ft.kimlik, o.kullanici])).rows[0];
+      await teklifSayaciBaslat(c, e.dosya_ref); // YG-199
+      const toplam = R2(kalemler.reduce((a, k) => a + R2(k.fiyat * k.miktar), 0));
+      await kontrolKartlari(c, p, `Rev.${p.surum} · ${kalemler.length} kalem · Firma toplamı ${tutar(toplam)} EUR${disi ? ` · ${disi} kalem beklenen aralık dışında` : ''}${kalemler.some((k) => !k.kartela) ? ' · Kartela dışı kalem var' : ''}. Kabul ölçütlerini ve kalite kabul sınıfını yazıp onaylayınız.`);
+      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: onceki ? 'Keşif Paketi Yeniden Gönderildi' : 'Keşif Paketi Gönderildi', nesneTuru: 'Keşif Paketi', nesneKimligi: p.kimlik, yeni: { surum: p.surum, rapor: fr.rapor_no, teklif: fno, kalem: kalemler.length, toplam }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id, kanal: 'Firma Portalı' });
+      return { kimlik: p.kimlik, surum: p.surum, raporNo: fr.rapor_no, teklifNo: fno, toplam };
+    });
+  });
+
+  // ── LGM tarafı: kontrol ve ortak onay (Dosya sayfası) ──
+  s.get('/dosya/:id/kesif-paketi', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string };
+    if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
+    const p = await sonPaket(b.db, 'dosya_ref', id);
+    const rollerim = await ekipRolleri(id, o.kullanici);
+    // Eski cetvel yolu (Teknik Uzman cetveli) yalnız özel durumlarda: paket yoksa (yurt dışı, eski kayıt, keşif iş emri olmayan dosya) veya ek iş/revizyon için onaylı paket sonrasında.
+    const knVar = Boolean((await b.db.query(`SELECT 1 FROM is_emri WHERE dosya_ref = $1 AND is_emri_turu = 'KN' AND statu NOT IN ('İptal', 'Yerine Geçti') LIMIT 1`, [id])).rowCount);
+    const eskiKayit = Boolean((await b.db.query(`SELECT 1 FROM firma_teknik_raporu f WHERE f.dosya_ref = $1 AND NOT EXISTS (SELECT 1 FROM kesif_paketi k WHERE k.firma_raporu_ref = f.kimlik) LIMIT 1`, [id])).rowCount);
+    const eskiCetvel = p ? p.durum === 'Onaylandı' : (!knVar || eskiKayit);
+    if (!p) return { paket: null, eskiCetvel, knVar, rollerim };
+    const genel = (await b.db.query(`SELECT r.rol_adi FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [o.kullanici])).rows.map((r) => r.rol_adi as string);
+    const fiyatGorur = rollerim.length > 0 || genel.some((r) => FIYAT_GORUR.includes(r));
+    const r = (await b.db.query(`SELECT f.rapor_no, f.inceleme_tarihi::text tarih, f.bulgular, f.onerilen_islemler, f.tahmini_sure_gun sure, f.firma_degerlendirmesi, f.resmi_onay_gerekir, (SELECT coalesce(json_agg(json_build_object('kimlik', e.kimlik, 'ad', e.ad) ORDER BY e.ad), '[]') FROM belge e WHERE e.kimlik = ANY(f.fotograflar)) fotograflar, u.ticari_unvan firma FROM firma_teknik_raporu f JOIN kurulus u ON u.kimlik = f.kurulus_ref WHERE f.kimlik = $1`, [p.firma_raporu_ref])).rows[0];
+    const satirlar = (await paketSatirlari(b.db, p)).map((x) => ({ ...x, miktar: Number(x.miktar), teknik_pay: Number(x.teknik_pay), birim_fiyat_eur: fiyatGorur && x.birim_fiyat_eur !== null ? Number(x.birim_fiyat_eur) : undefined, tutar: fiyatGorur && x.birim_fiyat_eur !== null ? R2(Number(x.birim_fiyat_eur) * Number(x.miktar)) : undefined }));
+    const iadeRol = p.iade_eden_ref ? (await b.db.query(`SELECT rol FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND rol = ANY($3) ORDER BY bitis_zamani IS NULL DESC LIMIT 1`, [id, p.iade_eden_ref, [OM, TM]])).rows[0]?.rol ?? null : null;
+    const gecmis = (await b.db.query(`SELECT surum, durum, iade_gerekcesi, iade_zamani FROM kesif_paketi WHERE is_emri_ref = $1 AND kimlik <> $2 ORDER BY surum DESC`, [p.is_emri_ref, p.kimlik])).rows;
+    const teklif = p.fiyat_teklifi_ref ? (await b.db.query(`SELECT teklif_no, statu FROM fiyat_teklifi WHERE kimlik = $1`, [p.fiyat_teklifi_ref])).rows[0] ?? null : null;
+    return {
+      paket: { kimlik: p.kimlik, surum: p.surum, durum: p.durum, kabulSinifi: p.kabul_sinifi, iadeGerekcesi: p.iade_gerekcesi, iadeRol, rapor: r, satirlar, firmaToplam: fiyatGorur ? R2(satirlar.reduce((a, x) => a + (x.tutar ?? 0), 0)) : undefined, ortak: ortakDurum({ ...p, iade_rol: iadeRol }), gecmis, teklif },
+      asgariSinif: await paketAsgariSinifi(b.db, id, satirlar.map((x) => x.kartela_kodu).filter(Boolean)), birimler: await birimler(), eskiCetvel, knVar, rollerim, fiyatGorur,
+    };
+  });
+
+  /** Kontrol eden müdürün paketi (Kontrolde) ve rolleri; değilse yanıt kodu. */
+  const kontrolcu = async (id: string, k: string): Promise<{ hata: [number, string] } | { p: any; roller: string[] }> => {
+    if (!UUID.test(id) || !(await dosyaErisimi(b.db, k, id))) return { hata: [404, 'Kayıt bulunamadı veya erişim yetkiniz yok.'] };
+    const roller = await ekipRolleri(id, k);
+    if (!roller.length) return { hata: [403, 'Keşif paketini dosyanın Operasyon Müdürü ve Teknik Müdürü kontrol eder.'] };
+    const p = await sonPaket(b.db, 'dosya_ref', id);
+    if (!p || p.durum !== 'Kontrolde') return { hata: [409, 'Kontrol bekleyen keşif paketi bulunmamaktadır.'] };
+    return { p, roller };
+  };
+  /** Onaydan sonra yapılan düzeltme iki onayı da düşürür; onayı düşen müdüre kart yeniden açılır (ortak karar yeniden açılır, K-240 deseni). */
+  const onaylariDusur = async (c: PoolClient, p: any, neden: string) => {
+    const dusen = [p.om_onay_zamani ? OM : null, p.tm_onay_zamani ? TM : null].filter(Boolean) as string[];
+    if (!dusen.length) return;
+    await c.query(`UPDATE kesif_paketi SET om_onay_ref = NULL, om_onay_zamani = NULL, tm_onay_ref = NULL, tm_onay_zamani = NULL WHERE kimlik = $1`, [p.kimlik]);
+    await kontrolKartlari(c, p, `Paket onaydan sonra düzeltildi (${neden}); onayınızı yeniden veriniz.`, dusen);
+  };
+
+  // Satır düzeltmesi ve kabul ölçütü; firmanın birim fiyatı LGM'de değişmez. Her düzeltme eski ve yeni değerle iz kaydına düşer.
+  s.post('/dosya/:id/kesif-paketi/satir', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string };
+    const g = (i.body ?? {}) as { satir?: string; aciklama?: string; miktar?: number | string; birim?: string; nitelik?: string; bedel?: string; tur?: string; teknikPay?: number | string; olculemez?: boolean; olcut?: string };
+    const k = await kontrolcu(id, o.kullanici); if ('hata' in k) return y.code(k.hata[0]).send({ hata: k.hata[1] });
+    const { p } = k;
+    if (!g.satir || !UUID.test(g.satir)) return y.code(400).send({ hata: 'Satırı seçiniz.' });
+    const s0 = (await b.db.query(`SELECT * FROM kapsam_satiri WHERE kimlik = $1 AND cetvel_ref = $2`, [g.satir, p.cetvel_ref])).rows[0];
+    if (!s0) return y.code(404).send({ hata: 'Satır bu pakette bulunamadı.' });
+    const lst = await birimler(); const yeni: Record<string, unknown> = {};
+    if (g.aciklama !== undefined) { const a = g.aciklama.trim(); if (!a) return y.code(400).send({ hata: 'Açıklama boş bırakılamaz.' }); if (/genel\s*gider|risk\s*pay/i.test(a)) return y.code(400).send({ hata: 'Genel gider ve risk payı ayrı satır olarak yazılmaz; birim fiyatlara dahildir.' }); yeni.aciklama = a; }
+    if (g.miktar !== undefined) { const m = sayi(g.miktar); if (!(m > 0)) return y.code(400).send({ hata: 'Miktar sıfırdan büyük olmalıdır.' }); yeni.miktar = R2(m * 1000) / 1000; }
+    if (g.birim !== undefined) { const bu = lst.find((v) => v.toLocaleLowerCase('tr') === g.birim!.trim().toLocaleLowerCase('tr')); if (!bu) return y.code(400).send({ hata: `Birim ortak ölçü birimi listesinde yoktur: ${g.birim}. Listeden seçiniz.` }); yeni.birim = bu; } // YG-1257
+    if (g.nitelik !== undefined) { if (!NITELIK.includes(g.nitelik)) return y.code(400).send({ hata: 'İşin niteliğini listeden seçiniz.' }); yeni.isin_niteligi = g.nitelik; }
+    if (g.bedel !== undefined) { if (!BEDEL.includes(g.bedel)) return y.code(400).send({ hata: 'Bedel türünü listeden seçiniz.' }); yeni.bedel_turu = g.bedel; }
+    if (g.tur !== undefined) { if (!SATIR_TURU.includes(g.tur)) return y.code(400).send({ hata: 'Satır türünü seçiniz: Ana Kapsam, Opsiyon, Koşullu veya Alternatif.' }); yeni.satir_turu = g.tur; } // YG-196
+    if (g.teknikPay !== undefined) { const t = g.teknikPay === '' ? 0 : sayi(g.teknikPay); if (!(t >= 0)) return y.code(400).send({ hata: 'Teknik pay sıfır veya pozitif olmalıdır.' }); yeni.teknik_pay = t; } // YG-196
+    if (g.olculemez !== undefined) yeni.olculemez = g.olculemez === true;
+    if (g.olcut !== undefined) {
+      const ol = g.olcut.trim();
+      if (!ol) return y.code(400).send({ hata: 'Kabul Ölçütü boş bırakılamaz; işin hangi durumda tamam sayılacağını yazınız.' }); // YG-137
+      if (lst.some((v) => v.toLocaleLowerCase('tr') === ol.toLocaleLowerCase('tr')) || /^\d+([.,]\d+)?\s*\S{0,6}$/.test(ol)) return y.code(400).send({ hata: 'Kabul Ölçütü ölçü birimi veya miktar değildir; işin hangi durumda tamam ve kabul edilmiş sayılacağını yazınız. Örnek: Yüzey düz, 3 kat vernik, kabarma ve akıntı yok.' }); // CÖL-1
+      yeni.kabul_olcutu = ol;
+    }
+    const sutun: Record<string, string> = { aciklama: 'aciklama', miktar: 'miktar', birim: 'birim', isin_niteligi: 'isin_niteligi', bedel_turu: 'bedel_turu', satir_turu: 'satir_turu', teknik_pay: 'teknik_pay', olculemez: 'olculemez', kabul_olcutu: 'kabul_olcutu' };
+    const degisen = Object.keys(yeni).filter((a) => String(s0[a] === null ? '' : a === 'miktar' || a === 'teknik_pay' ? Number(s0[a]) : s0[a]) !== String(yeni[a]));
+    if (!degisen.length) return { degisen: 0 };
+    return islem(async (c) => {
+      const kp = (await c.query(`SELECT * FROM kesif_paketi WHERE kimlik = $1 FOR UPDATE`, [p.kimlik])).rows[0];
+      if (kp.durum !== 'Kontrolde') throw hata(409, 'Paket bu arada sonuçlandı; sayfayı yenileyiniz.');
+      const set = degisen.map((a, n) => `${sutun[a]} = $${n + 2}`).join(', ');
+      await c.query(`UPDATE kapsam_satiri SET ${set} WHERE kimlik = $1`, [s0.kimlik, ...degisen.map((a) => yeni[a])]);
+      if (degisen.includes('miktar')) await firmaFiyatTeklifiGuncelleToplamEur(c, [p.firma_teklifi_ref]); // firma birim fiyatı değişmez; toplam miktarla güncellenir
+      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Keşif Paketi Düzeltmesi', nesneTuru: 'Keşif Paketi', nesneKimligi: p.kimlik, eski: { satir: s0.satir_kodu, ...Object.fromEntries(degisen.map((a) => [a, s0[a]])) }, yeni: { satir: s0.satir_kodu, ...Object.fromEntries(degisen.map((a) => [a, yeni[a]])) }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      await onaylariDusur(c, kp, `${s0.satir_kodu} satırı`);
+      return { degisen: degisen.length };
+    });
+  });
+
+  // Kalite kabul sınıfı (A–D); kalite planı kuralındaki alt sınır uygulanır (YG-281).
+  s.post('/dosya/:id/kesif-paketi/sinif', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string }; const { sinif } = (i.body ?? {}) as { sinif?: string };
+    const k = await kontrolcu(id, o.kullanici); if ('hata' in k) return y.code(k.hata[0]).send({ hata: k.hata[1] });
+    const { p } = k;
+    if (!['A', 'B', 'C', 'D'].includes(sinif ?? '')) return y.code(400).send({ hata: 'Kalite kabul sınıfını seçiniz: A, B, C veya D.' });
+    const as = await paketAsgariSinifi(b.db, id, (await paketSatirlari(b.db, p)).map((x) => x.kartela_kodu).filter(Boolean));
+    if (as.sinif && sinif! > as.sinif) return y.code(400).send({ hata: `Bu dosyada kabul sınıfı en az ${as.sinif} olmalıdır (${as.neden}).` });
+    if (p.kabul_sinifi === sinif) return { kabulSinifi: sinif };
+    return islem(async (c) => {
+      const kp = (await c.query(`SELECT * FROM kesif_paketi WHERE kimlik = $1 FOR UPDATE`, [p.kimlik])).rows[0];
+      if (kp.durum !== 'Kontrolde') throw hata(409, 'Paket bu arada sonuçlandı; sayfayı yenileyiniz.');
+      await c.query(`UPDATE kesif_paketi SET kabul_sinifi = $2 WHERE kimlik = $1`, [p.kimlik, sinif]);
+      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Keşif Paketi Düzeltmesi', nesneTuru: 'Keşif Paketi', nesneKimligi: p.kimlik, eski: { kabulSinifi: kp.kabul_sinifi }, yeni: { kabulSinifi: sinif }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      await onaylariDusur(c, kp, 'kalite kabul sınıfı');
+      return { kabulSinifi: sinif };
+    });
+  });
+
+  // Ortak onay: Operasyon Müdürü ve Teknik Müdür ayrı ayrı onaylar (sıra serbest); ikincisiyle paket kesinleşir. Aynı kişi iki rolü taşıyorsa (yat değeri ortak kararı, K-240) onay verilmez.
+  s.post('/dosya/:id/kesif-paketi/onay', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string };
+    const k = await kontrolcu(id, o.kullanici); if ('hata' in k) return y.code(k.hata[0]).send({ hata: k.hata[1] });
+    const { p, roller } = k;
+    if (roller.length > 1) return y.code(409).send({ hata: 'Ortak onay için rollerden birini başka kişiye atamanızı rica ederiz.' });
+    const rol = roller[0]!;
+    const satirlar = await paketSatirlari(b.db, p);
+    const olcutsuz = satirlar.filter((x) => !x.kabul_olcutu?.trim());
+    if (olcutsuz.length) return y.code(409).send({ hata: `${olcutsuz.length} satırda Kabul Ölçütü eksik: ${olcutsuz.map((x) => x.satir_kodu).join(', ')}. Satırın Kabul Ölçütü alanını doldurup Kaydet deyiniz; ölçütsüz iş fiyatlanmaz ve atanmaz.`, eksik: olcutsuz.map((x) => x.satir_kodu) }); // YG-137, CÖL-1
+    if (!p.kabul_sinifi) return y.code(409).send({ hata: 'Kalite kabul sınıfını seçiniz.' });
+    { const as = await paketAsgariSinifi(b.db, id, satirlar.map((x) => x.kartela_kodu).filter(Boolean)); if (as.sinif && p.kabul_sinifi > as.sinif) return y.code(409).send({ hata: `Bu dosyada kabul sınıfı en az ${as.sinif} olmalıdır (${as.neden}).` }); }
+    if ((rol === OM ? p.om_onay_zamani : p.tm_onay_zamani)) return y.code(409).send({ hata: `Onayınız kayıtlıdır; ${rol === OM ? TM : OM} onayı bekleniyor.` });
+    const iz: IzBaglami = { aktor: o.kullanici, oturum: o.oturum, adres: i.ip, iliski: i.id };
+    return islem(async (c) => {
+      const kp = (await c.query(`SELECT * FROM kesif_paketi WHERE kimlik = $1 FOR UPDATE`, [p.kimlik])).rows[0];
+      if (kp.durum !== 'Kontrolde') throw hata(409, 'Paket bu arada sonuçlandı; sayfayı yenileyiniz.');
+      const sut = rol === OM ? 'om' : 'tm';
+      // Aynı kişi iki makam adına onay veremez (görev ayrılığı); diğer makamın onayını veren kişi ikinci onayı veremez.
+      if ((rol === OM ? kp.tm_onay_ref : kp.om_onay_ref) === o.kullanici) throw hata(409, 'Ortak onay için rollerden birini başka kişiye atamanızı rica ederiz.');
+      const g = (await c.query(`UPDATE kesif_paketi SET ${sut}_onay_ref = $2, ${sut}_onay_zamani = now() WHERE kimlik = $1 AND ${sut}_onay_zamani IS NULL RETURNING *`, [p.kimlik, o.kullanici])).rows[0];
+      if (!g) throw hata(409, 'Onayınız kayıtlıdır.');
+      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Keşif Paketi Onayı', nesneTuru: 'Keşif Paketi', nesneKimligi: p.kimlik, yeni: { makam: rol, surum: p.surum }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      await kartlariKapat(c, { tur: KART, nesne: p.kimlik, sahipKullanici: o.kullanici, durum: ['Bekliyor'] });
+      await kartlariKapat(c, { tur: KART, nesne: p.kimlik, sahipRol: await rolId(c, rol), durum: ['Bekliyor'] });
+      if (!g.om_onay_zamani || !g.tm_onay_zamani) return { durum: 'Kontrolde', onaylayan: rol, bekleyen: rol === OM ? TM : OM };
+      const r = await kesinlestir(c, g, iz);
+      return { durum: 'Onaylandı', onaylayan: rol, bekleyen: null, teklif: r.teklif, teklifNotu: r.teklifNotu };
+    });
+  });
+
+  // Gerekçeyle firmaya iade: firma aynı ekranda düzeltip yeni sürümle gönderir.
+  s.post('/dosya/:id/kesif-paketi/iade', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string }; const { gerekce } = (i.body ?? {}) as { gerekce?: string };
+    const k = await kontrolcu(id, o.kullanici); if ('hata' in k) return y.code(k.hata[0]).send({ hata: k.hata[1] });
+    const { p } = k;
+    if (!gerekce?.trim()) return y.code(400).send({ hata: 'İade gerekçesini yazınız; firma düzeltmeyi bu gerekçeye göre yapar.' });
+    return islem(async (c) => {
+      const r = await c.query(`UPDATE kesif_paketi SET durum = 'İade Edildi', iade_gerekcesi = $2, iade_eden_ref = $3, iade_zamani = now(), om_onay_ref = NULL, om_onay_zamani = NULL, tm_onay_ref = NULL, tm_onay_zamani = NULL WHERE kimlik = $1 AND durum = 'Kontrolde'`, [p.kimlik, gerekce.trim(), o.kullanici]);
+      if (!r.rowCount) throw hata(409, 'Paket bu arada sonuçlandı; sayfayı yenileyiniz.');
+      await kartlariKapat(c, { tur: KART, nesne: p.kimlik, durum: ['Bekliyor'] });
+      const e = (await c.query(`SELECT is_emri_no FROM is_emri WHERE kimlik = $1`, [p.is_emri_ref])).rows[0];
+      const firma = (await c.query(`SELECT kullanici_ref FROM kurulus_kullanici WHERE kurulus_ref = $1`, [p.kurulus_ref])).rows.map((x) => x.kullanici_ref as string);
+      await bildir(c, { olay: `kesif-paketi-iade:${p.kimlik}`, kullanicilar: firma, baslik: `${e.is_emri_no} · Keşif Raporu ve Fiyat Teklifi Düzeltme Bekliyor`, ozet: gerekce.trim().slice(0, 300), eposta: true });
+      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Keşif Paketi Firmaya İade Edildi', nesneTuru: 'Keşif Paketi', nesneKimligi: p.kimlik, yeni: { surum: p.surum }, gerekce: gerekce.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      return { durum: 'İade Edildi' };
+    });
+  });
+}

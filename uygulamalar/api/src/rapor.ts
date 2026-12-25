@@ -138,7 +138,8 @@ export function raporYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
     const r = (await b.db.query(`SELECT rapor_no, oneriler FROM teknik_rapor WHERE dosya_ref = $1 AND oneriler IS NOT NULL ORDER BY (durum = 'Onaylı') DESC, olusturma_zamani DESC LIMIT 1`, [id])).rows[0];
     if (!r) return { rapor: null, satirlar: [] };
-    return { rapor: r.rapor_no, satirlar: String(r.oneriler).split(/\r?\n|;/).map((x) => x.replace(/^\s*(?:[-•*]|\d+[.)])\s*/, '').trim()).filter(Boolean) };
+    // F2a (CEO 25.12.2026): eski raporlardaki "Malzeme İhtiyacı: …" ve "Tahmini Süre: …" satırları iş kalemi değildir; cetvele aktarılmaz.
+    return { rapor: r.rapor_no, satirlar: String(r.oneriler).split(/\r?\n|;/).map((x) => x.replace(/^\s*(?:[-•*]|\d+[.)])\s*/, '').trim()).filter((x) => x && !/^(Malzeme İhtiyacı|Tahmini Süre)\s*:/i.test(x)) };
   });
   s.get('/dosya/:id/teknik-rapor', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
@@ -147,9 +148,11 @@ export function raporYollari(s: FastifyInstance, b: Baglam) {
     const firma = (await b.db.query(`SELECT f.kimlik, f.rapor_no, f.inceleme_tarihi::text, f.bulgular, f.onerilen_islemler, f.malzeme_ihtiyaci, f.tahmini_sure_gun, f.firma_degerlendirmesi, f.miktarlar, (SELECT coalesce(json_agg(json_build_object('kimlik', e.kimlik, 'ad', e.ad) ORDER BY e.ad), '[]') FROM belge e WHERE e.kimlik = ANY(f.fotograflar)) fotograflar FROM firma_teknik_raporu f WHERE f.dosya_ref = $1 ORDER BY f.firma_onayi DESC LIMIT 1`, [id])).rows[0] ?? null;
     // YG-427: malzeme ihtiyacı, tahmini süre ve yat bilgisi de forma aktarılır.
     const yat = (await b.db.query(`SELECT y.yat_adi, coalesce(m.marka || ' ' || m.model, nullif(concat_ws(' ', y.marka_diger, y.model_diger), '')) mm FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref LEFT JOIN yat_marka_model m ON m.kimlik = y.marka_model_ref WHERE d.kimlik = $1`, [id])).rows[0];
-    const ek = firma ? [firma.malzeme_ihtiyaci ? `Malzeme İhtiyacı: ${firma.malzeme_ihtiyaci}` : '', firma.tahmini_sure_gun ? `Tahmini Süre: ${firma.tahmini_sure_gun} gün` : '',
-      ...((firma.miktarlar ?? []) as { kalem: string; miktar: number; birim: string }[]).map((x) => `${x.kalem}: ${String(x.miktar).replace('.', ',')} ${x.birim}`)].filter(Boolean).join('\n') : ''; // YG-427: miktarlar
-    return { raporlar: rapor, firmaRaporu: firma, oneri: firma ? { bulgular: firma.bulgular, oneriler: [firma.onerilen_islemler, ek].filter(Boolean).join('\n'), analiz: firma.firma_degerlendirmesi, incelenen: yat ? `Yat: ${yat.yat_adi}${yat.mm ? ` (${yat.mm})` : ''}` : '', fotograflar: firma.fotograflar } : null };
+    // F2a (CEO 25.12.2026): malzeme ihtiyacı ve tahmini süre öneri satırı değildir (cetvele iş kalemi olarak aktarılıyordu); ekranda firma raporu notunda ayrıca yazar.
+    const ek = firma ? ((firma.miktarlar ?? []) as { kalem: string; miktar: number; birim: string }[]).map((x) => `${x.kalem}: ${String(x.miktar).replace('.', ',')} ${x.birim}`).join('\n') : ''; // YG-427: miktarlar
+    // F2a: keşif paketi akışındaki dosyada LGM Teknik Raporu paketin ortak onayıyla oluşur; Teknik Uzmanın ayrı rapor formu yalnız Ek Teknik Rapor içindir.
+    const kesifPaketi = Boolean((await b.db.query(`SELECT 1 FROM kesif_paketi WHERE dosya_ref = $1 LIMIT 1`, [id])).rowCount);
+    return { kesifPaketi, raporlar: rapor, firmaRaporu: firma, oneri: firma ? { bulgular: firma.bulgular, oneriler: [firma.onerilen_islemler, ek].filter(Boolean).join('\n'), analiz: firma.firma_degerlendirmesi, incelenen: yat ? `Yat: ${yat.yat_adi}${yat.mm ? ` (${yat.mm})` : ''}` : '', fotograflar: firma.fotograflar } : null };
   });
   s.post('/dosya/:id/teknik-rapor', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as Record<string, string | undefined>;

@@ -802,9 +802,12 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
       l.push({ tur: 'Acil İş Emri', baslik: `${e.is_emri_no} · ${e.statu}`, isEmri: e.kimlik, son: e.statu === 'Kabul Bekliyor' ? e.yanit_son : null, acil: true });
     for (const e of (await b.db.query(`SELECT e.kimlik, e.is_emri_no, e.firma_kabul_zamani, d.oncelik, EXISTS (SELECT 1 FROM firma_teknik_raporu r WHERE r.is_emri_ref = e.kimlik) rapor, EXISTS (SELECT 1 FROM firma_fiyat_teklifi x WHERE x.dosya_ref = e.dosya_ref AND x.kurulus_ref = e.kurulus_ref) fiyat
       FROM is_emri e JOIN dosya d ON d.kimlik = e.dosya_ref WHERE e.kurulus_ref = $1 AND e.is_emri_turu = 'KN' AND e.firma_kabul_zamani IS NOT NULL AND e.statu NOT IN ('İptal', 'Kapalı', 'Yerine Geçti') AND d.statu <> 'Kapalı'`, [f])).rows) {
-      if (e.rapor && e.fiyat) continue;
+      // F2a (CEO 25.12.2026): rapor ve teklif tek pakettir; iade edilen paket düzeltme bekler. Paketsiz eski kayıtlarda önceki iki satır sürer.
+      const paket = (await b.db.query(`SELECT durum FROM kesif_paketi WHERE is_emri_ref = $1 ORDER BY surum DESC LIMIT 1`, [e.kimlik])).rows[0]?.durum as string | undefined;
       const son = (await raporSonZamani(b.db, e.oncelik, new Date(e.firma_kabul_zamani))).toISOString();
-      if (!e.rapor) l.push({ tur: 'Firma Teknik Raporu', baslik: e.is_emri_no, isEmri: e.kimlik, son, acil: e.oncelik === 'Kritik' });
+      if (paket === 'İade Edildi') { l.push({ tur: 'Keşif Raporu ve Fiyat Teklifi (Düzeltme)', baslik: e.is_emri_no, isEmri: e.kimlik, son: null, acil: e.oncelik === 'Kritik' }); continue; }
+      if (paket || (e.rapor && e.fiyat)) continue;
+      if (!e.rapor) { l.push({ tur: 'Keşif Raporu ve Fiyat Teklifi', baslik: e.is_emri_no, isEmri: e.kimlik, son, acil: e.oncelik === 'Kritik' }); continue; }
       if (!e.fiyat) l.push({ tur: 'Firma Fiyat Teklifi', baslik: e.is_emri_no, isEmri: e.kimlik, son, acil: e.oncelik === 'Kritik' });
     }
     for (const u of (await b.db.query(`SELECT u.uygunsuzluk_no, u.sinif, u.hedef_zamani, u.is_emri_ref FROM uygunsuzluk u WHERE u.sorumlu_firma_ref = $1 AND u.firma_yaniti IS NULL AND u.statu NOT IN ('Kapalı', 'Geçersiz')`, [f])).rows)

@@ -10,7 +10,7 @@ export function firmaIslevi(url: string): string | null {
   if (!u.startsWith('/firma-portal/')) return null;
   if (/\/(personel|alt-yuklenici|itiraz|acil-musaitlik|kullanici)(\/|$)|\/kurtarma\/[^/]+\/onay$|\/(is-emri|acil-cagri)\/[^/]+\/yanit$/.test(u)) return 'Yönetici';
   if (/\/fiyat|\/fiyat-kalem\/|\/hakedis|\/fatura$|\/acil-tutar$|\/menfaat-bildirimi$/.test(u)) return 'Teklif ve Mali';
-  if (/\/uygunsuzluk\/|\/teknik-rapor$/.test(u)) return 'Kalite';
+  if (/\/uygunsuzluk\/|\/teknik-rapor$|\/kesif-paketi$/.test(u)) return 'Kalite'; // F2a (CEO 25.12.2026): keşif raporu ve teklifi paketi rapor gönderimi kuralını taşır
   if (/\/(is-emri|calisma-izni|kurtarma|is-kazasi)\//.test(u)) return 'Saha';
   return null;
 }

@@ -970,7 +970,7 @@ describe('teklif hedef süresi (YG-199)', () => {
     const s = (await o.sup.query(`SELECT baslangic_olayi FROM dosya_sure WHERE dosya_ref = $1 AND tur = 'Teklif'`, [d.kimlik])).rows[0];
     expect(s.baslangic_olayi).toContain('Firma Fiyat Teklifi');
     const tr = (await o.ist('GET', `/api/dosya/${d.kimlik}/teknik-rapor`, await o.gir('ds'))).json(); // YG-427
-    expect(tr.oneri.oneriler).toContain('Tahmini Süre: 3 gün'); expect(tr.oneri.incelenen).toMatch(/^Yat: /);
+    expect(tr.oneri.oneriler).not.toContain('Tahmini Süre'); expect(tr.firmaRaporu.tahmini_sure_gun).toBe(3); // F2a (CEO 25.12.2026): süre öneri satırı değildir, cetvele iş kalemi olarak aktarılmaz expect(tr.oneri.incelenen).toMatch(/^Yat: /);
   });
 });
 

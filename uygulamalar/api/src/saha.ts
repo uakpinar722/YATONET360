@@ -140,7 +140,8 @@ kapanisKaydet('Dosya Yeniden Açma', async (c, k, karar, yapan) => {
   await dosyaYenidenAcildi(c, t.dosya_ref, t.gerekce); // YG-080: çevrim sayacı
 });
 
-kapiKaydet('Teklif', async (db, d) => ((await db.query(`SELECT 1 FROM kesif WHERE dosya_ref = $1 AND durum = 'Tamamlandı' LIMIT 1`, [d.kimlik])).rowCount || d.oncelik === 'Kritik' ? null : 'Keşif tamamlanmadan teklif aşamasına geçilemez.'));
+// F2a (CEO 25.12.2026): firmanın keşif paketi ortak onayla kabul edildiyse keşif tamamlanmış sayılır.
+kapiKaydet('Teklif', async (db, d) => ((await db.query(`SELECT 1 FROM kesif WHERE dosya_ref = $1 AND durum = 'Tamamlandı' UNION ALL SELECT 1 FROM kesif_paketi WHERE dosya_ref = $1 AND durum = 'Onaylandı' LIMIT 1`, [d.kimlik])).rowCount || d.oncelik === 'Kritik' ? null : 'Keşif tamamlanmadan teklif aşamasına geçilemez.'));
 // YG-1452: hasar bölgesi fotoğrafı olmadan keşif kapanmaz.
 export async function fotoEksikleri(db: Baglam['db'] | PoolClient, dosya: string, asama = 'Keşif'): Promise<string[]> {
   const kayit = (await db.query(`SELECT cekim_kalemi, bolge_kodu FROM gorsel_kanit WHERE dosya_ref = $1 AND asama = $2`, [dosya, asama])).rows as { cekim_kalemi: string; bolge_kodu: string | null }[];

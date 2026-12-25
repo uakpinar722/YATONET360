@@ -2,6 +2,7 @@ import { Blok } from './SiradakiAdim';
 import { DigerKisiselIslemlerim, Taleplerim } from './IdariTalebim';
 import { IsKurallari } from './IsKurallari';
 import { KartelaMiktarSecici, type KartelaMiktar } from './KartelaGoruntule';
+import { KesifPaketiFirma, KesifPaketiKontrol } from './KesifPaketi';
 import { STablo, durumRenk } from './SiraliTablo';
 import { AylikMutabakat } from './Mutabakat';
 import { Bos } from './Bos';
@@ -267,6 +268,16 @@ function IlerlemeDogrula({ isEmri }: { isEmri: string }) {
   return <>{h && <div className="hata" role="alert">{h}</div>}{l.filter((x) => !x.dogrulandi).map((x) => <button key={x.kimlik} className="btn2 kucuk" onClick={() => void istek(`/is-emri/${isEmri}/ilerleme/${x.kimlik}/dogrula`, {}).then(yukle).catch((e) => setH((e as Error).message))}>{x.aciklama} · {miktarYaz(x.miktar)} Doğrula</button>)}</>;
 }
 
+/** F2a (CEO 25.12.2026): kendiliğinden oluşan taslak teklifte eksik ödeme vadesi ve fatura bilgisi tamamlanır (YG-1552); ardından Onaya Gönder. */
+function TeklifOdemeBilgisi({ teklif, yap }: { teklif: string; yap: (f: () => Promise<any>, t?: string) => Promise<any> }) {
+  const [g, setG] = useState({ odemeVadesi: '', faturaBilgisi: '' });
+  return <details><summary>Ödeme Vadesi ve Fatura Bilgisi</summary>
+    <div className="yan"><label htmlFor={`ob-v-${teklif}`}>Ödeme Vadesi</label><input id={`ob-v-${teklif}`} value={g.odemeVadesi} onChange={(e) => setG({ ...g, odemeVadesi: e.target.value })} />
+      <label htmlFor={`ob-f-${teklif}`}>Fatura Bilgisi</label><input id={`ob-f-${teklif}`} value={g.faturaBilgisi} onChange={(e) => setG({ ...g, faturaBilgisi: e.target.value })} /></div>
+    <button className="btn2 kucuk birincil" disabled={!g.odemeVadesi.trim() && !g.faturaBilgisi.trim()} onClick={() => void yap(() => istek(`/teklif/${teklif}/odeme-bilgisi`, { odemeVadesi: g.odemeVadesi.trim() || undefined, faturaBilgisi: g.faturaBilgisi.trim() || undefined }), 'Bilgiler kaydedildi; teklifi Onaya Gönder ile gönderebilirsiniz.')}>Bilgileri Kaydet</button>
+  </details>;
+}
+
 /** MSR-1: tesisin kendi tarifesiyle fiyatladığı bedel, belgesiyle ve gerçek tutarıyla Masraf kalemi olur; fiyat kuralı uygulanmaz. */
 function MasrafKalemi({ dosya, teklif, yap }: { dosya: string; teklif: string; yap: (f: () => Promise<any>, t?: string) => Promise<any> }) {
   const [f, setF] = useState({ aciklama: '', tutar: '', belge: '', nitelik: '' }); const [km, setKm] = useState('');
@@ -384,7 +395,9 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
       {ticari && <TicariOzet id={id} />}
       {ticari && <OdemeYatSahibine id={id} />}
       <div id="kapsam-cetveli" tabIndex={-1} />{/* YG-1386: takılan adım hedefi */}
-      <Blok baslik="Kapsam ve Metraj Cetveli">
+      {/* F2a (CEO 25.12.2026): keşif paketi kontrolü ve ortak onayı eski "Kapsam ve Metraj Cetveli" bloğunun yerini alır. Eski cetvel bloğu silinmedi; yalnız paketsiz dosyada
+          (yurt dışı, eski kayıt, keşif iş emri olmayan dosya) ve onaylı paket sonrasında ek iş ve revizyon için gösterilir. */}
+      <KesifPaketiKontrol id={id} yenile={yukle} eskiCetvel={<Blok baslik="Kapsam ve Metraj Cetveli">
         {v.cetveller.map((c) => <div key={c.kimlik}>Rev.{c.surum} · {c.satir} satır · {c.durum}</div>)}
         {tu && <>
           {satirlar.map((x, n) => <div key={n}>{x.bolge ? `${x.bolge} · ` : ''}{x.aciklama} · {x.miktar} {x.birim}{x.olculemez ? ' (tahmini)' : ''}{x.teknikPay && sayiOku(x.teknikPay) > 0 ? ` · Teknik Pay: ${x.teknikPay} ${x.birim}` : ''} · {x.nitelik} · {x.bedel}{x.kod ? ` · ${x.kod}` : ''}{x.tur && x.tur !== 'Ana Kapsam' ? ` · ${x.tur}` : ''}{x.olcut?.trim() ? ` · Ölçüt: ${x.olcut}` : <> <em className="rozet kirmizi">Kabul Ölçütü Eksik</em></>}{/* KLV-B1 (CEO 18.12.2026): taslak satır onaya gönderilmeden düzeltilir veya silinir */}<span className="dugmeler satir-dugme"><button type="button" className="btn2 kucuk ertele" onClick={() => { setSatir(x); setSatirlar(satirlar.filter((_, j) => j !== n)); document.getElementById('c-a')?.focus(); }}>Düzenle</button><button type="button" className="btn2 kucuk hayir" onClick={() => setSatirlar(satirlar.filter((_, j) => j !== n))}>Sil</button></span></div>)}
@@ -403,9 +416,9 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
           {satirlar.some((x) => !x.olcut?.trim()) && <div className="uyari" role="status">{satirlar.filter((x) => !x.olcut?.trim()).length} satırda Kabul Ölçütü eksik. Kırmızı işaretli satırda Düzenle'ye basınız, Kabul Ölçütü alanını doldurup Satır Ekle ile geri ekleyiniz; ardından cetveli onaya gönderebilirsiniz.</div>}
           <OnayaGonder rol="Teknik Müdür" className="btn2" disabled={!satirlar.length || satirlar.some((x) => !x.olcut?.trim())} onClick={() => void yap(() => istek(`/dosya/${id}/cetvel`, { satirlar: satirlar.map((x) => ({ olcut: x.olcut, bolge: x.bolge || undefined, aciklama: x.aciklama, kartela: x.kod || undefined, nitelik: x.nitelik, bedel: x.bedel, miktar: sayiOku(x.miktar, false), birim: x.birim, tur: x.tur || undefined, teknikPay: x.teknikPay ? sayiOku(x.teknikPay) : undefined, olculemez: x.olculemez || undefined })) }), 'Teknik Müdürün onayına gönderildi.').then(() => setSatirlar([]))}>Cetveli Onaya Gönder</OnayaGonder>
         </>}
-      </Blok>
+      </Blok>} />
       <Blok baslik="Fiyat Teklifleri">
-        {v.teklifler.length === 0 && <div className="not">Teklif bulunmamaktadır.<div className="ilk-adim">{tu || ticari ? 'İlk adım: Fiyat teklifini Satır Ekle ile hazırlamaya başlayınız.' : 'Hazırlanan fiyat teklifleri burada durumlarıyla listelenir.'}</div></div>}
+        {v.teklifler.length === 0 && <div className="not">Teklif bulunmamaktadır.<div className="ilk-adim">{tu || ticari ? 'İlk adım: Keşif paketi Operasyon Müdürü ve Teknik Müdürün ortak onayından geçince teklif kendiliğinden oluşur ve burada görünür.' : 'Hazırlanan fiyat teklifleri burada durumlarıyla listelenir.'}</div></div>}
         {v.ekonomikKilit && <div className="soru"><div className="tam">
           <div className="uyari">⚠ Sigorta şirketinin onarıma devam kararı bekleniyor; kararına kadar yeni kalem eklenmemektedir.</div>
           {(rollerim.includes('Dosya Sorumlusu') || rollerim.includes('Yedek Sorumlu')) && <OnayKanali no="ekonomik" id={id} kanal={kanal} setKanal={setKanal} yetkili={yetkili} setYetkili={setYetkili} gonderen={gonderen} setGonderen={setGonderen} belge={onayBelge} setBelge={setOnayBelge} />}
@@ -420,6 +433,7 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
               {ticari && t.statu === 'Taslak' && <TeklifMadde teklif={t.kimlik} />}
               {ticari && t.statu === 'Taslak' && <TeklifIndirim teklif={t.kimlik} uygular={roller.includes('Genel Müdür Yardımcısı') || roller.includes('CEO')} yap={yap} />}
               {ticari && t.statu === 'Taslak' && <KartelaUyari teklif={t.kimlik} />}
+              {ticari && t.statu === 'Taslak' && <TeklifOdemeBilgisi teklif={t.kimlik} yap={yap} />}
               {t.bant_disi && <span className="hata">{t.bant_onayli ? 'Bant Dışı · Onaylı' : '⚠ Bant Dışı · Ticari İşler Direktörü onayı bekleniyor'}</span>}
               {ticari && t.statu === 'Taslak' && t.bant_disi && !t.bant_onayli && <BantOnayi teklif={t.kimlik} yap={yap} />}
               {rollerim.includes('Dosya Sorumlusu') && t.statu === 'Karar' && <CaymaKaydi teklif={t.kimlik} yap={yap} />}
@@ -441,15 +455,19 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
         ))}
         <TedarikSuresi id={id} />
         {ticari && <>
+          {/* F2a (CEO 25.12.2026): keşif paketiyle gelen teklif ortak onaydan sonra kendiliğinden oluşur; elle hazırlık Ek Fiyat Teklifi, Acil Tedbir ve kendiliğinden hazırlanamayan teklif içindir. */}
+          <details><summary>Elle Fiyat Teklifi Hazırla</summary>
+          <div className="not">Keşif paketiyle gelen teklif, Operasyon Müdürü ve Teknik Müdürün ortak onayından sonra kendiliğinden oluşur. Bu form Ek Fiyat Teklifi, Acil Tedbir Teklifi veya kendiliğinden hazırlanamayan teklif içindir.</div>
           <label htmlFor="t-f">Firma Fiyat Teklifi</label><select required id="t-f" value={ft} onChange={(e) => setFt(e.target.value)}><option value="">Seçiniz</option>{v.firma.map((f) => <option key={f.kimlik} value={f.kimlik}>{f.teklif_no} · {eur(f.toplam_eur)} · {f.durum}{f.aralik_disi ? ` · Maliyet aralığı dışı: ${f.aralik_disi} kalem` : ''}</option>)}</select>
           {v.teklifler.some((t) => t.statu === 'Karar') && <><label htmlFor="t-a">Ek Fiyat Teklifi İçin Ana Teklif</label><select id="t-a" value={ek} onChange={(e) => setEk(e.target.value)}><option value="">Ek Teklif Değil</option>{v.teklifler.filter((t) => t.statu === 'Karar').map((t) => <option key={t.kimlik} value={t.kimlik}>{t.teklif_no}</option>)}</select>
             {ek && <><label htmlFor="t-esg">Süreye Etkisi (Ek Gün)</label><input id="t-esg" type="number" min={1} max={365} value={esg} onChange={(e) => setEsg(e.target.value)} /></>}</>}
-          <button className="btn2" disabled={!ft} onClick={() => void yap(() => istek(`/dosya/${id}/teklif`, { firmaTeklifi: ft, ekTeklif: ek || undefined, ekSureGun: ek && Number(esg) >= 1 ? Number(esg) : undefined, acilTedbir: acilT || undefined, odemeVadesi: ov.trim() || undefined, faturaBilgisi: fb.trim() || undefined }), 'Teklif hazırlandı.')}>Fiyat Teklifi Hazırla</button>
           <label className="kutu"><input type="checkbox" checked={acilT} onChange={(e) => setAcilT(e.target.checked)} /><span>Acil Tedbir Fiyat Teklifi</span></label>
           {/* YG-1552: çerçeve sözleşmesi olmayan sigorta dosyasında teklif gönderimi için zorunludur. */}
           <div className="yan"><label htmlFor="t-ov">Ödeme Vadesi</label><input id="t-ov" value={ov} onChange={(e) => setOv(e.target.value)} />
-          <label htmlFor="t-fb">Fatura Bilgisi</label><input id="t-fb" value={fb} onChange={(e) => setFb(e.target.value)} />
-          <label htmlFor="t-s">Ödeme Son Tarihi</label><input required id="t-s" type="date" value={sonTarih} onChange={(e) => setSonTarih(e.target.value)} /></div>
+          <label htmlFor="t-fb">Fatura Bilgisi</label><input id="t-fb" value={fb} onChange={(e) => setFb(e.target.value)} /></div>
+          <button className="btn2 birincil" disabled={!ft} onClick={() => void yap(() => istek(`/dosya/${id}/teklif`, { firmaTeklifi: ft, ekTeklif: ek || undefined, ekSureGun: ek && Number(esg) >= 1 ? Number(esg) : undefined, acilTedbir: acilT || undefined, odemeVadesi: ov.trim() || undefined, faturaBilgisi: fb.trim() || undefined }), 'Teklif hazırlandı.')}>Fiyat Teklifi Hazırla</button>
+          </details>
+          <label htmlFor="t-s">Ödeme Son Tarihi</label><input required id="t-s" type="date" value={sonTarih} onChange={(e) => setSonTarih(e.target.value)} />
         </>}
       </Blok>
       <Blok baslik="İş Emirleri">
@@ -705,8 +723,8 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
       diger.length > 0 && <details key="dg"><summary>Diğer İşlemler</summary><Talimat b="Diğer İşlemler" />{diger}</details>,
     ].filter(Boolean);
     const rapor = [
-      t === 'KN' && !yanitta && <FirmaRapor key="fr" isEmri={acik.kimlik} yap={yap} />,
-      t === 'KN' && !yanitta && <FirmaFiyat key="ff" dosya={acik.dosya} yap={yap} />,
+      // F2a (CEO 25.12.2026): keşif raporu ve fiyat teklifi tek ekranda tek düğmeyle; paketten önce eski düzenle gönderilmiş raporda eski iki kutu sürer.
+      t === 'KN' && !yanitta && <KesifPaketiFirma key="kp" isEmri={acik.kimlik} yap={yap} eski={<><FirmaRapor isEmri={acik.kimlik} yap={yap} /><FirmaFiyat dosya={acik.dosya} yap={yap} /></>} />,
       t === 'AC' && ['Aktif', 'Tamamlandı', 'Kapalı'].includes(s) && <AcilSonucFirma key="as" isEmri={acik.kimlik} yap={yap} />,
     ].filter(Boolean);
     const hakedis = [
@@ -729,7 +747,7 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
     const adimlar: Adim[] = [
       { ad: 'Yanıt', durum: yanitta ? 'simdi' : 'bitti', ozet: 'Yanıt verildi', gelecek: '', icerik: yanit.length ? yanit : null },
       { ad: 'İlerleme ve Fotoğraf', durum: calisiyor ? 'simdi' : yanitta ? 'sonra' : 'bitti', ozet: s === 'Tamamlandı' ? 'İş tamamlandı · Parça girişi ve teslim talebi bu adımda' : 'Tamamlandı', gelecek: 'İş emrini kabul ettiğinizde ilerleme, fotoğraf, parça girişi ve teslim bu adımda girilir.', icerik: ilerleme.length ? ilerleme : null },
-      ...(raporVar ? [{ ad: 'Rapor', durum: (s === 'Tamamlandı' ? 'simdi' : kapali ? 'bitti' : 'sonra') as Adim['durum'], ozet: 'Rapor adımı tamamlandı', gelecek: t === 'KN' ? 'Keşif sonrası teknik raporunuzu ve fiyat teklifinizi bu adımda gönderirsiniz.' : 'Acil müdahale sonucunu bu adımda bildirirsiniz.', icerik: rapor.length ? rapor : null }] : []),
+      ...(raporVar ? [{ ad: 'Rapor', durum: (s === 'Tamamlandı' ? 'simdi' : kapali ? 'bitti' : 'sonra') as Adim['durum'], ozet: 'Rapor adımı tamamlandı', gelecek: t === 'KN' ? 'Keşif sonrası raporunuzu ve fiyat teklifinizi bu adımda birlikte gönderirsiniz.' : 'Acil müdahale sonucunu bu adımda bildirirsiniz.', icerik: rapor.length ? rapor : null }] : []),
       ...(t !== 'KN' ? [{ ad: 'Hakediş', durum: ((s === 'Tamamlandı' && !raporVar) || faturaSirada ? 'simdi' : kapali ? 'bitti' : 'sonra') as Adim['durum'], ozet: 'İş emri kapandı', gelecek: 'İş tamamlanınca hakedişinizi bu adımda gönderirsiniz.', icerik: hakedis.length ? hakedis : null }] : []),
     ];
     return (

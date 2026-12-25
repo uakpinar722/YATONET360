@@ -249,6 +249,14 @@ export async function yapilacaklar(db: Db, d: { kimlik: string; statu: string; a
 type Kapi = (db: Db, d: { kimlik: string; yat_ref: string; oncelik: string }) => Promise<string | null>;
 const KAPILAR = new Map<string, Kapi[]>();
 export function kapiKaydet(asama: string, f: Kapi) { KAPILAR.set(asama, [...(KAPILAR.get(asama) ?? []), f]); }
+/** F2a (CEO 25.12.2026): iş akışı aşamayı kendiliğinden bir sonraki aşamaya geçirir (keşif paketi ortak onayı → Teklif). Kapı engeli varsa aşama değişmez ve engel döner. */
+export async function asamaKendiliginden(c: PoolClient, dosya: string, asama: string, gerekce: string, yapan: string | null): Promise<string | null> {
+  const d = (await c.query(`SELECT kimlik, statu, asama, yat_ref, oncelik FROM dosya WHERE kimlik = $1`, [dosya])).rows[0];
+  if (!d || d.statu !== 'Aktif' || ASAMALAR[ASAMALAR.indexOf(d.asama) + 1] !== asama) return null;
+  for (const k of KAPILAR.get(asama) ?? []) { const h = await k(c, d); if (h) return h; }
+  await statuYaz(c, d, { statu: 'Aktif', asama }, gerekce, yapan, 'Dosya Sorumlusu');
+  return null;
+}
 /** Teklif için gerekli yat bilgilerinden eksik olanlar. */
 export async function yatEksikleri(db: Db, yat: string): Promise<string[]> {
   const y = (await db.query(`SELECT marka_model_ref, marka_diger, tam_boy_m, govde_malzemesi, tahrik_turu FROM yat WHERE kimlik = $1`, [yat])).rows[0];
