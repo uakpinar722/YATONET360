@@ -841,21 +841,8 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!(await erisim(id, o.kullanici))) return yok(y);
     if (!(await rolVar(o.kullanici, ['Teknik Müdür', KM]))) return y.code(403).send({ hata: 'Nihai kabulü Teknik Müdür veya Hukuk, Risk ve Uyum Direktörü kaydeder.' });
-    { const sira = await nihaiKabulSirasi(b.db, id); if (sira) return y.code(409).send({ hata: sira }); } // S1: aşama ve teknik kabul sırası
-    if ((await b.db.query(`SELECT 1 FROM uygunsuzluk WHERE dosya_ref = $1 AND statu NOT IN ('Kapalı', 'Geçersiz') LIMIT 1`, [id])).rowCount) return y.code(409).send({ hata: 'Nihai kabul için açık uygunsuzluğun kapanması bekleniyor.' });
-    const eng = await kabulEngeli(b.db, { kimlik: '00000000-0000-0000-0000-000000000000', dosya_ref: id }, 'Kabul');
-    if (eng) return y.code(409).send({ hata: eng });
-    if ((await b.db.query(`SELECT 1 FROM acik_is_kalemi p JOIN kabul_kaydi a ON a.kimlik = p.kabul_ref WHERE a.dosya_ref = $1 AND p.kapanis_zamani IS NULL LIMIT 1`, [id])).rowCount) return y.code(409).send({ hata: 'Açık iş kalemi vardır.' });
-    if ((await b.db.query(`SELECT 1 FROM kabul_kaydi WHERE dosya_ref = $1 AND kabul_turu = 'Koşullu Kabul' AND etki_onayi IS NOT NULL AND etki_onayi <> 'Onaylandı' LIMIT 1`, [id])).rowCount) return y.code(409).send({ hata: 'Koşullu kabulün etki değerlendirmesi Teknik Müdür onayı bekliyor.' }); // YG-415
-    const gr = (await b.db.query(`SELECT test_grubu, bool_or(sonuc = 'Başarılı') basari FROM test_kaydi WHERE dosya_ref = $1 AND durum = 'Tamamlandı' GROUP BY test_grubu`, [id])).rows;
-    if (gr.length >= 2 && !gr.some((x) => x.test_grubu === 'Arayüz / Bütünleşik' && x.basari)) return y.code(409).send({ hata: 'Nihai kabul için Bütünleşik test bekleniyor.' });
-    // YG-082, YG-870 (KS-1): garanti başlangıcı yalnız garanti tanımlı dosyada yazılır; karar verilmemişse Dosya Sorumlusuna görev açılır.
-    const gk = (await b.db.query(`SELECT garanti_tanimli, dosya_no, dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1`, [id])).rows[0];
-    // DNT-162: nihai kabul dosyada bir kez kaydedilir (çift tıklamada ikinci kayıt ve ikinci garanti başlangıcı oluşmaz).
-    const r = (await b.db.query(`INSERT INTO kabul_kaydi (dosya_ref, kabul_turu, garanti_baslangic, kaydeden_ref) SELECT $1,'Nihai Kabul',CASE WHEN $3 THEN (now() AT TIME ZONE 'Europe/Istanbul')::date END,$2 WHERE NOT EXISTS (SELECT 1 FROM kabul_kaydi WHERE dosya_ref = $1 AND kabul_turu = 'Nihai Kabul') RETURNING garanti_baslangic::text`, [id, o.kullanici, gk.garanti_tanimli === true])).rows[0];
-    if (!r) return y.code(409).send({ hata: 'Nihai kabul kaydedilmiştir.' });
-    if (gk.garanti_tanimli === null && gk.dosya_sorumlusu_ref) await kartAc(b.db, { tur: 'Garanti Kararı', kategori: 'islem', baslik: `${gk.dosya_no} · Garanti Kararı Verilmedi`, ozet: 'Dosyada garanti kararı verilmeden nihai kabul yapıldı; bu dosyada garanti oluşmamıştır.', sahipKullanici: gk.dosya_sorumlusu_ref, nesneTuru: 'Dosya', nesneKimligi: id });
-    return { garantiBaslangic: r.garanti_baslangic };
+    const r = await nihaiKabulYap(b.db, id, o.kullanici);
+    return 'hata' in r ? y.code(r.hata[0]).send({ hata: r.hata[1] }) : r;
   });
 
   // YG-371, YG-372, YG-373, YG-374, YG-375, YG-1432: izni firma tesisten alır, belgesini yükler; LGM düzenlemez, onaylamaz, yalnız görür. En fazla 12 saat geçerli.
@@ -917,6 +904,27 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
 }
 
 /** S1 (kılavuz yürüyüşü): nihai kabul yalnız dosya Kontrol aşamasındayken (veya Teslimde) ve teknik kabul verilmişken alınır. Eksik koşulları yazar; uygunsa null. */
+/**
+ * Nihai kabul (S1 sırası, açık uygunsuzluk, kabul engeli, açık iş, koşullu kabul etkisi, bütünleşik test, DNT-162 tek kayıt; YG-082/YG-870 garanti başlangıcı).
+ * Uç (POST /dosya/:id/nihai-kabul) ve F4 teknik kabul onayı aynı işlevi kullanır; yetki denetimi çağıranındır.
+ */
+export async function nihaiKabulYap(db: Pool | PoolClient, id: string, kullanici: string): Promise<{ hata: [number, string] } | { garantiBaslangic: string | null }> {
+  { const sira = await nihaiKabulSirasi(db, id); if (sira) return { hata: [409, sira] }; } // S1: aşama ve teknik kabul sırası
+  if ((await db.query(`SELECT 1 FROM uygunsuzluk WHERE dosya_ref = $1 AND statu NOT IN ('Kapalı', 'Geçersiz') LIMIT 1`, [id])).rowCount) return { hata: [409, 'Nihai kabul için açık uygunsuzluğun kapanması bekleniyor.'] };
+  const eng = await kabulEngeli(db, { kimlik: '00000000-0000-0000-0000-000000000000', dosya_ref: id }, 'Kabul');
+  if (eng) return { hata: [409, eng] };
+  if ((await db.query(`SELECT 1 FROM acik_is_kalemi p JOIN kabul_kaydi a ON a.kimlik = p.kabul_ref WHERE a.dosya_ref = $1 AND p.kapanis_zamani IS NULL LIMIT 1`, [id])).rowCount) return { hata: [409, 'Açık iş kalemi vardır.'] };
+  if ((await db.query(`SELECT 1 FROM kabul_kaydi WHERE dosya_ref = $1 AND kabul_turu = 'Koşullu Kabul' AND etki_onayi IS NOT NULL AND etki_onayi <> 'Onaylandı' LIMIT 1`, [id])).rowCount) return { hata: [409, 'Koşullu kabulün etki değerlendirmesi Teknik Müdür onayı bekliyor.'] }; // YG-415
+  const gr = (await db.query(`SELECT test_grubu, bool_or(sonuc = 'Başarılı') basari FROM test_kaydi WHERE dosya_ref = $1 AND durum = 'Tamamlandı' GROUP BY test_grubu`, [id])).rows;
+  if (gr.length >= 2 && !gr.some((x) => x.test_grubu === 'Arayüz / Bütünleşik' && x.basari)) return { hata: [409, 'Nihai kabul için Bütünleşik test bekleniyor.'] };
+  // YG-082, YG-870 (KS-1): garanti başlangıcı yalnız garanti tanımlı dosyada yazılır; karar verilmemişse Dosya Sorumlusuna görev açılır.
+  const gk = (await db.query(`SELECT garanti_tanimli, dosya_no, dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1`, [id])).rows[0];
+  // DNT-162: nihai kabul dosyada bir kez kaydedilir (çift tıklamada ikinci kayıt ve ikinci garanti başlangıcı oluşmaz).
+  const r = (await db.query(`INSERT INTO kabul_kaydi (dosya_ref, kabul_turu, garanti_baslangic, kaydeden_ref) SELECT $1,'Nihai Kabul',CASE WHEN $3 THEN (now() AT TIME ZONE 'Europe/Istanbul')::date END,$2 WHERE NOT EXISTS (SELECT 1 FROM kabul_kaydi WHERE dosya_ref = $1 AND kabul_turu = 'Nihai Kabul') RETURNING garanti_baslangic::text`, [id, kullanici, gk.garanti_tanimli === true])).rows[0];
+  if (!r) return { hata: [409, 'Nihai kabul kaydedilmiştir.'] };
+  if (gk.garanti_tanimli === null && gk.dosya_sorumlusu_ref) await kartAc(db, { tur: 'Garanti Kararı', kategori: 'islem', baslik: `${gk.dosya_no} · Garanti Kararı Verilmedi`, ozet: 'Dosyada garanti kararı verilmeden nihai kabul yapıldı; bu dosyada garanti oluşmamıştır.', sahipKullanici: gk.dosya_sorumlusu_ref, nesneTuru: 'Dosya', nesneKimligi: id });
+  return { garantiBaslangic: r.garanti_baslangic as string | null };
+}
 export async function nihaiKabulSirasi(db: Pool | PoolClient, dosya: string): Promise<string | null> {
   const r = (await db.query(`SELECT d.asama, EXISTS (SELECT 1 FROM kabul_kaydi a WHERE a.dosya_ref = d.kimlik AND a.kabul_turu = 'Nihai Kabul') verildi,
       EXISTS (SELECT 1 FROM is_emri e WHERE e.dosya_ref = d.kimlik AND e.statu NOT IN ('Taslak', 'İptal', 'Yerine Geçti') AND e.teknik_kabul_sonucu IN ('Kabul', 'Koşullu Kabul', 'Paket Kabulü')) kabullu,

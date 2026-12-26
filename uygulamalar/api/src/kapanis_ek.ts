@@ -52,10 +52,45 @@ export async function kapanisSonrasiIsle(db: Pool, web: string, simdi = new Date
       sonuc.push({ dosya: r.dosya, kod });
     }
     if (await birKez(db, 'rp_rap_004', r.dosya)) { await db.query(`INSERT INTO nihai_kapanis_ozeti (dosya_ref) VALUES ($1) ON CONFLICT DO NOTHING`, [r.dosya]); await ozetKartiAc(db, r.dosya, r.dosya_no, r.dosya_sorumlusu_ref); }
-    if (r.cikis_statusu === 'Teknik Kapalı' && (await birKez(db, 'fr_klt_011', r.kimlik)))
-      await kartAc(db, { tur: GOREV, kategori: 'gorev', baslik: `${r.dosya_no} · Dosya Performans Değerlendirmesi`, sonZaman: await isGunuSonu(db, simdi, 2), nesneTuru: 'Dosya', nesneKimligi: r.dosya, ...(r.kk ? { sahipKullanici: r.kk } : { sahipRol: await rolId(db, KK) }) });
+    if (r.cikis_statusu === 'Teknik Kapalı') await performansKendiliginden(db, r.dosya, r.kimlik, simdi);
   }
   return sonuc;
+}
+
+/**
+ * F4 (CEO 26.12.2026): dosya performans değerlendirmesi program tarafından doldurulur ve onaylanır. Sapma (süre hedefi aşımı: ilk yanıt, keşif, teklif, keşiften teklife;
+ * teslim tarihinin aşılması) veya Kritik uygunsuzluk / bulgu (Kritik sınıf uygunsuzluk, Majör firma denetim bulgusu, kritik bulgu bildirimi) yoksa kayıt kendiliğinden
+ * "Onaylandı" yazılır; varsa Kalite Uzmanına eskisi gibi "Dosya Performans Değerlendirmesi" kartı düşer (sapmalar kartta yazılı). KLT-3: A sınıfı işte Hukuk, Risk ve
+ * Uyum Direktörünün onayı korunur (kayıt doldurulur, onay kartı açılır). Kapanış başına bir kez çalışır.
+ */
+export async function performansKendiliginden(db: Db, dosya: string, kapanis: string, simdi = new Date()): Promise<'Kendiliğinden' | 'Kalite Uzmanı' | 'Direktör Onayı' | null> {
+  if (!(await birKez(db, 'fr_klt_011', kapanis))) return null;
+  return performansKarari(db, dosya, simdi, true);
+}
+/**
+ * performansKendiliginden'in kararı: sapma veya kritik yoksa değerlendirme kendiliğinden yazılır (A sınıfında Direktör onayına), varsa kart açılır (kartAc false ise
+ * açılmaz; kurulum eşitlemesi açık kartı korur). Değerlendirmesi olan dosyada null döner.
+ */
+export async function performansKarari(db: Db, dosya: string, simdi = new Date(), kartAcilir = true): Promise<'Kendiliğinden' | 'Kalite Uzmanı' | 'Direktör Onayı' | null> {
+  const d = (await db.query(`SELECT dosya_no, teslim_tarihi::text teslim, tahmini_teslim_tarihi::text hedef FROM dosya WHERE kimlik = $1`, [dosya])).rows[0];
+  if (!d || (await db.query(`SELECT 1 FROM dosya_performans WHERE dosya_ref = $1`, [dosya])).rowCount) return null;
+  const sapma = (await db.query(`SELECT s.tur FROM dosya_sure s WHERE s.dosya_ref = $1 AND s.tur IN ('İlk Yanıt', 'Keşif', 'Teklif', 'Keşiften Teklife') AND coalesce(s.tamamlanma, $2::timestamptz) > s.bitis + make_interval(secs => ${DURAK_SN}) ORDER BY s.bitis`, [dosya, simdi])).rows.map((x) => `${x.tur} süresi aşıldı`);
+  if (d.teslim && d.hedef && d.teslim > d.hedef) sapma.push('Teslim tarihi aşıldı');
+  const kritik = [
+    ...(await db.query(`SELECT 1 FROM uygunsuzluk WHERE dosya_ref = $1 AND sinif = 'Kritik' AND statu <> 'Geçersiz' LIMIT 1`, [dosya])).rows.map(() => 'Kritik uygunsuzluk'),
+    ...(await db.query(`SELECT 1 FROM firma_denetim_bulgusu b JOIN is_emri e ON e.kimlik = b.is_emri_ref WHERE e.dosya_ref = $1 AND b.sinif = 'Majör' LIMIT 1`, [dosya])).rows.map(() => 'Majör firma denetim bulgusu'),
+    ...(await db.query(`SELECT 1 FROM kritik_bulgu_bildirimi k JOIN bulgu u ON u.kimlik = k.bulgu_ref WHERE u.dosya_ref = $1 LIMIT 1`, [dosya])).rows.map(() => 'Kritik bulgu bildirimi'),
+  ];
+  if (sapma.length || kritik.length) {
+    const kk = (await db.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = $2 AND bitis_zamani IS NULL LIMIT 1`, [dosya, KK])).rows[0]?.kullanici_ref as string | undefined;
+    if (kartAcilir) await kartAc(db, { tur: GOREV, kategori: 'gorev', baslik: `${d.dosya_no} · Dosya Performans Değerlendirmesi`, ozet: `Değerlendirme gerekir: ${[...sapma, ...kritik].join(', ')}.`, sonZaman: await isGunuSonu(db, simdi, 2), nesneTuru: 'Dosya', nesneKimligi: dosya, ...(kk ? { sahipKullanici: kk } : { sahipRol: await rolId(db, KK) }) });
+    return 'Kalite Uzmanı';
+  }
+  const aSinifi = (await db.query(`SELECT EXISTS (SELECT 1 FROM is_emri WHERE dosya_ref = $1 AND kabul_sinifi = 'A') OR EXISTS (SELECT 1 FROM kalite_plani WHERE dosya_ref = $1 AND kabul_sinifi = 'A') e`, [dosya])).rows[0].e as boolean;
+  await db.query(`INSERT INTO dosya_performans (dosya_ref, sapma_nedeni, denetim_sinifi, denetim_bulgulari, firma_karne_etkisi, degerlendiren_ref, durum, onay_zamani, kendiliginden) VALUES ($1,'Sapma yok',NULL,'Kritik uygunsuzluk ve kritik bulgu yok','Sapma ve kritik bulgu olmadığından karne etkisi yok',NULL,$2,$3,true) ON CONFLICT (dosya_ref) DO NOTHING`, [dosya, aSinifi ? 'Onayda' : 'Onaylandı', aSinifi ? null : simdi]);
+  await izYaz(db, { aktor: null, eylem: 'Dosya Performans Değerlendirmesi Kendiliğinden', nesneTuru: 'Dosya', nesneKimligi: dosya, yeni: { durum: aSinifi ? 'Onayda' : 'Onaylandı' }, gerekce: 'F4: sapma ve kritik uygunsuzluk/bulgu yok', sonuc: 'Başarılı', kanal: 'Sistem' });
+  if (aSinifi) { await kartAc(db, { tur: ONAY, baslik: `${d.dosya_no} · Dosya Performans Değerlendirmesi`, zincir: [await rolId(db, KM)], sonZaman: await isGunuSonu(db, simdi, 2), nesneTuru: 'Dosya', nesneKimligi: dosya }); return 'Direktör Onayı'; }
+  return 'Kendiliğinden';
 }
 
 kapanisKaydet(ONAY, async (c, k, karar, yapan) => {
@@ -78,11 +113,23 @@ kapanisKaydet(OZET, async (c, k, karar, yapan) => {
   }
   if (karar !== 'Onayla') return;
   await c.query(`UPDATE nihai_kapanis_ozeti SET durum = 'Onaylandı', onaylayan_ref = $2, onay_zamani = now() WHERE dosya_ref = $1 AND durum = 'Onayda'`, [d.kimlik, yapan]);
-  // KAP-K1: sigortanın e-posta adresi yok ama portal kullanıcısı varsa özet, teklifte olduğu gibi sigorta portalından gider (alıcı boş = Sigorta Portalı).
-  const portal = !d.eposta && d.sigorta_hasar_dosya_no ? (await sigortaPortalKullanicilari(c, d.sigortaci_adi)).length > 0 : false;
-  if ((d.eposta || portal) && d.sigorta_hasar_dosya_no) await sigortayaHazirla(c, { dosya: d.kimlik, tur: SIGORTA_KAPANIS, nesne: d.kimlik, alici: d.eposta ?? null, konu: `${d.dosya_no} Dosya Kapanışı`, metin: await metinGetir(c, 'BLD-77', 'tr', { 'Dosya No': d.dosya_no, 'Hasar Dosya No': d.sigorta_hasar_dosya_no, tarih: gunAy(d.teslim_tarihi ?? new Date()) }) });
-  else await belgeUret(c, { tur: OZET, nesne: d.kimlik, dosya: d.kimlik });
+  await kapanisEpostasiHazirla(c, d.kimlik);
 });
+/** Sigortaya kapanış e-postasının hazırlığı (BLD-77 ve Nihai Kapanış Özeti eki; K-241 çift teyit Dosya Sorumlusunda). Sigortası olmayan dosyada özet yalnız üretilir. Gönderim kimliği döner. */
+export async function kapanisEpostasiTaslagi(c: Db, dosya: string): Promise<{ alici: string | null; konu: string; metin: string; portal: boolean } | null> {
+  const d = (await c.query(`SELECT d.kimlik, d.dosya_no, d.teslim_tarihi, s.sigorta_hasar_dosya_no, s.sigortaci_adi, t.eposta FROM dosya d LEFT JOIN dosya_sigorta_kaydi s ON s.dosya_ref = d.kimlik LEFT JOIN dosya_tarafi t ON t.kimlik = s.sigorta_taraf_ref WHERE d.kimlik = $1`, [dosya])).rows[0];
+  if (!d?.sigorta_hasar_dosya_no) return null;
+  // KAP-K1: sigortanın e-posta adresi yok ama portal kullanıcısı varsa özet, teklifte olduğu gibi sigorta portalından gider (alıcı boş = Sigorta Portalı).
+  const portal = !d.eposta ? (await sigortaPortalKullanicilari(c, d.sigortaci_adi)).length > 0 : false;
+  if (!d.eposta && !portal) return null;
+  return { alici: d.eposta ?? null, konu: `${d.dosya_no} Dosya Kapanışı`, metin: await metinGetir(c, 'BLD-77', 'tr', { 'Dosya No': d.dosya_no, 'Hasar Dosya No': d.sigorta_hasar_dosya_no, tarih: gunAy(d.teslim_tarihi ?? new Date()) }), portal };
+}
+export async function kapanisEpostasiHazirla(c: Db, dosya: string, sorumlu?: string | null): Promise<string | null> {
+  const t = await kapanisEpostasiTaslagi(c, dosya);
+  if (t) return sigortayaHazirla(c, { dosya, tur: SIGORTA_KAPANIS, nesne: dosya, alici: t.alici, konu: t.konu, metin: t.metin, sorumlu: sorumlu ?? null });
+  await belgeUret(c, { tur: OZET, nesne: dosya, dosya });
+  return null;
+}
 // K-241: ikinci teyitten sonra özet üretilir ve BLD-77 ekiyle gider.
 /** KAP-K1: dosyanın sigorta şirketinin etkin portal kullanıcıları (teklifin portal yolundaki sigorta_kullanici eşleşmesi). */
 export async function sigortaPortalKullanicilari(c: Db, sigortaci: string | null): Promise<string[]> {

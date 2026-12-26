@@ -34,6 +34,26 @@ const KANIT_ZORUNLU = ['Bölge – Geniş Plan', 'Bölge – Yakın Plan (Ölçe
 const GENEL_KALEMLER = ['Genel – Baş', 'Genel – Kıç', 'Genel – Sancak', 'Genel – İskele', 'Genel – Güverte', 'Kimlik – Yat Adı'];
 
 /** Teknik kapılar: kapanış kontrolü YG-078'i, açık konuları ve keşfi denetler. Mali kapılar ilgili modülden eklenir (YG-067). */
+/**
+ * YG-135, YG-613, DNT-29, S7: kontrol listesinin onayı (hazırlayan dışındaki kişi). Hata varsa [kod, ileti] döner. Uç (POST /kontrol-listesi/:id/tamamla) ve
+ * F4 teknik kabul onayı (teknik_kabul.ts) aynı kuralı kullanır.
+ */
+export async function kontrolListesiTamamla(db: Baglam['db'] | PoolClient, id: string, kullanici: string, eksikler?: string): Promise<[number, string] | null> {
+  const k = (await db.query(`SELECT dosya_ref, hazirlayan_ref, statu FROM kontrol_listesi_kaydi WHERE kimlik = $1`, [id])).rows[0];
+  if (!k) return [404, 'Kayıt bulunamadı veya erişim yetkiniz yok.'];
+  if (k.statu === 'İptal') return [409, 'Kontrol listesi iptal edilmiştir.']; // S7
+  if (k.hazirlayan_ref === kullanici) return [403, 'Onayın hazırlayan dışında bir kişi tarafından verilmesini rica ederiz.'];
+  const m = (await db.query(`SELECT sonuc FROM kontrol_listesi_maddesi WHERE kayit_ref = $1`, [id])).rows;
+  if (m.some((x) => !x.sonuc)) return [409, 'Tüm maddeleri yanıtlayınız.'];
+  if (m.some((x) => x.sonuc === 'Hayır') && !eksikler?.trim()) return [400, 'Hayır yanıtlı madde varken eksikler alanı zorunludur.'];
+  // YG-613: hazırlayan dışındaki onaylayan, kanıtlı maddelerin kanıtını kontrol etmiş olarak kayda geçer.
+  if ((await db.query(`SELECT 1 FROM kontrol_listesi_maddesi WHERE kayit_ref = $1 AND sonuc = 'Evet' AND (kanit_tanimi IS NOT NULL OR kritik) AND kanit_belge_ref IS NULL LIMIT 1`, [id])).rowCount) return [409, 'Kanıtı eksik Evet yanıtlı madde var.'];
+  await db.query(`UPDATE kontrol_listesi_maddesi SET kanit_kontrol_eden_ref = $2, kanit_kontrol_zamani = now() WHERE kayit_ref = $1 AND kanit_belge_ref IS NOT NULL`, [id, kullanici]);
+  // DNT-29: tamamlanmış liste yeniden onaylanmaz; onaylayan ezilmez.
+  if (!(await db.query(`UPDATE kontrol_listesi_kaydi SET statu = 'Tamamlandı', eksikler = $2, onaylayan_ref = $3, onay_zamani = now() WHERE kimlik = $1 AND statu = 'Taslak'`, [id, eksikler?.trim() || null, kullanici])).rowCount) return [409, 'Kontrol listesi onaylanmış veya iptal edilmiştir.']; // S7: iptal edilen liste onaylanmaz
+  return null;
+}
+
 export async function kapanisEksikleri(db: PoolClient | Baglam['db'], d: { kimlik: string; dosya_niteligi?: string; kapanma_nedeni?: string | null }, neden: string | null) {
   const l: string[] = [];
   if ((await db.query(`SELECT 1 FROM acik_konu WHERE dosya_ref = $1 AND statu NOT IN ('Kapalı', 'Geçersiz') LIMIT 1`, [d.kimlik])).rowCount) l.push('Açık Görev');
@@ -115,20 +135,45 @@ kapanisKaydet('Dosya Kapanışı', async (c, k, karar, yapan) => {
   if (karar === 'Reddet') { await c.query(`UPDATE kapanis_kontrolu SET durum = 'Reddedildi' WHERE kimlik = $1`, [t.kimlik]); return; }
   if (karar !== 'Onayla') return;
   await c.query(`UPDATE kapanis_kontrolu SET durum = 'Onaylandı', onaylayan_ref = $2, kapanis_zamani = now() WHERE kimlik = $1`, [t.kimlik, yapan]);
-  if (t.cikis_statusu === 'Kapalı') {
-    await dosyaAlanYaz(c, t.dosya_ref, { kapanma_nedeni: t.kapanma_nedeni, kapanis_zamani: SIMDI });
-    await bld42(c, t.dosya_ref, t.kapanma_nedeni); // YG-1501
-    // YG-1446: teklif onaylanmadığı için kapanan dosyada (son teklif kararı Ret) yat sahibine BLD-09.
-    if (t.kapanma_nedeni === 'Müşteri Vazgeçti' && (await c.query(`SELECT karar FROM fiyat_teklifi WHERE dosya_ref = $1 AND statu = 'Karar' ORDER BY karar_zamani DESC NULLS LAST LIMIT 1`, [t.dosya_ref])).rows[0]?.karar === 'Ret') await yatSahibineKapanis(c, t.dosya_ref, 'BLD-09', `bld09:${t.dosya_ref}`);
-    await dosyaPaylasimlariniIptalEt(c, t.dosya_ref); // YG-416
-  }
+  if (t.cikis_statusu === 'Kapalı') await kapaliEtkileri(c, t);
   // YG-086: kanuni sorumluluk bitişi teslim + 24 ay; elle değiştirilmez.
   // YG-086: teslim tarihi teslim kaydından (yoksa teknik kapanış günü); kanuni sorumluluk bitişi teslim + 24 ay, elle değişmez.
   if (t.cikis_statusu === 'Teknik Kapalı') await dosyaTeslimTarihiYaz(c, t.dosya_ref);
   await statuYaz(c, { kimlik: t.dosya_ref, statu: t.statu, asama: t.asama }, { statu: t.cikis_statusu, asama: t.asama }, `Kapanış onayı${t.kapanma_nedeni ? `: ${t.kapanma_nedeni}` : ''}`, yapan);
-  if (t.cikis_statusu === 'Teknik Kapalı') await (await import('./ticari.js')).maliKapanisGorevi(c, t.dosya_ref); // DNT-140: tahsilat ve ödemeler önceden bittiyse
+  // F4 (CEO 26.12.2026): Kapanış Özeti tek onayı: özet onaylanır, sigortaya kapanış e-postası Dosya Sorumlusunun çift teyidine hazırlanır, performans değerlendirmesi
+  // kendiliğinden yapılır ve finansal koşullar tamamsa dosya hemen, değilse koşullar tamamlanınca kendiliğinden Kapalı olur (ikinci kapanış onayı istenmez).
+  if (t.cikis_statusu === 'Teknik Kapalı' && t.tek_onay) await (await import('./kapanis_ozeti.js')).tekOnayKapanisSonrasi(c, t.dosya_ref, t.kimlik, yapan);
+  else if (t.cikis_statusu === 'Teknik Kapalı') await (await import('./ticari.js')).maliKapanisGorevi(c, t.dosya_ref); // DNT-140: tahsilat ve ödemeler önceden bittiyse
   else await kartlariKapat(c, { tur: 'Mali Kapanış Hazır', nesne: t.dosya_ref, durum: ['Bekliyor'] });
 });
+
+/** Dosya Kapalı olurken çalışan işler (kapanma nedeni ve zamanı, YG-1501 BLD-42, YG-1446 BLD-09, YG-416 dış paylaşımların kapanması). Onay kancası ve F4 kendiliğinden kapanış kullanır. */
+export async function kapaliEtkileri(c: PoolClient, t: { dosya_ref: string; kapanma_nedeni: string | null }): Promise<void> {
+  await dosyaAlanYaz(c, t.dosya_ref, { kapanma_nedeni: t.kapanma_nedeni, kapanis_zamani: SIMDI });
+  await bld42(c, t.dosya_ref, t.kapanma_nedeni); // YG-1501
+  // YG-1446: teklif onaylanmadığı için kapanan dosyada (son teklif kararı Ret) yat sahibine BLD-09.
+  if (t.kapanma_nedeni === 'Müşteri Vazgeçti' && (await c.query(`SELECT karar FROM fiyat_teklifi WHERE dosya_ref = $1 AND statu = 'Karar' ORDER BY karar_zamani DESC NULLS LAST LIMIT 1`, [t.dosya_ref])).rows[0]?.karar === 'Ret') await yatSahibineKapanis(c, t.dosya_ref, 'BLD-09', `bld09:${t.dosya_ref}`);
+  await dosyaPaylasimlariniIptalEt(c, t.dosya_ref); // YG-416
+}
+
+/** F4: Kapalı çıkışının kapıları (açık görev, beklemede işareti, tedarik, tahsilat ve firma ödemesi vb.; YG-067). Boş liste: dosya Kapalı olabilir. */
+export async function kapaliEksikleri(c: PoolClient, d: Record<string, any>, neden: string | null): Promise<string[]> {
+  const l = await kapanisEksikleri(c, d as { kimlik: string }, neden);
+  for (const k of KAPILAR_KAPANIS) { const h = await k(c as never, d, 'Kapalı'); if (h) l.push(h); }
+  return [...new Set(l)];
+}
+/** F4: kapanış kontrolü kaydı (tablonun sahibi bu modüldür; Kapanış Özeti ve kendiliğinden kapanış bu işlevle yazar, YG-1143). Kimlik döner. */
+const KAPANIS_SUTUNLARI = ['dosya_ref', 'hazirlayan_ref', 'yetki_kapsam_kontrolu', 'uygulama_kontrolu', 'test_kabul_kontrolu', 'acik_konu_kontrolu', 'garanti_kontrolu', 'arsiv_kontrolu', 'yazisma_beyani', 'cikis_statusu', 'kapanma_nedeni', 'onaylayan_ref', 'durum', 'kapanis_zamani', 'tek_onay', 'bilgi_iadesi', 'bilgi_iadesi_aciklama', 'eksiklik_isaretleri'];
+export async function kapanisKontroluEkle(c: PoolClient, v: Record<string, unknown>): Promise<string> {
+  const s = KAPANIS_SUTUNLARI.filter((k) => k in v);
+  return (await c.query(`INSERT INTO kapanis_kontrolu (${s.join(', ')}) VALUES (${s.map((_, n) => `$${n + 1}`).join(',')}) RETURNING kimlik`, s.map((k) => v[k]))).rows[0].kimlik as string;
+}
+/** F4: Teknik Kapalı çıkışının kapıları (Kapanış Özeti ekranı ve onaya gönderim aynı kuralı kullanır). */
+export async function teknikKapanisEksikleri(db: Baglam['db'] | PoolClient, d: Record<string, any>): Promise<string[]> {
+  const l = await kapanisEksikleri(db, d as { kimlik: string }, null);
+  for (const k of KAPILAR_KAPANIS) { const h = await k(db as never, d, 'Teknik Kapalı'); if (h) l.push(h); }
+  return [...new Set(l)];
+}
 
 kapanisKaydet('Dosya Yeniden Açma', async (c, k, karar, yapan) => {
   const t = (await c.query(`SELECT t.*, d.statu, d.asama FROM dosya_yeniden_acma t JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.kimlik = $1`, [k.nesne_kimligi])).rows[0];
@@ -586,19 +631,10 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
   s.post('/kontrol-listesi/:id/tamamla', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const { eksikler } = (i.body ?? {}) as { eksikler?: string };
     if (!UUID.test(id)) return yok(y);
-    const k = (await b.db.query(`SELECT dosya_ref, hazirlayan_ref, statu FROM kontrol_listesi_kaydi WHERE kimlik = $1`, [id])).rows[0];
+    const k = (await b.db.query(`SELECT dosya_ref FROM kontrol_listesi_kaydi WHERE kimlik = $1`, [id])).rows[0];
     if (!k || !(await dosyaErisimi(b.db, o.kullanici, k.dosya_ref))) return yok(y);
-    if (k.statu === 'İptal') return y.code(409).send({ hata: 'Kontrol listesi iptal edilmiştir.' }); // S7
-    if (k.hazirlayan_ref === o.kullanici) return y.code(403).send({ hata: 'Onayın hazırlayan dışında bir kişi tarafından verilmesini rica ederiz.' });
-    const m = (await b.db.query(`SELECT sonuc FROM kontrol_listesi_maddesi WHERE kayit_ref = $1`, [id])).rows;
-    if (m.some((x) => !x.sonuc)) return y.code(409).send({ hata: 'Tüm maddeleri yanıtlayınız.' });
-    if (m.some((x) => x.sonuc === 'Hayır') && !eksikler?.trim()) return y.code(400).send({ hata: 'Hayır yanıtlı madde varken eksikler alanı zorunludur.' });
-    // YG-613: hazırlayan dışındaki onaylayan, kanıtlı maddelerin kanıtını kontrol etmiş olarak kayda geçer.
-    if ((await b.db.query(`SELECT 1 FROM kontrol_listesi_maddesi WHERE kayit_ref = $1 AND sonuc = 'Evet' AND (kanit_tanimi IS NOT NULL OR kritik) AND kanit_belge_ref IS NULL LIMIT 1`, [id])).rowCount) return y.code(409).send({ hata: 'Kanıtı eksik Evet yanıtlı madde var.' });
-    await b.db.query(`UPDATE kontrol_listesi_maddesi SET kanit_kontrol_eden_ref = $2, kanit_kontrol_zamani = now() WHERE kayit_ref = $1 AND kanit_belge_ref IS NOT NULL`, [id, o.kullanici]);
-    // DNT-29: tamamlanmış liste yeniden onaylanmaz; onaylayan ezilmez.
-    if (!(await b.db.query(`UPDATE kontrol_listesi_kaydi SET statu = 'Tamamlandı', eksikler = $2, onaylayan_ref = $3, onay_zamani = now() WHERE kimlik = $1 AND statu = 'Taslak'`, [id, eksikler?.trim() || null, o.kullanici])).rowCount) return y.code(409).send({ hata: 'Kontrol listesi onaylanmış veya iptal edilmiştir.' }); // S7: iptal edilen liste onaylanmaz
-    return { tamam: true };
+    const h = await kontrolListesiTamamla(b.db, id, o.kullanici, eksikler);
+    return h ? y.code(h[0]).send({ hata: h[1] }) : { tamam: true };
   });
   // S7 (kılavuz yürüyüşü): yanlış açılan taslak liste Teslim kapısını kilitliyordu. Onaylanmamış listeyi Dosya Sorumlusu veya listeyi açan kişi gerekçeyle iptal eder; kayıt silinmez, durumu İptal olur.
   s.post('/kontrol-listesi/:id/iptal', oturumlu, async (i, y) => {

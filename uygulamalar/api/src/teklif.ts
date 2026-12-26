@@ -236,7 +236,17 @@ kapanisKaydet('Fiyat Teklifi', async (c, k, karar, yapan) => {
     await izYaz(c, { aktor: yapan, eylem: 'Fiyat Teklifi İç Onay', nesneTuru: 'Teklif', nesneKimligi: t.kimlik, sonuc: 'Başarılı' });
     // YG-1601: onay tamamlanınca gönderim Dosya Sorumlusundan; teklif gönderilince görev kapanır (0314).
     const ds = (await c.query(`SELECT d.dosya_sorumlusu_ref, d.dosya_no FROM dosya d WHERE d.kimlik = $1`, [t.dosya_ref])).rows[0];
-    if (ds?.dosya_sorumlusu_ref) { const { kartAc } = await import('./is_motoru.js'); await kartAc(c, { tur: 'Müşteriye Gönder', kategori: 'gorev', baslik: `${t.teklif_no} · Müşteriye Gönder`, ozet: `${ds.dosya_no} · Teklif iç onayı tamamlandı; müşteriye gönderiniz.`, sahipKullanici: ds.dosya_sorumlusu_ref, nesneTuru: 'Teklif', nesneKimligi: t.kimlik }); }
+    // F4 (ADM-1 A): paketli teklifte sigortaya gönderim kendiliğinden hazırlanır; Dosya Sorumlusuna yalnız Dış Gönderim Teyidi (çift teyit) kartı düşer.
+    let engel: string | null = null;
+    if (ds?.dosya_sorumlusu_ref) {
+      const s = await teklifSatiri(c, t.kimlik);
+      if (s && await paketliTeklifMi(c, s)) {
+        await c.query('SAVEPOINT f4_teklif_gonderim');
+        try { const r = await teklifGonderimiHazirla(c, s, ds.dosya_sorumlusu_ref); await c.query('RELEASE SAVEPOINT f4_teklif_gonderim'); if (r && 'gonderim' in r) return; if (r && 'engel' in r) engel = r.engel; }
+        catch (x) { await c.query('ROLLBACK TO SAVEPOINT f4_teklif_gonderim'); engel = (x as Error).message; }
+      }
+    }
+    if (ds?.dosya_sorumlusu_ref) { const { kartAc } = await import('./is_motoru.js'); await kartAc(c, { tur: 'Müşteriye Gönder', kategori: 'gorev', baslik: `${t.teklif_no} · Müşteriye Gönder`, ozet: `${ds.dosya_no} · Teklif iç onayı tamamlandı; müşteriye gönderiniz.${engel ? ` Gönderim kendiliğinden hazırlanamadı: ${engel}` : ''}`.slice(0, 1000), sahipKullanici: ds.dosya_sorumlusu_ref, nesneTuru: 'Teklif', nesneKimligi: t.kimlik }); }
   } else if (karar === 'Reddet') await c.query(`UPDATE fiyat_teklifi SET statu = 'Reddedildi', guncelleme_zamani = now() WHERE kimlik = $1`, [t.kimlik]);
   else if (karar === 'Gerekçeyle İade Et') {
     // DNT-117: önceki onay kademesine iadede kart zincirde kalır; teklif kilitli ve İç Onayda kalır. Yalnız hazırlayana iadede taslağa döner.
@@ -523,6 +533,28 @@ export async function teklifOnayaEngeli(db: Db, t: Record<string, any>): Promise
   return null;
 }
 
+/** F4 (ADM-1 A): teklif keşif paketinden mi geldi (paketin cetveliyle hazırlanmış ana Fiyat Teklifi; paket iade edilmemiş ve yerine geçmemiş). */
+export async function paketliTeklifMi(db: Db, t: { cetvel_ref?: string | null; teklif_turu?: string; ana_teklif_ref?: string | null }): Promise<boolean> {
+  if (!t.cetvel_ref || t.teklif_turu !== 'Fiyat Teklifi' || t.ana_teklif_ref) return false;
+  return Boolean((await db.query(`SELECT 1 FROM kesif_paketi WHERE cetvel_ref = $1 AND durum IN ('Kontrolde', 'Onaylandı') LIMIT 1`, [t.cetvel_ref])).rowCount);
+}
+
+/**
+ * F4 (CEO 26.12.2026, ADM-1 A): paketli teklif onaylanınca Dosya Sorumlusuna ayrı "Müşteriye Gönder" görevi açılmaz; sigortaya gönderim kendiliğinden hazırlanır ve
+ * Dosya Sorumlusunun Dış Gönderim Teyidi kartı düşer (Birinci Teyit: İçeriği Gördüm, İkinci Teyit: Gönder; K-241). Gönderim denetimlerinden biri tutmazsa
+ * (değişen cetvel, vefat işareti, yat değeri kilidi, sigorta adresi yok) eski "Müşteriye Gönder" görevi engelle birlikte açılır. Sigorta muhatabı değilse null döner.
+ */
+export async function teklifGonderimiHazirla(c: PoolClient, t: Record<string, any>, sorumlu: string): Promise<{ gonderim: string } | { engel: string } | null> {
+  if (t.teklif_muhatabi !== 'Sigorta Şirketi') return null;
+  const e = await cetvelDegistiEngeli(c, t.kimlik) ?? (t.vefat_isareti ? 'Vefat işaretli dosyada teklif gönderimi bekletilmektedir.' : null) ?? await yatDegeriEngeli(c, t.dosya_ref);
+  if (e) return { engel: e };
+  const sg = (await c.query(`SELECT s.sigorta_hasar_dosya_no, s.sigortaci_adi, p.eposta FROM dosya_sigorta_kaydi s LEFT JOIN dosya_tarafi p ON p.kimlik = s.sigorta_taraf_ref WHERE s.dosya_ref = $1`, [t.dosya_ref])).rows[0];
+  if (!sg?.eposta && !(await c.query(`SELECT 1 FROM sigorta_kullanici WHERE lower(sigortaci_adi) = lower($1) LIMIT 1`, [sg?.sigortaci_adi ?? ''])).rowCount) return { engel: 'Sigorta şirketinin e-posta adresi bekleniyor; dosya ayrıntısından girilmesini rica ederiz.' };
+  const son = await isGunuSonu(c, new Date(), await parametre(c, 'sigorta_karar_is_gunu'));
+  const gonderim = await sigortayaHazirla(c, { dosya: t.dosya_ref, tur: 'Fiyat Teklifi', nesne: t.kimlik, alici: sg?.eposta ?? null, konu: `${t.dosya_no} Teklif`, metin: await bld71(c, t as { dosya_no: string }, sg, son), acil: true, sorumlu, veri: { alicilar: ['Sigorta', ...((await dosyaEksperleri(c, t.dosya_ref)).length ? ['Eksper'] : [])] } });
+  return { gonderim };
+}
+
 /** Teklifi onay zincirine gönderir; son makam KDV hariç kümülatif toplama göre (YG-173, YG-1461). F2a: teklifin "Teklifi Tamamla" görevi kapanır. */
 export async function teklifOnayaGonder(c: PoolClient, t: Record<string, any>, iz: IzBaglami): Promise<{ sonMakam: string; kumulatif: number }> {
   const kum = (await dosyaTaahhudu(c, t.dosya_ref, t.kimlik)) + Number(t.onay_limit_tutari_eur);
@@ -533,7 +565,10 @@ export async function teklifOnayaGonder(c: PoolClient, t: Record<string, any>, i
   // DNT-117: hazırlayana iade edilmiş eski onay kartı kapanır; aynı teklif için iki onay kartı kalmaz.
   await kartlariKapat(c, { tur: 'Fiyat Teklifi', nesne: t.kimlik, durum: ['İade Edildi'] }, 'Geri Çekildi');
   await kartlariKapat(c, { tur: 'Teklifi Tamamla', nesne: t.kimlik, durum: ['Bekliyor'] }); // F2a (CEO 25.12.2026)
-  await kartAc(c, { tur: 'Fiyat Teklifi', oncelik: t.oncelik, baslik: `${t.teklif_no} · Fiyat Teklifi Onayı`, ozet: `${tutar(Number(t.onay_limit_tutari_eur))} EUR (KDV hariç)`, hazirlayan: t.hazirlayan_ref, zincir, tutar: kum, belgeSurumu: `${t.teklif_no} Rev.${t.surum_no}`, nesneTuru: 'Teklif', nesneKimligi: t.kimlik });
+  // F4 (CEO 26.12.2026, ADM-1 A): keşif paketinden gelen teklifin parasal onayı ayrı "Fiyat Teklifi Onayı" adımı değildir; keşif paketinin LGM ortak onay kartında
+  // üçüncü imza olarak verilir. Kart türü, zincir (tutar kademesi, görev ayrılığı, son onayda doğrulama kodu) aynıdır; başlık ve hedef keşif paketidir.
+  const paketli = await paketliTeklifMi(c, t);
+  await kartAc(c, { tur: 'Fiyat Teklifi', oncelik: t.oncelik, baslik: paketli ? `${t.dosya_no} · Keşif Paketi · Parasal Onay (${t.teklif_no})` : `${t.teklif_no} · Fiyat Teklifi Onayı`, ozet: `${tutar(Number(t.onay_limit_tutari_eur))} EUR (KDV hariç)${paketli ? ' · Teknik onay: Operasyon Müdürü ve Teknik Müdür (ortak onay) · Üçüncü imza: parasal onay' : ''}`, hazirlayan: t.hazirlayan_ref, zincir, tutar: kum, belgeSurumu: `${t.teklif_no} Rev.${t.surum_no}`, nesneTuru: 'Teklif', nesneKimligi: t.kimlik });
   await izYaz(c, { aktor: iz.aktor, oturum: iz.oturum, eylem: 'Teklif Onaya Gönderildi', nesneTuru: 'Teklif', nesneKimligi: t.kimlik, yeni: { kumulatif: kum, sonMakam: son }, sonuc: 'Başarılı', adres: iz.adres, iliski: iz.iliski });
   return { sonMakam: son, kumulatif: kum };
 }

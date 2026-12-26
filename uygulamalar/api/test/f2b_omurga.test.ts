@@ -172,7 +172,10 @@ describe('F2b 2: teklif gönderimi, eksper veya sigorta onayı', () => {
     expect((await o.ist('GET', '/api/sigorta/ana', sg)).json().bekleyen.map((x: { kimlik: string }) => x.kimlik)).toContain(S.teklif);
     const tk = (await o.ist('GET', `/api/sigorta/teklif/${S.teklif}`, e)).json();
     const siralar = tk.kalemler.map((k: { sira_no: number }) => k.sira_no);
+    // F4: onarım iş emri onayla kendiliğinden onaya gider; bu dosyada engel yolunu (taslak + Operasyon Müdürü kontrol görevi) sınamak için firma geçici askıdadır.
+    await o.sup.query(`UPDATE kurulus SET ag_statusu = 'Geçici Askıda' WHERE kimlik = $1`, [firma]);
     const r = await o.ist('POST', `/api/sigorta/teklif/${S.teklif}/karar`, e, { siralar, surum: tk.surum_no });
+    await o.sup.query(`UPDATE kurulus SET ag_statusu = 'Aktif' WHERE kimlik = $1`, [firma]);
     expect(r.statusCode, r.body).toBe(200); expect(r.json()).toMatchObject({ karar: 'Tam Onay', onaylayan: 'Eksper' });
     const so = (await o.sup.query(`SELECT onaylayan_taraf, onay_kanali, onaylayan_yetkili, kaydi_yapan_ref FROM sigorta_onayi WHERE teklif_ref = $1`, [S.teklif])).rows;
     expect(so).toEqual([{ onaylayan_taraf: 'Eksper', onay_kanali: 'YATONET 360', onaylayan_yetkili: 'Omurga Eksper', kaydi_yapan_ref: (await o.sup.query(`SELECT kimlik FROM kullanici_hesabi WHERE e_posta = $1`, [EKSPER_EP])).rows[0].kimlik }]);
@@ -209,7 +212,8 @@ describe('F2b 3: onarım iş emri onaylı tekliften dolu gelir', () => {
     expect(e[0]).toMatchObject({ statu: 'Taslak', kurulus_ref: firma, teklif_ref: S.teklif, firma_bedeli_eur: String(R2(55 * 10 + 400).toFixed(2)), uygulama_yeri: 'Göcek Marina', hazirlayan_ref: o.K.oy, yayim_zamani: null });
     expect(e[0].kapsam).toContain('Pervane sökme ve takma: 1 set');
     expect(e[0].teknik_sonuc).toContain('Yüzey düz, çatlak yok, renk uyumlu');
-    const k = await o.kart('Onarım İş Emrini Kontrol Et', S.taslak!);
+    const k = await o.kart('Onarım İş Emrini Kontrol Et', S.taslak!); // F4: yalnız kendiliğinden onaya gönderim engelde kaldığında açılır; engel kartta yazılı
+    expect(k.ozet).toContain('Kendiliğinden onaya gönderilemedi');
     expect(k).toMatchObject({ durum: 'Bekliyor', sahip_kullanici_ref: o.K.oy });
     // Firma taslağı görmez (gönderilmemiş iş emri portala düşmez).
     expect((await o.ist('GET', '/api/firma-portal/ana', firmaC)).json().isEmirleri.map((x: { kimlik: string }) => x.kimlik)).not.toContain(S.taslak);

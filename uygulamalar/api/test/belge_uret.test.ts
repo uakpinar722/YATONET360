@@ -52,7 +52,7 @@ describe('resmî PDF (YG-665, YG-691)', () => {
   it('Proforma OT numaralı üretilir; kalem ve KDV yazılı', async () => {
     const d = await o.dosyaAc(); await o.ekipKur(d.kimlik); const t = await teklif(d, 'Karar'); await o.sup.query(`UPDATE fiyat_teklifi SET karar = 'Tam Onay' WHERE kimlik = $1`, [t]);
     const p = await o.ist('POST', `/api/teklif/${t}/proforma`, await o.gir('ts')); expect(p.statusCode, p.body).toBe(200); expect(p.json().proformaNo).toBe(`${d.dosyaNo}-OT01`);
-    const k = await o.kart('Proforma', p.json().kimlik); await o.karar(k.kimlik, 'mfm', 'Onaya Gönder'); await o.karar(k.kimlik, 'tid', 'Onayla');
+    const k = await o.kart('Proforma', p.json().kimlik); if (k) { await o.karar(k.kimlik, 'mfm', 'Onaya Gönder'); await o.karar(k.kimlik, 'tid', 'Onayla'); } else expect(p.json().onay).toBe('Gerekmedi'); // F4 (ADM-2 A): teklifle aynı tutardaki proforma onaysız
     await belgeKuyruguIsle(b as never);
     const u = await durum('Proforma', p.json().kimlik); expect(u.durum, u.son_hata).toBe('Üretildi');
   });

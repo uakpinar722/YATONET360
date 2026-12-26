@@ -34,6 +34,7 @@ describe('dosya performans değerlendirmesi (YG-785, YG-786)', () => {
     const d = await kapat(); await o.sup.query(`INSERT INTO dosya_ekibi_atamasi (dosya_ref, kullanici_ref, rol, olusturan_ref) VALUES ($1,$2,'Kalite Uzmanı',$3)`, [d, o.K.kk, o.K.opm]);
     { const f = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, olusturan_ref) VALUES ($1,'A Sınıfı Firma','Çözüm Ortağı',$2) RETURNING kimlik`, [`S-KA${Date.now()}`, o.K.ds])).rows[0].kimlik;
       await o.sup.query(`INSERT INTO is_emri (is_emri_no, is_emri_turu, dosya_ref, kurulus_ref, uygulama_yeri, kapsam, statu, hazirlayan_ref, kabul_sinifi) VALUES ($1,'ON',$2,$3,'M','K','Tamamlandı',$4,'A')`, [`KA-${Date.now()}`, d, f, o.K.ds]); } // KLT-3: Direktör onayı A sınıfı dosyada aranır
+    await o.sup.query(`UPDATE dosya SET teslim_tarihi = current_date, tahmini_teslim_tarihi = current_date - 1 WHERE kimlik = $1`, [d]); // F4: sapma (teslim gecikmesi) olduğundan değerlendirme Kalite Uzmanına düşer
     await kapanisSonrasiIsle(o.db, 'http://x'); expect((await o.kart('Dosya Performans Değerlendirmesi', d)).sahip_kullanici_ref).toBe(o.K.kk);
     const u = `/api/dosya/${d}/performans`; const G = { sapma: 'Yok', bulgular: 'Bulgu yok', etki: 'Yok' }; const kk = await o.gir('kk');
     expect((await o.ist('POST', u, await o.gir('kk2'), G)).statusCode).toBe(404);
@@ -48,6 +49,7 @@ describe('dosya performans değerlendirmesi (YG-785, YG-786)', () => {
     expect((await o.ist('GET', '/api/personel-karne?donem=' + new Date(Date.now() + 3 * 3_600_000).toISOString().slice(0, 7), kk)).json().satirlar.some((x: { gosterge: string }) => x.gosterge === 'FR-KLT-011 tamamlama')).toBe(false); // R01: Kalite Uzmanı karnesi kart 12 göstergeleriyle yenilendi (FR-KLT-011 tamamlama ağırlığı 0)
     { // KLT-3 (R01): A sınıfı iş veya Kritik uygunsuzluk yoksa Direktör onay kartı açılmaz; değerlendirme kaydıyla onaylanmış sayılır.
       const d0 = await kapat(); await o.sup.query(`INSERT INTO dosya_ekibi_atamasi (dosya_ref, kullanici_ref, rol, olusturan_ref) VALUES ($1,$2,'Kalite Uzmanı',$3)`, [d0, o.K.kk, o.K.opm]);
+      await o.sup.query(`UPDATE dosya SET teslim_tarihi = current_date, tahmini_teslim_tarihi = current_date - 1 WHERE kimlik = $1`, [d0]); // F4: sapma var; Kalite Uzmanı değerlendirir
       await kapanisSonrasiIsle(o.db, 'http://x');
       expect((await o.ist('POST', `/api/dosya/${d0}/performans`, kk, G)).statusCode).toBe(200);
       expect(await o.kart('Dosya Performans Onayı', d0)).toBeUndefined();

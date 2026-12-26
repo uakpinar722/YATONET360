@@ -80,6 +80,7 @@ export function sigortaGonderimYollari(s: FastifyInstance, b: Baglam) {
   // İkili teyit veren kişi nelerin gideceğini görür (V-80).
   const ekListesi = async (r: { tur: string; nesne_kimligi: string; dosya_ref: string | null }) => {
     if (r.tur === 'Kapanış E-postası') return ['Nihai Kapanış Özeti.pdf'];
+    if (r.tur === 'İlerleme Özeti') return ['Müşteri İlerleme Özeti.pdf']; // F4 (ADM-3 A)
     if (r.tur !== 'Fiyat Teklifi') return [] as string[];
     const t = (await b.db.query(`SELECT teklif_no FROM fiyat_teklifi WHERE kimlik = $1`, [r.nesne_kimligi])).rows[0];
     const ra = (await b.db.query(`SELECT e.ad FROM belge_uretim u JOIN belge e ON e.kimlik = u.belge_ref WHERE u.dosya_ref = $1 AND u.tur = 'Teknik Rapor' AND u.durum = 'Üretildi' ORDER BY u.olusturma_zamani DESC LIMIT 1`, [r.dosya_ref])).rows[0];
@@ -108,7 +109,9 @@ export function sigortaGonderimYollari(s: FastifyInstance, b: Baglam) {
   // YG-443: sigorta şirketinin e-posta adresini dosya sorumlusu girer; bekleyen gönderimler yeni adrese yeniden teyit ister.
   s.post('/dosya/:id/sigorta-eposta', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const eposta = ((i.body ?? {}) as { eposta?: string }).eposta?.trim();
-    if (!UUID.test(id) || !(await yetkili({ dosya_ref: id, sorumlu_ref: null }, o.kullanici))) return yok(y);
+    // F3-K3 A (CEO 26.12.2026): Dosya Sorumlusu ve yedeğine ek olarak dosyanın Operasyon Müdürü de girer (eksper ekleme yetkisiyle aynı desen).
+    const om = UUID.test(id) && Boolean((await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND rol = 'Operasyon Müdürü' AND bitis_zamani IS NULL`, [id, o.kullanici])).rowCount);
+    if (!UUID.test(id) || !(om || await yetkili({ dosya_ref: id, sorumlu_ref: null }, o.kullanici))) return yok(y);
     if (!eposta || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(eposta)) return y.code(400).send({ hata: 'Geçerli bir e-posta adresi girmenizi rica ederiz.' });
     const c = await b.db.connect();
     try {

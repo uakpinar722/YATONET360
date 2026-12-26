@@ -143,8 +143,8 @@ function KararKontrolleri({ id }: { id: string }) {
 
 
 
-/** YG-1637: ara kademe Onaya Gönder, son makam Onayla / Reddet; iade ve ret gerekçelidir. */
-function OnayKarti({ k, yenile }: { k: Kart; yenile: () => void }) {
+/** YG-1637: ara kademe Onaya Gönder, son makam Onayla / Reddet; iade ve ret gerekçelidir. F4: keşif paketi ekranında parasal onay (üçüncü imza) aynı kartla verilir. */
+export function OnayKarti({ k, yenile }: { k: Kart; yenile: () => void }) {
   const [gerekce, setGerekce] = useState(''); const [acik, setAcik] = useState<'iade' | 'ret' | null>(null); const [hata, setHata] = useState(''); const [mesgul, setMesgul] = useState(false);
   const son = k.kademe === k.kademe_sayisi - 1;
   // EKS-6 (CEO 19.12.2026, R01): Muhasebe ve Finans Uzmanı onay vermez; kart MF Uzmanı makamındaysa son onay düğmeleri (Onayla, Reddet) gösterilmez.

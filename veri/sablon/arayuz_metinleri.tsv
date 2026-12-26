@@ -5370,3 +5370,24 @@ Sigorta Şirketinin E-posta Adresi (İsteğe Bağlı)
 Teknik Uzman, boy ve gövde malzemesi girildikten sonra atanır (Yat bölümü).		
 Yalnız eksik bilgiler sorulur; bilinmiyorsa boş bırakınız, Dosya sayfasından tamamlanır. Boy ve gövde girilmezse Teknik Uzman ataması bekler.		
 Yat Bilgisine Git		
+"{}" işareti		
+{} madde yanıtı		
+{} ön koşul işaretlenmedi: kabul edebilirsiniz; işe başlamayı LGM Teknik Müdürü kontrol eder.		
+Dosya kapandı{}.		
+Dosya Kapanış Özeti		
+Eksikler (Hayır Yanıtlı Maddeler İçin)		
+Firma işi bitirince Teknik Uzman bu ekranda kontrol listesini açar ve doldurur.		
+Garanti Kaynağı		
+İkinci Teyit: Gönder		
+İşe Başlama Ön Koşulları (Sağlananları İşaretleyiniz)		
+Kapanış e-postası sigortaya gönderildi.		
+Kapanış onaylandı; dosya şu koşullar tamamlanınca kendiliğinden kapanır: {}.		
+Kontrol listesi henüz açılmadı.		
+Kontrol listesinde {} madde yanıt bekliyor; yanıtlayıp Teknik Kabul Ver deyiniz.		
+Program iş emrini kendiliğinden onaya gönderemedi: {}		
+Sıradaki Adım:		
+Sigortaya Gidecek Kapanış E-postası (Onaydan Sonra Çift Teyitle)		
+Sigortaya Kapanış E-postası		
+Sonraki Adım (Taslağı Program Yazdı; Düzeltebilirsiniz)		
+Teknik Kabul Ver		
+Üçüncü İmza · Parasal Onay		

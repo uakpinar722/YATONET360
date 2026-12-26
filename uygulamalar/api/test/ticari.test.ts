@@ -107,8 +107,8 @@ describe('ödeme talebi ve fatura (YG-884, YG-885, YG-906)', () => {
     expect(p.json()).toMatchObject({ kdvHaric: 1000, kdv: 200, toplam: 1200 }); expect(p.json().proformaNo).toBe(`${d.dosyaNo}-OT01`);
     expect((await o.ist('POST', `/api/teklif/${t}/proforma`, c)).statusCode).toBe(409);
     const id = p.json().kimlik;
-    expect((await o.ist('POST', `/api/fatura/${id}/muhasebeye`, c)).statusCode).toBe(409);
-    await onayVer('Proforma', id, 'tid'); // R01: Müdür ara kademesi kalktı
+    if (p.json().onay === 'Gerekmedi') expect(await o.kart('Proforma', id)).toBeUndefined(); // F4 (ADM-2 A): teklifle aynı tutardaki proforma TİD onayı istemez
+    else { expect((await o.ist('POST', `/api/fatura/${id}/muhasebeye`, c)).statusCode).toBe(409); await onayVer('Proforma', id, 'tid'); } // R01: Müdür ara kademesi kalktı
     expect((await o.sup.query(`SELECT fatura_no FROM musteri_faturasi WHERE kimlik = $1`, [id])).rows[0].fatura_no).toBeNull();
     expect((await o.ist('POST', `/api/fatura/${id}/muhasebeye`, c)).statusCode).toBe(200);
     const B = { no: 'ABC2026000000001', tarih: '2026-11-10', kur: 40.1234, kurTarihi: '2026-11-09' };

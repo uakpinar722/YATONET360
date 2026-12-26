@@ -2,7 +2,8 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import { Readable } from 'node:stream';
 import { gorselMaskele } from './pdf.js';
 import type { Pool, PoolClient } from 'pg';
-import { birKez } from './bildirim.js';
+import { birKez, disGonder } from './bildirim.js';
+import { gonderimIsleyici } from './sigorta_gonderim.js';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
 import { dilKod, rolId, yatTarafinaYaz } from './ihbar.js';
@@ -154,6 +155,30 @@ export async function teslimIsle(db: Pool, simdi = new Date()): Promise<number> 
 }
 
 /** YG-555, YG-787: RP-RAP-006 Müşteri İlerleme Özeti PDF'i; firma adı, fiyat, maliyet ve iç not içermez. Dosya belgesi olarak saklanır, sürüm kimliği döner. */
+/**
+ * F4 (CEO 26.12.2026, ADM-3 A): haftalık İlerleme Özeti sigortalı dosyada sigorta şirketine ve dosyanın eksperine de gider. Eski MT-6 kuralı ("sigortaya e-postayla gitmez")
+ * bu kararla değişti. Gönderim hemen yapılmaz: K-241 gereği Dosya Sorumlusunun Dış Gönderim Teyidi kartına (Birinci Teyit: İçeriği Gördüm, İkinci Teyit: Gönder) düşer.
+ * Ek, yat sahibine giden PDF'in aynısıdır (firma adı, fiyat, maliyet ve iç not yok; fotoğraflar gizlilik denetiminden geçmiştir). Alıcı yoksa null döner.
+ */
+export const ILERLEME_OZETI = 'İlerleme Özeti';
+async function ilerlemeOzetiSigortaya(db: Db, dosya: string, d: { dosya_no: string; yat_adi: string }, ek: string, sorumlu: string, v: { tarih: string; oran: string; teslim: string; sonraki: string }): Promise<string | null> {
+  const s = (await db.query(`SELECT d.dosya_niteligi, k.sigorta_hasar_dosya_no, p.eposta FROM dosya d LEFT JOIN dosya_sigorta_kaydi k ON k.dosya_ref = d.kimlik LEFT JOIN dosya_tarafi p ON p.kimlik = k.sigorta_taraf_ref WHERE d.kimlik = $1`, [dosya])).rows[0];
+  if (s?.dosya_niteligi !== 'Sigorta bağlantılı') return null;
+  const eksper = (await db.query(`SELECT eposta FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Eksper' AND aktif AND eposta IS NOT NULL ORDER BY olusturma_zamani`, [dosya])).rows.map((r) => r.eposta as string);
+  const alici = (s.eposta as string | null) ?? eksper[0] ?? null;
+  if (!alici) return null;
+  const metin = [`Dosya No: ${d.dosya_no}${s.sigorta_hasar_dosya_no ? ` · Hasar Dosya No: ${s.sigorta_hasar_dosya_no}` : ''}`, `Yat: ${d.yat_adi}`, `Tarih: ${v.tarih}`, `Fiziksel ilerleme: %${v.oran}`, `Sonraki adım: ${v.sonraki}`, `Tahmini teslim: ${v.teslim}`, 'Ayrıntılar ekteki Müşteri İlerleme Özetindedir.'].join('\n');
+  const { sigortayaHazirla } = await import('./sigorta_gonderim.js');
+  return sigortayaHazirla(db, { dosya, tur: ILERLEME_OZETI, nesne: ek, alici, konu: `${d.dosya_no} İlerleme Özeti`, metin, sorumlu, veri: { ek, ekAlicilar: eksper.filter((x) => x !== alici), alicilar: [...(s.eposta ? ['Sigorta'] : []), ...(eksper.length ? ['Eksper'] : [])] } });
+}
+
+// İkinci teyitte özet PDF ekiyle sigortaya ve eksper(ler)e gider (sigortaTeyitli; K-241).
+gonderimIsleyici(ILERLEME_OZETI, async (c, r) => {
+  const v = (r.veri ?? {}) as { ek?: string; ekAlicilar?: string[] };
+  for (const eposta of [r.alici, ...(v.ekAlicilar ?? [])].filter((x): x is string => Boolean(x))) await disGonder(c, { olay: `ilerleme-sigorta:${r.kimlik}:${eposta}`, eposta, konu: r.konu, metin: r.metin ?? '', sigortaTeyitli: true, ekler: v.ek ? [v.ek] : undefined });
+  return { metin: r.metin ?? undefined, ekli: true };
+});
+
 async function ilerlemeOzetiPdf(b: Baglam, yapan: string, id: string, d: { dosya_no: string; yat_adi: string; yazisma_dili: string | null }, v: { tarih: string; oran: string; teslim: string; sonraki: string; fotolar: { gorsel_no: string; cekim_kalemi: string; bolge_kodu: string | null; depo_anahtari: string; uzanti: string }[] }): Promise<string> {
   const { pdfUret } = await import('./pdf.js'); const dil = dilKod(d.yazisma_dili ?? 'Türkçe') === 'en' ? 'en' : 'tr'; const en = dil === 'en';
   const depo = b.depo ?? new Depo();
@@ -370,7 +395,21 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
       alanlar: { Yat: d.yat_adi, Yacht: d.yat_adi, tarih: tr, date: tr, oran, rate: oran, 'sonraki adım': g.sonrakiAdim.trim(), 'next step': g.sonrakiAdim.trim(), 'teslim tarihi': tes, 'delivery date': tes, 'bağlantı': b.webAdresi, link: b.webAdresi } });
     await kartKapat(b.db, 'İlerleme Özetini Gönder', id);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Müşteri İlerleme Özeti Gönderildi', nesneTuru: 'Dosya', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
-    return { tamam: true, belgeSurumu: ek };
+    // F4 (CEO 26.12.2026, ADM-3 A): sigortalı dosyada aynı özet (aynı PDF; firma adı, fiyat ve fotoğrafta firma adı/logosu yok) sigortaya ve dosyanın eksperine de gider.
+    // Sigortaya ve eksperine giden her ileti K-241 gereği Dosya Sorumlusunun çift teyidiyle (Birinci Teyit: İçeriği Gördüm, İkinci Teyit: Gönder) çıkar.
+    const gonderim = await ilerlemeOzetiSigortaya(b.db, id, d, ek, o.kullanici, { tarih: tr, oran, teslim: tes, sonraki: g.sonrakiAdim.trim() });
+    return { tamam: true, belgeSurumu: ek, gonderim };
+  });
+  // F4 (ADM-3 A): haftalık İlerleme Özeti taslağını program yazar (Dosya Sorumlusu düzeltip gönderir): iş emri kalemlerinin gerçekleşen ilerlemesinden sonraki adım.
+  s.get('/dosya/:id/ilerleme-ozeti/taslak', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string };
+    if (!UUID.test(id) || o.grup !== 'LGM İç Rolü' || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
+    const d = (await b.db.query(`SELECT d.ilerleme_yuzdesi, d.tahmini_teslim_tarihi::text teslim, d.dosya_niteligi FROM dosya d WHERE d.kimlik = $1`, [id])).rows[0];
+    const kalan = (await b.db.query(`SELECT k.aciklama FROM is_emri_kalemi k JOIN is_emri e ON e.kimlik = k.is_emri_ref WHERE e.dosya_ref = $1 AND e.is_emri_turu IN ('ON', 'EK') AND e.statu IN ('Aktif', 'Durduruldu', 'Başlangıç Kontrolünde') AND coalesce(k.gerceklesen_miktar, 0) < k.miktar ORDER BY k.aciklama LIMIT 6`, [id])).rows.map((r) => r.aciklama as string);
+    const aktif = (await b.db.query(`SELECT 1 FROM is_emri WHERE dosya_ref = $1 AND is_emri_turu IN ('ON', 'EK') AND statu IN ('Aktif', 'Durduruldu', 'Başlangıç Kontrolünde') LIMIT 1`, [id])).rowCount;
+    const oran = Math.floor(Number(d?.ilerleme_yuzdesi ?? 0));
+    const sonrakiAdim = !aktif ? (oran >= 100 ? 'Onarım işleri tamamlandı; teknik kabul ve teslim hazırlığı yapılıyor.' : 'Onarım işinin başlaması planlanıyor.') : kalan.length ? `Onarım sürüyor (%${oran}). Sıradaki işler: ${kalan.join(', ')}.` : `Onarım işleri tamamlanmak üzere (%${oran}); kontroller yapılıyor.`;
+    return { sonrakiAdim, oran, teslim: d?.teslim ?? null, sigortaya: d?.dosya_niteligi === 'Sigorta bağlantılı', eksper: (await b.db.query(`SELECT count(*)::int n FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Eksper' AND aktif AND eposta IS NOT NULL`, [id])).rows[0].n > 0 };
   });
   s.post('/dosya/:id/teslime-hazir', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };

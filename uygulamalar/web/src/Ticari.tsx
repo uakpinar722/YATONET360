@@ -362,11 +362,12 @@ function IslakKabul({ kimlik, dosya, yap }: { kimlik: string; dosya: string; yap
     <button className="btn2 kucuk evet" disabled={!g.trim() || !bl} onClick={() => void yap(() => istek(`/is-emri/${kimlik}/islak-imza-kabul`, { gerekce: g.trim(), belge: bl }), 'Islak imzalı kabul kaydedildi.')}>Kabulü Kaydet</button></details>;
 }
 
-/** YG-368: ön koşullar; eksikte Koşullu ve gerekçe. */
+/** YG-368: ön koşullar; eksikte Koşullu ve gerekçe. F4 (CEO 26.12.2026): firmanın kabulde işaretlediği ön koşullar hazır işaretli gelir; eksikler adıyla yazılır. */
 function BaslangicKontrolu({ kimlik, yap }: { kimlik: string; yap: (f: () => Promise<unknown>, m?: string) => Promise<unknown> }) {
-  const ON = ['Saha Erişimi', 'Güvenlik İzni', 'Enerji Kesme', 'Çizim ve Üretici Verisi', 'Müşteri Malı', 'Malzeme', 'Ekipman', 'Onaylar', 'İSG Koordinasyonu Yapıldı', 'Absorban ve Bariyer Mevcut'];
-  const [s, setS] = useState<string[]>([]); const [g, setG] = useState(''); const [ay, setAy] = useState('');
-  return <div className="tam"><Bolum b="Onarım Alanı Teslimi ve İşe Başlama (FR-ONR-002)" ad="Onarım Alanı Teslimi ve İşe Başlama" />{ON.map((x) => <label className="kutu" key={x}><input type="checkbox" checked={s.includes(x)} onChange={(e) => setS(e.target.checked ? [...s, x] : s.filter((y) => y !== x))} /><span>{x}</span></label>)}
+  const [ON, setON] = useState<string[]>(['Saha Erişimi', 'Güvenlik İzni', 'Enerji Kesme', 'Çizim ve Üretici Verisi', 'Müşteri Malı', 'Malzeme', 'Ekipman', 'Onaylar', 'İSG Koordinasyonu Yapıldı', 'Absorban ve Bariyer Mevcut']);
+  const [s, setS] = useState<string[]>([]); const [g, setG] = useState(''); const [ay, setAy] = useState(''); const [eksik, setEksik] = useState<string[]>([]);
+  useEffect(() => { void istek<{ liste: string[]; firma: string[] | null; eksik: string[] }>(`/is-emri/${kimlik}/on-kosullar`).then((x) => { setON(x.liste); if (x.firma) setS(x.firma); setEksik(x.eksik); }).catch(() => undefined); }, [kimlik]);
+  return <div className="tam"><Bolum b="Onarım Alanı Teslimi ve İşe Başlama (FR-ONR-002)" ad="Onarım Alanı Teslimi ve İşe Başlama" />{eksik.length > 0 && <div className="uyari" role="status">Firmanın işaretlemediği ön koşul: {eksik.join(', ')}. Sağlandıysa işaretleyip Başlanabilir; sağlanmadan başlanacaksa gerekçeyle Koşullu Başlanabilir.</div>}{ON.map((x) => <label className="kutu" key={x}><input type="checkbox" checked={s.includes(x)} onChange={(e) => setS(e.target.checked ? [...s, x] : s.filter((y) => y !== x))} /><span>{x}</span></label>)}
     <label htmlFor={`bk-${kimlik}`}>Sapma Gerekçesi</label><input id={`bk-${kimlik}`} value={g} onChange={(e) => setG(e.target.value)} />
     <label htmlFor={`bka-${kimlik}`}>Sahadaki Alt Yükleniciler (Virgülle; Yoksa Boş)</label><input id={`bka-${kimlik}`} value={ay} onChange={(e) => setAy(e.target.value)} />
     <div className="dugmeler"><button className="btn2 kucuk evet" onClick={() => void yap(() => istek(`/is-emri/${kimlik}/baslangic`, { sonuc: 'Başlanabilir', onKosul: s, altYuklenici: ay }))}>Başlanabilir</button><button className="btn2 kucuk evet" onClick={() => void yap(() => istek(`/is-emri/${kimlik}/baslangic`, { sonuc: 'Koşullu Başlanabilir', onKosul: s, gerekce: g, altYuklenici: ay }))}>Koşullu Başlanabilir</button></div></div>;
@@ -482,7 +483,7 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
             <div className="dugmeler">
               {e.aski && (rollerim.includes('Dosya Sorumlusu') || roller.includes('Operasyon Müdürü')) && <AskiKarari aski={e.aski} yap={yap} />}
               {e.is_emri_turu === 'KN' && e.statu === 'Taslak' && rollerim.includes('Dosya Sorumlusu') && <button className="btn2 kucuk birincil" onClick={() => void yap(() => istek(`/is-emri/${e.kimlik}/firmaya-gonder`, {}), 'Keşif iş emri firmaya gönderildi.')}>Firmaya Gönder</button>}
-              {e.statu === 'Başlangıç Kontrolünde' && (tu || rollerim.includes('Saha Koordinatörü')) && <BaslangicKontrolu kimlik={e.kimlik} yap={yap} />}
+              {e.statu === 'Başlangıç Kontrolünde' && (tu || rollerim.includes('Saha Koordinatörü') || rollerim.includes('Teknik Müdür')) && <BaslangicKontrolu kimlik={e.kimlik} yap={yap} />}
               {['Aktif', 'Tamamlandı'].includes(e.statu) && (tu || rollerim.includes('Saha Koordinatörü')) && <IlerlemeDogrula isEmri={e.kimlik} />}
               {!['Taslak', 'İç Onayda', 'İptal'].includes(e.statu) && <SahaKayitlari isEmri={e.kimlik} />}
               {!['Taslak', 'İptal'].includes(e.statu) && <Izlenebilirlik isEmri={e.kimlik} />}
@@ -557,7 +558,7 @@ interface IsEmri { kimlik: string; dosya: string; isEmriNo: string; anaIsEmriNo?
 interface FaturaBildirimi { tarih: string; kur: number }
 /** DNT-23: firmanın gönderdiği hakediş; fatura bilgisi tamamlanmamışsa faturaBekleniyor, bildirim geldiyse faturaBildirimi dolu. */
 interface FirmaHakedis { kimlik: string; hakedisNo: string; statu: string; brut: string; net: string; faturaNo: string | null; faturaTarihi: string | null; faturaBekleniyor: boolean; iadeGerekcesi: string | null; faturaBildirimi: FaturaBildirimi | null }
-interface FirmaAyrinti extends IsEmri { kesifTarihiGerekir?: boolean; kesifZamani?: string | null; faturaBildirimi?: FaturaBildirimi | null; hakedisler?: FirmaHakedis[]; bolgeler?: Parameters<typeof BolgeGorunumu>[0]['bolgeler']; secilmeyenKalemler?: string | null; kalemler: { aciklama: string; miktar: string; birim: string; gerceklesen_miktar: string; kabul_olcutu?: string | null; teknik_pay?: string; olculemez?: boolean; birim_fiyat?: number | null; tutar?: number | null }[]; guvenlik?: string[]; bitis?: string | null }
+interface FirmaAyrinti extends IsEmri { onKosullar?: string[] | null; kesifTarihiGerekir?: boolean; kesifZamani?: string | null; faturaBildirimi?: FaturaBildirimi | null; hakedisler?: FirmaHakedis[]; bolgeler?: Parameters<typeof BolgeGorunumu>[0]['bolgeler']; secilmeyenKalemler?: string | null; kalemler: { aciklama: string; miktar: string; birim: string; gerceklesen_miktar: string; kabul_olcutu?: string | null; teknik_pay?: string; olculemez?: boolean; birim_fiyat?: number | null; tutar?: number | null }[]; guvenlik?: string[]; bitis?: string | null }
 interface AcilCagri { kimlik: string; cagri_no: string; son_zaman: string; konum: string; yat_tipi: string | null; olay_turu: string; tehlike: string; hizmet_turu: string | null; erisim: string | null; erisim_konumu: string | null }
 
 /** YG-371, YG-372, YG-373: izni firma tesisten alır ve belgesini yükler; LGM düzenlemez. Sıcak iş ve kapalı alanda gaz ölçümü istenir. */
@@ -676,6 +677,7 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
   const [foto, setFoto] = useState('');
   const [kesifZ, setKesifZ] = useState(''); // F2b: keşif iş emri kabulünde keşif tarihi ve saati
   const [sokum, setSokum] = useState(false); const [sokumNot, setSokumNot] = useState(''); // AÇ-4: keşifte söküm veya numune alma gerekir (isteğe bağlı)
+  const [onKosul, setOnKosul] = useState<string[]>([]); // F4: onarım iş emrinin kabulünde işaretlenen işe başlama ön koşulları
   useEffect(() => { void istek<{ onDeger: number | null }>('/firma-portal/acil-on-deger').then((r) => { if (r.onDeger !== null) setTahmini((t) => t || String(r.onDeger).replace('.', ',')); }).catch(() => {}); }, []); // YG-1473: acil birim fiyatlarından ön değer
   const [rehber, setRehber] = useState<{ baslik: string; metin: string; dugme: string } | null>(null); // ONY-22
   const yukle = async () => { const r = await istek<{ isEmirleri: IsEmri[]; rehber?: { baslik: string; metin: string; dugme: string } | null }>('/firma-portal/ana'); setL(r.isEmirleri); setRehber(r.rehber ?? null); setBek(await istek<typeof bek>('/firma-portal/bekleyenler').catch(() => [])); setAc(await istek<AcilCagri[]>('/firma-portal/acil-cagrilar')); if (acik) setAcik(await istek<FirmaAyrinti>(`/firma-portal/is-emri/${acik.kimlik}`)); };
@@ -701,8 +703,12 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
         {/* AÇ-4 (CEO 26.12.2026): keşifte söküm veya numune alma gerekiyorsa işaretlersiniz; işaretlenmezse keşifte söküm ve numune yapılmaz. */}
         {t === 'KN' && <><label className="kutu"><input type="checkbox" checked={sokum} onChange={(e) => setSokum(e.target.checked)} /><span>Keşifte Söküm veya Numune Alma Gerekir</span></label>
           {sokum && <><label htmlFor="f-sn">Kısa Açıklama (Ne Sökülecek, Hangi Numune)</label><input id="f-sn" maxLength={300} value={sokumNot} onChange={(e) => setSokumNot(e.target.value)} /></>}</>}
+        {/* F4 (CEO 26.12.2026): onarım iş emrini kabul ederken işe başlama ön koşullarını işaretlersiniz; hepsi tamamsa iş kendiliğinden başlar, eksik varsa LGM Teknik Müdürü kontrol eder. */}
+        {(acik.onKosullar?.length ?? 0) > 0 && <fieldset className="on-kosul"><legend>İşe Başlama Ön Koşulları (Sağlananları İşaretleyiniz)</legend>
+          {acik.onKosullar!.map((x) => <label key={x} className="kutu"><input type="checkbox" checked={onKosul.includes(x)} onChange={(e) => setOnKosul(e.target.checked ? [...onKosul, x] : onKosul.filter((y) => y !== x))} /><span>{x}</span></label>)}
+          <div className="not">{onKosul.length === acik.onKosullar!.length ? 'Hepsi sağlandı: kabul edince iş hemen başlar.' : `${acik.onKosullar!.length - onKosul.length} ön koşul işaretlenmedi: kabul edebilirsiniz; işe başlamayı LGM Teknik Müdürü kontrol eder.`}</div></fieldset>}
         <label htmlFor="f-k">Onay Kodu</label><input id="f-k" inputMode="numeric" value={kod} onChange={(e) => setKod(e.target.value)} /><OnayKoduYardim yaz={setKod} />
-        <button className="btn" disabled={Boolean(acik.kesifTarihiGerekir) && !kesifZ} onClick={() => void yap(() => istek(`/firma-portal/is-emri/${acik.kimlik}/yanit`, { yanit: 'Kabul', kod, kesifZamani: acik.kesifTarihiGerekir && kesifZ ? new Date(kesifZ).toISOString() : undefined, ...(t === 'KN' && sokum ? { sokumNumune: true, sokumAciklama: sokumNot.trim() } : {}) }))}>Kabul Ediyorum</button>
+        <button className="btn" disabled={Boolean(acik.kesifTarihiGerekir) && !kesifZ} onClick={() => void yap(() => istek(`/firma-portal/is-emri/${acik.kimlik}/yanit`, { yanit: 'Kabul', kod, kesifZamani: acik.kesifTarihiGerekir && kesifZ ? new Date(kesifZ).toISOString() : undefined, ...(t === 'KN' && sokum ? { sokumNumune: true, sokumAciklama: sokumNot.trim() } : {}), ...((acik.onKosullar?.length ?? 0) > 0 ? { onKosul } : {}) }))}>Kabul Ediyorum</button>
         <label htmlFor="f-g">Çekince veya Ret Gerekçesi</label><input id="f-g" value={not_} onChange={(e) => setNot_(e.target.value)} />
         <div className="dugmeler"><button className="btn2 ertele" onClick={() => void yap(() => istek(`/firma-portal/is-emri/${acik.kimlik}/yanit`, { yanit: 'Çekince', aciklama: not_ }))}>Çekince Bildir</button><button className="btn2 hayir" onClick={() => void yap(() => istek(`/firma-portal/is-emri/${acik.kimlik}/yanit`, { yanit: 'Ret', aciklama: not_ }))}>Reddet</button></div>
       </Blok>].filter(Boolean) : s === 'Çekinceli' ? [<div key="ck" className="not">Çekinceniz LGM tarafından değerlendirilmektedir; sonuç size bildirilir.</div>] : [];

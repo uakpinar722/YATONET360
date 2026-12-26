@@ -1697,20 +1697,23 @@ describe('istenecek belge listesi (YG-1439)', () => {
     const r = await o.ist('GET', `/api/dosya/${d.kimlik}/ticari-ozet`, await o.gir('ts')); expect(r.statusCode, r.body).toBe(200);
     expect(Object.keys(r.json())).toEqual(['teklifler', 'isEmirleri', 'hakedisler', 'faturalar', 'teknikRaporlar']);
   });
-  it('eksik yat bilgisi görev olur, kaynakla tamamlanınca kapanır (YG-1245)', async () => {
+  it('eksik yat bilgisi kart değil dosya sayfasında görünür, kaynakla tamamlanınca kalkar (YG-1245, F3-K1 A)', async () => {
+    const { yatEksikleri, klasEksikleri } = await import('../src/dosya.js');
     const d = await o.dosyaAc({}, {}); const yat = (await o.sup.query(`SELECT yat_ref FROM dosya WHERE kimlik = $1`, [d.kimlik])).rows[0].yat_ref;
-    const k = (await o.sup.query(`SELECT durum, ozet FROM is_karti WHERE tur = 'Eksik Yat Bilgisi' AND nesne_kimligi = $1`, [yat])).rows[0];
-    expect(k.durum).toBe('Bekliyor'); expect(k.ozet).toContain('tahrik');
+    // F3-K1 A (CEO 26.12.2026): "Eksik Yat Bilgisi" kartı açılmaz; eksiklik dosya sayfasındaki yönlendirme satırında (eksikYat) görünür.
+    expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Eksik Yat Bilgisi' AND nesne_kimligi = $1`, [yat])).rows[0].n).toBe(0);
+    expect(await yatEksikleri(o.sup as never, yat)).toContain('tahrik');
     const c = await o.gir('opm'); const u = `/api/yat/${yat}/duzelt`;
     expect((await o.ist('POST', u, c, { alanlar: { tahrik_turu: 'Şaft' }, gerekce: 'Kaptan söyledi' })).statusCode).toBe(400);
     const r = await o.ist('POST', u, c, { alanlar: { tahrik_turu: 'Şaft' }, gerekce: 'Kaptan söyledi', kaynak: 'Telefon (kaptan / yat sahibi)' }); expect(r.statusCode, r.body).toBe(200);
-    expect((await o.sup.query(`SELECT durum FROM is_karti WHERE tur = 'Eksik Yat Bilgisi' AND nesne_kimligi = $1`, [yat])).rows[0].durum).toBe('Tamamlandı');
-    // YG-096: bayrak, kullanım ve klas bilgisi eksikse ayrı görev; kaynakla tamamlanınca kapanır
+    expect(await yatEksikleri(o.sup as never, yat)).not.toContain('tahrik');
+    // YG-096: bayrak, kullanım ve klas bilgisi eksikliği de kart değil (eksikKlas); kaynakla tamamlanınca kalkar
     await o.sup.query(`UPDATE yat SET bayrak = NULL WHERE kimlik = $1`, [yat]); // YG096-KESIN: kayıtlı yat seçilerek açılan dosyada eksik bayrak
     await o.dosyaAc({ yat: { yatId: yat } });
-    expect((await o.sup.query(`SELECT durum, ozet FROM is_karti WHERE tur = 'Eksik Klas ve Kullanım Bilgisi' AND nesne_kimligi = $1`, [yat])).rows[0]).toMatchObject({ durum: 'Bekliyor', ozet: expect.stringContaining('bayrak') });
+    expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Eksik Klas ve Kullanım Bilgisi' AND nesne_kimligi = $1`, [yat])).rows[0].n).toBe(0);
+    expect(await klasEksikleri(o.sup as never, yat)).toContain('bayrak');
     const r2 = await o.ist('POST', u, c, { alanlar: { bayrak: 'Türkiye' }, gerekce: 'Ruhsat', kaynak: 'Ruhsat' }); expect(r2.statusCode, r2.body).toBe(200);
-    expect((await o.sup.query(`SELECT durum FROM is_karti WHERE tur = 'Eksik Klas ve Kullanım Bilgisi' AND nesne_kimligi = $1`, [yat])).rows[0].durum).toBe('Tamamlandı');
+    expect(await klasEksikleri(o.sup as never, yat)).not.toContain('bayrak');
   });
   it('periyodik iş tanımı Direktörce girilir ve listelenir (YG-1357)', async () => {
     const ad = `Deneme Gözden Geçirme ${Date.now()}`; const P = { ad, sahipRol: 'Operasyon Müdürü', periyotAy: 6, sonrakiTarih: '2027-01-15' };

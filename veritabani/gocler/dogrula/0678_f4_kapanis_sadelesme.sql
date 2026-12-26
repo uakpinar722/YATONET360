@@ -1,0 +1,4 @@
+-- F4 (0678) doğrulaması: firma ön koşul işaretleri, tek onaylı kapanış sütunları ve kendiliğinden performans değerlendirmesi yerindedir.
+SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'is_emri' AND column_name = 'firma_on_kosul') AS tamam, 'F4: iş emri firma ön koşul işaretleri' AS ad;
+SELECT (SELECT count(*) FROM information_schema.columns WHERE table_name = 'kapanis_kontrolu' AND column_name IN ('tek_onay', 'bilgi_iadesi', 'bilgi_iadesi_aciklama')) = 3 AS tamam, 'F4: tek onaylı kapanış sütunları' AS ad;
+SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'dosya_performans' AND column_name = 'kendiliginden') AND EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'dosya_performans_degerlendiren_check') AS tamam, 'F4: kendiliğinden performans değerlendirmesi' AS ad;

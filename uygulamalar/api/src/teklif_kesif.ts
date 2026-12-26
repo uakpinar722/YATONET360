@@ -81,6 +81,17 @@ function ortakDurum(p: any) {
   return { konu: 'Keşif Paketi', tur: p.surum, sirali: false, makamlar: m, ust: null, anlasmazlik: false, sonuc: p.durum === 'Onaylandı' ? 'Anlaşıldı' : p.durum === 'İade Edildi' ? 'İade Edildi' : 'Bekliyor', sira: m.filter((x) => x.sira).map((x) => x.makam) };
 }
 
+/**
+ * F4 (CEO 26.12.2026, ADM-1 A): ortak onay kartının üçüncü imzası (parasal onay). Teklifin bekleyen "Fiyat Teklifi" onay kartının sıradaki makamı (tutar kademesine göre
+ * Ticari İşler Direktörü, Genel Müdür Yardımcısı veya CEO) "Bekliyor"; teklif onaylanmışsa son onay makamı "Onayladı". Taslak teklifte (Teklifi Tamamla) "Bekliyor" ve makamsız.
+ */
+async function parasalImza(db: Db, t: { kimlik: string; statu: string; son_onay_makami: string | null }) {
+  const k = (await db.query(`SELECT k.kimlik, k.durum, r.rol_adi FROM is_karti k LEFT JOIN rol r ON r.kimlik = k.zincir[k.kademe + 1] WHERE k.tur = 'Fiyat Teklifi' AND k.nesne_kimligi = $1 ORDER BY k.olusturma_zamani DESC LIMIT 1`, [t.kimlik])).rows[0];
+  const onayli = ['Onaylı', 'Gönderildi', 'Karar'].includes(t.statu);
+  const makam = onayli ? (t.son_onay_makami ?? 'Parasal Onay') : (k?.durum === 'Bekliyor' ? k.rol_adi : null) ?? 'Parasal Onay';
+  return { makam: `Parasal Onay · ${makam}`, durum: onayli ? 'Onayladı' : t.statu === 'Reddedildi' ? 'Reddetti' : 'Bekliyor', zaman: null, gerekce: null, onerilen: null, vekaleten: false, sira: !onayli && k?.durum === 'Bekliyor', kart: !onayli && k?.durum === 'Bekliyor' ? k.kimlik as string : null };
+}
+
 /** İki onay tamamlanınca tek işlemde kesinleşir: cetvel, LGM Teknik Raporu, kalite planı, LGM teklifi (ve onaya gönderim), aşama, kartlar ve bildirimler. */
 async function kesinlestir(c: PoolClient, p: any, iz: IzBaglami): Promise<{ teklif: { kimlik: string; teklifNo: string; durum: string } | null; teklifNotu: string | null }> {
   const d = (await c.query(`SELECT * FROM dosya WHERE kimlik = $1`, [p.dosya_ref])).rows[0];
@@ -308,9 +319,13 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
     const satirlar = (await paketSatirlari(b.db, p)).map((x) => ({ ...x, miktar: Number(x.miktar), teknik_pay: Number(x.teknik_pay), birim_fiyat_eur: fiyatGorur && x.birim_fiyat_eur !== null ? Number(x.birim_fiyat_eur) : undefined, tutar: fiyatGorur && x.birim_fiyat_eur !== null ? R2(Number(x.birim_fiyat_eur) * Number(x.miktar)) : undefined }));
     const iadeRol = p.iade_eden_ref ? (await b.db.query(`SELECT rol FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND rol = ANY($3) ORDER BY bitis_zamani IS NULL DESC LIMIT 1`, [id, p.iade_eden_ref, [OM, TM]])).rows[0]?.rol ?? null : null;
     const gecmis = (await b.db.query(`SELECT surum, durum, iade_gerekcesi, iade_zamani FROM kesif_paketi WHERE is_emri_ref = $1 AND kimlik <> $2 ORDER BY surum DESC`, [p.is_emri_ref, p.kimlik])).rows;
-    const teklif = p.fiyat_teklifi_ref ? (await b.db.query(`SELECT teklif_no, statu FROM fiyat_teklifi WHERE kimlik = $1`, [p.fiyat_teklifi_ref])).rows[0] ?? null : null;
+    const teklif = p.fiyat_teklifi_ref ? (await b.db.query(`SELECT kimlik, teklif_no, statu, son_onay_makami FROM fiyat_teklifi WHERE kimlik = $1`, [p.fiyat_teklifi_ref])).rows[0] ?? null : null;
+    // F4 (ADM-1 A): parasal onay keşif paketinin ortak onay kartında üçüncü imzadır; bekleyen kademenin makamı veya onaylayan son makam rol adıyla görünür.
+    const ortak = ortakDurum({ ...p, iade_rol: iadeRol });
+    const parasal = teklif ? await parasalImza(b.db, teklif) : null;
+    if (parasal) ortak.makamlar.push(parasal as never);
     return {
-      paket: { kimlik: p.kimlik, surum: p.surum, durum: p.durum, kabulSinifi: p.kabul_sinifi, iadeGerekcesi: p.iade_gerekcesi, iadeRol, rapor: r, satirlar, firmaToplam: fiyatGorur ? R2(satirlar.reduce((a, x) => a + (x.tutar ?? 0), 0)) : undefined, ortak: ortakDurum({ ...p, iade_rol: iadeRol }), gecmis, teklif },
+      paket: { kimlik: p.kimlik, surum: p.surum, durum: p.durum, kabulSinifi: p.kabul_sinifi, iadeGerekcesi: p.iade_gerekcesi, iadeRol, rapor: r, satirlar, firmaToplam: fiyatGorur ? R2(satirlar.reduce((a, x) => a + (x.tutar ?? 0), 0)) : undefined, ortak, gecmis, teklif, parasal },
       asgariSinif: await paketAsgariSinifi(b.db, id, satirlar.map((x) => x.kartela_kodu).filter(Boolean)), birimler: await birimler(), eskiCetvel, knVar, rollerim, fiyatGorur,
       // KOD-5 (CEO 26.12.2026): izin yazısı (Liman Başkanlığı vb.) gerektiren satırlar önceden bilgi uyarısı olarak görünür; engel değildir.
       izinUyarilari: await (await import('./uyum.js')).kapsamIzinUyarilari(b.db, id, satirlar, (await b.db.query(`SELECT oncelik FROM dosya WHERE kimlik = $1`, [id])).rows[0]?.oncelik === 'Kritik'),

@@ -6,7 +6,7 @@ import { bildir } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
 import { dilKod, yatTarafinaYaz } from './ihbar.js';
-import { kartAc, kartKapat, kartGuncelle } from './is_motoru.js';
+import { kartAc, kartKapat, kartGuncelle, kartlariKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { coz, totpDogrula } from './kripto.js';
@@ -18,7 +18,7 @@ import { kosulEngeli } from './onay_ek.js';
 import { askiIsKararlariAc, askiIsKararlariniKapat, gorevlendirmeKontrolu, klasBildirimSonu, ON_KOSULLAR } from './firma_ek.js';
 import { ilaveIsYetkiEngeli, yabanciBayrakEngeli } from './teslim_ek.js';
 import { isAcmaEngeli as blokeSozlesmeDisi, sozlesmeEngeli } from './alacak.js';
-import { baslangicToplantiEngeli, isDurduBildir } from './saha_kayit.js';
+import { isDurduBildir } from './saha_kayit.js';
 import { ekonomikKilitEngeli } from './yat_degeri.js';
 import { caymaEngeli, firmaAralikIsaretle, isGunuSonu, parasalZincir, parametre, sonMakam } from './teklif.js';
 import { islemde } from './vt.js';
@@ -365,14 +365,20 @@ belgeBagiKaydet('İş Emri', async (db, k, id) => {
   return (await dosyaErisimi(db, k, e.dosya_ref)) ? 'tamam' : 'yetkisiz';
 });
 
+/** F4 (CEO 26.12.2026): ön koşulu eksik onarım iş emrinde Teknik Müdüre düşen kart (yalnız eksik varsa açılır). */
+export const ISE_BASLAMA = 'İşe Başlama Kontrolü';
 /** DNT-23: firma faturası bu hakediş durumlarında girilir (POST /firma-portal/hakedis/:id/fatura ile aynı koşul). */
 const FATURA_GIRILIR = ['Doğrulama Bekliyor', 'Doğrulandı'];
 
+/** F4 (CEO 26.12.2026): POST /dosya/:id/is-emri ile aynı işlevin iç çağrısı (yönlendirmeler kurulunca dolar). Yanıt kodu ve gövdesi döner. */
+export let isEmriIcCagri: ((c: PoolClient, kullanici: string, dosya: string, govde: Record<string, unknown>) => Promise<{ kod: number; govde: Record<string, unknown> }>) | null = null;
 export function firmaYollari(s: FastifyInstance, b: Baglam) {
   portalAdresi = b.webAdresi;
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   const islem = async <T>(f: (c: PoolClient) => Promise<T>) => { const c = await b.db.connect(); try { await c.query('BEGIN'); const r = await f(c); await c.query('COMMIT'); return r; } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); } };
+  /** F4: işlem içinden çağrılınca (PoolClient) kayıt noktasıyla, havuzla çağrılınca kendi işlemiyle yürür. */
+  const islemDb = async <T>(db: Pool | PoolClient, f: (c: PoolClient) => Promise<T>) => { if (!('release' in db)) return islem(f); const c = db as PoolClient; await c.query('SAVEPOINT f4_is_emri'); try { const r = await f(c); await c.query('RELEASE SAVEPOINT f4_is_emri'); return r; } catch (e) { await c.query('ROLLBACK TO SAVEPOINT f4_is_emri'); throw e; } };
   const firmam = async (k: string) => (await b.db.query(`SELECT kurulus_ref FROM kurulus_kullanici WHERE kullanici_ref = $1 LIMIT 1`, [k])).rows[0]?.kurulus_ref as string | undefined;
 
   // YG-009, YG-345: sicil no LGM-SC-NNNNN; başvuruda verilir, ayrı numara yok. Vergi no mükerrerlik anahtarı.
@@ -668,29 +674,30 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Dosya Bölgesi Seçildi', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { bolge }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { bolge };
   });
-  s.post('/dosya/:id/is-emri', oturumlu, async (i, y) => {
+  // F4 (CEO 26.12.2026): iş emri verme işlevi; uç ve onarım iş emrinin kendiliğinden onaya gönderimi (firma_onarim.ts) aynı denetimleri kullanır. db işlemin istemcisi olabilir.
+  const isEmriVer = async (i: { oturum?: { kullanici: string; oturum?: string } | null; params: unknown; body: unknown; ip?: string; id?: string }, y: FastifyReply, db: Pool | PoolClient) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     const g = (i.body ?? {}) as { sapma?: string; tur?: string; firma?: string; yer?: string; kapsam?: string; bedel?: number; baslangic?: string; bitis?: string; teklif?: string; siralar?: number[]; ana?: string; tehlikeliAtik?: boolean; atikSorumlusu?: string; teknikSonuc?: string; yontem?: string; brans?: string; cokBrans?: boolean; anaSistem?: boolean; kritik?: boolean };
-    if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
-    const d = (await b.db.query(`SELECT * FROM dosya WHERE kimlik = $1`, [id])).rows[0];
+    if (!UUID.test(id) || !(await dosyaErisimi(db, o.kullanici, id))) return yok(y);
+    const d = (await db.query(`SELECT * FROM dosya WHERE kimlik = $1`, [id])).rows[0];
     if (d.statu !== 'Aktif') return y.code(409).send({ hata: 'İş emri yalnız Aktif dosyada verilir.' });
     // F2b (CEO 26.12.2026): onaylı tekliften hazırlanmış onarım iş emri taslağı Operasyon Müdürünce kontrol edilip bu uçla onaya gönderilir; boş bırakılan alanlar taslaktan gelir.
     const om = await import('./firma_onarim.js');
     const taslakId = (g as { taslak?: string }).taslak;
-    const taslak = taslakId ? (UUID.test(taslakId) ? await om.onarimTaslagi(b.db, id, taslakId) : undefined) : undefined;
+    const taslak = taslakId ? (UUID.test(taslakId) ? await om.onarimTaslagi(db, id, taslakId) : undefined) : undefined;
     if (taslakId && !taslak) return y.code(409).send({ hata: 'Onarım iş emri taslağı bulunamadı veya gönderilmiştir; sayfayı yenileyiniz.' });
     if (taslak) {
       g.tur = 'ON'; g.teklif = taslak.teklif_ref; g.firma ||= taslak.kurulus_ref;
       g.yer = g.yer?.trim() || taslak.uygulama_yeri; g.kapsam = g.kapsam?.trim() || taslak.kapsam; g.teknikSonuc = g.teknikSonuc?.trim() || taslak.teknik_sonuc || undefined;
       if (g.bedel === undefined || g.bedel === null) g.bedel = taslak.firma_bedeli_eur === null ? undefined : Number(taslak.firma_bedeli_eur);
       (g as { secimGerekcesi?: string }).secimGerekcesi ||= 'Keşif paketini gönderen ve teklifi onaylanan firma';
-    } else if (g.tur === 'ON' && g.teklif && UUID.test(g.teklif) && (await b.db.query(`SELECT 1 FROM is_emri WHERE dosya_ref = $1 AND teklif_ref = $2 AND is_emri_turu = 'ON' AND statu = 'Taslak' AND yayim_zamani IS NULL AND NOT EXISTS (SELECT 1 FROM is_karti k WHERE k.tur = 'İş Emri' AND k.nesne_kimligi = is_emri.kimlik::text)`, [id, g.teklif])).rowCount)
+    } else if (g.tur === 'ON' && g.teklif && UUID.test(g.teklif) && (await db.query(`SELECT 1 FROM is_emri WHERE dosya_ref = $1 AND teklif_ref = $2 AND is_emri_turu = 'ON' AND statu = 'Taslak' AND yayim_zamani IS NULL AND NOT EXISTS (SELECT 1 FROM is_karti k WHERE k.tur = 'İş Emri' AND k.nesne_kimligi = is_emri.kimlik::text)`, [id, g.teklif])).rowCount)
       return y.code(409).send({ hata: 'Bu teklif için onarım iş emri taslağı hazırlanmıştır; Onarım İş Emri Taslağı bölümünden kontrol edip onaya gönderiniz.' });
-    if (g.tur === 'EK') { const kilit = await ekonomikKilitEngeli(b.db, id); if (kilit) return y.code(409).send({ hata: kilit }); }
+    if (g.tur === 'EK') { const kilit = await ekonomikKilitEngeli(db, id); if (kilit) return y.code(409).send({ hata: kilit }); }
     if (d.calisma_durduruldu) return y.code(409).send({ hata: 'Yat sahibi itirazı nedeniyle çalışmalar durdurulmuştur.' });
     if (!['KN', 'AC', 'ON', 'EK', 'GR', 'PH'].includes(g.tur ?? '')) return y.code(400).send({ hata: 'İş emri türünü seçiniz.' });
-    const yde = await yatDegeriEngeli(b.db, id, g.tur); if (yde) return y.code(409).send({ hata: yde });
-    const roller = (await b.db.query(`SELECT rol FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND bitis_zamani IS NULL`, [id, o.kullanici])).rows.map((r) => r.rol as string);
+    const yde = await yatDegeriEngeli(db, id, g.tur); if (yde) return y.code(409).send({ hata: yde });
+    const roller = (await db.query(`SELECT rol FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND bitis_zamani IS NULL`, [id, o.kullanici])).rows.map((r) => r.rol as string);
     const yetkili = g.tur === 'GR' ? 'Teknik Müdür' : 'Operasyon Müdürü';
     // YG-1596: hasar ilerleyebilir işaretli Yüksek dosyada Teknik Uzman keşfi beklemeden Geçici/Acil Önlem (AC) iş emri açar.
     const geciciOnlem = g.tur === 'AC' && d.hasar_ilerleyebilir && d.oncelik === 'Yüksek' && roller.some((r) => ['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)'].includes(r));
@@ -703,62 +710,62 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     if (!g.firma || !UUID.test(g.firma)) return y.code(400).send({ hata: 'Firmayı seçiniz.' });
     if (g.baslangic && g.bitis && new Date(g.bitis).getTime() < new Date(g.baslangic).getTime()) return y.code(400).send({ hata: 'Hedef bitiş tarihini başlangıç tarihinden sonra seçmenizi rica ederiz.' }); // YG-1253
     // YG-311: aynı dosyada aynı türdeki işi reddeden firmaya iş, gerekçesi yazılmadan yeniden atanamaz; yeniden atama denetim izine geçer.
-    const red = (await b.db.query(`SELECT is_emri_no FROM is_emri WHERE dosya_ref = $1 AND kurulus_ref = $2 AND is_emri_turu = $3 AND firma_yaniti = 'Ret' LIMIT 1`, [id, g.firma, g.tur])).rows[0];
+    const red = (await db.query(`SELECT is_emri_no FROM is_emri WHERE dosya_ref = $1 AND kurulus_ref = $2 AND is_emri_turu = $3 AND firma_yaniti = 'Ret' LIMIT 1`, [id, g.firma, g.tur])).rows[0];
     if (red && !(g as { yenidenAtamaGerekcesi?: string }).yenidenAtamaGerekcesi?.trim()) return y.code(409).send({ hata: `Firma ${red.is_emri_no} iş emrini reddetmiştir; aynı firmaya yeniden atama için gerekçe yazınız.`, yenidenAtama: true });
-    if (red) await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Reddeden Firmaya Yeniden Atama', nesneTuru: 'Dosya', nesneKimligi: id, gerekce: (g as { yenidenAtamaGerekcesi?: string }).yenidenAtamaGerekcesi!.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
-    const dBolge = await dosyaBolgesi(b.db, id);
+    if (red) await izYaz(db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Reddeden Firmaya Yeniden Atama', nesneTuru: 'Dosya', nesneKimligi: id, gerekce: (g as { yenidenAtamaGerekcesi?: string }).yenidenAtamaGerekcesi!.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    const dBolge = await dosyaBolgesi(db, id);
     // YG-322: bağlama noktası ana verisi varken konumu eşleşmeyen dosyada bölge seçilmeden iş emri yayımlanmaz.
-    if (!dBolge && (await b.db.query(`SELECT 1 FROM baglama_noktasi WHERE bolge IS NOT NULL LIMIT 1`)).rowCount) return y.code(409).send({ hata: 'Dosya konumu bir bağlama noktasıyla eşleşmedi; dosyanın bölgesini seçiniz.', islem: 'Bölge Seç', hedef: `db-${id}` });
-    { const h = await (await import('./brans.js')).bransHatasi(b.db, g.brans); if (h) return y.code(400).send({ hata: h }); } // YG-664
-    const engel = await firmaUygunlugu(b.db, g.firma, g.brans ?? null, dBolge);
+    if (!dBolge && (await db.query(`SELECT 1 FROM baglama_noktasi WHERE bolge IS NOT NULL LIMIT 1`)).rowCount) return y.code(409).send({ hata: 'Dosya konumu bir bağlama noktasıyla eşleşmedi; dosyanın bölgesini seçiniz.', islem: 'Bölge Seç', hedef: `db-${id}` });
+    { const h = await (await import('./brans.js')).bransHatasi(db, g.brans); if (h) return y.code(400).send({ hata: h }); } // YG-664
+    const engel = await firmaUygunlugu(db, g.firma, g.brans ?? null, dBolge);
     if (engel) return y.code(409).send({ hata: engel });
     // YG-326: mesai dışında Kritik iş yalnız acil hizmet veren firmaya verilir.
-    if (d.oncelik === 'Kritik' && !(await import('./bildirim.js')).mesaiIcinde(new Date()) && (await b.db.query(`SELECT 1 FROM kurulus WHERE acil_hizmet_verir LIMIT 1`)).rowCount && !(await b.db.query(`SELECT 1 FROM kurulus WHERE kimlik = $1 AND acil_hizmet_verir`, [g.firma])).rowCount) return y.code(409).send({ hata: 'Mesai dışında Kritik iş yalnız acil hizmet veren firmaya verilir; acil hizmet listesinden firma seçmenizi rica ederiz.' });
+    if (d.oncelik === 'Kritik' && !(await import('./bildirim.js')).mesaiIcinde(new Date()) && (await db.query(`SELECT 1 FROM kurulus WHERE acil_hizmet_verir LIMIT 1`)).rowCount && !(await db.query(`SELECT 1 FROM kurulus WHERE kimlik = $1 AND acil_hizmet_verir`, [g.firma])).rowCount) return y.code(409).send({ hata: 'Mesai dışında Kritik iş yalnız acil hizmet veren firmaya verilir; acil hizmet listesinden firma seçmenizi rica ederiz.' });
     // YG-1548: dalış ve sıcak işte kanıt yoksa iş emri açılmaz; acil işler beklemez.
-    { const u = await import('./uyum.js'); for (const ol of u.isEmriUyumOlaylari(g.kapsam!)) { const ue = await u.uyumEngeli(b.db, ol, 'Dosya', id, d.oncelik === 'Kritik'); if (ue) return y.code(409).send({ hata: ue }); } }
+    { const u = await import('./uyum.js'); for (const ol of u.isEmriUyumOlaylari(g.kapsam!)) { const ue = await u.uyumEngeli(db, ol, 'Dosya', id, d.oncelik === 'Kritik'); if (ue) return y.code(409).send({ hata: ue }); } }
     // YG-306: görevlendirme kontrolü; Ret engeller, Koşullu Kabul uyarıyla geçer.
     // YG-1486: yurt dışındaki yatta keşfi LGM Teknik Uzmanı yapar; firmaya keşif iş emri verilmez.
-    if (g.tur === 'KN' && (await b.db.query(`SELECT 1 FROM dosya WHERE kimlik = $1 AND yurt_disi`, [id])).rowCount) return y.code(409).send({ hata: 'Yurt dışındaki yatta keşif LGM Teknik Uzmanınca yapılmaktadır; keşif iş emri açılmasına gerek yoktur.' });
+    if (g.tur === 'KN' && (await db.query(`SELECT 1 FROM dosya WHERE kimlik = $1 AND yurt_disi`, [id])).rowCount) return y.code(409).send({ hata: 'Yurt dışındaki yatta keşif LGM Teknik Uzmanınca yapılmaktadır; keşif iş emri açılmasına gerek yoktur.' });
     // YG-309: işin yürütüleceği tesis firmaya ait olmalıdır.
     const tesis = (g as { tesis?: string }).tesis || null;
-    if (tesis && !(UUID.test(tesis) && (await b.db.query(`SELECT 1 FROM firma_tesisi WHERE kimlik = $1 AND kurulus_ref = $2`, [tesis, g.firma])).rowCount)) return y.code(400).send({ hata: 'Tesis seçilen firmaya ait değildir.' });
+    if (tesis && !(UUID.test(tesis) && (await db.query(`SELECT 1 FROM firma_tesisi WHERE kimlik = $1 AND kurulus_ref = $2`, [tesis, g.firma])).rowCount)) return y.code(400).send({ hata: 'Tesis seçilen firmaya ait değildir.' });
     const onceki = (g as { onceki?: string }).onceki || null; // YG-310: önce bitmesi gereken iş emri (aynı dosyada)
-    if (onceki && !(UUID.test(onceki) && (await b.db.query(`SELECT 1 FROM is_emri WHERE kimlik = $1 AND dosya_ref = $2`, [onceki, id])).rowCount)) return y.code(400).send({ hata: 'Bağımlı olunan iş emri bu dosyada bulunamadı.' });
-    if ((g.tur === 'EK' || g.tur === 'GR') && (!g.ana || !UUID.test(g.ana) || !(await b.db.query(`SELECT 1 FROM is_emri WHERE kimlik = $1 AND dosya_ref = $2`, [g.ana, id])).rowCount)) return y.code(400).send({ hata: 'Ek İş ve Garanti iş emri bir ana iş emrine bağlanır.' }); // YG-316 // DNT-7: ana iş emri, kontrol kaydından önce doğrulanır
-    if (g.tur === 'EK' && (await b.db.query(`SELECT 1 FROM is_emri WHERE kimlik = $1 AND is_emri_turu = 'AC'`, [g.ana])).rowCount) return y.code(409).send({ hata: ACIL_YASAK_HATA }); // YG-253: acil iş emrinin kapsamı genişletilmez
-    const gk = await gorevlendirmeKontrolu(b.db, { firma: g.firma, dosya: id, brans: g.brans ?? null, tesis, tutar: g.bedel ?? null, cokBrans: g.cokBrans, anaSistem: g.anaSistem, kritik: g.kritik, baslangic: g.baslangic ?? null, bitis: g.bitis ?? null, onceki });
+    if (onceki && !(UUID.test(onceki) && (await db.query(`SELECT 1 FROM is_emri WHERE kimlik = $1 AND dosya_ref = $2`, [onceki, id])).rowCount)) return y.code(400).send({ hata: 'Bağımlı olunan iş emri bu dosyada bulunamadı.' });
+    if ((g.tur === 'EK' || g.tur === 'GR') && (!g.ana || !UUID.test(g.ana) || !(await db.query(`SELECT 1 FROM is_emri WHERE kimlik = $1 AND dosya_ref = $2`, [g.ana, id])).rowCount)) return y.code(400).send({ hata: 'Ek İş ve Garanti iş emri bir ana iş emrine bağlanır.' }); // YG-316 // DNT-7: ana iş emri, kontrol kaydından önce doğrulanır
+    if (g.tur === 'EK' && (await db.query(`SELECT 1 FROM is_emri WHERE kimlik = $1 AND is_emri_turu = 'AC'`, [g.ana])).rowCount) return y.code(409).send({ hata: ACIL_YASAK_HATA }); // YG-253: acil iş emrinin kapsamı genişletilmez
+    const gk = await gorevlendirmeKontrolu(db, { firma: g.firma, dosya: id, brans: g.brans ?? null, tesis, tutar: g.bedel ?? null, cokBrans: g.cokBrans, anaSistem: g.anaSistem, kritik: g.kritik, baslangic: g.baslangic ?? null, bitis: g.bitis ?? null, onceki });
     // YG-305: aynı branşta uygun olmayan diğer aktif firmalar elenme nedeniyle kaydedilir; seçim gerekçesi karar sahibince yazılır.
     const elenen: { firma: string; neden: string }[] = [];
-    for (const f of (await b.db.query(`SELECT kimlik, ticari_unvan FROM kurulus WHERE 'Çözüm Ortağı' = ANY(kayit_rolleri) AND ag_statusu = 'Aktif' AND kimlik <> $1 ORDER BY ticari_unvan LIMIT 25`, [g.firma])).rows) {
-      const en = await firmaUygunlugu(b.db, f.kimlik, g.brans ?? null, dBolge); if (en) elenen.push({ firma: f.ticari_unvan, neden: en });
+    for (const f of (await db.query(`SELECT kimlik, ticari_unvan FROM kurulus WHERE 'Çözüm Ortağı' = ANY(kayit_rolleri) AND ag_statusu = 'Aktif' AND kimlik <> $1 ORDER BY ticari_unvan LIMIT 25`, [g.firma])).rows) {
+      const en = await firmaUygunlugu(db, f.kimlik, g.brans ?? null, dBolge); if (en) elenen.push({ firma: f.ticari_unvan, neden: en });
     }
-    await b.db.query(`INSERT INTO gorevlendirme_kontrolu (dosya_ref, kurulus_ref, gorev_sinifi, sonuc, engeller, uyarilar, yapan_ref, secim_gerekcesi, elenen_adaylar) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`, [id, g.firma, gk.sinif, gk.sonuc, gk.engeller, gk.uyarilar, o.kullanici, (g as { secimGerekcesi?: string }).secimGerekcesi?.trim() || null, JSON.stringify(elenen)]);
+    await db.query(`INSERT INTO gorevlendirme_kontrolu (dosya_ref, kurulus_ref, gorev_sinifi, sonuc, engeller, uyarilar, yapan_ref, secim_gerekcesi, elenen_adaylar) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`, [id, g.firma, gk.sinif, gk.sonuc, gk.engeller, gk.uyarilar, o.kullanici, (g as { secimGerekcesi?: string }).secimGerekcesi?.trim() || null, JSON.stringify(elenen)]);
     if (gk.sonuc === 'Ret') return y.code(409).send({ hata: gk.engeller[0] });
     const karar = (g.tur === 'ON' || g.tur === 'EK' || g.tur === 'PH');
     let kalemler: { kimlik: string; aciklama: string; miktar: string; birim: string; satir_ref: string | null; teknik_pay?: string; olculemez?: boolean }[] = [];
     if (karar) {
       if (!g.teklif || !UUID.test(g.teklif)) return y.code(400).send({ hata: 'İş emri onaylı teklife dayanır; teklifi seçiniz.' }); // YG-319
-      const t = (await b.db.query(`SELECT statu, karar, gecerlilik_bitis_tarihi, (karar_zamani AT TIME ZONE 'Europe/Istanbul')::date > gecerlilik_bitis_tarihi gec FROM fiyat_teklifi WHERE kimlik = $1 AND dosya_ref = $2`, [g.teklif, id])).rows[0];
+      const t = (await db.query(`SELECT statu, karar, gecerlilik_bitis_tarihi, (karar_zamani AT TIME ZONE 'Europe/Istanbul')::date > gecerlilik_bitis_tarihi gec FROM fiyat_teklifi WHERE kimlik = $1 AND dosya_ref = $2`, [g.teklif, id])).rows[0];
       if (!t || t.statu !== 'Karar' || !['Tam Onay', 'Kısmi Onay', 'Koşullu Onay', 'Süre Dolumu Kabulü'].includes(t.karar)) return y.code(409).send({ hata: 'İş emri için Onaylanmış teklif bekleniyor.' });
       // YG-324, YG-322: geçerlilik bitişinden sonra verilen onay iş emrine dayanak olmaz; yalnız Süre Dolumu Kabulü ile açılır.
       if (t.gec && t.karar !== 'Süre Dolumu Kabulü') return y.code(409).send({ hata: 'Onay teklifin geçerlilik süresi dolduktan sonra verilmiştir; iş emri için Süre Dolumu Kabulü gerekir.' });
-      const cay = await caymaEngeli(b.db, id);
+      const cay = await caymaEngeli(db, id);
       if (cay) return y.code(409).send({ hata: cay });
-      { const fe = await (await import('./sigorta_fark.js')).odemeFarkiEngeli(b.db, g.teklif!); if (fe) return y.code(409).send({ hata: fe }); } // YG-891
+      { const fe = await (await import('./sigorta_fark.js')).odemeFarkiEngeli(db, g.teklif!); if (fe) return y.code(409).send({ hata: fe }); } // YG-891
       // YG-324: yalnız onaylanan paketler seçilir.
-      kalemler = (await b.db.query(`SELECT k.kimlik, k.aciklama, k.miktar, k.birim, k.satir_ref, coalesce(s.teknik_pay, 0) teknik_pay, k.olculemez FROM fiyat_teklifi_kalemi k LEFT JOIN kapsam_satiri s ON s.kimlik = k.satir_ref WHERE k.teklif_ref = $1 AND k.onay_durumu = 'Onaylandı' AND k.bedel_turu <> 'Masraf' AND ($2::int[] IS NULL OR k.sira_no = ANY($2)) ORDER BY k.sira_no` /* YG-1770: tesis bedeli (Masraf) iş emrine girmez */, [g.teklif, g.siralar ?? null])).rows;
+      kalemler = (await db.query(`SELECT k.kimlik, k.aciklama, k.miktar, k.birim, k.satir_ref, coalesce(s.teknik_pay, 0) teknik_pay, k.olculemez FROM fiyat_teklifi_kalemi k LEFT JOIN kapsam_satiri s ON s.kimlik = k.satir_ref WHERE k.teklif_ref = $1 AND k.onay_durumu = 'Onaylandı' AND k.bedel_turu <> 'Masraf' AND ($2::int[] IS NULL OR k.sira_no = ANY($2)) ORDER BY k.sira_no` /* YG-1770: tesis bedeli (Masraf) iş emrine girmez */, [g.teklif, g.siralar ?? null])).rows;
       if (!kalemler.length) return y.code(409).send({ hata: 'Seçilebilecek onaylı kalem yoktur.' });
       if (g.bedel === undefined) return y.code(400).send({ hata: 'Mali limiti girdikten sonra iş emrini yayımlayabilirsiniz.' }); // YG-323
     }
     // YG-211: sigortasız dosyada keşif, Keşif ve Söküm İzni onaylanmadan KN iş emri açılmaz.
-    if (g.tur === 'KN' && d.dosya_niteligi !== 'Sigorta bağlantılı' && !(await b.db.query(`SELECT 1 FROM onay_talebi WHERE dosya_ref = $1 AND ony_kod IN ('ONY-01', 'ONY-24') AND durum = 'Onaylandı'`, [id])).rowCount) return y.code(409).send({ hata: 'Keşif iş emri için yat sahibinin keşif izni bekleniyor.' });
-    { const e1 = await sozlesmeEngeli(b.db, g.firma!) ?? await blokeSozlesmeDisi(b.db, id, g.tur!) ?? await kosulEngeli(b.db, id, g.tur!) ?? await ilaveIsYetkiEngeli(b.db, id, g.tur!) ?? await yabanciBayrakEngeli(b.db, id, g.bitis); if (e1) return y.code(409).send({ hata: e1 }); } // YG-923, YG-909, YG-1490, YG-157
+    if (g.tur === 'KN' && d.dosya_niteligi !== 'Sigorta bağlantılı' && !(await db.query(`SELECT 1 FROM onay_talebi WHERE dosya_ref = $1 AND ony_kod IN ('ONY-01', 'ONY-24') AND durum = 'Onaylandı'`, [id])).rowCount) return y.code(409).send({ hata: 'Keşif iş emri için yat sahibinin keşif izni bekleniyor.' });
+    { const e1 = await sozlesmeEngeli(db, g.firma!) ?? await blokeSozlesmeDisi(db, id, g.tur!) ?? await kosulEngeli(db, id, g.tur!) ?? await ilaveIsYetkiEngeli(db, id, g.tur!) ?? await yabanciBayrakEngeli(db, id, g.bitis); if (e1) return y.code(409).send({ hata: e1 }); } // YG-923, YG-909, YG-1490, YG-157
     // YG-1487: bireyselde Keşif Ücreti keşiften önce ödenir.
-    if (g.tur === 'KN' && d.musteri_turu === 'Bireysel Müşteri' && (await b.db.query(`SELECT 1 FROM odeme_talebi WHERE dosya_ref = $1 AND tur = 'Keşif Ücreti' AND durum = 'Gönderildi' LIMIT 1`, [id])).rowCount) return y.code(409).send({ hata: 'Keşif iş emri için Keşif Ücreti ödemesi bekleniyor.' });
+    if (g.tur === 'KN' && d.musteri_turu === 'Bireysel Müşteri' && (await db.query(`SELECT 1 FROM odeme_talebi WHERE dosya_ref = $1 AND tur = 'Keşif Ücreti' AND durum = 'Gönderildi' LIMIT 1`, [id])).rowCount) return y.code(409).send({ hata: 'Keşif iş emri için Keşif Ücreti ödemesi bekleniyor.' });
     // YG-1454, YNT-1: branş ekrandan gelmez; onaylı teklif kalemlerinin kartela branşından türetilir.
-    const ym = await import('./yontem_raporu.js'); const bransMetni = ['ON', 'EK'].includes(g.tur!) ? await ym.isEmriBransMetni(b.db, g) : '';
-    if (g.tur === 'ON' && ym.yontemGerekli(bransMetni)) { const ye = await ym.yontemEngeli(b.db, id); if (ye) return y.code(409).send({ hata: ye }); }
-    return islem(async (c) => {
+    const ym = await import('./yontem_raporu.js'); const bransMetni = ['ON', 'EK'].includes(g.tur!) ? await ym.isEmriBransMetni(db, g) : '';
+    if (g.tur === 'ON' && ym.yontemGerekli(bransMetni)) { const ye = await ym.yontemEngeli(db, id); if (ye) return y.code(409).send({ hata: ye }); }
+    return islemDb(db, async (c) => {
       if (/(^|[\s,;])(yapı|gövde|makine|yangın)/i.test(bransMetni)) { // YG-334
         const kl = (await c.query(`SELECT y.klas_durumu, y.tabi_kod FROM yat y WHERE y.kimlik = $1`, [d.yat_ref])).rows[0];
         if (kl?.klas_durumu === 'Evet' || kl?.tabi_kod) await kartAc(c, { tur: 'Klas Kuruluşu Bildirimi', kategori: 'islem', baslik: `${d.dosya_no} · Sörveyör Katılımı Gerekir`, ozet: 'Klas kuruluşuna en az 48 saat önce bildirim yapınız.', oncelik: 'Yüksek', sonZaman: klasBildirimSonu(g.baslangic), sahipKullanici: d.dosya_sorumlusu_ref ?? o.kullanici, nesneTuru: 'Dosya', nesneKimligi: id });
@@ -793,7 +800,9 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
         const kum = Number((await c.query(`SELECT coalesce(sum(firma_bedeli_eur), 0) t FROM is_emri WHERE dosya_ref = $1 AND statu NOT IN ('İptal', 'Yerine Geçti')`, [id])).rows[0].t);
         const zincir = await parasalZincir(c, ARA_ISLEM, await sonMakam(c, kum));
         await c.query(`UPDATE is_emri SET statu = 'İç Onayda' WHERE kimlik = $1`, [e.kimlik]);
-        await kartAc(c, { tur: 'İş Emri', baslik: `${no} · İş Emri Onayı`, ozet: `Kümülatif ${kum.toFixed(2)} EUR`, oncelik: d.oncelik === 'Kritik' ? 'Kritik' : 'Normal', hazirlayan: o.kullanici, zincir, nesneTuru: 'İş Emri', nesneKimligi: e.kimlik });
+        // F4 (RK2-A): ruhsat veya kimlik belgesi eksikse onarım iş emri onay kartında uyarı olarak yazar (engel değildir).
+        const rk = g.tur === 'ON' ? await (await import('./portal.js')).ruhsatKimlikEksikleri(c, id) : [];
+        await kartAc(c, { tur: 'İş Emri', baslik: `${no} · İş Emri Onayı`, ozet: `Kümülatif ${kum.toFixed(2)} EUR${rk.length ? ` · Uyarı: ruhsat ve kimlik belgesi eksik (${rk.join(', ')}); belgeler Dosya sayfasındaki Belgeler bölümünden yüklenir, onayı engellemez.` : ''}`, oncelik: d.oncelik === 'Kritik' ? 'Kritik' : 'Normal', hazirlayan: o.kullanici, zincir, nesneTuru: 'İş Emri', nesneKimligi: e.kimlik });
       } else if (g.tur === 'KN') await kesifIsEmriniGonder(c, e); // YG-1597, F2b: mali limit 0 olan keşif iş emri onaysız oluşur ve firmaya kendiliğinden gider
       else await yayimla(c, e);
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'İş Emri Oluşturuldu', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { no, tur: g.tur }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
@@ -804,7 +813,13 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
       if (bt && (!bt.izin_turu || (bt.izin_gecerlilik && new Date(bt.izin_gecerlilik) < new Date())) && /sıcak|kaynak|boya|zımpara|gövde|antifouling|zehirli boya/i.test(`${g.brans ?? ''} ${g.kapsam ?? ''}`)) uyarilar.push(`${bt.ad} tesisinin işletme izni kayıtlı değil veya süresi geçmiş; sıcak iş, boya, zımpara, gövde ve antifouling işleri için tesisin iznini teyit ediniz.`);
       return { kimlik: e.kimlik, isEmriNo: no, uyarilar };
     });
-  });
+  };
+  s.post('/dosya/:id/is-emri', oturumlu, async (i, y) => isEmriVer(i, y, b.db));
+  isEmriIcCagri = async (c, kullanici, dosya, govde) => {
+    let kod = 200; const sahte = { code(n: number) { kod = n; return { send: (x: unknown) => ({ __sahte: true, x }) }; } } as unknown as FastifyReply;
+    try { const r = await isEmriVer({ oturum: { kullanici }, params: { id: dosya }, body: govde }, sahte, c) as { __sahte?: boolean; x?: unknown }; return r && r.__sahte ? { kod, govde: r.x as Record<string, unknown> } : { kod: 200, govde: r as Record<string, unknown> }; }
+    catch (x) { return { kod: (x as { statusCode?: number }).statusCode ?? 500, govde: { hata: (x as Error).message } }; }
+  };
 
   // YG-291, YG-294, YG-295, YG-436: firma yalnız kendi iş emrini görür; müşteri fiyatı, yat sahibi ve sigorta bilgisi yoktur.
   const firmaIsEmri = async (id: string, k: string) => {
@@ -888,12 +903,14 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     // F2b: keşif iş emrinin kabulünde keşif tarihi istenir mi; kurulmuş planın tarihi firmaya gösterilir.
     const kesifTarihiGerekir = e.is_emri_turu === 'KN' && e.statu === 'Kabul Bekliyor' && await (await import('./saha.js')).firmaKesifTarihiGerekir(b.db, e.dosya_ref);
     const kesifZamani = e.is_emri_turu === 'KN' ? (await b.db.query(`SELECT planlanan_baslangic FROM kesif WHERE dosya_ref = $1 AND durum IN ('Planlandı', 'Tamamlandı') ORDER BY olusturma_zamani DESC LIMIT 1`, [e.dosya_ref])).rows[0]?.planlanan_baslangic ?? null : null;
-    return { ...firmaGorunum(e), kalemler, guvenlik, bolgeler, faturaBildirimi, hakedisler, kesifTarihiGerekir, kesifZamani };
+    // F4: onarım ve ek iş emrinin kabulünde işaretlenecek işe başlama ön koşulları.
+    const onKosullar = ['ON', 'EK'].includes(e.is_emri_turu) && e.statu === 'Kabul Bekliyor' ? ON_KOSULLAR : null;
+    return { ...firmaGorunum(e), kalemler, guvenlik, bolgeler, faturaBildirimi, hakedisler, kesifTarihiGerekir, kesifZamani, onKosullar, firmaOnKosul: e.firma_on_kosul ?? null };
   });
 
   // YG-224, YG-325: Kabul / Koşullu Kabul / Çekince / Ret; kabul onay koduyla tek adımda. Sessizlik kabul sayılmaz.
   s.post('/firma-portal/is-emri/:id/yanit', oturumlu, async (i, y) => {
-    const o = i.oturum!; const e = await firmaIsEmri((i.params as { id: string }).id, o.kullanici); const g = (i.body ?? {}) as { yanit?: string; aciklama?: string; kod?: string; kesifZamani?: string; sokumNumune?: boolean; sokumAciklama?: string };
+    const o = i.oturum!; const e = await firmaIsEmri((i.params as { id: string }).id, o.kullanici); const g = (i.body ?? {}) as { yanit?: string; aciklama?: string; kod?: string; kesifZamani?: string; sokumNumune?: boolean; sokumAciklama?: string; onKosul?: unknown };
     if (!e) return yok(y);
     if (e.statu !== 'Kabul Bekliyor') return y.code(409).send({ hata: 'Bu iş emri yanıt beklemiyor.' });
     if (!['Kabul', 'Koşullu Kabul', 'Çekince', 'Ret'].includes(g.yanit ?? '')) return y.code(400).send({ hata: 'Yanıtı seçmenizi rica ederiz.' });
@@ -907,6 +924,9 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
       if (!kesifZamani || Number.isNaN(kesifZamani.getTime())) return y.code(400).send({ hata: 'Keşif tarihini ve saatini giriniz.' });
       if (kesifZamani.getTime() < Date.now() - 3_600_000) return y.code(400).send({ hata: 'Keşif tarihi ve saati geçmiş bir zaman olamaz.' });
     }
+    // F4 (CEO 26.12.2026): onarım ve ek iş emrinde firma kabul ederken işe başlama ön koşullarını işaretler (işaretlemediği eksik sayılır; liste YG-368 ile aynı).
+    const onKosulIster = g.yanit === 'Kabul' && ['ON', 'EK'].includes(e.is_emri_turu);
+    const firmaOnKosul = onKosulIster ? [...new Set((Array.isArray(g.onKosul) ? g.onKosul : []).filter((x): x is string => typeof x === 'string' && ON_KOSULLAR.includes(x)))] : null;
     const sokum = g.yanit === 'Kabul' && e.is_emri_turu === 'KN' && g.sokumNumune === true; // AÇ-4
     const sokumAciklama = sokum ? (typeof g.sokumAciklama === 'string' ? g.sokumAciklama.trim().slice(0, 300) : '') || null : null;
     if (g.yanit === 'Kabul') {
@@ -926,9 +946,25 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
       if (sokum) await c.query(`UPDATE is_emri SET kesif_sokum_numune = true, kesif_sokum_aciklamasi = $2, guncelleme_zamani = now() WHERE kimlik = $1`, [e.kimlik, sokumAciklama]);
       if (kesifZamani) await sh.firmaKesifPlani(c, b, e, kesifZamani, o.kullanici); // F2b
       if (sokum) await sh.firmaSokumNumuneBildir(c, e, sokumAciklama, o.kullanici);
+      // F4: ön koşulların hepsi tamamsa ve plan / iş başı avansı engeli yoksa iş kendiliğinden başlar (Aktif, teslim tarihi, yat sahibine İşe Başlandı, sigortaya
+      // teslim tarihi Dosya Sorumlusunun çift teyidiyle). Eksik varsa Teknik Müdüre yalnız o zaman "İşe Başlama Kontrolü" kartı düşer.
+      let basladi = false;
+      if (firmaOnKosul) {
+        await c.query(`UPDATE is_emri SET firma_on_kosul = $2 WHERE kimlik = $1`, [e.kimlik, firmaOnKosul]);
+        const eksikOn = await onKosulEksikleri(c, e, firmaOnKosul);
+        const engel = eksikOn.length ? null : await baslamaEngeli(c, e);
+        const dsr = (await c.query(`SELECT dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1`, [e.dosya_ref])).rows[0]?.dosya_sorumlusu_ref as string | null;
+        if (!eksikOn.length && !engel && dsr) {
+          await isiBaslat(c, e.kimlik, 'Başlanabilir', [], null, dsr); basladi = true;
+          await izYaz(c, { aktor: null, eylem: 'İş Kendiliğinden Başladı', nesneTuru: 'İş Emri', nesneKimligi: e.kimlik, gerekce: 'F4: firma bütün işe başlama ön koşullarını işaretledi', sonuc: 'Başarılı', kanal: 'Sistem' });
+        } else {
+          const tm = (await c.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Teknik Müdür' AND bitis_zamani IS NULL ORDER BY olusturma_zamani DESC LIMIT 1`, [e.dosya_ref])).rows[0]?.kullanici_ref as string | undefined;
+          await kartAc(c, { tur: ISE_BASLAMA, kategori: 'islem', baslik: `${e.dosya_no} · ${e.is_emri_no} · İşe Başlama Kontrolü`, ozet: (eksikOn.length ? `Firmanın işaretlemediği ön koşul: ${eksikOn.join(', ')}. Ön koşul sağlanınca Başlanabilir, sağlanmadan başlanacaksa gerekçeyle Koşullu Başlanabilir seçiniz.` : `Ön koşullar tamam; iş kendiliğinden başlayamadı: ${engel ?? 'Dosya Sorumlusu atanmamış.'}`).slice(0, 1000), oncelik: e.oncelik === 'Kritik' ? 'Kritik' : 'Yüksek', ...(tm ? { sahipKullanici: tm } : { sahipRol: await rolId(c, 'Teknik Müdür') }), nesneTuru: 'İş Emri', nesneKimligi: e.kimlik });
+        }
+      }
       if (g.yanit !== 'Kabul' && ds) await kartAc(c, { tur: g.yanit === 'Ret' ? 'Firma Değiştir' : 'Firma Çekincesi', kategori: 'gorev', baslik: `${e.is_emri_no} · Firma ${g.yanit}`, ozet: g.aciklama!.trim().slice(0, 200), oncelik: e.oncelik === 'Kritik' ? 'Kritik' : 'Normal', sahipKullanici: ds, nesneTuru: 'İş Emri', nesneKimligi: e.kimlik });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: `İş Emri Yanıtı: ${g.yanit}`, nesneTuru: 'İş Emri', nesneKimligi: e.kimlik, sonuc: 'Başarılı', adres: i.ip, iliski: i.id, kanal: 'Firma Portalı' });
-      return { statu };
+      return { statu: basladi ? 'Aktif' : statu };
     });
   });
 
@@ -1087,33 +1123,59 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     });
   });
 
+  /**
+   * YG-368, YG-370, YG-402: işe başlama ön koşullarından eksik olanlar. Absorban ve bariyer keşifte aranmaz; firmanın kullanılabilir işaretli ekipmanında kalibrasyon
+   * belgesi süresi geçmişse eksik sayılır. F4: firma kabulünde de (firmanın işaretlediği liste) aynı kural kullanılır.
+   */
+  const onKosulEksikleri = async (db: Pool | PoolClient, e: { is_emri_turu: string; kurulus_ref: string }, onKosul: string[] | undefined) => {
+    const eksikOn = ON_KOSULLAR.filter((x) => !(e.is_emri_turu === 'KN' && x === 'Absorban ve Bariyer Mevcut') && !(onKosul ?? []).includes(x));
+    const kal = (await db.query(`SELECT ad, seri_no FROM firma_ekipmani WHERE kurulus_ref = $1 AND kullanilabilir AND kalibrasyon_bitis < current_date ORDER BY ad`, [e.kurulus_ref])).rows;
+    if (kal.length) eksikOn.push(`Ekipman Kalibrasyonu (${kal.map((x) => `${x.ad} ${x.seri_no}`).join(', ')})`);
+    return eksikOn;
+  };
+  /** İşe başlama engelleri (plan, iş başı avansı); F4 (CEO 26.12.2026): başlangıç toplantısı isteğe bağlıdır, kaydı Dosya Sorumlusunda kalır ama başlamayı engellemez. */
+  const baslamaEngeli = async (db: Pool | PoolClient, e: { dosya_ref: string; is_emri_turu: string }) => await planEngeli(db, e.dosya_ref, e.is_emri_turu) ?? (e.is_emri_turu === 'ON' ? await isBasiAvansEngeli(db, e.dosya_ref) : null);
+  /**
+   * İş başlar: iş emri Aktif, teslim tarihi hesaplanır (SRE-1), yat sahibine "İşe Başlandı" (BLD-02, K-197 tamponlu tarih) ve sigortaya teslim tarihi mevcut kuralla
+   * (SRE-2, Dış Gönderim Teyidi kartı sorumluya) gider. Başlangıç kontrolü ucu ve F4 kendiliğinden başlama aynı işlevi kullanır.
+   */
+  const isiBaslat = async (c: PoolClient, kimlik: string, sonuc: string, eksikOn: string[], gerekce: string | null, sorumlu: string) => {
+    const e = (await c.query(`SELECT e.*, d.dosya_no, d.yazisma_dili FROM is_emri e JOIN dosya d ON d.kimlik = e.dosya_ref WHERE e.kimlik = $1`, [kimlik])).rows[0];
+    if (!(await c.query(`UPDATE is_emri SET baslangic_sonucu = $2, statu = CASE WHEN $2 = 'Bekletilir' THEN statu ELSE 'Aktif' END, eksik_on_kosullar = $3, on_kosul_gerekcesi = $4, guncelleme_zamani = now() WHERE kimlik = $1 AND statu = 'Başlangıç Kontrolünde'`, [kimlik, sonuc, eksikOn, gerekce])).rowCount) throw Object.assign(new Error('İş emri başlangıç kontrolünde değildir.'), { statusCode: 409 }); // DNT-75
+    if (sonuc !== 'Bekletilir' && e.is_emri_turu !== 'KN') {
+      const teslimT = await (await import('./teslim_sure.js')).teslimTarihiKur(c, e); // SRE-1
+      const t = (await c.query(`SELECT t.telefon, t.eposta, y.yat_adi FROM dosya_tarafi t JOIN dosya d ON d.kimlik = t.dosya_ref JOIN yat y ON y.kimlik = d.yat_ref WHERE t.dosya_ref = $1 AND t.taraf_rolu = 'Yat Sahibi' AND t.aktif AND NOT d.vefat_isareti LIMIT 1`, [e.dosya_ref])).rows[0];
+      if (t) await yatTarafinaYaz(c, { olay: `bld02:${e.kimlik}`, kod: 'BLD-02', dil: dilKod(e.yazisma_dili), konu: `${e.dosya_no} İşe Başlandı`, telefon: t.telefon, eposta: t.eposta, alanlar: bld02Alanlari(t.yat_adi, new Date(), teslimT ?? e.hedef_bitis_tarihi, b.webAdresi) }); // K-197: yat sahibine tamponlu tarih
+      if (teslimT) await (await import('./teslim_sure.js')).sigortayaTarihBildir(c, e.dosya_ref, teslimT, new Date(), b.webAdresi, sorumlu); // SRE-2
+    }
+    await kartlariKapat(c, { tur: ISE_BASLAMA, nesne: kimlik, durum: ['Bekliyor'] });
+  };
+
   // YG-369: başlangıç kontrolü firma kabulünden sonra; Başlanabilir / Koşullu Başlanabilir / Bekletilir. BLD-02 yat sahibine.
+  // F4 (CEO 26.12.2026): onarım ve ek iş emrinde ön koşulları firma kabulde işaretler; hepsi tamamsa iş kendiliğinden başlar. Bu uç eksik ön koşul olduğunda
+  // (Teknik Müdüre "İşe Başlama Kontrolü" kartı) ve keşif / eski akış için kalır; dosyanın Teknik Müdürü de kontrolü yapabilir.
   s.post('/is-emri/:id/baslangic', oturumlu, async (i, y) => {
     const o = i.oturum!; const e = await lgmIsEmri((i.params as { id: string }).id, o.kullanici); const { sonuc, onKosul, gerekce, altYuklenici } = (i.body ?? {}) as { sonuc?: string; onKosul?: string[]; gerekce?: string; altYuklenici?: string };
     if (!e) return yok(y);
-    if (!(await ekipteMi(e.dosya_ref, o.kullanici, TEKNIK))) return y.code(403).send({ hata: 'Başlangıç kontrolünü Saha Koordinatörü veya Teknik Uzman yapar.' });
+    if (!(await ekipteMi(e.dosya_ref, o.kullanici, [...TEKNIK, 'Teknik Müdür']))) return y.code(403).send({ hata: 'Başlangıç kontrolünü Saha Koordinatörü, Teknik Uzman veya dosyanın Teknik Müdürü yapar.' });
     if (e.statu !== 'Başlangıç Kontrolünde') return y.code(409).send({ hata: 'İş emri başlangıç kontrolünde değildir.' });
     if (!['Başlanabilir', 'Koşullu Başlanabilir', 'Bekletilir'].includes(sonuc ?? '')) return y.code(400).send({ hata: 'Sonucu seçmenizi rica ederiz.' });
     // YG-368: eksik ön koşulla başlama ancak Koşullu ve gerekçeyle; Başlanabilir yalnız tamamı işaretliyse.
-    // YG-370: absorban ve bariyer onarım işlerinde aranır; keşifte aranmaz.
-    const eksikOn = ON_KOSULLAR.filter((x) => !(e.is_emri_turu === 'KN' && x === 'Absorban ve Bariyer Mevcut') && !(onKosul ?? []).includes(x));
-    // YG-402: firmanın kullanılabilir işaretli ekipmanında kalibrasyon belgesi süresi geçmişse başlama ön koşulu eksiktir (ekipman kullanım dışı işaretlenir ya da Koşullu ve gerekçeyle başlanır).
-    { const kal = (await b.db.query(`SELECT ad, seri_no FROM firma_ekipmani WHERE kurulus_ref = $1 AND kullanilabilir AND kalibrasyon_bitis < current_date ORDER BY ad`, [e.kurulus_ref])).rows;
-      if (kal.length) eksikOn.push(`Ekipman Kalibrasyonu (${kal.map((x) => `${x.ad} ${x.seri_no}`).join(', ')})`); }
+    const eksikOn = await onKosulEksikleri(b.db, e, onKosul);
     if (sonuc === 'Başlanabilir' && eksikOn.length) return y.code(409).send({ hata: `Başlama ön koşulu eksiktir: ${eksikOn.join(', ')}. Sapma gerekçesiyle Koşullu Başlanabilir seçmenizi rica ederiz.`, eksikler: eksikOn });
     if (sonuc === 'Koşullu Başlanabilir' && eksikOn.length && !gerekce?.trim()) return y.code(400).send({ hata: 'Eksik ön koşul için sapma gerekçesini yazmanızı rica ederiz.' });
     if (sonuc !== 'Bekletilir' && altYuklenici?.trim()) { const { altYukleniciEngeli } = await import('./kalan.js'); const ae = await altYukleniciEngeli(b.db, e.kimlik, altYuklenici.split(',')); if (ae) return y.code(409).send({ hata: ae }); } // YG-411
-    if (sonuc !== 'Bekletilir') { const pe = await planEngeli(b.db, e.dosya_ref, e.is_emri_turu) ?? await baslangicToplantiEngeli(b.db, e.kimlik, e.is_emri_turu) ?? (e.is_emri_turu === 'ON' ? await isBasiAvansEngeli(b.db, e.dosya_ref) : null); if (pe) return y.code(409).send({ hata: pe }); }
+    if (sonuc !== 'Bekletilir') { const pe = await baslamaEngeli(b.db, e); if (pe) return y.code(409).send({ hata: pe }); }
     return islem(async (c) => {
-      if (!(await c.query(`UPDATE is_emri SET baslangic_sonucu = $2, statu = CASE WHEN $2 = 'Bekletilir' THEN statu ELSE 'Aktif' END, eksik_on_kosullar = $3, on_kosul_gerekcesi = $4, guncelleme_zamani = now() WHERE kimlik = $1 AND statu = 'Başlangıç Kontrolünde'`, [e.kimlik, sonuc, eksikOn, gerekce?.trim() || null])).rowCount) throw Object.assign(new Error('İş emri başlangıç kontrolünde değildir.'), { statusCode: 409 }); // DNT-75
-      if (sonuc !== 'Bekletilir' && e.is_emri_turu !== 'KN') {
-        const teslimT = await (await import('./teslim_sure.js')).teslimTarihiKur(c, e); // SRE-1
-        const t = (await c.query(`SELECT t.telefon, t.eposta, y.yat_adi FROM dosya_tarafi t JOIN dosya d ON d.kimlik = t.dosya_ref JOIN yat y ON y.kimlik = d.yat_ref WHERE t.dosya_ref = $1 AND t.taraf_rolu = 'Yat Sahibi' AND t.aktif AND NOT d.vefat_isareti LIMIT 1`, [e.dosya_ref])).rows[0];
-        if (t) await yatTarafinaYaz(c, { olay: `bld02:${e.kimlik}`, kod: 'BLD-02', dil: dilKod(e.yazisma_dili), konu: `${e.dosya_no} İşe Başlandı`, telefon: t.telefon, eposta: t.eposta, alanlar: bld02Alanlari(t.yat_adi, new Date(), teslimT ?? e.hedef_bitis_tarihi, b.webAdresi) }); // K-197: yat sahibine tamponlu tarih
-        if (teslimT) await (await import('./teslim_sure.js')).sigortayaTarihBildir(c, e.dosya_ref, teslimT, new Date(), b.webAdresi, o.kullanici); // SRE-2
-      }
+      await isiBaslat(c, e.kimlik, sonuc!, eksikOn, gerekce?.trim() || null, o.kullanici);
       return { statu: sonuc === 'Bekletilir' ? 'Başlangıç Kontrolünde' : 'Aktif' };
     });
+  });
+  // F4: firmanın işaretlediği ön koşullar (Teknik Müdürün kontrol ekranında hazır işaretli gelir).
+  s.get('/is-emri/:id/on-kosullar', oturumlu, async (i, y) => {
+    const o = i.oturum!; const e = await lgmIsEmri((i.params as { id: string }).id, o.kullanici);
+    if (!e) return yok(y);
+    return { liste: ON_KOSULLAR.filter((x) => !(e.is_emri_turu === 'KN' && x === 'Absorban ve Bariyer Mevcut')), firma: e.firma_on_kosul ?? null, eksik: e.statu === 'Başlangıç Kontrolünde' ? await onKosulEksikleri(b.db, e, e.firma_on_kosul ?? []) : [] };
   });
 
   // YG-378: LGM doğrular; doğrulanan miktar ilerlemeye girer. YG-386: uygulayıcı kendi işini kabul edemez (ayrı hesap ve portal).
@@ -1167,6 +1229,8 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     if (!((await b.db.query(`UPDATE is_emri SET teknik_kabul_sonucu = $2, teknik_kabul_eden_ref = $3, statu = CASE WHEN $2 = 'Ret' THEN 'Aktif' ELSE statu END, teknik_ret_sayisi = teknik_ret_sayisi + CASE WHEN $2 = 'Ret' THEN 1 ELSE 0 END, teknik_kabul_zamani = CASE WHEN $2 IN ('Kabul', 'Paket Kabulü') THEN now() ELSE teknik_kabul_zamani END, guncelleme_zamani = now() WHERE kimlik = $1 AND statu = 'Tamamlandı' AND teknik_kabul_sonucu IS DISTINCT FROM 'Kabul'`, [e.kimlik, sonuc, o.kullanici]))).rowCount) return y.code(409).send({ hata: 'Teknik kabul verilmiştir.' });
     await garantiBaslat(); // YG-082
     if (sonuc !== 'Ret') await (await import('./faturasiz.js')).faturasizIsIsle(b.db, { isEmri: e.kimlik }); // YG-1482: faturasız işte bildirim teknik kabul günü
+    // F4 (CEO 26.12.2026): iş emri kendiliğinden kapanır; son iş emriyle dosya Kontrol aşamasına geçer ve Teknik Müdüre tek "Teknik Kabul Onayı" kartı düşer.
+    if (sonuc === 'Kabul') await (await import('./teknik_kabul.js')).teknikKabulSonrasi(b.db, e.kimlik, o.kullanici);
     return { tamam: true };
   });
   s.post('/is-emri/:id/kapat', oturumlu, async (i, y) => {

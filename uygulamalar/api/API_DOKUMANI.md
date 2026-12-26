@@ -1,6 +1,6 @@
 # YATONET 360 API Dokümanı
 
-Kaynak koddan üretilmiştir (`npm run api-dokumani`); 250 modül, 1661 uç nokta. Elle düzeltilmez; kod değişince yeniden üretilir.
+Kaynak koddan üretilmiştir (`npm run api-dokumani`); 252 modül, 1667 uç nokta. Elle düzeltilmez; kod değişince yeniden üretilir.
 
 ## Genel Kurallar
 
@@ -572,7 +572,8 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 250 modül, 1661 uç nokt
 | POST | `/api/is-emri/:id/cekince-karari` | Oturum | YG-1660: firma işi bırakırsa iş emri kapanır, Dosya Sorumlusuna firma değiştirme görevi açılır; rücu ve mahsup için hakediş, kesinti ve ödeme bilgisi Muhasebe ve Finans Uzmanına gider. DNT-Ö3 (CEO 17.12.2026): Dosya Sorumlusu (veya Yedek) firmanın çekincesini gerekçesiyle kabul ederse iş emri Başlangıç Kontrolüne geçer; reddederse iş emri iptal olur ve firma değiştirme görevi açılır. Firma kararı portal bildirimiyle öğrenir. |
 | POST | `/api/is-emri/:id/firma-birakti` | Oturum | — |
 | POST | `/api/is-emri/:id/firmaya-gonder` | Oturum | YG-1597, YG-042, KSF-1: keşif iş emrini Dosya Sorumlusu firmaya gönderir; keşif süresi gönderimle başlar. |
-| POST | `/api/is-emri/:id/baslangic` | Oturum | YG-369: başlangıç kontrolü firma kabulünden sonra; Başlanabilir / Koşullu Başlanabilir / Bekletilir. BLD-02 yat sahibine. |
+| POST | `/api/is-emri/:id/baslangic` | Oturum | YG-369: başlangıç kontrolü firma kabulünden sonra; Başlanabilir / Koşullu Başlanabilir / Bekletilir. BLD-02 yat sahibine. F4 (CEO 26.12.2026): onarım ve ek iş emrinde ön koşulları firma kabulde işaretler; hepsi tamamsa iş kendiliğinden başlar. Bu uç eksik ön koşul olduğunda (Teknik Müdüre "İşe Başlama Kontrolü" kartı) ve keşif / eski akış için kalır; dosyanın Teknik Müdürü de kontrolü yapabilir. |
+| GET | `/api/is-emri/:id/on-kosullar` | Oturum | F4: firmanın işaretlediği ön koşullar (Teknik Müdürün kontrol ekranında hazır işaretli gelir). |
 | GET | `/api/is-emri/:id/ilerlemeler` | Oturum | YG-378: LGM doğrular; doğrulanan miktar ilerlemeye girer. YG-386: uygulayıcı kendi işini kabul edemez (ayrı hesap ve portal). |
 | POST | `/api/is-emri/:id/ilerleme/:no/dogrula` | Oturum | — |
 | POST | `/api/is-emri/:id/teknik-kabul` | Oturum | YG-387: firma işinin teknik kabulü (kısmi kabul dahil) LGM yetkilisince; YG-413: kanıt eksikse kapanmaz; YG-330: tehlikeli atık belgesi. |
@@ -1310,6 +1311,13 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 250 modül, 1661 uç nokt
 | POST | `/api/dosya/:id/zorunlu-form-istisnasi` | Oturum | Ek II: kullanılmayan zorunlu form için Dosya Sorumlusu gerekçeli istisna ve eşdeğer kontrolü kaydeder; kayıt değişmez. |
 | GET | `/api/dosya/:id/performans` | Oturum | YG-785: hedef ve gerçekleşen süreler kayıttan gelir; müşteri kararı, erişim ve üçüncü taraf beklemesi düşülür. |
 | POST | `/api/dosya/:id/performans` | Oturum | YG-786: Kalite Uzmanı değerlendirir; dosya başına bir değerlendirme. KLT-3 (R01): Hukuk, Risk ve Uyum Direktörü onayı yalnız A sınıfı veya Kritik uygunsuzluklu dosyada aranır; diğerlerinde değerlendirme kaydıyla onaylanmış sayılır. |
+
+### kapanis_ozeti
+
+| Yöntem | Yol | Erişim | Açıklama |
+|---|---|---|---|
+| GET | `/api/dosya/:id/kapanis-ozeti` | Oturum | — |
+| POST | `/api/dosya/:id/kapanis-ozeti` | Oturum | Dosya Sorumlusu kontrol maddelerini ve üçüncü taraf bilgisi cevabını işaretler, tek "Onaya Gönder" ile üst makamın tek onayına gönderir. |
 
 ### kapasite
 
@@ -2421,6 +2429,13 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 250 modül, 1661 uç nokt
 | POST | `/api/teknik-cizim/:id/revizyon` | Oturum | Onaylı çizimde değişiklik yeni revizyonla yapılır; önceki revizyonlar tabloda kalır. |
 | GET | `/api/teknik-cizim/:id/pdf` | Oturum | — |
 
+### teknik_kabul
+
+| Yöntem | Yol | Erişim | Açıklama |
+|---|---|---|---|
+| GET | `/api/dosya/:id/teknik-kabul` | Oturum | Teknik Kabul ekranı: kabul bekleyen iş emirleri, kontrol listeleri (maddeleriyle), garanti, onay durumu ve kişinin yapabileceği işler. |
+| POST | `/api/dosya/:id/teknik-kabul-onayi` | Oturum | Teknik Kabul Onayı: tek onayla kontrol listesi onayı, garanti varsayılanı, nihai kabul ve Teslim aşaması. |
+
 ### teslim_ek
 
 | Yöntem | Yol | Erişim | Açıklama |
@@ -2437,6 +2452,7 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 250 modül, 1661 uç nokt
 | POST | `/api/dosya/:id/barinma-gideri` | Oturum | YG-481: hazır bildirimi BLD-12; 7 takvim günü sayılır. YG-1867: teslim alınmayan yatın barınma gideri tutarını Muhasebe ve Finans Uzmanı elle girer; Barınma Gideri görevi kapanır. |
 | POST | `/api/dosya/:id/belge-talebi` | Oturum | — |
 | POST | `/api/dosya/:id/ilerleme-ozeti` | Oturum | YG-555, YG-787 (BLD-93, CEO 17.11.2026): Müşteri İlerleme Özeti; yalnız fiziksel ilerleme; firma, fiyat ve finansal oran yazılmaz; sigortaya e-postayla gitmez (MT-6). |
+| GET | `/api/dosya/:id/ilerleme-ozeti/taslak` | Oturum | F4 (ADM-3 A): haftalık İlerleme Özeti taslağını program yazar (Dosya Sorumlusu düzeltip gönderir): iş emri kalemlerinin gerçekleşen ilerlemesinden sonraki adım. |
 | POST | `/api/dosya/:id/teslime-hazir` | Oturum | — |
 | POST | `/api/dosya/:id/teslim-hatirlat` | Oturum | YG-1435: tek hatırlatma; onay gelmezse "Teslim edildi - onay verilmedi". Yat sahibi yoksa temsilci veya tesis, fotoğraf zorunlu. |
 | POST | `/api/dosya/:id/teslim-kurumsal-eposta` | Oturum | YG-1433: teslim alan YATONET 360 onayı veremiyorsa (sistem erişimi yok) ıslak imzalı tutanak taranıp yüklenir; teslim onaylı sayılır, kayıt belge sürümüyle tutulur. YG-443: sigortalı dosyada teslim onayı sigorta şirketinin Ek-2/Ek-3 onay yetkilisinin kurumsal e-postasıyla verilebilir. E-posta önce dosyaya aktarılmış olmalı (gelen e-posta belgesi kanıttır); gönderen adres onay yetkilileri listesinde aranır. |
@@ -2503,7 +2519,7 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 250 modül, 1661 uç nokt
 | POST | `/api/firma-portal/hakedis/:id/fatura` | Oturum | YG-846, K-193: firma, fatura düzenleme bildiriminden sonra fatura no ve tarihini girer. EKSD-10 (CEO 22.12.2026), DNT-22b: kur firmadan alınmaz; bildirimdeki kur yazılır, fatura tarihi bildirimdeki tarihle aynı olmalıdır. DNT-23: web portalındaki Fatura Bilgisi alanı bu ucu kullanır; fatura PDF'i (iş emrine yüklenmiş belge) isteğe bağlıdır, verilirse hakedişe bağlanır. |
 | POST | `/api/hakedis/:id/fatura-iade` | Oturum | YG-420: Muhasebe ve Finans Uzmanı, ödeme talimatı açılmamış hakedişte firma faturasını gerekçeyle iade eder; fatura bilgileri silinir, firma yeniden girer. |
 | POST | `/api/hakedis/:id/dogrula` | Oturum | — |
-| POST | `/api/hakedis/:id/odeme-talimati` | Oturum | YG-829, YG-831, YG-839, YG-843, YG-1428: Muhasebe ve Finans Uzmanı hazırlar; MF Müdürü + TİD onaylar. Üçlü eşleştirme, belge ve IBAN kapısı. |
+| POST | `/api/hakedis/:id/odeme-talimati` | Oturum | — |
 | POST | `/api/firma/:id/iban` | Oturum + izin: firma.kayit | YG-928: IBAN karantinada başlar; talep kanalından farklı kanalla geri aranarak teyit ve iki farklı kişi. |
 | GET | `/api/banka-hesabi/bekleyen` | Oturum | — |
 | POST | `/api/banka-hesabi/:id/teyit` | Oturum | — |

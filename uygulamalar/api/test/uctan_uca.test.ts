@@ -140,7 +140,7 @@ async function akis(tur: 'Sigorta' | 'Bireysel' | 'Kurumsal', sec: { kismi?: boo
     // V-1309: bireyselde tahsil edilen avans faturaya mahsup edilir; sigortalıda (eşik altı) avans yoktur
     const avans = Number((await o.sup.query(`SELECT coalesce(sum(x.tutar_eur), 0) s FROM tahsilat x JOIN odeme_talebi y ON y.kimlik = x.odeme_talebi_ref WHERE y.teklif_ref = $1`, [t.kimlik])).rows[0].s);
     expect(avans > 0).toBe(!sigortali); expect(p.mahsup).toBeCloseTo(avans, 2); expect(p.kalan).toBeCloseTo(p.toplam - avans, 2);
-    await zincirOnayla(await o.kart('Proforma', p.kimlik)); // R01: eski Müdür ara kademesi kalktı
+    { const pk = await o.kart('Proforma', p.kimlik); if (pk) await zincirOnayla(pk); else expect(p.onay).toBe('Gerekmedi'); } // R01: eski Müdür ara kademesi kalktı; F4 (ADM-2 A): teklifle aynı tutardaki proforma onaysız
     ok(await o.ist('POST', `/api/fatura/${p.kimlik}/muhasebeye`, ts));
     const pdf = await o.belge(d.kimlik, 'ts', 'Fatura PDF'); await o.sup.query(`UPDATE belge SET bag_turu = 'Müşteri Faturası', bag_kimligi = $2 WHERE kimlik = $1`, [pdf, p.kimlik]);
     ok(await o.ist('POST', `/api/fatura/${p.kimlik}/bilgi`, ts, { no: `UUA20260000000${++faturaSira}0`, tarih: '2026-11-10', kur: 40.1234, kurTarihi: '2026-11-09', pdf }));
@@ -149,7 +149,7 @@ async function akis(tur: 'Sigorta' | 'Bireysel' | 'Kurumsal', sec: { kismi?: boo
 
     // 8. Kontrol ve Teslim aşaması; alıcı doğrulaması, Teslime Hazır bildirimi, teslim ve yat sahibinin bağlantıdan SMS koduyla onayı (ONY-27)
     const dsC = await o.gir('ds');
-    ok(await o.ist('POST', `/api/dosya/${d.kimlik}/asama`, dsC, { asama: 'Kontrol', gerekce: 'İş tamamlandı' }));
+    if ((await statu(d.kimlik)).asama !== 'Kontrol') ok(await o.ist('POST', `/api/dosya/${d.kimlik}/asama`, dsC, { asama: 'Kontrol', gerekce: 'İş tamamlandı' })); // F4: son teknik kabulle Kontrol aşaması kendiliğinden
     { // DNT-136: Teknik Uzman kontrol listesini doldurur (kanıt isteyen maddeye dosya belgesi), Dosya Sorumlusu onaylar; sonra Teslim aşamasına geçilir
       const tuC = await o.gir('tu');
       const kl = ok(await o.ist('POST', `/api/dosya/${d.kimlik}/kontrol-listesi`, tuC, { kod: 'KL-TEK-001' })) as { kimlik: string; maddeler: string[] };

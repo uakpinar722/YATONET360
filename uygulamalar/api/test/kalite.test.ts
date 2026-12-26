@@ -71,8 +71,7 @@ describe('kalite planı (YG-288)', () => {
     expect((await o.karar(k.kimlik, 'tu', 'Onayla')).statusCode).not.toBe(200); // R01: Teknik Yönetici kademesi kalktı; makam dışındaki rol onaylayamaz
     expect((await o.karar(k.kimlik, 'tm', 'Onayla')).statusCode).toBe(200);
     expect((await o.kart('Kalite Uzmanı Ataması', d.kimlik))).toBeUndefined(); // YG-1485: dosyada Kalite Uzmanı atanmış
-    expect((await o.ist('POST', `/api/is-emri/${on}/baslangic`, tu, { sonuc: 'Başlanabilir', onKosul: ['Saha Erişimi', 'Güvenlik İzni', 'Enerji Kesme', 'Çizim ve Üretici Verisi', 'Müşteri Malı', 'Malzeme', 'Ekipman', 'Onaylar', 'İSG Koordinasyonu Yapıldı', 'Absorban ve Bariyer Mevcut'] })).json().hata).toContain('toplantısı');
-    await o.sup.query(`INSERT INTO baslangic_toplantisi (is_emri_ref, tarih, katilimcilar, konusulanlar, kaydeden_ref) VALUES ($1,current_date,'K','K',$2)`, [on, o.K.ds]);
+    // F4 (CEO 26.12.2026): başlangıç toplantısı isteğe bağlıdır; kaydı olmadan da iş başlar.
     expect((await o.ist('POST', `/api/is-emri/${on}/baslangic`, tu, { sonuc: 'Başlanabilir', onKosul: ['Saha Erişimi', 'Güvenlik İzni', 'Enerji Kesme', 'Çizim ve Üretici Verisi', 'Müşteri Malı', 'Malzeme', 'Ekipman', 'Onaylar', 'İSG Koordinasyonu Yapıldı', 'Absorban ve Bariyer Mevcut'] })).statusCode).toBe(200);
     expect((await ncr(d, { sinif: 'Minör' })).json().hata).toContain('A sınıfı');
   });

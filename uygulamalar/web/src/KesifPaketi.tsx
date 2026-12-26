@@ -4,6 +4,7 @@ import { eur, miktar as miktarYaz, sayiOku, tarih, tarihSaat } from './bicim';
 import { Bos } from './Bos';
 import { BelgeSec } from './Kalite';
 import { OrtakKararYolu, type OrtakDurum } from './OrtakKarar';
+import { OnayKarti, type Kart } from './Bugun';
 import { Blok } from './SiradakiAdim';
 import { STablo, durumRenk } from './SiraliTablo';
 
@@ -117,14 +118,22 @@ export function KesifPaketiFirma({ isEmri, yap, eski }: { isEmri: string; yap: Y
 
 type LgmSatir = { kimlik: string; satir_kodu: string; kartela_kodu: string | null; kartela_disi: boolean; aciklama: string; miktar: number; birim: string; isin_niteligi: string; bedel_turu: string; satir_turu: string; teknik_pay: number; olculemez: boolean; kabul_olcutu: string | null; birim_fiyat_eur?: number; tutar?: number; aralik_disi: boolean | null };
 type LgmPaket = {
-  paket: null | { kimlik: string; surum: number; durum: string; kabulSinifi: string | null; iadeGerekcesi: string | null; iadeRol: string | null; firmaToplam?: number; ortak: OrtakDurum; gecmis: { surum: number; durum: string; iade_gerekcesi: string | null; iade_zamani: string | null }[]; teklif: { teklif_no: string; statu: string } | null;
+  paket: null | { kimlik: string; surum: number; durum: string; kabulSinifi: string | null; iadeGerekcesi: string | null; iadeRol: string | null; firmaToplam?: number; ortak: OrtakDurum; parasal?: { makam: string; durum: string; kart: string | null } | null; gecmis: { surum: number; durum: string; iade_gerekcesi: string | null; iade_zamani: string | null }[]; teklif: { kimlik?: string; teklif_no: string; statu: string } | null;
     rapor: { rapor_no: string; tarih: string; bulgular: string; onerilen_islemler: string; sure: number; firma_degerlendirmesi: string; resmi_onay_gerekir: boolean | null; fotograflar: { kimlik: string; ad: string }[]; firma: string }; satirlar: LgmSatir[] };
   asgariSinif?: { sinif: string | null; neden: string | null }; birimler?: string[]; eskiCetvel: boolean; knVar: boolean; rollerim: string[]; fiyatGorur?: boolean;
   /** KOD-5 */ izinUyarilari?: { satir: string; kalem: string; izin: string; yukumluluk: string }[];
 };
 const NITELIK = ['Onarım', 'Yenileme (Değişim)', 'Bakım', 'Keşif ve Test', 'Geçici / Acil Önlem', 'Yat Sahibi Talebi'];
 const BEDEL = ['Malzeme', 'İşçilik', 'Nakliye', 'Masraf', 'Kurtarma', 'Çekme / Refakat', 'Dalgıçlık', 'Ulaşım', 'Konaklama', 'Harcırah', 'Gümrük ve İzin Giderleri'];
-const KESIF_ORTAK_ACIKLAMA = 'Bu karar Operasyon Müdürü ile Teknik Müdürün ortak onayıdır. İki makam birbirinden bağımsız ve istediği sırayla Onayla der; ikisi de onaylayınca LGM Teknik Raporu, kalite planı ve LGM fiyat teklifi kendiliğinden oluşur. Onaydan sonra yapılan düzeltme iki onayı da yeniler.';
+const KESIF_ORTAK_ACIKLAMA = 'Bu karar Operasyon Müdürü ile Teknik Müdürün ortak onayıdır. İki makam birbirinden bağımsız ve istediği sırayla Onayla der; ikisi de onaylayınca LGM Teknik Raporu, kalite planı ve LGM fiyat teklifi kendiliğinden oluşur. Üçüncü imza parasal onaydır: teklif tutarına göre Ticari İşler Direktörü, Genel Müdür Yardımcısı veya CEO aynı kartta onaylar; onaylanınca teklif sigortaya gönderilmek üzere Dosya Sorumlusunun çift teyidine düşer. Onaydan sonra yapılan düzeltme iki onayı da yeniler.';
+
+/** F4: parasal onay kartı (üçüncü imza) sıra bu kişideyse Bugün ekranındaki onay kartının aynısı olarak burada görünür. */
+function ParasalImza({ kart, yenile }: { kart: string; yenile: () => void }) {
+  const [k, setK] = useState<Kart | null>(null);
+  const yk = () => istek<{ onay?: Kart[]; islem?: Kart[]; gorev?: Kart[] }>('/bugun').then((b) => setK([...(b.onay ?? [])].find((x) => x.kimlik === kart) ?? null)).catch(() => setK(null));
+  useEffect(() => { void yk(); }, [kart]);
+  return k ? <div className="tam"><b>Üçüncü İmza · Parasal Onay</b><OnayKarti k={k} yenile={() => { void yk(); yenile(); }} /></div> : null;
+}
 
 /** Satır düzeltme formu (açıklama, miktar, birim, nitelik, bedel türü, satır türü, teknik pay, ölçülemedi). Firmanın birim fiyatı değiştirilmez. */
 function SatirDuzelt({ s, birimler, kaydet, vazgec }: { s: LgmSatir; birimler: string[]; kaydet: (g: Record<string, unknown>) => void; vazgec: () => void }) {
@@ -170,6 +179,8 @@ export function KesifPaketiKontrol({ id, eskiCetvel, yenile }: { id: string; esk
       {hata && <div className="hata" role="alert">{hata}</div>}{not && <div className="not" role="status">{not}</div>}
       <div className="not">Rev.{p.surum} · {p.rapor.firma} · Rapor No: {p.rapor.rapor_no} · <em className={`rozet ${durumRenk(p.durum)}`}>{p.durum === 'Kontrolde' ? 'LGM Kontrolünde' : p.durum}</em></div>
       <OrtakKararYolu d={p.ortak} satirsiz aciklama={KESIF_ORTAK_ACIKLAMA} />
+      {/* F4 (CEO 26.12.2026, ADM-1 A): parasal onay ortak onay kartının üçüncü imzasıdır; sıra kendisindeyse makam bu ekranda aynı kartla onaylar (ayrı ekran yok). */}
+      {p.parasal?.kart && <ParasalImza kart={p.parasal.kart} yenile={() => { void yukle(); void yenile(); }} />}
       {yonlendirme && <div className="not" role="status">{yonlendirme}</div>}
       {/* KOD-5 (CEO 26.12.2026): izin yazısı gerektiren kapsam önceden bilgi uyarısıdır; onayı engellemez. */}
       {(v.izinUyarilari?.length ?? 0) > 0 && <div className="uyari" role="note"><b>İzin Yazısı Gerekecek:</b> onarım iş emri onayından önce izin yazısı gerekir.<ul>{v.izinUyarilari!.map((u, n) => <li key={n}>{u.satir} · {u.kalem}: {u.izin} ({u.yukumluluk})</li>)}</ul></div>}

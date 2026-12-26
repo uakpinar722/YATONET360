@@ -370,21 +370,14 @@ export async function belgeSuresiIsle(db: Pool, simdi = new Date()): Promise<num
 type AcilisKancasi = (c: PoolClient, dosya: string, web: string, yapan: string) => Promise<void>;
 const ACILIS: AcilisKancasi[] = [];
 export function acilisKancasi(f: AcilisKancasi) { ACILIS.push(f); }
-// YG-1245: eksik yat bilgisi kaynaksız doldurulmaz; görünür kalır ve açılışı yapan Dosya Sorumlusuna görev olarak atanır.
-acilisKancasi(async (c, dosya, _web, yapan) => {
-  const d = (await c.query(`SELECT dosya_no, yat_ref FROM dosya WHERE kimlik = $1`, [dosya])).rows[0]; if (!d) return;
-  const eksik = await yatEksikleri(c, d.yat_ref); if (!eksik.length) return;
-  if ((await c.query(`SELECT 1 FROM is_karti WHERE tur = 'Eksik Yat Bilgisi' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [d.yat_ref])).rowCount) return;
-  await kartAc(c, { tur: 'Eksik Yat Bilgisi', kategori: 'gorev', baslik: `${d.dosya_no} · Eksik Yat Bilgisi`, ozet: `Eksik: ${eksik.join(', ')}. Bilgiyi kaynağıyla (ruhsat, kaptan/yat sahibi beyanı, keşif) tamamlamanız rica olunur.`, sahipKullanici: yapan, sonZaman: new Date(Date.now() + 2 * 86_400_000), nesneTuru: 'Yat', nesneKimligi: d.yat_ref });
-});
-
-// YG-096: bayrak, ticari/özel kullanım ve klas durumu (klaslıysa klas kuruluşu) açılışta girilmemişse kaynaksız doldurulmaz; Dosya Sorumlusuna görev düşer.
-acilisKancasi(async (c, dosya, _web, yapan) => {
-  const d = (await c.query(`SELECT d.dosya_no, d.yat_ref, y.bayrak, y.kullanim_amaci, y.klas_durumu, y.klas_kurulusu FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref WHERE d.kimlik = $1`, [dosya])).rows[0]; if (!d) return;
-  const eksik = [!d.bayrak && 'bayrak', !d.kullanim_amaci && 'kullanım (ticari/özel)', !d.klas_durumu && 'klas durumu', d.klas_durumu === 'Evet' && !d.klas_kurulusu && 'klas kuruluşu'].filter(Boolean) as string[];
-  if (!eksik.length || (await c.query(`SELECT 1 FROM is_karti WHERE tur = 'Eksik Klas ve Kullanım Bilgisi' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [d.yat_ref])).rowCount) return;
-  await kartAc(c, { tur: 'Eksik Klas ve Kullanım Bilgisi', kategori: 'gorev', baslik: `${d.dosya_no} · Eksik Klas ve Kullanım Bilgisi`, ozet: `Eksik: ${eksik.join(', ')}. Bilgiyi kaynağıyla (ruhsat, klas sertifikası, kaptan/yat sahibi beyanı) tamamlamanız rica olunur.`, sahipKullanici: yapan, sonZaman: new Date(Date.now() + 2 * 86_400_000), nesneTuru: 'Yat', nesneKimligi: d.yat_ref });
-});
+// YG-1245, YG-096 (bayrak, ticari/özel kullanım, klas durumu ve kuruluşu): eksik yat bilgisi kaynaksız doldurulmaz ve görünür kalır.
+// F3-K1 A (CEO 26.12.2026): "Eksik Yat Bilgisi" ve "Eksik Klas ve Kullanım Bilgisi" iş kartları artık açılmaz; eksiklik yalnız Dosya sayfasının üstündeki
+// yönlendirme satırında görünür (RK2-A deseni; GET /dosya/:id eksikYat ve eksikKlas). Bu eksikliklerin engellediği geçişler (Teklif kapısı, YG-1245) aynen durur.
+/** YG-096: klas ve kullanım bilgisinden eksik olanlar (bayrak, kullanım, klas durumu, klaslıysa klas kuruluşu). */
+export async function klasEksikleri(db: Db, yat: string): Promise<string[]> {
+  const d = (await db.query(`SELECT bayrak, kullanim_amaci, klas_durumu, klas_kurulusu FROM yat WHERE kimlik = $1`, [yat])).rows[0]; if (!d) return [];
+  return [!d.bayrak && 'bayrak', !d.kullanim_amaci && 'kullanım (ticari/özel)', !d.klas_durumu && 'klas durumu', d.klas_durumu === 'Evet' && !d.klas_kurulusu && 'klas kuruluşu'].filter(Boolean) as string[];
+}
 
 /** YG-025: dosyada ve yat sahibi kaydında eksik kalan alanlar (yat bilgileri YG-1245 ve YG-096 görevlerindedir). */
 export async function dosyaEksikleri(db: Db, dosya: string): Promise<string[]> {
@@ -398,10 +391,7 @@ acilisKancasi(async (c, dosya, _web, yapan) => {
   const d = (await c.query(`SELECT dosya_no, acil_gecici_acilis, eksik_alan_gerekcesi, tamamlama_hedef_tarihi::text hedef FROM dosya WHERE kimlik = $1`, [dosya])).rows[0]; if (!d) return;
   const son = d.acil_gecici_acilis && d.hedef ? new Date(`${d.hedef}T18:00:00+03:00`) : new Date(Date.now() + 2 * 86_400_000);
   if (d.acil_gecici_acilis && d.eksik_alan_gerekcesi) await kartAc(c, { tur: 'Acil Açılış Eksikleri', kategori: 'gorev', oncelik: 'Yüksek', baslik: `${d.dosya_no} · Acil Açılış Eksiklerini Tamamla`, ozet: `Acil geçici açılış gerekçesi: ${d.eksik_alan_gerekcesi}`.slice(0, 300), sahipKullanici: yapan, sonZaman: son, nesneTuru: 'Dosya', nesneKimligi: dosya });
-  for (const alan of await dosyaEksikleri(c, dosya)) {
-    if ((await c.query(`SELECT 1 FROM is_karti WHERE tur = 'Eksik Dosya Bilgisi' AND nesne_kimligi = $1 AND baslik = $2 AND durum = 'Bekliyor'`, [dosya, `${d.dosya_no} · ${alan}`])).rowCount) continue;
-    await kartAc(c, { tur: 'Eksik Dosya Bilgisi', kategori: 'gorev', baslik: `${d.dosya_no} · ${alan}`, ozet: `${alan} açılışta girilmedi; kaynağıyla tamamlamanız rica olunur.`, sahipKullanici: yapan, sonZaman: son, nesneTuru: 'Dosya', nesneKimligi: dosya });
-  }
+  // F3-K1 A (CEO 26.12.2026): eksik dosya alanları için "Eksik Dosya Bilgisi" kartı artık açılmaz; eksiklik Dosya sayfasının üstündeki yönlendirme satırında görünür (GET /dosya/:id eksikDosya).
 });
 
 /**
@@ -937,13 +927,17 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     const eksikBelge = ['Kapalı', 'Teknik Kapalı', 'İptal'].includes(d.statu) ? [] : await (await import('./portal.js')).ruhsatKimlikEksikleri(b.db, id);
     // F3 (CEO 26.12.2026): açılışta girilmeyen yat bilgisi ayrı zorunlu adım değildir; yalnız eksik varsa üst bilgide tek satır (Eksik yat bilgisi: … · Yat Bilgisine Git).
     const eksikYat = ['Kapalı', 'Teknik Kapalı', 'İptal'].includes(d.statu) ? [] : await yatEksikleri(b.db, d.yat_ref);
+    // F3-K1 A (CEO 26.12.2026): klas ve kullanım ile dosya alanı eksikleri de kart değil, dosya sayfasında tek satır yönlendirme.
+    const kapali = ['Kapalı', 'Teknik Kapalı', 'İptal'].includes(d.statu);
+    const eksikKlas = kapali ? [] : await klasEksikleri(b.db, d.yat_ref);
+    const eksikDosya = kapali ? [] : await dosyaEksikleri(b.db, id);
     // F3: tek ekranlı ekip ataması; onay bekleyen veya iade edilen öneri satırları adlarıyla ve onay makamıyla.
     const on = (await b.db.query(`SELECT e.kimlik, e.durum, e.satirlar, h.ad_soyad oneren, (SELECT string_agg(r.rol_adi, ', ' ORDER BY u.n) FROM is_karti k CROSS JOIN unnest(k.zincir) WITH ORDINALITY u(rol, n) JOIN rol r ON r.kimlik = u.rol WHERE k.kimlik = e.kart_ref) makam, (SELECT a.gerekce FROM is_karti_adim a WHERE a.is_ref = e.kart_ref AND a.karar = 'Gerekçeyle İade Et' ORDER BY a.kimlik DESC LIMIT 1) iade_gerekcesi FROM dosya_ekip_onerisi e JOIN kullanici_hesabi h ON h.kimlik = e.oneren_ref WHERE e.dosya_ref = $1 AND e.durum IN ('Bekliyor', 'İade Edildi') ORDER BY e.olusturma_zamani DESC LIMIT 1`, [id])).rows[0];
     if (on) { const adlar = new Map((await b.db.query(`SELECT kimlik, ad_soyad FROM kullanici_hesabi WHERE kimlik = ANY($1)`, [(on.satirlar as EkipSatiri[]).map((x) => x.kullanici)])).rows.map((r) => [r.kimlik as string, r.ad_soyad as string])); on.satirlar = (on.satirlar as EkipSatiri[]).map((x) => ({ rol: x.rol, kullanici: x.kullanici, ad_soyad: adlar.get(x.kullanici) ?? '' })); }
     const ekipOnerisi = on ?? null;
-    return { ...d, eksikBelge, eksikYat, ekipOnerisi, gerceklesme, musteri_risk_olayi: risk, yat, talep, taraflar, sigorta, ekip, gecmis, bekleme, sureler, teklifAdimlari, konular, iliskiler, yapilacaklar: await yapilacaklar(b.db, d), izinler: izinler.filter((x) => x.startsWith('dosya.') || x === 'yat.duzelt'), ustAtamaIzinleri: await ustMakamAtamaIzinleri(b.db, o.kullanici) /* DNT-20b */, rollerim: ekip.filter((e) => e.kullanici === o.kullanici).map((e) => e.rol), bireysel6502: d.musteri_turu === 'Bireysel Müşteri' && !/ticari/i.test(yat.kullanim_amaci ?? ''),
+    return { ...d, eksikBelge, eksikYat, eksikKlas, eksikDosya, ekipOnerisi, gerceklesme, musteri_risk_olayi: risk, yat, talep, taraflar, sigorta, ekip, gecmis, bekleme, sureler, teklifAdimlari, konular, iliskiler, yapilacaklar: await yapilacaklar(b.db, d), izinler: izinler.filter((x) => x.startsWith('dosya.') || x === 'yat.duzelt'), ustAtamaIzinleri: await ustMakamAtamaIzinleri(b.db, o.kullanici) /* DNT-20b */, rollerim: ekip.filter((e) => e.kullanici === o.kullanici).map((e) => e.rol), bireysel6502: d.musteri_turu === 'Bireysel Müşteri' && !/ticari/i.test(yat.kullanim_amaci ?? ''),
       // YK-1 (CEO 15.12.2026): düğme yalnız işlemi yapabilene gösterilir; bayraklar kayıt uçlarının denetimiyle aynıdır.
-      yetki: { dosyaSorumlusu: d.dosya_sorumlusu_ref === o.kullanici, sigortaAdresi: d.dosya_sorumlusu_ref === o.kullanici || d.yedek_sorumlu_ref === o.kullanici, eksper: d.dosya_sorumlusu_ref === o.kullanici || ekip.some((e) => e.kullanici === o.kullanici && ['Dosya Sorumlusu', 'Yedek Sorumlu', 'Operasyon Müdürü'].includes(e.rol)) /* F3: eksperi dosyanın Operasyon Müdürü de ekler */, musteriTuru: d.musteri_turu === 'Belirlenmedi' && await musteriTuruBelirler(d, o.kullanici) } };
+      yetki: { dosyaSorumlusu: d.dosya_sorumlusu_ref === o.kullanici, sigortaAdresi: d.dosya_sorumlusu_ref === o.kullanici || d.yedek_sorumlu_ref === o.kullanici || ekip.some((e) => e.kullanici === o.kullanici && e.rol === 'Operasyon Müdürü') /* F3-K3 A */, eksper: d.dosya_sorumlusu_ref === o.kullanici || ekip.some((e) => e.kullanici === o.kullanici && ['Dosya Sorumlusu', 'Yedek Sorumlu', 'Operasyon Müdürü'].includes(e.rol)) /* F3: eksperi dosyanın Operasyon Müdürü de ekler */, musteriTuru: d.musteri_turu === 'Belirlenmedi' && await musteriTuruBelirler(d, o.kullanici) } };
   });
 
   // YG-047, YG-146, YG-1535: atama önerisi kapasiteye göre sıralanır; %100 kişi seçilemez.

@@ -1,0 +1,69 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { istek } from './api';
+import { OnayaGonder } from './Dugme';
+import { Blok } from './SiradakiAdim';
+
+/**
+ * F4 (CEO 26.12.2026, GNL-1): Kapanış Özeti. Teknik kapanış, sigortaya kapanış e-postası ve dosyayı kapatma tek ekran ve tek onaydır.
+ * Dosya Sorumlusu özeti kontrol eder, kontrol maddelerini (program önerisiyle işaretli gelir) ve üçüncü taraftan alınan bilgi sorusunu işaretler, Onaya Gönder der;
+ * üst makam tek onay verir. Onaydan sonra sigorta e-postası aynı ekranda çift teyitle gönderilir (Birinci Teyit: İçeriği Gördüm, İkinci Teyit: Gönder; K-241).
+ * Tahsilat ve firma ödemesi bekleniyorsa dosya koşullar tamamlanınca kendiliğinden Kapalı olur ve arşive devredilir; ikinci kapanış onayı yoktur.
+ */
+type V = {
+  durum: 'Hazırlanacak' | 'Onayda' | 'Onaylandı' | 'Kapalı' | 'Eski Akış'; statu: string; hazirlar: boolean; eksikler: string[]; maliBekleyen: string[];
+  ozet: { teslim: { durum: string } | null; isEmirleri: { is_emri_no: string; statu: string; teknik_kabul_sonucu: string | null }[]; nihaiKabul: boolean; garanti: { tanimli: boolean | null; sureAy: number | null }; faturalar: { proforma_no: string; durum: string }[]; hakedisler: { hakedis_no: string; statu: string }[]; formlar: string[] };
+  kontroller: { kod: string; ad: string }[]; oneri: Record<string, boolean>; nedenler: string[]; bilgiIadesiSecenekleri: string[]; bilgiIadesi: string | null;
+  sigortaEpostasi: { alici: string | null; konu: string; metin: string; portal: boolean } | null;
+  gonderim: { kimlik: string; durum: string; benimBirinci: boolean; alici: string; konu: string; metin: string | null } | null; gonderildi: boolean; arsiv: boolean;
+};
+
+export function KapanisOzeti({ id, yenile, eski }: { id: string; yenile: () => unknown; eski: ReactNode }) {
+  const [v, setV] = useState<V | null>(null); const [hata, setHata] = useState(''); const [not, setNot] = useState('');
+  const [k, setK] = useState<Record<string, boolean>>({}); const [neden, setNeden] = useState('Tamamlandı'); const [bi, setBi] = useState(''); const [bia, setBia] = useState(''); const [hazir, setHazir] = useState(false);
+  const yukle = () => istek<V>(`/dosya/${id}/kapanis-ozeti`).then((x) => { setV(x); setK((o) => (Object.keys(o).length ? o : x.oneri)); }).catch(() => setV(null));
+  useEffect(() => { void yukle(); }, [id]);
+  useEffect(() => { if (v?.gonderim?.durum !== 'Birinci Teyit') return; const t = setTimeout(() => setHazir(true), 2100); return () => clearTimeout(t); }, [v?.gonderim?.durum]); // metin okunduktan sonra ikinci düğme açılır
+  const yap = async (f: () => Promise<unknown>, tamam?: string) => { setHata(''); setNot(''); try { await f(); if (tamam) setNot(tamam); await yukle(); await yenile(); } catch (x) { setHata((x as Error).message); } };
+  if (!v) return null;
+  if (v.durum === 'Eski Akış') return <>{eski}</>;
+  const isaretsiz = v.kontroller.filter((x) => !k[x.kod]).map((x) => x.ad);
+  const biAciklama = bi === 'İade Edildi' || bi === 'İmha Edildi';
+  const eksik = [...v.eksikler, ...(v.durum === 'Hazırlanacak' && !bi ? ['üçüncü taraftan alınan bilgi sorusu'] : []), ...(biAciklama && !bia.trim() ? ['iade/imha açıklaması'] : []), ...(v.durum === 'Hazırlanacak' ? isaretsiz.map((x) => `"${x}" işareti`) : [])];
+  const siradaki = v.durum === 'Kapalı' ? `Dosya kapandı${v.arsiv ? ' ve arşive devredildi (5 yıl saklama)' : ''}.`
+    : v.durum === 'Onayda' ? 'Kapanış Özeti üst makamın tek onayını bekliyor.'
+    : v.durum === 'Onaylandı' ? (v.gonderim ? 'Kapanış onaylandı. Sigortaya kapanış e-postasını aşağıda iki teyitle gönderiniz.' : v.maliBekleyen.length ? `Kapanış onaylandı; dosya şu koşullar tamamlanınca kendiliğinden kapanır: ${v.maliBekleyen.join(', ')}.` : 'Kapanış onaylandı.')
+    : v.hazirlar ? (v.eksikler.length ? 'Önce aşağıdaki eksikleri tamamlayınız; sonra özeti kontrol edip Onaya Gönder deyiniz.' : 'Özeti kontrol edip maddeleri ve üçüncü taraf bilgisi sorusunu işaretleyiniz; Onaya Gönder deyiniz.') : 'Kapanış Özetini Dosya Sorumlusu hazırlar.';
+  const o = v.ozet;
+  return <Blok baslik="Dosya Kapanış Özeti">
+    {hata && <div className="hata" role="alert">{hata}</div>}{not && <div className="not" role="status">{not}</div>}
+    <div className="not" role="status"><b>Sıradaki Adım:</b> {siradaki}</div>
+    {v.durum !== 'Kapalı' && <div className="tam ozet-liste">
+      <div>Teslim: {o.teslim?.durum ?? 'Teslim kaydı yok'}</div>
+      {o.isEmirleri.length > 0 && <div>İş Emirleri: {o.isEmirleri.map((e) => `${e.is_emri_no} (${e.statu}${e.teknik_kabul_sonucu ? ` · ${e.teknik_kabul_sonucu}` : ''})`).join(', ')}</div>}
+      <div>Nihai Kabul: {o.nihaiKabul ? 'Kayıtlı' : 'Yok'} · Garanti: {o.garanti.tanimli ? `${o.garanti.sureAy} ay` : o.garanti.tanimli === false ? 'Tanımlanmadı' : 'Karar yok'}</div>
+      {o.faturalar.length > 0 && <div>Faturalar: {o.faturalar.map((f) => `${f.proforma_no} (${f.durum})`).join(', ')}</div>}
+      {o.hakedisler.length > 0 && <div>Firma Hakedişleri: {o.hakedisler.map((h) => `${h.hakedis_no} (${h.statu})`).join(', ')}</div>}
+      {o.formlar.length > 0 && <div className="not">Kayda geçecek eksik form: {o.formlar.join(', ')} (kapanışı durdurmaz).</div>}
+    </div>}
+    {v.durum === 'Hazırlanacak' && v.hazirlar && <>
+      {v.eksikler.length > 0 && <div className="uyari" role="status">Kapanış için eksik: {v.eksikler.join(', ')}.</div>}
+      {v.kontroller.map((x) => <label key={x.kod} className="kutu"><input type="checkbox" checked={Boolean(k[x.kod])} onChange={(e) => setK({ ...k, [x.kod]: e.target.checked })} /><span>{x.ad}</span></label>)}
+      <div className="yan"><label htmlFor="ko-n">Kapanma Nedeni</label><select id="ko-n" value={neden} onChange={(e) => setNeden(e.target.value)}>{v.nedenler.map((x) => <option key={x}>{x}</option>)}</select>
+        <label htmlFor="ko-b">Üçüncü Taraftan Alınan Bilgi</label><select id="ko-b" value={bi} onChange={(e) => setBi(e.target.value)}><option value="">Seçiniz</option>{v.bilgiIadesiSecenekleri.map((x) => <option key={x}>{x}</option>)}</select></div>
+      {biAciklama && <><label htmlFor="ko-ba">İade veya İmha Edilen Bilgi ve Muhatap</label><input id="ko-ba" value={bia} onChange={(e) => setBia(e.target.value)} /></>}
+      {v.sigortaEpostasi && <details><summary>Sigortaya Gidecek Kapanış E-postası (Onaydan Sonra Çift Teyitle)</summary><div className="not">Alıcı: {v.sigortaEpostasi.alici ?? 'Sigorta Portalı'} · Konu: {v.sigortaEpostasi.konu} · Ek: Nihai Kapanış Özeti</div><pre className="metin">{v.sigortaEpostasi.metin}</pre></details>}
+      {eksik.length > 0 && <div className="not">Eksik: {eksik.join(', ')}</div>}
+      <OnayaGonder rol="Operasyon Müdürü" disabled={eksik.length > 0} onClick={() => void yap(() => istek(`/dosya/${id}/kapanis-ozeti`, { ...k, neden, bilgiIadesi: bi, bilgiIadesiAciklama: bia.trim() || undefined }), 'Kapanış Özeti onaya gönderildi.')} />
+    </>}
+    {v.gonderim && <div className="tam">
+      <b>Sigortaya Kapanış E-postası</b>
+      <div className="not">Alıcı: {v.gonderim.alici} · Konu: {v.gonderim.konu} · Ek: Nihai Kapanış Özeti</div>
+      {v.gonderim.durum === 'Birinci Teyit' && v.gonderim.metin && <pre className="metin">{v.gonderim.metin}</pre>}
+      <div className="dugmeler">
+        {v.gonderim.durum === 'Teyit Bekliyor' && <button className="btn2 birincil" onClick={() => void yap(() => istek(`/sigorta-gonderim/${v.gonderim!.kimlik}/teyit`, { adim: 1 }))}>Birinci Teyit: İçeriği Gördüm</button>}
+        {v.gonderim.durum === 'Birinci Teyit' && v.gonderim.benimBirinci && <button className="btn2 evet" disabled={!hazir} onClick={() => void yap(() => istek(`/sigorta-gonderim/${v.gonderim!.kimlik}/teyit`, { adim: 2 }), 'Kapanış e-postası sigortaya gönderildi.')}>İkinci Teyit: Gönder</button>}
+      </div>
+    </div>}
+    {v.gonderildi && <div className="not">Kapanış e-postası sigortaya gönderildi.</div>}
+  </Blok>;
+}

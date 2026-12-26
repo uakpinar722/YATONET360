@@ -45,6 +45,8 @@ import { AraDugmesi } from './Santral';
 import { KesintiKayitlari } from './KesintiKaydi';
 import { GoruntuluGorusme } from './Goruntulu';
 import { Bolum, Talimat } from './BolumAciklama';
+import { KapanisOzeti } from './KapanisOzeti';
+import { TeknikKabul } from './TeknikKabul';
 import { yabanciBayrakliMi } from './bayrak';
 
 interface Secenek { kanallar: string[]; turler: string[]; yetki: string[]; sorular: string[]; tekneTuru: string[]; govde: string[]; klas: string[]; sifat: string[]; oncelikler: string[] }
@@ -56,7 +58,7 @@ interface Bekleme { kimlik: string; neden: string; hedef_tarih: string; sayac_du
 interface Konu { kimlik: string; surum?: number; konu_no: string; baslik: string; statu: string; hedef_tarih: string; sahip: string; gecikmis: boolean; asama?: string | null; kabul_olcutu?: string | null; gerekli_belge?: string | null; konu_turu?: string }
 interface Belge { kimlik: string; ad: string; belge_turu: string; is_emri_no?: string | null; ureten?: string; paylasim?: string; surumler: { no: number; durum: string; yururluk?: string | null }[] }
 interface DosyaAyrinti extends DosyaSatir {
-  musteri_turu: string; musteri_turu_aciklama?: string | null; dosya_niteligi: string; kisa_teknik_tanim: string; zorluk_katsayisi: string; bireysel6502: boolean; rollerim: string[]; yetki: { dosyaSorumlusu: boolean; sigortaAdresi: boolean; musteriTuru: boolean; eksper?: boolean }; /** F3 */ eksikYat?: string[]; ekipOnerisi?: EkipOnerisi | null; izinler: string[]; ustAtamaIzinleri?: string[]; calisma_durduruldu?: boolean; dosya_sorumlusu_ref: string | null; hasar_ilerleyebilir: boolean; vefat_isareti: boolean; yurt_disi?: boolean; ulasim_plani_zamani?: string | null;
+  musteri_turu: string; musteri_turu_aciklama?: string | null; dosya_niteligi: string; kisa_teknik_tanim: string; zorluk_katsayisi: string; bireysel6502: boolean; rollerim: string[]; yetki: { dosyaSorumlusu: boolean; sigortaAdresi: boolean; musteriTuru: boolean; eksper?: boolean }; /** F3 */ eksikYat?: string[]; /** F3-K1 A */ eksikKlas?: string[]; eksikDosya?: string[]; ekipOnerisi?: EkipOnerisi | null; izinler: string[]; ustAtamaIzinleri?: string[]; calisma_durduruldu?: boolean; dosya_sorumlusu_ref: string | null; hasar_ilerleyebilir: boolean; vefat_isareti: boolean; yurt_disi?: boolean; ulasim_plani_zamani?: string | null;
   kapsam_6502?: boolean; gerceklesme?: { fiziksel: number | null; finansal: number | null }; yat: { yat_adi: string; kayit_surumu?: number; klas_durumu?: string | null; klas_kurulusu?: string | null; tabi_kod?: string | null; sicil_limani?: string | null; tur: string | null; marka: string | null; model: string | null; tam_boy_m: string | null; govde_malzemesi: string | null; govde_eslemesi?: { kontrolListesi: string | null; tur: string; branslar: string[] } | null; tahrik_turu: string | null; bayrak: string | null; gecici_kayit: boolean; katalog_teyit: string | null; kimlik?: string; turkiye_kalis_bitis?: string | null; yabanci_yat_belgesi?: string | null; yabanci_yat_belge_no?: string | null; yabanci_yat_belge_gecerlilik?: string | null; gecici_ithalat_bitis?: string | null; kislama_yeri?: string | null; mmsi?: string | null; mulkiyet_turu?: string | null; takyidat?: string[]; lehtar_adi?: string | null; motor_adedi?: number | null; motor_marka_model?: string | null; motor_gucu_hp?: string | null; lehtar_var?: boolean; lehtar_muvafakati_ref?: string | null };
   talep: { talep_sahibi_adi: string; talep_sahibi_turu: string; ihbar_yetki_durumu: string; yat_mevcut_durumu: string };
   musteri_risk_olayi?: string | null; /** RK2-A */ eksikBelge?: string[]; taraflar: { kimlik: string; taraf_rolu: string; kisi_adi_soyadi: string; telefon: string | null; eposta: string | null; tarama_sonucu?: string | null; baslangic_zamani?: string | null; diger_dosya?: number }[];
@@ -84,11 +86,11 @@ const ASAMA_BLOKLARI: Record<string, string[]> = {
   Keşif: ['Keşif', 'Bulgular', 'Yönlendirmeli Fotoğraf', 'Yat'],
   Teklif: ['Teklif Adımları', 'Kapsam ve Metraj Cetveli', 'Fiyat Teklifleri'],
   Onay: ['Teklif Adımları', 'Fiyat Teklifleri'],
-  Uygulama: ['İş Emirleri', 'Yönlendirmeli Fotoğraf', 'İç İlerleme Raporu'],
-  Kontrol: ['Kontrol Listeleri'],
-  Teslim: ['Ödeme ve Fatura', 'Teslim', 'Kapanış Aşamaları', 'Kapanış Kontrolü', 'Yönlendirmeli Fotoğraf'],
+  Uygulama: ['İş Emirleri', 'Teknik Kabul', 'Yönlendirmeli Fotoğraf', 'İç İlerleme Raporu'],
+  Kontrol: ['Teknik Kabul', 'Kontrol Listeleri'],
+  Teslim: ['Ödeme ve Fatura', 'Teslim', 'Dosya Kapanış Özeti', 'Kapanış Aşamaları', 'Yönlendirmeli Fotoğraf'],
   'Kontrollü Askıda': ['Beklemede İşareti', 'FR-OPS-011 Dosya Askı, İptal, Fesih ve Devir Kaydı'],
-  'Teknik Kapalı': ['Kapanış Aşamaları', 'Ödeme ve Fatura', 'Garanti ve Şikâyet'],
+  'Teknik Kapalı': ['Dosya Kapanış Özeti', 'Kapanış Aşamaları', 'Ödeme ve Fatura', 'Garanti ve Şikâyet'],
   Kapalı: ['Kapanış Aşamaları', 'Garanti ve Şikâyet', 'Yeniden Açma Talebi'],
 };
 const TUM_BOLUMLER = 'yatonet-dosya-tum-bolumler';
@@ -538,6 +540,9 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
       {(d.eksikBelge?.length ?? 0) > 0 && <div className="uyari" role="status">Eksik belge: {d.eksikBelge!.join(', ')} <button type="button" className="lnk" onClick={() => bolumAc('Belgeler')}>Belgelere Git</button></div>}
       {/* F3 (CEO 26.12.2026): açılışta girilmeyen yat bilgisi ayrı zorunlu adım değildir; yalnız eksik varsa tek satır, tıklayınca Yat bölümü. */}
       {(d.eksikYat?.length ?? 0) > 0 && <div className="uyari" role="status">Eksik yat bilgisi: {d.eksikYat!.join(', ')} <button type="button" className="lnk" onClick={() => bolumAc('Yat')}>Yat Bilgisine Git</button></div>}
+      {/* F3-K1 A (CEO 26.12.2026): klas ve kullanım ile dosya alanı eksikleri de ayrı iş kartı değildir; yalnız eksik varsa tek satır yönlendirme. */}
+      {(d.eksikKlas?.length ?? 0) > 0 && <div className="uyari" role="status">Eksik klas ve kullanım bilgisi: {d.eksikKlas!.join(', ')} <button type="button" className="lnk" onClick={() => bolumAc('Yat')}>Yat Bilgisine Git</button></div>}
+      {(d.eksikDosya?.length ?? 0) > 0 && <div className="uyari" role="status">Eksik dosya bilgisi: {d.eksikDosya!.join(', ')} <button type="button" className="lnk" onClick={() => bolumAc('Taraflar')}>Taraflara Git</button></div>}
       {/* DNT12-K2 (CEO 22.12.2026): vefat işaretli dosyada temsilci kaydı kutusu yalnız Hukuk, Risk ve Uyum Direktörüne görünür. */}
       {d.vefat_isareti && roller.includes('Hukuk, Risk ve Uyum Direktörü') && <VefatTemsilci id={id} belgeler={belgeler} tamam={(x) => { setHata(''); setNot(x); return yukle(); }} />}
       <div className="ozet">
@@ -893,6 +898,9 @@ function SahaBolumu({ id, d, belgeler, roller, yenile }: { id: string; d: DosyaA
       {d.statu !== 'Kapalı' && d.yurt_disi && d.rollerim.includes('Dosya Sorumlusu') && <UlasimPlani id={id} yap={yap} mevcut={d.ulasim_plani_zamani ?? null} />}{/* YG-1486 */}
       {d.statu !== 'Kapalı' && d.yurt_disi && (d.rollerim.includes('Dosya Sorumlusu') || d.rollerim.includes('Operasyon Müdürü')) && <FiyatTalebi id={id} yap={yap} />}{/* V-1316 */}
       {d.statu !== 'Kapalı' && d.rollerim.includes('Dosya Sorumlusu') && <>
+        {/* F4 (CEO 26.12.2026): teknik kapanış, sigortaya kapanış e-postası ve dosyayı kapatma tek "Kapanış Özeti" ekranı ve tek onaydır. Eski iki adımlı kapanış yalnız eski akıştaki (Teknik Kapalı) dosyada görünür. */}
+        {d.statu === 'Aktif' && <DoganGorevler id={id} />}{/* DGV-1 */}
+        <KapanisOzeti id={id} yenile={() => { void yukle(); yenile(); }} eski={<>
         <Blok baslik="Kapanış Kontrolü">
           <DoganGorevler id={id} />{/* DGV-1 */}
           <label htmlFor="kp-n">Kapanma Nedeni (Kapalı için)</label><select id="kp-n" value={kNeden} onChange={(e) => setKNeden(e.target.value)}><option value="">Seçiniz</option>{KAPANMA.map((x) => <option key={x}>{x}</option>)}</select>
@@ -901,6 +909,7 @@ function SahaBolumu({ id, d, belgeler, roller, yenile }: { id: string; d: DosyaA
           <label className="kutu"><input type="checkbox" checked={beyan} onChange={(e) => setBeyan(e.target.checked)} /><span>Bu dosyayla ilgili aktarılmamış yazışma yok</span></label>
           <OnayaGonder rol="Operasyon Müdürü" className="btn2" onClick={() => void yap(() => istek(`/dosya/${id}/kapanis`, { cikis: d.statu === 'Teknik Kapalı' ? 'Kapalı' : 'Teknik Kapalı', neden: kNeden || undefined, yetkiKapsam: Boolean(kk.yetkiKapsam), uygulama: Boolean(kk.uygulama), testKabul: Boolean(kk.testKabul), acikKonu: Boolean(kk.acikKonu), garanti: Boolean(kk.garanti), arsiv: Boolean(kk.arsiv), yazismaBeyani: beyan }), 'Operasyon Müdürünün onayına gönderildi.')}>{d.statu === 'Teknik Kapalı' ? 'Kapanışı Onaya Gönder' : 'Teknik Kapanışı Onaya Gönder'}</OnayaGonder>
         </Blok>
+        </>} />
         {d.yat.lehtar_var && <Blok anahtar="FR-HUK-003 Lehtar Muvafakatı" baslik="Lehtar Muvafakatı">
           <div className="not">{d.yat.lehtar_muvafakati_ref ? 'Lehtar muvafakati girilmiştir.' : 'Lehtar muvafakati girilmeden teklif onayı açılmaz.'}</div>
           <div className="dugmeler"><a className="btn2 kucuk" href={`/api/dosya/${id}/lehtar-muvafakat.pdf?dil=tr`} target="_blank" rel="noreferrer">Muvafakat Yazısı Örneği (TR)</a><a className="btn2 kucuk" href={`/api/dosya/${id}/lehtar-muvafakat.pdf?dil=en`} target="_blank" rel="noreferrer">Muvafakat Yazısı Örneği (EN)</a></div>
@@ -918,6 +927,7 @@ function SahaBolumu({ id, d, belgeler, roller, yenile }: { id: string; d: DosyaA
           <OnayaGonder rol="Operasyon Müdürü" className="btn2" onClick={() => void yap(() => istek(`/dosya/${id}/islem`, { tur: iTur, neden: iNeden || undefined, devralan: iDev || undefined, gerekce: iGer, talepEden: 'Dosya Sorumlusu', yatDurumu: d.talep.yat_mevcut_durumu, yapilan: iYapilan, acik: iAcik, teslim: iTeslim }), 'Operasyon Müdürünün onayına gönderildi.')}>Tutanağı Onaya Gönder</OnayaGonder>
         </Blok>
       </>}
+      <TeknikKabul id={id} yenile={() => { void yukle(); yenile(); }} />{/* F4: kontrol listesi ve nihai kabul teknik kabul ekranında */}
       <Blok baslik="Kontrol Listeleri"><KontrolListeleri dosya={id} kayitlar={v.kontrolListeleri} yap={yap} /></Blok>
       <Blok baslik="Garanti ve Şikâyet">
         {v.garantiKayitlari.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Kayıt No</th><th className="sut-dar">Statü</th><th className="sut-dar">Öncelik</th><th className="sut-dar">Yanıt Son</th><th>Karar</th><th>Şikâyet Sonucu</th></tr></thead>

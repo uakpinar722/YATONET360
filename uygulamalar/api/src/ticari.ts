@@ -71,6 +71,12 @@ export async function avansGoreviAc(c: Pool | PoolClient, dosya: string): Promis
 export async function maliKapanisGorevi(c: Pool | PoolClient, dosya: string): Promise<void> {
   const d = (await c.query(`SELECT dosya_no, statu, dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1`, [dosya])).rows[0];
   if (!d || d.statu !== 'Teknik Kapalı' || !d.dosya_sorumlusu_ref) return;
+  // F4 (CEO 26.12.2026): Kapanış Özeti tek onayla onaylanmış dosyada ikinci kapanış adımı yoktur; koşullar tamamlanınca dosya kendiliğinden Kapalı olur.
+  if ((await c.query(`SELECT 1 FROM kapanis_kontrolu WHERE dosya_ref = $1 AND tek_onay AND durum = 'Onaylandı' AND cikis_statusu = 'Teknik Kapalı' LIMIT 1`, [dosya])).rowCount) {
+    if ('release' in c) await (await import('./kapanis_ozeti.js')).kendiligindenKapat(c as PoolClient, dosya);
+    else { const k = await (c as Pool).connect(); try { await k.query('BEGIN'); await (await import('./kapanis_ozeti.js')).kendiligindenKapat(k, dosya); await k.query('COMMIT'); } catch (x) { await k.query('ROLLBACK').catch(() => {}); throw x; } finally { k.release(); } }
+    return;
+  }
   if (!(await c.query(`SELECT 1 FROM musteri_faturasi WHERE dosya_ref = $1 AND durum <> 'Reddedildi' LIMIT 1`, [dosya])).rowCount) return;
   if ((await c.query(`SELECT 1 FROM musteri_faturasi WHERE dosya_ref = $1 AND durum NOT IN ('Tahsil Edildi', 'Reddedildi') LIMIT 1`, [dosya])).rowCount) return;
   if ((await c.query(`SELECT 1 FROM hakedis WHERE dosya_ref = $1 AND statu NOT IN ('Ödendi', 'Reddedildi') LIMIT 1`, [dosya])).rowCount) return;
@@ -530,6 +536,24 @@ belgeBagiKaydet('Müşteri Faturası', async (db, k, id) => {
   return (await dosyaErisimi(db, k, f.dosya_ref)) ? 'tamam' : 'yetkisiz';
 });
 
+/** F4: POST /hakedis/:id/odeme-talimati işlevinin iç çağrısı (yönlendirmeler kurulunca dolar). */
+let odemeTalimatiIcCagri: ((hakedis: string, kullanici: string) => Promise<{ kod: number; govde: Record<string, unknown> }>) | null = null;
+/**
+ * F4 (CEO 26.12.2026): firmaya ödeme talimatı. Hakediş doğrulanmış ve firma faturası girilmişse talimat taslağı program tarafından, dosyanın Muhasebe ve Finans
+ * Uzmanı adına (hazırlayan) bütün mevcut denetimlerle (IBAN, SGK ve vergi yazısı, İSG eğitimi, fatura tarihi ve kuru, mükerrer fatura, tahsilat oranı) oluşturulur;
+ * Ticari İşler Direktörü yalnız onaylar (mevcut onay kuralı ve görev ayrılığı). Denetimlerden biri tutmazsa talimat açılmaz; eksik giderilince yeniden denenir
+ * (ya da uzman eski düğmeyle hazırlar). Acil ödeme istisnası talimat onaylandıktan sonra koşullu kalır. Hazırlanan talimatın kimliği veya null döner.
+ */
+export async function odemeTalimatiKendiliginden(db: Pool, hakedis: string): Promise<string | null> {
+  const h = (await db.query(`SELECT h.statu, h.firma_fatura_no, d.ticari_sorumlu_ref FROM hakedis h JOIN dosya d ON d.kimlik = h.dosya_ref WHERE h.kimlik = $1`, [hakedis])).rows[0];
+  if (!h || h.statu !== 'Doğrulandı' || !h.firma_fatura_no || !h.ticari_sorumlu_ref || !odemeTalimatiIcCagri) return null;
+  if ((await db.query(`SELECT 1 FROM odeme_talimati WHERE hakedis_ref = $1 AND durum <> 'Reddedildi' LIMIT 1`, [hakedis])).rowCount) return null;
+  const r = await odemeTalimatiIcCagri(hakedis, h.ticari_sorumlu_ref);
+  if (r.kod !== 200) { await izYaz(db, { aktor: null, eylem: 'Ödeme Talimatı Kendiliğinden Hazırlanamadı', nesneTuru: 'Hakediş', nesneKimligi: hakedis, gerekce: String(r.govde.hata ?? '').slice(0, 300), sonuc: 'Başarısız', kanal: 'Sistem' }); return null; }
+  await izYaz(db, { aktor: null, eylem: 'Ödeme Talimatı Kendiliğinden Hazırlandı', nesneTuru: 'Hakediş', nesneKimligi: hakedis, yeni: { talimat: r.govde.kimlik, hazirlayan: 'Muhasebe ve Finans Uzmanı' }, sonuc: 'Başarılı', kanal: 'Sistem' });
+  return String(r.govde.kimlik);
+}
+
 export function ticariYollari(s: FastifyInstance, b: Baglam) {
   webAdresi = b.webAdresi;
   const oturumlu = { preHandler: tamOturumGerekli(b) };
@@ -622,10 +646,17 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
       const ks = await kdvBelirle(c, t.dosya_ref, t.teklif_muhatabi); const kh = kdvHesapla(matrah, malzNet, Number(t.kdv_orani), ks, hk > 0 && malz >= hk); const kdv = kh.kdv;
       const no = await altNumara(c, t.dosya_no, 'OT');
       const r = (await c.query(`INSERT INTO musteri_faturasi (proforma_no, dosya_ref, teklif_ref, muhatap, kdv_haric_eur, kdv_eur, toplam_eur, kdv_durumu, kdv_orani, kdv_matrahi_eur, tevkifat_orani, tevkifat_eur, hazirlayan_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING kimlik`, [no, t.dosya_ref, t.kimlik, t.teklif_muhatabi, matrah, kdv, kh.toplam, ks.durum, t.kdv_orani, kh.taban, ks.tevkifat ? `${ks.tevkifat.pay}/${ks.tevkifat.payda}` : null, kh.tevkifat, o.kullanici])).rows[0];
-      await kartAc(c, { tur: 'Proforma', baslik: `${no} · Proforma Onayı`, ozet: `${tutar(matrah)} EUR (KDV hariç)`, hazirlayan: o.kullanici, zincir: await parasalZincir(c, ['Ticari İşler Direktörü'], await sonMakam(c, matrah)), nesneTuru: 'Fatura', nesneKimligi: r.kimlik });
+      // F4 (CEO 26.12.2026, ADM-2 A): proforma onaylı teklifle aynı tutardaysa (KDV hariç; teklifin onaylanan tutarı) Ticari İşler Direktörü onayı istenmez; proforma
+      // doğrudan onaylı olur ve muhasebeye gönderilebilir. Tutar farklıysa (kısmi onay, mahsup farkı vb.) mevcut onay kademesi işler.
+      const ayni = Math.abs(matrah - R2(Number(t.onay_limit_tutari_eur ?? NaN))) < 0.005;
+      if (ayni) {
+        await c.query(`UPDATE musteri_faturasi SET durum = 'Proforma' WHERE kimlik = $1`, [r.kimlik]);
+        await belgeUret(c, { tur: 'Proforma', nesne: r.kimlik, dosya: t.dosya_ref });
+        await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Proforma Onay Gerektirmedi', nesneTuru: 'Fatura', nesneKimligi: r.kimlik, yeni: { proforma: no, tutar: matrah }, gerekce: 'ADM-2 A: proforma onaylı teklifle aynı tutarda', sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      } else await kartAc(c, { tur: 'Proforma', baslik: `${no} · Proforma Onayı`, ozet: `${tutar(matrah)} EUR (KDV hariç) · Onaylı tekliften farklı tutar (teklif ${tutar(Number(t.onay_limit_tutari_eur ?? 0))} EUR)`, hazirlayan: o.kullanici, zincir: await parasalZincir(c, ['Ticari İşler Direktörü'], await sonMakam(c, matrah)), nesneTuru: 'Fatura', nesneKimligi: r.kimlik });
       await avansMahsubu(c, t.kimlik); // V-1309
       const mahsup = Number((await c.query(`SELECT tahsil_edilen_eur FROM musteri_faturasi WHERE kimlik = $1`, [r.kimlik])).rows[0].tahsil_edilen_eur);
-      return { kimlik: r.kimlik, proformaNo: no, kdvHaric: matrah, kdv, toplam: kh.toplam, kdvDurumu: ks.durum, mahsup, kalan: R2(kh.toplam - mahsup) };
+      return { kimlik: r.kimlik, proformaNo: no, kdvHaric: matrah, kdv, toplam: kh.toplam, kdvDurumu: ks.durum, mahsup, kalan: R2(kh.toplam - mahsup), onay: ayni ? 'Gerekmedi' : 'Onaya Gönderildi' };
     });
   });
 
@@ -996,7 +1027,8 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     if ('hata' in fk) return y.code(fk.kod).send({ hata: fk.hata });
     if (g.belge && !(await (await import('./belge.js')).isEmriBelgesiMi(b.db, g.belge, h.is_emri_ref))) return y.code(400).send({ hata: 'Fatura PDF\'ini bu iş emrine yüklemenizi rica ederiz.' });
     await b.db.query(`UPDATE hakedis SET firma_fatura_no = $2, firma_fatura_tarihi = $3, firma_fatura_kuru = $4, firma_fatura_belge_ref = $5 WHERE kimlik = $1`, [id, g.no.trim(), g.tarih, fk.kur, g.belge || null]);
-    return { tamam: true, kur: fk.kur };
+    const talimat = await odemeTalimatiKendiliginden(b.db, id); // F4: doğrulanmış hakedişte fatura girilince talimat taslağı kendiliğinden (TİD yalnız onaylar)
+    return { tamam: true, kur: fk.kur, talimat };
   });
   // YG-420: Muhasebe ve Finans Uzmanı, ödeme talimatı açılmamış hakedişte firma faturasını gerekçeyle iade eder; fatura bilgileri silinir, firma yeniden girer.
   s.post('/hakedis/:id/fatura-iade', oturumlu, async (i, y) => {
@@ -1037,10 +1069,12 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
       if (h.giren_ref) await bildir(b.db, { olay: `hakedis-iade:${id}`, kullanicilar: [h.giren_ref], baslik: `${h.hakedis_no} · Hakediş İade Edildi`, ozet: gerekce.trim().slice(0, 200), oncelik: 'Yüksek' });
       await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Hakediş Gerekçeyle İade Edildi', nesneTuru: 'Hakediş', nesneKimligi: id, gerekce: gerekce.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     }
+    if (statu === 'Doğrulandı') await odemeTalimatiKendiliginden(b.db, id); // F4: firma faturası önceden girilmişse talimat taslağı kendiliğinden
     return { statu };
   });
   // YG-829, YG-831, YG-839, YG-843, YG-1428: Muhasebe ve Finans Uzmanı hazırlar; MF Müdürü + TİD onaylar. Üçlü eşleştirme, belge ve IBAN kapısı.
-  s.post('/hakedis/:id/odeme-talimati', oturumlu, async (i, y) => {
+  // F4 (CEO 26.12.2026): talimat hazırlama işlevi; uç ve kendiliğinden taslak (doğrulanmış hakediş + girilmiş firma faturası) aynı denetimleri kullanır.
+  const talimatVer = async (i: { oturum?: { kullanici: string } | null; params: unknown }, y: FastifyReply) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!UUID.test(id)) return yok(y);
     if (!(await ticariMi(o.kullanici))) return y.code(403).send({ hata: 'Ödeme talimatını Muhasebe ve Finans Uzmanı hazırlar.' });
@@ -1092,7 +1126,13 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
       } else await hakedisSonuc(c, id);
       return { kimlik: r.kimlik, planlanan: gun(plan.tarih), tahsilataBagli: plan.tahsilataBagli, tutar: tut, mahsup, tutulan };
     });
-  });
+  };
+  s.post('/hakedis/:id/odeme-talimati', oturumlu, async (i, y) => talimatVer(i, y));
+  odemeTalimatiIcCagri = async (hakedis, kullanici) => {
+    let kod = 200; const sahte = { code(n: number) { kod = n; return { send: (x: unknown) => ({ __sahte: true, x }) }; } } as unknown as FastifyReply;
+    try { const r = await talimatVer({ oturum: { kullanici }, params: { id: hakedis } }, sahte) as { __sahte?: boolean; x?: unknown }; return r && r.__sahte ? { kod, govde: r.x as Record<string, unknown> } : { kod: 200, govde: r as Record<string, unknown> }; }
+    catch (x) { return { kod: (x as { statusCode?: number }).statusCode ?? 500, govde: { hata: (x as Error).message } }; }
+  };
   // YG-928: IBAN karantinada başlar; talep kanalından farklı kanalla geri aranarak teyit ve iki farklı kişi.
   s.post('/firma/:id/iban', { preHandler: izinGerekli(b, 'firma.kayit') }, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const { iban } = (i.body ?? {}) as { iban?: string };

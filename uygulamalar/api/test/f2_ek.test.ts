@@ -247,7 +247,8 @@ describe('AÇ-4, AÇ-6, AÇ-2: keşiften onarım iş emrine', () => {
     expect(await asama()).toBe('Uygulama');
     S.taslak = (await o.sup.query(`SELECT kimlik FROM is_emri WHERE dosya_ref = $1 AND is_emri_turu = 'ON'`, [S.dosya])).rows[0].kimlik;
     const bas = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10); const bit = new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10);
-    const gn = await o.ist('POST', `/api/dosya/${S.dosya}/is-emri`, await o.gir('oy'), { taslak: S.taslak, baslangic: bas, bitis: bit }); expect(gn.statusCode, gn.body).toBe(200);
+    void bas; void bit; // F4 (CEO 26.12.2026): iş emri tekliften dolu oluşup doğrudan onay kartına gider; Operasyon Müdürünün ayrı kontrol ve gönderim adımı yoktur
+    expect((await o.sup.query(`SELECT statu FROM is_emri WHERE kimlik = $1`, [S.taslak])).rows[0].statu).toBe('İç Onayda');
     await o.zincirYurut((await o.kart('İş Emri', S.taslak!)).kimlik);
     expect((await o.sup.query(`SELECT statu FROM is_emri WHERE kimlik = $1`, [S.taslak])).rows[0].statu).toBe('Kabul Bekliyor');
     const a = await o.ist('GET', `/api/firma-portal/is-emri/${S.taslak}`, firmaC); expect(a.statusCode, a.body).toBe(200);

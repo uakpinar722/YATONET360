@@ -385,7 +385,8 @@ export async function ikizPlanUyumu(ad: string, superParola: string) {
 /**
  * KSF-2 (CEO 24.12.2026): plan onayı bekleyen keşiflerin Keşif Planı Onayı kartı eşitlenir (saha.ts kesifPlanKartlariniEsitle): açık kart yoksa görev ayrılığı
  * kuralının makamına yeniden açılır, planı hazırlayanda duran kart doğru makama geçer. RK2-A (CEO 26.12.2026): bekleyen "Ruhsat ve Kimlik Belgelerini Yükle" kartları
- * "Yerine Geçti" durumuyla kapanır (portal.ts ruhsatKimlikGorevleriniEsitle; AÇ-1 geriye dönük açma kaldırıldı). Her kurulumda çalışır; tekrar çalıştırılabilir, kayıt silmez.
+ * "Yerine Geçti" durumuyla kapanır (portal.ts ruhsatKimlikGorevleriniEsitle; AÇ-1 geriye dönük açma kaldırıldı). F4 ve F3-K1 A: yeni akışta açılmayan kartlar
+ * (eksik bilgi kartları, paketli teklifin Müşteriye Gönder görevi, sapmasız dosyanın performans görevi) da kapanır (kapanis_ozeti.ts f4KartlariniEsitle). Her kurulumda çalışır; tekrar çalıştırılabilir, kayıt silmez.
  */
 export async function kesifPlanEsitle(ad: string, superParola: string) {
   const havuz = new pg.Pool({ host: 'localhost', port: 5432, user: 'postgres', password: superParola, database: ad, max: 1 });
@@ -396,10 +397,12 @@ export async function kesifPlanEsitle(ad: string, superParola: string) {
     try {
       const r = await kesifPlanKartlariniEsitle(c);
       const ruhsat = await ruhsatKimlikGorevleriniEsitle(c); // RK2-A (CEO 26.12.2026): bekleyen ruhsat ve kimlik kartları Yerine Geçti ile kapanır
+      const f4 = await (await import('../src/kapanis_ozeti.js')).f4KartlariniEsitle(c); // F4 ve F3-K1 A (CEO 26.12.2026): yeni akışta açılmayan kartlar Yerine Geçti ile kapanır
       await c.query('COMMIT');
       if (r.acilan || r.tasinan) console.log(`keşif planı onay kartları: ${r.acilan} yeniden açıldı, ${r.tasinan} doğru makama geçti`);
       console.log(`RK2-A: ${ruhsat} "Ruhsat ve Kimlik Belgelerini Yükle" kartı Yerine Geçti ile kapandı`);
-      return { ...r, ruhsat };
+      console.log(`F4/F3-K1: ${f4.eksik} eksik bilgi kartı, ${f4.musteriyeGonder} Müşteriye Gönder görevi, ${f4.performans} performans değerlendirmesi görevi Yerine Geçti ile kapandı`);
+      return { ...r, ruhsat, f4 };
     } catch (e) { await c.query('ROLLBACK'); throw e; }
   } finally { c.release(); await havuz.end(); }
 }

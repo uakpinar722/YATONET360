@@ -80,7 +80,7 @@ export const KART_HEDEFI: Record<string, [string, string | null, string]> = {
   "Dosya Ekibi Ataması": ["dosya", "Dosya Ekibi", "Atama Yap"],
   "Dosya Ekibi Onayı": ["dosya", "Dosya Ekibi", "Ekibe Git"], // F3 (CEO 26.12.2026): tek onayla kesinleşen ekip önerisi
   "Dosya İşlemi": ["dosya", "FR-OPS-011 Dosya Askı, İptal, Fesih ve Devir Kaydı", "Tutanağa Git"],
-  "Dosya Kapanışı": ["dosya", "Kapanış Kontrolü", "Kapanışa Git"],
+  "Dosya Kapanışı": ["dosya", "Dosya Kapanış Özeti", "Kapanışa Git"], // F4 (CEO 26.12.2026): tek ekran Kapanış Özeti
   "Dosya Performans Değerlendirmesi": ["dosya", "Dosya Performans Değerlendirmesi", "Değerlendirmeye Git"],
   "Dosya Performans Onayı": ["dosya", "Dosya Performans Değerlendirmesi", "Değerlendirmeye Git"],
   "Dosya Yeniden Açma": ["dosya", "Yeniden Açma Talebi", "Talebe Git"],
@@ -135,6 +135,8 @@ export const KART_HEDEFI: Record<string, [string, string | null, string]> = {
   "Keşif Paketi Kontrolü": ["dosya", "Keşif Paketi · LGM Kontrolü ve Ortak Onay", "Kontrole Git"], // F2a (CEO 25.12.2026)
   "Teklifi Tamamla": ["dosya", "Fiyat Teklifleri", "Teklifi Tamamla"], // F2a
   "Fiyat Teklifi Hazırla": ["dosya", "Fiyat Teklifleri", "Teklif Hazırla"],
+  "İşe Başlama Kontrolü": ["dosya", "Onarım Alanı Teslimi ve İşe Başlama (FR-ONR-002)", "İşe Başlamaya Git"], // F4: yalnız eksik ön koşulda
+  "Teknik Kabul Onayı": ["dosya", "Teknik Kabul", "Onaya Git"], // F4: kontrol listesi, garanti ve nihai kabul tek onay
   "Form Onayı": ["ana", "Sözlükten Üretilen Formlar", "Forma Git"],
   "Garanti İzleme": ["dosya", "Garanti", "Garantiye Git"],
   "Garanti Kapsam Onayı": ["dosya", "Garanti ve Şikâyet", "Garanti Kaydına Git"],
