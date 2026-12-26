@@ -120,6 +120,7 @@ type LgmPaket = {
   paket: null | { kimlik: string; surum: number; durum: string; kabulSinifi: string | null; iadeGerekcesi: string | null; iadeRol: string | null; firmaToplam?: number; ortak: OrtakDurum; gecmis: { surum: number; durum: string; iade_gerekcesi: string | null; iade_zamani: string | null }[]; teklif: { teklif_no: string; statu: string } | null;
     rapor: { rapor_no: string; tarih: string; bulgular: string; onerilen_islemler: string; sure: number; firma_degerlendirmesi: string; resmi_onay_gerekir: boolean | null; fotograflar: { kimlik: string; ad: string }[]; firma: string }; satirlar: LgmSatir[] };
   asgariSinif?: { sinif: string | null; neden: string | null }; birimler?: string[]; eskiCetvel: boolean; knVar: boolean; rollerim: string[]; fiyatGorur?: boolean;
+  /** KOD-5 */ izinUyarilari?: { satir: string; kalem: string; izin: string; yukumluluk: string }[];
 };
 const NITELIK = ['Onarım', 'Yenileme (Değişim)', 'Bakım', 'Keşif ve Test', 'Geçici / Acil Önlem', 'Yat Sahibi Talebi'];
 const BEDEL = ['Malzeme', 'İşçilik', 'Nakliye', 'Masraf', 'Kurtarma', 'Çekme / Refakat', 'Dalgıçlık', 'Ulaşım', 'Konaklama', 'Harcırah', 'Gümrük ve İzin Giderleri'];
@@ -170,6 +171,8 @@ export function KesifPaketiKontrol({ id, eskiCetvel, yenile }: { id: string; esk
       <div className="not">Rev.{p.surum} · {p.rapor.firma} · Rapor No: {p.rapor.rapor_no} · <em className={`rozet ${durumRenk(p.durum)}`}>{p.durum === 'Kontrolde' ? 'LGM Kontrolünde' : p.durum}</em></div>
       <OrtakKararYolu d={p.ortak} satirsiz aciklama={KESIF_ORTAK_ACIKLAMA} />
       {yonlendirme && <div className="not" role="status">{yonlendirme}</div>}
+      {/* KOD-5 (CEO 26.12.2026): izin yazısı gerektiren kapsam önceden bilgi uyarısıdır; onayı engellemez. */}
+      {(v.izinUyarilari?.length ?? 0) > 0 && <div className="uyari" role="note"><b>İzin Yazısı Gerekecek:</b> onarım iş emri onayından önce izin yazısı gerekir.<ul>{v.izinUyarilari!.map((u, n) => <li key={n}>{u.satir} · {u.kalem}: {u.izin} ({u.yukumluluk})</li>)}</ul></div>}
       {p.durum === 'İade Edildi' && p.iadeGerekcesi && <div className="uyari">İade Gerekçesi{p.iadeRol ? ` (${p.iadeRol})` : ''}: {p.iadeGerekcesi}</div>}
       <details><summary>Firma Keşif Raporu</summary>
         <div><b>İnceleme Tarihi:</b> {tarih(p.rapor.tarih)} · <b>Tahmini Süre:</b> {p.rapor.sure} İş Günü{p.rapor.resmi_onay_gerekir !== null ? ` · Resmî / Klas Onayı: ${p.rapor.resmi_onay_gerekir ? 'Gerekir' : 'Gerekmez'}` : ''}</div>

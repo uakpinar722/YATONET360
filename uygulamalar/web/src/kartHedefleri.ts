@@ -226,7 +226,7 @@ export const KART_HEDEFI: Record<string, [string, string | null, string]> = {
   "Keşif Planı Onayı": ["dosya", "Keşif", "Planı Onaylamaya Git"], // KSF-2: kart yalnız Planı Onayla ile kapanır
   "Keşfi Planla": ["dosya", "Keşif", "Keşfi Planlamaya Git"], // F2b: firma keşif tarihini girdi, Teknik Uzman atanmamıştı
   "Onarım İş Emrini Kontrol Et": ["dosya", "Onarım İş Emri Taslağı", "Taslağı Kontrol Et"], // F2b (CEO 26.12.2026)
-  "Ruhsat ve Kimlik Belgelerini Yükle": ["dosya", "Belgeler", "Belge Yükle"], // F2b (CEO 26.12.2026)
+  "Ruhsat ve Kimlik Belgelerini Yükle": ["dosya", "Belgeler", "Belge Yükle"], // F2b; RK2-A (CEO 26.12.2026): yeni kart üretilmez, satır yalnız eski kartlar için
   "Keşif Talebi Hazır": ["dosya", "İş Emirleri", "İş Emrine Git"],
   "Keşif Ücreti Ödeme Talebi": ["dosya", "Ödeme ve Fatura", "Ödeme Talebine Git"],
   "Kışlık Hazırlık Sorumlusu": ["dosya", "Kışlık Hazırlık", "Kışlık Hazırlığa Git"],

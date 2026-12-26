@@ -384,8 +384,8 @@ export async function ikizPlanUyumu(ad: string, superParola: string) {
 
 /**
  * KSF-2 (CEO 24.12.2026): plan onayı bekleyen keşiflerin Keşif Planı Onayı kartı eşitlenir (saha.ts kesifPlanKartlariniEsitle): açık kart yoksa görev ayrılığı
- * kuralının makamına yeniden açılır, planı hazırlayanda duran kart doğru makama geçer. AÇ-1: açık dosyalarda eksik ruhsat ve kimlik belgesi görevi de geriye dönük
- * açılır (portal.ts ruhsatKimlikGorevleriniEsitle; bekleyen görev varsa açılmaz). Her kurulumda çalışır; tekrar çalıştırılabilir, kayıt silmez.
+ * kuralının makamına yeniden açılır, planı hazırlayanda duran kart doğru makama geçer. RK2-A (CEO 26.12.2026): bekleyen "Ruhsat ve Kimlik Belgelerini Yükle" kartları
+ * "Yerine Geçti" durumuyla kapanır (portal.ts ruhsatKimlikGorevleriniEsitle; AÇ-1 geriye dönük açma kaldırıldı). Her kurulumda çalışır; tekrar çalıştırılabilir, kayıt silmez.
  */
 export async function kesifPlanEsitle(ad: string, superParola: string) {
   const havuz = new pg.Pool({ host: 'localhost', port: 5432, user: 'postgres', password: superParola, database: ad, max: 1 });
@@ -395,10 +395,10 @@ export async function kesifPlanEsitle(ad: string, superParola: string) {
     await c.query('BEGIN');
     try {
       const r = await kesifPlanKartlariniEsitle(c);
-      const ruhsat = await ruhsatKimlikGorevleriniEsitle(c); // AÇ-1 (CEO 26.12.2026): açık dosyalarda eksik ruhsat ve kimlik görevi geriye dönük açılır
+      const ruhsat = await ruhsatKimlikGorevleriniEsitle(c); // RK2-A (CEO 26.12.2026): bekleyen ruhsat ve kimlik kartları Yerine Geçti ile kapanır
       await c.query('COMMIT');
       if (r.acilan || r.tasinan) console.log(`keşif planı onay kartları: ${r.acilan} yeniden açıldı, ${r.tasinan} doğru makama geçti`);
-      if (ruhsat) console.log(`ruhsat ve kimlik belgesi görevleri: ${ruhsat} açık dosyada açıldı`);
+      console.log(`RK2-A: ${ruhsat} "Ruhsat ve Kimlik Belgelerini Yükle" kartı Yerine Geçti ile kapandı`);
       return { ...r, ruhsat };
     } catch (e) { await c.query('ROLLBACK'); throw e; }
   } finally { c.release(); await havuz.end(); }

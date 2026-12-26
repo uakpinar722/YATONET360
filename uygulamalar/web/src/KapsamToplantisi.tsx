@@ -8,6 +8,7 @@ import { Bolum } from './BolumAciklama';
 import { SonTarih } from './SonTarih';
 
 interface V {
+  /** KOD-3: keşif paketli dosyada toplantı akıştan kalkar; bölüm görünmez. */ paketli?: boolean;
   onKosul: string[]; ds: boolean; aktarimlar: string[]; oneri: string | null;
   katilimcilar: { kullanici: string; ad: string; rol: string; gorsel: boolean }[];
   kontrolListesi: { madde: string; uyari: boolean; aciklama: string }[];
@@ -20,9 +21,9 @@ const yerel = (iso: string) => { const d = new Date(iso); return new Date(d.getT
 export function KapsamToplantisi({ id }: { id: string }) {
   const [v, setV] = useState<V | null>(null); const [m, setM] = useState(''); const [h, setH] = useState('');
   const [p, setP] = useState({ baslangic: '', baglanti: '' }); const [k, setK] = useState({ metin: '', aktarim: 'Teknik Rapor', hedef: '' }); const [tt, setTt] = useState('');
-  const yukle = () => istek<V>(`/dosya/${id}/kapsam-toplantisi`).then((r) => { setV(r); if (r.oneri) setP((x) => (x.baslangic ? x : { ...x, baslangic: yerel(r.oneri!) })); }).catch(() => setV(null));
+  const yukle = () => istek<V>(`/dosya/${id}/kapsam-toplantisi`).then((r) => { setV(r); if (!r.paketli && r.oneri) setP((x) => (x.baslangic ? x : { ...x, baslangic: yerel(r.oneri!) })); }).catch(() => setV(null));
   useEffect(() => { void yukle(); }, [id]);
-  if (!v) return null;
+  if (!v || v.paketli) return null; // KOD-3 (CEO 26.12.2026)
   const yap = (f: () => Promise<unknown>, t: string) => { setH(''); setM(''); void f().then(() => { setM(t); return yukle(); }).catch((e) => setH((e as Error).message)); };
   const t = v.toplanti; const gorsel = v.katilimcilar.some((x) => x.gorsel);
   return <Blok baslik="Kapsam Hazırlık Toplantısı" sade>

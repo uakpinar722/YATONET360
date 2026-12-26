@@ -352,9 +352,9 @@ describe('Sigortalı hasar dosyası kılavuzu (DNT-21): ihbardan arşive, R01 de
     if (sg35) await sigortaTeyit(35, sg35, 'gmy', 'teklif');
     beklenen(35, (await teklifDurumu()).statu === 'Gönderildi', `teklif ${(await teklifDurumu()).statu} (kılavuz: Gönderildi)`);
     beklenen(35, !(await kartAl('Müşteriye Gönder', S.teklif)), 'Müşteriye Gönder kartı kapanmadı');
-    // 36. F2b: gönderim tamamlanınca dosya kendiliğinden Onay aşamasına geçer; ruhsat ve kimlik eksikliği geçişi engellemez (Dosya Sorumlusunun Bugün görevi).
+    // 36. F2b: gönderim tamamlanınca dosya kendiliğinden Onay aşamasına geçer; ruhsat ve kimlik eksikliği geçişi engellemez (RK2-A: kart değil, dosya sayfasında Eksik belge satırı).
     beklenen(36, (await dosyaDurumu()).asama === 'Onay', `F2b: teklif gönderilince dosya ${(await dosyaDurumu()).asama} aşamasında kaldı (beklenen: Onay; kapı: ${((await kartAl('Aşama Kapısı Eksiği', S.dosya)) as unknown as { ozet?: string } | undefined)?.ozet ?? '—'})`);
-    // 37. GMY (Dosya Sorumlusu) "Ruhsat ve Kimlik Belgelerini Yükle" görevinden yatın Ruhsat / Tonilato belgesini yükler (YG-1439); elle aşama geçişi yoktur.
+    // 37. GMY (Dosya Sorumlusu) dosya sayfasındaki "Eksik belge" satırından (Belgelere Git) yatın Ruhsat / Tonilato belgesini yükler (YG-1439, RK2-A); elle aşama geçişi yoktur.
     await o.belge(S.dosya!, 'gmy', 'Ruhsat', 'pdf');
     // 38. Sigorta kullanıcısı portalda tüm kalemleri onaylar → dosya kendiliğinden Uygulama.
     const sc = await o.gir('sigorta');

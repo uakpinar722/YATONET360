@@ -53,7 +53,7 @@ export async function kartDevret(db: Pool | PoolClient, g: { kart?: string; eski
     WHERE durum = 'Bekliyor' AND (kimlik::text = $3 OR sahip_kullanici_ref = $4 OR kimlik = ANY($5::uuid[])) RETURNING kimlik`, [g.yeniSahip, g.sureYeniden, g.kart ?? null, g.eskiSahip ?? null, g.kartlar ?? []])).rows.map((r) => r.kimlik as string);
 }
 
-export type KapanisDurumu = 'Tamamlandı' | 'Onaylandı' | 'Reddedildi' | 'Geri Çekildi'; // is_karti_durum_check ile aynı kapanış değerleri
+export type KapanisDurumu = 'Tamamlandı' | 'Onaylandı' | 'Reddedildi' | 'Geri Çekildi' | 'Yerine Geçti'; // is_karti_durum_check ile aynı kapanış değerleri
 
 export async function kartKapat(db: Pool | PoolClient, tur: string, nesne: string, durum: KapanisDurumu = 'Tamamlandı'): Promise<number> {
   return (await db.query(`UPDATE is_karti SET durum = $3, kapanma_zamani = now() WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor'`, [tur, nesne, durum])).rowCount ?? 0;

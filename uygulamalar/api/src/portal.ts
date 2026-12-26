@@ -96,7 +96,7 @@ export async function muvafakatKilidi(db: Db, dosya: string): Promise<boolean> {
 kapiKaydet('Onay', async (db, d) => (await muvafakatKilidi(db, d.kimlik) ? 'Teklif onayı için Lehtar muvafakati bekleniyor.' : null));
 // YG-1439 (V-1147, K-170): zorunlu belgesi eksik dosya teklif onayı aşamasına geçmez; lehtar muvafakati yukarıdaki kapıyla durur.
 // F2b (CEO 26.12.2026): ruhsat ve kimlik belgeleri (Genel grup: Ruhsat / Tonilato veya Tescil, Kimlik, tüzel kişide İmza Sirküleri ve Vergi Levhası) Onay aşamasına
-// geçişi engellemez; dosya açılışında Dosya Sorumlusuna "Ruhsat ve Kimlik Belgelerini Yükle" görevi açılır, eksikken onarım iş emri ekranında uyarı görünür.
+// geçişi engellemez; RK2-A: ayrı kart açılmaz, eksik belge dosya sayfasında tek satır yönlendirmeyle ve onarım iş emri ekranında uyarıyla görünür.
 kapiKaydet('Onay', async (db, d) => {
   const e = (await belgeListesi(db, d.kimlik)).filter((x) => x.durum === 'Eksik' && x.belge !== 'Lehtar Muvafakati' && x.grup !== 'Genel').map((x) => x.belge);
   return e.length ? `Teklif onayına geçmek için eksik belge: ${e.join(', ')}.` : null;
@@ -187,28 +187,22 @@ export const RUHSAT_KIMLIK = 'Ruhsat ve Kimlik Belgelerini Yükle';
 export async function ruhsatKimlikEksikleri(db: Pool | PoolClient, dosya: string): Promise<string[]> {
   return (await belgeListesi(db, dosya)).filter((x) => x.grup === 'Genel' && x.zorunlu && x.durum === 'Eksik').map((x) => x.belge);
 }
-/** F2b (CEO 26.12.2026): Dosya Sorumlusu atanınca ruhsat ve kimlik belgesi eksikse Bugün'de görev açılır; belgeler yüklenince kendiliğinden kapanır. */
-export async function ruhsatKimlikGorevi(c: Pool | PoolClient, dosya: string): Promise<void> {
-  const d = (await c.query(`SELECT dosya_no, dosya_sorumlusu_ref, statu FROM dosya WHERE kimlik = $1`, [dosya])).rows[0];
-  if (!d?.dosya_sorumlusu_ref || ['Kapalı', 'Teknik Kapalı', 'İptal'].includes(d.statu)) return;
-  const eksik = await ruhsatKimlikEksikleri(c, dosya);
-  if (!eksik.length || (await c.query(`SELECT 1 FROM is_karti WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor'`, [RUHSAT_KIMLIK, dosya])).rowCount) return;
-  const { kartAc } = await import('./is_motoru.js');
-  await kartAc(c, { tur: 'Ruhsat ve Kimlik Belgelerini Yükle', kategori: 'gorev', baslik: `${d.dosya_no} · Ruhsat ve Kimlik Belgelerini Yükle`, ozet: `Eksik: ${eksik.join(', ')}. Belgeleri Belgeler bölümünden yükleyiniz. Yüklenince görev kendiliğinden kapanır.`.slice(0, 300), sahipKullanici: d.dosya_sorumlusu_ref, nesneTuru: 'Dosya', nesneKimligi: dosya });
-}
 /**
- * AÇ-1 (CEO 26.12.2026): görev geriye dönük de açılır. Dosya Sorumlusu atanmış açık dosyalarda (Kapalı, Teknik Kapalı, İptal dışı) ruhsat ve kimlik belgesi eksikse
- * ve bekleyen görev yoksa görev açılır (ruhsatKimlikGorevi aynı kuralı ve mükerrer denetimini kullanır). Kurulumda her çalıştırmada yürür; tekrar çalıştırılabilir,
- * kayıt silmez. Açılan görev sayısını döner.
+ * F2b (CEO 26.12.2026) görevi RK2-A (CEO 26.12.2026) ile kart olmaktan çıktı: ruhsat veya kimlik eksikse kart AÇILMAZ; eksik belge dosya sayfasının üst bilgisinde
+ * tek satır ("Eksik belge: …", tıklayınca Belgeler bölümü) ve onarım iş emri taslağındaki uyarıyla görünür. İşlev çağıranlar için yerinde kalır; kart açmaz.
+ */
+export async function ruhsatKimlikGorevi(_c: Pool | PoolClient, _dosya: string): Promise<void> {}
+/**
+ * RK2-A (CEO 26.12.2026): bekleyen tüm "Ruhsat ve Kimlik Belgelerini Yükle" kartları silinmez, "Yerine Geçti" durumuyla kapanır (gerekçe RK2-A, kart başına iz kaydı).
+ * Kurulumda her çalıştırmada yürür (araclar/kurulum.ts kesifPlanEsitle); tekrar çalıştırılabilir. Kapanan kart sayısını döner.
+ * AÇ-1'deki geriye dönük görev açma kaldırıldı; işlev adı kurulum çağrısıyla aynı kalır.
  */
 export async function ruhsatKimlikGorevleriniEsitle(c: Pool | PoolClient): Promise<number> {
-  const l = (await c.query(`SELECT d.kimlik FROM dosya d WHERE d.dosya_sorumlusu_ref IS NOT NULL AND d.statu NOT IN ('Kapalı', 'Teknik Kapalı', 'İptal')
-    AND NOT EXISTS (SELECT 1 FROM is_karti k WHERE k.tur = $1 AND k.nesne_kimligi = d.kimlik::text AND k.durum = 'Bekliyor') ORDER BY d.dosya_no`, [RUHSAT_KIMLIK])).rows;
-  let n = 0;
-  for (const d of l) {
-    await ruhsatKimlikGorevi(c, d.kimlik);
-    if ((await c.query(`SELECT 1 FROM is_karti WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor'`, [RUHSAT_KIMLIK, d.kimlik])).rowCount) n++;
-  }
+  const l = (await c.query(`SELECT kimlik, nesne_kimligi FROM is_karti WHERE tur = $1 AND durum IN ('Bekliyor', 'İade Edildi') ORDER BY olusturma_zamani`, [RUHSAT_KIMLIK])).rows;
+  if (!l.length) return 0;
+  const { kartlariKapat } = await import('./is_motoru.js');
+  const n = await kartlariKapat(c, { kimlik: l.map((r) => r.kimlik as string), durum: ['Bekliyor', 'İade Edildi'] }, 'Yerine Geçti');
+  for (const r of l) await izYaz(c, { eylem: 'İş Kartı Yerine Geçti', nesneTuru: 'İş Kartı', nesneKimligi: r.kimlik, yeni: { tur: RUHSAT_KIMLIK, dosya: r.nesne_kimligi, durum: 'Yerine Geçti' }, gerekce: 'RK2-A (CEO 26.12.2026): ruhsat ve kimlik eksiği ayrı kart değil, dosya sayfasında tek satır yönlendirme', sonuc: 'Başarılı', kanal: 'Sistem' });
   return n;
 }
 /** F2b: dosyaya belge yüklenince ruhsat ve kimlik eksiği kalmadıysa görev kapanır. */

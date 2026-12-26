@@ -45,15 +45,14 @@ beforeAll(async () => {
 afterAll(async () => { await o.kapat(); });
 
 describe('F2b 1: keşif başlangıcı', () => {
-  it('ruhsat ve kimlik eksikse Dosya Sorumlusu atanınca Bugün görevi açılır', async () => {
+  it('RK2-A: ruhsat ve kimlik eksikse Dosya Sorumlusu atanınca kart açılmaz; dosya sayfasında tek satır eksik belge görünür', async () => {
     const d = await o.dosyaAc({ sigortaci: 'SG', hasarNo: 'H-F2B', yetkiDurumu: 'Doğrulandı' }, { musteriTuru: 'Sigorta Şirketi' });
     S.dosya = d.kimlik; S.dosyaNo = d.dosyaNo;
     await o.ekipKur(d.kimlik);
     await o.ist('POST', `/api/dosya/${d.kimlik}/yat-bilgisi`, await o.gir('ds'), { tahrik: 'Dizel' });
     await o.sup.query(`UPDATE yat SET gecici_kayit = false WHERE kimlik = (SELECT yat_ref FROM dosya WHERE kimlik = $1)`, [d.kimlik]);
-    const k = await o.kart('Ruhsat ve Kimlik Belgelerini Yükle', d.kimlik);
-    expect(k).toMatchObject({ durum: 'Bekliyor', sahip_kullanici_ref: o.K.ds, kategori: 'gorev' });
-    expect(k.ozet).toContain('Ruhsat / Tonilato veya Tescil Belgesi');
+    expect(await o.kart('Ruhsat ve Kimlik Belgelerini Yükle', d.kimlik)).toBeUndefined();
+    expect((await o.ist('GET', `/api/dosya/${d.kimlik}`, await o.gir('ds'))).json().eksikBelge).toEqual(['Ruhsat / Tonilato veya Tescil Belgesi', 'Kimlik']);
   });
 
   it('mali limiti 0 olan keşif iş emri: Muhasebe ve Finans Uzmanı kendiliğinden atanır, iş emri firmaya kendiliğinden gider, Firmaya Gönder görevi açılmaz', async () => {
@@ -97,7 +96,7 @@ describe('F2b 1: keşif başlangıcı', () => {
     // Randevu (firmanın girdiği tarih) sigortaya ve eksperine tek çift teyitli gönderimle gider; Dosya Sorumlusu elle randevu yazmaz, kart başlığında alıcılar yazılır.
     const rg = (await o.sup.query(`SELECT * FROM sigorta_gonderim WHERE dosya_ref = $1 AND tur = 'Randevu Bildirimi'`, [S.dosya])).rows;
     expect(rg.length).toBe(1);
-    expect(rg[0]).toMatchObject({ alici: 'hasar.f2b@sg-sigorta.com.tr', durum: 'Teyit Bekliyor' }); expect(rg[0].veri.ekAlicilar).toEqual([EKSPER_EP]); expect(rg[0].konu).toContain('Alıcı: Sigorta ve Eksper');
+    expect(rg[0]).toMatchObject({ alici: 'hasar.f2b@sg-sigorta.com.tr', durum: 'Teyit Bekliyor' }); expect(rg[0].veri.ekAlicilar).toEqual([EKSPER_EP]); expect(rg[0].konu).not.toContain('Alıcı'); expect(rg[0].veri.alicilar).toEqual(['Sigorta', 'Eksper']); // KOD-4: e-posta konusu değişmez
     expect(rg[0].metin).toContain(zaman.toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' }));
     const kt = await o.kart('Dış Gönderim Teyidi', rg[0].kimlik); expect(kt).toMatchObject({ durum: 'Bekliyor', sahip_kullanici_ref: o.K.ds }); expect(kt.baslik).toContain('Alıcı: Sigorta ve Eksper');
     const ekran = (await o.ist('GET', `/api/sigorta-gonderim?dosya=${S.dosya}`, ds)).json().find((x: { kimlik: string }) => x.kimlik === rg[0].kimlik);
@@ -139,6 +138,7 @@ describe('F2b 2: teklif gönderimi, eksper veya sigorta onayı', () => {
     expect((await o.ist('POST', `/api/dosya/${S.dosya}/kesif-paketi/sinif`, await o.gir('ty'), { sinif: 'B' })).statusCode).toBe(200);
     expect((await o.ist('POST', `/api/dosya/${S.dosya}/kesif-paketi/onay`, await o.gir('oy'), {})).statusCode).toBe(200);
     const on = await o.ist('POST', `/api/dosya/${S.dosya}/kesif-paketi/onay`, await o.gir('ty'), {}); expect(on.statusCode, on.body).toBe(200);
+    expect((await statu('is_emri', S.kn!)).statu).toBe('Tamamlandı'); // KOD-2: ortak onayla keşif iş emri kendiliğinden tamamlanır
     S.teklif = on.json().teklif.kimlik;
     if ((await statu('fiyat_teklifi', S.teklif!)).statu === 'Taslak') { // çerçeve sözleşmesiz sigorta dosyasında ödeme vadesi istenir (YG-1552)
       expect((await o.ist('POST', `/api/teklif/${S.teklif}/odeme-bilgisi`, await o.gir('ts'), { odemeVadesi: '30 gün', faturaBilgisi: 'SG vergi bilgileri' })).statusCode).toBe(200);
@@ -158,7 +158,7 @@ describe('F2b 2: teklif gönderimi, eksper veya sigorta onayı', () => {
     const t2 = await o.ist('POST', `/api/sigorta-gonderim/${g.json().gonderim}/teyit`, ds, { adim: 2 }); expect(t2.json().durum, t2.body).toBe('Gönderildi');
     expect((await statu('fiyat_teklifi', S.teklif!)).statu).toBe('Gönderildi');
     expect(await asama(), (await o.kart('Aşama Kapısı Eksiği', S.dosya!))?.ozet).toBe('Onay');
-    expect((await o.kart('Ruhsat ve Kimlik Belgelerini Yükle', S.dosya!)).durum).toBe('Bekliyor'); // belge hâlâ eksik, aşama geçişi engellenmedi
+    expect((await o.ist('GET', `/api/dosya/${S.dosya}`, ds)).json().eksikBelge.length).toBe(2); // belge hâlâ eksik, aşama geçişi engellenmedi (RK2-A: kart yok)
     const bu = (await o.sup.query(`SELECT gonder FROM belge_uretim WHERE tur = 'Fiyat Teklifi' AND nesne = $1`, [S.teklif])).rows[0];
     expect(bu.gonder.eposta).toBe('hasar.f2b@sg-sigorta.com.tr'); expect(bu.gonder.ekAlicilar).toEqual([EKSPER_EP]); // teklif sigortanın yanında eksperine de gider
     const ek = (await o.sup.query(`SELECT kimlik FROM kullanici_hesabi WHERE e_posta = $1`, [EKSPER_EP])).rows[0].kimlik;
@@ -242,10 +242,12 @@ describe('F2b 3: onarım iş emri onaylı tekliften dolu gelir', () => {
     expect((await o.ist('GET', `/api/dosya/${S.dosya}/onarim-taslagi`, oy)).json()).toEqual({ taslak: null });
   });
 
-  it('ruhsat ve kimlik belgeleri yüklenince görev kendiliğinden kapanır', async () => {
+  it('RK2-A: ruhsat ve kimlik belgeleri yüklendikçe eksik belge satırı kısalır ve kalkar; kart hiç açılmaz', async () => {
+    const ds = await o.gir('ds'); const eksik = async () => (await o.ist('GET', `/api/dosya/${S.dosya}`, ds)).json().eksikBelge;
     await o.belge(S.dosya!, 'ds', 'Ruhsat');
-    expect((await o.kart('Ruhsat ve Kimlik Belgelerini Yükle', S.dosya!)).durum).toBe('Bekliyor'); // kimlik hâlâ eksik
+    expect(await eksik()).toEqual(['Kimlik']);
     await o.belge(S.dosya!, 'ds', 'Kimlik');
-    expect((await o.kart('Ruhsat ve Kimlik Belgelerini Yükle', S.dosya!)).durum).toBe('Tamamlandı');
+    expect(await eksik()).toEqual([]);
+    expect(await o.kart('Ruhsat ve Kimlik Belgelerini Yükle', S.dosya!)).toBeUndefined();
   });
 });

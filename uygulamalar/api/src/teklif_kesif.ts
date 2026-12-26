@@ -137,6 +137,8 @@ async function kesinlestir(c: PoolClient, p: any, iz: IzBaglami): Promise<{ tekl
   }
   // 5) Paket kapanır (onaylı paket keşfin tamamlandığını gösterir; saha.ts Teklif kapısı).
   await c.query(`UPDATE kesif_paketi SET durum = 'Onaylandı', onay_zamani = now(), teknik_rapor_ref = $2, kalite_plani_ref = $3, fiyat_teklifi_ref = $4 WHERE kimlik = $1`, [p.kimlik, tr.kimlik, kp.kimlik, teklif?.kimlik ?? null]);
+  // 5b) KOD-2 (CEO 26.12.2026): keşif iş emri kendiliğinden Tamamlandı olur; iş emrine bağlı açık görev ve işlem kartları kapanır (firma modülünün işlevi, iz kaydıyla).
+  await (await import('./firma_onarim.js')).kesifIsEmriniTamamla(c, p.is_emri_ref, iz.aktor, `Keşif paketi Rev.${p.surum} Operasyon Müdürü ve Teknik Müdürün ortak onayıyla kabul edildi (KOD-2)`);
   // 6) Dosya Teklif aşamasına kendiliğinden geçer; kapı engeli varsa aşama değişmez ve eksik Dosya Sorumlusuna görev olur (YG-158, aşama ucuyla aynı görev).
   await c.query('SAVEPOINT f2a_asama');
   let asamaEngeli: string | null = null;
@@ -151,6 +153,16 @@ async function kesinlestir(c: PoolClient, p: any, iz: IzBaglami): Promise<{ tekl
   await bildir(c, { olay: `kesif-paketi-onay-lgm:${p.kimlik}`, kullanicilar: [d.dosya_sorumlusu_ref, ts].filter(Boolean), baslik: `${d.dosya_no} · Keşif Paketi Ortak Onayla Kabul Edildi`, ozet: teklif ? `${teklif.teklifNo} ${teklif.durum === 'İç Onayda' ? 'onay zincirine gönderildi' : 'taslak olarak hazırlandı'}.` : teklifNotu ?? undefined });
   await izYaz(c, { aktor: iz.aktor, oturum: iz.oturum, eylem: 'Keşif Paketi Ortak Onayla Kabul Edildi', nesneTuru: 'Keşif Paketi', nesneKimligi: p.kimlik, yeni: { surum: p.surum, kabulSinifi: p.kabul_sinifi, teknikRapor: rno, kalitePlani: kp.surum, teklif: teklif?.teklifNo ?? null, teklifNotu }, sonuc: 'Başarılı', adres: iz.adres, iliski: iz.iliski });
   return { teklif, teklifNotu };
+}
+
+/**
+ * KOD-3 (CEO 26.12.2026): dosya keşif paketi akışında mı? Paket gönderilmişse ya da firmaya keşif iş emri verilmiş ve eski düzenle (paketsiz) firma raporu yoksa evet.
+ * GET /dosya/:id/kesif-paketi'deki eski cetvel ayrımıyla aynı tanım. Paketli dosyada Kapsam Hazırlık Toplantısı akıştan kalkar.
+ */
+export async function paketliAkis(db: Db, dosya: string): Promise<boolean> {
+  return Boolean((await db.query(`SELECT 1 FROM kesif_paketi WHERE dosya_ref = $1
+    UNION ALL SELECT 1 FROM is_emri e WHERE e.dosya_ref = $1 AND e.is_emri_turu = 'KN' AND e.statu NOT IN ('İptal', 'Yerine Geçti')
+      AND NOT EXISTS (SELECT 1 FROM firma_teknik_raporu f WHERE f.dosya_ref = $1 AND NOT EXISTS (SELECT 1 FROM kesif_paketi k WHERE k.firma_raporu_ref = f.kimlik)) LIMIT 1`, [dosya])).rowCount);
 }
 
 export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
@@ -300,6 +312,8 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
     return {
       paket: { kimlik: p.kimlik, surum: p.surum, durum: p.durum, kabulSinifi: p.kabul_sinifi, iadeGerekcesi: p.iade_gerekcesi, iadeRol, rapor: r, satirlar, firmaToplam: fiyatGorur ? R2(satirlar.reduce((a, x) => a + (x.tutar ?? 0), 0)) : undefined, ortak: ortakDurum({ ...p, iade_rol: iadeRol }), gecmis, teklif },
       asgariSinif: await paketAsgariSinifi(b.db, id, satirlar.map((x) => x.kartela_kodu).filter(Boolean)), birimler: await birimler(), eskiCetvel, knVar, rollerim, fiyatGorur,
+      // KOD-5 (CEO 26.12.2026): izin yazısı (Liman Başkanlığı vb.) gerektiren satırlar önceden bilgi uyarısı olarak görünür; engel değildir.
+      izinUyarilari: await (await import('./uyum.js')).kapsamIzinUyarilari(b.db, id, satirlar, (await b.db.query(`SELECT oncelik FROM dosya WHERE kimlik = $1`, [id])).rows[0]?.oncelik === 'Kritik'),
     };
   });
 

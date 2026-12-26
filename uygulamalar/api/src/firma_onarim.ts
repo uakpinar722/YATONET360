@@ -71,6 +71,23 @@ async function taslakKur(c: PoolClient, dosya: string, yapan: string | null): Pr
   return e.kimlik as string;
 }
 
+/**
+ * KOD-2 (CEO 26.12.2026): keşif paketi ortak onayla kabul edilince keşif iş emri (KN) kendiliğinden "Tamamlandı" olur (firma bildirimini beklemez; keşfin çıktısı
+ * onaylı pakettir). Başlangıç Kontrolünde, Aktif veya Durduruldu durumundaki iş emri kapanır; zaten Tamamlandı / Kapalı / İptal ise dokunulmaz. İş emrine bağlı açık
+ * görev ve işlem kartları (Firmaya Gönder, Firma Raporu Gecikti, İş Durduruldu, Firma Çekincesi, Firma Değiştir vb.) "Tamamlandı" ile kapanır; iz kaydı düşer.
+ * Kontrol aşaması kapısı (dosya.ts) keşif iş emrinde teknik kabul aramaz; Tamamlandı iş emri açık sayılmaz. Kapanan kart sayısını ve yeni durumu döner.
+ */
+export async function kesifIsEmriniTamamla(c: PoolClient, isEmri: string, yapan: string | null, gerekce: string): Promise<{ tamamlandi: boolean; kart: number }> {
+  const once = (await c.query(`SELECT statu FROM is_emri WHERE kimlik = $1 AND is_emri_turu = 'KN' FOR UPDATE`, [isEmri])).rows[0]?.statu as string | undefined;
+  const e = once && ['Başlangıç Kontrolünde', 'Aktif', 'Durduruldu'].includes(once)
+    ? (await c.query(`UPDATE is_emri SET statu = 'Tamamlandı', firma_tamamlama_zamani = coalesce(firma_tamamlama_zamani, now()), guncelleme_zamani = now() WHERE kimlik = $1 RETURNING is_emri_no`, [isEmri])).rows[0] && { eski: once }
+    : undefined;
+  const { kartlariKapat } = await import('./is_motoru.js');
+  const kart = await kartlariKapat(c, { nesne: isEmri, durum: ['Bekliyor', 'İade Edildi'], kategori: 'gorev' }) + await kartlariKapat(c, { nesne: isEmri, durum: ['Bekliyor', 'İade Edildi'], kategori: 'islem' });
+  if (e || kart) await izYaz(c, { aktor: yapan, eylem: 'Keşif İş Emri Kendiliğinden Tamamlandı', nesneTuru: 'İş Emri', nesneKimligi: isEmri, eski: e ? { statu: e.eski } : undefined, yeni: { statu: 'Tamamlandı', kapananKart: kart }, gerekce, sonuc: 'Başarılı', kanal: 'Sistem' });
+  return { tamamlandi: Boolean(e), kart };
+}
+
 /** Dosyanın gönderilmemiş onarım iş emri taslağı (POST /dosya/:id/is-emri taslak alanı ve ekran bunu kullanır). */
 export async function onarimTaslagi(db: Db, dosya: string, kimlik?: string) {
   return (await db.query(`SELECT e.* FROM is_emri e WHERE e.dosya_ref = $1 AND e.is_emri_turu = 'ON' AND e.statu = 'Taslak' AND e.yayim_zamani IS NULL AND NOT EXISTS (SELECT 1 FROM is_karti k WHERE k.tur = 'İş Emri' AND k.nesne_kimligi = e.kimlik::text) AND ($2::uuid IS NULL OR e.kimlik = $2) ORDER BY e.olusturma_zamani DESC LIMIT 1`, [dosya, kimlik ?? null])).rows[0] as Record<string, any> | undefined;

@@ -136,20 +136,21 @@ describe('AÇ-1: ruhsat ve kimlik Onay aşamasını engellemez; görev geriye d�
     expect(await onayEngeli(d.kimlik)).toBeNull();
   });
 
-  it('Dosya Sorumlusu önceden atanmış açık dosyada görev yoksa eşitleme açar; mükerrer açmaz; kapalı dosyada açmaz', async () => {
+  it('RK2-A: eşitleme kart açmaz; bekleyen eski ruhsat ve kimlik kartlarını Yerine Geçti ile kapatır (silmez, iz kaydı RK2-A); tekrar çalıştırılabilir', async () => {
     const { ruhsatKimlikGorevleriniEsitle } = await import('../src/portal.js');
+    const { kartAc } = await import('../src/is_motoru.js');
     const d = await o.dosyaAc(); const k = await o.dosyaAc();
-    // Eski dosya benzetimi: sorumlu, görev düzeninden (F2b) önce atanmış; görev yok.
     await o.sup.query(`UPDATE dosya SET dosya_sorumlusu_ref = $2 WHERE kimlik = ANY($1)`, [[d.kimlik, k.kimlik], o.K.ds]);
-    await o.sup.query(`UPDATE dosya SET statu = 'Kapalı', kapanma_nedeni = 'Tamamlandı' WHERE kimlik = $1`, [k.kimlik]);
     const say = async (id: string) => (await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Ruhsat ve Kimlik Belgelerini Yükle' AND nesne_kimligi = $1`, [id])).rows[0].n as number;
-    expect(await say(d.kimlik)).toBe(0);
+    // Eski düzenden (F2b, AÇ-1) kalmış bekleyen kart benzetimi; k dosyasında kart yok.
+    await kartAc(o.db, { tur: 'Ruhsat ve Kimlik Belgelerini Yükle', kategori: 'gorev', baslik: 'Eski · Ruhsat ve Kimlik Belgelerini Yükle', sahipKullanici: o.K.ds, nesneTuru: 'Dosya', nesneKimligi: d.kimlik });
     expect(await ruhsatKimlikGorevleriniEsitle(o.db)).toBeGreaterThanOrEqual(1);
-    expect(await say(d.kimlik)).toBe(1);
-    expect(await o.kart('Ruhsat ve Kimlik Belgelerini Yükle', d.kimlik)).toMatchObject({ durum: 'Bekliyor', sahip_kullanici_ref: o.K.ds });
-    expect(await say(k.kimlik)).toBe(0);
-    await ruhsatKimlikGorevleriniEsitle(o.db);
-    expect(await say(d.kimlik)).toBe(1); // mükerrer kart açılmaz
+    const kart = await o.kart('Ruhsat ve Kimlik Belgelerini Yükle', d.kimlik);
+    expect(kart.durum).toBe('Yerine Geçti'); expect(kart.kapanma_zamani).not.toBeNull();
+    expect((await o.sup.query(`SELECT gerekce FROM denetim_izi WHERE eylem = 'İş Kartı Yerine Geçti' AND nesne_kimligi = $1`, [kart.kimlik])).rows[0].gerekce).toContain('RK2-A');
+    expect(await say(k.kimlik)).toBe(0); // eksik belgeli dosyada yeni kart açılmaz
+    expect(await ruhsatKimlikGorevleriniEsitle(o.db)).toBe(0); // tekrar çalıştırılabilir
+    expect(await say(d.kimlik)).toBe(1); // kayıt silinmez
   });
 });
 

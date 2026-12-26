@@ -7,6 +7,7 @@ import { rolId } from './ihbar.js';
 import { kartAc } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
+import { paketliAkis } from './teklif_kesif.js';
 import { esit, toplantiKararKayitEkle, toplantiKararKayitGuncelle, toplantiKatilimciKayitEkle, toplantiKayitEkle } from './toplanti_arayuz.js';
 
 type Db = Pool | PoolClient;
@@ -109,8 +110,10 @@ export function kapsamToplantisiYollari(s: FastifyInstance, b: Baglam) {
   s.get('/dosya/:id/kapsam-toplantisi', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (o.grup !== 'LGM İç Rolü' || !UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
-    const katilimcilar = await kapsamKatilimcilari(b.db, id);
     const t = await acik(id);
+    // KOD-3 (CEO 26.12.2026): keşif paketli dosyada toplantı akıştan kalkar (bölüm görünmez, kart ve yönlendirme açılmaz); önceden planlanmış toplantı varsa kapanabilsin diye görünür.
+    if (!t && await paketliAkis(b.db, id)) return { paketli: true };
+    const katilimcilar = await kapsamKatilimcilari(b.db, id);
     const ds = (await b.db.query(`SELECT 1 FROM dosya WHERE kimlik = $1 AND dosya_sorumlusu_ref = $2`, [id, o.kullanici])).rowCount === 1;
     const kararlar = t ? (await b.db.query(`SELECT a.kimlik, a.metin, a.aktarim_hedefi, a.hedef_tarih::text hedef, h.ad_soyad sorumlu, k.durum gorev_durumu FROM toplanti_karar a JOIN kullanici_hesabi h ON h.kimlik = a.sorumlu_ref LEFT JOIN is_karti k ON k.kimlik = a.is_karti_ref WHERE a.toplanti_ref = $1 ORDER BY a.zaman`, [t.kimlik])).rows : [];
     return {
@@ -128,6 +131,7 @@ export function kapsamToplantisiYollari(s: FastifyInstance, b: Baglam) {
     const d = (await b.db.query(`SELECT dosya_no, dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1`, [id])).rows[0];
     if (!d) return yok(y);
     if (d.dosya_sorumlusu_ref !== o.kullanici) return y.code(403).send({ hata: 'Kapsam Hazırlık Toplantısını Dosya Sorumlusu onaylar.' });
+    if (await paketliAkis(b.db, id)) return y.code(409).send({ hata: 'Keşif paketli dosyada Kapsam Hazırlık Toplantısı yapılmaz; kalemler ve kabul ölçütleri Keşif Paketi · LGM Kontrolü ve Ortak Onay bölümünde kesinleşir.' }); // KOD-3
     const eksik = await kapsamOnKosullari(b.db, id);
     if (eksik.length) return y.code(409).send({ hata: `Toplantı için ön koşullar tamamlanmadı: ${eksik.join(' ')}`, eksik });
     if ((await b.db.query(`SELECT 1 FROM toplanti WHERE dosya_ref = $1 AND tpl_kod = 'TPL-06' AND durum = 'Planlandı'`, [id])).rowCount) return y.code(409).send({ hata: 'Planlanmış Kapsam Hazırlık Toplantısı vardır.' });

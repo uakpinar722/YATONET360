@@ -46,6 +46,26 @@ export async function uyumEngeli(db: Db, olay: string, nesneTuru: string, nesne:
 /** İş emri kapsamından uyum olayı: dalış, sıcak iş ve benzeri işler (MUM-047, MUM-048, MUM-054). */
 export const isEmriUyumOlaylari = (kapsam: string) => { const o: string[] = []; if (/dal[ıi]ş|dalg[ıi]ç|sualt/i.test(kapsam)) o.push('is_emri_dalis'); if (/s[ıi]cak iş|kaynak|antifouling|z[ıi]mpara/i.test(kapsam)) o.push('is_emri_sicak'); return o; };
 
+/**
+ * KOD-5 (CEO 26.12.2026): keşif paketi satırlarından izin yazısı gerektirecek kapsam önceden bulunur (iş emri açılışındaki YG-1548 tespitiyle aynı kural: isEmriUyumOlaylari
+ * ve uyum_kurali engelleyici kayıtları). Kanıtı dosyada alınmış (kapalı, süresi geçmemiş uyum görevi) kural yazılmaz; acil (Kritik) dosyada iş emri kanıt beklemediğinden boş döner.
+ * Engel değildir; Keşif Paketi · LGM Kontrolü ve Ortak Onay ekranında bilgi uyarısıdır.
+ */
+export async function kapsamIzinUyarilari(db: Db, dosya: string, satirlar: { satir_kodu: string; aciklama: string }[], acil = false): Promise<{ satir: string; kalem: string; izin: string; yukumluluk: string }[]> {
+  if (acil) return [];
+  const l: { satir: string; kalem: string; izin: string; yukumluluk: string }[] = [];
+  const kural = new Map<string, { mum_no: string; gerekli_kanit: string; yukumluluk: string; tamam: boolean }[]>();
+  for (const s of satirlar) for (const ol of isEmriUyumOlaylari(s.aciklama)) {
+    if (!kural.has(ol)) {
+      const k = (await db.query(`SELECT k.mum_no, k.gerekli_kanit, k.yukumluluk, EXISTS (SELECT 1 FROM uyum_gorevi g WHERE g.mum_no = k.mum_no AND g.nesne_turu = 'Dosya' AND g.nesne = $2 AND g.durum = 'Kapalı' AND (g.kanit_bitis IS NULL OR g.kanit_bitis >= current_date)) tamam
+        FROM uyum_kurali k WHERE k.olay_kodu = $1 AND k.engelleyici ORDER BY k.mum_no`, [ol, dosya])).rows;
+      kural.set(ol, k);
+    }
+    for (const k of kural.get(ol)!) if (!k.tamam) l.push({ satir: s.satir_kodu, kalem: s.aciklama, izin: k.gerekli_kanit ?? 'İzin yazısı', yukumluluk: k.yukumluluk });
+  }
+  return l;
+}
+
 /** YG-1544: yılın her ayının 15'inde kayıtlı (girişi yapılmış, ayrılmamış) personel sayısının ortalaması. */
 export async function ortalamaCalisan(db: Db, yil: number): Promise<number> {
   const r = await db.query(`SELECT avg((SELECT count(*) FROM personel_karti p WHERE p.ise_giris_tarihi <= g AND (p.ayrilis_tarihi IS NULL OR p.ayrilis_tarihi >= g)))::float n FROM generate_series(make_date($1, 1, 15), make_date($1, 12, 15), interval '1 month') g`, [yil]);

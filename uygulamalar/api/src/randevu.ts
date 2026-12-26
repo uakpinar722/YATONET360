@@ -64,11 +64,12 @@ export async function randevuBildir(c: PoolClient, b: Pick<Baglam, 'webAdresi' |
   if (g.ciftTeyit) {
     // F2b (CEO 26.12.2026): firmanın kabulde girdiği keşif tarihi sigortaya ve/veya dosyanın eksperine ÇİFT TEYİTLE gider (eksper tanımlıysa ikisine, değilse yalnız sigortaya).
     // Tek gönderim kaydı: Dosya Sorumlusu Birinci Teyit: İçeriği Gördüm, İkinci Teyit: Gönder der; alıcılar kart başlığında ve teyit ekranında yazılır.
+    // KOD-4 (CEO 26.12.2026): e-posta konusu değişmez (alıcı eki konuya yazılmaz); alıcılar veri.alicilar ile yalnız kart başlığında ve ekranda görünür (teklif gönderimiyle aynı).
     const alicilar = [sg?.eposta ? 'Sigorta' : null, eksperler.length ? 'Eksper' : null].filter(Boolean) as string[];
     const ana = sg?.eposta ?? eksperler[0]?.eposta ?? null;
     if (ana) {
       const ek = eksperler.map((e) => e.eposta).filter((e) => e !== ana);
-      await sigortayaHazirla(c, { dosya: g.dosya, tur: SIGORTA, nesne: k, alici: ana, konu: `${konu} · Alıcı: ${alicilar.join(' ve ')}`, metin, acil: d.oncelik === 'Kritik', veri: { ekler: [sv], ekAlicilar: ek, alicilar } });
+      await sigortayaHazirla(c, { dosya: g.dosya, tur: SIGORTA, nesne: k, alici: ana, konu, metin, acil: d.oncelik === 'Kritik', veri: { ekler: [sv], ekAlicilar: ek, alicilar } });
       n += 1 + ek.length;
     }
   } else {
