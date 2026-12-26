@@ -196,6 +196,21 @@ export async function ruhsatKimlikGorevi(c: Pool | PoolClient, dosya: string): P
   const { kartAc } = await import('./is_motoru.js');
   await kartAc(c, { tur: 'Ruhsat ve Kimlik Belgelerini Yükle', kategori: 'gorev', baslik: `${d.dosya_no} · Ruhsat ve Kimlik Belgelerini Yükle`, ozet: `Eksik: ${eksik.join(', ')}. Belgeleri Belgeler bölümünden yükleyiniz. Yüklenince görev kendiliğinden kapanır.`.slice(0, 300), sahipKullanici: d.dosya_sorumlusu_ref, nesneTuru: 'Dosya', nesneKimligi: dosya });
 }
+/**
+ * AÇ-1 (CEO 26.12.2026): görev geriye dönük de açılır. Dosya Sorumlusu atanmış açık dosyalarda (Kapalı, Teknik Kapalı, İptal dışı) ruhsat ve kimlik belgesi eksikse
+ * ve bekleyen görev yoksa görev açılır (ruhsatKimlikGorevi aynı kuralı ve mükerrer denetimini kullanır). Kurulumda her çalıştırmada yürür; tekrar çalıştırılabilir,
+ * kayıt silmez. Açılan görev sayısını döner.
+ */
+export async function ruhsatKimlikGorevleriniEsitle(c: Pool | PoolClient): Promise<number> {
+  const l = (await c.query(`SELECT d.kimlik FROM dosya d WHERE d.dosya_sorumlusu_ref IS NOT NULL AND d.statu NOT IN ('Kapalı', 'Teknik Kapalı', 'İptal')
+    AND NOT EXISTS (SELECT 1 FROM is_karti k WHERE k.tur = $1 AND k.nesne_kimligi = d.kimlik::text AND k.durum = 'Bekliyor') ORDER BY d.dosya_no`, [RUHSAT_KIMLIK])).rows;
+  let n = 0;
+  for (const d of l) {
+    await ruhsatKimlikGorevi(c, d.kimlik);
+    if ((await c.query(`SELECT 1 FROM is_karti WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor'`, [RUHSAT_KIMLIK, d.kimlik])).rowCount) n++;
+  }
+  return n;
+}
 /** F2b: dosyaya belge yüklenince ruhsat ve kimlik eksiği kalmadıysa görev kapanır. */
 export async function ruhsatKimlikGoreviniKapat(c: Pool | PoolClient, dosya: string): Promise<void> {
   if (!(await c.query(`SELECT 1 FROM is_karti WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor'`, [RUHSAT_KIMLIK, dosya])).rowCount) return;

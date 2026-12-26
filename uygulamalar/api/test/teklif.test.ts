@@ -975,8 +975,9 @@ describe('teklif hedef süresi (YG-199)', () => {
 });
 
 describe('Muhasebe ve Finans Uzmanı ataması (YG-1600)', () => {
-  it('keşif iş emriyle görev açılır', async () => {
-    const d = await hazir(); expect((await o.kart('Muhasebe ve Finans Uzmanı Ataması', d.kimlik)).durum).toBe('Bekliyor');
+  it('keşif iş emriyle görev açılır; AÇ-3: görevde iki uzman varken program en az açık dosyalı uzmanı kendiliğinden atar ve görev kapanır', async () => {
+    const d = await hazir(); expect((await o.kart('Muhasebe ve Finans Uzmanı Ataması', d.kimlik)).durum).toBe('Tamamlandı');
+    expect([o.K.ts, o.K.mfm]).toContain((await o.sup.query(`SELECT ticari_sorumlu_ref FROM dosya WHERE kimlik = $1`, [d.kimlik])).rows[0].ticari_sorumlu_ref);
   });
 });
 

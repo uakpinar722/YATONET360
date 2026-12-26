@@ -223,10 +223,10 @@ export const KART_HEDEFI: Record<string, [string, string | null, string]> = {
   "Kayıt Yıldönümü Gözden Geçirme": ["ana", "Sicil Kalitesi", "Sicil Kalitesine Git"],
   "Kayıt Yıldönümü Paketi": ["ana", "Sicil Kalitesi", "Sicil Kalitesine Git"],
   "Kesin Teslim Tarihi": ["dosya", "Kesin Teslim Tarihi", "Teslim Tarihine Git"],
-  "Keşif Planı Onayı": ["dosya", "Keşif", "Planı Onaylamaya Git"],
+  "Keşif Planı Onayı": ["dosya", "Keşif", "Planı Onaylamaya Git"], // KSF-2: kart yalnız Planı Onayla ile kapanır
   "Keşfi Planla": ["dosya", "Keşif", "Keşfi Planlamaya Git"], // F2b: firma keşif tarihini girdi, Teknik Uzman atanmamıştı
   "Onarım İş Emrini Kontrol Et": ["dosya", "Onarım İş Emri Taslağı", "Taslağı Kontrol Et"], // F2b (CEO 26.12.2026)
-  "Ruhsat ve Kimlik Belgelerini Yükle": ["dosya", "Belgeler", "Belge Yükle"], // F2b (CEO 26.12.2026) // KSF-2: kart yalnız Planı Onayla ile kapanır
+  "Ruhsat ve Kimlik Belgelerini Yükle": ["dosya", "Belgeler", "Belge Yükle"], // F2b (CEO 26.12.2026)
   "Keşif Talebi Hazır": ["dosya", "İş Emirleri", "İş Emrine Git"],
   "Keşif Ücreti Ödeme Talebi": ["dosya", "Ödeme ve Fatura", "Ödeme Talebine Git"],
   "Kışlık Hazırlık Sorumlusu": ["dosya", "Kışlık Hazırlık", "Kışlık Hazırlığa Git"],
@@ -334,7 +334,7 @@ export const KART_HEDEFI: Record<string, [string, string | null, string]> = {
   "SGK İşten Ayrılış Bildirgesi": ["ik", "Ayrılış", "Ayrılışa Git"],
   "Sınırlı Yetki": ["dosya", "Fiyat Teklifleri", "Teklife Git"],
   "Sicil Veri Kalitesi": ["ana", "Sicil Kalitesi", "Sicil Kalitesine Git"],
-  "Sigorta Adresi Bekleniyor": ["dosya", "Sigortaya Gönderim Teyidi", "Gönderime Git"],
+  "Sigorta Adresi Bekleniyor": ["dosya", "Dış Gönderim Teyidi", "Gönderime Git"],
   "Sigorta Belge Desteği": ["dosya", "Belge Talebi", "Belge Talebine Git"],
   "Sigorta Bildirimi": ["dosya", "Bulgular", "Bulgulara Git"],
   "Sigorta Çerçeve Sözleşmesi": ["dosya", null, "Dosyaya Git"],
@@ -348,7 +348,7 @@ export const KART_HEDEFI: Record<string, [string, string | null, string]> = {
   "Sigorta Performans Verisi": ["yonetim", "Sigortacı Aylık Performans Raporları", "Performans Raporuna Git"],
   "Sigorta Portalına Fatura Yükleme": ["dosya", "Ödeme ve Fatura", "Faturaya Git"],
   "Sigorta Telefon Takibi": ["dosya", "Fiyat Teklifleri", "Teklife Git"],
-  "Sigortaya Gönderim Teyidi": ["dosya", "Sigortaya Gönderim Teyidi", "Gönderime Git"],
+  "Dış Gönderim Teyidi": ["dosya", "Dış Gönderim Teyidi", "Gönderime Git"], // AÇ-6 (CEO 26.12.2026): eski adı Sigortaya Gönderim Teyidi (kayıtlar göç 0675 ile taşındı)
   "Sistem Bulgusu": ["bt", "Denetim Bulguları", "Bulgulara Git"],
   "Sistemsel Neden İncelemesi": ["dosya", "Garanti ve Şikâyet", "Şikâyete Git"],
   "Sosyal Medya Değerlendirmesi": ["idari", "Sosyal Medya Bildirimi", "Sosyal Medyaya Git"],

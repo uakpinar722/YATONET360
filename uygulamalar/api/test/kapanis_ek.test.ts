@@ -89,7 +89,7 @@ describe('Nihai Kapanış Özeti (YG-1541)', () => {
     const d = await sigortali('Portal Sigorta');
     const g = (await o.sup.query(`SELECT kimlik, alici, metin FROM sigorta_gonderim WHERE tur = 'Kapanış E-postası' AND nesne_kimligi = $1`, [d])).rows[0];
     expect(g.alici).toBeNull(); expect(g.metin).toContain('H-7'); expect(await uretim(d)).toBeUndefined();
-    expect((await o.sup.query(`SELECT durum FROM is_karti WHERE tur = 'Sigortaya Gönderim Teyidi' AND nesne_kimligi = $1`, [g.kimlik])).rows[0]?.durum).toBe('Bekliyor');
+    expect((await o.sup.query(`SELECT durum FROM is_karti WHERE tur = 'Dış Gönderim Teyidi' AND nesne_kimligi = $1`, [g.kimlik])).rows[0]?.durum).toBe('Bekliyor');
     const ds = await o.gir('ds'); const l = (await o.ist('GET', `/api/sigorta-gonderim?dosya=${d}`, ds)).json(); expect(l[0].alici).toBe('Sigorta Portalı');
     const u = `/api/sigorta-gonderim/${g.kimlik}/teyit`;
     expect((await o.ist('POST', u, ds, { adim: 1 })).statusCode).toBe(200); const r = await o.ist('POST', u, ds, { adim: 2 }); expect(r.statusCode, r.body).toBe(200);

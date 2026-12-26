@@ -9,7 +9,7 @@ import { UUID } from './yat.js';
 import { dosyaAlanYaz } from './dosya_arayuz.js';
 import { ETKIN_ROL_ATAMASI, onizlemeDegil } from './etkin_rol.js';
 
-const TICARI = 'Muhasebe ve Finans Uzmanı'; const YONETICI = 'Ticari İşler Direktörü'; // R01: birden çok uzmanda dosya ataması bağlı Direktördedir
+const TICARI = 'Muhasebe ve Finans Uzmanı'; const YONETICI = 'Ticari İşler Direktörü'; // AÇ-3: uygun uzman yoksa dosya ataması bağlı Direktörde kalır
 const KART = 'Muhasebe ve Finans Uzmanı Ataması';
 
 /** YG-1600: keşif iş emri açılınca dosya Muhasebe ve Finans Uzmanının Atama Bekleyenler listesine düşer. */
@@ -20,23 +20,36 @@ export async function ticariAtamaAc(c: PoolClient, dosya: string): Promise<void>
   await kartAc(c, { tur: KART, kategori: 'gorev', baslik: `${d.dosya_no} · Muhasebe ve Finans Uzmanı Ataması`, ozet: 'Keşif iş emri açıldı; Atama Bekleyenler listesinden Muhasebe ve Finans Uzmanı seçiniz.', sahipRol: await rolId(c, YONETICI), nesneTuru: 'Dosya', nesneKimligi: dosya });
 }
 
+/** AÇ-3: açık dosya sayısı; Atama Bekleyenler aday listesi ve kendiliğinden atama aynı tanımı kullanır (h: kullanici_hesabi takma adı). */
+const ACIK_DOSYA = `(SELECT count(*)::int FROM dosya d WHERE d.ticari_sorumlu_ref = h.kimlik AND d.statu NOT IN ('Kapalı', 'Teknik Kapalı', 'İptal'))`;
 /**
- * F2b (CEO 26.12.2026): keşif iş emri onaylanınca (mali limit 0 ise onaysız oluşunca) dosyaya Muhasebe ve Finans Uzmanı atanmamışsa program atar.
- * Kural R01 rol kartındaki CEO kararıdır (27.10.2026): birden fazla Muhasebe ve Finans Uzmanı görevdeyse atama YATONET 360'ın önerisiyle Ticari İşler
- * Direktörünce yapılır ve izinli kişiye atama yapılmaz. Bu yüzden yalnız görevde (izinli, raporlu veya ayrılmış olmayan) tek uzman varsa kendiliğinden atanır;
- * birden çok uzman veya hiç uygun uzman yoksa "Muhasebe ve Finans Uzmanı Ataması" kartı açık kalır ve Direktör atar. Önizleme hesabı sayılmaz.
+ * AÇ-3: kişi bugün yok mu (izin veya yokluk kaydı): personel kartı durumu (İzinli, Raporlu, Görevlendirmede, Ayrılıyor, Ayrıldı), bugünü kapsayan onaylı izin talebi
+ * veya kişinin asıl olarak verdiği bugün geçerli vekâlet (vekalet.ts kisiYok ile aynı ölçüt). h: kullanici_hesabi, p: personel_karti takma adı.
+ */
+const YOK = `(coalesce(p.personel_durumu, 'Görevde') IN ('İzinli', 'Raporlu', 'Görevlendirmede', 'Ayrılıyor', 'Ayrıldı')
+  OR EXISTS (SELECT 1 FROM izin_talebi t WHERE t.personel_ref = h.kimlik AND t.durum = 'Onaylandı' AND t.baslangic <= current_date AND t.bitis >= current_date)
+  OR EXISTS (SELECT 1 FROM vekalet v WHERE v.asil_ref = h.kimlik AND v.durum = 'Aktif' AND v.baslangic_tarihi <= current_date AND v.bitis_tarihi >= current_date))`;
+
+/**
+ * F2b, AÇ-3 (CEO 26.12.2026): keşif iş emri onaylanınca (mali limit 0 ise onaysız oluşunca) dosyaya Muhasebe ve Finans Uzmanı atanmamışsa program atar.
+ * Görevde tek uzman varsa o atanır; birden çok uzman varsa en az açık dosyası olan atanır, eşitlikte ad soyad sırası (sonra hesap kimliği) belirler.
+ * Bugün yok olan (YOK) kişiye atama yapılmaz; önizleme hesabı sayılmaz. Uygun uzman yoksa "Muhasebe ve Finans Uzmanı Ataması" kartı Ticari İşler Direktöründe açık kalır.
  */
 export async function ticariSorumluKendiliginden(c: PoolClient, dosya: string): Promise<string | null> {
   const d = (await c.query(`SELECT dosya_no, ticari_sorumlu_ref FROM dosya WHERE kimlik = $1`, [dosya])).rows[0];
   if (!d || d.ticari_sorumlu_ref) return d?.ticari_sorumlu_ref ?? null;
-  const l = (await c.query(`SELECT DISTINCT a.kullanici_ref k FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref LEFT JOIN personel_karti p ON p.kullanici_ref = h.kimlik
-      WHERE a.atama_durumu = 'Aktif' AND x.rol_adi = $1 AND h.hesap_durumu = 'Aktif' AND ${onizlemeDegil('a.kullanici_ref')} AND coalesce(p.personel_durumu, 'Görevde') NOT IN ('İzinli', 'Raporlu', 'Ayrılıyor', 'Ayrıldı')`, [TICARI])).rows.map((r) => r.k as string);
-  if (l.length !== 1) return null;
-  const k = l[0]!;
+  const l = (await c.query(`SELECT h.kimlik k, ${ACIK_DOSYA} acik FROM kullanici_hesabi h LEFT JOIN personel_karti p ON p.kullanici_ref = h.kimlik
+      WHERE h.hesap_durumu = 'Aktif' AND ${onizlemeDegil('h.kimlik')} AND NOT ${YOK}
+        AND EXISTS (SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = h.kimlik AND a.atama_durumu = 'Aktif' AND x.rol_adi = $1)
+      ORDER BY acik, h.ad_soyad, h.kimlik`, [TICARI])).rows as { k: string; acik: number }[];
+  if (!l.length) return null;
+  const k = l[0]!.k;
+  const gerekce = l.length === 1 ? 'Kendiliğinden (görevde tek uzman): görevde tek Muhasebe ve Finans Uzmanı bulunduğundan atama program tarafından yapıldı (F2b).'
+    : `Kendiliğinden (en az açık dosya): görevdeki ${l.length} Muhasebe ve Finans Uzmanı içinde en az açık dosyası olan (${l[0]!.acik} açık dosya) atandı; eşitlikte ad sırası (AÇ-3).`;
   await dosyaAlanYaz(c, dosya, { ticari_sorumlu_ref: k });
   await kartKapat(c, KART, dosya);
   await bildir(c, { olay: `ticari-atama:${dosya}:${k}`, kullanicilar: [k], baslik: `${d.dosya_no} · Muhasebe ve Finans Uzmanı Olarak Atandınız` });
-  await izYaz(c, { eylem: 'Muhasebe ve Finans Uzmanı Kendiliğinden Atandı', nesneTuru: 'Dosya', nesneKimligi: dosya, yeni: { kullanici: k }, gerekce: 'Görevde tek Muhasebe ve Finans Uzmanı bulunduğundan atama program tarafından yapıldı (F2b).', sonuc: 'Başarılı' });
+  await izYaz(c, { eylem: 'Muhasebe ve Finans Uzmanı Kendiliğinden Atandı', nesneTuru: 'Dosya', nesneKimligi: dosya, yeni: { kullanici: k, acikDosya: l[0]!.acik, aday: l.length }, gerekce, sonuc: 'Başarılı' });
   return k;
 }
 
@@ -45,7 +58,7 @@ export function ticariAtamaYollari(s: FastifyInstance, b: Baglam) {
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   const rolVar = async (k: string, r: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = $2 LIMIT 1`, [k, r])).rowCount);
   // YG-1610: adaylar açık dosya sayısı ve izin durumuyla listelenir.
-  const adaylar = async () => (await b.db.query(`SELECT DISTINCT h.kimlik, h.ad_soyad, (SELECT count(*)::int FROM dosya d WHERE d.ticari_sorumlu_ref = h.kimlik AND d.statu NOT IN ('Kapalı', 'Teknik Kapalı')) acik_dosya, p.personel_durumu FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref LEFT JOIN personel_karti p ON p.kullanici_ref = h.kimlik WHERE a.atama_durumu = 'Aktif' AND ${onizlemeDegil('a.kullanici_ref')} AND x.rol_adi = $1 ORDER BY h.ad_soyad`, [TICARI])).rows as { kimlik: string; ad_soyad: string; acik_dosya: number; personel_durumu: string | null }[];
+  const adaylar = async () => (await b.db.query(`SELECT DISTINCT h.kimlik, h.ad_soyad, ${ACIK_DOSYA} acik_dosya, p.personel_durumu FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref LEFT JOIN personel_karti p ON p.kullanici_ref = h.kimlik WHERE a.atama_durumu = 'Aktif' AND ${onizlemeDegil('a.kullanici_ref')} AND x.rol_adi = $1 ORDER BY h.ad_soyad`, [TICARI])).rows as { kimlik: string; ad_soyad: string; acik_dosya: number; personel_durumu: string | null }[];
 
   s.get('/ticari-atama', oturumlu, async (i, y) => {
     if (!(await rolVar(i.oturum!.kullanici, YONETICI))) return yok(y);

@@ -13,6 +13,8 @@ type Isleyici = (c: PoolClient, r: GonderimSatiri, kim: string) => Promise<{ met
 const ISLEYICI = new Map<string, Isleyici>();
 /** Gönderimin iş sonucu (teklifin Gönderildi olması gibi) yalnız ikinci teyitte çalışır. */
 export function gonderimIsleyici(tur: string, f: Isleyici) { ISLEYICI.set(tur, f); }
+/** AÇ-6 (CEO 26.12.2026): kart türü; eski adı "Sigortaya Gönderim Teyidi" (ileti sigortanın yanında eksperine de gidebildiğinden yeniden adlandırıldı, göç 0675). */
+export const DIS_GONDERIM_TEYIDI = 'Dış Gönderim Teyidi';
 
 /** E-posta bir dosyanın sigorta tarafına aitse kayıtlıdır; doğrudan gönderim engeli ve belge paylaşımı bunu kullanır. */
 export async function sigortaAdresi(db: Db, eposta: string): Promise<{ dosya: string } | null> {
@@ -41,7 +43,10 @@ export async function sigortayaHazirla(c: Db, g: { dosya?: string | null; tur: s
   const sahip = g.sorumlu ?? (g.dosya ? (await c.query(`SELECT dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1`, [g.dosya])).rows[0]?.dosya_sorumlusu_ref : null);
   // YG-1465: şablonun tanımlı doğan görevi sigorta kanalında da açılır.
   if (/^BLD-\d/.test(g.tur) && g.dosya) { const no = (await c.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [g.dosya])).rows[0]?.dosya_no; if (no) await (await import('./ihbar.js')).doganGorevAc(c, g.tur, no, `sigorta:${g.tur}:${g.nesne}`); }
-  if (sahip) await kartAc(c, { tur: 'Sigortaya Gönderim Teyidi', kategori: 'islem', baslik: `${g.konu} · Sigortaya Gönderim Teyidi`, oncelik: 'Yüksek', sahipKullanici: sahip, sonZaman: g.sonZaman ?? undefined, nesneTuru: 'Sigorta Gönderimi', nesneKimligi: r.kimlik });
+  // AÇ-6: kart başlığında alıcılar (Sigorta / Eksper / Yat Sahibi) yazar; konuda yazmıyorsa veri.alicilar listesinden eklenir (e-posta konusu değişmez).
+  const alicilar = (g.veri as { alicilar?: string[] } | undefined)?.alicilar;
+  const aliciEk = alicilar?.length && !g.konu.includes('Alıcı:') ? ` · Alıcı: ${alicilar.join(' ve ')}` : '';
+  if (sahip) await kartAc(c, { tur: DIS_GONDERIM_TEYIDI, kategori: 'islem', baslik: `${g.konu}${aliciEk} · ${DIS_GONDERIM_TEYIDI}`, oncelik: 'Yüksek', sahipKullanici: sahip, sonZaman: g.sonZaman ?? undefined, nesneTuru: 'Sigorta Gönderimi', nesneKimligi: r.kimlik });
   return r.kimlik;
 }
 
@@ -129,7 +134,7 @@ export function sigortaGonderimYollari(s: FastifyInstance, b: Baglam) {
       const metin = is?.metin ?? r.metin;
       if (r.alici && metin && !is?.ekli) await disGonder(c, { olay: `sigorta:${id}`, eposta: r.alici, konu: r.konu, metin, acil: r.acil, sigortaTeyitli: true });
       await c.query(`UPDATE sigorta_gonderim SET durum = 'Gönderildi', metin = $2, ikinci_teyit_zamani = now() WHERE kimlik = $1`, [id, metin]);
-      await kartlariKapat(c, { tur: 'Sigortaya Gönderim Teyidi', nesne: id, durumDisi: ['Tamamlandı'] });
+      await kartlariKapat(c, { tur: DIS_GONDERIM_TEYIDI, nesne: id, durumDisi: ['Tamamlandı'] });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sigorta Gönderimi İkinci Teyit', nesneTuru: r.tur, nesneKimligi: r.nesne_kimligi, yeni: { alici: r.alici }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
       return { durum: 'Gönderildi', ...(is?.sonuc ?? {}) };
@@ -143,7 +148,7 @@ export function sigortaGonderimYollari(s: FastifyInstance, b: Baglam) {
     if (!gerekce?.trim()) return y.code(400).send({ hata: 'Gerekçe zorunludur.' });
     const u = await b.db.query(`UPDATE sigorta_gonderim SET durum = 'İptal', iptal_gerekcesi = $2 WHERE kimlik = $1 AND durum IN ('Teyit Bekliyor', 'Birinci Teyit')`, [id, gerekce.trim()]);
     if (!u.rowCount) return y.code(409).send({ hata: 'Bu gönderim sonuçlanmıştır.' });
-    await kartlariKapat(b.db, { tur: 'Sigortaya Gönderim Teyidi', nesne: id, durumDisi: ['Tamamlandı'] });
+    await kartlariKapat(b.db, { tur: DIS_GONDERIM_TEYIDI, nesne: id, durumDisi: ['Tamamlandı'] });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sigorta Gönderimi İptal', nesneTuru: r.tur, nesneKimligi: r.nesne_kimligi, yeni: { gerekce }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { durum: 'İptal' };
   });

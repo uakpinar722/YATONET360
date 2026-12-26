@@ -384,19 +384,22 @@ export async function ikizPlanUyumu(ad: string, superParola: string) {
 
 /**
  * KSF-2 (CEO 24.12.2026): plan onayı bekleyen keşiflerin Keşif Planı Onayı kartı eşitlenir (saha.ts kesifPlanKartlariniEsitle): açık kart yoksa görev ayrılığı
- * kuralının makamına yeniden açılır, planı hazırlayanda duran kart doğru makama geçer. Her kurulumda çalışır; tekrar çalıştırılabilir, kayıt silmez.
+ * kuralının makamına yeniden açılır, planı hazırlayanda duran kart doğru makama geçer. AÇ-1: açık dosyalarda eksik ruhsat ve kimlik belgesi görevi de geriye dönük
+ * açılır (portal.ts ruhsatKimlikGorevleriniEsitle; bekleyen görev varsa açılmaz). Her kurulumda çalışır; tekrar çalıştırılabilir, kayıt silmez.
  */
 export async function kesifPlanEsitle(ad: string, superParola: string) {
   const havuz = new pg.Pool({ host: 'localhost', port: 5432, user: 'postgres', password: superParola, database: ad, max: 1 });
   const c = await havuz.connect();
   try {
-    const { kesifPlanKartlariniEsitle } = await import('../src/saha.js');
+    const { kesifPlanKartlariniEsitle } = await import('../src/saha.js'); const { ruhsatKimlikGorevleriniEsitle } = await import('../src/portal.js');
     await c.query('BEGIN');
     try {
       const r = await kesifPlanKartlariniEsitle(c);
+      const ruhsat = await ruhsatKimlikGorevleriniEsitle(c); // AÇ-1 (CEO 26.12.2026): açık dosyalarda eksik ruhsat ve kimlik görevi geriye dönük açılır
       await c.query('COMMIT');
       if (r.acilan || r.tasinan) console.log(`keşif planı onay kartları: ${r.acilan} yeniden açıldı, ${r.tasinan} doğru makama geçti`);
-      return r;
+      if (ruhsat) console.log(`ruhsat ve kimlik belgesi görevleri: ${ruhsat} açık dosyada açıldı`);
+      return { ...r, ruhsat };
     } catch (e) { await c.query('ROLLBACK'); throw e; }
   } finally { c.release(); await havuz.end(); }
 }

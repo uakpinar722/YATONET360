@@ -52837,7 +52837,7 @@
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Dosya ekranındaki Sigortaya Gönderim Teyidi bölümünden içeriği görüp birinci teyidi, ardından ayrı işlemle ikinci teyidi veririm; teklif ikinci teyitten sonra gönderilmiş sayılır.",
+      "metin": "Dosya ekranındaki Dış Gönderim Teyidi bölümünden içeriği görüp birinci teyidi, ardından ayrı işlemle ikinci teyidi veririm; teklif ikinci teyitten sonra gönderilmiş sayılır.",
       "dogru": true
      },
      {
@@ -57510,7 +57510,7 @@
       "metin": "Özeti sigorta şirketine de e-postayla gönderirim."
      },
      {
-      "metin": "İlerleme özeti sigortaya e-postayla gitmez; sigortaya giden iletileri Sigortaya Gönderim Teyidi düzeninden geçiririm.",
+      "metin": "İlerleme özeti sigortaya e-postayla gitmez; sigortaya giden iletileri Dış Gönderim Teyidi düzeninden geçiririm.",
       "dogru": true
      },
      {
@@ -62865,7 +62865,7 @@
  {
   "kod": "EGT-EK-061",
   "sira": 624,
-  "ad": "Sigortaya Gönderim Teyidi ve Onay Tutarı Kontrolü",
+  "ad": "Dış Gönderim Teyidi ve Onay Tutarı Kontrolü",
   "ozet": "Sigortaya gidecek teklifin ikili teyitle gönderilmesini, sigorta onay tutarı farkının Muhasebe ve Finans Uzmanınca doğrulanmasını ve fatura muhatabı bilgilerinin kontrolünü uygular.",
   "sure_dk": 15,
   "dosya": {
@@ -62876,7 +62876,7 @@
   "adimlar": [
    {
     "rol": "Dosya Sorumlusu",
-    "durum": "Sigortaya gidecek teklif Sigortaya Gönderim Teyidi bölümünde bekliyor; PDF önizlemesi açılabiliyor.",
+    "durum": "Sigortaya gidecek teklif Dış Gönderim Teyidi bölümünde bekliyor; PDF önizlemesi açılabiliyor.",
     "soru": "İlk olarak ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -62896,7 +62896,7 @@
      }
     ],
     "aciklama": "Sigortaya giden her ileti önce teyit düzenine yazılır, doğrudan gönderilmez. Birinci teyit yalnız içeriğin görüldüğünü kayda geçirir; gönderim yapmaz.",
-    "kaynak": "YATONET 360 · Sigortaya Gönderim Teyidi; K-241"
+    "kaynak": "YATONET 360 · Dış Gönderim Teyidi; K-241"
    },
    {
     "rol": "Dosya Sorumlusu",
@@ -62920,7 +62920,7 @@
      }
     ],
     "aciklama": "İkinci teyit aynı kişiden, ayrı istekle ve bekleme süresinden sonra gelir; başka kişi ikinci teyit veremez. İş sonucu (teklifin gönderilmesi gibi) yalnız ikinci teyitte çalışır.",
-    "kaynak": "YATONET 360 · Sigortaya Gönderim Teyidi; K-241"
+    "kaynak": "YATONET 360 · Dış Gönderim Teyidi; K-241"
    },
    {
     "rol": "Dosya Sorumlusu",
@@ -62944,7 +62944,7 @@
      }
     ],
     "aciklama": "Sonuçlanmamış gönderimden gerekçeyle vazgeçilir; gerekçe zorunludur ve gönderilmiş ileti iptal edilemez.",
-    "kaynak": "YATONET 360 · Sigortaya Gönderim Teyidi; K-241"
+    "kaynak": "YATONET 360 · Dış Gönderim Teyidi; K-241"
    },
    {
     "rol": "Muhasebe ve Finans Uzmanı",

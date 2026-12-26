@@ -18,7 +18,7 @@ describe('ikili teyit (K-241)', () => {
   it('hazırlık ve birinci teyit göndermez; ikinci teyit gönderir, tek sefer', async () => {
     const d = await dosya(); const id = await hazir(d.kimlik);
     expect(await giden(id)).toBe(0);
-    expect(await o.kart('Sigortaya Gönderim Teyidi', id)).toBeDefined();
+    expect(await o.kart('Dış Gönderim Teyidi', id)).toBeDefined();
     expect((await teyit(id, 2)).json().hata).toContain('birinci teyit');
     const a = await teyit(id, 1);
     expect(a.json()).toMatchObject({ durum: 'Birinci Teyit', alici: EP, metin: 'Metin' });
@@ -26,7 +26,7 @@ describe('ikili teyit (K-241)', () => {
     expect((await teyit(id, 2)).json().durum).toBe('Gönderildi');
     expect(await giden(id)).toBe(1);
     expect((await teyit(id, 2)).statusCode).toBe(409);
-    expect((await o.kart('Sigortaya Gönderim Teyidi', id)).durum).toBe('Tamamlandı');
+    expect((await o.kart('Dış Gönderim Teyidi', id)).durum).toBe('Tamamlandı');
   });
   it('yetkisiz kişi teyit edemez; atanmış gönderenden başkası veremez; aynı nesne ikinci kayıt açmaz', async () => {
     const d = await dosya(); const n = `T${Math.random()}`; const id = await hazir(d.kimlik, n, o.K.tu);

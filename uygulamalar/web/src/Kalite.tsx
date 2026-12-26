@@ -347,7 +347,7 @@ export function SigortaGonderimBolumu({ id }: { id: string }) {
   const teyit = (g: Gonderim, adim: number) => { setHata(''); void istek<{ baglanti?: string }>(`/sigorta-gonderim/${g.kimlik}/teyit`, { adim }).then((r) => { if (r.baglanti) setBaglanti(r.baglanti); return yukle(); }).catch((x) => setHata((x as Error).message)); };
   if (!l.length && !baglanti && !hata) return null;
   return (
-    <Blok baslik="Sigortaya Gönderim Teyidi">
+    <Blok baslik="Dış Gönderim Teyidi">{/* AÇ-6 (CEO 26.12.2026): eski adı Sigortaya Gönderim Teyidi */}
       {hata && <div className="hata" role="alert">{hata}</div>}
       {baglanti && <div className="not" role="status">Paylaşım Bağlantısı: {baglanti}</div>}
       {l.map((g) => (

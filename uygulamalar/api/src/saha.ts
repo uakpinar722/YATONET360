@@ -211,6 +211,7 @@ export async function kesifPlanKartlariniEsitle(db: Pool | PoolClient): Promise<
  */
 export async function kesifPlaniKur(c: PoolClient, b: Pick<Baglam, 'webAdresi' | 'depo'>, d: Record<string, any>, g: { amac: string; sorular?: string; izinli: string[]; kisit?: string; baslangic: string; bitis: string; bulusma?: string; guvenlik?: string; km?: number; sorumlu: string; olusturan: string; planOnayli: boolean }): Promise<{ kimlik: string }> {
   const id = d.kimlik as string;
+  if (await firmaSokumBeyani(c, id)) g = { ...g, izinli: [...new Set([...g.izinli, ...SOKUM_NUMUNE])] }; // AÇ-4: firmanın söküm/numune beyanı plana girer
   const k = (await c.query(`INSERT INTO kesif (dosya_ref, amac_kapsam, teknik_sorular, izinli_islemler, erisim_kisitlari, planlanan_baslangic, planlanan_bitis, bulusma_noktasi, sorumlu_ref, guvenlik_hazirligi, olusturan_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING kimlik`,
     [id, g.amac, g.sorular?.trim() || null, g.izinli, g.kisit?.trim() || null, g.baslangic, g.bitis, g.bulusma?.trim() || null, g.sorumlu, g.guvenlik?.trim() || null, g.olusturan])).rows[0];
   await sureBitir(c, { tur: 'Randevu İletişimi', dosya: id });
@@ -224,7 +225,7 @@ export async function kesifPlaniKur(c: PoolClient, b: Pick<Baglam, 'webAdresi' |
     const t = (await c.query(`SELECT t.kimlik, t.kisi_adi_soyadi, t.telefon, t.eposta, t.kullanici_ref, y.yat_adi FROM dosya_tarafi t JOIN yat y ON y.kimlik = $2 WHERE t.dosya_ref = $1 AND t.taraf_rolu = 'Yat Sahibi' AND t.aktif LIMIT 1`, [id, d.yat_ref])).rows[0];
     if (t?.telefon || t?.eposta) await onayTalebiAc(c, { dosya: id, ony: 'ONY-01', dil: d.yazisma_dili === 'İngilizce' ? 'en' : 'tr', alanlar: { Yat: t.yat_adi, Yacht: t.yat_adi, 'Dosya No': d.dosya_no, 'File No': d.dosya_no }, taraf: t.kimlik, kullanici: t.kullanici_ref, aliciAd: t.kisi_adi_soyadi, telefon: t.telefon, eposta: t.eposta, belgeAdi: 'Keşif ve Söküm İzni', hazirlayan: g.olusturan, sigortaHatirlat: true, webAdresi: b.webAdresi, nesneTuru: 'Keşif', nesneKimligi: k.kimlik });
   }
-  // YG-552: randevu bildirimi; sigortaya giden yazı iki teyitle gider (Dosya Sorumlusuna "Sigortaya Gönderim Teyidi" kartı). F2b (CEO 26.12.2026): firmanın girdiği
+  // YG-552: randevu bildirimi; sigortaya giden yazı iki teyitle gider (Dosya Sorumlusuna "Dış Gönderim Teyidi" kartı). F2b (CEO 26.12.2026): firmanın girdiği
   // tarihle kurulan planda randevu sigortaya ve/veya eksperine tek çift teyitli gönderimle gider (randevu bilgisi firmanın tarihinden dolu gelir).
   await (await import('./randevu.js')).randevuBildir(c, b, { dosya: id, tur: 'Keşif', zaman: new Date(g.baslangic), yer: g.bulusma?.trim() || d.konum, yapan: g.olusturan, ciftTeyit: g.planOnayli });
   // YG-055: keşif planı dosyanın Teknik Müdürünün onayına gider; Kritik dosyada beklenmez (onay sonradan da verilebilir).
@@ -232,6 +233,29 @@ export async function kesifPlaniKur(c: PoolClient, b: Pick<Baglam, 'webAdresi' |
   if (g.planOnayli || d.oncelik === 'Kritik') await c.query(`UPDATE kesif SET plan_onay_zamani = now() WHERE kimlik = $1`, [k.kimlik]);
   else await kesifPlanKartiAc(c, { kimlik: k.kimlik, dosya_ref: id, olusturan_ref: g.olusturan }, d as { dosya_no: string; oncelik: string }, g.amac, g.olusturan);
   return k;
+}
+
+/** AÇ-4 (CEO 26.12.2026): firmanın "Keşifte söküm veya numune alma gerekir" beyanıyla keşif planına giren izinli işlemler (LST_KESIF_IZINLI_ISLEM değerleri, YG-056). */
+export const SOKUM_NUMUNE = ['Söküm', 'Numune alma'];
+/** AÇ-4: dosyanın geçerli keşif iş emrinde firma söküm veya numune alma gerektiğini beyan etti mi. */
+async function firmaSokumBeyani(db: Pool | PoolClient, dosya: string): Promise<boolean> {
+  return Boolean((await db.query(`SELECT 1 FROM is_emri WHERE dosya_ref = $1 AND is_emri_turu = 'KN' AND kesif_sokum_numune AND statu NOT IN ('İptal', 'Yerine Geçti') LIMIT 1`, [dosya])).rowCount);
+}
+/**
+ * AÇ-4 (CEO 26.12.2026): firma keşif iş emrini kabul ederken "Keşifte söküm veya numune alma gerekir" kutusunu işaretlediyse (beyan iş emrine yazılmıştır) dosyanın
+ * planlı keşfinin izinli işlem listesine Söküm ve Numune alma eklenir (plan yeni kurulduysa kesifPlaniKur zaten ekler; önceden kurulmuş planda burada eklenir).
+ * Plan henüz yoksa (Teknik Uzman atanmamış) bekleyen "Keşfi Planla" görevine not düşer; plan kurulunca liste kendiliğinden eklenir. Teknik Müdüre bilgi bildirimi gider.
+ */
+export async function firmaSokumNumuneBildir(c: PoolClient, e: { kimlik: string; dosya_ref: string; is_emri_no: string }, aciklama: string | null, firmaKullanici: string): Promise<void> {
+  const d = (await c.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [e.dosya_ref])).rows[0];
+  const k = (await c.query(`SELECT kimlik FROM kesif WHERE dosya_ref = $1 AND durum = 'Planlandı' ORDER BY olusturma_zamani DESC LIMIT 1`, [e.dosya_ref])).rows[0];
+  if (k) await c.query(`UPDATE kesif SET izinli_islemler = (SELECT array_agg(DISTINCT x ORDER BY x) FROM unnest(coalesce(izinli_islemler, '{}'::text[]) || $2::text[]) x) WHERE kimlik = $1`, [k.kimlik, SOKUM_NUMUNE]);
+  const not = ` Firma keşifte söküm veya numune alma gerektiğini bildirdi${aciklama ? `: ${aciklama}` : ''}.`;
+  if (!k) await kartGuncelle(c, { tur: 'Keşfi Planla', nesne: e.dosya_ref, durum: ['Bekliyor'] }, { ozetEk: not.slice(0, 200) });
+  const tm = (await c.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Teknik Müdür' AND bitis_zamani IS NULL`, [e.dosya_ref])).rows.map((r) => r.kullanici_ref as string);
+  const kisiler = tm.length ? tm : await rolSahipleri(c, await rolId(c, 'Teknik Müdür'));
+  await bildir(c, { olay: `kesif-sokum:${e.kimlik}`, kullanicilar: kisiler, baslik: `${d.dosya_no} · Keşifte Söküm veya Numune Alma Gerekir`, ozet: `${e.is_emri_no}:${not}${k ? ' Keşif planının izinli işlemlerine Söküm ve Numune alma eklendi.' : ' Keşif planı kurulunca izinli işlemlere eklenir.'}`.slice(0, 300) });
+  await izYaz(c, { aktor: firmaKullanici, eylem: 'Keşifte Söküm veya Numune Alma Beyanı', nesneTuru: 'İş Emri', nesneKimligi: e.kimlik, yeni: { aciklama, kesif: k?.kimlik ?? null, izinli: SOKUM_NUMUNE }, sonuc: 'Başarılı', kanal: 'Firma Portalı' });
 }
 
 /** F2b: firmanın keşif iş emrini kabul ederken keşif tarihini girmesi gerekir mi (dosyada planlı veya tamamlanmış keşif yoksa evet). */
@@ -242,7 +266,7 @@ export async function firmaKesifTarihiGerekir(db: Pool | PoolClient, dosya: stri
 /**
  * F2b (CEO 26.12.2026): firma keşif iş emrini kabul ederken keşif tarihini ve saatini girer; Dosya Sorumlusunun "Keşfi Planla" adımı bununla birleşir, Teknik Müdürün
  * "Keşif Planını Onayla" adımı kalkar. Plan dosyanın Teknik Uzmanı sorumluluğunda kurulur; Teknik Uzman atanmamışsa plan kurulamaz, tarih Dosya Sorumlusuna
- * "Keşfi Planla" göreviyle iletilir (Teknik Uzman atanınca plan aynı tarihle girilir). Keşifte izinli söküm/numune işlemi firma girişinde verilmez (YG-056).
+ * "Keşfi Planla" göreviyle iletilir (Teknik Uzman atanınca plan aynı tarihle girilir). AÇ-4: firma "Keşifte söküm veya numune alma gerekir" dediyse plan izinli işlemlere Söküm ve Numune alma ile kurulur (YG-056).
  */
 export async function firmaKesifPlani(c: PoolClient, b: Pick<Baglam, 'webAdresi' | 'depo'>, e: { kimlik: string; dosya_ref: string; is_emri_no: string; kapsam: string; uygulama_yeri: string }, zaman: Date, firmaKullanici: string): Promise<{ kesif: string | null }> {
   const d = (await c.query(`SELECT * FROM dosya WHERE kimlik = $1`, [e.dosya_ref])).rows[0];

@@ -99,14 +99,14 @@ describe('F2b 1: keşif başlangıcı', () => {
     expect(rg.length).toBe(1);
     expect(rg[0]).toMatchObject({ alici: 'hasar.f2b@sg-sigorta.com.tr', durum: 'Teyit Bekliyor' }); expect(rg[0].veri.ekAlicilar).toEqual([EKSPER_EP]); expect(rg[0].konu).toContain('Alıcı: Sigorta ve Eksper');
     expect(rg[0].metin).toContain(zaman.toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' }));
-    const kt = await o.kart('Sigortaya Gönderim Teyidi', rg[0].kimlik); expect(kt).toMatchObject({ durum: 'Bekliyor', sahip_kullanici_ref: o.K.ds }); expect(kt.baslik).toContain('Alıcı: Sigorta ve Eksper');
+    const kt = await o.kart('Dış Gönderim Teyidi', rg[0].kimlik); expect(kt).toMatchObject({ durum: 'Bekliyor', sahip_kullanici_ref: o.K.ds }); expect(kt.baslik).toContain('Alıcı: Sigorta ve Eksper');
     const ekran = (await o.ist('GET', `/api/sigorta-gonderim?dosya=${S.dosya}`, ds)).json().find((x: { kimlik: string }) => x.kimlik === rg[0].kimlik);
     expect(ekran.alicilar).toEqual(['Sigorta', 'Eksper']); expect(ekran.alici).toContain(EKSPER_EP);
     expect((await o.sup.query(`SELECT count(*)::int n FROM gonderim WHERE hedef = $1 AND olay_anahtari LIKE 'randevu%'`, [EKSPER_EP])).rows[0].n).toBe(0); // teyitten önce kimseye gitmez
     expect((await o.ist('POST', `/api/sigorta-gonderim/${rg[0].kimlik}/teyit`, ds, { adim: 1 })).json().durum).toBe('Birinci Teyit');
     expect((await o.ist('POST', `/api/sigorta-gonderim/${rg[0].kimlik}/teyit`, ds, { adim: 2 })).json().durum).toBe('Gönderildi');
     expect((await o.sup.query(`SELECT hedef FROM gonderim WHERE olay_anahtari LIKE $1 ORDER BY hedef`, [`randevu-sigorta:${rg[0].nesne_kimligi}%`])).rows.map((x) => x.hedef)).toEqual([EKSPER_EP, 'hasar.f2b@sg-sigorta.com.tr']);
-    expect(kt && (await o.kart('Sigortaya Gönderim Teyidi', rg[0].kimlik)).durum).toBe('Tamamlandı');
+    expect(kt && (await o.kart('Dış Gönderim Teyidi', rg[0].kimlik)).durum).toBe('Tamamlandı');
     const b = (await o.ist('GET', `/api/firma-portal/is-emri/${S.kn}`, firmaC)).json();
     expect(b.kesifTarihiGerekir).toBe(false); expect(new Date(b.kesifZamani).getTime()).toBe(zaman.getTime());
   });

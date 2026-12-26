@@ -865,7 +865,14 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const e = await firmaIsEmri((i.params as { id: string }).id, o.kullanici);
     if (!e) return yok(y);
     // YG-311: kabul öncesi kapsam, hedef süre, kalem bazında teslim (kabul) ölçütü ve güvenlik gereği birlikte gösterilir.
-    const kalemler = (await b.db.query(`SELECT k.aciklama, k.miktar, k.birim, k.gerceklesen_miktar, s.kabul_olcutu, k.teknik_pay, k.olculemez FROM is_emri_kalemi k LEFT JOIN kapsam_satiri s ON s.kimlik = k.satir_ref WHERE k.is_emri_ref = $1 ORDER BY k.aciklama`, [e.kimlik])).rows;
+    // AÇ-2 (CEO 26.12.2026): firma kalem bazında kendi verdiği birim fiyatı (keşif paketindeki firma fiyat teklifi kalemi) ve tutarı (birim fiyat × miktar) görür. Fiyat yalnız
+    // bu firmanın kendi teklif kaleminden okunur (teklif kalemindeki bağ, yoksa aynı kapsam satırı); LGM satış fiyatı, katsayı ve pay sorguya hiç girmez. İş emri PDF'i fiyatsız kalır.
+    const kalemler = (await b.db.query(`SELECT k.aciklama, k.miktar, k.birim, k.gerceklesen_miktar, s.kabul_olcutu, k.teknik_pay, k.olculemez, fk.birim_fiyat_eur::float birim_fiyat, CASE WHEN fk.birim_fiyat_eur IS NULL THEN NULL ELSE round(fk.birim_fiyat_eur * k.miktar, 2)::float END tutar
+        FROM is_emri_kalemi k LEFT JOIN kapsam_satiri s ON s.kimlik = k.satir_ref
+        LEFT JOIN LATERAL (SELECT x.birim_fiyat_eur FROM firma_fiyat_kalemi x JOIN firma_fiyat_teklifi f ON f.kimlik = x.teklif_ref
+          WHERE f.kurulus_ref = $2 AND (x.kimlik = (SELECT t.firma_kalem_ref FROM fiyat_teklifi_kalemi t WHERE t.kimlik = k.teklif_kalem_ref) OR (k.satir_ref IS NOT NULL AND x.satir_ref = k.satir_ref))
+          ORDER BY (x.kimlik = (SELECT t.firma_kalem_ref FROM fiyat_teklifi_kalemi t WHERE t.kimlik = k.teklif_kalem_ref)) DESC NULLS LAST, f.olusturma_zamani DESC LIMIT 1) fk ON true
+        WHERE k.is_emri_ref = $1 ORDER BY k.aciklama`, [e.kimlik, e.kurulus_ref])).rows;
     const kesif = e.is_emri_turu === 'KN' ? (await b.db.query(`SELECT guvenlik_hazirligi, erisim_kisitlari FROM kesif WHERE dosya_ref = $1 ORDER BY planlanan_baslangic DESC LIMIT 1`, [e.dosya_ref])).rows[0] : undefined;
     const guvenlik = [e.calisma_izni_gerekli ? 'Tesis çalışma izni gereklidir (belge YATONET 360\'a yüklenir; en fazla 12 saat geçerli).' : null, e.tehlikeli_atik ? `Tehlikeli atık çıkar; atık kayıtla bertaraf edilir.${e.atik_sorumlusu ? ` Atık Sorumlusu: ${e.atik_sorumlusu}.` : ''}` : null, kesif?.guvenlik_hazirligi ? `Güvenlik hazırlığı: ${kesif.guvenlik_hazirligi}` : null, kesif?.erisim_kisitlari ? `Erişim kısıtı: ${kesif.erisim_kisitlari}` : null].filter(Boolean);
     // YG-132: firma işaretlemesi kendiliğinden gelir: iş emri kalemlerindeki bölge kodlarının hasar haritası çizimi (son sürüm) salt okunur verilir.
@@ -886,7 +893,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
 
   // YG-224, YG-325: Kabul / Koşullu Kabul / Çekince / Ret; kabul onay koduyla tek adımda. Sessizlik kabul sayılmaz.
   s.post('/firma-portal/is-emri/:id/yanit', oturumlu, async (i, y) => {
-    const o = i.oturum!; const e = await firmaIsEmri((i.params as { id: string }).id, o.kullanici); const g = (i.body ?? {}) as { yanit?: string; aciklama?: string; kod?: string; kesifZamani?: string };
+    const o = i.oturum!; const e = await firmaIsEmri((i.params as { id: string }).id, o.kullanici); const g = (i.body ?? {}) as { yanit?: string; aciklama?: string; kod?: string; kesifZamani?: string; sokumNumune?: boolean; sokumAciklama?: string };
     if (!e) return yok(y);
     if (e.statu !== 'Kabul Bekliyor') return y.code(409).send({ hata: 'Bu iş emri yanıt beklemiyor.' });
     if (!['Kabul', 'Koşullu Kabul', 'Çekince', 'Ret'].includes(g.yanit ?? '')) return y.code(400).send({ hata: 'Yanıtı seçmenizi rica ederiz.' });
@@ -900,6 +907,8 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
       if (!kesifZamani || Number.isNaN(kesifZamani.getTime())) return y.code(400).send({ hata: 'Keşif tarihini ve saatini giriniz.' });
       if (kesifZamani.getTime() < Date.now() - 3_600_000) return y.code(400).send({ hata: 'Keşif tarihi ve saati geçmiş bir zaman olamaz.' });
     }
+    const sokum = g.yanit === 'Kabul' && e.is_emri_turu === 'KN' && g.sokumNumune === true; // AÇ-4
+    const sokumAciklama = sokum ? (typeof g.sokumAciklama === 'string' ? g.sokumAciklama.trim().slice(0, 300) : '') || null : null;
     if (g.yanit === 'Kabul') {
       const h = (await b.db.query(`SELECT totp_gizli_sifreli, totp_son_adim FROM kullanici_hesabi WHERE kimlik = $1`, [o.kullanici])).rows[0];
       const adim = h.totp_gizli_sifreli && /^\d{6}$/.test(g.kod ?? '') ? totpDogrula(coz(h.totp_gizli_sifreli, b.anahtar), g.kod!, Number(h.totp_son_adim)) : null;
@@ -912,7 +921,11 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
       const ds = (await c.query(`SELECT dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1`, [e.dosya_ref])).rows[0].dosya_sorumlusu_ref;
       if (g.yanit === 'Kabul') await belgeUret(c, { tur: 'İş Emri', nesne: e.kimlik, dosya: e.dosya_ref }); // YG-224: kabul kaydı PDF'e basılır
       if (g.yanit === 'Kabul') await bld01Gonder(c, e.kimlik, b.webAdresi); // YG-1446
+      // AÇ-4 (CEO 26.12.2026): "Keşifte söküm veya numune alma gerekir" isteğe bağlıdır; işaretlenirse beyan iş emrine yazılır, plan izinli işlemleri Söküm ve Numune alma ile kurulur
+      // (önceden kurulmuş plana eklenir) ve Teknik Müdüre bilgi gider. İşaretlenmezse bugünkü gibi (izinli işlem yok).
+      if (sokum) await c.query(`UPDATE is_emri SET kesif_sokum_numune = true, kesif_sokum_aciklamasi = $2, guncelleme_zamani = now() WHERE kimlik = $1`, [e.kimlik, sokumAciklama]);
       if (kesifZamani) await sh.firmaKesifPlani(c, b, e, kesifZamani, o.kullanici); // F2b
+      if (sokum) await sh.firmaSokumNumuneBildir(c, e, sokumAciklama, o.kullanici);
       if (g.yanit !== 'Kabul' && ds) await kartAc(c, { tur: g.yanit === 'Ret' ? 'Firma Değiştir' : 'Firma Çekincesi', kategori: 'gorev', baslik: `${e.is_emri_no} · Firma ${g.yanit}`, ozet: g.aciklama!.trim().slice(0, 200), oncelik: e.oncelik === 'Kritik' ? 'Kritik' : 'Normal', sahipKullanici: ds, nesneTuru: 'İş Emri', nesneKimligi: e.kimlik });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: `İş Emri Yanıtı: ${g.yanit}`, nesneTuru: 'İş Emri', nesneKimligi: e.kimlik, sonuc: 'Başarılı', adres: i.ip, iliski: i.id, kanal: 'Firma Portalı' });
       return { statu };
