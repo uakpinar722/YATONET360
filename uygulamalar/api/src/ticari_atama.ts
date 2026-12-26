@@ -29,23 +29,27 @@ const ACIK_DOSYA = `(SELECT count(*)::int FROM dosya d WHERE d.ticari_sorumlu_re
 const YOK = `(coalesce(p.personel_durumu, 'Görevde') IN ('İzinli', 'Raporlu', 'Görevlendirmede', 'Ayrılıyor', 'Ayrıldı')
   OR EXISTS (SELECT 1 FROM izin_talebi t WHERE t.personel_ref = h.kimlik AND t.durum = 'Onaylandı' AND t.baslangic <= current_date AND t.bitis >= current_date)
   OR EXISTS (SELECT 1 FROM vekalet v WHERE v.asil_ref = h.kimlik AND v.durum = 'Aktif' AND v.baslangic_tarihi <= current_date AND v.bitis_tarihi >= current_date))`;
+/** AÇ3-K2 (CEO 26.12.2026): kişi rolün asıl sahibi mi (Olağan veya Asıl atama); İkiz Görev, Geçici Vekil ve vekâlet eşitlikte sonra gelir. $1: rol adı. */
+const ASIL = `EXISTS (SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = h.kimlik AND x.rol_adi = $1 AND a.atama_durumu = 'Aktif'
+  AND a.atama_turu IN ('Olağan', 'Asıl') AND a.baslangic_tarihi <= current_date AND (a.bitis_tarihi IS NULL OR a.bitis_tarihi >= current_date))`;
 
 /**
  * F2b, AÇ-3 (CEO 26.12.2026): keşif iş emri onaylanınca (mali limit 0 ise onaysız oluşunca) dosyaya Muhasebe ve Finans Uzmanı atanmamışsa program atar.
- * Görevde tek uzman varsa o atanır; birden çok uzman varsa en az açık dosyası olan atanır, eşitlikte ad soyad sırası (sonra hesap kimliği) belirler.
+ * Görevde tek uzman varsa o atanır; birden çok uzman varsa en az açık dosyası olan atanır; eşitlikte önce rolün asıl sahibi (Olağan veya Asıl atama; AÇ3-K2),
+ * sonra ad soyad sırası (sonra hesap kimliği) belirler.
  * Bugün yok olan (YOK) kişiye atama yapılmaz; önizleme hesabı sayılmaz. Uygun uzman yoksa "Muhasebe ve Finans Uzmanı Ataması" kartı Ticari İşler Direktöründe açık kalır.
  */
 export async function ticariSorumluKendiliginden(c: PoolClient, dosya: string): Promise<string | null> {
   const d = (await c.query(`SELECT dosya_no, ticari_sorumlu_ref FROM dosya WHERE kimlik = $1`, [dosya])).rows[0];
   if (!d || d.ticari_sorumlu_ref) return d?.ticari_sorumlu_ref ?? null;
-  const l = (await c.query(`SELECT h.kimlik k, ${ACIK_DOSYA} acik FROM kullanici_hesabi h LEFT JOIN personel_karti p ON p.kullanici_ref = h.kimlik
+  const l = (await c.query(`SELECT h.kimlik k, ${ACIK_DOSYA} acik, ${ASIL} asil FROM kullanici_hesabi h LEFT JOIN personel_karti p ON p.kullanici_ref = h.kimlik
       WHERE h.hesap_durumu = 'Aktif' AND ${onizlemeDegil('h.kimlik')} AND NOT ${YOK}
         AND EXISTS (SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = h.kimlik AND a.atama_durumu = 'Aktif' AND x.rol_adi = $1)
-      ORDER BY acik, h.ad_soyad, h.kimlik`, [TICARI])).rows as { k: string; acik: number }[];
+      ORDER BY acik, asil DESC, h.ad_soyad, h.kimlik`, [TICARI])).rows as { k: string; acik: number; asil: boolean }[];
   if (!l.length) return null;
   const k = l[0]!.k;
   const gerekce = l.length === 1 ? 'Kendiliğinden (görevde tek uzman): görevde tek Muhasebe ve Finans Uzmanı bulunduğundan atama program tarafından yapıldı (F2b).'
-    : `Kendiliğinden (en az açık dosya): görevdeki ${l.length} Muhasebe ve Finans Uzmanı içinde en az açık dosyası olan (${l[0]!.acik} açık dosya) atandı; eşitlikte ad sırası (AÇ-3).`;
+    : `Kendiliğinden (en az açık dosya): görevdeki ${l.length} Muhasebe ve Finans Uzmanı içinde en az açık dosyası olan (${l[0]!.acik} açık dosya) atandı; eşitlikte önce asıl görev sahibi, sonra ad sırası (AÇ-3, AÇ3-K2).`;
   await dosyaAlanYaz(c, dosya, { ticari_sorumlu_ref: k });
   await kartKapat(c, KART, dosya);
   await bildir(c, { olay: `ticari-atama:${dosya}:${k}`, kullanicilar: [k], baslik: `${d.dosya_no} · Muhasebe ve Finans Uzmanı Olarak Atandınız` });

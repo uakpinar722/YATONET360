@@ -90,6 +90,22 @@ describe('AÇ-3: Muhasebe ve Finans Uzmanı kendiliğinden ataması', () => {
     // Sonraki testler için izinler geri çekilir (kayıt silinmez, İptal edilir).
     await o.sup.query(`UPDATE izin_talebi SET durum = 'İptal' WHERE personel_ref = ANY($1)`, [[o.K.ts, o.K.ts2]]);
   });
+
+  it('AÇ3-K2: açık dosya eşitliğinde ad sırasından önce rolün asıl sahibi atanır; İkiz Görev sonra gelir', async () => {
+    const uzmanlar = [o.K.ts, o.K.ts2];
+    const once = (await o.sup.query(`SELECT kimlik FROM kullanici_hesabi WHERE kimlik = ANY($1) ORDER BY ad_soyad, kimlik LIMIT 1`, [uzmanlar])).rows[0].kimlik as string;
+    const sonra = uzmanlar.find((x) => x !== once)!;
+    // Eşitlik kurulur (ikisi de 0 açık dosya); ad sırasında önce gelen İkiz Görev ile atanmış olur.
+    await o.sup.query(`UPDATE dosya SET ticari_sorumlu_ref = NULL WHERE ticari_sorumlu_ref = ANY($1)`, [uzmanlar]);
+    const ikiz = `UPDATE rol_atamasi SET atama_turu = $2 WHERE kullanici_ref = $1 AND rol_ref = (SELECT kimlik FROM rol WHERE rol_adi = 'Muhasebe ve Finans Uzmanı')`;
+    await o.sup.query(ikiz, [once, 'İkiz Görev']);
+    try {
+      const d = await o.dosyaAc(); await o.ekipKur(d.kimlik);
+      expect(await ata(d.kimlik)).toBe(sonra);
+      const iz = (await o.sup.query(`SELECT gerekce FROM denetim_izi WHERE eylem = 'Muhasebe ve Finans Uzmanı Kendiliğinden Atandı' AND nesne_kimligi = $1`, [d.kimlik])).rows;
+      expect(iz[0].gerekce).toContain('önce asıl görev sahibi');
+    } finally { await o.sup.query(ikiz, [once, 'Olağan']); }
+  });
 });
 
 describe('AÇ-1: ruhsat ve kimlik Onay aşamasını engellemez; görev geriye dönük açılır', () => {
