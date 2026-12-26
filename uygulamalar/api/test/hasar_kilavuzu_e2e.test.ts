@@ -228,36 +228,40 @@ describe('Sigortalı hasar dosyası kılavuzu (DNT-21): ihbardan arşive, R01 de
 
   it('B. Keşif (adım 13–30)', async () => {
     const g = await gir('gmy'); const t = await gir('tod'); const f = await firmaGir();
-    // 13. Keşif iş emri: Operasyon Müdürü (GMY), mali limit 0 → onaya gitmez, taslak; Dosya Sorumlusuna "Firmaya Gönder", TİD'e Muhasebe ve Finans Uzmanı Ataması.
+    // 13. Keşif iş emri: Operasyon Müdürü (GMY), mali limit 0 → onaya gitmez. F2b (CEO 26.12.2026): iş emri firmaya kendiliğinden gider (Firmaya Gönder görevi yoktur).
     const kn = ok(await o.ist('POST', `/api/dosya/${S.dosya}/is-emri`, g, { tur: 'KN', firma: S.firma, secimGerekcesi: 'Bölgede yetkin ve uygun', yer: 'Göcek Marina', kapsam: 'İskele borda çarpma hasarının keşfi', bedel: 0 }), '#13');
     S.kesifIE = kn.kimlik;
     beklenen(13, !(await kartAl('İş Emri', S.kesifIE)), 'mali limiti 0 olan keşif iş emri onaya gitti');
-    await kartDusmeli(13, 'Firmaya Gönder', S.kesifIE, ['gmy'], 'Firmaya Gönder');
-    // 14. Mali limit 0 olduğundan keşif iş emri onayı yoktur (atlanır).
-    // 15. TİD Muhasebe ve Finans Uzmanı olarak HUD'u atar.
-    await kartDusmeli(15, 'Muhasebe ve Finans Uzmanı Ataması', S.dosya, ['tid'], 'Muhasebe ve Finans Uzmanı Ataması');
-    const ti = await gir('tid');
-    beklenen(15, ((await o.ist('GET', '/api/ticari-atama', ti)).json().bekleyenler ?? []).some((x: { kimlik: string }) => x.kimlik === S.dosya), 'dosya Atama Bekleyenler listesinde değil');
-    ok(await o.ist('POST', `/api/dosya/${S.dosya}/ticari-sorumlu`, ti, { kullanici: K.hud }), '#15');
-    // 16. Dosya Sorumlusu (GMY) keşif iş emrini firmaya gönderir → Kabul Bekliyor.
-    ok(await o.ist('POST', `/api/is-emri/${S.kesifIE}/firmaya-gonder`, g, {}), '#16');
+    beklenen(13, !(await kartAl('Firmaya Gönder', S.kesifIE)), 'F2b: Firmaya Gönder görevi açıldı (iş emri firmaya kendiliğinden gitmeli)');
     const ieDurum = async (id: string) => (await o.sup.query(`SELECT statu FROM is_emri WHERE kimlik = $1`, [id])).rows[0].statu as string;
-    beklenen(16, (await ieDurum(S.kesifIE!)) === 'Kabul Bekliyor', `keşif iş emri ${await ieDurum(S.kesifIE!)} (kılavuz: Kabul Bekliyor)`);
-    // 17. Firma doğrulayıcı koduyla kabul eder → Başlangıç Kontrolünde.
-    ok(await o.ist('POST', `/api/firma-portal/is-emri/${S.kesifIE}/yanit`, f, { yanit: 'Kabul', kod: await firmaKodu() }), '#17');
+    beklenen(13, (await ieDurum(S.kesifIE!)) === 'Kabul Bekliyor', `keşif iş emri ${await ieDurum(S.kesifIE!)} (F2b: Kabul Bekliyor)`);
+    // 14. Mali limit 0 olduğundan keşif iş emri onayı yoktur (atlanır).
+    // 15. Muhasebe ve Finans Uzmanı: görevde tek uzman varsa program atar (F2b); birden çok uzmanda TİD Atama Bekleyenler listesinden HUD'u atar.
+    const ts15 = (await o.sup.query(`SELECT ticari_sorumlu_ref FROM dosya WHERE kimlik = $1`, [S.dosya])).rows[0].ticari_sorumlu_ref as string | null;
+    if (ts15) beklenen(15, ts15 === K.hud, 'Muhasebe ve Finans Uzmanı kendiliğinden atandı ama kılavuzun kişisi (HUD) değil');
+    else {
+      await kartDusmeli(15, 'Muhasebe ve Finans Uzmanı Ataması', S.dosya, ['tid'], 'Muhasebe ve Finans Uzmanı Ataması');
+      const ti = await gir('tid');
+      beklenen(15, ((await o.ist('GET', '/api/ticari-atama', ti)).json().bekleyenler ?? []).some((x: { kimlik: string }) => x.kimlik === S.dosya), 'dosya Atama Bekleyenler listesinde değil');
+      ok(await o.ist('POST', `/api/dosya/${S.dosya}/ticari-sorumlu`, ti, { kullanici: K.hud }), '#15');
+    }
+    // 16. F2b: Dosya Sorumlusunun "Keşif iş emrini firmaya gönder" adımı akıştan çıktı (13. adımda gönderildi).
+    // 17. Firma doğrulayıcı koduyla kabul eder ve keşif tarihini aynı ekranda girer → Başlangıç Kontrolünde.
+    const yarin = new Date(Date.now() + 86_400_000); yarin.setUTCSeconds(0, 0);
+    ok(await o.ist('POST', `/api/firma-portal/is-emri/${S.kesifIE}/yanit`, f, { yanit: 'Kabul', kod: await firmaKodu(), kesifZamani: yarin.toISOString() }), '#17');
     beklenen(17, (await ieDurum(S.kesifIE!)) === 'Başlangıç Kontrolünde', `keşif iş emri ${await ieDurum(S.kesifIE!)} (kılavuz: Başlangıç Kontrolünde)`);
-    // 18. GMY keşfi planlar; Teknik Müdüre (TOD) Keşif Planı Onayı kartı.
-    const izinli = (await o.sup.query(`SELECT deger FROM deger_listesi WHERE liste_kodu = 'LST_KESIF_IZINLI_ISLEM' ORDER BY deger LIMIT 2`)).rows.map((r) => r.deger as string);
-    const yarin = new Date(Date.now() + 86_400_000);
-    const ks = ok(await o.ist('POST', `/api/dosya/${S.dosya}/kesif`, g, { amac: 'İskele borda çarpma hasarının tespiti, jelkot ve laminasyon kontrolü', izinli, baslangic: yarin.toISOString(), bitis: new Date(+yarin + 3 * 3_600_000).toISOString() }), '#18');
+    // 18. F2b: "Keşfi planla" firma kabulüne birleşti; plan firmanın girdiği tarihle kurulur, Teknik Müdür onayı adımı yoktur.
+    const ks = (await o.sup.query(`SELECT kimlik, plan_onay_zamani, planlanan_baslangic FROM kesif WHERE dosya_ref = $1 ORDER BY olusturma_zamani DESC LIMIT 1`, [S.dosya])).rows[0];
+    if (!beklenen(18, Boolean(ks), 'F2b: firmanın girdiği keşif tarihiyle keşif planı kurulmadı')) throw new Error('keşif planı');
     S.kesif = ks.kimlik;
-    await kartDusmeli(18, 'Keşif Planı Onayı', S.kesif, ['tod'], 'Keşif Planı Onayı');
-    // 19. Randevu sigortaya iki teyitle bildirilir (iki teyidi aynı kişi, GMY).
+    beklenen(18, new Date(ks.planlanan_baslangic).getTime() === yarin.getTime(), 'keşif planının tarihi firmanın girdiği tarih değil');
+    beklenen(18, !(await kartAl('Keşif Planı Onayı', S.kesif)), 'F2b: Keşif Planı Onayı kartı açıldı');
+    // 19. Randevu sigortaya iki teyitle bildirilir (iki teyidi aynı kişi, GMY); F2b bu adıma dokunmaz, randevu firmanın girdiği tarihten gelir.
     const sg19 = await kartDusmeli(19, 'Sigortaya Gönderim Teyidi', undefined, ['gmy'], 'Keşif · Sigortaya Gönderim Teyidi', S.dosyaNo);
     if (sg19) await sigortaTeyit(19, sg19, 'gmy', 'randevu');
-    // 20. TOD (Teknik Müdür) planı onaylar.
-    ok(await o.ist('POST', `/api/kesif/${S.kesif}/plan-onay`, t, {}), '#20');
-    // 21. TOD (Teknik Uzman) hasar haritası, bulgu, fotoğraf ve ölçüm kaydeder (fotoğraflar uygulama içi kamera kısayoluyla).
+    // 20. F2b: Teknik Müdürün "Keşif planını onayla" adımı kalktı; plan onaylı kurulur.
+    beklenen(20, Boolean(ks.plan_onay_zamani), 'F2b: keşif planı onaylı kurulmadı');
+    // 21. TOD (Teknik Uzman) isteğe bağlı olarak hasar haritası, bulgu, fotoğraf ve ölçüm kaydeder (fotoğraflar uygulama içi kamera kısayoluyla).
     ok(await o.ist('POST', `/api/dosya/${S.dosya}/bolge`, t, { kod: 'P1', gorunus: ['İskele'], isaret: [{ x: 10, y: 20 }, { x: 30, y: 25 }], hat: 'Su hattı', boyuna: '6,5' }), '#21 bölge');
     const lst = async (k: string, haric: string[] = []) => (await o.sup.query(`SELECT deger FROM deger_listesi WHERE liste_kodu = $1 AND NOT deger = ANY($2) ORDER BY sira NULLS LAST, deger LIMIT 1`, [k, haric])).rows[0]?.deger as string;
     ok(await o.ist('POST', `/api/dosya/${S.dosya}/bulgu`, t, { konum: 'İskele borda, su hattı üstü, kıçtan 6,5 m', bolge: 'P1', onem: await lst('LST_HASAR_ONEMI', ['Kritik']), aciklama: 'Jelkotta 40 cm çatlak, laminasyonda ezilme', bilgiTuru: await lst('LST_BILGI_TURU', ['Çelişkili Bilgi']), etiket: await lst('LST_BULGU_ETIKETI'), yonlendirme: await lst('LST_BULGU_YONLENDIRME'), sorumlu: K.tod, hedefTarih: new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10) }), '#21 bulgu');
@@ -345,11 +349,10 @@ describe('Sigortalı hasar dosyası kılavuzu (DNT-21): ihbardan arşive, R01 de
     if (sg35) await sigortaTeyit(35, sg35, 'gmy', 'teklif');
     beklenen(35, (await teklifDurumu()).statu === 'Gönderildi', `teklif ${(await teklifDurumu()).statu} (kılavuz: Gönderildi)`);
     beklenen(35, !(await kartAl('Müşteriye Gönder', S.teklif)), 'Müşteriye Gönder kartı kapanmadı');
-    // 36. GMY (Dosya Sorumlusu) Belgeler bölümünden yatın Ruhsat / Tonilato belgesini yükler (YG-1439, V-1147: Onay aşaması kapısı bu belgeyi ister).
+    // 36. F2b: gönderim tamamlanınca dosya kendiliğinden Onay aşamasına geçer; ruhsat ve kimlik eksikliği geçişi engellemez (Dosya Sorumlusunun Bugün görevi).
+    beklenen(36, (await dosyaDurumu()).asama === 'Onay', `F2b: teklif gönderilince dosya ${(await dosyaDurumu()).asama} aşamasında kaldı (beklenen: Onay; kapı: ${((await kartAl('Aşama Kapısı Eksiği', S.dosya)) as unknown as { ozet?: string } | undefined)?.ozet ?? '—'})`);
+    // 37. GMY (Dosya Sorumlusu) "Ruhsat ve Kimlik Belgelerini Yükle" görevinden yatın Ruhsat / Tonilato belgesini yükler (YG-1439); elle aşama geçişi yoktur.
     await o.belge(S.dosya!, 'gmy', 'Ruhsat', 'pdf');
-    // 37. GMY Onay aşamasına geçer.
-    const r36 = await o.ist('POST', `/api/dosya/${S.dosya}/asama`, g, { asama: 'Onay', gerekce: 'Teklif sigortaya gönderildi' });
-    beklenen(37, r36.statusCode === 200, `Onay aşamasına geçilemedi (${r36.statusCode} ${r36.body.slice(0, 200)})`);
     // 38. Sigorta kullanıcısı portalda tüm kalemleri onaylar → dosya kendiliğinden Uygulama.
     const sc = await o.gir('sigorta');
     beklenen(38, ((await o.ist('GET', '/api/sigorta/ana', sc)).json().dosyalar ?? []).some((x: { kimlik: string }) => x.kimlik === S.dosya), 'sigorta kullanıcısı dosyayı göremiyor');

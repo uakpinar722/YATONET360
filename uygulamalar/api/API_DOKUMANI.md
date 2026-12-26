@@ -1,6 +1,6 @@
 # YATONET 360 API Dokümanı
 
-Kaynak koddan üretilmiştir (`npm run api-dokumani`); 249 modül, 1659 uç nokta. Elle düzeltilmez; kod değişince yeniden üretilir.
+Kaynak koddan üretilmiştir (`npm run api-dokumani`); 250 modül, 1660 uç nokta. Elle düzeltilmez; kod değişince yeniden üretilir.
 
 ## Genel Kurallar
 
@@ -659,6 +659,12 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 249 modül, 1659 uç nokt
 |---|---|---|---|
 | GET | `/api/firma-portal/kullanicilar` | Oturum | — |
 | POST | `/api/firma-portal/kullanici/:id/islev` | Oturum | — |
+
+### firma_onarim
+
+| Yöntem | Yol | Erişim | Açıklama |
+|---|---|---|---|
+| GET | `/api/dosya/:id/onarim-taslagi` | Oturum | Taslak ekranı: firma, kalemler (miktar, birim, kabul ölçütü), firma bedeli, kapsam, beklenen teknik sonuç; ruhsat/kimlik eksikse uyarı (engel değil). |
 
 ### firma_police
 

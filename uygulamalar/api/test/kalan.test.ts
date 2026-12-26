@@ -1573,11 +1573,11 @@ describe('istenecek belge listesi (YG-1439)', () => {
     expect(l.find((x) => x.belge.startsWith('Ruhsat'))?.durum).toBe('Eksik');
     expect(l.some((x) => /Poliçe|Transit/.test(x.belge))).toBe(false);
     await o.sup.query(`UPDATE belge SET ad = 'Ruhsat' WHERE kimlik = $1`, [await o.belge(d.kimlik, 'opm')]);
-    const l2 = (await o.ist('GET', `/api/dosya/${d.kimlik}/belge-listesi`, c)).json() as { belge: string; durum: string }[];
+    const l2 = (await o.ist('GET', `/api/dosya/${d.kimlik}/belge-listesi`, c)).json() as { belge: string; durum: string; grup: string }[];
     expect(l2.find((x) => x.belge.startsWith('Ruhsat'))?.durum).toBe('Alındı');
     // K-170: zorunlu belgesi eksik dosya teklif onayı aşamasına geçmez; engel eksik belgeleri isteme düğmesine yönlendirir.
     await o.sup.query(`UPDATE dosya SET dosya_sorumlusu_ref = $2, statu = 'Aktif', asama = 'Teklif' WHERE kimlik = $1`, [d.kimlik, o.K.ds]);
-    const eksik = l2.filter((x) => x.durum === 'Eksik' && x.belge !== 'Lehtar Muvafakati').map((x) => x.belge); expect(eksik.length).toBeGreaterThan(0);
+    const eksik = l2.filter((x) => x.durum === 'Eksik' && x.belge !== 'Lehtar Muvafakati' && x.grup !== 'Genel').map((x) => x.belge); expect(eksik.length).toBeGreaterThan(0); // F2b: ruhsat ve kimlik (Genel grup) Onay aşamasını engellemez
     const r = await o.ist('POST', `/api/dosya/${d.kimlik}/asama`, c, { asama: 'Onay', gerekce: 'Teklif hazır' }); expect(r.statusCode, r.body).toBe(409);
     expect(r.json()).toMatchObject({ hata: `Teklif onayına geçmek için eksik belge: ${eksik.join(', ')}.`, islem: 'Eksik Belgeleri İste', hedef: 'bt-s' });
   });

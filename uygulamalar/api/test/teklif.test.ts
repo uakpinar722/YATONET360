@@ -47,7 +47,7 @@ const kesifIsEmri = async (id: string, gonder = true) => {
   const r = await o.ist('POST', `/api/dosya/${id}/is-emri`, await o.gir('oy'), { tur: 'KN', firma, yer: 'Marmaris', kapsam: 'Keşif', bedel: 0 });
   expect(r.statusCode, r.body).toBe(200);
   expect((await o.sup.query(`SELECT yeni_limit_eur FROM is_emri_limit_gecmisi WHERE is_emri_ref = $1`, [r.json().kimlik])).rows).toEqual([{ yeni_limit_eur: '0.00' }]);
-  if (gonder) { const g = await o.ist('POST', `/api/is-emri/${r.json().kimlik}/firmaya-gonder`, await o.gir('ds'), {}); expect(g.statusCode, g.body).toBe(200); }
+  if (gonder) expect((await o.sup.query(`SELECT statu FROM is_emri WHERE kimlik = $1`, [r.json().kimlik])).rows[0].statu).toBe('Kabul Bekliyor'); // F2b: firmaya kendiliğinden gider
   return r.json();
 };
 const firmaFiyat = async (id: string, birim: number) => {
@@ -980,25 +980,22 @@ describe('Muhasebe ve Finans Uzmanı ataması (YG-1600)', () => {
   });
 });
 
-describe('keşif talebi ve Firmaya Gönder (YG-1597, YG-042, KSF-1)', () => {
-  it('hazır talep görevi açılır; KN firmaya gitmez; yalnız Dosya Sorumlusu gönderir; keşif süresi gönderimle başlar', async () => {
+describe('keşif talebi ve kendiliğinden gönderim (YG-1597, YG-042, KSF-1, F2b)', () => {
+  it('hazır talep görevi açılır; mali limiti 0 olan KN onaysız oluşur ve firmaya kendiliğinden gider; Firmaya Gönder görevi açılmaz; keşif süresi gönderimle başlar', async () => {
     const d = await o.dosyaAc({}, {}); await o.ekipKur(d.kimlik); await o.ist('POST', `/api/dosya/${d.kimlik}/yat-bilgisi`, await o.gir('ds'), { tahrik: 'Dizel' }); await o.sup.query(`UPDATE yat SET gecici_kayit = false WHERE kimlik = (SELECT yat_ref FROM dosya WHERE kimlik = $1)`, [d.kimlik]);
     expect((await o.kart('Keşif Talebi Hazır', d.kimlik)).durum).toBe('Bekliyor');
     const on = (await o.ist('GET', `/api/dosya/${d.kimlik}/kesif-talebi`, await o.gir('oy'))).json(); expect(on).toHaveProperty('kapsam');
+    await o.sup.query(`INSERT INTO dosya_sure (dosya_ref, tur, baslangic, bitis) VALUES ($1,'Keşif',now() - interval '30 days',now() - interval '27 days') ON CONFLICT DO NOTHING`, [d.kimlik]);
     const r = await kesifIsEmri(d.kimlik, false);
     expect((await o.kart('Keşif Talebi Hazır', d.kimlik)).durum).toBe('Tamamlandı');
-    expect((await o.sup.query(`SELECT statu, yayim_zamani FROM is_emri WHERE kimlik = $1`, [r.kimlik])).rows[0]).toEqual({ statu: 'Taslak', yayim_zamani: null });
-    expect((await o.kart('Firmaya Gönder', r.kimlik)).durum).toBe('Bekliyor');
-    await o.sup.query(`INSERT INTO dosya_sure (dosya_ref, tur, baslangic, bitis) VALUES ($1,'Keşif',now() - interval '30 days',now() - interval '27 days') ON CONFLICT DO NOTHING`, [d.kimlik]);
-    const u = `/api/is-emri/${r.kimlik}/firmaya-gonder`;
-    expect((await o.ist('POST', u, await o.gir('oy'), {})).statusCode).toBe(403);
-    const g = await o.ist('POST', u, await o.gir('ds'), {}); expect(g.statusCode, g.body).toBe(200);
-    expect((await o.sup.query(`SELECT statu FROM is_emri WHERE kimlik = $1`, [r.kimlik])).rows[0].statu).toBe('Kabul Bekliyor');
+    const e = (await o.sup.query(`SELECT statu, yayim_zamani FROM is_emri WHERE kimlik = $1`, [r.kimlik])).rows[0];
+    expect(e.statu).toBe('Kabul Bekliyor'); expect(e.yayim_zamani).not.toBeNull();
+    expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Firmaya Gönder' AND nesne_kimligi = $1`, [r.kimlik])).rows[0].n).toBe(0);
     expect((await o.sup.query(`SELECT ozet FROM bildirim WHERE olay_anahtari = $1 LIMIT 1`, [`is-emri:${r.kimlik}`])).rows[0].ozet).toMatch(/^LİMİT GLOBAL MARINE: .+ iş emri tarafınıza iletilmiştir\. .+ Kabul son zamanı: .+ Teknik Rapor ve Fiyat Teklifi süresi: kabulden itibaren \d+ saat\.$/); // YG-1518
-    expect((await o.kart('Firmaya Gönder', r.kimlik)).durum).toBe('Tamamlandı');
     const s = (await o.sup.query(`SELECT baslangic, bitis FROM dosya_sure WHERE dosya_ref = $1 AND tur = 'Keşif'`, [d.kimlik])).rows[0];
     expect(Date.now() - new Date(s.baslangic).getTime()).toBeLessThan(60_000); expect(new Date(s.bitis).getTime()).toBeGreaterThan(Date.now());
-    expect((await o.ist('POST', u, await o.gir('ds'), {})).statusCode).toBe(409);
+    // Elle gönderim ucu yerinde kalır; gönderilmiş iş emrinde reddeder.
+    expect((await o.ist('POST', `/api/is-emri/${r.kimlik}/firmaya-gonder`, await o.gir('ds'), {})).statusCode).toBe(409);
   });
 });
 

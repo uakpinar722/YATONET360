@@ -95,8 +95,10 @@ export async function muvafakatKilidi(db: Db, dosya: string): Promise<boolean> {
 /** YG-1468 sonrası kapı: mülkiyet beyanı olmadan da teklif hazırlanır, onay aşamasında kilit devreye girer. */
 kapiKaydet('Onay', async (db, d) => (await muvafakatKilidi(db, d.kimlik) ? 'Teklif onayı için Lehtar muvafakati bekleniyor.' : null));
 // YG-1439 (V-1147, K-170): zorunlu belgesi eksik dosya teklif onayı aşamasına geçmez; lehtar muvafakati yukarıdaki kapıyla durur.
+// F2b (CEO 26.12.2026): ruhsat ve kimlik belgeleri (Genel grup: Ruhsat / Tonilato veya Tescil, Kimlik, tüzel kişide İmza Sirküleri ve Vergi Levhası) Onay aşamasına
+// geçişi engellemez; dosya açılışında Dosya Sorumlusuna "Ruhsat ve Kimlik Belgelerini Yükle" görevi açılır, eksikken onarım iş emri ekranında uyarı görünür.
 kapiKaydet('Onay', async (db, d) => {
-  const e = (await belgeListesi(db, d.kimlik)).filter((x) => x.durum === 'Eksik' && x.belge !== 'Lehtar Muvafakati').map((x) => x.belge);
+  const e = (await belgeListesi(db, d.kimlik)).filter((x) => x.durum === 'Eksik' && x.belge !== 'Lehtar Muvafakati' && x.grup !== 'Genel').map((x) => x.belge);
   return e.length ? `Teklif onayına geçmek için eksik belge: ${e.join(', ')}.` : null;
 });
 
@@ -178,6 +180,27 @@ export async function belgeListesi(db: Pool | PoolClient, dosya: string) {
   if (d.lehtar_adi || d.lehtar_ref) l.push({ belge: 'Lehtar Muvafakati', grup: 'Yata Özel', zorunlu: true, durum: d.lehtar_muvafakati_ref ? 'Alındı' : 'Eksik' });
   if (d.musteri_turu === 'Sigorta Şirketi') l.push({ belge: 'Sigorta Hasar Dosya No', grup: 'Yata Özel', zorunlu: true, durum: d.sigorta_hasar_dosya_no ? 'Alındı' : 'Eksik' });
   return l;
+}
+
+export const RUHSAT_KIMLIK = 'Ruhsat ve Kimlik Belgelerini Yükle';
+/** F2b: dosyanın eksik ruhsat ve kimlik belgeleri (belge listesinin Genel grubundaki zorunlu belgeler). */
+export async function ruhsatKimlikEksikleri(db: Pool | PoolClient, dosya: string): Promise<string[]> {
+  return (await belgeListesi(db, dosya)).filter((x) => x.grup === 'Genel' && x.zorunlu && x.durum === 'Eksik').map((x) => x.belge);
+}
+/** F2b (CEO 26.12.2026): Dosya Sorumlusu atanınca ruhsat ve kimlik belgesi eksikse Bugün'de görev açılır; belgeler yüklenince kendiliğinden kapanır. */
+export async function ruhsatKimlikGorevi(c: Pool | PoolClient, dosya: string): Promise<void> {
+  const d = (await c.query(`SELECT dosya_no, dosya_sorumlusu_ref, statu FROM dosya WHERE kimlik = $1`, [dosya])).rows[0];
+  if (!d?.dosya_sorumlusu_ref || ['Kapalı', 'Teknik Kapalı', 'İptal'].includes(d.statu)) return;
+  const eksik = await ruhsatKimlikEksikleri(c, dosya);
+  if (!eksik.length || (await c.query(`SELECT 1 FROM is_karti WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor'`, [RUHSAT_KIMLIK, dosya])).rowCount) return;
+  const { kartAc } = await import('./is_motoru.js');
+  await kartAc(c, { tur: 'Ruhsat ve Kimlik Belgelerini Yükle', kategori: 'gorev', baslik: `${d.dosya_no} · Ruhsat ve Kimlik Belgelerini Yükle`, ozet: `Eksik: ${eksik.join(', ')}. Belgeleri Belgeler bölümünden yükleyiniz. Yüklenince görev kendiliğinden kapanır.`.slice(0, 300), sahipKullanici: d.dosya_sorumlusu_ref, nesneTuru: 'Dosya', nesneKimligi: dosya });
+}
+/** F2b: dosyaya belge yüklenince ruhsat ve kimlik eksiği kalmadıysa görev kapanır. */
+export async function ruhsatKimlikGoreviniKapat(c: Pool | PoolClient, dosya: string): Promise<void> {
+  if (!(await c.query(`SELECT 1 FROM is_karti WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor'`, [RUHSAT_KIMLIK, dosya])).rowCount) return;
+  if ((await ruhsatKimlikEksikleri(c, dosya)).length) return;
+  await (await import('./is_motoru.js')).kartKapat(c, RUHSAT_KIMLIK, dosya);
 }
 
 export function portalYollari(s: FastifyInstance, b: Baglam) {

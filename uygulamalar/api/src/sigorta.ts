@@ -23,13 +23,14 @@ const GIZLI_DURUM = ['Muvafakat Bekleniyor', 'Yasal Bekleme Süresinde', 'Ödeme
 /** KAP-K1: portalda yalnız ikinci teyitle sigortaya gönderilmiş kapanış özeti görünür. */
 const KAPANIS_OZETI_KOSUL = `u.tur = 'Nihai Kapanış Özeti' AND u.durum = 'Üretildi' AND u.surum_ref IS NOT NULL AND EXISTS (SELECT 1 FROM sigorta_gonderim g WHERE g.tur = 'Kapanış E-postası' AND g.nesne_kimligi = u.dosya_ref::text AND g.durum = 'Gönderildi')`;
 
-async function kararUygula(c: PoolClient, t: Record<string, any>, onaylananSira: number[], kanal: string, yetkili: string, kaydeden: string, simdi: Date, sureDolumu = false) {
+/** F2b (CEO 26.12.2026, OMG-3 A): taraf onaylayan taraftır (Sigorta Şirketi veya Eksper); süre dolumunda onaylayan yoktur (null). */
+async function kararUygula(c: PoolClient, t: Record<string, any>, onaylananSira: number[], kanal: string, yetkili: string, kaydeden: string, simdi: Date, sureDolumu = false, taraf: 'Sigorta Şirketi' | 'Eksper' | null = null) {
   const kalemler = (await c.query(`SELECT * FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1 ORDER BY sira_no`, [t.kimlik])).rows;
   for (const k of kalemler) await fiyatTeklifiKalemiKayitGuncelle(c, { kimlik: esit(k.kimlik) }, { onay_durumu: onaylananSira.includes(k.sira_no) ? 'Onaylandı' : 'Onaylanmadı' });
   const onayli = kalemler.filter((k) => onaylananSira.includes(k.sira_no)); // DNT-21: karar gerçekten onaylanan kalemlerden; teklifte olmayan numara sayılmaz
   const tutar = R2(onayli.reduce((a, k) => a + Number(k.tutar_eur), 0));
   const tam = kalemler.filter((k) => !k.opsiyon).every((k) => onaylananSira.includes(k.sira_no)); /* DNT-26: tam onay ana kapsama göre; opsiyon ayrıca seçilir */ const karar = sureDolumu ? 'Süre Dolumu Kabulü' : tam ? 'Tam Onay' : onayli.length ? 'Kısmi Onay' : 'Ret';
-  await sigortaOnayiKayitEkle(c, { dosya_ref: t.dosya_ref, teklif_ref: t.kimlik, karar: karar, onaylanan_tutar_eur: tutar, onay_kanali: kanal, onay_tarihi: simdi, onaylayan_yetkili: yetkili, kaydi_yapan_ref: kaydeden }, []);
+  await sigortaOnayiKayitEkle(c, { dosya_ref: t.dosya_ref, teklif_ref: t.kimlik, karar: karar, onaylanan_tutar_eur: tutar, onay_kanali: kanal, onay_tarihi: simdi, onaylayan_yetkili: yetkili, kaydi_yapan_ref: kaydeden, onaylayan_taraf: taraf }, []);
   await fiyatTeklifiKayitGuncelle(c, { kimlik: esit(t.kimlik) }, { statu: 'Karar', karar: karar, karar_zamani: simdi, guncelleme_zamani: SIMDI });
   if (karar === 'Tam Onay' || karar === 'Kısmi Onay') await (await import('./belge_uret.js')).sigortaOnayBelgesiUret(c, t.kimlik); // YG-1569
   // YG-455: portal kısmi onayında onaylanmayan kalemler için yat sahibine ayrı teklif görevi kendiliğinden açılır (yazılı onay girişindeki gibi).
@@ -165,7 +166,7 @@ export function sigortaYollari(s: FastifyInstance, b: Baglam) {
     const m = await durum(d);
     const kesif = (await b.db.query(`SELECT min(kesif_tarihi)::text t FROM kesif WHERE dosya_ref = $1 AND durum = 'Tamamlandı'`, [id])).rows[0]?.t ?? null;
     const baslangic = (await b.db.query(`SELECT min(baslangic_tarihi)::text t FROM is_emri WHERE dosya_ref = $1 AND baslangic_tarihi IS NOT NULL`, [id])).rows[0]?.t ?? null;
-    const teklifler = (await b.db.query(`SELECT kimlik, teklif_no, surum_no, teklif_turu, statu, karar, genel_toplam_eur, sigorta_karar_son FROM fiyat_teklifi WHERE dosya_ref = $1 AND teklif_muhatabi = 'Sigorta Şirketi' AND statu <> 'Taslak' ORDER BY teklif_no, surum_no`, [id])).rows;
+    const teklifler = (await b.db.query(`SELECT kimlik, teklif_no, surum_no, teklif_turu, statu, karar, genel_toplam_eur, sigorta_karar_son, (SELECT so.onaylayan_taraf FROM sigorta_onayi so WHERE so.teklif_ref = fiyat_teklifi.kimlik ORDER BY so.olusturma_zamani DESC LIMIT 1) onaylayan FROM fiyat_teklifi WHERE dosya_ref = $1 AND teklif_muhatabi = 'Sigorta Şirketi' AND statu <> 'Taslak' ORDER BY teklif_no, surum_no`, [id])).rows;
     const raporlar = (await b.db.query(`SELECT u.kimlik, t.rapor_no, t.rapor_turu, u.olusturma_zamani FROM belge_uretim u JOIN teknik_rapor t ON t.kimlik::text = u.nesne WHERE u.dosya_ref = $1 AND u.tur = 'Teknik Rapor' AND u.durum = 'Üretildi' AND t.durum = 'Onaylı' ORDER BY u.olusturma_zamani`, [id])).rows;
     const kapanisOzeti = (await b.db.query(`SELECT u.kimlik FROM belge_uretim u WHERE ${KAPANIS_OZETI_KOSUL} AND u.dosya_ref = $1`, [id])).rows[0]?.kimlik ?? null; // KAP-K1
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Dosya Görüntülendi', nesneTuru: 'Dosya', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id, kanal: 'Sigorta Portalı' });
@@ -202,8 +203,9 @@ export function sigortaYollari(s: FastifyInstance, b: Baglam) {
         const top = (await c.query(`SELECT coalesce(sum(tutar_eur), 0)::float n FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1 AND sira_no = ANY($2)`, [t.kimlik, g.siralar])).rows[0].n;
         if (ys != null && top > Number(ys)) return dur(409, 'Onaylanan tutar görevlendirmedeki yetki sınırının üzerindedir; kararın şirketinizin yazılı onayıyla iletilmesini rica ederiz.'); }
       const h = (await c.query(`SELECT ad_soyad FROM kullanici_hesabi WHERE kimlik = $1`, [o.kullanici])).rows[0];
-      const r = await kararUygula(c, t, g.siralar, 'YATONET 360', h.ad_soyad, o.kullanici, new Date());
-      if (t.dosya_sorumlusu_ref) await bildir(c, { olay: `sigorta-karar:${id}`, kullanicilar: [t.dosya_sorumlusu_ref, t.hazirlayan_ref], baslik: `Sigorta Kararı: ${t.teklif_no}`, ozet: r.karar, eposta: true });
+      const taraf = sir ? 'Sigorta Şirketi' : 'Eksper'; // F2b, OMG-3 A: eksper veya sigorta şirketinden birinin onayı yeterlidir; kim onayladıysa kayda geçer
+      const r = { ...(await kararUygula(c, t, g.siralar, 'YATONET 360', h.ad_soyad, o.kullanici, new Date(), false, taraf)), onaylayan: taraf };
+      if (t.dosya_sorumlusu_ref) await bildir(c, { olay: `sigorta-karar:${id}`, kullanicilar: [t.dosya_sorumlusu_ref, t.hazirlayan_ref], baslik: `${taraf === 'Eksper' ? 'Eksper' : 'Sigorta'} Kararı: ${t.teklif_no}`, ozet: `${r.karar} · Onaylayan: ${taraf}`, eposta: true });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sigorta Portal Kararı', nesneTuru: 'Teklif', nesneKimligi: id, yeni: r, sonuc: 'Başarılı', adres: i.ip, iliski: i.id, kanal: 'Portal' });
       await c.query('COMMIT');
       return r;

@@ -1,0 +1,95 @@
+import type { FastifyInstance, FastifyReply } from 'fastify';
+import type { Pool, PoolClient } from 'pg';
+import { izYaz } from './denetim.js';
+import { dosyaErisimi } from './dosya.js';
+import { rolId } from './ihbar.js';
+import { kartAc } from './is_motoru.js';
+import { tamOturumGerekli, type Baglam } from './kimlik.js';
+import { R2 } from './para.js';
+import { altNumara } from './sure.js';
+import { UUID } from './yat.js';
+
+/**
+ * F2b (CEO 26.12.2026): onarım iş emri onaylı tekliften dolu gelir. Dosya Uygulama aşamasına geçince (eksper veya sigorta onayı) program, keşif paketiyle gelen
+ * onaylı tekliften onarım iş emrini TASLAK olarak hazırlar: firma keşif paketini gönderen firmadır; kalemler onaylanan kalemlerdir (miktar ve kabul ölçütüyle);
+ * firma bedeli onaylanan kalemlerin firma birim fiyatı × miktar toplamıdır; beklenen teknik sonuç kabul ölçütlerinden yazılır. Operasyon Müdürüne Bugün'de
+ * "Onarım İş Emrini Kontrol Et" görevi açılır; kontrol edip mevcut onay zincirine gönderir (POST /dosya/:id/is-emri, taslak alanıyla; bütün iş emri denetimleri
+ * orada çalışır). Keşif paketi olmayan dosyada (yurt dışı, eski kayıt, keşif iş emri olmayan) taslak hazırlanmaz; iş emri eski akışla elle açılır.
+ */
+type Db = Pool | PoolClient;
+export const ONARIM_KONTROL = 'Onarım İş Emrini Kontrol Et';
+const ONAYLI = ['Tam Onay', 'Kısmi Onay', 'Koşullu Onay', 'Süre Dolumu Kabulü'];
+
+/** Paketli dosyanın onaylı ana teklifi ve keşif paketi (yoksa null). */
+async function paketliTeklif(db: Db, dosya: string) {
+  return (await db.query(`SELECT f.kimlik, f.teklif_no, f.cetvel_ref, p.kurulus_ref, p.is_emri_ref kn FROM fiyat_teklifi f JOIN kesif_paketi p ON p.cetvel_ref = f.cetvel_ref AND p.durum = 'Onaylandı'
+    WHERE f.dosya_ref = $1 AND f.statu = 'Karar' AND f.karar = ANY($2) AND f.ana_teklif_ref IS NULL AND f.teklif_turu = 'Fiyat Teklifi' ORDER BY f.karar_zamani DESC NULLS LAST LIMIT 1`, [dosya, ONAYLI])).rows[0] as { kimlik: string; teklif_no: string; cetvel_ref: string; kurulus_ref: string; kn: string } | undefined;
+}
+
+/** Taslağın kalemleri: onaylanan, masraf dışı teklif kalemleri; kabul ölçütü kapsam satırından, firma birim fiyatı teklif kaleminin maliyetinden (firma fiyatı). */
+export async function taslakKalemleri(db: Db, teklif: string) {
+  return (await db.query(`SELECT k.sira_no, k.aciklama, k.miktar, k.birim, k.birim_maliyet_eur, s.satir_kodu, s.kabul_olcutu FROM fiyat_teklifi_kalemi k LEFT JOIN kapsam_satiri s ON s.kimlik = k.satir_ref
+    WHERE k.teklif_ref = $1 AND k.onay_durumu = 'Onaylandı' AND k.bedel_turu <> 'Masraf' ORDER BY k.sira_no`, [teklif])).rows as { sira_no: number; aciklama: string; miktar: string; birim: string; birim_maliyet_eur: string | null; satir_kodu: string | null; kabul_olcutu: string | null }[];
+}
+
+const sayiYaz = (x: number | string) => String(Number(x)).replace('.', ',');
+
+/** Dosya Uygulama aşamasına geçince çağrılır (dosya.ts statuYaz). Hata aşama geçişini geri almaz; taslak hazırlanamazsa iş emri elle açılır. */
+export async function onarimTaslagiHazirla(db: Db, dosya: string, yapan: string | null): Promise<string | null> {
+  const havuz = !('release' in db); // işlem dışında (havuzla) çağrılırsa kendi işlemini açar
+  const c = havuz ? await (db as Pool).connect() : db as PoolClient;
+  try {
+    await c.query(havuz ? 'BEGIN' : 'SAVEPOINT f2b_onarim_taslagi');
+    const r = await taslakKur(c, dosya, yapan);
+    await c.query(havuz ? 'COMMIT' : 'RELEASE SAVEPOINT f2b_onarim_taslagi');
+    return r;
+  } catch (x) {
+    await c.query(havuz ? 'ROLLBACK' : 'ROLLBACK TO SAVEPOINT f2b_onarim_taslagi');
+    await izYaz(c, { aktor: yapan, eylem: 'Onarım İş Emri Taslağı Hazırlanamadı', nesneTuru: 'Dosya', nesneKimligi: dosya, gerekce: (x as Error).message.slice(0, 300), sonuc: 'Başarısız' });
+    return null;
+  } finally { if (havuz) c.release(); }
+}
+
+async function taslakKur(c: PoolClient, dosya: string, yapan: string | null): Promise<string | null> {
+  const t = await paketliTeklif(c, dosya);
+  if (!t) return null; // paketsiz dosya: eski akış
+  if ((await c.query(`SELECT 1 FROM is_emri WHERE dosya_ref = $1 AND teklif_ref = $2 AND is_emri_turu = 'ON' AND statu NOT IN ('İptal', 'Yerine Geçti') LIMIT 1`, [dosya, t.kimlik])).rowCount) return null;
+  const kalemler = await taslakKalemleri(c, t.kimlik);
+  if (!kalemler.length) return null;
+  const d = (await c.query(`SELECT dosya_no, oncelik, konum FROM dosya WHERE kimlik = $1`, [dosya])).rows[0];
+  const om = (await c.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Operasyon Müdürü' AND bitis_zamani IS NULL ORDER BY olusturma_zamani DESC LIMIT 1`, [dosya])).rows[0]?.kullanici_ref as string | undefined;
+  const hazirlayan = om ?? yapan; if (!hazirlayan) return null;
+  const kn = (await c.query(`SELECT uygulama_yeri FROM is_emri WHERE kimlik = $1`, [t.kn])).rows[0];
+  const bedel = R2(kalemler.reduce((a, k) => a + R2(Number(k.birim_maliyet_eur ?? 0) * Number(k.miktar)), 0));
+  const kapsam = `Onaylı fiyat teklifi ${t.teklif_no} kalemlerinin onarımı:\n${kalemler.map((k) => `${k.sira_no}. ${k.aciklama}: ${sayiYaz(k.miktar)} ${k.birim}`).join('\n')}`;
+  const sonuc = `Kabul ölçütleri sağlanmış olacak:\n${kalemler.map((k) => `${k.sira_no}. ${k.aciklama}: ${k.kabul_olcutu?.trim() || 'Kabul ölçütü teklif kaleminde yazılı değil; Operasyon Müdürü yazar.'}`).join('\n')}`;
+  const no = await altNumara(c, d.dosya_no, 'ON');
+  const e = (await c.query(`INSERT INTO is_emri (is_emri_no, is_emri_turu, dosya_ref, teklif_ref, kurulus_ref, uygulama_yeri, kapsam, firma_bedeli_eur, hazirlayan_ref, teknik_sonuc) VALUES ($1,'ON',$2,$3,$4,$5,$6,$7,$8,$9) RETURNING kimlik`,
+    [no, dosya, t.kimlik, t.kurulus_ref, kn?.uygulama_yeri ?? d.konum ?? 'Yatın bulunduğu yer', kapsam, bedel, hazirlayan, sonuc])).rows[0];
+  await kartAc(c, { tur: ONARIM_KONTROL, kategori: 'islem', baslik: `${d.dosya_no} · Onarım İş Emrini Kontrol Et`, ozet: `${no} onaylı ${t.teklif_no} teklifinden hazırlandı: ${kalemler.length} kalem. Kontrol edip onaya gönderiniz.`, oncelik: d.oncelik === 'Kritik' ? 'Kritik' : 'Yüksek', ...(om ? { sahipKullanici: om } : { sahipRol: await rolId(c, 'Operasyon Müdürü') }), nesneTuru: 'İş Emri', nesneKimligi: e.kimlik });
+  await izYaz(c, { aktor: yapan, eylem: 'Onarım İş Emri Taslağı Hazırlandı', nesneTuru: 'İş Emri', nesneKimligi: e.kimlik, yeni: { no, teklif: t.teklif_no, kalem: kalemler.length, bedel }, sonuc: 'Başarılı' });
+  return e.kimlik as string;
+}
+
+/** Dosyanın gönderilmemiş onarım iş emri taslağı (POST /dosya/:id/is-emri taslak alanı ve ekran bunu kullanır). */
+export async function onarimTaslagi(db: Db, dosya: string, kimlik?: string) {
+  return (await db.query(`SELECT e.* FROM is_emri e WHERE e.dosya_ref = $1 AND e.is_emri_turu = 'ON' AND e.statu = 'Taslak' AND e.yayim_zamani IS NULL AND NOT EXISTS (SELECT 1 FROM is_karti k WHERE k.tur = 'İş Emri' AND k.nesne_kimligi = e.kimlik::text) AND ($2::uuid IS NULL OR e.kimlik = $2) ORDER BY e.olusturma_zamani DESC LIMIT 1`, [dosya, kimlik ?? null])).rows[0] as Record<string, any> | undefined;
+}
+
+export function onarimTaslagiYollari(s: FastifyInstance, b: Baglam) {
+  const oturumlu = { preHandler: tamOturumGerekli(b) };
+  const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
+  // Taslak ekranı: firma, kalemler (miktar, birim, kabul ölçütü), firma bedeli, kapsam, beklenen teknik sonuç; ruhsat/kimlik eksikse uyarı (engel değil).
+  s.get('/dosya/:id/onarim-taslagi', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string };
+    if (o.grup !== 'LGM İç Rolü' || !UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
+    const e = await onarimTaslagi(b.db, id);
+    if (!e) return { taslak: null };
+    const firma = (await b.db.query(`SELECT ticari_unvan FROM kurulus WHERE kimlik = $1`, [e.kurulus_ref])).rows[0]?.ticari_unvan ?? '';
+    const teklif = (await b.db.query(`SELECT teklif_no FROM fiyat_teklifi WHERE kimlik = $1`, [e.teklif_ref])).rows[0]?.teklif_no ?? '';
+    const kalemler = (await taslakKalemleri(b.db, e.teklif_ref)).map((k) => ({ sira: k.sira_no, aciklama: k.aciklama, miktar: Number(k.miktar), birim: k.birim, kabulOlcutu: k.kabul_olcutu, satir: k.satir_kodu }));
+    const eksik = await (await import('./portal.js')).ruhsatKimlikEksikleri(b.db, id);
+    const kontrolEder = Boolean((await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND rol = 'Operasyon Müdürü' AND bitis_zamani IS NULL`, [id, o.kullanici])).rowCount);
+    return { taslak: { kimlik: e.kimlik, isEmriNo: e.is_emri_no, firma, firmaKimligi: e.kurulus_ref, teklif, teklifKimligi: e.teklif_ref, yer: e.uygulama_yeri, kapsam: e.kapsam, teknikSonuc: e.teknik_sonuc, bedel: e.firma_bedeli_eur === null ? null : Number(e.firma_bedeli_eur), kalemler }, belgeUyarisi: eksik.length ? `Ruhsat ve kimlik belgesi eksik: ${eksik.join(', ')}. İş emri gönderilebilir; belgeleri Belgeler bölümünden yükleyiniz.` : null, kontrolEder };
+  });
+}

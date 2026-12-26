@@ -14,7 +14,7 @@ import { firmaFiyatKalemiKayitEkle } from './onay_arayuz.js';
 import { R2 } from './para.js';
 import { raporSonZamani } from './rapor.js';
 import { firmaTeknikRaporuIncelendiKesif, firmaTeknikRaporuYazKesif, katalogGelistirmeKaydiEkleTeklif, teknikRaporEkleKesif } from './rapor_arayuz.js';
-import { altNumara, teklifSayaciBaslat } from './sure.js';
+import { altNumara, sureBitir, teklifSayaciBaslat } from './sure.js';
 import { BEDEL, GMO_KALEMLERI, NITELIK, firmaAralikIsaretle, gmoMaliyet, parametre, teklifHazirligi, teklifOlustur, teklifOnayaEngeli, teklifOnayaGonder, teklifSatiri, yururlukSurumu, type IzBaglami } from './teklif.js';
 import { firmaFiyatTeklifiEkleFirma, firmaFiyatTeklifiGuncelleToplamEur } from './teklif_arayuz.js';
 import { UUID, sayiGirdi } from './yat.js';
@@ -271,6 +271,7 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
       const p = (await c.query(`INSERT INTO kesif_paketi (dosya_ref, is_emri_ref, kurulus_ref, surum, firma_raporu_ref, cetvel_ref, firma_teklifi_ref, giren_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING kimlik, dosya_ref, surum`,
         [e.dosya_ref, e.kimlik, e.kurulus_ref, (onceki?.surum ?? 0) + 1, fr.kimlik, cv.kimlik, ft.kimlik, o.kullanici])).rows[0];
       await teklifSayaciBaslat(c, e.dosya_ref); // YG-199
+      await sureBitir(c, { tur: 'Keşif', dosya: e.dosya_ref }); // F2b: keşfi firma yapar; paket gelince keşif süresi biter (Teknik Uzmanın keşif kaydı isteğe bağlıdır)
       const toplam = R2(kalemler.reduce((a, k) => a + R2(k.fiyat * k.miktar), 0));
       await kontrolKartlari(c, p, `Rev.${p.surum} · ${kalemler.length} kalem · Firma toplamı ${tutar(toplam)} EUR${disi ? ` · ${disi} kalem beklenen aralık dışında` : ''}${kalemler.some((k) => !k.kartela) ? ' · Kartela dışı kalem var' : ''}. Kabul ölçütlerini ve kalite kabul sınıfını yazıp onaylayınız.`);
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: onceki ? 'Keşif Paketi Yeniden Gönderildi' : 'Keşif Paketi Gönderildi', nesneTuru: 'Keşif Paketi', nesneKimligi: p.kimlik, yeni: { surum: p.surum, rapor: fr.rapor_no, teklif: fno, kalem: kalemler.length, toplam }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id, kanal: 'Firma Portalı' });

@@ -321,7 +321,7 @@ export function YatDegeriBolumu({ id }: { id: string }) {
   );
 }
 
-interface Gonderim { kimlik: string; tur: string; alici: string; konu: string; metin: string | null; durum: string; benimBirinci: boolean; ekler: string[]; onizleme: boolean }
+interface Gonderim { kimlik: string; tur: string; alici: string; konu: string; metin: string | null; durum: string; benimBirinci: boolean; ekler: string[]; onizleme: boolean; alicilar?: string[] | null }
 
 /** K-241: sigortaya giden her ileti ve belge, son gönderenin iki ayrı teyidiyle çıkar. İkinci düğme metin görüldükten sonra açılır. */
 export function SigortaEposta({ id, eposta, ek3, duzenler, yenile }: { id: string; eposta: string | null; ek3: string | null; duzenler: boolean; yenile: () => unknown }) {
@@ -353,13 +353,13 @@ export function SigortaGonderimBolumu({ id }: { id: string }) {
       {l.map((g) => (
         <div className="soru" key={g.kimlik}>
           <span><b className="koyu">{g.tur}</b> · {g.konu}</span>
-          <AD et="Alıcı">{g.alici}</AD>
+          <AD et="Alıcı">{g.alicilar?.length ? `${g.alicilar.join(' ve ')} · ` : ''}{g.alici}</AD>{/* F2b: alıcılar (Sigorta / Eksper) */}
           {g.ekler.length > 0 && <AD et="Ekler">{g.ekler.join(' · ')}</AD>}
           {g.onizleme && <div><a href={`/api/sigorta-gonderim/${g.kimlik}/onizleme`} target="_blank" rel="noreferrer">Teklif PDF Önizleme</a></div>}
           {g.durum === 'Teyit Bekliyor' && <button className="btn2 kucuk evet" onClick={() => teyit(g, 1)}>Birinci Teyit: İçeriği Gördüm</button>}
           {g.durum === 'Birinci Teyit' && <>
             {g.metin && <div className="ozet">{g.metin}</div>}
-            {g.benimBirinci ? <button className="btn" disabled={!hazir[g.kimlik]} onClick={() => teyit(g, 2)}>İkinci Teyit: Sigortaya Gönder</button> : <div className="not">Birinci teyidi başka kişi verdi; ikinci teyidi o kişi verir.</div>}
+            {g.benimBirinci ? <button className="btn" disabled={!hazir[g.kimlik]} onClick={() => teyit(g, 2)}>{g.alicilar?.includes('Eksper') ? 'İkinci Teyit: Gönder' : 'İkinci Teyit: Sigortaya Gönder'}</button> : <div className="not">Birinci teyidi başka kişi verdi; ikinci teyidi o kişi verir.</div>}
           </>}
           <label htmlFor={`sgi-${g.kimlik}`}>Vazgeçme Gerekçesi</label><input required id={`sgi-${g.kimlik}`} value={iptal[g.kimlik] ?? ''} onChange={(e) => setIptal({ ...iptal, [g.kimlik]: e.target.value })} />
           <button className="btn2 kucuk" disabled={!iptal[g.kimlik]?.trim()} onClick={() => { setHata(''); void istek(`/sigorta-gonderim/${g.kimlik}/iptal`, { gerekce: iptal[g.kimlik] }).then(yukle).catch((x) => setHata((x as Error).message)); }}>Vazgeç</button>

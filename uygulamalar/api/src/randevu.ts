@@ -12,7 +12,8 @@ import { UUID, anahtarla } from './yat.js';
 import { sistemBelgesiKaydet } from './belge_arayuz.js';
 
 export const RANDEVU: Record<string, string> = { 'Keşif': 'BLD-19', 'Garanti Keşfi': 'BLD-20', 'Tanıklık': 'BLD-21', 'Deniz Denemesi': 'BLD-22' };
-const SURE_DK: Record<string, number> = { 'Keşif': 120, 'Garanti Keşfi': 120, 'Tanıklık': 60, 'Deniz Denemesi': 180 };
+/** Randevu süresi (dakika); takvim davetinde ve F2b'de firmanın girdiği keşif tarihinden plan bitişinde kullanılır. */
+export const SURE_DK: Record<string, number> = { 'Keşif': 120, 'Garanti Keşfi': 120, 'Tanıklık': 60, 'Deniz Denemesi': 180 };
 const TUR_EN: Record<string, string> = { 'Keşif': 'Survey', 'Garanti Keşfi': 'Warranty Survey', 'Tanıklık': 'Witness Point', 'Deniz Denemesi': 'Sea Trial' };
 const SIGORTA = 'Randevu Bildirimi';
 
@@ -36,6 +37,7 @@ export function takvimDosyasi(olaylar: { uid: string; baslik: string; aciklama: 
 // K-241: sigortaya ikinci teyitten sonra davet ekiyle gider.
 gonderimIsleyici(SIGORTA, async (c, r) => {
   await disGonder(c, { olay: `randevu-sigorta:${r.nesne_kimligi}`, eposta: r.alici, konu: r.konu, metin: r.metin!, sigortaTeyitli: true, ekler: (r.veri.ekler as string[] | undefined) ?? [] });
+  for (const x of (r.veri.ekAlicilar as string[] | undefined) ?? []) await disGonder(c, { olay: `randevu-sigorta:${r.nesne_kimligi}:${x}`, eposta: x, konu: r.konu, metin: r.metin!, sigortaTeyitli: true, ekler: (r.veri.ekler as string[] | undefined) ?? [] }); // F2b: dosyanın eksperi
   return { metin: r.metin ?? undefined, ekli: true };
 });
 
@@ -43,7 +45,7 @@ gonderimIsleyici(SIGORTA, async (c, r) => {
  * YG-552: keşif, garanti keşfi, tanıklık noktası ve deniz denemesi bildirimleri onaylı BLD-19–22 metniyle ve takvim davetiyle gider;
  * gönderim zamanı öncelikten belirlenir (Kritikte hemen, diğerlerinde mesai içinde); metinde ve davette firma adı bulunmaz.
  */
-export async function randevuBildir(c: PoolClient, b: Pick<Baglam, 'webAdresi' | 'depo'>, g: { dosya: string; tur: string; zaman: Date; yer: string; isTest?: string; kayitNo?: string; yapan: string }): Promise<{ kimlik: string; alicilar: number }> {
+export async function randevuBildir(c: PoolClient, b: Pick<Baglam, 'webAdresi' | 'depo'>, g: { dosya: string; tur: string; zaman: Date; yer: string; isTest?: string; kayitNo?: string; yapan: string; ciftTeyit?: boolean }): Promise<{ kimlik: string; alicilar: number }> {
   const kod = anahtarla(RANDEVU, g.tur); if (!kod) throw Object.assign(new Error('Randevu türü geçersiz.'), { statusCode: 400 });
   const d = (await c.query(`SELECT d.dosya_no, d.oncelik, d.yazisma_dili, d.dosya_niteligi, y.yat_adi FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref WHERE d.kimlik = $1`, [g.dosya])).rows[0];
   const dil: Dil = d.yazisma_dili === 'İngilizce' ? 'en' : 'tr'; const en = dil === 'en';
@@ -58,10 +60,22 @@ export async function randevuBildir(c: PoolClient, b: Pick<Baglam, 'webAdresi' |
   const sahip = (await c.query(`SELECT telefon, eposta FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi' AND aktif LIMIT 1`, [g.dosya])).rows[0];
   if (sahip && (sahip.telefon || sahip.eposta) && (await disGonder(c, { olay: `randevu:${k}`, telefon: sahip.telefon, eposta: sahip.eposta, konu, metin, oncelik: d.oncelik, ekler: sahip.eposta ? [sv] : undefined }))) n++;
   const sg = (await c.query(`SELECT t.eposta FROM dosya_sigorta_kaydi s JOIN dosya_tarafi t ON t.kimlik = s.sigorta_taraf_ref WHERE s.dosya_ref = $1 AND t.eposta IS NOT NULL LIMIT 1`, [g.dosya])).rows[0];
-  if (sg?.eposta) { await sigortayaHazirla(c, { dosya: g.dosya, tur: SIGORTA, nesne: k, alici: sg.eposta, konu, metin, acil: d.oncelik === 'Kritik', veri: { ekler: [sv] } }); n++; }
-  // DNT-143: dosyaya eklenmiş sigorta eksperi de randevuya takvim davetiyle çağrılır (kılavuzdaki "keşif daveti"; önceden yalnız yat sahibi ve sigortaya gidiyordu).
-  for (const e of (await c.query(`SELECT kimlik, eposta FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Eksper' AND aktif AND eposta IS NOT NULL`, [g.dosya])).rows)
-    if (await disGonder(c, { olay: `randevu:${k}:eksper:${e.kimlik}`, eposta: e.eposta, konu, metin, oncelik: d.oncelik, ekler: [sv] })) n++;
+  const eksperler = (await c.query(`SELECT kimlik, eposta FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Eksper' AND aktif AND eposta IS NOT NULL`, [g.dosya])).rows as { kimlik: string; eposta: string }[];
+  if (g.ciftTeyit) {
+    // F2b (CEO 26.12.2026): firmanın kabulde girdiği keşif tarihi sigortaya ve/veya dosyanın eksperine ÇİFT TEYİTLE gider (eksper tanımlıysa ikisine, değilse yalnız sigortaya).
+    // Tek gönderim kaydı: Dosya Sorumlusu Birinci Teyit: İçeriği Gördüm, İkinci Teyit: Gönder der; alıcılar kart başlığında ve teyit ekranında yazılır.
+    const alicilar = [sg?.eposta ? 'Sigorta' : null, eksperler.length ? 'Eksper' : null].filter(Boolean) as string[];
+    const ana = sg?.eposta ?? eksperler[0]?.eposta ?? null;
+    if (ana) {
+      const ek = eksperler.map((e) => e.eposta).filter((e) => e !== ana);
+      await sigortayaHazirla(c, { dosya: g.dosya, tur: SIGORTA, nesne: k, alici: ana, konu: `${konu} · Alıcı: ${alicilar.join(' ve ')}`, metin, acil: d.oncelik === 'Kritik', veri: { ekler: [sv], ekAlicilar: ek, alicilar } });
+      n += 1 + ek.length;
+    }
+  } else {
+    if (sg?.eposta) { await sigortayaHazirla(c, { dosya: g.dosya, tur: SIGORTA, nesne: k, alici: sg.eposta, konu, metin, acil: d.oncelik === 'Kritik', veri: { ekler: [sv] } }); n++; }
+    // DNT-143: dosyaya eklenmiş sigorta eksperi de randevuya takvim davetiyle çağrılır (kılavuzdaki "keşif daveti"; önceden yalnız yat sahibi ve sigortaya gidiyordu).
+    for (const e of eksperler) if (await disGonder(c, { olay: `randevu:${k}:eksper:${e.kimlik}`, eposta: e.eposta, konu, metin, oncelik: d.oncelik, ekler: [sv] })) n++;
+  }
   await c.query(`UPDATE randevu_bildirimi SET davet_surum_ref = $2, alici_sayisi = $3 WHERE kimlik = $1`, [k, sv, n]);
   return { kimlik: k, alicilar: n };
 }

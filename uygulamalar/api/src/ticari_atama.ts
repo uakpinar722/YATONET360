@@ -20,6 +20,26 @@ export async function ticariAtamaAc(c: PoolClient, dosya: string): Promise<void>
   await kartAc(c, { tur: KART, kategori: 'gorev', baslik: `${d.dosya_no} · Muhasebe ve Finans Uzmanı Ataması`, ozet: 'Keşif iş emri açıldı; Atama Bekleyenler listesinden Muhasebe ve Finans Uzmanı seçiniz.', sahipRol: await rolId(c, YONETICI), nesneTuru: 'Dosya', nesneKimligi: dosya });
 }
 
+/**
+ * F2b (CEO 26.12.2026): keşif iş emri onaylanınca (mali limit 0 ise onaysız oluşunca) dosyaya Muhasebe ve Finans Uzmanı atanmamışsa program atar.
+ * Kural R01 rol kartındaki CEO kararıdır (27.10.2026): birden fazla Muhasebe ve Finans Uzmanı görevdeyse atama YATONET 360'ın önerisiyle Ticari İşler
+ * Direktörünce yapılır ve izinli kişiye atama yapılmaz. Bu yüzden yalnız görevde (izinli, raporlu veya ayrılmış olmayan) tek uzman varsa kendiliğinden atanır;
+ * birden çok uzman veya hiç uygun uzman yoksa "Muhasebe ve Finans Uzmanı Ataması" kartı açık kalır ve Direktör atar. Önizleme hesabı sayılmaz.
+ */
+export async function ticariSorumluKendiliginden(c: PoolClient, dosya: string): Promise<string | null> {
+  const d = (await c.query(`SELECT dosya_no, ticari_sorumlu_ref FROM dosya WHERE kimlik = $1`, [dosya])).rows[0];
+  if (!d || d.ticari_sorumlu_ref) return d?.ticari_sorumlu_ref ?? null;
+  const l = (await c.query(`SELECT DISTINCT a.kullanici_ref k FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref LEFT JOIN personel_karti p ON p.kullanici_ref = h.kimlik
+      WHERE a.atama_durumu = 'Aktif' AND x.rol_adi = $1 AND h.hesap_durumu = 'Aktif' AND ${onizlemeDegil('a.kullanici_ref')} AND coalesce(p.personel_durumu, 'Görevde') NOT IN ('İzinli', 'Raporlu', 'Ayrılıyor', 'Ayrıldı')`, [TICARI])).rows.map((r) => r.k as string);
+  if (l.length !== 1) return null;
+  const k = l[0]!;
+  await dosyaAlanYaz(c, dosya, { ticari_sorumlu_ref: k });
+  await kartKapat(c, KART, dosya);
+  await bildir(c, { olay: `ticari-atama:${dosya}:${k}`, kullanicilar: [k], baslik: `${d.dosya_no} · Muhasebe ve Finans Uzmanı Olarak Atandınız` });
+  await izYaz(c, { eylem: 'Muhasebe ve Finans Uzmanı Kendiliğinden Atandı', nesneTuru: 'Dosya', nesneKimligi: dosya, yeni: { kullanici: k }, gerekce: 'Görevde tek Muhasebe ve Finans Uzmanı bulunduğundan atama program tarafından yapıldı (F2b).', sonuc: 'Başarılı' });
+  return k;
+}
+
 export function ticariAtamaYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });

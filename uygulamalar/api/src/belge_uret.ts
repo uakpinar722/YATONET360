@@ -19,7 +19,8 @@ import { istanbulBugun } from './yat.js';
 
 type Db = Pool | PoolClient;
 export type UretimTuru = 'Garanti Şikâyet Yanıtı' | 'İhbar Alındı' | 'Tedarik Siparişi' | 'Değişiklik Kaydı' | 'Garanti Belgesi' | 'Fiyat Teklifi' | 'Teknik Rapor' | 'Onay Belgesi' | 'Proforma' | 'Ödeme Talebi' | 'İş Emri' | 'Teslim Tutanağı' | 'Ödeme Sorumluluğu' | 'Uyuşmazlık Paketi' | 'Mutabakat Raporu' | 'Kurtarma Sözleşmesi' | 'Ön Bilgilendirme Formu' | 'Yöntem Bilgi Nüshası' | 'Nihai Kapanış Özeti' | 'Ön Değerlendirme Raporu' | 'Kurtarma Sonuç Tutanağı' | 'Operasyon Sonuç Bilgilendirmesi' | 'Hasar İhbar ve İlk Kayıt' | 'Sigorta Onay Belgesi';
-interface Gonderim { olay: string; eposta: string; konu: string; metin: string; acil?: boolean; sigortaTeyitli?: boolean; ekle?: UretimTuru[] }
+/** ekAlicilar: aynı belge ve metnin ayrıca gittiği adresler (F2b: sigortaya giden teklifin dosyanın eksperine de gitmesi). */
+interface Gonderim { olay: string; eposta: string; konu: string; metin: string; acil?: boolean; sigortaTeyitli?: boolean; ekle?: UretimTuru[]; ekAlicilar?: string[] }
 
 /** YG-469, YG-558: PDF kuyruğa yazılır; işlem üretim hatasından etkilenmez. Hata Dosya Sorumlusuna bildirilir. */
 export async function belgeUret(c: Db, g: { tur: UretimTuru; nesne: string; dosya: string; gonder?: Gonderim }): Promise<void> {
@@ -724,6 +725,7 @@ export async function belgeKuyruguIsle(b: Baglam, limit = 10): Promise<number> {
         for (const t of g.ekle ?? []) { const x = (await c.query(`SELECT surum_ref FROM belge_uretim WHERE dosya_ref = $1 AND tur = $2 AND durum = 'Üretildi' ORDER BY olusturma_zamani DESC LIMIT 1`, [u.dosya_ref, t])).rows[0]; if (x?.surum_ref) ek.push(x.surum_ref); }
         if (u.tur === 'Onay Belgesi') { const x = (await c.query(`SELECT belge_surum_ref r FROM onay_talebi WHERE kimlik = $1`, [u.nesne])).rows[0]?.r; if (x && !ek.includes(x)) ek.push(x); }
         await disGonder(c, { olay: g.olay, eposta: g.eposta, konu: g.konu, metin: g.metin, acil: g.acil, sigortaTeyitli: g.sigortaTeyitli, ekler: ek });
+        for (const x of g.ekAlicilar ?? []) if (x !== g.eposta) await disGonder(c, { olay: `${g.olay}:${x}`, eposta: x, konu: g.konu, metin: g.metin, acil: g.acil, sigortaTeyitli: g.sigortaTeyitli, ekler: ek }); // F2b: dosyanın eksperi
       }
       await c.query('COMMIT'); n++;
     } catch (e) {

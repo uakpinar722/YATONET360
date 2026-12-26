@@ -291,6 +291,7 @@ export function belgeYollari(s: FastifyInstance, b: Baglam) {
         const d = (await c.query(`SELECT dosya_no, dosya_sorumlusu_ref FROM dosya WHERE kimlik::text = $1`, [bagKimligi])).rows[0];
         if (d?.dosya_sorumlusu_ref) await (await import('./bildirim.js')).bildir(c, { olay: `ekspertiz-raporu:${r.kimlik}`, kullanicilar: [d.dosya_sorumlusu_ref], baslik: `${d.dosya_no} · Ekspertiz Raporu Yüklendi`, ozet: `${ad.trim()} · ${no}. sürüm`, eposta: true });
       }
+      if (bagTuru === 'Dosya') await (await import('./portal.js')).ruhsatKimlikGoreviniKapat(c, bagKimligi); // F2b: ruhsat ve kimlik yüklenince görev kapanır
       // YG-1656: acil talebe eklenen fotoğraf nöbetçiye (ilk sorumlu ve dosya sorumlusu) anında Kritik bildirimle gider.
       if (bildirimFoto) {
         const tl = (await c.query(`SELECT t.talep_no, t.acil_durum, t.ilk_sorumlu_ref, d.dosya_no, d.dosya_sorumlusu_ref FROM talep t LEFT JOIN dosya d ON d.talep_ref = t.kimlik WHERE t.kimlik::text = $1`, [bagKimligi])).rows[0];

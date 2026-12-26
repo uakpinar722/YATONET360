@@ -357,7 +357,7 @@ gonderimIsleyici('Yeniden Değerlendirme', async (c, r) => {
   return { metin: r.metin ?? undefined };
 });
 
-gonderimIsleyici('Fiyat Teklifi', async (c, r) => {
+gonderimIsleyici('Fiyat Teklifi', async (c, r, kim) => {
   const t = (await c.query(`SELECT f.kimlik, f.statu, f.dosya_ref, d.dosya_no, d.yazisma_dili FROM fiyat_teklifi f JOIN dosya d ON d.kimlik = f.dosya_ref WHERE f.kimlik = $1 FOR UPDATE OF f`, [r.nesne_kimligi])).rows[0];
   if (t.statu !== 'Onaylı') throw Object.assign(new Error('Teklif gönderilebilir durumda değildir.'), { statusCode: 409 });
   const son = await isGunuSonu(c, new Date(), await parametre(c, 'sigorta_karar_is_gunu'));
@@ -368,10 +368,39 @@ gonderimIsleyici('Fiyat Teklifi', async (c, r) => {
   if (sahip) await yatTarafinaYaz(c, { olay: `bld37:${t.kimlik}`, kod: 'BLD-37', dil: dilKod(t.yazisma_dili), konu: `${t.dosya_no} Bilgilendirme`, telefon: sahip.telefon, eposta: sahip.eposta, alanlar: { ...SIFIRLA_YAT(t), 'bağlantı': webAdresiTeklif, link: webAdresiTeklif } });
   // BLD-71 PDF ekiyle gider (varsa onaylı Teknik Rapor da); ikili teyit geçilmiştir (K-241).
   const metin = await bld71(c, t, sg, son);
-  if (r.alici) await belgeUret(c, { tur: 'Fiyat Teklifi', nesne: t.kimlik, dosya: t.dosya_ref, gonder: { olay: `sigorta:${r.kimlik}`, eposta: r.alici, konu: r.konu, metin, acil: true, sigortaTeyitli: true, ekle: ['Teknik Rapor'] } });
+  // F2b (CEO 26.12.2026, OMG-3 A): teklif sigortanın yanında dosyanın eksperine de gider (eksper dosyada tanımlıysa); eksper veya sigorta şirketinden birinin onayı yeterlidir.
+  const eksper = await dosyaEksperleri(c, t.dosya_ref);
+  const ekAlicilar = eksper.map((x) => x.eposta).filter((x): x is string => Boolean(x));
+  const ana = r.alici ?? ekAlicilar[0] ?? null;
+  if (ana) await belgeUret(c, { tur: 'Fiyat Teklifi', nesne: t.kimlik, dosya: t.dosya_ref, gonder: { olay: `sigorta:${r.kimlik}`, eposta: ana, konu: r.konu, metin, acil: true, sigortaTeyitli: true, ekle: ['Teknik Rapor'], ekAlicilar: ekAlicilar.filter((x) => x !== ana) } });
   else await belgeUret(c, { tur: 'Fiyat Teklifi', nesne: t.kimlik, dosya: t.dosya_ref });
+  const ekKullanici = eksper.map((x) => x.kullanici_ref).filter((x): x is string => Boolean(x));
+  if (ekKullanici.length) await bildir(c, { olay: `teklif-eksper:${t.kimlik}`, kullanicilar: ekKullanici, baslik: `${t.dosya_no} · Fiyat Teklifi Onayınızı Bekliyor`, ozet: 'Teklifi portalda inceleyip onaylayabilirsiniz; sigorta şirketinin veya sizin onayınız yeterlidir.' });
+  // F2b: gönderim tamamlanınca dosya kendiliğinden Onay aşamasına geçer (elle "Onay Aşamasına Geç" adımı akıştan çıkar).
+  await onayAsamasinaGec(c, t.dosya_ref, kim);
   return { metin, ekli: true, sonuc: { gecerlilik: bit } };
 });
+
+/** F2b: dosyanın aktif eksperleri (e-posta ve varsa portal hesabı). */
+export async function dosyaEksperleri(db: Db, dosya: string): Promise<{ kimlik: string; ad: string; eposta: string | null; kullanici_ref: string | null }[]> {
+  return (await db.query(`SELECT kimlik, kisi_adi_soyadi ad, eposta, kullanici_ref FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Eksper' AND aktif ORDER BY olusturma_zamani`, [dosya])).rows;
+}
+
+/**
+ * F2b (CEO 26.12.2026): teklif gönderilince dosya Teklif aşamasından Onay aşamasına kendiliğinden geçer. Kapı engeli varsa aşama değişmez ve eksik, Dosya
+ * Sorumlusuna "Aşama Kapısı Eksiği" göreviyle iletilir (F2a ortak onayındaki Teklif geçişiyle aynı düzen). Hata gönderimi geri almaz.
+ */
+export async function onayAsamasinaGec(c: PoolClient, dosya: string, yapan: string | null): Promise<string | null> {
+  await c.query('SAVEPOINT f2b_onay_asama');
+  let engel: string | null = null;
+  try { engel = await (await import('./dosya.js')).asamaKendiliginden(c, dosya, 'Onay', 'Fiyat teklifi gönderildi; onay bekleniyor', yapan); await c.query('RELEASE SAVEPOINT f2b_onay_asama'); }
+  catch (x) { await c.query('ROLLBACK TO SAVEPOINT f2b_onay_asama'); engel = (x as Error).message; }
+  if (!engel) return null;
+  const d = (await c.query(`SELECT dosya_no, oncelik, dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1`, [dosya])).rows[0];
+  if (d?.dosya_sorumlusu_ref && !(await c.query(`SELECT 1 FROM is_karti WHERE tur = 'Aşama Kapısı Eksiği' AND nesne_kimligi = $1 AND ozet = $2 AND durum NOT IN ('Tamamlandı', 'İptal')`, [dosya, engel])).rowCount)
+    await kartAc(c, { tur: 'Aşama Kapısı Eksiği', kategori: 'gorev', baslik: `${d.dosya_no} · Onay Aşamasına Geçiş İçin Eksik`, ozet: engel, oncelik: d.oncelik === 'Kritik' ? 'Kritik' : 'Normal', sahipKullanici: d.dosya_sorumlusu_ref, nesneTuru: 'Dosya', nesneKimligi: dosya });
+  return engel;
+}
 
 /** F2a (CEO 25.12.2026): teklif hazırlığı ve onaya gönderim ortak işlevdir; Muhasebe ve Finans Uzmanının ucu ve keşif paketinin ortak onayı aynı kuralları kullanır. */
 export interface TeklifGirdisi { firmaTeklifi?: string; muhatap?: string; odemeVadesi?: string; faturaBilgisi?: string; ekTeklif?: string; acilTedbir?: boolean; ekSureGun?: number }
@@ -720,7 +749,7 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
     const d = await dosyam(id, o.kullanici);
     if (!d) return yok(y);
     const cetveller = (await b.db.query(`SELECT c.kimlik, c.surum, c.durum, (SELECT count(*)::int FROM kapsam_satiri s WHERE s.cetvel_ref = c.kimlik) AS satir FROM kapsam_cetveli c WHERE c.dosya_ref = $1 ORDER BY c.surum DESC`, [id])).rows;
-    const teklifler = (await b.db.query(`SELECT kimlik, teklif_no, surum_no, (SELECT a.teklif_no FROM fiyat_teklifi a WHERE a.kimlik = fiyat_teklifi.ana_teklif_ref) AS ana_teklif_no, teklif_turu, statu, karar, ara_toplam_eur, genel_toplam_eur, gecerlilik_bitis_tarihi::text, teklif_muhatabi, odeme_farki_ayri, bant_disi_onay_ref IS NOT NULL AS bant_onayli, EXISTS (SELECT 1 FROM fiyat_teklifi_kalemi x WHERE x.teklif_ref = fiyat_teklifi.kimlik AND x.bant_disi) AS bant_disi FROM fiyat_teklifi WHERE dosya_ref = $1 ORDER BY olusturma_zamani DESC`, [id])).rows;
+    const teklifler = (await b.db.query(`SELECT kimlik, teklif_no, surum_no, (SELECT a.teklif_no FROM fiyat_teklifi a WHERE a.kimlik = fiyat_teklifi.ana_teklif_ref) AS ana_teklif_no, teklif_turu, statu, karar, ara_toplam_eur, genel_toplam_eur, gecerlilik_bitis_tarihi::text, teklif_muhatabi, odeme_farki_ayri, bant_disi_onay_ref IS NOT NULL AS bant_onayli, EXISTS (SELECT 1 FROM fiyat_teklifi_kalemi x WHERE x.teklif_ref = fiyat_teklifi.kimlik AND x.bant_disi) AS bant_disi, (SELECT json_build_object('taraf', so.onaylayan_taraf, 'yetkili', so.onaylayan_yetkili, 'kanal', so.onay_kanali, 'zaman', so.onay_tarihi) FROM sigorta_onayi so WHERE so.teklif_ref = fiyat_teklifi.kimlik ORDER BY so.olusturma_zamani DESC LIMIT 1) AS onaylayan /* F2b: kim onayladı */ FROM fiyat_teklifi WHERE dosya_ref = $1 ORDER BY olusturma_zamani DESC`, [id])).rows;
     const firma = (await b.db.query(`SELECT f.kimlik, f.teklif_no, f.durum, f.toplam_eur, f.gecerlilik::text, (SELECT count(*)::int FROM firma_fiyat_kalemi x WHERE x.teklif_ref = f.kimlik AND x.aralik_disi) AS aralik_disi FROM firma_fiyat_teklifi f WHERE f.dosya_ref = $1 ORDER BY f.olusturma_zamani DESC`, [id])).rows;
     const isEmirleri = (await b.db.query(`SELECT e.kimlik, e.is_emri_no, e.is_emri_turu, e.statu, CASE WHEN e.statu = 'Taslak' THEN 'Taslak' WHEN e.statu IN ('İç Onayda', 'Kabul Bekliyor', 'Çekinceli') THEN 'Onay Bekliyor' WHEN e.statu = 'Başlangıç Kontrolünde' THEN 'Hazır' WHEN e.statu IN ('Aktif', 'Durduruldu') THEN 'Uygulamada' WHEN e.statu = 'Tamamlandı' AND e.teknik_kabul_sonucu IS NULL THEN 'Kontrol Bekliyor' WHEN e.statu = 'Tamamlandı' THEN 'Kabul' WHEN e.statu = 'Kapalı' THEN 'Kapalı' END AS paket_statusu, e.firma_yaniti, e.cekince_aciklamasi, e.ana_is_emri_ref, u.ticari_unvan AS firma, e.firma_bedeli_eur::float mali_limit, (SELECT f.teklif_muhatabi FROM fiyat_teklifi f WHERE f.kimlik = e.teklif_ref) namina /* YG-889 */, (SELECT count(*)::int FROM is_emri_limit_gecmisi l WHERE l.is_emri_ref = e.kimlik) limit_surumu /* YG-323 */, (SELECT json_build_object('kimlik', a.kimlik, 'oneri', a.oneri) FROM aski_is_karari a WHERE a.is_emri_ref = e.kimlik AND a.karar IS NULL) AS aski FROM is_emri e JOIN kurulus u ON u.kimlik = e.kurulus_ref WHERE e.dosya_ref = $1 ORDER BY e.olusturma_zamani`, [id])).rows;
     const zarfSapmalari = (await b.db.query(`SELECT s.kimlik, s.aciklama, e.is_emri_no FROM sapma_kaydi s JOIN is_emri e ON e.kimlik = s.is_emri_ref WHERE s.dosya_ref = $1 AND s.zarf_genisledi AND s.ek_is_emri_ref IS NULL ORDER BY s.olusturma_zamani`, [id])).rows; // YG-407
@@ -888,6 +917,7 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
       }
       await belgeUret(c, { tur: 'Fiyat Teklifi', nesne: t.kimlik, dosya: t.dosya_ref });
       await onayTalebiAc(c, { dosya: t.dosya_ref, ony: onyKod, dil, alanlar: bag, baslikAlanlari: SIFIRLA_YAT(t), kutular: kutular.map((k, n) => ({ ad: doldur(k, bag), zorunlu: n === 0 })), tutar: Number(t.genel_toplam_eur), taraf: sahip.kimlik, kullanici: sahip.kullanici_ref, aliciAd: sahip.kisi_adi_soyadi, telefon: sahip.telefon, eposta: sahip.eposta, belgeAdi: `Fiyat Teklifi ${t.teklif_no}`, hazirlayan: o.kullanici, sigortaHatirlat: t.teklif_muhatabi === 'Yat Sahibi' || t.teklif_muhatabi === 'Kurumsal Müşteri', webAdresi: b.webAdresi, gun, nesneTuru: 'Teklif', nesneKimligi: t.kimlik });
+      await onayAsamasinaGec(c, t.dosya_ref, o.kullanici); // F2b: gönderimle dosya Onay aşamasına kendiliğinden geçer
       return { durum: 'Gönderildi', gecerlilik: bit };
     });
   });
@@ -895,7 +925,7 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
   // YG-205, YG-219, YG-1464: sigorta kararı; kanal yalnız tanımlı kanallar. Kısmi onayda kalem silinmez, işaretlenir; onaylanmayanlardan yat sahibine ayrı teklif. Sonuç BLD-38 / BLD-39.
   s.post('/teklif/:id/sigorta-karar', oturumlu, async (i, y) => {
     const o = i.oturum!; const t = await teklifGetir((i.params as { id: string }).id, o.kullanici);
-    const g = (i.body ?? {}) as { karar?: string; kanal?: string; yetkili?: string; belge?: string; gonderen?: string; onaylananSiralar?: number[]; gelis?: string; gecikmeGerekcesi?: string; sart?: string };
+    const g = (i.body ?? {}) as { karar?: string; kanal?: string; yetkili?: string; belge?: string; gonderen?: string; onaylananSiralar?: number[]; gelis?: string; gecikmeGerekcesi?: string; sart?: string; taraf?: string };
     if (!t) return yok(y);
     if (!(await dsMi(t.dosya_ref, o.kullanici)) && !(await roller(o.kullanici)).includes(TICARI)) return y.code(403).send({ hata: 'Sigorta kararını Dosya Sorumlusu veya Muhasebe ve Finans Uzmanı kaydeder.' }); // DNT-112
     if (t.teklif_muhatabi !== 'Sigorta Şirketi' || t.statu !== 'Gönderildi') return y.code(409).send({ hata: 'Sigorta kararı gönderilmiş tekliflere girilir.' });
@@ -909,8 +939,11 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
     if (gelis && Date.now() - gelis.getTime() > 8 * 3_600_000 && !g.gecikmeGerekcesi?.trim()) return y.code(409).send({ hata: 'Onay geldikten sonra 8 saat geçmiştir; kayıt gecikmesinin gerekçesini yazmanızı rica ederiz.' });
     if (!['YATONET 360', 'KEP', 'E-imza', 'Sözleşmede Tanımlı Kurumsal E-posta'].includes(g.kanal ?? '')) return y.code(400).send({ hata: 'Telefon ve WhatsApp onay kanalı sayılmaz; tanımlı kanalı seçiniz.' }); // YG-218, YG-221
     if (g.kanal === 'YATONET 360') return y.code(400).send({ hata: 'YATONET 360 onayını sigorta kullanıcısı portaldan verir; burada yazılı onay belgesi girilir.' }); // YG-449
-    if (!g.yetkili?.trim()) return y.code(400).send({ hata: 'Onaylayan yetkiliyi yazınız.' });
-    { // YG-1379: yetkili Ek-3 / Ek-2 listesinden seçilir; listede yoksa "Diğer" ve açıklama zorunludur.
+    // F2b (CEO 26.12.2026, OMG-3 A): yazılı onayı sigorta şirketi veya dosyanın eksperi vermiş olabilir; onaylayan taraf seçilir (varsayılan Sigorta Şirketi).
+    const taraf = g.taraf === undefined || g.taraf === '' ? 'Sigorta Şirketi' : g.taraf;
+    if (!['Sigorta Şirketi', 'Eksper'].includes(taraf)) return y.code(400).send({ hata: 'Onaylayan tarafı seçiniz: Sigorta Şirketi veya Eksper.' });
+    if (!g.yetkili?.trim()) return y.code(400).send({ hata: taraf === 'Eksper' ? 'Onaylayan eksperin adını yazınız.' : 'Onaylayan yetkiliyi yazınız.' });
+    if (taraf === 'Sigorta Şirketi') { // YG-1379: yetkili Ek-3 / Ek-2 listesinden seçilir; listede yoksa "Diğer" ve açıklama zorunludur.
       const l = await (await import('./sigorta_ek2.js')).onayYetkilileri(b.db, t.dosya_ref);
       if (l.length && g.yetkili.trim() === 'Diğer') { if (!(g as { yetkiliAciklama?: string }).yetkiliAciklama?.trim()) return y.code(400).send({ hata: 'Diğer seçildiğinde onaylayan yetkilinin adını ve görevini açıklama alanına yazınız.' }); g.yetkili = `Diğer: ${(g as { yetkiliAciklama?: string }).yetkiliAciklama!.trim()}`; }
       else if (l.length && /^Diğer:/.test(g.yetkili.trim())) { if (g.yetkili.trim().replace(/^Diğer:\s*/, '').length < 3) return y.code(400).send({ hata: 'Diğer seçildiğinde onaylayan yetkilinin adını ve görevini yazınız.' }); }
@@ -926,7 +959,7 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
       const siralar = (await c.query(`SELECT sira_no FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1 AND sira_no = ANY($2::int[])`, [t.kimlik, g.onaylananSiralar])).rows.map((r) => r.sira_no as number);
       if (siralar.length !== new Set(g.onaylananSiralar).size) throw Object.assign(new Error('Kalem bulunamadı.'), { statusCode: 400 });
       const tut = R2((await c.query(`SELECT coalesce(sum(tutar_eur), 0) t FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1 AND sira_no = ANY($2::int[])`, [t.kimlik, siralar])).rows[0].t);
-      await c.query(`INSERT INTO sigorta_onayi (dosya_ref, teklif_ref, karar, onaylanan_tutar_eur, onay_kanali, onay_tarihi, onay_belgesi_ref, gonderen_eposta, onaylayan_yetkili, kaydi_yapan_ref, sart, izinli_siralar) VALUES ($1,$2,'Sınırlı Yetki',$3,$4,now(),$5,$6,$7,$8,$9,$10)`, [t.dosya_ref, t.kimlik, tut, g.kanal, g.belge, g.gonderen?.trim() || null, g.yetkili!.trim(), o.kullanici, g.sart!.trim(), siralar]);
+      await c.query(`INSERT INTO sigorta_onayi (dosya_ref, teklif_ref, karar, onaylanan_tutar_eur, onay_kanali, onay_tarihi, onay_belgesi_ref, gonderen_eposta, onaylayan_yetkili, kaydi_yapan_ref, sart, izinli_siralar, onaylayan_taraf) VALUES ($1,$2,'Sınırlı Yetki',$3,$4,now(),$5,$6,$7,$8,$9,$10,$11)`, [t.dosya_ref, t.kimlik, tut, g.kanal, g.belge, g.gonderen?.trim() || null, g.yetkili!.trim(), o.kullanici, g.sart!.trim(), siralar, taraf]);
       const ds = (await c.query(`SELECT dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1`, [t.dosya_ref])).rows[0]?.dosya_sorumlusu_ref ?? t.hazirlayan_ref;
       await kartAc(c, { tur: 'Sınırlı Yetki', kategori: 'gorev', baslik: `${t.dosya_no} · Sigorta Sınırlı Yetki: Yalnız Ön/Koruyucu İşlem`, ozet: `${g.sart!.trim()} · Kalemler: ${siralar.join(', ')} · Esas onarım için sigorta kararı beklenir`.slice(0, 400), oncelik: 'Yüksek', sahipKullanici: ds, nesneTuru: 'Teklif', nesneKimligi: t.kimlik });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sigorta Kararı', nesneTuru: 'Teklif', nesneKimligi: t.kimlik, yeni: { karar: 'Sınırlı Yetki', kalemler: siralar, tutar: tut }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
@@ -940,8 +973,8 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
       const onayli = g.karar === 'Tam Onay' || g.karar === 'Koşullu Onay' ? kalemler.filter((k) => !k.opsiyon).map((k) => k.sira_no as number) : g.karar === 'Kısmi Onay' ? g.onaylananSiralar! : [];
       for (const k of kalemler) await c.query(`UPDATE fiyat_teklifi_kalemi SET onay_durumu = $2 WHERE kimlik = $1`, [k.kimlik, onayli.includes(k.sira_no) ? 'Onaylandı' : 'Onaylanmadı']);
       const tutarOnay = R2(kalemler.filter((k) => onayli.includes(k.sira_no)).reduce((a, k) => a + Number(k.tutar_eur), 0));
-      if (g.kanal === KURUMSAL_EPOSTA) { const h = await ek2Engeli(c, t.dosya_ref, g.gonderen, tutarOnay, o.kullanici); if (h) throw Object.assign(new Error(h), { statusCode: g.gonderen ? 409 : 400 }); } // YG-219
-      await c.query(`INSERT INTO sigorta_onayi (dosya_ref, teklif_ref, karar, onaylanan_tutar_eur, onay_kanali, onay_tarihi, onay_belgesi_ref, gonderen_eposta, onaylayan_yetkili, kaydi_yapan_ref, sart) VALUES ($1,$2,$3,$4,$5,now(),$6,$9,$7,$8,$10)`, [t.dosya_ref, t.kimlik, g.karar, tutarOnay, g.kanal, g.belge ?? null, g.yetkili!.trim(), o.kullanici, g.gonderen?.trim() || null, g.karar === 'Koşullu Onay' ? g.sart!.trim() : null]);
+      if (g.kanal === KURUMSAL_EPOSTA && taraf === 'Sigorta Şirketi') { const h = await ek2Engeli(c, t.dosya_ref, g.gonderen, tutarOnay, o.kullanici); if (h) throw Object.assign(new Error(h), { statusCode: g.gonderen ? 409 : 400 }); } // YG-219
+      await c.query(`INSERT INTO sigorta_onayi (dosya_ref, teklif_ref, karar, onaylanan_tutar_eur, onay_kanali, onay_tarihi, onay_belgesi_ref, gonderen_eposta, onaylayan_yetkili, kaydi_yapan_ref, sart, onaylayan_taraf) VALUES ($1,$2,$3,$4,$5,now(),$6,$9,$7,$8,$10,$11)`, [t.dosya_ref, t.kimlik, g.karar, tutarOnay, g.kanal, g.belge ?? null, g.yetkili!.trim(), o.kullanici, g.gonderen?.trim() || null, g.karar === 'Koşullu Onay' ? g.sart!.trim() : null, taraf]);
       if (gelis) await c.query(`UPDATE sigorta_onayi SET gelis_zamani = $2, kayit_gecikme_gerekcesi = $3 WHERE kimlik = (SELECT kimlik FROM sigorta_onayi WHERE teklif_ref = $1 ORDER BY olusturma_zamani DESC LIMIT 1)`, [t.kimlik, gelis, g.gecikmeGerekcesi?.trim() || null]); // YG-455
       await c.query(`UPDATE fiyat_teklifi SET statu = 'Karar', karar = $2, karar_zamani = now(), guncelleme_zamani = now() WHERE kimlik = $1`, [t.kimlik, g.karar]);
       await ekTeklifSuresiUygula(c, t.kimlik, o.kullanici); // SÜ-2
@@ -963,8 +996,8 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
         await kartAc(c, { tur: 'Fiyat Teklifi Hazırla', baslik: `${t.dosya_no} · Sigortaca Onaylanmayan Kalemler İçin Teklif`, ozet: `${kalemler.length - onayli.length} kalem`, kategori: 'islem', sahipKullanici: t.hazirlayan_ref, nesneTuru: 'Teklif', nesneKimligi: t.kimlik });
         ekTeklif = 'gerekli';
       }
-      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sigorta Kararı', nesneTuru: 'Teklif', nesneKimligi: t.kimlik, yeni: { karar: g.karar, tutar: tutarOnay }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
-      return { durum: g.karar, onaylananTutar: tutarOnay, ekTeklif };
+      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sigorta Kararı', nesneTuru: 'Teklif', nesneKimligi: t.kimlik, yeni: { karar: g.karar, tutar: tutarOnay, onaylayan: taraf }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      return { durum: g.karar, onaylananTutar: tutarOnay, ekTeklif, onaylayan: taraf };
     });
   });
 

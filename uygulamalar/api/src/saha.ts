@@ -204,6 +204,61 @@ export async function kesifPlanKartlariniEsitle(db: Pool | PoolClient): Promise<
   return { acilan, tasinan };
 }
 
+/**
+ * Keşif planı kaydı ve ona bağlı işler (YG-042, YG-055, YG-552, K-213): keşif süresi, Teknik Uzmana bildirim, sigortasız dosyada yat sahibinin keşif izni (ONY-01),
+ * randevu bildirimi (yat sahibi, sigorta iki teyitle, eksper davetle) ve plan onayı. Dosya Sorumlusu / Teknik Uzman planlamasıyla firmanın keşif iş emrini kabul ederken
+ * girdiği keşif tarihi (F2b) aynı işlevi kullanır. planOnayli: F2b (CEO 26.12.2026) firmanın girdiği tarihle kurulan planda Teknik Müdür onayı adımı yoktur.
+ */
+export async function kesifPlaniKur(c: PoolClient, b: Pick<Baglam, 'webAdresi' | 'depo'>, d: Record<string, any>, g: { amac: string; sorular?: string; izinli: string[]; kisit?: string; baslangic: string; bitis: string; bulusma?: string; guvenlik?: string; km?: number; sorumlu: string; olusturan: string; planOnayli: boolean }): Promise<{ kimlik: string }> {
+  const id = d.kimlik as string;
+  const k = (await c.query(`INSERT INTO kesif (dosya_ref, amac_kapsam, teknik_sorular, izinli_islemler, erisim_kisitlari, planlanan_baslangic, planlanan_bitis, bulusma_noktasi, sorumlu_ref, guvenlik_hazirligi, olusturan_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING kimlik`,
+    [id, g.amac, g.sorular?.trim() || null, g.izinli, g.kisit?.trim() || null, g.baslangic, g.bitis, g.bulusma?.trim() || null, g.sorumlu, g.guvenlik?.trim() || null, g.olusturan])).rows[0];
+  await sureBitir(c, { tur: 'Randevu İletişimi', dosya: id });
+  // YG-042, KSF-1: keşif iş emri firmaya gönderilmişse süre o andan işler; firmasız keşifte planlamayla başlar, gönderim gelirse yeniden kurulur.
+  await c.query(`UPDATE kesif SET km = $2 WHERE kimlik = $1`, [k.kimlik, g.km ?? null]);
+  const gn = (await c.query(`SELECT min(yayim_zamani) z FROM is_emri WHERE dosya_ref = $1 AND is_emri_turu = 'KN'`, [id])).rows[0].z as Date | null;
+  await sureKur(c, { tur: 'Keşif', oncelik: d.oncelik, baslangic: gn ? new Date(gn) : new Date(), dosya: id, km: g.km });
+  await bildir(c, { olay: `kesif:${k.kimlik}`, kullanicilar: [g.sorumlu].filter((x) => x !== g.olusturan), baslik: `Keşif Görevi: ${d.dosya_no}`, ozet: g.amac.slice(0, 200), oncelik: d.oncelik, eposta: true });
+  // K-213: keşif ve söküm izni yalnız sigortasız dosyada aranır; sigortalıda yat sahibi onayı alınmaz.
+  if (d.dosya_niteligi !== 'Sigorta bağlantılı') {
+    const t = (await c.query(`SELECT t.kimlik, t.kisi_adi_soyadi, t.telefon, t.eposta, t.kullanici_ref, y.yat_adi FROM dosya_tarafi t JOIN yat y ON y.kimlik = $2 WHERE t.dosya_ref = $1 AND t.taraf_rolu = 'Yat Sahibi' AND t.aktif LIMIT 1`, [id, d.yat_ref])).rows[0];
+    if (t?.telefon || t?.eposta) await onayTalebiAc(c, { dosya: id, ony: 'ONY-01', dil: d.yazisma_dili === 'İngilizce' ? 'en' : 'tr', alanlar: { Yat: t.yat_adi, Yacht: t.yat_adi, 'Dosya No': d.dosya_no, 'File No': d.dosya_no }, taraf: t.kimlik, kullanici: t.kullanici_ref, aliciAd: t.kisi_adi_soyadi, telefon: t.telefon, eposta: t.eposta, belgeAdi: 'Keşif ve Söküm İzni', hazirlayan: g.olusturan, sigortaHatirlat: true, webAdresi: b.webAdresi, nesneTuru: 'Keşif', nesneKimligi: k.kimlik });
+  }
+  // YG-552: randevu bildirimi; sigortaya giden yazı iki teyitle gider (Dosya Sorumlusuna "Sigortaya Gönderim Teyidi" kartı). F2b (CEO 26.12.2026): firmanın girdiği
+  // tarihle kurulan planda randevu sigortaya ve/veya eksperine tek çift teyitli gönderimle gider (randevu bilgisi firmanın tarihinden dolu gelir).
+  await (await import('./randevu.js')).randevuBildir(c, b, { dosya: id, tur: 'Keşif', zaman: new Date(g.baslangic), yer: g.bulusma?.trim() || d.konum, yapan: g.olusturan, ciftTeyit: g.planOnayli });
+  // YG-055: keşif planı dosyanın Teknik Müdürünün onayına gider; Kritik dosyada beklenmez (onay sonradan da verilebilir).
+  // KSF-2: kart, görev ayrılığı kuralıyla bulunan makama açılır (kesifPlanOnayMakami). F2b: firmanın girdiği tarihle kurulan planda onay adımı yoktur.
+  if (g.planOnayli || d.oncelik === 'Kritik') await c.query(`UPDATE kesif SET plan_onay_zamani = now() WHERE kimlik = $1`, [k.kimlik]);
+  else await kesifPlanKartiAc(c, { kimlik: k.kimlik, dosya_ref: id, olusturan_ref: g.olusturan }, d as { dosya_no: string; oncelik: string }, g.amac, g.olusturan);
+  return k;
+}
+
+/** F2b: firmanın keşif iş emrini kabul ederken keşif tarihini girmesi gerekir mi (dosyada planlı veya tamamlanmış keşif yoksa evet). */
+export async function firmaKesifTarihiGerekir(db: Pool | PoolClient, dosya: string): Promise<boolean> {
+  return !(await db.query(`SELECT 1 FROM kesif WHERE dosya_ref = $1 AND durum IN ('Planlandı', 'Tamamlandı') LIMIT 1`, [dosya])).rowCount;
+}
+
+/**
+ * F2b (CEO 26.12.2026): firma keşif iş emrini kabul ederken keşif tarihini ve saatini girer; Dosya Sorumlusunun "Keşfi Planla" adımı bununla birleşir, Teknik Müdürün
+ * "Keşif Planını Onayla" adımı kalkar. Plan dosyanın Teknik Uzmanı sorumluluğunda kurulur; Teknik Uzman atanmamışsa plan kurulamaz, tarih Dosya Sorumlusuna
+ * "Keşfi Planla" göreviyle iletilir (Teknik Uzman atanınca plan aynı tarihle girilir). Keşifte izinli söküm/numune işlemi firma girişinde verilmez (YG-056).
+ */
+export async function firmaKesifPlani(c: PoolClient, b: Pick<Baglam, 'webAdresi' | 'depo'>, e: { kimlik: string; dosya_ref: string; is_emri_no: string; kapsam: string; uygulama_yeri: string }, zaman: Date, firmaKullanici: string): Promise<{ kesif: string | null }> {
+  const d = (await c.query(`SELECT * FROM dosya WHERE kimlik = $1`, [e.dosya_ref])).rows[0];
+  const tu = (await c.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol IN ('Sorumlu Teknik Uzman (Koordinatör)', 'Teknik Uzman') AND bitis_zamani IS NULL ORDER BY rol DESC LIMIT 1`, [e.dosya_ref])).rows[0]?.kullanici_ref as string | undefined;
+  const sure = (await import('./randevu.js')).SURE_DK['Keşif']!;
+  const zamanMetni = zaman.toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
+  if (!tu || d.statu !== 'Aktif' || d.asama !== 'Keşif') {
+    if (d.dosya_sorumlusu_ref) await kartAc(c, { tur: 'Keşfi Planla', kategori: 'gorev', baslik: `${d.dosya_no} · Keşfi Planla`, ozet: `Firma ${e.is_emri_no} keşif iş emrini kabul etti. Keşif tarihi: ${zamanMetni}.${tu ? '' : ' Teknik Uzman atanınca keşfi bu tarihle planlayınız.'}`.slice(0, 300), oncelik: d.oncelik === 'Kritik' ? 'Kritik' : 'Yüksek', sahipKullanici: d.dosya_sorumlusu_ref, nesneTuru: 'Dosya', nesneKimligi: e.dosya_ref });
+    return { kesif: null };
+  }
+  const ilk = e.kapsam.split('\n')[0]!.trim();
+  const k = await kesifPlaniKur(c, b, d, { amac: `Keşif iş emri ${e.is_emri_no}: ${ilk}`.slice(0, 500), izinli: [], baslangic: zaman.toISOString(), bitis: new Date(zaman.getTime() + sure * 60_000).toISOString(), bulusma: e.uygulama_yeri, sorumlu: tu, olusturan: firmaKullanici, planOnayli: true });
+  await izYaz(c, { aktor: firmaKullanici, eylem: 'Keşif Tarihi Firmaca Girildi', nesneTuru: 'Dosya', nesneKimligi: e.dosya_ref, yeni: { isEmri: e.is_emri_no, zaman: zaman.toISOString(), kesif: k.kimlik }, sonuc: 'Başarılı', kanal: 'Firma Portalı' });
+  return { kesif: k.kimlik };
+}
+
 export function sahaYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Dosya bulunamadı veya erişim yetkiniz yok.' });
@@ -228,24 +283,8 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
     const liste = (await b.db.query(`SELECT deger FROM deger_listesi WHERE liste_kodu = 'LST_KESIF_IZINLI_ISLEM'`)).rows.map((r) => r.deger as string);
     if ((g.izinli ?? []).some((x) => !liste.includes(x))) return y.code(400).send({ hata: 'İzinli işlem listeden seçilir.' });
     const r = await islem(async (c) => {
-      const k = (await c.query(`INSERT INTO kesif (dosya_ref, amac_kapsam, teknik_sorular, izinli_islemler, erisim_kisitlari, planlanan_baslangic, planlanan_bitis, bulusma_noktasi, sorumlu_ref, guvenlik_hazirligi, olusturan_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING kimlik`,
-        [id, g.amac!.trim(), g.sorular?.trim() || null, g.izinli ?? [], g.kisit?.trim() || null, g.baslangic, g.bitis, g.bulusma?.trim() || null, tu.kullanici_ref, g.guvenlik?.trim() || null, o.kullanici])).rows[0];
-      await sureBitir(c, { tur: 'Randevu İletişimi', dosya: id });
-      // YG-042, KSF-1: keşif iş emri firmaya gönderilmişse süre o andan işler; firmasız keşifte planlamayla başlar, gönderim gelirse yeniden kurulur.
-      await c.query(`UPDATE kesif SET km = $2 WHERE kimlik = $1`, [k.kimlik, g.km ?? null]);
-      const gn = (await c.query(`SELECT min(yayim_zamani) z FROM is_emri WHERE dosya_ref = $1 AND is_emri_turu = 'KN'`, [id])).rows[0].z as Date | null;
-      await sureKur(c, { tur: 'Keşif', oncelik: d.oncelik, baslangic: gn ? new Date(gn) : new Date(), dosya: id, km: g.km });
-      await bildir(c, { olay: `kesif:${k.kimlik}`, kullanicilar: [tu.kullanici_ref].filter((x) => x !== o.kullanici), baslik: `Keşif Görevi: ${d.dosya_no}`, ozet: g.amac!.trim().slice(0, 200), oncelik: d.oncelik, eposta: true });
-      // K-213: keşif ve söküm izni yalnız sigortasız dosyada aranır; sigortalıda yat sahibi onayı alınmaz.
-      if (d.dosya_niteligi !== 'Sigorta bağlantılı') {
-        const t = (await c.query(`SELECT t.kimlik, t.kisi_adi_soyadi, t.telefon, t.eposta, t.kullanici_ref, y.yat_adi FROM dosya_tarafi t JOIN yat y ON y.kimlik = $2 WHERE t.dosya_ref = $1 AND t.taraf_rolu = 'Yat Sahibi' AND t.aktif LIMIT 1`, [id, d.yat_ref])).rows[0];
-        if (t?.telefon || t?.eposta) await onayTalebiAc(c, { dosya: id, ony: 'ONY-01', dil: d.yazisma_dili === 'İngilizce' ? 'en' : 'tr', alanlar: { Yat: t.yat_adi, Yacht: t.yat_adi, 'Dosya No': d.dosya_no, 'File No': d.dosya_no }, taraf: t.kimlik, kullanici: t.kullanici_ref, aliciAd: t.kisi_adi_soyadi, telefon: t.telefon, eposta: t.eposta, belgeAdi: 'Keşif ve Söküm İzni', hazirlayan: o.kullanici, sigortaHatirlat: true, webAdresi: b.webAdresi, nesneTuru: 'Keşif', nesneKimligi: k.kimlik });
-      }
-      await (await import('./randevu.js')).randevuBildir(c, b, { dosya: id, tur: 'Keşif', zaman: new Date(g.baslangic!), yer: g.bulusma?.trim() || d.konum, yapan: o.kullanici }); // YG-552
-      // YG-055: keşif planı dosyanın Teknik Müdürünün onayına gider; Kritik dosyada beklenmez (onay sonradan da verilebilir).
-      // KSF-2: kart, görev ayrılığı kuralıyla bulunan makama açılır (kesifPlanOnayMakami).
-      if (d.oncelik === 'Kritik') await c.query(`UPDATE kesif SET plan_onay_zamani = now() WHERE kimlik = $1`, [k.kimlik]);
-      else await kesifPlanKartiAc(c, { kimlik: k.kimlik, dosya_ref: id, olusturan_ref: o.kullanici }, d, g.amac!.trim(), o.kullanici);
+      const k = await kesifPlaniKur(c, b, d, { amac: g.amac!.trim(), sorular: g.sorular, izinli: g.izinli ?? [], kisit: g.kisit, baslangic: g.baslangic!, bitis: g.bitis!, bulusma: g.bulusma, guvenlik: g.guvenlik, km: g.km, sorumlu: tu.kullanici_ref, olusturan: o.kullanici, planOnayli: false });
+      await kartKapat(c, 'Keşfi Planla', id); // F2b: firmanın girdiği tarih Teknik Uzman yokken Dosya Sorumlusuna görev olarak gelmişti
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Keşif Görevi Açıldı', nesneTuru: 'Dosya', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       return k;
     });

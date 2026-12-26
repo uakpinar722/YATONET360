@@ -69,7 +69,7 @@ async function akis(tur: 'Sigorta' | 'Bireysel' | 'Kurumsal', sec: { kismi?: boo
     // 2. Keşif iş emri (ön onay kaydı yat sahibinin ONY-01 onayını temsil eder) ve kapsam cetveli
     await o.sup.query(`INSERT INTO onay_talebi (dosya_ref, ony_kod, baslik, metin, dugme, alici_ad, telefon, belirtec_ozeti, durum, son_gecerlilik) VALUES ($1,'ONY-01','k','m','d','a','+905550002222',$2,'Onaylandı',now())`, [d.kimlik, `uu${Math.random()}`]);
     const kn = sec.yurtDisi ? null : ok(await o.ist('POST', `/api/dosya/${d.kimlik}/is-emri`, await o.gir('oy'), { tur: 'KN', firma, yer: 'Marmaris', kapsam: 'Keşif', bedel: 0 }));
-    if (kn) ok(await o.ist('POST', `/api/is-emri/${kn.kimlik}/firmaya-gonder`, await o.gir('ds'), {}));
+    if (kn) expect((await o.sup.query(`SELECT statu FROM is_emri WHERE kimlik = $1`, [kn.kimlik])).rows[0].statu).toBe('Kabul Bekliyor'); // F2b: firmaya kendiliğinden gider
     const cv = ok(await o.ist('POST', `/api/dosya/${d.kimlik}/cetvel`, await o.gir('tu'), { satirlar: [{ aciklama: 'İnceleme', nitelik: 'Onarım', bedel: 'İşçilik', miktar: 10, birim: 'saat', kartela: 'KESIF-01.01.03-01', olcut: 'Ölçüt' }, ...(sec.kismi ? [{ aciklama: 'Ek İnceleme', nitelik: 'Onarım', bedel: 'İşçilik', miktar: 4, birim: 'saat', kartela: 'KESIF-01.01.03-01', olcut: 'Ölçüt' }] : [])] }));
     ok(await o.karar((await o.kart('Kapsam Cetveli', cv.kimlik)).kimlik, 'ty', 'Onayla'));
     const ks = ok(await o.ist('POST', `/api/dosya/${d.kimlik}/kesif`, await o.gir('tu'), { amac: 'Hasar tespiti', baslangic: '2026-11-20T09:00:00Z', bitis: '2026-11-20T12:00:00Z' }));
