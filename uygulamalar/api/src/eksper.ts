@@ -33,37 +33,48 @@ export async function dosyaEksperleri(db: Db, dosya: string): Promise<string[]> 
   return (await db.query(`SELECT DISTINCT kullanici_ref FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Eksper' AND aktif AND kullanici_ref IS NOT NULL`, [dosya])).rows.map((r) => r.kullanici_ref as string);
 }
 
+/**
+ * Dosyaya Sigorta Eksperi ekler (çağıranın işlemi içinde): hesabı yoksa eksper grubunda hesap ve 7 gün geçerli davet açılır, varsa mevcut hesap bağlanır
+ * ve "Yeni Dosya Görevlendirmesi" bildirimi gider. Dosya sayfası (POST /dosya/:id/eksper) ve F3 açılış ekranı aynı işlevi kullanır.
+ */
+export async function eksperEkle(c: PoolClient, dosya: string, g: { ad?: string; eposta?: string; telefon?: string; unvan?: string }, yapan: { kullanici: string; oturum?: string; adres?: string; iliski?: string }, web: string): Promise<{ hata: string; kod: number } | { kimlik: string; davet: boolean }> {
+  const eposta = g.eposta?.trim();
+  if (!g.ad?.trim() || !eposta || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(eposta)) return { kod: 400, hata: 'Eksperin adı soyadı ve geçerli e-posta adresi zorunludur.' };
+  const d = (await c.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1 FOR UPDATE`, [dosya])).rows[0];
+  if (!d) return { kod: 404, hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' };
+  if ((await c.query(`SELECT 1 FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Eksper' AND aktif AND lower(eposta) = lower($2)`, [dosya, eposta])).rowCount) return { kod: 409, hata: 'Bu eksper dosyada kayıtlıdır.' };
+  const h = (await c.query(`SELECT kimlik, kullanici_grubu, hesap_durumu FROM kullanici_hesabi WHERE lower(e_posta COLLATE "C") = lower($1::text COLLATE "C") LIMIT 1`, [eposta])).rows[0];
+  if (h && h.kullanici_grubu !== EKSPER_GRUBU) return { kod: 409, hata: 'Bu e-posta adresi başka türde bir hesaba aittir; eksperin kendi e-posta adresini giriniz.' };
+  let kullanici = h?.kimlik as string | undefined; let davet = false;
+  if (!kullanici) {
+    const r = await davetOlustur(c, { adSoyad: g.ad.trim(), eposta, telefon: g.telefon?.trim() || undefined, grup: EKSPER_GRUBU, rol: EKSPER_ROLU, olusturan: yapan.kullanici });
+    kullanici = r.kimlik; davet = true;
+    await disGonder(c, { olay: `eksper-davet:${kullanici}`, eposta, konu: 'YATONET 360 Hesabınız', metin: `LİMİT GLOBAL MARINE: Sigorta Eksperi olarak YATONET 360 hesabınız açılmıştır. İlk girişinizi 7 gün içinde aşağıdaki bağlantıdan yapmanızı rica ederiz. ${web}/#davet=${r.belirtec}`, acil: true });
+  }
+  const t = await dosyaTarafiEkle(c, { dosya_ref: dosya, taraf_rolu: 'Eksper', kurulus_unvani: g.unvan?.trim() || null, kisi_adi_soyadi: g.ad.trim(), telefon: g.telefon?.trim() || null, eposta, kullanici_ref: kullanici, olusturan_ref: yapan.kullanici });
+  if (!davet) await bildir(c, { olay: `eksper-gorev:${t.kimlik}`, kullanicilar: [kullanici], baslik: `${d.dosya_no} · Yeni Dosya Görevlendirmesi`, ozet: 'Dosya Sigorta Eksperi ekranınıza eklenmiştir.', eposta: true });
+  await izYaz(c, { aktor: yapan.kullanici, oturum: yapan.oturum, eylem: 'Sigorta Eksperi Eklendi', nesneTuru: 'Dosya', nesneKimligi: dosya, yeni: { eposta, davet }, sonuc: 'Başarılı', adres: yapan.adres, iliski: yapan.iliski });
+  return { kimlik: t.kimlik, davet };
+}
+
 export function eksperYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const dsMi = async (d: string, k: string) => Boolean((await b.db.query(`SELECT 1 FROM dosya x WHERE x.kimlik = $1 AND (x.dosya_sorumlusu_ref = $2 OR EXISTS (SELECT 1 FROM dosya_ekibi_atamasi a WHERE a.dosya_ref = x.kimlik AND a.kullanici_ref = $2 AND a.rol IN ('Dosya Sorumlusu', 'Yedek Sorumlu') AND a.bitis_zamani IS NULL))`, [d, k])).rowCount);
+  // F3 (CEO 26.12.2026): eksperi dosyanın Dosya Sorumlusu (ve yedeğinin) yanında dosyanın Operasyon Müdürü de ekler.
+  const dsMi = async (d: string, k: string) => Boolean((await b.db.query(`SELECT 1 FROM dosya x WHERE x.kimlik = $1 AND (x.dosya_sorumlusu_ref = $2 OR EXISTS (SELECT 1 FROM dosya_ekibi_atamasi a WHERE a.dosya_ref = x.kimlik AND a.kullanici_ref = $2 AND a.rol IN ('Dosya Sorumlusu', 'Yedek Sorumlu', 'Operasyon Müdürü') AND a.bitis_zamani IS NULL))`, [d, k])).rowCount);
   const eksperKosulu = `EXISTS (SELECT 1 FROM dosya_tarafi e WHERE e.dosya_ref = d.kimlik AND e.taraf_rolu = 'Eksper' AND e.kullanici_ref = $1 AND e.aktif)`;
 
-  // Dosya Sorumlusu dosyaya eksperi ekler; hesabı yoksa eksper grubunda hesap ve 7 gün geçerli davet açılır, varsa mevcut hesap bağlanır.
+  // Dosya Sorumlusu veya dosyanın Operasyon Müdürü dosyaya eksperi ekler; hesabı yoksa eksper grubunda hesap ve 7 gün geçerli davet açılır, varsa mevcut hesap bağlanır.
   s.post('/dosya/:id/eksper', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { ad?: string; eposta?: string; telefon?: string; unvan?: string };
     if (!UUID.test(id) || !(await dsMi(id, o.kullanici))) return yok(y);
-    const eposta = g.eposta?.trim();
-    if (!g.ad?.trim() || !eposta || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(eposta)) return y.code(400).send({ hata: 'Eksperin adı soyadı ve geçerli e-posta adresi zorunludur.' });
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
-      const dur = async (k: number, h: string) => { await c.query('ROLLBACK'); return y.code(k).send({ hata: h }); };
-      const d = (await c.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1 FOR UPDATE`, [id])).rows[0];
-      if ((await c.query(`SELECT 1 FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Eksper' AND aktif AND lower(eposta) = lower($2)`, [id, eposta])).rowCount) return dur(409, 'Bu eksper dosyada kayıtlıdır.');
-      const h = (await c.query(`SELECT kimlik, kullanici_grubu, hesap_durumu FROM kullanici_hesabi WHERE lower(e_posta COLLATE "C") = lower($1::text COLLATE "C") LIMIT 1`, [eposta])).rows[0];
-      if (h && h.kullanici_grubu !== EKSPER_GRUBU) return dur(409, 'Bu e-posta adresi başka türde bir hesaba aittir; eksperin kendi e-posta adresini giriniz.');
-      let kullanici = h?.kimlik as string | undefined; let davet = false;
-      if (!kullanici) {
-        const r = await davetOlustur(c, { adSoyad: g.ad.trim(), eposta, telefon: g.telefon?.trim() || undefined, grup: EKSPER_GRUBU, rol: EKSPER_ROLU, olusturan: o.kullanici });
-        kullanici = r.kimlik; davet = true;
-        await disGonder(c, { olay: `eksper-davet:${kullanici}`, eposta, konu: 'YATONET 360 Hesabınız', metin: `LİMİT GLOBAL MARINE: Sigorta Eksperi olarak YATONET 360 hesabınız açılmıştır. İlk girişinizi 7 gün içinde aşağıdaki bağlantıdan yapmanızı rica ederiz. ${b.webAdresi}/#davet=${r.belirtec}`, acil: true });
-      }
-      const t = await dosyaTarafiEkle(c, { dosya_ref: id, taraf_rolu: 'Eksper', kurulus_unvani: g.unvan?.trim() || null, kisi_adi_soyadi: g.ad.trim(), telefon: g.telefon?.trim() || null, eposta, kullanici_ref: kullanici, olusturan_ref: o.kullanici });
-      if (!davet) await bildir(c, { olay: `eksper-gorev:${t.kimlik}`, kullanicilar: [kullanici], baslik: `${d.dosya_no} · Yeni Dosya Görevlendirmesi`, ozet: 'Dosya Sigorta Eksperi ekranınıza eklenmiştir.', eposta: true });
-      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sigorta Eksperi Eklendi', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { eposta, davet }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      const r = await eksperEkle(c, id, g, { kullanici: o.kullanici, oturum: o.oturum, adres: i.ip, iliski: i.id }, b.webAdresi);
+      if ('hata' in r) { await c.query('ROLLBACK'); return y.code(r.kod).send({ hata: r.hata }); }
       await c.query('COMMIT');
-      return { kimlik: t.kimlik, davet };
+      return r;
     } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
   });
 

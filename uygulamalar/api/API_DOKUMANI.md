@@ -1,6 +1,6 @@
 # YATONET 360 API Dokümanı
 
-Kaynak koddan üretilmiştir (`npm run api-dokumani`); 250 modül, 1660 uç nokta. Elle düzeltilmez; kod değişince yeniden üretilir.
+Kaynak koddan üretilmiştir (`npm run api-dokumani`); 250 modül, 1661 uç nokta. Elle düzeltilmez; kod değişince yeniden üretilir.
 
 ## Genel Kurallar
 
@@ -369,6 +369,7 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 250 modül, 1660 uç nokt
 | GET | `/api/dosya/:id` | Oturum | — |
 | GET | `/api/dosya/:id/ekip-oneri` | Oturum | YG-047, YG-146, YG-1535: atama önerisi kapasiteye göre sıralanır; %100 kişi seçilemez. |
 | POST | `/api/dosya/:id/ekip` | Oturum | YG-047: atama talimattır, kabul/ret adımı yoktur; önceki atama silinmez. Tekil rolde devir notu olmadan yeni sorumluya geçilmez. |
+| POST | `/api/dosya/:id/ekip-toplu` | Oturum | F3 (CEO 26.12.2026): dosya ekibi tek ekranda atanır (Dosya Sorumlusu, Operasyon Müdürü, Teknik Müdür, Teknik Uzman). Önerenin kendi yetkisiyle yaptığı atama (atama izni veya DNT-20b üst makam sıfatı; kimse kendini atayamaz) doğrudandır. Yapamadığı atama varsa bütün öneri tek "Dosya Ekibi Onayı" kartıyla makama gider: makam atamanın izin sahibi roldür (Operasyon Müdürü veya Teknik Müdür); rolün sahipleri öneren veya atanacak kişiyse makam üste çıkar (zinciriDuzelt, YG-828, R01 §9). Onaylanınca dört atama birlikte kesinleşir; onay gerekmiyorsa hemen yazılır. Boy ve gövde bekleyen Normal/Planlı dosyada Teknik Uzman sonra atanır (YG-1530). |
 | POST | `/api/dosya/:id/yat-bilgisi` | Oturum | YG-1530: eksik bilgi tamamlanınca teknik atama kartı açılır. |
 | POST | `/api/dosya/:id/musteri-turu` | Oturum | MT-3 (CEO 14.12.2026): "Belirlenmedi" müşteri türünü dosyanın Dosya Sorumlusu (veya Operasyon Müdürü) üç türden birine çevirir; nitelik ve ödeme sorumlusu türe göre yazılır. |
 | POST | `/api/dosya/:id/asama` | Oturum | YG-061, YG-065, YG-067: aşama yalnız ileri ve kapı koşullarıyla değişir. Engel tek cümleyle gösterilir. |
@@ -439,7 +440,7 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 250 modül, 1660 uç nokt
 
 | Yöntem | Yol | Erişim | Açıklama |
 |---|---|---|---|
-| POST | `/api/dosya/:id/eksper` | Oturum | Dosya Sorumlusu dosyaya eksperi ekler; hesabı yoksa eksper grubunda hesap ve 7 gün geçerli davet açılır, varsa mevcut hesap bağlanır. |
+| POST | `/api/dosya/:id/eksper` | Oturum | Dosya Sorumlusu veya dosyanın Operasyon Müdürü dosyaya eksperi ekler; hesabı yoksa eksper grubunda hesap ve 7 gün geçerli davet açılır, varsa mevcut hesap bağlanır. |
 | GET | `/api/dosya/:id/eksper` | Oturum | Dosya Sorumlusu dosyadaki eksperleri ve randevu taleplerini görür. |
 | GET | `/api/eksper/ana` | Oturum | Eksper ana ekranı: profil, yanıt bekleyen davetler ve parça incelemeleri. Dosyalar ve onay bekleyen teklifler /sigorta/ana'dan gelir. |
 | POST | `/api/eksper/davet/:id/yanit` | Oturum | Tanıklık/bekletme davetine katılım yanıtı; planlanan zamana kadar değiştirilebilir. Dosya Sorumlusu ve daveti açan bilgilendirilir. |

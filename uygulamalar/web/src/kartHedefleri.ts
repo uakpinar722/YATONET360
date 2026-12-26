@@ -78,6 +78,7 @@ export const KART_HEDEFI: Record<string, [string, string | null, string]> = {
   "Dosya Devri": ["dosya", "Dosya Ekibi", "Dosya Ekibine Git"],
   "Dosya Ek Erişim Onayı": ["dosya", "Dosya Ekibi", "Dosya Ekibine Git"],
   "Dosya Ekibi Ataması": ["dosya", "Dosya Ekibi", "Atama Yap"],
+  "Dosya Ekibi Onayı": ["dosya", "Dosya Ekibi", "Ekibe Git"], // F3 (CEO 26.12.2026): tek onayla kesinleşen ekip önerisi
   "Dosya İşlemi": ["dosya", "FR-OPS-011 Dosya Askı, İptal, Fesih ve Devir Kaydı", "Tutanağa Git"],
   "Dosya Kapanışı": ["dosya", "Kapanış Kontrolü", "Kapanışa Git"],
   "Dosya Performans Değerlendirmesi": ["dosya", "Dosya Performans Değerlendirmesi", "Değerlendirmeye Git"],

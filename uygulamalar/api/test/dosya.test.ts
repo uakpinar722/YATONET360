@@ -284,7 +284,8 @@ describe('mükerrerlik ve açılış kararı (YG-007, YG-023, YG-030, YG-100)', 
     expect([d.statu, d.asama, d.dosya_niteligi, d.odeme_sorumlusu]).toEqual(['Açılış Kontrolünde', null, 'Sigorta bağlantılı', ['Sigorta']]);
     expect((await sup.query(`SELECT sigorta_hasar_dosya_no FROM dosya_sigorta_kaydi WHERE dosya_ref = $1`, [d.kimlik])).rows[0].sigorta_hasar_dosya_no).toBe('H-1');
     expect((await sup.query(`SELECT taraf_rolu FROM dosya_tarafi WHERE dosya_ref = $1 ORDER BY talep_sahibi_mi DESC`, [d.kimlik])).rows.map((x) => x.taraf_rolu)).toEqual(['Kaptan', 'Yat Sahibi']);
-    expect(await kart('Dosya Ekibi Ataması', d.kimlik)).toBeDefined(); expect(await kart('Teknik Ekip Ataması', d.kimlik)).toBeDefined();
+    // F3 (CEO 26.12.2026): ekip tek ekranda atanır; tek "Dosya Ekibini Ata" kartı açılır, ayrı teknik atama kartı açılmaz.
+    expect((await kart('Dosya Ekibi Ataması', d.kimlik)).baslik).toBe(`${d.dosya_no} · Dosya Ekibini Ata`); expect(await kart('Teknik Ekip Ataması', d.kimlik)).toBeUndefined();
   });
   it('ikinci ihbar ilk dosyaya bağlanır, numarası saklanır, ihbar edene ilk dosya numarası bildirilir', async () => {
     const a = await dosyaAc(); const t = await ihbar(); const c = await gir('ds');
@@ -363,7 +364,7 @@ describe('dosya ekibi (YG-047, YG-048, YG-146, YG-1530)', () => {
     expect(j.ekip).toHaveLength(4);
     expect(j.gecmis.at(-1).yeni_statu).toBe('Aktif');
     expect((await kart('Dosya Ekibi Ataması', d.kimlik)).durum).toBe('Tamamlandı');
-    expect((await kart('Teknik Ekip Ataması', d.kimlik)).durum).toBe('Tamamlandı');
+    expect(await kart('Teknik Ekip Ataması', d.kimlik)).toBeUndefined(); // F3: ayrı teknik kart açılmaz
     expect((await sup.query(`SELECT tamamlanma FROM dosya_sure WHERE dosya_ref = $1 AND tur = 'Teknik Uzman Ataması'`, [d.kimlik])).rows[0].tamamlanma).not.toBeNull();
     expect((await sup.query(`SELECT 1 FROM bildirim WHERE kullanici_ref = $1 AND baslik = $2`, [K.tu, `Dosyaya Atandınız: ${d.dosyaNo}`])).rowCount).toBe(1);
   });
@@ -385,7 +386,8 @@ describe('dosya ekibi (YG-047, YG-048, YG-146, YG-1530)', () => {
     const c = await gir('ds');
     expect((await ist('POST', `/api/dosya/${d.kimlik}/yat-bilgisi`, c, { boy: 12 })).statusCode).toBe(400);
     expect((await ist('POST', `/api/dosya/${d.kimlik}/yat-bilgisi`, c, { boy: 12, govde: 'Ahşap', kaynak: 'Ruhsat' })).statusCode).toBe(200);
-    expect(await kart('Teknik Ekip Ataması', d.kimlik)).toBeDefined();
+    // F3: Dosya Ekibini Ata kartı açıkken Teknik Uzman o formda seçilir (ayrı teknik kart açılmaz); tek rollü atama da çalışır.
+    expect(await kart('Teknik Ekip Ataması', d.kimlik)).toBeUndefined(); expect((await kart('Dosya Ekibi Ataması', d.kimlik)).durum).toBe('Bekliyor');
     expect((await ata(d.kimlik, 'tu', 'Teknik Uzman', 'tm')).statusCode).toBe(200);
     const y = await dosyaAc({ yat: { adi: 'Eksik Yüksek', markaDiger: 'X', modelDiger: 'Y', bayrak: 'Türk', kullanim: 'Özel', klas: 'Hayır' }, oncelik: 'Yüksek', oncelikGerekcesi: 'G' });
     expect((await ata(y.kimlik, 'tu', 'Teknik Uzman', 'tm')).statusCode).toBe(200);

@@ -339,6 +339,13 @@ export function ihbarciVeyaKartSahibi(b: Baglam, turler?: string[]) {
   };
 }
 
+/** YG-023: olası mükerrer kayıtlar (aynı yat veya aynı yat adıyla açık dosya). F3 (CEO 26.12.2026): açılış bu listeyi kendisi denetler; liste boşsa "Mükerrer değil" kendiliğinden yazılır. */
+export async function mukerrerAdaylari(db: Db, yatRef: string, yatAdi: string | null): Promise<{ kimlik: string; dosya_no: string; statu: string; oncelik: string; konum: string; kisa_teknik_tanim: string; yat_adi: string; neden: string }[]> {
+  return (await db.query(
+    `SELECT d.kimlik, d.dosya_no, d.statu, d.oncelik, d.konum, d.kisa_teknik_tanim, y.yat_adi, CASE WHEN d.yat_ref = $1 THEN 'Aynı Yat' ELSE 'Benzer Yat Adı' END AS neden
+       FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref WHERE d.statu <> 'Kapalı' AND (d.yat_ref = $1 OR lower(y.yat_adi) = lower($2)) ORDER BY d.acilis_tarihi DESC LIMIT 10`, [yatRef, yatAdi ?? ''])).rows;
+}
+
 export function ihbarYollari(s: FastifyInstance, b: Baglam) {
   const ihbarci = { preHandler: izinGerekli(b, 'ihbar.kaydet') };
   // DNT-24: ihbar ekranı bekleyen kartın sahibine, açılış kontrolü işlemleri İhbar Açılış Kontrolü kartının sahibine de açıktır.
@@ -422,14 +429,13 @@ export function ihbarYollari(s: FastifyInstance, b: Baglam) {
     const { id } = i.params as { id: string };
     if (!UUID.test(id)) return y.code(404).send({ hata: 'İhbar kaydı bulunamadı; bilgileri kontrol etmenizi rica ederiz.' });
     const t = (await b.db.query(
-      `SELECT t.*, y.yat_adi, y.tur AS yat_turu, y.tam_boy_m, y.govde_malzemesi, y.bayrak, y.kullanim_amaci, y.gecici_kayit, y.katalog_teyit, coalesce(m.marka, y.marka_diger) AS marka, coalesce(m.model, y.model_diger) AS model, o.unvan_ad_soyad AS yat_sahibi, u.bitis AS ilk_yanit_son, d.dosya_no AS bagli_dosya, a.dosya_no AS mukerrer_dosya_no
+      `SELECT t.*, y.yat_adi, y.tur AS yat_turu, y.tam_boy_m, y.govde_malzemesi, y.tahrik_turu, y.bayrak, y.kullanim_amaci, y.gecici_kayit, y.katalog_teyit, coalesce(m.marka, y.marka_diger) AS marka, coalesce(m.model, y.model_diger) AS model, o.unvan_ad_soyad AS yat_sahibi, u.bitis AS ilk_yanit_son, d.dosya_no AS bagli_dosya, a.dosya_no AS mukerrer_dosya_no
          FROM talep t JOIN yat y ON y.kimlik = t.yat_ref LEFT JOIN yat_marka_model m ON m.kimlik = y.marka_model_ref LEFT JOIN taraf o ON o.kimlik = y.yat_sahibi_ref LEFT JOIN dosya_sure u ON u.talep_ref = t.kimlik AND u.tur = 'İlk Yanıt' LEFT JOIN dosya d ON d.kimlik = t.dosya_ref LEFT JOIN dosya a ON a.kimlik = t.mukerrer_dosya_ref WHERE t.kimlik = $1`, [id])).rows[0];
     if (!t) return y.code(404).send({ hata: 'İhbar kaydı bulunamadı; bilgileri kontrol etmenizi rica ederiz.' });
     // YG-023: olası mükerrer kayıtlar listelenir; birleştirme kullanıcı kararıyladır.
-    const adaylar = (await b.db.query(
-      `SELECT d.kimlik, d.dosya_no, d.statu, d.oncelik, d.konum, d.kisa_teknik_tanim, y.yat_adi, CASE WHEN d.yat_ref = $1 THEN 'Aynı Yat' ELSE 'Benzer Yat Adı' END AS neden
-         FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref WHERE d.statu <> 'Kapalı' AND (d.yat_ref = $1 OR lower(y.yat_adi) = lower($2)) ORDER BY d.acilis_tarihi DESC LIMIT 10`, [t.yat_ref, t.yat_adi])).rows;
-    return { ...t, adaylar };
+    const adaylar = await mukerrerAdaylari(b.db, t.yat_ref, t.yat_adi);
+    // F3 (CEO 26.12.2026): benzer dosya yoksa mükerrerlik sorulmaz; açılışta program kendiliğinden "Mükerrer değil" yazar.
+    return { ...t, adaylar, mukerrerKendiliginden: !t.mukerrerlik_sonucu && adaylar.length === 0 };
   });
 
   s.post('/ihbar/:id/ilk-yanit', acilisci, async (i, y) => {

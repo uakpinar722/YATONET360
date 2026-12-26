@@ -1819,8 +1819,8 @@ describe('istenecek belge listesi (YG-1439)', () => {
     const g = v.yapilacaklar.find((x: { is: string }) => x.is === 'Dosya Görevi Deneme'); expect(g).toBeTruthy(); expect(g.hedef).toBeTruthy(); expect(g.form).toBeUndefined();
     await kartAc(o.db, { tur: 'İlerleme Özetini Gönder', kategori: 'gorev', baslik: 'İlerleme Özeti Deneme', sahipKullanici: o.K.opm, nesneTuru: 'Dosya', nesneKimligi: d.kimlik });
     expect((await o.ist('GET', `/api/dosya/${d.kimlik}`, await o.gir('opm'))).json().yapilacaklar.find((x: { is: string }) => x.is === 'İlerleme Özeti Deneme').form).toEqual({ hedef: 'io-s' }); // görev kartının formu
-    const ata = v.yapilacaklar.filter((x: { is: string }) => x.is === 'Dosya Sorumlusunu Ata' || x.is === 'Teknik Müdürü Ata');
-    expect(ata.length).toBeGreaterThan(0); for (const x of ata) expect(x.form).toEqual({ hedef: 'e-r', rol: x.is === 'Dosya Sorumlusunu Ata' ? 'Dosya Sorumlusu' : 'Teknik Müdür' }); // sıradaki form
+    const ata = v.yapilacaklar.filter((x: { is: string }) => x.is === 'Dosya Ekibini Ata'); // F3 (CEO 26.12.2026): ekip tek formda
+    expect(ata.length).toBe(1); for (const x of ata) expect(x.form).toEqual({ hedef: 'et-ata' }); // sıradaki form
     const hn = v.yapilacaklar.find((x: { is: string }) => x.is.startsWith('Sigorta Hasar Dosya Numarasını Gir')); if (hn) expect(hn.form).toEqual({ hedef: 'de-hn' });
     // YG-1351: dosyaya bağlı kaydın işlem kartı kimde olduğu ve hedef süresiyle listelenir.
     const ko = (await o.sup.query(`INSERT INTO kart_onerisi (dosya_ref, ana_brans, alt_brans, tali_brans, islem, birim, maliyet_eur, gerekce, hazirlayan_ref) VALUES ($1,'Acil','A','T','İşlem','adet',10,'G',$2) RETURNING kimlik`, [d.kimlik, o.K.tu])).rows[0].kimlik;

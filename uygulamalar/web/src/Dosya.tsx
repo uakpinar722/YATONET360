@@ -56,7 +56,7 @@ interface Bekleme { kimlik: string; neden: string; hedef_tarih: string; sayac_du
 interface Konu { kimlik: string; surum?: number; konu_no: string; baslik: string; statu: string; hedef_tarih: string; sahip: string; gecikmis: boolean; asama?: string | null; kabul_olcutu?: string | null; gerekli_belge?: string | null; konu_turu?: string }
 interface Belge { kimlik: string; ad: string; belge_turu: string; is_emri_no?: string | null; ureten?: string; paylasim?: string; surumler: { no: number; durum: string; yururluk?: string | null }[] }
 interface DosyaAyrinti extends DosyaSatir {
-  musteri_turu: string; musteri_turu_aciklama?: string | null; dosya_niteligi: string; kisa_teknik_tanim: string; zorluk_katsayisi: string; bireysel6502: boolean; rollerim: string[]; yetki: { dosyaSorumlusu: boolean; sigortaAdresi: boolean; musteriTuru: boolean }; izinler: string[]; ustAtamaIzinleri?: string[]; calisma_durduruldu?: boolean; dosya_sorumlusu_ref: string | null; hasar_ilerleyebilir: boolean; vefat_isareti: boolean; yurt_disi?: boolean; ulasim_plani_zamani?: string | null;
+  musteri_turu: string; musteri_turu_aciklama?: string | null; dosya_niteligi: string; kisa_teknik_tanim: string; zorluk_katsayisi: string; bireysel6502: boolean; rollerim: string[]; yetki: { dosyaSorumlusu: boolean; sigortaAdresi: boolean; musteriTuru: boolean; eksper?: boolean }; /** F3 */ eksikYat?: string[]; ekipOnerisi?: EkipOnerisi | null; izinler: string[]; ustAtamaIzinleri?: string[]; calisma_durduruldu?: boolean; dosya_sorumlusu_ref: string | null; hasar_ilerleyebilir: boolean; vefat_isareti: boolean; yurt_disi?: boolean; ulasim_plani_zamani?: string | null;
   kapsam_6502?: boolean; gerceklesme?: { fiziksel: number | null; finansal: number | null }; yat: { yat_adi: string; kayit_surumu?: number; klas_durumu?: string | null; klas_kurulusu?: string | null; tabi_kod?: string | null; sicil_limani?: string | null; tur: string | null; marka: string | null; model: string | null; tam_boy_m: string | null; govde_malzemesi: string | null; govde_eslemesi?: { kontrolListesi: string | null; tur: string; branslar: string[] } | null; tahrik_turu: string | null; bayrak: string | null; gecici_kayit: boolean; katalog_teyit: string | null; kimlik?: string; turkiye_kalis_bitis?: string | null; yabanci_yat_belgesi?: string | null; yabanci_yat_belge_no?: string | null; yabanci_yat_belge_gecerlilik?: string | null; gecici_ithalat_bitis?: string | null; kislama_yeri?: string | null; mmsi?: string | null; mulkiyet_turu?: string | null; takyidat?: string[]; lehtar_adi?: string | null; motor_adedi?: number | null; motor_marka_model?: string | null; motor_gucu_hp?: string | null; lehtar_var?: boolean; lehtar_muvafakati_ref?: string | null };
   talep: { talep_sahibi_adi: string; talep_sahibi_turu: string; ihbar_yetki_durumu: string; yat_mevcut_durumu: string };
   musteri_risk_olayi?: string | null; /** RK2-A */ eksikBelge?: string[]; taraflar: { kimlik: string; taraf_rolu: string; kisi_adi_soyadi: string; telefon: string | null; eposta: string | null; tarama_sonucu?: string | null; baslangic_zamani?: string | null; diger_dosya?: number }[];
@@ -277,23 +277,70 @@ function YurtDisiIsaretle({ id, yap }: { id: string; yap: (f: () => Promise<any>
   </details>;
 }
 
+/** F3 (CEO 26.12.2026): açılış ekranında marka ve model; listede varsa model seçilir, yoksa "Listede yok" ile yazılır (YG-093). Seçim üst formun durumuna yazılır. */
+function AcilisMarka({ deger, degis }: { deger: { markaModelId?: string; markaDiger?: string; modelDiger?: string }; degis: (g: { markaModelId?: string; markaDiger?: string; modelDiger?: string }) => void }) {
+  const [marka, setMarka] = useState(''); const [modeller, setModeller] = useState<{ kimlik: string; model: string }[]>([]); const [diger, setDiger] = useState(false);
+  useEffect(() => {
+    if (!marka.trim() || diger) { setModeller([]); return; }
+    const z = setTimeout(() => void istek<{ marka: string }[]>(`/yat/marka?q=${encodeURIComponent(marka)}`).then((l) => {
+      const es = l.find((m) => m.marka.toLocaleLowerCase('tr') === marka.toLocaleLowerCase('tr'));
+      if (es) void istek<{ kimlik: string; model: string }[]>(`/yat/model?marka=${encodeURIComponent(es.marka)}`).then(setModeller).catch(() => setModeller([])); else setModeller([]);
+    }).catch(() => {}), 200);
+    return () => clearTimeout(z);
+  }, [marka, diger]);
+  return <>
+    <div className="iki-tarih">
+      {!diger ? <><div><label htmlFor="a-mk">Marka</label><MarkaAra id="a-mk" deger={marka} degis={(m) => { setMarka(m); degis({}); }} /></div>
+        <div><label htmlFor="a-md">Model</label><select id="a-md" value={deger.markaModelId ?? ''} disabled={!modeller.length} onChange={(e) => degis(e.target.value ? { markaModelId: e.target.value } : {})}><option value="">{modeller.length ? 'Seçiniz' : 'Önce markayı seçiniz'}</option>{modeller.map((m) => <option key={m.kimlik} value={m.kimlik}>{m.model}</option>)}</select></div></>
+        : <><div><label htmlFor="a-dm">Marka (Listede Yok)</label><input id="a-dm" value={deger.markaDiger ?? ''} onChange={(e) => degis({ ...deger, markaModelId: undefined, markaDiger: e.target.value })} /></div>
+          <div><label htmlFor="a-do">Model (Listede Yok)</label><input id="a-do" value={deger.modelDiger ?? ''} onChange={(e) => degis({ ...deger, markaModelId: undefined, modelDiger: e.target.value })} /></div></>}
+    </div>
+    <label className="kutu" htmlFor="a-dg"><input id="a-dg" type="checkbox" checked={diger} onChange={(e) => { setDiger(e.target.checked); degis({}); }} /><span>Listede yok (Diğer); bilinmiyorsa "Bilinmiyor" yazınız</span></label>
+  </>;
+}
+
+/**
+ * F3 (CEO 26.12.2026, F3-A): ihbarı kontrol et ve dosyayı aç tek ekrandadır. Mükerrerlik program tarafından denetlenir (benzer dosya yoksa sorulmaz);
+ * yetki doğrulaması, açılış kararı, sigorta bilgileri (e-posta adresi ve eksper isteğe bağlı) ve eksik yat bilgileri tek formda girilir; eksikler adıyla yazılır, tek düğme.
+ */
 function IhbarEkrani({ id, geri }: { id: string; geri: (dosya?: string) => void }) {
   const [t, setT] = useState<any>(null); const [hata, setHata] = useState(''); const [dayanak, setDayanak] = useState(''); const [gerekce, setGerekce] = useState('');
   const [gar, setGar] = useState({ var: '', marka: '', model: '', bitis: '' }); const [karar, setKarar] = useState('Kabul'); const [eksikBilgi, setEksikBilgi] = useState(''); const [ozet, setOzet] = useState(''); const [hizmet, setHizmet] = useState('Hasar onarımı'); const [musteri, setMusteri] = useState('Bireysel Müşteri'); const [kosul, setKosul] = useState(''); const [tarih, setTarih] = useState(''); const [acilGecici, setAcilGecici] = useState(false); const [eksik, setEksik] = useState('');
   const [yetkisiz, setYetkisiz] = useState(false); // DNT-24: ihbar izni ve kart sahipliği olmayan kullanıcıya yönlendirmeli uyarı
-  const [sg, setSg] = useState({ ad: '', hasar: '', police: '' }); // DNT-127: sigortalı açılışta sigorta bilgisi formda girilir ve düzeltilir
-  const yukle = () => istek<any>(`/ihbar/${id}`).then((x) => { setT(x); setSg((s) => s.ad || s.hasar ? s : { ad: x.sigortaci_beyan ?? '', hasar: x.sigorta_hasar_dosya_no_beyan ?? '', police: '' }); if (x.sigortaci_beyan) setMusteri((m) => (m === 'Bireysel Müşteri' ? 'Sigorta Şirketi' : m)); }).catch((e) => { if (e instanceof ApiHatasi && e.kod === 403) setYetkisiz(true); else setHata(e.message); });
+  const [sg, setSg] = useState({ ad: '', hasar: '', police: '', eposta: '' }); // DNT-127: sigortalı açılışta sigorta bilgisi formda girilir ve düzeltilir; F3: sigorta e-postası da
+  const [eks, setEks] = useState({ ad: '', eposta: '' }); // F3: sigorta şirketinin eksperi (isteğe bağlı)
+  const [mkr, setMkr] = useState(''); const [ayrim, setAyrim] = useState(''); // F3: benzer dosya varsa Mükerrer Değil veya Ayrı Olay
+  const [ym, setYm] = useState<{ markaModelId?: string; markaDiger?: string; modelDiger?: string }>({}); const [yt, setYt] = useState({ boy: '', govde: '', tahrik: '', kaynak: 'Ruhsat' }); // F3: eksik yat bilgileri
+  const [gonderiliyor, setGonderiliyor] = useState(false);
+  const yukle = () => istek<any>(`/ihbar/${id}`).then((x) => { setT(x); setSg((s) => s.ad || s.hasar ? s : { ad: x.sigortaci_beyan ?? '', hasar: x.sigorta_hasar_dosya_no_beyan ?? '', police: '', eposta: '' }); if (x.sigortaci_beyan) setMusteri((m) => (m === 'Bireysel Müşteri' ? 'Sigorta Şirketi' : m)); }).catch((e) => { if (e instanceof ApiHatasi && e.kod === 403) setYetkisiz(true); else setHata(e.message); });
   useEffect(() => { void yukle(); }, [id]);
   const yap = async (f: () => Promise<any>) => { setHata(''); try { await f(); await yukle(); } catch (x) { setHata((x as Error).message); } };
   // DNT-24 (CEO 24.12.2026): yetki duvarında yalnız kırmızı yazı kalmaz; kullanıcıya ne yapacağı söylenir, geri dönüş düğmesi gösterilir.
   if (!t && yetkisiz) return <><button className="lnk" onClick={() => geri()}>← Geri</button><Bos m="Bu ihbarı görme yetkiniz bulunmamaktadır." adim="Kart size yanlış düştüyse Yardım | BT Destek'e bildiriniz." sayfa="yardim" etiket="Yardım | BT Destek" /></>;
   if (!t) return hata ? <><button className="lnk" onClick={() => geri()}>← Geri</button><div className="hata" role="alert">{hata}</div></> : null;
+  const acar = karar === 'Kabul' || karar === 'Koşullu Açılış'; const sigortali = acar && musteri === 'Sigorta Şirketi';
+  const benzer: any[] = !t.mukerrerlik_sonucu ? t.adaylar ?? [] : [];
+  const yetkiTamam = t.ihbar_yetki_durumu === 'Doğrulandı';
+  const yatEksik = { marka: !t.marka, boy: t.tam_boy_m == null, govde: !t.govde_malzemesi || t.govde_malzemesi === 'Bilinmiyor', tahrik: !t.tahrik_turu };
+  const yatEksikVar = yatEksik.marka || yatEksik.boy || yatEksik.govde || yatEksik.tahrik;
+  // Eksikler düğmenin üstünde adlarıyla yazılır; sunucu aynı kuralları ayrıca denetler.
+  const eksikler = [
+    acar && benzer.length > 0 && !mkr && 'Mükerrerlik kararı', acar && mkr === 'Ayrı olay (gerekçeli)' && !ayrim.trim() && 'Ayrı olay gerekçesi',
+    acar && !yetkiTamam && !acilGecici && (karar === 'Kabul' || t.ihbar_yetki_durumu === 'Bilgi Amaçlı') && !dayanak.trim() && 'Doğrulamanın dayanağı',
+    sigortali && !sg.ad.trim() && 'Sigorta şirketi', sigortali && karar === 'Kabul' && !acilGecici && !sg.hasar.trim() && 'Sigorta hasar dosya no',
+    sigortali && Boolean(eks.ad.trim()) !== Boolean(eks.eposta.trim()) && (eks.ad.trim() ? 'Eksperin e-postası' : 'Eksperin adı soyadı'),
+    karar === 'Koşullu Açılış' && !kosul.trim() && 'İzinli ve yasak işler', karar === 'Bekletme' && !tarih && 'Yeniden değerlendirme tarihi',
+    (karar === 'Yönlendirme' || karar === 'Ret') && !gerekce.trim() && 'Gerekçe', acilGecici && !eksik.trim() && 'Eksik alan gerekçesi', acilGecici && !tarih && 'Tamamlama tarihi',
+    !ozet.trim() && 'Açılış özeti',
+  ].filter(Boolean) as string[];
   const acilis = async () => {
-    setHata('');
+    setHata(''); setGonderiliyor(true);
     try {
-      const r = await istek<{ kimlik?: string }>(`/ihbar/${id}/acilis`, { karar, ozet, hizmetTuru: hizmet, musteriTuru: musteri, ...(musteri === 'Sigorta Şirketi' ? { sigortaci: sg.ad.trim() || undefined, hasarNo: sg.hasar.trim() || undefined, policeNo: sg.police.trim() || undefined } : {}), kosullar: kosul, eksikBilgi: eksikBilgi || undefined, yenidenTarih: tarih, gerekce, acilGecici, eksikGerekce: eksik, tamamlamaTarih: tarih, garantiliEkipman: gar.var === 'Evet' ? true : gar.var === 'Hayır' ? false : undefined, garantiMarka: gar.marka || undefined, garantiModel: gar.model || undefined, garantiBitis: gar.bitis || undefined });
+      const yat = acar && yatEksikVar ? { ...ym, ...(yt.boy ? { boy: sayiOku(yt.boy, false) } : {}), ...(yt.govde ? { govde: yt.govde } : {}), ...(yt.tahrik.trim() ? { tahrik: yt.tahrik.trim() } : {}), kaynak: yt.kaynak } : undefined;
+      const r = await istek<{ kimlik?: string }>(`/ihbar/${id}/acilis`, { karar, ozet, hizmetTuru: hizmet, musteriTuru: musteri, ...(musteri === 'Sigorta Şirketi' ? { sigortaci: sg.ad.trim() || undefined, hasarNo: sg.hasar.trim() || undefined, policeNo: sg.police.trim() || undefined, sigortaEposta: sg.eposta.trim() || undefined, eksper: eks.ad.trim() || eks.eposta.trim() ? { ad: eks.ad.trim(), eposta: eks.eposta.trim() } : undefined } : {}), kosullar: kosul, eksikBilgi: eksikBilgi || undefined, yenidenTarih: tarih, gerekce, acilGecici, eksikGerekce: eksik, tamamlamaTarih: tarih, garantiliEkipman: gar.var === 'Evet' ? true : gar.var === 'Hayır' ? false : undefined, garantiMarka: gar.marka || undefined, garantiModel: gar.model || undefined, garantiBitis: gar.bitis || undefined,
+        dayanak: dayanak.trim() || undefined, mukerrerlik: mkr ? { sonuc: mkr, gerekce: ayrim.trim() || undefined } : undefined, yat });
       geri(r.kimlik);
-    } catch (x) { setHata((x as Error).message); }
+    } catch (x) { setHata((x as Error).message); window.scrollTo(0, 0); } finally { setGonderiliyor(false); }
   };
   return (
     <>
@@ -319,43 +366,95 @@ function IhbarEkrani({ id, geri }: { id: string; geri: (dosya?: string) => void 
         </dl>
         {t.ilk_yanit_son && !t.ilk_yanit_zamani && <div className="ihb-yanit"><span>İlk yanıt için son zaman: <b>{saat(t.ilk_yanit_son)}</b></span><button className="btn2 kucuk evet" onClick={() => void yap(() => istek(`/ihbar/${id}/ilk-yanit`, {}))}>İlk Yanıt Verildi</button></div>}
       </div>
-      {/* EKSD-39 (CEO 22.12.2026, EKS7-T5): açılış adımları numarasız; tamamlanan adım ✓ ile gösterilir */}
-      <Blok baslik="Mükerrerlik Kontrolü" numarasiz tamam={Boolean(t.mukerrerlik_sonucu)}>{!t.mukerrerlik_sonucu && <YzOneriler ihbar={id} />}{/* YG-1106 */}
-        {t.mukerrerlik_sonucu ? <AD et="Sonuç">{t.mukerrerlik_sonucu}</AD> : <>
-          {t.adaylar.length === 0 && <div className="not">Olası mükerrer dosya bulunamadı.<div className="ilk-adim">İlk adım: Mükerrer olmadığını teyit ederek açılışa devam ediniz.</div></div>}
-          {t.adaylar.map((a: any) => <div key={a.kimlik} className="uyari"><b>{a.dosya_no}</b> · {a.yat_adi} · {a.neden} · {a.statu} <button type="button" className="btn2 kucuk birincil" onClick={() => void yap(() => istek(`/ihbar/${id}/mukerrerlik`, { sonuc: 'Mevcut dosyaya bağlandı', dosya: a.kimlik })).then(() => geri())}>Bu Dosyaya Bağla</button></div>)}
-          <button className="btn2 evet" onClick={() => void yap(() => istek(`/ihbar/${id}/mukerrerlik`, { sonuc: 'Mükerrer değil' }))}>Mükerrer Değil</button>
-          {t.adaylar.length > 0 && <><label htmlFor="m-g">Ayrı Olay Gerekçesi</label><input id="m-g" value={gerekce} onChange={(e) => setGerekce(e.target.value)} /><button className="btn2 birincil" onClick={() => void yap(() => istek(`/ihbar/${id}/mukerrerlik`, { sonuc: 'Ayrı olay (gerekçeli)', gerekce }))}>Ayrı Olay</button></>}
-        </>}
-      </Blok>
-      {t.ihbar_yetki_durumu === 'Doğrulandı' && <Blok baslik="Yetki Doğrulaması" numarasiz tamam><AD et="Sonuç">Doğrulandı</AD></Blok>}
-      {t.ihbar_yetki_durumu !== 'Doğrulandı' && <Blok baslik="Yetki Doğrulaması" numarasiz>
-        <label htmlFor="y-d">Doğrulamanın Dayanağı</label><input id="y-d" value={dayanak} onChange={(e) => setDayanak(e.target.value)} />
-        <button className="btn2 evet" onClick={() => void yap(() => istek(`/ihbar/${id}/yetki`, { durum: 'Doğrulandı', dayanak }))}>Yetkiyi Doğrula</button>
+      {/* F3: mükerrerlik yalnız benzer dosya varsa sorulur; yoksa program açılışta "Mükerrer değil" yazar. */}
+      {benzer.length > 0 && <Blok baslik="Benzer Dosyalar" numarasiz><YzOneriler ihbar={id} />{/* YG-1106 */}
+        <div className="not">Program bu ihbara benzeyen açık dosya buldu. İhbar bunlardan birine aitse Bu Dosyaya Bağla deyiniz; değilse aşağıda Mükerrer Değil seçip açılışa devam ediniz.</div>
+        {benzer.map((a: any) => <div key={a.kimlik} className="uyari"><b>{a.dosya_no}</b> · {a.yat_adi} · {a.neden} · {a.statu} <button type="button" className="btn2 kucuk birincil" onClick={() => void yap(() => istek(`/ihbar/${id}/mukerrerlik`, { sonuc: 'Mevcut dosyaya bağlandı', dosya: a.kimlik })).then(() => geri())}>Bu Dosyaya Bağla</button></div>)}
+        <div className="ack-karar" role="radiogroup" aria-label="Mükerrerlik">{([['Mükerrer değil', 'yesil', 'Mükerrer Değil', 'Ayrı bir ihbar; dosya açılır.'], ['Ayrı olay (gerekçeli)', 'sari', 'Ayrı Olay', 'Aynı yatta başka bir olay; gerekçe yazılır.']] as const).map(([x, r, ad, a]) => <button type="button" role="radio" aria-checked={mkr === x} key={x} className={`ack-sec ${r}${mkr === x ? ' secili' : ''}`} onClick={() => setMkr(x)}><b>{ad}</b><small>{a}</small></button>)}</div>
+        {mkr === 'Ayrı olay (gerekçeli)' && <><label htmlFor="m-g">Ayrı Olay Gerekçesi</label><input id="m-g" value={ayrim} onChange={(e) => setAyrim(e.target.value)} /></>}
       </Blok>}
       <Blok baslik="Açılış Kararı" numarasiz>
         {/* ACK-1 (CEO 24.12.2026): karar renkli seçim düğmeleriyle; alanlar başlıklı kutularda ve yan yana; açıklama karara göre değişir. */}
         <div className="ack-karar" role="radiogroup" aria-label="Karar">{([['Kabul', 'yesil', 'Dosya açılır, ekip atamasına geçilir.'], ['Koşullu Açılış', 'sari', 'Dosya açılır; izinli ve yasak işler yazılır.'], ['Bekletme', 'gri', 'Karar ileri bir tarihte yeniden değerlendirilir.'], ['Yönlendirme', 'lac', 'İş başka bir kuruluşa yönlendirilir.'], ['Ret', 'kirmizi', 'İhbar gerekçesiyle reddedilir.']] as const).map(([x, r, a]) => <button type="button" role="radio" aria-checked={karar === x} key={x} className={`ack-sec ${r}${karar === x ? ' secili' : ''}`} onClick={() => setKarar(x)}><b>{x}</b><small>{a}</small></button>)}</div>
-        {(karar === 'Kabul' || karar === 'Koşullu Açılış') && <fieldset className="form-kutu"><legend className="fk-baslik">Müşteri ve Hizmet</legend>
+        {acar && benzer.length === 0 && !t.mukerrerlik_sonucu && <div className="not">Mükerrerlik: benzer açık dosya yok; program kontrolü açılışta kendiliğinden kaydeder.</div>}
+        {acar && <fieldset className="form-kutu"><legend className="fk-baslik">Yetki Doğrulaması</legend>
+          {yetkiTamam ? <AD et="Sonuç">Doğrulandı</AD> : <><label htmlFor="y-d">Doğrulamanın Dayanağı{karar === 'Kabul' ? '' : ' (Kabulde Zorunlu)'}</label><input id="y-d" placeholder="Ör. ruhsattaki ad ile ihbar eden aynı" value={dayanak} onChange={(e) => setDayanak(e.target.value)} /></>}
+        </fieldset>}
+        {acar && <fieldset className="form-kutu"><legend className="fk-baslik">Müşteri ve Hizmet</legend>
           <div className="form-uc"><div><label htmlFor="a-m">Müşteri Türü</label><select id="a-m" value={musteri} onChange={(e) => setMusteri(e.target.value)}>{['Bireysel Müşteri', 'Kurumsal Müşteri', 'Sigorta Şirketi'].map((x) => <option key={x}>{x}</option>)}</select></div>
           <div><label htmlFor="a-h">Hizmet Türü</label><select id="a-h" value={hizmet} onChange={(e) => setHizmet(e.target.value)}>{['Hasar onarımı', 'Teknik servis', 'Koruyucu müdahale', 'Yat atık alım hizmeti', 'Bakım / Planlı Hizmet'].map((x) => <option key={x}>{x}</option>)}</select></div>
           <div><label htmlFor="a-g">Garanti Süresinde Ekipman Var mı?</label><select id="a-g" value={gar.var} onChange={(e) => setGar({ ...gar, var: e.target.value })}><option value="">Bilinmiyor</option><option>Evet</option><option>Hayır</option></select></div></div>
           {gar.var === 'Evet' && <div className="form-uc"><div><label htmlFor="a-gm">Ekipman Markası</label><input id="a-gm" value={gar.marka} onChange={(e) => setGar({ ...gar, marka: e.target.value })} /></div><div><label htmlFor="a-gmo">Ekipman Modeli</label><input id="a-gmo" value={gar.model} onChange={(e) => setGar({ ...gar, model: e.target.value })} /></div><div><label htmlFor="a-gb">Garanti Bitiş Tarihi</label><input id="a-gb" type="date" value={gar.bitis} onChange={(e) => setGar({ ...gar, bitis: e.target.value })} /></div></div>}
         </fieldset>}
-        {(karar === 'Kabul' || karar === 'Koşullu Açılış') && musteri === 'Sigorta Şirketi' && <fieldset className="form-kutu"><legend className="fk-baslik">Sigorta Bilgileri</legend><div className="form-uc">
+        {sigortali && <fieldset className="form-kutu"><legend className="fk-baslik">Sigorta Bilgileri</legend><div className="form-uc">
           <div><label htmlFor="a-sg">Sigorta Şirketi</label><input id="a-sg" required value={sg.ad} onChange={(e) => setSg({ ...sg, ad: e.target.value })} /></div>
           <div><label htmlFor="a-hn">Sigorta Hasar Dosya No{karar === 'Kabul' ? '' : ' (Varsa)'}</label><input id="a-hn" required={karar === 'Kabul'} value={sg.hasar} onChange={(e) => setSg({ ...sg, hasar: e.target.value })} /></div>
-          <div><label htmlFor="a-pn">Poliçe No</label><input id="a-pn" value={sg.police} onChange={(e) => setSg({ ...sg, police: e.target.value })} /></div></div></fieldset>}
+          <div><label htmlFor="a-pn">Poliçe No</label><input id="a-pn" value={sg.police} onChange={(e) => setSg({ ...sg, police: e.target.value })} /></div></div>
+          <label htmlFor="a-se">Sigorta Şirketinin E-posta Adresi (İsteğe Bağlı)</label><input id="a-se" type="email" value={sg.eposta} onChange={(e) => setSg({ ...sg, eposta: e.target.value })} />
+          <div className="iki-tarih"><div><label htmlFor="a-ea">Sigorta Eksperi Ad Soyad (İsteğe Bağlı)</label><input id="a-ea" value={eks.ad} onChange={(e) => setEks({ ...eks, ad: e.target.value })} /></div><div><label htmlFor="a-ee">Sigorta Eksperi E-posta</label><input id="a-ee" type="email" value={eks.eposta} onChange={(e) => setEks({ ...eks, eposta: e.target.value })} /></div></div>
+          <div className="not">E-posta adresi ve eksper şimdi bilinmiyorsa boş bırakınız; dosya açıldıktan sonra Dosya sayfasından eklenir.</div>
+        </fieldset>}
+        {acar && yatEksikVar && <fieldset className="form-kutu"><legend className="fk-baslik">Eksik Yat Bilgileri</legend>
+          <div className="not">Yalnız eksik bilgiler sorulur; bilinmiyorsa boş bırakınız, Dosya sayfasından tamamlanır. Boy ve gövde girilmezse Teknik Uzman ataması bekler.</div>
+          {yatEksik.marka && <AcilisMarka deger={ym} degis={setYm} />}
+          <div className="form-uc">{yatEksik.boy && <div><label htmlFor="a-yb">Boy (m)</label><input id="a-yb" inputMode="decimal" value={yt.boy} onChange={(e) => setYt({ ...yt, boy: e.target.value })} /></div>}
+            {yatEksik.govde && <div><label htmlFor="a-yg">Gövde</label><select id="a-yg" value={yt.govde} onChange={(e) => setYt({ ...yt, govde: e.target.value })}><option value="">Seçiniz</option>{['Fiber', 'Ahşap', 'Çelik', 'Alüminyum'].map((x) => <option key={x}>{x}</option>)}</select></div>}
+            {yatEksik.tahrik && <div><label htmlFor="a-yt">Tahrik</label><input id="a-yt" value={yt.tahrik} onChange={(e) => setYt({ ...yt, tahrik: e.target.value })} /></div>}
+            {(yatEksik.boy || yatEksik.govde) && <div><label htmlFor="a-yk">Bilginin Kaynağı</label><select id="a-yk" value={yt.kaynak} onChange={(e) => setYt({ ...yt, kaynak: e.target.value })}>{['Ruhsat', 'Telefon (kaptan / yat sahibi)'].map((x) => <option key={x}>{x}</option>)}</select></div>}</div>
+        </fieldset>}
         {karar === 'Koşullu Açılış' && <fieldset className="form-kutu"><legend className="fk-baslik">Koşullar</legend><label htmlFor="a-ko">İzinli ve Yasak İşler</label><textarea id="a-ko" rows={2} value={kosul} onChange={(e) => setKosul(e.target.value)} />
           <label htmlFor="a-eb">Sigortadan İstenecek Eksik Bilgi veya Belge (Sigorta Görevlendirmesinde)</label><input id="a-eb" value={eksikBilgi} onChange={(e) => setEksikBilgi(e.target.value)} /></fieldset>}
         {(karar === 'Yönlendirme' || karar === 'Ret') && <><label htmlFor="a-gr">Gerekçe</label><textarea id="a-gr" rows={2} value={gerekce} onChange={(e) => setGerekce(e.target.value)} /></>}
         {t.oncelik === 'Kritik' && karar === 'Kabul' && <label className="kutu"><input type="checkbox" checked={acilGecici} onChange={(e) => setAcilGecici(e.target.checked)} /><span>Acil Geçici Açılış</span></label>}
         {(acilGecici || karar === 'Bekletme') && <div className="iki-tarih">{acilGecici && <div><label htmlFor="a-e">Eksik Alan Gerekçesi</label><input id="a-e" value={eksik} onChange={(e) => setEksik(e.target.value)} /></div>}<div><label htmlFor="a-t">{acilGecici ? 'Tamamlama Tarihi' : 'Yeniden Değerlendirme Tarihi'}</label><input id="a-t" type="date" value={tarih} onChange={(e) => setTarih(e.target.value)} /></div></div>}
         <label htmlFor="a-o">Açılış Özeti</label><textarea id="a-o" className="ack-ozet" rows={2} placeholder="Kararın kısa gerekçesi ve ilk notlar" value={ozet} onChange={(e) => setOzet(e.target.value)} />
-        <div className="dugmeler orta"><button className="btn2 birincil" onClick={() => void acilis()}>Kararı Kaydet: {karar}</button></div>
+        {eksikler.length > 0 && <div className="uyari" role="status">Eksik: {eksikler.join(', ')}</div>}
+        <div className="dugmeler orta"><button className="btn2 birincil" disabled={eksikler.length > 0 || gonderiliyor} onClick={() => void acilis()}>{acar ? 'Dosyayı Aç' : `Kararı Kaydet: ${karar}`}</button></div>
       </Blok>
     </>
   );
+}
+
+/** F3 (CEO 26.12.2026): tek ekranda atanan dört ekip rolü. */
+const EKIP_DORT = ['Dosya Sorumlusu', 'Operasyon Müdürü', 'Teknik Müdür', 'Teknik Uzman'] as const;
+type EkipOnerisi = { kimlik: string; durum: string; oneren: string; makam: string | null; iade_gerekcesi: string | null; satirlar: { rol: string; kullanici: string; ad_soyad: string }[] };
+/**
+ * F3 (CEO 26.12.2026, F3-A): dosya ekibi tek formda atanır. Program her rol için kapasitesi en uygun kişiyi önerir (YG-047, YG-146); kullanıcı değiştirebilir.
+ * Kendi yetkisiyle yapamadığı atama (kimse kendini atayamaz) varsa öneri tek onayla kesinleşir; onay makamını program belirler ve ekranda yazar.
+ */
+function EkipToplu({ id, d, gonder }: { id: string; d: DosyaAyrinti; gonder: (atamalar: Record<string, string>) => void }) {
+  const tuVar = d.ekip.some((e) => e.rol === 'Teknik Uzman' || e.rol === 'Sorumlu Teknik Uzman (Koordinatör)');
+  const bg = d.yapilacaklar.some((y) => y.is === 'Boy ve Gövde Malzemesini Tamamla');
+  const roller = EKIP_DORT.filter((r) => (r === 'Teknik Uzman' ? !tuVar && !bg : !d.ekip.some((e) => e.rol === r)));
+  const on = d.ekipOnerisi ?? null;
+  const [adaylar, setAdaylar] = useState<Record<string, { kimlik: string; ad_soyad: string; oran: number | null }[]>>({});
+  const [sec, setSec] = useState<Record<string, string>>({});
+  const anahtar = roller.join('|');
+  useEffect(() => {
+    let iptal = false;
+    void Promise.all(roller.map((r) => istek<{ kimlik: string; ad_soyad: string; oran: number | null }[]>(`/dosya/${id}/ekip-oneri?rol=${encodeURIComponent(r)}`).then((l) => [r, l] as const).catch(() => [r, []] as const))).then((l) => {
+      if (iptal) return;
+      setAdaylar(Object.fromEntries(l));
+      // Öneri: iade edilen önerideki kişi, yoksa kapasitesi en uygun ilk kişi (liste kapasiteye göre sıralı gelir; dolu kişi seçilmez).
+      setSec(Object.fromEntries(l.map(([r, x]) => [r, on?.satirlar.find((s) => s.rol === r)?.kullanici ?? x.find((a) => a.oran === null || a.oran < 100)?.kimlik ?? ''])));
+    });
+    return () => { iptal = true; };
+  }, [id, anahtar, on?.kimlik]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (on?.durum === 'Bekliyor') return <fieldset className="form-kutu" id="et-ata"><legend className="fk-baslik">Onay Bekleyen Ekip Önerisi</legend>
+    <div className="not">{on.oneren} ekibi önerdi; {on.makam ?? 'onay makamı'} onayladığında dört atama birlikte kesinleşir.</div>
+    <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Rol</th><th>Kişi</th></tr></thead>
+      <tbody>{on.satirlar.map((x) => <tr key={x.rol}><td data-ad="Rol" className="sut-dar"><em className="rozet lac">{x.rol}</em></td><td data-ad="Kişi"><b>{x.ad_soyad}</b></td></tr>)}</tbody></STablo></div>
+  </fieldset>;
+  if (!roller.length) return null;
+  const eksik = roller.filter((r) => !sec[r]);
+  return <fieldset className="form-kutu" id="et-ata"><legend className="fk-baslik">Dosya Ekibini Ata</legend>
+    {on?.durum === 'İade Edildi' && <div className="uyari" role="status">Önceki öneri iade edildi{on.iade_gerekcesi ? `: ${on.iade_gerekcesi}` : ''}. Düzeltip yeniden gönderiniz.</div>}
+    <div className="not">Program her rol için kapasitesi en uygun kişiyi önerdi; gerekirse değiştiriniz. Kendinizi seçtiğiniz rol olursa öneri tek onayla kesinleşir; onay makamını program belirler.</div>
+    <div className="form-uc">{roller.map((r) => <div key={r}><label htmlFor={`et-${r}`}>{r}</label><select id={`et-${r}`} value={sec[r] ?? ''} onChange={(e) => setSec({ ...sec, [r]: e.target.value })}><option value="">Seçiniz</option>{(adaylar[r] ?? []).map((a) => <option key={a.kimlik} value={a.kimlik} disabled={a.oran !== null && a.oran >= 100}>{a.ad_soyad}{a.oran !== null ? ` · Kapasite %${a.oran}` : ''}</option>)}</select></div>)}</div>
+    {bg && !tuVar && <div className="not">Teknik Uzman, boy ve gövde malzemesi girildikten sonra atanır (Yat bölümü).</div>}
+    {eksik.length > 0 && <div className="uyari" role="status">Eksik: {eksik.join(', ')}</div>}
+    <button type="button" className="btn2 birincil" disabled={eksik.length > 0} onClick={() => gonder(Object.fromEntries(roller.map((r) => [r, sec[r]!])))}>Ekibi Ata</button>
+  </fieldset>;
 }
 
 function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; roller: string[] }) {
@@ -425,6 +524,8 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
   const siradaki = d.yapilacaklar.find((y) => benimRoller.has(y.sorumlu)) ?? d.yapilacaklar.find((y) => y.engel) ?? d.yapilacaklar[0];
   // DNT-20b (R01 §9): atama izni olmayan üst makam, izin sahibi rolün tek gerçek sahibi atanacakken (kimse kendini atayamaz) atamayı yapar (sunucu ustAtamaIzinleri).
   const ataIzni = (x: string) => d.izinler.includes(x) || (d.ustAtamaIzinleri ?? []).includes(x);
+  // F3 (CEO 26.12.2026): açılış kontrolündeki dosyada ekip tek formda atanır (Dosya Ekibini Ata); onay bekleyen öneri de burada görünür.
+  const topluEkip = d.statu === 'Açılış Kontrolünde' && (ataIzni('dosya.ata.operasyon') || ataIzni('dosya.ata.teknik') || Boolean(d.ekipOnerisi));
   const izinliRoller = EKIP_ROLLERI.filter((r) => (['Dosya Sorumlusu', 'Yedek Sorumlu', 'Operasyon Müdürü'].includes(r) && ataIzni('dosya.ata.operasyon')) || (['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)', 'Teknik Müdür', 'Saha Koordinatörü'].includes(r) && ataIzni('dosya.ata.teknik')) || ((r === 'Kalite Uzmanı' || r === 'Yedek Kalite Uzmanı') && ataIzni('dosya.ata.kalite')) || (r === 'Tedarik Uzmanı' && ataIzni('dosya.ata.tedarik')));
   return (
     <>
@@ -435,6 +536,8 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
       {d.musteri_risk_olayi && <div className="uyari" role="status">Müşteri Risk Olayı: {d.musteri_risk_olayi}</div>}
       {/* RK2-A (CEO 26.12.2026): eksik ruhsat ve kimlik belgesi ayrı iş kartı değildir; tek satır yönlendirme, tıklayınca Belgeler bölümü açılır. */}
       {(d.eksikBelge?.length ?? 0) > 0 && <div className="uyari" role="status">Eksik belge: {d.eksikBelge!.join(', ')} <button type="button" className="lnk" onClick={() => bolumAc('Belgeler')}>Belgelere Git</button></div>}
+      {/* F3 (CEO 26.12.2026): açılışta girilmeyen yat bilgisi ayrı zorunlu adım değildir; yalnız eksik varsa tek satır, tıklayınca Yat bölümü. */}
+      {(d.eksikYat?.length ?? 0) > 0 && <div className="uyari" role="status">Eksik yat bilgisi: {d.eksikYat!.join(', ')} <button type="button" className="lnk" onClick={() => bolumAc('Yat')}>Yat Bilgisine Git</button></div>}
       {/* DNT12-K2 (CEO 22.12.2026): vefat işaretli dosyada temsilci kaydı kutusu yalnız Hukuk, Risk ve Uyum Direktörüne görünür. */}
       {d.vefat_isareti && roller.includes('Hukuk, Risk ve Uyum Direktörü') && <VefatTemsilci id={id} belgeler={belgeler} tamam={(x) => { setHata(''); setNot(x); return yukle(); }} />}
       <div className="ozet">
@@ -513,7 +616,8 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
         {/* CEO 15.12.2026: ekip tabloda (rol rozeti, kişi); atama formu yalnız atama yetkisi olana, alanlar yan yana */}
         {d.ekip.length === 0 ? <Bos m="Henüz ekip ataması yapılmadı." adim="Dosyaya rol atandığında ekip burada görünür." /> : <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Rol</th><th>Kişi</th></tr></thead>
           <tbody>{d.ekip.map((e) => <tr key={e.kimlik}><td data-ad="Rol" className="sut-dar"><em className="rozet lac">{e.rol}</em></td><td data-ad="Kişi"><b>{e.ad_soyad}</b></td></tr>)}</tbody></STablo></div>}
-        {izinliRoller.length > 0 && <fieldset className="form-kutu"><legend className="fk-baslik">Ekip Ataması</legend><div className="form-uc"><div>
+        {topluEkip && <EkipToplu id={id} d={d} gonder={(atamalar) => void yap(() => istek<{ durum: string; makam?: string | null }>(`/dosya/${id}/ekip-toplu`, { atamalar }).then((x) => ({ uyari: x.durum === 'Onaya Gönderildi' ? `Ekip önerisi ${x.makam ?? 'onay makamının'} onayına gönderildi.` : 'Dosya ekibi atandı.' })))} />}{/* F3 */}
+        {izinliRoller.length > 0 && !topluEkip && <fieldset className="form-kutu"><legend className="fk-baslik">Ekip Ataması</legend><div className="form-uc"><div>
           <label htmlFor="e-r">Atanacak Rol</label><select required id="e-r" value={rol} onChange={(e) => { setRol(e.target.value); setKisi(''); }}><option value="">Seçiniz</option>{izinliRoller.map((r) => <option key={r}>{r}</option>)}</select></div>
           {rol && <><div><label htmlFor="e-k">Kişi</label><select required id="e-k" value={kisi} onChange={(e) => setKisi(e.target.value)}><option value="">Seçiniz</option>{adaylar.map((a) => <option key={a.kimlik} value={a.kimlik} disabled={a.oran !== null && a.oran >= 100}>{a.ad_soyad}{a.oran !== null ? ` · Kapasite %${a.oran}` : ''}</option>)}</select></div></>}
           {rol && d.ekip.some((e) => e.rol === rol) && <div><label htmlFor="e-d">Devir Notu</label><input id="e-d" value={devir} onChange={(e) => setDevir(e.target.value)} /></div>}</div>
@@ -784,7 +888,7 @@ function SahaBolumu({ id, d, belgeler, roller, yenile }: { id: string; d: DosyaA
       </Blok>
       {d.statu === 'Kapalı' && <YenidenAc id={id} yap={yap} />}
       {d.statu !== 'Kapalı' && d.rollerim.includes('Dosya Sorumlusu') && <BelgeTalebi id={id} yap={yap} />}
-      {d.statu !== 'Kapalı' && d.rollerim.includes('Dosya Sorumlusu') && <DosyaEksperi id={id} />}{/* YG-1570 */}
+      {d.statu !== 'Kapalı' && (d.yetki.eksper ?? d.rollerim.includes('Dosya Sorumlusu')) && <DosyaEksperi id={id} />}{/* F3: dosyanın Operasyon Müdürü de ekler */}{/* YG-1570 */}
       {d.statu !== 'Kapalı' && !d.yurt_disi && (d.rollerim.includes('Dosya Sorumlusu') || d.rollerim.includes('Yedek Sorumlu') || roller.includes('Operasyon Müdürü')) && <YurtDisiIsaretle id={id} yap={yap} />}{/* DNT-128 */}
       {d.statu !== 'Kapalı' && d.yurt_disi && d.rollerim.includes('Dosya Sorumlusu') && <UlasimPlani id={id} yap={yap} mevcut={d.ulasim_plani_zamani ?? null} />}{/* YG-1486 */}
       {d.statu !== 'Kapalı' && d.yurt_disi && (d.rollerim.includes('Dosya Sorumlusu') || d.rollerim.includes('Operasyon Müdürü')) && <FiyatTalebi id={id} yap={yap} />}{/* V-1316 */}

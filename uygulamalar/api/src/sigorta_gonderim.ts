@@ -50,6 +50,24 @@ export async function sigortayaHazirla(c: Db, g: { dosya?: string | null; tur: s
   return r.kimlik;
 }
 
+/**
+ * YG-443: sigorta şirketinin e-posta adresini yazar (çağıranın işlemi içinde); bekleyen gönderimler yeni adrese yeniden teyit ister, "Sigorta Adresi Bekleniyor" kartı kapanır.
+ * Dosya sayfası (POST /dosya/:id/sigorta-eposta) ve F3 açılış ekranı aynı işlevi kullanır. Dosyanın sigorta kaydı yoksa false döner.
+ */
+export async function sigortaEpostaYaz(c: PoolClient, dosya: string, eposta: string, yapan: { kullanici: string; oturum?: string; adres?: string; iliski?: string }): Promise<boolean> {
+  const k = (await c.query(`SELECT sigorta_taraf_ref, sigortaci_adi FROM dosya_sigorta_kaydi WHERE dosya_ref = $1 FOR UPDATE`, [dosya])).rows[0];
+  if (!k) return false;
+  if (k.sigorta_taraf_ref) await dosyaTarafiGuncelle(c, { kimlik: k.sigorta_taraf_ref }, { eposta });
+  else {
+    const t = await dosyaTarafiEkle(c, { dosya_ref: dosya, taraf_rolu: 'Sigorta Şirketi', kisi_adi_soyadi: k.sigortaci_adi ?? 'Sigorta Şirketi', eposta, olusturan_ref: yapan.kullanici });
+    await sigortaKaydiGuncelle(c, dosya, { sigorta_taraf_ref: t.kimlik });
+  }
+  await c.query(`UPDATE sigorta_gonderim SET alici = $2, durum = 'Teyit Bekliyor', birinci_teyit_ref = NULL, birinci_teyit_zamani = NULL WHERE dosya_ref = $1 AND durum IN ('Teyit Bekliyor', 'Birinci Teyit') AND tur <> 'Belge Paylaşımı'`, [dosya, eposta]);
+  await kartlariKapat(c, { tur: 'Sigorta Adresi Bekleniyor', nesne: dosya, durumDisi: ['Tamamlandı'] });
+  await izYaz(c, { aktor: yapan.kullanici, oturum: yapan.oturum, eylem: 'Sigorta E-posta Adresi Girildi', nesneTuru: 'Dosya', nesneKimligi: dosya, yeni: { eposta }, sonuc: 'Başarılı', adres: yapan.adres, iliski: yapan.iliski });
+  return true;
+}
+
 export function sigortaGonderimYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
@@ -95,16 +113,7 @@ export function sigortaGonderimYollari(s: FastifyInstance, b: Baglam) {
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
-      const k = (await c.query(`SELECT sigorta_taraf_ref, sigortaci_adi FROM dosya_sigorta_kaydi WHERE dosya_ref = $1 FOR UPDATE`, [id])).rows[0];
-      if (!k) { await c.query('ROLLBACK'); return yok(y); }
-      if (k.sigorta_taraf_ref) await dosyaTarafiGuncelle(c, { kimlik: k.sigorta_taraf_ref }, { eposta });
-      else {
-        const t = await dosyaTarafiEkle(c, { dosya_ref: id, taraf_rolu: 'Sigorta Şirketi', kisi_adi_soyadi: k.sigortaci_adi ?? 'Sigorta Şirketi', eposta, olusturan_ref: o.kullanici });
-        await sigortaKaydiGuncelle(c, id, { sigorta_taraf_ref: t.kimlik });
-      }
-      await c.query(`UPDATE sigorta_gonderim SET alici = $2, durum = 'Teyit Bekliyor', birinci_teyit_ref = NULL, birinci_teyit_zamani = NULL WHERE dosya_ref = $1 AND durum IN ('Teyit Bekliyor', 'Birinci Teyit') AND tur <> 'Belge Paylaşımı'`, [id, eposta]);
-      await kartlariKapat(c, { tur: 'Sigorta Adresi Bekleniyor', nesne: id, durumDisi: ['Tamamlandı'] });
-      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sigorta E-posta Adresi Girildi', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { eposta }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      if (!(await sigortaEpostaYaz(c, id, eposta, { kullanici: o.kullanici, oturum: o.oturum, adres: i.ip, iliski: i.id }))) { await c.query('ROLLBACK'); return yok(y); }
       await c.query('COMMIT');
       return { eposta };
     } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }

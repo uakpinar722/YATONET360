@@ -175,54 +175,61 @@ describe('Sigortalı hasar dosyası kılavuzu (DNT-21): ihbardan arşive, R01 de
     await kartDusmeli(2, 'İhbar Açılış Kontrolü', S.talep, ['gmy'], 'Mükerrerlik ve Açılış Kontrolü');
     const g = await gir('gmy');
     ok(await o.ist('POST', `/api/ihbar/${S.talep}/ilk-yanit`, g), '#2');
-    // 3–4. Mükerrerlik ve yetki doğrulaması.
-    ok(await o.ist('POST', `/api/ihbar/${S.talep}/mukerrerlik`, g, { sonuc: 'Mükerrer değil' }), '#3');
-    ok(await o.ist('POST', `/api/ihbar/${S.talep}/yetki`, g, { durum: 'Doğrulandı', dayanak: 'Ruhsattaki ad ile ihbar eden aynı; portal hesabından bildirildi' }), '#4');
-    beklenen(4, (await o.sup.query(`SELECT statu FROM talep WHERE kimlik = $1`, [S.talep])).rows[0].statu === 'Teknik Ön İnceleme', 'talep Teknik Ön İnceleme durumuna geçmedi');
-    // 5. Açılış kararı: Kabul, Sigorta Şirketi, Hasar onarımı, hasar dosya no zorunlu.
-    const a = ok(await o.ist('POST', `/api/ihbar/${S.talep}/acilis`, g, { karar: 'Kabul', garantiliEkipman: false, ozet: 'İskele borda çarpma hasarı; sigortalı onarım dosyası açıldı.', musteriTuru: 'Sigorta Şirketi', hizmetTuru: 'Hasar onarımı', sigortaci: SIGORTA, hasarNo: 'H-2026-001' }), '#5');
+    // 3–5, 7, 12 (F3, CEO 26.12.2026): ihbar tek ekranda kontrol edilip açılır. Benzer dosya olmadığından mükerrerlik sorulmaz (program kendiliğinden "Mükerrer değil" yazar);
+    // yetki doğrulamasının dayanağı, açılış kararı, sigorta hasar dosya numarası, yat bilgileri ve sigorta eksperi aynı formda, tek "Dosyayı Aç" düğmesiyle.
+    const iv = ok(await o.ist('GET', `/api/ihbar/${S.talep}`, g), '#3');
+    beklenen(3, iv.adaylar.length === 0 && iv.mukerrerKendiliginden === true, 'benzer dosya yokken mükerrerlik kendiliğinden tamamlanmıyor');
+    const mm = (await o.sup.query(`SELECT kimlik FROM yat_marka_model ORDER BY kimlik LIMIT 1`)).rows[0]?.kimlik as string | undefined;
+    const a = ok(await o.ist('POST', `/api/ihbar/${S.talep}/acilis`, g, { karar: 'Kabul', garantiliEkipman: false, ozet: 'İskele borda çarpma hasarı; sigortalı onarım dosyası açıldı.', musteriTuru: 'Sigorta Şirketi', hizmetTuru: 'Hasar onarımı', sigortaci: SIGORTA, hasarNo: 'H-2026-001',
+      dayanak: 'Ruhsattaki ad ile ihbar eden aynı; portal hesabından bildirildi',
+      yat: { ...(mm ? { markaModelId: mm } : { markaDiger: 'Deneme Marka', modelDiger: 'Deneme Model' }), boy: 14.5, govde: 'Fiber', tahrik: 'Çift dizel, şaft', kaynak: 'Ruhsat' },
+      eksper: { ad: 'Deneme Eksper', eposta: 'eksper@deneme.yatonet.local' } }), '#5');
     S.dosya = a.kimlik; S.dosyaNo = a.dosyaNo;
+    const tp = (await o.sup.query(`SELECT statu, mukerrerlik_sonucu, ihbar_yetki_durumu FROM talep WHERE kimlik = $1`, [S.talep])).rows[0];
+    beklenen(3, tp.mukerrerlik_sonucu === 'Mükerrer değil', `mükerrerlik sonucu ${tp.mukerrerlik_sonucu}`);
+    beklenen(3, Boolean((await o.sup.query(`SELECT 1 FROM denetim_izi WHERE eylem = 'Mükerrerlik Kontrolü' AND nesne_kimligi = $1 AND gerekce = 'Kendiliğinden: benzer dosya yok'`, [S.talep])).rowCount), 'mükerrerlik iz kaydında "Kendiliğinden: benzer dosya yok" yok');
+    beklenen(4, tp.ihbar_yetki_durumu === 'Doğrulandı', `yetki durumu ${tp.ihbar_yetki_durumu}`);
     beklenen(5, S.dosyaNo === S.talepNo, `dosya numarası talep numarasıyla aynı değil (${S.dosyaNo} / ${S.talepNo})`);
     beklenen(5, (await dosyaDurumu()).statu === 'Açılış Kontrolünde', `dosya durumu ${(await dosyaDurumu()).statu}`);
-    await kartDusmeli(5, 'Dosya Ekibi Ataması', S.dosya, ['gmy'], 'Dosya Sorumlusu ve Operasyon Müdürü Ata');
+    beklenen(7, (await o.sup.query(`SELECT gecici_kayit FROM yat WHERE kimlik = (SELECT yat_ref FROM dosya WHERE kimlik = $1)`, [S.dosya])).rows[0].gecici_kayit === false, 'mükerrerlik kontrolü ve yat kimliği tamamlandığı hâlde Geçici Yat Kaydı kalkmadı (DNT-22a)');
+    // Kalıp ölçüleri (GMO tarifeli kalemler için; kılavuzun açılış adımı değildir) Dosya sayfasından girilir.
+    ok(await o.ist('POST', `/api/dosya/${S.dosya}/yat-bilgisi`, g, { genislik: 4.2, derinlik: 1.1 }), '#7 kalıp ölçüleri');
+    // 12. Sigorta eksperi açılışta eklendi; hesabı vardı, davet açılmadı, görevlendirme bildirimi gitti.
+    const ek = (await o.sup.query(`SELECT t.kullanici_ref, h.e_posta FROM dosya_tarafi t JOIN kullanici_hesabi h ON h.kimlik = t.kullanici_ref WHERE t.dosya_ref = $1 AND t.taraf_rolu = 'Eksper' AND t.aktif`, [S.dosya])).rows;
+    beklenen(12, ek.length === 1 && ek[0].e_posta === 'eksper@deneme.yatonet.local', 'açılışta girilen eksper dosyaya eklenmedi');
+    beklenen(12, !(await o.sup.query(`SELECT 1 FROM kullanici_hesabi WHERE e_posta = 'eksper@deneme.yatonet.local' AND kimlik <> $1`, [ek[0]?.kullanici_ref ?? ''])).rowCount, 'eksper için yeni hesap açıldı (hesabı vardı)');
+    // F3: tek "Dosya Ekibini Ata" kartı Operasyon Müdürü rolünün asıl sahibine (GMY) düşer; ayrı teknik atama kartı açılmaz.
+    await kartDusmeli(5, 'Dosya Ekibi Ataması', S.dosya, ['gmy'], 'Dosya Ekibini Ata');
+    beklenen(5, !(await kartAl('Teknik Ekip Ataması', S.dosya)), 'F3: ayrı "Teknik Uzman ve Teknik Müdür Ata" kartı açıldı');
     // 6. Yat sahibi mülkiyet beyanını e-posta koduyla onaylar.
     await portalOnay(6, 'ONY-11', 'Mülkiyet ve Takyidat Beyanı', { form: { mulkiyet: 'Malik', takyidat: ['Yok'] } });
-    // 7. GMY yat bilgilerini tamamlar: marka ve model ayrı düğme, teknik bilgiler ayrı düğme.
-    const mm = (await o.sup.query(`SELECT kimlik FROM yat_marka_model ORDER BY kimlik LIMIT 1`)).rows[0]?.kimlik as string | undefined;
-    ok(await o.ist('POST', `/api/dosya/${S.dosya}/yat-bilgisi`, g, mm ? { markaModelId: mm } : { markaDiger: 'Deneme Marka', modelDiger: 'Deneme Model' }), '#7 marka');
-    ok(await o.ist('POST', `/api/dosya/${S.dosya}/yat-bilgisi`, g, { boy: 14.5, govde: 'Fiber', tahrik: 'Çift dizel, şaft', kaynak: 'Ruhsat', genislik: 4.2, derinlik: 1.1 }), '#7 yat bilgisi');
-    beklenen(7, (await o.sup.query(`SELECT gecici_kayit FROM yat WHERE kimlik = (SELECT yat_ref FROM dosya WHERE kimlik = $1)`, [S.dosya])).rows[0].gecici_kayit === false, 'mükerrerlik kontrolü ve yat kimliği tamamlandığı hâlde Geçici Yat Kaydı kalkmadı (DNT-22a)');
-    await kartDusmeli(7, 'Teknik Ekip Ataması', S.dosya, ['tod'], 'Teknik Uzman ve Teknik Müdür Ata');
-    // 8. GMY kendini Dosya Sorumlusu atayamaz; kart üst makama (TOD) açılır; TOD Dosya Sorumlusu ve Operasyon Müdürü olarak GMY'yi atar.
-    const r8 = await o.ata(S.dosya!, 'gmy', 'Dosya Sorumlusu', 'gmy');
-    beklenen(8, r8.statusCode === 409, `GMY kendini atarken ${r8.statusCode} döndü`);
-    const k8 = await kartAl('Dosya Ekibi Ataması', S.dosya, 'Üst Makam');
-    beklenen(8, Boolean(k8), 'üst makam atama kartı açılmadı');
-    if (k8) beklenen(8, JSON.stringify(await kartKimde(k8.kimlik)) === JSON.stringify(['tod']), `üst makam atama kartı ${(await kartKimde(k8.kimlik)).join(', ')} kişisinde`);
-    for (const rol of ['Dosya Sorumlusu', 'Operasyon Müdürü']) { const r = await o.ist('POST', `/api/dosya/${S.dosya}/ekip`, await gir('tod'), { kullanici: K.gmy, rol }); beklenen(8, r.statusCode === 200, `TOD ${rol} = GMY atayamadı (${r.statusCode} ${r.body.slice(0, 200)})`); }
-    await kartDusmeli(8, 'Yat Değeri Görüşü', S.dosya, ['gmy'], 'Yat Değeri Ortak Kararı (GMY)');
-    // 9. TOD kendini Teknik Müdür atayamaz; üst makam TOD olduğundan kart GMY'ye açılır; GMY Teknik Müdür ve Teknik Uzman olarak TOD'u atar.
-    const r9 = await o.ist('POST', `/api/dosya/${S.dosya}/ekip`, await gir('tod'), { kullanici: K.tod, rol: 'Teknik Müdür' });
-    beklenen(9, r9.statusCode === 409, `TOD kendini atarken ${r9.statusCode} döndü`);
-    const k9 = await kartAl('Teknik Ekip Ataması', S.dosya, 'Üst Makam') ?? await kartAl('Dosya Ekibi Ataması', S.dosya, 'Teknik Müdür Ata');
-    beklenen(9, Boolean(k9), 'Teknik Müdür üst makam atama kartı açılmadı');
-    if (k9) beklenen(9, JSON.stringify(await kartKimde(k9.kimlik)) === JSON.stringify(['gmy']), `Teknik Müdür üst makam kartı ${(await kartKimde(k9.kimlik)).join(', ')} kişisinde`);
-    for (const rol of ['Teknik Müdür', 'Teknik Uzman']) { const r = await o.ist('POST', `/api/dosya/${S.dosya}/ekip`, g, { kullanici: K.tod, rol }); beklenen(9, r.statusCode === 200, `GMY ${rol} = TOD atayamadı (${r.statusCode} ${r.body.slice(0, 200)})`); }
+    // 8–9 (F3): dosya ekibi tek formda seçilir: Dosya Sorumlusu ve Operasyon Müdürü = GMY, Teknik Müdür ve Teknik Uzman = TOD. GMY kendini atayamaz; TOD'un teknik
+    // atamasını GMY üst makam sıfatıyla doğrudan yapar (R01 §9). Kendini seçtiği iki rol için öneri tek onayla TOD'a gider; TOD onaylayınca dört atama birlikte kesinleşir.
+    const tf = ok(await o.ist('POST', `/api/dosya/${S.dosya}/ekip-toplu`, g, { atamalar: { 'Dosya Sorumlusu': K.gmy, 'Operasyon Müdürü': K.gmy, 'Teknik Müdür': K.tod, 'Teknik Uzman': K.tod } }), '#8');
+    beklenen(8, tf.durum === 'Onaya Gönderildi' && tf.makam === 'Teknik ve Operasyon Direktörü', `ekip önerisi ${tf.durum} / ${tf.makam} (beklenen: Teknik ve Operasyon Direktörü onayı)`);
+    const k8 = await kartDusmeli(8, 'Dosya Ekibi Onayı', S.dosya, ['tod'], 'Dosya Ekibi Onayı');
+    if (k8) await karar(9, k8.kimlik, 'tod', 'Onayla', 'Dosya Ekibi Onayı');
+    const ekip = (await o.sup.query(`SELECT rol, kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND bitis_zamani IS NULL`, [S.dosya])).rows as { rol: string; kullanici_ref: string }[];
+    const kimde = (rol: string) => ekip.find((x) => x.rol === rol)?.kullanici_ref;
+    beklenen(9, kimde('Dosya Sorumlusu') === K.gmy && kimde('Operasyon Müdürü') === K.gmy && kimde('Teknik Müdür') === K.tod && kimde('Teknik Uzman') === K.tod, `ekip ataması kılavuzla aynı değil (${JSON.stringify(ekip)})`);
     const d9 = await dosyaDurumu();
     beklenen(9, d9.statu === 'Aktif' && d9.asama === 'Keşif', `dosya ${d9.statu} / ${d9.asama} (kılavuz: Aktif / Keşif)`);
     await kartDusmeli(9, 'Keşif Talebi Hazır', S.dosya, ['gmy'], 'Keşif Talebi Hazır');
-    await kartDusmeli(9, 'Yat Değeri Görüşü', S.dosya, ['tod'], 'Yat Değeri Ortak Kararı (TOD)', undefined);
+    for (const x of (await o.sup.query(`SELECT kimlik, sahip_kullanici_ref FROM is_karti WHERE tur = 'Yat Değeri Görüşü' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [S.dosya])).rows) {
+      const kim = await kartKimde(x.kimlik); const bek = x.sahip_kullanici_ref === K.gmy ? ['gmy'] : ['tod'];
+      beklenen(9, JSON.stringify(kim) === JSON.stringify(bek), `Yat Değeri Ortak Kararı kartı ${kim.join(', ') || 'kimsede'} görünüyor (kılavuz: ${bek.join(', ')})`);
+    }
+    beklenen(9, (await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Yat Değeri Görüşü' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [S.dosya])).rows[0].n === 2, 'Yat Değeri Ortak Kararı kartı GMY ve TOD için ayrı ayrı açılmadı');
     // 10. Yat değeri: GMY ve TOD ayrı ayrı aynı tutarı girer → Kesin.
     for (const k of ['gmy', 'tod']) ok(await o.ist('POST', `/api/dosya/${S.dosya}/yat-degeri`, await gir(k), { deger: 450000, dayanak: 'Benzer yat piyasa değeri' }), `#10 ${k}`);
     beklenen(10, (await o.sup.query(`SELECT durum FROM dosya_yat_degeri WHERE dosya_ref = $1`, [S.dosya])).rows[0]?.durum === 'Kesin', 'yat değeri Kesin olmadı');
-    // 11. Hasar dosya numarası girilmiş (açılışta); Dosya Sorumlusu kaydedebilir. Eksik bilgi kartları atamayla Dosya Sorumlusuna geçmiştir.
+    // 11. Hasar dosya numarası girilmiş (açılışta); Dosya Sorumlusu kaydedebilir. Eksik bilgi kartları (varsa) atamayla Dosya Sorumlusuna geçmiştir.
     ok(await o.ist('POST', `/api/dosya/${S.dosya}/hasar-no`, g, { no: 'H-2026-001' }), '#11');
     for (const x of (await o.sup.query(`SELECT kimlik, tur, baslik FROM is_karti WHERE durum = 'Bekliyor' AND tur IN ('Eksik Yat Bilgisi', 'Eksik Klas ve Kullanım Bilgisi', 'Eksik Dosya Bilgisi', 'Eksik Bilgi') AND (nesne_kimligi = $1 OR nesne_kimligi = (SELECT yat_ref::text FROM dosya WHERE kimlik::text = $1))`, [S.dosya])).rows) {
       const kim = await kartKimde(x.kimlik); beklenen(11, JSON.stringify(kim) === JSON.stringify(['gmy']), `eksik bilgi kartı "${x.baslik}" ${kim.join(', ') || 'kimsede'} görünüyor (kılavuz: Dosya Sorumlusu GMY)`);
     }
-    // 12. Sigorta eksperi dosyaya eklenir; hesabı var, bildirim gider.
-    const e = ok(await o.ist('POST', `/api/dosya/${S.dosya}/eksper`, g, { ad: 'Deneme Eksper', eposta: 'eksper@deneme.yatonet.local' }), '#12');
-    beklenen(12, e.davet === false, 'eksper için yeni davet açıldı (hesabı vardı)');
+    // F3: açılışta yat bilgileri girildiğinden dosya sayfasında "Eksik yat bilgisi" satırı yoktur.
+    beklenen(11, ((await o.ist('GET', `/api/dosya/${S.dosya}`, g)).json().eksikYat ?? []).length === 0, 'yat bilgileri girildiği hâlde dosya sayfasında eksik yat bilgisi satırı var');
     await onizlemeTemiz('A');
   });
 

@@ -5350,3 +5350,23 @@ Keşifte Söküm veya Numune Alma Gerekir
 Kısa Açıklama (Ne Sökülecek, Hangi Numune)		
 İzin Yazısı Gerekecek:		
 onarım iş emri onayından önce izin yazısı gerekir.		
+Benzer Dosyalar		
+Bilginin Kaynağı		
+Dosya Ekibini Ata		
+E-posta adresi ve eksper şimdi bilinmiyorsa boş bırakınız; dosya açıldıktan sonra Dosya sayfasından eklenir.		
+Ekibi Ata		
+Ekip önerisi {} onayına gönderildi.		
+Eksik Yat Bilgileri		
+Kararı Kaydet: {}		
+Mükerrerlik		
+Mükerrerlik: benzer açık dosya yok; program kontrolü açılışta kendiliğinden kaydeder.		
+Onay Bekleyen Ekip Önerisi		
+Ör. ruhsattaki ad ile ihbar eden aynı		
+Program bu ihbara benzeyen açık dosya buldu. İhbar bunlardan birine aitse Bu Dosyaya Bağla deyiniz; değilse aşağıda Mükerrer Değil seçip açılışa devam ediniz.		
+Program her rol için kapasitesi en uygun kişiyi önerdi; gerekirse değiştiriniz. Kendinizi seçtiğiniz rol olursa öneri tek onayla kesinleşir; onay makamını program belirler.		
+Sigorta Eksperi Ad Soyad (İsteğe Bağlı)		
+Sigorta Eksperi E-posta		
+Sigorta Şirketinin E-posta Adresi (İsteğe Bağlı)		
+Teknik Uzman, boy ve gövde malzemesi girildikten sonra atanır (Yat bölümü).		
+Yalnız eksik bilgiler sorulur; bilinmiyorsa boş bırakınız, Dosya sayfasından tamamlanır. Boy ve gövde girilmezse Teknik Uzman ataması bekler.		
+Yat Bilgisine Git		
