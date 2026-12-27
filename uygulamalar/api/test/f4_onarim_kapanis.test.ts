@@ -123,7 +123,7 @@ describe('F4: paketli sigortalı dosya onarımdan arşive', () => {
     expect((await satir('is_emri', S.on!)).statu).toBe('Kabul Bekliyor');
   });
 
-  it('(c) firma ön koşulların hepsini işaretleyerek kabul eder: başlangıç toplantısı olmadan iş kendiliğinden başlar; teslim tarihi sigortaya çift teyitle', async () => {
+  it('(c) firma ön koşulların hepsini işaretleyerek kabul eder: başlangıç toplantısı olmadan iş kendiliğinden başlar; ayrı teslim tarihi gönderimi yok (ADM-4 A)', async () => {
     const a = (await o.ist('GET', `/api/firma-portal/is-emri/${S.on}`, firmaC)).json();
     expect(a.onKosullar).toEqual(ON_KOSULLAR);
     const r = await o.ist('POST', `/api/firma-portal/is-emri/${S.on}/yanit`, firmaC, { yanit: 'Kabul', kod: await firmaKodu(), onKosul: ON_KOSULLAR });
@@ -133,7 +133,7 @@ describe('F4: paketli sigortalı dosya onarımdan arşive', () => {
     expect((await o.sup.query(`SELECT count(*)::int n FROM baslangic_toplantisi WHERE is_emri_ref = $1`, [S.on])).rows[0].n).toBe(0);
     expect(await kartlar('İşe Başlama Kontrolü', S.on!)).toEqual([]);
     const tg = (await o.sup.query(`SELECT * FROM sigorta_gonderim WHERE tur = 'BLD-02' AND dosya_ref = $1`, [S.dosya])).rows;
-    if ((await dosya()).tahmini_teslim_tarihi) { expect(tg.length).toBe(1); expect(tg[0].sorumlu_ref).toBe(o.K.ds); await teyit(tg[0].kimlik, 'ds'); }
+    expect(tg).toEqual([]); // ADM-4 A (CEO 27.12.2026): teslim tarihi sigortaya ilk İlerleme Özetiyle gider
   });
 
   it('(c) ön koşul eksikse iş başlamaz; yalnız o zaman Teknik Müdüre İşe Başlama Kontrolü kartı düşer; Teknik Müdür gerekçeyle başlatır', async () => {

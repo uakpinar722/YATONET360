@@ -646,9 +646,11 @@ export async function sigortaOnayBelgesiUret(c: Db, teklif: string): Promise<voi
   const s = (await c.query(`SELECT kimlik, dosya_ref FROM sigorta_onayi WHERE teklif_ref = $1 AND karar IN ('Tam Onay', 'Kısmi Onay') ORDER BY onay_tarihi DESC LIMIT 1`, [teklif])).rows[0];
   if (s) await belgeUret(c, { tur: 'Sigorta Onay Belgesi', nesne: s.kimlik, dosya: s.dosya_ref });
   // YG-1569 (BLD-96, CEO 17.11.2026): onayı Sigorta Eksperi verdiyse sigorta şirketine e-posta; K-241 ikili teyit kuyruğuna girer, ek ikinci teyitte üretilmiş belgeden.
+  // ADM-5 A (CEO 27.12.2026): teklifi sigorta şirketi kendisi onayladıysa ona onay belgesi gönderilmez, gönderim kartı hiç açılmaz. Onaylayan taraf kayıttan okunur
+  // (portal veya LGM'nin girdiği yazılı onay: onaylayan_taraf = 'Eksper'); taraf yazılmamış eski / yeniden değerlendirme kaydında kaydı yapan dosyanın eksperiyse eksper onayı sayılır.
   const e = s ? (await c.query(`SELECT o.onay_tarihi, f.teklif_no, f.surum_no, d.dosya_no, k.sigortaci_adi, coalesce(k.onay_yetkilisi_eposta, t.eposta) eposta, coalesce(k.sigorta_hasar_dosya_no, '-') hasar
       FROM sigorta_onayi o JOIN fiyat_teklifi f ON f.kimlik = o.teklif_ref JOIN dosya d ON d.kimlik = o.dosya_ref LEFT JOIN dosya_sigorta_kaydi k ON k.dosya_ref = d.kimlik LEFT JOIN dosya_tarafi t ON t.kimlik = k.sigorta_taraf_ref
-      WHERE o.kimlik = $1 AND EXISTS (SELECT 1 FROM dosya_tarafi x WHERE x.dosya_ref = o.dosya_ref AND x.taraf_rolu = 'Eksper' AND x.aktif AND x.kullanici_ref = o.kaydi_yapan_ref)`, [s.kimlik])).rows[0] : null;
+      WHERE o.kimlik = $1 AND (o.onaylayan_taraf = 'Eksper' OR (o.onaylayan_taraf IS NULL AND EXISTS (SELECT 1 FROM dosya_tarafi x WHERE x.dosya_ref = o.dosya_ref AND x.taraf_rolu = 'Eksper' AND x.aktif AND x.kullanici_ref = o.kaydi_yapan_ref)))`, [s.kimlik])).rows[0] : null;
   if (s && e?.eposta) {
     const zm = new Date(e.onay_tarihi).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
     const metin = await metinGetir(c, 'BLD-96', 'tr', { Kurum: e.sigortaci_adi ?? '', 'Dosya No': e.dosya_no, 'Hasar Dosya No': e.hasar, 'Teklif No / Sürüm': `${e.teklif_no} / Sürüm ${e.surum_no}`, 'tarih saat': zm, 'Onay No': `${e.dosya_no}-SO` });

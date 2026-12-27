@@ -161,15 +161,18 @@ export async function teslimIsle(db: Pool, simdi = new Date()): Promise<number> 
  * Ek, yat sahibine giden PDF'in aynısıdır (firma adı, fiyat, maliyet ve iç not yok; fotoğraflar gizlilik denetiminden geçmiştir). Alıcı yoksa null döner.
  */
 export const ILERLEME_OZETI = 'İlerleme Özeti';
-async function ilerlemeOzetiSigortaya(db: Db, dosya: string, d: { dosya_no: string; yat_adi: string }, ek: string, sorumlu: string, v: { tarih: string; oran: string; teslim: string; sonraki: string }): Promise<string | null> {
+async function ilerlemeOzetiSigortaya(db: Db, dosya: string, d: { dosya_no: string; yat_adi: string }, ek: string, sorumlu: string, v: { tarih: string; oran: string; teslim: string; sonraki: string; teslimHam?: string | null }): Promise<string | null> {
   const s = (await db.query(`SELECT d.dosya_niteligi, k.sigorta_hasar_dosya_no, p.eposta FROM dosya d LEFT JOIN dosya_sigorta_kaydi k ON k.dosya_ref = d.kimlik LEFT JOIN dosya_tarafi p ON p.kimlik = k.sigorta_taraf_ref WHERE d.kimlik = $1`, [dosya])).rows[0];
   if (s?.dosya_niteligi !== 'Sigorta bağlantılı') return null;
   const eksper = (await db.query(`SELECT eposta FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Eksper' AND aktif AND eposta IS NOT NULL ORDER BY olusturma_zamani`, [dosya])).rows.map((r) => r.eposta as string);
   const alici = (s.eposta as string | null) ?? eksper[0] ?? null;
   if (!alici) return null;
-  const metin = [`Dosya No: ${d.dosya_no}${s.sigorta_hasar_dosya_no ? ` · Hasar Dosya No: ${s.sigorta_hasar_dosya_no}` : ''}`, `Yat: ${d.yat_adi}`, `Tarih: ${v.tarih}`, `Fiziksel ilerleme: %${v.oran}`, `Sonraki adım: ${v.sonraki}`, `Tahmini teslim: ${v.teslim}`, 'Ayrıntılar ekteki Müşteri İlerleme Özetindedir.'].join('\n');
+  // ADM-4 A (CEO 27.12.2026): iş başlayınca sigortaya ayrı teslim tarihi gönderimi yoktur. Öngörülen teslim tarihi sigortaya henüz bu tarihle bir İlerleme Özetinde
+  // gitmemişse (iş başladıktan sonraki ilk özet) "Tahmini teslim" satırı yerine "Öngörülen teslim tarihi: GG.AA.YYYY" yazılır; özetin çift teyidinde birlikte gider.
+  const ongorulen = Boolean(v.teslimHam) && !(await db.query(`SELECT 1 FROM sigorta_gonderim WHERE dosya_ref = $1 AND tur = $2 AND durum <> 'İptal' AND veri->>'ongorulenTeslim' = $3 LIMIT 1`, [dosya, ILERLEME_OZETI, v.teslimHam])).rowCount;
+  const metin = [`Dosya No: ${d.dosya_no}${s.sigorta_hasar_dosya_no ? ` · Hasar Dosya No: ${s.sigorta_hasar_dosya_no}` : ''}`, `Yat: ${d.yat_adi}`, `Tarih: ${v.tarih}`, `Fiziksel ilerleme: %${v.oran}`, `Sonraki adım: ${v.sonraki}`, ongorulen ? `Öngörülen teslim tarihi: ${v.teslim}` : `Tahmini teslim: ${v.teslim}`, 'Ayrıntılar ekteki Müşteri İlerleme Özetindedir.'].join('\n');
   const { sigortayaHazirla } = await import('./sigorta_gonderim.js');
-  return sigortayaHazirla(db, { dosya, tur: ILERLEME_OZETI, nesne: ek, alici, konu: `${d.dosya_no} İlerleme Özeti`, metin, sorumlu, veri: { ek, ekAlicilar: eksper.filter((x) => x !== alici), alicilar: [...(s.eposta ? ['Sigorta'] : []), ...(eksper.length ? ['Eksper'] : [])] } });
+  return sigortayaHazirla(db, { dosya, tur: ILERLEME_OZETI, nesne: ek, alici, konu: `${d.dosya_no} İlerleme Özeti`, metin, sorumlu, veri: { ek, ekAlicilar: eksper.filter((x) => x !== alici), alicilar: [...(s.eposta ? ['Sigorta'] : []), ...(eksper.length ? ['Eksper'] : [])], ...(ongorulen ? { ongorulenTeslim: v.teslimHam } : {}) } });
 }
 
 // İkinci teyitte özet PDF ekiyle sigortaya ve eksper(ler)e gider (sigortaTeyitli; K-241).
@@ -397,7 +400,7 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Müşteri İlerleme Özeti Gönderildi', nesneTuru: 'Dosya', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     // F4 (CEO 26.12.2026, ADM-3 A): sigortalı dosyada aynı özet (aynı PDF; firma adı, fiyat ve fotoğrafta firma adı/logosu yok) sigortaya ve dosyanın eksperine de gider.
     // Sigortaya ve eksperine giden her ileti K-241 gereği Dosya Sorumlusunun çift teyidiyle (Birinci Teyit: İçeriği Gördüm, İkinci Teyit: Gönder) çıkar.
-    const gonderim = await ilerlemeOzetiSigortaya(b.db, id, d, ek, o.kullanici, { tarih: tr, oran, teslim: tes, sonraki: g.sonrakiAdim.trim() });
+    const gonderim = await ilerlemeOzetiSigortaya(b.db, id, d, ek, o.kullanici, { tarih: tr, oran, teslim: tes, sonraki: g.sonrakiAdim.trim(), teslimHam: d.teslim });
     return { tamam: true, belgeSurumu: ek, gonderim };
   });
   // F4 (ADM-3 A): haftalık İlerleme Özeti taslağını program yazar (Dosya Sorumlusu düzeltip gönderir): iş emri kalemlerinin gerçekleşen ilerlemesinden sonraki adım.

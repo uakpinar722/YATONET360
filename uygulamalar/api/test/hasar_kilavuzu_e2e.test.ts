@@ -415,9 +415,8 @@ describe('Sigortalı hasar dosyası kılavuzu (DNT-21): ihbardan arşive, R01 de
     beklenen(44, (await ieDurum(S.onarimIE!)) === 'Aktif', `onarım iş emri ${await ieDurum(S.onarimIE!)} (F4: ön koşullar tamam, iş kendiliğinden Aktif)`);
     beklenen(44, !(await kartAl('İşe Başlama Kontrolü', S.onarimIE)), 'F4: ön koşullar tamamken İşe Başlama Kontrolü kartı açıldı');
     beklenen(44, !(await kartAl('Saha Koordinatörü Ataması', S.dosya)), 'Saha Koordinatörü atama kartı açıldı (kılavuz: koşullar yok)');
-    // 45. F4: teslim tarihi sigortaya Dosya Sorumlusunun (GMY) iki teyidiyle bildirilir (iş kendiliğinden başladığı için teyit Dosya Sorumlusundadır).
-    const sg45 = await kartDusmeli(45, 'Dış Gönderim Teyidi', undefined, ['gmy'], 'Teslim Tarihi · Dış Gönderim Teyidi', 'Teslim Tarihi');
-    if (sg45) await sigortaTeyit(45, sg45, 'gmy', 'teslim tarihi');
+    // 45. ADM-4 A (CEO 27.12.2026): iş başlayınca sigortaya ayrı teslim tarihi gönderimi yoktur; tarih ilk İlerleme Özetinin sigorta metninde (adım 50) aynı çift teyitle gider.
+    beklenen(45, !(await kartAl('Dış Gönderim Teyidi', undefined, 'Teslim Tarihi')), 'ADM-4: iş başlayınca ayrı teslim tarihi Dış Gönderim Teyidi kartı açıldı');
     // 47. Malzeme tedariği: bu denemede malzemeyi firma sağlar (kılavuz: "gerekiyorsa"); adım yürütülmez.
     // 48. Firma günlük saha kaydı girip günü kapatır (Saha Koordinatörü atanmadığı için Saha Düzeni zorunlu).
     const fb = async (isEmri: string, ad: string, uzanti = 'jpg') => { const r = await o.s.inject({ method: 'POST', url: `/api/belge/yukle?ad=${encodeURIComponent(ad)}&tur=Foto&bagTuru=${encodeURIComponent('İş Emri')}&bagKimligi=${isEmri}&kaynak=${encodeURIComponent('Sistem')}&dosya=k.${uzanti}${uzanti === 'jpg' ? '&kamera=1' : ''}`, headers: { ...ana.H, 'content-type': 'application/octet-stream' }, cookies: { [(await import('../src/ayarlar.js')).COOKIE_ADI]: f }, payload: uzanti === 'pdf' ? Buffer.from(`%PDF-1.4 ${Math.random()}`) : Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from(String(Math.random()))]) }); expect(r.statusCode, r.body).toBe(200); return r.json().belge as string; };
@@ -441,6 +440,8 @@ describe('Sigortalı hasar dosyası kılavuzu (DNT-21): ihbardan arşive, R01 de
     beklenen(50, r49.statusCode === 200, `ilerleme özeti gönderilemedi (${r49.statusCode} ${r49.body.slice(0, 200)})`);
     if (beklenen(50, r49.statusCode === 200 && Boolean(r49.json().gonderim), 'F4: İlerleme Özeti sigortaya ve eksperine gönderime hazırlanmadı')) {
       const sg50 = await kartDusmeli(50, 'Dış Gönderim Teyidi', r49.json().gonderim, ['gmy'], 'İlerleme Özeti · Dış Gönderim Teyidi');
+      const m50 = (await o.sup.query(`SELECT metin FROM sigorta_gonderim WHERE kimlik = $1`, [r49.json().gonderim])).rows[0]?.metin as string | undefined;
+      beklenen(50, /Öngörülen teslim tarihi: \d{2}\.\d{2}\.\d{4}/.test(m50 ?? ''), 'ADM-4: ilk İlerleme Özetinin sigorta metninde öngörülen teslim tarihi yok');
       if (sg50) await sigortaTeyit(50, sg50, 'gmy', 'ilerleme özeti');
     }
     // 51. Sökülen parça eksper incelemesi için bekletilir; eksper randevu ister, GMY planlar.

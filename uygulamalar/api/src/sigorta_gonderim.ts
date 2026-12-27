@@ -68,6 +68,26 @@ export async function sigortaEpostaYaz(c: PoolClient, dosya: string, eposta: str
   return true;
 }
 
+/**
+ * ADM-4 A ve ADM-5 A (CEO 27.12.2026): yeni akışta açılmayan bekleyen dış gönderimler kurulumda kapanır, kayıt silinmez: iş başlangıcındaki ayrı teslim tarihi
+ * gönderimi (BLD-02; tarih artık ilk İlerleme Özetiyle gider) ve teklifi sigorta şirketinin kendisi onayladığı dosyada onay belgesi gönderimi. Gönderim gerekçeyle
+ * İptal, Dış Gönderim Teyidi kartı "Yerine Geçti" olur. Tekrar çalıştırılabilir; kapanan kart sayılarını döner.
+ */
+export async function adm45GonderimleriniEsitle(c: PoolClient): Promise<{ teslimTarihi: number; onayBelgesi: number }> {
+  const kapat = async (kimlik: string, gerekce: string) => {
+    await c.query(`UPDATE sigorta_gonderim SET durum = 'İptal', iptal_gerekcesi = $2 WHERE kimlik = $1 AND durum IN ('Teyit Bekliyor', 'Birinci Teyit')`, [kimlik, gerekce]);
+    const n = await kartlariKapat(c, { tur: DIS_GONDERIM_TEYIDI, nesne: kimlik, durum: ['Bekliyor', 'İade Edildi'] }, 'Yerine Geçti');
+    await izYaz(c, { eylem: 'Dış Gönderim Yerine Geçti', nesneTuru: 'Sigorta Gönderimi', nesneKimligi: kimlik, yeni: { durum: 'İptal', kart: 'Yerine Geçti' }, gerekce, sonuc: 'Başarılı', kanal: 'Sistem' });
+    return n;
+  };
+  let teslimTarihi = 0, onayBelgesi = 0;
+  for (const r of (await c.query(`SELECT kimlik FROM sigorta_gonderim WHERE tur = 'BLD-02' AND durum IN ('Teyit Bekliyor', 'Birinci Teyit') ORDER BY olusturma_zamani`)).rows)
+    teslimTarihi += await kapat(r.kimlik, 'ADM-4 A (CEO 27.12.2026): teslim tarihi sigortaya ilk İlerleme Özetiyle aynı çift teyitte gider');
+  for (const r of (await c.query(`SELECT g.kimlik FROM sigorta_gonderim g JOIN sigorta_onayi o ON o.kimlik::text = g.nesne_kimligi WHERE g.tur = 'Sigorta Onay Belgesi E-postası' AND g.durum IN ('Teyit Bekliyor', 'Birinci Teyit') AND o.onaylayan_taraf = 'Sigorta Şirketi' ORDER BY g.olusturma_zamani`)).rows)
+    onayBelgesi += await kapat(r.kimlik, 'ADM-5 A (CEO 27.12.2026): teklifi sigorta şirketi kendisi onayladı; onay belgesi gönderilmez');
+  return { teslimTarihi, onayBelgesi };
+}
+
 export function sigortaGonderimYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });

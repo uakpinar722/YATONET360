@@ -5,7 +5,7 @@ import type { Pool, PoolClient } from 'pg';
 import { bildir } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
-import { dilKod, yatTarafinaYaz } from './ihbar.js';
+import { dilKod, doganGorevAc, yatTarafinaYaz } from './ihbar.js';
 import { kartAc, kartKapat, kartGuncelle, kartlariKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
@@ -946,8 +946,8 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
       if (sokum) await c.query(`UPDATE is_emri SET kesif_sokum_numune = true, kesif_sokum_aciklamasi = $2, guncelleme_zamani = now() WHERE kimlik = $1`, [e.kimlik, sokumAciklama]);
       if (kesifZamani) await sh.firmaKesifPlani(c, b, e, kesifZamani, o.kullanici); // F2b
       if (sokum) await sh.firmaSokumNumuneBildir(c, e, sokumAciklama, o.kullanici);
-      // F4: ön koşulların hepsi tamamsa ve plan / iş başı avansı engeli yoksa iş kendiliğinden başlar (Aktif, teslim tarihi, yat sahibine İşe Başlandı, sigortaya
-      // teslim tarihi Dosya Sorumlusunun çift teyidiyle). Eksik varsa Teknik Müdüre yalnız o zaman "İşe Başlama Kontrolü" kartı düşer.
+      // F4: ön koşulların hepsi tamamsa ve plan / iş başı avansı engeli yoksa iş kendiliğinden başlar (Aktif, teslim tarihi, yat sahibine İşe Başlandı; ADM-4 A:
+      // teslim tarihi sigortaya ilk İlerleme Özetiyle gider, ayrı gönderim yok). Eksik varsa Teknik Müdüre yalnız o zaman "İşe Başlama Kontrolü" kartı düşer.
       let basladi = false;
       if (firmaOnKosul) {
         await c.query(`UPDATE is_emri SET firma_on_kosul = $2 WHERE kimlik = $1`, [e.kimlik, firmaOnKosul]);
@@ -955,7 +955,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
         const engel = eksikOn.length ? null : await baslamaEngeli(c, e);
         const dsr = (await c.query(`SELECT dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1`, [e.dosya_ref])).rows[0]?.dosya_sorumlusu_ref as string | null;
         if (!eksikOn.length && !engel && dsr) {
-          await isiBaslat(c, e.kimlik, 'Başlanabilir', [], null, dsr); basladi = true;
+          await isiBaslat(c, e.kimlik, 'Başlanabilir', [], null); basladi = true;
           await izYaz(c, { aktor: null, eylem: 'İş Kendiliğinden Başladı', nesneTuru: 'İş Emri', nesneKimligi: e.kimlik, gerekce: 'F4: firma bütün işe başlama ön koşullarını işaretledi', sonuc: 'Başarılı', kanal: 'Sistem' });
         } else {
           const tm = (await c.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Teknik Müdür' AND bitis_zamani IS NULL ORDER BY olusturma_zamani DESC LIMIT 1`, [e.dosya_ref])).rows[0]?.kullanici_ref as string | undefined;
@@ -1136,17 +1136,19 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
   /** İşe başlama engelleri (plan, iş başı avansı); F4 (CEO 26.12.2026): başlangıç toplantısı isteğe bağlıdır, kaydı Dosya Sorumlusunda kalır ama başlamayı engellemez. */
   const baslamaEngeli = async (db: Pool | PoolClient, e: { dosya_ref: string; is_emri_turu: string }) => await planEngeli(db, e.dosya_ref, e.is_emri_turu) ?? (e.is_emri_turu === 'ON' ? await isBasiAvansEngeli(db, e.dosya_ref) : null);
   /**
-   * İş başlar: iş emri Aktif, teslim tarihi hesaplanır (SRE-1), yat sahibine "İşe Başlandı" (BLD-02, K-197 tamponlu tarih) ve sigortaya teslim tarihi mevcut kuralla
-   * (SRE-2, Dış Gönderim Teyidi kartı sorumluya) gider. Başlangıç kontrolü ucu ve F4 kendiliğinden başlama aynı işlevi kullanır.
+   * İş başlar: iş emri Aktif, teslim tarihi hesaplanır (SRE-1), yat sahibine "İşe Başlandı" (BLD-02, K-197 tamponlu tarih) gider. ADM-4 A (CEO 27.12.2026): sigortaya ayrı
+   * teslim tarihi gönderimi (eski SRE-2 Dış Gönderim Teyidi kartı) açılmaz; tarih ilk İlerleme Özetinin sigorta metninde "Öngörülen teslim tarihi" satırıyla aynı çift teyitte gider. Başlangıç kontrolü ucu ve F4 kendiliğinden başlama aynı işlevi kullanır.
    */
-  const isiBaslat = async (c: PoolClient, kimlik: string, sonuc: string, eksikOn: string[], gerekce: string | null, sorumlu: string) => {
+  const isiBaslat = async (c: PoolClient, kimlik: string, sonuc: string, eksikOn: string[], gerekce: string | null) => {
     const e = (await c.query(`SELECT e.*, d.dosya_no, d.yazisma_dili FROM is_emri e JOIN dosya d ON d.kimlik = e.dosya_ref WHERE e.kimlik = $1`, [kimlik])).rows[0];
     if (!(await c.query(`UPDATE is_emri SET baslangic_sonucu = $2, statu = CASE WHEN $2 = 'Bekletilir' THEN statu ELSE 'Aktif' END, eksik_on_kosullar = $3, on_kosul_gerekcesi = $4, guncelleme_zamani = now() WHERE kimlik = $1 AND statu = 'Başlangıç Kontrolünde'`, [kimlik, sonuc, eksikOn, gerekce])).rowCount) throw Object.assign(new Error('İş emri başlangıç kontrolünde değildir.'), { statusCode: 409 }); // DNT-75
     if (sonuc !== 'Bekletilir' && e.is_emri_turu !== 'KN') {
       const teslimT = await (await import('./teslim_sure.js')).teslimTarihiKur(c, e); // SRE-1
       const t = (await c.query(`SELECT t.telefon, t.eposta, y.yat_adi FROM dosya_tarafi t JOIN dosya d ON d.kimlik = t.dosya_ref JOIN yat y ON y.kimlik = d.yat_ref WHERE t.dosya_ref = $1 AND t.taraf_rolu = 'Yat Sahibi' AND t.aktif AND NOT d.vefat_isareti LIMIT 1`, [e.dosya_ref])).rows[0];
       if (t) await yatTarafinaYaz(c, { olay: `bld02:${e.kimlik}`, kod: 'BLD-02', dil: dilKod(e.yazisma_dili), konu: `${e.dosya_no} İşe Başlandı`, telefon: t.telefon, eposta: t.eposta, alanlar: bld02Alanlari(t.yat_adi, new Date(), teslimT ?? e.hedef_bitis_tarihi, b.webAdresi) }); // K-197: yat sahibine tamponlu tarih
-      if (teslimT) await (await import('./teslim_sure.js')).sigortayaTarihBildir(c, e.dosya_ref, teslimT, new Date(), b.webAdresi, sorumlu); // SRE-2
+      // ADM-4 A: ilk İlerleme Özeti görevi ("Müşteri İlerleme Özetini Gönder", BLD-02 doğan görevi) eski teslim tarihi gönderimindeki koşulla (sigorta kaydı ve teslim tarihi)
+      // ve dosya başına bir kez açılır (anahtar eski gönderiminkiyle aynı); teslim tarihi sigortaya bu özetin çift teyidinde gider.
+      if (teslimT && (await c.query(`SELECT 1 FROM dosya_sigorta_kaydi WHERE dosya_ref = $1`, [e.dosya_ref])).rowCount) await doganGorevAc(c, 'BLD-02', e.dosya_no, `sigorta:BLD-02:${e.dosya_ref}`);
     }
     await kartlariKapat(c, { tur: ISE_BASLAMA, nesne: kimlik, durum: ['Bekliyor'] });
   };
@@ -1167,7 +1169,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     if (sonuc !== 'Bekletilir' && altYuklenici?.trim()) { const { altYukleniciEngeli } = await import('./kalan.js'); const ae = await altYukleniciEngeli(b.db, e.kimlik, altYuklenici.split(',')); if (ae) return y.code(409).send({ hata: ae }); } // YG-411
     if (sonuc !== 'Bekletilir') { const pe = await baslamaEngeli(b.db, e); if (pe) return y.code(409).send({ hata: pe }); }
     return islem(async (c) => {
-      await isiBaslat(c, e.kimlik, sonuc!, eksikOn, gerekce?.trim() || null, o.kullanici);
+      await isiBaslat(c, e.kimlik, sonuc!, eksikOn, gerekce?.trim() || null);
       return { statu: sonuc === 'Bekletilir' ? 'Başlangıç Kontrolünde' : 'Aktif' };
     });
   });
