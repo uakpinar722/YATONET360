@@ -93,8 +93,14 @@ const UC: Record<string, string> = {
   'Kurumsal Müşteri Yetkilileri ve Onay Adresleri': '/kurumsal-kurumlar', 'Firma Poliçe Listesi': '/firma/police-listesi', 'Memnuniyet Görüşmeleri': '/anket-gorusme',
   'Kurumsal İletişim Talepleri': '/kurum-talebi', 'Gelen Talepler': '/gelen-talepler', 'Paydaş Kayıtları': '/paydaslar', 'Sigorta ve Panel': '/sigorta-panel', 'Yurt Dışı Yerel Firma Talepleri': '/firma/yurt-disi-talep',
   'Mali Erken Uyarılar': '/mali-erken-uyarilar', 'Faturasız İş Bildirimleri': '/faturasiz-is',
+  'Karne Parametreleri': '/karne-parametre', // F5-M4: Sistem Ayarları bölümü
 };
 const KAYDA_OZEL = new Set(['Müşteri Ana Kaydı']);
+/**
+ * F5-M4 (CEO 27.12.2026): Sözleşme Şartları Sistem Ayarları sayfasının bölümüdür. Okuma ucu (/sozlesme-hedef-sureleri) her LGM rolüne açıktır, bölümün
+ * rol listesi yazma kuralıdır (YG-147: Müşteri ve Paydaş Gelişim Uzmanı, Ticari İşler Direktörü); bu yüzden okuma karşılaştırmasına girmez.
+ */
+const YAZMA_KURALLI = new Set(['Sözleşme Şartları']);
 /**
  * Uç noktası kişisel kısımla ortak olan bölüm: GET /kesinti her LGM kullanıcısına kendi geçici referanslarını döner (İdari Talebim, EKS-4);
  * yönetim kısmı yanıttaki yonetir bayrağıyla açılır. Bu bölümde açıklık, bayrağın değeridir.
@@ -105,7 +111,7 @@ const kapali = (k: number) => [401, 403, 404].includes(k);
 
 describe('EKS-11: web bölüm rol listesi ile sunucu okuma kuralı', () => {
   it('her bölümün okuma uç noktası tanımlıdır', () => {
-    const eksik = BOLUMLER.filter((x) => x.roller && !UC[x.b] && !KAYDA_OZEL.has(x.b)).map((x) => x.b);
+    const eksik = BOLUMLER.filter((x) => x.roller && !UC[x.b] && !KAYDA_OZEL.has(x.b) && !YAZMA_KURALLI.has(x.b)).map((x) => x.b);
     expect(eksik).toEqual([]);
   });
 

@@ -18,6 +18,15 @@
  *   MuhasebeFinans.tsx). Çözüm Ortağı ve Tedarikçi Ödemeleri sayfası Ödeme Hazırlığı sekmesine taşındı (ayrı menü öğesi yok, eski bağlantı sekmeyi açar).
  *   MF Uzmanının sol menüsü Bugün, Dosyalar, Nöbet ve Acil; Göstergeler ve Bütçe, Sistem Ayarları ve Teklif Performansı İdari Talebim altında (Diğer Sayfalarım).
  *   Kişinin başka etkin rolü varsa o rolün öğeleri menüde kalır (etkin rollerin birleşimi, EKS12-T2).
+ * F5b (CEO 27.12.2026, hepsi A):
+ * - F5-M1: Nöbet ve Acil yalnız nöbet rotasındaki dört rolün (Dosya Sorumlusu, Teknik Uzman, Ticari İşler Direktörü, Bilgi İşlem Uzmanı; Ticari.tsx
+ *   NOBET_ROTA_ROLLERI, sunucu acil.ts KATMAN_ROL) ve çizelgeyi hazırlayan Operasyon Müdürünün sol menüsündedir. Diğer rollerde sayfa Diğer Sayfalarım'dadır;
+ *   nöbetçinin kim olduğu herkes için üst çubuktaki Bildir menüsünün "Nöbetçiye Ulaş" bağlantısıyla tek dokunuş uzaklıkta kalır (Panel.tsx).
+ * - F5-M2: etkin rollerin birleşiminde sol menü en çok MENU_SINIRI (10) öğedir. Fazlası öncelik sırasıyla Diğer Sayfalarım'a iner: önce asıl rolün
+ *   öğeleri, sonra ikiz görev, en son vekâlet rolünün öğeleri kalır; aynı sayfa bir kez sayılır.
+ * - F5-M3: CEO'nun "Diğer İşlerim" menü öğesi kalktı; içeriği Bugün sayfasının altında "Diğer İşlerim" bölümündedir (Panel.tsx). Eski ceodiger bağlantısı çalışır.
+ * - F5-M4: Sözleşme Şartları ve Karne Parametreleri sol menüden kalktı; Sistem Ayarları ve Parametreler sayfasında bölüm olarak durur (Ticari.tsx SistemAyarlari).
+ *   Sistem Ayarlarına erişimi olmayan kişide Diğer Sayfalarım'a iner. Sayfa erişim kuralları ve eski bağlantılar değişmedi.
  */
 
 export interface MenuOgesi { s: string; ad: string; ik: string }
@@ -28,7 +37,11 @@ const CEO = 'CEO', GMY = 'Genel Müdür Yardımcısı', ASISTAN = 'CEO Asistanı
 const TID = 'Ticari İşler Direktörü', SPI = 'Strateji ve Paydaş İlişkileri Direktörü', HRU = 'Hukuk, Risk ve Uyum Direktörü', TOD = 'Teknik ve Operasyon Direktörü';
 const OPM = 'Operasyon Müdürü', TM = 'Teknik Müdür';
 const BIU = 'Bilgi İşlem Uzmanı', HUU = 'Hukuk ve Uyum Uzmanı', RU = 'Risk Uzmanı', IKU = 'İnsan Kaynakları Uzmanı', IIU = 'İdari İşler Uzmanı', KU = 'Kalite Uzmanı';
-const MFU = 'Muhasebe ve Finans Uzmanı', MPG = 'Müşteri ve Paydaş Gelişim Uzmanı', PYU = 'Paydaş Yönetimi Uzmanı', TDU = 'Tedarik Uzmanı', DS = 'Dosya Sorumlusu', SK = 'Saha Koordinatörü';
+const MFU = 'Muhasebe ve Finans Uzmanı', MPG = 'Müşteri ve Paydaş Gelişim Uzmanı', PYU = 'Paydaş Yönetimi Uzmanı', TDU = 'Tedarik Uzmanı', DS = 'Dosya Sorumlusu', SK = 'Saha Koordinatörü', TU = 'Teknik Uzman';
+/** F5-M1: nöbet rotasındaki roller (Ticari.tsx NOBET_ROTA_ROLLERI ile aynı) ve nöbet çizelgesini hazırlayan Operasyon Müdürü. */
+export const NOBET_MENU_ROLLERI: readonly string[] = [DS, TU, TID, BIU, OPM];
+/** F5-M2 (CEO 27.12.2026): rollerin birleşiminde sol menünün en çok öğe sayısı (direktör hedefi). */
+export const MENU_SINIRI = 10;
 
 /** MOD-1 (CEO 14.12.2026): konu sayfalarına erişim; o sayfadaki bölümlerin API'de açık olduğu rollerin birleşimi. Bölümler yetkisiz rolde kendini gizler. */
 export const KONU_ROLLERI = {
@@ -54,7 +67,8 @@ const DUYURU_KADEME = ['CEO', 'Genel Müdür Yardımcısı', 'Direktör', 'Müd�
 type Ana = readonly string[] | 'hepsi' | ((adlar: string[]) => boolean);
 /** EKS12-T2: dosya işi olmayan roller; bu rollerin dışında bir etkin rolü olan kişide Dosyalar sol menüde kalır. */
 export const DOSYASIZ: readonly string[] = [BIU, IKU, IIU, ASISTAN, PYU, HUU];
-interface Kural { s: string; ad: string; ik: string; erisim: (g: MenuGirdisi, rolde: (l: readonly string[]) => boolean) => boolean; ana: Ana }
+/** ayarAlti: F5-M4, sayfa Sistem Ayarları ve Parametreler sayfasının bölümüdür; Sistem Ayarlarına erişen kişide Diğer Sayfalarım'da ayrıca listelenmez. */
+interface Kural { s: string; ad: string; ik: string; erisim: (g: MenuGirdisi, rolde: (l: readonly string[]) => boolean) => boolean; ana: Ana; ayarAlti?: boolean }
 const herkes = () => true;
 const liste = (l: readonly string[]) => (_g: MenuGirdisi, rolde: (l: readonly string[]) => boolean) => rolde(l);
 const izinli = (iz: string) => (g: MenuGirdisi) => g.izinler.includes(iz);
@@ -62,10 +76,10 @@ const izinli = (iz: string) => (g: MenuGirdisi) => g.izinler.includes(iz);
 /** Sayfa kuralları. Sıra yalnız okunurluk içindir; menüde Bugün başta, diğerleri harf sırasıyla görünür (CEO 11.12.2026). */
 const KURALLAR: Kural[] = [
   { s: 'ana', ad: 'Bugün', ik: '☀', erisim: herkes, ana: 'hepsi' },
-  { s: 'ceodiger', ad: 'Diğer İşlerim', ik: '☰', erisim: (g) => g.roller.some((r) => r.rol_adi === CEO && (!r.atama_turu || r.atama_turu === 'Asıl' || r.atama_turu === 'Olağan')), ana: 'hepsi' }, // CEO 18.12.2026
+  // F5-M3 (CEO 27.12.2026): CEO'nun Diğer İşlerim öğesi (CEO 18.12.2026) menüden kalktı; içeriği Bugün sayfasının "Diğer İşlerim" bölümündedir, ceodiger bağlantısı çalışır.
   { s: 'saha', ad: 'Saha', ik: '⚓', erisim: liste([SK]), ana: 'hepsi' }, // YG-1609 (A23)
   { s: 'dosya', ad: 'Dosyalar', ik: '▣', erisim: herkes, ana: (adlar) => adlar.some((r) => !DOSYASIZ.includes(r)) }, // EKS12-T2
-  { s: 'nobet', ad: 'Nöbet ve Acil', ik: '✚', erisim: herkes, ana: 'hepsi' }, // EKS-1: Nöbet ve Acil tek sayfa
+  { s: 'nobet', ad: 'Nöbet ve Acil', ik: '✚', erisim: herkes, ana: NOBET_MENU_ROLLERI }, // EKS-1: Nöbet ve Acil tek sayfa; F5-M1: sol menüde yalnız nöbet rotası ve Operasyon Müdürü
   { s: 'atama', ad: 'Atama', ik: '⇢', erisim: (g) => (g.vekaletRolleri ?? []).some((r) => [OPM, TM].includes(r)), ana: 'hepsi' }, // YG-1583, YG-1587: yalnız vekâlette
   { s: 'ticgosterge', ad: 'Göstergeler ve Bütçe', ik: '▤', erisim: liste(KONU_ROLLERI.mali), ana: [CEO, GMY, TID, TOD] }, // YG-1613; EKS-6: MF Uzmanında Diğer Sayfalarım
   { s: 'tickapanis', ad: 'Tahsilat ve Kapanış', ik: '₺', erisim: liste(KONU_ROLLERI.tahsilat), ana: [TID] }, // YG-1613
@@ -85,8 +99,8 @@ const KURALLAR: Kural[] = [
   // EKS-6: Çözüm Ortağı ve Tedarikçi Ödemeleri (tedodeme) yalnız MF Uzmanına açıktı; bölümleri MF ekranının Ödeme Hazırlığı sekmesindedir, menü öğesi yoktur.
   { s: 'teklifperf', ad: 'Teklif Performansı', ik: '▤', erisim: liste(KONU_ROLLERI.teklif), ana: [TID, TOD, OPM] }, // EKS-4: Teklif Statü Geçişleri bu sayfanın bölümü; EKS-6: MF Uzmanında Diğer Sayfalarım
   { s: 'eskalasyon', ad: 'Beklemede Eskalasyonları', ik: '▤', erisim: liste(KONU_ROLLERI.eskalasyon), ana: [GMY, TOD, OPM] },
-  { s: 'sozsure', ad: 'Sözleşme Şartları', ik: '⏱', erisim: liste(KONU_ROLLERI.sozsure), ana: [MPG] },
-  { s: 'karnepar', ad: 'Karne Parametreleri', ik: '⚙', erisim: liste([TOD]), ana: 'hepsi' },
+  { s: 'sozsure', ad: 'Sözleşme Şartları', ik: '⏱', erisim: liste(KONU_ROLLERI.sozsure), ana: [], ayarAlti: true }, // F5-M4: Sistem Ayarları bölümü
+  { s: 'karnepar', ad: 'Karne Parametreleri', ik: '⚙', erisim: liste([TOD]), ana: [], ayarAlti: true }, // F5-M4: Sistem Ayarları bölümü
   // EKS-1: kişinin kendi idari işleri; sol menüde değil, İdari Talebim altında.
   { s: 'erisim', ad: 'Erişim Talebi', ik: '＋', erisim: herkes, ana: [] },
   { s: 'vekalet', ad: 'Vekâlet', ik: '⇄', erisim: herkes, ana: [] },
@@ -102,14 +116,49 @@ const KURALLAR: Kural[] = [
 const IDARI_SIRA = ['toplanti', 'vekalet', 'erisim', 'periyodik', 'egitim', 'simulasyon', 'kataloglar', 'duyuru'];
 
 /** LGM iç kullanıcısının sol menüsü (ana) ve İdari Talebim altındaki diğer sayfaları (idari). */
+/** Kural, verilen rol adlarıyla sol menüde mi. */
+const anaMi = (k: Kural, adlar: string[]) => k.ana === 'hepsi' || (typeof k.ana === 'function' ? k.ana(adlar) : adlar.some((r) => (k.ana as readonly string[]).includes(r)));
+
+/**
+ * F5-M2: rol öncelik sırası. Asıl roller (Asıl, Olağan veya türü yazılmamış) önce, sonra ikiz görev ve diğer atamalar, en son vekâlet edilen roller.
+ * Her rol için "o rol tek başına olsaydı" menüsü düşünülür; bir öğenin önceliği, onu sol menüsüne koyan ilk rolün sırasıdır.
+ */
+function rolSirasi(g: MenuGirdisi): { ad: string; girdi: MenuGirdisi }[] {
+  const asilMi = (t?: string) => !t || t === 'Asıl' || t === 'Olağan';
+  const l = [...g.roller.filter((r) => asilMi(r.atama_turu)), ...g.roller.filter((r) => !asilMi(r.atama_turu))].map((r) => ({ ad: r.rol_adi, girdi: { roller: [r], izinler: g.izinler, vekaletRolleri: [] } as MenuGirdisi }));
+  for (const v of g.vekaletRolleri ?? []) l.push({ ad: v, girdi: { roller: [], izinler: g.izinler, vekaletRolleri: [v] } });
+  const goruldu = new Set<string>();
+  return l.filter((x) => !goruldu.has(x.ad) && Boolean(goruldu.add(x.ad)));
+}
+
 export function lgmMenusu(g: MenuGirdisi): { ana: MenuOgesi[]; idari: MenuOgesi[] } {
   const adlar = [...new Set([...g.roller.map((r) => r.rol_adi), ...(g.vekaletRolleri ?? [])])]; // etkin roller: asıl, ikiz görev ve vekâlet
   const rolde = (l: readonly string[]) => adlar.some((r) => l.includes(r));
-  const ana: MenuOgesi[] = []; const idari: MenuOgesi[] = [];
+  const ayarlarVar = KURALLAR.find((k) => k.s === 'ayarlar')!.erisim(g, rolde);
+  let ana: MenuOgesi[] = []; const idari: MenuOgesi[] = [];
   for (const k of KURALLAR) {
     if (!k.erisim(g, rolde)) continue;
+    if (k.ayarAlti && ayarlarVar) continue; // F5-M4: Sistem Ayarları sayfasının bölümü
     const oge = { s: k.s, ad: k.ad, ik: k.ik };
-    (k.ana === 'hepsi' || (typeof k.ana === 'function' ? k.ana(adlar) : rolde(k.ana)) ? ana : idari).push(oge);
+    (anaMi(k, adlar) ? ana : idari).push(oge);
+  }
+  // F5-M2: birleşimde sol menü en çok MENU_SINIRI öğe; Bugün her zaman kalır, fazlası rol önceliğiyle Diğer Sayfalarım'a iner.
+  if (ana.length > MENU_SINIRI) {
+    const sira = rolSirasi(g);
+    const rolsuz: MenuGirdisi = { roller: [], izinler: g.izinler, vekaletRolleri: [] };
+    const oncelik = (s: string) => {
+      if (s === 'ana') return -1;
+      const k = KURALLAR.find((x) => x.s === s)!;
+      // Yalnız izinle açılan ve herkesin sol menüsüne giren öğe (ör. Erişim ve Rol, Hesap Kurtarma, Firma Sicili): izinler kişinin tüm rollerinin birleşimi
+      // olduğundan hangi rolden geldiği bilinemez; asıl rolün öğelerinden sonra, ikiz görev ve vekâlet öğelerinden önce gelir.
+      if (k.ana === 'hepsi' && k.erisim(rolsuz, () => false)) return 0.5;
+      const i = sira.findIndex((r) => { const ad = [r.ad]; return k.erisim(r.girdi, (l) => l.includes(r.ad)) && anaMi(k, ad); });
+      return i < 0 ? sira.length : i; // tek başına hiçbir rolün menüsüne girmeyen öğe en sona
+    };
+    const sirali = ana.map((m, n) => ({ m, n, o: oncelik(m.s) })).sort((x, z) => x.o - z.o || x.n - z.n);
+    const kalan = new Set(sirali.slice(0, MENU_SINIRI).map((x) => x.m.s));
+    idari.push(...ana.filter((m) => !kalan.has(m.s)));
+    ana = ana.filter((m) => kalan.has(m.s));
   }
   const sira = (s: string) => { const i = IDARI_SIRA.indexOf(s); return i < 0 ? -1 : i; };
   idari.sort((x, z) => sira(x.s) - sira(z.s) || x.ad.localeCompare(z.ad, 'tr')); // rol sayfaları önce (harf sırası), kişisel idari sayfalar sonra

@@ -6,38 +6,38 @@ The left menu holds only the main work of the role; the other pages you can acce
 
 ### CEO
 
-- **Left Menu**: Today · My Other Work · Files · Indicators and Budget · On-Call and Emergency · Management and Reports
-- **My Administrative Request · My Other Pages**: On Hold Escalations · Information Security and IT · Legal, Compliance and Audit · Human Resources and Administrative Affairs · KVKK and Compliance · Customer and Stakeholder · System Settings and Parameters · Collection and Closure · Quotation Performance · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
+- **Left Menu**: Today · Files · Indicators and Budget · Management and Reports
+- **My Administrative Request · My Other Pages**: On Hold Escalations · Information Security and IT · Legal, Compliance and Audit · Human Resources and Administrative Affairs · KVKK and Compliance · Customer and Stakeholder · On-Call and Emergency · System Settings and Parameters · Collection and Closure · Quotation Performance · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
 
 ### CEO Assistant
 
-- **Left Menu**: Today · On-Call and Emergency · Management and Reports
-- **My Administrative Request · My Other Pages**: Files · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries
+- **Left Menu**: Today · Management and Reports
+- **My Administrative Request · My Other Pages**: Files · On-Call and Emergency · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries
 
 ### Deputy General Manager
 
-- **Left Menu**: Today · On Hold Escalations · Files · Indicators and Budget · On-Call and Emergency · Management and Reports
-- **My Administrative Request · My Other Pages**: Information Security and IT · Legal, Compliance and Audit · Human Resources and Administrative Affairs · KVKK and Compliance · Customer and Stakeholder · System Settings and Parameters · Collection and Closure · Quotation Performance · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
+- **Left Menu**: Today · On Hold Escalations · Files · Indicators and Budget · Management and Reports
+- **My Administrative Request · My Other Pages**: Information Security and IT · Legal, Compliance and Audit · Human Resources and Administrative Affairs · KVKK and Compliance · Customer and Stakeholder · On-Call and Emergency · System Settings and Parameters · Collection and Closure · Quotation Performance · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
 
 ### Commercial Affairs Director
 
 - **Left Menu**: Today · Information Security and IT · Files · Indicators and Budget · Human Resources and Administrative Affairs · On-Call and Emergency · System Settings and Parameters · Collection and Closure · Quotation Performance · Management and Reports
-- **My Administrative Request · My Other Pages**: Legal, Compliance and Audit · KVKK and Compliance · Role Catalogue · Contract Terms · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
+- **My Administrative Request · My Other Pages**: Legal, Compliance and Audit · KVKK and Compliance · Role Catalogue · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
 
 ### Accounting and Finance Specialist
 
-- **Left Menu**: Today · Files · On-Call and Emergency
-- **My Administrative Request · My Other Pages**: Information Security and IT · Indicators and Budget · KVKK and Compliance · System Settings and Parameters · Quotation Performance · Management and Reports · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
+- **Left Menu**: Today · Files
+- **My Administrative Request · My Other Pages**: Information Security and IT · Indicators and Budget · KVKK and Compliance · On-Call and Emergency · System Settings and Parameters · Quotation Performance · Management and Reports · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
 
 ### Human Resources Specialist
 
-- **Left Menu**: Today · Human Resources and Administrative Affairs · On-Call and Emergency
-- **My Administrative Request · My Other Pages**: Files · Indicators and Budget · System Settings and Parameters · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
+- **Left Menu**: Today · Human Resources and Administrative Affairs
+- **My Administrative Request · My Other Pages**: Files · Indicators and Budget · On-Call and Emergency · System Settings and Parameters · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
 
 ### Administrative Affairs Specialist
 
-- **Left Menu**: Today · Human Resources and Administrative Affairs · On-Call and Emergency
-- **My Administrative Request · My Other Pages**: Files · Legal, Compliance and Audit · System Settings and Parameters · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
+- **Left Menu**: Today · Human Resources and Administrative Affairs
+- **My Administrative Request · My Other Pages**: Files · Legal, Compliance and Audit · On-Call and Emergency · System Settings and Parameters · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
 
 ### IT Specialist
 
@@ -46,43 +46,43 @@ The left menu holds only the main work of the role; the other pages you can acce
 
 ### Legal, Risk and Compliance Director
 
-- **Left Menu**: Today · Files · Legal, Compliance and Audit · KVKK and Compliance · On-Call and Emergency · System Settings and Parameters · Management and Reports
-- **My Administrative Request · My Other Pages**: Information Security and IT · Indicators and Budget · Human Resources and Administrative Affairs · Customer and Stakeholder · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
+- **Left Menu**: Today · Files · Legal, Compliance and Audit · KVKK and Compliance · System Settings and Parameters · Management and Reports
+- **My Administrative Request · My Other Pages**: Information Security and IT · Indicators and Budget · Human Resources and Administrative Affairs · Customer and Stakeholder · On-Call and Emergency · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
 
 ### Legal and Compliance Specialist
 
-- **Left Menu**: Today · Legal, Compliance and Audit · KVKK and Compliance · On-Call and Emergency
-- **My Administrative Request · My Other Pages**: Files · System Settings and Parameters · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
+- **Left Menu**: Today · Legal, Compliance and Audit · KVKK and Compliance
+- **My Administrative Request · My Other Pages**: Files · On-Call and Emergency · System Settings and Parameters · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
 
 ### Risk Specialist
 
-- **Left Menu**: Today · Files · Legal, Compliance and Audit · Audit Trail · On-Call and Emergency
-- **My Administrative Request · My Other Pages**: Information Security and IT · Human Resources and Administrative Affairs · System Settings and Parameters · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
+- **Left Menu**: Today · Files · Legal, Compliance and Audit · Audit Trail
+- **My Administrative Request · My Other Pages**: Information Security and IT · Human Resources and Administrative Affairs · On-Call and Emergency · System Settings and Parameters · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
 
 ### Quality Specialist
 
-- **Left Menu**: Today · Files · On-Call and Emergency
-- **My Administrative Request · My Other Pages**: System Settings and Parameters · Management and Reports · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
+- **Left Menu**: Today · Files
+- **My Administrative Request · My Other Pages**: On-Call and Emergency · System Settings and Parameters · Management and Reports · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
 
 ### Strategy and Stakeholder Relations Director
 
-- **Left Menu**: Today · Information Security and IT · Files · Company Register · Customer and Stakeholder · On-Call and Emergency · Management and Reports
-- **My Administrative Request · My Other Pages**: Indicators and Budget · Legal, Compliance and Audit · Human Resources and Administrative Affairs · System Settings and Parameters · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
+- **Left Menu**: Today · Information Security and IT · Files · Company Register · Customer and Stakeholder · Management and Reports
+- **My Administrative Request · My Other Pages**: Indicators and Budget · Legal, Compliance and Audit · Human Resources and Administrative Affairs · On-Call and Emergency · System Settings and Parameters · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
 
 ### Customer and Stakeholder Development Specialist
 
-- **Left Menu**: Today · Files · Customer and Stakeholder · On-Call and Emergency · Insurer Authorised Persons and Approval Addresses · Contract Terms
-- **My Administrative Request · My Other Pages**: Legal, Compliance and Audit · System Settings and Parameters · Management and Reports · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
+- **Left Menu**: Today · Files · Customer and Stakeholder · Insurer Authorised Persons and Approval Addresses
+- **My Administrative Request · My Other Pages**: Legal, Compliance and Audit · On-Call and Emergency · System Settings and Parameters · Management and Reports · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
 
 ### Stakeholder Management Specialist
 
-- **Left Menu**: Today · Company Register · Customer and Stakeholder · On-Call and Emergency
-- **My Administrative Request · My Other Pages**: Files · Indicators and Budget · Legal, Compliance and Audit · System Settings and Parameters · Management and Reports · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
+- **Left Menu**: Today · Company Register · Customer and Stakeholder
+- **My Administrative Request · My Other Pages**: Files · Indicators and Budget · Legal, Compliance and Audit · On-Call and Emergency · System Settings and Parameters · Management and Reports · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
 
 ### Technical and Operations Director
 
-- **Left Menu**: Today · On Hold Escalations · Files · Indicators and Budget · Scorecard Parameters · On-Call and Emergency · System Settings and Parameters · Quotation Performance · Management and Reports
-- **My Administrative Request · My Other Pages**: Legal, Compliance and Audit · Human Resources and Administrative Affairs · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
+- **Left Menu**: Today · On Hold Escalations · Files · Indicators and Budget · System Settings and Parameters · Quotation Performance · Management and Reports
+- **My Administrative Request · My Other Pages**: Legal, Compliance and Audit · Human Resources and Administrative Affairs · On-Call and Emergency · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
 
 ### Operations Manager
 
@@ -96,8 +96,8 @@ The left menu holds only the main work of the role; the other pages you can acce
 
 ### Technical Manager
 
-- **Left Menu**: Today · Files · On-Call and Emergency · System Settings and Parameters · Management and Reports
-- **My Administrative Request · My Other Pages**: Legal, Compliance and Audit · KVKK and Compliance · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
+- **Left Menu**: Today · Files · System Settings and Parameters · Management and Reports
+- **My Administrative Request · My Other Pages**: Legal, Compliance and Audit · KVKK and Compliance · On-Call and Emergency · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
 
 ### Technical Specialist
 
@@ -106,13 +106,13 @@ The left menu holds only the main work of the role; the other pages you can acce
 
 ### Site Coordinator
 
-- **Left Menu**: Today · Files · On-Call and Emergency · Site
-- **My Administrative Request · My Other Pages**: Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries
+- **Left Menu**: Today · Files · Site
+- **My Administrative Request · My Other Pages**: On-Call and Emergency · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries
 
 ### Procurement Specialist
 
-- **Left Menu**: Today · Files · On-Call and Emergency
-- **My Administrative Request · My Other Pages**: Legal, Compliance and Audit · Management and Reports · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
+- **Left Menu**: Today · Files
+- **My Administrative Request · My Other Pages**: Legal, Compliance and Audit · On-Call and Emergency · Management and Reports · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
 
 ## A1 Yacht Owner
 

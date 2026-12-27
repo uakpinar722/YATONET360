@@ -33,7 +33,7 @@ import { TeklifSayfasi } from './TeklifPerformans';
 import { BeklemedeEskalasyonlari } from './TeklifIzleme';
 import { GunlukSayfasi, Kullanicilarim, KurumHesap, TedarikciAna, TesisAna } from './Portallar';
 import { BrokerAna, YetkiBelgeleri } from './Broker';
-import { DosyaHaritasi, IsListeleri } from './IsGorunumu';
+import { IsListeleri } from './IsGorunumu';
 import { DugmeAciklamalari, IlkKullanimTuru, SayfaAciklama } from './Yonlendirme';
 import { DuyuruYayimla, Mesajlar } from './Iletisim';
 import { HesapKurtarma } from './Kurtarma';
@@ -55,7 +55,7 @@ import { lgmMenusu, mfEkraniVar, vekaletRolAdlari, type MenuOgesi } from './menu
 import { MF_SAYFALARI, MF_SEKMELERI, MF_TASINAN, MuhasebeFinansEkrani, mfHedefSayfa, mfKartlari, type MfSekme } from './MuhasebeFinans';
 import { konumaGit, konumYonlendiriciKur } from './DosyaBag';
 import { Talimat } from './BolumAciklama';
-import { KonuKatla, MF_UZMANI, OturumBaglami } from './SiradakiAdim';
+import { KapaliBolum, KonuKatla, MF_UZMANI, OturumBaglami } from './SiradakiAdim';
 import { Bos } from './Bos';
 
 // MOD-1, EKS-1 (CEO 19.12.2026): LGM iç rollerinin menü ve sayfa erişim kuralları menuKurgusu.ts dosyasındadır (KONU_ROLLERI dahil).
@@ -131,7 +131,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
     ...(lgm ? lgmM.ana.map((m) => ({ ...m, s: m.s as Sayfa })) : [{ s: 'ana' as Sayfa, ad: 'Ana Sayfa', ik: '☀' }]),
     // EKS-7 (CEO 19.12.2026): dış kullanıcı menüsü en çok 3–4 öğe. Firma iş emirleri ana sayfadaki tek listede (EKS-4); İş Emirleri menüsü kalktı.
     ...(ben.grup === 'İş Birliği Firması' ? [{ s: 'gunluk' as Sayfa, ad: 'Günlük Kayıt', ik: '✎' }, { s: 'kartela' as Sayfa, ad: 'Fiyat Kartelası', ik: '▤' }] : []),
-    ...(ben.grup === 'Tedarikçi' ? [{ s: 'tedsiparis' as Sayfa, ad: 'Siparişler', ik: '▣' }, { s: 'tedteklif' as Sayfa, ad: 'Teklifler', ik: '▤' }] : []),
+    // F5-D1 (CEO 27.12.2026): tedarikçinin Siparişler ve Teklifler menüleri kalktı; ikisi de Ana Sayfa'da tek ekrandır (eski tedsiparis ve tedteklif bağlantıları çalışır).
     ...(ysahip ? [{ s: 'belgelerim' as Sayfa, ad: 'Belgelerim', ik: '▤' }] : []), // EKS-4: Yeni Talep menüsü kalktı; ana sayfadaki tek "Talep / Hasar Bildir" düğmesi aynı formu açar
     // EKS-7, EKS-1: Bildirimler tüm kullanıcılarda üst çubukta, tek dokunuş uzaklıkta.
     ...(deneme ? [{ s: 'deneme' as Sayfa, ad: 'Deneme Senaryoları', ik: '✓' }] : []), // DGR-2
@@ -151,12 +151,17 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
   // GMYB-T4, T5 (CEO 21.12.2026): Bugün'den kalkan izleme bölümleri. İşler Dosyalar sayfasında, Operasyon Haritası Göstergeler ve Bütçe sayfasında (Genel Müdür Yardımcısı);
   // ekibin 7 Günlük Konum Planı Yönetim ve Raporlar sayfasında (Genel Müdür Yardımcısı ve CEO). Bölümlerin uç noktası ve yetki kuralı değişmedi.
   const gmy = lgm && oturum.roller.includes('Genel Müdür Yardımcısı'); const gmyCeo = gmy || (lgm && oturum.roller.includes('CEO'));
-  const bugunSayfasi = <Bugun ben={ben} veri={veri} hata={hata} yenile={yenile} {...(mf && mfIlk ? { mf: true, yonlendirme: mfYalnizIkiz ? undefined : MF_SEKMELERI[0]!.yonlendirme, ilkAdim: { metin: 'Teklif ve proforma, ödeme hazırlığı ve tahsilat işleriniz bu ekranın üstteki sekmelerindedir; işi bekleyen sekmenin başlığında sayı yazar.', dugme: `${mfIlk.ad} Sekmesini Aç`, git: () => git(mfIlk.s) } } : {})} />;
+  // F5-M3 (CEO 27.12.2026): CEO'nun "Diğer İşlerim" menü öğesi kalktı. CEO Bugün'ü yalnız onayına gelen işleri gösterir (CEO 18.12.2026); onay dışı işler, rol
+  // bölümleri, takvim ve onaya gönderilmiş kayıtlar aynı sayfanın altında kapalı "Diğer İşlerim" bölümündedir; başlıkta iş sayısı yazar.
+  const ceoAsil = lgm && ben.roller.some((r) => r.rol_adi === 'CEO' && (!r.atama_turu || r.atama_turu === 'Asıl' || r.atama_turu === 'Olağan'));
+  const ceoDigerSayi = ceoAsil && veri ? new Set([...veri.islem, ...veri.gorev, ...veri.iade, ...veri.gonderilmis, ...veri.sureUyarilari].filter((k) => !veri.onay.some((x) => x.kimlik === k.kimlik)).map((k) => k.kimlik)).size : 0;
+  const bugunSayfasi = <><Bugun ben={ben} veri={veri} hata={hata} yenile={yenile} {...(mf && mfIlk ? { mf: true, yonlendirme: mfYalnizIkiz ? undefined : MF_SEKMELERI[0]!.yonlendirme, ilkAdim: { metin: 'Teklif ve proforma, ödeme hazırlığı ve tahsilat işleriniz bu ekranın üstteki sekmelerindedir; işi bekleyen sekmenin başlığında sayı yazar.', dugme: `${mfIlk.ad} Sekmesini Aç`, git: () => git(mfIlk.s) } } : {})} />
+    {ceoAsil && veri && <KapaliBolum b="Diğer İşlerim" id="bugun-diger-islerim" sayi={`${ceoDigerSayi} İş`}><Bugun ben={ben} veri={veri} hata={hata} yenile={yenile} diger /></KapaliBolum>}</>;
   const mfEkrani = (s: MfSekme) => <MuhasebeFinansEkrani sekme={s} git={(x) => git(x)} bugun={bugunSayfasi} yenile={() => void yenile()} />;
   const nobetAcil = <NobetAcil kisim="hepsi" cizelge={ben.izinler.includes('nobet.hazirla')} izinli={ben.izinler.includes('ihbar.kaydet')} ramakKala={lgm} dosyaAc={(id) => { setAcikDosya(id); git('dosya'); }} />;
   const icerik: Record<Sayfa, ReactNode> = {
     ceodiger: <Bugun ben={ben} veri={veri} hata={hata} yenile={yenile} diger />,
-    ana: ben.grup.startsWith('Bireysel') || ben.grup === 'Kurumsal Müşteri' ? <YatSahibiAna ben={ben} /> : ben.grup === 'İş Birliği Firması' ? <><FirmaAna ben={ben} /><AcilDurumBolumu /></> : ben.grup.startsWith('Broker') ? <><BrokerAna ben={ben} /><AcilDurumBolumu /></> : ben.grup.startsWith('Sigorta') ? <><SigortaAna ben={ben} /><DosyaHaritasi ic={false} /></> : ben.grup.startsWith('Tesis Yetkilisi') ? <><TesisAna ben={ben} /><AcilDurumBolumu /></> : ben.grup === 'Tedarikçi' ? <TedarikciAna ben={ben} /> : ben.roller.some((r) => r.rol_adi === 'Muhasebe Hizmeti') ? <MuhasebeAna ben={ben} veri={veri} ek={<Bugun ben={ben} veri={veri} hata={hata} yenile={yenile} />} /> : mf ? mfEkrani('ana') : bugunSayfasi,
+    ana: ben.grup.startsWith('Bireysel') || ben.grup === 'Kurumsal Müşteri' ? <YatSahibiAna ben={ben} /> : ben.grup === 'İş Birliği Firması' ? <><FirmaAna ben={ben} /><AcilDurumBolumu /></> : ben.grup.startsWith('Broker') ? <><BrokerAna ben={ben} /><AcilDurumBolumu /></> : ben.grup.startsWith('Sigorta') ? <SigortaAna ben={ben} /> /* F5-D2: eksper kendi ekranında; harita sigorta şirketi ekranında (Ticari.tsx) */ : ben.grup.startsWith('Tesis Yetkilisi') ? <><TesisAna ben={ben} /><AcilDurumBolumu /></> : ben.grup === 'Tedarikçi' ? <TedarikciAna ben={ben} /> : ben.roller.some((r) => r.rol_adi === 'Muhasebe Hizmeti') ? <MuhasebeAna ben={ben} veri={veri} ek={<Bugun ben={ben} veri={veri} hata={hata} yenile={yenile} />} /> : mf ? mfEkrani('ana') : bugunSayfasi,
     mfteklif: mfEkrani('mfteklif'), // EKS-6: Muhasebe ve Finans sekmeleri
     mfodeme: mfEkrani('mfodeme'),
     mftahsilat: mfEkrani('mftahsilat'),
@@ -232,7 +237,8 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
           {/* EKSD-35 (CEO 22.12.2026): LGM personelinde Veri İhlali ve Ramak Kala tek "Bildir" menüsünde. EKSD-22: dış kullanıcıda Veri İhlali Bildir Profil ve Yardım sayfalarındadır. */}
           {lgm && <div className="ub-menu"><button type="button" className="ust-bag ub-uyari" aria-label="Bildir" aria-expanded={bildirAcik} onClick={() => setBildirAcik(!bildirAcik)}><span className="ub-simge" aria-hidden="true">⚠</span><span className="ub-yazi"> Bildir</span></button>
             {bildirAcik && <div className="ub-acilir" role="menu"><button type="button" role="menuitem" className="ust-bag ub-uyari" onClick={() => { setBildirAcik(false); setIhlal(true); }}><span className="ub-simge" aria-hidden="true">⚠</span> Veri İhlali Bildir</button>
-              <button type="button" role="menuitem" className="ust-bag" onClick={() => { setBildirAcik(false); konumaGit('nobet', 'Ramak Kala Bildir'); }}><span className="ub-simge" aria-hidden="true">!</span> Ramak Kala Bildir</button></div>}</div>}{/* GMYB-T13 (CEO 21.12.2026): form Nöbet ve Acil sayfasında */}
+              <button type="button" role="menuitem" className="ust-bag" onClick={() => { setBildirAcik(false); konumaGit('nobet', 'Ramak Kala Bildir'); }}><span className="ub-simge" aria-hidden="true">!</span> Ramak Kala Bildir</button>
+              <button type="button" role="menuitem" className="ust-bag" onClick={() => { setBildirAcik(false); git('nobet'); }}><span className="ub-simge" aria-hidden="true">✚</span> Nöbetçiye Ulaş</button></div>}</div>}{/* F5-M1 (CEO 27.12.2026): Nöbet ve Acil sol menüde yalnız nöbet rotasında; nöbetçinin kim olduğu herkes için buradan tek dokunuş */}{/* GMYB-T13 (CEO 21.12.2026): form Nöbet ve Acil sayfasında */}
           <button className="ust-bag ub-profil" aria-label="Profil" onClick={() => git('profil')}><span className="ub-simge" aria-hidden="true">☺</span><span className={`ub-yazi${lgm ? "" : " ub-yazi-kalir"}`}> Profil</span></button>
         </div>
       </div>

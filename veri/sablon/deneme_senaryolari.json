@@ -153,7 +153,7 @@
       "kod": "TE-1",
       "ad": "Teklif Talebini Yanıtlama",
       "adimlar": [
-       "Teklifler sayfasında açık teklif talebini açın.",
+       "Ana Sayfa’daki Teklif Talepleri bölümünde açık teklif talebini açın.",
        "Fiyat, teslim süresi ve geçerlilik girin.",
        "Teklifi gönderin."
       ],
@@ -163,8 +163,8 @@
       "kod": "TE-2",
       "ad": "Sipariş, Sevkiyat ve Fatura",
       "adimlar": [
-       "Siparişler’de aktif siparişi açın.",
-       "Yaklaşan Sevkiyatlar’da sevkiyatı bildirin.",
+       "Ana Sayfa’daki Kabulünüzü Bekleyen Siparişler bölümünde siparişi kabul edin.",
+       "Sevk Bekleyen Siparişler bölümünde Sevk Bildir ile sevkiyatı bildirin.",
        "Faturalar ve Ödeme Durumu’nda faturayı ve ödeme durumunu görüntüleyin."
       ],
       "beklenen": "Sevkiyat LGM giriş kabulüne düşer; ödeme durumu güncel görünür."
@@ -227,7 +227,7 @@
       "ad": "Davet ve Parça İncelemesi",
       "adimlar": [
        "Yanıt Bekleyen Davetler’de daveti kabul edin.",
-       "Parça İncelemesi Randevuları’ndan randevu talep edin.",
+       "Parça İncelemesi bölümünde İnceleme Randevusu Talep Et ile randevu talep edin.",
        "Sökülen Parçalar’ı görüntüleyin."
       ],
       "beklenen": "Randevu Dosya Sorumlusu’na düşer; parçalar listelenir."
@@ -385,7 +385,7 @@
        "Bir dosyada malzeme ihtiyacı için teklif talebi açın.",
        "Tedarikçinin gönderdiği teklifi seçip sipariş verin."
       ],
-      "beklenen": "Sipariş tedarikçinin Siparişler sayfasına düşer."
+      "beklenen": "Sipariş tedarikçinin Ana Sayfa’sında Kabulünüzü Bekleyen Siparişler bölümüne düşer."
      },
      {
       "kod": "BT-2",

@@ -88,7 +88,7 @@ export function eksperYollari(s: FastifyInstance, b: Baglam) {
     return { eksperler, randevular, yanitlar };
   });
 
-  // Eksper ana ekranı: profil, yanıt bekleyen davetler ve parça incelemeleri. Dosyalar ve onay bekleyen teklifler /sigorta/ana'dan gelir.
+  // Eksper ana ekranı: profil, yanıt bekleyen davetler, parça incelemeleri ve aşamalı dosya listesi (F5-D2). Onay bekleyen teklifler /sigorta/ana'dan gelir.
   s.get('/eksper/ana', oturumlu, async (i) => {
     const o = i.oturum!;
     if (o.grup !== EKSPER_GRUBU) return {}; // eksper değil: boş yanıt
@@ -103,7 +103,12 @@ export function eksperYollari(s: FastifyInstance, b: Baglam) {
         (SELECT json_build_object('durum', r.durum, 'istenen', r.istenen_zaman, 'planlanan', r.planlanan_zaman) FROM eksper_inceleme_randevusu r WHERE r.dosya_ref = d.kimlik AND r.kullanici_ref = $1 ORDER BY r.olusturma_zamani DESC LIMIT 1) randevu
       FROM sokulen_parca p JOIN dosya d ON d.kimlik = p.dosya_ref LEFT JOIN dosya_sigorta_kaydi s ON s.dosya_ref = d.kimlik
       WHERE p.secim = $2 AND p.son_tarih >= (now() AT TIME ZONE 'Europe/Istanbul')::date AND ${eksperKosulu} GROUP BY d.kimlik, d.dosya_no, d.konum, s.sigorta_hasar_dosya_no ORDER BY max(p.son_tarih)`, [o.kullanici, PARCA_SECIMI])).rows;
-    return { eksper: true, unvan, sirketler, davetler, parcalar };
+    // F5-D2 (CEO 27.12.2026): eksperin sade ekranındaki Dosyalarım listesi; yalnız etkin eksper tarafı olduğu dosyalar (eksperKosulu), dosya no, yat ve aşama.
+    // Kapanmış dosya "Tamamlandı", açılış kontrolündeki dosya "Açılış" yazar; firma adı ve iç statü gösterilmez (YG-296).
+    const dosyalar = (await b.db.query(`SELECT d.kimlik, d.dosya_no, y.yat_adi yat, s.sigorta_hasar_dosya_no hasar_no,
+        CASE WHEN d.statu IN ('Kapalı', 'Teknik Kapalı') THEN 'Tamamlandı' WHEN d.statu = 'Açılış Kontrolünde' THEN 'Açılış' ELSE d.asama END asama
+      FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref LEFT JOIN dosya_sigorta_kaydi s ON s.dosya_ref = d.kimlik WHERE ${eksperKosulu} ORDER BY d.acilis_tarihi DESC LIMIT 200`, [o.kullanici])).rows;
+    return { eksper: true, unvan, sirketler, davetler, parcalar, dosyalar };
   });
 
   // Tanıklık/bekletme davetine katılım yanıtı; planlanan zamana kadar değiştirilebilir. Dosya Sorumlusu ve daveti açan bilgilendirilir.

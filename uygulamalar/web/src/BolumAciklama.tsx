@@ -776,6 +776,17 @@ export const BOLUM_ACIKLAMA: Record<string, string> = {
   "Çalışma İzni Takibi": "Bu sekmede çalışma izni gereken işlerin izin türü, tesis, izin numarası ve kalan süresi gösterilir. Geçerli olmayan izinler sekme başlığında sayılır; izin belgesini Belgeyi Görüntüle ile açarsınız.", // EKS-3
   "Giriş Kabulü": "Bu sekmede sahaya teslim edilen malzemelerin giriş kontrolü bekleyen kayıtları listelenir. Kararı seçip Kararı Kaydet dersiniz; gerekirse fotoğraf ve notla Tedarik Uzmanına gönderirsiniz.", // EKS-3
   "Hakediş Doğrulama": "Bu sekmede Çözüm Ortağının gönderdiği ve doğrulamanızı bekleyen hakedişler listelenir. Kanıtı inceleyip Onayla dersiniz ya da iade gerekçesini yazıp iade edersiniz.", // EKS-3
+  // F5b (CEO 27.12.2026)
+  "Şimdi Yapmanız Gereken": "Bu kartta sizden beklenen en acil iş tek cümleyle yazılır. Düğmeye dokunduğunuzda o işin yerine gidersiniz. Bekleyen işiniz yoksa kart bunu söyler; yeni iş geldiğinde burada görünür ve size bildirim gider.",
+  "İncelemenizi Bekleyen Teklifler": "Bu bölümde incelemenizi bekleyen fiyat teklifleri dosya ve son tarihle listelenir. Teklifi İncele ile kalemleri açar, onayladığınız kalemleri seçip Seçilen Kalemleri Onayla dersiniz. Sizin veya sigorta şirketinin onayı yeterlidir.",
+  "Eksper Dosyalarım": "Bu bölümde Sigorta Eksperi olarak görevli olduğunuz dosyalar LGM dosya no, hasar dosya no, yat ve aşamayla listelenir. İlerleme raporunu ve onaylı teknik raporları buradan indirirsiniz; Aç ile dosyanın aşamalarını ve tekliflerini aynı sayfada görürsünüz.",
+  "Kabulünüzü Bekleyen Siparişler": "Bu bölümde LGM'nin size gönderdiği ve yanıtınızı bekleyen siparişler listelenir. Teslim tarihini ve onay kodunu girip Siparişi Kabul Ediyorum dersiniz; kabul etmiyorsanız gerekçesini yazıp Kabul Etmiyorum dersiniz.",
+  "Sevk Bekleyen Siparişler": "Bu bölümde kabul ettiğiniz, henüz sevk edilmemiş siparişler teslim tarihine göre listelenir; teslim tarihi geçen sipariş kırmızı uyarıyla gösterilir. Sevk tarihini, irsaliye bilgisini ve irsaliye belgesini girip Sevk Bildir dersiniz.",
+  "Fatura Bekleyen Siparişler": "Bu bölümde sevk ettiğiniz, faturası henüz girilmemiş siparişler listelenir. Fatura numarasını, tarihini, tutarını ve fatura belgesini girip Fatura Gönder dersiniz.",
+  "Diğer Açık Siparişler": "Bu bölümde sizden şu an işlem beklemeyen açık siparişler (ör. sevk edilmiş ve faturası girilmiş, teslim alınması beklenen) bilgi için listelenir.",
+  "Diğer İşlerim": "Bu bölümde onay dışındaki işleriniz bulunur: işleminizi bekleyen kayıtlar, görevler, iade edilenler, süre uyarıları, rol bölümleri, takvim ve onaya gönderdiğiniz kayıtlar. Bugün sayfasının üstü yalnız onayınıza gelen işleri gösterir; bu bölümü başlığına basarak açarsınız, başlıkta iş sayısı yazar.",
+  "Sözleşme Şartları": "Bu bölümde sigorta şirketi ve kurumsal müşteri sözleşmelerinde kararlaştırılan ticari şartlar tanımlanır: hizmet taahhüt süreleri, tahsilat vadesi ve keşif bedeli. Sistem süre sayaçlarını, fatura vadesini ve keşif bedeli proformasını bu değerlerle hesaplar.",
+  "Karne Parametreleri": "Bu bölümde firma karnesinin puan ağırlıkları ve eşikleri gösterilir. Değişiklik önerisini gerekçesiyle girip onaya gönderirsiniz; onaylanan sürüm sonraki karne hesaplarında yürürlüğe girer.",
 };
 
 import { useState, useEffect, type ReactNode } from 'react';

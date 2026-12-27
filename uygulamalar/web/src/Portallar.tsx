@@ -15,7 +15,7 @@ import { Bolum, Talimat } from './BolumAciklama';
 import { Oncelik } from './Dosya';
 import { SonTarih } from './SonTarih';
 import { dugmeRenk } from './dugmeRenk';
-import { SiradakiAdim, bolumeGit, sayfayaGit } from './SiradakiAdim';
+import { KapaliBolum, SiradakiAdim, bolumeGit } from './SiradakiAdim';
 
 // EKS-3: Blok ortak bileşendir (SiradakiAdim.tsx); dosya ayrıntısında kapalı açılır kutu olur, başka yerde eskisi gibi başlık ve kutudur.
 const tarih = (s: string | null) => (s ? s.split('-').reverse().join('.') : '—');
@@ -441,7 +441,7 @@ export function TedarikciAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' |
   useEffect(() => { void yap(yukle); }, []);
   if (!v) return <Mesaj />;
   const bekT = v.talepler.filter((t) => t.durum === 'Yanıt Bekliyor');
-  // YG-1577: Ana Sayfa yalnız yanıt bekleyenleri gösterir; Siparişler ve Teklifler ayrı menüdedir.
+  // YG-1577; F5-D1: ana ekranın ilk kutusu kabulünüzü bekleyen siparişlerdir; Siparişler ve Teklifler ayrı menü değildir (eski bağlantılar tam listeyi açar).
   const gorunenS = bolum === 'ana' ? v.siparisler.filter((s) => s.statu === 'Verildi' && !s.tedarikci_kabul) : v.siparisler;
   // YG-1577: kabul edilmiş, sevki yapılmamış ve teslimi 7 gün içinde olan siparişler
   const bugun = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' }); const sinir = new Date(Date.now() + 7 * 86_400_000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
@@ -505,28 +505,37 @@ export function TedarikciAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' |
       </Blok>}
     </>
   );
-  // EKS-7 (CEO 19.12.2026): ana sayfada tek Sıradaki Adım ve bekleyen tüm işler tek listede (kabul bekleyen sipariş, teklif talebi, yaklaşan sevkiyat).
-  const ilkS = gorunenS[0]; const ilkT = bekT[0]; const ilkY = yaklasan[0]; const ilkF = faturaS[0];
-  const sirada = ilkS ? <SiradakiAdim metin={`${ilkS.siparis_no} siparişi kabulünüzü bekliyor.`} dugme="Siparişi Yanıtla" tikla={() => bolumeGit(`ts-${ilkS.kimlik}`)} />
-    : ilkT ? <SiradakiAdim metin={`${ilkT.talep_no} teklif talebine fiyat ve teslim süresi bekleniyor.`} dugme="Teklifi Hazırla" tikla={() => bolumeGit(`tt-${ilkT.kimlik}`)} />
-    : ilkY && teslimT(ilkY) < bugun ? <SiradakiAdim acil metin={`${ilkY.siparis_no} siparişinin sevki gecikti (Teslim: ${teslimT(ilkY).split('-').reverse().join('.')}).`} dugme="Siparişlere Git" tikla={() => sayfayaGit('tedsiparis')} />
-    : ilkF ? <SiradakiAdim metin={`${ilkF.siparis_no} siparişi sevk edildi; faturanızı gönderiniz.`} dugme="Fatura Gönderiniz" tikla={() => bolumeGit(`ts-${ilkF.kimlik}`)} />
-    : ilkY ? <SiradakiAdim acil={teslimT(ilkY) < bugun} metin={`${ilkY.siparis_no} siparişinin sevki ${teslimT(ilkY) < bugun ? 'gecikti' : 'yaklaşıyor'} (Teslim: ${teslimT(ilkY).split('-').reverse().join('.')}).`} dugme="Siparişlere Git" tikla={() => sayfayaGit('tedsiparis')} />
-    : <SiradakiAdim bos metin="Şu an sizden beklenen bir işlem yok. Siparişlerinizi ve faturalarınızı Siparişler sayfasından izleyebilirsiniz." dugme="Siparişlere Git" tikla={() => sayfayaGit('tedsiparis')} />;
+  // F5-D1 (CEO 27.12.2026, A): Ana Sayfa ile Siparişler tek ekran (Teklif Talepleri de bu ekranda). Sıra: Şimdi Yapmanız Gereken, kabulünüzü bekleyen siparişler,
+  // sevk bekleyen siparişler, teklif talepleri, fatura bekleyen siparişler; diğer açık ve tamamlanan siparişler kapalı kutuda. Her sipariş tek kutuda görünür.
+  // Düğme adları (Siparişi Kabul Ediyorum, Sevk Bildir, Teklifi Gönder, Fatura Gönder) değişmedi. Eski Siparişler ve Teklifler bağlantıları çalışır (bolum).
+  const kabulS = gorunenS;
+  const sevkS = v.siparisler.filter((s) => s.tedarikci_kabul === 'Kabul' && !s.sevk_var && !SIPARIS_BITTI.includes(s.statu)).sort((a, c) => teslimT(a).localeCompare(teslimT(c)));
+  const isteki = new Set([...kabulS, ...sevkS, ...faturaS].map((s) => s.kimlik));
+  const digerS = v.siparisler.filter((s) => !SIPARIS_BITTI.includes(s.statu) && !isteki.has(s.kimlik));
+  const bitenS = v.siparisler.filter((s) => SIPARIS_BITTI.includes(s.statu) && !isteki.has(s.kimlik));
+  const gec = (s: TedarikciV['siparisler'][number]) => Boolean(s.tedarikci_teslim_tarihi ?? s.teslim_tarihi) && teslimT(s) < bugun;
+  const ilkS = kabulS[0]; const ilkT = bekT[0]; const ilkY = yaklasan[0]; const ilkF = faturaS[0];
+  const B = 'Şimdi Yapmanız Gereken';
+  const sirada = ilkS ? <SiradakiAdim baslik={B} metin={`${ilkS.siparis_no} siparişi kabulünüzü bekliyor.`} dugme="Siparişi Yanıtla" tikla={() => bolumeGit(`ts-${ilkS.kimlik}`)} />
+    : ilkY && teslimT(ilkY) < bugun ? <SiradakiAdim baslik={B} acil metin={`${ilkY.siparis_no} siparişinin sevki gecikti (Teslim: ${teslimT(ilkY).split('-').reverse().join('.')}). Sevk bilgisini giriniz.`} dugme="Sevk Bildir" tikla={() => bolumeGit(`ts-${ilkY.kimlik}`)} />
+    : ilkT ? <SiradakiAdim baslik={B} metin={`${ilkT.talep_no} teklif talebine fiyat ve teslim süresi bekleniyor.`} dugme="Teklifi Hazırla" tikla={() => bolumeGit(`tt-${ilkT.kimlik}`)} />
+    : ilkF ? <SiradakiAdim baslik={B} metin={`${ilkF.siparis_no} siparişi sevk edildi; faturanızı gönderiniz.`} dugme="Fatura Gönderiniz" tikla={() => bolumeGit(`ts-${ilkF.kimlik}`)} />
+    : ilkY ? <SiradakiAdim baslik={B} metin={`${ilkY.siparis_no} siparişinin sevki yaklaşıyor (Teslim: ${teslimT(ilkY).split('-').reverse().join('.')}).`} dugme="Sevk Bildir" tikla={() => bolumeGit(`ts-${ilkY.kimlik}`)} />
+    : <SiradakiAdim baslik={B} bos metin="Şu an yapmanız gereken bir iş yok. LGM sipariş veya teklif talebi gönderdiğinde burada görünür ve size bildirim gider." />;
   return (
     <>
       <h1 className="selam"><span className="selam-hos">Hoş Geldiniz,</span> <span className="selam-ad">{ben.adSoyad}</span></h1><Mesaj />
       {sirada}
-      {/* EKSD-11: Teklif Talebi sayısı Teklifler sayfasındaki listeyle aynı kuraldan (yanıt bekleyen talepler) sayılır. */}
-      <DurumSayilari ogeler={[['Teklif Talebi', bekT.length], ['Açık Sipariş', v.siparisler.filter((x) => !['Teslim Alındı', 'Kapandı', 'İptal'].includes(x.statu)).length], ['Ödeme Bekleyen Fatura', v.faturalar.filter((x) => x.odeme_durumu !== 'Ödendi').length]]} />
+      {/* EKSD-11: Teklif Talebi sayısı aşağıdaki Teklif Talepleri listesiyle aynı kuraldan (yanıt bekleyen talepler) sayılır. */}
+      <DurumSayilari ogeler={[['Teklif Talebi', bekT.length], ['Açık Sipariş', v.siparisler.filter((x) => !SIPARIS_BITTI.includes(x.statu)).length], ['Ödeme Bekleyen Fatura', v.faturalar.filter((x) => x.odeme_durumu !== 'Ödendi').length]]} />
       <TedarikciUygunsuzluk yap={yap} />
-      <Blok baslik="Bekleyen İşlerim">
-        {gorunenS.length + bekT.length + yaklasan.length + faturaS.length === 0 && <Bos m="Bekleyen işiniz bulunmamaktadır." adim="LGM teklif talebi veya sipariş gönderdiğinde burada görünür ve bildirim alırsınız." />}
-        {yaklasan.map((s) => { const tt = teslimT(s); return <div key={`y-${s.kimlik}`} className={tt < bugun ? 'hata kart-sol' : 'ozet kart-sol'}><b>Yaklaşan Sevkiyat</b> · {s.siparis_no} · Teslim: {tt.split('-').reverse().join('.')}{tt < bugun ? ' · Gecikti' : ''} <button className="lnk" onClick={() => sayfayaGit('tedsiparis')}>Siparişlere Git</button></div>; })}
-        {gorunenS.map(siparisKart)}
-        {faturaS.map((s) => <div key={`f-${s.kimlik}`}><div className="ozet kart-sol"><b>Fatura Gönderiniz</b> · {s.siparis_no} · Sevk Edildi</div>{siparisKart(s)}</div>)}
-        {bekT.map(teklifKart)}
-      </Blok>
+      {kabulS.length > 0 && <Blok baslik="Kabulünüzü Bekleyen Siparişler">{kabulS.map(siparisKart)}</Blok>}
+      {sevkS.length > 0 && <Blok baslik="Sevk Bekleyen Siparişler">{sevkS.map((s) => <div key={`s-${s.kimlik}`}>{gec(s) && <div className="hata kart-sol" role="alert">Sevk Gecikti · Teslim: {teslimT(s).split('-').reverse().join('.')}</div>}{siparisKart(s)}</div>)}</Blok>}
+      {bekT.length > 0 && <Blok baslik="Teklif Talepleri">{bekT.map(teklifKart)}</Blok>}
+      {faturaS.length > 0 && <Blok baslik="Fatura Bekleyen Siparişler">{faturaS.map(siparisKart)}</Blok>}
+      {kabulS.length + sevkS.length + bekT.length + faturaS.length === 0 && <Bos m="Bekleyen işiniz bulunmamaktadır." adim="LGM sipariş veya teklif talebi gönderdiğinde burada görünür ve bildirim alırsınız." />}
+      {digerS.length > 0 && <KapaliBolum b="Diğer Açık Siparişler" sayi={`${digerS.length} Sipariş`}>{digerS.map(siparisKart)}</KapaliBolum>}
+      {bitenS.length > 0 && <KapaliBolum b="Tamamlanan Siparişler" sayi={`${bitenS.length} Sipariş`}>{bitenS.map(siparisKart)}</KapaliBolum>}
     </>
   );
 }

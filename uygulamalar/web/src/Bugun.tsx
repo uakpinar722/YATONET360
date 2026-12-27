@@ -472,6 +472,8 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
   // CEO 18.12.2026: CEO ekranından kalkan bölümler soldaki "Diğer İşlerim" modülünde (diger) aynı öncelik sırasıyla görünür; onaya ilişkinler orada tekrarlanmaz.
   const ceo = !diger && ben.roller.some((r) => r.rol_adi === 'CEO' && (!r.atama_turu || r.atama_turu === 'Asıl' || r.atama_turu === 'Olağan'));
   const onayMi = (k: { kimlik: string }) => veri0.onay.some((x) => x.kimlik === k.kimlik);
+  // F5-M3 (CEO 27.12.2026): diger, CEO'nun Bugün sayfasının altındaki "Diğer İşlerim" bölümüdür; bölüm kimlikleri üstteki CEO Bugün bölümleriyle çakışmasın diye eklidir.
+  const sid = (x: string) => (diger ? x.replace('bugun-', 'bugun-diger-') : x);
   const veriTam: BugunVeri = ceo ? { ...veri0, islem: [], gorev: [], sureUyarilari: veri0.sureUyarilari.filter(onayMi) } : diger ? { ...veri0, onay: [], zincirde: undefined, sureUyarilari: veri0.sureUyarilari.filter((k) => !onayMi(k)) } : veri0;
   const aranan = ara.trim().toLocaleLowerCase('tr');
   const uyar = <T extends { baslik: string; ozet?: string | null; dosya_no?: string | null }>(l: T[]) => l.filter((k) => `${k.baslik} ${k.ozet ?? ''} ${k.dosya_no ?? ''}`.toLocaleLowerCase('tr').includes(aranan));
@@ -628,32 +630,32 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
       {yonlendirme && !aranan && <SiradakiAdim tekSatir bos baslik="Yönlendirme" metin={yonlendirme} />}
       </>}
 
-      {(kartSayisi > 10 || aranan) && <div className="ozet bugun-ara">{/* BGN-3; GMYB-T8: yalnız 10'dan çok kartta, tek satır */}<label htmlFor="bugun-ara">Kartlarda Ara</label><input id="bugun-ara" type="search" placeholder="Dosya no, yat adı veya kelime" value={ara} onChange={(e) => setAra(e.target.value)} />{aranan && <div className="not">Arama sırasında yalnız eşleşen iş kartları gösterilir; paneller, toplantılar ve diğer bölümler arama temizlenince geri gelir.</div>}</div>}
+      {(kartSayisi > 10 || aranan) && <div className="ozet bugun-ara">{/* BGN-3; GMYB-T8: yalnız 10'dan çok kartta, tek satır */}<label htmlFor={sid('bugun-ara')}>Kartlarda Ara</label><input id={sid('bugun-ara')} type="search" placeholder="Dosya no, yat adı veya kelime" value={ara} onChange={(e) => setAra(e.target.value)} />{aranan && <div className="not">Arama sırasında yalnız eşleşen iş kartları gösterilir; paneller, toplantılar ve diğer bölümler arama temizlenince geri gelir.</div>}</div>}
 
       {/* EKS-2 (CEO 19.12.2026): kutu sırası Acil, Onay, İşlem, Süre, Duyuru; boş kutu görünmez. Diğer bölümler bunların altında önceliğe göre (BGN-1). */}
-      {yukT.length > 0 && <KapaliBolum b="Gecikmiş Dosya İşleri" id="bugun-gecikmis-dosya" uyari sayi={`${yukT.length} gecikmiş dosya işi`}>
+      {yukT.length > 0 && <KapaliBolum b="Gecikmiş Dosya İşleri" id={sid('bugun-gecikmis-dosya')} uyari sayi={`${yukT.length} gecikmiş dosya işi`}>
         <div className="tablo"><STablo className="kartli"><thead><tr><th>İş</th><th className="sut-dar">Son Tarih</th></tr></thead><tbody>{yukT.map((k) => <tr key={k.kimlik}><td data-ad="İş"><b>{kartBaslik(k.baslik)}</b></td><td data-ad="Son Tarih" className="sut-dar">{k.son_zaman ? <SonTarih zaman={k.son_zaman} etiket="" kucuk /> : '—'}</td></tr>)}</tbody></STablo></div>
         <div className="not">Bu işler süresinde tamamlanmadığı için size bildirildi; işlem dosyanın sorumlu rolündedir.</div>
       </KapaliBolum>}
-      <section id="bugun-acil">{/* 1. Acil */}
+      <section id={sid('bugun-acil')}>{/* 1. Acil */}
         {!ceo && !aranan && lgm && <NobetDevirKarti varsa={bildir('devir')} />}
         {/* GMYB-T7 (CEO 21.12.2026): olay yöneticisi kartı ve yükselen çağrı Acil başlığının altında */}
         {(acilKartlar.length > 0 || acilUst) && <Bolum b="⚠ Acil" ek={takvimKutusu === 'acil' ? takvimeAktar : undefined} />}
-        {!aranan && lgm && <>{!ceo && rol('Operasyon Müdürü', 'Risk Uzmanı', 'Ticari İşler Direktörü', 'Hukuk, Risk ve Uyum Direktörü', 'Genel Müdür Yardımcısı') && <OlayYoneticisiKarti varsa={bildir('olay')} />}<YukselenCagri varsa={bildir('cagri')} /></>}
+        {!aranan && lgm && <>{!ceo && rol('Operasyon Müdürü', 'Risk Uzmanı', 'Ticari İşler Direktörü', 'Hukuk, Risk ve Uyum Direktörü', 'Genel Müdür Yardımcısı') && <OlayYoneticisiKarti varsa={bildir('olay')} />}{!diger && <YukselenCagri varsa={bildir('cagri')} />}</>}{/* F5-M3: yükselen çağrı CEO Bugün bölümünde bir kez */}
         {acilKartlar.length > 0 && <>{/* YG-1635: acil kartlar Süre Uyarılarının üstünde */}
           {/* CEO 14.12.2026: acil ve süre kartlarında da işlem düğmeleri; kartın kendi bölümündeki düğmelerle aynıdır */}
           {/* EKS-2b: aynı türden acil kartlar tek satırda sayıyla; Sıradaki Adımınız kartının gösterdiği işin grubu açık başlar */}
           <KartGruplari l={acilKartlar} hedef={sirada?.kart} acik={Boolean(aranan)} ciz={(k) => <div key={`acil-${k.kimlik}`} className="acil-sar">{veri.onay.includes(k) ? <OnayKarti k={k} yenile={yenile} /> : <IslemKarti k={k} yenile={yenile} />}</div>} /></>}
       </section>
 
-      <section id="bugun-onay">{/* 2. Onay */}
+      <section id={sid('bugun-onay')}>{/* 2. Onay */}
         {onayT.length > 0 && <><Bolum b={kontrol ? 'Kontrolünüzü Bekleyenler' : 'Onayınızı Bekleyenler'} ek={takvimKutusu === 'onay' ? takvimeAktar : undefined} /><KartGruplari l={onayT} hedef={sirada?.kart} acik={Boolean(aranan)} ciz={(k) => <OnayKarti key={k.kimlik} k={k} yenile={yenile} />} /></>}
         {zincirT.length > 0 && <><Bolum b="Silsilenizde Bekleyenler" /><SilsileGruplari l={zincirT} yenile={yenile} /></>}
       </section>
 
-      {!ceo && <section id="bugun-islem">{/* 3. İşlem */}
+      {!ceo && <section id={sid('bugun-islem')}>{/* 3. İşlem */}
         {islemT.length > 0 && <><Bolum b="İşleminizi Bekleyenler" ek={takvimKutusu === 'islem' ? takvimeAktar : undefined} /><KartGruplari l={islemT} hedef={sirada?.kart} acik={Boolean(aranan)} ciz={(k) => <IslemKarti key={k.kimlik} k={k} yenile={yenile} />} /></>}
-        {iadeT.length > 0 && <><Bolum b="İade Edilenler" id="bugun-iade" />
+        {iadeT.length > 0 && <><Bolum b="İade Edilenler" id={sid('bugun-iade')} />
           <KartGruplari l={iadeT} hedef={sirada?.kart} acik={Boolean(aranan)} ciz={(k) => (
             <div key={k.kimlik} className="ozet kart-sol">
               <KartUst k={k} sayac={false} />
@@ -663,20 +665,20 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
               <div className="dugmeler"><KayitDugmesi k={k} duzenle /><button className="btn evet" onClick={() => void istek(`/is/${k.kimlik}/karar`, { karar: 'Yeniden Gönder' }).then(yenile).catch((e) => setDHata(e.message))}>Yeniden Onaya Gönder</button><button className="btn2 hayir" onClick={() => void istek(`/is/${k.kimlik}/karar`, { karar: 'Geri Çek' }).then(yenile).catch((e) => setDHata(e.message))}>Geri Çek</button></div>
             </div>
           )} /></>}
-        {gorevT.length > 0 && <><Bolum b="Görevler ve Periyodik İşler" id="bugun-gorev" ek={takvimKutusu === 'gorev' ? takvimeAktar : undefined} /><KartGruplari l={gorevT} hedef={sirada?.kart} acik={Boolean(aranan)} ciz={(k) => <IslemKarti key={k.kimlik} k={k} yenile={yenile} />} /></>}
+        {gorevT.length > 0 && <><Bolum b="Görevler ve Periyodik İşler" id={sid('bugun-gorev')} ek={takvimKutusu === 'gorev' ? takvimeAktar : undefined} /><KartGruplari l={gorevT} hedef={sirada?.kart} acik={Boolean(aranan)} ciz={(k) => <IslemKarti key={k.kimlik} k={k} yenile={yenile} />} /></>}
         {!aranan && lgm && <CevrimDisiCakismalar />}
       </section>}
 
-      <section id="bugun-sure">{/* 4. Süre */}
+      <section id={sid('bugun-sure')}>{/* 4. Süre */}
         {sureT.length > 0 && <><Bolum b="Süre Uyarıları" ek={takvimeAktar} /><KartGruplari l={sureT} hedef={sirada?.kart} acik={Boolean(aranan)} ciz={kartGoster} /></>}
       </section>
 
       
       {!aranan && <>
       {/* GMYB-T16 (CEO 21.12.2026; CEO 14.12.2026 kararını değiştirir): eğitimler yerinde, kapalı başlar; başlıkta ders sayısı ve kırmızı zorunlu sayısı. Sıradaki Adımınız eğitimi gösterince açık */}
-      {lgm && <OkunacakEgitimler varsa={bildir('egitim')} ac={sirada?.hedef === 'bugun-egitim'} />}
+      {lgm && !diger && <OkunacakEgitimler varsa={bildir('egitim')} ac={sirada?.hedef === 'bugun-egitim'} />}
       {/* GMYB-T6 (CEO 21.12.2026): Rollerim kutusu Profil sayfasında; Bugün'de yalnız vekâletin rolü ve bitiş tarihi tek satır */}
-      {veri.vekaletler.map((v) => <TekSatirBolum key={v.kimlik} b="Vekâlet">{`${v.rol} Vekâleti · Bitiş: ${v.bitis.split('-').reverse().join('.')}`}</TekSatirBolum>)}
+      {!diger && veri.vekaletler.map((v) => <TekSatirBolum key={v.kimlik} b="Vekâlet">{`${v.rol} Vekâleti · Bitiş: ${v.bitis.split('-').reverse().join('.')}`}</TekSatirBolum>)}
       </>}
 
       {!ceo && !aranan && <>

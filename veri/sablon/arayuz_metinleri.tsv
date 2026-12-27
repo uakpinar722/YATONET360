@@ -5410,3 +5410,18 @@ Tam Unvan
 Teyit Tarihi		
 TSB Kodu		
 TSB Kodu (4 Hane)		
+{} dosyasında incelemeniz için bekletilen {} parça var (Son Tarih: {}). İnceleme randevusu talep ediniz.		
+{} İş		
+{} siparişinin sevki gecikti (Teslim: {}). Sevk bilgisini giriniz.		
+{} siparişinin sevki yaklaşıyor (Teslim: {}).		
+Davete Git		
+Dosya Sorumlusu sizi bir dosyaya eksper olarak eklediğinde dosya burada listelenir ve size bildirim gider.		
+Fatura Bekleyen Siparişler		
+Görevli olduğunuz dosya bulunmamaktadır.		
+Kabulünüzü Bekleyen Siparişler		
+LGM sipariş veya teklif talebi gönderdiğinde burada görünür ve bildirim alırsınız.		
+Nöbetçiye Ulaş		
+Sevk Bekleyen Siparişler		
+Şimdi Yapmanız Gereken		
+Şu an yapmanız gereken bir iş yok. İncelemenizi bekleyen teklif, parça incelemesi veya davet geldiğinde burada görünür ve size bildirim gider.		
+Şu an yapmanız gereken bir iş yok. LGM sipariş veya teklif talebi gönderdiğinde burada görünür ve size bildirim gider.		

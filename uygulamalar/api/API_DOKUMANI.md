@@ -442,7 +442,7 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 252 modül, 1669 uç nokt
 |---|---|---|---|
 | POST | `/api/dosya/:id/eksper` | Oturum | Dosya Sorumlusu veya dosyanın Operasyon Müdürü dosyaya eksperi ekler; hesabı yoksa eksper grubunda hesap ve 7 gün geçerli davet açılır, varsa mevcut hesap bağlanır. |
 | GET | `/api/dosya/:id/eksper` | Oturum | Dosya Sorumlusu dosyadaki eksperleri ve randevu taleplerini görür. |
-| GET | `/api/eksper/ana` | Oturum | Eksper ana ekranı: profil, yanıt bekleyen davetler ve parça incelemeleri. Dosyalar ve onay bekleyen teklifler /sigorta/ana'dan gelir. |
+| GET | `/api/eksper/ana` | Oturum | Eksper ana ekranı: profil, yanıt bekleyen davetler, parça incelemeleri ve aşamalı dosya listesi (F5-D2). Onay bekleyen teklifler /sigorta/ana'dan gelir. |
 | POST | `/api/eksper/davet/:id/yanit` | Oturum | Tanıklık/bekletme davetine katılım yanıtı; planlanan zamana kadar değiştirilebilir. Dosya Sorumlusu ve daveti açan bilgilendirilir. |
 | POST | `/api/eksper/dosya/:id/randevu` | Oturum | Bekletilen parçalar için inceleme randevusu talebi; istenen zaman bekletme süresi içinde olmalıdır. Dosya Sorumlusuna görev düşer. |
 | POST | `/api/eksper-randevu/:id/planla` | Oturum | Dosya Sorumlusu randevu zamanını kaydeder; eksper bilgilendirilir, görev kapanır. |

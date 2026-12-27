@@ -20,7 +20,7 @@ import { ArayuzMetni } from './ArayuzMetni';
 import { OnayaGonder } from './Dugme';
 import { DurumSayilari } from './DurumSayilari';
 import { SigortaPanel } from './SigortaPanel';
-import { EksperBolumu } from './Eksper';
+import { EksperAna, EksperBolumu } from './Eksper';
 import { ArizaBildir } from './Broker';
 import { OdemeTakvimi } from './OdemeTakvimi';
 import { eur, miktar as miktarYaz, sayiOku, tarih as gunBicim, tarih, isoZaman, tarihSaat } from './bicim';
@@ -101,7 +101,8 @@ import { GenelForm } from './GenelForm';
 import { YontemRaporuFirma } from './YontemRaporu';
 import { KatalogKuyrugu } from './KatalogKuyrugu';
 import { DosyaEkIslemler, FirmaAcilIslemleri, ButceDonemi, FirmaKapsamaRaporu, KartelaMaliyet, KurumBelgeleri, YurtDisiFirmaTalebi, MaliParametreler, MutabakatRaporlari, TatilTakvimi, YasalAyipRaporu } from './DosyaEk';
-import { IbanTeyit, NobetCizelge, NobetTeknikTaraf } from './Sicil';
+import { IbanTeyit, KarneParametreleri, NobetCizelge, NobetTeknikTaraf } from './Sicil';
+import { SozlesmeSureleri } from './SozlesmeSureleri';
 import { EkipKarti, GunlukKayit, ParcaVeTeslim, SahaKayitlari } from './Portallar';
 import { OnayYetkisi } from './Nitelik';
 import { IkizGorevler } from './IkizGorev';
@@ -862,8 +863,10 @@ export function SigortaAna({ ben }: { ben: Ben }) {
   const { Mesaj } = useYap(yukle);
   useEffect(() => { void yukle().catch(() => setV({ dosyalar: [], bekleyen: [] })); }, []);
   if (!v) return null;
-  if (tk) return <SigortaTeklifKarari kimlik={tk} geri={() => { setTk(null); void yukle(); }} ust={<DurumSayilari ogeler={[['Açık Dosya', v.dosyalar.filter((k) => k.renk !== 'gri').length], ['Kararınızı Bekleyen Teklif', v.bekleyen.length], ['İhbar', v.ihbarlar?.length ?? 0], ['Tamamlanan Dosya', v.dosyalar.filter((k) => k.renk === 'gri').length]]} />} />;
   const sirket = ben.grup.startsWith('Sigorta') && v.sirketli !== false; const ilk = v.bekleyen[0]; // EKS-7 (CEO 20.12.2026): Sigorta Eksperi aynı grupta; şirket bölümlerini ve kartelayı görmez
+  if (tk) return <SigortaTeklifKarari kimlik={tk} geri={() => { setTk(null); void yukle(); }} ust={<DurumSayilari ogeler={sirket ? [['Açık Dosya', v.dosyalar.filter((k) => k.renk !== 'gri').length], ['Kararınızı Bekleyen Teklif', v.bekleyen.length], ['İhbar', v.ihbarlar?.length ?? 0], ['Tamamlanan Dosya', v.dosyalar.filter((k) => k.renk === 'gri').length]] : [['Açık Dosya', v.dosyalar.filter((k) => k.renk !== 'gri').length], ['İncelemenizi Bekleyen Teklif', v.bekleyen.length]]} />} />;
+  // F5-D2 (CEO 27.12.2026, A): Sigorta Eksperinin kendi sade tek ekranı (Eksper.tsx EksperAna); sigorta şirketi kullanıcısının ekranı aşağıda değişmeden kalır.
+  if (!sirket) return <EksperAna adSoyad={ben.adSoyad} dosyalar={v.dosyalar} bekleyen={v.bekleyen} teklifAc={setTk} />;
   const dosyaAdi = (d: SigortaDosya) => `${d.dosyaNo}${d.hasarNo ? ` · ${d.hasarNo}` : ''} · ${d.yat}`;
   return (
     <>
@@ -885,6 +888,7 @@ export function SigortaAna({ ben }: { ben: Ben }) {
       <div id="sg-ayrinti"><SigortaDosyaAyrinti dosyalar={v.dosyalar.map((d) => ({ kimlik: d.kimlik, ad: dosyaAdi(d) }))} secili={ayr} /></div>{/* YG-438 */}
       {sirket && <SigortaMutabakat />}
       {sirket && <SigortaKartela />}
+      <DosyaHaritasi ic={false} />{/* F5-D2: harita yalnız sigorta şirketi ekranında (önceden Panel.tsx'te her sigorta kullanıcısına eklenirdi) */}
       {/* EKSD-16 (CEO 22.12.2026): seyrek kullanılan Kullanıcı Hesabı Kapatma Talebi Profil sayfasındadır */}
     </>
   );
@@ -1599,6 +1603,8 @@ export function SistemAyarlari() {
     { b: 'Durum Sözlüğü', el: <DurumSozlugu />, acik: true },
     { b: 'İş Kuralları', el: <IsKurallari />, acik: true }, // YG-1366
     { b: 'Resmî Tatil ve Arife Takvimi', el: <TatilTakvimi /> },
+    { b: 'Sözleşme Şartları', el: <SozlesmeSureleri />, roller: [MPG, TID] }, // F5-M4 (CEO 27.12.2026): sol menüden bu sayfaya taşındı; erişim menuKurgusu.ts KONU_ROLLERI.sozsure ile aynı
+    { b: 'Karne Parametreleri', el: <KarneParametreleri />, roller: [TOD] }, // F5-M4: sol menüden bu sayfaya taşındı; erişim değişmedi
   ]} />;
 }
 
