@@ -45,7 +45,7 @@ export async function sigortayaHazirla(c: Db, g: { dosya?: string | null; tur: s
   if (/^BLD-\d/.test(g.tur) && g.dosya) { const no = (await c.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [g.dosya])).rows[0]?.dosya_no; if (no) await (await import('./ihbar.js')).doganGorevAc(c, g.tur, no, `sigorta:${g.tur}:${g.nesne}`); }
   // AÇ-6: kart başlığında alıcılar (Sigorta / Eksper / Yat Sahibi) yazar; konuda yazmıyorsa veri.alicilar listesinden eklenir (e-posta konusu değişmez).
   const alicilar = (g.veri as { alicilar?: string[] } | undefined)?.alicilar;
-  const aliciEk = alicilar?.length && !g.konu.includes('Alıcı:') ? ` · Alıcı: ${alicilar.join(' ve ')}` : '';
+  const aliciEk = alicilar?.length && !g.konu.includes('Alıcı:') ? ` · Alıcı: ${alicilar.length > 1 ? `${alicilar.slice(0, -1).join(', ')} ve ${alicilar[alicilar.length - 1]}` : alicilar[0]}` : ''; // ADM45-K2: üç alıcıda "Sigorta, Eksper ve Acente"
   if (sahip) await kartAc(c, { tur: DIS_GONDERIM_TEYIDI, kategori: 'islem', baslik: `${g.konu}${aliciEk} · ${DIS_GONDERIM_TEYIDI}`, oncelik: 'Yüksek', sahipKullanici: sahip, sonZaman: g.sonZaman ?? undefined, nesneTuru: 'Sigorta Gönderimi', nesneKimligi: r.kimlik });
   return r.kimlik;
 }
@@ -62,6 +62,9 @@ export async function sigortaEpostaYaz(c: PoolClient, dosya: string, eposta: str
     const t = await dosyaTarafiEkle(c, { dosya_ref: dosya, taraf_rolu: 'Sigorta Şirketi', kisi_adi_soyadi: k.sigortaci_adi ?? 'Sigorta Şirketi', eposta, olusturan_ref: yapan.kullanici });
     await sigortaKaydiGuncelle(c, dosya, { sigorta_taraf_ref: t.kimlik });
   }
+  // ADM45-K2: sigorta adresi yokken eksper veya acente/broker birincil alıcı olarak hazırlanan İlerleme Özetinde o adres düşmez; ek alıcılara geçer, başlıktaki listeye Sigorta eklenir.
+  await c.query(`UPDATE sigorta_gonderim SET veri = veri || jsonb_build_object('ekAlicilar', jsonb_build_array(alici) || coalesce(veri->'ekAlicilar', '[]'::jsonb), 'alicilar', '["Sigorta"]'::jsonb || coalesce(veri->'alicilar', '[]'::jsonb), 'aliciSigorta', true)
+    WHERE dosya_ref = $1 AND durum IN ('Teyit Bekliyor', 'Birinci Teyit') AND tur = 'İlerleme Özeti' AND veri->>'aliciSigorta' = 'false' AND alici IS NOT NULL`, [dosya]);
   await c.query(`UPDATE sigorta_gonderim SET alici = $2, durum = 'Teyit Bekliyor', birinci_teyit_ref = NULL, birinci_teyit_zamani = NULL WHERE dosya_ref = $1 AND durum IN ('Teyit Bekliyor', 'Birinci Teyit') AND tur <> 'Belge Paylaşımı'`, [dosya, eposta]);
   await kartlariKapat(c, { tur: 'Sigorta Adresi Bekleniyor', nesne: dosya, durumDisi: ['Tamamlandı'] });
   await izYaz(c, { aktor: yapan.kullanici, oturum: yapan.oturum, eylem: 'Sigorta E-posta Adresi Girildi', nesneTuru: 'Dosya', nesneKimligi: dosya, yeni: { eposta }, sonuc: 'Başarılı', adres: yapan.adres, iliski: yapan.iliski });

@@ -37,7 +37,7 @@ export async function teslimTarihiKur(c: Db, e: { is_emri_turu: string; dosya_re
 
 /**
  * SRE-2: sigorta şirketine BLD-02 teslim tarihi gönderimi (dosya başına bir kez). ADM-4 A (CEO 27.12.2026): iş başlangıcında artık çağrılmaz; teslim tarihi sigortaya ilk
- * İlerleme Özetinin metninde ("Öngörülen teslim tarihi") aynı çift teyitte gider (teslim_ek.ts ilerlemeOzetiSigortaya). İşlev eski kayıtların testi için kalır.
+ * İlerleme Özetinin metninde ("Öngörülen teslim tarihi") aynı çift teyitte gider (teslim_ek.ts ilerlemeOzetiDisAlicilara). İşlev eski kayıtların testi için kalır.
  */
 export async function sigortayaTarihBildir(c: PoolClient, dosya: string, tarih: string, bas: Date, web: string, sorumlu: string): Promise<void> {
   const d = (await c.query(`SELECT d.dosya_no, d.yazisma_dili, y.yat_adi, coalesce(s.onay_yetkilisi_eposta, p.eposta) eposta FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref JOIN dosya_sigorta_kaydi s ON s.dosya_ref = d.kimlik LEFT JOIN dosya_tarafi p ON p.kimlik = s.sigorta_taraf_ref WHERE d.kimlik = $1 LIMIT 1`, [dosya])).rows[0];

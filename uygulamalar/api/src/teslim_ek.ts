@@ -6,7 +6,7 @@ import { birKez, disGonder } from './bildirim.js';
 import { gonderimIsleyici } from './sigorta_gonderim.js';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
-import { dilKod, rolId, yatTarafinaYaz } from './ihbar.js';
+import { dilKod, doganGorevAc, rolId, yatTarafinaYaz } from './ihbar.js';
 import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { gunAy, tutar } from './metin.js';
@@ -14,7 +14,7 @@ import { onayFormKaydet, onaySonucKaydet, onayTalebiAc } from './onay.js';
 import { UUID, istanbulBugun } from './yat.js';
 import { hizaEngeli } from './firma_ek.js';
 import { Depo } from './depo.js';
-import { SIMDI, dosyaAlanYaz, dosyaTarafiEkle } from './dosya_arayuz.js';
+import { SIMDI, dosyaAlanYaz, dosyaTarafiEkle, dosyaTarafiGuncelle } from './dosya_arayuz.js';
 import { sistemBelgesiKaydet } from './belge_arayuz.js';
 import { onayTalebiGuncelle } from './onay_arayuz.js';
 import { R2 } from './para.js';
@@ -161,18 +161,37 @@ export async function teslimIsle(db: Pool, simdi = new Date()): Promise<number> 
  * Ek, yat sahibine giden PDF'in aynısıdır (firma adı, fiyat, maliyet ve iç not yok; fotoğraflar gizlilik denetiminden geçmiştir). Alıcı yoksa null döner.
  */
 export const ILERLEME_OZETI = 'İlerleme Özeti';
-async function ilerlemeOzetiSigortaya(db: Db, dosya: string, d: { dosya_no: string; yat_adi: string }, ek: string, sorumlu: string, v: { tarih: string; oran: string; teslim: string; sonraki: string; teslimHam?: string | null }): Promise<string | null> {
+/** ADM45-K2 (CEO 27.12.2026): ilerleme özetini isteyebilen taraf rolleri (ihbarda "Sigorta Brokeri / Acentesi" dosyaya "Sigorta Brokeri" olarak yazılır). */
+export const ACENTE_ROLLERI = ['Sigorta Brokeri', 'Sigorta Acentesi', 'Sigorta Brokeri / Acentesi'];
+/** Kart başlığındaki alıcı adı: rol, sıfat veya kuruluş adında geçiyorsa Acente ya da Broker; ayırt edilemiyorsa "Acente / Broker". */
+function acenteEtiketi(r: { taraf_rolu: string; sifat: string | null; kurulus_unvani: string | null }): string {
+  const m = `${r.taraf_rolu === 'Sigorta Brokeri' ? '' : r.taraf_rolu} ${r.sifat ?? ''} ${r.kurulus_unvani ?? ''}`;
+  const a = /acente/i.test(m); const k = /broker/i.test(m);
+  return a && !k ? 'Acente' : k && !a ? 'Broker' : 'Acente / Broker';
+}
+/**
+ * İlerleme Özetinin çift teyitli dış alıcıları: sigortalı dosyada sigorta şirketi ve eksper(ler) (ADM-3 A); her dosyada "İlerleme özetini almak istiyor"
+ * işaretli, e-postası olan Sigorta Brokeri / Acentesi tarafı (ADM45-K2 A).
+ */
+export async function ilerlemeDisAlicilari(db: Db, dosya: string): Promise<{ sigortali: boolean; hasarNo: string | null; sigorta: string | null; eksper: string[]; acente: { eposta: string; etiket: string }[] }> {
   const s = (await db.query(`SELECT d.dosya_niteligi, k.sigorta_hasar_dosya_no, p.eposta FROM dosya d LEFT JOIN dosya_sigorta_kaydi k ON k.dosya_ref = d.kimlik LEFT JOIN dosya_tarafi p ON p.kimlik = k.sigorta_taraf_ref WHERE d.kimlik = $1`, [dosya])).rows[0];
-  if (s?.dosya_niteligi !== 'Sigorta bağlantılı') return null;
-  const eksper = (await db.query(`SELECT eposta FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Eksper' AND aktif AND eposta IS NOT NULL ORDER BY olusturma_zamani`, [dosya])).rows.map((r) => r.eposta as string);
-  const alici = (s.eposta as string | null) ?? eksper[0] ?? null;
+  const sigortali = s?.dosya_niteligi === 'Sigorta bağlantılı';
+  const eksper = sigortali ? (await db.query(`SELECT eposta FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Eksper' AND aktif AND eposta IS NOT NULL ORDER BY olusturma_zamani`, [dosya])).rows.map((r) => r.eposta as string) : [];
+  const acente = (await db.query(`SELECT eposta, taraf_rolu, sifat, kurulus_unvani FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = ANY($2::text[]) AND aktif AND ilerleme_ozeti_ister AND eposta IS NOT NULL ORDER BY olusturma_zamani`, [dosya, ACENTE_ROLLERI])).rows.map((r) => ({ eposta: r.eposta as string, etiket: acenteEtiketi(r) }));
+  return { sigortali, hasarNo: sigortali ? (s?.sigorta_hasar_dosya_no ?? null) : null, sigorta: sigortali ? ((s?.eposta as string | null) ?? null) : null, eksper, acente };
+}
+async function ilerlemeOzetiDisAlicilara(db: Db, dosya: string, d: { dosya_no: string; yat_adi: string }, ek: string, sorumlu: string, v: { tarih: string; oran: string; teslim: string; sonraki: string; teslimHam?: string | null }): Promise<string | null> {
+  const a = await ilerlemeDisAlicilari(db, dosya);
+  const tum = [...new Set([...(a.sigorta ? [a.sigorta] : []), ...a.eksper, ...a.acente.map((x) => x.eposta)])];
+  const alici = tum[0] ?? null;
   if (!alici) return null;
   // ADM-4 A (CEO 27.12.2026): iş başlayınca sigortaya ayrı teslim tarihi gönderimi yoktur. Öngörülen teslim tarihi sigortaya henüz bu tarihle bir İlerleme Özetinde
   // gitmemişse (iş başladıktan sonraki ilk özet) "Tahmini teslim" satırı yerine "Öngörülen teslim tarihi: GG.AA.YYYY" yazılır; özetin çift teyidinde birlikte gider.
-  const ongorulen = Boolean(v.teslimHam) && !(await db.query(`SELECT 1 FROM sigorta_gonderim WHERE dosya_ref = $1 AND tur = $2 AND durum <> 'İptal' AND veri->>'ongorulenTeslim' = $3 LIMIT 1`, [dosya, ILERLEME_OZETI, v.teslimHam])).rowCount;
-  const metin = [`Dosya No: ${d.dosya_no}${s.sigorta_hasar_dosya_no ? ` · Hasar Dosya No: ${s.sigorta_hasar_dosya_no}` : ''}`, `Yat: ${d.yat_adi}`, `Tarih: ${v.tarih}`, `Fiziksel ilerleme: %${v.oran}`, `Sonraki adım: ${v.sonraki}`, ongorulen ? `Öngörülen teslim tarihi: ${v.teslim}` : `Tahmini teslim: ${v.teslim}`, 'Ayrıntılar ekteki Müşteri İlerleme Özetindedir.'].join('\n');
+  const ongorulen = a.sigortali && Boolean(v.teslimHam) && !(await db.query(`SELECT 1 FROM sigorta_gonderim WHERE dosya_ref = $1 AND tur = $2 AND durum <> 'İptal' AND veri->>'ongorulenTeslim' = $3 LIMIT 1`, [dosya, ILERLEME_OZETI, v.teslimHam])).rowCount;
+  const metin = [`Dosya No: ${d.dosya_no}${a.hasarNo ? ` · Hasar Dosya No: ${a.hasarNo}` : ''}`, `Yat: ${d.yat_adi}`, `Tarih: ${v.tarih}`, `Fiziksel ilerleme: %${v.oran}`, `Sonraki adım: ${v.sonraki}`, ongorulen ? `Öngörülen teslim tarihi: ${v.teslim}` : `Tahmini teslim: ${v.teslim}`, 'Ayrıntılar ekteki Müşteri İlerleme Özetindedir.'].join('\n');
+  const alicilar = [...(a.sigorta ? ['Sigorta'] : []), ...(a.eksper.length ? ['Eksper'] : []), ...new Set(a.acente.map((x) => x.etiket))];
   const { sigortayaHazirla } = await import('./sigorta_gonderim.js');
-  return sigortayaHazirla(db, { dosya, tur: ILERLEME_OZETI, nesne: ek, alici, konu: `${d.dosya_no} İlerleme Özeti`, metin, sorumlu, veri: { ek, ekAlicilar: eksper.filter((x) => x !== alici), alicilar: [...(s.eposta ? ['Sigorta'] : []), ...(eksper.length ? ['Eksper'] : [])], ...(ongorulen ? { ongorulenTeslim: v.teslimHam } : {}) } });
+  return sigortayaHazirla(db, { dosya, tur: ILERLEME_OZETI, nesne: ek, alici, konu: `${d.dosya_no} İlerleme Özeti`, metin, sorumlu, veri: { ek, ekAlicilar: tum.slice(1), alicilar, aliciSigorta: Boolean(a.sigorta), ...(ongorulen ? { ongorulenTeslim: v.teslimHam } : {}) } });
 }
 
 // İkinci teyitte özet PDF ekiyle sigortaya ve eksper(ler)e gider (sigortaTeyitli; K-241).
@@ -376,7 +395,8 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: g.ulasilamadi ? 'Ulaşılamama Bildirimi' : 'Belge Talebi Gönderildi', nesneTuru: 'Dosya', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });
-  // YG-555, YG-787 (BLD-93, CEO 17.11.2026): Müşteri İlerleme Özeti; yalnız fiziksel ilerleme; firma, fiyat ve finansal oran yazılmaz; sigortaya e-postayla gitmez (MT-6).
+  // YG-555, YG-787 (BLD-93, CEO 17.11.2026): Müşteri İlerleme Özeti; yalnız fiziksel ilerleme; firma, fiyat ve finansal oran yazılmaz. Sigortaya, eksperine
+  // ve isteyen acente/brokere çift teyitle gider (ADM-3 A, ADM45-K2 A; eski MT-6 kuralı değişti).
   s.post('/dosya/:id/ilerleme-ozeti', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { sonrakiAdim?: string; gorseller?: string[] };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
@@ -390,18 +410,40 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
     if (fotolar.length) { const h = await (await import('./gorsel_gizlilik.js')).hassasEkEngeli(b.db, fotolar.map((f) => f.surum)); if (h) return y.code(409).send({ hata: h }); }
     const d = (await b.db.query(`SELECT d.dosya_no, d.hizmet_turu, d.ilerleme_yuzdesi, d.tahmini_teslim_tarihi::text teslim, d.yazisma_dili, d.vefat_isareti, y.yat_adi FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref WHERE d.kimlik = $1`, [id])).rows[0];
     if (/kurtarma/i.test(d.hizmet_turu ?? '')) return y.code(409).send({ hata: 'Kurtarma dosyasında İlerleme Özeti gönderilmesi öngörülmemektedir.' });
-    const t = await sahip(id); if (!t || (!t.telefon && !t.eposta)) return y.code(409).send({ hata: 'Yat sahibinin iletişim bilgisi bulunamadı.' });
+    // ADM45-K1 A (CEO 27.12.2026): yat sahibinin iletişim bilgisi yoksa özet yat sahibine gönderilmez; çift teyitli dış alıcı (sigorta, eksper, isteyen acente/broker)
+    // varsa yalnız onlara gider. Hiç alıcı yoksa önceki gibi gönderilemez.
+    const t = await sahip(id); const yatSahibine = Boolean(t && (t.telefon || t.eposta));
+    if (!yatSahibine) { const a = await ilerlemeDisAlicilari(b.db, id); if (!a.sigorta && !a.eksper.length && !a.acente.length) return y.code(409).send({ hata: 'Yat sahibinin iletişim bilgisi bulunamadı.' }); }
     if (d.vefat_isareti) return y.code(409).send({ hata: 'Vefat işaretli dosyada otomatik ileti gönderilmemektedir.' });
     const tr = gunAy(new Date()); const oran = String(Math.floor(Number(d.ilerleme_yuzdesi ?? 0))); const tes = d.teslim ? gunAy(d.teslim) : '-';
     const ek = await ilerlemeOzetiPdf(b, o.kullanici, id, d, { tarih: tr, oran, teslim: tes, sonraki: g.sonrakiAdim.trim(), fotolar }); // YG-555: RP-RAP-006
-    await yatTarafinaYaz(b.db, { olay: `bld93:${id}:${istanbulBugun()}`, kod: 'BLD-93', dil: dilKod(d.yazisma_dili), konu: `${d.dosya_no} Müşteri İlerleme Özeti`, telefon: t.telefon, eposta: t.eposta, ekler: [ek],
+    const olay = `bld93:${id}:${istanbulBugun()}`;
+    if (yatSahibine) await yatTarafinaYaz(b.db, { olay, kod: 'BLD-93', dil: dilKod(d.yazisma_dili), konu: `${d.dosya_no} Müşteri İlerleme Özeti`, telefon: t.telefon, eposta: t.eposta, ekler: [ek],
       alanlar: { Yat: d.yat_adi, Yacht: d.yat_adi, tarih: tr, date: tr, oran, rate: oran, 'sonraki adım': g.sonrakiAdim.trim(), 'next step': g.sonrakiAdim.trim(), 'teslim tarihi': tes, 'delivery date': tes, 'bağlantı': b.webAdresi, link: b.webAdresi } });
+    else await doganGorevAc(b.db, 'BLD-93', d.dosya_no, olay); // ADM45-K1: yat sahibine ileti gitmese de özet gönderilmiş sayılır (doğan görev akışı aynı)
     await kartKapat(b.db, 'İlerleme Özetini Gönder', id);
-    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Müşteri İlerleme Özeti Gönderildi', nesneTuru: 'Dosya', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
-    // F4 (CEO 26.12.2026, ADM-3 A): sigortalı dosyada aynı özet (aynı PDF; firma adı, fiyat ve fotoğrafta firma adı/logosu yok) sigortaya ve dosyanın eksperine de gider.
-    // Sigortaya ve eksperine giden her ileti K-241 gereği Dosya Sorumlusunun çift teyidiyle (Birinci Teyit: İçeriği Gördüm, İkinci Teyit: Gönder) çıkar.
-    const gonderim = await ilerlemeOzetiSigortaya(b.db, id, d, ek, o.kullanici, { tarih: tr, oran, teslim: tes, sonraki: g.sonrakiAdim.trim(), teslimHam: d.teslim });
-    return { tamam: true, belgeSurumu: ek, gonderim };
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Müşteri İlerleme Özeti Gönderildi', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { yatSahibine }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    // F4 (CEO 26.12.2026, ADM-3 A): sigortalı dosyada aynı özet (aynı PDF; firma adı, fiyat ve fotoğrafta firma adı/logosu yok) sigortaya ve dosyanın eksperine de gider;
+    // ADM45-K2 A: işaretli acente/broker de (sigortalı olsun olmasın) aynı gönderime eklenir. Her dış ileti K-241 gereği Dosya Sorumlusunun çift teyidiyle
+    // (Birinci Teyit: İçeriği Gördüm, İkinci Teyit: Gönder) çıkar.
+    const gonderim = await ilerlemeOzetiDisAlicilara(b.db, id, d, ek, o.kullanici, { tarih: tr, oran, teslim: tes, sonraki: g.sonrakiAdim.trim(), teslimHam: d.teslim });
+    return { tamam: true, belgeSurumu: ek, gonderim, yatSahibine };
+  });
+  // ADM45-K2 A (CEO 27.12.2026): dosyadaki Sigorta Brokeri / Acentesi tarafı istemesi halinde ilerleme özetini e-postayla alır. İşareti Dosya Sorumlusu veya dosyanın
+  // Operasyon Müdürü koyar/kaldırır; iz kaydı yazılır. İşaretli ve e-postası olan taraf, özetin sigorta/eksper gönderimiyle aynı çift teyitte alıcılara eklenir.
+  s.post('/dosya-tarafi/:id/ilerleme-ozeti', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string }; const { ister } = (i.body ?? {}) as { ister?: boolean };
+    if (!UUID.test(id)) return yok(y);
+    const t = (await b.db.query(`SELECT t.dosya_ref, t.taraf_rolu, t.ilerleme_ozeti_ister, d.dosya_sorumlusu_ref FROM dosya_tarafi t JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.kimlik = $1 AND t.aktif`, [id])).rows[0];
+    if (!t || !(await dosyaErisimi(b.db, o.kullanici, t.dosya_ref))) return yok(y);
+    const om = Boolean((await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND rol = 'Operasyon Müdürü' AND bitis_zamani IS NULL`, [t.dosya_ref, o.kullanici])).rowCount);
+    if (t.dosya_sorumlusu_ref !== o.kullanici && !om) return y.code(403).send({ hata: 'Bu işareti Dosya Sorumlusu veya dosyanın Operasyon Müdürü koyar.' });
+    if (!ACENTE_ROLLERI.includes(t.taraf_rolu)) return y.code(409).send({ hata: 'İlerleme özeti isteği yalnız sigorta acentesi veya brokeri için işaretlenir.' });
+    if (typeof ister !== 'boolean') return y.code(400).send({ hata: 'İşaret bilgisi eksiktir.' });
+    if (t.ilerleme_ozeti_ister === ister) return { ister };
+    await dosyaTarafiGuncelle(b.db, { kimlik: id }, { ilerleme_ozeti_ister: ister, guncelleme_zamani: SIMDI }); // YAP-1: dosya tablosu sahibi modülün işleviyle
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: ister ? 'Acente İlerleme Özeti İsteği İşaretlendi' : 'Acente İlerleme Özeti İsteği Kaldırıldı', nesneTuru: 'Dosya', nesneKimligi: t.dosya_ref, eski: { taraf: id, ister: t.ilerleme_ozeti_ister }, yeni: { taraf: id, ister }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    return { ister };
   });
   // F4 (ADM-3 A): haftalık İlerleme Özeti taslağını program yazar (Dosya Sorumlusu düzeltip gönderir): iş emri kalemlerinin gerçekleşen ilerlemesinden sonraki adım.
   s.get('/dosya/:id/ilerleme-ozeti/taslak', oturumlu, async (i, y) => {
@@ -412,7 +454,9 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
     const aktif = (await b.db.query(`SELECT 1 FROM is_emri WHERE dosya_ref = $1 AND is_emri_turu IN ('ON', 'EK') AND statu IN ('Aktif', 'Durduruldu', 'Başlangıç Kontrolünde') LIMIT 1`, [id])).rowCount;
     const oran = Math.floor(Number(d?.ilerleme_yuzdesi ?? 0));
     const sonrakiAdim = !aktif ? (oran >= 100 ? 'Onarım işleri tamamlandı; teknik kabul ve teslim hazırlığı yapılıyor.' : 'Onarım işinin başlaması planlanıyor.') : kalan.length ? `Onarım sürüyor (%${oran}). Sıradaki işler: ${kalan.join(', ')}.` : `Onarım işleri tamamlanmak üzere (%${oran}); kontroller yapılıyor.`;
-    return { sonrakiAdim, oran, teslim: d?.teslim ?? null, sigortaya: d?.dosya_niteligi === 'Sigorta bağlantılı', eksper: (await b.db.query(`SELECT count(*)::int n FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Eksper' AND aktif AND eposta IS NOT NULL`, [id])).rows[0].n > 0 };
+    // ADM45-K1/K2: formdaki kısa açıklama için yat sahibinin iletişim bilgisi ve isteyen acente/broker bilgisi de döner.
+    const a = await ilerlemeDisAlicilari(b.db, id); const t = await sahip(id);
+    return { sonrakiAdim, oran, teslim: d?.teslim ?? null, sigortaya: d?.dosya_niteligi === 'Sigorta bağlantılı', eksper: a.eksper.length > 0, acente: a.acente.length > 0, yatSahibiIletisimYok: !(t && (t.telefon || t.eposta)) };
   });
   s.post('/dosya/:id/teslime-hazir', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };

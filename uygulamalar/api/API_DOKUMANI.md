@@ -1,6 +1,6 @@
 # YATONET 360 API Dokümanı
 
-Kaynak koddan üretilmiştir (`npm run api-dokumani`); 252 modül, 1668 uç nokta. Elle düzeltilmez; kod değişince yeniden üretilir.
+Kaynak koddan üretilmiştir (`npm run api-dokumani`); 252 modül, 1669 uç nokta. Elle düzeltilmez; kod değişince yeniden üretilir.
 
 ## Genel Kurallar
 
@@ -2452,7 +2452,8 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 252 modül, 1668 uç nokt
 | POST | `/api/dosya/:id/teslim-alici-dogrula` | Oturum | — |
 | POST | `/api/dosya/:id/barinma-gideri` | Oturum | YG-481: hazır bildirimi BLD-12; 7 takvim günü sayılır. YG-1867: teslim alınmayan yatın barınma gideri tutarını Muhasebe ve Finans Uzmanı elle girer; Barınma Gideri görevi kapanır. |
 | POST | `/api/dosya/:id/belge-talebi` | Oturum | — |
-| POST | `/api/dosya/:id/ilerleme-ozeti` | Oturum | YG-555, YG-787 (BLD-93, CEO 17.11.2026): Müşteri İlerleme Özeti; yalnız fiziksel ilerleme; firma, fiyat ve finansal oran yazılmaz; sigortaya e-postayla gitmez (MT-6). |
+| POST | `/api/dosya/:id/ilerleme-ozeti` | Oturum | YG-555, YG-787 (BLD-93, CEO 17.11.2026): Müşteri İlerleme Özeti; yalnız fiziksel ilerleme; firma, fiyat ve finansal oran yazılmaz. Sigortaya, eksperine ve isteyen acente/brokere çift teyitle gider (ADM-3 A, ADM45-K2 A; eski MT-6 kuralı değişti). |
+| POST | `/api/dosya-tarafi/:id/ilerleme-ozeti` | Oturum | ADM45-K2 A (CEO 27.12.2026): dosyadaki Sigorta Brokeri / Acentesi tarafı istemesi halinde ilerleme özetini e-postayla alır. İşareti Dosya Sorumlusu veya dosyanın Operasyon Müdürü koyar/kaldırır; iz kaydı yazılır. İşaretli ve e-postası olan taraf, özetin sigorta/eksper gönderimiyle aynı çift teyitte alıcılara eklenir. |
 | GET | `/api/dosya/:id/ilerleme-ozeti/taslak` | Oturum | F4 (ADM-3 A): haftalık İlerleme Özeti taslağını program yazar (Dosya Sorumlusu düzeltip gönderir): iş emri kalemlerinin gerçekleşen ilerlemesinden sonraki adım. |
 | POST | `/api/dosya/:id/teslime-hazir` | Oturum | — |
 | POST | `/api/dosya/:id/teslim-hatirlat` | Oturum | YG-1435: tek hatırlatma; onay gelmezse "Teslim edildi - onay verilmedi". Yat sahibi yoksa temsilci veya tesis, fotoğraf zorunlu. |

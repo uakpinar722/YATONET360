@@ -67,6 +67,8 @@ const gun = (x: string | null) => (x ? x.slice(0, 10).split('-').reverse().join(
 interface TeklifOz { odeme_farki_ayri?: boolean; kimlik: string; teklif_no: string; surum_no: number; statu: string; karar: string | null; teklif_muhatabi: string }
 
 /** İP-4 ve İP-6 dosya işlemleri: hasar no, koşul, kesin teslim, protokol, yurt dışı, kurtarma, acil temas. */
+/** "a, b ve c" biçiminde liste. */
+const listeVe = (l: string[]) => l.length > 1 ? `${l.slice(0, -1).join(', ')} ve ${l[l.length - 1]}` : (l[0] ?? '');
 export function DosyaEkIslemler({ id, teklifler, sigortali, ticari, ds, roller, rollerim = [], firmalar, firmaTeklifleri }: { firmaTeklifleri: { kimlik: string; teklif_no: string }[]; id: string; teklifler: TeklifOz[]; sigortali: boolean; ticari: boolean; ds: boolean; roller: string[]; rollerim?: string[]; firmalar: { kurulus_ref: string; ticari_unvan: string }[] }) {
   const [kosul, setKosul] = useState<{ kimlik: string; eylem: string; son_tarih: string; gerceklesmezse: string; durum: string; sorumlu: string; kalan: number }[]>([]);
   const [deg, setDeg] = useState<{ degisiklik_no: string; tur: string; mevcut: string; onerilen: string; bedel_farki_eur: string; kumulatif_eur: string; ek_sure_gun: number; kanal: string; sigorta_onayi: string; durum: string }[]>([]);
@@ -82,7 +84,7 @@ export function DosyaEkIslemler({ id, teklifler, sigortali, ticari, ds, roller, 
   const [ek, setEk] = useState({ firma: '', kanal: 'Telefon', kisi: '', talimat: '', tahmini: '', temasSaati: '', kabulSaati: '' }); // YG-270, YG-1456
   const [ioS, setIoS] = useState(''); // YG-555
   // F4 (CEO 26.12.2026, ADM-3 A): taslağı program yazar; sigortalı dosyada özet sigortaya ve eksperine de Dosya Sorumlusunun çift teyidiyle gider.
-  const [ioT, setIoT] = useState<{ sigortaya: boolean; eksper: boolean } | null>(null);
+  const [ioT, setIoT] = useState<{ sigortaya: boolean; eksper: boolean; acente?: boolean; yatSahibiIletisimYok?: boolean } | null>(null);
   useEffect(() => { void istek<{ sonrakiAdim: string; sigortaya: boolean; eksper: boolean }>(`/dosya/${id}/ilerleme-ozeti/taslak`).then((x) => { setIoS((o) => o || x.sonrakiAdim); setIoT(x); }).catch(() => setIoT(null)); }, [id]);
   const [ioG, setIoG] = useState<string[]>([]); const [fotolar, setFotolar] = useState<{ gorsel_no: string | null; cekim_kalemi: string; bolge_kodu: string | null }[]>([]);
   useEffect(() => { void istek<{ gorseller: typeof fotolar }>(`/dosya/${id}/saha`).then((v) => setFotolar(v.gorseller.filter((x) => x.gorsel_no))).catch(() => setFotolar([])); }, [id]);
@@ -154,9 +156,10 @@ export function DosyaEkIslemler({ id, teklifler, sigortali, ticari, ds, roller, 
       {ds && <Blok baslik="Müşteri İlerleme Özeti" sade>
       
       <label htmlFor="io-s">Sonraki Adım (Taslağı Program Yazdı; Düzeltebilirsiniz)</label><input required id="io-s" value={ioS} onChange={(e) => setIoS(e.target.value)} />
-      {ioT?.sigortaya && <div className="not">Özet yat sahibine gider; aynı özet sigortaya{ioT.eksper ? ' ve dosyanın eksperine' : ''} Dış Gönderim Teyidi bölümünden iki teyitle (İçeriği Gördüm, Gönder) gönderilir.</div>}
+      {ioT?.yatSahibiIletisimYok && (ioT.sigortaya || ioT.acente) && <div className="not">Yat sahibinin iletişim bilgisi yok; özet yalnız {ioT.sigortaya ? (ioT.acente ? 'sigortaya, eksperine ve acenteye' : 'sigortaya ve eksperine') : 'acenteye'} gönderilecek.</div>}
+      {!ioT?.yatSahibiIletisimYok && (ioT?.sigortaya || ioT?.acente) && <div className="not">Özet yat sahibine gider; aynı özet {listeVe([...(ioT.sigortaya ? ['sigortaya'] : []), ...(ioT.sigortaya && ioT.eksper ? ['dosyanın eksperine'] : []), ...(ioT.acente ? ['acenteye'] : [])])} Dış Gönderim Teyidi bölümünden iki teyitle (İçeriği Gördüm, Gönder) gönderilir.</div>}
       {fotolar.length > 0 && <><div className="not">Rapora eklenecek fotoğraflar (en çok 6)</div>{fotolar.map((f) => <label className="kutu" key={f.gorsel_no!}><input type="checkbox" checked={ioG.includes(f.gorsel_no!)} disabled={!ioG.includes(f.gorsel_no!) && ioG.length >= 6} onChange={(e) => setIoG(e.target.checked ? [...ioG, f.gorsel_no!] : ioG.filter((x) => x !== f.gorsel_no))} /><span>{f.gorsel_no} · {f.cekim_kalemi}{f.bolge_kodu ? ` · ${f.bolge_kodu}` : ''}</span></label>)}</>}
-      <button className="btn2 kucuk birincil" disabled={!ioS.trim()} onClick={() => void yap(() => istek(`/dosya/${id}/ilerleme-ozeti`, { sonrakiAdim: ioS, gorseller: ioG }).then(() => { setIoS(''); setIoG([]); }), (ioT?.sigortaya ? 'İlerleme Özeti yat sahibine gönderildi; sigorta gönderimi çift teyidinizi bekliyor.' : 'İlerleme Özeti gönderildi.'))}>İlerleme Özetini Gönder</button></Blok>}
+      <button className="btn2 kucuk birincil" disabled={!ioS.trim()} onClick={() => void yap(() => istek(`/dosya/${id}/ilerleme-ozeti`, { sonrakiAdim: ioS, gorseller: ioG }).then(() => { setIoS(''); setIoG([]); }), (ioT?.yatSahibiIletisimYok ? 'İlerleme Özeti hazırlandı; gönderim çift teyidinizi bekliyor.' : ioT?.sigortaya || ioT?.acente ? 'İlerleme Özeti yat sahibine gönderildi; dış gönderim çift teyidinizi bekliyor.' : 'İlerleme Özeti gönderildi.'))}>İlerleme Özetini Gönder</button></Blok>}
       <Blok baslik="Sigortalı Dosyada Yat Sahibi İtirazı" sade>
       
       <div className="dugmeler"><button className="btn hayir kucuk" onClick={() => { if (window.confirm('Yat sahibi itirazı kaydedilsin ve çalışmalar geçici olarak durdurulsun mu?')) void yap(() => istek(`/dosya/${id}/itiraz`, {}), 'İtiraz kaydedildi; çalışmalar durduruldu.'); }}>Yat Sahibi İtirazını Kaydet</button></div>
