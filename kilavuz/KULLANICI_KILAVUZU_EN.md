@@ -456,7 +456,7 @@ On this page you see your planned location and appointments for the next 7 days.
 
 ### Scope Preparation Meeting
 
-On this page you approve the Scope Preparation Meeting proposed by the system, discuss the flagged items and record the decisions with their transfer targets.
+On this page you approve the Scope Preparation Meeting proposed by the system, discuss the flagged items and record the decisions with their transfer targets. In files with a survey package this meeting is not held; the page is used only for older files without a survey package.
 
 ### Priority Downgrade Request
 
@@ -465,8 +465,8 @@ On this page you request, with justification, that the file's priority be downgr
 ### Buttons
 
 - **On-call Handover Record**: The on-call handover record opens; open incidents are recorded for handover to the next on-call staff member.
-- **Send to Firm**: The prepared survey request is sent to the firm; the survey period starts with this dispatch.
-- **Send to Customer**: The approved document is sent to the customer and, if there is an insurance company on the file, to the insurance company.
+- **Send to Firm**: The survey work order is sent to the firm; the survey period starts with this dispatch. The system sends the work order automatically; this button is used only in the task opened when the firm is not available at that moment.
+- **Send to Customer**: The approved document is sent to the customer and, if there is an insurance company on the file, to the insurance company. A quotation that comes with a survey package is not sent with this button but to the insurer and its surveyor through the External Dispatch Confirmation card.
 - **Risk Brought Under Control**: Your record is entered; the priority automatically becomes High and the next steps run with High deadlines.
 - **Ask the Company (WhatsApp)**: In the Enter Correspondence section of the facility request, a WhatsApp conversation with the firm opens with a ready question text; you record the reply as correspondence in the same section.
 - **Change Firm**: Firm selection opens; you select another firm to replace the firm that did not accept the work order.

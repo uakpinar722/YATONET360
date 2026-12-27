@@ -3,7 +3,7 @@ import { istek } from './api';
 import { Bolum, SoruIpucu } from './BolumAciklama';
 
 /** CEO 16.12.2026: senaryo kodu ekranda yazılmaz; ortak akışın sırası açık metinle anlatılır. */
-const ORTAK_AKIS = 'Bu senaryo, farklı deneme kişilerinin sırayla yaptığı ortak akışın bir adımıdır: 1. Yat Sahibi hasar ihbarı açar. 2. CEO ihbardan dosya açar ve ekibi atar. 3. Teknik ve Operasyon Direktörü keşif yapıp teknik raporu hazırlar. 4. Genel Müdür Yardımcısı fiyat teklifini hazırlar. 5. Yat Sahibi teklifi onaylar. 6. Çözüm Ortağı iş emrini kabul eder. Önceki sıradaki senaryo tamamlanmadan bu senaryonun ekranları boş görünebilir.';
+const ORTAK_AKIS = 'Bu senaryo, farklı deneme kişilerinin sırayla yaptığı ortak hasar akışının bir adımıdır: 1. Yat Sahibi hasarı bildirir. 2. Genel Müdür Yardımcısı ihbarı kontrol edip dosyayı açar ve dosya ekibini atar. 3. Yat Sahibi mülkiyet beyanını onaylar. 4. Genel Müdür Yardımcısı yat değerini girer ve keşif iş emrini oluşturur. 5. Çözüm Ortağı keşif iş emrini kabul eder ve keşif tarihini girer. 6. Çözüm Ortağı keşif raporunu ve fiyat teklifini gönderir. 7. Genel Müdür Yardımcısı ile Teknik ve Operasyon Direktörü keşif paketini ortak onaylar. 8. Ticari İşler Direktörü teklife parasal onay verir. 9. Genel Müdür Yardımcısı teklifi sigortaya ve eksperine gönderir. 10. Sigorta Eksperi teklifi onaylar. 11. Teknik ve Operasyon Direktörü ile Ticari İşler Direktörü onarım iş emrini onaylar. 12. Çözüm Ortağı onarım iş emrini kabul eder ve işe başlar. Önceki sıradaki senaryo tamamlanmadan bu senaryonun ekranları boş görünebilir.';
 import { Bos } from './Bos';
 import { STablo, durumRenk } from './SiraliTablo';
 import { tarihSaat } from './bicim';

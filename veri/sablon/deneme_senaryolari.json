@@ -13,25 +13,25 @@
       "ad": "Hasar İhbarı Açma",
       "zincir": "Ortak Akış · 1. Sıra",
       "adimlar": [
-       "Menüden Yeni Talep’i açın.",
-       "Yatı seçin; olay türü, konum ve kısa açıklamayı girin.",
-       "En az bir hasar fotoğrafı ekleyin.",
-       "Talebi gönderin ve verilen talep numarasını not edin.",
-       "Dosyalarım bölümünde talebin göründüğünü kontrol edin."
+       "Ana Sayfa’da Talep / Hasar Bildir’e basın (düğme Sıradaki Adım kartında; bekleyen onayınız varsa Hızlı İşlemler altında).",
+       "Bildirim Türü = Hasar seçin; Yatın Adı, Yatın Bulunduğu Yer ve Olay Özeti’ni yazın.",
+       "Hasarın 2 veya 3 fotoğrafını ekleyin (isteğe bağlı, en çok 5).",
+       "Sigorta Durumu = Türkiye’de Sigortalı seçin; Sigorta Şirketi ve Hasar Dosya Numarası’nı girin.",
+       "Bildirimi Gönder’e basın ve talep numarasını not edin."
       ],
-      "beklenen": "Talep numarası verilir, Dosyalarım’da “Alındı” durumunda görünür; ihbar alındı bildirimi gelir."
+      "beklenen": "Ekranda “Bildiriminiz Alındı” ve talep numarası çıkar; dosya açılınca dosya numarası da bu olur. Operasyon Müdürüne “Yeni Talep” bildirimi gider."
      },
      {
       "kod": "YS-2",
-      "ad": "Teklifi İnceleme ve Onaylama",
-      "zincir": "Ortak Akış · 5. Sıra",
+      "ad": "Mülkiyet Beyanını Onaylama",
+      "zincir": "Ortak Akış · 3. Sıra",
       "adimlar": [
-       "Ana sayfada Onayınızı Bekleyenler veya Teklifler bölümünü açın.",
-       "Teklif kalemlerini, toplam tutarı ve süreyi okuyun.",
-       "Teklifi onaylayın.",
-       "Dosyanın durumunun “Onaylandı / İşleme Alındı” olarak değiştiğini kontrol edin."
+       "Ana Sayfa’da Onayınızı Bekleyenler’de Mülkiyet ve Takyidat Beyanı’nı bulup İncele ve Onayla’ya basın.",
+       "Mülkiyet Türü = Malik seçin; Takyidat altında yalnız Yok kutusunu işaretleyin.",
+       "Kodu E-postayla Gönder’e basın; gelen 6 haneli kodu Doğrulama Kodu alanına yazın (denemede kod Giden İletiler listesindedir).",
+       "Beyanımı onaylıyorum’a basın."
       ],
-      "beklenen": "Onay kaydedilir, teklif onaylı kapsam özetinde görünür; LGM tarafında iş emri süreci başlar."
+      "beklenen": "Beyan dosyaya kaydedilir. Sigortalı dosyada teklifi yat sahibi değil, eksper veya sigorta şirketi onaylar; yat sahibi yalnız kendi ödeyeceği kalemleri ve teslimi onaylar."
      },
      {
       "kod": "YS-3",
@@ -42,6 +42,16 @@
        "Faturalar bölümünde proforma veya faturayı görüntüleyin."
       ],
       "beklenen": "Yalnız kendi dosyanızın belgeleri görünür; indirme ve ön izleme çalışır."
+     },
+     {
+      "kod": "YS-6",
+      "ad": "Teslimi Onaylama",
+      "adimlar": [
+       "Onayınızı Bekleyenler’de Teslim Tutanağı’nı açıp İncele ve Onayla’ya basın.",
+       "Teslim Kararı = Kabul seçin (çekinceniz varsa Koşullu Kabul ve çekinceniz).",
+       "Teslim beyanı kutusunu işaretleyin; Kodu E-postayla Gönder ile gelen kodu yazıp Onaylıyorum’a basın."
+      ],
+      "beklenen": "Teslim kaydı “Teslim Edildi” olur; Teslim Tutanağı ve Garanti Belgesi e-postayla gelir."
      },
      {
       "kod": "YS-4",
@@ -102,14 +112,37 @@
     "senaryolar": [
      {
       "kod": "FI-1",
-      "ad": "İş Emrini Kabul Etme",
+      "ad": "Keşif İş Emrini Kabul Etme",
+      "zincir": "Ortak Akış · 5. Sıra",
+      "adimlar": [
+       "Ana Sayfa’da İş Emrini Aç’a basın (ya da İş Emirlerim → Aç).",
+       "Yanıt adımında Keşif Tarihi ve Saati’ni girin; keşifte söküm veya numune gerekiyorsa kutuyu işaretleyip kısa açıklama yazın.",
+       "Onay Kodu’nu girin (denemede Deneme Kodunu Göster) ve Kabul Ediyorum’a basın."
+      ],
+      "beklenen": "İş emri “Başlangıç Kontrolünde” olur; keşif planı girdiğiniz tarihle kendiliğinden kurulur ve randevu sigortaya bildirilmek üzere LGM’ye gider."
+     },
+     {
+      "kod": "FI-5",
+      "ad": "Keşif Raporu ve Fiyat Teklifi",
       "zincir": "Ortak Akış · 6. Sıra",
       "adimlar": [
-       "Ana sayfada Yanıt Bekleyenler’i açın.",
-       "İş emrinin kapsamını, süresini ve bedelini okuyun.",
-       "İş emrini kabul edin (veya çekinceyle kabul edin)."
+       "İş Emirlerim’de keşif iş emrini açıp Rapor adımına geçin.",
+       "Keşif Raporu’nda İnceleme Tarihi, Tahmini Süre (İş Günü), Bulgular ve Firma Değerlendirmesi’ni doldurun.",
+       "Fiyat Teklifi Kalemleri’nde işleri Kartelada Kalem Ara ile bulun; her kalemde Miktar ve Birim Fiyat (EUR) girin. Kartelada olmayan iş için Diğer (Kartelada Yok)’u kullanın.",
+       "Raporu ve Teklifi Gönder’e basın."
       ],
-      "beklenen": "İş emri Aktif İş Emirleri’ne geçer; LGM tarafında kabul görünür."
+      "beklenen": "Rapor ve teklif LGM kontrolüne gider; Operasyon Müdürüne ve Teknik Müdüre “… · Keşif Paketi · LGM Kontrolü ve Ortak Onay” kartı düşer, keşif süresi biter."
+     },
+     {
+      "kod": "FI-6",
+      "ad": "Onarım İş Emrini Kabul ve İşe Başlama",
+      "zincir": "Ortak Akış · 12. Sıra",
+      "adimlar": [
+       "İş Emrini Aç’a basın; kalemlerde kendi birim fiyatınızı ve tutarı kontrol edin.",
+       "İşe Başlama Ön Koşulları’nda sahada sağlananları işaretleyin.",
+       "Onay Kodu’nu girip Kabul Ediyorum’a basın."
+      ],
+      "beklenen": "Ön koşulların hepsi işaretliyse iş kendiliğinden başlar (Aktif); eksik varsa iş Başlangıç Kontrolünde kalır ve LGM Teknik Müdürü kontrol eder."
      },
      {
       "kod": "FI-2",
@@ -123,13 +156,13 @@
      },
      {
       "kod": "FI-3",
-      "ad": "Teslim ve Hakediş",
+      "ad": "İşi Bitirme ve Hakediş",
       "adimlar": [
-       "Aktif iş emrinde Teslim bölümünü açın.",
-       "Tamamlanan işi teslime bildirin.",
-       "Hakediş gönderin."
+       "Aktif iş emrinde İlerleme’de İş Tamamlandı’ya basın.",
+       "Hakediş’te Hakediş Kanıtı ve Brüt (EUR) girip Hakediş Gönder’e basın.",
+       "Fatura Düzenleme Bildirimi gelince Hakediş → Gönderilen Hakedişler → Fatura Bilgisi’nde fatura numarasını girin."
       ],
-      "beklenen": "Teslim LGM onayına düşer; hakediş Saha Koordinatörü doğrulamasına gider."
+      "beklenen": "İş emri “Tamamlandı”, hakediş “Doğrulama Bekliyor” olur; hakedişi Saha Koordinatörü, atanmamışsa Dosya Sorumlusu doğrular. İşi LGM adına Teknik Uzman teknik kabulle kabul eder."
      },
      {
       "kod": "FI-4",
@@ -199,11 +232,11 @@
       "kod": "SI-1",
       "ad": "Sigortalı Dosyada Onay",
       "adimlar": [
-       "Onayınızı Bekleyenler’de teklif veya kapsam onayını açın.",
-       "Onaylı Kapsam Özeti’ni okuyun.",
-       "Onaylayın veya gerekçeyle iade edin."
+       "Ana Sayfa’da İşleminizi Bekleyenler bölümünde teklifi İncele ile açın.",
+       "Kalemleri, toplamı ve ekteki teknik raporu okuyun.",
+       "Onaylanacak kalemleri seçip Seçilen Kalemleri Onayla’ya basın."
       ],
-      "beklenen": "Karar LGM’ye iletilir; dosyada sigorta onayı olarak görünür."
+      "beklenen": "Eksper veya sigorta şirketinden birinin onayı yeterlidir; onaylayan taraf kayda geçer, diğer tarafın bekleyen işi kapanır ve dosya Uygulama aşamasına geçer."
      },
      {
       "kod": "SI-2",
@@ -228,7 +261,7 @@
       "adimlar": [
        "Yanıt Bekleyen Davetler’de daveti kabul edin.",
        "Parça İncelemesi bölümünde İnceleme Randevusu Talep Et ile randevu talep edin.",
-       "Sökülen Parçalar’ı görüntüleyin."
+       "Parça İncelemesi bölümünde incelemeniz için bekletilen parçaları görüntüleyin."
       ],
       "beklenen": "Randevu Dosya Sorumlusu’na düşer; parçalar listelenir."
      },
@@ -240,6 +273,17 @@
        "Rapor dosyasını yükleyin."
       ],
       "beklenen": "Rapor dosyaya eklenir; LGM tarafında belgelerde görünür."
+     },
+     {
+      "kod": "EK-3",
+      "ad": "Teklifi İnceleme ve Onaylama",
+      "zincir": "Ortak Akış · 10. Sıra",
+      "adimlar": [
+       "Ana Sayfa’daki Şimdi Yapmanız Gereken kartında Teklifi İncele’ye basın (teklif İncelemenizi Bekleyen Teklifler bölümünde de listelenir).",
+       "Kalemleri, toplamı ve ekteki teknik raporu inceleyin.",
+       "Tümünü Seç kutusunu işaretleyip Seçilen Kalemleri Onayla’ya basın."
+      ],
+      "beklenen": "Onayınız yeterlidir; dosya Uygulama aşamasına geçer, onarım iş emri onaylı tekliften dolu oluşup onaya gider. Onay belgesini sigortaya göndermek için Dosya Sorumlusuna teyit kartı düşer."
      }
     ]
    },
@@ -302,25 +346,38 @@
     "senaryolar": [
      {
       "kod": "CE-1",
-      "ad": "İhbardan Dosya Açma",
+      "ad": "İhbarı Kontrol Edip Dosyayı Açma ve Ekibi Atama",
       "zincir": "Ortak Akış · 2. Sıra",
       "adimlar": [
-       "Dosyalar sayfasında Yat Sahibinin açtığı hasar ihbarını bulun.",
-       "Mükerrerlik Kontrolü, Yetki Doğrulaması ve Açılış Kararı adımlarını tamamlayın.",
-       "Atama’dan Dosya Sorumlusu ve Teknik Uzman atayın."
+       "Bugün → Görevler ve Periyodik İşler’deki “… · Mükerrerlik ve Açılış Kontrolü” kartında İhbara Git’e basın.",
+       "Açılış Kararı = Kabul; Yetki Doğrulaması’nın dayanağını, Müşteri ve Hizmet’i ve Sigorta Bilgileri’ni (Sigorta Hasar Dosya No dahil) girin. Eksik Yat Bilgileri bölümü görünürse yalnız istenen alanları doldurun.",
+       "Açılış Özeti’ni yazıp Dosyayı Aç’a basın.",
+       "Bugün’e düşen “… · Dosya Ekibini Ata” kartından dört rolü (Dosya Sorumlusu, Operasyon Müdürü, Teknik Müdür, Teknik Uzman) seçip Ekibi Ata’ya basın.",
+       "Dış Gönderim Teyidi kartında Birinci Teyit: İçeriği Gördüm ve İkinci Teyit: Sigortaya Gönder ile görevlendirmenin alındığını sigortaya bildirin."
       ],
-      "beklenen": "Dosya numarası verilir; atananların Bugün ekranına iş düşer."
+      "beklenen": "Dosya açılır; numarası talep numarasıyla aynıdır. Kendinizi seçtiğiniz rol olduğu için öneri tek “Dosya Ekibi Onayı” kartıyla Teknik ve Operasyon Direktörüne gider; onayla dört atama birlikte kesinleşir ve dosya Aktif / Keşif olur."
      },
      {
       "kod": "GM-1",
-      "ad": "Fiyat Teklifi Hazırlama",
+      "ad": "Yat Değeri ve Keşif İş Emri",
       "zincir": "Ortak Akış · 4. Sıra",
       "adimlar": [
-       "Dosyalar’da GMY’nin hasar ihbarından açtığı dosyayı açın.",
-       "Fiyat Teklifi bölümünde kalemleri girin.",
-       "Teklifi onaya gönderin (Gönderilecek satırını kontrol edin)."
+       "Bugün’deki “… · Yat Değeri Ortak Kararı” kartında Değer (EUR) ve Dayanak’ı yazıp Görüşü Kaydet’e basın (Teknik ve Operasyon Direktörü aynı tutarı girince karar Kesin olur).",
+       "“… · Keşif Talebi Hazır” kartında İş Emrine Git’e basın; Tür = Keşif, Firma ve Firma Seçim Gerekçesi’ni seçin.",
+       "Mali Limit (EUR) = 0 girip İş Emri Oluştur’a basın."
       ],
-      "beklenen": "Teklif onay zincirine girer; onaylanınca yat sahibine gider."
+      "beklenen": "Mali limit 0 olduğu için iş emri onaya gitmez; program iş emrini firmaya gönderir (Kabul Bekliyor) ve dosyaya Muhasebe ve Finans Uzmanını atar."
+     },
+     {
+      "kod": "GM-3",
+      "ad": "Teklifi Sigortaya ve Eksperine Gönderme",
+      "zincir": "Ortak Akış · 9. Sıra",
+      "adimlar": [
+       "Bugün’deki “… Teklif · Alıcı: Sigorta ve Eksper · Dış Gönderim Teyidi” kartında Gönderime Git’e basın.",
+       "Teklif PDF Önizleme ile teklifi görün ve gönderilecek metni okuyun; Birinci Teyit: İçeriği Gördüm’e basın.",
+       "İki saniye sonra açılan İkinci Teyit: Gönder’e basın."
+      ],
+      "beklenen": "Teklif “Gönderildi” olur ve 15 gün geçerlidir; teknik rapor ekiyle sigortaya ve eksperine gider. Dosya kendiliğinden Onay aşamasına geçer."
      },
      {
       "kod": "GM-2",
@@ -342,14 +399,24 @@
     "senaryolar": [
      {
       "kod": "TO-1",
-      "ad": "Keşif ve Teknik Rapor",
-      "zincir": "Ortak Akış · 3. Sıra",
+      "ad": "Keşif Paketi Ortak Onayı",
+      "zincir": "Ortak Akış · 7. Sıra",
       "adimlar": [
-       "Dosyalar’da GMY’nin hasar ihbarından açtığı dosyayı açın.",
-       "Keşif planlayın, bulguları ve fotoğrafları girin.",
-       "Teknik Rapor’u hazırlayıp onaya gönderin."
+       "Bugün’deki “… · Keşif Paketi · LGM Kontrolü ve Ortak Onay” kartında Kontrole Git’e basın.",
+       "Firma Keşif Raporu’nu okuyun; her satırda Kabul Ölçütü’nü yazıp satırdaki Kaydet’e basın.",
+       "Kalite Kabul Sınıfı’nı seçip Onayla’ya basın (Genel Müdür Yardımcısı da kendi girişinden ayrıca onaylar; sıra serbesttir)."
       ],
-      "beklenen": "Rapor Teknik Müdür onayına düşer; Süreler tablosu güncellenir."
+      "beklenen": "İki onayla program LGM Teknik Raporunu, kalite planını ve fiyat teklifini kendiliğinden oluşturur; teklif parasal onay için aynı karta düşer."
+     },
+     {
+      "kod": "TO-4",
+      "ad": "Onarım İş Emri Onayı",
+      "zincir": "Ortak Akış · 11. Sıra",
+      "adimlar": [
+       "Bugün → Onayınızı Bekleyenler’de “… · İş Emri Onayı” kartını açın.",
+       "Tutarı ve kapsamı okuyup Onaya Gönder’e basın (ardından Ticari İşler Direktörü aynı kartı onaylar)."
+      ],
+      "beklenen": "İş emri onaylanır ve firmaya gider (Kabul Bekliyor); firmaya fiyatsız iş emri PDF’i gider."
      },
      {
       "kod": "TO-2",
@@ -386,6 +453,17 @@
        "Tedarikçinin gönderdiği teklifi seçip sipariş verin."
       ],
       "beklenen": "Sipariş tedarikçinin Ana Sayfa’sında Kabulünüzü Bekleyen Siparişler bölümüne düşer."
+     },
+     {
+      "kod": "BT-3",
+      "ad": "Keşif Paketi Parasal Onayı",
+      "zincir": "Ortak Akış · 8. Sıra",
+      "adimlar": [
+       "Bugün → Onayınızı Bekleyenler’de “… · Keşif Paketi · Parasal Onay” kartını açın.",
+       "Teklifi Görüntüle ile kalemleri ve toplamı okuyun.",
+       "Onayla’ya basın."
+      ],
+      "beklenen": "Teklif Onaylı olur; Dosya Sorumlusuna teklifi sigortaya ve eksperine göndermek için Dış Gönderim Teyidi kartı düşer."
      },
      {
       "kod": "BT-2",

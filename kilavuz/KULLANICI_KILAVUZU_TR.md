@@ -456,7 +456,7 @@ Bu sayfada önümüzdeki 7 gün için planlanan konumunuzu ve randevularınızı
 
 ### Kapsam Hazırlık Toplantısı
 
-Bu sayfada sistemin önerdiği Kapsam Hazırlık Toplantısını onaylar, uyarılı maddeleri görüşür ve kararları aktarım hedefleriyle kaydedersiniz.
+Bu sayfada sistemin önerdiği Kapsam Hazırlık Toplantısını onaylar, uyarılı maddeleri görüşür ve kararları aktarım hedefleriyle kaydedersiniz. Keşif paketli dosyada bu toplantı yapılmaz; sayfa yalnız keşif paketi olmayan eski dosyalarda kullanılır.
 
 ### Öncelik Düşürme Talebi
 
@@ -465,8 +465,8 @@ Bu sayfada dosyanın önceliğinin Normal veya Planlı’ya düşürülmesini ge
 ### Düğmeler
 
 - **Nöbet Devir Kaydı**: Nöbet devir kaydı açılır; açık olaylar sonraki nöbetçiye devredilmek üzere kayda alınır.
-- **Firmaya Gönder**: Hazırlanan keşif talebi firmaya gönderilir; keşif süresi bu gönderimle başlar.
-- **Müşteriye Gönder**: Onaylanan belge müşteriye ve dosyada sigorta şirketi varsa sigorta şirketine gönderilir.
+- **Firmaya Gönder**: Keşif iş emri firmaya gönderilir; keşif süresi bu gönderimle başlar. Program iş emrini kendiliğinden gönderir; bu düğme yalnız firma o an uygun değilse açılan görevde kullanılır.
+- **Müşteriye Gönder**: Onaylanan belge müşteriye ve dosyada sigorta şirketi varsa sigorta şirketine gönderilir. Keşif paketiyle gelen teklif bu düğmeyle değil, Dış Gönderim Teyidi kartıyla sigortaya ve eksperine gönderilir.
 - **Risk Kontrol Altına Alındı**: Kaydınız girilir; öncelik kendiliğinden Yüksek olur ve sonraki adımlar Yüksek sürelerle yürür.
 - **Firmaya Sor (WhatsApp)**: Tesis talebinin Yazışma Gir bölümünde firmaya hazır soru metniyle WhatsApp yazışması açılır; gelen yanıtı aynı bölümden yazışma olarak kaydedersiniz.
 - **Firma Değiştir**: Firma seçimi açılır; iş emrini kabul etmeyen firmanın yerine başka bir firma seçersiniz.

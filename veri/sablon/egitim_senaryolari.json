@@ -414,112 +414,139 @@
   "sira": 6,
   "ad": "Uçtan Uca Hasar Dosyası",
   "sure_dk": 20,
-  "ozet": "Sanal bir teknik hasar dosyasını rol değiştirerek ihbardan Çözüm Ortağı görevlendirmesine kadar yürütür.",
+  "ozet": "Sanal bir sigortalı hasar dosyasını rol değiştirerek açılıştan onarım iş emrine kadar güncel akışla yürütür: tek ekranda açılış, tek formda ekip, keşif paketi, ortak onay, iki teyitli gönderim ve eksper veya sigorta onayı.",
   "dosya": {
    "no": "EGT-0006",
    "yat": "Eğitim Yatı Yıldız",
-   "olay": "Sintine pompası arızası, garanti süresindeki ekipman"
+   "olay": "Kıç platformunda çarpma hasarı, sigortalı"
   },
   "adimlar": [
    {
-    "rol": "Dosya Sorumlusu",
-    "durum": "Yat sahibi telefonla sintine pompası arızasını bildirdi.",
-    "soru": "İlk işiniz nedir?",
+    "rol": "Operasyon Müdürü",
+    "durum": "Yat sahibinin portaldan gönderdiği hasar bildirimi için Bugün ekranınıza \"EGT-0006 · Mükerrerlik ve Açılış Kontrolü\" kartı düştü. Program aynı yat için açık başka dosya bulmadı.",
+    "soru": "Dosyayı nasıl açarsınız?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "İhbarı sisteme kaydederim; dosya ve sayaçlar sistemde başlar.",
+      "metin": "İhbar ekranında yetki doğrulamasının dayanağını, müşteri ve hizmet bilgisini, sigorta şirketini ve sigorta hasar dosya numarasını girer, yalnız eksik görünen yat bilgilerini tamamlar, açılış özetini yazıp Dosyayı Aç'a basarım.",
       "dogru": true
      },
      {
-      "metin": "Hemen bir firmayı arayıp yata gönderirim.",
-      "durdurur": "Dosya açılmadan görevlendirme yapılamaz; sistem işlemi durdurdu."
+      "metin": "Benzer Dosyalar bölümü görünmediği hâlde mükerrerlik kontrolünü ayrı bir adımda elle kaydederim."
      },
      {
-      "metin": "Yat sahibinden yazılı dilekçe isterim."
+      "metin": "Sigorta hasar dosya numarası boşken Kabul kararıyla dosyayı açarım.",
+      "durdurur": "Sigorta Hasar Dosya No boşken Kabul kaydedilmez; numara yoksa Koşullu Açılış seçilir. Sistem işlemi durdurdu."
      }
     ],
-    "aciklama": "İş ihbar kaydıyla başlar; görevlendirme dosya üzerinden yapılır."
+    "aciklama": "İhbar tek ekranda kontrol edilip dosya açılır. Benzer dosya yoksa mükerrerlik kontrolünü program kendisi kaydeder; Eksik Yat Bilgileri bölümü yalnız eksik varsa görünür. Sigorta Hasar Dosya No boşken Kabul kaydedilmez. Dosya açılınca Bugün ekranına tek \"Dosya Ekibini Ata\" kartı düşer."
    },
    {
     "rol": "Operasyon Müdürü",
-    "durum": "Dosyaya ekip atanacak. Teknik Uzman adayının kapasitesi doludur.",
-    "soru": "Ne yaparsınız?",
+    "durum": "\"EGT-0006 · Dosya Ekibini Ata\" kartını açtınız. Formda Dosya Sorumlusu, Operasyon Müdürü, Teknik Müdür ve Teknik Uzman rolleri var; program her rol için kapasitesi en uygun kişiyi önermiş. Operasyon Müdürü satırında kendinizi seçmek istiyorsunuz.",
+    "soru": "Atama nasıl kesinleşir?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Kapasiteye bakmadan atarım.",
+      "metin": "Dört atama düğmeye bastığım anda kesinleşir; kendimi de doğrudan atarım."
+     },
+     {
+      "metin": "Ekibi Ata'ya basarım; kendimi seçtiğim rol olduğu için öneri tek \"Dosya Ekibi Onayı\" kartıyla onay makamına gider, onayla dört atama birlikte kesinleşir.",
+      "dogru": true
+     },
+     {
+      "metin": "Teknik Müdür ve Teknik Uzman için ayrı bir teknik atama kartının açılmasını beklerim."
+     },
+     {
+      "metin": "Kapasitesi dolu Teknik Uzmanı da seçerim; dosya kısa sürecek.",
       "durdurur": "Kişinin kapasitesi doludur; başka birini seçiniz."
-     },
-     {
-      "metin": "Kapasitesi uygun başka bir Teknik Uzman seçerim.",
-      "dogru": true
-     },
-     {
-      "metin": "Dosyayı bekletirim."
      }
     ],
-    "aciklama": "Kapasitesi dolu kişi atanamaz; olağanüstü dönem dışında kapasite kilidi uygulanır."
+    "aciklama": "Dosya ekibi tek formda atanır; ayrı teknik atama kartı açılmaz. Kimse kendini atayamaz: kendinizi seçtiğiniz ya da atama yetkiniz dışında kalan rol varsa öneri tek \"Dosya Ekibi Onayı\" kartıyla onay makamına gider, yoksa atama doğrudan kesinleşir. Kapasitesi dolu kişi öneriye konamaz."
    },
    {
-    "rol": "Teknik Uzman",
-    "durum": "Pompa üretici garantisi sürmektedir. Önerilen firma bu markanın yetkili servisi değildir.",
-    "soru": "Görevlendirme ne olur?",
+    "rol": "Operasyon Müdürü",
+    "durum": "Ekip kesinleşti ve yat değeri ortak kararı \"Kesin\" oldu. Size \"Keşif Talebi Hazır\" kartı düştü; keşif ücretsiz yapılacak.",
+    "soru": "Keşif iş emrini nasıl çıkarırsınız?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Önerilen firma görevlendirilir; daha hızlıdır.",
-      "durdurur": "Garanti süresindeki ekipmanda iş yalnız yetkili servise verilir."
-     },
-     {
-      "metin": "Markanın yetkili servisi olan bir Çözüm Ortağı seçilir.",
+      "metin": "Tür = Keşif, firmayı ve seçim gerekçesini seçer, Mali Limit'e 0 yazıp İş Emri Oluştur'a basarım; iş emri onaya gitmez, program onu firmaya gönderir ve dosyaya Muhasebe ve Finans Uzmanını atar.",
       "dogru": true
      },
      {
-      "metin": "Garanti dikkate alınmaz."
+      "metin": "İş emrini Taslak bırakıp Dosya Sorumlusunun \"Firmaya Gönder\" ile göndermesini beklerim."
+     },
+     {
+      "metin": "Mali limit alanını boş bırakırım.",
+      "durdurur": "Keşif iş emri mali limit girilmeden yayımlanmaz; sistem işlemi durdurdu."
      }
     ],
-    "aciklama": "Garanti süresindeki ekipmanda iş yalnız yetkili servise verilir."
+    "aciklama": "Keşif iş emrini dosyanın Operasyon Müdürü çıkarır. Mali limit 0 ise iş emri onaya gitmez; program iş emrini kendiliğinden firmaya gönderir ve dosyaya o gün görevde olan, en az açık dosyası bulunan Muhasebe ve Finans Uzmanını atar. \"Firmaya Gönder\" kartı yalnız firma o an uygun değilse açılır."
    },
    {
-    "rol": "Teknik Uzman",
-    "durum": "Yetkili servis olan firmanın bu yat sahibiyle çıkar çatışması beyanı vardır.",
+    "rol": "Teknik Müdür",
+    "durum": "Firma keşiften sonra keşif raporunu ve kartelalı fiyat teklifini tek pakette gönderdi. Size ve Operasyon Müdürüne \"EGT-0006 · Keşif Paketi · LGM Kontrolü ve Ortak Onay\" kartı düştü; iki satırda kabul ölçütü yazılmamış.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Beyanı yok sayarak görevlendiririm.",
-      "durdurur": "Firmanın bu yat sahibiyle çıkar çatışması beyanı vardır."
-     },
-     {
-      "metin": "Çıkar çatışması olmayan başka bir yetkili servis seçerim.",
+      "metin": "Bulguları ve kalemleri kontrol eder, her satıra kabul ölçütünü yazıp kaydeder, kalite kabul sınıfını seçer ve Onayla'ya basarım; Operasyon Müdürü de ayrıca onaylar.",
       "dogru": true
      },
      {
-      "metin": "Yat sahibinden izin alıp görevlendiririm."
+      "metin": "Ölçütü eksik satırlarla onaylarım; ölçütler kalite planında tamamlanır.",
+      "durdurur": "Kabul ölçütü ve kalite kabul sınıfı tamamlanmadan Onayla soluktur; sistem işlemi durdurdu."
+     },
+     {
+      "metin": "Firmanın birim fiyatını düşürerek satırı düzeltirim."
+     },
+     {
+      "metin": "Teknik Uzmandan ayrı teknik rapor ve metraj hazırlamasını isterim."
      }
     ],
-    "aciklama": "Çıkar çatışması beyanı olan firma o yat sahibinin işinde görevlendirilemez."
+    "aciklama": "Keşfi firma yapar; LGM ayrı metraj çıkarmaz. Operasyon Müdürü ve Teknik Müdür paketi ayrı ayrı onaylar; kabul ölçütü ve kalite kabul sınıfı tamamlanmadan Onayla soluktur, firmanın birim fiyatı değiştirilmez. İki onayla program LGM Teknik Raporunu, kalite planını ve fiyat teklifini kendiliğinden oluşturur; teklifin parasal onayı aynı kartta verilir."
    },
    {
-    "rol": "Muhasebe ve Finans Uzmanı",
-    "durum": "Teklif hazır; yat sahibi sigortalıdır ve sigorta şirketinin kararı henüz gelmedi.",
-    "soru": "Teklif nasıl ilerler?",
+    "rol": "Dosya Sorumlusu",
+    "durum": "Teklifin parasal onayı aynı kartta verildi. Size \"EGT-0006 Teklif · Alıcı: Sigorta ve Eksper · Dış Gönderim Teyidi\" kartı düştü.",
+    "soru": "Teklifi nasıl gönderirsiniz?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Teklifi yat sahibine onaya gönderirim; sigortanın onayladığı ve onaylamadığı kalemler kararla birlikte ayrıca bildirilir.",
+      "metin": "Teklif PDF'ini ve metni okuyup Birinci Teyit: İçeriği Gördüm'e, ardından İkinci Teyit: Gönder'e basarım; teklif teknik rapor ekiyle sigortaya ve eksperine gider, dosya kendiliğinden Onay aşamasına geçer.",
       "dogru": true
      },
      {
-      "metin": "Sigorta kararı gelmeden onarıma başlatırım.",
-      "durdurur": "Onay olmadan iş emri başlatılamaz; sistem işlemi durdurdu."
+      "metin": "Teklif satırında ayrıca Müşteriye Gönder'e basarım."
      },
      {
-      "metin": "Teklifi göndermem."
+      "metin": "Birinci teyidi verip ikinci teyidi Yedek Dosya Sorumlusuna bırakırım."
      }
     ],
-    "aciklama": "Onarım, onay alınmadan başlamaz; sigortanın onaylamadığı kalemler yat sahibine ayrı teklif olarak sunulur."
+    "aciklama": "Keşif paketiyle gelen teklifte \"Müşteriye Gönder\" kartı açılmaz. Teklif iki teyitle gönderilir ve iki teyidi aynı kişi verir; ikinci teyit verilmeden teklif gönderilmiş sayılmaz ve aşama değişmez. Teklif 15 gün geçerlidir."
+   },
+   {
+    "rol": "Dosya Sorumlusu",
+    "durum": "Sigorta şirketinden yanıt gelmeden dosyanın eksperi portaldan bütün kalemleri onayladı.",
+    "soru": "Dosya nasıl ilerler?",
+    "puan": 20,
+    "secenekler": [
+     {
+      "metin": "Sigorta şirketinin de ayrıca onaylamasını beklerim."
+     },
+     {
+      "metin": "Eksperin onayı yeterlidir; dosya kendiliğinden Uygulama aşamasına geçer, onarım iş emri onaylı tekliften dolu oluşup onaya gider. Onayı eksper verdiği için Sigorta Onay Belgesini iki teyitle sigortaya gönderirim.",
+      "dogru": true
+     },
+     {
+      "metin": "Onarım iş emrini kendim baştan hazırlayıp Operasyon Müdürünün onayına sunarım."
+     },
+     {
+      "metin": "Yat sahibinden de teklif onayı alırım."
+     }
+    ],
+    "aciklama": "Eksper veya sigorta şirketinden birinin onayı yeterlidir; onaylayan taraf kayda geçer. Onarım iş emri onaylı tekliften dolu oluşur ve kendiliğinden tek onay kartına gider. Onay belgesi yalnız teklifi eksper onayladıysa sigortaya gönderilir; sigorta kendisi onayladıysa gönderim kartı açılmaz."
    }
   ]
  },
@@ -954,8 +981,8 @@
  },
  {
   "kod": "EGT-OP-04",
-  "ad": "Keşif Randevusu ve Teklif Süreci",
-  "ozet": "Keşif talebinin gönderimi, randevu, keşif ve teklif sürelerini ve Kapsam Hazırlık Toplantısı rollerini uygular.",
+  "ad": "Keşif İş Emri, Randevu ve Teklif Gönderimi",
+  "ozet": "Keşif iş emrinin firmaya gidişini, firmanın girdiği keşif tarihinin sigortaya ve eksperine iki teyitle bildirilmesini, keşif süresini, paketli dosyada kapsam toplantısı olmamasını ve teklifin iki teyitle gönderilmesini uygular.",
   "sira": 104,
   "sure_dk": 15,
   "dosya": {
@@ -966,45 +993,48 @@
   "adimlar": [
    {
     "rol": "Dosya Sorumlusu",
-    "durum": "EGT-0104'te Teknik Uzman atandı; Operasyon Müdürü firmayı seçti ve keşif iş emri Taslak olarak duruyor. Ekranınızda \"Firmaya Gönder\" görevi var.",
-    "soru": "Ne yaparsınız?",
+    "durum": "EGT-0104'te Operasyon Müdürü keşif iş emrini 0 mali limitle oluşturdu. Bugün ekranınızda \"Firmaya Gönder\" kartı yok.",
+    "soru": "Keşif iş emri firmaya nasıl gider?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Firmaya keşif talebini kişisel e-postamdan gönderirim."
+      "metin": "Kartın açılmasını bekler, iş emrini kendim gönderirim."
      },
      {
-      "metin": "Keşif talebini \"Firmaya Gönder\" ile tek tıkla gönderirim; keşif süresi bu gönderimle başlar.",
+      "metin": "Program iş emrini kendiliğinden firmaya gönderir; keşif süresi bu gönderimle başlar. \"Firmaya Gönder\" kartı yalnız firma o an uygun değilse (ör. ağda askıda) bana açılır.",
       "dogru": true
      },
      {
-      "metin": "Firma seçimini değiştirip başka firmaya yazarım."
+      "metin": "Firmaya keşif talebini kurumsal e-postamdan ayrıca yazarım."
      },
      {
-      "metin": "Yat sahibinin onayı gelene kadar talebi bekletirim."
+      "metin": "Yat sahibinin onayı gelene kadar iş emrini bekletirim."
      }
     ],
-    "aciklama": "Teknik Uzman atanınca sistemin hazırladığı keşif talebi \"Firmaya Gönder\" ile tek tıkla gönderilir; keşif süresi gönderimle başlar.",
+    "aciklama": "Mali limit 0 ise keşif iş emri onaya gitmez; program onu kendiliğinden firmaya gönderir (portal, e-posta ve SMS) ve keşif süresi başlar. Firma o an uygun değilse Dosya Sorumlusuna \"Firmaya Gönder\" kartı açılır.",
     "kaynak": "Dosya Sorumlusu görev tanımı Keşif; YG-1597; YG-2056"
    },
    {
     "rol": "Dosya Sorumlusu",
-    "durum": "Yat sahibiyle ilk görüşmedesiniz; boy ve gövde malzemesi belli.",
-    "soru": "Randevuyu nasıl belirlersiniz?",
+    "durum": "Firma keşif iş emrini kabul ederken keşif tarihini ve saatini girdi. Size \"EGT-0104 Keşif · Alıcı: Sigorta ve Eksper · Dış Gönderim Teyidi\" kartı düştü.",
+    "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Yatın yerini, erişimi ve uygun gün ve saati sorar, randevuyu aynı görüşmede Teknik Uzmanın 7 günlük konum planı ve firmanın müsaitliği üzerinden kesinleştiririm.",
+      "metin": "Metni okuyup Birinci Teyit: İçeriği Gördüm'e, ardından İkinci Teyit: Gönder'e basarım; randevu firmanın girdiği tarihle sigortaya ve eksperine takvim davetiyle gider.",
       "dogru": true
      },
      {
-      "metin": "Teknik Uzmanın 7 günlük konum planını yat sahibiyle paylaşıp gün seçmesini isterim."
+      "metin": "Randevuyu yat sahibiyle yeniden görüşüp tarihi kendim değiştiririm."
      },
      {
-      "metin": "Randevuyu firmanın yat sahibiyle doğrudan belirlemesini isterim."
+      "metin": "Teknik Müdürün keşif planını onaylamasını beklerim."
+     },
+     {
+      "metin": "Birinci teyidi verir, ikinci teyidi Yedek Dosya Sorumlusundan isterim."
      }
     ],
-    "aciklama": "Boy ve gövde malzemesi belliyse keşif randevusu aynı görüşmede Teknik Uzmanın 7 günlük konum planı ve firmanın müsaitliği üzerinden kesinleştirilir. Personelin konum planını yat sahipleri göremez.",
+    "aciklama": "Keşif tarihini firma kabulde girer; program keşif planını bu tarihle kendiliğinden kurar, LGM onayı beklenmez. Randevu sigortaya ve eksperine iki teyitle gider; iki teyidi aynı kişi verir.",
     "kaynak": "Dosya Sorumlusu görev tanımı Keşif; YG-1083"
    },
    {
@@ -1032,46 +1062,46 @@
    },
    {
     "rol": "Dosya Sorumlusu",
-    "durum": "Firma Teknik Raporu ve Firma Fiyat Teklifi portala girildi, Teknik Uzman metrajı hazırladı. Kapsam Hazırlık Toplantısına (TPL-06) Teknik Müdür de katılacak.",
-    "soru": "Toplantıyı nasıl yürütürsünüz?",
+    "durum": "Firma keşif raporunu ve fiyat teklifini tek pakette gönderdi. Bir meslektaşınız teklif öncesi Kapsam Hazırlık Toplantısı planlamanızı öneriyor.",
+    "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Toplantıyı sistemin önerdiği zamanda düzenler, kararları toplantı sırasında işler; sonra teknik rapor ve metraj kararlarını Teknik Uzmana, Fiyat Teklifi kararlarını Muhasebe ve Finans Uzmanına görev olarak açarım.",
+      "metin": "Toplantıyı planlar, kararları Teknik Uzmana ve Muhasebe ve Finans Uzmanına görev olarak açarım.",
+      "durdurur": "Keşif paketli dosyada Kapsam Hazırlık Toplantısı yapılmaz; kalemler ve kabul ölçütleri Keşif Paketi · LGM Kontrolü ve Ortak Onay bölümünde kesinleşir."
+     },
+     {
+      "metin": "Toplantı planlamam; paketi dosyanın Operasyon Müdürü ve Teknik Müdürü Keşif Paketi · LGM Kontrolü ve Ortak Onay bölümünde kontrol edip onaylar, teklifi program kendiliğinden oluşturur.",
       "dogru": true
      },
      {
-      "metin": "Toplantıyı yapmadan teklifi Muhasebe ve Finans Uzmanına hazırlatırım."
+      "metin": "Firmanın fiyatlarını LGM teklifine kendim aktarırım."
      },
      {
-      "metin": "Firmayı da toplantıya çağırıp LGM Fiyat Teklifini birlikte belirleriz."
-     },
-     {
-      "metin": "Toplantıyı beklemeden, yat kaydında tahrik alanı boşken teklif adımına geçerim.",
-      "durdurur": "Marka, boy, gövde malzemesi ve tahrik dolmadan teklif adımı kapalıdır; sistem işlemi durdurdu."
+      "metin": "Muhasebe ve Finans Uzmanından teklifi baştan hazırlamasını isterim."
      }
     ],
-    "aciklama": "TPL-06'yı Dosya Sorumlusu düzenler. Kararlar toplantıda işlenir; teknik kararlar Teknik Uzmana, teklif kararları Muhasebe ve Finans Uzmanına görev olarak açılır. Marka, boy, gövde malzemesi ve tahrik eksikse teklif adımı kapalıdır.",
+    "aciklama": "Keşif paketli dosyada Kapsam Hazırlık Toplantısı yapılmaz. Kalemler ve kabul ölçütleri ortak onay ekranında kesinleşir; iki onayla LGM Teknik Raporu, kalite planı ve fiyat teklifi kendiliğinden oluşur. Dosya Sorumlusu firma fiyatını görmez.",
     "kaynak": "Dosya Sorumlusu görev tanımı Kapsam ve teklif; Ek II §1.8; YG-1468"
    },
    {
     "rol": "Dosya Sorumlusu",
-    "durum": "Dosya Normal önceliğe döndü. Teklif iç onaydan geçti; ekranınızda \"Müşteriye Gönder\" görevi var.",
-    "soru": "Teklifi kim ve hangi süre içinde gönderir?",
+    "durum": "Teklifin parasal onayı verildi; size \"EGT-0104 Teklif · Alıcı: Sigorta ve Eksper · Dış Gönderim Teyidi\" kartı düştü.",
+    "soru": "Teklifi kim, nasıl gönderir?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Onaylanan teknik rapor, Fiyat Teklifi ve Ödeme Talebini ben gönderirim; teklif süresi firma girdisinden itibaren Normal öncelikte 72 saattir.",
+      "metin": "Ben gönderirim: Teklif PDF Önizleme ile teklifi görüp Birinci Teyit: İçeriği Gördüm'e, ardından İkinci Teyit: Gönder'e basarım; teklif teknik rapor ekiyle sigortaya ve eksperine gider ve 15 gün geçerlidir.",
       "dogru": true
      },
      {
-      "metin": "Muhasebe ve Finans Uzmanı gönderir; süre keşif gününden başlar."
+      "metin": "Muhasebe ve Finans Uzmanı teklif satırındaki Müşteriye Gönder ile gönderir."
      },
      {
-      "metin": "Firma kendi teklifini yat sahibine doğrudan gönderir."
+      "metin": "Firma kendi teklifini sigortaya doğrudan gönderir."
      }
     ],
-    "aciklama": "Onaylanan teknik rapor, Fiyat Teklifi ve Ödeme Talebi müşteriye ve sigorta şirketine Dosya Sorumlusundan gider. Teklif süresi firma girdisinden sonra Yüksek 48, Normal 72, Planlı 120 saattir.",
+    "aciklama": "Keşif paketiyle gelen teklifte \"Müşteriye Gönder\" kartı açılmaz; teklif Dosya Sorumlusunun iki teyidiyle sigortaya ve eksperine gider. Gönderimle dosya kendiliğinden Onay aşamasına geçer ve sigortanın 5 iş günlük karar süresi başlar.",
     "kaynak": "Dosya Sorumlusu görev tanımı Kapsam ve teklif; YG-1601; YG-2248"
    }
   ]
@@ -1324,7 +1354,7 @@
  {
   "kod": "EGT-OP-07",
   "ad": "Çözüm Ortağı Görevlendirme ve İşe Başlama",
-  "ozet": "Firma önerisi, garantili ekipman, iş emri hazırlığı, firma kabul süresi, başlangıç toplantısı ve Müşteri İlerleme Özeti kurallarını uygular.",
+  "ozet": "Firma önerisi, garantili ekipman, onarım iş emrinin tekliften oluşması, firma kabul süresi, ön koşullarla kendiliğinden işe başlama ve ilk ilerleme özeti kurallarını uygular.",
   "sira": 107,
   "sure_dk": 20,
   "dosya": {
@@ -1335,7 +1365,7 @@
   "adimlar": [
    {
     "rol": "Dosya Sorumlusu",
-    "durum": "EGT-0107'de onarım için firma önermeniz gerekiyor. Listede bir firmanın sicil belgesinin süresi dolmuş.",
+    "durum": "Operasyon Müdürü EGT-0107'nin keşif iş emri için firma seçerken görüşünüzü soruyor. Listede bir firmanın sicil belgesinin süresi dolmuş.",
     "soru": "Firmayı nasıl önerirsiniz?",
     "puan": 20,
     "secenekler": [
@@ -1344,16 +1374,16 @@
       "dogru": true
      },
      {
-      "metin": "Belgesi dolmuş firmayı, işi iyi bildiği için seçerim."
+      "metin": "Belgesi dolmuş firmayı, işi iyi bildiği için öneririm."
      },
      {
-      "metin": "Listede en ucuz firmayı seçerim."
+      "metin": "Listede en ucuz firmayı öneririm."
      },
      {
-      "metin": "Yata en yakın firmayı otomatik seçerim."
+      "metin": "Yata en yakın firmanın otomatik seçilmesini isterim."
      }
     ],
-    "aciklama": "Firma, Firma Yönetimi uygunluk listesinden teknik yeterlilik, kapasite, bölgesel erişim, kalite geçmişi ve çıkar çatışmasına göre önerilir; en yakın veya en ucuz firma otomatik seçilmez, süresi dolmuş belgeli firma seçilemez.",
+    "aciklama": "Firma, Firma Yönetimi uygunluk listesinden teknik yeterlilik, kapasite, bölgesel erişim, kalite geçmişi ve çıkar çatışmasına göre seçilir; en yakın veya en ucuz firma otomatik seçilmez, süresi dolmuş belgeli firma seçilemez. Keşif iş emrini Operasyon Müdürü çıkarır; onarımı keşif paketini gönderen firma yapar.",
     "kaynak": "Dosya Sorumlusu görev tanımı Görevlendirme; YG-303; YG-304"
    },
    {
@@ -1379,8 +1409,8 @@
    },
    {
     "rol": "Dosya Sorumlusu",
-    "durum": "Firma belirlendi; iş emrini hazırlıyorsunuz.",
-    "soru": "İş emrini nasıl hazırlarsınız?",
+    "durum": "Teklif onaylandı; onarım iş emrinin nasıl hazırlanacağı soruluyor.",
+    "soru": "Onarım iş emri nasıl oluşur?",
     "puan": 20,
     "secenekler": [
      {
@@ -1390,14 +1420,14 @@
       "metin": "İş emrini kendim hazırlayıp kendim onaylarım."
      },
      {
-      "metin": "iş emrini fiyatsız hazırlayıp Operasyon Müdürünün onayına sunarım; bedel onaylı Firma Fiyat Teklifiyle kesinleşir.",
+      "metin": "Program iş emrini onaylı tekliften dolu oluşturur ve kendiliğinden onaya gönderir; firmaya giden iş emri PDF'i fiyatsızdır.",
       "dogru": true
      },
      {
       "metin": "İş emrine sigorta şirketinin adını ve hasar dosya numarasını yazarım."
      }
     ],
-    "aciklama": "iş emri Dosya Sorumlusunca hazırlanıp Operasyon Müdürünün onayına sunulur; iş emri fiyat içermez. Kendi hazırladığı kaydı onaylayamaz; sigorta kimliği ve hasar no firmaya açıklanmaz.",
+    "aciklama": "Onarım iş emri paket firmasıyla ve onaylı kalemlerle tekliften dolu oluşur, tek onay kartına gider; Operasyon Müdürüne kontrol kartı yalnız engel varsa açılır. Firma portalda kendi birim fiyatını görür, iş emri PDF'i fiyatsızdır; sigorta kimliği ve hasar no firmaya açıklanmaz.",
     "kaynak": "Dosya Sorumlusu görev tanımı Görevlendirme (K-201) ve Yetkiler; YG-698; YG-1623"
    },
    {
@@ -1422,42 +1452,42 @@
    },
    {
     "rol": "Dosya Sorumlusu",
-    "durum": "Yeni firma iş emrini kabul etti; ekip yarın sahada olacak.",
-    "soru": "İşe başlamadan ne yaparsınız?",
+    "durum": "Firma onarım iş emrini kabul ederken işe başlama ön koşullarının hepsini işaretledi.",
+    "soru": "İşe başlama nasıl olur?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Başlangıç toplantısını düzenler, Yat Teslim Tutanağı ile yatı teslim alır, Başlangıç Kontrolü alan teslimini izlerim.",
+      "metin": "İş kendiliğinden başlar: iş emri Aktif olur, teslim tarihi hesaplanır, yat sahibine \"İşe Başlandı\" yazısı gider. Başlangıç toplantısı isteğe bağlıdır; yapılırsa Saha Kayıtları'na kaydederim.",
       "dogru": true
      },
      {
-      "metin": "Toplantıyı atlayıp firmaya hemen başlamasını söylerim."
+      "metin": "Başlangıç toplantısı yapılmadan işin başlamasına izin vermem."
      },
      {
-      "metin": "Yatı teslim tutanağı olmadan firmaya bırakırım."
+      "metin": "Teknik Müdürün İşe Başlama Kontrolü'nü vermesini beklerim."
      }
     ],
-    "aciklama": "Görevlendirmede TPL-07 düzenlenir, Yat Teslim Tutanağı ile yat teslim alınır, Başlangıç Kontrolü izlenir. Onarım, ek iş, garanti ve planlı hizmet TPL-07 kaydı olmadan başlamaz.",
+    "aciklama": "Firma kabulde ön koşulları işaretler; hepsi tamamsa iş kendiliğinden başlar. Eksik ön koşul varsa yalnız o zaman Teknik Müdüre \"İşe Başlama Kontrolü\" kartı düşer. Başlangıç toplantısı isteğe bağlıdır ve işe başlamayı engellemez.",
     "kaynak": "Dosya Sorumlusu görev tanımı Görevlendirme; YG-1814"
    },
    {
     "rol": "Dosya Sorumlusu",
-    "durum": "İş başladı; dosya Normal öncelikte ve uygulama aşamasında. Bugün Salı.",
-    "soru": "Müşteri İlerleme Özetini nasıl gönderirsiniz?",
+    "durum": "İş başladı; sigortalı dosya Normal öncelikte. Size \"Müşteri İlerleme Özetini Gönder\" kartı düştü.",
+    "soru": "İlk özeti nasıl gönderirsiniz?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Özeti Pazartesi, Çarşamba ve Cuma günleri gönderirim."
+      "metin": "Öngörülen teslim tarihini sigortaya ayrı bir yazıyla gönderirim."
      },
      {
-      "metin": "Özeti bugün saat 12:00'ye kadar; iş paketi ilerleme yüzdesi, seçili fotoğraflar, sonraki adım ve hedef tarih durumuyla, firma adı, fiyat, maliyet ve iç not olmadan gönderirim.",
+      "metin": "Programın yazdığı taslağı okuyup gerekirse düzeltir, en çok 6 fotoğraf seçip İlerleme Özetini Gönder derim; ardından Dış Gönderim Teyidi kartında iki teyitle aynı özet sigortaya ve eksperine gider, ilk özette öngörülen teslim tarihi yazar.",
       "dogru": true
      },
      {
       "metin": "Özete firmanın adını ve günlük maliyet tablosunu eklerim."
      }
     ],
-    "aciklama": "Müşteri İlerleme Özeti Normal öncelikte haftada bir Salı 12:00'ye kadar (Yüksekte Pazartesi, Çarşamba ve Cuma; Planlıda Çarşamba) gönderilir; firma adı, fiyat, maliyet ve iç not içermez.",
+    "aciklama": "İş başlayınca \"Müşteri İlerleme Özetini Gönder\" kartı açılır; özet taslağını program yazar. Sigortalı dosyada aynı özet iki teyitle sigortaya ve eksperine gider; ilk özette öngörülen teslim tarihi yazar, ayrı teslim tarihi gönderimi yoktur. Özet Normal öncelikte haftada bir gönderilir; firma adı, fiyat, maliyet ve iç not içermez.",
     "kaynak": "Dosya Sorumlusu görev tanımı Günlük (K-188); YG-1640; YG-2142"
    }
   ]
@@ -1849,7 +1879,7 @@
  {
   "kod": "EGT-OP-11",
   "ad": "Dosya Kapanışı, Mali Kapanış ve Garanti",
-  "ozet": "Kapanış toplantısı, kapanış kapıları, Nihai Kapanış Özeti, tahsilat izlemesi ve kapalı dosyaya bağlı garanti kaydı kurallarını uygular.",
+  "ozet": "Kapanış özetinin tek ekran ve tek onayla hazırlanmasını, kapanış e-postasını, dosyanın ödemeden sonra kendiliğinden kapanmasını, tahsilat izlemesini ve kapalı dosyaya bağlı garanti kaydını uygular.",
   "sira": 111,
   "sure_dk": 20,
   "dosya": {
@@ -1860,22 +1890,22 @@
   "adimlar": [
    {
     "rol": "Dosya Sorumlusu",
-    "durum": "EGT-0112'de teslim tamamlandı; kapanış aşamasındasınız.",
+    "durum": "EGT-0112'de yat teslim edildi; kapanış aşamasındasınız.",
     "soru": "Kapanışı nasıl yürütürsünüz?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "TPL-09'u düzenler, Dosya Kapanış paketini ve arşiv devrini tamamlar; \"Bu dosyayla ilgili aktarılmamış yazışma yok\" beyanını veririm.",
+      "metin": "Dosya Kapanış Özeti'ni tek ekranda okur, program önerisiyle işaretli gelen kontrol maddelerini doğrular, \"Bu dosyayla ilgili aktarılmamış yazışma yok\" kutusunu kendim işaretler, kapanma nedenini ve üçüncü taraf bilgisini girip Onaya Gönder'e basarım.",
       "dogru": true
      },
      {
-      "metin": "Dosyayı kapanış toplantısı yapmadan Kapalı'ya çekerim."
+      "metin": "Dosyayı kapanış özeti olmadan Kapalı'ya çekerim."
      },
      {
-      "metin": "Kapanış paketini Muhasebe ve Finans Uzmanının hazırlamasını beklerim."
+      "metin": "Özet onaylandıktan sonra dosyayı kapatmak için ayrıca ikinci bir onay isterim."
      }
     ],
-    "aciklama": "Kapanışta TPL-09 düzenlenir, Dosya Kapanış ve Arşiv Devri tamamlanır; sistem kapanışta aktarılmamış yazışma olmadığı beyanını ister.",
+    "aciklama": "Kapanış özeti tek ekranda hazırlanır ve tek onaya (Operasyon Müdürü) gider; onayla dosya Teknik Kapalı olur. Tahsilat ve firma ödemesi bitince dosya kendiliğinden Kapalı olur ve arşive devredilir; dosyayı kapatmak için ikinci bir onay yoktur.",
     "kaynak": "Dosya Sorumlusu görev tanımı Kapanış (Ek II §10.7); YG-014"
    },
    {
@@ -1901,22 +1931,22 @@
    },
    {
     "rol": "Dosya Sorumlusu",
-    "durum": "EGT-0112'nin Nihai Kapanış Özeti (Nihai Kapanış Özeti) gerekçeyle iade edildi.",
+    "durum": "EGT-0112'nin kapanış özeti onaylandı; aynı bölümde Sigortaya Kapanış E-postası çıktı.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Özeti onaylanmamış hâliyle kapanış e-postasına eklerim."
+      "metin": "E-postayı kurumsal e-postamdan kendim gönderirim."
      },
      {
-      "metin": "Özete Çözüm Ortağının adını ekleyerek yeniden gönderirim."
+      "metin": "E-postaya Çözüm Ortağının adını ekleyerek gönderirim."
      },
      {
-      "metin": "İade gerekçesini giderip özeti yeniden gönderirim; Operasyon Müdürü kontrol eder, Operasyon Müdürü onaylar.",
+      "metin": "Metni okuyup Birinci Teyit: İçeriği Gördüm'e, ardından İkinci Teyit: Gönder'e basarım; kapanış e-postası sigortaya gider.",
       "dogru": true
      }
     ],
-    "aciklama": "Operasyon Müdürünün kontrolünden ve Operasyon Müdürünün onayından geçer; iade edilirse Dosya Sorumlusu yeniden gönderir. Onaylanmadan kapanış e-postasına eklenmez; Çözüm Ortağı kimliği yer almaz.",
+    "aciklama": "Kapanış e-postası özet onaylandıktan sonra aynı bölümde iki teyitle gönderilir; ayrı bir kapanış adımı yoktur. Özette ve e-postada Çözüm Ortağı kimliği yer almaz.",
     "kaynak": "YG-2077; YG-1541"
    },
    {
@@ -2340,8 +2370,8 @@
  },
  {
   "kod": "EGT-OP-15",
-  "ad": "Talep Kuyruğu ve Dosya Ataması",
-  "ozet": "Talep kuyruğunda Dosya Sorumlusu ve dosya yöneticisi atamasını YATONET 360 önerisi, kapasite ve çıkar çatışması kurallarıyla uygular.",
+  "ad": "Dosya Ekibinin Tek Formda Atanması",
+  "ozet": "Dosya ekibinin tek formda atanmasını, öneriden ayrılma gerekçesini, kapasite sınırını, yedek sorumluyu ve çıkar çatışması kurallarını uygular.",
   "sira": 115,
   "sure_dk": 15,
   "dosya": {
@@ -2352,25 +2382,25 @@
   "adimlar": [
    {
     "rol": "Operasyon Müdürü",
-    "durum": "Mesai içinde EGT-0201 Yüksek öncelikle kuyruğa düştü; ilk yanıt süresinin yarısında uyarı aldınız.",
+    "durum": "Mesai içinde EGT-0201 açıldı; Bugün ekranınıza \"EGT-0201 · Dosya Ekibini Ata\" kartı düştü ve ilk yanıt süresinin yarısında uyarı aldınız.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Talebi bir sonraki günün haftalık toplantısına bırakırım."
+      "metin": "Kartı bir sonraki günün haftalık toplantısına bırakırım."
      },
      {
-      "metin": "Dosya Sorumlularının kendi aralarında talebi paylaşmasını isterim."
+      "metin": "Dosya Sorumlularının kendi aralarında dosyayı paylaşmasını isterim."
      },
      {
-      "metin": "Talebi Operasyon Müdürünün atamasına bırakırım."
+      "metin": "Teknik Müdürün ayrı teknik atama kartıyla Teknik Uzmanı atamasını beklerim."
      },
      {
-      "metin": "YATONET 360'ın kapasite ve yetkinlik önerisiyle Dosya Sorumlusunu ve dosya yöneticisi Operasyon Müdürünü atarım.",
+      "metin": "Formda Dosya Sorumlusu, Operasyon Müdürü, Teknik Müdür ve Teknik Uzman için programın kapasiteye göre önerdiği kişileri kontrol edip Ekibi Ata'ya basarım.",
       "dogru": true
      }
     ],
-    "aciklama": "Her yeni dosyaya Dosya Sorumlusu ve gözetimden sorumlu Operasyon Müdürü YATONET 360 önerisiyle Operasyon Müdürünce atanır. Personel kendi dosyasını seçemez; Operasyon Müdürü atama yapamaz.",
+    "aciklama": "Dosya ekibi tek formda atanır; program her rol için kapasitesi en uygun kişiyi önerir. Kimse kendini atayamaz: kendinizi seçtiğiniz ya da atama yetkiniz dışında kalan rol varsa öneri tek \"Dosya Ekibi Onayı\" kartıyla onay makamına gider, onayla dört atama birlikte kesinleşir. Ayrı teknik atama kartı açılmaz; personel kendi dosyasını seçemez.",
     "kaynak": "Operasyon Müdürü görev tanımı Sürekli (CEO kararı); YG-047; YG-959"
    },
    {
@@ -4795,8 +4825,8 @@
  },
  {
   "kod": "EGT-OP-39",
-  "ad": "Nihai Kapanış Özeti Onayı",
-  "ozet": "Nihai Kapanış Özetinin kontrol ve onay silsilesini, iade akışını ve koşullu kabul açık işlerinin takibini uygular.",
+  "ad": "Kapanış Özeti Onayı",
+  "ozet": "Kapanış özetinin tek onayını, iade akışını, kapanış e-postasının zamanını ve koşullu kabul açık işlerinin takibini uygular.",
   "sira": 139,
   "sure_dk": 10,
   "dosya": {
@@ -4807,22 +4837,22 @@
   "adimlar": [
    {
     "rol": "Operasyon Müdürü",
-    "durum": "EGT-0404'ün Nihai Kapanış Özeti (Nihai Kapanış Özeti) onayınıza düştü; Operasyon Müdürü kontrolünü tamamladı.",
+    "durum": "EGT-0404'ün Dosya Sorumlusunca hazırlanan kapanış özeti \"Kapanış Özeti Onayı\" kartıyla onayınıza düştü.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Özeti inceleyip \"Onayla\" veya \"Gerekçeyle İade Et\" ile sonuçlandırırım.",
+      "metin": "Özeti inceleyip \"Onayla\" veya \"Gerekçeyle İade Et\" ile sonuçlandırırım; onayla dosya Teknik Kapalı olur.",
       "dogru": true
      },
      {
-      "metin": "Operasyon Müdürünün kontrolü yeterli; incelemeden onaylarım."
+      "metin": "Özeti incelemeden onaylarım; kontrol maddeleri program önerisiyle işaretli gelmiştir."
      },
      {
-      "metin": "Özeti Operasyon Müdürüne gönderirim."
+      "metin": "Onayımdan sonra dosyayı kapatmak için ayrıca ikinci bir onay veririm."
      }
     ],
-    "aciklama": "Operasyon Müdürünün kontrolünden ve Operasyon Müdürünün onayından geçer.",
+    "aciklama": "Kapanış özeti tek onaylıdır: Dosya Sorumlusu hazırlar, Operasyon Müdürü onaylar; onayla dosya Teknik Kapalı olur. Finansal koşullar tamamlanınca dosya kendiliğinden Kapalı olur; ikinci onay yoktur.",
     "kaynak": "Operasyon Müdürü görev tanımı Haftalık (K-226); YG-1541; YG-2077"
    },
    {
@@ -4847,7 +4877,7 @@
    },
    {
     "rol": "Operasyon Müdürü",
-    "durum": "Dosya Sorumlusu özeti onay beklerken kapanış e-postasına (BLD-77) eklemek istiyor.",
+    "durum": "Dosya Sorumlusu özet onay beklerken sigortaya kapanış e-postasını göndermek istiyor.",
     "soru": "Mümkün mü?",
     "puan": 20,
     "secenekler": [
@@ -4855,14 +4885,14 @@
       "metin": "Evet, onay sonradan gelir."
      },
      {
-      "metin": "Evet, taslak ibaresiyle eklenebilir."
+      "metin": "Evet, taslak ibaresiyle gönderilebilir."
      },
      {
-      "metin": "Hayır; özet onaylanmadan kapanış e-postasına eklenmez.",
+      "metin": "Hayır; kapanış e-postası özet onaylandıktan sonra gönderilir.",
       "dogru": true
      }
     ],
-    "aciklama": "Nihai Kapanış Özeti onaylanmadan kapanış e-postasına (BLD-77) eklenmez.",
+    "aciklama": "Kapanış e-postası özet onaylandıktan sonra aynı bölümde Dosya Sorumlusunun iki teyidiyle gönderilir; onaydan önce gönderilmez.",
     "kaynak": "YG-1541"
    },
    {
@@ -5401,7 +5431,7 @@
  {
   "kod": "EGT-OP-45",
   "ad": "Keşif Talebi ve İş Emri Onayı",
-  "ozet": "Keşif iş emrinde firma seçimini ve mali limiti, görevlendirme kontrolü sonuçlarını ve iş emri onayını uygular.",
+  "ozet": "Keşif iş emrinde firma seçimini ve mali limiti, görevlendirme kontrolü sonuçlarını ve onarım iş emri kontrol kartını uygular.",
   "sira": 145,
   "sure_dk": 15,
   "dosya": {
@@ -5412,22 +5442,22 @@
   "adimlar": [
    {
     "rol": "Operasyon Müdürü",
-    "durum": "EGT-0503'te Teknik Uzman atandı; size \"Keşif Talebi Hazır\" görevi açıldı.",
+    "durum": "EGT-0503'te dosya ekibi kesinleşti ve yat değeri ortak kararı Kesin oldu; size \"Keşif Talebi Hazır\" kartı düştü.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Keşif iş emrini firmaya kendim gönderirim."
+      "metin": "Keşif iş emrini Taslak bırakıp gönderimi Dosya Sorumlusuna bırakırım."
      },
      {
-      "metin": "Firmayı seçerim; keşif iş emri Taslak kalır ve Dosya Sorumlusuna \"Firmaya Gönder\" görevi düşer.",
+      "metin": "Firmayı ve seçim gerekçesini seçip keşif iş emrini oluştururum; mali limit 0 ise iş emri onaya gitmeden program onu firmaya gönderir.",
       "dogru": true
      },
      {
       "metin": "Görevi Dosya Sorumlusuna devrederim."
      }
     ],
-    "aciklama": "Teknik Uzman atanıp ekip tamamlanınca Operasyon Müdürüne \"Keşif Talebi Hazır\" görevi açılır; firmayı Operasyon Müdürü seçer, iş emri Taslak kalır, gönderimi Dosya Sorumlusu yapar.",
+    "aciklama": "Keşif iş emrini yalnız dosyanın Operasyon Müdürü çıkarır; yat değeri kararı Kesin olmadan oluşturulmaz. Mali limit 0 ise iş emri onaysız firmaya gider, aksi hâlde onaylanınca gider; program dosyaya Muhasebe ve Finans Uzmanını atar.",
     "kaynak": "YG-2056"
    },
    {
@@ -5493,22 +5523,22 @@
    },
    {
     "rol": "Operasyon Müdürü",
-    "durum": "Onarım aşamasında Dosya Sorumlusunun hazırladığı iş emri onayınıza geldi.",
-    "soru": "Neyi gözetirsiniz?",
+    "durum": "Eksper teklifi onayladı. Onarım iş emri tekliften dolu oluşturuldu ancak onaya gönderilemedi; size \"Onarım İş Emrini Kontrol Et\" kartı açıldı, nedeni bölümün üstünde yazıyor.",
+    "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "İş emrine firmanın birim fiyatlarını ekletirim."
+      "metin": "İş emrine firmanın birim fiyatlarını ve sigorta hasar dosya numarasını ekletirim."
      },
      {
-      "metin": "İş emrine sigorta hasar dosya numarasını ekletirim."
-     },
-     {
-      "metin": "İş emrinin fiyat ve ödeme koşulu içermediğini, bedelin onaylı Firma Fiyat Teklifine dayandığını kontrol edip onaylar veya gerekçeyle iade ederim.",
+      "metin": "Yazan eksiği giderir, gerekirse kapsamı, uygulama yerini ve tarihleri düzeltip Kontrol Ettim, Onaya Gönder'e basarım.",
       "dogru": true
+     },
+     {
+      "metin": "İş emrini Dosya Sorumlusuna baştan hazırlatırım."
      }
     ],
-    "aciklama": "Gözetimindeki dosyalarda iş emrini Operasyon Müdürü onaylar; iş emri fiyat ve ödeme koşulu içermez, bedel dayanağı onaylı Firma Fiyat Teklifi 'dir. Sigorta kimliği ve hasar no firmaya açıklanmaz.",
+    "aciklama": "Onarım iş emri onaylı tekliften dolu oluşur ve kendiliğinden tek onay kartına gider; Operasyon Müdürüne kontrol kartı yalnız program iş emrini onaya gönderemediyse açılır. Firmaya giden iş emri PDF'i fiyatsızdır; sigorta kimliği ve hasar no firmaya açıklanmaz.",
     "kaynak": "Operasyon Müdürü görev tanımı Sürekli (K-201); YG-698; YG-1623"
    }
   ]
@@ -5811,7 +5841,7 @@
  {
   "kod": "EGT-OP-49",
   "ad": "Teklif Geçerliliği ve Kapanış Kontrolü",
-  "ozet": "Teklif geçerlilik süresini, süresi geçmiş onay kuralını, uygunsuzluk ve koşullu kabul sürelerini ve Nihai Kapanış Özeti kontrolünü uygular.",
+  "ozet": "Teklif geçerlilik süresini, süresi geçmiş onay kuralını, uygunsuzluk ve koşullu kabul sürelerini ve kapanış özeti onayını uygular.",
   "sira": 149,
   "sure_dk": 15,
   "dosya": {
@@ -5883,22 +5913,22 @@
    },
    {
     "rol": "Operasyon Müdürü",
-    "durum": "EGT-0507'nin Nihai Kapanış Özeti kontrolünüze düştü.",
+    "durum": "EGT-0507'nin kapanış özeti onayınıza düştü.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Özeti kontrol eder, Operasyon Müdürünün onayına iletirim veya gerekçeyle iade ederim.",
+      "metin": "Özeti kontrol eder, Onayla ya da gerekçeyle iade ederim; onayla dosya Teknik Kapalı olur.",
       "dogru": true
      },
      {
-      "metin": "Özeti kendim onaylayıp kapanış e-postasına eklerim."
+      "metin": "Özeti onaylar, aynı gün ayrıca ikinci bir kapatma onayı veririm."
      },
      {
       "metin": "Özeti doğrudan yat sahibine gönderirim."
      }
     ],
-    "aciklama": "Nihai Kapanış Özeti Operasyon Müdürünce kontrol edilir, Operasyon Müdürünce onaylanır; onaylanmadan kapanış e-postasına eklenmez.",
+    "aciklama": "Kapanış özetini Dosya Sorumlusu hazırlar, Operasyon Müdürü tek onayla sonuçlandırır; kapanış e-postası onaydan sonra iki teyitle sigortaya gider.",
     "kaynak": "Operasyon Müdürü görev tanımı Aylık (K-226); YG-1541"
    },
    {
@@ -6040,8 +6070,8 @@
  },
  {
   "kod": "EGT-TK-01",
-  "ad": "Teknik Ekip Ataması, Nöbetçi Teyidi ve Vekil Uzman",
-  "ozet": "Teknik Uzman ve Teknik Müdür atamasında öncelik süresini, öneriden ayrılma gerekçesini, kapasite sınırını, nöbetçi teyidini, izinde vekili ve çıkar çatışmasında yeniden atamayı uygular.",
+  "ad": "Dosya Ekibi Ataması, Nöbetçi Teyidi ve Vekil Uzman",
+  "ozet": "Dosya ekibinin tek formda atanmasını, Teknik Uzman değişikliğinde öneriden ayrılma gerekçesini, kapasite sınırını, nöbetçi teyidini, izinde vekili ve çıkar çatışmasında yeniden atamayı uygular.",
   "sira": 151,
   "sure_dk": 20,
   "dosya": {
@@ -6052,25 +6082,25 @@
   "adimlar": [
    {
     "rol": "Teknik Müdür",
-    "durum": "Yüksek öncelikli EGT-1301 09:00'da açıldı ve Atama Bekleyenler listesinde.",
-    "soru": "Ne yaparsınız?",
+    "durum": "Yüksek öncelikli EGT-1301 09:00'da açıldı; ekibin nasıl atanacağı soruluyor.",
+    "soru": "Doğru bilgi hangisidir?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Atamayı 1 saat içinde yapmam gerekir; yapamazsam dosya Kritik'e geçer."
+      "metin": "Teknik Uzmanı 1 saat içinde atamazsam dosya Kritik'e geçer."
      },
      {
-      "metin": "Atamayı 24 saat içinde yaparım."
+      "metin": "Teknik Uzmanı ayrı bir teknik atama kartından ben atarım."
      },
      {
-      "metin": "Teknik Müdürün uzmanı seçmesini beklerim."
+      "metin": "Teknik Uzman atanmadan da keşfe geçilir."
      },
      {
-      "metin": "Sorumlu Teknik Uzmanı ve Teknik Müdürü YATONET 360 önerisiyle en geç 13:00'e kadar (4 saat içinde) atarım.",
+      "metin": "Operasyon Müdürü dört rolü (Dosya Sorumlusu, Operasyon Müdürü, Teknik Müdür, Teknik Uzman) tek formda program önerisiyle atar; Teknik Uzman değişikliği, ek uzman ve vekil uzman ataması benim yetkimdedir.",
       "dogru": true
      }
     ],
-    "aciklama": "Teknik Uzman atamasını Teknik Müdür öncelik süresinde yapar: Kritik 1 saat, Yüksek 4 saat, Normal 24 saat, Planlı 48 saat. Teknik Uzman atanmadan dosya keşfe geçmez.",
+    "aciklama": "Açılışta tek \"Dosya Ekibini Ata\" kartı açılır; ayrı teknik atama kartı açılmaz. Kimse kendini atayamaz; öneren kendini seçtiyse ya da atama yetkisi dışında kalan rol varsa öneri tek \"Dosya Ekibi Onayı\" kartıyla onay makamına gider. Teknik Uzman atanmadan dosya keşfe geçmez.",
     "kaynak": "Teknik Müdür görev tanımı, Sürekli (CEO kararı); YG-041; YG-048; YG-049"
    },
    {
@@ -6346,8 +6376,8 @@
  },
  {
   "kod": "EGT-TK-03",
-  "ad": "Teknik Rapor Son Onayı",
-  "ozet": "Teknik raporun kontrol sırasını, gerekçeli iadeyi, taraf talebinin revizyon nedeni olmamasını, yoklukta vekâleti ve aylık toplantı göstergelerini uygular.",
+  "ad": "LGM Teknik Raporu ve Keşif Paketi Ortak Onayı",
+  "ozet": "Keşif paketinin ortak onayıyla oluşan LGM Teknik Raporunu, firmaya gerekçeli iadeyi, taraf talebinin onaylı raporu değiştirmemesini, yoklukta vekâleti ve aylık toplantı göstergelerini uygular.",
   "sira": 153,
   "sure_dk": 15,
   "dosya": {
@@ -6358,63 +6388,62 @@
   "adimlar": [
    {
     "rol": "Teknik Müdür",
-    "durum": "EGT-1303'te Teknik Müdür kontrolünü geçti; Teknik Müdür kontrolü bekliyor. Muhasebe ve Finans Uzmanı raporu hemen onaylamanızı istiyor.",
-    "soru": "Ne yaparsınız?",
+    "durum": "EGT-1303'te firmanın keşif paketi geldi. Muhasebe ve Finans Uzmanı teknik raporu ne zaman onaylayacağınızı soruyor.",
+    "soru": "Doğru bilgi hangisidir?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Kontrolü beklemeden onaylarım."
+      "metin": "Teknik Uzmanın raporu hazırlamasını bekler, sonra onaylarım."
      },
      {
-      "metin": "Teklif silsilesini rapor onayına kadar durdururum."
+      "metin": "Teklif hazırlığını rapor onayına kadar durdururum."
      },
      {
-      "metin": "Teknik Müdür kontrolü tamamlanmadan son onay vermem; teklifin onay silsilesi zaten bu kontrolü beklemez.",
+      "metin": "Ayrı teknik rapor onayı yoktur; Operasyon Müdürüyle ikimizin paket onayıyla program LGM Teknik Raporunu onaylı olarak oluşturur, teklif de aynı anda oluşup parasal onaya gider.",
       "dogru": true
      },
      {
-      "metin": "Teknik Müdür kademesini atlayıp raporu onaylarım."
+      "metin": "Raporu firmanın raporundan kendim yeniden yazarım."
      }
     ],
-    "aciklama": "Teknik Rapor 'yi Teknik Uzman hazırlar, Teknik Müdür kontrol edip onaylar; kontroller tamamlanmadan onaylanmaz. Teklifin onay silsilesi raporun Teknik Müdür kontrolünü beklemez.",
+    "aciklama": "Keşif paketli dosyada LGM Teknik Raporu, firma raporundan ve LGM'nin kabul ölçütlerinden iki teknik onayla kendiliğinden ve onaylı oluşur (PDF); raporda firma adı ve fiyat yazmaz.",
     "kaynak": "Teknik Müdür görev tanımı, Sürekli (CEO kararları 20.10.2026, 27.10.2026); YG-140; YG-200"
    },
    {
     "rol": "Teknik Müdür",
-    "durum": "Rapor önünüze geldi; iki bulgunun önerilen işlemle bağı eksik.",
+    "durum": "Firma raporunda iki bulgunun önerilen işlemle bağı eksik.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Eksikleri kendim düzeltip onaylarım."
+      "metin": "Eksikleri firma raporunda kendim düzeltip onaylarım."
      },
      {
-      "metin": "'Gerekçeyle İade Et' ile gerekçeli revizyon isterim.",
+      "metin": "Paketi Firmaya İade Et ile iade gerekçesini yazarak geri gönderirim; firma düzeltip yeniden gönderir.",
       "dogru": true
      },
      {
       "metin": "Onaylar, eksikliği e-postayla bildiririm."
      },
      {
-      "metin": "Raporu doğrudan Teknik Uzmana gerekçesiz geri gönderirim."
+      "metin": "Firmanın birim fiyatını düşürerek dengelerim."
      }
     ],
-    "aciklama": "Teknik Müdür raporu son onay makamı olarak onaylar veya gerekçeli revizyon ister; ekranda 'Onayla' ve 'Gerekçeyle İade Et' seçenekleri vardır.",
+    "aciklama": "Paket yanlış veya eksikse Firmaya İade Et → İade Gerekçesi → İadeyi Gönder; firma gerekçeyi aynı ekranda görür, düzeltip yeni sürüm gönderir. Satır düzeltmesi yapılabilir; firmanın birim fiyatı değiştirilmez.",
     "kaynak": "Teknik Müdür görev tanımı, Sürekli (CEO kararları 20.10.2026, 27.10.2026); YG-1588"
    },
    {
     "rol": "Teknik Müdür",
-    "durum": "Sigorta şirketi rapordaki bir ifadenin değiştirilmesini istedi; Teknik Uzman bu nedenle revizyon açmak istiyor.",
+    "durum": "Sigorta şirketi onaylı LGM Teknik Raporundaki bir ifadenin değiştirilmesini istedi.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Taraf talebini revizyon nedeni saymam; gözlenen teknik işaretler olduğu gibi kalır.",
+      "metin": "Taraf talebiyle onaylı rapor değiştirilmez; gözlenen teknik işaretler olduğu gibi kalır, yeni teknik bilgi varsa Ek Teknik Rapor ile verilir.",
       "dogru": true
      },
      {
-      "metin": "Revizyon nedeni olarak 'Sigorta talebi' yazdırırım.",
-      "durdurur": "Revizyon nedeni yalnız 'Kontrol iadesi', 'Yeni teknik bulgu' veya 'Ölçüm veya yazım hatası' listesinden seçilir; sistem işlemi durdurdu."
+      "metin": "Firmadan raporunu sigortanın istediği gibi yeniden yazmasını isterim."
      },
      {
       "metin": "İfadeyi onaylı raporda doğrudan değiştiririm."
@@ -6423,30 +6452,30 @@
       "metin": "Sigortaya uygun yeni bir ilk rapor yazdırırım."
      }
     ],
-    "aciklama": "Revizyon nedeni 'Kontrol iadesi', 'Yeni teknik bulgu' veya 'Ölçüm veya yazım hatası' listesinden seçilip açıklanır; taraf talebi revizyon nedeni değildir. Teknik işaretler hiçbir tarafın talebiyle değiştirilmez.",
+    "aciklama": "Onaylı İlk Rapor değiştirilmez; teknik işaretler hiçbir tarafın talebiyle değiştirilmez. Yeni teknik bilgi Ek Teknik Rapor ile verilir.",
     "kaynak": "YG-711; YG-2755"
    },
    {
     "rol": "Teknik Müdür",
-    "durum": "Yıllık izindesiniz; bir rapor son onay bekliyor.",
+    "durum": "Yıllık izindesiniz; bir keşif paketi ortak onay bekliyor.",
     "soru": "Doğru bilgi hangisidir?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Yokluğumda raporu vekilim onaylar; vekâlette Teknik Müdürün kendi uygun gördüğü rapor ona düşmez, Teknik ve Operasyon Direktörüne gelir.",
+      "metin": "Yokluğumda Teknik Müdür onayını vekilim verir; Operasyon Müdürü ile Teknik Müdür aynı kişiyse ortak onay verilmez.",
       "dogru": true
      },
      {
-      "metin": "Rapor dönüşümü bekler."
+      "metin": "Paket dönüşümü bekler."
      },
      {
-      "metin": "Raporu Teknik Müdür onaylar."
+      "metin": "Paketi Operasyon Müdürü tek başına onaylar."
      },
      {
-      "metin": "Rapor onaysız teklife eklenir."
+      "metin": "Paket onaysız teklife dönüşür."
      }
     ],
-    "aciklama": "Teknik Müdürün vekili Teknik ve Operasyon Direktörüdür; Teknik Müdür yokken teknik raporu vekili onaylar. Vekâletteki Teknik Müdürün kendi uygun gördüğü rapor T&O Direktörüne gelir.",
+    "aciklama": "Teknik Müdürün vekili Teknik ve Operasyon Direktörüdür; yoklukta Teknik Müdür onayını vekil verir. Ortak onay iki ayrı kişinin kontrolüdür; Operasyon Müdürü ile Teknik Müdür aynı kişiyse ortak onay verilmez.",
     "kaynak": "Teknik Müdür görev tanımı, Vekili, Sürekli; YG-1059; YG-1668"
    },
    {
@@ -6606,8 +6635,8 @@
  },
  {
   "kod": "EGT-TK-05",
-  "ad": "A Sınıfı Kalite Planı ve Kabul Matrisi Onayı",
-  "ozet": "A sınıfı işte kalite planı ve kabul matrisi onayını, gerekliliklerin kanıta bağlanmasını, Kalite Uzmanı atama görevini, kalite planı kapısının kapsamını ve açık gereklilikte teknik kabul yasağını uygular.",
+  "ad": "A Sınıfı İşte Kalite Planı ve Kabul Matrisi",
+  "ozet": "A sınıfı işte kalite planının ortak onayla oluşmasını, gerekliliklerin kanıta bağlanmasını, Kalite Uzmanı atama görevini, kalite planı kapısının kapsamını ve açık gereklilikte teknik kabul yasağını uygular.",
   "sira": 155,
   "sure_dk": 15,
   "dosya": {
@@ -6618,53 +6647,53 @@
   "adimlar": [
    {
     "rol": "Teknik Müdür",
-    "durum": "EGT-1305'te A sınıfı iş için Kalite Planı ve Kabul Matrisi Satırı onayınızı bekliyor; iş emri yarın sahaya çıkacak.",
-    "soru": "Ne yaparsınız?",
+    "durum": "EGT-1305'te A sınıfı iş için keşif paketi ortak onayınızı bekliyor. Operasyon Müdürü ayrıca kalite planı onayı verip vermeyeceğinizi soruyor.",
+    "soru": "Doğru bilgi hangisidir?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Onayı iş başladıktan sonra veririm."
+      "metin": "Planı iş başladıktan sonra ayrıca onaylarım."
      },
      {
-      "metin": "A sınıfında da onay Teknik Müdüründür; beklerim."
+      "metin": "Plan onayını Teknik Uzmandan beklerim."
      },
      {
-      "metin": "Plan ve matrisi iş emri serbest bırakılmadan onaylar ya da gerekçeyle iade ederim; onaylı plan olmadan iş emri sahaya serbest bırakılmaz.",
+      "metin": "Ayrı plan onayı yoktur; ortak onayda kalite kabul sınıfını ve kalem kabul ölçütlerini yazarım, iki onayla kalite planı onaylı oluşur.",
       "dogru": true
      },
      {
       "metin": "Planı onaylamadan iş emrinin çıkmasına izin veririm."
      }
     ],
-    "aciklama": "A sınıfı işte Kalite Planı ve Kabul Matrisi Satırı 'i iş başlamadan Teknik Müdür onaylar (diğer sınıflarda Teknik Müdür); onaylı kalite planı olmadan iş emri sahaya serbest bırakılmaz.",
+    "aciklama": "Keşif paketli dosyada kalite planı ortak onayla, kalite kabul sınıfı ve kalem kabul ölçütlerinden onaylı oluşur; her kalemin kabul ölçütü bir gereklilik olur. Onarım iş emri bundan sonra oluşur.",
     "kaynak": "Teknik Müdür görev tanımı, Sürekli, Günlük (Ek II §6.12, §6.13; K-209); YG-288"
    },
    {
     "rol": "Teknik Müdür",
-    "durum": "Matriste iki gereklilik herhangi bir doğrulama ve kanıta bağlanmamış.",
+    "durum": "Teknik kabul öncesi kalite planında iki gereklilik satırı herhangi bir kanıta bağlanmamış.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Onaylarım; kanıt iş sırasında eklenir."
+      "metin": "Teknik kabulü veririz; kanıt sonra eklenir."
      },
      {
-      "metin": "Bu iki gerekliliği matristen silerim."
+      "metin": "Bu iki gerekliliği plandan silerim."
      },
      {
-      "metin": "Matrisi iade ederim; her gereklilik en az bir doğrulama ve kanıta bağlanmalıdır.",
+      "metin": "Her gereklilik kanıta bağlanmadan teknik kabul verilmez; Teknik Uzmandan gereklilik kanıtlarını seçip Karşılandı demesini isterim.",
       "dogru": true
      },
      {
       "metin": "Kanıtı firmanın beyanı olarak yazarım."
      }
     ],
-    "aciklama": "Gereklilik ve kabul matrisinde her gereklilik en az bir doğrulama ve kanıta bağlanmadan teknik kabul verilmez.",
+    "aciklama": "Teknik Uzman teknik kabulde her gereklilik satırında Gereklilik Kanıtı'nı seçip Karşılandı der; kanıta bağlanmamış gereklilik varken teknik kabul verilmez.",
     "kaynak": "YG-289"
    },
    {
     "rol": "Teknik Müdür",
-    "durum": "Plan onaylandı; dosyada Kalite Uzmanı yok.",
+    "durum": "Keşif paketi ortak onaylandı; dosyada Kalite Uzmanı yok.",
     "soru": "Bundan sonra ne olur?",
     "puan": 20,
     "secenekler": [
@@ -6682,7 +6711,7 @@
       "metin": "Test kayıtlarını ben girerim."
      }
     ],
-    "aciklama": "Kalite planı onaylanınca dosyada Kalite Uzmanı yoksa \"Kalite Uzmanı Ata\" görevi Hukuk, Risk ve Uyum Direktörüne açılır; Kalite Uzmanı atanana kadar test kaydını Teknik Uzman girer ve Teknik Müdür onaylar.",
+    "aciklama": "Keşif paketi onaylanıp kalite planı oluşunca dosyada Kalite Uzmanı yoksa \"Kalite Uzmanı Ata\" görevi Hukuk, Risk ve Uyum Direktörüne açılır; Kalite Uzmanı atanana kadar test kaydını Teknik Uzman girer ve Teknik Müdür onaylar.",
     "kaynak": "YG-1485; YG-2193"
    },
    {
@@ -7743,7 +7772,7 @@
   "adimlar": [
    {
     "rol": "Teknik Müdür",
-    "durum": "Teknik Müdür yıllık izinde; Bugün sayfanızda 'Teknik Müdür Vekâleti' satırı var. Normal öncelikli EGT-1502 08:00'de açıldı ve Atama sayfasındaki Vekâleten Atama Bekleyenler listesinde.",
+    "durum": "Teknik Müdür yıllık izinde ve vekili sizsiniz; Bugün sayfanızda 'Teknik Müdür Vekâleti' satırı var. EGT-1502'nin Teknik Uzmanı izne çıktı ve dosyaya yeni uzman gerekiyor.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -7754,14 +7783,14 @@
       "metin": "Atamayı Operasyon Müdürü yapar."
      },
      {
-      "metin": "Teknik Uzman ve Teknik Müdürü YATONET 360 önerisiyle 24 saat içinde atarım.",
+      "metin": "Yeni Teknik Uzmanı YATONET 360 önerisiyle atar, devir kaydını (açık bulgu, ölçüm, kalite noktaları) kontrol ederim.",
       "dogru": true
      },
      {
-      "metin": "Atamayı 48 saat içinde yaparım."
+      "metin": "Kendimi dosyaya Teknik Uzman olarak atarım."
      }
     ],
-    "aciklama": "Vekâlette Teknik Müdür Teknik Uzman ve Teknik Müdür atamalarını YATONET 360 önerisiyle yapar; Normal öncelikte hedef 24 saattir.",
+    "aciklama": "Vekâlette Teknik Müdür yetkisi asıl rol sınırında kullanılır; Teknik Uzman değişikliği YATONET 360 önerisiyle yapılır ve devir kaydı aranır. Yeni dosyanın ilk ekibini Operasyon Müdürü Dosya Ekibini Ata formuyla atar; kimse kendini atayamaz.",
     "kaynak": "Teknik Müdür görev tanımı, Sürekli; YG-041; YG-1587"
    },
    {
@@ -7859,25 +7888,25 @@
    },
    {
     "rol": "Teknik Müdür",
-    "durum": "A sınıfı bir işin kalite planı vekâleten onayınıza geldi; iş emri yarın serbest bırakılacak.",
+    "durum": "Vekâlet sırasında A sınıfı bir işin keşif paketi ortak onayınıza geldi.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "A sınıfı planı vekâleten onaylayamam; Teknik Müdür dönünce onaylar."
+      "metin": "A sınıfı paketi vekâleten onaylayamam; Teknik Müdür dönünce onaylar."
      },
      {
-      "metin": "Planı incelemeden onaylarım."
+      "metin": "Paketi incelemeden onaylarım."
      },
      {
-      "metin": "Plan ve kabul matrisini iş emri serbest bırakılmadan inceleyip asıl rol sınırında onaylar veya gerekçeyle iade ederim.",
+      "metin": "Paketi asıl rol sınırında kontrol eder, kalite kabul sınıfını ve kabul ölçütlerini yazıp onaylar veya gerekçeyle firmaya iade ederim.",
       "dogru": true
      },
      {
-      "metin": "Planı Teknik Müdüre onaylatırım."
+      "metin": "Paketi Teknik Müdüre onaylatırım."
      }
     ],
-    "aciklama": "Vekâlette kalite planı onayları asıl rol sınırında verilir; A sınıfı işte Kalite Planı ve Kabul Matrisi Satırı iş başlamadan onaylanır.",
+    "aciklama": "Vekâlette onaylar asıl rol sınırında verilir; A sınıfı işte kalite planı keşif paketinin ortak onayıyla oluşur.",
     "kaynak": "Teknik Müdür görev tanımı, Sürekli; Teknik Müdür görev tanımı (Ek II §6.12, §6.13)"
    }
   ]
@@ -8406,138 +8435,139 @@
  },
  {
   "kod": "EGT-TK-19",
-  "ad": "Kapsam Hazırlık Toplantısında Teknik Kapsam",
-  "ozet": "Kapsam Hazırlık Toplantısında kritik bilgi eksiklerinin ayrılmasını, koşullu kalemi, kabul ölçütü zorunluluğunu, karar görevlerinin izlenmesini ve kapsamın keşif bulgusuna dayanmasını yürütür.",
+  "ad": "Keşif Paketi Kontrolünde Teknik Kapsam",
+  "ozet": "Keşif paketinde firmaya gerekçeli iadeyi, koşullu kalemi, kabul ölçütü zorunluluğunu, onaydan sonraki düzeltmeyi ve kapsamın keşif bulgusuna dayanmasını yürütür.",
   "sira": 169,
   "sure_dk": 15,
   "dosya": {
    "no": "EGT-1401",
    "yat": "Eğitim Yatı Gurup",
-   "olay": "Pruva ve güverte hasarı teklif öncesi"
+   "olay": "Pruva ve güverte hasarı, keşif paketi kontrolü"
   },
   "adimlar": [
    {
     "rol": "Teknik Müdür",
-    "durum": "EGT-1401'de TPL-06 kontrol listesinde 'Bulgu' (iki teyit bekleyen bulgu) ve 'Ölçüm ve Metraj' maddeleri ⚠ gösteriyor.",
+    "durum": "EGT-1401'de firmanın keşif paketi geldi. Firma Keşif Raporu'nda pruvadaki bir bölmenin incelenemediği yazıyor; kalemler bu bölmeyi kapsamıyor.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Tüm maddeleri baştan tek tek görüşürüm."
+      "metin": "Kapsam Hazırlık Toplantısı planlarım.",
+      "durdurur": "Keşif paketli dosyada Kapsam Hazırlık Toplantısı yapılmaz; kalemler ve kabul ölçütleri Keşif Paketi · LGM Kontrolü ve Ortak Onay bölümünde kesinleşir."
      },
      {
-      "metin": "Eksiklere rağmen teklife geçilmesine izin veririm."
+      "metin": "Eksik bölmeyi yok sayıp onaylarım."
      },
      {
-      "metin": "Eksikleri toplantıdan sonra yat sahibiyle konuşurum."
+      "metin": "Eksikleri onaydan sonra yat sahibiyle konuşurum."
      },
      {
-      "metin": "Yalnız ⚠ maddeleri görüşür, kritik bilgi eksiklerini ayırır; gerekirse dosyayı Beklemede (Bilgi) işaretiyle izletir veya keşfe döndürürüm.",
+      "metin": "Paketi Firmaya İade Et ile gerekçesini yazarak iade ederim; erişilemeyen alan ve gizli hasar riski raporda açıkça yazılmalıdır.",
       "dogru": true
      }
     ],
-    "aciklama": "TPL-06 kontrol listesi üzerinden yürür ve yalnız ⚠ maddeler görüşülür; Teknik Müdür kritik bilgi eksiklerini ayırır, gerekirse dosyayı Beklemede (Bilgi) işaretiyle izletir veya keşfe döndürür.",
+    "aciklama": "Paket yanlış veya eksikse Firmaya İade Et → İade Gerekçesi → İadeyi Gönder; firma gerekçeyi aynı ekranda görür, düzeltip yeni sürüm gönderir. Keşif paketli dosyada Kapsam Hazırlık Toplantısı yapılmaz.",
     "kaynak": "Teknik Müdür görev tanımı, Olay bazlı (Ek II §1.8; CEO kararı 27.10.2026); YG-1598; YG-2757"
    },
    {
     "rol": "Teknik Müdür",
-    "durum": "Bir kalemin gerekip gerekmeyeceği söküm sonrası görülecek.",
+    "durum": "Paketteki bir kalemin gerekip gerekmeyeceği söküm sonrası görülecek.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Kalemi kesin kalem olarak teklife aldırırım."
+      "metin": "Kalemi kesin kalem olarak bırakırım."
      },
      {
-      "metin": "Kalemi hiç yazdırmam; gerekirse ek teklif yapılır."
+      "metin": "Kalemi paketten çıkarırım; gerekirse ek teklif yapılır."
      },
      {
-      "metin": "Kalemi koşullu olarak açıkça işaretletirim; koşullu satır ana toplamdan ayrı gösterilir.",
+      "metin": "Satırın altındaki Düzenle ile Satır Türü'nü Koşullu seçip Düzeltmeyi Kaydet derim; koşullu satır ana toplamdan ayrı gösterilir.",
       "dogru": true
      },
      {
       "metin": "Kalemi teknik paya eklerim."
      }
     ],
-    "aciklama": "TPL-06'da koşullu kalem açıkça işaretletilir; kapsam satırında varsayım, koşullu kalem ve alternatifler ana toplamdan ayrı gösterilir ve ara toplama girmez.",
+    "aciklama": "Ortak onay ekranında satır Düzenle ile açıklama, miktar, birim, işin niteliği, bedel türü ve satır türü (Ana Kapsam, Opsiyon, Koşullu, Alternatif) düzeltilir; koşullu kalem açıkça işaretlenir ve ana toplamdan ayrı gösterilir. Firmanın birim fiyatı değiştirilmez.",
     "kaynak": "Teknik Müdür görev tanımı, Olay bazlı (CEO kararı 27.10.2026); YG-196; YG-2625"
    },
    {
     "rol": "Teknik Müdür",
-    "durum": "Teknik Uzman, iki satırın kabul ölçütünü toplantıdan sonra yazmayı ve satırları şimdilik ölçütsüz kaydetmeyi öneriyor.",
+    "durum": "İki satırın kabul ölçütü yazılmamış; satırlar kırmızı \"Kabul Ölçütü Eksik\" işaretiyle görünüyor.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Ölçütsüz kaydetmesine izin veririm.",
-      "durdurur": "Kapsam ve metraj cetvelinin her satırı kabul ölçütü yazılmadan kaydedilmez; sistem işlemi durdurdu."
+      "metin": "Ölçütsüz satırlarla onaylarım; ölçütler sonra yazılır.",
+      "durdurur": "Kabul ölçütü ve kalite kabul sınıfı tamamlanmadan Onayla soluktur; sistem işlemi durdurdu."
      },
      {
-      "metin": "Kabul ölçütü yazılmadan satırların kaydedilemeyeceğini belirtir, ölçütlerin tamamlanmasını Teknik Uzmana karar görevi olarak açtırırım.",
+      "metin": "Her satıra işin hangi durumda tamam sayılacağını yazıp satırdaki Kaydet'e basarım; ölçütler ve kalite kabul sınıfı tamamlanınca Onayla açılır.",
       "dogru": true
      },
      {
       "metin": "Ölçütleri Muhasebe ve Finans Uzmanının teklifte yazmasını isterim."
      },
      {
-      "metin": "Ölçütleri firmanın raporundan aynen aldırırım; kontrol etmem."
+      "metin": "Ölçüt olarak ölçü birimini (m², adet) yazarım."
      }
     ],
-    "aciklama": "Cetvelin her satırı kabul ölçütü yazılmadan kaydedilmez; ölçütsüz iş fiyatlanamaz ve atanamaz. Toplantıda teknik rapor ve metraj kararları Teknik Uzmana görev olarak açılır.",
+    "aciklama": "Kabul ölçütü işin hangi durumda tamam sayılacağıdır (ör. \"Yüzey düz, 3 kat vernik, kabarma ve akıntı yok\"), ölçü birimi değildir. Kabul ölçütü ve kalite kabul sınıfı tamamlanmadan Onayla soluktur; her kalemin ölçütü kalite planında gereklilik olur.",
     "kaynak": "YG-1598; YG-2225"
    },
    {
     "rol": "Teknik Müdür",
-    "durum": "Toplantı kapandı; Teknik Uzmana teknik rapor ve metraj kararları görev olarak açıldı.",
-    "soru": "Ne yaparsınız?",
+    "durum": "Siz onayladıktan sonra, Operasyon Müdürü onaylamadan önce bir satırın miktarını düzeltti.",
+    "soru": "Ne olur?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Teknik Uzmana açılan karar görevlerini izlerim.",
+      "metin": "Onaydan sonra yapılan düzeltme iki onayı da yeniler; paketi yeniden kontrol edip onaylarım.",
       "dogru": true
      },
      {
-      "metin": "Görevler Teknik Uzmanın sorumluluğunda; izlemem."
+      "metin": "Benim onayım geçerli kalır."
      },
      {
-      "metin": "Görevleri kendim tamamlarım."
+      "metin": "Düzeltme firmaya fiyat değişikliği olarak gider."
      },
      {
-      "metin": "Görevleri Muhasebe ve Finans Uzmanına aktarırım."
+      "metin": "Paket kendiliğinden reddedilir."
      }
     ],
-    "aciklama": "Teknik Müdür TPL-06'da Teknik Uzmana açılan karar görevlerini izler; karar özeti Teknik Müdür ve Muhasebe ve Finans Uzmanına gider.",
+    "aciklama": "Onaydan sonra yapılan düzeltme iki onayı da yeniler; satır düzeltmesi iz kaydına eski ve yeni değerle yazılır. Operasyon Müdürü ile Teknik Müdür aynı kişiyse ortak onay verilmez.",
     "kaynak": "Teknik Müdür görev tanımı, Olay bazlı (CEO kararı 27.10.2026); YG-2757"
    },
    {
     "rol": "Teknik Müdür",
-    "durum": "Teklif hazırlığında bir iş paketinin keşif bulgularıyla bağı görünmüyor.",
+    "durum": "Paketteki bir kalemin keşif bulgularıyla bağı görünmüyor.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "İş paketinin gerekliliğini ve yöntem bağını kontrol eder, keşif bulgusuna izlenebilir biçimde dayanmıyorsa Teknik Uzmandan revizyon isterim.",
+      "metin": "Kalemin keşif bulgusuna dayanıp dayanmadığını Firma Keşif Raporu'ndan kontrol eder; dayanmıyorsa satırı düzeltir ya da paketi gerekçeyle firmaya iade ederim.",
       "dogru": true
      },
      {
-      "metin": "Paketi teklife bırakırım; fazlası zarar vermez."
+      "metin": "Kalemi bırakırım; fazlası zarar vermez."
      },
      {
-      "metin": "Paketi kendim yeniden yazarım."
+      "metin": "Kalemin fiyatını kendim değiştiririm."
      },
      {
-      "metin": "Paketi yat sahibine sorup bırakırım."
+      "metin": "Kalemi yat sahibine sorup bırakırım."
      }
     ],
-    "aciklama": "Teknik Müdür teklif hazırlığında iş paketinin gerekliliğini ve yöntem bağını kontrol eder; teknik kapsamın keşif bulgusuna izlenebilir biçimde dayanmasını gözetir ve Teknik Uzmandan revizyon isteyebilir.",
+    "aciklama": "Teknik kapsam keşif bulgusuna izlenebilir biçimde dayanmalıdır; dayanmayan kalem satır düzeltmesiyle giderilir veya paket gerekçeyle firmaya iade edilir. Firmanın birim fiyatı değiştirilmez.",
     "kaynak": "Teknik Müdür görev tanımı, Amaç, Sürekli, Yetkiler (CEO kararı)"
    }
   ]
  },
  {
   "kod": "EGT-TK-20",
-  "ad": "Keşif Planı ve Kapsam Cetveli Son Onayı",
-  "ozet": "Keşif planı onayını, Kritik dosyadaki istisnayı, kapsam cetvelinin kademe süresinde son onayını, yat sahibine görünen özeti ve fiyat yetki sınırını uygular.",
+  "ad": "Keşif Planı, Söküm İzni ve Kapsam Cetveli Onayı",
+  "ozet": "Firmanın girdiği tarihle kurulan keşif planını, keşifte söküm ve numune iznini, kapsam cetvelinin ortak onayla kesinleşmesini, yat sahibine görünen özeti ve fiyat yetki sınırını uygular.",
   "sira": 170,
   "sure_dk": 15,
   "dosya": {
@@ -8548,72 +8578,71 @@
   "adimlar": [
    {
     "rol": "Teknik Müdür",
-    "durum": "EGT-1402'de Teknik Uzmanın açtığı keşif planı onayınızı bekliyor; Teknik Uzman onay gelmeden keşfi tamamlamak istiyor.",
+    "durum": "EGT-1402'de firma keşif iş emrini kabul ederken keşif tarihini girdi. Teknik Uzman keşif planını onayınıza göndermek istiyor.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Keşfi onaysız tamamlamasını söylerim, onayı sonra veririm.",
-      "durdurur": "Onaysız keşif tamamlanamaz; sistem işlemi durdurdu."
+      "metin": "Planı onaylamadan keşfin yapılmasına izin vermem."
      },
      {
-      "metin": "Planı hazırlayana kendi planını onaylattırırım."
+      "metin": "Planı hazırlayana onaylattırırım."
      },
      {
-      "metin": "Planı onaylamadan Teknik Müdüre gönderirim."
+      "metin": "Planı Operasyon Müdürüne gönderirim."
      },
      {
-      "metin": "Planı kademe bekleme süresinde onaylar veya gerekçeyle iade ederim; onaysız keşfin tamamlanmasına izin vermem.",
+      "metin": "Keşif planı firmanın girdiği tarihle kendiliğinden kurulur ve onayımı beklemez; Teknik Uzman yerinde kendi kaydını tutmak isterse keşif kaydını girer.",
       "dogru": true
      }
     ],
-    "aciklama": "Keşif planı açılınca dosyanın Teknik Müdürüne onay görevi düşer; planı hazırlayan onaylayamaz ve onaysız keşif tamamlanamaz.",
+    "aciklama": "Firma keşif iş emrini kabul ederken keşif tarihini ve saatini girer; program keşif planını bu tarihle kendiliğinden kurar, LGM onayı beklemez. Teknik Uzmanın keşif kaydı isteğe bağlıdır ve dosyanın kapanmasını engellemez.",
     "kaynak": "YG-2621"
    },
    {
     "rol": "Teknik Müdür",
-    "durum": "Kritik öncelikli başka bir dosyada keşif planı da listenizde görünüyor.",
+    "durum": "Firma kabulde \"Keşifte Söküm veya Numune Alma Gerekir\" kutusunu işaretleyip kısa açıklama yazdı; size bilgi bildirimi geldi.",
     "soru": "Doğru bilgi hangisidir?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Onay vermeden keşif yapılamaz; ekibi bekletirim."
+      "metin": "Söküm için ayrıca onayım gerekir."
      },
      {
-      "metin": "Kritik dosyada keşfi ben yaparım."
+      "metin": "Keşifte söküm hiç yapılamaz."
      },
      {
-      "metin": "Kritik dosyada keşif planı onayı beklenmez; ekip sahada ilerler, ben gözetimi sürdürürüm.",
+      "metin": "Söküm ve numune keşif planının izinli işlemlerine girer; firma işaretlemeseydi keşifte söküm ve numune yapılamazdı.",
       "dogru": true
      },
      {
-      "metin": "Planı Teknik Müdüre onaylatırım."
+      "metin": "Sökümü Teknik Uzman sözlü onayla yaptırır."
      }
     ],
-    "aciklama": "Keşif planı onayı Kritik dosyada beklenmez.",
+    "aciklama": "Firma kabulde söküm veya numune gerektiğini işaretleyip açıklama yazarsa söküm ve numune keşif planının izinli işlemlerine girer ve Teknik Müdüre bilgi bildirimi gider; işaretlenmezse keşifte söküm ve numune yapılmaz.",
     "kaynak": "YG-2621"
    },
    {
     "rol": "Teknik Müdür",
-    "durum": "Kapsam ve Metraj Cetveli Normal öncelikli dosyada 09:00'da 'Onaya Gönder' ile geldi.",
-    "soru": "Ne yaparsınız?",
+    "durum": "Keşif paketindeki kalemlerin kapsam cetveli olarak nasıl onaylanacağı soruluyor.",
+    "soru": "Doğru bilgi hangisidir?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "8 saat içinde sonuçlandırırım."
+      "metin": "Cetveli Teknik Uzman hazırlayıp onayıma gönderir."
      },
      {
-      "metin": "Kademe bekleme süresi içinde (Normal 4 saat, 13:00'e kadar) 'Onayla' veya 'Gerekçeyle İade Et' ile sonuçlandırırım.",
+      "metin": "Firmanın paketle gönderdiği kalemler kapsam cetvelidir; Operasyon Müdürüyle ikimizin ortak onayıyla cetvel Onaylı olur, ayrı cetvel onayı yoktur.",
       "dogru": true
      },
      {
-      "metin": "Cetveli Teknik Müdüre arz ederim."
+      "metin": "Cetveli Muhasebe ve Finans Uzmanı onaylar."
      },
      {
-      "metin": "Cetveli Teknik Müdür onaylar; beklerim."
+      "metin": "Cetvel firma gönderince kendiliğinden onaylı olur."
      }
     ],
-    "aciklama": "Keşif ve teknik kapsamın son onay makamı Teknik Müdürdür; Kapsam ve Metraj Cetveli 'yi onaylar. Onay bekleyen kayıtlar kademe bekleme süresinde (Kritik 30 dk, Yüksek 2 saat, Normal 4 saat, Planlı 8 saat) sonuçlandırılır.",
+    "aciklama": "Firmanın paketle gönderdiği kalemler kapsam cetveli olarak Onayda bekler; iki teknik onayla cetvel Onaylı olur, önceki onaylı sürüm Yerine Geçer. Teknik Uzman ayrı metraj hazırlamaz.",
     "kaynak": "Teknik Müdür görev tanımı, Sürekli, Günlük; YG-198; YG-1586"
    },
    {
@@ -8666,8 +8695,8 @@
  },
  {
   "kod": "EGT-TK-21",
-  "ad": "Teknik Rapor Kontrolü ve Gecikme Müdahalesi",
-  "ozet": "Geciken rapora müdahaleyi, gerekçeli iadeyi, kontrol sonrası arzı, kendi hazırladığı raporu kontrol etmeme kuralını ve teklifin rapor bağını uygular.",
+  "ad": "Keşif Paketi Gecikmesi, İade ve Ortak Onay",
+  "ozet": "Geciken keşif paketine müdahaleyi, firmaya gerekçeli iadeyi, ortak onayın sırasını, aynı kişide iki rol yasağını ve teklifin kendiliğinden oluşmasını uygular.",
   "sira": 171,
   "sure_dk": 15,
   "dosya": {
@@ -8678,7 +8707,7 @@
   "adimlar": [
    {
     "rol": "Teknik Müdür",
-    "durum": "EGT-1403'te Teknik Rapor süresi aşıldı; Süre Uyarıları kırmızı.",
+    "durum": "EGT-1403'te keşif süresi aşıldı; firma keşif paketini göndermedi, Süre Uyarıları kırmızı.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -8689,107 +8718,107 @@
       "metin": "Raporu kendim yazarım."
      },
      {
-      "metin": "Raporu atlayıp teklifi gönderttiririm."
+      "metin": "Paketi beklemeden teklifin gönderilmesini isterim."
      },
      {
-      "metin": "Geciken raporu 8 saat içinde Teknik Uzmanla çözerim.",
+      "metin": "Gecikmenin nedenini Dosya Sorumlusu ve firmayla çözüp kayda geçiririm; keşif süresi firmanın paketi göndermesiyle biter.",
       "dogru": true
      }
     ],
-    "aciklama": "Teknik Müdür gözetim dosyalarında teknik rapor süresini izler ve geciken raporu 8 saat içinde Teknik Uzmanla çözer.",
+    "aciklama": "Keşif süresi keşif iş emrinin firmaya gönderilmesiyle başlar, firmanın keşif paketini göndermesiyle biter. LGM ayrı rapor yazmaz; teklif keşif paketinin ortak onayıyla oluşur.",
     "kaynak": "Teknik Müdür görev tanımı, Günlük (K-217)"
    },
    {
     "rol": "Teknik Müdür",
-    "durum": "Rapor kontrolünüze geldi; Teknik Uzmanın erişemediği bir alan raporda işaretlenmemiş.",
+    "durum": "Paket kontrolünüze geldi; firmanın erişemediği bir alan raporda işaretlenmemiş.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Alanı kendim rapora ekleyip gönderirim."
+      "metin": "Alanı kendim rapora ekleyip onaylarım."
      },
      {
-      "metin": "Eksikliğe rağmen 'Onaya Gönder' derim."
+      "metin": "Eksikliğe rağmen Onayla derim."
      },
      {
-      "metin": "'Gerekçeyle İade Et' ile revizyon isterim; erişilemeyen alan ve gizli hasar riski raporda açıkça işaretlenmelidir.",
+      "metin": "Paketi Firmaya İade Et ile gerekçesini yazarak iade ederim; erişilemeyen alan ve gizli hasar riski raporda açıkça işaretlenmelidir.",
       "dogru": true
      },
      {
-      "metin": "Raporu gerekçe yazmadan geri gönderirim."
+      "metin": "Paketi gerekçe yazmadan geri gönderirim."
      }
     ],
-    "aciklama": "Teknik Müdür raporu kontrol edip Teknik Müdüre sunar veya gerekçeli revizyon ister; erişilemeyen alan ve gizli hasar riski raporda açıkça işaretlenir.",
+    "aciklama": "Paket yanlış veya eksikse Firmaya İade Et → İade Gerekçesi → İadeyi Gönder; firma gerekçeyi aynı ekranda görür, düzeltip yeni sürüm gönderir. Erişilemeyen alan ve gizli hasar riski raporda açıkça işaretlenir.",
     "kaynak": "Teknik Müdür görev tanımı, Sürekli (CEO kararları 20.10.2026, 27.10.2026); Teknik Uzman görev tanımı; YG-1586"
    },
    {
     "rol": "Teknik Müdür",
-    "durum": "Düzeltilen rapor yeniden geldi; kontrolünüz olumlu.",
+    "durum": "Düzeltilen paket yeniden geldi; kontrolünüz olumlu.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Raporu son onayla onaylarım."
+      "metin": "Paketi son onayla tek başıma kesinleştiririm."
      },
      {
-      "metin": "Raporu doğrudan Teknik Müdüre gönderirim."
+      "metin": "Paketi Teknik ve Operasyon Direktörüne gönderirim."
      },
      {
-      "metin": "'Onaya Gönder' ile Teknik Müdüre sunarım; son onay Teknik Müdürdedir.",
+      "metin": "Onayla'ya basarım; Operasyon Müdürü de ayrıca onaylar, sıra serbesttir. İki onayla teklif parasal onaya gider.",
       "dogru": true
      },
      {
       "metin": "Raporu yat sahibine gönderirim."
      }
     ],
-    "aciklama": "Teknik Rapor 'yi Teknik Uzman hazırlar, Teknik Müdür sırayla kontrol eder, Teknik Müdür onaylar.",
+    "aciklama": "Operasyon Müdürü ve Teknik Müdür ayrı ayrı onaylar; sıra serbesttir. İki onayla LGM Teknik Raporu, kalite planı ve teklif kendiliğinden oluşur; teklifin parasal onayı aynı kartta verilir.",
     "kaynak": "YG-140; YG-200; YG-710"
    },
    {
     "rol": "Teknik Müdür",
-    "durum": "Önceki görevinizde bu dosyanın ilk raporunu Teknik Uzman olarak siz hazırladınız; şimdi gözetim yöneticisi olarak atandınız ve rapor kontrolünü yapmak istiyorsunuz.",
+    "durum": "Vekâlet nedeniyle bu dosyada hem Operasyon Müdürü hem Teknik Müdür olarak siz görünüyorsunuz.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Raporu kendim kontrol edip gönderirim.",
-      "durdurur": "Teknik Müdürün kendi hazırladığı rapor kontrol listesine düşmez; sistem işlemi durdurdu."
+      "metin": "İki onayı ardı ardına veririm.",
+      "durdurur": "Operasyon Müdürü ile Teknik Müdür aynı kişiyse ortak onay verilmez; sistem işlemi durdurdu."
      },
      {
-      "metin": "Kendi hazırladığım raporu kontrol etmem; kontrolün başka bir yetkilice yapılması için durumu Teknik Müdüre bildiririm.",
+      "metin": "İki onayı tek başıma veremem; durumu bildirip ekibin düzeltilmesini isterim.",
       "dogru": true
      },
      {
-      "metin": "Raporu Teknik Uzmana kontrol ettiririm."
+      "metin": "Onayı Teknik Uzmana verdiririm."
      },
      {
-      "metin": "Kontrolü atlayıp Teknik Müdüre gönderirim."
+      "metin": "Kontrolü atlayıp teklifi gönderirim."
      }
     ],
-    "aciklama": "Teknik Müdür kendi hazırladığı raporu kontrol etmez ve onaylamaz; kontrol eden hazırlayanla aynı olmamalıdır, kendi hazırladığı rapor listeye düşmez.",
+    "aciklama": "Ortak onay iki ayrı kişinin kontrolüdür; Operasyon Müdürü ile Teknik Müdür aynı kişiyse ortak onay verilmez.",
     "kaynak": "Teknik Müdür görev tanımı, Sürekli, Yetkisi olmayanlar; YG-140; YG-1586"
    },
    {
     "rol": "Teknik Müdür",
-    "durum": "Muhasebe ve Finans Uzmanı teklifin iç onaya gönderilmesi için raporun durumunu soruyor.",
+    "durum": "Muhasebe ve Finans Uzmanı teklifi ne zaman hazırlaması gerektiğini soruyor.",
     "soru": "Doğru bilgi hangisidir?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Teklif iç onaya gitmek için benim kontrolümden geçmiş rapor gerekir; Teknik Müdür kontrolü beklenmez.",
+      "metin": "Teklif ayrıca hazırlanmaz; iki teknik onayla program teklifi oluşturur ve parasal onaya gönderir. Eksik bilgi varsa ona \"Fiyat Teklifini Tamamla\" kartı açılır.",
       "dogru": true
      },
      {
-      "metin": "Teklif ancak Teknik Müdür onayından sonra gider."
+      "metin": "Teklif Teknik Müdür onayından sonra Muhasebe ve Finans Uzmanınca hazırlanır."
      },
      {
-      "metin": "Teklif rapordan bağımsızdır; rapor gerekmez."
+      "metin": "Teklif rapordan bağımsızdır."
      },
      {
-      "metin": "Teklif Teknik Müdür kontrolünü bekler."
+      "metin": "Teklif Teknik Uzmanın raporunu bekler."
      }
     ],
-    "aciklama": "Hasar dosyasında teklif Teknik Müdür kontrolünden geçmiş Teknik Rapor olmadan iç onaya gitmez (acil tedbir teklifi hariç); teklifin onay silsilesi raporun Teknik Müdür kontrolünü beklemez.",
+    "aciklama": "Keşif paketli dosyada teklifi program oluşturur ve onaya gönderir; gönderemezse dosyanın Muhasebe ve Finans Uzmanına \"Fiyat Teklifini Tamamla\" kartı açılır, kartın özetinde eksik yazar.",
     "kaynak": "YG-200; YG-1765"
    }
   ]
@@ -9458,25 +9487,25 @@
   "adimlar": [
    {
     "rol": "Teknik Uzman",
-    "durum": "EGT-1101 Normal öncelikli; keşif talebi firmaya 03.03.2027 09:00'da gönderildi. Yat sahibi keşfin hafta sonrasına kalmasını istiyor.",
-    "soru": "Keşfi en geç ne zamana kadar yapmalısınız?",
+    "durum": "EGT-1101 Normal öncelikli; keşif iş emri firmaya 03.03.2027 09:00'da gitti. Yat sahibi keşfin hafta sonrasına kalmasını istiyor.",
+    "soru": "Firmanın keşif paketini en geç ne zamana kadar göndermesi gerekir?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Normal öncelikte süre 48 saattir; keşfi 05.03.2027 09:00'a kadar yaparım."
+      "metin": "Normal öncelikte süre 48 saattir; 05.03.2027 09:00'a kadar."
      },
      {
-      "metin": "Keşif talebinin firmaya gönderilmesinden itibaren 72 saat içinde, en geç 06.03.2027 09:00'a kadar keşfi yaparım.",
+      "metin": "Keşif iş emrinin firmaya gönderilmesinden itibaren 72 saat içinde, en geç 06.03.2027 09:00'a kadar.",
       "dogru": true
      },
      {
-      "metin": "Süre Firma Teknik Raporunun portala girilmesiyle başlar; o zamana kadar beklerim."
+      "metin": "Süre keşif paketinin girilmesiyle başlar; o zamana kadar beklenir."
      },
      {
-      "metin": "Yat sahibinin istediği tarihe göre planlarım; keşifte süre sınırı yoktur."
+      "metin": "Yat sahibinin istediği tarihe göre planlanır; keşifte süre sınırı yoktur."
      }
     ],
-    "aciklama": "Keşif süresi keşif talebinin firmaya gönderilmesiyle başlar: Yüksek 48, Normal 72, Planlı 120 saat (takvim saati).",
+    "aciklama": "Keşif süresi keşif iş emrinin firmaya gönderilmesiyle başlar ve firmanın keşif paketini göndermesiyle biter: Yüksek 48, Normal 72, Planlı 120 saat (takvim saati).",
     "kaynak": "Teknik Uzman görev tanımı, Günlük; YG-042"
    },
    {
@@ -9732,7 +9761,7 @@
  {
   "kod": "EGT-TK-29",
   "ad": "Teknik Rapor Hazırlığı ve Beyan Bulgu Uyumu",
-  "ozet": "Teknik rapor süresini, yapay zekâ taslağının sahiplenilmesini, bulgu teyidini, beyan ile bulgu uyumsuzluğunu, bulgu etiketlerini ve onaylı rapordan sonra Ek Teknik Rapor kuralını uygular.",
+  "ozet": "Keşif paketinde LGM Teknik Raporunun kendiliğinden oluşmasını, yapay zekâ taslağının sahiplenilmesini, bulgu teyidini, beyan ile bulgu uyumsuzluğunu, bulgu etiketlerini ve onaylı rapordan sonra Ek Teknik Rapor kuralını uygular.",
   "sira": 179,
   "sure_dk": 20,
   "dosya": {
@@ -9743,25 +9772,25 @@
   "adimlar": [
    {
     "rol": "Teknik Uzman",
-    "durum": "EGT-1103 Yüksek öncelikli. Firma Teknik Raporu ve Firma Fiyat Teklifi 14.04.2027 10:00'da portala girildi.",
-    "soru": "Raporu en geç ne zaman sunmalısınız?",
+    "durum": "EGT-1103'te firma keşif paketini gönderdi. Dosya Sorumlusu LGM teknik raporunu ne zaman hazırlayacağınızı soruyor.",
+    "soru": "Doğru bilgi hangisidir?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Teknik Rapor 'yi 48 saat içinde, en geç 16.04.2027 10:00'a kadar Teknik Müdür kontrolüne ve Teknik Müdür onayına sunarım.",
+      "metin": "LGM Teknik Raporunu ayrıca hazırlamam; paket ortak onaylanınca program raporu firma raporundan ve kabul ölçütlerinden onaylı olarak oluşturur. Ben yerinde kendi keşif kaydımı tutabilirim.",
       "dogru": true
      },
      {
-      "metin": "Yüksek öncelikte süre 72 saattir; 17.04.2027 10:00'a kadar sunarım."
+      "metin": "Raporu 72 saat içinde Teknik Müdür onayına sunarım."
      },
      {
       "metin": "Raporu teklif onaylandıktan sonra hazırlarım."
      },
      {
-      "metin": "Rapor süresi keşif tarihinden başlar; firma girdisini beklemem gerekmez."
+      "metin": "Firma raporunu kendi adımla yeniden yazıp gönderirim."
      }
     ],
-    "aciklama": "Teknik raporun süresi LGM teklif süresiyle aynıdır ve firma girdisinden sonra başlar: Yüksek 48, Normal 72, Planlı 120 saat.",
+    "aciklama": "Keşif paketli dosyada LGM Teknik Raporu iki teknik onayla kendiliğinden ve onaylı oluşur. Teknik Uzmanın keşif kaydı (hasar haritası, bulgu, fotoğraf, ölçüm) isteğe bağlıdır ve dosyada kanıt olarak durur.",
     "kaynak": "Teknik Uzman görev tanımı, Olay bazlı – Teknik rapor (K-217); YG-200; YG-1519"
    },
    {
@@ -9885,8 +9914,8 @@
  },
  {
   "kod": "EGT-TK-30",
-  "ad": "Kapsam ve Metraj Cetveli Hazırlığı",
-  "ozet": "Cetvelin rapor önerilerinden üretilmesini, kabul ölçütü zorunluluğunu, işin niteliği ve bedel türü seçimini, ölçülemeyen miktarı, kartela dışı kalemi ve bölge kodu kuralını uygular.",
+  "ad": "Keşif Paketi Kalemleri ve Kabul Ölçütü",
+  "ozet": "Keşif paketinde kalemlerin firmadan gelmesini, kabul ölçütü zorunluluğunu, işin niteliği ve bedel türünü, ölçülemeyen miktarı, kartela dışı kalemi ve bölge kodu kuralını uygular.",
   "sira": 180,
   "sure_dk": 20,
   "dosya": {
@@ -9897,16 +9926,16 @@
   "adimlar": [
    {
     "rol": "Teknik Uzman",
-    "durum": "EGT-1104'te LGM Teknik Raporu hazır; Kapsam ve Metraj Cetvelini oluşturacaksınız.",
-    "soru": "Ne yaparsınız?",
+    "durum": "EGT-1104'te firma keşif paketini gönderdi. Teknik Müdür, kapsam ve metraj cetvelini sizin hazırlayıp hazırlamayacağınızı soruyor.",
+    "soru": "Doğru bilgi hangisidir?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "'Teknik Rapor Önerilerini Aktar' ile öneri satırlarını taslağa alır, kartela kodu, miktar ve birimi düzeltip cetveli Teknik Müdür onayına gönderirim.",
+      "metin": "Ayrı cetvel hazırlamam; firmanın kartelada seçtiği kalemler cetveldir, Operasyon Müdürü ile Teknik Müdür satırları düzeltip ortak onaylar.",
       "dogru": true
      },
      {
-      "metin": "Satırları firmanın fiyat teklifinden kopyalarım."
+      "metin": "Satırları firmanın fiyat teklifinden kopyalayıp yeni cetvel açarım."
      },
      {
       "metin": "Cetveli Muhasebe ve Finans Uzmanının hazırlamasını isterim."
@@ -9915,54 +9944,54 @@
       "metin": "Firma girdisini yok sayıp tüm satırları baştan elle yazarım."
      }
     ],
-    "aciklama": "'Teknik Rapor Önerilerini Aktar' öneriler metnini satır satır cetvel taslağına dönüştürür; Teknik Uzman kartela kodu, miktar ve birimi düzeltip gönderir. Firma girdisi LGM personelince yeniden girilmez, yalnız düzeltilir. Metrajı Teknik Uzman hazırlar, Teknik Müdür onaylar.",
+    "aciklama": "Keşfi firma yapar ve kalemleri kartelada arayarak gönderir; LGM ayrı metraj çıkarmaz. Satırlar ortak onay ekranında düzeltilir, firmanın birim fiyatı değiştirilmez; iki onayla cetvel Onaylı olur.",
     "kaynak": "Teknik Uzman görev tanımı, Olay bazlı – Kapsam ve metraj; YG-427; YG-1494; YG-2222"
    },
    {
     "rol": "Teknik Uzman",
-    "durum": "İki satırın kabul ölçütünü henüz netleştirmediniz; satırları şimdilik ölçütsüz kaydetmek istiyorsunuz.",
+    "durum": "Ortak onay ekranında iki satırın kabul ölçütü yazılmamış; Teknik Müdür ölçüt önerinizi istiyor.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Satırları ölçütsüz kaydeder, ölçütü kalite planında veririm.",
-      "durdurur": "Kapsam ve metraj cetvelinin her satırı kabul ölçütü yazılmadan kaydedilmez; sistem işlemi durdurdu."
+      "metin": "Paket ölçütsüz onaylansın, ölçütü kalite planında veririm.",
+      "durdurur": "Kabul ölçütü ve kalite kabul sınıfı tamamlanmadan Onayla soluktur; sistem işlemi durdurdu."
      },
      {
       "metin": "Kabul ölçütünü firmanın belirlemesine bırakırım."
      },
      {
-      "metin": "Ölçütü teklif onaylandıktan sonra eklerim."
+      "metin": "Ölçüt olarak ölçü birimini (m², adet) yazarım."
      },
      {
-      "metin": "Her satıra kabul ölçütünü yazar, satırı ondan sonra kaydederim.",
+      "metin": "Her satır için işin hangi durumda tamam sayılacağını yazarak öneririm; ölçüt yazılmadan paket onaylanamaz.",
       "dogru": true
      }
     ],
-    "aciklama": "Cetvelin her satırı kabul ölçütü yazılmadan kaydedilmez; teklif ve iş emri cetvel satırından üretildiğinden ölçütsüz iş fiyatlanamaz ve atanamaz.",
+    "aciklama": "Kabul ölçütü işin hangi durumda tamam sayılacağıdır, ölçü birimi değildir; ölçütü eksik satır kırmızı Kabul Ölçütü Eksik işaretiyle görünür ve ölçüt tamamlanmadan Onayla soluktur. Her kalemin ölçütü kalite planında gereklilik olur.",
     "kaynak": "Teknik Uzman görev tanımı, Sürekli; YG-137; YG-2225"
    },
    {
     "rol": "Teknik Uzman",
-    "durum": "Cetveldeki bir satır tik güvertede derz yenilemesi; iş bakım niteliğinde.",
-    "soru": "Ne yaparsınız?",
+    "durum": "Paketteki bir satır tik güvertede derz yenilemesi; iş bakım niteliğinde, satır \"Onarım\" olarak gelmiş.",
+    "soru": "Ne önerirsiniz?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Bakım teklife yazılamaz diye işin niteliğini 'Onarım' seçerim."
+      "metin": "Bakım teklife yazılamaz diye niteliği Onarım bırakırım."
      },
      {
-      "metin": "Bedel türünü Muhasebe ve Finans Uzmanı teklifte seçsin diye boş bırakırım."
+      "metin": "Bedel türünü Muhasebe ve Finans Uzmanı teklifte seçsin diye boş bıraktırırım."
      },
      {
-      "metin": "İşin niteliğini 'Bakım', bedel türünü (ör. İşçilik, Malzeme) seçerim; seçimler teklif kalemine kendiliğinden geçer.",
+      "metin": "Satırın Düzenle ile işin niteliğinin 'Bakım', bedel türünün (ör. İşçilik, Malzeme) doğru seçilmesini öneririm; seçimler teklif kalemine kendiliğinden geçer.",
       "dogru": true
      },
      {
-      "metin": "Satırı cetvelden çıkarıp yat sahibine sözlü öneririm."
+      "metin": "Satırı paketten çıkarıp yat sahibine sözlü öneririm."
      }
     ],
-    "aciklama": "Cetvelin her satırında işin niteliği ve bedel türü Teknik Uzmanca seçilir ve teklif kalemine kendiliğinden geçer. Bakım kalemleri için hiçbir kısıt yoktur; bakım işi kendi adıyla yazılır.",
+    "aciklama": "Ortak onay ekranında her satırın işin niteliği ve bedel türü Düzenle ile düzeltilir ve teklif kalemine kendiliğinden geçer. Bakım kalemleri için hiçbir kısıt yoktur; bakım işi kendi adıyla yazılır.",
     "kaynak": "Teknik Uzman görev tanımı, Olay bazlı – Teknik rapor (CEO kararı 28.10.2026); YG-179; YG-184; YG-195"
    },
    {
@@ -9990,25 +10019,25 @@
    },
    {
     "rol": "Teknik Uzman",
-    "durum": "Gerekli bir işin kartelada kodu yok.",
-    "soru": "Ne yaparsınız?",
+    "durum": "Firma paketinde bir işi Diğer (Kartelada Yok) ile girmiş.",
+    "soru": "Bu kalem için doğru bilgi hangisidir?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Kalemi en yakın kartela koduyla girer, fiyatını elle düzeltirim."
+      "metin": "Kalemi en yakın kartela koduyla değiştirip fiyatını elle düzeltirim."
      },
      {
-      "metin": "Satırı kartela kodu olmadan girerim; kalem katalog geliştirme kuyruğuna düşer, kart önerimi hazırlayıp bağlarım. Kalem Ticari İşler Direktörü onayıyla kartelaya eklenir, satış fiyatını sistem maliyet × 1,3 kuralıyla yazar.",
+      "metin": "Kalem firmanın açıklama, birim, miktar ve birim fiyatıyla pakette yer alır; teklifte satış fiyatını program yazar. Kalemin kartelaya eklenmesi gerekiyorsa kart önerisi hazırlanır, ekleme Ticari İşler Direktörü onayıyla olur.",
       "dogru": true
      },
      {
-      "metin": "Fiyatı firmanın teklifinden alıp satıra yazarım."
+      "metin": "Kalemi paketten silerim."
      },
      {
       "metin": "Kalemi kartelaya kendim ekleyip kullanırım."
      }
     ],
-    "aciklama": "Kodu olmayan kalem için Teknik Uzman kart önerisi hazırlar; kalem Ticari İşler Direktörü onayıyla kartelaya eklenir. Satış fiyatını sistem maliyet × 1,3 kuralıyla yazar; Teknik Uzman kartela fiyatını değiştiremez.",
+    "aciklama": "Kartelada olmayan işi firma Diğer (Kartelada Yok) ile girer. Teklifte satış fiyatı firma birim fiyatı × 1,3 × bölge katsayısıdır; Teknik Uzman kartela fiyatını değiştiremez, kartelaya ekleme Ticari İşler Direktörü onayıyla olur.",
     "kaynak": "Teknik Uzman görev tanımı, Olay bazlı – Kartela dışı kalem; YG-188; YG-1768; YG-2839"
    },
    {
@@ -10040,7 +10069,7 @@
  {
   "kod": "EGT-TK-31",
   "ad": "Kalite Planı, Kabul Sınıfı ve Tanıklık Noktası",
-  "ozet": "Asgari kabul sınıfını, kalite planı onay makamını, ITP bekletme noktasını ve tanıklık daveti ile katılım olmadığında izlenecek süreyi uygular.",
+  "ozet": "Asgari kabul sınıfını, kalite planının ortak onayla oluşmasını, ITP bekletme noktasını ve tanıklık daveti ile katılım olmadığında izlenecek süreyi uygular.",
   "sira": 181,
   "sure_dk": 15,
   "dosya": {
@@ -10051,49 +10080,49 @@
   "adimlar": [
    {
     "rol": "Teknik Uzman",
-    "durum": "EGT-1105'te onaylı teklif kalemi kompozit gövde onarımı. Kalite planında kabul sınıfını B seçmek istiyorsunuz.",
-    "soru": "Ne yaparsınız?",
+    "durum": "EGT-1105'te keşif paketinin kalemi kompozit gövde onarımı. Ortak onay ekranında kalite kabul sınıfı için Teknik Müdür görüşünüzü soruyor; B sınıfını önermek istiyorsunuz.",
+    "soru": "Ne önerirsiniz?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "B seçip kaydederim.",
-      "durdurur": "Kalite planı kaydedilirken kabul sınıfı dosyanın hasar önemine göre asgari sınıfın altında olamaz; sistem işlemi durdurdu."
+      "metin": "B sınıfını öneririm.",
+      "durdurur": "Program dosyaya göre alt sınırı yazar ve daha gevşek sınıfları kapatır; sistem işlemi durdurdu."
      },
      {
-      "metin": "Sınıfı firma yetkilisine sorup onun önerisini girerim."
+      "metin": "Sınıfı firma yetkilisine sorup onun önerisini iletirim."
      },
      {
       "metin": "Sınıfı boş bırakıp Kalite Uzmanına bırakırım."
      },
      {
-      "metin": "Kabul sınıfını A olarak belirlerim; taşıyıcı yapı işi en az A sınıfıdır.",
+      "metin": "A sınıfını öneririm; taşıyıcı yapı işi en az A sınıfıdır.",
       "dogru": true
      }
     ],
-    "aciklama": "Kabul sınıfı hasar önemine göre asgari sınıfın altına indirilemez: taşıyıcı yapı (kompozit gövde dahil), emniyet ve ana sistem işleri en az A sınıfıdır.",
+    "aciklama": "Kalite kabul sınıfı hasar önemine göre asgari sınıfın altına indirilemez: taşıyıcı yapı (kompozit gövde dahil), emniyet ve ana sistem işleri en az A sınıfıdır. Program alt sınırı yazar ve daha gevşek sınıfları kapatır.",
     "kaynak": "YG-281; YG-2817"
    },
    {
     "rol": "Teknik Uzman",
-    "durum": "kalite planı ve kabul matrisi hazır.",
-    "soru": "Planı kime sunarsınız?",
+    "durum": "Keşif paketi ortak onaylandı.",
+    "soru": "Kalite planı nasıl oluşur?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Teknik Müdür onayına sunarım."
+      "metin": "Planı ben hazırlayıp Teknik Müdür onayına sunarım."
      },
      {
       "metin": "Planı kendim son onayla yürürlüğe koyarım."
      },
      {
-      "metin": "İş emri sahaya çıktıktan sonra onaya sunarım."
+      "metin": "Plan iş emri sahaya çıktıktan sonra hazırlanır."
      },
      {
-      "metin": "Kalite Uzmanının gözden geçirmesinden sonra, iş A sınıfı olduğu için Teknik Müdür onayına sunarım.",
+      "metin": "Program kalite planını kalite kabul sınıfı ve kalem kabul ölçütlerinden onaylı oluşturur; her teklif kalemi bir gereklilik satırıdır, ben teknik kabulde her gerekliliği kanıta bağlarım.",
       "dogru": true
      }
     ],
-    "aciklama": "Teknik Uzman kalite planını ve gerekiyorsa kabul matrisini hazırlar; Kalite Uzmanı gözden geçirmesinden sonra Teknik Müdür, A sınıfı işte Teknik Müdür onaylar. Onaylanmadan iş emri sahaya serbest bırakılmaz; Teknik Uzman kendi planını son onayla yürürlüğe koyamaz.",
+    "aciklama": "İki teknik onayla kalite planı onaylı olarak oluşur; her kalemin kabul ölçütü bir gereklilik olur. Teknik Uzman teknik kabulde her gereklilik satırında kanıtı seçip Karşılandı der; kanıta bağlanmamış gereklilik varken teknik kabul verilmez. A ve B sınıfı işlerde ITP'yi Teknik Uzman hazırlar.",
     "kaynak": "Teknik Uzman görev tanımı, Olay bazlı – Kalite planı (K-209), Yetkisi olmayanlar (Ek II §6.12); YG-288; YG-2172"
    },
    {
@@ -12005,7 +12034,7 @@
  {
   "kod": "EGT-TK-45",
   "ad": "Onarım Alanı Teslimi ve Başlangıç Kontrolü",
-  "ozet": "Başlangıç toplantısını, onarım alanı teslimini, başlangıç kontrolünün zamanını, eksik ön koşulda karar seçeneklerini ve iş emri belirsizliğinde yükseltmeyi uygular.",
+  "ozet": "Firma kabulündeki işe başlama ön koşullarını, eksik ön koşulda başlangıç kontrolünü ve karar seçeneklerini, isteğe bağlı başlangıç toplantısını ve iş emri belirsizliğinde yükseltmeyi uygular.",
   "sira": 195,
   "sure_dk": 15,
   "dosya": {
@@ -12016,25 +12045,25 @@
   "adimlar": [
    {
     "rol": "Saha Koordinatörü",
-    "durum": "EGT-1205'te onarım iş emri firma tarafından kabul edildi; mobilizasyon başlıyor.",
-    "soru": "Ne yaparsınız?",
+    "durum": "EGT-1205'te firma onarım iş emrini kabul ederken \"Absorban ve Bariyer Mevcut\" ön koşulunu işaretlemedi; iş emri \"Başlangıç Kontrolünde\" kaldı.",
+    "soru": "Ne olur ve ne yaparsınız?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Toplantıya katılmam; alan teslimini firma kendisi kaydeder."
+      "metin": "İş kendiliğinden başlar; bir şey yapmam."
      },
      {
-      "metin": "İlk durumu yalnız sözlü tespit ederim."
+      "metin": "Başlangıç toplantısı yapılmadan iş başlamaz; toplantıyı beklerim."
      },
      {
-      "metin": "Başlangıç Toplantısına (TPL-07) katılır, Başlangıç Kontrolü ile onarım alanı teslimini, işe başlamayı ve ilk durumu kaydederim.",
+      "metin": "Teknik Müdüre \"İşe Başlama Kontrolü\" kartı düşer; sahada eksiği kontrol eder, Başlangıç Kontrolü'nü işlem anında kaydederim. Kontrolü Saha Koordinatörü, Teknik Uzman veya dosyanın Teknik Müdürü yapabilir.",
       "dogru": true
      },
      {
-      "metin": "Alan teslimini iş bitiminde kaydederim."
+      "metin": "Firmanın işaretini kendim değiştiririm."
      }
     ],
-    "aciklama": "Mobilizasyonda Saha Koordinatörü TPL-07'ye katılır; Başlangıç Kontrolü ile onarım alanı teslimi, işe başlama ve ilk durum kaydını yapar.",
+    "aciklama": "Firma kabulde ön koşulları işaretler; hepsi tamamsa iş kendiliğinden başlar. Eksik ön koşul varsa iş Başlangıç Kontrolünde kalır ve Teknik Müdüre \"İşe Başlama Kontrolü\" kartı düşer; kontrolü Saha Koordinatörü, Teknik Uzman veya dosyanın Teknik Müdürü yapar. Başlangıç toplantısı isteğe bağlıdır ve işe başlamayı engellemez.",
     "kaynak": "Saha Koordinatörü görev tanımı, Olay bazlı (Ek II §1.8, §5.3)"
    },
    {
@@ -20098,8 +20127,8 @@
  },
  {
   "kod": "EGT-TC-23",
-  "ad": "Metraj Cetvelinden Fiyat Teklifi Hazırlama",
-  "ozet": "Teklif hazırlama süresini, eksik firma fiyatında gönderim engelini, kalem seçimlerini, kilitli satış fiyatını, sabit geçerlilik süresini ve güncel cetvel şartını uygular.",
+  "ad": "Keşif Paketinden Fiyat Teklifi",
+  "ozet": "Teklifin ortak onayla kendiliğinden oluşmasını, Fiyat Teklifini Tamamla kartını, kalem seçimlerini, kilitli satış fiyatını, sabit geçerlilik süresini ve güncel cetvel şartını uygular.",
   "sira": 259,
   "sure_dk": 20,
   "dosya": {
@@ -20110,49 +20139,49 @@
   "adimlar": [
    {
     "rol": "Muhasebe ve Finans Uzmanı",
-    "durum": "Normal öncelikli EGT-5102 dosyasında Firma Teknik Raporu ve Firma Fiyat Teklifi 14.12.2026 saat 10:00'da portala girildi.",
-    "soru": "Fiyat Teklifini en geç ne zamana kadar sunmalısınız?",
+    "durum": "Normal öncelikli EGT-5102'de keşif paketi Operasyon Müdürü ve Teknik Müdürün ortak onayını aldı. Dosyanın Muhasebe ve Finans Uzmanı sizsiniz.",
+    "soru": "Fiyat Teklifi nasıl hazırlanır?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "15.12.2026 saat 10:00 (24 saat)."
+      "metin": "Teklifi 72 saat içinde ben hazırlarım."
      },
      {
-      "metin": "16.12.2026 saat 10:00 (48 saat)."
+      "metin": "Teklifi firma fiyatlarını kopyalayarak elle yazarım."
      },
      {
-      "metin": "19.12.2026 saat 10:00 (120 saat)."
+      "metin": "Teklifi Dosya Sorumlusu hazırlar."
      },
      {
-      "metin": "17.12.2026 saat 10:00 (72 saat).",
+      "metin": "Program teklifi benim adıma kendiliğinden oluşturur ve parasal onaya gönderir; bana yalnız eksik bilgi varsa \"Fiyat Teklifini Tamamla\" kartı açılır.",
       "dogru": true
      }
     ],
-    "aciklama": "Muhasebe ve Finans Uzmanı teklifi Firma Teknik Raporu ve Firma Fiyat Teklifi geldikten sonra öncelik sınıfına göre hazırlar: Yüksek 48 saat, Normal 72 saat, Planlı 120 saat.",
+    "aciklama": "Ortak onayla LGM fiyat teklifi dosyanın Muhasebe ve Finans Uzmanı adına kendiliğinden oluşur ve parasal onay için keşif paketinin kartına düşer. Satış fiyatı firma birim fiyatı × 1,3 × bölge katsayısıdır. Teklif onaya gönderilemezse \"Fiyat Teklifini Tamamla\" kartı açılır, özetinde eksik yazar.",
     "kaynak": "Muhasebe ve Finans Uzmanı görev tanımı, Sürekli (CEO kararı 28.10.2026); YG-199"
    },
    {
     "rol": "Muhasebe ve Finans Uzmanı",
-    "durum": "Teklifte bir kalemin firma fiyatı henüz girilmemiş, kalem \"Firma Fiyatı Bekleniyor\" durumunda; süre dolmak üzere.",
+    "durum": "Size \"EGT-5102 · Fiyat Teklifini Tamamla\" kartı açıldı; özetinde sigorta şirketiyle çerçeve sözleşme olmadığı ve ödeme vadesi ile fatura bilgisinin eksik olduğu yazıyor.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Kalemin fiyatı sonra gelir diyerek teklifi onaya gönderirim.",
-      "durdurur": "Firma Fiyatı Bekleniyor iken Onaya Gönder düğmesi pasiftir; sistem işlemi durdurdu."
+      "metin": "Teklifi bilgiler boşken onaya gönderirim.",
+      "durdurur": "Çerçeve sözleşmesi olmayan sigorta şirketine teklifte ödeme vadesi ve fatura bilgisi zorunludur, boşken teklif gönderilemez; sistem işlemi durdurdu."
      },
      {
-      "metin": "Kalem fiyatını benzer işten tahmin edip yazarım."
+      "metin": "Kalemlerin fiyatını elle düzeltip gönderirim."
      },
      {
-      "metin": "Eksik firma fiyatını dosyada kayda geçirip takip eder, fiyat girilince teklifi onaya gönderirim.",
+      "metin": "Taslak teklifin satırında Ödeme Vadesi ve Fatura Bilgisi'ni açıp bilgileri kaydeder, Onaya Gönder'e basarım; teklif parasal onay için Ticari İşler Direktörüne gider.",
       "dogru": true
      },
      {
-      "metin": "Kalemi tekliften çıkarıp kalanını gönderirim."
+      "metin": "Kartı kapatıp teklifi bekletirim."
      }
     ],
-    "aciklama": "Muhasebe ve Finans Uzmanı ekranında fiyat kilitlidir ve Firma Fiyatı Bekleniyor iken \"Onaya Gönder\" pasiftir. Satış fiyatını sistem yazar; Muhasebe ve Finans Uzmanı fiyatı elle değiştiremez.",
+    "aciklama": "Kart yalnız program teklifi onaya gönderemediyse açılır. Sigorta muhataplı dosyada çerçeve sözleşme yoksa ödeme vadesi ve fatura bilgisi zorunludur. Onaya gönderilen teklif İç Onayda olur ve kilitlenir; parasal onay keşif paketinin kartında verilir.",
     "kaynak": "YG-1608; Muhasebe ve Finans Uzmanı görev tanımı, Yetkisi olmayanlar"
    },
    {
@@ -20226,7 +20255,7 @@
    },
    {
     "rol": "Muhasebe ve Finans Uzmanı",
-    "durum": "Teklif iç onayını aldı. Gönderimden önce Teknik Uzman kapsam ve metraj cetvelinin yeni sürümünü onaylattı; eski cetvel \"Yerine Geçti\" oldu.",
+    "durum": "Teklif iç onayını aldı. Gönderimden önce kapsam cetvelinin yeni sürümü onaylandı; eski cetvel \"Yerine Geçti\" oldu.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -20440,7 +20469,7 @@
    },
    {
     "rol": "Muhasebe ve Finans Uzmanı",
-    "durum": "Proforma onaylandı. Yat sahibi faturanın hemen kendisine gönderilmesini istiyor.",
+    "durum": "Proforma onaylı teklifle aynı tutarda hazırlandı. Yat sahibi faturanın hemen kendisine gönderilmesini istiyor.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -20451,14 +20480,14 @@
       "metin": "Proformayı fatura yerine geçecek şekilde gönderirim."
      },
      {
-      "metin": "Onaylı proformayı muhasebe hizmetine iletirim; faturayı muhasebe hizmeti düzenler ve alıcıya o gönderir.",
+      "metin": "Proforma onaylı teklifle aynı olduğu için onay beklemeden Muhasebeye Gönder ile muhasebe hizmetine iletirim; faturayı muhasebe hizmeti düzenler ve alıcıya o gönderir.",
       "dogru": true
      },
      {
       "metin": "Faturayı Word şablonunda hazırlayıp gönderirim."
      }
     ],
-    "aciklama": "Proforma YATONET 360'ta hazırlanır ve muhasebe hizmetine aktarılır; asıl faturayı muhasebe hizmeti düzenler, YATONET 360 fatura numarası üretmez. Muhasebe ve Finans Uzmanı faturayı göndermez; fatura muhasebe hizmetince alıcıya gönderilir.",
+    "aciklama": "Proforma onaylı teklifle aynı tutardaysa Ticari İşler Direktörü onayı istenmez; farklıysa (ör. kısmi onay) onaya gider. Proforma YATONET 360'ta hazırlanıp muhasebe hizmetine aktarılır; asıl faturayı muhasebe hizmeti düzenler, YATONET 360 fatura numarası üretmez.",
     "kaynak": "Muhasebe ve Finans Uzmanı görev tanımı, Günlük (K-188; K-193); YG-884"
    },
    {
@@ -37663,7 +37692,7 @@
  {
   "kod": "EGT-KL-04",
   "ad": "Dosya Kapanışında Performans Değerlendirmesi Onayı",
-  "ozet": "dosya performans ve denetim değerlendirmesinin 48 saat içinde onayını, gerçek süre hesabını ve firma olay kaydı sınırlarını uygular.",
+  "ozet": "Sapma ve kritik bulgu yoksa kendiliğinden yapılan dosya performans değerlendirmesini, görev açıldığında 48 saat içinde onayı, gerçek süre hesabını ve firma olay kaydı sınırlarını uygular.",
   "sira": 409,
   "sure_dk": 15,
   "dosya": {
@@ -37674,7 +37703,7 @@
   "adimlar": [
    {
     "rol": "Hukuk, Risk ve Uyum Direktörü",
-    "durum": "EGT-3104 kapanışta; Kalite Uzmanı Dosya Performans ve Denetim Değerlendirmesini \"Onaya Gönder\" ile sundu. Formda uygunsuzluk sayısı ve sınıfı alanı boş.",
+    "durum": "EGT-3104'te Kritik uygunsuzluk kaydı olduğu için Dosya Performans Değerlendirmesi görevi Kalite Uzmanına açıldı; Kalite Uzmanı formu \"Onaya Gönder\" ile sundu. Formda uygunsuzluk sayısı ve sınıfı alanı boş.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -37692,7 +37721,7 @@
       "dogru": true
      }
     ],
-    "aciklama": "Dosya performans değerlendirmesi uygunsuzluk sayısı ve sınıfını göstermelidir; Kalite Uzmanının değerlendirmesi ve Hukuk, Risk ve Uyum Direktörünün onayıyla kapanır. Ekranda \"Onayla\" / \"Gerekçeyle İade Et\" bulunur; karne göstergesi 48 saat içinde onaydır.",
+    "aciklama": "Sapma ve kritik bulgu yoksa değerlendirmeyi program kendiliğinden yapar, görev açılmaz. Görev açıldıysa Kalite Uzmanı doldurur; kabul sınıfı A ya da Kritik uygunsuzluk varsa onay Hukuk, Risk ve Uyum Direktörüne gider. Form uygunsuzluk sayısı ve sınıfını göstermelidir; karne göstergesi 48 saat içinde onaydır.",
     "kaynak": "YG-785; YG-786; YG-1691; Kalite Uzmanı görev tanımı, Karne göstergeleri"
    },
    {
@@ -41418,8 +41447,8 @@
  },
  {
   "kod": "EGT-KL-35",
-  "ad": "Kabul ve Teslim Toplantısında Kabul Türü",
-  "ozet": "TPL-08 toplantısında kabul türünü kaydeder; açık gereklilikte teknik kabul yasağını, koşullu kabul sınırını ve bütünleşik test şartını uygular.",
+  "ad": "Teknik Kabul Onayı ve Kabul Türü",
+  "ozet": "Teknik kabulün tek onayla kontrol listesi, garanti ve nihai kabulü birlikte kesinleştirmesini, açık gereklilikte teknik kabul yasağını, koşullu kabul sınırını ve bütünleşik test şartını uygular.",
   "sira": 440,
   "sure_dk": 15,
   "dosya": {
@@ -41430,25 +41459,25 @@
   "adimlar": [
    {
     "rol": "Kalite Uzmanı",
-    "durum": "EGT-3406 için Kabul ve Teslim toplantısındasınız; nihai kabul görüşülüyor.",
-    "soru": "Ne yaparsınız?",
+    "durum": "EGT-3406'da Teknik Uzman kontrol listesini doldurup Teknik Kabul Ver'e bastı; \"Teknik Kabul Onayı\" kartı dosyanın Teknik Müdürüne düştü. Ekip nihai kabulün ayrıca ne zaman kaydedileceğini soruyor.",
+    "soru": "Doğru bilgi hangisidir?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Kabul türünü Kabul Kaydı ile kaydeder, nihai kabulde Dosya Sorumlusu ve Teknik Uzmanla birlikte karar veririm.",
+      "metin": "Ayrı nihai kabul adımı yoktur; Teknik Kabul Onayı ile kontrol listesi tamamlanır, garanti kararı yoksa 12 ay garanti tanımlanır, nihai kabul kaydedilir ve dosya Teslim aşamasına geçer.",
       "dogru": true
      },
      {
-      "metin": "Nihai kabulü tek başıma veririm."
+      "metin": "Nihai kabulü ben tek başıma veririm."
      },
      {
-      "metin": "Kabul türünü Çözüm Ortağının belirlemesine bırakırım."
+      "metin": "Kabul türünü Çözüm Ortağı belirler."
      },
      {
-      "metin": "Kabul kararını yat sahibine bırakıp kayda geçmem."
+      "metin": "Kabul kararını yat sahibine bırakırım."
      }
     ],
-    "aciklama": "Kalite Uzmanı TPL-08'e katılır; Kabul Kaydı ile kabul türünü (nihai, koşullu) kaydeder; nihai kabulde Dosya Sorumlusu ve Teknik Uzmanla birlikte karar verir.",
+    "aciklama": "Teknik kabul tek ekrandır: Teknik Uzman kontrol listesini doldurup Teknik Kabul Ver der; tek \"Teknik Kabul Onayı\" (Teknik Müdür; listeyi o doldurduysa Hukuk, Risk ve Uyum Direktörü) kontrol listesini, garantiyi ve nihai kabulü birlikte kesinleştirir. Listeyi dolduran kişi onay veremez.",
     "kaynak": "Kalite Uzmanı görev tanımı, Olay bazlı (Ek II §1.8)"
    },
    {
@@ -41656,7 +41685,7 @@
  {
   "kod": "EGT-KL-37",
   "ad": "Garanti Yeniden Doğrulama ve Dosya Kapanışı",
-  "ozet": "Garanti yeniden doğrulama görevini sonuçlandırır; geçerli garanti olayında kök neden, dosya performans değerlendirmesi ve iş emri kapanış kurallarını uygular.",
+  "ozet": "Garanti yeniden doğrulama görevini sonuçlandırır; geçerli garanti olayında kök neden, iş emri kapanış kuralları ve dosya performans değerlendirmesinin kendiliğinden yapılmasını uygular.",
   "sira": 442,
   "sure_dk": 10,
   "dosya": {
@@ -41737,25 +41766,25 @@
    },
    {
     "rol": "Kalite Uzmanı",
-    "durum": "İş tamamlandı ve dosya kapanışa geldi.",
-    "soru": "Ne yaparsınız?",
+    "durum": "Dosya kapanışa geldi; dosyada sapma veya kritik bulgu kaydı yok.",
+    "soru": "Dosya performans değerlendirmesi için ne yaparsınız?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Dosya Performans ve Denetim Değerlendirmesini doldurup \"Onaya Gönder\" ile Hukuk, Risk ve Uyum Direktörüne sunarım; Dosya Kapanış toplantısına katılırım.",
+      "metin": "Değerlendirmeyi program kendiliğinden yapar ve bana görev açılmaz; sapma veya kritik bulgu olsaydı görev bana açılır, formu doldurup Onaya Gönder'e basardım.",
       "dogru": true
      },
      {
-      "metin": "Formu Dosya Sorumlusunun doldurmasına bırakırım."
+      "metin": "Formu Dosya Sorumlusu doldurur."
      },
      {
       "metin": "Formu doldurup kendim onaylarım."
      },
      {
-      "metin": "Formu yalnız sorunlu dosyalarda doldururum."
+      "metin": "Her dosyada formu elle doldurup Hukuk, Risk ve Uyum Direktörüne gönderirim."
      }
     ],
-    "aciklama": "Kalite Uzmanı dosya kapanışında Dosya Performans Değerlendirmesi 'i doldurur; değerlendirme Kalite Uzmanının değerlendirmesi ve Hukuk, Risk ve Uyum Direktörünün onayıyla kapanır; TPL-09'a dosya ekibi üyesi olarak katılır.",
+    "aciklama": "Sapma ve kritik bulgu yoksa dosya performans değerlendirmesini program kendiliğinden yapar. Görev yalnız sapma veya kritik bulgu varsa Kalite Uzmanına açılır; A sınıfı ya da Kritik uygunsuzlukta onay Hukuk, Risk ve Uyum Direktörüne gider.",
     "kaynak": "Kalite Uzmanı görev tanımı, Olay bazlı ve Katıldığı toplantılar (Ek II §10.7); YG-786; YG-1685"
    }
   ]
@@ -47474,7 +47503,7 @@
       "metin": "Taahhüdü yalnız sözleşme kaydının açıklamasına yazarım."
      },
      {
-      "metin": "Sözleşme Şartları ekranında sigorta şirketini seçip İlk Yanıt süresini öncelik bazında saat olarak girerim; LGM iç hedef süreleri değişmez.",
+      "metin": "Sistem Ayarları ve Parametreler sayfasındaki Sözleşme Şartları bölümünde sigorta şirketini seçip İlk Yanıt süresini öncelik bazında saat olarak girerim; LGM iç hedef süreleri değişmez.",
       "dogru": true
      }
     ],
@@ -52728,7 +52757,7 @@
  {
   "kod": "EGT-ORT-01",
   "ad": "Sigortalı Hasarda İhbardan Sigorta Kararına",
-  "ozet": "Sigortalı hasar dosyasını açılış, ekip ataması, keşif, teknik rapor kontrolü, ikili teyitli sigorta gönderimi ve karar kaydı sırasıyla rolden role yürütür.",
+  "ozet": "Sigortalı hasar dosyasını açılış, tek formda ekip ataması, keşif kaydı, keşif paketinin ortak kontrolü, iki teyitli sigorta ve eksper gönderimi ve karar kaydı sırasıyla rolden role yürütür.",
   "sira": 540,
   "sure_dk": 20,
   "dosya": {
@@ -52762,82 +52791,82 @@
    },
    {
     "rol": "Teknik Müdür",
-    "durum": "EGT-2101 açıldı; dosya ekibinde henüz Teknik Uzman yok. Dosya Sorumlusu keşfi hızlandırmak için dosyayı keşif aşamasına geçirmenizi istiyor.",
+    "durum": "EGT-2101 açıldı; Operasyon Müdürü dosya ekibini tek formda öneriyor. Dosya Sorumlusu keşfi hızlandırmak için Teknik Uzman satırını boş bırakmayı öneriyor.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Kapasite toplamı 15 puanı aşmış olsa da en deneyimli Teknik Uzmanı atarım."
+      "metin": "Kapasite toplamı 15 puanı aşmış olsa da en deneyimli Teknik Uzmanı öneririm."
      },
      {
-      "metin": "Branş uzmanı gerekmediğini düşünüp keşfi Dosya Sorumlusunun yapmasını isterim."
+      "metin": "Branş uzmanı gerekmediğini düşünüp keşif kaydını Dosya Sorumlusunun tutmasını isterim."
      },
      {
-      "metin": "Teknik Uzman atamasını sonraya bırakıp dosyanın keşif aşamasına geçirilmesini onaylarım",
+      "metin": "Teknik Uzmanı sonraya bırakıp dosyanın keşif aşamasına geçirilmesini isterim.",
       "durdurur": "Teknik Uzman atanmadan dosya keşif aşamasına geçemez; sistem işlemi durdurdu."
      },
      {
-      "metin": "YATONET 360 önerisine bakarak gövde ve kompozit branşında kapasitesi uygun bir Teknik Uzmanı dosyaya atarım; keşif aşaması atamadan sonra açılır.",
+      "metin": "YATONET 360 önerisine bakarak gövde ve kompozit branşında kapasitesi uygun bir Teknik Uzmanın forma yazılmasını sağlarım; keşif aşaması ekip kesinleştikten sonra açılır.",
       "dogru": true
      }
     ],
-    "aciklama": "Teknik Uzmanı Teknik Müdür YATONET 360 önerisiyle atar; her dosyada en az bir Teknik Uzman bulunur ve Teknik Uzmanın aktif dosya zorluk toplamı en fazla 15 olur. Teknik Uzman atanmadan keşif aşamasına geçiş sistemce engellenir.",
+    "aciklama": "Dosya ekibi (Dosya Sorumlusu, Operasyon Müdürü, Teknik Müdür, Teknik Uzman) tek formda program önerisiyle atanır; Teknik Uzmanın aktif dosya zorluk toplamı en fazla 15'tir. Teknik Uzman atanmadan keşif aşamasına geçiş sistemce engellenir.",
     "kaynak": "Teknik Uzman görev tanımı, Amaç ve Sürekli; YG-049"
    },
    {
     "rol": "Teknik Uzman",
-    "durum": "Keşifte çatlağın yanında eski bir dolgu izi ve kıç bölmede çarpmayla ilgisiz yıpranmış bir sintine hortumu gördünüz; dümen kovanı bölgesine erişilemedi.",
-    "soru": "Bulguları teknik rapora nasıl yansıtırsınız?",
+    "durum": "Yerinde kendi keşif kaydınızı tutuyorsunuz. Çatlağın yanında eski bir dolgu izi ve kıç bölmede çarpmayla ilgisiz yıpranmış bir sintine hortumu gördünüz; dümen kovanı bölgesine erişilemedi.",
+    "soru": "Bulguları nasıl kaydedersiniz?",
     "puan": 20,
     "secenekler": [
      {
       "metin": "Sigorta onayını kolaylaştırmak için hortumu da Hasar olarak etiketlerim."
      },
      {
-      "metin": "Erişilemeyen alanı yazmam; söküm sonrası çıkarsa ek raporda bildiririm."
+      "metin": "Erişilemeyen alanı yazmam; söküm sonrası çıkarsa sonra bildiririm."
      },
      {
-      "metin": "Çatlağı Hasar, dolguyu Önceki onarım izi, hortumu Bakım ihtiyacı olarak kendi adıyla etiketler; erişilemeyen alanı ve gizli hasar riskini raporda açıkça işaretlerim.",
+      "metin": "Çatlağı Hasar, dolguyu Önceki onarım izi, hortumu Bakım ihtiyacı olarak kendi adıyla etiketler; erişilemeyen alanı açık konu olarak kaydedip gizli hasar riskini açıkça işaretlerim.",
       "dogru": true
      },
      {
-      "metin": "Bakım ihtiyacını rapordan çıkarıp yalnız çarpma bulgularını yazarım."
+      "metin": "Bakım ihtiyacını kayıttan çıkarıp yalnız çarpma bulgularını yazarım."
      }
     ],
-    "aciklama": "Teknik Uzman bulguları Hasar, Aşınma, Bakım ihtiyacı, Önceki onarım izi, Olayla ilgisi belirsiz olarak etiketler; bakım ihtiyacını kendi adıyla ve kısıtlamasız yazar; erişilemeyen alan ve gizli hasar riskini raporda açıkça işaretler.",
+    "aciklama": "Keşfi firma yapar; Teknik Uzmanın keşif kaydı isteğe bağlıdır ve dosyada kanıt olarak durur. Bulgular Hasar, Aşınma, Bakım ihtiyacı, Önceki onarım izi, Olayla ilgisi belirsiz olarak etiketlenir; bakım ihtiyacı kendi adıyla ve kısıtlamasız yazılır; erişilemeyen alan ve gizli hasar riski açıkça işaretlenir.",
     "kaynak": "Teknik Uzman görev tanımı, Sürekli ve Olay bazlı (Teknik rapor; Ek II §10.3)"
    },
    {
     "rol": "Teknik Müdür",
-    "durum": "Teknik Uzmanın hazırladığı teknik rapor kontrolünüze geldi; raporda bir ölçüm tablosunun dayanağı eksik.",
-    "soru": "Raporu nasıl sonuçlandırırsınız?",
+    "durum": "Firmanın keşif paketi geldi; raporda bir ölçüm tablosunun dayanağı eksik.",
+    "soru": "Paketi nasıl sonuçlandırırsınız?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Ölçüm tablosunu kendim düzeltip raporu doğrudan Teknik Müdüre gönderirim."
+      "metin": "Ölçüm tablosunu kendim düzeltip paketi onaylarım."
      },
      {
-      "metin": "Gerekçeli revizyon isterim; eksik giderildiğinde raporu kontrol edip Teknik Müdüre sunarım, son onay Teknik Müdürdedir.",
+      "metin": "Paketi Firmaya İade Et ile gerekçesini yazarak iade ederim; firma düzeltip yeniden gönderince kontrol edip Onayla derim, Operasyon Müdürü de ayrıca onaylar.",
       "dogru": true
      },
      {
-      "metin": "Eksik küçük olduğu için raporu son onayla yürürlüğe koyarım."
+      "metin": "Eksik küçük olduğu için paketi tek başıma kesinleştiririm."
      },
      {
-      "metin": "Raporu kontrol etmeden Dosya Sorumlusuna iletip teklif hazırlığını başlatırım."
+      "metin": "Paketi kontrol etmeden Dosya Sorumlusuna iletip teklif hazırlığını başlatırım."
      }
     ],
-    "aciklama": "Teknik Müdür teknik raporunu kontrol edip Teknik Müdüre sunar veya gerekçeli revizyon ister; rapor Teknik Müdür onayıyla yürürlüğe girer. Teknik Uzman kendi raporunu son onayla yürürlüğe koyamaz.",
+    "aciklama": "Keşif paketini dosyanın Operasyon Müdürü ve Teknik Müdürü ayrı ayrı onaylar; eksik pakette Firmaya İade Et kullanılır, firma gerekçeyi aynı ekranda görür. İki onayla LGM Teknik Raporu onaylı olarak kendiliğinden oluşur.",
     "kaynak": "Teknik Müdür görev tanımı, Sürekli (CEO kararları 20.10.2026, 27.10.2026); Teknik Uzman görev tanımı, Olay bazlı (Teknik rapor)"
    },
    {
     "rol": "Dosya Sorumlusu",
-    "durum": "Teknik rapor ve Fiyat Teklifi onaylandı; sigorta şirketine gönderilecek. Hasar yetkilisi \"dosyaları doğrudan e-postama atın, hızlı olsun\" dedi.",
+    "durum": "Parasal onaydan sonra size \"Teklif · Alıcı: Sigorta ve Eksper · Dış Gönderim Teyidi\" kartı düştü. Hasar yetkilisi \"dosyaları doğrudan e-postama atın, hızlı olsun\" dedi.",
     "soru": "Gönderimi nasıl yaparsınız?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Dosya ekranındaki Dış Gönderim Teyidi bölümünden içeriği görüp birinci teyidi, ardından ayrı işlemle ikinci teyidi veririm; teklif ikinci teyitten sonra gönderilmiş sayılır.",
+      "metin": "Dış Gönderim Teyidi bölümünde içeriği görüp birinci teyidi, ardından ayrı işlemle ikinci teyidi veririm; teklif teknik rapor ekiyle sigortaya ve eksperine ikinci teyitten sonra gider.",
       "dogru": true
      },
      {
@@ -52851,7 +52880,7 @@
       "metin": "Birinci teyidi verip gönderimin tamamlandığını yat sahibine bildiririm."
      }
     ],
-    "aciklama": "Sigorta şirketine giden her e-posta, belge ve portal gönderimi son gönderenin iki ayrı teyidi olmadan çıkmaz; birinci teyit göndermez, ikinci teyit aynı kişiden ayrı işlemle gelir. Sigorta adresine doğrudan e-posta gönderimi sistemce engellenir.",
+    "aciklama": "Sigorta şirketine giden her e-posta, belge ve portal gönderimi son gönderenin iki ayrı teyidi olmadan çıkmaz; birinci teyit göndermez, ikinci teyit aynı kişiden ayrı işlemle gelir. Gönderimle dosya kendiliğinden Onay aşamasına geçer; eksper veya sigorta şirketinden birinin onayı yeterlidir.",
     "kaynak": "YG-1718; YG-1720; K-241"
    },
    {
@@ -52987,25 +53016,25 @@
    },
    {
     "rol": "Operasyon Müdürü",
-    "durum": "Dosya Sorumlusu sigortaca onaylanan işler için İş Emri onarım iş emrini hazırlayıp onayınıza sundu; kademe bekleme süresi işliyor.",
+    "durum": "Sigortaca onaylanan kalemler için onarım iş emri tekliften dolu oluştu ve onaya gitti; yat sahibinin ayrı teklifi henüz onaylanmadı.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "İş emrine firma bedelini yazdırıp onaylarım."
+      "metin": "İş emrine firma bedelini yazdırırım."
      },
      {
-      "metin": "İş emrinin onaylı kalemlere dayandığını ve fiyat içermediğini kontrol edip kademe bekleme süresi içinde onaylarım.",
+      "metin": "Sigortalı işlerin iş emrini bekletmem; sigortanın onayladığı işler yat sahibi onayı beklemeden yürür. Yat sahibi ayrı teklifi onaylarsa o kalemler ayrıca izlenir.",
       "dogru": true
      },
      {
       "metin": "Yat sahibi ayrı teklifi onaylamadan sigortalı işlerin iş emrini de bekletirim."
      },
      {
-      "metin": "İş emrini Dosya Sorumlusundan devralıp kendim düzenler ve onaylarım."
+      "metin": "İş emrini devralıp kendim düzenlerim."
      }
     ],
-    "aciklama": "Gözetimdeki dosyalarda iş emrini Operasyon Müdürü onaylar ve arz edilen onayları kademe bekleme süresi içinde sonuçlandırır; iş emri fiyat içermez, bedel onaylı Firma Fiyat Teklifiyle kesinleşir. Sigortalı dosyada onaylanan işler yat sahibi onayı beklemeden yürür.",
+    "aciklama": "Onarım iş emri onaylı tekliften dolu oluşur ve tek onay kartına gider; Operasyon Müdürüne kontrol kartı yalnız engel varsa açılır. Sigortalı dosyada onaylanan işler yat sahibi onayı beklemeden yürür; iş emri fiyat içermez.",
     "kaynak": "Operasyon Müdürü görev tanımı, Sürekli ve Günlük (K-201); Dosya Sorumlusu görev tanımı, Yetkiler ve Olay bazlı (K-213)"
    }
   ]
@@ -54631,7 +54660,7 @@
  {
   "kod": "EGT-ORT-14",
   "ad": "Teknik Kabulden Firma Ödemesine Mali Kapanış",
-  "ozet": "Teknik kabulden proforma, fatura kaydı, teslim, dosya kapanışı ve firma ödeme talimatına kadar mali kapanış zincirini rolden role yürütür.",
+  "ozet": "Teknik kabulden proforma, fatura kaydı, teslim, kapanış özeti ve firma ödeme talimatına kadar mali kapanış zincirini rolden role yürütür.",
   "sira": 553,
   "sure_dk": 20,
   "dosya": {
@@ -54665,25 +54694,25 @@
    },
    {
     "rol": "Muhasebe ve Finans Uzmanı",
-    "durum": "Nihai Ödeme Talebi kontrolünüze geldi.",
-    "soru": "Ne yaparsınız?",
+    "durum": "Proforma hazır; kalemleri ve toplamı onaylı teklifle aynı.",
+    "soru": "Proforma nasıl ilerler?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Kalemlerin onaylı teklifle aynı olduğunu ve mahsubu kontrol eder, uygunsa \"Onaya Gönder\" ile Ticari İşler Direktörüne arz ederim; değilse gerekçeyle iade ederim.",
+      "metin": "Onaylı teklifle aynı tutarda olduğu için Ticari İşler Direktörü onayı istenmez; Ödeme ve Fatura'da Muhasebeye Gönder ile muhasebeciye iletirim.",
       "dogru": true
      },
      {
-      "metin": "Kendi kontrolümü son onay sayıp talebi müşteriye gönderirim."
+      "metin": "Proformayı Ticari İşler Direktörünün onayına sunar, onay gelene kadar beklerim."
      },
      {
-      "metin": "Talebi Muhasebe ve Finans Uzmanı yerine kendim yeniden hazırlarım."
+      "metin": "Proformayı fatura yerine geçecek şekilde yat sahibine gönderirim."
      },
      {
-      "metin": "Talebi kontrol etmeden CEO'ya gönderirim."
+      "metin": "Proformayı CEO'ya gönderirim."
      }
     ],
-    "aciklama": "Ticari İşler Direktörü Muhasebe ve Finans Uzmanının hazırladığı Ödeme Taleplerini silsilede kontrol ederek Ticari İşler Direktörüne arz eder veya gerekçeyle iade eder.",
+    "aciklama": "Proforma onaylı teklifle aynı tutardaysa Ticari İşler Direktörü onayı istenmez ve muhasebeciye iletilir; tutar farklıysa (ör. kısmi onay) Ticari İşler Direktörünün onayına gider. Faturayı muhasebeci keser, LGM proforma gönderir.",
     "kaynak": "Muhasebe ve Finans Uzmanı görev tanımı (K-210); YG-1612"
    },
    {
@@ -54735,49 +54764,48 @@
    },
    {
     "rol": "Dosya Sorumlusu",
-    "durum": "TPL-09 kapanış toplantısı bitti; Dosya Performans Değerlendirme görevi hâlâ açık.",
+    "durum": "Yat teslim edildi; Dosya Kapanış Özeti'ni hazırlıyorsunuz. Bölümde tahsilatın ve firma ödemesinin beklendiği yazıyor.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Görevi iptal edip dosyayı kapatırım."
+      "metin": "Ödemeler bitene kadar özeti hazırlamam."
      },
      {
-      "metin": "Açık zorunlu görevin tamamlanmasını sağlar, ardından kapanış paketini (Dosya Kapanış) ve arşiv devrini (Arşiv Devri) tamamlarım.",
+      "metin": "Özeti hazırlayıp Onaya Gönder derim; Operasyon Müdürü onaylayınca dosya Teknik Kapalı olur. Tahsilat ve firma ödemesi tamamlanınca dosya kendiliğinden Kapalı olur ve arşive devredilir.",
       "dogru": true
      },
      {
-      "metin": "Dosyayı kapatıp gerekirse sonra yeniden açarım."
+      "metin": "Ödemeler bitince dosyayı kapatmak için ikinci bir onay isterim."
      },
      {
-      "metin": "Toplantı yapıldığı için dosyayı kapatırım",
-      "durdurur": "Açık zorunlu görevi olan dosya kapanmaz; sistem işlemi durdurdu."
+      "metin": "Dosyayı kapatıp gerekirse sonra yeniden açarım."
      }
     ],
-    "aciklama": "Açık zorunlu görevi olan dosya kapanmaz. Dosya Sorumlusu TPL-09'u düzenler, Dosya Kapanış paketini ve arşiv devrini tamamlar; dosyayı kapatıp yeniden açmak Operasyon Müdürü onayındadır.",
+    "aciklama": "Kapanış özeti tek ekran ve tek onaydır; onayla dosya Teknik Kapalı olur. Proforma, fatura, tahsilat ve firma ödemesi bitince dosya kendiliğinden Kapalı olur ve 5 yıl saklanmak üzere arşive devredilir; dosyayı kapatmak için ikinci bir onay yoktur.",
     "kaynak": "YG-2281; Dosya Sorumlusu görev tanımı, Olay bazlı (Kapanış) ve Yetkisi olmayanlar (Ek II §1.7)"
    },
    {
     "rol": "Ticari İşler Direktörü",
-    "durum": "Hakediş doğrulaması tamamlanan iş emri için Muhasebe ve Finans Uzmanının hazırladığı, Muhasebe ve Finans Uzmanının kontrol ettiği firma ödeme talimatı önünüzde.",
+    "durum": "Hakediş doğrulandı ve firma faturasını girdi; ödeme talimatı dosyanın Muhasebe ve Finans Uzmanı adına kendiliğinden hazırlanıp onayınıza geldi.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Talimatı Ticari İşler Direktörüyle birlikte onaylarım; bankada çift imza uygulanır.",
+      "metin": "Tutarı ve firmayı kontrol edip Onayla derim; bankadaki ödeme Ticari İşler Direktörü ile Genel Müdür Yardımcısının çift imzasıyla yapılır.",
       "dogru": true
      },
      {
-      "metin": "Tutar 10.000,00 EUR'yu aştığı için CEO onayına gönderirim."
+      "metin": "Tutar yüksek olduğu için talimatı ayrıca CEO onayına gönderirim."
      },
      {
-      "metin": "Talimatı tek başıma onaylayıp bankaya iletirim."
+      "metin": "Talimatı onaylayıp ödemeyi de kendim kaydederim."
      },
      {
       "metin": "Talimatı Muhasebe ve Finans Uzmanına onaylatırım."
      }
     ],
-    "aciklama": "Ödeme talimatını Muhasebe ve Finans Uzmanı hazırlar, Ticari İşler Direktörü onaylar; bankada çift imza uygulanır; tutar limiti taahhüt aşamasında alındığından 10.000,00 EUR üzerinde ayrıca CEO onayı aranmaz.",
+    "aciklama": "Doğrulanmış hakediş ve girilmiş firma faturasıyla ödeme talimatı dosyanın Muhasebe ve Finans Uzmanı adına kendiliğinden hazırlanır; Ticari İşler Direktörü yalnız onaylar. Firma ödeme talimatını Ticari İşler Direktörü onaylar; bankada ödeme Ticari İşler Direktörü ile Genel Müdür Yardımcısının çift imzasıyla yapılır. Tutar limiti taahhüt aşamasında alındığından ayrıca CEO onayı aranmaz; talimatı hazırlayan kişi ödemeyi kaydedemez.",
     "kaynak": "Ticari İşler Direktörü görev tanımı (CEO kararı); Muhasebe ve Finans Uzmanı görev tanımı, Aylık"
    }
   ]
@@ -56379,7 +56407,7 @@
    },
    {
     "rol": "Operasyon Müdürü",
-    "durum": "Nöbettesiniz. Acil Konumlar listesinde Acil Durum düğmesine basan kullanıcının konumu düzenli olarak gelmektedir. Görevli firma sahaya vardığını sisteme bildirdi.",
+    "durum": "Mesai içinde acil olay sürüyor. Acil Konumlar listesinde Acil Durum düğmesine basan kullanıcının konumu düzenli olarak gelmektedir. Görevli firma sahaya vardığını sisteme bildirdi.",
     "soru": "Konum gönderimini nasıl yönetirsiniz?",
     "puan": 20,
     "secenekler": [
@@ -57444,7 +57472,7 @@
   "kod": "EGT-EK-010",
   "sira": 573,
   "ad": "Müşteri İlerleme Özeti ve Portala Fotoğraf Açma",
-  "ozet": "Yat sahibine giden ilerleme özetinin içerik sınırlarını ve ilerleme fotoğrafının firma kimliği kapatılarak portala açılmasını uygular.",
+  "ozet": "Yat sahibine, sigortaya ve eksperine giden ilerleme özetinin içerik sınırlarını, iki teyitli gönderimini ve ilerleme fotoğrafının firma kimliği kapatılarak portala açılmasını uygular.",
   "sure_dk": 15,
   "dosya": {
    "no": "EGT-9010",
@@ -57502,15 +57530,15 @@
    },
    {
     "rol": "Dosya Sorumlusu",
-    "durum": "Sigorta şirketi de dosyanın ilerlemesini soruyor.",
+    "durum": "Dosya sigortalı; sigorta şirketi de dosyanın ilerlemesini soruyor.",
     "soru": "İlerleme özetini sigortaya nasıl iletirsiniz?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Özeti sigorta şirketine de e-postayla gönderirim."
+      "metin": "Özeti kurumsal e-postamdan sigortaya gönderirim."
      },
      {
-      "metin": "İlerleme özeti sigortaya e-postayla gitmez; sigortaya giden iletileri Dış Gönderim Teyidi düzeninden geçiririm.",
+      "metin": "Özeti İlerleme Özetini Gönder ile gönderdikten sonra \"İlerleme Özeti · Alıcı: Sigorta ve Eksper · Dış Gönderim Teyidi\" kartında iki teyit veririm; aynı özet ve PDF sigortaya ve eksperine gider.",
       "dogru": true
      },
      {
@@ -57520,7 +57548,7 @@
       "metin": "Yat sahibinden özeti sigortaya iletmesini isterim."
      }
     ],
-    "aciklama": "Müşteri İlerleme Özeti yat sahibine gider; sigortaya e-postayla gönderilmez. Sigortaya giden iletiler önce teyit düzenine yazılır, doğrudan gönderilmez.",
+    "aciklama": "Sigortalı dosyada Müşteri İlerleme Özeti yat sahibine gider; aynı özet iki teyitle sigortaya ve eksperine de gönderilir ve ilk özette öngörülen teslim tarihi yazar. Taraflar'da \"İlerleme özetini almak istiyor\" işaretliyse acente veya broker de alıcıdır. Sigortaya doğrudan e-posta gönderilmez.",
     "kaynak": "YATONET 360 · Müşteri İlerleme Özeti; MT-6; K-241"
    },
    {
@@ -60409,7 +60437,7 @@
    },
    {
     "rol": "Operasyon Müdürü",
-    "durum": "Bir dosyada teslim tarihine 3 iş günü kaldığı hâlde değerlendirme yapılmadığına dair uyarı aldınız.",
+    "durum": "Bir dosyada teslim tarihine 3 iş günü kaldığı hâlde değerlendirme yapılmadığına dair bildirim aldınız.",
     "soru": "Ne yaparsınız?",
     "puan": 25,
     "secenekler": [
@@ -60427,7 +60455,7 @@
       "metin": "Teslim tarihini kendiliğinden uzatırım."
      }
     ],
-    "aciklama": "Teslim süresi değerlendirmesi 5 iş günü kala açılır; 3 iş günü kala hâlâ yapılmamışsa Operasyon Müdürüne uyarı gider.",
+    "aciklama": "Teslim süresi değerlendirmesi 5 iş günü kala Dosya Sorumlusuna açılır; 3 iş günü kala hâlâ yapılmamışsa ikinci kart açılmaz, asıl kartın özetine \"Süre aşıldı\" yazılır ve Operasyon Müdürüne bildirim gider.",
     "kaynak": "YATONET 360 · Teslim Süresi; SRE-1"
    },
    {
@@ -64796,7 +64824,7 @@
   "kod": "EGT-EK-081",
   "sira": 644,
   "ad": "İç İlerleme Raporu ve Nöbet Takvimi",
-  "ozet": "Dosya ekibinin iç ilerleme değerlendirmesini kaydetmesini ve yürürlükteki nöbet çizelgesinin dönem seçilerek görüntülenmesini uygular.",
+  "ozet": "Programın yazdığı iç ilerleme raporuna değerlendirme eklenmesini, yürürlükteki nöbet çizelgesinin dönem seçilerek görüntülenmesini ve nöbetçi değişikliğini uygular.",
   "sure_dk": 10,
   "dosya": {
    "no": "EGT-9081",
@@ -64806,17 +64834,16 @@
   "adimlar": [
    {
     "rol": "Operasyon Müdürü",
-    "durum": "Gözetiminizdeki dosyada iç ilerleme değerlendirmesi yapacaksınız.",
-    "soru": "Nasıl kaydedersiniz?",
+    "durum": "Gözetiminizdeki dosyada bugünün iç ilerleme raporu oluştu; değerlendirmenizi eklemek istiyorsunuz.",
+    "soru": "Doğru bilgi hangisidir?",
     "puan": 34,
     "secenekler": [
      {
-      "metin": "Değerlendirmemi yazıp Raporu Kaydet derim.",
+      "metin": "Raporu program fiziksel ilerleme, hakediş ve faturalama oranlarından kendisi yazar; ayrı kart açılmaz. Değerlendirmemi Dosya sayfasından ekleyip Raporu Kaydet derim.",
       "dogru": true
      },
      {
-      "metin": "Değerlendirme alanını boş bırakırım.",
-      "durdurur": "Değerlendirme zorunludur; sistem işlemi durdurdu."
+      "metin": "Rapor için Bugün ekranına kart düşmesini beklerim."
      },
      {
       "metin": "Değerlendirmeyi yat sahibine gönderirim."
@@ -64825,17 +64852,17 @@
       "metin": "Raporu dosya ekibinde olmayan bir meslektaşıma yazdırırım."
      }
     ],
-    "aciklama": "İç ilerleme raporunu dosya ekibindeki LGM personeli kaydeder; değerlendirme zorunludur ve iç kayıttır.",
+    "aciklama": "İç ilerleme raporu kart olmaz; program dönem günü gelince oranları hesaplayıp o günün raporunu kendisi yazar. Dosya ekibi isterse aynı gün değerlendirmesini ekler; rapor iç kayıttır.",
     "kaynak": "YATONET 360 · İç İlerleme Raporu"
    },
    {
     "rol": "Operasyon Müdürü",
-    "durum": "Gelecek ay hangi günlerde nöbetçi olduğunuzu görmek istiyorsunuz.",
+    "durum": "Gelecek ay hangi günlerde kimin nöbetçi Dosya Sorumlusu ve nöbetçi Teknik Uzman olduğunu görmek istiyorsunuz.",
     "soru": "Ne yaparsınız?",
     "puan": 33,
     "secenekler": [
      {
-      "metin": "Nöbet Takviminde dönemi (YYYY-AA) seçip yürürlükteki çizelgede günleri ve nöbetçileri görürüm.",
+      "metin": "Sol menüdeki Nöbet ve Acil'de Nöbet Takvimi'nde dönemi (YYYY-AA) seçip yürürlükteki çizelgede günleri ve nöbetçileri görürüm.",
       "dogru": true
      },
      {
@@ -64848,30 +64875,30 @@
       "metin": "Nöbet listesini e-postada ararım."
      }
     ],
-    "aciklama": "Nöbet Takvimi seçilen dönemin yürürlükteki nöbet çizelgesini gün ve nöbetçilerle gösterir.",
+    "aciklama": "Nöbet Takvimi seçilen dönemin yürürlükteki nöbet çizelgesini gün ve nöbetçilerle gösterir. Nöbette yalnız Nöbetçi Dosya Sorumlusu ve Nöbetçi Teknik Uzman vardır; Operasyon Müdürü nöbet tutmaz, çizelgeyi hazırlar.",
     "kaynak": "YATONET 360 · Nöbet Takvimi"
    },
    {
     "rol": "Operasyon Müdürü",
-    "durum": "Nöbet gününüzde izne çıkmanız gerekiyor.",
+    "durum": "Nöbetçi bir Dosya Sorumlusu nöbet gününde izne çıkmak zorunda.",
     "soru": "Ne yaparsınız?",
     "puan": 33,
     "secenekler": [
      {
-      "metin": "Nöbeti kimseye bildirmeden bırakırım."
+      "metin": "Nöbeti kimseye bildirmeden boş bırakırım."
      },
      {
-      "metin": "Çizelgede değişiklik için onaylı çizelge düzenini izlerim; nöbet devrini dijital devirle yapar, devralan onaylayınca devir tamamlanır.",
+      "metin": "Çizelge değişikliğini onaylı çizelge düzeniyle yapar, nöbet devrinin dijital devirle yapılmasını sağlarım; devralan onaylayınca devir tamamlanır.",
       "dogru": true
      },
      {
-      "metin": "Takvimi kendim değiştiririm."
+      "metin": "Nöbeti kendim tutarım."
      },
      {
-      "metin": "Telefonu bir meslektaşa bırakırım, kayda gerek yoktur."
+      "metin": "Telefonu bir meslektaşa bıraktırırım, kayda gerek yoktur."
      }
     ],
-    "aciklama": "Nöbet çizelgesi onaylı olarak yürürlüğe girer; nöbet dijital devirle devredilir ve devralanın onayıyla tamamlanır.",
+    "aciklama": "Nöbet çizelgesi onaylı olarak yürürlüğe girer ve değişikliklerini Operasyon Müdürü onaylar; nöbet dijital devirle devredilir ve devralanın onayıyla tamamlanır. Operasyon Müdürü nöbet tutmaz.",
     "kaynak": "YATONET 360 · Nöbet Takvimi; Nöbet Devri"
    }
   ]
@@ -65603,18 +65630,18 @@
  {
   "kod": "EGT-EK-090",
   "sira": 653,
-  "ad": "Branş ve İşlem Kataloğu ile Kapsam Toplantısı Kontrol Listesi",
-  "ozet": "Kartela kaleminin kapsadığı işlemlerin katalogdan bulunmasını ve kapsam hazırlık toplantısında sistemce doldurulan kontrol listesinin kullanılmasını uygular.",
+  "ad": "Branş ve İşlem Kataloğu ile Keşif Paketi Kalemleri",
+  "ozet": "Kartela kaleminin kapsadığı işlemlerin katalogdan bulunmasını, keşif paketi kalemlerinin ortak onay ekranında kesinleşmesini ve kartela dışı kalem önerisini uygular.",
   "sure_dk": 10,
   "dosya": {
    "no": "EGT-9090",
    "yat": "Eğitim Yatı Ihlamur",
-   "olay": "Kapsam hazırlık toplantısı"
+   "olay": "Keşif paketi kontrolü"
   },
   "adimlar": [
    {
     "rol": "Teknik Uzman",
-    "durum": "Kapsam cetvelinde kullanacağınız kartela kaleminin hangi işlemleri kapsadığından emin değilsiniz.",
+    "durum": "Keşif paketindeki bir kartela kaleminin hangi işlemleri kapsadığından emin değilsiniz.",
     "soru": "Ne yaparsınız?",
     "puan": 34,
     "secenekler": [
@@ -65637,25 +65664,26 @@
    },
    {
     "rol": "Teknik Uzman",
-    "durum": "Kapsam hazırlık toplantısının kontrol listesi sistemce doldurulmuş geldi; bazı maddeler uyarı işaretli.",
-    "soru": "Toplantıyı nasıl yürütürsünüz?",
+    "durum": "Teknik Müdür, paketteki bir kalemin firmanın Bulgular'da yazdığı işi kapsayıp kapsamadığını soruyor.",
+    "soru": "Ne yaparsınız?",
     "puan": 33,
     "secenekler": [
      {
-      "metin": "Tüm maddeleri tek tek yeniden okuruz."
+      "metin": "Kapsam Hazırlık Toplantısı planlarım.",
+      "durdurur": "Keşif paketli dosyada Kapsam Hazırlık Toplantısı yapılmaz; kalemler ve kabul ölçütleri Keşif Paketi · LGM Kontrolü ve Ortak Onay bölümünde kesinleşir."
      },
      {
-      "metin": "Toplantıda yalnız uyarı işaretli maddeleri görüşür, kararları kayda alırız.",
+      "metin": "Branş ve İşlem Kataloğu'nda kartela kodunu girip Göster derim; listeye göre görüşümü ortak onayı veren Operasyon Müdürü ve Teknik Müdüre iletirim.",
       "dogru": true
      },
      {
-      "metin": "Listeyi hiç açmayız."
+      "metin": "Kalemin kapsamını tahmin ederim."
      },
      {
-      "metin": "Uyarı işaretli maddeleri listeden çıkarırız."
+      "metin": "Firmaya kalemi değiştirmesini kendim yazarım."
      }
     ],
-    "aciklama": "Kapsam hazırlık toplantısının kontrol listesi sistemce doldurulur; toplantıda yalnız uyarı işaretli maddeler görüşülür.",
+    "aciklama": "Kartela kaleminin kapsadığı işlemler Branş ve İşlem Kataloğu'ndan bulunur. Keşif paketli dosyada Kapsam Hazırlık Toplantısı yapılmaz; kalemler Keşif Paketi · LGM Kontrolü ve Ortak Onay bölümünde kesinleşir.",
     "kaynak": "YATONET 360 · Kontrol Listesi; Kapsam Hazırlık Toplantısı"
    },
    {
