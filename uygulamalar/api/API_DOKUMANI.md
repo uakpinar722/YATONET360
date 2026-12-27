@@ -1,6 +1,6 @@
 # YATONET 360 API Dokümanı
 
-Kaynak koddan üretilmiştir (`npm run api-dokumani`); 252 modül, 1667 uç nokta. Elle düzeltilmez; kod değişince yeniden üretilir.
+Kaynak koddan üretilmiştir (`npm run api-dokumani`); 252 modül, 1668 uç nokta. Elle düzeltilmez; kod değişince yeniden üretilir.
 
 ## Genel Kurallar
 
@@ -2371,6 +2371,7 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 252 modül, 1667 uç nokt
 | GET | `/api/kartela/branslar` | Oturum | — |
 | GET | `/api/kartela/maliyet` | Oturum | — |
 | POST | `/api/kartela/taslak` | Oturum | — |
+| POST | `/api/kartela/:kod/izin` | Oturum | F5/AÇ-K5 (CEO 27.12.2026): izin yazısı gerektiren iş kartela kaleminde işaretlenir; işaret işin niteliğidir (fiyat değil), taslak beklemeden aynı kodun tüm sürümlerinde güncellenir. |
 | POST | `/api/kartela/fiyat-onerisi` | Oturum | YG-856: fiyat güncellemesini Tedarik veya Teknik birim önerir (mevcut maliyet gösterilmez, YG-1081); Ticari İşler Direktörü onaylar. |
 | POST | `/api/kartela/taslak/maliyet` | Oturum | — |
 | POST | `/api/kartela/taslak/maliyet-toplu` | Oturum | YG-856: Excel'den toplu güncelleme; sütunlar Kod, Maliyet (EUR), Maliyet Tarihi, Kaynak Norm. Hatalı satır varsa hiçbiri işlenmez. |

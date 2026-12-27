@@ -51,7 +51,8 @@ kapanisKaydet('Kart Önerisi', async (c, k, karar) => {
   if (on) { const enb = Number((await c.query(`SELECT coalesce(max((regexp_match(kod, '-([0-9]+)$'))[1]::int), 0) n FROM (SELECT kod FROM kartela_kalemi WHERE kod LIKE $1 || '-%' UNION ALL SELECT kod FROM kart_onerisi WHERE kod LIKE $1 || '-%') x`, [on])).rows[0].n); kod = `${on}-${String(enb + 1).padStart(2, '0')}`; }
   else kod = `KO-${String(await sayac(c, 'kart_onerisi')).padStart(5, '0')}`; // tali kodu bulunamayan eski öneriler için
   const sur = await yururlukSurumu(c);
-  await kartelaKalemiEkleRapor(c, [kod, sur, o.ana_brans, o.alt_brans, o.tali_brans, o.islem, o.birim, o.maliyet_eur]);
+  // AÇ-K5 (CEO 27.12.2026): yeni kalemin izin gerektirir işareti bugünkü kelime kuralıyla önerilir; kartela yetkilisi Kartela Maliyetleri ekranında değiştirebilir.
+  await kartelaKalemiEkleRapor(c, [kod, sur, o.ana_brans, o.alt_brans, o.tali_brans, o.islem, o.birim, o.maliyet_eur, (await import('./uyum.js')).kelimeIzinGerektirir(o.islem)]);
   await c.query(`UPDATE kart_onerisi SET durum = 'Eklendi', kod = $2 WHERE kimlik = $1`, [o.kimlik, kod]);
   await c.query(`UPDATE katalog_gelistirme_kaydi SET durum = 'Kataloğa Eklendi', kartela_kodu = $2, karar_zamani = now() WHERE kart_onerisi_ref = $1`, [o.kimlik, kod]); // YG-662
   await bildir(c, { olay: `kart-oneri:${o.kimlik}`, kullanicilar: [o.hazirlayan_ref], baslik: `Kartela Kodu Hazır: ${kod}` });

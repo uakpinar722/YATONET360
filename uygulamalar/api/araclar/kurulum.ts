@@ -255,6 +255,7 @@ async function kurVeritabaniTam(ad: string, ayar: KurulumAyari, bag: (d: string)
     await c.query(`UPDATE kartela_kalemi SET resmi_onay_gerekebilir = true WHERE ana_brans = 'Şanzıman, şaft ve pervane sistemi'`);
     await c.query(`INSERT INTO sema_gocu (dosya) VALUES ('kls2_resmi_onay_etiketi')`);
   }
+  await ack5KartelaIzinIsareti(c); // F5/AÇ-K5 (CEO 27.12.2026): mevcut kartela kalemleri bir kez "İzin Gerektirir" olarak işaretlenir
   // Onaylı metin kütüphanesi (YG-600, YG-626, YG-692). Kaynak: YATONET 360 KAYNAK\sablon.
   const tsv = (d: string) => readFileSync(join(KOK, 'veri', 'sablon', d), 'utf8').split(/\r?\n/).filter(Boolean).slice(1).map((l) => l.split('\t'));
   const metin = async (kod: string, dil: string, tur: string, baslik: string | null, m: string | undefined) => {
@@ -339,6 +340,20 @@ const DENEME: [string, string, string, string, string, string, boolean][] = [
   ['Deneme Firma Yetkilisi', 'firma@deneme.yatonet.local', '+905550000008', 'İş Birliği Firması', 'Doğrulama uygulaması (6 haneli kod)', 'Firma Yetkilisi', false],
   ['Deneme Yat Sahibi', 'yatsahibi@deneme.yatonet.local', '+905550000004', 'Bireysel Müşteri (Yat Sahibi/Yetkilisi)', 'SMS kodu', 'Müşteri Portal Kullanıcısı', false],
 ];
+
+/**
+ * F5/AÇ-K5 (CEO 27.12.2026): mevcut kartela kalemleri bugünkü kelime listesiyle (uyum.ts kelimeIzinGerektirir) "İzin Gerektirir" olarak bir kez işaretlenir
+ * (sema_gocu 'ack5_kartela_izin_isareti'); tekrar çalıştırılınca hiçbir kaleme dokunmaz ve null döner. Sonrasını kartela yetkilisi Kartela Maliyetleri ekranında yönetir.
+ */
+export async function ack5KartelaIzinIsareti(c: Pick<pg.Client, 'query'>): Promise<{ kalem: number; satir: number } | null> {
+  if ((await c.query(`SELECT 1 FROM sema_gocu WHERE dosya = 'ack5_kartela_izin_isareti'`)).rowCount) return null;
+  const { kelimeIzinGerektirir } = await import('../src/uyum.js');
+  const kodlar = [...new Set((await c.query(`SELECT kod, islem FROM kartela_kalemi`)).rows.filter((r) => kelimeIzinGerektirir(r.islem)).map((r) => r.kod as string))];
+  const satir = kodlar.length ? (await c.query(`UPDATE kartela_kalemi SET izin_gerektirir = true WHERE kod = ANY($1) AND NOT izin_gerektirir`, [kodlar])).rowCount ?? 0 : 0;
+  await c.query(`INSERT INTO sema_gocu (dosya) VALUES ('ack5_kartela_izin_isareti')`);
+  console.log(`AÇ-K5: ${kodlar.length} kartela kalemi (${satir} sürüm satırı) "İzin Gerektirir" olarak işaretlendi`);
+  return { kalem: kodlar.length, satir };
+}
 
 export async function denemeHesaplari(c: pg.Client, dosya: string | null) {
   const satirlar: string[] = [];

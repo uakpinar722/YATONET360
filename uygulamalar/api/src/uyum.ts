@@ -46,22 +46,38 @@ export async function uyumEngeli(db: Db, olay: string, nesneTuru: string, nesne:
 /** İş emri kapsamından uyum olayı: dalış, sıcak iş ve benzeri işler (MUM-047, MUM-048, MUM-054). */
 export const isEmriUyumOlaylari = (kapsam: string) => { const o: string[] = []; if (/dal[ıi]ş|dalg[ıi]ç|sualt/i.test(kapsam)) o.push('is_emri_dalis'); if (/s[ıi]cak iş|kaynak|antifouling|z[ıi]mpara/i.test(kapsam)) o.push('is_emri_sicak'); return o; };
 
+/** AÇ-K5 (CEO 27.12.2026): bugünkü kelime kuralı; kartela dışı serbest satırlarda yedek tespit ve kurulumdaki bir kezlik kartela işaretlemesi bununla yapılır. */
+export const kelimeIzinGerektirir = (metin: string) => isEmriUyumOlaylari(metin).length > 0;
+
 /**
  * KOD-5 (CEO 26.12.2026): keşif paketi satırlarından izin yazısı gerektirecek kapsam önceden bulunur (iş emri açılışındaki YG-1548 tespitiyle aynı kural: isEmriUyumOlaylari
  * ve uyum_kurali engelleyici kayıtları). Kanıtı dosyada alınmış (kapalı, süresi geçmemiş uyum görevi) kural yazılmaz; acil (Kritik) dosyada iş emri kanıt beklemediğinden boş döner.
  * Engel değildir; Keşif Paketi · LGM Kontrolü ve Ortak Onay ekranında bilgi uyarısıdır.
+ * AÇ-K5 (CEO 27.12.2026): kartela kalemi olan satırda tespit kartelanın "İzin Gerektirir" işaretine dayanır (işaretsiz kalem, açıklamasında kelime geçse de uyarı vermez);
+ * işaretli kalemin izin türü kelimeden bulunamazsa genel izin yazısı uyarısı çıkar. Kartela dışı serbest satırda kelime kuralı yedek olarak kalır.
  */
-export async function kapsamIzinUyarilari(db: Db, dosya: string, satirlar: { satir_kodu: string; aciklama: string }[], acil = false): Promise<{ satir: string; kalem: string; izin: string; yukumluluk: string }[]> {
+export async function kapsamIzinUyarilari(db: Db, dosya: string, satirlar: { satir_kodu: string; aciklama: string; kartela_kodu?: string | null; kartela_disi?: boolean | null }[], acil = false): Promise<{ satir: string; kalem: string; izin: string; yukumluluk: string }[]> {
   if (acil) return [];
   const l: { satir: string; kalem: string; izin: string; yukumluluk: string }[] = [];
   const kural = new Map<string, { mum_no: string; gerekli_kanit: string; yukumluluk: string; tamam: boolean }[]>();
-  for (const s of satirlar) for (const ol of isEmriUyumOlaylari(s.aciklama)) {
-    if (!kural.has(ol)) {
-      const k = (await db.query(`SELECT k.mum_no, k.gerekli_kanit, k.yukumluluk, EXISTS (SELECT 1 FROM uyum_gorevi g WHERE g.mum_no = k.mum_no AND g.nesne_turu = 'Dosya' AND g.nesne = $2 AND g.durum = 'Kapalı' AND (g.kanit_bitis IS NULL OR g.kanit_bitis >= current_date)) tamam
-        FROM uyum_kurali k WHERE k.olay_kodu = $1 AND k.engelleyici ORDER BY k.mum_no`, [ol, dosya])).rows;
-      kural.set(ol, k);
+  const kodlar = [...new Set(satirlar.filter((s) => s.kartela_kodu && !s.kartela_disi).map((s) => s.kartela_kodu as string))];
+  const kartela = new Map<string, { izin: boolean; islem: string }>((kodlar.length ? (await db.query(`SELECT DISTINCT ON (kod) kod, izin_gerektirir, islem FROM kartela_kalemi WHERE kod = ANY($1) ORDER BY kod, surum DESC`, [kodlar])).rows : []).map((r) => [r.kod as string, { izin: r.izin_gerektirir as boolean, islem: r.islem as string }]));
+  for (const s of satirlar) {
+    const k = s.kartela_kodu && !s.kartela_disi ? kartela.get(s.kartela_kodu) : undefined;
+    if (k && !k.izin) continue;
+    const olaylar = isEmriUyumOlaylari(k ? `${k.islem} ${s.aciklama}` : s.aciklama);
+    let kurallar = 0;
+    for (const ol of olaylar) {
+      if (!kural.has(ol)) {
+        const kr = (await db.query(`SELECT k.mum_no, k.gerekli_kanit, k.yukumluluk, EXISTS (SELECT 1 FROM uyum_gorevi g WHERE g.mum_no = k.mum_no AND g.nesne_turu = 'Dosya' AND g.nesne = $2 AND g.durum = 'Kapalı' AND (g.kanit_bitis IS NULL OR g.kanit_bitis >= current_date)) tamam
+          FROM uyum_kurali k WHERE k.olay_kodu = $1 AND k.engelleyici ORDER BY k.mum_no`, [ol, dosya])).rows;
+        kural.set(ol, kr);
+      }
+      kurallar += kural.get(ol)!.length;
+      for (const kr of kural.get(ol)!) if (!kr.tamam) l.push({ satir: s.satir_kodu, kalem: s.aciklama, izin: kr.gerekli_kanit ?? 'İzin yazısı', yukumluluk: kr.yukumluluk });
     }
-    for (const k of kural.get(ol)!) if (!k.tamam) l.push({ satir: s.satir_kodu, kalem: s.aciklama, izin: k.gerekli_kanit ?? 'İzin yazısı', yukumluluk: k.yukumluluk });
+    // İşaretli kartela kaleminin izin türü kelimeden ya da uyum kuralından bulunamazsa genel izin yazısı uyarısı çıkar.
+    if (k && !kurallar) l.push({ satir: s.satir_kodu, kalem: s.aciklama, izin: 'İzin yazısı', yukumluluk: 'Kartelada izin gerektiren iş olarak işaretlidir; ilgili kurumdan izin yazısı alınır.' });
   }
   return l;
 }

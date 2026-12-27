@@ -27,7 +27,7 @@ export function fiyatTeklifiGuncelleStatu(db: YazDb, p: unknown[]): Promise<Quer
 /** onay modülünün işlemi; SQL sabittir (YG-1143). */
 export function fiyatTeklifiKalemiGuncelleOnayDurumu(db: YazDb, p: unknown[]): Promise<QueryResult> { return db.query(`UPDATE fiyat_teklifi_kalemi SET onay_durumu = 'Onaylandı' WHERE teklif_ref = $1 AND NOT opsiyon`, p); }
 /** rapor modülünün işlemi; SQL sabittir (YG-1143). */
-export function kartelaKalemiEkleRapor(db: YazDb, p: unknown[]): Promise<QueryResult> { return db.query(`INSERT INTO kartela_kalemi (kod, surum, ana_brans, alt_brans, tali_brans, islem, birim, maliyet_eur, maliyet_tarihi, kaynak_norm) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,(now() AT TIME ZONE 'Europe/Istanbul')::date,'Kart önerisi')`, p); }
+export function kartelaKalemiEkleRapor(db: YazDb, p: unknown[]): Promise<QueryResult> { return db.query(`INSERT INTO kartela_kalemi (kod, surum, ana_brans, alt_brans, tali_brans, islem, birim, maliyet_eur, maliyet_tarihi, kaynak_norm, izin_gerektirir) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,(now() AT TIME ZONE 'Europe/Istanbul')::date,'Kart önerisi',coalesce($9::boolean, false))`, p); }
 /** sigorta modülünün işlemi; SQL sabittir (YG-1143). */
 export function sigortaOnayiGuncelleTutarKontrolSonucu(db: YazDb, p: unknown[]): Promise<QueryResult> { return db.query(`UPDATE sigorta_onayi s SET tutar_kontrol_sonucu = $2, tutar_kontrol_gerekcesi = $3, tutar_kontrol_eden_ref = $4, tutar_kontrol_zamani = now()
       FROM dosya d WHERE s.kimlik = $1 AND d.kimlik = s.dosya_ref AND s.tutar_kontrol_sonucu IS NULL RETURNING s.kaydi_yapan_ref, s.onaylanan_tutar_eur, d.dosya_no`, p); }

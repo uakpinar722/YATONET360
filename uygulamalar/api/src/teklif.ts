@@ -615,7 +615,7 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
   s.get('/kartela/maliyet', oturumlu, async (i, y) => {
     if (!(await kartelaYetkili(i.oturum!.kullanici))) return yok(y);
     const q = String((i.query as { q?: string }).q ?? '').trim(); const sur = (await taslak()) ?? await yururlukSurumu(b.db);
-    return { surum: sur, taslak: Boolean(await taslak()), kalemler: (await b.db.query(`SELECT kod, islem, birim, maliyet_eur, maliyet_tarihi::text, kaynak_norm FROM kartela_kalemi WHERE surum = $1 AND ($2 = '' OR kod ILIKE $2 || '%' OR tr_norm(islem) LIKE '%' || tr_norm($2) || '%') ORDER BY kod LIMIT 50`, [sur, q])).rows };
+    return { surum: sur, taslak: Boolean(await taslak()), kalemler: (await b.db.query(`SELECT kod, islem, birim, maliyet_eur, maliyet_tarihi::text, kaynak_norm, izin_gerektirir FROM kartela_kalemi WHERE surum = $1 AND ($2 = '' OR kod ILIKE $2 || '%' OR tr_norm(islem) LIKE '%' || tr_norm($2) || '%') ORDER BY kod LIMIT 50`, [sur, q])).rows };
   });
   s.post('/kartela/taslak', oturumlu, async (i, y) => {
     const o = i.oturum!;
@@ -626,10 +626,20 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
     const sur = `${yil}.${n}`;
     return islem(async (c) => {
       await c.query(`INSERT INTO kartela_surumu (surum, durum, hazirlayan_ref) VALUES ($1,'Taslak',$2)`, [sur, o.kullanici]);
-      await c.query(`INSERT INTO kartela_kalemi (kod, surum, ana_brans, alt_brans, tali_brans, islem, birim, maliyet_eur, maliyet_tarihi, kaynak_norm, resmi_onay_gerekebilir, iscilik_normu_saat, fire_orani, norm_kaynagi) SELECT kod, $1, ana_brans, alt_brans, tali_brans, islem, birim, maliyet_eur, maliyet_tarihi, kaynak_norm, resmi_onay_gerekebilir, iscilik_normu_saat, fire_orani, norm_kaynagi FROM kartela_kalemi WHERE surum = $2`, [sur, kaynak]);
+      await c.query(`INSERT INTO kartela_kalemi (kod, surum, ana_brans, alt_brans, tali_brans, islem, birim, maliyet_eur, maliyet_tarihi, kaynak_norm, resmi_onay_gerekebilir, iscilik_normu_saat, fire_orani, norm_kaynagi, izin_gerektirir) SELECT kod, $1, ana_brans, alt_brans, tali_brans, islem, birim, maliyet_eur, maliyet_tarihi, kaynak_norm, resmi_onay_gerekebilir, iscilik_normu_saat, fire_orani, norm_kaynagi, izin_gerektirir FROM kartela_kalemi WHERE surum = $2`, [sur, kaynak]);
       await kartelaOnerileriniIsle(c, sur); // YG-856
       return { surum: sur };
     });
+  });
+  // F5/AÇ-K5 (CEO 27.12.2026): izin yazısı gerektiren iş kartela kaleminde işaretlenir; işaret işin niteliğidir (fiyat değil), taslak beklemeden aynı kodun tüm sürümlerinde güncellenir.
+  s.post('/kartela/:kod/izin', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { kod } = i.params as { kod: string }; const g = (i.body ?? {}) as { izin?: boolean };
+    if (!(await kartelaYetkili(o.kullanici))) return yok(y);
+    if (typeof g.izin !== 'boolean') return y.code(400).send({ hata: 'İzin Gerektirir değeri geçersizdir.' });
+    const r = await b.db.query(`UPDATE kartela_kalemi SET izin_gerektirir = $2 WHERE kod = $1 RETURNING surum`, [kod, g.izin]);
+    if (!r.rowCount) return yok(y);
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Kartela İzin Gerektirir İşareti', nesneTuru: 'Kartela Kalemi', nesneKimligi: kod, yeni: { izin: g.izin }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    return { tamam: true };
   });
   // YG-856: fiyat güncellemesini Tedarik veya Teknik birim önerir (mevcut maliyet gösterilmez, YG-1081); Ticari İşler Direktörü onaylar.
   s.post('/kartela/fiyat-onerisi', oturumlu, async (i, y) => {

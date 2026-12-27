@@ -647,7 +647,7 @@ function DisTalepler({ id }: { id: string }) {
 
 /** YG-1081, YG-859: kartela maliyeti yalnız Ticari İşler Direktörü ve CEO; taslak sürümde girilir, CEO onayıyla yürürlüğe girer. */
 export function KartelaMaliyet() {
-  const [v, setV] = useState<{ surum: string; taslak: boolean; kalemler: { kod: string; islem: string; birim: string; maliyet_eur: string; maliyet_tarihi: string | null; kaynak_norm: string | null }[] } | null>(null); const [q, setQ] = useState(''); const [f, setF] = useState({ kod: '', maliyet: '', tarih: '', kaynak: '' }); const [kg, setKg] = useState(''); const [m, setM] = useState('');
+  const [v, setV] = useState<{ surum: string; taslak: boolean; kalemler: { kod: string; islem: string; birim: string; maliyet_eur: string; maliyet_tarihi: string | null; kaynak_norm: string | null; izin_gerektirir: boolean }[] } | null>(null); const [q, setQ] = useState(''); const [f, setF] = useState({ kod: '', maliyet: '', tarih: '', kaynak: '' }); const [kg, setKg] = useState(''); const [m, setM] = useState('');
   const yk = () => istek<NonNullable<typeof v>>(`/kartela/maliyet?q=${encodeURIComponent(q)}`).then(setV).catch(() => setV(null));
   useEffect(() => { void yk(); }, [q]);
   if (!v) return null;
@@ -655,14 +655,16 @@ export function KartelaMaliyet() {
   return <><Bolum b="Kartela Maliyetleri" ad={`Kartela Maliyetleri · ${v.surum}${v.taslak ? ' (Taslak)' : ' (Yürürlükte)'}`} />{m && <div className="not" role="status">{m}</div>}
     <label htmlFor="km-q">Kalem Ara</label><input id="km-q" value={q} onChange={(e) => setQ(e.target.value)} />
     {/* CEO 14.12.2026: estetik tablo, renkli satırlar; maliyet sağa yaslı, eksik tarih/kaynak rozette. */}
-    {v.kalemler.length === 0 ? <Bos m="Aramanıza uyan kalem bulunmamaktadır." adim="Arama sözcüğünü kısaltarak veya kalem koduyla yeniden arayınız." /> : <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Kod</th><th>İşlem</th><th className="sut-dar">Birim</th><th className="sut-dar tutar">Maliyet</th><th className="sut-dar">Maliyet Tarihi</th><th className="sut-dar">Kaynak Norm</th></tr></thead>
+    {v.kalemler.length === 0 ? <Bos m="Aramanıza uyan kalem bulunmamaktadır." adim="Arama sözcüğünü kısaltarak veya kalem koduyla yeniden arayınız." /> : <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Kod</th><th>İşlem</th><th className="sut-dar">Birim</th><th className="sut-dar tutar">Maliyet</th><th className="sut-dar">Maliyet Tarihi</th><th className="sut-dar">Kaynak Norm</th><th className="sut-dar">İzin Gerektirir</th></tr></thead>
       <tbody>{v.kalemler.map((x) => <tr key={x.kod}>
         <td data-ad="Kod" className="sut-dar"><em className="rozet lac">{x.kod}</em></td>
         <td data-ad="İşlem">{x.islem}</td>
         <td data-ad="Birim" className="sut-dar">{x.birim}</td>
         <td data-ad="Maliyet" className="sut-dar tutar">{Number(x.maliyet_eur).toLocaleString('tr-TR', { minimumFractionDigits: 2 })} EUR</td>
         <td data-ad="Maliyet Tarihi" className="sut-dar">{x.maliyet_tarihi ? x.maliyet_tarihi.split('-').reverse().join('.') : <em className="rozet sari">Girilmedi</em>}</td>
-        <td data-ad="Kaynak Norm" className="sut-dar">{x.kaynak_norm ?? <em className="rozet sari">Girilmedi</em>}</td></tr>)}</tbody></STablo></div>}
+        <td data-ad="Kaynak Norm" className="sut-dar">{x.kaynak_norm ?? <em className="rozet sari">Girilmedi</em>}</td>
+        {/* F5/AÇ-K5 (CEO 27.12.2026): izin yazısı gerektiren iş kod bazlı işaretlenir; işaret tüm sürümlerde birlikte değişir, taslak gerekmez. */}
+        <td data-ad="İzin Gerektirir" className="sut-dar"><label className="kutu"><input type="checkbox" aria-label={`${x.kod} İzin Gerektirir`} checked={x.izin_gerektirir} onChange={(e) => is(`/kartela/${encodeURIComponent(x.kod)}/izin`, { izin: e.target.checked }, e.target.checked ? `${x.kod} izin gerektirir olarak işaretlendi.` : `${x.kod} izin işareti kaldırıldı.`)} /><span>İzin Gerektirir</span></label></td></tr>)}</tbody></STablo></div>}
     {!v.taslak && <button className="btn2 birincil" onClick={() => is('/kartela/taslak', {}, 'Taslak sürüm açıldı.')}>Taslak Sürüm Aç</button>}
     {v.taslak && <>
       <div className="yan"><label htmlFor="km-k">Kalem Kodu</label><input required id="km-k" value={f.kod} onChange={(e) => setF({ ...f, kod: e.target.value })} />
