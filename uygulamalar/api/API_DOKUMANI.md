@@ -2232,7 +2232,7 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 252 modül, 1669 uç nokt
 | POST | `/api/sigorta-kullanici` | Oturum | YG-453: sigorta şirketinin yazılı olarak yetkilendirdiği kişiye (yetkili veya eksper) sigorta portalı hesabı açılır; kişi yalnız o şirketin dosyalarını görür. |
 | GET | `/api/sigorta-kullanicilar` | Oturum | YG-453: Müşteri ve Paydaş Gelişim Uzmanı açtığı sigorta portalı hesaplarını görür; kapatma ayrılış bildirimiyle (/dis-kullanici/:id/ayrilis-bildirimi) yapılır. |
 | POST | `/api/sigorta-kullanici/:id/bagla` | Oturum | YG-1758: siciline bağlanmamış (veya yanlış bağlı) kullanıcı, Müşteri ve Paydaş Gelişim Uzmanınca şirket kaydına bağlanır; unvan sicilden alınır. |
-| POST | `/api/sigorta-sirketi` | Oturum | Kayıt açılışında ve yıllık güncellemede MERSİS unvanıyla teyit edilir. |
+| POST | `/api/sigorta-sirketi` | Oturum | Kayıt açılışında ve yıllık güncellemede MERSİS unvanıyla teyit edilir. F5a-B2: aynı adla bekleyen "Sigorta Şirketini Listeye Ekle" kartı kapanır, açık dosyalardaki aynı ad tam unvanla eşlenir. |
 
 ### sigorta_tutar
 

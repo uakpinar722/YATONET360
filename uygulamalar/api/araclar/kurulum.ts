@@ -415,14 +415,99 @@ export async function kesifPlanEsitle(ad: string, superParola: string) {
       const ruhsat = await ruhsatKimlikGorevleriniEsitle(c); // RK2-A (CEO 26.12.2026): bekleyen ruhsat ve kimlik kartları Yerine Geçti ile kapanır
       const f4 = await (await import('../src/kapanis_ozeti.js')).f4KartlariniEsitle(c); // F4 ve F3-K1 A (CEO 26.12.2026): yeni akışta açılmayan kartlar Yerine Geçti ile kapanır
       const adm45 = await (await import('../src/sigorta_gonderim.js')).adm45GonderimleriniEsitle(c); // ADM-4 A ve ADM-5 A (CEO 27.12.2026): yeni akışta açılmayan dış gönderimler Yerine Geçti ile kapanır
+      const f5a = await f5aKartlariniEsitle(c); // F5a (CEO 27.12.2026, B1–B10): kart olmaktan çıkan işlerin bekleyen kartları Yerine Geçti ile kapanır
       await c.query('COMMIT');
       if (r.acilan || r.tasinan) console.log(`keşif planı onay kartları: ${r.acilan} yeniden açıldı, ${r.tasinan} doğru makama geçti`);
       console.log(`RK2-A: ${ruhsat} "Ruhsat ve Kimlik Belgelerini Yükle" kartı Yerine Geçti ile kapandı`);
       console.log(`F4/F3-K1: ${f4.eksik} eksik bilgi kartı, ${f4.musteriyeGonder} Müşteriye Gönder görevi, ${f4.performans} performans değerlendirmesi görevi Yerine Geçti ile kapandı`);
       console.log(`ADM-4/ADM-5: ${adm45.teslimTarihi} ayrı teslim tarihi gönderimi, ${adm45.onayBelgesi} sigorta onaylı dosyada onay belgesi gönderimi (Dış Gönderim Teyidi kartı) Yerine Geçti ile kapandı`);
-      return { ...r, ruhsat, f4, adm45 };
+      console.log(f5aSatiri(f5a));
+      return { ...r, ruhsat, f4, adm45, f5a };
     } catch (e) { await c.query('ROLLBACK'); throw e; }
   } finally { c.release(); await havuz.end(); }
+}
+
+type F5aSayim = { ilerlemeOzeti: number; listeDisi: number; anaVeriEtkisi: number; zamanlanmisIs: number; sistemBulgusu: number; sigortaPerformans: number; icIlerleme: number;
+  teslimGecikti: number; uygunsuzlukSureAsimi: number; eksikBilgi: number; acilAcilis: number; yenidenDegerlendirme: number; portalHesabi: number; periyodikKart: number; periyodikTanim: string[] };
+
+/** F5a: kurulum çıktısında tür başına kapanan kart sayısı (tekrar çalıştırılınca hepsi 0). */
+export function f5aSatiri(s: F5aSayim): string {
+  return `F5a: Yerine Geçti ile kapanan kartlar: ${s.ilerlemeOzeti} fazla İlerleme Özeti, ${s.listeDisi} Liste Dışı Sigorta Şirketi/Yer, ${s.anaVeriEtkisi} Ana Veri Değişikliği Etkisi, `
+    + `${s.zamanlanmisIs} fazla Zamanlanmış İş Uyarısı, ${s.sistemBulgusu} fazla Sistem Bulgusu, ${s.sigortaPerformans} Sigorta Performans Verisi, ${s.icIlerleme} İç İlerleme Raporu, `
+    + `${s.teslimGecikti} Teslim Süresi Değerlendirmesi Gecikti, ${s.uygunsuzlukSureAsimi} Uygunsuzluk Süre Aşımı, ${s.eksikBilgi} Eksik Bilgi, ${s.acilAcilis} Acil Açılış Eksikleri, `
+    + `${s.yenidenDegerlendirme} Yeniden Değerlendirme Yanıtı, ${s.portalHesabi} Portal Hesabı Kapatıldı, ${s.periyodikKart} Periyodik İş/Gözden Geçirme; `
+    + `${s.periyodikTanim.length} periyodik tanım pasifleşti${s.periyodikTanim.length ? ` (${s.periyodikTanim.join(', ')})` : ''}`;
+}
+
+/**
+ * F5a (CEO 27.12.2026, B1–B10 A): kart olmaktan çıkan veya koşula bağlanan işlerin demodaki bekleyen kartları silinmeden "Yerine Geçti" ile kapanır (F4/F3-K1 deseni).
+ * B1: dosyada birden çok bekleyen ilerleme özeti kartından en yenisi kalır. B2: ihbardaki Liste Dışı Sigorta Şirketi/Yer kartları. B3: etkilenen açık teklif veya iş emri
+ * olmayan dosyadaki Ana Veri Değişikliği Etkisi. B4: aynı iş için fazla Zamanlanmış İş Uyarısı (en yenisi kalır). B5: aynı senaryoda fazla Sistem Bulgusu (en eskisi kalır).
+ * B6: Sigorta Performans Verisi (veri program tarafından yazılır, değerlendirme kartı açılır) ve İç İlerleme Raporu (rapor program tarafından yazılır). B7: asıl kartı
+ * bekleyen Teslim Süresi Değerlendirmesi Gecikti (asıl karta "Süre aşıldı" yazılır) ve Uygunsuzluk Süre Aşımı. B8: dosya sayfasında satır olan Eksik Bilgi kartları ve
+ * Acil Açılış Eksikleri (ihbardaki iletişim eksiği ihbarın eksik listesine yazılır). B9: Yeniden Değerlendirme Yanıtı ve Portal Hesabı Kapatıldı. B10: program izleyebilen
+ * periyodik tanımlar bir kez pasifleşir (sema_gocu f5a_periyodik_pasif; elle yeniden açılan tanıma dokunulmaz) ve bekleyen kartları kapanır. Tekrar çalıştırılınca 0 sayar.
+ */
+export async function f5aKartlariniEsitle(c: pg.PoolClient): Promise<F5aSayim> {
+  const { kartlariKapat, kartGuncelle } = await import('../src/is_motoru.js'); const { izYaz } = await import('../src/denetim.js');
+  const kapat = async (kimlikler: string[], gerekce: string) => {
+    let n = 0;
+    for (const k of kimlikler) {
+      const r = (await c.query(`SELECT tur, nesne_kimligi FROM is_karti WHERE kimlik = $1 AND durum IN ('Bekliyor', 'İade Edildi')`, [k])).rows[0]; if (!r) continue;
+      if (!(await kartlariKapat(c, { kimlik: k, durum: ['Bekliyor', 'İade Edildi'] }, 'Yerine Geçti'))) continue;
+      await izYaz(c, { eylem: 'İş Kartı Yerine Geçti', nesneTuru: 'İş Kartı', nesneKimligi: k, yeni: { tur: r.tur, nesne: r.nesne_kimligi, durum: 'Yerine Geçti' }, gerekce, sonuc: 'Başarılı', kanal: 'Sistem' }); n++;
+    }
+    return n;
+  };
+  const sec = async (sql: string, p: unknown[] = []) => (await c.query(sql, p)).rows.map((r) => r.kimlik as string);
+  const ACIK = `durum IN ('Bekliyor', 'İade Edildi')`;
+  const { ILERLEME_KARTI_SQL } = await import('../src/hatirlatma_ek.js');
+  const ilerlemeOzeti = await kapat(await sec(`SELECT kimlik FROM (SELECT k.kimlik, row_number() OVER (PARTITION BY k.nesne_kimligi ORDER BY k.olusturma_zamani DESC, k.kimlik DESC) n FROM is_karti k WHERE k.${ACIK} AND ${ILERLEME_KARTI_SQL}) x WHERE n > 1`),
+    'F5a-B1 (CEO 27.12.2026): dosyada bekleyen ilerleme özeti kartı varken yenisi açılmaz; en yeni kart kaldı');
+  const listeDisi = await kapat(await sec(`SELECT kimlik FROM is_karti WHERE tur = 'Ana Veri Güncelleme' AND ${ACIK} AND (baslik LIKE '% · Liste Dışı Sigorta Şirketi' OR baslik LIKE '% · Liste Dışı Yer')`),
+    'F5a-B2 (CEO 27.12.2026): ihbar aşamasında liste dışı ad kartı açılmaz; sigorta şirketi dosya açılışında listeden seçilir');
+  const anaVeriEtkisi = await kapat(await sec(`SELECT k.kimlik FROM is_karti k WHERE k.tur = 'Ana Veri Değişikliği Etkisi' AND k.${ACIK} AND NOT EXISTS (SELECT 1 FROM fiyat_teklifi f WHERE f.dosya_ref::text = k.nesne_kimligi AND f.statu <> 'Karar') AND NOT EXISTS (SELECT 1 FROM is_emri e WHERE e.dosya_ref::text = k.nesne_kimligi AND e.statu NOT IN ('İptal', 'Kapalı', 'Yerine Geçti'))`),
+    'F5a-B3 (CEO 27.12.2026): dosyada etkilenen açık teklif veya iş emri yok; değerlendirilecek iş bulunmuyor');
+  const zamanlanmisIs = await kapat(await sec(`SELECT kimlik FROM (SELECT kimlik, row_number() OVER (PARTITION BY nesne_kimligi ORDER BY olusturma_zamani DESC, kimlik DESC) n FROM is_karti WHERE tur = 'Zamanlanmış İş Uyarısı' AND ${ACIK}) x WHERE n > 1`),
+    'F5a-B4 (CEO 27.12.2026): aynı iş için bekleyen uyarı kartı varken yenisi açılmaz; en yeni kart kaldı');
+  const sistemBulgusu = await kapat(await sec(`SELECT kimlik FROM (SELECT kimlik, row_number() OVER (PARTITION BY substring(baslik FROM ' · Öz Denetim Bulgusu · (.*)$') ORDER BY olusturma_zamani, kimlik) n FROM is_karti WHERE tur = 'Sistem Bulgusu' AND ${ACIK} AND baslik LIKE '% · Öz Denetim Bulgusu · %') x WHERE n > 1`),
+    'F5a-B5 (CEO 27.12.2026): aynı senaryo için bekleyen bulgu kartı varken yenisi açılmaz; en eski kart kaldı');
+  // B6: bekleyen veri kartının raporuna veri program tarafından yazılır (kart Yerine Geçti, değerlendirme kartı açılır); iç ilerleme raporu program tarafından yazılır.
+  const sp = await import('../src/sigorta_performans.js'); let sigortaPerformans = 0;
+  for (const r of (await c.query(`SELECT k.kimlik, p.kimlik rapor, p.sigortaci_adi, p.donem, p.hazir_son, p.durum FROM is_karti k LEFT JOIN sigorta_performans_raporu p ON p.kimlik::text = k.nesne_kimligi WHERE k.tur = 'Sigorta Performans Verisi' AND k.${ACIK}`)).rows) {
+    if (r.durum === 'Veri Bekleniyor' && await sp.performansVerisiYaz(c, r.rapor, r.sigortaci_adi, r.donem, r.hazir_son)) { await izYaz(c, { eylem: 'İş Kartı Yerine Geçti', nesneTuru: 'İş Kartı', nesneKimligi: r.kimlik, yeni: { tur: 'Sigorta Performans Verisi', durum: 'Yerine Geçti' }, gerekce: 'F5a-B6 (CEO 27.12.2026): performans verisini program hesaplayıp rapora yazdı', sonuc: 'Başarılı', kanal: 'Sistem' }); sigortaPerformans++; }
+    else sigortaPerformans += await kapat([r.kimlik], 'F5a-B6 (CEO 27.12.2026): performans verisi kart değil; program hesaplar');
+  }
+  const ic = await import('../src/ic_ilerleme.js'); let icIlerleme = 0;
+  for (const r of (await c.query(`SELECT kimlik, nesne_kimligi FROM is_karti WHERE tur = 'İç İlerleme Raporu' AND ${ACIK}`)).rows) {
+    const [dosya, tarih] = String(r.nesne_kimligi).split(':');
+    if (dosya && tarih && /^[0-9a-f-]{36}$/.test(dosya) && /^\d{4}-\d{2}-\d{2}$/.test(tarih)) await ic.programRaporuYaz(c, dosya, tarih);
+    icIlerleme += await kapat([r.kimlik], 'F5a-B6 (CEO 27.12.2026): iç ilerleme raporunu program hesaplayıp yazar');
+  }
+  // B7: asıl değerlendirme kartı bekliyorsa gecikme işareti asıl karta geçer; asıl kartı olmayan gecikme kartına dokunulmaz.
+  let teslimGecikti = 0;
+  for (const r of (await c.query(`SELECT g.kimlik, g.nesne_kimligi FROM is_karti g WHERE g.tur = 'Teslim Süresi Değerlendirmesi Gecikti' AND g.${ACIK} AND EXISTS (SELECT 1 FROM is_karti a WHERE a.tur = 'Teslim Süresi Değerlendirmesi' AND a.nesne_kimligi = g.nesne_kimligi AND a.${ACIK})`)).rows) {
+    await kartGuncelle(c, { tur: 'Teslim Süresi Değerlendirmesi', nesne: r.nesne_kimligi, durum: ['Bekliyor', 'İade Edildi'] }, { oncelik: 'Yüksek', ozetEk: ' · Süre aşıldı: değerlendirme yapılmadı.' });
+    teslimGecikti += await kapat([r.kimlik], 'F5a-B7 (CEO 27.12.2026): gecikme ikinci kartı açılmaz; asıl kart Süre aşıldı olarak işaretlendi');
+  }
+  const uygunsuzlukSureAsimi = await kapat(await sec(`SELECT kimlik FROM is_karti WHERE tur = 'Uygunsuzluk Süre Aşımı' AND ${ACIK}`), 'F5a-B7 (CEO 27.12.2026): süre aşımı kart değil; uygunsuzluk listede süresi geçmiş görünür, Direktöre bildirim gider');
+  // B8: ihbardaki iletişim eksiği (dosyası olmayan ihbar) ihbarın eksik listesine yazılır; dosyadaki eksikler Dosya sayfasında satırdır.
+  const ih = await import('../src/ihbar.js');
+  for (const r of (await c.query(`SELECT k.nesne_kimligi FROM is_karti k JOIN talep t ON t.kimlik::text = k.nesne_kimligi WHERE k.tur = 'Eksik Bilgi' AND k.${ACIK} AND k.baslik LIKE '% · Yat Sahibi İletişim Bilgisi Eksik'`)).rows) await ih.ihbarIletisimEksikYaz(c, r.nesne_kimligi);
+  const eksikBilgi = await kapat(await sec(`SELECT kimlik FROM is_karti WHERE tur = 'Eksik Bilgi' AND ${ACIK} AND (baslik LIKE '% · Boy ve Gövde Malzemesini Tamamla' OR baslik LIKE '% · Taraf Yat Belgesindeki Malik Olmalı' OR baslik LIKE '% · Yetkili Malik Atanacak' OR baslik LIKE '% · Malikler Farklı Yetkili Malik Seçti' OR baslik LIKE '% · Yat Sahibi İletişim Bilgisi Eksik')`),
+    'F5a-B8 (CEO 27.12.2026): eksik bilgi kart değil; Dosya sayfasında (ihbarda eksik listesinde) tek satır yönlendirme');
+  const acilAcilis = await kapat(await sec(`SELECT kimlik FROM is_karti WHERE tur = 'Acil Açılış Eksikleri' AND ${ACIK}`), 'F5a-B8 (CEO 27.12.2026): acil açılış eksikleri Dosya sayfasında tek satır yönlendirme');
+  const yenidenDegerlendirme = await kapat(await sec(`SELECT kimlik FROM is_karti WHERE tur = 'Yeniden Değerlendirme Yanıtı' AND ${ACIK}`), 'F5a-B9 (CEO 27.12.2026): yanıt beklemek kart değil; gönderimde bildirim gider');
+  const portalHesabi = await kapat(await sec(`SELECT kimlik FROM is_karti WHERE tur = 'Portal Hesabı Kapatıldı' AND ${ACIK}`), 'F5a-B9 (CEO 27.12.2026): portal hesabı kapanışı kart değil bildirimdir');
+  // B10: tanımlar bir kez pasifleşir; pasif tanımların bekleyen kartları kapanır.
+  let periyodikTanim: string[] = [];
+  if (!(await c.query(`SELECT 1 FROM sema_gocu WHERE dosya = 'f5a_periyodik_pasif'`)).rowCount) {
+    periyodikTanim = await (await import('../src/toplanti.js')).periyodikPasiflestir(c);
+    await c.query(`INSERT INTO sema_gocu (dosya) VALUES ('f5a_periyodik_pasif')`);
+  }
+  const periyodikKart = await kapat(await sec(`SELECT k.kimlik FROM is_karti k JOIN periyodik_is p ON p.kimlik::text = k.nesne_kimligi WHERE k.tur IN ('Periyodik İş', 'Periyodik Gözden Geçirme') AND k.${ACIK} AND NOT p.aktif AND p.pasif_gerekcesi LIKE 'F5a-B10%'`),
+    'F5a-B10 (CEO 27.12.2026): program izleyebildiği veya somut işi olmayan periyodik tanım pasifleşti');
+  return { ilerlemeOzeti, listeDisi, anaVeriEtkisi, zamanlanmisIs, sistemBulgusu, sigortaPerformans, icIlerleme, teslimGecikti, uygunsuzlukSureAsimi, eksikBilgi, acilAcilis, yenidenDegerlendirme, portalHesabi, periyodikKart, periyodikTanim };
 }
 
 /** Deneme hesabının rol etiketi: etkin hesapta etkin rolü (asıl/olağan önce; askıdaki asıl rol de sayılır), kapalı veya rolsüz hesapta "Kapalı Hesap". */

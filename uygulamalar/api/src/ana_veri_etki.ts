@@ -7,6 +7,7 @@ const YOK_SAY = new Set(['guncelleme_zamani', 'kayit_surumu', 'birlestirilen_ana
 /**
  * YG-1240: yat, taraf ve firma ana kaydı değişince geçmiş değer kayıt izinde (kayit_degisikligi) korunur; değişiklik geriye dönük
  * uygulanmaz. Etkilenen her açık dosyanın Dosya Sorumlusuna, açık teklif ve iş emirlerini değerlendirmesi için bir kez görev açılır.
+ * F5a-B3 (CEO 27.12.2026, A): görev yalnız dosyada etkilenen açık teklif veya iş emri varsa açılır; yoksa değerlendirilecek iş olmadığından kart açılmaz.
  */
 export async function anaVeriEtkiIsle(db: Pool, simdi = new Date()): Promise<number> {
   const { rows } = await db.query(`SELECT kimlik::text, tablo, nesne, degisen, to_char(zaman AT TIME ZONE 'Europe/Istanbul', 'DD.MM.YYYY HH24:MI') z FROM kayit_degisikligi
@@ -31,6 +32,7 @@ export async function anaVeriEtkiIsle(db: Pool, simdi = new Date()): Promise<num
   let n = 0;
   for (const { d, alanlar, adlar, z } of toplu.values()) {
     const s = (await db.query(`SELECT (SELECT count(*) FROM fiyat_teklifi WHERE dosya_ref = $1 AND statu <> 'Karar')::int teklif, (SELECT count(*) FROM is_emri WHERE dosya_ref = $1 AND statu NOT IN ('İptal', 'Kapalı', 'Yerine Geçti'))::int is_emri`, [d.kimlik])).rows[0];
+    if (!s.teklif && !s.is_emri) continue; // F5a-B3
     const ad = [...adlar].join(', ');
     // KRT-1 (CEO 24.12.2026): kart açıklaması etiketli kısa satırlardır; sıfır sayılar yazılmaz.
     const acik = [s.teklif ? `${s.teklif} teklif` : '', s.is_emri ? `${s.is_emri} iş emri` : ''].filter(Boolean).join(', ');

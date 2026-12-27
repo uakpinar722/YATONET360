@@ -1,5 +1,4 @@
 [
- "Acil Açılış Eksikleri",
  "Acil Kayıt Tamamlama",
  "Acil Sonuç Kaydı Kontrolü",
  "Acil Tedbir Değerlendirmesi",
@@ -30,7 +29,6 @@
  "Dosya Ekibi Onayı",
  "Duyuru Şeridi Yayımı",
  "Ek İş İş Emri Gerekli",
- "Eksik Bilgi",
  "Eksik Kontrol Kayıtları",
  "Eşleşmeyen Banka Hareketleri",
  "Etik Bildirim",
@@ -88,8 +86,9 @@
  "Sınırlı Yetki",
  "Sicil Veri Kalitesi",
  "Sigorta Bildirimi",
- "Sigorta Performans Verisi",
+ "Sigorta Performans Raporu",
  "Sigorta Şirketi Listesi Güncellemesi",
+ "Sigorta Şirketini Listeye Ekle",
  "Sistem Bulgusu",
  "Sorumlu Sıfatıyla KDV Beyanı",
  "Sözleşme E-İmzası",
@@ -109,6 +108,5 @@
  "Vefat Görevi",
  "Yaptırım Olası Eşleşme",
  "Yat Sahibi Değişti",
- "Yeniden Değerlendirme Yanıtı",
  "Yetkili Makam İşlemi Değerlendirme"
 ]

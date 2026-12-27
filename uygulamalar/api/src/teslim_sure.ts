@@ -1,10 +1,11 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
-import { birKez } from './bildirim.js';
+import { bildir, birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
 import { dilKod, rolId, yatTarafinaYaz } from './ihbar.js';
-import { kartAc, kartKapat } from './is_motoru.js';
+import { kartAc, kartGuncelle, kartKapat } from './is_motoru.js';
+import { rolSahipleri } from './makam.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { gunAy, metinGetir } from './metin.js';
 import { isGunuSonu } from './teklif.js';
@@ -46,16 +47,30 @@ export async function sigortayaTarihBildir(c: PoolClient, dosya: string, tarih: 
   await (await import('./sigorta_gonderim.js')).sigortayaHazirla(c, { dosya, tur: 'BLD-02', nesne: dosya, alici: d.eposta ?? null, konu: `${d.dosya_no} Teslim Tarihi`, metin: await metinGetir(c, 'BLD-02', dilKod(d.yazisma_dili), bld02Alanlari(d.yat_adi, bas, tarih, web)), acil: true, sorumlu });
 }
 
-/** SRE-1: 5 iş günü kala değerlendirme görevi; 3 iş günü kala hâlâ değerlendirilmemişse Operasyon Müdürüne uyarı. Her tarih için bir kez. */
+/**
+ * SRE-1: 5 iş günü kala değerlendirme görevi; 3 iş günü kala hâlâ değerlendirilmemişse Operasyon Müdürüne uyarı. Her tarih için bir kez.
+ * F5a-B7 (CEO 27.12.2026, A): gecikme ikinci kartı ("Teslim Süresi Değerlendirilmedi") açılmaz; Dosya Sorumlusundaki asıl kartın önceliği Yüksek kalır ve özetine
+ * "Süre aşıldı" yazılır, dosyanın Operasyon Müdürüne (yoksa rolün sahiplerine) bildirim gider. Asıl kart yoksa (Dosya Sorumlusu atanmamış) eski kart açılır.
+ */
 export async function teslimSureIsle(db: Pool, simdi = new Date()): Promise<number> {
   let n = 0;
   for (const d of (await db.query(`SELECT d.kimlik, d.dosya_no, d.dosya_sorumlusu_ref, d.tahmini_teslim_tarihi::text t FROM dosya d WHERE d.statu = 'Aktif' AND d.tahmini_teslim_tarihi IS NOT NULL AND NOT EXISTS (SELECT 1 FROM teslim_kaydi k WHERE k.dosya_ref = d.kimlik AND k.durum LIKE 'Teslim Edildi%') AND NOT EXISTS (SELECT 1 FROM teslim_sure_degerlendirmesi v WHERE v.dosya_ref = d.kimlik AND v.hedef_tarih = d.tahmini_teslim_tarihi)`)).rows) {
     const kalan = await kalanIsGunu(db, simdi, d.t);
     if (kalan > 5) continue;
     if (d.dosya_sorumlusu_ref && await birKez(db, 'teslim_degerlendirme', `${d.kimlik}:${d.t}`)) { await kartAc(db, { tur: KART, kategori: 'gorev', baslik: `${d.dosya_no} · Teslim Süresi Değerlendirmesi`, ozet: `Teslim Tarihi: ${gunAy(d.t)} · Hatırlatma: Uzama varsa en geç 3 iş günü kala taraflara bildirilmelidir.`, oncelik: 'Yüksek', sahipKullanici: d.dosya_sorumlusu_ref, nesneTuru: 'Dosya', nesneKimligi: d.kimlik }); n++; }
-    if (kalan <= 3 && await birKez(db, 'teslim_degerlendirme_gec', `${d.kimlik}:${d.t}`)) await kartAc(db, { tur: GEC, kategori: 'gorev', baslik: `${d.dosya_no} · Teslim Süresi Değerlendirilmedi`, ozet: `Teslim Tarihi: ${gunAy(d.t)} · Gerekçe: Değerlendirme yapılmadı.`, oncelik: 'Yüksek', sahipRol: await rolId(db, 'Operasyon Müdürü'), nesneTuru: 'Dosya', nesneKimligi: d.kimlik });
+    if (kalan <= 3 && await birKez(db, 'teslim_degerlendirme_gec', `${d.kimlik}:${d.t}`) && !(await teslimGecikmesiIsaretle(db, d))) await kartAc(db, { tur: GEC, kategori: 'gorev', baslik: `${d.dosya_no} · Teslim Süresi Değerlendirilmedi`, ozet: `Teslim Tarihi: ${gunAy(d.t)} · Gerekçe: Değerlendirme yapılmadı.`, oncelik: 'Yüksek', sahipRol: await rolId(db, 'Operasyon Müdürü'), nesneTuru: 'Dosya', nesneKimligi: d.kimlik });
   }
   return n;
+}
+
+/** F5a-B7: asıl değerlendirme kartı bekliyorsa gecikmiş işaretlenir ve Operasyon Müdürüne bildirim gider (true); asıl kart yoksa false. */
+async function teslimGecikmesiIsaretle(db: Pool, d: { kimlik: string; dosya_no: string; t: string }): Promise<boolean> {
+  const s = { tur: KART, nesne: d.kimlik, durum: ['Bekliyor', 'İade Edildi'] };
+  if (!(await kartGuncelle(db, s, { oncelik: 'Yüksek', ozetEk: ' · Süre aşıldı: 3 iş günü kaldı, değerlendirme yapılmadı.' }))) return false;
+  let om = (await db.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Operasyon Müdürü' AND bitis_zamani IS NULL`, [d.kimlik])).rows.map((r) => r.kullanici_ref as string);
+  if (!om.length) om = await rolSahipleri(db, await rolId(db, 'Operasyon Müdürü'));
+  if (om.length) await bildir(db, { olay: `teslim-degerlendirme-gec:${d.kimlik}:${d.t}`, kullanicilar: om, baslik: `${d.dosya_no} · Teslim Süresi Değerlendirilmedi`, ozet: `Teslim Tarihi: ${gunAy(d.t)} · 3 iş günü kaldı; Dosya Sorumlusu değerlendirmeyi yapmadı.`, oncelik: 'Yüksek' });
+  return true;
 }
 
 export function teslimSureYollari(s: FastifyInstance, b: Baglam) {

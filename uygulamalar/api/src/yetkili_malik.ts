@@ -2,8 +2,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { PoolClient } from 'pg';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
-import { rolId } from './ihbar.js';
-import { kartAc, kartlariKapat } from './is_motoru.js';
+import { kartlariKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { onayFormKaydet, onaySonucKaydet, onayTalebiAc } from './onay.js';
 import { UUID } from './yat.js';
@@ -11,6 +10,26 @@ import { SIMDI, dosyaTarafiEkle, dosyaTarafiGuncelle } from './dosya_arayuz.js';
 import { onayTalebiGuncelle } from './onay_arayuz.js';
 import { esit, yatMalikKayitGuncelle, yatMalikGuncelleYetkili } from './kalan_arayuz.js';
 import { yatKayitGuncelle } from './yat_arayuz.js';
+
+/**
+ * F5a-B8 (CEO 27.12.2026, A): malik ve yetkili malik eksikleri kart değil, Dosya sayfasının üstünde tek satır yönlendirmedir. Koşul kayıttan hesaplanır;
+ * eksik giderilince satır kendiliğinden kalkar: (1) beyanı yatı kullanan kişi verdiyse yat belgesindeki malik dosyada Yat Sahibi tarafı olmalı,
+ * (2) paylı yatta yetkili malik seçilmemişse (bütün malikler oy verip farklı kişileri seçtiyse ayrı metin).
+ */
+export async function malikYonlendirmeleri(db: Pick<PoolClient, 'query'>, dosya: string): Promise<string[]> {
+  const y = (await db.query(`SELECT y.kimlik, y.mulkiyet_turu, y.yetkili_malik_ref, y.beyan_eden_sifati FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref WHERE d.kimlik = $1`, [dosya])).rows[0];
+  if (!y) return [];
+  const l: string[] = [];
+  if (y.beyan_eden_sifati === 'Kullanan') {
+    const m = (await db.query(`SELECT m.ad FROM yat_malik m WHERE m.yat_ref = $1 AND NOT EXISTS (SELECT 1 FROM dosya_tarafi t WHERE t.dosya_ref = $2 AND t.aktif AND t.taraf_rolu = 'Yat Sahibi' AND (t.taraf_ref = m.taraf_ref OR lower(t.kisi_adi_soyadi) = lower(m.ad))) ORDER BY m.ad LIMIT 1`, [y.kimlik, dosya])).rows[0];
+    if (m && !(await db.query(`SELECT 1 FROM dosya_tarafi t JOIN yat_malik m ON m.yat_ref = $1 AND (t.taraf_ref = m.taraf_ref OR lower(t.kisi_adi_soyadi) = lower(m.ad)) WHERE t.dosya_ref = $2 AND t.aktif AND t.taraf_rolu = 'Yat Sahibi' LIMIT 1`, [y.kimlik, dosya])).rowCount) l.push(`Yat belgesindeki malik (${m.ad}) dosyada Yat Sahibi tarafı olarak kaydedilmeli; onaylar ona yöneltilir`);
+  }
+  if (y.mulkiyet_turu === 'Paylı' && !y.yetkili_malik_ref) {
+    const oy = (await db.query(`SELECT count(*)::int n, count(o.secilen_ref)::int oy, count(DISTINCT o.secilen_ref)::int farkli FROM yat_malik m LEFT JOIN LATERAL (SELECT secilen_ref FROM yetkili_malik_oyu x WHERE x.malik_ref = m.kimlik AND x.yat_ref = m.yat_ref AND x.gecerli ORDER BY x.zaman DESC LIMIT 1) o ON true WHERE m.yat_ref = $1`, [y.kimlik])).rows[0];
+    l.push(oy.n > 0 && oy.oy === oy.n && oy.farkli > 1 ? 'Malikler farklı yetkili malik seçti; maliklerle görüşüp seçimin yenilenmesini sağlayınız' : 'Paylı yatta yetkili malik seçilmedi; onay ve fatura yetkili maliğe gider');
+  }
+  return l;
+}
 
 /**
  * YG-1463, YG-478, V-1128: paylı yatta malikler SMS kodlu ONY-11M ekranında tek yetkili maliki seçer (metin CEO onaylı, 27.11.2026).
@@ -38,7 +57,8 @@ async function sonuclandir(c: PoolClient, yat: string, dosya: string) {
   if (m.some((x) => !x.secilen_ref)) return;
   const d = (await c.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [dosya])).rows[0];
   const secimler = new Set(m.map((x) => x.secilen_ref as string));
-  if (secimler.size > 1) { await kartAc(c, { tur: 'Eksik Bilgi', kategori: 'gorev', baslik: `${d.dosya_no} · Malikler Farklı Yetkili Malik Seçti`, ozet: 'Maliklerle görüşüp seçimin yenilenmesini sağlayınız.', sahipRol: await rolId(c, 'Dosya Sorumlusu'), nesneTuru: 'Dosya', nesneKimligi: dosya }); return; }
+  // F5a-B8 (CEO 27.12.2026, A): seçimler farklıysa kart açılmaz; Dosya sayfasında "Malikler farklı yetkili malik seçti" satırı görünür (malikYonlendirmeleri).
+  if (secimler.size > 1) { if (d) await izYaz(c, { eylem: 'Malikler Farklı Yetkili Malik Seçti', nesneTuru: 'Dosya', nesneKimligi: dosya, sonuc: 'Başarılı' }); return; }
   const sec = m.find((x) => x.kimlik === [...secimler][0])!;
   await yatMalikGuncelleYetkili(c, [yat]);
   await yatMalikKayitGuncelle(c, { kimlik: esit(sec.kimlik) }, { yetkili: true });

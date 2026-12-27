@@ -56,7 +56,9 @@ describe('yeniden değerlendirme (YG-204, K-241)', () => {
     expect((await o.ist('POST', u(t), c, { siralar: [2], gerekce: 'Yine' })).statusCode).toBe(409);
     expect((await teyit(r.json().gonderim)).json().durum).toBe('Gönderildi');
     const m = (await giden())[0].metin as string; expect(m).toContain('Şaft'); expect(m).toContain('Salgı 0,11 mm'); expect(m).toContain(d.dosyaNo);
-    expect(await o.kart('Yeniden Değerlendirme Yanıtı', r.json().talep)).toBeDefined();
+    // F5a-B9 (CEO 27.12.2026): yanıt beklemek kart değil; talep edene bildirim gider.
+    expect(await o.kart('Yeniden Değerlendirme Yanıtı', r.json().talep)).toBeUndefined();
+    expect((await o.sup.query(`SELECT 1 FROM bildirim WHERE olay_anahtari = $1`, [`yeniden-degerlendirme-gonderildi:${r.json().talep}`])).rowCount).toBeGreaterThan(0);
   });
   it('iptal edilen talep hak tüketmez; adres yoksa istenmez', async () => {
     const yok = await dosya(null); const ty = await teklif(yok);
@@ -76,7 +78,7 @@ describe('yeniden değerlendirme (YG-204, K-241)', () => {
     expect((await o.sup.query(`SELECT onay_durumu FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1 AND sira_no = 2`, [t])).rows[0].onay_durumu).toBe('Onaylandı');
     expect((await o.sup.query(`SELECT karar FROM fiyat_teklifi WHERE kimlik = $1`, [t])).rows[0].karar).toBe('Tam Onay');
     expect((await o.sup.query(`SELECT onaylanan_tutar_eur FROM sigorta_onayi WHERE teklif_ref = $1 ORDER BY olusturma_zamani DESC LIMIT 1`, [t])).rows[0].onaylanan_tutar_eur).toBe('300.00');
-    expect((await o.kart('Yeniden Değerlendirme Yanıtı', r.json().talep)).durum).toBe('Tamamlandı');
+    expect(await o.kart('Yeniden Değerlendirme Yanıtı', r.json().talep)).toBeUndefined(); // F5a-B9: kart açılmaz
     expect((await o.ist('POST', s, c, { onaylananSiralar: [2], kanal: 'YATONET 360', yetkili: 'Y' })).statusCode).toBe(409);
   });
   it('olumsuz sonuçta kalem onaylanmamış kalır; yeniden istenemez', async () => {

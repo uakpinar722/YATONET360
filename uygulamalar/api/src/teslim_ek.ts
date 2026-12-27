@@ -418,10 +418,10 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
     const tr = gunAy(new Date()); const oran = String(Math.floor(Number(d.ilerleme_yuzdesi ?? 0))); const tes = d.teslim ? gunAy(d.teslim) : '-';
     const ek = await ilerlemeOzetiPdf(b, o.kullanici, id, d, { tarih: tr, oran, teslim: tes, sonraki: g.sonrakiAdim.trim(), fotolar }); // YG-555: RP-RAP-006
     const olay = `bld93:${id}:${istanbulBugun()}`;
+    await kartKapat(b.db, 'İlerleme Özetini Gönder', id); // F5a-B1: önce kapanır; BLD-93 ile açılan sonraki özet görevi tek kart kalır
     if (yatSahibine) await yatTarafinaYaz(b.db, { olay, kod: 'BLD-93', dil: dilKod(d.yazisma_dili), konu: `${d.dosya_no} Müşteri İlerleme Özeti`, telefon: t.telefon, eposta: t.eposta, ekler: [ek],
       alanlar: { Yat: d.yat_adi, Yacht: d.yat_adi, tarih: tr, date: tr, oran, rate: oran, 'sonraki adım': g.sonrakiAdim.trim(), 'next step': g.sonrakiAdim.trim(), 'teslim tarihi': tes, 'delivery date': tes, 'bağlantı': b.webAdresi, link: b.webAdresi } });
     else await doganGorevAc(b.db, 'BLD-93', d.dosya_no, olay); // ADM45-K1: yat sahibine ileti gitmese de özet gönderilmiş sayılır (doğan görev akışı aynı)
-    await kartKapat(b.db, 'İlerleme Özetini Gönder', id);
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Müşteri İlerleme Özeti Gönderildi', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { yatSahibine }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     // F4 (CEO 26.12.2026, ADM-3 A): sigortalı dosyada aynı özet (aynı PDF; firma adı, fiyat ve fotoğrafta firma adı/logosu yok) sigortaya ve dosyanın eksperine de gider;
     // ADM45-K2 A: işaretli acente/broker de (sigortalı olsun olmasın) aynı gönderime eklenir. Her dış ileti K-241 gereği Dosya Sorumlusunun çift teyidiyle

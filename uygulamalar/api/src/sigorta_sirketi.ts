@@ -1,10 +1,10 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
-import type { Pool } from 'pg';
+import type { Pool, PoolClient } from 'pg';
 import { birKez, disGonder } from './bildirim.js';
 import { davetOlustur } from './ilk_giris.js';
 import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartGuncelle, kartlariKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { istanbulYil, istanbulAy } from './yat.js';
 import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
@@ -16,6 +16,39 @@ export async function sigortaListesiGorevi(db: Pool, simdi = new Date()): Promis
   if (istanbulAy(simdi) !== 0 || !(await birKez(db, 'sigorta-listesi', String(istanbulYil(simdi))))) return false;
   await kartAc(db, { tur: 'Sigorta Şirketi Listesi Güncellemesi', kategori: 'gorev', baslik: `${istanbulYil(simdi)} Sigorta Şirketi Listesi Güncellemesi`, ozet: 'TSB Tekne branşı şirket listesini ve MERSİS unvanlarını teyit ederek güncelleyiniz.', sahipRol: await rolId(db, MPM), sonZaman: new Date(istanbulYil(simdi), 0, 31, 18), nesneTuru: 'Sigorta Şirketi Listesi', nesneKimligi: String(istanbulYil(simdi)) });
   return true;
+}
+
+export const LISTEYE_EKLE = 'Sigorta Şirketini Listeye Ekle';
+/** F5a-B2: ad karşılaştırma anahtarı; büyük/küçük harf, Türkçe I/İ ve fazla boşluk farkı yok sayılır ("SIGORTA", "SİGORTA" ve "Sigorta" aynıdır). */
+export const adAnahtari = (ad: string) => ad.trim().toLocaleLowerCase('tr-TR').replace(/ı/g, 'i').replace(/\s+/g, ' ');
+
+/** F5a-B2: yazılan ad listedeki aktif bir sigorta şirketinin tam unvanı veya kısa adıysa tam unvan döner; değilse null. */
+export async function listedekiSigorta(db: Pool | PoolClient, ad: string): Promise<string | null> {
+  const a = adAnahtari(ad); if (!a) return null;
+  return (await db.query(`SELECT tam_unvan, kisa_ad FROM sigorta_sirketi WHERE durum = 'Aktif' ORDER BY tam_unvan`)).rows.find((r) => adAnahtari(r.tam_unvan) === a || adAnahtari(r.kisa_ad) === a)?.tam_unvan ?? null;
+}
+
+/**
+ * F5a-B2 (CEO 27.12.2026, A): dosya açılışında listede olmayan sigorta şirketi adı yazılırsa listeyi yöneten Müşteri ve Paydaş Gelişim Uzmanına
+ * "Sigorta Şirketini Listeye Ekle" kartı düşer. Aynı ad için bekleyen kart varken yenisi açılmaz; yalnız dosya numarası kartın özetine eklenir.
+ * Şirket listeye eklenince kart kendiliğinden kapanır (POST /sigorta-sirketi). Açılan kart sayısı döner (0 veya 1).
+ */
+export async function listeDisiSigortaKarti(c: Pool | PoolClient, ad: string, dosyaNo: string): Promise<number> {
+  const anahtar = adAnahtari(ad); if (!anahtar) return 0;
+  const acik = (await c.query(`SELECT kimlik, ozet FROM is_karti WHERE tur = $1 AND nesne_kimligi = $2 AND durum IN ('Bekliyor', 'İade Edildi') LIMIT 1`, [LISTEYE_EKLE, anahtar])).rows[0];
+  if (acik) { if (!String(acik.ozet ?? '').includes(dosyaNo)) await kartGuncelle(c, { kimlik: acik.kimlik }, { ozetEk: `, ${dosyaNo}` }); return 0; }
+  await kartAc(c, { tur: 'Sigorta Şirketini Listeye Ekle', kategori: 'gorev', baslik: `${ad.trim().slice(0, 80)} · Sigorta Şirketini Listeye Ekle`, ozet: `Listede Olmayan Ad: ${ad.trim().slice(0, 120)} · Ne Yapılmalı: TSB kodu ve MERSİS unvanıyla Sigorta Şirketleri listesine ekleyiniz, eklenince bu kart kendiliğinden kapanır · Dosya: ${dosyaNo}`, sahipRol: await rolId(c, MPM), sonZaman: new Date(Date.now() + 3 * 86_400_000), nesneTuru: 'Sigorta Şirketi Adı', nesneKimligi: anahtar });
+  return 1;
+}
+
+/** F5a-B2: listeye eklenen şirketin kısa adı veya tam unvanıyla bekleyen kart kapanır; açık dosyalarda aynı serbest ad listedeki tam unvanla eşlenir. */
+export async function listeyeEklenenSigortayiEsle(c: Pool | PoolClient, kisaAd: string, tamUnvan: string): Promise<{ kart: number; dosya: number }> {
+  const adlar = [...new Set([adAnahtari(kisaAd), adAnahtari(tamUnvan)])];
+  const kart = await kartlariKapat(c, { tur: LISTEYE_EKLE, nesne: adlar, durum: ['Bekliyor', 'İade Edildi'] });
+  const { sigortaKaydiGuncelle } = await import('./dosya_arayuz.js'); let dosya = 0;
+  for (const r of (await c.query(`SELECT s.dosya_ref, s.sigortaci_adi FROM dosya_sigorta_kaydi s JOIN dosya d ON d.kimlik = s.dosya_ref WHERE d.statu NOT IN ('Kapalı', 'İptal') AND s.sigortaci_adi IS DISTINCT FROM $1`, [tamUnvan])).rows)
+    if (r.sigortaci_adi && adlar.includes(adAnahtari(r.sigortaci_adi))) { await sigortaKaydiGuncelle(c, r.dosya_ref, { sigortaci_adi: tamUnvan }); dosya++; }
+  return { kart, dosya };
 }
 
 /** YG-1557: sigorta şirketleri tam kurumsal unvanla; giriş ekranlarına açılır liste kaynağıdır. Yazılan kısa ad veritabanında tam unvana çevrilir. */
@@ -72,7 +105,7 @@ export function sigortaSirketiYollari(s: FastifyInstance, b: Baglam) {
     return { tamam: true };
   });
 
-  // Kayıt açılışında ve yıllık güncellemede MERSİS unvanıyla teyit edilir.
+  // Kayıt açılışında ve yıllık güncellemede MERSİS unvanıyla teyit edilir. F5a-B2: aynı adla bekleyen "Sigorta Şirketini Listeye Ekle" kartı kapanır, açık dosyalardaki aynı ad tam unvanla eşlenir.
   s.post('/sigorta-sirketi', oturumlu, async (i, y) => {
     const o = i.oturum!;
     if (!(await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2`, [o.kullanici, MPM])).rowCount) return yok(y);
@@ -83,7 +116,8 @@ export function sigortaSirketiYollari(s: FastifyInstance, b: Baglam) {
     await b.db.query(`INSERT INTO sigorta_sirketi (tsb_kodu, kisa_ad, tam_unvan, dayanak, mersis_unvani, mersis_teyit_tarihi, durum, guncelleyen_ref) VALUES ($1,$2,$3,'Yıllık Güncelleme',$4,$5,$6,$7)
       ON CONFLICT (tsb_kodu) DO UPDATE SET kisa_ad = EXCLUDED.kisa_ad, tam_unvan = EXCLUDED.tam_unvan, mersis_unvani = EXCLUDED.mersis_unvani, mersis_teyit_tarihi = EXCLUDED.mersis_teyit_tarihi, durum = EXCLUDED.durum, guncelleyen_ref = EXCLUDED.guncelleyen_ref, guncelleme_zamani = now()`,
       [g.tsbKodu, g.kisaAd.trim(), g.tamUnvan.trim(), g.mersisUnvani.trim(), g.teyitTarihi, g.durum ?? 'Aktif', o.kullanici]);
-    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sigorta Şirketi Kaydı', nesneTuru: 'Sigorta Şirketi', nesneKimligi: g.tsbKodu!, eski, yeni: { tam_unvan: g.tamUnvan.trim(), durum: g.durum ?? 'Aktif' }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
-    return { tamam: true };
+    const esle = (g.durum ?? 'Aktif') === 'Aktif' ? await listeyeEklenenSigortayiEsle(b.db, g.kisaAd.trim(), g.tamUnvan.trim()) : { kart: 0, dosya: 0 }; // F5a-B2: bekleyen Listeye Ekle kartı kapanır
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sigorta Şirketi Kaydı', nesneTuru: 'Sigorta Şirketi', nesneKimligi: g.tsbKodu!, eski, yeni: { tam_unvan: g.tamUnvan.trim(), durum: g.durum ?? 'Aktif', kapananKart: esle.kart, eslenenDosya: esle.dosya }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    return { tamam: true, kapananKart: esle.kart, eslenenDosya: esle.dosya };
   });
 }

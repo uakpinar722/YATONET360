@@ -474,6 +474,26 @@ export async function gozdenGecirmePaketi(db: Pool | PoolClient, p: { kimlik: st
   return icerik;
 }
 
+/**
+ * F5a-B10 (CEO 27.12.2026, A): programın kendisinin izleyebildiği ya da yapılacak somut işi olmayan periyodik tanımlar kart açmaz. Tanım silinmez; pasifleşir ve
+ * nedeni tanımın üstünde (pasif_gerekcesi) yazılı kalır. Gerçek iş olan tanımlar (rapor hazırlama, gözden geçirme kararı, plan, ödeme, denetim) aynen sürer.
+ * Emin olunamayan tanımlara dokunulmaz.
+ */
+export const F5A_PASIF_PERIYODIK: { ad: string; gerekce: string }[] = [
+  { ad: 'Güvenlik Alarmları Günlük İzleme', gerekce: 'Program güvenlik alarmlarını kendisi izler; alarm çıkınca Güvenlik Alarmı kartı açılır.' },
+  { ad: 'Geciken Majör Faaliyet ve Koşul Uyarıları Takibi', gerekce: 'Gecikme uyarılarını program kendisi üretir; ayrıca günlük takip kartı gerekmez.' },
+  { ad: 'Bekletme ve Tanıklık Noktası Günlük İzleme', gerekce: 'Bekletme ve tanıklık noktaları kendi kontrol kartlarıyla izlenir; günlük izleme kartında yapılacak somut iş yok.' },
+  { ad: 'Kritik ve Emniyet Olayları Günlük İzleme', gerekce: 'Kritik ve emniyet olayları oluştuğu anda ayrı kart ve bildirimle gelir; günlük izleme kartında yapılacak somut iş yok.' },
+  { ad: 'Kritik Müşteri ve Sigorta Eskalasyonları İzleme', gerekce: 'Eskalasyonlar oluştuğu anda kart ve bildirimle gelir; günlük izleme kartında yapılacak somut iş yok.' },
+  { ad: 'Açık Majör ve Kritik Uygunsuzluklar Haftalık İzleme', gerekce: 'Program her pazartesi Haftalık Uygunsuzluk Süre Raporu kartını sayılarla açar; ikinci haftalık kart gerekmez.' },
+  { ad: 'Sigorta Onayı Bekleyen Dosyalar İzlemesi', gerekce: 'Sigorta karar süresini program izler; süre aşımında hatırlatma kendiliğinden gider.' },
+];
+export async function periyodikPasiflestir(db: Pool | PoolClient, l = F5A_PASIF_PERIYODIK): Promise<string[]> {
+  const kapanan: string[] = [];
+  for (const x of l) if ((await db.query(`UPDATE periyodik_is SET aktif = false, pasif_gerekcesi = $2 WHERE ad = $1 AND aktif`, [x.ad, `F5a-B10 (CEO 27.12.2026): ${x.gerekce}`])).rowCount) kapanan.push(x.ad);
+  return kapanan;
+}
+
 export async function periyodikIsle(db: Pool, simdi = new Date()): Promise<number> {
   const bugun = new Date(simdi.getTime() + 180 * 60_000).toISOString().slice(0, 10);
   const { rows } = await db.query(`SELECT p.kimlik, p.ad, p.sahip_rol_ref, p.periyot_turu, p.sonraki_tarih::text AS tarih, (p.sonraki_tarih - $1::date) AS kalan FROM periyodik_is p WHERE p.aktif AND p.sonraki_tarih IS NOT NULL AND p.sonraki_tarih - $1::date <= 30`, [bugun]);

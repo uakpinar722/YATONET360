@@ -204,7 +204,9 @@ describe('onay ekranı (YG-466, YG-476, YG-1433)', () => {
     expect((await ist('POST', `/api/onay/${b2}/karar`, undefined, { kod: kod2, form: { mulkiyet: 'Malik', takyidat: ['Yok'], malikDegil: true } })).statusCode).toBe(400);
     expect((await ist('POST', `/api/onay/${b2}/karar`, undefined, { kod: kod2, form: { mulkiyet: 'Malik', takyidat: ['Yok'], malikDegil: true, malikAdi: 'Belgedeki Malik' } })).statusCode).toBe(200);
     expect((await sup.query(`SELECT y.beyan_eden_sifati FROM yat y JOIN dosya d ON d.yat_ref = y.kimlik WHERE d.kimlik = $1`, [d2.kimlik])).rows[0].beyan_eden_sifati).toBe('Kullanan');
-    expect((await sup.query(`SELECT count(*)::int n FROM is_karti WHERE nesne_kimligi = $1 AND baslik LIKE '%Taraf Yat Belgesindeki Malik Olmalı'`, [d2.kimlik])).rows[0].n).toBe(1);
+    // F5a-B8 (CEO 27.12.2026): kart açılmaz; malik dosyada Yat Sahibi tarafı değilse Dosya sayfasında tek satır yönlendirme görünür.
+    expect((await sup.query(`SELECT count(*)::int n FROM is_karti WHERE nesne_kimligi = $1 AND baslik LIKE '%Taraf Yat Belgesindeki Malik Olmalı'`, [d2.kimlik])).rows[0].n).toBe(0);
+    expect(await (await import('../src/yetkili_malik.js')).malikYonlendirmeleri(sup, d2.kimlik)).toEqual([expect.stringContaining('dosyada Yat Sahibi tarafı olarak kaydedilmeli')]);
   });
   it('paylı yatta malikler SMS kodlu ekranda yetkili maliki seçer; oybirliğinde onay ve fatura muhatabı ona geçer (YG-1463)', async () => {
     const d = await dosyaAc(); const c = await gir('ds');

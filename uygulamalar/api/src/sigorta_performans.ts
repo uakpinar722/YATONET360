@@ -28,7 +28,11 @@ export async function performansHesapla(db: Db, sigortaci: string, donem: string
   return { dosyaSayisi: acilan, kapananDosya: Number(k.n), ortalamaDosyaSuresiGun: k.ort === null ? null : R1(Number(k.ort)), sureUyumuYuzde: Number(su.n) ? R1((100 * Number(su.uygun)) / Number(su.n)) : null, sureOlcumu: Number(su.n), sikayet: sk };
 }
 
-/** Ay başında önceki dönem için sigortacı başına rapor açılır; veri görevi Müdür Yardımcısına (3. iş günü 12:00). */
+/**
+ * Ay başında önceki dönem için sigortacı başına rapor açılır.
+ * F5a-B6 (CEO 27.12.2026, A): "Sigorta Performans Verisi" kartı açılmaz; süre uyumu, dosya süresi, dosya sayısı ve şikâyet verisini program kendisi hesaplayıp
+ * rapora yazar (performansHesapla) ve rapor Hazırlanıyor olur. Değerlendirip onaya gönderme kartı ("Sigorta Performans Raporu", 5. iş günü 12:00) aynen kalır.
+ */
 export async function sigortaPerformansIsle(db: Pool, simdi = new Date()): Promise<number> {
   const ilk = new Date(Date.UTC(istanbulYil(simdi), istanbulAy(simdi), 1)); const donem = new Date(ilk.getTime() - 86_400_000).toISOString().slice(0, 7);
   const bas = `${donem}-01`; let n = 0;
@@ -36,9 +40,19 @@ export async function sigortaPerformansIsle(db: Pool, simdi = new Date()): Promi
     const veriSon = await gun12(db, ilk, 3); const hazirSon = await gun12(db, ilk, 5);
     const r = await db.query(`INSERT INTO sigorta_performans_raporu (sigortaci_adi, donem, veri_son, hazir_son) VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING RETURNING kimlik`, [s.sigortaci_adi, donem, veriSon, hazirSon]);
     if (!r.rowCount) continue;
-    await kartAc(db, { tur: 'Sigorta Performans Verisi', kategori: 'gorev', baslik: `${s.sigortaci_adi} · ${donem} Performans Verisi`, ozet: 'Süre uyumu, dosya süresi, dosya sayısı ve şikâyet verisini kaydediniz.', sonZaman: veriSon, oncelik: 'Yüksek', sahipRol: await rolId(db, MY), nesneTuru: 'Sigorta Performans', nesneKimligi: r.rows[0].kimlik }); n++;
+    await performansVerisiYaz(db, r.rows[0].kimlik, s.sigortaci_adi, donem, hazirSon); n++;
   }
   return n;
+}
+
+/** F5a-B6: program hesapladığı veriyi rapora yazar (veri giren: program), rapor Hazırlanıyor olur ve değerlendirme kartı açılır. Veri beklemeyen raporda false döner. */
+export async function performansVerisiYaz(db: Db, id: string, sigortaci: string, donem: string, hazirSon: Date): Promise<boolean> {
+  const v = await performansHesapla(db, sigortaci, donem);
+  if (!(await db.query(`UPDATE sigorta_performans_raporu SET veri = $2, durum = 'Hazırlanıyor', veri_giren_ref = NULL WHERE kimlik = $1 AND durum = 'Veri Bekleniyor'`, [id, v])).rowCount) return false;
+  await kartlariKapat(db, { tur: 'Sigorta Performans Verisi', nesne: id, durum: ['Bekliyor', 'İade Edildi'] }, 'Yerine Geçti');
+  await kartAc(db, { tur: 'Sigorta Performans Raporu', kategori: 'gorev', baslik: `${sigortaci} · ${donem} Performans Raporu`, ozet: 'Program verileri hesapladı. Raporu değerlendirip Strateji ve Paydaş İlişkileri Direktörü onayına gönderiniz.', sonZaman: new Date(hazirSon), oncelik: 'Yüksek', sahipRol: await rolId(db, MUDUR), nesneTuru: 'Sigorta Performans', nesneKimligi: id });
+  await izYaz(db, { eylem: 'Sigorta Performans Verisi (Program)', nesneTuru: 'Sigorta Performans', nesneKimligi: id, yeni: v, sonuc: 'Başarılı', kanal: 'Sistem' });
+  return true;
 }
 
 kapanisKaydet(ONAY, async (c, k, karar) => {

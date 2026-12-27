@@ -721,8 +721,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     if (engel) return y.code(409).send({ hata: engel });
     // YG-326: mesai dışında Kritik iş yalnız acil hizmet veren firmaya verilir.
     if (d.oncelik === 'Kritik' && !(await import('./bildirim.js')).mesaiIcinde(new Date()) && (await db.query(`SELECT 1 FROM kurulus WHERE acil_hizmet_verir LIMIT 1`)).rowCount && !(await db.query(`SELECT 1 FROM kurulus WHERE kimlik = $1 AND acil_hizmet_verir`, [g.firma])).rowCount) return y.code(409).send({ hata: 'Mesai dışında Kritik iş yalnız acil hizmet veren firmaya verilir; acil hizmet listesinden firma seçmenizi rica ederiz.' });
-    // YG-1548: dalış ve sıcak işte kanıt yoksa iş emri açılmaz; acil işler beklemez.
-    { const u = await import('./uyum.js'); for (const ol of u.isEmriUyumOlaylari(g.kapsam!)) { const ue = await u.uyumEngeli(db, ol, 'Dosya', id, d.oncelik === 'Kritik'); if (ue) return y.code(409).send({ hata: ue }); } }
+    // YG-1548: dalış ve sıcak işte kanıt yoksa iş emri açılmaz; acil işler beklemez. F5a-K11: denetim, kalemler belirlendikten sonra (aşağıda) yapılır.
     // YG-306: görevlendirme kontrolü; Ret engeller, Koşullu Kabul uyarıyla geçer.
     // YG-1486: yurt dışındaki yatta keşfi LGM Teknik Uzmanı yapar; firmaya keşif iş emri verilmez.
     if (g.tur === 'KN' && (await db.query(`SELECT 1 FROM dosya WHERE kimlik = $1 AND yurt_disi`, [id])).rowCount) return y.code(409).send({ hata: 'Yurt dışındaki yatta keşif LGM Teknik Uzmanınca yapılmaktadır; keşif iş emri açılmasına gerek yoktur.' });
@@ -757,6 +756,9 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
       if (!kalemler.length) return y.code(409).send({ hata: 'Seçilebilecek onaylı kalem yoktur.' });
       if (g.bedel === undefined) return y.code(400).send({ hata: 'Mali limiti girdikten sonra iş emrini yayımlayabilirsiniz.' }); // YG-323
     }
+    // YG-1548, F5a-K11 (CEO 27.12.2026, A): izin engeli iş emri kalemlerinden bulunur; kalem kartela kaleminden geliyorsa kartelanın "İzin Gerektirir" işaretine bakılır,
+    // kartela dışı serbest satırda ve kalemsiz iş emrinde (keşif, acil) kapsam metninde kelime kuralı yedektir (uyum.ts satirIzinOlaylari, keşif paketi uyarısıyla aynı kural).
+    { const u = await import('./uyum.js'); for (const ol of await u.isEmriIzinOlaylari(db, kalemler, g.kapsam!)) { const ue = await u.uyumEngeli(db, ol, 'Dosya', id, d.oncelik === 'Kritik'); if (ue) return y.code(409).send({ hata: ue }); } }
     // YG-211: sigortasız dosyada keşif, Keşif ve Söküm İzni onaylanmadan KN iş emri açılmaz.
     if (g.tur === 'KN' && d.dosya_niteligi !== 'Sigorta bağlantılı' && !(await db.query(`SELECT 1 FROM onay_talebi WHERE dosya_ref = $1 AND ony_kod IN ('ONY-01', 'ONY-24') AND durum = 'Onaylandı'`, [id])).rowCount) return y.code(409).send({ hata: 'Keşif iş emri için yat sahibinin keşif izni bekleniyor.' });
     { const e1 = await sozlesmeEngeli(db, g.firma!) ?? await blokeSozlesmeDisi(db, id, g.tur!) ?? await kosulEngeli(db, id, g.tur!) ?? await ilaveIsYetkiEngeli(db, id, g.tur!) ?? await yabanciBayrakEngeli(db, id, g.bitis); if (e1) return y.code(409).send({ hata: e1 }); } // YG-923, YG-909, YG-1490, YG-157

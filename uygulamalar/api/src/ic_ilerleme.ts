@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
-import { kartAc, kartlariKapat } from './is_motoru.js';
+import { kartlariKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
 
@@ -21,15 +21,28 @@ export async function ilerlemeOzeti(db: Db, dosya: string) {
   return { fiziksel: yuzde(Number(f.gercek), Number(f.plan)), hakedis: yuzde(Number(h.hakedis), Number(h.bedel)), faturalama: yuzde(Number(m.fatura), Number(m.satis)) };
 }
 
-/** Uygulama aşamasındaki dosyada dönem günü gelince Dosya Sorumlusuna gün sonu süreli iç ilerleme raporu görevi düşer. */
+/**
+ * Uygulama aşamasındaki dosyada dönem günü gelince iç ilerleme raporu oluşur.
+ * F5a-B6 (CEO 27.12.2026, A): "İç İlerleme Raporu" kartı açılmaz; program fiziksel ilerleme, hakediş ve faturalama oranlarını hesaplayıp o günün raporunu kendisi
+ * yazar (hazırlayan: program). Dosya Sorumlusu isterse aynı gün Dosya sayfasından değerlendirmesini ekler (rapor güncellenir).
+ */
 export async function icIlerlemeGorevi(db: Pool, simdi = new Date()): Promise<number> {
   const gun = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'Europe/Istanbul' }).format(simdi); const g = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(gun);
   const tarih = simdi.toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' }); let n = 0;
   for (const d of (await db.query(`SELECT kimlik, dosya_no, oncelik, dosya_sorumlusu_ref FROM dosya WHERE statu = 'Aktif' AND asama = 'Uygulama' AND dosya_sorumlusu_ref IS NOT NULL`)).rows) {
     if (!donemGunu(d.oncelik, g) || !(await birKez(db, 'ic-ilerleme', `${d.kimlik}:${tarih}`))) continue;
-    await kartAc(db, { tur: TUR, kategori: 'gorev', baslik: `${d.dosya_no} · İç İlerleme Raporu ${tarih.split('-').reverse().join('.')}`, ozet: 'Fiziksel ve finansal ilerlemeyi ayrı ayrı değerlendirip raporu kaydediniz.', sahipKullanici: d.dosya_sorumlusu_ref, sonZaman: new Date(`${tarih}T15:00:00Z`), nesneTuru: TUR, nesneKimligi: `${d.kimlik}:${tarih}` }); n++;
+    if (await programRaporuYaz(db, d.kimlik, tarih)) n++;
   }
   return n;
+}
+
+export const PROGRAM_DEGERLENDIRMESI = 'Program hesapladı; Dosya Sorumlusu değerlendirmesi eklenmedi.';
+/** F5a-B6: o günün iç ilerleme raporu program hesabıyla yazılır (hazırlayan boş = program); aynı gün kayıt varsa dokunulmaz. */
+export async function programRaporuYaz(db: Db, dosya: string, tarih: string): Promise<boolean> {
+  const oz = await ilerlemeOzeti(db, dosya);
+  const r = await db.query(`INSERT INTO ic_ilerleme_raporu (dosya_ref, tarih, fiziksel, hakedis, faturalama, degerlendirme, hazirlayan_ref) VALUES ($1,$2,$3,$4,$5,$6,NULL) ON CONFLICT (dosya_ref, tarih) DO NOTHING`, [dosya, tarih, oz.fiziksel, oz.hakedis, oz.faturalama, PROGRAM_DEGERLENDIRMESI]);
+  await kartlariKapat(db, { tur: TUR, nesne: `${dosya}:${tarih}`, durum: ['Bekliyor', 'İade Edildi'] }, 'Yerine Geçti');
+  return Boolean(r.rowCount);
 }
 
 export function icIlerlemeYollari(s: FastifyInstance, b: Baglam) {
@@ -38,7 +51,7 @@ export function icIlerlemeYollari(s: FastifyInstance, b: Baglam) {
   const ekipte = async (d: string, k: string) => (await b.db.query(`SELECT rol FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND bitis_zamani IS NULL`, [d, k])).rows.map((r) => r.rol as string);
   s.get('/dosya/:id/ic-ilerleme', oturumlu, async (i, y) => {
     const { id } = i.params as { id: string }; if (!UUID.test(id) || i.oturum!.grup !== 'LGM İç Rolü' || !(await ekipte(id, i.oturum!.kullanici)).length) return yok(y);
-    return { ozet: await ilerlemeOzeti(b.db, id), raporlar: (await b.db.query(`SELECT r.tarih::text, r.fiziksel, r.hakedis, r.faturalama, r.degerlendirme, h.ad_soyad FROM ic_ilerleme_raporu r JOIN kullanici_hesabi h ON h.kimlik = r.hazirlayan_ref WHERE r.dosya_ref = $1 ORDER BY r.tarih DESC LIMIT 30`, [id])).rows };
+    return { ozet: await ilerlemeOzeti(b.db, id), raporlar: (await b.db.query(`SELECT r.tarih::text, r.fiziksel, r.hakedis, r.faturalama, r.degerlendirme, coalesce(h.ad_soyad, 'Program') ad_soyad FROM ic_ilerleme_raporu r LEFT JOIN kullanici_hesabi h ON h.kimlik = r.hazirlayan_ref WHERE r.dosya_ref = $1 ORDER BY r.tarih DESC LIMIT 30`, [id])).rows };
   });
   s.post('/dosya/:id/ic-ilerleme', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { degerlendirme?: string };

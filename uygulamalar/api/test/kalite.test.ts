@@ -204,7 +204,9 @@ describe('uygunsuzluk (YG-283, YG-284, YG-285, YG-392)', () => {
     await o.sup.query(`UPDATE uygunsuzluk SET hedef_zamani = now() - interval '1 hour' WHERE kimlik = $1`, [n]);
     expect(Array.isArray((await o.ist('GET', '/api/kalite/kritik-uygunsuzluklar', await o.gir('km'))).json())).toBe(true); expect((await o.ist('GET', '/api/kalite/kritik-uygunsuzluklar', await o.gir('ds'))).statusCode).toBe(404); // T-YG1693
     await kaliteSureIsle(o.db); await kaliteSureIsle(o.db);
-    expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Uygunsuzluk Süre Aşımı' AND nesne_kimligi = $1`, [n])).rows[0].n).toBe(1);
+    // F5a-B7 (CEO 27.12.2026): süre aşımı kart değil; Hukuk, Risk ve Uyum Direktörüne uygunsuzluk başına bir kez bildirim.
+    expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Uygunsuzluk Süre Aşımı' AND nesne_kimligi = $1`, [n])).rows[0].n).toBe(0);
+    expect((await o.sup.query(`SELECT count(*)::int n FROM bildirim WHERE olay_anahtari = $1 AND kullanici_ref = $2`, [`uygunsuzluk-sure-asimi:${n}`, o.K.ky])).rows[0].n).toBe(1);
     { // T-YG1689: haftalık uygunsuzluk süre raporu Pazartesi, haftada bir
       expect(await uygunsuzlukHaftalikRapor(o.db, new Date('2030-01-08T06:00:00Z'))).toBe(false); // Salı
       expect(await uygunsuzlukHaftalikRapor(o.db, new Date('2030-01-07T06:00:00Z'))).toBe(true); expect(await uygunsuzlukHaftalikRapor(o.db, new Date('2030-01-07T09:00:00Z'))).toBe(false);

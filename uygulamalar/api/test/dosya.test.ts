@@ -244,7 +244,9 @@ describe('ihbar kaydı (YG-006, YG-020, YG-033)', () => {
     expect(g.map((x) => x.hedef).sort()).toEqual(['+905550002222', 'sahip@deneme.yatonet.local']);
     expect(g[0].metin).toContain(t.talepNo);
     const t2 = await ihbar({ sahibiTuru: 'Marina / Tesis', yetkiDurumu: 'Bilgi Amaçlı', yatSahibi: undefined });
-    expect(await kart('Eksik Bilgi', t2.kimlik)).toBeDefined();
+    // F5a-B8 (CEO 27.12.2026): kart açılmaz; eksik ihbarın eksik bilgi listesine yazılır.
+    expect(await kart('Eksik Bilgi', t2.kimlik)).toBeUndefined();
+    expect((await sup.query(`SELECT eksik_bilgiler FROM talep WHERE kimlik = $1`, [t2.kimlik])).rows[0].eksik_bilgiler).toContain('Yat sahibi iletişim bilgisi (İhbar Alındı gönderilemedi)');
   });
   it('İngilizce yazışmada BLD-35 İngilizce gider', async () => {
     const t = await ihbar({ dil: 'İngilizce' });

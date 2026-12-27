@@ -97,13 +97,20 @@ export async function hizmetHesabiIsle(db: Pool, simdi = new Date()): Promise<nu
   return rows.length;
 }
 
-/** YG-1316: gecikmiş, takılmış veya çakışan iş için Bilgi İşlem Uzmanına saatte en çok bir uyarı; etkilenen çıktılar uyarıda yazılır. */
+/**
+ * YG-1316: gecikmiş, takılmış veya çakışan iş için Bilgi İşlem Uzmanına saatte en çok bir uyarı; etkilenen çıktılar uyarıda yazılır.
+ * F5a-B4 (CEO 27.12.2026, A): aynı iş için bekleyen kart varken yenisi açılmaz; iş sonraki çalışmasında zamanında ve hatasız tamamlanınca kart kendiliğinden kapanır.
+ */
 export async function zamanlanmisIsDenetimi(db: Pool, simdi = new Date()): Promise<number> {
-  const { rows } = await db.query(`SELECT ad, etki, periyot_sn, son_baslangic, son_bitis, son_cakisma,
+  const { rows } = await db.query(`SELECT ad, etki, periyot_sn, son_baslangic, son_bitis, son_cakisma, son_hata,
       (son_bitis IS NULL OR son_bitis < $1::timestamptz - make_interval(secs => periyot_sn * $2)) AND son_baslangic < $1::timestamptz - make_interval(secs => periyot_sn * $2) gecikti,
       son_cakisma > $1::timestamptz - interval '1 hour' cakisti
     FROM zamanlanmis_is_durumu`, [simdi, GECIKME_KAT]);
   const saat = simdi.toISOString().slice(0, 13); let n = 0;
+  // F5a-B4: gecikmeyen, çakışmayan ve son çalışması hatasız biten işin bekleyen uyarı kartı kendiliğinden kapanır.
+  const iyi = rows.filter((r) => !r.gecikti && !r.cakisti && r.son_bitis && !r.son_hata).map((r) => r.ad as string);
+  if (iyi.length) { const { kartGuncelle, kartlariKapat } = await import('./is_motoru.js'); const s = { tur: 'Zamanlanmış İş Uyarısı', nesne: iyi, durum: ['Bekliyor', 'İade Edildi'] };
+    await kartGuncelle(db, s, { ozetEk: ' · Kendiliğinden kapandı: iş yeniden zamanında tamamlandı.' }); await kartlariKapat(db, s); }
   for (const r of rows) {
     if (!r.gecikti && !r.cakisti) continue;
     // CEO 16.12.2026: kutu anlaşılır yazılır (ne zaman çalışır, son başarılı tamamlanma, etkilenen çıktılar, ne yapılmalı); açık kutu varken aynı iş için yenisi açılmaz.
@@ -113,7 +120,7 @@ export async function zamanlanmisIsDenetimi(db: Pool, simdi = new Date()): Promi
     const sonBitis = r.son_bitis ? new Date(r.son_bitis).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' }).replace(/^(S+)s+/, '$1 · ') : 'Henüz yok';
     const durum = r.gecikti ? 'son çalışması zamanında tamamlanmadı' : 'önceki çalışması bitmeden yeniden başlatılmak istendi';
     await kartAc(db, { tur: 'Zamanlanmış İş Uyarısı', kategori: 'islem', baslik: `${r.ad} · Otomatik Çalışma ${r.gecikti ? 'Gecikti' : 'Çakıştı'}`,
-      ozet: `Program bu işi ${siklik} kendisi çalıştırır; ${durum}. Son Başarılı Tamamlanma: ${sonBitis}. Etkilenen Çıktılar: ${r.etki}. Ne Yapılmalı: Zamanlanmış İşler sayfasında hata kaydına bakınız; iş yeniden tamamlanınca bu kutuyu Tamamlandı olarak kapatınız.`,
+      ozet: `Program bu işi ${siklik} kendisi çalıştırır; ${durum}. Son Başarılı Tamamlanma: ${sonBitis}. Etkilenen Çıktılar: ${r.etki}. Ne Yapılmalı: Zamanlanmış İşler sayfasında hata kaydına bakınız; iş yeniden zamanında tamamlanınca bu kutu kendiliğinden kapanır.`,
       oncelik: 'Yüksek', sahipRol: await rolId(db, 'Bilgi İşlem Uzmanı'), nesneTuru: 'Zamanlanmış İş', nesneKimligi: r.ad });
     n++;
   }

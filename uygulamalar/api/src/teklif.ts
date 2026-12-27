@@ -363,7 +363,9 @@ let webAdresiTeklif = '';
 gonderimIsleyici('Yeniden Değerlendirme', async (c, r) => {
   const y = (await c.query(`UPDATE yeniden_degerlendirme SET durum = 'Gönderildi', gonderim_zamani = now() WHERE kimlik = $1 RETURNING talep_eden_ref, dosya_ref`, [r.nesne_kimligi])).rows[0];
   const son = await isGunuSonu(c, new Date(), await parametre(c, 'sigorta_karar_is_gunu'));
-  await kartAc(c, { tur: 'Yeniden Değerlendirme Yanıtı', kategori: 'gorev', baslik: r.konu, ozet: 'Sigorta şirketinin yazılı yanıtı bekleniyor.', sahipKullanici: y.talep_eden_ref, sonZaman: son, nesneTuru: 'Yeniden Değerlendirme', nesneKimligi: r.nesne_kimligi });
+  // F5a-B9 (CEO 27.12.2026, A): "Yeniden Değerlendirme Yanıtı" kart değil bildirimdir; yanıt beklenen bir iştir, yapılacak iş yanıt gelince sonucu kaydetmektir.
+  const sonYaz = son.toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul', day: '2-digit', month: '2-digit', year: 'numeric' });
+  if (y.talep_eden_ref) await bildir(c, { olay: `yeniden-degerlendirme-gonderildi:${r.nesne_kimligi}`, kullanicilar: [y.talep_eden_ref], baslik: `Gönderildi: ${r.konu}`, ozet: `Sigorta şirketinin yazılı yanıtı ${sonYaz} tarihine kadar bekleniyor; yanıt gelince sonucu Fiyat Teklifleri bölümünden kaydediniz.` });
   return { metin: r.metin ?? undefined };
 });
 
@@ -1181,7 +1183,7 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
       await ekTeklifSuresiUygula(c, t.kimlik, o.kullanici); // SÜ-2
       if (karar === 'Tam Onay' || karar === 'Kısmi Onay') await (await import('./belge_uret.js')).sigortaOnayBelgesiUret(c, t.kimlik); // YG-1569
       await c.query(`UPDATE yeniden_degerlendirme SET durum = 'Sonuçlandı', sonuc_zamani = now(), sonuc_kanali = $2, sonuc_yetkili = $3, sonuc_belge_ref = $4 WHERE kimlik = $1`, [id, g.kanal, g.yetkili!.trim(), g.belge ?? null]);
-      await kartlariKapat(c, { tur: 'Yeniden Değerlendirme Yanıtı', nesne: id, durumDisi: ['Tamamlandı'] });
+      await kartlariKapat(c, { tur: 'Yeniden Değerlendirme Yanıtı', nesne: id, durum: ['Bekliyor', 'İade Edildi'] }); // F5a-B9: eski bekleyen kart varsa kapanır (Yerine Geçti olanlara dokunulmaz)
       if (karar !== 'Ret' && t.dosya_statu === 'Aktif' && t.dosya_asama !== 'Uygulama') await statuYaz(c, { kimlik: t.dosya_ref, statu: 'Aktif', asama: t.dosya_asama }, { statu: 'Aktif', asama: 'Uygulama' }, `Yeniden değerlendirme: ${karar}`, o.kullanici, 'Operasyon Müdürü');
       const sahip = (await c.query(`SELECT telefon, eposta FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi' AND aktif LIMIT 1`, [t.dosya_ref])).rows[0];
       if (sahip && karar === 'Tam Onay') await yatTarafinaYaz(c, { olay: `bld38:${t.kimlik}`, kod: 'BLD-38', dil: dilKod(t.yazisma_dili), konu: `${t.dosya_no} Bilgilendirme`, telefon: sahip.telefon, eposta: sahip.eposta, alanlar: { ...SIFIRLA_YAT(t), 'bağlantı': b.webAdresi, link: b.webAdresi } });

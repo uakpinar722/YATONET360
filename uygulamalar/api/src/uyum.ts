@@ -56,16 +56,48 @@ export const kelimeIzinGerektirir = (metin: string) => isEmriUyumOlaylari(metin)
  * AÇ-K5 (CEO 27.12.2026): kartela kalemi olan satırda tespit kartelanın "İzin Gerektirir" işaretine dayanır (işaretsiz kalem, açıklamasında kelime geçse de uyarı vermez);
  * işaretli kalemin izin türü kelimeden bulunamazsa genel izin yazısı uyarısı çıkar. Kartela dışı serbest satırda kelime kuralı yedek olarak kalır.
  */
+type IzinSatiri = { aciklama: string; kartela_kodu?: string | null; kartela_disi?: boolean | null };
+/**
+ * AÇ-K5, F5a-K11 (CEO 27.12.2026, A): satır başına izin olayları için ortak kural. Kartela kalemi olan satırda kartelanın "İzin Gerektirir" işaretine bakılır
+ * (işaretsiz kalemde açıklamada kelime geçse de olay yoktur; işaretli kalemde olay türü kartela işlem adı ve açıklamadaki kelimeden bulunur). Kartela dışı serbest
+ * satırda kelime kuralı (isEmriUyumOlaylari) yedektir. Keşif paketi uyarısı (kapsamIzinUyarilari), iş emri açılışındaki izin engeli ve Yüksek Riskli Çalışma tespiti bunu kullanır.
+ */
+export async function satirIzinOlaylari(db: Db, satirlar: IzinSatiri[]): Promise<{ olaylar: string[]; isaretli: boolean }[]> {
+  const kodlar = [...new Set(satirlar.filter((s) => s.kartela_kodu && !s.kartela_disi).map((s) => s.kartela_kodu as string))];
+  const kartela = new Map<string, { izin: boolean; islem: string }>((kodlar.length ? (await db.query(`SELECT DISTINCT ON (kod) kod, izin_gerektirir, islem FROM kartela_kalemi WHERE kod = ANY($1) ORDER BY kod, surum DESC`, [kodlar])).rows : []).map((r) => [r.kod as string, { izin: r.izin_gerektirir as boolean, islem: r.islem as string }]));
+  return satirlar.map((s) => {
+    const k = s.kartela_kodu && !s.kartela_disi ? kartela.get(s.kartela_kodu) : undefined;
+    if (k && !k.izin) return { olaylar: [], isaretli: false };
+    return { olaylar: isEmriUyumOlaylari(k ? `${k.islem} ${s.aciklama}` : s.aciklama), isaretli: Boolean(k) };
+  });
+}
+
+/** F5a-K11: iş emri kalemlerinden (teklif kalemi → kapsam satırı → kartela kodu) izin olayları; kalemi olmayan iş emrinde kapsam metninde kelime kuralı yedektir. */
+export async function isEmriIzinOlaylari(db: Db, kalemler: { aciklama: string; satir_ref: string | null }[], kapsam: string): Promise<string[]> {
+  if (!kalemler.length) return isEmriUyumOlaylari(kapsam);
+  const refs = [...new Set(kalemler.map((k) => k.satir_ref).filter((x): x is string => Boolean(x)))];
+  const satir = new Map((refs.length ? (await db.query(`SELECT kimlik::text, kartela_kodu, kartela_disi FROM kapsam_satiri WHERE kimlik = ANY($1::uuid[])`, [refs])).rows : []).map((r) => [r.kimlik as string, r]));
+  const l = await satirIzinOlaylari(db, kalemler.map((k) => ({ aciklama: k.aciklama, kartela_kodu: k.satir_ref ? satir.get(k.satir_ref)?.kartela_kodu ?? null : null, kartela_disi: k.satir_ref ? satir.get(k.satir_ref)?.kartela_disi ?? null : null })));
+  return [...new Set(l.flatMap((x) => x.olaylar))];
+}
+
+/** F5a-K11: dosyanın yürüyen iş emirlerindeki izin olayları (Yüksek Riskli Çalışma tespiti); kalemi olmayan iş emrinde kapsam metni kelime kuralıyla. */
+export async function dosyaIzinOlaylari(db: Db, dosya: string): Promise<string[]> {
+  const o = new Set<string>();
+  for (const e of (await db.query(`SELECT e.kimlik, coalesce(e.kapsam, '') kapsam FROM is_emri e WHERE e.dosya_ref = $1 AND e.is_emri_turu IN ('AC', 'ON', 'EK', 'GR') AND e.statu NOT IN ('Taslak', 'İptal', 'Yerine Geçti', 'Kapalı')`, [dosya])).rows) {
+    const k = (await db.query(`SELECT aciklama, satir_ref::text FROM is_emri_kalemi WHERE is_emri_ref = $1`, [e.kimlik])).rows as { aciklama: string; satir_ref: string | null }[];
+    for (const x of await isEmriIzinOlaylari(db, k, e.kapsam)) o.add(x);
+  }
+  return [...o];
+}
+
 export async function kapsamIzinUyarilari(db: Db, dosya: string, satirlar: { satir_kodu: string; aciklama: string; kartela_kodu?: string | null; kartela_disi?: boolean | null }[], acil = false): Promise<{ satir: string; kalem: string; izin: string; yukumluluk: string }[]> {
   if (acil) return [];
   const l: { satir: string; kalem: string; izin: string; yukumluluk: string }[] = [];
   const kural = new Map<string, { mum_no: string; gerekli_kanit: string; yukumluluk: string; tamam: boolean }[]>();
-  const kodlar = [...new Set(satirlar.filter((s) => s.kartela_kodu && !s.kartela_disi).map((s) => s.kartela_kodu as string))];
-  const kartela = new Map<string, { izin: boolean; islem: string }>((kodlar.length ? (await db.query(`SELECT DISTINCT ON (kod) kod, izin_gerektirir, islem FROM kartela_kalemi WHERE kod = ANY($1) ORDER BY kod, surum DESC`, [kodlar])).rows : []).map((r) => [r.kod as string, { izin: r.izin_gerektirir as boolean, islem: r.islem as string }]));
-  for (const s of satirlar) {
-    const k = s.kartela_kodu && !s.kartela_disi ? kartela.get(s.kartela_kodu) : undefined;
-    if (k && !k.izin) continue;
-    const olaylar = isEmriUyumOlaylari(k ? `${k.islem} ${s.aciklama}` : s.aciklama);
+  const tespit = await satirIzinOlaylari(db, satirlar);
+  for (const [i, s] of satirlar.entries()) {
+    const { olaylar, isaretli } = tespit[i]!; const k = isaretli;
     let kurallar = 0;
     for (const ol of olaylar) {
       if (!kural.has(ol)) {

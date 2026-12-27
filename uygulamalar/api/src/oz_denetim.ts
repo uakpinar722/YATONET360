@@ -7,7 +7,7 @@ import { COOKIE_ADI, ortamOku } from './ayarlar.js';
 import { bildir, birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartGuncelle } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { suankiAdim, totpKodu } from './kripto.js';
 import { rolSahipleri } from './makam.js';
@@ -163,6 +163,26 @@ async function ortamKur(vt: string): Promise<Ortam & { kapat: () => Promise<void
   return { db, sup, s, K, ist, gir, kapat: async () => { await s.close(); await db.end(); await sup.end(); } };
 }
 
+/**
+ * F5a-B5 (CEO 27.12.2026, A): başarısız senaryo için Sistem Bulgusu. Aynı senaryo için bekleyen Sistem Bulgusu kartı varken yeni bulgu ve kart açılmaz; kartın özetine
+ * "Tekrarladı: tarih (sayı. kez, çalışma no)" yazılır ve sonuç aynı bulguya bağlanır. Bulgu kimliği (yoksa null) döner.
+ */
+export async function sistemBulgusuIsle(db: Pool, x: { kod: string; ad: string; gerceklesen: string; beklenen: string; bulgu: string; surec: string }, c: { calisma_no: string }, bim: string | undefined, hedef: Date): Promise<string | null> {
+  const bimler = [bim].filter((v): v is string => Boolean(v)); let bulgu: string | null = null;
+  const acikBulgu = bimler[0] ? (await db.query(`SELECT kimlik, nesne_kimligi FROM is_karti WHERE tur = 'Sistem Bulgusu' AND durum IN ('Bekliyor', 'İade Edildi') AND baslik LIKE $1 ORDER BY olusturma_zamani LIMIT 1`, [`% · Öz Denetim Bulgusu · ${x.kod}`])).rows[0] : undefined;
+  if (acikBulgu) {
+    bulgu = acikBulgu.nesne_kimligi as string;
+    const tekrar = Number((await db.query(`SELECT count(*)::int n FROM oz_denetim_sonucu WHERE senaryo_kodu = $1 AND NOT basarili AND bulgu_ref::text = $2`, [x.kod, bulgu])).rows[0].n) + 1;
+    const tarih = new Date().toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul', day: '2-digit', month: '2-digit', year: 'numeric' });
+    await kartGuncelle(db, { kimlik: acikBulgu.kimlik }, { ozet: `Tekrarladı: ${tarih} (${tekrar}. kez, ${c.calisma_no}) · Son Durum: ${x.gerceklesen}`.slice(0, 400) });
+  } else if (bimler[0]) {
+    const yil = istanbulYil(); const no = `PRB-${yil}-${String(await sayac(db, `sistem_bulgusu:${yil}`)).padStart(4, '0')}`;
+    bulgu = (await sistemBulgusuKayitEkle(db, { bulgu_no: no, kosul: `${x.ad}: ${x.gerceklesen}`, olcut: x.beklenen, kanit: `${c.calisma_no} · ${x.kod}`, neden_risk: `${x.bulgu} bulgusu`, kapsam: x.surec, kok_neden: 'Öz denetim bulgusu; kök neden analizi bekleniyor', sorumlu_ref: bimler[0], hedef_tarih: hedef.toISOString().slice(0, 10), acan_ref: bimler[0] }, ['kimlik'])).rows[0].kimlik;
+    await kartAc(db, { tur: 'Sistem Bulgusu', kategori: 'gorev', baslik: `${no} · Öz Denetim Bulgusu · ${x.kod}`, sahipKullanici: bimler[0], sonZaman: hedef, nesneTuru: 'Bulgu', nesneKimligi: bulgu! });
+  }
+  return bulgu;
+}
+
 /** Bir öz denetim çalışmasını yürütür ve sonucu ana veritabanına yazar. */
 export async function ozDenetimCalistir(db: Pool, kimlik: string, secenek: { vt?: string; havuz?: Senaryo[] } = {}): Promise<'Başarılı' | 'Başarısız' | 'Çalıştırılamadı'> {
   const c = (await db.query(`SELECT * FROM oz_denetim_calismasi WHERE kimlik = $1`, [kimlik])).rows[0]; if (!c) throw new Error('Çalışma bulunamadı');
@@ -187,11 +207,7 @@ export async function ozDenetimCalistir(db: Pool, kimlik: string, secenek: { vt?
     let bulgu: string | null = null;
     if (!x.basarili) {
       await db.query(`INSERT INTO oz_denetim_sabit_set (senaryo_kodu, ilk_calisma_ref) VALUES ($1,$2) ON CONFLICT DO NOTHING`, [x.kod, kimlik]);
-      if (bimler[0]) {
-        const yil = istanbulYil(); const no = `PRB-${yil}-${String(await sayac(db, `sistem_bulgusu:${yil}`)).padStart(4, '0')}`;
-        bulgu = (await sistemBulgusuKayitEkle(db, { bulgu_no: no, kosul: `${x.ad}: ${x.gerceklesen}`, olcut: x.beklenen, kanit: `${c.calisma_no} · ${x.kod}`, neden_risk: `${x.bulgu} bulgusu`, kapsam: x.surec, kok_neden: 'Öz denetim bulgusu; kök neden analizi bekleniyor', sorumlu_ref: bimler[0], hedef_tarih: hedef.toISOString().slice(0, 10), acan_ref: bimler[0] }, ['kimlik'])).rows[0].kimlik;
-        await kartAc(db, { tur: 'Sistem Bulgusu', kategori: 'gorev', baslik: `${no} · Öz Denetim Bulgusu · ${x.kod}`, sahipKullanici: bimler[0], sonZaman: hedef, nesneTuru: 'Bulgu', nesneKimligi: bulgu! });
-      }
+      bulgu = await sistemBulgusuIsle(db, x, c, bimler[0], hedef); // F5a-B5
       if (['Yetki', 'Gizlilik'].includes(x.bulgu)) await kartAc(db, { tur: 'Öz Denetim Acil Bulgu', kategori: 'islem', baslik: `${c.calisma_no} · ${x.bulgu} Bulgusu · ${x.kod}`, ozet: `${x.ad}: ${x.gerceklesen}`, oncelik: 'Kritik', sahipRol: await rolId(db, BTD), nesneTuru: 'Öz Denetim', nesneKimligi: kimlik });
       const sahip = SUREC_SAHIBI[x.surec]; if (sahip) await bildir(db, { olay: `oz-denetim:${kimlik}:${x.kod}`, kullanicilar: await rolSahipleri(db, await rolId(db, sahip)), baslik: `Öz Denetim Bulgusu · ${x.surec}`, ozet: `${x.ad}: ${x.gerceklesen}` });
     }

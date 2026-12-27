@@ -8,6 +8,28 @@ import { IlkOn } from './SiradakiAdim'; // EKSD-27: ilk 10 kayıt
 
 type H = { kimlik: string; ad_soyad: string; e_posta: string; hesap_durumu: string; sigortaci_adi: string; tsb_kodu: string | null };
 
+/**
+ * F5a-B2 (CEO 27.12.2026, A): sigorta şirketi listesi. Dosya açılışında listede olmayan ad yazılınca Müşteri ve Paydaş Gelişim Uzmanına "Sigorta Şirketini Listeye Ekle"
+ * kartı düşer; şirket burada TSB kodu ve MERSİS unvanıyla eklenince kart kendiliğinden kapanır ve açık dosyalardaki aynı ad tam unvanla eşlenir.
+ */
+export function SigortaSirketiListesi() {
+  type S = { tsb_kodu: string; kisa_ad: string; tam_unvan: string; mersis_teyit_tarihi: string | null; durum: string };
+  const [l, setL] = useState<S[]>([]); const [m, setM] = useState(''); const bos = { tsbKodu: '', kisaAd: '', tamUnvan: '', mersisUnvani: '', teyitTarihi: '' }; const [f, setF] = useState(bos);
+  const yk = () => istek<S[]>('/sigorta-sirketleri').then(setL).catch(() => setL([]));
+  useEffect(() => { void yk(); }, []);
+  const ekle = () => void istek<{ kapananKart?: number; eslenenDosya?: number }>('/sigorta-sirketi', f).then((r) => { setM(`Listeye eklendi.${r.kapananKart ? ' Bekleyen iş kapandı.' : ''}${r.eslenenDosya ? ` ${r.eslenenDosya} dosyada ad eşlendi.` : ''}`); setF(bos); return yk(); }).catch((e) => setM(e.message));
+  return <><Bolum b="Sigorta Şirketi Listesi" />{m && <div className="not" role="status">{m}</div>}
+    {l.length === 0 ? <Bos m="Sigorta şirketi kaydı bulunmamaktadır." adim="Aşağıdaki formla TSB kodu ve MERSİS unvanıyla ekleyiniz." /> : <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">TSB Kodu</th><th>Kısa Ad</th><th>Tam Unvan</th><th className="sut-dar">Durum</th></tr></thead>
+      <tbody><IlkOn l={l} sutun={4} ciz={(x) => <tr key={x.tsb_kodu}><td data-ad="TSB Kodu" className="sut-dar">{x.tsb_kodu}</td><td data-ad="Kısa Ad"><b>{x.kisa_ad}</b></td><td data-ad="Tam Unvan">{x.tam_unvan}</td>
+        <td data-ad="Durum" className="sut-dar"><em className={`rozet ${x.durum === 'Aktif' ? 'yesil' : 'gri'}`}>{x.durum}</em></td></tr>} /></tbody></STablo></div>}
+    <div className="yan"><label htmlFor="ss-k">TSB Kodu (4 Hane)</label><input required id="ss-k" inputMode="numeric" maxLength={4} value={f.tsbKodu} onChange={(e) => setF({ ...f, tsbKodu: e.target.value.replace(/\D/g, '') })} />
+    <label htmlFor="ss-a">Kısa Ad</label><input required id="ss-a" value={f.kisaAd} onChange={(e) => setF({ ...f, kisaAd: e.target.value })} />
+    <label htmlFor="ss-t">Teyit Tarihi</label><input required id="ss-t" type="date" value={f.teyitTarihi} onChange={(e) => setF({ ...f, teyitTarihi: e.target.value })} /></div>
+    <div className="yan"><label htmlFor="ss-u">Tam Unvan</label><input required id="ss-u" value={f.tamUnvan} onChange={(e) => setF({ ...f, tamUnvan: e.target.value })} />
+    <label htmlFor="ss-m">MERSİS Unvanı</label><input required id="ss-m" value={f.mersisUnvani} onChange={(e) => setF({ ...f, mersisUnvani: e.target.value })} /></div>
+    <button className="btn2 birincil" disabled={!/^\d{4}$/.test(f.tsbKodu) || !f.kisaAd.trim() || !f.tamUnvan.trim() || !f.mersisUnvani.trim() || !f.teyitTarihi} onClick={ekle}>Listeye Ekle</button></>;
+}
+
 /** YG-453: sigorta şirketinin yazılı yetkilendirdiği kişiye portal hesabı açılır; ayrılış veya görev değişikliği bildirilince hesap kapanır. */
 export function SigortaHesaplari() {
   const [l, setL] = useState<H[]>([]); const [s, setS] = useState<{ tsb_kodu: string; tam_unvan: string; durum: string }[]>([]); const [m, setM] = useState('');

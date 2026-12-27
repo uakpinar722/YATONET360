@@ -140,6 +140,8 @@ export async function doganGorevAc(c: Db, kod: string, dosyaNo: string, olay: st
   if (!tanim) return 0;
   const d = (await c.query(`SELECT kimlik, oncelik, dosya_sorumlusu_ref FROM dosya WHERE dosya_no = $1`, [dosyaNo])).rows[0];
   if (!d) return 0;
+  // F5a-B1 (CEO 27.12.2026, A): dosyada bekleyen ilerleme özeti kartı varken (periyodik veya doğan görev) yeni ilerleme özeti görevi açılmaz.
+  if ((kod === 'BLD-02' || kod === 'BLD-93') && await (await import('./hatirlatma_ek.js')).acikIlerlemeKarti(c, d.kimlik)) return 0;
   let n = 0;
   for (const [i, parca] of tanim.split(';').map((x) => x.trim()).filter(Boolean).entries()) {
     const m = parca.match(/^([^–]+?)\s+–\s+(.+)$/); if (!m) continue;
@@ -251,12 +253,8 @@ export async function ihbarKaydet(c: PoolClient, g: IhbarGirdisi, kullanici: str
     const om = await rolAlicilari(c, ['Operasyon Müdürü']); // DNT-19c
     if (om.length) await bildir(c, { olay: `ihbar-aktarim-gecikti:${id}`, kullanicilar: om, baslik: `İhbar Geç Kayda Alındı: ${no}`, ozet: `${g.kanal} · ${oncelik} · alındığı saat ile kayda aktarıldığı saat arasındaki süre aktarım süresini aştı`, oncelik: 'Yüksek' }, simdi);
   }
-  // YG-1558: liste dışı girilen sigorta şirketi ana veri güncelleme görevi açar.
-  if (g.sigortaci?.trim() && !(await c.query(`SELECT 1 FROM sigorta_sirketi WHERE lower(tam_unvan) = lower($1) OR lower(kisa_ad) = lower($1)`, [g.sigortaci.trim()])).rowCount)
-    await kartAc(c, { tur: 'Ana Veri Güncelleme', kategori: 'gorev', baslik: `${no} · Liste Dışı Sigorta Şirketi`, ozet: `"${g.sigortaci.trim()}" sigorta şirketi listesinde yoktur; ana veriye eklenmesi veya listedeki kayıtla eşleştirilmesi rica olunur.`.slice(0, 200), sahipRol: await rolId(c, 'Paydaş Yönetimi Uzmanı'), sonZaman: new Date(Date.now() + 3 * 86_400_000), nesneTuru: 'Talep', nesneKimligi: id });
-  // YG-1558: yer listesi tanımlıyken liste dışı girilen yer ana veri güncelleme görevi açar.
-  if (g.konum?.trim() && (await c.query(`SELECT 1 FROM baglama_noktasi LIMIT 1`)).rowCount && !(await c.query(`SELECT 1 FROM baglama_noktasi n WHERE lower(n.ad || coalesce(' (' || nullif(concat_ws(', ', n.ilce, n.il), '') || ')', '')) = lower($1) OR lower(n.ad) = lower($1) LIMIT 1`, [g.konum.trim()])).rowCount)
-    await kartAc(c, { tur: 'Ana Veri Güncelleme', kategori: 'gorev', baslik: `${no} · Liste Dışı Yer`, ozet: `"${g.konum.trim()}" yer listesinde yoktur; ana veriye eklenmesi veya listedeki kayıtla eşleştirilmesi rica olunur.`.slice(0, 200), sahipRol: await rolId(c, 'Paydaş Yönetimi Uzmanı'), sonZaman: new Date(Date.now() + 3 * 86_400_000), nesneTuru: 'Talep', nesneKimligi: id });
+  // F5a-B2 (CEO 27.12.2026, A): ihbar aşamasında "Liste Dışı Sigorta Şirketi" ve "Liste Dışı Yer" ana veri kartları açılmaz. Sigorta şirketi dosya açılışında
+  // listeden seçilir; listede yoksa adı yazılır ve aynı ad için bir kez "Sigorta Şirketini Listeye Ekle" kartı düşer (sigorta_sirketi.ts listeDisiSigortaKarti).
   // YG-240: mesai dışında dış kanaldan (portal, sigorta, telefonla başkası adına) gelen ihbar nöbet düzenine yönlenir; görevi nöbetçi Dosya Sorumlusu alır.
   let acilisSahibi = baglam.ilkSorumlu;
   if (baglam.ilkSorumlu !== kullanici) {
@@ -281,6 +279,12 @@ export async function ihbarKaydet(c: PoolClient, g: IhbarGirdisi, kullanici: str
   return { kimlik: id, talepNo: no, oncelik, onerilen };
 }
 
+/** F5a-B8: İhbar Alındı bilgilendirmesi gönderilemediğinde ihbarın eksik bilgi listesine yazılan satır. */
+export const IHBAR_ILETISIM_EKSIK = 'Yat sahibi iletişim bilgisi (İhbar Alındı gönderilemedi)';
+export async function ihbarIletisimEksikYaz(c: Db, talep: string): Promise<number> {
+  return (await c.query(`UPDATE talep SET eksik_bilgiler = array_append(coalesce(eksik_bilgiler, '{}'::text[]), $2) WHERE kimlik = $1 AND NOT ($2 = ANY (coalesce(eksik_bilgiler, '{}'::text[])))`, [talep, IHBAR_ILETISIM_EKSIK])).rowCount ?? 0;
+}
+
 /** YG-022, BLD-35: ihbar eden kim olursa olsun yat sahibine/yetkilisine alındı bilgisi gider. Marina, sigorta ve yabancı sigortacı muhatap sayılmaz. */
 export async function ihbarAlindiGonder(c: Db, talepId: string, web: string) {
   const t = (await c.query(
@@ -288,7 +292,9 @@ export async function ihbarAlindiGonder(c: Db, talepId: string, web: string) {
   const yatTarafi = !IZLEME_ROLLERI.includes(t.talep_sahibi_turu) && !['Marina / Tesis', 'Yabancı Sigortacı / Sörveyör', 'Diğer'].includes(t.talep_sahibi_turu);
   const telefon = t.sahip_telefon ?? (yatTarafi ? t.talep_sahibi_telefon : null); const eposta = t.sahip_eposta ?? (yatTarafi ? t.talep_sahibi_eposta : null);
   if (!telefon && !eposta) {
-    await kartAc(c, { tur: 'Eksik Bilgi', kategori: 'gorev', baslik: `${t.talep_no} · Yat Sahibi İletişim Bilgisi Eksik`, ozet: 'İhbar Alındı bilgilendirmesi gönderilemedi; yat sahibi veya yetkilisinin iletişim bilgisini giriniz.', sahipKullanici: t.ilk_sorumlu_ref, nesneTuru: 'Talep', nesneKimligi: talepId });
+    // F5a-B8 (CEO 27.12.2026, A): "Yat Sahibi İletişim Bilgisi Eksik" kartı açılmaz; eksik, ihbarın eksik bilgi listesine yazılır ve İhbarlar listesinde
+    // ile açılış ekranında (İhbar Açılış Kontrolü kartının sahibi aynı kişi) tek satır olarak görünür.
+    await ihbarIletisimEksikYaz(c, talepId);
     return false;
   }
   // YG-723, K-205: bakım ve planlı hizmette "geçmiş olsun" içermeyen BLD-35P varyantı seçilir.

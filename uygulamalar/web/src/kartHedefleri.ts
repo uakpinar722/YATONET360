@@ -28,6 +28,7 @@ export const KART_HEDEFI: Record<string, [string, string | null, string]> = {
   "Alt Ortam Verisi İmhası": ["bt", "Alt Ortam Veri Kopyaları", "Alt Ortama Git"],
   "Alt Yüklenici Talebi": ["dosya", "İş Emirleri", "İş Emrine Git"],
   "Ana Veri Değişikliği Etkisi": ["dosya", "Fiyat Teklifleri", "Dosyaya Git"],
+  "Sigorta Şirketini Listeye Ekle": ["ek2", "Sigorta Şirketi Listesi", "Listeye Git"], // F5a-B2
   "Ana Veri Mükerrer Kararı": ["sicil", "Ana Veri Mükerrer Kararları", "Mükerrer Kararlara Git"],
   "Aşama Kapısı Eksiği": ["dosya", "Bu Aşamada Yapılacaklar", "Aşamaya Git"],
   "Atık Alım Koordinasyonu": ["dosya", "Fiyat Teklifleri", "Teklife Git"],

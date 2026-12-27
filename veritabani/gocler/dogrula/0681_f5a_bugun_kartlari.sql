@@ -1,0 +1,2 @@
+-- F5a (0681) doğrulaması: iç ilerleme raporunda hazırlayan boş olabilir; periyodik işte pasif gerekçesi sütunu yerindedir.
+SELECT (SELECT is_nullable = 'YES' FROM information_schema.columns WHERE table_name = 'ic_ilerleme_raporu' AND column_name = 'hazirlayan_ref') AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'periyodik_is' AND column_name = 'pasif_gerekcesi') AS tamam, 'F5a: Bugün kartları sadeleşti' AS ad;

@@ -1,8 +1,8 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
-import type { Pool } from 'pg';
+import type { Pool, PoolClient } from 'pg';
 import { bildir, birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
-import { kartAc } from './is_motoru.js';
+import { kartAc, kartGuncelle } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
 import { dosyaAlanYaz } from './dosya_arayuz.js';
@@ -10,13 +10,25 @@ import { dosyaAlanYaz } from './dosya_arayuz.js';
 /** YG-1640, YG-555: öncelik başına İlerleme Özeti günleri (0 = Pazar); Kritik onarım evresinde yoktur (CEO 28.10.2026). */
 export const OZET_GUNLERI: Record<string, number[]> = { 'Yüksek': [1, 3, 5], Normal: [2], 'Planlı': [3] };
 
-/** Her gün: önceliğinin günü gelen aktif dosyanın Dosya Sorumlusuna saat 12:00 son süreli "İlerleme Özetini Gönder" görevi bir kez açılır. */
+/** F5a-B1: dosyada bekleyen ilerleme özeti kartı (periyodik "İlerleme Özetini Gönder" veya BLD-02/BLD-93 doğan görevi "Müşteri İlerleme Özetini Gönder"). */
+export const ILERLEME_KARTI_SQL = `(k.tur = 'İlerleme Özetini Gönder' OR (k.tur = 'Doğan Görev' AND k.kaynak_kod IN ('BLD-02', 'BLD-93')))`;
+export async function acikIlerlemeKarti(db: Pool | PoolClient, dosya: string): Promise<{ kimlik: string; tur: string } | null> {
+  return (await db.query(`SELECT k.kimlik, k.tur FROM is_karti k WHERE k.nesne_kimligi = $1 AND k.durum IN ('Bekliyor', 'İade Edildi') AND ${ILERLEME_KARTI_SQL} ORDER BY k.olusturma_zamani DESC LIMIT 1`, [dosya])).rows[0] ?? null;
+}
+
+/**
+ * Her gün: önceliğinin günü gelen aktif dosyanın Dosya Sorumlusuna saat 12:00 son süreli "İlerleme Özetini Gönder" görevi bir kez açılır.
+ * F5a-B1 (CEO 27.12.2026, A): dosyada bekleyen ilerleme özeti kartı varken yenisi açılmaz; bekleyen doğan görevin süresi o günün 12:00'sine çekilir (tek kart).
+ */
 export async function ilerlemeOzetiIsle(db: Pool, simdi = new Date()): Promise<number> {
   const yerel = new Date(simdi.getTime() + 3 * 3_600_000); const gun = yerel.getUTCDay(); const tarih = yerel.toISOString().slice(0, 10);
   const son = new Date(`${tarih}T09:00:00Z`); // 12:00 Europe/Istanbul
   let n = 0;
   for (const d of (await db.query(`SELECT kimlik, dosya_no, oncelik, dosya_sorumlusu_ref FROM dosya WHERE statu = 'Aktif' AND dosya_sorumlusu_ref IS NOT NULL AND oncelik = ANY($1::text[])`, [Object.keys(OZET_GUNLERI)])).rows) {
-    if (!OZET_GUNLERI[d.oncelik]!.includes(gun) || !(await birKez(db, 'ilerleme-ozeti', `${d.kimlik}:${tarih}`))) continue;
+    if (!OZET_GUNLERI[d.oncelik]!.includes(gun)) continue;
+    const acik = await acikIlerlemeKarti(db, d.kimlik);
+    if (acik) { if (acik.tur === 'Doğan Görev' && await birKez(db, 'ilerleme-ozeti', `${d.kimlik}:${tarih}`)) await kartGuncelle(db, { kimlik: acik.kimlik, durum: ['Bekliyor', 'İade Edildi'] }, { sonZaman: son }); continue; }
+    if (!(await birKez(db, 'ilerleme-ozeti', `${d.kimlik}:${tarih}`))) continue;
     await kartAc(db, { tur: 'İlerleme Özetini Gönder', kategori: 'gorev', baslik: `${d.dosya_no} · İlerleme Özetini Gönder`, ozet: `${d.oncelik} öncelik · bugün 12:00'ye kadar yat sahibine iletilir; firma adı, fiyat, maliyet ve iç not yer almaz.`, sahipKullanici: d.dosya_sorumlusu_ref, sonZaman: son, oncelik: d.oncelik === 'Yüksek' ? 'Yüksek' : 'Normal', nesneTuru: 'Dosya', nesneKimligi: d.kimlik }); n++;
   }
   return n;

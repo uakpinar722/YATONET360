@@ -327,6 +327,8 @@ describe('ana veri değişikliği etkisi (YG1240-ETKI)', () => {
   it('yat kaydı değişince açık dosyanın Dosya Sorumlusuna bir kez değerlendirme görevi; eski değer izde', async () => {
     const { d } = await kurumsal(); await o.sup.query(`UPDATE dosya SET dosya_sorumlusu_ref = $2 WHERE kimlik = $1`, [d.kimlik, o.K.ds]);
     const yat = (await o.sup.query(`SELECT yat_ref FROM dosya WHERE kimlik = $1`, [d.kimlik])).rows[0].yat_ref;
+    // F5a-B3 (CEO 27.12.2026): görev yalnız etkilenen açık teklif veya iş emri varsa açılır; dosyada açık (karara bağlanmamış) teklif bulunur.
+    await o.sup.query(`INSERT INTO fiyat_teklifi (teklif_no, dosya_ref, teklif_muhatabi, kdv_orani, statu, ara_toplam_eur, kdv_tutari_eur, genel_toplam_eur, hazirlayan_ref) VALUES ($1,$2,'Kurumsal Müşteri',20,'Taslak',100,0,100,$3)`, [`${d.dosyaNo}-TA`, d.kimlik, o.K.ts]);
     await o.sup.query(`UPDATE yat SET bayrak = 'Malta' WHERE kimlik = $1`, [yat]);
     const { anaVeriEtkiIsle } = await import('../src/ana_veri_etki.js');
     await anaVeriEtkiIsle(o.db); await anaVeriEtkiIsle(o.db);

@@ -154,8 +154,13 @@ export async function kaliteSureIsle(db: Pool, simdi = new Date()): Promise<numb
   let n = 0;
   if (await uygunsuzlukHaftalikRapor(db, simdi)) n++;
   n += await (await import('./kalite_disiplin.js')).cozulenKartlariKapat(db, simdi); // DNT-162
-  for (const u of (await db.query(`SELECT u.kimlik, u.uygunsuzluk_no, u.sinif FROM uygunsuzluk u WHERE u.hedef_zamani < $1 AND u.statu NOT IN ('Kapalı', 'Geçersiz') AND NOT EXISTS (SELECT 1 FROM is_karti k WHERE k.tur = 'Uygunsuzluk Süre Aşımı' AND k.nesne_kimligi = u.kimlik::text)`, [simdi])).rows) {
-    await kartAc(db, { tur: 'Uygunsuzluk Süre Aşımı', kategori: 'islem', baslik: `${u.uygunsuzluk_no} · Süre Aşımı`, ozet: u.sinif, oncelik: 'Yüksek', sahipRol: await rolId(db, KM), nesneTuru: 'Uygunsuzluk', nesneKimligi: u.kimlik }); n++;
+  // F5a-B7 (CEO 27.12.2026, A): süresi geçen uygunsuzluk için Direktöre ayrı "Uygunsuzluk Süre Aşımı" kartı açılmaz; uygunsuzluk listede ve haftalık süre raporunda
+  // süresi geçmiş görünür, Hukuk, Risk ve Uyum Direktörüne uygunsuzluk başına bir kez bildirim gider.
+  for (const u of (await db.query(`SELECT u.kimlik, u.uygunsuzluk_no, u.sinif, d.dosya_no FROM uygunsuzluk u JOIN dosya d ON d.kimlik = u.dosya_ref WHERE u.hedef_zamani < $1 AND u.statu NOT IN ('Kapalı', 'Geçersiz') AND NOT EXISTS (SELECT 1 FROM is_karti k WHERE k.tur = 'Uygunsuzluk Süre Aşımı' AND k.nesne_kimligi = u.kimlik::text)`, [simdi])).rows) {
+    if (!(await (await import('./bildirim.js')).birKez(db, 'uygunsuzluk_sure_asimi', u.kimlik))) continue;
+    const al = await rolSahipleri(db, await rolId(db, KM));
+    if (al.length) await bildir(db, { olay: `uygunsuzluk-sure-asimi:${u.kimlik}`, kullanicilar: al, baslik: `${u.uygunsuzluk_no} · Süre Aşıldı`, ozet: `${u.dosya_no} · ${u.sinif} uygunsuzluğun hedef süresi geçti.`, oncelik: 'Yüksek' }, simdi);
+    n++;
   }
   const bugun = new Date(simdi.getTime() + 180 * 60_000).toISOString().slice(0, 10);
   for (const k of (await db.query(`SELECT a.kimlik, a.dosya_ref, d.dosya_sorumlusu_ref FROM kabul_kaydi a JOIN dosya d ON d.kimlik = a.dosya_ref WHERE a.kabul_turu = 'Koşullu Kabul' AND a.kosul_bitis < $1::date AND EXISTS (SELECT 1 FROM acik_is_kalemi p WHERE p.kabul_ref = a.kimlik AND p.kapanis_zamani IS NULL) AND NOT EXISTS (SELECT 1 FROM beklemede_isareti b WHERE b.dosya_ref = a.dosya_ref AND b.neden = 'Koşullu Kabul Süresi Doldu' AND b.kaldirilma_zamani IS NULL)`, [bugun])).rows) {

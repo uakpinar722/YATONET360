@@ -201,7 +201,8 @@ export function mobilYollari(s: FastifyInstance, b: Baglam) {
     if (!g.onay) return y.code(400).send({ hata: 'Hesabınızın kapatılacağını onaylamanızı rica ederiz.' });
     const ds = (await b.db.query(`SELECT d.kimlik, d.dosya_no, d.dosya_sorumlusu_ref FROM dosya_tarafi t JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.kullanici_ref = $1 AND d.statu NOT IN ('Kapalı') GROUP BY d.kimlik, d.dosya_no, d.dosya_sorumlusu_ref`, [o.kullanici])).rows;
     await b.db.query(`INSERT INTO hesap_kapatma_talebi (kullanici_ref, acik_dosya_sayisi) VALUES ($1,$2)`, [o.kullanici, ds.length]);
-    for (const d of ds) if (d.dosya_sorumlusu_ref) await kartAc(b.db, { tur: 'Portal Hesabı Kapatıldı', kategori: 'islem', baslik: `${d.dosya_no} · Müşteri Portal Hesabını Kapattı`, ozet: 'Dosya işlemleri için müşteriyle iletişim yolunu kontrol etmeniz rica olunur.', sahipKullanici: d.dosya_sorumlusu_ref, nesneTuru: 'Dosya', nesneKimligi: d.kimlik });
+    // F5a-B9 (CEO 27.12.2026, A): "Portal Hesabı Kapatıldı" kart değil bildirimdir (Dosya Sorumlusuna, dosya başına).
+    for (const d of ds) if (d.dosya_sorumlusu_ref) await bildir(b.db, { olay: `portal-hesabi-kapatildi:${o.kullanici}:${d.kimlik}`, kullanicilar: [d.dosya_sorumlusu_ref], baslik: `${d.dosya_no} · Müşteri Portal Hesabını Kapattı`, ozet: 'Dosya işlemleri için müşteriyle iletişim yolunu (telefon, e-posta) Taraflar bölümünden kontrol ediniz.', eposta: true });
     await cihazIptal(b.db, o.kullanici, 'Hesap Kapatma');
     await hesapGuncelle(b.db, { kimlik: o.kullanici }, { hesap_durumu: 'Kapalı' });
     await oturumlariSonlandir(b.db, { kullanici: o.kullanici }, 'Güvenlik sınırlaması');

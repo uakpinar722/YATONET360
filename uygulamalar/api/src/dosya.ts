@@ -170,7 +170,7 @@ export async function sahaSorumlusuGerekceleri(db: Db, dosya: string): Promise<s
   if (/karaya al|çekek|cekek/i.test(e.kapsam ?? '')) l.push('Karaya Alma veya Çekek');
   const esik = Number((await db.query(`SELECT deger FROM sistem_parametresi WHERE kod = 'saha_sorumlusu_esik_eur'`)).rows[0]?.deger ?? 5000); // DNT-98: Mali Parametreler
   if (e.bedel > esik) l.push(`${esik.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} EUR Üzerinde İş`);
-  if ((await import('./uyum.js')).isEmriUyumOlaylari(e.kapsam ?? '').length) l.push('Yüksek Riskli Çalışma');
+  if ((await (await import('./uyum.js')).dosyaIzinOlaylari(db, dosya)).length) l.push('Yüksek Riskli Çalışma'); // F5a-K11: kartela işaretine bağlı (serbest satırda kelime kuralı yedek)
   return l;
 }
 
@@ -379,6 +379,13 @@ export async function klasEksikleri(db: Db, yat: string): Promise<string[]> {
   return [!d.bayrak && 'bayrak', !d.kullanim_amaci && 'kullanım (ticari/özel)', !d.klas_durumu && 'klas durumu', d.klas_durumu === 'Evet' && !d.klas_kurulusu && 'klas kuruluşu'].filter(Boolean) as string[];
 }
 
+/** F5a-B8: acil geçici açılışta eksik varken satır (gerekçe, tamamlama tarihi, süre aşıldı); eksik kalmayınca veya acil açılış değilse null. */
+export async function acilAcilisSatiri(db: Db, dosya: string, eksikSayisi: number): Promise<{ gerekce: string | null; hedef: string | null; asildi: boolean } | null> {
+  if (!eksikSayisi) return null;
+  const d = (await db.query(`SELECT acil_gecici_acilis, eksik_alan_gerekcesi, tamamlama_hedef_tarihi::text hedef, tamamlama_hedef_tarihi < (now() AT TIME ZONE 'Europe/Istanbul')::date asildi FROM dosya WHERE kimlik = $1`, [dosya])).rows[0];
+  return d?.acil_gecici_acilis ? { gerekce: d.eksik_alan_gerekcesi ?? null, hedef: d.hedef ?? null, asildi: Boolean(d.asildi) } : null;
+}
+
 /** YG-025: dosyada ve yat sahibi kaydında eksik kalan alanlar (yat bilgileri YG-1245 ve YG-096 görevlerindedir). */
 export async function dosyaEksikleri(db: Db, dosya: string): Promise<string[]> {
   const d = (await db.query(`SELECT d.olay_tarihi, t.kimlik taraf, t.telefon, t.eposta, t.vergi_no, t.tckn, t.kisi_turu FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref LEFT JOIN taraf t ON t.kimlik = y.yat_sahibi_ref WHERE d.kimlik = $1`, [dosya])).rows[0];
@@ -386,11 +393,10 @@ export async function dosyaEksikleri(db: Db, dosya: string): Promise<string[]> {
   return [!d.olay_tarihi && 'Olay tarihi', !d.taraf && 'Yat sahibi kaydı', d.taraf && !d.telefon && 'Yat sahibi telefonu', d.taraf && !d.eposta && 'Yat sahibi e-posta adresi',
     d.taraf && !d.vergi_no && !d.tckn && (d.kisi_turu === 'Tüzel kişi' ? 'Yat sahibi vergi numarası' : 'Yat sahibi TC kimlik veya vergi numarası')].filter(Boolean) as string[];
 }
-// YG-025: her eksik alan için sorumlu (açılışı yapan) ve hedef tarihli ayrı tamamlama görevi; acil geçici açılışta hedef, girilen tamamlama tarihidir.
-acilisKancasi(async (c, dosya, _web, yapan) => {
-  const d = (await c.query(`SELECT dosya_no, acil_gecici_acilis, eksik_alan_gerekcesi, tamamlama_hedef_tarihi::text hedef FROM dosya WHERE kimlik = $1`, [dosya])).rows[0]; if (!d) return;
-  const son = d.acil_gecici_acilis && d.hedef ? new Date(`${d.hedef}T18:00:00+03:00`) : new Date(Date.now() + 2 * 86_400_000);
-  if (d.acil_gecici_acilis && d.eksik_alan_gerekcesi) await kartAc(c, { tur: 'Acil Açılış Eksikleri', kategori: 'gorev', oncelik: 'Yüksek', baslik: `${d.dosya_no} · Acil Açılış Eksiklerini Tamamla`, ozet: `Acil geçici açılış gerekçesi: ${d.eksik_alan_gerekcesi}`.slice(0, 300), sahipKullanici: yapan, sonZaman: son, nesneTuru: 'Dosya', nesneKimligi: dosya });
+// YG-025: acil geçici açılışta eksik alan gerekçesi ve tamamlama tarihi dosyada saklanır.
+// F5a-B8 (CEO 27.12.2026, A): "Acil Açılış Eksikleri" kartı artık açılmaz; eksikler tamamlanana kadar Dosya sayfasının üstünde tek satır yönlendirme görünür
+// (GET /dosya/:id acilAcilis: gerekçe, tamamlama tarihi, süre aşıldı mı). Açık eski kartlar kurulumda Yerine Geçti olur.
+acilisKancasi(async () => {
   // F3-K1 A (CEO 26.12.2026): eksik dosya alanları için "Eksik Dosya Bilgisi" kartı artık açılmaz; eksiklik Dosya sayfasının üstündeki yönlendirme satırında görünür (GET /dosya/:id eksikDosya).
 });
 
@@ -788,6 +794,9 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
       if (musteri === 'Sigorta Şirketi' && t.talep_sahibi_turu === 'Yabancı Sigortacı / Sörveyör') return dur(400, 'Yabancı sigortacı muhatap olamaz; dosyanın muhatabı yat sahibi veya yetkilisidir.');
       const sigortali = musteri === 'Sigorta Şirketi';
       const sigortaAdi = g.sigortaci?.trim() || t.sigortaci_beyan;
+      // F5a-B2 (CEO 27.12.2026, A): sigorta şirketi listeden seçilir (kısa ad da tam unvana çevrilir); listede yoksa yazılan ad kaydedilir ve listeyi yöneten
+      // Müşteri ve Paydaş Gelişim Uzmanına aynı ad için bir kez "Sigorta Şirketini Listeye Ekle" kartı düşer (ihbar aşamasındaki ana veri kartı kalktı).
+      const sgModul = await import('./sigorta_sirketi.js'); const sgListe = sigortali && sigortaAdi ? await sgModul.listedekiSigorta(c, sigortaAdi) : null;
       if (sigortali && !sigortaAdi) return dur(400, 'Sigorta şirketini giriniz.');
       // YG-029: kimlik kanıtı yetki doğrulamasının yazılı dayanağıdır (yukarıda); kapsam kanıtı (sigorta bağlantılı dosyada hasar dosya numarası) olmadan Kabul ile teknik dosya açılmaz. Koşullu Açılış ve acil ilk tedbir beklemez.
       if (g.karar === 'Kabul' && !acil) {
@@ -813,7 +822,8 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
       if (sahip && t.talep_sahibi_turu !== 'Yat Sahibi') await c.query(`INSERT INTO dosya_tarafi (dosya_ref, taraf_ref, taraf_rolu, kisi_adi_soyadi, telefon, eposta, kullanici_ref, olusturan_ref) VALUES ($1,$2,'Yat Sahibi',$3,$4,$5,$6,$7)`, [d.kimlik, sahip.kimlik, sahip.unvan_ad_soyad, sahip.telefon, sahip.eposta, sahip.kullanici_ref, o.kullanici]);
       if (sahip && t.talep_sahibi_turu === 'Yat Sahibi') await c.query(`UPDATE dosya_tarafi SET taraf_ref = $2, kullanici_ref = $3, telefon = coalesce(telefon, $4), eposta = coalesce(eposta, $5) WHERE kimlik = $1`, [talepTarafi.kimlik, sahip.kimlik, sahip.kullanici_ref, sahip.telefon, sahip.eposta]); // YG-106: FR-OPS-001 eksikleri ana kayıttan
       await yatSahibiHesabi(c, d.kimlik); // YG-1757
-      if (sigortali) await c.query(`INSERT INTO dosya_sigorta_kaydi (dosya_ref, sigorta_taraf_ref, sigortaci_adi, police_no, sigorta_hasar_dosya_no, olusturan_ref) VALUES ($1,$2,$3,$4,$5,$6)`, [d.kimlik, t.talep_sahibi_turu === 'Sigorta Şirketi' ? talepTarafi.kimlik : null, sigortaAdi, g.policeNo?.trim() || t.police_no_beyan, g.hasarNo?.trim() || t.sigorta_hasar_dosya_no_beyan, o.kullanici]);
+      if (sigortali) await c.query(`INSERT INTO dosya_sigorta_kaydi (dosya_ref, sigorta_taraf_ref, sigortaci_adi, police_no, sigorta_hasar_dosya_no, olusturan_ref) VALUES ($1,$2,$3,$4,$5,$6)`, [d.kimlik, t.talep_sahibi_turu === 'Sigorta Şirketi' ? talepTarafi.kimlik : null, sgListe ?? sigortaAdi, g.policeNo?.trim() || t.police_no_beyan, g.hasarNo?.trim() || t.sigorta_hasar_dosya_no_beyan, o.kullanici]);
+      if (sigortali && sigortaAdi && !sgListe) await sgModul.listeDisiSigortaKarti(c, sigortaAdi, d.dosya_no); // F5a-B2
       if (sigortali) await cerceveKontrol(c, d.kimlik, d.dosya_no); // YG-1552
       // F3 (CEO 26.12.2026): sigorta şirketinin e-posta adresi ve sigorta şirketinin eksperi açılış ekranında girilebilir (isteğe bağlı; girilmezse Dosya sayfasından eklenir).
       if (sigortali && ek.sigortaEposta?.trim()) await (await import('./sigorta_gonderim.js')).sigortaEpostaYaz(c, d.kimlik, ek.sigortaEposta.trim(), yapan);
@@ -845,8 +855,8 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
       const simdi = new Date();
       await sureBaslat(c, { tur: 'Teknik Uzman Ataması', oncelik: t.oncelik, baslangic: simdi, dosya: d.kimlik });
       if (t.oncelik === 'Kritik') await sureBaslat(c, { tur: 'Sahaya Ulaşma', oncelik: 'Kritik', baslangic: simdi, dosya: d.kimlik });
-      // YG-1530: boy ve gövde dolmadan Teknik Uzman atanmaz; Dosya Sorumlusuna tamamlama görevi.
-      if (await boyGovdeEksik(c, d.kimlik)) await kartAc(c, { tur: 'Eksik Bilgi', kategori: 'gorev', baslik: `${d.dosya_no} · Boy ve Gövde Malzemesini Tamamla`, ozet: 'Ruhsat fotoğrafından tamamlayınız; ruhsat yoksa kaptan veya yat sahibine telefonla sorunuz: "Tekne ahşap mı, fiber mi; yaklaşık kaç metre?"', sahipKullanici: t.ilk_sorumlu_ref, nesneTuru: 'Dosya', nesneKimligi: d.kimlik });
+      // YG-1530: boy ve gövde dolmadan Teknik Uzman atanmaz. F5a-B8 (CEO 27.12.2026, A): "Boy ve Gövde Malzemesini Tamamla" kartı açılmaz; eksik boy ve gövde
+      // Dosya sayfasının üstündeki "Eksik yat bilgisi" satırında görünür (GET /dosya/:id eksikYat); satır ruhsattan veya telefonla tamamlamayı yazar.
       // F3: eski "Teknik Uzman ve Teknik Müdür Ata" kartı açılışta açılmaz (Dosya Ekibini Ata kartına birleşti); boy ve gövde sonradan tamamlanırsa ve Teknik Uzman hâlâ atanmamışsa yat-bilgisi ucu açar.
       for (const f of ACILIS) await f(c, d.kimlik, b.webAdresi, o.kullanici);
       await iz(`Dosya Açıldı: ${g.karar}`, d.kimlik);
@@ -931,11 +941,14 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     const kapali = ['Kapalı', 'Teknik Kapalı', 'İptal'].includes(d.statu);
     const eksikKlas = kapali ? [] : await klasEksikleri(b.db, d.yat_ref);
     const eksikDosya = kapali ? [] : await dosyaEksikleri(b.db, id);
+    // F5a-B8 (CEO 27.12.2026, A): acil geçici açılış eksikleri ve malik/yetkili malik eksikleri de kart değil, dosya sayfasında tek satır yönlendirme.
+    const acilAcilis = kapali ? null : await acilAcilisSatiri(b.db, id, eksikYat.length + eksikKlas.length + eksikDosya.length + eksikBelge.length);
+    const eksikMalik = kapali ? [] : await (await import('./yetkili_malik.js')).malikYonlendirmeleri(b.db, id);
     // F3: tek ekranlı ekip ataması; onay bekleyen veya iade edilen öneri satırları adlarıyla ve onay makamıyla.
     const on = (await b.db.query(`SELECT e.kimlik, e.durum, e.satirlar, h.ad_soyad oneren, (SELECT string_agg(r.rol_adi, ', ' ORDER BY u.n) FROM is_karti k CROSS JOIN unnest(k.zincir) WITH ORDINALITY u(rol, n) JOIN rol r ON r.kimlik = u.rol WHERE k.kimlik = e.kart_ref) makam, (SELECT a.gerekce FROM is_karti_adim a WHERE a.is_ref = e.kart_ref AND a.karar = 'Gerekçeyle İade Et' ORDER BY a.kimlik DESC LIMIT 1) iade_gerekcesi FROM dosya_ekip_onerisi e JOIN kullanici_hesabi h ON h.kimlik = e.oneren_ref WHERE e.dosya_ref = $1 AND e.durum IN ('Bekliyor', 'İade Edildi') ORDER BY e.olusturma_zamani DESC LIMIT 1`, [id])).rows[0];
     if (on) { const adlar = new Map((await b.db.query(`SELECT kimlik, ad_soyad FROM kullanici_hesabi WHERE kimlik = ANY($1)`, [(on.satirlar as EkipSatiri[]).map((x) => x.kullanici)])).rows.map((r) => [r.kimlik as string, r.ad_soyad as string])); on.satirlar = (on.satirlar as EkipSatiri[]).map((x) => ({ rol: x.rol, kullanici: x.kullanici, ad_soyad: adlar.get(x.kullanici) ?? '' })); }
     const ekipOnerisi = on ?? null;
-    return { ...d, eksikBelge, eksikYat, eksikKlas, eksikDosya, ekipOnerisi, gerceklesme, musteri_risk_olayi: risk, yat, talep, taraflar, sigorta, ekip, gecmis, bekleme, sureler, teklifAdimlari, konular, iliskiler, yapilacaklar: await yapilacaklar(b.db, d), izinler: izinler.filter((x) => x.startsWith('dosya.') || x === 'yat.duzelt'), ustAtamaIzinleri: await ustMakamAtamaIzinleri(b.db, o.kullanici) /* DNT-20b */, rollerim: ekip.filter((e) => e.kullanici === o.kullanici).map((e) => e.rol), bireysel6502: d.musteri_turu === 'Bireysel Müşteri' && !/ticari/i.test(yat.kullanim_amaci ?? ''),
+    return { ...d, eksikBelge, eksikYat, eksikKlas, eksikDosya, acilAcilis, eksikMalik, ekipOnerisi, gerceklesme, musteri_risk_olayi: risk, yat, talep, taraflar, sigorta, ekip, gecmis, bekleme, sureler, teklifAdimlari, konular, iliskiler, yapilacaklar: await yapilacaklar(b.db, d), izinler: izinler.filter((x) => x.startsWith('dosya.') || x === 'yat.duzelt'), ustAtamaIzinleri: await ustMakamAtamaIzinleri(b.db, o.kullanici) /* DNT-20b */, rollerim: ekip.filter((e) => e.kullanici === o.kullanici).map((e) => e.rol), bireysel6502: d.musteri_turu === 'Bireysel Müşteri' && !/ticari/i.test(yat.kullanim_amaci ?? ''),
       // YK-1 (CEO 15.12.2026): düğme yalnız işlemi yapabilene gösterilir; bayraklar kayıt uçlarının denetimiyle aynıdır.
       yetki: { dosyaSorumlusu: d.dosya_sorumlusu_ref === o.kullanici, sigortaAdresi: d.dosya_sorumlusu_ref === o.kullanici || d.yedek_sorumlu_ref === o.kullanici || ekip.some((e) => e.kullanici === o.kullanici && e.rol === 'Operasyon Müdürü') /* F3-K3 A */, eksper: d.dosya_sorumlusu_ref === o.kullanici || ekip.some((e) => e.kullanici === o.kullanici && ['Dosya Sorumlusu', 'Yedek Sorumlu', 'Operasyon Müdürü'].includes(e.rol)) /* F3: eksperi dosyanın Operasyon Müdürü de ekler */, musteriTuru: d.musteri_turu === 'Belirlenmedi' && await musteriTuruBelirler(d, o.kullanici) } };
   });

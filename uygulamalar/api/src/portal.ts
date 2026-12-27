@@ -130,11 +130,11 @@ onaySonucKaydet('ONY-11', async (c, t, karar, k) => {
     await yatKayitGuncelle(c, { kimlik: esit(yat.yat_ref) }, { beyan_eden_sifati: leasing ? 'Kiracı' : kullanan ? 'Kullanan' : 'Malik' });
     const ekleyen = t.alici_kullanici_ref ?? (await c.query(`SELECT dosya_sorumlusu_ref r FROM dosya WHERE kimlik = $1`, [t.dosya_ref])).rows[0]?.r;
     if (malikAdi && ekleyen && !(await c.query(`SELECT 1 FROM yat_malik WHERE yat_ref = $1 AND lower(ad) = lower($2)`, [yat.yat_ref, malikAdi])).rowCount) await yatMalikKayitEkle(c, { yat_ref: yat.yat_ref, ad: malikAdi, ekleyen_ref: ekleyen }, []);
-    if (kullanan) await kartAc(c, { tur: 'Eksik Bilgi', kategori: 'gorev', baslik: `${yat.dosya_no} · Taraf Yat Belgesindeki Malik Olmalı`, ozet: `Beyanı veren yatı kullanan kişidir; yat belgesindeki malik (${malikAdi}) dosyada taraf olarak kaydedilmeli ve onaylar ona yöneltilmelidir.`, sahipRol: await rolId(c, 'Dosya Sorumlusu'), nesneTuru: 'Dosya', nesneKimligi: t.dosya_ref }); }
+    // F5a-B8 (CEO 27.12.2026, A): "Taraf Yat Belgesindeki Malik Olmalı" kartı açılmaz; malik dosyada taraf değilse Dosya sayfasında tek satır yönlendirme görünür (yetkili_malik.ts malikYonlendirmeleri).
+  }
   // YG-104: hacizli veya tedbirli yat Hukuk, Risk ve Uyum Direktörünün onayı olmadan taşınmaz; takyidat değerlendirmesi açılır.
   if (f.takyidat.some((x: string) => x === 'Haciz' || x.startsWith('İhtiyati'))) await kartAc(c, { tur: 'Takyidat Değerlendirmesi', baslik: `${yat.dosya_no} · Takyidat Değerlendirmesi`, ozet: f.takyidat.join(', '), oncelik: 'Yüksek', kategori: 'islem', sahipRol: await rolId(c, 'Hukuk, Risk ve Uyum Direktörü'), nesneTuru: 'Dosya', nesneKimligi: t.dosya_ref });
-  // YG-1463: paylı yatta tek yetkili malik atama adımı.
-  if (f.mulkiyet === 'Paylı') await kartAc(c, { tur: 'Eksik Bilgi', kategori: 'gorev', baslik: `${yat.dosya_no} · Yetkili Malik Atanacak`, ozet: 'Paylı yatta malikler tek yetkili malik belirler; onay ve fatura ona gider.', sahipRol: await rolId(c, 'Dosya Sorumlusu'), nesneTuru: 'Dosya', nesneKimligi: t.dosya_ref });
+  // YG-1463: paylı yatta tek yetkili malik atama adımı. F5a-B8 (CEO 27.12.2026, A): "Yetkili Malik Atanacak" kartı açılmaz; yetkili malik seçilene kadar Dosya sayfasında tek satır yönlendirme görünür.
 });
 
 /** Dosya açılışında yat sahibine beyan ekranı açılır (YG-476); iletişim veya önceki beyan yoksa açılır. */

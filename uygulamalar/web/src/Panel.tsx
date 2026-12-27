@@ -25,7 +25,7 @@ import { DenetimArama, IhlalBildir, KvkkEkrani } from './Kvkk';
 import { FirmaAna, IdariIslemler, MuhasebeAna, NobetAcil, SigortaAna, SigortaEk2, KurumsalTanim, TedarikciOdemeleri, MaliBolumler, SistemAyarlari, BilgiGuvenligiBT, HukukUyumDenetim, YonetimRaporlar, InsanKaynaklariIdari, MusteriPaydas, DosyaArsivi } from './Ticari';
 import { KarneParametreleri, FirmaSicil } from './Sicil';
 import { SozlesmeSureleri } from './SozlesmeSureleri';
-import { SigortaHesaplari } from './SigortaHesaplari';
+import { SigortaHesaplari, SigortaSirketiListesi } from './SigortaHesaplari';
 import { TevkifatListesi } from './Tevkifat';
 import { KartelaGoruntule } from './KartelaGoruntule';
 import { KendiArama } from './KendiArama';
@@ -187,7 +187,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
     idari: <IdariIslemler ben={ben} git={(s) => git(s as Sayfa)} sayfalar={lgm ? <DigerSayfalarim l={lgmM.idari} git={(s) => git(s as Sayfa)} /> : null} />, // EKS-1, EKS-10: İdari Talebim
     kvkk: <KvkkEkrani />,
     kataloglar: <><h1>Kataloglar ve Sözlükler</h1><IslemKatalogu /><FormKatalogu /><VeriSozlugu /><DurumSozlugu /></>, // EKS12-T3: salt okunur; düzenleme düğmeleri yalnız sunucunun yetkili saydığı rolde çıkar
-    ek2: <><SigortaEk2 /><SigortaHesaplari /><KurumsalTanim /></>, // SEK-1: sigortacı bölümleri bir arada, kurumsal müşteri tanımı sonda
+    ek2: <><SigortaEk2 /><SigortaSirketiListesi /><SigortaHesaplari /><KurumsalTanim /></>, // F5a-B2: sigorta şirketi listesi // SEK-1: sigortacı bölümleri bir arada, kurumsal müşteri tanımı sonda
     firmaisemri: <FirmaAna ben={ben} bolum="isemri" />,
     karnepar: <KarneParametreleri />,
     sozsure: <SozlesmeSureleri />,

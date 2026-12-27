@@ -104,6 +104,7 @@ export interface KartAlanlari {
   sahipRol?: string | null; ustRol?: string | null; ustKademeZamani?: Date; /** DGV-1 */ baslik?: string; kaynakKod?: string;
   /** KSF-2: görev kartının sahibi kişi (null: kart role düşer). */ sahipKullanici?: string | null;
   /** EKS8-T7: görev ayrılığında kart üst makama geçer; zincir baştan başlar. */ zincir?: string[]; ayrik?: string[];
+  /** F5a-B5: kartın özeti baştan yazılır (tekrarlayan bulgu satırı). */ ozet?: string;
 }
 
 export async function kartGuncelle(db: Pool | PoolClient, s: KartSecimi, a: KartAlanlari): Promise<number> {
@@ -112,6 +113,7 @@ export async function kartGuncelle(db: Pool | PoolClient, s: KartSecimi, a: Kart
   if (a.sonZaman !== undefined) ata('son_zaman = ?', a.sonZaman);
   if (a.sonZamanEkleSn !== undefined) ata('son_zaman = son_zaman + make_interval(secs => ?::float8)', a.sonZamanEkleSn);
   if (a.oncelik !== undefined) ata('oncelik = ?', a.oncelik);
+  if (a.ozet !== undefined) ata('ozet = left(?, 400)', a.ozet);
   if (a.ozetEk !== undefined) ata(`ozet = left(coalesce(ozet, '') || ?, 400)`, a.ozetEk);
   if (a.nesneTuru !== undefined) ata('nesne_turu = ?', a.nesneTuru);
   if (a.nesneKimligi !== undefined) ata('nesne_kimligi = ?', a.nesneKimligi);

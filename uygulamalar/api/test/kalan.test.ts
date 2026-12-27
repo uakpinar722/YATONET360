@@ -1439,7 +1439,9 @@ describe('teslim süresi değerlendirmesi (SRE-1)', () => {
     expect(await o.kart('Teslim Süresi Değerlendirmesi', uzak.kimlik)).toBeUndefined();
     expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Teslim Süresi Değerlendirmesi' AND nesne_kimligi = $1`, [bes.kimlik])).rows[0].n).toBe(1);
     expect(await o.kart('Teslim Süresi Değerlendirmesi Gecikti', bes.kimlik)).toBeUndefined();
-    expect((await o.kart('Teslim Süresi Değerlendirmesi Gecikti', uc.kimlik)).durum).toBe('Bekliyor');
+    // F5a-B7 (CEO 27.12.2026): gecikme ikinci kartı açılmaz; asıl kart Süre aşıldı ile işaretlenir, Operasyon Müdürüne bildirim gider.
+    expect(await o.kart('Teslim Süresi Değerlendirmesi Gecikti', uc.kimlik)).toBeUndefined();
+    expect((await o.kart('Teslim Süresi Değerlendirmesi', uc.kimlik)).ozet).toContain('Süre aşıldı');
   });
   it('uzamada gerekçe ve ek gün zorunlu; yeni tarih takvimden; BLD-03 gider; aynı tarih iki kez değerlendirilmez; yeni tarih yeniden izlenir', async () => {
     const { teslimSureIsle } = await import('../src/teslim_sure.js');
@@ -1685,11 +1687,11 @@ describe('istenecek belge listesi (YG-1439)', () => {
     const k = await o.ist('POST', `/api/toplanti/${r.json().kimlik}/karar`, c, { metin: 'Parça siparişi verilecek', sorumlu: o.K.oy, hedef: '2099-01-01' }); expect(k.statusCode, k.body).toBe(200);
     const lr = await o.ist('GET', `/api/dosya/${d.kimlik}/toplanti-kararlari`, await o.gir('opm')); expect(lr.statusCode, lr.body).toBe(200); const l = lr.json(); expect(l.length, JSON.stringify(k.json())).toBe(1); expect(l[0].metin).toBe('Parça siparişi verilecek'); expect(l[0].gorev_durumu).toBe('Bekliyor');
   });
-  it('liste dışı sigorta şirketi ana veri görevi açar (YG-1558)', async () => {
+  it('liste dışı sigorta şirketi ihbarda ana veri görevi açmaz (YG-1558, F5a-B2: kart dosya açılışında)', async () => {
     const c = await o.gir('ds');
     const r = await o.ist('POST', '/api/ihbar', c, { kanal: 'Telefon', sahibiAdi: 'Kaptan', sahibiTuru: 'Yatın Kaptanı', yetkiDurumu: 'Doğrulandı', telefon: '+905550001111', konum: 'Marmaris', yatDurumu: 'Bağlı', ihtiyac: 'Hasar', yat: { adi: `LD${Date.now()}`, markaDiger: 'M', modelDiger: 'N', boy: 14, govde: 'Fiber', tur: 'Motor Yat', bayrak: 'Türk', kullanim: 'Özel', klas: 'Hayır' }, yatSahibi: { ad: 'Sahip', telefon: '+905550002222', eposta: `ld${Date.now()}@deneme.yatonet.local` }, cevaplar: {}, sigortaci: 'Listede Olmayan Sigorta AŞ' });
     expect(r.statusCode, r.body).toBe(200);
-    expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Ana Veri Güncelleme' AND baslik LIKE '%Sigorta Şirketi' AND nesne_kimligi = $1`, [r.json().kimlik])).rows[0].n).toBe(1);
+    expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Ana Veri Güncelleme' AND baslik LIKE '%Sigorta Şirketi' AND nesne_kimligi = $1`, [r.json().kimlik])).rows[0].n).toBe(0); // F5a-B2
   });
   it('Muhasebe ve Finans Uzmanı dosyanın ticari özetini görür (YG-1024)', async () => {
     const d = await o.dosyaAc({}, {});
@@ -2011,13 +2013,13 @@ describe('istenecek belge listesi (YG-1439)', () => {
 });
 
 describe('yer listesi (YG-1558)', () => {
-  it('yer listesi ana veriden "Yer Adı (İlçe, İl)"; liste dışı yer ana veri görevi açar (YG1558-YER)', async () => {
+  it('yer listesi ana veriden "Yer Adı (İlçe, İl)"; liste dışı yer ihbarda ana veri görevi açmaz (YG1558-YER, F5a-B2)', async () => {
     await o.sup.query(`INSERT INTO baglama_noktasi (nokta_no, tur, il, ilce, ad) VALUES (99001, 'Marina', 'Muğla', 'Bodrum', 'Deneme Marina')`);
     expect((await o.ist('GET', '/api/yer-listesi', await o.gir('ds'))).json()).toContain('Deneme Marina (Bodrum, Muğla)');
     const say = async () => Number((await o.sup.query(`SELECT count(*) n FROM is_karti WHERE tur = 'Ana Veri Güncelleme' AND baslik LIKE '%Liste Dışı Yer'`)).rows[0].n);
     const once = await say();
     await o.dosyaAc({ konum: 'Deneme Marina (Bodrum, Muğla)' }); expect(await say()).toBe(once);
-    await o.dosyaAc({ konum: 'Bilinmeyen Koy' }); expect(await say()).toBe(once + 1);
+    await o.dosyaAc({ konum: 'Bilinmeyen Koy' }); expect(await say()).toBe(once); // F5a-B2: liste dışı yer kartı açılmaz
   });
 });
 
