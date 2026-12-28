@@ -14,6 +14,8 @@ const DOSYA = (t: string) => `SELECT 1 FROM ${t} WHERE dosya_ref = $1 LIMIT 1`;
 const ISE_BASLAMA = `SELECT 1 FROM is_emri e WHERE e.dosya_ref = $1 AND e.is_emri_turu <> 'KN' AND (e.baslangic_sonucu IN ('Başlanabilir', 'Koşullu Başlanabilir')
   OR (e.firma_on_kosul @> $2::text[] AND NOT EXISTS (SELECT 1 FROM firma_ekipmani f WHERE f.kurulus_ref = e.kurulus_ref AND f.kullanilabilir AND f.kalibrasyon_bitis < current_date))
   OR (EXISTS (SELECT 1 FROM baslangic_toplantisi t WHERE t.is_emri_ref = e.kimlik) AND NOT EXISTS (SELECT 1 FROM kesif_paketi k WHERE k.dosya_ref = $1))) LIMIT 1`;
+/** K4b-K1 (CEO 28.12.2026, A): FR-ONR-002, firma onarım iş emrini kabul edene kadar aranmaz; iş başlamadan Yapılacaklar'da "Form Bekleniyor" görünmez. */
+const ONARIM_KABUL = `SELECT 1 FROM is_emri WHERE dosya_ref = $1 AND is_emri_turu <> 'KN' AND statu NOT IN ('Taslak', 'İç Onayda', 'Kabul Bekliyor', 'Çekinceli', 'İptal', 'Yerine Geçti') LIMIT 1`;
 /** YG-635: zorunlu form seti kayıt türlerine bağlıdır. FR-TIC-001 kullanım dışıdır (YG-653). */
 const FORMLAR: Form[] = [
   { kod: 'FR-OPS-009', ad: 'Hasar İhbar ve İlk Kayıt', sql: `SELECT 1 FROM dosya WHERE kimlik = $1 AND talep_ref IS NOT NULL`, teklifSonrasi: false },
@@ -76,7 +78,8 @@ export async function zorunluFormlar(db: Db, dosya: string): Promise<FormDurumu[
   const planli = Boolean((await db.query(`SELECT 1 FROM dosya WHERE kimlik = $1 AND oncelik = 'Planlı' AND dosya_niteligi <> 'Sigorta bağlantılı'`, [dosya])).rowCount);
   const l: FormDurumu[] = [];
   const { ON_KOSULLAR } = await import('./firma_ek.js'); // K4-K2: FR-ONR-002 ön koşul listesi (döngüsel yüklemeyi önlemek için geç yükleme)
-  for (const f of FORMLAR) if ((teklif || !f.teklifSonrasi) && !(planli && f.kod === 'RP-RAP-002')) l.push({ kod: f.kod, ad: f.ad, var: Boolean((await db.query(f.sql, f.sql === ISE_BASLAMA ? [dosya, ON_KOSULLAR] : [dosya])).rowCount) });
+  const onarimKabul = Boolean((await db.query(ONARIM_KABUL, [dosya])).rowCount);
+  for (const f of FORMLAR) if ((teklif || !f.teklifSonrasi) && !(planli && f.kod === 'RP-RAP-002') && !(f.sql === ISE_BASLAMA && !onarimKabul)) l.push({ kod: f.kod, ad: f.ad, var: Boolean((await db.query(f.sql, f.sql === ISE_BASLAMA ? [dosya, ON_KOSULLAR] : [dosya])).rowCount) });
   for (const f of KOSULLU) if ((await db.query(f.kosul, [dosya])).rowCount) l.push({ kod: f.kod, ad: f.ad, var: Boolean((await db.query(f.sql, [dosya])).rowCount) });
   for (const f of [HAKEDIS]) if ((await db.query(f.kosul, [dosya])).rowCount) l.push({ kod: f.kod, ad: f.ad, var: Boolean((await db.query(f.sql, [dosya])).rowCount) });
   const br = new Set((await db.query(`SELECT DISTINCT split_part(k.kartela_kodu, '.', 1) b FROM fiyat_teklifi_kalemi k JOIN fiyat_teklifi t ON t.kimlik = k.teklif_ref WHERE t.dosya_ref = $1 AND k.onay_durumu = 'Onaylandı' AND k.kartela_kodu IS NOT NULL`, [dosya])).rows.map((r) => r.b as string));

@@ -121,6 +121,7 @@ describe('F4: paketli sigortalı dosya onarımdan arşive', () => {
     expect((await o.sup.query(`SELECT 1 FROM denetim_izi WHERE eylem = 'Onarım İş Emri Kendiliğinden Onaya Gönderildi' AND nesne_kimligi = $1`, [S.on])).rowCount).toBe(1);
     await o.zincirYurut(k.kimlik);
     expect((await satir('is_emri', S.on!)).statu).toBe('Kabul Bekliyor');
+    expect((await zorunluFormlar(o.db, S.dosya!)).find((x) => x.kod === 'FR-ONR-002')).toBeUndefined(); // K4b-K1: firma kabul etmeden form aranmaz
   });
 
   it('(c) firma ön koşulların hepsini işaretleyerek kabul eder: başlangıç toplantısı olmadan iş kendiliğinden başlar; ayrı teslim tarihi gönderimi yok (ADM-4 A)', async () => {
