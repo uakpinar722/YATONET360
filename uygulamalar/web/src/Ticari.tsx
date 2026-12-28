@@ -563,7 +563,7 @@ interface IsEmri { kimlik: string; dosya: string; isEmriNo: string; anaIsEmriNo?
 interface FaturaBildirimi { tarih: string; kur: number }
 /** DNT-23: firmanın gönderdiği hakediş; fatura bilgisi tamamlanmamışsa faturaBekleniyor, bildirim geldiyse faturaBildirimi dolu. */
 interface FirmaHakedis { kimlik: string; hakedisNo: string; statu: string; brut: string; net: string; faturaNo: string | null; faturaTarihi: string | null; faturaBekleniyor: boolean; iadeGerekcesi: string | null; faturaBildirimi: FaturaBildirimi | null }
-interface FirmaAyrinti extends IsEmri { onKosullar?: string[] | null; kesifTarihiGerekir?: boolean; kesifZamani?: string | null; faturaBildirimi?: FaturaBildirimi | null; hakedisler?: FirmaHakedis[]; bolgeler?: Parameters<typeof BolgeGorunumu>[0]['bolgeler']; secilmeyenKalemler?: string | null; kalemler: { aciklama: string; miktar: string; birim: string; gerceklesen_miktar: string; kabul_olcutu?: string | null; teknik_pay?: string; olculemez?: boolean; birim_fiyat?: number | null; tutar?: number | null }[]; guvenlik?: string[]; bitis?: string | null }
+interface FirmaAyrinti extends IsEmri { onKosullar?: string[] | null; kesifTarihiGerekir?: boolean; kesifZamani?: string | null; faturaBildirimi?: FaturaBildirimi | null; hakedisler?: FirmaHakedis[]; bolgeler?: Parameters<typeof BolgeGorunumu>[0]['bolgeler']; secilmeyenKalemler?: string | null; kalemler: { aciklama: string; miktar: string; birim: string; gerceklesen_miktar: string; ana_brans?: string | null; alt_brans?: string | null; tali_brans?: string | null; kabul_olcutu?: string | null; teknik_pay?: string; olculemez?: boolean; birim_fiyat?: number | null; tutar?: number | null }[]; guvenlik?: string[]; bitis?: string | null }
 interface AcilCagri { kimlik: string; cagri_no: string; son_zaman: string; konum: string; yat_tipi: string | null; olay_turu: string; tehlike: string; hizmet_turu: string | null; erisim: string | null; erisim_konumu: string | null }
 
 /** YG-371, YG-372, YG-373: izni firma tesisten alır ve belgesini yükler; LGM düzenlemez. Sıcak iş ve kapalı alanda gaz ölçümü istenir. */
@@ -615,6 +615,17 @@ function FirmaFiyat({ dosya, yap }: { dosya: string; yap: (f: () => Promise<any>
   return <Blok baslik="Firma Fiyat Teklifi">{l.map((s) => <div key={s.kimlik}><label htmlFor={`fy-${s.kimlik}`}>{s.aciklama} · {miktarYaz(s.miktar)} {s.birim} · Birim Fiyat (EUR)</label><input id={`fy-${s.kimlik}`} inputMode="decimal" value={f[s.kimlik] ?? ''} onChange={(e) => setF({ ...f, [s.kimlik]: e.target.value })} />
     {s.bandAlt != null && s.bandUst != null && <div className="not">Fiyat aralığı: {eur(s.bandAlt)} – {eur(s.bandUst)} / {s.birim}</div>}
     {ustSiniriAsar(sayiOku(f[s.kimlik] ?? ''), s.bandUst ?? null) && <div className="uyari" role="note">Birim fiyatınız fiyat aralığının üst sınırını aşıyor; doğruysa bu fiyatla gönderebilirsiniz.</div>}</div>)}<button className="btn2 birincil" onClick={() => void yap(() => istek(`/firma-portal/dosya/${dosya}/fiyat`, { kalemler: l.map((s) => ({ satir: s.kimlik, fiyat: Number((f[s.kimlik] ?? '').replace(',', '.')) })) }), 'Fiyat teklifiniz gönderildi.')}>Fiyat Teklifini Gönder</button></Blok>;
+}
+
+/**
+ * FKL-K5 (CEO 28.12.2026): iş emrinde yapılacak işler Ana / Alt / Tali Branş ve İşlem Kalemi olarak iletilir. Aynı branş grubundaki kalemler art arda sıralanır,
+ * grubun branş hücreleri yalnız ilk satırda yazılır (sade). Kartela dışı kalemde Ana Branş hücresinde "Kartela Dışı" yazar.
+ */
+function bransSirali<T extends { aciklama: string; ana_brans?: string | null; alt_brans?: string | null; tali_brans?: string | null }>(l: T[]): { k: T; g: [string, string, string] }[] {
+  const a = (k: T) => (k.ana_brans ? `${k.ana_brans}|${k.alt_brans}|${k.tali_brans}` : '');
+  const s = [...l].sort((x, y) => (x.ana_brans ? 0 : 1) - (y.ana_brans ? 0 : 1) || a(x).localeCompare(a(y), 'tr') || x.aciklama.localeCompare(y.aciklama, 'tr'));
+  let once: string | null = null;
+  return s.map((k) => { const g = a(k); const ilk = g !== once; once = g; return { k, g: !k.ana_brans ? ['Kartela Dışı', '', ''] : ilk ? [k.ana_brans, k.alt_brans ?? '', k.tali_brans ?? ''] : ['', '', ''] }; });
 }
 
 /** YG-292, YG-388: firma yalnız kendi uygunsuzluğunu görür ve yanıtlar. */
@@ -789,7 +800,7 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
         {(acik.kalemler.length > 0 || acik.bolgeler) && <details open={s === 'Kabul Bekliyor'}><summary>Kapsam</summary><Talimat b="Kapsam" />
           {acik.bolgeler && <BolgeGorunumu bolgeler={acik.bolgeler} />}
           {/* AÇ-2 (CEO 26.12.2026): firmanın keşif paketinde verdiği birim fiyat ve tutar kalem bazında görünür (yalnız firmanın kendi fiyatı) */}
-          {acik.kalemler.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Açıklama</th><th className="tutar">Gerçekleşen / Miktar</th><th className="sut-dar">Birim</th>{fiyatli && [<th key="bf" className="tutar">Birim Fiyatınız</th>, <th key="tt" className="tutar">Tutar</th>]}<th className="tutar">Teknik Pay</th><th>Teslim Ölçütü</th></tr></thead><tbody>{acik.kalemler.map((k) => <tr key={k.aciklama}><td data-ad="Açıklama"><b>{k.aciklama}</b></td><td data-ad="Gerçekleşen / Miktar" className="tutar">{k.gerceklesen_miktar} / {miktarYaz(k.miktar)}{k.olculemez ? ' (tahmini)' : ''}</td><td data-ad="Birim" className="sut-dar">{k.birim}</td>{fiyatli && [<td key="bf" data-ad="Birim Fiyatınız" className="tutar">{k.birim_fiyat != null ? eur(k.birim_fiyat) : '—'}</td>, <td key="tt" data-ad="Tutar" className="tutar">{k.tutar != null ? eur(k.tutar) : '—'}</td>]}<td data-ad="Teknik Pay" className="tutar">{Number(k.teknik_pay) > 0 ? `${k.teknik_pay} ${k.birim}` : '—'}</td><td data-ad="Teslim Ölçütü">{k.kabul_olcutu || '—'}</td></tr>)}</tbody>{fiyatli && <tfoot><tr><td colSpan={4}><b>Toplam</b></td><td data-ad="Toplam" className="tutar"><b>{eur(acik.kalemler.reduce((a, k) => a + (k.tutar ?? 0), 0))}</b></td><td colSpan={2} /></tr></tfoot>}</STablo></div>}
+          {acik.kalemler.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Ana Branş</th><th>Alt Branş</th><th>Tali Branş</th><th>İşlem Kalemi</th><th className="tutar">Gerçekleşen / Miktar</th><th className="sut-dar">Birim</th>{fiyatli && [<th key="bf" className="tutar">Birim Fiyatınız</th>, <th key="tt" className="tutar">Tutar</th>]}<th className="tutar">Teknik Pay</th><th>Teslim Ölçütü</th></tr></thead><tbody>{bransSirali(acik.kalemler).map(({ k, g }) => <tr key={k.aciklama}><td data-ad="Ana Branş">{g[0]}</td><td data-ad="Alt Branş">{g[1]}</td><td data-ad="Tali Branş">{g[2]}</td><td data-ad="İşlem Kalemi"><b>{k.aciklama}</b></td><td data-ad="Gerçekleşen / Miktar" className="tutar">{k.gerceklesen_miktar} / {miktarYaz(k.miktar)}{k.olculemez ? ' (tahmini)' : ''}</td><td data-ad="Birim" className="sut-dar">{k.birim}</td>{fiyatli && [<td key="bf" data-ad="Birim Fiyatınız" className="tutar">{k.birim_fiyat != null ? eur(k.birim_fiyat) : '—'}</td>, <td key="tt" data-ad="Tutar" className="tutar">{k.tutar != null ? eur(k.tutar) : '—'}</td>]}<td data-ad="Teknik Pay" className="tutar">{Number(k.teknik_pay) > 0 ? `${k.teknik_pay} ${k.birim}` : '—'}</td><td data-ad="Teslim Ölçütü">{k.kabul_olcutu || '—'}</td></tr>)}</tbody>{fiyatli && <tfoot><tr><td colSpan={7}><b>Toplam</b></td><td data-ad="Toplam" className="tutar"><b>{eur(acik.kalemler.reduce((a, k) => a + (k.tutar ?? 0), 0))}</b></td><td colSpan={2} /></tr></tfoot>}</STablo></div>}
         </details>}
         <AdimAdim key={`${acik.kimlik}-${s}`} adimlar={adimlar} />
       </>
@@ -1799,10 +1810,10 @@ function TeklifIndirim({ teklif, uygular, yap }: { teklif: string; uygular: bool
 
 /** YG-233: kartelalı kalemde satış fiyatı ve izin verilen aralık (alt – üst) Türkçe sayı biçimiyle. */
 function BantAraligi({ teklif }: { teklif: string }) {
-  const [l, setL] = useState<{ sira_no: number; aciklama: string; birim_satis_fiyati_eur: string; bant_alt_eur: string | null; bant_ust_eur: string | null; bant_disi: boolean }[]>([]);
+  const [l, setL] = useState<{ sira_no: number; aciklama: string; ana_brans?: string | null; alt_brans?: string | null; tali_brans?: string | null; birim_satis_fiyati_eur: string; bant_alt_eur: string | null; bant_ust_eur: string | null; bant_disi: boolean }[]>([]);
   useEffect(() => { void istek<{ kalemler: typeof l }>(`/teklif/${teklif}`).then((x) => setL(x.kalemler)).catch(() => setL([])); }, [teklif]);
   const s = (x: string) => Number(x).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return <>{l.filter((k) => k.bant_alt_eur !== null && k.bant_ust_eur !== null).map((k) => <div key={k.sira_no} className={k.bant_disi ? 'uyari' : undefined}>{k.aciklama} · Birim Satış: {s(k.birim_satis_fiyati_eur)} · Aralık: {s(k.bant_alt_eur!)} - {s(k.bant_ust_eur!)} EUR</div>)}</>;
+  return <>{l.filter((k) => k.bant_alt_eur !== null && k.bant_ust_eur !== null).map((k) => <div key={k.sira_no} className={k.bant_disi ? 'uyari' : undefined}>{k.ana_brans ? `${k.ana_brans} / ${k.alt_brans} / ${k.tali_brans} · ` : ''}{k.aciklama} · Birim Satış: {s(k.birim_satis_fiyati_eur)} · Aralık: {s(k.bant_alt_eur!)} - {s(k.bant_ust_eur!)} EUR</div>)}</>;
 }
 
 /** YG-1705, YG-1704: birlikte yazılmayan kartela kalemleri taslak teklifte sarı uyarıyla gösterilir. */

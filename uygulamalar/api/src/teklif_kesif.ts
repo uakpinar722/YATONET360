@@ -19,6 +19,7 @@ import { BEDEL, GMO_KALEMLERI, NITELIK, firmaAralikIsaretle, gmoMaliyet, paramet
 import { firmaFiyatTeklifiEkleFirma, firmaFiyatTeklifiGuncelleToplamEur } from './teklif_arayuz.js';
 import { UUID, sayiGirdi } from './yat.js';
 import { ekonomikKilitEngeli } from './yat_degeri.js';
+import { bransEkle, KARTELA_DISI } from './kalem_brans.js';
 
 /**
  * F2a (CEO 25.12.2026): keşif paketi. Sahadaki model: LGM firmaya keşif iş emri verir; firma keşif sonunda Teknik Servis Raporunu ve Fiyat Teklifini BİRLİKTE gönderir.
@@ -72,10 +73,21 @@ async function kontrolKartlari(c: PoolClient, p: { kimlik: string; dosya_ref: st
   }
 }
 
-/** Paket satırları (firma fiyatıyla). Satış fiyatı ve katsayı hiç okunmaz. */
+/** Paket satırları (firma fiyatıyla). Satış fiyatı ve katsayı hiç okunmaz. FKL-K5: kartelalı satıra ana, alt ve tali branş eklenir (LGM görünümü). */
 async function paketSatirlari(db: Db, p: { cetvel_ref: string; firma_teklifi_ref: string }) {
-  return (await db.query(`SELECT s.kimlik, s.satir_kodu, s.kartela_kodu, s.kartela_disi, s.aciklama, s.miktar, s.birim, s.isin_niteligi, s.bedel_turu, s.satir_turu, s.teknik_pay, s.olculemez, s.kabul_olcutu, f.birim_fiyat_eur, f.aralik_disi
-      FROM kapsam_satiri s LEFT JOIN firma_fiyat_kalemi f ON f.satir_ref = s.kimlik AND f.teklif_ref = $2 WHERE s.cetvel_ref = $1 ORDER BY s.satir_kodu`, [p.cetvel_ref, p.firma_teklifi_ref])).rows;
+  return bransEkle(db, (await db.query(`SELECT s.kimlik, s.satir_kodu, s.kartela_kodu, s.kartela_disi, s.aciklama, s.miktar, s.birim, s.isin_niteligi, s.bedel_turu, s.satir_turu, s.teknik_pay, s.olculemez, s.kabul_olcutu, f.birim_fiyat_eur, f.aralik_disi
+      FROM kapsam_satiri s LEFT JOIN firma_fiyat_kalemi f ON f.satir_ref = s.kimlik AND f.teklif_ref = $2 WHERE s.cetvel_ref = $1 ORDER BY s.satir_kodu`, [p.cetvel_ref, p.firma_teklifi_ref])).rows);
+}
+
+/** FKL-K5: LGM Teknik Raporunun yapılacak işler metni Ana / Alt / Tali Branş başlığı altında işlem kalemleriyle yazılır; kartela dışı kalem "Kartela Dışı" başlığındadır. */
+export function bransliIsMetni(satirlar: { ana_brans: string | null; alt_brans: string | null; tali_brans: string | null; aciklama: string; miktar: number | string; birim: string; kabul_olcutu?: string | null }[]): string {
+  const gruplar = new Map<string, string[]>();
+  for (const s of satirlar) {
+    const g = s.ana_brans ? `${s.ana_brans} / ${s.alt_brans} / ${s.tali_brans}` : KARTELA_DISI;
+    if (!gruplar.has(g)) gruplar.set(g, []);
+    gruplar.get(g)!.push(`- ${s.aciklama}: ${String(Number(s.miktar)).replace('.', ',')} ${s.birim}${s.kabul_olcutu ? ` · Kabul Ölçütü: ${s.kabul_olcutu}` : ''}`);
+  }
+  return [...gruplar].map(([g, l]) => `${g}\n${l.join('\n')}`).join('\n');
 }
 
 /** Ortak onayın iki makamı; kişi adı yazılmaz, rol yazılır (OrtakKarar.tsx şeridiyle aynı yapı). */
@@ -117,7 +129,7 @@ async function kesinlestir(c: PoolClient, p: any, iz: IzBaglami): Promise<{ tekl
     `İnceleme Tarihi: ${gun(fr.inceleme_tarihi)}. Uygulama Yeri: ${e.uygulama_yeri}.`,
     `Yerinde inceleme (Çözüm Ortağı keşfi). Kalemlerin kabul ölçütleri ve ${p.kabul_sinifi} kalite kabul sınıfı Operasyon Müdürü ile Teknik Müdürün ortak kontrolünde yazılmıştır.`,
     fr.bulgular, 'Ortak kontrolde açık soru kaydedilmemiştir.', `${fr.firma_degerlendirmesi}${fr.tahmini_sure_gun ? `\nTahmini Süre: ${fr.tahmini_sure_gun} iş günü.` : ''}`,
-    satirlar.map((s) => `${s.satir_kodu} · ${s.aciklama}: ${String(Number(s.miktar)).replace('.', ',')} ${s.birim} · Kabul Ölçütü: ${s.kabul_olcutu}`).join('\n'),
+    bransliIsMetni(satirlar), // FKL-K5: Ana / Alt / Tali Branş başlığı altında işlem kalemleri
     'Rapor, Çözüm Ortağının yerinde keşif bulgularına ve LGM Operasyon Müdürü ile Teknik Müdürünün ortak kontrolüne dayanır.', 'Türkçe', p.tm_onay_ref ?? iz.aktor])).rows[0];
   await belgeUret(c, { tur: 'Teknik Rapor', nesne: tr.kimlik, dosya: p.dosya_ref });
   // 3) Kalite planı kabul sınıfı ve kalem ölçütlerinden onaylı oluşur (YG-288, YG-648; gereklilik her satırın kabul ölçütüne bağlıdır).
@@ -228,7 +240,7 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
   const ekipRolleri = async (dosya: string, k: string) => (await b.db.query(`SELECT DISTINCT rol FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND rol = ANY($3) AND bitis_zamani IS NULL`, [dosya, k, [OM, TM]])).rows.map((r) => r.rol as string);
 
   // ── Firma tarafı ──
-  // Firma portalı kartela araması: maliyet bandıyla döner; LGM satış fiyatı ve katsayı içermez. Yalnız firmanın keşif iş emri bağlamında açılır (GMO bandı yatın boyutuna bağlıdır).
+  // Firma portalı kartela araması (işlem adı ve eş anlamlıları): maliyet bandıyla döner; LGM satış fiyatı ve katsayı içermez. Yalnız firmanın keşif iş emri bağlamında açılır (GMO bandı yatın boyutuna bağlıdır).
   s.get('/firma-portal/is-emri/:id/kartela', oturumlu, async (i, y) => {
     const e = await firmaIsi((i.params as { id: string }).id, i.oturum!.kullanici);
     if (!e || e.is_emri_turu !== 'KN') return yok(y);
@@ -236,7 +248,8 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
     if (q.length < 2 && !alt?.trim()) return [];
     const sur = await yururlukSurumu(b.db); const bant = await parametre(b.db, 'bant_orani');
     const terimler = q.length >= 2 ? [q, ...(await b.db.query(`SELECT karsilik t FROM islem_es_anlami WHERE tr_norm(terim) = tr_norm($1) UNION SELECT terim FROM islem_es_anlami WHERE tr_norm(karsilik) = tr_norm($1)`, [q])).rows.map((r) => r.t as string)] : [];
-    const l = (await b.db.query(`SELECT k.kod, k.ana_brans, k.alt_brans, k.tali_brans, k.islem, k.birim, k.maliyet_eur FROM kartela_kalemi k
+    // FKL-K5 (CEO 28.12.2026): firma yalnız işlem adını, birimini ve fiyat aralığını görür; branş alanları yanıta girmez. Kod yalnız seçimin kimliğidir, ekranda gösterilmez.
+    const l = (await b.db.query(`SELECT k.kod, k.islem, k.birim, k.maliyet_eur FROM kartela_kalemi k
         WHERE k.surum = $1 AND ($2 = '' OR k.kod ILIKE $2 || '%' OR EXISTS (SELECT 1 FROM unnest($3::text[]) t WHERE tr_norm(k.islem) LIKE '%' || tr_norm(t) || '%'))
           AND ($4::text IS NULL OR k.ana_brans = $4) AND ($5::text IS NULL OR k.alt_brans = $5) ORDER BY k.kod LIMIT $6`, [sur, q.length >= 2 ? q : '', terimler, ana?.trim() || null, alt?.trim() || null, Math.max(10, await parametre(b.db, 'arama_oneri_azami'))])).rows;
     return Promise.all(l.map(async ({ maliyet_eur, ...k }) => { const bd = await maliyetBandi(b.db, e.dosya_ref, k.kod, maliyet_eur, bant); return { ...k, bandAlt: bd?.alt ?? null, bandUst: bd?.ust ?? null }; }));

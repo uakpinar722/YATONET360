@@ -5433,3 +5433,8 @@ Birim fiyatınız fiyat aralığının üst sınırını aşıyor; doğruysa bu 
 Üst Sınırı Aşıyor	Above Upper Limit	
 İş Emrine Git	Go to Work Order	
 Keşfi çözüm ortağı yapar; önce İş Emirleri bölümünden keşif iş emri oluşturulur. Keşif iş emrini dosyanın Operasyon Müdürü hazırlar.	The survey is carried out by the solution partner; first create a survey work order in the Work Orders section. The file’s Operations Manager prepares the survey work order.	
+Alt Branş	Sub-Branch	
+İşlem Adıyla Arayınız	Search by Work Item Name	
+İşlem Kalemi	Work Item	
+Kartelada İşlem Ara	Search Work Item in Schedule	
+Tali Branş	Tertiary Branch	

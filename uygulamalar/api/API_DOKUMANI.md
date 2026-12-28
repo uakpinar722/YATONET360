@@ -2403,7 +2403,7 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 252 modül, 1670 uç nokt
 
 | Yöntem | Yol | Erişim | Açıklama |
 |---|---|---|---|
-| GET | `/api/firma-portal/is-emri/:id/kartela` | Oturum | ── Firma tarafı ── Firma portalı kartela araması: maliyet bandıyla döner; LGM satış fiyatı ve katsayı içermez. Yalnız firmanın keşif iş emri bağlamında açılır (GMO bandı yatın boyutuna bağlıdır). |
+| GET | `/api/firma-portal/is-emri/:id/kartela` | Oturum | ── Firma tarafı ── Firma portalı kartela araması (işlem adı ve eş anlamlıları): maliyet bandıyla döner; LGM satış fiyatı ve katsayı içermez. Yalnız firmanın keşif iş emri bağlamında açılır (GMO bandı yatın boyutuna bağlıdır). |
 | GET | `/api/firma-portal/kartela-branslar` | Oturum | — |
 | GET | `/api/firma-portal/is-emri/:id/kesif-paketi` | Oturum | — |
 | POST | `/api/firma-portal/is-emri/:id/kesif-paketi` | Oturum | Firma raporu ve teklifi tek işlemde: firma teknik raporu, kapsam cetveli (Onayda), kapsam satırları, firma fiyat teklifi ve kalemleri; fiyat aralığının üst sınırını aşan kalem işareti (FKL-K4); LGM kontrol kartları. |

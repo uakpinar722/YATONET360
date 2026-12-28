@@ -68,7 +68,7 @@ describe('F2a firma paketi: kartela, maliyet bandı, Diğer kalemi', () => {
     expect(r.statusCode, r.body).toBe(200);
     const k = r.json().find((x: { kod: string }) => x.kod === KARTELA);
     expect(k).toMatchObject({ kod: KARTELA, bandAlt: 43.35, bandUst: 58.65 });
-    expect(Object.keys(k).sort()).toEqual(['alt_brans', 'ana_brans', 'bandAlt', 'bandUst', 'birim', 'islem', 'kod', 'tali_brans']);
+    expect(Object.keys(k).sort()).toEqual(['bandAlt', 'bandUst', 'birim', 'islem', 'kod']); // FKL-K5: branş firma yanıtına girmez; kod yalnız seçim kimliğidir
     const kat = await katsayi(h.dosya);
     satisYok(r.json(), [R2(51 * kat), R2(43.35 * kat), R2(58.65 * kat)]);
     expect((await o.ist('GET', `/api/firma-portal/is-emri/${h.isEmri}/kartela?q=KESIF`, await o.gir('oy'))).statusCode).toBe(404);
@@ -176,6 +176,16 @@ describe('F2a paket, LGM kontrolü ve ortak onay', () => {
     const tr = (await o.sup.query(`SELECT durum, rapor_turu, oneriler, bulgular, dayanak_firma_raporu_ref FROM teknik_rapor WHERE kimlik = $1`, [p.teknik_rapor_ref])).rows[0];
     expect(tr).toMatchObject({ durum: 'Onaylı', rapor_turu: 'Ek Teknik Rapor', bulgular: RAPOR.bulgular, dayanak_firma_raporu_ref: p.firma_raporu_ref });
     expect(tr.oneriler).toContain('Kabul Ölçütü: Yüzey düz'); expect(tr.oneriler).not.toMatch(/Malzeme İhtiyacı|Tahmini Süre/);
+    // FKL-K5: LGM Teknik Raporu ve Fiyat Teklifi kalemleri Ana / Alt / Tali Branş ve İşlem Kalemi bazında; dışa giden belgede kartela kodu ve firma yazılmaz.
+    const kb = (await o.sup.query(`SELECT ana_brans, alt_brans, tali_brans FROM kartela_kalemi WHERE kod = $1 ORDER BY surum DESC LIMIT 1`, [KARTELA])).rows[0];
+    expect(tr.oneriler).toContain(`${kb.ana_brans} / ${kb.alt_brans} / ${kb.tali_brans}`); expect(tr.oneriler).toContain('Kartela Dışı'); expect(tr.oneriler).not.toContain(KARTELA);
+    const { raporTanim, teklifTanim } = await import('../src/belge_uret.js');
+    const rb = JSON.stringify((await raporTanim(o.db, p.teknik_rapor_ref, 'K', 'http://x')).t);
+    for (const x of ['Ana Branş', 'Alt Branş', 'Tali Branş', 'İşlem Kalemi', kb.tali_brans, 'Kartela Dışı']) expect(rb).toContain(x);
+    expect(rb).not.toContain(KARTELA); expect(rb).not.toContain('60,00');
+    const tb = JSON.stringify((await teklifTanim(o.db, p.fiyat_teklifi_ref, 'K', 'http://x')).t);
+    for (const x of ['Ana Branş', 'Alt Branş', 'Tali Branş', 'İşlem Kalemi', kb.ana_brans, 'Kartela Dışı']) expect(tb).toContain(x);
+    expect(tb).not.toContain(KARTELA); expect(tb).not.toMatch(/firma/i);
     const kp = (await o.sup.query(`SELECT durum, kabul_sinifi, (SELECT count(*)::int FROM gereklilik_satiri g WHERE g.plan_ref = k.kimlik) n FROM kalite_plani k WHERE kimlik = $1`, [p.kalite_plani_ref])).rows[0];
     expect(kp).toEqual({ durum: 'Onaylı', kabul_sinifi: 'C', n: 2 });
     const t = (await o.sup.query(`SELECT statu, hazirlayan_ref, cetvel_ref FROM fiyat_teklifi WHERE kimlik = $1`, [p.fiyat_teklifi_ref])).rows[0];
@@ -276,5 +286,37 @@ describe('FKL-K4 fiyat aralığı uyarısı yalnız üst sınırda', () => {
     expect(ozet).toContain('1 kalem fiyat aralığının üst sınırını aşıyor'); expect(ozet).not.toContain('dışında');
     const lgm = (await o.ist('GET', `/api/dosya/${h.dosya}/kesif-paketi`, await o.gir('oy'))).json();
     expect(lgm.paket.satirlar.map((x: { aralik_disi: boolean | null }) => x.aralik_disi)).toEqual([false, false, true, false]);
+  });
+});
+
+// FKL-K5 (CEO 28.12.2026): firma yalnız işlem kalemini seçer; LGM'ye ve iş emrine Ana / Alt / Tali Branş ve İşlem olarak iletilir.
+describe('FKL-K5 firma işlem seçer, LGM ve iş emri branşla görür', () => {
+  it('firma yanıtında branş yok; LGM paket görünümünde ve firmaya giden iş emrinde (ekran ve belge) ana, alt, tali branş ve işlem var', async () => {
+    const h = await hazir();
+    const ara = (await o.ist('GET', `/api/firma-portal/is-emri/${h.isEmri}/kartela?q=${encodeURIComponent('KESIF-01.01.03')}`, firmaC)).json();
+    expect(JSON.stringify(ara)).not.toMatch(/ana_brans|alt_brans|tali_brans/);
+    const r = await paketGonder(h.isEmri, [{ kartela: KARTELA, miktar: 2, fiyat: 50 }, { aciklama: 'Özel kaplama işi', birim: 'adet', miktar: 1, fiyat: 80 }]);
+    expect(r.statusCode, r.body).toBe(200);
+    const kb = (await o.sup.query(`SELECT ana_brans, alt_brans, tali_brans, islem FROM kartela_kalemi WHERE kod = $1 ORDER BY surum DESC LIMIT 1`, [KARTELA])).rows[0];
+    const lgm = (await o.ist('GET', `/api/dosya/${h.dosya}/kesif-paketi`, await o.gir('oy'))).json();
+    expect(lgm.paket.satirlar[0]).toMatchObject({ ana_brans: kb.ana_brans, alt_brans: kb.alt_brans, tali_brans: kb.tali_brans, aciklama: kb.islem, kartela_disi: false });
+    expect(lgm.paket.satirlar[1]).toMatchObject({ ana_brans: null, alt_brans: null, tali_brans: null, kartela_disi: true });
+    // Firmanın kendi paketi: kod ve branş ekranda gösterilmez (yanıtta branş alanı yoktur).
+    expect(JSON.stringify((await o.ist('GET', `/api/firma-portal/is-emri/${h.isEmri}/kesif-paketi`, firmaC)).json())).not.toMatch(/ana_brans|alt_brans|tali_brans/);
+    // İş emri kalemleri (kapsam satırına bağlı) firma portalında ve İş Emri belgesinde branşla iletilir; kartela kodu yazılmaz.
+    const p = (await o.sup.query(`SELECT cetvel_ref FROM kesif_paketi WHERE kimlik = $1`, [r.json().kimlik])).rows[0];
+    for (const s of (await o.sup.query(`SELECT kimlik, aciklama, miktar, birim FROM kapsam_satiri WHERE cetvel_ref = $1 ORDER BY satir_kodu`, [p.cetvel_ref])).rows)
+      await o.sup.query(`INSERT INTO is_emri_kalemi (is_emri_ref, satir_ref, aciklama, miktar, birim) VALUES ($1,$2,$3,$4,$5)`, [h.isEmri, s.kimlik, s.aciklama, s.miktar, s.birim]);
+    const fe = (await o.ist('GET', `/api/firma-portal/is-emri/${h.isEmri}`, firmaC)).json();
+    const kk = fe.kalemler.find((x: { aciklama: string }) => x.aciklama === kb.islem);
+    expect(kk).toMatchObject({ ana_brans: kb.ana_brans, alt_brans: kb.alt_brans, tali_brans: kb.tali_brans });
+    expect(fe.kalemler.find((x: { aciklama: string }) => x.aciklama === 'Özel kaplama işi')).toMatchObject({ ana_brans: null });
+    expect(JSON.stringify(fe.kalemler)).not.toContain(KARTELA);
+    const { isEmriTanim } = await import('../src/belge_uret.js');
+    const ib = (await isEmriTanim(o.db, h.isEmri, 'K', 'http://x')).t.bolumler.find((b) => b.baslik === 'Yapılacak İşler') as { sutunlar: { ad: string }[]; satirlar: unknown[][] };
+    expect(ib.sutunlar.map((x) => x.ad)).toEqual(['Paket', 'Ana Branş', 'Alt Branş', 'Tali Branş', 'İşlem Kalemi', 'Miktar']);
+    expect(ib.satirlar[0]!.slice(1, 5)).toEqual([kb.ana_brans, kb.alt_brans, kb.tali_brans, kb.islem]);
+    expect(ib.satirlar[1]!.slice(1, 5)).toEqual(['Kartela Dışı', '', '', 'Özel kaplama işi']);
+    expect(JSON.stringify(ib)).not.toContain(KARTELA);
   });
 });

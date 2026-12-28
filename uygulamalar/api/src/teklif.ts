@@ -793,7 +793,8 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
   s.get('/teklif/:id', oturumlu, async (i, y) => {
     const o = i.oturum!; const t = await teklifGetir((i.params as { id: string }).id, o.kullanici);
     if (!t) return yok(y);
-    const kalemler = (await b.db.query(`SELECT * FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1 ORDER BY sira_no`, [t.kimlik])).rows;
+    // FKL-K5: LGM teklif görünümünde kalem Ana / Alt / Tali Branş ve işlem olarak okunur.
+    const kalemler = await (await import('./kalem_brans.js')).bransEkle(b.db, (await b.db.query(`SELECT * FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1 ORDER BY sira_no`, [t.kimlik])).rows);
     const r = await roller(o.kullanici);
     const maliyetGorur = r.some((x) => [TICARI, 'Ticari İşler Direktörü', 'Genel Müdür Yardımcısı', 'CEO', 'Muhasebe ve Finans Uzmanı'].includes(x));
     return { ...t, kalemler: kalemler.map((k) => (maliyetGorur ? k : { ...k, birim_maliyet_eur: undefined, firma_kalem_ref: undefined, tedarikci_kalem_ref: undefined })), uyarilar: await kartelaUyarilari(b.db, kalemler.map((k) => k.kartela_kodu).filter(Boolean)) };

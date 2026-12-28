@@ -907,12 +907,14 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     // YG-311: kabul öncesi kapsam, hedef süre, kalem bazında teslim (kabul) ölçütü ve güvenlik gereği birlikte gösterilir.
     // AÇ-2 (CEO 26.12.2026): firma kalem bazında kendi verdiği birim fiyatı (keşif paketindeki firma fiyat teklifi kalemi) ve tutarı (birim fiyat × miktar) görür. Fiyat yalnız
     // bu firmanın kendi teklif kaleminden okunur (teklif kalemindeki bağ, yoksa aynı kapsam satırı); LGM satış fiyatı, katsayı ve pay sorguya hiç girmez. İş emri PDF'i fiyatsız kalır.
-    const kalemler = (await b.db.query(`SELECT k.aciklama, k.miktar, k.birim, k.gerceklesen_miktar, s.kabul_olcutu, k.teknik_pay, k.olculemez, fk.birim_fiyat_eur::float birim_fiyat, CASE WHEN fk.birim_fiyat_eur IS NULL THEN NULL ELSE round(fk.birim_fiyat_eur * k.miktar, 2)::float END tutar
+    // FKL-K5 (CEO 28.12.2026): LGM iş emrinde yapılacak işleri Ana / Alt / Tali Branş ve İşlem Kalemi olarak iletir; kartela kodu firma yanıtına girmez.
+    const kalemler0 = (await b.db.query(`SELECT k.aciklama, k.miktar, k.birim, k.gerceklesen_miktar, s.kabul_olcutu, k.teknik_pay, k.olculemez, coalesce(s.kartela_kodu, (SELECT t.kartela_kodu FROM fiyat_teklifi_kalemi t WHERE t.kimlik = k.teklif_kalem_ref)) kartela_kodu, fk.birim_fiyat_eur::float birim_fiyat, CASE WHEN fk.birim_fiyat_eur IS NULL THEN NULL ELSE round(fk.birim_fiyat_eur * k.miktar, 2)::float END tutar
         FROM is_emri_kalemi k LEFT JOIN kapsam_satiri s ON s.kimlik = k.satir_ref
         LEFT JOIN LATERAL (SELECT x.birim_fiyat_eur FROM firma_fiyat_kalemi x JOIN firma_fiyat_teklifi f ON f.kimlik = x.teklif_ref
           WHERE f.kurulus_ref = $2 AND (x.kimlik = (SELECT t.firma_kalem_ref FROM fiyat_teklifi_kalemi t WHERE t.kimlik = k.teklif_kalem_ref) OR (k.satir_ref IS NOT NULL AND x.satir_ref = k.satir_ref))
           ORDER BY (x.kimlik = (SELECT t.firma_kalem_ref FROM fiyat_teklifi_kalemi t WHERE t.kimlik = k.teklif_kalem_ref)) DESC NULLS LAST, f.olusturma_zamani DESC LIMIT 1) fk ON true
         WHERE k.is_emri_ref = $1 ORDER BY k.aciklama`, [e.kimlik, e.kurulus_ref])).rows;
+    const kalemler = (await (await import('./kalem_brans.js')).bransEkle(b.db, kalemler0)).map(({ kartela_kodu: _k, ...x }) => x);
     const kesif = e.is_emri_turu === 'KN' ? (await b.db.query(`SELECT guvenlik_hazirligi, erisim_kisitlari FROM kesif WHERE dosya_ref = $1 ORDER BY planlanan_baslangic DESC LIMIT 1`, [e.dosya_ref])).rows[0] : undefined;
     const guvenlik = [e.calisma_izni_gerekli ? 'Tesis çalışma izni gereklidir (belge YATONET 360\'a yüklenir; en fazla 12 saat geçerli).' : null, e.tehlikeli_atik ? `Tehlikeli atık çıkar; atık kayıtla bertaraf edilir.${e.atik_sorumlusu ? ` Atık Sorumlusu: ${e.atik_sorumlusu}.` : ''}` : null, kesif?.guvenlik_hazirligi ? `Güvenlik hazırlığı: ${kesif.guvenlik_hazirligi}` : null, kesif?.erisim_kisitlari ? `Erişim kısıtı: ${kesif.erisim_kisitlari}` : null].filter(Boolean);
     // YG-132: firma işaretlemesi kendiliğinden gelir: iş emri kalemlerindeki bölge kodlarının hasar haritası çizimi (son sürüm) salt okunur verilir.

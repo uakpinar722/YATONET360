@@ -16,6 +16,11 @@ import { pdfUret, type BelgeTanim, type Bolum, type Renk } from './pdf.js';
 import { altNumara } from './sure.js';
 import { R2 } from './para.js';
 import { istanbulBugun } from './yat.js';
+import { bransEkle, bransHucreleri } from './kalem_brans.js';
+
+/** FKL-K5 (CEO 28.12.2026): kalem tablolarında Ana Branş / Alt Branş / Tali Branş / İşlem Kalemi sütunları; dışa giden belgede kartela kodu yazılmaz. */
+const BRANS_S = { tr: ['Ana Branş', 'Alt Branş', 'Tali Branş', 'İşlem Kalemi'], en: ['Main Branch', 'Sub-Branch', 'Tertiary Branch', 'Work Item'] } as const;
+const KDISI = { tr: 'Kartela Dışı', en: 'Off-Schedule' } as const;
 
 type Db = Pool | PoolClient;
 export type UretimTuru = 'Garanti Şikâyet Yanıtı' | 'İhbar Alındı' | 'Tedarik Siparişi' | 'Değişiklik Kaydı' | 'Garanti Belgesi' | 'Fiyat Teklifi' | 'Teknik Rapor' | 'Onay Belgesi' | 'Proforma' | 'Ödeme Talebi' | 'İş Emri' | 'Teslim Tutanağı' | 'Ödeme Sorumluluğu' | 'Uyuşmazlık Paketi' | 'Mutabakat Raporu' | 'Kurtarma Sözleşmesi' | 'Ön Bilgilendirme Formu' | 'Yöntem Bilgi Nüshası' | 'Nihai Kapanış Özeti' | 'Ön Değerlendirme Raporu' | 'Kurtarma Sonuç Tutanağı' | 'Operasyon Sonuç Bilgilendirmesi' | 'Hasar İhbar ve İlk Kayıt' | 'Sigorta Onay Belgesi';
@@ -117,7 +122,8 @@ export async function teklifTanim(db: Db, id: string, kod: string, web: string):
   await matbuYukle(db); // YG-692
   const f = (await db.query(`SELECT * FROM fiyat_teklifi WHERE kimlik = $1`, [id])).rows[0];
   const b = await dosyaBilgi(db, f.dosya_ref, f.hazirlayan_ref); const dil = b.dil; const e = E[dil];
-  const kl = (await db.query(`SELECT sira_no, kartela_kodu, aciklama, isin_niteligi, bedel_turu, miktar, birim, birim_satis_fiyati_eur, tutar_eur, olculemez FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1 ORDER BY sira_no`, [id])).rows;
+  const kl = await bransEkle(db, (await db.query(`SELECT sira_no, kartela_kodu, aciklama, isin_niteligi, bedel_turu, miktar, birim, birim_satis_fiyati_eur, tutar_eur, olculemez FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1 ORDER BY sira_no`, [id])).rows);
+  const bh = bransHucreleri(kl, KDISI[dil]);
   const kapanis = (await db.query(`SELECT r.rol_adi, a.zaman FROM is_karti k JOIN is_karti_adim a ON a.is_ref = k.kimlik LEFT JOIN rol r ON r.kimlik = a.rol_ref WHERE k.tur = 'Fiyat Teklifi' AND k.nesne_kimligi = $1 AND a.karar IN ('Onayla', 'Kademe Atla') ORDER BY a.kimlik DESC LIMIT 1`, [id])).rows[0];
   const top = [{ et: e.ara, deger: para(f.ara_toplam_eur, dil) }];
   if (Number(f.indirim_tutari_eur) > 0) top.push({ et: `${e.indirim} %${oran(f.indirim_orani)}`, deger: `-${para(f.indirim_tutari_eur, dil)}` });
@@ -125,7 +131,7 @@ export async function teklifTanim(db: Db, id: string, kod: string, web: string):
   if (Number(f.tevkifat_eur) > 0) top.push({ et: e.tevkifatS, deger: `-${para(f.tevkifat_eur, dil)}` }); // KDV-1
   const bolumler: Bolum[] = [
     ...ortak(b),
-    { baslik: e.kalem, tur: 'tablo', sutunlar: [{ ad: e.sira, hiza: 'ort' }, { ad: e.kod }, { ad: e.aciklama }, { ad: e.nitelik }, { ad: e.bedel }, { ad: e.miktar, hiza: 'sag' }, { ad: e.fiyat, hiza: 'sag' }, { ad: e.tutar, hiza: 'sag' }], satirlar: kl.map((k) => [k.sira_no, k.kartela_kodu, k.aciklama, k.isin_niteligi, k.bedel_turu, miktarYaz(k, dil), para(k.birim_satis_fiyati_eur, dil), para(k.tutar_eur, dil)]), toplamlar: [...top, { et: e.genel, deger: para(f.genel_toplam_eur, dil), ana: true } as { et: string; deger: string; ana?: boolean }] },
+    { baslik: e.kalem, tur: 'tablo', sutunlar: [{ ad: e.sira, hiza: 'ort' }, ...BRANS_S[dil].map((ad) => ({ ad })), { ad: e.nitelik }, { ad: e.bedel }, { ad: e.miktar, hiza: 'sag' }, { ad: e.fiyat, hiza: 'sag' }, { ad: e.tutar, hiza: 'sag' }], satirlar: kl.map((k, n) => [k.sira_no, ...bh[n]!, k.aciklama, k.isin_niteligi, k.bedel_turu, miktarYaz(k, dil), para(k.birim_satis_fiyati_eur, dil), para(k.tutar_eur, dil)]), toplamlar: [...top, { et: e.genel, deger: para(f.genel_toplam_eur, dil), ana: true } as { et: string; deger: string; ana?: boolean }] },
     { baslik: e.kosul, tur: 'alanlar', alanlar: [{ et: e.gecerlilik, deger: f.gecerlilik_bitis_tarihi ? gunAy(f.gecerlilik_bitis_tarihi) : null }, { et: e.odemeKosul, deger: f.odeme_vadesi }, ...(await teslimSatiri(db, f, b.d, dil)), { et: e.kdvDurum, deger: await kdvDurumMetni(db, f.dosya_ref, f.teklif_muhatabi, dil, f.kdv_tutari_eur == null ? undefined : { kdv: Number(f.kdv_tutari_eur), tevkifat: Number(f.tevkifat_eur ?? 0) }) }] },
     ekipBolumu(b),
     atananEkip(b),
@@ -188,7 +194,7 @@ async function kaynakBolumleri(db: Db, dosya: string, dil: Dil, bildirim: Date |
   return B;
 }
 
-async function raporTanim(db: Db, id: string, kod: string, web: string) {
+export async function raporTanim(db: Db, id: string, kod: string, web: string) {
   await matbuYukle(db); // YG-692
   const r = (await db.query(`SELECT * FROM teknik_rapor WHERE kimlik = $1`, [id])).rows[0];
   const b = await dosyaBilgi(db, r.dosya_ref, r.hazirlayan_ref); const dil = b.dil; const e = E[dil];
@@ -214,7 +220,12 @@ async function raporTanim(db: Db, id: string, kod: string, web: string) {
   // YG-712, YG-711: beyan–bulgu uyumu; gözlenen teknik işaretler beyanla uyuşmasa da olduğu gibi yazılır.
   if (r.beyan_bulgu_uyumu) bolumler.push({ baslik: dil === 'en' ? 'Consistency of Statement and Findings' : 'Beyan ve Bulgu Uyumu', tur: 'alanlar', alanlar: [{ et: dil === 'en' ? 'Consistency' : 'Uyum', deger: r.beyan_bulgu_uyumu }, { et: dil === 'en' ? 'Explanation' : 'Açıklama', deger: r.uyum_aciklamasi, genis: true }] });
   if (r.ek_inceleme_gerekir !== null) bolumler.push({ baslik: dil === 'en' ? 'Further Inspection' : 'Ek İnceleme', tur: 'alanlar', alanlar: [{ et: dil === 'en' ? 'Is there an area requiring further inspection?' : 'Ek inceleme gerektiren alan var mı?', deger: r.ek_inceleme_gerekir ? (dil === 'en' ? 'Yes' : 'Evet') : (dil === 'en' ? 'No' : 'Hayır') }, ...(r.ek_inceleme_gerekir ? [{ et: dil === 'en' ? 'Area' : 'Alan', deger: r.ek_inceleme_alani, genis: true }] : [])] });
-  bolumler.push({ baslik: e.deger, tur: 'metin', metin: r.analiz_risk }, { baslik: e.oneri, tur: 'metin', metin: r.oneriler }, { baslik: e.acik, tur: 'metin', metin: r.acik_sorular }, { baslik: e.sinir, tur: 'metin', metin: r.uzmanlik_siniri }, ekipBolumu(b), atananEkip(b));
+  // FKL-K5 (CEO 28.12.2026): keşif paketinden oluşan raporda yapılacak işler Ana / Alt / Tali Branş ve İşlem Kalemi tablosuyla yazılır (firma adı ve fiyatı yok).
+  const pk = (await db.query(`SELECT cetvel_ref FROM kesif_paketi WHERE teknik_rapor_ref = $1 LIMIT 1`, [id])).rows[0];
+  const ps = pk ? await bransEkle(db, (await db.query(`SELECT kartela_kodu, aciklama, miktar, birim, kabul_olcutu FROM kapsam_satiri WHERE cetvel_ref = $1 ORDER BY satir_kodu`, [pk.cetvel_ref])).rows) : [];
+  const pbh = bransHucreleri(ps, KDISI[dil]);
+  const oneriBolum: Bolum = ps.length ? { baslik: e.oneri, tur: 'tablo', sutunlar: [{ ad: e.sira, hiza: 'ort' }, ...BRANS_S[dil].map((ad) => ({ ad })), { ad: e.miktar, hiza: 'sag' }, { ad: dil === 'en' ? 'Acceptance Criterion' : 'Kabul Ölçütü' }], satirlar: ps.map((x, n) => [n + 1, ...pbh[n]!, x.aciklama, miktarYaz(x, dil), x.kabul_olcutu]) } : { baslik: e.oneri, tur: 'metin', metin: r.oneriler };
+  bolumler.push({ baslik: e.deger, tur: 'metin', metin: r.analiz_risk }, oneriBolum, { baslik: e.acik, tur: 'metin', metin: r.acik_sorular }, { baslik: e.sinir, tur: 'metin', metin: r.uzmanlik_siniri }, ekipBolumu(b), atananEkip(b));
   void gr;
   bolumler.push(...await kaynakBolumleri(db, r.dosya_ref, dil, b.d.bildirim_tarihi)); // YG-678
   const fo = await fotoOgeleri(db, r.dosya_ref, dil, 1); // YG-713
@@ -333,11 +344,14 @@ export async function yontemBilgiTanim(db: Db, id: string) {
   return { dosyaAdi: `${r.rapor_no}-Bilgi.pdf`, sinif: 'Gizli', t };
 }
 
-async function isEmriTanim(db: Db, id: string, kod: string, web: string) {
+export async function isEmriTanim(db: Db, id: string, kod: string, web: string) {
   await matbuYukle(db); // YG-692
   const e = (await db.query(`SELECT e.*, k.ticari_unvan, d.oncelik, d.kesin_teslim_tarihi, d.gecikme_bedeli_eur, d.kesin_teslim_durumu, f.teklif_no, f.surum_no AS teklif_surum FROM is_emri e JOIN kurulus k ON k.kimlik = e.kurulus_ref JOIN dosya d ON d.kimlik = e.dosya_ref LEFT JOIN fiyat_teklifi f ON f.kimlik = e.teklif_ref WHERE e.kimlik = $1`, [id])).rows[0];
   const b = await dosyaBilgi(db, e.dosya_ref, ''); const dil: Dil = 'tr'; const bt = { ...b, dil };
-  const kl = (await db.query(`SELECT aciklama, miktar, birim, teknik_pay, olculemez FROM is_emri_kalemi WHERE is_emri_ref = $1 ORDER BY aciklama`, [id])).rows;
+  // FKL-K5: yapılacak işler Ana / Alt / Tali Branş ve İşlem Kalemi olarak; kartela kodu kapsam satırından ya da teklif kaleminden okunur. Aynı gruptakiler art arda gelir.
+  const kl0 = await bransEkle(db, (await db.query(`SELECT k.aciklama, k.miktar, k.birim, k.teknik_pay, k.olculemez, coalesce(s.kartela_kodu, t.kartela_kodu) kartela_kodu FROM is_emri_kalemi k LEFT JOIN kapsam_satiri s ON s.kimlik = k.satir_ref LEFT JOIN fiyat_teklifi_kalemi t ON t.kimlik = k.teklif_kalem_ref WHERE k.is_emri_ref = $1 ORDER BY k.aciklama`, [id])).rows);
+  const kl = [...kl0].sort((a, b) => (a.ana_brans ? 0 : 1) - (b.ana_brans ? 0 : 1) || `${a.ana_brans}|${a.alt_brans}|${a.tali_brans}`.localeCompare(`${b.ana_brans}|${b.alt_brans}|${b.tali_brans}`, 'tr') || a.aciklama.localeCompare(b.aciklama, 'tr'));
+  const kbh = bransHucreleri(kl);
   const rapor = (await db.query(`SELECT rapor_no FROM teknik_rapor WHERE dosya_ref = $1 AND durum = 'Onaylı' ORDER BY surum DESC LIMIT 1`, [e.dosya_ref])).rows[0]?.rapor_no as string | undefined;
   const lgm = (await db.query(`SELECT r.rol_adi, a.zaman FROM is_karti k JOIN is_karti_adim a ON a.is_ref = k.kimlik LEFT JOIN rol r ON r.kimlik = a.rol_ref WHERE k.tur = 'İş Emri' AND k.nesne_kimligi = $1 AND a.karar = 'Onayla' ORDER BY a.kimlik DESC LIMIT 1`, [id])).rows[0];
   const yetkili = (await db.query(`SELECT h.ad_soyad, h.cep_telefonu, h.e_posta FROM is_emri x JOIN kullanici_hesabi h ON h.kimlik = x.firma_kabul_eden_ref WHERE x.kimlik = $1`, [id])).rows[0];
@@ -352,7 +366,7 @@ async function isEmriTanim(db: Db, id: string, kod: string, web: string) {
     ...(e.haricler || e.varsayimlar || e.bagimliliklar ? [{ baslik: 'Hariçler, Varsayımlar ve Bağımlılıklar', tur: 'alanlar' as const, alanlar: [{ et: 'Kapsam Dışı', deger: e.haricler, genis: true }, { et: 'Varsayımlar', deger: e.varsayimlar, genis: true }, { et: 'Bağımlılıklar', deger: e.bagimliliklar, genis: true }] }] : []), // YG-321
   ];
   void ortM;
-  if (kl.length) bolumler.push({ baslik: 'İş Paketleri', tur: 'tablo', sutunlar: [{ ad: 'Paket', hiza: 'ort' }, { ad: 'Kapsam' }, { ad: 'Miktar', hiza: 'sag' }], satirlar: kl.map((k, n) => [n + 1, k.aciklama, miktarYaz(k, dil)]) });
+  if (kl.length) bolumler.push({ baslik: 'Yapılacak İşler', tur: 'tablo', sutunlar: [{ ad: 'Paket', hiza: 'ort' }, ...BRANS_S.tr.map((ad) => ({ ad })), { ad: 'Miktar', hiza: 'sag' }], satirlar: kl.map((k, n) => [n + 1, ...kbh[n]!, k.aciklama, miktarYaz(k, dil)]) });
   if (e.secilmeyen_kalemler) bolumler.push({ baslik: 'Seçilmeyen Opsiyon ve Alternatifler (Uygulanmaz)', tur: 'metin', metin: e.secilmeyen_kalemler }); // YG-196
   const dayanak = e.is_emri_turu === 'AC' ? 'Firmanın onaylı acil hizmet tarifesi (İB Çerçeve Sözleşmesi Ek-1)  ·  iş emri fiyat içermez' : e.teklif_ref ? 'Onaylı Firma Fiyat Teklifi FR-TIC-012  ·  iş emri fiyat içermez' : 'İş emri fiyat içermez';
   bolumler.push({ baslik: 'Bedel Dayanağı', tur: 'alanlar', alanlar: [{ et: 'Bedel Dayanağı', deger: dayanak, genis: true }] });
