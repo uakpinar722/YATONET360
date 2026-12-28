@@ -255,6 +255,30 @@ export async function kesifPlanKartlariniEsitle(db: Pool | PoolClient): Promise<
  * randevu bildirimi (yat sahibi, sigorta iki teyitle, eksper davetle) ve plan onayı. Dosya Sorumlusu / Teknik Uzman planlamasıyla firmanın keşif iş emrini kabul ederken
  * girdiği keşif tarihi (F2b) aynı işlevi kullanır. planOnayli: F2b (CEO 26.12.2026) firmanın girdiği tarihle kurulan planda Teknik Müdür onayı adımı yoktur.
  */
+/** DMO-1 (28.12.2026): yurt içi dosyada iptal edilmemiş keşif iş emri (KN) yoksa LGM keşif planı açılamaz; önce keşif iş emri oluşturulur. */
+export const KESIF_IS_EMRI_ONCE = 'Keşfi çözüm ortağı yapar; önce İş Emirleri bölümünden keşif iş emri oluşturun.';
+export async function kesifIsEmriGerekir(db: Pool | PoolClient, d: { kimlik: string; yurt_disi: boolean | null }): Promise<boolean> {
+  if (d.yurt_disi) return false;
+  return !(await db.query(`SELECT 1 FROM is_emri WHERE dosya_ref = $1 AND is_emri_turu = 'KN' AND statu NOT IN ('İptal', 'Yerine Geçti') LIMIT 1`, [d.kimlik])).rowCount;
+}
+
+/**
+ * DMO-1 (28.12.2026): yurt içi Aktif dosyada keşif iş emri (KN) yokken açılmış bekleyen LGM keşif planları ve bunların bekleyen "Keşif Planı Onayı" kartları
+ * silinmeden "Yerine Geçti" ile kapanır (RK2-A kalıbı). Planın açıldığı ana kadar oluşturulmuş, iptal edilmemiş KN iş emri olan plan dokunulmaz. Tekrar çalıştırılınca 0.
+ */
+export async function dmo1KesifPlanlariniEsitle(c: Pool | PoolClient): Promise<{ plan: number; kart: number }> {
+  const l = (await c.query(`SELECT k.kimlik::text kimlik, d.dosya_no FROM kesif k JOIN dosya d ON d.kimlik = k.dosya_ref
+    WHERE k.durum = 'Planlandı' AND NOT coalesce(d.yurt_disi, false) AND d.statu = 'Aktif'
+      AND NOT EXISTS (SELECT 1 FROM is_emri e WHERE e.dosya_ref = k.dosya_ref AND e.is_emri_turu = 'KN' AND e.statu NOT IN ('İptal', 'Yerine Geçti') AND e.olusturma_zamani <= k.olusturma_zamani + interval '1 minute')`)).rows;
+  if (!l.length) return { plan: 0, kart: 0 };
+  const kimlikler = l.map((r) => r.kimlik as string);
+  const plan = (await c.query(`UPDATE kesif SET durum = 'Yerine Geçti' WHERE kimlik = ANY($1::uuid[]) AND durum = 'Planlandı'`, [kimlikler])).rowCount ?? 0;
+  const kartlar = (await c.query(`SELECT kimlik FROM is_karti WHERE tur = 'Keşif Planı Onayı' AND nesne_kimligi = ANY($1) AND durum IN ('Bekliyor', 'İade Edildi')`, [kimlikler])).rows.map((r) => r.kimlik as string);
+  const kart = kartlar.length ? await kartlariKapat(c, { kimlik: kartlar, durum: ['Bekliyor', 'İade Edildi'] }, 'Yerine Geçti') : 0;
+  for (const r of l) await izYaz(c, { eylem: 'Keşif Planı Yerine Geçti', nesneTuru: 'Keşif', nesneKimligi: r.kimlik, yeni: { dosya: r.dosya_no, durum: 'Yerine Geçti' }, gerekce: 'DMO-1 (28.12.2026): yurt içi dosyada keşfi çözüm ortağı keşif iş emriyle yapar; plan keşif iş emri yokken açılmıştı.', sonuc: 'Başarılı', kanal: 'Sistem' });
+  return { plan, kart };
+}
+
 export async function kesifPlaniKur(c: PoolClient, b: Pick<Baglam, 'webAdresi' | 'depo'>, d: Record<string, any>, g: { amac: string; sorular?: string; izinli: string[]; kisit?: string; baslangic: string; bitis: string; bulusma?: string; guvenlik?: string; km?: number; sorumlu: string; olusturan: string; planOnayli: boolean }): Promise<{ kimlik: string }> {
   const id = d.kimlik as string;
   if (await firmaSokumBeyani(c, id)) g = { ...g, izinli: [...new Set([...g.izinli, ...SOKUM_NUMUNE])] }; // AÇ-4: firmanın söküm/numune beyanı plana girer
@@ -344,6 +368,8 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
     const d = await getir(id, o.kullanici);
     if (!d) return yok(y);
     if (d.statu !== 'Aktif' || d.asama !== 'Keşif') return y.code(409).send({ hata: 'Keşif yalnız Aktif dosyanın Keşif aşamasında planlanır.' });
+    // DMO-1 (28.12.2026): yurt içi dosyada keşfi çözüm ortağı keşif iş emriyle yapar; iptal edilmemiş keşif iş emri yokken LGM keşif planı açılmaz. Yurt dışında keşfi LGM Teknik Uzmanı yapar (YG-1486).
+    if (await kesifIsEmriGerekir(b.db, d)) return y.code(409).send({ hata: KESIF_IS_EMRI_ONCE, islem: 'İş Emrine Git', hedef: 'e-t' });
     const roller = await ekipRolleri(id, o.kullanici);
     if (!roller.includes('Dosya Sorumlusu') && !roller.includes('Teknik Uzman') && !roller.includes('Sorumlu Teknik Uzman (Koordinatör)')) return y.code(403).send({ hata: 'Keşfi Dosya Sorumlusu veya Teknik Uzman planlar.' });
     if (!g.amac?.trim()) return y.code(400).send({ hata: 'Keşfin amacı ve kapsamı zorunludur.' });
@@ -665,6 +691,7 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
       bolgeler: await q(`SELECT DISTINCT ON (bolge_kodu) bolge_kodu, gorunus, referans_hat, boyuna_konum_m, enine_konum_cm, alan_miktar, birim, cizim_isaret, surum, incelenmedi FROM hasar_bolgesi WHERE dosya_ref = $1 ORDER BY bolge_kodu, surum DESC`),
       kontrolListeleri: await q(`SELECT kimlik, kayit_no, kontrol_listesi, statu FROM kontrol_listesi_kaydi WHERE dosya_ref = $1 ORDER BY olusturma_zamani`),
       fotoEksik: await fotoEksikleri(b.db, id),
+      kesifIsEmriGerekir: await kesifIsEmriGerekir(b.db, d), // DMO-1: yurt içinde keşif iş emri yokken plan formu yerine yönlendirme gösterilir
       garantiKayitlari: (await q(`SELECT kimlik, kayit_no, kayit_turu, statu, oncelik, yanit_son, karar, sikayet_sonucu FROM garanti_sikayet WHERE dosya_ref = $1 ORDER BY olusturma_zamani DESC`)).filter((g: { kayit_turu: string[] }) => ustKademe || !g.kayit_turu.some((x) => /ayıp/i.test(x))), // YG-1078
     };
   });

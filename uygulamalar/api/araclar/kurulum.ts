@@ -408,9 +408,10 @@ export async function kesifPlanEsitle(ad: string, superParola: string) {
   const havuz = new pg.Pool({ host: 'localhost', port: 5432, user: 'postgres', password: superParola, database: ad, max: 1 });
   const c = await havuz.connect();
   try {
-    const { kesifPlanKartlariniEsitle } = await import('../src/saha.js'); const { ruhsatKimlikGorevleriniEsitle } = await import('../src/portal.js');
+    const { kesifPlanKartlariniEsitle, dmo1KesifPlanlariniEsitle } = await import('../src/saha.js'); const { ruhsatKimlikGorevleriniEsitle } = await import('../src/portal.js');
     await c.query('BEGIN');
     try {
+      const dmo1 = await dmo1KesifPlanlariniEsitle(c); // DMO-1 (28.12.2026): keşif iş emri yokken açılmış yurt içi keşif planları Yerine Geçti ile kapanır (plan onay kartı yeniden açılmasın diye önce)
       const r = await kesifPlanKartlariniEsitle(c);
       const ruhsat = await ruhsatKimlikGorevleriniEsitle(c); // RK2-A (CEO 26.12.2026): bekleyen ruhsat ve kimlik kartları Yerine Geçti ile kapanır
       const f4 = await (await import('../src/kapanis_ozeti.js')).f4KartlariniEsitle(c); // F4 ve F3-K1 A (CEO 26.12.2026): yeni akışta açılmayan kartlar Yerine Geçti ile kapanır
@@ -426,7 +427,8 @@ export async function kesifPlanEsitle(ad: string, superParola: string) {
       console.log(f5aSatiri(f5a));
       console.log(`F6-K2: ${f6k} Ek Teknik Rapor / Ek Fiyat Teklifi doğan görevi (keşif paketli dosya) Yerine Geçti ile kapandı`);
       console.log(`K4-K2: ${k4k2} başlangıç toplantısı kartı Yerine Geçti ile kapandı`);
-      return { ...r, ruhsat, f4, adm45, f5a, f6k, k4k2 };
+      console.log(`DMO-1: keşif iş emri yokken açılmış ${dmo1.plan} keşif planı ve ${dmo1.kart} Keşif Planı Onayı kartı Yerine Geçti ile kapandı`);
+      return { ...r, ruhsat, f4, adm45, f5a, f6k, k4k2, dmo1 };
     } catch (e) { await c.query('ROLLBACK'); throw e; }
   } finally { c.release(); await havuz.end(); }
 }

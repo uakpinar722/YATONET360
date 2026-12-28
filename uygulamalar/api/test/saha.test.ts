@@ -5,7 +5,10 @@ const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyo
 let o: Ortam;
 const hazir = async (e: Record<string, unknown> = {}, ac: Record<string, unknown> = {}) => { const d = await o.dosyaAc(e, ac); await o.ekipKur(d.kimlik); return d; };
 // YG-055: plan Teknik Müdür onayıyla tamamlanabilir olur.
-const kesifAc = async (id: string, e: object = {}, onayla = true) => { const r = await o.ist('POST', `/api/dosya/${id}/kesif`, await o.gir('tu'), { amac: 'Hasar tespiti', baslangic: '2026-11-20T09:00:00Z', bitis: '2026-11-20T12:00:00Z', ...e }); if (onayla && r.statusCode === 200) await o.ist('POST', `/api/kesif/${r.json().kimlik}/plan-onay`, await o.gir('ty'), {}); return r; };
+let firmaK = '';
+/** DMO-1: yurt içi dosyada LGM keşif planı, iptal edilmemiş keşif iş emri (KN) varken açılır; testte firmaya gitmiş KN iş emri doğrudan kurulur. */
+const knKur = async (id: string) => { if ((await o.sup.query(`SELECT 1 FROM is_emri WHERE dosya_ref = $1 AND is_emri_turu = 'KN'`, [id])).rowCount) return; const no = (await o.sup.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [id])).rows[0]?.dosya_no; if (!no) return; await o.sup.query(`INSERT INTO is_emri (is_emri_no, is_emri_turu, dosya_ref, kurulus_ref, uygulama_yeri, kapsam, statu, hazirlayan_ref) VALUES ($1,'KN',$2,$3,'Marmaris','Keşif','Kabul Bekliyor',$4)`, [`${no}-KN01`, id, firmaK, o.K.oy]); };
+const kesifAc = async (id: string, e: object = {}, onayla = true, kn = true) => { if (kn) await knKur(id); const r = await o.ist('POST', `/api/dosya/${id}/kesif`, await o.gir('tu'), { amac: 'Hasar tespiti', baslangic: '2026-11-20T09:00:00Z', bitis: '2026-11-20T12:00:00Z', ...e }); if (onayla && r.statusCode === 200) await o.ist('POST', `/api/kesif/${r.json().kimlik}/plan-onay`, await o.gir('ty'), {}); return r; };
 const bulgu = async (id: string, e: object = {}) => o.ist('POST', `/api/dosya/${id}/bulgu`, await o.gir('tu'), { konum: 'Baştan 8 m, sancak', aciklama: 'Çatlak', etiket: 'Hasar', bilgiTuru: 'İlk Gözlem', onem: 'Orta', yonlendirme: 'Onarım', sorumlu: o.K.tu, hedefTarih: '2026-12-01', ...e });
 const genelFoto = async (id: string) => {
   for (const k of ['Genel – Baş', 'Genel – Kıç', 'Genel – Sancak', 'Genel – İskele', 'Genel – Güverte', 'Kimlik – Yat Adı']) {
@@ -15,7 +18,7 @@ const genelFoto = async (id: string) => {
 };
 const TAMAM = { tarih: '2026-11-20T10:00:00Z', incelenen: 'Gövde', cikis: 'Hazır', supheli: 'Hayır', kanitSayimi: true };
 
-beforeAll(async () => { o = await ortamKur('yatonet360_test13', KADRO); }, 120_000);
+beforeAll(async () => { o = await ortamKur('yatonet360_test13', KADRO); firmaK = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, olusturan_ref) VALUES ('S-DMO1', 'Keşif Firması DMO1 A.Ş.', 'Çözüm Ortağı', $1) RETURNING kimlik`, [o.K.ds])).rows[0].kimlik; }, 120_000);
 afterAll(async () => { await o.kapat(); });
 beforeEach(async () => { await o.sup.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE bitis_zamani IS NULL`); });
 
@@ -41,6 +44,34 @@ describe('keşif (YG-049, YG-056, YG-111)', () => {
     const s = await hazir({ sigortaci: 'SG', hasarNo: 'H-1' }, { musteriTuru: 'Sigorta Şirketi' });
     expect((await kesifAc(s.kimlik)).statusCode).toBe(200);
     expect((await o.sup.query(`SELECT 1 FROM onay_talebi WHERE dosya_ref = $1 AND ony_kod = 'ONY-01'`, [s.kimlik])).rowCount).toBe(0);
+  });
+  it('DMO-1: yurt içinde keşif iş emri yokken LGM keşif planı açılmaz (409 ve İş Emrine Git yönlendirmesi); iptal edilmiş iş emri sayılmaz; yurt dışında açılır', async () => {
+    const d = await hazir();
+    const r = await kesifAc(d.kimlik, {}, false, false);
+    expect(r.statusCode).toBe(409); expect(r.json()).toMatchObject({ hata: expect.stringContaining('Keşfi çözüm ortağı yapar'), islem: 'İş Emrine Git', hedef: 'e-t' });
+    expect((await o.ist('GET', `/api/dosya/${d.kimlik}/saha`, await o.gir('tu'))).json().kesifIsEmriGerekir).toBe(true);
+    expect((await o.sup.query(`SELECT count(*)::int n FROM kesif WHERE dosya_ref = $1`, [d.kimlik])).rows[0].n).toBe(0);
+    await knKur(d.kimlik); await o.sup.query(`UPDATE is_emri SET statu = 'İptal' WHERE dosya_ref = $1`, [d.kimlik]);
+    expect((await kesifAc(d.kimlik, {}, false, false)).statusCode).toBe(409);
+    await o.sup.query(`UPDATE is_emri SET statu = 'Kabul Bekliyor' WHERE dosya_ref = $1`, [d.kimlik]);
+    expect((await o.ist('GET', `/api/dosya/${d.kimlik}/saha`, await o.gir('tu'))).json().kesifIsEmriGerekir).toBe(false);
+    expect((await kesifAc(d.kimlik, {}, false, false)).statusCode).toBe(200);
+    const y = await hazir(); await o.sup.query(`UPDATE dosya SET yurt_disi = true WHERE kimlik = $1`, [y.kimlik]);
+    expect((await o.ist('GET', `/api/dosya/${y.kimlik}/saha`, await o.gir('tu'))).json().kesifIsEmriGerekir).toBe(false);
+    expect((await kesifAc(y.kimlik, {}, false, false)).statusCode).toBe(200);
+  });
+  it('DMO-1 eşitleme: keşif iş emri yokken açılmış bekleyen plan ve plan onayı kartı Yerine Geçti ile kapanır; ikinci çalıştırmada 0; iş emirli plan dokunulmaz', async () => {
+    const { dmo1KesifPlanlariniEsitle } = await import('../src/saha.js');
+    await dmo1KesifPlanlariniEsitle(o.db);
+    const d = await hazir(); const k = (await kesifAc(d.kimlik, {}, false)).json().kimlik;
+    const yanlis = await hazir(); const y = (await kesifAc(yanlis.kimlik, {}, false)).json().kimlik;
+    await o.sup.query(`UPDATE is_emri SET statu = 'İptal' WHERE dosya_ref = $1`, [yanlis.kimlik]); // planın dayandığı iş emri yok sayılır (eski veride iş emri hiç yoktu)
+    expect(await dmo1KesifPlanlariniEsitle(o.db)).toEqual({ plan: 1, kart: 1 });
+    expect((await o.sup.query(`SELECT durum FROM kesif WHERE kimlik = $1`, [y])).rows[0].durum).toBe('Yerine Geçti');
+    expect((await o.sup.query(`SELECT durum FROM is_karti WHERE tur = 'Keşif Planı Onayı' AND nesne_kimligi = $1`, [y])).rows.map((x) => x.durum)).toEqual(['Yerine Geçti']);
+    expect((await o.sup.query(`SELECT durum FROM kesif WHERE kimlik = $1`, [k])).rows[0].durum).toBe('Planlandı');
+    expect(await dmo1KesifPlanlariniEsitle(o.db)).toEqual({ plan: 0, kart: 0 });
+    expect((await o.ist('GET', `/api/dosya/${yanlis.kimlik}/saha`, await o.gir('tu'))).json().fotoEksik).toBeDefined();
   });
   it('keşif planı Teknik Müdür onayı olmadan tamamlanmaz; hazırlayan ve başkası onaylayamaz (YG-055)', async () => {
     const d = await hazir(); const k = (await kesifAc(d.kimlik, {}, false)).json().kimlik;
@@ -126,6 +157,7 @@ describe('KSF-2: keşif planı onayında görev ayrılığı ve kartın kapanı�
     await o.sup.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE dosya_ref = $1 AND rol = 'Teknik Uzman'`, [d.kimlik]);
     await o.sup.query(`INSERT INTO dosya_ekibi_atamasi (dosya_ref, kullanici_ref, rol, olusturan_ref) VALUES ($1, $2, 'Teknik Uzman', $3)`, [d.kimlik, o.K.ty, o.K.tm]);
     await o.sup.query(`UPDATE rol_atamasi SET atama_durumu = 'Askıda' WHERE kullanici_ref = $1`, [o.K.tm]);
+    await knKur(d.kimlik); // DMO-1
     const r = await o.ist('POST', `/api/dosya/${d.kimlik}/kesif`, await o.gir('ty'), { amac: 'Hasar tespiti', baslangic: '2026-11-20T09:00:00Z', bitis: '2026-11-20T12:00:00Z' });
     expect(r.statusCode, r.body).toBe(200);
     return { d, k: r.json().kimlik as string };
