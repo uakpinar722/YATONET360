@@ -17404,7 +17404,7 @@
  {
   "kod": "EGT-TC-01",
   "ad": "Bant Dışı Kalem ve Kartela Dışı Kart Önerisi",
-  "ozet": "Bant dışı kalemde gerekçeli onayı, onaysız gönderim yasağını ve kartela dışı kalemin kart önerisiyle kartelaya eklenmesini uygular.",
+  "ozet": "Bant dışı kalemde gerekçeli onayı ve onaysız gönderim yasağını; kartela dışı (Diğer) kalemde program branş önerisini ve Operasyon Müdürü ile Teknik Müdürün ortak onayıyla kartelaya eklenmesini uygular.",
   "sira": 237,
   "sure_dk": 10,
   "dosya": {
@@ -17461,50 +17461,98 @@
     "kaynak": "Muhasebe ve Finans Uzmanı görev tanımı, Sürekli; YG-187; YG-234; Ticari İşler Direktörü görev tanımı, Sürekli"
    },
    {
-    "rol": "Ticari İşler Direktörü",
-    "durum": "Aynı teklifte kartelada kodu olmayan \"tente iskeleti paslanmaz bağlantı parçası\" kalemi \"Kartela dışı\" işaretiyle açılmış. Teknik Uzman kalem için kart önerisi hazırlayıp size gönderdi.",
+    "rol": "Operasyon Müdürü",
+    "durum": "Aynı dosyada Çözüm Ortağı \"tente iskeleti paslanmaz bağlantı parçası\" işini Diğer (Kartelada Yok) ile girmiş. Bugün sayfanızda Kartela Önerileri kartı var; program kalem için üç ana, alt ve tali branş önerdi, maliyet önerisi firmanın bu kalemdeki son birim fiyatı.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Kalemi maliyetini kendim yazarak yürürlükteki kartelaya doğrudan eklerim."
+      "metin": "Maliyeti kendim yazıp kalemi yürürlükteki kartelaya doğrudan eklerim."
      },
      {
-      "metin": "Kart önerisini incelerim; onaylarsam kalem kartelaya eklenir ve satış fiyatı aynı kuralla sistemce hesaplanır.",
+      "metin": "Önerilen branşı, işlem adını, birimi ve maliyeti kontrol eder, gerekirse branşı listeden değiştirip Onayla derim; kalem Teknik Müdür de onaylayınca kartelaya girer.",
       "dogru": true
      },
      {
-      "metin": "Kart önerisini Teknik ve Operasyon Direktörünün onayına yönlendiririm."
+      "metin": "Öneriyi Ticari İşler Direktörünün onayına yönlendiririm."
      },
      {
-      "metin": "Kartela dışı kalemi tekliften çıkarttırırım."
+      "metin": "Onayımla kalem kartelaya girdiği için dosyadaki teklif kalemini de yeni kartela koduna çevirtirim."
      }
     ],
-    "aciklama": "Kartela dışı kalem için Teknik Uzman kart önerisi hazırlar, maliyeti o önerir; Operasyon Müdürü ve Teknik Müdür ortak onaylayınca kalem kartelaya eklenir ve kodu sistemce verilir. Fiyat yine sistemin fiyat kuralıyla hesaplanır.",
-    "kaynak": "Ticari İşler Direktörü görev tanımı, Sürekli; YG-188; YG-1768; YG-2276"
+    "aciklama": "Diğer kalemine program branş önerir; öneri Operasyon Müdürü ve Teknik Müdürün ortak onayıyla kabul edilir. İki makam ayrı ayrı onaylar; tek onayla kalem kartelaya girmez. Onaylayan branşı önerilerden seçebilir veya listeden değiştirebilir, işlem adını, birimi ve maliyeti düzeltebilir. Ticari İşler Direktörü bu onayın makamı değildir.",
+    "kaynak": "FKL-K6 (CEO 28.12.2026); YG-188; YG-662; YG-857; Operasyon Müdürü ve Teknik Müdür görev tanımları"
    },
    {
-    "rol": "Ticari İşler Direktörü",
-    "durum": "Kart önerisini açtığınızda maliyet alanının boş bırakıldığını görüyorsunuz; Teknik Uzman \"fiyatı sonra netleştiririz\" notu düşmüş.",
+    "rol": "Teknik Müdür",
+    "durum": "Operasyon Müdürü öneriyi onayladı. İncelediğinizde birimin \"adet\" değil \"takım\" olması gerektiğini görüyorsunuz.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Öneriyi gerekçeyle Teknik Uzmana iade eder, pozitif maliyetle yeniden göndermesini isterim.",
+      "metin": "Operasyon Müdürü onayladığı için birimi düzeltmeden onaylarım; birimi sonra değiştiririm."
+     },
+     {
+      "metin": "Birimi düzeltip onaylarım; kalem hemen kartelaya girer, Operasyon Müdürünün önceki onayı geçerli sayılır."
+     },
+     {
+      "metin": "Birimi düzeltip onaylarım; düzeltme Operasyon Müdürünün onayını yeniler, o da yeniden onaylayınca kalem kartelaya girer.",
       "dogru": true
      },
      {
-      "metin": "Boş maliyeti sıfır kabul edip öneriyi onaylarım."
-     },
-     {
-      "metin": "Öneriyi onaylar, maliyeti ilk firma faturası geldiğinde girerim."
-     },
-     {
-      "metin": "Öneriyi reddedip kalemin kart önerisi olmadan teklifte kalmasını sağlarım."
+      "metin": "Öneriyi gerekçe yazmadan reddederim."
      }
     ],
-    "aciklama": "Kart önerisinde maliyet pozitif olmalıdır ve boş fiyat sıfır ya da ücretsiz sayılmaz. Maliyeti öneren Teknik Uzman olduğundan eksik öneri gerekçeyle iade edilir.",
-    "kaynak": "YG-2022; YG-852; YG-1768"
+    "aciklama": "Ortak onayda yapılan düzeltme diğer makamın onayını yeniler; iki makam aynı içeriği onaylayınca kalem yürürlükteki kartelaya tali branş kodundan üretilen kodla eklenir ve aramalarda, Çözüm Ortağı ekranı dahil, fiyat aralığıyla hemen görünür.",
+    "kaynak": "FKL-K6 (CEO 28.12.2026); YG-188; YG-662; YG-857; Operasyon Müdürü ve Teknik Müdür görev tanımları"
+   },
+   {
+    "rol": "Operasyon Müdürü",
+    "durum": "Teknik Müdürün yokluğunda Teknik Müdür rolü de geçici olarak size verildi. Öneriyi Operasyon Müdürü olarak onayladınız; Teknik Müdür adına da onaylayıp işi bitirmek istiyorsunuz.",
+    "soru": "Ne yaparsınız?",
+    "puan": 20,
+    "secenekler": [
+     {
+      "metin": "Teknik Müdür adına da Onayla derim.",
+      "durdurur": "Onayınız kayıtlıdır; diğer makamın onayı bekleniyor. Aynı kişi iki makam adına onaylayamaz; sistem işlemi durdurdu."
+     },
+     {
+      "metin": "İkinci onayın Teknik Müdür rolündeki başka bir kişi tarafından verilmesini beklerim; aynı kişi iki makam adına onaylayamaz.",
+      "dogru": true
+     },
+     {
+      "metin": "Öneriyi reddedip kendim yeni bir öneri açarak iki makam adına onaylarım."
+     },
+     {
+      "metin": "Kalemi Kartela Maliyetleri ekranından elle eklerim."
+     }
+    ],
+    "aciklama": "Ortak onay iki ayrı kişinin kararıdır; aynı kişi Operasyon Müdürü ve Teknik Müdür makamlarının ikisi adına onaylayamaz. Bekleyen öneri hiçbir dosyayı, teklifi veya iş emrini durdurmaz.",
+    "kaynak": "FKL-K6 (CEO 28.12.2026); YG-188; YG-662; YG-857; Operasyon Müdürü ve Teknik Müdür görev tanımları"
+   },
+   {
+    "rol": "Teknik Müdür",
+    "durum": "Başka bir dosyada \"tek seferlik özel işçilik\" Diğer kalemi Kartela Önerilerine düştü; bu işin kartelada yeri olmadığını düşünüyorsunuz. Dosyanın teklifi yat sahibinin onayını bekliyor.",
+    "soru": "Ne yaparsınız?",
+    "puan": 20,
+    "secenekler": [
+     {
+      "metin": "Gerekçe yazmadan Reddet derim.",
+      "durdurur": "Ret gerekçesini yazmanızı rica ederiz; sistem işlemi durdurdu."
+     },
+     {
+      "metin": "Karar verene kadar dosyanın teklifini beklemeye aldırırım."
+     },
+     {
+      "metin": "Gerekçesini yazıp Reddet derim; öneri düşer, kalem dosyada Kartela Dışı kalır ve dosyanın teklifi değişmez.",
+      "dogru": true
+     },
+     {
+      "metin": "Kalemi dosyanın teklifinden çıkarttırırım."
+     }
+    ],
+    "aciklama": "Makamlardan biri gerekçeyle reddederse öneri düşer ve kalem kataloğa alınmaz. Kartela önerisi yürüyen işlerden ayrıdır: dosyadaki kalem Kartela Dışı kalır, onaylanan ya da reddedilen öneri teklifi, iş emrini ve kapanışı geriye dönük değiştirmez.",
+    "kaynak": "FKL-K6 (CEO 28.12.2026); YG-188; YG-662; YG-857; Operasyon Müdürü ve Teknik Müdür görev tanımları"
    }
   ]
  },
@@ -53360,7 +53408,7 @@
    },
    {
     "rol": "Ticari İşler Direktörü",
-    "durum": "Kart önerisi ve kalemin firma fiyatı onayınıza geldi; kalem bant dışında kalıyor.",
+    "durum": "Kartela dışı kalem Operasyon Müdürü ve Teknik Müdürün ortak onayıyla kartelaya eklendi; teklifte kalemin satış fiyatı bandın üst sınırını aştığı için Bant Dışı onayınıza geldi.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -53374,7 +53422,7 @@
       "metin": "Kalem maliyetini Teknik Uzmana ve yat sahibine açıklarım."
      },
      {
-      "metin": "Gerekçeyi inceleyip kart önerisine ve bant dışı kaleme gerekçeli kararımı veririm; satış fiyatını elle değiştirmem.",
+      "metin": "Gerekçeyi inceleyip bant dışı kaleme gerekçeli kararımı veririm; satış fiyatını elle değiştirmem.",
       "dogru": true
      }
     ],
@@ -61242,7 +61290,7 @@
       "durdurur": "Geçici kalemin kataloğa alınmamasına Ticari İşler Direktörü karar verir; sistem işlemi durdurdu."
      },
      {
-      "metin": "Görüşümü Ticari İşler Direktörüne iletirim; geçici kalemin kataloğa alınmamasına o karar verir.",
+      "metin": "Görüşümü Kartela Önerileri üzerinden Operasyon Müdürü ve Teknik Müdüre iletirim; kalemin kataloğa alınmamasına onlardan biri gerekçeyle karar verir.",
       "dogru": true
      },
      {
@@ -61252,21 +61300,21 @@
       "metin": "Kalemi başka bir kartela koduyla değiştiririm."
      }
     ],
-    "aciklama": "Geçici kalemin kataloğa alınmamasına Ticari İşler Direktörü karar verir; karar gerekçeyle verilir ve kalem dosyaya özgü kalır.",
+    "aciklama": "Kartela dışı kalem için program branş önerir; öneriyi Operasyon Müdürü ve Teknik Müdür ortak onaylar, biri gerekçeyle reddederse kalem kataloğa alınmaz ve dosyaya özgü kalır.",
     "kaynak": "YATONET 360 · Katalog Geliştirme Kuyruğu"
    },
    {
-    "rol": "Ticari İşler Direktörü",
-    "durum": "Kuyruktaki kalem için kart önerisi bekleniyor ve kalemin kataloğa alınmamasına karar verdiniz.",
+    "rol": "Teknik Müdür",
+    "durum": "Kartela Önerilerindeki bir kalemin kataloğa alınmamasına karar verdiniz.",
     "soru": "Nasıl kaydedersiniz?",
     "puan": 25,
     "secenekler": [
      {
-      "metin": "Gerekçe yazmadan Kataloğa Alma derim.",
-      "durdurur": "Gerekçeyi yazmanızı rica ederiz; sistem işlemi durdurdu."
+      "metin": "Gerekçe yazmadan Reddet derim.",
+      "durdurur": "Ret gerekçesini yazmanızı rica ederiz; sistem işlemi durdurdu."
      },
      {
-      "metin": "Gerekçeyi yazarak Kataloğa Alma derim; kalem dosyaya özgü bırakılır.",
+      "metin": "Gerekçeyi yazarak Reddet derim; kalem kataloğa alınmaz ve dosyaya özgü kalır.",
       "dogru": true
      },
      {
@@ -61276,8 +61324,8 @@
       "metin": "Kalemi kuyrukta bırakırım."
      }
     ],
-    "aciklama": "Kataloğa almama kararı yalnız kart önerisi bekleyen kalem için ve gerekçeyle verilir.",
-    "kaynak": "YATONET 360 · Katalog Geliştirme Kuyruğu"
+    "aciklama": "Kataloğa almama kararını ortak onay makamlarından biri (Operasyon Müdürü veya Teknik Müdür) gerekçeyle verir; dosyadaki kalem Kartela Dışı kalır.",
+    "kaynak": "FKL-K6 (CEO 28.12.2026); YG-188; YG-662; YG-857; Operasyon Müdürü ve Teknik Müdür görev tanımları"
    }
   ]
  },
