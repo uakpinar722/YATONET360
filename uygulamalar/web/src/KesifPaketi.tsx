@@ -52,7 +52,7 @@ function KartelaBenzeri({ isEmri, metin, gec }: { isEmri: string; metin: string;
   const [k, setK] = useState<KartelaSonuc | null>(null);
   useEffect(() => { const q = metin.trim(); if (q.length < 3) { setK(null); return; } const t = setTimeout(() => { void istek<KartelaSonuc[]>(`/firma-portal/is-emri/${isEmri}/kartela?q=${encodeURIComponent(q)}`).then((l) => setK(l[0] ?? null)).catch(() => setK(null)); }, 400); return () => clearTimeout(t); }, [metin, isEmri]);
   if (!k) return null;
-  return <div className="not" role="note">Bu iş kartelada olabilir: <b>{k.islem}</b>{k.bandAlt !== null && k.bandUst !== null ? ` (Fiyat aralığı: ${eur(k.bandAlt)} – ${eur(k.bandUst)} / ${k.birim})` : ''} <button type="button" className="btn2 kucuk" onClick={() => gec(k)}>Kartelaya Geç</button></div>;
+  return <div className="not" role="note">Bu iş kartelada olabilir: <b>{k.islem}</b>{k.bandAlt !== null && k.bandUst !== null ? ` (Fiyat aralığı: ${eur(k.bandAlt)} – ${eur(k.bandUst)} / ${k.birim})` : ''} <button type="button" className="btn2 kucuk birincil" onClick={() => gec(k)}>Kartelaya Geç</button></div>;
 }
 
 /** Firma ekranı: Keşif Raporu ve Fiyat Teklifi (tek düğme). eski: paketten önce eski düzenle gönderilmiş raporda gösterilecek eski ekran. */
