@@ -413,6 +413,7 @@ export async function kesifPlanEsitle(ad: string, superParola: string) {
     try {
       const dmo1 = await dmo1KesifPlanlariniEsitle(c); // DMO-1 (28.12.2026): keşif iş emri yokken açılmış yurt içi keşif planları Yerine Geçti ile kapanır (plan onay kartı yeniden açılmasın diye önce)
       const dmo4 = await (await import('../src/teklif.js')).dmo4AnaTeklifleriEsitle(c); // DMO-4 (CEO 28.12.2026): dosyada tek geçerli ana teklif; fazlası Yerine Geçti
+      const dmo5 = await (await import('../src/kartela_oneri.js')).dmo5KuyruguEsitle(c); // DMO-5 (CEO 28.12.2026): kalem olmayan ve kartelada eşi olan bekleyen kuyruk kayıtları Kataloğa Alınmadı
       const r = await kesifPlanKartlariniEsitle(c);
       const fklK6 = await (await import('../src/kartela_oneri.js')).fklK6KartlariniEsitle(c); // FKL-K6 (CEO 28.12.2026): Ticari İşler Direktörüne açılmış bekleyen Kart Önerisi kartları Yerine Geçti; öneri ortak onaya geçer
       const ruhsat = await ruhsatKimlikGorevleriniEsitle(c); // RK2-A (CEO 26.12.2026): bekleyen ruhsat ve kimlik kartları Yerine Geçti ile kapanır
@@ -431,8 +432,9 @@ export async function kesifPlanEsitle(ad: string, superParola: string) {
       console.log(`K4-K2: ${k4k2} başlangıç toplantısı kartı Yerine Geçti ile kapandı`);
       console.log(`FKL-K6: ${fklK6} bekleyen Kart Önerisi kartı (Ticari İşler Direktörü) Yerine Geçti ile kapandı; öneriler Operasyon Müdürü ve Teknik Müdürün ortak onayına geçti`);
       console.log(`DMO-4: ${dmo4.dosya} dosyada ${dmo4.teklif} fazla açık ana teklif Yerine Geçti ile kapandı`);
+      console.log(`DMO-5: ${dmo5.kuyruk} kuyruk kaydı (kalem değil veya kartelada var) Kataloğa Alınmadı, ${dmo5.oneri} bekleyen öneri Reddedildi`);
       console.log(`DMO-1: keşif iş emri yokken açılmış ${dmo1.plan} keşif planı ve ${dmo1.kart} Keşif Planı Onayı kartı Yerine Geçti ile kapandı`);
-      return { ...r, ruhsat, f4, adm45, f5a, f6k, k4k2, dmo1, fklK6, dmo4 };
+      return { ...r, ruhsat, f4, adm45, f5a, f6k, k4k2, dmo1, fklK6, dmo4, dmo5 };
     } catch (e) { await c.query('ROLLBACK'); throw e; }
   } finally { c.release(); await havuz.end(); }
 }

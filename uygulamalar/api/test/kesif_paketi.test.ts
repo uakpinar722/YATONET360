@@ -370,3 +370,37 @@ describe('FKL-K6 Diğer kalemi için branş önerisi ve ortak onay', () => {
     expect((await o.ist('GET', '/api/kartela-disa-aktarim', firmaC)).statusCode).toBe(403);
   });
 });
+
+// DMO-5 (CEO 28.12.2026): kuyruğa yalnız gerçek kartela dışı kalem girer; aynı iş tek öneri; birim listeden.
+describe('DMO-5 kartela önerisi kuyruğu ayıklanır', () => {
+  it('metin satırları ayıklanır; deneme ve kartelada eşi olan kalem kuyruğa girmez; aynı iş farklı dosyalardan tek öneri; birim listeden; eşitleme ikinci çalıştırmada 0', async () => {
+    const { kalemAdiAyikla, dmo5KuyruguEsitle } = await import('../src/kartela_oneri.js');
+    expect(kalemAdiAyikla('S002 · Saildrive alt ünite (ayak) kontrolü: 1 adet · Kabul Ölçütü: sızdırmazlık')).toEqual({ ad: 'Saildrive alt ünite (ayak) kontrolü', kod: null });
+    expect(kalemAdiAyikla('PROJE-01.02.01-01 · Onarım maliyet tahmini')).toEqual({ ad: 'Onarım maliyet tahmini', kod: 'PROJE-01.02.01-01' });
+    for (const x of ['Tahmini Süre: 45 gün', 'Malzeme İhtiyacı: var', 'Deneme kaydı: ekran incelemesi için örnek metin.', 'Kartela Dışı', 'Gövde / Laminasyon / Cam elyafı']) expect(kalemAdiAyikla(x), x).toBeNull();
+    const kart = (await o.sup.query(`SELECT islem FROM kartela_kalemi WHERE kod = $1 ORDER BY surum DESC LIMIT 1`, [KARTELA])).rows[0].islem as string;
+    const ad = 'DMO5 özel kalıp çıkarma işi';
+    await o.sup.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE bitis_zamani IS NULL`); // önceki testlerin dosyaları kapasiteyi doldurmasın
+    const h1 = await hazir(); const h2 = await hazir();
+    expect((await paketGonder(h1.isEmri, [{ aciklama: ad, birim: 'adet', miktar: 1, fiyat: 70 }, { aciklama: 'Deneme kaydı: ekran incelemesi için örnek metin.', birim: 'adet', miktar: 1, fiyat: 10 }, { aciklama: kart, birim: 'adet', miktar: 1, fiyat: 20 }])).statusCode).toBe(200);
+    expect((await paketGonder(h2.isEmri, [{ aciklama: ad.toLocaleUpperCase('tr'), birim: 'adet', miktar: 1, fiyat: 80 }])).statusCode).toBe(200);
+    expect((await o.sup.query(`SELECT aciklama FROM katalog_gelistirme_kaydi WHERE dosya_ref = $1`, [h1.dosya])).rows.map((x) => x.aciklama)).toEqual([ad]);
+    const liste = (await o.ist('GET', '/api/kartela-onerileri', await o.gir('oy'))).json();
+    const s = liste.oneriler.filter((x: { aciklama: string }) => x.aciklama.toLocaleLowerCase('tr') === ad.toLocaleLowerCase('tr'));
+    expect(s).toHaveLength(1); expect(s[0].dosyalar.sort()).toEqual([h1.dosyaNo, h2.dosyaNo].sort());
+    expect(liste.birimler).toContain('adet');
+    const sec = s[0].oneriler[0] ?? liste.branslar[0];
+    const KO = { kuyruk: s[0].kuyruk, ana: sec.ana, alt: sec.alt, tali: sec.tali, islem: ad, birim: 'adet', maliyet: 75 };
+    expect((await o.ist('POST', '/api/kartela-onerileri/onay', await o.gir('oy'), { ...KO, birim: 'Uydurma' })).statusCode).toBe(400);
+    expect((await o.ist('POST', '/api/kartela-onerileri/onay', await o.gir('oy'), { ...KO, islem: 'adet' })).json().hata).toBe('İşlem adı ile birim aynı olamaz.');
+    expect((await o.ist('POST', '/api/kartela-onerileri/onay', await o.gir('oy'), KO)).statusCode).toBe(200);
+    expect((await o.ist('POST', '/api/kartela-onerileri/onay', await o.gir('ty'), KO)).json().durum).toBe('Eklendi');
+    expect((await o.sup.query(`SELECT durum FROM katalog_gelistirme_kaydi WHERE dosya_ref = ANY($1)`, [[h1.dosya, h2.dosya]])).rows.map((x) => x.durum)).toEqual(['Kataloğa Eklendi', 'Kataloğa Eklendi']);
+    // Eşitleme: eski veride kalmış bilgi satırı kalem gibi kuyrukta duruyorsa kapanır; ikinci çalıştırmada 0.
+    const sr = (await o.sup.query(`SELECT s.kimlik FROM kapsam_satiri s JOIN kesif_paketi p ON p.cetvel_ref = s.cetvel_ref WHERE p.dosya_ref = $1 LIMIT 1`, [h2.dosya])).rows[0].kimlik;
+    await o.sup.query(`INSERT INTO katalog_gelistirme_kaydi (dosya_ref, kapsam_satiri_ref, anahtar, aciklama, birim) VALUES ($1,$2,'tahmini süre: 45 gün','Tahmini Süre: 45 gün','saat')`, [h2.dosya, sr]);
+    expect((await dmo5KuyruguEsitle(o.db)).kuyruk).toBeGreaterThanOrEqual(1);
+    expect((await o.sup.query(`SELECT durum, karar_gerekcesi FROM katalog_gelistirme_kaydi WHERE anahtar = 'tahmini süre: 45 gün'`)).rows[0]).toEqual({ durum: 'Kataloğa Alınmadı', karar_gerekcesi: 'Otomatik: kalem değil' });
+    expect(await dmo5KuyruguEsitle(o.db)).toEqual({ kuyruk: 0, oneri: 0 });
+  });
+});

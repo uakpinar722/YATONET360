@@ -129,7 +129,10 @@ export function raporYollari(s: FastifyInstance, b: Baglam) {
     const r = (await b.db.query(`SELECT rapor_no, oneriler FROM teknik_rapor WHERE dosya_ref = $1 AND oneriler IS NOT NULL ORDER BY (durum = 'Onaylı') DESC, olusturma_zamani DESC LIMIT 1`, [id])).rows[0];
     if (!r) return { rapor: null, satirlar: [] };
     // F2a (CEO 25.12.2026): eski raporlardaki "Malzeme İhtiyacı: …" ve "Tahmini Süre: …" satırları iş kalemi değildir; cetvele aktarılmaz.
-    return { rapor: r.rapor_no, satirlar: String(r.oneriler).split(/\r?\n|;/).map((x) => x.replace(/^\s*(?:[-•*]|\d+[.)])\s*/, '').trim()).filter((x) => x && !/^(Malzeme İhtiyacı|Tahmini Süre)\s*:/i.test(x)) };
+    // DMO-5: "S001 · ad: miktar · Kabul Ölçütü", branş başlığı, bilgi ve deneme satırları ayıklanır; kartelada eşi olan satır kartela koduyla aktarılır.
+    const ko = await import('./kartela_oneri.js'); const ogeler: { aciklama: string; kod: string }[] = [];
+    for (const x of String(r.oneriler).split(/\r?\n|;/)) { const a = ko.kalemAdiAyikla(x); if (!a || a.ad.length < 3) continue; const k = await ko.kartelaEslesmesi(b.db, a); if (!ogeler.some((z) => z.aciklama === (k?.islem ?? a.ad))) ogeler.push({ aciklama: k?.islem ?? a.ad, kod: k?.kod ?? '' }); }
+    return { rapor: r.rapor_no, satirlar: ogeler.map((x) => x.aciklama), ogeler };
   });
   s.get('/dosya/:id/teknik-rapor', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };

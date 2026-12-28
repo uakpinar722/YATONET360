@@ -13,7 +13,7 @@ import { tutar } from './metin.js';
 import { firmaFiyatKalemiKayitEkle } from './onay_arayuz.js';
 import { R2 } from './para.js';
 import { raporSonZamani } from './rapor.js';
-import { firmaTeknikRaporuIncelendiKesif, firmaTeknikRaporuYazKesif, katalogGelistirmeKaydiEkleTeklif, teknikRaporEkleKesif } from './rapor_arayuz.js';
+import { firmaTeknikRaporuIncelendiKesif, firmaTeknikRaporuYazKesif, teknikRaporEkleKesif } from './rapor_arayuz.js';
 import { altNumara, sureBitir, teklifSayaciBaslat } from './sure.js';
 import { BEDEL, GMO_KALEMLERI, NITELIK, firmaAralikIsaretle, gmoMaliyet, parametre, teklifHazirligi, teklifOlustur, teklifOnayaEngeli, teklifOnayaGonder, teklifSatiri, yururlukSurumu, type IzBaglami } from './teklif.js';
 import { firmaFiyatTeklifiEkleFirma, firmaFiyatTeklifiGuncelleToplamEur } from './teklif_arayuz.js';
@@ -338,13 +338,13 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
         const sr = (await c.query(`INSERT INTO kapsam_satiri (cetvel_ref, satir_kodu, kartela_kodu, kartela_disi, aciklama, isin_niteligi, bedel_turu, miktar, birim, satir_turu) VALUES ($1,$2,$3,$4,$5,'Onarım','İşçilik',$6,$7,'Ana Kapsam') RETURNING kimlik`,
           [cv.kimlik, `S${String(n + 1).padStart(3, '0')}`, k.kartela, !k.kartela, k.aciklama, k.miktar, k.birim])).rows[0];
         satirKimlik.push(sr.kimlik);
-        if (!k.kartela) await katalogGelistirmeKaydiEkleTeklif(c, [e.dosya_ref, sr.kimlik, k.aciklama, k.birim]); // YG-662: kartela dışı kalem katalog geliştirme kuyruğuna
+        // YG-662, DMO-5: kartela dışı kalem kuyruğa fiyatla birlikte aşağıda girer (kuyrugaEkle).
       }
       const fno = await altNumara(c, d.dosya_no, 'FFT');
       const ft = (await firmaFiyatTeklifiEkleFirma(c, [fno, e.dosya_ref, e.kurulus_ref, cv.kimlik, await parametre(c, 'firma_teklif_gecerlilik_gun'), o.kullanici])).rows[0]; // YG-1540
       for (const [n, k] of kalemler.entries()) await firmaFiyatKalemiKayitEkle(c, { teklif_ref: ft.kimlik, satir_ref: satirKimlik[n], birim_fiyat_eur: k.fiyat }, []);
       // FKL-K6: Diğer kalem için program branş önerir; ilk maliyet önerisi firmanın bu kalemdeki en son birim fiyatıdır (kaynağı yazılır). Yürüyen işi beklemez.
-      for (const [n, k] of kalemler.entries()) if (!k.kartela) await (await import('./kartela_oneri.js')).kuyrukOneriYaz(c, { dosya: e.dosya_ref, aciklama: k.aciklama, fiyat: k.fiyat, kaynak: `Çözüm Ortağı birim fiyatı (${fno})`, satir: satirKimlik[n] });
+      for (const [n, k] of kalemler.entries()) if (!k.kartela) await (await import('./kartela_oneri.js')).kuyrugaEkle(c, { dosya: e.dosya_ref, satir: satirKimlik[n]!, aciklama: k.aciklama, birim: k.birim, fiyat: k.fiyat, kaynak: `Çözüm Ortağı birim fiyatı (${fno})` });
       await firmaFiyatTeklifiGuncelleToplamEur(c, [ft.kimlik]);
       const disi = await firmaAralikIsaretle(c, ft.kimlik); // YG-234, FKL-K4: fiyat aralığının üst sınırını aşan kalem işareti LGM ekranında (alt sınırın altı işaretlenmez)
       // F6a-K1: iade edilen sürümün işaretli gizli hasar riski bağı yeni sürüme taşınır (LGM kontrolünde değiştirilebilir).

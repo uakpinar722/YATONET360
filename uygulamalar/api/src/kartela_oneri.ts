@@ -10,7 +10,7 @@ import { kartelaKalemiEkleRapor } from './teklif_arayuz.js';
 import { yururlukSurumu } from './teklif.js';
 import { UUID } from './yat.js';
 import { xlsxUret } from './xlsx.js';
-import { esit, katalogGelistirmeKaydiKayitGuncelle, kartOnerisiKayitEkle, kartOnerisiKayitGuncelle, SIMDI } from './rapor_arayuz.js'; // YG-1143: tablolar rapor modülünündür
+import { esit, katalogGelistirmeKaydiEkleTeklif, katalogGelistirmeKaydiKayitGuncelle, kartOnerisiKayitEkle, kartOnerisiKayitGuncelle, SIMDI } from './rapor_arayuz.js'; // YG-1143: tablolar rapor modülünündür
 import { bildir } from './bildirim.js';
 
 /**
@@ -73,6 +73,67 @@ export async function kuyrukOneriYaz(c: Db, g: { dosya: string; aciklama: string
   await kartelaOneriKartlari(c);
 }
 
+/**
+ * DMO-5 (CEO 28.12.2026): kuyruğa yalnız gerçek kartela dışı iş kalemi girer. Rapor ve cetvel metninden gelen satırlar ayıklanır:
+ * "S001 · ad: miktar birim · Kabul Ölçütü: …" ve "- ad: miktar birim" biçimleri adına indirilir; "KOD-01.02.03-04 · …" kartela koduna bağlanır;
+ * "Tahmini Süre:", "Malzeme İhtiyacı:", "Kabul Ölçütü:" gibi bilgi satırları, branş başlıkları ("Ana / Alt / Tali", "Kartela Dışı") ve örnek/deneme metinleri kalem sayılmaz.
+ */
+export const KARTELA_KODU = /^([A-ZÇĞİÖŞÜ]+-\d{2}\.\d{2}\.\d{2}-\d{2,})\b/u;
+export function kalemAdiAyikla(metin: string): { ad: string; kod: string | null } | null {
+  let t = String(metin ?? '').replace(/\s+/g, ' ').trim().replace(/^(?:[-•*]|\d+[.)])\s*/, '');
+  if (!t) return null;
+  if (/^(Tahmini Süre|Malzeme İhtiyacı|Kabul Ölçütü|Bulgular|Firma Değerlendirmesi|Ek Açıklama|Not)\s*:/iu.test(t)) return null;
+  if (/deneme kaydı|örnek metin|ekran incelemesi/iu.test(t)) return null;
+  if (/^Kartela Dışı$/u.test(t) || /^[^:·]+ \/ [^:·]+ \/ [^:·]+$/u.test(t)) return null; // branş başlığı
+  const kod = KARTELA_KODU.exec(t)?.[1] ?? null;
+  t = t.replace(KARTELA_KODU, '').replace(/^S\d{3}\b/u, '').replace(/^\s*·\s*/u, '');
+  t = t.replace(/\s*·\s*Kabul Ölçütü:.*$/u, '').replace(/:\s*[\d.,]+\s*\S.*$/u, '').trim();
+  if (t.length < 3) return kod ? { ad: t, kod } : null;
+  return { ad: t, kod };
+}
+/** Adı kartelada aynı (tr_norm) olan ya da kodu verilen yürürlükteki kartela kalemi (yoksa null). */
+export async function kartelaEslesmesi(db: Db, a: { ad: string; kod: string | null }): Promise<{ kod: string; islem: string; birim: string } | null> {
+  const sur = await yururlukSurumu(db);
+  return (await db.query(`SELECT kod, islem, birim FROM kartela_kalemi WHERE surum = $1 AND (kod = $2 OR tr_norm(btrim(islem)) = tr_norm(btrim($3))) ORDER BY (kod = $2) DESC, kod LIMIT 1`, [sur, a.kod, a.ad])).rows[0] ?? null;
+}
+/** Kuyruğa girebilir mi: ayıklanmış ad, kartelada eşi yok, birim işlem adıyla aynı değil. Kartela eşleşmesi varsa kodu döner. */
+export async function kuyrukUygunlugu(db: Db, aciklama: string, birim: string): Promise<{ uygun: true; ad: string } | { uygun: false; neden: string; kod?: string }> {
+  const a = kalemAdiAyikla(aciklama); if (!a || a.ad.length < 3) return { uygun: false, neden: 'Otomatik: kalem değil' };
+  if (birim && tr(birim) === tr(aciklama)) return { uygun: false, neden: 'Otomatik: kalem değil (birim alanında işlem metni)' };
+  const k = await kartelaEslesmesi(db, a); if (k) return { uygun: false, neden: `Otomatik: kartelada var (${k.kod})`, kod: k.kod };
+  return { uygun: true, ad: a.ad };
+}
+const tr = (x: string) => String(x ?? '').toLocaleLowerCase('tr').replace(/\s+/g, ' ').trim();
+
+/** Diğer (kartela dışı) satırı kuyruğa ekler (uygunsa) ve önerisini yazar. Cetvel ve keşif paketi aynı işlevi kullanır. */
+export async function kuyrugaEkle(c: Db, g: { dosya: string; satir: string; aciklama: string; birim: string; fiyat?: number | null; kaynak?: string | null }): Promise<boolean> {
+  const u = await kuyrukUygunlugu(c, g.aciklama, g.birim); if (!u.uygun) return false;
+  await katalogGelistirmeKaydiEkleTeklif(c, [g.dosya, g.satir, g.aciklama, g.birim]);
+  await kuyrukOneriYaz(c, { dosya: g.dosya, aciklama: g.aciklama, fiyat: g.fiyat ?? null, kaynak: g.kaynak ?? null, satir: g.satir });
+  return true;
+}
+
+/**
+ * DMO-5 eşitleme (RK2-A kalıbı): bekleyen kuyruk kayıtlarından kalem olmayanlar ve kartelada eşi olanlar silinmeden "Kataloğa Alınmadı" olur (gerekçe "Otomatik: …");
+ * bağlı onay bekleyen öneri Reddedildi olur. Kartela Önerileri kartı eşitlenir. Tekrar çalıştırılınca 0.
+ */
+export async function dmo5KuyruguEsitle(c: Db): Promise<{ kuyruk: number; oneri: number }> {
+  let kuyruk = 0; let oneri = 0;
+  for (const q of (await c.query(`SELECT kimlik, aciklama, birim, kart_onerisi_ref FROM katalog_gelistirme_kaydi WHERE durum IN ('Kuyrukta', 'Öneri Hazırlandı')`)).rows) {
+    const u = await kuyrukUygunlugu(c, q.aciklama, q.birim); if (u.uygun) continue;
+    await katalogGelistirmeKaydiKayitGuncelle(c, { kimlik: esit(q.kimlik) }, { durum: 'Kataloğa Alınmadı', karar_gerekcesi: u.neden, karar_zamani: SIMDI, ...(u.kod ? { kartela_kodu: u.kod } : {}) });
+    kuyruk++;
+    if (q.kart_onerisi_ref && (await kartOnerisiKayitGuncelle(c, { kimlik: esit(q.kart_onerisi_ref), durum: 'Onayda' }, { durum: 'Reddedildi', red_gerekcesi: u.neden, reddeden_rol: 'Sistem' })).rowCount) oneri++;
+  }
+  if (kuyruk) await kartelaOneriKartlari(c);
+  return { kuyruk, oneri };
+}
+
+/** Aynı işlem adındaki (tr_norm) bekleyen kuyruk kayıtları (farklı dosyalardan aynı iş tek öneridir). */
+async function ayniIsKuyrugu(c: Db, kuyruk: string): Promise<string[]> {
+  return (await c.query(`SELECT x.kimlik FROM katalog_gelistirme_kaydi x JOIN katalog_gelistirme_kaydi q ON tr_norm(btrim(x.aciklama)) = tr_norm(btrim(q.aciklama)) WHERE q.kimlik = $1 AND x.durum IN ('Kuyrukta', 'Öneri Hazırlandı')`, [kuyruk])).rows.map((r) => r.kimlik as string);
+}
+
 /** Bekleyen öneri sayısı: kuyruktaki Diğer kalemleri ve kuyruğa bağlı olmayan, onay bekleyen kart önerileri. */
 async function bekleyenSayisi(c: Db): Promise<number> {
   return Number((await c.query(`SELECT (SELECT count(*) FROM katalog_gelistirme_kaydi WHERE durum IN ('Kuyrukta', 'Öneri Hazırlandı'))
@@ -99,7 +160,10 @@ export async function kartelayaEkle(c: PoolClient, o: { kimlik: string; ana_bran
   // AÇ-K5 (CEO 27.12.2026): yeni kalemin izin gerektirir işareti bugünkü kelime kuralıyla önerilir; kartela yetkilisi Kartela Maliyetleri ekranında değiştirebilir.
   await kartelaKalemiEkleRapor(c, [kod, sur, o.ana_brans, o.alt_brans, o.tali_brans, o.islem, o.birim, o.maliyet_eur, (await import('./uyum.js')).kelimeIzinGerektirir(o.islem)]);
   await kartOnerisiKayitGuncelle(c, { kimlik: esit(o.kimlik) }, { durum: 'Eklendi', kod });
+  const bagli = (await c.query(`SELECT kimlik FROM katalog_gelistirme_kaydi WHERE kart_onerisi_ref = $1 LIMIT 1`, [o.kimlik])).rows[0]?.kimlik as string | undefined;
+  const hepsi = bagli ? await ayniIsKuyrugu(c, bagli) : [];
   await katalogGelistirmeKaydiKayitGuncelle(c, { kart_onerisi_ref: esit(o.kimlik) }, { durum: 'Kataloğa Eklendi', kartela_kodu: kod, karar_zamani: SIMDI }); // YG-662
+  if (hepsi.length) await katalogGelistirmeKaydiKayitGuncelle(c, { kimlik: hepsi, durum: ['Kuyrukta', 'Öneri Hazırlandı'] }, { durum: 'Kataloğa Eklendi', kartela_kodu: kod, karar_zamani: SIMDI }); // DMO-5: aynı iş tek öneri
   await bildir(c, { olay: `kart-oneri:${o.kimlik}`, kullanicilar: [o.hazirlayan_ref], baslik: `Kartela Kodu Hazır: ${kod}` });
   return kod;
 }
@@ -139,7 +203,11 @@ export function kartelaOneriYollari(s: FastifyInstance, b: Baglam) {
       ORDER BY 18`)).rows as OneriSatiri[];
     const sur = await yururlukSurumu(b.db);
     const branslar = (await b.db.query(`SELECT DISTINCT ana_brans ana, alt_brans alt, tali_brans tali FROM kartela_kalemi WHERE surum = $1 ORDER BY 1, 2, 3`, [sur])).rows;
-    return { oneriler: l, branslar, rollerim: r.filter((x) => x === OM || x === TM) };
+    // DMO-5: farklı dosyalardan gelen aynı iş (tr_norm) tek satır; dosya numaraları ve sayı gösterilir.
+    const tek = new Map<string, OneriSatiri & { dosyalar: string[] }>();
+    for (const x of l) { const k = x.kuyruk ? `q:${tr(x.aciklama).normalize('NFKD')}` : `o:${x.oneri}`; const v = tek.get(k); if (!v) tek.set(k, { ...x, dosyalar: [x.dosya_no] }); else { if (!v.dosyalar.includes(x.dosya_no)) v.dosyalar.push(x.dosya_no); if (!v.oneri && x.oneri) Object.assign(v, { ...x, dosyalar: v.dosyalar }); } }
+    const birimler = (await b.db.query(`SELECT deger FROM deger_listesi WHERE liste_kodu = 'LST_OLCU_BIRIMI' ORDER BY sira, deger`)).rows.map((x) => x.deger as string);
+    return { oneriler: [...tek.values()], branslar, birimler, rollerim: r.filter((x) => x === OM || x === TM) };
   });
 
   // Ortak onay: Operasyon Müdürü veya Teknik Müdür (rol sahibi) branşı, işlemi, birimi ve maliyeti onaylar; ikinci makam da onaylayınca kartelaya eklenir.
@@ -151,6 +219,10 @@ export function kartelaOneriYollari(s: FastifyInstance, b: Baglam) {
     const maliyet = Number(String(g.maliyet ?? '').replace(',', '.'));
     if (!g.ana?.trim() || !g.alt?.trim() || !g.tali?.trim() || !g.islem?.trim() || !g.birim?.trim() || !(maliyet > 0)) return y.code(400).send({ hata: 'Ana, alt ve tali branşı, işlem adını, birimi ve pozitif maliyeti yazmanızı rica ederiz.' });
     if (!(await b.db.query(`SELECT 1 FROM kartela_kalemi WHERE ana_brans = $1 AND alt_brans = $2 AND tali_brans = $3 LIMIT 1`, [g.ana.trim(), g.alt.trim(), g.tali.trim()])).rowCount) return y.code(400).send({ hata: 'Ana, alt ve tali branşı kartelada tanımlı branş listesinden seçiniz; kalem kodu tali branş koduna bağlanır.' }); // YG-857
+    // DMO-5: birim yalnız ölçü birimi listesinden; işlem adı ile birim aynı metin olamaz.
+    const birimler = (await b.db.query(`SELECT deger FROM deger_listesi WHERE liste_kodu = 'LST_OLCU_BIRIMI'`)).rows.map((x) => x.deger as string);
+    if (!birimler.includes(g.birim.trim())) return y.code(400).send({ hata: 'Birimi ölçü birimi listesinden seçiniz.' });
+    if (tr(g.birim) === tr(g.islem)) return y.code(400).send({ hata: 'İşlem adı ile birim aynı olamaz.' });
     const alan = { ana: g.ana.trim(), alt: g.alt.trim(), tali: g.tali.trim(), islem: g.islem.trim(), birim: g.birim.trim(), maliyet: Math.round(maliyet * 100) / 100 };
     return islem(async (c) => {
       let k = g.oneri ? (await c.query(`SELECT * FROM kart_onerisi WHERE kimlik = $1 FOR UPDATE`, [g.oneri])).rows[0] : undefined;
@@ -199,7 +271,7 @@ export function kartelaOneriYollari(s: FastifyInstance, b: Baglam) {
       const oneri = g.oneri ?? q?.kart_onerisi_ref ?? null;
       const karar = { durum: 'Kataloğa Alınmadı', karar_gerekcesi: g.gerekce!.trim(), karar_veren_ref: o.kullanici, karar_zamani: SIMDI };
       if (oneri) await kartOnerisiKayitGuncelle(c, { kimlik: esit(oneri), durum: 'Onayda' }, { durum: 'Reddedildi', red_gerekcesi: g.gerekce!.trim(), reddeden_rol: r[0] });
-      if (q) await katalogGelistirmeKaydiKayitGuncelle(c, { kimlik: esit(q.kimlik) }, karar);
+      if (q) await katalogGelistirmeKaydiKayitGuncelle(c, { kimlik: await ayniIsKuyrugu(c, q.kimlik) }, karar); // DMO-5: aynı iş tek öneri
       else if (oneri) await katalogGelistirmeKaydiKayitGuncelle(c, { kart_onerisi_ref: esit(oneri), durum: ['Kuyrukta', 'Öneri Hazırlandı'] }, karar);
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Kartela Önerisi Reddedildi', nesneTuru: oneri ? 'Kart Önerisi' : 'Katalog Geliştirme Kaydı', nesneKimligi: oneri ?? q.kimlik, gerekce: g.gerekce!.trim(), yeni: { makam: r[0] }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await kartelaOneriKartlari(c);
