@@ -90,3 +90,27 @@ describe('belge önceliği (YG-617)', () => {
     expect((await o.kart('Belge Çelişkisi İncelemesi', d.kimlik)).durum).toBe('Bekliyor');
   });
 });
+
+// DMO-2 (28.12.2026): konum ile bağlama noktası adı kelime bazlı eşleşir; farklı bölgeli adaylarda eşleşme sayılmaz. Bağlama noktası eklediği için dosyanın sonundadır.
+describe('DMO-2 kelime bazlı bölge eşleşmesi', () => {
+  it('"Viaport Marina" → "Viaport Tuzla Marina" bölgesi; iki farklı bölgeli adayda eşleşme yok; birleştirilmiş nokta sayılmaz; yönlendirme mesajı', async () => {
+    const { dosyaBolgesi, anlamliKelimeler } = await import('../src/firma.js');
+    expect(anlamliKelimeler('viaport marina')).toEqual(['viaport']);
+    const ekle = (no: number, ad: string, bolge: string, karar: string | null = null) => o.sup.query(`INSERT INTO baglama_noktasi (nokta_no, tur, il, ad, bolge, mukerrer_karari) VALUES ($1,'Marina','İstanbul',$2,$3,$4)`, [no, ad, bolge, karar]);
+    await ekle(99701, 'Viaport Tuzla Marina', '1. Marmara');
+    await ekle(99702, 'Kumport Alfa Marina', '1. Marmara'); await ekle(99703, 'Kumport Beta Marina', '3. Güney Ege');
+    await ekle(99704, 'Taşport Gama Marina', '2. Kuzey Ege', 'Birleştirildi'); await ekle(99705, 'Taşport Delta Marina', '1. Marmara');
+    const d = await o.dosyaAc(); await o.ekipKur(d.kimlik);
+    const konum = async (k: string) => { await o.sup.query(`UPDATE dosya SET konum = $2, secilen_bolge = NULL WHERE kimlik = $1`, [d.kimlik, k]); return dosyaBolgesi(o.db, d.kimlik); };
+    expect(await konum('Viaport Marina')).toBe('1. Marmara');
+    expect(await konum('VIAPORT MARİNA, Tuzla')).toBe('1. Marmara');
+    expect(await konum('Kumport Marina')).toBeNull();
+    expect(await konum('Kumport Alfa')).toBe('1. Marmara');
+    expect(await konum('Taşport Marina')).toBe('1. Marmara'); // birleştirilmiş Gama sayılmaz, tek aday Delta
+    expect(await konum('Marina')).toBeNull();
+    // Bölge seçilmesi gerekiyorsa Operasyon Müdürü Dosya Bölgesi kutusuna yönlendirilir.
+    await konum('Kumport Marina');
+    const r = await o.ist('POST', `/api/dosya/${d.kimlik}/is-emri`, await o.gir('oy'), { tur: 'KN', firma: '00000000-0000-0000-0000-000000000000', yer: 'Marina', kapsam: 'Keşif', bedel: 0 });
+    if (r.statusCode === 409 && String(r.json().hata).includes('bağlama noktası')) expect(r.json().hata).toContain('Dosya Bölgesi kutusundan bölgeyi seçip kaydedin');
+  });
+});

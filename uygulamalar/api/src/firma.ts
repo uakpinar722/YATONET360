@@ -100,10 +100,33 @@ function uygunlukEngeli(f: { kayit_asamasi: string; ag_statusu: string | null; d
   if (!f.brans_var) return 'Firma bu branşta yetkili değildir.';
   return null;
 }
-/** YG-303, YG-322: dosyanın bölgesi; konum bağlama noktası adıyla eşleşirse o noktanın bölgesi (eşleşme yoksa null, denetim yapılmaz). */
+/** DMO-2: konum eşleşmesinde anlam taşımayan genel kelimeler (tr_norm biçiminde). */
+export const BOLGE_GENEL_KELIME = new Set(['marina', 'marinasi', 'marin', 'port', 'liman', 'limani', 'yat', 'yati', 'yatlimani', 'cekek', 'cekekyeri', 'tersane', 'tersanesi', 've']);
+/** DMO-2: konumdan anlamlı kelimeler (tr_norm uygulanmış metinden; noktalama ve genel kelimeler atılır). */
+export const anlamliKelimeler = (normMetin: string) => normMetin.split(/[^\p{L}\p{N}]+/u).filter((k) => k.length >= 2 && !BOLGE_GENEL_KELIME.has(k));
+/**
+ * YG-303, YG-322: dosyanın bölgesi; konum bağlama noktası adıyla eşleşirse o noktanın bölgesi, eşleşmezse seçilen bölge (yoksa null, denetim yapılmaz).
+ * DMO-2 (28.12.2026): önce tam alt dize eşleşmesi (en uzun ad) aranır; yoksa kelime bazlı eşleşme: konumdaki anlamlı kelimelerin (genel kelimeler hariç) HEPSİ
+ * nokta adının kelimeleri arasında geçiyorsa aday olur ("Viaport Marina" → "Viaport Tuzla Marina"). Adaylar tek bölgedeyse o bölge alınır; farklı bölgedeyse
+ * eşleşme sayılmaz. Birleştirilmiş (mükerrer) nokta sayılmaz. Karşılaştırma tr_norm ile küçük harf ve aksansızdır.
+ */
 export async function dosyaBolgesi(db: Db, dosya: string): Promise<string | null> {
-  return (await db.query(`SELECT coalesce(n.bolge, d.secilen_bolge) bolge FROM dosya d LEFT JOIN LATERAL (SELECT bolge FROM baglama_noktasi n WHERE n.bolge IS NOT NULL AND (n.mukerrer_karari IS DISTINCT FROM 'Birleştirildi') AND d.konum IS NOT NULL AND length(trim(d.konum)) > 2
-      AND (lower(d.konum) LIKE '%' || lower(n.ad) || '%' OR lower(n.ad) LIKE '%' || lower(d.konum) || '%') ORDER BY length(n.ad) DESC LIMIT 1) n ON true WHERE d.kimlik = $1`, [dosya])).rows[0]?.bolge ?? null;
+  const d = (await db.query(`SELECT d.secilen_bolge, d.konum, tr_norm(coalesce(d.konum, '')) k,
+      (SELECT n.bolge FROM baglama_noktasi n WHERE n.bolge IS NOT NULL AND (n.mukerrer_karari IS DISTINCT FROM 'Birleştirildi') AND d.konum IS NOT NULL AND length(trim(d.konum)) > 2
+        AND (lower(d.konum) LIKE '%' || lower(n.ad) || '%' OR lower(n.ad) LIKE '%' || lower(d.konum) || '%') ORDER BY length(n.ad) DESC LIMIT 1) tam
+    FROM dosya d WHERE d.kimlik = $1`, [dosya])).rows[0];
+  if (!d) return null;
+  const kelimeler = d.konum && String(d.konum).trim().length > 2 ? anlamliKelimeler(String(d.k)) : [];
+  if (d.tam && kelimeler.length) return d.tam; // yalnız genel kelimeden oluşan konum ("Marina") hiçbir noktayla eşleşmez
+  if (kelimeler.length) {
+    const bolgeler = new Set<string>();
+    for (const n of (await db.query(`SELECT bolge, tr_norm(ad) ad FROM baglama_noktasi WHERE bolge IS NOT NULL AND (mukerrer_karari IS DISTINCT FROM 'Birleştirildi')`)).rows) {
+      const ak = new Set(String(n.ad).split(/[^\p{L}\p{N}]+/u));
+      if (kelimeler.every((k) => ak.has(k))) bolgeler.add(n.bolge as string);
+    }
+    if (bolgeler.size === 1) return [...bolgeler][0]!;
+  }
+  return d.secilen_bolge ?? null;
 }
 
 /** YG-330: aynı branştaki geçmiş iş emirlerinin en az yarısında tehlikeli atık işaretlendiyse öneri verilir. */
@@ -715,7 +738,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     if (red) await izYaz(db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Reddeden Firmaya Yeniden Atama', nesneTuru: 'Dosya', nesneKimligi: id, gerekce: (g as { yenidenAtamaGerekcesi?: string }).yenidenAtamaGerekcesi!.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     const dBolge = await dosyaBolgesi(db, id);
     // YG-322: bağlama noktası ana verisi varken konumu eşleşmeyen dosyada bölge seçilmeden iş emri yayımlanmaz.
-    if (!dBolge && (await db.query(`SELECT 1 FROM baglama_noktasi WHERE bolge IS NOT NULL LIMIT 1`)).rowCount) return y.code(409).send({ hata: 'Dosya konumu bir bağlama noktasıyla eşleşmedi; dosyanın bölgesini seçiniz.', islem: 'Bölge Seç', hedef: `db-${id}` });
+    if (!dBolge && (await db.query(`SELECT 1 FROM baglama_noktasi WHERE bolge IS NOT NULL LIMIT 1`)).rowCount) return y.code(409).send({ hata: `Dosya konumu bir bağlama noktasıyla eşleşmedi; ${await bolgeSecer(id, o.kullanici) ? 'Dosya sayfasındaki Dosya Bölgesi kutusundan bölgeyi seçip kaydedin.' : 'Dosya Sorumlusundan Dosya Bölgesi kutusunda bölgeyi seçmesini isteyin.'}`, islem: 'Bölge Seç', hedef: `db-${id}` }); // DMO-2: kim seçecekse ona göre yönlendirme
     { const h = await (await import('./brans.js')).bransHatasi(db, g.brans); if (h) return y.code(400).send({ hata: h }); } // YG-664
     const engel = await firmaUygunlugu(db, g.firma, g.brans ?? null, dBolge);
     if (engel) return y.code(409).send({ hata: engel });
