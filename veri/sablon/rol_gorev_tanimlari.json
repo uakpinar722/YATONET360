@@ -1040,7 +1040,7 @@
 },
 {
 "t": "m",
-"m": "Kartela bandını aşan “Bant dışı” kalemlere gerekçeli onay verir; onay olmadan teklif gönderilmez."
+"m": "Kartela bandının üst sınırını aşan “Bant dışı” kalemlere gerekçeli onay verir; onay olmadan teklif gönderilmez. Bandın altında kalan satış fiyatı sistemce alt bant değerine taşınır, onay istemez."
 },
 {
 "t": "m",
@@ -1510,7 +1510,7 @@
 },
 {
 "t": "m",
-"m": "Kartela bandını aşan “Bant dışı” kalemi Ticari İşler Direktörünün gerekçeli onayına yönlendirir, onay olmadan teklifi göndermez; kartela dışı kalemi işaretli açar."
+"m": "Kartela bandının üst sınırını aşan “Bant dışı” kalemi Ticari İşler Direktörünün gerekçeli onayına yönlendirir, onay olmadan teklifi göndermez (bandın altında kalan satış fiyatı sistemce alt bant değerine taşınır, onay istemez); kartela dışı kalemi işaretli açar."
 },
 {
 "t": "m",

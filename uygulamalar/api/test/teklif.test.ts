@@ -96,14 +96,17 @@ beforeEach(async () => { await o.sup.query(`UPDATE dosya_ekibi_atamasi SET bitis
 
 describe('fiyat kuralı (YG-185, YG-187, YG-1709)', () => {
   it('satış = firma × 1,3; yuvarlama yok, iki hane; kartela maliyetinde bant içinde', () => {
-    expect(kalemHesapla(51, 10, 1.3, 0.15, 51)).toEqual({ birimSatis: 66.3, tutar: 663, bantDisi: false, bant: { alt: 56.36, ust: 76.25 } });
+    expect(kalemHesapla(51, 10, 1.3, 0.15, 51)).toEqual({ birimSatis: 66.3, tutar: 663, bantDisi: false, bant: { alt: 56.36, ust: 76.25 }, altBandaTasindi: false });
   });
   it('bant sınırı: alt ve üst dahil, dışı işaretlenir; kartela dışı kontrol dışında', () => {
     expect(kalemHesapla(43.36, 1, 1.3, 0.15, 51).bantDisi).toBe(false); // 56,37
-    expect(kalemHesapla(43.3, 1, 1.3, 0.15, 51).bantDisi).toBe(true); // 56,29
+    // FKL4-K2 (CEO 28.12.2026): bandın altındaki satış alt bant değerine taşınır; bant dışı sayılmaz.
+    expect(kalemHesapla(43.3, 2, 1.3, 0.15, 51)).toEqual({ birimSatis: 56.36, tutar: 112.72, bantDisi: false, bant: { alt: 56.36, ust: 76.25 }, altBandaTasindi: true }); // 56,29 → 56,36
+    expect(kalemHesapla(30, 1, 1.3, 0.15, 51)).toMatchObject({ birimSatis: 56.36, bantDisi: false, altBandaTasindi: true });
     expect(kalemHesapla(58.65, 1, 1.3, 0.15, 51).bantDisi).toBe(false); // 76,25
     expect(kalemHesapla(58.7, 1, 1.3, 0.15, 51).bantDisi).toBe(true); // 76,31
-    expect(kalemHesapla(999, 1, 1.3, 0.15, null)).toMatchObject({ bantDisi: false, bant: null });
+    expect(kalemHesapla(999, 1, 1.3, 0.15, null)).toMatchObject({ birimSatis: 1298.7, bantDisi: false, bant: null, altBandaTasindi: false }); // Diğer (kartela dışı): firma × katsayı aynen
+    expect(kalemHesapla(10, 1, 1.3, 0.15, null)).toMatchObject({ birimSatis: 13, altBandaTasindi: false });
   });
   it('toplamlar: ara − indirim − keşif mahsubu + KDV; opsiyon ayrı', () => {
     expect(toplamlar([{ tutar_eur: 1000, opsiyon: false }, { tutar_eur: 200, opsiyon: true }], 5, 100, 20)).toEqual({ ara: 1000, ops: 200, ind: 50, matrah: 850, kdv: 170, genel: 1020 });
@@ -221,6 +224,17 @@ describe('teklif hazırlama (YG-185, YG-1599)', () => {
     expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Fiyat Teklifi Hazırla' AND ozet LIKE '%Firma fiyatı geldi%' AND nesne_kimligi = (SELECT kimlik::text FROM kapsam_cetveli WHERE dosya_ref = $1 AND durum = 'Onaylı' LIMIT 1)`, [d.kimlik])).rows[0].n).toBeGreaterThan(0);
     const r = await o.ist('POST', `/api/dosya/${d.kimlik}/teklif`, await o.gir('ts'), { firmaTeklifi: ff });
     expect(r.statusCode).toBe(409); expect(r.json().eksik).toEqual(['S002']);
+  });
+  it('FKL4-K2: maliyet bandının altındaki firma fiyatında LGM satışı alt bant değerine taşınır; bant dışı değil, TİD onayı istenmez; firma fiyatı değişmez', async () => {
+    const d = await hazir(); const t = await teklifAc(d, 30); const c = await o.gir('ts');
+    expect(t.bantDisi).toBe(0);
+    const k = (await o.sup.query(`SELECT k.birim_satis_fiyati_eur, k.tutar_eur, k.bant_disi, k.alt_banda_tasindi, k.birim_maliyet_eur, f.birim_fiyat_eur FROM fiyat_teklifi_kalemi k JOIN firma_fiyat_kalemi f ON f.kimlik = k.firma_kalem_ref WHERE k.teklif_ref = $1`, [t.kimlik])).rows[0];
+    expect(k).toMatchObject({ birim_satis_fiyati_eur: '56.36', tutar_eur: '563.60', bant_disi: false, alt_banda_tasindi: true, birim_maliyet_eur: '30.00', birim_fiyat_eur: '30.00' });
+    expect((await o.ist('GET', `/api/dosya/${d.kimlik}/teklifler`, c)).json().teklifler[0]).toMatchObject({ bant_disi: false, alt_banda: 1 });
+    const og = await o.ist('POST', `/api/teklif/${t.kimlik}/onaya-gonder`, c); expect(String(og.json().hata ?? '')).not.toContain('Bant dışı');
+    // Dışa giden Fiyat Teklifi belgesinde not yok, yalnız fiyat.
+    const { teklifTanim } = await import('../src/belge_uret.js'); const pdf = JSON.stringify((await teklifTanim(o.db, t.kimlik, 'K', 'http://x')).t);
+    expect(pdf).toContain('56,36'); expect(pdf).not.toMatch(/alt banda|Alt Banda/);
   });
   it('bant dışı kalem TİD onayı olmadan onaya gönderilemez', async () => {
     const d = await hazir(); const t = await teklifAc(d, 100); const c = await o.gir('ts');

@@ -255,7 +255,7 @@ interface Satir { kod: string; bolge?: string; aciklama: string; nitelik: string
 interface Kayitlar {
   cetveller: { kimlik: string; surum: number; durum: string; satir: number }[];
   ekonomikKilit: boolean;
-  teklifler: { ana_teklif_no?: string | null; bant_disi?: boolean; bant_onayli?: boolean; kimlik: string; teklif_no: string; surum_no: number; teklif_turu: string; statu: string; karar: string | null; ara_toplam_eur: string; genel_toplam_eur: string; gecerlilik_bitis_tarihi: string | null; teklif_muhatabi: string; onaylayan?: { taraf: string | null; yetkili: string; kanal: string; zaman: string } | null }[];
+  teklifler: { ana_teklif_no?: string | null; bant_disi?: boolean; alt_banda?: number; bant_onayli?: boolean; kimlik: string; teklif_no: string; surum_no: number; teklif_turu: string; statu: string; karar: string | null; ara_toplam_eur: string; genel_toplam_eur: string; gecerlilik_bitis_tarihi: string | null; teklif_muhatabi: string; onaylayan?: { taraf: string | null; yetkili: string; kanal: string; zaman: string } | null }[];
   firma: { kimlik: string; teklif_no: string; durum: string; toplam_eur: string; gecerlilik: string; aralik_disi?: number }[];
   zarfSapmalari: { kimlik: string; aciklama: string; is_emri_no: string }[];
   /** F6a-K2: paketli dosyada elle Ek Fiyat Teklifine izinli firma teklifleri (kendiliğinden hazırlanamayan onaylı paket); paketsiz dosyada null (sınır yok). */ elleEkFirma?: string[] | null;
@@ -439,6 +439,7 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
               {ticari && t.statu === 'Taslak' && <TeklifIndirim teklif={t.kimlik} uygular={roller.includes('Genel Müdür Yardımcısı') || roller.includes('CEO')} yap={yap} />}
               {ticari && t.statu === 'Taslak' && <KartelaUyari teklif={t.kimlik} />}
               {ticari && t.statu === 'Taslak' && <TeklifOdemeBilgisi teklif={t.kimlik} yap={yap} />}
+              {(t.alt_banda ?? 0) > 0 && <em className="rozet gri" title="Satış fiyatı bandın altındaydı; alt bant değerine taşındı (yalnız LGM ekranında)">Alt Banda Taşındı: {t.alt_banda} Kalem</em>}{/* FKL4-K2 */}
               {t.bant_disi && <span className="hata">{t.bant_onayli ? 'Bant Dışı · Onaylı' : '⚠ Bant Dışı · Ticari İşler Direktörü onayı bekleniyor'}</span>}
               {ticari && t.statu === 'Taslak' && t.bant_disi && !t.bant_onayli && <BantOnayi teklif={t.kimlik} yap={yap} />}
               {rollerim.includes('Dosya Sorumlusu') && t.statu === 'Karar' && <CaymaKaydi teklif={t.kimlik} yap={yap} />}
@@ -1810,10 +1811,10 @@ function TeklifIndirim({ teklif, uygular, yap }: { teklif: string; uygular: bool
 
 /** YG-233: kartelalı kalemde satış fiyatı ve izin verilen aralık (alt – üst) Türkçe sayı biçimiyle. */
 function BantAraligi({ teklif }: { teklif: string }) {
-  const [l, setL] = useState<{ sira_no: number; aciklama: string; ana_brans?: string | null; alt_brans?: string | null; tali_brans?: string | null; birim_satis_fiyati_eur: string; bant_alt_eur: string | null; bant_ust_eur: string | null; bant_disi: boolean }[]>([]);
+  const [l, setL] = useState<{ sira_no: number; aciklama: string; ana_brans?: string | null; alt_brans?: string | null; tali_brans?: string | null; birim_satis_fiyati_eur: string; bant_alt_eur: string | null; bant_ust_eur: string | null; bant_disi: boolean; alt_banda_tasindi?: boolean }[]>([]);
   useEffect(() => { void istek<{ kalemler: typeof l }>(`/teklif/${teklif}`).then((x) => setL(x.kalemler)).catch(() => setL([])); }, [teklif]);
   const s = (x: string) => Number(x).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return <>{l.filter((k) => k.bant_alt_eur !== null && k.bant_ust_eur !== null).map((k) => <div key={k.sira_no} className={k.bant_disi ? 'uyari' : undefined}>{k.ana_brans ? `${k.ana_brans} / ${k.alt_brans} / ${k.tali_brans} · ` : ''}{k.aciklama} · Birim Satış: {s(k.birim_satis_fiyati_eur)} · Aralık: {s(k.bant_alt_eur!)} - {s(k.bant_ust_eur!)} EUR</div>)}</>;
+  return <>{l.filter((k) => k.bant_alt_eur !== null && k.bant_ust_eur !== null).map((k) => <div key={k.sira_no} className={k.bant_disi ? 'uyari' : undefined}>{k.ana_brans ? `${k.ana_brans} / ${k.alt_brans} / ${k.tali_brans} · ` : ''}{k.aciklama} · Birim Satış: {s(k.birim_satis_fiyati_eur)} · Aralık: {s(k.bant_alt_eur!)} - {s(k.bant_ust_eur!)} EUR{k.alt_banda_tasindi ? ' · Alt banda taşındı' : ''}</div>)}</>;
 }
 
 /** YG-1705, YG-1704: birlikte yazılmayan kartela kalemleri taslak teklifte sarı uyarıyla gösterilir. */
