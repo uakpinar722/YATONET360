@@ -577,7 +577,7 @@ On this page you see your planned location and appointments for the next 7 days.
 
 ### Scope and Bill of Quantities
 
-On this page you correct the scope and quantity lines coming from the Firm Technical Report, apply the meeting decisions and send the bill for approval.
+On this page, only in older files without a survey package, you correct the scope and quantity lines coming from the Firm Technical Report, apply the meeting decisions and send the bill for approval. In a file with a survey package LGM does not prepare quantities; the items come from the firm’s price list based quotation.
 
 ### Priority Downgrade Request
 
@@ -619,11 +619,11 @@ On this page you follow the open files of the Technical Department with their te
 
 ### Technical Report Approval
 
-On this page you review the technical report prepared by the Technical Specialist as the final approval authority, and approve it or return it with justification.
+On this page, as the final approval authority, you review the Additional Technical Report written by the Technical Specialist (in older files without a survey package also the technical report), approve it or return it with a reason. In a file with a survey package the LGM Technical Report and the Additional Technical Report of additional scope are created automatically with the joint approval of the package.
 
 ### Scope and Bill of Quantities Approval
 
-On this page, as final approval authority, you review the scope and bill of quantities, and approve it or return it with justification.
+On this page, only in older files without a survey package, as the final approval authority you review the scope and quantity bill, approve it or return it with a reason. In a file with a survey package the bill is created with the joint approval of the package.
 
 ### Assignment
 

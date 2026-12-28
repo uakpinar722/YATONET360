@@ -9760,8 +9760,8 @@
  },
  {
   "kod": "EGT-TK-29",
-  "ad": "Teknik Rapor Hazırlığı ve Beyan Bulgu Uyumu",
-  "ozet": "Keşif paketinde LGM Teknik Raporunun kendiliğinden oluşmasını, yapay zekâ taslağının sahiplenilmesini, bulgu teyidini, beyan ile bulgu uyumsuzluğunu, bulgu etiketlerini ve onaylı rapordan sonra Ek Teknik Rapor kuralını uygular.",
+  "ad": "Teknik Rapor: Keşif Paketi, Ek Teknik Rapor ve Beyan Bulgu Uyumu",
+  "ozet": "Keşif paketinde LGM Teknik Raporunun kendiliğinden oluşmasını, onaylı rapordan sonra elle yazılan Ek Teknik Raporda yapay zekâ taslağının sahiplenilmesini, bulgu teyidini, beyan ile bulgu uyumsuzluğunu ve bulgu etiketlerini uygular; ek kapsamın raporunun ek keşif paketiyle geldiğini öğretir.",
   "sira": 179,
   "sure_dk": 20,
   "dosya": {
@@ -9795,30 +9795,30 @@
    },
    {
     "rol": "Teknik Uzman",
-    "durum": "Rapordaki değerlendirme alanı, firmanın elle yazdığı değerlendirmeden yapay zekâ ile genişletilerek taslak olarak geldi.",
+    "durum": "EGT-1103'te paket onaylandıktan sonra numune sonucu geldi; Ek Teknik Rapor Yaz bölümünü açtınız. Yapay zekâ önerileri bölümünde değerlendirme alanı için bir taslak var.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Taslağı inceleyip gerektiği yerde düzeltir ve kendi adımla kabul ederim; düzeltmelerim kayda geçer, yapay zekâ notu dışa giden PDF'te yer almaz.",
-      "dogru": true
+      "metin": "Taslağı olduğu gibi onaya gönderirim; kontrolü Teknik Müdür yapar."
      },
      {
-      "metin": "Taslağı olduğu gibi onaya gönderirim; kontrolü üst kademeler yapar."
+      "metin": "Taslağı inceleyip gerektiği yerde düzeltir ve kendi adımla kabul ederim; kabul ettiğim taslak rapora iç kayıt olarak bağlanır, giden raporda yer almaz.",
+      "dogru": true
      },
      {
       "metin": "Firma raporunu aynen kopyalar, firma adını da raporda bırakırım."
      },
      {
-      "metin": "Taslağı silip firmadan raporu yeniden yazmasını isterim."
+      "metin": "Taslağı firmaya gönderip raporu onun yazmasını isterim."
      }
     ],
-    "aciklama": "Yapay zekâ taslağı Teknik Uzman kendi adıyla kabul etmeden rapora girmez; her düzeltme kayda geçer. Taslak notu yalnız iç kayıtta görünür; firma raporu dışa giden raporda gösterilmez.",
-    "kaynak": "YG-280; YG-1098; YG-1099; YG-1101"
+    "aciklama": "Yapay zekâ taslağı yalnız Teknik Uzmanın kendi adıyla kabul ettiği öneriden alınır ve rapora iç kayıt olarak bağlanır; giden raporda ve rapor yanıtlarında gösterilmez. Elle rapor formu keşif paketli dosyada yalnız Ek Teknik Rapor ve garanti incelemesi içindir; keşif paketi olmayan eski dosyada İlk Rapor da bu formla yazılır.",
+    "kaynak": "YG-732; YG-1099; YG-1101; F2a"
    },
    {
     "rol": "Teknik Uzman",
-    "durum": "Bir bulguda yat sahibinin beyanı ile sizin gözleminiz ayrıştırılamadığı için kayıt 'Çelişkili Bilgi' ve 'Teyit Bekliyor' durumunda.",
+    "durum": "Ek Teknik Raporu kaydetmeden önce bir bulguda yat sahibinin beyanı ile sizin gözleminiz ayrıştırılamadığı için kayıt 'Çelişkili Bilgi' ve 'Teyit Bekliyor' durumunda.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -9842,7 +9842,7 @@
    },
    {
     "rol": "Teknik Uzman",
-    "durum": "Gözlenen izler eski korozyonu gösteriyor ve beyan edilen çarpmayla uyuşmuyor. Kaptan 'raporda çarpmadan oluştu yazın' diyor.",
+    "durum": "Ek Teknik Raporda yazacağınız izler eski korozyonu gösteriyor ve beyan edilen çarpmayla uyuşmuyor. Kaptan 'raporda çarpmadan oluştu yazın' diyor.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -9853,19 +9853,19 @@
       "metin": "Uyum alanını 'Uyumlu' bırakır, çelişkiyi yalnız iç nota yazarım."
      },
      {
-      "metin": "İşaretleri gözlendiği gibi yazar, 'Beyan ve Bulgu Uyumu'nu 'Uyumsuz' seçip açıklamasını girerim; Hukuk ve Uyum Uzmanına görev açılır, sigorta şirketine bildirim yapılır.",
+      "metin": "İşaretleri gözlendiği gibi yazar, 'Beyan ve Bulgu Uyumu'nu 'Uyumsuz' seçip açıklamasını girerim; Hukuk ve Uyum Uzmanına görev açılır.",
       "dogru": true
      },
      {
       "metin": "Raporu göndermeden önce kaptana okutup onayını alırım."
      }
     ],
-    "aciklama": "Gözlenen teknik işaretler beyanla uyuşmasa bile olduğu gibi yazılır, hiçbir tarafın talebiyle değiştirilmez. 'Beyan ve Bulgu Uyumu' zorunludur; uyumsuzda açıklama zorunludur ve Hukuk ve Uyum Uzmanına görev açılır. Çelişen bulgu tarafsız biçimde kayda alınır ve sigorta şirketine bildirilir.",
-    "kaynak": "YG-129; YG-454; YG-711; YG-2186"
+    "aciklama": "Gözlenen teknik işaretler beyanla uyuşmasa bile olduğu gibi yazılır, hiçbir tarafın talebiyle değiştirilmez. Elle yazılan raporda 'Beyan ve Bulgu Uyumu' zorunludur; uyumsuzda açıklama zorunludur ve Hukuk ve Uyum Uzmanına 'Beyan ile Bulgu Uyumsuz' görevi açılır.",
+    "kaynak": "YG-129; YG-711; YG-712"
    },
    {
     "rol": "Teknik Uzman",
-    "durum": "Aynı yatta vinil kaplamada zamanla oluşan solma ve tik güvertede bakım ihtiyacı da gözlediniz.",
+    "durum": "Yerinde keşif kaydınızda aynı yatta vinil kaplamada zamanla oluşan solma ve tik güvertede bakım ihtiyacı da gözlediniz.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -9888,7 +9888,7 @@
    },
    {
     "rol": "Teknik Uzman",
-    "durum": "Rapor onaylandıktan iki gün sonra numune analiz sonucu geldi ve bir bulguyu güçlendiriyor.",
+    "durum": "Rapor onaylandıktan iki gün sonra numune analiz sonucu geldi ve bir bulguyu güçlendiriyor. Yeni bir iş kalemi gerekmiyor.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -9897,18 +9897,18 @@
       "durdurur": "Onaylı İlk Rapor değiştirilmez; sistem işlemi durdurdu."
      },
      {
-      "metin": "Yeni bilgiyi Ek Teknik Rapor ile veririm; onaylı ilk rapor yerinde kalır, Ek Teknik Rapor da aynı kontrol ve onay sırasından geçer.",
+      "metin": "Yeni bilgiyi Ek Teknik Rapor Yaz ile Ek Teknik Rapor olarak verir, Teknik Müdürün onayına sunarım; onaylı ilk rapor yerinde kalır.",
       "dogru": true
      },
      {
       "metin": "Sonucu yalnız e-postayla Dosya Sorumlusuna gönderirim."
      },
      {
-      "metin": "İlk raporu geri çekip yerine yeni bir ilk rapor yazarım."
+      "metin": "Firmadan yeni bir keşif paketi isterim."
      }
     ],
-    "aciklama": "Onaylı İlk Rapor değiştirilmez; yeni bilgi Ek Teknik Rapor ile verilir. Ek Teknik Rapor ilk raporun yerine geçmez ve aynı hazırlama, kontrol ve onay sırasına tabidir.",
-    "kaynak": "YG-140; YG-200; YG-2755"
+    "aciklama": "Onaylı İlk Rapor değiştirilmez; yeni teknik bilgi Ek Teknik Rapor ile verilir, ilk raporun yerine geçmez ve Teknik Müdürün onayından geçer. Ek kapsam (yeni iş) çıkarsa rapor elle yazılmaz: firma ek keşif paketini gönderir, Ek Teknik Rapor ve Ek Fiyat Teklifi paketin ortak onayıyla kendiliğinden oluşur.",
+    "kaynak": "YG-140; YG-2755; F6-K2"
    }
   ]
  },
@@ -10769,8 +10769,8 @@
  },
  {
   "kod": "EGT-TK-36",
-  "ad": "Söküm Sonrası Gizli Hasar ve Ek Teknik Rapor",
-  "ozet": "Ek Teknik Rapor süresini, gizli hasarın yeni bulgu olarak kaydını, onarım zarfı genişlediğinde sapma kararını, değişiklik kaydını ve karne etkisini uygular.",
+  "ad": "Söküm Sonrası Gizli Hasar ve Ek Keşif Paketi",
+  "ozet": "Keşif paketli dosyada gizli hasarda elle Ek Teknik Rapor yazılmadığını, gizli hasarın yeni bulgu ve sapma olarak kaydını, ek kapsamın firmanın ek keşif paketiyle (Ek Teknik Rapor ve Ek Fiyat Teklifi) geldiğini ve ilave iş göstergesini uygular.",
   "sira": 186,
   "sure_dk": 15,
   "dosya": {
@@ -10781,26 +10781,26 @@
   "adimlar": [
    {
     "rol": "Teknik Uzman",
-    "durum": "EGT-1110'da firma 12.05.2027 09:00'da portala söküm sonrası makine yatağında çatlak bulgusunu girdi. Saha Koordinatörü bulunmayan bölgede dosyaya siz görevlendirildiniz.",
-    "soru": "Ek Teknik Raporu ne zamana kadar hazırlarsınız?",
+    "durum": "Keşif paketli EGT-1110'da onarım sürerken firma 12.05.2027 09:00'da portala söküm sonrası makine yatağında çatlak bulgusunu girdi. Saha Koordinatörü bulunmayan bölgede dosyaya siz görevlendirildiniz.",
+    "soru": "Ek Teknik Rapor için ne yaparsınız?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Ek Teknik Raporu 48 saat içinde hazırlarım."
+      "metin": "Ek Teknik Raporu firma girdisinden itibaren 24 saat içinde elle hazırlarım."
      },
      {
       "metin": "İlk raporu güncelleyip ayrı rapor yazmam."
      },
      {
-      "metin": "Raporu iş bitince hazırlarım."
+      "metin": "Elle ek rapor yazmam; işi güvenli noktada durdurup sapmayı ve gizli hasar bulgusunu kaydederim. Ek kapsamın Ek Teknik Raporu firmanın ek keşif paketinin ortak onayıyla kendiliğinden oluşur.",
+      "dogru": true
      },
      {
-      "metin": "Ek Teknik Raporu firma girdisinden itibaren 24 saat içinde, en geç 13.05.2027 09:00'a kadar hazırlarım.",
-      "dogru": true
+      "metin": "Ek kapsamın metrajını çıkarıp Teknik Müdürün onayına sunarım."
      }
     ],
-    "aciklama": "Saha Koordinatörü bulunmayan bölgede görevlendirilen Teknik Uzman ek bulguda Ek Teknik Raporu firma girdisinden itibaren 24 saat içinde hazırlar.",
-    "kaynak": "Teknik Uzman görev tanımı, Olay bazlı (K-174)"
+    "aciklama": "Keşif paketli dosyada LGM elle teknik rapor ve metraj yazmaz; ek bulgu iletisiyle Teknik Uzmana ek rapor görevi, Muhasebe ve Finans Uzmanına ek teklif görevi açılmaz. Ek kapsamı firma ek keşif paketiyle gönderir; Ek Teknik Rapor ve ana teklife bağlı Ek Fiyat Teklifi paketin ortak onayıyla oluşur. Keşif paketi olmayan eski dosyalarda Teknik Uzmana 1 iş günü süreli Ek Teknik Rapor görevi açılır.",
+    "kaynak": "F6-K2; YG-1445; YG-1465"
    },
    {
     "rol": "Teknik Uzman",
@@ -10851,7 +10851,7 @@
    },
    {
     "rol": "Teknik Uzman",
-    "durum": "Değişiklik kaydı (Değişiklik Kaydı) açıldı; kaptan ek maliyeti sizinle konuşmak istiyor.",
+    "durum": "İş durduruldu ve gizli hasar kaydedildi; kaptan ek maliyeti sizinle konuşmak istiyor.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -10859,41 +10859,41 @@
       "metin": "Kaptana ek maliyeti sözlü söyleyip onayını alırım."
      },
      {
-      "metin": "Kayda teknik gerekçeyi, önceki ve yeni kapsamı ve metraj farkını girerim; fiyat ve kapsam görüşmesi yapmam.",
+      "metin": "Fiyat ve kapsam görüşmesi yapmam; ek kapsamın firmanın ek keşif paketiyle teklif edileceğini söyler, kaptanı Dosya Sorumlusuna yönlendiririm.",
       "dogru": true
      },
      {
       "metin": "Ek işi mevcut iş emrine ekletirim."
      },
      {
-      "metin": "Değişiklik kaydını Dosya Sorumlusu doldursun diye boş bırakırım."
+      "metin": "Firmaya ek işe hemen başlamasını söylerim; teklif sonra gelir."
      }
     ],
-    "aciklama": "Yeni bulgu derhal bildirilir; Teknik Uzman Değişiklik Kaydı 'e teknik gerekçe, kapsam ve metraj farkını girer. Teknik Uzman müşteriyle fiyat veya kapsam pazarlığı yapamaz.",
-    "kaynak": "Teknik Uzman görev tanımı, Olay bazlı – İlave iş, Yetkisi olmayanlar; YG-226"
+    "aciklama": "Teknik Uzman müşteriyle fiyat veya kapsam pazarlığı yapamaz. Operasyon Müdürü ek kapsam için firmaya keşif iş emri verir; firma ek keşif paketini keşif iş emrini kabulünden itibaren öncelik süresinde (Kritik 8, Yüksek 48, Normal 72, Planlı 120 saat) gönderir, süre aşılınca Dosya Sorumlusuna 'Firma Raporu Gecikti' görevi açılır. Onaylı Ek Fiyat Teklifi ve güncel Ek İş iş emri olmadan ilave işe başlanmaz.",
+    "kaynak": "Teknik Uzman görev tanımı, Yetkisi olmayanlar; YG-226; YG-1483; YG-1518; F6-K2"
    },
    {
     "rol": "Teknik Uzman",
-    "durum": "Keşifte bu bölgeyi erişilemeyen alan ve gizli hasar riskiyle işaretlemiştiniz. Bu ilave işin karnenize etkisini merak ediyorsunuz.",
+    "durum": "Ek keşif paketi Operasyon Müdürü ve Teknik Müdürün ortak onayından geçti. Bu ilave işin hangi göstergeye yansıdığını merak ediyorsunuz.",
     "soru": "Doğru bilgi hangisidir?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Keşif raporunda önceden işaretlenmiş erişilemeyen alan veya gizli hasar riskinden doğan ilave iş 'Onay sonrası ilave iş oranı' hesabından hariç tutulur.",
+      "metin": "Ek paketin teklifi ana teklife bağlı Ek Fiyat Teklifi olarak oluşur; onaylanınca dosyanın Teknik Müdürünün karnesindeki 'Gözetim dosyalarında onay sonrası ilave iş oranı' göstergesine (ana teklife oranla, zorluk katsayısıyla ağırlıklı) yansır.",
       "dogru": true
      },
      {
-      "metin": "Tüm ilave işler oranı artırır."
+      "metin": "Ek paketin teklifi yeni bir ana teklif olur; ilave iş göstergesine yansımaz."
      },
      {
-      "metin": "Yalnız müşteri tercihi kaynaklı ilave işler hariç tutulur."
+      "metin": "İlave işler hiçbir göstergeye yansımaz."
      },
      {
-      "metin": "İlave işler karneye hiç yansımaz."
+      "metin": "Gösterge yalnız Teknik Uzmanın karnesinde izlenir."
      }
     ],
-    "aciklama": "'Onay sonrası ilave iş oranı' göstergesinde müşteri tercihi kaynaklı ilave işler ile keşif raporunda önceden işaretlenmiş erişilemeyen alan/gizli hasar riskinden doğanlar hariçtir.",
-    "kaynak": "Teknik Uzman görev tanımı, Karne göstergeleri"
+    "aciklama": "Onaylı ana teklifi olan dosyada ek keşif paketinin teklifi Ek Fiyat Teklifi olarak ana teklife bağlanır. Onay sonrası ilave iş oranı, Teknik Müdürün gözetim dosyalarında onaylı Ek Fiyat Tekliflerinin onaylı ana teklife oranıdır ve zorluk katsayısıyla ağırlıklandırılır.",
+    "kaynak": "Teknik Müdür karne göstergeleri; F6-K2"
    }
   ]
  },

@@ -1494,19 +1494,19 @@
 },
 {
 "t": "m",
-"m": "Fiyat Teklifini (Fiyat Teklifi) metraj cetvelinden (Kapsam ve Metraj Cetveli) üretir; satış fiyatını sistem kartela kuralıyla (Çözüm Ortağı fiyatı ×1,3) otomatik yazar, fiyatı elle değiştirmez; her kalemde işin niteliğinin (Onarım, Yenileme (Değişim), Bakım, Keşif ve Test, Geçici / Acil Önlem; yalnız yat sahibine ayrı teklifte Yat Sahibi Talebi) ve bedel türünün (Malzeme, İşçilik, Nakliye, Masraf) seçildiğini kontrol eder; teklif EUR ve gönderimden itibaren 15 takvim günü geçerlidir."
+"m": "Keşif paketli dosyada Fiyat Teklifi ortak onayla firmanın kartelalı teklifinden kendiliğinden oluşur ve hazırlayanı dosyanın Muhasebe ve Finans Uzmanıdır; zorunlu bilgi eksikse veya bant dışı kalem varsa açılan “Fiyat Teklifini Tamamla” göreviyle teklifi tamamlar; yalnız keşif paketi olmayan eski dosyalarda Fiyat Teklifini metraj cetvelinden (Kapsam ve Metraj Cetveli) üretir; satış fiyatını sistem kartela kuralıyla (Çözüm Ortağı fiyatı ×1,3) otomatik yazar, fiyatı elle değiştirmez; her kalemde işin niteliğinin (Onarım, Yenileme (Değişim), Bakım, Keşif ve Test, Geçici / Acil Önlem; yalnız yat sahibine ayrı teklifte Yat Sahibi Talebi) ve bedel türünün (Malzeme, İşçilik, Nakliye, Masraf) seçildiğini kontrol eder; teklif EUR ve gönderimden itibaren 15 takvim günü geçerlidir."
 },
 {
 "t": "m",
-"m": "Firma Teknik Raporu ve Firma Fiyat Teklifi geldikten sonra teklifi öncelik sınıfına göre süresinde hazırlar: Kritik 1, Yüksek 2, Normal 5, Planlı 7 iş günü; Kapsam Hazırlık Toplantısında Fiyat Teklifine ilişkin alınan ve kendisine görev olarak açılan kararları teklife aktarır."
+"m": "Yalnız keşif paketi olmayan eski dosyalarda: Firma Teknik Raporu ve Firma Fiyat Teklifi geldikten sonra teklifi öncelik sınıfına göre süresinde hazırlar: Kritik 1, Yüksek 2, Normal 5, Planlı 7 iş günü; Kapsam Hazırlık Toplantısında Fiyat Teklifine ilişkin alınan ve kendisine görev olarak açılan kararları teklife aktarır."
 },
 {
 "t": "m",
-"m": "Keşif iş emri açılan dosyanın ticari tarafını üstlenir; birden fazla Muhasebe ve Finans Uzmanı görevdeyse dosya ataması YATONET 360'ın açık dosya ve izin bilgisiyle yaptığı öneriye göre yapılır, izinli kişiye atama yapılmaz; süre aşımlarını izler."
+"m": "Keşif iş emri onaylanınca program dosyaya Muhasebe ve Finans Uzmanını kendiliğinden atar (görevde tek uzman varsa o; birden çoksa en az açık dosyası olan; izinli kişiye atama yapılmaz; uygun uzman yoksa Ticari İşler Direktörüne “Muhasebe ve Finans Uzmanı Ataması” kartı açılır); atandığı dosyanın ticari tarafını üstlenir; süre aşımlarını izler."
 },
 {
 "t": "m",
-"m": "Teklif muhatabını (sigorta şirketi / kurumsal müşteri / yat sahibi) seçer; sigortaca onaylanmayan kalemi ve yat sahibinin ayrıca talep ettiği işi yalnız yat sahibine hitaben ayrı teklifte “Yat Sahibi Talebi” olarak gösterir. Fiyat Teklifini (Acil Tedbir türü ile kurtarma, çekme ve dalgıçlık kalemli Fiyat Teklifi dahil) metraj cetvelinden hazırlar; satış fiyatını sistem yazar; tutar limitine göre onaya sunar. Acil Tedbir türü Fiyat Teklifini firmanın gerçekleşen tutarı girildiğinde açılan görevle hazırlar. Sigortalı dosyada kısmi onayda onaylanmayan kalemlerin Fiyat Teklifini hazırlar ve Dosya Sorumlusuyla yat sahibinin onayına sunar. Kurtarma, çekme ve dalgıçlık kalemli Fiyat Teklifini acilde sağlayıcının gerçekleşen tutarı girilince hazırlar; teklifi Dosya Sorumlusu yat sahibine iletir. Onaylanan Fiyat Teklifi, Ödeme Talebi ve dosyaya ait diğer belgeler müşteriye ve sigorta şirketine Dosya Sorumlusundan gider; tahsilat, ihtar ve aylık mutabakat yazışmaları Muhasebe ve Finans Uzmanında kalır, gönderilenlerin kopyası dosyaya düşer."
+"m": "Teklif muhatabını (sigorta şirketi / kurumsal müşteri / yat sahibi) seçer; sigortaca onaylanmayan kalemi ve yat sahibinin ayrıca talep ettiği işi yalnız yat sahibine hitaben ayrı teklifte “Yat Sahibi Talebi” olarak gösterir. Keşif paketli dosyada teklif (onarım sırasında ek kapsamda ana teklife bağlı Ek Fiyat Teklifi) ortak onayla kendiliğinden oluşur; Acil Tedbir türü ile kurtarma, çekme ve dalgıçlık kalemli Fiyat Teklifini ve keşif paketi olmayan eski dosyanın teklifini metraj cetvelinden hazırlar; satış fiyatını sistem yazar; tutar limitine göre onaya sunar. Acil Tedbir türü Fiyat Teklifini firmanın gerçekleşen tutarı girildiğinde açılan görevle hazırlar. Sigortalı dosyada kısmi onayda onaylanmayan kalemlerin Fiyat Teklifini hazırlar ve Dosya Sorumlusuyla yat sahibinin onayına sunar. Kurtarma, çekme ve dalgıçlık kalemli Fiyat Teklifini acilde sağlayıcının gerçekleşen tutarı girilince hazırlar; teklifi Dosya Sorumlusu yat sahibine iletir. Onaylanan Fiyat Teklifi, Ödeme Talebi ve dosyaya ait diğer belgeler müşteriye ve sigorta şirketine Dosya Sorumlusundan gider; tahsilat, ihtar ve aylık mutabakat yazışmaları Muhasebe ve Finans Uzmanında kalır, gönderilenlerin kopyası dosyaya düşer."
 },
 {
 "t": "m",
@@ -2966,7 +2966,7 @@
 },
 {
 "t": "m",
-"m": "Dosya Performans Değerlendirmesi (ekran adımı: Dosya Kapanış) Dosya Performans ve Denetim Değerlendirme Formunu yalnız A sınıfı ve Kritik NCR kaydı olan dosyalarda, Kalite Uzmanının doldurmasından sonra onaylar; diğer dosyalarda Kalite Uzmanının kaydı yeterlidir (KLT-3)."
+"m": "Dosya Performans Değerlendirmesi (ekran adımı: Dosya Kapanış) Dosya Performans ve Denetim Değerlendirme Formunu yalnız A sınıfı veya Kritik uygunsuzluk kaydı olan dosyalarda onaylar (sapma ve kritik bulgu yoksa değerlendirmeyi program yazar, A sınıfı dosyada onay kartı yine gelir; varsa Kalite Uzmanının doldurmasından sonra gelir); diğer dosyalarda kayıt yeterlidir (KLT-3)."
 },
 {
 "t": "m",
@@ -4208,7 +4208,7 @@
 },
 {
 "t": "m",
-"m": "Dosya kapanışında Dosya Performans Değerlendirmesi (ekran adımı: Dosya Kapanış) Dosya Performans ve Denetim Değerlendirmesini doldurur; A sınıfı ve Kritik NCR kaydı olan dosyalarda Hukuk, Risk ve Uyum Direktörünün onayına sunar, diğer dosyalarda kaydı yeterlidir (KLT-3)."
+"m": "Dosya Performans Değerlendirmesini (ekran adımı: Dosya Kapanış) program kapanış onayında kendiliğinden yazar; süre hedefi veya teslim tarihi aşıldıysa ya da Kritik uygunsuzluk, Majör firma denetim bulgusu veya kritik bulgu bildirimi varsa Kalite Uzmanına “Dosya Performans Değerlendirmesi” kartı düşer ve Dosya Performans ve Denetim Değerlendirmesini doldurur; A sınıfı veya Kritik uygunsuzluk kaydı olan dosyalarda Hukuk, Risk ve Uyum Direktörünün onayına sunar, diğer dosyalarda kaydı yeterlidir (KLT-3)."
 },
 {
 "t": "m",
@@ -6238,7 +6238,11 @@
 },
 {
 "t": "m",
-"m": "Dosya Sorumlusunun hazırladığı iş emrini onaylar."
+"m": "Keşif iş emrini çıkarır (mali limit 0 ise onaysız oluşur ve firmaya kendiliğinden gider); onarım iş emri onaylı tekliften dolu oluşur ve kendiliğinden onaya gider, engel varsa “Onarım İş Emrini Kontrol Et” göreviyle kontrol edip onaya gönderir; yalnız keşif paketi olmayan eski dosyalarda Dosya Sorumlusunun hazırladığı iş emrini onaylar."
+},
+{
+"t": "m",
+"m": "Keşif paketini dosyanın Teknik Müdürüyle ayrı ayrı onaylar: her satıra kabul ölçütünü yazar, kalemi gerekirse satır türüyle (Koşullu, Opsiyon, Alternatif) işaretler, firmanın birim fiyatını değiştirmez; paket eksikse Firmaya İade Et ile geri gönderir; onaydan sonra yapılan düzeltme iki onayı da yeniler; teklifin parasal onayı aynı kartta görünür. Onarım sırasında onarım zarfı genişlerse “Ek İş İş Emri Gerekli” görevinde ek kapsam için firmaya keşif iş emri verir; ek keşif paketinin ortak onayıyla Ek Teknik Rapor ve ana teklife bağlı Ek Fiyat Teklifi kendiliğinden oluşur; Ek Fiyat Teklifi onaylanınca Ek İş iş emrini açar."
 },
 {
 "t": "m",
@@ -6330,7 +6334,7 @@
 },
 {
 "t": "m",
-"m": "Nihai Kapanış Özetini kontrol eder ve onaylar."
+"m": "Dosya Sorumlusunun tek ekranda hazırladığı Kapanış Özetini (Nihai Kapanış Özeti) tek onayla onaylar; onayla dosya Teknik Kapalı olur, performans değerlendirmesi kendiliğinden yazılır; tahsilat ve firma ödemesi bitince dosya kendiliğinden Kapalı olur ve arşive devredilir."
 },
 {
 "t": "a",
@@ -6454,7 +6458,7 @@
 },
 {
 "t": "m",
-"m": "Dosyanın TPL-06/07/08/09 toplantılarına katıldığında en üst kademe LGM katılımcısı olarak başkanlık eder."
+"m": "Dosyanın TPL-06 (yalnız keşif paketi olmayan eski dosyalarda)/07/08/09 toplantılarına katıldığında en üst kademe LGM katılımcısı olarak başkanlık eder."
 },
 {
 "t": "m",
@@ -6574,7 +6578,7 @@
 },
 {
 "t": "m",
-"m": "TPL-06/07/08/09 – dosyada katıldığında en üst kademe LGM katılımcısıysa başkan; Dosya Sorumlusu düzenler"
+"m": "TPL-06 (yalnız keşif paketi olmayan eski dosyalarda)/07/08/09 – dosyada katıldığında en üst kademe LGM katılımcısıysa başkan; Dosya Sorumlusu düzenler"
 },
 {
 "t": "m",
@@ -6780,7 +6784,7 @@
 },
 {
 "t": "m",
-"m": "Müşteri İlerleme Özetini (Müşteri İlerleme Özeti; İlerleme Kaydı 'in dış görünümü: iş paketi ilerleme yüzdesi, seçili fotoğraflar, sonraki adım, hedef tarih durumu; firma adı, fiyat, maliyet ve iç not olmadan) YATONET 360 bağlantısıyla haftada bir, Kritik öncelikte iki günde bir güncel tutar; kurtarma, çekme ve dalışta düzenlenmez."
+"m": "Müşteri İlerleme Özetini (İlerleme Kaydının dış görünümü: iş paketi ilerleme yüzdesi, seçili fotoğraflar, sonraki adım, hedef tarih durumu; firma adı, fiyat, maliyet ve iç not olmadan) iş başlayınca açılan “Müşteri İlerleme Özetini Gönder” kartıyla ve sonra öncelik günlerinde (Yüksek Pazartesi, Çarşamba ve Cuma; Normal Salı; Planlı Çarşamba; saat 12:00'ye kadar) “İlerleme Özetini Gönder” kartıyla gönderir; taslağı program yazar; sigortalı dosyada aynı özet sigorta şirketine ve eksperine (Taraflar'da “İlerleme özetini almak istiyor” işaretliyse acente veya brokere de) iki teyitle gider, ilk özette öngörülen teslim tarihi yazar ve ayrı teslim tarihi gönderimi yoktur; kurtarma, çekme ve dalışta düzenlenmez."
 },
 {
 "t": "m",
@@ -6800,7 +6804,7 @@
 },
 {
 "t": "m",
-"m": "Haftalık ilerleme özetini (paket yüzdesi, plan farkı, ihtiyaç) takip eden iş günü içinde dosyaya kaydeder."
+"m": "İç ilerleme raporunu program dönem gününde fiziksel ilerleme, hakediş ve faturalama oranlarıyla kendisi yazar; Dosya Sorumlusu isterse aynı gün Dosya sayfasından değerlendirmesini ekler."
 },
 {
 "t": "m",
@@ -6864,7 +6868,7 @@
 },
 {
 "t": "m",
-"m": "Talep açılışı: Hasar İhbarı ve İlk Kayıt ile özgün kaynağı değiştirmeden ilk kaydı açar; Dosya Tarafı (talep sahibi; yetki; ödeme sorumlusu; sigortacı ve sigortalı dosyada sigorta hasar dosya no; Poliçe No isteğe bağlıdır; talep edilmez; bilgi gelirse girilir), İlk Kapsam (ilk kapsam, branş), KL-OPS-001 (aciliyet, ilk risk), KL-OPS-002 (kanıt envanteri) ve Gizlilik, Çıkar Çatışması ve Erişim Ön Kontrolü (gizlilik, çıkar çatışması) bilgilerini “Taraflar ve Yetki” ve “Açılış Kontrolü” ekran adımlarında tamamlayıp açılış kararını kaydeder (dosya numarası ve mükerrerlik kontrolü sistemce yapılır); ilk telefon görüşmesinde ekrandaki kılavuzla önce geçmiş olsun dileğini iletir, can güvenliğini ve yatın güvenli durumda olup olmadığını sorar; sigortalı dosyada “Dosyanızdaki işler sigorta şirketinizin onayıyla yürütülecektir; teklif ve gelişmeler size ayrıca bildirilecektir.” der; ihbarda ekrandaki sırayla tekne türü, yat adı, marka / model (biliniyorsa; Yat Marka-Model Ana Verisinden açılır listeyle, listede yoksa “Diğer” ve serbest metinle), yaklaşık boy, gövde malzemesi (Fiber / Ahşap / Çelik / Alüminyum / Bilinmiyor), bayrak, özel/ticari kullanım, klas durumu, imal yılı ve Garanti (yatın üretici / tersane garantisinin sürüp sürmediği; yalnız yatın yaşı 5 veya altındaysa ya da imal yılı bilinmiyorsa sorulur) sorularını sorup girer; “Bilinmiyor” yanıtı serbesttir (kayıtlı yatta YATONET 360 kendiliğinden getirir; teyit edilir); model katalogda kayıtlı ve alan doluysa boy ve gövde malzemesini sormaz (ana veriden “katalogdan – teyit bekliyor” işaretiyle gelir); boy veya gövde malzemesi “Bilinmiyor” ise ruhsat veya tonilato belgesinin fotoğrafından tamamlar, belge yoksa kaptanı veya yat sahibini telefonla arayıp “Tekne ahşap mı, fiber mi; yaklaşık kaç metre?” diye sorar; boy ve gövde malzemesi dolmadan Teknik Uzman ataması ve keşif randevusunun açılmadığını gözetir; yat sahibinden “yatınız bu model mi?” gibi teyit istemez ve katalog fotoğrafını yat sahibine göndermez; kalan yat bilgilerini (model, üretim yılının doğrulanması, tam boy, tonaj, HIN, sicil) ruhsat veya tonilato belgesinin fotoğrafından ofiste girer, belge yoksa Teknik Uzmanın keşifte yerinde tamamladığı bilgileri girer; Fiyat Teklifinden önce marka, boy, gövde malzemesi ve tahrik alanlarının dolu olmasını sağlar (garanti sürüyorsa yat sahibinin ilettiği tersane uygunluk yanıtını girer); yat, taraf ve sigorta belgelerinin tümünü kaynağını (WhatsApp / e-posta / elden) işaretleyerek sisteme kendisi girer ve eksik belgeyi “Belgeleri iste” ile yat sahibinden tek mesajda ister (genel liste bayrağa göre otomatik gelir, yata özel belgeleri kendisi işaretler) (Dosya Tarafı, İlk Kapsam, Dosya Açılış Kararı, Gizlilik, Çıkar Çatışması ve Erişim Ön Kontrolü, KL-OPS-001 ve KL-OPS-002 Hasar İhbarı ve İlk Kayıt 'un Taraflar ve Yetki ile Açılış Kontrolü ekran adımlarıdır; Dosya kaldırıldı) (muhatap yalnız işi gönderen sigorta şirketi; paylı yatta Yetkili Malik Atama adımını tamamlatır); Sigorta Görevlendirmesi veya Müşteri Talimatı kaydını girer (Müşteri Talimatı ekran adımı: Ek-2 kanalından gelen mali limit, hedef tarih ve raporlama; kaptan talebi Ek-2 yetkilisinin onayıyla talimata dönüşür); Mülkiyet ve Takyidat Beyanını gönderir, lehtar muvafakatini girip teklif kilidini açar; yazışma dilini seçer; yabancı sigortacılı yatta sigorta şirketinin talep edebileceği rapor ve belgeler için yat sahibine destek olur."
+"m": "Talep açılışı: “… · Mükerrerlik ve Açılış Kontrolü” kartı düştüyse ihbarı tek ekranda kontrol edip Dosyayı Aç ile açar; eksik belge, eksik yat bilgisi, malik, klas veya dosya bilgisi için ayrı kart açılmaz, Dosya sayfasının üstünde tek satır ve gidilecek yerin düğmesi görünür; Hasar İhbarı ve İlk Kayıt ile özgün kaynağı değiştirmeden ilk kaydı açar; Dosya Tarafı (talep sahibi; yetki; ödeme sorumlusu; sigortacı ve sigortalı dosyada sigorta hasar dosya no; Poliçe No isteğe bağlıdır; talep edilmez; bilgi gelirse girilir), İlk Kapsam (ilk kapsam, branş), KL-OPS-001 (aciliyet, ilk risk), KL-OPS-002 (kanıt envanteri) ve Gizlilik, Çıkar Çatışması ve Erişim Ön Kontrolü (gizlilik, çıkar çatışması) bilgilerini “Taraflar ve Yetki” ve “Açılış Kontrolü” ekran adımlarında tamamlayıp açılış kararını kaydeder (dosya numarası ve mükerrerlik kontrolü sistemce yapılır); ilk telefon görüşmesinde ekrandaki kılavuzla önce geçmiş olsun dileğini iletir, can güvenliğini ve yatın güvenli durumda olup olmadığını sorar; sigortalı dosyada “Dosyanızdaki işler sigorta şirketinizin onayıyla yürütülecektir; teklif ve gelişmeler size ayrıca bildirilecektir.” der; ihbarda ekrandaki sırayla tekne türü, yat adı, marka / model (biliniyorsa; Yat Marka-Model Ana Verisinden açılır listeyle, listede yoksa “Diğer” ve serbest metinle), yaklaşık boy, gövde malzemesi (Fiber / Ahşap / Çelik / Alüminyum / Bilinmiyor), bayrak, özel/ticari kullanım, klas durumu, imal yılı ve Garanti (yatın üretici / tersane garantisinin sürüp sürmediği; yalnız yatın yaşı 5 veya altındaysa ya da imal yılı bilinmiyorsa sorulur) sorularını sorup girer; “Bilinmiyor” yanıtı serbesttir (kayıtlı yatta YATONET 360 kendiliğinden getirir; teyit edilir); model katalogda kayıtlı ve alan doluysa boy ve gövde malzemesini sormaz (ana veriden “katalogdan – teyit bekliyor” işaretiyle gelir); boy veya gövde malzemesi “Bilinmiyor” ise ruhsat veya tonilato belgesinin fotoğrafından tamamlar, belge yoksa kaptanı veya yat sahibini telefonla arayıp “Tekne ahşap mı, fiber mi; yaklaşık kaç metre?” diye sorar; boy ve gövde malzemesi dolmadan Teknik Uzman ataması ve keşif randevusunun açılmadığını gözetir; yat sahibinden “yatınız bu model mi?” gibi teyit istemez ve katalog fotoğrafını yat sahibine göndermez; kalan yat bilgilerini (model, üretim yılının doğrulanması, tam boy, tonaj, HIN, sicil) ruhsat veya tonilato belgesinin fotoğrafından ofiste girer, belge yoksa Teknik Uzmanın keşifte yerinde tamamladığı bilgileri girer; Fiyat Teklifinden önce marka, boy, gövde malzemesi ve tahrik alanlarının dolu olmasını sağlar (garanti sürüyorsa yat sahibinin ilettiği tersane uygunluk yanıtını girer); yat, taraf ve sigorta belgelerinin tümünü kaynağını (WhatsApp / e-posta / elden) işaretleyerek sisteme kendisi girer ve eksik belgeyi “Belgeleri iste” ile yat sahibinden tek mesajda ister (genel liste bayrağa göre otomatik gelir, yata özel belgeleri kendisi işaretler) (Dosya Tarafı, İlk Kapsam, Dosya Açılış Kararı, Gizlilik, Çıkar Çatışması ve Erişim Ön Kontrolü, KL-OPS-001 ve KL-OPS-002 Hasar İhbarı ve İlk Kayıt 'un Taraflar ve Yetki ile Açılış Kontrolü ekran adımlarıdır; Dosya kaldırıldı) (muhatap yalnız işi gönderen sigorta şirketi; paylı yatta Yetkili Malik Atama adımını tamamlatır); Sigorta Görevlendirmesi veya Müşteri Talimatı kaydını girer (Müşteri Talimatı ekran adımı: Ek-2 kanalından gelen mali limit, hedef tarih ve raporlama; kaptan talebi Ek-2 yetkilisinin onayıyla talimata dönüşür); Mülkiyet ve Takyidat Beyanını gönderir, lehtar muvafakatini girip teklif kilidini açar; yazışma dilini seçer; yabancı sigortacılı yatta sigorta şirketinin talep edebileceği rapor ve belgeler için yat sahibine destek olur."
 },
 {
 "t": "m",
@@ -6872,19 +6876,19 @@
 },
 {
 "t": "m",
-"m": "Keşif: Teknik Uzman atanınca sistemin hazırladığı keşif talebini “Firmaya Gönder” ile tek tıkla gönderir; ilk görüşmede yatın yeri, erişim ve uygun gün/saati sorar; boy ve gövde malzemesi belliyse keşif randevusunu aynı görüşmede (Teknik Uzmanın 7 günlük konum planı ve firmanın müsaitliği üzerinden) kesinleştirir (yat sahibine bilgi mesajı hemen gider); kesinleşmezse açılan görevle randevuyu PR-OPS-002 ile keşif süresi içinde (keşif talebinin firmaya gönderilmesinden itibaren Yüksek 48 saat, Normal 72 saat, Planlı 120 saat; saha merkezine 150 km'den uzakta en az +4 saat, 250 km'den sonra başlayan her 100 km için +1,5 saat) kesinleştirir; erişimi Saha Koordinatörüyle, yoksa kendisi teyit eder."
+"m": "Keşif: keşif iş emrini Operasyon Müdürü çıkarır, program firmaya kendiliğinden gönderir; “Firmaya Gönder” kartı yalnız firma o an uygun değilse açılır; firma kabulde keşif tarihini girer ve keşif planı bu tarihle kendiliğinden kurulur; firmanın girdiği keşif tarihini sigorta şirketine ve eksperine iki teyitle bildirir; ilk görüşmede yatın yeri, erişim ve uygun gün/saati sorar; yalnız keşif paketi olmayan eski dosyalarda keşif randevusunu aynı görüşmede (Teknik Uzmanın 7 günlük konum planı ve firmanın müsaitliği üzerinden) kesinleştirir (yat sahibine bilgi mesajı hemen gider), kesinleşmezse açılan görevle randevuyu PR-OPS-002 ile keşif süresi içinde (keşif talebinin firmaya gönderilmesinden itibaren Yüksek 48 saat, Normal 72 saat, Planlı 120 saat; saha merkezine 150 km'den uzakta en az +4 saat, 250 km'den sonra başlayan her 100 km için +1,5 saat) kesinleştirir; erişimi Saha Koordinatörüyle, yoksa kendisi teyit eder."
 },
 {
 "t": "m",
-"m": "Kapsam ve teklif: Firma Teknik Raporu ve Firma Fiyat Teklifi geldikten sonra TPL-06'yı sistemin önerdiği zamanda düzenler; toplantı sırasında kararları YATONET 360'a işler, toplantıdan sonra teknik rapor ve metraja ilişkin kararları Teknik Uzmana, Fiyat Teklifine ilişkin kararları Muhasebe ve Finans Uzmanına görev olarak açar (amirlerine bilgi gider); Teknik Uzmanın metrajı (Kapsam ve Metraj Cetveli), Muhasebe ve Finans Uzmanının teklifi (Fiyat Teklifi) ve diğer kayıtların aynı sürümde birleşmesini sağlar; teklifin süresinde (firma girdisinden sonra Kritik 1; Yüksek 2; Normal 5; Planlı 7 iş günü) sunulmasını izler; onaylanan teknik rapor, Fiyat Teklifi ve Ödeme Talebini müşteriye ve sigorta şirketine gönderir (CEO kararları 27–28.10.2026)."
+"m": "Kapsam ve teklif: keşif paketli dosyada Kapsam Hazırlık Toplantısı yapılmaz; kalemler ve kabul ölçütleri dosyanın Operasyon Müdürü ile Teknik Müdürünün ortak onay ekranında kesinleşir, Dosya Sorumlusu firma fiyatını görmez; parasal onaydan sonra teklifi teknik rapor ekiyle sigorta şirketine ve eksperine iki teyitle gönderir (“Müşteriye Gönder” kartı açılmaz; teklif 15 gün geçerlidir). Yalnız keşif paketi olmayan eski dosyalarda: Firma Teknik Raporu ve Firma Fiyat Teklifi geldikten sonra TPL-06'yı sistemin önerdiği zamanda düzenler; toplantı sırasında kararları YATONET 360'a işler, toplantıdan sonra teknik rapor ve metraja ilişkin kararları Teknik Uzmana, Fiyat Teklifine ilişkin kararları Muhasebe ve Finans Uzmanına görev olarak açar (amirlerine bilgi gider); Teknik Uzmanın metrajı (Kapsam ve Metraj Cetveli), Muhasebe ve Finans Uzmanının teklifi (Fiyat Teklifi) ve diğer kayıtların aynı sürümde birleşmesini sağlar; teklifin süresinde (firma girdisinden sonra Kritik 1; Yüksek 2; Normal 5; Planlı 7 iş günü) sunulmasını izler; onaylanan teknik rapor, Fiyat Teklifi ve Ödeme Talebini müşteriye ve sigorta şirketine gönderir (CEO kararları 27–28.10.2026)."
 },
 {
 "t": "m",
-"m": "Onay: müşteri/sigorta kararını Onay Kaydı ile karar adı (Tam Onay, Kısmi Onay, Koşullu Onay, Sınırlı Yetki, Revizyon İstendi, Ret) ve onay kanalıyla kaydeder; cayma beyanını (kurumsal WhatsApp hattından gelen dahil) gelişinden itibaren 8 saat içinde Cayma kaydı olarak girer; sigortalı dosyada sigortanın onayladığı işleri yat sahibi onayı beklemeden yürütür, yat sahibi onayını yalnız kendisinin ödeyeceği kalemlerde ve Teslim Tutanağında alır; tam onayda başlangıç tarihini yat sahibine bildirir, kısmi onayda onaylanmayan kalemlerin Fiyat Teklifini yat sahibinin onayına sunar; yat sahibi itiraz ederse işi durdurur ve açılan arama görevini yerine getirir; erken ifa onayı verilmeyen bireysel dosyada yasal bekleme süresinin bitiş günü açılan görevle işi başlatır."
+"m": "Onay: sigortalı dosyada eksper veya sigorta şirketinden birinin onayı yeterlidir; yazılı onayda Fiyat Teklifleri'nde Onaylayan Taraf'ı (Sigorta Şirketi / Eksper), onay kanalını ve belgeyi seçip Tam Onay Kaydet'e basar, Sigorta Onay Belgesini yalnız teklifi eksper onayladıysa sigorta şirketine gönderir; müşteri/sigorta kararını Onay Kaydı ile karar adı (Tam Onay, Kısmi Onay, Koşullu Onay, Sınırlı Yetki, Revizyon İstendi, Ret) ve onay kanalıyla kaydeder; cayma beyanını (kurumsal WhatsApp hattından gelen dahil) gelişinden itibaren 8 saat içinde Cayma kaydı olarak girer; sigortalı dosyada sigortanın onayladığı işleri yat sahibi onayı beklemeden yürütür, yat sahibi onayını yalnız kendisinin ödeyeceği kalemlerde ve Teslim Tutanağında alır; tam onayda başlangıç tarihini yat sahibine bildirir, kısmi onayda onaylanmayan kalemlerin Fiyat Teklifini yat sahibinin onayına sunar; yat sahibi itiraz ederse işi durdurur ve açılan arama görevini yerine getirir; erken ifa onayı verilmeyen bireysel dosyada yasal bekleme süresinin bitiş günü açılan görevle işi başlatır."
 },
 {
 "t": "m",
-"m": "Görevlendirme: firmayı Paydaş Yönetimi Uzmanının sağladığı uygunluk listesinden teknik yeterlilik, kapasite, bölgesel erişim, kalite geçmişi ve çıkar çatışmasına göre önerir; iş emrini (Dosya no-TürNN) hazırlayıp Operasyon Müdürünün onayına sunar; TPL-07 başlangıç toplantısını düzenler; Yat Teslim Tutanağı ile yatı teslim alır; Başlangıç Kontrolü alan teslimini izler."
+"m": "Görevlendirme: keşif paketli dosyada onarım iş emri onaylı tekliften (keşif paketini gönderen firma, onaylanan kalemler) dolu oluşur ve kendiliğinden onaya gider; firma kabulde işe başlama ön koşullarını işaretler, hepsi tamamsa iş kendiliğinden başlar (eksikse Teknik Müdüre “İşe Başlama Kontrolü” kartı düşer); TPL-07 başlangıç toplantısı isteğe bağlıdır ve işe başlamayı engellemez; Yat Teslim Tutanağı ile yatı teslim alır; yalnız keşif paketi olmayan eski dosyalarda firmayı Paydaş Yönetimi Uzmanının sağladığı uygunluk listesinden teknik yeterlilik, kapasite, bölgesel erişim, kalite geçmişi ve çıkar çatışmasına göre önerir ve iş emrini (Dosya no-TürNN) hazırlayıp Operasyon Müdürünün onayına sunar."
 },
 {
 "t": "m",
@@ -6892,7 +6896,7 @@
 },
 {
 "t": "m",
-"m": "İlave iş: yeni bulgu, gizli hasar veya müşteri talebinde faaliyeti güvenli noktada durdurtup Değişiklik Kaydı 'ü teknik gerekçe, metraj farkı, süre ve bedel etkisiyle açar; yazılı karar ve güncel iş emri olmadan ilave iş başlatılmasına izin vermez; ek işte müşteri onayını da alır."
+"m": "İlave iş: yeni bulgu, gizli hasar veya müşteri talebinde faaliyetin güvenli noktada durdurulduğunu (sapma kaydı) gözetir; keşif paketli dosyada ek kapsam firmanın ek keşif paketiyle gelir, Ek Teknik Rapor ve Ek Fiyat Teklifi paketle kendiliğinden oluşur; yalnız keşif paketi olmayan eski dosyalarda Değişiklik Kaydını teknik gerekçe, metraj farkı, süre ve bedel etkisiyle açar; yazılı karar ve güncel iş emri olmadan ilave iş başlatılmasına izin vermez; ek işte müşteri onayını da alır."
 },
 {
 "t": "m",
@@ -6920,7 +6924,7 @@
 },
 {
 "t": "m",
-"m": "Kapanış: TPL-09'u düzenler; Dosya Kapanış paketini ve arşiv devrini tamamlar; teknik bitişten mali kapanışa en çok 10 iş günü hedefini Muhasebe ve Finans Uzmanıyla izler; hükmi tam ziya ve tam ziya dosyasında ayrı kapanış metnini kullanır, hükmi tam ziyada yat ve parça teslim görevini yürütür."
+"m": "Kapanış: Kapanış Özetini tek ekranda hazırlar (kontrol maddeleri program önerisiyle işaretli gelir; üçüncü taraftan alınan bilgi sorusu aynı ekrandadır) ve Operasyon Müdürünün tek onayına gönderir; onayla dosya Teknik Kapalı olur, kapanış e-postasını aynı bölümde iki teyitle gönderir; proforma, fatura, tahsilat ve firma ödemesi bitince dosya kendiliğinden Kapalı olur ve arşive devredilir; gerektiğinde TPL-09'u düzenler; teknik bitişten mali kapanışa en çok 10 iş günü hedefini Muhasebe ve Finans Uzmanıyla izler; hükmi tam ziya ve tam ziya dosyasında ayrı kapanış metnini kullanır, hükmi tam ziyada yat ve parça teslim görevini yürütür."
 },
 {
 "t": "m",
@@ -6952,11 +6956,11 @@
 },
 {
 "t": "m",
-"m": "Firma seçimi önerisi (Paydaş Yönetimi Uzmanının uygunluk listesinden) ve iş emri/ek iş hazırlama; bedel onaylı Firma Fiyat Teklifiyle (Firma Fiyat Teklifi) kesinleşir, iş emri fiyat içermez"
+"m": "Firma seçimi önerisi (Paydaş Yönetimi Uzmanının uygunluk listesinden) ve iş emri/ek iş hazırlama (yalnız keşif paketi olmayan eski dosyalarda; keşif paketli dosyada onarım iş emri onaylı tekliften kendiliğinden hazırlanır); bedel onaylı Firma Fiyat Teklifiyle (Firma Fiyat Teklifi) kesinleşir, iş emri fiyat içermez"
 },
 {
 "t": "m",
-"m": "TPL-06/07/08/09'u düzenleme; üst kademe katılımcı yoksa başkanlık"
+"m": "TPL-06 (yalnız keşif paketi olmayan eski dosyalarda)/07/08/09'u düzenleme; üst kademe katılımcı yoksa başkanlık"
 },
 {
 "t": "m",
@@ -7024,7 +7028,7 @@
 },
 {
 "t": "m",
-"m": "Kapsam Hazırlık – düzenleyen (başkan Teknik Müdür)"
+"m": "Kapsam Hazırlık – düzenleyen (başkan Teknik Müdür), yalnız keşif paketi olmayan eski dosyalarda (keşif paketli dosyada yapılmaz)"
 },
 {
 "t": "m",
@@ -7234,7 +7238,7 @@
 },
 {
 "t": "m",
-"m": "Onarım dosyalarında teknik yöntemin, kalite planının ve kabul ölçütlerinin doğru kurulmasından; Teknik Uzman ve Saha Koordinatörü kapasitesinin yönetiminden ve aralarında iş dağıtımından sorumludur. Her dosyaya YATONET 360 önerisiyle Teknik Uzmanı atar ve dosyadaki teknik gözetim yöneticisi görevini kendisi yürütür; Saha Koordinatörünü Operasyon Müdürüyle koordine ederek atar. Keşif ve teknik kapsamı ve teknik raporu onaylar, kapsam hazırlık toplantısına başkanlık eder, dosya zorluk katsayısını belirler, A sınıfı işlerde serbest bırakmaya katılır, teknik görüş ayrılığını gerekçeli karara bağlar ve yöntemin maliyet veya hız uğruna teknik sınırların dışına çıkmasını engeller. Onay makamı Teknik ve Operasyon Direktörüdür."
+"m": "Onarım dosyalarında teknik yöntemin, kalite planının ve kabul ölçütlerinin doğru kurulmasından; Teknik Uzman ve Saha Koordinatörü kapasitesinin yönetiminden ve aralarında iş dağıtımından sorumludur. Dosya ekibi açılışta tek ekranda atanır; atama Teknik Müdürün yetkisindeyse “Dosya Ekibi Onayı” kartıyla ona gelir; sonraki Teknik Uzman değişikliği, ek veya sorumlu Teknik Uzman ve vekil uzman ataması ondadır; dosyadaki teknik gözetim yöneticisi görevini kendisi yürütür; Saha Koordinatörünü Operasyon Müdürüyle koordine ederek atar. Keşif paketini Operasyon Müdürüyle ayrı ayrı onaylar (her satırın kabul ölçütü ve kalite kabul sınıfı; LGM Teknik Raporu, kapsam cetveli ve kalite planı bu ortak onayla oluşur); yalnız keşif paketi olmayan eski dosyalarda keşif ve teknik kapsamı ve teknik raporu onaylar, Kapsam Hazırlık Toplantısına başkanlık eder; dosya zorluk katsayısını belirler, A sınıfı işlerde serbest bırakmaya katılır, teknik görüş ayrılığını gerekçeli karara bağlar ve yöntemin maliyet veya hız uğruna teknik sınırların dışına çıkmasını engeller. Onay makamı Teknik ve Operasyon Direktörüdür."
 },
 {
 "t": "b",
@@ -7278,7 +7282,7 @@
 },
 {
 "t": "m",
-"m": "Her dosyaya Teknik Uzmanı (birden fazla branşta biri sorumlu Teknik Uzman), YATONET 360'ın kapasite (en fazla 15 zorluk puanı) ve branş yetkinliği verisine dayalı önerisiyle öncelik süresinde (Kritik 1 saat, Yüksek 4 saat, Normal 24 saat, Planlı 48 saat) atar ve Teknik Uzmanlar arasında iş dağıtımını bu öneriyle yapar; dosyadaki teknik gözetim yöneticisi görevini kendisi üstlenir; öneriden ayrılırsa gerekçe yazar; Teknik Uzman atanmadan dosyanın keşfe geçmediğini gözetir; yokluğunda atamayı vekili Teknik ve Operasyon Direktörü yapar (R01 kararı)."
+"m": "Dosya ekibi açılışta tek ekranda önerilir; öneri kendisinin atama yetkisindeyse “Dosya Ekibi Onayı” kartıyla gelir ve onayıyla kesinleşir; sonraki Teknik Uzman değişikliğini, ek veya sorumlu Teknik Uzman (birden fazla branşta biri sorumlu Teknik Uzman) ve vekil uzman atamasını YATONET 360'ın kapasite (en fazla 15 zorluk puanı) ve branş yetkinliği verisine dayalı önerisiyle öncelik süresinde (Kritik 1 saat, Yüksek 4 saat, Normal 24 saat, Planlı 48 saat) atar ve Teknik Uzmanlar arasında iş dağıtımını bu öneriyle yapar; dosyadaki teknik gözetim yöneticisi görevini kendisi üstlenir; öneriden ayrılırsa gerekçe yazar; Teknik Uzman atanmadan dosyanın keşfe geçmediğini gözetir; yokluğunda atamayı vekili Teknik ve Operasyon Direktörü yapar (R01 kararı)."
 },
 {
 "t": "m",
@@ -7290,7 +7294,7 @@
 },
 {
 "t": "m",
-"m": "Teknik Uzmanın hazırladığı teknik raporunu kademe bekleme süresi içinde kontrol eder ve son onay makamı olarak onaylar veya gerekçeli revizyon ister; keşif ve teknik kapsamın son onay makamı olarak Kapsam ve Metraj Cetveli 'yi onaylar; ara kontrol kademeleri kalkmıştır, boş kademede rapor bekletilmez; yokluğunda vekili onaylar (CEO kararları 20.10.2026; 27.10.2026; R01 kararı); yapısal, kompozit, kaynak ve özel proses işlerinde Onarım Yöntem Raporunu onaylar; onaylanmamış raporla Onarım (ON) iş emri açılmaz."
+"m": "Keşif paketli dosyada LGM Teknik Raporu ve kapsam cetveli ortak onayla oluşur; Teknik Uzmanın elle yazdığı Ek Teknik Raporu kademe bekleme süresi içinde kontrol eder, onaylar veya gerekçeli revizyon ister; yalnız keşif paketi olmayan eski dosyalarda Teknik Uzmanın hazırladığı teknik raporunu son onay makamı olarak onaylar ve keşif ve teknik kapsamın son onay makamı olarak Kapsam ve Metraj Cetvelini onaylar; ara kontrol kademeleri kalkmıştır, boş kademede rapor bekletilmez; yokluğunda vekili onaylar (CEO kararları 20.10.2026; 27.10.2026; R01 kararı); yapısal, kompozit, kaynak ve özel proses işlerinde Onarım Yöntem Raporunu onaylar; onaylanmamış raporla Onarım (ON) iş emri açılmaz."
 },
 {
 "t": "m",
@@ -7362,11 +7366,11 @@
 },
 {
 "t": "m",
-"m": "Teknik panoda Teknik Uzman ataması, keşif ve teknik rapor süresi aşan dosyaları, açık Kritik/Majör uygunsuzlukları, iş emri belirsizliği yükseltmelerini ve bekletme noktasında duran işleri inceler."
+"m": "Teknik panoda Teknik Uzman ataması, keşif ve keşif paketi süresi (eski dosyalarda teknik rapor süresi) aşan dosyaları, açık Kritik/Majör uygunsuzlukları, iş emri belirsizliği yükseltmelerini ve bekletme noktasında duran işleri inceler."
 },
 {
 "t": "m",
-"m": "Keşif randevusunu ve Teknik Rapor 'nin firma girdisinden sonra teklif süresi içinde (Kritik 1; Yüksek 2; Normal 5; Planlı 7 iş günü) sunulmasını izler; geciken veya revizyon bekleyen raporu 8 saat içinde Teknik Uzmanla çözer."
+"m": "Keşif paketinin firma kabulünden itibaren öncelik süresinde (Kritik 8, Yüksek 48, Normal 72, Planlı 120 saat; aşımda Dosya Sorumlusuna “Firma Raporu Gecikti” görevi açılır) gelmesini izler ve ortak onayı kademe bekleme süresinde verir; yalnız keşif paketi olmayan eski dosyalarda Teknik Raporun firma girdisinden sonra teklif süresi içinde (Kritik 1; Yüksek 2; Normal 5; Planlı 7 iş günü) sunulmasını izler, geciken veya revizyon bekleyen raporu 8 saat içinde Teknik Uzmanla çözer."
 },
 {
 "t": "m",
@@ -7378,7 +7382,7 @@
 },
 {
 "t": "m",
-"m": "Onay bekleyen keşif, teknik kapsam ve teknik rapor kayıtlarını ve kendisine arz edilen diğer onayları kademe bekleme süresinde sonuçlandırır."
+"m": "Onay bekleyen keşif paketi ortak onayını, Ek Teknik Raporu (eski dosyalarda teknik kapsam ve teknik rapor kayıtlarını) ve kendisine arz edilen diğer onayları kademe bekleme süresinde sonuçlandırır."
 },
 {
 "t": "a",
@@ -7398,7 +7402,7 @@
 },
 {
 "t": "m",
-"m": "Onay sonrası açılan ilave işleri (Değişiklik Kaydı) keşif kalitesi bakımından inceler; erişilemeyen alan veya gizli hasar riskinin keşifte işaretlenip işaretlenmediğini kontrol eder."
+"m": "Onay sonrası açılan ilave işleri (ek keşif paketi; eski dosyalarda Değişiklik Kaydı) keşif kalitesi bakımından inceler; erişilemeyen alan veya gizli hasar riskinin keşifte işaretlenip işaretlenmediğini kontrol eder."
 },
 {
 "t": "m",
@@ -7422,7 +7426,7 @@
 },
 {
 "t": "m",
-"m": "Teknik rapor, metraj ve kalite planı kayıtlarından örneklemle (ayda en az 5 dosya) öz kontrol yapar."
+"m": "Teknik rapor, ölçüm, kanıt ve kalite planı kayıtlarından örneklemle (ayda en az 5 dosya) öz kontrol yapar."
 },
 {
 "t": "m",
@@ -7502,7 +7506,7 @@
 },
 {
 "t": "m",
-"m": "Her dosyada teklif öncesi Kapsam Hazırlık Toplantısına (TPL-06) başkanlık eder; kritik bilgi eksiklerini ayırır, gerekirse dosyayı Beklemede (Bilgi) işaretiyle izletir veya keşfe döndürür; koşullu kalemi açıkça işaretletir; toplantıyı kontrol listesi üzerinden yürütür; Teknik Uzmana açılan karar görevlerini izler."
+"m": "Yalnız keşif paketi olmayan eski dosyalarda teklif öncesi Kapsam Hazırlık Toplantısına (TPL-06) başkanlık eder (keşif paketli dosyada bu toplantı yapılmaz; kalemler ve kabul ölçütleri ortak onay ekranında kesinleşir); kritik bilgi eksiklerini ayırır, gerekirse dosyayı Beklemede (Bilgi) işaretiyle izletir veya keşfe döndürür; koşullu kalemi açıkça işaretletir; toplantıyı kontrol listesi üzerinden yürütür; Teknik Uzmana açılan karar görevlerini izler."
 },
 {
 "t": "m",
@@ -7542,7 +7546,7 @@
 },
 {
 "t": "m",
-"m": "Teknik Uzman ve sorumlu Teknik Uzman ataması, Teknik Uzmanlar ve Saha Koordinatörleri arasında iş dağıtımı (YATONET 360 önerisiyle); her dosyada teknik gözetim yöneticisi görevi; nöbetçi Uzman atamasının onayı veya değiştirilmesi (R01 kararı)"
+"m": "Teknik Uzman değişikliği, ek veya sorumlu Teknik Uzman ve vekil uzman ataması (ilk atama tek ekranlı ekip önerisinde, gerekirse Dosya Ekibi Onayıyla), Teknik Uzmanlar ve Saha Koordinatörleri arasında iş dağıtımı (YATONET 360 önerisiyle); her dosyada teknik gözetim yöneticisi görevi; nöbetçi Uzman atamasının onayı veya değiştirilmesi (R01 kararı)"
 },
 {
 "t": "m",
@@ -7558,7 +7562,7 @@
 },
 {
 "t": "m",
-"m": "teknik raporunun ve Kapsam ve Metraj Cetveli keşif ve teknik kapsamın son onayı; Onarım Yöntem Raporu onayı (CEO kararları 20.10.2026; 27.10.2026)"
+"m": "keşif paketinin Operasyon Müdürüyle ortak onayı; Ek Teknik Rapor onayı; yalnız keşif paketi olmayan eski dosyalarda teknik raporun ve Kapsam ve Metraj Cetvelinin (keşif ve teknik kapsamın) son onayı; Onarım Yöntem Raporu onayı (CEO kararları 20.10.2026; 27.10.2026)"
 },
 {
 "t": "m",
@@ -7578,7 +7582,7 @@
 },
 {
 "t": "m",
-"m": "TPL-06 başkanlığı"
+"m": "TPL-06 başkanlığı (yalnız keşif paketi olmayan eski dosyalarda)"
 },
 {
 "t": "m",
@@ -7646,7 +7650,7 @@
 },
 {
 "t": "m",
-"m": "Kapsam Hazırlık – başkan"
+"m": "Kapsam Hazırlık – başkan, yalnız keşif paketi olmayan eski dosyalarda (keşif paketli dosyada yapılmaz)"
 },
 {
 "t": "m",
@@ -7670,7 +7674,7 @@
 },
 {
 "t": "m",
-"m": "Kapsam ve Metraj Cetveli (ekran adımı: ortak kalem tablosu; onay Teknik Müdürde) Onarım Kapsamı ve Metraj Cetveli (onay)"
+"m": "Kapsam ve Metraj Cetveli (ekran adımı: ortak kalem tablosu; onay Teknik Müdürde) Onarım Kapsamı ve Metraj Cetveli (onay; yalnız keşif paketi olmayan eski dosyalarda, keşif paketli dosyada cetvel ortak onayla oluşur)"
 },
 {
 "t": "m",
@@ -7768,7 +7772,7 @@
 },
 {
 "t": "m",
-"m": "Teknik Müdürce YATONET 360 önerisiyle atandığı dosyada (birden fazla Teknik Uzman arasında iş dağıtımını Teknik Müdür yapar; dosyanın teknik gözetim yöneticisi Teknik Müdürdür) kendi branşındaki hasar bulgusunu, yöntem alternatiflerini, riskleri, malzeme ve işçilik şartlarını, kontrol noktalarını ve kabul ölçütlerini tanımlar. Keşif, teknik rapor, metraj ve kalite planını hazırlayıp Teknik Müdürün onayına sunar; ara kontrol ve kabul sınıfına göre teknik serbest bırakmayı yapar. Her dosyada en az bir Teknik Uzman bulunur."
+"m": "Teknik Müdürce YATONET 360 önerisiyle atandığı dosyada (birden fazla Teknik Uzman arasında iş dağıtımını Teknik Müdür yapar; dosyanın teknik gözetim yöneticisi Teknik Müdürdür) kendi branşındaki hasar bulgusunu, yöntem alternatiflerini, riskleri, malzeme ve işçilik şartlarını, kontrol noktalarını ve kabul ölçütlerini tanımlar. Keşfi firma yapar ve raporunu kartelalı fiyat teklifiyle tek pakette gönderir; LGM Teknik Raporu, kapsam cetveli ve kalite planı paketin Operasyon Müdürü ile Teknik Müdür ortak onayıyla kendiliğinden oluşur; Teknik Uzman yerinde kendi keşif kaydını tutabilir ve ortak onayda istendiğinde kabul ölçütü için görüş verir (yalnız keşif paketi olmayan eski dosyalarda keşif, teknik rapor, metraj ve kalite planını hazırlayıp Teknik Müdürün onayına sunar); ara kontrol ve kabul sınıfına göre teknik serbest bırakmayı yapar. Her dosyada en az bir Teknik Uzman bulunur."
 },
 {
 "t": "b",
@@ -7832,7 +7836,7 @@
 },
 {
 "t": "m",
-"m": "Atandığı dosyaların görev listesini işler; keşif randevusunu öncelik süresinde (keşif talebinin firmaya gönderilmesinden itibaren Yüksek 48 saat, Normal 72 saat, Planlı 120 saat) gerçekleştirir; Kritik öncelikte acil tedbir için bölgede değilse firma ön keşfi ve yönlendirmeli fotoğrafla görüntülü değerlendirme yapar, yerinde keşfi acil durum giderildikten sonra tamamlar; “Hasar ilerleyebilir” işaretli Yüksek dosyada ilk yanıtta görüntülü değerlendirme yapıp gerekirse Geçici / Acil Önlem iş emri önerir; önceliğin Normal veya Planlı'ya düşürülmesini gerekçeyle talep edebilir."
+"m": "Atandığı dosyaların görev listesini işler; keşfi firma yapar; yerinde kendi keşif kaydını tutması isteğe bağlıdır ve dosyanın kapanmasını engellemez; Kritik öncelikte acil tedbir için bölgede değilse firma ön keşfi ve yönlendirmeli fotoğrafla görüntülü değerlendirme yapar, yerinde keşfi acil durum giderildikten sonra tamamlar; “Hasar ilerleyebilir” işaretli Yüksek dosyada ilk yanıtta görüntülü değerlendirme yapıp gerekirse Geçici / Acil Önlem iş emri önerir; önceliğin Normal veya Planlı'ya düşürülmesini gerekçeyle talep edebilir."
 },
 {
 "t": "m",
@@ -7852,7 +7856,7 @@
 },
 {
 "t": "m",
-"m": "Haftalık ilerleme özetine teknik ilerleme ve kalan iş değerlendirmesini girer."
+"m": "Firmanın ilerleme kayıtlarını İş Emirleri'nde Doğrula ile doğrular; iç ilerleme raporu ve Müşteri İlerleme Özeti doğrulanmış kayıtlardan program tarafından hesaplanır."
 },
 {
 "t": "a",
@@ -7908,11 +7912,11 @@
 },
 {
 "t": "m",
-"m": "Keşif: KL-TEK-001 ile branş seçimini yapar, ilgili KL-TEK kontrol listelerini doldurur; görsel kanıt, ölçüm, numune ve cihaz kaydı (numune emanet zinciri dahil), KL-OPS-004 söküm ve kanıt koruma kontrolünü uygular; Keşif ile kritik bulgu ve saha çıkışını kapatır (bu kayıtlar tek mobil Keşif ekranının adımlarıdır; fotoğraflar yönlendirmeli çekimle alınır); keşifte ruhsattan girilemeyen yat bilgilerini (tam boy, tonaj, HIN, sicil) yerinde tamamlayıp Dosya Sorumlusuna iletir; ihbarda belirlenen yaklaşık boy ve gövde malzemesini ve Yat Marka-Model Ana Verisinden “katalogdan – teyit bekliyor” işaretiyle gelen bilgileri yerinde doğrular veya düzeltir, tahrik ve gövde tipini yerinde doğrular; katalogda bulunmayan veya eksik modelde keşif fotoğraflarını ve ruhsat / üretici plakasındaki teknik bilgiyi ana verinin tamamlanması için kayda ekler."
+"m": "Yerinde keşif kaydı (isteğe bağlı; keşfi firma yapar, kayıt dosyanın kapanmasını engellemez; bulgu veya ölçüm girdiyse Keşfi Tamamla ile kapatır): KL-TEK-001 ile branş seçimini yapar, ilgili KL-TEK kontrol listelerini doldurur; görsel kanıt, ölçüm, numune ve cihaz kaydı (numune emanet zinciri dahil), KL-OPS-004 söküm ve kanıt koruma kontrolünü uygular; Keşif ile kritik bulgu ve saha çıkışını kapatır (bu kayıtlar tek mobil Keşif ekranının adımlarıdır; fotoğraflar yönlendirmeli çekimle alınır); keşifte ruhsattan girilemeyen yat bilgilerini (tam boy, tonaj, HIN, sicil) yerinde tamamlayıp Dosya Sorumlusuna iletir; ihbarda belirlenen yaklaşık boy ve gövde malzemesini ve Yat Marka-Model Ana Verisinden “katalogdan – teyit bekliyor” işaretiyle gelen bilgileri yerinde doğrular veya düzeltir, tahrik ve gövde tipini yerinde doğrular; katalogda bulunmayan veya eksik modelde keşif fotoğraflarını ve ruhsat / üretici plakasındaki teknik bilgiyi ana verinin tamamlanması için kayda ekler."
 },
 {
 "t": "m",
-"m": "Teknik rapor: Bulgu ile birleştirip kritikliği belirler; Teknik Rapor 'yi firma girdisinden sonra teklif süresi içinde (Kritik 1; Yüksek 2; Normal 5; Planlı 7 iş günü) Teknik Müdürün onayına sunar (ara kontrol kademeleri kalkmıştır; CEO kararları 20.10.2026; 27.10.2026; R01 kararı); Kapsam Hazırlık Toplantısında teknik rapor ve metraja ilişkin alınan ve kendisine görev olarak açılan kararlarla Teknik Raporu ve Kapsam ve Metraj Cetvelini tamamlar; cetvelin her satırında işin niteliğini ve bedel türünü seçer, seçimler teklif kalemine kendiliğinden geçer; erişilemeyen alan ve gizli hasar riskini raporda açıkça işaretler (CEO'ya sunulan gösterge)."
+"m": "Teknik rapor: keşif paketli dosyada LGM Teknik Raporu paketin ortak onayıyla firma raporundan ve kabul ölçütlerinden kendiliğinden ve onaylı oluşur, ayrıca hazırlanmaz; ek kapsamın Ek Teknik Raporu da firmanın ek keşif paketiyle kendiliğinden oluşur. Onaylı rapordan sonra gelen yeni teknik bilgiyi (ör. numune sonucu) Ek Teknik Rapor Yaz ile Teknik Müdürün onayına sunar. Yalnız keşif paketi olmayan eski dosyalarda: Bulgu ile birleştirip kritikliği belirler; Teknik Rapor 'yi firma girdisinden sonra teklif süresi içinde (Kritik 1; Yüksek 2; Normal 5; Planlı 7 iş günü) Teknik Müdürün onayına sunar (ara kontrol kademeleri kalkmıştır; CEO kararları 20.10.2026; 27.10.2026; R01 kararı); Kapsam Hazırlık Toplantısında teknik rapor ve metraja ilişkin alınan ve kendisine görev olarak açılan kararlarla Teknik Raporu ve Kapsam ve Metraj Cetvelini tamamlar; cetvelin her satırında işin niteliğini ve bedel türünü seçer, seçimler teklif kalemine kendiliğinden geçer; erişilemeyen alan ve gizli hasar riskini raporda açıkça işaretler (CEO'ya sunulan gösterge)."
 },
 {
 "t": "m",
@@ -7920,7 +7924,7 @@
 },
 {
 "t": "m",
-"m": "Kapsam ve metraj: TPL-06'ya katılır; Kapsam ve Metraj Cetveli 'yi her satırda işin niteliği, kartela kart sürümü, kabul sınıfı, sigorta teminatı içi/dışı ayrımı ve geçici onarım işaretiyle hazırlayıp Teknik Müdürün onayına sunar; miktar ve hesap dayanağını gösterir."
+"m": "Kapsam ve metraj: keşif paketli dosyada LGM metraj çıkarmaz; kalemler firmanın kartelalı teklifinden gelir. Yalnız keşif paketi olmayan eski dosyalarda: TPL-06'ya katılır; Kapsam ve Metraj Cetveli 'yi her satırda işin niteliği, kartela kart sürümü, kabul sınıfı, sigorta teminatı içi/dışı ayrımı ve geçici onarım işaretiyle hazırlayıp Teknik Müdürün onayına sunar; miktar ve hesap dayanağını gösterir."
 },
 {
 "t": "m",
@@ -7940,7 +7944,7 @@
 },
 {
 "t": "m",
-"m": "İlave iş ve gizli hasar: yeni bulguyu derhal bildirir; Değişiklik Kaydı 'e teknik gerekçe, eski–yeni kapsam ve metraj farkını girer."
+"m": "İlave iş ve gizli hasar: yeni bulguyu derhal bildirir; Saha Kayıtları'nda Sapma Türü = Kapsam, Sapma Kararı = İşi Durdur veya Değişiklik Talebi ve gizli hasar bulgusuyla kaydeder (onarım zarfı genişlediyse Operasyon Müdürüne “Ek İş İş Emri Gerekli” görevi düşer); ek kapsamı firma ek keşif paketiyle gönderir, Ek Teknik Rapor ve Ek Fiyat Teklifi paketle kendiliğinden oluşur, LGM ek metraj yazmaz; yalnız keşif paketi olmayan eski dosyalarda Değişiklik Kaydına teknik gerekçe, eski–yeni kapsam ve metraj farkını girer."
 },
 {
 "t": "m",
@@ -7972,7 +7976,7 @@
 },
 {
 "t": "m",
-"m": "Saha Koordinatörü bulunmayan bölgede keşif ve kabul için dosya bazında görevlendirildiğinde sahaya gider; teslimi “LGM adına görevli” olarak yürütür (kabul testi; fotoğraf ve yat sahibinin kendi cihazından onayı); hakedişte teknik ilerleme ve kabul kanıtını doğrular; ek bulguda Ek Teknik Raporu firma girdisinden itibaren 24 saat içinde hazırlar; deniz denemesinin planını ve teknik adımlarını yönetir (seyir ve hava kararı kaptandadır)."
+"m": "Saha Koordinatörü bulunmayan bölgede keşif ve kabul için dosya bazında görevlendirildiğinde sahaya gider; teslimi “LGM adına görevli” olarak yürütür (kabul testi; fotoğraf ve yat sahibinin kendi cihazından onayı); hakedişte teknik ilerleme ve kabul kanıtını doğrular; ek bulguda işi güvenli noktada durdurup sapmayı ve gizli hasar bulgusunu kaydeder (Ek Teknik Rapor firmanın ek keşif paketiyle kendiliğinden oluşur; elle ek rapor yazmaz); deniz denemesinin planını ve teknik adımlarını yönetir (seyir ve hava kararı kaptandadır)."
 },
 {
 "t": "b",
@@ -8016,7 +8020,7 @@
 },
 {
 "t": "m",
-"m": "Kendi teknik raporunu, kapsam ve metraj cetvelini, yöntem raporunu veya kalite planını son onayla yürürlüğe koymak (Teknik Müdür)"
+"m": "Kendi teknik raporunu (Ek Teknik Rapor dahil), eski dosyalardaki kapsam ve metraj cetvelini, yöntem raporunu veya kalite planını son onayla yürürlüğe koymak (Teknik Müdür)"
 },
 {
 "t": "m",
@@ -8044,7 +8048,7 @@
 },
 {
 "t": "m",
-"m": "Kapsam Hazırlık – katılımcı (teknik rapor ve metraj hazırlığı tamamlanmış olarak; teknik kapsam sunumu)"
+"m": "Kapsam Hazırlık – katılımcı, yalnız keşif paketi olmayan eski dosyalarda (teknik rapor ve metraj hazırlığı tamamlanmış olarak; teknik kapsam sunumu); keşif paketli dosyada bu toplantı yapılmaz"
 },
 {
 "t": "m",
@@ -8096,7 +8100,7 @@
 },
 {
 "t": "m",
-"m": "Kapsam ve Metraj Cetveli (ekran adımı: ortak kalem tablosu; onay Teknik Müdürde) Onarım Kapsamı ve Metraj Cetveli"
+"m": "Kapsam ve Metraj Cetveli (ekran adımı: ortak kalem tablosu; onay Teknik Müdürde) Onarım Kapsamı ve Metraj Cetveli (yalnız keşif paketi olmayan eski dosyalarda; keşif paketli dosyada cetvel ortak onayla oluşur, ayrıca hazırlanmaz)"
 },
 {
 "t": "m",
@@ -8290,7 +8294,7 @@
 },
 {
 "t": "m",
-"m": "Haftalık ilerleme özetine sahadaki paket yüzdesi, plan farkı ve ihtiyacı girer."
+"m": "Firmanın ilerleme kayıtlarını İş Emirleri'nde Doğrula ile doğrular; iç ilerleme raporu ve Müşteri İlerleme Özeti doğrulanmış kayıtlardan program tarafından hesaplanır."
 },
 {
 "t": "m",
@@ -8374,7 +8378,7 @@
 },
 {
 "t": "m",
-"m": "Mobilizasyonda Başlangıç Toplantısına katılır; Başlangıç Kontrolü (ekran adımı: firma portalı Başlangıç / Günlük Kayıt / Kapanış) ile onarım alanı teslimi, işe başlama ve ilk durum kaydını yapar."
+"m": "Mobilizasyonda başlangıç toplantısı yapılırsa katılır (isteğe bağlıdır, işe başlamayı engellemez); firma kabulde işe başlama ön koşullarını işaretler ve hepsi tamamsa iş kendiliğinden başlar; ön koşul eksikse veya keşif iş emrinde Başlangıç Kontrolünü (ekran adımı: firma portalı Başlangıç / Günlük Kayıt / Kapanış; Başlanabilir, Koşullu Başlanabilir, Bekletilir) yapabilir; onarım alanı teslimi ve ilk durum kaydını yapar."
 },
 {
 "t": "m",
@@ -8462,7 +8466,7 @@
 },
 {
 "t": "m",
-"m": "Kapsam Hazırlık – Saha Koordinatörü atanmışsa görüntülü katılımcı (saha durumu)"
+"m": "Kapsam Hazırlık – Saha Koordinatörü atanmışsa görüntülü katılımcı (saha durumu), yalnız keşif paketi olmayan eski dosyalarda (keşif paketli dosyada yapılmaz)"
 },
 {
 "t": "m",
@@ -8924,7 +8928,7 @@
 },
 {
 "t": "m",
-"m": "Kapsam Hazırlık – uzun teslim süreli veya kritik kalem bulunduğunda davetli"
+"m": "Kapsam Hazırlık – uzun teslim süreli veya kritik kalem bulunduğunda davetli, yalnız keşif paketi olmayan eski dosyalarda (keşif paketli dosyada yapılmaz)"
 },
 {
 "t": "m",

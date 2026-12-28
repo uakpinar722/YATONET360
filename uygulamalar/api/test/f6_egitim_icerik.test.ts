@@ -81,3 +81,40 @@ describe('F6-2: eğitim içeriği yeni akışı anlatır (F4-K10)', () => {
     expect(ys1.adimlar.length).toBeGreaterThanOrEqual(3);
   });
 });
+
+// F6-3a (F6-K1, F6-K2): Görev Tanımım ekranı (rol_gorev_tanimlari.json) yeni hasar akışını anlatır; eski akış yalnız "keşif paketi olmayan eski dosyalarda"
+// işaretiyle geçer. Ek kapsamın Ek Teknik Raporu ek keşif paketiyle kendiliğinden oluşur; "Ek Teknik Rapor 24 saat" kuralı doğru bilgi olarak hiçbir yerde geçmez.
+describe('F6-3a: rol görev tanımları ve ek rapor kuralı yeni akışı anlatır (F6-K1, F6-K2)', () => {
+  type Blok = { t: string; m: string };
+  const gorev = json<Record<string, Blok[]>>('rol_gorev_tanimlari.json');
+  const satirlar = Object.entries(gorev).flatMap(([rol, b]) => b.map((x, i) => [`${rol} ${i}`, x.m] as [string, string]));
+
+  it('kalkan kart adları görev tanımlarında geçmez', () => {
+    expect(satirlar.flatMap(([yer, m]) => KALKAN.filter((k) => m.includes(k)).map((k) => `${yer}: ${k}`))).toEqual([]);
+  });
+
+  it('Kapsam Hazırlık, TPL-06, metraj ve elle teknik rapor anlatımı yalnız eski dosya işaretiyle ya da yapılmadığı bilgisiyle geçer', () => {
+    const bulgu = satirlar.filter(([, m]) => /Kapsam Hazırlık|TPL-06|metraj|Metraj|Firmaya Gönder/.test(m) && !/eski dosya|yapılmaz|çıkarmaz|yazmaz/.test(m)).map(([yer, m]) => `${yer}: ${m.slice(0, 120)}`);
+    expect(bulgu).toEqual([]);
+    const tu = gorev['Teknik Uzman']!.map((x) => x.m).join('\n');
+    expect(tu).toContain('LGM Teknik Raporu, kapsam cetveli ve kalite planı paketin Operasyon Müdürü ile Teknik Müdür ortak onayıyla kendiliğinden oluşur');
+    expect(gorev['Teknik Müdür']!.some((x) => x.m.startsWith('Yalnız keşif paketi olmayan eski dosyalarda teklif öncesi Kapsam Hazırlık Toplantısına'))).toBe(true);
+    expect(gorev['Operasyon Müdürü']!.some((x) => x.m.startsWith('Keşif paketini dosyanın Teknik Müdürüyle ayrı ayrı onaylar'))).toBe(true);
+  });
+
+  it('"Ek Teknik Rapor 24 saat" kuralı görev tanımı, ders ve senaryonun doğru bilgisinde geçmez; BLD-04 ek rapor görevi yalnız eski dosyada açılır', () => {
+    const kural = /Ek Teknik Rapor[^.;]{0,80}(24 saat|1 iş günü)/;
+    expect(satirlar.filter(([, m]) => kural.test(m)).map(([yer]) => yer)).toEqual([]);
+    expect(json<Ders[]>('akademi_dersleri.json').filter((d) => d.aktif !== false && kural.test(d.icerik)).map((d) => d.kod)).toEqual([]);
+    // Senaryoda yanlış seçenek olarak geçebilir; durum, doğru seçenek ve açıklamada geçmez (eski dosya bilgisi hariç).
+    const sen = json<Senaryo[]>('egitim_senaryolari.json').filter((s) => s.aktif !== false)
+      .flatMap((s) => s.adimlar.flatMap((a) => [a.durum, a.aciklama, ...a.secenekler.filter((x) => (x as { dogru?: boolean }).dogru).map((x) => x.metin)].map((m) => [s.kod, m] as [string, string])))
+      .filter(([, m]) => kural.test(m) && !/eski dosya/.test(m)).map(([k]) => k);
+    expect(sen).toEqual([]);
+    const tk36 = json<Senaryo[]>('egitim_senaryolari.json').find((s) => s.kod === 'EGT-TK-36')!;
+    expect(tk36.ad).toBe('Söküm Sonrası Gizli Hasar ve Ek Keşif Paketi');
+    const bld04 = readFileSync(join(KOK, 'veri', 'sablon', 'bildirim_katalog.tsv'), 'utf8').split('\n').find((l) => l.startsWith('BLD-04\t'))!.split('\t')[7]!;
+    for (const p of bld04.split(';').filter((x) => /^\s*(Teknik Uzman|Muhasebe ve Finans Uzmanı) –/.test(x))) expect(p).toContain('yalnız keşif paketi olmayan eski dosyalarda');
+    expect(readFileSync(join(KOK, 'uygulamalar', 'api', 'src', 'ihbar.ts'), 'utf8')).toMatch(/PAKETLI_ATLANAN[^=]*= \{ 'BLD-04': \['Teknik Uzman', 'Muhasebe ve Finans Uzmanı'\] \}/);
+  });
+});

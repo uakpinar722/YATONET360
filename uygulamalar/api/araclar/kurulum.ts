@@ -416,13 +416,15 @@ export async function kesifPlanEsitle(ad: string, superParola: string) {
       const f4 = await (await import('../src/kapanis_ozeti.js')).f4KartlariniEsitle(c); // F4 ve F3-K1 A (CEO 26.12.2026): yeni akışta açılmayan kartlar Yerine Geçti ile kapanır
       const adm45 = await (await import('../src/sigorta_gonderim.js')).adm45GonderimleriniEsitle(c); // ADM-4 A ve ADM-5 A (CEO 27.12.2026): yeni akışta açılmayan dış gönderimler Yerine Geçti ile kapanır
       const f5a = await f5aKartlariniEsitle(c); // F5a (CEO 27.12.2026, B1–B10): kart olmaktan çıkan işlerin bekleyen kartları Yerine Geçti ile kapanır
+      const f6k = await f6kKartlariniEsitle(c); // F6-K2 (CEO 28.12.2026): paketli dosyada elle ek rapor ve ek teklif doğan görevleri Yerine Geçti ile kapanır
       await c.query('COMMIT');
       if (r.acilan || r.tasinan) console.log(`keşif planı onay kartları: ${r.acilan} yeniden açıldı, ${r.tasinan} doğru makama geçti`);
       console.log(`RK2-A: ${ruhsat} "Ruhsat ve Kimlik Belgelerini Yükle" kartı Yerine Geçti ile kapandı`);
       console.log(`F4/F3-K1: ${f4.eksik} eksik bilgi kartı, ${f4.musteriyeGonder} Müşteriye Gönder görevi, ${f4.performans} performans değerlendirmesi görevi Yerine Geçti ile kapandı`);
       console.log(`ADM-4/ADM-5: ${adm45.teslimTarihi} ayrı teslim tarihi gönderimi, ${adm45.onayBelgesi} sigorta onaylı dosyada onay belgesi gönderimi (Dış Gönderim Teyidi kartı) Yerine Geçti ile kapandı`);
       console.log(f5aSatiri(f5a));
-      return { ...r, ruhsat, f4, adm45, f5a };
+      console.log(`F6-K2: ${f6k} Ek Teknik Rapor / Ek Fiyat Teklifi doğan görevi (keşif paketli dosya) Yerine Geçti ile kapandı`);
+      return { ...r, ruhsat, f4, adm45, f5a, f6k };
     } catch (e) { await c.query('ROLLBACK'); throw e; }
   } finally { c.release(); await havuz.end(); }
 }
@@ -508,6 +510,22 @@ export async function f5aKartlariniEsitle(c: pg.PoolClient): Promise<F5aSayim> {
   const periyodikKart = await kapat(await sec(`SELECT k.kimlik FROM is_karti k JOIN periyodik_is p ON p.kimlik::text = k.nesne_kimligi WHERE k.tur IN ('Periyodik İş', 'Periyodik Gözden Geçirme') AND k.${ACIK} AND NOT p.aktif AND p.pasif_gerekcesi LIKE 'F5a-B10%'`),
     'F5a-B10 (CEO 27.12.2026): program izleyebildiği veya somut işi olmayan periyodik tanım pasifleşti');
   return { ilerlemeOzeti, listeDisi, anaVeriEtkisi, zamanlanmisIs, sistemBulgusu, sigortaPerformans, icIlerleme, teslimGecikti, uygunsuzlukSureAsimi, eksikBilgi, acilAcilis, yenidenDegerlendirme, portalHesabi, periyodikKart, periyodikTanim };
+}
+
+/**
+ * F6-K2 (CEO 28.12.2026, RK2-A deseni): keşif paketli dosyada ek bulgu iletisinin (BLD-04) Teknik Uzmana açtığı "Ek Teknik Raporu 1 iş günü içinde hazırlamak" ve
+ * Muhasebe ve Finans Uzmanına açtığı "Ek Fiyat Teklifini hazırlamak" doğan görevleri artık açılmaz (ihbar.ts PAKETLI_ATLANAN); bekleyenler silinmeden "Yerine Geçti" ile
+ * kapanır. Paketsiz eski dosyanın görevine dokunulmaz. Tekrar çalıştırılınca 0 sayar.
+ */
+export async function f6kKartlariniEsitle(c: pg.PoolClient): Promise<number> {
+  const { kartlariKapat } = await import('../src/is_motoru.js'); const { izYaz } = await import('../src/denetim.js'); const { paketliAkis } = await import('../src/teklif_kesif.js');
+  let n = 0;
+  for (const r of (await c.query(`SELECT kimlik, nesne_kimligi FROM is_karti WHERE tur = 'Doğan Görev' AND kaynak_kod = 'BLD-04' AND durum IN ('Bekliyor', 'İade Edildi') AND nesne_turu = 'Dosya' AND (ozet LIKE 'Ek Teknik Raporu%' OR ozet LIKE 'Ek Fiyat Teklifini%')`)).rows) {
+    if (!(await paketliAkis(c, r.nesne_kimligi))) continue;
+    if (!(await kartlariKapat(c, { kimlik: r.kimlik, durum: ['Bekliyor', 'İade Edildi'] }, 'Yerine Geçti'))) continue;
+    await izYaz(c, { eylem: 'İş Kartı Yerine Geçti', nesneTuru: 'İş Kartı', nesneKimligi: r.kimlik, yeni: { tur: 'Doğan Görev', kaynak: 'BLD-04', nesne: r.nesne_kimligi, durum: 'Yerine Geçti' }, gerekce: 'F6-K2 (CEO 28.12.2026): keşif paketli dosyada Ek Teknik Rapor ve Ek Fiyat Teklifi firmanın ek keşif paketiyle kendiliğinden oluşur; elle ek rapor ve ek teklif görevi açılmaz', sonuc: 'Başarılı', kanal: 'Sistem' }); n++;
+  }
+  return n;
 }
 
 /** Deneme hesabının rol etiketi: etkin hesapta etkin rolü (asıl/olağan önce; askıdaki asıl rol de sayılır), kapalı veya rolsüz hesapta "Kapalı Hesap". */

@@ -26,12 +26,15 @@ import { ekonomikKilitEngeli } from './yat_degeri.js';
  * Firma kartela kaleminin yalnız MALİYET bandını (maliyet × (1 − bant) … maliyet × (1 + bant)) görür; LGM satış fiyatı ve fiyat katsayısı hiçbir firma ucunda yer almaz.
  * Paketi dosyanın Operasyon Müdürü ve Teknik Müdürü birlikte kontrol eder, gerekirse düzeltir (düzeltme kayda geçer), kabul ölçütlerini ve kalite kabul sınıfını yazar ve ikisi ayrı ayrı onaylar.
  * Ortak onay tamamlanınca tek işlemde: cetvel Onaylı, LGM Teknik Raporu ve kalite planı onaylı, LGM fiyat teklifi (firma fiyatı × fiyat katsayısı × bölge katsayısı) kendiliğinden oluşur ve
- * zorunlu bilgi tamamsa parasal onay zincirine gider; dosya Teklif aşamasına geçer. Ek Fiyat Teklifi, Acil Tedbir ve yurt dışı fiyat talebi eski cetvel yolunda kalır.
+ * zorunlu bilgi tamamsa parasal onay zincirine gider; dosya Teklif aşamasına geçer. F6-K2: onaylı ana teklifi olan dosyada ek kapsam için verilen keşif iş emrinin paketi
+ * Ek Teknik Raporu ve ana teklife bağlı Ek Fiyat Teklifini kendiliğinden oluşturur. Acil Tedbir, yurt dışı fiyat talebi ve paketsiz eski dosyanın ek teklifi eski cetvel yolunda kalır.
  */
 type Db = Pool | PoolClient;
 const OM = 'Operasyon Müdürü', TM = 'Teknik Müdür';
 const KART = 'Keşif Paketi Kontrolü';
 const TAMAMLA = 'Teklifi Tamamla';
+/** Onaylı teklif kararları (firma_onarim.ts ONAYLI ile aynı). */
+const ONAYLI_KARAR = ['Tam Onay', 'Kısmi Onay', 'Koşullu Onay', 'Süre Dolumu Kabulü'];
 const SATIR_TURU = ['Ana Kapsam', 'Opsiyon', 'Koşullu', 'Alternatif'];
 /** LGM içinde firma birim fiyatını görenler: paketi kontrol eden iki müdür ve teklif/maliyet yetkilileri (YG-296). */
 const FIYAT_GORUR = ['Muhasebe ve Finans Uzmanı', 'Ticari İşler Direktörü', 'Genel Müdür Yardımcısı', 'CEO', 'Teknik ve Operasyon Direktörü'];
@@ -130,10 +133,14 @@ async function kesinlestir(c: PoolClient, p: any, iz: IzBaglami): Promise<{ tekl
     let gorev: [string, string, string] | null = null; // [özet, nesne türü, nesne]
     await c.query('SAVEPOINT f2a_teklif');
     try {
-      const h = await teklifHazirligi(c, d, { firmaTeklifi: p.firma_teklifi_ref });
+      // F6-K2 (CEO 28.12.2026): onaylı ana teklifi olan dosyada (onarım sırasında ek kapsam) firmanın ek keşif paketi Ek Fiyat Teklifi olur ve ana teklife bağlanır;
+      // Ek Teknik Rapor yukarıda paketle kendiliğinden oluştu. LGM elle ek rapor veya metraj yazmaz (ek teklif onayı, ek süre ve ilave iş göstergesi bu bağla çalışır).
+      const ana = (await c.query(`SELECT kimlik FROM fiyat_teklifi WHERE dosya_ref = $1 AND teklif_turu = 'Fiyat Teklifi' AND ana_teklif_ref IS NULL AND statu = 'Karar' AND karar = ANY($2) ORDER BY karar_zamani DESC NULLS LAST LIMIT 1`, [p.dosya_ref, ONAYLI_KARAR])).rows[0]?.kimlik as string | undefined;
+      const girdi = { firmaTeklifi: p.firma_teklifi_ref, ...(ana ? { ekTeklif: ana } : {}) };
+      const h = await teklifHazirligi(c, d, girdi);
       if ('engel' in h) { teklifNotu = h.engel.hata; gorev = [`Keşif paketi onaylandı; teklif hazırlanamadı: ${h.engel.hata}`, 'Keşif Paketi', p.kimlik]; }
       else {
-        const t = await teklifOlustur(c, d, h.hazir, { firmaTeklifi: p.firma_teklifi_ref }, ts, iz);
+        const t = await teklifOlustur(c, d, h.hazir, girdi, ts, iz);
         const satir = (await teklifSatiri(c, t.kimlik))!;
         const engel = await teklifOnayaEngeli(c, satir);
         if (engel) { teklifNotu = engel.hata; gorev = [`${t.teklifNo} taslak hazırlandı; onaya gönderilemedi: ${engel.hata}`, 'Teklif', t.kimlik]; teklif = { kimlik: t.kimlik, teklifNo: t.teklifNo, durum: 'Taslak' }; }

@@ -577,7 +577,7 @@ Bu sayfada önümüzdeki 7 gün için planlanan konumunuzu ve randevularınızı
 
 ### Kapsam ve Metraj
 
-Bu sayfada Firma Teknik Raporundan gelen kapsam ve metraj satırlarını düzeltir, toplantı kararlarını işler ve cetveli onaya gönderirsiniz.
+Bu sayfada, yalnız keşif paketi olmayan eski dosyalarda, Firma Teknik Raporundan gelen kapsam ve metraj satırlarını düzeltir, toplantı kararlarını işler ve cetveli onaya gönderirsiniz. Keşif paketli dosyada LGM metraj çıkarmaz; kalemler firmanın kartelalı teklifinden gelir.
 
 ### Öncelik Düşürme Talebi
 
@@ -619,11 +619,11 @@ Bu sayfada Teknik Müdürlükteki açık dosyaları teknik rapor durumuyla izler
 
 ### Teknik Rapor Onayı
 
-Bu sayfada Teknik Uzmanın hazırladığı teknik raporu son onay makamı olarak inceler, onaylar veya gerekçeyle iade edersiniz.
+Bu sayfada Teknik Uzmanın elle yazdığı Ek Teknik Raporu (keşif paketi olmayan eski dosyalarda teknik raporu da) son onay makamı olarak inceler, onaylar veya gerekçeyle iade edersiniz. Keşif paketli dosyada LGM Teknik Raporu ve ek kapsamın Ek Teknik Raporu paketin ortak onayıyla kendiliğinden oluşur.
 
 ### Kapsam ve Metraj Onayı
 
-Bu sayfada son onay makamı olarak kapsam ve metraj cetvelini inceler, onaylar veya gerekçeyle iade edersiniz.
+Bu sayfada, yalnız keşif paketi olmayan eski dosyalarda, son onay makamı olarak kapsam ve metraj cetvelini inceler, onaylar veya gerekçeyle iade edersiniz. Keşif paketli dosyada cetvel paketin ortak onayıyla oluşur.
 
 ### Atama
 

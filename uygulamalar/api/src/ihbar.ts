@@ -132,6 +132,8 @@ export async function doganGorevEsitle(c: Db0, dosya?: string): Promise<number> 
   return n;
 }
 
+/** F6-K2: keşif paketli dosyada açılmayan doğan görev rolleri (ileti kodu → rol). BLD-04: ek bulgu; Ek Teknik Rapor ve Ek Fiyat Teklifi ek keşif paketiyle gelir. */
+export const PAKETLI_ATLANAN: Record<string, string[]> = { 'BLD-04': ['Teknik Uzman', 'Muhasebe ve Finans Uzmanı'] };
 /** YG-1465: şablon kataloğundaki "doğan görev" (Rol – iş; noktalı virgülle birden çok) gönderimle birlikte dosya ekibindeki kişiye, yoksa role açılır.
  *  "En kısa sürede" denen işin üst sınırı dosyanın öncelik ilk yanıt süresidir; "1 iş günü" 24 saattir (pazar, tatil ve gece kaydırmalı). Dışa giden metne süre yazılmaz. */
 export async function doganGorevAc(c: Db, kod: string, dosyaNo: string, olay: string, simdi = new Date()): Promise<number> {
@@ -142,10 +144,14 @@ export async function doganGorevAc(c: Db, kod: string, dosyaNo: string, olay: st
   if (!d) return 0;
   // F5a-B1 (CEO 27.12.2026, A): dosyada bekleyen ilerleme özeti kartı varken (periyodik veya doğan görev) yeni ilerleme özeti görevi açılmaz.
   if ((kod === 'BLD-02' || kod === 'BLD-93') && await (await import('./hatirlatma_ek.js')).acikIlerlemeKarti(c, d.kimlik)) return 0;
+  // F6-K2 (CEO 28.12.2026): keşif paketli dosyada ek kapsamın Ek Teknik Raporu ve Ek Fiyat Teklifi firmanın ek keşif paketiyle kendiliğinden oluşur;
+  // LGM'ye elle ek rapor (1 iş günü) ve ek teklif görevi açılmaz. Paketsiz eski dosyada görevler katalogdaki gibi açılır.
+  const atla = PAKETLI_ATLANAN[kod]?.length && await (await import('./teklif_kesif.js')).paketliAkis(c, d.kimlik) ? PAKETLI_ATLANAN[kod]! : [];
   let n = 0;
   for (const [i, parca] of tanim.split(';').map((x) => x.trim()).filter(Boolean).entries()) {
     const m = parca.match(/^([^–]+?)\s+–\s+(.+)$/); if (!m) continue;
     const rol = m[1]!.trim(); const is = m[2]!.trim();
+    if (atla.includes(rol)) continue;
     if (!(await birKez(c, 'dogan_gorev', `${olay}:${i}`))) continue;
     let kisi: string | undefined;
     if (rol === 'Dosya Sorumlusu' && d.dosya_sorumlusu_ref) kisi = d.dosya_sorumlusu_ref;
