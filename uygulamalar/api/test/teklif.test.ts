@@ -1214,3 +1214,53 @@ describe('katalog geliştirme kuyruğu (YG-662)', () => {
     expect((await o.ist('POST', `/api/katalog-gelistirme/${q2}/alinmadi`, ty, { gerekce: 'Tekrar' })).statusCode).toBe(409);
   });
 });
+
+// DMO-4 (CEO 28.12.2026, A): dosyada aynı muhataba tek geçerli ana teklif; onarım iş emri bedeli onaylı tekliften gelir.
+describe('DMO-4 tek geçerli ana teklif ve iş emri bedeli', () => {
+  const kararli = async () => {
+    const d = await hazir({ sigortaci: 'SG', hasarNo: `H${Math.random()}` }, { musteriTuru: 'Sigorta Şirketi' }); const t = await teklifAc(d); await onayla(t.kimlik);
+    const gn = (await o.ist('POST', `/api/teklif/${t.kimlik}/gonder`, await o.gir('ts'))).json().gonderim;
+    await o.ist('POST', `/api/sigorta-gonderim/${gn}/teyit`, await o.gir('ts'), { adim: 1 }); await o.ist('POST', `/api/sigorta-gonderim/${gn}/teyit`, await o.gir('ts'), { adim: 2 });
+    return { d, t };
+  };
+  const olustur = async (dosya: string, firmaTeklifi: string) => {
+    const { teklifHazirligi, teklifOlustur } = await import('../src/teklif.js');
+    const d = (await o.sup.query(`SELECT * FROM dosya WHERE kimlik = $1`, [dosya])).rows[0];
+    const h = await teklifHazirligi(o.db, d, { firmaTeklifi }); if ('engel' in h) throw new Error(h.engel.hata);
+    const c = await o.db.connect(); try { await c.query('BEGIN'); const r = await teklifOlustur(c, d, h.hazir, { firmaTeklifi }, o.K.ts!, { aktor: o.K.ts! }); await c.query('COMMIT'); return r; } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
+  };
+  it('elle ikinci ana teklif 409; yeni firma teklifi açık ana teklifin yeni sürümü olur, önceki Yerine Geçti', async () => {
+    const d = await hazir(); const t = await teklifAc(d); const ts = await o.gir('ts');
+    const ff = await firmaFiyat(d.kimlik, 52);
+    const r = await o.ist('POST', `/api/dosya/${d.kimlik}/teklif`, ts, { firmaTeklifi: ff }); expect(r.statusCode).toBe(409);
+    expect(r.json().hata).toBe(`Bu dosyada açık ana teklif var: ${t.teklifNo}; revizyon olarak güncelleyiniz.`);
+    const y = await olustur(d.kimlik, ff);
+    const v = (await o.sup.query(`SELECT kimlik, teklif_no, surum_no, onceki_surum_ref, statu, teklif_turu FROM fiyat_teklifi WHERE dosya_ref = $1 ORDER BY surum_no`, [d.kimlik])).rows;
+    expect(v.map((x) => [x.teklif_no, x.surum_no, x.statu])).toEqual([[t.teklifNo, 1, 'Yerine Geçti'], [t.teklifNo, 2, 'Taslak']]);
+    expect(v[1]).toMatchObject({ kimlik: y.kimlik, onceki_surum_ref: t.kimlik, teklif_turu: 'Fiyat Teklifi' });
+  });
+  it('ana teklif onaylı karar alınca diğer açık ana teklif Yerine Geçti; sonra gelen firma teklifi Ek Fiyat Teklifi olur; eşitleme ikinci çalıştırmada 0', async () => {
+    const { d, t } = await kararli();
+    // Eski veride kalmış ikinci açık ana teklif (kural öncesi).
+    const x = (await o.sup.query(`INSERT INTO fiyat_teklifi (teklif_no, teklif_turu, dosya_ref, cetvel_ref, teklif_muhatabi, teklif_dili, kdv_orani, hazirlayan_ref) SELECT teklif_no || 'X', teklif_turu, dosya_ref, cetvel_ref, teklif_muhatabi, teklif_dili, kdv_orani, hazirlayan_ref FROM fiyat_teklifi WHERE kimlik = $1 RETURNING kimlik`, [t.kimlik])).rows[0].kimlik;
+    const k = await o.ist('POST', `/api/teklif/${t.kimlik}/sigorta-karar`, await o.gir('ds'), { karar: 'Tam Onay', kanal: 'KEP', belge: await o.belge(d.kimlik, 'ds', `Onay ${Math.random()}`), yetkili: 'Y' }); expect(k.statusCode, k.body).toBe(200);
+    expect((await o.sup.query(`SELECT statu FROM fiyat_teklifi WHERE kimlik = $1`, [x])).rows[0].statu).toBe('Yerine Geçti');
+    const ek = await olustur(d.kimlik, await firmaFiyat(d.kimlik, 53));
+    expect((await o.sup.query(`SELECT teklif_turu, ana_teklif_ref FROM fiyat_teklifi WHERE kimlik = $1`, [ek.kimlik])).rows[0]).toEqual({ teklif_turu: 'Ek Fiyat Teklifi', ana_teklif_ref: t.kimlik });
+    expect((await o.ist('POST', `/api/dosya/${d.kimlik}/teklif`, await o.gir('ts'), { firmaTeklifi: await firmaFiyat(d.kimlik, 54) })).json().hata).toContain('Ek Fiyat Teklifi');
+    // Eşitleme: kural dışı kalmış açık ana teklif kapanır; ikinci çalıştırmada 0.
+    await o.sup.query(`UPDATE fiyat_teklifi SET statu = 'Taslak' WHERE kimlik = $1`, [x]);
+    const { dmo4AnaTeklifleriEsitle } = await import('../src/teklif.js');
+    expect((await dmo4AnaTeklifleriEsitle(o.db)).teklif).toBeGreaterThanOrEqual(1);
+    expect((await o.sup.query(`SELECT statu FROM fiyat_teklifi WHERE kimlik = $1`, [x])).rows[0].statu).toBe('Yerine Geçti');
+    expect(await dmo4AnaTeklifleriEsitle(o.db)).toEqual({ dosya: 0, teklif: 0 });
+  });
+  it('onarım iş emri bedeli onaylı tekliften gelir; istemcinin bedeli kullanılmaz', async () => {
+    const { d, t } = await kararli();
+    expect((await o.ist('POST', `/api/teklif/${t.kimlik}/sigorta-karar`, await o.gir('ds'), { karar: 'Tam Onay', kanal: 'KEP', belge: await o.belge(d.kimlik, 'ds', `Onay ${Math.random()}`), yetkili: 'Y' })).statusCode).toBe(200);
+    const { tekliftenFirmaBedeli } = await import('../src/firma_onarim.js'); const bedel = await tekliftenFirmaBedeli(o.db, t.kimlik); expect(bedel).toBe(510);
+    expect((await o.ist('GET', `/api/dosya/${d.kimlik}/teklifler`, await o.gir('oy'))).json().teklifler.find((x: { kimlik: string }) => x.kimlik === t.kimlik).firma_bedeli_eur).toBe('510.00');
+    const r = await o.ist('POST', `/api/dosya/${d.kimlik}/is-emri`, await o.gir('oy'), { tur: 'ON', teknikSonuc: 'S', firma, yer: 'Marmaris', kapsam: 'Onarım', teklif: t.kimlik, bedel: 1 }); expect(r.statusCode, r.body).toBe(200);
+    expect(Number((await o.sup.query(`SELECT firma_bedeli_eur FROM is_emri WHERE kimlik = $1`, [r.json().kimlik])).rows[0].firma_bedeli_eur)).toBe(510);
+  });
+});

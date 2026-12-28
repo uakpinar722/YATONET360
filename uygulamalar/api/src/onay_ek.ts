@@ -421,6 +421,7 @@ export function onayEkYollari(s: FastifyInstance, b: Baglam) {
       // DNT-33: aynı onay iki kez işlenirse ikinci kurumsal sözleşme kurulmaz.
       if (!(await fiyatTeklifiKayitGuncelle(c, { kimlik: esit(t.kimlik), statu: esit('Gönderildi') }, { statu: 'Karar', karar: 'Tam Onay', karar_zamani: SIMDI })).rowCount) return y.code(409).send({ hata: 'Bu işlem gönderilmiş kurumsal teklifte yapılır.' });
       await fiyatTeklifiKalemiGuncelleOnayDurumu(c, [t.kimlik]);
+      await (await import('./teklif.js')).digerAnaTeklifleriKapat(c, t.kimlik, o.kullanici); // DMO-4
       await (await import('./teklif.js')).kurumsalSozlesmeKur(c, t.kimlik, `Ek-2 Kurumsal E-posta (${g.gonderen!.trim()})`, o.kullanici); // YG-208
       // DNT-122: portal onayıyla aynı sonuç; ek teklif süresi uygulanır ve dosya Uygulama aşamasına geçer (önceden kurumsal e-posta onayında aşama değişmiyordu).
       await (await import('./sure_uzatim.js')).ekTeklifSuresiUygula(c, t.kimlik, o.kullanici);

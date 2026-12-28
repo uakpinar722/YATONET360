@@ -5453,3 +5453,6 @@ Ret Gerekçesi	Reason for Rejection
 Birim Seçiniz	Select Unit	
 Bu iş kartelada olabilir:	This work may be in the schedule:	
 Kartelaya Geç	Switch to Schedule Item	
+Firma Bedeli (EUR)	Partner Price (EUR)	
+Onaylı tekliften gelir: onaylanan, masraf dışı kalemlerin firma maliyeti toplamı. Değiştirilemez.	Comes from the approved quotation: total partner cost of approved items other than expenses. Cannot be changed.	
+Önce onaylı teklifi seçiniz	Select the approved quotation first	

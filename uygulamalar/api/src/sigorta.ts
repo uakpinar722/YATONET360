@@ -32,6 +32,7 @@ async function kararUygula(c: PoolClient, t: Record<string, any>, onaylananSira:
   const tam = kalemler.filter((k) => !k.opsiyon).every((k) => onaylananSira.includes(k.sira_no)); /* DNT-26: tam onay ana kapsama göre; opsiyon ayrıca seçilir */ const karar = sureDolumu ? 'Süre Dolumu Kabulü' : tam ? 'Tam Onay' : onayli.length ? 'Kısmi Onay' : 'Ret';
   await sigortaOnayiKayitEkle(c, { dosya_ref: t.dosya_ref, teklif_ref: t.kimlik, karar: karar, onaylanan_tutar_eur: tutar, onay_kanali: kanal, onay_tarihi: simdi, onaylayan_yetkili: yetkili, kaydi_yapan_ref: kaydeden, onaylayan_taraf: taraf }, []);
   await fiyatTeklifiKayitGuncelle(c, { kimlik: esit(t.kimlik) }, { statu: 'Karar', karar: karar, karar_zamani: simdi, guncelleme_zamani: SIMDI });
+  await (await import('./teklif.js')).digerAnaTeklifleriKapat(c, t.kimlik, kaydeden); // DMO-4: dosyada tek geçerli ana teklif
   if (karar === 'Tam Onay' || karar === 'Kısmi Onay') await (await import('./belge_uret.js')).sigortaOnayBelgesiUret(c, t.kimlik); // YG-1569
   // YG-455: portal kısmi onayında onaylanmayan kalemler için yat sahibine ayrı teklif görevi kendiliğinden açılır (yazılı onay girişindeki gibi).
   if (karar === 'Kısmi Onay' && t.hazirlayan_ref) { const { kartAc } = await import('./is_motoru.js'); const dn = (await c.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [t.dosya_ref])).rows[0]?.dosya_no;

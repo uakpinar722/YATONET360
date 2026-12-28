@@ -22,8 +22,16 @@ const ONAYLI = ['Tam Onay', 'Kısmi Onay', 'Koşullu Onay', 'Süre Dolumu Kabul�
 
 /** Paketli dosyanın onaylı ana teklifi ve keşif paketi (yoksa null). */
 async function paketliTeklif(db: Db, dosya: string) {
+  // DMO-4 incelemesi: eski akış (paketsiz) onaylı teklifte taslak kendiliğinden hazırlanmaz; sigorta ödeme farkı kararı (YG-891) ve elle açılan iş emriyle
+  // çakışır (çift onarım iş emri). Bu dosyalarda iş emri elle açılır; firma bedeli yine onaylı tekliften hesaplanır (firma.ts, tekliftenFirmaBedeli).
   return (await db.query(`SELECT f.kimlik, f.teklif_no, f.cetvel_ref, p.kurulus_ref, p.is_emri_ref kn FROM fiyat_teklifi f JOIN kesif_paketi p ON p.cetvel_ref = f.cetvel_ref AND p.durum = 'Onaylandı'
     WHERE f.dosya_ref = $1 AND f.statu = 'Karar' AND f.karar = ANY($2) AND f.ana_teklif_ref IS NULL AND f.teklif_turu = 'Fiyat Teklifi' ORDER BY f.karar_zamani DESC NULLS LAST LIMIT 1`, [dosya, ONAYLI])).rows[0] as { kimlik: string; teklif_no: string; cetvel_ref: string; kurulus_ref: string; kn: string } | undefined;
+}
+
+/** DMO-4: onaylı tekliften firma bedeli: onaylanan, masraf dışı kalemlerin firma maliyeti (birim maliyet × miktar) toplamı; taslakKalemleri ile aynı kural. */
+export async function tekliftenFirmaBedeli(db: Db, teklif: string, siralar: number[] | null = null): Promise<number> {
+  const l = (await taslakKalemleri(db, teklif)).filter((k) => !siralar || siralar.includes(k.sira_no));
+  return R2(l.reduce((a, k) => a + R2(Number(k.birim_maliyet_eur ?? 0) * Number(k.miktar)), 0));
 }
 
 /** Taslağın kalemleri: onaylanan, masraf dışı teklif kalemleri; kabul ölçütü kapsam satırından, firma birim fiyatı teklif kaleminin maliyetinden (firma fiyatı). */

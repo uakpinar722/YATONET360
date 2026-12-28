@@ -719,6 +719,9 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     if (g.tur === 'EK') { const kilit = await ekonomikKilitEngeli(db, id); if (kilit) return y.code(409).send({ hata: kilit }); }
     if (d.calisma_durduruldu) return y.code(409).send({ hata: 'Yat sahibi itirazı nedeniyle çalışmalar durdurulmuştur.' });
     if (!['KN', 'AC', 'ON', 'EK', 'GR', 'PH'].includes(g.tur ?? '')) return y.code(400).send({ hata: 'İş emri türünü seçiniz.' });
+    // DMO-4 (CEO 28.12.2026, A): onarım, ek iş ve parça hizmeti iş emrinde firma bedeli onaylı tekliften hesaplanır (onaylanan, masraf dışı kalemlerin firma maliyeti
+    // toplamı; seçilen paketler verilmişse yalnız onlar). İstemciden gelen bedel kullanılmaz.
+    if ((g.tur === 'ON' || g.tur === 'EK' || g.tur === 'PH') && g.teklif && UUID.test(g.teklif)) g.bedel = await (await import('./firma_onarim.js')).tekliftenFirmaBedeli(db, g.teklif, Array.isArray(g.siralar) && g.siralar.length ? g.siralar : null);
     const yde = await yatDegeriEngeli(db, id, g.tur); if (yde) return y.code(409).send({ hata: yde });
     const roller = (await db.query(`SELECT rol FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND bitis_zamani IS NULL`, [id, o.kullanici])).rows.map((r) => r.rol as string);
     const yetkili = g.tur === 'GR' ? 'Teknik Müdür' : 'Operasyon Müdürü';

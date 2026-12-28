@@ -1494,7 +1494,7 @@
 },
 {
 "t": "m",
-"m": "Keşif paketli dosyada Fiyat Teklifi ortak onayla firmanın kartelalı teklifinden kendiliğinden oluşur ve hazırlayanı dosyanın Muhasebe ve Finans Uzmanıdır; zorunlu bilgi eksikse veya bant dışı kalem varsa açılan “Fiyat Teklifini Tamamla” göreviyle teklifi tamamlar; yalnız keşif paketi olmayan eski dosyalarda Fiyat Teklifini metraj cetvelinden (Kapsam ve Metraj Cetveli) üretir; satış fiyatını sistem kartela kuralıyla (Çözüm Ortağı fiyatı ×1,3) otomatik yazar, fiyatı elle değiştirmez; her kalemde işin niteliğinin (Onarım, Yenileme (Değişim), Bakım, Keşif ve Test, Geçici / Acil Önlem; yalnız yat sahibine ayrı teklifte Yat Sahibi Talebi) ve bedel türünün (Malzeme, İşçilik, Nakliye, Masraf) seçildiğini kontrol eder; teklif EUR ve gönderimden itibaren 15 takvim günü geçerlidir."
+"m": "Keşif paketli dosyada Fiyat Teklifi ortak onayla firmanın kartelalı teklifinden kendiliğinden oluşur ve hazırlayanı dosyanın Muhasebe ve Finans Uzmanıdır; zorunlu bilgi eksikse veya bant dışı kalem varsa açılan “Fiyat Teklifini Tamamla” göreviyle teklifi tamamlar; yalnız keşif paketi olmayan eski dosyalarda Fiyat Teklifini metraj cetvelinden (Kapsam ve Metraj Cetveli) üretir; satış fiyatını sistem kartela kuralıyla (Çözüm Ortağı fiyatı ×1,3) otomatik yazar, fiyatı elle değiştirmez; her kalemde işin niteliğinin (Onarım, Yenileme (Değişim), Bakım, Keşif ve Test, Geçici / Acil Önlem; yalnız yat sahibine ayrı teklifte Yat Sahibi Talebi) ve bedel türünün (Malzeme, İşçilik, Nakliye, Masraf) seçildiğini kontrol eder; teklif EUR ve gönderimden itibaren 15 takvim günü geçerlidir. Dosyada aynı muhataba tek geçerli ana teklif olur (DMO-4): yeni firma fiyatı veya keşif paketi açık ana teklifin yeni sürümü olur, onaylı ana teklif varsa ek kapsam Ek Fiyat Teklifidir; bir ana teklif onaylanınca diğer açık ana teklifler Yerine Geçti olur."
 },
 {
 "t": "m",
@@ -6238,7 +6238,7 @@
 },
 {
 "t": "m",
-"m": "Keşif iş emrini çıkarır (mali limit 0 ise onaysız oluşur ve firmaya kendiliğinden gider); onarım iş emri onaylı tekliften dolu oluşur ve kendiliğinden onaya gider, engel varsa “Onarım İş Emrini Kontrol Et” göreviyle kontrol edip onaya gönderir; yalnız keşif paketi olmayan eski dosyalarda Dosya Sorumlusunun hazırladığı iş emrini onaylar."
+"m": "Keşif iş emrini çıkarır (mali limit 0 ise onaysız oluşur ve firmaya kendiliğinden gider); onarım iş emri onaylı tekliften dolu oluşur ve kendiliğinden onaya gider (firma bedeli onaylı tekliften gelir, elle girilmez; tek firmanın fiyatına dayanan eski akış onaylı teklifinde de aynı kural, DMO-4), engel varsa “Onarım İş Emrini Kontrol Et” göreviyle kontrol edip onaya gönderir; yalnız keşif paketi olmayan eski dosyalarda Dosya Sorumlusunun hazırladığı iş emrini onaylar."
 },
 {
 "t": "m",
