@@ -21,6 +21,7 @@ import { SigortaListesi } from './SigortaListesi';
 import { useSayfa } from './Sayfalama';
 import { DIGER_YER, YerListesi } from './YerListesi';
 import { ApiHatasi, belgeGonder, istek, type Ben } from './api';
+import { TaslakNotu, taslakTemizle, useTaslakDurum } from './taslak'; // DMO-6
 import { KayitSecici } from './KayitSecici';
 import { TicariBolumu } from './Ticari';
 import { KaliteBolumu, RaporBolumu, SigortaEposta, SigortaGonderimBolumu, TedarikBolumu, YatDegeriBolumu } from './Kalite';
@@ -183,15 +184,15 @@ export function Dosyalar({ ben, acikDosya, acildi }: { ben: Ben; acikDosya: stri
 /** YG-1467: on soruluk sıra; koşullu sorular kendiliğinden açılır. YG-034: Hayır yeşil, Bilinmiyor sarı, Evet kırmızı. */
 function IhbarFormu({ bitti }: { bitti: (id?: string) => void }) {
   const [s, setS] = useState<Secenek | null>(null); const [hata, setHata] = useState('');
-  const [altForm, setAltForm] = useState(false); const [altNo, setAltNo] = useState(''); const [altZaman, setAltZaman] = useState(''); // YG-278
-  const [kanal, setKanal] = useState('Telefon'); const [ad, setAd] = useState(''); const [tur, setTur] = useState(''); const [turAcik, setTurAcik] = useState(''); const [tel, setTel] = useState(''); const [ep, setEp] = useState('');
-  const [yerElle, setYerElle] = useState(false); // YG-1558
-  const [konum, setKonum] = useState(''); const [durum, setDurum] = useState(''); const [iKisi, setIKisi] = useState(''); const [ozet, setOzet] = useState(''); const [acil, setAcil] = useState(false); const [dil, setDil] = useState('Türkçe');
-  const [cevap, setCevap] = useState<Record<string, string>>({}); const [oneri, setOneri] = useState('Normal'); const [oncelik, setOncelik] = useState(''); const [onG, setOnG] = useState('');
-  const [yTur, setYTur] = useState(''); const [yAd, setYAd] = useState(''); const [ayniAd, setAyniAd] = useState(0); const [marka, setMarka] = useState(''); const [, setMarkalar] = useState<{ marka: string }[]>([]); const [modeller, setModeller] = useState<{ kimlik: string; model: string; boy_m: number | null; govde_malzemesi: string | null }[]>([]);
-  const [modelId, setModelId] = useState(''); const [diger, setDiger] = useState(false); const [dMarka, setDMarka] = useState(''); const [dModel, setDModel] = useState(''); const [boy, setBoy] = useState(''); const [kalis, setKalis] = useState(''); const [klasK, setKlasK] = useState(''); const [govde, setGovde] = useState('Bilinmiyor'); const [bayrak, setBayrak] = useState('Türkiye'); const [kullanim, setKullanim] = useState('Özel'); const [klas, setKlas] = useState('Bilinmiyor'); const [yil, setYil] = useState(''); const [garanti, setGaranti] = useState('');
-  const [sahipAd, setSahipAd] = useState(''); const [sahipTel, setSahipTel] = useState(''); const [sahipEp, setSahipEp] = useState(''); const [sigortaci, setSigortaci] = useState(''); const [hasarNo, setHasarNo] = useState('');
-  useEffect(() => { void istek<Secenek>('/ihbar/secenek').then((x) => { setS(x); setTur(x.turler[0] ?? ''); setYTur(x.tekneTuru[0] ?? ''); }).catch((e) => setHata(e.message)); }, []);
+  const [altForm, setAltForm] = useTaslakDurum('ihbar:yeni', 'altForm', false); const [altNo, setAltNo] = useTaslakDurum('ihbar:yeni', 'altNo', ''); const [altZaman, setAltZaman] = useTaslakDurum('ihbar:yeni', 'altZaman', ''); // YG-278
+  const [kanal, setKanal] = useTaslakDurum('ihbar:yeni', 'kanal', 'Telefon'); const [ad, setAd] = useTaslakDurum('ihbar:yeni', 'ad', ''); const [tur, setTur] = useTaslakDurum('ihbar:yeni', 'tur', ''); const [turAcik, setTurAcik] = useTaslakDurum('ihbar:yeni', 'turAcik', ''); const [tel, setTel] = useTaslakDurum('ihbar:yeni', 'tel', ''); const [ep, setEp] = useTaslakDurum('ihbar:yeni', 'ep', '');
+  const [yerElle, setYerElle] = useTaslakDurum('ihbar:yeni', 'yerElle', false); // YG-1558
+  const [konum, setKonum] = useTaslakDurum('ihbar:yeni', 'konum', ''); const [durum, setDurum] = useTaslakDurum('ihbar:yeni', 'durum', ''); const [iKisi, setIKisi] = useTaslakDurum('ihbar:yeni', 'iKisi', ''); const [ozet, setOzet] = useTaslakDurum('ihbar:yeni', 'ozet', ''); const [acil, setAcil] = useTaslakDurum('ihbar:yeni', 'acil', false); const [dil, setDil] = useTaslakDurum('ihbar:yeni', 'dil', 'Türkçe');
+  const [cevap, setCevap] = useTaslakDurum<Record<string, string>>('ihbar:yeni', 'cevap', {}); const [oneri, setOneri] = useState('Normal'); const [oncelik, setOncelik] = useTaslakDurum('ihbar:yeni', 'oncelik', ''); const [onG, setOnG] = useTaslakDurum('ihbar:yeni', 'onG', '');
+  const [yTur, setYTur] = useTaslakDurum('ihbar:yeni', 'yTur', ''); const [yAd, setYAd] = useTaslakDurum('ihbar:yeni', 'yAd', ''); const [ayniAd, setAyniAd] = useState(0); const [marka, setMarka] = useTaslakDurum('ihbar:yeni', 'marka', ''); const [, setMarkalar] = useState<{ marka: string }[]>([]); const [modeller, setModeller] = useState<{ kimlik: string; model: string; boy_m: number | null; govde_malzemesi: string | null }[]>([]);
+  const [modelId, setModelId] = useTaslakDurum('ihbar:yeni', 'modelId', ''); const [diger, setDiger] = useTaslakDurum('ihbar:yeni', 'diger', false); const [dMarka, setDMarka] = useTaslakDurum('ihbar:yeni', 'dMarka', ''); const [dModel, setDModel] = useTaslakDurum('ihbar:yeni', 'dModel', ''); const [boy, setBoy] = useTaslakDurum('ihbar:yeni', 'boy', ''); const [kalis, setKalis] = useTaslakDurum('ihbar:yeni', 'kalis', ''); const [klasK, setKlasK] = useTaslakDurum('ihbar:yeni', 'klasK', ''); const [govde, setGovde] = useTaslakDurum('ihbar:yeni', 'govde', 'Bilinmiyor'); const [bayrak, setBayrak] = useTaslakDurum('ihbar:yeni', 'bayrak', 'Türkiye'); const [kullanim, setKullanim] = useTaslakDurum('ihbar:yeni', 'kullanim', 'Özel'); const [klas, setKlas] = useTaslakDurum('ihbar:yeni', 'klas', 'Bilinmiyor'); const [yil, setYil] = useTaslakDurum('ihbar:yeni', 'yil', ''); const [garanti, setGaranti] = useTaslakDurum('ihbar:yeni', 'garanti', '');
+  const [sahipAd, setSahipAd] = useTaslakDurum('ihbar:yeni', 'sahipAd', ''); const [sahipTel, setSahipTel] = useTaslakDurum('ihbar:yeni', 'sahipTel', ''); const [sahipEp, setSahipEp] = useTaslakDurum('ihbar:yeni', 'sahipEp', ''); const [sigortaci, setSigortaci] = useTaslakDurum('ihbar:yeni', 'sigortaci', ''); const [hasarNo, setHasarNo] = useTaslakDurum('ihbar:yeni', 'hasarNo', '');
+  useEffect(() => { void istek<Secenek>('/ihbar/secenek').then((x) => { setS(x); setTur((t) => t || (x.turler[0] ?? '')); setYTur((t) => t || (x.tekneTuru[0] ?? '')); }) /* DMO-6: geri gelen taslak korunur */.catch((e) => setHata(e.message)); }, []);
   useEffect(() => { void istek<{ onerilen: string }>('/ihbar/oncelik-oner', { cevaplar: cevap, acil }).then((r) => { setOneri(r.onerilen); setOncelik(''); }).catch(() => {}); }, [cevap, acil]);
   useEffect(() => { if (marka.length < 1 || diger) { setMarkalar([]); return; } void istek<{ marka: string }[]>(`/yat/marka?q=${encodeURIComponent(marka)}`).then((l) => { setMarkalar(l); const es = l.find((m) => m.marka.toLocaleLowerCase('tr') === marka.toLocaleLowerCase('tr')); if (es) modelAl(es.marka); else { setModeller([]); setModelId(''); } }).catch(() => {}); }, [marka, diger]);
   const modelAl = (m: string) => { setModelId(''); void istek<typeof modeller>(`/yat/model?marka=${encodeURIComponent(m)}`).then(setModeller).catch(() => {}); };
@@ -207,6 +208,7 @@ function IhbarFormu({ bitti }: { bitti: (id?: string) => void }) {
         yatSahibi: sahipAd ? { ad: sahipAd, telefon: sahipTel || undefined, eposta: sahipEp || undefined } : undefined,
         yat: { adi: yAd, tur: yTur, markaModelId: modelId || undefined, markaDiger: diger ? dMarka : undefined, modelDiger: diger ? dModel : undefined, boy: boy ? sayiOku(boy, false) : undefined, govde, bayrak, kullanim, klas, uretimYili: yil ? Number(yil) : undefined, turkiyeKalisBitis: kalis || undefined, klasKurulusu: klasK || undefined },
       });
+      taslakTemizle('ihbar:yeni'); // DMO-6
       bitti(r.kimlik);
     } catch (x) { setHata((x as Error).message); window.scrollTo(0, 0); }
   };
@@ -214,6 +216,7 @@ function IhbarFormu({ bitti }: { bitti: (id?: string) => void }) {
   return (
     <form className="ozet" onSubmit={(e) => void gonder(e)}>
       <h1>Yeni İhbar</h1>
+      <TaslakNotu onek="ihbar:yeni" />
       {hata && <div className="hata" role="alert">{hata}</div>}
       {kanal === 'Telefon' && <div className="not" role="note">İlk Telefon Kılavuzu: 1. Geçmiş olsun dileyiniz. 2. Herkesin güvende olup olmadığını, yaralı bulunup bulunmadığını sorunuz. 3. Yatın güvende olup olmadığını (su alma, yangın, sürüklenme) sorunuz. Ardından soruları sırayla sorunuz.</div>}{/* YG-1467 */}
       <label><input type="checkbox" checked={altForm} onChange={(e) => setAltForm(e.target.checked)} /> Sistem kesintisinde alternatif formla alındı</label>
@@ -267,7 +270,7 @@ function IhbarFormu({ bitti }: { bitti: (id?: string) => void }) {
       <select id="i-onc" value={oncelik || oneri} onChange={(e) => setOncelik(e.target.value)}>{s.oncelikler.filter((o) => s.oncelikler.indexOf(o) <= s.oncelikler.indexOf(oneri)).map((o) => <option key={o}>{o}</option>)}</select>
       {oncelik && oncelik !== oneri && <><label htmlFor="i-ong">Öncelik Yükseltme Gerekçesi</label><input id="i-ong" value={onG} onChange={(e) => setOnG(e.target.value)} placeholder="Güvenlik, hizmet kesintisi, yat programı, müşteri etkisi veya mali sonuç" /></>}
       <button className="btn">İhbarı Kaydet</button>
-      <button type="button" className="lnk" onClick={() => bitti()}>Vazgeç</button>
+      <button type="button" className="lnk" onClick={() => { taslakTemizle('ihbar:yeni'); bitti(); }}>Vazgeç</button>
     </form>
   );
 }
@@ -806,11 +809,11 @@ function SahaBolumu({ id, d, belgeler, roller, yenile }: { id: string; d: DosyaA
   const [v, setV] = useState<Saha | null>(null); const [hata, setHata] = useState(''); const [not, setNot] = useState('');
   const [izinli, setIzinli] = useState<string[]>([]); const [yapilan, setYapilan] = useState<string[]>([]); const [izinliListe, setIzinliListe] = useState<string[]>([]); // YG-056
   useEffect(() => { void istek<string[]>('/kesif-izinli-islemler').then(setIzinliListe).catch(() => {}); }, []);
-  const [ekipmanlar, setEkipmanlar] = useState<Ekipman[]>([]); const [bEk, setBEk] = useState(''); // YG-001
-  const [bCelis, setBCelis] = useState(false); const [bZiya, setBZiya] = useState(false); // DNT-142
-  const [amac, setAmac] = useState(''); const [kBas, setKBas] = useState(''); const [kBit, setKBit] = useState(''); const [inc, setInc] = useState(''); const [cikis, setCikis] = useState('Hazır'); const [sup, setSup] = useState('Hayır'); const [sayim, setSayim] = useState(false); const [eris, setEris] = useState(''); const [erisT, setErisT] = useState('');
-  const [bTur, setBTur] = useState('İlk Gözlem'); const [bTy, setBTy] = useState<Record<string, { tur: string; ger: string }>>({});
-  const [bKonum, setBKonum] = useState(''); const [bBolge, setBBolge] = useState(''); const [bAcik, setBAcik] = useState(''); const [bOnem, setBOnem] = useState('Orta'); const [bHedef, setBHedef] = useState('');
+  const [ekipmanlar, setEkipmanlar] = useState<Ekipman[]>([]); const [bEk, setBEk] = useTaslakDurum(`saha:${id}`, 'bEk', ''); // YG-001
+  const [bCelis, setBCelis] = useTaslakDurum(`saha:${id}`, 'bCelis', false); const [bZiya, setBZiya] = useTaslakDurum(`saha:${id}`, 'bZiya', false); // DNT-142
+  const [amac, setAmac] = useTaslakDurum(`saha:${id}`, 'amac', ''); const [kBas, setKBas] = useTaslakDurum(`saha:${id}`, 'kBas', ''); const [kBit, setKBit] = useTaslakDurum(`saha:${id}`, 'kBit', ''); const [inc, setInc] = useTaslakDurum(`saha:${id}`, 'inc', ''); const [cikis, setCikis] = useTaslakDurum(`saha:${id}`, 'cikis', 'Hazır'); const [sup, setSup] = useTaslakDurum(`saha:${id}`, 'sup', 'Hayır'); const [sayim, setSayim] = useTaslakDurum(`saha:${id}`, 'sayim', false); const [eris, setEris] = useTaslakDurum(`saha:${id}`, 'eris', ''); const [erisT, setErisT] = useTaslakDurum(`saha:${id}`, 'erisT', '');
+  const [bTur, setBTur] = useTaslakDurum(`saha:${id}`, 'bTur', 'İlk Gözlem'); const [bTy, setBTy] = useState<Record<string, { tur: string; ger: string }>>({});
+  const [bKonum, setBKonum] = useTaslakDurum(`saha:${id}`, 'bKonum', ''); const [bBolge, setBBolge] = useTaslakDurum(`saha:${id}`, 'bBolge', ''); const [bAcik, setBAcik] = useTaslakDurum(`saha:${id}`, 'bAcik', ''); const [bOnem, setBOnem] = useTaslakDurum(`saha:${id}`, 'bOnem', 'Orta'); const [bHedef, setBHedef] = useTaslakDurum(`saha:${id}`, 'bHedef', '');
   const [gIs, setGIs] = useState(''); const [isKalemleri, setIsKalemleri] = useState<{ kimlik: string; teklif_no: string; sira_no: number; aciklama: string }[]>([]); // YG-381
   useEffect(() => { void istek<typeof isKalemleri>(`/dosya/${id}/is-kalemleri`).then(setIsKalemleri).catch(() => setIsKalemleri([])); }, [id]);
   const [gAsama, setGAsama] = useState('Keşif'); const [gKalem, setGKalem] = useState(KALEMLER[0]!); const [gBelge, setGBelge] = useState(''); const [gBolge, setGBolge] = useState(''); const [gOlcek, setGOlcek] = useState(''); const [gNeden, setGNeden] = useState('');
@@ -832,6 +835,7 @@ function SahaBolumu({ id, d, belgeler, roller, yenile }: { id: string; d: DosyaA
       <Olcum dosya={id} olcumler={v.olcumler} ekip={d.ekip} yenile={() => void yukle()} />{/* YG-134 */}
       <HasarBolgesi dosya={id} bolgeler={(v.bolgeler ?? []) as never} yenile={() => void yukle()} />{/* YG-131 */}
       <Blok baslik="Keşif">
+        <TaslakNotu onek={`saha:${id}`} />{/* DMO-6 */}
         {v.kesifler.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Planlanan Başlangıç</th><th>Amaç ve Kapsam</th><th className="sut-dar">Durum</th><th>Çıkış Durumu</th><th>İşlem</th></tr></thead>
           <tbody>{v.kesifler.map((k) => <tr key={k.kimlik}><td data-ad="Planlanan Başlangıç" className="sut-dar"><b>{saat(k.planlanan_baslangic)}</b></td><td data-ad="Amaç ve Kapsam">{k.amac_kapsam}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(k.durum)}`}>{k.durum}</em></td><td data-ad="Çıkış Durumu">{k.cikis_durumu || '—'}</td>
             <td data-ad="İşlem">{k.durum === 'Planlandı' && !k.plan_onay_zamani ? (k.onaylar ? <>Plan onayınızı bekliyor <button className="btn2 kucuk evet" onClick={() => void yap(() => istek(`/kesif/${k.kimlik}/plan-onay`, {}))}>Planı Onayla</button></> : <OnayBekliyorYazi konu="Plan" rolun="dosyanın Teknik Müdürünün" kisi={k.onayBekleyen} onizlemede={v.onizlemede} />) : '—'}</td></tr>)}</tbody></STablo></div>}
@@ -841,7 +845,7 @@ function SahaBolumu({ id, d, belgeler, roller, yenile }: { id: string; d: DosyaA
           <label htmlFor="ks-a">Keşfin Amacı ve Kapsamı</label><input id="ks-a" value={amac} onChange={(e) => setAmac(e.target.value)} />
           <div className="iki-tarih"><div><label htmlFor="ks-b">Başlangıç</label><input id="ks-b" type="datetime-local" value={kBas} onChange={(e) => setKBas(e.target.value)} /></div><div><label htmlFor="ks-s">Bitiş</label><input id="ks-s" type="datetime-local" value={kBit} onChange={(e) => setKBit(e.target.value)} /></div></div>
           <fieldset><legend>Keşifte İzinli İşlemler</legend>{izinliSecenek.map((x) => <label key={x} className="kutu"><input type="checkbox" checked={izinli.includes(x)} onChange={(e) => setIzinli(e.target.checked ? [...izinli, x] : izinli.filter((z) => z !== x))} /><span>{x}</span></label>)}</fieldset>
-          <button className="btn2 birincil" onClick={() => void yap(() => istek(`/dosya/${id}/kesif`, { amac, baslangic: isoZaman(kBas), bitis: isoZaman(kBit), izinli }))}>Keşif Görevi Aç</button>
+          <button className="btn2 birincil" onClick={() => void yap(() => istek(`/dosya/${id}/kesif`, { amac, baslangic: isoZaman(kBas), bitis: isoZaman(kBit), izinli }).then((r) => { taslakTemizle(`saha:${id}`); return r; }))}>Keşif Görevi Aç</button>
         </>}
         {acikKesif && v.fotoEksik.length > 0 && <div className="uyari">Eksik Fotoğraf: {v.fotoEksik.join(', ')}</div>}
         {acikKesif?.tamamlar && <>
@@ -855,7 +859,7 @@ function SahaBolumu({ id, d, belgeler, roller, yenile }: { id: string; d: DosyaA
           {/* KSF-1 (CEO 24.12.2026): plan onaylanmadan Keşfi Tamamla kapalı ve nedeni yazılı; hata düğmenin hemen üstünde görünür, girilen bilgiler korunur. */}
           {!acikKesif.plan_onay_zamani && <div className="uyari" role="note">Keşif planı henüz onaylanmadı{acikKesif.onayBekleyen && !acikKesif.onayBekleyen.ben ? ` (Onaylayacak: ${acikKesif.onayBekleyen.ad})` : ''}. Girdiğiniz bilgiler bu ekranda korunur; plan onaylanınca Keşfi Tamamla'ya basınız.</div>}
           {hata && <div className="hata" role="alert">{hata}</div>}
-          <button className="btn2 evet" disabled={!acikKesif.plan_onay_zamani} onClick={() => void yap(() => istek(`/kesif/${acikKesif.kimlik}/tamamla`, { tarih: new Date().toISOString(), incelenen: inc, erisilemeyen: eris || undefined, hedefTarih: erisT || undefined, cikis, supheli: sup, kanitSayimi: sayim, yapilan }))}>Keşfi Tamamla</button>
+          <button className="btn2 evet" disabled={!acikKesif.plan_onay_zamani} onClick={() => void yap(() => istek(`/kesif/${acikKesif.kimlik}/tamamla`, { tarih: new Date().toISOString(), incelenen: inc, erisilemeyen: eris || undefined, hedefTarih: erisT || undefined, cikis, supheli: sup, kanitSayimi: sayim, yapilan }).then((r) => { taslakTemizle(`saha:${id}`); return r; }))}>Keşfi Tamamla</button>
         </>}
       </Blok>
       <BelgeListesi dosya={id} />
@@ -880,7 +884,7 @@ function SahaBolumu({ id, d, belgeler, roller, yenile }: { id: string; d: DosyaA
         {d.dosya_niteligi === 'Sigorta bağlantılı' && <><label className="kutu" htmlFor="bg-cl"><input id="bg-cl" type="checkbox" checked={bCelis} onChange={(e) => setBCelis(e.target.checked)} /><span>Yat sahibinin beyanıyla çelişiyor (sigortaya bildirilir)</span></label>
           <label className="kutu" htmlFor="bg-tz"><input id="bg-tz" type="checkbox" checked={bZiya} onChange={(e) => setBZiya(e.target.checked)} /><span>Tam ziya önerisi (onarım ekonomik değil; sigortaya bildirilir)</span></label></>}
         {ekipmanlar.length > 0 && <><label htmlFor="b-ek">Ekipman</label><select id="b-ek" value={bEk} onChange={(e) => setBEk(e.target.value)}><option value="">Ekipmana bağlı değil</option>{ekipmanlar.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.ekipman_no} · {x.ad}</option>)}</select></>}
-        <button className="btn2 birincil" onClick={() => void yap(() => istek(`/dosya/${id}/bulgu`, { konum: bKonum, bolge: bBolge || undefined, aciklama: bAcik, etiket: 'Hasar', bilgiTuru: bTur, onem: bOnem, yonlendirme: 'Onarım', sorumlu: d.ekip.find((e) => e.rol.includes('Teknik Uzman'))?.kullanici, hedefTarih: bHedef, ekipman: bEk || undefined, beyanlaCelisen: bCelis || undefined, tamZiya: bZiya || undefined }).then((r) => { setBCelis(false); setBZiya(false); return r; }))}>Bulgu Ekle</button></>}
+        <button className="btn2 birincil" onClick={() => void yap(() => istek(`/dosya/${id}/bulgu`, { konum: bKonum, bolge: bBolge || undefined, aciklama: bAcik, etiket: 'Hasar', bilgiTuru: bTur, onem: bOnem, yonlendirme: 'Onarım', sorumlu: d.ekip.find((e) => e.rol.includes('Teknik Uzman'))?.kullanici, hedefTarih: bHedef, ekipman: bEk || undefined, beyanlaCelisen: bCelis || undefined, tamZiya: bZiya || undefined }).then((r) => { taslakTemizle(`saha:${id}`); return r; }).then((r) => { setBCelis(false); setBZiya(false); return r; }))}>Bulgu Ekle</button></>}
       </Blok>
       <Blok baslik="Yönlendirmeli Fotoğraf">
         {/* YG-1452: çekim listesi seçilen aşamaya göre; çekilen satır yeşil, çekilemeyen sarı rozetle görünür. */}

@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { istek } from './api';
+import { TaslakNotu, taslakTemizle, taslakVar, useTaslakDurum } from './taslak'; // DMO-6
 import { eur, miktar as miktarYaz, sayiOku, tarih, tarihSaat } from './bicim';
 import { Bos } from './Bos';
 import { SoruIpucu } from './BolumAciklama';
@@ -58,12 +59,12 @@ function KartelaBenzeri({ isEmri, metin, gec }: { isEmri: string; metin: string;
 /** Firma ekranı: Keşif Raporu ve Fiyat Teklifi (tek düğme). eski: paketten önce eski düzenle gönderilmiş raporda gösterilecek eski ekran. */
 export function KesifPaketiFirma({ isEmri, yap, eski }: { isEmri: string; yap: Yap; eski: ReactNode }) {
   const [v, setV] = useState<FirmaPaket | null>(null);
-  const [f, setF] = useState({ tarih: '', bulgular: '', sure: '', degerlendirme: '', oneriler: '', resmi: '' });
-  const [kalemler, setKalemler] = useState<Kalem[]>([]); const [foto, setFoto] = useState<string[]>([]); const [fs, setFs] = useState('');
+  const [f, setF] = useTaslakDurum(`kesif:${isEmri}`, 'f', { tarih: '', bulgular: '', sure: '', degerlendirme: '', oneriler: '', resmi: '' });
+  const [kalemler, setKalemler] = useTaslakDurum<Kalem[]>(`kesif:${isEmri}`, 'kalemler', []); const [foto, setFoto] = useTaslakDurum<string[]>(`kesif:${isEmri}`, 'foto', []); const [fs, setFs] = useState('');
   const yukle = () => istek<FirmaPaket>(`/firma-portal/is-emri/${isEmri}/kesif-paketi`).then((r) => {
     setV(r);
     // İade edilen paket aynı ekranda düzeltilir: önceki rapor ve kalemler forma gelir.
-    if (r.durum === 'İade Edildi' && r.rapor) {
+    if (r.durum === 'İade Edildi' && r.rapor && !taslakVar(`kesif:${isEmri}`)) { // DMO-6: geri gelen taslak sunucu değerinin üstüne yazılmaz
       setF({ tarih: r.rapor.tarih, bulgular: r.rapor.bulgular, sure: String(r.rapor.sure), degerlendirme: r.rapor.firma_degerlendirmesi, oneriler: r.rapor.onerilen_islemler, resmi: r.rapor.resmi_onay_gerekir === null ? '' : r.rapor.resmi_onay_gerekir ? 'Evet' : 'Hayır' });
       setFoto(r.rapor.fotograflar ?? []);
       setKalemler((r.kalemler ?? []).map((k) => ({ kartela: k.kartela, aciklama: k.aciklama, birim: k.birim, miktar: sayiYaz(k.miktar), fiyat: k.fiyat === null ? '' : sayiYaz(k.fiyat), bandAlt: k.bandAlt, bandUst: k.bandUst })));
@@ -97,9 +98,10 @@ export function KesifPaketiFirma({ isEmri, yap, eski }: { isEmri: string; yap: Y
   const gonder = () => void yap(() => istek(`/firma-portal/is-emri/${isEmri}/kesif-paketi`, {
     tarih: f.tarih, bulgular: f.bulgular, sure: sayiOku(f.sure, false), degerlendirme: f.degerlendirme, oneriler: f.oneriler.trim() || undefined, resmiOnay: f.resmi ? f.resmi === 'Evet' : undefined, fotograflar: foto,
     kalemler: kalemler.map((k) => (k.kartela ? { kartela: k.kartela, miktar: sayiOku(k.miktar, false), fiyat: sayiOku(k.fiyat) } : { aciklama: k.aciklama.trim(), birim: k.birim, miktar: sayiOku(k.miktar, false), fiyat: sayiOku(k.fiyat) })),
-  }).then(yukle), 'Raporunuz ve teklifiniz LGM kontrolüne gönderildi.');
+  }).then((x) => { taslakTemizle(`kesif:${isEmri}`); return x; }).then(yukle), 'Raporunuz ve teklifiniz LGM kontrolüne gönderildi.');
 
   return <Blok baslik="Keşif Raporu ve Fiyat Teklifi">
+    <TaslakNotu onek={`kesif:${isEmri}`} />{/* DMO-6 */}
     <div className="not">Keşif bulgularınızı yazın, yapılacak işleri kartelada arayıp miktar ve birim fiyatını girin; raporu ve teklifi tek düğmeyle gönderin.</div>
     {v.sonZaman && <div className="not">Son Zaman: {tarihSaat(v.sonZaman)}</div>}
     {v.durum === 'İade Edildi' && <div className="uyari" role="alert">LGM düzeltme istedi: {v.iadeGerekcesi}. Düzeltip yeniden gönderiniz.</div>}

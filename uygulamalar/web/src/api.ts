@@ -53,6 +53,8 @@ const KUYRUK = 'yatonet_kuyruk'; const KUYRUK_HATA = 'yatonet_kuyruk_hata';
 type Bekleyen = { yol: string; govde: object; anahtar: string; zaman: string; sahip?: string };
 /** DNT-83: kuyruktaki kayıt onu giren kullanıcıya bağlıdır; aynı tarayıcıda başka kullanıcı oturum açarsa onun adına gönderilmez, sahibi yeniden girince gönderilir. */
 let kuyrukSahip: string | null = null;
+/** DMO-6: gönderilmemiş form taslakları da oturumdaki kullanıcıya bağlıdır (taslak.ts). */
+export const aktifKullanici = () => kuyrukSahip;
 export const kuyrukSahibi = (k: string | null) => { kuyrukSahip = k; window.dispatchEvent(new CustomEvent('kuyruk-degisti', { detail: kuyrukSayisi() })); if (k) void kuyruguIsle(); };
 const benimkiler = (l: Bekleyen[]) => (kuyrukSahip ? l.filter((x) => x.sahip === kuyrukSahip) : []);
 const oku = (k: string): Bekleyen[] => { try { return JSON.parse(localStorage.getItem(k) ?? '[]') as Bekleyen[]; } catch { return []; } };

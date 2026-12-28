@@ -30,6 +30,7 @@ import { OdemeYatSahibine } from './OdemeYatSahibine';
 import { Fragment, useContext, useEffect, useState, type ReactNode } from 'react';
 import { IkYonetimi, PersonelIslemlerim } from './Ik';
 import { istek, type Ben } from './api';
+import { TaslakNotu, taslakTemizle, useTaslakDurum } from './taslak'; // DMO-6
 import { BelgeSec, belgeYukle } from './Kalite';
 import { Seyahat } from './Seyahat';
 import { KartelaResmiEtiket } from './ResmiOnay';
@@ -379,16 +380,16 @@ function BaslangicKontrolu({ kimlik, yap }: { kimlik: string; yap: (f: () => Pro
 /** YG-195, YG-230, YG-301, YG-302, YG-884: dosya içinde kapsam, teklif, iş emri ve mali akış. */
 export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; rollerim: string[]; roller: string[]; asama: string | null }) {
   const [v, setV] = useState<Kayitlar | null>(null); const [m, setM] = useState<Mali | null>(null); const [firmalar, setFirmalar] = useState<{ kimlik: string; ticari_unvan: string; engel: string | null }[]>([]);
-  const [acilT, setAcilT] = useState(false);
+  const [acilT, setAcilT] = useTaslakDurum(`ticari:${id}`, 'acilT', false);
   const yukle = () => Promise.all([istek<Kayitlar>(`/dosya/${id}/teklifler`).then(setV), istek<Mali>(`/dosya/${id}/mali`).then(setM)]);
   const { yap, Mesaj } = useYap(yukle);
   useEffect(() => { void yap(yukle); void istek<typeof firmalar>('/firma/uygunluk').then(setFirmalar).catch(() => setFirmalar([])); void istek<{ yer: string; kapsam: string }>(`/dosya/${id}/kesif-talebi`).then((r) => setIe((x) => ({ ...x, yer: x.yer || r.yer, kapsam: x.kapsam || r.kapsam }))).catch(() => {}); }, [id]);
   const [olcuBirimleri, setOlcuBirimleri] = useState<string[]>([]); // YG-1257 (KS-2)
   useEffect(() => { void istek<{ deger: string }[]>('/olcu-birimleri').then((l) => setOlcuBirimleri(l.map((x) => x.deger))).catch(() => {}); }, []);
-  const [satir, setSatir] = useState<Satir>({ kod: '', aciklama: '', nitelik: NITELIK[0]!, bedel: BEDEL[1]!, miktar: '1', birim: 'saat' }); const [satirlar, setSatirlar] = useState<Satir[]>([]);
-  const [ie, setIe] = useState({ bas: '', bit: '', onceki: '', ts: '', yo: '', bag: '', secim: '', tur: rollerim.includes('Operasyon Müdürü') ? 'KN' : 'GR', firma: '', tesis: '', yer: '', kapsam: '', bedel: '', teklif: '', ana: '', sapma: '', ta: false, as: '' }); const [atikOneri, setAtikOneri] = useState<{ oneri: boolean; toplam: number; tehlikeli: number } | null>(null);
+  const [satir, setSatir] = useTaslakDurum<Satir>(`ticari:${id}`, 'satir', { kod: '', aciklama: '', nitelik: NITELIK[0]!, bedel: BEDEL[1]!, miktar: '1', birim: 'saat' }); const [satirlar, setSatirlar] = useTaslakDurum<Satir[]>(`ticari:${id}`, 'satirlar', []);
+  const [ie, setIe] = useTaslakDurum(`ticari:${id}`, 'ie', { bas: '', bit: '', onceki: '', ts: '', yo: '', bag: '', secim: '', tur: rollerim.includes('Operasyon Müdürü') ? 'KN' : 'GR', firma: '', tesis: '', yer: '', kapsam: '', bedel: '', teklif: '', ana: '', sapma: '', ta: false, as: '' }); const [atikOneri, setAtikOneri] = useState<{ oneri: boolean; toplam: number; tehlikeli: number } | null>(null);
   useEffect(() => { setAtikOneri(null); if (ie.teklif) void istek<NonNullable<typeof atikOneri>>(`/dosya/${id}/atik-onerisi?teklif=${ie.teklif}`).then(setAtikOneri).catch(() => setAtikOneri(null)); }, [id, ie.teklif]); /* YG-330 */ const [tesisler, setTesisler] = useState<{ kimlik: string; ad: string; il: string | null; ilce: string | null }[]>([]);
-  useEffect(() => { setTesisler([]); if (ie.firma) void istek<typeof tesisler>(`/firma/${ie.firma}/tesis`).then(setTesisler).catch(() => setTesisler([])); }, [ie.firma]); /* YG-309 */ const [gKay, setGKay] = useState<Record<string, string>>({}); const [ft, setFt] = useState(''); const [esg, setEsg] = useState(''); const [ek, setEk] = useState(''); const [ov, setOv] = useState(''); const [fb, setFb] = useState(''); // YG-1552
+  useEffect(() => { setTesisler([]); if (ie.firma) void istek<typeof tesisler>(`/firma/${ie.firma}/tesis`).then(setTesisler).catch(() => setTesisler([])); }, [ie.firma]); /* YG-309 */ const [gKay, setGKay] = useState<Record<string, string>>({}); const [ft, setFt] = useTaslakDurum(`ticari:${id}`, 'ft', ''); const [esg, setEsg] = useTaslakDurum(`ticari:${id}`, 'esg', ''); const [ek, setEk] = useTaslakDurum(`ticari:${id}`, 'ek', ''); const [ov, setOv] = useTaslakDurum(`ticari:${id}`, 'ov', ''); const [fb, setFb] = useTaslakDurum(`ticari:${id}`, 'fb', ''); // YG-1552
   const [envEksik, setEnvEksik] = useState(''); const [tEden, setTEden] = useState(''); const [kanal, setKanal] = useState('YATONET 360'); const [onayTaraf, setOnayTaraf] = useState('Sigorta Şirketi'); const [yetkili, setYetkili] = useState(''); const [gonderen, setGonderen] = useState(''); const [onayBelge, setOnayBelge] = useState(''); const [sonTarih, setSonTarih] = useState(''); const [fNo, setFNo] = useState(''); const [fTarih, setFTarih] = useState(''); const [fKur, setFKur] = useState(''); const [fKurT, setFKurT] = useState(''); const [fPdf, setFPdf] = useState<Record<string, string>>({}); const [fGelis, setFGelis] = useState(''); const [thTutar, setThTutar] = useState(''); const [thTarih, setThTarih] = useState('');
   if (!v) return null;
   const ticari = roller.includes('Muhasebe ve Finans Uzmanı');
@@ -398,6 +399,7 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
   return (
     <>
       <Mesaj />
+      <TaslakNotu onek={`ticari:${id}`} />{/* DMO-6: iş emri, kapsam cetveli ve teklif formlarının kaydedilmemiş bilgisi */}
       {ticari && <TicariOzet id={id} />}
       {ticari && <OdemeYatSahibine id={id} />}
       <div id="kapsam-cetveli" tabIndex={-1} />{/* YG-1386: takılan adım hedefi */}
@@ -420,7 +422,7 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
           <div className="iki-tarih"><div><label htmlFor="c-tp">Teknik Pay (Metraja Dahil Değil)</label><input id="c-tp" inputMode="decimal" value={satir.teknikPay ?? ''} onChange={(e) => setSatir({ ...satir, teknikPay: e.target.value })} /></div><div><label className="kutu"><input type="checkbox" checked={Boolean(satir.olculemez)} onChange={(e) => setSatir({ ...satir, olculemez: e.target.checked })} /><span>Ölçülemedi (Tahmini Miktar)</span></label></div></div>
           <button className="btn2 birincil" disabled={!satir.aciklama.trim() || !satir.olcut?.trim()} onClick={() => { setSatirlar([...satirlar, satir]); setSatir({ ...satir, aciklama: '', kod: '', olcut: '', teknikPay: '', olculemez: false }); }}>Satır Ekle</button>
           {satirlar.some((x) => !x.olcut?.trim()) && <div className="uyari" role="status">{satirlar.filter((x) => !x.olcut?.trim()).length} satırda Kabul Ölçütü eksik. Kırmızı işaretli satırda Düzenle'ye basınız, Kabul Ölçütü alanını doldurup Satır Ekle ile geri ekleyiniz; ardından cetveli onaya gönderebilirsiniz.</div>}
-          <OnayaGonder rol="Teknik Müdür" className="btn2" disabled={!satirlar.length || satirlar.some((x) => !x.olcut?.trim())} onClick={() => void yap(() => istek(`/dosya/${id}/cetvel`, { satirlar: satirlar.map((x) => ({ olcut: x.olcut, bolge: x.bolge || undefined, aciklama: x.aciklama, kartela: x.kod || undefined, nitelik: x.nitelik, bedel: x.bedel, miktar: sayiOku(x.miktar, false), birim: x.birim, tur: x.tur || undefined, teknikPay: x.teknikPay ? sayiOku(x.teknikPay) : undefined, olculemez: x.olculemez || undefined })) }), 'Teknik Müdürün onayına gönderildi.').then(() => setSatirlar([]))}>Cetveli Onaya Gönder</OnayaGonder>
+          <OnayaGonder rol="Teknik Müdür" className="btn2" disabled={!satirlar.length || satirlar.some((x) => !x.olcut?.trim())} onClick={() => void yap(() => istek(`/dosya/${id}/cetvel`, { satirlar: satirlar.map((x) => ({ olcut: x.olcut, bolge: x.bolge || undefined, aciklama: x.aciklama, kartela: x.kod || undefined, nitelik: x.nitelik, bedel: x.bedel, miktar: sayiOku(x.miktar, false), birim: x.birim, tur: x.tur || undefined, teknikPay: x.teknikPay ? sayiOku(x.teknikPay) : undefined, olculemez: x.olculemez || undefined })) }).then((r) => { taslakTemizle(`ticari:${id}`); return r; }), 'Teknik Müdürün onayına gönderildi.').then(() => setSatirlar([]))}>Cetveli Onaya Gönder</OnayaGonder>
         </>}
       </Blok>} />
       <Blok baslik="Fiyat Teklifleri">
@@ -476,7 +478,7 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
           {/* YG-1552: çerçeve sözleşmesi olmayan sigorta dosyasında teklif gönderimi için zorunludur. */}
           <div className="yan"><label htmlFor="t-ov">Ödeme Vadesi</label><input id="t-ov" value={ov} onChange={(e) => setOv(e.target.value)} />
           <label htmlFor="t-fb">Fatura Bilgisi</label><input id="t-fb" value={fb} onChange={(e) => setFb(e.target.value)} /></div>
-          <button className="btn2 birincil" disabled={!ft} onClick={() => void yap(() => istek(`/dosya/${id}/teklif`, { firmaTeklifi: ft, ekTeklif: ekIzinli && ek ? ek : undefined, ekSureGun: ekIzinli && ek && Number(esg) >= 1 ? Number(esg) : undefined, acilTedbir: acilT || undefined, odemeVadesi: ov.trim() || undefined, faturaBilgisi: fb.trim() || undefined }), 'Teklif hazırlandı.')}>Fiyat Teklifi Hazırla</button>
+          <button className="btn2 birincil" disabled={!ft} onClick={() => void yap(() => istek(`/dosya/${id}/teklif`, { firmaTeklifi: ft, ekTeklif: ekIzinli && ek ? ek : undefined, ekSureGun: ekIzinli && ek && Number(esg) >= 1 ? Number(esg) : undefined, acilTedbir: acilT || undefined, odemeVadesi: ov.trim() || undefined, faturaBilgisi: fb.trim() || undefined }).then((r) => { taslakTemizle(`ticari:${id}`); return r; }), 'Teklif hazırlandı.')}>Fiyat Teklifi Hazırla</button>
           </details>
           <label htmlFor="t-s">Ödeme Son Tarihi</label><input required id="t-s" type="date" value={sonTarih} onChange={(e) => setSonTarih(e.target.value)} />
         </>}
@@ -523,7 +525,7 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
           {/* YG-330 */}<label className="kutu"><input type="checkbox" checked={ie.ta} onChange={(x) => setIe({ ...ie, ta: x.target.checked })} /> Tehlikeli Atık Çıkar</label>
           {atikOneri?.oneri && !ie.ta && <div className="uyari">Bu branştaki geçmiş {atikOneri.toplam} iş emrinin {atikOneri.tehlikeli} tanesinde tehlikeli atık çıktı; işaretlemeniz önerilir.</div>}
           {ie.ta && <><label htmlFor="e-as">Atık Sorumlusu</label><input id="e-as" value={ie.as} onChange={(x) => setIe({ ...ie, as: x.target.value })} /></>}
-          <button className="btn2 birincil" onClick={() => void yap(() => istek<{ uyarilar?: string[] }>(`/dosya/${id}/is-emri`, { tehlikeliAtik: ie.ta || undefined, atikSorumlusu: ie.ta && ie.as.trim() ? ie.as : undefined, teknikSonuc: ie.ts || undefined, yontem: ie.yo || undefined, bagimliliklar: ie.bag || undefined, secimGerekcesi: ie.secim || undefined, tur: ie.tur, firma: ie.firma, yer: ie.yer, kapsam: ie.kapsam, bedel: ie.bedel ? sayiOku(ie.bedel) : undefined, teklif: ie.teklif || undefined, ana: ie.ana || undefined, sapma: ie.sapma || undefined, baslangic: ie.bas || undefined, bitis: ie.bit || undefined, onceki: ie.onceki || undefined }).then((r: { uyarilar?: string[] }) => (r?.uyarilar?.length ? { ...r, uyari: `İş emri oluşturuldu. ${r.uyarilar.join(' ')}` } : r)), 'İş emri oluşturuldu.')}>İş Emri Oluştur</button>
+          <button className="btn2 birincil" onClick={() => void yap(() => istek<{ uyarilar?: string[] }>(`/dosya/${id}/is-emri`, { tehlikeliAtik: ie.ta || undefined, atikSorumlusu: ie.ta && ie.as.trim() ? ie.as : undefined, teknikSonuc: ie.ts || undefined, yontem: ie.yo || undefined, bagimliliklar: ie.bag || undefined, secimGerekcesi: ie.secim || undefined, tur: ie.tur, firma: ie.firma, yer: ie.yer, kapsam: ie.kapsam, bedel: ie.bedel ? sayiOku(ie.bedel) : undefined, teklif: ie.teklif || undefined, ana: ie.ana || undefined, sapma: ie.sapma || undefined, baslangic: ie.bas || undefined, bitis: ie.bit || undefined, onceki: ie.onceki || undefined }).then((r) => { taslakTemizle(`ticari:${id}`); return r; }).then((r: { uyarilar?: string[] }) => (r?.uyarilar?.length ? { ...r, uyari: `İş emri oluşturuldu. ${r.uyarilar.join(' ')}` } : r)), 'İş emri oluşturuldu.')}>İş Emri Oluştur</button>
         </>}
       </Blok>
       {m && <Blok baslik="Ödeme ve Fatura">
