@@ -29,6 +29,8 @@ const sayiYaz = (x: number) => String(x).replace('.', ',');
 /** FKL-K4 (CEO 28.12.2026): uyarı yalnız birim fiyat fiyat aralığının üst sınırını aştığında çıkar; alt sınırın altında uyarı yoktur. Gönderimi engellemez. */
 export const ustSiniriAsar = (fiyat: number, bandUst: number | null) => bandUst !== null && Number.isFinite(fiyat) && fiyat > 0 && fiyat > bandUst;
 const aralikUstu = (k: Kalem) => ustSiniriAsar(sayiOku(k.fiyat), k.bandUst);
+/** DMO-3: kalem satırında eksik alanlar (Diğer kalemde açıklama en az 3 harf ve birim; her kalemde miktar ve birim fiyat). */
+const kalemEksik = (k: Kalem) => ({ aciklama: !k.kartela && k.aciklama.trim().length < 3, birim: !k.kartela && !k.birim, miktar: !(sayiOku(k.miktar, false) > 0), fiyat: !(sayiOku(k.fiyat) > 0) });
 const tutarHesap = (k: Kalem) => { const m = sayiOku(k.miktar, false), f = sayiOku(k.fiyat); return Number.isFinite(m) && Number.isFinite(f) && m > 0 && f > 0 ? Math.round(m * f * 100) / 100 : null; };
 
 /** Firma kartela araması: işlem adıyla (eş anlamlılar dahil). Sonuçta işlem adı, birim ve fiyat aralığı (maliyet bandı) görünür; kod ve branş gösterilmez (FKL-K5). */
@@ -40,6 +42,17 @@ function KartelaSecici({ isEmri, ekle }: { isEmri: string; ekle: (k: KartelaSonu
     {l.length > 0 && <div className="km-sonuc" role="listbox">{l.map((x) => <button key={x.kod} type="button" role="option" aria-selected={false} className="km-oge" onClick={() => { ekle(x); setQ(''); setL([]); }}>
       <b>{x.islem}</b><span>{x.bandAlt !== null && x.bandUst !== null ? `Fiyat aralığı: ${eur(x.bandAlt)} – ${eur(x.bandUst)} / ${x.birim}` : ''}</span><i>{x.birim}</i></button>)}</div>}
   </div>;
+}
+
+/**
+ * DMO-3: Diğer (Kartelada Yok) satırına yazılan iş kartelada aynı adla bulunuyorsa satırın altında öneri çıkar; Kartelaya Geç satırı o kartela kalemine çevirir
+ * (fiyat aralığıyla). Arama firma kartela ucundandır; kod ve branş gösterilmez (FKL-K5).
+ */
+function KartelaBenzeri({ isEmri, metin, gec }: { isEmri: string; metin: string; gec: (k: KartelaSonuc) => void }) {
+  const [k, setK] = useState<KartelaSonuc | null>(null);
+  useEffect(() => { const q = metin.trim(); if (q.length < 3) { setK(null); return; } const t = setTimeout(() => { void istek<KartelaSonuc[]>(`/firma-portal/is-emri/${isEmri}/kartela?q=${encodeURIComponent(q)}`).then((l) => setK(l[0] ?? null)).catch(() => setK(null)); }, 400); return () => clearTimeout(t); }, [metin, isEmri]);
+  if (!k) return null;
+  return <div className="not" role="note">Bu iş kartelada olabilir: <b>{k.islem}</b>{k.bandAlt !== null && k.bandUst !== null ? ` (Fiyat aralığı: ${eur(k.bandAlt)} – ${eur(k.bandUst)} / ${k.birim})` : ''} <button type="button" className="btn2 kucuk" onClick={() => gec(k)}>Kartelaya Geç</button></div>;
 }
 
 /** Firma ekranı: Keşif Raporu ve Fiyat Teklifi (tek düğme). eski: paketten önce eski düzenle gönderilmiş raporda gösterilecek eski ekran. */
@@ -71,13 +84,15 @@ export function KesifPaketiFirma({ isEmri, yap, eski }: { isEmri: string; yap: Y
   const kartelaEkle = (x: KartelaSonuc) => setKalemler([...kalemler, { kartela: x.kod, aciklama: x.islem, birim: x.birim, miktar: '', fiyat: '', bandAlt: x.bandAlt, bandUst: x.bandUst }]);
   const digerEkle = () => setKalemler([...kalemler, { kartela: null, aciklama: '', birim: '', miktar: '', fiyat: '', bandAlt: null, bandUst: null }]);
   const degis = (n: number, a: Partial<Kalem>) => setKalemler(kalemler.map((k, i) => (i === n ? { ...k, ...a } : k)));
+  const kartelayaGec = (n: number, x: KartelaSonuc) => degis(n, { kartela: x.kod, aciklama: x.islem, birim: x.birim, bandAlt: x.bandAlt, bandUst: x.bandUst });
   const toplam = Math.round(kalemler.reduce((a, k) => a + (tutarHesap(k) ?? 0), 0) * 100) / 100;
   // Gönder düğmesi neyin eksik olduğunu yazar.
   const eksik = [
     !f.tarih && 'inceleme tarihi', !f.bulgular.trim() && 'bulgular', !(Number.isInteger(sayiOku(f.sure, false)) && sayiOku(f.sure, false) >= 1) && 'tahmini süre (iş günü)', !f.degerlendirme.trim() && 'firma değerlendirmesi',
     v.resmiSor && !f.resmi && 'resmî / klas onayı sorusu', !kalemler.length && 'en az bir teklif kalemi',
-    kalemler.some((k) => !k.kartela && (k.aciklama.trim().length < 3 || !k.birim)) && 'Diğer kalemde açıklama ve birim',
-    kalemler.some((k) => !(sayiOku(k.miktar, false) > 0)) && 'kalem miktarı', kalemler.some((k) => !(sayiOku(k.fiyat) > 0)) && 'kalem birim fiyatı',
+    // DMO-3: kalem eksikleri satır numarasıyla ve tek tek yazılır (API ile aynı dil).
+    ...kalemler.flatMap((k, n) => [!k.kartela && kalemEksik(k).aciklama && `${n + 1}. kalemde yapılacak işi yazınız (en az 3 harf)`, !k.kartela && kalemEksik(k).birim && `${n + 1}. kalemde birimi seçiniz`,
+      kalemEksik(k).miktar && `${n + 1}. kalemde miktarı yazınız`, kalemEksik(k).fiyat && `${n + 1}. kalemde birim fiyatı (EUR) yazınız`]),
   ].filter(Boolean) as string[];
   const gonder = () => void yap(() => istek(`/firma-portal/is-emri/${isEmri}/kesif-paketi`, {
     tarih: f.tarih, bulgular: f.bulgular, sure: sayiOku(f.sure, false), degerlendirme: f.degerlendirme, oneriler: f.oneriler.trim() || undefined, resmiOnay: f.resmi ? f.resmi === 'Evet' : undefined, fotograflar: foto,
@@ -100,14 +115,14 @@ export function KesifPaketiFirma({ isEmri, yap, eski }: { isEmri: string; yap: Y
     <KartelaSecici isEmri={isEmri} ekle={kartelaEkle} />
     <div className="dugmeler"><button type="button" className="btn2 kucuk ertele" onClick={digerEkle}>Diğer (Kartelada Yok)</button></div>
     {kalemler.length === 0 ? <Bos m="Teklif kalemi bulunmamaktadır." adim="Yapılacak işi kartelada arayıp seçiniz; kartelada yoksa Diğer (Kartelada Yok) ile ekleyiniz." />
-      : <div className="tablo"><STablo className="kartli"><thead><tr><th>Kalem</th><th className="tutar">Miktar</th><th className="sut-dar">Birim</th><th className="tutar">Birim Fiyat (EUR)</th><th className="tutar">Tutar</th><th /></tr></thead>
+      : <div className="tablo"><STablo className="kartli"><thead><tr><th>Kalem</th><th className="tutar">Miktar</th><th>Birim</th><th className="tutar">Birim Fiyat (EUR)</th><th className="tutar">Tutar</th><th /></tr></thead>
         <tbody>{kalemler.map((k, n) => <tr key={n}>
-          <td data-ad="Kalem">{k.kartela ? <b>{k.aciklama}</b> : <><em className="rozet turuncu">Kartelada Yok</em><input aria-label={`${n + 1}. Kalem Açıklaması`} placeholder="Yapılacak İşin Açıklaması" value={k.aciklama} onChange={(e) => degis(n, { aciklama: e.target.value })} /></>}
+          <td data-ad="Kalem">{k.kartela ? <b>{k.aciklama}</b> : <><em className="rozet turuncu">Kartelada Yok</em><input aria-label={`${n + 1}. Kalem Açıklaması`} placeholder="Yapılacak İşin Açıklaması" className={kalemEksik(k).aciklama ? 'eksik-alan' : undefined} aria-invalid={kalemEksik(k).aciklama} value={k.aciklama} onChange={(e) => degis(n, { aciklama: e.target.value })} /><KartelaBenzeri isEmri={isEmri} metin={k.aciklama} gec={(x) => kartelayaGec(n, x)} /></>}
             {k.bandAlt !== null && k.bandUst !== null && <div className="not">Fiyat aralığı: {eur(k.bandAlt)} – {eur(k.bandUst)} / {k.birim}</div>}
             {aralikUstu(k) && <div className="uyari" role="note">Birim fiyatınız fiyat aralığının üst sınırını aşıyor; doğruysa bu fiyatla gönderebilirsiniz.</div>}</td>
-          <td data-ad="Miktar" className="tutar"><input aria-label={`${n + 1}. Kalem Miktarı`} inputMode="decimal" value={k.miktar} onChange={(e) => degis(n, { miktar: e.target.value })} /></td>
-          <td data-ad="Birim" className="sut-dar">{k.kartela ? k.birim : <select aria-label={`${n + 1}. Kalem Birimi`} value={k.birim} onChange={(e) => degis(n, { birim: e.target.value })}><option value="">Seçiniz</option>{(v.birimler ?? []).map((b) => <option key={b}>{b}</option>)}</select>}</td>
-          <td data-ad="Birim Fiyat (EUR)" className="tutar"><input aria-label={`${n + 1}. Kalem Birim Fiyatı (EUR)`} inputMode="decimal" value={k.fiyat} onChange={(e) => degis(n, { fiyat: e.target.value })} /></td>
+          <td data-ad="Miktar" className="tutar"><input aria-label={`${n + 1}. Kalem Miktarı`} inputMode="decimal" className={kalemEksik(k).miktar ? 'eksik-alan' : undefined} value={k.miktar} onChange={(e) => degis(n, { miktar: e.target.value })} /></td>
+          <td data-ad="Birim">{k.kartela ? k.birim : <select aria-label={`${n + 1}. Kalem Birimi`} title="Birim Seçiniz" className={`birim-sec${kalemEksik(k).birim ? ' eksik-alan' : ''}`} aria-invalid={kalemEksik(k).birim} value={k.birim} onChange={(e) => degis(n, { birim: e.target.value })}><option value="">Birim Seçiniz</option>{(v.birimler ?? []).map((b) => <option key={b}>{b}</option>)}</select>}</td>
+          <td data-ad="Birim Fiyat (EUR)" className="tutar"><input aria-label={`${n + 1}. Kalem Birim Fiyatı (EUR)`} inputMode="decimal" className={kalemEksik(k).fiyat ? 'eksik-alan' : undefined} value={k.fiyat} onChange={(e) => degis(n, { fiyat: e.target.value })} /></td>
           <td data-ad="Tutar" className="tutar">{eur(tutarHesap(k))}</td>
           <td data-ad="İşlem"><button type="button" className="btn2 kucuk hayir" onClick={() => setKalemler(kalemler.filter((_, i) => i !== n))}>Sil</button></td></tr>)}
           <tr><td data-ad="Kalem"><b>Genel Toplam</b></td><td /><td /><td /><td data-ad="Tutar" className="tutar"><b>{eur(toplam)}</b></td><td /></tr></tbody></STablo></div>}

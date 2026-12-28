@@ -768,6 +768,9 @@ th.siralanir:hover .sira-ok { opacity: .8; }
 /* KRT-1: kartela seçimli iş kalemi miktarları. */
 .alan-baslik { margin: 14px 0 6px; font-weight: 700; color: var(--lac); }
 .km-secici { display: grid; gap: 8px; }
+/* DMO-3: Diğer kalemde birim kutusu okunur genişlikte; eksik alan kenarlıkla vurgulanır. */
+.birim-sec { min-width: 9.5rem; width: 100%; }
+.eksik-alan { border: 2px solid #C0392B !important; background: #FFF6F5; }
 .km-sonuc { display: grid; gap: 4px; max-height: 300px; overflow-y: auto; padding: 6px; background: #fff; border: 1px solid #DDD5C8; border-radius: 10px; }
 .km-oge { display: grid; grid-template-columns: minmax(150px, auto) 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; text-align: left; background: #fff; border: 1px solid transparent; border-radius: 8px; font: inherit; cursor: pointer; }
 .km-oge:hover { background: #FBF6EE; border-color: var(--brz); }

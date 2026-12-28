@@ -308,8 +308,8 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
         kalemler.push({ kartela: k.kod, aciklama: k.islem, birim: k.birim, miktar: R2(miktar * 1000) / 1000, fiyat: R2(fiyat) }); continue; // açıklama ve birim kartela kaleminden gelir
       }
       const aciklama = String(x.aciklama ?? '').trim(); const birim = lst.find((v) => v.toLocaleLowerCase('tr') === String(x.birim ?? '').trim().toLocaleLowerCase('tr'));
-      if (aciklama.length < 3) return y.code(400).send({ hata: `${n + 1}. kalemde (Diğer) yapılacak işin açıklamasını yazınız.` });
-      if (!birim) return y.code(400).send({ hata: `${n + 1}. kalemde (Diğer) birimi listeden seçiniz.` }); // YG-1257
+      if (aciklama.length < 3) return y.code(400).send({ hata: `${n + 1}. kalemde yapılacak işi yazınız (en az 3 harf).` }); // DMO-3: web uyarısıyla aynı
+      if (!birim) return y.code(400).send({ hata: `${n + 1}. kalemde birimi seçiniz.` }); // YG-1257
       if (/genel\s*gider|risk\s*pay/i.test(aciklama)) return y.code(400).send({ hata: 'Genel gider ve risk payı ayrı kalem olarak yazılmaz; birim fiyatlara dahildir.' }); // YG-182
       kalemler.push({ kartela: null, aciklama, birim, miktar: R2(miktar * 1000) / 1000, fiyat: R2(fiyat) });
     }

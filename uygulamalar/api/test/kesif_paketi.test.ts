@@ -81,7 +81,7 @@ describe('F2a firma paketi: kartela, maliyet bandı, Diğer kalemi', () => {
     const h = await hazir();
     expect((await paketGonder(h.isEmri, [])).json().hata).toContain('En az bir teklif kalemi');
     expect((await paketGonder(h.isEmri, [{ kartela: 'YOK-01', miktar: 1, fiyat: 50 }])).statusCode).toBe(400);
-    expect((await paketGonder(h.isEmri, [{ aciklama: 'Özel kaplama', miktar: 1, fiyat: 50 }])).json().hata).toContain('birimi listeden');
+    expect((await paketGonder(h.isEmri, [{ aciklama: 'Özel kaplama', miktar: 1, fiyat: 50 }])).json().hata).toBe('1. kalemde birimi seçiniz.'); // DMO-3
     expect((await paketGonder(h.isEmri, [{ kartela: KARTELA, miktar: 0, fiyat: 50 }])).json().hata).toContain('miktar');
     expect((await paketGonder(h.isEmri, [{ kartela: KARTELA, miktar: 1, fiyat: '' }])).json().hata).toContain('birim fiyat');
     expect((await paketGonder(h.isEmri, [{ aciklama: 'Genel gider payı', birim: 'adet', miktar: 1, fiyat: 50 }])).statusCode).toBe(400); // YG-182
