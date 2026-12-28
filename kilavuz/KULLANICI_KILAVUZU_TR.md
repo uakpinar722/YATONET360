@@ -744,7 +744,7 @@ Bu sayfada süresi yaklaşan işlerinizi, yeni görevlerinizi, kontrolünüzü b
 
 ### Teklif ve Proforma
 
-Bu sayfada teklif, proforma ve fatura bilgisi işleriniz kart olarak listelenir ve sigorta onay tutarı kontrolünü yaparsınız. Teklifi ve proformayı dosyada hazırlayıp onaya gönderirsiniz, gerekirse gerekçeli indirim talebinde bulunursunuz; onaylanan proformayı muhasebeciye gönderirsiniz, faturayı muhasebeci düzenler ve fatura bilgisini girersiniz.
+Bu sayfada teklif, proforma ve fatura bilgisi işleriniz kart olarak listelenir ve sigorta onay tutarı kontrolünü yaparsınız. Teklifi ve proformayı dosyada hazırlayıp onaya gönderirsiniz, gerekirse gerekçeli indirim talebinde bulunursunuz; onaylanan proformayı muhasebeciye gönderirsiniz, faturayı muhasebeci düzenler ve fatura bilgisini girersiniz. Keşif paketli dosyada Ek Fiyat Teklifi elle hazırlanmaz; ek kapsam için firmaya keşif iş emri verilir ve firmanın ek keşif paketi onaylanınca Ek Fiyat Teklifi kendiliğinden oluşur.
 
 ### Ödeme Hazırlığı
 

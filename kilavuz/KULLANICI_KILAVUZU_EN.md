@@ -744,7 +744,7 @@ On this tab you see at a glance your work with approaching deadlines, your new t
 
 ### Quotation and Proforma
 
-On this tab your quotation, proforma and invoice information work is listed as cards, and you carry out the insurance approval amount check. You prepare the quotation and the proforma in the file and send them for approval, requesting a justified discount if needed; you send the approved proforma to the accountant, the accountant issues the invoice and you enter the invoice information.
+On this tab your quotation, proforma and invoice information work is listed as cards, and you carry out the insurance approval amount check. You prepare the quotation and the proforma in the file and send them for approval, requesting a justified discount if needed; you send the approved proforma to the accountant, the accountant issues the invoice and you enter the invoice information. In a file with a survey package, an Additional Price Quotation is not prepared manually; a survey work order is issued to the contractor for the additional scope, and the Additional Price Quotation is created automatically once the contractor's additional survey package is approved.
 
 ### Payment Preparation
 

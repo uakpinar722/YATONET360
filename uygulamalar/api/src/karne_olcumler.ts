@@ -224,10 +224,18 @@ const performansHazir: Sorgu = { kapsam: 'Hazırlık son zamanı dönemde olan s
 const performansGonderim: Sorgu = { kapsam: 'Son gönderim tarihi dönemde olan mutabakat raporlarında, gönderimden önce onaylanmış performans raporuyla süresinde gönderim aranıyor.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE m.gonderim_zamani IS NOT NULL AND m.gonderim_zamani <= m.gonderim_son AND EXISTS (SELECT 1 FROM sigorta_performans_raporu p WHERE lower(p.sigortaci_adi) = lower(m.sigortaci_adi) AND p.donem = m.donem AND p.durum = 'Onaylandı' AND p.onay_zamani <= m.gonderim_zamani)) pay
   FROM sigorta_mutabakat_raporu m WHERE ${GENEL} AND ${ay('m.gonderim_son')} AND (m.gonderim_zamani IS NOT NULL OR m.gonderim_son < now())` };
 const yenidenIs: Sorgu = { kapsam: 'Teknik kabulü dönemde verilen iş emirlerinden en az bir kez teknik retle tekrarlananlar sayılıyor.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE e.teknik_ret_sayisi > 0) pay FROM is_emri e WHERE ${GENEL} AND e.teknik_kabul_zamani IS NOT NULL AND ${ay('e.teknik_kabul_zamani')}` };
-const ilaveIs = (k: string): Sorgu => ({ kapsam: 'Dönemde teslim edilen dosyalarda onaylı İlave İş protokollerinin bedeli onaylı teklif bedeline oranlanıyor; müşteri tercihi ve önceden işaretlenmiş risk kaynağı ayrı kaydedilmediğinden ayıklanmıyor.', sql: `SELECT coalesce(sum(x.teklif), 0) payda, coalesce(sum(x.ilave), 0) pay FROM (
-  SELECT (SELECT sum(f.genel_toplam_eur) FROM fiyat_teklifi f WHERE f.dosya_ref = d.kimlik AND f.karar IN ${ONAY} AND f.statu <> 'Yerine Geçti') teklif,
-    (SELECT coalesce(sum(p.bedel_farki_eur), 0) FROM degisiklik_protokolu p WHERE p.dosya_ref = d.kimlik AND p.tur = 'İlave İş' AND p.durum = 'Onaylandı') ilave
-  FROM dosya d WHERE ${k} AND d.teslim_tarihi IS NOT NULL AND to_char(d.teslim_tarihi, 'YYYY-MM') = $2) x WHERE x.teklif > 0` });
+/**
+ * F6a-K1 (CEO 28.12.2026, B): onay sonrası ilave iş oranı (Teknik Uzman ve Teknik Müdür için tek tanım). Kapsamdaki ve dönemde teslim edilen dosyalarda
+ * onaylı Ek Fiyat Teklifi bedelinin onaylı ana teklif bedeline oranı, dosya zorluk katsayısıyla ağırlıklı (Σ(k×…)/Σk). Ek keşif paketi LGM kontrolünde önceden işaretlenmiş
+ * gizli hasar riskine (keşif kaydında erişilemeyen alan veya teknik raporda ek inceleme alanı; teklif_kesif.ts isaretliRiskler) bağlandıysa o paketten doğan Ek Fiyat Teklifi
+ * sayılmaz. Ek teklif kesif_paketi.cetvel_ref ile pakete bağlanır (paketten kendiliğinden ya da Teklifi Tamamla ile elle hazırlansa da cetvel aynıdır).
+ * Eski dosyalarda aynı ilave iş hem Değişiklik Kaydı hem Ek Fiyat Teklifi olarak kaydedildiğinden Değişiklik Kaydı bedeli ayrıca toplanmaz (çift sayım olmaz).
+ */
+const ISARETLI_RISKTEN = (f: string) => `EXISTS (SELECT 1 FROM kesif_paketi kp WHERE kp.cetvel_ref = ${f}.cetvel_ref AND kp.durum = 'Onaylandı' AND (kp.risk_kesif_ref IS NOT NULL OR kp.risk_rapor_ref IS NOT NULL))`;
+export const ilaveIsOrani = (k: string, kim: string): Sorgu => ({ kapsam: `${kim} dönemde teslim edilen dosyalarda onaylı Ek Fiyat Tekliflerinin onaylı ana teklife oranı, zorluk katsayısıyla ağırlıklı; önceden işaretlenmiş gizli hasar riskine bağlanan ek keşif paketinden doğanlar hariç. Müşteri tercihi kaynaklı ilave iş ayrımı kayıtta yok.`, sql: `SELECT coalesce(sum(x.k * x.ana), 0) payda, coalesce(sum(x.k * x.ek), 0) pay FROM (SELECT coalesce(d.zorluk_katsayisi, 1) k,
+    (SELECT coalesce(sum(f.genel_toplam_eur), 0) FROM fiyat_teklifi f WHERE f.dosya_ref = d.kimlik AND f.teklif_turu IS DISTINCT FROM 'Ek Fiyat Teklifi' AND f.karar IN ${ONAY} AND f.statu <> 'Yerine Geçti') ana,
+    (SELECT coalesce(sum(f.genel_toplam_eur), 0) FROM fiyat_teklifi f WHERE f.dosya_ref = d.kimlik AND f.teklif_turu = 'Ek Fiyat Teklifi' AND f.karar IN ${ONAY} AND f.statu <> 'Yerine Geçti' AND NOT ${ISARETLI_RISKTEN('f')}) ek
+  FROM dosya d WHERE ${k} AND d.teslim_tarihi IS NOT NULL AND to_char(d.teslim_tarihi, 'YYYY-MM') = $2) x WHERE x.ana > 0` });
 const garantiDonusu: Sorgu = { kapsam: 'Kabul ayına göre: kişinin kaydettiği kabullerden, kabulden sonra geçerli (Garanti) kararı verilen bildirim alanlar sayılıyor; izleme süresince oran güncellenir.', sql: `SELECT count(*) payda, count(*) FILTER (WHERE EXISTS (SELECT 1 FROM garanti_sikayet g WHERE g.dosya_ref = k.dosya_ref AND g.karar = 'Garanti' AND g.bildirim_zamani > k.olusturma_zamani)) pay
   FROM kabul_kaydi k WHERE k.kaydeden_ref = $1 AND ${ay('k.olusturma_zamani')}` };
 const TEKLIF_GUN = `CASE d.oncelik WHEN 'Kritik' THEN 1 WHEN 'Yüksek' THEN 2 WHEN 'Normal' THEN 5 ELSE 7 END`;
@@ -246,7 +254,7 @@ const EK_SORGU_8: Record<string, Record<string, Sorgu>> = {
   'Müşteri ve Paydaş Gelişim Uzmanı': { 'Sigorta performans raporu zamanlılığı': performansHazir },
   'Strateji ve Paydaş İlişkileri Direktörü': { 'Aylık sigorta performans raporu zamanlılığı': performansGonderim },
   'Hukuk, Risk ve Uyum Direktörü': { 'Yeniden iş oranı': yenidenIs },
-  'Teknik Uzman': { 'Onay sonrası ilave iş oranı': ilaveIs(TU) },
+  'Teknik Uzman': { 'Onay sonrası ilave iş oranı': ilaveIsOrani(TU, 'Teknik Uzmanın görev aldığı ve') },
   'Kalite Uzmanı': { 'Garanti dönüşü (kontrol ettiği işler)': garantiDonusu, 'FR-KLT-011 onay süresi': performansOnay },
   'Muhasebe ve Finans Uzmanı': { 'Teklif hazırlama süresi uyumu': teklifSuresi('f.hazirlayan_ref = $1') },
   'Risk Uzmanı': { 'Çalışma izni uyumu': calismaIzni },
@@ -575,10 +583,8 @@ const ssIhtiyac: Sorgu = { kapsam: 'Koşulun oluştuğu gün, sahada işin başl
   FROM (SELECT d.kimlik, (SELECT min(g.tarih) FROM firma_gunluk_kaydi g JOIN is_emri e ON e.kimlik = g.is_emri_ref WHERE e.dosya_ref = d.kimlik) basla,
       (SELECT min(${IST_GUN('n.zaman')}) FROM bildirim n WHERE n.olay_anahtari LIKE 'ss-bildir:' || d.kimlik || ':%') bildirim
     FROM dosya d WHERE ${TY} AND EXISTS (SELECT 1 FROM bildirim n WHERE n.olay_anahtari LIKE 'ss-bildir:' || d.kimlik || ':%')) x WHERE x.basla IS NOT NULL AND to_char(x.basla, 'YYYY-MM') = $2` };
-const ekIsOrani: Sorgu = { kapsam: 'Teknik Müdürün dosyalarında onaylı ek fiyat tekliflerinin onaylı ana teklife oranı, zorluk katsayısıyla ağırlıklı; müşteri tercihi kaynaklı ilave iş ayrımı kayıtta yok.', sql: `SELECT coalesce(sum(x.k * x.ana), 0) payda, coalesce(sum(x.k * x.ek), 0) pay FROM (SELECT coalesce(d.zorluk_katsayisi, 1) k,
-    (SELECT coalesce(sum(f.genel_toplam_eur), 0) FROM fiyat_teklifi f WHERE f.dosya_ref = d.kimlik AND f.teklif_turu IS DISTINCT FROM 'Ek Fiyat Teklifi' AND f.karar IN ${ONAY} AND f.statu <> 'Yerine Geçti') ana,
-    (SELECT coalesce(sum(f.genel_toplam_eur), 0) FROM fiyat_teklifi f WHERE f.dosya_ref = d.kimlik AND f.teklif_turu = 'Ek Fiyat Teklifi' AND f.karar IN ${ONAY} AND f.statu <> 'Yerine Geçti') ek
-  FROM dosya d WHERE ${TY} AND EXISTS (SELECT 1 FROM fiyat_teklifi f WHERE f.dosya_ref = d.kimlik AND f.teklif_turu = 'Ek Fiyat Teklifi' AND f.karar IN ${ONAY} AND ${ay('f.karar_zamani')})) x` };
+// F6a-K1: Teknik Müdür gözetim göstergesi Teknik Uzmanla aynı tanımdadır (işaretli gizli hasar riskinden doğan ek iş hariç). Gösterge Teknik Müdür karnesinde etkin değildir (F6b-K1).
+const ekIsOrani: Sorgu = ilaveIsOrani(TY, 'Teknik Müdürün gözetimindeki ve');
 const EK_SORGU_19: Record<string, Record<string, Sorgu>> = {
   'Ticari İşler Direktörü': { 'Sürüm kabul zamanlılığı': surumKabul, 'Sistem erişilebilirliği': erisilebilirlik },
   'Strateji ve Paydaş İlişkileri Direktörü': { 'Alternatif kapasite kapsamı': alternatifKapasite },

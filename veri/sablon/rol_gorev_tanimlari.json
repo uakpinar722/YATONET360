@@ -6242,7 +6242,7 @@
 },
 {
 "t": "m",
-"m": "Keşif paketini dosyanın Teknik Müdürüyle ayrı ayrı onaylar: her satıra kabul ölçütünü yazar, kalemi gerekirse satır türüyle (Koşullu, Opsiyon, Alternatif) işaretler, firmanın birim fiyatını değiştirmez; paket eksikse Firmaya İade Et ile geri gönderir; onaydan sonra yapılan düzeltme iki onayı da yeniler; teklifin parasal onayı aynı kartta görünür. Onarım sırasında onarım zarfı genişlerse “Ek İş İş Emri Gerekli” görevinde ek kapsam için firmaya keşif iş emri verir; ek keşif paketinin ortak onayıyla Ek Teknik Rapor ve ana teklife bağlı Ek Fiyat Teklifi kendiliğinden oluşur; Ek Fiyat Teklifi onaylanınca Ek İş iş emrini açar."
+"m": "Keşif paketini dosyanın Teknik Müdürüyle ayrı ayrı onaylar: her satıra kabul ölçütünü yazar, kalemi gerekirse satır türüyle (Koşullu, Opsiyon, Alternatif) işaretler, firmanın birim fiyatını değiştirmez; paket eksikse Firmaya İade Et ile geri gönderir; onaydan sonra yapılan düzeltme iki onayı da yeniler; teklifin parasal onayı aynı kartta görünür. Onarım sırasında onarım zarfı genişlerse “Ek İş İş Emri Gerekli” görevinde ek kapsam için firmaya keşif iş emri verir; ek keşif paketinin kontrolünde ek kapsam önceden işaretlenmiş bir gizli hasar riskinden (ana teklif onayından önce keşif kaydında erişilemeyen alan veya teknik raporda ek inceleme gerektiren alan) doğduysa paketi Önceden İşaretlenen Gizli Hasar Riski alanında o riske bağlar (bağ değişirse iki onay yenilenir); ek keşif paketinin ortak onayıyla Ek Teknik Rapor ve ana teklife bağlı Ek Fiyat Teklifi kendiliğinden oluşur, elle Ek Fiyat Teklifi hazırlanmaz; Ek Fiyat Teklifi onaylanınca Ek İş iş emrini açar."
 },
 {
 "t": "m",
@@ -7402,7 +7402,7 @@
 },
 {
 "t": "m",
-"m": "Onay sonrası açılan ilave işleri (ek keşif paketi; eski dosyalarda Değişiklik Kaydı) keşif kalitesi bakımından inceler; erişilemeyen alan veya gizli hasar riskinin keşifte işaretlenip işaretlenmediğini kontrol eder."
+"m": "Onay sonrası açılan ilave işleri (ek keşif paketi; eski dosyalarda Değişiklik Kaydı) keşif kalitesi bakımından inceler; erişilemeyen alan veya gizli hasar riskinin keşifte işaretlenip işaretlenmediğini kontrol eder; ek keşif paketinin ortak kontrolünde ek kapsam, ana teklif onayından önce keşif kaydında erişilemeyen alan veya teknik raporda ek inceleme gerektiren alan olarak işaretlenmiş bir riskten doğduysa paketi Önceden İşaretlenen Gizli Hasar Riski alanında o riske bağlar; bağlı ek iş Teknik Uzmanın onay sonrası ilave iş oranında sayılmaz."
 },
 {
 "t": "m",
@@ -7912,7 +7912,7 @@
 },
 {
 "t": "m",
-"m": "Yerinde keşif kaydı (isteğe bağlı; keşfi firma yapar, kayıt dosyanın kapanmasını engellemez; bulgu veya ölçüm girdiyse Keşfi Tamamla ile kapatır): KL-TEK-001 ile branş seçimini yapar, ilgili KL-TEK kontrol listelerini doldurur; görsel kanıt, ölçüm, numune ve cihaz kaydı (numune emanet zinciri dahil), KL-OPS-004 söküm ve kanıt koruma kontrolünü uygular; Keşif ile kritik bulgu ve saha çıkışını kapatır (bu kayıtlar tek mobil Keşif ekranının adımlarıdır; fotoğraflar yönlendirmeli çekimle alınır); keşifte ruhsattan girilemeyen yat bilgilerini (tam boy, tonaj, HIN, sicil) yerinde tamamlayıp Dosya Sorumlusuna iletir; ihbarda belirlenen yaklaşık boy ve gövde malzemesini ve Yat Marka-Model Ana Verisinden “katalogdan – teyit bekliyor” işaretiyle gelen bilgileri yerinde doğrular veya düzeltir, tahrik ve gövde tipini yerinde doğrular; katalogda bulunmayan veya eksik modelde keşif fotoğraflarını ve ruhsat / üretici plakasındaki teknik bilgiyi ana verinin tamamlanması için kayda ekler."
+"m": "Yerinde keşif kaydı (isteğe bağlı; keşfi firma yapar, kayıt dosyanın kapanmasını engellemez; bulgu veya ölçüm girdiyse Keşfi Tamamla ile kapatır): KL-TEK-001 ile branş seçimini yapar, ilgili KL-TEK kontrol listelerini doldurur; görsel kanıt, ölçüm, numune ve cihaz kaydı (numune emanet zinciri dahil), KL-OPS-004 söküm ve kanıt koruma kontrolünü uygular; Keşif ile kritik bulgu ve saha çıkışını kapatır (bu kayıtlar tek mobil Keşif ekranının adımlarıdır; fotoğraflar yönlendirmeli çekimle alınır); incelenemeyen bölümü Erişilemeyen Alanlar olarak yazar: bu, önceden işaretlenmiş gizli hasar riski sayılır ve bu alandan sonra doğan ek iş, ek keşif paketinde bu riske bağlanırsa onay sonrası ilave iş oranında sayılmaz; keşifte ruhsattan girilemeyen yat bilgilerini (tam boy, tonaj, HIN, sicil) yerinde tamamlayıp Dosya Sorumlusuna iletir; ihbarda belirlenen yaklaşık boy ve gövde malzemesini ve Yat Marka-Model Ana Verisinden “katalogdan – teyit bekliyor” işaretiyle gelen bilgileri yerinde doğrular veya düzeltir, tahrik ve gövde tipini yerinde doğrular; katalogda bulunmayan veya eksik modelde keşif fotoğraflarını ve ruhsat / üretici plakasındaki teknik bilgiyi ana verinin tamamlanması için kayda ekler."
 },
 {
 "t": "m",

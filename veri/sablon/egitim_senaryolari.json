@@ -10879,7 +10879,7 @@
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Ek paketin teklifi ana teklife bağlı Ek Fiyat Teklifi olarak oluşur; onaylanınca dosyanın Teknik Müdürünün karnesindeki 'Gözetim dosyalarında onay sonrası ilave iş oranı' göstergesine (ana teklife oranla, zorluk katsayısıyla ağırlıklı) yansır.",
+      "metin": "Ek paketin teklifi ana teklife bağlı Ek Fiyat Teklifi olarak oluşur; onaylanınca dosyada görevli Teknik Uzmanın karnesindeki 'Onay sonrası ilave iş oranı' göstergesine (ana teklife oranla, zorluk katsayısıyla ağırlıklı) yansır; paket önceden işaretlenmiş bir gizli hasar riskine bağlandıysa sayılmaz.",
       "dogru": true
      },
      {
@@ -10889,11 +10889,11 @@
       "metin": "İlave işler hiçbir göstergeye yansımaz."
      },
      {
-      "metin": "Gösterge yalnız Teknik Uzmanın karnesinde izlenir."
+      "metin": "Önceden işaretlenmiş gizli hasar riskinden doğan ek iş de oranda aynen sayılır."
      }
     ],
-    "aciklama": "Onaylı ana teklifi olan dosyada ek keşif paketinin teklifi Ek Fiyat Teklifi olarak ana teklife bağlanır. Onay sonrası ilave iş oranı, Teknik Müdürün gözetim dosyalarında onaylı Ek Fiyat Tekliflerinin onaylı ana teklife oranıdır ve zorluk katsayısıyla ağırlıklandırılır.",
-    "kaynak": "Teknik Müdür karne göstergeleri; F6-K2"
+    "aciklama": "Onaylı ana teklifi olan dosyada ek keşif paketinin teklifi Ek Fiyat Teklifi olarak ana teklife bağlanır. Onay sonrası ilave iş oranı, Teknik Uzmanın görev aldığı ve dönemde teslim edilen dosyalarda onaylı Ek Fiyat Tekliflerinin onaylı ana teklife oranıdır ve zorluk katsayısıyla ağırlıklandırılır. Ek kapsam, ana teklif onayından önce keşif kaydında erişilemeyen alan veya teknik raporda ek inceleme gerektiren alan olarak işaretlenmiş riskten doğduysa Operasyon Müdürü veya Teknik Müdür ek paketi Önceden İşaretlenen Gizli Hasar Riski alanında o riske bağlar; bu ek iş oranda sayılmaz.",
+    "kaynak": "Teknik Uzman karne göstergeleri; F6-K2; F6a-K1"
    }
   ]
  },

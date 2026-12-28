@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { istek } from './api';
 import { eur, miktar as miktarYaz, sayiOku, tarih, tarihSaat } from './bicim';
 import { Bos } from './Bos';
+import { SoruIpucu } from './BolumAciklama';
 import { BelgeSec } from './Kalite';
 import { OrtakKararYolu, type OrtakDurum } from './OrtakKarar';
 import { OnayKarti, type Kart } from './Bugun';
@@ -121,10 +122,12 @@ type LgmPaket = {
   paket: null | { kimlik: string; surum: number; durum: string; kabulSinifi: string | null; iadeGerekcesi: string | null; iadeRol: string | null; firmaToplam?: number; ortak: OrtakDurum; parasal?: { makam: string; durum: string; kart: string | null } | null; gecmis: { surum: number; durum: string; iade_gerekcesi: string | null; iade_zamani: string | null }[]; teklif: { kimlik?: string; teklif_no: string; statu: string } | null;
     rapor: { rapor_no: string; tarih: string; bulgular: string; onerilen_islemler: string; sure: number; firma_degerlendirmesi: string; resmi_onay_gerekir: boolean | null; fotograflar: { kimlik: string; ad: string }[]; firma: string }; satirlar: LgmSatir[] };
   asgariSinif?: { sinif: string | null; neden: string | null }; birimler?: string[]; eskiCetvel: boolean; knVar: boolean; rollerim: string[]; fiyatGorur?: boolean;
+  /** F6a-K1: ek keşif paketinde önceden işaretlenmiş gizli hasar riski bağı; kod sistem alanıdır, ekranda yalnız metin görünür. */ risk?: { ekPaket: boolean; riskler: { kod: string; metin: string }[]; secili: string };
   /** KOD-5 */ izinUyarilari?: { satir: string; kalem: string; izin: string; yukumluluk: string }[];
 };
 const NITELIK = ['Onarım', 'Yenileme (Değişim)', 'Bakım', 'Keşif ve Test', 'Geçici / Acil Önlem', 'Yat Sahibi Talebi'];
 const BEDEL = ['Malzeme', 'İşçilik', 'Nakliye', 'Masraf', 'Kurtarma', 'Çekme / Refakat', 'Dalgıçlık', 'Ulaşım', 'Konaklama', 'Harcırah', 'Gümrük ve İzin Giderleri'];
+const RISK_ACIKLAMA = 'Ek kapsam, ana teklif onaylanmadan önce keşif kaydında erişilemeyen alan veya teknik raporda ek inceleme gerektiren alan olarak işaretlenmiş riskten doğduysa o riski seçiniz; değilse Yeni Bulgu kalır. Seçilen riskten doğan ek iş, Teknik Uzmanın karnesindeki onay sonrası ilave iş oranında sayılmaz. Seçim değişirse iki onay yenilenir.';
 const KESIF_ORTAK_ACIKLAMA = 'Bu karar Operasyon Müdürü ile Teknik Müdürün ortak onayıdır. İki makam birbirinden bağımsız ve istediği sırayla Onayla der; ikisi de onaylayınca LGM Teknik Raporu, kalite planı ve LGM fiyat teklifi kendiliğinden oluşur. Üçüncü imza parasal onaydır: teklif tutarına göre Ticari İşler Direktörü, Genel Müdür Yardımcısı veya CEO aynı kartta onaylar; onaylanınca teklif sigortaya gönderilmek üzere Dosya Sorumlusunun çift teyidine düşer. Onaydan sonra yapılan düzeltme iki onayı da yeniler.';
 
 /** F4: parasal onay kartı (üçüncü imza) sıra bu kişideyse Bugün ekranındaki onay kartının aynısı olarak burada görünür. */
@@ -209,6 +212,10 @@ export function KesifPaketiKontrol({ id, eskiCetvel, yenile }: { id: string; esk
       <div className="yan"><label htmlFor="kp-ks">Kalite Kabul Sınıfı</label>
         {yetkili ? <select id="kp-ks" value={p.kabulSinifi ?? ''} onChange={(e) => void yap(() => istek(`/dosya/${id}/kesif-paketi/sinif`, { sinif: e.target.value }), 'Kalite kabul sınıfı kaydedildi.')}><option value="">Seçiniz</option>{['A', 'B', 'C', 'D'].map((x) => <option key={x} disabled={Boolean(v.asgariSinif?.sinif && x > v.asgariSinif.sinif)}>{x}</option>)}</select>
           : <span id="kp-ks">{p.kabulSinifi ?? '—'}</span>}</div>
+      {/* F6a-K1 (CEO 28.12.2026, B): ek keşif paketi, ana teklif kararından önce işaretlenmiş gizli hasar riskine bağlanır; bağlı ek iş onay sonrası ilave iş oranında sayılmaz. Tek seçim; risk yoksa görünmez. */}
+      {v.risk?.ekPaket && v.risk.riskler.length > 0 && (yetkili
+        ? <div className="yan"><label htmlFor="kp-gr">Önceden İşaretlenen Gizli Hasar Riski<SoruIpucu etiket="Gizli Hasar Riski" metin={RISK_ACIKLAMA} /></label><select id="kp-gr" value={v.risk.secili} onChange={(e) => void yap(() => istek(`/dosya/${id}/kesif-paketi/risk`, { risk: e.target.value }), 'Gizli hasar riski bağı kaydedildi.')}><option value="">Yeni Bulgu (İşaretli Riskle İlgisi Yok)</option>{v.risk.riskler.map((x) => <option key={x.kod} value={x.kod}>{x.metin}</option>)}</select></div>
+        : v.risk.secili ? <div className="not">Önceden İşaretlenen Gizli Hasar Riski: {v.risk.riskler.find((x) => x.kod === v.risk!.secili)?.metin}</div> : null)}
       {v.asgariSinif?.sinif && <div className="not">Bu dosyada kabul sınıfı en az {v.asgariSinif.sinif} olmalıdır ({v.asgariSinif.neden}).</div>}
       {yetkili && <>
         {eksik.length > 0 && <div className="uyari" role="status">Onay için eksik: {eksik.join(', ')}.</div>}

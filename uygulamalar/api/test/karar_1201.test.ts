@@ -353,11 +353,12 @@ describe('YG-960, YG-961: sekizinci parti karne göstergeleri', () => {
     const katalog = new Set((await o.sup.query(`SELECT rol_adi || ' · ' || gosterge k FROM karne_gosterge`)).rows.map((r) => r.k));
     for (const [r, g] of yeni) { expect(olculebilir(r, g), `${r} · ${g}`).toBe(true); expect(katalog.has(`${r} · ${g}`) || [...katalog].some((k) => k.endsWith(` · ${g}`)), `${r} · ${g}`).toBe(true); /* R01: R01 kart göstergeleri (en çok 6) yeni rol adıyla; diğerleri katalogda eski rol adıyla ağırlık 0 kalır */ }
     for (const [r, g] of yeni) await expect(o.db.query(E[r]![g]!.sql, [o.K.cg!, '2026-12']), `${r} · ${g}`).resolves.toBeTruthy();
-    // İlave iş oranı: onaylı teklif 1.000,00 EUR, onaylı ilave iş 80,00 EUR, reddedilen ilave iş sayılmaz.
+    // İlave iş oranı (F6a-K1: Teknik Müdürle aynı tanım): onaylı ana teklif 1.000,00 EUR, onaylı Ek Fiyat Teklifi 80,00 EUR; reddedilen ek teklif ve Değişiklik Kaydı (çift sayım olmaz) sayılmaz.
     const d = await o.dosyaAc(); const D = '2031-03';
     await o.sup.query(`UPDATE dosya SET teslim_tarihi = '2031-03-15' WHERE kimlik = $1`, [d.kimlik]);
     await o.sup.query(`INSERT INTO dosya_ekibi_atamasi (dosya_ref, kullanici_ref, rol, olusturan_ref) VALUES ($1,$2,'Teknik Uzman',$2) ON CONFLICT DO NOTHING`, [d.kimlik, o.K.ts]);
-    await o.sup.query(`INSERT INTO fiyat_teklifi (teklif_no, dosya_ref, teklif_muhatabi, kdv_orani, statu, karar, ara_toplam_eur, kdv_tutari_eur, genel_toplam_eur, onay_limit_tutari_eur, hazirlayan_ref) VALUES ($1,$2,'Yat Sahibi',20,'Karar','Tam Onay',1000,0,1000,1000,$3)`, [`${d.dosyaNo}-TK31`, d.kimlik, o.K.ts]);
+    const ana = (await o.sup.query(`INSERT INTO fiyat_teklifi (teklif_no, dosya_ref, teklif_muhatabi, kdv_orani, statu, karar, ara_toplam_eur, kdv_tutari_eur, genel_toplam_eur, onay_limit_tutari_eur, hazirlayan_ref) VALUES ($1,$2,'Yat Sahibi',20,'Karar','Tam Onay',1000,0,1000,1000,$3) RETURNING kimlik`, [`${d.dosyaNo}-TK31`, d.kimlik, o.K.ts])).rows[0].kimlik;
+    await o.sup.query(`INSERT INTO fiyat_teklifi (teklif_no, teklif_turu, ana_teklif_ref, dosya_ref, teklif_muhatabi, kdv_orani, statu, karar, ara_toplam_eur, kdv_tutari_eur, genel_toplam_eur, onay_limit_tutari_eur, hazirlayan_ref) VALUES ($1,'Ek Fiyat Teklifi',$3,$2,'Yat Sahibi',20,'Karar','Tam Onay',80,0,80,80,$5), ($4,'Ek Fiyat Teklifi',$3,$2,'Yat Sahibi',20,'Karar','Ret',500,0,500,500,$5)`, [`${d.dosyaNo}-TK32`, d.kimlik, ana, `${d.dosyaNo}-TK33`, o.K.ts]);
     await o.sup.query(`INSERT INTO degisiklik_protokolu (degisiklik_no, dosya_ref, tur, mevcut, onerilen, bedel_farki_eur, kanal, durum, hazirlayan_ref) VALUES ($1,$2,'İlave İş','M','O',80,'YATONET 360','Onaylandı',$4), ($3,$2,'İlave İş','M','O',500,'YATONET 360','Reddedildi',$4)`, [`${d.dosyaNo}-DG01`, d.kimlik, `${d.dosyaNo}-DG02`, o.K.ts]);
     const il = (await o.db.query(E['Teknik Uzman']!['Onay sonrası ilave iş oranı']!.sql, [o.K.ts!, D])).rows[0];
     expect([Number(il.payda), Number(il.pay)]).toEqual([1000, 80]);

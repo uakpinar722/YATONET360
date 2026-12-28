@@ -770,6 +770,11 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
     if (!d) return yok(y);
     const kilit = await ekonomikKilitEngeli(b.db, id); if (kilit) return y.code(409).send({ hata: kilit });
     if (!(await roller(o.kullanici)).includes(TICARI)) return y.code(403).send({ hata: 'Müşteri teklifini Muhasebe ve Finans Uzmanı hazırlar.' });
+    // F6a-K2 (CEO 28.12.2026, A): keşif paketli dosyada ek kapsamın Ek Fiyat Teklifi firmanın ek keşif paketiyle kendiliğinden oluşur; elle cetvelle ek teklif açılmaz.
+    // Tek istisna: onaylı paketin teklifi kendiliğinden hazırlanamadıysa ("Teklifi Tamamla" görevi) aynı paketin firma teklifiyle hazırlanır. Paketsiz eski dosyada yol açıktır.
+    if (g.ekTeklif && await (await import('./teklif_kesif.js')).onayliPaketVar(b.db, id)
+      && !(g.firmaTeklifi && UUID.test(g.firmaTeklifi) && (await b.db.query(`SELECT 1 FROM kesif_paketi WHERE dosya_ref = $1 AND firma_teklifi_ref = $2 AND durum = 'Onaylandı' AND fiyat_teklifi_ref IS NULL`, [id, g.firmaTeklifi])).rowCount))
+      return y.code(409).send({ hata: 'Bu dosya keşif paketiyle yürüyor; Ek Fiyat Teklifi elle hazırlanmaz. Ek kapsam için firmaya keşif iş emri verilmesini rica ederiz; firmanın ek keşif paketi onaylanınca Ek Teknik Rapor ve Ek Fiyat Teklifi kendiliğinden oluşur.' });
     const h = await teklifHazirligi(b.db, d, g);
     if ('engel' in h) { const { kod, ...ek } = h.engel; return y.code(kod).send(ek); }
     return islem((c) => teklifOlustur(c, d, h.hazir, g, o.kullanici, { aktor: o.kullanici, oturum: o.oturum, adres: i.ip, iliski: i.id }));
@@ -800,7 +805,10 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
     const firma = (await b.db.query(`SELECT f.kimlik, f.teklif_no, f.durum, f.toplam_eur, f.gecerlilik::text, (SELECT count(*)::int FROM firma_fiyat_kalemi x WHERE x.teklif_ref = f.kimlik AND x.aralik_disi) AS aralik_disi FROM firma_fiyat_teklifi f WHERE f.dosya_ref = $1 ORDER BY f.olusturma_zamani DESC`, [id])).rows;
     const isEmirleri = (await b.db.query(`SELECT e.kimlik, e.is_emri_no, e.is_emri_turu, e.statu, CASE WHEN e.statu = 'Taslak' THEN 'Taslak' WHEN e.statu IN ('İç Onayda', 'Kabul Bekliyor', 'Çekinceli') THEN 'Onay Bekliyor' WHEN e.statu = 'Başlangıç Kontrolünde' THEN 'Hazır' WHEN e.statu IN ('Aktif', 'Durduruldu') THEN 'Uygulamada' WHEN e.statu = 'Tamamlandı' AND e.teknik_kabul_sonucu IS NULL THEN 'Kontrol Bekliyor' WHEN e.statu = 'Tamamlandı' THEN 'Kabul' WHEN e.statu = 'Kapalı' THEN 'Kapalı' END AS paket_statusu, e.firma_yaniti, e.cekince_aciklamasi, e.ana_is_emri_ref, u.ticari_unvan AS firma, e.firma_bedeli_eur::float mali_limit, (SELECT f.teklif_muhatabi FROM fiyat_teklifi f WHERE f.kimlik = e.teklif_ref) namina /* YG-889 */, (SELECT count(*)::int FROM is_emri_limit_gecmisi l WHERE l.is_emri_ref = e.kimlik) limit_surumu /* YG-323 */, (SELECT json_build_object('kimlik', a.kimlik, 'oneri', a.oneri) FROM aski_is_karari a WHERE a.is_emri_ref = e.kimlik AND a.karar IS NULL) AS aski FROM is_emri e JOIN kurulus u ON u.kimlik = e.kurulus_ref WHERE e.dosya_ref = $1 ORDER BY e.olusturma_zamani`, [id])).rows;
     const zarfSapmalari = (await b.db.query(`SELECT s.kimlik, s.aciklama, e.is_emri_no FROM sapma_kaydi s JOIN is_emri e ON e.kimlik = s.is_emri_ref WHERE s.dosya_ref = $1 AND s.zarf_genisledi AND s.ek_is_emri_ref IS NULL ORDER BY s.olusturma_zamani`, [id])).rows; // YG-407
-    return { cetveller, teklifler, firma, isEmirleri, zarfSapmalari, ekonomikKilit: !(await ekonomikKilitEngeli(b.db, id) === null) };
+    // F6a-K2: paketli dosyada elle Ek Fiyat Teklifi yalnız kendiliğinden hazırlanamayan onaylı paketin firma teklifiyle açılır; paketsiz dosyada sınır yoktur (null).
+    const elleEkFirma = await (await import('./teklif_kesif.js')).onayliPaketVar(b.db, id)
+      ? (await b.db.query(`SELECT firma_teklifi_ref k FROM kesif_paketi WHERE dosya_ref = $1 AND durum = 'Onaylandı' AND fiyat_teklifi_ref IS NULL`, [id])).rows.map((r) => r.k as string) : null;
+    return { cetveller, teklifler, firma, isEmirleri, zarfSapmalari, elleEkFirma, ekonomikKilit: !(await ekonomikKilitEngeli(b.db, id) === null) };
   });
 
   // YG-174: Muhasebe ve Finans Uzmanı gerekçeli indirim talebi açar; talep tutardan bağımsız GMY'ye çıkar, %5 üzeri GMY görüşüyle CEO'ya gider.

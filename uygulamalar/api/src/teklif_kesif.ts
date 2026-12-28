@@ -28,6 +28,8 @@ import { ekonomikKilitEngeli } from './yat_degeri.js';
  * Ortak onay tamamlanınca tek işlemde: cetvel Onaylı, LGM Teknik Raporu ve kalite planı onaylı, LGM fiyat teklifi (firma fiyatı × fiyat katsayısı × bölge katsayısı) kendiliğinden oluşur ve
  * zorunlu bilgi tamamsa parasal onay zincirine gider; dosya Teklif aşamasına geçer. F6-K2: onaylı ana teklifi olan dosyada ek kapsam için verilen keşif iş emrinin paketi
  * Ek Teknik Raporu ve ana teklife bağlı Ek Fiyat Teklifini kendiliğinden oluşturur. Acil Tedbir, yurt dışı fiyat talebi ve paketsiz eski dosyanın ek teklifi eski cetvel yolunda kalır.
+ * F6a-K2 (CEO 28.12.2026, A): paketli dosyada elle cetvelle Ek Fiyat Teklifi açılmaz (teklif.ts POST /dosya/:id/teklif); ek kapsam için firmaya keşif iş emri verilir.
+ * F6a-K1 (CEO 28.12.2026, B): ek paket LGM kontrolünde önceden işaretlenmiş gizli hasar riskine bağlanabilir (isaretliRiskler); bağlı ek iş ilave iş oranından hariçtir.
  */
 type Db = Pool | PoolClient;
 const OM = 'Operasyon Müdürü', TM = 'Teknik Müdür';
@@ -183,6 +185,38 @@ export async function paketliAkis(db: Db, dosya: string): Promise<boolean> {
       AND NOT EXISTS (SELECT 1 FROM firma_teknik_raporu f WHERE f.dosya_ref = $1 AND NOT EXISTS (SELECT 1 FROM kesif_paketi k WHERE k.firma_raporu_ref = f.kimlik)) LIMIT 1`, [dosya])).rowCount);
 }
 
+/**
+ * F6a-K2 (CEO 28.12.2026, A): dosyada ortak onaylı keşif paketi var mı? Varsa dosya paketli akışla teklif almıştır; ek kapsamın Ek Fiyat Teklifi yalnız ek keşif paketiyle
+ * oluşur, elle cetvelle açılmaz. Paketi hiç onaylanmamış dosya (teklifi eski cetvel yolundan gelmiş) paketsiz sayılır ve elle ek teklif yolu açık kalır.
+ */
+export async function onayliPaketVar(db: Db, dosya: string): Promise<boolean> {
+  return Boolean((await db.query(`SELECT 1 FROM kesif_paketi WHERE dosya_ref = $1 AND durum = 'Onaylandı' LIMIT 1`, [dosya])).rowCount);
+}
+
+/** Dosyanın onaylı ana Fiyat Teklifi (ek paketin Ek Fiyat Teklifi buna bağlanır; kesinlestir ile aynı seçim). */
+async function onayliAnaTeklif(db: Db, dosya: string): Promise<{ kimlik: string; karar_zamani: Date | null } | undefined> {
+  return (await db.query(`SELECT kimlik, karar_zamani FROM fiyat_teklifi WHERE dosya_ref = $1 AND teklif_turu = 'Fiyat Teklifi' AND ana_teklif_ref IS NULL AND statu = 'Karar' AND karar = ANY($2) ORDER BY karar_zamani DESC NULLS LAST LIMIT 1`, [dosya, ONAYLI_KARAR])).rows[0];
+}
+
+/**
+ * F6a-K1 (CEO 28.12.2026, B): önceden işaretlenmiş gizli hasar riskleri. Onaylı ana teklif kararından önce Teknik Uzmanın tamamlanan keşif kaydında yazdığı erişilemeyen alan
+ * ve onaylı teknik raporda "ek inceleme gerektiren alan" yanıtı. Ek keşif paketi LGM kontrolünde bunlardan birine bağlanabilir; bağlı paketten doğan Ek Fiyat Teklifi,
+ * Teknik Uzman ve Teknik Müdür karnesindeki onay sonrası ilave iş oranında sayılmaz (karne_olcumler.ts ilaveIsOrani). Ana teklif yoksa paket ek paket değildir; liste boş döner.
+ * kod: "kesif:<kimlik>" veya "rapor:<kimlik>" (sistem alanı; ekranda yalnız metin görünür).
+ */
+export async function isaretliRiskler(db: Db, dosya: string): Promise<{ ekPaket: boolean; riskler: { kod: string; metin: string }[] }> {
+  const ana = await onayliAnaTeklif(db, dosya);
+  if (!ana) return { ekPaket: false, riskler: [] };
+  const sinir = ana.karar_zamani ?? new Date();
+  const k = (await db.query(`SELECT kimlik, erisilemeyen_alanlar a, saha_cikis_zamani z FROM kesif WHERE dosya_ref = $1 AND durum = 'Tamamlandı' AND nullif(btrim(erisilemeyen_alanlar), '') IS NOT NULL AND saha_cikis_zamani <= $2 ORDER BY saha_cikis_zamani`, [dosya, sinir])).rows;
+  const r = (await db.query(`SELECT kimlik, rapor_no, ek_inceleme_alani a FROM teknik_rapor WHERE dosya_ref = $1 AND durum = 'Onaylı' AND ek_inceleme_gerekir AND nullif(btrim(ek_inceleme_alani), '') IS NOT NULL AND olusturma_zamani <= $2 ORDER BY olusturma_zamani`, [dosya, sinir])).rows;
+  return { ekPaket: true, riskler: [
+    ...k.map((x) => ({ kod: `kesif:${x.kimlik}`, metin: `Keşif Kaydı (${gun(x.z)}) · Erişilemeyen Alan: ${x.a.trim()}` })),
+    ...r.map((x) => ({ kod: `rapor:${x.kimlik}`, metin: `Teknik Rapor ${x.rapor_no} · Ek İnceleme Gerektiren Alan: ${x.a.trim()}` })),
+  ] };
+}
+const riskKodu = (p: { risk_kesif_ref?: string | null; risk_rapor_ref?: string | null }) => (p.risk_kesif_ref ? `kesif:${p.risk_kesif_ref}` : p.risk_rapor_ref ? `rapor:${p.risk_rapor_ref}` : '');
+
 export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
@@ -298,8 +332,9 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
       for (const [n, k] of kalemler.entries()) await firmaFiyatKalemiKayitEkle(c, { teklif_ref: ft.kimlik, satir_ref: satirKimlik[n], birim_fiyat_eur: k.fiyat }, []);
       await firmaFiyatTeklifiGuncelleToplamEur(c, [ft.kimlik]);
       const disi = await firmaAralikIsaretle(c, ft.kimlik); // YG-234: aralık dışı işareti LGM ekranında
-      const p = (await c.query(`INSERT INTO kesif_paketi (dosya_ref, is_emri_ref, kurulus_ref, surum, firma_raporu_ref, cetvel_ref, firma_teklifi_ref, giren_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING kimlik, dosya_ref, surum`,
-        [e.dosya_ref, e.kimlik, e.kurulus_ref, (onceki?.surum ?? 0) + 1, fr.kimlik, cv.kimlik, ft.kimlik, o.kullanici])).rows[0];
+      // F6a-K1: iade edilen sürümün işaretli gizli hasar riski bağı yeni sürüme taşınır (LGM kontrolünde değiştirilebilir).
+      const p = (await c.query(`INSERT INTO kesif_paketi (dosya_ref, is_emri_ref, kurulus_ref, surum, firma_raporu_ref, cetvel_ref, firma_teklifi_ref, giren_ref, risk_kesif_ref, risk_rapor_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING kimlik, dosya_ref, surum`,
+        [e.dosya_ref, e.kimlik, e.kurulus_ref, (onceki?.surum ?? 0) + 1, fr.kimlik, cv.kimlik, ft.kimlik, o.kullanici, onceki?.risk_kesif_ref ?? null, onceki?.risk_rapor_ref ?? null])).rows[0];
       await teklifSayaciBaslat(c, e.dosya_ref); // YG-199
       await sureBitir(c, { tur: 'Keşif', dosya: e.dosya_ref }); // F2b: keşfi firma yapar; paket gelince keşif süresi biter (Teknik Uzmanın keşif kaydı isteğe bağlıdır)
       const toplam = R2(kalemler.reduce((a, k) => a + R2(k.fiyat * k.miktar), 0));
@@ -331,7 +366,12 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
     const ortak = ortakDurum({ ...p, iade_rol: iadeRol });
     const parasal = teklif ? await parasalImza(b.db, teklif) : null;
     if (parasal) ortak.makamlar.push(parasal as never);
+    // F6a-K1: ek keşif paketinde önceden işaretlenmiş gizli hasar riski bağı (kontrolde seçilir; sonra yalnız seçilen metin görünür).
+    const ir = p.durum === 'Kontrolde' || riskKodu(p) ? await isaretliRiskler(b.db, id) : { ekPaket: false, riskler: [] };
+    const secili = riskKodu(p);
+    const risk = { ekPaket: ir.ekPaket, riskler: p.durum === 'Kontrolde' ? ir.riskler : ir.riskler.filter((x) => x.kod === secili), secili };
     return {
+      risk,
       paket: { kimlik: p.kimlik, surum: p.surum, durum: p.durum, kabulSinifi: p.kabul_sinifi, iadeGerekcesi: p.iade_gerekcesi, iadeRol, rapor: r, satirlar, firmaToplam: fiyatGorur ? R2(satirlar.reduce((a, x) => a + (x.tutar ?? 0), 0)) : undefined, ortak, gecmis, teklif, parasal },
       asgariSinif: await paketAsgariSinifi(b.db, id, satirlar.map((x) => x.kartela_kodu).filter(Boolean)), birimler: await birimler(), eskiCetvel, knVar, rollerim, fiyatGorur,
       // KOD-5 (CEO 26.12.2026): izin yazısı (Liman Başkanlığı vb.) gerektiren satırlar önceden bilgi uyarısı olarak görünür; engel değildir.
@@ -411,6 +451,28 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Keşif Paketi Düzeltmesi', nesneTuru: 'Keşif Paketi', nesneKimligi: p.kimlik, eski: { kabulSinifi: kp.kabul_sinifi }, yeni: { kabulSinifi: sinif }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await onaylariDusur(c, kp, 'kalite kabul sınıfı');
       return { kabulSinifi: sinif };
+    });
+  });
+
+  // F6a-K1 (CEO 28.12.2026, B): ek keşif paketini önceden işaretlenmiş gizli hasar riskine bağlama (boş: yeni bulgu). Bağ değişirse iki onay yenilenir (ikisi de bağı görerek onaylar).
+  s.post('/dosya/:id/kesif-paketi/risk', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string }; const { risk } = (i.body ?? {}) as { risk?: string | null };
+    const k = await kontrolcu(id, o.kullanici); if ('hata' in k) return y.code(k.hata[0]).send({ hata: k.hata[1] });
+    const { p } = k;
+    const ir = await isaretliRiskler(b.db, id);
+    if (!ir.ekPaket) return y.code(409).send({ hata: 'Gizli hasar riski bağı yalnız onaylı ana teklifi olan dosyadaki ek keşif paketinde seçilir.' });
+    const kod = String(risk ?? '').trim();
+    if (kod && !ir.riskler.some((x) => x.kod === kod)) return y.code(400).send({ hata: 'Ana teklif kararından önce keşif kaydında veya teknik raporda işaretlenmiş risklerden birini seçiniz; ilgisi yoksa Yeni Bulgu seçiniz.' });
+    if (kod === riskKodu(p)) return { risk: kod };
+    const [tur, ref] = kod ? kod.split(':') as [string, string] : ['', ''];
+    return islem(async (c) => {
+      const kp = (await c.query(`SELECT * FROM kesif_paketi WHERE kimlik = $1 FOR UPDATE`, [p.kimlik])).rows[0];
+      if (kp.durum !== 'Kontrolde') throw hata(409, 'Paket bu arada sonuçlandı; sayfayı yenileyiniz.');
+      await c.query(`UPDATE kesif_paketi SET risk_kesif_ref = $2, risk_rapor_ref = $3 WHERE kimlik = $1`, [p.kimlik, tur === 'kesif' ? ref : null, tur === 'rapor' ? ref : null]);
+      const metin = (x: string) => ir.riskler.find((r) => r.kod === x)?.metin ?? 'Yeni Bulgu';
+      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Keşif Paketi Düzeltmesi', nesneTuru: 'Keşif Paketi', nesneKimligi: p.kimlik, eski: { gizliHasarRiski: metin(riskKodu(kp)) }, yeni: { gizliHasarRiski: metin(kod) }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      await onaylariDusur(c, kp, 'gizli hasar riski bağı');
+      return { risk: kod };
     });
   });
 
