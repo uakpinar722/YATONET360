@@ -45,8 +45,8 @@ const hata = (kod: number, mesaj: string) => Object.assign(new Error(mesaj), { s
 const sayi = (x: unknown) => Number(String(x ?? '').replace(',', '.'));
 const gun = (t: string | Date) => new Date(t).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' });
 
-/** Maliyet bandı (firmanın gördüğü tek fiyat bilgisi). GMO tarifeli kalemde yatın boyutlarından hesaplanır; hesaplanamazsa bant gösterilmez. */
-async function maliyetBandi(db: Db, dosya: string, kod: string, maliyet: number | string | null, bant: number): Promise<{ alt: number; ust: number } | null> {
+/** Maliyet bandı (firmanın gördüğü tek fiyat bilgisi, ekranda "Fiyat aralığı"). GMO tarifeli kalemde yatın boyutlarından hesaplanır; hesaplanamazsa bant gösterilmez. */
+export async function maliyetBandi(db: Db, dosya: string, kod: string, maliyet: number | string | null, bant: number): Promise<{ alt: number; ust: number } | null> {
   if (maliyet === null || maliyet === undefined) return null;
   let m = Number(maliyet);
   if (GMO_KALEMLERI.includes(kod)) { try { m = await gmoMaliyet(db, dosya, m); } catch { return null; } }
@@ -266,7 +266,7 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
     return { durum: p.durum, surum: p.surum, iadeGerekcesi: p.durum === 'İade Edildi' ? p.iade_gerekcesi : null, rapor: { ...r, fotograflar: r.fotograflar ?? [] }, kalemler, toplam: R2(kalemler.reduce((a, k) => a + (k.tutar ?? 0), 0)), ...ortak };
   });
 
-  // Firma raporu ve teklifi tek işlemde: firma teknik raporu, kapsam cetveli (Onayda), kapsam satırları, firma fiyat teklifi ve kalemleri; aralık işareti; LGM kontrol kartları.
+  // Firma raporu ve teklifi tek işlemde: firma teknik raporu, kapsam cetveli (Onayda), kapsam satırları, firma fiyat teklifi ve kalemleri; fiyat aralığının üst sınırını aşan kalem işareti (FKL-K4); LGM kontrol kartları.
   s.post('/firma-portal/is-emri/:id/kesif-paketi', oturumlu, async (i, y) => {
     const o = i.oturum!; const e = await firmaIsi((i.params as { id: string }).id, o.kullanici);
     const g = (i.body ?? {}) as { tarih?: string; bulgular?: string; oneriler?: string; sure?: number | string; degerlendirme?: string; resmiOnay?: boolean; fotograflar?: string[]; kalemler?: { kartela?: string | null; aciklama?: string; birim?: string; miktar?: number | string; fiyat?: number | string }[] };
@@ -331,14 +331,14 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
       const ft = (await firmaFiyatTeklifiEkleFirma(c, [fno, e.dosya_ref, e.kurulus_ref, cv.kimlik, await parametre(c, 'firma_teklif_gecerlilik_gun'), o.kullanici])).rows[0]; // YG-1540
       for (const [n, k] of kalemler.entries()) await firmaFiyatKalemiKayitEkle(c, { teklif_ref: ft.kimlik, satir_ref: satirKimlik[n], birim_fiyat_eur: k.fiyat }, []);
       await firmaFiyatTeklifiGuncelleToplamEur(c, [ft.kimlik]);
-      const disi = await firmaAralikIsaretle(c, ft.kimlik); // YG-234: aralık dışı işareti LGM ekranında
+      const disi = await firmaAralikIsaretle(c, ft.kimlik); // YG-234, FKL-K4: fiyat aralığının üst sınırını aşan kalem işareti LGM ekranında (alt sınırın altı işaretlenmez)
       // F6a-K1: iade edilen sürümün işaretli gizli hasar riski bağı yeni sürüme taşınır (LGM kontrolünde değiştirilebilir).
       const p = (await c.query(`INSERT INTO kesif_paketi (dosya_ref, is_emri_ref, kurulus_ref, surum, firma_raporu_ref, cetvel_ref, firma_teklifi_ref, giren_ref, risk_kesif_ref, risk_rapor_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING kimlik, dosya_ref, surum`,
         [e.dosya_ref, e.kimlik, e.kurulus_ref, (onceki?.surum ?? 0) + 1, fr.kimlik, cv.kimlik, ft.kimlik, o.kullanici, onceki?.risk_kesif_ref ?? null, onceki?.risk_rapor_ref ?? null])).rows[0];
       await teklifSayaciBaslat(c, e.dosya_ref); // YG-199
       await sureBitir(c, { tur: 'Keşif', dosya: e.dosya_ref }); // F2b: keşfi firma yapar; paket gelince keşif süresi biter (Teknik Uzmanın keşif kaydı isteğe bağlıdır)
       const toplam = R2(kalemler.reduce((a, k) => a + R2(k.fiyat * k.miktar), 0));
-      await kontrolKartlari(c, p, `Rev.${p.surum} · ${kalemler.length} kalem · Firma toplamı ${tutar(toplam)} EUR${disi ? ` · ${disi} kalem beklenen aralık dışında` : ''}${kalemler.some((k) => !k.kartela) ? ' · Kartela dışı kalem var' : ''}. Kabul ölçütlerini ve kalite kabul sınıfını yazıp onaylayınız.`);
+      await kontrolKartlari(c, p, `Rev.${p.surum} · ${kalemler.length} kalem · Firma toplamı ${tutar(toplam)} EUR${disi ? ` · ${disi} kalem fiyat aralığının üst sınırını aşıyor` : ''}${kalemler.some((k) => !k.kartela) ? ' · Kartela dışı kalem var' : ''}. Kabul ölçütlerini ve kalite kabul sınıfını yazıp onaylayınız.`);
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: onceki ? 'Keşif Paketi Yeniden Gönderildi' : 'Keşif Paketi Gönderildi', nesneTuru: 'Keşif Paketi', nesneKimligi: p.kimlik, yeni: { surum: p.surum, rapor: fr.rapor_no, teklif: fno, kalem: kalemler.length, toplam }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id, kanal: 'Firma Portalı' });
       return { kimlik: p.kimlik, surum: p.surum, raporNo: fr.rapor_no, teklifNo: fno, toplam };
     });

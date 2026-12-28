@@ -1,6 +1,6 @@
 # YATONET 360 API Dokümanı
 
-Kaynak koddan üretilmiştir (`npm run api-dokumani`); 252 modül, 1669 uç nokta. Elle düzeltilmez; kod değişince yeniden üretilir.
+Kaynak koddan üretilmiştir (`npm run api-dokumani`); 252 modül, 1670 uç nokta. Elle düzeltilmez; kod değişince yeniden üretilir.
 
 ## Genel Kurallar
 
@@ -2068,7 +2068,7 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 252 modül, 1669 uç nokt
 | POST | `/api/is-emri/:id/sapma` | Oturum | YG-379, YG-380: sapma türü ve kararı yetkili rolde; kayıt silinmez; düzeltme Dosya Sorumlusuna görev açar; karneye yansır. |
 | POST | `/api/sapma/:id/kapat` | Oturum | YG-380: kapanış kanıtla olur; kayıt silinmez. Girenden başka bir yetkili kapatır. |
 | POST | `/api/is-emri/:id/yeniden-baslat` | Oturum | YG-262, YG-1588: durdurulan iş emrini yalnız Teknik Müdür, güvenli koşul doğrulamasıyla yeniden başlatır; işi durduran açık uygunsuzluk varken başlatılmaz. |
-| POST | `/api/is-emri/:id/baslangic-toplantisi` | Oturum | YG-329, YG-580, YG-425: TPL-07 kaydını Dosya Sorumlusu girer; firma görür. |
+| POST | `/api/is-emri/:id/baslangic-toplantisi` | Oturum | YG-329, YG-425: TPL-07 kaydını Dosya Sorumlusu girer; firma görür. K4-K2: toplantı yalnız gerekli olması durumunda yapılır; kayıt isteğe bağlıdır, hiçbir şeyi beklemez. |
 | GET | `/api/firma-portal/is-emri/:id/baslangic-toplantisi` | Oturum | — |
 | GET | `/api/firma/:id/sapma-ozeti` | Oturum | YG-380: tekrar eden sapmalar firma ve tür bazında izlenir. |
 | POST | `/api/is-emri/:id/denetim-bulgusu` | Oturum | YG-786: denetim bulgusu sınıf, kanıt ve hedef tarihle; firma karnesine işlenir. |
@@ -2406,10 +2406,11 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 252 modül, 1669 uç nokt
 | GET | `/api/firma-portal/is-emri/:id/kartela` | Oturum | ── Firma tarafı ── Firma portalı kartela araması: maliyet bandıyla döner; LGM satış fiyatı ve katsayı içermez. Yalnız firmanın keşif iş emri bağlamında açılır (GMO bandı yatın boyutuna bağlıdır). |
 | GET | `/api/firma-portal/kartela-branslar` | Oturum | — |
 | GET | `/api/firma-portal/is-emri/:id/kesif-paketi` | Oturum | — |
-| POST | `/api/firma-portal/is-emri/:id/kesif-paketi` | Oturum | Firma raporu ve teklifi tek işlemde: firma teknik raporu, kapsam cetveli (Onayda), kapsam satırları, firma fiyat teklifi ve kalemleri; aralık işareti; LGM kontrol kartları. |
+| POST | `/api/firma-portal/is-emri/:id/kesif-paketi` | Oturum | Firma raporu ve teklifi tek işlemde: firma teknik raporu, kapsam cetveli (Onayda), kapsam satırları, firma fiyat teklifi ve kalemleri; fiyat aralığının üst sınırını aşan kalem işareti (FKL-K4); LGM kontrol kartları. |
 | GET | `/api/dosya/:id/kesif-paketi` | Oturum | ── LGM tarafı: kontrol ve ortak onay (Dosya sayfası) ── |
 | POST | `/api/dosya/:id/kesif-paketi/satir` | Oturum | Satır düzeltmesi ve kabul ölçütü; firmanın birim fiyatı LGM'de değişmez. Her düzeltme eski ve yeni değerle iz kaydına düşer. |
 | POST | `/api/dosya/:id/kesif-paketi/sinif` | Oturum | Kalite kabul sınıfı (A–D); kalite planı kuralındaki alt sınır uygulanır (YG-281). |
+| POST | `/api/dosya/:id/kesif-paketi/risk` | Oturum | F6a-K1 (CEO 28.12.2026, B): ek keşif paketini önceden işaretlenmiş gizli hasar riskine bağlama (boş: yeni bulgu). Bağ değişirse iki onay yenilenir (ikisi de bağı görerek onaylar). |
 | POST | `/api/dosya/:id/kesif-paketi/onay` | Oturum | Ortak onay: Operasyon Müdürü ve Teknik Müdür ayrı ayrı onaylar (sıra serbest); ikincisiyle paket kesinleşir. Aynı kişi iki rolü taşıyorsa (yat değeri ortak kararı, K-240) onay verilmez. |
 | POST | `/api/dosya/:id/kesif-paketi/iade` | Oturum | Gerekçeyle firmaya iade: firma aynı ekranda düzeltip yeni sürümle gönderir. |
 

@@ -25,10 +25,12 @@ type FirmaPaket = {
 };
 
 const sayiYaz = (x: number) => String(x).replace('.', ',');
-const aralikDisi = (k: Kalem) => { const f = sayiOku(k.fiyat); return k.bandAlt !== null && k.bandUst !== null && Number.isFinite(f) && f > 0 && (f < k.bandAlt || f > k.bandUst); };
+/** FKL-K4 (CEO 28.12.2026): uyarı yalnız birim fiyat fiyat aralığının üst sınırını aştığında çıkar; alt sınırın altında uyarı yoktur. Gönderimi engellemez. */
+export const ustSiniriAsar = (fiyat: number, bandUst: number | null) => bandUst !== null && Number.isFinite(fiyat) && fiyat > 0 && fiyat > bandUst;
+const aralikUstu = (k: Kalem) => ustSiniriAsar(sayiOku(k.fiyat), k.bandUst);
 const tutarHesap = (k: Kalem) => { const m = sayiOku(k.miktar, false), f = sayiOku(k.fiyat); return Number.isFinite(m) && Number.isFinite(f) && m > 0 && f > 0 ? Math.round(m * f * 100) / 100 : null; };
 
-/** Firma kartela araması: kalem adı veya kodu, isteğe bağlı ana ve alt branş süzgeci. Sonuçta beklenen fiyat aralığı (maliyet bandı) görünür. */
+/** Firma kartela araması: kalem adı veya kodu, isteğe bağlı ana ve alt branş süzgeci. Sonuçta fiyat aralığı (maliyet bandı) görünür. */
 function KartelaSecici({ isEmri, ekle }: { isEmri: string; ekle: (k: KartelaSonuc) => void }) {
   const [q, setQ] = useState(''); const [ana, setAna] = useState(''); const [alt, setAlt] = useState('');
   const [br, setBr] = useState<{ ana_brans: string; alt_brans: string }[]>([]); const [l, setL] = useState<KartelaSonuc[]>([]);
@@ -39,7 +41,7 @@ function KartelaSecici({ isEmri, ekle }: { isEmri: string; ekle: (k: KartelaSonu
       <select aria-label="Alt Branş (İsteğe Bağlı)" value={alt} onChange={(e) => setAlt(e.target.value)}><option value="">Alt Branş (Tümü)</option>{br.filter((x) => !ana || x.ana_brans === ana).map((x) => <option key={`${x.ana_brans}-${x.alt_brans}`} value={x.alt_brans}>{x.alt_brans}</option>)}</select></div>
     <input aria-label="Kartelada Kalem Ara" placeholder="Kalem Adı veya Kodu ile Arayınız" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" />
     {l.length > 0 && <div className="km-sonuc" role="listbox">{l.map((x) => <button key={x.kod} type="button" role="option" aria-selected={false} className="km-oge" onClick={() => { ekle(x); setQ(''); setL([]); }}>
-      <b>{x.kod}</b><span>{x.islem}{x.bandAlt !== null && x.bandUst !== null ? ` · Beklenen: ${eur(x.bandAlt)} – ${eur(x.bandUst)} / ${x.birim}` : ''}</span><i>{x.birim}</i></button>)}</div>}
+      <b>{x.kod}</b><span>{x.islem}{x.bandAlt !== null && x.bandUst !== null ? ` · Fiyat aralığı: ${eur(x.bandAlt)} – ${eur(x.bandUst)} / ${x.birim}` : ''}</span><i>{x.birim}</i></button>)}</div>}
   </div>;
 }
 
@@ -104,8 +106,8 @@ export function KesifPaketiFirma({ isEmri, yap, eski }: { isEmri: string; yap: Y
       : <div className="tablo"><STablo className="kartli"><thead><tr><th>Kalem</th><th className="tutar">Miktar</th><th className="sut-dar">Birim</th><th className="tutar">Birim Fiyat (EUR)</th><th className="tutar">Tutar</th><th /></tr></thead>
         <tbody>{kalemler.map((k, n) => <tr key={n}>
           <td data-ad="Kalem">{k.kartela ? <><b>{k.aciklama}</b><div className="not">{k.kartela}</div></> : <><em className="rozet turuncu">Kartelada Yok</em><input aria-label={`${n + 1}. Kalem Açıklaması`} placeholder="Yapılacak İşin Açıklaması" value={k.aciklama} onChange={(e) => degis(n, { aciklama: e.target.value })} /></>}
-            {k.bandAlt !== null && k.bandUst !== null && <div className="not">Beklenen fiyat aralığı: {eur(k.bandAlt)} – {eur(k.bandUst)} / {k.birim}</div>}
-            {aralikDisi(k) && <div className="uyari" role="note">Birim fiyatınız beklenen aralığın dışında; doğruysa bu fiyatla gönderebilirsiniz.</div>}</td>
+            {k.bandAlt !== null && k.bandUst !== null && <div className="not">Fiyat aralığı: {eur(k.bandAlt)} – {eur(k.bandUst)} / {k.birim}</div>}
+            {aralikUstu(k) && <div className="uyari" role="note">Birim fiyatınız fiyat aralığının üst sınırını aşıyor; doğruysa bu fiyatla gönderebilirsiniz.</div>}</td>
           <td data-ad="Miktar" className="tutar"><input aria-label={`${n + 1}. Kalem Miktarı`} inputMode="decimal" value={k.miktar} onChange={(e) => degis(n, { miktar: e.target.value })} /></td>
           <td data-ad="Birim" className="sut-dar">{k.kartela ? k.birim : <select aria-label={`${n + 1}. Kalem Birimi`} value={k.birim} onChange={(e) => degis(n, { birim: e.target.value })}><option value="">Seçiniz</option>{(v.birimler ?? []).map((b) => <option key={b}>{b}</option>)}</select>}</td>
           <td data-ad="Birim Fiyat (EUR)" className="tutar"><input aria-label={`${n + 1}. Kalem Birim Fiyatı (EUR)`} inputMode="decimal" value={k.fiyat} onChange={(e) => degis(n, { fiyat: e.target.value })} /></td>
@@ -198,7 +200,7 @@ export function KesifPaketiKontrol({ id, eskiCetvel, yenile }: { id: string; esk
       <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Satır</th><th>Kalem</th><th className="tutar">Miktar</th><th className="sut-dar">Birim</th>{v.fiyatGorur && <><th className="tutar">Firma Birim Fiyatı</th><th className="tutar">Tutar</th></>}<th>Kabul Ölçütü</th>{yetkili && <th>İşlem</th>}</tr></thead>
         <tbody>{p.satirlar.map((s) => <tr key={s.kimlik}>
           <td data-ad="Satır" className="sut-dar">{s.satir_kodu}</td>
-          <td data-ad="Kalem"><b>{s.aciklama}</b>{s.kartela_kodu && <div className="not">{s.kartela_kodu}</div>}<div>{s.kartela_disi && <em className="rozet turuncu">Kartela Dışı</em>}{s.aralik_disi && <em className="rozet kirmizi">Aralık Dışı</em>}{s.satir_turu !== 'Ana Kapsam' && <em className="rozet lac">{s.satir_turu}</em>}</div>
+          <td data-ad="Kalem"><b>{s.aciklama}</b>{s.kartela_kodu && <div className="not">{s.kartela_kodu}</div>}<div>{s.kartela_disi && <em className="rozet turuncu">Kartela Dışı</em>}{s.aralik_disi && <em className="rozet kirmizi">Üst Sınırı Aşıyor</em>}{s.satir_turu !== 'Ana Kapsam' && <em className="rozet lac">{s.satir_turu}</em>}</div>
             <div className="not">{s.isin_niteligi} · {s.bedel_turu}{Number(s.teknik_pay) > 0 ? ` · Teknik Pay: ${miktarYaz(s.teknik_pay)} ${s.birim}` : ''}{s.olculemez ? ' · Tahmini Miktar' : ''}</div>
             {duzelt === s.kimlik && <SatirDuzelt s={s} birimler={v.birimler ?? []} vazgec={() => setDuzelt(null)} kaydet={(g) => void satir({ satir: s.kimlik, ...g }, 'Düzeltme kaydedildi.').then(() => setDuzelt(null))} />}</td>
           <td data-ad="Miktar" className="tutar">{miktarYaz(s.miktar)}</td><td data-ad="Birim" className="sut-dar">{s.birim}</td>

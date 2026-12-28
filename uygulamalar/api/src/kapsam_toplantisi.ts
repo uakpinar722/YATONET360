@@ -81,7 +81,7 @@ export async function kapsamKontrolListesi(db: Db, dosya: string): Promise<Madde
     { madde: 'Teknik Referans', uyari: sa.k > 0 || tr.e === true, aciklama: [sa.k ? `${sa.k} satırda kabul ölçütü yok.` : '', tr.e ? `Ek inceleme gerekiyor: ${tr.a ?? ''}` : ''].filter(Boolean).join(' ') || 'Kabul ölçütleri ve teknik referanslar tamam.' },
     { madde: 'Erişim ve Güvenlik', uyari: er.t > 0 || er.i > 0, aciklama: [er.t ? `${er.t} tesis işlemi yanıt bekliyor veya izin verilmedi.` : '', er.i ? `${er.i} iş emrinde çalışma izni belgesi yok.` : ''].filter(Boolean).join(' ') || 'Tesis erişimi ve çalışma izinlerinde açık konu yok.' },
     { madde: 'Kontrol Çıktısı', uyari: !kl.n || kl.u > 0, aciklama: !kl.n ? 'Kontrol listesi kaydı yok.' : kl.u ? `${kl.u} madde uygun değil veya doğrulanamadı.` : 'Kontrol listesi maddeleri uygun.' },
-    { madde: 'Firma Girdisi', uyari: fg.a > 0 || fg.d === true || (tr.u && tr.u !== 'Uyumlu'), aciklama: [fg.a ? `${fg.a} firma fiyat kalemi kartela bandı dışında.` : '', fg.d ? 'Firma raporu Teknik Uzmanca düzeltildi.' : '', tr.u && tr.u !== 'Uyumlu' ? `Beyan ve bulgu: ${tr.u}.` : ''].filter(Boolean).join(' ') || 'Firma raporu ve fiyat girdisi kartela ve rapor ile uyumlu.' },
+    { madde: 'Firma Girdisi', uyari: fg.a > 0 || fg.d === true || (tr.u && tr.u !== 'Uyumlu'), aciklama: [fg.a ? `${fg.a} firma fiyat kalemi fiyat aralığının üst sınırını aşıyor.` : '', fg.d ? 'Firma raporu Teknik Uzmanca düzeltildi.' : '', tr.u && tr.u !== 'Uyumlu' ? `Beyan ve bulgu: ${tr.u}.` : ''].filter(Boolean).join(' ') || 'Firma raporu ve fiyat girdisi kartela ve rapor ile uyumlu.' },
   ];
 }
 

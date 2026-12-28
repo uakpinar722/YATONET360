@@ -5428,3 +5428,6 @@ Sevk Bekleyen Siparişler
 Bu dosya keşif paketiyle yürüyor; ek kapsam için firmaya keşif iş emri verilir, Ek Teknik Rapor ve Ek Fiyat Teklifi firmanın ek keşif paketiyle kendiliğinden oluşur.		
 Önceden İşaretlenen Gizli Hasar Riski		
 Yeni Bulgu (İşaretli Riskle İlgisi Yok)		
+· Fiyat aralığının üst sınırını aşan: {} kalem	· Above the upper limit of the price range: {} items	
+Birim fiyatınız fiyat aralığının üst sınırını aşıyor; doğruysa bu fiyatla gönderebilirsiniz.	Your unit price is above the upper limit of the price range; if it is correct, you may submit it at this price.	
+Üst Sınırı Aşıyor	Above Upper Limit	

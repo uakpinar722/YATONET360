@@ -20,7 +20,7 @@ import { ilaveIsYetkiEngeli, yabanciBayrakEngeli } from './teslim_ek.js';
 import { isAcmaEngeli as blokeSozlesmeDisi, sozlesmeEngeli } from './alacak.js';
 import { isDurduBildir } from './saha_kayit.js';
 import { ekonomikKilitEngeli } from './yat_degeri.js';
-import { caymaEngeli, firmaAralikIsaretle, isGunuSonu, parasalZincir, parametre, sonMakam } from './teklif.js';
+import { caymaEngeli, firmaAralikIsaretle, isGunuSonu, parasalZincir, parametre, sonMakam, yururlukSurumu } from './teklif.js';
 import { islemde } from './vt.js';
 import { UUID, vergiNoGecerli, sayiGirdi } from './yat.js';
 import { belgeBagiKaydet } from './belge.js';
@@ -1007,7 +1007,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
       const t = (await firmaFiyatTeklifiEkleFirma(c, [no, id, f, cetvel.kimlik, gun, o.kullanici])).rows[0];
       for (const k of g.kalemler!) await firmaFiyatKalemiKayitEkle(c, { teklif_ref: t.kimlik, satir_ref: k.satir, birim_fiyat_eur: k.fiyat }, []);
       await firmaFiyatTeklifiGuncelleToplamEur(c, [t.kimlik]);
-      await firmaAralikIsaretle(c, t.kimlik); // YG-234: aralık işareti yalnız LGM ekranında görünür.
+      await firmaAralikIsaretle(c, t.kimlik); // YG-234, FKL-K4: üst sınırı aşan kalem işareti LGM ekranında; firma ekranında aynı uyarı (alt sınırın altı işaretlenmez).
       await teklifSayaciBaslat(c, id); // YG-199
       // YG-1599: firma fiyatı gelince Muhasebe ve Finans Uzmanının teklif görevi güncellenir; görev yoksa ve taslak teklif yoksa açılır.
       const ac = await kartGuncelle(c, { tur: 'Fiyat Teklifi Hazırla', nesne: String(cetvel.kimlik), durum: ['Bekliyor'] }, { ozetEk: ` Firma fiyatı geldi: ${no}.` });
@@ -1022,7 +1022,15 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
   s.get('/firma-portal/dosya/:id/kapsam', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const f = await firmam(o.kullanici);
     if (!f || !UUID.test(id) || !(await b.db.query(`SELECT 1 FROM is_emri WHERE dosya_ref = $1 AND kurulus_ref = $2 AND statu NOT IN ('Taslak', 'İç Onayda', 'İptal') UNION ALL SELECT 1 FROM firma_fiyat_talebi WHERE dosya_ref = $1 AND kurulus_ref = $2 LIMIT 1`, [id, f])).rowCount) return yok(y); // V-1316: yurt dışında fiyat talebi
-    return (await b.db.query(`SELECT s.kimlik, s.satir_kodu, s.bolge_kodu, s.kartela_kodu, s.aciklama, s.miktar, s.birim FROM kapsam_satiri s JOIN kapsam_cetveli c ON c.kimlik = s.cetvel_ref WHERE c.dosya_ref = $1 AND c.durum = 'Onaylı' AND NOT EXISTS (SELECT 1 FROM tedarikci_teklif_kalemi x JOIN tedarikci_teklif_talebi t ON t.kimlik = x.talep_ref WHERE x.satir_ref = s.kimlik AND t.durum <> 'Süresi Doldu') ORDER BY s.satir_kodu`, [id])).rows; // YG-1427: tedarikçiye bağlı satırı firma fiyatlamaz
+    const satirlar = (await b.db.query(`SELECT s.kimlik, s.satir_kodu, s.bolge_kodu, s.kartela_kodu, s.aciklama, s.miktar, s.birim FROM kapsam_satiri s JOIN kapsam_cetveli c ON c.kimlik = s.cetvel_ref WHERE c.dosya_ref = $1 AND c.durum = 'Onaylı' AND NOT EXISTS (SELECT 1 FROM tedarikci_teklif_kalemi x JOIN tedarikci_teklif_talebi t ON t.kimlik = x.talep_ref WHERE x.satir_ref = s.kimlik AND t.durum <> 'Süresi Doldu') ORDER BY s.satir_kodu`, [id])).rows; // YG-1427: tedarikçiye bağlı satırı firma fiyatlamaz
+    // FKL-K4 (CEO 28.12.2026): kartelalı satırda fiyat aralığı (yalnız maliyet bandı) döner; LGM satış fiyatı ve katsayı firma ucuna gelmez. Kartelasız satırda aralık yoktur.
+    const { maliyetBandi } = await import('./teklif_kesif.js');
+    const bant = await parametre(b.db, 'bant_orani'); const sur = await yururlukSurumu(b.db);
+    return Promise.all(satirlar.map(async (x) => {
+      const m = x.kartela_kodu ? (await b.db.query(`SELECT maliyet_eur FROM kartela_kalemi WHERE kod = $1 AND surum = $2`, [x.kartela_kodu, sur])).rows[0]?.maliyet_eur ?? null : null;
+      const bd = x.kartela_kodu ? await maliyetBandi(b.db, id, x.kartela_kodu, m, bant) : null;
+      return { ...x, bandAlt: bd?.alt ?? null, bandUst: bd?.ust ?? null };
+    }));
   });
 
   // YG-377: ilerleme miktar ve kanıtla; yalnız yüzde resmî ilerleme sayılmaz. YG-318: kapsam dışında iş durdurulur.

@@ -230,6 +230,12 @@ describe('teklif hazırlama (YG-185, YG-1599)', () => {
     const fl = (await o.ist('GET', `/api/dosya/${d.kimlik}/teklifler`, c)).json().firma;
     expect(fl[0].aralik_disi).toBe(1);
     await firmaFiyat(d.kimlik, 51); expect((await o.ist('GET', `/api/dosya/${d.kimlik}/teklifler`, c)).json().firma[0].aralik_disi).toBe(0);
+    // FKL-K4 (CEO 28.12.2026): eski akışta da kartelalı satır fiyat aralığıyla (yalnız maliyet bandı) gelir; alt sınırın altındaki firma fiyatı işaretlenmez, üst sınırı aşan işaretlenir.
+    const kp = (await o.ist('GET', `/api/firma-portal/dosya/${d.kimlik}/kapsam`, firmaC)).json();
+    expect(kp[0]).toMatchObject({ kartela_kodu: KARTELA, bandAlt: 43.35, bandUst: 58.65 });
+    expect(JSON.stringify(kp)).not.toMatch(/56\.36|76\.25|satis|katsayi/);
+    await firmaFiyat(d.kimlik, 30); expect((await o.ist('GET', `/api/dosya/${d.kimlik}/teklifler`, c)).json().firma[0].aralik_disi).toBe(0);
+    await firmaFiyat(d.kimlik, 58.66); expect((await o.ist('GET', `/api/dosya/${d.kimlik}/teklifler`, c)).json().firma[0].aralik_disi).toBe(1);
     expect((await o.ist('POST', `/api/teklif/${t.kimlik}/onaya-gonder`, c)).statusCode).toBe(409);
     expect((await o.ist('POST', `/api/teklif/${t.kimlik}/bant-onayi`, c, {})).statusCode).toBe(400);
     await o.ist('POST', `/api/teklif/${t.kimlik}/bant-onayi`, c, { gerekce: 'Özel durum' });

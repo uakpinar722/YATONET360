@@ -261,3 +261,20 @@ describe('F2a eski akış ve rapor önerileri', () => {
     expect((await o.ist('GET', `/api/dosya/${d.kimlik}/kesif-paketi`, await o.gir('tu'))).json()).toMatchObject({ paket: null, knVar: false, eskiCetvel: true });
   });
 });
+
+// FKL-K4 sonda: başka testlerdeki dosyaya bağlı olmayan kart sayımlarını etkilememesi için en son çalışır.
+describe('FKL-K4 fiyat aralığı uyarısı yalnız üst sınırda', () => {
+  it('FKL-K4: alt sınırın altındaki fiyat işaretlenmez, uyarı yoktur; üst sınırı aşan işaretlenir; Diğer kalemde açıklama, birim ve fiyat elle girilir', async () => {
+    const h = await hazir();
+    const r = await paketGonder(h.isEmri, [{ kartela: KARTELA, miktar: 1, fiyat: 43 }, { kartela: KARTELA, miktar: 1, fiyat: 58.65 }, { kartela: KARTELA, miktar: 1, fiyat: 58.66 }, { aciklama: 'Özel kaplama işi', birim: 'adet', miktar: 2, fiyat: 500 }]);
+    expect(r.statusCode, r.body).toBe(200);
+    const p = (await o.sup.query(`SELECT * FROM kesif_paketi WHERE kimlik = $1`, [r.json().kimlik])).rows[0];
+    const s = (await o.sup.query(`SELECT s.kartela_kodu, s.kartela_disi, s.aciklama, s.birim, f.birim_fiyat_eur, f.aralik_disi FROM kapsam_satiri s JOIN firma_fiyat_kalemi f ON f.satir_ref = s.kimlik WHERE s.cetvel_ref = $1 ORDER BY s.satir_kodu`, [p.cetvel_ref])).rows;
+    expect(s.map((x) => x.aralik_disi)).toEqual([false, false, true, false]);
+    expect(s[3]).toMatchObject({ kartela_kodu: null, kartela_disi: true, aciklama: 'Özel kaplama işi', birim: 'adet', birim_fiyat_eur: '500.00' });
+    const ozet = (await o.sup.query(`SELECT ozet FROM is_karti WHERE tur = 'Keşif Paketi Kontrolü' AND nesne_kimligi = $1 LIMIT 1`, [p.kimlik])).rows[0].ozet as string;
+    expect(ozet).toContain('1 kalem fiyat aralığının üst sınırını aşıyor'); expect(ozet).not.toContain('dışında');
+    const lgm = (await o.ist('GET', `/api/dosya/${h.dosya}/kesif-paketi`, await o.gir('oy'))).json();
+    expect(lgm.paket.satirlar.map((x: { aralik_disi: boolean | null }) => x.aralik_disi)).toEqual([false, false, true, false]);
+  });
+});

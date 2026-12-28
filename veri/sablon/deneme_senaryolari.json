@@ -128,7 +128,7 @@
       "adimlar": [
        "İş Emirlerim’de keşif iş emrini açıp Rapor adımına geçin.",
        "Keşif Raporu’nda İnceleme Tarihi, Tahmini Süre (İş Günü), Bulgular ve Firma Değerlendirmesi’ni doldurun.",
-       "Fiyat Teklifi Kalemleri’nde işleri Kartelada Kalem Ara ile bulun; her kalemde Miktar ve Birim Fiyat (EUR) girin. Kartelada olmayan iş için Diğer (Kartelada Yok)’u kullanın.",
+       "Fiyat Teklifi Kalemleri’nde işleri Kartelada Kalem Ara ile bulun; her kalemde Fiyat aralığını görün, Miktar ve Birim Fiyat (EUR) girin. Fiyat aralığın üst sınırını aşarsa uyarı çıkar, gönderim engellenmez; alt sınırın altında uyarı çıkmaz. Kartelada olmayan iş için Diğer (Kartelada Yok)’u seçip açıklamayı, birimi ve birim fiyatı yazın.",
        "Raporu ve Teklifi Gönder’e basın."
       ],
       "beklenen": "Rapor ve teklif LGM kontrolüne gider; Operasyon Müdürüne ve Teknik Müdüre “… · Keşif Paketi · LGM Kontrolü ve Ortak Onay” kartı düşer, keşif süresi biter."

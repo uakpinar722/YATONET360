@@ -104,7 +104,10 @@ export function kalemHesapla(firmaBirim: number, miktar: number, katsayi: number
   return { birimSatis, tutar: R2(birimSatis * miktar), bantDisi: bant !== null && (birimSatis < bant.alt || birimSatis > bant.ust), bant };
 }
 
-/** YG-234: firma teklifindeki birim maliyet, kartelalı kalemde kartela maliyetinin bant aralığı dışındaysa işaretlenir; kartelasız kalem dışarıda kalır. */
+/**
+ * YG-234, FKL-K4 (CEO 28.12.2026): firma teklifindeki birim maliyet, kartelalı kalemde kartela maliyet bandının (fiyat aralığı) ÜST SINIRINI aşıyorsa işaretlenir;
+ * alt sınırın altındaki fiyat işaretlenmez. Kartelasız (Diğer) kalem dışarıda kalır. İşaret teklifi durdurmaz. aralik_disi sütununun anlamı "üst sınırı aşan"dır.
+ */
 export async function firmaAralikIsaretle(c: Db, teklif: string): Promise<number> {
   const [bant, sur] = [await parametre(c, 'bant_orani'), await yururlukSurumu(c)];
   let n = 0;
@@ -112,7 +115,7 @@ export async function firmaAralikIsaretle(c: Db, teklif: string): Promise<number
     let disi = false;
     if (k.maliyet_eur !== null) {
       const mal = GMO_KALEMLERI.includes(k.kartela_kodu) ? await gmoMaliyet(c, k.dosya_ref, Number(k.maliyet_eur)) : Number(k.maliyet_eur);
-      const f = Number(k.birim_fiyat_eur); disi = f < R2(mal * (1 - bant)) || f > R2(mal * (1 + bant));
+      disi = Number(k.birim_fiyat_eur) > R2(mal * (1 + bant));
     }
     if (disi) n++;
     await firmaFiyatKalemiKayitGuncelle(c, { kimlik: esit(k.kimlik) }, { aralik_disi: disi });

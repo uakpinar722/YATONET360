@@ -2,7 +2,7 @@ import { Blok } from './SiradakiAdim';
 import { DigerKisiselIslemlerim, Taleplerim } from './IdariTalebim';
 import { IsKurallari } from './IsKurallari';
 import { KartelaMiktarSecici, type KartelaMiktar } from './KartelaGoruntule';
-import { KesifPaketiFirma, KesifPaketiKontrol } from './KesifPaketi';
+import { KesifPaketiFirma, KesifPaketiKontrol, ustSiniriAsar } from './KesifPaketi';
 import { OnarimTaslagi } from './OnarimTaslagi';
 import { STablo, durumRenk } from './SiraliTablo';
 import { AylikMutabakat } from './Mutabakat';
@@ -465,7 +465,7 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
           {/* F2a (CEO 25.12.2026): keşif paketiyle gelen teklif ortak onaydan sonra kendiliğinden oluşur; elle hazırlık Ek Fiyat Teklifi, Acil Tedbir ve kendiliğinden hazırlanamayan teklif içindir. */}
           <details><summary>Elle Fiyat Teklifi Hazırla</summary>
           <div className="not">Keşif paketiyle gelen teklif, Operasyon Müdürü ve Teknik Müdürün ortak onayından sonra kendiliğinden oluşur. Bu form Acil Tedbir Teklifi, kendiliğinden hazırlanamayan teklif ve keşif paketi olmayan eski dosyanın Ek Fiyat Teklifi içindir.</div>
-          <label htmlFor="t-f">Firma Fiyat Teklifi</label><select required id="t-f" value={ft} onChange={(e) => setFt(e.target.value)}><option value="">Seçiniz</option>{v.firma.map((f) => <option key={f.kimlik} value={f.kimlik}>{f.teklif_no} · {eur(f.toplam_eur)} · {f.durum}{f.aralik_disi ? ` · Maliyet aralığı dışı: ${f.aralik_disi} kalem` : ''}</option>)}</select>
+          <label htmlFor="t-f">Firma Fiyat Teklifi</label><select required id="t-f" value={ft} onChange={(e) => setFt(e.target.value)}><option value="">Seçiniz</option>{v.firma.map((f) => <option key={f.kimlik} value={f.kimlik}>{f.teklif_no} · {eur(f.toplam_eur)} · {f.durum}{f.aralik_disi ? ` · Fiyat aralığının üst sınırını aşan: ${f.aralik_disi} kalem` : ''}</option>)}</select>
           {/* F6a-K2 (CEO 28.12.2026, A): paketli dosyada ek kapsamın Ek Fiyat Teklifi firmanın ek keşif paketiyle kendiliğinden oluşur; ek teklif seçimi yalnız paketsiz dosyada ve kendiliğinden hazırlanamayan paket teklifinde görünür. */}
           {v.teklifler.some((t) => t.statu === 'Karar') && !ekIzinli && <div className="not">Bu dosya keşif paketiyle yürüyor; ek kapsam için firmaya keşif iş emri verilir, Ek Teknik Rapor ve Ek Fiyat Teklifi firmanın ek keşif paketiyle kendiliğinden oluşur.</div>}
           {v.teklifler.some((t) => t.statu === 'Karar') && ekIzinli && <><label htmlFor="t-a">Ek Fiyat Teklifi İçin Ana Teklif</label><select id="t-a" value={ek} onChange={(e) => setEk(e.target.value)}><option value="">Ek Teklif Değil</option>{v.teklifler.filter((t) => t.statu === 'Karar').map((t) => <option key={t.kimlik} value={t.kimlik}>{t.teklif_no}</option>)}</select>
@@ -604,12 +604,17 @@ function FirmaRapor({ isEmri, yap }: { isEmri: string; yap: (f: () => Promise<an
   </Blok>;
 }
 
-/** YG-430: firma yalnız kendi birim fiyatını girer; müşteri fiyatı görünmez. */
+/**
+ * YG-430: firma yalnız kendi birim fiyatını girer; müşteri fiyatı görünmez. FKL-K4 (CEO 28.12.2026): kartelalı satırda fiyat aralığı (maliyet bandı) görünür; birim fiyat
+ * aralığın üst sınırını aşarsa uyarı çıkar (gönderimi engellemez), alt sınırın altında uyarı yoktur. Kalemleri onaylı kapsam belirler (eski akış).
+ */
 function FirmaFiyat({ dosya, yap }: { dosya: string; yap: (f: () => Promise<any>, t?: string) => Promise<any> }) {
-  const [l, setL] = useState<{ kimlik: string; aciklama: string; miktar: string; birim: string }[]>([]); const [f, setF] = useState<Record<string, string>>({});
+  const [l, setL] = useState<{ kimlik: string; aciklama: string; miktar: string; birim: string; bandAlt?: number | null; bandUst?: number | null }[]>([]); const [f, setF] = useState<Record<string, string>>({});
   useEffect(() => { void yap(() => istek<typeof l>(`/firma-portal/dosya/${dosya}/kapsam`).then(setL)); }, [dosya]);
   if (!l.length) return null;
-  return <Blok baslik="Firma Fiyat Teklifi">{l.map((s) => <div key={s.kimlik}><label htmlFor={`fy-${s.kimlik}`}>{s.aciklama} · {miktarYaz(s.miktar)} {s.birim} · Birim Fiyat (EUR)</label><input id={`fy-${s.kimlik}`} inputMode="decimal" value={f[s.kimlik] ?? ''} onChange={(e) => setF({ ...f, [s.kimlik]: e.target.value })} /></div>)}<button className="btn2 birincil" onClick={() => void yap(() => istek(`/firma-portal/dosya/${dosya}/fiyat`, { kalemler: l.map((s) => ({ satir: s.kimlik, fiyat: Number((f[s.kimlik] ?? '').replace(',', '.')) })) }), 'Fiyat teklifiniz gönderildi.')}>Fiyat Teklifini Gönder</button></Blok>;
+  return <Blok baslik="Firma Fiyat Teklifi">{l.map((s) => <div key={s.kimlik}><label htmlFor={`fy-${s.kimlik}`}>{s.aciklama} · {miktarYaz(s.miktar)} {s.birim} · Birim Fiyat (EUR)</label><input id={`fy-${s.kimlik}`} inputMode="decimal" value={f[s.kimlik] ?? ''} onChange={(e) => setF({ ...f, [s.kimlik]: e.target.value })} />
+    {s.bandAlt != null && s.bandUst != null && <div className="not">Fiyat aralığı: {eur(s.bandAlt)} – {eur(s.bandUst)} / {s.birim}</div>}
+    {ustSiniriAsar(sayiOku(f[s.kimlik] ?? ''), s.bandUst ?? null) && <div className="uyari" role="note">Birim fiyatınız fiyat aralığının üst sınırını aşıyor; doğruysa bu fiyatla gönderebilirsiniz.</div>}</div>)}<button className="btn2 birincil" onClick={() => void yap(() => istek(`/firma-portal/dosya/${dosya}/fiyat`, { kalemler: l.map((s) => ({ satir: s.kimlik, fiyat: Number((f[s.kimlik] ?? '').replace(',', '.')) })) }), 'Fiyat teklifiniz gönderildi.')}>Fiyat Teklifini Gönder</button></Blok>;
 }
 
 /** YG-292, YG-388: firma yalnız kendi uygunsuzluğunu görür ve yanıtlar. */
