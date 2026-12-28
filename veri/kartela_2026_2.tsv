@@ -57,7 +57,7 @@ MUHENDISLIK-01.03.05-02	Yat mühendisliği ve yeniden tasarım	Üretim ve montaj
 MUHENDISLIK-01.04.01-01	Yat mühendisliği ve yeniden tasarım	Arayüz ve değişiklik yönetimi	Disiplin arayüzlerinin belirlenmesi	Disiplinler arası bağlantı listesi	saat	100.0
 MUHENDISLIK-01.04.02-01	Yat mühendisliği ve yeniden tasarım	Arayüz ve değişiklik yönetimi	Geometrik çakışma ve erişilebilirlik kontrolü	Çakışma ve bakım erişimi kontrolü	saat	41.0
 MUHENDISLIK-01.04.03-01	Yat mühendisliği ve yeniden tasarım	Arayüz ve değişiklik yönetimi	Tasarım değişikliği ve etki analizi	Tasarım değişikliği etki analizi	saat	100.0
-MUHENDISLIK-01.04.04-01	Yat mühendisliği ve yeniden tasarım	Arayüz ve değişiklik yönetimi	Klas, bayrak ve sigortacı teknik sunum koordinasyonu	Klas ve bayrak idaresine teknik onay (sunum) dosyası hazırlama	saat	51.0
+MUHENDISLIK-01.04.04-01	Yat mühendisliği ve yeniden tasarım	Arayüz ve değişiklik yönetimi	Klas, bayrak ve sigortacı teknik sunum koordinasyonu	Klas, bayrak ve sigortacıya teknik sunum koordinasyonu	saat	51.0
 MUHENDISLIK-01.04.04-02	Yat mühendisliği ve yeniden tasarım	Arayüz ve değişiklik yönetimi	Klas, bayrak ve sigortacı teknik sunum koordinasyonu	Klas ve bayrak yorumlarına teknik yanıt	saat	100.0
 MUHENDISLIK-01.04.05-01	Yat mühendisliği ve yeniden tasarım	Arayüz ve değişiklik yönetimi	Sapma, uygunsuzluk ve teknik karar kaydı	Saha sapması için teknik çözüm önerisi ve doğrulama planı	saat	100.0
 MUHENDISLIK-01.04.06-01	Yat mühendisliği ve yeniden tasarım	Arayüz ve değişiklik yönetimi	Yapılandırma ve uygulama sonrası kayıtları	Uygulama sonrası çizim (as-built) güncelleme	saat	30.0
@@ -827,7 +827,7 @@ ALTERNATIFYAKIT-01.02.02-01	Alternatif yakıt	Elektrik tahrik motoru, evirici ve
 ALTERNATIFYAKIT-01.02.03-01	Alternatif yakıt	Elektrik tahrik motoru, evirici ve kumanda	Kumanda, manevra ve arıza kipleri	Elektrik tahrik kumanda ve arıza kipi testi	adet	145.0
 ALTERNATIFYAKIT-01.03.01-01	Alternatif yakıt	Batarya, evirici ve şarj	Batarya paketi ve yerleşim	Tahrik akü paketi yerleşim ve sabitleme kontrolü	adet	32.0
 ALTERNATIFYAKIT-01.03.02-01	Alternatif yakıt	Batarya, evirici ve şarj	Batarya yönetimi, evirici ve koruma	Tahrik aküsü – evirici koruma testi	adet	73.0
-ALTERNATIFYAKIT-01.03.03-01	Alternatif yakıt	Batarya, evirici ve şarj	Şarj cihazı ve batarya termal yönetimi	Akü soğutma kaybı ve ısıl koruma (BMS) tepki testi	adet	73.0
+ALTERNATIFYAKIT-01.03.03-01	Alternatif yakıt	Batarya, evirici ve şarj	Şarj cihazı ve batarya termal yönetimi	Şarj cihazı ve batarya ısıl koruma (BMS) tepki testi	adet	73.0
 ALTERNATIFYAKIT-01.04.01-01	Alternatif yakıt	Güneş enerjisi, kıyı beslemesi ve yük yönetimi	Güneş paneli ve güneş şarj düzeni	Güneş paneli montajı ve üretim ölçümü (panel başına)	adet	53.0
 ALTERNATIFYAKIT-01.04.02-01	Alternatif yakıt	Güneş enerjisi, kıyı beslemesi ve yük yönetimi	Kıyı beslemesi ve enerji depolama arayüzü	Kıyı elektriği – akü/evirici geçiş ve kilit testi	adet	32.0
 ALTERNATIFYAKIT-01.04.03-01	Alternatif yakıt	Güneş enerjisi, kıyı beslemesi ve yük yönetimi	Yük yönetimi ve enerji izleme	Karma enerji sistemi yük önceliği ve pik sınırı testi	adet	200.0
@@ -1065,7 +1065,7 @@ ARMA-01.04.03-01	Yelken, direk ve arma sistemleri	Vinç ve hidrolik tahrik	Hidro
 ARMA-01.05.01-01	Yelken, direk ve arma sistemleri	Direk söküm ve yeniden kurulum	Kaldırma, hazırlık ve söküm planı	Direk indirme planı	adet	81.0
 ARMA-01.05.01-02	Yelken, direk ve arma sistemleri	Direk söküm ve yeniden kurulum	Kaldırma, hazırlık ve söküm planı	Direk indirme (direk sökümü)	adet	288.0
 ARMA-01.05.02-01	Yelken, direk ve arma sistemleri	Direk söküm ve yeniden kurulum	Direk kurulumu ve arayüzlerin bağlanması	Direk takma (direk kurulumu)	adet	360.0
-ARMA-01.05.03-01	Yelken, direk ve arma sistemleri	Direk söküm ve yeniden kurulum	Arma ayarı, test ve teslim	Direk ayarı ve arma gerginlik ayarı (rig tuning)	adet	111.0
+ARMA-01.05.03-01	Yelken, direk ve arma sistemleri	Direk söküm ve yeniden kurulum	Arma ayarı, test ve teslim	Direk yeniden kurulumu sonrası arma gerginlik ayarı (rig tuning)	adet	111.0
 TIK-01.01.01-01	Tik, güverte ve dış yaşam alanları	Tik kaplama ve kalafat	Kaplama kimliği ve hasar haritası	Tik güverte kalınlık ölçümü ve hasar haritası	m²	4.2
 TIK-01.01.02-01	Tik, güverte ve dış yaşam alanları	Tik kaplama ve kalafat	Alt yüzey ve yapışma hazırlığı	Hasarlı tik tahta sökümü	m²	62.0
 TIK-01.01.02-02	Tik, güverte ve dış yaşam alanları	Tik kaplama ve kalafat	Alt yüzey ve yapışma hazırlığı	Tik altı yüzey hazırlığı (nem ölçümü, zımpara, tesviye)	m²	39.0
@@ -1329,7 +1329,7 @@ LOJISTIK-01.05.01-01	Tersane lojistiği ve geçici saha altyapısı	Atık, güve
 LOJISTIK-01.05.01-02	Tersane lojistiği ve geçici saha altyapısı	Atık, güvenlik ve saha trafiği	Atık ayrıştırma ve geçici depolama	Kirli boya, solvent ve yağlı atığın uygun kapta geçici depolanması	m³	32.0
 LOJISTIK-01.05.03-01	Tersane lojistiği ve geçici saha altyapısı	Atık, güvenlik ve saha trafiği	Araç, yük ve yaya trafiği	Onarım sahası araç, vinç ve yaya trafik planı	saat	36.0
 UYGUNLUK-01.01.01-01	Klas, bayrak, mevzuat ve sigorta uyumu	Klas koordinasyonu	Klas statüsü ve uygulanabilir kapsam	Onarımın klas durumu ve klasa bildirim gereğinin incelenmesi	saat	100.0
-UYGUNLUK-01.01.02-01	Klas, bayrak, mevzuat ve sigorta uyumu	Klas koordinasyonu	Çizim, hesap ve teknik sunumlar	Klas ve bayrak idaresine teknik onay (sunum) dosyası hazırlama	saat	100.0
+UYGUNLUK-01.01.02-01	Klas, bayrak, mevzuat ve sigorta uyumu	Klas koordinasyonu	Çizim, hesap ve teknik sunumlar	Klas ve bayrak idaresine teknik onay dosyası hazırlama (çizim ve hesap)	saat	100.0
 UYGUNLUK-01.01.03-01	Klas, bayrak, mevzuat ve sigorta uyumu	Klas koordinasyonu	Muayene ve kontrol noktaları	Klas veya taraf tanıklı muayene noktaları planı	saat	37.0
 UYGUNLUK-01.01.04-01	Klas, bayrak, mevzuat ve sigorta uyumu	Klas koordinasyonu	Sapma, değişiklik ve kapanış	Teknik sapma (kuraldan/çizimden ayrılma) onay talebi	saat	100.0
 UYGUNLUK-01.02.01-01	Klas, bayrak, mevzuat ve sigorta uyumu	Bayrak ve yasal kayıtlar	Uygulanabilir şartların belirlenmesi	Yatın statüsüne göre idari ve teknik şart listesi	saat	100.0
@@ -1492,7 +1492,7 @@ PERFORMANS-01.01.03-01	Yarış, performans ve özel görev modifikasyonları	Ağ
 PERFORMANS-01.01.04-01	Yarış, performans ve özel görev modifikasyonları	Ağırlık azaltma ve ağırlık merkezi	Yükleme sınırı ve kullanım kılavuzu	Yükleme durumları ve kullanım sınırları tablosu	saat	100.0
 PERFORMANS-01.02.01-01	Yarış, performans ve özel görev modifikasyonları	Gövde ekleri, arma ve performans ayarı	Hedef ve tasarım sınırları	Performans başlangıç incelemesi (gövde, tahrik, arma)	saat	100.0
 PERFORMANS-01.02.02-01	Yarış, performans ve özel görev modifikasyonları	Gövde ekleri, arma ve performans ayarı	Gövde ve tahrik uyarlaması	Gövde eki / tahrik değişikliği mühendislik incelemesi (yük, kavitasyon, bağlantı)	saat	100.0
-PERFORMANS-01.02.03-01	Yarış, performans ve özel görev modifikasyonları	Gövde ekleri, arma ve performans ayarı	Direk, arma ve yelken ayarı	Direk ayarı ve arma gerginlik ayarı (rig tuning)	adet	160.0
+PERFORMANS-01.02.03-01	Yarış, performans ve özel görev modifikasyonları	Gövde ekleri, arma ve performans ayarı	Direk, arma ve yelken ayarı	Performans amaçlı direk ve arma ayarı (rig tuning)	adet	160.0
 PERFORMANS-01.02.03-02	Yarış, performans ve özel görev modifikasyonları	Gövde ekleri, arma ve performans ayarı	Direk, arma ve yelken ayarı	Yelken seçimi ve trim ayar tablosunun hazırlanması	adet	180.0
 PERFORMANS-01.02.04-01	Yarış, performans ve özel görev modifikasyonları	Gövde ekleri, arma ve performans ayarı	Karşılaştırmalı ayar döngüsü	Arma veya tahrik ayarının karşılaştırmalı deniz denemesi	saat	136.0
 PERFORMANS-01.03.01-01	Yarış, performans ve özel görev modifikasyonları	Yarış kontrolü ve veri toplama	Algılayıcı ve veri envanteri	Performans sensörleri ve veri ağı (NMEA) envanteri	saat	45.0
