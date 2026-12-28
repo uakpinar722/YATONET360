@@ -10027,7 +10027,7 @@
       "metin": "Kalemi en yakın kartela koduyla değiştirip fiyatını elle düzeltirim."
      },
      {
-      "metin": "Kalem firmanın açıklama, birim, miktar ve birim fiyatıyla pakette yer alır; teklifte satış fiyatını program yazar. Kalemin kartelaya eklenmesi gerekiyorsa kart önerisi hazırlanır, ekleme Ticari İşler Direktörü onayıyla olur.",
+      "metin": "Kalem firmanın açıklama, birim, miktar ve birim fiyatıyla pakette yer alır; teklifte satış fiyatını program yazar. Kalemin kartelaya eklenmesi gerekiyorsa kart önerisi hazırlanır, ekleme Operasyon Müdürü ve Teknik Müdürün ortak onayıyla olur.",
       "dogru": true
      },
      {
@@ -10037,7 +10037,7 @@
       "metin": "Kalemi kartelaya kendim ekleyip kullanırım."
      }
     ],
-    "aciklama": "Kartelada olmayan işi firma Diğer (Kartelada Yok) ile girer. Teklifte satış fiyatı firma birim fiyatı × 1,3 × bölge katsayısıdır; Teknik Uzman kartela fiyatını değiştiremez, kartelaya ekleme Ticari İşler Direktörü onayıyla olur.",
+    "aciklama": "Kartelada olmayan işi firma Diğer (Kartelada Yok) ile girer. Teklifte satış fiyatı firma birim fiyatı × 1,3 × bölge katsayısıdır; Teknik Uzman kartela fiyatını değiştiremez, kartelaya ekleme Operasyon Müdürü ve Teknik Müdürün ortak onayıyla olur.",
     "kaynak": "Teknik Uzman görev tanımı, Olay bazlı – Kartela dışı kalem; YG-188; YG-1768; YG-2839"
    },
    {
@@ -17480,7 +17480,7 @@
       "metin": "Kartela dışı kalemi tekliften çıkarttırırım."
      }
     ],
-    "aciklama": "Kartela dışı kalem için Teknik Uzman kart önerisi hazırlar, maliyeti o önerir; Ticari İşler Direktörü onaylayınca kalem kartelaya eklenir ve kodu sistemce verilir. Fiyat yine sistemin fiyat kuralıyla hesaplanır.",
+    "aciklama": "Kartela dışı kalem için Teknik Uzman kart önerisi hazırlar, maliyeti o önerir; Operasyon Müdürü ve Teknik Müdür ortak onaylayınca kalem kartelaya eklenir ve kodu sistemce verilir. Fiyat yine sistemin fiyat kuralıyla hesaplanır.",
     "kaynak": "Ticari İşler Direktörü görev tanımı, Sürekli; YG-188; YG-1768; YG-2276"
    },
    {
@@ -53342,7 +53342,7 @@
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Kalem için kart önerisi hazırlarım; kalem Ticari İşler Direktörü onayıyla kartelaya eklenir ve satış fiyatını sistem kuralı yazar.",
+      "metin": "Kalem için kart önerisi hazırlarım; kalem Operasyon Müdürü ve Teknik Müdürün ortak onayıyla kartelaya eklenir ve satış fiyatını sistem kuralı yazar.",
       "dogru": true
      },
      {
@@ -53355,7 +53355,7 @@
       "metin": "Kalemin satış fiyatını piyasa araştırmasıyla belirleyip cetvele yazarım."
      }
     ],
-    "aciklama": "Kodu olmayan kalem için Teknik Uzman kart önerisi hazırlar; kalem Ticari İşler Direktörü onayıyla kartelaya eklenir; satış fiyatı sistemce kural ile yazılır, bant dışı kalem Ticari İşler Direktörü onayına bağlıdır.",
+    "aciklama": "Kodu olmayan kalem için Teknik Uzman kart önerisi hazırlar; kalem Operasyon Müdürü ve Teknik Müdürün ortak onayıyla kartelaya eklenir; satış fiyatı sistemce kural ile yazılır, bant dışı kalem Ticari İşler Direktörü onayına bağlıdır.",
     "kaynak": "Teknik Uzman görev tanımı, Olay bazlı (Kartela dışı kalem)"
    },
    {
@@ -53378,7 +53378,7 @@
       "dogru": true
      }
     ],
-    "aciklama": "Ticari İşler Direktörü kartela dışı kalem için Teknik Uzmanın kart önerisini onaylayarak kalemi kartelaya ekletir; bant dışı kalem onun gerekçeli onayı olmadan gönderilmez. Kartela maliyetini yalnız Ticari İşler Direktörü ve CEO görür; fiyat alanı salt okunurdur.",
+    "aciklama": "Kartela dışı kalem için Teknik Uzmanın kart önerisi Operasyon Müdürü ve Teknik Müdürün ortak onayıyla kartelaya eklenir; bant dışı kalem onun gerekçeli onayı olmadan gönderilmez. Kartela maliyetini yalnız Ticari İşler Direktörü ve CEO görür; fiyat alanı salt okunurdur.",
     "kaynak": "Ticari İşler Direktörü görev tanımı; Muhasebe ve Finans Uzmanı görev tanımı, Sürekli; YG-2022; YG-232"
    },
    {
@@ -65696,7 +65696,7 @@
       "metin": "İşlemi en yakın kalemle eşleştiririm."
      },
      {
-      "metin": "Kartela dışı kalem için Kartela Önerisi hazırlarım; öneri Ticari İşler Direktörünün onayına gider, kalem Katalog Geliştirme Kuyruğunda izlenir.",
+      "metin": "Kartela dışı kalem için Kartela Önerisi hazırlarım; öneri Operasyon Müdürü ve Teknik Müdürün ortak onayına gider, kalem Katalog Geliştirme Kuyruğunda izlenir.",
       "dogru": true
      },
      {
@@ -65706,7 +65706,7 @@
       "metin": "İşlemi firmanın fiyatıyla doğrudan teklife yazarım."
      }
     ],
-    "aciklama": "Katalogda olmayan kalem için kartela önerisi hazırlanır ve Ticari İşler Direktörünün onayına gider.",
+    "aciklama": "Katalogda olmayan kalem için kartela önerisi hazırlanır ve Operasyon Müdürü ile Teknik Müdürün ortak onayına gider.",
     "kaynak": "YATONET 360 · Branş ve İşlem Kataloğu; Kartela Önerisi"
    }
   ]

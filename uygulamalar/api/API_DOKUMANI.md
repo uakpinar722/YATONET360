@@ -1,6 +1,6 @@
 # YATONET 360 API Dokümanı
 
-Kaynak koddan üretilmiştir (`npm run api-dokumani`); 252 modül, 1670 uç nokta. Elle düzeltilmez; kod değişince yeniden üretilir.
+Kaynak koddan üretilmiştir (`npm run api-dokumani`); 253 modül, 1674 uç nokta. Elle düzeltilmez; kod değişince yeniden üretilir.
 
 ## Genel Kurallar
 
@@ -1364,6 +1364,15 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 252 modül, 1670 uç nokt
 | GET | `/api/kartela/norm` | Oturum | — |
 | POST | `/api/kartela/taslak/norm` | Oturum | — |
 
+### kartela_oneri
+
+| Yöntem | Yol | Erişim | Açıklama |
+|---|---|---|---|
+| GET | `/api/kartela-onerileri` | Oturum | — |
+| POST | `/api/kartela-onerileri/onay` | Oturum | Ortak onay: Operasyon Müdürü veya Teknik Müdür (rol sahibi) branşı, işlemi, birimi ve maliyeti onaylar; ikinci makam da onaylayınca kartelaya eklenir. |
+| POST | `/api/kartela-onerileri/ret` | Oturum | Ret: makamlardan biri gerekçeyle reddederse öneri düşer; kuyruktaki kalem kataloğa alınmaz (dosyadaki kalem Kartela Dışı kalır). |
+| GET | `/api/kartela-disa-aktarim` | Oturum | Kartela Excel dışa aktarım: resmî Excel kartela ve çözüm ortağı listesi programdan yazılmaz; Ticari ve teknik yönetim yürürlükteki kartelayı indirir. tur=lgm: tüm sütunlar (kod, branşlar, işlem, birim, maliyet, kaynak, eklenme tarihi). tur=cozum: yalnız işlem, birim ve fiyat aralığı (maliyet bandı); satış fiyatı ve katsayı yok. yeni=1: yalnız programda ortak onayla eklenen kalemler (tarihten verilirse o tarihten sonra eklenenler) — resmî Excel'e işlenecek liste. |
+
 ### katalog_ad_farki
 
 | Yöntem | Yol | Erişim | Açıklama |
@@ -1930,7 +1939,7 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 252 modül, 1670 uç nokt
 | GET | `/api/dosya/:id/rapor-onerileri` | Oturum | — |
 | GET | `/api/dosya/:id/teknik-rapor` | Oturum | — |
 | POST | `/api/dosya/:id/teknik-rapor` | Oturum | — |
-| POST | `/api/dosya/:id/kart-onerisi` | Oturum | YG-188: kartelada kodu olmayan kalem için Teknik Uzman öneri hazırlar; Ticari İşler Direktörü onaylayınca kartelaya eklenir. |
+| POST | `/api/dosya/:id/kart-onerisi` | Oturum | YG-188: kartelada kodu olmayan kalem için Teknik Uzman öneri hazırlar. FKL-K6 (CEO 28.12.2026): öneri Operasyon Müdürü ve Teknik Müdürün ortak onayıyla kartelaya eklenir (Ticari İşler Direktörü onayının yerine). |
 | GET | `/api/katalog-gelistirme` | Oturum | — |
 | GET | `/api/dosya/:id/katalog-gelistirme` | Oturum | — |
 | POST | `/api/katalog-gelistirme/:id/alinmadi` | Oturum | — |

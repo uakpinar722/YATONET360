@@ -4,6 +4,7 @@
  * Ekranı olmayan (kartta onaylanan veya platform dışında yapılan) türler bu listede yoktur.
  */
 export const KART_HEDEFI: Record<string, [string, string | null, string]> = {
+  "Kartela Önerileri": ["ayarlar", "Kartela Önerileri", "Önerilere Git"], // FKL-K6
   "Acil Açılış Eksikleri": ["dosya", "Yat", "Eksikleri Tamamla"],
   "Acil Dosya Devri": ["dosya", "Dosya Ekibi", "Dosya Ekibine Git"],
   "Acil Gelişme Bildirimi": ["dosya", "Acil Temas Kaydı", "Temas Kaydına Git"],

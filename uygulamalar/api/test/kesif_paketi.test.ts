@@ -320,3 +320,53 @@ describe('FKL-K5 firma işlem seçer, LGM ve iş emri branşla görür', () => {
     expect(JSON.stringify(ib)).not.toContain(KARTELA);
   });
 });
+
+// FKL-K6 (CEO 28.12.2026): Diğer kalemine program branş önerir; Operasyon Müdürü ve Teknik Müdür ortak onaylar; onaylanan kalem kartelaya işlenir ve firma aramasında görünür.
+describe('FKL-K6 Diğer kalemi için branş önerisi ve ortak onay', () => {
+  it('Diğer kalem kuyruğa düşer, öneri ve maliyet önerisi gelir; tek onayla kartelaya girmez, iki onayla girer ve firma aramasında maliyet bandıyla görünür; yürüyen dosya değişmez; ret gerekçe ister; eşitleme ikinci çalıştırmada 0', async () => {
+    const ornek = (await o.sup.query(`SELECT k.islem, k.ana_brans, k.alt_brans, k.tali_brans FROM kartela_kalemi k WHERE k.surum = (SELECT surum FROM kartela_surumu ORDER BY durum = 'Yürürlükte' DESC, surum DESC LIMIT 1) AND length(k.islem) > 20 ORDER BY k.kod LIMIT 1`)).rows[0];
+    const ad = `${ornek.islem} FKL6 özel uygulama`;
+    const h = await hazir();
+    const r = await paketGonder(h.isEmri, [{ aciklama: ad, birim: 'adet', miktar: 1, fiyat: 123.45 }]); expect(r.statusCode, r.body).toBe(200);
+    const q = (await o.sup.query(`SELECT kimlik, durum, oneriler, maliyet_onerisi_eur, maliyet_kaynagi, kapsam_satiri_ref FROM katalog_gelistirme_kaydi WHERE dosya_ref = $1`, [h.dosya])).rows[0];
+    expect(q).toMatchObject({ durum: 'Kuyrukta', maliyet_onerisi_eur: '123.45' }); expect(q.maliyet_kaynagi).toContain('FFT');
+    expect(q.oneriler.length).toBeGreaterThan(0); expect(q.oneriler.length).toBeLessThanOrEqual(3);
+    expect(q.oneriler.some((x: { ana: string; alt: string; tali: string }) => x.ana === ornek.ana_brans && x.alt === ornek.alt_brans && x.tali === ornek.tali_brans)).toBe(true);
+    for (const x of q.oneriler) expect((await o.sup.query(`SELECT 1 FROM kartela_kalemi WHERE ana_brans = $1 AND alt_brans = $2 AND tali_brans = $3 LIMIT 1`, [x.ana, x.alt, x.tali])).rowCount).toBe(1); // YG-857
+    const kartlar = (await o.sup.query(`SELECT r.rol_adi FROM is_karti k JOIN rol r ON r.kimlik = k.sahip_rol_ref WHERE k.tur = 'Kartela Önerileri' AND k.durum = 'Bekliyor'`)).rows.map((x) => x.rol_adi).sort();
+    expect(kartlar).toEqual(['Operasyon Müdürü', 'Teknik Müdür']);
+    const liste = (await o.ist('GET', '/api/kartela-onerileri', await o.gir('oy'))).json();
+    expect(liste.oneriler.some((x: { kuyruk: string }) => x.kuyruk === q.kimlik)).toBe(true);
+    expect((await o.ist('GET', '/api/kartela-onerileri', firmaC)).statusCode).toBe(403);
+    const KO = { kuyruk: q.kimlik, ana: q.oneriler[0].ana, alt: q.oneriler[0].alt, tali: q.oneriler[0].tali, islem: ad, birim: 'adet', maliyet: 123.45 };
+    const say = async () => (await o.sup.query(`SELECT count(*)::int n FROM kartela_kalemi WHERE islem = $1`, [ad])).rows[0].n;
+    const a = await o.ist('POST', '/api/kartela-onerileri/onay', await o.gir('oy'), KO); expect(a.statusCode, a.body).toBe(200);
+    expect(a.json()).toMatchObject({ makam: 'Operasyon Müdürü', durum: 'Onayda', bekleyen: 'Teknik Müdür' });
+    expect(await say()).toBe(0); // tek onayla kartelaya girmez
+    expect((await o.ist('POST', '/api/kartela-onerileri/onay', await o.gir('oy'), KO)).statusCode).toBe(409);
+    const b = await o.ist('POST', '/api/kartela-onerileri/onay', await o.gir('ty'), KO); expect(b.statusCode, b.body).toBe(200);
+    expect(b.json()).toMatchObject({ durum: 'Eklendi' }); expect(await say()).toBe(1);
+    expect((await o.sup.query(`SELECT durum, kartela_kodu FROM katalog_gelistirme_kaydi WHERE kimlik = $1`, [q.kimlik])).rows[0]).toMatchObject({ durum: 'Kataloğa Eklendi', kartela_kodu: b.json().kod });
+    // Program kendiliğinden güncellenir: firma aramasında maliyet bandıyla görünür.
+    const h2 = await hazir();
+    const ara = (await o.ist('GET', `/api/firma-portal/is-emri/${h2.isEmri}/kartela?q=${encodeURIComponent('FKL6 özel uygulama')}`, firmaC)).json();
+    expect(ara.find((x: { kod: string }) => x.kod === b.json().kod)).toMatchObject({ islem: ad, bandAlt: 104.93, bandUst: 141.97 });
+    // Yürüyen dosya geriye dönük değişmez: kalem Kartela Dışı kalır.
+    expect((await o.sup.query(`SELECT kartela_kodu, kartela_disi FROM kapsam_satiri WHERE kimlik = $1`, [q.kapsam_satiri_ref])).rows[0]).toEqual({ kartela_kodu: null, kartela_disi: true });
+    // Ret: gerekçe zorunlu; kalem kataloğa alınmaz.
+    const r2 = await paketGonder(h2.isEmri, [{ aciklama: 'FKL6 tek seferlik özel iş', birim: 'adet', miktar: 1, fiyat: 50 }]); expect(r2.statusCode, r2.body).toBe(200);
+    const q2 = (await o.sup.query(`SELECT kimlik FROM katalog_gelistirme_kaydi WHERE dosya_ref = $1`, [h2.dosya])).rows[0].kimlik;
+    expect((await o.ist('POST', '/api/kartela-onerileri/ret', await o.gir('ty'), { kuyruk: q2 })).statusCode).toBe(400);
+    expect((await o.ist('POST', '/api/kartela-onerileri/ret', await o.gir('ty'), { kuyruk: q2, gerekce: 'Tek seferlik iş' })).statusCode).toBe(200);
+    expect((await o.sup.query(`SELECT durum, karar_gerekcesi FROM katalog_gelistirme_kaydi WHERE kimlik = $1`, [q2])).rows[0]).toEqual({ durum: 'Kataloğa Alınmadı', karar_gerekcesi: 'Tek seferlik iş' });
+    // Eşitleme: eski düzende Ticari İşler Direktörüne açılmış bekleyen kart Yerine Geçti olur; ikinci çalıştırmada 0.
+    const ko = (await o.sup.query(`INSERT INTO kart_onerisi (dosya_ref, ana_brans, alt_brans, tali_brans, islem, birim, maliyet_eur, gerekce, hazirlayan_ref) VALUES ($1,$2,$3,$4,'FKL6 eski öneri','adet',10,'G',$5) RETURNING kimlik`, [h.dosya, ornek.ana_brans, ornek.alt_brans, ornek.tali_brans, o.K.ds])).rows[0].kimlik;
+    await (await import('../src/is_motoru.js')).kartAc(o.db, { tur: 'Kart Önerisi', baslik: 'Kartela Önerisi · FKL6 eski öneri', ozet: 'G', hazirlayan: o.K.ds, zincir: [(await o.sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Ticari İşler Direktörü'`)).rows[0].kimlik], nesneTuru: 'Kart Önerisi', nesneKimligi: ko });
+    const { fklK6KartlariniEsitle } = await import('../src/kartela_oneri.js');
+    expect(await fklK6KartlariniEsitle(o.db)).toBe(1); expect(await fklK6KartlariniEsitle(o.db)).toBe(0);
+    expect((await o.ist('GET', '/api/kartela-onerileri', await o.gir('ty'))).json().oneriler.some((x: { oneri: string }) => x.oneri === ko)).toBe(true);
+    // Excel dışa aktarım: çözüm ortağı sürümünde satış fiyatı ve katsayı yok.
+    const x = await o.ist('GET', '/api/kartela-disa-aktarim?tur=cozum&yeni=1', await o.gir('ty')); expect(x.statusCode).toBe(200); expect(x.headers['content-type']).toContain('spreadsheetml');
+    expect((await o.ist('GET', '/api/kartela-disa-aktarim', firmaC)).statusCode).toBe(403);
+  });
+});

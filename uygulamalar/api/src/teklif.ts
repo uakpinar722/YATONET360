@@ -768,7 +768,7 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
         const sr = (await c.query(`INSERT INTO kapsam_satiri (cetvel_ref, satir_kodu, bolge_kodu, kartela_kodu, kartela_disi, aciklama, isin_niteligi, bedel_turu, miktar, birim, kabul_sinifi, gecici_onarim, kabul_olcutu, satir_turu, teknik_pay, olculemez) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING kimlik`,
         [t.kimlik, x.kod?.trim() || `S${String(n + 1).padStart(3, '0')}`, x.bolge ?? null, x.kartela ?? null, !x.kartela, x.aciklama!.trim(), x.nitelik, x.bedel, x.miktar, x.birim!.trim(), x.kabul ?? null, Boolean(x.gecici), x.olcut!.trim(), x.tur ?? 'Ana Kapsam', Number(x.teknikPay) || 0, x.olculemez === true])).rows[0];
         // YG-662: katalogda bulunmayan geçici kalem katalog geliştirme kuyruğuna düşer; aynı dosyada aynı açıklama tek kayıttır.
-        if (!x.kartela) await katalogGelistirmeKaydiEkleTeklif(c, [id, sr.kimlik, x.aciklama!, x.birim!.trim()]);
+        if (!x.kartela) { await katalogGelistirmeKaydiEkleTeklif(c, [id, sr.kimlik, x.aciklama!, x.birim!.trim()]); await (await import('./kartela_oneri.js')).kuyrukOneriYaz(c, { dosya: id, aciklama: x.aciklama!, satir: sr.kimlik }); } // FKL-K6: branş önerisi
       }
       await kartAc(c, { tur: 'Kapsam Cetveli', baslik: `${d.dosya_no}-MT01 · Kapsam ve Metraj Cetveli Rev.${surum}`, ozet: `${g.satirlar!.length} satır`, hazirlayan: o.kullanici, zincir: [await rolId(c, 'Teknik Müdür')], nesneTuru: 'Kapsam Cetveli', nesneKimligi: t.kimlik });
       return { kimlik: t.kimlik, surum };

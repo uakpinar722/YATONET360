@@ -9,10 +9,8 @@ import { kartAc } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { kapanisKapisi } from './saha.js';
-import { altNumara, sayac, teklifSayaciBaslat } from './sure.js';
-import { yururlukSurumu } from './teklif.js';
+import { altNumara, teklifSayaciBaslat } from './sure.js';
 import { UUID } from './yat.js';
-import { kartelaKalemiEkleRapor } from './teklif_arayuz.js';
 import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
@@ -45,17 +43,8 @@ kapanisKaydet('Kart Önerisi', async (c, k, karar) => {
   if (!o) return;
   if (karar === 'Reddet') { await c.query(`UPDATE kart_onerisi SET durum = 'Reddedildi' WHERE kimlik = $1`, [o.kimlik]); await c.query(`UPDATE katalog_gelistirme_kaydi SET durum = 'Kuyrukta', kart_onerisi_ref = NULL WHERE kart_onerisi_ref = $1`, [o.kimlik]); return; } // YG-662: kalem kuyruğa döner
   if (karar !== 'Onayla') return;
-  // YG-857: kod tali branş koduna bağlıdır (<tali kod>-NN); NN tüm sürümlerde ve önerilerde verilmiş en büyük numaranın bir fazlası, kod yeniden kullanılmaz.
-  const on = (await c.query(`SELECT regexp_replace(kod, '-[0-9]+$', '') onek FROM kartela_kalemi WHERE ana_brans = $1 AND alt_brans = $2 AND tali_brans = $3 ORDER BY kod LIMIT 1`, [o.ana_brans, o.alt_brans, o.tali_brans])).rows[0]?.onek as string | undefined;
-  let kod: string;
-  if (on) { const enb = Number((await c.query(`SELECT coalesce(max((regexp_match(kod, '-([0-9]+)$'))[1]::int), 0) n FROM (SELECT kod FROM kartela_kalemi WHERE kod LIKE $1 || '-%' UNION ALL SELECT kod FROM kart_onerisi WHERE kod LIKE $1 || '-%') x`, [on])).rows[0].n); kod = `${on}-${String(enb + 1).padStart(2, '0')}`; }
-  else kod = `KO-${String(await sayac(c, 'kart_onerisi')).padStart(5, '0')}`; // tali kodu bulunamayan eski öneriler için
-  const sur = await yururlukSurumu(c);
-  // AÇ-K5 (CEO 27.12.2026): yeni kalemin izin gerektirir işareti bugünkü kelime kuralıyla önerilir; kartela yetkilisi Kartela Maliyetleri ekranında değiştirebilir.
-  await kartelaKalemiEkleRapor(c, [kod, sur, o.ana_brans, o.alt_brans, o.tali_brans, o.islem, o.birim, o.maliyet_eur, (await import('./uyum.js')).kelimeIzinGerektirir(o.islem)]);
-  await c.query(`UPDATE kart_onerisi SET durum = 'Eklendi', kod = $2 WHERE kimlik = $1`, [o.kimlik, kod]);
-  await c.query(`UPDATE katalog_gelistirme_kaydi SET durum = 'Kataloğa Eklendi', kartela_kodu = $2, karar_zamani = now() WHERE kart_onerisi_ref = $1`, [o.kimlik, kod]); // YG-662
-  await bildir(c, { olay: `kart-oneri:${o.kimlik}`, kullanicilar: [o.hazirlayan_ref], baslik: `Kartela Kodu Hazır: ${kod}` });
+  // FKL-K6: eski düzende (YG-188) açılmış kartın onayı da aynı kartela ekleme işlevini kullanır; yeni öneriler Operasyon Müdürü ve Teknik Müdürün ortak onayına gider.
+  await (await import('./kartela_oneri.js')).kartelayaEkle(c, o);
 });
 
 // Keşif yapılan her hasar dosyasında en az bir onaylı rapor (Alan Sözlüğü, teknik_rapor).
@@ -211,7 +200,7 @@ export function raporYollari(s: FastifyInstance, b: Baglam) {
     });
   });
 
-  // YG-188: kartelada kodu olmayan kalem için Teknik Uzman öneri hazırlar; Ticari İşler Direktörü onaylayınca kartelaya eklenir.
+  // YG-188: kartelada kodu olmayan kalem için Teknik Uzman öneri hazırlar. FKL-K6 (CEO 28.12.2026): öneri Operasyon Müdürü ve Teknik Müdürün ortak onayıyla kartelaya eklenir (Ticari İşler Direktörü onayının yerine).
   s.post('/dosya/:id/kart-onerisi', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { ana?: string; alt?: string; tali?: string; islem?: string; birim?: string; maliyet?: number; gerekce?: string; kuyruk?: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
@@ -224,13 +213,13 @@ export function raporYollari(s: FastifyInstance, b: Baglam) {
     return islem(async (c) => {
       const r = (await c.query(`INSERT INTO kart_onerisi (dosya_ref, ana_brans, alt_brans, tali_brans, islem, birim, maliyet_eur, gerekce, hazirlayan_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING kimlik`, [id, g.ana!.trim(), g.alt!.trim(), g.tali!.trim(), g.islem!.trim(), g.birim!.trim(), g.maliyet, g.gerekce!.trim(), o.kullanici])).rows[0];
       if (g.kuyruk) await c.query(`UPDATE katalog_gelistirme_kaydi SET durum = 'Öneri Hazırlandı', kart_onerisi_ref = $2 WHERE kimlik = $1`, [g.kuyruk, r.kimlik]);
-      await kartAc(c, { tur: 'Kart Önerisi', baslik: `Kartela Önerisi · ${g.islem!.trim()}`, ozet: g.gerekce!.trim(), hazirlayan: o.kullanici, zincir: [await rolId(c, 'Ticari İşler Direktörü')], nesneTuru: 'Kart Önerisi', nesneKimligi: r.kimlik });
+      await (await import('./kartela_oneri.js')).kartelaOneriKartlari(c); // FKL-K6: ortak onay listesine düşer, Operasyon Müdürü ve Teknik Müdüre tek kart
       return { kimlik: r.kimlik };
     });
   });
 
   // YG-662: katalog geliştirme kuyruğu. Ticari İşler Direktörü ve teknik yönetim tüm kuyruğu, dosya ekibi kendi dosyasının kalemlerini görür.
-  const KUYRUK_ROLLER = ['Ticari İşler Direktörü', 'Teknik Müdür'];
+  const KUYRUK_ROLLER = ['Ticari İşler Direktörü', 'Teknik Müdür', 'Operasyon Müdürü']; // FKL-K6: Operasyon Müdürü ortak onay makamıdır
   const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2)`, [k, r])).rowCount);
   const KUYRUK_SQL = `SELECT q.kimlik, q.dosya_ref, d.dosya_no, q.aciklama, q.birim, q.durum, q.kartela_kodu, q.karar_gerekcesi, q.olusturma_zamani, o.islem oneri_islem FROM katalog_gelistirme_kaydi q JOIN dosya d ON d.kimlik = q.dosya_ref LEFT JOIN kart_onerisi o ON o.kimlik = q.kart_onerisi_ref`;
   s.get('/katalog-gelistirme', oturumlu, async (i, y) => {
@@ -245,11 +234,12 @@ export function raporYollari(s: FastifyInstance, b: Baglam) {
   });
   s.post('/katalog-gelistirme/:id/alinmadi', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { gerekce?: string };
-    if (!(await rolVar(o.kullanici, ['Ticari İşler Direktörü']))) return y.code(403).send({ hata: 'Geçici kalemin kataloğa alınmamasına Ticari İşler Direktörü karar verir.' });
+    if (!(await rolVar(o.kullanici, ['Operasyon Müdürü', 'Teknik Müdür']))) return y.code(403).send({ hata: 'Geçici kalemin kataloğa alınmamasına Operasyon Müdürü veya Teknik Müdür karar verir.' }); // FKL-K6: ortak onay makamlarından biri gerekçeyle reddeder
     if (!g.gerekce?.trim()) return y.code(400).send({ hata: 'Gerekçeyi yazmanızı rica ederiz.' });
     if (!UUID.test(id)) return yok(y);
     return islem(async (c) => {
       const r = (await c.query(`UPDATE katalog_gelistirme_kaydi SET durum = 'Kataloğa Alınmadı', karar_gerekcesi = $2, karar_veren_ref = $3, karar_zamani = now() WHERE kimlik = $1 AND durum = 'Kuyrukta' RETURNING kimlik, aciklama`, [id, g.gerekce!.trim(), o.kullanici])).rows[0];
+      if (r) await (await import('./kartela_oneri.js')).kartelaOneriKartlari(c);
       if (!r) return y.code(409).send({ hata: 'Yalnız kart önerisi bekleyen kalem için karar verilebilir.' });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Geçici Kalem Kataloğa Alınmadı', nesneTuru: 'Katalog Geliştirme Kaydı', nesneKimligi: r.kimlik, yeni: { gerekce: g.gerekce!.trim() }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       return { kimlik: r.kimlik };

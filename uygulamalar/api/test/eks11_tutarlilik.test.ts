@@ -74,7 +74,7 @@ const UC: Record<string, string> = {
   'Aylık Mutabakat': `/on-muhasebe/mutabakat?donem=${AY}`, 'Atama Bekleyenler': '/ticari-atama', 'Sigorta Toplu Ödemesi': '/sigorta-toplu-odeme?sigortaci=', 'KDV İade Dosyaları': '/kdv-iade',
   '13 Haftalık Nakit Tahmini ve Sigortacı Kârlılığı': '/nakit-tahmini', 'Ön Muhasebe Raporları': `/on-muhasebe/kdv-ozeti?donem=${AY}`, 'YATONET 360 İşletme Giderleri': '/yatonet-giderleri',
   'Teslim Edilecek Fiş Asılları': '/masraf/asil-bekleyen', 'Bütçe Dönemi': `/butce/${AY.slice(0, 4)}`, 'Kurumsal Belgeler': '/kurum-belgesi', 'IBAN Teyidi': '/banka-hesabi/bekleyen',
-  'Banka Hesapları': '/lgm-banka-hesaplari', 'Mali Parametreler': '/parametreler', 'Kartela Maliyetleri': '/kartela/maliyet?q=', 'Katalog Geliştirme Kuyruğu': '/katalog-gelistirme',
+  'Banka Hesapları': '/lgm-banka-hesaplari', 'Mali Parametreler': '/parametreler', 'Kartela Maliyetleri': '/kartela/maliyet?q=', 'Katalog Geliştirme Kuyruğu': '/katalog-gelistirme', 'Kartela Önerileri': '/kartela-onerileri', // FKL-K6
   'Resmî / Klas Onayı Etiketi': '/kartela/resmi-onay', 'Gösterge Ölçüm Kapsamı': '/personel-karne/olcum-kapsami', 'Yetki Matrisi': '/yetki-matrisi', 'Arayüz Metinleri (İngilizce)': '/arayuz-metni/yonetim',
   'Bölge Katsayıları': '/bolge-katsayisi', 'Görev Türü Eşikleri': '/gorev-esigi', 'Kartela İşçilik Normu ve Fire Oranı': '/kartela/norm?q=',
   'Güvenlik Alarmları': '/guvenlik', 'Problem ve Denetim Bulguları': '/problem-kayitlari', 'Erişim Envanteri': '/erisim-inceleme/envanter', 'Değişiklik Biletleri': '/degisiklik-biletleri',

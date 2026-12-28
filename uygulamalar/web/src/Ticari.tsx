@@ -100,6 +100,7 @@ import { ProsesFirma } from './Proses';
 import { GenelForm } from './GenelForm';
 import { YontemRaporuFirma } from './YontemRaporu';
 import { KatalogKuyrugu } from './KatalogKuyrugu';
+import { KartelaOnerileri } from './KartelaOnerileri';
 import { DosyaEkIslemler, FirmaAcilIslemleri, ButceDonemi, FirmaKapsamaRaporu, KartelaMaliyet, KurumBelgeleri, YurtDisiFirmaTalebi, MaliParametreler, MutabakatRaporlari, TatilTakvimi, YasalAyipRaporu } from './DosyaEk';
 import { IbanTeyit, KarneParametreleri, NobetCizelge, NobetTeknikTaraf } from './Sicil';
 import { SozlesmeSureleri } from './SozlesmeSureleri';
@@ -1600,16 +1601,17 @@ export function MaliBolumler({ haric }: { haric?: readonly string[] } = {}) {
 export function SistemAyarlari() {
   // EKSD-40 (CEO 22.12.2026): bekleyen katalog önerisi ve yetki matrisi talebi bölüm başlığında "n Bekleyen" rozetiyle ve Sıradaki Adım satırında; kuyruk sayısı yalnız sunucunun açtığı rolde okunur.
   const c = useContext(OturumBaglami); const [kuyruk, setKuyruk] = useState(0);
-  const kuyrukRolu = (c?.roller ?? []).some((r) => r === TID || r === TM);
+  const kuyrukRolu = (c?.roller ?? []).some((r) => r === TID || r === TM || r === OPM);
   useEffect(() => { if (kuyrukRolu) void istek<{ durum: string }[]>('/katalog-gelistirme?durum=Kuyrukta').then((l) => setKuyruk(l.length)).catch(() => setKuyruk(0)); }, [kuyrukRolu]);
-  const bekleyen = { ...bekleyenSayilari(c?.kartlar ?? [], 'ayarlar'), ...(kuyruk ? { 'Katalog Geliştirme Kuyruğu': kuyruk } : {}) };
+  const bekleyen = { ...bekleyenSayilari(c?.kartlar ?? [], 'ayarlar'), ...(kuyruk ? { 'Kartela Önerileri': kuyruk } : {}) };
   return <KonuSayfasi baslik="Sistem Ayarları ve Parametreler" sayfa="ayarlar" bekleyen={bekleyen} yonlendirme="Bölüm başlığına basarak açınız; yalnız rolünüzün görebildiği veya değiştirebildiği ayarlar listelenir. Değişiklik yetkili rolün onayıyla yürürlüğe girer." bolumler={[
     { b: 'Şirket Bilgileri', el: <SirketBilgileri /> }, // TN-23: personel görür, CEO girer
     { b: 'Banka Hesapları', el: <BankaHesaplari />, roller: MALI4 }, // HSP-1
     { b: 'Mali Parametreler', el: <MaliParametreler />, roller: [CEO, GMY, TID, TOD] },
     { b: 'Onay Yetkisi', el: <OnayYetkisi tum /> }, // YAP-2: kişiye özel onay limitleri; CEO tanımlar
     { b: 'Kartela Maliyetleri', el: <KartelaMaliyet />, roller: [CEO, TID] },
-    { b: 'Katalog Geliştirme Kuyruğu', el: <KatalogKuyrugu />, roller: [TID, TM] }, // YG-662; EKSD-40: rozetli kapalı bölüm
+    { b: 'Kartela Önerileri', el: <KartelaOnerileri />, roller: [OPM, TM, TID] }, // FKL-K6: Diğer kalemlerine program branş önerir; Operasyon Müdürü ve Teknik Müdür ortak onaylar
+    { b: 'Katalog Geliştirme Kuyruğu', el: <KatalogKuyrugu />, roller: [TID, TM, OPM] }, // YG-662; EKSD-40: rozetli kapalı bölüm
     { b: 'Resmî / Klas Onayı Etiketi', el: <KartelaResmiEtiket />, roller: [TM] },
     { b: 'Gösterge Ölçüm Kapsamı', el: <OlcumKapsami />, roller: [CEO, GMY, HRU, IKU], acik: true }, // TN-18
     { b: 'Yetki Matrisi', el: <YetkiMatrisi />, roller: [TID, BIU] }, // EKSD-40: rozetli kapalı bölüm

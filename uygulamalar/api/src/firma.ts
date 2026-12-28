@@ -1031,6 +1031,8 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
       const no = await altNumara(c, dosyaNo, 'FFT');
       const t = (await firmaFiyatTeklifiEkleFirma(c, [no, id, f, cetvel.kimlik, gun, o.kullanici])).rows[0];
       for (const k of g.kalemler!) await firmaFiyatKalemiKayitEkle(c, { teklif_ref: t.kimlik, satir_ref: k.satir, birim_fiyat_eur: k.fiyat }, []);
+      // FKL-K6: kuyruktaki Diğer kalemin maliyet önerisi firmanın en son birim fiyatıyla güncellenir (kuyrukta olmayan satır atlanır).
+      { const { kuyrukOneriYaz } = await import('./kartela_oneri.js'); for (const k of g.kalemler!) await kuyrukOneriYaz(c, { dosya: id, aciklama: '', fiyat: Number(k.fiyat), kaynak: `Çözüm Ortağı birim fiyatı (${no})`, satir: k.satir }); }
       await firmaFiyatTeklifiGuncelleToplamEur(c, [t.kimlik]);
       await firmaAralikIsaretle(c, t.kimlik); // YG-234, FKL-K4: üst sınırı aşan kalem işareti LGM ekranında; firma ekranında aynı uyarı (alt sınırın altı işaretlenmez).
       await teklifSayaciBaslat(c, id); // YG-199

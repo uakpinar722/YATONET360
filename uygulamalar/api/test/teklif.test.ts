@@ -1188,7 +1188,7 @@ describe('katalog geliştirme kuyruğu (YG-662)', () => {
     const S = { nitelik: 'Onarım', bedel: 'İşçilik', miktar: 1, birim: 'saat' };
     const d = await hazir({}, {}, [{ ...S, aciklama: 'İnceleme', kartela: KARTELA }, { ...S, aciklama: 'Özel kalıp işi' }, { ...S, aciklama: 'Dosyaya özgü iş' }]);
     await cetvel(d.kimlik, [{ ...S, aciklama: 'özel kalıp işi ' }, { ...S, aciklama: 'Dosyaya özgü iş' }]); // yeni sürümde aynı kalem tekrar kuyruğa düşmez
-    const tu = await o.gir('tu'); const tid = await o.gir('tid');
+    const tu = await o.gir('tu'); const tid = await o.gir('tid'); const oy = await o.gir('oy'); const ty = await o.gir('ty');
     expect((await o.ist('GET', '/api/katalog-gelistirme', tu)).statusCode).toBe(403);
     const l = (await o.ist('GET', `/api/dosya/${d.kimlik}/katalog-gelistirme`, tu)).json() as { kimlik: string; aciklama: string; durum: string }[];
     expect(l.map((x) => x.aciklama).sort()).toEqual(['Dosyaya özgü iş', 'Özel kalıp işi']);
@@ -1199,15 +1199,18 @@ describe('katalog geliştirme kuyruğu (YG-662)', () => {
     const durum = async (q: string) => (await o.sup.query(`SELECT durum, kartela_kodu FROM katalog_gelistirme_kaydi WHERE kimlik = $1`, [q])).rows[0];
     const r1 = await o.ist('POST', `/api/dosya/${d.kimlik}/kart-onerisi`, tu, { ...K, kuyruk: q1 }); expect(r1.statusCode, r1.body).toBe(200);
     expect((await durum(q1)).durum).toBe('Öneri Hazırlandı');
-    await o.karar((await o.kart('Kart Önerisi', r1.json().kimlik)).kimlik, 'tid', 'Reddet', 'Yetersiz tanım');
-    expect((await durum(q1)).durum).toBe('Kuyrukta');
-    const r2 = await o.ist('POST', `/api/dosya/${d.kimlik}/kart-onerisi`, tu, { ...K, kuyruk: q1 }); expect(r2.statusCode, r2.body).toBe(200);
-    await o.karar((await o.kart('Kart Önerisi', r2.json().kimlik)).kimlik, 'tid', 'Onayla');
+    // FKL-K6 (CEO 28.12.2026): Operasyon Müdürü ve Teknik Müdür ortak onaylar (Ticari İşler Direktörü onayının yerine).
+    const KO = { oneri: r1.json().kimlik, ana: K.ana, alt: K.alt, tali: K.tali, islem: K.islem, birim: K.birim, maliyet: K.maliyet };
+    expect((await o.ist('POST', '/api/kartela-onerileri/onay', tid, KO)).statusCode).toBe(403);
+    expect((await o.ist('POST', '/api/kartela-onerileri/onay', oy, KO)).json()).toMatchObject({ durum: 'Onayda', bekleyen: 'Teknik Müdür' });
+    expect((await durum(q1)).durum).toBe('Öneri Hazırlandı');
+    expect((await o.ist('POST', '/api/kartela-onerileri/onay', ty, KO)).json()).toMatchObject({ durum: 'Eklendi' });
     const s1 = await durum(q1); expect(s1.durum).toBe('Kataloğa Eklendi'); expect(s1.kartela_kodu).toMatch(/^ACIL-01\.01\.01-\d{2}$/);
     expect((await o.ist('POST', `/api/katalog-gelistirme/${q2}/alinmadi`, tu, { gerekce: 'Tek seferlik' })).statusCode).toBe(403);
-    expect((await o.ist('POST', `/api/katalog-gelistirme/${q2}/alinmadi`, tid, {})).statusCode).toBe(400);
-    expect((await o.ist('POST', `/api/katalog-gelistirme/${q2}/alinmadi`, tid, { gerekce: 'Tek seferlik iş' })).statusCode).toBe(200);
+    expect((await o.ist('POST', `/api/katalog-gelistirme/${q2}/alinmadi`, tid, { gerekce: 'Tek seferlik' })).statusCode).toBe(403); // FKL-K6: karar ortak onay makamlarında
+    expect((await o.ist('POST', `/api/katalog-gelistirme/${q2}/alinmadi`, ty, {})).statusCode).toBe(400);
+    expect((await o.ist('POST', `/api/katalog-gelistirme/${q2}/alinmadi`, ty, { gerekce: 'Tek seferlik iş' })).statusCode).toBe(200);
     expect((await durum(q2)).durum).toBe('Kataloğa Alınmadı');
-    expect((await o.ist('POST', `/api/katalog-gelistirme/${q2}/alinmadi`, tid, { gerekce: 'Tekrar' })).statusCode).toBe(409);
+    expect((await o.ist('POST', `/api/katalog-gelistirme/${q2}/alinmadi`, ty, { gerekce: 'Tekrar' })).statusCode).toBe(409);
   });
 });

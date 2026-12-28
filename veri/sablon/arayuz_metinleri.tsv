@@ -5439,3 +5439,14 @@ Alt Branş	Sub-Branch
 Kartelada İşlem Ara	Search Work Item in Schedule	
 Tali Branş	Tertiary Branch	
 Satış fiyatı bandın altındaydı; alt bant değerine taşındı (yalnız LGM ekranında)	The sales price was below the band; it was raised to the lower band value (shown on LGM screens only)	
+Ana / Alt / Tali Branş	Main / Sub / Tertiary Branch	
+Çözüm Ortağı Listesi (Excel)	Solution Partner List (Excel)	
+Çözüm Ortağı veya LGM bir işi Diğer (Kartelada Yok) ile girdiğinde öneri burada görünür.	When the Solution Partner or LGM enters a job as Other (Not in Schedule), the suggestion appears here.	
+İki makam onayladı; kalem kartelaya {} koduyla eklendi.	Both authorities approved; the item was added to the schedule with code {}.	
+İşlem Adı	Work Item Name	
+Kart Öner (Operasyon Müdürü ve Teknik Müdür)	Suggest Item (Operations Manager and Technical Manager)	
+Kartela (Excel)	Schedule (Excel)	
+Onay bekleyen kartela önerisi bulunmamaktadır.	There is no schedule suggestion awaiting approval.	
+Programda Eklenen Kalemler (Excel)	Items Added in the System (Excel)	
+Reddi Kaydet	Save Rejection	
+Ret Gerekçesi	Reason for Rejection	

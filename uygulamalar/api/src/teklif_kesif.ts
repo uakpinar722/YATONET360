@@ -343,6 +343,8 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
       const fno = await altNumara(c, d.dosya_no, 'FFT');
       const ft = (await firmaFiyatTeklifiEkleFirma(c, [fno, e.dosya_ref, e.kurulus_ref, cv.kimlik, await parametre(c, 'firma_teklif_gecerlilik_gun'), o.kullanici])).rows[0]; // YG-1540
       for (const [n, k] of kalemler.entries()) await firmaFiyatKalemiKayitEkle(c, { teklif_ref: ft.kimlik, satir_ref: satirKimlik[n], birim_fiyat_eur: k.fiyat }, []);
+      // FKL-K6: Diğer kalem için program branş önerir; ilk maliyet önerisi firmanın bu kalemdeki en son birim fiyatıdır (kaynağı yazılır). Yürüyen işi beklemez.
+      for (const [n, k] of kalemler.entries()) if (!k.kartela) await (await import('./kartela_oneri.js')).kuyrukOneriYaz(c, { dosya: e.dosya_ref, aciklama: k.aciklama, fiyat: k.fiyat, kaynak: `Çözüm Ortağı birim fiyatı (${fno})`, satir: satirKimlik[n] });
       await firmaFiyatTeklifiGuncelleToplamEur(c, [ft.kimlik]);
       const disi = await firmaAralikIsaretle(c, ft.kimlik); // YG-234, FKL-K4: fiyat aralığının üst sınırını aşan kalem işareti LGM ekranında (alt sınırın altı işaretlenmez)
       // F6a-K1: iade edilen sürümün işaretli gizli hasar riski bağı yeni sürüme taşınır (LGM kontrolünde değiştirilebilir).

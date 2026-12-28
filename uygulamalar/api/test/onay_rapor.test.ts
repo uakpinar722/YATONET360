@@ -111,14 +111,17 @@ describe('teknik rapor (YG-200, YG-280, YG-428, YG-1518)', () => {
     expect((await o.sup.query(`SELECT 1 FROM denetim_izi WHERE eylem = 'Teknik Rapor Revizyonu' AND nesne_kimligi = $1`, [r2.json().kimlik])).rowCount).toBe(1);
   });
 });
+// FKL-K6 (CEO 28.12.2026): öneri Operasyon Müdürü ve Teknik Müdürün ortak onayıyla kartelaya eklenir (Ticari İşler Direktörü onayının yerine).
+const ortak = async (oneri: string, K: { ana: string; alt: string; tali: string; islem: string; birim: string; maliyet: number }) => { const a = await o.ist('POST', '/api/kartela-onerileri/onay', await o.gir('oy'), { oneri, ...K }); expect(a.statusCode, a.body).toBe(200); expect(a.json()).toMatchObject({ durum: 'Onayda', bekleyen: 'Teknik Müdür' }); const b = await o.ist('POST', '/api/kartela-onerileri/onay', await o.gir('ty'), { oneri, ...K }); expect(b.statusCode, b.body).toBe(200); return b.json(); };
 describe('kart önerisi (YG-188)', () => {
-  it('Teknik Uzman önerir, TİD onaylayınca kartelaya eklenir', async () => {
+  it('Teknik Uzman önerir, Operasyon Müdürü ve Teknik Müdür ortak onaylayınca kartelaya eklenir', async () => {
     const d = await o.dosyaAc(); await o.ekipKur(d.kimlik); const K = { ana: 'Acil', alt: 'Acil arıza ve hasar müdahalesi', tali: 'Çağrı sınıflandırması ve sevk', islem: 'Yeni işlem', birim: 'adet', maliyet: 10, gerekce: 'G' };
     expect((await o.ist('POST', `/api/dosya/${d.kimlik}/kart-onerisi`, await o.gir('ds'), K)).statusCode).toBe(403);
     expect((await o.ist('POST', `/api/dosya/${d.kimlik}/kart-onerisi`, await o.gir('tu'), { ...K, tali: 'Olmayan' })).statusCode).toBe(400); // YG-857
     const r = await o.ist('POST', `/api/dosya/${d.kimlik}/kart-onerisi`, await o.gir('tu'), K);
     expect(r.statusCode, r.body).toBe(200);
-    await o.karar((await o.kart('Kart Önerisi', r.json().kimlik)).kimlik, 'tid', 'Onayla');
+    expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Kart Önerisi' AND nesne_kimligi = $1`, [r.json().kimlik])).rows[0].n).toBe(0); // Ticari İşler Direktörüne kart açılmaz
+    await ortak(r.json().kimlik, K);
     const v = (await o.sup.query(`SELECT kod, durum FROM kart_onerisi WHERE kimlik = $1`, [r.json().kimlik])).rows[0];
     expect(v.durum).toBe('Eklendi');
     expect((await o.sup.query(`SELECT islem FROM kartela_kalemi WHERE kod = $1`, [v.kod])).rows[0].islem).toBe('Yeni işlem');
@@ -130,7 +133,8 @@ describe('karar ekranı kontrol listesi (YG-1389)', () => {
   it('risk bazlı kısa kontroller yalnız makama, ilgili maddelerle görünür', async () => {
     const d = await o.dosyaAc(); await o.ekipKur(d.kimlik); const K = { ana: 'Acil', alt: 'Acil arıza ve hasar müdahalesi', tali: 'Çağrı sınıflandırması ve sevk', islem: 'Kontrol işlemi', birim: 'adet', maliyet: 10, gerekce: 'G' };
     const r = await o.ist('POST', `/api/dosya/${d.kimlik}/kart-onerisi`, await o.gir('tu'), K); expect(r.statusCode, r.body).toBe(200);
-    const kart = (await o.kart('Kart Önerisi', r.json().kimlik)).kimlik;
+    // FKL-K6: yeni öneri karta düşmez; karar kontrolü özelliği eski düzenin (YG-188) kart türüyle sınanır.
+    const kart = await (await import('../src/is_motoru.js')).kartAc(o.db, { tur: 'Kart Önerisi', baslik: `Kartela Önerisi · ${K.islem}`, ozet: 'G', hazirlayan: o.K.tu, zincir: [(await o.sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Ticari İşler Direktörü'`)).rows[0].kimlik], nesneTuru: 'Kart Önerisi', nesneKimligi: r.json().kimlik });
     expect((await o.ist('GET', `/api/is/${kart}/karar-kontrolleri`, await o.gir('tu'))).statusCode).toBe(404);
     const al = async () => ((await o.ist('GET', `/api/is/${kart}/karar-kontrolleri`, await o.gir('tid'))).json().kontroller as { ad: string; sonuc: boolean }[]);
     const k1 = await al(); expect(k1.find((x) => x.ad === 'Görev Ayrılığı')?.sonuc).toBe(true); expect(k1.some((x) => x.ad === 'Açık Garanti veya Şikâyet')).toBe(false);

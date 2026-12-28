@@ -1044,7 +1044,7 @@
 },
 {
 "t": "m",
-"m": "“Kartela dışı” kalem için Teknik Uzmanın hazırladığı kart önerisini onaylayarak kalemi kartelaya ekletir."
+"m": "“Kartela dışı” kalemin kartelaya eklenmesi Operasyon Müdürü ve Teknik Müdürün ortak onayıyla olur (FKL-K6); eklenen kalemi Kartela Maliyetleri ekranında izler."
 },
 {
 "t": "m",
@@ -6246,6 +6246,10 @@
 },
 {
 "t": "m",
+"m": "Kartela Önerileri: Diğer (Kartelada Yok) olarak girilen kalemler için programın önerdiği ana, alt ve tali branşı, işlem adını, birimi ve maliyeti Teknik Müdürle ayrı ayrı onaylar (FKL-K6); ikisi de onaylayınca kalem kartelaya eklenir, biri gerekçeyle reddederse öneri düşer. İş yürüyen dosyaları beklemez."
+},
+{
+"t": "m",
 "m": "Kritik öncelikli talep açılışını ve önceliğini son onay makamı olarak onaylar."
 },
 {
@@ -7241,6 +7245,10 @@
 "m": "Onarım dosyalarında teknik yöntemin, kalite planının ve kabul ölçütlerinin doğru kurulmasından; Teknik Uzman ve Saha Koordinatörü kapasitesinin yönetiminden ve aralarında iş dağıtımından sorumludur. Dosya ekibi açılışta tek ekranda atanır; atama Teknik Müdürün yetkisindeyse “Dosya Ekibi Onayı” kartıyla ona gelir; sonraki Teknik Uzman değişikliği, ek veya sorumlu Teknik Uzman ve vekil uzman ataması ondadır; dosyadaki teknik gözetim yöneticisi görevini kendisi yürütür; Saha Koordinatörünü Operasyon Müdürüyle koordine ederek atar. Keşif paketini Operasyon Müdürüyle ayrı ayrı onaylar (her satırın kabul ölçütü ve kalite kabul sınıfı; LGM Teknik Raporu, kapsam cetveli ve kalite planı bu ortak onayla oluşur); yalnız keşif paketi olmayan eski dosyalarda keşif ve teknik kapsamı ve teknik raporu onaylar, Kapsam Hazırlık Toplantısına başkanlık eder; dosya zorluk katsayısını belirler, A sınıfı işlerde serbest bırakmaya katılır, teknik görüş ayrılığını gerekçeli karara bağlar ve yöntemin maliyet veya hız uğruna teknik sınırların dışına çıkmasını engeller. Onay makamı Teknik ve Operasyon Direktörüdür."
 },
 {
+"t": "m",
+"m": "Kartela Önerileri: Diğer (Kartelada Yok) olarak girilen kalemler için programın önerdiği ana, alt ve tali branşı, işlem adını, birimi ve maliyeti Operasyon Müdürüyle ayrı ayrı onaylar (FKL-K6); ikisi de onaylayınca kalem kartelaya eklenir, biri gerekçeyle reddederse öneri düşer. İş yürüyen dosyaları beklemez."
+},
+{
 "t": "b",
 "m": "Sorumluluklar ve Yapılacak İşler"
 },
@@ -7928,7 +7936,7 @@
 },
 {
 "t": "m",
-"m": "Kartela dışı kalem: kodu olmayan kalem için kart önerisi hazırlar; kalem Ticari İşler Direktörü onayıyla kartelaya eklenir; satış fiyatının sistemce maliyet × 1,3 kuralıyla yazıldığını ve bant dışı kalemin Ticari İşler Direktörü onayına bağlı olduğunu bilir."
+"m": "Kartela dışı kalem: kodu olmayan kalem için kart önerisi hazırlar; kalem Operasyon Müdürü ve Teknik Müdürün ortak onayıyla kartelaya eklenir; satış fiyatının sistemce maliyet × 1,3 kuralıyla yazıldığını ve bant dışı kalemin Ticari İşler Direktörü onayına bağlı olduğunu bilir."
 },
 {
 "t": "m",
