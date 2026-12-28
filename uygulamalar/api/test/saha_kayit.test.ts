@@ -153,10 +153,10 @@ describe('düzeltme, yeniden başlatma, toplantı, eskalasyon (YG-380, YG-262, Y
     expect(r.statusCode, r.body).toBe(200);
     expect((await o.sup.query(`SELECT 1 FROM bildirim WHERE kullanici_ref = $1 AND olay_anahtari LIKE $2`, [o.K.km, `is-emri-durdu:${e}%`])).rowCount).toBe(1);
   });
-  it('TPL-07 kaydı olmadan onarım başlamaz; keşif ve acil muaf; yalnız Dosya Sorumlusu kaydeder; firma görür; bir kez', async () => {
+  it('K4-K2: başlangıç toplantısı yalnız gerekli olması durumunda yapılır, kaydı olmadan hiçbir iş türü beklemez; yalnız Dosya Sorumlusu kaydeder; firma görür; bir kez', async () => {
     const { e } = await isEmri('Başlangıç Kontrolünde'); const u = `/api/is-emri/${e}/baslangic-toplantisi`;
     const { baslangicToplantiEngeli } = await import('../src/saha_kayit.js');
-    expect(await baslangicToplantiEngeli(o.db, e, 'KN')).toBeNull(); expect(await baslangicToplantiEngeli(o.db, e, 'AC')).toBeNull(); expect(await baslangicToplantiEngeli(o.db, e, 'ON')).toContain('toplantısı');
+    expect(await baslangicToplantiEngeli(o.db, e, 'KN')).toBeNull(); expect(await baslangicToplantiEngeli(o.db, e, 'AC')).toBeNull(); expect(await baslangicToplantiEngeli(o.db, e, 'ON')).toBeNull(); expect(await baslangicToplantiEngeli(o.db, e, 'EK')).toBeNull();
     const g = { tarih: '2026-11-04', katilimcilar: 'Saha Koordinatörü, Firma Yetkilisi', konusulanlar: 'İSG', kisaForm: true };
     expect((await o.ist('POST', u, await o.gir('tu'), g)).statusCode).toBe(403);
     expect((await o.ist('POST', u, await o.gir('ds'), { ...g, katilimcilar: '' })).statusCode).toBe(400);

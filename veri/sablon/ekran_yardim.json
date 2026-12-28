@@ -585,7 +585,7 @@
    {
     "kod": "A10-2",
     "ad": "Dosyalarım",
-    "aciklama": "Bu sayfada size atanmış dosyaları öncelik, aşama, sonraki adım ve hedef süreleriyle izler, takyidatlı ve vefat işaretli dosyalarda Hukuk, Risk ve Uyum Direktörüne talep gönderir, gerektiğinde öncelik düşürme talebinde bulunursunuz. Dosyayı açtığınızda en üstte Bu Aşamada Yapılacaklar bölümü sıradaki işi, yapılacaklar tablosunu ve bu aşamanın bölümlerini gösterir; bu aşamaya ait olmayan bölümler gizlidir ve Diğer Bölümleri Göster ile açılır."
+    "aciklama": "Bu sayfada size atanmış dosyaları öncelik, aşama, sonraki adım ve hedef süreleriyle izler, takyidatlı ve vefat işaretli dosyalarda Hukuk, Risk ve Uyum Direktörüne talep gönderir, gerektiğinde öncelik düşürme talebinde bulunursunuz. Dosyayı açtığınızda en üstte Bu Aşamada Yapılacaklar bölümü sıradaki işi, yapılacaklar tablosunu ve bu aşamanın bölümlerini gösterir; bu aşamaya ait olmayan bölümler gizlidir ve Diğer Bölümleri Göster ile açılır. İş emrinin Saha Kayıtları bölümündeki başlangıç toplantısı yalnız gerekli olması durumunda yapılır (ör. birden çok ekibin aynı alanda çalışacağı ya da iş sınırlarının, enerji ve akışkan izolasyonunun taraflarla netleştirilmesi gereken işlerde); yapılırsa kaydını orada girersiniz. Toplantı kaydı işe başlamayı, zorunlu formları ve kapanışı beklemez."
    },
    {
     "kod": "A10-3",
@@ -630,7 +630,8 @@
    "Bölüme Git": "İlgili bölüm açılır ve sayfa o bölüme kayar; kayıt değişmez.",
    "Formu Aç": "Yapılacak işin formu açılır ve ilk alana gidilir; kayıt değişmez.",
    "Diğer Bölümleri Göster": "Dosyanın bu aşamaya ait olmayan bölümleri de kapalı başlıklar olarak gösterilir; tercihiniz hatırlanır.",
-   "Yalnız Bu Aşamayı Göster": "Bu aşamaya ait olmayan kapalı bölümler yeniden gizlenir; tercihiniz hatırlanır."
+   "Yalnız Bu Aşamayı Göster": "Bu aşamaya ait olmayan kapalı bölümler yeniden gizlenir; tercihiniz hatırlanır.",
+   "Toplantıyı Kaydet": "Başlangıç toplantısının tarihi, katılımcıları ve konuşulanları iş emrine kaydedilir; firma görür. Başlangıç toplantısı yalnız gerekli olması durumunda yapılır; yapılırsa kaydını buraya girin."
   },
   "tur": [
    {

@@ -5,6 +5,15 @@ type Form = { kod: string; ad: string; sql: string; teklifSonrasi: boolean };
 const ISE = (t: string) => `SELECT 1 FROM ${t} x JOIN is_emri e ON e.kimlik = x.is_emri_ref WHERE e.dosya_ref = $1 LIMIT 1`;
 const DOSYA = (t: string) => `SELECT 1 FROM ${t} WHERE dosya_ref = $1 LIMIT 1`;
 
+/**
+ * K4-K2 (CEO 28.12.2026, A): FR-ONR-002 iş emrinin işe başlama kaydına bağlıdır, başlangıç toplantısına (TPL-07) değil. Keşif dışındaki bir iş emrinde
+ * (1) iş başlamış ya da Teknik Müdürün İşe Başlama Kontrolü verilmiştir (baslangic_sonucu Başlanabilir / Koşullu Başlanabilir; firma.ts isiBaslat) veya
+ * (2) firmanın kabulde işaretlediği ön koşullar tamamdır (is_emri.firma_on_kosul bütün ON_KOSULLAR, süresi geçmiş kalibrasyon yok; firma.ts onKosulEksikleri ile aynı kural).
+ * Keşif paketi olmayan eski dosyada kayıtlı başlangıç toplantısı da kabul edilir. Başlangıç toplantısı yalnız gerekli olması durumunda yapılır; yokluğu eksik form doğurmaz.
+ */
+const ISE_BASLAMA = `SELECT 1 FROM is_emri e WHERE e.dosya_ref = $1 AND e.is_emri_turu <> 'KN' AND (e.baslangic_sonucu IN ('Başlanabilir', 'Koşullu Başlanabilir')
+  OR (e.firma_on_kosul @> $2::text[] AND NOT EXISTS (SELECT 1 FROM firma_ekipmani f WHERE f.kurulus_ref = e.kurulus_ref AND f.kullanilabilir AND f.kalibrasyon_bitis < current_date))
+  OR (EXISTS (SELECT 1 FROM baslangic_toplantisi t WHERE t.is_emri_ref = e.kimlik) AND NOT EXISTS (SELECT 1 FROM kesif_paketi k WHERE k.dosya_ref = $1))) LIMIT 1`;
 /** YG-635: zorunlu form seti kayıt türlerine bağlıdır. FR-TIC-001 kullanım dışıdır (YG-653). */
 const FORMLAR: Form[] = [
   { kod: 'FR-OPS-009', ad: 'Hasar İhbar ve İlk Kayıt', sql: `SELECT 1 FROM dosya WHERE kimlik = $1 AND talep_ref IS NOT NULL`, teklifSonrasi: false },
@@ -16,7 +25,7 @@ const FORMLAR: Form[] = [
   { kod: 'FR-TIC-008', ad: 'Fiyat Teklifi', sql: DOSYA('fiyat_teklifi'), teklifSonrasi: true },
   { kod: 'FR-OPS-007', ad: 'Onay Kararı', sql: `SELECT 1 FROM fiyat_teklifi WHERE dosya_ref = $1 AND karar IS NOT NULL LIMIT 1`, teklifSonrasi: true },
   { kod: 'FR-OPS-008', ad: 'İş Emri', sql: DOSYA('is_emri'), teklifSonrasi: true },
-  { kod: 'FR-ONR-002', ad: 'Onarım Alanı Teslimi ve İşe Başlama', sql: ISE('baslangic_toplantisi'), teklifSonrasi: true },
+  { kod: 'FR-ONR-002', ad: 'Onarım Alanı Teslimi ve İşe Başlama', sql: ISE_BASLAMA, teklifSonrasi: true },
   { kod: 'RP-RAP-001', ad: 'İlerleme Kaydı', sql: ISE('is_emri_ilerleme'), teklifSonrasi: true },
   { kod: 'FR-KLT-009', ad: 'Kabul Kaydı', sql: DOSYA('kabul_kaydi'), teklifSonrasi: true },
 ];
@@ -66,7 +75,8 @@ export async function zorunluFormlar(db: Db, dosya: string): Promise<FormDurumu[
   // Ek II §10.7: bakım ve planlı hizmette Teknik Rapor aranmaz.
   const planli = Boolean((await db.query(`SELECT 1 FROM dosya WHERE kimlik = $1 AND oncelik = 'Planlı' AND dosya_niteligi <> 'Sigorta bağlantılı'`, [dosya])).rowCount);
   const l: FormDurumu[] = [];
-  for (const f of FORMLAR) if ((teklif || !f.teklifSonrasi) && !(planli && f.kod === 'RP-RAP-002')) l.push({ kod: f.kod, ad: f.ad, var: Boolean((await db.query(f.sql, [dosya])).rowCount) });
+  const { ON_KOSULLAR } = await import('./firma_ek.js'); // K4-K2: FR-ONR-002 ön koşul listesi (döngüsel yüklemeyi önlemek için geç yükleme)
+  for (const f of FORMLAR) if ((teklif || !f.teklifSonrasi) && !(planli && f.kod === 'RP-RAP-002')) l.push({ kod: f.kod, ad: f.ad, var: Boolean((await db.query(f.sql, f.sql === ISE_BASLAMA ? [dosya, ON_KOSULLAR] : [dosya])).rowCount) });
   for (const f of KOSULLU) if ((await db.query(f.kosul, [dosya])).rowCount) l.push({ kod: f.kod, ad: f.ad, var: Boolean((await db.query(f.sql, [dosya])).rowCount) });
   for (const f of [HAKEDIS]) if ((await db.query(f.kosul, [dosya])).rowCount) l.push({ kod: f.kod, ad: f.ad, var: Boolean((await db.query(f.sql, [dosya])).rowCount) });
   const br = new Set((await db.query(`SELECT DISTINCT split_part(k.kartela_kodu, '.', 1) b FROM fiyat_teklifi_kalemi k JOIN fiyat_teklifi t ON t.kimlik = k.teklif_ref WHERE t.dosya_ref = $1 AND k.onay_durumu = 'Onaylandı' AND k.kartela_kodu IS NOT NULL`, [dosya])).rows.map((r) => r.b as string));

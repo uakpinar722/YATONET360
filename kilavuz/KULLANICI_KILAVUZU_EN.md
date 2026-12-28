@@ -444,7 +444,7 @@ On this page you see at a glance your work with approaching deadlines, documents
 
 ### My Files
 
-On this page you follow the files assigned to you with priority, stage, next step and target times, send requests to the Legal and Compliance Director for files with encumbrances or a deceased flag, and request a priority downgrade when necessary. When you open a file, the To Do at This Stage section at the top shows the next task, the to-do table and the sections of this stage; sections that do not belong to this stage are hidden and open with Show Other Sections.
+On this page you follow the files assigned to you with priority, stage, next step and target times, send requests to the Legal and Compliance Director for files with encumbrances or a deceased flag, and request a priority downgrade when necessary. When you open a file, the To Do at This Stage section at the top shows the next task, the to-do table and the sections of this stage; sections that do not belong to this stage are hidden and open with Show Other Sections. The kick-off meeting in the Site Records section of the work order is held only when necessary (e.g. where several teams will work in the same area, or where work boundaries and energy and fluid isolation must be agreed with the parties); if it is held, you enter its record there. The meeting record does not hold up work start, mandatory forms or closure.
 
 ### Inbox
 
@@ -486,6 +486,7 @@ On this page you request, with justification, that the file's priority be downgr
 - **Open Form**: The form of the task opens and the first field is focused; no record changes.
 - **Show Other Sections**: The sections of the file that do not belong to this stage are also shown as closed titles; your choice is remembered.
 - **Show This Stage Only**: Closed sections that do not belong to this stage are hidden again; your choice is remembered.
+- **Save Meeting**: The date, participants and topics of the kick-off meeting are recorded on the work order; the contractor can see them. The kick-off meeting is held only when necessary; if it is held, enter its record here.
 
 ### First Use
 

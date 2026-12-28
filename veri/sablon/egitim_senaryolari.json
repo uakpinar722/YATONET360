@@ -1457,7 +1457,7 @@
     "puan": 20,
     "secenekler": [
      {
-      "metin": "İş kendiliğinden başlar: iş emri Aktif olur, teslim tarihi hesaplanır, yat sahibine \"İşe Başlandı\" yazısı gider. Başlangıç toplantısı isteğe bağlıdır; yapılırsa Saha Kayıtları'na kaydederim.",
+      "metin": "İş kendiliğinden başlar: iş emri Aktif olur, teslim tarihi hesaplanır, yat sahibine \"İşe Başlandı\" yazısı gider. Başlangıç toplantısı yalnız gerekli olması durumunda yapılır; yapılırsa Saha Kayıtları'na kaydederim.",
       "dogru": true
      },
      {
@@ -1467,7 +1467,7 @@
       "metin": "Teknik Müdürün İşe Başlama Kontrolü'nü vermesini beklerim."
      }
     ],
-    "aciklama": "Firma kabulde ön koşulları işaretler; hepsi tamamsa iş kendiliğinden başlar. Eksik ön koşul varsa yalnız o zaman Teknik Müdüre \"İşe Başlama Kontrolü\" kartı düşer. Başlangıç toplantısı isteğe bağlıdır ve işe başlamayı engellemez.",
+    "aciklama": "Firma kabulde ön koşulları işaretler; hepsi tamamsa iş kendiliğinden başlar. Eksik ön koşul varsa yalnız o zaman Teknik Müdüre \"İşe Başlama Kontrolü\" kartı düşer. Başlangıç toplantısı yalnız gerekli olması durumunda yapılır ve işe başlamayı engellemez.",
     "kaynak": "Dosya Sorumlusu görev tanımı Görevlendirme; YG-1814"
    },
    {
@@ -12034,7 +12034,7 @@
  {
   "kod": "EGT-TK-45",
   "ad": "Onarım Alanı Teslimi ve Başlangıç Kontrolü",
-  "ozet": "Firma kabulündeki işe başlama ön koşullarını, eksik ön koşulda başlangıç kontrolünü ve karar seçeneklerini, isteğe bağlı başlangıç toplantısını ve iş emri belirsizliğinde yükseltmeyi uygular.",
+  "ozet": "Firma kabulündeki işe başlama ön koşullarını, eksik ön koşulda başlangıç kontrolünü ve karar seçeneklerini, yalnız gerekli olması durumunda yapılan başlangıç toplantısını ve iş emri belirsizliğinde yükseltmeyi uygular.",
   "sira": 195,
   "sure_dk": 15,
   "dosya": {
@@ -12063,7 +12063,7 @@
       "metin": "Firmanın işaretini kendim değiştiririm."
      }
     ],
-    "aciklama": "Firma kabulde ön koşulları işaretler; hepsi tamamsa iş kendiliğinden başlar. Eksik ön koşul varsa iş Başlangıç Kontrolünde kalır ve Teknik Müdüre \"İşe Başlama Kontrolü\" kartı düşer; kontrolü Saha Koordinatörü, Teknik Uzman veya dosyanın Teknik Müdürü yapar. Başlangıç toplantısı isteğe bağlıdır ve işe başlamayı engellemez.",
+    "aciklama": "Firma kabulde ön koşulları işaretler; hepsi tamamsa iş kendiliğinden başlar. Eksik ön koşul varsa iş Başlangıç Kontrolünde kalır ve Teknik Müdüre \"İşe Başlama Kontrolü\" kartı düşer; kontrolü Saha Koordinatörü, Teknik Uzman veya dosyanın Teknik Müdürü yapar. Başlangıç toplantısı yalnız gerekli olması durumunda yapılır ve işe başlamayı engellemez.",
     "kaynak": "Saha Koordinatörü görev tanımı, Olay bazlı (Ek II §1.8, §5.3)"
    },
    {
@@ -40641,7 +40641,7 @@
    },
    {
     "rol": "Kalite Uzmanı",
-    "durum": "Yeni bir dosyanın Başlangıç toplantısına davet edildiniz.",
+    "durum": "Gerekli olduğu için yapılacak bir başlangıç toplantısına davet edildiniz.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -40659,7 +40659,7 @@
       "dogru": true
      }
     ],
-    "aciklama": "Kalite Uzmanı Başlangıç ve Kabul ve Teslim toplantılarına gerektiğinde katılır; Kalite Uzmanı TPL-07'de kontrol noktalarını ve durdurma yetkisini açıklar.",
+    "aciklama": "Başlangıç toplantısı yalnız gerekli olması durumunda yapılır. Kalite Uzmanı Başlangıç ve Kabul ve Teslim toplantılarına gerektiğinde katılır; Kalite Uzmanı TPL-07'de kontrol noktalarını ve durdurma yetkisini açıklar.",
     "kaynak": "Kalite Uzmanı görev tanımı, Katıldığı toplantılar; Kalite Uzmanı görev tanımı, Olay bazlı (Ek II §1.8)"
    },
    {

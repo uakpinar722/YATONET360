@@ -136,6 +136,20 @@ describe('F4: paketli sigortalı dosya onarımdan arşive', () => {
     expect(tg).toEqual([]); // ADM-4 A (CEO 27.12.2026): teslim tarihi sigortaya ilk İlerleme Özetiyle gider
   });
 
+  it('K4-K2: ön koşulları tamam paketli dosyada FR-ONR-002 eksik sayılmaz, Yapılacaklar listesinde Form Bekleniyor çıkmaz; başlangıç toplantısı kaydının olmaması hiçbir uyarı doğurmaz', async () => {
+    expect((await o.sup.query(`SELECT count(*)::int n FROM baslangic_toplantisi t JOIN is_emri e ON e.kimlik = t.is_emri_ref WHERE e.dosya_ref = $1`, [S.dosya])).rows[0].n).toBe(0);
+    expect((await o.sup.query(`SELECT 1 FROM kesif_paketi WHERE dosya_ref = $1`, [S.dosya])).rowCount).toBe(1);
+    const d = await dosya(); expect(d.statu).toBe('Aktif');
+    const { zorunluFormlar } = await import('../src/zorunlu_form.js');
+    expect((await zorunluFormlar(o.db, S.dosya!)).find((x) => x.kod === 'FR-ONR-002')).toMatchObject({ var: true });
+    const v = (await o.ist('GET', `/api/dosya/${S.dosya}`, await o.gir('ds'))).json();
+    const isler = (v.yapilacaklar as { is: string }[]).map((x) => x.is);
+    expect(isler.filter((x) => x.startsWith('Form Bekleniyor: Onarım Alanı Teslimi'))).toEqual([]);
+    expect(isler.filter((x) => /toplant/i.test(x))).toEqual([]);
+    expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE durum = 'Bekliyor' AND (baslik ILIKE '%aşlangıç toplantı%' OR ozet ILIKE '%aşlangıç toplantı%')`)).rows[0].n).toBe(0);
+    expect((await o.sup.query(`SELECT count(*)::int n FROM bildirim WHERE baslik ILIKE '%aşlangıç toplantı%' OR ozet ILIKE '%aşlangıç toplantı%'`)).rows[0].n).toBe(0);
+  });
+
   it('(c) ön koşul eksikse iş başlamaz; yalnız o zaman Teknik Müdüre İşe Başlama Kontrolü kartı düşer; Teknik Müdür gerekçeyle başlatır', async () => {
     const e2 = (await o.sup.query(`INSERT INTO is_emri (is_emri_no, is_emri_turu, dosya_ref, teklif_ref, kurulus_ref, uygulama_yeri, kapsam, firma_bedeli_eur, hazirlayan_ref, teknik_sonuc, statu, yayim_zamani, yanit_son) VALUES ($1,'ON',$2,$3,$4,'Göcek','Ek deneme işi',0,$5,'Tamam','Kabul Bekliyor',now(),now() + interval '1 day') RETURNING kimlik`, [`${S.dosyaNo}-ON99`, S.dosya, S.teklif, firma, o.K.oy])).rows[0].kimlik;
     const r = await o.ist('POST', `/api/firma-portal/is-emri/${e2}/yanit`, firmaC, { yanit: 'Kabul', kod: await firmaKodu(), onKosul: ON_KOSULLAR.filter((x) => x !== 'Enerji Kesme') });
@@ -211,6 +225,7 @@ describe('F4: paketli sigortalı dosya onarımdan arşive', () => {
     expect(k.baslik).toContain('Kapanış Özeti Onayı');
     await o.zincirYurut(k.kimlik);
     expect((await dosya()).statu).toBe('Teknik Kapalı');
+    expect((await o.sup.query(`SELECT eksiklik_isaretleri FROM kapanis_kontrolu WHERE dosya_ref = $1 ORDER BY olusturma_zamani DESC LIMIT 1`, [S.dosya])).rows[0].eksiklik_isaretleri ?? []).not.toContain('FR-ONR-002'); // K4-K2: toplantı kaydı olmadan kapanış işareti yok
     expect((await o.sup.query(`SELECT durum FROM nihai_kapanis_ozeti WHERE dosya_ref = $1`, [S.dosya])).rows[0].durum).toBe('Onaylandı');
     const g = (await o.sup.query(`SELECT * FROM sigorta_gonderim WHERE tur = 'Kapanış E-postası' AND nesne_kimligi = $1`, [S.dosya])).rows;
     expect(g.length).toBe(1); expect(g[0]).toMatchObject({ durum: 'Teyit Bekliyor', sorumlu_ref: o.K.ds, alici: SIGORTA_EP });
@@ -286,6 +301,19 @@ describe('F4: koşullu ve eski düzen', () => {
     const ikinci = await (await import('../src/kapanis_ozeti.js')).f4KartlariniEsitle(c as never);
     expect(ikinci.eksik).toBe(0);
     expect((await o.sup.query(`SELECT durum FROM is_karti WHERE kimlik = $1`, [kart])).rows[0].durum).toBe('Yerine Geçti');
+    expect((await o.sup.query(`SELECT 1 FROM denetim_izi WHERE eylem = 'İş Kartı Yerine Geçti' AND nesne_kimligi = $1`, [kart])).rowCount).toBe(1);
+  });
+
+  it('K4-K2: kurulum eşitlemesi başlangıç toplantısını isteyen bekleyen kartı Yerine Geçti ile kapatır, Toplantı Kararına dokunmaz; ikinci çalışmada 0', async () => {
+    const { kartAc } = await import('../src/is_motoru.js'); const { k4k2KartlariniEsitle } = await import('../araclar/kurulum.js');
+    const kart = await kartAc(o.sup as never, { tur: 'Doğan Görev', kategori: 'gorev', baslik: `${S.dosyaNo} · Başlangıç Toplantısı`, ozet: 'Başlangıç toplantısı kaydı bekleniyor', sahipKullanici: o.K.ds, nesneTuru: 'Dosya', nesneKimligi: S.dosya! });
+    const karar = await kartAc(o.sup as never, { tur: 'Toplantı Kararı', kategori: 'gorev', baslik: `${S.dosyaNo} · Toplantı Kararı · Başlangıç toplantısı`, ozet: 'Kararı uygula', sahipKullanici: o.K.ds, nesneTuru: 'Dosya', nesneKimligi: S.dosya! });
+    const c = o.sup;
+    await c.query('BEGIN'); const n = await k4k2KartlariniEsitle(c as never); await c.query('COMMIT');
+    expect(n).toBe(1);
+    expect(await k4k2KartlariniEsitle(c as never)).toBe(0);
+    expect((await o.sup.query(`SELECT durum FROM is_karti WHERE kimlik = $1`, [kart])).rows[0].durum).toBe('Yerine Geçti');
+    expect((await o.sup.query(`SELECT durum FROM is_karti WHERE kimlik = $1`, [karar])).rows[0].durum).toBe('Bekliyor');
     expect((await o.sup.query(`SELECT 1 FROM denetim_izi WHERE eylem = 'İş Kartı Yerine Geçti' AND nesne_kimligi = $1`, [kart])).rowCount).toBe(1);
   });
 });

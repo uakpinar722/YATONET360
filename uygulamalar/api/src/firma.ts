@@ -1135,7 +1135,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     if (kal.length) eksikOn.push(`Ekipman Kalibrasyonu (${kal.map((x) => `${x.ad} ${x.seri_no}`).join(', ')})`);
     return eksikOn;
   };
-  /** İşe başlama engelleri (plan, iş başı avansı); F4 (CEO 26.12.2026): başlangıç toplantısı isteğe bağlıdır, kaydı Dosya Sorumlusunda kalır ama başlamayı engellemez. */
+  /** İşe başlama engelleri (plan, iş başı avansı); F4 (CEO 26.12.2026): başlangıç toplantısı isteğe bağlıdır, kaydı Dosya Sorumlusunda kalır ama başlamayı engellemez; K4-K2: yalnız gerekli olması durumunda yapılır. */
   const baslamaEngeli = async (db: Pool | PoolClient, e: { dosya_ref: string; is_emri_turu: string }) => await planEngeli(db, e.dosya_ref, e.is_emri_turu) ?? (e.is_emri_turu === 'ON' ? await isBasiAvansEngeli(db, e.dosya_ref) : null);
   /**
    * İş başlar: iş emri Aktif, teslim tarihi hesaplanır (SRE-1), yat sahibine "İşe Başlandı" (BLD-02, K-197 tamponlu tarih) gider. ADM-4 A (CEO 27.12.2026): sigortaya ayrı

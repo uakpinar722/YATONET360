@@ -52,10 +52,12 @@ export async function ekBulguBildir(c: Db, dosya: string, isEmri: string): Promi
   }
 }
 
-/** YG-580: her mobilizasyonda TPL-07; keşif ve acil ilk tedbir toplantıyı beklemez. */
-export async function baslangicToplantiEngeli(db: Db, isEmri: string, tur: string): Promise<string | null> {
-  if (tur === 'KN' || tur === 'AC') return null;
-  return (await db.query(`SELECT 1 FROM baslangic_toplantisi WHERE is_emri_ref = $1`, [isEmri])).rowCount ? null : 'Başlangıç toplantısı kaydı bekleniyor; Dosya Sorumlusunun kaydetmesini rica ederiz.';
+/**
+ * K4-K2 (CEO 28.12.2026): başlangıç toplantısı (TPL-07) rutin değildir, yalnız gerekli olması durumunda yapılır; hiçbir iş türünde işe başlamayı, zorunlu formu
+ * veya kapanışı beklemez. Önceki YG-580 engeli (her mobilizasyonda TPL-07) kalktı; işlev geriye dönük uyumluluk için kalır ve her zaman engelsiz döner.
+ */
+export async function baslangicToplantiEngeli(_db: Db, _isEmri: string, _tur: string): Promise<string | null> {
+  return null;
 }
 
 /** YG-417: Teslim Talebi 24 saatte sonuçlanmazsa uyuşmazlık sayılır ve Operasyon Müdürüne yükselir. YG-350: firma yeniden değerlendirme görevi ve karne özeti. */
@@ -306,7 +308,7 @@ export function sahaKayitYollari(s: FastifyInstance, b: Baglam) {
     } catch (x) { await c.query('ROLLBACK').catch(() => {}); throw x; } finally { c.release(); }
   });
 
-  // YG-329, YG-580, YG-425: TPL-07 kaydını Dosya Sorumlusu girer; firma görür.
+  // YG-329, YG-425: TPL-07 kaydını Dosya Sorumlusu girer; firma görür. K4-K2: toplantı yalnız gerekli olması durumunda yapılır; kayıt isteğe bağlıdır, hiçbir şeyi beklemez.
   s.post('/is-emri/:id/baslangic-toplantisi', oturumlu, async (i, y) => {
     const o = i.oturum!; const e = await lgmIsi((i.params as { id: string }).id, o.kullanici); const g = (i.body ?? {}) as { tarih?: string; kisaForm?: boolean; katilimcilar?: string; konusulanlar?: string };
     if (!e) return yok(y);

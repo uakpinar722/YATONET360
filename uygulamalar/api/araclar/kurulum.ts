@@ -417,6 +417,7 @@ export async function kesifPlanEsitle(ad: string, superParola: string) {
       const adm45 = await (await import('../src/sigorta_gonderim.js')).adm45GonderimleriniEsitle(c); // ADM-4 A ve ADM-5 A (CEO 27.12.2026): yeni akışta açılmayan dış gönderimler Yerine Geçti ile kapanır
       const f5a = await f5aKartlariniEsitle(c); // F5a (CEO 27.12.2026, B1–B10): kart olmaktan çıkan işlerin bekleyen kartları Yerine Geçti ile kapanır
       const f6k = await f6kKartlariniEsitle(c); // F6-K2 (CEO 28.12.2026): paketli dosyada elle ek rapor ve ek teklif doğan görevleri Yerine Geçti ile kapanır
+      const k4k2 = await k4k2KartlariniEsitle(c); // K4-K2 (CEO 28.12.2026): başlangıç toplantısını isteyen bekleyen kartlar Yerine Geçti ile kapanır
       await c.query('COMMIT');
       if (r.acilan || r.tasinan) console.log(`keşif planı onay kartları: ${r.acilan} yeniden açıldı, ${r.tasinan} doğru makama geçti`);
       console.log(`RK2-A: ${ruhsat} "Ruhsat ve Kimlik Belgelerini Yükle" kartı Yerine Geçti ile kapandı`);
@@ -424,7 +425,8 @@ export async function kesifPlanEsitle(ad: string, superParola: string) {
       console.log(`ADM-4/ADM-5: ${adm45.teslimTarihi} ayrı teslim tarihi gönderimi, ${adm45.onayBelgesi} sigorta onaylı dosyada onay belgesi gönderimi (Dış Gönderim Teyidi kartı) Yerine Geçti ile kapandı`);
       console.log(f5aSatiri(f5a));
       console.log(`F6-K2: ${f6k} Ek Teknik Rapor / Ek Fiyat Teklifi doğan görevi (keşif paketli dosya) Yerine Geçti ile kapandı`);
-      return { ...r, ruhsat, f4, adm45, f5a, f6k };
+      console.log(`K4-K2: ${k4k2} başlangıç toplantısı kartı Yerine Geçti ile kapandı`);
+      return { ...r, ruhsat, f4, adm45, f5a, f6k, k4k2 };
     } catch (e) { await c.query('ROLLBACK'); throw e; }
   } finally { c.release(); await havuz.end(); }
 }
@@ -524,6 +526,22 @@ export async function f6kKartlariniEsitle(c: pg.PoolClient): Promise<number> {
     if (!(await paketliAkis(c, r.nesne_kimligi))) continue;
     if (!(await kartlariKapat(c, { kimlik: r.kimlik, durum: ['Bekliyor', 'İade Edildi'] }, 'Yerine Geçti'))) continue;
     await izYaz(c, { eylem: 'İş Kartı Yerine Geçti', nesneTuru: 'İş Kartı', nesneKimligi: r.kimlik, yeni: { tur: 'Doğan Görev', kaynak: 'BLD-04', nesne: r.nesne_kimligi, durum: 'Yerine Geçti' }, gerekce: 'F6-K2 (CEO 28.12.2026): keşif paketli dosyada Ek Teknik Rapor ve Ek Fiyat Teklifi firmanın ek keşif paketiyle kendiliğinden oluşur; elle ek rapor ve ek teklif görevi açılmaz', sonuc: 'Başarılı', kanal: 'Sistem' }); n++;
+  }
+  return n;
+}
+
+/**
+ * K4-K2 (CEO 28.12.2026): başlangıç toplantısı (TPL-07) yalnız gerekli olması durumunda yapılır; program onu görev, kart veya hatırlatma olarak istemez.
+ * Toplantıyı isteyen bekleyen kartlar (başlığında veya özetinde başlangıç toplantısı geçen görev ve işlem kartları) silinmeden "Yerine Geçti" ile kapanır.
+ * Yapılmış toplantının kararından doğan Toplantı Kararı ve Toplantı Vekili kartlarına dokunulmaz. Tekrar çalıştırılınca 0 sayar.
+ */
+export async function k4k2KartlariniEsitle(c: pg.PoolClient): Promise<number> {
+  const { kartlariKapat } = await import('../src/is_motoru.js'); const { izYaz } = await import('../src/denetim.js');
+  let n = 0;
+  for (const r of (await c.query(`SELECT kimlik, tur, nesne_kimligi FROM is_karti WHERE durum IN ('Bekliyor', 'İade Edildi') AND kategori IN ('gorev', 'islem')
+      AND tur NOT IN ('Toplantı Kararı', 'Toplantı Vekili') AND (baslik ILIKE '%aşlangıç toplantı%' OR ozet ILIKE '%aşlangıç toplantı%' OR baslik LIKE '%TPL-07%' OR ozet LIKE '%TPL-07%')`)).rows) {
+    if (!(await kartlariKapat(c, { kimlik: r.kimlik, durum: ['Bekliyor', 'İade Edildi'] }, 'Yerine Geçti'))) continue;
+    await izYaz(c, { eylem: 'İş Kartı Yerine Geçti', nesneTuru: 'İş Kartı', nesneKimligi: r.kimlik, yeni: { tur: r.tur, nesne: r.nesne_kimligi, durum: 'Yerine Geçti' }, gerekce: 'K4-K2 (CEO 28.12.2026): başlangıç toplantısı yalnız gerekli olması durumunda yapılır; program toplantıyı görev olarak istemez', sonuc: 'Başarılı', kanal: 'Sistem' }); n++;
   }
   return n;
 }
