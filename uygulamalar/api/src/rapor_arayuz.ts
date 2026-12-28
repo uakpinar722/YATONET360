@@ -1,7 +1,16 @@
 import type { Pool, PoolClient, QueryResult } from 'pg';
+import { ekleSorgusu, esit, guncelleSorgusu, SIMDI, type Alanlar } from './yazim.js';
 
 /** YG-1143: rapor modülünün sahibi olduğu tablolara diğer modüller yalnız bu işlevlerle yazar. */
 type YazDb = Pick<Pool | PoolClient, 'query'>;
+export { esit, SIMDI };
+
+/** kart_onerisi: yeni kayıt (YG-1143; FKL-K6 ortak onayında kartela modülü kullanır). */
+export function kartOnerisiKayitEkle(db: YazDb, alanlar: Alanlar, donus: string[] = ['kimlik']): Promise<QueryResult> { const q = ekleSorgusu('kart_onerisi', alanlar, donus); return db.query(q.sql, q.p); }
+/** kart_onerisi: koşulu sağlayan kayıtların alanlarını yazar (YG-1143; FKL-K6). */
+export function kartOnerisiKayitGuncelle(db: YazDb, kosul: Alanlar, alanlar: Alanlar, donus?: string[]): Promise<QueryResult> { const q = guncelleSorgusu('kart_onerisi', kosul, alanlar, { donus }); return db.query(q.sql, q.p); }
+/** katalog_gelistirme_kaydi: koşulu sağlayan kayıtların alanlarını yazar (YG-1143; FKL-K6 öneri, maliyet ve karar). */
+export function katalogGelistirmeKaydiKayitGuncelle(db: YazDb, kosul: Alanlar, alanlar: Alanlar, donus?: string[]): Promise<QueryResult> { const q = guncelleSorgusu('katalog_gelistirme_kaydi', kosul, alanlar, { donus }); return db.query(q.sql, q.p); }
 
 /** teklif modülünün işlemi; SQL sabittir (YG-1143). */
 export function katalogGelistirmeKaydiEkleTeklif(db: YazDb, p: unknown[]): Promise<QueryResult> { return db.query(`INSERT INTO katalog_gelistirme_kaydi (dosya_ref, kapsam_satiri_ref, anahtar, aciklama, birim) VALUES ($1,$2,lower(btrim($3)),btrim($3),$4) ON CONFLICT (dosya_ref, anahtar) DO NOTHING`, p); }

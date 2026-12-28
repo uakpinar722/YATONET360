@@ -10,6 +10,7 @@ import { kartelaKalemiEkleRapor } from './teklif_arayuz.js';
 import { yururlukSurumu } from './teklif.js';
 import { UUID } from './yat.js';
 import { xlsxUret } from './xlsx.js';
+import { esit, katalogGelistirmeKaydiKayitGuncelle, kartOnerisiKayitEkle, kartOnerisiKayitGuncelle, SIMDI } from './rapor_arayuz.js'; // YG-1143: tablolar rapor modülünündür
 import { bildir } from './bildirim.js';
 
 /**
@@ -67,8 +68,8 @@ export async function bransOnerisi(db: Db, metin: string, adet = 3): Promise<Bra
 export async function kuyrukOneriYaz(c: Db, g: { dosya: string; aciklama: string; fiyat?: number | null; kaynak?: string | null; satir?: string | null }): Promise<void> {
   const q = (await c.query(`SELECT kimlik, oneriler, aciklama FROM katalog_gelistirme_kaydi WHERE ${g.satir ? 'kapsam_satiri_ref = $1' : 'dosya_ref = $1 AND anahtar = lower(btrim($2))'} AND durum IN ('Kuyrukta', 'Öneri Hazırlandı') LIMIT 1`, g.satir ? [g.satir] : [g.dosya, g.aciklama])).rows[0];
   if (!q) return;
-  if (!q.oneriler) await c.query(`UPDATE katalog_gelistirme_kaydi SET oneriler = $2::jsonb WHERE kimlik = $1`, [q.kimlik, JSON.stringify(await bransOnerisi(c, String(q.aciklama)))]);
-  if (g.fiyat != null && g.fiyat > 0) await c.query(`UPDATE katalog_gelistirme_kaydi SET maliyet_onerisi_eur = $2, maliyet_kaynagi = $3 WHERE kimlik = $1`, [q.kimlik, g.fiyat, g.kaynak ?? 'Çözüm Ortağı birim fiyatı']);
+  if (!q.oneriler) await katalogGelistirmeKaydiKayitGuncelle(c, { kimlik: esit(q.kimlik) }, { oneriler: JSON.stringify(await bransOnerisi(c, String(q.aciklama))) });
+  if (g.fiyat != null && g.fiyat > 0) await katalogGelistirmeKaydiKayitGuncelle(c, { kimlik: esit(q.kimlik) }, { maliyet_onerisi_eur: g.fiyat, maliyet_kaynagi: g.kaynak ?? 'Çözüm Ortağı birim fiyatı' });
   await kartelaOneriKartlari(c);
 }
 
@@ -97,8 +98,8 @@ export async function kartelayaEkle(c: PoolClient, o: { kimlik: string; ana_bran
   const sur = await yururlukSurumu(c);
   // AÇ-K5 (CEO 27.12.2026): yeni kalemin izin gerektirir işareti bugünkü kelime kuralıyla önerilir; kartela yetkilisi Kartela Maliyetleri ekranında değiştirebilir.
   await kartelaKalemiEkleRapor(c, [kod, sur, o.ana_brans, o.alt_brans, o.tali_brans, o.islem, o.birim, o.maliyet_eur, (await import('./uyum.js')).kelimeIzinGerektirir(o.islem)]);
-  await c.query(`UPDATE kart_onerisi SET durum = 'Eklendi', kod = $2 WHERE kimlik = $1`, [o.kimlik, kod]);
-  await c.query(`UPDATE katalog_gelistirme_kaydi SET durum = 'Kataloğa Eklendi', kartela_kodu = $2, karar_zamani = now() WHERE kart_onerisi_ref = $1`, [o.kimlik, kod]); // YG-662
+  await kartOnerisiKayitGuncelle(c, { kimlik: esit(o.kimlik) }, { durum: 'Eklendi', kod });
+  await katalogGelistirmeKaydiKayitGuncelle(c, { kart_onerisi_ref: esit(o.kimlik) }, { durum: 'Kataloğa Eklendi', kartela_kodu: kod, karar_zamani: SIMDI }); // YG-662
   await bildir(c, { olay: `kart-oneri:${o.kimlik}`, kullanicilar: [o.hazirlayan_ref], baslik: `Kartela Kodu Hazır: ${kod}` });
   return kod;
 }
@@ -166,16 +167,17 @@ export function kartelaOneriYollari(s: FastifyInstance, b: Baglam) {
       const makam = (k && k.om_onay_zamani && !k.tm_onay_zamani && r.includes(TM) && k.om_onay_ref !== o.kullanici) ? TM
         : (k && k.tm_onay_zamani && !k.om_onay_zamani && r.includes(OM) && k.tm_onay_ref !== o.kullanici) ? OM : r[0]!;
       if (!k) {
-        k = (await c.query(`INSERT INTO kart_onerisi (dosya_ref, ana_brans, alt_brans, tali_brans, islem, birim, maliyet_eur, gerekce, hazirlayan_ref, maliyet_kaynagi) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *`,
-          [q.dosya_ref, alan.ana, alan.alt, alan.tali, alan.islem, alan.birim, alan.maliyet, `Diğer (Kartelada Yok) kalemden program önerisi: ${q.aciklama}`, o.kullanici, q.maliyet_kaynagi ?? null])).rows[0];
-        await c.query(`UPDATE katalog_gelistirme_kaydi SET durum = 'Öneri Hazırlandı', kart_onerisi_ref = $2 WHERE kimlik = $1`, [q.kimlik, k.kimlik]);
+        const yeni = (await kartOnerisiKayitEkle(c, { dosya_ref: q.dosya_ref, ana_brans: alan.ana, alt_brans: alan.alt, tali_brans: alan.tali, islem: alan.islem, birim: alan.birim, maliyet_eur: alan.maliyet, gerekce: `Diğer (Kartelada Yok) kalemden program önerisi: ${q.aciklama}`, hazirlayan_ref: o.kullanici, maliyet_kaynagi: q.maliyet_kaynagi ?? null })).rows[0];
+        k = (await c.query(`SELECT * FROM kart_onerisi WHERE kimlik = $1`, [yeni.kimlik])).rows[0];
+        await katalogGelistirmeKaydiKayitGuncelle(c, { kimlik: esit(q.kimlik) }, { durum: 'Öneri Hazırlandı', kart_onerisi_ref: k.kimlik });
       } else {
         const degisti = k.ana_brans !== alan.ana || k.alt_brans !== alan.alt || k.tali_brans !== alan.tali || k.islem !== alan.islem || k.birim !== alan.birim || Number(k.maliyet_eur) !== alan.maliyet;
         // Düzeltme diğer makamın onayını yeniler.
-        if (degisti) await c.query(`UPDATE kart_onerisi SET ana_brans = $2, alt_brans = $3, tali_brans = $4, islem = $5, birim = $6, maliyet_eur = $7, om_onay_ref = NULL, om_onay_zamani = NULL, tm_onay_ref = NULL, tm_onay_zamani = NULL WHERE kimlik = $1`, [k.kimlik, alan.ana, alan.alt, alan.tali, alan.islem, alan.birim, alan.maliyet]);
+        if (degisti) await kartOnerisiKayitGuncelle(c, { kimlik: esit(k.kimlik) }, { ana_brans: alan.ana, alt_brans: alan.alt, tali_brans: alan.tali, islem: alan.islem, birim: alan.birim, maliyet_eur: alan.maliyet, om_onay_ref: null, om_onay_zamani: null, tm_onay_ref: null, tm_onay_zamani: null });
       }
       const sut = makam === OM ? 'om' : 'tm';
-      k = (await c.query(`UPDATE kart_onerisi SET ${sut}_onay_ref = $2, ${sut}_onay_zamani = now() WHERE kimlik = $1 RETURNING *`, [k.kimlik, o.kullanici])).rows[0];
+      await kartOnerisiKayitGuncelle(c, { kimlik: esit(k.kimlik) }, { [`${sut}_onay_ref`]: o.kullanici, [`${sut}_onay_zamani`]: SIMDI });
+      k = (await c.query(`SELECT * FROM kart_onerisi WHERE kimlik = $1`, [k.kimlik])).rows[0];
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Kartela Önerisi Onayı', nesneTuru: 'Kart Önerisi', nesneKimligi: k.kimlik, yeni: { makam, ...alan }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       let kod: string | null = null;
       if (k.om_onay_zamani && k.tm_onay_zamani) kod = await kartelayaEkle(c, k);
@@ -195,9 +197,10 @@ export function kartelaOneriYollari(s: FastifyInstance, b: Baglam) {
       const q = g.kuyruk ? (await c.query(`SELECT * FROM katalog_gelistirme_kaydi WHERE kimlik = $1 FOR UPDATE`, [g.kuyruk])).rows[0] : undefined;
       if (g.kuyruk && (!q || !['Kuyrukta', 'Öneri Hazırlandı'].includes(q.durum))) return y.code(409).send({ hata: 'Bu kalem için karar verilmiştir.' });
       const oneri = g.oneri ?? q?.kart_onerisi_ref ?? null;
-      if (oneri) await c.query(`UPDATE kart_onerisi SET durum = 'Reddedildi', red_gerekcesi = $2, reddeden_rol = $3 WHERE kimlik = $1 AND durum = 'Onayda'`, [oneri, g.gerekce!.trim(), r[0]]);
-      if (q) await c.query(`UPDATE katalog_gelistirme_kaydi SET durum = 'Kataloğa Alınmadı', karar_gerekcesi = $2, karar_veren_ref = $3, karar_zamani = now() WHERE kimlik = $1`, [q.kimlik, g.gerekce!.trim(), o.kullanici]);
-      else if (oneri) await c.query(`UPDATE katalog_gelistirme_kaydi SET durum = 'Kataloğa Alınmadı', karar_gerekcesi = $2, karar_veren_ref = $3, karar_zamani = now() WHERE kart_onerisi_ref = $1 AND durum IN ('Kuyrukta', 'Öneri Hazırlandı')`, [oneri, g.gerekce!.trim(), o.kullanici]);
+      const karar = { durum: 'Kataloğa Alınmadı', karar_gerekcesi: g.gerekce!.trim(), karar_veren_ref: o.kullanici, karar_zamani: SIMDI };
+      if (oneri) await kartOnerisiKayitGuncelle(c, { kimlik: esit(oneri), durum: 'Onayda' }, { durum: 'Reddedildi', red_gerekcesi: g.gerekce!.trim(), reddeden_rol: r[0] });
+      if (q) await katalogGelistirmeKaydiKayitGuncelle(c, { kimlik: esit(q.kimlik) }, karar);
+      else if (oneri) await katalogGelistirmeKaydiKayitGuncelle(c, { kart_onerisi_ref: esit(oneri), durum: ['Kuyrukta', 'Öneri Hazırlandı'] }, karar);
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Kartela Önerisi Reddedildi', nesneTuru: oneri ? 'Kart Önerisi' : 'Katalog Geliştirme Kaydı', nesneKimligi: oneri ?? q.kimlik, gerekce: g.gerekce!.trim(), yeni: { makam: r[0] }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await kartelaOneriKartlari(c);
       return { durum: 'Reddedildi' };
