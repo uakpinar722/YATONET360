@@ -120,6 +120,7 @@ import { GostergelerButce } from './TicariEkran';
 import { DosyaHaritasi, KonumPlani } from './IsGorunumu';
 import { RamakKalaFormu } from './RamakKala';
 import { OnayKoduYardim } from './DenemeKodu';
+import { gecerliSecim, izinliIsEmriTurleri } from './isEmriTurleri';
 
 /** YG-202: gerçekleşen teslimlerden ortalama tedarik süresi. */
 function TedarikSuresi({ id }: { id: string }) {
@@ -397,7 +398,21 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
   const [satir, setSatir] = useTaslakDurum<Satir>(`ticari:${id}`, 'satir', { kod: '', aciklama: '', nitelik: NITELIK[0]!, bedel: BEDEL[1]!, miktar: '1', birim: 'saat' }); const [satirlar, setSatirlar] = useTaslakDurum<Satir[]>(`ticari:${id}`, 'satirlar', []);
   // DMO-8: Firma Ek İş Bildirdi kartından gelindiyse iş emri türü Keşif (KN) hazır seçilir.
   useEffect(() => { try { const t = sessionStorage.getItem('yatonet_ie_tur'); if (t) { const kp = sessionStorage.getItem('yatonet_ie_kapsam'); sessionStorage.removeItem('yatonet_ie_tur'); sessionStorage.removeItem('yatonet_ie_kapsam'); setIe((x) => ({ ...x, tur: t, ...(kp ? { kapsam: `Ek keşif: ${kp}` } : {}) })); } } catch { /* depo kapalı */ } }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const [ie, setIe] = useTaslakDurum(`ticari:${id}`, 'ie', { bas: '', bit: '', onceki: '', ts: '', yo: '', bag: '', secim: '', tur: rollerim.includes('Operasyon Müdürü') ? 'KN' : 'GR', firma: '', tesis: '', yer: '', kapsam: '', bedel: '', teklif: '', ana: '', sapma: '', ta: false, as: '' }); const [atikOneri, setAtikOneri] = useState<{ oneri: boolean; toplam: number; tehlikeli: number } | null>(null);
+  const [ie, setIe] = useTaslakDurum(`ticari:${id}`, 'ie', { bas: '', bit: '', onceki: '', ts: '', yo: '', bag: '', secim: '', tur: rollerim.includes('Operasyon Müdürü') ? 'KN' : 'GR' /* İZL-2: geçersizse aşağıdaki eşitleme düzeltir */, firma: '', tesis: '', yer: '', kapsam: '', bedel: '', teklif: '', ana: '', sapma: '', ta: false, as: '' }); const [atikOneri, setAtikOneri] = useState<{ oneri: boolean; toplam: number; tehlikeli: number } | null>(null);
+  // İZL-2 (29.12.2026): rol, taslak veya liste değişince seçim kutularının değeri seçeneklerinden biri olur; tarayıcının "Keşif" gösterip formun Garanti ile
+  // çalışması (eski rollerim veya eski taslak) önlenir. GRD-1 A: tek aday ana iş emri kendiliğinden seçilir.
+  const ieTurleri = izinliIsEmriTurleri(rollerim, Boolean(v?.isEmirleri.length)).map(([a]) => a);
+  const ieFirmalari = firmalar.filter((f) => !/Pasif|Çıkarıldı/.test(f.engel ?? '') && !f.engel).map((f) => f.kimlik);
+  useEffect(() => {
+    if (!v) return;
+    const tur = gecerliSecim(ie.tur, ieTurleri, true);
+    const anaAday = v.isEmirleri.map((e) => e.kimlik);
+    const ana = tur === 'EK' || tur === 'GR' ? (gecerliSecim(ie.ana, anaAday) || (anaAday.length === 1 ? anaAday[0]! : '')) : ie.ana;
+    const teklif = gecerliSecim(ie.teklif, v.teklifler.filter((t) => t.statu === 'Karar').map((t) => t.kimlik));
+    const sapma = gecerliSecim(ie.sapma, v.zarfSapmalari.map((z) => z.kimlik));
+    const firma = firmalar.length ? gecerliSecim(ie.firma, ieFirmalari) : ie.firma; // liste gelmeden taslak firması silinmez
+    if (tur !== ie.tur || ana !== ie.ana || teklif !== ie.teklif || sapma !== ie.sapma || firma !== ie.firma) setIe((x) => ({ ...x, tur, ana, teklif, sapma, firma, ...(teklif !== x.teklif ? { bedel: '' } : {}) }));
+  }, [v, ieTurleri.join(','), ieFirmalari.join(','), ie.tur, ie.ana, ie.teklif, ie.sapma, ie.firma]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setAtikOneri(null); if (ie.teklif) void istek<NonNullable<typeof atikOneri>>(`/dosya/${id}/atik-onerisi?teklif=${ie.teklif}`).then(setAtikOneri).catch(() => setAtikOneri(null)); }, [id, ie.teklif]); /* YG-330 */ const [tesisler, setTesisler] = useState<{ kimlik: string; ad: string; il: string | null; ilce: string | null }[]>([]);
   useEffect(() => { setTesisler([]); if (ie.firma) void istek<typeof tesisler>(`/firma/${ie.firma}/tesis`).then(setTesisler).catch(() => setTesisler([])); }, [ie.firma]); /* YG-309 */ const [gKay, setGKay] = useState<Record<string, string>>({}); const [ft, setFt] = useTaslakDurum(`ticari:${id}`, 'ft', ''); const [esg, setEsg] = useTaslakDurum(`ticari:${id}`, 'esg', ''); const [ek, setEk] = useTaslakDurum(`ticari:${id}`, 'ek', ''); const [ov, setOv] = useTaslakDurum(`ticari:${id}`, 'ov', ''); const [fb, setFb] = useTaslakDurum(`ticari:${id}`, 'fb', ''); // YG-1552
   const [envEksik, setEnvEksik] = useState(''); const [tEden, setTEden] = useState(''); const [kanal, setKanal] = useState('YATONET 360'); const [onayTaraf, setOnayTaraf] = useState('Sigorta Şirketi'); const [yetkili, setYetkili] = useTaslakDurum(`onay:${id}`, 'yetkili', ''); const [gonderen, setGonderen] = useTaslakDurum(`onay:${id}`, 'gonderen', ''); /* TST-E */ const [onayBelge, setOnayBelge] = useState(''); const [sonTarih, setSonTarih] = useTaslakDurum(`onay:${id}`, 'sonTarih', ''); const [fNo, setFNo] = useState(''); const [fTarih, setFTarih] = useState(''); const [fKur, setFKur] = useState(''); const [fKurT, setFKurT] = useState(''); const [fPdf, setFPdf] = useState<Record<string, string>>({}); const [fGelis, setFGelis] = useState(''); const [thTutar, setThTutar] = useState(''); const [thTarih, setThTarih] = useState('');
@@ -515,8 +530,11 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
             </div>
           </div>
         ))}
-        {iskrtYazar && <>
-          <div className="yan"><label htmlFor="e-t">Tür</label><select id="e-t" value={ie.tur} onChange={(x) => setIe({ ...ie, tur: x.target.value })}>{/* DNT-134: yalnız çıkarabileceği türler listelenir (Garanti ve Düzeltme Teknik Müdürde, diğerleri Operasyon Müdüründe); önceden seçilebilip 403 alınıyordu */ [['KN', 'Keşif'], ['ON', 'Onarım'], ['EK', 'Ek İş'], ['GR', 'Garanti ve Düzeltme'], ['PH', 'Planlı Hizmet']].filter(([a]) => (a === 'GR' ? rollerim.includes('Teknik Müdür') : rollerim.includes('Operasyon Müdürü'))).map(([a, b]) => <option key={a} value={a}>{b}</option>)}</select>
+        {/* İZL-2, GRD-1 A: iş emri çıkaramayan kullanıcıya form yerine tek satır yönlendirme */}
+        {!v.isEmirleri.length && <div className="not">Dosyanın ilk iş emri keşif iş emridir; Operasyon Müdürü açar.</div>}
+        {!ieTurleri.length && v.isEmirleri.length > 0 && <div className="not">İş emrini dosyanın Operasyon Müdürü (keşif, onarım, ek iş, planlı hizmet) veya Teknik Müdürü (garanti ve düzeltme) çıkarır.</div>}
+        {iskrtYazar && ieTurleri.length > 0 && <>
+          <div className="yan"><label htmlFor="e-t">Tür</label><select id="e-t" value={ie.tur} onChange={(x) => setIe({ ...ie, tur: x.target.value })}>{/* DNT-134: yalnız çıkarabileceği türler listelenir (Garanti ve Düzeltme Teknik Müdürde, diğerleri Operasyon Müdüründe); önceden seçilebilip 403 alınıyordu */ izinliIsEmriTurleri(rollerim, v.isEmirleri.length > 0).map(([a, b]) => <option key={a} value={a}>{b}</option>)}</select>
           {ie.tur === 'KN' && v.isEmirleri.filter((e) => e.is_emri_turu === 'KN' && e.eski_akis && !['Kapalı', 'İptal', 'Yerine Geçti'].includes(e.statu)).map((e) => <div key={`ea-${e.kimlik}`} className="uyari" role="note">Dosyada açık keşif iş emri var: {e.is_emri_no} ({e.statu}); gerekmiyorsa iptal ediniz.</div>)}{/* DMO-13 */}
           <label htmlFor="e-f">Firma</label><select id="e-f" value={ie.firma} onChange={(x) => setIe({ ...ie, firma: x.target.value })}><option value="">Seçiniz</option>{firmalar.filter((f) => !/Pasif|Çıkarıldı/.test(f.engel ?? '')).sort((a, b) => Number(Boolean(a.engel)) - Number(Boolean(b.engel))).map((f) => <option key={f.kimlik} value={f.kimlik} disabled={Boolean(f.engel)}>{/* TST2-13, TST-24: pasif ve çıkarılmış firma listelenmez; kullanılabilir firmalar önce */}{f.ticari_unvan}{f.engel ? ` · ${f.engel}` : ''}</option>)}</select></div>
           <FirmaAdaylari dosya={id} sec={(k) => setIe({ ...ie, firma: k })} />

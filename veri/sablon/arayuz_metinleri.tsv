@@ -5560,3 +5560,5 @@ Eksperin Adı Soyadı	Surveyor Full Name
 Onaylayan Eksper (Ad Soyad veya E-posta)	Approving Surveyor (Full Name or E-mail)	
 Sigorta Eksperi E-posta (İsteğe Bağlı)	Insurance Surveyor E-mail (Optional)	
 Yazışmalarda ve belgelerde adınızla hitap edilmesi için bir kez yazınız.	Enter it once so that correspondence and documents address you by name.	
+Dosyanın ilk iş emri keşif iş emridir; Operasyon Müdürü açar.	The first work order of a file is the survey work order; the Operations Manager opens it.	
+İş emrini dosyanın Operasyon Müdürü (keşif, onarım, ek iş, planlı hizmet) veya Teknik Müdürü (garanti ve düzeltme) çıkarır.	Work orders are issued by the file's Operations Manager (survey, repair, additional work, planned service) or Technical Manager (warranty and correction).	
