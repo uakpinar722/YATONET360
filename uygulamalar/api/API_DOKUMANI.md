@@ -1,6 +1,6 @@
 # YATONET 360 API Dokümanı
 
-Kaynak koddan üretilmiştir (`npm run api-dokumani`); 253 modül, 1688 uç nokta. Elle düzeltilmez; kod değişince yeniden üretilir.
+Kaynak koddan üretilmiştir (`npm run api-dokumani`); 253 modül, 1689 uç nokta. Elle düzeltilmez; kod değişince yeniden üretilir.
 
 ## Genel Kurallar
 
@@ -568,7 +568,8 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 253 modül, 1688 uç nokt
 | GET | `/api/firma-portal/is-emri/:id` | Oturum | — |
 | POST | `/api/firma-portal/is-emri/:id/yanit` | Oturum | YG-224, YG-325: Kabul / Koşullu Kabul / Çekince / Ret; kabul onay koduyla tek adımda. Sessizlik kabul sayılmaz. |
 | POST | `/api/dosya/:id/fiyat-talebi` | Oturum | V-1316 (TST-4 bulgusu): yurt dışı dosyada keşif LGM Teknik Uzmanınca yapılır, firmaya keşif iş emri açılmaz (YG-1486). Onaylı kapsamın fiyatlandırılması için Dosya Sorumlusu veya Operasyon Müdürü uygun Çözüm Ortağına fiyat talebi gönderir; firma kapsamı görür ve fiyat girer. |
-| POST | `/api/firma-portal/dosya/:id/fiyat` | Oturum | YG-426, YG-1540: firma fiyatı yalnız firma ekranından girilir; geçerlilik 30 gün, kısaltılamaz. |
+| GET | `/api/firma-portal/dosya/:id/teklif-iletildi` | Oturum | — |
+| POST | `/api/firma-portal/dosya/:id/fiyat` | Oturum | — |
 | GET | `/api/firma-portal/dosya/:id/kapsam` | Oturum | Firma kapsamı fiyatsız görür (YG-293). |
 | POST | `/api/firma-portal/is-emri/:id/ilerleme` | Oturum | YG-377: ilerleme miktar ve kanıtla; yalnız yüzde resmî ilerleme sayılmaz. YG-318: kapsam dışında iş durdurulur. |
 | POST | `/api/firma-portal/is-emri/:id/durdur` | Oturum | — |

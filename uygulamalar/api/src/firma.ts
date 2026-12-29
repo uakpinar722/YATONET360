@@ -884,7 +884,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     const l: { tur: string; baslik: string; isEmri: string | null; son: string | null; acil: boolean }[] = [];
     for (const e of (await b.db.query(`SELECT e.kimlik, e.is_emri_no, e.statu, e.yanit_son FROM is_emri e JOIN dosya d ON d.kimlik = e.dosya_ref WHERE e.kurulus_ref = $1 AND d.oncelik = 'Kritik' AND e.statu IN ('Kabul Bekliyor', 'Başlangıç Kontrolünde', 'Aktif', 'Çekinceli')`, [f])).rows)
       l.push({ tur: 'Acil İş Emri', baslik: `${e.is_emri_no} · ${e.statu}`, isEmri: e.kimlik, son: e.statu === 'Kabul Bekliyor' ? e.yanit_son : null, acil: true });
-    for (const e of (await b.db.query(`SELECT e.kimlik, e.is_emri_no, e.firma_kabul_zamani, d.oncelik, EXISTS (SELECT 1 FROM firma_teknik_raporu r WHERE r.is_emri_ref = e.kimlik) rapor, EXISTS (SELECT 1 FROM firma_fiyat_teklifi x WHERE x.dosya_ref = e.dosya_ref AND x.kurulus_ref = e.kurulus_ref) fiyat
+    for (const e of (await b.db.query(`SELECT e.kimlik, e.dosya_ref, e.is_emri_no, e.firma_kabul_zamani, d.oncelik, EXISTS (SELECT 1 FROM firma_teknik_raporu r WHERE r.is_emri_ref = e.kimlik) rapor, EXISTS (SELECT 1 FROM firma_fiyat_teklifi x WHERE x.dosya_ref = e.dosya_ref AND x.kurulus_ref = e.kurulus_ref) fiyat
       FROM is_emri e JOIN dosya d ON d.kimlik = e.dosya_ref WHERE e.kurulus_ref = $1 AND e.is_emri_turu = 'KN' AND e.firma_kabul_zamani IS NOT NULL AND e.statu NOT IN ('İptal', 'Kapalı', 'Yerine Geçti') AND d.statu <> 'Kapalı'`, [f])).rows) {
       // F2a (CEO 25.12.2026): rapor ve teklif tek pakettir; iade edilen paket düzeltme bekler. Paketsiz eski kayıtlarda önceki iki satır sürer.
       const paket = (await b.db.query(`SELECT durum FROM kesif_paketi WHERE is_emri_ref = $1 ORDER BY surum DESC LIMIT 1`, [e.kimlik])).rows[0]?.durum as string | undefined;
@@ -892,7 +892,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
       if (paket === 'İade Edildi') { l.push({ tur: 'Teknik Rapor ve Fiyat Teklifi (Düzeltme)', baslik: e.is_emri_no, isEmri: e.kimlik, son: null, acil: e.oncelik === 'Kritik' }); continue; }
       if (paket || (e.rapor && e.fiyat)) continue;
       if (!e.rapor) { l.push({ tur: 'Teknik Rapor ve Fiyat Teklifi', baslik: e.is_emri_no, isEmri: e.kimlik, son, acil: e.oncelik === 'Kritik' }); continue; }
-      if (!e.fiyat) l.push({ tur: 'Firma Fiyat Teklifi', baslik: e.is_emri_no, isEmri: e.kimlik, son, acil: e.oncelik === 'Kritik' });
+      if (!e.fiyat && !(await baskaTeklifIletildi(e.dosya_ref, f))) l.push({ tur: 'Firma Fiyat Teklifi', baslik: e.is_emri_no, isEmri: e.kimlik, son, acil: e.oncelik === 'Kritik' });
     }
     for (const u of (await b.db.query(`SELECT u.uygunsuzluk_no, u.sinif, u.hedef_zamani, u.is_emri_ref FROM uygunsuzluk u WHERE u.sorumlu_firma_ref = $1 AND u.firma_yaniti IS NULL AND u.statu NOT IN ('Kapalı', 'Geçersiz')`, [f])).rows)
       l.push({ tur: 'Uygunsuzluk Yanıtı', baslik: `${u.uygunsuzluk_no} · ${u.sinif}`, isEmri: u.is_emri_ref, son: u.hedef_zamani, acil: u.sinif === 'Kritik' });
@@ -1021,11 +1021,27 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
   });
 
   // YG-426, YG-1540: firma fiyatı yalnız firma ekranından girilir; geçerlilik 30 gün, kısaltılamaz.
+  /**
+   * DMO-13 (29.12.2026): eski akış keşif iş emrinde (paketsiz rapor) dosyanın teknik raporu ve fiyat teklifi başka bir iş emrinin keşif paketiyle iletildiyse veya dosyada
+   * açık/karar almış ana teklif varsa firmadan ayrıca fiyat teklifi istenmez. Firmanın bu dosyada kendi teklifi veya açık fiyat talebi varsa mevcut akış sürer (null).
+   */
+  const baskaTeklifIletildi = async (dosya: string, kurulus: string): Promise<string | null> => {
+    if ((await b.db.query(`SELECT 1 FROM firma_fiyat_teklifi x WHERE x.dosya_ref = $1 AND x.kurulus_ref = $2 AND x.durum <> 'Taslak' AND NOT EXISTS (SELECT 1 FROM kesif_paketi k WHERE k.firma_teklifi_ref = x.kimlik) UNION ALL SELECT 1 FROM firma_fiyat_talebi WHERE dosya_ref = $1 AND kurulus_ref = $2 LIMIT 1`, [dosya, kurulus])).rowCount) return null;
+    const p = (await b.db.query(`SELECT e.is_emri_no FROM kesif_paketi p JOIN is_emri e ON e.kimlik = p.is_emri_ref WHERE p.dosya_ref = $1 AND p.durum IN ('Kontrolde', 'Onaylandı', 'İade Edildi') ORDER BY p.olusturma_zamani DESC LIMIT 1`, [dosya])).rows[0];
+    if (p) return p.is_emri_no as string;
+    return ((await b.db.query(`SELECT teklif_no FROM fiyat_teklifi WHERE dosya_ref = $1 AND teklif_turu = 'Fiyat Teklifi' AND ana_teklif_ref IS NULL AND statu <> 'Yerine Geçti' ORDER BY olusturma_zamani DESC LIMIT 1`, [dosya])).rows[0]?.teklif_no as string | undefined) ?? null;
+  };
+  s.get('/firma-portal/dosya/:id/teklif-iletildi', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string }; const f = await firmam(o.kullanici);
+    if (!f || !UUID.test(id) || !(await b.db.query(`SELECT 1 FROM is_emri WHERE dosya_ref = $1 AND kurulus_ref = $2 AND statu NOT IN ('Taslak', 'İç Onayda', 'İptal')`, [id, f])).rowCount) return yok(y);
+    return { iletildi: await baskaTeklifIletildi(id, f) };
+  });
   s.post('/firma-portal/dosya/:id/fiyat', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { kalemler?: { satir?: string; fiyat?: number }[] };
     const f = await firmam(o.kullanici);
     if (!f || !UUID.test(id)) return yok(y);
     if (!(await b.db.query(`SELECT 1 FROM is_emri WHERE dosya_ref = $1 AND kurulus_ref = $2 AND is_emri_turu = 'KN' AND statu NOT IN ('Taslak', 'İç Onayda', 'İptal') UNION ALL SELECT 1 FROM firma_fiyat_talebi WHERE dosya_ref = $1 AND kurulus_ref = $2 LIMIT 1`, [id, f])).rowCount) return yok(y); // V-1316
+    { const no = await baskaTeklifIletildi(id, f); if (no) return y.code(409).send({ hata: `Bu dosyanın teknik raporu ve fiyat teklifi ${no} ile iletildi; bu iş emrinde ayrıca fiyat teklifi gerekmez.` }); } // DMO-13
     const cetvel = (await b.db.query(`SELECT kimlik FROM kapsam_cetveli WHERE dosya_ref = $1 AND durum = 'Onaylı' ORDER BY surum DESC LIMIT 1`, [id])).rows[0];
     if (!cetvel) return y.code(409).send({ hata: 'Onaylı kapsam henüz hazır değildir.' });
     if (!g.kalemler?.length || g.kalemler.some((k) => !k.satir || !(sayiGirdi(k.fiyat) && Number(k.fiyat) >= 0))) return y.code(400).send({ hata: 'Her kalem için birim fiyat giriniz.' });

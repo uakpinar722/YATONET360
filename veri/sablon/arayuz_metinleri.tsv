@@ -5535,3 +5535,5 @@ Teknik Rapora Dön	Back to Technical Report
 Teknik Raporunuz ve Fiyat Teklifiniz (Rev.{}) LGM kontrolündedir; sonuç size bildirilir.	Your Technical Report and Price Quotation (Rev.{}) are under LGM review; you will be notified of the result.	
 Teknik Raporunuz ve Fiyat Teklifiniz (Rev.{}) LGM tarafından kabul edildi.	Your Technical Report and Price Quotation (Rev.{}) have been accepted by LGM.	
 Teknik Raporunuz ve Fiyat Teklifiniz (Rev.{}) LGM kontrolündedir; LGM onayladığında keşif iş emri kendiliğinden tamamlanır.	Your Technical Report and Price Quotation (Rev.{}) are under LGM review; when LGM approves, the survey work order is completed automatically.	
+Bu dosyanın teknik raporu ve fiyat teklifi {} ile iletildi; bu iş emrinde ayrıca fiyat teklifi gerekmez.	This file’s technical report and price quotation were sent with {}; no separate price quotation is needed for this work order.	
+Dosyada açık keşif iş emri var: {} ({}); gerekmiyorsa iptal ediniz.	There is an open survey work order on this file: {} ({}); cancel it if it is not needed.	
