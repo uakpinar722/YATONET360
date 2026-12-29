@@ -5364,7 +5364,7 @@ Onay Bekleyen Ekip Önerisi
 Ör. ruhsattaki ad ile ihbar eden aynı		
 Program bu ihbara benzeyen açık dosya buldu. İhbar bunlardan birine aitse Bu Dosyaya Bağla deyiniz; değilse aşağıda Mükerrer Değil seçip açılışa devam ediniz.		
 Program her rol için kapasitesi en uygun kişiyi önerdi; gerekirse değiştiriniz. Kendinizi seçtiğiniz rol olursa öneri tek onayla kesinleşir; onay makamını program belirler.		
-Sigorta Eksperi Ad Soyad (İsteğe Bağlı)		
+Sigorta Eksperi Ad Soyad (İsteğe Bağlı)	Insurance Surveyor Full Name (Optional)	
 Sigorta Eksperi E-posta		
 Sigorta Şirketinin E-posta Adresi (İsteğe Bağlı)		
 Teknik Uzman, boy ve gövde malzemesi girildikten sonra atanır (Yat bölümü).		
@@ -5554,3 +5554,9 @@ Telefon Kodunu Doğrula	Verify Phone Code
 Yazmak için kime yazacağınızı seçiniz; Tümü seçiliyken yalnız mesajlar listelenir.	To write, select the recipient; while All is selected, messages are only listed.	
 Teknik Müdür Uyum Görevleri bölümünde kanıtı yükler, Operasyon Müdürü doğrular; ardından Kontrol Ettim, Onaya Gönder deyiniz.	The Technical Manager uploads the evidence in the Compliance Tasks section and the Operations Manager verifies it; then select Checked, Send for Approval.	
 LGM'ye mesajınızı aşağıdaki alana yazıp gönderiniz.	Write your message to LGM in the field below and send it.	
+Adı Kaydet	Save Name	
+Adınız Soyadınız	Your Full Name	
+Eksperin Adı Soyadı	Surveyor Full Name	
+Onaylayan Eksper (Ad Soyad veya E-posta)	Approving Surveyor (Full Name or E-mail)	
+Sigorta Eksperi E-posta (İsteğe Bağlı)	Insurance Surveyor E-mail (Optional)	
+Yazışmalarda ve belgelerde adınızla hitap edilmesi için bir kez yazınız.	Enter it once so that correspondence and documents address you by name.	

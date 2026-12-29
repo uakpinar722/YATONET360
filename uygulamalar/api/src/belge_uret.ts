@@ -603,7 +603,7 @@ export async function hasarIhbarTanim(db: Db, dosya: string) {
   const oc = Object.entries((t.oncelik_cevaplari ?? {}) as Record<string, string>);
   if (oc.length) bolumler.push({ baslik: 'Acil Durum ve Risk Soruları', tur: 'tablo', sutunlar: [{ ad: 'Soru' }, { ad: 'Yanıt', hiza: 'ort' }], satirlar: oc.map(([s, c]) => [s, RR[c] ? { m: c, renk: RR[c]! } : c]) });
   // YG-719, YG-671: iletişim kişileri sütun çizgili tabloda dört rolle; kayıt yoksa satır "---" ile kalır; eksper "Sigorta Eksperi" adıyla.
-  const tr = (await db.query(`SELECT taraf_rolu, kisi_adi_soyadi, telefon, eposta FROM dosya_tarafi WHERE dosya_ref = $1 AND aktif AND taraf_rolu IN ('Yat Sahibi', 'Kaptan', 'Sigorta Şirketi', 'Eksper') ORDER BY olusturma_zamani`, [dosya])).rows;
+  const tr = (await db.query(`SELECT taraf_rolu, CASE WHEN taraf_rolu = 'Eksper' AND nullif(btrim(kisi_adi_soyadi), '') IS NULL THEN 'Sigorta Eksperi' ELSE kisi_adi_soyadi END kisi_adi_soyadi, telefon, eposta FROM dosya_tarafi WHERE dosya_ref = $1 AND aktif AND taraf_rolu IN ('Yat Sahibi', 'Kaptan', 'Sigorta Şirketi', 'Eksper') ORDER BY olusturma_zamani`, [dosya])).rows; // EKS-A
   const ROLLER: [string, string][] = [['Yat Sahibi', 'Yat Sahibi'], ['Kaptan', 'Yatın Kaptanı'], ['Sigorta Şirketi', 'Sigorta Hasar Yetkilisi'], ['Eksper', 'Sigorta Eksperi']];
   bolumler.push({ baslik: 'İletişim Kişileri', tur: 'tablo', sutunlar: [{ ad: 'Görev' }, { ad: 'Ad Soyad' }, { ad: 'Telefon' }, { ad: 'E-posta' }],
     satirlar: ROLLER.map(([r, ad]) => { const x = tr.find((y) => y.taraf_rolu === r); return [ad, x?.kisi_adi_soyadi, x?.telefon, x?.eposta]; }) });

@@ -410,7 +410,7 @@ gonderimIsleyici('Fiyat Teklifi', async (c, r, kim) => {
 
 /** F2b: dosyanın aktif eksperleri (e-posta ve varsa portal hesabı). */
 export async function dosyaEksperleri(db: Db, dosya: string): Promise<{ kimlik: string; ad: string; eposta: string | null; kullanici_ref: string | null }[]> {
-  return (await db.query(`SELECT kimlik, kisi_adi_soyadi ad, eposta, kullanici_ref FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Eksper' AND aktif ORDER BY olusturma_zamani`, [dosya])).rows;
+  return (await db.query(`SELECT kimlik, coalesce(nullif(btrim(kisi_adi_soyadi), ''), eposta, 'Sigorta Eksperi') ad, eposta, kullanici_ref FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Eksper' AND aktif ORDER BY olusturma_zamani`, [dosya])).rows; // EKS-A: ad yoksa e-posta
 }
 
 /**

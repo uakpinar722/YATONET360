@@ -84,3 +84,19 @@ describe('bağımsız Sigorta Eksperi (YG-1570)', () => {
     const k = await o.ist('POST', `/api/sigorta/teklif/${t}/karar`, e, { siralar: [1] }); expect(k.statusCode, k.body).toBe(200); expect(k.json().karar).toBe('Tam Onay');
   });
 });
+
+describe('EKS-A eksper adı isteğe bağlı', () => {
+  it('yalnız e-postayla eksper bağlanır; davet iletisinde "Sayın Sigorta Eksperi" hitabı; ekranda e-posta görünür; Dosya Sorumlusu adı sonradan ekler; yalnız adla bağlanmaz', async () => {
+    const d = await o.dosyaAc(); const ds = await o.gir('ds');
+    await o.sup.query(`UPDATE dosya SET dosya_sorumlusu_ref = $2 WHERE kimlik = $1`, [d.kimlik, o.K.ds]);
+    const u = `/api/dosya/${d.kimlik}/eksper`; const ep = `eksa-${Date.now()}@deneme.yatonet.local`;
+    expect((await o.ist('POST', u, ds, { ad: 'Yalnız Ad' })).json().hata).toBe('Eksperi bağlamak için e-posta adresini de yazınız.');
+    const r = await o.ist('POST', u, ds, { eposta: ep }); expect(r.statusCode, r.body).toBe(200); expect(r.json().davet).toBe(true);
+    expect((await o.sup.query(`SELECT metin FROM gonderim WHERE hedef = $1 ORDER BY olusturma_zamani DESC LIMIT 1`, [ep])).rows[0].metin).toContain('Sayın Sigorta Eksperi');
+    const l = (await o.ist('GET', u, ds)).json().eksperler.find((x: { eposta: string }) => x.eposta === ep);
+    expect(l).toMatchObject({ ad: ep, ad_yok: true });
+    expect((await o.ist('POST', `${u}/${l.kimlik}/ad`, ds, { ad: 'Ayşe Eksper' })).statusCode).toBe(200);
+    expect((await o.ist('GET', u, ds)).json().eksperler.find((x: { eposta: string }) => x.eposta === ep)).toMatchObject({ ad: 'Ayşe Eksper', ad_yok: false });
+    expect((await o.sup.query(`SELECT ad_soyad FROM kullanici_hesabi WHERE e_posta = $1`, [ep])).rows[0].ad_soyad).toBe('Ayşe Eksper');
+  });
+});

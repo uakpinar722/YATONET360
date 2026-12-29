@@ -165,7 +165,7 @@ function OnayKanali({ no, id, kanal: kanal0, setKanal, yetkili, setYetkili, gond
   return (
     <>
       <label htmlFor={`k-${no}`}>Onay Kanalı</label><select id={`k-${no}`} value={kanal} onChange={(e) => setKanal(e.target.value)}>{secenek.map((x) => <option key={x}>{x}</option>)}</select>
-      {eksper ? <><label htmlFor={`ex-${no}`}>Onaylayan Eksperin Adı</label><input id={`ex-${no}`} value={yetkili} onChange={(e) => setYetkili(e.target.value)} /></> : <YetkiliSec no={no} dosya={id} yetkili={yetkili} setYetkili={setYetkili} />}{/* F2b: eksperin yazılı onayında Ek-2 / Ek-3 yetkili listesi aranmaz (YG-1570) */}
+      {eksper ? <><label htmlFor={`ex-${no}`}>Onaylayan Eksper (Ad Soyad veya E-posta)</label><input id={`ex-${no}`} value={yetkili} onChange={(e) => setYetkili(e.target.value)} /></> : <YetkiliSec no={no} dosya={id} yetkili={yetkili} setYetkili={setYetkili} />}{/* F2b: eksperin yazılı onayında Ek-2 / Ek-3 yetkili listesi aranmaz (YG-1570) */}
       {ek2?.kullanilir === false && <div className="not">{ek2.neden}</div>}
       {kanal === KURUMSAL && <><label htmlFor={`g-${no}`}>Onayın Geldiği E-posta Adresi</label><input id={`g-${no}`} type="email" value={gonderen} onChange={(e) => setGonderen(e.target.value)} /></>}
       {kanal !== 'YATONET 360' && <BelgeSec ad={`Onay Belgesi ${no}`} etiket="Onay Belgesi" bagTuru="Dosya" bagKimligi={id} deger={belge} sec={setBelge} />}

@@ -343,7 +343,7 @@ function IhbarEkrani({ id, geri }: { id: string; geri: (dosya?: string) => void 
     acar && benzer.length > 0 && !mkr && 'Mükerrerlik kararı', acar && mkr === 'Ayrı olay (gerekçeli)' && !ayrim.trim() && 'Ayrı olay gerekçesi',
     acar && !yetkiTamam && !acilGecici && (karar === 'Kabul' || t.ihbar_yetki_durumu === 'Bilgi Amaçlı') && !dayanak.trim() && 'Doğrulamanın dayanağı',
     sigortali && !sg.ad.trim() && 'Sigorta şirketi', sigortali && karar === 'Kabul' && !acilGecici && !sg.hasar.trim() && 'Sigorta hasar dosya no',
-    sigortali && Boolean(eks.ad.trim()) !== Boolean(eks.eposta.trim()) && (eks.ad.trim() ? 'Eksperin e-postası' : 'Eksperin adı soyadı'),
+    sigortali && Boolean(eks.ad.trim()) && !eks.eposta.trim() && 'Eksperin e-postası (yalnız adla eksper bağlanmaz)', // EKS-A: e-posta yeterli, ad isteğe bağlı
     karar === 'Koşullu Açılış' && !kosul.trim() && 'İzinli ve yasak işler', karar === 'Bekletme' && !tarih && 'Yeniden değerlendirme tarihi',
     (karar === 'Yönlendirme' || karar === 'Ret') && !gerekce.trim() && 'Gerekçe', acilGecici && !eksik.trim() && 'Eksik alan gerekçesi', acilGecici && !tarih && 'Tamamlama tarihi',
     !ozet.trim() && 'Açılış özeti',
@@ -352,7 +352,7 @@ function IhbarEkrani({ id, geri }: { id: string; geri: (dosya?: string) => void 
     setHata(''); setGonderiliyor(true);
     try {
       const yat = acar && yatEksikVar ? { ...ym, ...(yt.boy ? { boy: sayiOku(yt.boy, false) } : {}), ...(yt.govde ? { govde: yt.govde } : {}), ...(yt.tahrik.trim() ? { tahrik: yt.tahrik.trim() } : {}), kaynak: yt.kaynak } : undefined;
-      const r = await istek<{ kimlik?: string }>(`/ihbar/${id}/acilis`, { karar, ozet, hizmetTuru: hizmet, musteriTuru: musteri, ...(musteri === 'Sigorta Şirketi' ? { sigortaci: sg.ad.trim() || undefined, sigortaListedeYok: sgYok || undefined, hasarNo: sg.hasar.trim() || undefined, policeNo: sg.police.trim() || undefined, sigortaEposta: sg.eposta.trim() || undefined, eksper: eks.ad.trim() || eks.eposta.trim() ? { ad: eks.ad.trim(), eposta: eks.eposta.trim() } : undefined } : {}), kosullar: kosul, eksikBilgi: eksikBilgi || undefined, yenidenTarih: tarih, gerekce, acilGecici, eksikGerekce: eksik, tamamlamaTarih: tarih, garantiliEkipman: gar.var === 'Evet' ? true : gar.var === 'Hayır' ? false : undefined, garantiMarka: gar.marka || undefined, garantiModel: gar.model || undefined, garantiBitis: gar.bitis || undefined,
+      const r = await istek<{ kimlik?: string }>(`/ihbar/${id}/acilis`, { karar, ozet, hizmetTuru: hizmet, musteriTuru: musteri, ...(musteri === 'Sigorta Şirketi' ? { sigortaci: sg.ad.trim() || undefined, sigortaListedeYok: sgYok || undefined, hasarNo: sg.hasar.trim() || undefined, policeNo: sg.police.trim() || undefined, sigortaEposta: sg.eposta.trim() || undefined, eksper: eks.eposta.trim() ? { ad: eks.ad.trim(), eposta: eks.eposta.trim() } : undefined } : {}), kosullar: kosul, eksikBilgi: eksikBilgi || undefined, yenidenTarih: tarih, gerekce, acilGecici, eksikGerekce: eksik, tamamlamaTarih: tarih, garantiliEkipman: gar.var === 'Evet' ? true : gar.var === 'Hayır' ? false : undefined, garantiMarka: gar.marka || undefined, garantiModel: gar.model || undefined, garantiBitis: gar.bitis || undefined,
         dayanak: dayanak.trim() || undefined, mukerrerlik: mkr ? { sonuc: mkr, gerekce: ayrim.trim() || undefined } : undefined, yat });
       geri(r.kimlik);
     } catch (x) { setHata((x as Error).message); window.scrollTo(0, 0); } finally { setGonderiliyor(false); }
@@ -409,7 +409,7 @@ function IhbarEkrani({ id, geri }: { id: string; geri: (dosya?: string) => void 
           <div><label htmlFor="a-hn">Sigorta Hasar Dosya No{karar === 'Kabul' ? '' : ' (Varsa)'}</label><input id="a-hn" required={karar === 'Kabul'} value={sg.hasar} onChange={(e) => setSg({ ...sg, hasar: e.target.value })} /></div>
           <div><label htmlFor="a-pn">Poliçe No</label><input id="a-pn" value={sg.police} onChange={(e) => setSg({ ...sg, police: e.target.value })} /></div></div>
           <label htmlFor="a-se">Sigorta Şirketinin E-posta Adresi (İsteğe Bağlı)</label><input id="a-se" type="email" value={sg.eposta} onChange={(e) => setSg({ ...sg, eposta: e.target.value })} />
-          <div className="iki-tarih"><div><label htmlFor="a-ea">Sigorta Eksperi Ad Soyad (İsteğe Bağlı)</label><input id="a-ea" value={eks.ad} onChange={(e) => setEks({ ...eks, ad: e.target.value })} /></div><div><label htmlFor="a-ee">Sigorta Eksperi E-posta</label><input id="a-ee" type="email" value={eks.eposta} onChange={(e) => setEks({ ...eks, eposta: e.target.value })} /></div></div>
+          <div className="iki-tarih"><div><label htmlFor="a-ea">Sigorta Eksperi Ad Soyad (İsteğe Bağlı)</label><input id="a-ea" value={eks.ad} onChange={(e) => setEks({ ...eks, ad: e.target.value })} /></div><div><label htmlFor="a-ee">Sigorta Eksperi E-posta (İsteğe Bağlı)</label><input id="a-ee" type="email" value={eks.eposta} onChange={(e) => setEks({ ...eks, eposta: e.target.value })} /></div></div>
           <div className="not">E-posta adresi ve eksper şimdi bilinmiyorsa boş bırakınız; dosya açıldıktan sonra Dosya sayfasından eklenir.</div>
         </fieldset>}
         {acar && yatEksikVar && <fieldset className="form-kutu"><legend className="fk-baslik">Eksik Yat Bilgileri</legend>

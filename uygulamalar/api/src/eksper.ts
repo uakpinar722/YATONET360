@@ -28,6 +28,10 @@ export async function eksperDosyasi(db: Db, kullanici: string, dosya: string): P
   return Boolean((await db.query(`SELECT 1 FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Eksper' AND kullanici_ref = $2 AND aktif`, [dosya, kullanici])).rowCount);
 }
 
+/** EKS-A (CEO 29.12.2026): eksperin adı yoksa her ileti ve belgede hitap "Sayın Sigorta Eksperi" olur. */
+export const eksperHitap = (ad: string | null | undefined) => (ad?.trim() ? `Sayın ${ad.trim()}` : 'Sayın Sigorta Eksperi');
+/** EKS-A: ekranda eksperin adı yoksa e-postası gösterilir. */
+export const EKSPER_GORUNEN = (t: string) => `coalesce(nullif(btrim(${t}.kisi_adi_soyadi), ''), ${t}.eposta, 'Sigorta Eksperi')`;
 /** Dosyanın etkin eksper hesapları (tanıklık daveti bildirimi için). */
 export async function dosyaEksperleri(db: Db, dosya: string): Promise<string[]> {
   return (await db.query(`SELECT DISTINCT kullanici_ref FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Eksper' AND aktif AND kullanici_ref IS NOT NULL`, [dosya])).rows.map((r) => r.kullanici_ref as string);
@@ -39,7 +43,9 @@ export async function dosyaEksperleri(db: Db, dosya: string): Promise<string[]> 
  */
 export async function eksperEkle(c: PoolClient, dosya: string, g: { ad?: string; eposta?: string; telefon?: string; unvan?: string }, yapan: { kullanici: string; oturum?: string; adres?: string; iliski?: string }, web: string): Promise<{ hata: string; kod: number } | { kimlik: string; davet: boolean }> {
   const eposta = g.eposta?.trim();
-  if (!g.ad?.trim() || !eposta || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(eposta)) return { kod: 400, hata: 'Eksperin adı soyadı ve geçerli e-posta adresi zorunludur.' };
+  // EKS-A (CEO 29.12.2026): e-posta yeterlidir; ad soyad isteğe bağlıdır (eksper ilk girişinde veya Dosya Sorumlusu sonradan tamamlar). Yalnız adla eksper bağlanmaz.
+  if (!eposta || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(eposta)) return { kod: 400, hata: g.ad?.trim() ? 'Eksperi bağlamak için e-posta adresini de yazınız.' : 'Eksperin geçerli e-posta adresini yazınız.' };
+  const ad = g.ad?.trim() ?? '';
   const d = (await c.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1 FOR UPDATE`, [dosya])).rows[0];
   if (!d) return { kod: 404, hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' };
   if ((await c.query(`SELECT 1 FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Eksper' AND aktif AND lower(eposta) = lower($2)`, [dosya, eposta])).rowCount) return { kod: 409, hata: 'Bu eksper dosyada kayıtlıdır.' };
@@ -47,12 +53,12 @@ export async function eksperEkle(c: PoolClient, dosya: string, g: { ad?: string;
   if (h && h.kullanici_grubu !== EKSPER_GRUBU) return { kod: 409, hata: 'Bu e-posta adresi başka türde bir hesaba aittir; eksperin kendi e-posta adresini giriniz.' };
   let kullanici = h?.kimlik as string | undefined; let davet = false;
   if (!kullanici) {
-    const r = await davetOlustur(c, { adSoyad: g.ad.trim(), eposta, telefon: g.telefon?.trim() || undefined, grup: EKSPER_GRUBU, rol: EKSPER_ROLU, olusturan: yapan.kullanici });
+    const r = await davetOlustur(c, { adSoyad: ad, adSonra: true, eposta, telefon: g.telefon?.trim() || undefined, grup: EKSPER_GRUBU, rol: EKSPER_ROLU, olusturan: yapan.kullanici });
     kullanici = r.kimlik; davet = true;
-    await disGonder(c, { olay: `eksper-davet:${kullanici}`, eposta, konu: 'YATONET 360 Hesabınız', metin: `LİMİT GLOBAL MARINE: Sigorta Eksperi olarak YATONET 360 hesabınız açılmıştır. İlk girişinizi 7 gün içinde aşağıdaki bağlantıdan yapmanızı rica ederiz. ${web}/#davet=${r.belirtec}`, acil: true });
+    await disGonder(c, { olay: `eksper-davet:${kullanici}`, eposta, konu: 'YATONET 360 Hesabınız', metin: `LİMİT GLOBAL MARINE: ${eksperHitap(ad)}, Sigorta Eksperi olarak YATONET 360 hesabınız açılmıştır. İlk girişinizi 7 gün içinde aşağıdaki bağlantıdan yapmanızı rica ederiz. ${web}/#davet=${r.belirtec}`, acil: true });
   }
-  const t = await dosyaTarafiEkle(c, { dosya_ref: dosya, taraf_rolu: 'Eksper', kurulus_unvani: g.unvan?.trim() || null, kisi_adi_soyadi: g.ad.trim(), telefon: g.telefon?.trim() || null, eposta, kullanici_ref: kullanici, olusturan_ref: yapan.kullanici });
-  if (!davet) await bildir(c, { olay: `eksper-gorev:${t.kimlik}`, kullanicilar: [kullanici], baslik: `${d.dosya_no} · Yeni Dosya Görevlendirmesi`, ozet: 'Dosya Sigorta Eksperi ekranınıza eklenmiştir.', eposta: true });
+  const t = await dosyaTarafiEkle(c, { dosya_ref: dosya, taraf_rolu: 'Eksper', kurulus_unvani: g.unvan?.trim() || null, kisi_adi_soyadi: ad, telefon: g.telefon?.trim() || null, eposta, kullanici_ref: kullanici, olusturan_ref: yapan.kullanici });
+  if (!davet) await bildir(c, { olay: `eksper-gorev:${t.kimlik}`, kullanicilar: [kullanici], baslik: `${d.dosya_no} · Yeni Dosya Görevlendirmesi`, ozet: `${eksperHitap(ad || (await c.query(`SELECT ad_soyad FROM kullanici_hesabi WHERE kimlik = $1`, [kullanici])).rows[0]?.ad_soyad)}, dosya Sigorta Eksperi ekranınıza eklenmiştir.`, eposta: true });
   await izYaz(c, { aktor: yapan.kullanici, oturum: yapan.oturum, eylem: 'Sigorta Eksperi Eklendi', nesneTuru: 'Dosya', nesneKimligi: dosya, yeni: { eposta, davet }, sonuc: 'Başarılı', adres: yapan.adres, iliski: yapan.iliski });
   return { kimlik: t.kimlik, davet };
 }
@@ -78,13 +84,38 @@ export function eksperYollari(s: FastifyInstance, b: Baglam) {
     } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
   });
 
+  // EKS-A: eksper adı yoksa ilk girişte (eksper ana ekranında tek alan) kendisi yazar; dosyalardaki eksper kaydına da işlenir.
+  s.post('/eksper/ad', oturumlu, async (i, y) => {
+    const o = i.oturum!; if (o.grup !== EKSPER_GRUBU) return y.code(404).send({ hata: 'Kayıt bulunamadı.' });
+    const ad = String(((i.body ?? {}) as { ad?: string }).ad ?? '').trim();
+    if (ad.length < 3 || ad.includes('@') || ad.length > 100) return y.code(400).send({ hata: 'Adınızı ve soyadınızı yazınız.' });
+    const { hesapGuncelle } = await import('./kimlik_arayuz.js'); const { dosyaTarafiGuncelle } = await import('./dosya_arayuz.js');
+    await hesapGuncelle(b.db, { kimlik: o.kullanici }, { ad_soyad: ad });
+    await dosyaTarafiGuncelle(b.db, { kullanici_ref: o.kullanici, taraf_rolu: 'Eksper', kisi_adi_soyadi: '' }, { kisi_adi_soyadi: ad });
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Eksper Adı Tamamlandı', nesneTuru: 'Kullanıcı', nesneKimligi: o.kullanici, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    return { tamam: true };
+  });
+  // EKS-A: Dosya Sorumlusu eksperin adını sonradan ekler (yalnız boşsa veya düzeltme için).
+  s.post('/dosya/:id/eksper/:taraf/ad', oturumlu, async (i, y) => {
+    const { id, taraf } = i.params as { id: string; taraf: string }; const o = i.oturum!;
+    if (!UUID.test(id) || !UUID.test(taraf) || !(await dsMi(id, o.kullanici))) return yok(y);
+    const ad = String(((i.body ?? {}) as { ad?: string }).ad ?? '').trim();
+    if (ad.length < 3 || ad.includes('@') || ad.length > 100) return y.code(400).send({ hata: 'Eksperin adını ve soyadını yazınız.' });
+    const t = (await b.db.query(`SELECT kullanici_ref FROM dosya_tarafi WHERE kimlik = $1 AND dosya_ref = $2 AND taraf_rolu = 'Eksper' AND aktif`, [taraf, id])).rows[0];
+    if (!t) return yok(y);
+    const { dosyaTarafiGuncelle } = await import('./dosya_arayuz.js');
+    await dosyaTarafiGuncelle(b.db, { kimlik: taraf }, { kisi_adi_soyadi: ad });
+    if (t.kullanici_ref) { const { hesapGuncelle } = await import('./kimlik_arayuz.js'); if (!(await b.db.query(`SELECT 1 FROM kullanici_hesabi WHERE kimlik = $1 AND nullif(btrim(ad_soyad), '') IS NOT NULL`, [t.kullanici_ref])).rowCount) await hesapGuncelle(b.db, { kimlik: t.kullanici_ref }, { ad_soyad: ad }); }
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Eksper Adı Eklendi', nesneTuru: 'Dosya', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    return { tamam: true };
+  });
   // Dosya Sorumlusu dosyadaki eksperleri ve randevu taleplerini görür.
   s.get('/dosya/:id/eksper', oturumlu, async (i, y) => {
     const { id } = i.params as { id: string };
     if (!UUID.test(id) || !(await dsMi(id, i.oturum!.kullanici))) return yok(y);
-    const eksperler = (await b.db.query(`SELECT t.kimlik, t.kisi_adi_soyadi ad, t.kurulus_unvani unvan, t.eposta, h.hesap_durumu FROM dosya_tarafi t LEFT JOIN kullanici_hesabi h ON h.kimlik = t.kullanici_ref WHERE t.dosya_ref = $1 AND t.taraf_rolu = 'Eksper' AND t.aktif ORDER BY t.olusturma_zamani`, [id])).rows;
-    const randevular = (await b.db.query(`SELECT r.kimlik, h.ad_soyad eksper, r.istenen_zaman, r.not_metni, r.durum, r.planlanan_zaman FROM eksper_inceleme_randevusu r JOIN kullanici_hesabi h ON h.kimlik = r.kullanici_ref WHERE r.dosya_ref = $1 ORDER BY r.olusturma_zamani DESC`, [id])).rows;
-    const yanitlar = (await b.db.query(`SELECT n.kontrol_noktasi_no, n.planlanan_zaman, h.ad_soyad eksper, r.yanit, r.zaman FROM eksper_davet_yaniti r JOIN kontrol_noktasi n ON n.kimlik = r.kontrol_noktasi_ref JOIN is_emri e ON e.kimlik = n.is_emri_ref JOIN kullanici_hesabi h ON h.kimlik = r.kullanici_ref WHERE e.dosya_ref = $1 ORDER BY n.planlanan_zaman`, [id])).rows;
+    const eksperler = (await b.db.query(`SELECT t.kimlik, ${EKSPER_GORUNEN('t')} ad, nullif(btrim(t.kisi_adi_soyadi), '') IS NULL ad_yok, t.kurulus_unvani unvan, t.eposta, h.hesap_durumu FROM dosya_tarafi t LEFT JOIN kullanici_hesabi h ON h.kimlik = t.kullanici_ref WHERE t.dosya_ref = $1 AND t.taraf_rolu = 'Eksper' AND t.aktif ORDER BY t.olusturma_zamani`, [id])).rows;
+    const randevular = (await b.db.query(`SELECT r.kimlik, coalesce(nullif(btrim(h.ad_soyad), ''), h.e_posta) eksper, r.istenen_zaman, r.not_metni, r.durum, r.planlanan_zaman FROM eksper_inceleme_randevusu r JOIN kullanici_hesabi h ON h.kimlik = r.kullanici_ref WHERE r.dosya_ref = $1 ORDER BY r.olusturma_zamani DESC`, [id])).rows;
+    const yanitlar = (await b.db.query(`SELECT n.kontrol_noktasi_no, n.planlanan_zaman, coalesce(nullif(btrim(h.ad_soyad), ''), h.e_posta) eksper, r.yanit, r.zaman FROM eksper_davet_yaniti r JOIN kontrol_noktasi n ON n.kimlik = r.kontrol_noktasi_ref JOIN is_emri e ON e.kimlik = n.is_emri_ref JOIN kullanici_hesabi h ON h.kimlik = r.kullanici_ref WHERE e.dosya_ref = $1 ORDER BY n.planlanan_zaman`, [id])).rows;
     return { eksperler, randevular, yanitlar };
   });
 
@@ -108,7 +139,8 @@ export function eksperYollari(s: FastifyInstance, b: Baglam) {
     const dosyalar = (await b.db.query(`SELECT d.kimlik, d.dosya_no, y.yat_adi yat, s.sigorta_hasar_dosya_no hasar_no,
         CASE WHEN d.statu IN ('Kapalı', 'Teknik Kapalı') THEN 'Tamamlandı' WHEN d.statu = 'Açılış Kontrolünde' THEN 'Açılış' ELSE d.asama END asama
       FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref LEFT JOIN dosya_sigorta_kaydi s ON s.dosya_ref = d.kimlik WHERE ${eksperKosulu} ORDER BY d.acilis_tarihi DESC LIMIT 200`, [o.kullanici])).rows;
-    return { eksper: true, unvan, sirketler, davetler, parcalar, dosyalar };
+    const adEksik = !(await b.db.query(`SELECT 1 FROM kullanici_hesabi WHERE kimlik = $1 AND nullif(btrim(ad_soyad), '') IS NOT NULL`, [o.kullanici])).rowCount; // EKS-A
+    return { eksper: true, adEksik, unvan, sirketler, davetler, parcalar, dosyalar };
   });
 
   // Tanıklık/bekletme davetine katılım yanıtı; planlanan zamana kadar değiştirilebilir. Dosya Sorumlusu ve daveti açan bilgilendirilir.
@@ -120,7 +152,7 @@ export function eksperYollari(s: FastifyInstance, b: Baglam) {
     if (!n || !n.eksper_klas || !['Bekletme', 'Tanıklık'].includes(n.nokta_turu) || !(await eksperDosyasi(b.db, o.kullanici, n.dosya_ref))) return yok(y);
     if (n.serbest_birakma_zamani || new Date(n.planlanan_zaman) <= new Date()) return y.code(409).send({ hata: 'Davet zamanı geçmiştir; yanıt kaydedilemez.' });
     await b.db.query(`INSERT INTO eksper_davet_yaniti (kontrol_noktasi_ref, kullanici_ref, yanit) VALUES ($1,$2,$3) ON CONFLICT (kontrol_noktasi_ref, kullanici_ref) DO UPDATE SET yanit = EXCLUDED.yanit, zaman = now()`, [id, o.kullanici, yanit]);
-    const ad = (await b.db.query(`SELECT ad_soyad FROM kullanici_hesabi WHERE kimlik = $1`, [o.kullanici])).rows[0]?.ad_soyad ?? 'Sigorta Eksperi';
+    const ad = (await b.db.query(`SELECT coalesce(nullif(btrim(ad_soyad), ''), e_posta) ad FROM kullanici_hesabi WHERE kimlik = $1`, [o.kullanici])).rows[0]?.ad ?? 'Sigorta Eksperi';
     await bildir(b.db, { olay: `eksper-yanit:${id}:${o.kullanici}:${yanit}`, kullanicilar: [n.dosya_sorumlusu_ref, n.olusturan_ref].filter(Boolean), baslik: `${n.dosya_no} · ${n.kontrol_noktasi_no} · Sigorta Eksperi: ${yanit}`, ozet: `${ad} · ${n.nokta_turu} Noktası · ${tarihSaat(n.planlanan_zaman)}`, eposta: true });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Eksper Davet Yanıtı', nesneTuru: 'Kontrol Noktası', nesneKimligi: id, yeni: { yanit }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id, kanal: 'Sigorta Portalı' });
     return { yanit };

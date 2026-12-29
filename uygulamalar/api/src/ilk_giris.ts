@@ -17,12 +17,12 @@ const OZEL_GUN = ['Özel gün – Doğum günü paylaşımı', 'Özel gün – E
 
 const GECERSIZ = 'Bu davet bağlantısı geçersiz veya süresi dolmuştur; davet gönderen birimden yenilemesini isteyiniz.';
 
-export interface DavetGirdisi { adSoyad: string; eposta: string; telefon?: string; grup: string; rol: string; yontem?: string; olusturan?: string | null; ilkKurulum?: boolean; rolsuz?: boolean }
+export interface DavetGirdisi { /** EKS-A: Sigorta Eksperi hesabı yalnız e-postayla açılabilir; ad ilk girişte tamamlanır. */ adSonra?: boolean; adSoyad: string; eposta: string; telefon?: string; grup: string; rol: string; yontem?: string; olusturan?: string | null; ilkKurulum?: boolean; rolsuz?: boolean }
 
 /** YG-1005: hesap açma talebinde kimlik (ad soyad), kurumsal ilişki, görev (rol) ve talebi açan sorumlu zorunludur; yalnız e-postayla hesap açılmaz. */
 export function hesapAcmaEksigi(d: DavetGirdisi): string | null {
   const ad = (d.adSoyad ?? '').trim();
-  if (!ad || ad.includes('@') || ad.toLocaleLowerCase('tr') === (d.eposta ?? '').trim().toLocaleLowerCase('tr')) return 'Hesap açmak için kişinin adı ve soyadı zorunludur; yalnız e-posta adresiyle hesap açılmaz.';
+  if (d.adSonra && !ad && (d.eposta ?? '').trim()) { /* EKS-A (CEO 29.12.2026): eksper adı isteğe bağlı */ } else if (!ad || ad.includes('@') || ad.toLocaleLowerCase('tr') === (d.eposta ?? '').trim().toLocaleLowerCase('tr')) return 'Hesap açmak için kişinin adı ve soyadı zorunludur; yalnız e-posta adresiyle hesap açılmaz.';
   if (!d.grup?.trim() || !d.rol?.trim()) return 'Hesap açmak için kurumsal ilişki (kullanıcı grubu) ve görev (rol) zorunludur.';
   if (!d.olusturan && !d.ilkKurulum) return 'Hesap açma talebini açan sorumlu (yönetici veya kurum sponsoru) kaydedilmelidir.';
   return null;
@@ -34,7 +34,7 @@ export async function davetOlustur(db: { query: Baglam['db']['query'] }, d: Dave
   if (eksik) throw Object.assign(new Error(eksik), { statusCode: 400 });
   const belirtec = rastgeleBelirtec();
   const yontem = d.yontem ?? 'Doğrulama uygulaması (6 haneli kod)';
-  const kimlik = await hesapOlustur(db, { hesap_turu: d.grup === 'LGM İç Rolü' ? 'İç Kullanıcı' : 'Müşteri/Kurum', kullanici_grubu: d.grup, ad_soyad: d.adSoyad, kullanici_adi: d.eposta, e_posta: d.eposta, cep_telefonu: d.telefon ?? null, dogrulama_yontemi: yontem });
+  const kimlik = await hesapOlustur(db, { hesap_turu: d.grup === 'LGM İç Rolü' ? 'İç Kullanıcı' : 'Müşteri/Kurum', kullanici_grubu: d.grup, ad_soyad: d.adSoyad.trim() || null, kullanici_adi: d.eposta, e_posta: d.eposta, cep_telefonu: d.telefon ?? null, dogrulama_yontemi: yontem });
   // YG-1003: İK işe giriş kaydından açılan iç hesapta görev rolü Erişim Talebi onayıyla atanır (unvan rolü kendiliğinden doğurmaz).
   if (!d.rolsuz) { if (!(await rolAtaAdla(db, kimlik, d.rol))) throw new Error(`Rol bulunamadı: ${d.rol}`); }
   await db.query(`INSERT INTO davet (kullanici_ref, belirtec_ozeti, son_gecerlilik, olusturan) VALUES ($1,$2, now() + make_interval(days => $3), $4)`, [kimlik, ozet(belirtec), DAVET_GUN, d.olusturan ?? null]);
