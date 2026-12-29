@@ -71,6 +71,25 @@ const BRANS_FORM: { kod: string; ad: string; branslar: string[]; sql: string }[]
 /** YG-636: onaylı iş emri bedeli olan ve teknik kabulü yapılan işte hakediş. */
 const HAKEDIS = { kod: 'FR-TIC-003', ad: 'Hakediş · teknik kabulü yapılan iş', kosul: `SELECT 1 FROM is_emri WHERE dosya_ref = $1 AND coalesce(firma_bedeli_eur, 0) > 0 AND teknik_kabul_sonucu IN ('Kabul', 'Koşullu Kabul') LIMIT 1`, sql: DOSYA('hakedis'), teklifSonrasi: true };
 export type FormDurumu = { kod: string; ad: string; var: boolean; istisna?: string };
+/**
+ * BLG-1 (CEO 29.12.2026): "Form Bekleniyor" satırının gideceği yer; formun gerçekte girildiği bölüm (dosya sayfasındaki blok başlığı) veya dış kullanıcı.
+ * bolum: Dosya sayfasında bölüm başlığı. dis: işi yapan dış taraf (LGM ekranında bölüm yoktur), yer: dış tarafın ekranındaki yer. Yeni zorunlu form eklenince burası da doldurulur (statik test).
+ */
+export type FormHedefi = { bolum?: string; dis?: string; yer?: string };
+export const FORM_HEDEFI: Record<string, FormHedefi> = {
+  'FR-OPS-009': { bolum: 'Taraflar' }, 'FR-OPS-001': { bolum: 'Taraflar' }, 'FR-OPS-002': { bolum: 'Taraflar' }, 'FR-OPS-004': { bolum: 'Açılış Kararı' },
+  'RP-RAP-002': { bolum: 'Teknik Rapor' }, 'FR-ONR-012': { bolum: 'Kapsam ve Metraj Cetveli' }, 'FR-TIC-008': { bolum: 'Fiyat Teklifleri' }, 'FR-OPS-007': { bolum: 'Fiyat Teklifleri' },
+  'FR-OPS-008': { bolum: 'İş Emirleri' }, 'FR-ONR-002': { bolum: 'İş Emirleri' }, 'RP-RAP-001': { bolum: 'İş Emirleri' }, 'FR-KLT-009': { bolum: 'Teknik Kabul' },
+  'FR-KLT-001': { bolum: 'Kontrol Noktaları' }, 'FR-MLZ-003': { bolum: 'Tedarik' }, 'FR-UYG-004': { bolum: 'Uygunsuzluklar' },
+  'FR-ISG-001': { dis: 'Çözüm Ortağı', yer: 'iş emrindeki Çalışma İzni Belgesi alanı' }, 'FR-TIC-004': { bolum: 'Ödeme ve Fatura' },
+  'FR-TIC-003': { dis: 'Çözüm Ortağı', yer: 'iş emrindeki Hakediş adımı' },
+  ...Object.fromEntries(['KL-TEK-001', 'KL-TEK-002', 'KL-TEK-003', 'KL-TEK-004', 'KL-TEK-005', 'KL-TEK-006', 'KL-TEK-007', 'KL-TEK-008', 'KL-TEK-009', 'KL-TEK-010', 'KL-TEK-011', 'KL-TEK-012', 'KL-TEK-013', 'KL-TEK-014', 'KL-TEK-015'].map((k) => [k, { bolum: 'Kontrol Listeleri' }])),
+  'FR-ONR-003': { bolum: 'Sözlükten Üretilen Formlar' }, 'FR-ONR-004': { bolum: 'Sözlükten Üretilen Formlar' }, 'FR-ONR-007': { bolum: 'Sözlükten Üretilen Formlar' }, 'FR-ONR-008': { bolum: 'Sözlükten Üretilen Formlar' }, 'FR-ONR-009': { bolum: 'Sözlükten Üretilen Formlar' },
+  'FR-ONR-005': { bolum: 'İş Emirleri' }, 'FR-ONR-006': { bolum: 'İş Emirleri' }, // proses kaydı iş emrinin Saha Kayıtlarında (ProsesLgm)
+  'FR-KLT-004': { bolum: 'Testler' }, 'FR-KLT-005': { bolum: 'Testler' }, 'FR-KLT-006': { bolum: 'Testler' }, 'FR-KLT-007': { bolum: 'Testler' },
+};
+/** Statik test için: zorunlu, koşullu, branş ve hakediş form kodlarının tamamı. */
+export const TUM_FORM_KODLARI = (): string[] => [...FORMLAR.map((f) => f.kod), ...KOSULLU.map((f) => f.kod), HAKEDIS.kod, ...BRANS_FORM.map((f) => f.kod), 'KL-TEK-001'];
 /** Teklif aşamasından önce kapanan dosyada yalnız o aşamaya kadarki formlar aranır. */
 export async function zorunluFormlar(db: Db, dosya: string): Promise<FormDurumu[]> {
   const teklif = Boolean((await db.query(`SELECT 1 FROM fiyat_teklifi WHERE dosya_ref = $1 AND gonderim_zamani IS NOT NULL LIMIT 1`, [dosya])).rowCount);

@@ -67,7 +67,7 @@ interface DosyaAyrinti extends DosyaSatir {
   talep: { talep_sahibi_adi: string; talep_sahibi_turu: string; ihbar_yetki_durumu: string; yat_mevcut_durumu: string };
   musteri_risk_olayi?: string | null; /** RK2-A */ eksikBelge?: string[]; taraflar: { kimlik: string; taraf_rolu: string; kisi_adi_soyadi: string; telefon: string | null; eposta: string | null; /** ADM45-K2 */ ilerleme_ozeti_ister?: boolean; tarama_sonucu?: string | null; baslangic_zamani?: string | null; diger_dosya?: number }[];
   sigorta: { sigortaci_adi: string | null; sigorta_hasar_dosya_no: string | null; police_no: string | null; eposta: string | null; onay_yetkilisi_eposta: string | null } | null;
-  ekip: Ekip[]; sureler: Sure[]; teklifAdimlari?: { adim: string; son: string | null; tamamlandi: string | null }[]; bekleme: Bekleme[]; konular: Konu[]; yapilacaklar: { is: string; sorumlu: string; kisi?: string | null; engel?: boolean; hedef?: string | null; form?: { hedef: string; rol?: string } }[];
+  ekip: Ekip[]; sureler: Sure[]; teklifAdimlari?: { adim: string; son: string | null; tamamlandi: string | null }[]; bekleme: Bekleme[]; konular: Konu[]; yapilacaklar: { git?: { bolum?: string; dis?: string; yer?: string }; is: string; sorumlu: string; kisi?: string | null; engel?: boolean; hedef?: string | null; form?: { hedef: string; rol?: string } }[];
   gecmis: { yeni_statu: string; yeni_asama: string | null; gerekce: string; olusturma_zamani: string; yapan: string | null; sonraki_sorumlu_rol: string | null; tamamlanan_kosullar?: string[] | null; belgeler?: string[] | null }[];
 }
 const saat = (s: string) => tarihSaat(s);
@@ -93,7 +93,7 @@ const ASAMA_BLOKLARI: Record<string, string[]> = {
   Uygulama: ['İş Emirleri', 'Teknik Kabul', 'Yönlendirmeli Fotoğraf', 'İç İlerleme Raporu'],
   Kontrol: ['Teknik Kabul', 'Kontrol Listeleri'],
   Teslim: ['Ödeme ve Fatura', 'Teslim', 'Dosya Kapanış Özeti', 'Kapanış Aşamaları', 'Yönlendirmeli Fotoğraf'],
-  'Kontrollü Askıda': ['Beklemede İşareti', 'FR-OPS-011 Dosya Askı, İptal, Fesih ve Devir Kaydı'],
+  'Kontrollü Askıda': ['Beklemede İşareti', 'Dosya Askı, İptal, Fesih ve Devir Kaydı'], // BLG-1: bölüm başlığıyla aynı ad (önekli ad bulunamıyordu)
   'Teknik Kapalı': ['Dosya Kapanış Özeti', 'Kapanış Aşamaları', 'Ödeme ve Fatura', 'Garanti ve Şikâyet'],
   Kapalı: ['Kapanış Aşamaları', 'Garanti ve Şikâyet', 'Yeniden Açma Talebi'],
 };
@@ -478,7 +478,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
   const [yd, setYd] = useState<Record<string, string> | null>(null); const [tBit, setTBit] = useState<Record<string, string>>({}); const [alt, setAlt] = useState({ tanim: '', gerekce: '' }); const [birA, setBirA] = useState(''); const [birG, setBirG] = useState(''); const [rol, setRol] = useState(''); const [adaylar, setAdaylar] = useState<{ kimlik: string; ad_soyad: string; oran: number | null }[]>([]); const [kisi, setKisi] = useState(''); const [devir, setDevir] = useState('');
   const [belgeler, setBelgeler] = useState<Belge[]>([]); const [bNeden, setBNeden] = useState(BEKLEME[0]!); const [bSorumlu, setBSorumlu] = useState(''); const [bTarih, setBTarih] = useState(''); const [bIe, setBIe] = useState(''); const [bKanit, setBKanit] = useState('');
   const [oYeni, setOYeni] = useState(''); const [oGerekce, setOGerekce] = useState(''); const [aGerekce, setAGerekce] = useState('');
-  const [yatDuzelt, setYatDuzelt] = useState(false);
+  const [yatDuzelt, setYatDuzelt] = useState(false); const [gitNot, setGitNot] = useState(''); // BLG-1
   // DMO-7: Yat Tipi ve Bayrak; null iken kayıtlı değer gösterilir (kullanıcı değiştirince kendi değeri).
   const [yTip, setYTip] = useState<string | null>(null); const [yBayrak, setYBayrak] = useState<string | null>(null); const [yatTurleri, setYatTurleri] = useState<string[]>([]);
   useEffect(() => { void istek<string[]>('/yat-turleri').then(setYatTurleri).catch(() => setYatTurleri([])); }, []);
@@ -541,6 +541,14 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
   const one = oneCikan(d); const benimRoller = new Set([...(oturum?.roller ?? []), ...d.rollerim]);
   const baglam = { one: new Set(one), bekleyen: bekleyenSayilari(oturum?.kartlar ?? [], 'dosya', d.dosya_no) };
   const siradaki = d.yapilacaklar.find((y) => benimRoller.has(y.sorumlu)) ?? d.yapilacaklar.find((y) => y.engel) ?? d.yapilacaklar[0];
+  // BLG-1 (CEO 29.12.2026): Bölüme Git hiçbir zaman sessiz kalmaz. bolumAc önce "Diğer Bölümleri Göster"e basabilir; konumaGit gibi yeniden denenir. Bölüm yine
+  // bulunamazsa nedeni tek satırla yazılır ve sayfa başa kayar. Dış tarafın işi (ör. firmanın izin belgesi) LGM ekranında bölüm açmaz, kimin yaptığı yazılır.
+  const bolumeGit = (bolum: string | undefined, sorumlu?: string, git?: { dis?: string; yer?: string }) => {
+    setGitNot('');
+    const yoksa = () => { setGitNot(git?.dis ? `Bu işi ${git.dis} yapar; ${git.yer ?? 'ilgili alan'} yalnız onun ekranında açılır. İş, onun bekleyen işlerinde görünür.` : bolum === 'Teknik Kabul' ? 'Teknik Kabul bölümü onarım iş emri verilip firma işi tamamlayınca açılır.' : `${bolum ?? 'İlgili'} bölümü bu ekranda açık değildir. Bu işi ${sorumlu ?? 'ilgili rol'} yapar; bölüm yalnız onun ekranında açılır. İş, onun Bugün sayfasında görünür.`); window.scrollTo({ top: 0, behavior: 'smooth' }); document.getElementById('yapilacaklar')?.focus(); };
+    if (git?.dis || !bolum) { yoksa(); return; }
+    let n = 0; const t = window.setInterval(() => { if (bolumAc(bolum)) window.clearInterval(t); else if (++n > 15) { window.clearInterval(t); yoksa(); } }, 200);
+  };
   // DNT-20b (R01 §9): atama izni olmayan üst makam, izin sahibi rolün tek gerçek sahibi atanacakken (kimse kendini atayamaz) atamayı yapar (sunucu ustAtamaIzinleri).
   const ataIzni = (x: string) => d.izinler.includes(x) || (d.ustAtamaIzinleri ?? []).includes(x);
   // F3 (CEO 26.12.2026): açılış kontrolündeki dosyada ekip tek formda atanır (Dosya Ekibini Ata); onay bekleyen öneri de burada görünür.
@@ -582,8 +590,9 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
       {/* EKS-3 (CEO 19.12.2026): aşama ve statüye göre "Bu Aşamada Yapılacaklar" en üstte; sıradaki iş tek satır, yapılacaklar tablosu, aşamanın bölümleri ve sonraki aşamaya geçiş. */}
       <div id="yapilacaklar" tabIndex={-1}><Bolum b="Bu Aşamada Yapılacaklar" ad={`Bu Aşamada Yapılacaklar · ${d.statu === 'Aktif' ? d.asama ?? d.statu : d.statu}`} />
         <div className="ozet asama-blok">
-          {siradaki ? <SiradakiAdim tekSatir acil={Boolean(siradaki.engel)} baslik="Sıradaki Adım" metin={`${siradaki.is.replace(/ \(Zorunlu: Kritik Öncelik\)$/, '')} · Sorumlu: ${siradaki.sorumlu}`} dugme={siradaki.form ? 'Formu Aç' : one.length ? 'Bölüme Git' : undefined} tikla={() => { if (siradaki.form) { if (siradaki.form.rol) { setRol(siradaki.form.rol); setKisi(''); } formAc(siradaki.form.hedef, siradaki.sorumlu); } else if (one[0]) bolumAc(one[0]); }} />
-            : <SiradakiAdim tekSatir bos baslik="İlk Adım" metin={one.length ? `Bu aşamada bekleyen kayıtlı iş yoktur; aşağıda "Bu Aşamada" rozetli ${one[0]} bölümünden başlayınız.` : 'Bu dosyada bekleyen kayıtlı iş yoktur; gerekli bölümü aşağıdan açınız.'} dugme={one.length ? 'Bölüme Git' : undefined} tikla={one.length ? () => bolumAc(one[0]!) : undefined} />}
+          {siradaki ? <SiradakiAdim tekSatir acil={Boolean(siradaki.engel)} baslik="Sıradaki Adım" metin={`${siradaki.is.replace(/ \(Zorunlu: Kritik Öncelik\)$/, '')} · Sorumlu: ${siradaki.sorumlu}`} dugme={siradaki.form ? 'Formu Aç' : one.length || siradaki.git ? 'Bölüme Git' : undefined} tikla={() => { if (siradaki.form) { if (siradaki.form.rol) { setRol(siradaki.form.rol); setKisi(''); } formAc(siradaki.form.hedef, siradaki.sorumlu); } else bolumeGit(siradaki.git?.bolum ?? one[0], siradaki.sorumlu, siradaki.git); }} />
+            : <SiradakiAdim tekSatir bos baslik="İlk Adım" metin={one.length ? `Bu aşamada bekleyen kayıtlı iş yoktur; aşağıda "Bu Aşamada" rozetli ${one[0]} bölümünden başlayınız.` : 'Bu dosyada bekleyen kayıtlı iş yoktur; gerekli bölümü aşağıdan açınız.'} dugme={one.length ? 'Bölüme Git' : undefined} tikla={one.length ? () => bolumeGit(one[0]) : undefined} />}
+          {gitNot && <div className="uyari" role="status">{gitNot}</div>}{/* BLG-1 */}
           {d.yapilacaklar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>İş</th><th className="sut-dar">Durum</th><th className="sut-dar">Sorumlu Rol</th><th className="sut-dar">Kişi</th><th className="sut-dar">Hedef</th><th className="sut-dar" /></tr></thead>
           <tbody>{d.yapilacaklar.map((y, n) => <tr key={`${y.is}-${n}`}>
             <td data-ad="İş"><b>{y.is.replace(/ \(Zorunlu: Kritik Öncelik\)$/, '')}</b></td>
@@ -593,7 +602,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
             <td data-ad="Hedef" className="sut-dar">{y.hedef ? saat(y.hedef) : '—'}</td>
             <td className="sut-dar">{y.form && <button className="btn2 kucuk birincil" onClick={() => { if (y.form!.rol) { setRol(y.form!.rol); setKisi(''); } formAc(y.form!.hedef, y.sorumlu); }}>Formu Aç</button>}</td>
           </tr>)}</tbody></STablo></div>}
-          {one.length > 0 && <div className="asama-bolumleri"><span className="ab-et">Bu Aşamanın Bölümleri</span>{one.map((b) => <button key={b} type="button" className="btn2 kucuk" onClick={() => bolumAc(b)}>{b.replace(/^FR-[A-Z]+-\d+ /, '')}</button>)}</div>}
+          {one.length > 0 && <div className="asama-bolumleri"><span className="ab-et">Bu Aşamanın Bölümleri</span>{one.map((b) => <button key={b} type="button" className="btn2 kucuk" onClick={() => bolumeGit(b)}>{b.replace(/^FR-[A-Z]+-\d+ /, '')}</button>)}</div>}
           {d.statu === 'Aktif' && sonraki && (d.yetki.dosyaSorumlusu || d.izinler.includes('dosya.statu')) && <fieldset className="form-kutu" id="asama-gecis"><legend className="fk-baslik">Sonraki Aşama: {sonraki}</legend>
             <label htmlFor="a-g">Açıklama</label><input id="a-g" value={aGerekce} onChange={(e) => setAGerekce(e.target.value)} />
         <button className="btn2" onClick={() => void yap(() => istek(`/dosya/${id}/asama`, { asama: sonraki, gerekce: aGerekce }))}>{sonraki} Aşamasına Geç</button>

@@ -673,6 +673,12 @@ describe('süre aşımı ve açık konu (YG-040, YG-059)', () => {
     const r1 = await ist('POST', `/api/dosya/${d.kimlik}/asama`, c, { asama: 'Uygulama', gerekce: 'x' }); expect(r1.statusCode).toBe(409); expect(r1.json().hata).toContain('onaylanmış bir fiyat teklifi'); expect(r1.json()).toMatchObject({ islem: 'Eksiği Tamamla', hedef: 'yapilacaklar' }); // YG-067
     await sup.query(`UPDATE dosya SET asama = 'Uygulama' WHERE kimlik = $1`, [d.kimlik]);
     const r2 = await ist('POST', `/api/dosya/${d.kimlik}/asama`, c, { asama: 'Kontrol', gerekce: 'x' }); expect(r2.statusCode).toBe(409); expect(r2.json().hata).toContain('yayımlanmış bir iş emri');
+    { // BLG-2: yalnız keşif iş emri varken Kontrole geçilmez
+      await sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, olusturan_ref) VALUES ('S-TK126','TK Firma','Çözüm Ortağı',$1) ON CONFLICT DO NOTHING`, [K.ds]);
+      const kn = (await sup.query(`INSERT INTO is_emri (is_emri_no, is_emri_turu, dosya_ref, kurulus_ref, uygulama_yeri, kapsam, statu, hazirlayan_ref) VALUES ($1,'KN',$2,(SELECT kimlik FROM kurulus WHERE sicil_no = 'S-TK126'),'Y','K','Tamamlandı',$3) RETURNING kimlik`, [`${d.dosyaNo}-KN99`, d.kimlik, K.ds])).rows[0].kimlik;
+      const rkn = await ist('POST', `/api/dosya/${d.kimlik}/asama`, c, { asama: 'Kontrol', gerekce: 'x' }); expect(rkn.statusCode).toBe(409); expect(rkn.json().hata).toContain('keşif iş emri sayılmaz');
+      void kn; // keşif iş emri Tamamlandı kalır; onarım iş emri eklenince kapı yalnız teknik kabulü arar
+    }
     { // DNT-126: firma "İş Tamamlandı" dese de teknik kabul olmadan Kontrole geçilmez
       await sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, olusturan_ref) VALUES ('S-TK126','TK Firma','Çözüm Ortağı',$1) ON CONFLICT DO NOTHING`, [K.ds]);
       const e = (await sup.query(`INSERT INTO is_emri (is_emri_no, is_emri_turu, dosya_ref, kurulus_ref, uygulama_yeri, kapsam, statu, hazirlayan_ref) VALUES ($1,'ON',$2,(SELECT kimlik FROM kurulus WHERE sicil_no = 'S-TK126'),'Y','K','Tamamlandı',$3) RETURNING kimlik`, [`${d.dosyaNo}-ON26`, d.kimlik, K.ds])).rows[0].kimlik;

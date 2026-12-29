@@ -211,7 +211,7 @@ export async function yatSahibiHesabi(c: PoolClient, dosya: string): Promise<str
 
 export async function yapilacaklar(db: Db, d: { kimlik: string; statu: string; asama: string | null; oncelik: string; dosya_niteligi: string; musteri_turu?: string }) {
   // EKSD-29 (CEO 22.12.2026): sorumlu her satırda rol adıdır; kart bir kişiye verilmişse kişi ayrı alanda (kisi) gelir.
-  const l: { is: string; sorumlu: string; kisi?: string | null; engel?: boolean; hedef?: string | null; form?: { hedef: string; rol?: string } }[] = [];
+  const l: { is: string; sorumlu: string; kisi?: string | null; engel?: boolean; hedef?: string | null; form?: { hedef: string; rol?: string }; git?: { bolum?: string; dis?: string; yer?: string } }[] = [];
   const ekip = new Set((await db.query(`SELECT rol FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND bitis_zamani IS NULL`, [d.kimlik])).rows.map((r) => r.rol as string));
   if (d.statu === 'Açılış Kontrolünde') {
     // F3 (CEO 26.12.2026): ekip tek ekranda atanır; dört rolden eksik varsa tek satır "Dosya Ekibini Ata" (onay bekleyen öneri varsa onay kartı satırı görünür).
@@ -234,8 +234,9 @@ export async function yapilacaklar(db: Db, d: { kimlik: string; statu: string; a
   // YG-064, YG-636, V-1113: Aktif dosyada eksik zorunlu ve duruma bağlı formlar (kod gösterilmez); istisnası kayıtlı form listelenmez.
   if (d.statu === 'Aktif') {
     const SORUMLU = (kod: string) => (/^(RP-RAP-002|FR-ONR-012|FR-KLT|KL-TEK|FR-ONR-00[3-9])/.test(kod) ? 'Teknik Uzman' : /^FR-TIC-00[348]/.test(kod) ? 'Muhasebe ve Finans Uzmanı' : 'Dosya Sorumlusu');
-    for (const f of (await (await import('./zorunlu_form.js')).zorunluFormlar(db, d.kimlik)).filter((x) => !x.var && !['FR-OPS-009', 'FR-OPS-002'].includes(x.kod)))
-      l.push({ is: `Form Bekleniyor: ${f.ad.split(' · ')[0]}`, sorumlu: SORUMLU(f.kod), hedef: hedef ? new Date(hedef).toISOString() : null });
+    const zf = await import('./zorunlu_form.js');
+    for (const f of (await zf.zorunluFormlar(db, d.kimlik)).filter((x) => !x.var && !['FR-OPS-009', 'FR-OPS-002'].includes(x.kod)))
+      l.push({ is: `Form Bekleniyor: ${f.ad.split(' · ')[0]}`, sorumlu: zf.FORM_HEDEFI[f.kod]?.dis ?? SORUMLU(f.kod), hedef: hedef ? new Date(hedef).toISOString() : null, git: zf.FORM_HEDEFI[f.kod] }); // BLG-1: formun girildiği yer
   }
   const kartlar = (await db.query(`SELECT k.tur, k.baslik, k.son_zaman, coalesce(r.rol_adi, (SELECT x.rol_adi FROM rol x WHERE x.kimlik = k.zincir[k.kademe + 1]), (SELECT e.rol FROM dosya_ekibi_atamasi e WHERE e.dosya_ref = $1::text::uuid AND e.kullanici_ref = k.sahip_kullanici_ref AND e.bitis_zamani IS NULL LIMIT 1), (SELECT 'Dosya Sorumlusu' FROM dosya x WHERE x.kimlik = $1::text::uuid AND x.dosya_sorumlusu_ref = k.sahip_kullanici_ref), (SELECT x.rol_adi FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = k.sahip_kullanici_ref AND a.atama_durumu = 'Aktif' ORDER BY (a.atama_turu IN ('Asıl', 'Olağan')) DESC, x.rol_adi LIMIT 1), '—') sorumlu, h.ad_soyad kisi FROM is_karti k LEFT JOIN kullanici_hesabi h ON h.kimlik = k.sahip_kullanici_ref LEFT JOIN rol r ON r.kimlik = k.sahip_rol_ref WHERE k.kategori = 'gorev' AND k.durum = 'Bekliyor' AND k.nesne_turu = 'Dosya' AND k.nesne_kimligi = $1 ORDER BY k.son_zaman NULLS LAST LIMIT 10`, [d.kimlik])).rows;
   // YG-1360: dosya ekranında formu bulunan görev kartları da formuyla gelir; adım tamamlanınca ekran sıradakini açar.
@@ -340,6 +341,8 @@ kapiKaydet('Uygulama', async (db, d) => ((await db.query(`SELECT 1 FROM fiyat_te
 kapiKaydet('Kontrol', async (db, d) => {
   const r = (await db.query(`SELECT count(*) FILTER (WHERE statu NOT IN ('Taslak', 'İptal', 'Yerine Geçti'))::int n, count(*) FILTER (WHERE statu IN ('İç Onayda', 'Kabul Bekliyor', 'Başlangıç Kontrolünde', 'Aktif', 'Çekinceli', 'Durduruldu'))::int acik FROM is_emri WHERE dosya_ref = $1`, [d.kimlik])).rows[0];
   if (!r.n) return 'Kontrole geçmek için yayımlanmış bir iş emri gerekir.';
+  // BLG-2 (CEO 29.12.2026): keşif iş emri onarım işi değildir; Kontrole geçmek için en az bir onarım, ek, garanti, acil veya planlı hizmet iş emri gerekir.
+  if (!(await db.query(`SELECT 1 FROM is_emri WHERE dosya_ref = $1 AND is_emri_turu <> 'KN' AND statu NOT IN ('Taslak', 'İptal', 'Yerine Geçti') LIMIT 1`, [d.kimlik])).rowCount) return 'Kontrole geçmek için onarım iş emri gerekir; keşif iş emri sayılmaz.';
   if (r.acik) return `Kontrole geçmek için ${r.acik} iş emrinin tamamlanması gerekir.`;
   // DNT-126: firmanın "İş Tamamlandı" bildirimi teknik kabul değildir; onarım, ek ve garanti iş emirlerinde LGM'nin teknik kabulü aranır.
   const tk = (await db.query(`SELECT count(*)::int n FROM is_emri WHERE dosya_ref = $1 AND is_emri_turu IN ('ON', 'EK', 'GR') AND statu = 'Tamamlandı' AND coalesce(teknik_kabul_sonucu, '') NOT IN ('Kabul', 'Koşullu Kabul', 'Paket Kabulü')`, [d.kimlik])).rows[0].n;
