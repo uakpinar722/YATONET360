@@ -775,11 +775,11 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
   const yukle = async () => { const r = await istek<{ isEmirleri: IsEmri[]; rehber?: { baslik: string; metin: string; dugme: string } | null }>('/firma-portal/ana'); setL(r.isEmirleri); setRehber(r.rehber ?? null); setBek(await istek<typeof bek>('/firma-portal/bekleyenler').catch(() => [])); setAc(await istek<AcilCagri[]>('/firma-portal/acil-cagrilar')); if (acik) setAcik(await istek<FirmaAyrinti>(`/firma-portal/is-emri/${acik.kimlik}`)); };
   const { yap, Mesaj } = useYap(yukle);
   useEffect(() => { void yukle().catch(() => setL([])); }, []);
+  useAyrintiGecmisi('isEmri', acik?.kimlik ?? null, (id) => isEmriAc(id), () => setAcik(null)); // TST2-08, TST2-09; T3-001: kanca erken dönüşten önce (kanca sırası)
   if (!l) return null;
   // YG-1574: Ek İş ve Garanti iş emirleri ana iş emrinin hemen altında; acil (Kritik) iş emri kırmızı satır.
   const sirala = (x: IsEmri[]) => x.slice().sort((x, y) => (x.anaIsEmriNo ?? x.isEmriNo).localeCompare(y.anaIsEmriNo ?? y.isEmriNo, 'tr') || Number(Boolean(x.anaIsEmriNo)) - Number(Boolean(y.anaIsEmriNo)) || x.isEmriNo.localeCompare(y.isEmriNo, 'tr'));
   const acikIe = sirala(l.filter((e) => !KAPALI_IE.includes(e.statu))); const kapaliIe = sirala(l.filter((e) => KAPALI_IE.includes(e.statu)));
-  useAyrintiGecmisi('isEmri', acik?.kimlik ?? null, (id) => isEmriAc(id), () => setAcik(null)); // TST2-08, TST2-09
   const isEmriAc = (id: string) => void istek<FirmaAyrinti>(`/firma-portal/is-emri/${id}`).then(setAcik).catch((e) => yap(() => Promise.reject(e)));
   const tablo = (x: IsEmri[]) => <div className="tablo"><STablo className="kartli"><thead><tr><th>İş Emri</th><th>Yat</th><th>Durum</th><th /></tr></thead><tbody>{x.map((e) => <tr key={e.kimlik} className={e.oncelik === 'Kritik' ? 'hata' : undefined}><td data-ad="İş Emri">{e.anaIsEmriNo ? `↳ ${e.isEmriNo} (Ana: ${e.anaIsEmriNo})` : e.isEmriNo}</td><td data-ad="Yat">{e.yat}</td><td data-ad="Durum">{e.statu}</td><td data-ad="İşlem"><button className="btn2 kucuk birincil" onClick={() => isEmriAc(e.kimlik)}>Aç</button></td></tr>)}</tbody></STablo></div>;
   if (acik) {
