@@ -9,6 +9,7 @@ import { BelgeSec } from './Kalite';
 import { OrtakKararYolu, type OrtakDurum } from './OrtakKarar';
 import { OnayKarti, type Kart } from './Bugun';
 import { Blok } from './SiradakiAdim';
+import { IslemAramaKutusu } from './IslemAramaKutusu';
 import { STablo, durumRenk } from './SiraliTablo';
 
 /**
@@ -35,16 +36,7 @@ const aralikUstu = (k: Kalem) => ustSiniriAsar(sayiOku(k.fiyat), k.bandUst);
 const kalemEksik = (k: Kalem) => ({ aciklama: !k.kartela && k.aciklama.trim().length < 3, birim: !k.kartela && !k.birim, miktar: !(sayiOku(k.miktar, false) > 0), fiyat: !(sayiOku(k.fiyat) > 0) });
 const tutarHesap = (k: Kalem) => { const m = sayiOku(k.miktar, false), f = sayiOku(k.fiyat); return Number.isFinite(m) && Number.isFinite(f) && m > 0 && f > 0 ? Math.round(m * f * 100) / 100 : null; };
 
-/** Firma kartela araması: işlem adıyla (eş anlamlılar dahil). Sonuçta işlem adı, birim ve fiyat aralığı (maliyet bandı) görünür; kod ve branş gösterilmez (FKL-K5). */
-function KartelaSecici({ isEmri, ekle }: { isEmri: string; ekle: (k: KartelaSonuc) => void }) {
-  const [q, setQ] = useState(''); const [l, setL] = useState<KartelaSonuc[]>([]);
-  useEffect(() => { const s = q.trim(); if (s.length < 2) { setL([]); return; } const t = setTimeout(() => { void istek<KartelaSonuc[]>(`/firma-portal/is-emri/${isEmri}/kartela?q=${encodeURIComponent(s)}`).then(setL).catch(() => setL([])); }, 250); return () => clearTimeout(t); }, [q, isEmri]);
-  return <div className="km-secici">
-    <input aria-label="Kartelada İşlem Ara" placeholder="İşlem Adı veya Kalem Koduyla Arayınız" /* TST-25: kodla arama (tire, boşluk ve nokta farkı önemsiz) */ value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" />
-    {l.length > 0 && <div className="km-sonuc" role="listbox">{l.map((x) => <button key={x.kod} type="button" role="option" aria-selected={false} className="km-oge" onClick={() => { ekle(x); setQ(''); setL([]); }}>
-      <b>{x.islem}</b><span>{x.bandAlt !== null && x.bandUst !== null ? `Fiyat aralığı: ${eur(x.bandAlt)} – ${eur(x.bandUst)} / ${x.birim}` : ''}</span>{x.bandAlt === null || x.bandUst === null ? <i>{x.birim}</i> : null}</button>)}</div>}
-  </div>;
-}
+// ISA-1 (CEO 29.12.2026): firma kartela araması ortak IslemAramaKutusu ile yapılır (kelime kelime, sırası önemsiz; fiyat aralığı; kod ve branş yok).
 
 /**
  * DMO-3: Diğer (Kartelada Yok) satırına yazılan iş kartelada aynı adla bulunuyorsa satırın altında öneri çıkar; Kartelaya Geç satırı o kartela kalemine çevirir
@@ -66,6 +58,7 @@ export function KesifPaketiFirma({ isEmri, yap, eski, dosya, adimBildir }: { isE
   const [adim, setAdim] = useTaslakDurum<'rapor' | 'fiyat'>(`kesif:${isEmri}`, 'adim', 'rapor');
   const [v, setV] = useState<FirmaPaket | null>(null);
   const [f, setF] = useTaslakDurum(`kesif:${isEmri}`, 'f', { tarih: '', bulgular: '', sure: '', degerlendirme: '', oneriler: '', resmi: '' });
+  const [araMetin, setAraMetin] = useState(''); // ISA-1 (kanca erken dönüşten önce): arama kutusundaki serbest metin Diğer (Kartelada Yok) satırına taşınır
   const [kalemler, setKalemler] = useTaslakDurum<Kalem[]>(`kesif:${isEmri}`, 'kalemler', []); const [foto, setFoto] = useTaslakDurum<string[]>(`kesif:${isEmri}`, 'foto', []); const [fs, setFs] = useState('');
   const yukle = () => istek<FirmaPaket>(`/firma-portal/is-emri/${isEmri}/kesif-paketi`).then((r) => {
     setV(r);
@@ -91,7 +84,7 @@ export function KesifPaketiFirma({ isEmri, yap, eski, dosya, adimBildir }: { isE
   </Blok>;
 
   const kartelaEkle = (x: KartelaSonuc) => setKalemler([...kalemler, { kartela: x.kod, aciklama: x.islem, birim: x.birim, miktar: '', fiyat: '', bandAlt: x.bandAlt, bandUst: x.bandUst }]);
-  const digerEkle = () => setKalemler([...kalemler, { kartela: null, aciklama: '', birim: '', miktar: '', fiyat: '', bandAlt: null, bandUst: null }]);
+  const digerEkle = () => { setKalemler([...kalemler, { kartela: null, aciklama: araMetin.trim(), birim: '', miktar: '', fiyat: '', bandAlt: null, bandUst: null }]); setAraMetin(''); };
   const degis = (n: number, a: Partial<Kalem>) => setKalemler(kalemler.map((k, i) => (i === n ? { ...k, ...a } : k)));
   const kartelayaGec = (n: number, x: KartelaSonuc) => degis(n, { kartela: x.kod, aciklama: x.islem, birim: x.birim, bandAlt: x.bandAlt, bandUst: x.bandUst });
   const toplam = Math.round(kalemler.reduce((a, k) => a + (tutarHesap(k) ?? 0), 0) * 100) / 100;
@@ -126,7 +119,7 @@ export function KesifPaketiFirma({ isEmri, yap, eski, dosya, adimBildir }: { isE
     <BelgeSec ad="Teknik Rapor Fotoğrafı" bagTuru="İş Emri" bagKimligi={isEmri} deger={fs} sec={(k) => { setFs(''); if (k && !foto.includes(k)) setFoto([...foto, k]); }} />{foto.length > 0 && <div className="not">{foto.length} fotoğraf eklendi.</div>}
     <label htmlFor="kp-o">Ek Açıklama (İsteğe Bağlı)</label><textarea id="kp-o" placeholder="Kalemlerde yazmayan önerileriniz" value={f.oneriler} onChange={(e) => setF({ ...f, oneriler: e.target.value })} />
     <div className="alan-baslik">İşlem Kalemleri</div>
-    <KartelaSecici isEmri={isEmri} ekle={kartelaEkle} />
+    <IslemAramaKutusu id={`kp-ara-${isEmri}`} etiket="Kartelada İşlem Ara" firmaIsEmri={isEmri} temizle deger={araMetin} degis={setAraMetin} sec={(x) => kartelaEkle({ kod: x.kod, islem: x.islem, birim: x.birim, bandAlt: x.bandAlt ?? null, bandUst: x.bandUst ?? null })} />
     <div className="dugmeler"><button type="button" className="btn2 kucuk ertele" onClick={digerEkle}>Diğer (Kartelada Yok)</button></div>
     {kalemler.length === 0 ? <Bos m="İşlem kalemi bulunmamaktadır." adim="Yapılacak işi kartelada arayıp seçiniz; kartelada yoksa Diğer (Kartelada Yok) ile ekleyiniz." />
       : <div className="tablo"><STablo className="kartli"><thead><tr><th>Kalem</th><th className="tutar">Miktar</th><th>Birim</th><th /></tr></thead>

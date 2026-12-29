@@ -253,13 +253,12 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
     if (!e || e.is_emri_turu !== 'KN') return yok(y);
     const { q: q0, ana, alt } = i.query as { q?: string; ana?: string; alt?: string }; const q = String(q0 ?? '').trim();
     if (q.length < 2 && !alt?.trim()) return [];
-    const sur = await yururlukSurumu(b.db); const bant = await parametre(b.db, 'bant_orani');
-    const terimler = q.length >= 2 ? [q, ...(await b.db.query(`SELECT karsilik t FROM islem_es_anlami WHERE tr_norm(terim) = tr_norm($1) UNION SELECT terim FROM islem_es_anlami WHERE tr_norm(karsilik) = tr_norm($1)`, [q])).rows.map((r) => r.t as string)] : [];
-    // FKL-K5 (CEO 28.12.2026): firma yalnız işlem adını, birimini ve fiyat aralığını görür; branş alanları yanıta girmez. Kod yalnız seçimin kimliğidir, ekranda gösterilmez.
-    const l = (await b.db.query(`SELECT k.kod, k.islem, k.birim, k.maliyet_eur FROM kartela_kalemi k
-        WHERE k.surum = $1 AND ($2 = '' OR k.kod ILIKE $2 || '%' OR (length(regexp_replace($2, '[^A-Za-z0-9]', '', 'g')) >= 4 AND lower(regexp_replace(k.kod, '[^A-Za-z0-9]', '', 'g') COLLATE "C") LIKE lower(regexp_replace($2, '[^A-Za-z0-9]', '', 'g') COLLATE "C") || '%') OR EXISTS (SELECT 1 FROM unnest($3::text[]) t WHERE tr_norm(k.islem) LIKE '%' || tr_norm(t) || '%'))
-          AND ($4::text IS NULL OR k.ana_brans = $4) AND ($5::text IS NULL OR k.alt_brans = $5) ORDER BY k.kod LIMIT $6`, [sur, q.length >= 2 ? q : '', terimler, ana?.trim() || null, alt?.trim() || null, Math.max(10, await parametre(b.db, 'arama_oneri_azami'))])).rows;
-    return Promise.all(l.map(async ({ maliyet_eur, ...k }) => { const bd = await maliyetBandi(b.db, e.dosya_ref, k.kod, maliyet_eur, bant); return { ...k, bandAlt: bd?.alt ?? null, bandUst: bd?.ust ?? null }; }));
+    const bant = await parametre(b.db, 'bant_orani');
+    // ISA-1 (CEO 29.12.2026): LGM ile aynı kelime kelime arama; firmada kodla arama yoktur (FKL-K5: kod ve branş görülmez, kod yalnız seçimin kimliğidir).
+    // Firmanın kendi keşif paketlerinde seçtiği kalemler önce gelir. Fiyat aralığı yalnız dönen satırlar için hesaplanır.
+    const { islemAra } = await import('./islem_arama.js');
+    const l = q.length >= 2 || alt?.trim() ? await islemAra(b.db, { q: q.length >= 2 ? q : '', surum: (await yururlukSurumu(b.db)) ?? '', limit: await parametre(b.db, 'arama_oneri_azami'), kodla: false, sikKurulus: e.kurulus_ref, ana, alt }) : [];
+    return Promise.all(l.map(async (x) => { const bd = await maliyetBandi(b.db, e.dosya_ref, x.kod as string, x.maliyet_eur as number | string | null, bant); return { kod: x.kod, islem: x.islem, birim: x.birim, bandAlt: bd?.alt ?? null, bandUst: bd?.ust ?? null }; }));
   });
   s.get('/firma-portal/kartela-branslar', oturumlu, async (i, y) => {
     if (!(await firmam(i.oturum!.kullanici))) return yok(y);

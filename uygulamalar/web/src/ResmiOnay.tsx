@@ -3,7 +3,7 @@ import { istek } from './api';
 import { Bolum } from './BolumAciklama';
 import { STablo } from './SiraliTablo';
 import { Bos } from './Bos';
-import { KartelaArama } from './KartelaArama';
+import { IslemAramaKutusu } from './IslemAramaKutusu';
 
 type Satir = { kimlik: string; teklif_no: string; sira_no: number; kartela_kodu: string; aciklama: string; resmi_onay_karari: string | null };
 
@@ -22,11 +22,11 @@ export function ResmiOnayIsaretleri({ dosya }: { dosya: string }) {
 
 /** YG-1441: Teknik Müdür kartela işlemlerine "resmî / klas onayı gerekebilir" etiketini koyar veya kaldırır. */
 export function KartelaResmiEtiket() {
-  const [l, setL] = useState<{ kod: string; islem: string }[] | null>(null); const [kod, setKod] = useState(''); const [m, setM] = useState('');
+  const [l, setL] = useState<{ kod: string; islem: string }[] | null>(null); const [kod, setKod] = useState(''); const [metin, setMetin] = useState(''); /* ISA-1 */ const [m, setM] = useState('');
   const yk = () => istek<{ kod: string; islem: string }[]>('/kartela/resmi-onay').then(setL).catch(() => setL(null));
   useEffect(() => { void yk(); }, []);
   if (!l) return null;
-  const yap = (etiket: boolean, k = kod.trim()) => void istek(`/kartela/${encodeURIComponent(k)}/resmi-onay`, { etiket }).then(() => { setM(etiket ? 'Etiket eklendi.' : 'Etiket kaldırıldı.'); setKod(''); return yk(); }).catch((e) => setM(e.message));
+  const yap = (etiket: boolean, k = kod.trim()) => void istek(`/kartela/${encodeURIComponent(k)}/resmi-onay`, { etiket }).then(() => { setM(etiket ? 'Etiket eklendi.' : 'Etiket kaldırıldı.'); setKod(''); setMetin(''); return yk(); }).catch((e) => setM(e.message));
   return <><Bolum b="Resmî / Klas Onayı Etiketi" />{m && <div className="not" role="status">{m}</div>}
     {/* CEO 15.12.2026: etiketli işlemler sıralanabilir tabloda; etiket ekleme başlıklı kutuda, kod ve düğme yan yana */}
     {l.length === 0 ? <Bos m="Etiketli işlem bulunmamaktadır." adim="Resmî veya klas onayı gereken işlemi aşağıda kartela aramasıyla seçip Etiketle deyiniz." />
@@ -34,7 +34,7 @@ export function KartelaResmiEtiket() {
         <tbody>{l.map((x) => <tr key={x.kod}><td data-ad="Kartela Kodu" className="sut-dar"><b>{x.kod}</b></td><td data-ad="İşlem">{x.islem}</td><td data-ad="Etiket" className="sut-dar"><em className="rozet sari">Onay Gerekebilir</em></td>
           <td className="sut-dar"><button className="btn2 kucuk hayir" onClick={() => yap(false, x.kod)}>Etiketi Kaldır</button></td></tr>)}</tbody></STablo></div></>}
     <div className="form-kutu"><div className="fk-baslik">Yeni Etiket</div>
-      <label htmlFor="ro-k">Kartela İşlemi</label>{/* EKS4-T3-KR1 (CEO 21.12.2026): kod yazmak yerine mevcut kartela aramasıyla seçim; forma kartela kodu gider */}
-      <KartelaArama id="ro-k" deger={kod} sec={setKod} />
+{/* EKS4-T3-KR1 (CEO 21.12.2026): kod yazmak yerine mevcut kartela aramasıyla seçim; forma kartela kodu gider */}
+      <IslemAramaKutusu id="ro-k" etiket="Kartela İşlemi" deger={metin} degis={(t) => { setMetin(t); setKod(''); }} sec={(k) => setKod(k.kod)} />
       <div className="ro-yeni"><button className="btn2 kucuk btn-olumlu" disabled={!kod.trim()} onClick={() => yap(true)}>Etiketle</button></div></div></>;
 }

@@ -64,12 +64,15 @@ afterAll(async () => { await o.kapat(); });
 describe('F2a firma paketi: kartela, maliyet bandı, Diğer kalemi', () => {
   it('firma kartela aramasında maliyet bandını görür; satış fiyatı ve katsayı yoktur; LGM kullanıcısı firma ucunu açamaz', async () => {
     const h = await hazir();
-    const r = await o.ist('GET', `/api/firma-portal/is-emri/${h.isEmri}/kartela?q=${encodeURIComponent('KESIF-01.01.03')}`, firmaC);
+    const r = await o.ist('GET', `/api/firma-portal/is-emri/${h.isEmri}/kartela?q=${encodeURIComponent('servis kayıtları incelemesi')}`, firmaC);
     expect(r.statusCode, r.body).toBe(200);
     const k = r.json().find((x: { kod: string }) => x.kod === KARTELA);
     expect(k).toMatchObject({ kod: KARTELA, bandAlt: 43.35, bandUst: 58.65 });
-    // TST-25: kod tire, nokta ve boşluk farkıyla da bulunur
-    expect((await o.ist('GET', `/api/firma-portal/is-emri/${h.isEmri}/kartela?q=${encodeURIComponent('kesif 01 01 03')}`, firmaC)).json().map((x: { kod: string }) => x.kod)).toContain(KARTELA);
+    // ISA-1 (CEO 29.12.2026): kelime sırası, kısaltma ve Türkçe harf farkı önemsiz; firmada kodla arama yoktur (FKL-K5)
+    const fq = async (q: string) => (await o.ist('GET', `/api/firma-portal/is-emri/${h.isEmri}/kartela?q=${encodeURIComponent(q)}`, firmaC)).json().map((x: { kod: string }) => x.kod);
+    expect(await fq('incelemesi gecmis servis')).toContain(KARTELA);
+    expect(await fq('SERV KAYIT INCEL')).toContain(KARTELA);
+    expect(await fq('KESIF-01.01.03')).not.toContain(KARTELA);
     expect(Object.keys(k).sort()).toEqual(['bandAlt', 'bandUst', 'birim', 'islem', 'kod']); // FKL-K5: branş firma yanıtına girmez; kod yalnız seçim kimliğidir
     const kat = await katsayi(h.dosya);
     satisYok(r.json(), [R2(51 * kat), R2(43.35 * kat), R2(58.65 * kat)]);
@@ -295,8 +298,8 @@ describe('FKL-K4 fiyat aralığı uyarısı yalnız üst sınırda', () => {
 describe('FKL-K5 firma işlem seçer, LGM ve iş emri branşla görür', () => {
   it('firma yanıtında branş yok; LGM paket görünümünde ve firmaya giden iş emrinde (ekran ve belge) ana, alt, tali branş ve işlem var', async () => {
     const h = await hazir();
-    const ara = (await o.ist('GET', `/api/firma-portal/is-emri/${h.isEmri}/kartela?q=${encodeURIComponent('KESIF-01.01.03')}`, firmaC)).json();
-    expect(JSON.stringify(ara)).not.toMatch(/ana_brans|alt_brans|tali_brans/);
+    const ara = (await o.ist('GET', `/api/firma-portal/is-emri/${h.isEmri}/kartela?q=${encodeURIComponent('servis kayıtları incelemesi')}`, firmaC)).json();
+    expect(ara.length).toBeGreaterThan(0); expect(JSON.stringify(ara)).not.toMatch(/ana_brans|alt_brans|tali_brans|sik|maliyet/);
     const r = await paketGonder(h.isEmri, [{ kartela: KARTELA, miktar: 2, fiyat: 50 }, { aciklama: 'Özel kaplama işi', birim: 'adet', miktar: 1, fiyat: 80 }]);
     expect(r.statusCode, r.body).toBe(200);
     const kb = (await o.sup.query(`SELECT ana_brans, alt_brans, tali_brans, islem FROM kartela_kalemi WHERE kod = $1 ORDER BY surum DESC LIMIT 1`, [KARTELA])).rows[0];

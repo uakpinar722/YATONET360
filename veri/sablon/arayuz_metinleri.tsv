@@ -5562,3 +5562,5 @@ Sigorta Eksperi E-posta (İsteğe Bağlı)	Insurance Surveyor E-mail (Optional)
 Yazışmalarda ve belgelerde adınızla hitap edilmesi için bir kez yazınız.	Enter it once so that correspondence and documents address you by name.	
 Dosyanın ilk iş emri keşif iş emridir; Operasyon Müdürü açar.	The first work order of a file is the survey work order; the Operations Manager opens it.	
 İş emrini dosyanın Operasyon Müdürü (keşif, onarım, ek iş, planlı hizmet) veya Teknik Müdürü (garanti ve düzeltme) çıkarır.	Work orders are issued by the file's Operations Manager (survey, repair, additional work, planned service) or Technical Manager (warranty and correction).	
+{} Önerileri	{} Suggestions	
+Kartelada bulunamadı; yazdığınız metin Kartelada Yok satırı olarak eklenebilir.	Not found in the price list; your text can be added as a Not in Price List row.	
