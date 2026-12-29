@@ -757,6 +757,8 @@ function FirmaHakedisleri({ l, isEmri, yap }: { l: FirmaHakedis[]; isEmri: strin
 }
 
 export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'isemri' }) {
+  // DMO-12 A: firmanın keşif iş emrinde Teknik Rapor / Fiyat Teklifi adımı (adım listesi için).
+  const [kpAdim, setKpAdim] = useState<'rapor' | 'fiyat' | 'gonderildi' | 'eski'>('rapor'); const knYeni = (t: string) => t === 'KN' && kpAdim !== 'eski'; // eski akış (paketten önce gönderilmiş rapor) eski adımlarla sürer
   const [l, setL] = useState<IsEmri[] | null>(null); const [ac, setAc] = useState<AcilCagri[]>([]); const [acik, setAcik] = useState<FirmaAyrinti | null>(null); const [kod, setKod] = useState(''); const [not_, setNot_] = useTaslakDurum(acik ? `firma-ie:${acik.kimlik}` : null, 'not_', ''); const [tahmini, setTahmini] = useTaslakDurum(acik ? `firma-ie:${acik.kimlik}` : null, 'tahmini', ''); const [brut, setBrut] = useTaslakDurum(acik ? `firma-ie:${acik.kimlik}` : null, 'brut', ''); const [fat, setFat] = useTaslakDurum(acik ? `firma-ie:${acik.kimlik}` : null, 'fat', ''); const [fatT, setFatT] = useTaslakDurum(acik ? `firma-ie:${acik.kimlik}` : null, 'fatT', ''); const [kalem, setKalem] = useTaslakDurum(acik ? `firma-ie:${acik.kimlik}` : null, 'kalem', ''); const [miktar, setMiktar] = useTaslakDurum(acik ? `firma-ie:${acik.kimlik}` : null, 'miktar', ''); const [belge, setBelge] = useState(''); // TST-E: firma iş emri Yanıt, İlerleme ve Hakediş alanları iş emrine göre taslaklanır
   const [bek, setBek] = useState<{ tur: string; baslik: string; isEmri: string | null; son: string | null; acil: boolean }[]>([]); // YG-1574
   const [foto, setFoto] = useState('');
@@ -819,24 +821,24 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
         <label htmlFor="f-m">Miktar</label><input id="f-m" inputMode="decimal" value={miktar} onChange={(e) => setMiktar(e.target.value)} /></div>
         <BelgeSec ad="Kanıt Belgesi" bagTuru="İş Emri" bagKimligi={acik.kimlik} deger={belge} sec={setBelge} />
         <button className="btn2 birincil" disabled={!belge} onClick={() => void yap(() => istek(`/firma-portal/is-emri/${acik.kimlik}/ilerleme`, { kalem, miktar: sayiOku(miktar, false), belge }).then((x) => { taslakTemizle(`firma-ie:${acik.kimlik}`); return x; }), 'İlerleme kaydedildi.').then(() => setBelge(''))}>İlerleme Kaydet</button>
-        </> : <div className="not">{t === 'KN' ? "Keşfi yaptıktan sonra fotoğraflarınızı yükleyip İş Tamamlandı'ya basınız; ardından Rapor adımında Keşif Raporu ve Fiyat Teklifinizi birlikte gönderirsiniz." : 'Bu iş emrinde kalem tanımlı değildir; ilerlemeyi Teknik Durum ve Ek İş bölümünden yazınız.'}</div>}
+        </> : <div className="not">{t === 'KN' ? 'Keşif bulgularınızı aşağıdaki Teknik Rapor bölümünde yazınız; Fiyat Teklifi ile birlikte gönderdiğinizde keşif iş emri kendiliğinden tamamlanır.' : 'Bu iş emrinde kalem tanımlı değildir; ilerlemeyi Teknik Durum ve Ek İş bölümünden yazınız.'}</div>}
         {t === 'AC' && <><label htmlFor="f-th">Tahmini Tutar (EUR)</label><input id="f-th" inputMode="decimal" value={tahmini} onChange={(e) => setTahmini(e.target.value)} /><button className="btn2 birincil" onClick={() => void yap(() => istek(`/firma-portal/is-emri/${acik.kimlik}/acil-tutar`, { tahmini: sayiOku(tahmini) }))}>Tutarı Güncelle</button></>}
         {/* DNT-116: durdurma nedeni alanı yalnız Kabul Bekliyor ekranındaydı; Aktif iş emrinde düğme her zaman "Neden zorunludur" hatası veriyordu */}
         <label htmlFor="f-dn">Durdurma Nedeni (İşi Durdurmak İçin)</label><input id="f-dn" required value={not_} onChange={(e) => setNot_(e.target.value)} />
-        <div className="dugmeler"><button className="btn2 evet" onClick={() => void yap(() => istek(`/firma-portal/is-emri/${acik.kimlik}/tamamlandi`, {}))}>İş Tamamlandı</button><button className="btn2 hayir" disabled={!not_.trim()} onClick={() => void yap(() => istek(`/firma-portal/is-emri/${acik.kimlik}/durdur`, { neden: not_ }))}>İşi Durdur ve Bildir</button></div>
+        <div className="dugmeler">{!knYeni(t) && <button className="btn2 evet" onClick={() => void yap(() => istek(`/firma-portal/is-emri/${acik.kimlik}/tamamlandi`, {}))}>İş Tamamlandı</button>}{/* DMO-12: keşif iş emri gönderimle tamamlanır */}<button className="btn2 hayir" disabled={!not_.trim()} onClick={() => void yap(() => istek(`/firma-portal/is-emri/${acik.kimlik}/durdur`, { neden: not_ }))}>İşi Durdur ve Bildir</button></div>
       </Blok>,
-      ['Başlangıç Kontrolünde', 'Aktif', 'Tamamlandı'].includes(s) && <Blok key="fo" baslik="Fotoğraf Yükle">{/* YG-1574 */}<BelgeSec ad="Saha Fotoğrafı" bagTuru="İş Emri" bagKimligi={acik.kimlik} deger={foto} sec={setFoto} />{foto && <div className="not">Fotoğraf iş emrine eklendi; günlük kayıtta ve ilerlemede kanıt olarak seçebilirsiniz.</div>}</Blok>,
+      !knYeni(t) && ['Başlangıç Kontrolünde', 'Aktif', 'Tamamlandı'].includes(s) && <Blok key="fo" baslik="Fotoğraf Yükle">{/* YG-1574 */}<BelgeSec ad="Saha Fotoğrafı" bagTuru="İş Emri" bagKimligi={acik.kimlik} deger={foto} sec={setFoto} />{foto && <div className="not">Fotoğraf iş emrine eklendi; günlük kayıtta ve ilerlemede kanıt olarak seçebilirsiniz.</div>}</Blok>,
       ['Başlangıç Kontrolünde', 'Aktif'].includes(s) && <TeknikDurumEkIs key="td" isEmri={acik.kimlik} yap={yap} />,
       ['Başlangıç Kontrolünde', 'Aktif', 'Çekinceli'].includes(s) && <GecikmeBildirimi key="gb" isEmri={acik.kimlik} yap={yap} />, // OND-13
       s === 'Aktif' && <AcikIzinler key="ai" isEmri={acik.kimlik} yap={yap} />, // OND-20
-      s === 'Aktif' && <GunlukKayit key="gk" isEmri={acik.kimlik} yap={yap} />,
+      s === 'Aktif' && !knYeni(t) && <GunlukKayit key="gk" isEmri={acik.kimlik} yap={yap} />,
       ['Aktif', 'Tamamlandı'].includes(s) && parca, // parça girişi çalışırken, Teslim Talebi işi bitirir
       !yanitta && <Zorunlu key="mf" metin="Kaptan veya mürettebattan menfaat talebi gelirse hemen bildiriniz."><MenfaatBildir isEmri={acik.kimlik} /></Zorunlu>,
       diger.length > 0 && <details key="dg"><summary>Diğer İşlemler</summary><Talimat b="Diğer İşlemler" />{diger}</details>,
     ].filter(Boolean);
     const rapor = [
-      // F2a (CEO 25.12.2026): keşif raporu ve fiyat teklifi tek ekranda tek düğmeyle; paketten önce eski düzenle gönderilmiş raporda eski iki kutu sürer.
-      t === 'KN' && !yanitta && <KesifPaketiFirma key="kp" isEmri={acik.kimlik} dosya={acik.dosya} yap={yap} eski={<><FirmaRapor isEmri={acik.kimlik} yap={yap} /><FirmaFiyat dosya={acik.dosya} yap={yap} /></>} />,
+      // F2a, DMO-12 A: Teknik Rapor ve Fiyat Teklifi iki adımda, tek gönderimle; paketten önce eski düzenle gönderilmiş raporda eski iki kutu sürer.
+      t === 'KN' && !yanitta && <KesifPaketiFirma key="kp" isEmri={acik.kimlik} dosya={acik.dosya} adimBildir={setKpAdim} yap={yap} eski={<><FirmaRapor isEmri={acik.kimlik} yap={yap} /><FirmaFiyat dosya={acik.dosya} yap={yap} /></>} />,
       t === 'AC' && ['Aktif', 'Tamamlandı', 'Kapalı'].includes(s) && <AcilSonucFirma key="as" isEmri={acik.kimlik} yap={yap} />,
     ].filter(Boolean);
     const hakedis = [
@@ -856,7 +858,13 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
     ].filter(Boolean);
     const faturaSirada = (acik.hakedisler ?? []).some((h) => h.faturaBekleniyor && h.faturaBildirimi);
     const raporVar = t === 'KN' || t === 'AC';
-    const adimlar: Adim[] = [
+    // DMO-12 A (CEO 29.12.2026): keşif iş emrinde adımlar Yanıt → Teknik Rapor → Fiyat Teklifi; İş Tamamlandı ve kalem ilerlemesi yoktur.
+    const knAdimlar: Adim[] = [
+      { ad: 'Yanıt', durum: yanitta ? 'simdi' : 'bitti', ozet: 'Yanıt verildi', gelecek: '', icerik: yanit.length ? yanit : null },
+      { ad: 'Teknik Rapor', durum: yanitta ? 'sonra' : kpAdim === 'rapor' && !kapali ? 'simdi' : 'bitti', ozet: kpAdim === 'gonderildi' ? 'Teknik Rapor gönderildi' : 'Teknik Rapor hazır', gelecek: 'İş emrini kabul ettiğinizde keşif bulgularınızı ve işlem kalemlerinizi bu adımda yazarsınız.', icerik: [...ilerleme, ...rapor].length ? [...ilerleme, ...rapor] : null },
+      { ad: 'Fiyat Teklifi', durum: kpAdim === 'gonderildi' || kapali ? 'bitti' : kpAdim === 'fiyat' ? 'simdi' : 'sonra', ozet: 'Teknik Rapor ve Fiyat Teklifi gönderildi', gelecek: 'Teknik Raporu tamamlayıp Fiyat Teklifine Geç dediğinizde birim fiyatları girer, ikisini birlikte gönderirsiniz.', icerik: null },
+    ];
+    const adimlar: Adim[] = knYeni(t) ? knAdimlar : [
       { ad: 'Yanıt', durum: yanitta ? 'simdi' : 'bitti', ozet: 'Yanıt verildi', gelecek: '', icerik: yanit.length ? yanit : null },
       { ad: 'İlerleme ve Fotoğraf', durum: calisiyor ? 'simdi' : yanitta ? 'sonra' : 'bitti', ozet: s === 'Tamamlandı' ? 'İş tamamlandı · Parça girişi ve teslim talebi bu adımda' : 'Tamamlandı', gelecek: 'İş emrini kabul ettiğinizde ilerleme, fotoğraf, parça girişi ve teslim bu adımda girilir.', icerik: ilerleme.length ? ilerleme : null },
       ...(raporVar ? [{ ad: 'Rapor', durum: (s === 'Tamamlandı' ? 'simdi' : kapali ? 'bitti' : 'sonra') as Adim['durum'], ozet: 'Rapor adımı tamamlandı', gelecek: t === 'KN' ? 'Keşif sonrası raporunuzu ve fiyat teklifinizi bu adımda birlikte gönderirsiniz.' : 'Acil müdahale sonucunu bu adımda bildirirsiniz.', icerik: rapor.length ? rapor : null }] : []),

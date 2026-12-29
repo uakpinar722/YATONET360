@@ -199,7 +199,7 @@ describe('F2a paket, LGM kontrolü ve ortak onay', () => {
     expect((await o.sup.query(`SELECT sahip_kullanici_ref FROM is_karti WHERE tur = 'Teklifi Tamamla' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [p.fiyat_teklifi_ref])).rows).toEqual([{ sahip_kullanici_ref: o.K.ts }]);
     expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Keşif Paketi Kontrolü' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [p.kimlik])).rows[0].n).toBe(0);
     expect((await o.sup.query(`SELECT asama FROM dosya WHERE kimlik = $1`, [h.dosya])).rows[0].asama).toBe('Teklif');
-    expect((await o.sup.query(`SELECT 1 FROM bildirim WHERE baslik LIKE '%Keşif Raporu ve Fiyat Teklifiniz Kabul Edildi%'`)).rowCount).toBeGreaterThan(0);
+    expect((await o.sup.query(`SELECT 1 FROM bildirim WHERE baslik LIKE '%Teknik Rapor ve Fiyat Teklifiniz Kabul Edildi%'`)).rowCount).toBeGreaterThan(0);
     // Firma onaylı paketi görür; satış fiyatı yine yoktur. Onaylı pakette ikinci gönderim yoktur.
     const fv = (await o.ist('GET', `/api/firma-portal/is-emri/${h.isEmri}/kesif-paketi`, firmaC)).json();
     expect(fv.durum).toBe('Onaylandı'); satisYok(fv, kl.flatMap((k) => [Number(k.birim_satis_fiyati_eur), Number(k.tutar_eur)]));
@@ -246,7 +246,7 @@ describe('F2a iade ve yeni sürüm', () => {
     const fv = (await o.ist('GET', `/api/firma-portal/is-emri/${h.isEmri}/kesif-paketi`, firmaC)).json();
     expect(fv).toMatchObject({ durum: 'İade Edildi', iadeGerekcesi: 'Miktar ölçüme göre 6 m² olmalıdır' });
     expect(fv.rapor.bulgular).toBe(RAPOR.bulgular);
-    expect((await o.ist('GET', '/api/firma-portal/bekleyenler', firmaC)).json().find((x: { isEmri: string }) => x.isEmri === h.isEmri).tur).toBe('Keşif Raporu ve Fiyat Teklifi (Düzeltme)');
+    expect((await o.ist('GET', '/api/firma-portal/bekleyenler', firmaC)).json().find((x: { isEmri: string }) => x.isEmri === h.isEmri).tur).toBe('Teknik Rapor ve Fiyat Teklifi (Düzeltme)');
     const r2 = await paketGonder(h.isEmri, [{ kartela: KARTELA, miktar: 6, fiyat: 50 }], { bulgular: 'İskele baş bordada 6 m² boya kabarması' });
     expect(r2.statusCode, r2.body).toBe(200); expect(r2.json()).toMatchObject({ surum: 2, toplam: 300, raporNo: r1.json().raporNo });
     const l = (await o.sup.query(`SELECT p.surum, p.durum, c.durum cetvel, f.durum firma FROM kesif_paketi p JOIN kapsam_cetveli c ON c.kimlik = p.cetvel_ref JOIN firma_fiyat_teklifi f ON f.kimlik = p.firma_teklifi_ref WHERE p.is_emri_ref = $1 ORDER BY p.surum`, [h.isEmri])).rows;
@@ -441,5 +441,24 @@ describe('DMO-10 firmadan revize teklif ve güncel kapsam cetveli', () => {
     expect(await cetvelDegistiEngeli(o.db, acik[0].kimlik)).toBeNull(); // DMO-10: güncel cetvelle revize olan teklif onaya gönderilebilir
     expect((await o.sup.query(`SELECT statu FROM fiyat_teklifi WHERE kimlik = $1`, [t1[0].kimlik])).rows[0].statu).toBe('Yerine Geçti');
     expect(await dmo10CetvelEsitle(o.db)).toMatchObject({ tasinan: 0 }); // eşitleme: taşınacak taslak kalmadı
+  });
+});
+
+describe('DMO-12 Teknik Rapor ve Fiyat Teklifi iki adım', () => {
+  it('gönderim keşif iş emrini tamamlar; fiyatsız Çözüm Ortağı Teknik Raporu ve ayrı numaralı Çözüm Ortağı Fiyat Teklifi belgesi kuyruğa girer; paketli keşifte İş Tamamlandı yok; iade sonrası yeniden gönderim çalışır', async () => {
+    const { coBelgeTanim } = await import('../src/belge_uret.js');
+    const h = await hazir();
+    await o.sup.query(`UPDATE is_emri SET statu = 'Aktif' WHERE kimlik = $1`, [h.isEmri]);
+    const g = await paketGonder(h.isEmri, [{ kartela: KARTELA, miktar: 10, fiyat: 50 }]); expect(g.statusCode, g.body).toBe(200);
+    expect((await o.sup.query(`SELECT statu, firma_tamamlama_zamani IS NOT NULL t FROM is_emri WHERE kimlik = $1`, [h.isEmri])).rows[0]).toEqual({ statu: 'Tamamlandı', t: true });
+    const p = (await o.sup.query(`SELECT kimlik FROM kesif_paketi WHERE is_emri_ref = $1`, [h.isEmri])).rows[0].kimlik;
+    expect((await o.sup.query(`SELECT tur FROM belge_uretim WHERE nesne = $1 ORDER BY tur`, [p])).rows.map((x) => x.tur)).toEqual(['Çözüm Ortağı Fiyat Teklifi', 'Çözüm Ortağı Teknik Raporu']);
+    const tr = await coBelgeTanim(o.db, p, false); const ft = await coBelgeTanim(o.db, p, true);
+    expect(tr.t.ad).toBe('Çözüm Ortağı Teknik Raporu'); expect(ft.t.ad).toBe('Çözüm Ortağı Fiyat Teklifi'); expect(tr.t.no).not.toBe(ft.t.no);
+    expect(JSON.stringify(tr.t.bolumler)).not.toContain('Birim Fiyat'); expect(JSON.stringify(ft.t.bolumler)).toContain('Birim Fiyat');
+    expect((await o.ist('POST', `/api/firma-portal/is-emri/${h.isEmri}/tamamlandi`, firmaC)).statusCode).toBe(409);
+    expect((await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/iade`, await o.gir('oy'), { gerekce: 'Miktarı düzeltiniz' })).statusCode).toBe(200);
+    expect((await paketGonder(h.isEmri, [{ kartela: KARTELA, miktar: 9, fiyat: 50 }])).statusCode).toBe(200);
+    expect((await o.sup.query(`SELECT statu FROM is_emri WHERE kimlik = $1`, [h.isEmri])).rows[0].statu).toBe('Tamamlandı');
   });
 });

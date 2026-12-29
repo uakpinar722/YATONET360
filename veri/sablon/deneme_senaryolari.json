@@ -123,11 +123,11 @@
      },
      {
       "kod": "FI-5",
-      "ad": "Keşif Raporu ve Fiyat Teklifi",
+      "ad": "Teknik Rapor ve Fiyat Teklifi",
       "zincir": "Ortak Akış · 6. Sıra",
       "adimlar": [
        "İş Emirlerim’de keşif iş emrini açıp Rapor adımına geçin.",
-       "Keşif Raporu’nda İnceleme Tarihi, Tahmini Süre (İş Günü), Bulgular ve Firma Değerlendirmesi’ni doldurun.",
+       "Teknik Rapor’da İnceleme Tarihi, Tahmini Süre (İş Günü), Bulgular ve Firma Değerlendirmesi’ni doldurun.",
        "Fiyat Teklifi Kalemleri’nde işleri Kartelada İşlem Ara kutusuna işlem adını yazarak bulun (kod ve branş görünmez); her kalemde Fiyat aralığını görün, Miktar ve Birim Fiyat (EUR) girin. Fiyat aralığın üst sınırını aşarsa uyarı çıkar, gönderim engellenmez; alt sınırın altında uyarı çıkmaz. Kartelada olmayan iş için Diğer (Kartelada Yok)’u seçip açıklamayı, birimi ve birim fiyatı yazın.",
        "Raporu ve Teklifi Gönder’e basın."
       ],
@@ -403,7 +403,7 @@
       "zincir": "Ortak Akış · 7. Sıra",
       "adimlar": [
        "Bugün’deki “… · Keşif Paketi · LGM Kontrolü ve Ortak Onay” kartında Kontrole Git’e basın.",
-       "Firma Keşif Raporu’nu okuyun; her satırda Kabul Ölçütü’nü yazıp satırdaki Kaydet’e basın.",
+       "Çözüm Ortağı Teknik Raporu’nu okuyun; her satırda Kabul Ölçütü’nü yazıp satırdaki Kaydet’e basın.",
        "Kalite Kabul Sınıfı’nı seçip Onayla’ya basın (Genel Müdür Yardımcısı da kendi girişinden ayrıca onaylar; sıra serbesttir)."
       ],
       "beklenen": "İki onayla program LGM Teknik Raporunu, kalite planını ve fiyat teklifini kendiliğinden oluşturur; teklif parasal onay için aynı karta düşer."

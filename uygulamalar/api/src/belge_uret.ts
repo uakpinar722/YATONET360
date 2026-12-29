@@ -23,7 +23,7 @@ const BRANS_S = { tr: ['Ana Branş', 'Alt Branş', 'Tali Branş', 'İşlem Kalem
 const KDISI = { tr: 'Kartela Dışı', en: 'Off-Schedule' } as const;
 
 type Db = Pool | PoolClient;
-export type UretimTuru = 'Garanti Şikâyet Yanıtı' | 'İhbar Alındı' | 'Tedarik Siparişi' | 'Değişiklik Kaydı' | 'Garanti Belgesi' | 'Fiyat Teklifi' | 'Teknik Rapor' | 'Onay Belgesi' | 'Proforma' | 'Ödeme Talebi' | 'İş Emri' | 'Teslim Tutanağı' | 'Ödeme Sorumluluğu' | 'Uyuşmazlık Paketi' | 'Mutabakat Raporu' | 'Kurtarma Sözleşmesi' | 'Ön Bilgilendirme Formu' | 'Yöntem Bilgi Nüshası' | 'Nihai Kapanış Özeti' | 'Ön Değerlendirme Raporu' | 'Kurtarma Sonuç Tutanağı' | 'Operasyon Sonuç Bilgilendirmesi' | 'Hasar İhbar ve İlk Kayıt' | 'Sigorta Onay Belgesi';
+export type UretimTuru = 'Çözüm Ortağı Teknik Raporu' | 'Çözüm Ortağı Fiyat Teklifi' | 'Garanti Şikâyet Yanıtı' | 'İhbar Alındı' | 'Tedarik Siparişi' | 'Değişiklik Kaydı' | 'Garanti Belgesi' | 'Fiyat Teklifi' | 'Teknik Rapor' | 'Onay Belgesi' | 'Proforma' | 'Ödeme Talebi' | 'İş Emri' | 'Teslim Tutanağı' | 'Ödeme Sorumluluğu' | 'Uyuşmazlık Paketi' | 'Mutabakat Raporu' | 'Kurtarma Sözleşmesi' | 'Ön Bilgilendirme Formu' | 'Yöntem Bilgi Nüshası' | 'Nihai Kapanış Özeti' | 'Ön Değerlendirme Raporu' | 'Kurtarma Sonuç Tutanağı' | 'Operasyon Sonuç Bilgilendirmesi' | 'Hasar İhbar ve İlk Kayıt' | 'Sigorta Onay Belgesi';
 /** ekAlicilar: aynı belge ve metnin ayrıca gittiği adresler (F2b: sigortaya giden teklifin dosyanın eksperine de gitmesi). */
 interface Gonderim { olay: string; eposta: string; konu: string; metin: string; acil?: boolean; sigortaTeyitli?: boolean; ekle?: UretimTuru[]; ekAlicilar?: string[] }
 
@@ -566,6 +566,31 @@ export async function degisiklikKaydiTanim(db: Db, id: string) {
   return { dosyaAdi: `${p.degisiklik_no}.pdf`, sinif: 'Gizli', t: { ad: 'Değişiklik Kaydı', kod: 'FR-UYG-003', no: p.degisiklik_no, dosyaNo: b.d.dosya_no, tarih: gunAy(p.olusturma_zamani), surum: 'Rev.1', dil: 'tr' as Dil, yat: b.d.yat_adi, icKayit: true, bolumler } as BelgeTanim };
 }
 
+/**
+ * DMO-12 A (CEO 29.12.2026): firmanın keşif iş emri gönderiminden iki ayrı numaralı LGM belgesi: Çözüm Ortağı Teknik Raporu (fiyatsız; RP-RAP-005, firma rapor numarası)
+ * ve Çözüm Ortağı Fiyat Teklifi (FR-TIC-012, firma teklif numarası). nesne: keşif paketi. Belgeler dışa verilmez.
+ */
+export async function coBelgeTanim(db: Db, paket: string, fiyat: boolean) {
+  const p = (await db.query(`SELECT p.*, k.ticari_unvan firma FROM kesif_paketi p JOIN kurulus k ON k.kimlik = p.kurulus_ref WHERE p.kimlik = $1`, [paket])).rows[0];
+  const b = await dosyaBilgi(db, p.dosya_ref, '');
+  const fr = (await db.query(`SELECT rapor_no, inceleme_tarihi, bulgular, onerilen_islemler, tahmini_sure_gun, firma_degerlendirmesi, resmi_onay_gerekir, cardinality(fotograflar) foto FROM firma_teknik_raporu WHERE kimlik = $1`, [p.firma_raporu_ref])).rows[0];
+  const ft = (await db.query(`SELECT teklif_no, toplam_eur, gecerlilik FROM firma_fiyat_teklifi WHERE kimlik = $1`, [p.firma_teklifi_ref])).rows[0];
+  const kl = (await db.query(`SELECT s.satir_kodu, s.aciklama, s.miktar, s.birim, s.kartela_disi, f.birim_fiyat_eur FROM kapsam_satiri s LEFT JOIN firma_fiyat_kalemi f ON f.satir_ref = s.kimlik AND f.teklif_ref = $2 WHERE s.cetvel_ref = $1 ORDER BY s.satir_kodu`, [p.cetvel_ref, p.firma_teklifi_ref])).rows;
+  const ad = fiyat ? 'Çözüm Ortağı Fiyat Teklifi' : 'Çözüm Ortağı Teknik Raporu'; const no = fiyat ? ft.teklif_no : fr.rapor_no;
+  const kalem = (k: Record<string, any>) => `${k.aciklama}${k.kartela_disi ? ' (Kartelada Yok)' : ''}`;
+  const bolumler: Bolum[] = fiyat ? [
+    { baslik: 'Teklif', tur: 'alanlar', alanlar: [{ et: 'Çözüm Ortağı', deger: p.firma }, { et: 'Teklif No', deger: ft.teklif_no }, { et: 'Dayandığı Teknik Rapor', deger: fr.rapor_no }, { et: 'Sürüm', deger: `Rev.${p.surum}` }, { et: 'Geçerlilik', deger: ft.gecerlilik ? gunAy(ft.gecerlilik) : null }] },
+    { baslik: 'Teklif Kalemleri', tur: 'tablo', sutunlar: [{ ad: 'Satır' }, { ad: 'Kalem' }, { ad: 'Miktar', hiza: 'sag' }, { ad: 'Birim Fiyat (EUR)', hiza: 'sag' }, { ad: 'Tutar (EUR)', hiza: 'sag' }],
+      satirlar: [...kl.map((k) => [k.satir_kodu, kalem(k), miktarYaz(k, 'tr'), k.birim_fiyat_eur === null ? null : tutar(Number(k.birim_fiyat_eur), 'tr'), k.birim_fiyat_eur === null ? null : tutar(Math.round(Number(k.birim_fiyat_eur) * Number(k.miktar) * 100) / 100, 'tr')]), ['', 'Genel Toplam', '', '', tutar(Number(ft.toplam_eur ?? 0), 'tr')]] },
+  ] : [
+    { baslik: 'Rapor', tur: 'alanlar', alanlar: [{ et: 'Çözüm Ortağı', deger: p.firma }, { et: 'Rapor No', deger: fr.rapor_no }, { et: 'Sürüm', deger: `Rev.${p.surum}` }, { et: 'İnceleme Tarihi', deger: fr.inceleme_tarihi ? gunAy(fr.inceleme_tarihi) : null }, { et: 'Tahmini Süre', deger: `${fr.tahmini_sure_gun} iş günü` }, { et: 'Fotoğraf', deger: `${fr.foto} adet` }, ...(fr.resmi_onay_gerekir === null ? [] : [{ et: 'Resmî / Klas Onayı', deger: fr.resmi_onay_gerekir ? 'Gerekir' : 'Gerekmez' }])] },
+    { baslik: 'Bulgular', tur: 'metin', metin: fr.bulgular },
+    { baslik: 'Çözüm Ortağı Değerlendirmesi', tur: 'metin', metin: fr.firma_degerlendirmesi },
+    { baslik: 'Yapılacak İşlemler', tur: 'tablo', sutunlar: [{ ad: 'Satır' }, { ad: 'İşlem' }, { ad: 'Miktar', hiza: 'sag' }], satirlar: kl.map((k) => [k.satir_kodu, kalem(k), miktarYaz(k, 'tr')]) },
+  ];
+  return { dosyaAdi: `${no}.pdf`, sinif: 'Gizli', t: { ad, kod: fiyat ? 'FR-TIC-012' : 'RP-RAP-005', no, dosyaNo: b.d.dosya_no, tarih: gunAy(p.olusturma_zamani), surum: `Rev.${p.surum}`, dil: 'tr' as Dil, yat: b.d.yat_adi, icKayit: true, bolumler } as BelgeTanim };
+}
+
 /** YG-715: FR-OPS-009 iç kayıt; dışarıya gönderilmez. */
 export async function hasarIhbarTanim(db: Db, dosya: string) {
   const t = (await db.query(`SELECT t.* FROM talep t JOIN dosya d ON d.talep_ref = t.kimlik WHERE d.kimlik = $1`, [dosya])).rows[0];
@@ -692,6 +717,7 @@ const KASELI = ['Garanti Belgesi', 'Fiyat Teklifi', 'Teknik Rapor', 'Proforma', 
 /** Kuyruk kaydının belge tanımı. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function tanimYap(c: PoolClient, u: any, kod: string, web: string) {
+  if (u.tur === 'Çözüm Ortağı Teknik Raporu' || u.tur === 'Çözüm Ortağı Fiyat Teklifi') return coBelgeTanim(c, u.nesne, u.tur === 'Çözüm Ortağı Fiyat Teklifi'); // DMO-12
   return u.tur === 'Garanti Şikâyet Yanıtı' ? await (await import('./garanti_yanit.js')).garantiYanitTanim(c, u.nesne) : u.tur === 'İhbar Alındı' ? await ihbarAlindiTanim(c, u.nesne) : u.tur === 'Tedarik Siparişi' ? await siparisTanim(c, u.nesne, kod, web) : u.tur === 'Değişiklik Kaydı' ? await degisiklikKaydiTanim(c, u.nesne) : u.tur === 'Garanti Belgesi' ? await garantiTanim(c, u.nesne) : u.tur === 'Sigorta Onay Belgesi' ? await sigortaOnayTanim(c, u.nesne, kod, web) : u.tur === 'Hasar İhbar ve İlk Kayıt' ? await hasarIhbarTanim(c, u.nesne) : u.tur === 'Kurtarma Sonuç Tutanağı' ? await kurtarmaSonucTanim(c, u.nesne) : u.tur === 'Operasyon Sonuç Bilgilendirmesi' ? await (await import('./kurtarma_sonuc.js')).yatSahibiNushasiTanim(c, u.nesne) : u.tur === 'Ön Değerlendirme Raporu' ? await onDegerlendirmeTanim(c, u.nesne) : u.tur === 'Nihai Kapanış Özeti' ? await kapanisOzetiTanim(c, u.nesne) : u.tur === 'Yöntem Bilgi Nüshası' ? await yontemBilgiTanim(c, u.nesne) : u.tur === 'Fiyat Teklifi' ? await teklifTanim(c, u.nesne, kod, web) : u.tur === 'Teknik Rapor' ? await raporTanim(c, u.nesne, kod, web) : u.tur === 'Onay Belgesi' ? await onayTanim(c, u.nesne, kod, web) : u.tur === 'İş Emri' ? await isEmriTanim(c, u.nesne, kod, web) : u.tur === 'Teslim Tutanağı' ? await tutanakTanim(c, u.nesne, kod, web) : u.tur === 'Ödeme Sorumluluğu' ? await sorumlulukTanim(c, u.nesne, kod, web) : u.tur === 'Uyuşmazlık Paketi' ? await uyusmazlikTanim(c, u.nesne, kod) : u.tur === 'Mutabakat Raporu' ? await mutabakatTanim(c, u.nesne) : u.tur === 'Kurtarma Sözleşmesi' ? await (await import('./kalan.js')).kurtarmaTanim(c, u.nesne, kod) : u.tur === 'Ön Bilgilendirme Formu' ? await (await import('./kalan.js')).onBilgiTanim(c, u.nesne, kod) : await odemeTanim(c, u.tur, u.nesne, kod, web);
 }
 /** YG-625: iki dilli üretilen müşteri belgeleri ve "Türkçe metin esastır" satırı (kurtarma sözleşmesi 11.4'ün belgeye uyarlaması). */

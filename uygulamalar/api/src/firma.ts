@@ -889,9 +889,9 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
       // F2a (CEO 25.12.2026): rapor ve teklif tek pakettir; iade edilen paket düzeltme bekler. Paketsiz eski kayıtlarda önceki iki satır sürer.
       const paket = (await b.db.query(`SELECT durum FROM kesif_paketi WHERE is_emri_ref = $1 ORDER BY surum DESC LIMIT 1`, [e.kimlik])).rows[0]?.durum as string | undefined;
       const son = (await raporSonZamani(b.db, e.oncelik, new Date(e.firma_kabul_zamani))).toISOString();
-      if (paket === 'İade Edildi') { l.push({ tur: 'Keşif Raporu ve Fiyat Teklifi (Düzeltme)', baslik: e.is_emri_no, isEmri: e.kimlik, son: null, acil: e.oncelik === 'Kritik' }); continue; }
+      if (paket === 'İade Edildi') { l.push({ tur: 'Teknik Rapor ve Fiyat Teklifi (Düzeltme)', baslik: e.is_emri_no, isEmri: e.kimlik, son: null, acil: e.oncelik === 'Kritik' }); continue; }
       if (paket || (e.rapor && e.fiyat)) continue;
-      if (!e.rapor) { l.push({ tur: 'Keşif Raporu ve Fiyat Teklifi', baslik: e.is_emri_no, isEmri: e.kimlik, son, acil: e.oncelik === 'Kritik' }); continue; }
+      if (!e.rapor) { l.push({ tur: 'Teknik Rapor ve Fiyat Teklifi', baslik: e.is_emri_no, isEmri: e.kimlik, son, acil: e.oncelik === 'Kritik' }); continue; }
       if (!e.fiyat) l.push({ tur: 'Firma Fiyat Teklifi', baslik: e.is_emri_no, isEmri: e.kimlik, son, acil: e.oncelik === 'Kritik' });
     }
     for (const u of (await b.db.query(`SELECT u.uygunsuzluk_no, u.sinif, u.hedef_zamani, u.is_emri_ref FROM uygunsuzluk u WHERE u.sorumlu_firma_ref = $1 AND u.firma_yaniti IS NULL AND u.statu NOT IN ('Kapalı', 'Geçersiz')`, [f])).rows)
@@ -1072,7 +1072,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     if (!e) return yok(y);
     if (e.statu !== 'Aktif') return y.code(409).send({ hata: 'İlerleme yalnız aktif iş emrinde girilir.' });
     // DMO-11: keşif ve kalemsiz iş emrinde kalem bazlı ilerleme girilmez; ne yapılacağı yazılır.
-    if (e.is_emri_turu === 'KN') return y.code(400).send({ hata: "Keşif iş emrinde kalem ilerlemesi girilmez. Keşfi yaptıktan sonra fotoğraflarınızı yükleyip İş Tamamlandı'ya basınız; Keşif Raporu ve Fiyat Teklifini Rapor adımında gönderirsiniz." });
+    if (e.is_emri_turu === 'KN') return y.code(400).send({ hata: "Keşif iş emrinde kalem ilerlemesi girilmez. Keşif bulgularınızı Teknik Rapor adımında yazıp Fiyat Teklifi adımında birim fiyatları girerek gönderiniz; gönderimle iş emri kendiliğinden tamamlanır." });
     if (!(await b.db.query(`SELECT 1 FROM is_emri_kalemi WHERE is_emri_ref = $1 LIMIT 1`, [e.kimlik])).rowCount) return y.code(400).send({ hata: 'Bu iş emrinde kalem tanımlı değildir; ilerlemeyi Teknik Durum ve Ek İş bölümünden yazınız.' });
     if (!g.kalem || !(Number(g.miktar) > 0)) return y.code(400).send({ hata: 'Kalemi listeden seçip miktarı yazınız.' });
     if (!(await b.db.query(`SELECT 1 FROM is_emri_kalemi WHERE is_emri_ref = $1 AND aciklama = $2`, [e.kimlik, g.kalem])).rowCount) return y.code(400).send({ hata: 'Kalem bu iş emrinde değildir.' });
@@ -1100,6 +1100,8 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const e = await firmaIsEmri((i.params as { id: string }).id, o.kullanici);
     if (!e) return yok(y);
     if (e.statu !== 'Aktif') return y.code(409).send({ hata: 'İş emri aktif değildir.' });
+    // DMO-12: paketli keşif iş emri Teknik Rapor ve Fiyat Teklifi gönderimiyle tamamlanır; eski akışta (paketsiz rapor) İş Tamamlandı sürer.
+    if (e.is_emri_turu === 'KN' && (await b.db.query(`SELECT 1 FROM kesif_paketi WHERE is_emri_ref = $1`, [e.kimlik])).rowCount) return y.code(409).send({ hata: 'Keşif iş emri Teknik Rapor ve Fiyat Teklifi gönderilince kendiliğinden tamamlanır.' });
     const te = await ilerlemeEngeli(b.db, { ...e, calisma_izni_gerekli: false }, null); if (te) return y.code(409).send({ hata: te });
     if (!((await b.db.query(`UPDATE is_emri SET statu = 'Tamamlandı', firma_tamamlama_zamani = now(), guncelleme_zamani = now() WHERE kimlik = $1 AND statu = 'Aktif'`, [e.kimlik]))).rowCount) return y.code(409).send({ hata: 'İş emri aktif değildir.' }); /* DNT-30 */ // YG-386: firma bildirimi teknik kabul değildir.
     return { statu: 'Tamamlandı' };

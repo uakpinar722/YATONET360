@@ -486,7 +486,7 @@
    },
    {
     "rol": "Teknik Müdür",
-    "durum": "Firma keşiften sonra keşif raporunu ve kartelalı fiyat teklifini tek pakette gönderdi. Size ve Operasyon Müdürüne \"EGT-0006 · Keşif Paketi · LGM Kontrolü ve Ortak Onay\" kartı düştü; iki satırda kabul ölçütü yazılmamış.",
+    "durum": "Firma keşiften sonra Teknik Raporunu ve kartelalı Fiyat Teklifini tek pakette gönderdi. Size ve Operasyon Müdürüne \"EGT-0006 · Keşif Paketi · LGM Kontrolü ve Ortak Onay\" kartı düştü; iki satırda kabul ölçütü yazılmamış.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -1062,7 +1062,7 @@
    },
    {
     "rol": "Dosya Sorumlusu",
-    "durum": "Firma keşif raporunu ve fiyat teklifini tek pakette gönderdi. Bir meslektaşınız teklif öncesi Kapsam Hazırlık Toplantısı planlamanızı öneriyor.",
+    "durum": "Firma Teknik Raporunu ve Fiyat Teklifini tek pakette gönderdi. Bir meslektaşınız teklif öncesi Kapsam Hazırlık Toplantısı planlamanızı öneriyor.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -8447,7 +8447,7 @@
   "adimlar": [
    {
     "rol": "Teknik Müdür",
-    "durum": "EGT-1401'de firmanın keşif paketi geldi. Firma Keşif Raporu'nda pruvadaki bir bölmenin incelenemediği yazıyor; kalemler bu bölmeyi kapsamıyor.",
+    "durum": "EGT-1401'de firmanın keşif paketi geldi. Çözüm Ortağı Teknik Raporu'nda pruvadaki bir bölmenin incelenemediği yazıyor; kalemler bu bölmeyi kapsamıyor.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -8546,7 +8546,7 @@
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Kalemin keşif bulgusuna dayanıp dayanmadığını Firma Keşif Raporu'ndan kontrol eder; dayanmıyorsa satırı düzeltir ya da paketi gerekçeyle firmaya iade ederim.",
+      "metin": "Kalemin keşif bulgusuna dayanıp dayanmadığını Çözüm Ortağı Teknik Raporu'ndan kontrol eder; dayanmıyorsa satırı düzeltir ya da paketi gerekçeyle firmaya iade ederim.",
       "dogru": true
      },
      {
@@ -9526,7 +9526,7 @@
       "metin": "Yat sahibine katalog fotoğrafını gönderip modeli kendisinin teyit etmesini isterim."
      },
      {
-      "metin": "Tahriki düzeltmem; keşif raporunda not olarak belirtmem yeterlidir."
+      "metin": "Tahriki düzeltmem; Teknik Raporda not olarak belirtmem yeterlidir."
      }
     ],
     "aciklama": "Katalogdan gelen boy, gövde ve tahrik 'Katalogdan – teyit bekliyor' ile gelir; Teknik Uzman keşifte 'Teyit edildi' veya 'Düzeltildi' işaretler, düzeltme denetim izine yazılır. Teyitsiz bilgiyle keşif kapanmaz; katalog fotoğrafı yat kaydında kullanılmaz.",
@@ -33751,7 +33751,7 @@
       "durdurur": "Yurt dışında keşfi LGM Teknik Uzmanı yaptığından firmaya keşif iş emri açılamaz; sistem işlemi durdurdu."
      },
      {
-      "metin": "Firmanın kendi keşif raporunu LGM Teknik Raporu olarak kullanırım."
+      "metin": "Çözüm Ortağı Teknik Raporunu LGM Teknik Raporu olarak kullanırım."
      },
      {
       "metin": "Yurt dışında keşfi LGM Teknik Uzmanı yapar; firmaya onaylı kapsamla “Fiyat Talebi (Yurt Dışı)” gönderilmesi gerektiğini Dosya Sorumlusuna bildiririm.",
