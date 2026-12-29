@@ -1071,7 +1071,10 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const e = await firmaIsEmri((i.params as { id: string }).id, o.kullanici); const g = (i.body ?? {}) as { kalem?: string; miktar?: number; belge?: string };
     if (!e) return yok(y);
     if (e.statu !== 'Aktif') return y.code(409).send({ hata: 'İlerleme yalnız aktif iş emrinde girilir.' });
-    if (!g.kalem || !(Number(g.miktar) > 0)) return y.code(400).send({ hata: 'Kalem ve miktar zorunludur.' });
+    // DMO-11: keşif ve kalemsiz iş emrinde kalem bazlı ilerleme girilmez; ne yapılacağı yazılır.
+    if (e.is_emri_turu === 'KN') return y.code(400).send({ hata: "Keşif iş emrinde kalem ilerlemesi girilmez. Keşfi yaptıktan sonra fotoğraflarınızı yükleyip İş Tamamlandı'ya basınız; Keşif Raporu ve Fiyat Teklifini Rapor adımında gönderirsiniz." });
+    if (!(await b.db.query(`SELECT 1 FROM is_emri_kalemi WHERE is_emri_ref = $1 LIMIT 1`, [e.kimlik])).rowCount) return y.code(400).send({ hata: 'Bu iş emrinde kalem tanımlı değildir; ilerlemeyi Teknik Durum ve Ek İş bölümünden yazınız.' });
+    if (!g.kalem || !(Number(g.miktar) > 0)) return y.code(400).send({ hata: 'Kalemi listeden seçip miktarı yazınız.' });
     if (!(await b.db.query(`SELECT 1 FROM is_emri_kalemi WHERE is_emri_ref = $1 AND aciklama = $2`, [e.kimlik, g.kalem])).rowCount) return y.code(400).send({ hata: 'Kalem bu iş emrinde değildir.' });
     if (!(await (await import('./belge.js')).isEmriBelgesiMi(b.db, g.belge, e.kimlik))) return y.code(400).send({ hata: 'İlerleme için önce kanıt yüklemenizi rica ederiz.' }); // DNT-11
     const ie = await ilerlemeEngeli(b.db, e, g.kalem); if (ie) return y.code(409).send({ hata: ie });

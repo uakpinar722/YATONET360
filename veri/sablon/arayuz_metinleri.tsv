@@ -5504,7 +5504,7 @@ Müşteri türü değişikliği {} onayına gönderildi.	The customer type chang
 Müşteri türü değişince dosya niteliği ve ödeme sorumlusu yeni türe göre kurulur. Teklif onaya gittiyse değişiklik Operasyon Müdürü onayına gider; fatura veya tahsilat kaydı varsa değiştirilemez.	When the customer type changes, the file type and payment responsibility are set up for the new type. If the quotation has gone for approval, the change goes to the Operations Manager for approval; it cannot be changed if an invoice or collection record exists.	
 Örnek: Hava koşulları, yata erişim yok	Example: Weather conditions, no access to the yacht	
 Örnek: Ziraat EUR	Example: Ziraat EUR	
-Sahaya Vardım	I Arrived on Site	
+Sahaya Varışı Bildir	Report Arrival on Site	
 Sıcak işte izni kapatmak için en az 60 dakikalık yangın gözetimini giriniz.	To close a hot work permit, enter a fire watch of at least 60 minutes.	
 SMS Kodu	SMS Code	
 Son mesaj: {}	Last message: {}	
@@ -5524,3 +5524,6 @@ Güncel Cetvelle Yenile	Refresh with Current Schedule
 Revize Gerekçesi	Reason for Revision	
 Revize İste	Request Revision	
 Teklif eski kapsam cetveline dayanıyor; onaya gönderilemez.	The quotation is based on an outdated scope schedule; it cannot be sent for approval.	
+Sahaya Varış: {}	Arrival on Site: {}	
+Keşfi yaptıktan sonra fotoğraflarınızı yükleyip İş Tamamlandı'ya basınız; ardından Rapor adımında Keşif Raporu ve Fiyat Teklifinizi birlikte gönderirsiniz.	After the survey, upload your photos and press Work Completed; then send your Survey Report and Price Quotation together in the Report step.	
+Bu iş emrinde kalem tanımlı değildir; ilerlemeyi Teknik Durum ve Ek İş bölümünden yazınız.	No items are defined on this work order; record progress in the Technical Status and Additional Work section.	

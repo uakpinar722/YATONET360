@@ -806,17 +806,20 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
     ].filter(Boolean);
     const ilerleme = [
       t === 'KN' && ['Başlangıç Kontrolünde', 'Aktif'].includes(s) && <KesifTarihi key="kz" isEmri={acik.kimlik} zaman={acik.kesifZamani ?? null} yap={yap} />,
-      t === 'AC' && calisiyor && (acik.acilVarisZamani ? <div key="av" className="not">Sahaya Varış: {tarihSaat(acik.acilVarisZamani)}</div> : <div key="av" className="dugmeler"><button className="btn2 birincil" onClick={() => void yap(() => istek(`/firma-portal/is-emri/${acik.kimlik}/varis`, {}), 'Sahaya varışınız kaydedildi; yat sahibinin konum gönderimi durduruldu.')}>Sahaya Vardım</button></div>), // OND-07
+      t === 'AC' && calisiyor && (acik.acilVarisZamani ? <div key="av" className="not">Sahaya Varış: {tarihSaat(acik.acilVarisZamani)}</div> : <div key="av" className="dugmeler"><button className="btn2 birincil" onClick={() => void yap(() => istek(`/firma-portal/is-emri/${acik.kimlik}/varis`, {}), 'Sahaya varışınız kaydedildi; yat sahibinin konum gönderimi durduruldu.')}>Sahaya Varışı Bildir</button></div>), // OND-07
       calisiyor && guvenlik('İşe başlamadan ve iş süresince aşağıdaki güvenlik gereklerini uygulayınız.'),
       s === 'Durduruldu' && <div key="dr" className="uyari" role="note">İş durdurulmuştur. İşi Teknik Müdür yeniden başlatır; karar size bildirilir. Sorunuzu Dosya Yazışmasından iletebilirsiniz.{/* OND-22 */}</div>,
       s === 'Aktif' && izinGerekli && <Zorunlu key="ciz" metin="Bu işte tesis çalışma izni gereklidir; izin belgesini yükleyip kaydediniz."><CalismaIzni isEmri={acik.kimlik} yap={yap} /></Zorunlu>,
       s === 'Başlangıç Kontrolünde' && <EkipKarti key="ekb" isEmri={acik.kimlik} yap={yap} />,
       t === 'ON' && <YontemRaporuFirma key="yr" isEmri={acik.kimlik} />,
       s === 'Aktif' && <Blok key="il" baslik="İlerleme">
+        {/* DMO-11: kalem bazlı ilerleme yalnız kalemi olan iş emrinde; keşif ve kalemsiz iş emrinde yönlendirme */}
+        {t !== 'KN' && acik.kalemler.length > 0 ? <>
         <div className="yan"><label htmlFor="f-ka">Kalem</label><select id="f-ka" value={kalem} onChange={(e) => setKalem(e.target.value)}><option value="">Seçiniz</option>{acik.kalemler.map((k) => <option key={k.aciklama}>{k.aciklama}</option>)}</select>
         <label htmlFor="f-m">Miktar</label><input id="f-m" inputMode="decimal" value={miktar} onChange={(e) => setMiktar(e.target.value)} /></div>
         <BelgeSec ad="Kanıt Belgesi" bagTuru="İş Emri" bagKimligi={acik.kimlik} deger={belge} sec={setBelge} />
         <button className="btn2 birincil" disabled={!belge} onClick={() => void yap(() => istek(`/firma-portal/is-emri/${acik.kimlik}/ilerleme`, { kalem, miktar: sayiOku(miktar, false), belge }).then((x) => { taslakTemizle(`firma-ie:${acik.kimlik}`); return x; }), 'İlerleme kaydedildi.').then(() => setBelge(''))}>İlerleme Kaydet</button>
+        </> : <div className="not">{t === 'KN' ? "Keşfi yaptıktan sonra fotoğraflarınızı yükleyip İş Tamamlandı'ya basınız; ardından Rapor adımında Keşif Raporu ve Fiyat Teklifinizi birlikte gönderirsiniz." : 'Bu iş emrinde kalem tanımlı değildir; ilerlemeyi Teknik Durum ve Ek İş bölümünden yazınız.'}</div>}
         {t === 'AC' && <><label htmlFor="f-th">Tahmini Tutar (EUR)</label><input id="f-th" inputMode="decimal" value={tahmini} onChange={(e) => setTahmini(e.target.value)} /><button className="btn2 birincil" onClick={() => void yap(() => istek(`/firma-portal/is-emri/${acik.kimlik}/acil-tutar`, { tahmini: sayiOku(tahmini) }))}>Tutarı Güncelle</button></>}
         {/* DNT-116: durdurma nedeni alanı yalnız Kabul Bekliyor ekranındaydı; Aktif iş emrinde düğme her zaman "Neden zorunludur" hatası veriyordu */}
         <label htmlFor="f-dn">Durdurma Nedeni (İşi Durdurmak İçin)</label><input id="f-dn" required value={not_} onChange={(e) => setNot_(e.target.value)} />
