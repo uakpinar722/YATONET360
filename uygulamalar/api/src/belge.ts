@@ -15,6 +15,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { ozet, rastgeleBelirtec } from './kripto.js';
 import { onayMakami } from './makam.js';
 import { etkinRoller, kullaniciRolleri } from './yetki.js';
+import { istanbulBugun } from './yat.js';
 
 type Db = Pool | PoolClient;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -215,7 +216,7 @@ export function belgeYollari(s: FastifyInstance, b: Baglam) {
       akis?.resume?.(); akis = createReadStream(parcaliYol(pk.kimlik));
     }
     if (!akis || typeof akis.resume !== 'function') return y.code(400).send({ hata: 'Dosya gönderilmedi.' });
-    const { ad, tur, bagTuru, bagKimligi, kaynak, kaynakKisi, sinif, belgeTarihi, gerekce, dosya } = q;
+    const { ad, tur, bagTuru, bagKimligi, kaynak, sinif, gerekce, dosya } = q; let { kaynakKisi, belgeTarihi } = q;
     if (!ad?.trim() || !tur?.trim() || !dosya?.trim()) return red(400, 'Belge adı, türü ve dosya zorunludur.');
     if (!bagTuru || !bagKimligi) return red(400, 'Belgenin bağlanacağı kayıt seçilmelidir.');
     if (!kaynak || !KANAL.includes(kaynak)) return red(400, 'Kaynak kanalı seçilmelidir.');
@@ -224,6 +225,11 @@ export function belgeYollari(s: FastifyInstance, b: Baglam) {
     const durum = eksperRaporu ? 'tamam' : bag ? await bag(b.db, o.kullanici, bagKimligi, 'yukle') : 'yok';
     if (durum === 'yok') return red(400, 'Bağlanacak kayıt bulunamadı.');
     if (durum === 'yetkisiz') return red(403, 'Bu kayda belge ekleme yetkiniz yok.');
+    // TST2-03: cihazdan yüklenen fotoğrafta (paylaşımdan veya portaldan) kaynak kişi yükleyen kişi, belge tarihi bugündür; yükleme ekranları bu alanları sormaz.
+    if (['jpg', 'jpeg', 'png', 'heic'].includes((dosya ?? '').split('.').pop()?.toLowerCase() ?? '')) {
+      if (!kaynakKisi?.trim()) kaynakKisi = (await b.db.query(`SELECT ad_soyad FROM kullanici_hesabi WHERE kimlik = $1`, [o.kullanici])).rows[0]?.ad_soyad ?? undefined;
+      if (!belgeTarihi?.trim()) belgeTarihi = istanbulBugun();
+    }
     { const ke = await kuralEksigi(b.db, tur.trim(), { belge_tarihi: belgeTarihi, kaynak_kisi: kaynakKisi }); if (ke) return red(400, ke); } // YG-603, YG-605
     // YG-606 (PKT-1): belge iş paketine (iş emri) ve üreten kuruluşa bağlanır. İş emrine yüklenen belge o iş emrine; dosyaya yüklenende iş emri isteğe bağlıdır.
     // Dış kullanıcının yüklediği belgenin üreteni kendi kuruluşudur; LGM personeli dosyadaki iş emri firmalarından birini üreten olarak seçebilir, seçmezse üreten LGM'dir.
