@@ -108,6 +108,16 @@ describe('sürüm ve erişim (YG-591…YG-609)', () => {
     const l = (await ist('GET', `/api/belge?bagTuru=Onay&bagKimligi=${kart}`, d)).json();
     expect(l[0].surumler.map((x: any) => x.no)).toEqual([2, 1]);
   });
+  it('TST2-03: aynı adlı ikinci fotoğraf yeni belge olur (ad (2).jpg); aynı fotoğraf 409; gerekçe istenmez', async () => {
+    const d = await gir(DES); const jpg = (x: number) => Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 74, 70, 73, 70, 0, 1, x]);
+    const q = { ad: 'image.jpg', tur: 'Fotoğraf', dosya: 'image.jpg' };
+    const r1 = await yukle(d, jpg(1), q); expect(r1.statusCode, r1.body).toBe(200);
+    const r2 = await yukle(d, jpg(2), q); expect(r2.statusCode, r2.body).toBe(200); expect(r2.json().belge).not.toBe(r1.json().belge); expect(r2.json().surum).toBe(1);
+    expect((await yukle(d, jpg(2), q)).statusCode).toBe(409);
+    const r3 = await yukle(d, jpg(3), q); expect(r3.statusCode).toBe(200);
+    const adlar = (await ist('GET', `/api/belge?bagTuru=Onay&bagKimligi=${kart}`, d)).json().map((x: { ad: string }) => x.ad);
+    expect(adlar).toEqual(expect.arrayContaining(['image.jpg', 'image (2).jpg', 'image (3).jpg']));
+  });
   it('özgün içerik aynen indirilir; indirme iz bırakır; başkası göremez', async () => {
     const d = await gir(DES);
     const id = (await yukle(d, PDF('özgün'), { ad: 'Ek', sinif: 'Gizli' })).json().belge;

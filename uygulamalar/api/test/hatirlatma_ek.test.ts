@@ -10,7 +10,9 @@ afterAll(async () => { await o.kapat(); });
 describe('ilerleme özeti kartı ve yat karada hatırlatması (YG-1640, 555, 1453)', () => {
   it('Yüksek öncelikte Pazartesi kart açılır, Salı açılmaz; aynı gün ikinci kez açılmaz; son zaman 12:00', async () => {
     const d = await o.dosyaAc();
-    await o.sup.query(`UPDATE dosya SET statu = 'Aktif', oncelik = 'Yüksek', dosya_sorumlusu_ref = $2 WHERE kimlik = $1`, [d.kimlik, o.K.ds]);
+    await o.sup.query(`UPDATE dosya SET statu = 'Aktif', asama = 'Keşif', oncelik = 'Yüksek', dosya_sorumlusu_ref = $2 WHERE kimlik = $1`, [d.kimlik, o.K.ds]);
+    expect(await ilerlemeOzetiIsle(o.db, new Date('2026-11-16T06:00:00Z'))).toBe(0); // TST2-04: iş başlamadan (Keşif) kart açılmaz
+    await o.sup.query(`UPDATE dosya SET asama = 'Uygulama' WHERE kimlik = $1`, [d.kimlik]);
     expect(await ilerlemeOzetiIsle(o.db, new Date('2026-11-17T06:00:00Z'))).toBe(0); // Salı
     expect(await ilerlemeOzetiIsle(o.db, new Date('2026-11-16T06:00:00Z'))).toBeGreaterThanOrEqual(1); // Pazartesi
     expect(await ilerlemeOzetiIsle(o.db, new Date('2026-11-16T07:00:00Z'))).toBe(0);

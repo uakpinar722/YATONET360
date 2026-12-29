@@ -5540,3 +5540,17 @@ Dosyada açık keşif iş emri var: {} ({}); gerekmiyorsa iptal ediniz.	There is
 {} bölümü bu ekranda açık değildir. Bu işi {} yapar; bölüm yalnız onun ekranında açılır. İş, onun Bugün sayfasında görünür.	The {} section is not open on this screen. This task is done by {}; the section opens only on their screen. The task appears on their Today page.	
 Bu işi {} yapar; {} yalnız onun ekranında açılır. İş, onun bekleyen işlerinde görünür.	This task is done by {}; the {} opens only on their screen. The task appears in their pending work.	
 Teknik Kabul bölümü onarım iş emri verilip firma işi tamamlayınca açılır.	The Technical Acceptance section opens once a repair work order is issued and the contractor completes the work.	
+Bugünün kaydı kapandı; yarın girilir.	Today's record is closed; it is entered tomorrow.	
+E-posta İçin Kod Gönder	Send Code for E-mail	
+E-posta Kodunu Doğrula	Verify E-mail Code	
+Ek keşif: {}	Additional survey: {}	
+Görevlere Git	Go to Tasks	
+Keşif Paketi bölümünde Firmadan Revize Teklif İste deyiniz; firmanın yeni paketi onaylanınca teklif kendiliğinden yenilenir.	In the Survey Package section, select Request a Revised Quotation from the Contractor; once the contractor's new package is approved, the quotation is refreshed automatically.	
+Keşif Paketine Git	Go to Survey Package	
+Onarım zarfı genişledi: ek kapsamın Ek Fiyat Teklifi onaylanıp ek iş emri verilince iş yeniden başlatılır.	The repair scope has expanded: the work is restarted once the Additional Price Quotation for the extra scope is approved and an additional work order is issued.	
+Sapmaya Bağlanmasın	Do Not Link to a Deviation	
+Telefon İçin Kod Gönder	Send Code for Phone	
+Telefon Kodunu Doğrula	Verify Phone Code	
+Yazmak için kime yazacağınızı seçiniz; Tümü seçiliyken yalnız mesajlar listelenir.	To write, select the recipient; while All is selected, messages are only listed.	
+Teknik Müdür Uyum Görevleri bölümünde kanıtı yükler, Operasyon Müdürü doğrular; ardından Kontrol Ettim, Onaya Gönder deyiniz.	The Technical Manager uploads the evidence in the Compliance Tasks section and the Operations Manager verifies it; then select Checked, Send for Approval.	
+LGM'ye mesajınızı aşağıdaki alana yazıp gönderiniz.	Write your message to LGM in the field below and send it.	

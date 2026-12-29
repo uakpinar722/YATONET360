@@ -264,7 +264,16 @@ export function belgeYollari(s: FastifyInstance, b: Baglam) {
       // Aynı kayda aynı adla eşzamanlı yükleme sıraya girer; sürüm numarası çakışmaz.
       await c.query(`SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, [`belge:${bagTuru}:${bagKimligi}:${ad.trim().toLocaleLowerCase('tr-TR')}`]);
       let e = (await c.query(`SELECT kimlik FROM belge WHERE bag_turu = $1 AND bag_kimligi = $2 AND lower(ad) = lower($3)`, [bagTuru, bagKimligi, ad.trim()])).rows[0];
-      let no = 1;
+      let no = 1; let adSon = ad.trim();
+      // TST2-03 (CEO, TST2-F A): fotoğraf (jpg, jpeg, png, heic) her zaman yeni belgedir. Aynı kayıtta aynı ad varsa "ad (2).jpg", "ad (3).jpg" diye adlandırılır;
+      // aynı içerik (aynı özet) yine 409 "zaten kayıtlı" döner. Diğer dosyalarda sürüm ve gerekçe kuralı sürer.
+      if (e && ['jpg', 'jpeg', 'png', 'heic'].includes(uzanti) && !gerekce?.trim()) {
+        const ayniFoto = (await c.query(`SELECT b.kimlik, s.surum_no FROM belge b JOIN belge_surum s ON s.belge_ref = b.kimlik WHERE b.bag_turu = $1 AND b.bag_kimligi = $2 AND s.ozet_sha256 = $3 LIMIT 1`, [bagTuru, bagKimligi, al.ozet])).rows[0];
+        if (ayniFoto) { await c.query('ROLLBACK'); depo.vazgec(al.yol); return y.code(409).send({ hata: 'Bu fotoğraf zaten kayıtlıdır.', belge: ayniFoto.kimlik, mevcut: true }); }
+        const m = /^(.*?)(\.[^.]+)?$/.exec(adSon)!; const kok = m[1] || adSon; const uz = m[2] ?? '';
+        let n = 2; while ((await c.query(`SELECT 1 FROM belge WHERE bag_turu = $1 AND bag_kimligi = $2 AND lower(ad) = lower($3)`, [bagTuru, bagKimligi, `${kok} (${n})${uz}`])).rowCount) n++;
+        adSon = `${kok} (${n})${uz}`; e = undefined;
+      }
       if (e) {
         const onceki = (await c.query(`SELECT surum_no, ozet_sha256 FROM belge_surum WHERE belge_ref = $1 ORDER BY surum_no DESC`, [e.kimlik])).rows;
         const ayni = onceki.find((x) => x.ozet_sha256 === al.ozet);
@@ -273,7 +282,7 @@ export function belgeYollari(s: FastifyInstance, b: Baglam) {
         no = onceki[0].surum_no + 1;
       } else {
         e = (await c.query(`INSERT INTO belge (ad, belge_turu, bilgi_sinifi, bag_turu, bag_kimligi, kaynak_kanali, kaynak_kisi, belge_tarihi, olusturan_ref, is_emri_ref, ureten_kurulus_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING kimlik`,
-          [ad.trim(), tur.trim(), sinif ?? 'Gizli', bagTuru, bagKimligi, kaynak, kaynakKisi?.trim() || null, belgeTarihi || null, o.kullanici, isEmriRef, uretenRef])).rows[0];
+          [adSon, tur.trim(), sinif ?? 'Gizli', bagTuru, bagKimligi, kaynak, kaynakKisi?.trim() || null, belgeTarihi || null, o.kullanici, isEmriRef, uretenRef])).rows[0];
       }
       const anahtar = sinif === 'Kritik' ? depo.yerlestirKritik(al.yol, al.ozet) : depo.yerlestir(al.yol, al.ozet); // DEP-1a
       // YG-1271: uygulama içi kamerayla çekilen fotoğrafta çekim zamanı sunucu saatiyle, konum cihazdan yazılır; sonradan değiştirilemez.

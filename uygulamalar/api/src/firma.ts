@@ -820,6 +820,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
       if (g.tur === 'KN') await (await import('./ticari_atama.js')).ticariAtamaAc(c, id); // YG-1600
       if (g.tur === 'KN') await kartlariKapat(c, { tur: 'Firma Ek İş Bildirdi', nesne: id, durum: ['Bekliyor', 'İade Edildi'] }); // DMO-8: ek keşif iş emri verilince firmanın ek iş bildirimi kartı kapanır
       if (g.tur === 'ON') await ym.yontemSinirAktar(c, e.kimlik, id); // PRS-1
+      if (g.tur === 'EK') await kartlariKapat(c, { tur: 'Ek İş İş Emri Gerekli', nesne: (await c.query(`SELECT kimlik::text k FROM sapma_kaydi WHERE dosya_ref = $1 AND zarf_genisledi`, [id])).rows.map((x) => x.k as string), durum: ['Bekliyor', 'İade Edildi'] }, 'Tamamlandı'); // TST2-05: ek iş emri verilince zarf kartı kapanır
       if (g.tur === 'EK' && g.sapma && UUID.test(g.sapma)) { const zs = await sapmaKaydiGuncelleEkIsEmriRef(c, [g.sapma, id, e.kimlik]); if (zs.rowCount) await kartKapat(c, 'Ek İş İş Emri Gerekli', g.sapma); } // YG-407
       for (const k of kalemler) await c.query(`INSERT INTO is_emri_kalemi (is_emri_ref, teklif_kalem_ref, satir_ref, aciklama, miktar, birim, teknik_pay, olculemez) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`, [e.kimlik, k.kimlik, k.satir_ref, k.aciklama, k.miktar, k.birim, k.teknik_pay ?? 0, k.olculemez === true]);
       // YG-196: onaylanmayan opsiyon, koşullu ve alternatif kalemler uygulanmaz; iş emrinde ayrı ve görünür listelenir.
@@ -831,7 +832,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
         await c.query(`UPDATE is_emri SET statu = 'İç Onayda' WHERE kimlik = $1`, [e.kimlik]);
         // F4 (RK2-A): ruhsat veya kimlik belgesi eksikse onarım iş emri onay kartında uyarı olarak yazar (engel değildir).
         const rk = g.tur === 'ON' ? await (await import('./portal.js')).ruhsatKimlikEksikleri(c, id) : [];
-        await kartAc(c, { tur: 'İş Emri', baslik: `${no} · İş Emri Onayı`, ozet: `Kümülatif ${kum.toFixed(2)} EUR${rk.length ? ` · Uyarı: ruhsat ve kimlik belgesi eksik (${rk.join(', ')}); belgeler Dosya sayfasındaki Belgeler bölümünden yüklenir, onayı engellemez.` : ''}`, oncelik: d.oncelik === 'Kritik' ? 'Kritik' : 'Normal', hazirlayan: o.kullanici, zincir, nesneTuru: 'İş Emri', nesneKimligi: e.kimlik });
+        await kartAc(c, { tur: 'İş Emri', baslik: `${no} · İş Emri Onayı`, ozet: `Kümülatif ${kum.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} EUR${rk.length ? ` · Uyarı: ruhsat ve kimlik belgesi eksik (${rk.join(', ')}); belgeler Dosya sayfasındaki Belgeler bölümünden yüklenir, onayı engellemez.` : ''}`, oncelik: d.oncelik === 'Kritik' ? 'Kritik' : 'Normal', hazirlayan: o.kullanici, zincir, nesneTuru: 'İş Emri', nesneKimligi: e.kimlik });
       } else if (g.tur === 'KN') await kesifIsEmriniGonder(c, e); // YG-1597, F2b: mali limit 0 olan keşif iş emri onaysız oluşur ve firmaya kendiliğinden gider
       else await yayimla(c, e);
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'İş Emri Oluşturuldu', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { no, tur: g.tur }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });

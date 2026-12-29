@@ -46,7 +46,7 @@ export function KapanisOzeti({ id, yenile, eski }: { id: string; yenile: () => u
       {o.formlar.length > 0 && <div className="not">Kayda geçecek eksik form: {o.formlar.join(', ')} (kapanışı durdurmaz).</div>}
     </div>}
     {v.durum === 'Hazırlanacak' && v.hazirlar && <>
-      {v.eksikler.length > 0 && <div className="uyari" role="status">Kapanış için eksik: {v.eksikler.join(', ')}.</div>}
+      {v.eksikler.length > 0 && <div className="uyari" role="status">Kapanış için eksik: {v.eksikler.join(', ')}.{v.eksikler.some((x) => x.startsWith('Açık Doğan Görev')) && <> <button type="button" className="btn2 kucuk git" onClick={() => window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'ana' }))}>Görevlere Git</button></>}</div>}{/* TST2-02: doğan görevler Bugün sayfasındaki kartlarında kapatılır */}
       {v.kontroller.map((x) => <label key={x.kod} className="kutu"><input type="checkbox" checked={Boolean(k[x.kod])} onChange={(e) => setK({ ...k, [x.kod]: e.target.checked })} /><span>{x.ad}</span></label>)}
       <div className="yan"><label htmlFor="ko-n">Kapanma Nedeni</label><select id="ko-n" value={neden} onChange={(e) => setNeden(e.target.value)}>{v.nedenler.map((x) => <option key={x}>{x}</option>)}</select>
         <label htmlFor="ko-b">Üçüncü Taraftan Alınan Bilgi</label><select id="ko-b" value={bi} onChange={(e) => setBi(e.target.value)}><option value="">Seçiniz</option>{v.bilgiIadesiSecenekleri.map((x) => <option key={x}>{x}</option>)}</select></div>

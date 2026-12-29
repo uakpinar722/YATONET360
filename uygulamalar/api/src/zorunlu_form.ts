@@ -28,7 +28,7 @@ const FORMLAR: Form[] = [
   { kod: 'FR-OPS-007', ad: 'Onay Kararı', sql: `SELECT 1 FROM fiyat_teklifi WHERE dosya_ref = $1 AND karar IS NOT NULL LIMIT 1`, teklifSonrasi: true },
   { kod: 'FR-OPS-008', ad: 'İş Emri', sql: DOSYA('is_emri'), teklifSonrasi: true },
   { kod: 'FR-ONR-002', ad: 'Onarım Alanı Teslimi ve İşe Başlama', sql: ISE_BASLAMA, teklifSonrasi: true },
-  { kod: 'RP-RAP-001', ad: 'İlerleme Kaydı', sql: ISE('is_emri_ilerleme'), teklifSonrasi: true },
+  { kod: 'RP-RAP-001', ad: 'İlerleme Kaydı', sql: ISE('is_emri_ilerleme'), teklifSonrasi: true }, // TST2-04: yalnız Uygulama aşaması ve sonrasında aranır (aşağıda)
   { kod: 'FR-KLT-009', ad: 'Kabul Kaydı', sql: DOSYA('kabul_kaydi'), teklifSonrasi: true },
 ];
 
@@ -98,7 +98,8 @@ export async function zorunluFormlar(db: Db, dosya: string): Promise<FormDurumu[
   const l: FormDurumu[] = [];
   const { ON_KOSULLAR } = await import('./firma_ek.js'); // K4-K2: FR-ONR-002 ön koşul listesi (döngüsel yüklemeyi önlemek için geç yükleme)
   const onarimKabul = Boolean((await db.query(ONARIM_KABUL, [dosya])).rowCount);
-  for (const f of FORMLAR) if ((teklif || !f.teklifSonrasi) && !(planli && f.kod === 'RP-RAP-002') && !(f.sql === ISE_BASLAMA && !onarimKabul)) l.push({ kod: f.kod, ad: f.ad, var: Boolean((await db.query(f.sql, f.sql === ISE_BASLAMA ? [dosya, ON_KOSULLAR] : [dosya])).rowCount) });
+  const uygulamada = Boolean((await db.query(`SELECT 1 FROM dosya WHERE kimlik = $1 AND (asama IN ('Uygulama', 'Kontrol', 'Teslim') OR statu <> 'Aktif')`, [dosya])).rowCount);
+  for (const f of FORMLAR) if (!(f.kod === 'RP-RAP-001' && !uygulamada) && (teklif || !f.teklifSonrasi) && !(planli && f.kod === 'RP-RAP-002') && !(f.sql === ISE_BASLAMA && !onarimKabul)) l.push({ kod: f.kod, ad: f.ad, var: Boolean((await db.query(f.sql, f.sql === ISE_BASLAMA ? [dosya, ON_KOSULLAR] : [dosya])).rowCount) });
   for (const f of KOSULLU) if ((await db.query(f.kosul, [dosya])).rowCount) l.push({ kod: f.kod, ad: f.ad, var: Boolean((await db.query(f.sql, [dosya])).rowCount) });
   for (const f of [HAKEDIS]) if ((await db.query(f.kosul, [dosya])).rowCount) l.push({ kod: f.kod, ad: f.ad, var: Boolean((await db.query(f.sql, [dosya])).rowCount) });
   const br = new Set((await db.query(`SELECT DISTINCT split_part(k.kartela_kodu, '.', 1) b FROM fiyat_teklifi_kalemi k JOIN fiyat_teklifi t ON t.kimlik = k.teklif_ref WHERE t.dosya_ref = $1 AND k.onay_durumu = 'Onaylandı' AND k.kartela_kodu IS NOT NULL`, [dosya])).rows.map((r) => r.b as string));

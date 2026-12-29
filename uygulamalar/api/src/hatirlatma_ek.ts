@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { bildir, birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
-import { kartAc, kartGuncelle } from './is_motoru.js';
+import { kartAc, kartGuncelle, kartlariKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
 import { dosyaAlanYaz } from './dosya_arayuz.js';
@@ -24,7 +24,7 @@ export async function ilerlemeOzetiIsle(db: Pool, simdi = new Date()): Promise<n
   const yerel = new Date(simdi.getTime() + 3 * 3_600_000); const gun = yerel.getUTCDay(); const tarih = yerel.toISOString().slice(0, 10);
   const son = new Date(`${tarih}T09:00:00Z`); // 12:00 Europe/Istanbul
   let n = 0;
-  for (const d of (await db.query(`SELECT kimlik, dosya_no, oncelik, dosya_sorumlusu_ref FROM dosya WHERE statu = 'Aktif' AND dosya_sorumlusu_ref IS NOT NULL AND oncelik = ANY($1::text[])`, [Object.keys(OZET_GUNLERI)])).rows) {
+  for (const d of (await db.query(`SELECT kimlik, dosya_no, oncelik, dosya_sorumlusu_ref FROM dosya WHERE statu = 'Aktif' AND asama IN ('Uygulama', 'Kontrol', 'Teslim') AND dosya_sorumlusu_ref IS NOT NULL AND oncelik = ANY($1::text[])`, [Object.keys(OZET_GUNLERI)]) /* TST2-04 (TST2-K A): ilerleme özeti iş başlayınca (Uygulama ve sonrası) */).rows) {
     if (!OZET_GUNLERI[d.oncelik]!.includes(gun)) continue;
     const acik = await acikIlerlemeKarti(db, d.kimlik);
     if (acik) { if (acik.tur === 'Doğan Görev' && await birKez(db, 'ilerleme-ozeti', `${d.kimlik}:${tarih}`)) await kartGuncelle(db, { kimlik: acik.kimlik, durum: ['Bekliyor', 'İade Edildi'] }, { sonZaman: son }); continue; }
@@ -69,4 +69,10 @@ export function hatirlatmaEkYollari(s: FastifyInstance, b: Baglam) {
     const n = await karadaHatirlatIsle(b.db);
     return { hatirlatma: n, cekilemeyen: (await cekilemeyenler(b.db, id)).length };
   });
+}
+
+/** TST2-04 kurulum eşitlemesi: Keşif, Teklif veya Onay aşamasındaki dosyalarda açık periyodik "İlerleme Özetini Gönder" kartları Yerine Geçti olur (silme yok; ikinci çalıştırmada 0). */
+export async function tst2IlerlemeKartlariEsitle(db: Pool | import('pg').PoolClient): Promise<number> {
+  const l = (await db.query(`SELECT k.kimlik FROM is_karti k JOIN dosya d ON d.kimlik::text = k.nesne_kimligi WHERE k.tur = 'İlerleme Özetini Gönder' AND k.durum IN ('Bekliyor', 'İade Edildi') AND (d.statu <> 'Aktif' OR coalesce(d.asama, '') NOT IN ('Uygulama', 'Kontrol', 'Teslim'))`)).rows.map((x) => x.kimlik as string);
+  return l.length ? kartlariKapat(db, { kimlik: l, durum: ['Bekliyor', 'İade Edildi'] }, 'Yerine Geçti') : 0;
 }

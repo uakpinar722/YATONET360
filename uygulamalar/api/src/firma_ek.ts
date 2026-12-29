@@ -193,15 +193,18 @@ export async function muadilEngeli(db: Db, dosya: string, orijinal: string, muad
 }
 
 /** YG-312, YG-416: kapanışta paylaşım bağlantıları, konum gönderimi ve bekleyen tesis talepleri kapanır; bekleyen malzeme ve süren yükümlülük göreve dönüşür. */
+/** TST-03, TST-04, TST2-05: dosya kapanınca veya Teknik Kapalı olunca sapma, zarf genişlemesi, ek bulgu dış gönderim teyidi, ileti gönderilemedi ve firma ek iş kartları açık kalmaz. */
+export async function kapanisKartlariniKapat(c: Db, dosya: string): Promise<void> {
+  const { kartlariKapat } = await import('./is_motoru.js');
+  const no = (await c.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [dosya])).rows[0]?.dosya_no as string | undefined;
+  const nesneler = [dosya, ...(await c.query(`SELECT kimlik::text k FROM is_emri WHERE dosya_ref = $1 UNION ALL SELECT kimlik::text FROM sapma_kaydi WHERE dosya_ref = $1`, [dosya])).rows.map((x) => x.k as string)];
+  const TURLER = ['Sapma Kaydı', 'Ek İş İş Emri Gerekli', 'Dış Gönderim Teyidi', 'Dış İleti Gönderilemedi', 'Firma Ek İş Bildirdi'];
+  await kartlariKapat(c, { tur: TURLER, nesne: nesneler, durum: ['Bekliyor', 'İade Edildi'] }, 'Tamamlandı');
+  if (no) await kartlariKapat(c, { tur: TURLER, baslikBenzer: `%${no}%`, durum: ['Bekliyor', 'İade Edildi'] }, 'Tamamlandı');
+}
 export async function dosyaKapanisIsleri(c: Db, dosya: string) {
   await (await import('./ses_kaydi.js')).sesKaydiSaklamaYaz(c, dosya, new Date()); // YG-1511: ses kaydı dosya kayıtlarıyla aynı sürede saklanır
-  // TST-03, TST-04: dosya kapanınca sapma, zarf genişlemesi, ek bulgu dış gönderim teyidi ve ileti gönderilemedi kartları açık kalmaz.
-  { const { kartlariKapat } = await import('./is_motoru.js');
-    const no = (await c.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [dosya])).rows[0]?.dosya_no as string | undefined;
-    const nesneler = [dosya, ...(await c.query(`SELECT kimlik::text k FROM is_emri WHERE dosya_ref = $1 UNION ALL SELECT kimlik::text FROM sapma_kaydi WHERE dosya_ref = $1`, [dosya])).rows.map((x) => x.k as string)];
-    const TURLER = ['Sapma Kaydı', 'Ek İş İş Emri Gerekli', 'Dış Gönderim Teyidi', 'Dış İleti Gönderilemedi', 'Firma Ek İş Bildirdi'];
-    await kartlariKapat(c, { tur: TURLER, nesne: nesneler, durum: ['Bekliyor', 'İade Edildi'] }, 'Tamamlandı');
-    if (no) await kartlariKapat(c, { tur: TURLER, baslikBenzer: `%${no}%`, durum: ['Bekliyor', 'İade Edildi'] }, 'Tamamlandı'); }
+  await kapanisKartlariniKapat(c, dosya);
   await dosyaPaylasimlariniIptalEt(c, dosya);
   await acilKonumGuncelleAktif(c, [dosya]);
   await ekipAtamasiGuncelle(c, { dosya_ref: dosya, rol: 'Saha Koordinatörü', bitis_zamani: null }, { bitis_zamani: SIMDI });
@@ -1079,7 +1082,7 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
  * - TST-16: dosyanın teklifi onaya gitmiş ya da sonuçlanmışken açık kalan "Fiyat Teklifini Tamamla" kartı Yerine Geçti olur.
  */
 export async function tstcEsitle(c: Db): Promise<{ firma: number; eksikKontrol: number; ileti: number; tamamla: number }> {
-  const firma = (await c.query(`UPDATE kurulus k SET ag_statusu = 'Pasif', guncelleme_zamani = now() WHERE k.ticari_unvan LIKE 'E2E Firma%' AND k.ag_statusu <> 'Pasif'
+  const firma = (await c.query(`UPDATE kurulus k SET ag_statusu = 'Pasif', guncelleme_zamani = now() WHERE (k.ticari_unvan LIKE 'E2E Firma%' OR k.ticari_unvan LIKE 'E2E Tedarikçi%') AND k.ag_statusu <> 'Pasif'
     AND NOT EXISTS (SELECT 1 FROM is_emri e WHERE e.kurulus_ref = k.kimlik AND e.statu NOT IN ('Kapalı', 'İptal', 'Yerine Geçti', 'Tamamlandı'))`)).rowCount ?? 0;
   const { haftaAnahtari } = await import('./uyum_tarama.js'); const hafta = haftaAnahtari(new Date());
   const ek = (await c.query(`SELECT kimlik FROM is_karti WHERE tur = 'Eksik Kontrol Kayıtları' AND durum IN ('Bekliyor', 'İade Edildi') AND baslik NOT LIKE $1 || ' · %'`, [hafta])).rows.map((r) => r.kimlik as string);
@@ -1091,4 +1094,22 @@ export async function tstcEsitle(c: Db): Promise<{ firma: number; eksikKontrol: 
   const tamamla = tm.length ? await kartlariKapat(c, { kimlik: tm, durum: ['Bekliyor', 'İade Edildi'] }, 'Yerine Geçti') : 0;
   if (firma + eksikKontrol + ileti + tamamla) await izYaz(c, { eylem: 'TST-C Eşitlemesi', nesneTuru: 'Sistem', nesneKimligi: 'tst-c', yeni: { firma, eksikKontrol, ileti, tamamla }, gerekce: 'TST-C (29.12.2026): çelişkili ve gecikmiş demo kayıtları silinmeden kapandı', sonuc: 'Başarılı', kanal: 'Sistem' });
   return { firma, eksikKontrol, ileti, tamamla };
+}
+
+/**
+ * TST2-FIX (CEO, 29.12.2026) kurulum eşitlemesi; silme yok, ikinci çalıştırmada 0.
+ * - TST2-04: Keşif, Teklif veya Onay aşamasındaki dosyalarda açık periyodik "İlerleme Özetini Gönder" kartları Yerine Geçti.
+ * - TST2-05: Teknik Kapalı dosyalarda açık sapma, zarf, dış gönderim teyidi, ileti gönderilemedi ve firma ek iş kartları kapanır.
+ * - TST2-06: yerine geçmiş teklif sürümünün açık "Müşteriye Gönder" kartı Yerine Geçti.
+ * (TST2-01 ileti kartları tstcEsitle, TST2-02 doğan görevler doganGorevEsitle ile kurulumda kapanır.)
+ */
+export async function tst2Esitle(c: Db): Promise<{ ilerleme: number; teknikKapali: number; musteriyeGonder: number }> {
+  const { kartlariKapat } = await import('./is_motoru.js');
+  const ilerleme = await (await import('./hatirlatma_ek.js')).tst2IlerlemeKartlariEsitle(c);
+  let teknikKapali = 0;
+  for (const d of (await c.query(`SELECT d.kimlik FROM dosya d WHERE d.statu = 'Teknik Kapalı' AND EXISTS (SELECT 1 FROM is_karti k WHERE k.tur IN ('Sapma Kaydı', 'Ek İş İş Emri Gerekli', 'Dış Gönderim Teyidi', 'Dış İleti Gönderilemedi', 'Firma Ek İş Bildirdi') AND k.durum IN ('Bekliyor', 'İade Edildi') AND k.baslik LIKE d.dosya_no || '%')`)).rows) { await kapanisKartlariniKapat(c, d.kimlik); teknikKapali++; }
+  const mg = (await c.query(`SELECT k.kimlik FROM is_karti k JOIN fiyat_teklifi f ON f.kimlik::text = k.nesne_kimligi WHERE k.tur = 'Müşteriye Gönder' AND k.durum IN ('Bekliyor', 'İade Edildi') AND f.statu = 'Yerine Geçti'`)).rows.map((x) => x.kimlik as string);
+  const musteriyeGonder = mg.length ? await kartlariKapat(c, { kimlik: mg, durum: ['Bekliyor', 'İade Edildi'] }, 'Yerine Geçti') : 0;
+  if (ilerleme + teknikKapali + musteriyeGonder) await izYaz(c, { eylem: 'TST2 Eşitlemesi', nesneTuru: 'Sistem', nesneKimligi: 'tst2', yeni: { ilerleme, teknikKapali, musteriyeGonder }, gerekce: 'TST2-FIX (29.12.2026): eski kartlar silinmeden kapandı', sonuc: 'Başarılı', kanal: 'Sistem' });
+  return { ilerleme, teknikKapali, musteriyeGonder };
 }

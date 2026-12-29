@@ -113,7 +113,7 @@ export function kapanisOzetiYollari(s: FastifyInstance, b: Baglam) {
       garanti: { tanimli: d.garanti_tanimli, sureAy: d.garanti_suresi_ay },
       faturalar: (await b.db.query(`SELECT proforma_no, durum FROM musteri_faturasi WHERE dosya_ref = $1 AND durum <> 'Reddedildi' ORDER BY olusturma_zamani`, [id])).rows,
       hakedisler: (await b.db.query(`SELECT hakedis_no, statu FROM hakedis WHERE dosya_ref = $1 AND statu <> 'Reddedildi' ORDER BY sira_no`, [id])).rows,
-      formlar: (await zorunluFormlar(b.db, id)).filter((x) => !x.var).map((x) => x.kod),
+      formlar: (await zorunluFormlar(b.db, id)).filter((x) => !x.var).map((x) => x.ad.split(' · ')[0]!), // TST2-18: kod değil form adı
     };
     return {
       durum, statu: d.statu, hazirlar: d.dosya_sorumlusu_ref === o.kullanici, eksikler, maliBekleyen, ozet,

@@ -170,6 +170,7 @@ export function sigortaGonderimYollari(s: FastifyInstance, b: Baglam) {
       if (r.alici && metin && !is?.ekli) await disGonder(c, { olay: `sigorta:${id}`, eposta: r.alici, konu: r.konu, metin, acil: r.acil, sigortaTeyitli: true });
       await c.query(`UPDATE sigorta_gonderim SET durum = 'Gönderildi', metin = $2, ikinci_teyit_zamani = now() WHERE kimlik = $1`, [id, metin]);
       await kartlariKapat(c, { tur: DIS_GONDERIM_TEYIDI, nesne: id, durumDisi: ['Tamamlandı'] });
+      if (r.dosya_ref) await (await import('./ihbar.js')).doganGorevEsitle(c, r.dosya_ref); // TST2-02: iletisi gönderilen doğan görev kapanır
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sigorta Gönderimi İkinci Teyit', nesneTuru: r.tur, nesneKimligi: r.nesne_kimligi, yeni: { alici: r.alici }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
       return { durum: 'Gönderildi', ...(is?.sonuc ?? {}) };

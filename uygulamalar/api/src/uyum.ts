@@ -19,6 +19,8 @@ const rolEsle = (r: string | null) => !r ? HUD : r.startsWith('Muhasebe hizmeti'
 const G = (d: Date | string) => new Date(d).toISOString().slice(0, 10);
 const gunEkle = (d: Date, g: number) => new Date(d.getTime() + g * 86_400_000);
 
+/** TST2-12: uyum görevinin son tarihi gün olarak tutulur; kart süresi o günün İstanbul saatiyle 23:59'u olur (sayfa ve kart aynı kalan süreyi gösterir). */
+const gunSonu = (g: Date | string) => new Date(`${typeof g === 'string' ? g.slice(0, 10) : new Date(g.getTime() + 3 * 3_600_000).toISOString().slice(0, 10)}T23:59:00+03:00`);
 /** YG-1546: olay gerçekleşince sorumlu role son tarihli görev açılır. */
 export async function uyumOlay(db: Db, olay: string, nesneTuru: string, nesne: string, simdi = new Date()): Promise<number> {
   let n = 0;
@@ -28,7 +30,7 @@ export async function uyumOlay(db: Db, olay: string, nesneTuru: string, nesne: s
 async function gorevAc(db: Db, g: { mum: string | null; ad: string; nesneTuru: string; nesne: string; son: Date; sorumlu: string; dogrulayan: string; kanit: string }): Promise<number> {
   const r = await db.query(`INSERT INTO uyum_gorevi (mum_no, ad, nesne_turu, nesne, son_tarih, sorumlu_rol, dogrulayan_rol, gerekli_kanit) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT DO NOTHING RETURNING kimlik`, [g.mum, g.ad, g.nesneTuru, g.nesne, G(g.son), g.sorumlu, g.dogrulayan, g.kanit]);
   if (!r.rowCount) return 0;
-  await kartAc(db, { tur: 'Uyum Görevi', kategori: 'islem', baslik: `Uyum Görevi · ${g.ad.slice(0, 80)}`, ozet: `Gerekli kanıt: ${g.kanit}`, sonZaman: g.son, sahipRol: await rolId(db, g.sorumlu), nesneTuru: 'Uyum Görevi', nesneKimligi: r.rows[0].kimlik });
+  await kartAc(db, { tur: 'Uyum Görevi', kategori: 'islem', baslik: `Uyum Görevi · ${g.ad.slice(0, 80)}`, ozet: `Gerekli kanıt: ${g.kanit}`, sonZaman: gunSonu(g.son), sahipRol: await rolId(db, g.sorumlu), nesneTuru: 'Uyum Görevi', nesneKimligi: r.rows[0].kimlik });
   return 1;
 }
 
@@ -232,9 +234,9 @@ export function uyumYollari(s: FastifyInstance, b: Baglam) {
     if (!g.belge || !UUID.test(g.belge) || !(await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1`, [g.belge])).rowCount) return y.code(400).send({ hata: 'Kanıt belgesini yüklemenizi rica ederiz.' });
     if (!((await b.db.query(`UPDATE uyum_gorevi SET kanit_belge_ref = $2, kanit_bitis = $3, yukleyen_ref = $4, durum = 'Kanıt Yüklendi' WHERE kimlik = $1 AND durum <> 'Kapalı'`, [id, g.belge, g.bitis || null, o.kullanici]))).rowCount) return y.code(409).send({ hata: 'Görev kapalıdır; kanıt yüklenemez.' }); /* DNT-30 */
     // TST-01: kanıt yüklenince doğrulayan role kart düşer (vekâlet ve geçici vekil rol sahibi de görür); doğrulamada kapanır.
-    { const g2 = (await b.db.query(`SELECT ad, dogrulayan_rol, son_tarih FROM uyum_gorevi WHERE kimlik = $1`, [id])).rows[0];
+    { const g2 = (await b.db.query(`SELECT ad, dogrulayan_rol, son_tarih::text son_tarih FROM uyum_gorevi WHERE kimlik = $1`, [id])).rows[0];
       const rid = await rolId(b.db, g2.dogrulayan_rol); if (rid && !(await b.db.query(`SELECT 1 FROM is_karti WHERE tur = 'Uyum Görevi Doğrulama' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id])).rowCount)
-        await kartAc(b.db, { tur: 'Uyum Görevi Doğrulama', kategori: 'islem', baslik: `Uyum Kanıtını Doğrula · ${String(g2.ad).slice(0, 70)}`, ozet: 'Kanıt yüklendi; inceleyip Doğrula ve Kapat deyiniz.', sonZaman: g2.son_tarih, sahipRol: rid, nesneTuru: 'Uyum Görevi', nesneKimligi: id }); }
+        await kartAc(b.db, { tur: 'Uyum Görevi Doğrulama', kategori: 'islem', baslik: `Uyum Kanıtını Doğrula · ${String(g2.ad).slice(0, 70)}`, ozet: 'Kanıt yüklendi; inceleyip Doğrula ve Kapat deyiniz.', sonZaman: g2.son_tarih ? gunSonu(g2.son_tarih) : undefined, sahipRol: rid, nesneTuru: 'Uyum Görevi', nesneKimligi: id }); }
     return { durum: 'Kanıt Yüklendi' };
   });
   s.post('/uyum-gorevi/:id/dogrula', oturumlu, async (i, y) => {

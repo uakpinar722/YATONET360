@@ -26,7 +26,7 @@ let o: Ortam;
 const kartlar = async (tur: string, nesne?: string) => (await o.sup.query(`SELECT * FROM is_karti WHERE tur = $1 AND ($2::text IS NULL OR nesne_kimligi = $2) ORDER BY olusturma_zamani`, [tur, nesne ?? null])).rows;
 const acik = async (tur: string, nesne?: string) => (await kartlar(tur, nesne)).filter((k) => k.durum === 'Bekliyor');
 const bildirimler = async (kullanici: string, baslik: string) => (await o.sup.query(`SELECT * FROM bildirim WHERE kullanici_ref = $1 AND baslik LIKE $2`, [kullanici, baslik])).rows;
-const aktifDosya = async (x: Record<string, unknown> = {}) => { const d = await o.dosyaAc(x); await o.ekipKur(d.kimlik); await o.sup.query(`UPDATE dosya SET statu = 'Aktif' WHERE kimlik = $1`, [d.kimlik]); return d; };
+const aktifDosya = async (x: Record<string, unknown> = {}) => { const d = await o.dosyaAc(x); await o.ekipKur(d.kimlik); await o.sup.query(`UPDATE dosya SET statu = 'Aktif', asama = 'Uygulama' WHERE kimlik = $1`, [d.kimlik]); return d; }; // TST2-04: ilerleme özeti Uygulama aşamasında
 
 beforeAll(async () => { o = await ortamKur('yatonet360_test_f5a', KADRO); }, 180_000);
 afterAll(async () => { await o.kapat(); });

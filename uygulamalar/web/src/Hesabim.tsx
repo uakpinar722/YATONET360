@@ -165,15 +165,15 @@ export function Profilim({ roller, ek }: { roller?: { kimlik: string; rol_adi: s
       <h2 className="ara">E-posta Değiştir</h2>
       <div className="yan"><label htmlFor="ep-y">Yeni E-posta</label><input required id="ep-y" type="email" value={ep.yeni} onChange={(e) => setEp({ ...ep, yeni: e.target.value })} />
       <label htmlFor="ep-p">Parolanız</label><input id="ep-p" type="password" value={ep.parola} onChange={(e) => setEp({ ...ep, parola: e.target.value })} /></div>
-      <button className="btn2 birincil" disabled={!ep.yeni} onClick={() => void yap(() => istek('/profil/eposta-talep', { yeni: ep.yeni, parola: ep.parola }), 'Doğrulama kodu yeni adresinize gönderildi.')}>Kod Gönder</button>
+      <button className="btn2 birincil" aria-label="E-posta İçin Kod Gönder" disabled={!ep.yeni} onClick={() => void yap(() => istek('/profil/eposta-talep', { yeni: ep.yeni, parola: ep.parola }), 'Doğrulama kodu yeni adresinize gönderildi.')}>Kod Gönder</button>
       <label htmlFor="ep-k">Doğrulama Kodu</label><input id="ep-k" inputMode="numeric" value={ep.kod} onChange={(e) => setEp({ ...ep, kod: e.target.value })} />
-      <button className="btn2 evet" disabled={ep.kod.length !== 6} onClick={() => void yap(() => istek('/profil/eposta-onay', { kod: ep.kod }), 'E-posta adresiniz değiştirildi.')}>Doğrula</button>
+      <button className="btn2 evet" aria-label="E-posta Kodunu Doğrula" disabled={ep.kod.length !== 6} onClick={() => void yap(() => istek('/profil/eposta-onay', { kod: ep.kod }), 'E-posta adresiniz değiştirildi.')}>Doğrula</button>
       {p.dis && <>{/* OND-06: dış kullanıcı telefonunu SMS koduyla değiştirir; telefonla giriş yapıyorsa kullanıcı adı da güncellenir */}
         <h2 className="ara">Cep Telefonu Değiştir</h2>
         <div className="yan"><label htmlFor="tl-y">Yeni Cep Telefonu</label><input id="tl-y" type="tel" placeholder="+90 5xx xxx xx xx" value={tl.yeni} onChange={(e) => setTl({ ...tl, yeni: e.target.value })} /></div>
-        <button className="btn2 birincil" disabled={!tl.yeni.trim()} onClick={() => void yap(() => istek('/profil/telefon-talep', { yeni: tl.yeni }), 'Doğrulama kodu yeni numaranıza SMS ile gönderildi.')}>Kod Gönder</button>
+        <button className="btn2 birincil" aria-label="Telefon İçin Kod Gönder" disabled={!tl.yeni.trim()} onClick={() => void yap(() => istek('/profil/telefon-talep', { yeni: tl.yeni }), 'Doğrulama kodu yeni numaranıza SMS ile gönderildi.')}>Kod Gönder</button>
         <label htmlFor="tl-k">SMS Kodu</label><input id="tl-k" inputMode="numeric" value={tl.kod} onChange={(e) => setTl({ ...tl, kod: e.target.value })} />
-        <button className="btn2 evet" disabled={tl.kod.length !== 6} onClick={() => void yap(() => istek('/profil/telefon-onay', { kod: tl.kod }).then(() => setTl({ yeni: '', kod: '' })), 'Cep telefonunuz değiştirildi. Telefonla giriş yapıyorsanız bundan sonra yeni numaranızı kullanınız.')}>Doğrula</button>
+        <button className="btn2 evet" aria-label="Telefon Kodunu Doğrula" disabled={tl.kod.length !== 6} onClick={() => void yap(() => istek('/profil/telefon-onay', { kod: tl.kod }).then(() => setTl({ yeni: '', kod: '' })), 'Cep telefonunuz değiştirildi. Telefonla giriş yapıyorsanız bundan sonra yeni numaranızı kullanınız.')}>Doğrula</button>
       </>}
       <h2 className="ara">Parola Değiştir</h2>
       <form className="dar-form" onSubmit={(e) => { e.preventDefault(); void yap(async () => { await istek('/kimlik/parola', { eski, yeni }); setEski(''); setYeni(''); }, 'Parolanız değiştirilmiştir.'); }}>

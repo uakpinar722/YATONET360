@@ -104,15 +104,15 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
   const lgm = ben.grup === 'LGM İç Rolü';
   const yenile = useCallback(() => istek<BugunVeri>('/bugun').then((v) => { setVeri(v); setHata(''); }).catch((e) => setHata(e.message)), []);
   useEffect(() => { void yenile(); }, [yenile, sayfa]);
-  const git = (s: Sayfa) => setSayfa(s);
+  const git = (s: Sayfa) => { if (s === sayfa) window.dispatchEvent(new Event('ayrinti-kapat')); setSayfa(s); }; // TST2-09: aynı menüye basınca açık ayrıntı kapanır
   // CEO 15.12.2026: her sayfada bir önceki ekrana dönen "Geri" düğmesi; sayfa geçmişi yığında tutulur (ana sayfada düğme yok).
   const gecmis = useRef<Sayfa[]>([]); const onceki = useRef<Sayfa>(sayfa); const geriDonus = useRef(false);
   useEffect(() => { if (geriDonus.current) geriDonus.current = false; else if (onceki.current !== sayfa) { gecmis.current.push(onceki.current); if (gecmis.current.length > 30) gecmis.current.shift(); } onceki.current = sayfa; }, [sayfa]);
   const geri = () => { const s = gecmis.current.pop() ?? 'ana'; geriDonus.current = true; setSayfa(s); };
   // TST-09: sayfa ve dosya gezinmesi tarayıcı geçmişine yazılır; tarayıcının Geri/İleri düğmesi uygulamadan çıkmaz, bir önceki ekrana döner.
-  const tarihce = useRef({ ilk: true, pop: false });
+  const tarihce = useRef({ ilk: true, pop: false }); const simdiki = useRef({ sayfa, araQ }); simdiki.current = { sayfa, araQ };
   useEffect(() => { const t = tarihce.current; try { if (t.ilk) { t.ilk = false; history.replaceState({ yatonet: true, sayfa, araQ }, ''); } else if (t.pop) t.pop = false; else history.pushState({ yatonet: true, sayfa, araQ }, ''); } catch { /* geçmiş kapalı */ } }, [sayfa, araQ]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { const f = (e: PopStateEvent) => { const st = e.state as { yatonet?: boolean; sayfa?: Sayfa; araQ?: string } | null; if (!st?.yatonet || !st.sayfa) return; tarihce.current.pop = true; geriDonus.current = true; setAraQ(st.araQ ?? ''); setSayfa(st.sayfa); }; window.addEventListener('popstate', f); return () => window.removeEventListener('popstate', f); }, []);
+  useEffect(() => { const f = (e: PopStateEvent) => { const st = e.state as { yatonet?: boolean; sayfa?: Sayfa; araQ?: string } | null; if (!st?.yatonet || !st.sayfa) return; if (st.sayfa === simdiki.current.sayfa && (st.araQ ?? '') === simdiki.current.araQ) return; /* TST2-08: yalnız ayrıntı değiştiyse sayfa yazılmaz */ tarihce.current.pop = true; geriDonus.current = true; setAraQ(st.araQ ?? ''); setSayfa(st.sayfa); }; window.addEventListener('popstate', f); return () => window.removeEventListener('popstate', f); }, []);
   // YG-1566, YG-1565: yat sahibi ve Yat Yetkilisi alt menüsü.
   const ysahip = ben.grup.startsWith('Bireysel') || ben.grup === 'Kurumsal Müşteri'; const [yyetkili, setYyetkili] = useState(false); const [kurumYetkilisi, setKurumYetkilisi] = useState(false);
   useEffect(() => { if (ysahip) void istek<{ yetkili: unknown; kurumYetkilisi?: boolean }>('/portal/ana').then((r) => { setYyetkili(Boolean(r.yetkili)); setKurumYetkilisi(Boolean(r.kurumYetkilisi)); }).catch(() => {}); }, [ysahip]);

@@ -74,6 +74,11 @@ const ILK_YANIT_SAAT: Record<string, number> = { Kritik: 0.5, Yüksek: 2, Normal
  */
 type Db0 = Pool | PoolClient;
 const DOGAN_IS: Record<string, { ad: string; kapatan?: string[]; yapildi: string; kosul?: string }> = {
+  // TST2-02: sapma ve ek bulgudan doğan görevler işi yapılınca kendiliğinden kapanır (ad boşsa görevin adı metninden; diğer rollerin BLD-04 görevlerine dokunulmaz).
+  'BLD-04': { ad: '', yapildi: 'Ek bulgu iletisi yat sahibine ve sigortaya gönderildi',
+    kosul: `k.ozet ILIKE '%iletimi%' AND (EXISTS (SELECT 1 FROM sigorta_gonderim g WHERE g.dosya_ref::text = k.nesne_kimligi AND g.tur = 'BLD-04' AND g.durum = 'Gönderildi') OR (NOT EXISTS (SELECT 1 FROM dosya x WHERE x.kimlik::text = k.nesne_kimligi AND x.dosya_niteligi = 'Sigorta bağlantılı') AND EXISTS (SELECT 1 FROM gonderim g JOIN dosya x ON x.kimlik::text = k.nesne_kimligi WHERE g.olay_anahtari LIKE 'bld04:%' AND g.konu LIKE x.dosya_no || '%')))` },
+  'BLD-79': { ad: '', yapildi: 'Durdurulan iş için karar verildi (iş yeniden başladı veya iş emri kapandı)',
+    kosul: `k.ozet ILIKE '%talimat%' AND NOT EXISTS (SELECT 1 FROM is_emri e WHERE e.dosya_ref::text = k.nesne_kimligi AND e.statu = 'Durduruldu')` },
   'BLD-68': { ad: 'Teklif Gönderimini İzle', kapatan: ['BLD-71', 'BLD-37'], yapildi: 'Teknik Rapor ve Fiyat Teklifi sigortaya gönderildi',
     kosul: `EXISTS (SELECT 1 FROM fiyat_teklifi f WHERE f.dosya_ref::text = k.nesne_kimligi AND f.gonderim_zamani >= k.olusturma_zamani - interval '1 minute')` },
   'BLD-37': { ad: 'Sigortaya Bilgi Ver', kapatan: ['BLD-38', 'BLD-39', 'BLD-73'], yapildi: 'Sigorta kararı kaydedildi ve yat sahibine bildirildi',
@@ -98,7 +103,7 @@ const DIS_KOD = /\b(?:BLD|ONY)-\d+[A-Z]?\b/g;
 const IS_ADI: [RegExp, string][] = [[/^iletimi yürütmek/i, 'Ek Bulgu İletisini Yat Sahibine ve Sigortaya Gönder'], [/sonraki adım talimatını/i, 'Durdurulan İş İçin Firmaya Talimat Ver']];
 export function doganGorevAdi(kod: string, is: string): string {
   { const x = IS_ADI.find(([re]) => re.test(is.trim())); if (x) return x[1]; }
-  if (DOGAN_IS[kod]) return DOGAN_IS[kod]!.ad;
+  if (DOGAN_IS[kod]?.ad) return DOGAN_IS[kod]!.ad;
   const s = is.replace(/\([^)]*\)/g, '').replace(/en kısa sürede|1 iş günü içinde|geldiği gün|koşul gerçekleşince|talep gelirse|yanıt gelince/giu, '').split(/[;:,]/)[0]!.replace(/\s+/g, ' ').trim();
   const ad = s.split(' ').map((w) => (['ve', 'ile', 'veya', 'için'].includes(w) ? w : w.replace(/^\p{L}/u, (h) => h.toLocaleUpperCase('tr-TR')))).join(' ');
   return (ad || 'Takip Görevi').slice(0, 60);
@@ -165,7 +170,10 @@ export async function doganGorevAc(c: Db, kod: string, dosyaNo: string, olay: st
     if (/(gelince|girilince|gerçekleşince|değiştiğinde)/i.test(is)) son = undefined; // koşula bağlı iş: süre koşul gerçekleşince sahibince izlenir
     else if (/en kısa sürede/i.test(is)) son = new Date(simdi.getTime() + (ILK_YANIT_SAAT[d.oncelik] ?? 4) * 3_600_000);
     else if (/1 iş günü/i.test(is)) { const { bitisKaydir, tatilGunleri } = await import('./sure.js'); son = bitisKaydir(new Date(simdi.getTime() + 24 * 3_600_000), d.oncelik, await tatilGunleri(c)).bitis; }
-    await kartAc(c, { tur: 'Doğan Görev', kategori: 'gorev', baslik: `${dosyaNo} · ${doganGorevAdi(kod, is)}`, kaynakKod: kod, /* DGV-1: başlıkta iç kod yok */ ozet: is.replace(/\s*\(üst sınır: öncelik ilk yanıt süresi\)/, '').replace(/^\p{L}/u, (h) => h.toLocaleUpperCase('tr-TR')), /* CEO 11.12.2026: başlıkta kelime baş harfleri, açıklamada ilk harf büyük */ oncelik: d.oncelik, sahipKullanici: kisi, sahipRol: kisi ? undefined : rolKimlik, sonZaman: son, nesneTuru: 'Dosya', nesneKimligi: d.kimlik });
+    // TST2-18: görev metnindeki iç ileti kodları (BLD-38 gibi) iletinin adıyla yazılır.
+    let isMetni = is;
+    for (const kx of [...new Set(is.match(/BLD-\d+/g) ?? [])]) { const bs = (await c.query(`SELECT baslik FROM sablon_metni WHERE kod = $1 AND dil = 'tr' AND baslik IS NOT NULL LIMIT 1`, [kx])).rows[0]?.baslik as string | undefined; isMetni = isMetni.replace(new RegExp(`${kx}('[a-zçğıöşü]+)?`, 'g'), (_m: string, ek?: string) => `«${bs ?? 'ilgili'}» iletisi${ek ? 'ni' : ''}`); }
+    await kartAc(c, { tur: 'Doğan Görev', kategori: 'gorev', baslik: `${dosyaNo} · ${doganGorevAdi(kod, is)}`, kaynakKod: kod, /* DGV-1: başlıkta iç kod yok */ ozet: isMetni.replace(/\s*\(üst sınır: öncelik ilk yanıt süresi\)/, '').replace(/^\p{L}/u, (h) => h.toLocaleUpperCase('tr-TR')), /* CEO 11.12.2026: başlıkta kelime baş harfleri, açıklamada ilk harf büyük */ oncelik: d.oncelik, sahipKullanici: kisi, sahipRol: kisi ? undefined : rolKimlik, sonZaman: son, nesneTuru: 'Dosya', nesneKimligi: d.kimlik });
     n++;
   }
   return n;

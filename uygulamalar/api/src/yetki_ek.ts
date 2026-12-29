@@ -65,7 +65,14 @@ const PAYLASIM_GRUBU: Record<string, string> = { Eksper: 'Sörveyör', 'Sörvey�
  * TST-04: dosyaya iş emriyle atanmış Çözüm Ortağının ya da sipariş/teklif talebiyle bağlı tedarikçinin kuruluş kullanıcısı dosya tarafı sayılmasa da paylaşım engeline
  * takılmaz (iş emri bildirimi ve iş belgeleri). Eşleşme e-posta veya telefonun son 10 hanesiyle; iptal edilmiş iş emri sayılmaz.
  */
+/** TST2-01: iş emriyle atanmış kuruluşun kullanıcısı veya kuruluşun kurumsal e-postası / kurumsal telefonu (iş emri PDF'i kurumsal adrese gider). */
 async function atanmisKurulusKullanicisi(db: Db, dosya: string, a: { eposta?: string; telefon?: string }): Promise<boolean> {
+  if (await atanmisKurulusKullanicisiHesap(db, dosya, a)) return true;
+  const s = a.telefon ? a.telefon.replace(/\D/g, '').slice(-10) : null;
+  return Boolean((await db.query(`SELECT 1 FROM kurulus k WHERE k.kimlik IN (SELECT kurulus_ref FROM is_emri WHERE dosya_ref = $1::uuid AND statu NOT IN ('İptal', 'Yerine Geçti') UNION SELECT kurulus_ref FROM tedarik_siparisi WHERE dosya_ref = $1::uuid UNION SELECT kurulus_ref FROM tedarikci_teklif_talebi WHERE dosya_ref = $1::uuid)
+      AND (($2::text IS NOT NULL AND lower(k.kurumsal_eposta COLLATE "C") = lower($2 COLLATE "C")) OR ($3::text IS NOT NULL AND right(regexp_replace(coalesce(k.kurumsal_telefon, ''), '\\D', '', 'g'), 10) = $3)) LIMIT 1`, [dosya, a.eposta ?? null, s])).rowCount);
+}
+async function atanmisKurulusKullanicisiHesap(db: Db, dosya: string, a: { eposta?: string; telefon?: string }): Promise<boolean> {
   const s = a.telefon ? a.telefon.replace(/\D/g, '').slice(-10) : null;
   return Boolean((await db.query(`SELECT 1 FROM kurulus_kullanici kk JOIN kullanici_hesabi h ON h.kimlik = kk.kullanici_ref
       WHERE kk.kurulus_ref IN (SELECT kurulus_ref FROM is_emri WHERE dosya_ref = $1::uuid AND statu NOT IN ('İptal', 'Yerine Geçti') UNION SELECT kurulus_ref FROM tedarik_siparisi WHERE dosya_ref = $1::uuid UNION SELECT kurulus_ref FROM tedarikci_teklif_talebi WHERE dosya_ref = $1::uuid)

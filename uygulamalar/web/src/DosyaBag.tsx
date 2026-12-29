@@ -116,5 +116,6 @@ export function bolumAc(bolum: string): boolean {
   if (!el) { const tum = document.querySelector<HTMLElement>('[data-tumu-bolum][aria-pressed="false"]'); if (tum) { tum.click(); return false; } [...document.querySelectorAll<HTMLElement>('[data-secim]')].find((e) => e.dataset.secim === bolum && e.getAttribute('aria-pressed') !== 'true')?.click(); return false; }
   for (let p: HTMLDetailsElement | null = el.closest('details'); p; p = p.parentElement?.closest('details') ?? null) p.open = true;
   el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  window.setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 600); // TST2-21: bölüm içeriği yüklenince başlık yeniden üste kaydırılır
   return true;
 }

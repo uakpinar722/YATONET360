@@ -236,6 +236,7 @@ export function sahaKayitYollari(s: FastifyInstance, b: Baglam) {
     const sapmaKapatir = await rolVar(k, [...SAHA_ROLLERI, 'Dosya Sorumlusu']);
     return {
       yetki: { parcaKarar: await rolVar(k, PARCA_ROLLERI), yenidenBaslat: await rolVar(k, ['Teknik Müdür']), toplanti: ds, sapma: await rolVar(k, SAHA_ROLLERI), teshis: await rolVar(k, ['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)', 'Teknik Müdür']), denetim: await rolVar(k, DENETIM_ROLLERI) },
+      zarfAcik: Boolean((await b.db.query(`SELECT 1 FROM sapma_kaydi s WHERE s.is_emri_ref = $1 AND s.zarf_genisledi AND s.ek_is_emri_ref IS NULL AND NOT EXISTS (SELECT 1 FROM fiyat_teklifi f WHERE f.dosya_ref = s.dosya_ref AND f.teklif_turu = 'Ek Fiyat Teklifi' AND f.statu = 'Karar' AND f.karar IN ('Tam Onay', 'Kısmi Onay', 'Koşullu Onay', 'Süre Dolumu Kabulü') AND f.olusturma_zamani >= s.olusturma_zamani) LIMIT 1`, [e.kimlik])).rowCount), // TST2-22: yeniden başlatma ek teklif ve ek iş emrini bekler
       teshisiBelirsiz: e.teshisi_belirsiz, statu: e.statu, toplanti: (await b.db.query(`SELECT tarih::text, kisa_form, katilimcilar FROM baslangic_toplantisi WHERE is_emri_ref = $1`, [e.kimlik])).rows[0] ?? null,
       gunlukler: await q(`SELECT kimlik, tarih::text, faaliyet, engel, sonraki_plan, sorumlu, durum, saha_duzeni FROM firma_gunluk_kaydi WHERE is_emri_ref = $1 ORDER BY tarih DESC LIMIT 30`),
       // YG-053: Saha Koordinatörü yoksa saha düzeninden Firma Yetkilisi sorumlu, Dosya Sorumlusu gözetimde.
@@ -329,6 +330,7 @@ export function sahaKayitYollari(s: FastifyInstance, b: Baglam) {
       const ekip = (await c.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND bitis_zamani IS NULL AND rol IN ('Dosya Sorumlusu', 'Teknik Uzman', 'Operasyon Müdürü')`, [e.dosya_ref])).rows.map((r) => r.kullanici_ref as string);
       await bildir(c, { olay: `is-emri-basladi:${e.kimlik}:${Date.now()}`, kullanicilar: [...new Set([...kisiler, ...ekip])], baslik: `İş Yeniden Başlatıldı: ${e.is_emri_no}`, oncelik: 'Yüksek', eposta: true, acil: true });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'İş Emri Yeniden Başlatıldı', nesneTuru: 'İş Emri', nesneKimligi: e.kimlik, gerekce, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      await (await import('./ihbar.js')).doganGorevEsitle(c, e.dosya_ref); // TST2-02: "Durdurulan İş İçin Firmaya Talimat Ver" görevi iş yeniden başlayınca kapanır
       await c.query('COMMIT');
       return { statu: 'Aktif' };
     } catch (x) { await c.query('ROLLBACK').catch(() => {}); throw x; } finally { c.release(); }

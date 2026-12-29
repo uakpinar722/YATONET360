@@ -12,7 +12,8 @@ export function AnlikMesaj() {
   const [m, setM] = useState<{ metin: string; hata: boolean; uyari?: boolean; n: number } | null>(null);
   useEffect(() => {
     let sonTik = 0;
-    const tik = (e: Event) => { if (e.target instanceof Element && e.target.closest('button, [role="button"], input[type="submit"]')) sonTik = Date.now(); };
+    // TST2-21: gezinme düğmeleri (… Git, bağlantı görünümlü) işlem yapmaz; açılan bölümdeki durum yazıları anlık mesaj olarak gösterilmez.
+    const tik = (e: Event) => { const b = e.target instanceof Element ? e.target.closest('button, [role="button"], input[type="submit"]') : null; if (!b) return; if (b.matches('.git, .lnk') || /Git$/.test((b.textContent ?? '').trim())) { sonTik = 0; return; } sonTik = Date.now(); };
     const gorunur = (el: Element) => { const r = el.getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.bottom <= window.innerHeight; };
     const incele = (el: Element) => {
       if (Date.now() - sonTik > PENCERE_MS || el.closest('.anlik-mesaj')) return;

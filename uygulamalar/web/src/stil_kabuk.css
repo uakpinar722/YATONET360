@@ -2111,3 +2111,10 @@ dl.kart-aciklama .ka-ikaz dt, dl.kart-aciklama .ka-ikaz dd { color: #8A4B0F; }
 @media (max-width: 480px) { .dh-no { white-space: nowrap; } .dh-et { display: block; font-size: 11px; } }
 /* TST-44: çok dar ekranda (480 px altı) iki yana yaslı kısa metin kelime arası boşluğu açmasın diye sola yaslanır; tireyle bölme yine yok. */
 @media (max-width: 480px) { .ozet, .not, .uyari, .sn-ozet, .siradaki-adim, p { text-align: left; hyphens: none; } }
+/* TST2-33: 390 px'te Bugün kutuları taşmaz; hatırlatma kutusu telefonda ekranın alt kısmında, en çok ekranın %45'i kadar yer kaplar. */
+@media (max-width: 480px) {
+  .ozet, .kur-satir, .kur-tarih, .tablo { max-width: 100%; box-sizing: border-box; overflow-wrap: anywhere; }
+  .kur-tarih { min-width: 0; }
+  .hat-ort { align-items: flex-end; }
+  .hat-kutu { max-height: 45vh; overflow-y: auto; }
+}

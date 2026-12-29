@@ -416,6 +416,7 @@ export async function kesifPlanEsitle(ad: string, superParola: string) {
       const dmo4 = await (await import('../src/teklif.js')).dmo4AnaTeklifleriEsitle(c); // DMO-4 (CEO 28.12.2026): dosyada tek geçerli ana teklif; fazlası Yerine Geçti
       const dmo5 = await (await import('../src/kartela_oneri.js')).dmo5KuyruguEsitle(c); // DMO-5 (CEO 28.12.2026): kalem olmayan ve kartelada eşi olan bekleyen kuyruk kayıtları Kataloğa Alınmadı
       const tstc = await (await import('../src/firma_ek.js')).tstcEsitle(c);
+      const tst2 = await (await import('../src/firma_ek.js')).tst2Esitle(c); // TST2-FIX (29.12.2026)
       const dmo10 = await (await import('../src/teklif.js')).dmo10CetvelEsitle(c); // DMO-10 (29.12.2026): eski cetvele bağlı taslak teklifler güncel cetvelle yeniden kurulur // TST-C (29.12.2026): çelişkili ve gecikmiş demo kayıtları
       const r = await kesifPlanKartlariniEsitle(c);
       const fklK6 = await (await import('../src/kartela_oneri.js')).fklK6KartlariniEsitle(c); // FKL-K6 (CEO 28.12.2026): Ticari İşler Direktörüne açılmış bekleyen Kart Önerisi kartları Yerine Geçti; öneri ortak onaya geçer
@@ -437,9 +438,10 @@ export async function kesifPlanEsitle(ad: string, superParola: string) {
       console.log(`DMO-4: ${dmo4.dosya} dosyada ${dmo4.teklif} fazla açık ana teklif Yerine Geçti ile kapandı`);
       console.log(`DMO-5: ${dmo5.kuyruk} kuyruk kaydı (kalem değil veya kartelada var) Kataloğa Alınmadı, ${dmo5.oneri} bekleyen öneri Reddedildi`);
       console.log(`DMO-10: ${dmo10.tasinan} taslak teklif güncel kapsam cetveline taşındı${dmo10.atlanan ? `, ${dmo10.atlanan} teklif taşınamadı (Güncel Cetvelle Yenile ile elle)` : ''}`);
+      console.log(`TST2: ${tst2.ilerleme} erken aşama İlerleme Özeti kartı, ${tst2.musteriyeGonder} eski sürüm Müşteriye Gönder kartı Yerine Geçti; ${tst2.teknikKapali} Teknik Kapalı dosyada açık sapma/ileti kartları kapandı`);
       console.log(`TST-C: ${tstc.firma} deneme firması Pasif, ${tstc.eksikKontrol} eski Eksik Kontrol Kayıtları, ${tstc.ileti} İleti Gönderilemedi, ${tstc.tamamla} Fiyat Teklifini Tamamla kartı Yerine Geçti`);
       console.log(`DMO-1: keşif iş emri yokken açılmış ${dmo1.plan} keşif planı ve ${dmo1.kart} Keşif Planı Onayı kartı Yerine Geçti ile kapandı`);
-      return { ...r, ruhsat, f4, adm45, f5a, f6k, k4k2, dmo1, fklK6, dmo4, dmo5, tstc, dmo10 };
+      return { ...r, ruhsat, f4, adm45, f5a, f6k, k4k2, dmo1, fklK6, dmo4, dmo5, tstc, dmo10, tst2 };
     } catch (e) { await c.query('ROLLBACK'); throw e; }
   } finally { c.release(); await havuz.end(); }
 }
