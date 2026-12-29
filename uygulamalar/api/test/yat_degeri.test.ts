@@ -32,7 +32,7 @@ describe('yat değerini Operasyon Müdürü girer (YDG-2, K-240 yerine)', () => 
     expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur IN ('Yat Değeri Görüşü', 'Yat Değeri Uyuşmazlığı') AND nesne_kimligi = $1 AND kapanma_zamani IS NULL`, [d.kimlik])).rows[0].n).toBe(0);
     expect((await gorus(d.kimlik, 'oy', 510000)).json().durum).toBe('Kesin');
     expect((await o.sup.query(`SELECT deger_eur FROM dosya_yat_degeri WHERE dosya_ref = $1`, [d.kimlik])).rows[0].deger_eur).toBe('510000.00');
-    const iz = (await o.sup.query(`SELECT eski_deger, yeni_deger FROM denetim_izi WHERE nesne_kimligi = $1 AND eylem = 'Yat Değeri Değişti' ORDER BY zaman DESC LIMIT 1`, [d.kimlik])).rows[0];
+    const iz = (await o.sup.query(`SELECT eski_deger, yeni_deger FROM denetim_izi WHERE nesne_kimligi = $1 AND eylem = 'Yat Değeri Değişti' ORDER BY olay_zamani DESC LIMIT 1`, [d.kimlik])).rows[0];
     expect(JSON.stringify(iz)).toContain('500000'); expect(JSON.stringify(iz)).toContain('510000');
     const g = (await o.ist('GET', `/api/dosya/${d.kimlik}/yat-degeri`, await o.gir('oy'))).json();
     expect(g).toMatchObject({ durum: 'Kesin', dayanak: 'Piyasa bilgisi', girebilir: true });

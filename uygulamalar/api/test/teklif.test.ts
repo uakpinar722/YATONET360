@@ -651,7 +651,7 @@ describe('iş emri ve firma portalı (YG-291, YG-294, YG-314, YG-325, YG-386)', 
     const k = await o.kart('İş Emri', r.json().kimlik); const ilk = k.zincir.length > 1 ? 'opm' : 'tid';
     expect((await o.karar(k.kimlik, ilk, 'Gerekçeyle İade Et', 'Kapsam ayrıntısı eksik')).statusCode).toBe(200);
     expect(await statu()).toBe('Taslak');
-    expect((await o.karar(k.kimlik, 'oy', 'Yeniden Gönder')).statusCode).toBe(200);
+    expect((await o.karar(k.kimlik, 'ty', 'Yeniden Gönder')).statusCode).toBe(200); // İSE-1: hazırlayan Teknik Müdür yeniden gönderir
     expect(await statu()).toBe('İç Onayda');
     if (k.zincir.length > 1) await o.karar(k.kimlik, 'opm', 'Onaya Gönder');
     expect((await o.karar(k.kimlik, 'tid', 'Onayla')).statusCode).toBe(200);

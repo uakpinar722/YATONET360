@@ -113,7 +113,7 @@ describe('F4: paketli sigortalı dosya onarımdan arşive', () => {
     expect((await dosya()).asama).toBe('Uygulama');
     const e = (await o.sup.query(`SELECT * FROM is_emri WHERE dosya_ref = $1 AND is_emri_turu = 'ON'`, [S.dosya])).rows;
     expect(e.length).toBe(1); S.on = e[0].kimlik;
-    expect(e[0]).toMatchObject({ statu: 'İç Onayda', kurulus_ref: firma, teklif_ref: S.teklif, hazirlayan_ref: o.K.oy });
+    expect(e[0]).toMatchObject({ statu: 'İç Onayda', kurulus_ref: firma, teklif_ref: S.teklif, hazirlayan_ref: o.K.ty }) // İSE-1: onarım iş emrini Teknik Müdür hazırlar;
     expect(await kartlar('Onarım İş Emrini Kontrol Et', S.on!)).toEqual([]);
     const k = (await kartlar('İş Emri', S.on!))[0];
     expect(k.durum).toBe('Bekliyor'); expect(k.ozet).toContain('ruhsat ve kimlik belgesi eksik');

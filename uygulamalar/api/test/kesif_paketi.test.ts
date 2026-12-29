@@ -84,7 +84,7 @@ describe('F2a firma paketi: kartela, maliyet bandı, Diğer kalemi', () => {
     const yeni = await hazir(false);
     expect((await paketGonder(yeni.isEmri, [{ kartela: KARTELA, miktar: 1, fiyat: 50 }])).statusCode).toBe(409);
     const h = await hazir();
-    expect((await paketGonder(h.isEmri, [])).json().hata).toContain('En az bir teklif kalemi');
+    expect((await paketGonder(h.isEmri, [])).json().hata).toContain('Fiyat Teklifine en az bir kalem') // TRF-1 iletisi;
     expect((await paketGonder(h.isEmri, [{ kartela: 'YOK-01', miktar: 1, fiyat: 50 }])).statusCode).toBe(400);
     expect((await paketGonder(h.isEmri, [{ aciklama: 'Özel kaplama', miktar: 1, fiyat: 50 }])).json().hata).toBe('1. kalemde birimi seçiniz.'); // DMO-3
     expect((await paketGonder(h.isEmri, [{ kartela: KARTELA, miktar: 0, fiyat: 50 }])).json().hata).toContain('miktar');

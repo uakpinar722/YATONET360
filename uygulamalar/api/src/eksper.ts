@@ -57,7 +57,9 @@ export async function eksperEkle(c: PoolClient, dosya: string, g: { ad?: string;
     kullanici = r.kimlik; davet = true;
     await disGonder(c, { olay: `eksper-davet:${kullanici}`, eposta, konu: 'YATONET 360 Hesabınız', metin: `LİMİT GLOBAL MARINE: ${eksperHitap(ad)}, Sigorta Eksperi olarak YATONET 360 hesabınız açılmıştır. İlk girişinizi 7 gün içinde aşağıdaki bağlantıdan yapmanızı rica ederiz. ${web}/#davet=${r.belirtec}`, acil: true });
   }
-  const t = await dosyaTarafiEkle(c, { dosya_ref: dosya, taraf_rolu: 'Eksper', kurulus_unvani: g.unvan?.trim() || null, kisi_adi_soyadi: ad, telefon: g.telefon?.trim() || null, eposta, kullanici_ref: kullanici, olusturan_ref: yapan.kullanici });
+  // EKS-A: ad yoksa taraf ana kaydı e-posta adıyla bulunur veya açılır (taraf_ana_kayit boş adla kayıt açmaz); dosyadaki kişi adı boş kalır, ekranda e-posta görünür.
+  const tarafRef = ad ? undefined : (await c.query(`SELECT taraf_ana_kayit('Eksper', $1, $2, $3, $2, $4, $5) k`, [g.unvan?.trim() || null, eposta, g.telefon?.trim() || null, kullanici, yapan.kullanici])).rows[0]?.k as string | undefined;
+  const t = await dosyaTarafiEkle(c, { ...(tarafRef ? { taraf_ref: tarafRef } : {}), dosya_ref: dosya, taraf_rolu: 'Eksper', kurulus_unvani: g.unvan?.trim() || null, kisi_adi_soyadi: ad, telefon: g.telefon?.trim() || null, eposta, kullanici_ref: kullanici, olusturan_ref: yapan.kullanici });
   if (!davet) await bildir(c, { olay: `eksper-gorev:${t.kimlik}`, kullanicilar: [kullanici], baslik: `${d.dosya_no} · Yeni Dosya Görevlendirmesi`, ozet: `${eksperHitap(ad || (await c.query(`SELECT ad_soyad FROM kullanici_hesabi WHERE kimlik = $1`, [kullanici])).rows[0]?.ad_soyad)}, dosya Sigorta Eksperi ekranınıza eklenmiştir.`, eposta: true });
   await izYaz(c, { aktor: yapan.kullanici, oturum: yapan.oturum, eylem: 'Sigorta Eksperi Eklendi', nesneTuru: 'Dosya', nesneKimligi: dosya, yeni: { eposta, davet }, sonuc: 'Başarılı', adres: yapan.adres, iliski: yapan.iliski });
   return { kimlik: t.kimlik, davet };
@@ -86,7 +88,7 @@ export function eksperYollari(s: FastifyInstance, b: Baglam) {
 
   // EKS-A: eksper adı yoksa ilk girişte (eksper ana ekranında tek alan) kendisi yazar; dosyalardaki eksper kaydına da işlenir.
   s.post('/eksper/ad', oturumlu, async (i, y) => {
-    const o = i.oturum!; if (o.grup !== EKSPER_GRUBU) return y.code(404).send({ hata: 'Kayıt bulunamadı.' });
+    const o = i.oturum!; if (o.grup !== EKSPER_GRUBU || !(await b.db.query(`SELECT 1 FROM dosya_tarafi WHERE kullanici_ref = $1 AND taraf_rolu = 'Eksper' LIMIT 1`, [o.kullanici])).rowCount) return y.code(404).send({ hata: 'Kayıt bulunamadı.' }); // sigorta kullanıcısı eksper değildir; içerik denetiminden önce
     const ad = String(((i.body ?? {}) as { ad?: string }).ad ?? '').trim();
     if (ad.length < 3 || ad.includes('@') || ad.length > 100) return y.code(400).send({ hata: 'Adınızı ve soyadınızı yazınız.' });
     const { hesapGuncelle } = await import('./kimlik_arayuz.js'); const { dosyaTarafiGuncelle } = await import('./dosya_arayuz.js');

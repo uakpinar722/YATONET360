@@ -681,8 +681,8 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     const metin = await (await import('./yontem_raporu.js')).isEmriBransMetni(b.db, { brans: q.brans?.trim() || null, teklif: q.teklif && UUID.test(q.teklif) ? q.teklif : null });
     return atikOnerisi(b.db, [...new Set(metin.split('; ').filter(Boolean))]);
   });
-  // YK-1: bölgeyi dosyanın Dosya Sorumlusu veya Operasyon Müdürü seçer; seçim alanı da bu denetimle gösterilir.
-  const bolgeSecer = async (id: string, k: string) => Boolean((await b.db.query(`SELECT 1 FROM dosya d WHERE d.kimlik = $1 AND (d.dosya_sorumlusu_ref = $2 OR EXISTS (SELECT 1 FROM dosya_ekibi_atamasi a WHERE a.dosya_ref = d.kimlik AND a.kullanici_ref = $2 AND a.rol IN ('Dosya Sorumlusu', 'Operasyon Müdürü') AND a.bitis_zamani IS NULL))`, [id, k])).rowCount);
+  // YK-1: bölgeyi dosyanın Dosya Sorumlusu, Operasyon Müdürü veya (İSE-1: iş emrini çıkaran) Teknik Müdürü seçer; seçim alanı da bu denetimle gösterilir.
+  const bolgeSecer = async (id: string, k: string) => Boolean((await b.db.query(`SELECT 1 FROM dosya d WHERE d.kimlik = $1 AND (d.dosya_sorumlusu_ref = $2 OR EXISTS (SELECT 1 FROM dosya_ekibi_atamasi a WHERE a.dosya_ref = d.kimlik AND a.kullanici_ref = $2 AND a.rol IN ('Dosya Sorumlusu', 'Operasyon Müdürü', 'Teknik Müdür') AND a.bitis_zamani IS NULL))`, [id, k])).rowCount);
   s.get('/dosya/:id/bolge', oturumlu, async (i, y) => {
     const { id } = i.params as { id: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, i.oturum!.kullanici, id))) return yok(y);
