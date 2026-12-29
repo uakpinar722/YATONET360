@@ -8,6 +8,7 @@ import { parolaOzetle } from '../src/parola.js';
 import { dagitimKaydet, dagitimOnKontrol } from '../src/ortam_ayrimi.js';
 import { atifTemizle } from './cilt_temizle.js';
 import { onizlemeHesaplari } from './deneme_rol_hesaplari.js';
+import { dogrudanCalisiyor } from './dogrudan.js';
 /** Cilt atfı temizlenen tanım tabloları ve metin sütunları (kayıt ve iz tablolarına dokunulmaz). */
 export const CILT_TABLOLARI: [string, string[]][] = [['karne_gosterge', ['hesap', 'veri_kaynagi', 'hedef']], ['rapor_tanimi', ['amac', 'kaynak']], ['uyum_kurali', ['belge', 'not_metni']], ['kurtarma_hedefi', ['kaynak']], ['form_katalogu', ['dayanak']], ['deger_listesi', ['kaynak', 'aciklama']], ['sablon_metni', ['dogan_gorev', 'yerlesim']]];
 
@@ -589,20 +590,24 @@ export async function denemeEtiketleri(c: pg.Client, dosya: string | null) {
   if (ad || satir) console.log(`deneme etiketleri: ${ad} hesap adı, ${satir} dosya satırı güncellendi`);
 }
 
-if (process.argv[1]?.endsWith('kurulum.ts')) {
+if (dogrudanCalisiyor(import.meta.url)) {
   const e = ortamOku();
   const ekle = (k: string, v: string) => { if (!e[k]) { appendFileSync(ENV_YOLU, `${k}=${v}\n`, 'ascii'); e[k] = v; } };
   if (!existsSync(ENV_YOLU)) writeFileSync(ENV_YOLU, '');
   ekle('YATONET_DB_PAROLA', randomBytes(24).toString('base64url'));
   ekle('YATONET_SIFRELEME_ANAHTARI', randomBytes(32).toString('hex'));
   ekle('YATONET_ORTAM', 'gelistirme');
-  const egitim = process.argv.includes('--egitim'); // YG-1398, V-1109: eğitim veritabanı (yatonet360_egitim) aynı göçlerle, ayrı deneme hesaplarıyla kurulur
+  const egitim = process.argv.includes('--egitim');
+  // Hedef veritabanı ortamdan (YATONET_VT) okunabilir; yoksa varsayılan yatonet360 (eğitimde yatonet360_egitim). Ad yalnız küçük harf, rakam ve alt çizgi olabilir.
+  const vt = egitim ? 'yatonet360_egitim' : (process.env.YATONET_VT || e.YATONET_VT || 'yatonet360');
+  if (!/^[a-z0-9_]+$/.test(vt)) throw new Error(`Geçersiz veritabanı adı: ${vt}`);
+  console.log(`Kurulum hedefi: ${vt}`); // YG-1398, V-1109: eğitim veritabanı (yatonet360_egitim) aynı göçlerle, ayrı deneme hesaplarıyla kurulur
   const ortam = egitim ? 'egitim' : e.YATONET_ORTAM; const deneme = ortam !== 'uretim'; // YG-1118: üretimde deneme hesabı kurulmaz
-  const c = await kurVeritabani(egitim ? 'yatonet360_egitim' : 'yatonet360', { superParola: e.POSTGRES_SUPER_PAROLA!, uygulamaParola: e.YATONET_DB_PAROLA!, denemeHesap: deneme, dagitim: { ortam, anahtar: e.YATONET_SIFRELEME_ANAHTARI!, bilet: e.YATONET_DEGISIKLIK_BILETI } });
+  const c = await kurVeritabani(vt, { superParola: e.POSTGRES_SUPER_PAROLA!, uygulamaParola: e.YATONET_DB_PAROLA!, denemeHesap: deneme, dagitim: { ortam, anahtar: e.YATONET_SIFRELEME_ANAHTARI!, bilet: e.YATONET_DEGISIKLIK_BILETI } });
   const dosya = join(KOK, '.araclar', egitim ? 'deneme_hesaplari_egitim.txt' : 'deneme_hesaplari.txt');
   if (deneme) await denemeHesaplari(c, dosya);
-  await ikizPlanUyumu(egitim ? 'yatonet360_egitim' : 'yatonet360', e.POSTGRES_SUPER_PAROLA!); // İKZ-2 uyumu (R01): bir kez
-  await kesifPlanEsitle(egitim ? 'yatonet360_egitim' : 'yatonet360', e.POSTGRES_SUPER_PAROLA!); // KSF-2: her kurulumda
+  await ikizPlanUyumu(vt, e.POSTGRES_SUPER_PAROLA!); // İKZ-2 uyumu (R01): bir kez
+  await kesifPlanEsitle(vt, e.POSTGRES_SUPER_PAROLA!); // KSF-2: her kurulumda
   if (deneme) {
     // RL-1, R01: önizleme hesapları kurulmuşsa rol başına bir hesaba eşitlenir; deneme etiketleri güncel rol adlarıyla yazılır.
     if ((await c.query(`SELECT 1 FROM kullanici_hesabi WHERE e_posta LIKE 'rol-%@deneme.yatonet.local' LIMIT 1`)).rowCount) {

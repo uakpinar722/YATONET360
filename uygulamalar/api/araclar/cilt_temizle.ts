@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { dogrudanCalisiyor } from './dogrudan.js';
 
 /**
  * CEO 15.12.2026: programın hiçbir yerinde ciltlere (proje belgelerinin bölümlerine) atıf yapılmaz.
@@ -84,7 +85,7 @@ function dosyaTemizle(yol: string, yaz: boolean): { degisen: number; ornek: [str
   if (yaz && degisen) writeFileSync(join(KOK, yol), yeni);
   return { degisen, ornek };
 }
-if (process.argv[1]?.endsWith('cilt_temizle.ts')) {
+if (dogrudanCalisiyor(import.meta.url)) {
   const yaz = process.argv.includes('--yaz');
   for (const f of CILT_DOSYALARI) { const r = dosyaTemizle(f, yaz); console.log(`${f}: ${r.degisen}`); if (!yaz) for (const [a, b] of r.ornek.slice(0, 3)) console.log(`  - ${a.slice(0, 180)}\n  + ${b.slice(0, 180)}`); }
 }

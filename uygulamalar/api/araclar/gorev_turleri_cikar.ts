@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { dogrudanCalisiyor } from './dogrudan.js';
 
 /**
  * CEO 15.12.2026: Görev Türü Eşikleri türü serbest metinle değil listeden seçilir. Liste, kodda kartAc ile açılan onay ve görev kartı türlerinden çıkarılır
@@ -17,7 +18,7 @@ export function koddakiGorevTurleri(): string[] {
   }
   return [...t].sort((a, b) => a.localeCompare(b, 'tr'));
 }
-if (process.argv[1]?.endsWith('gorev_turleri_cikar.ts')) {
+if (dogrudanCalisiyor(import.meta.url)) {
   const yol = join(KOK, 'veri', 'sablon', 'gorev_turleri.json'); const l = koddakiGorevTurleri();
   if (process.argv.includes('--yaz')) { writeFileSync(yol, JSON.stringify(l, null, 1) + '\n'); console.log(`${l.length} görev türü yazıldı.`); }
   else { const var_ = new Set(JSON.parse(readFileSync(yol, 'utf8')) as string[]); console.log(l.filter((x) => !var_.has(x))); }

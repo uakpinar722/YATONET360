@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import type { EkranYardimi } from '../src/yardim.js';
 import { lgmMenusu } from '../../web/src/menuKurgusu.js';
 import { IZINLER, kademeBul } from './kurulum.js';
+import { dogrudanCalisiyor } from './dogrudan.js';
 
 const KOK = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const ekranlar = JSON.parse(readFileSync(join(KOK, 'veri', 'sablon', 'ekran_yardim.json'), 'utf8')) as EkranYardimi[];
@@ -66,7 +67,7 @@ export function hizliKartlar(): string {
   return s.join('\n');
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (dogrudanCalisiyor(import.meta.url)) {
   writeFileSync(join(CIKTI, 'KULLANICI_KILAVUZU_TR.md'), kilavuzUret('tr').metin);
   writeFileSync(join(CIKTI, 'HIZLI_BASVURU_KARTLARI_TR.md'), hizliKartlar());
   const e = kilavuzUret('en'); // İngilizce kılavuz yalnız tüm metinlerin onaylı karşılığı varsa yazılır; eksikler listelenir

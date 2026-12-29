@@ -10,6 +10,7 @@ import { randomBytes } from 'node:crypto';
 import pg from 'pg';
 import { ortamOku } from '../src/ayarlar.js';
 import { parolaOzetle } from '../src/parola.js';
+import { dogrudanCalisiyor } from './dogrudan.js';
 
 const ALAN = '@deneme.yatonet.local';
 const TR: Record<string, string> = { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i', û: 'u' };
@@ -62,7 +63,7 @@ export async function onizlemeHesaplari(c: Istemci): Promise<{ yeni: number; duz
   return { yeni, duzeltilen, kapatilan: fazla.length, rol: roller.length };
 }
 
-if (process.argv[1]?.endsWith('deneme_rol_hesaplari.ts')) {
+if (dogrudanCalisiyor(import.meta.url)) {
   const e = ortamOku();
   if (!process.argv.includes('--deneme') || e.YATONET_ORTAM === 'uretim' || process.env.YATONET_ORTAM === 'uretim') { console.error('Yalnız deneme ortamında --deneme ile çalışır.'); process.exit(1); }
   const c = new pg.Client({ host: 'localhost', port: 5432, user: 'postgres', password: e.POSTGRES_SUPER_PAROLA, database: 'yatonet360' });

@@ -6,6 +6,7 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { dogrudanCalisiyor } from './dogrudan.js';
 
 const KOK = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const WEB = join(KOK, 'uygulamalar', 'web', 'src'); const TSV = join(KOK, 'veri', 'sablon', 'arayuz_metinleri.tsv');
@@ -38,7 +39,7 @@ export function cikar(kaynak: string): string[] {
   return [...l];
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (dogrudanCalisiyor(import.meta.url)) {
   const satirlar = readFileSync(TSV, 'utf8').split(/\r?\n/).filter(Boolean);
   const var_ = new Set(satirlar.slice(1).map((s) => s.split('\t')[0]));
   const yeni = new Set<string>();
