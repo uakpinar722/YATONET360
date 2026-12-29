@@ -126,6 +126,34 @@ export function hesabimYollari(s: FastifyInstance, b: Baglam) {
     return { tamam: true };
   });
 
+  // OND-06 (29.12.2026): dış kullanıcı cep telefonunu değiştirir. Yeni numaraya 6 haneli SMS kodu gider (15 dakika, 5 deneme); eski numaraya uyarı SMS'i gider.
+  // Kod doğrulanınca hesabın telefonu, kullanıcı adı eski telefonsa kullanıcı adı da güncellenir; eski ve yeni numara denetim izine yazılır.
+  s.post('/profil/telefon-talep', oturumlu, async (i, y) => {
+    const o = i.oturum!; if (o.grup === 'LGM İç Rolü') return y.code(403).send({ hata: 'LGM personelinin telefonu İnsan Kaynakları kaydından güncellenir.' });
+    const n = kimlikNormalle(((i.body ?? {}) as { yeni?: string }).yeni ?? '');
+    if (!n.telefon) return y.code(400).send({ hata: 'Cep telefonu numarasını başında ülke kodu olacak şekilde giriniz (Örnek: +90 5xx xxx xx xx).' });
+    const h = (await b.db.query(`SELECT cep_telefonu FROM kullanici_hesabi WHERE kimlik = $1`, [o.kullanici])).rows[0];
+    if (h?.cep_telefonu === n.telefon) return y.code(400).send({ hata: 'Bu numara zaten hesabınızda kayıtlıdır.' });
+    if ((await b.db.query(`SELECT 1 FROM kullanici_hesabi WHERE cep_telefonu = $1 OR kullanici_adi = $1`, [n.telefon])).rowCount) return y.code(409).send({ hata: 'Bu numarayla işlem yapılamıyor; başka bir numara girmenizi rica ederiz.' });
+    if ((await b.db.query(`SELECT 1 FROM telefon_degisikligi WHERE kullanici_ref = $1 AND son_gecerlilik > now() + interval '14 minutes'`, [o.kullanici])).rowCount) return y.code(429).send({ hata: 'Yeni kod için bir dakika bekleyiniz.' });
+    const kod = String(randomInt(0, 1_000_000)).padStart(6, '0');
+    await b.db.query(`INSERT INTO telefon_degisikligi (kullanici_ref, yeni_telefon, kod_ozeti, son_gecerlilik) VALUES ($1,$2,$3, now() + interval '15 minutes') ON CONFLICT (kullanici_ref) DO UPDATE SET yeni_telefon = EXCLUDED.yeni_telefon, kod_ozeti = EXCLUDED.kod_ozeti, son_gecerlilik = EXCLUDED.son_gecerlilik, deneme = 0`, [o.kullanici, n.telefon, ozet(`${o.kullanici}${kod}`)]);
+    await b.sms.gonder(n.telefon, `YATONET 360 telefon değişikliği doğrulama kodunuz: ${kod}. Kodu kimseyle paylaşmayınız; LGM sizden kod istemez.`);
+    if (h?.cep_telefonu) await b.sms.gonder(h.cep_telefonu, 'YATONET 360 hesabınızdaki cep telefonu için değişiklik talebi alındı. Bu talep size ait değilse bizimle hemen iletişime geçiniz.');
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Telefon Değişikliği Talebi', sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    return { tamam: true };
+  });
+  s.post('/profil/telefon-onay', oturumlu, async (i, y) => {
+    const o = i.oturum!; const kod = ((i.body ?? {}) as { kod?: string }).kod ?? '';
+    const r = (await b.db.query(`SELECT yeni_telefon, kod_ozeti, deneme FROM telefon_degisikligi WHERE kullanici_ref = $1 AND son_gecerlilik > now()`, [o.kullanici])).rows[0];
+    if (!r || r.deneme >= 5) return y.code(400).send({ hata: 'Kod hatalı veya süresi dolmuş.' });
+    if (ozet(`${o.kullanici}${kod}`) !== r.kod_ozeti) { await b.db.query(`UPDATE telefon_degisikligi SET deneme = deneme + 1 WHERE kullanici_ref = $1`, [o.kullanici]); return y.code(400).send({ hata: 'Kod hatalı veya süresi dolmuş.' }); }
+    const h = (await b.db.query(`SELECT cep_telefonu, kullanici_adi FROM kullanici_hesabi WHERE kimlik = $1`, [o.kullanici])).rows[0];
+    await hesapGuncelle(b.db, { kimlik: o.kullanici }, { cep_telefonu: r.yeni_telefon, ...(h.cep_telefonu && h.kullanici_adi === h.cep_telefonu ? { kullanici_adi: r.yeni_telefon } : {}) });
+    await b.db.query(`DELETE FROM telefon_degisikligi WHERE kullanici_ref = $1`, [o.kullanici]);
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Telefon Değiştirildi', nesneTuru: 'Kullanıcı', nesneKimligi: o.kullanici, eski: { cep_telefonu: h.cep_telefonu }, yeni: { cep_telefonu: r.yeni_telefon }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    return { tamam: true };
+  });
   s.post('/profil/izin', oturumlu, async (i, y) => {
     const o = i.oturum!;
     const { tur, amac, kanal, ver } = (i.body ?? {}) as { tur?: string; amac?: string | null; kanal?: string | null; ver?: boolean };

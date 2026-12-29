@@ -621,3 +621,18 @@ describe('DMO-8 Teknik Durum ve Ek İş', () => {
     expect((await o.ist('POST', `/api/firma-portal/is-emri/${k2.e}/teknik-durum`, fC, { not: 'x' })).statusCode).toBe(409);
   });
 });
+
+describe('OND-03/04 dış kullanıcının Mesajlar sayfası', () => {
+  it('firma iş emri verilen dosyayı listeler; LGM mesajı okunmamış sayılır ve sayaçta görünür; firma okuyup yanıt yazar; bağı olmayan dosya görünmez', async () => {
+    const { d, e } = await isEmri('Aktif'); void e;
+    expect((await o.ist('POST', `/api/dosya/${d.kimlik}/yazisma`, await o.gir('ds'), { metin: 'Söküm ne durumda?', taraf: fK })).statusCode).toBe(200);
+    const l = (await o.ist('GET', '/api/mesaj/dis-yazismalar', fC)).json();
+    expect(l.find((x: { dosya: string }) => x.dosya === d.kimlik)).toMatchObject({ okunmamis: 1 });
+    expect((await o.ist('GET', '/api/mesaj/dis-yazismalar', f2C)).json().some((x: { dosya: string }) => x.dosya === d.kimlik)).toBe(false);
+    expect((await o.ist('GET', '/api/bugun', fC)).json().okunmamisMesaj).toBeGreaterThanOrEqual(1);
+    expect((await o.ist('GET', `/api/dosya/${d.kimlik}/yazisma`, fC)).json().mesajlar.map((m: { metin: string }) => m.metin)).toContain('Söküm ne durumda?');
+    expect((await o.ist('GET', '/api/mesaj/dis-yazismalar', fC)).json().find((x: { dosya: string }) => x.dosya === d.kimlik).okunmamis).toBe(0);
+    expect((await o.ist('POST', `/api/dosya/${d.kimlik}/yazisma`, fC, { metin: 'Yarın biter.' })).statusCode).toBe(200);
+    expect((await o.ist('GET', '/api/mesaj/dis-yazismalar', await o.gir('ds'))).statusCode).toBe(404);
+  });
+});

@@ -249,7 +249,7 @@ function KartHedefDugmesi({ k }: { k: Kart }) {
   const h = KART_HEDEFI[k.tur]; const no = kartDosyaNo(k) ?? k.dosya_no ?? null;
   // Talep henüz dosya değildir; arama yerine ihbar ekranı açılır.
   if (k.nesne_turu === 'Talep' && k.nesne_kimligi && h?.[1] === 'Açılış Bekleyen İhbarlar') return <button type="button" className="btn2 git" onClick={() => ihbaraGit(k.nesne_kimligi!)}>{h[2]}</button>;
-  if (h && (h[0] !== 'dosya' || no)) return <button type="button" className="btn2 git" onClick={() => konumaGit(h[0], h[1], no)}>{h[2]}</button>;
+  if (h && (h[0] !== 'dosya' || no)) return <button type="button" className="btn2 git" onClick={() => { if (k.tur === 'Firma Ek İş Bildirdi') { try { sessionStorage.setItem('yatonet_ie_tur', 'KN'); } catch { /* depo kapalı */ } } konumaGit(h[0], h[1], no); }}>{h[2]}</button>; // DMO-8: ek keşif iş emri türü hazır seçilir
   if (no) return <button type="button" className="btn2 git" onClick={() => window.dispatchEvent(new CustomEvent('dosya-git', { detail: no }))}>Dosyaya Git</button>;
   if (BOLUM_HEDEFI[k.tur]) return <BolumeGit bolum={BOLUM_HEDEFI[k.tur]!}>İşlemi Yap</BolumeGit>;
   return null;

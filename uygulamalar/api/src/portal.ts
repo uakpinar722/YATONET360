@@ -407,6 +407,24 @@ export function portalYollari(s: FastifyInstance, b: Baglam) {
   });
 
   // YG-011, YG-1553, YG-1562: portal kısa formu; hasar içerikli talep Operasyona düşer. YG-485: aydınlatma ilk girişte onaylandı.
+  // OND-12 (29.12.2026): dosya açılmadan önceki bildirimin ayrıntısı (özet, yer, fotoğraflar); fotoğraf ekleme 5 sınırıyla belge yükleme ucundan yapılır.
+  // "Bildirimden Vazgeç" talebin durumunu kendisi değiştirmez: talebi işleyen kişiye (talebi alan) gerekçeli kart açılır, kapsam dışı kararını LGM verir.
+  const talebim = async (id: string, k: string) => (UUID.test(id) ? (await b.db.query(`SELECT t.kimlik, t.talep_no, t.statu, t.ihtiyac_tanimi, t.yat_mevcut_konumu, t.talebi_alan_ref, t.kayda_gecis_zamani, y.yat_adi FROM talep t JOIN yat y ON y.kimlik = t.yat_ref WHERE t.kimlik = $1 AND t.olusturan_ref = $2 AND t.dosya_ref IS NULL`, [id, k])).rows[0] : undefined);
+  s.get('/portal/talep/:id', oturumlu, async (i, y) => {
+    const t = await talebim((i.params as { id: string }).id, i.oturum!.kullanici); if (!t) return y.code(404).send({ hata: 'Kayıt bulunamadı.' });
+    const fotolar = (await b.db.query(`SELECT ad FROM belge WHERE bag_turu = 'Talep' AND bag_kimligi = $1 ORDER BY olusturma_zamani`, [t.kimlik])).rows.map((x) => x.ad as string);
+    const vazgecildi = Boolean((await b.db.query(`SELECT 1 FROM is_karti WHERE tur = 'Bildirimden Vazgeçildi' AND nesne_kimligi = $1`, [t.kimlik])).rowCount);
+    return { talepNo: t.talep_no, yat: t.yat_adi, ozet: t.ihtiyac_tanimi, konum: t.yat_mevcut_konumu, zaman: t.kayda_gecis_zamani, fotolar, fotoEklenebilir: Math.max(0, 5 - fotolar.length), vazgecildi };
+  });
+  s.post('/portal/talep/:id/vazgec', oturumlu, async (i, y) => {
+    const o = i.oturum!; const t = await talebim((i.params as { id: string }).id, o.kullanici); if (!t) return y.code(404).send({ hata: 'Kayıt bulunamadı.' });
+    const neden = ((i.body ?? {}) as { neden?: string }).neden?.trim() ?? '';
+    if (neden.length < 3) return y.code(400).send({ hata: 'Vazgeçme nedeninizi kısaca yazınız.' });
+    if ((await b.db.query(`SELECT 1 FROM is_karti WHERE tur = 'Bildirimden Vazgeçildi' AND nesne_kimligi = $1`, [t.kimlik])).rowCount) return y.code(409).send({ hata: 'Vazgeçme bildiriminiz alınmıştır.' });
+    await kartAc(b.db, { tur: 'Bildirimden Vazgeçildi', kategori: 'gorev', baslik: `${t.talep_no} · Bildirimden Vazgeçildi`, ozet: `${t.yat_adi} · Neden: ${neden.slice(0, 200)} · Talebi Kapsam Dışı / Yönlendirme olarak kapatınız.`, sahipKullanici: t.talebi_alan_ref, nesneTuru: 'Talep', nesneKimligi: t.kimlik });
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Bildirimden Vazgeçildi', nesneTuru: 'Talep', nesneKimligi: t.kimlik, gerekce: neden, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    return { tamam: true };
+  });
   s.post('/portal/ihbar', oturumlu, async (i, y) => {
     const o = i.oturum!; const red = musteri(o.grup, y); if (red) return red;
     const ke = await talepEngeli(b.db, o.kullanici); if (ke) return y.code(403).send({ hata: ke });

@@ -5480,3 +5480,41 @@ Teknik Durum Notu	Technical Status Note
 Teknik Durum ve Ek İş	Technical Status and Additional Work	
 Yat Tipi	Yacht Type	
 {} · {} · {} ödendi olarak kaydedilecek (Banka Referansı: {}). Onaylıyor musunuz?	{} · {} · {} will be recorded as paid (Bank Reference: {}). Do you confirm?	
++90 5xx xxx xx xx	+90 5xx xxx xx xx	
+Açık Çalışma İzinleri	Open Work Permits	
+Alt Yüklenici Adı	Subcontractor Name	
+Alt Yüklenici Onayı	Subcontractor Approval	
+Banka ekstresini aktardığınızda tahsilata eşleşmeyen hareketler burada listelenir.	When you import a bank statement, transactions not matched to collections are listed here.	
+Bildirimden Vazgeç	Withdraw Notification	
+Bildiriminiz:	Your notification:	
+Bu işte alt yüklenici çalıştıracaksanız önce onaya gönderiniz; onaysız alt yüklenici çalıştırılamaz.	If you will use a subcontractor on this job, send it for approval first; an unapproved subcontractor may not work.	
+Cep Telefonu Değiştir	Change Mobile Phone	
+Dosya Bilgisini Düzenle	Edit File Information	
+Dosya Sorumlusuna Yaz	Write to the File Manager	
+Dosya Yazışması (LGM'ye Yaz)	File Correspondence (Write to LGM)	
+Dosyanız açıldığında veya size iş emri verildiğinde dosyanın yazışması burada görünür.	When your file is opened or a work order is issued to you, the file correspondence appears here.	
+Ekstre Dosyası (CSV)	Statement File (CSV)	
+Ekstreyi Aktar	Import Statement	
+Eşleşecek Fatura	Invoice to Match	
+Eşleşmeyen banka hareketi bulunmamaktadır.	There are no unmatched bank transactions.	
+Gerekçe (Reddet ve Kapsam Dışında Zorunlu)	Reason (Required for Reject and Out of Scope)	
+İzni Kapat	Close Permit	
+Kapsam Dışı	Out of Scope	
+Müşteri türü değişikliği {} onayına gönderildi.	The customer type change was sent for {} approval.	
+Müşteri türü değişince dosya niteliği ve ödeme sorumlusu yeni türe göre kurulur. Teklif onaya gittiyse değişiklik Operasyon Müdürü onayına gider; fatura veya tahsilat kaydı varsa değiştirilemez.	When the customer type changes, the file type and payment responsibility are set up for the new type. If the quotation has gone for approval, the change goes to the Operations Manager for approval; it cannot be changed if an invoice or collection record exists.	
+Örnek: Hava koşulları, yata erişim yok	Example: Weather conditions, no access to the yacht	
+Örnek: Ziraat EUR	Example: Ziraat EUR	
+Sahaya Vardım	I Arrived on Site	
+Sıcak işte izni kapatmak için en az 60 dakikalık yangın gözetimini giriniz.	To close a hot work permit, enter a fire watch of at least 60 minutes.	
+SMS Kodu	SMS Code	
+Son mesaj: {}	Last message: {}	
+Tarihi Değiştir	Change Date	
+Vazgeçme bildiriminiz alındı; talebiniz LGM tarafından kapatılacaktır.	Your withdrawal has been received; your request will be closed by LGM.	
+Vazgeçme Nedeni	Reason for Withdrawal	
+Yangın Gözetimi (dk)	Fire Watch (min)	
+Yazışma yapılabilecek dosyanız bulunmamaktadır.	You have no file available for correspondence.	
+Yazışmasını açmak istediğiniz dosyayı seçiniz.	Select the file whose correspondence you want to open.	
+Yeni Cep Telefonu	New Mobile Phone	
+Yeni Tarih ve Saat	New Date and Time	
+Yer:	Location:	
+Çekince ve ret için gerekçe zorunludur.	A reason is required for a reservation or rejection.	

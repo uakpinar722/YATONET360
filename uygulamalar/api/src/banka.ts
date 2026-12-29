@@ -108,7 +108,7 @@ export async function bankaAySonuIsle(db: Pool, simdi = new Date()): Promise<boo
   const y = new Date(simdi.getTime() + 3 * 3_600_000); const once = new Date(Date.UTC(y.getUTCFullYear(), y.getUTCMonth() - 1, 1)); const donem = once.toISOString().slice(0, 7);
   const r = (await db.query(`SELECT count(*)::int n, coalesce(sum(tutar), 0)::float8 t FROM banka_hareketi WHERE tutar > 0 AND eslesme_durumu IN ('Eşleşmedi', 'Önerildi', 'Reddedildi') AND to_char(tarih, 'YYYY-MM') = $1`, [donem])).rows[0];
   if (!r.n || !(await birKez(db, 'banka-ay-sonu', donem))) return false;
-  await kartAc(db, { tur: 'Eşleşmeyen Banka Hareketleri', kategori: 'gorev', baslik: `${donem} · Eşleşmeyen Banka Hareketleri (${r.n})`, ozet: `${donem} döneminde tahsilata eşleşmemiş ${r.n} alacak hareketi var. Banka Ekstresi bölümünde eşleştiriniz veya kapsam dışı işaretleyiniz.`, oncelik: 'Normal', sahipRol: await rolId(db, MFM), nesneTuru: 'Banka Ekstresi', nesneKimligi: `banka:${donem}` });
+  await kartAc(db, { tur: 'Eşleşmeyen Banka Hareketleri', kategori: 'gorev', baslik: `${donem} · Eşleşmeyen Banka Hareketleri (${r.n})`, ozet: `${donem} döneminde tahsilata eşleşmemiş ${r.n} alacak hareketi var. Tahsilat ve Mutabakat sekmesindeki Banka Ekstresi bölümünde eşleştiriniz veya kapsam dışı işaretleyiniz.`, oncelik: 'Normal', sahipRol: await rolId(db, MFM), nesneTuru: 'Banka Ekstresi', nesneKimligi: `banka:${donem}` });
   return true;
 }
 

@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { istek } from './api';
+import { YAZISMA_DOSYA } from './Iletisim';
 import { TaslakNotu, taslakTemizle, taslakVar, useTaslakDurum } from './taslak'; // DMO-6
 import { eur, miktar as miktarYaz, sayiOku, tarih, tarihSaat } from './bicim';
 import { Bos } from './Bos';
@@ -57,7 +58,7 @@ function KartelaBenzeri({ isEmri, metin, gec }: { isEmri: string; metin: string;
 }
 
 /** Firma ekranı: Keşif Raporu ve Fiyat Teklifi (tek düğme). eski: paketten önce eski düzenle gönderilmiş raporda gösterilecek eski ekran. */
-export function KesifPaketiFirma({ isEmri, yap, eski }: { isEmri: string; yap: Yap; eski: ReactNode }) {
+export function KesifPaketiFirma({ isEmri, yap, eski, dosya }: { isEmri: string; yap: Yap; eski: ReactNode; /** OND-10 B */ dosya?: string }) {
   const [v, setV] = useState<FirmaPaket | null>(null);
   const [f, setF] = useTaslakDurum(`kesif:${isEmri}`, 'f', { tarih: '', bulgular: '', sure: '', degerlendirme: '', oneriler: '', resmi: '' });
   const [kalemler, setKalemler] = useTaslakDurum<Kalem[]>(`kesif:${isEmri}`, 'kalemler', []); const [foto, setFoto] = useTaslakDurum<string[]>(`kesif:${isEmri}`, 'foto', []); const [fs, setFs] = useState('');
@@ -75,7 +76,7 @@ export function KesifPaketiFirma({ isEmri, yap, eski }: { isEmri: string; yap: Y
   if (v.durum === 'Eski Akış') return <>{eski}</>;
   const duzenlenir = v.durum === 'Hazırlanacak' || v.durum === 'İade Edildi';
   if (!duzenlenir) return <Blok baslik="Keşif Raporu ve Fiyat Teklifi">
-    <div className={v.durum === 'Onaylandı' ? 'not' : 'uyari'} role="status">{v.durum === 'Onaylandı' ? `Raporunuz ve teklifiniz (Rev.${v.surum}) LGM tarafından kabul edildi.` : `Raporunuz ve teklifiniz (Rev.${v.surum}) LGM kontrolündedir; sonuç size bildirilir.`}</div>
+    <div className={v.durum === 'Onaylandı' ? 'not' : 'uyari'} role="status">{v.durum === 'Onaylandı' ? `Raporunuz ve teklifiniz (Rev.${v.surum}) LGM tarafından kabul edildi.` : `Raporunuz ve teklifiniz (Rev.${v.surum}) LGM kontrolündedir; sonuç size bildirilir.`}{v.durum !== 'Onaylandı' && <div>Bir yanlışınız varsa Dosya Sorumlusuna yazınız; gerekirse paket düzeltme için size iade edilir. {dosya && <button type="button" className="lnk" onClick={() => { try { sessionStorage.setItem(YAZISMA_DOSYA, dosya); } catch { /* depo kapalı */ } window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'mesaj' })); }}>Dosya Sorumlusuna Yaz</button>}</div>}{/* OND-10 B (CEO 29.12.2026): geri çekme yok, iade LGM'de */}</div>
     {v.rapor && <div className="not">Rapor No: {v.rapor.rapor_no} · İnceleme Tarihi: {tarih(v.rapor.tarih)} · Tahmini Süre: {v.rapor.sure} İş Günü</div>}
     <div className="tablo"><STablo className="kartli"><thead><tr><th>Kalem</th><th className="tutar">Miktar</th><th className="sut-dar">Birim</th><th className="tutar">Birim Fiyat (EUR)</th><th className="tutar">Tutar</th></tr></thead>
       <tbody>{(v.kalemler ?? []).map((k, n) => <tr key={n}><td data-ad="Kalem"><b>{k.aciklama}</b>{!k.kartela && <div><em className="rozet turuncu">Kartelada Yok</em></div>}</td><td data-ad="Miktar" className="tutar">{miktarYaz(k.miktar)}</td><td data-ad="Birim" className="sut-dar">{k.birim}</td><td data-ad="Birim Fiyat (EUR)" className="tutar">{eur(k.fiyat)}</td><td data-ad="Tutar" className="tutar">{eur(k.tutar)}</td></tr>)}

@@ -49,6 +49,19 @@ export function dosyaYazismaYollari(s: FastifyInstance, b: Baglam) {
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   const islem = async <T>(f: (c: PoolClient) => Promise<T>) => { const c = await b.db.connect(); try { await c.query('BEGIN'); const r = await f(c); await c.query('COMMIT'); return r; } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); } };
 
+  // OND-03/04 (29.12.2026): dış kullanıcının Mesajlar sayfası bağlı olduğu dosyaları (dosya tarafı, kurumsal müşteri kurumu, iş emri verilen firma) ve
+  // okunmamış LGM mesajı sayısını listeler; yazışmanın kendisi ve yazma kuralı GET/POST /dosya/:id/yazisma ile aynıdır (disDosyaBagi).
+  s.get('/mesaj/dis-yazismalar', oturumlu, async (i, y) => {
+    const o = i.oturum!; if (o.grup === 'LGM İç Rolü') return yok(y);
+    return (await b.db.query(`SELECT d.kimlik dosya, d.dosya_no, x.yat_adi,
+        (SELECT max(m.zaman) FROM dosya_yazismasi m WHERE m.dosya_ref = d.kimlik AND m.dis_taraf_ref = $1) son_zaman,
+        (SELECT count(*)::int FROM dosya_yazismasi m WHERE m.dosya_ref = d.kimlik AND m.dis_taraf_ref = $1 AND m.lgm AND m.okunma_zamani IS NULL) okunmamis
+      FROM dosya d JOIN yat x ON x.kimlik = d.yat_ref WHERE d.statu <> 'İptal' AND (
+        EXISTS (SELECT 1 FROM dosya_tarafi t WHERE t.dosya_ref = d.kimlik AND t.kullanici_ref = $1 AND t.aktif)
+        OR EXISTS (SELECT 1 FROM kurumsal_kullanici u JOIN kurumsal_kurum c ON c.kimlik = u.kurum_ref JOIN yat ky ON ky.yat_sahibi_ref = c.taraf_ref WHERE u.kullanici_ref = $1 AND ky.kimlik = d.yat_ref)
+        OR EXISTS (SELECT 1 FROM kurulus_kullanici k JOIN is_emri e ON e.kurulus_ref = k.kurulus_ref WHERE k.kullanici_ref = $1 AND e.dosya_ref = d.kimlik AND e.statu NOT IN ('Taslak', 'İptal')))
+      ORDER BY 5 DESC, 4 DESC NULLS LAST, d.olusturma_zamani DESC LIMIT 100`, [o.kullanici])).rows;
+  });
   s.get('/dosya/:id/yazisma', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!UUID.test(id)) return yok(y);

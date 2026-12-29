@@ -75,7 +75,8 @@ export function RollerKutusu({ roller }: { roller: { kimlik: string; rol_adi: st
 export function Profilim({ roller, ek }: { roller?: { kimlik: string; rol_adi: string; atama_turu?: string | null }[]; ek?: ReactNode } = {}) {
   const [p, setP] = useState<Profil | null>(null); const [wifi, setWifi] = useState(wifiBekleSecili);
   const [hata, setHata] = useState(''); const [not, setNot] = useState('');
-  const [ep, setEp] = useState({ yeni: '', parola: '', kod: '' }); const [kapat, setKapat] = useState(false); const [eski, setEski] = useState(''); const [yeni, setYeni] = useState('');
+  const [ep, setEp] = useState({ yeni: '', parola: '', kod: '' }); const [tl, setTl] = useState({ yeni: '', kod: '' }); // OND-06
+  const [kapat, setKapat] = useState(false); const [eski, setEski] = useState(''); const [yeni, setYeni] = useState('');
   const yukle = () => istek<Profil>('/profil').then(setP).catch((e) => setHata(e.message));
   useEffect(() => { void yukle(); }, []);
   const yap = async (f: () => Promise<unknown>, n: string) => {
@@ -167,6 +168,13 @@ export function Profilim({ roller, ek }: { roller?: { kimlik: string; rol_adi: s
       <button className="btn2 birincil" disabled={!ep.yeni} onClick={() => void yap(() => istek('/profil/eposta-talep', { yeni: ep.yeni, parola: ep.parola }), 'Doğrulama kodu yeni adresinize gönderildi.')}>Kod Gönder</button>
       <label htmlFor="ep-k">Doğrulama Kodu</label><input id="ep-k" inputMode="numeric" value={ep.kod} onChange={(e) => setEp({ ...ep, kod: e.target.value })} />
       <button className="btn2 evet" disabled={ep.kod.length !== 6} onClick={() => void yap(() => istek('/profil/eposta-onay', { kod: ep.kod }), 'E-posta adresiniz değiştirildi.')}>Doğrula</button>
+      {p.dis && <>{/* OND-06: dış kullanıcı telefonunu SMS koduyla değiştirir; telefonla giriş yapıyorsa kullanıcı adı da güncellenir */}
+        <h2 className="ara">Cep Telefonu Değiştir</h2>
+        <div className="yan"><label htmlFor="tl-y">Yeni Cep Telefonu</label><input id="tl-y" type="tel" placeholder="+90 5xx xxx xx xx" value={tl.yeni} onChange={(e) => setTl({ ...tl, yeni: e.target.value })} /></div>
+        <button className="btn2 birincil" disabled={!tl.yeni.trim()} onClick={() => void yap(() => istek('/profil/telefon-talep', { yeni: tl.yeni }), 'Doğrulama kodu yeni numaranıza SMS ile gönderildi.')}>Kod Gönder</button>
+        <label htmlFor="tl-k">SMS Kodu</label><input id="tl-k" inputMode="numeric" value={tl.kod} onChange={(e) => setTl({ ...tl, kod: e.target.value })} />
+        <button className="btn2 evet" disabled={tl.kod.length !== 6} onClick={() => void yap(() => istek('/profil/telefon-onay', { kod: tl.kod }).then(() => setTl({ yeni: '', kod: '' })), 'Cep telefonunuz değiştirildi. Telefonla giriş yapıyorsanız bundan sonra yeni numaranızı kullanınız.')}>Doğrula</button>
+      </>}
       <h2 className="ara">Parola Değiştir</h2>
       <form className="dar-form" onSubmit={(e) => { e.preventDefault(); void yap(async () => { await istek('/kimlik/parola', { eski, yeni }); setEski(''); setYeni(''); }, 'Parolanız değiştirilmiştir.'); }}>
         <label htmlFor="pe">Mevcut Parola</label>

@@ -22,14 +22,22 @@ const yaz = (k: string, v: string | null) => { try { if (v === null) sessionStor
  */
 export function useTaslakDurum<T>(onek: string | null, alan: string, ilk: T): [T, Dispatch<SetStateAction<T>>] {
   const kapali = !onek || HASSAS.test(alan);
-  const ilkRef = useRef(ilk); const acilis = useRef(Date.now());
+  const ilkRef = useRef(ilk); const acilis = useRef(Date.now()); const yuklenen = useRef(onek);
   const [v, setV] = useState<T>(() => {
     if (kapali) return ilk;
     const s = oku(anahtar(onek!, alan)); if (s === null) return ilk;
     try { return JSON.parse(s) as T; } catch { return ilk; }
   });
+  // TST-E: aynı bileşen başka kayda geçince (ör. firma başka iş emrini açınca) önek değişir; o kaydın taslağı yüklenir, önceki kaydın değeri yeni kayda yazılmaz.
   useEffect(() => {
-    if (kapali) return;
+    if (yuklenen.current === onek) return;
+    yuklenen.current = onek; acilis.current = Date.now();
+    const s = kapali ? null : oku(anahtar(onek!, alan));
+    let x: T = ilkRef.current; if (s !== null) { try { x = JSON.parse(s) as T; } catch { /* bozuk taslak */ } }
+    setV(x);
+  }, [onek, alan, kapali]);
+  useEffect(() => {
+    if (kapali || yuklenen.current !== onek) return;
     const k = anahtar(onek!, alan);
     if (JSON.stringify(v) === JSON.stringify(ilkRef.current)) { yaz(k, null); return; }
     if (sonGirdi > acilis.current) yaz(k, JSON.stringify(v)); // TST-10: yalnız kullanıcı bu formu açtıktan sonra giriş yaptıysa

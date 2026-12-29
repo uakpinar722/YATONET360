@@ -977,7 +977,11 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     if (!e) return yok(y);
     if (!(Number(g.brut) > 0)) return y.code(400).send({ hata: 'Tutarı kontrol etmenizi rica ederiz.' });
     if (!(await (await import('./belge.js')).isEmriBelgesiMi(b.db, g.belge, e.kimlik))) return y.code(400).send({ hata: 'Hakediş için Gerçekleşme kanıtını eklemenizi rica ederiz.' }); // DNT-11
-    if (e.firma_bedeli_eur === null || e.firma_bedeli_eur === undefined) return y.code(409).send({ hata: 'İş emrinin firma bedeli tanımlı değildir; boş bedel sıfır sayılmaz. Bedeli değişiklik onayıyla tanımlayınız.' }); // YG-852
+    if (e.firma_bedeli_eur === null || e.firma_bedeli_eur === undefined) { // YG-852; OND-09: firma bedeli tanımlayamaz, iş Dosya Sorumlusuna gider
+      const ds = (await b.db.query(`SELECT dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1`, [e.dosya_ref])).rows[0]?.dosya_sorumlusu_ref;
+      if (ds) await kartAc(b.db, { tur: 'İş Emri Bedeli Tanımsız', kategori: 'gorev', baslik: `${e.is_emri_no} · İş Emri Bedeli Tanımsız`, ozet: 'Firma hakediş göndermek istedi; iş emrinin firma bedeli tanımlı değil. Bedeli değişiklik onayıyla tanımlayınız.', sahipKullanici: ds, nesneTuru: 'İş Emri', nesneKimligi: e.kimlik });
+      return y.code(409).send({ hata: 'İş emrinin bedeli LGM tarafından henüz tanımlanmadı; Dosya Sorumlusuna iletildi. Bedel tanımlanınca hakedişi gönderebilirsiniz.' });
+    }
     if ((await b.db.query(`SELECT 1 FROM hakedis WHERE kanit_belge_ref = $1`, [g.belge])).rowCount) return y.code(409).send({ hata: 'Aynı kanıt daha önce kullanılmıştır; bu dönemin kanıtını eklemenizi rica ederiz.' });
     // EKSD-10 (CEO 22.12.2026), DNT-22b: fatura kuru firmadan alınmaz; firmaya gönderilen Fatura Düzenleme Bildirimindeki tarih ve kurdan gelir. Fatura tarihi
     // bildirimdeki tarihle aynı olmalıdır; bildirim gelmeden fatura tarihi girilmez (hakediş fatura bilgisi olmadan gönderilebilir).

@@ -23,6 +23,7 @@ import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 export const takvimTarihi = (t: unknown): t is string => typeof t === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t) && !Number.isNaN(Date.parse(`${t}T00:00:00Z`)) && new Date(`${t}T00:00:00Z`).toISOString().slice(0, 10) === t;
 import { tarafGuncelle, yatKayitGuncelle, yatGuncelleTamBoyM, yatGeciciKaydiKaldir } from './yat_arayuz.js';
 import { SIMDI, esit, koru, talepKayitGuncelle } from './ihbar_arayuz.js';
+import { dosyaAlanYaz } from './dosya_arayuz.js';
 
 type Db = Pool | PoolClient;
 const AKTIF_STATU = ['Açılış Kontrolünde', 'Aktif', 'Kontrollü Askıda'];
@@ -373,6 +374,27 @@ export function acilisKancasi(f: AcilisKancasi) { ACILIS.push(f); }
 // YG-1245, YG-096 (bayrak, ticari/özel kullanım, klas durumu ve kuruluşu): eksik yat bilgisi kaynaksız doldurulmaz ve görünür kalır.
 // F3-K1 A (CEO 26.12.2026): "Eksik Yat Bilgisi" ve "Eksik Klas ve Kullanım Bilgisi" iş kartları artık açılmaz; eksiklik yalnız Dosya sayfasının üstündeki
 // yönlendirme satırında görünür (RK2-A deseni; GET /dosya/:id eksikYat ve eksikKlas). Bu eksikliklerin engellediği geçişler (Teklif kapısı, YG-1245) aynen durur.
+const MUSTERI_TURLERI = ['Bireysel Müşteri', 'Kurumsal Müşteri', 'Sigorta Şirketi'];
+/** OND-17: fatura/proforma veya tahsilat kaydı oluşmuş dosyada müşteri türü değiştirilmez (ödeme kayıtları eski türe göre kuruldu). */
+async function musteriTuruDegisikligiEngeli(db: Db, dosya: string): Promise<string | null> {
+  const f = (await db.query(`SELECT (SELECT count(*)::int FROM musteri_faturasi WHERE dosya_ref = $1) fatura, (SELECT count(*)::int FROM tahsilat WHERE dosya_ref = $1) tahsilat`, [dosya])).rows[0];
+  if (f.tahsilat) return 'Bu dosyada tahsilat kaydı oluştuğu için müşteri türü değiştirilemez; düzeltme için Muhasebe ve Finans Uzmanı ile iade/düzeltme kaydı açılmalıdır.';
+  if (f.fatura) return 'Bu dosyada proforma veya fatura kaydı oluştuğu için müşteri türü değiştirilemez; önce kaydın iptali ve düzeltmesi gerekir.';
+  return null;
+}
+/** OND-17: yeni müşteri türü, dosya niteliği ve ödeme sorumlusu yazılır (ödeme akışı bu alanlardan kurulur); değişiklik denetim izine geçer. */
+async function musteriTuruUygula(db: Db, dosya: string, eski: string, tur: string, gerekce: string, aktor: string): Promise<void> {
+  const sig = tur === 'Sigorta Şirketi';
+  await dosyaAlanYaz(db, dosya, { musteri_turu: tur, dosya_niteligi: sig ? 'Sigorta bağlantılı' : 'Doğrudan hizmet', odeme_sorumlusu: sig ? ['Sigorta'] : ['Yat sahibi'], guncelleme_zamani: SIMDI });
+  await izYaz(db, { aktor, eylem: 'Müşteri Türü Değiştirildi', nesneTuru: 'Dosya', nesneKimligi: dosya, eski: { musteri_turu: eski }, yeni: { musteri_turu: tur }, gerekce, sonuc: 'Başarılı' });
+}
+kapanisKaydet('Müşteri Türü Değişikliği', async (c, k, karar, yapan) => {
+  if (karar !== 'Onayla' || !k.nesne_kimligi) return;
+  const tur = MUSTERI_TURLERI.find((t) => (k.ozet ?? '').startsWith(`Yeni Müşteri Türü: ${t} ·`)); if (!tur) return;
+  if (await musteriTuruDegisikligiEngeli(c, k.nesne_kimligi)) throw Object.assign(new Error('Dosyada fatura veya tahsilat kaydı oluştuğu için müşteri türü değiştirilemez.'), { statusCode: 409 });
+  const eski = (await c.query(`SELECT musteri_turu FROM dosya WHERE kimlik = $1`, [k.nesne_kimligi])).rows[0]?.musteri_turu as string;
+  await musteriTuruUygula(c, k.nesne_kimligi, eski, tur, (k.ozet ?? '').split('Gerekçe: ')[1] ?? '', yapan);
+});
 /** YG-096: klas ve kullanım bilgisinden eksik olanlar (bayrak, kullanım, klas durumu, klaslıysa klas kuruluşu). */
 export async function klasEksikleri(db: Db, yat: string): Promise<string[]> {
   const d = (await db.query(`SELECT bayrak, kullanim_amaci, klas_durumu, klas_kurulusu FROM yat WHERE kimlik = $1`, [yat])).rows[0]; if (!d) return [];
@@ -948,7 +970,9 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     const on = (await b.db.query(`SELECT e.kimlik, e.durum, e.satirlar, h.ad_soyad oneren, (SELECT string_agg(r.rol_adi, ', ' ORDER BY u.n) FROM is_karti k CROSS JOIN unnest(k.zincir) WITH ORDINALITY u(rol, n) JOIN rol r ON r.kimlik = u.rol WHERE k.kimlik = e.kart_ref) makam, (SELECT a.gerekce FROM is_karti_adim a WHERE a.is_ref = e.kart_ref AND a.karar = 'Gerekçeyle İade Et' ORDER BY a.kimlik DESC LIMIT 1) iade_gerekcesi FROM dosya_ekip_onerisi e JOIN kullanici_hesabi h ON h.kimlik = e.oneren_ref WHERE e.dosya_ref = $1 AND e.durum IN ('Bekliyor', 'İade Edildi') ORDER BY e.olusturma_zamani DESC LIMIT 1`, [id])).rows[0];
     if (on) { const adlar = new Map((await b.db.query(`SELECT kimlik, ad_soyad FROM kullanici_hesabi WHERE kimlik = ANY($1)`, [(on.satirlar as EkipSatiri[]).map((x) => x.kullanici)])).rows.map((r) => [r.kimlik as string, r.ad_soyad as string])); on.satirlar = (on.satirlar as EkipSatiri[]).map((x) => ({ rol: x.rol, kullanici: x.kullanici, ad_soyad: adlar.get(x.kullanici) ?? '' })); }
     const ekipOnerisi = on ?? null;
-    return { ...d, eksikBelge, eksikYat, eksikKlas, eksikDosya, acilAcilis, eksikMalik, ekipOnerisi, gerceklesme, musteri_risk_olayi: risk, yat, talep, taraflar, sigorta, ekip, gecmis, bekleme, sureler, teklifAdimlari, konular, iliskiler, yapilacaklar: await yapilacaklar(b.db, d), izinler: izinler.filter((x) => x.startsWith('dosya.') || x === 'yat.duzelt'), ustAtamaIzinleri: await ustMakamAtamaIzinleri(b.db, o.kullanici) /* DNT-20b */, rollerim: ekip.filter((e) => e.kullanici === o.kullanici).map((e) => e.rol), bireysel6502: d.musteri_turu === 'Bireysel Müşteri' && !/ticari/i.test(yat.kullanim_amaci ?? ''),
+    // OND-15: firmanın durdurduğu iş emirleri dosyanın Çalışmayı Durdurma kutusunda gösterilir (yeniden başlatma Teknik Müdürde).
+    const durdurulanIsler = kapali ? [] : (await b.db.query(`SELECT is_emri_no no, durdurma_nedeni neden FROM is_emri WHERE dosya_ref = $1 AND statu = 'Durduruldu' ORDER BY guncelleme_zamani DESC`, [id])).rows;
+    return { ...d, durdurulanIsler, eksikBelge, eksikYat, eksikKlas, eksikDosya, acilAcilis, eksikMalik, ekipOnerisi, gerceklesme, musteri_risk_olayi: risk, yat, talep, taraflar, sigorta, ekip, gecmis, bekleme, sureler, teklifAdimlari, konular, iliskiler, yapilacaklar: await yapilacaklar(b.db, d), izinler: izinler.filter((x) => x.startsWith('dosya.') || x === 'yat.duzelt'), ustAtamaIzinleri: await ustMakamAtamaIzinleri(b.db, o.kullanici) /* DNT-20b */, rollerim: ekip.filter((e) => e.kullanici === o.kullanici).map((e) => e.rol), bireysel6502: d.musteri_turu === 'Bireysel Müşteri' && !/ticari/i.test(yat.kullanim_amaci ?? ''),
       // YK-1 (CEO 15.12.2026): düğme yalnız işlemi yapabilene gösterilir; bayraklar kayıt uçlarının denetimiyle aynıdır.
       yetki: { dosyaSorumlusu: d.dosya_sorumlusu_ref === o.kullanici, sigortaAdresi: d.dosya_sorumlusu_ref === o.kullanici || d.yedek_sorumlu_ref === o.kullanici || ekip.some((e) => e.kullanici === o.kullanici && e.rol === 'Operasyon Müdürü') /* F3-K3 A */, eksper: d.dosya_sorumlusu_ref === o.kullanici || ekip.some((e) => e.kullanici === o.kullanici && ['Dosya Sorumlusu', 'Yedek Sorumlu', 'Operasyon Müdürü'].includes(e.rol)) /* F3: eksperi dosyanın Operasyon Müdürü de ekler */, musteriTuru: d.musteri_turu === 'Belirlenmedi' && await musteriTuruBelirler(d, o.kullanici) } };
   });
@@ -1132,6 +1156,38 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     return { tamam: true };
   });
 
+  // OND-16 (29.12.2026): Dosya Sorumlusu dosyanın Kısa Teknik Tanımını ve Konumunu gerekçeyle düzenler (yat tersaneye çekildi, ihbardaki tanım yanlış); eski ve yeni değer denetim izine yazılır.
+  s.post('/dosya/:id/ozet-bilgi', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { tanim?: string; konum?: string; gerekce?: string };
+    const d = await dosyaGetir(id, o.kullanici); if (!d) return yok(y);
+    if (d.dosya_sorumlusu_ref !== o.kullanici) return y.code(403).send({ hata: 'Dosya bilgisini dosyanın Dosya Sorumlusu düzenler.' });
+    if (['Kapalı', 'İptal'].includes(d.statu)) return y.code(409).send({ hata: 'Kapalı dosyada bilgi düzenlenmez.' });
+    const al: Record<string, unknown> = {};
+    if (g.tanim !== undefined) { if (g.tanim.trim().length < 3) return y.code(400).send({ hata: 'Kısa Teknik Tanımı yazınız.' }); if (g.tanim.trim() !== d.kisa_teknik_tanim) al.kisa_teknik_tanim = g.tanim.trim().slice(0, 500); }
+    if (g.konum !== undefined) { if (g.konum.trim().length < 2) return y.code(400).send({ hata: 'Konumu yazınız.' }); if (g.konum.trim() !== d.konum) al.konum = g.konum.trim().slice(0, 300); }
+    if (!Object.keys(al).length) return y.code(400).send({ hata: 'Değişiklik yok.' });
+    if (!g.gerekce?.trim()) return y.code(400).send({ hata: 'Değişiklik gerekçesini yazınız.' });
+    await dosyaAlanYaz(b.db, id, { ...al, guncelleme_zamani: SIMDI });
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Dosya Bilgisi Düzenlendi', nesneTuru: 'Dosya', nesneKimligi: id, eski: Object.fromEntries(Object.keys(al).map((k) => [k, d[k]])), yeni: al, gerekce: g.gerekce.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    return { tamam: true };
+  });
+  // OND-17 A (CEO 29.12.2026): Müşteri Türü (ve bağlı Dosya Niteliği ile ödeme sorumlusu) Dosya Sorumlusunca gerekçeyle değiştirilir. Teklif onaya gitmeden önce hemen
+  // uygulanır; teklif onaya gittikten sonra Operasyon Müdürü onayına gider (onay motoru, vekil sayılır). Dosyada fatura/proforma veya tahsilat kaydı varsa değişiklik yapılmaz.
+  s.post('/dosya/:id/musteri-turu-degistir', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { tur?: string; gerekce?: string };
+    const d = await dosyaGetir(id, o.kullanici); if (!d) return yok(y);
+    if (d.dosya_sorumlusu_ref !== o.kullanici) return y.code(403).send({ hata: 'Müşteri türünü dosyanın Dosya Sorumlusu değiştirir.' });
+    if (d.musteri_turu === 'Belirlenmedi') return y.code(409).send({ hata: 'Müşteri türü henüz belirlenmedi; önce belirleyiniz.' });
+    if (!MUSTERI_TURLERI.includes(g.tur ?? '') || g.tur === d.musteri_turu) return y.code(400).send({ hata: 'Yeni müşteri türünü seçiniz.' });
+    if (!g.gerekce?.trim() || g.gerekce.trim().length < 5) return y.code(400).send({ hata: 'Değişiklik gerekçesini yazınız.' });
+    const engel = await musteriTuruDegisikligiEngeli(b.db, id); if (engel) return y.code(409).send({ hata: engel });
+    const onayda = Boolean((await b.db.query(`SELECT 1 FROM fiyat_teklifi WHERE dosya_ref = $1 AND statu IN ('İç Onayda', 'Onaylı', 'Gönderildi', 'Karar') LIMIT 1`, [id])).rowCount);
+    if (!onayda) { await musteriTuruUygula(b.db, id, d.musteri_turu, g.tur!, g.gerekce.trim(), o.kullanici); return { durum: 'Değiştirildi' }; }
+    if ((await b.db.query(`SELECT 1 FROM is_karti WHERE tur = 'Müşteri Türü Değişikliği' AND nesne_kimligi = $1 AND durum IN ('Bekliyor', 'İade Edildi')`, [id])).rowCount) return y.code(409).send({ hata: 'Bu dosya için onay bekleyen bir müşteri türü değişikliği vardır.' });
+    await kartAc(b.db, { tur: 'Müşteri Türü Değişikliği', baslik: `${d.dosya_no} · Müşteri Türü: ${d.musteri_turu} → ${g.tur}`, ozet: `Yeni Müşteri Türü: ${g.tur} · Gerekçe: ${g.gerekce.trim().slice(0, 300)}`, hazirlayan: o.kullanici, zincir: [await rolId(b.db, 'Operasyon Müdürü')], nesneTuru: 'Dosya', nesneKimligi: id });
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Müşteri Türü Değişikliği Talebi', nesneTuru: 'Dosya', nesneKimligi: id, eski: { musteri_turu: d.musteri_turu }, yeni: { musteri_turu: g.tur }, gerekce: g.gerekce.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    return { durum: 'Onay Bekleniyor', makam: 'Operasyon Müdürü' };
+  });
   // YG-061, YG-065, YG-067: aşama yalnız ileri ve kapı koşullarıyla değişir. Engel tek cümleyle gösterilir.
   s.post('/dosya/:id/asama', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { asama?: string; gerekce?: string };

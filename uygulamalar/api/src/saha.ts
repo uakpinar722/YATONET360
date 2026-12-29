@@ -360,6 +360,26 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
   const ekipRolleri = async (id: string, k: string) => (await b.db.query(`SELECT rol FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND bitis_zamani IS NULL`, [id, k])).rows.map((r) => r.rol as string);
   const islem = async <T>(f: (c: PoolClient) => Promise<T>) => { const c = await b.db.connect(); try { await c.query('BEGIN'); const r = await f(c); await c.query('COMMIT'); return r; } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); } };
 
+  // OND-11 (29.12.2026): firma kabul ettiği keşif iş emrinin keşif tarihini gerekçeyle değiştirir (keşif başlamadıysa); plan yeni saate taşınır,
+  // Dosya Sorumlusuna bilgi kartı açılır. Keşif henüz planlanmadıysa (Keşfi Planla kartı) yeni tarih kartla Dosya Sorumlusuna iletilir.
+  s.post('/firma-portal/is-emri/:id/kesif-zamani', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { zaman?: string; neden?: string };
+    const e = UUID.test(id) ? (await b.db.query(`SELECT e.* FROM is_emri e JOIN kurulus_kullanici k ON k.kurulus_ref = e.kurulus_ref WHERE e.kimlik = $1 AND k.kullanici_ref = $2`, [id, o.kullanici])).rows[0] : undefined;
+    if (!e) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
+    if (e.is_emri_turu !== 'KN' || !['Başlangıç Kontrolünde', 'Aktif'].includes(e.statu)) return y.code(409).send({ hata: 'Keşif tarihi kabul edilmiş keşif iş emrinde değiştirilir.' });
+    const z = g.zaman ? new Date(g.zaman) : null;
+    if (!z || Number.isNaN(z.getTime()) || z.getTime() < Date.now() - 3_600_000) return y.code(400).send({ hata: 'Yeni keşif tarihini ve saatini (geçmiş olmayan) giriniz.' });
+    if (!g.neden?.trim() || g.neden.trim().length < 5) return y.code(400).send({ hata: 'Değişiklik nedenini yazınız.' });
+    return islem(async (c) => {
+      const k = (await c.query(`SELECT kimlik, planlanan_baslangic, planlanan_bitis FROM kesif WHERE dosya_ref = $1 AND durum = 'Planlandı' ORDER BY olusturma_zamani DESC LIMIT 1 FOR UPDATE`, [e.dosya_ref])).rows[0];
+      if (k) { const sure = new Date(k.planlanan_bitis).getTime() - new Date(k.planlanan_baslangic).getTime(); await c.query(`UPDATE kesif SET planlanan_baslangic = $2, planlanan_bitis = $3 WHERE kimlik = $1`, [k.kimlik, z, new Date(z.getTime() + Math.max(sure, 3_600_000))]); }
+      const d = (await c.query(`SELECT dosya_no, dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1`, [e.dosya_ref])).rows[0];
+      const zm = z.toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
+      if (d?.dosya_sorumlusu_ref) await kartAc(c, { tur: 'Firma Keşif Tarihini Değiştirdi', kategori: 'gorev', baslik: `${e.is_emri_no} · Firma Keşif Tarihini Değiştirdi`, ozet: `Yeni keşif tarihi: ${zm} · Neden: ${g.neden!.trim().slice(0, 150)}${k ? ' · Keşif planı yeni saate taşındı; Teknik Uzman ve yat tarafına bilgi veriniz.' : ' · Keşif henüz planlanmadı; planlarken bu tarihi kullanınız.'}`, sahipKullanici: d.dosya_sorumlusu_ref, nesneTuru: 'İş Emri', nesneKimligi: e.kimlik, ayrik: [z.toISOString()] });
+      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Keşif Tarihi Firmaca Değiştirildi', nesneTuru: 'İş Emri', nesneKimligi: e.kimlik, eski: k ? { zaman: k.planlanan_baslangic } : undefined, yeni: { zaman: z.toISOString() }, gerekce: g.neden!.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id, kanal: 'Firma Portalı' });
+      return { tamam: true, planTasindi: Boolean(k) };
+    });
+  });
   // YG-056: keşif görevi onarımdan ayrı kayıt ve kapıdır. YG-049: Teknik Uzman atanmadan keşif başlamaz.
   s.get('/kesif-izinli-islemler', oturumlu, async (i, y) => i.oturum!.grup !== 'LGM İç Rolü' ? y.code(404).send({ hata: 'Bulunamadı.' }) : (await b.db.query(`SELECT deger FROM deger_listesi WHERE liste_kodu = 'LST_KESIF_IZINLI_ISLEM' ORDER BY deger`)).rows.map((r) => r.deger as string));
   s.post('/dosya/:id/kesif', oturumlu, async (i, y) => {

@@ -3,7 +3,7 @@ import type { Pool, PoolClient } from 'pg';
 import { bildir, disGonder } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { davetOlustur } from './ilk_giris.js';
-import { kartAc, kartKapat } from './is_motoru.js';
+import { kartAc, kartGuncelle, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
 import { dosyaTarafiEkle } from './dosya_arayuz.js';
@@ -128,7 +128,7 @@ export function eksperYollari(s: FastifyInstance, b: Baglam) {
 
   // Bekletilen parçalar için inceleme randevusu talebi; istenen zaman bekletme süresi içinde olmalıdır. Dosya Sorumlusuna görev düşer.
   s.post('/eksper/dosya/:id/randevu', oturumlu, async (i, y) => {
-    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { zaman?: string; not?: string };
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { zaman?: string; not?: string; degistir?: boolean };
     if (!UUID.test(id) || o.grup !== EKSPER_GRUBU || !(await eksperDosyasi(b.db, o.kullanici, id))) return yok(y);
     const zaman = g.zaman ? new Date(g.zaman) : null;
     if (!zaman || Number.isNaN(zaman.getTime()) || zaman <= new Date()) return y.code(400).send({ hata: 'İleri bir tarih ve saat seçiniz.' });
@@ -140,7 +140,15 @@ export function eksperYollari(s: FastifyInstance, b: Baglam) {
     try {
       await c.query('BEGIN');
       const r = (await c.query(`INSERT INTO eksper_inceleme_randevusu (dosya_ref, kullanici_ref, istenen_zaman, not_metni) VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING RETURNING kimlik`, [id, o.kullanici, zaman, g.not?.trim() || null])).rows[0];
-      if (!r) { await c.query('ROLLBACK'); return y.code(409).send({ hata: 'Bu dosya için yanıt bekleyen randevu talebiniz bulunmaktadır.' }); }
+      if (!r) {
+        // OND-19: yanıt bekleyen talepte eksper tarihi değiştirir; Dosya Sorumlusunun kartı yeni tarihle güncellenir.
+        const u = g.degistir !== true ? undefined : (await c.query(`UPDATE eksper_inceleme_randevusu SET istenen_zaman = $3, not_metni = coalesce($4, not_metni) WHERE dosya_ref = $1 AND kullanici_ref = $2 AND durum = 'Talep Edildi' RETURNING kimlik`, [id, o.kullanici, zaman, g.not?.trim() || null])).rows[0];
+        if (!u) { await c.query('ROLLBACK'); return y.code(409).send({ hata: 'Bu dosya için yanıt bekleyen randevu talebiniz bulunmaktadır.' }); }
+        const dn = (await c.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [id])).rows[0].dosya_no;
+        await kartGuncelle(c, { tur: RANDEVU_KARTI, baslikBenzer: `${dn} · Sigorta Eksperi Parça İncelemesi Randevusu`, durum: ['Bekliyor'] }, { ozet: `Eksper tarihi değiştirdi · Yeni istenen: ${tarihSaat(zaman)}${g.not?.trim() ? ` · ${g.not.trim()}` : ''}`.slice(0, 1000) });
+        await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Eksper İnceleme Randevusu Değiştirildi', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { zaman }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id, kanal: 'Sigorta Portalı' });
+        await c.query('COMMIT'); return { kimlik: u.kimlik, degisti: true, gonderilecek: 'Dosya Sorumlusu' };
+      }
       const d = (await c.query(`SELECT d.dosya_no, d.dosya_sorumlusu_ref, h.ad_soyad FROM dosya d, kullanici_hesabi h WHERE d.kimlik = $1 AND h.kimlik = $2`, [id, o.kullanici])).rows[0];
       if (d.dosya_sorumlusu_ref) await kartAc(c, { tur: RANDEVU_KARTI, kategori: 'gorev', baslik: `${d.dosya_no} · Sigorta Eksperi Parça İncelemesi Randevusu`, ozet: `${d.ad_soyad} · İstenen: ${tarihSaat(zaman)} · ${p.n} parça${g.not?.trim() ? ` · ${g.not.trim()}` : ''}`.slice(0, 1000), oncelik: 'Yüksek', sahipKullanici: d.dosya_sorumlusu_ref, sonZaman: zaman, nesneTuru: 'Dosya', nesneKimligi: id });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Eksper İnceleme Randevusu Talebi', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { zaman }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id, kanal: 'Sigorta Portalı' });

@@ -875,6 +875,12 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     if (/sıcak|kapalı/i.test(g.tur) && !gazUygun(Number(g.oksijen), Number(g.yanici))) return y.code(400).send({ hata: 'Gaz ölçümü uygun aralıkta değildir: oksijen %19,5–23,5; yanıcı gaz alt patlama sınırının %10 altında.' });
     return { kimlik: (await b.db.query(`INSERT INTO calisma_izni_belgesi (is_emri_ref, izin_turu, tesis, izin_no, izni_veren, baslangic, bitis, belge_ref, oksijen_yuzde, yanici_gaz_yuzde, yukleyen_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING kimlik`, [id, g.tur.trim(), g.tesis.trim(), g.no.trim(), g.veren.trim(), g.baslangic, g.bitis, g.belge, g.oksijen ?? null, g.yanici ?? null, o.kullanici])).rows[0].kimlik };
   });
+  // OND-20: firmanın iş emrindeki açık çalışma izinleri (kapatma ve yangın gözetimi için).
+  s.get('/firma-portal/is-emri/:id/calisma-izinleri', oturumlu, async (i, y) => {
+    const o = i.oturum!; const f = await firmam(o.kullanici); const { id } = i.params as { id: string };
+    if (!f || !UUID.test(id)) return yok(y);
+    return (await b.db.query(`SELECT z.kimlik, z.izin_turu, z.izin_no, z.bitis FROM calisma_izni_belgesi z JOIN is_emri e ON e.kimlik = z.is_emri_ref WHERE z.is_emri_ref = $1 AND e.kurulus_ref = $2 AND z.kapanis_zamani IS NULL ORDER BY z.baslangic`, [id, f])).rows;
+  });
   s.post('/firma-portal/calisma-izni/:id/kapat', oturumlu, async (i, y) => {
     const o = i.oturum!; const f = await firmam(o.kullanici); const { id } = i.params as { id: string }; const { gozetimDk } = (i.body ?? {}) as { gozetimDk?: number };
     if (!f || !UUID.test(id)) return yok(y);

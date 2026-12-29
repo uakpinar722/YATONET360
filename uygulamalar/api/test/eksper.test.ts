@@ -60,6 +60,7 @@ describe('bağımsız Sigorta Eksperi (YG-1570)', () => {
     expect((await o.ist('POST', ru, e, { zaman: ileri(40) })).statusCode).toBe(400);
     const rv = await o.ist('POST', ru, e, { zaman: ileri(5), not: 'Sabah uygun' }); expect(rv.statusCode, rv.body).toBe(200);
     expect((await o.ist('POST', ru, e, { zaman: ileri(6) })).statusCode).toBe(409);
+    expect((await o.ist('POST', ru, e, { zaman: ileri(6), degistir: true })).json().degisti).toBe(true); // OND-19: Tarihi Değiştir
     expect((await o.kart('Eksper İnceleme Randevusu', d.kimlik)).sahip_kullanici_ref).toBe(o.K.ds);
     const dv = (await o.ist('GET', u, ds)).json(); expect(dv.eksperler[0]).toMatchObject({ ad: 'Deneme Eksper', unvan: 'Deneme Ekspertiz' }); expect(dv.yanitlar[0].yanit).toBe('Katılmayacağım');
     { // DNT-71: eşzamanlı iki planlamadan yalnız biri yazılır.

@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { COOKIE_ADI } from '../src/ayarlar.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 import { istanbulBugun } from '../src/yat.js';
 
@@ -104,6 +105,10 @@ describe('acente ve broker ana ekranı A6 (YG-1573)', () => {
       expect(bek).toMatchObject({ bekleyen: true, yetki_durumu: 'Bekleniyor', dosya: d.kimlik });
       const ib = (await o.sup.query(`INSERT INTO belge (ad, belge_turu, bag_turu, bag_kimligi, kaynak_kanali, belge_tarihi, olusturan_ref) VALUES ('İlk Yetki','Yetki Belgesi','Dosya',$1,'Sistem',current_date,$2) RETURNING kimlik`, [d.kimlik, o.K.ds])).rows[0].kimlik;
       expect((await o.ist('POST', `/api/broker/taraf/${t}/yetki-belgesi`, brk, {})).statusCode).toBe(400);
+      { // OND-02: yetki belgesi yükleme ucu (bu test kullanıcısı iç roldedir; dış broker grubunun taraf koşulu belge.ts brokerBelgesi kuralındadır)
+        const ondYukle = (c: string, q: Record<string, string>) => o.s.inject({ method: 'POST', url: `/api/belge/yukle?${new URLSearchParams({ ad: 'yetki.jpg', kaynak: 'Elden', dosya: 'yetki.jpg', ...q })}`, headers: { 'x-yatonet': '1', 'content-type': 'application/octet-stream' }, cookies: { [COOKIE_ADI]: c }, payload: Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 74, 70, 73, 70, 0, 1]) });
+        const ok = await ondYukle(brk, { tur: 'Yetki Belgesi', bagTuru: 'Dosya', bagKimligi: d.kimlik }); expect(ok.statusCode, ok.body).toBe(200);
+      }
       expect((await o.ist('POST', `/api/broker/taraf/${t}/yetki-belgesi`, brk, { belge: ib })).statusCode).toBe(200);
       expect((await o.ist('POST', `/api/broker/taraf/${t}/yetki-belgesi`, brk, { belge: ib })).statusCode).toBe(409);
       expect((await o.ist('GET', '/api/broker/yetki-belgeleri', brk)).json().find((x: { kimlik: string }) => x.kimlik === t)?.yenileme).toBe('Kontrolde');

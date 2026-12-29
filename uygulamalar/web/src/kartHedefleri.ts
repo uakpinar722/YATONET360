@@ -92,6 +92,11 @@ export const KART_HEDEFI: Record<string, [string, string | null, string]> = {
   "Duyuru Yayımı": ["duyuru", "Duyurularım", "Duyurulara Git"],
   "Ek II Değişiklik Talebi": ["ayarlar", "Belge Kataloğu (Ek II)", "Belge Kataloğuna Git"],
   "Ek İş İş Emri Gerekli": ["dosya", "İş Emirleri", "İş Emrine Git"],
+  "Eşleşmeyen Banka Hareketleri": ["mftahsilat", "Banka Ekstresi", "Banka Ekstresine Git"], // OND-05
+  "İş Emri Bedeli Tanımsız": ["dosya", "İş Emirleri", "İş Emrine Git"], // OND-09
+  "Firma Keşif Tarihini Değiştirdi": ["dosya", "İş Emirleri", "İş Emrine Git"], // OND-11
+  "Bildirimden Vazgeçildi": ["dosya", "Açılış Bekleyen İhbarlar", "İhbara Git"], // OND-12
+  "Müşteri Türü Değişikliği": ["dosya", null, "Dosyaya Git"], // OND-17
   "Firma Ek İş Bildirdi": ["dosya", "İş Emirleri", "Ek Keşif İş Emri Ver"], // DMO-8
   "Ek Poliçe": ["dosya", "Yat Değeri Ortak Kararı", "Yat Değerine Git"],
   "Ekonomik Onarılamazlık": ["dosya", "Fiyat Teklifleri", "Teklife Git"],

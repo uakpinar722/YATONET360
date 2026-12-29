@@ -1,6 +1,6 @@
 # YATONET 360 API Dokümanı
 
-Kaynak koddan üretilmiştir (`npm run api-dokumani`); 253 modül, 1677 uç nokta. Elle düzeltilmez; kod değişince yeniden üretilir.
+Kaynak koddan üretilmiştir (`npm run api-dokumani`); 253 modül, 1686 uç nokta. Elle düzeltilmez; kod değişince yeniden üretilir.
 
 ## Genel Kurallar
 
@@ -373,6 +373,8 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 253 modül, 1677 uç nokt
 | GET | `/api/yat-turleri` | Oturum | DMO-7 (CEO 29.12.2026): yat bilgisi formunda Yat Tipi listeden (LST_TEKNE_TURU) seçilir. |
 | POST | `/api/dosya/:id/yat-bilgisi` | Oturum | YG-1530: eksik bilgi tamamlanınca teknik atama kartı açılır. |
 | POST | `/api/dosya/:id/musteri-turu` | Oturum | MT-3 (CEO 14.12.2026): "Belirlenmedi" müşteri türünü dosyanın Dosya Sorumlusu (veya Operasyon Müdürü) üç türden birine çevirir; nitelik ve ödeme sorumlusu türe göre yazılır. |
+| POST | `/api/dosya/:id/ozet-bilgi` | Oturum | OND-16 (29.12.2026): Dosya Sorumlusu dosyanın Kısa Teknik Tanımını ve Konumunu gerekçeyle düzenler (yat tersaneye çekildi, ihbardaki tanım yanlış); eski ve yeni değer denetim izine yazılır. |
+| POST | `/api/dosya/:id/musteri-turu-degistir` | Oturum | OND-17 A (CEO 29.12.2026): Müşteri Türü (ve bağlı Dosya Niteliği ile ödeme sorumlusu) Dosya Sorumlusunca gerekçeyle değiştirilir. Teklif onaya gitmeden önce hemen uygulanır; teklif onaya gittikten sonra Operasyon Müdürü onayına gider (onay motoru, vekil sayılır). Dosyada fatura/proforma veya tahsilat kaydı varsa değişiklik yapılmaz. |
 | POST | `/api/dosya/:id/asama` | Oturum | YG-061, YG-065, YG-067: aşama yalnız ileri ve kapı koşullarıyla değişir. Engel tek cümleyle gösterilir. |
 | POST | `/api/dosya/:id/oncelik` | Oturum | YG-036: yükseltme serbest; Normal veya Planlı'ya düşürme gerekçeyle talep edilir, Operasyon Müdürü ve Teknik Müdür birlikte onaylar. |
 | POST | `/api/dosya/:id/ulasim-plani` | Oturum | YG-1486: yurt dışı dosyada Dosya Sorumlusu ulaşım planı tarihini girer; randevu sayacı bu tarihten kurulur. |
@@ -395,6 +397,7 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 253 modül, 1677 uç nokt
 
 | Yöntem | Yol | Erişim | Açıklama |
 |---|---|---|---|
+| GET | `/api/mesaj/dis-yazismalar` | Oturum | OND-03/04 (29.12.2026): dış kullanıcının Mesajlar sayfası bağlı olduğu dosyaları (dosya tarafı, kurumsal müşteri kurumu, iş emri verilen firma) ve okunmamış LGM mesajı sayısını listeler; yazışmanın kendisi ve yazma kuralı GET/POST /dosya/:id/yazisma ile aynıdır (disDosyaBagi). |
 | GET | `/api/dosya/:id/yazisma` | Oturum | — |
 | POST | `/api/dosya/:id/yazisma` | Oturum | — |
 | POST | `/api/dosya-yazismasi/:id/oncelik` | Oturum | YG-1666: Dosya Sorumlusu önceliği hemen yükseltir; düşürme Operasyon Müdürü onayından geçer. |
@@ -869,6 +872,8 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 253 modül, 1677 uç nokt
 | POST | `/api/profil/dil` | Oturum | — |
 | POST | `/api/profil/eposta-talep` | Oturum | YG-1211: tek adımda verilir veya geri alınır; önceki kayıt silinmez (YG-1210). YG-1156, EP-M1: kod yeni adrese, uyarı eski adrese. |
 | POST | `/api/profil/eposta-onay` | Oturum | — |
+| POST | `/api/profil/telefon-talep` | Oturum | OND-06 (29.12.2026): dış kullanıcı cep telefonunu değiştirir. Yeni numaraya 6 haneli SMS kodu gider (15 dakika, 5 deneme); eski numaraya uyarı SMS'i gider. Kod doğrulanınca hesabın telefonu, kullanıcı adı eski telefonsa kullanıcı adı da güncellenir; eski ve yeni numara denetim izine yazılır. |
+| POST | `/api/profil/telefon-onay` | Oturum | — |
 | POST | `/api/profil/izin` | Oturum | — |
 
 ### hesap_birlestirme
@@ -1283,6 +1288,7 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 253 modül, 1677 uç nokt
 | POST | `/api/dosya/:id/nihai-kabul` | Oturum | — |
 | POST | `/api/is-emri/:id/izin-gerekli` | Oturum | YG-371, YG-372, YG-373, YG-374, YG-375, YG-1432: izni firma tesisten alır, belgesini yükler; LGM düzenlemez, onaylamaz, yalnız görür. En fazla 12 saat geçerli. |
 | POST | `/api/firma-portal/is-emri/:id/calisma-izni` | Oturum | — |
+| GET | `/api/firma-portal/is-emri/:id/calisma-izinleri` | Oturum | OND-20: firmanın iş emrindeki açık çalışma izinleri (kapatma ve yangın gözetimi için). |
 | POST | `/api/firma-portal/calisma-izni/:id/kapat` | Oturum | — |
 | GET | `/api/dosya/:id/kalite` | Oturum | — |
 
@@ -1871,7 +1877,9 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 253 modül, 1677 uç nokt
 | GET | `/api/portal/belgelerim` | Oturum | YG-1566, YG-1565: Belgelerim; kullanıcının (yetkilide yetki kapsamındaki) dosyalarının yürürlükteki belgeleri, Kritik sınıf hariç. |
 | GET | `/api/portal/dosya/:id` | Oturum | — |
 | POST | `/api/portal/onay/:id/ac` | Oturum | Portal kullanıcısının bekleyen onayı: bağlantıyı kaybetse de hesabından açar (YG-465). |
-| POST | `/api/portal/ihbar` | Oturum | YG-011, YG-1553, YG-1562: portal kısa formu; hasar içerikli talep Operasyona düşer. YG-485: aydınlatma ilk girişte onaylandı. |
+| GET | `/api/portal/talep/:id` | Oturum | — |
+| POST | `/api/portal/talep/:id/vazgec` | Oturum | — |
+| POST | `/api/portal/ihbar` | Oturum | — |
 
 ### portallar
 
@@ -2022,6 +2030,7 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 253 modül, 1677 uç nokt
 
 | Yöntem | Yol | Erişim | Açıklama |
 |---|---|---|---|
+| POST | `/api/firma-portal/is-emri/:id/kesif-zamani` | Oturum | OND-11 (29.12.2026): firma kabul ettiği keşif iş emrinin keşif tarihini gerekçeyle değiştirir (keşif başlamadıysa); plan yeni saate taşınır, Dosya Sorumlusuna bilgi kartı açılır. Keşif henüz planlanmadıysa (Keşfi Planla kartı) yeni tarih kartla Dosya Sorumlusuna iletilir. |
 | GET | `/api/kesif-izinli-islemler` | Oturum | YG-056: keşif görevi onarımdan ayrı kayıt ve kapıdır. YG-049: Teknik Uzman atanmadan keşif başlamaz. |
 | POST | `/api/dosya/:id/kesif` | Oturum | — |
 | POST | `/api/kesif/:id/plan-onay` | Oturum | — |

@@ -6,6 +6,7 @@ import { IsEmriSec } from './IsEmriBag';
 import { OnayaGonder } from './Dugme';
 import { useEffect, useState, type ReactNode } from 'react';
 import { belgeGonder, istek } from './api';
+import { useTaslakDurum } from './taslak';
 import type { KuyrukKalemi } from './KatalogKuyrugu';
 import { miktar, sayiOku } from './bicim';
 import { Bolum, SoruIpucu } from './BolumAciklama';
@@ -79,7 +80,7 @@ export function KaliteBolumu({ id, roller }: { id: string; roller: string[] }) {
   const [ks, setKs] = useState<Record<string, { karar: string; kanit: string }>>({});
   const [kn, setKn] = useState({ problem: '', dogrudan: '', katki: '', bariyer: '', kokNeden: '', tekrar: '' });
   const [t, setT] = useState({ grup: GRUP[0]!, amac: '', yontem: '', olcut: '', durdurma: '' }); const [tIe, setTIe] = useState('');
-  const [ts, setTs] = useState<Record<string, { sonuc: string; gerekce: string; ham: string; dis: string; ek?: Record<string, string> }>>({});
+  const [ts, setTs] = useTaslakDurum<Record<string, { sonuc: string; gerekce: string; ham: string; dis: string; ek?: Record<string, string> }>>(`testler:${id}`, 'ts', {}); // TST-E: girilen test sonuçları geri dönüşte korunur
   const [ak, setAk] = useState<Record<string, string>>({}); // DNT-145
   const [gk, setGk] = useState<Record<string, string>>({});
   const [kat, setKat] = useState<Record<string, string>>({}); // DNT-162

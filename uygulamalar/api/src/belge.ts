@@ -199,10 +199,14 @@ export function belgeYollari(s: FastifyInstance, b: Baglam) {
     const bildirimFoto = q.bagTuru === 'Talep'; // YG-1562, YG-017: ihbara yalnız fotoğraf, en çok 5
     // YG-1570: Sigorta Eksperi görevli olduğu dosyaya yalnız ekspertiz raporunu (isteğe bağlı) yükler.
     const eksperRaporu = o.grup === 'Sigorta Şirketi / Eksper' && q.bagTuru === 'Dosya' && q.tur === 'Ekspertiz Raporu' && await (await import('./eksper.js')).eksperDosyasi(b.db, o.kullanici, q.bagKimligi ?? '');
+    // OND-01/02 (29.12.2026): yat sahibi yetkilisi kendi yetki belgesini (bag: Yat Yetkilisi = kendisi), broker/acente/kaptan taraf olduğu dosyaya yetki belgesini yükler.
+    const yetkiliBelgesi = q.bagTuru === 'Yat Yetkilisi' && q.bagKimligi === o.kullanici && Boolean((await b.db.query(`SELECT 1 FROM yat_yetkilisi_kaydi WHERE kullanici_ref = $1`, [o.kullanici])).rowCount);
+    const brokerBelgesi = o.grup === 'Broker, Acente, Yat Brokeri, Kaptan' && q.bagTuru === 'Dosya' && UUID.test(q.bagKimligi ?? '') && Boolean((await b.db.query(`SELECT 1 FROM dosya_tarafi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND aktif`, [q.bagKimligi, o.kullanici])).rowCount);
+    if ((yetkiliBelgesi || brokerBelgesi) && !/yetki/i.test(q.tur ?? '')) return red(400, 'Bu alana yalnız yetki belgesi yüklenir.');
     if (bildirimFoto) {
       if (!['jpg', 'jpeg', 'png', 'heic'].includes((q.dosya ?? '').split('.').pop()?.toLowerCase() ?? '')) return red(400, 'Yalnız fotoğraf eklenebilir.');
       if ((await b.db.query(`SELECT count(*)::int n FROM belge WHERE bag_turu = 'Talep' AND bag_kimligi = $1`, [q.bagKimligi])).rows[0].n >= 5) return red(409, 'En fazla 5 fotoğraf ekleyebilirsiniz.');
-    } else if (!eksperRaporu && o.grup !== 'LGM İç Rolü' && o.grup !== 'İş Birliği Firması' && o.grup !== 'Tedarikçi' && !o.grup.startsWith('Tesis Yetkilisi')) return red(403, 'Belgeleriniz Dosya Sorumlunuz tarafından sisteme eklenir.');
+    } else if (!eksperRaporu && !yetkiliBelgesi && !brokerBelgesi && o.grup !== 'LGM İç Rolü' && o.grup !== 'İş Birliği Firması' && o.grup !== 'Tedarikçi' && !o.grup.startsWith('Tesis Yetkilisi')) return red(403, 'Belgeleriniz Dosya Sorumlunuz tarafından sisteme eklenir.');
     // YG-496: parçalı yüklemesi tamamlanan dosya aynı denetimlerden geçer.
     const pk = q.parcali ? await parcali(o.kullanici, q.parcali) : undefined;
     if (q.parcali) {

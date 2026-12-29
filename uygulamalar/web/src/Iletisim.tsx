@@ -5,6 +5,7 @@ import { istek } from './api';
 import { belgeYukle } from './Kalite';
 import { Bolum } from './BolumAciklama';
 import { tarihSaat } from './bicim';
+import { DosyaYazismasi } from './DosyaYazismasi';
 
 // CEO 14.12.2026: alıcı listesi roldür; parantezde rolü o sırada yürüten personel. Yürüteni olmayan rol en altta, seçilemez.
 interface Kisi { rol: string; kimlik: string | null; ad_soyad: string | null }
@@ -12,6 +13,22 @@ interface Mesaj { kimlik: string; zaman: string; metin: string; okunma_zamani: s
 interface Yayim { kimlik: string; baslik: string; zorunlu: boolean; kapsam: string; durum: string; yayim_zamani: string; okuyan: number; hedef: number }
 const saat = (s: string) => tarihSaat(s);
 const KAPSAM_AD: Record<string, string> = { LGM: 'LGM Personeli', Dış: 'Dış Kullanıcılar', Tümü: 'Tümü' };
+
+/** OND-03/04: dış kullanıcının Mesajlar sayfası: bağlı olduğu dosyalar ve seçilen dosyanın Dosya Yazışması (okuma, yanıt, soru). */
+export const YAZISMA_DOSYA = 'yatonet_yazisma_dosya';
+function DisMesajlar({ yenile }: { yenile: () => void }) {
+  const [l, setL] = useState<{ dosya: string; dosya_no: string; yat_adi: string; son_zaman: string | null; okunmamis: number }[] | null>(null);
+  const [secili, setSecili] = useState(() => { try { const x = sessionStorage.getItem(YAZISMA_DOSYA) ?? ''; sessionStorage.removeItem(YAZISMA_DOSYA); return x; } catch { return ''; } });
+  useEffect(() => { void istek<NonNullable<typeof l>>('/mesaj/dis-yazismalar').then((x) => { setL(x); if (!secili && x.length === 1) setSecili(x[0]!.dosya); }).catch(() => setL([])); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (secili) { const t = setTimeout(yenile, 800); return () => clearTimeout(t); } return undefined; }, [secili]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!l) return <h1>Mesajlar</h1>;
+  return <><h1>Mesajlar</h1><Bolum b="Dosya Yazışmalarım" />
+    {l.length === 0 ? <Bos m="Yazışma yapılabilecek dosyanız bulunmamaktadır." adim="Dosyanız açıldığında veya size iş emri verildiğinde dosyanın yazışması burada görünür." />
+      : <>{l.length > 1 && <div className="not">Yazışmasını açmak istediğiniz dosyayı seçiniz.</div>}
+        {l.map((x) => <button key={x.dosya} type="button" className={`secenek orta${secili === x.dosya ? ' secili-kart' : ''}`} onClick={() => setSecili(x.dosya)}><b>{x.dosya_no} · {x.yat_adi}</b>{x.okunmamis > 0 && <em className="rozet kirmizi">{x.okunmamis} yeni</em>}<span>{x.son_zaman ? `Son mesaj: ${saat(x.son_zaman)}` : 'Henüz mesaj yok'}</span></button>)}
+        {secili && <DosyaYazismasi key={secili} id={secili} />}</>}
+  </>;
+}
 
 /** YG-1663: İç Mesaj LGM personeli içindir; mesaj silinmez, düzeltilmez. Dosya Yazışması dosya modülüyle gelir. */
 export function Mesajlar({ lgm, yenile }: { lgm: boolean; yenile: () => void }) {
@@ -27,7 +44,7 @@ export function Mesajlar({ lgm, yenile }: { lgm: boolean; yenile: () => void }) 
     e.preventDefault(); setHata('');
     try { await istek('/mesaj/ic', { alici: secili, metin }); setMetin(''); await yukle(); } catch (x) { setHata((x as Error).message); }
   };
-  if (!lgm) return <><h1>Mesajlar</h1><div className="ozet bos">Dosya yazışmalarınız, dosyanız açıldığında burada görünecektir.</div></>;
+  if (!lgm) return <DisMesajlar yenile={yenile} />;
   const konusma = liste.filter((m) => m.karsi === secili).reverse();
   const karsilar = [...new Set(liste.map((m) => m.karsi))];
   const ad = (k: string) => kisiler.find((x) => x.kimlik === k)?.ad_soyad ?? liste.find((m) => m.karsi === k && !m.benden)?.gonderen ?? liste.find((m) => m.karsi === k)?.alici ?? '';

@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { konumTemizle, retBaglantisi } from '../src/mobil.js';
+import { COOKIE_ADI } from '../src/ayarlar.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
 const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', kk: 'Kalite Uzmanı', mp: 'Müşteri ve Paydaş Gelişim Uzmanı', hud: 'Hukuk, Risk ve Uyum Direktörü' };
@@ -110,6 +111,22 @@ describe('ret bağlantısı (YG-484), hesap kapatma (YG-492), Yat Yetkilisi (YG-
     const yab = o.sms.gidenler.at(-1)!; expect(yab.telefon).toBe('+447700900123'); expect(yab.metin).toContain('Kaptan K has opened a YATONET 360 account to act on your behalf as Captain of the Yacht');
     expect((await o.ist('POST', '/api/yetkilerim/belge', c, { belge: crypto.randomUUID() })).statusCode).toBe(400);
     const kid = (await o.sup.query(`SELECT kullanici_ref FROM yat_yetkilisi_kaydi WHERE sahip_ad = 'Sahip S'`)).rows[0].kullanici_ref;
+    { // OND-01: yetkili kendi yetki belgesini yükler; başkası adına ve başka türde yükleyemez
+      const ondYukle = (c: string, q: Record<string, string>) => o.s.inject({ method: 'POST', url: `/api/belge/yukle?${new URLSearchParams({ ad: 'yetki.jpg', kaynak: 'Elden', dosya: 'yetki.jpg', ...q })}`, headers: { 'x-yatonet': '1', 'content-type': 'application/octet-stream' }, cookies: { [COOKIE_ADI]: c }, payload: Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 74, 70, 73, 70, 0, 1]) });
+      const ok = await ondYukle(c, { tur: 'Yetki Belgesi', bagTuru: 'Yat Yetkilisi', bagKimligi: kid }); expect(ok.statusCode, ok.body).toBe(200);
+      expect((await ondYukle(c, { tur: 'Yetki Belgesi', bagTuru: 'Yat Yetkilisi', bagKimligi: crypto.randomUUID() })).statusCode).toBe(403);
+      expect((await ondYukle(c, { tur: 'Fatura', bagTuru: 'Yat Yetkilisi', bagKimligi: kid })).statusCode).toBe(400);
+    }
+    { // OND-06: dış kullanıcı telefonunu SMS koduyla değiştirir; kullanıcı adı telefonsa o da değişir; yanlış kod 400
+      expect((await o.ist('POST', '/api/profil/telefon-talep', c, { yeni: '123' })).statusCode).toBe(400);
+      expect((await o.ist('POST', '/api/profil/telefon-talep', c, { yeni: '+905551119988' })).statusCode).toBe(200);
+      const kod = o.sms.gidenler.filter((x: { telefon: string }) => x.telefon === '+905551119988').at(-1)!.metin.match(/(\d{6})/)![1];
+      expect(o.sms.gidenler.at(-1)!.telefon).toBe('+905551110003'); // eski numaraya uyarı
+      expect((await o.ist('POST', '/api/profil/telefon-onay', c, { kod: '000000' === kod ? '111111' : '000000' })).statusCode).toBe(400);
+      expect((await o.ist('POST', '/api/profil/telefon-onay', c, { kod })).statusCode).toBe(200);
+      expect((await o.sup.query(`SELECT cep_telefonu, kullanici_adi FROM kullanici_hesabi WHERE kimlik = $1`, [kid])).rows[0]).toEqual({ cep_telefonu: '+905551119988', kullanici_adi: '+905551119988' });
+      expect((await o.sup.query(`SELECT count(*)::int n FROM denetim_izi WHERE eylem = 'Telefon Değiştirildi' AND aktor_ref = $1`, [kid])).rows[0].n).toBe(1);
+    }
     const be = (await o.sup.query(`INSERT INTO belge (ad, belge_turu, bilgi_sinifi, bag_turu, bag_kimligi, kaynak_kanali, belge_tarihi, olusturan_ref) VALUES ('Vekâletname','Yetki','Gizli','Yat Yetkilisi',$1,'Sistem',current_date,$1) RETURNING kimlik`, [kid])).rows[0].kimlik;
     expect((await o.ist('POST', '/api/yetkilerim/belge', c, { belge: be })).json().durum).toBe('Kontrolde');
     expect((await o.ist('POST', `/api/yat-yetkilisi/${kid}/dogrula`, await o.gir('ds'), { islemler: ['ONY-23'], bitis: '2099-01-01' })).statusCode).toBe(403);

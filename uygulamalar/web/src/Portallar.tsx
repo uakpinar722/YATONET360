@@ -136,13 +136,12 @@ export function GunlukKayit({ isEmri, yap }: { isEmri: string; yap: (f: () => Pr
       <label htmlFor={`gl-d-${isEmri}`}>Saha Düzeni (Saha Koordinatörü atanmamışsa zorunlu; düzenliyse "Uygun")</label><input id={`gl-d-${isEmri}`} value={f.sahaDuzeni} onChange={(e) => setF({ ...f, sahaDuzeni: e.target.value })} />
       <div className="not">Günü kapatabilmeniz için zorunlu alanları tamamlamanızı rica ederiz.</div>
       <div className="dugmeler"><button className="btn2 birincil" onClick={() => kaydet(false)}>Kaydı Sakla</button><button className="btn evet" onClick={() => kaydet(true)}>Günü Kapat</button></div>
-      <GecikmeBildirimi isEmri={isEmri} yap={yap} />
     </Blok>
   );
 }
 
 /** YG-420: öngörülen gecikme nedeni ve yeni tahmini bitiş tarihiyle LGM'ye bildirilir. */
-function GecikmeBildirimi({ isEmri, yap }: { isEmri: string; yap: (f: () => Promise<any>, t?: string) => Promise<any> }) {
+export function GecikmeBildirimi({ isEmri, yap }: { isEmri: string; yap: (f: () => Promise<any>, t?: string) => Promise<any> }) {
   const [n, setN] = useState(''); const [t, setT] = useState('');
   return <div className="ozet" data-t="gecikme-bildirimi"><b>Gecikme Bildirimi</b>
     <label htmlFor={`gc-n-${isEmri}`}>Gecikme Nedeni</label><input required id={`gc-n-${isEmri}`} value={n} onChange={(e) => setN(e.target.value)} />

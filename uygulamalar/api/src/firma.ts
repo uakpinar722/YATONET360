@@ -929,14 +929,16 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     const fb = (await (await import('./ticari.js')).faturaBildirimiEsaslari(b.db, e.kimlik, e.dosya_ref))[0];
     // DNT-23: gönderilen hakedişler; fatura bilgisi (no ve bildirimdeki tarih) tamamlanmamış (doğrulama bekleyen veya doğrulanmış) hakedişte bildirim gelince portalde Fatura Bilgisi alanı açılır.
     const faturaBildirimi = fb ? { tarih: fb.tarih, kur: fb.kur } : null;
-    const hakedisler = (await b.db.query(`SELECT kimlik, hakedis_no, statu, bu_donem_brut, net, firma_fatura_no, firma_fatura_tarihi::text AS firma_fatura_tarihi, fatura_iade_gerekcesi FROM hakedis WHERE is_emri_ref = $1 ORDER BY sira_no`, [e.kimlik])).rows
-      .map((h) => { const bekliyor = (!h.firma_fatura_no || !h.firma_fatura_tarihi) && FATURA_GIRILIR.includes(h.statu); return { kimlik: h.kimlik, hakedisNo: h.hakedis_no, statu: h.statu, brut: h.bu_donem_brut, net: h.net, faturaNo: h.firma_fatura_no, faturaTarihi: h.firma_fatura_tarihi, faturaBekleniyor: bekliyor, iadeGerekcesi: bekliyor ? h.fatura_iade_gerekcesi : null, faturaBildirimi: bekliyor ? faturaBildirimi : null }; });
+    // OND-08: gerekçeyle iade edilen hakedişin gerekçesi (denetim izinden) firmaya gösterilir.
+    const hakedisler = (await b.db.query(`SELECT h.kimlik, h.hakedis_no, h.statu, h.bu_donem_brut, h.net, h.firma_fatura_no, h.firma_fatura_tarihi::text AS firma_fatura_tarihi, h.fatura_iade_gerekcesi,
+        CASE WHEN h.statu = 'Reddedildi' THEN (SELECT z.gerekce FROM denetim_izi z WHERE z.eylem = 'Hakediş Gerekçeyle İade Edildi' AND z.nesne_kimligi = h.kimlik::text ORDER BY z.kimlik DESC LIMIT 1) END red_gerekcesi FROM hakedis h WHERE h.is_emri_ref = $1 ORDER BY h.sira_no`, [e.kimlik])).rows
+      .map((h) => { const bekliyor = (!h.firma_fatura_no || !h.firma_fatura_tarihi) && FATURA_GIRILIR.includes(h.statu); return { kimlik: h.kimlik, hakedisNo: h.hakedis_no, statu: h.statu, brut: h.bu_donem_brut, net: h.net, faturaNo: h.firma_fatura_no, faturaTarihi: h.firma_fatura_tarihi, faturaBekleniyor: bekliyor, iadeGerekcesi: bekliyor ? h.fatura_iade_gerekcesi : null, faturaBildirimi: bekliyor ? faturaBildirimi : null, redGerekcesi: h.red_gerekcesi ?? null }; });
     // F2b: keşif iş emrinin kabulünde keşif tarihi istenir mi; kurulmuş planın tarihi firmaya gösterilir.
     const kesifTarihiGerekir = e.is_emri_turu === 'KN' && e.statu === 'Kabul Bekliyor' && await (await import('./saha.js')).firmaKesifTarihiGerekir(b.db, e.dosya_ref);
     const kesifZamani = e.is_emri_turu === 'KN' ? (await b.db.query(`SELECT planlanan_baslangic FROM kesif WHERE dosya_ref = $1 AND durum IN ('Planlandı', 'Tamamlandı') ORDER BY olusturma_zamani DESC LIMIT 1`, [e.dosya_ref])).rows[0]?.planlanan_baslangic ?? null : null;
     // F4: onarım ve ek iş emrinin kabulünde işaretlenecek işe başlama ön koşulları.
     const onKosullar = ['ON', 'EK'].includes(e.is_emri_turu) && e.statu === 'Kabul Bekliyor' ? ON_KOSULLAR : null;
-    return { ...firmaGorunum(e), kalemler, guvenlik, bolgeler, faturaBildirimi, hakedisler, kesifTarihiGerekir, kesifZamani, onKosullar, firmaOnKosul: e.firma_on_kosul ?? null };
+    return { ...firmaGorunum(e), kalemler, guvenlik, bolgeler, faturaBildirimi, hakedisler, kesifTarihiGerekir, kesifZamani, onKosullar, firmaOnKosul: e.firma_on_kosul ?? null, acilVarisZamani: e.is_emri_turu === 'AC' ? e.acil_varis_zamani ?? null : undefined }; // OND-07
   });
 
   // YG-224, YG-325: Kabul / Koşullu Kabul / Çekince / Ret; kabul onay koduyla tek adımda. Sessizlik kabul sayılmaz.
@@ -1086,6 +1088,8 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
       const ds = (await c.query(`SELECT dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1`, [e.dosya_ref])).rows[0].dosya_sorumlusu_ref;
       await isDurduBildir(c, e, neden!.trim(), false, false, false); // YG-1437; firma kendisi durdurdu, BLD-79 gitmez
       if (ds) await kartAc(c, { tur: 'İş Durduruldu', kategori: 'gorev', baslik: `${e.is_emri_no} · Firma İşi Durdurdu`, ozet: neden!.trim().slice(0, 200), oncelik: 'Yüksek', sahipKullanici: ds, nesneTuru: 'İş Emri', nesneKimligi: e.kimlik });
+      // OND-15: yeniden başlatma Teknik Müdürde; kart ona da düşer (İş Emirleri → Saha Kayıtları → İşi Yeniden Başlat).
+      await kartAc(c, { tur: 'İş Durduruldu', kategori: 'gorev', baslik: `${e.is_emri_no} · Firma İşi Durdurdu · Yeniden Başlatma Kararı`, ozet: `${neden!.trim().slice(0, 160)} · Güvenli koşul sağlanınca İş Emirleri bölümündeki Saha Kayıtlarından İşi Yeniden Başlat ile başlatınız.`, oncelik: 'Yüksek', sahipRol: await rolId(c, 'Teknik Müdür'), nesneTuru: 'İş Emri', nesneKimligi: e.kimlik, ayrik: ['tm'] });
       return { tamam: true };
     });
   });

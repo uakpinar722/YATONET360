@@ -164,6 +164,17 @@ describe('geçici yat kaydı (DNT-22a; YG-023, YG-214, YG-2229)', () => {
     expect([y.gecici_kayit, y.diger_onay_durumu]).toEqual([false, 'Bekliyor']); // model listesi onayı ayrı konu; yat kaydı kalıcı oldu
     expect(await izi(y.kimlik)).toEqual([{ eski: true, yeni: false }]); // kayıt izi tetikleyicisi (yat_iz)
   });
+  it('OND-16/17: Dosya Sorumlusu tanım ve konumu gerekçeyle düzenler; müşteri türünü teklif onaya gitmeden hemen değiştirir; başkası değiştiremez; iz kaydı yazılır', async () => {
+    const d = await dosyaAc(); acilan.push(d.kimlik); await ekipKur(d.kimlik); const c = await gir('ds');
+    expect((await ist('POST', `/api/dosya/${d.kimlik}/ozet-bilgi`, c, { konum: 'Tuzla Tersanesi' })).json().hata).toBe('Değişiklik gerekçesini yazınız.');
+    expect((await ist('POST', `/api/dosya/${d.kimlik}/ozet-bilgi`, c, { konum: 'Tuzla Tersanesi', gerekce: 'Yat tersaneye çekildi' })).statusCode).toBe(200);
+    expect((await sup.query(`SELECT konum FROM dosya WHERE kimlik = $1`, [d.kimlik])).rows[0].konum).toBe('Tuzla Tersanesi');
+    await sup.query(`UPDATE dosya SET musteri_turu = 'Bireysel Müşteri', dosya_niteligi = 'Doğrudan hizmet', odeme_sorumlusu = ARRAY['Yat sahibi'] WHERE kimlik = $1`, [d.kimlik]);
+    expect((await ist('POST', `/api/dosya/${d.kimlik}/musteri-turu-degistir`, await gir('tm'), { tur: 'Sigorta Şirketi', gerekce: 'Sigortalı çıktı' })).statusCode).not.toBe(200);
+    const r = await ist('POST', `/api/dosya/${d.kimlik}/musteri-turu-degistir`, c, { tur: 'Sigorta Şirketi', gerekce: 'Poliçe sonradan bildirildi' }); expect(r.json(), r.body).toEqual({ durum: 'Değiştirildi' });
+    expect((await sup.query(`SELECT musteri_turu, dosya_niteligi, odeme_sorumlusu FROM dosya WHERE kimlik = $1`, [d.kimlik])).rows[0]).toEqual({ musteri_turu: 'Sigorta Şirketi', dosya_niteligi: 'Sigorta bağlantılı', odeme_sorumlusu: ['Sigorta'] });
+    expect((await sup.query(`SELECT count(*)::int n FROM denetim_izi WHERE eylem = 'Müşteri Türü Değiştirildi' AND nesne_kimligi = $1`, [d.kimlik])).rows[0].n).toBe(1);
+  });
   it('DMO-7: Yat Tipi listeden ve Bayrak aynı formdan yazılır; listede olmayan tip reddedilir; bayrak girilince klas eksiğinden bayrak düşer', async () => {
     const d = await dosyaAc(); acilan.push(d.kimlik); await ekipKur(d.kimlik); const c = await gir('ds');
     const turler = (await ist('GET', '/api/yat-turleri', c)).json() as string[]; expect(turler.length).toBeGreaterThan(0);
