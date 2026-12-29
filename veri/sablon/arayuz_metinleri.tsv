@@ -5571,3 +5571,9 @@ Yat değeri kaydedildi: {} (Dayanak: {})	Yacht value saved: {} (Basis: {})
 Yat Değeri:	Yacht Value:	
 Yat Değerini Düzenle	Edit Yacht Value	
 Yat Değerini Kaydet	Save Yacht Value	
+{} Branşını Kaldır	Remove {} Branch	
+Aramayı Genişlet	Widen Search	
+Branş (İsteğe Bağlı)	Branch (Optional)	
+Branş seçince uygun firmalar burada listelenir.	Eligible firms are listed here once you select a branch.	
+Bu branşlarda ve katmanda firma bulunmamaktadır.	There are no firms in these branches and this tier.	
+Yalnız Uygun Olanlar	Eligible Only	

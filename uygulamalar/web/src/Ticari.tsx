@@ -27,7 +27,7 @@ import { eur, miktar as miktarYaz, sayiOku, tarih as gunBicim, tarih, isoZaman, 
 import { TevkifatListesi } from './Tevkifat';
 import { SigortaDosyaAyrinti, SigortaIhbar, SigortaMutabakat, SigortaTalimat } from './SigortaIhbar';
 import { OdemeYatSahibine } from './OdemeYatSahibine';
-import { Fragment, useContext, useEffect, useState, type ReactNode } from 'react';
+import { Fragment, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { IkYonetimi, PersonelIslemlerim } from './Ik';
 import { istek, type Ben } from './api';
 import { useAyrintiGecmisi } from './ayrintiGecmisi';
@@ -111,7 +111,7 @@ import { SozlesmeSureleri } from './SozlesmeSureleri';
 import { EkipKarti, GecikmeBildirimi, GunlukKayit, ParcaVeTeslim, SahaKayitlari } from './Portallar';
 import { OnayYetkisi } from './Nitelik';
 import { IkizGorevler } from './IkizGorev';
-import { Bolum, Talimat } from './BolumAciklama';
+import { Bolum, SoruIpucu, Talimat } from './BolumAciklama';
 import { CeoAdinaSaglayici } from './CeoAdina';
 import { dugmeRenk } from './dugmeRenk';
 import { Rozet, type BugunVeri } from './Bugun';
@@ -512,7 +512,7 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
       </Blok>
       <OnarimTaslagi id={id} yenile={yukle} />{/* F2b (CEO 26.12.2026): onaylı tekliften hazırlanan onarım iş emri taslağı; taslak yoksa görünmez */}
       <Blok baslik="İş Emirleri">
-        {v.isEmirleri.length === 0 && <div className="not">İş emri bulunmamaktadır.<div className="ilk-adim">{iskrtYazar || rollerim.includes('Dosya Sorumlusu') ? 'İlk adım: Onaylı tekliften iş emrini Firmaya Gönder ile açınız.' : 'Onaylı tekliften açılan iş emirleri burada durumlarıyla listelenir.'}</div></div>}
+        {v.isEmirleri.length === 0 && <div className="not">İş emri bulunmamaktadır.<div className="ilk-adim">{/* BRN-1: ipucu iş emri türüne göre */}{iskrtYazar ? (ie.tur === 'KN' ? 'İlk adım: Firmayı seçip mali limiti yazınız; firma keşfe gider, Teknik Rapor ve Fiyat Teklifi gönderir.' : ie.tur === 'GR' ? 'İlk adım: Ana iş emrini ve firmayı seçip garanti ve düzeltme işini Firmaya Gönder ile açınız.' : 'İlk adım: Onaylı tekliften iş emrini Firmaya Gönder ile açınız.') : 'Dosyanın ilk iş emri keşif iş emridir; Operasyon Müdürü açar.'}</div></div>}
         {v.isEmirleri.map((e) => (
           <div key={e.kimlik} className="soru">
             <span>{e.is_emri_no} · {e.firma} · {e.statu}{e.ana_is_emri_ref ? ` · Bağlı Olduğu İş Emri: ${v.isEmirleri.find((a) => a.kimlik === e.ana_is_emri_ref)?.is_emri_no ?? '---'}` : ''}{e.paket_statusu ? ` · ${e.is_emri_turu === 'KN' ? 'Keşif Paketi' : 'İş Paketi'}: ${e.paket_statusu}` : ''}{e.firma_yaniti ? ` · ${e.firma_yaniti}` : ''}{/* YG-889 */ e.namina ? ` · ${e.namina} Namına` : ''}{/* YG-323 */ e.mali_limit !== null && e.mali_limit !== undefined ? ` · Mali Limit: ${eur(e.mali_limit)}${(e.limit_surumu ?? 0) > 1 ? ` (Limit Sürümü ${e.limit_surumu})` : ''}` : ''}</span>
@@ -532,13 +532,12 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
           </div>
         ))}
         {/* İZL-2, GRD-1 A: iş emri çıkaramayan kullanıcıya form yerine tek satır yönlendirme */}
-        {!v.isEmirleri.length && <div className="not">Dosyanın ilk iş emri keşif iş emridir; Operasyon Müdürü açar.</div>}
         {!ieTurleri.length && v.isEmirleri.length > 0 && <div className="not">İş emrini dosyanın Operasyon Müdürü (keşif, onarım, ek iş, planlı hizmet) veya Teknik Müdürü (garanti ve düzeltme) çıkarır.</div>}
         {iskrtYazar && ieTurleri.length > 0 && <>
           <div className="yan"><label htmlFor="e-t">Tür</label><select id="e-t" value={ie.tur} onChange={(x) => setIe({ ...ie, tur: x.target.value })}>{/* DNT-134: yalnız çıkarabileceği türler listelenir (Garanti ve Düzeltme Teknik Müdürde, diğerleri Operasyon Müdüründe); önceden seçilebilip 403 alınıyordu */ izinliIsEmriTurleri(rollerim, v.isEmirleri.length > 0).map(([a, b]) => <option key={a} value={a}>{b}</option>)}</select>
           {ie.tur === 'KN' && v.isEmirleri.filter((e) => e.is_emri_turu === 'KN' && e.eski_akis && !['Kapalı', 'İptal', 'Yerine Geçti'].includes(e.statu)).map((e) => <div key={`ea-${e.kimlik}`} className="uyari" role="note">Dosyada açık keşif iş emri var: {e.is_emri_no} ({e.statu}); gerekmiyorsa iptal ediniz.</div>)}{/* DMO-13 */}
           <label htmlFor="e-f">Firma</label><select id="e-f" value={ie.firma} onChange={(x) => setIe({ ...ie, firma: x.target.value })}><option value="">Seçiniz</option>{firmalar.filter((f) => !/Pasif|Çıkarıldı/.test(f.engel ?? '')).sort((a, b) => Number(Boolean(a.engel)) - Number(Boolean(b.engel))).map((f) => <option key={f.kimlik} value={f.kimlik} disabled={Boolean(f.engel)}>{/* TST2-13, TST-24: pasif ve çıkarılmış firma listelenmez; kullanılabilir firmalar önce */}{f.ticari_unvan}{f.engel ? ` · ${f.engel}` : ''}</option>)}</select></div>
-          <FirmaAdaylari dosya={id} sec={(k) => setIe({ ...ie, firma: k })} />
+          <FirmaAdaylari dosya={id} tur={ie.tur} sec={(k) => setIe({ ...ie, firma: k })} />
           <label htmlFor="e-sg">Firma Seçim Gerekçesi</label><input id="e-sg" value={ie.secim} onChange={(x) => setIe({ ...ie, secim: x.target.value })} />
           <div className="yan"><label htmlFor="e-y">Uygulama Yeri</label><input id="e-y" value={ie.yer} onChange={(x) => setIe({ ...ie, yer: x.target.value })} />
           <label htmlFor="e-bg">Bağımlılıklar (Önce Tamamlanacak İş veya Girdi)</label><input id="e-bg" value={ie.bag} onChange={(x) => setIe({ ...ie, bag: x.target.value })} /></div>
@@ -1883,16 +1882,40 @@ function CaymaKaydi({ teklif, yap }: { teklif: string; yap: (f: () => Promise<an
 }
 
 /** YG-304: kapsamaya göre süzülmüş liste; seçim kişidedir, fiyat ve mesafe sıralamaya girmez. */
-function FirmaAdaylari({ dosya, sec }: { dosya: string; sec: (k: string) => void }) {
-  /* YG-1539: katmanlı aday listesi; Bölge varsayılan, düğmelerle Komşu, Mobil Ekip ve Ulusal katmanı açılır. */
-  const [b, setB] = useState(''); const [l, setL] = useState<{ kimlik: string; ticari_unvan: string; kapsama: string; katman: string; bolgeDisi: boolean; sonuc: string; engeller: string[]; uyarilar: string[] }[] | null>(null); const [h, setH] = useState('');
-  const [mobil, setMobil] = useState(false); const [uygun, setUygun] = useState(false); const [bos, setBos] = useState(false);
-  const getir = (katman: string) => { setH(''); void istek<NonNullable<typeof l>>(`/dosya/${dosya}/firma-adaylari?brans=${encodeURIComponent(b.trim())}&katman=${encodeURIComponent(katman)}${mobil ? '&yalnizMobil=1' : ''}${uygun ? '&yalnizUygun=1' : ''}${bos ? '&yalnizKapasite=1' : ''}`).then(setL).catch((e) => setH(e.message)); };
-  return <><label htmlFor={`fa-${dosya}`}>Branş (Uygun Firmaları Listelemek İçin)</label><input required id={`fa-${dosya}`} value={b} onChange={(e) => setB(e.target.value)} />
-    <label><input type="checkbox" checked={mobil} onChange={(e) => setMobil(e.target.checked)} /> Yalnız mobil ekibi olanlar</label><label><input type="checkbox" checked={uygun} onChange={(e) => setUygun(e.target.checked)} /> Yalnız belgesi geçerli ve uygun olanlar</label><label><input type="checkbox" checked={bos} onChange={(e) => setBos(e.target.checked)} /> Yalnız kapasitesi uygun olanlar</label>
-    <div className="dugmeler"><button className="btn2 kucuk birincil" disabled={!b.trim()} onClick={() => getir('Bölge')}>Uygun Firmaları Listele</button><button className="btn2 kucuk birincil" disabled={!b.trim()} onClick={() => getir('Komşu')}>Komşu Bölgeleri Göster</button><button className="btn2 kucuk birincil" disabled={!b.trim()} onClick={() => getir('Mobil Ekip')}>Mobil Ekipleri Göster</button><button className="btn2 kucuk birincil" disabled={!b.trim()} onClick={() => getir('Ulusal')}>Ulusal Ekipleri Göster</button></div>
-    {h && <div className="hata" role="alert">{h}</div>}{l && l.length === 0 && <Bos m="Bu branş ve katmanda uygun firma bulunmamaktadır." adim="Komşu bölgeleri, mobil veya ulusal ekipleri göstererek aramayı genişletiniz." />}
-    {l && l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Firma</th><th className="sut-dar">Katman</th><th className="tutar">Mesafe</th><th className="sut-dar">Sonuç</th><th>Engel ve Uyarılar</th><th>İşlem</th></tr></thead><tbody>{l.map((f) => <tr key={f.kimlik}><td data-ad="Firma"><b>{f.ticari_unvan}</b></td><td data-ad="Katman" className="sut-dar">{f.katman}</td><td data-ad="Mesafe" className="tutar">{(f as { mesafeKm?: number | null }).mesafeKm != null ? `${(f as { mesafeKm?: number }).mesafeKm} km` : '—'}</td><td data-ad="Sonuç" className="sut-dar"><em className={`rozet ${durumRenk(f.sonuc)}`}>{f.sonuc}</em></td><td data-ad="Engel ve Uyarılar">{f.bolgeDisi || (f as { planlananGecikme?: boolean }).planlananGecikme || (f as { varisAsimi?: boolean }).varisAsimi ? <em className="rozet sari">Dikkat</em> : null}{[...f.engeller, ...f.uyarilar].length ? ` ${[...f.engeller, ...f.uyarilar].join(' ')}` : (f.bolgeDisi || (f as { planlananGecikme?: boolean }).planlananGecikme || (f as { varisAsimi?: boolean }).varisAsimi ? '' : '—')}</td><td data-ad="İşlem">{f.sonuc !== 'Ret' && <button className="lnk" onClick={() => sec(f.kimlik)}>Seç</button>}{f.sonuc === 'Ret' && f.engeller.some((e) => /kapasite/i.test(e)) && <KapasiteIstisnaIste dosya={dosya} firma={f.kimlik} />}</td></tr>)}</tbody></STablo></div>}</>;
+const KATMANLAR = ['Bölge', 'Komşu', 'Mobil Ekip', 'Ulusal'] as const;
+const KATMAN_NOTU: Record<string, string> = { 'Bölge': 'Dosyanın bölgesindeki firmalar listeleniyor.', 'Komşu': 'Bölge ve komşu bölgelerdeki firmalar listeleniyor; varış süresi ve yol maliyeti artabilir.', 'Mobil Ekip': 'Bölge, komşu bölgeler ve mobil ekipler listeleniyor; mobil ekipte yol ve konaklama maliyeti doğabilir.', 'Ulusal': 'Ülke genelindeki tüm firmalar listeleniyor; varış süresi ve maliyet en yüksektir.' };
+
+/**
+ * BRN-1 (CEO 29.12.2026): firma önerisi. Branşlar isteğe bağlı çoklu seçimdir (her seçenekte bölgedeki yetkin firma sayısı); seçince uygun firmalar kendiliğinden listelenir
+ * (önce uygun olanlar, sonra engelli olanlar gerekçesiyle). Tek süzgeç "Yalnız uygun olanlar" (belge geçerli ve kapasite uygun); "Aramayı Genişlet" Bölge → Komşu → Mobil
+ * Ekip → Ulusal sırasıyla genişletir. Keşif iş emrinde olası branşlar ihbar özeti, bulgular ve hasar bölgesinden önceden seçilir (değiştirilebilir). YG-1539 katmanları korunur.
+ */
+function FirmaAdaylari({ dosya, sec, tur }: { dosya: string; sec: (k: string) => void; tur: string }) {
+  const [br, setBr] = useState<{ kod: string; ad: string; bolgeFirma: number }[]>([]); const [secili, setSecili] = useState<string[]>([]); const [oneri, setOneri] = useState<string[]>([]);
+  const [l, setL] = useState<{ kimlik: string; ticari_unvan: string; kapsama: string; katman: string; branslar?: string[]; bolgeDisi: boolean; sonuc: string; engeller: string[]; uyarilar: string[] }[] | null>(null); const [h, setH] = useState('');
+  const [uygun, setUygun] = useState(false); const [katman, setKatman] = useState(0); const onSecildi = useRef(false);
+  useEffect(() => { void istek<{ branslar: typeof br; oneri: string[] }>(`/dosya/${dosya}/firma-branslari`).then((r) => { setBr(r.branslar); setOneri(r.oneri); }).catch(() => setBr([])); }, [dosya]);
+  // Keşif iş emrinde önerilen branşlar bir kez önceden seçilir; kullanıcı değiştirebilir.
+  useEffect(() => { if (tur === 'KN' && !onSecildi.current && oneri.length && !secili.length) { onSecildi.current = true; setSecili(oneri); } }, [tur, oneri]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!secili.length) { setL(null); return; }
+    const t = setTimeout(() => { setH(''); void istek<NonNullable<typeof l>>(`/dosya/${dosya}/firma-adaylari?brans=${encodeURIComponent(secili.join(','))}&katman=${encodeURIComponent(KATMANLAR[katman]!)}${uygun ? '&yalnizUygun=1' : ''}`).then(setL).catch((e) => setH(e.message)); }, 300);
+    return () => clearTimeout(t);
+  }, [dosya, secili.join(','), katman, uygun]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ad = (k: string) => br.find((x) => x.kod === k)?.ad ?? k;
+  return <div className="firma-adaylari">
+    <label htmlFor={`fa-${dosya}`}>Branş (İsteğe Bağlı) <SoruIpucu metin="Yapılacak işin branşlarını seçiniz; seçtikçe uygun firmalar aşağıda listelenir. Keşif iş emrinde olası branşlar ihbar ve bulgulardan önceden seçilir; değiştirebilirsiniz. Firma listede yoksa Aramayı Genişlet ile komşu bölgeleri, mobil ve ulusal ekipleri ekleyiniz." etiket="Firma Önerisi Nasıl Çalışır" /></label>
+    {secili.length > 0 && <div className="yan">{secili.map((k) => <span key={k} className="rozet gri">{ad(k)} <button type="button" className="lnk" aria-label={`${ad(k)} Branşını Kaldır`} onClick={() => setSecili(secili.filter((x) => x !== k))}>×</button></span>)}</div>}
+    <select id={`fa-${dosya}`} value="" onChange={(e) => { if (e.target.value) setSecili([...secili, e.target.value]); }}><option value="">{secili.length ? 'Başka Branş Ekle' : 'Branş Seçiniz'}</option>
+      {br.filter((x) => !secili.includes(x.kod)).map((x) => <option key={x.kod} value={x.kod}>{x.ad} · bölgede {x.bolgeFirma} firma</option>)}</select>
+    {secili.length > 0 && <>
+      <label className="kutu"><input type="checkbox" checked={uygun} onChange={(e) => setUygun(e.target.checked)} /><span>Yalnız Uygun Olanlar</span></label>
+      <div className="not">Katman: {KATMANLAR.slice(0, katman + 1).join(' + ')}. {KATMAN_NOTU[KATMANLAR[katman]!]}</div>
+      {katman < KATMANLAR.length - 1 && <div className="dugmeler"><button type="button" className="btn2 kucuk ertele" onClick={() => setKatman(katman + 1)}>Aramayı Genişlet</button></div>}
+    </>}
+    {!secili.length && <div className="not">Branş seçince uygun firmalar burada listelenir.</div>}
+    {h && <div className="hata" role="alert">{h}</div>}{l && l.length === 0 && <Bos m="Bu branşlarda ve katmanda firma bulunmamaktadır." adim={katman < KATMANLAR.length - 1 ? 'Aramayı Genişlet ile bir sonraki katmanı ekleyiniz.' : 'Başka branş seçiniz veya Firma Yönetimi Müdüründen firma ağının genişletilmesini isteyiniz.'} />}
+    {l && l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Firma</th><th className="sut-dar">Katman</th><th className="tutar">Mesafe</th><th className="sut-dar">Sonuç</th><th>Engel ve Uyarılar</th><th>İşlem</th></tr></thead><tbody>{l.map((f) => <tr key={f.kimlik}><td data-ad="Firma"><b>{f.ticari_unvan}</b>{f.branslar && secili.length > 1 && <div className="ince">{f.branslar.map(ad).join(', ')}</div>}</td><td data-ad="Katman" className="sut-dar">{f.katman}</td><td data-ad="Mesafe" className="tutar">{(f as { mesafeKm?: number | null }).mesafeKm != null ? `${(f as { mesafeKm?: number }).mesafeKm} km` : '—'}</td><td data-ad="Sonuç" className="sut-dar"><em className={`rozet ${durumRenk(f.sonuc)}`}>{f.sonuc}</em></td><td data-ad="Engel ve Uyarılar">{f.bolgeDisi || (f as { planlananGecikme?: boolean }).planlananGecikme || (f as { varisAsimi?: boolean }).varisAsimi ? <em className="rozet sari">Dikkat</em> : null}{[...f.engeller, ...f.uyarilar].length ? ` ${[...f.engeller, ...f.uyarilar].join(' ')}` : (f.bolgeDisi || (f as { planlananGecikme?: boolean }).planlananGecikme || (f as { varisAsimi?: boolean }).varisAsimi ? '' : '—')}</td><td data-ad="İşlem">{f.sonuc !== 'Ret' && <button className="lnk" onClick={() => sec(f.kimlik)}>Seç</button>}{f.sonuc === 'Ret' && f.engeller.some((e) => /kapasite/i.test(e)) && <KapasiteIstisnaIste dosya={dosya} firma={f.kimlik} />}</td></tr>)}</tbody></STablo></div>}</div>;
 }
 
 /** YG-1070, D-135: Ek-2 kaydı; her kayıt yeni sürüm, sınır kuruma yansır; PDF kayıttan üretilir. */

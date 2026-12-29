@@ -585,13 +585,32 @@ export function kalanYollari(s: FastifyInstance, b: Baglam) {
     return { tamam: true };
   });
 
+  // BRN-1 (CEO 29.12.2026): firma araması için ana branş listesi (LST_ANA_BRANS); her branşta dosyanın bölgesinde yetkin firma sayısı ve keşif için olası branş ön seçimi
+  // (ihbar özeti, keşif bulguları, hasar bölgesi kayıtları; brans_onerisi.ts).
+  s.get('/dosya/:id/firma-branslari', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string };
+    if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
+    const l = (await b.db.query(`SELECT deger kod, regexp_replace(coalesce(aciklama, deger), ' \\(Grup [A-Z]\\)$', '') ad FROM deger_listesi WHERE liste_kodu = 'LST_ANA_BRANS' ORDER BY sira, deger`)).rows as { kod: string; ad: string }[];
+    const konum = String((await b.db.query(`SELECT konum FROM dosya WHERE kimlik = $1`, [id])).rows[0]?.konum ?? '').toLocaleLowerCase('tr');
+    const dBolge = await (await import('./firma.js')).dosyaBolgesi(b.db, id);
+    const yk = (await b.db.query(`SELECT y.ana_brans, y.kurulus_ref, y.bolge FROM brans_yetkinligi y JOIN kurulus u ON u.kimlik = y.kurulus_ref WHERE y.durum = 'Aktif' AND y.kapsama = 'Bölge' AND 'Çözüm Ortağı' = ANY(u.kayit_rolleri) AND u.ag_statusu = 'Aktif' AND u.kayit_asamasi IN ('Onaylı', 'Koşullu Onaylı')`)).rows;
+    const say = new Map<string, Set<string>>();
+    for (const x of yk) if (!x.bolge || konum.includes(String(x.bolge).toLocaleLowerCase('tr')) || (dBolge && String(x.bolge).toLocaleLowerCase('tr') === dBolge.toLocaleLowerCase('tr'))) { const s0 = say.get(x.ana_brans) ?? new Set<string>(); s0.add(x.kurulus_ref); say.set(x.ana_brans, s0); }
+    const m = (await b.db.query(`SELECT t.ihtiyac_tanimi, t.ozgun_bildirim, (SELECT string_agg(coalesce(bu.aciklama, ''), ' ') FROM bulgu bu WHERE bu.dosya_ref = d.kimlik) bulgu, (SELECT string_agg(h.bolge_kodu, ' ') FROM hasar_bolgesi h WHERE h.dosya_ref = d.kimlik) bolge
+        FROM dosya d LEFT JOIN talep t ON t.kimlik = d.talep_ref WHERE d.kimlik = $1`, [id])).rows[0] ?? {};
+    const { bransOner } = await import('./brans_onerisi.js');
+    return { branslar: l.map((x) => ({ ...x, bolgeFirma: say.get(x.kod)?.size ?? 0 })), oneri: bransOner([m.ihtiyac_tanimi, m.ozgun_bildirim, m.bulgu, m.bolge], l) };
+  });
+
   // YG-304: atama listesi kapsamadan süzülür, tüm kapılar birlikte değerlendirilir; en yakın veya en ucuz otomatik seçilmez, fiyat ve mesafe sıralamaya girmez.
   s.get('/dosya/:id/firma-adaylari', oturumlu, async (i, y) => {
-    const o = i.oturum!; const { id } = i.params as { id: string }; const q = (i.query ?? {}) as { brans?: string; katman?: string; yalnizMobil?: string; yalnizUygun?: string; yalnizKapasite?: string }; const brans = q.brans?.trim();
+    const o = i.oturum!; const { id } = i.params as { id: string }; const q = (i.query ?? {}) as { brans?: string; katman?: string; yalnizMobil?: string; yalnizUygun?: string; yalnizKapasite?: string };
+    // BRN-1 (CEO 29.12.2026): birden çok ana branş (virgülle); firma herhangi birinde yetkinse listelenir, hangi branşlarda olduğu yazılır.
+    const branslar = [...new Set(String(q.brans ?? '').split(',').map((x) => x.trim()).filter(Boolean))].slice(0, 10); const brans = branslar[0];
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
     if (!brans) return y.code(400).send({ hata: 'Branşı seçiniz.' });
     const konum = String((await b.db.query(`SELECT konum FROM dosya WHERE kimlik = $1`, [id])).rows[0].konum).toLocaleLowerCase('tr');
-    const l0 = (await b.db.query(`SELECT u.kimlik, u.ticari_unvan, y.kapsama, y.bolge FROM brans_yetkinligi y JOIN kurulus u ON u.kimlik = y.kurulus_ref WHERE y.ana_brans = $1 AND y.durum = 'Aktif' AND 'Çözüm Ortağı' = ANY(u.kayit_rolleri) AND u.ag_statusu = 'Aktif' AND u.kayit_asamasi IN ('Onaylı', 'Koşullu Onaylı')`, [brans])).rows;
+    const l00 = (await b.db.query(`SELECT u.kimlik, u.ticari_unvan, y.kapsama, y.bolge, y.ana_brans FROM brans_yetkinligi y JOIN kurulus u ON u.kimlik = y.kurulus_ref WHERE y.ana_brans = ANY($1) AND y.durum = 'Aktif' AND 'Çözüm Ortağı' = ANY(u.kayit_rolleri) AND u.ag_statusu = 'Aktif' AND u.kayit_asamasi IN ('Onaylı', 'Koşullu Onaylı')`, [branslar])).rows;
     // YG-1539: katmanlar Bölge (varsayılan), Komşu, Mobil Ekip, Ulusal; istenen katmana kadar birikimli listelenir.
     const SIRA = ['Bölge', 'Komşu', 'Mobil Ekip', 'Ulusal']; const ust = Math.max(0, SIRA.indexOf(q.katman ?? 'Bölge'));
     const yk = await yatKonumu(b.db, id); const hiz = Number((await b.db.query(`SELECT deger FROM sistem_parametresi WHERE kod = 'ortalama_yol_hizi_kmsa'`)).rows[0]?.deger ?? 60);
@@ -602,7 +621,12 @@ export function kalanYollari(s: FastifyInstance, b: Baglam) {
     const katmanOf = (f: { kapsama: string; bolge: string | null }) => f.kapsama === 'Bölge' ? (!f.bolge || konum.includes(String(f.bolge).toLocaleLowerCase('tr')) || (dBolge && f.bolge.toLocaleLowerCase('tr') === dBolge.toLocaleLowerCase('tr')) ? 'Bölge' : null)
       : f.kapsama === 'Komşu' ? (!f.bolge || !dBolge || f.bolge.toLocaleLowerCase('tr') === dBolge.toLocaleLowerCase('tr') || komsular!.has(f.bolge.toLocaleLowerCase('tr')) ? 'Komşu' : null) : f.kapsama;
     const mobiller = new Set((await b.db.query(`SELECT DISTINCT kurulus_ref FROM brans_yetkinligi WHERE kapsama = 'Mobil Ekip' AND durum = 'Aktif'`)).rows.map((r) => r.kurulus_ref as string));
-    const l = l0.map((f) => ({ ...f, katman: katmanOf(f) })).filter((f) => f.katman && SIRA.indexOf(f.katman) <= ust && (q.yalnizMobil !== '1' || mobiller.has(f.kimlik)));
+    // Firma başına tek satır: en yakın katman ve eşleşen branşlar.
+    const tek = new Map<string, { kimlik: string; ticari_unvan: string; kapsama: string; katman: string; branslar: string[] }>();
+    for (const y0 of l00) { const k = katmanOf(y0); if (!k || SIRA.indexOf(k) > ust) continue; const v = tek.get(y0.kimlik);
+      if (!v) tek.set(y0.kimlik, { kimlik: y0.kimlik, ticari_unvan: y0.ticari_unvan, kapsama: y0.kapsama, katman: k, branslar: [y0.ana_brans] });
+      else { if (!v.branslar.includes(y0.ana_brans)) v.branslar.push(y0.ana_brans); if (SIRA.indexOf(k) < SIRA.indexOf(v.katman)) { v.katman = k; v.kapsama = y0.kapsama; } } }
+    const l = [...tek.values()].filter((f) => q.yalnizMobil !== '1' || mobiller.has(f.kimlik));
     // YG-1539: kapasite süzgeci; aktif iş emri sayısı firmanın iş kapasitesine ulaştıysa kapasite dolu sayılır.
     const kap = new Map((await b.db.query(`SELECT k.kimlik, k.kapasite_is, (SELECT count(*)::int FROM is_emri e WHERE e.kurulus_ref = k.kimlik AND e.statu IN ('Kabul Bekliyor', 'Başlangıç Kontrolünde', 'Aktif', 'Çekinceli', 'Durduruldu') AND NOT EXISTS (SELECT 1 FROM is_emri n WHERE n.is_emri_no = e.is_emri_no AND n.surum > e.surum)) aktif,
         (SELECT min(e.hedef_bitis_tarihi)::text FROM is_emri e WHERE e.kurulus_ref = k.kimlik AND e.statu IN ('Kabul Bekliyor', 'Başlangıç Kontrolünde', 'Aktif', 'Çekinceli', 'Durduruldu')) bosalma,
@@ -615,15 +639,18 @@ export function kalanYollari(s: FastifyInstance, b: Baglam) {
     for (const f of l) {
       const kp = kap.get(f.kimlik) ?? { kapasite: null, aktif: 0, bosalma: null, kritik: 0 }; const dolu = kp.kapasite !== null && kp.aktif >= kp.kapasite;
       const gecikme = dolu && Boolean(kp.bosalma && hd?.h && kp.bosalma > hd.h);
-      if (q.yalnizKapasite === '1' && dolu) continue;
-      const k = await gorevlendirmeKontrolu(b.db, { firma: f.kimlik, dosya: id, brans }); if (q.yalnizUygun === '1' && k.sonuc === 'Ret') continue;
+      if ((q.yalnizKapasite === '1' || q.yalnizUygun === '1') && dolu) continue; // BRN-1: "Yalnız uygun olanlar" belge geçerli ve kapasite uygun demektir
+      let k = await gorevlendirmeKontrolu(b.db, { firma: f.kimlik, dosya: id, brans: f.branslar[0]! });
+      for (const br of f.branslar.slice(1)) { if (k.sonuc === 'Kabul') break; const k2 = await gorevlendirmeKontrolu(b.db, { firma: f.kimlik, dosya: id, brans: br }); if (S[k2.sonuc] < S[k.sonuc]) k = k2; } // en iyi sonuç veren branş
+      if (q.yalnizUygun === '1' && k.sonuc === 'Ret') continue;
       const uy = [...k.uyarilar, ...(f.katman !== 'Bölge' ? ['Bölge dışı: varış süresi ve yol, konaklama maliyeti artabilir.'] : []), ...(dolu ? [`Kapasite dolu: ${kp.aktif} aktif iş / ${kp.kapasite} kapasite.`] : []), ...(gecikme ? [`Planlanan gecikme: firma en erken ${gun(kp.bosalma!)} tarihinde boşalır; dosyanın hedefi ${gun(hd.h!)}.`] : []), ...(hd?.o === 'Kritik' && kp.kritik > 0 ? [`Firmanın ${kp.kritik} aktif Kritik işi vardır.`] : [])];
       // YG-1539, V-1130: yata kuş uçuşu uzaklık ve ortalama yol hızıyla tahmini varış; öncelik varış süresini aşarsa sarı satır.
       const fk = await firmaKonumu(b.db, f.kimlik); const km = yk && fk ? Math.round(mesafeKm(yk, fk)) : null; const varis = km !== null ? Math.round((km / hiz) * 10) / 10 : null;
       const varisAsimi = varis !== null && hedefSaat !== null && varis > hedefSaat; if (varisAsimi) uy.push(`Tahmini varış ${String(varis).replace('.', ',')} saat; öncelik varış süresi ${String(hedefSaat).replace('.', ',')} saattir.`);
-      sonuc.push({ kimlik: f.kimlik, ticari_unvan: f.ticari_unvan, kapsama: f.kapsama, katman: f.katman, bolgeDisi: f.katman !== 'Bölge', sonuc: k.sonuc, engeller: k.engeller, uyarilar: uy, kapasite: kp.kapasite, aktifIs: kp.aktif, kapasiteDolu: dolu, planlananGecikme: gecikme, mesafeKm: km, tahminiVarisSaat: varis, varisAsimi });
+      sonuc.push({ kimlik: f.kimlik, ticari_unvan: f.ticari_unvan, kapsama: f.kapsama, katman: f.katman, branslar: f.branslar, bolgeDisi: f.katman !== 'Bölge', sonuc: k.sonuc, engeller: k.engeller, uyarilar: uy, kapasite: kp.kapasite, aktifIs: kp.aktif, kapasiteDolu: dolu, planlananGecikme: gecikme, mesafeKm: km, tahminiVarisSaat: varis, varisAsimi });
     }
-    return sonuc.sort((a, c) => SIRA.indexOf(a.katman!) - SIRA.indexOf(c.katman!) || S[a.sonuc] - S[c.sonuc] || (a.mesafeKm ?? 1e9) - (c.mesafeKm ?? 1e9) || a.ticari_unvan.localeCompare(c.ticari_unvan, 'tr'));
+    // BRN-1: önce uygun olanlar (Kabul, Koşullu Kabul), sonra engelli olanlar engel gerekçeleriyle; her grupta katman ve mesafe.
+    return sonuc.sort((a, c) => Number(a.sonuc === 'Ret') - Number(c.sonuc === 'Ret') || SIRA.indexOf(a.katman!) - SIRA.indexOf(c.katman!) || S[a.sonuc] - S[c.sonuc] || (a.mesafeKm ?? 1e9) - (c.mesafeKm ?? 1e9) || a.ticari_unvan.localeCompare(c.ticari_unvan, 'tr'));
   });
 
   // YG-1070: yat sahibi kendisini gösteren yetkili kayıtlarını görür ve atar. Kaptanda limit girilmezse sıfırdır.
