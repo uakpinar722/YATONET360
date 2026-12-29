@@ -59,7 +59,7 @@ function KartelaBenzeri({ isEmri, metin, gec }: { isEmri: string; metin: string;
 
 /**
  * Firma ekranı (DMO-12 A, CEO 29.12.2026): iki adım. 1) Teknik Rapor: bulgular, değerlendirme, süre, fotoğraf ve işlem kalemleri (miktar; fiyat yok). 2) Fiyat Teklifi: Teknik Rapordaki
- * kalemler gelir, firma yalnız birim fiyat yazar (fiyat aralığı ve üst sınır uyarısı burada). Tek düğmeyle ikisi birlikte gönderilir; gönderim keşif iş emrini tamamlar.
+ * kalemler gelir, firma yalnız birim fiyat yazar (fiyat aralığı ve üst sınır uyarısı burada). Tek düğmeyle ikisi birlikte gönderilir; keşif iş emri ortak onayla tamamlanır (KOD-2).
  * eski: paketten önce eski düzenle gönderilmiş raporda gösterilecek eski ekran. adimBildir: iş emri adım listesine hangi adımda olunduğunu bildirir.
  */
 export function KesifPaketiFirma({ isEmri, yap, eski, dosya, adimBildir }: { isEmri: string; yap: Yap; eski: ReactNode; /** OND-10 B */ dosya?: string; adimBildir?: (a: 'rapor' | 'fiyat' | 'gonderildi' | 'eski') => void }) {
@@ -83,7 +83,7 @@ export function KesifPaketiFirma({ isEmri, yap, eski, dosya, adimBildir }: { isE
   if (v.durum === 'Eski Akış') return <>{eski}</>;
   const duzenlenir = duzenlenir0;
   if (!duzenlenir) return <Blok baslik="Teknik Rapor ve Fiyat Teklifi">
-    <div className={v.durum === 'Onaylandı' ? 'not' : 'uyari'} role="status">{v.durum === 'Onaylandı' ? `Teknik Raporunuz ve Fiyat Teklifiniz (Rev.${v.surum}) LGM tarafından kabul edildi.` : `Teknik Raporunuz ve Fiyat Teklifiniz (Rev.${v.surum}) LGM kontrolündedir; sonuç size bildirilir.`}{v.durum !== 'Onaylandı' && <div>Bir yanlışınız varsa Dosya Sorumlusuna yazınız; gerekirse paket düzeltme için size iade edilir. {dosya && <button type="button" className="lnk" onClick={() => { try { sessionStorage.setItem(YAZISMA_DOSYA, dosya); } catch { /* depo kapalı */ } window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'mesaj' })); }}>Dosya Sorumlusuna Yaz</button>}</div>}{/* OND-10 B (CEO 29.12.2026): geri çekme yok, iade LGM'de */}</div>
+    <div className={v.durum === 'Onaylandı' ? 'not' : 'uyari'} role="status">{v.durum === 'Onaylandı' ? `Teknik Raporunuz ve Fiyat Teklifiniz (Rev.${v.surum}) LGM tarafından kabul edildi.` : `Teknik Raporunuz ve Fiyat Teklifiniz (Rev.${v.surum}) LGM kontrolündedir; LGM onayladığında keşif iş emri kendiliğinden tamamlanır.`}{v.durum !== 'Onaylandı' && <div>Bir yanlışınız varsa Dosya Sorumlusuna yazınız; gerekirse paket düzeltme için size iade edilir. {dosya && <button type="button" className="lnk" onClick={() => { try { sessionStorage.setItem(YAZISMA_DOSYA, dosya); } catch { /* depo kapalı */ } window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'mesaj' })); }}>Dosya Sorumlusuna Yaz</button>}</div>}{/* OND-10 B (CEO 29.12.2026): geri çekme yok, iade LGM'de */}</div>
     {v.rapor && <div className="not">Rapor No: {v.rapor.rapor_no} · İnceleme Tarihi: {tarih(v.rapor.tarih)} · Tahmini Süre: {v.rapor.sure} İş Günü</div>}
     <div className="tablo"><STablo className="kartli"><thead><tr><th>Kalem</th><th className="tutar">Miktar</th><th className="sut-dar">Birim</th><th className="tutar">Birim Fiyat (EUR)</th><th className="tutar">Tutar</th></tr></thead>
       <tbody>{(v.kalemler ?? []).map((k, n) => <tr key={n}><td data-ad="Kalem"><b>{k.aciklama}</b>{!k.kartela && <div><em className="rozet turuncu">Kartelada Yok</em></div>}</td><td data-ad="Miktar" className="tutar">{miktarYaz(k.miktar)}</td><td data-ad="Birim" className="sut-dar">{k.birim}</td><td data-ad="Birim Fiyat (EUR)" className="tutar">{eur(k.fiyat)}</td><td data-ad="Tutar" className="tutar">{eur(k.tutar)}</td></tr>)}
@@ -109,7 +109,7 @@ export function KesifPaketiFirma({ isEmri, yap, eski, dosya, adimBildir }: { isE
   const gonder = () => void yap(() => istek(`/firma-portal/is-emri/${isEmri}/kesif-paketi`, {
     tarih: f.tarih, bulgular: f.bulgular, sure: sayiOku(f.sure, false), degerlendirme: f.degerlendirme, oneriler: f.oneriler.trim() || undefined, resmiOnay: f.resmi ? f.resmi === 'Evet' : undefined, fotograflar: foto,
     kalemler: kalemler.map((k) => (k.kartela ? { kartela: k.kartela, miktar: sayiOku(k.miktar, false), fiyat: sayiOku(k.fiyat) } : { aciklama: k.aciklama.trim(), birim: k.birim, miktar: sayiOku(k.miktar, false), fiyat: sayiOku(k.fiyat) })),
-  }).then((x) => { taslakTemizle(`kesif:${isEmri}`); return x; }).then(yukle), 'Teknik Raporunuz ve Fiyat Teklifiniz LGM kontrolüne gönderildi; keşif iş emri tamamlandı.');
+  }).then((x) => { taslakTemizle(`kesif:${isEmri}`); return x; }).then(yukle), 'Teknik Raporunuz ve Fiyat Teklifiniz LGM kontrolüne gönderildi; LGM onayladığında keşif iş emri kendiliğinden tamamlanır.');
 
   return <Blok baslik="Teknik Rapor ve Fiyat Teklifi">
     <TaslakNotu onek={`kesif:${isEmri}`} />{/* DMO-6 */}
@@ -141,7 +141,7 @@ export function KesifPaketiFirma({ isEmri, yap, eski, dosya, adimBildir }: { isE
     <button className="btn2 birincil" disabled={raporEksik.length > 0} onClick={() => setAdim('fiyat')}>Fiyat Teklifine Geç</button>
     </>}
     {fiyatta && <>
-      <div className="dugmeler"><button type="button" className="btn2 kucuk" onClick={() => setAdim('rapor')}>Teknik Rapora Dön</button></div>
+      <div className="dugmeler"><button type="button" className="btn2 kucuk ertele" onClick={() => setAdim('rapor')}>Teknik Rapora Dön</button></div>
       <div className="tablo"><STablo className="kartli"><thead><tr><th>Kalem</th><th className="tutar">Miktar</th><th className="sut-dar">Birim</th><th className="tutar">Birim Fiyat (EUR)</th><th className="tutar">Tutar</th></tr></thead>
         <tbody>{kalemler.map((k, n) => <tr key={n}>
           <td data-ad="Kalem"><b>{k.aciklama}</b>{!k.kartela && <div><em className="rozet turuncu">Kartelada Yok</em></div>}

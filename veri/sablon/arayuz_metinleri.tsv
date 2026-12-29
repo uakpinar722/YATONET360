@@ -5525,7 +5525,7 @@ Revize Gerekçesi	Reason for Revision
 Revize İste	Request Revision	
 Teklif eski kapsam cetveline dayanıyor; onaya gönderilemez.	The quotation is based on an outdated scope schedule; it cannot be sent for approval.	
 Sahaya Varış: {}	Arrival on Site: {}	
-Keşif bulgularınızı aşağıdaki Teknik Rapor bölümünde yazınız; Fiyat Teklifi ile birlikte gönderdiğinizde keşif iş emri kendiliğinden tamamlanır.	Write your survey findings in the Technical Report section below; when you send it together with the Price Quotation, the survey work order is completed automatically.	
+Keşif bulgularınızı aşağıdaki Teknik Rapor bölümünde yazınız; Fiyat Teklifi ile birlikte gönderiniz. LGM onayladığında keşif iş emri kendiliğinden tamamlanır.	Write your survey findings in the Technical Report section below and send them together with the Price Quotation. When LGM approves, the survey work order is completed automatically.	
 Bu iş emrinde kalem tanımlı değildir; ilerlemeyi Teknik Durum ve Ek İş bölümünden yazınız.	No items are defined on this work order; record progress in the Technical Status and Additional Work section.	
 Fiyat Teklifine Geç	Proceed to Price Quotation	
 İşlem kalemi bulunmamaktadır.	There are no work items.	
@@ -5534,3 +5534,4 @@ Teknik Rapor ve Fiyat Teklifini Gönder	Send Technical Report and Price Quotatio
 Teknik Rapora Dön	Back to Technical Report	
 Teknik Raporunuz ve Fiyat Teklifiniz (Rev.{}) LGM kontrolündedir; sonuç size bildirilir.	Your Technical Report and Price Quotation (Rev.{}) are under LGM review; you will be notified of the result.	
 Teknik Raporunuz ve Fiyat Teklifiniz (Rev.{}) LGM tarafından kabul edildi.	Your Technical Report and Price Quotation (Rev.{}) have been accepted by LGM.	
+Teknik Raporunuz ve Fiyat Teklifiniz (Rev.{}) LGM kontrolündedir; LGM onayladığında keşif iş emri kendiliğinden tamamlanır.	Your Technical Report and Price Quotation (Rev.{}) are under LGM review; when LGM approves, the survey work order is completed automatically.	

@@ -359,10 +359,9 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
       const p = (await c.query(`INSERT INTO kesif_paketi (dosya_ref, is_emri_ref, kurulus_ref, surum, firma_raporu_ref, cetvel_ref, firma_teklifi_ref, giren_ref, risk_kesif_ref, risk_rapor_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING kimlik, dosya_ref, surum`,
         [e.dosya_ref, e.kimlik, e.kurulus_ref, (onceki?.surum ?? 0) + 1, fr.kimlik, cv.kimlik, ft.kimlik, o.kullanici, onceki?.risk_kesif_ref ?? null, onceki?.risk_rapor_ref ?? null])).rows[0];
       await teklifSayaciBaslat(c, e.dosya_ref); // YG-199
-      // DMO-12 A (CEO 29.12.2026): gönderim iki ayrı numaralı LGM belgesi üretir (Çözüm Ortağı Teknik Raporu fiyatsız, Çözüm Ortağı Fiyat Teklifi) ve keşif iş emrini
-      // kendiliğinden Tamamlandı yapar (İş Tamamlandı ile aynı alanlar). İade veya revize sonrası yeniden gönderimde iş emri zaten Tamamlandı'dır.
+      // DMO-12 A (CEO 29.12.2026): gönderim iki ayrı numaralı LGM belgesi üretir (Çözüm Ortağı Teknik Raporu fiyatsız, Çözüm Ortağı Fiyat Teklifi).
+      // KOD-2: keşif iş emri gönderimle değil, paketin ortak onayıyla Tamamlandı olur (iade ve revize sırasında Aktif kalır).
       { const { belgeUret } = await import('./belge_uret.js'); await belgeUret(c, { tur: 'Çözüm Ortağı Teknik Raporu', nesne: p.kimlik, dosya: e.dosya_ref }); await belgeUret(c, { tur: 'Çözüm Ortağı Fiyat Teklifi', nesne: p.kimlik, dosya: e.dosya_ref }); }
-      await c.query(`UPDATE is_emri SET statu = 'Tamamlandı', firma_tamamlama_zamani = coalesce(firma_tamamlama_zamani, now()), guncelleme_zamani = now() WHERE kimlik = $1 AND statu IN ('Başlangıç Kontrolünde', 'Aktif')`, [e.kimlik]);
       await sureBitir(c, { tur: 'Keşif', dosya: e.dosya_ref }); // F2b: keşfi firma yapar; paket gelince keşif süresi biter (Teknik Uzmanın keşif kaydı isteğe bağlıdır)
       const toplam = R2(kalemler.reduce((a, k) => a + R2(k.fiyat * k.miktar), 0));
       await kontrolKartlari(c, p, `Rev.${p.surum} · ${kalemler.length} kalem · Firma toplamı ${tutar(toplam)} EUR${disi ? ` · ${disi} kalem fiyat aralığının üst sınırını aşıyor` : ''}${kalemler.some((k) => !k.kartela) ? ' · Kartela dışı kalem var' : ''}. Kabul ölçütlerini ve kalite kabul sınıfını yazıp onaylayınız.`);

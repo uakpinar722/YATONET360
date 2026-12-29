@@ -445,12 +445,12 @@ describe('DMO-10 firmadan revize teklif ve güncel kapsam cetveli', () => {
 });
 
 describe('DMO-12 Teknik Rapor ve Fiyat Teklifi iki adım', () => {
-  it('gönderim keşif iş emrini tamamlar; fiyatsız Çözüm Ortağı Teknik Raporu ve ayrı numaralı Çözüm Ortağı Fiyat Teklifi belgesi kuyruğa girer; paketli keşifte İş Tamamlandı yok; iade sonrası yeniden gönderim çalışır', async () => {
+  it('gönderimle keşif iş emri Aktif kalır, ortak onayla Tamamlandı olur (KOD-2); fiyatsız Çözüm Ortağı Teknik Raporu ve ayrı numaralı Çözüm Ortağı Fiyat Teklifi belgesi kuyruğa girer; paketli keşifte İş Tamamlandı yok; iade sonrası yeniden gönderim çalışır', async () => {
     const { coBelgeTanim } = await import('../src/belge_uret.js');
     const h = await hazir();
     await o.sup.query(`UPDATE is_emri SET statu = 'Aktif' WHERE kimlik = $1`, [h.isEmri]);
     const g = await paketGonder(h.isEmri, [{ kartela: KARTELA, miktar: 10, fiyat: 50 }]); expect(g.statusCode, g.body).toBe(200);
-    expect((await o.sup.query(`SELECT statu, firma_tamamlama_zamani IS NOT NULL t FROM is_emri WHERE kimlik = $1`, [h.isEmri])).rows[0]).toEqual({ statu: 'Tamamlandı', t: true });
+    expect((await o.sup.query(`SELECT statu FROM is_emri WHERE kimlik = $1`, [h.isEmri])).rows[0].statu).toBe('Aktif');
     const p = (await o.sup.query(`SELECT kimlik FROM kesif_paketi WHERE is_emri_ref = $1`, [h.isEmri])).rows[0].kimlik;
     expect((await o.sup.query(`SELECT tur FROM belge_uretim WHERE nesne = $1 ORDER BY tur`, [p])).rows.map((x) => x.tur)).toEqual(['Çözüm Ortağı Fiyat Teklifi', 'Çözüm Ortağı Teknik Raporu']);
     const tr = await coBelgeTanim(o.db, p, false); const ft = await coBelgeTanim(o.db, p, true);
@@ -459,6 +459,10 @@ describe('DMO-12 Teknik Rapor ve Fiyat Teklifi iki adım', () => {
     expect((await o.ist('POST', `/api/firma-portal/is-emri/${h.isEmri}/tamamlandi`, firmaC)).statusCode).toBe(409);
     expect((await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/iade`, await o.gir('oy'), { gerekce: 'Miktarı düzeltiniz' })).statusCode).toBe(200);
     expect((await paketGonder(h.isEmri, [{ kartela: KARTELA, miktar: 9, fiyat: 50 }])).statusCode).toBe(200);
-    expect((await o.sup.query(`SELECT statu FROM is_emri WHERE kimlik = $1`, [h.isEmri])).rows[0].statu).toBe('Tamamlandı');
+    expect((await o.sup.query(`SELECT statu FROM is_emri WHERE kimlik = $1`, [h.isEmri])).rows[0].statu).toBe('Aktif'); // iade sırasında Aktif kalır
+    await olcutVeSinif(h.dosya);
+    expect((await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/onay`, await o.gir('ty'), {})).statusCode).toBe(200);
+    expect((await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/onay`, await o.gir('oy'), {})).statusCode).toBe(200);
+    expect((await o.sup.query(`SELECT statu FROM is_emri WHERE kimlik = $1`, [h.isEmri])).rows[0].statu).toBe('Tamamlandı'); // KOD-2: ortak onayla
   });
 });
