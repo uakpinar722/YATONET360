@@ -135,7 +135,7 @@ export function KesifPaketiFirma({ isEmri, yap, eski, dosya }: { isEmri: string;
 }
 
 type LgmSatir = { kimlik: string; satir_kodu: string; kartela_kodu: string | null; kartela_disi: boolean; ana_brans?: string | null; alt_brans?: string | null; tali_brans?: string | null; aciklama: string; miktar: number; birim: string; isin_niteligi: string; bedel_turu: string; satir_turu: string; teknik_pay: number; olculemez: boolean; kabul_olcutu: string | null; birim_fiyat_eur?: number; tutar?: number; aralik_disi: boolean | null };
-type LgmPaket = {
+type LgmPaket = { revizeIstenebilir?: boolean;
   paket: null | { kimlik: string; surum: number; durum: string; kabulSinifi: string | null; iadeGerekcesi: string | null; iadeRol: string | null; firmaToplam?: number; ortak: OrtakDurum; parasal?: { makam: string; durum: string; kart: string | null } | null; gecmis: { surum: number; durum: string; iade_gerekcesi: string | null; iade_zamani: string | null }[]; teklif: { kimlik?: string; teklif_no: string; statu: string } | null;
     rapor: { rapor_no: string; tarih: string; bulgular: string; onerilen_islemler: string; sure: number; firma_degerlendirmesi: string; resmi_onay_gerekir: boolean | null; fotograflar: { kimlik: string; ad: string }[]; firma: string }; satirlar: LgmSatir[] };
   asgariSinif?: { sinif: string | null; neden: string | null }; birimler?: string[]; eskiCetvel: boolean; knVar: boolean; rollerim: string[]; fiyatGorur?: boolean;
@@ -177,6 +177,7 @@ function SatirDuzelt({ s, birimler, kaydet, vazgec }: { s: LgmSatir; birimler: s
  * paketsiz dosyada (yurt dışı, eski kayıt, keşif iş emri olmayan dosya) ve onaylı paket sonrasında ek iş ve revizyon için gösterilir.
  */
 export function KesifPaketiKontrol({ id, eskiCetvel, yenile }: { id: string; eskiCetvel: ReactNode; yenile: () => unknown }) {
+  const [rv, setRv] = useState<string | null>(null); // DMO-10 A: revize isteme gerekçesi (null: kapalı)
   const [v, setV] = useState<LgmPaket | null>(null); const [hata, setHata] = useState(''); const [not, setNot] = useState('');
   const [olcut, setOlcut] = useState<Record<string, string>>({}); const [duzelt, setDuzelt] = useState<string | null>(null); const [iade, setIade] = useState<string | null>(null);
   const yukle = () => istek<LgmPaket>(`/dosya/${id}/kesif-paketi`).then(setV);
@@ -198,6 +199,10 @@ export function KesifPaketiKontrol({ id, eskiCetvel, yenile }: { id: string; esk
     <Blok baslik="Keşif Paketi · LGM Kontrolü ve Ortak Onay">
       {hata && <div className="hata" role="alert">{hata}</div>}{not && <div className="not" role="status">{not}</div>}
       <div className="not">Rev.{p.surum} · {p.rapor.firma} · Rapor No: {p.rapor.rapor_no} · <em className={`rozet ${durumRenk(p.durum)}`}>{p.durum === 'Kontrolde' ? 'LGM Kontrolünde' : p.durum}</em></div>
+      {v.revizeIstenebilir && (rv === null ? <div className="dugmeler"><button className="btn2 kucuk ertele" onClick={() => setRv('')}>Firmadan Revize Teklif İste</button></div>
+        : <div className="ozet"><label htmlFor={`rv-${id}`}>Revize Gerekçesi</label><input id={`rv-${id}`} required placeholder="Örnek: Boya kaleminin miktarı ve birim fiyatı yeniden değerlendirilmeli" value={rv} onChange={(e) => setRv(e.target.value)} />
+          <div className="not">Firmanın Rapor adımı önceki bilgilerle yeniden açılır; firma gönderince yeni sürüm kontrol ve ortak onaydan geçer, fiyat teklifi kendiliğinden revize olur ve bekleyen müşteri onayı yeni sürümle yeniden gönderilir.</div>
+          <div className="dugmeler"><button className="btn2 kucuk ertele" disabled={rv.trim().length < 5} onClick={() => void yap(() => istek(`/dosya/${id}/kesif-paketi/revize-iste`, { gerekce: rv.trim() }), 'Revize teklif firmadan istendi.').then(() => setRv(null))}>Revize İste</button><button type="button" className="btn2 kucuk" onClick={() => setRv(null)}>Vazgeç</button></div></div>)}{/* DMO-10 A */}
       <OrtakKararYolu d={p.ortak} satirsiz aciklama={KESIF_ORTAK_ACIKLAMA} />
       {/* F4 (CEO 26.12.2026, ADM-1 A): parasal onay ortak onay kartının üçüncü imzasıdır; sıra kendisindeyse makam bu ekranda aynı kartla onaylar (ayrı ekran yok). */}
       {p.parasal?.kart && <ParasalImza kart={p.parasal.kart} yenile={() => { void yukle(); void yenile(); }} />}

@@ -109,6 +109,12 @@ async function parasalImza(db: Db, t: { kimlik: string; statu: string; son_onay_
   return { makam: `Parasal Onay · ${makam}`, durum: onayli ? 'Onayladı' : t.statu === 'Reddedildi' ? 'Reddetti' : 'Bekliyor', zaman: null, gerekce: null, onerilen: null, vekaleten: false, sira: !onayli && k?.durum === 'Bekliyor', kart: !onayli && k?.durum === 'Bekliyor' ? k.kimlik as string : null };
 }
 
+/** DMO-10 A: revize teklif istenebilir mi (son paket Onaylandı, dosyada karar almış ana teklif yok, isteyen dosyanın Dosya Sorumlusu). */
+async function revizeIstenebilir(db: Db, p: { durum: string; dosya_ref: string }, kullanici: string): Promise<boolean> {
+  if (p.durum !== 'Onaylandı') return false;
+  const r = (await db.query(`SELECT d.dosya_sorumlusu_ref = $2 ds, EXISTS (SELECT 1 FROM fiyat_teklifi f WHERE f.dosya_ref = d.kimlik AND f.teklif_turu = 'Fiyat Teklifi' AND f.ana_teklif_ref IS NULL AND f.statu = 'Karar') karar FROM dosya d WHERE d.kimlik = $1`, [p.dosya_ref, kullanici])).rows[0];
+  return Boolean(r?.ds && !r.karar);
+}
 /** İki onay tamamlanınca tek işlemde kesinleşir: cetvel, LGM Teknik Raporu, kalite planı, LGM teklifi (ve onaya gönderim), aşama, kartlar ve bildirimler. */
 async function kesinlestir(c: PoolClient, p: any, iz: IzBaglami): Promise<{ teklif: { kimlik: string; teklifNo: string; durum: string } | null; teklifNotu: string | null }> {
   const d = (await c.query(`SELECT * FROM dosya WHERE kimlik = $1`, [p.dosya_ref])).rows[0];
@@ -326,6 +332,7 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
       const fr = (await firmaTeknikRaporuYazKesif(c, [await altNumara(c, d.dosya_no, 'FR'), e.dosya_ref, e.kimlik, e.kurulus_ref, g.tarih, g.bulgular!.trim(), oneriler, sure, g.degerlendirme!.trim(), o.kullanici, typeof g.resmiOnay === 'boolean' ? g.resmiOnay : null, fotograflar])).rows[0];
       if (!fr.yeni && eskiRapor) await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Firma Raporu Yeniden Gönderildi', nesneTuru: 'Firma Teknik Raporu', nesneKimligi: fr.kimlik, eski: eskiRapor, yeni: { tarih: g.tarih, bulgular: g.bulgular!.trim(), oneriler, sure, degerlendirme: g.degerlendirme!.trim() }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id, kanal: 'Firma Portalı' });
       if (onceki) { // iade edilen sürüm yerine geçer
+        await kartlariKapat(c, { tur: 'Revize Teklif İstendi', nesne: e.kimlik, durum: ['Bekliyor'] }); // DMO-10 A
         await c.query(`UPDATE kesif_paketi SET durum = 'Yerine Geçti' WHERE kimlik = $1`, [onceki.kimlik]);
         await c.query(`UPDATE kapsam_cetveli SET durum = 'Yerine Geçti' WHERE kimlik = $1 AND durum = 'Onayda'`, [onceki.cetvel_ref]);
         await c.query(`UPDATE firma_fiyat_teklifi SET durum = 'Seçilmedi' WHERE kimlik = $1 AND durum = 'Gönderildi'`, [onceki.firma_teklifi_ref]);
@@ -388,6 +395,7 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
     const risk = { ekPaket: ir.ekPaket, riskler: p.durum === 'Kontrolde' ? ir.riskler : ir.riskler.filter((x) => x.kod === secili), secili };
     return {
       risk,
+      revizeIstenebilir: await revizeIstenebilir(b.db, p, o.kullanici), // DMO-10 A
       paket: { kimlik: p.kimlik, surum: p.surum, durum: p.durum, kabulSinifi: p.kabul_sinifi, iadeGerekcesi: p.iade_gerekcesi, iadeRol, rapor: r, satirlar, firmaToplam: fiyatGorur ? R2(satirlar.reduce((a, x) => a + (x.tutar ?? 0), 0)) : undefined, ortak, gecmis, teklif, parasal },
       asgariSinif: await paketAsgariSinifi(b.db, id, satirlar.map((x) => x.kartela_kodu).filter(Boolean)), birimler: await birimler(), eskiCetvel, knVar, rollerim, fiyatGorur,
       // KOD-5 (CEO 26.12.2026): izin yazısı (Liman Başkanlığı vb.) gerektiren satırlar önceden bilgi uyarısı olarak görünür; engel değildir.
@@ -524,6 +532,28 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
   });
 
   // Gerekçeyle firmaya iade: firma aynı ekranda düzeltip yeni sürümle gönderir.
+  /**
+   * DMO-10 A (CEO 29.12.2026): keşif paketi onaylandıktan sonra, teklif henüz karar almadan Dosya Sorumlusu firmadan gerekçeyle revize teklif ister. Paket "İade Edildi"
+   * olur; firmanın keşif iş emri sayfasındaki Rapor adımı önceki rapor, kalem ve fiyatlar dolu olarak yeniden açılır. Firma gönderince yeni sürüm olağan LGM kontrolü
+   * ve ortak onaydan geçer; onaylanınca LGM fiyat teklifi DMO-4 kuralıyla kendiliğinden revize olur (önceki sürüm Yerine Geçti, bekleyen onay talebi düşer).
+   */
+  s.post('/dosya/:id/kesif-paketi/revize-iste', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string }; const { gerekce } = (i.body ?? {}) as { gerekce?: string };
+    if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
+    const p = await sonPaket(b.db, 'dosya_ref', id);
+    if (!p || !(await revizeIstenebilir(b.db, p, o.kullanici))) return y.code(409).send({ hata: 'Revize teklif, keşif paketi onaylandıktan sonra ve teklif karar almadan önce dosyanın Dosya Sorumlusunca istenir. Karar verilmiş teklifte ek iş için ek teklif yolu kullanılır.' });
+    if (!gerekce?.trim() || gerekce.trim().length < 5) return y.code(400).send({ hata: 'Revize isteme gerekçesini yazınız; firma düzeltmeyi bu gerekçeye göre yapar.' });
+    return islem(async (c) => {
+      const metin = `LGM revize teklif istedi: ${gerekce.trim()}. Düzeltip yeniden gönderiniz.`;
+      if (!(await c.query(`UPDATE kesif_paketi SET durum = 'İade Edildi', iade_gerekcesi = $2, iade_eden_ref = $3, iade_zamani = now() WHERE kimlik = $1 AND durum = 'Onaylandı'`, [p.kimlik, metin.slice(0, 1000), o.kullanici])).rowCount) throw hata(409, 'Paket bu arada değişti; sayfayı yenileyiniz.');
+      const e = (await c.query(`SELECT kimlik, is_emri_no FROM is_emri WHERE kimlik = $1`, [p.is_emri_ref])).rows[0];
+      const firma = (await c.query(`SELECT kullanici_ref FROM kurulus_kullanici WHERE kurulus_ref = $1`, [p.kurulus_ref])).rows.map((x) => x.kullanici_ref as string);
+      await bildir(c, { olay: `kesif-paketi-revize:${p.kimlik}`, kullanicilar: firma, baslik: `${e.is_emri_no} · LGM Revize Teklif İstedi`, ozet: gerekce.trim().slice(0, 300), eposta: true });
+      for (const k of firma) await kartAc(c, { tur: 'Revize Teklif İstendi', kategori: 'islem', baslik: `${e.is_emri_no} · Revize Teklif İstendi`, ozet: `${gerekce.trim().slice(0, 200)} · İş emrinin Rapor adımında düzeltip yeniden gönderiniz.`, sahipKullanici: k, nesneTuru: 'İş Emri', nesneKimligi: e.kimlik, ayrik: [p.kimlik] });
+      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Firmadan Revize Teklif İstendi', nesneTuru: 'Keşif Paketi', nesneKimligi: p.kimlik, yeni: { surum: p.surum }, gerekce: gerekce.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      return { durum: 'İade Edildi' };
+    });
+  });
   s.post('/dosya/:id/kesif-paketi/iade', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const { gerekce } = (i.body ?? {}) as { gerekce?: string };
     const k = await kontrolcu(id, o.kullanici); if ('hata' in k) return y.code(k.hata[0]).send({ hata: k.hata[1] });

@@ -1,6 +1,6 @@
 # YATONET 360 API Dokümanı
 
-Kaynak koddan üretilmiştir (`npm run api-dokumani`); 253 modül, 1686 uç nokta. Elle düzeltilmez; kod değişince yeniden üretilir.
+Kaynak koddan üretilmiştir (`npm run api-dokumani`); 253 modül, 1688 uç nokta. Elle düzeltilmez; kod değişince yeniden üretilir.
 
 ## Genel Kurallar
 
@@ -2417,7 +2417,8 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 253 modül, 1686 uç nokt
 | POST | `/api/teklif/:id/eksper-karsilastirma` | Oturum | — |
 | POST | `/api/teklif/:id/yeniden-degerlendirme` | Oturum | YG-204: teknik gerekçesi olan onaylanmayan kalem için bir kez; K-241 ikili teyidiyle gider. Dışa giden metne teminat yazılmaz. |
 | POST | `/api/yeniden-degerlendirme/:id/sonuc` | Oturum | — |
-| POST | `/api/teklif/:id/revizyon` | Oturum | YG-193: revizyon yeni sürüm, önceki Yerine Geçti; toplam değişmesi tek başına gerekçe değildir. |
+| POST | `/api/teklif/:id/guncel-cetvel` | Oturum | YG-193: revizyon yeni sürüm, önceki Yerine Geçti; toplam değişmesi tek başına gerekçe değildir. DMO-10: eski cetvele bağlı karar almamış teklifte tek düğme Güncel Cetvelle Yenile (teklifi hazırlayan veya dosyanın Dosya Sorumlusu). |
+| POST | `/api/teklif/:id/revizyon` | Oturum | — |
 | POST | `/api/teklif/:id/cayma` | Oturum | YG-1450, YG-152: bireysel müşteri cayma; iade 14 gün içinde (BLD-47 Ticari modülünde). |
 
 ### teklif_kesif
@@ -2433,7 +2434,8 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 253 modül, 1686 uç nokt
 | POST | `/api/dosya/:id/kesif-paketi/sinif` | Oturum | Kalite kabul sınıfı (A–D); kalite planı kuralındaki alt sınır uygulanır (YG-281). |
 | POST | `/api/dosya/:id/kesif-paketi/risk` | Oturum | F6a-K1 (CEO 28.12.2026, B): ek keşif paketini önceden işaretlenmiş gizli hasar riskine bağlama (boş: yeni bulgu). Bağ değişirse iki onay yenilenir (ikisi de bağı görerek onaylar). |
 | POST | `/api/dosya/:id/kesif-paketi/onay` | Oturum | Ortak onay: Operasyon Müdürü ve Teknik Müdür ayrı ayrı onaylar (sıra serbest); ikincisiyle paket kesinleşir. Aynı kişi iki rolü taşıyorsa (yat değeri ortak kararı, K-240) onay verilmez. |
-| POST | `/api/dosya/:id/kesif-paketi/iade` | Oturum | Gerekçeyle firmaya iade: firma aynı ekranda düzeltip yeni sürümle gönderir. |
+| POST | `/api/dosya/:id/kesif-paketi/revize-iste` | Oturum | Gerekçeyle firmaya iade: firma aynı ekranda düzeltip yeni sürümle gönderir. DMO-10 A (CEO 29.12.2026): keşif paketi onaylandıktan sonra, teklif henüz karar almadan Dosya Sorumlusu firmadan gerekçeyle revize teklif ister. Paket "İade Edildi" olur; firmanın keşif iş emri sayfasındaki Rapor adımı önceki rapor, kalem ve fiyatlar dolu olarak yeniden açılır. Firma gönderince yeni sürüm olağan LGM kontrolü ve ortak onaydan geçer; onaylanınca LGM fiyat teklifi DMO-4 kuralıyla kendiliğinden revize olur (önceki sürüm Yerine Geçti, bekleyen onay talebi düşer). |
+| POST | `/api/dosya/:id/kesif-paketi/iade` | Oturum | — |
 
 ### teklif_madde
 

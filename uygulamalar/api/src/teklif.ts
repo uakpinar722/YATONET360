@@ -196,7 +196,7 @@ export async function aritmetikKontrol(db: Db, teklif: string): Promise<string |
 /** YG-156: teklif cetvele dayanıyorsa cetvel hâlâ dosyanın onaylı (yürürlükteki) sürümü olmalıdır. */
 export async function cetvelDegistiEngeli(db: Db, teklif: string): Promise<string | null> {
   const r = (await db.query(`SELECT c.durum, c.surum FROM fiyat_teklifi f JOIN kapsam_cetveli c ON c.kimlik = f.cetvel_ref WHERE f.kimlik = $1`, [teklif])).rows[0];
-  return r && r.durum !== 'Onaylı' ? `Teklifin dayandığı kapsam cetveli (Rev.${r.surum}) yeni sürümle değişmiştir; önceki onay geçerli değildir. Teklifi güncel cetvelden revize ediniz.` : null;
+  return r && r.durum !== 'Onaylı' ? `Teklifin dayandığı kapsam cetveli (Rev.${r.surum}) yeni sürümle değişmiştir; önceki onay geçerli değildir. Fiyat Teklifleri bölümünde Güncel Cetvelle Yenile deyiniz; teklif güncel cetvel ve keşif paketiyle yeniden kurulur.` : null; // DMO-10
 }
 
 export function toplamlar(kalemler: { tutar_eur: number | string; opsiyon: boolean }[], indirimOrani: number | null, kesifMahsubu: number, kdvOrani: number) {
@@ -452,6 +452,44 @@ async function teklifYerineGecir(c: Db, teklif: string, gerekce: string, aktor: 
   await onayTalebiGuncelle(c, { nesne_kimligi: teklif, durum: 'Bekliyor' }, { durum: 'İptal' }); // YG-156
   await izYaz(c, { aktor, eylem: 'Teklif Yerine Geçti', nesneTuru: 'Teklif', nesneKimligi: teklif, gerekce, sonuc: 'Başarılı', kanal: 'Sistem' });
   return true;
+}
+/**
+ * DMO-10 (29.12.2026): eski (Yerine Geçti) kapsam cetveline bağlı kalmış, karar almamış teklif güncel Onaylı cetvelle ve o cetvelin onaylı keşif paketindeki firma
+ * teklifiyle yeniden kurulur (teklifOlustur: kartela bandı, alt banda taşıma ve DMO-4 tek açık ana teklif kuralları uygulanır). Eski sürüm silinmez, Yerine Geçti olur.
+ */
+export async function guncelCetvelleYenile(c: PoolClient, teklif: string, iz: IzBaglami): Promise<{ kimlik: string; teklifNo: string }> {
+  const t = (await c.query(`SELECT f.*, k.durum cetvel_durumu FROM fiyat_teklifi f JOIN kapsam_cetveli k ON k.kimlik = f.cetvel_ref WHERE f.kimlik = $1`, [teklif])).rows[0];
+  const hata = (m: string) => Object.assign(new Error(m), { statusCode: 409 });
+  if (!t) throw Object.assign(new Error('Teklif bulunamadı.'), { statusCode: 404 });
+  if (['Karar', 'Yerine Geçti'].includes(t.statu)) throw hata('Karar verilmiş veya yerine geçmiş teklif yenilenmez.');
+  if (t.cetvel_durumu === 'Onaylı') throw hata('Teklif zaten güncel kapsam cetveline dayanıyor.');
+  const d = (await c.query(`SELECT * FROM dosya WHERE kimlik = $1`, [t.dosya_ref])).rows[0];
+  // Güncel cetvelin firma teklifi: önce onaylı keşif paketinden, yoksa (eski cetvel yolu) cetvele bağlı gönderilmiş/seçilmiş firma teklifinden.
+  const p = (await c.query(`SELECT p.firma_teklifi_ref FROM kesif_paketi p JOIN kapsam_cetveli k ON k.kimlik = p.cetvel_ref AND k.durum = 'Onaylı' WHERE p.dosya_ref = $1 AND p.durum = 'Onaylandı' ORDER BY p.surum DESC LIMIT 1`, [t.dosya_ref])).rows[0]
+    ?? (await c.query(`SELECT f.kimlik firma_teklifi_ref FROM firma_fiyat_teklifi f JOIN kapsam_cetveli k ON k.kimlik = f.cetvel_ref AND k.durum = 'Onaylı' WHERE f.dosya_ref = $1 AND f.durum IN ('Gönderildi', 'Seçildi') ORDER BY f.olusturma_zamani DESC LIMIT 1`, [t.dosya_ref])).rows[0];
+  if (!p) throw hata('Güncel kapsam cetveline bağlı firma fiyat teklifi bulunamadı. Keşif Paketi bölümünde Firmadan Revize Teklif İste deyiniz; firmanın yeni paketi onaylanınca teklif güncel cetvelle kendiliğinden yenilenir.');
+  const girdi: TeklifGirdisi = { firmaTeklifi: p.firma_teklifi_ref, muhatap: t.teklif_muhatabi, ...(t.ana_teklif_ref ? { ekTeklif: t.ana_teklif_ref } : {}) };
+  const h = await teklifHazirligi(c, d, girdi); if ('engel' in h) throw Object.assign(new Error(h.engel.hata), { statusCode: h.engel.kod });
+  const yeni = await teklifOlustur(c, d, h.hazir, girdi, t.hazirlayan_ref, iz);
+  await teklifYerineGecir(c, t.kimlik, `DMO-10: güncel kapsam cetveliyle yeniden kuruldu (${yeni.teklifNo})`, iz.aktor); // ek teklif veya DMO-4 dışı kalan sürüm
+  return { kimlik: yeni.kimlik, teklifNo: yeni.teklifNo };
+}
+/** DMO-10 kurulum eşitlemesi: Yerine Geçti cetvele bağlı Taslak teklifler güncel cetvelle yeniden kurulur; kurulamayan atlanır (silme yok, ikinci çalıştırmada 0). */
+export async function dmo10CetvelEsitle(db: Pool | PoolClient): Promise<{ tasinan: number; atlanan: number }> {
+  let tasinan = 0, atlanan = 0;
+  const l = (await db.query(`SELECT f.kimlik, f.hazirlayan_ref FROM fiyat_teklifi f JOIN kapsam_cetveli k ON k.kimlik = f.cetvel_ref WHERE f.statu = 'Taslak' AND k.durum <> 'Onaylı'
+      AND EXISTS (SELECT 1 FROM kapsam_cetveli g WHERE g.dosya_ref = f.dosya_ref AND g.durum = 'Onaylı')`)).rows;
+  const havuz = 'totalCount' in db; const c = havuz ? await (db as Pool).connect() : db as PoolClient;
+  try {
+    if (havuz) await c.query('BEGIN');
+    for (const x of l) {
+      await c.query('SAVEPOINT dmo10');
+      try { await guncelCetvelleYenile(c, x.kimlik, { aktor: x.hazirlayan_ref }); await c.query('RELEASE SAVEPOINT dmo10'); tasinan++; }
+      catch { await c.query('ROLLBACK TO SAVEPOINT dmo10'); atlanan++; }
+    }
+    if (havuz) await c.query('COMMIT');
+  } catch (e) { if (havuz) await c.query('ROLLBACK').catch(() => {}); throw e; } finally { if (havuz) (c as PoolClient).release(); }
+  return { tasinan, atlanan };
 }
 /** DMO-4: onaylı karar alan ana teklifin muhatabına açık diğer ana teklifler Yerine Geçti olur. Bütün karar yollarından çağrılır. */
 export async function digerAnaTeklifleriKapat(c: Db, teklif: string, aktor: string | null = null): Promise<number> {
@@ -866,7 +904,7 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
     const d = await dosyam(id, o.kullanici);
     if (!d) return yok(y);
     const cetveller = (await b.db.query(`SELECT c.kimlik, c.surum, c.durum, (SELECT count(*)::int FROM kapsam_satiri s WHERE s.cetvel_ref = c.kimlik) AS satir FROM kapsam_cetveli c WHERE c.dosya_ref = $1 ORDER BY c.surum DESC`, [id])).rows;
-    const teklifler = (await b.db.query(`SELECT kimlik, teklif_no, surum_no, (SELECT a.teklif_no FROM fiyat_teklifi a WHERE a.kimlik = fiyat_teklifi.ana_teklif_ref) AS ana_teklif_no, teklif_turu, statu, karar, ara_toplam_eur, genel_toplam_eur, gecerlilik_bitis_tarihi::text, teklif_muhatabi, odeme_farki_ayri, bant_disi_onay_ref IS NOT NULL AS bant_onayli, EXISTS (SELECT 1 FROM fiyat_teklifi_kalemi x WHERE x.teklif_ref = fiyat_teklifi.kimlik AND x.bant_disi) AS bant_disi, (SELECT count(*)::int FROM fiyat_teklifi_kalemi x WHERE x.teklif_ref = fiyat_teklifi.kimlik AND x.alt_banda_tasindi) AS alt_banda, CASE WHEN statu = 'Karar' THEN (SELECT coalesce(sum(round(x.birim_maliyet_eur * x.miktar, 2)), 0) FROM fiyat_teklifi_kalemi x WHERE x.teklif_ref = fiyat_teklifi.kimlik AND x.onay_durumu = 'Onaylandı' AND x.bedel_turu <> 'Masraf') END AS firma_bedeli_eur, /* DMO-4: onarım iş emri bedeli */ (SELECT json_build_object('taraf', so.onaylayan_taraf, 'yetkili', so.onaylayan_yetkili, 'kanal', so.onay_kanali, 'zaman', so.onay_tarihi) FROM sigorta_onayi so WHERE so.teklif_ref = fiyat_teklifi.kimlik ORDER BY so.olusturma_zamani DESC LIMIT 1) AS onaylayan /* F2b: kim onayladı */ FROM fiyat_teklifi WHERE dosya_ref = $1 ORDER BY olusturma_zamani DESC`, [id])).rows;
+    const teklifler = (await b.db.query(`SELECT kimlik, teklif_no, surum_no, (statu NOT IN ('Karar', 'Yerine Geçti') AND EXISTS (SELECT 1 FROM kapsam_cetveli k WHERE k.kimlik = fiyat_teklifi.cetvel_ref AND k.durum <> 'Onaylı')) AS cetvel_eski, (SELECT a.teklif_no FROM fiyat_teklifi a WHERE a.kimlik = fiyat_teklifi.ana_teklif_ref) AS ana_teklif_no, teklif_turu, statu, karar, ara_toplam_eur, genel_toplam_eur, gecerlilik_bitis_tarihi::text, teklif_muhatabi, odeme_farki_ayri, bant_disi_onay_ref IS NOT NULL AS bant_onayli, EXISTS (SELECT 1 FROM fiyat_teklifi_kalemi x WHERE x.teklif_ref = fiyat_teklifi.kimlik AND x.bant_disi) AS bant_disi, (SELECT count(*)::int FROM fiyat_teklifi_kalemi x WHERE x.teklif_ref = fiyat_teklifi.kimlik AND x.alt_banda_tasindi) AS alt_banda, CASE WHEN statu = 'Karar' THEN (SELECT coalesce(sum(round(x.birim_maliyet_eur * x.miktar, 2)), 0) FROM fiyat_teklifi_kalemi x WHERE x.teklif_ref = fiyat_teklifi.kimlik AND x.onay_durumu = 'Onaylandı' AND x.bedel_turu <> 'Masraf') END AS firma_bedeli_eur, /* DMO-4: onarım iş emri bedeli */ (SELECT json_build_object('taraf', so.onaylayan_taraf, 'yetkili', so.onaylayan_yetkili, 'kanal', so.onay_kanali, 'zaman', so.onay_tarihi) FROM sigorta_onayi so WHERE so.teklif_ref = fiyat_teklifi.kimlik ORDER BY so.olusturma_zamani DESC LIMIT 1) AS onaylayan /* F2b: kim onayladı */ FROM fiyat_teklifi WHERE dosya_ref = $1 ORDER BY olusturma_zamani DESC`, [id])).rows;
     const firma = (await b.db.query(`SELECT f.kimlik, f.teklif_no, f.durum, f.toplam_eur, f.gecerlilik::text, (SELECT count(*)::int FROM firma_fiyat_kalemi x WHERE x.teklif_ref = f.kimlik AND x.aralik_disi) AS aralik_disi FROM firma_fiyat_teklifi f WHERE f.dosya_ref = $1 ORDER BY f.olusturma_zamani DESC`, [id])).rows;
     const isEmirleri = (await b.db.query(`SELECT e.kimlik, e.is_emri_no, e.is_emri_turu, e.statu, CASE WHEN e.statu = 'Taslak' THEN 'Taslak' WHEN e.statu IN ('İç Onayda', 'Kabul Bekliyor', 'Çekinceli') THEN 'Onay Bekliyor' WHEN e.statu = 'Başlangıç Kontrolünde' THEN 'Hazır' WHEN e.statu IN ('Aktif', 'Durduruldu') THEN 'Uygulamada' WHEN e.is_emri_turu = 'KN' AND e.statu = 'Tamamlandı' AND EXISTS (SELECT 1 FROM kesif_paketi p WHERE p.is_emri_ref = e.kimlik AND p.durum = 'Onaylandı') THEN 'Keşif Paketi Onaylı' /* TST-06: keşif iş emri teknik kabul beklemez */ WHEN e.statu = 'Tamamlandı' AND e.teknik_kabul_sonucu IS NULL THEN 'Kontrol Bekliyor' WHEN e.statu = 'Tamamlandı' THEN 'Kabul' WHEN e.statu = 'Kapalı' THEN 'Kapalı' END AS paket_statusu, e.firma_yaniti, e.cekince_aciklamasi, e.ana_is_emri_ref, u.ticari_unvan AS firma, e.firma_bedeli_eur::float mali_limit, (SELECT f.teklif_muhatabi FROM fiyat_teklifi f WHERE f.kimlik = e.teklif_ref) namina /* YG-889 */, (SELECT count(*)::int FROM is_emri_limit_gecmisi l WHERE l.is_emri_ref = e.kimlik) limit_surumu /* YG-323 */, (SELECT json_build_object('kimlik', a.kimlik, 'oneri', a.oneri) FROM aski_is_karari a WHERE a.is_emri_ref = e.kimlik AND a.karar IS NULL) AS aski FROM is_emri e JOIN kurulus u ON u.kimlik = e.kurulus_ref WHERE e.dosya_ref = $1 ORDER BY e.olusturma_zamani`, [id])).rows;
     const zarfSapmalari = (await b.db.query(`SELECT s.kimlik, s.aciklama, e.is_emri_no FROM sapma_kaydi s JOIN is_emri e ON e.kimlik = s.is_emri_ref WHERE s.dosya_ref = $1 AND s.zarf_genisledi AND s.ek_is_emri_ref IS NULL ORDER BY s.olusturma_zamani`, [id])).rows; // YG-407
@@ -1268,6 +1306,12 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
   });
 
   // YG-193: revizyon yeni sürüm, önceki Yerine Geçti; toplam değişmesi tek başına gerekçe değildir.
+  // DMO-10: eski cetvele bağlı karar almamış teklifte tek düğme Güncel Cetvelle Yenile (teklifi hazırlayan veya dosyanın Dosya Sorumlusu).
+  s.post('/teklif/:id/guncel-cetvel', oturumlu, async (i, y) => {
+    const o = i.oturum!; const t = await teklifGetir((i.params as { id: string }).id, o.kullanici); if (!t) return yok(y);
+    if (t.hazirlayan_ref !== o.kullanici && !(await dsMi(t.dosya_ref, o.kullanici))) return y.code(403).send({ hata: 'Teklifi hazırlayan veya Dosya Sorumlusu yeniler.' });
+    return islem(async (c) => guncelCetvelleYenile(c, t.kimlik, { aktor: o.kullanici, oturum: o.oturum, adres: i.ip, iliski: i.id }));
+  });
   s.post('/teklif/:id/revizyon', oturumlu, async (i, y) => {
     const o = i.oturum!; const t = await teklifGetir((i.params as { id: string }).id, o.kullanici); const { neden } = (i.body ?? {}) as { neden?: string };
     if (!t) return yok(y);
@@ -1275,6 +1319,8 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
     if (!neden?.trim() || /^(tutar|toplam)/i.test(neden.trim())) return y.code(400).send({ hata: 'Revizyon nedeni zorunludur; toplam tutar değişikliğinin nedenini de açıklamanızı rica ederiz.' });
     if (t.statu === 'Yerine Geçti') return y.code(409).send({ hata: 'Bu sürüm yerine geçmiştir.' });
     if (t.statu === 'Karar') return y.code(409).send({ hata: 'Karar verilmiş teklif revize edilmez; ek iş için ek fiyat teklifi hazırlayınız.' }); // DNT-130: kabul edilmiş teklif sözleşme ve cayma kaydına dayanır
+    // DMO-10: teklif eski kapsam cetveline dayanıyorsa revizyon güncel cetvelle yeniden kurulur (eski cetvel kopyalanırsa onaya gönderilemiyordu).
+    if (await cetvelDegistiEngeli(b.db, t.kimlik)) return islem(async (c) => { const yn = await guncelCetvelleYenile(c, t.kimlik, { aktor: o.kullanici, oturum: o.oturum, adres: i.ip, iliski: i.id }); await c.query(`UPDATE fiyat_teklifi SET revizyon_nedeni = $2 WHERE kimlik = $1`, [yn.kimlik, neden.trim()]); return { kimlik: yn.kimlik, surum: (await c.query(`SELECT surum_no FROM fiyat_teklifi WHERE kimlik = $1`, [yn.kimlik])).rows[0].surum_no, guncelCetvel: true }; });
     return islem(async (c) => {
       const yeni = (await c.query(`INSERT INTO fiyat_teklifi (teklif_no, surum_no, onceki_surum_ref, teklif_turu, ana_teklif_ref, dosya_ref, cetvel_ref, revizyon_nedeni, teklif_muhatabi, teklif_dili, ara_toplam_eur, opsiyon_toplami_eur, kdv_orani, kdv_tutari_eur, genel_toplam_eur, onay_limit_tutari_eur, odeme_vadesi, fatura_bilgisi, hazirlayan_ref, bildirilen_sure_gun, esas_is_emri_ref, esas_firma_raporu_ref, esas_teknik_rapor_ref, kesif_mahsubu_eur) SELECT teklif_no, surum_no + 1, kimlik, teklif_turu, ana_teklif_ref, dosya_ref, cetvel_ref, $2, teklif_muhatabi, teklif_dili, ara_toplam_eur, opsiyon_toplami_eur, kdv_orani, kdv_tutari_eur, ara_toplam_eur * (1 + kdv_orani / 100), ara_toplam_eur, odeme_vadesi, fatura_bilgisi, hazirlayan_ref, bildirilen_sure_gun, esas_is_emri_ref, esas_firma_raporu_ref, esas_teknik_rapor_ref, kesif_mahsubu_eur FROM fiyat_teklifi WHERE kimlik = $1 RETURNING kimlik, surum_no`, [t.kimlik, neden.trim()])).rows[0];
       await c.query(`INSERT INTO fiyat_teklifi_kalemi (teklif_ref, sira_no, satir_ref, kartela_kodu, kartela_surumu, kartela_disi, aciklama, isin_niteligi, bedel_turu, miktar, birim, firma_kalem_ref, birim_maliyet_eur, birim_satis_fiyati_eur, tutar_eur, bant_disi, opsiyon, tedarikci_kalem_ref) SELECT $2, sira_no, satir_ref, kartela_kodu, kartela_surumu, kartela_disi, aciklama, isin_niteligi, bedel_turu, miktar, birim, firma_kalem_ref, birim_maliyet_eur, birim_satis_fiyati_eur, tutar_eur, bant_disi, opsiyon, tedarikci_kalem_ref FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1`, [t.kimlik, yeni.kimlik]);

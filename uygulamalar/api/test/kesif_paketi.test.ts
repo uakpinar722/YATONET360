@@ -416,3 +416,30 @@ describe('DMO-5 kartela önerisi kuyruğu ayıklanır', () => {
     expect(await tstcEsitle(o.db)).toEqual({ firma: 0, eksikKontrol: 0, ileti: 0, tamamla: 0 });
   });
 });
+
+describe('DMO-10 firmadan revize teklif ve güncel kapsam cetveli', () => {
+  it('onaylı paket sonrası Dosya Sorumlusu revize ister; firma yeniden gönderir; ortak onayla teklif güncel cetvelle revize olur ve onaya gönderilebilir; karar sonrası düğme yok', async () => {
+    const { cetvelDegistiEngeli, dmo10CetvelEsitle } = await import('../src/teklif.js');
+    const h = await hazir();
+    expect((await paketGonder(h.isEmri, [{ kartela: KARTELA, miktar: 10, fiyat: 50 }])).statusCode).toBe(200);
+    await olcutVeSinif(h.dosya);
+    expect((await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/onay`, await o.gir('ty'), {})).statusCode).toBe(200);
+    expect((await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/onay`, await o.gir('oy'), {})).statusCode).toBe(200);
+    const t1 = (await o.sup.query(`SELECT kimlik, teklif_no, surum_no, cetvel_ref FROM fiyat_teklifi WHERE dosya_ref = $1 AND statu <> 'Yerine Geçti'`, [h.dosya])).rows;
+    expect(t1).toHaveLength(1);
+    expect((await o.ist('GET', `/api/dosya/${h.dosya}/kesif-paketi`, await o.gir('ds'))).json().revizeIstenebilir).toBe(true);
+    expect((await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/revize-iste`, await o.gir('oy'), { gerekce: 'Miktar fazla görünüyor' })).statusCode).toBe(409); // yalnız Dosya Sorumlusu
+    expect((await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/revize-iste`, await o.gir('ds'), { gerekce: 'Miktar fazla görünüyor' })).statusCode).toBe(200);
+    const fp = (await o.ist('GET', `/api/firma-portal/is-emri/${h.isEmri}/kesif-paketi`, firmaC)).json();
+    expect(fp.durum).toBe('İade Edildi'); expect(fp.iadeGerekcesi).toContain('LGM revize teklif istedi: Miktar fazla görünüyor'); expect(fp.kalemler).toHaveLength(1);
+    const g2 = await paketGonder(h.isEmri, [{ kartela: KARTELA, miktar: 8, fiyat: 50 }]); expect(g2.statusCode, g2.body).toBe(200);
+    await olcutVeSinif(h.dosya);
+    expect((await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/onay`, await o.gir('ty'), {})).statusCode).toBe(200);
+    expect((await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/onay`, await o.gir('oy'), {})).statusCode).toBe(200);
+    const acik = (await o.sup.query(`SELECT f.kimlik, f.teklif_no, f.surum_no, f.statu, k.durum cetvel FROM fiyat_teklifi f JOIN kapsam_cetveli k ON k.kimlik = f.cetvel_ref WHERE f.dosya_ref = $1 AND f.statu <> 'Yerine Geçti'`, [h.dosya])).rows;
+    expect(acik).toHaveLength(1); expect(acik[0]).toMatchObject({ teklif_no: t1[0].teklif_no, surum_no: t1[0].surum_no + 1, cetvel: 'Onaylı' });
+    expect(await cetvelDegistiEngeli(o.db, acik[0].kimlik)).toBeNull(); // DMO-10: güncel cetvelle revize olan teklif onaya gönderilebilir
+    expect((await o.sup.query(`SELECT statu FROM fiyat_teklifi WHERE kimlik = $1`, [t1[0].kimlik])).rows[0].statu).toBe('Yerine Geçti');
+    expect(await dmo10CetvelEsitle(o.db)).toMatchObject({ tasinan: 0 }); // eşitleme: taşınacak taslak kalmadı
+  });
+});
