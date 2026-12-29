@@ -844,3 +844,25 @@ describe('DNT-40: durum geçişi bayat durumla yazılmaz', () => {
     expect((await sup.query(`SELECT statu, asama FROM dosya WHERE kimlik = $1`, [d.kimlik])).rows[0]).toEqual({ statu: 'Kontrollü Askıda', asama: 'Teklif' });
   });
 });
+
+// İZL-3 (29.12.2026): dosya aşamaya kendiliğinden ulaşınca o aşama ve öncesi için açık "Aşama Kapısı Eksiği" kartları kapanır; elle geçişte yalnız
+// Dosya Sorumlusunun giderebileceği eksikte (yat bilgisi, muvafakat, eksik belge) kart açılır, bekleme durumunda yalnız 409 iletisi döner.
+describe('İZL-3 aşama kapısı kartları', () => {
+  it('kendiliğinden geçişte açık kart kapanır; bekleme eksiğinde kart açılmaz; sonraki aşamanın kartı açık kalır', async () => {
+    const d = await dosyaAc(); await ekipKur(d.kimlik);
+    await sup.query(`UPDATE dosya SET asama = 'Teklif' WHERE kimlik = $1`, [d.kimlik]);
+    const c = await gir('ds');
+    const r = await ist('POST', `/api/dosya/${d.kimlik}/asama`, c, { asama: 'Onay', gerekce: 'x' });
+    expect(r.statusCode).toBe(409);
+    const { dsGiderir } = await import('../src/dosya.js'); expect(dsGiderir('Onay aşamasına geçmek için fiyat teklifi iç onaydan geçmelidir.')).toBe(false); expect(dsGiderir('Teklife geçmek için yat bilgisi eksik: tahrik.')).toBe(true);
+    const say = async () => (await sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Aşama Kapısı Eksiği' AND nesne_kimligi = $1 AND kapanma_zamani IS NULL`, [d.kimlik])).rows[0].n as number;
+    if (!dsGiderir(r.json().hata)) expect(await say()).toBe(0); // bekleme durumu: kart yok
+    await sup.query(`UPDATE is_karti SET durum = 'Tamamlandı', kapanma_zamani = now() WHERE tur = 'Aşama Kapısı Eksiği' AND nesne_kimligi = $1`, [d.kimlik]);
+    const { kartAc } = await import('../src/is_motoru.js');
+    await kartAc(db, { tur: 'Aşama Kapısı Eksiği', kategori: 'gorev', baslik: `${d.dosyaNo} · Onay Aşamasına Geçiş İçin Eksik`, ozet: 'eski', sahipKullanici: K.ds, nesneTuru: 'Dosya', nesneKimligi: d.kimlik });
+    await kartAc(db, { tur: 'Aşama Kapısı Eksiği', kategori: 'gorev', baslik: `${d.dosyaNo} · Uygulama Aşamasına Geçiş İçin Eksik`, ozet: 'sonraki', sahipKullanici: K.ds, nesneTuru: 'Dosya', nesneKimligi: d.kimlik });
+    const { statuYaz } = await import('../src/dosya.js'); const k = await db.connect();
+    try { await k.query('BEGIN'); await statuYaz(k, { kimlik: d.kimlik, statu: 'Aktif', asama: 'Teklif' }, { statu: 'Aktif', asama: 'Onay' }, 'Teklif gönderildi', null); await k.query('COMMIT'); } finally { k.release(); }
+    expect((await sup.query(`SELECT ozet FROM is_karti WHERE tur = 'Aşama Kapısı Eksiği' AND nesne_kimligi = $1 AND kapanma_zamani IS NULL`, [d.kimlik])).rows.map((x) => x.ozet)).toEqual(['sonraki']);
+  });
+});

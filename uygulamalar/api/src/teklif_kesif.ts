@@ -589,6 +589,11 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
       const firma = (await c.query(`SELECT kullanici_ref FROM kurulus_kullanici WHERE kurulus_ref = $1`, [p.kurulus_ref])).rows.map((x) => x.kullanici_ref as string);
       await bildir(c, { olay: `kesif-paketi-revize:${p.kimlik}`, kullanicilar: firma, baslik: `${e.is_emri_no} · LGM Revize Teklif İstedi`, ozet: gerekce.trim().slice(0, 300), eposta: true });
       for (const k of firma) await kartAc(c, { tur: 'Revize Teklif İstendi', kategori: 'islem', baslik: `${e.is_emri_no} · Revize Teklif İstendi`, ozet: `${gerekce.trim().slice(0, 200)} · İş emrinin Rapor adımında düzeltip yeniden gönderiniz.`, sahipKullanici: k, nesneTuru: 'İş Emri', nesneKimligi: e.kimlik, ayrik: [p.kimlik] });
+      // T3-002: revize istenince eski teklifin bekleyen parasal onay kartı geri çekilir ve sigortaya bekleyen gönderimi iptal edilir.
+      if (p.fiyat_teklifi_ref) {
+        await kartlariKapat(c, { tur: 'Fiyat Teklifi', nesne: p.fiyat_teklifi_ref, durum: ['Bekliyor', 'İade Edildi'] }, 'Geri Çekildi');
+        await (await import('./sigorta_gonderim.js')).bekleyenGonderimiIptalEt(c, 'Fiyat Teklifi', p.fiyat_teklifi_ref, 'Firmadan revize teklif istendi');
+      }
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Firmadan Revize Teklif İstendi', nesneTuru: 'Keşif Paketi', nesneKimligi: p.kimlik, yeni: { surum: p.surum }, gerekce: gerekce.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       return { durum: 'İade Edildi' };
     });
@@ -609,4 +614,14 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
       return { durum: 'İade Edildi' };
     });
   });
+}
+
+/**
+ * T3-004 kurulum eşitlemesi: aynı keşif iş emri veya dosyada yeni paket gelince eski "Kontrolde" paket sahipsiz kalıyordu. Dosyanın en son paketi dışındaki Kontrolde paketler
+ * Yerine Geçti olur, kontrol kartları Yerine Geçti ile kapanır (ikinci çalıştırmada 0).
+ */
+export async function t3PaketEsitle(c: PoolClient): Promise<number> {
+  const l = (await c.query(`UPDATE kesif_paketi p SET durum = 'Yerine Geçti' WHERE p.durum = 'Kontrolde' AND p.kimlik <> (SELECT x.kimlik FROM kesif_paketi x WHERE x.dosya_ref = p.dosya_ref ORDER BY x.olusturma_zamani DESC, x.surum DESC LIMIT 1) RETURNING p.kimlik`)).rows.map((r) => r.kimlik as string);
+  if (l.length) await kartlariKapat(c, { tur: KART, nesne: l, acik: true }, 'Yerine Geçti');
+  return l.length;
 }

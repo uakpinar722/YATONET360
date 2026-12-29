@@ -383,7 +383,9 @@ gonderimIsleyici('Yeniden Değerlendirme', async (c, r) => {
 
 gonderimIsleyici('Fiyat Teklifi', async (c, r, kim) => {
   const t = (await c.query(`SELECT f.kimlik, f.statu, f.dosya_ref, d.dosya_no, d.yazisma_dili FROM fiyat_teklifi f JOIN dosya d ON d.kimlik = f.dosya_ref WHERE f.kimlik = $1 FOR UPDATE OF f`, [r.nesne_kimligi])).rows[0];
-  if (t.statu !== 'Onaylı') throw Object.assign(new Error('Teklif gönderilebilir durumda değildir.'), { statusCode: 409 });
+  if (t.statu !== 'Onaylı') throw Object.assign(new Error((await c.query(`SELECT 1 FROM fiyat_teklifi WHERE onceki_surum_ref = $1`, [t.kimlik])).rowCount ? 'Bu teklifin yeni sürümü vardır; gönderim yeni sürümle yapılır. Bu kart kapanır.' : 'Teklif gönderilebilir durumda değildir; Fiyat Teklifleri bölümünden durumunu kontrol ediniz.'), { statusCode: 409 }); // T3-019
+  // T3-002: firmadan revize teklif istendiyse eski teklif sigortaya gönderilmez.
+  if ((await c.query(`SELECT 1 FROM kesif_paketi WHERE fiyat_teklifi_ref = $1 AND durum = 'İade Edildi'`, [t.kimlik])).rowCount) throw Object.assign(new Error('Firmadan revize teklif istendi; eski teklif gönderilmez. Revize teklif onaylanınca gönderilir.'), { statusCode: 409 });
   { const x = (await c.query(`SELECT teklif_turu, ana_teklif_ref, teklif_muhatabi FROM fiyat_teklifi WHERE kimlik = $1`, [t.kimlik])).rows[0]; // DMO-4: F6-K2 delinmesin
     const ka = x.teklif_turu === 'Fiyat Teklifi' && !x.ana_teklif_ref ? await kararliAnaTeklif(c, t.dosya_ref, x.teklif_muhatabi) : undefined;
     if (ka && ka.kimlik !== t.kimlik) throw Object.assign(new Error(`Bu dosyada onaylı ana teklif var: ${ka.teklif_no}; bu teklif ana teklif olarak gönderilmez, ek kapsam Ek Fiyat Teklifi olarak hazırlanır.`), { statusCode: 409 }); }
@@ -450,6 +452,7 @@ async function teklifYerineGecir(c: Db, teklif: string, gerekce: string, aktor: 
   await kartlariKapat(c, { tur: 'Fiyat Teklifi', nesne: teklif, durum: ['Bekliyor'] }, 'Geri Çekildi');
   await kartlariKapat(c, { nesne: teklif, durum: ['Bekliyor', 'İade Edildi'] }, 'Yerine Geçti');
   await onayTalebiGuncelle(c, { nesne_kimligi: teklif, durum: 'Bekliyor' }, { durum: 'İptal' }); // YG-156
+  await (await import('./sigorta_gonderim.js')).bekleyenGonderimiIptalEt(c, 'Fiyat Teklifi', teklif, gerekce); // T3-019: eski sürümün bekleyen dış gönderimi ve teyit kartı kapanır
   await izYaz(c, { aktor, eylem: 'Teklif Yerine Geçti', nesneTuru: 'Teklif', nesneKimligi: teklif, gerekce, sonuc: 'Başarılı', kanal: 'Sistem' });
   return true;
 }
@@ -1330,6 +1333,7 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
       await (await import('./resmi_onay.js')).resmiOnayKontrol(c, yeni.kimlik); // YG-1441
       await kartlariKapat(c, { tur: 'Fiyat Teklifi', nesne: t.kimlik, durum: ['Bekliyor'] }, 'Geri Çekildi'); // revizyonla önceki sürümün onay kartı geri çekilir (YG-156)
       await kartlariKapat(c, { nesne: t.kimlik, durum: ['Bekliyor', 'İade Edildi'] }, 'Yerine Geçti'); // TST2-06: önceki sürümün Müşteriye Gönder ve diğer kartları açık kalmaz
+      await (await import('./sigorta_gonderim.js')).bekleyenGonderimiIptalEt(c, 'Fiyat Teklifi', t.kimlik, 'Teklif yeni sürümle yer değiştirdi'); // T3-019
       await onayTalebiGuncelle(c, { nesne_kimligi: t.kimlik, durum: 'Bekliyor' }, { durum: 'İptal' }); // YG-156: içerik değişince önceki onay düşer.
       return { kimlik: yeni.kimlik, surum: yeni.surum_no };
     });

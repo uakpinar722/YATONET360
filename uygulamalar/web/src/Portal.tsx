@@ -245,23 +245,27 @@ function HasarBildirimi({ bitti }: { bitti: () => void }) {
   const [tur, setTur] = useState<'Hasar' | 'Talep'>('Hasar'); // EKS-4: bildirim türü formun içinde seçilir
   // TST-E: gönderilmemiş bildirim, başka sayfaya geçip dönünce yerinde durur.
   const TK = 'portal:hasar'; const [yat, setYat] = useTaslakDurum(TK, 'yat', ''); const [yer, setYer] = useTaslakDurum(TK, 'yer', ''); const [ozet, setOzet] = useTaslakDurum(TK, 'ozet', ''); const [sigorta, setSigorta] = useTaslakDurum(TK, 'sigorta', 'Bilinmiyor'); const [sg, setSg] = useTaslakDurum(TK, 'sg', ''); const [hn, setHn] = useTaslakDurum(TK, 'hn', ''); const [fotolar, setFotolar] = useState<File[]>([]);
-  const [hata, setHata] = useState(''); const [no, setNo] = useState('');
+  const [hata, setHata] = useState(''); const [no, setNo] = useState(''); const [gidiyor, setGidiyor] = useState(false); const [fotoHata, setFotoHata] = useState<string[]>([]);
+  // T3-005: talep oluştuysa fotoğraf hatası olsa da "Bildiriminiz Alındı" ekranına geçilir (taslak silinir, ikinci basış mükerrer talep açmaz); eklenemeyen fotoğraflar orada yazılır.
   const gonder = async (e: FormEvent) => {
-    e.preventDefault(); setHata('');
+    e.preventDefault(); if (gidiyor) return; setHata(''); setFotoHata([]); setGidiyor(true);
     try {
       const r = await istek<{ kimlik: string; talepNo: string }>('/portal/ihbar', { tur, yatAdi: yat, konum: yer, ozet, sigorta, sigortaci: sg, hasarNo: hn });
+      const eklenemeyen: string[] = [];
       for (const f of fotolar) {
         const q = new URLSearchParams({ ad: f.name, tur: 'Hasar Fotoğrafı', bagTuru: 'Talep', bagKimligi: r.kimlik, kaynak: 'Sistem', dosya: f.name });
-        const y = await belgeGonder(q, f);
-        if (!y.ok) throw new Error(`Bildiriminiz kaydedildi (${r.talepNo}); "${f.name}" eklenemedi.`);
+        const y = await belgeGonder(q, f).catch(() => null);
+        if (!y?.ok) eklenemeyen.push(f.name);
       }
-      setNo(r.talepNo); taslakTemizle(TK);
-    } catch (x) { setHata((x as Error).message); }
+      setFotoHata(eklenemeyen); setNo(r.talepNo); taslakTemizle(TK);
+    } catch (x) { setHata((x as Error).message); } finally { setGidiyor(false); }
   };
+  const formEksik = [!yat.trim() && 'Yatın Adı', !yer.trim() && 'Yatın Bulunduğu Yer', !ozet.trim() && 'Olay Özeti'].filter(Boolean) as string[]; // T3-027
   if (no) return (
     <div className="ozet">
       <h1>Bildiriminiz Alındı</h1>
       <div>Kaydınız oluşturulmuştur.</div><div><b>Talep No: {no}</b></div>
+      {fotoHata.length > 0 && <div className="uyari" role="status">Eklenemeyen fotoğraf: {fotoHata.join(', ')}. Talep ayrıntısından yeniden ekleyebilirsiniz (JPG, PNG veya HEIC).</div>}{/* T3-005 */}
       <div>Dosya Sorumlumuz sizinle iletişime geçecektir. Durum değişikliklerini bu uygulamadan ve bildirimlerle takip edebilirsiniz.</div>
       <button className="btn" onClick={bitti}>Ana Ekrana Git</button>
     </div>
@@ -278,7 +282,8 @@ function HasarBildirimi({ bitti }: { bitti: () => void }) {
       <FotografListesi id="h-f" etiket="Fotoğraflar (İsteğe Bağlı)" azami={5} kamera dosyalar={fotolar} dosyalarDegis={setFotolar} />{/* FOT-1 */}
       <label htmlFor="h-s">Sigorta Durumu</label><select id="h-s" value={sigorta} onChange={(e) => setSigorta(e.target.value)}>{["Türkiye'de Sigortalı", 'Yurt Dışında Sigortalı', 'Sigortasız', 'Bilinmiyor'].map((x) => <option key={x}>{x}</option>)}</select>
       {sigorta === "Türkiye'de Sigortalı" && <><label htmlFor="h-sg">Sigorta Şirketi</label><input id="h-sg" value={sg} onChange={(e) => setSg(e.target.value)} /><label htmlFor="h-hn">Hasar Dosya Numarası</label><input id="h-hn" value={hn} onChange={(e) => setHn(e.target.value)} /></>}
-      <button className="btn" disabled={!yat.trim() || !yer.trim() || !ozet.trim()}>Bildirimi Gönder</button>
+      {formEksik.length > 0 && <div className="not">Eksik: {formEksik.join(', ')}</div>}
+      <button className="btn" disabled={formEksik.length > 0 || gidiyor}>{gidiyor ? 'Gönderiliyor…' : 'Bildirimi Gönder'}</button>
       <button type="button" className="lnk" onClick={bitti}>Vazgeç</button>
     </form>
   );

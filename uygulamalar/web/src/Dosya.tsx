@@ -62,7 +62,7 @@ interface Ekip { kimlik: string; rol: string; ad_soyad: string; kullanici: strin
 interface Bekleme { kimlik: string; neden: string; hedef_tarih: string; sayac_durur: boolean; uzatma_sayisi: number; olusturma_zamani: string; kaldirilma_zamani: string | null; sorumlu: string; gun45_karari?: string | null; karar45_bekliyor?: boolean }
 interface Konu { kimlik: string; surum?: number; konu_no: string; baslik: string; statu: string; hedef_tarih: string; sahip: string; gecikmis: boolean; asama?: string | null; kabul_olcutu?: string | null; gerekli_belge?: string | null; konu_turu?: string }
 interface Belge { kimlik: string; ad: string; belge_turu: string; is_emri_no?: string | null; ureten?: string; paylasim?: string; surumler: { no: number; durum: string; yururluk?: string | null }[] }
-interface DosyaAyrinti extends DosyaSatir {
+interface DosyaAyrinti extends DosyaSatir { /** AŞM-1 */ elleAsama?: boolean;
   /** F5a-B8 */ acilAcilis?: { gerekce: string | null; hedef: string | null; asildi: boolean } | null; eksikMalik?: string[];
   musteri_turu: string; musteri_turu_aciklama?: string | null; dosya_niteligi: string; kisa_teknik_tanim: string; zorluk_katsayisi: string; bireysel6502: boolean; rollerim: string[]; yetki: { dosyaSorumlusu: boolean; sigortaAdresi: boolean; musteriTuru: boolean; eksper?: boolean }; /** F3 */ eksikYat?: string[]; /** F3-K1 A */ eksikKlas?: string[]; eksikDosya?: string[]; ekipOnerisi?: EkipOnerisi | null; izinler: string[]; ustAtamaIzinleri?: string[]; calisma_durduruldu?: boolean; dosya_sorumlusu_ref: string | null; hasar_ilerleyebilir: boolean; vefat_isareti: boolean; yurt_disi?: boolean; ulasim_plani_zamani?: string | null;
   kapsam_6502?: boolean; gerceklesme?: { fiziksel: number | null; finansal: number | null }; durdurulanIsler?: { no: string; neden: string | null }[]; yat: { yat_adi: string; kayit_surumu?: number; klas_durumu?: string | null; klas_kurulusu?: string | null; tabi_kod?: string | null; sicil_limani?: string | null; tur: string | null; marka: string | null; model: string | null; tam_boy_m: string | null; govde_malzemesi: string | null; govde_eslemesi?: { kontrolListesi: string | null; tur: string; branslar: string[] } | null; tahrik_turu: string | null; bayrak: string | null; gecici_kayit: boolean; katalog_teyit: string | null; kimlik?: string; turkiye_kalis_bitis?: string | null; yabanci_yat_belgesi?: string | null; yabanci_yat_belge_no?: string | null; yabanci_yat_belge_gecerlilik?: string | null; gecici_ithalat_bitis?: string | null; kislama_yeri?: string | null; mmsi?: string | null; mulkiyet_turu?: string | null; takyidat?: string[]; lehtar_adi?: string | null; motor_adedi?: number | null; motor_marka_model?: string | null; motor_gucu_hp?: string | null; lehtar_var?: boolean; lehtar_muvafakati_ref?: string | null };
@@ -435,6 +435,8 @@ function IhbarEkrani({ id, geri }: { id: string; geri: (dosya?: string) => void 
 }
 
 /** F3 (CEO 26.12.2026): tek ekranda atanan dört ekip rolü. */
+/** AŞM-1 A: yapılacak yoksa aşamanın beklenen işi (sorumlu rolle). */
+const BEKLENEN_IS: Record<string, string> = { Teklif: 'Keşif paketinin ortak onayı (Operasyon Müdürü ve Teknik Müdür)', Onay: 'Fiyat teklifinin gönderimi (Dosya Sorumlusu)', Uygulama: 'Sigorta veya müşteri onayı (Dosya Sorumlusu izler)', Kontrol: 'Teknik kabul (Teknik Uzman)', Teslim: 'Kontrol listesi ve nihai kabul (Teknik Uzman)' };
 const EKIP_DORT = ['Dosya Sorumlusu', 'Operasyon Müdürü', 'Teknik Müdür', 'Teknik Uzman'] as const;
 type EkipOnerisi = { kimlik: string; durum: string; oneren: string; makam: string | null; iade_gerekcesi: string | null; satirlar: { rol: string; kullanici: string; ad_soyad: string }[] };
 /**
@@ -606,7 +608,9 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
             <td className="sut-dar">{y.form && <button className="btn2 kucuk birincil" onClick={() => { if (y.form!.rol) { setRol(y.form!.rol); setKisi(''); } formAc(y.form!.hedef, y.sorumlu); }}>Formu Aç</button>}</td>
           </tr>)}</tbody></STablo></div>}
           {one.length > 0 && <div className="asama-bolumleri"><span className="ab-et">Bu Aşamanın Bölümleri</span>{one.map((b) => <button key={b} type="button" className="btn2 kucuk" onClick={() => bolumeGit(b)}>{b.replace(/^FR-[A-Z]+-\d+ /, '')}</button>)}</div>}
-          {d.statu === 'Aktif' && sonraki && (d.yetki.dosyaSorumlusu || d.izinler.includes('dosya.statu')) && <fieldset className="form-kutu" id="asama-gecis"><legend className="fk-baslik">Sonraki Aşama: {sonraki}</legend>
+          {/* AŞM-1 A: kendiliğinden ilerleyen aşamada elle geçiş yok; beklenen iş ve sorumlu rol yazılır */}
+          {d.statu === 'Aktif' && sonraki && !d.elleAsama && <div className="not" id="asama-gecis">Aşama kendiliğinden ilerler; şu an beklenen: {(() => { const y = d.yapilacaklar.find((x) => x.engel) ?? d.yapilacaklar[0]; return y ? `${y.is.replace(/ \(Zorunlu: Kritik Öncelik\)$/, '')} (${y.sorumlu})` : BEKLENEN_IS[sonraki] ?? 'sıradaki iş'; })()}</div>}
+          {d.statu === 'Aktif' && sonraki && d.elleAsama && (d.yetki.dosyaSorumlusu || d.izinler.includes('dosya.statu')) && <fieldset className="form-kutu" id="asama-gecis"><legend className="fk-baslik">Sonraki Aşama: {sonraki}</legend>
             <label htmlFor="a-g">Açıklama</label><input id="a-g" value={aGerekce} onChange={(e) => setAGerekce(e.target.value)} />
         <button className="btn2" onClick={() => void yap(() => istek(`/dosya/${id}/asama`, { asama: sonraki, gerekce: aGerekce }))}>{sonraki} Aşamasına Geç</button>
           </fieldset>}

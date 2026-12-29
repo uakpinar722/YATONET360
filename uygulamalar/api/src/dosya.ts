@@ -116,6 +116,19 @@ belgeBagiKaydet('Dosya', async (db, k, id) => {
   return (await dosyaErisimi(db, k, id)) ? 'tamam' : 'yetkisiz';
 });
 
+/**
+ * İZL-3 (29.12.2026): dosya bir aşamaya ulaşınca (elle veya kendiliğinden) o aşama ve önceki aşamalar için açık "Aşama Kapısı Eksiği" kartları Tamamlandı olur.
+ * Kartın hedef aşaması başlığından okunur ("… · Teklif Aşamasına Geçiş İçin Eksik"). Kapanan kart sayısını döner.
+ */
+export async function asamaKapisiKartlariniKapat(c: Db, dosya: string, asama: string | null): Promise<number> {
+  const n = asama ? ASAMALAR.indexOf(asama) : -1; if (n < 0) return 0;
+  const l = (await c.query(`SELECT kimlik, baslik FROM is_karti WHERE tur = 'Aşama Kapısı Eksiği' AND nesne_kimligi = $1 AND kapanma_zamani IS NULL`, [dosya])).rows as { kimlik: string; baslik: string }[];
+  const kapat = l.filter((k) => { const m = /· (\S+) Aşamasına Geçiş/.exec(k.baslik); const h = m ? ASAMALAR.indexOf(m[1]!) : -1; return h >= 0 && h <= n; }).map((k) => k.kimlik);
+  return kapat.length ? kartlariKapat(c, { kimlik: kapat, acik: true }) : 0;
+}
+/** İZL-3 (genişletme): kart yalnız Dosya Sorumlusunun giderebileceği eksikte açılır (yat bilgisi, lehtar muvafakati, eksik belge). Bekleme durumlarında (keşif, iç onay, onaylı teklif, iş emri, kontrol listesi, fotoğraf) yalnız 409 iletisi döner. */
+export const dsGiderir = (h: string) => /yat bilgisi eksik|muvafakat|eksik belge/i.test(h);
+
 export async function statuYaz(c: Db, d: { kimlik: string; statu: string; asama: string | null }, yeni: { statu: string; asama: string | null }, gerekce: string, yapan: string | null, sonrakiRol?: string) {
   // YG-1366: statü geçişi Durum Sözlüğü'nden denetlenir; izinli olmayan geçiş veya eksik zorunlu açıklama işlemi geri alır.
   // DNT-40: güncel durum kilitle okunur. Dosya zaten hedef durumdaysa (çift istek) geçiş ikinci kez yazılmaz; çağıranın bildiği durum
@@ -127,6 +140,7 @@ export async function statuYaz(c: Db, d: { kimlik: string; statu: string; asama:
   if (g.statu !== d.statu || (g.asama ?? null) !== (d.asama ?? null)) throw Object.assign(new Error('Dosyanın durumu bu arada değişti; sayfayı yenileyip yeniden deneyiniz.'), { statusCode: 409 });
   if (d.statu !== yeni.statu) await gecisZorla(c, { kayitTuru: 'dosya', eski: d.statu, yeni: yeni.statu, aciklama: gerekce });
   await c.query(`UPDATE dosya SET statu = $2, asama = $3, guncelleme_zamani = now() WHERE kimlik = $1`, [d.kimlik, yeni.statu, yeni.asama]);
+  if ((d.asama ?? null) !== (yeni.asama ?? null)) await asamaKapisiKartlariniKapat(c, d.kimlik, yeni.asama); // İZL-3
   if (yeni.statu === 'Kapalı' && d.statu !== 'Kapalı') await (await import('./firma_ek.js')).dosyaKapanisIsleri(c, d.kimlik); // YG-312, YG-416
   else if (yeni.statu === 'Teknik Kapalı' && d.statu !== 'Teknik Kapalı') await (await import('./firma_ek.js')).kapanisKartlariniKapat(c, d.kimlik); // TST2-05
   if (yeni.asama === 'Uygulama' && g.asama !== 'Uygulama') await (await import('./ticari.js')).avansGoreviAc(c, d.kimlik); // DNT-124
@@ -976,7 +990,11 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     const ekipOnerisi = on ?? null;
     // OND-15: firmanın durdurduğu iş emirleri dosyanın Çalışmayı Durdurma kutusunda gösterilir (yeniden başlatma Teknik Müdürde).
     const durdurulanIsler = kapali ? [] : (await b.db.query(`SELECT is_emri_no no, durdurma_nedeni neden FROM is_emri WHERE dosya_ref = $1 AND statu = 'Durduruldu' ORDER BY guncelleme_zamani DESC`, [id])).rows;
-    return { ...d, durdurulanIsler, eksikBelge, eksikYat, eksikKlas, eksikDosya, acilAcilis, eksikMalik, ekipOnerisi, gerceklesme, musteri_risk_olayi: risk, yat, talep, taraflar, sigorta, ekip, gecmis, bekleme, sureler, teklifAdimlari, konular, iliskiler, yapilacaklar: await yapilacaklar(b.db, d), izinler: izinler.filter((x) => x.startsWith('dosya.') || x === 'yat.duzelt'), ustAtamaIzinleri: await ustMakamAtamaIzinleri(b.db, o.kullanici) /* DNT-20b */, rollerim: ekip.filter((e) => e.kullanici === o.kullanici).map((e) => e.rol), bireysel6502: d.musteri_turu === 'Bireysel Müşteri' && !/ticari/i.test(yat.kullanim_amaci ?? ''),
+    // AŞM-1 A (CEO 29.12.2026): aşamalar kendiliğinden ilerler (Teklif: keşif paketi ortak onayı; Onay: teklif gönderimi; Uygulama: sigorta / müşteri kararı;
+    // Kontrol: teknik kabul; Teslim: kontrol listesi ve nihai kabul). Elle geçiş yalnız keşif paketi yolu olmayan dosyada Keşif → Teklif içindir (yurt dışı veya keşif iş emri yok).
+    const sonrakiAsama = ASAMALAR[ASAMALAR.indexOf(d.asama) + 1] ?? null;
+    const elleAsama = sonrakiAsama === 'Teklif' && (Boolean(d.yurt_disi) || !(await b.db.query(`SELECT 1 FROM is_emri WHERE dosya_ref = $1 AND is_emri_turu = 'KN' AND statu NOT IN ('İptal', 'Yerine Geçti') LIMIT 1`, [d.kimlik])).rowCount);
+    return { ...d, elleAsama, durdurulanIsler, eksikBelge, eksikYat, eksikKlas, eksikDosya, acilAcilis, eksikMalik, ekipOnerisi, gerceklesme, musteri_risk_olayi: risk, yat, talep, taraflar, sigorta, ekip, gecmis, bekleme, sureler, teklifAdimlari, konular, iliskiler, yapilacaklar: await yapilacaklar(b.db, d), izinler: izinler.filter((x) => x.startsWith('dosya.') || x === 'yat.duzelt'), ustAtamaIzinleri: await ustMakamAtamaIzinleri(b.db, o.kullanici) /* DNT-20b */, rollerim: ekip.filter((e) => e.kullanici === o.kullanici).map((e) => e.rol), bireysel6502: d.musteri_turu === 'Bireysel Müşteri' && !/ticari/i.test(yat.kullanim_amaci ?? ''),
       // YK-1 (CEO 15.12.2026): düğme yalnız işlemi yapabilene gösterilir; bayraklar kayıt uçlarının denetimiyle aynıdır.
       yetki: { dosyaSorumlusu: d.dosya_sorumlusu_ref === o.kullanici, sigortaAdresi: d.dosya_sorumlusu_ref === o.kullanici || d.yedek_sorumlu_ref === o.kullanici || ekip.some((e) => e.kullanici === o.kullanici && e.rol === 'Operasyon Müdürü') /* F3-K3 A */, eksper: d.dosya_sorumlusu_ref === o.kullanici || ekip.some((e) => e.kullanici === o.kullanici && ['Dosya Sorumlusu', 'Yedek Sorumlu', 'Operasyon Müdürü'].includes(e.rol)) /* F3: eksperi dosyanın Operasyon Müdürü de ekler */, musteriTuru: d.musteri_turu === 'Belirlenmedi' && await musteriTuruBelirler(d, o.kullanici) } };
   });
@@ -1206,7 +1224,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
       const h = await k(b.db, d); if (!h) continue;
       // YG-158: kapıdaki eksik kayıt Dosya Sorumlusuna görev olarak döner; aynı eksik için ikinci açık görev açılmaz.
       const sahip = d.dosya_sorumlusu_ref ?? o.kullanici;
-      if (!(await b.db.query(`SELECT 1 FROM is_karti WHERE tur = 'Aşama Kapısı Eksiği' AND nesne_kimligi = $1 AND ozet = $2 AND durum NOT IN ('Tamamlandı', 'İptal')`, [id, h])).rowCount)
+      if (dsGiderir(h) && !(await b.db.query(`SELECT 1 FROM is_karti WHERE tur = 'Aşama Kapısı Eksiği' AND nesne_kimligi = $1 AND baslik LIKE $2 AND kapanma_zamani IS NULL`, [id, `% · ${g.asama} Aşamasına Geçiş İçin Eksik`])).rowCount) // İZL-3: bekleme durumunda kart yok; aynı hedefe ikinci kart yok
         await kartAc(b.db, { tur: 'Aşama Kapısı Eksiği', kategori: 'gorev', baslik: `${d.dosya_no} · ${g.asama} Aşamasına Geçiş İçin Eksik`, ozet: h, oncelik: d.oncelik === 'Kritik' ? 'Kritik' : 'Normal', sahipKullanici: sahip, nesneTuru: 'Dosya', nesneKimligi: id });
       // YG-067, YG-1386: engel mesajında eksiği tamamlatan düğme; yat bilgisi eksikse yat formu, diğerlerinde yapılacaklar listesindeki görev.
       return y.code(409).send({ hata: h, ...(h.startsWith('Teklife geçmek için yat bilgisi eksik') ? { islem: 'Yat Bilgisini Tamamla', hedef: 'y-b' } : h.includes('Lehtar muvafakati') ? { islem: 'Muvafakati Gir', hedef: 'lm-b' } : h.includes('eksik belge:') ? { islem: 'Eksik Belgeleri İste', hedef: 'bt-s' } : { islem: 'Eksiği Tamamla', hedef: 'yapilacaklar' }) });
@@ -1584,4 +1602,11 @@ export async function teklifAdimSayaci(db: Pool | PoolClient, dosya: string): Pr
   const g = (await db.query(`SELECT min(gonderim_zamani) g FROM fiyat_teklifi WHERE dosya_ref = $1 AND gonderim_zamani IS NOT NULL`, [dosya])).rows[0]?.g;
   if (s || g) l.push({ adim: 'Teklifin Gönderimi', son: z(s?.bitis), tamamlandi: z(g ?? s?.tamamlanma) });
   return l;
+}
+
+/** İZL-3 kurulum eşitlemesi: dosyanın bugünkü aşaması kartın hedef aşamasına ulaşmış veya geçmişse açık "Aşama Kapısı Eksiği" kartı Tamamlandı olur (ikinci çalıştırmada 0). */
+export async function izl3Esitle(c: Db): Promise<number> {
+  let n = 0;
+  for (const d of (await c.query(`SELECT DISTINCT d.kimlik, d.asama FROM is_karti k JOIN dosya d ON d.kimlik::text = k.nesne_kimligi WHERE k.tur = 'Aşama Kapısı Eksiği' AND k.kapanma_zamani IS NULL`)).rows) n += await asamaKapisiKartlariniKapat(c, d.kimlik, d.asama);
+  return n;
 }

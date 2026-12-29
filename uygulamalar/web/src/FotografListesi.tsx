@@ -4,9 +4,9 @@ import { belgeYukle } from './Kalite';
 /** Listede gösterilen bir fotoğraf: yüklenmiş belge kimliği (sunucu modu) veya seçilmiş dosya (yerel mod). */
 type Oge = { anahtar: string; ad: string; url?: string; durum: 'yukleniyor' | 'tamam' | 'hata'; hata?: string };
 
-const FOTO_TURU = /^image\//i; const FOTO_UZANTI = /\.(jpe?g|png|heic|heif|webp)$/i;
+const FOTO_TURU = /^image\/(jpeg|png|heic)$/i; const FOTO_UZANTI = /\.(jpe?g|png|heic)$/i; // T3-006: sunucunun kabul ettiği türler
 /** Seçilen dosya fotoğraf mı (tür veya uzantı). T3-006: talep veya kayıt oluşmadan önce denetlenir. */
-export const fotografMi = (f: File) => FOTO_TURU.test(f.type) || FOTO_UZANTI.test(f.name);
+export const fotografMi = (f: File) => FOTO_UZANTI.test(f.name) || (!/\.[a-z0-9]+$/i.test(f.name) && FOTO_TURU.test(f.type));
 
 /**
  * FOT-1 (CEO 29.12.2026): ortak fotoğraf listesi. Birden çok fotoğraf tek seferde seçilebilir (multiple) veya tekrar eklenerek çoğaltılır; her dosya sırayla yüklenir,
@@ -35,7 +35,7 @@ export function FotografListesi(p: {
     let l = liste; const fazla = Number.isFinite(kalan) && l.length > kalan;
     if (fazla) { l = l.slice(0, kalan); setNot(`En fazla ${p.azami} fotoğraf eklenebilir; ilk ${l.length} fotoğraf alındı.`); }
     const hatali = l.filter((f) => !fotografMi(f)); l = l.filter(fotografMi);
-    if (hatali.length) setBekleyen((b) => [...b, ...hatali.map((f, n) => ({ anahtar: `h-${Date.now()}-${n}`, ad: f.name, durum: 'hata' as const, hata: 'Yalnız fotoğraf (JPG, PNG, HEIC) eklenebilir.' }))]);
+    if (hatali.length) setBekleyen((b) => [...b, ...hatali.map((f, n) => ({ anahtar: `h-${Date.now()}-${n}`, ad: f.name, durum: 'hata' as const, hata: 'Yalnız JPG, PNG veya HEIC fotoğraf eklenebilir.' }))]);
     if (yerel) { const yeni = l.filter((f) => !dosyaRef.current.some((x) => x.name === f.name && x.size === f.size)); if (yeni.length < l.length) setNot('Bu fotoğraf zaten eklendi.'); p.dosyalarDegis!([...dosyaRef.current, ...yeni]); return; }
     for (const f of l) { // sırayla yükle; biri hata verirse diğerleri sürer
       const anahtar = `y-${Date.now()}-${f.name}`; const url = urlAl(f);
@@ -56,7 +56,7 @@ export function FotografListesi(p: {
     ? dosyaRef.current.map((f, n) => ({ anahtar: `d-${n}-${f.name}`, ad: f.name, url: urlAl(f), durum: 'tamam' }))
     : degerRef.current.map((k, n) => ({ anahtar: k, ad: meta[k]?.ad ?? `Fotoğraf ${n + 1}`, url: meta[k]?.url ?? `/api/belge/${k}/surum/1/onizleme`, durum: 'tamam' }));
   const tumu = [...ogeler, ...bekleyen];
-  const kabul = p.kabul ?? 'image/*,.heic,.heif';
+  const kabul = p.kabul ?? '.jpg,.jpeg,.png,.heic,image/jpeg,image/png,image/heic';
   const dugme = sayi > 0 ? 'Başka Fotoğraf Ekle' : 'Fotoğraf Ekle';
   return <div className="foto-listesi">
     {p.etiket && <div className="alan-baslik">{p.etiket}{p.azami ? ` (${sayi} / ${p.azami})` : sayi ? ` (${sayi})` : ''}</div>}
@@ -73,9 +73,9 @@ export function FotografListesi(p: {
     {kalan > 0 && <div className="fl-ekle">
       <label htmlFor={`${p.id}-s`} className="btn2 kucuk birincil fl-dugme">{dugme}</label>
       <input id={`${p.id}-s`} className="fl-gizli" type="file" accept={kabul} multiple onChange={(e) => { const l = [...(e.target.files ?? [])]; e.target.value = ''; if (l.length) void ekle(l); }} />
-      {p.kamera && <><label htmlFor={`${p.id}-k`} className="btn2 kucuk ertele fl-dugme">Fotoğraf Çek</label><input id={`${p.id}-k`} className="fl-gizli" type="file" accept="image/*" capture="environment" onChange={(e) => { const l = [...(e.target.files ?? [])]; e.target.value = ''; if (l.length) void ekle(l); }} /></>}
+      {p.kamera && <><label htmlFor={`${p.id}-k`} className="btn2 kucuk ertele fl-dugme">Fotoğraf Çek</label><input id={`${p.id}-k`} className="fl-gizli" type="file" accept="image/jpeg,image/png,image/heic" capture="environment" onChange={(e) => { const l = [...(e.target.files ?? [])]; e.target.value = ''; if (l.length) void ekle(l); }} /></>}
     </div>}
-    <div className="not">Birden çok fotoğraf seçebilir veya tekrar ekleyerek çoğaltabilirsiniz.{p.azami ? ` En fazla ${p.azami} fotoğraf.` : ''}</div>
+    <div className="not">Birden çok fotoğraf seçebilir veya tekrar ekleyerek çoğaltabilirsiniz. JPG, PNG veya HEIC.{p.azami ? ` En fazla ${p.azami} fotoğraf.` : ''}</div>
     {not_ && <div className="not" role="status">{not_}</div>}
   </div>;
 }

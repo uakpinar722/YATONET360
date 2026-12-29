@@ -76,6 +76,13 @@ export async function sigortaEpostaYaz(c: PoolClient, dosya: string, eposta: str
  * gönderimi (BLD-02; tarih artık ilk İlerleme Özetiyle gider) ve teklifi sigorta şirketinin kendisi onayladığı dosyada onay belgesi gönderimi. Gönderim gerekçeyle
  * İptal, Dış Gönderim Teyidi kartı "Yerine Geçti" olur. Tekrar çalıştırılabilir; kapanan kart sayılarını döner.
  */
+/** T3-002, T3-019: bekleyen dış gönderim (tur + nesne) iptal edilir, teyit kartı Yerine Geçti olur; teklif revize istenince veya yeni sürümle yer değiştirince. Kapanan sayı. */
+export async function bekleyenGonderimiIptalEt(c: Db, tur: string, nesne: string, gerekce: string): Promise<number> {
+  const l = (await c.query(`UPDATE sigorta_gonderim SET durum = 'İptal', iptal_gerekcesi = $3 WHERE tur = $1 AND nesne_kimligi = $2 AND durum IN ('Teyit Bekliyor', 'Birinci Teyit') RETURNING kimlik`, [tur, nesne, gerekce])).rows;
+  for (const g of l) { await kartlariKapat(c, { tur: DIS_GONDERIM_TEYIDI, nesne: g.kimlik, durum: ['Bekliyor', 'İade Edildi'] }, 'Yerine Geçti'); await izYaz(c, { eylem: 'Dış Gönderim İptal Edildi', nesneTuru: 'Sigorta Gönderimi', nesneKimligi: g.kimlik, yeni: { durum: 'İptal' }, gerekce, sonuc: 'Başarılı', kanal: 'Sistem' }); }
+  return l.length;
+}
+
 export async function adm45GonderimleriniEsitle(c: PoolClient): Promise<{ teslimTarihi: number; onayBelgesi: number }> {
   const kapat = async (kimlik: string, gerekce: string) => {
     await c.query(`UPDATE sigorta_gonderim SET durum = 'İptal', iptal_gerekcesi = $2 WHERE kimlik = $1 AND durum IN ('Teyit Bekliyor', 'Birinci Teyit')`, [kimlik, gerekce]);

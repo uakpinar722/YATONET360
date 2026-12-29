@@ -794,6 +794,12 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     const ym = await import('./yontem_raporu.js'); const bransMetni = ['ON', 'EK'].includes(g.tur!) ? await ym.isEmriBransMetni(db, g) : '';
     if (g.tur === 'ON' && ym.yontemGerekli(bransMetni)) { const ye = await ym.yontemEngeli(db, id); if (ye) return y.code(409).send({ hata: ye }); }
     return islemDb(db, async (c) => {
+      // T3-003: dosyada açık keşif iş emri varken yenisi açılmaz (iki sekme, çift basış, yeniden deneme). Dosya satırı kilitlenir; eşzamanlı istek sırayla denetlenir.
+      if (g.tur === 'KN') {
+        await c.query(`SELECT 1 FROM dosya WHERE kimlik = $1 FOR UPDATE`, [id]);
+        const acik = (await c.query(`SELECT is_emri_no, statu FROM is_emri WHERE dosya_ref = $1 AND is_emri_turu = 'KN' AND statu NOT IN ('Tamamlandı', 'Kapalı', 'İptal', 'Yerine Geçti') ORDER BY olusturma_zamani LIMIT 1`, [id])).rows[0];
+        if (acik) throw Object.assign(new Error(`Dosyada açık keşif iş emri var: ${acik.is_emri_no} (${acik.statu}); yenisini açmak için önce onu iptal ediniz.`), { statusCode: 409 });
+      }
       if (/(^|[\s,;])(yapı|gövde|makine|yangın)/i.test(bransMetni)) { // YG-334
         const kl = (await c.query(`SELECT y.klas_durumu, y.tabi_kod FROM yat y WHERE y.kimlik = $1`, [d.yat_ref])).rows[0];
         if (kl?.klas_durumu === 'Evet' || kl?.tabi_kod) await kartAc(c, { tur: 'Klas Kuruluşu Bildirimi', kategori: 'islem', baslik: `${d.dosya_no} · Sörveyör Katılımı Gerekir`, ozet: 'Klas kuruluşuna en az 48 saat önce bildirim yapınız.', oncelik: 'Yüksek', sonZaman: klasBildirimSonu(g.baslangic), sahipKullanici: d.dosya_sorumlusu_ref ?? o.kullanici, nesneTuru: 'Dosya', nesneKimligi: id });

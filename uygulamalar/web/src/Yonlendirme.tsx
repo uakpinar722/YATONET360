@@ -133,7 +133,7 @@ const OZEL: Record<string, string> = {
   'Gerekçeyle İade Et': 'Kayıt gerekçeyle hazırlayana geri döner.',
   'İptal Et': 'Kayıt iptal edilir; iptal geri alınamaz.',
   'Geri Çek': 'Gönderdiğiniz kayıt karar verilmeden geri alınır.',
-  Vazgeç: 'Değişiklikler kaydedilmeden kapanır.',
+  Vazgeç: 'Form kapanır; kayıt değişmez. Yazdıklarınız taslak olarak saklanır.', // T3-027
   Atla: 'Turu kapatır; Yardım sayfasından yeniden başlatabilirsiniz.',
   Kapat: 'Pencere kapanır; kayıt değişmez.',
   // EKS-7 (CEO 19.12.2026): Sıradaki Adım ve ana sayfa düğmeleri yalnız ilgili ekrana götürür; fiilden türeyen açıklama yanıltmasın.

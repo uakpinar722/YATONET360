@@ -122,7 +122,9 @@ onaySonucKaydet('ONY-11', async (c, t, karar, k) => {
   // YG-1446: lehtar beyan edilmiş ve muvafakat yoksa BLD-07 ile muvafakat belgesi istenir.
   if (await muvafakatKilidi(c, t.dosya_ref)) {
     const s = (await c.query(`SELECT d.yazisma_dili, d.vefat_isareti, y.yat_adi, x.telefon, x.eposta FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref LEFT JOIN dosya_tarafi x ON x.dosya_ref = d.kimlik AND x.taraf_rolu = 'Yat Sahibi' AND x.aktif WHERE d.kimlik = $1 LIMIT 1`, [t.dosya_ref])).rows[0];
-    if (s && !s.vefat_isareti && (s.telefon || s.eposta)) await yatTarafinaYaz(c, { olay: `bld07:${t.dosya_ref}`, kod: 'BLD-07', dil: dilKod(s.yazisma_dili), konu: `${yat.dosya_no} Muvafakat`, telefon: s.telefon, eposta: s.eposta, alanlar: { Yat: s.yat_adi, Yacht: s.yat_adi, Lehtar: f.lehtar?.trim() || (await c.query(`SELECT coalesce(y.lehtar_adi, x.unvan_ad_soyad) a FROM yat y LEFT JOIN taraf x ON x.kimlik = y.lehtar_ref WHERE y.kimlik = $1`, [yat.yat_ref])).rows[0]?.a || "—", 'Loss payee': f.lehtar.trim(), 'Dosya No': yat.dosya_no } });
+    // T3-007: beyanda lehtar yazılmadıysa (Malik + Yok) yattaki kayıtlı lehtar adı kullanılır; f.lehtar tanımsızken hata vermez.
+    const lehtarAd = f.lehtar?.trim() || (await c.query(`SELECT coalesce(y.lehtar_adi, x.unvan_ad_soyad) a FROM yat y LEFT JOIN taraf x ON x.kimlik = y.lehtar_ref WHERE y.kimlik = $1`, [yat.yat_ref])).rows[0]?.a || '—';
+    if (s && !s.vefat_isareti && (s.telefon || s.eposta)) await yatTarafinaYaz(c, { olay: `bld07:${t.dosya_ref}`, kod: 'BLD-07', dil: dilKod(s.yazisma_dili), konu: `${yat.dosya_no} Muvafakat`, telefon: s.telefon, eposta: s.eposta, alanlar: { Yat: s.yat_adi, Yacht: s.yat_adi, Lehtar: lehtarAd, 'Loss payee': lehtarAd, 'Dosya No': yat.dosya_no } });
   }
   // YG-103, V-1117: leasingde beyan eden kiracıdır, malik (kiralayan) ayrı malik kaydıdır; malik ile kullanan farklıysa taraf yat belgesindeki malik olmalıdır.
   { const leasing = f.mulkiyet === 'Finansal kiralama (leasing)'; const kullanan = !leasing && Boolean(f.malikDegil);
@@ -432,9 +434,17 @@ export function portalYollari(s: FastifyInstance, b: Baglam) {
     if (!g.yatAdi?.trim()) return y.code(400).send({ hata: 'Yatın adı zorunludur.' });
     if (!g.konum?.trim()) return y.code(400).send({ hata: 'Yatın bulunduğu yer zorunludur.' });
     if (!g.ozet?.trim()) return y.code(400).send({ hata: 'Olay özeti zorunludur.' });
+    // T3-039: makul uzunluk sınırları (taşma ve kötüye kullanım önlenir).
+    if (g.yatAdi.trim().length > 100) return y.code(400).send({ hata: 'Yatın adı en çok 100 karakter olabilir.' });
+    if (g.konum.trim().length > 300) return y.code(400).send({ hata: 'Yatın bulunduğu yer en çok 300 karakter olabilir.' });
+    if (g.ozet.trim().length > 2000) return y.code(400).send({ hata: 'Olay özeti en çok 2000 karakter olabilir.' });
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
+      // T3-005: aynı kullanıcının aynı yat ve özetle 10 dakika içindeki ikinci gönderimi yeni talep açmaz; var olan talep döner (yeniden deneme, çift basış).
+      await c.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [`portal-ihbar:${o.kullanici}`]);
+      const tekrar = (await c.query(`SELECT kimlik, talep_no FROM talep WHERE olusturan_ref = $1 AND bildirim_kanali = 'Portal' AND olusturma_zamani > now() - interval '10 minutes' AND left(ihtiyac_tanimi, length($2)) = $2 ORDER BY olusturma_zamani DESC LIMIT 1`, [o.kullanici, g.ozet.trim()])).rows[0];
+      if (tekrar) { await c.query('ROLLBACK'); return { kimlik: tekrar.kimlik, talepNo: tekrar.talep_no, tekrar: true }; }
       const h = (await c.query(`SELECT ad_soyad, cep_telefonu, e_posta, tercih_dili FROM kullanici_hesabi WHERE kimlik = $1`, [o.kullanici])).rows[0];
       let sahip = (await c.query(`SELECT kimlik FROM taraf WHERE kullanici_ref = $1 LIMIT 1`, [o.kullanici])).rows[0];
       if (!sahip) sahip = await tarafOlustur(c, { taraf_no: await tarafNo(c), kisi_turu: 'Gerçek kişi', musteri_turu: 'Bireysel Müşteri', unvan_ad_soyad: h.ad_soyad, telefon: h.cep_telefonu, eposta: h.e_posta, taraf_rolleri: ['Yat Sahibi'], kullanici_ref: o.kullanici, olusturan_ref: o.kullanici });
