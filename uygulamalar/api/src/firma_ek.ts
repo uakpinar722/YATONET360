@@ -195,6 +195,13 @@ export async function muadilEngeli(db: Db, dosya: string, orijinal: string, muad
 /** YG-312, YG-416: kapanışta paylaşım bağlantıları, konum gönderimi ve bekleyen tesis talepleri kapanır; bekleyen malzeme ve süren yükümlülük göreve dönüşür. */
 export async function dosyaKapanisIsleri(c: Db, dosya: string) {
   await (await import('./ses_kaydi.js')).sesKaydiSaklamaYaz(c, dosya, new Date()); // YG-1511: ses kaydı dosya kayıtlarıyla aynı sürede saklanır
+  // TST-03, TST-04: dosya kapanınca sapma, zarf genişlemesi, ek bulgu dış gönderim teyidi ve ileti gönderilemedi kartları açık kalmaz.
+  { const { kartlariKapat } = await import('./is_motoru.js');
+    const no = (await c.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [dosya])).rows[0]?.dosya_no as string | undefined;
+    const nesneler = [dosya, ...(await c.query(`SELECT kimlik::text k FROM is_emri WHERE dosya_ref = $1 UNION ALL SELECT kimlik::text FROM sapma_kaydi WHERE dosya_ref = $1`, [dosya])).rows.map((x) => x.k as string)];
+    const TURLER = ['Sapma Kaydı', 'Ek İş İş Emri Gerekli', 'Dış Gönderim Teyidi', 'Dış İleti Gönderilemedi'];
+    await kartlariKapat(c, { tur: TURLER, nesne: nesneler, durum: ['Bekliyor', 'İade Edildi'] }, 'Tamamlandı');
+    if (no) await kartlariKapat(c, { tur: TURLER, baslikBenzer: `%${no}%`, durum: ['Bekliyor', 'İade Edildi'] }, 'Tamamlandı'); }
   await dosyaPaylasimlariniIptalEt(c, dosya);
   await acilKonumGuncelleAktif(c, [dosya]);
   await ekipAtamasiGuncelle(c, { dosya_ref: dosya, rol: 'Saha Koordinatörü', bitis_zamani: null }, { bitis_zamani: SIMDI });

@@ -295,6 +295,9 @@ export function sahaKayitYollari(s: FastifyInstance, b: Baglam) {
     if (e.statu !== 'Durduruldu') return y.code(409).send({ hata: 'İş emri durdurulmuş değildir.' });
     if (!gerekce?.trim()) return y.code(400).send({ hata: 'Güvenli koşul doğrulamasını yazmanızı rica ederiz.' });
     if ((await b.db.query(`SELECT 1 FROM uygunsuzluk WHERE is_emri_ref = $1 AND is_durduruldu AND statu NOT IN ('Kapalı', 'Geçersiz') LIMIT 1`, [e.kimlik])).rowCount) return y.code(409).send({ hata: 'İşi durduran uygunsuzluk açıktır; kapanması bekleniyor.' });
+    // TST-05: onarım zarfı genişleyen sapmada ek fiyat teklifi onaylanmadan (ya da ek iş emri verilmeden) iş yeniden başlatılmaz.
+    if ((await b.db.query(`SELECT 1 FROM sapma_kaydi s WHERE s.is_emri_ref = $1 AND s.zarf_genisledi AND s.ek_is_emri_ref IS NULL AND NOT EXISTS (SELECT 1 FROM fiyat_teklifi f WHERE f.dosya_ref = s.dosya_ref AND f.teklif_turu = 'Ek Fiyat Teklifi' AND f.statu = 'Karar' AND f.karar IN ('Tam Onay', 'Kısmi Onay', 'Koşullu Onay', 'Süre Dolumu Kabulü') AND f.olusturma_zamani >= s.olusturma_zamani) LIMIT 1`, [e.kimlik])).rowCount)
+      return y.code(409).send({ hata: 'Onarım zarfı genişledi: ek kapsamın Ek Fiyat Teklifi onaylanıp ek iş emri verilmeden iş yeniden başlatılamaz. Ek kapsam için firmaya ek keşif iş emri veriniz; ek teklif onaylanınca yeniden başlatabilirsiniz.' });
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');

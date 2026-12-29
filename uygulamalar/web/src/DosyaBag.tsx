@@ -94,6 +94,7 @@ export const konumYonlendiriciKur = (f: typeof konumYonlendirici) => { konumYonl
 export const hedefSayfa = (sayfa: string, bolum: string | null) => (konumYonlendirici ? konumYonlendirici(sayfa, bolum) : sayfa);
 export function konumaGit(sayfa0: string, bolum: string | null, dosyaNo?: string | null) {
   const sayfa = hedefSayfa(sayfa0, bolum);
+  if (dosyaNo && bolum === 'Çözüm Ortağı Ödemeleri') { try { sessionStorage.setItem('yatonet_odeme_ara', dosyaNo); } catch { /* depo kapalı */ } } // TST-02: dosyanın talimatı süzülü açılır
   if (sayfa === 'dosya') { if (dosyaNo) window.dispatchEvent(new CustomEvent('dosya-git', { detail: dosyaNo })); }
   else window.dispatchEvent(new CustomEvent('sayfa-git', { detail: sayfa }));
   if (!bolum) return;
@@ -111,7 +112,8 @@ export function bolumAc(bolum: string): boolean {
   // EKS3-T6: görünen ad koddan arındırılmış olabilir; bölüm anahtarı (data-bolum) önce aranır.
   const el = adaylar.find((e) => (e as HTMLElement).dataset.bolum === bolum) ?? adaylar.find((e) => ad(e) === bolum) ?? adaylar.find((e) => (e.textContent ?? '').trim().startsWith(bolum));
   // EKS-10: İdari Talebim'de form yalnız türü seçilince açılır; bölüm henüz yoksa türün seçim düğmesine basılır, sonraki denemede açılan form bulunur.
-  if (!el) { [...document.querySelectorAll<HTMLElement>('[data-secim]')].find((e) => e.dataset.secim === bolum && e.getAttribute('aria-pressed') !== 'true')?.click(); return false; }
+  // TST-11: bölüm dosya sayfasında "Diğer Bölümleri Göster" altında gizliyse önce tüm bölümler açılır, sonraki denemede bölüm bulunur.
+  if (!el) { const tum = document.querySelector<HTMLElement>('[data-tumu-bolum][aria-pressed="false"]'); if (tum) { tum.click(); return false; } [...document.querySelectorAll<HTMLElement>('[data-secim]')].find((e) => e.dataset.secim === bolum && e.getAttribute('aria-pressed') !== 'true')?.click(); return false; }
   for (let p: HTMLDetailsElement | null = el.closest('details'); p; p = p.parentElement?.closest('details') ?? null) p.open = true;
   el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   return true;

@@ -61,9 +61,20 @@ export async function belgeMaskeEngeli(db: Db, tur: string, dosya: string, metin
 
 /** YG-1171: dosya belgesi, dosya tarafı olmayan alıcıya ancak onaylı hasar paylaşım talebiyle paylaşılır. */
 const PAYLASIM_GRUBU: Record<string, string> = { Eksper: 'Sörveyör', 'Sörveyör': 'Sörveyör', 'Sigorta Brokeri': 'Broker', 'Yat Brokeri': 'Broker', Lehtar: 'Lehtar', 'Klas Kuruluşu': 'Klas Kuruluşu' };
+/**
+ * TST-04: dosyaya iş emriyle atanmış Çözüm Ortağının ya da sipariş/teklif talebiyle bağlı tedarikçinin kuruluş kullanıcısı dosya tarafı sayılmasa da paylaşım engeline
+ * takılmaz (iş emri bildirimi ve iş belgeleri). Eşleşme e-posta veya telefonun son 10 hanesiyle; iptal edilmiş iş emri sayılmaz.
+ */
+async function atanmisKurulusKullanicisi(db: Db, dosya: string, a: { eposta?: string; telefon?: string }): Promise<boolean> {
+  const s = a.telefon ? a.telefon.replace(/\D/g, '').slice(-10) : null;
+  return Boolean((await db.query(`SELECT 1 FROM kurulus_kullanici kk JOIN kullanici_hesabi h ON h.kimlik = kk.kullanici_ref
+      WHERE kk.kurulus_ref IN (SELECT kurulus_ref FROM is_emri WHERE dosya_ref = $1::uuid AND statu NOT IN ('İptal', 'Yerine Geçti') UNION SELECT kurulus_ref FROM tedarik_siparisi WHERE dosya_ref = $1::uuid UNION SELECT kurulus_ref FROM tedarikci_teklif_talebi WHERE dosya_ref = $1::uuid)
+        AND (($2::text IS NOT NULL AND lower(h.e_posta COLLATE "C") = lower($2 COLLATE "C")) OR ($3::text IS NOT NULL AND right(regexp_replace(coalesce(h.cep_telefonu, ''), '\\D', '', 'g'), 10) = $3)) LIMIT 1`, [dosya, a.eposta ?? null, s])).rowCount);
+}
 /** YG-1171: aynı kapı telefonla (WhatsApp) alıcı için; numara son 10 haneyle eşleşir. */
 export async function hasarPaylasimEngeliTelefon(db: Db, dosya: string, telefon: string): Promise<string | null> {
   const s = telefon.replace(/\D/g, '').slice(-10);
+  if (await atanmisKurulusKullanicisi(db, dosya, { telefon })) return null; // TST-04
   const t = (await db.query(`SELECT eposta, taraf_rolu FROM dosya_tarafi WHERE dosya_ref = $1::uuid AND aktif AND right(regexp_replace(coalesce(telefon, ''), '\\D', '', 'g'), 10) = $2 LIMIT 1`, [dosya, s])).rows[0];
   if (t?.eposta) return hasarPaylasimEngeli(db, 'Dosya', dosya, t.eposta);
   if (t) { const grup = PAYLASIM_GRUBU[t.taraf_rolu]; if (!grup) return null; const iz = (await db.query(`SELECT taraflar FROM bilgi_paylasim_izni WHERE dosya_ref = $1::uuid`, [dosya])).rows[0]?.taraflar as string[] | undefined; return iz && !iz.includes(grup) ? 'Yat sahibi bu tarafla bilgi paylaşımına izin vermemiştir.' : null; }
@@ -81,6 +92,7 @@ export async function hasarPaylasimEngeli(db: Db, bagTuru: string, dosya: string
   if (grup) { const iz = (await db.query(`SELECT taraflar FROM bilgi_paylasim_izni WHERE dosya_ref = $1::uuid`, [dosya])).rows[0]?.taraflar as string[] | undefined; if (iz && !iz.includes(grup)) return 'Yat sahibi bu tarafla bilgi paylaşımına izin vermemiştir.'; }
   if (rol) return null;
   if ((await db.query(`SELECT 1 FROM onay_talebi WHERE dosya_ref = $1::uuid AND lower(eposta COLLATE "C") = lower($2 COLLATE "C") LIMIT 1`, [dosya, alici])).rowCount) return null; // onay alıcısı (ör. kaptan)
+  if (await atanmisKurulusKullanicisi(db, dosya, { eposta: alici })) return null; // TST-04: iş emriyle atanmış firma / tedarikçi kullanıcısı
   // DNT-Ö12 (CEO 22.12.2026): Hukuk, Risk ve Uyum Direktörünün mirasçılık belgesiyle kaydettiği temsilcinin e-postasına, vefat eden yat sahibinin yerine bilgilendirme gider.
   // DNT12-K1 (CEO 22.12.2026): istisna dardır; yalnız bu dosyanın kurtarma operasyonuna ait Operasyon Sonuç Bilgilendirmesi gönderimi (olay bld111:<operasyon>)
   // ve yalnız o bilgilendirmenin üretilmiş sürümü ekliyse geçer. Temsilci adresine başka dosya belgesi onaylı paylaşım talebi olmadan gitmez.

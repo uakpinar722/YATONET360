@@ -5458,3 +5458,8 @@ Onaylı tekliften gelir: onaylanan, masraf dışı kalemlerin firma maliyeti top
 Önce onaylı teklifi seçiniz	Select the approved quotation first	
 {} dosyada geçti: {}	Appeared in {} files: {}	
 Kaydedilmemiş bilgileriniz geri getirildi ·	Your unsaved entries have been restored ·	
+{} · {} · {} ödendi olarak kaydedilecek (banka referansı: {}). Onaylıyor musunuz?	{} · {} · {} will be recorded as paid (bank reference: {}). Do you confirm?	
+Aramaya uyan talimat bulunmamaktadır.	No instruction matches the search.	
+Dosya No, Hakediş No veya Firma ile Ara	Search by File No, Progress Payment No or Partner	
+Dosya numarasını veya hakediş numarasını kontrol ediniz.	Check the file number or the progress payment number.	
+Ör. LGM-2026-12-0169	E.g. LGM-2026-12-0169	

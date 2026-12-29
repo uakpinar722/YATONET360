@@ -155,10 +155,15 @@ const KURUMSAL = 'Sözleşmede Tanımlı Kurumsal E-posta';
 /** YG-218, YG-219, YG-221: telefon ve WhatsApp kanal sayılmaz; e-posta onayında gönderen adres Ek-2 listesiyle denetlenir. */
 function OnayKanali({ no, id, kanal: kanal0, setKanal, yetkili, setYetkili, gonderen, setGonderen, belge, setBelge, belgeli, eksper }: { eksper?: boolean; belgeli?: boolean; no: string; id: string; kanal: string; setKanal: (x: string) => void; yetkili: string; setYetkili: (x: string) => void; gonderen: string; setGonderen: (x: string) => void; belge: string; setBelge: (x: string) => void }) {
   const kanal = belgeli && kanal0 === 'YATONET 360' ? 'KEP' : kanal0; // YG-449: LGM kullanıcısı yazılı onayı belgeyle girer
+  // TST-07: kurumsal e-posta kanalı kullanılamıyorsa seçenekte yer almaz; neden baştan yazılır.
+  const [ek2, setEk2] = useState<{ kullanilir: boolean; neden?: string } | null>(null);
+  useEffect(() => { void istek<{ kullanilir: boolean; neden?: string }>(`/dosya/${id}/kurumsal-eposta-kanali`).then(setEk2).catch(() => setEk2(null)); }, [id]);
+  const secenek = (belgeli ? ['KEP', 'E-imza', KURUMSAL] : ['YATONET 360', 'KEP', 'E-imza', KURUMSAL]).filter((x) => x !== KURUMSAL || ek2?.kullanilir !== false);
   return (
     <>
-      <label htmlFor={`k-${no}`}>Onay Kanalı</label><select id={`k-${no}`} value={kanal} onChange={(e) => setKanal(e.target.value)}>{(belgeli ? ['KEP', 'E-imza', KURUMSAL] : ['YATONET 360', 'KEP', 'E-imza', KURUMSAL]).map((x) => <option key={x}>{x}</option>)}</select>
+      <label htmlFor={`k-${no}`}>Onay Kanalı</label><select id={`k-${no}`} value={kanal} onChange={(e) => setKanal(e.target.value)}>{secenek.map((x) => <option key={x}>{x}</option>)}</select>
       {eksper ? <><label htmlFor={`ex-${no}`}>Onaylayan Eksperin Adı</label><input id={`ex-${no}`} value={yetkili} onChange={(e) => setYetkili(e.target.value)} /></> : <YetkiliSec no={no} dosya={id} yetkili={yetkili} setYetkili={setYetkili} />}{/* F2b: eksperin yazılı onayında Ek-2 / Ek-3 yetkili listesi aranmaz (YG-1570) */}
+      {ek2?.kullanilir === false && <div className="not">{ek2.neden}</div>}
       {kanal === KURUMSAL && <><label htmlFor={`g-${no}`}>Onayın Geldiği E-posta Adresi</label><input id={`g-${no}`} type="email" value={gonderen} onChange={(e) => setGonderen(e.target.value)} /></>}
       {kanal !== 'YATONET 360' && <BelgeSec ad={`Onay Belgesi ${no}`} bagTuru="Dosya" bagKimligi={id} deger={belge} sec={setBelge} />}
       {belgeli && <GelisAlani no={no} />}
@@ -1274,12 +1279,18 @@ function MahsupAvans({ dosya, isEmirleri, yap }: { dosya: string; isEmirleri: { 
 }
 
 /** YG-830, YG-833, YG-844: onaylı talimat listeye alınır, liste onaylanınca bankada ödenir ve kaydedilir; acil istisna en çok 5.000,00 EUR. */
+/** TST-02: dosyadan Ödemeye Git ile gelindiğinde aranacak dosya numarası (bir kez okunur). */
+export const ODEME_ARA = 'yatonet_odeme_ara';
 export function FirmaOdemeleri() {
+  const [q, setQ] = useState(() => { try { const v = sessionStorage.getItem(ODEME_ARA) ?? ''; sessionStorage.removeItem(ODEME_ARA); return v; } catch { return ''; } });
   const [l, setL] = useState<{ kimlik: string; tutar_eur: string; mahsup_eur: string; tutulan_eur: string; belge_no: string; firma_fatura_no: string | null; ticari_unvan: string; plan: string; tahsilataBagli: boolean; durumAdi: string; liste_no: string | null; liste_durumu: string | null; acil_onayli: boolean }[]>([]); const [ref, setRef] = useState<Record<string, string>>({}); const [sec, setSec] = useState<string[]>([]); const [coz, setCoz] = useState(''); const [ac, setAc] = useState<Record<string, string>>({});
   const yukle = () => istek<typeof l>('/firma-odemeleri').then(setL);
   // EKS-6: ilk açılışta en acil 10 talimat (önce plan tarihi geçmiş, sonra en yakın plan); sayaç kutuları tüm listeyi sayar.
   const bugunS = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
-  const { gorunen, tumu } = useIlkOn([...l].sort((a, b) => Number(bugunS > b.plan) - Number(bugunS > a.plan) || a.plan.localeCompare(b.plan)));
+  // TST-02: dosya no, hakediş no, firma veya fatura no ile arama; aramada eşleşenlerin hepsi görünür.
+  const qn = q.trim().toLocaleLowerCase('tr');
+  const suzulmus = [...l].filter((t) => !qn || `${t.belge_no} ${t.ticari_unvan} ${t.firma_fatura_no ?? ''}`.toLocaleLowerCase('tr').includes(qn)).sort((a, b) => Number(bugunS > b.plan) - Number(bugunS > a.plan) || a.plan.localeCompare(b.plan));
+  const ilk = useIlkOn(suzulmus); const gorunen = qn ? suzulmus : ilk.gorunen; const tumu = qn ? null : ilk.tumu;
   const { yap, Mesaj } = useYap(yukle);
   useEffect(() => { void yap(yukle); }, []);
   return (
@@ -1296,6 +1307,8 @@ export function FirmaOdemeleri() {
             <div className={`kpi ${hazir.length ? 'kpi-yesil' : ''}`}><div className="kpi-et">Ödemeye Hazır</div><div className="kpi-deger">{hazir.length}</div><div className="kpi-alt">Liste onaylı veya acil istisna · {eur(top(hazir))}</div></div>
             <div className={`kpi ${geciken.length ? 'kpi-kirmizi' : ''}`}><div className="kpi-et">Plan Tarihi Geçen</div><div className="kpi-deger">{geciken.length}</div><div className="kpi-alt">{geciken.length ? eur(top(geciken)) : 'Yok'}</div></div>
           </div>
+          <label htmlFor="odm-ara">Dosya No, Hakediş No veya Firma ile Ara</label><input id="odm-ara" placeholder="Ör. LGM-2026-12-0169" value={q} onChange={(e) => setQ(e.target.value)} />
+          {qn && !suzulmus.length && <Bos m="Aramaya uyan talimat bulunmamaktadır." adim="Dosya numarasını veya hakediş numarasını kontrol ediniz." />}
           <div className="odm-kartlar">{gorunen.map((t) => { const gecti = bugun > t.plan; const planTarihi = t.plan.split('-').reverse().join('.'); const odenir = t.liste_durumu === 'Onaylandı' || t.acil_onayli;
             return <div key={t.kimlik} className={`odm-kart${gecti ? ' gecikti' : ''}${sec.includes(t.kimlik) ? ' secili' : ''}`}>
               <div className="odm-ust"><div><b className="koyu">{t.ticari_unvan}</b><div className="odm-no">{t.belge_no}{t.firma_fatura_no ? ` · Fatura ${t.firma_fatura_no}` : ''}</div></div><em className={`rozet ${durumRenk(t.durumAdi)}`}>{t.durumAdi}</em></div>
@@ -1304,7 +1317,7 @@ export function FirmaOdemeleri() {
               <div className="odm-rozetler"><em className={`rozet ${gecti ? 'kirmizi' : 'gri'}`}>{gecti ? '⚠ ' : ''}Plan {planTarihi}</em>{t.tahsilataBagli && <em className="rozet sari">Tahsilata Bağlı</em>}{t.acil_onayli && <em className="rozet kirmizi">Acil İstisna</em>}{t.liste_no && <em className={`rozet ${durumRenk(t.liste_durumu)}`}>{t.liste_no} · {t.liste_durumu}</em>}</div>
               <div className="odm-adim">
                 {odenir ? <><div className="odm-adim-et">Sıradaki Adım: Bankada ödeyip işlem referansını giriniz.</div>
-                  <div className="odm-satir"><input aria-label="Banka İşlem Referansı" placeholder="Banka İşlem Referansı" value={ref[t.kimlik] ?? ''} onChange={(e) => setRef({ ...ref, [t.kimlik]: e.target.value })} /><button className="btn2 kucuk btn-olumlu" disabled={!ref[t.kimlik]?.trim()} onClick={() => void yap(() => istek(`/firma-odemeleri/${t.kimlik}/odendi`, { referans: ref[t.kimlik] }))}>Ödendi Olarak Kaydet</button></div></>
+                  <div className="odm-satir"><input aria-label="Banka İşlem Referansı" placeholder="Banka İşlem Referansı" value={ref[t.kimlik] ?? ''} onChange={(e) => setRef({ ...ref, [t.kimlik]: e.target.value })} /><button className="btn2 kucuk btn-olumlu" disabled={!ref[t.kimlik]?.trim()} onClick={() => { if (!window.confirm(`${t.belge_no} · ${t.ticari_unvan} · ${eur(t.tutar_eur)} ödendi olarak kaydedilecek (banka referansı: ${ref[t.kimlik]}). Onaylıyor musunuz?`)) return; void yap(() => istek(`/firma-odemeleri/${t.kimlik}/odendi`, { referans: ref[t.kimlik] })); }}>Ödendi Olarak Kaydet</button></div></>
                   : t.liste_no ? <div className="odm-adim-et">Sıradaki Adım: {t.liste_no} numaralı ödeme listesinin onayı bekleniyor.</div>
                   : <><div className="odm-adim-et">Sıradaki Adım: Ödeme listesine alınız.</div>
                     <label className="odm-sec"><input type="checkbox" checked={sec.includes(t.kimlik)} onChange={(e) => setSec(e.target.checked ? [...sec, t.kimlik] : sec.filter((x) => x !== t.kimlik))} /> Listeye Al</label>

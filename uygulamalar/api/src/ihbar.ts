@@ -94,7 +94,10 @@ const DOGAN_IS: Record<string, { ad: string; kapatan?: string[]; yapildi: string
 };
 const DIS_KOD = /\b(?:BLD|ONY)-\d+[A-Z]?\b/g;
 /** Görev metninden kısa ad (eşlemesi olmayan kaynak için): parantez ve süre ifadeleri atılır, ilk iş cümlesi baş harfleri büyük yazılır. */
+/** TST-03: sapma ve ek bulgu iletilerinden doğan görevlerin anlaşılır adları (iş metninden). */
+const IS_ADI: [RegExp, string][] = [[/^iletimi yürütmek/i, 'Ek Bulgu İletisini Yat Sahibine ve Sigortaya Gönder'], [/sonraki adım talimatını/i, 'Durdurulan İş İçin Firmaya Talimat Ver']];
 export function doganGorevAdi(kod: string, is: string): string {
+  { const x = IS_ADI.find(([re]) => re.test(is.trim())); if (x) return x[1]; }
   if (DOGAN_IS[kod]) return DOGAN_IS[kod]!.ad;
   const s = is.replace(/\([^)]*\)/g, '').replace(/en kısa sürede|1 iş günü içinde|geldiği gün|koşul gerçekleşince|talep gelirse|yanıt gelince/giu, '').split(/[;:,]/)[0]!.replace(/\s+/g, ' ').trim();
   const ad = s.split(' ').map((w) => (['ve', 'ile', 'veya', 'için'].includes(w) ? w : w.replace(/^\p{L}/u, (h) => h.toLocaleUpperCase('tr-TR')))).join(' ');

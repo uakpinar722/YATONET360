@@ -264,7 +264,7 @@ export function belgeYollari(s: FastifyInstance, b: Baglam) {
       if (e) {
         const onceki = (await c.query(`SELECT surum_no, ozet_sha256 FROM belge_surum WHERE belge_ref = $1 ORDER BY surum_no DESC`, [e.kimlik])).rows;
         const ayni = onceki.find((x) => x.ozet_sha256 === al.ozet);
-        if (ayni) { await c.query('ROLLBACK'); depo.vazgec(al.yol); return y.code(409).send({ hata: `Bu dosya zaten ${ayni.surum_no}. sürüm olarak kayıtlıdır.` }); }
+        if (ayni) { await c.query('ROLLBACK'); depo.vazgec(al.yol); return y.code(409).send({ hata: `Bu dosya zaten ${ayni.surum_no}. sürüm olarak kayıtlıdır.`, belge: e.kimlik, mevcut: true }); } // TST-08: istemci var olan belgeyi seçer
         if (!gerekce?.trim()) { await c.query('ROLLBACK'); depo.vazgec(al.yol); return y.code(400).send({ hata: 'Yeni sürüm için değişiklik gerekçesi zorunludur.' }); }
         no = onceki[0].surum_no + 1;
       } else {

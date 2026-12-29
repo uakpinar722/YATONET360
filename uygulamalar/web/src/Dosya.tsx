@@ -595,7 +595,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
         <button className="btn2" onClick={() => void yap(() => istek(`/dosya/${id}/asama`, { asama: sonraki, gerekce: aGerekce }))}>{sonraki} Aşamasına Geç</button>
           </fieldset>}
         </div></div>
-      {gizliSayi > 0 || tumu ? <div className="diger-bolumler"><span className="not">{tumu ? 'Dosyanın tüm bölümleri gösteriliyor.' : 'Diğer bölümler gizli; tümünü görmek için düğmeye basınız.'}</span><button type="button" className="btn2 kucuk" aria-pressed={tumu} onClick={tumunuDegistir}>{tumu ? 'Yalnız Bu Aşamayı Göster' : 'Diğer Bölümleri Göster'}</button></div> : null}
+      {gizliSayi > 0 || tumu ? <div className="diger-bolumler"><span className="not">{tumu ? 'Dosyanın tüm bölümleri gösteriliyor.' : 'Diğer bölümler gizli; tümünü görmek için düğmeye basınız.'}</span><button type="button" className="btn2 kucuk" data-tumu-bolum aria-pressed={tumu} onClick={tumunuDegistir}>{tumu ? 'Yalnız Bu Aşamayı Göster' : 'Diğer Bölümleri Göster'}</button></div> : null}
       <DosyaBaglami.Provider value={baglam}><div ref={akis} className={`dosya-akis${tumu ? '' : ' digerleri-gizli'}`}>
       {d.sureler.length > 0 && <Blok baslik="Süreler"><SureTablosu l={d.sureler} /></Blok>}
       {(d.teklifAdimlari?.length ?? 0) > 0 && <Blok baslik="Teklif Adımları">{/* YG-1603; CEO 15.12.2026: durum rozetli tablo */}

@@ -90,6 +90,12 @@ async function taslakKur(c: PoolClient, dosya: string, yapan: string | null): Pr
     }
     await c.query('ROLLBACK TO SAVEPOINT f4_onarim_gonder');
     engel = String(r.govde.hata ?? 'İş emri kendiliğinden onaya gönderilemedi.');
+    // TST-01: izin kanıtı engelinde açılan uyum görevleri geri alınan kayıtla birlikte silinmesin; görevler kayıt dışında yeniden açılır (sorumluya ve doğrulayana kart düşer).
+    if (engel.startsWith('Bu işlem için kanıt bekleniyor')) {
+      const u = await import('./uyum.js');
+      const kl = (await c.query(`SELECT aciklama, satir_ref FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1 AND onay_durumu = 'Onaylandı' AND bedel_turu <> 'Masraf'`, [t.kimlik])).rows;
+      for (const ol of await u.isEmriIzinOlaylari(c, kl, kapsam)) await u.uyumEngeli(c, ol, 'Dosya', dosya);
+    }
   } else if (om && !ic) engel = 'İş emri kendiliğinden onaya gönderilemedi.';
   await kartAc(c, { tur: ONARIM_KONTROL, kategori: 'islem', baslik: `${d.dosya_no} · Onarım İş Emrini Kontrol Et`, ozet: `${no} onaylı ${t.teklif_no} teklifinden hazırlandı: ${kalemler.length} kalem. Kendiliğinden onaya gönderilemedi: ${engel} Eksiği giderip Kontrol Ettim, Onaya Gönder deyiniz.`.slice(0, 1000), oncelik: d.oncelik === 'Kritik' ? 'Kritik' : 'Yüksek', ...(om ? { sahipKullanici: om } : { sahipRol: await rolId(c, 'Operasyon Müdürü') }), nesneTuru: 'İş Emri', nesneKimligi: e.kimlik });
   return e.kimlik as string;

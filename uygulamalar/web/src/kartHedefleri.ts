@@ -408,6 +408,7 @@ export const KART_HEDEFI: Record<string, [string, string | null, string]> = {
   "Uygunsuzluk Kaydı Aç": ["dosya", "Uygunsuzluklar", "Uygunsuzluk Aç"],
   "Uygunsuzluk Süre Aşımı": ["dosya", "Uygunsuzluklar", "Uygunsuzluğa Git"],
   "Uyum Görevi": ["kvkk", "Uyum Görevleri", "Uyum Görevine Git"],
+  "Uyum Görevi Doğrulama": ["kvkk", "Uyum Görevleri", "Uyum Görevine Git"], // TST-01
   "Uyum Kuralı Gözden Geçirme": ["hukuk", "Mevzuat Uyum Matrisi", "Uyum Matrisine Git"],
   "Uyum Matrisi Gözden Geçirme": ["hukuk", "Mevzuat Uyum Matrisi", "Uyum Matrisine Git"],
   "Üç Aylık Cihaz Kontrolü": ["ik", "Demirbaş ve Cihazlar", "Cihazlara Git"],

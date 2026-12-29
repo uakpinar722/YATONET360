@@ -28,7 +28,7 @@ export async function ek2Engeli(db: Db, dosya: string, gonderen: string | undefi
     return null;
   }
   const a = (await db.query(`SELECT a.onay_yetkisi, a.tek_islem_limit_eur, a.gecerlilik_bitis < (now() AT TIME ZONE 'Europe/Istanbul')::date AS doldu FROM sigorta_ek2_surum s LEFT JOIN sigorta_ek2_adres a ON a.surum_ref = s.kimlik AND lower(a.eposta COLLATE "C") = lower($2::text COLLATE "C") WHERE lower(s.sigortaci_adi COLLATE "C") = lower($1::text COLLATE "C") AND s.durum = 'Yürürlükte'`, [k?.sigortaci_adi ?? '', adres])).rows[0];
-  if (!a) return 'Bu sigorta şirketinin Ek-2 listesi kayıtlı değildir; YATONET 360, KEP veya e-imza kanalını seçmenizi rica ederiz.';
+  if (!a) return 'Bu sigorta şirketinin Ek-2 listesi kayıtlı değildir; kurumsal e-posta kanalı kullanılamaz. Onay Kanalı listesinden başka bir kanal (ör. E-imza) seçiniz.'; // TST-07: yalnız gerçek seçenekler
   if (!a.onay_yetkisi) return 'Bu adres Ek-2 onay listesinde bulunmamaktadır; tanımlı adresten onay bekleniyor.';
   if (a.doldu) return 'Bu adresin yetki süresi dolmuştur; geçerli yetkiliden onay bekleniyor.';
   if (a.tek_islem_limit_eur !== null && tutarEur > Number(a.tek_islem_limit_eur)) return `Tutar, yetkilinin ${tutar(Number(a.tek_islem_limit_eur))} EUR tek işlem sınırının üzerindedir; yetkili makamdan onay bekleniyor.`;
@@ -56,6 +56,16 @@ export function sigortaEk2Yollari(s: FastifyInstance, b: Baglam) {
     const { dosyaErisimi } = await import('./dosya.js'); const { UUID } = await import('./yat.js');
     if (o.grup !== 'LGM İç Rolü' || !UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
     return onayYetkilileri(b.db, id);
+  });
+  // TST-07: kurumsal e-posta kanalı yalnız dosyada Ek-3 onay yetkilisi ya da sigorta şirketinin yürürlükte Ek-2 listesi varsa kullanılabilir; form baştan bilir.
+  s.get('/dosya/:id/kurumsal-eposta-kanali', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string };
+    const { dosyaErisimi } = await import('./dosya.js'); const { UUID } = await import('./yat.js');
+    if (o.grup !== 'LGM İç Rolü' || !UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
+    const k = (await b.db.query(`SELECT sigortaci_adi, onay_yetkilisi_eposta FROM dosya_sigorta_kaydi WHERE dosya_ref = $1`, [id])).rows[0];
+    if (k?.onay_yetkilisi_eposta) return { kullanilir: true };
+    const v = (await b.db.query(`SELECT 1 FROM sigorta_ek2_surum WHERE lower(sigortaci_adi COLLATE "C") = lower($1::text COLLATE "C") AND durum = 'Yürürlükte' LIMIT 1`, [k?.sigortaci_adi ?? ''])).rowCount;
+    return v ? { kullanilir: true } : { kullanilir: false, neden: 'Bu sigorta şirketinin Ek-2 listesi kayıtlı olmadığından kurumsal e-posta kanalı kullanılamaz; onayı E-imza ile kaydediniz.' };
   });
   s.get('/sigorta-ek2', oturumlu, async (i, y) => {
     if (!(await yetkili(i.oturum!.kullanici))) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });

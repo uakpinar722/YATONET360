@@ -221,7 +221,7 @@ export function uyumYollari(s: FastifyInstance, b: Baglam) {
     const r = await rolleri(i.oturum!.kullanici);
     // YG-1550: pano rengi; kırmızı gecikti, sarı 7 gün ve daha az kaldı, yeşil süresi var. Hukuk, Risk ve Uyum Direktörü ve GMY tümünü görür.
     // YK-1: kanıtı sorumlu rol yükler; doğrulamayı doğrulayan rol, yükleyen dışında biri yapar (kayıt uçlarıyla aynı denetim).
-    return (await b.db.query(`SELECT kimlik, ad, nesne_turu, sorumlu_rol = ANY($1::text[]) AS kanit_yukler, (dogrulayan_rol = ANY($1::text[]) AND (yukleyen_ref IS DISTINCT FROM $3 OR sorumlu_rol = dogrulayan_rol)) AS dogrular, CASE nesne_turu WHEN 'Personel' THEN (SELECT h.ad_soyad FROM kullanici_hesabi h WHERE h.kimlik = uyum_gorevi.nesne) WHEN 'Dosya' THEN (SELECT d.dosya_no FROM dosya d WHERE d.kimlik::text = uyum_gorevi.nesne) WHEN 'Kuruluş' THEN (SELECT k.ticari_unvan FROM kurulus k WHERE k.kimlik::text = uyum_gorevi.nesne) ELSE nesne END konu, son_tarih::text, sorumlu_rol, dogrulayan_rol, gerekli_kanit, durum, kanit_bitis::text, CASE WHEN son_tarih < current_date THEN 'kirmizi' WHEN son_tarih <= current_date + 7 THEN 'sari' ELSE 'yesil' END renk FROM uyum_gorevi WHERE durum <> 'Kapalı' AND (sorumlu_rol = ANY($1::text[]) OR dogrulayan_rol = ANY($1::text[]) OR $2) ORDER BY son_tarih LIMIT 200`, [r, r.includes(HUD) || r.includes(GMY), i.oturum!.kullanici])).rows;
+    return (await b.db.query(`SELECT kimlik, ad, nesne_turu, sorumlu_rol = ANY($1::text[]) AS kanit_yukler, (dogrulayan_rol = ANY($1::text[]) AND (yukleyen_ref IS DISTINCT FROM $3 OR sorumlu_rol = dogrulayan_rol)) AS dogrular, CASE nesne_turu WHEN 'Personel' THEN (SELECT h.ad_soyad FROM kullanici_hesabi h WHERE h.kimlik = uyum_gorevi.nesne) WHEN 'Dosya' THEN (SELECT d.dosya_no FROM dosya d WHERE d.kimlik::text = uyum_gorevi.nesne) WHEN 'Kuruluş' THEN (SELECT k.ticari_unvan FROM kurulus k WHERE k.kimlik::text = uyum_gorevi.nesne) ELSE nesne END konu, son_tarih::text, sorumlu_rol, dogrulayan_rol, gerekli_kanit, durum, kanit_bitis::text, CASE WHEN son_tarih < current_date THEN 'kirmizi' WHEN son_tarih <= current_date + 7 THEN 'sari' ELSE 'yesil' END renk FROM uyum_gorevi WHERE durum <> 'Kapalı' AND (sorumlu_rol = ANY($1::text[]) OR dogrulayan_rol = ANY($1::text[]) OR $2) ORDER BY (sorumlu_rol = ANY($1::text[]) OR dogrulayan_rol = ANY($1::text[])) DESC, (durum = 'Kanıt Yüklendi') DESC, son_tarih LIMIT 200`, [r, r.includes(HUD) || r.includes(GMY), i.oturum!.kullanici])).rows; // TST-01: kişinin kendi görevleri ve doğrulama bekleyenler önce
   });
   s.post('/uyum-gorevi/:id/kanit', oturumlu, async (i, y) => { // YG-1547
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { belge?: string; bitis?: string };
@@ -231,6 +231,10 @@ export function uyumYollari(s: FastifyInstance, b: Baglam) {
     if (!(await rolleri(o.kullanici)).includes(t.sorumlu_rol)) return y.code(403).send({ hata: `Kanıtı ${t.sorumlu_rol} yükler.` });
     if (!g.belge || !UUID.test(g.belge) || !(await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1`, [g.belge])).rowCount) return y.code(400).send({ hata: 'Kanıt belgesini yüklemenizi rica ederiz.' });
     if (!((await b.db.query(`UPDATE uyum_gorevi SET kanit_belge_ref = $2, kanit_bitis = $3, yukleyen_ref = $4, durum = 'Kanıt Yüklendi' WHERE kimlik = $1 AND durum <> 'Kapalı'`, [id, g.belge, g.bitis || null, o.kullanici]))).rowCount) return y.code(409).send({ hata: 'Görev kapalıdır; kanıt yüklenemez.' }); /* DNT-30 */
+    // TST-01: kanıt yüklenince doğrulayan role kart düşer (vekâlet ve geçici vekil rol sahibi de görür); doğrulamada kapanır.
+    { const g2 = (await b.db.query(`SELECT ad, dogrulayan_rol, son_tarih FROM uyum_gorevi WHERE kimlik = $1`, [id])).rows[0];
+      const rid = await rolId(b.db, g2.dogrulayan_rol); if (rid && !(await b.db.query(`SELECT 1 FROM is_karti WHERE tur = 'Uyum Görevi Doğrulama' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id])).rowCount)
+        await kartAc(b.db, { tur: 'Uyum Görevi Doğrulama', kategori: 'islem', baslik: `Uyum Kanıtını Doğrula · ${String(g2.ad).slice(0, 70)}`, ozet: 'Kanıt yüklendi; inceleyip Doğrula ve Kapat deyiniz.', sonZaman: g2.son_tarih, sahipRol: rid, nesneTuru: 'Uyum Görevi', nesneKimligi: id }); }
     return { durum: 'Kanıt Yüklendi' };
   });
   s.post('/uyum-gorevi/:id/dogrula', oturumlu, async (i, y) => {
@@ -242,7 +246,7 @@ export function uyumYollari(s: FastifyInstance, b: Baglam) {
     if (t.durum !== 'Kanıt Yüklendi') return y.code(409).send({ hata: 'Görevi kapatmak için kanıt belgesini yüklemenizi rica ederiz.' });
     if (t.yukleyen_ref === o.kullanici && t.sorumlu_rol !== t.dogrulayan_rol) return y.code(403).send({ hata: 'Kanıtın, yükleyen dışında bir kişi tarafından doğrulanmasını rica ederiz.' });
     if (!(await b.db.query(`UPDATE uyum_gorevi SET durum = 'Kapalı', dogrulayan_ref = $2, kapanis_zamani = now() WHERE kimlik = $1 AND durum = 'Kanıt Yüklendi' AND yukleyen_ref IS NOT DISTINCT FROM $3`, [id, o.kullanici, t.yukleyen_ref])).rowCount) return y.code(409).send({ hata: 'Kanıt değişti veya görev kapandı; yeniden kontrol ediniz.' }); // DNT-30
-    await kartKapat(b.db, 'Uyum Görevi', id);
+    await kartKapat(b.db, 'Uyum Görevi', id); await kartKapat(b.db, 'Uyum Görevi Doğrulama', id); // TST-01
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Uyum Görevi Kapandı', nesneTuru: 'Uyum Görevi', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { durum: 'Kapalı' };
   });

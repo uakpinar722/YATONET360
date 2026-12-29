@@ -17,6 +17,7 @@ export async function belgeYukle(f: File, bagTuru: string, bagKimligi: string, e
   const q = new URLSearchParams({ ad: f.name, tur: ek.tur ?? (bagTuru === 'İş Emri' ? 'İş Emri Kanıtı' : 'Dosya Belgesi'), bagTuru, bagKimligi, kaynak: 'Elden', dosya: f.name, ...(ek.belgeTarihi ? { belgeTarihi: ek.belgeTarihi } : {}) });
   const r = await belgeGonder(q, f);
   const j = await r.json().catch(() => ({}));
+  if (!r.ok && r.status === 409 && j.mevcut && j.belge) return j.belge; // TST-08: aynı belge yeniden seçilince var olan sürüm seçilir
   if (!r.ok) throw new Error(j.hata ?? 'Yükleme tamamlanamadı.');
   return j.belge;
 }

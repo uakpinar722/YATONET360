@@ -1,6 +1,6 @@
 # YATONET 360 API Dokümanı
 
-Kaynak koddan üretilmiştir (`npm run api-dokumani`); 253 modül, 1674 uç nokta. Elle düzeltilmez; kod değişince yeniden üretilir.
+Kaynak koddan üretilmiştir (`npm run api-dokumani`); 253 modül, 1675 uç nokta. Elle düzeltilmez; kod değişince yeniden üretilir.
 
 ## Genel Kurallar
 
@@ -2177,6 +2177,7 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 253 modül, 1674 uç nokt
 | Yöntem | Yol | Erişim | Açıklama |
 |---|---|---|---|
 | GET | `/api/dosya/:id/sigorta-onay-yetkilileri` | Oturum | — |
+| GET | `/api/dosya/:id/kurumsal-eposta-kanali` | Oturum | TST-07: kurumsal e-posta kanalı yalnız dosyada Ek-3 onay yetkilisi ya da sigorta şirketinin yürürlükte Ek-2 listesi varsa kullanılabilir; form baştan bilir. |
 | GET | `/api/sigorta-ek2` | Oturum | — |
 | POST | `/api/sigorta-ek2` | Oturum | YG-1522: değişiklik kayıtlı kurumsal temsilcinin kayıtlı adresinden gelen bildirimle yeni sürüm olur; önceki sürüm korunur, sözleşme değişikliği akışı açılmaz. |
 | POST | `/api/dosya/:id/ek3-onay-yetkilisi` | Oturum | YG-1522: Ek-3'te dosyaya özel onay yetkilisi; boş bırakılırsa Ek-2 geçerli olur. |
