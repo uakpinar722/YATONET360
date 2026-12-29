@@ -8,6 +8,9 @@ import { aktifKullanici } from './api';
  * taslak dışıdır. Depo kapalıysa (gizli pencere, engelli site verisi) form olağan çalışır, yalnız taslak tutulmaz.
  */
 const ON = 'yatonet_taslak:';
+/** TST-10: son kullanıcı girişi (klavye, seçim, tıklama) zamanı; program kendiliğinden doldurduğunda taslak yazılmaz. */
+let sonGirdi = 0;
+if (typeof window !== 'undefined') for (const t of ['input', 'change']) window.addEventListener(t, (e) => { if (e.isTrusted) sonGirdi = Date.now(); }, true);
 const HASSAS = /parola|sifre|şifre|^kod$|Kod$|tckn|kimlikNo|kimlik_no|iban|kartNo|cvv|belirtec/i;
 const anahtar = (onek: string, alan: string) => `${ON}${aktifKullanici() ?? '-'}:${onek}:${alan}`;
 const oku = (k: string): string | null => { try { return sessionStorage.getItem(k); } catch { return null; } };
@@ -19,7 +22,7 @@ const yaz = (k: string, v: string | null) => { try { if (v === null) sessionStor
  */
 export function useTaslakDurum<T>(onek: string | null, alan: string, ilk: T): [T, Dispatch<SetStateAction<T>>] {
   const kapali = !onek || HASSAS.test(alan);
-  const ilkRef = useRef(ilk);
+  const ilkRef = useRef(ilk); const acilis = useRef(Date.now());
   const [v, setV] = useState<T>(() => {
     if (kapali) return ilk;
     const s = oku(anahtar(onek!, alan)); if (s === null) return ilk;
@@ -28,7 +31,8 @@ export function useTaslakDurum<T>(onek: string | null, alan: string, ilk: T): [T
   useEffect(() => {
     if (kapali) return;
     const k = anahtar(onek!, alan);
-    yaz(k, JSON.stringify(v) === JSON.stringify(ilkRef.current) ? null : JSON.stringify(v));
+    if (JSON.stringify(v) === JSON.stringify(ilkRef.current)) { yaz(k, null); return; }
+    if (sonGirdi > acilis.current) yaz(k, JSON.stringify(v)); // TST-10: yalnız kullanıcı bu formu açtıktan sonra giriş yaptıysa
   }, [v, kapali, onek, alan]);
   useEffect(() => {
     const f = (e: Event) => { if ((e as CustomEvent<string>).detail === onek) setV(ilkRef.current); };

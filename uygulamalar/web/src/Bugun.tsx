@@ -462,6 +462,9 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
   const bildir = (a: string) => (n: number) => setUst((u) => (u[a] === n ? u : { ...u, [a]: n }));
   if (hata) return <div className="hata" role="alert">{hata}</div>;
   if (!veri0) return null;
+  { // TST-15: başlığı ve özeti boş (gösterecek içeriği olmayan) kart Bugün ekranında gösterilmez.
+    const dolu = (k: Kart) => Boolean((k.baslik ?? '').trim() || (k.ozet ?? '').trim());
+    veri0 = { ...veri0, onay: veri0.onay.filter(dolu), islem: veri0.islem.filter(dolu), gorev: veri0.gorev.filter(dolu), zincirde: veri0.zincirde?.filter(dolu) }; }
   // EKS-2 (CEO 19.12.2026): rolü ilgilendirmeyen kutu yüklenmez. Liste, kutunun uç noktasının sunucuda veri verdiği rollerdir (vekâlet edilen rol dahil).
   // DNT14-1 (DNT12-K3): liste API'deki ETKIN_ROL_ATAMASI kuralıyla aynıdır; yalnız hazırlık vekâleti rol sayılmaz (YG-1058), o rolün kutuları gösterilmez.
   const vekRoller = vekaletRolAdlari(veri0.vekaletler);

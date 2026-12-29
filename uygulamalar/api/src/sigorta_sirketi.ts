@@ -61,7 +61,8 @@ export function sigortaSirketiYollari(s: FastifyInstance, b: Baglam) {
   });
   // YG-1558: yer listesi ana veriden "Yer Adı (İlçe, İl)" etiketiyle; birleştirilen mükerrer noktalar listelenmez.
   s.get('/yer-listesi', oturumlu, async (i, y) => {
-    if (i.oturum!.grup !== 'LGM İç Rolü') return yok(y);
+    // TST-17: yat sahibi ve kurumsal müşteri Hasar Bildir formunda da konum önerisi alır (bağlama noktası adları genel ana veridir; not ve kimlik dönmez).
+    if (!['LGM İç Rolü', 'Kurumsal Müşteri'].includes(i.oturum!.grup) && !i.oturum!.grup.startsWith('Bireysel')) return yok(y);
     return (await b.db.query(`SELECT DISTINCT n.ad || coalesce(' (' || nullif(concat_ws(', ', n.ilce, n.il), '') || ')', '') etiket FROM baglama_noktasi n WHERE n.ana_nokta_ref IS NULL AND n.mukerrer_karari IS DISTINCT FROM 'Birleştirildi' ORDER BY 1`)).rows.map((r) => r.etiket as string);
   });
   // YG-453: sigorta şirketinin yazılı olarak yetkilendirdiği kişiye (yetkili veya eksper) sigorta portalı hesabı açılır; kişi yalnız o şirketin dosyalarını görür.

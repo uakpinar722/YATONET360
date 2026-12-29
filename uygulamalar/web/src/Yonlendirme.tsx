@@ -170,6 +170,7 @@ const FIIL: [RegExp, string][] = [
   [/Onayla$/, 'Onayınız kayda geçer; kayıt bir sonraki adıma ilerler.'],
   [/Reddet$/, 'Kayıt reddedilir; gerekçe kayda geçer.'],
   [/İade Et$/, 'Kayıt hazırlayana geri döner.'],
+  [/^Aç$/, 'Kayıt açılır; ayrıntısını görür ve işlem yaparsınız.'], // TST-21: tek başına Aç mevcut kaydı açar
   [/(Aç|Oluştur)$/, 'Yeni kayıt açılır.'],
   [/Ekle$/, 'Listeye yeni kalem eklenir.'],
   [/(Kaldır|Çıkar)$/, 'Kalem listeden kaldırılır; işlem iz kaydına geçer.'],

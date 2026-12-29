@@ -165,7 +165,7 @@ function OnayKanali({ no, id, kanal: kanal0, setKanal, yetkili, setYetkili, gond
       {eksper ? <><label htmlFor={`ex-${no}`}>Onaylayan Eksperin Adı</label><input id={`ex-${no}`} value={yetkili} onChange={(e) => setYetkili(e.target.value)} /></> : <YetkiliSec no={no} dosya={id} yetkili={yetkili} setYetkili={setYetkili} />}{/* F2b: eksperin yazılı onayında Ek-2 / Ek-3 yetkili listesi aranmaz (YG-1570) */}
       {ek2?.kullanilir === false && <div className="not">{ek2.neden}</div>}
       {kanal === KURUMSAL && <><label htmlFor={`g-${no}`}>Onayın Geldiği E-posta Adresi</label><input id={`g-${no}`} type="email" value={gonderen} onChange={(e) => setGonderen(e.target.value)} /></>}
-      {kanal !== 'YATONET 360' && <BelgeSec ad={`Onay Belgesi ${no}`} bagTuru="Dosya" bagKimligi={id} deger={belge} sec={setBelge} />}
+      {kanal !== 'YATONET 360' && <BelgeSec ad={`Onay Belgesi ${no}`} etiket="Onay Belgesi" bagTuru="Dosya" bagKimligi={id} deger={belge} sec={setBelge} />}
       {belgeli && <GelisAlani no={no} />}
     </>
   );
@@ -439,7 +439,7 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
         </div></div>}
         {v.teklifler.map((t) => (
           <div key={t.kimlik} className="soru">
-            <span>{t.teklif_no} Rev.{t.surum_no} · {t.teklif_muhatabi} · {t.statu}{t.ana_teklif_no ? ` · Bağlı Olduğu Belge: ${t.ana_teklif_no}` : ''}{t.karar ? ` · ${t.karar}` : ''}{t.onaylayan?.taraf ? ` · Onaylayan: ${t.onaylayan.taraf} (${t.onaylayan.yetkili}, ${t.onaylayan.kanal}, ${tarihSaat(t.onaylayan.zaman)})` : ''} · {eur(t.genel_toplam_eur)}{t.gecerlilik_bitis_tarihi ? ` · Geçerlilik: ${t.gecerlilik_bitis_tarihi.split('-').reverse().join('.')}` : ''}</span>
+            <span>{t.teklif_no} Rev.{t.surum_no} · {t.teklif_muhatabi} · {t.statu}{t.ana_teklif_no ? ` · Bağlı Olduğu Belge: ${t.ana_teklif_no}` : ''}{t.karar ? ` · ${t.karar}` : ''}{t.onaylayan?.taraf ? ` · Onaylayan: ${t.onaylayan.taraf} (${t.onaylayan.yetkili}, ${t.onaylayan.kanal}, ${tarihSaat(t.onaylayan.zaman)})` : ''} · {eur(t.ara_toplam_eur)} (KDV hariç) · Genel Toplam {eur(t.genel_toplam_eur)} (KDV dahil){/* TST-13: parasal onay kartıyla aynı tutar etiketli */}{t.gecerlilik_bitis_tarihi ? ` · Geçerlilik: ${t.gecerlilik_bitis_tarihi.split('-').reverse().join('.')}` : ''}</span>
             <div className="dugmeler">
               {ticari && t.statu === 'Taslak' && <OnayaGonder rol="Ticari İşler Direktörü" className="btn2 kucuk" onClick={() => void yap(() => istek(`/teklif/${t.kimlik}/onaya-gonder`, {}), 'Onaya gönderildi.')}>Onaya Gönder</OnayaGonder>}
               {ticari && t.statu === 'Taslak' && <MasrafKalemi dosya={id} teklif={t.kimlik} yap={yap} />}
@@ -448,7 +448,7 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
               {ticari && t.statu === 'Taslak' && <KartelaUyari teklif={t.kimlik} />}
               {ticari && t.statu === 'Taslak' && <TeklifOdemeBilgisi teklif={t.kimlik} yap={yap} />}
               {(t.alt_banda ?? 0) > 0 && <em className="rozet gri" title="Satış fiyatı bandın altındaydı; alt bant değerine taşındı (yalnız LGM ekranında)">Alt Banda Taşındı: {t.alt_banda} Kalem</em>}{/* FKL4-K2 */}
-              {t.bant_disi && <span className="hata">{t.bant_onayli ? 'Bant Dışı · Onaylı' : '⚠ Bant Dışı · Ticari İşler Direktörü onayı bekleniyor'}</span>}
+              {t.bant_disi && <span className="hata">{t.bant_onayli ? 'Bant Dışı · Onaylı' : '⚠ Bant Dışı · Bant Dışı Gerekçesini yazıp Bant Dışı Onayı İste deyiniz (Ticari İşler Direktörü onaylar)'}{/* TST-14 */}</span>}
               {ticari && t.statu === 'Taslak' && t.bant_disi && !t.bant_onayli && <BantOnayi teklif={t.kimlik} yap={yap} />}
               {rollerim.includes('Dosya Sorumlusu') && t.statu === 'Karar' && <CaymaKaydi teklif={t.kimlik} yap={yap} />}
               {rollerim.includes('Dosya Sorumlusu') && t.statu === 'Gönderildi' && t.teklif_muhatabi !== 'Sigorta Şirketi' && <IslakImzaKarari dosya={id} teklif={t.kimlik} yap={yap} />}
@@ -673,7 +673,7 @@ function YetkiBelgeleri() {
     <button className="btn2 kucuk birincil" disabled={!v.islemler.length || !v.limit || !v.bitis} onClick={() => void yap(() => istek(`/yat-yetkilisi/${x.kullanici_ref}/dogrula`, { islemler: v.islemler, limit: sayiOku(v.limit), bitis: v.bitis, odeme: v.odeme }).then(yk).then(() => ({ uyari: 'Yetki kaydedildi.' })))}>Yetkiyi Kaydet</button></div></td></tr>; })}</tbody></STablo></div>}</Blok>;
 }
 
-const KAPALI_IE = ['Kapalı', 'İptal', 'Yerine Geçti'];
+const KAPALI_IE = ['Tamamlandı', 'Kapalı', 'İptal', 'Yerine Geçti']; // TST-21: tamamlanan iş emri açık listede durmaz (hakediş ve fatura işi Bekleyenler kartından ve bu listeden açılır)
 const kurYaz = (k: number) => String(k).replace('.', ',');
 type FirmaYap = (f: () => Promise<any>, t?: string) => Promise<any>;
 /**
@@ -843,7 +843,7 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
       <FirmaArama />
       {acikIe.length === 0 && <Bos m="Açık iş emri bulunmamaktadır." adim="LGM size iş emri gönderdiğinde burada görünür ve bildirim alırsınız; kabul veya çekince yanıtını iş emrini açarak verirsiniz." />}
       {acikIe.length > 0 && tablo(acikIe)}
-      {kapaliIe.length > 0 && <details><summary>Kapanan İş Emirleri ({kapaliIe.length})</summary><Talimat b="Kapanan İş Emirleri" />{tablo(kapaliIe)}</details>}
+      {kapaliIe.length > 0 && <details><summary>Tamamlanan ve Kapanan İş Emirleri ({kapaliIe.length})</summary><Talimat b="Kapanan İş Emirleri" />{tablo(kapaliIe)}</details>}
       <FirmaAcilIslemleri yap={yap} />
     </>
   );

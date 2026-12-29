@@ -141,7 +141,8 @@ async function kesinlestir(c: PoolClient, p: any, iz: IzBaglami): Promise<{ tekl
   // 4) LGM fiyat teklifi: hazırlayan dosyanın Muhasebe ve Finans Uzmanı (ticari sorumlu); zorunlu bilgi eksikse "Teklifi Tamamla" görevi açılır. Hata onayı geri almaz.
   let teklif: { kimlik: string; teklifNo: string; durum: string } | null = null; let teklifNotu: string | null = null;
   const ts = d.ticari_sorumlu_ref as string | null;
-  const tamamla = async (ozet: string, nesneTuru: string, nesne: string) => kartAc(c, { tur: TAMAMLA, kategori: 'islem', baslik: `${d.dosya_no} · Fiyat Teklifini Tamamla`, ozet, oncelik: d.oncelik, ...(ts ? { sahipKullanici: ts } : { sahipRol: await rolId(c, 'Muhasebe ve Finans Uzmanı') }), nesneTuru, nesneKimligi: nesne });
+  // TST-16: eksik dosya bilgisiyse (sigorta e-postası gibi) kart eksiği giderecek Dosya Sorumlusuna düşer; diğer eksiklerde teklifi hazırlayana.
+  const tamamla = async (ozet: string, nesneTuru: string, nesne: string) => { const dsEksik = /Dosya Sorumlusu/.test(ozet) && d.dosya_sorumlusu_ref; return kartAc(c, { tur: TAMAMLA, kategori: 'islem', baslik: `${d.dosya_no} · Fiyat Teklifini Tamamla`, ozet, oncelik: d.oncelik, ...(dsEksik ? { sahipKullanici: d.dosya_sorumlusu_ref } : ts ? { sahipKullanici: ts } : { sahipRol: await rolId(c, 'Muhasebe ve Finans Uzmanı') }), nesneTuru, nesneKimligi: nesne }); };
   if (!ts) { teklifNotu = 'Dosyaya Muhasebe ve Finans Uzmanı atanmadığından teklif kendiliğinden hazırlanamadı.'; await tamamla(`Keşif paketi onaylandı. ${teklifNotu} Fiyat Teklifleri bölümünden teklifi hazırlayınız.`, 'Keşif Paketi', p.kimlik); }
   else {
     let gorev: [string, string, string] | null = null; // [özet, nesne türü, nesne]

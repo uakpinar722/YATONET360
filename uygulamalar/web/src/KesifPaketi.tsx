@@ -41,7 +41,7 @@ function KartelaSecici({ isEmri, ekle }: { isEmri: string; ekle: (k: KartelaSonu
   return <div className="km-secici">
     <input aria-label="Kartelada İşlem Ara" placeholder="İşlem Adıyla Arayınız" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" />
     {l.length > 0 && <div className="km-sonuc" role="listbox">{l.map((x) => <button key={x.kod} type="button" role="option" aria-selected={false} className="km-oge" onClick={() => { ekle(x); setQ(''); setL([]); }}>
-      <b>{x.islem}</b><span>{x.bandAlt !== null && x.bandUst !== null ? `Fiyat aralığı: ${eur(x.bandAlt)} – ${eur(x.bandUst)} / ${x.birim}` : ''}</span><i>{x.birim}</i></button>)}</div>}
+      <b>{x.islem}</b><span>{x.bandAlt !== null && x.bandUst !== null ? `Fiyat aralığı: ${eur(x.bandAlt)} – ${eur(x.bandUst)} / ${x.birim}` : ''}</span>{x.bandAlt === null || x.bandUst === null ? <i>{x.birim}</i> : null}</button>)}</div>}
   </div>;
 }
 

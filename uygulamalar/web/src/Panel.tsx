@@ -109,6 +109,10 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
   const gecmis = useRef<Sayfa[]>([]); const onceki = useRef<Sayfa>(sayfa); const geriDonus = useRef(false);
   useEffect(() => { if (geriDonus.current) geriDonus.current = false; else if (onceki.current !== sayfa) { gecmis.current.push(onceki.current); if (gecmis.current.length > 30) gecmis.current.shift(); } onceki.current = sayfa; }, [sayfa]);
   const geri = () => { const s = gecmis.current.pop() ?? 'ana'; geriDonus.current = true; setSayfa(s); };
+  // TST-09: sayfa ve dosya gezinmesi tarayıcı geçmişine yazılır; tarayıcının Geri/İleri düğmesi uygulamadan çıkmaz, bir önceki ekrana döner.
+  const tarihce = useRef({ ilk: true, pop: false });
+  useEffect(() => { const t = tarihce.current; try { if (t.ilk) { t.ilk = false; history.replaceState({ yatonet: true, sayfa, araQ }, ''); } else if (t.pop) t.pop = false; else history.pushState({ yatonet: true, sayfa, araQ }, ''); } catch { /* geçmiş kapalı */ } }, [sayfa, araQ]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const f = (e: PopStateEvent) => { const st = e.state as { yatonet?: boolean; sayfa?: Sayfa; araQ?: string } | null; if (!st?.yatonet || !st.sayfa) return; tarihce.current.pop = true; geriDonus.current = true; setAraQ(st.araQ ?? ''); setSayfa(st.sayfa); }; window.addEventListener('popstate', f); return () => window.removeEventListener('popstate', f); }, []);
   // YG-1566, YG-1565: yat sahibi ve Yat Yetkilisi alt menüsü.
   const ysahip = ben.grup.startsWith('Bireysel') || ben.grup === 'Kurumsal Müşteri'; const [yyetkili, setYyetkili] = useState(false); const [kurumYetkilisi, setKurumYetkilisi] = useState(false);
   useEffect(() => { if (ysahip) void istek<{ yetkili: unknown; kurumYetkilisi?: boolean }>('/portal/ana').then((r) => { setYyetkili(Boolean(r.yetkili)); setKurumYetkilisi(Boolean(r.kurumYetkilisi)); }).catch(() => {}); }, [ysahip]);
@@ -219,7 +223,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
       <header className="ust-satir">
         <img src="/lgm_yatay_tr.png" alt="LİMİT GLOBAL MARINE" />
         <div className="ust-sag">
-          <RolOnizleme />{/* RL-1: yalnız deneme ortamında */}<AnlikMesaj />{/* TPK-1 */}
+          {lgm && <RolOnizleme />}{/* RL-1: yalnız deneme ortamında; TST-22: dış kullanıcı ekranında gösterilmez */}<AnlikMesaj />{/* TPK-1 */}
           <Hatirlatma />{/* CEO 16.12.2026: süresi yaklaşan iş ve toplantı ekran ortasında hatırlatılır */}
           <ZorunluUyari />{/* CEO 16.12.2026: zorunlu alan boşken kapalı düğmeye basılınca uyarı */}
           <button className="hap" onClick={() => git('yardim')}>{lgm ? 'Yardım | BT Destek' : 'Yardım | LGM Merkez'}</button>

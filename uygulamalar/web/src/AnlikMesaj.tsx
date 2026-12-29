@@ -9,7 +9,7 @@ const SURE_MS = 6000;
 const PENCERE_MS = 15000;
 
 export function AnlikMesaj() {
-  const [m, setM] = useState<{ metin: string; hata: boolean; n: number } | null>(null);
+  const [m, setM] = useState<{ metin: string; hata: boolean; uyari?: boolean; n: number } | null>(null);
   useEffect(() => {
     let sonTik = 0;
     const tik = (e: Event) => { if (e.target instanceof Element && e.target.closest('button, [role="button"], input[type="submit"]')) sonTik = Date.now(); };
@@ -17,7 +17,7 @@ export function AnlikMesaj() {
     const incele = (el: Element) => {
       if (Date.now() - sonTik > PENCERE_MS || el.closest('.anlik-mesaj')) return;
       const metin = (el.textContent ?? '').trim(); if (!metin || gorunur(el)) return;
-      setM({ metin, hata: el.getAttribute('role') === 'alert', n: Date.now() });
+      setM({ metin, hata: el.getAttribute('role') === 'alert' || el.classList.contains('hata'), uyari: el.classList.contains('uyari'), n: Date.now() }); // TST-39: eksik/uyarı mesajı başarı (yeşil ✔) gibi gösterilmez
     };
     const g = new MutationObserver((l) => {
       for (const k of l) {
@@ -32,5 +32,5 @@ export function AnlikMesaj() {
   }, []);
   useEffect(() => { if (!m) return undefined; const z = setTimeout(() => setM(null), SURE_MS); return () => clearTimeout(z); }, [m]);
   if (!m) return null;
-  return <div className={`anlik-mesaj${m.hata ? ' hata-tur' : ''}`} role="presentation" onClick={() => setM(null)}><span className="anlik-ik" aria-hidden="true">{m.hata ? '!' : '✔'}</span><span>{m.metin}</span></div>;
+  return <div className={`anlik-mesaj${m.hata ? ' hata-tur' : m.uyari ? ' uyari-tur' : ''}`} role="presentation" onClick={() => setM(null)}><span className="anlik-ik" aria-hidden="true">{m.hata || m.uyari ? '!' : '✔'}</span><span>{m.metin}</span></div>;
 }

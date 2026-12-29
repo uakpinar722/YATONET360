@@ -7,6 +7,7 @@ import { DurumSayilari } from './DurumSayilari';
 import { eur as eurB, guvenliAdres, miktar, sayiOku, tarih, tarihSaat } from './bicim';
 import { useEffect, useState, type FormEvent } from 'react';
 import { belgeGonder, istek, type Ben } from './api';
+import { YerListesi } from './YerListesi';
 import { KurumsalFilo } from './KurumsalFilo';
 import { BelgeSec } from './Kalite';
 import { PazarlamaSorusu } from './PazarlamaSorusu';
@@ -269,7 +270,7 @@ function HasarBildirimi({ bitti }: { bitti: () => void }) {
       {hata && <div className="hata" role="alert">{hata}</div>}
       <label htmlFor="h-t">Bildirim Türü</label><select id="h-t" value={tur} onChange={(e) => setTur(e.target.value as 'Hasar' | 'Talep')}><option value="Hasar">Hasar</option><option value="Talep">Bakım veya Diğer Talep</option></select>
       <div className="yan"><label htmlFor="h-y">Yatın Adı</label><input required id="h-y" value={yat} onChange={(e) => setYat(e.target.value)} />
-      <label htmlFor="h-b">Yatın Bulunduğu Yer</label><input required id="h-b" value={yer} onChange={(e) => setYer(e.target.value)} /></div>
+      <label htmlFor="h-b">Yatın Bulunduğu Yer</label><input required id="h-b" list="yer-listesi" autoComplete="off" placeholder="Marina veya liman adını yazınız" value={yer} onChange={(e) => setYer(e.target.value)} /><YerListesi ara={yer} />{/* TST-17: yat sahibi formunda da konum önerisi */}</div>
       <label htmlFor="h-o">{tur === 'Hasar' ? 'Olay Özeti' : 'Talebinizin Özeti'}</label><textarea required id="h-o" rows={4} value={ozet} onChange={(e) => setOzet(e.target.value)} />
       <label htmlFor="h-f">Fotoğraf Ekle ({fotolar.length}/5) (İsteğe Bağlı)</label><input id="h-f" type="file" accept="image/*" multiple onChange={(e) => { const l = [...(e.target.files ?? [])]; if (l.length > 5) { setHata('En fazla 5 fotoğraf ekleyebilirsiniz.'); return; } setFotolar(l); }} />
       <label htmlFor="h-s">Sigorta Durumu</label><select id="h-s" value={sigorta} onChange={(e) => setSigorta(e.target.value)}>{["Türkiye'de Sigortalı", 'Yurt Dışında Sigortalı', 'Sigortasız', 'Bilinmiyor'].map((x) => <option key={x}>{x}</option>)}</select>

@@ -618,6 +618,7 @@ export async function teklifOnayaGonder(c: PoolClient, t: Record<string, any>, i
   const kum = (await dosyaTaahhudu(c, t.dosya_ref, t.kimlik)) + Number(t.onay_limit_tutari_eur);
   const son = await yurtDisiMi(c, t.dosya_ref) && (await sonMakam(c, kum)) === 'Ticari İşler Direktörü' ? 'Genel Müdür Yardımcısı' : await sonMakam(c, kum); // YG-1461
   const zincir = await parasalZincir(c, ARA, son);
+  { const no = (await c.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [t.dosya_ref])).rows[0]?.dosya_no; if (no) await kartlariKapat(c, { tur: 'Teklifi Tamamla', baslikBenzer: `${no} · %`, durum: ['Bekliyor', 'İade Edildi'] }); } // TST-16: teklif onaya gidince tamamla kartı açık kalmaz
   if (!(await c.query(`UPDATE fiyat_teklifi SET statu = 'İç Onayda', kilitli = true, guncelleme_zamani = now() WHERE kimlik = $1 AND statu = 'Taslak'`, [t.kimlik])).rowCount) throw Object.assign(new Error('Teklif bu arada başka bir işlemle değişti; sayfayı yenileyiniz.'), { statusCode: 409 }); // DNT-19: çift gönderim
   await ekonomikIzle(c, t.dosya_ref, kum);
   // DNT-117: hazırlayana iade edilmiş eski onay kartı kapanır; aynı teklif için iki onay kartı kalmaz.

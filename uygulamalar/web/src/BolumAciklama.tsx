@@ -761,7 +761,7 @@ export const BOLUM_ACIKLAMA: Record<string, string> = {
   "Sıradaki Adım": "Bu kartta sizden beklenen en acil iş tek cümleyle yazılır. Düğmeye dokunduğunuzda o işin ekranı açılır; bekleyen işiniz yoksa kart bunu söyler ve en sık yaptığınız işi önerir.",
   "İş Emri Adımları": "Bu bölümde iş emri sırasıyla Yanıt, İlerleme ve Fotoğraf, Rapor ve Hakediş adımlarıyla ilerler; iş emrine uymayan adım gösterilmez. Yalnız sıradaki adım açık gelir; tamamlanan adımı veya şu an işlem yapılabilen başka bir adımı başlığına dokunarak açarsınız.",
   "İş Emirlerim": "Bu bölümde firmanıza verilen açık iş emirleri tek listede, yat ve durumuyla gösterilir; kritik öncelikli iş emirleri kırmızıdır. İş emrini Aç ile açıp sıradaki adımı tamamlarsınız; kapanan iş emirleri listenin altında kapalı durur.",
-  "Kapanan İş Emirleri": "Bu bölümde kapanan, iptal edilen veya yerine yenisi verilen iş emirleriniz listelenir. İş emrini Aç ile açıp geçmiş kayıtlarını görürsünüz.",
+  "Kapanan İş Emirleri": "Bu bölümde tamamlanan, kapanan, iptal edilen veya yerine yenisi verilen iş emirleriniz listelenir. İş emrini Aç ile açıp hakediş ve fatura işlerini yapar ya da geçmiş kayıtlarını görürsünüz.",
   "Bekleyen İşlerim": "Bu bölümde sizden yanıt bekleyen tüm işler tek listede, en acilden başlayarak gösterilir. Her kartta istenen bilgiyi girip kartın düğmesiyle gönderdiğinizde iş listeden düşer.",
   "Diğer İşlemler": "Bu bölümde sık kullanılmayan işlemler kapalı durur. Gerektiğinde başlığa dokunarak açar, ilgili işlemi yaparsınız.",
   "Kurtarma İş Emri": "Bu bölümde kurtarma operasyonu için onaylanan iş emri gösterilir. Operasyonu seçip iş emrini inceledikten sonra Kabul Ediyorum dersiniz.",

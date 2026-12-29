@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
-import { kartAc, kartKapat, kartlariKapat } from './is_motoru.js';
+import { kartAc, kartGuncelle, kartKapat, kartlariKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 import { sayac } from './sure.js';
@@ -145,8 +145,9 @@ export async function kartelaOneriKartlari(c: Db): Promise<void> {
   if (!n) { await kartKapat(c, KARTELA_ONERI_KARTI, 'kuyruk'); return; }
   for (const rol of [OM, TM]) {
     const rid = await rolId(c, rol); if (!rid) continue;
-    if ((await c.query(`SELECT 1 FROM is_karti WHERE tur = $1 AND nesne_kimligi = 'kuyruk' AND sahip_rol_ref = $2 AND durum = 'Bekliyor'`, [KARTELA_ONERI_KARTI, rid])).rowCount) continue;
-    await kartAc(c, { tur: KARTELA_ONERI_KARTI, kategori: 'islem', baslik: 'Kartela Önerileri', ozet: 'Kartelada olmayan (Diğer) kalemler için program branş önerdi; Operasyon Müdürü ve Teknik Müdürün ortak onayı bekleniyor. Yürüyen işleri beklemez.', sahipRol: rid, nesneTuru: KARTELA_ONERI_KARTI, nesneKimligi: 'kuyruk' });
+    const baslik = `Kartela Önerileri · ${n} öneri ortak onay bekliyor`; // TST-19: başlıkta bekleyen sayısı
+    if ((await c.query(`SELECT 1 FROM is_karti WHERE tur = $1 AND nesne_kimligi = 'kuyruk' AND sahip_rol_ref = $2 AND durum = 'Bekliyor'`, [KARTELA_ONERI_KARTI, rid])).rowCount) { await kartGuncelle(c, { tur: KARTELA_ONERI_KARTI, nesne: 'kuyruk', sahipRol: rid, durum: ['Bekliyor'] }, { baslik }); continue; }
+    await kartAc(c, { tur: KARTELA_ONERI_KARTI, kategori: 'islem', baslik, ozet: 'Kartelada olmayan (Diğer) kalemler için program branş önerdi; Operasyon Müdürü ve Teknik Müdürün ortak onayı bekleniyor. Yürüyen işleri beklemez.', sahipRol: rid, nesneTuru: KARTELA_ONERI_KARTI, nesneKimligi: 'kuyruk' });
   }
 }
 

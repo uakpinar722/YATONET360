@@ -2097,3 +2097,17 @@ dl.kart-aciklama .ka-ikaz dt, dl.kart-aciklama .ka-ikaz dd { color: #8A4B0F; }
 .deneme-kod { margin-top: 6px; padding: 8px 10px; border: 1px dashed var(--brz); border-radius: 8px; background: #FBF4E8; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .deneme-kod .rozet { font-size: 16px; letter-spacing: .12em; }
 .hata-metin { color: #A93226; }
+
+/* TST-39: uyarı türündeki anlık mesaj (eksik bilgi) başarı gibi yeşil görünmez. */
+.anlik-mesaj.uyari-tur { background: #B9770E; }
+/* TST-41: dar ekranda Bugün'deki geniş tablolar ve kur satırı sayfayı yatay kaydırmaz; kendi kutusunda kayar. Alt menü etiketleri üst üste binmez. */
+@media (max-width: 760px) {
+  .kabuk, .icerik, main { max-width: 100vw; overflow-x: hidden; }
+  .kur-satir { overflow-x: auto; }
+  .ozet table, .bolum table { display: block; max-width: 100%; overflow-x: auto; }
+  .yan-menu button span { display: block; font-size: 10.5px; line-height: 1.15; white-space: normal; overflow-wrap: anywhere; max-width: 64px; margin: 0 auto; }
+}
+/* TST-42: dış portalların alt bilgisinde destek numarası dar ekranda kesilmez, logoyla üst üste gelmez. */
+@media (max-width: 480px) { .dh-no { white-space: nowrap; } .dh-et { display: block; font-size: 11px; } }
+/* TST-44: çok dar ekranda (480 px altı) iki yana yaslı kısa metin kelime arası boşluğu açmasın diye sola yaslanır; tireyle bölme yine yok. */
+@media (max-width: 480px) { .ozet, .not, .uyari, .sn-ozet, .siradaki-adim, p { text-align: left; hyphens: none; } }

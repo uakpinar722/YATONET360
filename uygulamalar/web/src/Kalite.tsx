@@ -31,12 +31,12 @@ export const noktaAdi = (t: string) => NOKTA_KODU[t] ? `${t} (${NOKTA_KODU[t]})`
 export const KRITIK_SINIF: [string, string, string][] = [['K1', 'Genel Sarf', 'risk yok'], ['K2', 'Standart Teknik Malzeme', 'genel teknik malzeme'], ['K3', 'Kalite Kritik', 'performans veya garantiyi etkiler; sertifika ve giriş kontrolü'], ['K4', 'Emniyet Kritik', 'can, yapı, su geçirmezlik, yangın, elektrik; sertifika, giriş kontrolü ve lot izlenebilirliği']];
 export const kritikSinifAdi = (k: string | null | undefined) => KRITIK_SINIF.find((x) => x[0] === k)?.[1] ?? k ?? '—';
 
-export function BelgeSec({ ad, bagTuru, bagKimligi, deger, sec, kabul = '.pdf,.jpg,.jpeg,.png', tur, belgeTarihi }: { ad: string; bagTuru: string; bagKimligi: string; deger: string; sec: (x: string) => void; kabul?: string; tur?: string; belgeTarihi?: string }) {
+export function BelgeSec({ ad, etiket, bagTuru, bagKimligi, deger, sec, kabul = '.pdf,.jpg,.jpeg,.png', tur, belgeTarihi }: { ad: string; /** TST-40: görünen etiket (ad yalnız alan kimliği için) */ etiket?: string; bagTuru: string; bagKimligi: string; deger: string; sec: (x: string) => void; kabul?: string; tur?: string; belgeTarihi?: string }) {
   const [h, setH] = useState('');
   const kimlik = `b-${ad.replace(/\s/g, '')}-${bagKimligi.slice(0, 6)}`;
   return (
     <>
-      <label htmlFor={kimlik}>{ad}</label>
+      <label htmlFor={kimlik}>{etiket ?? ad}</label>
       <input id={kimlik} type="file" accept={kabul} onChange={(e) => { const f = e.target.files?.[0]; if (f) { setH(''); void belgeYukle(f, bagTuru, bagKimligi, { tur, belgeTarihi }).then(sec).catch((x) => setH((x as Error).message)); } }} />
       {deger && <div className="not">Dosya yüklendi.</div>}
       {h && <div className="hata" role="alert">{h}</div>}
