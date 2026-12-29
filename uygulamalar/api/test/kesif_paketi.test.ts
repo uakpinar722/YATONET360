@@ -487,6 +487,12 @@ describe('TRF-1 rapor ve teklif kalemleri bağımsız', () => {
     const on = await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/onay`, await o.gir('oy'), {}); expect(on.statusCode, on.body).toBe(200);
     const p = (await o.sup.query(`SELECT fiyat_teklifi_ref FROM kesif_paketi WHERE is_emri_ref = $1 ORDER BY surum DESC LIMIT 1`, [h.isEmri])).rows[0];
     expect((await o.sup.query(`SELECT count(*)::int n FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1`, [p.fiyat_teklifi_ref])).rows[0].n).toBe(5);
+    // İZL-6: ortak onayla tamamlanan keşif iş emrinde teknik kabul, sapma ve teşhisi belirsiz işareti yapılmaz (409, açıklamalı).
+    expect((await o.sup.query(`SELECT statu FROM is_emri WHERE kimlik = $1`, [h.isEmri])).rows[0].statu).toBe('Tamamlandı');
+    const tu = await o.gir('tu');
+    expect((await o.ist('POST', `/api/is-emri/${h.isEmri}/teknik-kabul`, tu, { sonuc: 'Kabul' })).json().hata).toContain('teknik kabul gerekmez');
+    expect((await o.ist('POST', `/api/is-emri/${h.isEmri}/sapma`, tu, { tur: 'Süre', karar: 'Kabul', aciklama: 'x' })).statusCode).toBe(409);
+    expect((await o.ist('POST', `/api/is-emri/${h.isEmri}/teshisi-belirsiz`, tu, { deger: true })).statusCode).toBe(409);
   });
   it('raporda 8, teklifte 23 kalem; iade ve yeniden gönderimde iki liste bağımsız kalır; rapor kalemi boşsa ret; eski istemci (raporKalemleri yok) teklif kalemlerini rapora yazar; 0693 taşıması', async () => {
     const h = await hazir();

@@ -1276,6 +1276,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const e = await lgmIsEmri((i.params as { id: string }).id, o.kullanici); const { sonuc, gerekce, garantiKaynagi } = (i.body ?? {}) as { sonuc?: string; gerekce?: string; garantiKaynagi?: string };
     if (!e) return yok(y);
     if (!(await ekipteMi(e.dosya_ref, o.kullanici, ['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)']))) return y.code(403).send({ hata: 'Teknik kabulü Teknik Uzman verir.' });
+    if (e.is_emri_turu === 'KN') return y.code(409).send({ hata: 'Keşif iş emri ortak onayla tamamlanır; teknik kabul gerekmez.' }); // İZL-6, KOD-2
     // YG-649: Paket Kabulü iş devam ederken teslim edilen paketi kabul eder; Bekletmede gerekçeyle sonucu erteler.
     if (!['Kabul', 'Koşullu Kabul', 'Paket Kabulü', 'Ret', 'Bekletmede'].includes(sonuc ?? '')) return y.code(400).send({ hata: 'Sonucu seçiniz: Kabul, Koşullu Kabul, Paket Kabulü, Ret, Bekletmede.' });
     // YG-082: garanti tanımlı dosyada kabul edilen paketin garantisi kabul gününde başlar; kaynağı seçilir.

@@ -20,6 +20,8 @@ const SAHA_ROLLERI = ['Saha Koordinatörü', 'Teknik Uzman', 'Sorumlu Teknik Uzm
 const PARCA_ROLLERI = ['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)', 'Kalite Uzmanı', 'Tedarik Uzmanı'];
 const DENETIM_ROLLERI = ['Kalite Uzmanı', 'Paydaş Yönetimi Uzmanı'];
 
+/** İZL-6 (29.12.2026): son durumdaki iş emrinde (Kapalı, İptal, Yerine Geçti; keşif iş emrinde Tamamlandı da) saha iş denetimleri yapılmaz. */
+export const sonDurumEngeli = (e: { is_emri_turu: string; statu: string }) => ['Kapalı', 'İptal', 'Yerine Geçti'].includes(e.statu) || (e.is_emri_turu === 'KN' && e.statu === 'Tamamlandı') ? (e.is_emri_turu === 'KN' ? 'Keşif iş emri ortak onayla tamamlanmıştır; bu işlem yapılmaz. Ek iş için Teknik Durum ve Ek İş → Ek Keşif İş Emri Ver yolunu kullanınız.' : 'İş emri sonuçlanmıştır; bu işlem yapılmaz.') : null;
 export const EMNIYET_ALICILAR = ['Teknik Müdür', 'Operasyon Müdürü', 'Teknik ve Operasyon Direktörü', 'Genel Müdür Yardımcısı', 'CEO', 'Risk Uzmanı', 'Hukuk, Risk ve Uyum Direktörü'];
 type Db = Pool | PoolClient;
 
@@ -271,6 +273,7 @@ export function sahaKayitYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const e = await lgmIsi((i.params as { id: string }).id, o.kullanici); const g = (i.body ?? {}) as { tur?: string; aciklama?: string; karar?: string; firmaKaynakli?: boolean; isgIhlali?: boolean; onaysizEkIs?: boolean; hedef?: string; ekTest?: string; zarfGenisledi?: boolean; bulgu?: string };
     if (!e) return yok(y);
     if (!(await rolVar(o.kullanici, SAHA_ROLLERI))) return y.code(403).send({ hata: 'Sapmayı Saha Koordinatörü, Teknik Uzman veya Kalite Uzmanı kaydeder.' });
+    { const se = sonDurumEngeli(e); if (se) return y.code(409).send({ hata: se }); } // İZL-6
     if (!SAPMA_TUR.includes(g.tur ?? '') || !SAPMA_KARAR.includes(g.karar ?? '') || !g.aciklama?.trim()) return y.code(400).send({ hata: 'Tür, açıklama ve kararı girmenizi rica ederiz.' });
     if ((g.karar === 'Düzeltme' || g.karar === 'Sınırlı Devam') && !/^\d{4}-\d{2}-\d{2}$/.test(g.hedef ?? '')) return y.code(400).send({ hata: 'Düzeltme için hedef tarih girmenizi rica ederiz.' });
     // YG-407: onarım zarfı genişlediyse gizli hasar bulgusu seçilir ve iş Ek İş iş emrine bağlanır. F6-K2: paketli dosyada kart, ek kapsamın firmanın ek keşif paketiyle (Ek Teknik Rapor ve Ek Fiyat Teklifi kendiliğinden) geleceğini yazar.
@@ -386,6 +389,7 @@ export function sahaKayitYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const e = await lgmIsi((i.params as { id: string }).id, o.kullanici); const { deger } = (i.body ?? {}) as { deger?: boolean };
     if (!e) return yok(y);
     if (!(await rolVar(o.kullanici, ['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)', 'Teknik Müdür']))) return y.code(403).send({ hata: 'İşareti Teknik Uzman veya Teknik Müdür koyar.' });
+    { const se = sonDurumEngeli(e); if (se) return y.code(409).send({ hata: se }); } // İZL-6
     await isEmriGuncelle(b.db, { kimlik: e.kimlik }, { teshisi_belirsiz: Boolean(deger), guncelleme_zamani: SIMDI });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Teşhisi Belirsiz İşareti', nesneTuru: 'İş Emri', nesneKimligi: e.kimlik, yeni: { deger: Boolean(deger) }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     await performansOlayIsle(b.db, e.kimlik, 'Teşhisi belirsiz işareti');
