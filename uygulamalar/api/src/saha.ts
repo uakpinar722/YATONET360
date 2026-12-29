@@ -62,7 +62,7 @@ export async function kapanisEksikleri(db: PoolClient | Baglam['db'], d: { kimli
   // DGV-1 (CEO 24.12.2026): kaynak işi gerçekleşmiş görev önce kendiliğinden kapanır; kalan görevlerin adları yazılır (teknik kapanış ekranında listelenir, sahibi veya Dosya Sorumlusu kapatır).
   await (await import('./ihbar.js')).doganGorevEsitle(db, d.kimlik);
   const dogan = (await db.query(`SELECT baslik FROM is_karti WHERE tur = 'Doğan Görev' AND nesne_kimligi = $1::text AND durum IN ('Bekliyor', 'İade Edildi') ORDER BY olusturma_zamani`, [d.kimlik])).rows.map((r) => String(r.baslik).replace(/^LGM-\d{4}-\d{2}-\d{4} · /, ''));
-  if (dogan.length) l.push(`Açık Doğan Görev (${[...new Set(dogan)].join(', ')}): Bugün sayfasındaki bu görev kartlarında işi yapıp Tamamlandı deyiniz`); // TST-03: ne yapılacağı yazılır
+  if (dogan.length) l.push(`Açık Doğan Görev (${[...new Set(dogan)].join(', ')})`); // madde biçimi sözleşmedir (DGV-1); ne yapılacağı kapanış hatasında yazılır (TST-03)
   if ((await db.query(`SELECT 1 FROM tedarik_siparisi WHERE dosya_ref = $1 AND statu IN ('Onay Bekliyor', 'Verildi', 'Kısmi Teslim') LIMIT 1`, [d.kimlik])).rowCount) l.push('Açık Tedarik Siparişi'); // YG-416
   // KOD-1 (CEO 26.12.2026): Teklif kapısındaki gibi keşif, Teknik Uzmanın tamamlanmış keşif kaydıyla VEYA ortak onaylı keşif paketiyle tamamlanmış sayılır.
   if (neden === 'Tamamlandı' && !(await db.query(`SELECT 1 FROM kesif WHERE dosya_ref = $1 AND durum = 'Tamamlandı' UNION ALL SELECT 1 FROM kesif_paketi WHERE dosya_ref = $1 AND durum = 'Onaylandı' LIMIT 1`, [d.kimlik])).rowCount) l.push('Teknik Eksik');
@@ -754,7 +754,7 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
     if (!g.arsiv && g.cikis === 'Kapalı') isaret.push('Arşiv Bekliyor');
     const kapi = await kapanisEksikleri(b.db, d, g.neden ?? null);
     for (const k of KAPILAR_KAPANIS) { const h = await k(b.db, d, g.cikis!); if (h) kapi.push(h); }
-    if (isaret.length || kapi.length) return y.code(409).send({ hata: `Kapanış için eksikler: ${[...new Set([...isaret, ...kapi])].join(', ')}.`, eksikler: [...new Set([...isaret, ...kapi])] });
+    if (isaret.length || kapi.length) return y.code(409).send({ hata: `Kapanış için eksikler: ${[...new Set([...isaret, ...kapi])].join(', ')}.${kapi.some((x) => x.startsWith('Açık Doğan Görev')) ? ' Açık doğan görevleri Bugün sayfasındaki kartlarında işi yapıp Tamamlandı diyerek kapatınız.' : ''}`, eksikler: [...new Set([...isaret, ...kapi])] });
     return islem(async (c) => {
       // DNT-115: aynı dosyada onay bekleyen kapanış varken ikinci kapanış kontrolü (ve ikinci onay kartı) açılmaz.
       await c.query(`SELECT pg_advisory_xact_lock(hashtext('kapanis:' || $1))`, [id]);
