@@ -1,4 +1,5 @@
 import { kuralEksigi, tanimliKapali } from './belge_kural.js';
+import { epostaGecerli } from './eposta.js';
 import { paylasimHatasi } from './bilgi_sinifi.js';
 import { randomBytes, randomInt } from 'node:crypto';
 import { appendFileSync, createReadStream, rmSync, truncateSync, writeFileSync } from 'node:fs';
@@ -414,7 +415,7 @@ export function belgeYollari(s: FastifyInstance, b: Baglam) {
     if (a.e.bilgi_sinifi === 'Kritik') return y.code(403).send({ hata: paylasimHatasi('Kritik', 1, 'Görüntüle')! }); // YG-1176: POLITIKA
     if (a.e.bag_turu === 'Dosya' && (await b.db.query(`SELECT 1 FROM dosya WHERE kimlik::text = $1 AND arsiv_zamani IS NOT NULL`, [a.e.bag_kimligi])).rowCount) return y.code(403).send({ hata: 'Arşivdeki dosyanın belgesi güvenliğiniz için dışarıyla paylaşılmamaktadır.' }); // YG-1236
     const { alici, gun = 7, izin = 'Görüntüle' } = (i.body ?? {}) as { alici?: string; gun?: number; izin?: string };
-    if (!alici || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(alici)) return y.code(400).send({ hata: 'Alıcı e-posta adresi zorunludur.' });
+    if (!alici || !epostaGecerli(alici)) return y.code(400).send({ hata: 'Alıcı e-posta adresi zorunludur.' });
     if (!Number.isInteger(gun) || gun < 1 || gun > 30) return y.code(400).send({ hata: 'Bağlantı süresi 1 ile 30 gün arasında olmalıdır.' });
     if (izin !== 'Görüntüle' && izin !== 'İndir') return y.code(400).send({ hata: 'Geçersiz izin.' });
     const ph = paylasimHatasi(a.e.bilgi_sinifi, gun, izin); if (ph) return y.code(400).send({ hata: ph }); // YG-1176: sınıfın paylaşım süresi ve izni

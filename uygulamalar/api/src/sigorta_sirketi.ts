@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
+import { epostaGecerli } from './eposta.js';
 import type { Pool, PoolClient } from 'pg';
 import { birKez, disGonder } from './bildirim.js';
 import { davetOlustur } from './ilk_giris.js';
@@ -72,7 +73,7 @@ export function sigortaSirketiYollari(s: FastifyInstance, b: Baglam) {
     const sg = (await b.db.query(`SELECT tsb_kodu, tam_unvan FROM sigorta_sirketi WHERE tsb_kodu = $1 AND durum = 'Aktif'`, [g.tsbKodu ?? ''])).rows[0];
     if (!sg) return y.code(400).send({ hata: 'Sigorta şirketini listeden seçiniz.' });
     const eposta = g.eposta?.trim();
-    if (!g.ad?.trim() || !eposta || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(eposta)) return y.code(400).send({ hata: 'Ad soyad ve geçerli e-posta zorunludur.' });
+    if (!g.ad?.trim() || !eposta || !epostaGecerli(eposta)) return y.code(400).send({ hata: 'Ad soyad ve geçerli e-posta zorunludur.' });
     if (!g.dayanak?.trim()) return y.code(400).send({ hata: 'Sigorta şirketinin yetkilendirme yazısının tarih ve sayısını yazınız.' });
     if ((await b.db.query(`SELECT 1 FROM kullanici_hesabi WHERE lower(e_posta COLLATE "C") = lower($1::text COLLATE "C") LIMIT 1`, [eposta])).rowCount) return y.code(409).send({ hata: 'Bu e-posta adresiyle kayıtlı hesap bulunmaktadır.' });
     const c = await b.db.connect();

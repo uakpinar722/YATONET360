@@ -5599,3 +5599,8 @@ teklifin {}. kaleminde miktarı yazınız	enter the quantity for quotation item 
 teklifin {}. kaleminde yapılacak işi yazınız	describe the work for quotation item {}	
 Teknik Rapor Kalemleri	Technical Report Items	
 Teknik Rapordaki kalemler değişti; Fiyat Teklifine eklemek istediklerinizi ekleyiniz.	The technical report items changed; add the ones you want in the price quotation.	
+Adrese Git	Go to Address	
+Gelen bildirim bulunmamaktadır.	There are no incoming notifications.	
+Sigorta adresi eksper adresiyle aynı; doğru mu? Sigorta şirketinin kendi adresini yazınız.	The insurer address is the same as the surveyor address; is this correct? Enter the insurer's own address.	
+Sigortanın e-posta adresi yok; yazı yalnız sigorta portalına düşecek. Adresi Dosya sayfasından ekleyiniz.	The insurer has no e-mail address; the letter will only reach the insurer portal. Add the address on the File page.	
+Yalnız portala iletildi	Delivered to the portal only	

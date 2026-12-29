@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
+import { epostaGecerli } from './eposta.js';
 import type { Pool, PoolClient } from 'pg';
 import { bildir, birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
@@ -251,7 +252,7 @@ export function ikYollari(s: FastifyInstance, b: Baglam) {
   s.post('/ik/ise-giris', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { adSoyad?: string; eposta?: string; telefon?: string; rol?: string; iseGiris?: string };
     if (!(await ikMi(o.kullanici))) return y.code(403).send({ hata: 'İşe girişi İnsan Kaynakları kaydeder.' });
-    if (!g.adSoyad?.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(g.eposta ?? '') || !/^\d{4}-\d{2}-\d{2}$/.test(g.iseGiris ?? '') || !g.rol) return y.code(400).send({ hata: 'Ad soyad, e-posta, işe giriş tarihi ve görev rolü zorunludur.' });
+    if (!g.adSoyad?.trim() || !epostaGecerli(g.eposta ?? '') || !/^\d{4}-\d{2}-\d{2}$/.test(g.iseGiris ?? '') || !g.rol) return y.code(400).send({ hata: 'Ad soyad, e-posta, işe giriş tarihi ve görev rolü zorunludur.' });
     const rol = (await b.db.query(`SELECT rol_adi FROM rol WHERE kimlik = $1 AND kullanici_gruplari = 'LGM İç Rolü' AND rol_durumu = 'Aktif'`, [g.rol])).rows[0];
     if (!rol) return y.code(400).send({ hata: 'Görev rolü LGM iç rol kataloğundan seçilmelidir.' });
     if ((await b.db.query(`SELECT 1 FROM kullanici_hesabi WHERE lower(e_posta) = lower($1)`, [g.eposta!.trim()])).rowCount) return y.code(409).send({ hata: 'Bu e-posta adresiyle açılmış hesap vardır.' });

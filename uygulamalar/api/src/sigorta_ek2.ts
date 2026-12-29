@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { epostaGecerli } from './eposta.js';
 import type { Pool, PoolClient } from 'pg';
 import { tamOturumGerekli } from './kimlik.js';
 import type { Baglam } from './kimlik.js';
@@ -9,7 +10,7 @@ import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 export const KURUMSAL_EPOSTA = 'Sözleşmede Tanımlı Kurumsal E-posta';
-const EPOSTA = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EPOSTA = { test: (x: string) => epostaGecerli(x) }; // EPS-1: ortak doğrulayıcı
 const SAHIP = ['Müşteri ve Paydaş Gelişim Uzmanı'];
 
 /**

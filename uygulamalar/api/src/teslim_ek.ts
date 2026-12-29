@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
+import { epostaGecerli } from './eposta.js';
 import { Readable } from 'node:stream';
 import { gorselMaskele } from './pdf.js';
 import type { Pool, PoolClient } from 'pg';
@@ -258,7 +259,7 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
   s.post('/dosya/:id/gumruk-musaviri', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { ad?: string; eposta?: string; dil?: string };
     if (o.grup !== 'LGM İç Rolü' || !UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
-    if (!g.ad?.trim() || !g.eposta || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(g.eposta.trim())) return y.code(400).send({ hata: 'Gümrük müşavirinin adını ve e-posta adresini giriniz.' });
+    if (!g.ad?.trim() || !g.eposta || !epostaGecerli(g.eposta.trim())) return y.code(400).send({ hata: 'Gümrük müşavirinin adını ve e-posta adresini giriniz.' });
     const dil = g.dil === 'en' ? 'en' : 'tr';
     const t = await gumrukTalimati(b.db, id, g.ad.trim(), dil); if (!t) return y.code(409).send({ hata: 'Gümrük müşaviri talimatı yalnız yabancı bayraklı yatta hazırlanır.' });
     return islem(async (c) => {
@@ -333,7 +334,7 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
     if (!['Yat Sahibi', 'Yetkili Temsilci'].includes(g.rol ?? '')) return y.code(400).send({ hata: 'Taraf rolünü seçiniz.' });
     const ad = (g.adSoyad ?? '').trim(); if (ad.length < 3) return y.code(400).send({ hata: 'Ad soyadı yazınız.' });
     const tel = g.telefon?.trim() ? telefonBicimi(g.telefon) : null; if (g.telefon?.trim() && !tel) return y.code(400).send({ hata: 'Telefon numarasını kontrol etmenizi rica ederiz.' });
-    const ep = g.eposta?.trim() || null; if (ep && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ep)) return y.code(400).send({ hata: 'E-posta adresini kontrol etmenizi rica ederiz.' });
+    const ep = g.eposta?.trim() || null; if (ep && !epostaGecerli(ep)) return y.code(400).send({ hata: 'E-posta adresini kontrol etmenizi rica ederiz.' });
     if (!tel && !ep) return y.code(400).send({ hata: 'Telefon veya e-postadan en az birini yazınız.' });
     if ((await b.db.query(`SELECT 1 FROM dosya_tarafi WHERE dosya_ref = $1 AND aktif AND taraf_rolu = $2 AND lower(kisi_adi_soyadi) = lower($3)`, [id, g.rol, ad])).rowCount) return y.code(409).send({ hata: 'Bu kişi dosyada aynı rolle zaten kayıtlıdır.' });
     const r = await dosyaTarafiEkle(b.db, { dosya_ref: id, taraf_rolu: g.rol!, kisi_adi_soyadi: ad, kurulus_unvani: g.kurulusUnvani?.trim() || null, sifat: g.sifat?.trim() || null, telefon: tel, eposta: ep, olusturan_ref: o.kullanici }); // modül sınırı: dosya modülünün işlevi

@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { epostaGecerli } from './eposta.js';
 import type { Pool, PoolClient } from 'pg';
 import { bildir, birKez, disGonder } from './bildirim.js';
 import { izYaz } from './denetim.js';
@@ -221,7 +222,7 @@ export async function ihbarKaydet(c: PoolClient, g: IhbarGirdisi, kullanici: str
   if (!turler.includes(g.sahibiTuru ?? '')) return { hata: 'İhbar edenin rolünü seçiniz.' };
   if (g.sahibiTuru === 'Diğer' && !g.sahibiTuruAciklama?.trim()) return { hata: '"Diğer" seçildiğinde kim olduğu yazılmalıdır.' }; // YG-020
   if (!g.telefon?.trim() && !g.eposta?.trim()) return { hata: 'Telefon veya e-postadan en az biri zorunludur.' };
-  if (g.eposta && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(g.eposta)) return { hata: 'E-posta adresini kontrol etmenizi rica ederiz.' };
+  if (g.eposta && !epostaGecerli(g.eposta)) return { hata: 'E-posta adresini kontrol etmenizi rica ederiz.' };
   const durum = yetkiler.includes(g.yetkiDurumu ?? '') ? g.yetkiDurumu! : 'Beyan · Doğrulama Bekliyor'; // YG-021
   if (!g.konum?.trim()) return { hata: 'Yatın mevcut konumu zorunludur.' };
   if (!g.yatDurumu?.trim()) return { hata: 'Yatın mevcut durumu zorunludur.' };

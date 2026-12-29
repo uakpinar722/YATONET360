@@ -418,6 +418,9 @@ export async function kesifPlanEsitle(ad: string, superParola: string) {
       const tstc = await (await import('../src/firma_ek.js')).tstcEsitle(c);
       const tst2 = await (await import('../src/firma_ek.js')).tst2Esitle(c); // TST2-FIX (29.12.2026)
       const bgn1 = await (await import('../src/ihbar.js')).bgn1IhbarKartlariEsitle(c); // BGN-1 (29.12.2026)
+      // EPS-1: geçersiz e-postalı hesaplar yalnız sayılır (silinmez, değiştirilmez).
+      const { epostaGecerli } = await import('../src/eposta.js');
+      const gecersizEposta = (await c.query(`SELECT e_posta FROM kullanici_hesabi WHERE e_posta IS NOT NULL`)).rows.filter((x) => !epostaGecerli(x.e_posta)).length;
       const izl3 = await (await import('../src/dosya.js')).izl3Esitle(c); // İZL-3: ulaşılan aşamanın açık kapı kartları
       const t3p = await (await import('../src/teklif_kesif.js')).t3PaketEsitle(c); // T3-004: sahipsiz Kontrolde paketler
       const ise1 = await (await import('../src/firma_onarim.js')).ise1KartlariniEsitle(c); // İSE-1 (CEO 29.12.2026): iş emrini Teknik Müdür çıkarır
@@ -444,6 +447,7 @@ export async function kesifPlanEsitle(ad: string, superParola: string) {
       console.log(`DMO-5: ${dmo5.kuyruk} kuyruk kaydı (kalem değil veya kartelada var) Kataloğa Alınmadı, ${dmo5.oneri} bekleyen öneri Reddedildi`);
       console.log(`DMO-10: ${dmo10.tasinan} taslak teklif güncel kapsam cetveline taşındı${dmo10.atlanan ? `, ${dmo10.atlanan} teklif taşınamadı (Güncel Cetvelle Yenile ile elle)` : ''}`);
       console.log(`BGN-1: ${bgn1} ihbar açılış kontrolü kartına İlk Yanıt son zamanı yazıldı`);
+      console.log(`EPS-1: geçersiz e-postalı hesap: ${gecersizEposta} (silinmedi; Erişim Yönetimi ekranından düzeltilir)`);
       console.log(`İZL-3: ${izl3} Aşama Kapısı Eksiği kartı (aşamaya ulaşılmış) Tamamlandı; T3-004: ${t3p} sahipsiz Kontrolde keşif paketi Yerine Geçti`);
       console.log(`İSE-1: ${ise1.tasinan} iş emri çıkarma kartı dosyanın Teknik Müdürüne geçti; ${ise1.tmYok} kartın dosyasında Teknik Müdür yok (dokunulmadı)`);
       console.log(`YDG-2: ${ydg2.uyusmazlik} uyuşmazlık kartı ve ${ydg2.tmKarti} Teknik Müdür görüş kartı Yerine Geçti; ${ydg2.kesin} dosyada yat değeri Operasyon Müdürü değeriyle Kesin; ${ydg2.omKarti} Operasyon Müdürüne yat değeri kartı açıldı`);

@@ -332,7 +332,7 @@ export function YatDegeriBolumu({ id }: { id: string }) {
   );
 }
 
-interface Gonderim { kimlik: string; tur: string; alici: string; konu: string; metin: string | null; durum: string; benimBirinci: boolean; ekler: string[]; onizleme: boolean; alicilar?: string[] | null }
+interface Gonderim { /** SGB-1 */ adresYok?: boolean; kimlik: string; tur: string; alici: string; konu: string; metin: string | null; durum: string; benimBirinci: boolean; ekler: string[]; onizleme: boolean; alicilar?: string[] | null }
 
 /** K-241: sigortaya giden her ileti ve belge, son gönderenin iki ayrı teyidiyle çıkar. İkinci düğme metin görüldükten sonra açılır. */
 export function SigortaEposta({ id, eposta, ek3, duzenler, yenile }: { id: string; eposta: string | null; ek3: string | null; duzenler: boolean; yenile: () => unknown }) {
@@ -363,7 +363,8 @@ export function SigortaGonderimBolumu({ id }: { id: string }) {
       {baglanti && <div className="not" role="status">Paylaşım Bağlantısı: {baglanti}</div>}
       {l.map((g) => (
         <div className="soru" key={g.kimlik}>
-          <span><b className="koyu">{g.tur}</b> · {g.konu}</span>
+          <span>{/^BLD-\d/.test(g.tur) ? <b className="koyu">{g.konu}</b> : <><b className="koyu">{g.tur}</b> · {g.konu}</>}</span>{/* T3-026: iç şablon kodu gösterilmez */}
+          {g.adresYok && <div className="uyari" role="note">Sigortanın e-posta adresi yok; yazı yalnız sigorta portalına düşecek. Adresi Dosya sayfasından ekleyiniz. <button type="button" className="btn2 kucuk git" onClick={() => { const el = document.getElementById(`sge-${id}`); el?.scrollIntoView({ block: 'center' }); (el as HTMLInputElement | null)?.focus(); }}>Adrese Git</button></div>}{/* SGB-1, T3-009 */}
           <AD et="Alıcı">{g.alicilar?.length ? `${g.alicilar.join(' ve ')} · ` : ''}{g.alici}</AD>{/* F2b: alıcılar (Sigorta / Eksper) */}
           {g.ekler.length > 0 && <AD et="Ekler">{g.ekler.join(' · ')}</AD>}
           {g.onizleme && <div><a href={`/api/sigorta-gonderim/${g.kimlik}/onizleme`} target="_blank" rel="noreferrer">Teklif PDF Önizleme</a></div>}

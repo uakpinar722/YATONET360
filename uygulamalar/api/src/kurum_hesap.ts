@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
+import { epostaGecerli } from './eposta.js';
 import { bildir, disGonder } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { rolId } from './ihbar.js';
@@ -16,7 +17,7 @@ import { esit, tedarikciFaturasiKayitGuncelle } from './odeme_arayuz.js';
 import { R2 } from './para.js';
 import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
-const EPOSTA = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EPOSTA = { test: (x: string) => epostaGecerli(x) }; // EPS-1: ortak doğrulayıcı
 const GRUPLAR: Record<string, { grup: string; rol: string }> = {
   'Çözüm Ortağı': { grup: 'İş Birliği Firması', rol: 'Firma Yetkilisi' },
   Tedarikçi: { grup: 'Tedarikçi', rol: 'Tedarikçi Kullanıcısı' },

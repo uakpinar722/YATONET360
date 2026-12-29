@@ -34,6 +34,7 @@ describe('bağımsız Sigorta Eksperi (YG-1570)', () => {
     await o.sup.query(`UPDATE davet SET kullanildi = now() WHERE kullanici_ref = $1`, [h]).catch(() => {});
     const e = await eksperGir();
     const a0 = (await o.ist('GET', '/api/eksper/ana', e)).json(); expect(a0).toMatchObject({ eksper: true, unvan: 'Deneme Ekspertiz', davetler: [], parcalar: [] });
+    expect(a0.bildirimler.map((x: { konu: string }) => x.konu)).toContain('YATONET 360 Hesabınız'); // SGB-1: eksperin Gelen Bildirimleri (davet e-postası)
     expect((await o.ist('GET', '/api/eksper/ana', ds)).json()).toEqual({});
     expect((await o.ist('GET', '/api/sigorta/ana', e)).json().dosyalar.map((x: { kimlik: string }) => x.kimlik)).toContain(d.kimlik);
     expect((await o.ist('GET', '/api/sigorta/ana', e)).json().sirketli).toBe(false); // EKS-7 (CEO 20.12.2026): eksper yalnız dosyaya özel bilgiyi görür
@@ -98,5 +99,17 @@ describe('EKS-A eksper adı isteğe bağlı', () => {
     expect((await o.ist('POST', `${u}/${l.kimlik}/ad`, ds, { ad: 'Ayşe Eksper' })).statusCode).toBe(200);
     expect((await o.ist('GET', u, ds)).json().eksperler.find((x: { eposta: string }) => x.eposta === ep)).toMatchObject({ ad: 'Ayşe Eksper', ad_yok: false });
     expect((await o.sup.query(`SELECT ad_soyad FROM kullanici_hesabi WHERE e_posta = $1`, [ep])).rows[0].ad_soyad).toBe('Ayşe Eksper');
+    // EPS-1: sonda noktalı adresle eksper bağlanmaz, hesap açılmaz; adres küçük harfe çevrilir.
+    expect((await o.ist('POST', u, ds, { eposta: 'eksper2@deneme.yatonet.local.' })).statusCode).toBe(400);
+    expect((await o.sup.query(`SELECT count(*)::int n FROM kullanici_hesabi WHERE e_posta LIKE 'eksper2@deneme.yatonet.local%'`)).rows[0].n).toBe(0);
+    // SGB-1, T3-009: sigorta adresi yokken ikinci teyit e-posta göndermez; kayıt "Yalnız Portal" olur, LGM listesinde adresYok görünür.
+    const { sigortayaHazirla } = await import('../src/sigorta_gonderim.js');
+    const gk = await sigortayaHazirla(o.db, { dosya: d.kimlik, tur: 'SGB Deneme', nesne: d.kimlik, alici: null, konu: 'Deneme yazısı', metin: 'Deneme metni', sorumlu: o.K.ds });
+    expect((await o.ist('GET', `/api/sigorta-gonderim?dosya=${d.kimlik}`, ds)).json().find((x: { kimlik: string }) => x.kimlik === gk)).toMatchObject({ adresYok: true });
+    expect((await o.ist('POST', `/api/sigorta-gonderim/${gk}/teyit`, ds, { adim: 1 })).statusCode).toBe(200);
+    await new Promise((c) => setTimeout(c, 2200));
+    const t2 = await o.ist('POST', `/api/sigorta-gonderim/${gk}/teyit`, ds, { adim: 2 }); expect(t2.statusCode, t2.body).toBe(200); expect(t2.json().teslim).toBe('Yalnız Portal');
+    expect((await o.sup.query(`SELECT teslim_kanali FROM sigorta_gonderim WHERE kimlik = $1`, [gk])).rows[0].teslim_kanali).toBe('Yalnız Portal');
+    expect((await o.sup.query(`SELECT count(*)::int n FROM gonderim WHERE olay_anahtari = $1`, [`sigorta:${gk}`])).rows[0].n).toBe(0);
   });
 });

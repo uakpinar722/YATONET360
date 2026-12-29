@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { GelenBildirimler, type GelenBildirim } from './GelenBildirimler';
 import { createPortal } from 'react-dom';
 import { STablo, durumRenk } from './SiraliTablo';
 import { belgeGonder, istek } from './api';
@@ -12,7 +13,7 @@ import { ArizaBildir } from './Broker';
 const saat = (x: string) => tarihSaat(x);
 const gun = (x: string) => x.split('-').reverse().join('.');
 
-type EksperAna = { adEksik?: boolean;
+type EksperAna = { adEksik?: boolean; /** SGB-1 */ bildirimler?: GelenBildirim[];
   eksper: boolean; unvan?: string | null; sirketler?: string[];
   davetler?: { kimlik: string; no: string; nokta_turu: string; kontrol_ozelligi: string; planlanan_zaman: string; dosya_no: string; konum: string | null; hasar_no: string | null; yanit: string | null }[];
   parcalar?: { dosya: string; dosya_no: string; konum: string | null; hasar_no: string | null; parca: number; son_tarih: string; randevu: { durum: string; istenen: string; planlanan: string | null } | null }[];
@@ -119,6 +120,7 @@ export function EksperAna({ adSoyad, dosyalar, bekleyen, teklifAc }: { adSoyad: 
       <div className="yan"><label htmlFor="ek-d">Dosya</label><select id="ek-d" value={rd} onChange={(e) => setRd(e.target.value)}><option value="">Seçiniz</option>{secenek.map((d) => <option key={d.kimlik} value={d.kimlik}>{d.ad}</option>)}</select>
         <label htmlFor="ek-r">Ekspertiz Raporu (PDF)</label><input id="ek-r" type="file" accept=".pdf" disabled={!rd} onChange={(e) => setRf(e.target.files?.[0] ?? null)} /></div>
       <button type="button" className="btn2 birincil" disabled={!rd || !rf} onClick={() => { if (rf) { is(raporYukle(rf), 'Ekspertiz raporunuz yüklendi; Dosya Sorumlusu bilgilendirildi.'); setRf(null); } }}>Raporu Gönder</button></>}
+    <GelenBildirimler l={v.bildirimler ?? []} />{/* SGB-1 */}
     <div id="ek-dosyalar"><Bolum b="Eksper Dosyalarım" ad="Dosyalarım" /></div>
     {liste.length === 0 ? <Bos m="Görevli olduğunuz dosya bulunmamaktadır." adim="Dosya Sorumlusu sizi bir dosyaya eksper olarak eklediğinde dosya burada listelenir ve size bildirim gider." />
       : <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">LGM Dosya No</th><th>Hasar Dosya No</th><th>Yat</th><th className="sut-dar">Aşama</th><th>Raporlar</th>{garantiVar && <th>Garanti</th>}<th className="sut-dar" /></tr></thead>

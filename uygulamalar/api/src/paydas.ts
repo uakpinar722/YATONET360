@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
+import { epostaGecerli } from './eposta.js';
 import type { Pool, PoolClient } from 'pg';
 import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
@@ -14,7 +15,7 @@ type Db = Pool | PoolClient;
  */
 export const PAYDAS_TURLERI = ['Sigorta Şirketi', 'Sigorta Brokeri', 'Sigorta Acentesi', 'Sigorta Eksperi', 'Kurumsal Müşteri', 'Yat Sahibi', 'Yat Yetkilisi', 'Yat Brokeri'] as const; // CEO 14.12.2026: eksper ve yat yetkilisi
 const BIRIM = 'Strateji ve Paydaş İlişkileri Direktörlüğü';
-const EPOSTA = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EPOSTA = { test: (x: string) => epostaGecerli(x) }; // EPS-1: ortak doğrulayıcı
 
 export type Paydas = { tur: string; unvan: string; kisi_turu: string; sigorta_tsb_kodu?: string | null; vergi_no?: string | null; yetkili_ad?: string | null; telefon?: string | null; eposta?: string | null; il?: string | null };
 

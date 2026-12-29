@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
+import { epostaGecerli } from './eposta.js';
 import { randomInt } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import { KURAL } from './ayarlar.js';
@@ -252,7 +253,7 @@ export function portalYollari(s: FastifyInstance, b: Baglam) {
     const n = kimlikNormalle(g.telefon ?? '');
     if (!n.telefon) return y.code(400).send({ hata: 'Telefon geçersiz.' });
     if (!g.ad?.trim()) return y.code(400).send({ hata: 'Ad soyad zorunludur.' });
-    if (g.eposta && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(g.eposta)) return y.code(400).send({ hata: 'E-posta adresini kontrol etmenizi rica ederiz.' });
+    if (g.eposta && !epostaGecerli(g.eposta)) return y.code(400).send({ hata: 'E-posta adresini kontrol etmenizi rica ederiz.' });
     const st = g.yetkili ? kimlikNormalle(g.yetkili.sahipTelefon ?? '') : null; // YG-1561
     if (g.yetkili && (!['Yatın Kaptanı', 'Yat Sahibinin Yetkili Temsilcisi', 'Yat Yönetim Şirketi / İşletmeci', 'Sigorta Brokeri', 'Sigorta Acentesi', 'Yat Brokeri', 'Diğer'].includes(g.yetkili.rol ?? '') || !g.yetkili.sahipAd?.trim() || !st?.telefon)) return y.code(400).send({ hata: 'Rolünüzü ve yat sahibinin adı ile telefonunu girmenizi rica ederiz.' });
     const c = await b.db.connect();

@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
+import { epostaGecerli } from './eposta.js';
 import type { Pool, PoolClient } from 'pg';
 import { bildir, disGonder } from './bildirim.js';
 import { davetOlustur } from './ilk_giris.js';
@@ -16,7 +17,7 @@ import { sigortaKullaniciKayitEkle } from './sigorta_arayuz.js';
 import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 export const KURUM_TURLERI = ['Sigorta Şirketi', 'Sigorta Brokeri', 'Sigorta Acentesi', 'Kurumsal Müşteri', 'Marina / Tersane / Çekek Sahası', 'Tedarikçi', 'Çözüm Ortağı Adayı']; // YG-1560
-const EPOSTA = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EPOSTA = { test: (x: string) => epostaGecerli(x) }; // EPS-1: ortak doğrulayıcı
 const FYM = 'Paydaş Yönetimi Uzmanı'; const BTD = 'Strateji ve Paydaş İlişkileri Direktörü';
 const TUR = 'Kurumsal İletişim Talebi'; const YON = 'Kurumsal Talep Görüşmesi';
 const MPM = 'Müşteri ve Paydaş Gelişim Uzmanı'; const MPM_TURLERI = ['Sigorta Şirketi', 'Sigorta Brokeri', 'Sigorta Acentesi', 'Kurumsal Müşteri']; // A53-S1

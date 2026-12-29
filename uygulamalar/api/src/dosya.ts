@@ -1,4 +1,5 @@
 import { beklemedeSayacDurur, gecisZorla } from './is_kurali.js';
+import { epostaGecerli } from './eposta.js';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { belgeBagiKaydet } from './belge.js';
@@ -790,7 +791,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
       // F3 (CEO 26.12.2026): ihbar tek ekranda kontrol edilip açılır. Yetki doğrulaması, mükerrerlik, yat bilgileri, sigorta e-postası ve eksper aynı istekle gelir.
       const ek = (i.body ?? {}) as { dayanak?: string; mukerrerlik?: { sonuc?: string; gerekce?: string }; yat?: YatGirdisi; sigortaEposta?: string; eksper?: { ad?: string; eposta?: string; telefon?: string; unvan?: string } };
       const yapan: Yapan = { kullanici: o.kullanici, oturum: o.oturum, adres: i.ip, iliski: i.id };
-      if (ek.sigortaEposta?.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ek.sigortaEposta.trim())) return dur(400, 'Sigorta şirketinin e-posta adresini kontrol etmenizi rica ederiz.');
+      if (ek.sigortaEposta?.trim() && !epostaGecerli(ek.sigortaEposta.trim())) return dur(400, 'Sigorta şirketinin e-posta adresini kontrol etmenizi rica ederiz.');
       // YG-023: mükerrerlik kontrolü yapılmadan dosya açılmaz. F3: program benzer dosyaları kendisi arar (aynı yat veya aynı yat adıyla açık dosya); benzer dosya yoksa
       // "Mükerrer değil" kendiliğinden yazılır ve iz kaydına düşer; varsa kullanıcı "Mükerrer Değil" (veya gerekçeli Ayrı Olay) der ya da ihbarı mevcut dosyaya bağlar.
       if (!t.mukerrerlik_sonucu) {

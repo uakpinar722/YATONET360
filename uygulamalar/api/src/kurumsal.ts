@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
+import { epostaGecerli } from './eposta.js';
 import type { Pool, PoolClient } from 'pg';
 import { bildir, disGonder } from './bildirim.js';
 import { izYaz } from './denetim.js';
@@ -12,7 +13,7 @@ import { aramaKelimesi, tarafSecenekleri } from './taraf_secim.js';
 import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
-const EPOSTA = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EPOSTA = { test: (x: string) => epostaGecerli(x) }; // EPS-1: ortak doğrulayıcı
 const ROLLER = ['İzleyici', 'Talep Açan', 'Onaylayan'];
 const GRUP = 'Kurumsal Müşteri'; const ROL = 'Kurumsal Müşteri Kullanıcısı'; const MPM = 'Müşteri ve Paydaş Gelişim Uzmanı';
 

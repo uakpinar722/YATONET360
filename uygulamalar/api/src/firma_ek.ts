@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
+import { epostaGecerli } from './eposta.js';
 import type { Pool, PoolClient } from 'pg';
 import { bildir, birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
@@ -811,7 +812,7 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
     if (mersis && !/^\d{16}$/.test(mersis)) return y.code(400).send({ hata: 'MERSİS numarası 16 haneli olmalıdır.' });
     if (!s_(g.il) || !s_(g.ilce) || !s_(g.adres, 500)) return y.code(400).send({ hata: 'İl, ilçe ve adres zorunludur.' });
     if (!(await import('./kalan.js')).KONUM_TURLERI.includes(g.konumTuru ?? '')) return y.code(400).send({ hata: 'Konum türünü seçiniz.' });
-    if (!s_(g.yetkili) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s_(g.eposta)) || tel.length < 10) return y.code(400).send({ hata: 'Firma Yetkilisinin adı, e-postası ve telefonu zorunludur.' });
+    if (!s_(g.yetkili) || !epostaGecerli(s_(g.eposta)) || tel.length < 10) return y.code(400).send({ hata: 'Firma Yetkilisinin adı, e-postası ve telefonu zorunludur.' });
     if (!(await b.db.query(`SELECT 1 FROM deger_listesi WHERE liste_kodu = 'LST_ANA_BRANS' AND deger = $1`, [g.anaBrans ?? ''])).rowCount) return y.code(400).send({ hata: 'Ana branşı seçiniz.' });
     if (Number((await b.db.query(`SELECT count(*) n FROM kurulus WHERE basvuru_adresi = $1 AND olusturma_zamani > now() - interval '1 hour'`, [i.ip])).rows[0].n) >= 3) return y.code(429).send({ hata: 'Çok sayıda başvuru gönderildi; lütfen daha sonra tekrar deneyiniz.' });
     const sicil = await rolSahipleri(b.db, await rolId(b.db, 'Paydaş Yönetimi Uzmanı'));

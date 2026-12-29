@@ -410,6 +410,7 @@ function IhbarEkrani({ id, geri }: { id: string; geri: (dosya?: string) => void 
           <div><label htmlFor="a-hn">Sigorta Hasar Dosya No{karar === 'Kabul' ? '' : ' (Varsa)'}</label><input id="a-hn" required={karar === 'Kabul'} value={sg.hasar} onChange={(e) => setSg({ ...sg, hasar: e.target.value })} /></div>
           <div><label htmlFor="a-pn">Poliçe No</label><input id="a-pn" value={sg.police} onChange={(e) => setSg({ ...sg, police: e.target.value })} /></div></div>
           <label htmlFor="a-se">Sigorta Şirketinin E-posta Adresi (İsteğe Bağlı)</label><input id="a-se" type="email" value={sg.eposta} onChange={(e) => setSg({ ...sg, eposta: e.target.value })} />
+          {sg.eposta.trim() && eks.eposta.trim() && sg.eposta.trim().toLocaleLowerCase('en') === eks.eposta.trim().toLocaleLowerCase('en') && <div className="uyari" role="note">Sigorta adresi eksper adresiyle aynı; doğru mu? Sigorta şirketinin kendi adresini yazınız.</div>}{/* EPS-1 */}
           <div className="iki-tarih"><div><label htmlFor="a-ea">Sigorta Eksperi Ad Soyad (İsteğe Bağlı)</label><input id="a-ea" value={eks.ad} onChange={(e) => setEks({ ...eks, ad: e.target.value })} /></div><div><label htmlFor="a-ee">Sigorta Eksperi E-posta (İsteğe Bağlı)</label><input id="a-ee" type="email" value={eks.eposta} onChange={(e) => setEks({ ...eks, eposta: e.target.value })} /></div></div>
           <div className="not">E-posta adresi ve eksper şimdi bilinmiyorsa boş bırakınız; dosya açıldıktan sonra Dosya sayfasından eklenir.</div>
         </fieldset>}

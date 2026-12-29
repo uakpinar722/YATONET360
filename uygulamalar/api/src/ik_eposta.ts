@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
+import { epostaGecerli } from './eposta.js';
 import type { Pool, PoolClient } from 'pg';
 import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
@@ -7,7 +8,7 @@ import { ETKIN_ROL_ATAMASI, onizlemeDegil } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
 const BIU = 'Bilgi İşlem Uzmanı'; const TID = 'Ticari İşler Direktörü';
-const EPOSTA = /^[^\s@]+@[^\s@]+\.[^\s@]+$/; const NUMARALI = /^lgm\d+@[^\s@]+\.[^\s@]+$/i; const TARIH = /^\d{4}-\d{2}-\d{2}$/;
+const EPOSTA = { test: (x: string) => epostaGecerli(x) }; /* EPS-1: ortak doğrulayıcı */ const NUMARALI = /^lgm\d+@[^\s@]+\.[^\s@]+$/i; const TARIH = /^\d{4}-\d{2}-\d{2}$/;
 const UUIDV = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**

@@ -170,9 +170,11 @@ export function sigortaYollari(s: FastifyInstance, b: Baglam) {
     const teklifler = (await b.db.query(`SELECT kimlik, teklif_no, surum_no, teklif_turu, statu, karar, genel_toplam_eur, sigorta_karar_son, (SELECT so.onaylayan_taraf FROM sigorta_onayi so WHERE so.teklif_ref = fiyat_teklifi.kimlik ORDER BY so.olusturma_zamani DESC LIMIT 1) onaylayan FROM fiyat_teklifi WHERE dosya_ref = $1 AND teklif_muhatabi = 'Sigorta Şirketi' AND statu <> 'Taslak' ORDER BY teklif_no, surum_no`, [id])).rows;
     const raporlar = (await b.db.query(`SELECT u.kimlik, t.rapor_no, t.rapor_turu, u.olusturma_zamani FROM belge_uretim u JOIN teknik_rapor t ON t.kimlik::text = u.nesne WHERE u.dosya_ref = $1 AND u.tur = 'Teknik Rapor' AND u.durum = 'Üretildi' AND t.durum = 'Onaylı' ORDER BY u.olusturma_zamani`, [id])).rows;
     const kapanisOzeti = (await b.db.query(`SELECT u.kimlik FROM belge_uretim u WHERE ${KAPANIS_OZETI_KOSUL} AND u.dosya_ref = $1`, [id])).rows[0]?.kimlik ?? null; // KAP-K1
+    // SGB-1 (CEO 29.12.2026): bu dosya için sigortaya gönderilmiş bütün yazılar (e-posta adresi yoksa yalnız buraya düşer). İç kod ve firma bilgisi gösterilmez.
+    const bildirimler = (await b.db.query(`SELECT kimlik, konu, left(coalesce(metin, ''), 600) metin, ikinci_teyit_zamani zaman, teslim_kanali, CASE WHEN tur = 'Fiyat Teklifi' THEN nesne_kimligi END teklif FROM sigorta_gonderim WHERE dosya_ref = $1 AND durum = 'Gönderildi' ORDER BY ikinci_teyit_zamani DESC NULLS LAST LIMIT 100`, [id])).rows;
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Dosya Görüntülendi', nesneTuru: 'Dosya', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id, kanal: 'Sigorta Portalı' });
     return { kimlik: d.kimlik, dosyaNo: d.dosya_no, hasarNo: d.sigorta_hasar_dosya_no, policeNo: d.police_no, yat: d.yat_adi, durum: m.ad, renk: m.renk, ilerleme: Number(d.ilerleme_yuzdesi ?? 0),
-      asamalar: [['İhbar', d.ihbar], ['Keşif', kesif], ['Onarım Başlangıcı', baslangic], ['Tahmini Teslim', d.tahmini_teslim], ['Teslim', d.teslim]].map(([ad, tarih]) => ({ ad, tarih })), teklifler, raporlar, kapanisOzeti };
+      asamalar: [['İhbar', d.ihbar], ['Keşif', kesif], ['Onarım Başlangıcı', baslangic], ['Tahmini Teslim', d.tahmini_teslim], ['Teslim', d.teslim]].map(([ad, tarih]) => ({ ad, tarih })), teklifler, raporlar, kapanisOzeti, bildirimler };
   });
   // KAP-K1: ikili teyitle sigortaya gönderilmiş Nihai Kapanış Özeti portaldan indirilir (e-posta adresi olmayan sigorta şirketi için de).
   s.get('/sigorta/kapanis-ozeti/:id', oturumlu, async (i, y) => {

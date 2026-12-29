@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
+import { epostaGecerli, epostaNormal } from './eposta.js';
 import type { Pool, PoolClient } from 'pg';
 import { bildir, disGonder } from './bildirim.js';
 import { izYaz } from './denetim.js';
@@ -42,9 +43,9 @@ export async function dosyaEksperleri(db: Db, dosya: string): Promise<string[]> 
  * ve "Yeni Dosya Görevlendirmesi" bildirimi gider. Dosya sayfası (POST /dosya/:id/eksper) ve F3 açılış ekranı aynı işlevi kullanır.
  */
 export async function eksperEkle(c: PoolClient, dosya: string, g: { ad?: string; eposta?: string; telefon?: string; unvan?: string }, yapan: { kullanici: string; oturum?: string; adres?: string; iliski?: string }, web: string): Promise<{ hata: string; kod: number } | { kimlik: string; davet: boolean }> {
-  const eposta = g.eposta?.trim();
+  const eposta = epostaNormal(g.eposta) ?? g.eposta?.trim(); // EPS-1: küçük harf ve kırpılmış; geçersizse aşağıda reddedilir
   // EKS-A (CEO 29.12.2026): e-posta yeterlidir; ad soyad isteğe bağlıdır (eksper ilk girişinde veya Dosya Sorumlusu sonradan tamamlar). Yalnız adla eksper bağlanmaz.
-  if (!eposta || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(eposta)) return { kod: 400, hata: g.ad?.trim() ? 'Eksperi bağlamak için e-posta adresini de yazınız.' : 'Eksperin geçerli e-posta adresini yazınız.' };
+  if (!eposta || !epostaGecerli(eposta)) return { kod: 400, hata: g.ad?.trim() ? 'Eksperi bağlamak için e-posta adresini de yazınız.' : 'Eksperin geçerli e-posta adresini yazınız.' };
   const ad = g.ad?.trim() ?? '';
   const d = (await c.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1 FOR UPDATE`, [dosya])).rows[0];
   if (!d) return { kod: 404, hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' };
@@ -142,7 +143,10 @@ export function eksperYollari(s: FastifyInstance, b: Baglam) {
         CASE WHEN d.statu IN ('Kapalı', 'Teknik Kapalı') THEN 'Tamamlandı' WHEN d.statu = 'Açılış Kontrolünde' THEN 'Açılış' ELSE d.asama END asama
       FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref LEFT JOIN dosya_sigorta_kaydi s ON s.dosya_ref = d.kimlik WHERE ${eksperKosulu} ORDER BY d.acilis_tarihi DESC LIMIT 200`, [o.kullanici])).rows;
     const adEksik = !(await b.db.query(`SELECT 1 FROM kullanici_hesabi WHERE kimlik = $1 AND nullif(btrim(ad_soyad), '') IS NOT NULL`, [o.kullanici])).rowCount; // EKS-A
-    return { eksper: true, adEksik, unvan, sirketler, davetler, parcalar, dosyalar };
+    // SGB-1 (CEO 29.12.2026): eksperin Gelen Bildirimleri: programdaki bildirimleri ve kendi adresine giden e-postalar (görevlendirme, randevu, teklif, onay belgesi, ilerleme, kapanış).
+    const bildirimler = (await b.db.query(`SELECT * FROM (SELECT 'b' || kimlik::text kimlik, baslik konu, left(coalesce(ozet, ''), 400) metin, zaman, okunma_zamani IS NULL okunmadi FROM bildirim WHERE kullanici_ref = $1
+        UNION ALL SELECT 'g' || g.kimlik::text, g.konu, left(g.metin, 400), g.olusturma_zamani, false FROM gonderim g JOIN kullanici_hesabi h ON h.kimlik = $1 WHERE g.kanal = 'E-posta' AND lower(g.hedef) = lower(h.e_posta)) x ORDER BY zaman DESC LIMIT 50`, [o.kullanici])).rows;
+    return { eksper: true, adEksik, unvan, sirketler, davetler, parcalar, dosyalar, bildirimler };
   });
 
   // Tanıklık/bekletme davetine katılım yanıtı; planlanan zamana kadar değiştirilebilir. Dosya Sorumlusu ve daveti açan bilgilendirilir.

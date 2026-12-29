@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
+import { epostaGecerli, epostaNormal } from './eposta.js';
 import type { Pool, PoolClient } from 'pg';
 import { disGonder } from './bildirim.js';
 import { izYaz } from './denetim.js';
@@ -118,7 +119,7 @@ export function sigortaGonderimYollari(s: FastifyInstance, b: Baglam) {
   };
   const satirlar = async (k: string, dosya?: string) => {
     const { rows } = await b.db.query(`SELECT kimlik, dosya_ref, tur, nesne_kimligi, alici, konu, metin, durum, sorumlu_ref, birinci_teyit_ref, veri FROM sigorta_gonderim WHERE durum IN ('Teyit Bekliyor', 'Birinci Teyit') AND ($1::uuid IS NULL OR dosya_ref = $1) ORDER BY olusturma_zamani`, [dosya ?? null]);
-    const l = []; for (const r of rows) if (await yetkili(r, k)) l.push({ kimlik: r.kimlik, tur: r.tur, alici: [r.alici ?? 'Sigorta Portalı', ...(((r.veri ?? {}).ekAlicilar as string[] | undefined) ?? [])].join(', '), alicilar: ((r.veri ?? {}).alicilar as string[] | undefined) ?? null /* F2b: Sigorta / Eksper */, konu: r.konu, metin: r.metin, durum: r.durum, benimBirinci: r.birinci_teyit_ref === k, ekler: await ekListesi(r), onizleme: r.tur === 'Fiyat Teklifi' });
+    const l = []; for (const r of rows) if (await yetkili(r, k)) l.push({ kimlik: r.kimlik, tur: r.tur, adresYok: !r.alici, /* SGB-1 */ alici: [r.alici ?? 'Yalnız Sigorta Portalı (e-posta adresi yok)', ...(((r.veri ?? {}).ekAlicilar as string[] | undefined) ?? [])].join(', '), alicilar: ((r.veri ?? {}).alicilar as string[] | undefined) ?? null /* F2b: Sigorta / Eksper */, konu: r.konu, metin: r.metin, durum: r.durum, benimBirinci: r.birinci_teyit_ref === k, ekler: await ekListesi(r), onizleme: r.tur === 'Fiyat Teklifi' });
     return l;
   };
   s.get('/sigorta-gonderim', oturumlu, async (i, y) => {
@@ -138,11 +139,11 @@ export function sigortaGonderimYollari(s: FastifyInstance, b: Baglam) {
   });
   // YG-443: sigorta şirketinin e-posta adresini dosya sorumlusu girer; bekleyen gönderimler yeni adrese yeniden teyit ister.
   s.post('/dosya/:id/sigorta-eposta', oturumlu, async (i, y) => {
-    const o = i.oturum!; const { id } = i.params as { id: string }; const eposta = ((i.body ?? {}) as { eposta?: string }).eposta?.trim();
+    const o = i.oturum!; const { id } = i.params as { id: string }; const eposta0 = ((i.body ?? {}) as { eposta?: string }).eposta?.trim(); const eposta = epostaNormal(eposta0) ?? eposta0; // EPS-1
     // F3-K3 A (CEO 26.12.2026): Dosya Sorumlusu ve yedeğine ek olarak dosyanın Operasyon Müdürü de girer (eksper ekleme yetkisiyle aynı desen).
     const om = UUID.test(id) && Boolean((await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND rol = 'Operasyon Müdürü' AND bitis_zamani IS NULL`, [id, o.kullanici])).rowCount);
     if (!UUID.test(id) || !(om || await yetkili({ dosya_ref: id, sorumlu_ref: null }, o.kullanici))) return yok(y);
-    if (!eposta || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(eposta)) return y.code(400).send({ hata: 'Geçerli bir e-posta adresi girmenizi rica ederiz.' });
+    if (!eposta || !epostaGecerli(eposta)) return y.code(400).send({ hata: 'Geçerli bir e-posta adresi girmenizi rica ederiz.' });
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
@@ -175,12 +176,14 @@ export function sigortaGonderimYollari(s: FastifyInstance, b: Baglam) {
       const is = await ISLEYICI.get(r.tur)?.(c, r, o.kullanici);
       const metin = is?.metin ?? r.metin;
       if (r.alici && metin && !is?.ekli) await disGonder(c, { olay: `sigorta:${id}`, eposta: r.alici, konu: r.konu, metin, acil: r.acil, sigortaTeyitli: true });
-      await c.query(`UPDATE sigorta_gonderim SET durum = 'Gönderildi', metin = $2, ikinci_teyit_zamani = now() WHERE kimlik = $1`, [id, metin]);
+      // T3-009, SGB-1: adres yoksa e-posta gitmez; yazı yalnız sigorta portalına düşer ve kayıt bunu gösterir ("Gönderildi" e-postayla gitti anlamına gelmez).
+      const teslim = r.alici ? 'E-posta ve Portal' : 'Yalnız Portal';
+      await c.query(`UPDATE sigorta_gonderim SET durum = 'Gönderildi', metin = $2, ikinci_teyit_zamani = now(), teslim_kanali = $3 WHERE kimlik = $1`, [id, metin, teslim]);
       await kartlariKapat(c, { tur: DIS_GONDERIM_TEYIDI, nesne: id, durumDisi: ['Tamamlandı'] });
       if (r.dosya_ref) await (await import('./ihbar.js')).doganGorevEsitle(c, r.dosya_ref); // TST2-02: iletisi gönderilen doğan görev kapanır
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sigorta Gönderimi İkinci Teyit', nesneTuru: r.tur, nesneKimligi: r.nesne_kimligi, yeni: { alici: r.alici }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
-      return { durum: 'Gönderildi', ...(is?.sonuc ?? {}) };
+      return { durum: 'Gönderildi', teslim, ...(is?.sonuc ?? {}) };
     } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
   });
   s.post('/sigorta-gonderim/:id/iptal', oturumlu, async (i, y) => {

@@ -1,4 +1,5 @@
 import { firmaKonumu, mesafeKm, yatKonumu } from './konum.js';
+import { epostaGecerli } from './eposta.js';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { FastifyInstance, FastifyReply } from 'fastify';
@@ -568,7 +569,7 @@ export function kalanYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id) || !(await rolVar(o.kullanici, [HUD]))) return y.code(403).send({ hata: 'Temsilciyi Hukuk, Risk ve Uyum Direktörü kaydeder.' });
     // DNT-Ö12 (CEO 22.12.2026): Operasyon Sonuç Bilgilendirmesi temsilcinin e-postasına gider; adres temsilciyle birlikte kaydedilir.
     const eposta = g.eposta?.trim() ?? '';
-    if (!g.temsilci?.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(eposta) || !(await (await import('./belge.js')).dosyaBelgesiMi(b.db, g.belge, id))) return y.code(400).send({ hata: 'Temsilci, geçerli e-posta adresi ve dosyaya yüklenmiş mirasçılık belgesi zorunludur.' }); // DNT-69
+    if (!g.temsilci?.trim() || !epostaGecerli(eposta) || !(await (await import('./belge.js')).dosyaBelgesiMi(b.db, g.belge, id))) return y.code(400).send({ hata: 'Temsilci, geçerli e-posta adresi ve dosyaya yüklenmiş mirasçılık belgesi zorunludur.' }); // DNT-69
     const r = await dosyaAlanYaz(b.db, id, { vefat_isareti: false, vefat_temsilci: g.temsilci.trim(), vefat_temsilci_eposta: eposta, vefat_temsilci_belge: g.belge, guncelleme_zamani: SIMDI }, { kosul: { vefat_isareti: true } });
     if (!r.rowCount) return y.code(409).send({ hata: 'Bu dosyada vefat askısı bulunmamaktadır.' });
     await kartlariKapat(b.db, { tur: 'Vefat Alacak Askısı', durum: ['Bekliyor'], nesne: (await b.db.query(`SELECT kimlik::text FROM musteri_faturasi WHERE dosya_ref = $1`, [id])).rows.map((r) => r.kimlik as string) });

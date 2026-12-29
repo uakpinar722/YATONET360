@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { epostaGecerli } from './eposta.js';
 import type { Pool } from 'pg';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -227,7 +228,7 @@ export function zamanlayiciYollari(s: FastifyInstance, b: Baglam) {
       const e = (await c.query(`SELECT kanal, hedef, son_hata, olay_anahtari, konu, metin, ek_surumler FROM gonderim WHERE kimlik = $1 AND durum = 'Başarısız' FOR UPDATE`, [id])).rows[0];
       if (!e) { await c.query('ROLLBACK'); return y.code(409).send({ hata: 'Yalnız başarısız gönderim yeniden çalıştırılır.' }); }
       const yeni = g.hedef?.trim() || e.hedef;
-      if (e.kanal === 'E-posta' ? !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(yeni) : !/^\+?[0-9 ()-]{10,20}$/.test(yeni)) { await c.query('ROLLBACK'); return y.code(400).send({ hata: 'Hedef adresi veya numarası geçersiz.' }); }
+      if (e.kanal === 'E-posta' ? !epostaGecerli(yeni) : !/^\+?[0-9 ()-]{10,20}$/.test(yeni)) { await c.query('ROLLBACK'); return y.code(400).send({ hata: 'Hedef adresi veya numarası geçersiz.' }); }
       // DNT-189: hedef değişince dış iletinin kapıları (K-241 sigorta ikili teyidi, metin gizliliği, hassas görsel, hasar paylaşım onayı) yeni hedef için yeniden çalışır.
       if (yeni !== e.hedef) {
         const eposta = e.kanal === 'E-posta' ? yeni : null; const telefon = e.kanal === 'E-posta' ? null : yeni;
