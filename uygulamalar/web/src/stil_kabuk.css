@@ -2141,3 +2141,6 @@ dl.kart-aciklama .ka-ikaz dt, dl.kart-aciklama .ka-ikaz dd { color: #8A4B0F; }
 .fl-ekle { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .fl-dugme { cursor: pointer; }
 .fl-gizli { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+/* TRF-1: uzun fiyat teklifi listesinde (20+ kalem) güncel Genel Toplam üstte yapışık kalır; başlık satırı yapışık */
+.kp-toplam { position: sticky; top: 0; z-index: 5; padding: 6px 10px; background: #FBF6EE; border: 1px solid #DDD5C8; border-radius: 8px; }
+.kp-ft thead th { position: sticky; top: 34px; z-index: 4; background: #fff; }

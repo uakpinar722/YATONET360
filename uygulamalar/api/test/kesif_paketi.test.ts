@@ -469,3 +469,49 @@ describe('DMO-12 Teknik Rapor ve Fiyat Teklifi iki adım', () => {
     expect((await o.sup.query(`SELECT statu FROM is_emri WHERE kimlik = $1`, [h.isEmri])).rows[0].statu).toBe('Tamamlandı'); // KOD-2: ortak onayla
   });
 });
+
+// TRF-1 (CEO 29.12.2026): Teknik Rapor kalemleri ile Fiyat Teklifi kalemleri bağımsız seçilir (ör. raporda 1, teklifte 5; raporda 8, teklifte 23).
+describe('TRF-1 rapor ve teklif kalemleri bağımsız', () => {
+  const diger = (n: number, fiyat = 10) => Array.from({ length: n }, (_, i) => ({ aciklama: `TRF ek işlem ${i + 1}`, birim: 'adet', miktar: 1 + i, fiyat }));
+  it('raporda 1, teklifte 5 kalem: gönderilir; LGM 5 fiyatlı satır ve 1 rapor kalemi görür, fark notu; ortak onayla LGM teklifi 5 kalemden oluşur', async () => {
+    const h = await hazir();
+    const r = await paketGonder(h.isEmri, [{ kartela: KARTELA, miktar: 2, fiyat: 50 }, ...diger(4)], { raporKalemleri: [{ kartela: KARTELA, miktar: 1 }] });
+    expect(r.statusCode, r.body).toBe(200);
+    const v = (await o.ist('GET', `/api/dosya/${h.dosya}/kesif-paketi`, await o.gir('oy'))).json();
+    expect(v.paket.satirlar).toHaveLength(5); expect(v.paket.satirlar.every((s: { birim_fiyat_eur: number }) => s.birim_fiyat_eur > 0)).toBe(true);
+    expect(v.paket.raporKalemleri).toEqual([{ kartela: KARTELA, aciklama: expect.any(String), birim: expect.any(String), miktar: 1 }]); expect(v.paket.kalemFarki).toBe(true);
+    const fv = (await o.ist('GET', `/api/firma-portal/is-emri/${h.isEmri}/kesif-paketi`, firmaC)).json();
+    expect(fv.raporKalemleri).toHaveLength(1); expect(fv.kalemler).toHaveLength(5);
+    await olcutVeSinif(h.dosya);
+    expect((await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/onay`, await o.gir('ty'), {})).statusCode).toBe(200);
+    const on = await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/onay`, await o.gir('oy'), {}); expect(on.statusCode, on.body).toBe(200);
+    const p = (await o.sup.query(`SELECT fiyat_teklifi_ref FROM kesif_paketi WHERE is_emri_ref = $1 ORDER BY surum DESC LIMIT 1`, [h.isEmri])).rows[0];
+    expect((await o.sup.query(`SELECT count(*)::int n FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1`, [p.fiyat_teklifi_ref])).rows[0].n).toBe(5);
+  });
+  it('raporda 8, teklifte 23 kalem; iade ve yeniden gönderimde iki liste bağımsız kalır; rapor kalemi boşsa ret; eski istemci (raporKalemleri yok) teklif kalemlerini rapora yazar; 0693 taşıması', async () => {
+    const h = await hazir();
+    const tr8 = Array.from({ length: 8 }, (_, i) => ({ aciklama: `TRF rapor işi ${i + 1}`, birim: 'adet', miktar: 1 }));
+    expect((await paketGonder(h.isEmri, diger(23), { raporKalemleri: [] })).json().hata).toContain('Teknik Rapora en az bir');
+    const r = await paketGonder(h.isEmri, diger(23), { raporKalemleri: tr8 }); expect(r.statusCode, r.body).toBe(200);
+    const v = (await o.ist('GET', `/api/dosya/${h.dosya}/kesif-paketi`, await o.gir('oy'))).json();
+    expect(v.paket.satirlar).toHaveLength(23); expect(v.paket.raporKalemleri).toHaveLength(8);
+    expect(v.paket.firmaToplam).toBe(R2(diger(23).reduce((a, k) => a + k.miktar * k.fiyat, 0)));
+    expect((await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/iade`, await o.gir('ty'), { gerekce: 'Teklif kalemlerini gözden geçiriniz' })).statusCode).toBe(200);
+    const fv = (await o.ist('GET', `/api/firma-portal/is-emri/${h.isEmri}/kesif-paketi`, firmaC)).json();
+    expect(fv.raporKalemleri).toHaveLength(8); expect(fv.kalemler).toHaveLength(23);
+    const r2 = await paketGonder(h.isEmri, diger(22), { raporKalemleri: tr8 }); expect(r2.statusCode, r2.body).toBe(200);
+    const v2 = (await o.ist('GET', `/api/dosya/${h.dosya}/kesif-paketi`, await o.gir('oy'))).json();
+    expect(v2.paket.satirlar).toHaveLength(22); expect(v2.paket.raporKalemleri).toHaveLength(8);
+    // 0693 taşıması: rapor kalemi olmayan paketin raporuna son paketin teklif kalemleri kopyalanır (tekrar çalıştırılabilir).
+    const fr = (await o.sup.query(`SELECT firma_raporu_ref FROM kesif_paketi WHERE is_emri_ref = $1 ORDER BY surum DESC LIMIT 1`, [h.isEmri])).rows[0].firma_raporu_ref;
+    await o.sup.query(`DELETE FROM firma_teknik_raporu_kalemi WHERE rapor_ref = $1`, [fr]);
+    const { readFileSync } = await import('node:fs'); const { join } = await import('node:path');
+    const sql = readFileSync(join(import.meta.dirname, '..', '..', '..', 'veritabani', 'gocler', '0693_trf1_teknik_rapor_kalemleri.sql'), 'utf8');
+    const tasima = sql.slice(sql.indexOf('INSERT INTO firma_teknik_raporu_kalemi'), sql.indexOf('ON CONFLICT DO NOTHING;') + 'ON CONFLICT DO NOTHING'.length);
+    await o.sup.query(tasima); await o.sup.query(tasima);
+    expect((await o.sup.query(`SELECT count(*)::int n FROM firma_teknik_raporu_kalemi WHERE rapor_ref = $1`, [fr])).rows[0].n).toBe(22);
+    // Eski istemci: raporKalemleri gönderilmezse rapor kalemleri teklif kalemleridir.
+    const h3 = await hazir(); expect((await paketGonder(h3.isEmri, diger(3))).statusCode).toBe(200);
+    expect((await o.ist('GET', `/api/dosya/${h3.dosya}/kesif-paketi`, await o.gir('oy'))).json().paket).toMatchObject({ kalemFarki: false });
+  });
+});

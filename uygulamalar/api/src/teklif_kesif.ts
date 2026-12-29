@@ -74,6 +74,20 @@ async function kontrolKartlari(c: PoolClient, p: { kimlik: string; dosya_ref: st
 }
 
 /** Paket satırları (firma fiyatıyla). Satış fiyatı ve katsayı hiç okunmaz. FKL-K5: kartelalı satıra ana, alt ve tali branş eklenir (LGM görünümü). */
+/** TRF-1 (CEO 29.12.2026): firmanın Teknik Rapor kalemleri (fiyatsız); Fiyat Teklifi kalemlerinden (paketSatirlari) bağımsızdır. Eski paketlerde 0693 kopyası vardır. */
+export async function raporKalemleri(db: Db, rapor: string): Promise<{ kartela: string | null; aciklama: string; birim: string; miktar: number }[]> {
+  return (await db.query(`SELECT kartela_kodu kartela, aciklama, birim, miktar FROM firma_teknik_raporu_kalemi WHERE rapor_ref = $1 ORDER BY sira`, [rapor])).rows.map((x) => ({ ...x, miktar: Number(x.miktar) })) as { kartela: string | null; aciklama: string; birim: string; miktar: number }[];
+}
+/** TRF-1: iki listenin farkı (kartela kodu, yoksa açıklama ve birimle eşlenir); LGM ekranındaki "rapordan farklı kalemler" notu ve firmanın "Eksik Kalemleri Ekle" düğmesi için. */
+export function kalemAnahtari(k: { kartela?: string | null; kartela_kodu?: string | null; aciklama: string; birim: string }): string { const kod = k.kartela ?? k.kartela_kodu; return kod ? `k:${kod}` : `a:${k.aciklama.trim().toLocaleLowerCase('tr')}|${k.birim}`; }
+/** TRF-1: büyük listelerde (20+ kalem) maliyet bandı tek sorguyla (N+1 yok). */
+async function bantHaritasi(db: Db, dosya: string, kodlar: string[]): Promise<Map<string, { alt: number; ust: number } | null>> {
+  const sur = await yururlukSurumu(db); const bant = await parametre(db, 'bant_orani'); const m = new Map<string, { alt: number; ust: number } | null>();
+  const l = kodlar.length ? (await db.query(`SELECT kod, maliyet_eur FROM kartela_kalemi WHERE surum = $1 AND kod = ANY($2::text[])`, [sur, [...new Set(kodlar)]])).rows : [];
+  for (const x of l) m.set(x.kod, await maliyetBandi(db, dosya, x.kod, x.maliyet_eur, bant));
+  return m;
+}
+
 async function paketSatirlari(db: Db, p: { cetvel_ref: string; firma_teklifi_ref: string }) {
   return bransEkle(db, (await db.query(`SELECT s.kimlik, s.satir_kodu, s.kartela_kodu, s.kartela_disi, s.aciklama, s.miktar, s.birim, s.isin_niteligi, s.bedel_turu, s.satir_turu, s.teknik_pay, s.olculemez, s.kabul_olcutu, f.birim_fiyat_eur, f.aralik_disi
       FROM kapsam_satiri s LEFT JOIN firma_fiyat_kalemi f ON f.satir_ref = s.kimlik AND f.teklif_ref = $2 WHERE s.cetvel_ref = $1 ORDER BY s.satir_kodu`, [p.cetvel_ref, p.firma_teklifi_ref])).rows);
@@ -276,19 +290,18 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
     const ortak = { sonZaman: await raporSonZamani(b.db, e.oncelik, new Date(e.firma_kabul_zamani ?? e.olusturma_zamani ?? Date.now())), birimler: await birimler(), resmiSor: kl?.klas_durumu === 'Evet' || kl?.kullanim_amaci === 'Charter', kabulBekliyor: ['Kabul Bekliyor', 'Çekinceli'].includes(e.statu) };
     if (!p) return { durum: 'Hazırlanacak', ...ortak };
     const r = (await b.db.query(`SELECT f.rapor_no, f.inceleme_tarihi::text tarih, f.bulgular, f.onerilen_islemler, f.tahmini_sure_gun sure, f.firma_degerlendirmesi, f.resmi_onay_gerekir, f.fotograflar FROM firma_teknik_raporu f WHERE f.kimlik = $1`, [p.firma_raporu_ref])).rows[0];
-    const bant = await parametre(b.db, 'bant_orani'); const sur = await yururlukSurumu(b.db);
-    const kalemler = await Promise.all((await paketSatirlari(b.db, p)).map(async (x) => {
-      const m = x.kartela_kodu ? (await b.db.query(`SELECT maliyet_eur FROM kartela_kalemi WHERE kod = $1 AND surum = $2`, [x.kartela_kodu, sur])).rows[0]?.maliyet_eur ?? null : null;
-      const bd = x.kartela_kodu ? await maliyetBandi(b.db, e.dosya_ref, x.kartela_kodu, m, bant) : null;
+    const ps = await paketSatirlari(b.db, p); const bh = await bantHaritasi(b.db, e.dosya_ref, ps.map((x) => x.kartela_kodu).filter(Boolean)); // TRF-1: tek sorgu
+    const kalemler = await Promise.all(ps.map(async (x) => {
+      const bd = x.kartela_kodu ? bh.get(x.kartela_kodu) ?? null : null;
       return { kartela: x.kartela_kodu, aciklama: x.aciklama, miktar: Number(x.miktar), birim: x.birim, fiyat: x.birim_fiyat_eur === null ? null : Number(x.birim_fiyat_eur), tutar: x.birim_fiyat_eur === null ? null : R2(Number(x.birim_fiyat_eur) * Number(x.miktar)), bandAlt: bd?.alt ?? null, bandUst: bd?.ust ?? null };
     }));
-    return { durum: p.durum, surum: p.surum, iadeGerekcesi: p.durum === 'İade Edildi' ? p.iade_gerekcesi : null, rapor: { ...r, fotograflar: r.fotograflar ?? [] }, kalemler, toplam: R2(kalemler.reduce((a, k) => a + (k.tutar ?? 0), 0)), ...ortak };
+    return { durum: p.durum, surum: p.surum, iadeGerekcesi: p.durum === 'İade Edildi' ? p.iade_gerekcesi : null, rapor: { ...r, fotograflar: r.fotograflar ?? [] }, raporKalemleri: await raporKalemleri(b.db, p.firma_raporu_ref), kalemler, toplam: R2(kalemler.reduce((a, k) => a + (k.tutar ?? 0), 0)), ...ortak };
   });
 
   // Firma raporu ve teklifi tek işlemde: firma teknik raporu, kapsam cetveli (Onayda), kapsam satırları, firma fiyat teklifi ve kalemleri; fiyat aralığının üst sınırını aşan kalem işareti (FKL-K4); LGM kontrol kartları.
   s.post('/firma-portal/is-emri/:id/kesif-paketi', oturumlu, async (i, y) => {
     const o = i.oturum!; const e = await firmaIsi((i.params as { id: string }).id, o.kullanici);
-    const g = (i.body ?? {}) as { tarih?: string; bulgular?: string; oneriler?: string; sure?: number | string; degerlendirme?: string; resmiOnay?: boolean; fotograflar?: string[]; kalemler?: { kartela?: string | null; aciklama?: string; birim?: string; miktar?: number | string; fiyat?: number | string }[] };
+    const g = (i.body ?? {}) as { tarih?: string; bulgular?: string; oneriler?: string; sure?: number | string; degerlendirme?: string; resmiOnay?: boolean; fotograflar?: string[]; kalemler?: { kartela?: string | null; aciklama?: string; birim?: string; miktar?: number | string; fiyat?: number | string }[]; /** TRF-1 */ raporKalemleri?: { kartela?: string | null; aciklama?: string; birim?: string; miktar?: number | string }[] };
     if (!e) return yok(y);
     if (e.is_emri_turu !== 'KN') return y.code(409).send({ hata: 'Teknik Rapor ve Fiyat Teklifi keşif iş emrinde hazırlanır.' });
     if (['Kabul Bekliyor', 'Çekinceli', 'İptal', 'Kapalı', 'Yerine Geçti', 'Taslak', 'İç Onayda'].includes(e.statu)) return y.code(409).send({ hata: 'Raporu ve teklifi keşif iş emrini kabul ettikten sonra gönderebilirsiniz.' });
@@ -300,8 +313,8 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
     const fotograflar = [...new Set((g.fotograflar ?? []).filter((x) => UUID.test(x)))];
     if (fotograflar.length && Number((await b.db.query(`SELECT count(*) n FROM belge WHERE kimlik = ANY($1::uuid[]) AND bag_turu = 'İş Emri' AND bag_kimligi = $2`, [fotograflar, e.kimlik])).rows[0].n) !== fotograflar.length) return y.code(400).send({ hata: 'Fotoğraflar bu iş emrine yüklenmiş olmalıdır.' });
     const ham = g.kalemler ?? [];
-    if (!ham.length) return y.code(400).send({ hata: 'En az bir teklif kalemi ekleyiniz.' });
-    if (ham.length > 200) return y.code(400).send({ hata: 'Bir pakette en çok 200 kalem gönderilir.' });
+    if (!ham.length) return y.code(400).send({ hata: 'Fiyat Teklifine en az bir kalem ekleyiniz.' });
+    if (ham.length > 500) return y.code(400).send({ hata: 'Fiyat Teklifinde en çok 500 kalem gönderilir.' }); // TRF-1: geniş sınır (ör. raporda 8, teklifte 23 kalem)
     const sur = await yururlukSurumu(b.db); const lst = await birimler();
     const kalemler: { kartela: string | null; aciklama: string; birim: string; miktar: number; fiyat: number }[] = [];
     for (const [n, x] of ham.entries()) {
@@ -319,6 +332,25 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
       if (/genel\s*gider|risk\s*pay/i.test(aciklama)) return y.code(400).send({ hata: 'Genel gider ve risk payı ayrı kalem olarak yazılmaz; birim fiyatlara dahildir.' }); // YG-182
       kalemler.push({ kartela: null, aciklama, birim, miktar: R2(miktar * 1000) / 1000, fiyat: R2(fiyat) });
     }
+    // TRF-1 (CEO 29.12.2026): Teknik Rapor kalemleri Fiyat Teklifinden bağımsızdır (fiyatsız, miktarlı). Gönderilmezse (eski istemci) teklif kalemleri rapor kalemi sayılır.
+    const trHam = Array.isArray(g.raporKalemleri) ? g.raporKalemleri : null;
+    if (trHam && !trHam.length) return y.code(400).send({ hata: 'Teknik Rapora en az bir işlem kalemi ekleyiniz.' });
+    if (trHam && trHam.length > 500) return y.code(400).send({ hata: 'Teknik Raporda en çok 500 kalem gönderilir.' });
+    const trKalemler: { kartela: string | null; aciklama: string; birim: string; miktar: number }[] = [];
+    if (!trHam) for (const k of kalemler) trKalemler.push({ kartela: k.kartela, aciklama: k.aciklama, birim: k.birim, miktar: k.miktar });
+    else for (const [n, x] of trHam.entries()) {
+      const miktar = sayi(x.miktar);
+      if (!(sayiGirdi(String(x.miktar ?? '').replace(',', '.')) && miktar > 0)) return y.code(400).send({ hata: `Teknik Raporun ${n + 1}. kaleminde miktarı yazınız.` });
+      if (x.kartela) {
+        const k = (await b.db.query(`SELECT kod, islem, birim FROM kartela_kalemi WHERE kod = $1 AND surum = $2`, [x.kartela, sur])).rows[0];
+        if (!k) return y.code(400).send({ hata: `Teknik Raporun ${n + 1}. kaleminin kartela kodu yürürlükteki kartelada bulunamadı: ${x.kartela}` });
+        trKalemler.push({ kartela: k.kod, aciklama: k.islem, birim: k.birim, miktar: R2(miktar * 1000) / 1000 }); continue;
+      }
+      const aciklama = String(x.aciklama ?? '').trim(); const birim = lst.find((v) => v.toLocaleLowerCase('tr') === String(x.birim ?? '').trim().toLocaleLowerCase('tr'));
+      if (aciklama.length < 3) return y.code(400).send({ hata: `Teknik Raporun ${n + 1}. kaleminde yapılacak işi yazınız (en az 3 harf).` });
+      if (!birim) return y.code(400).send({ hata: `Teknik Raporun ${n + 1}. kaleminde birimi seçiniz.` });
+      trKalemler.push({ kartela: null, aciklama, birim, miktar: R2(miktar * 1000) / 1000 });
+    }
     return islem(async (c) => {
       const d = (await c.query(`SELECT dosya_no, oncelik FROM dosya WHERE kimlik = $1 FOR NO KEY UPDATE`, [e.dosya_ref])).rows[0];
       const onceki = await sonPaket(c, 'is_emri_ref', e.kimlik, true);
@@ -327,9 +359,12 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
       const eskiRapor = (await c.query(`SELECT kimlik, inceleme_tarihi::text tarih, bulgular, onerilen_islemler, tahmini_sure_gun, firma_degerlendirmesi FROM firma_teknik_raporu WHERE is_emri_ref = $1`, [e.kimlik])).rows[0];
       if (eskiRapor && !onceki) throw hata(409, 'Bu iş emrinin raporu önceki düzenle kayıtlıdır.');
       // Önerilen işlemler serbest metni isteğe bağlıdır; esas teklif kalemleridir (yazılmadıysa kalem listesi yazılır).
-      const oneriler = g.oneriler?.trim() || kalemler.map((k) => `${k.aciklama}: ${String(k.miktar).replace('.', ',')} ${k.birim}`).join('\n');
+      const oneriler = g.oneriler?.trim() || trKalemler.map((k) => `${k.aciklama}: ${String(k.miktar).replace('.', ',')} ${k.birim}`).join('\n'); // TRF-1: rapor kalemlerinden
       const fr = (await firmaTeknikRaporuYazKesif(c, [await altNumara(c, d.dosya_no, 'FR'), e.dosya_ref, e.kimlik, e.kurulus_ref, g.tarih, g.bulgular!.trim(), oneriler, sure, g.degerlendirme!.trim(), o.kullanici, typeof g.resmiOnay === 'boolean' ? g.resmiOnay : null, fotograflar])).rows[0];
       if (!fr.yeni && eskiRapor) await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Firma Raporu Yeniden Gönderildi', nesneTuru: 'Firma Teknik Raporu', nesneKimligi: fr.kimlik, eski: eskiRapor, yeni: { tarih: g.tarih, bulgular: g.bulgular!.trim(), oneriler, sure, degerlendirme: g.degerlendirme!.trim() }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id, kanal: 'Firma Portalı' });
+      // TRF-1: rapor kalemleri raporla birlikte yeniden yazılır (iade sonrası yeniden gönderimde rapor kaydı aynı kalabilir).
+      await c.query(`DELETE FROM firma_teknik_raporu_kalemi WHERE rapor_ref = $1`, [fr.kimlik]);
+      for (const [n, k] of trKalemler.entries()) await c.query(`INSERT INTO firma_teknik_raporu_kalemi (rapor_ref, sira, kartela_kodu, aciklama, birim, miktar) VALUES ($1,$2,$3,$4,$5,$6)`, [fr.kimlik, n + 1, k.kartela, k.aciklama, k.birim, k.miktar]);
       if (onceki) { // iade edilen sürüm yerine geçer
         await kartlariKapat(c, { tur: 'Revize Teklif İstendi', nesne: e.kimlik, durum: ['Bekliyor'] }); // DMO-10 A
         await c.query(`UPDATE kesif_paketi SET durum = 'Yerine Geçti' WHERE kimlik = $1`, [onceki.kimlik]);
@@ -384,6 +419,8 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
     const fiyatGorur = rollerim.length > 0 || genel.some((r) => FIYAT_GORUR.includes(r));
     const r = (await b.db.query(`SELECT f.rapor_no, f.inceleme_tarihi::text tarih, f.bulgular, f.onerilen_islemler, f.tahmini_sure_gun sure, f.firma_degerlendirmesi, f.resmi_onay_gerekir, (SELECT coalesce(json_agg(json_build_object('kimlik', e.kimlik, 'ad', e.ad) ORDER BY e.ad), '[]') FROM belge e WHERE e.kimlik = ANY(f.fotograflar)) fotograflar, u.ticari_unvan firma FROM firma_teknik_raporu f JOIN kurulus u ON u.kimlik = f.kurulus_ref WHERE f.kimlik = $1`, [p.firma_raporu_ref])).rows[0];
     const satirlar = (await paketSatirlari(b.db, p)).map((x) => ({ ...x, miktar: Number(x.miktar), teknik_pay: Number(x.teknik_pay), birim_fiyat_eur: fiyatGorur && x.birim_fiyat_eur !== null ? Number(x.birim_fiyat_eur) : undefined, tutar: fiyatGorur && x.birim_fiyat_eur !== null ? R2(Number(x.birim_fiyat_eur) * Number(x.miktar)) : undefined }));
+    const trK = await raporKalemleri(b.db, p.firma_raporu_ref); // TRF-1: Teknik Rapor kalemleri ayrı listelenir; fark varsa not
+    const ftA = new Set(satirlar.map(kalemAnahtari)); const trA = new Set(trK.map(kalemAnahtari)); const kalemFarki = trK.length > 0 && (trK.some((k) => !ftA.has(kalemAnahtari(k))) || satirlar.some((k) => !trA.has(kalemAnahtari(k))));
     const iadeRol = p.iade_eden_ref ? (await b.db.query(`SELECT rol FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND rol = ANY($3) ORDER BY bitis_zamani IS NULL DESC LIMIT 1`, [id, p.iade_eden_ref, [OM, TM]])).rows[0]?.rol ?? null : null;
     const gecmis = (await b.db.query(`SELECT surum, durum, iade_gerekcesi, iade_zamani FROM kesif_paketi WHERE is_emri_ref = $1 AND kimlik <> $2 ORDER BY surum DESC`, [p.is_emri_ref, p.kimlik])).rows;
     const teklif = p.fiyat_teklifi_ref ? (await b.db.query(`SELECT kimlik, teklif_no, statu, son_onay_makami FROM fiyat_teklifi WHERE kimlik = $1`, [p.fiyat_teklifi_ref])).rows[0] ?? null : null;
@@ -398,7 +435,7 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
     return {
       risk,
       revizeIstenebilir: await revizeIstenebilir(b.db, p, o.kullanici), // DMO-10 A
-      paket: { kimlik: p.kimlik, surum: p.surum, durum: p.durum, kabulSinifi: p.kabul_sinifi, iadeGerekcesi: p.iade_gerekcesi, iadeRol, rapor: r, satirlar, firmaToplam: fiyatGorur ? R2(satirlar.reduce((a, x) => a + (x.tutar ?? 0), 0)) : undefined, ortak, gecmis, teklif, parasal },
+      paket: { kimlik: p.kimlik, surum: p.surum, durum: p.durum, kabulSinifi: p.kabul_sinifi, iadeGerekcesi: p.iade_gerekcesi, iadeRol, rapor: r, raporKalemleri: trK, kalemFarki, satirlar, firmaToplam: fiyatGorur ? R2(satirlar.reduce((a, x) => a + (x.tutar ?? 0), 0)) : undefined, ortak, gecmis, teklif, parasal },
       asgariSinif: await paketAsgariSinifi(b.db, id, satirlar.map((x) => x.kartela_kodu).filter(Boolean)), birimler: await birimler(), eskiCetvel, knVar, rollerim, fiyatGorur,
       // KOD-5 (CEO 26.12.2026): izin yazısı (Liman Başkanlığı vb.) gerektiren satırlar önceden bilgi uyarısı olarak görünür; engel değildir.
       izinUyarilari: await (await import('./uyum.js')).kapsamIzinUyarilari(b.db, id, satirlar, (await b.db.query(`SELECT oncelik FROM dosya WHERE kimlik = $1`, [id])).rows[0]?.oncelik === 'Kritik'),

@@ -5585,3 +5585,17 @@ En fazla {} fotoğraf eklenebilir; ilk {} fotoğraf alındı.	At most {} photos 
 En fazla {} fotoğraf.	At most {} photos.	
 Fotoğraf {}	Photo {}	
 Kaldırılsın mı?	Remove it?	
+Eksik Kalemleri Ekle	Add Missing Items	
+Fiyat Teklifi Kalemleri	Price Quotation Items	
+Fiyat Teklifinde kalem bulunmamaktadır.	There are no items in the price quotation.	
+Fiyat teklifinde rapordan farklı kalemler var.	The price quotation has items that differ from the report.	
+Kartelada arayıp kalem ekleyiniz; kartelada yoksa Diğer (Kartelada Yok) ile ekleyiniz.	Search the price list and add items; if not in the price list, add them with Other (Not in Price List).	
+Teklifin {}. Kalem Açıklaması	Quotation Item {} Description	
+Teklifin {}. Kalem Birim Fiyatı (EUR)	Quotation Item {} Unit Price (EUR)	
+Teklifin {}. Kalem Miktarı	Quotation Item {} Quantity	
+teklifin {}. kaleminde birim fiyatı (EUR) yazınız	enter the unit price (EUR) for quotation item {}	
+teklifin {}. kaleminde birimi seçiniz	select the unit for quotation item {}	
+teklifin {}. kaleminde miktarı yazınız	enter the quantity for quotation item {}	
+teklifin {}. kaleminde yapılacak işi yazınız	describe the work for quotation item {}	
+Teknik Rapor Kalemleri	Technical Report Items	
+Teknik Rapordaki kalemler değişti; Fiyat Teklifine eklemek istediklerinizi ekleyiniz.	The technical report items changed; add the ones you want in the price quotation.	

@@ -576,6 +576,9 @@ export async function coBelgeTanim(db: Db, paket: string, fiyat: boolean) {
   const fr = (await db.query(`SELECT rapor_no, inceleme_tarihi, bulgular, onerilen_islemler, tahmini_sure_gun, firma_degerlendirmesi, resmi_onay_gerekir, cardinality(fotograflar) foto FROM firma_teknik_raporu WHERE kimlik = $1`, [p.firma_raporu_ref])).rows[0];
   const ft = (await db.query(`SELECT teklif_no, toplam_eur, gecerlilik FROM firma_fiyat_teklifi WHERE kimlik = $1`, [p.firma_teklifi_ref])).rows[0];
   const kl = (await db.query(`SELECT s.satir_kodu, s.aciklama, s.miktar, s.birim, s.kartela_disi, f.birim_fiyat_eur FROM kapsam_satiri s LEFT JOIN firma_fiyat_kalemi f ON f.satir_ref = s.kimlik AND f.teklif_ref = $2 WHERE s.cetvel_ref = $1 ORDER BY s.satir_kodu`, [p.cetvel_ref, p.firma_teklifi_ref])).rows;
+  // TRF-1: Teknik Rapor PDF'i rapor kalemlerini (fiyatsız), Fiyat Teklifi PDF'i teklif kalemlerini (fiyatlı) gösterir; eski raporda rapor kalemi yoksa teklif kalemleri.
+  const tr = (await db.query(`SELECT sira, aciklama, miktar, birim, kartela_kodu IS NULL kartela_disi FROM firma_teknik_raporu_kalemi WHERE rapor_ref = $1 ORDER BY sira`, [p.firma_raporu_ref])).rows;
+  const trSatir = tr.length ? tr.map((k) => [`R${String(k.sira).padStart(3, '0')}`, `${k.aciklama}${k.kartela_disi ? ' (Kartelada Yok)' : ''}`, miktarYaz(k, 'tr')]) : null;
   const ad = fiyat ? 'Çözüm Ortağı Fiyat Teklifi' : 'Çözüm Ortağı Teknik Raporu'; const no = fiyat ? ft.teklif_no : fr.rapor_no;
   const kalem = (k: Record<string, any>) => `${k.aciklama}${k.kartela_disi ? ' (Kartelada Yok)' : ''}`;
   const bolumler: Bolum[] = fiyat ? [
@@ -586,7 +589,7 @@ export async function coBelgeTanim(db: Db, paket: string, fiyat: boolean) {
     { baslik: 'Rapor', tur: 'alanlar', alanlar: [{ et: 'Çözüm Ortağı', deger: p.firma }, { et: 'Rapor No', deger: fr.rapor_no }, { et: 'Sürüm', deger: `Rev.${p.surum}` }, { et: 'İnceleme Tarihi', deger: fr.inceleme_tarihi ? gunAy(fr.inceleme_tarihi) : null }, { et: 'Tahmini Süre', deger: `${fr.tahmini_sure_gun} iş günü` }, { et: 'Fotoğraf', deger: `${fr.foto} adet` }, ...(fr.resmi_onay_gerekir === null ? [] : [{ et: 'Resmî / Klas Onayı', deger: fr.resmi_onay_gerekir ? 'Gerekir' : 'Gerekmez' }])] },
     { baslik: 'Bulgular', tur: 'metin', metin: fr.bulgular },
     { baslik: 'Çözüm Ortağı Değerlendirmesi', tur: 'metin', metin: fr.firma_degerlendirmesi },
-    { baslik: 'Yapılacak İşlemler', tur: 'tablo', sutunlar: [{ ad: 'Satır' }, { ad: 'İşlem' }, { ad: 'Miktar', hiza: 'sag' }], satirlar: kl.map((k) => [k.satir_kodu, kalem(k), miktarYaz(k, 'tr')]) },
+    { baslik: 'Yapılacak İşlemler', tur: 'tablo', sutunlar: [{ ad: 'Satır' }, { ad: 'İşlem' }, { ad: 'Miktar', hiza: 'sag' }], satirlar: trSatir ?? kl.map((k) => [k.satir_kodu, kalem(k), miktarYaz(k, 'tr')]) },
   ];
   return { dosyaAdi: `${no}.pdf`, sinif: 'Gizli', t: { ad, kod: fiyat ? 'FR-TIC-012' : 'RP-RAP-005', no, dosyaNo: b.d.dosya_no, tarih: gunAy(p.olusturma_zamani), surum: `Rev.${p.surum}`, dil: 'tr' as Dil, yat: b.d.yat_adi, icKayit: true, bolumler } as BelgeTanim };
 }
