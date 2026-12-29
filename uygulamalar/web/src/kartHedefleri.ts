@@ -92,6 +92,7 @@ export const KART_HEDEFI: Record<string, [string, string | null, string]> = {
   "Duyuru Yayımı": ["duyuru", "Duyurularım", "Duyurulara Git"],
   "Ek II Değişiklik Talebi": ["ayarlar", "Belge Kataloğu (Ek II)", "Belge Kataloğuna Git"],
   "Ek İş İş Emri Gerekli": ["dosya", "İş Emirleri", "İş Emrine Git"],
+  "Firma Ek İş Bildirdi": ["dosya", "İş Emirleri", "Ek Keşif İş Emri Ver"], // DMO-8
   "Ek Poliçe": ["dosya", "Yat Değeri Ortak Kararı", "Yat Değerine Git"],
   "Ekonomik Onarılamazlık": ["dosya", "Fiyat Teklifleri", "Teklife Git"],
   "Ekonomik Onarım Değerlendirmesi": ["dosya", "Fiyat Teklifleri", "Teklife Git"],

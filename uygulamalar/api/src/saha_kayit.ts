@@ -121,6 +121,29 @@ export function sahaKayitYollari(s: FastifyInstance, b: Baglam) {
     await bildir(b.db, { olay: `gecikme:${r.kimlik}`, kullanicilar: al, baslik: `${e.is_emri_no} · Firmadan Gecikme Bildirimi`, ozet: `${g.neden.trim()} · Yeni tahmini bitiş: ${g.yeniTarih.split('-').reverse().join('.')}`, oncelik: 'Yüksek' });
     return { tamam: true };
   });
+  // DMO-8 (CEO 29.12.2026): firma iş emrinin İlerleme ve Fotoğraf adımında tek "Teknik Durum ve Ek İş" bölümü (Başlangıç Kontrolünde ve Aktif).
+  // Teknik durum notu iş emrinin bugünkü günlük kaydına eklenir (gün kapatılmışsa reddedilir). "İşte Ek İş Çıktı" açıklama ve fotoğrafla gelir; Dosya Sorumlusuna
+  // "Firma Ek İş Bildirdi" kartı açılır, kartın tek düğmesi Ek Keşif İş Emri Ver (F6-K2 akışı: ek keşif paketi → Ek Teknik Rapor ve Ek Fiyat Teklifi). Firma fiyat yazmaz.
+  s.post('/firma-portal/is-emri/:id/teknik-durum', oturumlu, async (i, y) => {
+    const o = i.oturum!; const id = (i.params as { id: string }).id; const g = (i.body ?? {}) as { not?: string; ekIs?: { aciklama?: string; fotograf?: string } };
+    const e = await firmaIsi(id, o.kullanici); if (!e) return yok(y);
+    if (!['Başlangıç Kontrolünde', 'Aktif'].includes(e.statu)) return y.code(409).send({ hata: 'Teknik durum ve ek iş, başlangıç kontrolündeki veya aktif iş emrine girilir.' });
+    const not = g.not?.trim() ?? ''; const ek = g.ekIs ? { aciklama: g.ekIs.aciklama?.trim() ?? '', fotograf: g.ekIs.fotograf ?? '' } : null;
+    if (!not && !ek) return y.code(400).send({ hata: 'Teknik durum notunu yazınız veya ek işi bildiriniz.' });
+    if (ek && ek.aciklama.length < 10) return y.code(400).send({ hata: 'Ek işi en az 10 karakterle açıklayınız.' });
+    if (ek && !(UUID.test(ek.fotograf) && (await isBelgesi(ek.fotograf, e.kimlik)))) return y.code(400).send({ hata: 'Ek işin fotoğrafını yükleyiniz.' });
+    const metin = [not && `Teknik durum: ${not}`, ek && `Ek iş çıktı: ${ek.aciklama}`].filter(Boolean).join(' · ');
+    const gun = (await b.db.query(`INSERT INTO firma_gunluk_kaydi (is_emri_ref, kurulus_ref, tarih, faaliyet, fotograflar, durum, giren_ref) VALUES ($1,$2,(now() AT TIME ZONE 'Europe/Istanbul')::date,$3,$4,'Açık',$5)
+      ON CONFLICT (is_emri_ref, tarih) DO UPDATE SET faaliyet = concat_ws(' · ', nullif(firma_gunluk_kaydi.faaliyet, ''), EXCLUDED.faaliyet), fotograflar = (SELECT array_agg(DISTINCT x) FROM unnest(firma_gunluk_kaydi.fotograflar || EXCLUDED.fotograflar) x)
+      WHERE firma_gunluk_kaydi.durum <> 'Kapatıldı' RETURNING kimlik`, [e.kimlik, e.kurulus_ref, metin, ek ? [ek.fotograf] : [], o.kullanici])).rows[0];
+    if (!gun) return y.code(409).send({ hata: 'Bugünün günlük kaydı kapatılmıştır; notu yarınki kayda yazınız.' });
+    if (ek) {
+      const d = (await b.db.query(`SELECT kimlik, dosya_no, dosya_sorumlusu_ref, oncelik FROM dosya WHERE kimlik = $1`, [e.dosya_ref])).rows[0];
+      if (d?.dosya_sorumlusu_ref) await kartAc(b.db, { tur: 'Firma Ek İş Bildirdi', kategori: 'gorev', baslik: `${e.is_emri_no} · Firma Ek İş Bildirdi`, ozet: `${ek.aciklama.slice(0, 160)} · Ek kapsam için firmaya Ek Keşif İş Emri veriniz; ek keşif paketiyle Ek Teknik Rapor ve Ek Fiyat Teklifi kendiliğinden oluşur.`, oncelik: d.oncelik, sahipKullanici: d.dosya_sorumlusu_ref, nesneTuru: 'Dosya', nesneKimligi: d.kimlik, ayrik: [gun.kimlik, ek.fotograf] });
+    }
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: ek ? 'Firma Ek İş Bildirdi' : 'Teknik Durum Notu', nesneTuru: 'İş Emri', nesneKimligi: e.kimlik, yeni: { not: not || undefined, ekIs: ek?.aciklama }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id, kanal: 'Firma Portalı' });
+    return { tamam: true, ekIs: Boolean(ek) };
+  });
   // YG-1574, YG-381: gün başına bir kayıt; zorunlu alanlar dolmadan gün kapanmaz; aynı görsel başka kayıtta kanıt olmaz.
   s.post('/firma-portal/is-emri/:id/gunluk', oturumlu, async (i, y) => {
     const o = i.oturum!; const id = (i.params as { id: string }).id;

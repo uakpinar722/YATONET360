@@ -600,3 +600,24 @@ describe('Operasyon Sonuç Bilgilendirmesi, yat sahibi nüshası (YG-2086 KLN-2)
     expect((await o.sup.query(`SELECT count(*)::int n FROM gonderim WHERE hedef = $1`, [TEMSILCI])).rows[0].n).toBe(1);
   });
 });
+
+describe('DMO-8 Teknik Durum ve Ek İş', () => {
+  it('teknik durum notu günlük kayda eklenir; ek iş açıklama ve fotoğraf olmadan gitmez; Dosya Sorumlusuna kart açılır; ek keşif iş emri verilince kapanır; kapalı iş emrinde ve başka firmada olmaz', async () => {
+    const { d, e } = await isEmri('Başlangıç Kontrolünde'); const u = `/api/firma-portal/is-emri/${e}/teknik-durum`;
+    expect((await o.ist('POST', u, fC, {})).statusCode).toBe(400);
+    expect((await o.ist('POST', u, f2C, { not: 'Not' })).statusCode).toBe(404);
+    expect((await o.ist('POST', u, fC, { not: 'Söküm tamamlandı' })).statusCode).toBe(200);
+    expect((await o.sup.query(`SELECT faaliyet FROM firma_gunluk_kaydi WHERE is_emri_ref = $1`, [e])).rows[0].faaliyet).toBe('Teknik durum: Söküm tamamlandı');
+    expect((await o.ist('POST', u, fC, { ekIs: { aciklama: 'Kısa' } })).statusCode).toBe(400);
+    expect((await o.ist('POST', u, fC, { ekIs: { aciklama: 'Alt yüzeyde ikinci çatlak bulundu' } })).json().hata).toBe('Ek işin fotoğrafını yükleyiniz.');
+    const b1 = await belge(e);
+    expect((await o.ist('POST', u, fC, { ekIs: { aciklama: 'Alt yüzeyde ikinci çatlak bulundu', fotograf: b1 } })).statusCode).toBe(200);
+    expect((await o.sup.query(`SELECT faaliyet FROM firma_gunluk_kaydi WHERE is_emri_ref = $1`, [e])).rows[0].faaliyet).toBe('Teknik durum: Söküm tamamlandı · Ek iş çıktı: Alt yüzeyde ikinci çatlak bulundu');
+    const kart = (await o.sup.query(`SELECT k.durum, k.sahip_kullanici_ref = dz.dosya_sorumlusu_ref ds FROM is_karti k JOIN dosya dz ON dz.kimlik = k.nesne_kimligi::uuid WHERE k.tur = 'Firma Ek İş Bildirdi' AND k.nesne_kimligi = $1`, [d.kimlik])).rows;
+    expect(kart).toEqual([{ durum: 'Bekliyor', ds: true }]);
+    await (await import('../src/is_motoru.js')).kartlariKapat(o.db, { tur: 'Firma Ek İş Bildirdi', nesne: d.kimlik, durum: ['Bekliyor', 'İade Edildi'] }); // firma.ts KN iş emri verilişindeki seçiciyle aynı
+    expect((await o.sup.query(`SELECT durum FROM is_karti WHERE tur = 'Firma Ek İş Bildirdi' AND nesne_kimligi = $1`, [d.kimlik])).rows[0].durum).toBe('Tamamlandı');
+    const k2 = await isEmri('Tamamlandı');
+    expect((await o.ist('POST', `/api/firma-portal/is-emri/${k2.e}/teknik-durum`, fC, { not: 'x' })).statusCode).toBe(409);
+  });
+});

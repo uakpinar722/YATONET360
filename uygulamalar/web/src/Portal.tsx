@@ -7,6 +7,7 @@ import { DurumSayilari } from './DurumSayilari';
 import { eur as eurB, guvenliAdres, miktar, sayiOku, tarih, tarihSaat } from './bicim';
 import { useEffect, useState, type FormEvent } from 'react';
 import { belgeGonder, istek, type Ben } from './api';
+import { TaslakNotu, taslakTemizle, useTaslakDurum } from './taslak'; // TST-E
 import { YerListesi } from './YerListesi';
 import { KurumsalFilo } from './KurumsalFilo';
 import { BelgeSec } from './Kalite';
@@ -241,7 +242,8 @@ function DosyaOzeti({ id, geri }: { id: string; geri: () => void }) {
 /** YG-011, YG-1562: kısa form; bu form acil durumlar için değildir. Fotoğraf isteğe bağlı, en fazla 5. */
 function HasarBildirimi({ bitti }: { bitti: () => void }) {
   const [tur, setTur] = useState<'Hasar' | 'Talep'>('Hasar'); // EKS-4: bildirim türü formun içinde seçilir
-  const [yat, setYat] = useState(''); const [yer, setYer] = useState(''); const [ozet, setOzet] = useState(''); const [sigorta, setSigorta] = useState('Bilinmiyor'); const [sg, setSg] = useState(''); const [hn, setHn] = useState(''); const [fotolar, setFotolar] = useState<File[]>([]);
+  // TST-E: gönderilmemiş bildirim, başka sayfaya geçip dönünce yerinde durur.
+  const TK = 'portal:hasar'; const [yat, setYat] = useTaslakDurum(TK, 'yat', ''); const [yer, setYer] = useTaslakDurum(TK, 'yer', ''); const [ozet, setOzet] = useTaslakDurum(TK, 'ozet', ''); const [sigorta, setSigorta] = useTaslakDurum(TK, 'sigorta', 'Bilinmiyor'); const [sg, setSg] = useTaslakDurum(TK, 'sg', ''); const [hn, setHn] = useTaslakDurum(TK, 'hn', ''); const [fotolar, setFotolar] = useState<File[]>([]);
   const [hata, setHata] = useState(''); const [no, setNo] = useState('');
   const gonder = async (e: FormEvent) => {
     e.preventDefault(); setHata('');
@@ -252,7 +254,7 @@ function HasarBildirimi({ bitti }: { bitti: () => void }) {
         const y = await belgeGonder(q, f);
         if (!y.ok) throw new Error(`Bildiriminiz kaydedildi (${r.talepNo}); "${f.name}" eklenemedi.`);
       }
-      setNo(r.talepNo);
+      setNo(r.talepNo); taslakTemizle(TK);
     } catch (x) { setHata((x as Error).message); }
   };
   if (no) return (
@@ -265,7 +267,7 @@ function HasarBildirimi({ bitti }: { bitti: () => void }) {
   );
   return (
     <form className="ozet" onSubmit={(e) => void gonder(e)}>
-      <h1>Talep / Hasar Bildirimi</h1>
+      <h1>Talep / Hasar Bildirimi</h1><TaslakNotu onek={TK} />
       <div className="uyari">Bu form acil durumlar için değildir. Acil durumda 7/24 Destek Hattını arayınız.</div>
       {hata && <div className="hata" role="alert">{hata}</div>}
       <label htmlFor="h-t">Bildirim Türü</label><select id="h-t" value={tur} onChange={(e) => setTur(e.target.value as 'Hasar' | 'Talep')}><option value="Hasar">Hasar</option><option value="Talep">Bakım veya Diğer Talep</option></select>

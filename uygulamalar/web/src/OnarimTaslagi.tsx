@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
+import { TaslakNotu, taslakTemizle, taslakVar, useTaslakDurum } from './taslak'; // TST-E
 import { eur, miktar as miktarYaz } from './bicim';
 import { Blok } from './SiradakiAdim';
 import { STablo } from './SiraliTablo';
@@ -14,8 +15,8 @@ type Yanit = { taslak: Taslak | null; belgeUyarisi?: string | null; kontrolEder?
 
 export function OnarimTaslagi({ id, yenile }: { id: string; yenile: () => unknown }) {
   const [v, setV] = useState<Yanit | null>(null); const [hata, setHata] = useState(''); const [not, setNot] = useState('');
-  const [f, setF] = useState({ kapsam: '', ts: '', yer: '', bas: '', bit: '' });
-  const yukle = () => istek<Yanit>(`/dosya/${id}/onarim-taslagi`).then((r) => { setV(r); if (r.taslak) setF({ kapsam: r.taslak.kapsam, ts: r.taslak.teknikSonuc ?? '', yer: r.taslak.yer, bas: '', bit: '' }); });
+  const TK = `onarim-taslagi:${id}`; const [f, setF] = useTaslakDurum(TK, 'f', { kapsam: '', ts: '', yer: '', bas: '', bit: '' }); // TST-E
+  const yukle = () => istek<Yanit>(`/dosya/${id}/onarim-taslagi`).then((r) => { setV(r); if (r.taslak && !taslakVar(TK)) setF({ kapsam: r.taslak.kapsam, ts: r.taslak.teknikSonuc ?? '', yer: r.taslak.yer, bas: '', bit: '' }); });
   useEffect(() => { void yukle().catch(() => setV(null)); }, [id]);
   if (!v?.taslak) return null;
   const t = v.taslak;
@@ -25,11 +26,11 @@ export function OnarimTaslagi({ id, yenile }: { id: string; yenile: () => unknow
     setHata(''); setNot('');
     try {
       const r = await istek<{ uyarilar?: string[] }>(`/dosya/${id}/is-emri`, { taslak: t.kimlik, kapsam: f.kapsam, teknikSonuc: f.ts, yer: f.yer, baslangic: f.bas || undefined, bitis: f.bit || undefined });
-      setNot(`İş emri onaya gönderildi.${r?.uyarilar?.length ? ` ${r.uyarilar.join(' ')}` : ''}`); await yukle(); await yenile();
+      taslakTemizle(TK); setNot(`İş emri onaya gönderildi.${r?.uyarilar?.length ? ` ${r.uyarilar.join(' ')}` : ''}`); await yukle(); await yenile();
     } catch (x) { setHata((x as Error).message); }
   };
   return <Blok baslik="Onarım İş Emri Taslağı">
-    {hata && <div className="hata" role="alert">{hata}</div>}{not && <div className="not" role="status">{not}</div>}
+    {hata && <div className="hata" role="alert">{hata}</div>}{not && <div className="not" role="status">{not}</div>}<TaslakNotu onek={TK} />
     {/* F4 (CEO 26.12.2026): iş emri normalde kendiliğinden onaya gider; bu bölüm yalnız program gönderemediğinde (engel) görünür. */}
     <div className="not" role="status">{v.engel ? `Program iş emrini kendiliğinden onaya gönderemedi: ${v.engel} ` : ''}{v.kontrolEder ? 'Eksiği giderip Kontrol Ettim, Onaya Gönder deyiniz.' : 'Dosyanın Operasyon Müdürü eksiği giderip onaya gönderir.'}</div>
     {v.belgeUyarisi && <div className="uyari" role="note">⚠ {v.belgeUyarisi}</div>}

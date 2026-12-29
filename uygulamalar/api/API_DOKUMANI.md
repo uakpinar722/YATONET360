@@ -1,6 +1,6 @@
 # YATONET 360 API Dokümanı
 
-Kaynak koddan üretilmiştir (`npm run api-dokumani`); 253 modül, 1675 uç nokta. Elle düzeltilmez; kod değişince yeniden üretilir.
+Kaynak koddan üretilmiştir (`npm run api-dokumani`); 253 modül, 1677 uç nokta. Elle düzeltilmez; kod değişince yeniden üretilir.
 
 ## Genel Kurallar
 
@@ -370,6 +370,7 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 253 modül, 1675 uç nokt
 | GET | `/api/dosya/:id/ekip-oneri` | Oturum | YG-047, YG-146, YG-1535: atama önerisi kapasiteye göre sıralanır; %100 kişi seçilemez. |
 | POST | `/api/dosya/:id/ekip` | Oturum | YG-047: atama talimattır, kabul/ret adımı yoktur; önceki atama silinmez. Tekil rolde devir notu olmadan yeni sorumluya geçilmez. |
 | POST | `/api/dosya/:id/ekip-toplu` | Oturum | F3 (CEO 26.12.2026): dosya ekibi tek ekranda atanır (Dosya Sorumlusu, Operasyon Müdürü, Teknik Müdür, Teknik Uzman). Önerenin kendi yetkisiyle yaptığı atama (atama izni veya DNT-20b üst makam sıfatı; kimse kendini atayamaz) doğrudandır. Yapamadığı atama varsa bütün öneri tek "Dosya Ekibi Onayı" kartıyla makama gider: makam atamanın izin sahibi roldür (Operasyon Müdürü veya Teknik Müdür); rolün sahipleri öneren veya atanacak kişiyse makam üste çıkar (zinciriDuzelt, YG-828, R01 §9). Onaylanınca dört atama birlikte kesinleşir; onay gerekmiyorsa hemen yazılır. Boy ve gövde bekleyen Normal/Planlı dosyada Teknik Uzman sonra atanır (YG-1530). |
+| GET | `/api/yat-turleri` | Oturum | DMO-7 (CEO 29.12.2026): yat bilgisi formunda Yat Tipi listeden (LST_TEKNE_TURU) seçilir. |
 | POST | `/api/dosya/:id/yat-bilgisi` | Oturum | YG-1530: eksik bilgi tamamlanınca teknik atama kartı açılır. |
 | POST | `/api/dosya/:id/musteri-turu` | Oturum | MT-3 (CEO 14.12.2026): "Belirlenmedi" müşteri türünü dosyanın Dosya Sorumlusu (veya Operasyon Müdürü) üç türden birine çevirir; nitelik ve ödeme sorumlusu türe göre yazılır. |
 | POST | `/api/dosya/:id/asama` | Oturum | YG-061, YG-065, YG-067: aşama yalnız ileri ve kapı koşullarıyla değişir. Engel tek cümleyle gösterilir. |
@@ -2066,6 +2067,7 @@ Kaynak koddan üretilmiştir (`npm run api-dokumani`); 253 modül, 1675 uç nokt
 | Yöntem | Yol | Erişim | Açıklama |
 |---|---|---|---|
 | POST | `/api/firma-portal/is-emri/:id/gecikme` | Oturum | YG-420: firma, aktif iş emrinde öngördüğü gecikmeyi nedeni ve yeni tahmini bitiş tarihiyle bildirir; Dosya ve Saha Koordinatörüne gider. |
+| POST | `/api/firma-portal/is-emri/:id/teknik-durum` | Oturum | DMO-8 (CEO 29.12.2026): firma iş emrinin İlerleme ve Fotoğraf adımında tek "Teknik Durum ve Ek İş" bölümü (Başlangıç Kontrolünde ve Aktif). Teknik durum notu iş emrinin bugünkü günlük kaydına eklenir (gün kapatılmışsa reddedilir). "İşte Ek İş Çıktı" açıklama ve fotoğrafla gelir; Dosya Sorumlusuna "Firma Ek İş Bildirdi" kartı açılır, kartın tek düğmesi Ek Keşif İş Emri Ver (F6-K2 akışı: ek keşif paketi → Ek Teknik Rapor ve Ek Fiyat Teklifi). Firma fiyat yazmaz. |
 | POST | `/api/firma-portal/is-emri/:id/gunluk` | Oturum | YG-1574, YG-381: gün başına bir kayıt; zorunlu alanlar dolmadan gün kapanmaz; aynı görsel başka kayıtta kanıt olmaz. |
 | GET | `/api/firma-portal/gunluk` | Oturum | — |
 | POST | `/api/firma-portal/is-emri/:id/parca` | Oturum | YG-1430, YG-404: firma tedariki parça lot ve belgeyle girilir; kabulü firma veremez (YG-386). |

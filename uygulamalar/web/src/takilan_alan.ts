@@ -7,7 +7,7 @@ const KALIP: [RegExp, string][] = [
   [/^(.+?) için listedeki değerlerden birini seçiniz/i, 'Listeden Seç'],
   [/^(.+?) seçiniz\b/i, 'Seç'],
   [/^(.+?) giriniz\b/i, 'Alanı Doldur'],
-  [/^(.+?) (sayı|tarih) olmalıdır/i, 'Alanı Düzelt'],
+  [/^(.+?) (sayı|tarih) olmalıdır/i, 'Alanı Düzenle'],
 ];
 const sade = (s: string) => s.replace(/\s*\*\s*$/, '').replace(/\s*\(.*?\)\s*$/, '').trim().toLocaleLowerCase('tr-TR');
 

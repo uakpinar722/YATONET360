@@ -164,6 +164,17 @@ describe('geçici yat kaydı (DNT-22a; YG-023, YG-214, YG-2229)', () => {
     expect([y.gecici_kayit, y.diger_onay_durumu]).toEqual([false, 'Bekliyor']); // model listesi onayı ayrı konu; yat kaydı kalıcı oldu
     expect(await izi(y.kimlik)).toEqual([{ eski: true, yeni: false }]); // kayıt izi tetikleyicisi (yat_iz)
   });
+  it('DMO-7: Yat Tipi listeden ve Bayrak aynı formdan yazılır; listede olmayan tip reddedilir; bayrak girilince klas eksiğinden bayrak düşer', async () => {
+    const d = await dosyaAc(); acilan.push(d.kimlik); await ekipKur(d.kimlik); const c = await gir('ds');
+    const turler = (await ist('GET', '/api/yat-turleri', c)).json() as string[]; expect(turler.length).toBeGreaterThan(0);
+    expect((await ist('POST', `/api/dosya/${d.kimlik}/yat-bilgisi`, c, { yatTipi: 'Uydurma Tip' })).statusCode).toBe(400);
+    await sup.query(`UPDATE yat SET bayrak = NULL WHERE kimlik = (SELECT yat_ref FROM dosya WHERE kimlik = $1)`, [d.kimlik]);
+    const once = (await ist('GET', `/api/dosya/${d.kimlik}`, c)).json();
+    expect(JSON.stringify(once.eksikKlas ?? [])).toContain('bayrak');
+    expect((await ist('POST', `/api/dosya/${d.kimlik}/yat-bilgisi`, c, { yatTipi: turler[0], bayrak: 'Malta' })).statusCode).toBe(200);
+    expect((await sup.query(`SELECT y.tur, y.bayrak FROM yat y JOIN dosya d ON d.yat_ref = y.kimlik WHERE d.kimlik = $1`, [d.kimlik])).rows[0]).toEqual({ tur: turler[0], bayrak: 'Malta' });
+    expect(JSON.stringify((await ist('GET', `/api/dosya/${d.kimlik}`, c)).json().eksikKlas ?? [])).not.toContain('bayrak');
+  });
   it('kimlik önceden tamamsa mükerrerlik kararıyla kalkar; karar verilmeden ve mevcut dosyaya bağlanan ihbarda geçici kalır', async () => {
     const mm = (await sup.query(`SELECT kimlik FROM yat_marka_model WHERE boy_m IS NOT NULL AND govde_malzemesi IS NOT NULL AND govde_malzemesi <> 'Bilinmiyor' AND tahrik_turu IS NOT NULL LIMIT 1`)).rows[0].kimlik as string;
     await sup.query(`UPDATE yat_marka_model SET dogrulama = 'Doğrulandı' WHERE kimlik = $1`, [mm]); // YMM-K2: katalogdan kopyalama yalnız doğrulanmış modelde

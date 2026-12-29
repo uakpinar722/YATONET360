@@ -4,6 +4,7 @@ import { Bos } from './Bos';
 import { IzinKapisi } from './Izinler';
 import { STablo, durumRenk } from './SiraliTablo';
 import { belgeGonder } from './api';
+import { taslakTemizle, useTaslakDurum } from './taslak'; // TST-E
 import { AD } from './AlanDeger';
 import { DurumSayilari } from './DurumSayilari';
 import { eur, miktar, sayiOku, damga } from './bicim';
@@ -107,11 +108,11 @@ interface KurumHesapV { kurum: { kimlik: string; sicil_no: string; ticari_unvan:
 interface Cari { satirlar: { hakedis_no: string; is_emri_no: string; tur: string; bu_donem_brut: string; kesinti: string; net: string; statu: string; firma_fatura_no: string | null; planlanan_tarih: string | null; talimat: string | null; tahsilat_tarihi: string | null }[]; acikNet: number }
 /** YG-1574: gün başına kayıt; zorunlu alanlar dolmadan Günü Kapat çalışmaz. */
 export function GunlukKayit({ isEmri, yap }: { isEmri: string; yap: (f: () => Promise<any>, t?: string) => Promise<any> }) {
-  const [f, setF] = useState({ faaliyet: '', olcumler: '', engel: '', sonrakiPlan: '', sorumlu: '', sahaDuzeni: '' }); const [fot, setFot] = useState<string[]>([]);
+  const TK = `gunluk:${isEmri}`; const [f, setF] = useTaslakDurum(TK, 'f', { faaliyet: '', olcumler: '', engel: '', sonrakiPlan: '', sorumlu: '', sahaDuzeni: '' }); const [fot, setFot] = useState<string[]>([]); // TST-E
   const [konum, setKonum] = useState<{ enlem: number; boylam: number } | null>(null); const [fm, setFm] = useState('');
   // YG-493, YG-500 (KVKK-1): konum yalnız kullanıcı "Konumumu Kaydet"e dokununca ve AYD-KONUM aydınlatmasıyla verilen izinle alınır.
   const konumAl = () => navigator.geolocation?.getCurrentPosition((p) => setKonum({ enlem: p.coords.latitude, boylam: p.coords.longitude }), () => setFm('Konum alınamadı.'), { timeout: 10000, maximumAge: 60_000 });
-  const kaydet = (kapat: boolean) => void yap(() => istek(`/firma-portal/is-emri/${isEmri}/gunluk`, { ...f, fotograflar: fot, kapat, ...(konum ?? {}) }), kapat ? 'Gün kapatıldı.' : 'Kayıt saklandı.');
+  const kaydet = (kapat: boolean) => void yap(() => istek(`/firma-portal/is-emri/${isEmri}/gunluk`, { ...f, fotograflar: fot, kapat, ...(konum ?? {}) }).then((x) => { taslakTemizle(TK); return x; }), kapat ? 'Gün kapatıldı.' : 'Kayıt saklandı.');
   const fotoCek = async (d: File) => {
     const q = new URLSearchParams({ ad: `Günlük Fotoğrafı ${new Date().toLocaleString('tr-TR')}`, tur: 'Saha Fotoğrafı', bagTuru: 'İş Emri', bagKimligi: isEmri, kaynak: 'Sistem', dosya: d.name || 'foto.jpg', kamera: '1', ...(konum ? { enlem: String(konum.enlem), boylam: String(konum.boylam) } : {}) });
     const rn = window.ReactNativeWebView;
@@ -199,7 +200,7 @@ export function ParcaVeTeslim({ isEmri, yap }: { isEmri: string; yap: (f: () => 
 interface SahaV { yetki?: { parcaKarar: boolean; yenidenBaslat: boolean; toplanti: boolean; sapma: boolean; teshis: boolean; denetim: boolean }; teshisiBelirsiz: boolean; statu: string; toplanti: { tarih: string; kisa_form: boolean; katilimcilar: string } | null; gunlukler: { kimlik: string; tarih: string; faaliyet: string | null; engel: string | null; durum: string; saha_duzeni?: string | null }[]; sahaDuzeniSorumlusu?: string; parcalar: { kimlik: string; urun_tanimi: string; parca_no: string; lot_no: string; kabul_karari: string | null }[]; sapmalar: { kapatir?: boolean; kimlik: string; tur: string; aciklama: string; karar: string; durum: string; hedef_tarih: string | null }[]; bulgular: { kimlik: string; sinif: string; aciklama: string }[]; testler?: { kimlik: string; test_no: string; test_grubu: string; sonuc: string | null }[]; dosyaBulgulari?: { kimlik: string; bulgu_no: string; aciklama: string }[]; }
 /** YG-379, YG-786, Ek I §7.5: LGM saha kayıtları; karneye kayıtlardan yansır. */
 export function SahaKayitlari({ isEmri }: { isEmri: string }) {
-  const [v, setV] = useState<SahaV | null>(null); const [s, setS] = useState({ tur: 'Yöntem', aciklama: '', karar: 'Düzeltme', firmaKaynakli: true, isgIhlali: false, onaysizEkIs: false, ekTest: '', zarfGenisledi: false, bulgu: '' }); const [d, setD] = useState({ sinif: 'Minör', aciklama: '', hedef: '' }); const [be, setBe] = useState(''); const [ac, setAc] = useState(false); const [hedef, setHedef] = useState(''); const [kk, setKk] = useState<Record<string, string>>({}); const [gv, setGv] = useState(''); const [tp, setTp] = useState({ tarih: '', katilimcilar: '', konusulanlar: '', kisaForm: false });
+  const [v, setV] = useState<SahaV | null>(null); const [s, setS] = useTaslakDurum(`sapma:${isEmri}`, 's', { tur: 'Yöntem', aciklama: '', karar: 'Düzeltme', firmaKaynakli: true, isgIhlali: false, onaysizEkIs: false, ekTest: '', zarfGenisledi: false, bulgu: '' }); /* TST-E */ const [d, setD] = useState({ sinif: 'Minör', aciklama: '', hedef: '' }); const [be, setBe] = useState(''); const [ac, setAc] = useState(false); const [hedef, setHedef] = useState(''); const [kk, setKk] = useState<Record<string, string>>({}); const [gv, setGv] = useState(''); const [tp, setTp] = useState({ tarih: '', katilimcilar: '', konusulanlar: '', kisaForm: false });
   const yukle = () => istek<SahaV>(`/is-emri/${isEmri}/saha-kayitlari`).then(setV);
   const { yap, Mesaj } = useYap(yukle);
   useEffect(() => { if (ac) void yap(yukle); }, [ac]);
@@ -233,7 +234,7 @@ export function SahaKayitlari({ isEmri }: { isEmri: string }) {
         {s.tur === 'Kapsam' && <><label><input type="checkbox" checked={s.zarfGenisledi} onChange={(e) => setS({ ...s, zarfGenisledi: e.target.checked })} /> Onarım Zarfı Genişledi</label>{s.zarfGenisledi && <><label htmlFor={`sp-g-${isEmri}`}>Gizli Hasar Bulgusu</label><select id={`sp-g-${isEmri}`} value={s.bulgu} onChange={(e) => setS({ ...s, bulgu: e.target.value })}><option value="">Seçiniz</option>{(v.dosyaBulgulari ?? []).map((x) => <option key={x.kimlik} value={x.kimlik}>{x.bulgu_no} · {x.aciklama}</option>)}</select></>}</>}
         {Boolean(v.testler?.length) && <><label htmlFor={`sp-e-${isEmri}`}>Ek Test (Gerekiyorsa)</label><select id={`sp-e-${isEmri}`} value={s.ekTest} onChange={(e) => setS({ ...s, ekTest: e.target.value })}><option value="">Gerekmiyor</option>{v.testler!.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.test_no} · {x.test_grubu} · {x.sonuc ?? 'Sonuç bekleniyor'}</option>)}</select></>}
         {(s.karar === 'Düzeltme' || s.karar === 'Sınırlı Devam') && <><label htmlFor={`sp-h-${isEmri}`}>Düzeltme Hedef Tarihi</label><input id={`sp-h-${isEmri}`} type="date" value={hedef} onChange={(e) => setHedef(e.target.value)} /></>}
-        <button className="btn2 kucuk birincil" disabled={!s.aciklama.trim()} onClick={() => void yap(() => istek(`/is-emri/${isEmri}/sapma`, { ...s, ekTest: s.ekTest || undefined, zarfGenisledi: s.zarfGenisledi || undefined, bulgu: s.zarfGenisledi ? s.bulgu : undefined, hedef: hedef || undefined }).then(() => { setS({ ...s, aciklama: '', ekTest: '', zarfGenisledi: false, bulgu: '' }); setHedef(''); }))}>Sapmayı Kaydet</button></>}
+        <button className="btn2 kucuk birincil" disabled={!s.aciklama.trim()} onClick={() => void yap(() => istek(`/is-emri/${isEmri}/sapma`, { ...s, ekTest: s.ekTest || undefined, zarfGenisledi: s.zarfGenisledi || undefined, bulgu: s.zarfGenisledi ? s.bulgu : undefined, hedef: hedef || undefined }).then(() => { taslakTemizle(`sapma:${isEmri}`); setHedef(''); }))}>Sapmayı Kaydet</button></>}
         {v.yetki?.denetim && <><label htmlFor={`db-s-${isEmri}`}>Denetim Bulgusu Sınıfı</label><select id={`db-s-${isEmri}`} value={d.sinif} onChange={(e) => setD({ ...d, sinif: e.target.value })}><option>Minör</option><option>Majör</option></select>
         <label htmlFor={`db-a-${isEmri}`}>Bulgu Açıklaması</label><input required id={`db-a-${isEmri}`} value={d.aciklama} onChange={(e) => setD({ ...d, aciklama: e.target.value })} />
         <BelgeSec ad="Denetim Kanıtı" bagTuru="İş Emri" bagKimligi={isEmri} deger={be} sec={setBe} />

@@ -266,7 +266,7 @@ export async function yatEksikleri(db: Db, yat: string): Promise<string[]> {
   return [!(y.marka_model_ref || y.marka_diger) && 'marka', y.tam_boy_m === null && 'boy', (!y.govde_malzemesi || y.govde_malzemesi === 'Bilinmiyor') && 'gövde malzemesi', !y.tahrik_turu && 'tahrik'].filter(Boolean) as string[];
 }
 type Yapan = { kullanici: string; oturum?: string; adres?: string; iliski?: string };
-export type YatGirdisi = { boy?: number; govde?: string; tahrik?: string; kaynak?: string; teyit?: string; markaModelId?: string; markaDiger?: string; modelDiger?: string };
+export type YatGirdisi = { /** DMO-7 */ yatTipi?: string; bayrak?: string; boy?: number; govde?: string; tahrik?: string; kaynak?: string; teyit?: string; markaModelId?: string; markaDiger?: string; modelDiger?: string };
 /**
  * S5 (kılavuz yürüyüşü): "Diğer" ile girilen yat doğrulanmış marka-modele geçince o adın bekleyen Marka Model Onayı kartı "Doğrulanmış modele geçildi" notuyla kapanır.
  * Aynı Diğer adını kullanan başka yat varsa kart açık kalır; kart bu yata bağlıysa o yata aktarılır.
@@ -1073,14 +1073,27 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
   });
 
+  // DMO-7 (CEO 29.12.2026): yat bilgisi formunda Yat Tipi listeden (LST_TEKNE_TURU) seçilir.
+  s.get('/yat-turleri', oturumlu, async (i, y) => i.oturum!.grup !== 'LGM İç Rolü' ? yok(y) : (await b.db.query(`SELECT deger FROM deger_listesi WHERE liste_kodu = 'LST_TEKNE_TURU' ORDER BY sira`)).rows.map((r) => r.deger as string));
   // YG-1530: eksik bilgi tamamlanınca teknik atama kartı açılır.
   s.post('/dosya/:id/yat-bilgisi', oturumlu, async (i, y) => {
-    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { boy?: number; govde?: string; tahrik?: string; kaynak?: string; teyit?: string; genislik?: number; derinlik?: number; surum?: number; markaModelId?: string; markaDiger?: string; modelDiger?: string };
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { yatTipi?: string; bayrak?: string; boy?: number; govde?: string; tahrik?: string; kaynak?: string; teyit?: string; genislik?: number; derinlik?: number; surum?: number; markaModelId?: string; markaDiger?: string; modelDiger?: string };
     const d = await dosyaGetir(id, o.kullanici);
     if (!d) return yok(y);
     if (await surumCakismasi(b.db, y, 'yat', d.yat_ref, g.surum)) return y; // YG-1382
     // DNT-22a (YG-023): Yat Bilgisini Kaydet ve Marka ve Modeli Kaydet kimliği tamamlayabilir; mükerrerlik kontrolü de yapılmışsa geçici yat kaydı kalkar.
     const bitir = async () => { await yatGeciciKaydiKaldir(b.db, d.yat_ref); return { tamam: true }; };
+    // DMO-7 (CEO 29.12.2026): Yat Tipi (listeden) ve Bayrak (serbest metin; Türk bayrağı turkBayrakliMi ile tanınır) aynı formdan yazılır; bayrak girilince
+    // "Eksik klas ve kullanım bilgisi" satırı GET /dosya/:id ile güncellenir.
+    if (g.yatTipi !== undefined || g.bayrak !== undefined) {
+      const tip = g.yatTipi?.trim() || null; const bay = g.bayrak?.trim() || null;
+      if (tip && !(await b.db.query(`SELECT 1 FROM deger_listesi WHERE liste_kodu = 'LST_TEKNE_TURU' AND deger = $1`, [tip])).rowCount) return y.code(400).send({ hata: 'Yat Tipini listeden seçiniz.' });
+      if (bay && bay.length > 60) return y.code(400).send({ hata: 'Bayrak en çok 60 karakter olabilir.' });
+      const eski = (await b.db.query(`SELECT tur, bayrak FROM yat WHERE kimlik = $1`, [d.yat_ref])).rows[0];
+      const al: Record<string, unknown> = {}; if (g.yatTipi !== undefined && tip) al.tur = tip; if (g.bayrak !== undefined && bay) al.bayrak = bay;
+      if (Object.keys(al).length) { await yatKayitGuncelle(b.db, { kimlik: esit(d.yat_ref) }, al); await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Yat Bilgisi Güncellendi', nesneTuru: 'Yat', nesneKimligi: d.yat_ref, eski, yeni: al, sonuc: 'Başarılı', adres: i.ip, iliski: i.id }); }
+      if (g.boy === undefined && !g.govde && !g.tahrik && !g.teyit && g.genislik === undefined && g.derinlik === undefined && !g.markaModelId && g.markaDiger === undefined && g.modelDiger === undefined) return bitir();
+    }
     // YG-1707: kalıp genişliği ve derinliği GMO tarifeli kalemler için.
     if (g.genislik !== undefined || g.derinlik !== undefined) {
       if ((g.genislik !== undefined && !(g.genislik > 0)) || (g.derinlik !== undefined && !(g.derinlik > 0))) return y.code(400).send({ hata: 'Genişlik veya derinlik geçersiz.' });

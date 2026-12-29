@@ -651,6 +651,26 @@ function FirmaUygunsuzluk({ yap }: { yap: (f: () => Promise<any>, t?: string) =>
     <tbody>{acik.map((u) => <tr key={u.kimlik}><td data-ad="Uygunsuzluk No"><b>{u.uygunsuzluk_no}</b></td><td data-ad="Sınıf" className="sut-dar"><em className="rozet lac">{u.sinif}</em></td><td data-ad="Gerçek Durum">{u.gercek_durum}</td><td data-ad="Yanıt"><label htmlFor={`fu-${u.kimlik}`}>Yanıtınız</label><input id={`fu-${u.kimlik}`} value={y[u.kimlik] ?? u.firma_yaniti ?? ''} onChange={(e) => setY({ ...y, [u.kimlik]: e.target.value })} /><button className="btn2 kucuk birincil" onClick={() => void yap(() => istek(`/firma-portal/uygunsuzluk/${u.kimlik}/yanit`, { yanit: y[u.kimlik] }).then(yukle), 'Yanıtınız kaydedildi.')}>Yanıtla</button></td></tr>)}</tbody></STablo></div>}</Blok>;
 }
 
+/**
+ * DMO-8 (CEO 29.12.2026): firma iş emrinde tek "Teknik Durum ve Ek İş" bölümü. Teknik durum notu günlük kayda eklenir; işte ek iş çıkarsa açıklama ve fotoğrafla
+ * bildirilir, Dosya Sorumlusu ek keşif iş emri verir (firma fiyat yazmaz; ek kapsam ek keşif paketiyle gelir).
+ */
+function TeknikDurumEkIs({ isEmri, yap }: { isEmri: string; yap: (f: () => Promise<any>, t?: string) => Promise<any> }) {
+  const TK = `teknik-durum:${isEmri}`; const [not_, setNot] = useTaslakDurum(TK, 'not', ''); const [ekVar, setEkVar] = useTaslakDurum(TK, 'ekVar', false); const [ek, setEk] = useTaslakDurum(TK, 'ek', ''); const [foto, setFoto] = useState(''); // TST-E
+  const ekEksik = ekVar && (ek.trim().length < 10 || !foto);
+  const gonder = () => void yap(() => istek(`/firma-portal/is-emri/${isEmri}/teknik-durum`, { not: not_.trim() || undefined, ekIs: ekVar ? { aciklama: ek.trim(), fotograf: foto } : undefined }), ekVar ? 'Ek iş Dosya Sorumlusuna bildirildi; ek keşif iş emri size iletilecektir.' : 'Teknik durum notu günlük kayda eklendi.').then(() => { taslakTemizle(TK); setFoto(''); });
+  return <Blok baslik="Teknik Durum ve Ek İş">
+    <label htmlFor={`td-n-${isEmri}`}>Teknik Durum Notu</label><textarea id={`td-n-${isEmri}`} placeholder="Örnek: Söküm tamamlandı, alt yüzeyde ek çatlak yok" value={not_} onChange={(e) => setNot(e.target.value)} />
+    <label className="secim"><input type="checkbox" checked={ekVar} onChange={(e) => setEkVar(e.target.checked)} /> İşte Ek İş Çıktı</label>
+    {ekVar && <>
+      <label htmlFor={`td-e-${isEmri}`}>Ek İşin Açıklaması</label><textarea id={`td-e-${isEmri}`} required placeholder="Ne bulundu, nerede, neden ek iş gerekiyor" value={ek} onChange={(e) => setEk(e.target.value)} />
+      <BelgeSec ad={`Ek İş Fotoğrafı ${isEmri}`} etiket="Ek İş Fotoğrafı" bagTuru="İş Emri" bagKimligi={isEmri} deger={foto} sec={setFoto} kabul=".jpg,.jpeg,.png" tur="Saha Fotoğrafı" />
+      {ekEksik && <div className="not">Ek işi bildirmek için en az 10 karakterlik açıklama yazıp fotoğraf yükleyiniz.</div>}
+    </>}
+    <button className="btn2 birincil" disabled={(!not_.trim() && !ekVar) || ekEksik} onClick={gonder}>{ekVar ? 'Ek İşi Bildir' : 'Notu Kaydet'}</button>
+  </Blok>;
+}
+
 /** YG-1574 A7 Çözüm Ortağı: İşleminizi Bekleyenler, acil çağrı, iş emirleri, kabul kodla, ilerleme ve hakediş. Müşteri bilgisi ve müşteri fiyatı yoktur (YG-294). */
 /** YG-1624: Dosya No, İş Emri No veya Yat Adı. */
 function FirmaArama() {
@@ -769,6 +789,7 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
         <div className="dugmeler"><button className="btn2 evet" onClick={() => void yap(() => istek(`/firma-portal/is-emri/${acik.kimlik}/tamamlandi`, {}))}>İş Tamamlandı</button><button className="btn2 hayir" disabled={!not_.trim()} onClick={() => void yap(() => istek(`/firma-portal/is-emri/${acik.kimlik}/durdur`, { neden: not_ }))}>İşi Durdur ve Bildir</button></div>
       </Blok>,
       ['Başlangıç Kontrolünde', 'Aktif', 'Tamamlandı'].includes(s) && <Blok key="fo" baslik="Fotoğraf Yükle">{/* YG-1574 */}<BelgeSec ad="Saha Fotoğrafı" bagTuru="İş Emri" bagKimligi={acik.kimlik} deger={foto} sec={setFoto} />{foto && <div className="not">Fotoğraf iş emrine eklendi; günlük kayıtta ve ilerlemede kanıt olarak seçebilirsiniz.</div>}</Blok>,
+      ['Başlangıç Kontrolünde', 'Aktif'].includes(s) && <TeknikDurumEkIs key="td" isEmri={acik.kimlik} yap={yap} />,
       s === 'Aktif' && <GunlukKayit key="gk" isEmri={acik.kimlik} yap={yap} />,
       ['Aktif', 'Tamamlandı'].includes(s) && parca, // parça girişi çalışırken, Teslim Talebi işi bitirir
       !yanitta && <Zorunlu key="mf" metin="Kaptan veya mürettebattan menfaat talebi gelirse hemen bildiriniz."><MenfaatBildir isEmri={acik.kimlik} /></Zorunlu>,
@@ -1763,8 +1784,8 @@ function MasrafTaslaklari({ yenile, yap }: { yenile: number; yap: (f: () => Prom
 
 /** YG-234: bant dışı kalemde gerekçeli Ticari İşler Direktörü onayı. */
 function BantOnayi({ teklif, yap }: { teklif: string; yap: (f: () => Promise<any>, tamam?: string) => Promise<void> | void }) {
-  const [g, setG] = useState('');
-  return <><BantAraligi teklif={teklif} /><label htmlFor={`bo-${teklif}`}>Bant Dışı Gerekçesi</label><input required id={`bo-${teklif}`} value={g} onChange={(e) => setG(e.target.value)} /><button className="btn2 kucuk ertele" disabled={!g.trim()} onClick={() => void yap(() => istek(`/teklif/${teklif}/bant-onayi`, { gerekce: g }), 'Onay talebi gönderildi.')}>Bant Dışı Onayı İste</button></>;
+  const [g, setG] = useTaslakDurum(`bant:${teklif}`, 'g', ''); // TST-E
+  return <><BantAraligi teklif={teklif} /><label htmlFor={`bo-${teklif}`}>Bant Dışı Gerekçesi</label><input required id={`bo-${teklif}`} value={g} onChange={(e) => setG(e.target.value)} /><button className="btn2 kucuk ertele" disabled={!g.trim()} onClick={() => void yap(() => istek(`/teklif/${teklif}/bant-onayi`, { gerekce: g }).then((x) => { taslakTemizle(`bant:${teklif}`); return x; }), 'Onay talebi gönderildi.')}>Bant Dışı Onayı İste</button></>;
 }
 
 /** YG-1493: WhatsApp dahil beyan; 8 saatten geç kayıt bildirilir. */
