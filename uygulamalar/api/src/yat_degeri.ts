@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { birKez } from './bildirim.js';
+import { onizlemeDegil } from './etkin_rol.js';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
 import { dilKod, rolId, yatTarafinaYaz } from './ihbar.js';
@@ -14,14 +15,28 @@ import { SIMDI, dosyaAlanYaz } from './dosya_arayuz.js';
 import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
-export const GORUS_ROLLERI = ['Operasyon Müdürü', 'Teknik Müdür'];
+export const GORUS_ROLLERI = ['Operasyon Müdürü', 'Teknik Müdür']; // görüntüleme: dosyaya atanmış iki rol (YG-985); değeri yalnız Operasyon Müdürü girer (YDG-2)
+export const YAT_DEGERI_ROLU = 'Operasyon Müdürü';
 const GORUNUR = ['CEO', 'Genel Müdür Yardımcısı', 'Teknik ve Operasyon Direktörü', 'Operasyon Müdürü', 'Hukuk, Risk ve Uyum Direktörü'];
 const POLICE = 'Hukuk, Risk ve Uyum Direktörü';
 
-/** K-240: iki görüş aynıysa karar kesinleşir; farklıysa kapı kapalı kalır. */
-export function ortakKarar(oy: number | null, ty: number | null): { durum: string; deger: number | null } {
-  if (oy === null || ty === null) return { durum: 'Bekliyor', deger: null };
-  return oy === ty ? { durum: 'Kesin', deger: oy } : { durum: 'Uyuşmazlık', deger: null };
+/**
+ * YDG-2 (CEO 29.12.2026, K-240'ın yerine): yat değerini yalnız Operasyon Müdürü girer: dosyanın atanmış Operasyon Müdürü veya Operasyon Müdürü rolünü
+ * vekâleten (vekalet) ya da ikiz görevle (rol_atamasi İkiz Görev / Geçici Vekil) tutan kişi. Dayanağıyla girilen değer hemen kesinleşir; Teknik Müdür görüşü,
+ * iki kişilik ortak karar ve uyuşmazlık kartı yoktur. Değer değişiklikleri denetim izinde kalır (YG-1716).
+ */
+export async function yatDegeriniGirebilir(db: Db, dosya: string, kullanici: string): Promise<boolean> {
+  return Boolean((await db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND rol = $3 AND bitis_zamani IS NULL
+    UNION ALL SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $2 AND x.rol_adi = $3 AND a.atama_turu IN ('İkiz Görev', 'Geçici Vekil') AND a.atama_durumu = 'Aktif'
+      AND a.baslangic_tarihi <= current_date AND (a.bitis_tarihi IS NULL OR a.bitis_tarihi >= current_date) AND ${onizlemeDegil('a.kullanici_ref')}
+    UNION ALL SELECT 1 FROM vekalet v JOIN rol x ON x.kimlik = v.rol_ref WHERE v.vekil_ref = $2 AND x.rol_adi = $3 AND v.durum = 'Aktif' AND NOT v.yalniz_hazirlik AND v.baslangic_tarihi <= current_date AND v.bitis_tarihi >= current_date
+    LIMIT 1`, [dosya, kullanici, YAT_DEGERI_ROLU])).rowCount);
+}
+
+/** YDG-2: değer kesinleşince yat değeri görev kartları (Operasyon Müdürü ve eski Teknik Müdür görüşü) ve eski uyuşmazlık kartları kapanır; "Bekleyen" rozeti düşer. */
+export async function yatDegeriKartlariniKapat(c: Db, dosya: string): Promise<void> {
+  await kartlariKapat(c, { tur: 'Yat Değeri Görüşü', nesne: dosya, acik: true });
+  await kartlariKapat(c, { tur: 'Yat Değeri Uyuşmazlığı', nesne: dosya, acik: true }, 'Yerine Geçti');
 }
 
 /** YG-126, YG-336: değer poliçe olay başı limitini aşıyorsa ek poliçe gerekir; limit tanımsızsa güvenli tarafta kalınır. */
@@ -35,12 +50,12 @@ export function ekonomikEsik(tutar: number, deger: number): 60 | 70 | 80 | null 
   return o >= 80 ? 80 : o >= 70 ? 70 : o >= 60 ? 60 : null;
 }
 
-/** YG-126, K-240: hasar dosyasında teklif gönderimi ve iş emri için kapı; acil ilk tedbir dışarıda. */
+/** YG-126, YDG-2: hasar dosyasında teklif gönderimi ve iş emri için kapı; acil ilk tedbir dışarıda. */
 export async function yatDegeriEngeli(db: Db, dosya: string, isEmriTuru?: string): Promise<string | null> {
   if (isEmriTuru === 'AC') return null;
   const d = (await db.query(`SELECT d.hizmet_turu, v.durum, v.ek_police_durumu FROM dosya d LEFT JOIN dosya_yat_degeri v ON v.dosya_ref = d.kimlik WHERE d.kimlik = $1`, [dosya])).rows[0];
   if (d.hizmet_turu !== 'Hasar onarımı') return null;
-  if (d.durum !== 'Kesin') return 'Bu işlem için yat değerinin Operasyon Müdürü ve Teknik Müdürün ortak kararıyla belirlenmesi bekleniyor.';
+  if (d.durum !== 'Kesin') return 'Bu işlem için yat değerinin Operasyon Müdürü tarafından girilmesi bekleniyor.';
   if (isEmriTuru && d.ek_police_durumu === 'Gerekli – bekleniyor') return 'İş emri için dosyaya özel ek poliçe bekleniyor.';
   return null;
 }
@@ -104,42 +119,38 @@ export function yatDegeriYollari(s: FastifyInstance, b: Baglam) {
   s.get('/dosya/:id/yat-degeri', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
-    const roller = await atanmisRol(id, o.kullanici);
-    if (!roller.length && !(await rolVar(o.kullanici, GORUNUR))) return yok(y);
+    const roller = await atanmisRol(id, o.kullanici); const girer = await yatDegeriniGirebilir(b.db, id, o.kullanici);
+    if (!roller.length && !girer && !(await rolVar(o.kullanici, GORUNUR))) return yok(y);
     const v = (await b.db.query(`SELECT durum, deger_eur, ek_police_durumu FROM dosya_yat_degeri WHERE dosya_ref = $1`, [id])).rows[0];
-    const gorusler = (await b.db.query(`SELECT rol, deger_eur, dayanak, zaman FROM dosya_yat_degeri_gorusu WHERE dosya_ref = $1 ORDER BY rol`, [id])).rows;
-    return { durum: v?.durum ?? 'Bekliyor', deger: v?.deger_eur ?? null, ekPolice: v?.ek_police_durumu ?? null, gorusler, rollerim: roller };
+    // YDG-2: kesin değerin dayanağı Operasyon Müdürü kaydındandır; Teknik Müdürün eski görüşü kayıtta kalır, ekranda gösterilmez.
+    const om = (await b.db.query(`SELECT deger_eur, dayanak, zaman FROM dosya_yat_degeri_gorusu WHERE dosya_ref = $1 AND rol = $2`, [id, YAT_DEGERI_ROLU])).rows[0];
+    return { durum: v?.durum ?? 'Bekliyor', deger: v?.deger_eur ?? null, dayanak: v?.durum === 'Kesin' ? (om?.dayanak ?? null) : null, ekPolice: v?.ek_police_durumu ?? null, girebilir: girer, rollerim: roller };
   });
 
-  // K-240: atanmış Operasyon Müdürü ve Teknik Müdür görüşünü yazar; değerler aynı olunca karar kesinleşir. Biri değiştirirse karar yeniden açılır.
+  // YDG-2 (CEO 29.12.2026): yat değerini yalnız Operasyon Müdürü (atanmış, vekil veya ikiz görevli) dayanağıyla girer; değer hemen kesinleşir. Değişiklik denetim izinde (YG-1716).
   s.post('/dosya/:id/yat-degeri', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { deger?: number; dayanak?: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
-    const roller = await atanmisRol(id, o.kullanici);
-    if (!roller.length) return y.code(403).send({ hata: 'Yat değerine dosyaya atanmış Operasyon Müdürü ve Teknik Müdür ortak karar verir.' });
-    if (roller.length > 1) return y.code(409).send({ hata: 'Ortak karar için rollerden birini başka kişiye atamanızı rica ederiz.' });
+    if (!(await yatDegeriniGirebilir(b.db, id, o.kullanici))) return y.code(403).send({ hata: 'Yat değerini dosyanın Operasyon Müdürü girer.' });
     if (!(Number(g.deger) > 0) || !g.dayanak?.trim()) return y.code(400).send({ hata: 'Değer ve dayanak zorunludur.' });
+    const deger = Number(g.deger); const dayanak = g.dayanak.trim();
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
       const d = (await c.query(`SELECT dosya_no, hizmet_turu FROM dosya WHERE kimlik = $1 FOR UPDATE`, [id])).rows[0];
-      // YG-1716: görüş değişince eski değer ve dayanak denetim izinde korunur; her görüş dayanağıyla ize yazılır.
-      const eskiG = (await c.query(`SELECT deger_eur, dayanak, kullanici_ref, zaman FROM dosya_yat_degeri_gorusu WHERE dosya_ref = $1 AND rol = $2`, [id, roller[0]])).rows[0];
-      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: eskiG ? 'Yat Değeri Görüşü Değişti' : 'Yat Değeri Görüşü', nesneTuru: 'Dosya', nesneKimligi: id, eski: eskiG ? { rol: roller[0], deger: Number(eskiG.deger_eur), dayanak: eskiG.dayanak, kullanici: eskiG.kullanici_ref, zaman: eskiG.zaman } : undefined, yeni: { rol: roller[0], deger: Number(g.deger), dayanak: g.dayanak!.trim() }, gerekce: g.dayanak!.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
-      await c.query(`INSERT INTO dosya_yat_degeri_gorusu (dosya_ref, rol, kullanici_ref, deger_eur, dayanak) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (dosya_ref, rol) DO UPDATE SET kullanici_ref = $3, deger_eur = $4, dayanak = $5, zaman = now()`, [id, roller[0], o.kullanici, g.deger, g.dayanak.trim()]);
-      const gr = (await c.query(`SELECT rol, deger_eur FROM dosya_yat_degeri_gorusu WHERE dosya_ref = $1`, [id])).rows;
-      const al = (r: string) => { const x = gr.find((z) => z.rol === r); return x ? Number(x.deger_eur) : null; };
-      const k = ortakKarar(al('Operasyon Müdürü'), al('Teknik Müdür'));
-      const eskiPolice = (await c.query(`SELECT ek_police_durumu FROM dosya_yat_degeri WHERE dosya_ref = $1`, [id])).rows[0]?.ek_police_durumu;
+      const eski = (await c.query(`SELECT v.deger_eur, v.durum, v.ek_police_durumu, g.dayanak, g.kullanici_ref, g.zaman FROM dosya_yat_degeri v LEFT JOIN dosya_yat_degeri_gorusu g ON g.dosya_ref = v.dosya_ref AND g.rol = $2 WHERE v.dosya_ref = $1`, [id, YAT_DEGERI_ROLU])).rows[0];
+      const degisti = eski?.durum === 'Kesin';
+      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: degisti ? 'Yat Değeri Değişti' : 'Yat Değeri Girildi', nesneTuru: 'Dosya', nesneKimligi: id, eski: degisti ? { deger: Number(eski.deger_eur), dayanak: eski.dayanak ?? null, kullanici: eski.kullanici_ref ?? null, zaman: eski.zaman ?? null } : undefined, yeni: { rol: YAT_DEGERI_ROLU, deger, dayanak }, gerekce: dayanak, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      await c.query(`INSERT INTO dosya_yat_degeri_gorusu (dosya_ref, rol, kullanici_ref, deger_eur, dayanak) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (dosya_ref, rol) DO UPDATE SET kullanici_ref = $3, deger_eur = $4, dayanak = $5, zaman = now()`, [id, YAT_DEGERI_ROLU, o.kullanici, deger, dayanak]);
       const limit = (await c.query(`SELECT deger FROM sistem_parametresi WHERE kod = 'police_olay_basi_limit_eur'`)).rows[0]?.deger;
-      const police = k.deger === null ? null : eskiPolice === 'Sağlandı' ? 'Sağlandı' : ekPoliceDurumu(k.deger, limit === undefined ? null : Number(limit));
-      await c.query(`INSERT INTO dosya_yat_degeri (dosya_ref, durum, deger_eur, kesinlesme_zamani, ek_police_durumu) VALUES ($1,$2,$3,CASE WHEN $2::text = 'Kesin' THEN now() END,$4) ON CONFLICT (dosya_ref) DO UPDATE SET durum = $2, deger_eur = $3, kesinlesme_zamani = CASE WHEN $2::text = 'Kesin' THEN now() END, ek_police_durumu = $4, guncelleme_zamani = now()`, [id, k.durum, k.deger, police]);
-      await kartlariKapat(c, { tur: 'Yat Değeri Görüşü', nesne: id, durumDisi: ['Tamamlandı'], ...(k.durum === 'Kesin' ? {} : { sahipKullanici: o.kullanici }) });
-      if (k.durum === 'Uyuşmazlık' && await birKez(c, 'yat_degeri_uyusmazlik', id)) await kartAc(c, { tur: 'Yat Değeri Uyuşmazlığı', kategori: 'islem', baslik: `${d.dosya_no} · Yat Değerinde Görüş Ayrılığı`, ozet: 'Teklif ve iş emri kapalıdır; iki yöneticiyi aynı değerde buluşturunuz.', oncelik: 'Yüksek', sahipRol: await rolId(c, 'Teknik ve Operasyon Direktörü'), nesneTuru: 'Dosya', nesneKimligi: id });
-      if (police === 'Gerekli – bekleniyor' && await birKez(c, 'ek_police_gerekli', id)) await kartAc(c, { tur: 'Ek Poliçe', kategori: 'islem', baslik: `${d.dosya_no} · Dosyaya Özel Ek Poliçe`, oncelik: 'Yüksek', sahipRol: await rolId(c, POLICE), nesneTuru: 'Dosya', nesneKimligi: id });
-      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Yat Değeri Görüşü', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { rol: roller[0], deger: g.deger, durum: k.durum }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      const police = eski?.ek_police_durumu === 'Sağlandı' ? 'Sağlandı' : ekPoliceDurumu(deger, limit === undefined ? null : Number(limit));
+      await c.query(`INSERT INTO dosya_yat_degeri (dosya_ref, durum, deger_eur, kesinlesme_zamani, ek_police_durumu) VALUES ($1,'Kesin',$2,now(),$3) ON CONFLICT (dosya_ref) DO UPDATE SET durum = 'Kesin', deger_eur = $2, kesinlesme_zamani = now(), ek_police_durumu = $3, guncelleme_zamani = now()`, [id, deger, police]);
+      await yatDegeriKartlariniKapat(c, id);
+      // Ek poliçe kartı: limit üstündeyse ve açık kart yoksa açılır (değer sonradan değişince yeniden açılabilir); gerek kalmadıysa açık kart kapanır.
+      if (police === 'Gerekli – bekleniyor') { if (!(await c.query(`SELECT 1 FROM is_karti WHERE tur = 'Ek Poliçe' AND nesne_kimligi = $1 AND kapanma_zamani IS NULL`, [id])).rowCount) await kartAc(c, { tur: 'Ek Poliçe', kategori: 'islem', baslik: `${d.dosya_no} · Dosyaya Özel Ek Poliçe`, oncelik: 'Yüksek', sahipRol: await rolId(c, POLICE), nesneTuru: 'Dosya', nesneKimligi: id }); }
+      else if (police === 'Gerekli değil') await kartlariKapat(c, { tur: 'Ek Poliçe', nesne: id, acik: true }, 'Yerine Geçti');
       await c.query('COMMIT');
-      return { durum: k.durum, ekPolice: police };
+      return { durum: 'Kesin', ekPolice: police };
     } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
   });
 
@@ -154,4 +165,41 @@ export function yatDegeriYollari(s: FastifyInstance, b: Baglam) {
     await kartlariKapat(b.db, { tur: 'Ek Poliçe', nesne: id });
     return { ekPolice: 'Sağlandı' };
   });
+}
+
+/**
+ * YDG-2 kurulum eşitlemesi (genel, tekrar çalıştırılabilir; ikinci çalıştırmada hepsi 0):
+ * 1) açık "Yat Değeri Uyuşmazlığı" kartları ve dosyanın güncel Operasyon Müdürü dışındaki kişilerin (Teknik Müdür) açık "Yat Değeri Görüşü" kartları Yerine Geçti;
+ * 2) yat değeri kesin olmayıp Operasyon Müdürü görüşü olan dosyalar o değerle Kesin olur (denetim izine "YDG-2: yat değerini Operasyon Müdürü belirler");
+ * 3) yalnız Teknik Müdür görüşü olan açık hasar dosyalarında Operasyon Müdürüne görev kartı açılır (yoksa). Teknik Müdür görüşü kayıtta kalır. Hiç görüşü olmayan eski
+ *    dosyalara toplu kart açılmaz (demoda ~190 eski dosya; ekran sadeliği); onlarda Operasyon Müdürü ataması kartı açar.
+ */
+export async function ydg2Esitle(c: PoolClient): Promise<{ uyusmazlik: number; tmKarti: number; kesin: number; omKarti: number }> {
+  const uyusmazlik = (await c.query(`SELECT kimlik FROM is_karti WHERE tur = 'Yat Değeri Uyuşmazlığı' AND kapanma_zamani IS NULL`)).rows.length
+    ? await kartlariKapat(c, { tur: 'Yat Değeri Uyuşmazlığı', acik: true }, 'Yerine Geçti') : 0;
+  let tmKarti = 0;
+  for (const k of (await c.query(`SELECT k.kimlik FROM is_karti k WHERE k.tur = 'Yat Değeri Görüşü' AND k.kapanma_zamani IS NULL
+      AND NOT EXISTS (SELECT 1 FROM dosya_ekibi_atamasi a WHERE a.dosya_ref::text = k.nesne_kimligi AND a.rol = $1 AND a.bitis_zamani IS NULL AND a.kullanici_ref = k.sahip_kullanici_ref)`, [YAT_DEGERI_ROLU])).rows) tmKarti += await kartlariKapat(c, { kimlik: k.kimlik, acik: true }, 'Yerine Geçti');
+  let kesin = 0;
+  const limit = (await c.query(`SELECT deger FROM sistem_parametresi WHERE kod = 'police_olay_basi_limit_eur'`)).rows[0]?.deger;
+  for (const x of (await c.query(`SELECT g.dosya_ref, g.deger_eur, g.dayanak, g.kullanici_ref, d.dosya_no, v.durum, v.ek_police_durumu FROM dosya_yat_degeri_gorusu g JOIN dosya d ON d.kimlik = g.dosya_ref
+      LEFT JOIN dosya_yat_degeri v ON v.dosya_ref = g.dosya_ref WHERE g.rol = $1 AND v.durum IS DISTINCT FROM 'Kesin'`, [YAT_DEGERI_ROLU])).rows) {
+    const deger = Number(x.deger_eur);
+    const police = x.ek_police_durumu === 'Sağlandı' ? 'Sağlandı' : ekPoliceDurumu(deger, limit === undefined ? null : Number(limit));
+    await c.query(`INSERT INTO dosya_yat_degeri (dosya_ref, durum, deger_eur, kesinlesme_zamani, ek_police_durumu) VALUES ($1,'Kesin',$2,now(),$3) ON CONFLICT (dosya_ref) DO UPDATE SET durum = 'Kesin', deger_eur = $2, kesinlesme_zamani = now(), ek_police_durumu = $3, guncelleme_zamani = now()`, [x.dosya_ref, deger, police]);
+    await izYaz(c, { aktor: x.kullanici_ref, eylem: 'Yat Değeri Girildi', nesneTuru: 'Dosya', nesneKimligi: x.dosya_ref, eski: { durum: x.durum ?? null }, yeni: { rol: YAT_DEGERI_ROLU, deger, dayanak: x.dayanak }, gerekce: 'YDG-2: yat değerini Operasyon Müdürü belirler', sonuc: 'Başarılı' });
+    await yatDegeriKartlariniKapat(c, x.dosya_ref);
+    if (police === 'Gerekli – bekleniyor' && !(await c.query(`SELECT 1 FROM is_karti WHERE tur = 'Ek Poliçe' AND nesne_kimligi = $1 AND kapanma_zamani IS NULL`, [x.dosya_ref])).rowCount) await kartAc(c, { tur: 'Ek Poliçe', kategori: 'islem', baslik: `${x.dosya_no} · Dosyaya Özel Ek Poliçe`, oncelik: 'Yüksek', sahipRol: await rolId(c, POLICE), nesneTuru: 'Dosya', nesneKimligi: x.dosya_ref });
+    kesin++;
+  }
+  let omKarti = 0;
+  for (const x of (await c.query(`SELECT d.kimlik, d.dosya_no, a.kullanici_ref FROM dosya d JOIN dosya_ekibi_atamasi a ON a.dosya_ref = d.kimlik AND a.rol = $1 AND a.bitis_zamani IS NULL
+      LEFT JOIN dosya_yat_degeri v ON v.dosya_ref = d.kimlik
+      WHERE d.hizmet_turu = 'Hasar onarımı' AND d.statu NOT IN ('Kapalı', 'Teknik Kapalı') AND v.durum IS DISTINCT FROM 'Kesin'
+        AND EXISTS (SELECT 1 FROM dosya_yat_degeri_gorusu g WHERE g.dosya_ref = d.kimlik AND g.rol = 'Teknik Müdür')
+        AND NOT EXISTS (SELECT 1 FROM is_karti k WHERE k.tur = 'Yat Değeri Görüşü' AND k.nesne_kimligi = d.kimlik::text AND k.sahip_kullanici_ref = a.kullanici_ref AND k.kapanma_zamani IS NULL)`, [YAT_DEGERI_ROLU])).rows) {
+    await kartAc(c, { tur: 'Yat Değeri Görüşü', kategori: 'islem', baslik: `${x.dosya_no} · Yat Değeri`, ozet: 'Yat değerini dayanağıyla giriniz; girdiğiniz değer kesinleşir.', sahipKullanici: x.kullanici_ref, nesneTuru: 'Dosya', nesneKimligi: x.kimlik });
+    omKarti++;
+  }
+  return { uyusmazlik, tmKarti, kesin, omKarti };
 }

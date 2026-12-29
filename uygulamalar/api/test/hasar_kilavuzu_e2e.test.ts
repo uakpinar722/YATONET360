@@ -216,12 +216,14 @@ describe('Sigortalı hasar dosyası kılavuzu (DNT-21): ihbardan arşive, R01 de
     beklenen(9, d9.statu === 'Aktif' && d9.asama === 'Keşif', `dosya ${d9.statu} / ${d9.asama} (kılavuz: Aktif / Keşif)`);
     await kartDusmeli(9, 'Keşif Talebi Hazır', S.dosya, ['gmy'], 'Keşif Talebi Hazır');
     for (const x of (await o.sup.query(`SELECT kimlik, sahip_kullanici_ref FROM is_karti WHERE tur = 'Yat Değeri Görüşü' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [S.dosya])).rows) {
-      const kim = await kartKimde(x.kimlik); const bek = x.sahip_kullanici_ref === K.gmy ? ['gmy'] : ['tod'];
-      beklenen(9, JSON.stringify(kim) === JSON.stringify(bek), `Yat Değeri Ortak Kararı kartı ${kim.join(', ') || 'kimsede'} görünüyor (kılavuz: ${bek.join(', ')})`);
+      const kim = await kartKimde(x.kimlik);
+      beklenen(9, JSON.stringify(kim) === JSON.stringify(['gmy']), `Yat Değeri kartı ${kim.join(', ') || 'kimsede'} görünüyor (YDG-2: yalnız Operasyon Müdürü GMY)`);
     }
-    beklenen(9, (await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Yat Değeri Görüşü' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [S.dosya])).rows[0].n === 2, 'Yat Değeri Ortak Kararı kartı GMY ve TOD için ayrı ayrı açılmadı');
-    // 10. Yat değeri: GMY ve TOD ayrı ayrı aynı tutarı girer → Kesin.
-    for (const k of ['gmy', 'tod']) ok(await o.ist('POST', `/api/dosya/${S.dosya}/yat-degeri`, await gir(k), { deger: 450000, dayanak: 'Benzer yat piyasa değeri' }), `#10 ${k}`);
+    beklenen(9, (await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Yat Değeri Görüşü' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [S.dosya])).rows[0].n === 1, 'Yat Değeri kartı yalnız Operasyon Müdürü (GMY) için açılmadı (YDG-2)');
+    // 10. Yat değeri (YDG-2, CEO 29.12.2026): yalnız Operasyon Müdürü (GMY) dayanağıyla girer → hemen Kesin; Teknik Müdür (TOD) giremez.
+    beklenen(10, (await o.ist('POST', `/api/dosya/${S.dosya}/yat-degeri`, await gir('tod'), { deger: 450000, dayanak: 'Benzer yat piyasa değeri' })).statusCode === 403, 'Teknik Müdür yat değeri girebildi (YDG-2)');
+    ok(await o.ist('POST', `/api/dosya/${S.dosya}/yat-degeri`, await gir('gmy'), { deger: 450000, dayanak: 'Benzer yat piyasa değeri' }), '#10 gmy');
+    beklenen(10, (await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Yat Değeri Görüşü' AND nesne_kimligi = $1 AND kapanma_zamani IS NULL`, [S.dosya])).rows[0].n === 0, 'Yat Değeri kartı kesinleşince kapanmadı');
     beklenen(10, (await o.sup.query(`SELECT durum FROM dosya_yat_degeri WHERE dosya_ref = $1`, [S.dosya])).rows[0]?.durum === 'Kesin', 'yat değeri Kesin olmadı');
     // 11. Hasar dosya numarası girilmiş (açılışta); Dosya Sorumlusu kaydedebilir. Eksik bilgi kartları (varsa) atamayla Dosya Sorumlusuna geçmiştir.
     ok(await o.ist('POST', `/api/dosya/${S.dosya}/hasar-no`, g, { no: 'H-2026-001' }), '#11');

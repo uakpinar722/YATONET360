@@ -636,10 +636,10 @@ export async function ekipAtamaUygula(c: PoolClient, id: string, g: { kullanici:
     const ad = (await c.query(`SELECT ad_soyad FROM kullanici_hesabi WHERE kimlik = $1`, [g.kullanici])).rows[0]?.ad_soyad as string;
     if (alici.length) await bildir(c, { olay: `saha-koordinatoru-atandi:${id}:${g.kullanici}`, kullanicilar: alici, baslik: `${no} · Saha Koordinatörü Atandı`, ozet: `${ad} Teknik Müdür tarafından Saha Koordinatörü olarak atandı.` });
   }
-  if (g.rol === 'Operasyon Müdürü' || g.rol === 'Teknik Müdür') { // K-240: yat değeri görevi atanan kişiye düşer; devredilenin görevi kapanır.
-    await kartlariKapat(c, { tur: 'Yat Değeri Görüşü', nesne: id, durumDisi: ['Tamamlandı'], sahipKullaniciDisi: (await c.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1::uuid AND bitis_zamani IS NULL`, [id])).rows.map((r) => r.kullanici_ref as string) });
-    const dv = (await c.query(`SELECT dosya_no, hizmet_turu FROM dosya WHERE kimlik = $1`, [id])).rows[0];
-    if (dv.hizmet_turu === 'Hasar onarımı') await kartAc(c, { tur: 'Yat Değeri Görüşü', kategori: 'islem', baslik: `${dv.dosya_no} · Yat Değeri Ortak Kararı`, sahipKullanici: g.kullanici, nesneTuru: 'Dosya', nesneKimligi: id });
+  if (g.rol === 'Operasyon Müdürü') { // YDG-2 (CEO 29.12.2026): yat değeri görevi yalnız Operasyon Müdürüne düşer; devredilenin görevi kapanır. Değer kesinse görev açılmaz.
+    await kartlariKapat(c, { tur: 'Yat Değeri Görüşü', nesne: id, durumDisi: ['Tamamlandı'], sahipKullaniciDisi: (await c.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1::uuid AND rol = 'Operasyon Müdürü' AND bitis_zamani IS NULL`, [id])).rows.map((r) => r.kullanici_ref as string) });
+    const dv = (await c.query(`SELECT d.dosya_no, d.hizmet_turu, v.durum FROM dosya d LEFT JOIN dosya_yat_degeri v ON v.dosya_ref = d.kimlik WHERE d.kimlik = $1`, [id])).rows[0];
+    if (dv.hizmet_turu === 'Hasar onarımı' && dv.durum !== 'Kesin') await kartAc(c, { tur: 'Yat Değeri Görüşü', kategori: 'islem', baslik: `${dv.dosya_no} · Yat Değeri`, ozet: 'Yat değerini dayanağıyla giriniz; girdiğiniz değer kesinleşir.', sahipKullanici: g.kullanici, nesneTuru: 'Dosya', nesneKimligi: id });
   }
   if (g.rol === 'Dosya Sorumlusu') {
     await c.query(`UPDATE dosya SET dosya_sorumlusu_ref = $2 WHERE kimlik = $1`, [id, g.kullanici]);

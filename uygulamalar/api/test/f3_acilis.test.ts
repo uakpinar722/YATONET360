@@ -104,7 +104,8 @@ describe('F3 tek ekranlı dosya ekibi', () => {
     const at = (await o.sup.query(`SELECT rol, olusturan_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1`, [d])).rows;
     expect(Object.fromEntries(at.map((x) => [x.rol, x.olusturan_ref]))).toEqual({ 'Dosya Sorumlusu': o.K.opm, 'Operasyon Müdürü': o.K.opm, 'Teknik Müdür': o.K.tm, 'Teknik Uzman': o.K.tm });
     expect((await o.sup.query(`SELECT durum FROM dosya_ekip_onerisi WHERE dosya_ref = $1`, [d])).rows[0].durum).toBe('Onaylandı');
-    expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Yat Değeri Görüşü' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [d])).rows[0].n).toBe(2);
+    // YDG-2 (CEO 29.12.2026): yat değeri görevi yalnız Operasyon Müdürüne açılır.
+    expect((await o.sup.query(`SELECT sahip_kullanici_ref FROM is_karti WHERE tur = 'Yat Değeri Görüşü' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [d])).rows.map((x) => x.sahip_kullanici_ref)).toEqual([o.K.oy]);
   });
 
   it('kimse kendini atayamaz: kendini Operasyon Müdürü seçen önerenin önerisi aynı makamın başka sahibine gider; hazırlayan onaylayamaz', async () => {

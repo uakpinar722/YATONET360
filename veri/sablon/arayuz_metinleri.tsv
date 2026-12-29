@@ -5564,3 +5564,10 @@ Dosyanın ilk iş emri keşif iş emridir; Operasyon Müdürü açar.	The first 
 İş emrini dosyanın Operasyon Müdürü (keşif, onarım, ek iş, planlı hizmet) veya Teknik Müdürü (garanti ve düzeltme) çıkarır.	Work orders are issued by the file's Operations Manager (survey, repair, additional work, planned service) or Technical Manager (warranty and correction).	
 {} Önerileri	{} Suggestions	
 Kartelada bulunamadı; yazdığınız metin Kartelada Yok satırı olarak eklenebilir.	Not found in the price list; your text can be added as a Not in Price List row.	
+· Dayanak: {}	· Basis: {}	
+Yat Değeri	Yacht Value	
+Yat Değeri (EUR)	Yacht Value (EUR)	
+Yat değeri kaydedildi: {} (Dayanak: {})	Yacht value saved: {} (Basis: {})	
+Yat Değeri:	Yacht Value:	
+Yat Değerini Düzenle	Edit Yacht Value	
+Yat Değerini Kaydet	Save Yacht Value	

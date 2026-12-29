@@ -98,7 +98,7 @@ export const KART_HEDEFI: Record<string, [string, string | null, string]> = {
   "Bildirimden Vazgeçildi": ["dosya", "Açılış Bekleyen İhbarlar", "İhbara Git"], // OND-12
   "Müşteri Türü Değişikliği": ["dosya", null, "Dosyaya Git"], // OND-17
   "Firma Ek İş Bildirdi": ["dosya", "İş Emirleri", "Ek Keşif İş Emri Ver"], // DMO-8
-  "Ek Poliçe": ["dosya", "Yat Değeri Ortak Kararı", "Yat Değerine Git"],
+  "Ek Poliçe": ["dosya", "Yat Değeri", "Yat Değerine Git"],
   "Ekonomik Onarılamazlık": ["dosya", "Fiyat Teklifleri", "Teklife Git"],
   "Ekonomik Onarım Değerlendirmesi": ["dosya", "Fiyat Teklifleri", "Teklife Git"],
   "Ekonomik Onarım Uyarısı": ["dosya", "Fiyat Teklifleri", "Teklife Git"],
@@ -430,8 +430,8 @@ export const KART_HEDEFI: Record<string, [string, string | null, string]> = {
   "Veri Düzeltme Talebi": ["dosya", "Veri Düzeltme Talebi", "Düzeltme Talebine Git"],
   "Veri İhlali Şüphesi": ["kvkk", "Veri İhlali Kayıtları", "İhlal Kaydına Git"],
   "WhatsApp Şablon Değişikliği": ["ana", "WhatsApp Onaylı Şablonları", "Şablonlara Git"],
-  "Yat Değeri Görüşü": ["dosya", "Yat Değeri Ortak Kararı", "Yat Değerine Git"],
-  "Yat Değeri Uyuşmazlığı": ["dosya", "Yat Değeri Ortak Kararı", "Yat Değerine Git"],
+  "Yat Değeri Görüşü": ["dosya", "Yat Değeri", "Yat Değerine Git"],
+  "Yat Değeri Uyuşmazlığı": ["dosya", "Yat Değeri", "Yat Değerine Git"],
   "Yat Sahibi Değişti": ["dosya", "Yat Satışı / Sahip Devri", "Sahip Devrine Git"],
   "YATONET Tavan Değerlendirmesi": ["ticgosterge", "YATONET 360 İşletme Giderleri", "Giderlere Git"],
   "YATONET Tavan Üstü Gider": ["ticgosterge", "YATONET 360 İşletme Giderleri", "Giderlere Git"],

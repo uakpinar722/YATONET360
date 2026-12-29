@@ -299,25 +299,34 @@ export function TedarikBolumu({ id, roller }: { id: string; roller: string[] }) 
   );
 }
 
-interface YatDegeriV { durum: string; deger: string | null; ekPolice: string | null; gorusler: { rol: string; deger_eur: string; dayanak: string }[]; rollerim: string[] }
+interface YatDegeriV { durum: string; deger: string | null; dayanak: string | null; ekPolice: string | null; girebilir: boolean; rollerim: string[] }
 
-/** K-240, YG-985: yat değerine dosyaya atanmış Operasyon Müdürü ve Teknik Müdür ortak karar verir; yetkisiz kullanıcıya bölüm görünmez. */
+/**
+ * YDG-2 (CEO 29.12.2026): yat değerini yalnız Operasyon Müdürü (atanmış, vekil veya ikiz görevli) dayanağıyla girer; değer hemen kesinleşir. Kaydedince sonuç satırı
+ * görünür ve form kapanır; Yat Değerini Düzenle formu dolu olarak yeniden açar (değişiklik denetim izine yazılır). Diğer yetkililer değeri salt okunur görür.
+ */
 export function YatDegeriBolumu({ id }: { id: string }) {
   const [v, setV] = useState<YatDegeriV | null>(null); const [deger, setDeger] = useState(''); const [dayanak, setDayanak] = useState(''); const [hata, setHata] = useState('');
+  const [duzenle, setDuzenle] = useState(false); const [sonuc, setSonuc] = useState('');
   const yukle = () => istek<YatDegeriV>(`/dosya/${id}/yat-degeri`).then(setV);
   useEffect(() => { void yukle().catch(() => setV(null)); }, [id]);
   if (!v) return null;
-  const para = (x: string) => `${Number(x).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} EUR`;
+  const para = (x: string | number) => `${Number(x).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} EUR`;
+  const kesin = v.durum === 'Kesin' && v.deger !== null;
+  const formAcik = v.girebilir && (!kesin || duzenle);
+  const kaydet = () => { setHata(''); const n = sayiOku(deger); void istek(`/dosya/${id}/yat-degeri`, { deger: n, dayanak }).then(() => { setSonuc(`Yat değeri kaydedildi: ${para(n)} (Dayanak: ${dayanak.trim()})`); setDuzenle(false); return yukle(); }).catch((x) => setHata((x as Error).message)); };
   return (
-    <Blok baslik="Yat Değeri Ortak Kararı">
+    <Blok baslik="Yat Değeri">
       {hata && <div className="hata" role="alert">{hata}</div>}
-      <div>Durum: <b className="koyu">{v.durum}</b>{v.deger ? ` · ${para(v.deger)}` : ''}{v.ekPolice ? ` · Ek Poliçe: ${v.ekPolice}` : ''}</div>
-      {v.gorusler.map((g) => <div key={g.rol}>{g.rol}: {para(g.deger_eur)} · {g.dayanak}</div>)}
-      {v.durum === 'Uyuşmazlık' && <div className="uyari">Değerler aynı olmadan teklif gönderilemez ve iş emri verilemez.</div>}
-      {v.rollerim.length > 0 && <>
-        <div className="yan"><label htmlFor="yd-d">Değer (EUR)</label><input id="yd-d" inputMode="decimal" value={deger} onChange={(e) => setDeger(e.target.value)} />
+      {sonuc && !formAcik && <div className="basari" role="status">{sonuc}</div>}
+      {kesin ? <div>Yat Değeri: <b className="koyu">{para(v.deger!)}</b>{v.dayanak ? ` · Dayanak: ${v.dayanak}` : ''}{v.ekPolice ? ` · Ek Poliçe: ${v.ekPolice}` : ''}</div>
+        : <div className="not">{v.girebilir ? 'Yat değerini dayanağıyla giriniz; girdiğiniz değer kesinleşir. Değer girilmeden teklif gönderilemez ve iş emri verilemez.' : 'Yat değerini dosyanın Operasyon Müdürü girer.'}</div>}
+      {v.girebilir && kesin && !duzenle && <button className="btn2 kucuk ertele" onClick={() => { setDeger(String(v.deger).replace('.', ',')); setDayanak(v.dayanak ?? ''); setSonuc(''); setDuzenle(true); }}>Yat Değerini Düzenle</button>}
+      {formAcik && <>
+        <div className="yan"><label htmlFor="yd-d">Yat Değeri (EUR)</label><input id="yd-d" inputMode="decimal" value={deger} onChange={(e) => setDeger(e.target.value)} />
         <label htmlFor="yd-g">Dayanak</label><input id="yd-g" value={dayanak} onChange={(e) => setDayanak(e.target.value)} /></div>
-        <button className="btn2 birincil" onClick={() => { setHata(''); void istek(`/dosya/${id}/yat-degeri`, { deger: sayiOku(deger), dayanak }).then(yukle).catch((x) => setHata((x as Error).message)); }}>Görüşü Kaydet</button>
+        <div className="dugmeler"><button className="btn2 birincil" disabled={!deger.trim() || !dayanak.trim()} onClick={kaydet}>Yat Değerini Kaydet</button>
+          {duzenle && <button className="btn2 kucuk hayir" onClick={() => setDuzenle(false)}>Vazgeç</button>}</div>
       </>}
     </Blok>
   );

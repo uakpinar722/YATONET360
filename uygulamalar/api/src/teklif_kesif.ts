@@ -502,7 +502,7 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
     });
   });
 
-  // Ortak onay: Operasyon Müdürü ve Teknik Müdür ayrı ayrı onaylar (sıra serbest); ikincisiyle paket kesinleşir. Aynı kişi iki rolü taşıyorsa (yat değeri ortak kararı, K-240) onay verilmez.
+  // Ortak onay: Operasyon Müdürü ve Teknik Müdür ayrı ayrı onaylar (sıra serbest); ikincisiyle paket kesinleşir. Aynı kişi iki rolü taşıyorsa onay verilmez.
   s.post('/dosya/:id/kesif-paketi/onay', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     const k = await kontrolcu(id, o.kullanici); if ('hata' in k) return y.code(k.hata[0]).send({ hata: k.hata[1] });
