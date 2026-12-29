@@ -125,17 +125,17 @@ export function sahaKayitYollari(s: FastifyInstance, b: Baglam) {
   // Teknik durum notu iş emrinin bugünkü günlük kaydına eklenir (gün kapatılmışsa reddedilir). "İşte Ek İş Çıktı" açıklama ve fotoğrafla gelir; Dosya Sorumlusuna
   // "Firma Ek İş Bildirdi" kartı açılır, kartın tek düğmesi Ek Keşif İş Emri Ver (F6-K2 akışı: ek keşif paketi → Ek Teknik Rapor ve Ek Fiyat Teklifi). Firma fiyat yazmaz.
   s.post('/firma-portal/is-emri/:id/teknik-durum', oturumlu, async (i, y) => {
-    const o = i.oturum!; const id = (i.params as { id: string }).id; const g = (i.body ?? {}) as { not?: string; ekIs?: { aciklama?: string; fotograf?: string } };
+    const o = i.oturum!; const id = (i.params as { id: string }).id; const g = (i.body ?? {}) as { not?: string; ekIs?: { aciklama?: string; fotograf?: string; fotograflar?: string[] } };
     const e = await firmaIsi(id, o.kullanici); if (!e) return yok(y);
     if (!['Başlangıç Kontrolünde', 'Aktif'].includes(e.statu)) return y.code(409).send({ hata: 'Teknik durum ve ek iş, başlangıç kontrolündeki veya aktif iş emrine girilir.' });
-    const not = g.not?.trim() ?? ''; const ek = g.ekIs ? { aciklama: g.ekIs.aciklama?.trim() ?? '', fotograf: g.ekIs.fotograf ?? '' } : null;
+    const not = g.not?.trim() ?? ''; const ek = g.ekIs ? { aciklama: g.ekIs.aciklama?.trim() ?? '', fotograf: g.ekIs.fotograf ?? g.ekIs.fotograflar?.[0] ?? '', fotograflar: [...new Set([...(Array.isArray(g.ekIs.fotograflar) ? g.ekIs.fotograflar : []), ...(g.ekIs.fotograf ? [g.ekIs.fotograf] : [])].filter((x) => typeof x === 'string'))].slice(0, 20) } : null; // FOT-1: birden çok fotoğraf
     if (!not && !ek) return y.code(400).send({ hata: 'Teknik durum notunu yazınız veya ek işi bildiriniz.' });
     if (ek && ek.aciklama.length < 10) return y.code(400).send({ hata: 'Ek işi en az 10 karakterle açıklayınız.' });
-    if (ek && !(UUID.test(ek.fotograf) && (await isBelgesi(ek.fotograf, e.kimlik)))) return y.code(400).send({ hata: 'Ek işin fotoğrafını yükleyiniz.' });
+    if (ek && (!ek.fotograflar.length || !(await Promise.all(ek.fotograflar.map(async (f) => UUID.test(f) && (await isBelgesi(f, e.kimlik))))).every(Boolean))) return y.code(400).send({ hata: 'Ek işin fotoğrafını yükleyiniz.' });
     const metin = [not && `Teknik durum: ${not}`, ek && `Ek iş çıktı: ${ek.aciklama}`].filter(Boolean).join(' · ');
     const gun = (await b.db.query(`INSERT INTO firma_gunluk_kaydi (is_emri_ref, kurulus_ref, tarih, faaliyet, fotograflar, durum, giren_ref) VALUES ($1,$2,(now() AT TIME ZONE 'Europe/Istanbul')::date,$3,$4,'Açık',$5)
       ON CONFLICT (is_emri_ref, tarih) DO UPDATE SET faaliyet = concat_ws(' · ', nullif(firma_gunluk_kaydi.faaliyet, ''), EXCLUDED.faaliyet), fotograflar = (SELECT array_agg(DISTINCT x) FROM unnest(firma_gunluk_kaydi.fotograflar || EXCLUDED.fotograflar) x)
-      WHERE firma_gunluk_kaydi.durum <> 'Kapatıldı' RETURNING kimlik`, [e.kimlik, e.kurulus_ref, metin, ek ? [ek.fotograf] : [], o.kullanici])).rows[0];
+      WHERE firma_gunluk_kaydi.durum <> 'Kapatıldı' RETURNING kimlik`, [e.kimlik, e.kurulus_ref, metin, ek ? ek.fotograflar : [], o.kullanici])).rows[0];
     if (!gun) return y.code(409).send({ hata: 'Bugünün günlük kaydı kapatılmıştır; notu yarınki kayda yazınız.' });
     if (ek) {
       const d = (await b.db.query(`SELECT kimlik, dosya_no, dosya_sorumlusu_ref, oncelik FROM dosya WHERE kimlik = $1`, [e.dosya_ref])).rows[0];

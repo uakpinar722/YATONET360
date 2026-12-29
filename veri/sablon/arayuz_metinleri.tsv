@@ -5579,3 +5579,9 @@ Bu branşlarda ve katmanda firma bulunmamaktadır.	There are no firms in these b
 Yalnız Uygun Olanlar	Eligible Only	
 İş emrini dosyanın Teknik Müdürü çıkarır.	Work orders are issued by the file's Technical Manager.	
 Keşfi çözüm ortağı yapar; önce İş Emirleri bölümünden keşif iş emri oluşturulur. Keşif iş emrini dosyanın Teknik Müdürü hazırlar.	The survey is carried out by the solution partner; first a survey work order is created in the Work Orders section. The file's Technical Manager prepares the survey work order.	
+{} Fotoğrafını Kaldır	Remove {} Photo	
+{} Satırını Kapat	Dismiss {} Row	
+En fazla {} fotoğraf eklenebilir; ilk {} fotoğraf alındı.	At most {} photos can be added; the first {} photos were taken.	
+En fazla {} fotoğraf.	At most {} photos.	
+Fotoğraf {}	Photo {}	
+Kaldırılsın mı?	Remove it?	

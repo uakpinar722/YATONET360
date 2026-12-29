@@ -5,11 +5,11 @@ import { TaslakNotu, taslakTemizle, taslakVar, useTaslakDurum } from './taslak';
 import { eur, miktar as miktarYaz, sayiOku, tarih, tarihSaat } from './bicim';
 import { Bos } from './Bos';
 import { SoruIpucu } from './BolumAciklama';
-import { BelgeSec } from './Kalite';
 import { OrtakKararYolu, type OrtakDurum } from './OrtakKarar';
 import { OnayKarti, type Kart } from './Bugun';
 import { Blok } from './SiradakiAdim';
 import { IslemAramaKutusu } from './IslemAramaKutusu';
+import { FotografListesi } from './FotografListesi';
 import { STablo, durumRenk } from './SiraliTablo';
 
 /**
@@ -59,7 +59,7 @@ export function KesifPaketiFirma({ isEmri, yap, eski, dosya, adimBildir }: { isE
   const [v, setV] = useState<FirmaPaket | null>(null);
   const [f, setF] = useTaslakDurum(`kesif:${isEmri}`, 'f', { tarih: '', bulgular: '', sure: '', degerlendirme: '', oneriler: '', resmi: '' });
   const [araMetin, setAraMetin] = useState(''); // ISA-1 (kanca erken dönüşten önce): arama kutusundaki serbest metin Diğer (Kartelada Yok) satırına taşınır
-  const [kalemler, setKalemler] = useTaslakDurum<Kalem[]>(`kesif:${isEmri}`, 'kalemler', []); const [foto, setFoto] = useTaslakDurum<string[]>(`kesif:${isEmri}`, 'foto', []); const [fs, setFs] = useState('');
+  const [kalemler, setKalemler] = useTaslakDurum<Kalem[]>(`kesif:${isEmri}`, 'kalemler', []); const [foto, setFoto] = useTaslakDurum<string[]>(`kesif:${isEmri}`, 'foto', []);
   const yukle = () => istek<FirmaPaket>(`/firma-portal/is-emri/${isEmri}/kesif-paketi`).then((r) => {
     setV(r);
     // İade edilen paket aynı ekranda düzeltilir: önceki rapor ve kalemler forma gelir.
@@ -116,7 +116,7 @@ export function KesifPaketiFirma({ isEmri, yap, eski, dosya, adimBildir }: { isE
     <label htmlFor="kp-b">Bulgular</label><textarea id="kp-b" value={f.bulgular} onChange={(e) => setF({ ...f, bulgular: e.target.value })} />
     <label htmlFor="kp-d">Firma Değerlendirmesi</label><textarea id="kp-d" value={f.degerlendirme} onChange={(e) => setF({ ...f, degerlendirme: e.target.value })} />
     {v.resmiSor && <><label htmlFor="kp-r">İşlemler İçin Resmî / Klas Onayı Gerekir mi?</label><select id="kp-r" value={f.resmi} onChange={(e) => setF({ ...f, resmi: e.target.value })}><option value="">Seçiniz</option><option>Evet</option><option>Hayır</option></select></>}
-    <BelgeSec ad="Teknik Rapor Fotoğrafı" bagTuru="İş Emri" bagKimligi={isEmri} deger={fs} sec={(k) => { setFs(''); if (k && !foto.includes(k)) setFoto([...foto, k]); }} />{foto.length > 0 && <div className="not">{foto.length} fotoğraf eklendi.</div>}
+    <FotografListesi id={`kp-foto-${isEmri}`} etiket="Teknik Rapor Fotoğrafları" degerler={foto} degis={setFoto} bagTuru="İş Emri" bagKimligi={isEmri} tur="İş Emri Kanıtı" kamera />{/* FOT-1 */}
     <label htmlFor="kp-o">Ek Açıklama (İsteğe Bağlı)</label><textarea id="kp-o" placeholder="Kalemlerde yazmayan önerileriniz" value={f.oneriler} onChange={(e) => setF({ ...f, oneriler: e.target.value })} />
     <div className="alan-baslik">İşlem Kalemleri</div>
     <IslemAramaKutusu id={`kp-ara-${isEmri}`} etiket="Kartelada İşlem Ara" firmaIsEmri={isEmri} temizle deger={araMetin} degis={setAraMetin} sec={(x) => kartelaEkle({ kod: x.kod, islem: x.islem, birim: x.birim, bandAlt: x.bandAlt ?? null, bandUst: x.bandUst ?? null })} />

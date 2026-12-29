@@ -80,6 +80,7 @@ import { EntegrasyonEnvanteri } from './EntegrasyonEnvanteri';
 import { SahiplikDevri, VeriKalitesi } from './VeriKalitesi';
 import { SureklilikOrtam } from './SureklilikOrtam';
 import { IslemAramaKutusu } from './IslemAramaKutusu';
+import { FotografListesi } from './FotografListesi';
 import { TarafSecici } from './KayitSecici';
 import { HaberDuyurusu, IstifaBildirimi, IzinBakiyesi, OzelAracOnayi } from './PersonelTalepleri';
 import { IsletmeGideri } from './IsletmeGideri';
@@ -712,15 +713,15 @@ function FirmaUygunsuzluk({ yap }: { yap: (f: () => Promise<any>, t?: string) =>
  * bildirilir, Dosya Sorumlusu ek keşif iş emri verir (firma fiyat yazmaz; ek kapsam ek keşif paketiyle gelir).
  */
 function TeknikDurumEkIs({ isEmri, yap }: { isEmri: string; yap: (f: () => Promise<any>, t?: string) => Promise<any> }) {
-  const TK = `teknik-durum:${isEmri}`; const [not_, setNot] = useTaslakDurum(TK, 'not', ''); const [ekVar, setEkVar] = useTaslakDurum(TK, 'ekVar', false); const [ek, setEk] = useTaslakDurum(TK, 'ek', ''); const [foto, setFoto] = useState(''); // TST-E
-  const ekEksik = ekVar && (ek.trim().length < 10 || !foto);
-  const gonder = () => void yap(() => istek(`/firma-portal/is-emri/${isEmri}/teknik-durum`, { not: not_.trim() || undefined, ekIs: ekVar ? { aciklama: ek.trim(), fotograf: foto } : undefined }), ekVar ? 'Ek iş Dosya Sorumlusuna bildirildi; ek keşif iş emri size iletilecektir.' : 'Teknik durum notu günlük kayda eklendi.').then(() => { taslakTemizle(TK); setFoto(''); });
+  const TK = `teknik-durum:${isEmri}`; const [not_, setNot] = useTaslakDurum(TK, 'not', ''); const [ekVar, setEkVar] = useTaslakDurum(TK, 'ekVar', false); const [ek, setEk] = useTaslakDurum(TK, 'ek', ''); const [foto, setFoto] = useTaslakDurum<string[]>(TK, 'foto', []); // TST-E, FOT-1: birden çok fotoğraf
+  const ekEksik = ekVar && (ek.trim().length < 10 || !foto.length);
+  const gonder = () => void yap(() => istek(`/firma-portal/is-emri/${isEmri}/teknik-durum`, { not: not_.trim() || undefined, ekIs: ekVar ? { aciklama: ek.trim(), fotograf: foto[0], fotograflar: foto } : undefined }), ekVar ? 'Ek iş Dosya Sorumlusuna bildirildi; ek keşif iş emri size iletilecektir.' : 'Teknik durum notu günlük kayda eklendi.').then(() => { taslakTemizle(TK); setFoto([]); });
   return <Blok baslik="Teknik Durum ve Ek İş">
     <label htmlFor={`td-n-${isEmri}`}>Teknik Durum Notu</label><textarea id={`td-n-${isEmri}`} placeholder="Örnek: Söküm tamamlandı, alt yüzeyde ek çatlak yok" value={not_} onChange={(e) => setNot(e.target.value)} />
     <label className="secim"><input type="checkbox" checked={ekVar} onChange={(e) => setEkVar(e.target.checked)} /> İşte Ek İş Çıktı</label>
     {ekVar && <>
       <label htmlFor={`td-e-${isEmri}`}>Ek İşin Açıklaması</label><textarea id={`td-e-${isEmri}`} required placeholder="Ne bulundu, nerede, neden ek iş gerekiyor" value={ek} onChange={(e) => setEk(e.target.value)} />
-      <BelgeSec ad={`Ek İş Fotoğrafı ${isEmri}`} etiket="Ek İş Fotoğrafı" bagTuru="İş Emri" bagKimligi={isEmri} deger={foto} sec={setFoto} kabul=".jpg,.jpeg,.png" tur="Saha Fotoğrafı" />
+      <FotografListesi id={`td-foto-${isEmri}`} etiket="Ek İş Fotoğrafları" degerler={foto} degis={setFoto} bagTuru="İş Emri" bagKimligi={isEmri} tur="Saha Fotoğrafı" kamera />
       {ekEksik && <div className="not">Ek işi bildirmek için en az 10 karakterlik açıklama yazıp fotoğraf yükleyiniz.</div>}
     </>}
     <button className="btn2 birincil" disabled={(!not_.trim() && !ekVar) || ekEksik} onClick={gonder}>{ekVar ? 'Ek İşi Bildir' : 'Notu Kaydet'}</button>

@@ -1,4 +1,5 @@
 import { mobilde } from './Izinler';
+import { FotografListesi } from './FotografListesi';
 import { STablo, durumRenk } from './SiraliTablo';
 import { AD } from './AlanDeger';
 import { Bos } from './Bos';
@@ -274,7 +275,7 @@ function HasarBildirimi({ bitti }: { bitti: () => void }) {
       <div className="yan"><label htmlFor="h-y">Yatın Adı</label><input required id="h-y" value={yat} onChange={(e) => setYat(e.target.value)} />
       <label htmlFor="h-b">Yatın Bulunduğu Yer</label><input required id="h-b" list="yer-listesi" autoComplete="off" placeholder="Marina veya liman adını yazınız" value={yer} onChange={(e) => setYer(e.target.value)} /><YerListesi ara={yer} />{/* TST-17: yat sahibi formunda da konum önerisi */}</div>
       <label htmlFor="h-o">{tur === 'Hasar' ? 'Olay Özeti' : 'Talebinizin Özeti'}</label><textarea required id="h-o" rows={4} value={ozet} onChange={(e) => setOzet(e.target.value)} />
-      <label htmlFor="h-f">Fotoğraf Ekle ({fotolar.length}/5) (İsteğe Bağlı)</label><input id="h-f" type="file" accept="image/*" multiple onChange={(e) => { const l = [...(e.target.files ?? [])]; if (l.length > 5) { setHata('En fazla 5 fotoğraf ekleyebilirsiniz.'); return; } setFotolar(l); }} />
+      <FotografListesi id="h-f" etiket="Fotoğraflar (İsteğe Bağlı)" azami={5} kamera dosyalar={fotolar} dosyalarDegis={setFotolar} />{/* FOT-1 */}
       <label htmlFor="h-s">Sigorta Durumu</label><select id="h-s" value={sigorta} onChange={(e) => setSigorta(e.target.value)}>{["Türkiye'de Sigortalı", 'Yurt Dışında Sigortalı', 'Sigortasız', 'Bilinmiyor'].map((x) => <option key={x}>{x}</option>)}</select>
       {sigorta === "Türkiye'de Sigortalı" && <><label htmlFor="h-sg">Sigorta Şirketi</label><input id="h-sg" value={sg} onChange={(e) => setSg(e.target.value)} /><label htmlFor="h-hn">Hasar Dosya Numarası</label><input id="h-hn" value={hn} onChange={(e) => setHn(e.target.value)} /></>}
       <button className="btn" disabled={!yat.trim() || !yer.trim() || !ozet.trim()}>Bildirimi Gönder</button>
@@ -453,15 +454,16 @@ function YetkiliAtama() {
 /** OND-12: dosya açılmadan önceki bildirimin ayrıntısı; fotoğraf ekleme (5 sınırı) ve Bildirimden Vazgeç. */
 function TalepAyrintisi({ id }: { id: string }) {
   const [ac, setAc] = useState(false); const [v, setV] = useState<{ ozet: string; konum: string; fotolar: string[]; fotoEklenebilir: number; vazgecildi: boolean } | null>(null);
-  const [n, setN] = useState(''); const [m, setM] = useState(''); const [h, setH] = useState('');
+  const [n, setN] = useState(''); const [m, setM] = useState(''); const [h, setH] = useState(''); const [yeniFoto, setYeniFoto] = useState<string[]>([]);
   const yk = () => void istek<NonNullable<typeof v>>(`/portal/talep/${id}`).then(setV).catch((e) => setH((e as Error).message));
   if (!ac) return <button type="button" className="btn2 kucuk" onClick={() => { setAc(true); yk(); }}>Ayrıntı</button>;
   if (!v) return h ? <div className="hata" role="alert">{h}</div> : null;
-  const foto = async (f: File) => { setH(''); const q = new URLSearchParams({ ad: f.name, tur: 'Hasar Fotoğrafı', bagTuru: 'Talep', bagKimligi: id, kaynak: 'Sistem', dosya: f.name }); const r = await belgeGonder(q, f); if (!r.ok) { setH((await r.json().catch(() => ({}))).hata ?? 'Fotoğraf eklenemedi.'); return; } setM('Fotoğraf eklendi.'); yk(); };
+  // FOT-1: talebe ek fotoğraflar birden çok seçilebilir; her biri ayrı yüklenir, hata yanında yazar.
+  const fotoYukle = async (f: File) => { setH(''); const q = new URLSearchParams({ ad: f.name, tur: 'Hasar Fotoğrafı', bagTuru: 'Talep', bagKimligi: id, kaynak: 'Sistem', dosya: f.name }); const r = await belgeGonder(q, f); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(r.status === 409 ? 'Bu fotoğraf zaten eklendi.' : (j.hata ?? 'Fotoğraf eklenemedi.')); return j.belge as string; };
   return <div className="ozet">{m && <div className="not" role="status">{m}</div>}{h && <div className="hata" role="alert">{h}</div>}
     <div><b>Bildiriminiz:</b> {v.ozet}</div><div><b>Yer:</b> {v.konum}</div>
     <div><b>Fotoğraflar:</b> {v.fotolar.length ? v.fotolar.join(', ') : 'Yok'}</div>
-    {v.fotoEklenebilir > 0 && !v.vazgecildi && <><label htmlFor={`ta-f-${id}`}>Fotoğraf Ekle ({v.fotolar.length}/5)</label><input id={`ta-f-${id}`} type="file" accept="image/*" onChange={(e) => { const f = e.target.files?.[0]; if (f) void foto(f); }} /></>}
+    {v.fotoEklenebilir > 0 && !v.vazgecildi && <FotografListesi id={`ta-f-${id}`} etiket="Fotoğraf Ekle" azami={5} mevcut={v.fotolar.length} kamera degerler={yeniFoto} degis={(l) => { setYeniFoto(l); setM('Fotoğraf eklendi.'); yk(); }} yukle={fotoYukle} />}
     {v.vazgecildi ? <div className="not">Vazgeçme bildiriminiz alındı; talebiniz LGM tarafından kapatılacaktır.</div> : <>
       <label htmlFor={`ta-v-${id}`}>Vazgeçme Nedeni</label><input id={`ta-v-${id}`} value={n} onChange={(e) => setN(e.target.value)} />
       <button className="btn2 kucuk hayir" disabled={n.trim().length < 3} onClick={() => void istek(`/portal/talep/${id}/vazgec`, { neden: n.trim() }).then(() => { setM('Vazgeçme bildiriminiz LGM\'ye iletildi.'); yk(); }).catch((e) => setH((e as Error).message))}>Bildirimden Vazgeç</button></>}

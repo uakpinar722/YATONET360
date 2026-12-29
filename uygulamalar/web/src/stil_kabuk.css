@@ -2127,3 +2127,17 @@ dl.kart-aciklama .ka-ikaz dt, dl.kart-aciklama .ka-ikaz dd { color: #8A4B0F; }
   .hat-ort { align-items: flex-end; }
   .hat-kutu { max-height: 45vh; overflow-y: auto; }
 }
+/* FOT-1: ortak fotoğraf listesi (küçük resimler sarar, 390 px dahil) */
+.foto-listesi { display: grid; gap: 6px; margin: 6px 0; }
+.fl-liste { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.fl-oge { position: relative; display: grid; grid-template-rows: 72px auto auto; gap: 2px; width: 96px; padding: 4px; border: 1px solid #DDD5C8; border-radius: 8px; background: #fff; font-size: 11px; }
+.fl-oge.hata { border-color: #C0392B; }
+.fl-oge img { width: 100%; height: 72px; object-fit: cover; border-radius: 6px; }
+.fl-yok { display: grid; place-items: center; height: 72px; color: #C0392B; font-weight: 700; }
+.fl-ad { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.fl-durum { color: #8A8F98; } .fl-oge.hata .fl-durum { color: #C0392B; }
+.fl-kaldir { position: absolute; top: 2px; right: 2px; width: 22px; height: 22px; border: 0; border-radius: 50%; background: rgba(0,0,0,.6); color: #fff; font: inherit; font-size: 14px; line-height: 1; cursor: pointer; }
+.fl-sor { display: grid; gap: 2px; }
+.fl-ekle { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.fl-dugme { cursor: pointer; }
+.fl-gizli { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }

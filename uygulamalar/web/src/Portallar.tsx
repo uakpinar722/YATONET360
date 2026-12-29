@@ -1,4 +1,5 @@
 import { OnayKoduYardim } from './DenemeKodu';
+import { FotografListesi } from './FotografListesi';
 import { Blok } from './SiradakiAdim';
 import { Bos } from './Bos';
 import { IzinKapisi } from './Izinler';
@@ -126,7 +127,7 @@ export function GunlukKayit({ isEmri, yap }: { isEmri: string; yap: (f: () => Pr
   return (
     <Blok baslik="Günlük Kayıt">
       <label htmlFor={`gl-f-${isEmri}`}>Yapılan Faaliyet</label><input id={`gl-f-${isEmri}`} value={f.faaliyet} onChange={(e) => setF({ ...f, faaliyet: e.target.value })} />
-      <BelgeSec ad="Fotoğraf" bagTuru="İş Emri" bagKimligi={isEmri} deger={fot[fot.length - 1] ?? ''} sec={(x) => setFot([...fot, x])} />
+      <FotografListesi id={`gl-foto-${isEmri}`} etiket="Günlük Fotoğrafları" degerler={fot} degis={setFot} bagTuru="İş Emri" bagKimligi={isEmri} tur="İş Emri Kanıtı" />{/* FOT-1; çevrimdışı kuyruklu çekim aşağıdaki Fotoğraf Çek ile sürer */}
       <IzinKapisi tur="Kamera"><label htmlFor={`gl-k-${isEmri}`}>Fotoğraf Çek</label><input id={`gl-k-${isEmri}`} type="file" accept="image/*" capture="environment" onChange={(e) => { const d = e.target.files?.[0]; e.target.value = ''; if (d) void fotoCek(d); }} /></IzinKapisi>
       {fm && <div className="not" role="status">{fm}</div>}{konum ? <div className="not">Konum kayda eklenecek.</div> : <IzinKapisi tur="Konum"><button className="btn2 kucuk birincil" onClick={konumAl}>Konumumu Kaydet</button></IzinKapisi>}
       <label htmlFor={`gl-o-${isEmri}`}>Ölçümler</label><input id={`gl-o-${isEmri}`} value={f.olcumler} onChange={(e) => setF({ ...f, olcumler: e.target.value })} />

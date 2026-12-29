@@ -613,8 +613,13 @@ describe('DMO-8 Teknik Durum ve Ek İş', () => {
     const b1 = await belge(e);
     expect((await o.ist('POST', u, fC, { ekIs: { aciklama: 'Alt yüzeyde ikinci çatlak bulundu', fotograf: b1 } })).statusCode).toBe(200);
     expect((await o.sup.query(`SELECT faaliyet FROM firma_gunluk_kaydi WHERE is_emri_ref = $1`, [e])).rows[0].faaliyet).toBe('Teknik durum: Söküm tamamlandı · Ek iş çıktı: Alt yüzeyde ikinci çatlak bulundu');
-    const kart = (await o.sup.query(`SELECT k.durum, k.sahip_kullanici_ref = dz.dosya_sorumlusu_ref ds FROM is_karti k JOIN dosya dz ON dz.kimlik = k.nesne_kimligi::uuid WHERE k.tur = 'Firma Ek İş Bildirdi' AND k.nesne_kimligi = $1`, [d.kimlik])).rows;
-    expect(kart).toEqual([{ durum: 'Bekliyor', ds: true }]);
+    const kart = (await o.sup.query(`SELECT k.durum, k.sahip_kullanici_ref = coalesce((SELECT a.kullanici_ref FROM dosya_ekibi_atamasi a WHERE a.dosya_ref = dz.kimlik AND a.rol = 'Teknik Müdür' AND a.bitis_zamani IS NULL ORDER BY a.olusturma_zamani DESC LIMIT 1), dz.dosya_sorumlusu_ref) ds FROM is_karti k JOIN dosya dz ON dz.kimlik = k.nesne_kimligi::uuid WHERE k.tur = 'Firma Ek İş Bildirdi' AND k.nesne_kimligi = $1`, [d.kimlik])).rows;
+    expect(kart).toEqual([{ durum: 'Bekliyor', ds: true }]); // İSE-1: kart dosyanın Teknik Müdüründe (yoksa Dosya Sorumlusunda)
+    // FOT-1: ek iş birden çok fotoğrafla bildirilir; hepsi günlük kayda geçer, başka iş emrinin belgesi kabul edilmez.
+    const b2 = await belge(e); const b3 = await belge(e);
+    expect((await o.ist('POST', u, fC, { ekIs: { aciklama: 'Kıç tarafta üçüncü çatlak bulundu', fotograflar: [b2, b3] } })).statusCode).toBe(200);
+    expect((await o.sup.query(`SELECT fotograflar FROM firma_gunluk_kaydi WHERE is_emri_ref = $1`, [e])).rows[0].fotograflar).toEqual(expect.arrayContaining([b1, b2, b3]));
+    expect((await o.ist('POST', u, fC, { ekIs: { aciklama: 'Kıç tarafta dördüncü çatlak bulundu', fotograflar: [b2, '00000000-0000-0000-0000-000000000000'] } })).statusCode).toBe(400);
     await (await import('../src/is_motoru.js')).kartlariKapat(o.db, { tur: 'Firma Ek İş Bildirdi', nesne: d.kimlik, durum: ['Bekliyor', 'İade Edildi'] }); // firma.ts KN iş emri verilişindeki seçiciyle aynı
     expect((await o.sup.query(`SELECT durum FROM is_karti WHERE tur = 'Firma Ek İş Bildirdi' AND nesne_kimligi = $1`, [d.kimlik])).rows[0].durum).toBe('Tamamlandı');
     const k2 = await isEmri('Tamamlandı');

@@ -1,4 +1,5 @@
 import { Blok, DosyaBaglami, OturumBaglami, SiradakiAdim, bekleyenSayilari } from './SiradakiAdim';
+import { FotografListesi } from './FotografListesi';
 import { bolumAc } from './DosyaBag';
 import { bekleyenIhbar, ihbarAlindi } from './DosyaBag';
 import { MarkaAra, YatMarka } from './YatMarka';
@@ -1118,14 +1119,15 @@ function IhbarFotograflari({ talep }: { talep: string }) {
     setM('');
     const q = new URLSearchParams({ ad: f.name, tur: 'Hasar Fotoğrafı', bagTuru: 'Talep', bagKimligi: talep, kaynak: kanal, dosya: f.name });
     const r = await belgeGonder(q, f);
-    if (!r.ok) { setM(((await r.json().catch(() => ({}))) as { hata?: string }).hata ?? 'Fotoğraf eklenemedi.'); return; }
-    await yk();
+    const j = (await r.json().catch(() => ({}))) as { hata?: string; belge?: string };
+    if (!r.ok) { const h = r.status === 409 ? 'Bu fotoğraf zaten eklendi.' : (j.hata ?? 'Fotoğraf eklenemedi.'); setM(h); throw new Error(h); }
+    await yk(); return j.belge ?? null;
   };
   return <Blok baslik="İlk Fotoğraflar" numarasiz>{m && <div className="hata" role="alert">{m}</div>}
     {/* IHB-2 (CEO 24.12.2026): eklenen fotoğraflar sayaçlı kutucukta; kanal ve dosya seçimi yan yana. */}
     <div className="if-ust"><span className="if-sayi"><b>{l.length}</b> / 5 fotoğraf</span>{l.length ? <span className="if-liste">{l.map((x) => <span key={x.kimlik} className="if-dosya" title={x.ad}>{x.ad}</span>)}</span> : <span className="not">Henüz fotoğraf eklenmedi.</span>}</div>
     {l.length < 5 && <div className="iki-tarih if-ekle"><div><label htmlFor="if-k">Fotoğrafın Geldiği Kanal</label><select id="if-k" value={kanal} onChange={(e) => setKanal(e.target.value)}>{['WhatsApp', 'E-posta', 'Elden'].map((x) => <option key={x}>{x}</option>)}</select></div>
-      <div><label htmlFor="if-f">Fotoğraf Ekle</label><input id="if-f" type="file" accept=".jpg,.jpeg,.png,.heic" onChange={(e) => { const f = e.target.files?.[0]; if (f) void yukle(f); e.target.value = ''; }} /></div></div>}</Blok>;
+      <div><FotografListesi id="if-f" azami={5} mevcut={l.length} degerler={[]} degis={() => void yk()} yukle={async (f) => { const k = await yukle(f); if (!k) throw new Error(m || 'Fotoğraf eklenemedi.'); return k; }} /></div></div>}</Blok>;{/* FOT-1: çoklu seçim */}
 }
 
 /** MT-3 (CEO 14.12.2026): acil kayıtta "Diğer / Bilinmiyor" seçilen dosyada Dosya Sorumlusu müşteri türünü belirler; belirlenene kadar teklif hazırlanamaz. */
