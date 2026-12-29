@@ -281,8 +281,8 @@ function TeslimIslemleri({ id, ds, roller, rollerim, ticari, fotoAcar, tu, yap }
     <ErisimSeviyesi dosya={id} />
     <OnDegerlendirme dosya={id} />
     {ekipte && <KritikBulgular dosya={id} />}
-    {ekipte && <Randevular dosya={id} />}
-    {ekipte && <IletisimBilgisi dosya={id} />}
+    {rollerim.some((r) => ['Dosya Sorumlusu', 'Yedek Sorumlu', 'Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)'].includes(r)) && <Randevular dosya={id} />}{/* TST-45: API yetkisiyle aynı roller; yetkisiz rolde arka planda 404 isteği gitmez */}
+    {rollerim.some((r) => ['Dosya Sorumlusu', 'Yedek Sorumlu', 'Operasyon Müdürü'].includes(r)) && <IletisimBilgisi dosya={id} />}
     {ekipte && <IcIlerleme dosya={id} />}
     <DurumBoyutlari dosya={id} />
     <OnayKayitlari dosya={id} />

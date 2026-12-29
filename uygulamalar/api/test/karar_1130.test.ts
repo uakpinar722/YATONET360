@@ -50,7 +50,7 @@ describe('YG-099: gümrük müşaviri talimatı (BLD-109)', () => {
     const d = await o.dosyaAc(); await o.ekipKur(d.kimlik); const ds = await o.gir('ds');
     const yt = (await o.sup.query(`SELECT yat_ref FROM dosya WHERE kimlik = $1`, [d.kimlik])).rows[0].yat_ref;
     await o.sup.query(`UPDATE yat SET bayrak = 'Türkiye' WHERE kimlik = $1`, [yt]);
-    expect((await o.ist('POST', `/api/dosya/${d.kimlik}/gumruk-musaviri/onizleme`, ds, {})).statusCode).toBe(409);
+    expect((await o.ist('POST', `/api/dosya/${d.kimlik}/gumruk-musaviri/onizleme`, ds, {})).json().metin).toBeNull();
     await o.sup.query(`UPDATE yat SET bayrak = 'Malta', yabanci_yat_belge_gecerlilik = '2099-01-01', turkiye_kalis_bitis = '2030-06-30' WHERE kimlik = $1`, [yt]);
     const on = (await o.ist('POST', `/api/dosya/${d.kimlik}/gumruk-musaviri/onizleme`, ds, { ad: 'Müşavir Deneme' })).json().metin as string;
     expect(on).toContain('Malta'); expect(on).toContain('Yabancı Yat Belgesi'); expect(on).toContain('30.06.2030'); expect(on).toContain(d.dosyaNo); expect(on).not.toMatch(/\[[^\]]+\]/);

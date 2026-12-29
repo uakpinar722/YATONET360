@@ -68,6 +68,8 @@ describe('F2a firma paketi: kartela, maliyet bandı, Diğer kalemi', () => {
     expect(r.statusCode, r.body).toBe(200);
     const k = r.json().find((x: { kod: string }) => x.kod === KARTELA);
     expect(k).toMatchObject({ kod: KARTELA, bandAlt: 43.35, bandUst: 58.65 });
+    // TST-25: kod tire, nokta ve boşluk farkıyla da bulunur
+    expect((await o.ist('GET', `/api/firma-portal/is-emri/${h.isEmri}/kartela?q=${encodeURIComponent('kesif 01 01 03')}`, firmaC)).json().map((x: { kod: string }) => x.kod)).toContain(KARTELA);
     expect(Object.keys(k).sort()).toEqual(['bandAlt', 'bandUst', 'birim', 'islem', 'kod']); // FKL-K5: branş firma yanıtına girmez; kod yalnız seçim kimliğidir
     const kat = await katsayi(h.dosya);
     satisYok(r.json(), [R2(51 * kat), R2(43.35 * kat), R2(58.65 * kat)]);

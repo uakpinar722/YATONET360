@@ -251,7 +251,7 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
     const terimler = q.length >= 2 ? [q, ...(await b.db.query(`SELECT karsilik t FROM islem_es_anlami WHERE tr_norm(terim) = tr_norm($1) UNION SELECT terim FROM islem_es_anlami WHERE tr_norm(karsilik) = tr_norm($1)`, [q])).rows.map((r) => r.t as string)] : [];
     // FKL-K5 (CEO 28.12.2026): firma yalnız işlem adını, birimini ve fiyat aralığını görür; branş alanları yanıta girmez. Kod yalnız seçimin kimliğidir, ekranda gösterilmez.
     const l = (await b.db.query(`SELECT k.kod, k.islem, k.birim, k.maliyet_eur FROM kartela_kalemi k
-        WHERE k.surum = $1 AND ($2 = '' OR k.kod ILIKE $2 || '%' OR EXISTS (SELECT 1 FROM unnest($3::text[]) t WHERE tr_norm(k.islem) LIKE '%' || tr_norm(t) || '%'))
+        WHERE k.surum = $1 AND ($2 = '' OR k.kod ILIKE $2 || '%' OR (length(regexp_replace($2, '[^A-Za-z0-9]', '', 'g')) >= 4 AND lower(regexp_replace(k.kod, '[^A-Za-z0-9]', '', 'g') COLLATE "C") LIKE lower(regexp_replace($2, '[^A-Za-z0-9]', '', 'g') COLLATE "C") || '%') OR EXISTS (SELECT 1 FROM unnest($3::text[]) t WHERE tr_norm(k.islem) LIKE '%' || tr_norm(t) || '%'))
           AND ($4::text IS NULL OR k.ana_brans = $4) AND ($5::text IS NULL OR k.alt_brans = $5) ORDER BY k.kod LIMIT $6`, [sur, q.length >= 2 ? q : '', terimler, ana?.trim() || null, alt?.trim() || null, Math.max(10, await parametre(b.db, 'arama_oneri_azami'))])).rows;
     return Promise.all(l.map(async ({ maliyet_eur, ...k }) => { const bd = await maliyetBandi(b.db, e.dosya_ref, k.kod, maliyet_eur, bant); return { ...k, bandAlt: bd?.alt ?? null, bandUst: bd?.ust ?? null }; }));
   });

@@ -39,7 +39,7 @@ function KartelaSecici({ isEmri, ekle }: { isEmri: string; ekle: (k: KartelaSonu
   const [q, setQ] = useState(''); const [l, setL] = useState<KartelaSonuc[]>([]);
   useEffect(() => { const s = q.trim(); if (s.length < 2) { setL([]); return; } const t = setTimeout(() => { void istek<KartelaSonuc[]>(`/firma-portal/is-emri/${isEmri}/kartela?q=${encodeURIComponent(s)}`).then(setL).catch(() => setL([])); }, 250); return () => clearTimeout(t); }, [q, isEmri]);
   return <div className="km-secici">
-    <input aria-label="Kartelada İşlem Ara" placeholder="İşlem Adıyla Arayınız" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" />
+    <input aria-label="Kartelada İşlem Ara" placeholder="İşlem Adı veya Kalem Koduyla Arayınız" /* TST-25: kodla arama (tire, boşluk ve nokta farkı önemsiz) */ value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" />
     {l.length > 0 && <div className="km-sonuc" role="listbox">{l.map((x) => <button key={x.kod} type="button" role="option" aria-selected={false} className="km-oge" onClick={() => { ekle(x); setQ(''); setL([]); }}>
       <b>{x.islem}</b><span>{x.bandAlt !== null && x.bandUst !== null ? `Fiyat aralığı: ${eur(x.bandAlt)} – ${eur(x.bandUst)} / ${x.birim}` : ''}</span>{x.bandAlt === null || x.bandUst === null ? <i>{x.birim}</i> : null}</button>)}</div>}
   </div>;

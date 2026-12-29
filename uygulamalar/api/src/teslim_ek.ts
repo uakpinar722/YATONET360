@@ -253,7 +253,7 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { ad?: string; dil?: string };
     if (o.grup !== 'LGM İç Rolü' || !UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
     const t = await gumrukTalimati(b.db, id, g.ad?.trim() || (g.dil === 'en' ? '[Customs Broker]' : '[Gümrük Müşaviri]'), g.dil === 'en' ? 'en' : 'tr');
-    return t ? { metin: t.metin } : y.code(409).send({ hata: 'Gümrük müşaviri talimatı yalnız yabancı bayraklı yatta hazırlanır.' });
+    return t ? { metin: t.metin } : { metin: null, neden: 'Gümrük müşaviri talimatı yalnız yabancı bayraklı yatta hazırlanır.' }; // TST-45: Türk bayraklı yatta hata değil, boş önizleme (bölüm gizlenir)
   });
   s.post('/dosya/:id/gumruk-musaviri', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { ad?: string; eposta?: string; dil?: string };
