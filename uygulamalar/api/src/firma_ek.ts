@@ -1070,3 +1070,25 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
     return { tamam: true };
   });
 }
+
+/**
+ * TST-C (CEO onaylı, 29.12.2026): demo verisinde kalmış çelişkili ve gecikmiş kayıtlar kurulumda silinmeden kapanır (RK2-A kalıbı; ikinci çalıştırmada 0).
+ * - TST-24: ad "E2E Firma" ile başlayan otomatik deneme firmaları açık iş emirleri yoksa Pasif olur (iş emri firma listesinde görünmez).
+ * - TST-18: geçmiş haftaların bekleyen "Eksik Kontrol Kayıtları" kartı Yerine Geçti olur (her hafta yenisi açılır).
+ * - TST-04: firmaya giden iş emri bildirimi için açılmış "İleti Gönderilemedi" kartları (paylaşım engeli artık atanmış firmaya uygulanmaz) Yerine Geçti olur.
+ * - TST-16: dosyanın teklifi onaya gitmiş ya da sonuçlanmışken açık kalan "Fiyat Teklifini Tamamla" kartı Yerine Geçti olur.
+ */
+export async function tstcEsitle(c: Db): Promise<{ firma: number; eksikKontrol: number; ileti: number; tamamla: number }> {
+  const firma = (await c.query(`UPDATE kurulus k SET ag_statusu = 'Pasif', guncelleme_zamani = now() WHERE k.ticari_unvan LIKE 'E2E Firma%' AND k.ag_statusu <> 'Pasif'
+    AND NOT EXISTS (SELECT 1 FROM is_emri e WHERE e.kurulus_ref = k.kimlik AND e.statu NOT IN ('Kapalı', 'İptal', 'Yerine Geçti', 'Tamamlandı'))`)).rowCount ?? 0;
+  const { haftaAnahtari } = await import('./uyum_tarama.js'); const hafta = haftaAnahtari(new Date());
+  const ek = (await c.query(`SELECT kimlik FROM is_karti WHERE tur = 'Eksik Kontrol Kayıtları' AND durum IN ('Bekliyor', 'İade Edildi') AND baslik NOT LIKE $1 || ' · %'`, [hafta])).rows.map((r) => r.kimlik as string);
+  const eksikKontrol = ek.length ? await kartlariKapat(c, { kimlik: ek, durum: ['Bekliyor', 'İade Edildi'] }, 'Yerine Geçti') : 0;
+  const il = (await c.query(`SELECT kimlik FROM is_karti WHERE tur = 'Dış İleti Gönderilemedi' AND durum IN ('Bekliyor', 'İade Edildi') AND ozet ILIKE '%paylaşım talebi bekleniyor%' AND baslik ILIKE '%İş Emri%'`)).rows.map((r) => r.kimlik as string);
+  const ileti = il.length ? await kartlariKapat(c, { kimlik: il, durum: ['Bekliyor', 'İade Edildi'] }, 'Yerine Geçti') : 0;
+  const tm = (await c.query(`SELECT k.kimlik FROM is_karti k JOIN dosya d ON k.baslik LIKE d.dosya_no || ' · %' WHERE k.tur = 'Teklifi Tamamla' AND k.durum IN ('Bekliyor', 'İade Edildi')
+    AND EXISTS (SELECT 1 FROM fiyat_teklifi f WHERE f.dosya_ref = d.kimlik AND (f.statu IN ('İç Onayda', 'Onaylı', 'Gönderildi', 'Karar') OR (k.nesne_turu = 'Keşif Paketi' AND f.statu <> 'Yerine Geçti')))` /* 0167: teklif taslağı varken "hazırlanamadı" kartı */)).rows.map((r) => r.kimlik as string);
+  const tamamla = tm.length ? await kartlariKapat(c, { kimlik: tm, durum: ['Bekliyor', 'İade Edildi'] }, 'Yerine Geçti') : 0;
+  if (firma + eksikKontrol + ileti + tamamla) await izYaz(c, { eylem: 'TST-C Eşitlemesi', nesneTuru: 'Sistem', nesneKimligi: 'tst-c', yeni: { firma, eksikKontrol, ileti, tamamla }, gerekce: 'TST-C (29.12.2026): çelişkili ve gecikmiş demo kayıtları silinmeden kapandı', sonuc: 'Başarılı', kanal: 'Sistem' });
+  return { firma, eksikKontrol, ileti, tamamla };
+}

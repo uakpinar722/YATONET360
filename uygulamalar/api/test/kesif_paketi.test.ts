@@ -403,4 +403,14 @@ describe('DMO-5 kartela önerisi kuyruğu ayıklanır', () => {
     expect((await o.sup.query(`SELECT durum, karar_gerekcesi FROM katalog_gelistirme_kaydi WHERE anahtar = 'tahmini süre: 45 gün'`)).rows[0]).toEqual({ durum: 'Kataloğa Alınmadı', karar_gerekcesi: 'Otomatik: kalem değil' });
     expect(await dmo5KuyruguEsitle(o.db)).toEqual({ kuyruk: 0, oneri: 0 });
   });
+  it('TST-C: açık işi olmayan E2E deneme firması Pasif olur, eski hafta Eksik Kontrol kartı Yerine Geçti olur; silme yok, ikinci çalıştırmada 0', async () => {
+    const { tstcEsitle } = await import('../src/firma_ek.js');
+    const k = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, olusturan_ref, ag_statusu) VALUES ($1,'E2E Firma TSTC','Çözüm Ortağı',$2,'Aktif') RETURNING kimlik`, [`S-TSTC${Date.now()}`, o.K.ds])).rows[0].kimlik;
+    await o.sup.query(`INSERT INTO is_karti (tur, kategori, baslik, durum, sahip_rol_ref) VALUES ('Eksik Kontrol Kayıtları', 'gorev', '2020-W01 · Eksik Kontrol Kayıtları (1)', 'Bekliyor', (SELECT kimlik FROM rol LIMIT 1))`);
+    const r1 = await tstcEsitle(o.db);
+    expect(r1.firma).toBeGreaterThanOrEqual(1); expect(r1.eksikKontrol).toBeGreaterThanOrEqual(1);
+    expect((await o.sup.query(`SELECT ag_statusu FROM kurulus WHERE kimlik = $1`, [k])).rows[0].ag_statusu).toBe('Pasif');
+    expect((await o.sup.query(`SELECT durum FROM is_karti WHERE baslik = '2020-W01 · Eksik Kontrol Kayıtları (1)'`)).rows[0].durum).toBe('Yerine Geçti');
+    expect(await tstcEsitle(o.db)).toEqual({ firma: 0, eksikKontrol: 0, ileti: 0, tamamla: 0 });
+  });
 });

@@ -508,6 +508,8 @@ export async function teklifHazirligi(db: Db, d: Record<string, any>, g: TeklifG
 /** YG-1599: teklif cetvelden ve firma fiyatlarından oluşur (firma fiyatı × fiyat katsayısı × bölge katsayısı). YG-178: LGM teklifi tek belge. hazirlayan teklifin sahibidir. */
 export async function teklifOlustur(c: PoolClient, d: Record<string, any>, h: TeklifHazirligi, g: TeklifGirdisi, hazirlayan: string, iz: IzBaglami) {
   const id = d.kimlik as string; const { muhatap, satirlar } = h;
+  // TST-16: teklif hazırlanınca "teklif hazırlanamadı" diyen tamamla kartı kapanır (taslakta kalan eksik için yeni kart teklife bağlı açılır).
+  { const kp = (await c.query(`SELECT kimlik FROM is_karti WHERE tur = 'Teklifi Tamamla' AND nesne_turu = 'Keşif Paketi' AND baslik LIKE $1 AND durum IN ('Bekliyor', 'İade Edildi')`, [`${d.dosya_no} · %`])).rows.map((x) => x.kimlik as string); if (kp.length) await kartlariKapat(c, { kimlik: kp, durum: ['Bekliyor', 'İade Edildi'] }); }
   // DMO-4: onaylı ana teklif varsa Ek Fiyat Teklifi (F6-K2), açık ana teklif varsa onun yeni sürümü (revizyon) olur.
   let onceki: Awaited<ReturnType<typeof acikAnaTeklif>> | undefined;
   if (!g.ekTeklif && !g.acilTedbir) { const ka = await kararliAnaTeklif(c, id, muhatap); if (ka) g = { ...g, ekTeklif: ka.kimlik }; else onceki = await acikAnaTeklif(c, id, muhatap); }

@@ -29,6 +29,8 @@ export function Hatirlatma() {
   const [gizli, setGizli] = useState<Record<string, number>>(oku);
   const [ayarAcik, setAyarAcik] = useState(false); const [taslak, setTaslak] = useState<Ayar | null>(null); const [hata, setHata] = useState('');
   const [ertele, setErtele] = useState(15);
+  // TST-18: aynı hatırlatma bir oturumda bir kez açılır (sayfa yenilense de); yeni oturumda süresi hâlâ yakınsa yeniden gösterilir.
+  const [oturumda] = useState<Set<string>>(() => { try { return new Set(JSON.parse(sessionStorage.getItem('yatonet-hatirlatma-oturum') ?? '[]') as string[]); } catch { return new Set(); } });
   // EKS3-T: ilk kullanım turu açıkken pencere açılmaz (iki pencere üst üste binmesin); tur bitince veya atlanınca açılır.
   const [tur, setTur] = useState(turAcikMi);
   useEffect(() => { const f = (x: Event) => setTur(Boolean((x as CustomEvent<boolean>).detail)); window.addEventListener('ilk-tur-durum', f); setTur(turAcikMi()); return () => window.removeEventListener('ilk-tur-durum', f); }, []);
@@ -43,7 +45,8 @@ export function Hatirlatma() {
     return z - simdi <= esik && (x.tur === 'İş' || z > simdi - 30 * 60_000);
   };
   const anahtar = (x: Kayit) => `${x.anahtar}@${x.zaman}`;
-  const goster = v.ayar.acik ? v.kayitlar.filter((x) => vadede(x) && !((gizli[anahtar(x)] ?? 0) > simdi)) : [];
+  const goster = v.ayar.acik ? v.kayitlar.filter((x) => vadede(x) && !((gizli[anahtar(x)] ?? 0) > simdi) && !oturumda.has(anahtar(x))) : [];
+  try { const l = new Set(JSON.parse(sessionStorage.getItem('yatonet-hatirlatma-oturum') ?? '[]') as string[]); goster.forEach((x) => l.add(anahtar(x))); sessionStorage.setItem('yatonet-hatirlatma-oturum', JSON.stringify([...l])); } catch { /* depo kapalı */ }
   if (!goster.length && !ayarAcik) return null;
   const sakla = (y: Record<string, number>) => { const t = Object.fromEntries(Object.entries(y).filter(([, z]) => z > simdi - 86_400_000)); setGizli(t); yaz(t); };
   const kapat = (x: Kayit) => sakla({ ...gizli, [anahtar(x)]: +new Date(x.zaman) + 86_400_000 });
