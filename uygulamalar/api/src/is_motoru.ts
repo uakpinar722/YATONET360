@@ -100,7 +100,7 @@ export async function kartlariKapat(db: Pool | PoolClient, s: KartSecimi, durum:
 
 /** Kartın süresi, önceliği, özeti, bağlı nesnesi veya üst kademe bilgisi değişir; değişen kart sayısını döner. */
 export interface KartAlanlari {
-  sonZaman?: Date; sonZamanEkleSn?: number; oncelik?: string; ozetEk?: string; nesneTuru?: string; nesneKimligi?: string;
+  sonZaman?: Date | null; sonZamanEkleSn?: number; oncelik?: string; ozetEk?: string; nesneTuru?: string; nesneKimligi?: string;
   sahipRol?: string | null; ustRol?: string | null; ustKademeZamani?: Date; /** DGV-1 */ baslik?: string; kaynakKod?: string;
   /** KSF-2: görev kartının sahibi kişi (null: kart role düşer). */ sahipKullanici?: string | null;
   /** EKS8-T7: görev ayrılığında kart üst makama geçer; zincir baştan başlar. */ zincir?: string[]; ayrik?: string[];
@@ -205,7 +205,7 @@ export function oncelikGrubu(k: Sirali, simdi = Date.now()): number {
 }
 export function oncelikSirala<T extends Sirali>(l: T[], simdi = Date.now()): (T & { yaklasan: boolean })[] {
   const z = (x: Sirali) => (x.son_zaman ? +new Date(x.son_zaman) : Number.MAX_SAFE_INTEGER);
-  return l.map((x) => ({ x, g: oncelikGrubu(x, simdi) })).sort((a, c) => a.g - c.g || z(a.x) - z(c.x) || +new Date(a.x.olusturma_zamani ?? 0) - +new Date(c.x.olusturma_zamani ?? 0)).map(({ x, g }) => ({ ...x, yaklasan: g === 2 }));
+  return l.map((x) => ({ x, g: oncelikGrubu(x, simdi) })).sort((a, c) => a.g - c.g || z(a.x) - z(c.x) || +new Date(c.x.olusturma_zamani ?? 0) - +new Date(a.x.olusturma_zamani ?? 0)).map( /* BGN-1: eşitlikte yeni kart önce */({ x, g }) => ({ ...x, yaklasan: g === 2 }));
 }
 
 export function isYollari(s: FastifyInstance, b: Baglam) {

@@ -66,6 +66,10 @@ export async function yatTarafinaYaz(c: Db, g: { olay: string; kod: string; dil:
 const EKIP_ROLLERI = ['Dosya Sorumlusu', 'Yedek Sorumlu', 'Operasyon Müdürü', 'Teknik Uzman', 'Teknik Müdür', 'Saha Koordinatörü', 'Kalite Uzmanı', 'Tedarik Uzmanı'];
 const ROL_ADI: Record<string, string> = { 'Muhasebe ve Finans Uzmanı': 'Muhasebe ve Finans Uzmanı' };
 const ILK_YANIT_SAAT: Record<string, number> = { Kritik: 0.5, Yüksek: 2, Normal: 4, Planlı: 8 };
+/** BGN-1: talebin açık İlk Yanıt süresinin bitişi (sureBaslat ile yazılan dosya_sure kaydı); kayıt yoksa null. */
+export async function ilkYanitSonu(c: Db0, talep: string): Promise<Date | null> {
+  return ((await c.query(`SELECT bitis FROM dosya_sure WHERE talep_ref = $1 AND tur = 'İlk Yanıt' AND tamamlanma IS NULL ORDER BY bitis LIMIT 1`, [talep])).rows[0]?.bitis as Date | undefined) ?? null;
+}
 
 /**
  * DGV-1 (CEO 24.12.2026): doğan görevin kaynak işi. Kart başlığında iç kod yerine işin kısa adı yazar; kaynak iş gerçekleşince kart kendiliğinden kapanır.
@@ -278,7 +282,9 @@ export async function ihbarKaydet(c: PoolClient, g: IhbarGirdisi, kullanici: str
     const { mesaiIcinde } = await import('./bildirim.js');
     if (!mesaiIcinde(simdi)) { const n = await (await import('./acil.js')).nobetci(c, 'Dosya Sorumlusu', simdi); if (n) acilisSahibi = n; }
   }
-  await kartAc(c, { tur: 'İhbar Açılış Kontrolü', kategori: 'gorev', baslik: `${no} · Mükerrerlik ve Açılış Kontrolü`, ozet: [`İlk Durum: ${ilkDurum}`, eksik.length ? `Eksik Bilgi: ${eksik.join(', ')}` : '', `İhtiyaç: ${g.ihtiyac.trim()}`].filter(Boolean).join(' · ').slice(0, 300) /* KRT-1: etiketli kısa satırlar */, oncelik: oncelik === 'Kritik' ? 'Kritik' : 'Normal', sahipKullanici: acilisSahibi, hazirlayan: kullanici, nesneTuru: 'Talep', nesneKimligi: id });
+  // BGN-1 (CEO 29.12.2026): kartın son zamanı ihbarın İlk Yanıt süresidir (dosya_sure kaydından; sure.ts saatBul ve tatil kaydırmasıyla aynı kaynak).
+  const ilkYanitSon = await ilkYanitSonu(c, id);
+  await kartAc(c, { tur: 'İhbar Açılış Kontrolü', kategori: 'gorev', baslik: `${no} · Mükerrerlik ve Açılış Kontrolü`, ...(ilkYanitSon ? { sonZaman: ilkYanitSon } : {}), ozet: [`İlk Durum: ${ilkDurum}`, eksik.length ? `Eksik Bilgi: ${eksik.join(', ')}` : '', `İhtiyaç: ${g.ihtiyac.trim()}`].filter(Boolean).join(' · ').slice(0, 300) /* KRT-1: etiketli kısa satırlar */, oncelik: oncelik === 'Kritik' ? 'Kritik' : 'Normal', sahipKullanici: acilisSahibi, hazirlayan: kullanici, nesneTuru: 'Talep', nesneKimligi: id });
   // YG-525: yeni talep Operasyon Müdürünün talep kuyruğuna sistem içi bildirimle düşer; mesai dışında nöbetçi Dosya Sorumlusu da bilgilendirilir (Kritikte SMS).
   { const { mesaiIcinde } = await import('./bildirim.js'); const mesaiDisi = !mesaiIcinde(simdi);
     const om = await rolSahipleri(c, await rolId(c, 'Operasyon Müdürü'));
@@ -467,6 +473,9 @@ export function ihbarYollari(s: FastifyInstance, b: Baglam) {
     const r = await b.db.query(`UPDATE talep SET ilk_yanit_zamani = now(), guncelleme_zamani = now() WHERE kimlik = $1 AND ilk_yanit_zamani IS NULL RETURNING kimlik`, [id]);
     if (!r.rowCount) return y.code(409).send({ hata: 'İlk yanıt daha önce kaydedilmiştir.' });
     await sureBitir(b.db, { tur: 'İlk Yanıt', talep: id });
+    // BGN-1: ilk yanıt verilince kartın süresi durur; talepte başka açık süre varsa onun bitişine, yoksa süresiz olur (kırmızı kalmaz).
+    { const sonraki = (await b.db.query(`SELECT min(bitis) b FROM dosya_sure WHERE talep_ref = $1 AND tamamlanma IS NULL`, [id])).rows[0]?.b as Date | null;
+      await (await import('./is_motoru.js')).kartGuncelle(b.db, { tur: 'İhbar Açılış Kontrolü', nesne: id, durum: ['Bekliyor', 'İade Edildi'] }, { sonZaman: sonraki ?? null }); }
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'İlk Yanıt Kaydedildi', nesneTuru: 'Talep', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });
@@ -517,4 +526,17 @@ export function ihbarYollari(s: FastifyInstance, b: Baglam) {
       return { tamam: true, dosyaNo: hedef?.dosya_no ?? null };
     } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
   });
+}
+
+/** BGN-1 kurulum eşitlemesi: son zamansız açık "Mükerrerlik ve Açılış Kontrolü" kartları, ilk yanıtı verilmemiş ihbarda İlk Yanıt süresinin bitişini alır (ikinci çalıştırmada 0). */
+export async function bgn1IhbarKartlariEsitle(c: Db0): Promise<number> {
+  const { kartGuncelle } = await import('./is_motoru.js'); const { saatBul } = await import('./sure.js');
+  let n = 0;
+  for (const k of (await c.query(`SELECT k.kimlik, t.kimlik talep, t.oncelik, t.bildirim_alinma_zamani FROM is_karti k JOIN talep t ON t.kimlik::text = k.nesne_kimligi
+      WHERE k.tur = 'İhbar Açılış Kontrolü' AND k.durum IN ('Bekliyor', 'İade Edildi') AND k.son_zaman IS NULL AND k.baslik LIKE '%Mükerrerlik ve Açılış Kontrolü' AND t.ilk_yanit_zamani IS NULL`)).rows) {
+    const saat = await saatBul(c, 'İlk Yanıt', k.oncelik);
+    const son = (await ilkYanitSonu(c, k.talep)) ?? (saat !== undefined ? new Date(new Date(k.bildirim_alinma_zamani).getTime() + saat * 3_600_000) : null);
+    if (son && await kartGuncelle(c, { kimlik: k.kimlik, durum: ['Bekliyor', 'İade Edildi'] }, { sonZaman: son })) n++;
+  }
+  return n;
 }

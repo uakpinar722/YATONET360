@@ -14,6 +14,7 @@ import { KapasiteIstisnaKarar } from './KapasiteIstisnasi';
 import { eur, tarih, tarihSaat } from './bicim';
 import { Fragment, createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { istek, type Ben } from './api';
+import { kartKarsilastir } from './kartSirasi';
 import { DosyaHaritasi, IsListeleri, KonumPlani } from './IsGorunumu';
 import { GozdenGecirmeler } from './YonetimTakip';
 import { GelenIletiler } from './GelenIletiler';
@@ -370,9 +371,7 @@ function KademeAtla({ k, yenile }: { k: Kart & { makam?: string }; yenile: () =>
 }
 
 /** EKS-2b (CEO 19.12.2026): kartların aciliyet sırası; gecikmiş, sonra öncelik, sonra en yakın son tarih. */
-const ONCELIK_SIRA: Record<string, number> = { Kritik: 0, 'Yüksek': 1, Normal: 2, 'Planlı': 3 };
-export const aciliyetSirasi = (l: Kart[]) => [...l].sort((a, b) => Number(Boolean(b.gecikmis)) - Number(Boolean(a.gecikmis)) || (ONCELIK_SIRA[a.oncelik] ?? 2) - (ONCELIK_SIRA[b.oncelik] ?? 2)
-  || (a.son_zaman ? Date.parse(a.son_zaman) : Infinity) - (b.son_zaman ? Date.parse(b.son_zaman) : Infinity));
+export const aciliyetSirasi = (l: Kart[]) => [...l].sort(kartKarsilastir); // BGN-1: eşitlikte yeni kart önce (kartSirasi.ts)
 
 /**
  * EKS-2b (CEO 19.12.2026): aynı türden kayıtlar tek satırda "<Tür> · n Kayıt" olarak toplanır; satır açılınca en acil 3 kayıt görünür,

@@ -169,6 +169,17 @@ describe('Bugün (YG-1635)', () => {
     expect(b.sureUyarilari.map((x: any) => x.baslik)).toEqual(['G7', 'G6', 'G5', 'G4', 'G3', 'G2', 'G1']); // 5 sınırı süresi geçenlere uygulanmaz
     expect(b.gorev.length + b.islem.length).toBeGreaterThanOrEqual(7);
   });
+  it('BGN-1: eşit gecikme, öncelik ve son zamanda (ikisi de süresiz dahil) yeni kart önce; sunucu ve web sıralaması aynı', async () => {
+    const { oncelikSirala } = await import('../src/is_motoru.js');
+    const sim = Date.parse('2026-12-29T12:00:00+03:00'); const s = (h: number) => new Date(sim + h * 3_600_000);
+    const l = oncelikSirala([{ ad: 'eski', oncelik: 'Normal', son_zaman: null, olusturma_zamani: s(-48) }, { ad: 'yeni', oncelik: 'Normal', son_zaman: null, olusturma_zamani: s(-1) }, { ad: 'sureli', oncelik: 'Normal', son_zaman: s(200), olusturma_zamani: s(-100) }], sim);
+    expect(l.map((x) => x.ad)).toEqual(['sureli', 'yeni', 'eski']);
+    const yol = new URL('../../web/src/kartSirasi.ts', import.meta.url).href;
+    const { kartKarsilastir } = await import(/* @vite-ignore */ yol) as { kartKarsilastir: (a: object, b: object) => number };
+    const k = (ad: string, x: Record<string, unknown>) => ({ ad, oncelik: 'Normal', son_zaman: null, olusturma_zamani: null, gecikmis: false, ...x });
+    const w = [k('eski', { olusturma_zamani: '2026-12-27T10:00:00Z' }), k('yeni-ihbar', { olusturma_zamani: '2026-12-29T09:00:00Z', son_zaman: '2026-12-29T13:00:00Z' }), k('yeni', { olusturma_zamani: '2026-12-29T08:00:00Z' }), k('gecikmis', { gecikmis: true }), k('kritik', { oncelik: 'Kritik' })];
+    expect([...w].sort(kartKarsilastir).map((x) => x.ad)).toEqual(['gecikmis', 'kritik', 'yeni-ihbar', 'yeni', 'eski']);
+  });
   it('CEO Ajandası yalnız CEO Asistanına açık; CEO\'nun onay dışı işlerini önceliğe göre gösterir', async () => {
     await kartAc(db, { tur: 'Deneme', baslik: 'CEO İşi', sahipKullanici: K[CEO], sonZaman: new Date(Date.now() + 3_600_000) });
     expect((await ist('GET', '/api/bugun/ceo-ajandasi', await gir(DEN))).statusCode).toBe(404);

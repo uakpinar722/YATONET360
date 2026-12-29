@@ -83,3 +83,17 @@ describe('DNT-24 kart sahibi ihbar yetki duvarına çarpmaz', () => {
     expect((await o.ist('GET', `/api/ihbar/${t}`, await o.gir('yk'))).statusCode).toBe(403);
   });
 });
+
+describe('BGN-1 ihbar kartı İlk Yanıt süresiyle', () => {
+  it('Normal öncelikli yeni ihbarın kartı bildirim + 4 saat son zamanlıdır (İlk Yanıt süre kaydıyla aynı); ilk yanıtta süre durur, kart kırmızı kalmaz', async () => {
+    const t = await ihbarKaydet();
+    const r = (await o.sup.query(`SELECT t.oncelik, t.bildirim_alinma_zamani b, s.bitis, s.kaydirma_notu, k.son_zaman FROM talep t JOIN dosya_sure s ON s.talep_ref = t.kimlik AND s.tur = 'İlk Yanıt' JOIN is_karti k ON k.nesne_kimligi = t.kimlik::text AND k.tur = 'İhbar Açılış Kontrolü' WHERE t.kimlik = $1`, [t])).rows[0];
+    expect(r.son_zaman).not.toBeNull();
+    expect(new Date(r.son_zaman).getTime()).toBe(new Date(r.bitis).getTime());
+    const fark = (new Date(r.son_zaman).getTime() - new Date(r.b).getTime()) / 3_600_000;
+    const saat = { Kritik: 0.5, Yüksek: 2, Normal: 4, Planlı: 8 }[r.oncelik as string]!;
+    if (r.kaydirma_notu) expect(fark).toBeGreaterThanOrEqual(saat - 0.02); else expect(Math.abs(fark - saat)).toBeLessThan(0.02);
+    expect((await o.ist('POST', `/api/ihbar/${t}/ilk-yanit`, await o.gir('ds'), {})).statusCode).toBe(200);
+    expect((await o.kart('İhbar Açılış Kontrolü', t)).son_zaman).toBeNull(); // başka açık süre yok: süresiz
+  });
+});
