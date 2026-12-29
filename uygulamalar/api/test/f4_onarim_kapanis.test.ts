@@ -69,7 +69,7 @@ describe('F4: paketli sigortalı dosya onarımdan arşive', () => {
   });
 
   it('(a) parasal onay keşif paketinin ortak onay kartında üçüncü imza; onaylanınca Müşteriye Gönder yok, Dosya Sorumlusuna Dış Gönderim Teyidi', async () => {
-    const kn = await o.ist('POST', `/api/dosya/${S.dosya}/is-emri`, await o.gir('oy'), { tur: 'KN', firma, yer: 'Göcek Marina', kapsam: 'İskele borda hasarının keşfi', bedel: 0 });
+    const kn = await o.ist('POST', `/api/dosya/${S.dosya}/is-emri`, await o.gir('ty'), { tur: 'KN', firma, yer: 'Göcek Marina', kapsam: 'İskele borda hasarının keşfi', bedel: 0 });
     expect(kn.statusCode, kn.body).toBe(200); S.kn = kn.json().kimlik;
     const zaman = new Date(Date.now() + 2 * 86_400_000); zaman.setUTCMinutes(0, 0, 0);
     expect((await o.ist('POST', `/api/firma-portal/is-emri/${S.kn}/yanit`, firmaC, { yanit: 'Kabul', kod: await firmaKodu(), kesifZamani: zaman.toISOString() })).statusCode).toBe(200);

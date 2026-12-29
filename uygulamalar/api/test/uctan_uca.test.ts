@@ -68,7 +68,7 @@ async function akis(tur: 'Sigorta' | 'Bireysel' | 'Kurumsal', sec: { kismi?: boo
 
     // 2. Keşif iş emri (ön onay kaydı yat sahibinin ONY-01 onayını temsil eder) ve kapsam cetveli
     await o.sup.query(`INSERT INTO onay_talebi (dosya_ref, ony_kod, baslik, metin, dugme, alici_ad, telefon, belirtec_ozeti, durum, son_gecerlilik) VALUES ($1,'ONY-01','k','m','d','a','+905550002222',$2,'Onaylandı',now())`, [d.kimlik, `uu${Math.random()}`]);
-    const kn = sec.yurtDisi ? null : ok(await o.ist('POST', `/api/dosya/${d.kimlik}/is-emri`, await o.gir('oy'), { tur: 'KN', firma, yer: 'Marmaris', kapsam: 'Keşif', bedel: 0 }));
+    const kn = sec.yurtDisi ? null : ok(await o.ist('POST', `/api/dosya/${d.kimlik}/is-emri`, await o.gir('ty'), { tur: 'KN', firma, yer: 'Marmaris', kapsam: 'Keşif', bedel: 0 }));
     if (kn) expect((await o.sup.query(`SELECT statu FROM is_emri WHERE kimlik = $1`, [kn.kimlik])).rows[0].statu).toBe('Kabul Bekliyor'); // F2b: firmaya kendiliğinden gider
     const cv = ok(await o.ist('POST', `/api/dosya/${d.kimlik}/cetvel`, await o.gir('tu'), { satirlar: [{ aciklama: 'İnceleme', nitelik: 'Onarım', bedel: 'İşçilik', miktar: 10, birim: 'saat', kartela: 'KESIF-01.01.03-01', olcut: 'Ölçüt' }, ...(sec.kismi ? [{ aciklama: 'Ek İnceleme', nitelik: 'Onarım', bedel: 'İşçilik', miktar: 4, birim: 'saat', kartela: 'KESIF-01.01.03-01', olcut: 'Ölçüt' }] : [])] }));
     ok(await o.karar((await o.kart('Kapsam Cetveli', cv.kimlik)).kimlik, 'ty', 'Onayla'));
@@ -79,7 +79,7 @@ async function akis(tur: 'Sigorta' | 'Bireysel' | 'Kurumsal', sec: { kismi?: boo
 
     // 3. Firma fiyatı, fiyat teklifi ve iç onay zinciri
     if (sec.yurtDisi) { // V-1316: keşif iş emri yok; onaylı kapsam fiyat talebiyle firmaya gider
-      expect((await o.ist('POST', `/api/dosya/${d.kimlik}/is-emri`, await o.gir('oy'), { tur: 'KN', firma, yer: 'Atina', kapsam: 'Keşif', bedel: 0 })).json().hata).toContain('LGM Teknik Uzmanınca');
+      expect((await o.ist('POST', `/api/dosya/${d.kimlik}/is-emri`, await o.gir('ty'), { tur: 'KN', firma, yer: 'Atina', kapsam: 'Keşif', bedel: 0 })).json().hata).toContain('LGM Teknik Uzmanınca');
       expect((await o.ist('GET', `/api/firma-portal/dosya/${d.kimlik}/kapsam`, firmaC)).statusCode).toBe(404);
       ok(await o.ist('POST', `/api/dosya/${d.kimlik}/fiyat-talebi`, await o.gir('ds'), { firma }));
     }
@@ -116,7 +116,7 @@ async function akis(tur: 'Sigorta' | 'Bireysel' | 'Kurumsal', sec: { kismi?: boo
     expect((await statu(d.kimlik)).asama).toBe('Uygulama');
 
     // 5. Onarım iş emri, iç onay, firma kabulü (kodla), başlangıç kontrolü
-    const e = ok(await o.ist('POST', `/api/dosya/${d.kimlik}/is-emri`, await o.gir('oy'), { tur: 'ON', teknikSonuc: 'S', firma, yer: 'Marmaris', kapsam: 'Onarım', teklif: t.kimlik, bedel: 510, tehlikeliAtik: true, atikSorumlusu: 'Firma Çevre Sorumlusu' }));
+    const e = ok(await o.ist('POST', `/api/dosya/${d.kimlik}/is-emri`, await o.gir('ty'), { tur: 'ON', teknikSonuc: 'S', firma, yer: 'Marmaris', kapsam: 'Onarım', teklif: t.kimlik, bedel: 510, tehlikeliAtik: true, atikSorumlusu: 'Firma Çevre Sorumlusu' }));
     const ek = await o.kart('İş Emri', e.kimlik); if (ek.zincir.length > 1) ok(await o.karar(ek.kimlik, 'opm', 'Onaya Gönder'));
     ok(await o.karar(ek.kimlik, 'tid', 'Onayla'));
     await o.sup.query(`UPDATE kullanici_hesabi SET totp_son_adim = 0 WHERE e_posta = $1`, [FIRMA_EP]);
@@ -228,7 +228,7 @@ describe('uçtan uca: onarım dosyası ihbardan kapanışa (TST-1)', () => {
     ok(await o.ist('POST', `/api/onay/${bag}/karar`, undefined, { kod, kutular: Object.fromEntries(kutular.filter((x) => x.zorunlu).map((x) => [x.ad, true])) })); // erken ifa kutusu işaretlenmedi
     const c = (await o.sup.query(`SELECT erken_ifa_onayi, (cayma_bitis - sozlesme_zamani) > interval '13 days' ondort FROM on_bilgilendirme_cayma_kaydi WHERE teklif_ref = $1`, [t])).rows[0];
     expect(c).toEqual({ erken_ifa_onayi: false, ondort: true });
-    const ie = () => o.gir('oy').then((k) => o.ist('POST', `/api/dosya/${d.kimlik}/is-emri`, k, { tur: 'ON', teknikSonuc: 'S', firma, yer: 'Marmaris', kapsam: 'Onarım', teklif: t, bedel: 510 }));
+    const ie = () => o.gir('ty').then((k) => o.ist('POST', `/api/dosya/${d.kimlik}/is-emri`, k, { tur: 'ON', teknikSonuc: 'S', firma, yer: 'Marmaris', kapsam: 'Onarım', teklif: t, bedel: 510 }));
     expect((await ie()).json().hata).toContain('yasal bekleme');
     ok(await o.ist('POST', `/api/teklif/${t}/cayma`, await o.gir('ds')));
     await o.sup.query(`UPDATE on_bilgilendirme_cayma_kaydi SET cayma_bitis = now() - interval '1 minute' WHERE teklif_ref = $1`, [t]); // süre dolsa da cayma kaydı engeller

@@ -65,27 +65,28 @@ async function taslakKur(c: PoolClient, dosya: string, yapan: string | null): Pr
   const kalemler = await taslakKalemleri(c, t.kimlik);
   if (!kalemler.length) return null;
   const d = (await c.query(`SELECT dosya_no, oncelik, konum FROM dosya WHERE kimlik = $1`, [dosya])).rows[0];
-  const om = (await c.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Operasyon Müdürü' AND bitis_zamani IS NULL ORDER BY olusturma_zamani DESC LIMIT 1`, [dosya])).rows[0]?.kullanici_ref as string | undefined;
+  // İSE-1 (CEO 29.12.2026): onarım iş emrini dosyanın Teknik Müdürü hazırlar ve onaya gönderir (önceden Operasyon Müdürü).
+  const om = (await c.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Teknik Müdür' AND bitis_zamani IS NULL ORDER BY olusturma_zamani DESC LIMIT 1`, [dosya])).rows[0]?.kullanici_ref as string | undefined;
   const hazirlayan = om ?? yapan; if (!hazirlayan) return null;
   const kn = (await c.query(`SELECT uygulama_yeri FROM is_emri WHERE kimlik = $1`, [t.kn])).rows[0];
   const bedel = R2(kalemler.reduce((a, k) => a + R2(Number(k.birim_maliyet_eur ?? 0) * Number(k.miktar)), 0));
   const kapsam = `Onaylı fiyat teklifi ${t.teklif_no} kalemlerinin onarımı:\n${kalemler.map((k) => `${k.sira_no}. ${k.aciklama}: ${sayiYaz(k.miktar)} ${k.birim}`).join('\n')}`;
-  const sonuc = `Kabul ölçütleri sağlanmış olacak:\n${kalemler.map((k) => `${k.sira_no}. ${k.aciklama}: ${k.kabul_olcutu?.trim() || 'Kabul ölçütü teklif kaleminde yazılı değil; Operasyon Müdürü yazar.'}`).join('\n')}`;
+  const sonuc = `Kabul ölçütleri sağlanmış olacak:\n${kalemler.map((k) => `${k.sira_no}. ${k.aciklama}: ${k.kabul_olcutu?.trim() || 'Kabul ölçütü teklif kaleminde yazılı değil; Teknik Müdür yazar.'}`).join('\n')}`;
   const no = await altNumara(c, d.dosya_no, 'ON');
   const e = (await c.query(`INSERT INTO is_emri (is_emri_no, is_emri_turu, dosya_ref, teklif_ref, kurulus_ref, uygulama_yeri, kapsam, firma_bedeli_eur, hazirlayan_ref, teknik_sonuc) VALUES ($1,'ON',$2,$3,$4,$5,$6,$7,$8,$9) RETURNING kimlik`,
     [no, dosya, t.kimlik, t.kurulus_ref, kn?.uygulama_yeri ?? d.konum ?? 'Yatın bulunduğu yer', kapsam, bedel, hazirlayan, sonuc])).rows[0];
   await izYaz(c, { aktor: yapan, eylem: 'Onarım İş Emri Taslağı Hazırlandı', nesneTuru: 'İş Emri', nesneKimligi: e.kimlik, yeni: { no, teklif: t.teklif_no, kalem: kalemler.length, bedel }, sonuc: 'Başarılı' });
-  // F4 (CEO 26.12.2026): Operasyon Müdürünün ayrı "Onarım İş Emrini Kontrol Et" adımı kalkar; iş emri onaylı tekliften dolu olarak doğrudan tek onay kartına
+  // F4 (CEO 26.12.2026): Operasyon Müdürünün (İSE-1 sonrası Teknik Müdürün) ayrı "Onarım İş Emrini Kontrol Et" adımı kalkar; iş emri onaylı tekliften dolu olarak doğrudan tek onay kartına
   // (mevcut İş Emri onay kademesi) gider. Bütün iş emri denetimleri POST /dosya/:id/is-emri ile aynı işlevde çalışır; denetimlerden biri tutmazsa ya da dosyada
-  // Operasyon Müdürü yoksa taslak kalır ve eski kontrol görevi engelle birlikte açılır (koşullu adım yalnız koşulda görünür).
-  let engel = om ? null : 'Dosyaya Operasyon Müdürü atanmamış.';
+  // Teknik Müdür yoksa taslak kalır ve eski kontrol görevi engelle birlikte açılır (koşullu adım yalnız koşulda görünür).
+  let engel = om ? null : 'Dosyaya Teknik Müdür atanmamış.';
   const ic = (await import('./firma.js')).isEmriIcCagri;
   if (om && ic) {
     await c.query('SAVEPOINT f4_onarim_gonder');
     const r = await ic(c, om, dosya, { taslak: e.kimlik });
     if (r.kod === 200) {
       await c.query('RELEASE SAVEPOINT f4_onarim_gonder');
-      await izYaz(c, { aktor: null, eylem: 'Onarım İş Emri Kendiliğinden Onaya Gönderildi', nesneTuru: 'İş Emri', nesneKimligi: e.kimlik, yeni: { no, teklif: t.teklif_no, kalem: kalemler.length, bedel, hazirlayan: 'Operasyon Müdürü' }, sonuc: 'Başarılı', kanal: 'Sistem' });
+      await izYaz(c, { aktor: null, eylem: 'Onarım İş Emri Kendiliğinden Onaya Gönderildi', nesneTuru: 'İş Emri', nesneKimligi: e.kimlik, yeni: { no, teklif: t.teklif_no, kalem: kalemler.length, bedel, hazirlayan: 'Teknik Müdür' }, sonuc: 'Başarılı', kanal: 'Sistem' });
       return e.kimlik as string;
     }
     await c.query('ROLLBACK TO SAVEPOINT f4_onarim_gonder');
@@ -97,7 +98,7 @@ async function taslakKur(c: PoolClient, dosya: string, yapan: string | null): Pr
       for (const ol of await u.isEmriIzinOlaylari(c, kl, kapsam)) await u.uyumEngeli(c, ol, 'Dosya', dosya);
     }
   } else if (om && !ic) engel = 'İş emri kendiliğinden onaya gönderilemedi.';
-  await kartAc(c, { tur: ONARIM_KONTROL, kategori: 'islem', baslik: `${d.dosya_no} · Onarım İş Emrini Kontrol Et`, ozet: `${no} onaylı ${t.teklif_no} teklifinden hazırlandı: ${kalemler.length} kalem. Kendiliğinden onaya gönderilemedi: ${engel} Eksiği giderip Kontrol Ettim, Onaya Gönder deyiniz.`.slice(0, 1000), oncelik: d.oncelik === 'Kritik' ? 'Kritik' : 'Yüksek', ...(om ? { sahipKullanici: om } : { sahipRol: await rolId(c, 'Operasyon Müdürü') }), nesneTuru: 'İş Emri', nesneKimligi: e.kimlik });
+  await kartAc(c, { tur: ONARIM_KONTROL, kategori: 'islem', baslik: `${d.dosya_no} · Onarım İş Emrini Kontrol Et`, ozet: `${no} onaylı ${t.teklif_no} teklifinden hazırlandı: ${kalemler.length} kalem. Kendiliğinden onaya gönderilemedi: ${engel} Eksiği giderip Kontrol Ettim, Onaya Gönder deyiniz.`.slice(0, 1000), oncelik: d.oncelik === 'Kritik' ? 'Kritik' : 'Yüksek', ...(om ? { sahipKullanici: om } : { sahipRol: await rolId(c, 'Teknik Müdür') }), nesneTuru: 'İş Emri', nesneKimligi: e.kimlik });
   return e.kimlik as string;
 }
 
@@ -143,7 +144,25 @@ export function onarimTaslagiYollari(s: FastifyInstance, b: Baglam) {
     const eksik = await (await import('./portal.js')).ruhsatKimlikEksikleri(b.db, id);
     // F4: taslak yalnız kendiliğinden onaya gönderilemediyse görünür; engel kontrol görevinin özetinde yazılıdır.
     const engel = ((await b.db.query(`SELECT ozet FROM is_karti WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor' ORDER BY olusturma_zamani DESC LIMIT 1`, [ONARIM_KONTROL, e.kimlik])).rows[0]?.ozet as string | undefined)?.match(/Kendiliğinden onaya gönderilemedi: (.*?) Eksiği giderip/)?.[1] ?? null;
-    const kontrolEder = Boolean((await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND rol = 'Operasyon Müdürü' AND bitis_zamani IS NULL`, [id, o.kullanici])).rowCount);
+    const kontrolEder = await (await import('./dosya_rolu.js')).dosyaRolunuTasir(b.db, id, o.kullanici, 'Teknik Müdür'); // İSE-1
     return { taslak: { kimlik: e.kimlik, isEmriNo: e.is_emri_no, firma, firmaKimligi: e.kurulus_ref, teklif, teklifKimligi: e.teklif_ref, yer: e.uygulama_yeri, kapsam: e.kapsam, teknikSonuc: e.teknik_sonuc, bedel: e.firma_bedeli_eur === null ? null : Number(e.firma_bedeli_eur), kalemler }, belgeUyarisi: eksik.length ? `Ruhsat ve kimlik belgesi eksik: ${eksik.join(', ')}. İş emri gönderilebilir; belgeleri Belgeler bölümünden yükleyiniz.` : null, kontrolEder, engel };
   });
+}
+
+/**
+ * İSE-1 kurulum eşitlemesi (genel, tekrar çalıştırılabilir; ikinci çalıştırmada 0): iş emri çıkarmayı isteyen açık kartlar (Keşif Talebi Hazır, Onarım İş Emrini Kontrol Et,
+ * Ek İş İş Emri Gerekli, Firma Ek İş Bildirdi) dosyanın Teknik Müdüründe değilse ona geçer (kart, nesne ve süre aynı kalır). Teknik Müdürü olmayan dosyaya dokunulmaz.
+ */
+export async function ise1KartlariniEsitle(c: PoolClient): Promise<{ tasinan: number; tmYok: number }> {
+  const { kartGuncelle } = await import('./is_motoru.js');
+  const l = (await c.query(`SELECT k.kimlik, k.sahip_kullanici_ref, (SELECT a.kullanici_ref FROM dosya_ekibi_atamasi a WHERE a.dosya_ref = x.dosya AND a.rol = 'Teknik Müdür' AND a.bitis_zamani IS NULL ORDER BY a.olusturma_zamani DESC LIMIT 1) tm
+      FROM is_karti k CROSS JOIN LATERAL (SELECT coalesce((SELECT d.kimlik FROM dosya d WHERE d.kimlik::text = k.nesne_kimligi), (SELECT e.dosya_ref FROM is_emri e WHERE e.kimlik::text = k.nesne_kimligi), (SELECT s.dosya_ref FROM sapma_kaydi s WHERE s.kimlik::text = k.nesne_kimligi)) dosya) x
+      WHERE k.tur IN ('Keşif Talebi Hazır', 'Onarım İş Emrini Kontrol Et', 'Ek İş İş Emri Gerekli', 'Firma Ek İş Bildirdi') AND k.kapanma_zamani IS NULL AND x.dosya IS NOT NULL`)).rows;
+  let tasinan = 0; let tmYok = 0;
+  for (const k of l) {
+    if (!k.tm) { tmYok++; continue; }
+    if (k.sahip_kullanici_ref === k.tm) continue;
+    tasinan += await kartGuncelle(c, { kimlik: k.kimlik, acik: true }, { sahipKullanici: k.tm, sahipRol: null });
+  }
+  return { tasinan, tmYok };
 }

@@ -20,7 +20,7 @@ async function firmaGir() {
 }
 /** Firmaya giden ve firmaca kabul edilmiş keşif iş emri (aynı dosyada ikinci kez çağrılınca ek kapsamın keşif iş emri). */
 async function kesifIsEmri(dosya: string, kapsam = 'Keşif') {
-  const r = await o.ist('POST', `/api/dosya/${dosya}/is-emri`, await o.gir('oy'), { tur: 'KN', firma, yer: 'Marmaris', kapsam, bedel: 0 });
+  const r = await o.ist('POST', `/api/dosya/${dosya}/is-emri`, await o.gir('ty'), { tur: 'KN', firma, yer: 'Marmaris', kapsam, bedel: 0 });
   expect(r.statusCode, r.body).toBe(200);
   expect((await o.sup.query(`SELECT statu FROM is_emri WHERE kimlik = $1`, [r.json().kimlik])).rows[0].statu).toBe('Kabul Bekliyor');
   await o.sup.query(`UPDATE is_emri SET statu = 'Başlangıç Kontrolünde', firma_yaniti = 'Kabul', firma_kabul_zamani = now() WHERE kimlik = $1`, [r.json().kimlik]);

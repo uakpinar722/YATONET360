@@ -1292,7 +1292,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
       if (!(await c.query(`UPDATE dosya SET oncelik = 'Yüksek', risk_kontrol_zamani = now(), guncelleme_zamani = now() WHERE kimlik = $1 AND oncelik = 'Kritik'`, [id])).rowCount) { await c.query('ROLLBACK'); return y.code(409).send({ hata: 'Dosya Kritik öncelikte değildir.' }); }
       await sureBitir(c, { tur: 'Sahaya Ulaşma', dosya: id });
       await sureBaslat(c, { tur: 'Randevu İletişimi', oncelik: 'Yüksek', baslangic: new Date(), dosya: id });
-      // DNT-133: Kritik açılışta keşif talebi hazırlanmamıştı; risk kontrol altına alınınca (keşif iş emri yoksa) Operasyon Müdürüne keşif talebi görevi açılır.
+      // DNT-133: Kritik açılışta keşif talebi hazırlanmamıştı; risk kontrol altına alınınca (keşif iş emri yoksa) Teknik Müdüre keşif talebi görevi açılır (İSE-1).
       if (!d.yurt_disi && !(await c.query(`SELECT 1 FROM is_emri WHERE dosya_ref = $1 AND is_emri_turu = 'KN' AND statu <> 'İptal' LIMIT 1`, [id])).rowCount && !(await c.query(`SELECT 1 FROM is_karti WHERE tur = 'Keşif Talebi Hazır' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id])).rowCount)
         await (await import('./kesif_talebi.js')).kesifTalebiHazirla(c, id, d.dosya_no);
       const ekip = (await c.query(`SELECT DISTINCT kullanici_ref k FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND bitis_zamani IS NULL`, [id])).rows.map((r) => r.k as string);

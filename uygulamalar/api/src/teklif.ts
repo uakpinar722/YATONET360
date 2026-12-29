@@ -906,7 +906,8 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
     // F6a-K2: paketli dosyada elle Ek Fiyat Teklifi yalnız kendiliğinden hazırlanamayan onaylı paketin firma teklifiyle açılır; paketsiz dosyada sınır yoktur (null).
     const elleEkFirma = await (await import('./teklif_kesif.js')).onayliPaketVar(b.db, id)
       ? (await b.db.query(`SELECT firma_teklifi_ref k FROM kesif_paketi WHERE dosya_ref = $1 AND durum = 'Onaylandı' AND fiyat_teklifi_ref IS NULL`, [id])).rows.map((r) => r.k as string) : null;
-    return { cetveller, teklifler, firma, isEmirleri, zarfSapmalari, elleEkFirma, ekonomikKilit: !(await ekonomikKilitEngeli(b.db, id) === null) };
+    const isEmriVerir = await (await import('./dosya_rolu.js')).dosyaRolunuTasir(b.db, id, i.oturum!.kullanici, 'Teknik Müdür'); // İSE-1: iş emri formu (vekil ve ikiz görevli dahil)
+    return { cetveller, teklifler, firma, isEmirleri, zarfSapmalari, elleEkFirma, isEmriVerir, ekonomikKilit: !(await ekonomikKilitEngeli(b.db, id) === null) };
   });
 
   // YG-174: Muhasebe ve Finans Uzmanı gerekçeli indirim talebi açar; talep tutardan bağımsız GMY'ye çıkar, %5 üzeri GMY görüşüyle CEO'ya gider.

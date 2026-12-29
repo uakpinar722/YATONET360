@@ -7,7 +7,7 @@ import { STablo } from './SiraliTablo';
 
 /**
  * F2b (CEO 26.12.2026): onarım iş emri onaylı tekliften dolu gelir. Program eksper veya sigorta onayından sonra taslağı hazırlar (firma, onaylanan kalemler,
- * miktar, kabul ölçütü, firma bedeli, beklenen teknik sonuç) ve F4 ile doğrudan onaya gönderir; bu bölüm yalnız gönderim engelde kalınca görünür. Operasyon Müdürü burada kontrol eder, gerekirse kapsamı, teknik sonucu ve tarihleri düzeltir ve
+ * miktar, kabul ölçütü, firma bedeli, beklenen teknik sonuç) ve F4 ile doğrudan onaya gönderir; bu bölüm yalnız gönderim engelde kalınca görünür. Teknik Müdür (İSE-1) burada kontrol eder, gerekirse kapsamı, teknik sonucu ve tarihleri düzeltir ve
  * tek düğmeyle onay zincirine gönderir. Ruhsat ve kimlik belgesi eksikse uyarı görünür; gönderimi engellemez. Taslak yoksa bölüm hiç görünmez.
  */
 type Taslak = { kimlik: string; isEmriNo: string; firma: string; teklif: string; yer: string; kapsam: string; teknikSonuc: string | null; bedel: number | null; kalemler: { sira: number; aciklama: string; miktar: number; birim: string; kabulOlcutu: string | null; satir: string | null }[] };
@@ -32,7 +32,7 @@ export function OnarimTaslagi({ id, yenile }: { id: string; yenile: () => unknow
   return <Blok baslik="Onarım İş Emri Taslağı">
     {hata && <div className="hata" role="alert">{hata}</div>}{not && <div className="not" role="status">{not}</div>}<TaslakNotu onek={TK} />
     {/* F4 (CEO 26.12.2026): iş emri normalde kendiliğinden onaya gider; bu bölüm yalnız program gönderemediğinde (engel) görünür. */}
-    <div className="not" role="status">{v.engel ? `Program iş emrini kendiliğinden onaya gönderemedi: ${v.engel} ` : ''}{v.kontrolEder ? ((v.engel ?? '').startsWith('Bu işlem için kanıt bekleniyor') ? 'Teknik Müdür Uyum Görevleri bölümünde kanıtı yükler, Operasyon Müdürü doğrular; ardından Kontrol Ettim, Onaya Gönder deyiniz.' : 'Eksiği giderip Kontrol Ettim, Onaya Gönder deyiniz.') : 'Dosyanın Operasyon Müdürü eksiği giderip onaya gönderir.'}</div>
+    <div className="not" role="status">{v.engel ? `Program iş emrini kendiliğinden onaya gönderemedi: ${v.engel} ` : ''}{v.kontrolEder ? ((v.engel ?? '').startsWith('Bu işlem için kanıt bekleniyor') ? 'Teknik Müdür Uyum Görevleri bölümünde kanıtı yükler, Operasyon Müdürü doğrular; ardından Kontrol Ettim, Onaya Gönder deyiniz.' : 'Eksiği giderip Kontrol Ettim, Onaya Gönder deyiniz.') : 'Dosyanın Teknik Müdürü eksiği giderip onaya gönderir.'}</div>
     {v.belgeUyarisi && <div className="uyari" role="note">⚠ {v.belgeUyarisi}</div>}
     <div className="not">{t.isEmriNo} · Firma: {t.firma} · Teklif: {t.teklif}{t.bedel !== null ? ` · Firma Bedeli: ${eur(t.bedel)}` : ''}</div>
     <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Sıra</th><th>Kalem</th><th className="sut-dar">Miktar</th><th>Kabul Ölçütü</th></tr></thead>

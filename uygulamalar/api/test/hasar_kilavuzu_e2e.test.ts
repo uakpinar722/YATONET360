@@ -214,7 +214,7 @@ describe('Sigortalı hasar dosyası kılavuzu (DNT-21): ihbardan arşive, R01 de
     beklenen(9, kimde('Dosya Sorumlusu') === K.gmy && kimde('Operasyon Müdürü') === K.gmy && kimde('Teknik Müdür') === K.tod && kimde('Teknik Uzman') === K.tod, `ekip ataması kılavuzla aynı değil (${JSON.stringify(ekip)})`);
     const d9 = await dosyaDurumu();
     beklenen(9, d9.statu === 'Aktif' && d9.asama === 'Keşif', `dosya ${d9.statu} / ${d9.asama} (kılavuz: Aktif / Keşif)`);
-    await kartDusmeli(9, 'Keşif Talebi Hazır', S.dosya, ['gmy'], 'Keşif Talebi Hazır');
+    await kartDusmeli(9, 'Keşif Talebi Hazır', S.dosya, ['tod'], 'Keşif Talebi Hazır'); // İSE-1: keşif iş emrini Teknik Müdür (TOD) verir
     for (const x of (await o.sup.query(`SELECT kimlik, sahip_kullanici_ref FROM is_karti WHERE tur = 'Yat Değeri Görüşü' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [S.dosya])).rows) {
       const kim = await kartKimde(x.kimlik);
       beklenen(9, JSON.stringify(kim) === JSON.stringify(['gmy']), `Yat Değeri kartı ${kim.join(', ') || 'kimsede'} görünüyor (YDG-2: yalnız Operasyon Müdürü GMY)`);
@@ -237,8 +237,9 @@ describe('Sigortalı hasar dosyası kılavuzu (DNT-21): ihbardan arşive, R01 de
 
   it('B. Keşif (adım 13–30)', async () => {
     const g = await gir('gmy'); const t = await gir('tod'); const f = await firmaGir();
-    // 13. Keşif iş emri: Operasyon Müdürü (GMY), mali limit 0 → onaya gitmez. F2b (CEO 26.12.2026): iş emri firmaya kendiliğinden gider (Firmaya Gönder görevi yoktur).
-    const kn = ok(await o.ist('POST', `/api/dosya/${S.dosya}/is-emri`, g, { tur: 'KN', firma: S.firma, secimGerekcesi: 'Bölgede yetkin ve uygun', yer: 'Göcek Marina', kapsam: 'İskele borda çarpma hasarının keşfi', bedel: 0 }), '#13');
+    // 13. Keşif iş emri: İSE-1 (CEO 29.12.2026) Teknik Müdür (TOD), mali limit 0 → onaya gitmez. F2b (CEO 26.12.2026): iş emri firmaya kendiliğinden gider (Firmaya Gönder görevi yoktur).
+    beklenen(13, (await o.ist('POST', `/api/dosya/${S.dosya}/is-emri`, g, { tur: 'KN', firma: S.firma, yer: 'Göcek Marina', kapsam: 'Keşif', bedel: 0 })).statusCode === 403, 'İSE-1: Operasyon Müdürü (GMY) iş emri çıkarabildi');
+    const kn = ok(await o.ist('POST', `/api/dosya/${S.dosya}/is-emri`, t, { tur: 'KN', firma: S.firma, secimGerekcesi: 'Bölgede yetkin ve uygun', yer: 'Göcek Marina', kapsam: 'İskele borda çarpma hasarının keşfi', bedel: 0 }), '#13');
     S.kesifIE = kn.kimlik;
     beklenen(13, !(await kartAl('İş Emri', S.kesifIE)), 'mali limiti 0 olan keşif iş emri onaya gitti');
     beklenen(13, !(await kartAl('Firmaya Gönder', S.kesifIE)), 'F2b: Firmaya Gönder görevi açıldı (iş emri firmaya kendiliğinden gitmeli)');
@@ -397,16 +398,17 @@ describe('Sigortalı hasar dosyası kılavuzu (DNT-21): ihbardan arşive, R01 de
     const a40 = await o.ist('POST', `/api/dosya/${S.dosya}/ekip`, g, { kullanici: K.hud, rol: 'Kalite Uzmanı' });
     beklenen(41, a40.statusCode === 200, `GMY HUD'u Kalite Uzmanı atayamadı (${a40.statusCode} ${a40.body.slice(0, 200)})`);
     beklenen(41, !(await kartAl('Kalite Uzmanı Ataması', S.dosya)), 'Kalite Uzmanı atama kartları kapanmadı');
-    // 42. GMY (Operasyon Müdürü) onarım iş emrini oluşturur (paketsiz dosya; paketli dosyada iş emri onaylı tekliften kendiliğinden oluşup onaya gider, F4); bedel 5.000,00 EUR altı → İç Onayda.
+    // 42. İSE-1: TOD (Teknik Müdür) onarım iş emrini oluşturur (paketsiz dosya; paketli dosyada iş emri onaylı tekliften kendiliğinden oluşup onaya gider, F4); bedel 5.000,00 EUR altı → İç Onayda.
     const bedel = Number((await o.sup.query(`SELECT toplam_eur FROM firma_fiyat_teklifi WHERE kimlik = $1`, [S.firmaTeklifi])).rows[0].toplam_eur);
     expect(bedel).toBeLessThan(5000);
-    const on = ok(await o.ist('POST', `/api/dosya/${S.dosya}/is-emri`, g, { tur: 'ON', firma: S.firma, secimGerekcesi: 'Keşfi yapan firma', yer: 'Göcek Marina', kapsam: 'İskele borda laminasyon ve jelkot onarımı', teknikSonuc: 'Borda yüzeyi düzgün, laminasyon sağlam', teklif: S.teklif, bedel }), '#42');
+    const on = ok(await o.ist('POST', `/api/dosya/${S.dosya}/is-emri`, await gir('tod'), { tur: 'ON', firma: S.firma, secimGerekcesi: 'Keşfi yapan firma', yer: 'Göcek Marina', kapsam: 'İskele borda laminasyon ve jelkot onarımı', teknikSonuc: 'Borda yüzeyi düzgün, laminasyon sağlam', teklif: S.teklif, bedel }), '#42');
     S.onarimIE = on.kimlik;
     beklenen(42, (await ieDurum(S.onarimIE!)) === 'İç Onayda', `onarım iş emri ${await ieDurum(S.onarimIE!)} (kılavuz: İç Onayda)`);
-    // 43. Tek onay kartı: R01 §9 gereği hazırlayan GMY Operasyon Müdürü makamının tek sahibi olduğundan kart önce TOD'a düşer; TOD "Onaya Gönder", aynı kartta TİD "Onayla" → Kabul Bekliyor.
-    const k43 = await kartDusmeli(43, 'İş Emri', S.onarimIE, ['tod'], 'İş Emri Onayı (TOD)');
-    if (k43 && await karar(43, k43.kimlik, 'tod', 'Onaya Gönder', 'Onarım İş Emri')) {
-      beklenen(43, JSON.stringify(await kartKimde(k43.kimlik)) === JSON.stringify(['tid']), `TOD'dan sonra kart ${(await kartKimde(k43.kimlik)).join(', ') || 'kimsede'} kişisinde (kılavuz: tid)`);
+    // 43. Tek onay kartı (İSE-1): hazırlayan TOD; onay zinciri değişmedi (ara kademe Operasyon Müdürü makamı, son makam limite göre TİD). Kart önce Operasyon Müdürü GMY'ye
+    // düşer ("Onaya Gönder"), aynı kartta TİD "Onayla" → Kabul Bekliyor. Hazırlayan kendi iş emrini onaylamaz: TOD zincirde olsaydı makam bir üst kademeye çıkardı (zinciriDuzelt).
+    const k43 = await kartDusmeli(43, 'İş Emri', S.onarimIE, ['gmy'], 'İş Emri Onayı (Operasyon Müdürü GMY)');
+    if (k43 && await karar(43, k43.kimlik, 'gmy', 'Onaya Gönder', 'Onarım İş Emri')) {
+      beklenen(43, JSON.stringify(await kartKimde(k43.kimlik)) === JSON.stringify(['tid']), `GMY'den sonra kart ${(await kartKimde(k43.kimlik)).join(', ') || 'kimsede'} kişisinde (kılavuz: tid)`);
       await karar(43, k43.kimlik, 'tid', 'Onayla', 'Onarım İş Emri');
     }
     beklenen(43, (await ieDurum(S.onarimIE!)) === 'Kabul Bekliyor', `onarım iş emri ${await ieDurum(S.onarimIE!)} (kılavuz: Kabul Bekliyor)`);

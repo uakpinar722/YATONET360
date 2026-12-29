@@ -168,7 +168,7 @@ describe('AÇ-4, AÇ-6, AÇ-2: keşiften onarım iş emrine', () => {
     let st = (await o.sup.query(`SELECT sigorta_taraf_ref FROM dosya_sigorta_kaydi WHERE dosya_ref = $1`, [S.dosya])).rows[0]?.sigorta_taraf_ref as string | null;
     if (!st) { st = (await o.sup.query(`INSERT INTO dosya_tarafi (dosya_ref, taraf_rolu, kurulus_unvani, kisi_adi_soyadi, olusturan_ref) VALUES ($1,'Sigorta Şirketi','SG','Hasar Birimi',$2) RETURNING kimlik`, [S.dosya, o.K.ds])).rows[0].kimlik; await o.sup.query(`UPDATE dosya_sigorta_kaydi SET sigorta_taraf_ref = $2 WHERE dosya_ref = $1`, [S.dosya, st]); }
     await o.sup.query(`UPDATE dosya_tarafi SET eposta = 'hasar.f2ek@sg-sigorta.com.tr' WHERE kimlik = $1`, [st]);
-    const r = await o.ist('POST', `/api/dosya/${S.dosya}/is-emri`, await o.gir('oy'), { tur: 'KN', firma, yer: 'Bodrum Marina', kapsam: 'Pervane hasarının keşfi', bedel: 0 });
+    const r = await o.ist('POST', `/api/dosya/${S.dosya}/is-emri`, await o.gir('ty'), { tur: 'KN', firma, yer: 'Bodrum Marina', kapsam: 'Pervane hasarının keşfi', bedel: 0 });
     expect(r.statusCode, r.body).toBe(200); S.kn = r.json().kimlik;
     S.ticari = (await o.sup.query(`SELECT ticari_sorumlu_ref FROM dosya WHERE kimlik = $1`, [S.dosya])).rows[0].ticari_sorumlu_ref;
     expect([o.K.ts, o.K.ts2]).toContain(S.ticari);
@@ -194,7 +194,7 @@ describe('AÇ-4, AÇ-6, AÇ-2: keşiften onarım iş emrine', () => {
   it('işaretlenmezse bugünkü gibi: izinli işlem eklenmez, Teknik Müdüre bildirim gitmez', async () => {
     const d = await o.dosyaAc(); await o.ekipKur(d.kimlik);
     await o.sup.query(`INSERT INTO onay_talebi (dosya_ref, ony_kod, baslik, metin, dugme, alici_ad, telefon, belirtec_ozeti, durum, son_gecerlilik) VALUES ($1,'ONY-01','k','m','d','a','+905550002222',$2,'Onaylandı',now())`, [d.kimlik, `x${Math.random()}`]);
-    const r = await o.ist('POST', `/api/dosya/${d.kimlik}/is-emri`, await o.gir('oy'), { tur: 'KN', firma, yer: 'Marmaris', kapsam: 'Keşif', bedel: 0 }); expect(r.statusCode, r.body).toBe(200);
+    const r = await o.ist('POST', `/api/dosya/${d.kimlik}/is-emri`, await o.gir('ty'), { tur: 'KN', firma, yer: 'Marmaris', kapsam: 'Keşif', bedel: 0 }); expect(r.statusCode, r.body).toBe(200);
     const zaman = new Date(Date.now() + 3 * 86_400_000); zaman.setUTCMinutes(0, 0, 0);
     const y = await o.ist('POST', `/api/firma-portal/is-emri/${r.json().kimlik}/yanit`, firmaC, { yanit: 'Kabul', kod: await firmaKodu(), kesifZamani: zaman.toISOString() });
     expect(y.statusCode, y.body).toBe(200);

@@ -1,7 +1,6 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { birKez } from './bildirim.js';
-import { onizlemeDegil } from './etkin_rol.js';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
 import { dilKod, rolId, yatTarafinaYaz } from './ihbar.js';
@@ -26,11 +25,7 @@ const POLICE = 'Hukuk, Risk ve Uyum Direktörü';
  * iki kişilik ortak karar ve uyuşmazlık kartı yoktur. Değer değişiklikleri denetim izinde kalır (YG-1716).
  */
 export async function yatDegeriniGirebilir(db: Db, dosya: string, kullanici: string): Promise<boolean> {
-  return Boolean((await db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND rol = $3 AND bitis_zamani IS NULL
-    UNION ALL SELECT 1 FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $2 AND x.rol_adi = $3 AND a.atama_turu IN ('İkiz Görev', 'Geçici Vekil') AND a.atama_durumu = 'Aktif'
-      AND a.baslangic_tarihi <= current_date AND (a.bitis_tarihi IS NULL OR a.bitis_tarihi >= current_date) AND ${onizlemeDegil('a.kullanici_ref')}
-    UNION ALL SELECT 1 FROM vekalet v JOIN rol x ON x.kimlik = v.rol_ref WHERE v.vekil_ref = $2 AND x.rol_adi = $3 AND v.durum = 'Aktif' AND NOT v.yalniz_hazirlik AND v.baslangic_tarihi <= current_date AND v.bitis_tarihi >= current_date
-    LIMIT 1`, [dosya, kullanici, YAT_DEGERI_ROLU])).rowCount);
+  return (await import('./dosya_rolu.js')).dosyaRolunuTasir(db, dosya, kullanici, YAT_DEGERI_ROLU);
 }
 
 /** YDG-2: değer kesinleşince yat değeri görev kartları (Operasyon Müdürü ve eski Teknik Müdür görüşü) ve eski uyuşmazlık kartları kapanır; "Bekleyen" rozeti düşer. */

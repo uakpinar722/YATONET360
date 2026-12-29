@@ -110,7 +110,7 @@ describe('DMO-2 kelime bazlı bölge eşleşmesi', () => {
     expect(await konum('Marina')).toBeNull();
     // Bölge seçilmesi gerekiyorsa Operasyon Müdürü Dosya Bölgesi kutusuna yönlendirilir.
     await konum('Kumport Marina');
-    const r = await o.ist('POST', `/api/dosya/${d.kimlik}/is-emri`, await o.gir('oy'), { tur: 'KN', firma: '00000000-0000-0000-0000-000000000000', yer: 'Marina', kapsam: 'Keşif', bedel: 0 });
+    const r = await o.ist('POST', `/api/dosya/${d.kimlik}/is-emri`, await o.gir('ty'), { tur: 'KN', firma: '00000000-0000-0000-0000-000000000000', yer: 'Marina', kapsam: 'Keşif', bedel: 0 });
     if (r.statusCode === 409 && String(r.json().hata).includes('bağlama noktası')) expect(r.json().hata).toContain('Dosya Bölgesi kutusundan bölgeyi seçip kaydedin');
   });
 });

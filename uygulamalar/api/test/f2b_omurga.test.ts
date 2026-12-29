@@ -57,7 +57,7 @@ describe('F2b 1: keşif başlangıcı', () => {
 
   it('mali limiti 0 olan keşif iş emri: Muhasebe ve Finans Uzmanı kendiliğinden atanır, iş emri firmaya kendiliğinden gider, Firmaya Gönder görevi açılmaz', async () => {
     expect((await o.sup.query(`SELECT ticari_sorumlu_ref FROM dosya WHERE kimlik = $1`, [S.dosya])).rows[0].ticari_sorumlu_ref).toBeNull();
-    const r = await o.ist('POST', `/api/dosya/${S.dosya}/is-emri`, await o.gir('oy'), { tur: 'KN', firma, yer: 'Göcek Marina', kapsam: 'İskele borda hasarının keşfi', bedel: 0 });
+    const r = await o.ist('POST', `/api/dosya/${S.dosya}/is-emri`, await o.gir('ty'), { tur: 'KN', firma, yer: 'Göcek Marina', kapsam: 'İskele borda hasarının keşfi', bedel: 0 });
     expect(r.statusCode, r.body).toBe(200); S.kn = r.json().kimlik;
     const e = await statu('is_emri', S.kn!);
     expect(e.statu).toBe('Kabul Bekliyor'); expect(e.yayim_zamani).not.toBeNull();
@@ -113,7 +113,7 @@ describe('F2b 1: keşif başlangıcı', () => {
   it('onay gerektiren keşif iş emrinde firma uygun değilse onaydan sonra eski "Firmaya Gönder" görevi engelle birlikte açılır', async () => {
     const d = await o.dosyaAc(); await o.ekipKur(d.kimlik);
     await o.sup.query(`INSERT INTO onay_talebi (dosya_ref, ony_kod, baslik, metin, dugme, alici_ad, telefon, belirtec_ozeti, durum, son_gecerlilik) VALUES ($1,'ONY-01','k','m','d','a','+905550002222',$2,'Onaylandı',now())`, [d.kimlik, `x${Math.random()}`]);
-    const r = await o.ist('POST', `/api/dosya/${d.kimlik}/is-emri`, await o.gir('oy'), { tur: 'KN', firma, yer: 'Marmaris', kapsam: 'Keşif', bedel: 150 });
+    const r = await o.ist('POST', `/api/dosya/${d.kimlik}/is-emri`, await o.gir('ty'), { tur: 'KN', firma, yer: 'Marmaris', kapsam: 'Keşif', bedel: 150 });
     expect(r.statusCode, r.body).toBe(200);
     expect((await statu('is_emri', r.json().kimlik)).statu).toBe('İç Onayda');
     const kart = await o.kart('İş Emri', r.json().kimlik);
@@ -206,22 +206,23 @@ describe('F2b 2: teklif gönderimi, eksper veya sigorta onayı', () => {
 });
 
 describe('F2b 3: onarım iş emri onaylı tekliften dolu gelir', () => {
-  it('onayla taslak hazırlanır: firma paketi gönderen firma, kalemler onaylananlar, bedel firma birim fiyatı × miktar, teknik sonuç kabul ölçütlerinden; Operasyon Müdürüne görev', async () => {
+  it('onayla taslak hazırlanır: firma paketi gönderen firma, kalemler onaylananlar, bedel firma birim fiyatı × miktar, teknik sonuç kabul ölçütlerinden; Teknik Müdüre görev (İSE-1)', async () => {
     const e = (await o.sup.query(`SELECT * FROM is_emri WHERE dosya_ref = $1 AND is_emri_turu = 'ON'`, [S.dosya])).rows;
     expect(e.length).toBe(1); S.taslak = e[0].kimlik;
-    expect(e[0]).toMatchObject({ statu: 'Taslak', kurulus_ref: firma, teklif_ref: S.teklif, firma_bedeli_eur: String(R2(55 * 10 + 400).toFixed(2)), uygulama_yeri: 'Göcek Marina', hazirlayan_ref: o.K.oy, yayim_zamani: null });
+    expect(e[0]).toMatchObject({ statu: 'Taslak', kurulus_ref: firma, teklif_ref: S.teklif, firma_bedeli_eur: String(R2(55 * 10 + 400).toFixed(2)), uygulama_yeri: 'Göcek Marina', hazirlayan_ref: o.K.ty, yayim_zamani: null });
     expect(e[0].kapsam).toContain('Pervane sökme ve takma: 1 set');
     expect(e[0].teknik_sonuc).toContain('Yüzey düz, çatlak yok, renk uyumlu');
     const k = await o.kart('Onarım İş Emrini Kontrol Et', S.taslak!); // F4: yalnız kendiliğinden onaya gönderim engelde kaldığında açılır; engel kartta yazılı
     expect(k.ozet).toContain('Kendiliğinden onaya gönderilemedi');
-    expect(k).toMatchObject({ durum: 'Bekliyor', sahip_kullanici_ref: o.K.oy });
+    expect(k).toMatchObject({ durum: 'Bekliyor', sahip_kullanici_ref: o.K.ty }); // İSE-1: Teknik Müdür
     // Firma taslağı görmez (gönderilmemiş iş emri portala düşmez).
     expect((await o.ist('GET', '/api/firma-portal/ana', firmaC)).json().isEmirleri.map((x: { kimlik: string }) => x.kimlik)).not.toContain(S.taslak);
   });
 
   it('taslak ekranı kalemleri ve kabul ölçütlerini gösterir; ruhsat ve kimlik eksikken uyarı görünür (engel değil)', async () => {
-    const v = (await o.ist('GET', `/api/dosya/${S.dosya}/onarim-taslagi`, await o.gir('oy'))).json();
-    expect(v.kontrolEder).toBe(true);
+    const v = (await o.ist('GET', `/api/dosya/${S.dosya}/onarim-taslagi`, await o.gir('ty'))).json();
+    expect(v.kontrolEder).toBe(true); // İSE-1
+    expect((await o.ist('GET', `/api/dosya/${S.dosya}/onarim-taslagi`, await o.gir('oy'))).json().kontrolEder).toBe(false);
     expect(v.taslak).toMatchObject({ kimlik: S.taslak, firma: 'Omurga Tersane A.Ş.', bedel: 950 });
     expect(v.taslak.kalemler.map((x: { miktar: number; kabulOlcutu: string }) => [x.miktar, x.kabulOlcutu])).toEqual([[10, 'Yüzey düz, çatlak yok, renk uyumlu'], [1, 'Yüzey düz, çatlak yok, renk uyumlu']]);
     expect(v.belgeUyarisi).toContain('Ruhsat');
@@ -229,8 +230,8 @@ describe('F2b 3: onarım iş emri onaylı tekliften dolu gelir', () => {
     expect((await o.ist('GET', `/api/dosya/${S.dosya}/onarim-taslagi`, firmaC)).statusCode).toBe(404);
   });
 
-  it('taslak varken aynı teklife ikinci onarım iş emri açılmaz; Operasyon Müdürü kontrol edip onaya gönderir (aynı numara, kalemler, görev kapanır)', async () => {
-    const oy = await o.gir('oy');
+  it('taslak varken aynı teklife ikinci onarım iş emri açılmaz; Teknik Müdür kontrol edip onaya gönderir (İSE-1; aynı numara, kalemler, görev kapanır)', async () => {
+    const oy = await o.gir('ty'); // İSE-1: Teknik Müdür
     const ikinci = await o.ist('POST', `/api/dosya/${S.dosya}/is-emri`, oy, { tur: 'ON', firma, yer: 'Göcek', kapsam: 'Onarım', teknikSonuc: 'Tamam', teklif: S.teklif, bedel: 950 });
     expect(ikinci.statusCode).toBe(409); expect(ikinci.json().hata).toContain('taslağı');
     const bas = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10); const bit = new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10);

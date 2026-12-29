@@ -21,7 +21,7 @@ async function firmaGir() {
   return ana.ckr(await o.ist('POST', '/api/kimlik/dogrula', c, { kod: totpKodu(q.json().gizli, suankiAdim()) }));
 }
 async function kesifIsEmri(dosya: string, kapsam = 'Keşif') {
-  const r = await o.ist('POST', `/api/dosya/${dosya}/is-emri`, await o.gir('oy'), { tur: 'KN', firma, yer: 'Marmaris', kapsam, bedel: 0 });
+  const r = await o.ist('POST', `/api/dosya/${dosya}/is-emri`, await o.gir('ty'), { tur: 'KN', firma, yer: 'Marmaris', kapsam, bedel: 0 });
   expect(r.statusCode, r.body).toBe(200);
   await o.sup.query(`UPDATE is_emri SET statu = 'Başlangıç Kontrolünde', firma_yaniti = 'Kabul', firma_kabul_zamani = now() WHERE kimlik = $1`, [r.json().kimlik]);
   return r.json().kimlik as string;

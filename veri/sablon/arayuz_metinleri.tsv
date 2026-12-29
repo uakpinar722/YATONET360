@@ -5577,3 +5577,5 @@ Branş (İsteğe Bağlı)	Branch (Optional)
 Branş seçince uygun firmalar burada listelenir.	Eligible firms are listed here once you select a branch.	
 Bu branşlarda ve katmanda firma bulunmamaktadır.	There are no firms in these branches and this tier.	
 Yalnız Uygun Olanlar	Eligible Only	
+İş emrini dosyanın Teknik Müdürü çıkarır.	Work orders are issued by the file's Technical Manager.	
+Keşfi çözüm ortağı yapar; önce İş Emirleri bölümünden keşif iş emri oluşturulur. Keşif iş emrini dosyanın Teknik Müdürü hazırlar.	The survey is carried out by the solution partner; first a survey work order is created in the Work Orders section. The file's Technical Manager prepares the survey work order.	

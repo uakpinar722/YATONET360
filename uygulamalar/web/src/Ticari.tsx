@@ -270,6 +270,7 @@ interface Kayitlar {
   firma: { kimlik: string; teklif_no: string; durum: string; toplam_eur: string; gecerlilik: string; aralik_disi?: number }[];
   zarfSapmalari: { kimlik: string; aciklama: string; is_emri_no: string }[];
   /** F6a-K2: paketli dosyada elle Ek Fiyat Teklifine izinli firma teklifleri (kendiliğinden hazırlanamayan onaylı paket); paketsiz dosyada null (sınır yok). */ elleEkFirma?: string[] | null;
+  /** İSE-1 */ isEmriVerir?: boolean;
   isEmirleri: { eski_akis?: boolean; kimlik: string; is_emri_no: string; is_emri_turu: string; statu: string; cekince_aciklamasi?: string | null; mali_limit?: number | null; limit_surumu?: number; namina?: string | null; paket_statusu: string | null; firma_yaniti: string | null; firma: string; ana_is_emri_ref: string | null; aski: { kimlik: string; oneri: string } | null }[];
 }
 interface Mali { hakedisDogrular?: boolean; duzeltmeler?: { kimlik: string; fatura_no: string; kaynak_turu: string; tutar_eur: string; bakiyeden_dusulur: boolean; belge_turu: string; belge_no: string | null; belge_tarihi: string | null; durum: string }[]; kredi: { acik: number; limit: number; oran: number; uyari: boolean; asim: boolean; buyuk: boolean } | null; itirazlar: { kimlik: string; fatura_ref: string; kalem: string; tutar_eur: string; durum: string; yanit: string | null; yanit_son: string }[]; gecikme: { fatura: string; gun: number; tur: string; oran: number | null; faiz: number | null }[]; sigortali: boolean; ayriKalemler: { kimlik: string; tur: string; aciklama: string; tutar_eur: string; durum: string }[]; isEmirleri: { kimlik: string; is_emri_no: string; kurulus_ref: string; ticari_unvan: string }[]; odemeTalepleri: { kimlik: string; tur: string; tutar_eur: string; son_tarih: string; durum: string }[]; faturalar: { kimlik: string; proforma_no: string; durum: string; fatura_no: string | null; toplam_eur: string; toplam_tl: string | null; vade: string | null; tahsil_edilen_eur: string }[]; hakedisler: { kimlik: string; hakedis_no: string; bu_donem_brut: string; kesinti: string; net: string; statu: string; firma_fatura_no?: string | null; talimatsiz?: boolean }[]; teslimEngeli: string | null }
@@ -398,10 +399,10 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
   const [satir, setSatir] = useTaslakDurum<Satir>(`ticari:${id}`, 'satir', { kod: '', aciklama: '', nitelik: NITELIK[0]!, bedel: BEDEL[1]!, miktar: '1', birim: 'saat' }); const [satirlar, setSatirlar] = useTaslakDurum<Satir[]>(`ticari:${id}`, 'satirlar', []);
   // DMO-8: Firma Ek İş Bildirdi kartından gelindiyse iş emri türü Keşif (KN) hazır seçilir.
   useEffect(() => { try { const t = sessionStorage.getItem('yatonet_ie_tur'); if (t) { const kp = sessionStorage.getItem('yatonet_ie_kapsam'); sessionStorage.removeItem('yatonet_ie_tur'); sessionStorage.removeItem('yatonet_ie_kapsam'); setIe((x) => ({ ...x, tur: t, ...(kp ? { kapsam: `Ek keşif: ${kp}` } : {}) })); } } catch { /* depo kapalı */ } }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const [ie, setIe] = useTaslakDurum(`ticari:${id}`, 'ie', { bas: '', bit: '', onceki: '', ts: '', yo: '', bag: '', secim: '', tur: rollerim.includes('Operasyon Müdürü') ? 'KN' : 'GR' /* İZL-2: geçersizse aşağıdaki eşitleme düzeltir */, firma: '', tesis: '', yer: '', kapsam: '', bedel: '', teklif: '', ana: '', sapma: '', ta: false, as: '' }); const [atikOneri, setAtikOneri] = useState<{ oneri: boolean; toplam: number; tehlikeli: number } | null>(null);
+  const [ie, setIe] = useTaslakDurum(`ticari:${id}`, 'ie', { bas: '', bit: '', onceki: '', ts: '', yo: '', bag: '', secim: '', tur: 'KN' /* İZL-2: geçersizse aşağıdaki eşitleme düzeltir */, firma: '', tesis: '', yer: '', kapsam: '', bedel: '', teklif: '', ana: '', sapma: '', ta: false, as: '' }); const [atikOneri, setAtikOneri] = useState<{ oneri: boolean; toplam: number; tehlikeli: number } | null>(null);
   // İZL-2 (29.12.2026): rol, taslak veya liste değişince seçim kutularının değeri seçeneklerinden biri olur; tarayıcının "Keşif" gösterip formun Garanti ile
   // çalışması (eski rollerim veya eski taslak) önlenir. GRD-1 A: tek aday ana iş emri kendiliğinden seçilir.
-  const ieTurleri = izinliIsEmriTurleri(rollerim, Boolean(v?.isEmirleri.length)).map(([a]) => a);
+  const ieTurleri = izinliIsEmriTurleri(v?.isEmriVerir ?? rollerim.includes('Teknik Müdür'), Boolean(v?.isEmirleri.length)).map(([a]) => a);
   const ieFirmalari = firmalar.filter((f) => !/Pasif|Çıkarıldı/.test(f.engel ?? '') && !f.engel).map((f) => f.kimlik);
   useEffect(() => {
     if (!v) return;
@@ -420,7 +421,7 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
   const ticari = roller.includes('Muhasebe ve Finans Uzmanı');
   const ekIzinli = !v.elleEkFirma || v.elleEkFirma.includes(ft); // F6a-K2
   const tu =rollerim.includes('Teknik Uzman') || rollerim.includes('Sorumlu Teknik Uzman (Koordinatör)');
-  const iskrtYazar = rollerim.includes('Operasyon Müdürü') || rollerim.includes('Teknik Müdür');
+  const iskrtYazar = v.isEmriVerir ?? rollerim.includes('Teknik Müdür'); // İSE-1: iş emrini dosyanın Teknik Müdürü (vekil ve ikiz görevli dahil) çıkarır
   return (
     <>
       <Mesaj />
@@ -512,7 +513,7 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
       </Blok>
       <OnarimTaslagi id={id} yenile={yukle} />{/* F2b (CEO 26.12.2026): onaylı tekliften hazırlanan onarım iş emri taslağı; taslak yoksa görünmez */}
       <Blok baslik="İş Emirleri">
-        {v.isEmirleri.length === 0 && <div className="not">İş emri bulunmamaktadır.<div className="ilk-adim">{/* BRN-1: ipucu iş emri türüne göre */}{iskrtYazar ? (ie.tur === 'KN' ? 'İlk adım: Firmayı seçip mali limiti yazınız; firma keşfe gider, Teknik Rapor ve Fiyat Teklifi gönderir.' : ie.tur === 'GR' ? 'İlk adım: Ana iş emrini ve firmayı seçip garanti ve düzeltme işini Firmaya Gönder ile açınız.' : 'İlk adım: Onaylı tekliften iş emrini Firmaya Gönder ile açınız.') : 'Dosyanın ilk iş emri keşif iş emridir; Operasyon Müdürü açar.'}</div></div>}
+        {v.isEmirleri.length === 0 && <div className="not">İş emri bulunmamaktadır.<div className="ilk-adim">{/* BRN-1: ipucu iş emri türüne göre */}{iskrtYazar ? (ie.tur === 'KN' ? 'İlk adım: Firmayı seçip mali limiti yazınız; firma keşfe gider, Teknik Rapor ve Fiyat Teklifi gönderir.' : ie.tur === 'GR' ? 'İlk adım: Ana iş emrini ve firmayı seçip garanti ve düzeltme işini Firmaya Gönder ile açınız.' : 'İlk adım: Onaylı tekliften iş emrini Firmaya Gönder ile açınız.') : 'Dosyanın ilk iş emri keşif iş emridir; Teknik Müdür açar.'}</div></div>}
         {v.isEmirleri.map((e) => (
           <div key={e.kimlik} className="soru">
             <span>{e.is_emri_no} · {e.firma} · {e.statu}{e.ana_is_emri_ref ? ` · Bağlı Olduğu İş Emri: ${v.isEmirleri.find((a) => a.kimlik === e.ana_is_emri_ref)?.is_emri_no ?? '---'}` : ''}{e.paket_statusu ? ` · ${e.is_emri_turu === 'KN' ? 'Keşif Paketi' : 'İş Paketi'}: ${e.paket_statusu}` : ''}{e.firma_yaniti ? ` · ${e.firma_yaniti}` : ''}{/* YG-889 */ e.namina ? ` · ${e.namina} Namına` : ''}{/* YG-323 */ e.mali_limit !== null && e.mali_limit !== undefined ? ` · Mali Limit: ${eur(e.mali_limit)}${(e.limit_surumu ?? 0) > 1 ? ` (Limit Sürümü ${e.limit_surumu})` : ''}` : ''}</span>
@@ -532,9 +533,9 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
           </div>
         ))}
         {/* İZL-2, GRD-1 A: iş emri çıkaramayan kullanıcıya form yerine tek satır yönlendirme */}
-        {!ieTurleri.length && v.isEmirleri.length > 0 && <div className="not">İş emrini dosyanın Operasyon Müdürü (keşif, onarım, ek iş, planlı hizmet) veya Teknik Müdürü (garanti ve düzeltme) çıkarır.</div>}
+        {!ieTurleri.length && v.isEmirleri.length > 0 && <div className="not">İş emrini dosyanın Teknik Müdürü çıkarır.</div>}
         {iskrtYazar && ieTurleri.length > 0 && <>
-          <div className="yan"><label htmlFor="e-t">Tür</label><select id="e-t" value={ie.tur} onChange={(x) => setIe({ ...ie, tur: x.target.value })}>{/* DNT-134: yalnız çıkarabileceği türler listelenir (Garanti ve Düzeltme Teknik Müdürde, diğerleri Operasyon Müdüründe); önceden seçilebilip 403 alınıyordu */ izinliIsEmriTurleri(rollerim, v.isEmirleri.length > 0).map(([a, b]) => <option key={a} value={a}>{b}</option>)}</select>
+          <div className="yan"><label htmlFor="e-t">Tür</label><select id="e-t" value={ie.tur} onChange={(x) => setIe({ ...ie, tur: x.target.value })}>{/* DNT-134: yalnız çıkarabileceği türler listelenir (İSE-1: bütün türler Teknik Müdürde); önceden seçilebilip 403 alınıyordu */ izinliIsEmriTurleri(iskrtYazar, v.isEmirleri.length > 0).map(([a, b]) => <option key={a} value={a}>{b}</option>)}</select>
           {ie.tur === 'KN' && v.isEmirleri.filter((e) => e.is_emri_turu === 'KN' && e.eski_akis && !['Kapalı', 'İptal', 'Yerine Geçti'].includes(e.statu)).map((e) => <div key={`ea-${e.kimlik}`} className="uyari" role="note">Dosyada açık keşif iş emri var: {e.is_emri_no} ({e.statu}); gerekmiyorsa iptal ediniz.</div>)}{/* DMO-13 */}
           <label htmlFor="e-f">Firma</label><select id="e-f" value={ie.firma} onChange={(x) => setIe({ ...ie, firma: x.target.value })}><option value="">Seçiniz</option>{firmalar.filter((f) => !/Pasif|Çıkarıldı/.test(f.engel ?? '')).sort((a, b) => Number(Boolean(a.engel)) - Number(Boolean(b.engel))).map((f) => <option key={f.kimlik} value={f.kimlik} disabled={Boolean(f.engel)}>{/* TST2-13, TST-24: pasif ve çıkarılmış firma listelenmez; kullanılabilir firmalar önce */}{f.ticari_unvan}{f.engel ? ` · ${f.engel}` : ''}</option>)}</select></div>
           <FirmaAdaylari dosya={id} tur={ie.tur} sec={(k) => setIe({ ...ie, firma: k })} />
