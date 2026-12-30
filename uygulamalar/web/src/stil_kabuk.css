@@ -2570,3 +2570,5 @@ table.dosya-liste td:last-child { text-align: right; } table.dosya-liste td:last
 table.kademe-tablo { table-layout: fixed; width: 100%; }
 table.kademe-tablo th:nth-child(1) { width: 14%; } table.kademe-tablo th:nth-child(2) { width: 34%; } table.kademe-tablo th:nth-child(3) { width: 24%; } table.kademe-tablo th:nth-child(4) { width: 28%; }
 table.kademe-tablo th.sut-dar, table.kademe-tablo td.sut-dar { width: auto; }
+/* CEO 30.12.2026: aynı satırdaki kutucuklar aynı ebatta: metin, tarih, sayı kutuları ile açılır liste tek yükseklikte (48px), kenar dahil ölçü */
+:is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="hidden"]), select:not([multiple]):not([size])) { box-sizing: border-box; height: 48px; min-height: 48px; padding-top: 0; padding-bottom: 0; line-height: normal; }
