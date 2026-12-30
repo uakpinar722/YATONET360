@@ -1,4 +1,5 @@
 import { Blok } from './SiradakiAdim';
+import { OnayBekleyen, onaydaMi } from './BekleyenMakam';
 import { Aciklama } from './Aciklama';
 import { Bos } from './Bos';
 import { turYenidenBaslat } from './Yonlendirme';
@@ -61,7 +62,7 @@ export function DestekSayfasi({ lgm }: { lgm: boolean }) {
         <button type="button" className="btn2 ertele" onClick={() => window.dispatchEvent(new Event('ihlal-ac'))}>Veri İhlali Bildir</button></div></>}
     <Bolum b="Taleplerim" />
     <div className="ozet">{l.length === 0 && <Bos m="Kayıt bulunmamaktadır." adim="Sorununuzu Talep Gönder ile iletiniz." />}{l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Talep No</th><th className="sut-dar">Seviye</th><th className="sut-dar">Tür</th><th className="sut-dar">Durum</th><th>Belirti</th><th>Sonuç</th><th className="sut-dar">İşlem</th></tr></thead>
-      <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Talep No" className="sut-dar"><b>{x.talep_no}</b></td><td data-ad="Seviye" className="sut-dar">{x.seviye}</td><td data-ad="Tür" className="sut-dar">{x.tur}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em></td><td data-ad="Belirti">{x.belirti}</td><td data-ad="Sonuç">{x.kullaniciya_sonuc || '—'}</td>
+      <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Talep No" className="sut-dar"><b>{x.talep_no}</b></td><td data-ad="Seviye" className="sut-dar">{x.seviye}</td><td data-ad="Tür" className="sut-dar">{x.tur}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em>{onaydaMi(x.durum) && <OnayBekleyen kimlik={x.kimlik} />}</td><td data-ad="Belirti">{x.belirti}</td><td data-ad="Sonuç">{x.kullaniciya_sonuc || '—'}</td>
         <td data-ad="İşlem" className="sut-dar">{x.durum === 'Çözüldü' ? <><button className="btn2 kucuk evet" onClick={() => is(`/destek/${x.kimlik}/dogrula`, { sonuc: 'Çözüldü' }, 'Talep kapatıldı.')}>Çözüldü</button><button className="btn2 kucuk hayir" onClick={() => is(`/destek/${x.kimlik}/dogrula`, { sonuc: 'Sorun Sürüyor' }, 'Talep yeniden incelenecek.')}>Sorun Sürüyor</button></> : '—'}</td></tr>)}</tbody></STablo></div>}</div>
     {bt && bt.length > 0 && <><Bolum b="Kuyruk Özeti" />{/* YG-1641: seviyeye göre açık talep ve en yakın süre */}
       <div className="ozet">{['D1', 'D2', 'D3', 'D4'].map((sv) => { const s = bt.filter((x) => x.seviye === sv); const en = s.map((x) => x.yanit_son).sort()[0]; return <div key={sv}>{sv} · {s.length} açık talep{en ? ` · En yakın yanıt: ${zaman(en)}` : ''}</div>; })}</div></>}

@@ -1,4 +1,5 @@
 import { OnayaGonder } from './Dugme';
+import { OnayBekleyen, onaydaMi } from './BekleyenMakam';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { tarih } from './bicim';
@@ -15,7 +16,7 @@ export function Yediemin({ id }: { id: string }) {
   if (!l) return null;
   return <details><summary>Yediemin ({l.length})</summary><Talimat b="Yediemin" />{m && <div className="not" role="status">{m}</div>}
     {l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Yediemin</th><th>Firma</th><th className="sut-dar">Durum</th><th className="sut-dar">Tarih</th><th>Dayanak</th></tr></thead>
-    <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Yediemin"><b>{x.yediemin}</b></td><td data-ad="Firma">{x.ticari_unvan || '—'}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em></td><td data-ad="Tarih" className="sut-dar">{tarih(x.olusturma_zamani)}</td><td data-ad="Dayanak">{x.dayanak}</td></tr>)}</tbody></STablo></div>}
+    <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Yediemin"><b>{x.yediemin}</b></td><td data-ad="Firma">{x.ticari_unvan || '—'}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em>{onaydaMi(x.durum) && <OnayBekleyen kimlik={x.kimlik} />}</td><td data-ad="Tarih" className="sut-dar">{tarih(x.olusturma_zamani)}</td><td data-ad="Dayanak">{x.dayanak}</td></tr>)}</tbody></STablo></div>}
     <div className="ozet">
       <label htmlFor="ye-y">Yediemin Olacak Taraf</label><select id="ye-y" value={f.yediemin} onChange={(e) => setF({ ...f, yediemin: e.target.value })}><option>LGM</option><option>Çözüm Ortağı</option></select>
       {f.yediemin === 'Çözüm Ortağı' && <><label htmlFor="ye-k">Yediemin Çözüm Ortağı</label><select id="ye-k" value={f.kurulus} onChange={(e) => setF({ ...f, kurulus: e.target.value })}><option value="">Seçiniz</option>{firmalar.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.ticari_unvan}</option>)}</select></>}

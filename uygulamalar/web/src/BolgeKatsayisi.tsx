@@ -1,4 +1,5 @@
 import { OnayaGonder } from './Dugme';
+import { OnayBekleyen, onaydaMi } from './BekleyenMakam';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { Talimat } from './BolumAciklama';
@@ -16,7 +17,7 @@ export function BolgeKatsayisi() {
     {v.bolgeler.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Bölge</th><th className="tutar">Katsayı</th></tr></thead>
     <tbody>{v.bolgeler.map((x) => <tr key={x.bolge}><td data-ad="Bölge"><b>{x.bolge}</b></td><td data-ad="Katsayı" className="tutar">{k(x.katsayi)}</td></tr>)}</tbody></STablo></div>}
     {v.talepler.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Bölge</th><th className="tutar">Yeni Katsayı</th><th className="sut-dar">Durum</th><th>Gerekçe</th></tr></thead>
-    <tbody>{v.talepler.map((x) => <tr key={x.kimlik}><td data-ad="Bölge"><b>{x.bolge}</b></td><td data-ad="Yeni Katsayı" className="tutar">{k(x.yeni_katsayi)}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em></td><td data-ad="Gerekçe">{x.gerekce}</td></tr>)}</tbody></STablo></div>}
+    <tbody>{v.talepler.map((x) => <tr key={x.kimlik}><td data-ad="Bölge"><b>{x.bolge}</b></td><td data-ad="Yeni Katsayı" className="tutar">{k(x.yeni_katsayi)}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em>{onaydaMi(x.durum) && <OnayBekleyen kimlik={x.kimlik} />}</td><td data-ad="Gerekçe">{x.gerekce}</td></tr>)}</tbody></STablo></div>}
     {v.hazirlar && <div className="ozet">
       <div className="yan"><label htmlFor="bk-b">Bölge</label><select id="bk-b" value={f.bolge} onChange={(e) => setF({ ...f, bolge: e.target.value })}><option value="">Seçiniz</option>{v.bolgeler.map((x) => <option key={x.bolge}>{x.bolge}</option>)}</select>
       <label htmlFor="bk-k">Yeni Katsayı</label><input id="bk-k" inputMode="decimal" value={f.katsayi} onChange={(e) => setF({ ...f, katsayi: e.target.value })} /></div>

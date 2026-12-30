@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { OnayBekleyen, onaydaMi } from './BekleyenMakam';
 import { Aciklama } from './Aciklama';
 import { istek } from './api';
 import { STablo, durumRenk } from './SiraliTablo';
@@ -31,7 +32,7 @@ export function IkizGorevler({ tum = false }: { tum?: boolean }) {
       <tbody>{atamalar.map((a) => <tr key={a.kimlik}>{tum && <td data-ad="Kişi" className="sut-dar"><b>{a.ad_soyad}</b></td>}<td data-ad="Rol">{a.rol_adi}</td><td data-ad="Atama Türü" className="sut-dar">{tur(a.atama_turu)}</td><td data-ad="Bağlı Roller">{a.bagli ?? '—'}</td><td data-ad="Başlangıç" className="sut-dar">{a.baslangic ? a.baslangic.split('-').reverse().join('.') : '—'}</td></tr>)}</tbody></STablo></div>}
     {tum && v.devirler.length > 0 && <><Bolum b="Rol Devirleri" />
       <div className="tablo"><STablo className="kartli"><thead><tr><th>Rol</th><th>Eski</th><th>Yeni</th><th className="sut-dar">Durum</th><th className="sut-dar tutar">Açık Kalem</th></tr></thead>
-        <tbody>{v.devirler.map((d) => <tr key={d.kimlik}><td data-ad="Rol">{d.rol_adi}</td><td data-ad="Eski">{d.eski}</td><td data-ad="Yeni">{d.yeni ?? '—'}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(d.durum)}`}>{d.durum}</em></td><td data-ad="Açık Kalem" className="sut-dar tutar">{d.kalem}</td></tr>)}</tbody></STablo></div></>}
+        <tbody>{v.devirler.map((d) => <tr key={d.kimlik}><td data-ad="Rol">{d.rol_adi}</td><td data-ad="Eski">{d.eski}</td><td data-ad="Yeni">{d.yeni ?? '—'}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(d.durum)}`}>{d.durum}</em>{onaydaMi(d.durum) && <OnayBekleyen kimlik={d.kimlik} />}</td><td data-ad="Açık Kalem" className="sut-dar tutar">{d.kalem}</td></tr>)}</tbody></STablo></div></>}
     {tum && v.uygular && <button className="btn2 kucuk evet" onClick={uygula}>İkiz Görev Planını Uygula</button>}
   </details>;
 }

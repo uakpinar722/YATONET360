@@ -1,4 +1,5 @@
 import { EksikBlok } from './Eksik';
+import { OnayBekleyen, onaydaMi } from './BekleyenMakam';
 import { ResmiListeSecimi } from './ListeKutusu';
 import { isCumlesi } from './isListesi';
 import { Aciklama, ay } from './Aciklama';
@@ -1490,7 +1491,7 @@ function AskiAcikIsler() {
   if (!l.length) return null;
   return <><Bolum b="Acil" />{[...new Set(l.map((x) => x.ticari_unvan))].map((f) => <div key={f} className="ozet kart-sol hata"><div className="ust2"><b>Geçici Askıdaki Firmanın Açık Dosyaları · {f}</b><Rozet s="kirmizi" c="Acil" /></div>
     <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Dosya</th><th className="sut-dar">İş Emri</th><th className="sut-dar">Statü</th><th>Öneri</th><th>Karar</th></tr></thead>
-      <tbody>{l.filter((x) => x.ticari_unvan === f).map((x) => <tr key={x.kimlik}><td data-ad="Dosya" className="sut-dar"><b>{x.dosya_no}</b></td><td data-ad="İş Emri" className="sut-dar">{x.is_emri_no}</td><td data-ad="Statü" className="sut-dar"><em className={`rozet ${durumRenk(x.statu)}`}>{x.statu}</em></td><td data-ad="Öneri">{x.oneri}</td><td data-ad="Karar">{x.dosya_sorumlusu ?? '—'}</td></tr>)}</tbody></STablo></div></div>)}</>;
+      <tbody>{l.filter((x) => x.ticari_unvan === f).map((x) => <tr key={x.kimlik}><td data-ad="Dosya" className="sut-dar"><b>{x.dosya_no}</b></td><td data-ad="İş Emri" className="sut-dar">{x.is_emri_no}</td><td data-ad="Statü" className="sut-dar"><em className={`rozet ${durumRenk(x.statu)}`}>{x.statu}</em>{onaydaMi(x.statu) && <OnayBekleyen kimlik={x.kimlik} />}</td><td data-ad="Öneri">{x.oneri}</td><td data-ad="Karar">{x.dosya_sorumlusu ?? '—'}</td></tr>)}</tbody></STablo></div></div>)}</>;
 }
 
 /** YG-1691: Kalibrasyon Envanteri. */

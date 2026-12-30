@@ -2493,3 +2493,4 @@ table.is-tablo td.it-ac .btn2 { margin: 0; white-space: nowrap; }
 .gi-ileti > span:last-child { flex: 1 1 100%; text-align: justify; text-align-last: left; hyphens: manual; -webkit-hyphens: manual; overflow-wrap: normal; word-break: normal; }
 /* CEO 30.12.2026: Açıklama / Not / Örnek metinleri programın her yerinde iki yana yaslı; son satır sola; tireyle bölme yok */
 .aciklama { text-align: justify; text-align-last: left; hyphens: manual; -webkit-hyphens: manual; overflow-wrap: normal; word-break: normal; }
+.bekleyen-makam { display: block; margin-top: 4px; font-size: 12.5px; white-space: normal; } /* ONB-1: onay bekleyen kaydın bekleyen makamı */

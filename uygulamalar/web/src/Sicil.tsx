@@ -1,4 +1,5 @@
 import { TestSuphesi } from './TestSuphesi';
+import { OnayBekleyen, onaydaMi } from './BekleyenMakam';
 import { IlIlceSecimi } from './ListeKutusu';
 import { SonucSatiri } from './DurumSatiri';
 import { ListeKutusu } from './ListeKutusu';
@@ -360,7 +361,7 @@ function FirmaSozlesme({ id, yap, rl }: { id: string; yap: (f: () => Promise<unk
     <label htmlFor="sz-b">Sözleşme Bitişi</label><input id="sz-b" type="date" value={f.bitis} onChange={(e) => setF({ ...f, bitis: e.target.value })} /></div>
     <EksikSatiri eylem="Sözleşme taslağı açılamaz" eksik={[!f.yururluk && 'Yürürlük Tarihi'].filter((x): x is string => Boolean(x))} /><button className="btn2 birincil" disabled={!f.yururluk} onClick={() => void yap(() => istek(`/firma/${id}/sozlesme`, { tur: f.tur, yururluk: f.yururluk, bitis: f.bitis || undefined }).then(yukle), 'Sözleşme taslağı açıldı.')}>Sözleşme Taslağı Aç</button></>}
     {l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Sözleşme Türü</th><th className="sut-dar">Yürürlük</th><th className="sut-dar">Durum</th><th>İşlem</th></tr></thead>
-    <tbody>{l.map((s) => <tr key={s.kimlik}><td data-ad="Sözleşme Türü"><b>{s.sozlesme_turu}</b></td><td data-ad="Yürürlük" className="sut-dar">{s.yururluk.split('-').reverse().join('.')}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(s.durum)}`}>{s.durum}</em></td><td data-ad="İşlem">
+    <tbody>{l.map((s) => <tr key={s.kimlik}><td data-ad="Sözleşme Türü"><b>{s.sozlesme_turu}</b></td><td data-ad="Yürürlük" className="sut-dar">{s.yururluk.split('-').reverse().join('.')}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(s.durum)}`}>{s.durum}</em>{onaydaMi(s.durum) && <OnayBekleyen kimlik={s.kimlik} />}</td><td data-ad="İşlem">
       {s.durum === 'Taslak' && sozlesmeci && <div className="tam"><BelgeSec ad={`İmzalı Nüsha ${s.sozlesme_turu}`} bagTuru="Kuruluş" bagKimligi={id} deger={bl} sec={setBl} tur="Sözleşme" belgeTarihi={s.yururluk} kabul=".pdf,.doc,.docx,.xlsx,.jpg,.jpeg,.png" /><label><input type="checkbox" checked={imza} onChange={(e) => setImza(e.target.checked)} /> Birlikte imza tamamlandı</label><button className="btn2 kucuk evet" disabled={!bl || !imza} onClick={() => void yap(() => istek(`/sozlesme/${s.kimlik}/yururluk`, { belge: bl, birlikteImza: imza }).then(yukle), 'Sözleşme yürürlüğe girdi.')}>Yürürlüğe Al</button></div>}
     </td></tr>)}</tbody></STablo></div>}
     {sicil && <><div className="yan"><label htmlFor="se-i">İlçe Teyit Kaynağı (Vergi Levhası, Ticaret Sicili, Saha Ziyareti Vb.)</label><input id="se-i" value={se.ilce} onChange={(e) => setSe({ ...se, ilce: e.target.value })} />

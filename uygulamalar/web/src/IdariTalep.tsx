@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { OnayBekleyen, onaydaMi } from './BekleyenMakam';
 import { Aciklama, ay } from './Aciklama';
 import { istek } from './api';
 import { eur } from './bicim';
@@ -21,7 +22,7 @@ export function IdariTalep() {
     {/* DNT-98: limitler Mali Parametreler'den gelir; metin parametreyle çelişmez. */}
     <Aciklama>{`İhtiyaç onayı silsilenizde verilir; parasal onay sipariş aşamasında tutara göre verilir: ${ay(eur(v.limitler?.tid ?? 5000))}'ya kadar Ticari İşler Direktörü, ${ay(eur(v.limitler?.gmy ?? 10000))}'ya kadar Genel Müdür Yardımcısı, üzeri CEO.`}</Aciklama>
     {v.talepler.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Talep No</th><th>Konu</th><th className="sut-dar">Durum</th></tr></thead>
-    <tbody>{v.talepler.map((x) => <tr key={x.kimlik}><td data-ad="Talep No"><b>{x.talep_no}</b></td><td data-ad="Konu">{x.konu}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em></td></tr>)}</tbody></STablo></div>}
+    <tbody>{v.talepler.map((x) => <tr key={x.kimlik}><td data-ad="Talep No"><b>{x.talep_no}</b></td><td data-ad="Konu">{x.konu}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em>{onaydaMi(x.durum) && <OnayBekleyen kimlik={x.kimlik} />}</td></tr>)}</tbody></STablo></div>}
     {v.acabilir !== false && <><label htmlFor="it-k">Talep Konusu</label><input required id="it-k" value={f.konu} onChange={(e) => setF({ ...f, konu: e.target.value })} />
     <label htmlFor="it-g">Gerekçe</label><input required id="it-g" value={f.gerekce} onChange={(e) => setF({ ...f, gerekce: e.target.value })} />
     <button className="btn2 kucuk birincil" disabled={!f.konu.trim() || !f.gerekce.trim()} onClick={() => is(istek('/idari-talep', f).then(() => setF({ konu: '', gerekce: '' })), 'Talep açıldı.')}>Talep Aç</button></>}</>;

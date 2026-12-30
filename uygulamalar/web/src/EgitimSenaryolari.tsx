@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { OnayBekleyen, onaydaMi } from './BekleyenMakam';
 import { istek } from './api';
 import { Bos } from './Bos';
 import { Bolum } from './BolumAciklama';
@@ -141,7 +142,7 @@ export function CokluSimulasyon() {
       <div className="dugmeler sag"><button className="btn2 kucuk" onClick={() => setKur(false)}>Vazgeç</button><button className="btn kucuk" disabled={!secili || secili.roller.some((r) => !at[r])} onClick={kurGonder}>Oturumu Kur</button></div></div>}
     {l.oturumlar.length === 0 ? <Bos m="Katıldığınız çoklu simülasyon oturumu bulunmamaktadır." adim={l.egitmen ? 'Yeni Oturum Kur düğmesiyle senaryo seçip rolleri personele atayınız.' : 'Eğitmeniniz sizi bir oturuma atadığında bildirim alırsınız ve oturum burada görünür.'} />
       : <div className="sn-kartlar">{l.oturumlar.map((x) => <div key={x.kimlik} className={`sn-kart${x.durum === 'Tamamlandı' ? ' gecti' : x.durum === 'Sürüyor' ? ' suruyor' : ''}`}>
-        <div className="sn-ust"><b>{x.ad}</b><span className={`rozet ${DURUM_RENK[x.durum] ?? durumRenk(x.durum)}`}>{x.durum}</span></div>
+        <div className="sn-ust"><b>{x.ad}</b><span className={`rozet ${DURUM_RENK[x.durum] ?? durumRenk(x.durum)}`}>{x.durum}</span>{onaydaMi(x.durum) && <OnayBekleyen kimlik={x.kimlik} />}</div>
         <div className="sn-ozet">Katılımcılar: {x.katilimcilar ?? '—'}</div>
         <div className="sn-bilgi"><span><i>Adım</i>{Math.min(x.adim, x.toplam)} / {x.toplam}</span><span><i>Eğitmen</i>{x.kuran}</span><span><i>Başlangıç</i>{new Date(x.baslangic).toLocaleDateString('tr-TR')}</span></div>
         <div className="dugmeler"><button className="btn2 kucuk btn-olumlu" onClick={() => { setM(''); setAc(x.kimlik); }}>{x.durum === 'Sürüyor' ? 'Oturuma Katıl' : 'Sonucu Gör'}</button></div></div>)}</div>}

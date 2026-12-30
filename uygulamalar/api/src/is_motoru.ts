@@ -210,8 +210,29 @@ export function oncelikSirala<T extends Sirali>(l: T[], simdi = Date.now()): (T 
   return l.map((x) => ({ x, g: oncelikGrubu(x, simdi) })).sort((a, c) => a.g - c.g || z(a.x) - z(c.x) || +new Date(c.x.olusturma_zamani ?? 0) - +new Date(a.x.olusturma_zamani ?? 0)).map( /* BGN-1: eşitlikte yeni kart önce */({ x, g }) => ({ ...x, yaklasan: g === 2 }));
 }
 
+/**
+ * ONB-1 (CEO 30.12.2026): onay bekleyen kaydın kimden beklendiği. Kayda bağlı açık iş kartından (onay kartında zincirin sıradaki makamı, görevde sahip rol
+ * ve sahip kişi) "Genel Müdür Yardımcısı (Ad Soyad)" metni üretilir; kişi, kart kişiye verilmişse ya da rolün tek etkin sahibi varsa yazılır.
+ */
+export async function bekleyenMakamlar(db: Pool | PoolClient, nesneler: string[]): Promise<Record<string, string>> {
+  if (!nesneler.length) return {};
+  const r = await db.query(`WITH k AS (SELECT DISTINCT ON (nesne_kimligi) nesne_kimligi, kategori, zincir, kademe, sahip_rol_ref, sahip_kullanici_ref FROM is_karti
+      WHERE durum = 'Bekliyor' AND nesne_kimligi = ANY($1::text[]) ORDER BY nesne_kimligi, (kategori = 'onay') DESC, olusturma_zamani DESC)
+    SELECT k.nesne_kimligi n, x.rol_adi rol, coalesce(h.ad_soyad, (SELECT CASE WHEN count(DISTINCT a.kullanici_ref) = 1 THEN min(u.ad_soyad) END FROM ${ETKIN_ROL_ATAMASI} a JOIN kullanici_hesabi u ON u.kimlik = a.kullanici_ref WHERE a.rol_ref = x.kimlik AND a.atama_durumu = 'Aktif')) kisi
+    FROM k LEFT JOIN rol x ON x.kimlik = CASE WHEN k.kategori = 'onay' AND cardinality(k.zincir) > 0 THEN k.zincir[k.kademe + 1] ELSE k.sahip_rol_ref END LEFT JOIN kullanici_hesabi h ON h.kimlik = k.sahip_kullanici_ref`, [nesneler]);
+  const s: Record<string, string> = {};
+  for (const x of r.rows) { const m = [x.rol, x.kisi && x.rol ? `(${x.kisi})` : x.kisi].filter(Boolean).join(' '); if (m) s[x.n] = m; }
+  return s;
+}
+
 export function isYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
+  // ONB-1: listelerdeki onay bekleyen kayıtların bekleyen makamı (yalnız LGM iç rolleri; en çok 200 kayıt).
+  s.get('/is/bekleyen-makam', oturumlu, async (i, y) => {
+    if (i.oturum!.grup !== 'LGM İç Rolü') return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
+    const l = String((i.query as { nesne?: string }).nesne ?? '').split(',').map((x) => x.trim()).filter((x) => /^[0-9a-f-]{36}$/i.test(x)).slice(0, 200);
+    return bekleyenMakamlar(b.db, l);
+  });
 
   /** Kişinin karar verebileceği adaylar: rolü sıradaki makam; kendi hazırladığı ve daha önce karar verdiği kartlar hariç (YG-1034). */
   async function kartlarim(kullanici: string) {

@@ -1,4 +1,5 @@
 import { AD } from './AlanDeger';
+import { OnayBekleyen, onaydaMi } from './BekleyenMakam';
 import { DurumSatiri, SonucSatiri, hataIletisi } from './DurumSatiri';
 import { STablo, veriSirala, durumRenk, type Sira } from './SiraliTablo';
 import { ParcaliSatir } from './ParcaliSatir';
@@ -50,7 +51,7 @@ function RizaKayitlari() {
   useEffect(() => { void istek<typeof l>('/riza-kayitlari').then(setL).catch(() => {}); }, []);
   if (!l.length) return null;
   return <><Bolum b="Rıza ve Ticari İleti Kayıtları" /><div className="tablo"><STablo className="kartli"><thead><tr><th>Ad Soyad</th><th>Rıza Türü</th><th>Amaç</th><th className="sut-dar">Kanal</th><th className="sut-dar">Durum</th><th>Kaynak</th></tr></thead>
-    <tbody><IlkOn l={l} sutun={6} ciz={(x) => <tr key={x.kimlik}><td data-ad="Ad Soyad"><b>{x.ad_soyad}</b></td><td data-ad="Rıza Türü">{x.riza_turu}</td><td data-ad="Amaç">{x.amac || '—'}</td><td data-ad="Kanal" className="sut-dar">{x.kanal || '—'}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em></td><td data-ad="Kaynak">{x.kaynak}</td></tr>} /></tbody></STablo></div></>;
+    <tbody><IlkOn l={l} sutun={6} ciz={(x) => <tr key={x.kimlik}><td data-ad="Ad Soyad"><b>{x.ad_soyad}</b></td><td data-ad="Rıza Türü">{x.riza_turu}</td><td data-ad="Amaç">{x.amac || '—'}</td><td data-ad="Kanal" className="sut-dar">{x.kanal || '—'}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em>{onaydaMi(x.durum) && <OnayBekleyen kimlik={x.kimlik} />}</td><td data-ad="Kaynak">{x.kaynak}</td></tr>} /></tbody></STablo></div></>;
 }
 
 /** YG-1187: amaç ve dönemle arama. */
@@ -79,7 +80,7 @@ function UyumGorevleri() {
   if (!l.length) return null;
   return <><Bolum b="Uyum Görevleri" /><Mesaj />{ilk.gorunen.map((x) => <div className="ozet kart-sol uyum-kart" key={x.kimlik}>{/* CEO 11.12.2026 */}
     <div className="ust2"><b>{basHarfBuyuk(x.ad)}{x.konu ? ` · ${x.konu}` : ''}</b><em className={`rozet ${x.renk ?? 'gri'}`}>{x.renk === 'kirmizi' ? 'Gecikti' : x.renk === 'sari' ? 'Süresi Yaklaşıyor' : 'Süresi Var'}</em></div>
-    <div className="uk-bilgi"><SonTarih zaman={x.son_tarih} gecikmis={x.renk === 'kirmizi'} /><span className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</span></div>
+    <div className="uk-bilgi"><SonTarih zaman={x.son_tarih} gecikmis={x.renk === 'kirmizi'} /><span className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</span>{onaydaMi(x.durum) && <OnayBekleyen kimlik={x.kimlik} />}</div>
     {/* CEO 14.12.2026: kim yükler, kim doğrular ve sıradaki adım açık yazılır */}
     <AD et="Konu">{x.nesne_turu === 'Fatura No' ? 'Fatura' : (x.nesne_turu ?? '—')}{x.konu ? ` · ${x.konu}` : ''}</AD>
     <AD et="Sorumlu">{x.sorumlu_rol}</AD>
@@ -198,7 +199,7 @@ function Yedekler() {
   const is = (yol: string, g: object, t: (r: any) => string) => void istek(yol, g).then((r) => { setM(t(r)); return yk(); }).catch((e) => setM(hataIletisi(e)));
   return <><Bolum b="Yedekler" /><SonucSatiri m={m} />{v.yedekler.length === 0 && <Bos m="Yedek kaydı bulunmamaktadır." adim="Otomatik yedek alındığında burada kaydı görünür." />}
     {v.yedekler.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Başlangıç</th><th className="sut-dar">Tür</th><th className="sut-dar">Durum</th><th>Hata</th><th className="sut-dar">Olay</th></tr></thead>
-      <tbody><IlkOn l={v.yedekler} sutun={5} ciz={(x) => { const sorun = x.durum === 'Başarısız' || x.durum === 'Eksik Set'; return <tr key={x.kimlik}><td className="sut-dar">{tarihSaat(x.baslangic)}</td><td className="sut-dar">{x.tur}</td><td className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em></td><td>{x.hata ?? '—'}</td>
+      <tbody><IlkOn l={v.yedekler} sutun={5} ciz={(x) => { const sorun = x.durum === 'Başarısız' || x.durum === 'Eksik Set'; return <tr key={x.kimlik}><td className="sut-dar">{tarihSaat(x.baslangic)}</td><td className="sut-dar">{x.tur}</td><td className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em>{onaydaMi(x.durum) && <OnayBekleyen kimlik={x.kimlik} />}</td><td>{x.hata ?? '—'}</td>
         <td className="sut-dar">{x.olay_no ?? (sorun ? <button className="btn2 kucuk birincil" onClick={() => is(`/yedek/${x.kimlik}/olay-bagla`, {}, (r) => `Olay kaydı açıldı: ${r.olayNo}`)}>Olay Kaydına Bağla</button> : '—')}</td></tr>; }} /></tbody></STablo></div>}
     <Bolum b="Geri Yükleme Testleri" />
     {v.testler.length === 0 && <Bos m="Geri yükleme testi kaydı bulunmamaktadır." adim="Aşağıdaki formla ilk geri yükleme testini kaydediniz." />}
@@ -271,7 +272,7 @@ export function KvkkEkrani() {
       {ivIlk.gorunen.map((v) => { const sureli = v.durum === 'Açık' && !v.kurul_bildirim_zamani && v.bildirim_karari !== 'Bildirim Gerekmez'; const saat = (new Date(v.ogrenme_zamani).getTime() + 72 * 3_600_000 - Date.now()) / 3_600_000;
         const ton = !sureli ? 'gri' : saat < 0 ? 'kirmizi' : saat < 24 ? 'turuncu' : 'sari'; // CEO 11.12.2026: 72 saatlik bildirim süresine göre renk
         return <div className={`ozet kart-sol ihlal-kart ik-${ton}`} key={v.kimlik}>
-        <div className="ust2"><span className="ik-ust"><b className="ik-no">{v.olay_no}</b><span className="rozet lac">{v.olay_turu}</span><span className={`rozet ${durumRenk(v.durum)}`}>{v.durum}</span>{v.bildirim_karari && <span className={`rozet ${durumRenk(v.bildirim_karari)}`}>{v.bildirim_karari}</span>}</span>
+        <div className="ust2"><span className="ik-ust"><b className="ik-no">{v.olay_no}</b><span className="rozet lac">{v.olay_turu}</span><span className={`rozet ${durumRenk(v.durum)}`}>{v.durum}</span>{onaydaMi(v.durum) && <OnayBekleyen kimlik={v.kimlik} />}{v.bildirim_karari && <span className={`rozet ${durumRenk(v.bildirim_karari)}`}>{v.bildirim_karari}</span>}</span>
           {sureli && <span className={`rozet ${ton === 'sari' ? 'sari' : 'kirmizi'}`}>⚠ {kalan(v.ogrenme_zamani).replace(/^(\d+) saat kaldı$/, '$1 Saat Kaldı').replace('72 saat aşıldı', '72 Saat Aşıldı')}</span>}</div>
         <div className="ik-ozet">{v.ozet}</div>
         {v.durum === 'Açık' && y.hud && <div className="tam">
@@ -293,7 +294,7 @@ export function KvkkEkrani() {
         <label htmlFor="kb-d">Alınma Tarihi</label><input required id="kb-d" type="date" value={f.alinma} onChange={(e) => setF({ ...f, alinma: e.target.value })} /></div>
         <button className="btn2 birincil" disabled={!f.ad.trim() || !f.alinma} onClick={() => is('/kvkk-basvuru', { ...f, talepler: [f.talep] }, 'Başvuru kaydedildi.')}>Başvuruyu Kaydet</button></>}
       {bs.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Başvuru No</th><th>Başvuran</th><th className="sut-dar">Son Yanıt</th><th className="sut-dar">Durum</th><th className="sut-dar">Karar</th><th>İşlem</th></tr></thead>
-      <tbody><IlkOn l={bs} sutun={6} ciz={(a) => <tr key={a.kimlik}><td data-ad="Başvuru No"><b className="koyu">{a.basvuru_no}</b></td><td data-ad="Başvuran">{a.basvuran_ad_soyad}</td><td data-ad="Son Yanıt" className="sut-dar">{a.son_yanit_tarihi}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(a.durum)}`}>{a.durum}</em></td><td data-ad="Karar" className="sut-dar">{a.karar ? <em className={`rozet ${durumRenk(a.karar)}`}>{a.karar}</em> : '—'}</td><td data-ad="İşlem">
+      <tbody><IlkOn l={bs} sutun={6} ciz={(a) => <tr key={a.kimlik}><td data-ad="Başvuru No"><b className="koyu">{a.basvuru_no}</b></td><td data-ad="Başvuran">{a.basvuran_ad_soyad}</td><td data-ad="Son Yanıt" className="sut-dar">{a.son_yanit_tarihi}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(a.durum)}`}>{a.durum}</em>{onaydaMi(a.durum) && <OnayBekleyen kimlik={a.kimlik} />}</td><td data-ad="Karar" className="sut-dar">{a.karar ? <em className={`rozet ${durumRenk(a.karar)}`}>{a.karar}</em> : '—'}</td><td data-ad="İşlem">
         {y.uzman && a.durum === 'İncelemede' && <div className="tam">
           {!a.kimlik_dogrulandi && <button className="btn2 kucuk evet" onClick={() => is(`/kvkk-basvuru/${a.kimlik}/dogrula`, {}, 'Kimlik doğrulandı.')}>Kimlik Doğrulandı</button>}
           <label htmlFor={`t-${a.kimlik}`}>Arama Terimi (Ad, Telefon, E-posta)</label><input id={`t-${a.kimlik}`} value={sec(`t${a.kimlik}`)} onChange={(e) => yz(`t${a.kimlik}`, e.target.value)} />
@@ -308,9 +309,9 @@ export function KvkkEkrani() {
   const imha = <>
       {il.length === 0 && <Bos m="İmha listesi bulunmamaktadır; listeler Ocak ve Temmuz aylarında oluşur." adim="İmha listeleri Ocak ve Temmuz aylarında kendiliğinden oluşur; başvuru üzerine imha için Başvuruyu Kaydet bölümünü kullanınız." />}
       {il.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Dönem</th><th className="sut-dar">Durum</th><th className="tutar">Kayıt</th><th>Kalemler</th></tr></thead>
-      <tbody><IlkOn l={il} sutun={4} ciz={(l) => <tr key={l.kimlik}><td data-ad="Dönem"><b className="koyu">{l.yil} {l.imha_donemi}</b></td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(l.durum)}`}>{l.durum}</em></td><td data-ad="Kayıt" className="tutar">{l.kalemler.filter((x) => x.durum === 'Listede').length}</td><td data-ad="Kalemler"><div className="tam">
+      <tbody><IlkOn l={il} sutun={4} ciz={(l) => <tr key={l.kimlik}><td data-ad="Dönem"><b className="koyu">{l.yil} {l.imha_donemi}</b></td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(l.durum)}`}>{l.durum}</em>{onaydaMi(l.durum) && <OnayBekleyen kimlik={l.kimlik} />}</td><td data-ad="Kayıt" className="tutar">{l.kalemler.filter((x) => x.durum === 'Listede').length}</td><td data-ad="Kalemler"><div className="tam">
         {l.kalemler.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Grup</th><th>Özet</th><th className="sut-dar">Durum</th><th>İşlem</th></tr></thead>
-          <tbody><IlkOn l={l.kalemler} sutun={4} ciz={(x) => <tr key={x.kimlik}><td data-ad="Grup"><b>{x.grup}</b></td><td data-ad="Özet">{x.ozet}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em></td><td data-ad="İşlem">{x.durum === 'Listede' && l.durum !== 'Onayda' && l.durum !== 'Uygulandı' ? <><input aria-label="Çıkarma Gerekçesi" value={sec(`c${x.kimlik}`)} onChange={(e) => yz(`c${x.kimlik}`, e.target.value)} /><button className="btn2 kucuk hayir" disabled={!sec(`c${x.kimlik}`).trim()} onClick={() => is(`/imha-kalemi/${x.kimlik}/cikar`, { gerekce: sec(`c${x.kimlik}`) }, 'Listeden çıkarıldı.')}>Listeden Çıkar</button></> : '—'}</td></tr>} /></tbody></STablo></div>}
+          <tbody><IlkOn l={l.kalemler} sutun={4} ciz={(x) => <tr key={x.kimlik}><td data-ad="Grup"><b>{x.grup}</b></td><td data-ad="Özet">{x.ozet}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em>{onaydaMi(x.durum) && <OnayBekleyen kimlik={x.kimlik} />}</td><td data-ad="İşlem">{x.durum === 'Listede' && l.durum !== 'Onayda' && l.durum !== 'Uygulandı' ? <><input aria-label="Çıkarma Gerekçesi" value={sec(`c${x.kimlik}`)} onChange={(e) => yz(`c${x.kimlik}`, e.target.value)} /><button className="btn2 kucuk hayir" disabled={!sec(`c${x.kimlik}`).trim()} onClick={() => is(`/imha-kalemi/${x.kimlik}/cikar`, { gerekce: sec(`c${x.kimlik}`) }, 'Listeden çıkarıldı.')}>Listeden Çıkar</button></> : '—'}</td></tr>} /></tbody></STablo></div>}
         {y.uzman && l.durum === 'Hazırlanıyor' && <button className="btn2 kucuk birincil" onClick={() => is(`/imha-listesi/${l.kimlik}/birime-gonder`, {}, 'Birim kontrolüne gönderildi.')}>Birim Kontrolüne Gönder</button>}
       </div></td></tr>} /></tbody></STablo></div>}</>;
   const KVK = [HUD, HUU];
