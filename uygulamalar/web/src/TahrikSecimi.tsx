@@ -22,7 +22,7 @@ export function TahrikSecimi({ id, deger, degis, digerBos }: { id: string; deger
       {liste.map((x) => <option key={x} value={x}>{x}</option>)}
       {liste.length > 0 && e.secim === DIGER_TAHRIK && !liste.includes(DIGER_TAHRIK) && <option value={DIGER_TAHRIK}>{DIGER_TAHRIK}</option>}
     </select>
-    {secim === DIGER_TAHRIK && <><label htmlFor={`${id}-d`}>Tahrik (Listede Olmayan)</label>
+    {secim === DIGER_TAHRIK && <><label htmlFor={`${id}-d`}>Diğer Tahrik Türü</label>
       <input id={`${id}-d`} required value={secim === DIGER_TAHRIK ? (e.secim === DIGER_TAHRIK ? e.metin : '') : ''} aria-invalid={!deger.trim()} placeholder="Tahrik türünü yazınız" onChange={(x) => degis(x.target.value)} /></>}
   </div>;
 }

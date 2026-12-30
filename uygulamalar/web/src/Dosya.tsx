@@ -300,7 +300,7 @@ function YurtDisiIsaretle({ id, yap }: { id: string; yap: (f: () => Promise<any>
  * yetki doğrulaması, açılış kararı, sigorta bilgileri (e-posta adresi ve eksper isteğe bağlı) ve eksik yat bilgileri tek formda girilir; eksikler adıyla yazılır, tek düğme.
  */
 /** NET-1: açılış formundaki eksik adının alan kimliği (Eksikleri Tamamla). */
-const ACILIS_ALAN: Record<string, string> = { 'Mükerrerlik kararı': 'm-karar', 'Ayrı olay gerekçesi': 'm-g', 'Doğrulamanın dayanağı': 'y-d', 'Sigorta şirketi': 'a-sg', 'Sigorta hasar dosya no': 'a-hn', 'Eksperin e-postası (yalnız adla eksper bağlanmaz)': 'a-ee', 'İzinli ve yasak işler': 'a-ko', 'Yeniden değerlendirme tarihi': 'a-t', 'Gerekçe': 'a-gr', 'Eksik alan gerekçesi': 'a-e', 'Tamamlama tarihi': 'a-t', 'Tahrik (listede olmayan)': 'a-yt-d', 'Açılış özeti': 'a-o' };
+const ACILIS_ALAN: Record<string, string> = { 'Mükerrerlik kararı': 'm-karar', 'Ayrı olay gerekçesi': 'm-g', 'Doğrulamanın dayanağı': 'y-d', 'Sigorta şirketi': 'a-sg', 'Sigorta hasar dosya no': 'a-hn', 'Eksperin e-postası (yalnız adla eksper bağlanmaz)': 'a-ee', 'İzinli ve yasak işler': 'a-ko', 'Yeniden değerlendirme tarihi': 'a-t', 'Gerekçe': 'a-gr', 'Eksik alan gerekçesi': 'a-e', 'Tamamlama tarihi': 'a-t', 'Diğer tahrik türü': 'a-yt-d', 'Açılış özeti': 'a-o' };
 /**
  * HZM-1 (CEO 30.12.2026): hizmet türü seçenekleri resmî değer listesinden (LST_HIZMET_TURU). Açıklama yalnız listede tanımı olan türler için yazılır (kaynak: değer
  * listesinin açıklama sütunu); Hasar onarımı, Teknik servis ve Koruyucu müdahale için kaynakta tanım yoktur, uydurulmaz. Türü dosya açıldıktan sonra düzelten bir yol
@@ -347,7 +347,7 @@ function IhbarEkrani({ id, geri }: { id: string; geri: (dosya?: string) => void 
     sigortali && Boolean(eks.ad.trim()) && !eks.eposta.trim() && 'Eksperin e-postası (yalnız adla eksper bağlanmaz)', // EKS-A: e-posta yeterli, ad isteğe bağlı
     karar === 'Koşullu Açılış' && !kosul.trim() && 'İzinli ve yasak işler', karar === 'Bekletme' && !tarih && 'Yeniden değerlendirme tarihi',
     (karar === 'Yönlendirme' || karar === 'Ret') && !gerekce.trim() && 'Gerekçe', acilGecici && !eksik.trim() && 'Eksik alan gerekçesi', acilGecici && !tarih && 'Tamamlama tarihi',
-    acar && yatEksikVar && yatEksik.tahrik && tahrikBos && 'Tahrik (listede olmayan)',
+    acar && yatEksikVar && yatEksik.tahrik && tahrikBos && 'Diğer tahrik türü',
     !ozet.trim() && 'Açılış özeti',
   ].filter(Boolean) as string[];
   const acilis = async () => {
@@ -641,7 +641,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
           <div className="iki-tarih"><div><label htmlFor="y-t">Tahrik</label><TahrikSecimi id="y-t" deger={tahrik} degis={setTahrik} digerBos={setYTahrikBos} /></div><div><label htmlFor="y-k">Kaynak</label><select id="y-k" value={kaynak} onChange={(e) => setKaynak(e.target.value)}>{['Ruhsat', 'Telefon (kaptan / yat sahibi)', 'Teknik Uzman keşfi'].map((x) => <option key={x}>{x}</option>)}</select></div></div>
           <YatMarka id={id} mevcut={[d.yat.marka, d.yat.model].filter(Boolean).join(' ')} gonder={(g) => void yap(() => istek(`/dosya/${id}/yat-bilgisi`, { surum: d.yat.kayit_surumu, ...g }))} />
           <div className="iki-tarih"><div><label htmlFor="y-gn">Kalıp Genişliği (m)</label><input id="y-gn" inputMode="decimal" value={gnsl} onChange={(e) => setGnsl(e.target.value)} /></div><div><label htmlFor="y-dr">Kalıp Derinliği (m)</label><input id="y-dr" inputMode="decimal" value={drn} onChange={(e) => setDrn(e.target.value)} /></div></div>
-          {yTahrikBos && <EksikSatiri eksik={["Tahrik (listede olmayan)"]} />}<button className="btn2 birincil" disabled={yTahrikBos} onClick={() => void yap(() => istek(`/dosya/${id}/yat-bilgisi`, { surum: d.yat.kayit_surumu, yatTipi: yTip !== null && yTip !== (d.yat.tur ?? '') ? yTip || undefined : undefined, bayrak: yBayrak !== null && yBayrak.trim() !== (d.yat.bayrak ?? '') ? yBayrak.trim() || undefined : undefined, boy: boy ? sayiOku(boy, false) : undefined, govde: govde || undefined, tahrik: tahrik || undefined, kaynak, genislik: gnsl ? sayiOku(gnsl) : undefined, derinlik: drn ? sayiOku(drn) : undefined }))}>Yat Bilgisini Kaydet</button>
+          {yTahrikBos && <EksikSatiri eksik={['Diğer tahrik türü']} />}<button className="btn2 birincil" disabled={yTahrikBos} onClick={() => void yap(() => istek(`/dosya/${id}/yat-bilgisi`, { surum: d.yat.kayit_surumu, yatTipi: yTip !== null && yTip !== (d.yat.tur ?? '') ? yTip || undefined : undefined, bayrak: yBayrak !== null && yBayrak.trim() !== (d.yat.bayrak ?? '') ? yBayrak.trim() || undefined : undefined, boy: boy ? sayiOku(boy, false) : undefined, govde: govde || undefined, tahrik: tahrik || undefined, kaynak, genislik: gnsl ? sayiOku(gnsl) : undefined, derinlik: drn ? sayiOku(drn) : undefined }))}>Yat Bilgisini Kaydet</button>
           {yatDuzelt && <button type="button" className="btn2 kucuk" onClick={() => setYatDuzelt(false)}>Vazgeç</button>}</>}
       </Blok>
       {d.izinler.includes('dosya.ata.operasyon') && !['Kapalı', 'Teknik Kapalı'].includes(d.statu) && <Blok baslik="Alt Dosya">
@@ -1188,21 +1188,28 @@ function DoganGorevler({ id }: { id: string }) {
 /** OND-16, OND-17: Dosya Sorumlusu Kısa Teknik Tanımı, Konumu ve Müşteri Türünü gerekçeyle düzenler (teklif onaya gittiyse müşteri türü Operasyon Müdürü onayına gider). */
 function OzetDuzenle({ id, musteriTuru, tanim, konum, yenile }: { id: string; musteriTuru: string; tanim: string; konum: string; yenile: () => unknown }) {
   const [ac, setAc] = useState(false); const [f, setF] = useState({ tanim, konum, tur: musteriTuru, gerekce: '' }); const [m, setM] = useState(''); const [h, setH] = useState('');
-  if (!ac) return <div className="dugmeler"><button type="button" className="lnk" onClick={() => { setF({ tanim, konum, tur: musteriTuru, gerekce: '' }); setAc(true); }}>Dosya Bilgisini Düzenle</button></div>;
+  // SEC-1 (CEO 30.12.2026): konum yer listesinden (ARM-1 liste kutusu, listede yoksa açık yol); gerekçe türü seçimle, Diğer kısa metin ister. Gerekçe bugünkü gibi metin olarak gider ("Tür: ek açıklama").
+  const yerler = useYerAdlari(); const [konumElle, setKonumElle] = useState(false); const [gTur, setGTur] = useState(''); const [gEk, setGEk] = useState('');
+  useEffect(() => { if (yerler.length && f.konum.trim() && !yerler.includes(f.konum.trim())) setKonumElle(true); }, [yerler, ac]); // eslint-disable-line react-hooks/exhaustive-deps
+  const gerekce = gTur === 'Diğer' ? gEk.trim() : gTur ? (gEk.trim() ? `${gTur}: ${gEk.trim()}` : gTur) : '';
+  const gEksik = [!gTur && 'Gerekçe', gTur === 'Diğer' && gEk.trim().length < 5 && 'Gerekçe açıklaması (en az 5 karakter)'].filter((x): x is string => Boolean(x));
+  if (!ac) return <div className="dugmeler"><button type="button" className="btn2 kucuk birincil" onClick={() => { setF({ tanim, konum, tur: musteriTuru, gerekce: '' }); setGTur(''); setGEk(''); setAc(true); }}>Dosya Bilgisini Düzenle</button></div>;
   const kaydet = async () => {
     setH(''); setM('');
     try {
       const l: string[] = [];
-      if (f.tanim.trim() !== tanim || f.konum.trim() !== konum) { await istek(`/dosya/${id}/ozet-bilgi`, { ...(f.tanim.trim() !== tanim ? { tanim: f.tanim } : {}), ...(f.konum.trim() !== konum ? { konum: f.konum } : {}), gerekce: f.gerekce }); l.push('Dosya bilgisi güncellendi.'); }
-      if (musteriTuru !== 'Belirlenmedi' && f.tur !== musteriTuru) { const r = await istek<{ durum: string; makam?: string }>(`/dosya/${id}/musteri-turu-degistir`, { tur: f.tur, gerekce: f.gerekce }); l.push(r.durum === 'Değiştirildi' ? 'Müşteri türü değiştirildi.' : `Müşteri türü değişikliği ${r.makam} onayına gönderildi.`); }
+      if (f.tanim.trim() !== tanim || f.konum.trim() !== konum) { await istek(`/dosya/${id}/ozet-bilgi`, { ...(f.tanim.trim() !== tanim ? { tanim: f.tanim } : {}), ...(f.konum.trim() !== konum ? { konum: f.konum } : {}), gerekce }); l.push('Dosya bilgisi güncellendi.'); }
+      if (musteriTuru !== 'Belirlenmedi' && f.tur !== musteriTuru) { const r = await istek<{ durum: string; makam?: string }>(`/dosya/${id}/musteri-turu-degistir`, { tur: f.tur, gerekce }); l.push(r.durum === 'Değiştirildi' ? 'Müşteri türü değiştirildi.' : `Müşteri türü değişikliği ${r.makam} onayına gönderildi.`); }
       setM(l.join(' ') || 'Değişiklik yok.'); setAc(false); await yenile();
     } catch (x) { setH((x as Error).message); }
   };
   return <div className="ozet">{h && <div className="hata" role="alert">{h}</div>}{m && <div className="not" role="status">{m}</div>}
     <label htmlFor={`od-t-${id}`}>Kısa Teknik Tanım</label><input id={`od-t-${id}`} value={f.tanim} onChange={(e) => setF({ ...f, tanim: e.target.value })} />
-    <label htmlFor={`od-k-${id}`}>Konum</label><input id={`od-k-${id}`} value={f.konum} onChange={(e) => setF({ ...f, konum: e.target.value })} />
+    <label htmlFor={`od-k-${id}`}>Konum</label><ListeKutusu id={`od-k-${id}`} secenekler={yerler} sira={yerEslesme} deger={f.konum} degis={(x) => setF({ ...f, konum: x })} digerEtiket="Listede yok" elle={konumElle} elleDegis={setKonumElle} yerTutucu="Marina, liman veya tesis adını yazıp seçiniz" elleYerTutucu="Yeri yazınız" />
     {musteriTuru !== 'Belirlenmedi' && <><label htmlFor={`od-m-${id}`}>Müşteri Türü</label><select id={`od-m-${id}`} value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}>{['Bireysel Müşteri', 'Kurumsal Müşteri', 'Sigorta Şirketi'].map((x) => <option key={x}>{x}</option>)}</select>
       {f.tur !== musteriTuru && <div className="not">Müşteri türü değişince dosya niteliği ve ödeme sorumlusu yeni türe göre kurulur. Teklif onaya gittiyse değişiklik Operasyon Müdürü onayına gider; fatura veya tahsilat kaydı varsa değiştirilemez.</div>}</>}
-    <label htmlFor={`od-g-${id}`}>Gerekçe</label><input id={`od-g-${id}`} required value={f.gerekce} onChange={(e) => setF({ ...f, gerekce: e.target.value })} />
-    <div className="dugmeler"><button className="btn2 kucuk birincil" disabled={f.gerekce.trim().length < 5} onClick={() => void kaydet()}>Kaydet</button><button type="button" className="btn2 kucuk" onClick={() => setAc(false)}>Vazgeç</button></div></div>;
+    <div className="iki-tarih"><div><label htmlFor={`od-g-${id}`}>Gerekçe</label><select id={`od-g-${id}`} required value={gTur} onChange={(e) => setGTur(e.target.value)}><option value="">Seçiniz</option>{['Yanlış girilmiş', 'Yeni bilgi geldi', 'Yat sahibi bildirdi', 'Diğer'].map((x) => <option key={x}>{x}</option>)}</select></div>
+      <div><label htmlFor={`od-ge-${id}`}>{gTur === 'Diğer' ? 'Gerekçe Açıklaması' : <>Ek Açıklama <span className="istege-bagli">(İsteğe Bağlı)</span></>}</label><input id={`od-ge-${id}`} value={gEk} onChange={(e) => setGEk(e.target.value)} /></div></div>
+    <EksikSatiri eksik={gEksik} eylem="Dosya bilgisi kaydedilemez" alanlar={gEksik.map((a) => ({ ad: a, id: a === 'Gerekçe' ? `od-g-${id}` : `od-ge-${id}`, dolu: false }))} />
+    <div className="dugmeler"><button className="btn2 kucuk birincil" disabled={gEksik.length > 0} onClick={() => void kaydet()}>Kaydet</button><button type="button" className="btn2 kucuk" onClick={() => setAc(false)}>Vazgeç</button></div></div>;
 }

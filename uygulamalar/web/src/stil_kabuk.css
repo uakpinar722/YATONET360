@@ -1430,7 +1430,7 @@ details.belge-eski > summary::before { left: 4px; }
 .katilimci-liste li > b { font-weight: 600; }
 .katilimci-liste li > b::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--brz); margin-right: 8px; vertical-align: middle; }
 /* CEO 16.12.2026: kapalı düğmeye basılınca eksik zorunlu alan uyarısı. Kapalı düğme tıklamayı üst öğeye bırakır. */
-button:disabled { pointer-events: none; }
+button:disabled { cursor: not-allowed; }
 .zorunlu-uyari { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 1100; max-width: min(560px, calc(100% - 32px)); background: #8E1206; color: #fff; padding: 12px 16px; border-radius: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, .3); font-weight: 600; cursor: pointer; }
 .eksik-alan { outline: 3px solid #C0392B !important; outline-offset: 2px; background: #FDECEA !important; transition: outline-color .2s; }
 /* CEO 16.12.2026: web sitesi duyuru şeridi kartları. */
@@ -2261,3 +2261,7 @@ label .istege-bagli { margin-left: 4px; font-size: 12.5px; font-weight: 500; col
   .tb-dugme { grid-column: 1 / -1; width: 100%; }
 }
 .rozet-soru { display: inline-flex; align-items: center; gap: 2px; }
+/* BTN-2 (CEO 30.12.2026): kapalı düğme hiçbir zaman düz gri değildir; kendi rengini (birincil lacivert, evet yeşil, ertele turuncu, hayir kırmızı, temel açık lacivert)
+   azaltılmış opaklıkla korur, imleç "izin yok" olur; nedeni yanındaki Eksik satırı söyler (ZOR-1, NET-1). */
+.btn:disabled, .btn2:disabled { opacity: .5; filter: none; cursor: not-allowed; box-shadow: none; }
+.btn2:disabled:hover, .btn:disabled:hover { filter: none; }

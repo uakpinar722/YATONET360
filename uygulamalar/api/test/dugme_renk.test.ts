@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { dugmeRenk } from '../../web/src/dugmeRenk.js';
 
 /**
  * CEO 16.12.2026: programın hiçbir yerinde renksiz düğme kalmaz. Yazısı sabit olan btn2 düğmesi anlamına göre renk sınıfı taşır
@@ -29,5 +30,21 @@ describe('Düğme renkleri', () => {
     const css = readFileSync(join(WEB, 'stil_kabuk.css'), 'utf8');
     const son = [...css.matchAll(/^\.btn2 \{([^}]*)\}/gm)].map((m) => m[1]!).filter((x) => x.includes('background')).pop()!;
     expect(son).toMatch(/background: linear-gradient\(180deg, #EEF3FA, #DCE5F1\)/);
+  });
+
+  it('BTN-2: yaygın düğme yazılarının rengi kararlara uyar', () => {
+    const B: [string, string][] = [['Kaydet', 'birincil'], ['Gönder', 'birincil'], ['Onaya Gönder', 'birincil'], ['Kontrol Ettim, Onaya Gönder', 'birincil'], ['Oluştur', 'birincil'],
+      ['Onayla', 'evet'], ['Kabul Et', 'evet'], ['Teyit Et', 'evet'], ['Reddet', 'hayir'], ['İptal Et', 'hayir'],
+      ['Ertele', 'ertele'], ['Geri Gönder', 'ertele'], ['Düzenlemeye Dön', 'ertele'], ['Vazgeç', ''], ['Geri', ''], ['Kapat', '']];
+    expect(B.filter(([m, r]) => dugmeRenk(m) !== r).map(([m, r]) => `${m}: ${dugmeRenk(m)} (beklenen ${r || 'temel'})`)).toEqual([]);
+  });
+
+  it('BTN-2: kapalı düğme rengini korur (düz gri zemin yok), imleç izin yok', () => {
+    const css = readFileSync(join(WEB, 'stil_kabuk.css'), 'utf8');
+    const kapali = [...css.matchAll(/([^{}]*:disabled[^{}]*){([^}]*)}/g)].filter((m) => /.btn2?|button/.test(m[1]!) && !/:not(:disabled)/.test(m[1]!));
+    expect(kapali.length).toBeGreaterThan(0);
+    expect(kapali.filter((m) => /background|grayscale|#(ccc|ddd|9e9e9e|bdbdbd)/i.test(m[2]!)).map((m) => m[1]!.trim())).toEqual([]);
+    expect(css).toMatch(/.btn:disabled, .btn2:disabled { opacity: .5; filter: none; cursor: not-allowed;/);
+    expect(css).not.toMatch(/button:disabled { pointer-events: none; }/);
   });
 });
