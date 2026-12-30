@@ -1,4 +1,5 @@
 import { OnayaGonder } from './Dugme';
+import { OnayBekleyen, onaydaMi } from './BekleyenMakam';
 import { Aciklama, ay } from './Aciklama';
 import { STablo, durumRenk } from './SiraliTablo';
 import { useEffect, useState } from 'react';
@@ -22,7 +23,7 @@ export function GarantiYanit({ id, yap }: { id: string; yap: (f: () => Promise<a
   return <div className="tam">
     <GarantiGecmis id={id} />
     {v.yazilar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Yazı No</th><th>Varyant</th><th className="sut-dar">Durum</th></tr></thead>
-      <tbody>{v.yazilar.map((x) => <tr key={x.kimlik}><td data-ad="Yazı No" className="sut-dar"><b>{x.yazi_no}</b></td><td data-ad="Varyant">{x.varyant}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em></td></tr>)}</tbody></STablo></div>}
+      <tbody>{v.yazilar.map((x) => <tr key={x.kimlik}><td data-ad="Yazı No" className="sut-dar"><b>{x.yazi_no}</b></td><td data-ad="Varyant">{x.varyant}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em>{onaydaMi(x.durum) && <OnayBekleyen kimlik={x.kimlik} />}</td></tr>)}</tbody></STablo></div>}
     {v.itiraz.zaman && <div className="not">İtiraz{v.itiraz.no ? ` ${v.itiraz.no}` : ''}: {tarih(v.itiraz.zaman)} · İnceleyen: {v.itiraz.makam} · Son Tarih: {tarih(v.itiraz.son)}{v.itiraz.sonuc ? ` · Sonuç: ${v.itiraz.sonuc}` : ''}</div>}
     {v.takipSon && <Aciklama>{`Takip Kontrolü: ${ay(tarih(v.takipSon))}`}</Aciklama>}
     {v.sonucOnayda && <Aciklama>{`Şikâyet Sonucu (${ay(v.sonucOnayda)}) Strateji ve Paydaş İlişkileri Direktörü Kontrolünde`}</Aciklama>}

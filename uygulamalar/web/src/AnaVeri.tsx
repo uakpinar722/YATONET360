@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { OnayBekleyen, onaydaMi } from './BekleyenMakam';
 import { istek } from './api';
 import { Bolum, Talimat } from './BolumAciklama';
 import { STablo, durumRenk } from './SiraliTablo';
@@ -51,7 +52,7 @@ export function KayitBirlestirme() {
       <label htmlFor="kb-g">Gerekçe</label><input required id="kb-g" value={gerekce} onChange={(e) => setGerekce(e.target.value)} />
       <button className="btn2 kucuk birincil" disabled={!gerekce.trim()} onClick={() => void istek('/birlestirme', { tur, ana: sec.ana, eski: sec.eski, gerekce }).then(() => { setM('Kayıtlar birleştirildi; mükerrer kayıt ana kayda yönlendirildi.'); setOn(null); setSec({ ana: '', eski: '' }); setGerekce(''); return yk(); }).catch(hata)}>Birleştir</button></>}
     {gecmis.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Tür</th><th>Mükerrer Kayıt</th><th>Ana Kayıt</th><th className="sut-dar">Durum</th><th className="tutar">Taşınan İlişki</th><th>Gerekçe</th><th className="sut-dar">İşlem</th></tr></thead>
-      <tbody>{gecmis.map((x) => <tr key={x.kimlik}><td data-ad="Tür" className="sut-dar"><b>{x.tur === 'yat' ? 'Yat' : 'Taraf'}</b></td><td data-ad="Mükerrer Kayıt">{x.eski}</td><td data-ad="Ana Kayıt">{x.ana}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em></td><td data-ad="Taşınan İlişki" className="tutar">{x.tasinan_sayisi ?? 0}</td><td data-ad="Gerekçe">{x.gerekce}</td>
+      <tbody>{gecmis.map((x) => <tr key={x.kimlik}><td data-ad="Tür" className="sut-dar"><b>{x.tur === 'yat' ? 'Yat' : 'Taraf'}</b></td><td data-ad="Mükerrer Kayıt">{x.eski}</td><td data-ad="Ana Kayıt">{x.ana}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em>{onaydaMi(x.durum) && <OnayBekleyen kimlik={x.kimlik} />}</td><td data-ad="Taşınan İlişki" className="tutar">{x.tasinan_sayisi ?? 0}</td><td data-ad="Gerekçe">{x.gerekce}</td>
         <td data-ad="İşlem" className="sut-dar">{x.durum === 'Ana Kayda Bağlandı' ? <button className="btn2 kucuk hayir cerceve" onClick={() => { const g = window.prompt('Geri alma gerekçesi'); if (g?.trim()) void istek(`/birlestirme/${x.kimlik}/geri-al`, { gerekce: g }).then(() => { setM('Birleştirme geri alındı.'); return yk(); }).catch(hata); }}>Geri Al</button> : '—'}</td></tr>)}</tbody></STablo></div>}
   </>;
 }

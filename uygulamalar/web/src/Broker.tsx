@@ -1,4 +1,5 @@
 import { DurumSayilari } from './DurumSayilari';
+import { OnayBekleyen, onaydaMi } from './BekleyenMakam';
 import { Bos } from './Bos';
 import { useEffect, useState } from 'react';
 import { istek, type Ben } from './api';
@@ -37,7 +38,7 @@ export function BrokerAna({ ben }: { ben: Ben }) {
     <DurumSayilari ogeler={[['Yetkili Dosya', v.dosyalar.length], ['Yetki Belgesi Bekleyen', v.bekleyen.length], ['Süresi Dolan Yetki', v.dolan.length]]} />
     <div id="br-dosyalar"><Bolum b="Dosyalarım" /></div>
     {v.dosyalar.length ? <div className="tablo"><STablo className="kartli"><thead><tr><th>Dosya</th><th>Yat</th><th>Yat Sahibi</th><th className="sut-dar">Statü</th><th className="sut-dar">Yetki</th><th className="sut-dar">Bitiş</th><th className="sut-dar" /></tr></thead>
-      <tbody>{v.dosyalar.map((x) => <tr key={x.kimlik}><td data-ad="Dosya"><b>{x.dosya_no}</b></td><td data-ad="Yat">{x.yat_adi}</td><td data-ad="Yat Sahibi">{x.yat_sahibi || '—'}</td><td data-ad="Statü" className="sut-dar"><em className={`rozet ${durumRenk(x.statu)}`}>{x.statu}</em></td><td data-ad="Yetki" className="sut-dar"><em className={`rozet ${x.yetki === 'Geçerli' ? 'yesil' : 'kirmizi'}`}>{x.yetki}</em></td><td data-ad="Bitiş" className="sut-dar">{x.bitis ? tarih(x.bitis) : '—'}</td>
+      <tbody>{v.dosyalar.map((x) => <tr key={x.kimlik}><td data-ad="Dosya"><b>{x.dosya_no}</b></td><td data-ad="Yat">{x.yat_adi}</td><td data-ad="Yat Sahibi">{x.yat_sahibi || '—'}</td><td data-ad="Statü" className="sut-dar"><em className={`rozet ${durumRenk(x.statu)}`}>{x.statu}</em>{onaydaMi(x.statu) && <OnayBekleyen kimlik={x.kimlik} />}</td><td data-ad="Yetki" className="sut-dar"><em className={`rozet ${x.yetki === 'Geçerli' ? 'yesil' : 'kirmizi'}`}>{x.yetki}</em></td><td data-ad="Bitiş" className="sut-dar">{x.bitis ? tarih(x.bitis) : '—'}</td>
         <td className="sut-dar">{x.yetki === 'Geçerli' && ['Teknik Kapalı', 'Kapalı'].includes(x.statu) ? <ArizaBildir url={`/broker/dosya/${x.kimlik}/ariza-bildirimi`} /> : null}</td></tr>)}</tbody></STablo></div>
       : <Bos m="Dosya bulunmamaktadır." adim="Size bağlanan dosyalar burada listelenir; yetki belgesi istenirse Sıradaki Adım kartı sizi Yetki Belgeleri sayfasına götürür." />}
   </>;

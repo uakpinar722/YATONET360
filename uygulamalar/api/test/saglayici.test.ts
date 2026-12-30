@@ -242,6 +242,10 @@ describe('Duyuru şeridi, pazarlama iletisi ve kesinti kaydı (YG-1542, YG-559, 
     const t = await o.ist('POST', '/api/duyuru-seridi', btd, { tur: 'Bayram', metinTr: 'Bayram süresince 7/24 Destek Hattımız açıktır.', baslangic: '2027-03-19T06:00:00Z', bitis: '2027-03-22T21:00:00Z' }); expect(t.statusCode, t.body).toBe(200);
     { const m = await o.ist('POST', '/api/duyuru-seridi', btd, { tur: 'Mevzuat Değişikliği Bilgilendirmesi', metinTr: 'Mevzuat değişikliği bilgilendirmesi.', baslangic: '2027-04-01T06:00:00Z' }); expect(m.statusCode, m.body).toBe(200); } // CEO 11.12.2026 ŞRT: yeni tür veri tabanı kuralından geçer
     const id = t.json().kimlik; expect((await o.sup.query(`SELECT 1 FROM is_karti WHERE tur = 'Duyuru Şeridi' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id])).rowCount).toBe(1);
+    { // ONB-1: onay bekleyen kaydın bekleyen makamı (rol ve tek sahibi); yalnız LGM iç rolleri.
+      const bm = await o.ist('GET', `/api/is/bekleyen-makam?nesne=${id},yanlis`, btd); expect(bm.statusCode, bm.body).toBe(200);
+      const ad = (await o.sup.query(`SELECT ad_soyad FROM kullanici_hesabi WHERE kimlik = $1`, [o.K.gmy])).rows[0].ad_soyad;
+      expect(bm.json()).toEqual({ [id]: `Genel Müdür Yardımcısı (${ad})` }); }
     expect((await o.ist('POST', `/api/duyuru-seridi/${id}/yayin`, btd, { islem: 'Yayımlandı' })).statusCode).toBe(409);
     expect((await o.ist('POST', `/api/duyuru-seridi/${id}/karar`, gmy, { onay: false })).statusCode).toBe(400);
     expect((await o.ist('POST', `/api/duyuru-seridi/${id}/karar`, gmy, { onay: true })).json().durum).toBe('Onaylandı');
@@ -258,7 +262,9 @@ describe('Duyuru şeridi, pazarlama iletisi ve kesinti kaydı (YG-1542, YG-559, 
     const skd = await o.gir('skd');
     const p = await o.ist('POST', '/api/pazarlama-iletisi', skd, { konu: 'Sezon bakımı', metinTr: 'Sezon öncesi bakım dönemimiz başladı.', kanallar: ['E-posta'] }); expect(p.statusCode, p.body).toBe(200);
     expect((await o.ist('POST', `/api/pazarlama-iletisi/${p.json().kimlik}/gonder`, skd, {})).statusCode).toBe(409);
-    const kart = await o.kart('Pazarlama İletisi', p.json().kimlik); expect((await o.karar(kart.kimlik, 'cg', 'Onayla')).statusCode).toBe(200);
+    const kart = await o.kart('Pazarlama İletisi', p.json().kimlik);
+    expect((await o.ist('GET', `/api/is/bekleyen-makam?nesne=${p.json().kimlik}`, skd)).json()[p.json().kimlik]).toMatch(/^CEO/); // ONB-1: onay kartında zincirin sıradaki makamı
+    expect((await o.karar(kart.kimlik, 'cg', 'Onayla')).statusCode).toBe(200);
     const gr = await o.ist('POST', `/api/pazarlama-iletisi/${p.json().kimlik}/gonder`, skd, {}); expect(gr.statusCode, gr.body).toBe(200); const g = gr.json(); expect(g.kuyruk).toBe(1); expect(g.engel).toBeGreaterThanOrEqual(1);
     const kayit = (await o.sup.query(`SELECT kisi_ref, sonuc FROM pazarlama_gonderimi WHERE ileti_ref = $1`, [p.json().kimlik])).rows;
     expect(kayit.find((x) => x.kisi_ref === r1[0])!.sonuc).toBe('Kuyruğa Alındı'); expect(kayit.find((x) => x.kisi_ref === r1[1])!.sonuc).toBe('Engellendi');

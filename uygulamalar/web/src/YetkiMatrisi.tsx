@@ -1,4 +1,5 @@
 import { OnayaGonder } from './Dugme';
+import { OnayBekleyen, onaydaMi } from './BekleyenMakam';
 import { Aciklama, ay } from './Aciklama';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
@@ -24,6 +25,6 @@ export function YetkiMatrisi() {
       <OnayaGonder rol="Rolün Bağlı Olduğu Makam" className="btn2" disabled={!f.izin || !f.gerekce.trim()} onClick={gonder}>Onaya Gönder</OnayaGonder>
     </div>}
     {v.talepler.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Rol</th><th>İzin</th><th className="sut-dar">İşlem</th><th className="sut-dar">Risk</th><th className="sut-dar">Durum</th><th>Hazırlayan</th><th>Gerekçe</th></tr></thead>
-    <tbody>{v.talepler.map((x) => <tr key={x.kimlik}><td data-ad="Rol"><b>{x.rol_adi}</b></td><td data-ad="İzin">{x.izin}</td><td data-ad="İşlem" className="sut-dar">{x.islem}</td><td data-ad="Risk" className="sut-dar"><em className="rozet lac">{x.risk}</em></td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em></td><td data-ad="Hazırlayan">{x.hazirlayan}</td><td data-ad="Gerekçe">{x.gerekce}</td></tr>)}</tbody></STablo></div>}
+    <tbody>{v.talepler.map((x) => <tr key={x.kimlik}><td data-ad="Rol"><b>{x.rol_adi}</b></td><td data-ad="İzin">{x.izin}</td><td data-ad="İşlem" className="sut-dar">{x.islem}</td><td data-ad="Risk" className="sut-dar"><em className="rozet lac">{x.risk}</em></td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em>{onaydaMi(x.durum) && <OnayBekleyen kimlik={x.kimlik} />}</td><td data-ad="Hazırlayan">{x.hazirlayan}</td><td data-ad="Gerekçe">{x.gerekce}</td></tr>)}</tbody></STablo></div>}
   </details>;
 }

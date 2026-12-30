@@ -4,6 +4,7 @@ import { isoZaman, tarihSaat } from './bicim';
 import { istek } from './api';
 import { Bolum, Talimat } from './BolumAciklama';
 import { durumRenk } from './SiraliTablo';
+import { BekleyenMakam, onaydaMi, useBekleyenMakam } from './BekleyenMakam';
 
 type Serit = { kimlik: string; tur: string; metin_tr: string; metin_en: string | null; baslangic: string; bitis: string | null; durum: string; iade_gerekcesi: string | null; talep_eden: string };
 const zaman = (z: string) => tarihSaat(z);
@@ -17,6 +18,7 @@ export function DuyuruSeritleri() {
   const [f, setF] = useState({ tur: 'Bayram', metinTr: '', metinEn: '', baslangic: '', bitis: '' }); const [g, setG] = useState<Record<string, string>>({}); const [m, setM] = useState(''); const [iade, setIade] = useState<string | null>(null);
   const yk = () => void istek<NonNullable<typeof v>>('/duyuru-seritleri').then(setV).catch(() => setV(null));
   useEffect(yk, []);
+  const bm = useBekleyenMakam((v?.seritler ?? []).filter((x) => onaydaMi(x.durum)).map((x) => x.kimlik)); // ONB-1
   if (!v) return null;
   const is = (p: Promise<unknown>, t: string) => void p.then(() => { setM(t); yk(); }).catch((e) => setM(e.message));
   return <details><summary><span className="oz-bas">Web Sitesi Duyuru Şeridi</span><span className="oz-ek">Bekleyen {v.seritler.filter((x) => ['Onay Bekliyor', 'Onaylandı'].includes(x.durum)).length}</span></summary><Talimat b="Web Sitesi Duyuru Şeridi" />{m && <div className="not" role="status">{m}</div>}
@@ -26,7 +28,7 @@ export function DuyuruSeritleri() {
       <div className="srt-metin"><span className="srt-dil">TR</span><span>{x.metin_tr}</span></div>
       {x.metin_en && <div className="srt-metin"><span className="srt-dil">EN</span><span>{x.metin_en}</span></div>}
       {x.iade_gerekcesi && <div className="uyari">İade Gerekçesi: {x.iade_gerekcesi}</div>}
-      <div className="srt-alt"><span className="not">Talep Eden: <b>{x.talep_eden}</b></span>
+      <div className="srt-alt"><span className="not">Talep Eden: <b>{x.talep_eden}</b></span>{onaydaMi(x.durum) && <BekleyenMakam m={bm[x.kimlik]} />}
       {v.onay && x.durum === 'Onay Bekliyor' && <div className="srt-karar"><button type="button" className="btn2 kucuk evet" onClick={() => is(istek(`/duyuru-seridi/${x.kimlik}/karar`, { onay: true }), 'Şerit onaylandı; yayım görevi açıldı.')}>Onayla</button>
         {iade !== x.kimlik ? <button type="button" className="btn2 kucuk ertele" onClick={() => setIade(x.kimlik)}>İade Et</button> : <><label htmlFor={`dsr-g-${x.kimlik}`} className="gizli">İade Gerekçesi</label><input required id={`dsr-g-${x.kimlik}`} placeholder="İade gerekçesi" value={g[x.kimlik] ?? ''} onChange={(e) => setG({ ...g, [x.kimlik]: e.target.value })} />
         <button type="button" className="btn2 kucuk ertele" disabled={!g[x.kimlik]?.trim()} onClick={() => is(istek(`/duyuru-seridi/${x.kimlik}/karar`, { onay: false, gerekce: g[x.kimlik] }), 'Talep iade edildi.')}>Gerekçeyle İade Et</button><button type="button" className="btn2 kucuk" onClick={() => setIade(null)}>Vazgeç</button></>}</div>}

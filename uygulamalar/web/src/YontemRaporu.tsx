@@ -1,4 +1,5 @@
 import { Blok } from './SiradakiAdim';
+import { OnayBekleyen, onaydaMi } from './BekleyenMakam';
 import { Aciklama } from './Aciklama';
 import { AD } from './AlanDeger';
 import { STablo, durumRenk } from './SiraliTablo';
@@ -57,7 +58,7 @@ export function YontemRaporu({ dosya, hazirlar = true }: { dosya: string; hazirl
   const onayda = l.some((x) => x.durum === 'Onayda');
   return <Blok baslik="Onarım Yöntem Raporu" sade>{m && <div className="not" role="status">{m}</div>}
     <div className="ozet">{l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Rapor No</th><th className="sut-dar">Durum</th><th className="sut-dar">İşlem</th></tr></thead>
-      <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Rapor No"><b>{x.rapor_no}</b>{acik === x.kimlik && <RaporBolumleri r={x} muadil={x.muadil_parcalar} />}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em></td>
+      <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Rapor No"><b>{x.rapor_no}</b>{acik === x.kimlik && <RaporBolumleri r={x} muadil={x.muadil_parcalar} />}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em>{onaydaMi(x.durum) && <OnayBekleyen kimlik={x.kimlik} />}</td>
         <td data-ad="İşlem" className="sut-dar"><button className="btn2 kucuk birincil" onClick={() => setAcik(acik === x.kimlik ? null : x.kimlik)}>{acik === x.kimlik ? 'Gizle' : 'Raporu Gör'}</button></td></tr>)}</tbody></STablo></div>}</div>
     {hazirlar && onayda && <div className="not">Rapor Teknik Müdür onayındadır; onaylanınca bekleyen onarım iş emri kendiliğinden onaya gider.</div>}
     {hazirlar && !onayda && <>

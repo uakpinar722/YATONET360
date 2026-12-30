@@ -2493,6 +2493,7 @@ table.is-tablo td.it-ac .btn2 { margin: 0; white-space: nowrap; }
 .gi-ileti > span:last-child { flex: 1 1 100%; text-align: justify; text-align-last: left; hyphens: manual; -webkit-hyphens: manual; overflow-wrap: normal; word-break: normal; }
 /* CEO 30.12.2026: Açıklama / Not / Örnek metinleri programın her yerinde iki yana yaslı; son satır sola; tireyle bölme yok */
 .aciklama { text-align: justify; text-align-last: left; hyphens: manual; -webkit-hyphens: manual; overflow-wrap: normal; word-break: normal; }
+.bekleyen-makam { display: block; margin-top: 4px; font-size: 12.5px; white-space: normal; } /* ONB-1: onay bekleyen kaydın bekleyen makamı */
 /* CEO 30.12.2026: KPI kutusunda hedef çizgili çubuk grafik */
 .kpi-cubuk { position: relative; display: block; height: 8px; margin: 10px 0 2px; border-radius: 99px; background: #ECE6DC; overflow: visible; }
 .kpi-dolu { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: var(--lac); }
