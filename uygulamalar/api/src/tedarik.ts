@@ -23,14 +23,28 @@ import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 export async function isBasiAvansEngeli(db: Pool | PoolClient, dosya: string): Promise<string | null> {
   const d = (await db.query(`SELECT d.musteri_turu, d.oncelik, (SELECT t.kimlik FROM fiyat_teklifi t WHERE t.dosya_ref = d.kimlik AND t.statu = 'Karar' ORDER BY t.genel_toplam_eur DESC NULLS LAST LIMIT 1) teklif FROM dosya d WHERE d.kimlik = $1`, [dosya])).rows[0];
   if (avansHesapla(d.musteri_turu, await avansTabani(db, d.teklif) /* AVN-1 A: sigortalı dosyada yalnız onaylanan kalemler */, d.oncelik === 'Kritik', await parametre(db, 'avans_orani'), await parametre(db, 'sigorta_avans_esik_eur')) === 0) return null;
-  return (await db.query(`SELECT 1 FROM odeme_talebi WHERE dosya_ref = $1 AND tur = 'Avans' AND durum = 'Ödendi' LIMIT 1`, [dosya])).rowCount ? null : 'İş başı avansı tahsil edilmeden iş emri başlatılamaz.';
+  return (await db.query(`SELECT 1 FROM odeme_talebi WHERE dosya_ref = $1 AND tur = 'Avans' AND durum = 'Ödendi' LIMIT 1`, [dosya])).rowCount ? null : `İş başı avansı tahsil edilmeden iş emri başlatılamaz. ${await avansYolu(db, dosya, ['Avans'])}`;
+}
+
+export const AVANS_TAHSILAT_KARTI = 'Avans Tahsilatını Kaydet';
+/**
+ * T3-124: avans veya parça bedeli engelinde ne beklendiği ve kimin nereden yapacağı yazılır. Talep müşteriye gönderilmiş ve tahsilat bekleniyorsa Muhasebe ve
+ * Finans Uzmanına (dosyanın ticari sorumlusu, yoksa rol) bir kez "Avans Tahsilatını Kaydet" kartı açılır; tahsilat talebi kapatınca kart kapanır (ticari.ts).
+ */
+async function avansYolu(db: Pool | PoolClient, dosya: string, turler: string[]): Promise<string> {
+  const t = (await db.query(`SELECT o.kimlik, o.tur, o.durum, o.tutar_eur, d.dosya_no, d.ticari_sorumlu_ref, (SELECT coalesce(sum(x.tutar_eur), 0) FROM tahsilat x WHERE x.odeme_talebi_ref = o.kimlik) tahsil FROM odeme_talebi o JOIN dosya d ON d.kimlik = o.dosya_ref WHERE o.dosya_ref = $1 AND o.tur = ANY($2) AND o.durum <> 'Reddedildi' ORDER BY o.olusturma_zamani DESC LIMIT 1`, [dosya, turler])).rows[0];
+  if (!t) return 'Avans talebi henüz açılmadı; Muhasebe ve Finans Uzmanı Bugün ekranındaki Avans Talebi Hazırla görevinden talebi hazırlar.';
+  if (t.durum !== 'Gönderildi') return `${t.tur} talebi (${tutar(Number(t.tutar_eur))} EUR) ${t.durum === 'İç Onayda' ? 'iç onayda' : `"${t.durum}" durumunda`}; onaylanıp müşteriye gönderilince tahsilat beklenir.`;
+  if (!(await db.query(`SELECT 1 FROM is_karti WHERE tur = $1 AND nesne_kimligi = $2 AND durum IN ('Bekliyor', 'İade Edildi')`, [AVANS_TAHSILAT_KARTI, String(t.kimlik)])).rowCount)
+    await kartAc(db, { tur: AVANS_TAHSILAT_KARTI, kategori: 'gorev', baslik: `${t.dosya_no} · ${AVANS_TAHSILAT_KARTI}`, ozet: `${t.tur} talebi ${tutar(Number(t.tutar_eur))} EUR müşteriye gönderildi; ödeme gelince Ödeme ve Fatura bölümündeki Tahsilat formundan kaydediniz. İş başlaması tahsilatı bekliyor.`, oncelik: 'Yüksek', ...(t.ticari_sorumlu_ref ? { sahipKullanici: t.ticari_sorumlu_ref } : { sahipRol: await rolId(db, 'Muhasebe ve Finans Uzmanı') }), nesneTuru: 'Ödeme Talebi', nesneKimligi: String(t.kimlik) });
+  return `${t.tur} talebi (${tutar(Number(t.tutar_eur))} EUR) müşteriye gönderildi, tahsilat bekleniyor${Number(t.tahsil) > 0 ? ` (tahsil edilen ${tutar(Number(t.tahsil))} EUR)` : ''}. Ödeme gelince Muhasebe ve Finans Uzmanı Ödeme ve Fatura bölümündeki Tahsilat formundan kaydeder; görevi Bugün ekranında açıldı.`;
 }
 
 /** YG-906: parça bedeli siparişten önce alınır; avans alınmayan dosyada aranmaz (sigorta eşik altı; acil ve kritikte sigorta ve kurumsal). */
 export async function parcaOdemeEngeli(db: Pool | PoolClient, dosya: string): Promise<string | null> {
   const d = (await db.query(`SELECT d.musteri_turu, d.oncelik, (SELECT t.kimlik FROM fiyat_teklifi t WHERE t.dosya_ref = d.kimlik AND t.statu = 'Karar' ORDER BY t.genel_toplam_eur DESC NULLS LAST LIMIT 1) teklif FROM dosya d WHERE d.kimlik = $1`, [dosya])).rows[0];
   if (avansHesapla(d.musteri_turu, await avansTabani(db, d.teklif) /* AVN-1 A: sigortalı dosyada yalnız onaylanan kalemler */, d.oncelik === 'Kritik', await parametre(db, 'avans_orani'), await parametre(db, 'sigorta_avans_esik_eur')) === 0) return null;
-  return (await db.query(`SELECT 1 FROM odeme_talebi WHERE dosya_ref = $1 AND tur IN ('Parça', 'Avans') AND durum = 'Ödendi' LIMIT 1`, [dosya])).rowCount ? null : 'Parça bedeli alınmadan sipariş verilemez.';
+  return (await db.query(`SELECT 1 FROM odeme_talebi WHERE dosya_ref = $1 AND tur IN ('Parça', 'Avans') AND durum = 'Ödendi' LIMIT 1`, [dosya])).rowCount ? null : `Parça bedeli veya avans tahsil edilmeden sipariş verilemez. ${await avansYolu(db, dosya, ['Parça', 'Avans'])}`; // T3-124
 }
 
 /** Üçlü eşleştirme sonucu. Fazla teslim, miktar farkı ve fiyat farkı ayrı; fark varsa otomatik ödeme yok. */

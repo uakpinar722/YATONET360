@@ -166,6 +166,13 @@ describe('dış bildirimler ve avans (YG-421, YG-897, YG-908)', () => {
     const av = (await o.sup.query(`INSERT INTO odeme_talebi (dosya_ref, tur, tutar_eur, muhatap, son_tarih, durum, hazirlayan_ref, olusturma_zamani) VALUES ($1,'Avans',500,'Yat Sahibi','2026-11-05','Gönderildi',$2, now() - interval '31 days') RETURNING kimlik`, [d.kimlik, o.K.ts])).rows[0].kimlik;
     await alacakIsle(o.db); expect((await o.kart('Açık Avans', av)).baslik).toContain('30 Günü Aşan');
     expect(await isBasiAvansEngeli(o.db, d.kimlik)).toContain('İş başı avansı');
+    { // T3-124: ileti ne beklendiğini ve kimin nereden kaydedeceğini yazar; Muhasebe ve Finans Uzmanına bir kez tahsilat görevi açılır, tahsilatla kapanır
+      const m = await isBasiAvansEngeli(o.db, d.kimlik); expect(m).toContain('müşteriye gönderildi, tahsilat bekleniyor'); expect(m).toContain('Tahsilat formundan');
+      await isBasiAvansEngeli(o.db, d.kimlik);
+      expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Avans Tahsilatını Kaydet' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [av])).rows[0].n).toBe(1);
+      expect((await o.ist('POST', '/api/tahsilat', await o.gir('ts'), { odemeTalebi: av, tarih: '2026-11-20', kanal: 'Havale', tutar: 500 })).statusCode).toBe(200);
+      expect((await o.kart('Avans Tahsilatını Kaydet', av)).durum).toBe('Tamamlandı');
+    }
     await o.sup.query(`UPDATE odeme_talebi SET durum = 'Ödendi' WHERE kimlik = $1`, [av]);
     expect(await isBasiAvansEngeli(o.db, d.kimlik)).toBeNull();
   });

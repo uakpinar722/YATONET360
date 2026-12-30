@@ -18,6 +18,7 @@ export const KART_HEDEFI: Record<string, [string, string | null, string]> = {
   "Acil Tutar Onayı": ["dosya", "Acil Temas Kaydı", "Dosyaya Git"],
   "Açık Avans": ["dosya", "Ödeme ve Fatura", "Ödemeye Git"],
   "Avans Talebi Hazırla": ["dosya", "Fiyat Teklifleri", "Avans Talebine Git"],
+  "Avans Tahsilatını Kaydet": ["dosya", "Ödeme ve Fatura", "Tahsilata Git"], // T3-124
   "Mali Kapanış Hazır": ["dosya", "Kapanış Kontrolü", "Kapanışa Git"],
   "Teslim Çekincesi": ["dosya", "Teslim", "Teslime Git"],
   "Teslimi Yeniden Başlat": ["dosya", "Teslim", "Teslime Git"], // T3-227

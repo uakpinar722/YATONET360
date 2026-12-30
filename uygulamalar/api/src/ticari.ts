@@ -1012,7 +1012,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
         if (R2(once + Number(g.tutar)) > Number(t.tutar_eur)) throw Object.assign(new Error('Tahsilat ödeme talebi tutarının üzerindedir; fazla ödeme iade akışından yürütülür.'), { statusCode: 409 }); }
       await c.query(`INSERT INTO tahsilat (odeme_talebi_ref, dosya_ref, tutar_eur, tarih, kanal, referans, giren_ref, ucuncu_kisi_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`, [t.kimlik, t.dosya_ref, g.tutar, g.tarih, g.kanal, g.referans ?? null, o.kullanici, g.ucuncuKisi ?? null]);
       const top = Number((await c.query(`SELECT coalesce(sum(tutar_eur), 0) t FROM tahsilat WHERE odeme_talebi_ref = $1`, [t.kimlik])).rows[0].t);
-      if (top >= Number(t.tutar_eur)) await c.query(`UPDATE odeme_talebi SET durum = 'Ödendi' WHERE kimlik = $1`, [t.kimlik]);
+      if (top >= Number(t.tutar_eur)) { await c.query(`UPDATE odeme_talebi SET durum = 'Ödendi' WHERE kimlik = $1`, [t.kimlik]); await (await import('./is_motoru.js')).kartlariKapat(c, { tur: 'Avans Tahsilatını Kaydet', nesne: String(t.kimlik), durum: ['Bekliyor', 'İade Edildi'] }); } // T3-124
       if (t.teklif_ref && t.tur !== 'Acil Tedbir Bedeli') await avansMahsubu(c, t.teklif_ref); // V-1309: proforma önce açılmışsa mahsup güncellenir
       await odemeAlindi(c, t.dosya_ref, t.muhatap, g.tarih!);
       await maliKapanisGorevi(c, t.dosya_ref); // T3-230: ödeme talebi tahsilatı faturayı kapatırsa dosya kapanış yolu işler
