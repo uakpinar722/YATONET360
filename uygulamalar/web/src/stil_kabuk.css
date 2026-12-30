@@ -2676,3 +2676,13 @@ table.kp-firma td:last-child .rozet { white-space: normal; text-align: left; }
 .pk-halka:has(> .kp-puan) { display: block; padding: 0; background: none; border: 0; }
 .pk-kpi.kpi-satiri { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 @media (max-width: 640px) { .pk-kpi.kpi-satiri { grid-template-columns: 1fr; } }
+/* CEO 30.12.2026: tablo hücresindeki açıklama satırları iki yana yaslanmaz (dar sütunda kelime araları açılıyordu); sola yaslı */
+table td :is(.not, p, small) { text-align: left; text-align-last: left; }
+/* CEO 30.12.2026: Karne göstergeleri tablosu dengeli; ağırlık ortalı */
+table.pk-gosterge { table-layout: fixed; width: 100%; }
+table.pk-gosterge th:nth-child(1) { width: 27%; } table.pk-gosterge th:nth-child(2) { width: 10%; } table.pk-gosterge th:nth-child(3) { width: 25%; }
+table.pk-gosterge th:nth-child(4), table.pk-gosterge th:nth-child(5) { width: 19%; }
+table.pk-gosterge th:nth-child(2), table.pk-gosterge td:nth-child(2) { text-align: center; }
+table.pk-gosterge th.siralanir.tutar .sira-ok { position: static; transform: none; }
+table.pk-gosterge td:nth-child(3) .rozet { white-space: normal; text-align: left; line-height: 1.35; }
+.tablo table.pk-gosterge { table-layout: fixed !important; }
