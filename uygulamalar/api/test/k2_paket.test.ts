@@ -72,6 +72,13 @@ describe('İZL-8: teklif onayından sonra kapsam cetveli revize edilmez; ret ve 
     // Karar öncesi revize serbest (DMO-10); onaylı ana teklif olunca 409 ve yönlendirme.
     const c3 = await o.ist('POST', u, tu, { satirlar: SATIR }); expect(c3.statusCode, c3.body).toBe(200);
     await o.sup.query(`INSERT INTO fiyat_teklifi (teklif_no, dosya_ref, teklif_muhatabi, kdv_orani, statu, karar, karar_zamani, ara_toplam_eur, genel_toplam_eur, onay_limit_tutari_eur, hazirlayan_ref, sigorta_karar_son, gonderim_zamani, gecerlilik_bitis_tarihi, bildirilen_sure_gun) VALUES ($1,$2,'Sigorta Şirketi',20,'Karar','Tam Onay',now() - interval '1 hour',150,180,150,$3,now() + interval '5 days',now() - interval '2 hours',current_date + 30,10)`, [`${d.dosyaNo}-TK01`, d.kimlik, o.K.ds]);
+    // F6a-K2: kilit yalnız onaylı keşif paketli dosyada; paketsiz dosyada elle cetvel açık kalır.
+    const pf = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, olusturan_ref) VALUES ($1,$2,'Çözüm Ortağı',$3) RETURNING kimlik`, [`S-I8${Date.now()}`, `İZL8 Firma ${Date.now()}`, o.K.ds])).rows[0].kimlik;
+    expect((await o.ist('GET', `/api/dosya/${d.kimlik}/teklifler`, tu)).json().cetvelKilidi).toBeNull();
+    const pe = (await o.sup.query(`INSERT INTO is_emri (is_emri_no, is_emri_turu, dosya_ref, kurulus_ref, uygulama_yeri, kapsam, statu, hazirlayan_ref) VALUES ($1,'KN',$2,$3,'M','Keşif','Tamamlandı',$4) RETURNING kimlik`, [`${d.dosyaNo}-KN-I8`, d.kimlik, pf, o.K.tm])).rows[0].kimlik;
+    const pr = (await o.sup.query(`INSERT INTO firma_teknik_raporu (rapor_no, dosya_ref, is_emri_ref, kurulus_ref, inceleme_tarihi, bulgular, onerilen_islemler, tahmini_sure_gun, firma_degerlendirmesi, giren_ref) VALUES ($1,$2,$3,$4,current_date,'B','Ö',3,'D',$5) RETURNING kimlik`, [`${d.dosyaNo}-FR-I8`, d.kimlik, pe, pf, o.K.ds])).rows[0].kimlik;
+    const pt = (await o.sup.query(`INSERT INTO firma_fiyat_teklifi (teklif_no, dosya_ref, kurulus_ref, gecerlilik, giren_ref) VALUES ($1,$2,$3,current_date + 30,$4) RETURNING kimlik`, [`${d.dosyaNo}-FT-I8`, d.kimlik, pf, o.K.ds])).rows[0].kimlik;
+    await o.sup.query(`INSERT INTO kesif_paketi (dosya_ref, is_emri_ref, kurulus_ref, surum, durum, firma_raporu_ref, cetvel_ref, firma_teklifi_ref, giren_ref) VALUES ($1,$2,$3,1,'Onaylandı',$4,$5,$6,$7)`, [d.kimlik, pe, pf, pr, c2.json().kimlik, pt, o.K.ds]);
     const red = await o.ist('POST', u, tu, { satirlar: SATIR }); expect(red.statusCode).toBe(409); expect(red.json().hata).toContain('ek keşif');
     expect((await o.ist('GET', `/api/dosya/${d.kimlik}/teklifler`, tu)).json().cetvelKilidi).toContain('Ek Keşif İş Emri Ver');
     // Karardan sonra açılmış gibi bekleyen revizyon (c3) kurulumda Yerine Geçti olur, kartı kapanır; ikinci çalıştırmada 0.

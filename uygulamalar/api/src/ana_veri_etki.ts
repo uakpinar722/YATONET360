@@ -44,8 +44,9 @@ export async function etkilenenKayitlar(db: Db, d: { kimlik: string; statu: stri
  * değişiklikten önce açılmış açık teklif / iş emri (etkilenenKayitlar).
  */
 export async function anaVeriEtkiIsle(db: Pool, simdi = new Date()): Promise<number> {
+  // CI düzeltmesi: JS saati (ms) ile veri tabanı zamanı (µs) arasındaki farkla az önceki değişiklik dışarıda kalmasın diye üst sınıra 5 sn pay; birKez tekrarı önler.
   const { rows } = await db.query(`SELECT kimlik::text, tablo, nesne, degisen, zaman, to_char(zaman AT TIME ZONE 'Europe/Istanbul', 'DD.MM.YYYY HH24:MI') z FROM kayit_degisikligi
-    WHERE tablo IN ('yat', 'taraf', 'kurulus') AND islem = 'UPDATE' AND aktor IS NOT NULL AND zaman > $1::timestamptz - interval '1 day' AND zaman <= $1::timestamptz ORDER BY kimlik`, [simdi]);
+    WHERE tablo IN ('yat', 'taraf', 'kurulus') AND islem = 'UPDATE' AND aktor IS NOT NULL AND zaman > $1::timestamptz - interval '1 day' AND zaman <= $1::timestamptz + interval '5 seconds' ORDER BY kimlik`, [simdi]);
   // Aynı çalıştırmadaki değişiklikler dosya başına tek görevde toplanır.
   const toplu = new Map<string, { d: { kimlik: string; dosya_no: string; dosya_sorumlusu_ref: string }; alanlar: Set<string>; adlar: Set<string>; z: string; teklif: number; is_emri: number }>();
   for (const r of rows) {

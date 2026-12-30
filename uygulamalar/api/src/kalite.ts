@@ -111,7 +111,7 @@ export async function ilerlemeEngeli(db: Db, e: { kimlik: string; dosya_ref: str
 
 /** ZOR-1: kabul engelinin düğmesi (api.ts takılan adım: islem + hedef bölüm kimliği; web SiradakiAdim bolumKimligi ile aynı). */
 export function kabulEngeliYonu(hata: string): { islem?: string; hedef?: string } {
-  if (hata.includes('gereklilik')) return { islem: 'Kalite Planına Git', hedef: 'bolum-kalite-planı' };
+  if (hata.includes('gereklili')) return { islem: 'Kalite Planına Git', hedef: 'bolum-kalite-planı' };
   if (hata.includes('uygunsuzluk')) return { islem: 'Uygunsuzluklara Git', hedef: 'bolum-uygunsuzluklar' };
   if (hata.includes('testin')) return { islem: 'Testlere Git', hedef: 'bolum-testler' };
   return {};
@@ -131,7 +131,7 @@ export async function kabulEngeli(db: Db, e: { kimlik: string; dosya_ref: string
   if (testler.length) return `Kabul için Başarısız veya tamamlanmamış testin sonuçlanması bekleniyor: ${testler.join(', ')}.`;
   if (sonuc === 'Kabul') {
     const gl = (await db.query(`SELECT coalesce(g.km_no || ' · ', '') || g.gereklilik ad FROM gereklilik_satiri g JOIN kalite_plani p ON p.kimlik = g.plan_ref WHERE p.dosya_ref = $1 AND p.durum = 'Onaylı' AND g.durum = 'Açık' ORDER BY g.km_no NULLS LAST LIMIT 10`, [e.dosya_ref])).rows.map((r) => r.ad as string);
-    if (gl.length) return `Teknik kabul için kanıta bağlanmamış gereklilik var: ${gl.join('; ')}. Kalite Planı bölümünde her gerekliliği doğrulama kanıtına bağlayınız.`;
+    if (gl.length) return `Teknik kabul için ${gl.length} gerekliliğin kanıtı eksik: ${gl.join('; ')}. Kalite Planı bölümünde her gerekliliği doğrulama kanıtına bağlayınız.`;
   }
   const eksik = await isBolgesiFotoEksigi(db, e.kimlik); if (eksik.length) return `Kabul için iş bölgesinin "Sonrası" fotoğrafı bekleniyor: ${eksik.join(', ')}.`;
   return null;

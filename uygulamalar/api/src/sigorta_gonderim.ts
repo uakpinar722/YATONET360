@@ -119,7 +119,7 @@ export function sigortaGonderimYollari(s: FastifyInstance, b: Baglam) {
   };
   const satirlar = async (k: string, dosya?: string) => {
     const { rows } = await b.db.query(`SELECT kimlik, dosya_ref, tur, nesne_kimligi, alici, konu, metin, durum, sorumlu_ref, birinci_teyit_ref, veri FROM sigorta_gonderim WHERE durum IN ('Teyit Bekliyor', 'Birinci Teyit') AND ($1::uuid IS NULL OR dosya_ref = $1) ORDER BY olusturma_zamani`, [dosya ?? null]);
-    const l = []; for (const r of rows) if (await yetkili(r, k)) l.push({ kimlik: r.kimlik, tur: r.tur, adresYok: !r.alici, /* SGB-1 */ alici: [r.alici ?? 'Yalnız Sigorta Portalı (e-posta adresi yok)', ...(((r.veri ?? {}).ekAlicilar as string[] | undefined) ?? [])].join(', '), alicilar: ((r.veri ?? {}).alicilar as string[] | undefined) ?? null /* F2b: Sigorta / Eksper */, konu: r.konu, metin: r.metin, durum: r.durum, benimBirinci: r.birinci_teyit_ref === k, ekler: await ekListesi(r), onizleme: r.tur === 'Fiyat Teklifi' });
+    const l = []; for (const r of rows) if (await yetkili(r, k)) l.push({ kimlik: r.kimlik, tur: r.tur, adresYok: !r.alici, /* SGB-1 */ alici: [r.alici ?? 'Sigorta Portalı' /* SGB-1: adres yokluğu adresYok ile uyarılır */, ...(((r.veri ?? {}).ekAlicilar as string[] | undefined) ?? [])].join(', '), alicilar: ((r.veri ?? {}).alicilar as string[] | undefined) ?? null /* F2b: Sigorta / Eksper */, konu: r.konu, metin: r.metin, durum: r.durum, benimBirinci: r.birinci_teyit_ref === k, ekler: await ekListesi(r), onizleme: r.tur === 'Fiyat Teklifi' });
     return l;
   };
   s.get('/sigorta-gonderim', oturumlu, async (i, y) => {
