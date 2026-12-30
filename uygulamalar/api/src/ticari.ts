@@ -338,6 +338,32 @@ kapanisKaydet('Firma Ödeme Talimatı', async (c, k, karar) => {
   else if (karar === 'Reddet') { await odemeTalimatiKayitGuncelle(c, { kimlik: esit(t.kimlik) }, { durum: 'Reddedildi' }); await c.query(`UPDATE hakedis SET statu = 'Doğrulandı' WHERE kimlik = $1`, [t.hakedis_ref]); await hakedisMahsubuGuncelleKalanEur(c, [t.kimlik]); }
 });
 
+/** T3-201: fatura bilgisi düzeltmesini durduran mali kayıtlar; engel yoksa null. */
+export async function faturaDuzeltmeEngeli(c: Db, fatura: string): Promise<string | null> {
+  const f = (await c.query(`SELECT m.durum, m.dosya_ref, d.statu FROM musteri_faturasi m JOIN dosya d ON d.kimlik = m.dosya_ref WHERE m.kimlik = $1`, [fatura])).rows[0];
+  if (!f || !['Faturalandı', 'Kısmi Tahsil', 'Tahsil Edildi'].includes(f.durum)) return 'Fatura bilgisi girilmemiş proformada düzeltme yapılmaz.';
+  if (f.statu === 'Kapalı') return 'Dosya kapanmıştır; fatura bilgisi programda düzeltilemez.';
+  if ((await c.query(`SELECT 1 FROM tahsilat WHERE fatura_ref = $1 LIMIT 1`, [fatura])).rowCount) return 'Bu faturaya tahsilat kaydedilmiştir; fatura bilgisi programda düzeltilemez.';
+  for (const [t, ad] of [['kur_farki_faturasi', 'kur farkı faturası'], ['alacak_duzeltmesi', 'alacak düzeltmesi'], ['fatura_itirazi', 'fatura itirazı']] as const)
+    if ((await c.query(`SELECT 1 FROM ${t} WHERE fatura_ref = $1 LIMIT 1`, [fatura])).rowCount) return `Bu faturaya bağlı ${ad} kaydı vardır; fatura bilgisi programda düzeltilemez.`;
+  const tl = (await c.query(`SELECT string_agg(h.hakedis_no, ', ') n FROM odeme_talimati t JOIN hakedis h ON h.kimlik = t.hakedis_ref WHERE h.dosya_ref = $1 AND t.durum <> 'Reddedildi'`, [f.dosya_ref])).rows[0]?.n as string | null;
+  if (tl) return `Firma ödeme talimatı açılmış hakediş var (${tl}); önce talimatın reddedilmesi gerekir, ödenmişse düzeltme yapılamaz.`;
+  if ((await c.query(`SELECT 1 FROM tedarikci_faturasi x JOIN tedarik_siparisi s ON s.kimlik = x.siparis_ref WHERE s.dosya_ref = $1 AND x.odeme_zamani IS NOT NULL LIMIT 1`, [f.dosya_ref])).rowCount) return 'Bu dosyada ödenmiş tedarikçi faturası vardır; fatura bilgisi programda düzeltilemez.';
+  return null;
+}
+kapanisKaydet('Fatura Bilgisi Düzeltme', async (c, k, karar, yapan) => {
+  if (karar !== 'Onayla') return;
+  const engel = await faturaDuzeltmeEngeli(c, k.nesne_kimligi!); if (engel) throw Object.assign(new Error(engel), { statusCode: 409 });
+  const f = (await c.query(`SELECT m.*, d.dosya_no FROM musteri_faturasi m JOIN dosya d ON d.kimlik = m.dosya_ref WHERE m.kimlik = $1 FOR UPDATE OF m`, [k.nesne_kimligi])).rows[0];
+  await c.query(`UPDATE musteri_faturasi SET durum = 'Muhasebeye İletildi', fatura_no = NULL, fatura_tarihi = NULL, kur = NULL, kur_tarihi = NULL, toplam_tl = NULL, vade = NULL, kdv_tl = NULL, fatura_pdf_ref = NULL, fatura_giren_ref = NULL, kur_kaynagi = NULL, kur_gerekcesi = NULL, muhasebe_gelis_zamani = NULL, gec_islendi = false, duzeltme_sayisi = duzeltme_sayisi + 1 WHERE kimlik = $1 AND durum IN ('Faturalandı', 'Kısmi Tahsil', 'Tahsil Edildi')`, [f.kimlik]);
+  // Önceki bildirime göre girilmiş (talimatı açılmamış) firma faturaları boşaltılır; firma yeni bildirimdeki tarih ve kurla yeniden girer.
+  const hk = (await c.query(`UPDATE hakedis SET firma_fatura_no = NULL, firma_fatura_tarihi = NULL, firma_fatura_kuru = NULL, firma_fatura_belge_ref = NULL, fatura_iade_gerekcesi = 'Müşteri faturası bilgisi düzeltildi', fatura_iade_zamani = now(), fatura_iade_eden_ref = $2 WHERE dosya_ref = $1 AND firma_fatura_no IS NOT NULL AND statu <> 'Reddedildi' RETURNING kimlik`, [f.dosya_ref, yapan])).rowCount;
+  const ozet = `${f.dosya_no} için daha önce gönderilen Fatura Düzenleme Bildirimi geçersizdir; yeni bildirim gelince faturanızı yeni bildirimdeki tarih ve kurla düzenleyiniz.${hk ? ' Girdiğiniz fatura bilgisi bu nedenle boşaltıldı.' : ''}`;
+  const kurulus = (await c.query(`SELECT DISTINCT kurulus_ref FROM is_emri WHERE dosya_ref = $1 AND statu NOT IN ('İptal', 'Yerine Geçti', 'Taslak') UNION SELECT DISTINCT kurulus_ref FROM tedarik_siparisi WHERE dosya_ref = $1 AND statu NOT IN ('Taslak', 'Onay Bekliyor', 'İptal')`, [f.dosya_ref])).rows.map((x) => x.kurulus_ref as string);
+  for (const kr of kurulus) await bildir(c, { olay: `fatura-duzeltme:${f.kimlik}:${Number(f.duzeltme_sayisi ?? 0) + 1}:${kr}`, kullanicilar: (await firmaKisileri(c, kr)).map((x) => x.kullanici_ref), baslik: `${f.dosya_no} · Fatura Düzenleme Bildirimi Geçersiz`, ozet, oncelik: 'Yüksek' });
+  await izYaz(c, { aktor: yapan, eylem: 'Fatura Bilgisi Düzeltildi', nesneTuru: 'Fatura', nesneKimligi: f.kimlik, eski: { no: f.fatura_no, tarih: f.fatura_tarihi, kur: f.kur, kurTarihi: f.kur_tarihi, kurKaynagi: f.kur_kaynagi, toplamTl: f.toplam_tl }, gerekce: k.ozet ?? undefined, sonuc: 'Başarılı' });
+});
+
 kapanisKaydet('Teslim İstisnası', async (c, k, karar) => {
   if (karar === 'Onayla') await dosyaAlanYaz(c, k.nesne_kimligi!, { teslim_istisnasi: true });
 });
@@ -430,7 +456,21 @@ kapanisKaydet('Banka Hesabı Onayı', async (c, k, karar, yapan) => {
   await bildir(c, { olay: `banka-sonuc:${h.kimlik}`, kullanicilar: kisiler, baslik: 'Banka Hesabı', ozet: karar === 'Onayla' ? 'Bildirdiğiniz banka hesabı teyit edildi.' : 'Bildirdiğiniz banka hesabı kabul edilmedi; Paydaş Yönetimi Uzmanı ile görüşmenizi rica ederiz.' });
 });
 
-type FaturaBilgisi = { tarih: string; kur: number; kurTarihi: string };
+type FaturaBilgisi = { tarih: string; kur: number; kurTarihi: string; kaynak?: string | null };
+/** T3-201: elle girilen kurla giden bildirimde kur "TCMB" diye anılmaz (onaylı metin aynı kalır, yalnız kaynak ibaresi değişir). */
+const kurKaynagiYaz = (metin: string, g: FaturaBilgisi) => (g.kaynak === 'Elle' ? metin.replace('tarihli TCMB döviz satış kuruyla', 'tarihli döviz satış kuruyla (TCMB yayını bulunmadığından Muhasebe ve Finans Uzmanınca girilen)') : metin);
+/**
+ * T3-201, T3-205: mali kayıt tarihi denetimi (İstanbul günü). Gelecek tarih ve makul olmayan eski tarih kabul edilmez; hata metni ya da null döner.
+ * Vergi hesabına dokunmaz; yalnız girilen tarihin gerçekliğini denetler.
+ */
+export function maliTarihHatasi(tarih: string | undefined | null, ad: string, geriGun: number): string | null {
+  if (!tarih || !/^\d{4}-\d{2}-\d{2}$/.test(tarih) || Number.isNaN(Date.parse(`${tarih}T12:00:00Z`))) return `${ad} alanını takvimden seçiniz.`;
+  const bugun = istanbulBugun();
+  if (tarih > bugun) return `${ad} bugünden (${gunAy(bugun)}) ileri olamaz.`;
+  const alt = new Date(`${bugun}T12:00:00Z`); alt.setUTCDate(alt.getUTCDate() - geriGun);
+  if (tarih < alt.toISOString().slice(0, 10)) return `${ad} ${gunAy(alt.toISOString().slice(0, 10))} tarihinden eski olamaz; tarihi kontrol ediniz.`;
+  return null;
+}
 /**
  * DNT-22b (EKSD-10, CEO 22.12.2026: fatura kuru firmadan alınmaz): firma faturasının esası, programın firmaya gönderdiği Fatura Düzenleme Bildirimindeki
  * (BLD-80) tarih ve kurdur. Müşteri faturası doğmayan işte (garanti, iptal, 7 gün kuralı) faturasız iş bildirimindeki tarih ve kur (YG-1482), diğerlerinde
@@ -457,8 +497,8 @@ export async function bld80Gonder(db: Db, e: { kimlik: string; is_emri_no: strin
   const kes = [...(await db.query(`SELECT coalesce(sum(kesinti), 0)::float k FROM hakedis WHERE is_emri_ref = $1 AND statu <> 'Reddedildi'`, [e.kimlik])).rows.filter((x) => x.k > 0).map((x) => `%5 garanti kesintisi ${tutar(x.k)} EUR`),
     ...(await db.query(`SELECT tur, sum(tutar_eur)::float t FROM hakedis_mahsubu WHERE kurulus_ref = $1 AND dosya_ref = $2 AND statu IN ('Onaylandı', 'Uygulandı') GROUP BY tur`, [e.kurulus_ref, e.dosya_ref])).rows.map((x) => `${x.tur} ${tutar(x.t)} EUR`)];
   const hk = (await db.query(`SELECT string_agg(hakedis_no, ', ' ORDER BY sira_no) n FROM hakedis WHERE is_emri_ref = $1 AND statu <> 'Reddedildi'`, [e.kimlik])).rows[0]?.n as string | null;
-  const metin = (await metinGetir(db, 'BLD-80', 'tr', { 'İş Emri No': e.is_emri_no, tarih: gunAy(g.tarih), 'kur tarihi': gunAy(g.kurTarihi), kur: String(g.kur).replace('.', ','), tutar: tutar(Number(e.tutar)), 'tutar TL': tutar(Math.round(Number(e.tutar) * Number(g.kur) * 100) / 100), 'kesinti türü ve tutarı': kes.length ? kes.join('; ') : '§YOK§', 'fatura açıklama metni': hk ? `${e.is_emri_no} numaralı iş emri – ${hk} numaralı hakediş` : `${e.is_emri_no} numaralı iş emri`, 'bağlantı': webAdresi }))
-    .replace(/ ?Bu işe ilişkin kesintiler: §YOK§\./, '');
+  const metin = kurKaynagiYaz((await metinGetir(db, 'BLD-80', 'tr', { 'İş Emri No': e.is_emri_no, tarih: gunAy(g.tarih), 'kur tarihi': gunAy(g.kurTarihi), kur: String(g.kur).replace('.', ','), tutar: tutar(Number(e.tutar)), 'tutar TL': tutar(Math.round(Number(e.tutar) * Number(g.kur) * 100) / 100), 'kesinti türü ve tutarı': kes.length ? kes.join('; ') : '§YOK§', 'fatura açıklama metni': hk ? `${e.is_emri_no} numaralı iş emri – ${hk} numaralı hakediş` : `${e.is_emri_no} numaralı iş emri`, 'bağlantı': webAdresi }))
+    .replace(/ ?Bu işe ilişkin kesintiler: §YOK§\./, ''), g);
   await bildir(db, { olay: `bld80:${anahtar}:${e.kimlik}`, kullanicilar: kisi.map((x) => x.kullanici_ref), baslik: `${e.is_emri_no} · Fatura Düzenleme Bildirimi`, ozet: metin });
   for (const x of kisi) if (x.e_posta) await disGonder(db, { olay: `bld80:${anahtar}:${e.kimlik}:${x.kullanici_ref}`, eposta: x.e_posta, konu: `${e.is_emri_no} Fatura Düzenleme Bildirimi`, metin });
   return true;
@@ -466,8 +506,10 @@ export async function bld80Gonder(db: Db, e: { kimlik: string; is_emri_no: strin
 
 /** YG-1429, BLD-97 (MTN-1, CEO 18.11.2026): tedarikçiye fatura düzenleme bildirimi; müşteri bilgisi yazılmaz. */
 export async function bld97Gonder(db: Db, s: { kimlik: string; siparis_no: string; kurulus_ref: string; kdv_haric_eur: number | string }, g: FaturaBilgisi, anahtar: string): Promise<boolean> {
-  const kisi = await firmaKisileri(db, s.kurulus_ref); const eurT = Number(s.kdv_haric_eur);
-  const metin = await metinGetir(db, 'BLD-97', 'tr', { 'Sipariş No': s.siparis_no, tarih: gunAy(g.tarih), 'kur tarihi': gunAy(g.kurTarihi), kur: String(g.kur).replace('.', ','), tutar: tutar(eurT), 'tutar TL': tutar(Math.round(eurT * Number(g.kur) * 100) / 100), 'bağlantı': webAdresi });
+  const eurT = Number(s.kdv_haric_eur);
+  if (!(eurT > 0)) return false; // T3-213: tutarı sıfır olan siparişe bildirim gitmez (BLD-80 ile aynı kural)
+  const kisi = await firmaKisileri(db, s.kurulus_ref);
+  const metin = kurKaynagiYaz(await metinGetir(db, 'BLD-97', 'tr', { 'Sipariş No': s.siparis_no, tarih: gunAy(g.tarih), 'kur tarihi': gunAy(g.kurTarihi), kur: String(g.kur).replace('.', ','), tutar: tutar(eurT), 'tutar TL': tutar(Math.round(eurT * Number(g.kur) * 100) / 100), 'bağlantı': webAdresi }), g);
   await bildir(db, { olay: `bld97:${anahtar}:${s.kimlik}`, kullanicilar: kisi.map((x) => x.kullanici_ref), baslik: `${s.siparis_no} · Fatura Düzenleme Bildirimi`, ozet: metin });
   for (const x of kisi) if (x.e_posta) await disGonder(db, { olay: `bld97:${anahtar}:${s.kimlik}:${x.kullanici_ref}`, eposta: x.e_posta, konu: `${s.siparis_no} Fatura Düzenleme Bildirimi`, metin });
   return true;
@@ -497,6 +539,7 @@ export async function faturaTahsilatIsle(c: Db, g: { fatura: string; tutar: numb
   const durum = yeni >= istenen ? 'Tahsil Edildi' : 'Kısmi Tahsil';
   await c.query(`UPDATE musteri_faturasi SET tahsil_edilen_eur = $2, durum = $3 WHERE kimlik = $1`, [f.kimlik, yeni, durum]);
   await odemeAlindi(c, f.dosya_ref, f.muhatap, g.tarih);
+  if (durum === 'Tahsil Edildi') await maliKapanisGorevi(c, f.dosya_ref); // T3-230: tek tek ve sigorta toplu ödemesinde aynı kapanış yolu
   return { durum, kalan: R2(istenen - yeni) };
 }
 
@@ -757,8 +800,15 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     if (Number.isNaN(gelis.getTime()) || gelis.getTime() > Date.now() + 60_000) return y.code(400).send({ hata: 'Faturanın muhasebeden geliş zamanı geçersizdir.' });
     const gec = !muhasebe && Date.now() - gelis.getTime() > 8 * 3_600_000;
     if (g.pdf && (!UUID.test(g.pdf) || !(await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND bag_turu = 'Müşteri Faturası' AND bag_kimligi = $2::text`, [g.pdf, f.kimlik])).rowCount)) return y.code(400).send({ hata: 'Fatura PDF dosyası bu proformaya bağlı olmalıdır.' });
+    // T3-208: faturalanmış proformada doğru yönlendirme; düzeltme yolu Fatura Bilgisini Düzelt'tir.
+    if (['Faturalandı', 'Kısmi Tahsil', 'Tahsil Edildi'].includes(f.durum)) return y.code(409).send({ hata: 'Bu proformanın fatura bilgisi girilmiştir. Bilgi yanlışsa Fatura Bilgisini Düzelt ile gerekçeli düzeltme isteyiniz.' });
     if (f.durum !== 'Muhasebeye İletildi') return y.code(409).send({ hata: 'Proforma önce muhasebeye iletilmelidir.' });
-    if (!g.no?.trim() || !g.tarih) return y.code(400).send({ hata: 'Fatura no ve tarih zorunludur.' });
+    { const eksik = [!g.no?.trim() && 'Fatura No', !g.tarih && 'Fatura Tarihi'].filter(Boolean) as string[];
+      if (eksik.length) return y.code(400).send({ hata: `Eksik: ${eksik.join(', ')}.`, eksik }); }
+    if (!g.no?.trim() || !g.tarih) return y.code(400).send({ hata: 'Eksik: Fatura No, Fatura Tarihi.' });
+    // T3-201: fatura tarihi bugünü (İstanbul) geçemez ve 90 günden eski olamaz.
+    { const th = maliTarihHatasi(g.tarih, 'Fatura Tarihi', 90); if (th) return y.code(400).send({ hata: th, eksik: ['Fatura Tarihi'] }); }
+    const kurGerekcesi = String((i.body as { kurGerekcesi?: string } | null)?.kurGerekcesi ?? '').trim();
     { // YG-1482 (C1): bireysel müşteri TL ödediyse fatura tarihi ödeme günüdür; böylece fatura kuru ödemedeki kurla aynı olur, kur farkı doğmaz (K-132).
       const t = (await b.db.query(`SELECT max(x.tarih)::text t FROM tahsilat x JOIN dosya d ON d.kimlik = x.dosya_ref WHERE x.dosya_ref = $1 AND x.odenen_tl IS NOT NULL AND d.musteri_turu = 'Bireysel Müşteri'`, [f.dosya_ref])).rows[0]?.t as string | null;
       if (t && g.tarih !== t) return y.code(409).send({ hata: `Bireysel müşterinin TL ödemesinde fatura tarihi ödeme günüdür (${gunAy(t)}); kur farkı doğmaması için bu tarihi giriniz.` });
@@ -766,6 +816,8 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     // YG-875, YG-1325: kur sistemce kopyalanır; yayın yoksa elle girilir ve kaynağı kaydedilir.
     const fk = await (await import('./doviz.js')).faturaKuru(b.db, g.tarih, { kur: g.kur, tarih: g.kurTarihi });
     if ('hata' in fk) return y.code(/sistemce/.test(fk.hata) ? 409 : 400).send({ hata: fk.hata });
+    // T3-201: elle girilen kur gerekçesiz kabul edilmez (yayın kesintisi, resmî tatil vb.).
+    if (fk.kaynak === 'Elle' && g.kur !== undefined && g.kur !== null && kurGerekcesi.length < 5) return y.code(400).send({ hata: 'TCMB yayını bulunmadığı için kuru elle giriyorsunuz; Elle Kur Gerekçesi alanına nedenini yazınız (ör. resmî tatil, yayın kesintisi).', eksik: ['Elle Kur Gerekçesi'] });
     g.kur = fk.kur; g.kurTarihi = fk.tarih;
     if ((await b.db.query(`SELECT 1 FROM musteri_faturasi WHERE fatura_no = $1`, [g.no.trim()])).rowCount) return y.code(409).send({ hata: 'Bu fatura numarası kayıtlıdır.' });
     const vadeGun = await tahsilatVadeGunu(b.db, f.dosya_ref, f.muhatap);
@@ -776,8 +828,9 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     const tevTl = Number(f.kdv_eur) > 0 ? R2((kdvTl * Number(f.tevkifat_eur)) / Number(f.kdv_eur)) : 0;
     const tl = R2(matrahTl + kdvTl - tevTl);
     await (await import('./uyum.js')).uyumOlay(b.db, 'fatura', 'Fatura No', g.no.trim()); // YG-1546
-    if (!((await b.db.query(`UPDATE musteri_faturasi SET durum = 'Faturalandı', fatura_no = $2, fatura_tarihi = $3, kur = $4, kur_tarihi = $5, toplam_tl = $6, vade = $7, kdv_tl = $8, fatura_pdf_ref = $9, fatura_giren_ref = $10, kur_kaynagi = $11, muhasebe_gelis_zamani = $12, gec_islendi = $13 WHERE kimlik = $1 AND durum = 'Muhasebeye İletildi'`, [f.kimlik, g.no.trim(), g.tarih, g.kur, g.kurTarihi, tl, vade.toISOString().slice(0, 10), kdvTl, g.pdf ?? null, o.kullanici, fk.kaynak, gelis, gec]))).rowCount) return y.code(409).send({ hata: 'Bu proforma için fatura bilgisi girilmiştir.' }); /* DNT-30 */
+    if (!((await b.db.query(`UPDATE musteri_faturasi SET durum = 'Faturalandı', fatura_no = $2, fatura_tarihi = $3, kur = $4, kur_tarihi = $5, toplam_tl = $6, vade = $7, kdv_tl = $8, fatura_pdf_ref = $9, fatura_giren_ref = $10, kur_kaynagi = $11, muhasebe_gelis_zamani = $12, gec_islendi = $13, kur_gerekcesi = $14 WHERE kimlik = $1 AND durum = 'Muhasebeye İletildi'`, [f.kimlik, g.no.trim(), g.tarih, g.kur, g.kurTarihi, tl, vade.toISOString().slice(0, 10), kdvTl, g.pdf ?? null, o.kullanici, fk.kaynak, gelis, gec, fk.kaynak === 'Elle' ? kurGerekcesi || null : null]))).rowCount) return y.code(409).send({ hata: 'Bu proforma için fatura bilgisi girilmiştir.' }); /* DNT-30 */
     await avansMahsubu(b.db, f.teklif_ref); // V-1309: mahsup varsa fatura Kısmi Tahsil (veya Tahsil Edildi) olur
+    await maliKapanisGorevi(b.db, f.dosya_ref); // T3-230: avans mahsubuyla tamamen tahsil edilen faturada dosya kapanış yolu işler
     await (await import('./ticari_baglanti.js')).gelenFaturaIslendi(b.db, f.kimlik); // YG-1318
     if (gec) await bildir(b.db, { olay: `fatura-gec:${f.kimlik}`, kullanicilar: await rolSahipleri(b.db, await rolId(b.db, 'Muhasebe ve Finans Uzmanı')), baslik: `${f.proforma_no} · Fatura 8 Saatten Geç İşlendi`, ozet: `Fatura ${g.no.trim()} muhasebeden ${gelis.toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' })} tarihinde gelmiş, dosyaya 8 saatten geç işlenmiştir.` });
     { // YG-530, BLD-101: yat sahibine fatura düzenlendi bildirimi (PDF ekli); sigortaya ve vefat işaretli dosyaya gitmez.
@@ -785,16 +838,36 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
       if (yt && !yt.vefat_isareti && yt.musteri_turu !== 'Sigorta Şirketi' && f.muhatap !== 'Sigorta Şirketi') {
         const v = gunAy(vade); const ft = gunAy(g.tarih);
         const metin = await metinGetir(b.db, 'BLD-101', dilKod(yt.yazisma_dili), { 'Dosya No': yt.dosya_no, 'File No': yt.dosya_no, 'fatura no': g.no.trim(), 'invoice no': g.no.trim(), 'fatura tarihi': ft, 'invoice date': ft, vade: v, 'due date': v, 'bağlantı': b.webAdresi, link: b.webAdresi });
-        await disGonder(b.db, { olay: `bld101:${f.kimlik}`, telefon: yt.telefon, eposta: yt.eposta, konu: `${yt.dosya_no} Faturanız Düzenlendi`, ekler: g.pdf ? [g.pdf] : undefined, metin });
-        if (yt.musteri_turu === 'Kurumsal Müşteri') await (await import('./kurumsal.js')).kurumsalaBildir(b.db, f.dosya_ref, { olay: `bld101-kurum:${f.kimlik}`, baslik: `${yt.dosya_no} Faturanız Düzenlendi`, ozet: metin }); // YG-530
+        await disGonder(b.db, { olay: `bld101:${f.kimlik}${Number(f.duzeltme_sayisi ?? 0) > 0 ? `:d${f.duzeltme_sayisi}` : ''}`, telefon: yt.telefon, eposta: yt.eposta, konu: `${yt.dosya_no} Faturanız Düzenlendi`, ekler: g.pdf ? [g.pdf] : undefined, metin });
+        if (yt.musteri_turu === 'Kurumsal Müşteri') await (await import('./kurumsal.js')).kurumsalaBildir(b.db, f.dosya_ref, { olay: `bld101-kurum:${f.kimlik}${Number(f.duzeltme_sayisi ?? 0) > 0 ? `:d${f.duzeltme_sayisi}` : ''}`, baslik: `${yt.dosya_no} Faturanız Düzenlendi`, ozet: metin }); // YG-530
       }
     }
     // YG-421, K-193: firmaya Fatura Düzenleme Bildirimi (BLD-80); YG-1429: tedarikçiye aynı tarih ve kurla (BLD-97).
-    const fb = { tarih: g.tarih, kur: Number(g.kur), kurTarihi: g.kurTarihi! };
-    for (const e of (await b.db.query(`SELECT e.kimlik, e.is_emri_no, e.kurulus_ref, e.dosya_ref, coalesce((SELECT sum(h.bu_donem_brut) FROM hakedis h WHERE h.is_emri_ref = e.kimlik AND h.statu <> 'Reddedildi'), e.firma_bedeli_eur) AS tutar FROM is_emri e WHERE e.dosya_ref = $1 AND e.statu NOT IN ('İptal', 'Yerine Geçti', 'Taslak') AND NOT EXISTS (SELECT 1 FROM faturasiz_is_bildirimi x WHERE x.kaynak_turu = 'İş Emri' AND x.kaynak_ref = e.kimlik)`, [f.dosya_ref])).rows) await bld80Gonder(b.db, e, fb, f.kimlik); // MC-6-H: 7. gün bildirimi gitmiş işe yeni tarih verilmez
-    for (const sp of (await b.db.query(`SELECT s.kimlik, s.siparis_no, s.kurulus_ref, s.kdv_haric_eur FROM tedarik_siparisi s WHERE s.dosya_ref = $1 AND s.statu NOT IN ('Taslak', 'Onay Bekliyor', 'İptal') AND NOT EXISTS (SELECT 1 FROM faturasiz_is_bildirimi x WHERE x.kaynak_turu = 'Sipariş' AND x.kaynak_ref = s.kimlik)`, [f.dosya_ref])).rows) await bld97Gonder(b.db, sp, fb, f.kimlik);
-    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Fatura Bilgisi Girildi', nesneTuru: 'Fatura', nesneKimligi: f.kimlik, yeni: { no: g.no, kur: g.kur, tl }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    const fb = { tarih: g.tarih, kur: Number(g.kur), kurTarihi: g.kurTarihi!, kaynak: fk.kaynak };
+    const anahtar = Number(f.duzeltme_sayisi ?? 0) > 0 ? `${f.kimlik}:d${f.duzeltme_sayisi}` : f.kimlik; // T3-201: düzeltilen faturada bildirim yeniden gider
+    for (const e of (await b.db.query(`SELECT e.kimlik, e.is_emri_no, e.kurulus_ref, e.dosya_ref, coalesce((SELECT sum(h.bu_donem_brut) FROM hakedis h WHERE h.is_emri_ref = e.kimlik AND h.statu <> 'Reddedildi'), e.firma_bedeli_eur) AS tutar FROM is_emri e WHERE e.dosya_ref = $1 AND e.statu NOT IN ('İptal', 'Yerine Geçti', 'Taslak') AND NOT EXISTS (SELECT 1 FROM faturasiz_is_bildirimi x WHERE x.kaynak_turu = 'İş Emri' AND x.kaynak_ref = e.kimlik)`, [f.dosya_ref])).rows) await bld80Gonder(b.db, e, fb, anahtar); // MC-6-H: 7. gün bildirimi gitmiş işe yeni tarih verilmez
+    for (const sp of (await b.db.query(`SELECT s.kimlik, s.siparis_no, s.kurulus_ref, s.kdv_haric_eur FROM tedarik_siparisi s WHERE s.dosya_ref = $1 AND s.statu NOT IN ('Taslak', 'Onay Bekliyor', 'İptal') AND NOT EXISTS (SELECT 1 FROM faturasiz_is_bildirimi x WHERE x.kaynak_turu = 'Sipariş' AND x.kaynak_ref = s.kimlik)`, [f.dosya_ref])).rows) await bld97Gonder(b.db, sp, fb, anahtar);
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Fatura Bilgisi Girildi', nesneTuru: 'Fatura', nesneKimligi: f.kimlik, yeni: { no: g.no, tarih: g.tarih, kur: g.kur, kurKaynagi: fk.kaynak, kurGerekcesi: fk.kaynak === 'Elle' ? kurGerekcesi || null : null, tl }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { toplamTl: tl, vade: vade.toISOString().slice(0, 10) };
+  });
+  // T3-201, T3-208: yanlış girilen fatura bilgisinin düzeltme yolu. Muhasebe ve Finans Uzmanı gerekçeyle ister, Ticari İşler Direktörü onaylar;
+  // onayda proforma "Muhasebeye İletildi"ye döner, eski bilgiler işlem izine yazılır, firma ve tedarikçiye önceki bildirimin geçersiz olduğu bildirilir.
+  // Tahsilat, firma ödeme talimatı, ödenmiş tedarikçi faturası, kur farkı faturası, alacak düzeltmesi veya itiraz varsa düzeltme yapılmaz.
+  s.post('/fatura/:id/bilgi-duzeltme', oturumlu, async (i, y) => {
+    const o = i.oturum!; const f = await fatura((i.params as { id: string }).id, o.kullanici); const gerekce = String(((i.body ?? {}) as { gerekce?: string }).gerekce ?? '').trim();
+    if (!f) return yok(y);
+    if (!(await ticariMi(o.kullanici))) return y.code(403).send({ hata: 'Fatura bilgisi düzeltmesini Muhasebe ve Finans Uzmanı ister.' });
+    if (gerekce.length < 10) return y.code(400).send({ hata: 'Düzeltme Gerekçesi alanına neyin yanlış girildiğini yazınız (en az 10 karakter).', eksik: ['Düzeltme Gerekçesi'] });
+    const engel = await faturaDuzeltmeEngeli(b.db, f.kimlik); if (engel) return y.code(409).send({ hata: engel });
+    const acildi = await islem(async (c) => {
+      await c.query(`SELECT pg_advisory_xact_lock(hashtext('fatura-duzeltme:' || $1))`, [f.kimlik]);
+      if ((await c.query(`SELECT 1 FROM is_karti WHERE tur = 'Fatura Bilgisi Düzeltme' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [f.kimlik])).rowCount) return false;
+      await kartAc(c, { tur: 'Fatura Bilgisi Düzeltme', baslik: `${f.dosya_no} · ${f.proforma_no} · Fatura Bilgisi Düzeltme`, ozet: `Fatura ${f.fatura_no} · ${gunAy(f.fatura_tarihi)} · kur ${String(Number(f.kur)).replace('.', ',')} (${f.kur_kaynagi ?? 'TCMB'}). Gerekçe: ${gerekce}`, hazirlayan: o.kullanici, zincir: [await rolId(c, 'Ticari İşler Direktörü')], nesneTuru: 'Fatura', nesneKimligi: f.kimlik });
+      return true;
+    });
+    if (!acildi) return y.code(409).send({ hata: 'Bu fatura için düzeltme isteği Ticari İşler Direktörünün onayını beklemektedir.' });
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Fatura Bilgisi Düzeltme İstendi', nesneTuru: 'Fatura', nesneKimligi: f.kimlik, gerekce, eski: { no: f.fatura_no, tarih: f.fatura_tarihi, kur: f.kur, kurTarihi: f.kur_tarihi, kurKaynagi: f.kur_kaynagi }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    return { durum: 'Onaya Gönderildi' };
   });
 
   // YG-903, YG-904, YG-1460: havale, POS, ödeme bağlantısı; çek/senet yok; kısmi tahsilat; kart üst sınırı 20.000,00 EUR.
@@ -840,6 +913,8 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     if (!['Havale', 'POS', 'Ödeme Bağlantısı'].includes(g.kanal ?? '')) return y.code(400).send({ hata: 'Ödeme kanalını havale, POS veya ödeme bağlantısı olarak seçmenizi rica ederiz.' });
     // YG-1482 (C1, CEO 01.12.2026): bireysel müşterinin TL ödemesi ödeme gününden önceki iş gününün TCMB satış kuruyla EUR'ya çevrilir; kalan bakiyeye göre
     // eksik 1,00 EUR karşılığı TL ve altındaysa bakiye kapanır, fark yuvarlama/banka farkı olarak kaydedilir ve müşteriden istenmez; fazla ödeme iade akışındadır.
+    // T3-205: tahsilat tarihi bankadaki valör günüdür; bugünden ileri ve bir yıldan eski olamaz.
+    { const th = maliTarihHatasi(g.tarih, 'Tahsilat Tarihi', 365); if (th) return y.code(400).send({ hata: th, eksik: ['Tahsilat Tarihi'] }); }
     let tl: { odenen: number; kur: number; kurTarihi: string; fark: number } | null = null;
     if (g.paraBirimi === 'TL') {
       if (!(Number(g.tutarTl) > 0) || !g.tarih || !/^\d{4}-\d{2}-\d{2}$/.test(g.tarih)) return y.code(400).send({ hata: 'TL tutar ve ödeme tarihi zorunludur.' });
@@ -855,7 +930,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
       g.tutar = kapanir ? R2(Number(k.kalan)) : R2(odenen / fk.kur);
       tl = { odenen, kur: fk.kur, kurTarihi: fk.tarih, fark: kapanir ? R2(Math.max(0, kalanTl - odenen) / fk.kur) : 0 };
     }
-    if (!(Number(g.tutar) > 0) || !g.tarih) return y.code(400).send({ hata: 'Tutar ve tarih zorunludur.' });
+    if (!(Number(g.tutar) > 0)) return y.code(400).send({ hata: 'Tahsilat tutarı sıfırdan büyük olmalıdır.', eksik: ['Tahsilat (EUR)'] }); // T3-216
     if (g.kanal !== 'Havale' && Number(g.tutar) > 20000) return y.code(400).send({ hata: '20.000,00 EUR karşılığı üzerindeki tahsilatta havale kullanmanızı rica ederiz.' });
     // YG-1460: POS tek çekimdir (taksit yok); POS ve ödeme bağlantısı banka/ödeme kuruluşu seçimine kadar kapalıdır, o zamana kadar havale (IBAN) kullanılır.
     if (g.taksit !== undefined && Number(g.taksit) !== 1) return y.code(400).send({ hata: 'POS ile ödeme tek çekim olarak alınmaktadır; taksit seçeneği bulunmamaktadır.' });
@@ -895,6 +970,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
       if (top >= Number(t.tutar_eur)) await c.query(`UPDATE odeme_talebi SET durum = 'Ödendi' WHERE kimlik = $1`, [t.kimlik]);
       if (t.teklif_ref && t.tur !== 'Acil Tedbir Bedeli') await avansMahsubu(c, t.teklif_ref); // V-1309: proforma önce açılmışsa mahsup güncellenir
       await odemeAlindi(c, t.dosya_ref, t.muhatap, g.tarih!);
+      await maliKapanisGorevi(c, t.dosya_ref); // T3-230: ödeme talebi tahsilatı faturayı kapatırsa dosya kapanış yolu işler
       return { durum: top >= Number(t.tutar_eur) ? 'Ödendi' : 'Kısmi', kalan: R2(Math.max(0, Number(t.tutar_eur) - top)) };
     }
     // YG-904: eksik gelen ödemede kalan kısım müşteriden ayrıca istenir; tamamı gelince görev kapanır.
@@ -1128,7 +1204,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
       if (tut > 0) {
         await c.query(`UPDATE hakedis SET statu = 'Ödeme Talimatında' WHERE kimlik = $1`, [id]);
         await kartAc(c, { tur: 'Firma Ödeme Talimatı', baslik: `${h.hakedis_no} · Ödeme Talimatı`, ozet: `${tutar(tut)} EUR${mahsup ? ` · Mahsup: ${tutar(mahsup)} EUR` : ''}${tutulan ? ` · Tutulan: ${tutar(tutulan)} EUR` : ''}`, tutar: tut, hazirlayan: o.kullanici, zincir: [await rolId(c, 'Ticari İşler Direktörü')], ayrik: h.teknik_kabul_eden_ref ? [h.teknik_kabul_eden_ref] : [], nesneTuru: 'Ödeme Talimatı', nesneKimligi: r.kimlik });
-      } else await hakedisSonuc(c, id);
+      } else { await hakedisSonuc(c, id); await maliKapanisGorevi(c, h.dosya_ref); } // T3-230: tamamı mahsupla ödenen hakedişte de kapanış yolu işler
       return { kimlik: r.kimlik, planlanan: gun(plan.tarih), tahsilataBagli: plan.tahsilataBagli, tutar: tut, mahsup, tutulan };
     });
   };

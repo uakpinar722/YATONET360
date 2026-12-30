@@ -31,7 +31,7 @@ export async function faturasizIsIsle(db: Db, s: { isEmri?: string; siparis?: st
     const fk = await faturaKuru(db, gun(e.kabul)); if ('hata' in fk) continue;
     const r = await db.query(`INSERT INTO faturasiz_is_bildirimi (kaynak_turu, kaynak_ref, dosya_ref, neden, esas_tarih, kur, kur_tarihi, kur_kaynagi, tutar_eur) VALUES ('İş Emri',$1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT DO NOTHING`,
       [e.kimlik, e.dosya_ref, e.neden, gun(e.kabul), fk.kur, fk.tarih, fk.kaynak, e.tutar]);
-    if (r.rowCount && (await bld80Gonder(db, e, { tarih: gun(e.kabul), kur: fk.kur, kurTarihi: fk.tarih }, 'faturasiz'))) n++;
+    if (r.rowCount && (await bld80Gonder(db, e, { tarih: gun(e.kabul), kur: fk.kur, kurTarihi: fk.tarih, kaynak: fk.kaynak }, 'faturasiz'))) n++;
   }
   const siparisler = s.isEmri ? [] : (await db.query(`SELECT s.kimlik, s.siparis_no, s.kurulus_ref, s.kdv_haric_eur, s.dosya_ref, (SELECT max(m.olusturma_zamani) FROM malzeme_giris_kabulu m WHERE m.siparis_ref = s.kimlik) teslim,
       CASE WHEN s.musteriye_yansitilmaz THEN 'İadesiz Parça' ELSE 'İptal' END neden
@@ -44,7 +44,7 @@ export async function faturasizIsIsle(db: Db, s: { isEmri?: string; siparis?: st
     const fk = await faturaKuru(db, gun(p.teslim)); if ('hata' in fk) continue;
     const r = await db.query(`INSERT INTO faturasiz_is_bildirimi (kaynak_turu, kaynak_ref, dosya_ref, neden, esas_tarih, kur, kur_tarihi, kur_kaynagi, tutar_eur) VALUES ('Sipariş',$1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT DO NOTHING`,
       [p.kimlik, p.dosya_ref, p.neden, gun(p.teslim), fk.kur, fk.tarih, fk.kaynak, p.kdv_haric_eur]);
-    if (r.rowCount && (await bld97Gonder(db, p, { tarih: gun(p.teslim), kur: fk.kur, kurTarihi: fk.tarih }, 'faturasiz'))) n++;
+    if (r.rowCount && (await bld97Gonder(db, p, { tarih: gun(p.teslim), kur: fk.kur, kurTarihi: fk.tarih, kaynak: fk.kaynak }, 'faturasiz'))) n++;
   }
   // MC-6-H (CEO 17.12.2026): müşteri faturası teknik kabulden (tedarikte teslimden) sonraki 7 gün içinde kesilmediyse firma ve tedarikçi faturası
   // 7. gün o günün kuruyla kesilir (VUK 231/5); bildirim o gün gider. Müşteri faturası sonradan girilince bu işlere yeni tarih bildirilmez.
@@ -61,7 +61,7 @@ export async function faturasizIsIsle(db: Db, s: { isEmri?: string; siparis?: st
     const fk = await faturaKuru(db, e.esas); if ('hata' in fk) continue;
     const r = await db.query(`INSERT INTO faturasiz_is_bildirimi (kaynak_turu, kaynak_ref, dosya_ref, neden, esas_tarih, kur, kur_tarihi, kur_kaynagi, tutar_eur) VALUES ('İş Emri',$1,$2,'7 Gün Kuralı',$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING`,
       [e.kimlik, e.dosya_ref, e.esas, fk.kur, fk.tarih, fk.kaynak, e.tutar]);
-    if (r.rowCount && (await bld80Gonder(db, e, { tarih: e.esas, kur: fk.kur, kurTarihi: fk.tarih }, 'yedigun'))) n++;
+    if (r.rowCount && (await bld80Gonder(db, e, { tarih: e.esas, kur: fk.kur, kurTarihi: fk.tarih, kaynak: fk.kaynak }, 'yedigun'))) n++;
   }
   const gecSiparisler = s.isEmri ? [] : (await db.query(`SELECT s.kimlik, s.siparis_no, s.kurulus_ref, s.kdv_haric_eur, s.dosya_ref, to_char(t.teslim + 7, 'YYYY-MM-DD') esas
     FROM tedarik_siparisi s JOIN dosya d ON d.kimlik = s.dosya_ref CROSS JOIN LATERAL (SELECT (max(m.olusturma_zamani) AT TIME ZONE 'Europe/Istanbul')::date teslim FROM malzeme_giris_kabulu m WHERE m.siparis_ref = s.kimlik) t
@@ -72,7 +72,7 @@ export async function faturasizIsIsle(db: Db, s: { isEmri?: string; siparis?: st
     const fk = await faturaKuru(db, p.esas); if ('hata' in fk) continue;
     const r = await db.query(`INSERT INTO faturasiz_is_bildirimi (kaynak_turu, kaynak_ref, dosya_ref, neden, esas_tarih, kur, kur_tarihi, kur_kaynagi, tutar_eur) VALUES ('Sipariş',$1,$2,'7 Gün Kuralı',$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING`,
       [p.kimlik, p.dosya_ref, p.esas, fk.kur, fk.tarih, fk.kaynak, p.kdv_haric_eur]);
-    if (r.rowCount && (await bld97Gonder(db, p, { tarih: p.esas, kur: fk.kur, kurTarihi: fk.tarih }, 'yedigun'))) n++;
+    if (r.rowCount && (await bld97Gonder(db, p, { tarih: p.esas, kur: fk.kur, kurTarihi: fk.tarih, kaynak: fk.kaynak }, 'yedigun'))) n++;
   }
   return n;
 }

@@ -568,7 +568,7 @@ describe('Sigortalı hasar dosyası kılavuzu (DNT-21): ihbardan arşive, R01 de
     // 70. HUD muhasebecinin kestiği faturanın bilgisini ve sigortanın havale tahsilatını kaydeder → Tahsil Edildi.
     const bugunT = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' }); const kur = 38.5;
     const pdf = await o.belge(S.dosya!, 'hud', 'Fatura PDF'); await o.sup.query(`UPDATE belge SET bag_turu = 'Müşteri Faturası', bag_kimligi = $2 WHERE kimlik = $1`, [pdf, S.proforma]); // fatura PDF'i Ödeme ve Fatura bölümünden faturaya yüklenir
-    ok(await o.ist('POST', `/api/fatura/${S.proforma}/bilgi`, h, { no: 'GIB2026000000001', tarih: bugunT, kur, kurTarihi: new Date(Date.parse(bugunT) - 86_400_000).toISOString().slice(0, 10), pdf }), '#70 fatura');
+    ok(await o.ist('POST', `/api/fatura/${S.proforma}/bilgi`, h, { no: 'GIB2026000000001', tarih: bugunT, kur, kurGerekcesi: 'Deneme: TCMB yayını yok', kurTarihi: new Date(Date.parse(bugunT) - 86_400_000).toISOString().slice(0, 10), pdf }), '#70 fatura');
     const kalan = Number((await o.sup.query(`SELECT toplam_eur - tahsil_edilen_eur k FROM musteri_faturasi WHERE kimlik = $1`, [S.proforma])).rows[0].k);
     const th = ok(await o.ist('POST', '/api/tahsilat', h, { fatura: S.proforma, tarih: bugunT, kanal: 'Havale', tutar: kalan }), '#70 tahsilat');
     beklenen(70, th.durum === 'Tahsil Edildi', `fatura ${th.durum} (kılavuz: Tahsil Edildi)`);

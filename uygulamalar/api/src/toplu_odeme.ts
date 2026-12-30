@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
-import { faturaTahsilatIsle } from './ticari.js';
+import { faturaTahsilatIsle, maliTarihHatasi } from './ticari.js';
 import { UUID } from './yat.js';
 import { R2 } from './para.js';
 import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
@@ -29,6 +29,7 @@ export function topluOdemeYollari(s: FastifyInstance, b: Baglam) {
     if (!(await ticariMi(o.kullanici))) return yok(y);
     const toplam = Number(g.toplam); const dag = g.dagilim ?? [];
     if (!g.sigortaci?.trim() || !(toplam > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(g.tarih ?? '') || !g.referans?.trim() || !g.bildirim?.trim() || !dag.length) return y.code(400).send({ hata: 'Sigorta şirketi, toplam tutar, tarih, banka referansı, dağılım bildirimi numarası ve dağılım zorunludur.' });
+    { const th = maliTarihHatasi(g.tarih, 'Ödeme Tarihi', 365); if (th) return y.code(400).send({ hata: th, eksik: ['Ödeme Tarihi'] }); } // T3-205
     if (dag.some((d) => !d.fatura || !UUID.test(d.fatura) || !(Number(d.tutar) > 0)) || new Set(dag.map((d) => d.fatura)).size !== dag.length) return y.code(400).send({ hata: 'Dağılım satırları geçersizdir.' });
     if (R2(dag.reduce((t, d) => t + Number(d.tutar), 0)) !== R2(toplam)) return y.code(400).send({ hata: 'Dağılım toplamı ödeme tutarına eşit olmalıdır.' });
     const c = await b.db.connect();

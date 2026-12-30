@@ -32,7 +32,15 @@ export async function faturaKuru(db: Db, faturaTarihi: string, girilen?: { kur?:
     return { kur: k.kur, tarih: k.tarih, kaynak: k.kaynak === 'TCMB' ? 'TCMB' : 'Elle' };
   }
   if (!(Number(girilen?.kur) > 0) || !girilen?.tarih) return { hata: 'TCMB kuru bulunamadı; kur ve kur tarihini elle giriniz.' };
-  if (girilen.tarih >= faturaTarihi) return { hata: 'Kur, fatura tarihinden önceki iş gününün TCMB satış kurudur.' };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(girilen.tarih)) return { hata: 'Kur tarihini takvimden seçiniz.' };
+  if (girilen.tarih >= faturaTarihi) return { hata: 'Kur tarihi, fatura tarihinden önceki bir gün olmalıdır.' };
+  // T3-201: elle girilen kur, kur tarihine en yakın (30 gün içindeki) TCMB yayınıyla karşılaştırılır; parametredeki yüzdeden (varsayılan %5) fazla fark kabul edilmez.
+  const yakin = (await db.query(`SELECT satis::float8 kur, to_char(tarih, 'YYYY-MM-DD') tarih FROM doviz_kuru WHERE para_birimi = 'EUR' AND kaynak = 'TCMB' AND tarih BETWEEN $1::date - 30 AND $1::date + 30 ORDER BY abs(tarih - $1::date), tarih DESC LIMIT 1`, [girilen.tarih])).rows[0] as { kur: number; tarih: string } | undefined;
+  if (yakin) {
+    const bant = Number((await db.query(`SELECT deger FROM sistem_parametresi WHERE kod = 'elle_kur_sapma_yuzde'`)).rows[0]?.deger ?? 5);
+    const sapma = (Math.abs(Number(girilen.kur) - yakin.kur) / yakin.kur) * 100;
+    if (sapma > bant) return { hata: `Elle girilen kur (${String(Number(girilen.kur)).replace('.', ',')}), ${yakin.tarih.split('-').reverse().join('.')} tarihli TCMB satış kurundan (${String(yakin.kur).replace('.', ',')}) %${sapma.toFixed(1).replace('.', ',')} farklıdır; en çok %${String(bant).replace('.', ',')} fark kabul edilir. Kuru kontrol ediniz.` };
+  }
   return { kur: Number(girilen.kur), tarih: girilen.tarih, kaynak: 'Elle' };
 }
 

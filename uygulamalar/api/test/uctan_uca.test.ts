@@ -143,7 +143,7 @@ async function akis(tur: 'Sigorta' | 'Bireysel' | 'Kurumsal', sec: { kismi?: boo
     { const pk = await o.kart('Proforma', p.kimlik); if (pk) await zincirOnayla(pk); else expect(p.onay).toBe('Gerekmedi'); } // R01: eski Müdür ara kademesi kalktı; F4 (ADM-2 A): teklifle aynı tutardaki proforma onaysız
     ok(await o.ist('POST', `/api/fatura/${p.kimlik}/muhasebeye`, ts));
     const pdf = await o.belge(d.kimlik, 'ts', 'Fatura PDF'); await o.sup.query(`UPDATE belge SET bag_turu = 'Müşteri Faturası', bag_kimligi = $2 WHERE kimlik = $1`, [pdf, p.kimlik]);
-    ok(await o.ist('POST', `/api/fatura/${p.kimlik}/bilgi`, ts, { no: `UUA20260000000${++faturaSira}0`, tarih: '2026-11-10', kur: 40.1234, kurTarihi: '2026-11-09', pdf }));
+    ok(await o.ist('POST', `/api/fatura/${p.kimlik}/bilgi`, ts, { no: `UUA20260000000${++faturaSira}0`, tarih: '2026-11-10', kur: 40.1234, kurGerekcesi: 'Deneme: TCMB yayını yok', kurTarihi: '2026-11-09', pdf }));
     const kalan = Number((await o.sup.query(`SELECT toplam_eur - tahsil_edilen_eur k FROM musteri_faturasi WHERE kimlik = $1`, [p.kimlik])).rows[0].k); // bireyselde avans mahsup edilmiş olabilir
     expect(ok(await o.ist('POST', '/api/tahsilat', ts, { fatura: p.kimlik, tarih: '2026-11-20', kanal: 'Havale', tutar: kalan }))).toEqual({ durum: 'Tahsil Edildi', kalan: 0 });
 

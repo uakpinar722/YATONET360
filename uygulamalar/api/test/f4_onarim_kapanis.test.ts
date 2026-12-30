@@ -248,7 +248,7 @@ describe('F4: paketli sigortalı dosya onarımdan arşive', () => {
     expect((await o.ist('POST', `/api/fatura/${S.proforma}/muhasebeye`, await o.gir(ts))).statusCode).toBe(200);
     const bugunT = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' }); const kur = 38.5;
     const pdf = await o.belge(S.dosya!, ts, 'Fatura PDF'); await o.sup.query(`UPDATE belge SET bag_turu = 'Müşteri Faturası', bag_kimligi = $2 WHERE kimlik = $1`, [pdf, S.proforma]);
-    expect((await o.ist('POST', `/api/fatura/${S.proforma}/bilgi`, await o.gir(ts), { no: 'GIB2026000000041', tarih: bugunT, kur, kurTarihi: new Date(Date.parse(bugunT) - 86_400_000).toISOString().slice(0, 10), pdf })).statusCode).toBe(200);
+    expect((await o.ist('POST', `/api/fatura/${S.proforma}/bilgi`, await o.gir(ts), { no: 'GIB2026000000041', tarih: bugunT, kur, kurGerekcesi: 'Deneme: TCMB yayını yok', kurTarihi: new Date(Date.parse(bugunT) - 86_400_000).toISOString().slice(0, 10), pdf })).statusCode).toBe(200);
     const kalan = Number((await o.sup.query(`SELECT toplam_eur - tahsil_edilen_eur k FROM musteri_faturasi WHERE kimlik = $1`, [S.proforma])).rows[0].k);
     expect((await o.ist('POST', '/api/tahsilat', await o.gir(ts), { fatura: S.proforma, tarih: bugunT, kanal: 'Havale', tutar: kalan })).json().durum).toBe('Tahsil Edildi');
     expect((await dosya()).statu).toBe('Teknik Kapalı'); // firma ödemesi bekleniyor

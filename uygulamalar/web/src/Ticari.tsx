@@ -346,6 +346,18 @@ function TeklifRevizyonu({ teklif, yap }: { teklif: string; yap: (f: () => Promi
 }
 
 /** DNT-125: avans ve keşif ücreti gibi ödeme taleplerinin havale tahsilatı; önceden yalnız faturaya tahsilat girilebiliyordu, avans "Ödendi" olmadığı için onarım başlamıyordu. */
+/** T3-201: İstanbul günü (tarih alanlarının üst sınırı). */
+const istBugun = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
+/** T3-201, T3-208: yanlış girilen fatura bilgisi gerekçeyle düzeltilir; Ticari İşler Direktörü onaylayınca proforma fatura bilgisi bekler duruma döner. */
+function FaturaDuzelt({ fatura, yap }: { fatura: string; yap: (f: () => Promise<unknown>, m?: string) => Promise<unknown> }) {
+  const [g, setG] = useState('');
+  return <details><summary>Fatura Bilgisini Düzelt</summary>
+    <div className="not">Fatura no, tarih veya kur yanlış girildiyse kullanınız. Tahsilat, firma ödeme talimatı veya ödenmiş tedarikçi faturası varsa düzeltme yapılamaz. Ticari İşler Direktörü onaylayınca doğru bilgiyi yeniden girersiniz; firma ve tedarikçiye önceki bildirimin geçersiz olduğu bildirilir.</div>
+    <label htmlFor={`fd-g-${fatura}`}>Düzeltme Gerekçesi</label><input required id={`fd-g-${fatura}`} placeholder="Örnek: Fatura tarihi yanlış girildi" value={g} onChange={(e) => setG(e.target.value)} />
+    <EksikSatiri eksik={g.trim().length < 10 ? ['Düzeltme Gerekçesi (en az 10 karakter)'] : []} />
+    <OnayaGonder rol="Ticari İşler Direktörü" className="btn2 kucuk" disabled={g.trim().length < 10} onClick={() => void yap(() => istek(`/fatura/${fatura}/bilgi-duzeltme`, { gerekce: g.trim() }), 'Düzeltme isteği Ticari İşler Direktörünün onayına gönderildi.').then(() => setG(''))}>Düzeltme İste</OnayaGonder>
+  </details>;
+}
 function TalepTahsilati({ kimlik, yap }: { kimlik: string; yap: (f: () => Promise<unknown>, m?: string) => Promise<unknown> }) {
   const [tt, setTt] = useState(''); const [tr, setTr] = useState(''); const [rf, setRf] = useState('');
   return <div className="yan">
@@ -418,7 +430,7 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
   }, [v, ieTurleri.join(','), ieFirmalari.join(','), ie.tur, ie.ana, ie.teklif, ie.sapma, ie.firma]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setAtikOneri(null); if (ie.teklif) void istek<NonNullable<typeof atikOneri>>(`/dosya/${id}/atik-onerisi?teklif=${ie.teklif}`).then(setAtikOneri).catch(() => setAtikOneri(null)); }, [id, ie.teklif]); /* YG-330 */ const [tesisler, setTesisler] = useState<{ kimlik: string; ad: string; il: string | null; ilce: string | null }[]>([]);
   useEffect(() => { setTesisler([]); if (ie.firma) void istek<typeof tesisler>(`/firma/${ie.firma}/tesis`).then(setTesisler).catch(() => setTesisler([])); }, [ie.firma]); /* YG-309 */ const [gKay, setGKay] = useState<Record<string, string>>({}); const [ft, setFt] = useTaslakDurum(`ticari:${id}`, 'ft', ''); const [esg, setEsg] = useTaslakDurum(`ticari:${id}`, 'esg', ''); const [ek, setEk] = useTaslakDurum(`ticari:${id}`, 'ek', ''); const [ov, setOv] = useTaslakDurum(`ticari:${id}`, 'ov', ''); const [fb, setFb] = useTaslakDurum(`ticari:${id}`, 'fb', ''); // YG-1552
-  const [envEksik, setEnvEksik] = useState(''); const [tEden, setTEden] = useState(''); const [kanal, setKanal] = useState('YATONET 360'); const [onayTaraf, setOnayTaraf] = useState('Sigorta Şirketi'); const [yetkili, setYetkili] = useTaslakDurum(`onay:${id}`, 'yetkili', ''); const [gonderen, setGonderen] = useTaslakDurum(`onay:${id}`, 'gonderen', ''); /* TST-E */ const [onayBelge, setOnayBelge] = useState(''); const [sonTarih, setSonTarih] = useTaslakDurum(`onay:${id}`, 'sonTarih', ''); const [fNo, setFNo] = useState(''); const [fTarih, setFTarih] = useState(''); const [fKur, setFKur] = useState(''); const [fKurT, setFKurT] = useState(''); const [fPdf, setFPdf] = useState<Record<string, string>>({}); const [fGelis, setFGelis] = useState(''); const [thTutar, setThTutar] = useState(''); const [thTarih, setThTarih] = useState('');
+  const [envEksik, setEnvEksik] = useState(''); const [tEden, setTEden] = useState(''); const [kanal, setKanal] = useState('YATONET 360'); const [onayTaraf, setOnayTaraf] = useState('Sigorta Şirketi'); const [yetkili, setYetkili] = useTaslakDurum(`onay:${id}`, 'yetkili', ''); const [gonderen, setGonderen] = useTaslakDurum(`onay:${id}`, 'gonderen', ''); /* TST-E */ const [onayBelge, setOnayBelge] = useState(''); const [sonTarih, setSonTarih] = useTaslakDurum(`onay:${id}`, 'sonTarih', ''); const [fNo, setFNo] = useState(''); const [fTarih, setFTarih] = useState(''); const [fKur, setFKur] = useState(''); const [fKurT, setFKurT] = useState(''); const [fKurG, setFKurG] = useState(''); const [fPdf, setFPdf] = useState<Record<string, string>>({}); const [fGelis, setFGelis] = useState(''); const [thTutar, setThTutar] = useState(''); const [thTarih, setThTarih] = useState('');
   if (!v) return null;
   const ticari = roller.includes('Muhasebe ve Finans Uzmanı');
   const ekIzinli = !v.elleEkFirma || v.elleEkFirma.includes(ft); // F6a-K2
@@ -480,7 +492,7 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
               {t.statu === 'Onaylı' && <button className="btn2 kucuk" onClick={() => void yap(() => istek<{ durum: string }>(`/teklif/${t.kimlik}/gonder`, {}).then((r) => { window.dispatchEvent(new Event('sigorta-gonderim')); return { uyari: r.durum === 'Teyit Bekliyor' ? 'Sigortaya gönderim için iki teyit gereklidir; aşağıdaki bölümden teyit ediniz.' : 'Gönderildi.' }; }))}>Gönder</button>}
               {ticari && ['İç Onayda', 'Onaylı', 'Gönderildi', 'Süresi Doldu'].includes(t.statu) && <TeklifRevizyonu teklif={t.kimlik} yap={yap} />}{/* DNT-130 */}
               {t.statu === 'Karar' && ticari && <>
-                <button className="btn2 kucuk birincil" onClick={() => void yap(() => istek(`/teklif/${t.kimlik}/proforma`, {}), 'Proforma onaya gönderildi.')}>Proforma Hazırla</button>
+                <button className="btn2 kucuk birincil" onClick={() => void yap(() => istek<{ onay?: string }>(`/teklif/${t.kimlik}/proforma`, {}), (r) => (r?.onay === 'Gerekmedi' ? 'Proforma hazırlandı; tutar onaylı teklifle aynı olduğundan onay gerekmedi. Ödeme ve Fatura bölümünden Muhasebeye Gönder deyiniz.' : 'Proforma Ticari İşler Direktörünün onayına gönderildi.'))}>Proforma Hazırla</button>
                 <TicariBekletme dosya={id} yap={yap} />
                 <button className="btn2 kucuk birincil" disabled={!sonTarih} onClick={() => void yap(() => istek(`/teklif/${t.kimlik}/odeme-talebi`, { tur: 'Avans', sonTarih }), 'Ödeme talebi onaya gönderildi.')}>Avans Talebi</button>
               </>}
@@ -570,21 +582,28 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
             <span>{f.proforma_no} · {f.durum} · {eur(f.toplam_eur)}{f.fatura_no ? ` · Fatura: ${f.fatura_no}` : ''}{f.vade ? ` · Vade: ${f.vade.split('-').reverse().join('.')}` : ''}</span>
             <FaturaTakipFormu id={f.kimlik} />{/* YG-640 */}
             {ticari && <div className="dugmeler">
-              {f.durum === 'Proforma' && <button className="btn2 kucuk birincil" onClick={() => void yap(() => istek(`/fatura/${f.kimlik}/muhasebeye`, {}))}>Muhasebeye Gönder</button>}
-              {f.durum === 'Muhasebeye İletildi' && <><MuhasebeGelenFatura fatura={f.kimlik} yap={yap} /><label htmlFor={`f-p-${f.kimlik}`}>Fatura PDF</label><input id={`f-p-${f.kimlik}`} type="file" accept=".pdf" onChange={(e) => { const d = e.target.files?.[0]; if (d) void belgeYukle(d, 'Müşteri Faturası', f.kimlik).then((b) => setFPdf({ ...fPdf, [f.kimlik]: b })).catch(() => {}); }} />{/* YG-884 */}
-                <button className="btn2 kucuk birincil" disabled={!fNo || !fTarih || !fPdf[f.kimlik]} onClick={() => void yap(() => istek(`/fatura/${f.kimlik}/bilgi`, { no: fNo, tarih: fTarih, kur: fKur ? sayiOku(fKur, false) : undefined, kurTarihi: fKurT || undefined, pdf: fPdf[f.kimlik], gelis: fGelis ? new Date(fGelis).toISOString() : undefined }))}>Fatura Bilgisini Kaydet</button></>}
-              {['Faturalandı', 'Kısmi Tahsil'].includes(f.durum) && <button className="btn2 kucuk birincil" disabled={!thTutar || !thTarih} onClick={() => void yap(() => istek('/tahsilat', { fatura: f.kimlik, tutar: sayiOku(thTutar), tarih: thTarih, kanal: 'Havale' }))}>Havale Tahsilatı</button>}
+              {f.durum === 'Proforma' && <button className="btn2 kucuk birincil" onClick={() => void yap(() => istek(`/fatura/${f.kimlik}/muhasebeye`, {}), 'Proforma muhasebeye iletildi; fatura bilgisi gelince bu satırdan giriniz.')}>Muhasebeye Gönder</button>}
               {['Faturalandı', 'Kısmi Tahsil'].includes(f.durum) && <OdemeBaglantisi fatura={f.kimlik} yap={yap} />}
               {f.fatura_no && <KurFarkiFaturasi fatura={f.kimlik} yap={yap} />}
             </div>}
+            {/* T3-211: fatura alanları yalnız fatura bekleyen proformanın satırında; faturalandıktan sonra gizlenir. T3-201: tarih bugünü geçemez, elle kur gerekçeli. */}
+            {ticari && f.durum === 'Muhasebeye İletildi' && <div className="tam">
+              <MuhasebeGelenFatura fatura={f.kimlik} yap={yap} />
+              <div className="iki-tarih"><div><label htmlFor={`f-n-${f.kimlik}`}>Fatura No (Muhasebeden)</label><input required id={`f-n-${f.kimlik}`} value={fNo} onChange={(e) => setFNo(e.target.value)} /></div><div><label htmlFor={`f-t-${f.kimlik}`}>Fatura Tarihi</label><input required id={`f-t-${f.kimlik}`} type="date" max={istBugun()} value={fTarih} onChange={(e) => setFTarih(e.target.value)} /></div></div>
+              <div className="iki-tarih"><div><label htmlFor={`f-k-${f.kimlik}`}>Kur (Yalnız TCMB Yayını Yoksa Elle)</label><input id={`f-k-${f.kimlik}`} inputMode="decimal" value={fKur} onChange={(e) => setFKur(e.target.value)} /></div><div><label htmlFor={`f-kt-${f.kimlik}`}>Kur Tarihi</label><input id={`f-kt-${f.kimlik}`} type="date" max={istBugun()} value={fKurT} onChange={(e) => setFKurT(e.target.value)} /></div></div>
+              {fKur.trim() && <><label htmlFor={`f-kg-${f.kimlik}`}>Elle Kur Gerekçesi</label><input required id={`f-kg-${f.kimlik}`} placeholder="Örnek: Resmî tatil, TCMB yayını yok" value={fKurG} onChange={(e) => setFKurG(e.target.value)} /></>}
+              <label htmlFor={`f-g-${f.kimlik}`}>Muhasebeden Geliş Zamanı (Boşsa Şimdi; 8 Saat İçinde İşlenir)</label><input id={`f-g-${f.kimlik}`} type="datetime-local" value={fGelis} onChange={(e) => setFGelis(e.target.value)} />
+              <label htmlFor={`f-p-${f.kimlik}`}>Fatura PDF</label><input required id={`f-p-${f.kimlik}`} type="file" accept=".pdf" onChange={(e) => { const d = e.target.files?.[0]; if (d) void belgeYukle(d, 'Müşteri Faturası', f.kimlik).then((b) => setFPdf({ ...fPdf, [f.kimlik]: b })).catch(() => {}); }} />{/* YG-884 */}
+              <EksikSatiri eksik={[!fNo.trim() && 'Fatura No', !fTarih && 'Fatura Tarihi', fKur.trim() && fKurG.trim().length < 5 && 'Elle Kur Gerekçesi', !fPdf[f.kimlik] && 'Fatura PDF'].filter(Boolean) as string[]} />
+              <button className="btn2 kucuk birincil" disabled={!fNo || !fTarih || !fPdf[f.kimlik]} onClick={() => void yap(() => istek(`/fatura/${f.kimlik}/bilgi`, { no: fNo, tarih: fTarih, kur: fKur ? sayiOku(fKur, false) : undefined, kurTarihi: fKurT || undefined, kurGerekcesi: fKurG.trim() || undefined, pdf: fPdf[f.kimlik], gelis: fGelis ? new Date(fGelis).toISOString() : undefined }), 'Fatura bilgisi kaydedildi; firma ve tedarikçiye Fatura Düzenleme Bildirimi gitti. Sıradaki adım: tahsilat.')}>Fatura Bilgisini Kaydet</button>
+            </div>}
+            {ticari && ['Faturalandı', 'Kısmi Tahsil'].includes(f.durum) && <div className="tam">
+              <div className="iki-tarih"><div><label htmlFor={`h-t-${f.kimlik}`}>Tahsilat (EUR)</label><input required id={`h-t-${f.kimlik}`} inputMode="decimal" value={thTutar} onChange={(e) => setThTutar(e.target.value)} /></div><div><label htmlFor={`h-d-${f.kimlik}`}>Tahsilat Tarihi (Valör)</label><input required id={`h-d-${f.kimlik}`} type="date" max={istBugun()} value={thTarih} onChange={(e) => setThTarih(e.target.value)} /></div></div>
+              <button className="btn2 kucuk birincil" disabled={!thTutar || !thTarih} onClick={() => void yap(() => istek<{ durum: string; kalan: number }>('/tahsilat', { fatura: f.kimlik, tutar: sayiOku(thTutar), tarih: thTarih, kanal: 'Havale' }), (r) => (r?.kalan > 0 ? `Tahsilat kaydedildi; kalan ${eur(r.kalan)}.` : 'Tahsilat kaydedildi; fatura tamamen tahsil edildi.'))}>Havale Tahsilatı</button>{/* T3-217 */}
+            </div>}
+            {ticari && ['Faturalandı', 'Kısmi Tahsil', 'Tahsil Edildi'].includes(f.durum) && <FaturaDuzelt fatura={f.kimlik} yap={yap} />}
           </div>
         ))}
-        {ticari && m.faturalar.length > 0 && <>
-          <div className="iki-tarih"><div><label htmlFor="f-n">Fatura No (Muhasebeden)</label><input required id="f-n" value={fNo} onChange={(e) => setFNo(e.target.value)} /></div><div><label htmlFor="f-t">Fatura Tarihi</label><input required id="f-t" type="date" value={fTarih} onChange={(e) => setFTarih(e.target.value)} /></div></div>
-          <div className="iki-tarih"><div><label htmlFor="f-k">TCMB Satış Kuru (Yalnız Yayın Yoksa)</label><input id="f-k" inputMode="decimal" value={fKur} onChange={(e) => setFKur(e.target.value)} /></div><div><label htmlFor="f-kt">Kur Tarihi</label><input id="f-kt" type="date" value={fKurT} onChange={(e) => setFKurT(e.target.value)} /></div></div>
-          <label htmlFor="f-g">Muhasebeden Geliş Zamanı (Boşsa Şimdi; 8 Saat İçinde İşlenir)</label><input id="f-g" type="datetime-local" value={fGelis} onChange={(e) => setFGelis(e.target.value)} />
-          <div className="iki-tarih"><div><label htmlFor="h-t">Tahsilat (EUR)</label><input required id="h-t" inputMode="decimal" value={thTutar} onChange={(e) => setThTutar(e.target.value)} /></div><div><label htmlFor="h-d">Tahsilat Tarihi</label><input required id="h-d" type="date" value={thTarih} onChange={(e) => setThTarih(e.target.value)} /></div></div>
-        </>}
         <AlacakBolumu dosya={id} m={m} ticari={ticari} roller={roller} yap={yap} />
         {ticari && <MahsupAvans dosya={id} isEmirleri={m.isEmirleri} yap={yap} />}
         {(ticari || m.sigortali) && <KesifVeAyriKalem dosya={id} ticari={ticari} ds={roller.includes('Dosya Sorumlusu')} sigortali={m.sigortali} kalemler={m.ayriKalemler} yap={yap} />}
@@ -1996,7 +2015,7 @@ function TicariOzet({ id }: { id: string }) {
 /** EKS-7 (CEO 19.12.2026): Muhasebe Hizmeti ana sayfası; en üstte tek Sıradaki Adım, proformalar, onay ve görevler kapalı bölümde (bekleyen varsa açık). */
 export function MuhasebeAna({ veri, ek }: { ben?: Ben; veri?: BugunVeri | null; ek?: ReactNode } = {}) {
   type P = { kimlik: string; proforma_no: string; dosya_no: string; muhatap: string; kdv_haric_eur: string; kdv_eur: string; toplam_eur: string; durum: string; fatura_no: string | null; fatura_tarihi: string | null };
-  const [l, setL] = useState<P[]>([]); const [m, setM] = useState(''); const [f, setF] = useState<Record<string, { no: string; tarih: string; kur: string; kurTarihi: string; pdf: string }>>({});
+  const [l, setL] = useState<P[]>([]); const [m, setM] = useState(''); const [f, setF] = useState<Record<string, { no: string; tarih: string; kur: string; kurTarihi: string; pdf: string; gerekce?: string }>>({});
   const yk = () => istek<P[]>('/muhasebe/proformalar').then(setL).catch((e) => setM(e.message));
   useEffect(() => { void yk(); }, []);
   const al = (id: string) => f[id] ?? { no: '', tarih: '', kur: '', kurTarihi: '', pdf: '' };
@@ -2016,9 +2035,10 @@ export function MuhasebeAna({ veri, ek }: { ben?: Ben; veri?: BugunVeri | null; 
       <td className="sut-dar sag-hiza"><button type="button" className={`btn2 kucuk ${form === x.kimlik ? 'git' : 'birincil'}`} onClick={() => setForm(form === x.kimlik ? null : x.kimlik)}>{form === x.kimlik ? 'Formu Kapat' : 'Fatura Bilgisini Gir'}</button></td></tr>
       {form === x.kimlik && <tr><td colSpan={7}>
         <div className="iki-tarih"><div><label htmlFor={`mh-n-${x.kimlik}`}>Fatura No</label><input required id={`mh-n-${x.kimlik}`} value={v.no} onChange={(e) => yaz(x.kimlik, 'no', e.target.value)} /></div><div><label htmlFor={`mh-t-${x.kimlik}`}>Fatura Tarihi</label><input required id={`mh-t-${x.kimlik}`} type="date" value={v.tarih} onChange={(e) => yaz(x.kimlik, 'tarih', e.target.value)} /></div></div>
-        <div className="iki-tarih"><div><label htmlFor={`mh-k-${x.kimlik}`}>TCMB Satış Kuru (Yalnız Yayın Yoksa)</label><input id={`mh-k-${x.kimlik}`} inputMode="decimal" value={v.kur} onChange={(e) => yaz(x.kimlik, 'kur', e.target.value)} /></div><div><label htmlFor={`mh-kt-${x.kimlik}`}>Kur Tarihi</label><input id={`mh-kt-${x.kimlik}`} type="date" value={v.kurTarihi} onChange={(e) => yaz(x.kimlik, 'kurTarihi', e.target.value)} /></div></div>
+        <div className="iki-tarih"><div><label htmlFor={`mh-k-${x.kimlik}`}>Kur (Yalnız TCMB Yayını Yoksa Elle)</label><input id={`mh-k-${x.kimlik}`} inputMode="decimal" value={v.kur} onChange={(e) => yaz(x.kimlik, 'kur', e.target.value)} /></div><div><label htmlFor={`mh-kt-${x.kimlik}`}>Kur Tarihi</label><input id={`mh-kt-${x.kimlik}`} type="date" value={v.kurTarihi} onChange={(e) => yaz(x.kimlik, 'kurTarihi', e.target.value)} /></div></div>
+        {v.kur.trim() && <><label htmlFor={`mh-kg-${x.kimlik}`}>Elle Kur Gerekçesi</label><input required id={`mh-kg-${x.kimlik}`} placeholder="Örnek: Resmî tatil, TCMB yayını yok" value={v.gerekce ?? ''} onChange={(e) => yaz(x.kimlik, 'gerekce', e.target.value)} /></>}{/* T3-201 */}
         <label htmlFor={`mh-p-${x.kimlik}`}>Fatura PDF</label><input id={`mh-p-${x.kimlik}`} type="file" accept=".pdf" onChange={(e) => { const d = e.target.files?.[0]; if (d) void belgeYukle(d, 'Müşteri Faturası', x.kimlik).then((b) => yaz(x.kimlik, 'pdf', b)).catch((h) => setM(h.message)); }} />
-        <button className="btn2 kucuk birincil" disabled={!v.no.trim() || !v.tarih || !v.pdf} onClick={() => void istek(`/fatura/${x.kimlik}/bilgi`, { no: v.no, tarih: v.tarih, kur: v.kur ? sayiOku(v.kur, false) : undefined, kurTarihi: v.kurTarihi || undefined, pdf: v.pdf }).then(() => { setM('Fatura bilgisi kaydedildi.'); setForm(null); return yk(); }).catch((h) => setM(h.message))}>Fatura Bilgisini Kaydet</button>
+        <button className="btn2 kucuk birincil" disabled={!v.no.trim() || !v.tarih || !v.pdf} onClick={() => void istek(`/fatura/${x.kimlik}/bilgi`, { no: v.no, tarih: v.tarih, kur: v.kur ? sayiOku(v.kur, false) : undefined, kurTarihi: v.kurTarihi || undefined, kurGerekcesi: v.gerekce?.trim() || undefined, pdf: v.pdf }).then(() => { setM('Fatura bilgisi kaydedildi.'); setForm(null); return yk(); }).catch((h) => setM(h.message))}>Fatura Bilgisini Kaydet</button>
       </td></tr>}</Fragment>; })}</tbody></STablo></div></>}
     {digerleri.length > 0 && <KapaliBolum b="Faturalanan Proformalar" sayi={`${digerleri.length} Kayıt`}>
       {digerleri.length > 10 && <div className="ozet bugun-ara"><label htmlFor="mh-ara">Dosya No veya Proforma No ile Ara</label><input id="mh-ara" value={ara} onChange={(e) => setAra(e.target.value)} /></div>}

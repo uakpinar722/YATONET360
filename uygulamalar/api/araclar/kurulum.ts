@@ -426,6 +426,11 @@ export async function kesifPlanEsitle(ad: string, superParola: string) {
       const ise1 = await (await import('../src/firma_onarim.js')).ise1KartlariniEsitle(c); // İSE-1 (CEO 29.12.2026): iş emrini Teknik Müdür çıkarır
       const bgn2k = await (await import('../src/kislik.js')).bgn2KislikEsitle(c); const bgn2d = await (await import('../src/ihbar.js')).bgn2DoganEsitle(c); // BGN-2 (30.12.2026): erken kışlık görevi, program yaptığı doğan görev
       const izl4 = await (await import('../src/ana_veri_etki.js')).izl4Esitle(c); // İZL-4 (30.12.2026): etkisiz ana veri değişikliği kartları
+      // T3-230 (K3): tahsilat ödeme talebinden, toplu ödemeden ya da mahsupla tamamlanmış Teknik Kapalı dosyada kapanış yolu işlenir (kapanmayan kalırsa yerinde kalır).
+      const t3230 = { aday: 0, kapanan: 0 };
+      for (const r of (await c.query(`SELECT kimlik FROM dosya WHERE statu = 'Teknik Kapalı' ORDER BY kimlik`)).rows) { t3230.aday++; await (await import('../src/ticari.js')).maliKapanisGorevi(c, r.kimlik); if ((await c.query(`SELECT statu FROM dosya WHERE kimlik = $1`, [r.kimlik])).rows[0]?.statu === 'Kapalı') t3230.kapanan++; }
+      // T3-201, T3-202 (K3): ileri tarihli müşteri faturası ve ödenmemiş ileri tarihli firma faturası sayılır (düzeltme insan kararıdır; Fatura Bilgisini Düzelt yolu).
+      const t3201 = (await c.query(`SELECT (SELECT count(*) FROM musteri_faturasi WHERE fatura_tarihi > (now() AT TIME ZONE 'Europe/Istanbul')::date AND durum IN ('Faturalandı', 'Kısmi Tahsil', 'Tahsil Edildi'))::int f, (SELECT count(*) FROM hakedis WHERE firma_fatura_tarihi > (now() AT TIME ZONE 'Europe/Istanbul')::date AND statu NOT IN ('Ödendi', 'Reddedildi'))::int h`)).rows[0] as { f: number; h: number };
       const izl8 = await (await import('../src/teklif.js')).izl8CetvelEsitle(c); // İZL-8 (30.12.2026): reddedilen/iade edilen ve teklif onayı sonrası cetvel revizyonları
       const izl5 = await (await import('../src/yontem_raporu.js')).izl5Esitle(c); // İZL-5 (30.12.2026): yöntem raporu bekleyen onarım taslağında Hazırla görevi
       const ydg2 = await (await import('../src/yat_degeri.js')).ydg2Esitle(c); // YDG-2 (CEO 29.12.2026): yat değerini Operasyon Müdürü belirler
@@ -454,6 +459,8 @@ export async function kesifPlanEsitle(ad: string, superParola: string) {
       console.log(`EPS-1: geçersiz e-postalı hesap: ${gecersizEposta} (silinmedi; Erişim Yönetimi ekranından düzeltilir)`);
       console.log(`İZL-3: ${izl3} Aşama Kapısı Eksiği kartı (aşamaya ulaşılmış) Tamamlandı; T3-004: ${t3p} sahipsiz Kontrolde keşif paketi Yerine Geçti`);
       console.log(`BGN-2: uygun aşamada olmayan dosyada ${bgn2k} Kışlık Hazırlık Sorumlusu kartı, programın kendisi yaptığı ${bgn2d} Sigortaya Bilgi Ver (BLD-37) doğan görevi Yerine Geçti ile kapandı`);
+      console.log(`T3-230: ${t3230.aday} Teknik Kapalı dosyada mali kapanış denetlendi; ${t3230.kapanan} dosya Kapalı`);
+      console.log(`T3-201: ileri tarihli müşteri faturası ${t3201.f}, ödenmemiş ileri tarihli firma faturası ${t3201.h} (ödeme fatura tarihine kadar bekler; düzeltme Fatura Bilgisini Düzelt ile)`);
       console.log(`İZL-4: ${izl4.kapanan} Yat/Firma/Taraf Kaydı Değişti kartı (önceden açılmış etkilenen teklif veya iş emri yok, olağan akış veya kurulum değişikliği) Yerine Geçti; ${izl4.kalan} kart geçerli`);
       console.log(`İZL-8: ${izl8.reddedilen} reddedilmiş cetvel Yerine Geçti, ${izl8.iade} iade edilmiş cetvel Taslak; teklif onayından sonra açılmış ${izl8.kararSonrasi} cetvel revizyonu Yerine Geçti (${izl8.kart} onay kartı kapandı; kapsam değişikliği ek keşifle)`);
       console.log(`İZL-5: yöntem raporu bekleyen ${izl5} onarım taslağının dosyasında Teknik Uzmana "Onarım Yöntem Raporunu Hazırla" görevi açıldı`);

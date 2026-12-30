@@ -111,7 +111,7 @@ describe('ödeme talebi ve fatura (YG-884, YG-885, YG-906)', () => {
     else { expect((await o.ist('POST', `/api/fatura/${id}/muhasebeye`, c)).statusCode).toBe(409); await onayVer('Proforma', id, 'tid'); } // R01: Müdür ara kademesi kalktı
     expect((await o.sup.query(`SELECT fatura_no FROM musteri_faturasi WHERE kimlik = $1`, [id])).rows[0].fatura_no).toBeNull();
     expect((await o.ist('POST', `/api/fatura/${id}/muhasebeye`, c)).statusCode).toBe(200);
-    const B = { no: 'ABC2026000000001', tarih: '2026-11-10', kur: 40.1234, kurTarihi: '2026-11-09' };
+    const B = { no: 'ABC2026000000001', tarih: '2026-11-10', kur: 40.1234, kurGerekcesi: 'Deneme: TCMB yayını yok', kurTarihi: '2026-11-09' };
     expect((await o.ist('POST', `/api/fatura/${id}/bilgi`, await o.gir('ds'), B)).statusCode).toBe(403);
     expect((await o.ist('POST', `/api/fatura/${id}/bilgi`, c, { ...B, kurTarihi: '2026-11-10' })).statusCode).toBe(400);
     // YG-1025: Muhasebe Hizmeti proformayı görür; PDF olmadan fatura bilgisi giremez.
@@ -843,7 +843,7 @@ describe('dış bağlantılar (YG-1318, YG-1320, YG-1321, YG-884, YG-903, YG-132
       const g = (await o.ist('GET', `/api/fatura/${id}/gelen-bilgi`, c)).json().gelen;
       expect(g).toMatchObject({ kaynak: 'e-Fatura Entegratörü', no: 'GIB2026000000032', tarih: '2026-11-10', ettn: '1b2c3d4e-0000-4000-8000-000000000032' }); expect(g.pdf).toBeTruthy();
       expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Muhasebeden Fatura Geldi' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id])).rows[0].n).toBe(1);
-      const f = await o.ist('POST', `/api/fatura/${id}/bilgi`, c, { no: g.no, tarih: g.tarih, pdf: g.pdf, gelis: g.gelis, kur: 40.1234, kurTarihi: '2026-11-09' });
+      const f = await o.ist('POST', `/api/fatura/${id}/bilgi`, c, { no: g.no, tarih: g.tarih, pdf: g.pdf, gelis: g.gelis, kur: 40.1234, kurGerekcesi: 'Deneme: TCMB yayını yok', kurTarihi: '2026-11-09' });
       expect(f.statusCode, f.body).toBe(200);
       expect((await o.ist('GET', `/api/fatura/${id}/gelen-bilgi`, c)).json().gelen).toBeNull();
       expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Muhasebeden Fatura Geldi' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id])).rows[0].n).toBe(0);

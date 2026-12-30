@@ -73,7 +73,7 @@ describe('KDV istisnası (YG-878, YG-881)', () => {
     const r = await o.ist('POST', `/api/teklif/${t}/proforma`, ts); expect(r.statusCode, r.body).toBe(200); expect(r.json()).toMatchObject({ kdvHaric: 1000, kdv: 0, toplam: 1000 });
     await o.sup.query(`UPDATE musteri_faturasi SET durum = 'Muhasebeye İletildi' WHERE kimlik = $1`, [r.json().kimlik]);
     const fpdf = async (fatura: string, dosya: string) => { const p = await o.belge(dosya, 'ts'); await o.sup.query(`UPDATE belge SET bag_turu = 'Müşteri Faturası', bag_kimligi = $2 WHERE kimlik = $1`, [p, fatura]); return p; };
-    const fb = await o.ist('POST', `/api/fatura/${r.json().kimlik}/bilgi`, ts, { no: `F${Date.now()}`, tarih: '2026-11-03', kur: 40.1234, kurTarihi: '2026-11-02', pdf: await fpdf(r.json().kimlik, d.kimlik) }); expect(fb.statusCode, fb.body).toBe(200);
+    const fb = await o.ist('POST', `/api/fatura/${r.json().kimlik}/bilgi`, ts, { no: `F${Date.now()}`, tarih: '2026-11-03', kur: 40.1234, kurGerekcesi: 'Deneme: TCMB yayını yok', kurTarihi: '2026-11-02', pdf: await fpdf(r.json().kimlik, d.kimlik) }); expect(fb.statusCode, fb.body).toBe(200);
     // 1.000 EUR × 40,1234 = 40.123,40 TL; istisnada KDV yok
     expect((await o.sup.query(`SELECT kdv_tl, toplam_tl FROM musteri_faturasi WHERE kimlik = $1`, [r.json().kimlik])).rows[0]).toEqual({ kdv_tl: '0.00', toplam_tl: '40123.40' });
     await o.sup.query(`UPDATE yat SET kullanim_amaci = 'Özel' WHERE kimlik = (SELECT yat_ref FROM dosya WHERE kimlik = $1)`, [d.kimlik]);
@@ -156,7 +156,7 @@ describe('dış bildirimler ve avans (YG-421, YG-897, YG-908)', () => {
     const t = await teklif(d, 'Yat Sahibi', [['İşçilik', 1000]]); const ts = await o.gir('ts');
     const r = await o.ist('POST', `/api/teklif/${t}/proforma`, ts); await o.sup.query(`UPDATE musteri_faturasi SET durum = 'Muhasebeye İletildi' WHERE kimlik = $1`, [r.json().kimlik]);
     const pdf = await o.belge(d.kimlik, 'ts'); await o.sup.query(`UPDATE belge SET bag_turu = 'Müşteri Faturası', bag_kimligi = $2 WHERE kimlik = $1`, [pdf, r.json().kimlik]);
-    expect((await o.ist('POST', `/api/fatura/${r.json().kimlik}/bilgi`, ts, { no: `FB${Date.now()}`, tarih: '2026-11-03', kur: 40.5, kurTarihi: '2026-11-02', pdf })).statusCode).toBe(200);
+    expect((await o.ist('POST', `/api/fatura/${r.json().kimlik}/bilgi`, ts, { no: `FB${Date.now()}`, tarih: '2026-11-03', kur: 40.5, kurGerekcesi: 'Deneme: TCMB yayını yok', kurTarihi: '2026-11-02', pdf })).statusCode).toBe(200);
     const m80 = (await o.sup.query(`SELECT metin FROM gonderim WHERE olay_anahtari LIKE $1 LIMIT 1`, [`bld80:${r.json().kimlik}:%`])).rows[0].metin as string;
     expect(m80).toContain(`${d.dosyaNo}-ON01`); expect(m80).toContain('800,00'); expect(m80).not.toContain('['); expect(m80).not.toContain('§'); expect(m80).toContain('32.400,00 TL'); expect(m80).toContain('Fatura açıklamasına'); // YG-421 Rev.
     expect((await o.ist('POST', '/api/tahsilat', ts, { fatura: r.json().kimlik, tutar: 100, tarih: '2026-11-03', kanal: 'Havale' })).statusCode).toBe(200);

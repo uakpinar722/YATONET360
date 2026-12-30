@@ -11,7 +11,7 @@ import { gunAy, metinGetir, tutar } from './metin.js';
 import { sayac } from './sure.js';
 import { parasalZincir, parametre, sonMakam } from './teklif.js';
 import { firmaOdemePlani, hakedisSonuc, tahsilatOrani } from './ticari.js';
-import { UUID } from './yat.js';
+import { UUID, istanbulBugun } from './yat.js';
 import { blokeEngeli } from './alacak.js';
 import { R2 } from './para.js';
 import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
@@ -85,7 +85,7 @@ export function odemeYollari(s: FastifyInstance, b: Baglam) {
     const th = (await b.db.query(`SELECT max(tarih) t FROM tahsilat WHERE dosya_ref = $1`, [dosya])).rows[0].t;
     return firmaOdemePlani(th ? new Date(th) : null, baslangic, await parametre(b.db, 'firma_odeme_gun'), await parametre(b.db, 'firma_odeme_azami_gun'));
   };
-  const talimatlar = async (kosul: string) => (await b.db.query(`SELECT t.kimlik, t.tutar_eur, t.mahsup_eur, t.tutulan_eur, t.durum, t.olusturma_zamani, t.odeme_listesi_ref, t.acil_onayli, t.avans_ref, h.hakedis_no, h.dosya_ref AS h_dosya, a.dosya_ref AS a_dosya, h.firma_fatura_no, u.ticari_unvan, l.liste_no, l.durum AS liste_durumu FROM odeme_talimati t LEFT JOIN hakedis h ON h.kimlik = t.hakedis_ref LEFT JOIN firma_malzeme_avansi a ON a.kimlik = t.avans_ref JOIN kurulus u ON u.kimlik = t.kurulus_ref LEFT JOIN odeme_listesi l ON l.kimlik = t.odeme_listesi_ref WHERE ${kosul} ORDER BY t.olusturma_zamani`)).rows;
+  const talimatlar = async (kosul: string) => (await b.db.query(`SELECT t.kimlik, t.tutar_eur, t.mahsup_eur, t.tutulan_eur, t.durum, t.olusturma_zamani, t.odeme_listesi_ref, t.acil_onayli, t.avans_ref, h.hakedis_no, h.dosya_ref AS h_dosya, a.dosya_ref AS a_dosya, h.firma_fatura_no, h.firma_fatura_tarihi::text AS firma_fatura_tarihi, u.ticari_unvan, l.liste_no, l.durum AS liste_durumu FROM odeme_talimati t LEFT JOIN hakedis h ON h.kimlik = t.hakedis_ref LEFT JOIN firma_malzeme_avansi a ON a.kimlik = t.avans_ref JOIN kurulus u ON u.kimlik = t.kurulus_ref LEFT JOIN odeme_listesi l ON l.kimlik = t.odeme_listesi_ref WHERE ${kosul} ORDER BY t.olusturma_zamani`)).rows;
 
   s.get('/firma-odemeleri', oturumlu, async (i, y) => {
     if (!(await rolVar(i.oturum!.kullanici, MUHASEBE))) return yok(y);
@@ -126,6 +126,7 @@ export function odemeYollari(s: FastifyInstance, b: Baglam) {
     for (const id of tl) {
       const t = (await talimatlar(`t.kimlik = '${id}'`))[0];
       if (!t || t.durum !== 'Onaylandı' || t.odeme_listesi_ref) return y.code(409).send({ hata: 'Listeye yalnız onaylı ve listeye alınmamış talimat eklenir.' });
+      if (t.firma_fatura_tarihi && t.firma_fatura_tarihi > istanbulBugun()) return y.code(409).send({ hata: `${t.hakedis_no} için firma faturasının tarihi ${gunAy(t.firma_fatura_tarihi)}; ödeme listesine bu tarihten önce alınmaz.` }); // T3-202
       if (t.h_dosya) { const p = await plan(t.h_dosya, t.olusturma_zamani); if (p.tarih.getTime() > Date.now()) return y.code(409).send({ hata: `${t.hakedis_no} için ödeme planı tarihi ${tarihTr(p.tarih)} olup bu tarih bekleniyor.` }); }
       toplam += Number(t.tutar_eur);
       if ((await b.db.query(`SELECT 1 FROM odeme_talimati x JOIN odeme_talimati y ON y.kimlik = $1 WHERE x.kimlik <> y.kimlik AND x.kurulus_ref = y.kurulus_ref AND x.tutar_eur = y.tutar_eur AND coalesce(x.odeme_zamani, now()) > now() - interval '120 days' AND (x.durum = 'Ödendi' OR x.odeme_listesi_ref IS NOT NULL OR x.kimlik = ANY($2::uuid[])) LIMIT 1`, [id, tl])).rowCount) uyari.push(t.ticari_unvan);
@@ -168,9 +169,12 @@ export function odemeYollari(s: FastifyInstance, b: Baglam) {
   s.post('/firma-odemeleri/:id/odendi', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const referans = ((i.body ?? {}) as { referans?: string }).referans?.trim();
     if (!UUID.test(id) || !(await rolVar(o.kullanici, MUHASEBE))) return yok(y);
-    const t = (await b.db.query(`SELECT t.*, h.dosya_ref, h.hakedis_no, h.net, h.firma_fatura_no, h.firma_fatura_kuru, e.teknik_kabul_eden_ref, a.dosya_ref AS avans_dosya FROM odeme_talimati t LEFT JOIN hakedis h ON h.kimlik = t.hakedis_ref LEFT JOIN is_emri e ON e.kimlik = h.is_emri_ref LEFT JOIN firma_malzeme_avansi a ON a.kimlik = t.avans_ref WHERE t.kimlik = $1`, [id])).rows[0];
+    const t = (await b.db.query(`SELECT t.*, h.dosya_ref, h.hakedis_no, h.net, h.firma_fatura_no, h.firma_fatura_kuru, h.firma_fatura_tarihi::text AS firma_fatura_tarihi, e.teknik_kabul_eden_ref, a.dosya_ref AS avans_dosya FROM odeme_talimati t LEFT JOIN hakedis h ON h.kimlik = t.hakedis_ref LEFT JOIN is_emri e ON e.kimlik = h.is_emri_ref LEFT JOIN firma_malzeme_avansi a ON a.kimlik = t.avans_ref WHERE t.kimlik = $1`, [id])).rows[0];
     if (!t) return yok(y);
+    if (t.durum === 'Ödendi') return y.code(409).send({ hata: 'Bu talimat ödendi olarak kaydedilmiştir.' }); // T3-216
     if (t.durum !== 'Onaylandı') return y.code(409).send({ hata: 'Ödeme talimatı onaylı değildir.' });
+    // T3-202: gelecek tarihli firma faturası, acil istisnada da, fatura tarihinden önce ödenmez.
+    if (t.firma_fatura_tarihi && t.firma_fatura_tarihi > istanbulBugun()) return y.code(409).send({ hata: `Firma faturasının tarihi ${gunAy(t.firma_fatura_tarihi)}; ödeme bu tarihten önce kaydedilmez.` });
     { const bl = await blokeEngeli(b.db, t.kurulus_ref); if (bl) return y.code(409).send({ hata: bl }); } // YG-915
     if (!referans) return y.code(400).send({ hata: 'Banka işlem referansını yazmanızı rica ederiz.' });
     const onay = [...await kartKararcilari(b.db, 'Firma Ödeme Talimatı', id), ...await kartKararcilari(b.db, 'Acil Ödeme İstisnası', id), ...(t.avans_ref ? await kartKararcilari(b.db, 'Malzeme Avansı', t.avans_ref) : [])];

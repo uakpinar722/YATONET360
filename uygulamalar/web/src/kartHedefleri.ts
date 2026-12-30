@@ -107,6 +107,7 @@ export const KART_HEDEFI: Record<string, [string, string | null, string]> = {
   "Eksik Klas ve Kullanım Bilgisi": ["dosya", "Yat", "Yat Bilgisine Git"],
   "Eksik Kontrol Kayıtları": ["ana", "Eksik Kontrol Kayıtları", "Kayıtlara Git"],
   "Eksik Tahsilatı İste": ["dosya", "Ödeme ve Fatura", "Tahsilata Git"],
+  "Fatura Bilgisi Düzeltme": ["dosya", "Ödeme ve Fatura", "Faturaya Git"], // T3-201
   "Eksik Yat Bilgisi": ["dosya", "Yat", "Yat Bilgisine Git"],
   "Eksper İnceleme Randevusu": ["dosya", "Parça İncelemesi Randevuları", "Randevuya Git"],
   "Entegrasyon Anahtarı Yenileme": ["bt", "Entegrasyon Anahtarları", "Anahtarlara Git"],
