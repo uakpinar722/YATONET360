@@ -714,7 +714,8 @@ export function FirmaKapsamaRaporu() {
   return <><Bolum b="Firma Kapsama Raporu" ad={aday ? 'Aday Firma Kapsama Raporu' : 'Firma Kapsama Raporu'} />
     <label className="kutu"><input type="checkbox" checked={aday} onChange={(e) => setAday(e.target.checked)} /><span>Aday firmalar</span></label>
     {l.length === 0 ? <div className="ozet"><div className="not">Kayıt bulunmamaktadır.<div className="ilk-adim">İlk adım: Excel dosyasını yükleyerek toplu güncellemeyi başlatınız.</div></div></div> : <KapsamaTablosu l={l} />}
-    <Aciklama>Kırmızı: firma yok · Sarı: tek firma · Yeşil: iki ve üzeri firma</Aciklama>
+    {/* CEO 30.12.2026: renk açıklaması tablodaki hücre renkleriyle aynı örnek kutulu anahtar */}
+    <div className="renk-anahtari" role="note" aria-label="Renk Anahtarı"><b>Renk Anahtarı</b><span><i className="ks-0" />Firma Yok · Kapsama Açığı</span><span><i className="ks-1" />Tek Firma · Yedeksiz</span><span><i className="ks-2" />İki ve Üzeri Firma · Yeterli</span></div>
     <RaporAltbilgisi donem="Güncel" suzgec={aday ? 'Aday firmalar' : 'Kayıtlı firmalar'} veri={l} />
     {!aday && <AgGelistirme l={l} />}</>;
 }

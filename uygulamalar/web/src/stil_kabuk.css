@@ -2626,3 +2626,9 @@ table.kp-firma td:last-child .ye-rozetler { display: flex; flex-wrap: wrap; gap:
 table.kp-firma td:last-child .rozet { white-space: normal; text-align: left; }
 /* CEO 30.12.2026: sütun yüzdeleri tanımlı tablolarda sabit dağılım korunur; masaüstündeki genel "table-layout: auto" kuralı (TBL-1) bunları ezmez */
 .tablo table:is(.om-hesap, .gg-plan, .sg-karlilik, .tka-tablo, .dosya-liste, .kademe-tablo, .dagitim-tablo, .sp-tablo, .kp-personel, .kp-firma, .is-tablo, .dengeli) { table-layout: fixed !important; }
+/* CEO 30.12.2026: renk anahtarı: tablodaki hücre renginin aynısı örnek kutu + kısa anlam; tek satırda, sığmazsa alt satıra */
+.renk-anahtari { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 10px 0 4px; padding: 10px 14px; background: #fff; border: 1px solid #E6DFD3; border-radius: 10px; font-size: 13.5px; color: #2F3542; }
+.renk-anahtari > b { font-size: 11.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--lac); }
+.renk-anahtari > span { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.renk-anahtari i { flex: none; width: 22px; height: 16px; border-radius: 4px; border: 1px solid rgba(0, 0, 0, .12); }
+.renk-anahtari i.ks-0 { background: #ffcdd2; } .renk-anahtari i.ks-1 { background: #fff59d; } .renk-anahtari i.ks-2 { background: #c8e6c9; }
