@@ -206,7 +206,7 @@ export function KaliteBolumu({ id, roller }: { id: string; roller: string[] }) {
             </>}
             {x.durum === 'Kontrolde' && x.kontrol_eder && <button className="btn2 kucuk evet" onClick={() => void yap(() => istek(`/test/${x.kimlik}/kontrol`, {}))}>Kontrol Ettim</button>}
             {x.durum === 'Kararda' && x.karar_verir && <button className="btn2 kucuk birincil" onClick={() => void yap(() => istek(`/test/${x.kimlik}/karar`, {}))}>Kararı Ver</button>}
-            {x.yenilenir && v.testPlanlar && <button type="button" className="btn2 kucuk" onClick={() => { setT({ grup: x.test_grubu, amac: x.amac_kapsam ?? '', yontem: x.yontem ?? '', olcut: x.kabul_olcutu, durdurma: x.durdurma_kosulu ?? '', onceki: x.kimlik }); window.setTimeout(() => document.getElementById('kt-a')?.focus(), 50); }}>Yeniden Test Planla</button>}{/* T3-221 */}
+            {x.yenilenir && v.testPlanlar && <button type="button" className="btn2 kucuk birincil" onClick={() => { setT({ grup: x.test_grubu, amac: x.amac_kapsam ?? '', yontem: x.yontem ?? '', olcut: x.kabul_olcutu, durdurma: x.durdurma_kosulu ?? '', onceki: x.kimlik }); window.setTimeout(() => document.getElementById('kt-a')?.focus(), 50); }}>Yeniden Test Planla</button>}{/* T3-221 */}
           </div>
         ); })}
         {v.testPlanlar && <>
