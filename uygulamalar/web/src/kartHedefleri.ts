@@ -21,6 +21,9 @@ export const KART_HEDEFI: Record<string, [string, string | null, string]> = {
   "Mali Kapanış Hazır": ["dosya", "Kapanış Kontrolü", "Kapanışa Git"],
   "Teslim Çekincesi": ["dosya", "Teslim", "Teslime Git"],
   "Teslimi Yeniden Başlat": ["dosya", "Teslim", "Teslime Git"], // T3-227
+  "Test Kontrolü": ["dosya", "Testler", "Testlere Git"], // T3-207
+  "Test Kararı": ["dosya", "Testler", "Testlere Git"], // T3-207
+  "Yeniden Test Planla": ["dosya", "Testler", "Testlere Git"], // T3-221
   "Damga Vergisi Beyanı": ["dosya", "Ödeme ve Fatura", "Dosyaya Git"],
   "Alacak Düzeltme Belgesi": ["dosya", "Ödeme ve Fatura", "Dosyaya Git"],
   "Sorumlu Sıfatıyla KDV Beyanı": ["dosya", "Ödeme ve Fatura", "Hakedişe Git"],

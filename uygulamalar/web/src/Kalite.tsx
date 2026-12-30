@@ -1,3 +1,4 @@
+import { EksikSatiri } from './Eksik';
 import { Blok } from './SiradakiAdim';
 import { AD } from './AlanDeger';
 import { YzOneriler } from './YzOneriler';
@@ -62,7 +63,7 @@ interface KaliteV {
   uygunsuzluklar: { kimlik: string; uygunsuzluk_no: string; sinif: string; emniyet_isareti: boolean; gercek_durum: string; tasarruf_karari: string | null; statu: string; firma_yaniti: string | null; ortakKarar?: OrtakDurum | null }[];
   kesifPaketi?: boolean;
   kontrolNoktalari: { kimlik: string; kontrol_noktasi_no: string; nokta_turu: string; kontrol_ozelligi: string; sonuc: string | null; serbest_birakma_zamani: string | null; onaya_gonderme_zamani: string | null; iade_gerekcesi: string | null; sinif: string | null; ortakKarar?: OrtakDurum | null }[];
-  testler: { kimlik: string; test_no: string; test_grubu: string; kabul_olcutu: string; sonuc: string | null; durum: string; sonuc_girer?: boolean; kontrol_eder?: boolean; karar_verir?: boolean }[]; testPlanlar?: boolean; direktorYerine?: boolean;
+  testler: { kimlik: string; test_no: string; test_grubu: string; kabul_olcutu: string; sonuc: string | null; durum: string; sonuc_girer?: boolean; kontrol_eder?: boolean; karar_verir?: boolean; yenilenir?: boolean; amac_kapsam?: string; yontem?: string; durdurma_kosulu?: string }[]; testPlanlar?: boolean; direktorYerine?: boolean;
   acikIsler: { kimlik: string; tanim: string; hedef_tarih: string; kapanis_zamani: string | null }[]; nihaiKabulEngeli?: string | null;
 }
 
@@ -79,7 +80,8 @@ export function KaliteBolumu({ id, roller }: { id: string; roller: string[] }) {
   const [n, setN] = useState({ kaynak: KAYNAK[0]!, yer: '', olcut: '', durum: '', sinif: 'Minör', emniyet: false, belge: '' });
   const [ks, setKs] = useState<Record<string, { karar: string; kanit: string }>>({});
   const [kn, setKn] = useState({ problem: '', dogrudan: '', katki: '', bariyer: '', kokNeden: '', tekrar: '' });
-  const [t, setT] = useState({ grup: GRUP[0]!, amac: '', yontem: '', olcut: '', durdurma: '' }); const [tIe, setTIe] = useState('');
+  const T0 = { grup: GRUP[0]!, amac: '', yontem: '', olcut: '', durdurma: '', onceki: '' };
+  const [t, setT] = useState(T0); const [tIe, setTIe] = useState('');
   const [ts, setTs] = useTaslakDurum<Record<string, { sonuc: string; gerekce: string; ham: string; dis: string; ek?: Record<string, string> }>>(`testler:${id}`, 'ts', {}); // TST-E: girilen test sonuçları geri dönüşte korunur
   const [ak, setAk] = useState<Record<string, string>>({}); // DNT-145
   const [gk, setGk] = useState<Record<string, string>>({});
@@ -187,7 +189,7 @@ export function KaliteBolumu({ id, roller }: { id: string; roller: string[] }) {
         <label htmlFor="kk-so">Madde Sorumlusu</label><input id="kk-so" value={kk.sorumlu} onChange={(e) => setKk({ ...kk, sorumlu: e.target.value })} /></div>
         {(['mali', 'garanti', 'guvenlik', 'musteri'] as const).map((x) => <span key={x}><label htmlFor={`kk-${x}`}>{{ mali: 'Mali Etki', garanti: 'Garanti Etkisi', guvenlik: 'Güvenlik Etkisi', musteri: 'Müşteri Etkisi' }[x]} (Yoksa "Yok")</label><input id={`kk-${x}`} value={kk[x]} onChange={(e) => setKk({ ...kk, [x]: e.target.value })} /></span>)}
         <label htmlFor="kk-bd">Açık İş Bedeli (EUR)</label><input required id="kk-bd" inputMode="decimal" value={kk.bedel ?? ''} onChange={(e) => setKk({ ...kk, bedel: e.target.value })} />
-        <button className="btn2 evet" disabled={!kk.isEmri || !kk.bedel} onClick={() => void yap(() => istek(`/is-emri/${kk.isEmri}/kosullu-kabul`, { bitis: kk.bitis, kalemler: [{ tanim: kk.tanim, etki: kk.etki, hedef: kk.hedef, sorumlu: kk.sorumlu || undefined, bedel: Number(String(kk.bedel).replace(',', '.')) }], etkiler: { mali: kk.mali, garanti: kk.garanti, guvenlik: kk.guvenlik, musteri: kk.musteri } }), 'Koşullu kabul kaydedildi.')}>Koşullu Kabul Ver</button>
+        <button className="btn2 evet" disabled={!kk.isEmri || !kk.bedel} onClick={() => void yap(() => istek(`/is-emri/${kk.isEmri}/kosullu-kabul`, { bitis: kk.bitis, kalemler: [{ tanim: kk.tanim, etki: kk.etki, hedef: kk.hedef, sorumlu: kk.sorumlu || undefined, bedel: sayiOku(kk.bedel) /* T3-238 */ }], etkiler: { mali: kk.mali, garanti: kk.garanti, guvenlik: kk.guvenlik, musteri: kk.musteri } }), 'Koşullu kabul kaydedildi.')}>Koşullu Kabul Ver</button>
       </Blok>}
       <Blok baslik="Testler">
         {v.testler.map((x) => { const a = ts[x.kimlik] ?? { sonuc: 'Başarılı', gerekce: '', ham: '', dis: '' }; const ekA = TEST_EK[x.test_grubu] ?? []; const ekD = a.ek ?? {}; return (
@@ -204,16 +206,20 @@ export function KaliteBolumu({ id, roller }: { id: string; roller: string[] }) {
             </>}
             {x.durum === 'Kontrolde' && x.kontrol_eder && <button className="btn2 kucuk evet" onClick={() => void yap(() => istek(`/test/${x.kimlik}/kontrol`, {}))}>Kontrol Ettim</button>}
             {x.durum === 'Kararda' && x.karar_verir && <button className="btn2 kucuk birincil" onClick={() => void yap(() => istek(`/test/${x.kimlik}/karar`, {}))}>Kararı Ver</button>}
+            {x.yenilenir && v.testPlanlar && <button type="button" className="btn2 kucuk" onClick={() => { setT({ grup: x.test_grubu, amac: x.amac_kapsam ?? '', yontem: x.yontem ?? '', olcut: x.kabul_olcutu, durdurma: x.durdurma_kosulu ?? '', onceki: x.kimlik }); window.setTimeout(() => document.getElementById('kt-a')?.focus(), 50); }}>Yeniden Test Planla</button>}{/* T3-221 */}
           </div>
         ); })}
         {v.testPlanlar && <>
-          <label htmlFor="ts-g">Test Grubu</label><select id="ts-g" value={t.grup} onChange={(e) => setT({ ...t, grup: e.target.value })}>{GRUP.map((x) => <option key={x}>{x}</option>)}</select>
-          <label htmlFor="ts-a">Amaç ve Kapsam</label><input id="ts-a" value={t.amac} onChange={(e) => setT({ ...t, amac: e.target.value })} />
-          <div className="yan"><label htmlFor="ts-y">Yöntem</label><input id="ts-y" value={t.yontem} onChange={(e) => setT({ ...t, yontem: e.target.value })} />
-          <label htmlFor="ts-o">Kabul Ölçütü (Test Sonrası Değişmez)</label><input id="ts-o" value={t.olcut} onChange={(e) => setT({ ...t, olcut: e.target.value })} />
-          <label htmlFor="ts-d">Durdurma Koşulu</label><input id="ts-d" value={t.durdurma} onChange={(e) => setT({ ...t, durdurma: e.target.value })} /></div>
-          <IsEmriSec dosya={id} deger={tIe} degisti={setTIe} kimlik="ts-ie" />
-          <button className="btn2 birincil" onClick={() => void yap(() => istek(`/dosya/${id}/test`, { ...t, isEmri: tIe || undefined }), 'Test planlandı.')}>Testi Planla</button>
+          {t.onceki && <div className="not" role="status">Yeniden test: {v.testler.find((x) => x.kimlik === t.onceki)?.test_no} yerine yeni numarayla açılır; grup değiştirilemez. <button type="button" className="btn2 kucuk" onClick={() => setT(T0)}>Vazgeç</button></div>}
+          {/* T3-215: kimlikler bölüm önekli (kt-) */}
+          <label htmlFor="kt-g">Test Grubu</label><select id="kt-g" disabled={Boolean(t.onceki)} value={t.grup} onChange={(e) => setT({ ...t, grup: e.target.value })}>{GRUP.map((x) => <option key={x}>{x}</option>)}</select>
+          <label htmlFor="kt-a">Amaç ve Kapsam</label><input id="kt-a" value={t.amac} onChange={(e) => setT({ ...t, amac: e.target.value })} />
+          <div className="yan"><label htmlFor="kt-y">Yöntem</label><input id="kt-y" value={t.yontem} onChange={(e) => setT({ ...t, yontem: e.target.value })} />
+          <label htmlFor="kt-o">Kabul Ölçütü (Test Sonrası Değişmez)</label><input id="kt-o" value={t.olcut} onChange={(e) => setT({ ...t, olcut: e.target.value })} />
+          <label htmlFor="kt-d">Durdurma Koşulu</label><input id="kt-d" value={t.durdurma} onChange={(e) => setT({ ...t, durdurma: e.target.value })} /></div>
+          <IsEmriSec dosya={id} deger={tIe} degisti={setTIe} kimlik="kt-ie" />
+          <EksikSatiri eksik={[!t.amac.trim() && 'Amaç ve Kapsam', !t.yontem.trim() && 'Yöntem', !t.olcut.trim() && 'Kabul Ölçütü', !t.durdurma.trim() && 'Durdurma Koşulu'].filter(Boolean) as string[]} />
+          <button className="btn2 birincil" disabled={!t.amac.trim() || !t.yontem.trim() || !t.olcut.trim() || !t.durdurma.trim()} onClick={() => void yap(() => istek(`/dosya/${id}/test`, { ...t, onceki: t.onceki || undefined, isEmri: tIe || undefined }).then((r) => { setT(T0); setTIe(''); return r; }), t.onceki ? 'Yeniden test planlandı.' : 'Test planlandı.')}>{t.onceki ? 'Yeniden Testi Planla' : 'Testi Planla'}</button>{/* T3-218: kayıttan sonra form temizlenir */}
         </>}
       </Blok>
       <KosulUzatma id={id} ds={roller.includes('Dosya Sorumlusu')} />

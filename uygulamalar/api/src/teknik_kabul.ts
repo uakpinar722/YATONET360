@@ -63,9 +63,10 @@ export async function teknikKabulSonrasi(havuz: Pool, isEmri: string, yapan: str
   try {
     await c.query('BEGIN');
     const e = (await c.query(`SELECT e.kimlik, e.is_emri_no, e.is_emri_turu, e.dosya_ref, e.statu, e.tehlikeli_atik, e.atik_teslim_belgesi_ref, e.teknik_kabul_sonucu, d.dosya_no, d.oncelik, d.dosya_sorumlusu_ref FROM is_emri e JOIN dosya d ON d.kimlik = e.dosya_ref WHERE e.kimlik = $1 FOR UPDATE OF e`, [isEmri])).rows[0];
-    if (!e || !['ON', 'EK', 'GR'].includes(e.is_emri_turu) || e.teknik_kabul_sonucu !== 'Kabul') { await c.query('ROLLBACK'); return; }
+    // T3-223: koşullu kabulde de dosya Kontrol aşamasına geçer ve Teknik Kabul Onayı kartı açılır; iş emri açık işler kapanana kadar kapanmaz.
+    if (!e || !['ON', 'EK', 'GR'].includes(e.is_emri_turu) || !['Kabul', 'Koşullu Kabul'].includes(e.teknik_kabul_sonucu)) { await c.query('ROLLBACK'); return; }
     let kapandi = false;
-    if (e.statu === 'Tamamlandı' && !(e.tehlikeli_atik && !e.atik_teslim_belgesi_ref)) {
+    if (e.teknik_kabul_sonucu === 'Kabul' && e.statu === 'Tamamlandı' && !(e.tehlikeli_atik && !e.atik_teslim_belgesi_ref)) {
       kapandi = await (await import('./firma_onarim.js')).isEmriniKapat(c, e.kimlik); // iş emri tablosunun sahibi firma modülü (YG-1143)
       if (kapandi) await izYaz(c, { aktor: null, eylem: 'İş Emri Kendiliğinden Kapandı', nesneTuru: 'İş Emri', nesneKimligi: e.kimlik, gerekce: 'F4: teknik kabul verildi', sonuc: 'Başarılı', kanal: 'Sistem' });
     }

@@ -3,7 +3,7 @@ import { ortamKur, type Ortam } from './yardimci.js';
 
 // K3 paketi (TST-3 bölüm 3): para ve geri alınamaz işlem güvenliği.
 let o: Ortam;
-const KADRO = { ds: 'Dosya Sorumlusu', opm: 'Operasyon Müdürü', ts: 'Muhasebe ve Finans Uzmanı', ts2: 'Muhasebe ve Finans Uzmanı', tid: 'Ticari İşler Direktörü', tu: 'Teknik Uzman', tm: 'Teknik Müdür', gmy: 'Genel Müdür Yardımcısı' };
+const KADRO = { ds: 'Dosya Sorumlusu', opm: 'Operasyon Müdürü', ts: 'Muhasebe ve Finans Uzmanı', ts2: 'Muhasebe ve Finans Uzmanı', tid: 'Ticari İşler Direktörü', tu: 'Teknik Uzman', tm: 'Teknik Müdür', gmy: 'Genel Müdür Yardımcısı', kk: 'Kalite Uzmanı' };
 beforeAll(async () => { o = await ortamKur('yatonet360_test_k3_paket', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });
 
@@ -69,5 +69,35 @@ describe('T3-204, T3-216: kapanış özeti açık kartları hesaplar ve listeler
     expect(v.acikKartlar.map((x: { baslik: string }) => x.baslik)).toContain(`${d.dosyaNo} · Malzeme Talebi`); expect(v.oneri.acikKonu).toBe(false);
     const r = await o.ist('POST', `/api/dosya/${d.kimlik}/kapanis-ozeti`, ds, { yetkiKapsam: false, acikKonu: true, yazismaBeyani: true, bilgiIadesi: v.bilgiIadesiSecenekleri[0] });
     expect(r.statusCode).toBe(409); expect(r.json().hata).toContain('"Yetki ve kapsam kayıtları tamam');
+  });
+});
+
+describe('T3-206, T3-207, T3-221, T3-222: test akışı', () => {
+  it('kontrol ve karar kartları açılır; Kontrol Ettim yalnız kontrol rolüne görünür; Geçersiz sonuç kabulü tutar ve Yeniden Test Planla görevi açılır', async () => {
+    const d = await o.dosyaAc(); await o.sup.query(`UPDATE dosya SET statu = 'Aktif' WHERE kimlik = $1`, [d.kimlik]);
+    for (const [k, r] of [['kk', 'Kalite Uzmanı'], ['tu', 'Teknik Uzman'], ['tm', 'Teknik Müdür'], ['gmy', 'Dosya Sorumlusu']] as const) await o.sup.query(`INSERT INTO dosya_ekibi_atamasi (dosya_ref, kullanici_ref, rol, olusturan_ref) VALUES ($1,$2,$3,$4)`, [d.kimlik, o.K[k], r, o.K.opm]);
+    const kk = await o.gir('kk');
+    const T = { grup: 'Gövde ve Yapısal', amac: 'Laminasyon sızdırmazlık', yontem: 'Basınç testi', olcut: '0,5 bar 10 dakika düşüş yok', durdurma: 'Sızıntıda dur' };
+    const p = await o.ist('POST', `/api/dosya/${d.kimlik}/test`, kk, T); expect(p.statusCode, p.body).toBe(200); const test = p.json().kimlik as string;
+    const s = await o.ist('POST', `/api/test/${test}/sonuc`, kk, { sonuc: 'Geçersiz', gerekce: 'Cihaz arızası', hamVeri: await o.belge(d.kimlik, 'kk', 'Ham'), ek: { personelYetkinligi: 'Seviye 2' } }); expect(s.statusCode, s.body).toBe(200);
+    expect((await o.kart('Test Kontrolü', test))).toMatchObject({ durum: 'Bekliyor', sahip_kullanici_ref: o.K.tu });
+    const lg = (await o.ist('GET', `/api/dosya/${d.kimlik}/kalite`, await o.gir('gmy'))).json(); expect(lg.testler[0].kontrol_eder).toBe(false);
+    const lt = (await o.ist('GET', `/api/dosya/${d.kimlik}/kalite`, await o.gir('tu'))).json(); expect(lt.testler[0].kontrol_eder).toBe(true);
+    expect((await o.ist('POST', `/api/test/${test}/kontrol`, await o.gir('tu'), {})).statusCode).toBe(200);
+    expect((await o.kart('Test Kontrolü', test)).durum).not.toBe('Bekliyor'); expect((await o.kart('Test Kararı', test)).durum).toBe('Bekliyor');
+    expect((await o.ist('POST', `/api/test/${test}/karar`, await o.gir('tm'), {})).statusCode).toBe(200);
+    expect((await o.kart('Test Kararı', test)).durum).not.toBe('Bekliyor'); expect((await o.kart('Yeniden Test Planla', test))).toMatchObject({ durum: 'Bekliyor', sahip_kullanici_ref: o.K.kk });
+    const { kabulEngeli } = await import('../src/kalite.js');
+    expect(await kabulEngeli(o.db, { kimlik: '00000000-0000-0000-0000-000000000000', dosya_ref: d.kimlik }, 'Kabul')).toContain('Geçersiz');
+    expect((await o.ist('GET', `/api/dosya/${d.kimlik}/kalite`, kk)).json().testler[0].yenilenir).toBe(true);
+    const yt = await o.ist('POST', `/api/dosya/${d.kimlik}/test`, kk, { ...T, onceki: test }); expect(yt.statusCode, yt.body).toBe(200);
+    expect((await o.kart('Yeniden Test Planla', test)).durum).not.toBe('Bekliyor');
+  });
+});
+
+describe('T3-207 kurulum eşitlemesi', () => {
+  it('ikinci çalıştırmada kart açmaz', async () => {
+    const { testKartiEsitle } = await import('../src/kalite.js');
+    await testKartiEsitle(o.db); expect(await testKartiEsitle(o.db)).toEqual({ kontrol: 0, karar: 0, yeniden: 0 });
   });
 });

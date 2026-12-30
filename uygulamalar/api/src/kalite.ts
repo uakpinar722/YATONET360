@@ -127,8 +127,9 @@ export async function kabulEngeli(db: Db, e: { kimlik: string; dosya_ref: string
   if (acik.some((n) => n.sinif === 'Majör')) return `Koşullu kabul yalnız Minör açık işler için verilir; Majör uygunsuzluk açıktır: ${nolar((n) => n.sinif === 'Majör')}.`;
   if (sonuc === 'Kabul' && acik.some((n) => n.sinif === 'Minör')) return `Açık Minör uygunsuzluk varken yalnız koşullu kabul verilir: ${nolar((n) => n.sinif === 'Minör')}.`;
   // Yenilenmemiş son testler bakılır; yeniden test başarılıysa önceki başarısız kayıt kalır ama kapıyı tutmaz.
-  const testler = (await db.query(`SELECT t.test_no || ' ' || t.test_grubu || ' (' || CASE WHEN t.sonuc = 'Başarısız' THEN 'Başarısız' ELSE t.durum END || ')' ad FROM test_kaydi t WHERE t.dosya_ref = $1 AND ($2::uuid = '00000000-0000-0000-0000-000000000000' OR t.is_emri_ref IS NULL OR t.is_emri_ref = $2) AND (t.sonuc = 'Başarısız' OR t.durum <> 'Tamamlandı') AND NOT EXISTS (SELECT 1 FROM test_kaydi n WHERE n.onceki_test_ref = t.kimlik AND n.dosya_ref = t.dosya_ref) LIMIT 5` /* DNT-162: nihai kabulde iş emrine bağlı testler de; yeniden test aynı dosyada olmalı */, [e.dosya_ref, e.kimlik])).rows.map((r) => r.ad as string);
-  if (testler.length) return `Kabul için Başarısız veya tamamlanmamış testin sonuçlanması bekleniyor: ${testler.join(', ')}.`;
+  // T3-222: Geçersiz ve Engellendi sonuç da kabulü tutar (test yapılamamış sayılır); Koşullu sonuç yalnız koşullu kabule izin verir.
+  const testler = (await db.query(`SELECT t.test_no || ' ' || t.test_grubu || ' (' || CASE WHEN t.sonuc IN ('Başarısız', 'Geçersiz', 'Engellendi', 'Koşullu') AND t.durum = 'Tamamlandı' THEN t.sonuc ELSE t.durum END || ')' ad FROM test_kaydi t WHERE t.dosya_ref = $1 AND ($2::uuid = '00000000-0000-0000-0000-000000000000' OR t.is_emri_ref IS NULL OR t.is_emri_ref = $2) AND (t.sonuc IN ('Başarısız', 'Geçersiz', 'Engellendi') OR (t.sonuc = 'Koşullu' AND ${sonuc === 'Koşullu Kabul' ? 'false' : 'true'}) OR t.durum <> 'Tamamlandı') AND NOT EXISTS (SELECT 1 FROM test_kaydi n WHERE n.onceki_test_ref = t.kimlik AND n.dosya_ref = t.dosya_ref) LIMIT 5` /* DNT-162: nihai kabulde iş emrine bağlı testler de; yeniden test aynı dosyada olmalı */, [e.dosya_ref, e.kimlik])).rows.map((r) => r.ad as string);
+  if (testler.length) return `Kabul için olumsuz sonuçlu (Başarısız, Geçersiz, Engellendi${sonuc === 'Koşullu Kabul' ? '' : ', Koşullu'}) veya tamamlanmamış testin yeniden test edilmesi ya da sonuçlanması bekleniyor: ${testler.join(', ')}. Testler bölümünde Yeniden Test Planla deyiniz.`;
   if (sonuc === 'Kabul') {
     const gl = (await db.query(`SELECT coalesce(g.km_no || ' · ', '') || g.gereklilik ad FROM gereklilik_satiri g JOIN kalite_plani p ON p.kimlik = g.plan_ref WHERE p.dosya_ref = $1 AND p.durum = 'Onaylı' AND g.durum = 'Açık' ORDER BY g.km_no NULLS LAST LIMIT 10`, [e.dosya_ref])).rows.map((r) => r.ad as string);
     if (gl.length) return `Teknik kabul için ${gl.length} gerekliliğin kanıtı eksik: ${gl.join('; ')}. Kalite Planı bölümünde her gerekliliği doğrulama kanıtına bağlayınız.`;
@@ -212,6 +213,23 @@ kapanisKaydet('Kalite Planı', async (c, k, karar) => {
 
 kapanisKapisi(async (db, d) => ((await db.query(`SELECT 1 FROM uygunsuzluk WHERE dosya_ref = $1 AND statu NOT IN ('Kapalı', 'Geçersiz') LIMIT 1`, [d.kimlik])).rowCount ? 'Açık Uygunsuzluk' : null));
 
+/** T3-207: test kontrol ve karar kartı; sahibi dosya ekibindeki ilk uygun kişi (hazırlayan ve kontrol eden hariç), yoksa ilk rol. */
+export async function testKartiAcDb(db: Db, test: string, tur: string, ozet: string, roller: string[], haric: (string | null)[]): Promise<void> {
+  const t = (await db.query(`SELECT t.test_no, t.dosya_ref, d.dosya_no FROM test_kaydi t JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.kimlik = $1`, [test])).rows[0]; if (!t) return;
+  await kartKapat(db, tur, test);
+  const kisi = (await db.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND bitis_zamani IS NULL AND rol = ANY($2::text[]) AND kullanici_ref <> ALL($3::text[]) ORDER BY array_position($2::text[], rol), olusturma_zamani LIMIT 1`, [t.dosya_ref, roller, haric.filter(Boolean)])).rows[0]?.kullanici_ref as string | undefined;
+  await kartAc(db, { tur, kategori: 'gorev', baslik: `${t.test_no} · ${tur}`, ozet, ...(kisi ? { sahipKullanici: kisi } : { sahipRol: await rolId(db, roller[0]!) }), nesneTuru: 'Test', nesneKimligi: test });
+}
+/** T3-207, T3-221 kurulum eşitlemesi (tekrar çalıştırılabilir): kontrolde ve kararda bekleyen testlere kart, olumsuz sonuçlu ve yenilenmemiş teste Yeniden Test Planla görevi. */
+export async function testKartiEsitle(db: Db): Promise<{ kontrol: number; karar: number; yeniden: number }> {
+  const n = { kontrol: 0, karar: 0, yeniden: 0 };
+  const yok = (tur: string) => `NOT EXISTS (SELECT 1 FROM is_karti k WHERE k.tur = '${tur}' AND k.nesne_kimligi = t.kimlik::text AND k.durum IN ('Bekliyor', 'İade Edildi'))`;
+  for (const t of (await db.query(`SELECT t.kimlik, t.hazirlayan_ref, t.sonuc FROM test_kaydi t JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.durum = 'Kontrolde' AND d.statu = 'Aktif' AND ${yok('Test Kontrolü')}`)).rows) { await testKartiAcDb(db, t.kimlik, 'Test Kontrolü', `Sonuç girildi (${t.sonuc}); hazırlayan dışında teknik veya kalite rolü kontrol eder.`, ['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)', 'Kalite Uzmanı'], [t.hazirlayan_ref]); n.kontrol++; }
+  for (const t of (await db.query(`SELECT t.kimlik, t.hazirlayan_ref, t.kontrol_eden_ref, t.sonuc FROM test_kaydi t JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.durum = 'Kararda' AND d.statu = 'Aktif' AND ${yok('Test Kararı')}`)).rows) { const kv = await testKararVerir(db, '', t); await testKartiAcDb(db, t.kimlik, 'Test Kararı', `Kontrol edildi; sonuç: ${t.sonuc}. ${kv.makam ?? 'Teknik Müdür'} kararı verir.`, [kv.makam ?? 'Teknik Müdür'], [t.hazirlayan_ref, t.kontrol_eden_ref]); n.karar++; }
+  for (const t of (await db.query(`SELECT t.kimlik, t.test_no, t.sonuc, t.hazirlayan_ref, d.dosya_no FROM test_kaydi t JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.durum = 'Tamamlandı' AND t.sonuc IN ('Başarısız', 'Geçersiz', 'Engellendi') AND d.statu = 'Aktif' AND t.hazirlayan_ref IS NOT NULL AND NOT EXISTS (SELECT 1 FROM test_kaydi x WHERE x.onceki_test_ref = t.kimlik) AND NOT EXISTS (SELECT 1 FROM is_karti k WHERE k.tur = 'Yeniden Test Planla' AND k.nesne_kimligi = t.kimlik::text)`)).rows) {
+    await kartAc(db, { tur: 'Yeniden Test Planla', kategori: 'gorev', baslik: `${t.test_no} · Yeniden Test Planla`, ozet: `${t.dosya_no} · Test sonucu ${t.sonuc}; kabul ve teslim bu test yenilenene kadar bekler. Düzeltmeden sonra Testler bölümünde Yeniden Test Planla deyiniz.`, oncelik: 'Yüksek', sahipKullanici: t.hazirlayan_ref, nesneTuru: 'Test', nesneKimligi: t.kimlik }); n.yeniden++; }
+  return n;
+}
 export function kaliteYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
@@ -714,6 +732,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
       const no = await altNumara(c, d.dosya_no, 'TS');
       const r = (await c.query(`INSERT INTO test_kaydi (test_no, dosya_ref, onceki_test_ref, test_grubu, amac_kapsam, yontem, kabul_olcutu, durdurma_kosulu, cihazlar, hazirlayan_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING kimlik`, [no, id, g.onceki ?? null, g.grup, g.amac!.trim(), g.yontem!.trim(), g.olcut!.trim(), g.durdurma!.trim(), cihaz, o.kullanici])).rows[0];
       await (await import('./is_emri_bag.js')).isEmriBagla(c, 'test_kaydi', r.kimlik, id, ((i.body ?? {}) as { isEmri?: string }).isEmri); // YG-384
+      if (g.onceki) await kartKapat(c, 'Yeniden Test Planla', g.onceki); // T3-221
       return { kimlik: r.kimlik, testNo: no };
     });
   });
@@ -734,8 +753,11 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     if (eksikEk.length) return y.code(400).send({ hata: `${eksikEk.join(', ')} zorunludur.` }); // YG-286
     // DNT-29: koşullu geçiş; eşzamanlı ikinci istek önceki sonucu ezmez.
     if (!(await b.db.query(`UPDATE test_kaydi SET sonuc = $2, sonuc_gerekcesi = $3, ham_veri_ref = $4, gozlemler = $5, durdurma_olayi = $6, dis_rapor_sonucu = $7, durum = 'Kontrolde', personel_yetkinligi = $8, test_semasi = $9, devre_statusu = $10, deneme_profili = $11, isletim_kisiti = $12 WHERE kimlik = $1 AND durum = 'Planlandı'`, [id, g.sonuc, g.gerekce.trim(), g.hamVeri, g.gozlem ?? null, g.durdurma ?? null, g.disRapor ?? null, ek.personelYetkinligi || null, ek.testSemasi || null, ek.devreStatusu || null, ek.denemeProfili || null, ek.isletimKisiti || null])).rowCount) return y.code(409).send({ hata: 'Sonuç girilmiştir; yeniden test yeni numara alır.' });
+    // T3-207: kontrol edecek kişiye Bugün kartı (dosyanın Teknik Uzmanı; yoksa rol).
+    await testKartiAc(id, 'Test Kontrolü', `Sonuç girildi (${g.sonuc}); hazırlayan dışında teknik veya kalite rolü kontrol eder.`, ['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)', 'Kalite Uzmanı'], [t.hazirlayan_ref]);
     return { durum: 'Kontrolde' };
   });
+  const testKartiAc = (test: string, tur: string, ozet: string, roller: string[], haric: (string | null)[]) => testKartiAcDb(b.db, test, tur, ozet, roller, haric);
   const KALITE_TEKNIK = [KK, 'Kalite Uzmanı', KM, 'Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)', 'Teknik Müdür', 'Saha Koordinatörü'];
   const KATILIM = ['Katıldı', 'Feragat', 'Ertelendi', 'Katılmadı – kanıtla ilerlendi']; // DNT-162: kontrol_noktasi.katilim_durumu kısıtıyla aynı
   const TEST_KONTROL = ['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)', KK, 'Kalite Uzmanı', KM, 'Teknik Müdür'];
@@ -750,6 +772,9 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     if (!(await rolVar(o.kullanici, TEST_KONTROL))) return y.code(403).send({ hata: 'Test kontrolünü teknik veya kalite rolü yapar.' }); // DNT-162 (YG-1485)
     // DNT-29: aynı anda iki kontrolde ikincisi reddedilir; kontrol eden ezilip sonra karar veremez (görev ayrılığı).
     if (!(await b.db.query(`UPDATE test_kaydi SET kontrol_eden_ref = $2, durum = 'Kararda' WHERE kimlik = $1 AND durum = 'Kontrolde' AND hazirlayan_ref <> $2`, [id, o.kullanici])).rowCount) return y.code(409).send({ hata: 'Test kontrol aşamasında değildir.' });
+    await kartKapat(b.db, 'Test Kontrolü', id); // T3-207
+    { const kv = await testKararVerir(b.db, o.kullanici, { hazirlayan_ref: t.hazirlayan_ref, kontrol_eden_ref: o.kullanici }); // karar makamı (görev ayrılığında üst makam)
+      await testKartiAc(id, 'Test Kararı', `Kontrol edildi; sonuç: ${t.sonuc}. ${kv.makam ?? 'Teknik Müdür'} kararı verir.`, [kv.makam ?? 'Teknik Müdür'], [t.hazirlayan_ref, o.kullanici]); }
     return { durum: 'Kararda' };
   });
   s.post('/test/:id/karar', oturumlu, async (i, y) => {
@@ -762,6 +787,10 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     // DNT-162 (YG-1485: test kaydı Teknik Müdür onayıyla kesinleşir); DNT-20d: Teknik Müdür hazırlayan veya kontrol edense karar üst makama çıkar (R01 §9).
     { const kv = await testKararVerir(b.db, o.kullanici, t); if (!kv.verir) return y.code(403).send({ hata: kv.makam === TEST_KARAR[0] ? 'Test kararını Teknik Müdür kademesi verir.' : `Görev ayrılığı gereği bu testin kararını ${kv.makam} verir.` }); }
     if (!(await b.db.query(`UPDATE test_kaydi SET karar_veren_ref = $2, durum = 'Tamamlandı' WHERE kimlik = $1 AND durum = 'Kararda' AND hazirlayan_ref <> $2 AND kontrol_eden_ref IS DISTINCT FROM $2`, [id, o.kullanici])).rowCount) return y.code(409).send({ hata: 'Test karar aşamasında değildir.' }); // DNT-29
+    await kartKapat(b.db, 'Test Kararı', id); // T3-207
+    // T3-221: olumsuz sonuçta testi hazırlayana "Yeniden Test Planla" görevi; yeniden test planlanınca kapanır.
+    if (['Başarısız', 'Geçersiz', 'Engellendi'].includes(t.sonuc)) { const d = (await b.db.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [t.dosya_ref])).rows[0];
+      await kartAc(b.db, { tur: 'Yeniden Test Planla', kategori: 'gorev', baslik: `${t.test_no} · Yeniden Test Planla`, ozet: `${d?.dosya_no ?? ''} · Test sonucu ${t.sonuc}; kabul ve teslim bu test yenilenene kadar bekler. Düzeltmeden sonra Testler bölümünde Yeniden Test Planla deyiniz.`, oncelik: 'Yüksek', sahipKullanici: t.hazirlayan_ref, nesneTuru: 'Test', nesneKimligi: id }); }
     return { durum: 'Tamamlandı', sonuc: t.sonuc };
   });
 
@@ -794,7 +823,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
       await isEmriGuncelle(c, { kimlik: id }, { teknik_kabul_sonucu: 'Koşullu Kabul', teknik_kabul_zamani: SIMDI, teknik_kabul_eden_ref: o.kullanici, guncelleme_zamani: SIMDI });
       await (await import('./faturasiz.js')).faturasizIsIsle(c, { isEmri: id }); // YG-1482
       return { kimlik: r.kimlik };
-    });
+    }).then(async (r) => { await (await import('./teknik_kabul.js')).teknikKabulSonrasi(b.db, id, o.kullanici); return r; }); // T3-223
   });
   s.get('/dosya/:id/kosullu-kabuller', oturumlu, async (i, y) => {
     const { id } = i.params as { id: string }; if (!(await erisim(id, i.oturum!.kullanici))) return yok(y);
@@ -917,7 +946,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
       uygunsuzluklar: await Promise.all((await q(`SELECT kimlik, uygunsuzluk_no, sinif, emniyet_isareti, gercek_durum, tasarruf_karari, hedef_zamani, statu, firma_yaniti, ortak_karar_turu FROM uygunsuzluk WHERE dosya_ref = $1 ORDER BY olusturma_zamani DESC`)).map(async ({ ortak_karar_turu: t, ...x }) => ({ ...x, ortakKarar: x.sinif === 'Kritik' || x.emniyet_isareti ? await ortakKararDurumu(b.db, 'Kritik Uygunsuzluk Kararı', x.kimlik, t) : null }))),
       kontrolNoktalari: await Promise.all((await q(`SELECT n.kimlik, n.kontrol_noktasi_no, n.nokta_turu, n.kontrol_ozelligi, n.planlanan_zaman, n.sonuc, n.serbest_birakma_zamani, n.onaya_gonderme_zamani, n.iade_gerekcesi, n.onay_turu, coalesce(e.kabul_sinifi, (SELECT p.kabul_sinifi FROM kalite_plani p WHERE p.dosya_ref = e.dosya_ref AND p.durum = 'Onaylı' ORDER BY p.surum DESC LIMIT 1)) AS sinif FROM kontrol_noktasi n JOIN is_emri e ON e.kimlik = n.is_emri_ref WHERE e.dosya_ref = $1 ORDER BY n.planlanan_zaman`)).map(async ({ onay_turu: t, ...x }) => ({ ...x, ortakKarar: x.sinif === 'A' && t > 0 && (x.onaya_gonderme_zamani || x.serbest_birakma_zamani) ? await ortakKararDurumu(b.db, 'A Sınıfı Serbest Bırakma', x.kimlik, t) : null }))),
       // YK-1: satır düğmeleri kayıt uçlarının görev ayrılığı denetimiyle gösterilir (sonucu hazırlayan girer; kontrol hazırlayan dışında; karar ikisi dışında); kişi kimlikleri gönderilmez.
-      testler: await Promise.all((await b.db.query(`SELECT kimlik, test_no, test_grubu, kabul_olcutu, sonuc, durum, hazirlayan_ref, kontrol_eden_ref, hazirlayan_ref = $2 AS sonuc_girer, hazirlayan_ref IS DISTINCT FROM $2 AS kontrol_eder FROM test_kaydi WHERE dosya_ref = $1 ORDER BY olusturma_zamani DESC`, [id, o.kullanici])).rows
+      testler: await Promise.all((await b.db.query(`SELECT kimlik, test_no, test_grubu, kabul_olcutu, sonuc, durum, hazirlayan_ref, kontrol_eden_ref, hazirlayan_ref = $2 AS sonuc_girer, (hazirlayan_ref IS DISTINCT FROM $2 AND $3::boolean) AS kontrol_eder /* T3-206: kontrol rolü */, (sonuc IN ('Başarısız', 'Geçersiz', 'Engellendi') AND durum = 'Tamamlandı' AND NOT EXISTS (SELECT 1 FROM test_kaydi n WHERE n.onceki_test_ref = test_kaydi.kimlik)) AS yenilenir /* T3-221 */, amac_kapsam, yontem, durdurma_kosulu FROM test_kaydi WHERE dosya_ref = $1 ORDER BY olusturma_zamani DESC`, [id, o.kullanici, await rolVar(o.kullanici, TEST_KONTROL)])).rows
         .map(async ({ hazirlayan_ref, kontrol_eden_ref, ...x }) => ({ ...x, karar_verir: x.durum === 'Kararda' ? (await testKararVerir(b.db, o.kullanici, { hazirlayan_ref, kontrol_eden_ref })).verir : hazirlayan_ref !== o.kullanici && kontrol_eden_ref !== o.kullanici }))), // DNT-20d: karar düğmesi karar makamına
       testPlanlar: !(await testEngeli(id, o.kullanici)),
       // KLT-2 (a): Direktör yokken Genel Müdür Yardımcısı Kritik ve Emniyet işaretli uygunsuzlukta Direktör makamının kararını verir (ekran yönlendirmesi).
