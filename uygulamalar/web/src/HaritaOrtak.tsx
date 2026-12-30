@@ -32,11 +32,11 @@ export function useIpucu() {
 }
 
 export type SekilTuru = 'daire' | 'kare' | 'ucgen' | 'elmas' | 'arti' | 'halka' | 'kabarcik';
-/** Haritadaki işaret şekli; açıklama satırında da aynı şekil kullanılır. */
+/** CEO 30.12.2026: kare ve elmas işaretler içi dolu (renk belirgin). Haritadaki işaret şekli; açıklama satırında da aynı şekil kullanılır. */
 export function sekilCiz(tur: SekilTuru, x: number, y: number, renk: string, r = 5, ek: Record<string, unknown> = {}): ReactNode {
-  if (tur === 'kare') return <rect x={x - r * 0.75} y={y - r * 0.75} width={r * 1.5} height={r * 1.5} fill="#fff" fillOpacity={0.9} stroke={renk} strokeWidth={1.6} {...ek} />;
+  if (tur === 'kare') return <rect x={x - r * 0.75} y={y - r * 0.75} width={r * 1.5} height={r * 1.5} fill={renk} stroke="#fff" strokeWidth={1} {...ek} />;
   if (tur === 'ucgen') return <polygon points={`${x},${y - r} ${x - r},${y + r * 0.8} ${x + r},${y + r * 0.8}`} fill={renk} stroke="#fff" strokeWidth={0.8} {...ek} />;
-  if (tur === 'elmas') return <polygon points={`${x},${y - r} ${x + r},${y} ${x},${y + r} ${x - r},${y}`} fill="#fff" fillOpacity={0.9} stroke={renk} strokeWidth={1.6} {...ek} />;
+  if (tur === 'elmas') return <polygon points={`${x},${y - r} ${x + r},${y} ${x},${y + r} ${x - r},${y}`} fill={renk} stroke="#fff" strokeWidth={1} {...ek} />;
   if (tur === 'arti') return <path d={`M${x - r} ${y}H${x + r}M${x} ${y - r}V${y + r}`} stroke={renk} strokeWidth={2} {...ek} />;
   if (tur === 'halka') return <circle cx={x} cy={y} r={r} fill="#fff" fillOpacity={0.4} stroke={renk} strokeWidth={2} {...ek} />;
   if (tur === 'kabarcik') return <circle cx={x} cy={y} r={r} fill={renk} fillOpacity={0.35} stroke={renk} {...ek} />;

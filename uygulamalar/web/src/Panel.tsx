@@ -14,6 +14,7 @@ import { useSayfa } from './Sayfalama';
 import { RolTanimi } from './RolTanimi';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { istek, type Ben } from './api';
+import { ayrintiGeri } from './geriYakala';
 import { DestekSayfasi } from './Destek';
 import { Bildirimler, Bugun, type BugunVeri } from './Bugun';
 import { AramaSonucu, Dosyalar } from './Dosya';
@@ -108,7 +109,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
   // CEO 15.12.2026: her sayfada bir önceki ekrana dönen "Geri" düğmesi; sayfa geçmişi yığında tutulur (ana sayfada düğme yok).
   const gecmis = useRef<Sayfa[]>([]); const onceki = useRef<Sayfa>(sayfa); const geriDonus = useRef(false);
   useEffect(() => { if (geriDonus.current) geriDonus.current = false; else if (onceki.current !== sayfa) { gecmis.current.push(onceki.current); if (gecmis.current.length > 30) gecmis.current.shift(); } onceki.current = sayfa; }, [sayfa]);
-  const geri = () => { const s = gecmis.current.pop() ?? 'ana'; geriDonus.current = true; setSayfa(s); };
+  const geri = () => { if (!ayrintiGeri()) return; /* CEO 30.12.2026: açık ayrıntı önce kapanır */ const s = gecmis.current.pop() ?? 'ana'; geriDonus.current = true; setSayfa(s); };
   // TST-09: sayfa ve dosya gezinmesi tarayıcı geçmişine yazılır; tarayıcının Geri/İleri düğmesi uygulamadan çıkmaz, bir önceki ekrana döner.
   const tarihce = useRef({ ilk: true, pop: false }); const simdiki = useRef({ sayfa, araQ }); simdiki.current = { sayfa, araQ };
   useEffect(() => { const t = tarihce.current; try { if (t.ilk) { t.ilk = false; history.replaceState({ yatonet: true, sayfa, araQ }, ''); } else if (t.pop) t.pop = false; else history.pushState({ yatonet: true, sayfa, araQ }, ''); } catch { /* geçmiş kapalı */ } }, [sayfa, araQ]); // eslint-disable-line react-hooks/exhaustive-deps

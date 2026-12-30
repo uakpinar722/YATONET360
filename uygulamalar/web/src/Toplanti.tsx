@@ -1,3 +1,4 @@
+import { useGeriYakala } from './geriYakala';
 import { OnayaGonder } from './Dugme';
 import { DurumSatiri, SonucSatiri, hataIletisi } from './DurumSatiri';
 import { Aciklama, ay } from './Aciklama';
@@ -34,7 +35,9 @@ export function Toplantilar() {
   const yukle = () => istek<Satir[]>('/toplanti').then(setListe).catch((e) => setHata(e.message));
   useEffect(() => { const f = (e: Event) => { bekleyenToplanti = null; setAcik((e as CustomEvent<string>).detail); }; window.addEventListener('toplanti-git', f); return () => window.removeEventListener('toplanti-git', f); }, []);
   useEffect(() => { void yukle(); void istek<{ turler: Tur[]; kisiler: Kisi[] }>('/toplanti/secenek').then(setSec).catch((e) => setHata(e.message)); }, []);
-  if (acik) return <ToplantiAyrinti id={acik} kisiler={sec?.kisiler ?? []} geri={() => { setAcik(null); void yukle(); }} />;
+  const kapat = () => { setAcik(null); void yukle(); };
+  useGeriYakala(Boolean(acik), kapat);
+  if (acik) return <ToplantiAyrinti id={acik} kisiler={sec?.kisiler ?? []} geri={kapat} />;
   return (
     <>
       <h1>Toplantılar</h1>
@@ -111,7 +114,7 @@ function PlanFormu({ sec, bitti }: { sec: { turler: Tur[]; kisiler: Kisi[] }; bi
   );
 }
 
-function ToplantiAyrinti({ id, kisiler, geri }: { id: string; kisiler: Kisi[]; geri: () => void }) {
+function ToplantiAyrinti({ id, kisiler }: { id: string; kisiler: Kisi[]; geri: () => void }) {
   const [t, setT] = useState<Ayrinti | null>(null); const [hata, setHata] = useState('');
   const [metin, setMetin] = useState(''); const [sorumlu, setSorumlu] = useState(''); const [hedef, setHedef] = useState(''); const [kTur, setKTur] = useState('Diğer'); const [kOlcut, setKOlcut] = useState(''); const [kIzleme, setKIzleme] = useState('');
   const [tutanak, setTutanak] = useState(''); const [vekil, setVekil] = useState('');
@@ -124,7 +127,6 @@ function ToplantiAyrinti({ id, kisiler, geri }: { id: string; kisiler: Kisi[]; g
   const acik = t.durum === 'Planlandı'; const yonetir = t.baskanim || t.duzenleyenim;
   return (
     <>
-      <button className="btn2 kucuk gezinme" onClick={geri}>← Toplantılar</button>
       <h1>{t.konu}</h1>
       <SonucSatiri hata={hata} />
       <div className="ozet"><dl>
