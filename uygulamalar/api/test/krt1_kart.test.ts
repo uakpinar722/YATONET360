@@ -31,20 +31,20 @@ describe('KRT-1 Bugün kartları', () => {
     expect(k).toContain('<KartSonDurum k={k} />'); expect(k).toContain('<KartOzet k={k} />');
     expect(k).not.toContain('ortak_statu'); expect(k).not.toContain('c="Gecikmiş"');
     const d = govde('KartSonDurum'); expect(d).toContain('gecikti'); expect(d).toContain('Son: {kisa}');
-    const o = govde('KartOzet'); expect(o).toContain('title={metin}'); expect(o).toContain('aria-expanded={ac}');
-    expect(kartOzetMetni('İlk Durum: Eksik · Eksik Bilgi: olay tarihi, olay yeri · İhtiyaç: Pervane hasarı')).toBe('Eksik: olay tarihi, olay yeri · “Pervane hasarı”');
+    const o = govde('KartOzet'); expect(o).toContain('title={ozet}'); expect(o).toContain('className="kart-cipler"'); // KRT-2 C: özet ayrı satır, bilgiler çip expect(o).toContain('aria-expanded={ac}');
+    expect(kartOzetMetni('İlk Durum: Eksik · Eksik Bilgi: olay tarihi, olay yeri · İhtiyaç: Pervane hasarı')).toBe('“Pervane hasarı” · Eksik: olay tarihi, olay yeri'); // KRT-2 B: önce özet
     expect(kartOzetMetni('İlk Durum: Eksik (Eksik: olay tarihi, olay yeri)')).toBe('Eksik: olay tarihi, olay yeri');
     expect(kartOzetMetni('Sigorta: Bildirildi · Not: Önceki değer korunur')).toBe('Sigorta: Bildirildi · Not: Önceki değer korunur');
     const css = readFileSync(join(WEB, 'stil_kabuk.css'), 'utf8');
     expect(css).toMatch(/KRT-2 A \(CEO 30\.12\.2026/); expect(css).toContain('.ozet.kart-sol.kart-gec'); expect(css).toContain('text-overflow: ellipsis');
   });
 
-  it('kartın altında tek eylem düğmesi; Tamamlandı ve Ertele işlevi sade bağlantı olarak sürer', () => {
+  it('kartın altında tek eylem düğmesi; Tamamlandı ve Ertele küçük çerçeveli düğme (KRT-2 B)', () => {
     const i = govde('IslemKarti');
     const eylem = i.slice(i.indexOf('<div className="dugmeler kart-eylem">'));
     expect(eylem).toContain('kartHedefiVar(k) ? <KartHedefDugmesi k={k} />');
     expect((eylem.slice(0, eylem.indexOf('<span className="kart-ikincil">')).match(/<button className="btn2/g) ?? []).length).toBe(2); // İncelendi veya Tamamlandı: yalnız biri görünür (koşullu)
-    const ikincil = eylem.slice(eylem.indexOf('<span className="kart-ikincil">')); expect(ikincil.match(/className="lnk"/g)).toHaveLength(2);
+    const ikincil = eylem.slice(eylem.indexOf('<span className="kart-ikincil">')); expect(ikincil).toContain('className="hayalet evet"'); expect(ikincil).toContain('className="hayalet ertele"'); expect(ikincil).not.toContain('className="lnk"');
     expect(ikincil).toContain('>Tamamlandı</button>'); expect(ikincil).toContain('>Ertele</button>');
     expect(eylem).toContain("karar: 'Tamamlandı'"); expect(eylem).toContain('setEr(er ? null');
     const css = readFileSync(join(WEB, 'stil_kabuk.css'), 'utf8');

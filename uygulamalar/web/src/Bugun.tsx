@@ -7,7 +7,7 @@ import { useSayfa } from './Sayfalama';
 import { SonTarih, useSaat } from './SonTarih';
 import { KontrolListesi } from './KontrolListesi';
 import { ParcaliSatir, yz } from './ParcaliSatir';
-import { kartOzetMetni } from './metinSatir';
+import { kartOzetParcalari } from './metinSatir';
 import { VardiyaTablosu } from './VardiyaTablosu';
 import { WhatsappSablonlari } from './IletisimKutusu';
 import { BelgeSec } from './Kalite';
@@ -100,16 +100,28 @@ const TekrarSayisi = createContext<ReadonlyMap<string, number>>(new Map());
  * tam metin üzerine gelince (title) veya dokununca açılır. Rol, tekrar, beklemede, vekâlet ve öncelik rozetleri satırın başında küçük rozettir.
  */
 function KartOzet({ k }: { k: Kart }) {
+  // KRT-2 C (CEO 30.12.2026): noktalı tek özet satırı yerine 2. satırda yalnız özet (tırnakta, soluk italik, üç noktayla kesilir, tam metin üzerine gelince ve dokununca),
+  // 3. satırda tek bilgili küçük çipler (sarı ⚠ eksik, gri sigorta, diğer anahtar bilgiler; en çok 3 çip). Rol, tekrar, vekâlet, beklemede ve öncelik rozetleri çip satırının başında.
   const rolu = useContext(KartRolu)?.(k) ?? null; const tekrar = useContext(TekrarSayisi).get(k.kimlik) ?? 0; const [ac, setAc] = useState(false);
-  const metin = k.ozet ? kartOzetMetni(k.ozet) : '';
+  const parcalar = k.ozet ? kartOzetParcalari(k.ozet) : [];
+  const ozet = parcalar.filter((x) => x.tur === 'ozet').map((x) => gosterimDuzeni(x.metin.replace(/^“|”$/g, ''))).join(' · ');
+  const cipler = parcalar.filter((x) => x.tur !== 'ozet').slice(0, 3).map((x) => {
+    if (x.tur === 'eksik') { const l = x.metin.replace(/^Eksik:\s*/u, '').split(', ').filter(Boolean); const tam = `${l.length} eksik: ${l.join(', ')}`; return { s: 'sari', c: `⚠ ${tam.length > 48 ? `${l.length} eksik` : tam}`, t: tam }; }
+    return { s: x.tur === 'sigorta' ? 'gri' : 'lac', c: x.metin, t: x.metin };
+  });
   const hat = k.hatirlatma_zamani && k.hatirlatan_rol && !k.yukseltme ? `${k.hatirlatan_rol} hatırlattı` : null; // ESK-1 A: sahibin kartında vurgulu not
   const rozet = tekrar > 1 || rolu || k.beklemede || k.vekaleten || hat || (k.oncelik && k.oncelik !== 'Normal');
-  if (!metin && !rozet) return null;
-  return <div className={`kart-ozet${ac ? ' ko-acik' : ''}`}>
-    {hat && <Rozet s="turuncu" c={hat} />}{tekrar > 1 && <Rozet s="kirmizi" c={`${tekrar} ${/Yedek/u.test(k.tur) ? 'Gece' : 'Kez'}`} />}{rolu && <Rozet s="lac kart-rol" c={rolu} />}{k.vekaleten && <Rozet s="gri" c="Vekâleten" />}{k.beklemede && <Rozet s="sari" c="Beklemede" />}{k.oncelik && k.oncelik !== 'Normal' && <Rozet s={ONCELIK[k.oncelik] ?? 'gri'} c={k.oncelik} />}
-    {metin && <span className="ko-metin" title={metin} role="button" tabIndex={0} aria-expanded={ac} aria-label={`Kart özeti: ${metin}`} onClick={() => setAc(!ac)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setAc(!ac); } }}>{metin}</span>}
-  </div>;
+  if (!ozet && !rozet && !cipler.length) return null;
+  return <>
+    {ozet && <div className={`kart-ozet${ac ? ' ko-acik' : ''}`}><span className="ko-metin ko-ozet" title={ozet} role="button" tabIndex={0} aria-expanded={ac} aria-label={`Kart özeti: ${ozet}`} onClick={() => setAc(!ac)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setAc(!ac); } }}>“{ozet}”</span></div>}
+    {(rozet || cipler.length > 0) && <div className="kart-cipler">
+      {hat && <Rozet s="turuncu" c={hat} />}{tekrar > 1 && <Rozet s="kirmizi" c={`${tekrar} ${/Yedek/u.test(k.tur) ? 'Gece' : 'Kez'}`} />}{rolu && <Rozet s="lac kart-rol" c={rolu} />}{k.vekaleten && <Rozet s="gri" c="Vekâleten" />}{k.beklemede && <Rozet s="sari" c="Beklemede" />}{k.oncelik && k.oncelik !== 'Normal' && <Rozet s={ONCELIK[k.oncelik] ?? 'gri'} c={k.oncelik} />}
+      {cipler.map((x) => <span key={x.c} className={`kart-cip kc-${x.s}`} title={x.t}>{x.c}</span>)}
+    </div>}
+  </>;
 }
+/** KRT-2 C: tamamı büyük harfle yazılmış özet yalnız gösterimde cümle düzenine çevrilir (veri değişmez). */
+const gosterimDuzeni = (x: string) => (/\p{L}/u.test(x) && x === x.toLocaleUpperCase('tr') ? x.charAt(0) + x.slice(1).toLocaleLowerCase('tr') : x);
 
 /** KRT-2 A: başlık satırının sağında tek durum: gecikmişse kırmızı "⏱ n gün gecikti" (24 saatten azsa "n sa gecikti"), değilse "Son: gg.aa ss:dd"; son tarih yoksa hiçbiri. */
 function KartSonDurum({ k }: { k: Kart }) {
@@ -144,7 +156,7 @@ function NobetCizelgesiAyrinti({ id }: { id: string }) {
   if (!v) return null;
   const z = (x: string) => tarihSaat(x);
   return <div className="tam"><KontrolListesi etiket="Nöbet Çizelgesi Kontrolleri" kontroller={v.kontroller} olumsuz="hata" />
-    <button className="lnk" onClick={() => setAc(!ac)}>{ac ? 'Vardiyaları Gizle' : `Vardiyaları Göster (${v.vardiyalar.length})`}</button>
+    <button className="btn2 kucuk" onClick={() => setAc(!ac)}>{ac ? 'Vardiyaları Gizle' : `Vardiyaları Göster (${v.vardiyalar.length})`}</button>
     {ac && <VardiyaTablosu satirlar={v.vardiyalar.map((x) => ({ katman: x.katman, kisi: x.ad_soyad, aralik: `${z(x.baslangic)} – ${z(x.bitis)}` }))} />}</div>;
 }
 
@@ -303,7 +315,7 @@ function IslemKarti({ k, yenile }: { k: Kart; yenile: () => void }) {
       {k.tur === 'Sigorta Portalına Yükleme' && <SigortaPortalYukleme id={k.kimlik} yenile={yenile} />}
       {INCELEME.includes(k.tur) && <div className="not">İncelediğiniz kayda geçer; gönderen kişiye bilgi gider.</div>}{ISLEMLE_KAPANIR[k.tur] && <div className="not">{ISLEMLE_KAPANIR[k.tur]}</div>}
       {/* CEO 15.12.2026: işlem gerektiren kartta işin yapılacağı yere götüren düğme. KRT-1 (CEO 24.12.2026): kartın altında tek eylem düğmesi (kartın gerçek hedefi); Tamamlandı ve Ertele sade bağlantı olarak sağda kalır. */}
-      <div className="dugmeler kart-eylem">{INCELEME.includes(k.tur) ? <button className="btn2 evet" title="İncelediğiniz kayda geçer; gönderen kişiye bilgi gider." onClick={() => void istek(`/is/${k.kimlik}/karar`, { karar: 'İncelendi' }).then(yenile).catch((e) => setHata(e.message))}>İncelendi Olarak Kaydet</button> : kartHedefiVar(k) ? <KartHedefDugmesi k={k} /> : !ISLEMLE_KAPANIR[k.tur] && <button className="btn2 evet" onClick={() => void istek(`/is/${k.kimlik}/karar`, { karar: 'Tamamlandı' }).then(yenile).catch((e) => setHata(e.message))}>Tamamlandı</button>}<span className="kart-ikincil">{!INCELEME.includes(k.tur) && kartHedefiVar(k) && !ISLEMLE_KAPANIR[k.tur] && <button type="button" className="lnk" onClick={() => void istek(`/is/${k.kimlik}/karar`, { karar: 'Tamamlandı' }).then(yenile).catch((e) => setHata(e.message))}>Tamamlandı</button>}<button type="button" className="lnk" aria-expanded={Boolean(er)} onClick={() => setEr(er ? null : { yeniSon: '', gerekce: '' })}>Ertele</button></span></div>
+      <div className="dugmeler kart-eylem">{INCELEME.includes(k.tur) ? <button className="btn2 evet" title="İncelediğiniz kayda geçer; gönderen kişiye bilgi gider." onClick={() => void istek(`/is/${k.kimlik}/karar`, { karar: 'İncelendi' }).then(yenile).catch((e) => setHata(e.message))}>İncelendi Olarak Kaydet</button> : kartHedefiVar(k) ? <KartHedefDugmesi k={k} /> : !ISLEMLE_KAPANIR[k.tur] && <button className="btn2 evet" onClick={() => void istek(`/is/${k.kimlik}/karar`, { karar: 'Tamamlandı' }).then(yenile).catch((e) => setHata(e.message))}>Tamamlandı</button>}<span className="kart-ikincil">{!INCELEME.includes(k.tur) && kartHedefiVar(k) && !ISLEMLE_KAPANIR[k.tur] && <button type="button" className="hayalet evet" onClick={() => void istek(`/is/${k.kimlik}/karar`, { karar: 'Tamamlandı' }).then(yenile).catch((e) => setHata(e.message))}>Tamamlandı</button>}<button type="button" className="hayalet ertele" aria-expanded={Boolean(er)} onClick={() => setEr(er ? null : { yeniSon: '', gerekce: '' })}>Ertele</button></span></div>
       {er && <div className="tam"><label htmlFor={`er-s-${k.kimlik}`}>Yeni Son Tarih</label><input required id={`er-s-${k.kimlik}`} type="datetime-local" value={er.yeniSon} onChange={(e) => setEr({ ...er, yeniSon: e.target.value })} /><label htmlFor={`er-g-${k.kimlik}`}>Gerekçe</label><input required id={`er-g-${k.kimlik}`} value={er.gerekce} onChange={(e) => setEr({ ...er, gerekce: e.target.value })} /><button className="btn2 kucuk birincil" disabled={!er.yeniSon || !er.gerekce.trim()} onClick={() => void istek(`/is/${k.kimlik}/ertele`, { yeniSon: new Date(er.yeniSon).toISOString(), gerekce: er.gerekce }).then(yenile).catch((e) => setHata(e.message))}>Ertelemeyi Kaydet</button></div>}
     </div>
   );
@@ -427,7 +439,7 @@ export function KayitGrubu<T>({ ad, l, ciz, kimlik, ek, acik = false }: { ad: st
   }, [l, kimlik]);
   if (l.length === 1) return <>{ciz(l[0]!)}</>;
   return <details className="silsile-grup kart-grup" data-sayi={l.length} open={ac} onToggle={(e) => setAc(e.currentTarget.open)}>
-    <summary><span className="oz-bas">{ad}</span><span className="oz-ek">{l.length} Kayıt</span>{ek}</summary>
+    <summary><span className="oz-bas">{ad}</span><span className="oz-ek">· {l.length} kayıt</span>{ek}</summary>
     {ac && <>{(tum ? l : l.slice(0, 3)).map(ciz)}
       {!tum && l.length > 3 && <div className="grup-tumu"><button type="button" className="btn2 kucuk" onClick={() => setTum(true)}>Tümünü Göster ({l.length})</button></div>}</>}
   </details>;
@@ -441,7 +453,7 @@ function KartGruplari({ l: l0, ciz, hedef, acik = false }: { l: Kart[]; ciz: (k:
   const gruplar = [...aciliyetSirasi(l).reduce((m, k) => { const t = kartBaslik(k.tur); return m.set(t, [...(m.get(t) ?? []), k]); }, new Map<string, Kart[]>())];
   return <TekrarSayisi.Provider value={tekrar}>{gruplar.map(([tur, kl]) => { const gec = kl.filter((k) => k.gecikmis).length; const kri = kl.filter((k) => k.oncelik === 'Kritik').length;
     return <KayitGrubu key={tur} ad={tur} l={kl} ciz={ciz} kimlik={kartKimligi} acik={acik || kl.some((k) => k.kimlik === hedef)}
-      ek={<>{gec > 0 && <Rozet s="kirmizi" c={`${gec} Gecikmiş`} />}{kri > 0 && <Rozet s="kirmizi" c={`${kri} Kritik`} />}</>} />; })}</TekrarSayisi.Provider>;
+      ek={<>{gec > 0 && <span className="oz-ek oz-kirmizi">· {gec} gecikmiş</span>}{kri > 0 && <span className="oz-ek oz-kirmizi">· {kri} kritik</span>}</>} />; })}</TekrarSayisi.Provider>;
 }
 const kartKimligi = (k: Kart) => k.kimlik;
 
@@ -459,7 +471,7 @@ function GecikmisDosyaIsleri({ l, id }: { l: Kart[]; id: string }) {
     {m && <div className="hata" role="alert">{m}</div>}
     <div className="tablo bilgi-tablo"><STablo className="kartli"><thead><tr><th>İş</th><th className="sut-dar">Son Tarih</th><th className="sut-dar">İşlem</th></tr></thead><tbody>{l.map((k) => { const z = h[k.kimlik] ?? k.hatirlatma_zamani ?? null; const yeni = z && Date.now() - new Date(z).getTime() < 24 * 3_600_000;
       return <tr key={k.kimlik}><td data-ad="İş"><b>{kartBaslik(k.baslik)}</b>{k.sahip_rol_adi && <span className="bilgi-islem"> · İşlem: {k.sahip_rol_adi}</span>}</td><td data-ad="Son Tarih" className="sut-dar">{k.son_zaman ? <SonTarih zaman={k.son_zaman} etiket="" kucuk /> : '—'}</td>
-        <td data-ad="İşlem" className="sut-dar"><span className="bilgi-baglar"><button type="button" className="lnk" onClick={() => git(k)}>Dosyaya Git</button>{yeni ? <span className="bilgi-islem">Hatırlatıldı ({saat(z!)})</span> : <button type="button" className="lnk" aria-label={`Sorumluya hatırlat: ${kartBaslik(k.baslik)}`} onClick={() => hatirlat(k)}>Sorumluya Hatırlat</button>}</span></td></tr>; })}</tbody></STablo></div>
+        <td data-ad="İşlem" className="sut-dar"><span className="bilgi-baglar"><button type="button" className="btn2 kucuk git" onClick={() => git(k)}>Dosyaya Git</button>{yeni ? <span className="bilgi-islem">Hatırlatıldı ({saat(z!)})</span> : <button type="button" className="btn2 kucuk ertele" aria-label={`Sorumluya hatırlat: ${kartBaslik(k.baslik)}`} onClick={() => hatirlat(k)}>Sorumluya Hatırlat</button>}</span></td></tr>; })}</tbody></STablo></div>
     <DurumSatiri tur="bilgi" bas="Bu işler süresinde tamamlanmadığı için size bildirildi." islem={roller.length === 1 ? roller[0] : 'kartın sorumlu rolü'}>İşlemi kartın sorumlusu yapar; Sorumluya Hatırlat ile öncelikli not gönderebilirsiniz.</DurumSatiri>
   </KapaliBolum>;
 }

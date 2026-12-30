@@ -289,7 +289,7 @@ function IhbarFormu({ bitti }: { bitti: (id?: string) => void }) {
       <select id="i-onc" value={oncelik || oneri} onChange={(e) => setOncelik(e.target.value)}>{s.oncelikler.filter((o) => s.oncelikler.indexOf(o) <= s.oncelikler.indexOf(oneri)).map((o) => <option key={o}>{o}</option>)}</select>
       {oncelik && oncelik !== oneri && <><label htmlFor="i-ong">Öncelik Yükseltme Gerekçesi</label><input id="i-ong" value={onG} onChange={(e) => setOnG(e.target.value)} placeholder="Güvenlik, hizmet kesintisi, yat programı, müşteri etkisi veya mali sonuç" /></>}
       <button className="btn">İhbarı Kaydet</button>
-      <button type="button" className="lnk" onClick={() => { taslakTemizle('ihbar:yeni'); bitti(); }}>Vazgeç</button>
+      <button type="button" className="btn2 kucuk" onClick={() => { taslakTemizle('ihbar:yeni'); bitti(); }}>Vazgeç</button>
     </form>
   );
 }
@@ -343,8 +343,8 @@ function IhbarEkrani({ id, geri }: { id: string; geri: (dosya?: string) => void 
   useEffect(() => { void yukle(); }, [id]);
   const yap = async (f: () => Promise<any>) => { setHata(''); try { await f(); await yukle(); } catch (x) { setHata((x as Error).message); } };
   // DNT-24 (CEO 24.12.2026): yetki duvarında yalnız kırmızı yazı kalmaz; kullanıcıya ne yapacağı söylenir, geri dönüş düğmesi gösterilir.
-  if (!t && yetkisiz) return <><button className="lnk" onClick={() => geri()}>← Geri</button><Bos m="Bu ihbarı görme yetkiniz bulunmamaktadır." adim="Kart size yanlış düştüyse Yardım | BT Destek'e bildiriniz." sayfa="yardim" etiket="Yardım | BT Destek" /></>;
-  if (!t) return hata ? <><button className="lnk" onClick={() => geri()}>← Geri</button><div className="hata" role="alert">{hata}</div></> : null;
+  if (!t && yetkisiz) return <><button className="btn2 kucuk" onClick={() => geri()}>← Geri</button><Bos m="Bu ihbarı görme yetkiniz bulunmamaktadır." adim="Kart size yanlış düştüyse Yardım | BT Destek'e bildiriniz." sayfa="yardim" etiket="Yardım | BT Destek" /></>;
+  if (!t) return hata ? <><button className="btn2 kucuk" onClick={() => geri()}>← Geri</button><div className="hata" role="alert">{hata}</div></> : null;
   const acar = karar === 'Kabul' || karar === 'Koşullu Açılış'; const sigortali = acar && musteri === 'Sigorta Şirketi';
   const benzer: any[] = !t.mukerrerlik_sonucu ? t.adaylar ?? [] : [];
   const yetkiTamam = t.ihbar_yetki_durumu === 'Doğrulandı';
@@ -594,7 +594,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
         {/* CEO 14.12.2026: dosya özeti etiket–değer satırları; durumlar rozet */}
         <div className="dosya-rozetler"><Oncelik o={d.oncelik} /><em className={`rozet ${durumRenk(d.statu)}`}>{d.statu}</em>{d.asama && <em className={`rozet ${durumRenk(d.asama)}`}>{d.asama}</em>}{d.hasar_ilerleyebilir && <em className="rozet kirmizi">Hasar İlerleyebilir</em>}{d.bireysel6502 && <span className="rozet-soru"><em className="rozet sari">Bireysel Müşteri · Cayma Hakkı</em><SoruIpucu metin={CAYMA_YARDIM} etiket="Cayma Hakkı" /></span>}</div>
         {/* EKSD-29 (CEO 22.12.2026): Beklemede işaretini kaldırma ikincil bağlantıdır, onay sorar ve yalnız dosyanın Dosya Sorumlusuna veya Operasyon Müdürüne görünür (süre durduran işareti açan makamlar). */}
-        {acikBekleme.map((b) => <div key={b.kimlik} className="uyari">Beklemede: {b.neden} · Hedef: {gun(b.hedef_tarih)} · {b.sorumlu}{b.sayac_durur ? ' · Süre Durdu' : ''}{(d.yetki.dosyaSorumlusu || benimRoller.has('Operasyon Müdürü')) && <> <button type="button" className="lnk" onClick={() => { if (window.confirm(`Beklemede işareti (${b.neden}) kaldırılsın mı? Dosyanın süreleri yeniden işlemeye başlar.`)) void yap(() => istek(`/beklemede/${b.kimlik}/kaldir`, {})); }}>İşareti Kaldır</button></>}</div>)}
+        {acikBekleme.map((b) => <div key={b.kimlik} className="uyari">Beklemede: {b.neden} · Hedef: {gun(b.hedef_tarih)} · {b.sorumlu}{b.sayac_durur ? ' · Süre Durdu' : ''}{(d.yetki.dosyaSorumlusu || benimRoller.has('Operasyon Müdürü')) && <> <button type="button" className="btn2 kucuk hayir" onClick={() => { if (window.confirm(`Beklemede işareti (${b.neden}) kaldırılsın mı? Dosyanın süreleri yeniden işlemeye başlar.`)) void yap(() => istek(`/beklemede/${b.kimlik}/kaldir`, {})); }}>İşareti Kaldır</button></>}</div>)}
         <AD et="Müşteri Türü">{d.musteri_turu === 'Belirlenmedi' ? <em className="rozet kirmizi">Belirlenmedi</em> : d.musteri_turu}</AD>
         {d.yetki.musteriTuru && <MusteriTuruBelirle id={id} aciklama={d.musteri_turu_aciklama ?? null} yenile={yukle} />}
         <AD et="Dosya Niteliği">{d.dosya_niteligi}</AD>
@@ -1109,7 +1109,7 @@ export function AramaSonucu({ q, ac }: { q: string; ac: (id: string) => void }) 
 /** YG-611, YG-1166: alıcısı ve süresi belli bağlantı; varsayılan 7 gün. */
 function Paylas({ belge, no }: { belge: string; no?: number }) {
   const [ac, setAc] = useState(false); const [f, setF] = useState({ alici: '', gun: 7 }); const [m, setM] = useState('');
-  if (!ac) return <button className="lnk" onClick={() => setAc(true)}>Paylaş</button>;
+  if (!ac) return <button className="btn2 kucuk birincil" onClick={() => setAc(true)}>Paylaş</button>;
   return <span className="ozet"><label htmlFor={`p-a-${belge}`}>Alıcı E-posta</label><input required id={`p-a-${belge}`} value={f.alici} onChange={(e) => setF({ ...f, alici: e.target.value })} /><label htmlFor={`p-g-${belge}`}>Süre (Gün, En Çok 30)</label><input id={`p-g-${belge}`} type="number" min={1} max={30} value={f.gun} onChange={(e) => setF({ ...f, gun: Number(e.target.value) })} /><button className="btn2 kucuk" disabled={!f.alici.trim()} onClick={() => void istek<{ baglanti?: string }>(`/belge/${belge}/surum/${no}/paylas`, f).then((r) => setM(r.baglanti ? `Bağlantı: ${r.baglanti}` : 'Paylaşım sigorta teyidine gönderildi.')).catch((e) => setM(e.message))}>Bağlantı Oluştur</button>{m && <span className="not" role="status">{m}</span>}</span>;
 }
 

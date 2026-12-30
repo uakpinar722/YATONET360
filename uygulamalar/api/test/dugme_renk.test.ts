@@ -10,7 +10,7 @@ import { dugmeRenk } from '../../web/src/dugmeRenk.js';
  */
 const WEB = join(import.meta.dirname, '..', '..', 'web', 'src');
 const RENKLI = /\b(evet|hayir|ertele|git|btn-olumlu|btn-olumsuz|birincil|uyar)\b|dugmeRenk\(/;
-const NOTR = /^(Vazgeç|Geri|Önceki|Atla|Kapat|Temizle|Seçimi Temizle|İşaretleri Temizle|Ayrıntı|Ayrıntıyı Gör|Devam|Giriş|Çıkış|Sıfırla|Senaryolara Dön|Oturumlara Dön|Hatırlatma Ayarları|Kuralları Göster)$/u;
+const NOTR = /^(?:← )?(Vazgeç|Geri|Önceki|Atla|Kapat|Temizle|Seçimi Temizle|İşaretleri Temizle|Ayrıntı|Ayrıntıyı Gör|Devam|Giriş|Çıkış|Sıfırla|Senaryolara Dön|Oturumlara Dön|Hatırlatma Ayarları|Kuralları Göster)$/u;
 
 describe('Düğme renkleri', () => {
   it('yazısı sabit veya değişken btn2 düğmeleri renk sınıfı taşır', () => {
