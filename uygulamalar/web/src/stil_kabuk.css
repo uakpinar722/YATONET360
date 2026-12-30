@@ -2494,3 +2494,43 @@ table.is-tablo td.it-ac .btn2 { margin: 0; white-space: nowrap; }
 /* CEO 30.12.2026: Açıklama / Not / Örnek metinleri programın her yerinde iki yana yaslı; son satır sola; tireyle bölme yok */
 .aciklama { text-align: justify; text-align-last: left; hyphens: manual; -webkit-hyphens: manual; overflow-wrap: normal; word-break: normal; }
 .bekleyen-makam { display: block; margin-top: 4px; font-size: 12.5px; white-space: normal; } /* ONB-1: onay bekleyen kaydın bekleyen makamı */
+/* CEO 30.12.2026: KPI kutusunda hedef çizgili çubuk grafik */
+.kpi-cubuk { position: relative; display: block; height: 8px; margin: 10px 0 2px; border-radius: 99px; background: #ECE6DC; overflow: visible; }
+.kpi-dolu { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: var(--lac); }
+.kpi-yesil .kpi-dolu { background: #2E7D4F; } .kpi-sari .kpi-dolu { background: #C9861A; } .kpi-kirmizi .kpi-dolu { background: #C0392B; } .kpi-brz .kpi-dolu { background: var(--brz); }
+.kpi-hedef { position: absolute; top: -3px; bottom: -3px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--lac); }
+/* CEO 30.12.2026: grafik kartının sağındaki ilerleme göstergesi: üstte etiket ve büyük yüzde, altta tam genişlik kalın çubuk, en altta açıklama */
+.gk-sag > .ilc { grid-template-columns: minmax(0, 1fr) auto; row-gap: 8px; width: 100%; }
+.gk-sag > .ilc .ilc-et { grid-column: 1; grid-row: 1; font-size: 15px; }
+.gk-sag > .ilc .ilc-yuzde { grid-column: 2; grid-row: 1; font-size: 30px; }
+.gk-sag > .ilc .ilc-iz { grid-column: 1 / -1; grid-row: 2; height: 18px; overflow: visible; }
+.gk-sag > .ilc .ilc-hedef { top: -5px; bottom: -5px; width: 3px; }
+.gk-sag > .ilc .ilc-ack { grid-column: 1 / -1; grid-row: 3; }
+.gk-kayip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.gkk { --r: var(--brz); display: grid; gap: 2px; padding: 10px 12px; background: color-mix(in srgb, var(--r) 7%, #fff); border: 1px solid color-mix(in srgb, var(--r) 25%, #fff); border-left: 4px solid var(--r); border-radius: 10px; }
+.gkk-turuncu { --r: #D9822B; } .gkk-brz { --r: #A6743E; }
+.gkk span { font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #5B6370; }
+.gkk b { font-size: 18px; color: var(--lac); font-variant-numeric: tabular-nums; }
+.gkk small { font-size: 12.5px; color: #6B7280; }
+@media (max-width: 560px) { .gk-kayip { grid-template-columns: 1fr; } }
+/* CEO 30.12.2026: Ön Muhasebe hesap tablosunda sütunlar dengeli dağılır */
+table.om-hesap { table-layout: fixed; width: 100%; }
+table.om-hesap th:nth-child(1), table.om-hesap td:nth-child(1) { width: 20%; }
+table.om-hesap th:nth-child(2), table.om-hesap td:nth-child(2) { width: 34%; }
+table.om-hesap th:nth-child(3), table.om-hesap td:nth-child(3) { width: 26%; text-align: right; }
+table.om-hesap th:nth-child(4), table.om-hesap td:nth-child(4) { width: 20%; text-align: center; }
+/* CEO 30.12.2026: Genel Gider Planı: başlık ve hücre aynı hizada; tutar sağa, zaman tutardan ayrık sola, Kaldır en sağda */
+table.gg-plan th:nth-child(1), table.gg-plan td:nth-child(1) { width: 40%; text-align: left; }
+table.gg-plan th:nth-child(2), table.gg-plan td:nth-child(2) { width: 18%; text-align: right; padding-right: 32px; }
+table.gg-plan th:nth-child(3), table.gg-plan td:nth-child(3) { width: 26%; text-align: left; padding-left: 16px; }
+table.gg-plan th:nth-child(4), table.gg-plan td:nth-child(4) { width: 16%; text-align: right; }
+table.gg-plan td:nth-child(4) .btn2 { margin: 0; }
+/* CEO 30.12.2026: sağa yaslı (tutar) sıralanabilir başlıklarda ok hücrenin sağ boşluğuna alınır; başlık yazısı altındaki rakamlarla aynı çizgide biter (tüm tablolar) */
+th.siralanir.tutar { position: relative; }
+th.siralanir.tutar .sira-ok { position: absolute; right: 1px; top: 50%; transform: translateY(-50%); }
+/* CEO 30.12.2026: Sigortacı Bazında Kârlılık: dengeli sütunlar */
+table.sg-karlilik { table-layout: fixed; width: 100%; }
+table.sg-karlilik th:nth-child(1) { width: 25%; } table.sg-karlilik th:nth-child(2) { width: 9%; }
+table.sg-karlilik th:nth-child(3), table.sg-karlilik th:nth-child(4), table.sg-karlilik th:nth-child(5) { width: 17%; }
+table.sg-karlilik th:nth-child(6) { width: 15%; }
+table.sg-karlilik td:nth-child(1) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

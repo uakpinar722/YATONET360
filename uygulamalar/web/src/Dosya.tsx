@@ -154,6 +154,7 @@ export function Dosyalar({ ben, acikDosya, acildi }: { ben: Ben; acikDosya: stri
   const ihbarci = ben.izinler.includes('ihbar.kaydet'); const tumu = ben.izinler.includes('dosya.tum');
   const [ara, setAra] = useState(''); const [ihbarlar, setIhbarlar] = useState<IhbarSatir[]>([]); const [dosyalar, setDosyalar] = useState<DosyaSatir[]>([]);
   const [kapsam, setKapsam] = useState(tumu ? 'tum' : 'benim'); const [form, setForm] = useState(false); const [ihbarId, setIhbarId] = useState<string | null>(null); const [dosyaId, setDosyaId] = useState<string | null>(acikDosya); const [hata, setHata] = useState('');
+  useEffect(() => { window.scrollTo({ top: 0, behavior: 'auto' }); }, [dosyaId, ihbarId]); // CEO 30.12.2026: listenin altındaki Aç ile açılan dosya/ihbar en üstten görünür (boşlukta kalmaz)
   useAyrintiGecmisi('dosya', dosyaId, setDosyaId, () => setDosyaId(null)); // TST2-08, TST2-09
   const [dSira, setDSira] = useState<Sira>({ i: 0, yon: -1 }); // DSY-S1 (CEO 24.12.2026): sıralama tüm listeye uygulanır, varsayılan en yeni
   const sira = useRef(0); // geç dönen eski arama yanıtı yeni sonucu ezmez

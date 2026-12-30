@@ -39,7 +39,7 @@ export function GostergelerButce() {
     {m && <div className="hata" role="alert">{m}</div>}
     {v && <>
       <div className="kpi-satiri">
-        <KpiKutu et="Teklif Dönüşümü" deger={yuzde(v.teklif.oran)} alt={`Hedef %${v.teklif.hedef}`} ton={v.teklif.oran === null ? 'lac' : v.teklif.oran >= v.teklif.hedef ? 'yesil' : v.teklif.uyari ? 'kirmizi' : 'sari'} />
+        <KpiKutu et="Teklif Dönüşümü" deger={yuzde(v.teklif.oran)} alt={`Hedef %${v.teklif.hedef}`} oran={v.teklif.oran} hedef={v.teklif.hedef} ton={v.teklif.oran === null ? 'lac' : v.teklif.oran >= v.teklif.hedef ? 'yesil' : v.teklif.uyari ? 'kirmizi' : 'sari'} />
         <KpiKutu et="Faturalanan Gelir" deger={eur(v.butce.gelir)} alt={`${v.butce.yil} Yılı`} ton="brz" />
         <KpiKutu et="Tahsil Edilen" deger={eur(v.sigortaTahsilat.tahsilEur)} alt={`${v.sigortaTahsilat.tahsilatAdedi} Sigorta Tahsilatı`} ton="yesil" />
         <KpiKutu et="Açık Alacak" deger={eur(v.sigortaTahsilat.acikEur)} alt={v.sigortaTahsilat.vadeyiGecen ? `${v.sigortaTahsilat.vadeyiGecen} Vadesi Geçen` : 'Vadesi Geçen Yok'} ton={v.sigortaTahsilat.vadeyiGecen ? 'kirmizi' : 'lac'} />
@@ -56,7 +56,8 @@ export function GostergelerButce() {
           </div>
           <div className="gk-alt-baslik">Kayıp Nedenleri</div>
           <Cubuklar veri={[{ et: 'Reddedilen', deger: v.teklifKaybi.reddedilen, renk: RENK.kirmizi }, { et: 'Süresi Dolan', deger: v.teklifKaybi.suresiDolan, renk: RENK.sari }, { et: 'Teknik Ret', deger: v.teknikRet.adet, renk: RENK.turuncu }, { et: 'Ticari Kayıp', deger: v.ticariKayip.adet, renk: RENK.brz }]} />
-          <div className="gk-not">Teknik ret {eur(v.teknikRet.tutarEur)} (kısmi onay {v.teknikRet.kismiOnay}) · Ticari kayıp {eur(v.ticariKayip.tutarEur)}</div>
+          {/* CEO 30.12.2026: kayıp tutarları düz yazı yerine ayrı, etiketli kutucuklar */}
+          <div className="gk-kayip"><div className="gkk gkk-turuncu"><span>Teknik Ret Tutarı</span><b>{eur(v.teknikRet.tutarEur)}</b><small>{v.teknikRet.kismiOnay ? `${v.teknikRet.kismiOnay} Kısmi Onay` : 'Kısmi Onay Yok'}</small></div><div className="gkk gkk-brz"><span>Ticari Kayıp Tutarı</span><b>{eur(v.ticariKayip.tutarEur)}</b><small>{v.ticariKayip.adet ? `${v.ticariKayip.adet} Teklif` : 'Kayıp Yok'}</small></div></div>
         </div>
         <div className="gk-sag"><IlerlemeCubugu et="Dönüşüm" oran={v.teklif.oran} hedef={v.teklif.hedef} uyari={60} aciklama={`Onaylanan teklifin gönderilen teklife oranı · Hedef %${v.teklif.hedef}`} /></div>
       </div>
