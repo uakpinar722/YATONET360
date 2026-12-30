@@ -541,7 +541,7 @@ describe('tedarik (YG-823, YG-404, YG-1589)', () => {
     expect(v.guncelButce).toBeGreaterThan(0); const sinir = v.guncelButce + v.rezervKalan;
     const tek = Math.floor(sinir * 0.6); const S2 = () => ({ ...S(), kalemler: [{ tanim: 'Pompa', parcaNo: 'P1', miktar: 1, birim: 'adet', bedel: tek }] });
     const r1 = await o.ist('POST', u, c, S2()); expect(r1.statusCode, r1.body).toBe(200);
-    const r2 = await o.ist('POST', u, c, S2()); expect(r2.statusCode).toBe(409); expect(r2.json().hata).toContain('bütçesini aşıyor');
+    const r2 = await o.ist('POST', u, c, S2()); expect(r2.statusCode).toBe(409); expect(r2.json().hata).toMatch(/bütçesini [0-9.,]+ EUR aşıyor: bütçe .* Oran Değişikliği talebi açar./);
   });
 });
 

@@ -113,7 +113,10 @@ export function tedarikYollari(s: FastifyInstance, b: Baglam) {
     const butceEngeli = async (db: Pool | PoolClient) => { const bt = await (await import('./risk_rezervi.js')).dosyaButcesi(db, id);
       const bekleyen = Number((await db.query(`SELECT coalesce(sum(k.toplam_eur), 0) t FROM tedarik_siparisi_kalemi k JOIN tedarik_siparisi s ON s.kimlik = k.siparis_ref WHERE s.dosya_ref = $1 AND s.statu = 'Onay Bekliyor'`, [id])).rows[0].t);
       const tahmin = R2(bt.bitisTahmini + bekleyen + matrah);
-      if (bt.guncelButce > 0 && tahmin > R2(bt.guncelButce + bt.rezervKalan)) return `Sipariş dosya bütçesini aşıyor (bütçe ${tutar(bt.guncelButce)} EUR, tahmini bitiş ${tutar(tahmin)} EUR); değişiklik kaydı veya risk rezervi kullanım talebi gerekir.`; return null; };
+      // T3-122: bütçe onaylı teklifin maliyet tarafıdır (onaylanan bütün kalemler, malzeme kalemleri dahil) ve risk rezervi payı; onaylı rezerv kullanımı sınırı daraltmaz
+      // (önceden kullanılan rezerv sınırdan düşüyordu). İleti aşımı ve izlenecek yolu yazar.
+      const sinir = R2(bt.guncelButce + bt.rezerv);
+      if (bt.guncelButce > 0 && tahmin > sinir) return `Sipariş dosya bütçesini ${tutar(R2(tahmin - sinir))} EUR aşıyor: bütçe ${tutar(bt.guncelButce)} EUR (onaylı teklifin maliyeti, malzeme kalemleri dahil) ve risk rezervi ${tutar(bt.rezerv)} EUR; sipariş sonrası tahmini bitiş ${tutar(tahmin)} EUR. Malzeme onaylı teklifte yoksa ek kapsam için Ek Fiyat Teklifi gerekir; küçük aşımda Dosya Sorumlusu, Dosya sayfasındaki İç Bütçe ve Risk Rezervi bölümünden Oran Değişikliği talebi açar.`; return null; };
     { const be = await butceEngeli(b.db); if (be) return y.code(409).send({ hata: be }); }
     if (!(await (await import('./is_emri_bag.js')).isEmriGecerli(b.db, id, ((i.body ?? {}) as { isEmri?: string }).isEmri))) return y.code(400).send({ hata: 'İş emri bu dosyada bulunamadı veya geçerli değildir.' }); // YG-384
     return islem(async (c) => {
