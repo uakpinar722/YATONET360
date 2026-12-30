@@ -108,7 +108,7 @@ export const Zorunlu = ({ metin, children }: { metin: string; children: ReactNod
  * Oturum bağlamı Panel'den gelir: kişinin etkin rolleri (asıl, ikiz görev, vekâlet) ve Bugün sayfasındaki bekleyen iş kartları.
  * Bekleyen iş sayısı kartın türünden bulunur (KART_HEDEFI: kart türü → sayfa ve bölüm başlığı); yeni sayım uç noktası yoktur.
  */
-export interface OturumBaglamDegeri { roller: readonly string[]; kartlar: readonly Kart[] }
+export interface OturumBaglamDegeri { roller: readonly string[]; kartlar: readonly Kart[]; /** EKP-1: oturumdaki kullanıcının kimliği (kullanıcı başına tarayıcı tercihleri). */ kullanici?: string }
 /** EKS-6 (CEO 19.12.2026, R01): Muhasebe ve Finans Uzmanı onay vermez; kartın şu anki makamı MF Uzmanıysa kart ekranda kontrol kartı olarak gösterilir (son onay düğmesi yok). */
 export const MF_UZMANI = 'Muhasebe ve Finans Uzmanı';
 export const mfMakami = (k: Kart) => (k.makam ?? k.zincir_adlari?.[k.kademe] ?? null) === MF_UZMANI;

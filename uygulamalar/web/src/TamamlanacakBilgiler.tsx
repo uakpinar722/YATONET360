@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useContext, useState } from 'react';
+import { OturumBaglami } from './SiradakiAdim';
 import { DurumSatiri, etiketDuzeni } from './DurumSatiri';
 import { eksikSayisi, tamamlanacakSatirlari, type EksikGirdisi } from './tamamlanacak';
 
@@ -11,7 +12,9 @@ const OKUNUR = { gecmis: 'Süresi geçti', engel: 'Bir geçişi engelliyor', dig
  * saklanır. Satırlar: simge, grup, eksikler, sağda Tamamla düğmesi (ilgili bölüm); yalnız gerektiğinde altta kısa gri neden cümlesi. Eksik yoksa tek yeşil satır.
  */
 export function TamamlanacakBilgiler({ d, git, kullanici }: { d: EksikGirdisi; git: (bolum: string) => void; kullanici?: string }) {
-  const anahtar = `yatonet_tb_daralt_${kullanici ?? 'ortak'}`;
+  // EKP-1: Daralt / Göster tercihi oturumdaki kullanıcının kimliğiyle ayrılır (aynı tarayıcıda başka kullanıcı kendi tercihini görür).
+  const oturum = useContext(OturumBaglami);
+  const anahtar = `yatonet_tb_daralt_${kullanici ?? oturum?.kullanici ?? 'ortak'}`;
   const [dar, setDar] = useState(() => { try { return localStorage.getItem(anahtar) === '1'; } catch { return false; } });
   const degis = () => { const y = !dar; setDar(y); try { localStorage.setItem(anahtar, y ? '1' : '0'); } catch { /* depo kapalı */ } };
   const l = tamamlanacakSatirlari(d);

@@ -146,7 +146,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
   ];
   const b = veri?.okunmamisBildirim ?? 0;
   // EKS-3 (CEO 19.12.2026): büyük sayfalar bölümleri kişinin etkin rollerine (asıl, ikiz görev, vekâlet) göre süzer, bekleyen iş kartlarıyla rozetler.
-  const oturum = { roller: [...new Set([...ben.roller.map((r) => r.rol_adi), ...vekaletRolAdlari(veri?.vekaletler)])], kartlar: veri ? [...new Map([...veri.onay, ...veri.islem, ...veri.gorev, ...veri.iade, ...veri.sureUyarilari].map((k) => [k.kimlik, k])).values()] : [] };
+  const oturum = { kullanici: ben.kimlik, roller: [...new Set([...ben.roller.map((r) => r.rol_adi), ...vekaletRolAdlari(veri?.vekaletler)])], kartlar: veri ? [...new Map([...veri.onay, ...veri.islem, ...veri.gorev, ...veri.iade, ...veri.sureUyarilari].map((k) => [k.kimlik, k])).values()] : [] };
   // EKS-6: Bugün sekmesi genel Bugün sayfasıdır; MF bölümleri kendi sekmesinde, boş ekranda İlk Adım işi bekleyen sekmeye götürür.
   const mfKl = mf ? mfKartlari(oturum.kartlar) : null;
   const mfIlk = mfKl ? MF_SEKMELERI.find((x) => x.s !== 'ana' && mfKl[x.s].length > 0) ?? MF_SEKMELERI[1]! : null;

@@ -41,4 +41,8 @@ describe('EKP-1 Tamamlanacak Bilgiler', () => {
     expect(e).toContain('>Eksikleri Tamamla</button>');
     expect(readFileSync(join(WEB, 'Dosya.tsx'), 'utf8')).toContain('eylem={`${karar} kaydedilemez`}');
   });
+  it('EKP-1: Daralt / Göster tercihi oturumdaki kullanıcının kimliğiyle ayrı saklanır', () => {
+    expect(readFileSync(join(WEB, 'TamamlanacakBilgiler.tsx'), 'utf8')).toContain("yatonet_tb_daralt_${kullanici ?? oturum?.kullanici ?? 'ortak'}");
+    expect(readFileSync(join(WEB, 'Panel.tsx'), 'utf8')).toContain('const oturum = { kullanici: ben.kimlik, roller:');
+  });
 });
