@@ -1,0 +1,22 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+/** YAN-1 (CEO 30.12.2026): alan–değer blokları duyarlı ızgara (3 / 2 / 1), etiket üstte, boşta soluk "Girilmedi" (özette gizli), eksikte tek sarı satır + Eksikleri Gir. */
+const WEB = join(import.meta.dirname, '..', '..', 'web', 'src');
+const oku = (f: string) => readFileSync(join(WEB, f), 'utf8');
+describe('YAN-1 alan–değer ızgarası', () => {
+  it('ortak bileşen ve stil', () => {
+    const a = oku('AlanDeger.tsx');
+    expect(a).toContain('<span className="ad-girilmedi">Girilmedi</span>'); expect(a).toContain("ad-genis"); expect(a).toContain('>Eksikleri Gir</button>');
+    const c = oku('stil_kabuk.css');
+    expect(c).toMatch(/\.ad-izgara, :where\(div, section, details, fieldset, li\):has\(> \.ad \+ \.ad\) \{ display: grid; grid-template-columns: repeat\(3, minmax\(0, 1fr\)\);/);
+    expect(c).toMatch(/@media \(max-width: 560px\) \{ \.ad-izgara, [^{]*\{ grid-template-columns: minmax\(0, 1fr\); \} \}/);
+    expect(c).toContain(':is(.ozet-kart, .oz-liste) .ad.ad-bos { display: none; }');
+  });
+  it('Yat bölümü ızgarada; Geçici Yat Kaydı rozetinde ? açıklaması', () => {
+    const d = oku('Dosya.tsx');
+    expect(d).toContain('<AlanIzgara><AD et="Yat Tipi">');
+    expect(d).toContain('title="Yat ruhsatla doğrulanana kadar geçici kayıttır.">Geçici Yat Kaydı<span className="rz-soru"');
+  });
+});

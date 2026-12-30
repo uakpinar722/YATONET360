@@ -13,7 +13,7 @@ import { TamamlanacakBilgiler } from './TamamlanacakBilgiler';
 import { BOLUM_SIMGE, hatirlatilabilir, isCumlesi, isDugmesi, isSirala } from './isListesi';
 import { EImza } from './EImza';
 import { STablo, durumRenk, veriSirala, type Sira } from './SiraliTablo';
-import { AD } from './AlanDeger';
+import { AD, AlanIzgara } from './AlanDeger';
 import { YzOneriler } from './YzOneriler';
 import { ParcaliSatir } from './ParcaliSatir';
 import { Bos } from './Bos';
@@ -673,8 +673,10 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
           {d.gerceklesme.fiziksel !== null && d.gerceklesme.finansal !== null && Number(d.gerceklesme.finansal) - Number(d.gerceklesme.fiziksel) > 15 && <div className="ilc-uyari" role="note"><span aria-hidden="true">⚠ </span>Finansal gerçekleşme fiziksel ilerlemenin önünde.</div>}</div></div>}
       <Blok baslik="Yat">
         {/* CEO 15.12.2026: yat bilgisi etiketli satırlarda; kodlar gösterilmez; teyit, geçici kayıt ve kapsam rozet */}
-        {(d.yat.katalog_teyit || d.yat.gecici_kayit || d.kapsam_6502) && <div className="ye-rozetler">{d.yat.katalog_teyit && <em className="rozet sari">{d.yat.katalog_teyit.replace(/(^|\s)(\S)/g, (_m: string, b: string, h: string) => b + h.toLocaleUpperCase('tr'))}</em>}{d.yat.gecici_kayit && <em className="rozet gri">Geçici Yat Kaydı</em>}{d.kapsam_6502 && <span className="rozet-soru"><em className="rozet lac">Bireysel Müşteri · Cayma Hakkı</em><SoruIpucu metin={CAYMA_YARDIM} etiket="Cayma Hakkı" /></span>}</div>}
-        <ParcaliSatir parcalar={[`Yat Tipi: ${d.yat.tur ?? '—'}`, `Marka / Model: ${[d.yat.marka, d.yat.model].filter(Boolean).join(' ') || '—'}`, `Boy: ${d.yat.tam_boy_m != null ? `${String(d.yat.tam_boy_m).replace('.', ',')} m` : '—'}`, `Gövde Malzemesi: ${d.yat.govde_malzemesi ?? '—'}${d.yat.govde_eslemesi ? ` (${d.yat.govde_eslemesi.tur})` : ''}`, `Tahrik: ${(d.yat.tahrik_turu ?? '—').replace(/^azami/, 'Azami')}`, `Bayrak: ${d.yat.bayrak ?? '—'}`]} />
+        {(d.yat.katalog_teyit || d.yat.gecici_kayit || d.kapsam_6502) && <div className="ye-rozetler">{d.yat.katalog_teyit && <em className="rozet sari">{d.yat.katalog_teyit.replace(/(^|\s)(\S)/g, (_m: string, b: string, h: string) => b + h.toLocaleUpperCase('tr'))}</em>}{d.yat.gecici_kayit && <em className="rozet gri" title="Yat ruhsatla doğrulanana kadar geçici kayıttır.">Geçici Yat Kaydı<span className="rz-soru" role="img" aria-label="Yat ruhsatla doğrulanana kadar geçici kayıttır." tabIndex={0}>?</span></em>}{d.kapsam_6502 && <span className="rozet-soru"><em className="rozet lac">Bireysel Müşteri · Cayma Hakkı</em><SoruIpucu metin={CAYMA_YARDIM} etiket="Cayma Hakkı" /></span>}</div>}
+        {/* YAN-1 (CEO 30.12.2026): yat bilgisi duyarlı alan–değer ızgarasında (3 / 2 / 1 sütun, etiket üstte); boş değer soluk "Girilmedi". */}
+        <AlanIzgara><AD et="Yat Tipi">{d.yat.tur}</AD><AD et="Marka / Model">{[d.yat.marka, d.yat.model].filter(Boolean).join(' ')}</AD><AD et="Boy">{d.yat.tam_boy_m != null ? `${String(d.yat.tam_boy_m).replace('.', ',')} m` : ''}</AD>
+          <AD et="Gövde Malzemesi">{d.yat.govde_malzemesi ? `${d.yat.govde_malzemesi}${d.yat.govde_eslemesi ? ` (${d.yat.govde_eslemesi.tur})` : ''}` : ''}</AD><AD et="Tahrik">{(d.yat.tahrik_turu ?? '').replace(/^azami/, 'Azami')}</AD><AD et="Bayrak">{d.yat.bayrak}</AD></AlanIzgara>
         {/* YG-096: klaslı veya koda tabi yatta uyarı */}
         {(d.yat.klas_durumu === 'Evet' || d.yat.tabi_kod) && <div className="uyari" role="note">{d.yat.klas_durumu === 'Evet' ? `Klaslı yat${d.yat.klas_kurulusu ? ` (${d.yat.klas_kurulusu})` : ''}` : ''}{d.yat.klas_durumu === 'Evet' && d.yat.tabi_kod ? ' · ' : ''}{d.yat.tabi_kod ? `Tabi olunan kod: ${d.yat.tabi_kod}` : ''}. Onarımda sörveyör katılımı gerekir; klas kuruluşuna en az 48 saat önce bildirim yapınız.</div>}
         {/* YTB-1 (CEO 24.12.2026): yat bilgileri bir kez girilince her aşamada yeniden istenmez; kayıtlı bilgi gösterilir, gerekirse Düzenle ile açılır. */}

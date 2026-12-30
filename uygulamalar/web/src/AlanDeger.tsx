@@ -1,4 +1,20 @@
 import type { ReactNode } from 'react';
+import { DurumSatiri } from './DurumSatiri';
 
-/** YG-1567: alan–değer satırı; etiketler ve ":" işaretleri aynı sütunda hizalanır (telefonda etiket genişliği daralır). */
-export const AD = ({ et, children }: { et: string; children: ReactNode }) => <div className="ad"><span className="ad-et">{et}</span><span className="ad-ay">: </span><span className="ad-d">{children}</span></div>;
+/**
+ * YG-1567: alan–değer satırı. YAN-1 (CEO 30.12.2026): art arda gelen alan–değer satırları duyarlı ızgaradır (geniş ekranda 3, orta ekranda 2, 390 px'te 1 sütun);
+ * etiket değerin üstünde küçük gri; uzun değer (genis) tam satır. Boş değer düzenlenebilir bölümde soluk "Girilmedi" yazar, özet kartlarında (.ozet-kart, .oz-liste) gizlenir.
+ */
+const bosMu = (c: ReactNode) => c === null || c === undefined || c === false || (typeof c === 'string' && (!c.trim() || c.trim() === '—' || c.trim() === '-'));
+export const AD = ({ et, children, genis }: { et: string; children: ReactNode; genis?: boolean }) => {
+  const bos = bosMu(children);
+  return <div className={`ad${genis ? ' ad-genis' : ''}${bos ? ' ad-bos' : ''}`}><span className="ad-et">{et}</span><span className="ad-ay">: </span><span className="ad-d">{bos ? <span className="ad-girilmedi">Girilmedi</span> : children}</span></div>;
+};
+
+/**
+ * YAN-1: alan–değer bloğu. Eksik alan varsa bloğun altında tek sarı satır: eksik alanlar madde (çip) olarak ve "Eksikleri Gir" düğmesi.
+ */
+export function AlanIzgara({ children, eksik, eksikGir }: { children: ReactNode; eksik?: string[]; eksikGir?: () => void }) {
+  return <><div className="ad-izgara">{children}</div>
+    {eksik && eksik.length > 0 && <DurumSatiri tur="dikkat" bas={`${eksik.length} bilgi girilmedi`} alanlar={eksik} dugme={eksikGir ? <button type="button" className="btn2 kucuk birincil" onClick={eksikGir}>Eksikleri Gir</button> : undefined} />}</>;
+}
