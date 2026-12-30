@@ -241,6 +241,14 @@ describe('Duyuru şeridi, pazarlama iletisi ve kesinti kaydı (YG-1542, YG-559, 
     expect((await o.ist('POST', '/api/duyuru-seridi', await o.gir('ds'), { tur: 'Bayram', metinTr: 'Bayram tatili', baslangic: '2027-03-19T06:00:00Z' })).statusCode).toBe(404);
     const t = await o.ist('POST', '/api/duyuru-seridi', btd, { tur: 'Bayram', metinTr: 'Bayram süresince 7/24 Destek Hattımız açıktır.', baslangic: '2027-03-19T06:00:00Z', bitis: '2027-03-22T21:00:00Z' }); expect(t.statusCode, t.body).toBe(200);
     { const m = await o.ist('POST', '/api/duyuru-seridi', btd, { tur: 'Mevzuat Değişikliği Bilgilendirmesi', metinTr: 'Mevzuat değişikliği bilgilendirmesi.', baslangic: '2027-04-01T06:00:00Z' }); expect(m.statusCode, m.body).toBe(200); } // CEO 11.12.2026 ŞRT: yeni tür veri tabanı kuralından geçer
+    { // SRT-D: Diğer türde tür adı zorunlu (3–60); kart başlığı ve liste "Diğer: <ad>".
+      const D = (turDiger?: string) => o.ist('POST', '/api/duyuru-seridi', btd, { tur: 'Diğer', turDiger, metinTr: 'Marina etkinliği duyurusu.', baslangic: '2027-05-01T06:00:00Z' });
+      const d0 = await D(); expect(d0.statusCode).toBe(400); expect(d0.json().eksik).toEqual(['Diğer Tür']); expect((await D('ab')).statusCode).toBe(400);
+      const d1 = await D('Regata'); expect(d1.statusCode, d1.body).toBe(200);
+      expect((await o.kart('Duyuru Şeridi', d1.json().kimlik)).baslik).toBe('Web Sitesi Duyuru Şeridi Onayı · Diğer: Regata');
+      expect((await o.ist('GET', '/api/duyuru-seritleri', btd)).json().seritler.find((x: { kimlik: string }) => x.kimlik === d1.json().kimlik).tur_diger).toBe('Regata');
+      const d2 = await o.ist('POST', '/api/duyuru-seridi', btd, { tur: 'Bayram', turDiger: 'Yok sayılır', metinTr: 'Bayram duyurusu metni.', baslangic: '2027-05-01T06:00:00Z' }); expect(d2.statusCode).toBe(200);
+      expect((await o.sup.query(`SELECT tur_diger FROM duyuru_seridi WHERE kimlik = $1`, [d2.json().kimlik])).rows[0].tur_diger).toBeNull(); }
     const id = t.json().kimlik; expect((await o.sup.query(`SELECT 1 FROM is_karti WHERE tur = 'Duyuru Şeridi' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id])).rowCount).toBe(1);
     { // ONB-1: onay bekleyen kaydın bekleyen makamı (rol ve tek sahibi); yalnız LGM iç rolleri.
       const bm = await o.ist('GET', `/api/is/bekleyen-makam?nesne=${id},yanlis`, btd); expect(bm.statusCode, bm.body).toBe(200);
