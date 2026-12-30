@@ -325,7 +325,7 @@ export async function yatMarkaYaz(db: Db, yat: string, g: YatGirdisi, yapan: Yap
 /** YG-1530, YG-1529: boy, gövde malzemesi, tahrik ve kaynağı (boy veya gövde kaynaksız yazılmaz); katalog teyidi. Hata metni veya null döner. */
 export async function yatTeknikYaz(db: Db, yat: string, g: YatGirdisi, yapan: Yapan): Promise<string | null> {
   const eski = (await db.query(`SELECT tam_boy_m, govde_malzemesi, tahrik_turu, katalog_teyit FROM yat WHERE kimlik = $1`, [yat])).rows[0];
-  const kaynak = ['Ruhsat', 'Telefon (kaptan / yat sahibi)', 'Teknik Uzman keşfi'].includes(g.kaynak ?? '') ? g.kaynak! : null;
+  const kaynak = ['Ruhsat', 'Telefon (kaptan / yat sahibi)', 'Teknik Uzman keşfi'].includes(g.kaynak ?? '') || /^Diğer: S/.test(g.kaynak ?? '') ? g.kaynak!.trim().slice(0, 200) : null; // CEO 30.12.2026: Diğer + yazılan kaynak
   if ((g.boy !== undefined || g.govde) && !kaynak) return 'Bilginin kaynağını seçiniz.';
   if (g.boy !== undefined && !(g.boy > 0)) return 'Boy geçersiz.';
   if (g.govde && !['Fiber', 'Ahşap', 'Çelik', 'Alüminyum', 'Bilinmiyor'].includes(g.govde)) return 'Gövde malzemesi geçersiz.';

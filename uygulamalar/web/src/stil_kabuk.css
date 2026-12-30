@@ -2408,9 +2408,9 @@ details.kart-grup > summary .oz-ek.oz-kirmizi { color: var(--hata); font-weight:
 /* NET-1 D (CEO 30.12.2026): kartta eksik bilgi tek gruplu sarı blok; başlık ve alanlar aynı kutuda, sığmazsa kutu içinde alt satıra geçer. */
 .eksik-blok { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin: 2px 0 6px; padding: 5px 12px; background: #FFF6DB; border: 1px solid #F0DC9A; border-left: 4px solid #C99A06; border-radius: 8px; font-size: 13px; color: #5C4500; }
 .eksik-blok .eb-baslik { font-weight: 700; white-space: nowrap; }
-.eksik-blok .eb-liste { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 0; padding: 0 0 0 16px; }
-.eksik-blok .eb-liste li { list-style: disc; } .eksik-blok .eb-liste li::marker { color: #C99A06; }
-.eksik-blok .eb-diger { list-style: none; color: #6B5A20; }
+.eksik-blok .eb-liste { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 16px; margin: 0; padding: 0; list-style: none; }
+.eksik-blok .eb-liste li { list-style: none; display: inline-flex; align-items: center; gap: 6px; line-height: 1.35; } .eksik-blok .eb-liste li::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: #C99A06; } /* CEO 30.12.2026: nokta ile yazı aynı hizada ve bitişik */
+.eksik-blok .eb-diger { list-style: none; color: #6B5A20; } .eksik-blok .eb-liste li.eb-diger::before { display: none; }
 /* IPC-1 (CEO 30.12.2026): alan ve kutu altı açıklama satırı: küçük yarı kalın, hafif aralıklı, koyu lacivert etiket; soluk gövde; sola yaslı. */
 .aciklama { margin: 6px 0 0; font-size: 13px; line-height: 1.45; color: #5B6573; text-align: left; text-align-last: auto; hyphens: none; }
 .aciklama .ack-etiket { font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--lac); }
@@ -2480,3 +2480,8 @@ dl.ozet-tanim .ot-grup { display: contents; }
 dl.ozet-tanim .ot-grup-bas { grid-column: 1 / -1; margin-top: 8px; font-size: 13px; font-weight: 800; color: var(--lac); text-align: left; }
 dl.ozet-tanim .ot-grup:first-child .ot-grup-bas { margin-top: 0; }
 .dugmeler > .eksik-durum { flex: 1 1 100%; } /* BTN-3: düğme satırındaki gerekçe satırı tam genişlik */
+/* CEO 30.12.2026: ızgaradaki Marka/Model düğmelerinde genel "küçük düğme + küçük düğme" sol boşluğu (8px) uygulanmaz; iki düğme kutularla aynı hizada başlar ve biter. */
+.mm-izgara > .btn2.kucuk.mm-dugme { margin-left: 0; margin-right: 0; }
+/* CEO 30.12.2026: iş tablolarında sütunlar eşit dağılır; en sağda sabit genişlikte "Dosyayı Aç" düğmesi */
+table.is-tablo th.it-ac, table.is-tablo td.it-ac { width: 130px; text-align: right; overflow: visible; }
+table.is-tablo td.it-ac .btn2 { margin: 0; white-space: nowrap; }
