@@ -2008,7 +2008,7 @@ main .bolum:first-of-type, main details > .bolum:first-of-type, main .bolum.sira
 main .bolum:first-of-type::after, main details > .bolum:first-of-type::after, main .bolum.sirada-baslik::after { content: none; }
 /* GRS-1 (CEO 24.12.2026) programın tamamına RNK-1 ile genişletildi; kurallar dosyanın sonundaki RNK-1 bloğunda. */
 /* KRT-1 (CEO 24.12.2026): Bugün iş kartı ortak görünümü; dosya numarası, başlık ve durum rozetleri tek satırda; açıklama etiketli kısa satırlar; altta tek eylem düğmesi, Tamamlandı ve Ertele sağda sade bağlantı; kartlar arası dengeli boşluk. */
-.ozet.kart-sol { margin-top: 0; padding: 14px 18px 12px; display: grid; gap: 10px; }
+.ozet.kart-sol { margin-top: 0; padding: 14px 18px 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; } /* CEO 30.12.2026: içerik (tablo) kartı tam kaplar; acil-kart justify-content start sütunu daraltıyordu */
 .ozet.kart-sol + .ozet.kart-sol, details.kart-grup > .ozet.kart-sol + .ozet.kart-sol { margin-top: 12px; }
 details.kart-grup > .ozet.kart-sol { margin-left: 4px; margin-right: 4px; }
 .kart-sol .kart-bas .ust2 { flex-wrap: wrap; align-items: center; row-gap: 6px; column-gap: 12px; }
