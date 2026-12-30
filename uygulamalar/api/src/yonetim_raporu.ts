@@ -23,15 +23,15 @@ export async function yonetimRaporu(db: Db, donem: string) {
   const wip = (await db.query(
     `WITH s AS (SELECT f.dosya_ref, sum(k.tutar_eur) satis FROM fiyat_teklifi_kalemi k JOIN fiyat_teklifi f ON f.kimlik = k.teklif_ref WHERE k.onay_durumu = 'Onaylandı' AND f.statu = 'Karar' AND f.karar IN ${ONAY} AND f.karar_zamani < $1 GROUP BY 1),
           fa AS (SELECT dosya_ref, sum(kdv_haric_eur) fat FROM musteri_faturasi WHERE durum IN ('Faturalandı', 'Kısmi Tahsil', 'Tahsil Edildi') AND fatura_tarihi < $1 GROUP BY 1)
-     SELECT d.dosya_no, s.satis, coalesce(fa.fat, 0) faturalanan, s.satis - coalesce(fa.fat, 0) wip FROM s JOIN dosya d ON d.kimlik = s.dosya_ref LEFT JOIN fa ON fa.dosya_ref = s.dosya_ref
+     SELECT d.dosya_no, y.yat_adi, s.satis, coalesce(fa.fat, 0) faturalanan, s.satis - coalesce(fa.fat, 0) wip FROM s JOIN dosya d ON d.kimlik = s.dosya_ref LEFT JOIN yat y ON y.kimlik = d.yat_ref LEFT JOIN fa ON fa.dosya_ref = s.dosya_ref
       WHERE s.satis - coalesce(fa.fat, 0) > 0.005 AND EXISTS (SELECT 1 FROM is_emri e WHERE e.dosya_ref = s.dosya_ref AND e.statu IN ('Aktif', 'Tamamlandı', 'Kapalı', 'Çekinceli', 'Durduruldu') AND e.olusturma_zamani < $1) ORDER BY d.dosya_no`, [kesim])).rows;
   const tahsil = (await db.query(
-    `SELECT d.dosya_no, f.fatura_no, f.muhatap, f.toplam_eur - coalesce((SELECT sum(t.tutar_eur) FROM tahsilat t WHERE t.fatura_ref = f.kimlik AND t.tarih < $1), 0) kalan, f.vade::text, greatest(0, ($1::date - 1) - f.vade) gecikme
-       FROM musteri_faturasi f JOIN dosya d ON d.kimlik = f.dosya_ref WHERE f.fatura_tarihi < $1 AND f.durum IN ('Faturalandı', 'Kısmi Tahsil', 'Tahsil Edildi')
+    `SELECT d.dosya_no, y.yat_adi, f.fatura_no, f.muhatap, f.toplam_eur - coalesce((SELECT sum(t.tutar_eur) FROM tahsilat t WHERE t.fatura_ref = f.kimlik AND t.tarih < $1), 0) kalan, f.vade::text, greatest(0, ($1::date - 1) - f.vade) gecikme
+       FROM musteri_faturasi f JOIN dosya d ON d.kimlik = f.dosya_ref LEFT JOIN yat y ON y.kimlik = d.yat_ref WHERE f.fatura_tarihi < $1 AND f.durum IN ('Faturalandı', 'Kısmi Tahsil', 'Tahsil Edildi')
         AND f.toplam_eur - coalesce((SELECT sum(t.tutar_eur) FROM tahsilat t WHERE t.fatura_ref = f.kimlik AND t.tarih < $1), 0) > 0.005 ORDER BY f.vade NULLS LAST`, [kesim])).rows;
   const firma = (await db.query(
-    `SELECT d.dosya_no, (SELECT sum(tutar_eur) FROM tahsilat t WHERE t.dosya_ref = d.kimlik AND t.tarih < $1) tahsil, sum(h.net) odenmemis FROM hakedis h JOIN dosya d ON d.kimlik = h.dosya_ref
-      WHERE h.statu IN ('Doğrulandı', 'Ödeme Talimatında') AND h.olusturma_zamani < $1 AND EXISTS (SELECT 1 FROM tahsilat t WHERE t.dosya_ref = d.kimlik AND t.tarih < $1) GROUP BY d.kimlik, d.dosya_no ORDER BY d.dosya_no`, [kesim])).rows;
+    `SELECT d.dosya_no, y.yat_adi, (SELECT sum(tutar_eur) FROM tahsilat t WHERE t.dosya_ref = d.kimlik AND t.tarih < $1) tahsil, sum(h.net) odenmemis FROM hakedis h JOIN dosya d ON d.kimlik = h.dosya_ref
+      WHERE h.statu IN ('Doğrulandı', 'Ödeme Talimatında') AND h.olusturma_zamani < $1 AND EXISTS (SELECT 1 FROM tahsilat t WHERE t.dosya_ref = d.kimlik AND t.tarih < $1) GROUP BY d.kimlik, d.dosya_no, y.yat_adi ORDER BY d.dosya_no`, [kesim])).rows;
   const top = (l: Record<string, unknown>[], k: string) => R2(l.reduce((a, x) => a + Number(x[k]), 0));
   return { donem, kesim, wip, tahsil, firma, toplam: { wip: top(wip, 'wip'), tahsil: top(tahsil, 'kalan'), firma: top(firma, 'odenmemis') } };
 }

@@ -8,6 +8,7 @@ import { nakitTahmini, sigortaciKarlilik } from './nakit_karlilik.js';
 import { pdfUret, type BelgeTanim, type Bolum } from './pdf.js';
 import { panoGostergeleri } from './yonetim_panosu.js';
 import { yonetimRaporu } from './yonetim_raporu.js';
+import { dosyaEtiketi } from './metin.js';
 import { UUID } from './yat.js';
 import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
@@ -22,9 +23,9 @@ export async function yonetimRaporuTanim(db: Db, donem: string): Promise<BelgeTa
   const r = await yonetimRaporu(db, donem);
   const bolumler: Bolum[] = [
     { baslik: 'Özet', tur: 'alanlar', alanlar: [{ et: 'Dönem', deger: donem }, { et: 'Kesim Tarihi', deger: g(r.kesim) }, { et: 'Faturalanmamış İş', deger: `${t(r.toplam.wip)} EUR` }, { et: 'Tahsil Edilmemiş Fatura', deger: `${t(r.toplam.tahsil)} EUR` }, { et: 'Tahsil Edildi, Firmaya Ödenmedi', deger: `${t(r.toplam.firma)} EUR` }] },
-    { baslik: 'Faturalanmamış İş (WIP)', tur: 'tablo', sutunlar: [{ ad: 'Dosya No' }, { ad: 'Onaylı Satış (EUR)', hiza: 'sag' }, { ad: 'Faturalanan (EUR)', hiza: 'sag' }, { ad: 'Kalan (EUR)', hiza: 'sag' }], satirlar: r.wip.map((x) => [x.dosya_no, t(x.satis), t(x.faturalanan), t(x.wip)]), toplamlar: [{ et: 'Toplam', deger: t(r.toplam.wip), ana: true }] },
-    { baslik: 'Tahsil Edilmemiş Fatura', tur: 'tablo', sutunlar: [{ ad: 'Dosya No' }, { ad: 'Fatura No' }, { ad: 'Muhatap' }, { ad: 'Vade' }, { ad: 'Gecikme (Gün)', hiza: 'sag' }, { ad: 'Kalan (EUR)', hiza: 'sag' }], satirlar: r.tahsil.map((x) => [x.dosya_no, x.fatura_no, x.muhatap, g(x.vade), x.gecikme ?? 0, t(x.kalan)]), toplamlar: [{ et: 'Toplam', deger: t(r.toplam.tahsil), ana: true }] },
-    { baslik: 'Tahsil Edildi, Firmaya Ödenmedi', tur: 'tablo', sutunlar: [{ ad: 'Dosya No' }, { ad: 'Tahsilat (EUR)', hiza: 'sag' }, { ad: 'Ödenmemiş Hakediş (EUR)', hiza: 'sag' }], satirlar: r.firma.map((x) => [x.dosya_no, t(x.tahsil), t(x.odenmemis)]), toplamlar: [{ et: 'Toplam', deger: t(r.toplam.firma), ana: true }] },
+    { baslik: 'Faturalanmamış İş (WIP)', tur: 'tablo', sutunlar: [{ ad: 'Dosya No' }, { ad: 'Onaylı Satış (EUR)', hiza: 'sag' }, { ad: 'Faturalanan (EUR)', hiza: 'sag' }, { ad: 'Kalan (EUR)', hiza: 'sag' }], satirlar: r.wip.map((x) => [dosyaEtiketi(x.dosya_no, x.yat_adi), t(x.satis), t(x.faturalanan), t(x.wip)]), toplamlar: [{ et: 'Toplam', deger: t(r.toplam.wip), ana: true }] },
+    { baslik: 'Tahsil Edilmemiş Fatura', tur: 'tablo', sutunlar: [{ ad: 'Dosya No' }, { ad: 'Fatura No' }, { ad: 'Muhatap' }, { ad: 'Vade' }, { ad: 'Gecikme (Gün)', hiza: 'sag' }, { ad: 'Kalan (EUR)', hiza: 'sag' }], satirlar: r.tahsil.map((x) => [dosyaEtiketi(x.dosya_no, x.yat_adi), x.fatura_no, x.muhatap, g(x.vade), x.gecikme ?? 0, t(x.kalan)]), toplamlar: [{ et: 'Toplam', deger: t(r.toplam.tahsil), ana: true }] },
+    { baslik: 'Tahsil Edildi, Firmaya Ödenmedi', tur: 'tablo', sutunlar: [{ ad: 'Dosya No' }, { ad: 'Tahsilat (EUR)', hiza: 'sag' }, { ad: 'Ödenmemiş Hakediş (EUR)', hiza: 'sag' }], satirlar: r.firma.map((x) => [dosyaEtiketi(x.dosya_no, x.yat_adi), t(x.tahsil), t(x.odenmemis)]), toplamlar: [{ et: 'Toplam', deger: t(r.toplam.firma), ana: true }] },
   ];
   return { ad: 'Aylık Yönetim Raporu', kod: 'RP-TIC-002', no: `RP-TIC-002-${donem}`, tarih: bugun(), surum: 'Rev.1', dil: 'tr', icKayit: true, rapor: true, bolumler };
 }
@@ -46,11 +47,12 @@ export async function ceoRaporuTanim(db: Db, donem: string): Promise<BelgeTanim>
 /** YG-765: Kurumsal Aylık Filo ve Cari Hesap Raporu (A4, kaşeli; kuruma gider). */
 export async function kurumsalRaporTanim(db: Db, id: string): Promise<BelgeTanim> {
   const r = (await db.query(`SELECT r.donem, r.icerik, r.itiraz_son, u.unvan FROM kurumsal_rapor r JOIN kurumsal_kurum u ON u.kimlik = r.kurum_ref WHERE r.kimlik = $1`, [id])).rows[0];
-  const i = r.icerik as { kesim: string; filo: { yat_adi: string; dosya_no: string; statu: string; asama: string | null; acilis: string }[]; cari: { dosya_no: string; fatura_no: string; fatura_tarihi: string; vade: string | null; toplam_eur: string; tahsil: string }[]; bakiye: number };
+  const i = r.icerik as { kesim: string; filo: { yat_adi: string; dosya_no: string; statu: string; asama: string | null; acilis: string }[]; cari: { dosya_no: string; yat_adi?: string; fatura_no: string; fatura_tarihi: string; vade: string | null; toplam_eur: string; tahsil: string }[]; bakiye: number };
+  const yatlar = new Map(i.filo.map((f) => [f.dosya_no, f.yat_adi]));
   const bolumler: Bolum[] = [
     { baslik: 'Kurum ve Dönem', tur: 'alanlar', alanlar: [{ et: 'Kurum', deger: r.unvan, genis: true }, { et: 'Dönem', deger: r.donem }, { et: 'Kesim Tarihi', deger: g(i.kesim) }, { et: 'İtiraz Son Tarihi', deger: r.itiraz_son ? new Date(r.itiraz_son).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' }) : '---' }] },
-    { baslik: 'Filo ve Dosyalar', tur: 'tablo', sutunlar: [{ ad: 'Yat' }, { ad: 'Dosya No' }, { ad: 'Statü' }, { ad: 'Aşama' }, { ad: 'Açılış' }], satirlar: i.filo.map((x) => [x.yat_adi, x.dosya_no, x.statu, x.asama, x.acilis]) },
-    { baslik: 'Cari Hesap', tur: 'tablo', sutunlar: [{ ad: 'Dosya No' }, { ad: 'Fatura No' }, { ad: 'Fatura Tarihi' }, { ad: 'Vade' }, { ad: 'Tutar (EUR)', hiza: 'sag' }, { ad: 'Tahsil (EUR)', hiza: 'sag' }, { ad: 'Kalan (EUR)', hiza: 'sag' }], satirlar: i.cari.map((x) => [x.dosya_no, x.fatura_no, g(x.fatura_tarihi), g(x.vade), t(x.toplam_eur), t(x.tahsil), t(Number(x.toplam_eur) - Number(x.tahsil))]), toplamlar: [{ et: 'Açık Bakiye', deger: t(i.bakiye), ana: true }] },
+    { baslik: 'Filo ve Dosyalar', tur: 'tablo', sutunlar: [{ ad: 'Dosya No (Yat)' }, { ad: 'Statü' }, { ad: 'Aşama' }, { ad: 'Açılış' }], satirlar: i.filo.map((x) => [dosyaEtiketi(x.dosya_no, x.yat_adi), x.statu, x.asama, x.acilis]) },
+    { baslik: 'Cari Hesap', tur: 'tablo', sutunlar: [{ ad: 'Dosya No' }, { ad: 'Fatura No' }, { ad: 'Fatura Tarihi' }, { ad: 'Vade' }, { ad: 'Tutar (EUR)', hiza: 'sag' }, { ad: 'Tahsil (EUR)', hiza: 'sag' }, { ad: 'Kalan (EUR)', hiza: 'sag' }], satirlar: i.cari.map((x) => [dosyaEtiketi(x.dosya_no, x.yat_adi ?? yatlar.get(x.dosya_no)), x.fatura_no, g(x.fatura_tarihi), g(x.vade), t(x.toplam_eur), t(x.tahsil), t(Number(x.toplam_eur) - Number(x.tahsil))]), toplamlar: [{ et: 'Açık Bakiye', deger: t(i.bakiye), ana: true }] },
   ];
   return { ad: 'Kurumsal Aylık Filo ve Cari Hesap Raporu', no: `KFR-${r.donem}-${id.slice(0, 8).toUpperCase()}`, tarih: bugun(), surum: 'Rev.1', dil: 'tr', kase: true, bolumler };
 }
@@ -70,13 +72,13 @@ export function raporBelgeYollari(s: FastifyInstance, b: Baglam) {
   s.get('/teklif-statu-gecisleri', oturumlu, async (i, y) => {
     if (!(await rolVar(i.oturum!.kullanici, ['CEO', 'Genel Müdür Yardımcısı', 'Ticari İşler Direktörü', 'Muhasebe ve Finans Uzmanı', 'Teknik ve Operasyon Direktörü', 'Operasyon Müdürü']))) return yok(y);
     const d = donem(i.query);
-    return { donem: d, gecisler: (await b.db.query(`SELECT g.zaman, f.teklif_no, f.surum_no, f.teklif_muhatabi, d.dosya_no, g.eski_statu, g.yeni_statu, g.karar FROM teklif_statu_gecmisi g JOIN fiyat_teklifi f ON f.kimlik = g.teklif_ref JOIN dosya d ON d.kimlik = f.dosya_ref WHERE to_char(g.zaman AT TIME ZONE 'Europe/Istanbul', 'YYYY-MM') = $1 ORDER BY g.zaman DESC, g.kimlik DESC LIMIT 500`, [d])).rows };
+    return { donem: d, gecisler: (await b.db.query(`SELECT g.zaman, f.teklif_no, f.surum_no, f.teklif_muhatabi, d.dosya_no, y.yat_adi, g.eski_statu, g.yeni_statu, g.karar FROM teklif_statu_gecmisi g JOIN fiyat_teklifi f ON f.kimlik = g.teklif_ref JOIN dosya d ON d.kimlik = f.dosya_ref LEFT JOIN yat y ON y.kimlik = d.yat_ref WHERE to_char(g.zaman AT TIME ZONE 'Europe/Istanbul', 'YYYY-MM') = $1 ORDER BY g.zaman DESC, g.kimlik DESC LIMIT 500`, [d])).rows };
   });
   // YG-227, YG-068: Beklemede Eskalasyonu ekranı; açık işaretler, 10. gün yükseltmesi ve 45. gün karar noktası.
   s.get('/beklemede-eskalasyonlari', oturumlu, async (i, y) => {
     if (!(await rolVar(i.oturum!.kullanici, ['CEO', 'Genel Müdür Yardımcısı', 'Teknik ve Operasyon Direktörü', 'Operasyon Müdürü']))) return yok(y);
-    return (await b.db.query(`SELECT d.dosya_no, b.neden, b.olusturma_zamani, b.hedef_tarih, b.eskalasyon_zamani, b.gun45_karari, floor(extract(epoch FROM now() - b.olusturma_zamani) / 86400)::int gun, h.ad_soyad sorumlu
-      FROM beklemede_isareti b JOIN dosya d ON d.kimlik = b.dosya_ref LEFT JOIN kullanici_hesabi h ON h.kimlik = b.sorumlu_ref WHERE b.kaldirilma_zamani IS NULL ORDER BY b.olusturma_zamani`)).rows;
+    return (await b.db.query(`SELECT d.dosya_no, y.yat_adi, b.neden, b.olusturma_zamani, b.hedef_tarih, b.eskalasyon_zamani, b.gun45_karari, floor(extract(epoch FROM now() - b.olusturma_zamani) / 86400)::int gun, h.ad_soyad sorumlu
+      FROM beklemede_isareti b JOIN dosya d ON d.kimlik = b.dosya_ref LEFT JOIN yat y ON y.kimlik = d.yat_ref LEFT JOIN kullanici_hesabi h ON h.kimlik = b.sorumlu_ref WHERE b.kaldirilma_zamani IS NULL ORDER BY b.olusturma_zamani`)).rows;
   });
 
   // YG-227: Teklif Performans Verisi; dönemde oluşturulan teklifler üzerinden sayılar ve süreler.

@@ -62,3 +62,10 @@ export async function metinGetir(db: Pool | PoolClient, kod: string, dil: Dil, a
   if (!rows[0]) throw new Error(`Onaylı metin bulunamadı: ${kod} (${dil})`);
   return doldur(rows[0].metin, alanlar);
 }
+
+/** DNY-1 (CEO 30.12.2026, kalıcı kural): bildirim, e-posta, SMS, belge ve rapor metninde dosya numarasının yanında parantez içinde yat adı.
+ *  Yat adı bilinmiyorsa yalnız numara; boş parantez yazılmaz. Saklanan kimlik ve dosya adları değişmez. */
+export function dosyaEtiketi(no: string | null | undefined, yat?: string | null): string {
+  const n = (no ?? '').trim(); const y = (yat ?? '').trim();
+  if (!n) return y; return y && !n.includes(`(${y})`) ? `${n} (${y})` : n;
+}

@@ -46,3 +46,9 @@ export const firmaVergiNoGecerli = (v: string): boolean => {
 /** T3-220: "2026-11" dönemi ekranda "Kasım 2026" (ham yıl-ay yazılmaz); biçim dışı değer olduğu gibi döner. */
 const AY_ADI = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 export const donemAdi = (x: string | null | undefined): string => { const m = /^(\d{4})-(\d{2})$/.exec(x ?? ''); return m && Number(m[2]) >= 1 && Number(m[2]) <= 12 ? `${AY_ADI[Number(m[2]) - 1]} ${m[1]}` : (x ?? ''); };
+/** DNY-1 (CEO 30.12.2026, kalıcı kural): dosya numarasının yanında parantez içinde yat adı gösterilir ("LGM-2026-11-0002 (M/Y Enderin)").
+ *  Yat adı bilinmiyorsa yalnız numara yazılır; boş parantez yazılmaz. Yalnız gösterim içindir; saklanan kimlik, dosya adı ve anahtar değişmez. */
+export const dosyaEt = (no: string | null | undefined, yat?: string | null): string => {
+  const n = (no ?? '').trim(); const y = (yat ?? '').trim();
+  if (!n) return y; return y && !n.includes(`(${y})`) ? `${n} (${y})` : n;
+};
