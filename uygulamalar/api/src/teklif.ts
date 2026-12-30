@@ -226,7 +226,20 @@ kapanisKaydet('Kartela Sürümü', async (c, k, karar) => {
   await c.query(`UPDATE kartela_surumu SET durum = 'Yürürlükte', yururluk = (now() AT TIME ZONE 'Europe/Istanbul')::date WHERE surum = $1 AND durum = 'Taslak'`, [k.nesne_kimligi]);
 });
 
+/** İZL-8 (DMO-10 sınırı): ana teklif kararlandıktan (onay) ya da ona dayanan iş emri açıldıktan sonra kapsam cetveli revize edilmez; kapsam değişikliği ek keşifle (F6-K2) yapılır. Karardan önce revize serbesttir. */
+export const CETVEL_KILIT_METNI = 'Teklif onaylandıktan sonra kapsam değişikliği ek keşif ile yapılır: Teknik Durum ve Ek İş → Ek Keşif İş Emri Ver.';
+export async function cetvelKilidi(db: Pool | PoolClient, dosya: string): Promise<string | null> {
+  const r = (await db.query(`SELECT 1 FROM fiyat_teklifi f WHERE f.dosya_ref = $1 AND f.ana_teklif_ref IS NULL AND f.teklif_turu = 'Fiyat Teklifi' AND f.statu NOT IN ('İptal', 'Yerine Geçti')
+      AND ((f.statu = 'Karar' AND f.karar IN ('Tam Onay', 'Kısmi Onay', 'Koşullu Onay', 'Süre Dolumu Kabulü')) OR EXISTS (SELECT 1 FROM is_emri e WHERE e.teklif_ref = f.kimlik AND e.statu NOT IN ('İptal', 'Yerine Geçti'))) LIMIT 1`, [dosya])).rowCount;
+  return r ? CETVEL_KILIT_METNI : null;
+}
+
 kapanisKaydet('Kapsam Cetveli', async (c, k, karar, yapan) => {
+  // İZL-8: ret ve iade cetvelin durumuna işlenir. Reddedilen revizyon geçersizdir (Yerine Geçti; önceki onaylı sürüm geçerli kalır), iade edilen Taslak olur,
+  // yeniden gönderilen tekrar Onayda olur. kapsam_cetveli durumları: Taslak, Onayda, Onaylı, Yerine Geçti.
+  if (karar === 'Reddet' || karar === 'Geri Çek') { await c.query(`UPDATE kapsam_cetveli SET durum = 'Yerine Geçti' WHERE kimlik = $1 AND durum IN ('Onayda', 'Taslak')`, [k.nesne_kimligi]); return; }
+  if (karar === 'Gerekçeyle İade Et') { await c.query(`UPDATE kapsam_cetveli SET durum = 'Taslak' WHERE kimlik = $1 AND durum = 'Onayda'`, [k.nesne_kimligi]); return; }
+  if (karar === 'Yeniden Gönder') { await c.query(`UPDATE kapsam_cetveli SET durum = 'Onayda' WHERE kimlik = $1 AND durum = 'Taslak'`, [k.nesne_kimligi]); return; }
   if (karar !== 'Onayla') return;
   await c.query(`UPDATE kapsam_cetveli SET durum = 'Yerine Geçti' WHERE dosya_ref = (SELECT dosya_ref FROM kapsam_cetveli WHERE kimlik = $1) AND durum = 'Onaylı'`, [k.nesne_kimligi]);
   await c.query(`UPDATE kapsam_cetveli SET durum = 'Onaylı', onaylayan_ref = $2, onay_zamani = now() WHERE kimlik = $1`, [k.nesne_kimligi, yapan]);
@@ -477,6 +490,21 @@ export async function guncelCetvelleYenile(c: PoolClient, teklif: string, iz: Iz
   await teklifYerineGecir(c, t.kimlik, `DMO-10: güncel kapsam cetveliyle yeniden kuruldu (${yeni.teklifNo})`, iz.aktor); // ek teklif veya DMO-4 dışı kalan sürüm
   return { kimlik: yeni.kimlik, teklifNo: yeni.teklifNo };
 }
+/**
+ * İZL-8 kurulum eşitlemesi (tekrar çalıştırılabilir, kayıt silmez): (a) onay kartı reddedilmiş ama Onayda kalmış cetveller Yerine Geçti, iade edilmiş olanlar Taslak olur;
+ * (b) ana teklif onaylandıktan sonra açılmış (keşif paketine bağlı olmayan) bekleyen cetvel revizyonları Yerine Geçti olur, bekleyen onay kartları Yerine Geçti ile kapanır.
+ */
+export async function izl8CetvelEsitle(db: Pool | PoolClient): Promise<{ reddedilen: number; iade: number; kararSonrasi: number; kart: number }> {
+  const son = `(SELECT k.durum FROM is_karti k WHERE k.tur = 'Kapsam Cetveli' AND k.nesne_kimligi = x.kimlik::text ORDER BY k.olusturma_zamani DESC LIMIT 1)`;
+  const reddedilen = (await db.query(`UPDATE kapsam_cetveli x SET durum = 'Yerine Geçti' WHERE x.durum = 'Onayda' AND ${son} = 'Reddedildi'`)).rowCount ?? 0;
+  const iade = (await db.query(`UPDATE kapsam_cetveli x SET durum = 'Taslak' WHERE x.durum = 'Onayda' AND ${son} = 'İade Edildi'`)).rowCount ?? 0;
+  const l = (await db.query(`SELECT x.kimlik::text k FROM kapsam_cetveli x WHERE x.durum IN ('Onayda', 'Taslak') AND NOT EXISTS (SELECT 1 FROM kesif_paketi p WHERE p.cetvel_ref = x.kimlik)
+      AND EXISTS (SELECT 1 FROM fiyat_teklifi f WHERE f.dosya_ref = x.dosya_ref AND f.ana_teklif_ref IS NULL AND f.teklif_turu = 'Fiyat Teklifi' AND f.statu = 'Karar' AND f.karar IN ('Tam Onay', 'Kısmi Onay', 'Koşullu Onay', 'Süre Dolumu Kabulü') AND f.karar_zamani < x.olusturma_zamani)`)).rows.map((r) => r.k as string);
+  const kararSonrasi = l.length ? (await db.query(`UPDATE kapsam_cetveli SET durum = 'Yerine Geçti' WHERE kimlik::text = ANY($1)`, [l])).rowCount ?? 0 : 0;
+  const kart = l.length ? await kartlariKapat(db, { tur: 'Kapsam Cetveli', nesne: l, durum: ['Bekliyor', 'İade Edildi'] }, 'Yerine Geçti') : 0;
+  return { reddedilen, iade, kararSonrasi, kart };
+}
+
 /** DMO-10 kurulum eşitlemesi: Yerine Geçti cetvele bağlı Taslak teklifler güncel cetvelle yeniden kurulur; kurulamayan atlanır (silme yok, ikinci çalıştırmada 0). */
 export async function dmo10CetvelEsitle(db: Pool | PoolClient): Promise<{ tasinan: number; atlanan: number }> {
   let tasinan = 0, atlanan = 0;
@@ -818,6 +846,7 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
     if (!d) return yok(y);
     const ekip = (await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND rol IN ('Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)') AND bitis_zamani IS NULL`, [id, o.kullanici])).rowCount;
     if (!ekip) return y.code(403).send({ hata: 'Kapsam ve metraj cetvelini Teknik Uzman hazırlar.' });
+    { const kl = await cetvelKilidi(b.db, id); if (kl) return y.code(409).send({ hata: kl }); } // İZL-8
     // YG-195: onay bekleyen değişiklik kaydı sonuçlanmadan yeni kapsam sürümü onaya sunulamaz.
     if ((await b.db.query(`SELECT 1 FROM degisiklik_protokolu WHERE dosya_ref = $1 AND durum = 'Onay Bekliyor' LIMIT 1`, [id])).rowCount) return y.code(409).send({ hata: 'Yeni kapsam sürümü için önce onay bekleyen değişiklik kaydının sonuçlanmasını rica ederiz.' });
     if (!g.satirlar?.length) return y.code(400).send({ hata: 'En az bir satır giriniz.' });
@@ -910,7 +939,7 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
     const elleEkFirma = await (await import('./teklif_kesif.js')).onayliPaketVar(b.db, id)
       ? (await b.db.query(`SELECT firma_teklifi_ref k FROM kesif_paketi WHERE dosya_ref = $1 AND durum = 'Onaylandı' AND fiyat_teklifi_ref IS NULL`, [id])).rows.map((r) => r.k as string) : null;
     const isEmriVerir = await (await import('./dosya_rolu.js')).dosyaRolunuTasir(b.db, id, i.oturum!.kullanici, 'Teknik Müdür'); // İSE-1: iş emri formu (vekil ve ikiz görevli dahil)
-    return { cetveller, teklifler, firma, isEmirleri, zarfSapmalari, elleEkFirma, isEmriVerir, ekonomikKilit: !(await ekonomikKilitEngeli(b.db, id) === null) };
+    return { cetvelKilidi: await cetvelKilidi(b.db, id), cetveller, teklifler, firma, isEmirleri, zarfSapmalari, elleEkFirma, isEmriVerir, ekonomikKilit: !(await ekonomikKilitEngeli(b.db, id) === null) };
   });
 
   // YG-174: Muhasebe ve Finans Uzmanı gerekçeli indirim talebi açar; talep tutardan bağımsız GMY'ye çıkar, %5 üzeri GMY görüşüyle CEO'ya gider.

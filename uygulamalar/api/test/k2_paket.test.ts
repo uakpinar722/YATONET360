@@ -52,3 +52,31 @@ describe('İZL-5, YNT-2: Onarım Yöntem Raporu', () => {
     } finally { await o.sup.query(`UPDATE rol_atamasi SET bitis_tarihi = NULL WHERE kullanici_ref = $1`, [o.K.tm]); }
   });
 });
+
+describe('İZL-8: teklif onayından sonra kapsam cetveli revize edilmez; ret ve iade cetvele işlenir', () => {
+  const SATIR = [{ aciklama: 'Laminasyon', nitelik: 'Onarım', bedel: 'İşçilik', miktar: 2, birim: 'saat', olcut: 'Kabarma yok' }];
+  it('Reddet → Yerine Geçti, İade → Taslak, Yeniden Gönder → Onayda; karar sonrası 409 ve kurulum eşitlemesi', async () => {
+    const d = await o.dosyaAc(); await ekip(d.kimlik); const tu = await o.gir('tu'); const u = `/api/dosya/${d.kimlik}/cetvel`;
+    const durum = async (k: string) => (await o.sup.query(`SELECT durum FROM kapsam_cetveli WHERE kimlik = $1`, [k])).rows[0].durum;
+    const c1 = await o.ist('POST', u, tu, { satirlar: SATIR }); expect(c1.statusCode, c1.body).toBe(200);
+    expect((await o.karar((await o.kart('Kapsam Cetveli', c1.json().kimlik)).kimlik, 'tm', 'Reddet', 'Kapsam eksik')).statusCode).toBe(200);
+    expect(await durum(c1.json().kimlik)).toBe('Yerine Geçti');
+    const c2 = await o.ist('POST', u, tu, { satirlar: SATIR }); expect(c2.statusCode, c2.body).toBe(200);
+    const k2 = (await o.kart('Kapsam Cetveli', c2.json().kimlik)).kimlik;
+    expect((await o.karar(k2, 'tm', 'Gerekçeyle İade Et', 'Miktar düzeltilecek')).statusCode).toBe(200);
+    expect(await durum(c2.json().kimlik)).toBe('Taslak');
+    expect((await o.karar(k2, 'tu', 'Yeniden Gönder')).statusCode).toBe(200);
+    expect(await durum(c2.json().kimlik)).toBe('Onayda');
+    expect((await o.karar(k2, 'tm', 'Onayla')).statusCode).toBe(200);
+    expect(await durum(c2.json().kimlik)).toBe('Onaylı');
+    // Karar öncesi revize serbest (DMO-10); onaylı ana teklif olunca 409 ve yönlendirme.
+    const c3 = await o.ist('POST', u, tu, { satirlar: SATIR }); expect(c3.statusCode, c3.body).toBe(200);
+    await o.sup.query(`INSERT INTO fiyat_teklifi (teklif_no, dosya_ref, teklif_muhatabi, kdv_orani, statu, karar, karar_zamani, ara_toplam_eur, genel_toplam_eur, onay_limit_tutari_eur, hazirlayan_ref, sigorta_karar_son, gonderim_zamani, gecerlilik_bitis_tarihi, bildirilen_sure_gun) VALUES ($1,$2,'Sigorta Şirketi',20,'Karar','Tam Onay',now() - interval '1 hour',150,180,150,$3,now() + interval '5 days',now() - interval '2 hours',current_date + 30,10)`, [`${d.dosyaNo}-TK01`, d.kimlik, o.K.ds]);
+    const red = await o.ist('POST', u, tu, { satirlar: SATIR }); expect(red.statusCode).toBe(409); expect(red.json().hata).toContain('ek keşif');
+    expect((await o.ist('GET', `/api/dosya/${d.kimlik}/teklifler`, tu)).json().cetvelKilidi).toContain('Ek Keşif İş Emri Ver');
+    // Karardan sonra açılmış gibi bekleyen revizyon (c3) kurulumda Yerine Geçti olur, kartı kapanır; ikinci çalıştırmada 0.
+    await o.sup.query(`UPDATE kapsam_cetveli SET olusturma_zamani = now() WHERE kimlik = $1`, [c3.json().kimlik]);
+    const c = await o.db.connect();
+    try { const { izl8CetvelEsitle } = await import('../src/teklif.js'); const r = await izl8CetvelEsitle(c); expect(r.kararSonrasi).toBeGreaterThanOrEqual(1); expect(await durum(c3.json().kimlik)).toBe('Yerine Geçti'); expect((await o.kart('Kapsam Cetveli', c3.json().kimlik)).durum).toBe('Yerine Geçti'); expect((await izl8CetvelEsitle(c)).kararSonrasi).toBe(0); } finally { c.release(); }
+  });
+});

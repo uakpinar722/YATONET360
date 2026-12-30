@@ -424,6 +424,7 @@ export async function kesifPlanEsitle(ad: string, superParola: string) {
       const izl3 = await (await import('../src/dosya.js')).izl3Esitle(c); // İZL-3: ulaşılan aşamanın açık kapı kartları
       const t3p = await (await import('../src/teklif_kesif.js')).t3PaketEsitle(c); // T3-004: sahipsiz Kontrolde paketler
       const ise1 = await (await import('../src/firma_onarim.js')).ise1KartlariniEsitle(c); // İSE-1 (CEO 29.12.2026): iş emrini Teknik Müdür çıkarır
+      const izl8 = await (await import('../src/teklif.js')).izl8CetvelEsitle(c); // İZL-8 (30.12.2026): reddedilen/iade edilen ve teklif onayı sonrası cetvel revizyonları
       const izl5 = await (await import('../src/yontem_raporu.js')).izl5Esitle(c); // İZL-5 (30.12.2026): yöntem raporu bekleyen onarım taslağında Hazırla görevi
       const ydg2 = await (await import('../src/yat_degeri.js')).ydg2Esitle(c); // YDG-2 (CEO 29.12.2026): yat değerini Operasyon Müdürü belirler
       const dmo10 = await (await import('../src/teklif.js')).dmo10CetvelEsitle(c); // DMO-10 (29.12.2026): eski cetvele bağlı taslak teklifler güncel cetvelle yeniden kurulur // TST-C (29.12.2026): çelişkili ve gecikmiş demo kayıtları
@@ -450,6 +451,7 @@ export async function kesifPlanEsitle(ad: string, superParola: string) {
       console.log(`BGN-1: ${bgn1} ihbar açılış kontrolü kartına İlk Yanıt son zamanı yazıldı`);
       console.log(`EPS-1: geçersiz e-postalı hesap: ${gecersizEposta} (silinmedi; Erişim Yönetimi ekranından düzeltilir)`);
       console.log(`İZL-3: ${izl3} Aşama Kapısı Eksiği kartı (aşamaya ulaşılmış) Tamamlandı; T3-004: ${t3p} sahipsiz Kontrolde keşif paketi Yerine Geçti`);
+      console.log(`İZL-8: ${izl8.reddedilen} reddedilmiş cetvel Yerine Geçti, ${izl8.iade} iade edilmiş cetvel Taslak; teklif onayından sonra açılmış ${izl8.kararSonrasi} cetvel revizyonu Yerine Geçti (${izl8.kart} onay kartı kapandı; kapsam değişikliği ek keşifle)`);
       console.log(`İZL-5: yöntem raporu bekleyen ${izl5} onarım taslağının dosyasında Teknik Uzmana "Onarım Yöntem Raporunu Hazırla" görevi açıldı`);
       console.log(`İSE-1: ${ise1.tasinan} iş emri çıkarma kartı dosyanın Teknik Müdürüne geçti; ${ise1.tmYok} kartın dosyasında Teknik Müdür yok (dokunulmadı)`);
       console.log(`YDG-2: ${ydg2.uyusmazlik} uyuşmazlık kartı ve ${ydg2.tmKarti} Teknik Müdür görüş kartı Yerine Geçti; ${ydg2.kesin} dosyada yat değeri Operasyon Müdürü değeriyle Kesin; ${ydg2.omKarti} Operasyon Müdürüne yat değeri kartı açıldı`);
