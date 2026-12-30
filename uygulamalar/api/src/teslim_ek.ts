@@ -396,6 +396,12 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: g.ulasilamadi ? 'Ulaşılamama Bildirimi' : 'Belge Talebi Gönderildi', nesneTuru: 'Dosya', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });
+  /** T3-127: İlerleme Özetine eklenebilecek firma fotoğrafları: teknik ekibin doğruladığı ilerleme kaydının kanıtı ve kapatılmış günlük kaydın fotoğrafları (yalnız görsel; en yeni 30). */
+  const firmaFotolari = async (db: typeof b.db, dosya: string) => (await db.query(`SELECT x.belge, x.ad, s.kimlik surum, s.depo_anahtari, s.uzanti FROM (
+      SELECT i.belge_ref belge, 'İlerleme · ' || i.aciklama || ' · ' || to_char(i.zaman AT TIME ZONE 'Europe/Istanbul', 'DD.MM.YYYY') ad, i.zaman z FROM is_emri_ilerleme i JOIN is_emri e ON e.kimlik = i.is_emri_ref WHERE e.dosya_ref = $1 AND i.dogrulandi AND i.belge_ref IS NOT NULL
+      UNION SELECT f.b, 'Günlük Kayıt · ' || to_char(g.tarih, 'DD.MM.YYYY'), g.tarih::timestamptz FROM firma_gunluk_kaydi g JOIN is_emri e ON e.kimlik = g.is_emri_ref CROSS JOIN LATERAL unnest(g.fotograflar) f(b) WHERE e.dosya_ref = $1 AND g.durum = 'Kapatıldı') x
+    JOIN LATERAL (SELECT * FROM belge_surum WHERE belge_ref = x.belge ORDER BY surum_no DESC LIMIT 1) s ON true WHERE lower(coalesce(s.uzanti, '')) IN ('jpg', 'jpeg', 'png', 'webp', 'heic', '.jpg', '.jpeg', '.png', '.webp', '.heic') ORDER BY x.z DESC LIMIT 30`, [dosya])).rows
+    .map((r) => ({ anahtar: `B:${r.belge}`, ad: r.ad as string, surum: r.surum as string, depo_anahtari: r.depo_anahtari as string, uzanti: r.uzanti as string }));
   // YG-555, YG-787 (BLD-93, CEO 17.11.2026): Müşteri İlerleme Özeti; yalnız fiziksel ilerleme; firma, fiyat ve finansal oran yazılmaz. Sigortaya, eksperine
   // ve isteyen acente/brokere çift teyitle gider (ADM-3 A, ADM45-K2 A; eski MT-6 kuralı değişti).
   s.post('/dosya/:id/ilerleme-ozeti', oturumlu, async (i, y) => {
@@ -406,7 +412,11 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
     // YG-555: seçili fotoğraflar (en çok 6) dosyanın görsel kanıtlarından; gizlilik denetiminden geçmeyen fotoğraf eklenmez.
     const secili = [...new Set((g.gorseller ?? []).filter((x) => typeof x === 'string'))];
     if (secili.length > 6) return y.code(400).send({ hata: 'En çok 6 fotoğraf seçiniz.' });
-    const fotolar = secili.length ? (await b.db.query(`SELECT k.gorsel_no, k.cekim_kalemi, k.bolge_kodu, s.kimlik surum, s.depo_anahtari, s.uzanti FROM gorsel_kanit k JOIN LATERAL (SELECT * FROM belge_surum WHERE belge_ref = k.belge_ref ORDER BY surum_no DESC LIMIT 1) s ON true WHERE k.dosya_ref = $1 AND k.gorsel_no = ANY($2) ORDER BY k.gorsel_no`, [id, secili])).rows : [];
+    // T3-127: firmanın doğrulanmış ilerleme ve kapatılmış günlük kayıt fotoğrafları da seçilebilir (anahtar "B:<belge>"); gizlilik denetimi aynıdır.
+    const gorselSecili = secili.filter((x) => !x.startsWith('B:')); const firmaSecili = secili.filter((x) => x.startsWith('B:'));
+    const fotolar = gorselSecili.length ? (await b.db.query(`SELECT k.gorsel_no, k.cekim_kalemi, k.bolge_kodu, s.kimlik surum, s.depo_anahtari, s.uzanti FROM gorsel_kanit k JOIN LATERAL (SELECT * FROM belge_surum WHERE belge_ref = k.belge_ref ORDER BY surum_no DESC LIMIT 1) s ON true WHERE k.dosya_ref = $1 AND k.gorsel_no = ANY($2) ORDER BY k.gorsel_no`, [id, gorselSecili])).rows : [];
+    if (firmaSecili.length) { const ff = new Map((await firmaFotolari(b.db, id)).map((f) => [f.anahtar, f]));
+      for (const a of firmaSecili) { const f = ff.get(a); if (!f) continue; fotolar.push({ gorsel_no: 'Firma', cekim_kalemi: f.ad, bolge_kodu: null, surum: f.surum, depo_anahtari: f.depo_anahtari, uzanti: f.uzanti }); } }
     if (fotolar.length !== secili.length) return y.code(400).send({ hata: 'Fotoğraflar bu dosyanın görsel kayıtlarından seçilir.' });
     if (fotolar.length) { const h = await (await import('./gorsel_gizlilik.js')).hassasEkEngeli(b.db, fotolar.map((f) => f.surum)); if (h) return y.code(409).send({ hata: h }); }
     const d = (await b.db.query(`SELECT d.dosya_no, d.hizmet_turu, d.ilerleme_yuzdesi, d.tahmini_teslim_tarihi::text teslim, d.yazisma_dili, d.vefat_isareti, y.yat_adi FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref WHERE d.kimlik = $1`, [id])).rows[0];
@@ -457,7 +467,8 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
     const sonrakiAdim = !aktif ? (oran >= 100 ? 'Onarım işleri tamamlandı; teknik kabul ve teslim hazırlığı yapılıyor.' : 'Onarım işinin başlaması planlanıyor.') : kalan.length ? `Onarım sürüyor (%${oran}). Sıradaki işler: ${kalan.join(', ')}.` : `Onarım işleri tamamlanmak üzere (%${oran}); kontroller yapılıyor.`;
     // ADM45-K1/K2: formdaki kısa açıklama için yat sahibinin iletişim bilgisi ve isteyen acente/broker bilgisi de döner.
     const a = await ilerlemeDisAlicilari(b.db, id); const t = await sahip(id);
-    return { sonrakiAdim, oran, teslim: d?.teslim ?? null, sigortaya: d?.dosya_niteligi === 'Sigorta bağlantılı', eksper: a.eksper.length > 0, acente: a.acente.length > 0, yatSahibiIletisimYok: !(t && (t.telefon || t.eposta)) };
+    const firma = (await firmaFotolari(b.db, id)).map((f) => ({ anahtar: f.anahtar, ad: f.ad })); // T3-127
+    return { firmaFotolari: firma, sonrakiAdim, oran, teslim: d?.teslim ?? null, sigortaya: d?.dosya_niteligi === 'Sigorta bağlantılı', eksper: a.eksper.length > 0, acente: a.acente.length > 0, yatSahibiIletisimYok: !(t && (t.telefon || t.eposta)) };
   });
   s.post('/dosya/:id/teslime-hazir', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
