@@ -34,7 +34,7 @@ export function MarkaAra({ id, deger, degis }: { id: string; deger: string; degi
 
 export type MarkaGirdisi = { markaModelId?: string; markaDiger?: string; modelDiger?: string };
 export const MARKA_YARDIM = "Marka listede yoksa 'listede yok' seçeneğiyle adını yazınız; hiç bilinmiyorsa 'bilinmiyor' seçiniz, Dosya sayfasından sonra tamamlanır.";
-const BILINMIYOR = 'Bilinmiyor';
+export const BILINMIYOR = 'Bilinmiyor';
 
 /**
  * MRK-1 (CEO 30.12.2026): marka ve model alanı (dosya açılışı ve Dosya sayfası Yat bölümü). "Listede yok (Diğer); bilinmiyorsa Bilinmiyor yazınız" onay kutusu

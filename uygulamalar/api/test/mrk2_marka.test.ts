@@ -15,4 +15,10 @@ describe('MRK-2 marka / model hizası', () => {
     expect(css).toMatch(/\.mm-secenek \.btn2\.mm-dugme \{[^}]*justify-content: center;[^}]*width: 100%;/);
     expect(css).toMatch(/@media \(max-width: 640px\) \{ \.mm-iki, \.mm-secenek\.mm-iki, \.mm-secenek\.form-uc \{ grid-template-columns: 1fr; \} \}/);
   });
+  it('MRK-1: yeni ihbar formunda eski Listede Yok (Diğer) onay kutusu yok; iki seçenek düğmesi aynı ızgarada', () => {
+    const d = readFileSync(join(WEB, 'Dosya.tsx'), 'utf8');
+    expect(d).not.toContain('Listede Yok (Diğer)');
+    expect(d).toContain('>Marka veya model listede yok</button>'); expect(d).toContain('setDMarka(BILINMIYOR); setDModel(BILINMIYOR);');
+    expect(d).toContain('<div className="mm-secenek mm-iki">');
+  });
 });

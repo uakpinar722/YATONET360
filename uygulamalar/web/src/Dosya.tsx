@@ -5,7 +5,7 @@ import { Blok, DosyaBaglami, OturumBaglami, bekleyenSayilari } from './SiradakiA
 import { FotografListesi } from './FotografListesi';
 import { bolumAc } from './DosyaBag';
 import { bekleyenIhbar, ihbarAlindi } from './DosyaBag';
-import { MARKA_YARDIM, MarkaAra, MarkaModelAlani, markaHazir, type MarkaGirdisi } from './YatMarka';
+import { BILINMIYOR, MARKA_YARDIM, MarkaAra, MarkaModelAlani, markaHazir, type MarkaGirdisi } from './YatMarka';
 import { TahrikSecimi, tahrikEksik } from './TahrikSecimi';
 import { DurumSatiri } from './DurumSatiri';
 import { Aciklama } from './Aciklama';
@@ -253,13 +253,22 @@ function IhbarFormu({ bitti }: { bitti: (id?: string) => void }) {
       <div className="yan"><label htmlFor="i-ytur">1. Tekne Türü</label><select id="i-ytur" value={yTur} onChange={(e) => setYTur(e.target.value)}>{s.tekneTuru.map((x) => <option key={x}>{x}</option>)}</select>
       <label htmlFor="i-yad">2. Yat Adı</label><input id="i-yad" value={yAd} onChange={(e) => setYAd(e.target.value)} onBlur={() => { const q = yAd.trim(); if (q.length < 2) { setAyniAd(0); return; } void istek<{ yat_adi: string }[]>(`/yat/ara?q=${encodeURIComponent(q)}`).then((l) => setAyniAd(l.filter((x) => x.yat_adi.trim().toLocaleLowerCase('tr') === q.toLocaleLowerCase('tr')).length)).catch(() => setAyniAd(0)); }} /></div>
       {ayniAd > 0 && <DurumSatiri tur="dikkat" bas={<>Aynı adlı {ayniAd} yat kaydı var</>}>Ad tekillik ölçütü değildir; gövde no (HIN), IMO veya sicil bilgisiyle doğru yatı seçiniz.</DurumSatiri>}
-      <label htmlFor="i-marka">3. Marka</label>
-      {!diger && <>
-        <MarkaAra id="i-marka" deger={marka} degis={setMarka} />{/* MRK-1 */}
-        {modeller.length > 0 && <><label htmlFor="i-model">Model</label><select id="i-model" value={modelId} onChange={(e) => setModelId(e.target.value)}><option value="">Seçiniz</option>{modeller.map((m) => <option key={m.kimlik} value={m.kimlik}>{m.model}</option>)}</select></>}
-      </>}
-      <label className="kutu"><input type="checkbox" checked={diger} onChange={(e) => { setDiger(e.target.checked); setModelId(''); }} /><span>Listede Yok (Diğer)</span></label>
-      {diger && <div className="iki-tarih"><div><label htmlFor="i-dm">Marka</label><input id="i-dm" value={dMarka} onChange={(e) => setDMarka(e.target.value)} /></div><div><label htmlFor="i-dmo">Model</label><input id="i-dmo" value={dModel} onChange={(e) => setDModel(e.target.value)} /></div></div>}
+      {/* MRK-1 / MRK-2 (CEO 30.12.2026): eski Diğer onay kutusu yerine iki seçenek düğmesi; Marka ve Model eşit iki sütun, düğmeler aynı ızgarada. */}
+      {diger && dMarka === BILINMIYOR && dModel === BILINMIYOR ? <div className="mm-cip"><span className="rozet gri">Marka / model: Bilinmiyor</span><button type="button" className="secim-cip" onClick={() => { setDiger(false); setDMarka(''); setDModel(''); }}>Değiştir</button></div> : <>
+      <div className="mm-iki mm-izgara">
+        {!diger ? <>
+          <div><label htmlFor="i-marka">3. Marka</label><MarkaAra id="i-marka" deger={marka} degis={setMarka} /></div>
+          <div><label htmlFor="i-model">Model</label><select id="i-model" value={modelId} disabled={!modeller.length} onChange={(e) => setModelId(e.target.value)}><option value="">{modeller.length ? 'Seçiniz' : 'Önce markayı seçiniz'}</option>{modeller.map((m) => <option key={m.kimlik} value={m.kimlik}>{m.model}</option>)}</select></div>
+        </> : <>
+          <div><label htmlFor="i-dm">3. Marka (Listede Olmayan)</label><input id="i-dm" value={dMarka} onChange={(e) => setDMarka(e.target.value)} /></div>
+          <div><label htmlFor="i-dmo">Model (Listede Olmayan)</label><input id="i-dmo" value={dModel} onChange={(e) => setDModel(e.target.value)} /></div>
+        </>}
+      </div>
+      <div className="mm-secenek mm-iki">
+        {diger ? <button type="button" className="btn2 kucuk birincil cerceve mm-dugme" onClick={() => { setDiger(false); setDMarka(''); setDModel(''); }}>Listeye Dön</button>
+          : <button type="button" className="btn2 kucuk birincil cerceve mm-dugme" onClick={() => { setDiger(true); setModelId(''); }}>Marka veya model listede yok</button>}
+        <button type="button" className="btn2 kucuk birincil cerceve mm-dugme" onClick={() => { setDiger(true); setModelId(''); setMarka(''); setDMarka(BILINMIYOR); setDModel(BILINMIYOR); }}>Marka / model bilinmiyor</button>
+      </div></>}
       {secili?.boy_m ? <div className="not">Boy: {secili.boy_m} m (Katalogdan – Teyit Bekliyor)</div> : <><label htmlFor="i-boy">4. Yaklaşık Boy (m)</label><input id="i-boy" inputMode="decimal" value={boy} onChange={(e) => setBoy(e.target.value)} /></>}
       {secili?.govde_malzemesi ? <div className="not">Gövde: {secili.govde_malzemesi} (Katalogdan – Teyit Bekliyor)</div> : <><label htmlFor="i-govde">5. Gövde Malzemesi</label><select id="i-govde" value={govde} onChange={(e) => setGovde(e.target.value)}>{s.govde.map((x) => <option key={x}>{x}</option>)}</select></>}
       <label htmlFor="i-bayrak">6. Bayrak</label><input id="i-bayrak" value={bayrak} onChange={(e) => setBayrak(e.target.value)} />
