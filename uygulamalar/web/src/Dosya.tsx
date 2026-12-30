@@ -320,6 +320,8 @@ const HIZMET_YARDIM = 'Dosyanın hizmet türünü seçiniz. Yat atık alım hizm
  * charter değil (onay_ek.ts kapsam6502, YG-027, YG-239); cayma süresi içinde erken başlama (erken ifa) onayı yoksa iş emri verilemez (teklif.ts caymaEngeli, YG-152).
  */
 const CAYMA_YARDIM = 'Yat sahibi işi ticari olmayan amaçla yaptıran gerçek kişi (bireysel müşteri) olduğu için 6502 sayılı Kanun uygulanır: yat sahibinin cayma hakkı vardır ve cayma süresi dolmadan iş emri yalnız yat sahibinin erken başlama onayıyla verilir.';
+/** OZT-1: olay özetine yapıştırılmış "· Sigorta Durumu: …" parçasını ayırır (yat sahibi portalı bu biçimde kaydeder). */
+export const ozetAyir = (x: string) => { const m = /\s*·\s*Sigorta Durumu:\s*([^·]+)/u.exec(x); return { metin: (m ? x.replace(m[0], '') : x).trim(), sigorta: m ? m[1]!.trim() : '' }; };
 function IhbarEkrani({ id, geri }: { id: string; geri: (dosya?: string) => void }) {
   const [t, setT] = useState<any>(null); const [hata, setHata] = useState(''); const [dayanak, setDayanak] = useState(''); const [gerekce, setGerekce] = useState('');
   const [gar, setGar] = useState({ var: '', marka: '', model: '', bitis: '' }); const [karar, setKarar] = useState('Kabul'); const [eksikBilgi, setEksikBilgi] = useState(''); const [ozet, setOzet] = useState(''); const [hizmet, setHizmet] = useState('Hasar onarımı'); const [musteri, setMusteri] = useState('Bireysel Müşteri'); const [kosul, setKosul] = useState(''); const [tarih, setTarih] = useState(''); const [acilGecici, setAcilGecici] = useState(false); const [eksik, setEksik] = useState('');
@@ -379,23 +381,22 @@ function IhbarEkrani({ id, geri }: { id: string; geri: (dosya?: string) => void 
       {(t.eksik_bilgiler?.length ?? 0) > 0 && (() => { const l: string[] = t.eksik_bilgiler; const hasar = l.some((x) => /hasar dosya/i.test(x)); return <DurumSatiri tur="dikkat" bas={`Bu ihbarda ${l.length} bilgi eksik:`}
         dugme={hasar && sigortali ? <button type="button" className="btn2 kucuk birincil" onClick={() => ilkEksigeGit([{ ad: 'Sigorta hasar dosya no', id: 'a-hn', dolu: false }])}>Eksikleri Tamamla</button> : undefined}>
         {veIle(l.map(kucukAd))}. İhbar edeni veya yat sahibini arayarak öğreniniz; dosya bu eksiklerle açılabilir, eksikler açılıştan sonra Dosya sayfasından girilir.{hasar ? ' Sigorta hasar dosya numarası olmadan Kabul kararı verilemez; aşağıdaki Sigorta Bilgileri alanına giriniz.' : ''}</DurumSatiri>; })()}
-      {/* IHB-1 (CEO 24.12.2026): ihbar özeti etiketli ızgarada; başta öncelik ve durum, sonda İlk Yanıt şeridi. */}
-      <div className="ozet ihb-ozet">
-        <div className="ihb-ust"><Oncelik o={t.oncelik} /><span className="rozet sari">{t.statu}</span>{t.onerilen_oncelik && t.onerilen_oncelik !== t.oncelik && <span className="ihb-oneri">Sistemin önerdiği: {t.onerilen_oncelik}</span>}</div>
-        <dl className="ihb-izgara">
-          <div><dt>İhbar Eden</dt><dd>{t.talep_sahibi_adi} <small>({t.talep_sahibi_turu})</small></dd></div>
-          <div><dt>Bildirim Kanalı</dt><dd>{t.bildirim_kanali}</dd></div>
-          <div><dt>Yetki Durumu</dt><dd>{t.ihbar_yetki_durumu}</dd></div>
-          <div><dt>Konum</dt><dd>{t.yat_mevcut_konumu || '—'}</dd></div>
-          <div><dt>Yatın Durumu</dt><dd>{t.yat_mevcut_durumu || '—'}</dd></div>
-          <div><dt>Marka / Model</dt><dd>{[t.marka, t.model].filter(Boolean).join(' ') || '—'}</dd></div>
-          <div><dt>Boy</dt><dd>{t.tam_boy_m != null ? `${String(t.tam_boy_m).replace('.', ',')} m` : '—'}</dd></div>
-          <div><dt>Gövde</dt><dd>{t.govde_malzemesi || '—'}</dd></div>
-          {t.iletisim_kisileri && <div><dt>İletişim Kişileri</dt><dd>{t.iletisim_kisileri}</dd></div>}
-          <div className="ihb-genis"><dt>Olay Özeti</dt><dd>{t.ihtiyac_tanimi}</dd></div>
-        </dl>
+      {/* OZT-1 (CEO 30.12.2026): özet kartı sade: üstte olay özeti alıntı satırı (yapışık "· Sigorta Durumu: …" ayrılır), yalnız iki rozet (öncelik ve sıradaki adım),
+          kenarlıksız iki sütunlu tanım listesi (Kim bildirdi, Nerede, Yat, Sigorta); boş değer yazılmaz, eksikler NET-1 satırındadır. */}
+      {(() => { const oz = ozetAyir(t.ihtiyac_tanimi ?? ''); const sg = [t.sigortaci_beyan, t.sigorta_hasar_dosya_no_beyan && `Hasar dosya no: ${t.sigorta_hasar_dosya_no_beyan}`, oz.sigorta].filter(Boolean).join(' · ');
+        const satirlar: [string, string][] = ([
+          ['Kim bildirdi', [t.talep_sahibi_adi, t.talep_sahibi_turu, t.bildirim_kanali && `${t.bildirim_kanali} ile`].filter(Boolean).join(' · ')],
+          ['İletişim kişileri', t.iletisim_kisileri ?? ''],
+          ['Nerede', [t.yat_mevcut_konumu, t.yat_mevcut_durumu].filter(Boolean).join(' · ')],
+          ['Yat', [[t.marka, t.model].filter(Boolean).join(' '), t.tam_boy_m != null ? `${String(t.tam_boy_m).replace('.', ',')} m` : '', t.govde_malzemesi && t.govde_malzemesi !== 'Bilinmiyor' ? t.govde_malzemesi : ''].filter(Boolean).join(' · ')],
+          ['Sigorta', sg],
+        ] as [string, string][]).filter(([, v]) => v.trim());
+        return <div className="ozet ihb-ozet">
+          {oz.metin && <blockquote className="ihb-alinti">“{oz.metin}”</blockquote>}
+          <div className="ihb-ust"><Oncelik o={t.oncelik} /><span className="rozet lac">Sıradaki: Açılış Kararı</span>{t.onerilen_oncelik && t.onerilen_oncelik !== t.oncelik && <span className="ihb-oneri">Sistemin önerdiği: {t.onerilen_oncelik}</span>}</div>
+          <dl className="ozet-tanim">{satirlar.map(([a, v]) => <div key={a} className="ot-satir"><dt>{a}</dt><dd>{v}</dd></div>)}</dl>
         {t.ilk_yanit_son && !t.ilk_yanit_zamani && <div className="ihb-yanit"><span>İlk yanıt için son zaman: <b>{saat(t.ilk_yanit_son)}</b></span><button className="btn2 kucuk evet" onClick={() => void yap(() => istek(`/ihbar/${id}/ilk-yanit`, {}))}>İlk Yanıt Verildi</button></div>}
-      </div>
+        </div>; })()}
       {/* F3: mükerrerlik yalnız benzer dosya varsa sorulur; yoksa program açılışta "Mükerrer değil" yazar. */}
       {benzer.length > 0 && <Blok baslik="Benzer Dosyalar" numarasiz><YzOneriler ihbar={id} />{/* YG-1106 */}
         <div className="not">Program bu ihbara benzeyen açık dosya buldu. İhbar bunlardan birine aitse Bu Dosyaya Bağla deyiniz; değilse aşağıda Mükerrer Değil seçip açılışa devam ediniz.</div>

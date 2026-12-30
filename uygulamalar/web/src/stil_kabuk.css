@@ -2338,3 +2338,10 @@ label .istege-bagli { margin-left: 4px; font-size: 12.5px; font-weight: 500; col
 .fl-onizleme img { max-width: min(96vw, 1100px); max-height: 80vh; object-fit: contain; border-radius: 8px; background: #fff; }
 .fl-onizleme .btn2 { width: auto; }
 @media (max-width: 560px) { .fl-kare { width: 80px; height: 80px; } .fl-kare.hata { width: 100%; } }
+/* OZT-1 (CEO 30.12.2026): özet kartı: olay özeti alıntı satırı, iki rozet, kenarlıksız iki sütunlu tanım listesi; telefonda etiket değerin üstünde. */
+.ihb-alinti { margin: 0; padding: 4px 0 4px 14px; border-left: 3px solid var(--brz); font-size: 16px; line-height: 1.5; font-style: italic; color: #2F3542; text-align: left; }
+dl.ozet-tanim { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 18px; margin: 0; }
+dl.ozet-tanim .ot-satir { display: contents; }
+dl.ozet-tanim dt { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--brz-metin); line-height: 1.8; }
+dl.ozet-tanim dd { margin: 0; font-size: 14.5px; color: var(--lac); overflow-wrap: anywhere; text-align: left; }
+@media (max-width: 560px) { dl.ozet-tanim { grid-template-columns: 1fr; gap: 0; } dl.ozet-tanim dd { margin-bottom: 8px; } }
