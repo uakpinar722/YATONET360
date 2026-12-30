@@ -317,6 +317,7 @@ async function yatSahibiTeklifKarari(c: Db, teklif: string, onay: boolean, g: { 
   await digerAnaTeklifleriKapat(c, ft.kimlik, g.yapan); // DMO-4
   await c.query(`UPDATE fiyat_teklifi_kalemi SET onay_durumu = 'Onaylandı' WHERE teklif_ref = $1 AND NOT opsiyon`, [ft.kimlik]);
   await ekTeklifSuresiUygula(c, ft.kimlik, g.yapan); // SÜ-2
+  if ('release' in c) await (await import('./firma_onarim.js')).ekIsEmriHazirla(c as PoolClient, ft.kimlik, g.yapan); // T3-102
   await kurumsalSozlesmeKur(c, ft.kimlik, g.kanal === 'Islak İmza' ? 'Islak İmzalı Teklif' : 'YATONET 360 Onayı', ft.hazirlayan_ref); // YG-208
   if (ft.d_statu === 'Aktif' && ft.asama !== 'Uygulama') await statuYaz(c, { kimlik: ft.dosya_ref, statu: 'Aktif', asama: ft.asama }, { statu: 'Aktif', asama: 'Uygulama' }, g.kanal === 'Islak İmza' ? 'Fiyat teklifi yat sahibince ıslak imzayla onaylandı' : 'Fiyat teklifi yat sahibince onaylandı', g.yapan, 'Operasyon Müdürü');
   const gun = await parametre(c, 'cayma_gun');
@@ -335,7 +336,7 @@ onaySonucKaydet('ONY-26', async (c, t, karar, k) => {
   if (!t.nesne_kimligi) return;
   if (karar !== 'Onaylandı') await vazgecmeGorevi(c, (await c.query(`SELECT f.dosya_ref, d.dosya_no FROM fiyat_teklifi f JOIN dosya d ON d.kimlik = f.dosya_ref WHERE f.kimlik = $1`, [t.nesne_kimligi])).rows[0]);
   await c.query(`UPDATE fiyat_teklifi SET statu = 'Karar', karar = $2, karar_zamani = $3 WHERE kimlik = $1`, [t.nesne_kimligi, karar === 'Onaylandı' ? 'Tam Onay' : 'Ret', k.zaman]);
-  if (karar === 'Onaylandı') { await c.query(`UPDATE fiyat_teklifi_kalemi SET onay_durumu = 'Onaylandı' WHERE teklif_ref = $1 AND NOT opsiyon`, [t.nesne_kimligi]); /* DNT-26 */ await ekTeklifSuresiUygula(c, t.nesne_kimligi, t.alici_kullanici_ref ?? null); } // SÜ-2
+  if (karar === 'Onaylandı') { await c.query(`UPDATE fiyat_teklifi_kalemi SET onay_durumu = 'Onaylandı' WHERE teklif_ref = $1 AND NOT opsiyon`, [t.nesne_kimligi]); /* DNT-26 */ await ekTeklifSuresiUygula(c, t.nesne_kimligi, t.alici_kullanici_ref ?? null); if ('release' in c) await (await import('./firma_onarim.js')).ekIsEmriHazirla(c as PoolClient, t.nesne_kimligi, t.alici_kullanici_ref ?? null); } // SÜ-2, T3-102
 });
 
 /** YG-152: cayma süresi içinde erken ifa onayı yoksa iş emri verilemez. Kritik/acil müdahale ayrı onayla işler. */
@@ -1168,6 +1169,7 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
       await digerAnaTeklifleriKapat(c, t.kimlik, o.kullanici); // DMO-4
       await ekTeklifSuresiUygula(c, t.kimlik, o.kullanici); // SÜ-2
       if (g.karar === 'Tam Onay' || g.karar === 'Kısmi Onay') await (await import('./belge_uret.js')).sigortaOnayBelgesiUret(c, t.kimlik); // YG-1569
+      if (g.karar !== 'Ret') await (await import('./firma_onarim.js')).ekIsEmriHazirla(c, t.kimlik, o.kullanici); // T3-102
       if (g.karar === 'Tam Onay' || g.karar === 'Kısmi Onay') {
         if (t.dosya_statu === 'Aktif' && t.dosya_asama !== 'Uygulama') await statuYaz(c, { kimlik: t.dosya_ref, statu: 'Aktif', asama: t.dosya_asama }, { statu: 'Aktif', asama: 'Uygulama' }, `Sigorta kararı: ${g.karar}`, o.kullanici, 'Operasyon Müdürü');
       }

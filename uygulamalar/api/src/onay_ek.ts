@@ -425,6 +425,7 @@ export function onayEkYollari(s: FastifyInstance, b: Baglam) {
       await (await import('./teklif.js')).kurumsalSozlesmeKur(c, t.kimlik, `Ek-2 Kurumsal E-posta (${g.gonderen!.trim()})`, o.kullanici); // YG-208
       // DNT-122: portal onayıyla aynı sonuç; ek teklif süresi uygulanır ve dosya Uygulama aşamasına geçer (önceden kurumsal e-posta onayında aşama değişmiyordu).
       await (await import('./sure_uzatim.js')).ekTeklifSuresiUygula(c, t.kimlik, o.kullanici);
+      await (await import('./firma_onarim.js')).ekIsEmriHazirla(c, t.kimlik, o.kullanici); // T3-102
       { const d = (await c.query(`SELECT kimlik, statu, asama FROM dosya WHERE kimlik = $1`, [t.dosya_ref])).rows[0];
         if (d?.statu === 'Aktif' && d.asama !== 'Uygulama') await (await import('./dosya.js')).statuYaz(c, d, { statu: 'Aktif', asama: 'Uygulama' }, 'Fiyat teklifi kurumsal e-postayla onaylandı', o.kullanici, 'Operasyon Müdürü'); }
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Kurumsal E-posta Onayı', nesneTuru: 'Teklif', nesneKimligi: t.kimlik, yeni: { gonderen: g.gonderen!.trim() }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });

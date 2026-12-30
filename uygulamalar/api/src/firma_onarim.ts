@@ -105,6 +105,63 @@ async function taslakKur(c: PoolClient, dosya: string, yapan: string | null): Pr
 }
 
 /**
+ * T3-102 (F6-K2 ve İSE-1 ile tutarlı): onarım zarfı genişleyen sapmanın ek kapsamı firmanın ek keşif paketiyle Ek Fiyat Teklifi olur; bu teklif onaylı karar
+ * alınca program Ek İş (EK) iş emrini onaylı kalemlerden hazırlar ve dosyanın Teknik Müdürü adına doğrudan iş emri onay kartına gönderir (onarım iş emrindeki
+ * F4 yolu). Ana iş emri, açık zarf sapmasının iş emridir (yoksa dosyanın son onarım iş emri); sapma ek iş emrine bağlanır. Firma ek paketi gönderen firmadır.
+ * Denetimlerden biri tutmazsa ya da Teknik Müdür yoksa iş emri açılmaz; zarf kartı (Ek İş İş Emri Gerekli) nedeniyle güncellenir ve Teknik Müdür elle açar.
+ * İş, ek iş emri onaylanmadan yeniden başlatılmaz (saha_kayit.ts). Hata kararı geri almaz. Hazırlanan iş emrinin kimliğini döner.
+ */
+export async function ekIsEmriHazirla(db: PoolClient, teklif: string, yapan: string | null): Promise<string | null> {
+  try {
+    await db.query('SAVEPOINT t3_102_ek_is_emri');
+    const r = await ekIsEmriKur(db, teklif, yapan);
+    await db.query('RELEASE SAVEPOINT t3_102_ek_is_emri');
+    return r;
+  } catch (x) {
+    await db.query('ROLLBACK TO SAVEPOINT t3_102_ek_is_emri');
+    await izYaz(db, { aktor: yapan, eylem: 'Ek İş Emri Hazırlanamadı', nesneTuru: 'Teklif', nesneKimligi: teklif, gerekce: (x as Error).message.slice(0, 300), sonuc: 'Başarısız' });
+    return null;
+  }
+}
+
+async function ekIsEmriKur(c: PoolClient, teklif: string, yapan: string | null): Promise<string | null> {
+  const t = (await c.query(`SELECT f.kimlik, f.teklif_no, f.dosya_ref, f.cetvel_ref, d.dosya_no, d.statu d_statu FROM fiyat_teklifi f JOIN dosya d ON d.kimlik = f.dosya_ref
+    WHERE f.kimlik = $1 AND f.teklif_turu = 'Ek Fiyat Teklifi' AND f.statu = 'Karar' AND f.karar = ANY($2)`, [teklif, ONAYLI])).rows[0];
+  if (!t || t.d_statu !== 'Aktif') return null;
+  if ((await c.query(`SELECT 1 FROM is_emri WHERE teklif_ref = $1 AND is_emri_turu = 'EK' AND statu NOT IN ('İptal', 'Yerine Geçti') LIMIT 1`, [t.kimlik])).rowCount) return null;
+  const kalemler = await taslakKalemleri(c, t.kimlik);
+  if (!kalemler.length) return null;
+  const s = (await c.query(`SELECT s.kimlik, s.is_emri_ref FROM sapma_kaydi s WHERE s.dosya_ref = $1 AND s.zarf_genisledi AND s.ek_is_emri_ref IS NULL ORDER BY s.olusturma_zamani DESC LIMIT 1`, [t.dosya_ref])).rows[0] as { kimlik: string; is_emri_ref: string } | undefined;
+  const ana = s?.is_emri_ref ?? (await c.query(`SELECT kimlik FROM is_emri WHERE dosya_ref = $1 AND is_emri_turu = 'ON' AND statu NOT IN ('Taslak', 'İptal', 'Yerine Geçti') ORDER BY olusturma_zamani DESC LIMIT 1`, [t.dosya_ref])).rows[0]?.kimlik as string | undefined;
+  if (!ana) return null; // ana iş emri yok: ek iş emri bağlanamaz (eski akış, elle)
+  const a = (await c.query(`SELECT is_emri_no, kurulus_ref, uygulama_yeri FROM is_emri WHERE kimlik = $1`, [ana])).rows[0];
+  const firma = (await c.query(`SELECT kurulus_ref FROM kesif_paketi WHERE cetvel_ref = $1 AND durum = 'Onaylandı' LIMIT 1`, [t.cetvel_ref])).rows[0]?.kurulus_ref ?? a.kurulus_ref;
+  const tm = (await c.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Teknik Müdür' AND bitis_zamani IS NULL ORDER BY olusturma_zamani DESC LIMIT 1`, [t.dosya_ref])).rows[0]?.kullanici_ref as string | undefined;
+  const kapsam = `Onaylı ek fiyat teklifi ${t.teklif_no} kalemlerinin onarımı (ana iş emri ${a.is_emri_no}):\n${kalemler.map((k) => `${k.sira_no}. ${k.aciklama}: ${sayiYaz(k.miktar)} ${k.birim}`).join('\n')}`;
+  const sonuc = `Kabul ölçütleri sağlanmış olacak:\n${kalemler.map((k) => `${k.sira_no}. ${k.aciklama}: ${k.kabul_olcutu?.trim() || 'Kabul ölçütü teklif kaleminde yazılı değil; Teknik Müdür yazar.'}`).join('\n')}`;
+  let engel = tm ? null : 'Dosyaya Teknik Müdür atanmamış.';
+  const ic = (await import('./firma.js')).isEmriIcCagri;
+  if (tm && ic) {
+    await c.query('SAVEPOINT t3_102_gonder');
+    const r = await ic(c, tm, t.dosya_ref, { tur: 'EK', teklif: t.kimlik, ana, sapma: s?.kimlik, firma, yer: a.uygulama_yeri ?? 'Yatın bulunduğu yer', kapsam, teknikSonuc: sonuc, secimGerekcesi: 'Ek keşif paketini gönderen ve ek teklifi onaylanan firma' });
+    if (r.kod === 200) {
+      await c.query('RELEASE SAVEPOINT t3_102_gonder');
+      const k = String(r.govde.kimlik);
+      await izYaz(c, { aktor: null, eylem: 'Ek İş Emri Kendiliğinden Onaya Gönderildi', nesneTuru: 'İş Emri', nesneKimligi: k, yeni: { no: r.govde.isEmriNo, teklif: t.teklif_no, ana: a.is_emri_no, kalem: kalemler.length, hazirlayan: 'Teknik Müdür' }, sonuc: 'Başarılı', kanal: 'Sistem' });
+      return k;
+    }
+    await c.query('ROLLBACK TO SAVEPOINT t3_102_gonder');
+    engel = String(r.govde.hata ?? 'Ek iş emri kendiliğinden onaya gönderilemedi.');
+  } else if (tm && !ic) engel = 'Ek iş emri kendiliğinden onaya gönderilemedi.';
+  const ozet = `Ek Fiyat Teklifi ${t.teklif_no} onaylandı; ek iş emri kendiliğinden açılamadı: ${engel} Eksiği giderip İş Emirleri bölümünden Ek İş iş emrini açınız (ana iş emri ${a.is_emri_no}).`.slice(0, 1000);
+  const { kartGuncelle } = await import('./is_motoru.js');
+  const guncel = s ? await kartGuncelle(c, { tur: 'Ek İş İş Emri Gerekli', nesne: s.kimlik, acik: true }, { ozet }) : 0;
+  if (!guncel) await kartAc(c, { tur: 'Ek İş İş Emri Gerekli', kategori: 'gorev', baslik: `${a.is_emri_no} · Ek İş İş Emrini Açınız`, ozet, oncelik: 'Yüksek', ...(tm ? { sahipKullanici: tm } : { sahipRol: await rolId(c, 'Teknik Müdür') }), nesneTuru: s ? 'Sapma' : 'Teklif', nesneKimligi: s?.kimlik ?? t.kimlik });
+  await izYaz(c, { aktor: yapan, eylem: 'Ek İş Emri Kendiliğinden Açılamadı', nesneTuru: 'Teklif', nesneKimligi: t.kimlik, gerekce: engel ?? undefined, sonuc: 'Başarısız', kanal: 'Sistem' });
+  return null;
+}
+
+/**
  * KOD-2 (CEO 26.12.2026): keşif paketi ortak onayla kabul edilince keşif iş emri (KN) kendiliğinden "Tamamlandı" olur (firma bildirimini beklemez; keşfin çıktısı
  * onaylı pakettir). Başlangıç Kontrolünde, Aktif veya Durduruldu durumundaki iş emri kapanır; zaten Tamamlandı / Kapalı / İptal ise dokunulmaz. İş emrine bağlı açık
  * görev ve işlem kartları (Firmaya Gönder, Firma Raporu Gecikti, İş Durduruldu, Firma Çekincesi, Firma Değiştir vb.) "Tamamlandı" ile kapanır; iz kaydı düşer.

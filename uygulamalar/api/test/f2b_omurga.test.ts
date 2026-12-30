@@ -256,3 +256,28 @@ describe('F2b 3: onarım iş emri onaylı tekliften dolu gelir', () => {
     expect(await o.kart('Ruhsat ve Kimlik Belgelerini Yükle', S.dosya!)).toBeUndefined();
   });
 });
+
+describe('T3-102: onarım zarfı genişleyince iş, ek teklif onayıyla kendiliğinden onaya giden ek iş emri onaylanmadan yeniden başlamaz', () => {
+  it('ek teklif onaylanınca Ek İş iş emri onaylı kalemlerden Teknik Müdür adına onaya gider ve sapmaya bağlanır; onaylanınca yeniden başlatılır. T3-101: ikinci karar nedeniyle reddedilir', async () => {
+    const tm = await o.gir('ty'); const sg = await o.gir('sc'); const u = `/api/is-emri/${S.taslak}/yeniden-baslat`;
+    await o.sup.query(`UPDATE is_emri SET statu = 'Durduruldu', yayim_zamani = now(), firma_yaniti = 'Kabul' WHERE kimlik = $1`, [S.taslak]);
+    const bg = (await o.sup.query(`INSERT INTO bulgu (bulgu_no, dosya_ref, konum_referansi, aciklama, bulgu_etiketi, bilgi_turu, hasar_onem_derecesi, yonlendirme, yonlendirme_sorumlu_ref, yonlendirme_hedef_tarihi, olusturan_ref) VALUES ($1,$2,'S1','Söküm sonrası gizli hasar','E','B','Orta','Y',$3,current_date,$3) RETURNING kimlik`, [`${S.dosyaNo}-B99`, S.dosya, o.K.tu])).rows[0].kimlik;
+    await o.sup.query(`INSERT INTO sapma_kaydi (is_emri_ref, dosya_ref, tur, aciklama, karar, giren_ref, zarf_genisledi, bulgu_ref) VALUES ($1,$2,'Kapsam','Gizli hasar','Değişiklik Talebi',$3,true,$4)`, [S.taslak, S.dosya, o.K.tu, bg]);
+    const r0 = await o.ist('POST', u, tm, { gerekce: 'Ortam güvenli' }); expect(r0.statusCode).toBe(409); expect(r0.json().hata).toContain('ek keşif iş emri veriniz');
+    // Ek Fiyat Teklifi: ana teklifin kopyası (ek paket akışı f6_ek_paket testinde); gönderilmiş, sigorta kararı bekliyor.
+    const kol = (t: string) => o.sup.query(`SELECT string_agg(quote_ident(column_name), ',') l FROM information_schema.columns WHERE table_name = $1 AND column_name NOT IN ('kimlik', 'teklif_no', 'teklif_turu', 'ana_teklif_ref', 'statu', 'karar', 'karar_zamani', 'olusturma_zamani', 'teklif_ref', 'onay_durumu') AND is_generated = 'NEVER'`, [t]).then((x) => x.rows[0].l as string);
+    const fk = await kol('fiyat_teklifi'); const kk = await kol('fiyat_teklifi_kalemi');
+    const ek = (await o.sup.query(`INSERT INTO fiyat_teklifi (teklif_no, teklif_turu, ana_teklif_ref, statu, ${fk}) SELECT teklif_no || '-EK', 'Ek Fiyat Teklifi', kimlik, 'Gönderildi', ${fk} FROM fiyat_teklifi WHERE kimlik = $1 RETURNING kimlik`, [S.teklif])).rows[0].kimlik as string;
+    await o.sup.query(`INSERT INTO fiyat_teklifi_kalemi (teklif_ref, ${kk}) SELECT $2, ${kk} FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1`, [S.teklif, ek]);
+    const tk = (await o.ist('GET', `/api/sigorta/teklif/${ek}`, sg)).json(); const siralar = tk.kalemler.map((k: { sira_no: number }) => k.sira_no);
+    const r1 = await o.ist('POST', `/api/sigorta/teklif/${ek}/karar`, sg, { siralar, surum: tk.surum_no }); expect(r1.statusCode, r1.body).toBe(200);
+    const ie = (await o.sup.query(`SELECT kimlik, statu, ana_is_emri_ref, kurulus_ref, hazirlayan_ref FROM is_emri WHERE teklif_ref = $1 AND is_emri_turu = 'EK'`, [ek])).rows;
+    expect(ie).toHaveLength(1); expect(ie[0]).toMatchObject({ statu: 'İç Onayda', ana_is_emri_ref: S.taslak, kurulus_ref: firma, hazirlayan_ref: o.K.ty });
+    expect((await o.sup.query(`SELECT ek_is_emri_ref FROM sapma_kaydi WHERE is_emri_ref = $1`, [S.taslak])).rows[0].ek_is_emri_ref).toBe(ie[0].kimlik);
+    expect((await o.kart('İş Emri', ie[0].kimlik)).durum).toBe('Bekliyor');
+    const r2 = await o.ist('POST', u, tm, { gerekce: 'Ortam güvenli' }); expect(r2.statusCode).toBe(409); expect(r2.json().hata).toContain('onay zincirinde');
+    const r3 = await o.ist('POST', `/api/sigorta/teklif/${ek}/karar`, sg, { siralar }); expect(r3.statusCode).toBe(409); expect(r3.json().hata).toContain('karar daha önce verildi (Sigorta Şirketi · Tam Onay');
+    await o.sup.query(`UPDATE is_emri SET statu = 'Kabul Bekliyor' WHERE kimlik = $1`, [ie[0].kimlik]); // iş emri onay zinciri ayrı testlerde
+    const r4 = await o.ist('POST', u, tm, { gerekce: 'Ortam güvenli' }); expect(r4.statusCode, r4.body).toBe(200);
+  });
+});
