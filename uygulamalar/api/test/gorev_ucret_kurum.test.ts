@@ -28,6 +28,24 @@ describe('görev erteleme ve üst kademe (YG-1359)', () => {
   });
 });
 
+describe('ESK-1 A: Sorumluya Hatırlat (CEO 30.12.2026)', () => {
+  it('üst kademedeki yönetici süresi geçmiş işe 24 saatte bir hatırlatır; sahibe öncelikli bildirim, kartta not, işlem izi', async () => {
+    const id = await kartAc(o.db, { tur: 'Deneme Görevi', kategori: 'gorev', baslik: 'Hatırlatma Deneme', sahipRol: await rol('Dosya Sorumlusu'), sonZaman: new Date(Date.now() + 3_600_000) });
+    const op = await o.gir('opm'); const U = `/api/is/${id}/hatirlat`;
+    expect((await o.ist('POST', U, op, {})).statusCode).toBe(404); // henüz üst kademeye çıkmadı
+    await o.sup.query(`UPDATE is_karti SET son_zaman = now() - interval '2 hours' WHERE kimlik = $1`, [id]);
+    expect(await gorevUstKademe(o.db)).toBeGreaterThan(0);
+    expect((await o.ist('POST', U, await o.gir('ds'), {})).statusCode).toBe(404); // sahip kendine hatırlatmaz
+    const r = await o.ist('POST', U, op, {}); expect(r.statusCode, r.body).toBe(200); expect(r.json().metin).toBe('Operasyon Müdürü hatırlattı: Hatırlatma Deneme süresi geçti.');
+    const ikinci = await o.ist('POST', U, op, {}); expect(ikinci.statusCode).toBe(409); expect(ikinci.json().hata).toContain('24 saatte bir');
+    expect((await o.sup.query(`SELECT hatirlatan_rol FROM is_karti WHERE kimlik = $1`, [id])).rows[0].hatirlatan_rol).toBe('Operasyon Müdürü');
+    expect((await o.sup.query(`SELECT count(*)::int n FROM bildirim WHERE kullanici_ref = $1 AND baslik LIKE 'Operasyon Müdürü hatırlattı:%'`, [o.K.ds])).rows[0].n).toBe(1);
+    expect((await o.sup.query(`SELECT count(*)::int n FROM denetim_izi WHERE eylem = 'Gecikme Hatırlatması' AND nesne_kimligi = $1`, [id])).rows[0].n).toBe(1);
+    const ds = (await o.ist('GET', '/api/bugun', await o.gir('ds'))).json(); const k = [...ds.gorev, ...ds.islem].find((x: { kimlik: string }) => x.kimlik === id);
+    expect(k.hatirlatan_rol).toBe('Operasyon Müdürü'); expect(k.sahip_rol_adi).toBe('Dosya Sorumlusu');
+  });
+});
+
 describe('ücret bandı (YG-1082)', () => {
   it('asgari ücret olmadan bant girilmez; bant yalnız yetkiliye görünür; bant dışı teklif CEO onayına gider', async () => {
     const tid = await o.gir('tid'); const r = await rol('Dosya Sorumlusu');

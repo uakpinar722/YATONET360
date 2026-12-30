@@ -41,11 +41,24 @@ export function IlkOn<T>({ l, ciz, sutun }: { l: readonly T[]; ciz: (x: T) => Re
  * bildirimden veya takvimden bir karta gidilince (kartiGoster) kart bulunur ve bölüm kendiliğinden açılır.
  * ac verilirse açık başlar (Sıradaki Adımınız bu bölümü gösteriyorsa). Başlık anahtarı data-bolum'dadır; bolumAc ve ekran turu bölümü bulur ve açar.
  */
-export function KapaliBolum({ b, sayi, ek, ac = false, id, uyari = false, children }: { b: string; sayi: string; ek?: ReactNode; ac?: boolean; id?: string; uyari?: boolean; children: ReactNode }) {
+/**
+ * ESK-1 A (CEO 30.12.2026): yalnız bilgi veren kutu ve satırların ortak görünümü (soğuk mavi-gri renk ailesi, ⓘ simgesi, küçük BİLGİ etiketi, "· İşlem: <sorumlu rol>").
+ * İş kartlarının bronz ve kırmızı renklerinden ayrışır; okuyan kişi işlem yapması gerektiğini düşünmez.
+ */
+export function BilgiEtiketi({ islem }: { islem?: string | null }) {
+  return <><span className="bilgi-simge" aria-hidden="true">ⓘ</span><em className="bilgi-etiket">Bilgi</em>{islem && <span className="bilgi-islem">· İşlem: {islem}</span>}</>;
+}
+/** ESK-1 A: salt okunur bilgi notu (ör. "işlem dosyanın sorumlu rolündedir"); ortak bilgi görünümüyle. */
+export function BilgiNotu({ islem, children }: { islem?: string | null; children: ReactNode }) {
+  return <div className="bilgi-not" role="note"><BilgiEtiketi islem={islem} /> <span className="bilgi-metin">{children}</span></div>;
+}
+
+/** bilgi verilirse kutu yalnız bilgi verir (ESK-1 A): ortak bilgi görünümü ve başlıkta "· İşlem: <bilgi>". */
+export function KapaliBolum({ b, sayi, ek, ac = false, id, uyari = false, bilgi, children }: { b: string; sayi: string; ek?: ReactNode; ac?: boolean; id?: string; uyari?: boolean; bilgi?: string; children: ReactNode }) {
   const [acik, setAcik] = useState(ac);
   useEffect(() => { if (ac) setAcik(true); }, [ac]);
-  return <details className={`katla bugun-katla${uyari ? ' bekleyenli' : ''}`} id={id} open={acik} onToggle={(e) => setAcik(e.currentTarget.open)}>
-    <summary data-bolum={b}><span className="kt-ad">{b}</span><em className="rozet gri">{sayi}</em>{ek}</summary>
+  return <details className={`katla bugun-katla${bilgi ? ' bilgi-kutu' : uyari ? ' bekleyenli' : ''}`} id={id} open={acik} onToggle={(e) => setAcik(e.currentTarget.open)}>
+    <summary data-bolum={b}>{bilgi && <span className="bilgi-simge" aria-hidden="true">ⓘ</span>}<span className="kt-ad">{b}</span>{bilgi && <em className="bilgi-etiket">Bilgi</em>}<em className="rozet gri">{sayi}</em>{bilgi && <span className="bilgi-islem">· İşlem: {bilgi}</span>}{ek}</summary>
     <Talimat b={b} />{children}
   </details>;
 }
@@ -56,7 +69,7 @@ export function KapaliBolum({ b, sayi, ek, ac = false, id, uyari = false, childr
  */
 export function TekSatirBolum({ b, children }: { b: string; children: ReactNode }) {
   const metin = BOLUM_ACIKLAMA[b];
-  return <div className="sirada sirada-tek tek-bilgi" data-bolum={b}><span className="st-et">{b}</span><span className="sirada-metin">{children}</span>{metin && <SoruIpucu metin={metin} etiket={`${b} hakkında açıklama`} />}</div>;
+  return <div className="sirada sirada-tek tek-bilgi bilgi-kutu" data-bolum={b}><span className="bilgi-simge" aria-hidden="true">ⓘ</span><span className="st-et">{b}</span><em className="bilgi-etiket">Bilgi</em><span className="sirada-metin">{children}</span>{metin && <SoruIpucu metin={metin} etiket={`${b} hakkında açıklama`} />}</div>;
 }
 
 /** Sayfa içindeki bölüme kaydırır (Sıradaki Adım düğmesi listedeki işe götürür). */

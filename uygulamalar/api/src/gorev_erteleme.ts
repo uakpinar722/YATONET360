@@ -32,6 +32,28 @@ export function gorevErtelemeYollari(s: FastifyInstance, b: Baglam) {
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'İş Ertelendi', nesneTuru: 'İş Kartı', nesneKimligi: id, eski: { son_zaman: k.son_zaman }, yeni: { son_zaman: yeni }, gerekce, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });
+  // ESK-1 A (CEO 30.12.2026): süresi geçmiş ve üst kademeye çıkmış kartın üst rolündeki yönetici, Gecikmiş Dosya İşleri listesinden kart sahibine öncelikli
+  // hatırlatma gönderir: "<yönetici rolü> hatırlattı: <kart başlığı> süresi geçti." Kart başına 24 saatte en çok bir kez; sahibin kartında vurgulu not, işlem izi.
+  s.post('/is/:id/hatirlat', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string };
+    if (!UUID.test(id)) return y.code(404).send({ hata: 'Kayıt bulunamadı; bilgileri kontrol etmenizi rica ederiz.' });
+    const roller = (await etkinRoller(b.db, o.kullanici, true)).map((r) => r.kimlik);
+    const k = (await b.db.query(`SELECT kimlik, baslik, kategori, durum, son_zaman, oncelik, sahip_kullanici_ref, sahip_rol_ref, ust_rol_ref, hatirlatma_zamani, (SELECT rol_adi FROM rol WHERE kimlik = is_karti.ust_rol_ref) ust_rol_adi FROM is_karti WHERE kimlik = $1`, [id])).rows[0];
+    if (!k || k.kategori === 'onay' || !k.ust_rol_ref || !roller.includes(k.ust_rol_ref) || k.sahip_kullanici_ref === o.kullanici) return y.code(404).send({ hata: 'Kayıt bulunamadı; bilgileri kontrol etmenizi rica ederiz.' });
+    if (k.durum !== 'Bekliyor') return y.code(409).send({ hata: 'Bu iş tamamlanmış veya kapanmıştır; hatırlatma gerekmez.' });
+    if (!k.son_zaman || new Date(k.son_zaman).getTime() > Date.now()) return y.code(409).send({ hata: 'Bu işin süresi geçmemiştir; hatırlatma yalnız süresi geçen işe gönderilir.' });
+    if (k.hatirlatma_zamani && Date.now() - new Date(k.hatirlatma_zamani).getTime() < 24 * 3_600_000) {
+      const z = new Date(k.hatirlatma_zamani).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' }).replace(',', '');
+      return y.code(409).send({ hata: `Bu iş için ${z} tarihinde hatırlatma gönderildi; aynı işe 24 saatte bir kez hatırlatılır.`, hatirlatma: k.hatirlatma_zamani });
+    }
+    const sahip: string[] = k.sahip_kullanici_ref ? [k.sahip_kullanici_ref] : k.sahip_rol_ref ? await rolSahipleri(b.db, k.sahip_rol_ref) : [];
+    if (!sahip.length) return y.code(409).send({ hata: 'Bu işin sorumlusu bulunamadı; dosyanın ekibini kontrol ediniz.' });
+    const zaman = new Date(); const metin = `${k.ust_rol_adi} hatırlattı: ${k.baslik} süresi geçti.`;
+    await kartGuncelle(b.db, { kimlik: id }, { hatirlatma: { zaman, rol: k.ust_rol_adi } });
+    await bildir(b.db, { olay: `gecikme-hatirlat:${id}:${zaman.getTime()}`, kullanicilar: sahip.filter((x) => x !== o.kullanici), baslik: metin, oncelik: 'Yüksek', isRef: id });
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Gecikme Hatırlatması', nesneTuru: 'İş Kartı', nesneKimligi: id, yeni: { hatirlatan_rol: k.ust_rol_adi, alici: sahip.length }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    return { hatirlatma: zaman.toISOString(), metin };
+  });
   s.get('/is/:id/ertelemeler', oturumlu, async (i, y) => {
     const { id } = i.params as { id: string }; if (!UUID.test(id)) return y.code(404).send({ hata: 'Kayıt bulunamadı; bilgileri kontrol etmenizi rica ederiz.' });
     const roller = (await etkinRoller(b.db, i.oturum!.kullanici, true)).map((r) => r.kimlik);

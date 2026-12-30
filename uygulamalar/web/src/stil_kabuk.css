@@ -2180,3 +2180,28 @@ details.kart-grup[open] > summary { border-bottom: 0; margin-bottom: 4px; }
   .kart-sol .kart-bas .kart-durum { margin-left: 0; }
   .kart-eylem > .btn2 { width: 100%; }
 }
+/* DRM-1 A ve ESK-1 A (CEO 30.12.2026): ortak durum satırı (tamam yeşil ✓, bilgi soğuk mavi-gri ⓘ, dikkat sarı ⚠, engel kırmızı ⛔) ve yalnız bilgi veren kutuların
+   ortak görünümü (bilgi-kutu: mavi-gri kenar ve zemin, ⓘ, küçük BİLGİ etiketi, "· İşlem: <rol>"); iş kartlarının bronz ve kırmızısından ayrışır. */
+.durum-satiri { display: flex; align-items: flex-start; gap: 10px; margin: 10px 0; padding: 10px 12px; border-radius: 8px; border-left: 4px solid; font-size: 14.5px; line-height: 1.5; text-align: left; }
+.durum-satiri .ds-simge { flex: none; font-size: 16px; line-height: 1.4; }
+.durum-satiri .ds-govde { flex: 1 1 auto; min-width: 0; }
+.durum-satiri .ds-bas { font-weight: 700; }
+.durum-satiri .ds-dugme { margin-top: 8px; }
+.durum-satiri .ds-dugme :is(.btn, .btn2) { margin: 0; }
+.ds-tamam { background: #EDF7F0; border-left-color: #2E7D4F; color: #1F4D33; }
+.ds-bilgi, .bilgi-not { background: #EEF3F8; border-left-color: #6F8CA8; color: #33475B; }
+.ds-dikkat { background: #FFF6DB; border-left-color: #C99A06; color: #5C4500; }
+.ds-engel { background: #FBEDEB; border-left-color: var(--hata); color: #7A1E14; }
+.bilgi-etiket { display: inline-block; margin: 0 6px 0 0; padding: 1px 6px; border-radius: 4px; background: #DCE6F0; color: #3E5873; font-style: normal; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; vertical-align: 1px; }
+.bilgi-islem { color: #4E6680; font-size: 13px; font-weight: 600; }
+.bilgi-simge { color: #4E6680; margin-right: 6px; font-weight: 700; }
+.bilgi-not { display: block; margin: 10px 0; padding: 8px 12px; border-left: 4px solid #6F8CA8; border-radius: 8px; font-size: 14px; text-align: left; }
+details.bilgi-kutu { border-left-color: #6F8CA8; background: #F6F9FC; }
+details.bilgi-kutu > summary .kt-ad { color: #33475B; }
+details.bilgi-kutu > summary .bilgi-etiket { margin-left: 8px; }
+details.bilgi-kutu > summary .bilgi-islem { margin-left: 8px; }
+details.bilgi-kutu > summary::before { border-color: #6F8CA8; }
+.bilgi-tablo b { color: #33475B; }
+.bilgi-baglar { display: inline-flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
+.bilgi-baglar .lnk { padding: 2px 0; font-size: 13.5px; color: #3E5873; }
+.sirada.tek-bilgi.bilgi-kutu { background: #F6F9FC; border-color: #C9D6E3; border-left: 4px solid #6F8CA8; } /* ESK-1 A: Bugün'de yalnız bilgi veren tek satırlık bölüm */

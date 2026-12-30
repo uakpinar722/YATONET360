@@ -30,6 +30,7 @@ import { toplantiyaGit } from './Toplanti';
 import { DosyaOzetAc, GitDugmesi, BolumeGit, DosyaBag, konumaGit, ihbaraGit } from './DosyaBag';
 import { KART_HEDEFI } from './kartHedefleri';
 import { OnayaGonder } from './Dugme';
+import { DurumSatiri } from './DurumSatiri';
 import { basHarfBuyuk, kodsuz } from './Yazim';
 import { dugmeRenk } from './dugmeRenk';
 import { Katilimcilar } from './Katilimcilar';
@@ -41,6 +42,7 @@ export { Bos };
 export interface Kart {
   kimlik: string; tur: string; kategori: string; baslik: string; ozet: string | null; nesne_turu?: string | null; nesne_kimligi?: string | null; dosya_no?: string | null; oncelik: string; yaklasan?: boolean; son_zaman: string | null; sure_notu?: string | null; olusturma_zamani?: string; ortak_statu?: string; beklemede?: boolean; gecikmis?: boolean;
   kademe: number; kademe_sayisi: number; zincir_adlari?: string[] | null; durum: string; makam?: string; sonraki_rol?: string | null; hazirlayan_adi?: string | null; gerekce?: string | null; vekaleten?: boolean; arz_notlari?: string | null; kaynak_rol?: string | null;
+  hatirlatma_zamani?: string | null; hatirlatan_rol?: string | null; sahip_rol_adi?: string | null; // ESK-1 A
   yukseltme?: boolean; // EKSD-33: kart kişiye yalnız gecikme yükseltmesiyle (üst rol) geldi
 }
 export interface BugunVeri {
@@ -99,10 +101,11 @@ const TekrarSayisi = createContext<ReadonlyMap<string, number>>(new Map());
 function KartOzet({ k }: { k: Kart }) {
   const rolu = useContext(KartRolu)?.(k) ?? null; const tekrar = useContext(TekrarSayisi).get(k.kimlik) ?? 0; const [ac, setAc] = useState(false);
   const metin = k.ozet ? kartOzetMetni(k.ozet) : '';
-  const rozet = tekrar > 1 || rolu || k.beklemede || k.vekaleten || (k.oncelik && k.oncelik !== 'Normal');
+  const hat = k.hatirlatma_zamani && k.hatirlatan_rol && !k.yukseltme ? `${k.hatirlatan_rol} hatırlattı` : null; // ESK-1 A: sahibin kartında vurgulu not
+  const rozet = tekrar > 1 || rolu || k.beklemede || k.vekaleten || hat || (k.oncelik && k.oncelik !== 'Normal');
   if (!metin && !rozet) return null;
   return <div className={`kart-ozet${ac ? ' ko-acik' : ''}`}>
-    {tekrar > 1 && <Rozet s="kirmizi" c={`${tekrar} ${/Yedek/u.test(k.tur) ? 'Gece' : 'Kez'}`} />}{rolu && <Rozet s="lac kart-rol" c={rolu} />}{k.vekaleten && <Rozet s="gri" c="Vekâleten" />}{k.beklemede && <Rozet s="sari" c="Beklemede" />}{k.oncelik && k.oncelik !== 'Normal' && <Rozet s={ONCELIK[k.oncelik] ?? 'gri'} c={k.oncelik} />}
+    {hat && <Rozet s="turuncu" c={hat} />}{tekrar > 1 && <Rozet s="kirmizi" c={`${tekrar} ${/Yedek/u.test(k.tur) ? 'Gece' : 'Kez'}`} />}{rolu && <Rozet s="lac kart-rol" c={rolu} />}{k.vekaleten && <Rozet s="gri" c="Vekâleten" />}{k.beklemede && <Rozet s="sari" c="Beklemede" />}{k.oncelik && k.oncelik !== 'Normal' && <Rozet s={ONCELIK[k.oncelik] ?? 'gri'} c={k.oncelik} />}
     {metin && <span className="ko-metin" title={metin} role="button" tabIndex={0} aria-expanded={ac} aria-label={`Kart özeti: ${metin}`} onClick={() => setAc(!ac)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setAc(!ac); } }}>{metin}</span>}
   </div>;
 }
@@ -438,6 +441,25 @@ function KartGruplari({ l: l0, ciz, hedef, acik = false }: { l: Kart[]; ciz: (k:
 }
 const kartKimligi = (k: Kart) => k.kimlik;
 
+/**
+ * ESK-1 A (CEO 30.12.2026): Gecikmiş Dosya İşleri yalnız bilgidir (işlem kart sahibinde); ortak bilgi görünümüyle. Satırda Dosyaya Git (kartın hedef bölümü varsa oraya)
+ * ve Sorumluya Hatırlat (kart başına 24 saatte bir; sonra "Hatırlatıldı (saat)") küçük bağlantılardır.
+ */
+function GecikmisDosyaIsleri({ l, id }: { l: Kart[]; id: string }) {
+  const [h, setH] = useState<Record<string, string>>({}); const [m, setM] = useState('');
+  const roller = [...new Set(l.map((k) => k.sahip_rol_adi).filter((x): x is string => Boolean(x)))];
+  const saat = (z: string) => new Date(z).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: TZ }).replace(',', '');
+  const git = (k: Kart) => { const no = kartDosyaNo(k) ?? k.dosya_no ?? null; const hd = KART_HEDEFI[k.tur]; if (no) { if (hd && hd[0] === 'dosya') konumaGit('dosya', hd[1], no); else window.dispatchEvent(new CustomEvent('dosya-git', { detail: no })); } };
+  const hatirlat = (k: Kart) => { setM(''); void istek<{ hatirlatma: string }>(`/is/${k.kimlik}/hatirlat`, {}).then((r) => setH({ ...h, [k.kimlik]: r.hatirlatma })).catch((e) => { const z = (e as { hatirlatma?: string }).hatirlatma; if (z) setH({ ...h, [k.kimlik]: z }); setM((e as Error).message); }); };
+  return <KapaliBolum b="Gecikmiş Dosya İşleri" id={id} bilgi={roller.length === 1 ? roller[0] : 'kartın sorumlu rolü'} sayi={`${l.length} gecikmiş dosya işi`}>
+    {m && <div className="hata" role="alert">{m}</div>}
+    <div className="tablo bilgi-tablo"><STablo className="kartli"><thead><tr><th>İş</th><th className="sut-dar">Son Tarih</th><th className="sut-dar">İşlem</th></tr></thead><tbody>{l.map((k) => { const z = h[k.kimlik] ?? k.hatirlatma_zamani ?? null; const yeni = z && Date.now() - new Date(z).getTime() < 24 * 3_600_000;
+      return <tr key={k.kimlik}><td data-ad="İş"><b>{kartBaslik(k.baslik)}</b>{k.sahip_rol_adi && <span className="bilgi-islem"> · İşlem: {k.sahip_rol_adi}</span>}</td><td data-ad="Son Tarih" className="sut-dar">{k.son_zaman ? <SonTarih zaman={k.son_zaman} etiket="" kucuk /> : '—'}</td>
+        <td data-ad="İşlem" className="sut-dar"><span className="bilgi-baglar"><button type="button" className="lnk" onClick={() => git(k)}>Dosyaya Git</button>{yeni ? <span className="bilgi-islem">Hatırlatıldı ({saat(z!)})</span> : <button type="button" className="lnk" aria-label={`Sorumluya hatırlat: ${kartBaslik(k.baslik)}`} onClick={() => hatirlat(k)}>Sorumluya Hatırlat</button>}</span></td></tr>; })}</tbody></STablo></div>
+    <DurumSatiri tur="bilgi" bas="Bu işler süresinde tamamlanmadığı için size bildirildi." islem={roller.length === 1 ? roller[0] : 'kartın sorumlu rolü'}>İşlemi kartın sorumlusu yapar; Sorumluya Hatırlat ile öncelikli not gönderebilirsiniz.</DurumSatiri>
+  </KapaliBolum>;
+}
+
 /** EKS-6 (CEO 19.12.2026): Muhasebe ve Finans sekmelerinde o sekmenin iş kartları; Bugün sayfasındaki kartın aynısıdır (onay kartı onay, diğerleri işlem kartı). */
 export function KartListesi({ l, yenile }: { l: Kart[]; yenile: () => void }) {
   return <KartGruplari l={l} ciz={(k) => (k.kategori === 'onay' ? <OnayKarti key={k.kimlik} k={k} yenile={yenile} /> : <IslemKarti key={k.kimlik} k={k} yenile={yenile} />)} />;
@@ -666,10 +688,7 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
       {(kartSayisi > 10 || aranan) && <div className="ozet bugun-ara">{/* BGN-3; GMYB-T8: yalnız 10'dan çok kartta, tek satır */}<label htmlFor={sid('bugun-ara')}>Kartlarda Ara</label><input id={sid('bugun-ara')} type="search" placeholder="Dosya no, yat adı veya kelime" value={ara} onChange={(e) => setAra(e.target.value)} />{aranan && <div className="not">Arama sırasında yalnız eşleşen iş kartları gösterilir; paneller, toplantılar ve diğer bölümler arama temizlenince geri gelir.</div>}</div>}
 
       {/* EKS-2 (CEO 19.12.2026): kutu sırası Acil, Onay, İşlem, Süre, Duyuru; boş kutu görünmez. Diğer bölümler bunların altında önceliğe göre (BGN-1). */}
-      {yukT.length > 0 && <KapaliBolum b="Gecikmiş Dosya İşleri" id={sid('bugun-gecikmis-dosya')} uyari sayi={`${yukT.length} gecikmiş dosya işi`}>
-        <div className="tablo"><STablo className="kartli"><thead><tr><th>İş</th><th className="sut-dar">Son Tarih</th></tr></thead><tbody>{yukT.map((k) => <tr key={k.kimlik}><td data-ad="İş"><b>{kartBaslik(k.baslik)}</b></td><td data-ad="Son Tarih" className="sut-dar">{k.son_zaman ? <SonTarih zaman={k.son_zaman} etiket="" kucuk /> : '—'}</td></tr>)}</tbody></STablo></div>
-        <div className="not">Bu işler süresinde tamamlanmadığı için size bildirildi; işlem dosyanın sorumlu rolündedir.</div>
-      </KapaliBolum>}
+      {yukT.length > 0 && <GecikmisDosyaIsleri l={yukT} id={sid('bugun-gecikmis-dosya')} />}
       <section id={sid('bugun-acil')}>{/* 1. Acil */}
         {!ceo && !aranan && lgm && <NobetDevirKarti varsa={bildir('devir')} />}
         {/* GMYB-T7 (CEO 21.12.2026): olay yöneticisi kartı ve yükselen çağrı Acil başlığının altında */}
