@@ -24,7 +24,7 @@ export function IsletmeGideri() {
     <Aciklama>{`Aylık tavan ${ay(e(v.tavan))} EUR. Tavanı aşan gider gerekçesiyle CEO onayına gider. Gideri Ticari İşler Direktörü veya Bilgi İşlem Uzmanı girer.`}</Aciklama>
     {v.aylar.length === 0 && v.kalemler.length === 0 && <Bos m="İşletme gideri kaydı bulunmamaktadır." adim={v.giren ? 'Sunucu, alan adı, SMS ve benzeri aylık YATONET 360 giderlerini aşağıdaki formla giriniz.' : 'Gider girildiğinde aylık toplam ve kalemler burada görünür.'} />}
     {v.aylar.length > 0 && <GiderGrafigi aylar={v.aylar} tavan={v.tavan} />}
-    {v.aylar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Ay</th><th className="tutar">Toplam (EUR)</th><th className="tutar">Onayda (EUR)</th><th className="sut-dar">Tavan</th></tr></thead>
+    {v.aylar.length > 0 && <div className="tablo"><STablo className="kartli dengeli"><thead><tr><th>Ay</th><th className="tutar">Toplam (EUR)</th><th className="tutar">Onayda (EUR)</th><th className="sut-dar">Tavan</th></tr></thead>
       <tbody>{v.aylar.map((a) => <tr key={a.ay}><td data-ad="Ay"><b>{ayAdi(a.ay)}</b></td><td data-ad="Toplam (EUR)" className="tutar">{e(a.toplam)}</td><td data-ad="Onayda (EUR)" className="tutar">{a.onayda ? e(a.onayda) : '—'}</td>
         <td data-ad="Tavan" className="sut-dar">{(a.toplam ?? 0) > v.tavan ? <em className="rozet kirmizi">Aşıldı</em> : <em className="rozet yesil">İçinde</em>}</td></tr>)}</tbody></STablo></div>}
     {v.kalemler.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Ay</th><th>Kalem</th><th>Sağlayıcı</th><th className="tutar">Tutar (EUR)</th><th className="sut-dar">Durum</th><th>Gerekçe</th></tr></thead>

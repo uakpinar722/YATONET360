@@ -2549,3 +2549,6 @@ table.tka-tablo > thead > tr > th:nth-child(3) { width: 48%; } table.tka-tablo >
 table.tka-tablo > tbody > tr > td:nth-child(4) { text-align: right; }
 table.tka-tablo th.sut-dar, table.tka-tablo td.sut-dar { width: auto; }
 table.tka-tablo > tbody > tr > td:nth-child(3) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* CEO 30.12.2026: yan yana form kutularında etiket iki satıra taşsa da kutular aynı hizada başlar: etiket hücrede kalan boşluğu doldurur, kutu altta hizalanır */
+.form-uc > div, .form-iki > div, .iki-tarih > div { display: flex; flex-direction: column; }
+.form-uc > div > label:first-child, .form-iki > div > label:first-child, .iki-tarih > div > label:first-child { flex: 1 0 auto; display: flex; align-items: flex-end; }
