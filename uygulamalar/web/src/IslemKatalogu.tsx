@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Aciklama, ay } from './Aciklama';
 import { istek } from './api';
 import { Talimat } from './BolumAciklama';
-import { STablo } from './SiraliTablo';
+import { STablo, durumRenk } from './SiraliTablo';
 
 /** YG-1385, YG-858, YG-660: branş ve işlem kodu kataloğu araması ve kartela bağı. */
 export function IslemKatalogu() {
@@ -14,7 +14,7 @@ export function IslemKatalogu() {
     {v.kartelaBaglanmayan.length > 0 && <div className="soru hata"><span>Kataloğa bağlanamayan kartela kalemleri: {v.kartelaBaglanmayan.join(', ')}</span></div>}
     <label htmlFor="ik-q">Kod veya İşlem Ara</label><input id="ik-q" value={q} onChange={(e) => setQ(e.target.value)} />
     {v.sonuc.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Kod</th><th className="sut-dar">Düzey</th><th>Ad</th><th className="sut-dar">Durum</th></tr></thead>
-    <tbody>{v.sonuc.map((x) => <tr key={x.kod}><td data-ad="Kod" className="sut-dar"><b>{x.kod}</b></td><td data-ad="Düzey" className="sut-dar">{x.duzey}</td><td data-ad="Ad">{x.ad}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${x.durum === 'Yürürlükte' ? 'yesil' : 'gri'}`}>{x.durum}</em></td></tr>)}</tbody></STablo></div>}
+    <tbody>{v.sonuc.map((x) => <tr key={x.kod}><td data-ad="Kod" className="sut-dar"><b>{x.kod}</b></td><td data-ad="Düzey" className="sut-dar">{x.duzey}</td><td data-ad="Ad">{x.ad}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em></td></tr>)}</tbody></STablo></div>}
     <label htmlFor="ik-k">Kartela Kaleminin Kapsadığı İşlemler</label><input id="ik-k" placeholder="ör. TAHRIK-01.03.02-01" value={k} onChange={(e) => setK(e.target.value)} />
     <button className="btn2 kucuk" onClick={() => { setH(''); void istek<NonNullable<typeof ki>>(`/kartela/${encodeURIComponent(k.trim())}/islemler`).then(setKi).catch((e) => { setKi(null); setH(e.message); }); }}>Göster</button>
     {h && <div className="hata" role="alert">{h}</div>}

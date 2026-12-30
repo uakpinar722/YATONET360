@@ -3,7 +3,7 @@ import { KontrolListesi } from './KontrolListesi';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { Bolum, Talimat } from './BolumAciklama';
-import { STablo } from './SiraliTablo';
+import { STablo, durumRenk } from './SiraliTablo';
 
 type E = { kimlik: string; ad: string; gonderen_sistem: string; alan_sistem: string; bilgi_sinifi: string; siklik: string; durum: string };
 const ALAN: [string, string][] = [['ad', 'Bağlantı Adı'], ['gonderen', 'Gönderen Sistem'], ['alan', 'Alan Sistem'], ['kayitSahibi', 'Kayıt Sahibi'], ['tetikleyici', 'Tetikleyici'], ['siklik', 'Sıklık'], ['hataSorumlusu', 'Hata Sorumlusu'], ['hizmetBeklentisi', 'Hizmet Beklentisi'], ['amac', 'Veri Paylaşım Amacı']];
@@ -24,7 +24,7 @@ export function Entegrasyonlar() {
     Askıda: 'Yeniden açma ölçütü karşılanınca gerekçesiyle yeniden açınız.',
     Kapalı: 'Bağlantı kullanım dışı.',
   };
-  const RENK: Record<string, string> = { Taslak: 'gri', Onayda: 'mavi', Üretimde: 'yesil', İncelemede: 'sari', Askıda: 'kirmizi', Kapalı: 'gri' };
+  const RENK: Record<string, string> = { Üretimde: 'yesil', İncelemede: 'sari', Askıda: 'kirmizi' };
   const SINIF_RENK: Record<string, string> = { 'Kamuya Açık': 'yesil', Kurumsal: 'mavi', Gizli: 'sari', Kritik: 'kirmizi' };
   const acik = a.acik ?? '';
   return <details><summary><span className="oz-bas">Entegrasyonlar</span><span className="oz-ek">{v.kayitlar.length} bağlantı · {v.kayitlar.filter((x) => x.durum === 'Üretimde').length} üretimde</span></summary><Talimat b="Entegrasyonlar" />{m && <div className="not" role="status">{m}</div>}
@@ -35,7 +35,7 @@ export function Entegrasyonlar() {
         <td data-ad="Yön">{x.gonderen_sistem} → {x.alan_sistem}</td>
         <td data-ad="Bilgi Sınıfı" className="sut-dar"><em className={`rozet ${SINIF_RENK[x.bilgi_sinifi] ?? 'gri'}`}>{x.bilgi_sinifi}</em></td>
         <td data-ad="Sıklık" className="sut-dar">{x.siklik}</td>
-        <td data-ad="Durum" className="sut-dar"><em className={`rozet ${RENK[x.durum] ?? 'gri'}`}>{x.durum}</em></td>
+        <td data-ad="Durum" className="sut-dar"><em className={`rozet ${RENK[x.durum] ?? durumRenk(x.durum)}`}>{x.durum}</em></td>
         <td data-ad="Sıradaki Adım">{SIRADAKI[x.durum] ?? '—'}</td>
         <td className="sut-dar">{v.hazirlar && x.durum === 'Taslak' && <OnayaGonder rol="Ticari İşler Direktörü" className="btn2 kucuk" onClick={() => is(istek(`/entegrasyon/${x.kimlik}/onaya-gonder`, {}), 'Bağlantı üretime açma onayına gönderildi.')}>Onaya Gönder</OnayaGonder>}
           {v.hazirlar && x.durum === 'Üretimde' && <button className="btn2 kucuk ertele" onClick={() => setA({ ...a, acik: acik === x.kimlik ? '' : x.kimlik })}>Askıya Al</button>}

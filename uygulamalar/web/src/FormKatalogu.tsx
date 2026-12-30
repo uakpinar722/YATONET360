@@ -1,5 +1,5 @@
 import { OnayaGonder } from './Dugme';
-import { STablo } from './SiraliTablo';
+import { STablo, durumRenk } from './SiraliTablo';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { GenelForm } from './GenelForm';
@@ -27,7 +27,7 @@ export function FormKatalogu() {
       <div className="fk-ust"><div className="fk-ad"><span className="fk-kod">{x.kod}</span><b>{x.ad}</b></div>
         <div className="fk-dugmeler"><button className="btn2 kucuk birincil" onClick={() => void (a?.kod === x.kod ? setA(null) : istek<A>(`/form-katalogu/${x.kod}/alanlar`).then(setA).catch((e) => setM(e.message)))}>{a?.kod === x.kod ? 'Alanları Gizle' : 'Alanlar'}</button>{x.durum !== 'İptal' && <a className="btn2 kucuk git" href={`/api/form-katalogu/${x.kod}/bos.pdf`} target="_blank" rel="noreferrer">Boş Şablon</a>}
           {(v.yonetir || v.degisiklikTalebi) && x.durum !== 'İptal' && <button className="btn2 kucuk" onClick={() => setYon(yon === x.kod ? null : x.kod)}>{yon === x.kod ? 'Kapat' : 'Yönet'}</button>}</div></div>
-      <div className="fk-bilgi"><em className={`rozet ${x.durum === 'Yürürlükte' ? 'yesil' : x.durum === 'İptal' ? 'gri' : 'sari'}`}>{x.durum}</em><span className="fk-cip">{x.sinif}</span><span className="fk-cip">{x.bicim}</span><span className="fk-cip">Sürüm {x.surum}</span>{x.yerine && <span className="fk-cip">{x.durum === 'İptal' ? 'Yerine' : 'Önceki'}: {x.yerine}</span>}{x.durum !== 'İptal' && !x.sistem_karsiligi && <em className="rozet sari">Ekrana Bağlanmadı</em>}
+      <div className="fk-bilgi"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em><span className="fk-cip">{x.sinif}</span><span className="fk-cip">{x.bicim}</span><span className="fk-cip">Sürüm {x.surum}</span>{x.yerine && <span className="fk-cip">{x.durum === 'İptal' ? 'Yerine' : 'Önceki'}: {x.yerine}</span>}{x.durum !== 'İptal' && !x.sistem_karsiligi && <em className="rozet sari">Ekrana Bağlanmadı</em>}
         <span className="fk-kim">Dolduran: <b>{x.dolduran ?? '—'}</b> · Onaylayan: <b>{x.onaylayan ?? '—'}</b></span></div>
       {yon === x.kod && <div className="fk-yonet">
         {v.yonetir && <><label htmlFor={`fk-g-${x.kod}`}>Gerekçe</label><input id={`fk-g-${x.kod}`} value={g[x.kod] ?? ''} onChange={(e) => setG({ ...g, [x.kod]: e.target.value })} />

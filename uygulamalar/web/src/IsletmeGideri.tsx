@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Aciklama, ay } from './Aciklama';
 import { istek } from './api';
 import { sayiOku } from './bicim';
-import { STablo } from './SiraliTablo';
+import { STablo, durumRenk } from './SiraliTablo';
 import { Bos } from './Bos';
 import { Talimat } from './BolumAciklama';
 
@@ -28,7 +28,7 @@ export function IsletmeGideri() {
         <td data-ad="Tavan" className="sut-dar">{(a.toplam ?? 0) > v.tavan ? <em className="rozet kirmizi">Aşıldı</em> : <em className="rozet yesil">İçinde</em>}</td></tr>)}</tbody></STablo></div>}
     {v.kalemler.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Ay</th><th>Kalem</th><th>Sağlayıcı</th><th className="tutar">Tutar (EUR)</th><th className="sut-dar">Durum</th><th>Gerekçe</th></tr></thead>
       <tbody>{v.kalemler.map((k) => <tr key={k.kimlik}><td data-ad="Ay" className="sut-dar">{ayAdi(k.ay)}</td><td data-ad="Kalem"><b>{k.kalem}</b></td><td data-ad="Sağlayıcı">{k.saglayici}</td><td data-ad="Tutar (EUR)" className="tutar">{e(k.tutar_eur)}</td>
-        <td data-ad="Durum" className="sut-dar"><em className={`rozet ${k.durum === 'Onayda' ? 'sari' : k.durum === 'Reddedildi' ? 'kirmizi' : 'yesil'}`}>{k.durum}</em></td><td data-ad="Gerekçe">{k.gerekce ?? '—'}</td></tr>)}</tbody></STablo></div>}
+        <td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(k.durum)}`}>{k.durum}</em></td><td data-ad="Gerekçe">{k.gerekce ?? '—'}</td></tr>)}</tbody></STablo></div>}
     {v.giren && <div className="tam"><div className="yan">{al('ay', 'Ay', 'month')}{al('kalem', 'Kalem')}{al('saglayici', 'Sağlayıcı')}{al('tutar', 'Tutar (EUR)')}</div>{al('gerekce', 'Gerekçe (tavan aşılırsa)')}
       <button className="btn2 kucuk" onClick={() => void istek<{ durum: string }>('/yatonet-gideri', { ay: g.ay, kalem: g.kalem, saglayici: g.saglayici, tutar: sayiOku(g.tutar ?? ''), gerekce: g.gerekce }).then((r) => { setM(r.durum === 'Onayda' ? 'Tavan aşıldı; gider CEO onayına gönderildi.' : 'Gider kaydedildi.'); setG({}); return yk(); }).catch((x) => setM(x.message))}>Kaydet</button></div>}</details>;
 }

@@ -118,10 +118,17 @@ export function STablo({ children, onSirala, sira, kutu, bosSutunGizle = true, .
     <option value="">Sıralama Seçiniz</option>{secenek.flatMap((x) => [<option key={`${x.i}:1`} value={`${x.i}:1`}>{x.et} (Artan)</option>, <option key={`${x.i}:-1`} value={`${x.i}:-1`}>{x.et} (Azalan)</option>])}</select></label>{tablo}</>;
 }
 
-/** CEO 15.12.2026: liste tablolarında durum rozeti rengi; anlamı açık olmayan değer lacivert (nötr) kalır. */
-const YESIL = ['onaylandı', 'onaylı', 'kapandı', 'kapalı', 'tamamlandı', 'karşılandı', 'kabul', 'uygun', 'aktif', 'etkin', 'hazır', 'ödendi', 'teyitli', 'tanımlı', 'yürürlükte', 'serbest bırakıldı', 'doğrulandı', 'evet', 'var', 'sonuçlandı', 'tahsil edildi', 'mutabık'];
-const SARI = ['bekliyor', 'bekleniyor', 'onayda', 'taslak', 'açık', 'talep', 'incelemede', 'kontrol bekliyor', 'koşullu kabul', 'sürüyor', 'değerlendirilmedi', 'yanıtsız', 'hazırlanıyor', 'işlemde', 'planlandı', 'gönderildi', 'teyit bekleniyor', 'kısmi kabul', 'kısmi'];
-const KIRMIZI = ['reddedildi', 'ret', 'başarısız', 'gecikti', 'gecikmiş', 'karantina', 'etkin değil', 'eksik', 'eksik set', 'uygun değil', 'iptal', 'iptal edildi', 'süresi doldu', 'hata', 'iade edildi', 'tanımsız', 'kritik', 'hayır', 'bant dışı', 'itiraz edildi'];
+/** CEO 15.12.2026: liste tablolarında durum rozeti rengi; anlamı açık olmayan değer lacivert (nötr) kalır.
+ *  CEO 30.12.2026: bütün durum rozetleri (kart, liste, rapor) bu renkleri kullanır; durum sözlüğündeki yaygın durumlar listelere eklendi. */
+const YESIL = ['onaylandı', 'onaylı', 'kapandı', 'kapalı', 'tamamlandı', 'karşılandı', 'kabul', 'uygun', 'aktif', 'etkin', 'hazır', 'ödendi', 'teyitli', 'tanımlı', 'yürürlükte', 'serbest bırakıldı', 'doğrulandı', 'evet', 'var', 'sonuçlandı', 'tahsil edildi', 'mutabık',
+  'uygulandı', 'yanıtlandı', 'verildi', 'işlendi', 'üretimde', 'teslim alındı', 'teslim edildi', 'kabul edildi', 'kesin', 'uzlaştırıldı', 'sağlandı', 'sipariş onaylandı', 'geçerli', 'kapatıldı',
+  'yenilendi', 'eşleşti', 'yayında', 'tamam', 'ana kayda bağlandı', 'geçti', 'başarılı', 'imzalandı', 'teyit edildi', 'gönderim tamam'];
+const SARI = ['bekliyor', 'bekleniyor', 'onayda', 'taslak', 'açık', 'talep', 'incelemede', 'kontrol bekliyor', 'koşullu kabul', 'sürüyor', 'değerlendirilmedi', 'yanıtsız', 'hazırlanıyor', 'işlemde', 'planlandı', 'gönderildi', 'teyit bekleniyor', 'kısmi kabul', 'kısmi',
+  'onay bekliyor', 'onay bekleniyor', 'iç onayda', 'kontrolde', 'teyit bekliyor', 'doğrulama bekliyor', 'yanıt bekliyor', 'yanıtınız bekleniyor', 'ödeme bekliyor', 'yönlendirme bekliyor', 'kabul bekliyor',
+  'idari işlerde', 'müdürde', 'görüşte', 'ik kontrolünde', 'tid onayında', 'ceo onayında', 'doğrulamada', 'sipariş onayında', 'hukuk görüşünde', 'hazırlık', 'raporda', 'veri bekleniyor',
+  'yeni', 'önerildi', 'yenileme önerildi', 'ödeme talimatında', 'yönlendirildi', 'gelen talep', 'değişiklik var', 'kısmi teslim', 'sevk edildi', 'koşullu', 'koşullu onaylı', 'beklemede', 'kontrol ediliyor'];
+const KIRMIZI = ['reddedildi', 'ret', 'başarısız', 'gecikti', 'gecikmiş', 'karantina', 'etkin değil', 'eksik', 'eksik set', 'uygun değil', 'iptal', 'iptal edildi', 'süresi doldu', 'hata', 'iade edildi', 'tanımsız', 'kritik', 'hayır', 'bant dışı', 'itiraz edildi',
+  'askıda', 'geçici askıda', 'geçersiz', 'kayıp', 'durduruldu', 'iade', 'kabul edilmedi', 'süresi dolmuş', 'reddedilmiş', 'çıkarıldı', 'uygunsuz', 'açık bulgu'];
 export function durumRenk(d: string | null | undefined): string {
   const k = (d ?? '').trim().toLocaleLowerCase('tr-TR');
   return YESIL.includes(k) ? 'yesil' : SARI.includes(k) ? 'sari' : KIRMIZI.includes(k) ? 'kirmizi' : 'lac';

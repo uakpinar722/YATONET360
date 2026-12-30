@@ -3,7 +3,7 @@ import { SonucSatiri, hataIletisi } from './DurumSatiri';
 import { isoZaman } from './bicim';
 import { istek } from './api';
 import { Bolum } from './BolumAciklama';
-import { STablo } from './SiraliTablo';
+import { STablo, durumRenk } from './SiraliTablo';
 import { Bos } from './Bos';
 import { IlkOn } from './SiradakiAdim'; // EKSD-27: ilk 10 kayıt
 
@@ -22,7 +22,7 @@ export function SigortaSirketiListesi() {
   return <><Bolum b="Sigorta Şirketi Listesi" /><SonucSatiri m={m} />
     {l.length === 0 ? <Bos m="Sigorta şirketi kaydı bulunmamaktadır." adim="Aşağıdaki formla TSB kodu ve MERSİS unvanıyla ekleyiniz." /> : <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">TSB Kodu</th><th>Kısa Ad</th><th>Tam Unvan</th><th className="sut-dar">Durum</th></tr></thead>
       <tbody><IlkOn l={l} sutun={4} ciz={(x) => <tr key={x.tsb_kodu}><td data-ad="TSB Kodu" className="sut-dar">{x.tsb_kodu}</td><td data-ad="Kısa Ad"><b>{x.kisa_ad}</b></td><td data-ad="Tam Unvan">{x.tam_unvan}</td>
-        <td data-ad="Durum" className="sut-dar"><em className={`rozet ${x.durum === 'Aktif' ? 'yesil' : 'gri'}`}>{x.durum}</em></td></tr>} /></tbody></STablo></div>}
+        <td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em></td></tr>} /></tbody></STablo></div>}
     <div className="yan"><label htmlFor="ss-k">TSB Kodu (4 Hane)</label><input required id="ss-k" inputMode="numeric" maxLength={4} value={f.tsbKodu} onChange={(e) => setF({ ...f, tsbKodu: e.target.value.replace(/\D/g, '') })} />
     <label htmlFor="ss-a">Kısa Ad</label><input required id="ss-a" value={f.kisaAd} onChange={(e) => setF({ ...f, kisaAd: e.target.value })} />
     <label htmlFor="ss-t">Teyit Tarihi</label><input required id="ss-t" type="date" value={f.teyitTarihi} onChange={(e) => setF({ ...f, teyitTarihi: e.target.value })} /></div>
@@ -46,7 +46,7 @@ export function SigortaHesaplari() {
       <tbody><IlkOn l={l} sutun={6} ciz={(x) => <tr key={x.kimlik}><td data-ad="Sigorta Şirketi"><b>{x.sigortaci_adi}</b></td>
         <td data-ad="Sicil" className="sut-dar">{x.tsb_kodu ? <em className="rozet yesil">Bağlı</em> : <em className="rozet sari">Bağlı Değil</em>}</td>
         <td data-ad="Kullanıcı">{x.ad_soyad}</td><td data-ad="E-posta">{x.e_posta}</td>
-        <td data-ad="Hesap" className="sut-dar"><em className={`rozet ${x.hesap_durumu === 'Aktif' ? 'yesil' : x.hesap_durumu === 'Kapalı' ? 'gri' : 'sari'}`}>{x.hesap_durumu}</em></td>
+        <td data-ad="Hesap" className="sut-dar"><em className={`rozet ${durumRenk(x.hesap_durumu)}`}>{x.hesap_durumu}</em></td>
         <td className="sut-dar">{!x.tsb_kodu && f.tsbKodu && <button className="btn2 kucuk evet" onClick={() => void istek(`/sigorta-kullanici/${x.kimlik}/bagla`, { tsbKodu: f.tsbKodu }).then(() => { setM('Kullanıcı seçili şirket kaydına bağlandı.'); return yk(); }).catch((e) => setM(hataIletisi(e)))}>Seçili Şirkete Bağla</button>}
           {x.hesap_durumu !== 'Kapalı' && <button className="btn2 kucuk" onClick={() => setK({ ...k, id: x.kimlik })}>Kapat</button>}</td></tr>} /></tbody></STablo></div>}
     {k.id && <div className="ozet"><div>Hesap kapatma: {l.find((x) => x.kimlik === k.id)?.ad_soyad}</div>

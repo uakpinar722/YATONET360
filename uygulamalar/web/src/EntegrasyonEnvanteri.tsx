@@ -4,7 +4,7 @@ import { tarihSaat } from './bicim';
 import { istek } from './api';
 import { Bolum, Talimat } from './BolumAciklama';
 import { AD } from './AlanDeger';
-import { STablo } from './SiraliTablo';
+import { STablo, durumRenk } from './SiraliTablo';
 import { ParcaliSatir } from './ParcaliSatir';
 
 type S = { kaynakAlan: string; hedefAlan: string; donusum: string; eslestirme: string; varsayilan: string; guncellenme: string };
@@ -24,7 +24,7 @@ export function EntegrasyonEnvanteri() {
     {v.baglantilar.map((x) => { const eksik = [['Teknik Sahip', x.teknik_sahip], ['Hizmet Hesabı', x.hizmet_hesabi], ['Uç Nokta', x.uc_nokta], ['Sürüm', x.surum], ['Destek Yolu', x.destek_yolu]].filter(([, d]) => !d).map(([a]) => a);
       const adim = eksik.length ? `Düzenle ile eksik bilgileri giriniz: ${eksik.join(', ')}.` : !x.son_dogrulama ? 'Sahip ve amacı doğrulayınız.' : x.durum === 'Taslak' ? 'Taslak; üretime açma onayına gönderilmesi bekleniyor.' : 'Bilgiler tam; dönemsel doğrulamayı sürdürünüz.';
       return <div className={`ozet kart-sol${x.durum === 'İncelemede' || x.durum === 'Askıda' ? ' hata' : ''}`} key={x.kimlik}>
-      <div className="ust2"><b>{x.ad}</b><span><em className={`rozet ${x.durum === 'Üretimde' ? 'yesil' : x.durum === 'Askıda' ? 'kirmizi' : x.durum === 'Onayda' ? 'mavi' : 'gri'}`}>{x.durum}</em> <em className="rozet lac">{x.bilgi_sinifi}</em></span></div>
+      <div className="ust2"><b>{x.ad}</b><span><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em> <em className="rozet lac">{x.bilgi_sinifi}</em></span></div>
       <AD et="Yön">{x.gonderen_sistem} → {x.alan_sistem}{x.yon ? ` (${x.yon})` : ''}</AD>
       <AD et="Amaç">{x.paylasim_amaci}</AD>
       {x.veri_akisi && <AD et="Veri Akışı">{x.veri_akisi}</AD>}
@@ -48,5 +48,5 @@ export function EntegrasyonEnvanteri() {
           <button className="btn2 kucuk birincil" onClick={() => is(istek(`/entegrasyon-envanteri/${x.kimlik}`, { teknikSahip: g.teknikSahip, hizmetHesabi: g.hizmetHesabi, ucNokta: g.ucNokta, surum: g.surum, destekYolu: g.destekYolu, ...(g.ka ? { veriSozlesmesi: [...x.veri_sozlesmesi, { kaynakAlan: g.ka, hedefAlan: g.ha, donusum: g.do, eslestirme: g.es, varsayilan: g.va, guncellenme: g.gu }] } : {}) }), 'Envanter güncellendi.')}>Kaydet</button></>}
     </div>; })}
     <Bolum b="Toplu Dosya Aktarımları" />{v.aktarimlar.length ? <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Zaman</th><th>Ad</th><th className="sut-dar">Dönem</th><th>Kaynak</th><th className="tutar">Kayıt</th><th className="sut-dar">Sonuç</th><th>Karantina Nedeni</th><th className="tutar">Kabul</th><th className="tutar">Red</th><th>Reddedilen Satırlar</th></tr></thead>
-      <tbody>{v.aktarimlar.map((x) => <tr key={x.kimlik}><td data-ad="Zaman" className="sut-dar">{z(x.zaman)}</td><td data-ad="Ad"><b>{x.ad}</b></td><td data-ad="Dönem" className="sut-dar">{x.donem}</td><td data-ad="Kaynak">{x.kaynak}</td><td data-ad="Kayıt" className="tutar">{x.gercek_sayi}</td><td data-ad="Sonuç" className="sut-dar"><em className={`rozet ${x.sonuc === 'Karantina' ? 'kirmizi' : 'lac'}`}>{x.sonuc}</em></td><td data-ad="Karantina Nedeni">{x.karantina_nedeni || '—'}</td><td data-ad="Kabul" className="tutar">{x.sonuc !== 'Karantina' ? x.kabul_sayisi : '—'}</td><td data-ad="Red" className="tutar">{x.sonuc !== 'Karantina' ? x.red_sayisi : '—'}</td><td data-ad="Reddedilen Satırlar">{x.red_raporu.length ? x.red_raporu.map((r) => `${r.sira} (${r.neden})`).join(', ') : '—'}</td></tr>)}</tbody></STablo></div> : <Bos m="Toplu aktarım bulunmamaktadır." adim="Toplu dosya aktarımı tanımlandığında burada sahip ve amacıyla izlenir." />}</details>;
+      <tbody>{v.aktarimlar.map((x) => <tr key={x.kimlik}><td data-ad="Zaman" className="sut-dar">{z(x.zaman)}</td><td data-ad="Ad"><b>{x.ad}</b></td><td data-ad="Dönem" className="sut-dar">{x.donem}</td><td data-ad="Kaynak">{x.kaynak}</td><td data-ad="Kayıt" className="tutar">{x.gercek_sayi}</td><td data-ad="Sonuç" className="sut-dar"><em className={`rozet ${durumRenk(x.sonuc)}`}>{x.sonuc}</em></td><td data-ad="Karantina Nedeni">{x.karantina_nedeni || '—'}</td><td data-ad="Kabul" className="tutar">{x.sonuc !== 'Karantina' ? x.kabul_sayisi : '—'}</td><td data-ad="Red" className="tutar">{x.sonuc !== 'Karantina' ? x.red_sayisi : '—'}</td><td data-ad="Reddedilen Satırlar">{x.red_raporu.length ? x.red_raporu.map((r) => `${r.sira} (${r.neden})`).join(', ') : '—'}</td></tr>)}</tbody></STablo></div> : <Bos m="Toplu aktarım bulunmamaktadır." adim="Toplu dosya aktarımı tanımlandığında burada sahip ve amacıyla izlenir." />}</details>;
 }

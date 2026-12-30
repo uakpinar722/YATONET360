@@ -1,4 +1,5 @@
 import { useContext, useEffect, useState, type ReactNode } from 'react';
+import { durumRenk } from './SiraliTablo';
 import { istek } from './api';
 import { KartListesi, MaliErkenUyarilar, MaliKontrol, MasrafBelgeKontrol, SigortaTutarKontrol, TahsilatIzleme, aciliyetSirasi, kartBaslik, kartiGoster, type Kart } from './Bugun';
 import { Bos } from './Bos';
@@ -206,7 +207,7 @@ function BankaEkstresi() {
         {v.hareketler.map((x) => { const fat = sec[x.kimlik] ?? x.fatura ?? ''; return <tr key={x.kimlik}>
           <td data-ad="Tarih" className="sut-dar">{x.tarih.split('-').reverse().join('.')}</td><td data-ad="Tutar" className="tutar">{tr(x.tutar)} {x.para_birimi === 'TRY' ? 'TL' : x.para_birimi}</td>
           <td data-ad="Açıklama">{[x.karsi_taraf, x.aciklama].filter(Boolean).join(' · ') || '—'}</td>
-          <td data-ad="Öneri">{x.fatura_no ? <><b>{x.fatura_no}</b>{x.dosya_no ? ` · ${x.dosya_no}` : ''}{x.oneri_gerekcesi ? <div className="not">{x.oneri_gerekcesi}</div> : null}</> : <em className="rozet gri">{x.eslesme_durumu}</em>}</td>
+          <td data-ad="Öneri">{x.fatura_no ? <><b>{x.fatura_no}</b>{x.dosya_no ? ` · ${x.dosya_no}` : ''}{x.oneri_gerekcesi ? <div className="not">{x.oneri_gerekcesi}</div> : null}</> : <em className={`rozet ${durumRenk(x.eslesme_durumu)}`}>{x.eslesme_durumu}</em>}</td>
           <td data-ad="Karar">{v.karar && x.tutar > 0 ? <div className="tam">
             {!x.fatura && <><label htmlFor={`be-f-${x.kimlik}`}>Eşleşecek Fatura</label><select id={`be-f-${x.kimlik}`} value={fat} onChange={(e) => setSec({ ...sec, [x.kimlik]: e.target.value })}><option value="">Seçiniz</option>{faturalar.map((z) => <option key={z.kimlik} value={z.kimlik}>{z.fatura_no ?? 'Proforma'} · {z.dosya_no} · {z.muhatap} · Kalan {tr(z.kalan)} EUR</option>)}</select></>}
             <label htmlFor={`be-n-${x.kimlik}`}>Gerekçe (Reddet ve Kapsam Dışında Zorunlu)</label><input id={`be-n-${x.kimlik}`} value={not[x.kimlik] ?? ''} onChange={(e) => setNot({ ...not, [x.kimlik]: e.target.value })} />

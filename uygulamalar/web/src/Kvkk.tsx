@@ -79,7 +79,7 @@ function UyumGorevleri() {
   if (!l.length) return null;
   return <><Bolum b="Uyum Görevleri" /><Mesaj />{ilk.gorunen.map((x) => <div className="ozet kart-sol uyum-kart" key={x.kimlik}>{/* CEO 11.12.2026 */}
     <div className="ust2"><b>{basHarfBuyuk(x.ad)}{x.konu ? ` · ${x.konu}` : ''}</b><em className={`rozet ${x.renk ?? 'gri'}`}>{x.renk === 'kirmizi' ? 'Gecikti' : x.renk === 'sari' ? 'Süresi Yaklaşıyor' : 'Süresi Var'}</em></div>
-    <div className="uk-bilgi"><SonTarih zaman={x.son_tarih} gecikmis={x.renk === 'kirmizi'} /><span className={`rozet ${x.durum === 'Açık' ? 'lac' : 'yesil'}`}>{x.durum}</span></div>
+    <div className="uk-bilgi"><SonTarih zaman={x.son_tarih} gecikmis={x.renk === 'kirmizi'} /><span className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</span></div>
     {/* CEO 14.12.2026: kim yükler, kim doğrular ve sıradaki adım açık yazılır */}
     <AD et="Konu">{x.nesne_turu === 'Fatura No' ? 'Fatura' : (x.nesne_turu ?? '—')}{x.konu ? ` · ${x.konu}` : ''}</AD>
     <AD et="Sorumlu">{x.sorumlu_rol}</AD>
@@ -271,7 +271,7 @@ export function KvkkEkrani() {
       {ivIlk.gorunen.map((v) => { const sureli = v.durum === 'Açık' && !v.kurul_bildirim_zamani && v.bildirim_karari !== 'Bildirim Gerekmez'; const saat = (new Date(v.ogrenme_zamani).getTime() + 72 * 3_600_000 - Date.now()) / 3_600_000;
         const ton = !sureli ? 'gri' : saat < 0 ? 'kirmizi' : saat < 24 ? 'turuncu' : 'sari'; // CEO 11.12.2026: 72 saatlik bildirim süresine göre renk
         return <div className={`ozet kart-sol ihlal-kart ik-${ton}`} key={v.kimlik}>
-        <div className="ust2"><span className="ik-ust"><b className="ik-no">{v.olay_no}</b><span className="rozet lac">{v.olay_turu}</span><span className={`rozet ${v.durum === 'Açık' ? 'sari' : 'yesil'}`}>{v.durum}</span>{v.bildirim_karari && <span className="rozet gri">{v.bildirim_karari}</span>}</span>
+        <div className="ust2"><span className="ik-ust"><b className="ik-no">{v.olay_no}</b><span className="rozet lac">{v.olay_turu}</span><span className={`rozet ${durumRenk(v.durum)}`}>{v.durum}</span>{v.bildirim_karari && <span className={`rozet ${durumRenk(v.bildirim_karari)}`}>{v.bildirim_karari}</span>}</span>
           {sureli && <span className={`rozet ${ton === 'sari' ? 'sari' : 'kirmizi'}`}>⚠ {kalan(v.ogrenme_zamani).replace(/^(\d+) saat kaldı$/, '$1 Saat Kaldı').replace('72 saat aşıldı', '72 Saat Aşıldı')}</span>}</div>
         <div className="ik-ozet">{v.ozet}</div>
         {v.durum === 'Açık' && y.hud && <div className="tam">

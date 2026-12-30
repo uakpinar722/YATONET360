@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { Bos } from './Bos';
 import { Bolum } from './BolumAciklama';
-import { STablo } from './SiraliTablo';
+import { STablo, durumRenk } from './SiraliTablo';
 import { ZenginSecim } from './ZenginSecim';
 
 type S = { kod: string; ad: string; ozet: string; sure_dk: number; adim: number; roller: string[]; en_iyi: number | null; basarili: boolean; suren: string | null; zorunlu: boolean };
@@ -94,7 +94,7 @@ type OtL = { egitmen: boolean; oturumlar: { kimlik: string; ad: string; durum: s
 type Ot = { kimlik: string; ad: string; dosya: Record<string, string>; sureDk: number; durum: string; baslangic: string; kuran: string; benimOturumum: boolean;
   katilimcilar: { rol: string; ad: string; ben: boolean; puan: number; azami: number; gecti: boolean | null }[]; adim: A | null; siraBende: boolean; siradaki: { rol: string; ad: string } | null;
   gecmis: { adim: number; rol: string; ad_soyad: string; soru: string; secim: string; dogru: boolean; durduruldu: boolean; dogruCevap: string | null; aciklama: string; sistemMesaji: string | null }[] };
-const DURUM_RENK: Record<string, string> = { 'Sürüyor': 'sari', 'Tamamlandı': 'yesil', 'İptal': 'gri' };
+const DURUM_RENK: Record<string, string> = { 'Sürüyor': 'sari', 'Tamamlandı': 'yesil' };
 
 /** SIM-2 (CEO 11.12.2026): çoklu simülasyon. Eğitmen senaryodaki her rolü bir personele atar; sıra kimdeyse o yanıtlar, diğerleri akışı canlı izler. */
 export function CokluSimulasyon() {
@@ -141,7 +141,7 @@ export function CokluSimulasyon() {
       <div className="dugmeler sag"><button className="btn2 kucuk" onClick={() => setKur(false)}>Vazgeç</button><button className="btn kucuk" disabled={!secili || secili.roller.some((r) => !at[r])} onClick={kurGonder}>Oturumu Kur</button></div></div>}
     {l.oturumlar.length === 0 ? <Bos m="Katıldığınız çoklu simülasyon oturumu bulunmamaktadır." adim={l.egitmen ? 'Yeni Oturum Kur düğmesiyle senaryo seçip rolleri personele atayınız.' : 'Eğitmeniniz sizi bir oturuma atadığında bildirim alırsınız ve oturum burada görünür.'} />
       : <div className="sn-kartlar">{l.oturumlar.map((x) => <div key={x.kimlik} className={`sn-kart${x.durum === 'Tamamlandı' ? ' gecti' : x.durum === 'Sürüyor' ? ' suruyor' : ''}`}>
-        <div className="sn-ust"><b>{x.ad}</b><span className={`rozet ${DURUM_RENK[x.durum] ?? 'gri'}`}>{x.durum}</span></div>
+        <div className="sn-ust"><b>{x.ad}</b><span className={`rozet ${DURUM_RENK[x.durum] ?? durumRenk(x.durum)}`}>{x.durum}</span></div>
         <div className="sn-ozet">Katılımcılar: {x.katilimcilar ?? '—'}</div>
         <div className="sn-bilgi"><span><i>Adım</i>{Math.min(x.adim, x.toplam)} / {x.toplam}</span><span><i>Eğitmen</i>{x.kuran}</span><span><i>Başlangıç</i>{new Date(x.baslangic).toLocaleDateString('tr-TR')}</span></div>
         <div className="dugmeler"><button className="btn2 kucuk btn-olumlu" onClick={() => { setM(''); setAc(x.kimlik); }}>{x.durum === 'Sürüyor' ? 'Oturuma Katıl' : 'Sonucu Gör'}</button></div></div>)}</div>}
