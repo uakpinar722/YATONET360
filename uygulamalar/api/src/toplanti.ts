@@ -172,7 +172,7 @@ export function toplantiYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const e = lgmDegil(o.grup, y); if (e) return e;
     const { kisiler, baslangic, sureDk } = (i.body ?? {}) as { kisiler?: string[]; baslangic?: string; sureDk?: number };
     const bas = new Date(baslangic ?? '');
-    if (!Array.isArray(kisiler) || isNaN(bas.getTime()) || !Number.isInteger(sureDk)) return y.code(400).send({ hata: 'Eksik bilgi.' });
+    if (!Array.isArray(kisiler) || isNaN(bas.getTime()) || !Number.isInteger(sureDk)) return y.code(400).send({ hata: `Eksik: ${[!Array.isArray(kisiler) && 'Katılımcılar', isNaN(bas.getTime()) && 'Başlangıç', !Number.isInteger(sureDk) && 'Süre (Dakika)'].filter(Boolean).join(', ')}.` }); // ZOR-1
     return { cakisanlar: await cakisanlar([...kisiler, o.kullanici], bas, sureDk!) };
   });
 

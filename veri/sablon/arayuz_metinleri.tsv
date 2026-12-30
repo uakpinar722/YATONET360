@@ -5625,3 +5625,6 @@ Nihai Hakediş (EUR)
 Tutar en çok {} olabilir.		
 Açık dosyanız olduğu için izin süresince işlerinizi yürütecek vekili seçiniz.		
 İzin Süresince Vekil		
+* işaretli alanlar günü kapatmak için zorunludur; ölçüm veya engel yoksa "Yok" yazınız.		
+Günü kapatmak için eksik: {}.		
+İlk adım: Türü seçip unvanı veya adı soyadı, kişi türünü, telefon veya e-postayı ve ili yazarak ilk paydaş kaydını açınız.		

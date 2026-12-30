@@ -100,7 +100,7 @@ export function tedarikYollari(s: FastifyInstance, b: Baglam) {
     const kl = g.kalemler ?? [];
     const ks = (i.body as { kritikSinif?: string; belgeSartlari?: string }).kritikSinif || null; const bs = (i.body as { belgeSartlari?: string }).belgeSartlari?.trim() || null; // YG-1593
     if (ks && !['K1', 'K2', 'K3', 'K4'].includes(ks)) return y.code(400).send({ hata: 'Kritik sınıfı listeden seçiniz.' });
-    if (!kl.length || kl.some((k) => !k.tanim?.trim() || !k.parcaNo?.trim() || !(Number(k.miktar) > 0) || !k.birim?.trim() || !(sayiGirdi(k.bedel) && Number(k.bedel) >= 0))) return y.code(400).send({ hata: 'Kalem bilgileri eksiktir.' });
+    if (!kl.length || kl.some((k) => !k.tanim?.trim() || !k.parcaNo?.trim() || !(Number(k.miktar) > 0) || !k.birim?.trim() || !(sayiGirdi(k.bedel) && Number(k.bedel) >= 0))) { const eksik = !kl.length ? ['En Az Bir Kalem'] : kl.flatMap((k, n) => [!k.tanim?.trim() && `${n + 1}. Kalem Tanımı`, !k.parcaNo?.trim() && `${n + 1}. Kalem Parça No`, !(Number(k.miktar) > 0) && `${n + 1}. Kalem Miktarı`, !k.birim?.trim() && `${n + 1}. Kalem Birimi`, !(sayiGirdi(k.bedel) && Number(k.bedel) >= 0) && `${n + 1}. Kalem Bedeli`].filter((x): x is string => Boolean(x))); return y.code(400).send({ hata: `Eksik: ${eksik.join(', ')}.`, eksik }); } // ZOR-1
     const f = (await b.db.query(`SELECT kayit_rolleri, kayit_asamasi, ag_statusu FROM kurulus WHERE kimlik = $1`, [g.tedarikci])).rows[0];
     if (!f || !f.kayit_rolleri?.includes('Tedarikçi')) return y.code(400).send({ hata: 'Kayıt tedarikçi değildir.' });
     if (f.ag_statusu !== 'Aktif' || !['Onaylı', 'Koşullu Onaylı'].includes(f.kayit_asamasi)) return y.code(409).send({ hata: 'Sipariş için onaylı ve aktif bir tedarikçi seçmenizi rica ederiz.' });

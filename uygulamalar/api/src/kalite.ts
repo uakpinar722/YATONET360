@@ -109,16 +109,30 @@ export async function ilerlemeEngeli(db: Db, e: { kimlik: string; dosya_ref: str
   return null;
 }
 
+/** ZOR-1: kabul engelinin düğmesi (api.ts takılan adım: islem + hedef bölüm kimliği; web SiradakiAdim bolumKimligi ile aynı). */
+export function kabulEngeliYonu(hata: string): { islem?: string; hedef?: string } {
+  if (hata.includes('gereklilik')) return { islem: 'Kalite Planına Git', hedef: 'bolum-kalite-planı' };
+  if (hata.includes('uygunsuzluk')) return { islem: 'Uygunsuzluklara Git', hedef: 'bolum-uygunsuzluklar' };
+  if (hata.includes('testin')) return { islem: 'Testlere Git', hedef: 'bolum-testler' };
+  return {};
+}
+
 /** YG-281, YG-287, YG-289: kabul kapısı. Açık Kritik, başarısız son test veya kanıtsız gereklilikte kabul yok; koşullu kabul yalnız Minör açıkta. */
 export async function kabulEngeli(db: Db, e: { kimlik: string; dosya_ref: string }, sonuc: string): Promise<string | null> {
   if (sonuc === 'Ret') return null;
-  const acik = (await db.query(`SELECT sinif, emniyet_isareti FROM uygunsuzluk WHERE (is_emri_ref = $1 OR (is_emri_ref IS NULL AND dosya_ref = $2)) AND statu NOT IN ('Kapalı', 'Geçersiz')`, [e.kimlik, e.dosya_ref])).rows;
-  if (acik.some((n) => n.sinif === 'Kritik' || n.emniyet_isareti)) return 'Kabul için açık Kritik uygunsuzluğun kapanması bekleniyor.';
-  if (acik.some((n) => n.sinif === 'Majör')) return 'Koşullu kabul yalnız Minör açık işler için verilir; Majör uygunsuzluk açıktır.';
-  if (sonuc === 'Kabul' && acik.some((n) => n.sinif === 'Minör')) return 'Açık Minör uygunsuzluk varken yalnız koşullu kabul verilir.';
+  const acik = (await db.query(`SELECT sinif, emniyet_isareti, uygunsuzluk_no no FROM uygunsuzluk WHERE (is_emri_ref = $1 OR (is_emri_ref IS NULL AND dosya_ref = $2)) AND statu NOT IN ('Kapalı', 'Geçersiz')`, [e.kimlik, e.dosya_ref])).rows;
+  // ZOR-1: engel iletileri kaydı adıyla söyler (uygunsuzluk no, test, gereklilik); kabulEngeliYonu düğmeyi ilgili bölüme bağlar.
+  const nolar = (f: (n: { sinif: string; emniyet_isareti: boolean }) => boolean) => acik.filter(f).map((n) => n.no as string).join(', ');
+  if (acik.some((n) => n.sinif === 'Kritik' || n.emniyet_isareti)) return `Kabul için açık Kritik uygunsuzluğun kapanması bekleniyor: ${nolar((n) => n.sinif === 'Kritik' || n.emniyet_isareti)}.`;
+  if (acik.some((n) => n.sinif === 'Majör')) return `Koşullu kabul yalnız Minör açık işler için verilir; Majör uygunsuzluk açıktır: ${nolar((n) => n.sinif === 'Majör')}.`;
+  if (sonuc === 'Kabul' && acik.some((n) => n.sinif === 'Minör')) return `Açık Minör uygunsuzluk varken yalnız koşullu kabul verilir: ${nolar((n) => n.sinif === 'Minör')}.`;
   // Yenilenmemiş son testler bakılır; yeniden test başarılıysa önceki başarısız kayıt kalır ama kapıyı tutmaz.
-  if ((await db.query(`SELECT 1 FROM test_kaydi t WHERE t.dosya_ref = $1 AND ($2::uuid = '00000000-0000-0000-0000-000000000000' OR t.is_emri_ref IS NULL OR t.is_emri_ref = $2) AND (t.sonuc = 'Başarısız' OR t.durum <> 'Tamamlandı') AND NOT EXISTS (SELECT 1 FROM test_kaydi n WHERE n.onceki_test_ref = t.kimlik AND n.dosya_ref = t.dosya_ref) LIMIT 1` /* DNT-162: nihai kabulde iş emrine bağlı testler de; yeniden test aynı dosyada olmalı */, [e.dosya_ref, e.kimlik])).rowCount) return 'Kabul için Başarısız veya tamamlanmamış testin sonuçlanması bekleniyor.';
-  if (sonuc === 'Kabul' && (await db.query(`SELECT 1 FROM gereklilik_satiri g JOIN kalite_plani p ON p.kimlik = g.plan_ref WHERE p.dosya_ref = $1 AND p.durum = 'Onaylı' AND g.durum = 'Açık' LIMIT 1`, [e.dosya_ref])).rowCount) return 'Teknik kabul için kanıta bağlanmamış gerekliliğin tamamlanması bekleniyor.';
+  const testler = (await db.query(`SELECT t.test_no || ' ' || t.test_grubu || ' (' || CASE WHEN t.sonuc = 'Başarısız' THEN 'Başarısız' ELSE t.durum END || ')' ad FROM test_kaydi t WHERE t.dosya_ref = $1 AND ($2::uuid = '00000000-0000-0000-0000-000000000000' OR t.is_emri_ref IS NULL OR t.is_emri_ref = $2) AND (t.sonuc = 'Başarısız' OR t.durum <> 'Tamamlandı') AND NOT EXISTS (SELECT 1 FROM test_kaydi n WHERE n.onceki_test_ref = t.kimlik AND n.dosya_ref = t.dosya_ref) LIMIT 5` /* DNT-162: nihai kabulde iş emrine bağlı testler de; yeniden test aynı dosyada olmalı */, [e.dosya_ref, e.kimlik])).rows.map((r) => r.ad as string);
+  if (testler.length) return `Kabul için Başarısız veya tamamlanmamış testin sonuçlanması bekleniyor: ${testler.join(', ')}.`;
+  if (sonuc === 'Kabul') {
+    const gl = (await db.query(`SELECT coalesce(g.km_no || ' · ', '') || g.gereklilik ad FROM gereklilik_satiri g JOIN kalite_plani p ON p.kimlik = g.plan_ref WHERE p.dosya_ref = $1 AND p.durum = 'Onaylı' AND g.durum = 'Açık' ORDER BY g.km_no NULLS LAST LIMIT 10`, [e.dosya_ref])).rows.map((r) => r.ad as string);
+    if (gl.length) return `Teknik kabul için kanıta bağlanmamış gereklilik var: ${gl.join('; ')}. Kalite Planı bölümünde her gerekliliği doğrulama kanıtına bağlayınız.`;
+  }
   const eksik = await isBolgesiFotoEksigi(db, e.kimlik); if (eksik.length) return `Kabul için iş bölgesinin "Sonrası" fotoğrafı bekleniyor: ${eksik.join(', ')}.`;
   return null;
 }
@@ -334,7 +348,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const n = await ncr((i.params as { id: string }).id, o.kullanici); const g = (i.body ?? {}) as Record<string, string | undefined>;
     if (!n) return yok(y);
     if (!(await rolVar(o.kullanici, KALITE_TEKNIK))) return y.code(403).send({ hata: 'Kök neden analizini kalite veya teknik rol yapar.' }); // DNT-162
-    if (['problem', 'dogrudan', 'katki', 'bariyer', 'kokNeden', 'tekrar'].some((a) => !g[a]?.trim())) return y.code(400).send({ hata: 'Kök neden analizinin tüm alanları zorunludur.' });
+    { const AD: Record<string, string> = { problem: 'Problem Tanımı', dogrudan: 'Doğrudan Neden', katki: 'Katkı Faktörleri', bariyer: 'Bariyer Analizi', kokNeden: 'Kök Neden', tekrar: 'Tekrar Olasılığı' }; const eksik = Object.keys(AD).filter((a) => !g[a]?.trim()).map((a) => AD[a]!); if (eksik.length) return y.code(400).send({ hata: `Kök neden analizinde eksik: ${eksik.join(', ')}.`, eksik }); } // ZOR-1
     if (/^\s*(dikkatsizlik|ihmal|personel hatası|kişi hatası)\s*\.?\s*$/i.test(g.kokNeden!)) return y.code(400).send({ hata: 'Kök nedeni kişi yerine süreç ve sistem etkenleriyle yazmanızı rica ederiz.' });
     const r = (await b.db.query(`INSERT INTO kok_neden_analizi (uygunsuzluk_ref, problem_tanimi, dogrudan_neden, katki_faktorleri, bariyer_analizi, kok_neden, tekrar_olasiligi, analist_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING kimlik`, [n.kimlik, g.problem, g.dogrudan, g.katki, g.bariyer, g.kokNeden, g.tekrar, o.kullanici])).rows[0];
     await b.db.query(`UPDATE uygunsuzluk SET kok_neden_ref = $2 WHERE kimlik = $1`, [n.kimlik, r.kimlik]);
@@ -760,7 +774,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     if (!(await rolVar(o.kullanici, ['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)']))) return y.code(403).send({ hata: 'Teknik kabulü Teknik Uzman verir.' });
     if (e.statu !== 'Tamamlandı') return y.code(409).send({ hata: 'Firma işi tamamlandı bildirmemiştir.' });
     const eng = await kabulEngeli(b.db, e, 'Koşullu Kabul');
-    if (eng) return y.code(409).send({ hata: eng });
+    if (eng) return y.code(409).send({ hata: eng, ...kabulEngeliYonu(eng) });
     const kl = g.kalemler ?? [];
     if (!kl.length || kl.some((x) => !x.tanim?.trim() || !x.etki?.trim() || !x.hedef || !(sayiGirdi(x.bedel) && Number(x.bedel) >= 0) || x.bedel === undefined)) return y.code(400).send({ hata: 'Her açık iş tanım, etki, hedef tarih ve bedel taşır.' }); // YG-841
     if (!g.bitis || (new Date(`${g.bitis}T23:59:59+03:00`).getTime() - Date.now()) / 86_400_000 > 31) return y.code(400).send({ hata: 'Koşul bitişi en geç 30 gündür.' });
@@ -847,7 +861,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     if (!(await erisim(id, o.kullanici))) return yok(y);
     if (!(await rolVar(o.kullanici, ['Teknik Müdür', KM]))) return y.code(403).send({ hata: 'Nihai kabulü Teknik Müdür veya Hukuk, Risk ve Uyum Direktörü kaydeder.' });
     const r = await nihaiKabulYap(b.db, id, o.kullanici);
-    return 'hata' in r ? y.code(r.hata[0]).send({ hata: r.hata[1] }) : r;
+    return 'hata' in r ? y.code(r.hata[0]).send({ hata: r.hata[1], ...kabulEngeliYonu(r.hata[1]) }) : r;
   });
 
   // YG-371, YG-372, YG-373, YG-374, YG-375, YG-1432: izni firma tesisten alır, belgesini yükler; LGM düzenlemez, onaylamaz, yalnız görür. En fazla 12 saat geçerli.
@@ -921,7 +935,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
  */
 export async function nihaiKabulYap(db: Pool | PoolClient, id: string, kullanici: string): Promise<{ hata: [number, string] } | { garantiBaslangic: string | null }> {
   { const sira = await nihaiKabulSirasi(db, id); if (sira) return { hata: [409, sira] }; } // S1: aşama ve teknik kabul sırası
-  if ((await db.query(`SELECT 1 FROM uygunsuzluk WHERE dosya_ref = $1 AND statu NOT IN ('Kapalı', 'Geçersiz') LIMIT 1`, [id])).rowCount) return { hata: [409, 'Nihai kabul için açık uygunsuzluğun kapanması bekleniyor.'] };
+  { const un = (await db.query(`SELECT uygunsuzluk_no FROM uygunsuzluk WHERE dosya_ref = $1 AND statu NOT IN ('Kapalı', 'Geçersiz') ORDER BY uygunsuzluk_no LIMIT 10`, [id])).rows.map((r) => r.uygunsuzluk_no as string); if (un.length) return { hata: [409, `Nihai kabul için açık uygunsuzluğun kapanması bekleniyor: ${un.join(', ')}.`] }; } // ZOR-1
   const eng = await kabulEngeli(db, { kimlik: '00000000-0000-0000-0000-000000000000', dosya_ref: id }, 'Kabul');
   if (eng) return { hata: [409, eng] };
   if ((await db.query(`SELECT 1 FROM acik_is_kalemi p JOIN kabul_kaydi a ON a.kimlik = p.kabul_ref WHERE a.dosya_ref = $1 AND p.kapanis_zamani IS NULL LIMIT 1`, [id])).rowCount) return { hata: [409, 'Açık iş kalemi vardır.'] };

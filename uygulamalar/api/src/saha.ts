@@ -985,7 +985,7 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
     if (k.kok_neden_ref) return y.code(409).send({ hata: 'Bu garanti olayının kök neden analizi kayıtlıdır.' });
     const seviye = k.tekrarlayan ? 'Ayrıntılı' : 'Kısa';
     const alanlar = seviye === 'Kısa' ? ['problem', 'dogrudan', 'kokNeden'] : ['problem', 'dogrudan', 'katki', 'bariyer', 'kokNeden', 'tekrar'];
-    if (alanlar.some((a) => !g[a]?.trim())) return y.code(400).send({ hata: seviye === 'Kısa' ? 'Problem, doğrudan neden ve kök neden zorunludur.' : 'Tekrarlayan olayda ayrıntılı analizin tüm alanları zorunludur.' });
+    { const AD: Record<string, string> = { problem: 'Problem Tanımı', dogrudan: 'Doğrudan Neden', katki: 'Katkı Faktörleri', bariyer: 'Bariyer Analizi', kokNeden: 'Kök Neden', tekrar: 'Tekrar Olasılığı' }; const eksik = alanlar.filter((a) => !g[a]?.trim()).map((a) => AD[a] ?? a); if (eksik.length) return y.code(400).send({ hata: `${seviye === 'Kısa' ? 'Kök neden analizinde' : 'Tekrarlayan olayın ayrıntılı analizinde'} eksik: ${eksik.join(', ')}.`, eksik }); } // ZOR-1
     if (/^\s*(dikkatsizlik|ihmal|personel hatası|kişi hatası)\s*\.?\s*$/i.test(g.kokNeden!)) return y.code(400).send({ hata: 'Kök nedeni kişi yerine süreç ve sistem etkenleriyle yazmanızı rica ederiz.' });
     const r = (await kokNedenAnaliziKayitEkle(b.db, { garanti_ref: id, seviye: seviye, problem_tanimi: g.problem!.trim(), dogrudan_neden: g.dogrudan!.trim(), katki_faktorleri: g.katki?.trim() || null, bariyer_analizi: g.bariyer?.trim() || null, kok_neden: g.kokNeden!.trim(), tekrar_olasiligi: g.tekrar?.trim() || null, analist_ref: o.kullanici }, ['kimlik'])).rows[0];
     await b.db.query(`UPDATE garanti_sikayet SET kok_neden_ref = $2, kok_neden_tamam = true WHERE kimlik = $1`, [id, r.kimlik]);

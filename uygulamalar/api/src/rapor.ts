@@ -155,7 +155,7 @@ export function raporYollari(s: FastifyInstance, b: Baglam) {
     if ((await b.db.query(`SELECT 1 FROM bulgu WHERE dosya_ref = $1 AND teyit_bekliyor LIMIT 1`, [id])).rowCount) return y.code(409).send({ hata: 'Teyit bekleyen (beyan ile gözlemi ayrıştırılmamış) bulgu vardır; önce teyit ediniz.' });
     const tur = g.tur ?? 'İlk Rapor';
     if (!['İlk Rapor', 'Ek Teknik Rapor', 'Garanti İnceleme Raporu'].includes(tur)) return y.code(400).send({ hata: 'Rapor türünü seçiniz.' });
-    if (['kapsam', 'incelenen', 'saha', 'yontem', 'bulgular', 'acikSorular', 'analiz', 'oneriler', 'uzmanlik'].some((a) => !g[a]?.trim())) return y.code(400).send({ hata: 'Raporun tüm zorunlu alanlarını doldurmanızı rica ederiz.' });
+    { const AD: Record<string, string> = { kapsam: 'Görevlendirme Kapsamı', incelenen: 'İncelenen Alan', saha: 'Saha Koşulları', yontem: 'Yöntem ve Ölçüt', bulgular: 'Bulgular', acikSorular: 'Açık Sorular', analiz: 'Analiz ve Risk', oneriler: 'Öneriler', uzmanlik: 'Uzmanlık Sınırı' }; const eksik = Object.keys(AD).filter((a) => !g[a]?.trim()).map((a) => AD[a]!); if (eksik.length) return y.code(400).send({ hata: `Raporda eksik: ${eksik.join(', ')}.`, eksik }); } // ZOR-1
     // YG-714: ek inceleme gerektiren alan sorusu yanıtsız geçilemez.
     if (!['Evet', 'Hayır'].includes(g.ekInceleme ?? '')) return y.code(400).send({ hata: 'Ek inceleme gerektiren alan bulunup bulunmadığını belirtiniz.' });
     if (g.ekInceleme === 'Evet' && !g.ekIncelemeAlani?.trim()) return y.code(400).send({ hata: 'Ek inceleme gerektiren alanı yazınız.' });

@@ -93,7 +93,7 @@ export function entegrasyonYollari(s: FastifyInstance, b: Baglam) {
   s.post('/entegrasyon', oturumlu, async (i, y) => {
     const o = i.oturum!; if (!(await rolVar(o.kullanici, HAZIRLAR))) return yok(y);
     const g = (i.body ?? {}) as Partial<Record<(typeof ALAN)[number], string>>;
-    if (ALAN.some((a) => !String(g[a] ?? '').trim())) return y.code(400).send({ hata: 'Tüm tanım alanları ve veri paylaşım amacı zorunludur.' });
+    { const AD: Record<string, string> = { ad: 'Bağlantı Adı', gonderen: 'Gönderen Sistem', alan: 'Alan Sistem', kayitSahibi: 'Kayıt Sahibi', tetikleyici: 'Tetikleyici', siklik: 'Sıklık', bilgiSinifi: 'Bilgi Sınıfı', hataSorumlusu: 'Hata Sorumlusu', hizmetBeklentisi: 'Hizmet Beklentisi', amac: 'Veri Paylaşım Amacı' }; const eksik = ALAN.filter((a) => !String(g[a] ?? '').trim()).map((a) => AD[a]!); if (eksik.length) return y.code(400).send({ hata: `Eksik: ${eksik.join(', ')}.`, eksik }); } // ZOR-1
     if (!SINIF.includes(g.bilgiSinifi!)) return y.code(400).send({ hata: 'Bilgi sınıfını seçiniz.' });
     const c = await b.db.connect();
     try {

@@ -25,7 +25,7 @@ export function Paydaslar() {
       {alan('vergi_no', 'Vergi Numarası')}{alan('yetkili_ad', 'Yetkili Kişi')}{alan('yetkili_gorev', 'Yetkilinin Görevi')}{alan('telefon', 'Telefon')}{alan('eposta', 'E-posta')}{alan('il', 'İl')}{alan('adres', 'Adres')}{alan('notlar', 'Not')}
       {kimlik && <><label htmlFor="pd-d">Durum</label><select id="pd-d" value={f.durum} onChange={(e) => setF({ ...f, durum: e.target.value })}><option>Aktif</option><option>Pasif</option></select></>}
       <div className="dugmeler"><button type="button" className="btn2 birincil" disabled={!f.tur} onClick={kaydet}>Paydaş Kaydını Kaydet</button>{kimlik && <button type="button" className="btn2" onClick={() => { setF(BOS); setKimlik(''); }}>Vazgeç</button>}</div>
-      <div className="ozet">{v.kayitlar.length === 0 ? <>Paydaş kaydı bulunmamaktadır.<div className="ilk-adim">İlk adım: Türü seçip zorunlu alanları doldurarak ilk paydaş kaydını açınız.</div></> : v.kayitlar.map((x) => (
+      <div className="ozet">{v.kayitlar.length === 0 ? <>Paydaş kaydı bulunmamaktadır.<div className="ilk-adim">İlk adım: Türü seçip unvanı veya adı soyadı, kişi türünü, telefon veya e-postayı ve ili yazarak ilk paydaş kaydını açınız.</div></> : v.kayitlar.map((x) => (
         <div key={x.kimlik}>
           <strong>{x.paydas_no}</strong> · {x.tur} · {x.unvan} · {x.durum}{x.eksikler.length ? <span className="uyari"> · Eksik: {x.eksikler.join(', ')}</span> : ' · Tam'}
           <button type="button" className="btn2 kucuk" onClick={() => { setKimlik(x.kimlik); setF(Object.fromEntries(Object.keys(BOS).map((k) => [k, String((x as Record<string, unknown>)[k] ?? '')]))); }}>Düzenle</button>

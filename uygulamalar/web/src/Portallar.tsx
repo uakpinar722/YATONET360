@@ -1,3 +1,4 @@
+import { EksikSatiri, eksikAlanlar, ilkEksigeGit, type EksikAlan } from './Eksik';
 import { OnayKoduYardim } from './DenemeKodu';
 import { FotografListesi } from './FotografListesi';
 import { Blok } from './SiradakiAdim';
@@ -113,7 +114,10 @@ export function GunlukKayit({ isEmri, yap }: { isEmri: string; yap: (f: () => Pr
   const [konum, setKonum] = useState<{ enlem: number; boylam: number } | null>(null); const [fm, setFm] = useState('');
   // YG-493, YG-500 (KVKK-1): konum yalnız kullanıcı "Konumumu Kaydet"e dokununca ve AYD-KONUM aydınlatmasıyla verilen izinle alınır.
   const konumAl = () => navigator.geolocation?.getCurrentPosition((p) => setKonum({ enlem: p.coords.latitude, boylam: p.coords.longitude }), () => setFm('Konum alınamadı.'), { timeout: 10000, maximumAge: 60_000 });
-  const kaydet = (kapat: boolean) => void yap(() => istek(`/firma-portal/is-emri/${isEmri}/gunluk`, { ...f, fotograflar: fot, kapat, ...(konum ?? {}) }).then((x) => { taslakTemizle(TK); return x; }), kapat ? 'Gün kapatıldı.' : 'Kayıt saklandı.');
+  // ZOR-1: Günü Kapat için eksik alanlar adıyla; eksikle basılınca ilk eksik alana gidilir.
+  const alanlar: EksikAlan[] = [{ ad: 'Yapılan Faaliyet', id: `gl-f-${isEmri}`, dolu: Boolean(f.faaliyet.trim()) }, { ad: 'Fotoğraf', id: `gl-foto-${isEmri}`, dolu: fot.length > 0 }, { ad: 'Ölçümler', id: `gl-o-${isEmri}`, dolu: Boolean(f.olcumler.trim()) }, { ad: 'Engel', id: `gl-e-${isEmri}`, dolu: Boolean(f.engel.trim()) }, { ad: 'Sonraki Plan', id: `gl-p-${isEmri}`, dolu: Boolean(f.sonrakiPlan.trim()) }, { ad: 'Sorumlu', id: `gl-s-${isEmri}`, dolu: Boolean(f.sorumlu.trim()) }];
+  const eksik = eksikAlanlar(alanlar).map((a) => a.ad);
+  const kaydet = (kapat: boolean) => { if (kapat && ilkEksigeGit(alanlar)) { setFm(`Günü kapatmak için eksik: ${eksik.join(', ')}.`); return; } void yap(() => istek(`/firma-portal/is-emri/${isEmri}/gunluk`, { ...f, fotograflar: fot, kapat, ...(konum ?? {}) }).then((x) => { taslakTemizle(TK); return x; }), kapat ? 'Gün kapatıldı.' : 'Kayıt saklandı.'); };
   const fotoCek = async (d: File) => {
     const q = new URLSearchParams({ ad: `Günlük Fotoğrafı ${new Date().toLocaleString('tr-TR')}`, tur: 'Saha Fotoğrafı', bagTuru: 'İş Emri', bagKimligi: isEmri, kaynak: 'Sistem', dosya: d.name || 'foto.jpg', kamera: '1', ...(konum ? { enlem: String(konum.enlem), boylam: String(konum.boylam) } : {}) });
     const rn = window.ReactNativeWebView;
@@ -126,16 +130,17 @@ export function GunlukKayit({ isEmri, yap }: { isEmri: string; yap: (f: () => Pr
   };
   return (
     <Blok baslik="Günlük Kayıt">
-      <label htmlFor={`gl-f-${isEmri}`}>Yapılan Faaliyet</label><input id={`gl-f-${isEmri}`} value={f.faaliyet} onChange={(e) => setF({ ...f, faaliyet: e.target.value })} />
-      <FotografListesi id={`gl-foto-${isEmri}`} etiket="Günlük Fotoğrafları" degerler={fot} degis={setFot} bagTuru="İş Emri" bagKimligi={isEmri} tur="İş Emri Kanıtı" />{/* FOT-1; çevrimdışı kuyruklu çekim aşağıdaki Fotoğraf Çek ile sürer */}
+      <div className="form-ipucu">* işaretli alanlar günü kapatmak için zorunludur; ölçüm veya engel yoksa "Yok" yazınız.</div>
+      <label htmlFor={`gl-f-${isEmri}`}>Yapılan Faaliyet</label><input required id={`gl-f-${isEmri}`} value={f.faaliyet} onChange={(e) => setF({ ...f, faaliyet: e.target.value })} />
+      <FotografListesi id={`gl-foto-${isEmri}`} etiket="Günlük Fotoğrafları *" degerler={fot} degis={setFot} bagTuru="İş Emri" bagKimligi={isEmri} tur="İş Emri Kanıtı" />{/* FOT-1; çevrimdışı kuyruklu çekim aşağıdaki Fotoğraf Çek ile sürer */}
       <IzinKapisi tur="Kamera"><label htmlFor={`gl-k-${isEmri}`}>Fotoğraf Çek</label><input id={`gl-k-${isEmri}`} type="file" accept="image/*" capture="environment" onChange={(e) => { const d = e.target.files?.[0]; e.target.value = ''; if (d) void fotoCek(d); }} /></IzinKapisi>
       {fm && <div className="not" role="status">{fm}</div>}{konum ? <div className="not">Konum kayda eklenecek.</div> : <IzinKapisi tur="Konum"><button className="btn2 kucuk birincil" onClick={konumAl}>Konumumu Kaydet</button></IzinKapisi>}
-      <label htmlFor={`gl-o-${isEmri}`}>Ölçümler</label><input id={`gl-o-${isEmri}`} value={f.olcumler} onChange={(e) => setF({ ...f, olcumler: e.target.value })} />
-      <label htmlFor={`gl-e-${isEmri}`}>Engel</label><input id={`gl-e-${isEmri}`} value={f.engel} onChange={(e) => setF({ ...f, engel: e.target.value })} />
-      <label htmlFor={`gl-p-${isEmri}`}>Bir Sonraki Çalışma Günü Planı</label><input id={`gl-p-${isEmri}`} value={f.sonrakiPlan} onChange={(e) => setF({ ...f, sonrakiPlan: e.target.value })} />
-      <label htmlFor={`gl-s-${isEmri}`}>Sorumlu</label><input id={`gl-s-${isEmri}`} value={f.sorumlu} onChange={(e) => setF({ ...f, sorumlu: e.target.value })} />
+      <label htmlFor={`gl-o-${isEmri}`}>Ölçümler</label><input required id={`gl-o-${isEmri}`} value={f.olcumler} onChange={(e) => setF({ ...f, olcumler: e.target.value })} />
+      <label htmlFor={`gl-e-${isEmri}`}>Engel</label><input required id={`gl-e-${isEmri}`} value={f.engel} onChange={(e) => setF({ ...f, engel: e.target.value })} />
+      <label htmlFor={`gl-p-${isEmri}`}>Bir Sonraki Çalışma Günü Planı</label><input required id={`gl-p-${isEmri}`} value={f.sonrakiPlan} onChange={(e) => setF({ ...f, sonrakiPlan: e.target.value })} />
+      <label htmlFor={`gl-s-${isEmri}`}>Sorumlu</label><input required id={`gl-s-${isEmri}`} value={f.sorumlu} onChange={(e) => setF({ ...f, sorumlu: e.target.value })} />
       <label htmlFor={`gl-d-${isEmri}`}>Saha Düzeni (Saha Koordinatörü atanmamışsa zorunlu; düzenliyse "Uygun")</label><input id={`gl-d-${isEmri}`} value={f.sahaDuzeni} onChange={(e) => setF({ ...f, sahaDuzeni: e.target.value })} />
-      <div className="not">Günü kapatabilmeniz için zorunlu alanları tamamlamanızı rica ederiz.</div>
+      <EksikSatiri eksik={eksik} onek="Günü Kapatmak için Eksik" />
       <div className="dugmeler"><button className="btn2 birincil" onClick={() => kaydet(false)}>Kaydı Sakla</button><button className="btn evet" onClick={() => kaydet(true)}>Günü Kapat</button></div>
     </Blok>
   );

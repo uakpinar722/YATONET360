@@ -143,7 +143,7 @@ export function teknikKabulYollari(s: FastifyInstance, b: Baglam) {
       for (const k of taslak) { const h = await kontrolListesiTamamla(c, k.kimlik, o.kullanici, eksikler); if (h) return dur(h[0], h[1]); }
       const garanti = await garantiVarsayilani(c, id);
       const n = await (await import('./kalite.js')).nihaiKabulYap(c, id, o.kullanici);
-      if ('hata' in n) return dur(n.hata[0], n.hata[1]);
+      if ('hata' in n) { await c.query('ROLLBACK'); return y.code(n.hata[0]).send({ hata: n.hata[1], ...(await import('./kalite.js')).kabulEngeliYonu(n.hata[1]) }); } // ZOR-1
       await kartlariKapat(c, { tur: TEKNIK_KABUL_ONAYI, nesne: id, durum: ['Bekliyor'] });
       await kartlariKapat(c, { tur: 'Garanti Kararı', nesne: id, durum: ['Bekliyor'] });
       // Teslim aşaması kendiliğinden; kapı engeli onayı geri almaz, eksik Dosya Sorumlusuna görev olur.

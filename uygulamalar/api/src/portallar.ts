@@ -225,7 +225,7 @@ export function tesisTedarikciYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
     if (!(await rolBak(o.kullanici, ['Tedarik Uzmanı']))) return y.code(403).send({ hata: 'Teklif talebini Tedarik Uzmanı açar.' });
     const kl = g.kalemler ?? [];
-    if (!g.tedarikci || !UUID.test(g.tedarikci) || !g.sonZaman || !kl.length || kl.some((k) => !k.tanim?.trim() || !(Number(k.miktar) > 0) || !k.birim?.trim())) return y.code(400).send({ hata: 'Tedarikçi, son zaman ve kalem bilgileri zorunludur.' });
+    if (!g.tedarikci || !UUID.test(g.tedarikci) || !g.sonZaman || !kl.length || kl.some((k) => !k.tanim?.trim() || !(Number(k.miktar) > 0) || !k.birim?.trim())) { const eksik = [!(g.tedarikci && UUID.test(g.tedarikci)) && 'Tedarikçi', !g.sonZaman && 'Son Zaman', !kl.length && 'En Az Bir Kalem', ...kl.flatMap((k, n) => [!k.tanim?.trim() && `${n + 1}. Kalem Tanımı`, !(Number(k.miktar) > 0) && `${n + 1}. Kalem Miktarı`, !k.birim?.trim() && `${n + 1}. Kalem Birimi`])].filter((x): x is string => Boolean(x)); return y.code(400).send({ hata: `Eksik: ${eksik.join(', ')}.`, eksik }); } // ZOR-1
     const f = (await b.db.query(`SELECT kayit_rolu, kayit_rolleri FROM kurulus WHERE kimlik = $1`, [g.tedarikci])).rows[0];
     if (!f?.kayit_rolleri?.includes('Tedarikçi')) return y.code(400).send({ hata: 'Kayıt tedarikçi değildir.' });
     // YG-1427: kalem onaylı kapsamın bir satırına bağlanabilir; fiyatı o satırın teklif maliyeti olur.

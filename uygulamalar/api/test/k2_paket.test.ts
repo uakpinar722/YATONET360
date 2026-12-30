@@ -121,3 +121,14 @@ describe('HKD-1, HKD-2: firma hakediş ekranı; ara hakediş doğrulanmış iler
     expect(m.hakedisler.find((h: { kimlik: string }) => h.kimlik === r2.json().kimlik).limit).toMatchObject({ yarim: 7000, nihai: true });
   });
 });
+
+describe('ZOR-1: teknik kabul engeli gerekliliği adıyla söyler ve Kalite Planına götürür', () => {
+  it('kanıta bağlanmamış gereklilik adı iletide; yön düğmesi Kalite Planı bölümü', async () => {
+    const d = await o.dosyaAc();
+    const p = (await o.sup.query(`INSERT INTO kalite_plani (dosya_ref, surum, kabul_sinifi, ozet, durum, hazirlayan_ref) VALUES ($1, 1, 'A', 'Plan', 'Onaylı', $2) RETURNING kimlik`, [d.kimlik, o.K.tu])).rows[0].kimlik;
+    await o.sup.query(`INSERT INTO gereklilik_satiri (plan_ref, gereklilik, dogrulama) VALUES ($1, 'Laminasyon kalınlığı 6 mm', 'Ölçüm')`, [p]);
+    const { kabulEngeli, kabulEngeliYonu } = await import('../src/kalite.js');
+    const h = await kabulEngeli(o.db, { kimlik: '00000000-0000-0000-0000-000000000000', dosya_ref: d.kimlik }, 'Kabul');
+    expect(h).toContain('Laminasyon kalınlığı 6 mm'); expect(kabulEngeliYonu(h!)).toEqual({ islem: 'Kalite Planına Git', hedef: 'bolum-kalite-planı' });
+  });
+});

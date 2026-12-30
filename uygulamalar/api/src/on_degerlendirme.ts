@@ -60,7 +60,9 @@ export function onDegerlendirmeYollari(s: FastifyInstance, b: Baglam) {
     const bekleme = BEKLEME[String(g.sonuc ?? '')]; const bk = (g.bekleme ?? {}) as { sorumlu?: string; hedefTarih?: string };
     if (bekleme && (!bk.sorumlu || !(await dosyaErisimi(b.db, bk.sorumlu, id)) || !bk.hedefTarih || !/^\d{4}-\d{2}-\d{2}$/.test(bk.hedefTarih) || bk.hedefTarih <= istanbulBugun())) return y.code(400).send({ hata: 'Bu sonuçta Beklemede işareti için sorumlu ve ileri bir hedef tarih zorunludur.' });
     const eksik = ALANLAR.filter((a) => !ISTEGE.has(a) && !String(g[a] ?? '').trim());
-    if (eksik.length || RISKLER.some((r) => !CEVAP.includes(risk[r] ?? ''))) return y.code(400).send({ hata: 'Tüm zorunlu alanları ve risk taramasını doldurunuz.', eksik });
+    { const AD: Record<string, string> = { sonBilgi: 'Esas Alınan Son Bilgi Tarihi', kaynaklar: 'İncelenen Kaynaklar', yeterlilik: 'Bilgi Yeterliliği', yeterlilikGerekcesi: 'Bilgi Yeterliliği Gerekçesi ve Eksik Listesi', uzmanliklar: 'Gerekli Uzmanlıklar', sonuc: 'Ön Değerlendirme Sonucu', yontem: 'Yöntem Kararı', oncelikTeyidi: 'Öncelik Teyidi', kapsam: 'Görevlendirme Kapsamı ve Karar Sınırı', kronoloji: 'Olay Özeti ve Kronoloji', olgular: 'Doğrulanmış Olgular', beyanlar: 'Beyanlar, Gözlemler ve Varsayımlar', sonrakiAdim: 'Sonraki Adım', acikKonular: 'Açık Konular' };
+      const adlar = [...eksik.map((a) => AD[a] ?? a), ...RISKLER.filter((r) => !CEVAP.includes(risk[r] ?? '')).map((r) => `Risk Taraması: ${r}`)];
+      if (adlar.length) return y.code(400).send({ hata: `Eksik: ${adlar.join(', ')}.`, eksik: adlar }); } // ZOR-1: eksik dizisi artık alan adlarıdır
     const veriler = Object.fromEntries(ALANLAR.map((a) => [a, String(g[a] ?? '').trim()]));
     const c = await b.db.connect();
     try {

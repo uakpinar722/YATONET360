@@ -163,10 +163,13 @@ export function sahaKayitYollari(s: FastifyInstance, b: Baglam) {
     const onceki = await b.db.query(`SELECT 1 FROM firma_gunluk_kaydi WHERE fotograflar && $1::uuid[] AND NOT (is_emri_ref = $2 AND tarih = (now() AT TIME ZONE 'Europe/Istanbul')::date) LIMIT 1`, [fot, e.kimlik]);
     if (onceki.rowCount) return y.code(409).send({ hata: 'Aynı fotoğraf başka bir kayıtta kanıt olarak kullanılmıştır.' });
     // YG-504: ölçüm ve engel de zorunludur; yoksa "Yok" yazılır.
-    if (g.kapat && (!g.faaliyet?.trim() || !fot.length || !g.sonrakiPlan?.trim() || !g.sorumlu?.trim() || !g.olcumler?.trim() || !g.engel?.trim())) return y.code(400).send({ hata: 'Günü kapatabilmeniz için zorunlu alanları (faaliyet, fotoğraf, ölçümler, engel; yoksa "Yok", sonraki gün planı, sorumlu) tamamlamanızı rica ederiz.' });
+    if (g.kapat) { // ZOR-1: yalnız eksik alanlar adıyla
+      const eksik = [!g.faaliyet?.trim() && 'Yapılan Faaliyet', !fot.length && 'Fotoğraf', !g.olcumler?.trim() && 'Ölçümler', !g.engel?.trim() && 'Engel', !g.sonrakiPlan?.trim() && 'Sonraki Plan', !g.sorumlu?.trim() && 'Sorumlu'].filter((x): x is string => Boolean(x));
+      if (eksik.length) return y.code(400).send({ hata: `Günü kapatmak için eksik: ${eksik.join(', ')}. Ölçüm veya engel yoksa "Yok" yazınız.`, eksik });
+    }
     // YG-053: Saha Koordinatörü atanmamışsa günlük saha düzeninden Firma Yetkilisi sorumludur; gün, saha düzeni beyanı olmadan kapanmaz.
     const sahaSorumlusu = Boolean((await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Saha Koordinatörü' AND bitis_zamani IS NULL LIMIT 1`, [e.dosya_ref])).rowCount);
-    if (g.kapat && !sahaSorumlusu && !g.sahaDuzeni?.trim()) return y.code(400).send({ hata: 'Bu işte Saha Koordinatörü atanmamıştır; günlük saha düzeninden firma yetkilisi sorumludur. Saha düzeni durumunu (düzenli ise "Uygun") yazmanızı rica ederiz.' });
+    if (g.kapat && !sahaSorumlusu && !g.sahaDuzeni?.trim()) return y.code(400).send({ hata: 'Bu işte Saha Koordinatörü atanmamıştır; günlük saha düzeninden firma yetkilisi sorumludur. Eksik: Saha Düzeni (düzenliyse "Uygun" yazınız).', eksik: ['Saha Düzeni'] });
     const r = (await b.db.query(`INSERT INTO firma_gunluk_kaydi (is_emri_ref, kurulus_ref, tarih, faaliyet, fotograflar, olcumler, engel, sonraki_plan, sorumlu, durum, giren_ref, kapanis_zamani, saha_duzeni) VALUES ($1,$2,(now() AT TIME ZONE 'Europe/Istanbul')::date,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
       ON CONFLICT (is_emri_ref, tarih) DO UPDATE SET faaliyet = EXCLUDED.faaliyet, fotograflar = EXCLUDED.fotograflar, olcumler = EXCLUDED.olcumler, engel = EXCLUDED.engel, sonraki_plan = EXCLUDED.sonraki_plan, sorumlu = EXCLUDED.sorumlu, durum = EXCLUDED.durum, kapanis_zamani = EXCLUDED.kapanis_zamani, saha_duzeni = EXCLUDED.saha_duzeni WHERE firma_gunluk_kaydi.durum = 'Açık' RETURNING kimlik, durum`,
     [e.kimlik, e.kurulus_ref, g.faaliyet?.trim() || null, fot, g.olcumler?.trim() || null, g.engel?.trim() || null, g.sonrakiPlan?.trim() || null, g.sorumlu?.trim() || null, g.kapat ? 'Kapatıldı' : 'Açık', o.kullanici, g.kapat ? new Date() : null, g.sahaDuzeni?.trim() || null])).rows[0];
