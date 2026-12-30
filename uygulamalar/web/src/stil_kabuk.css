@@ -2479,3 +2479,4 @@ details.kart-grup > summary .oz-ek.oz-kirmizi { color: var(--hata); font-weight:
 dl.ozet-tanim .ot-grup { display: contents; }
 dl.ozet-tanim .ot-grup-bas { grid-column: 1 / -1; margin-top: 8px; font-size: 13px; font-weight: 800; color: var(--lac); text-align: left; }
 dl.ozet-tanim .ot-grup:first-child .ot-grup-bas { margin-top: 0; }
+.dugmeler > .eksik-durum { flex: 1 1 100%; } /* BTN-3: düğme satırındaki gerekçe satırı tam genişlik */

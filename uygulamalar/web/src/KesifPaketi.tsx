@@ -155,7 +155,7 @@ export function KesifPaketiFirma({ isEmri, yap, eski, dosya, adimBildir }: { isE
           <td data-ad="Birim">{k.kartela ? k.birim : birimSec(k, n, degis, '')}</td>
           <td data-ad="İşlem"><button type="button" className="btn2 kucuk hayir cerceve" onClick={() => setKalemler(kalemler.filter((_, i) => i !== n))}>Sil</button></td></tr>)}
           </tbody></STablo></div>}
-    {raporEksik.length > 0 && <DurumSatiri tur="dikkat" bas={"Fiyat Teklifine geçmek için eksik bilgi var"} alanlar={raporEksik} />}
+    {raporEksik.length > 0 && <DurumSatiri tur="dikkat" bas={`Fiyat Teklifine geçilemez: ${raporEksik.length} bilgi eksik`} alanlar={raporEksik} />}
     <button className="btn2 birincil" disabled={raporEksik.length > 0} onClick={fiyataGec}>Fiyat Teklifine Geç</button>
     </>}
     {fiyatta && <>
@@ -176,7 +176,7 @@ export function KesifPaketiFirma({ isEmri, yap, eski, dosya, adimBildir }: { isE
           <td data-ad="Tutar" className="tutar">{eur(tutarHesap(k))}</td>
           <td data-ad="İşlem"><button type="button" className="btn2 kucuk hayir cerceve" tabIndex={-1} onClick={() => setFiyatKalemleri(fiyatKalemleri.filter((_, i) => i !== n))}>Sil</button></td></tr>)}
           <tr><td data-ad="Kalem"><b>Genel Toplam</b></td><td /><td /><td /><td data-ad="Tutar" className="tutar"><b>{eur(toplam)}</b></td><td /></tr></tbody></STablo></div>}
-      {fiyatEksik.length > 0 && <DurumSatiri tur="dikkat" bas={"Göndermek için eksik bilgi var"} alanlar={fiyatEksik} />}
+      {/* BTN-3 (CEO 30.12.2026): düğme Teknik Rapor ve Fiyat Teklifi eksiklerinin tamamını bekler; gerekçe ikisini birlikte sayar. */}{eksik.length > 0 && <DurumSatiri tur="dikkat" bas={`Gönderilemez: ${eksik.length} bilgi eksik`} alanlar={eksik} />}
       <button className="btn2 birincil" disabled={eksik.length > 0} onClick={gonder}>Teknik Rapor ve Fiyat Teklifini Gönder</button>
     </>}
   </Blok>;
