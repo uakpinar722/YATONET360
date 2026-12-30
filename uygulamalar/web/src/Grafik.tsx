@@ -6,8 +6,12 @@ import { useId, type ReactNode } from 'react';
  */
 export const RENK = { lac: '#16233F', brz: '#A6743E', yesil: '#2E7D4F', sari: '#C9861A', turuncu: '#E8711C', kirmizi: '#C0392B', gri: '#9AA3AD', mavi: '#2F6FD6' };
 
-export function KpiKutu({ et, deger, alt, ton = 'lac' }: { et: string; deger: ReactNode; alt?: ReactNode; ton?: 'lac' | 'yesil' | 'sari' | 'kirmizi' | 'brz' }) {
-  return <div className={`kpi kpi-${ton}`}><div className="kpi-et">{et}</div><div className="kpi-deger">{deger}</div>{alt && <div className="kpi-alt">{alt}</div>}</div>;
+/** CEO 30.12.2026: oran verilirse kutunun altında hedef çizgili ince çubuk grafik. */
+export function KpiKutu({ et, deger, alt, ton = 'lac', oran, hedef }: { et: string; deger: ReactNode; alt?: ReactNode; ton?: 'lac' | 'yesil' | 'sari' | 'kirmizi' | 'brz'; oran?: number | null; hedef?: number }) {
+  const o = oran === undefined || oran === null ? null : Math.max(0, Math.min(100, oran));
+  return <div className={`kpi kpi-${ton}`}><div className="kpi-et">{et}</div><div className="kpi-deger">{deger}</div>
+    {oran !== undefined && <span className="kpi-cubuk" role="progressbar" aria-label={et} aria-valuemin={0} aria-valuemax={100} aria-valuenow={o ?? undefined}><span className="kpi-dolu" style={{ width: `${o ?? 0}%` }} />{hedef !== undefined && <span className="kpi-hedef" style={{ left: `${hedef}%` }} title={`Hedef %${hedef}`} />}</span>}
+    {alt && <div className="kpi-alt">{alt}</div>}</div>;
 }
 
 /** Yüzde halkası; hedef verilirse halka üzerinde hedef çizgisi; renk hedefe göre (altı sarı, çok altı kırmızı). */
