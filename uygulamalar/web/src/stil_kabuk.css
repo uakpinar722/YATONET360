@@ -2489,3 +2489,5 @@ table.is-tablo td.it-ac .btn2 { margin: 0; white-space: nowrap; }
 .hk-kare { width: 12px; height: 12px; border-radius: 2px; box-sizing: border-box; }
 .hk-ucgen { border-left-width: 7px; border-right-width: 7px; border-bottom-width: 13px; }
 .hk-daire { width: 13px; height: 13px; }
+/* CEO 30.12.2026: gelen ileti metni iki yana yaslı; satır sonunda tireyle bölme yok */
+.gi-ileti > span:last-child { flex: 1 1 100%; text-align: justify; text-align-last: left; hyphens: manual; -webkit-hyphens: manual; overflow-wrap: normal; word-break: normal; }
