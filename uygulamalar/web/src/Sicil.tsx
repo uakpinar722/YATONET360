@@ -18,6 +18,7 @@ import { FirmaBrans } from './FirmaBrans';
 import { istek, type Ben } from './api';
 import { TarafSecici } from './KayitSecici';
 import { SoruIpucu, Bolum, Talimat } from './BolumAciklama';
+import { EksikSatiri, eksikAlanlar, ilkEksigeGit, type EksikAlan } from './Eksik';
 
 interface Firma { kimlik: string; sicil_no: string; ticari_unvan: string; kayit_rolu: string; kayit_rolleri?: string[]; yurt_disi_firma?: boolean; kayit_asamasi: string; ag_statusu: string; uzun_sure_guncellenmemis?: boolean }
 
@@ -82,6 +83,7 @@ export function FirmaSicil({ ben }: { ben: Ben }) {
       {secili && <>
         <Bolum b="Seçili Firma" ad={l.find((f) => f.kimlik === secili)?.ticari_unvan} />
         <FirmaOzet id={secili} yenile={yn} yuklendi={setBo} />
+        {kayit && <FirmaYetkiliHesabi id={secili} />}
         {kayit && sf && ['Onaylı', 'Koşullu Onaylı'].includes(sf.kayit_asamasi) && ['Aktif', 'Kısıtlı'].includes(sf.ag_statusu) && <AcilGeciciAski id={secili} yap={yap} />}
         {rl.some((x) => SICIL.includes(x)) && (() => { const f = l.find((x) => x.kimlik === secili); if (!f) return null; /* MC-9 */
           return <label className="kutu" htmlFor={`yd-f-${f.kimlik}`}><input id={`yd-f-${f.kimlik}`} type="checkbox" checked={Boolean(f.yurt_disi_firma)} onChange={(e) => void yap(() => istek(`/firma/${f.kimlik}/yurt-disi`, { yurtDisi: e.target.checked }), 'Yurt dışı bilgisi kaydedildi.')} /><span>Yurt dışında yerleşik firma (Türkiye'deki işinde hakedişi KDV-2 beyanı gerektirir)</span></label>; })()}
@@ -114,6 +116,45 @@ export function FirmaSicil({ ben }: { ben: Ben }) {
       </>}
     </>
   );
+}
+
+/**
+ * COS-3 A (CEO 30.12.2026): firmanın ilk portal kullanıcısı (Firma Yetkilisi) Firma Sicilinden açılır. Firmanın kullanıcıları aynı kutuda listelenir;
+ * hesap yalnız Çözüm Ortağı rolündeki, Onaylı veya Aktif firmaya açılır (sunucu denetler, neden yazılır). Davet iletisi kişinin e-postasına gider.
+ */
+function FirmaYetkiliHesabi({ id }: { id: string }) {
+  type V = { kullanicilar: { kimlik: string; ad_soyad: string | null; e_posta: string; hesap_durumu: string; giris_yapti: boolean; roller: string | null }[]; acilabilir: boolean; neden: string | null };
+  const [v, setV] = useState<V | null>(null); const [f, setF] = useState({ ad: '', eposta: '', tel: '' }); const [m, setM] = useState(''); const [h, setH] = useState(''); const [ac, setAc] = useState(false);
+  const yk = () => istek<V>(`/firma/${id}/yetkili-hesaplar`).then(setV).catch(() => setV(null));
+  useEffect(() => { setF({ ad: '', eposta: '', tel: '' }); setM(''); setH(''); setAc(false); void yk(); }, [id]);
+  if (!v) return null;
+  const alanlar: EksikAlan[] = [{ ad: 'Ad Soyad', id: 'fy-ad', dolu: Boolean(f.ad.trim()) }, { ad: 'E-posta', id: 'fy-ep', dolu: Boolean(f.eposta.trim()) }];
+  const eksik = eksikAlanlar(alanlar).map((a) => a.ad);
+  const gonder = () => {
+    setM(''); setH('');
+    if (ilkEksigeGit(alanlar)) { setH(`Eksik: ${eksik.join(', ')}.`); return; }
+    void istek(`/firma/${id}/yetkili-hesap`, { adSoyad: f.ad, eposta: f.eposta, telefon: f.tel || undefined })
+      .then(() => { setM(`${f.ad.trim()} için Firma Yetkilisi hesabı açıldı; ilk giriş bağlantısı ${f.eposta.trim()} adresine gönderildi (7 gün geçerli).`); setF({ ad: '', eposta: '', tel: '' }); setAc(false); return yk(); })
+      .catch((e) => setH((e as Error).message));
+  };
+  return <>
+    <Bolum b="Firma Kullanıcıları" />
+    {m && <div className="not" role="status">{m}</div>}{h && <div className="hata" role="alert">{h}</div>}
+    {v.kullanicilar.length ? <div className="tablo"><STablo className="kartli"><thead><tr><th>Ad Soyad</th><th>E-posta</th><th>Rol</th><th className="sut-dar">Durum</th></tr></thead>
+      <tbody>{v.kullanicilar.map((k) => <tr key={k.kimlik}><td data-ad="Ad Soyad">{k.ad_soyad ?? '—'}</td><td data-ad="E-posta">{k.e_posta}</td><td data-ad="Rol">{k.roller ?? '—'}</td>
+        <td data-ad="Durum" className="sut-dar"><em className={`rozet ${k.hesap_durumu !== 'Aktif' ? 'gri' : k.giris_yapti ? 'yesil' : 'sari'}`}>{k.hesap_durumu !== 'Aktif' ? k.hesap_durumu : k.giris_yapti ? 'Aktif' : 'İlk Giriş Bekleniyor'}</em></td></tr>)}</tbody></STablo></div>
+      : <Bos m="Firmanın portal kullanıcısı bulunmamaktadır." adim={v.acilabilir ? 'Firma Yetkilisi Hesabı Aç ile ilk kullanıcıyı açınız.' : v.neden ?? ''} />}
+    {!v.acilabilir && v.kullanicilar.length > 0 && v.neden && <div className="not">{v.neden}</div>}
+    {v.acilabilir && !ac && <button className="btn2 birincil" onClick={() => setAc(true)}>Firma Yetkilisi Hesabı Aç</button>}
+    {v.acilabilir && ac && <div className="ozet">
+      <div className="form-ipucu">* işaretli alanlar zorunludur. Hesap açılınca ilk giriş bağlantısı kişinin e-posta adresine gider.</div>
+      <div className="yan"><label htmlFor="fy-ad">Ad Soyad</label><input id="fy-ad" required maxLength={120} value={f.ad} onChange={(e) => setF({ ...f, ad: e.target.value })} />
+        <label htmlFor="fy-ep">E-posta</label><input id="fy-ep" type="email" required value={f.eposta} onChange={(e) => setF({ ...f, eposta: e.target.value })} />
+        <label htmlFor="fy-tel">Telefon (İsteğe Bağlı)</label><input id="fy-tel" type="tel" value={f.tel} onChange={(e) => setF({ ...f, tel: e.target.value })} /></div>
+      <EksikSatiri eksik={eksik} />
+      <div className="dugmeler"><button className="btn2 birincil" onClick={gonder}>Hesabı Aç ve Davet Gönder</button><button className="btn2" onClick={() => setAc(false)}>Vazgeç</button></div>
+    </div>}
+  </>;
 }
 
 /** YG-1650 (A37): ön inceleme, kanıta bağlı puanlama ve karar önerisi (YG-360: Paydaş Yönetimi Uzmanı hazırlar, Strateji ve Paydaş İlişkileri Direktörü karar verir). */

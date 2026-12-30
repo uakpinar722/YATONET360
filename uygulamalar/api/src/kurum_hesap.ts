@@ -7,6 +7,8 @@ import { davetOlustur } from './ilk_giris.js';
 import { kartAc, kartKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
+import { izinGerekli } from './yetki.js';
+import { telefonE164 } from './sms.js';
 import { bankaHesabiAc, ibanGecerli } from './ticari.js';
 import { listeEngeli, listeTamamla } from './odeme.js';
 import { dosyaErisimi } from './dosya.js';
@@ -85,6 +87,50 @@ export function kurumHesapYollari(s: FastifyInstance, b: Baglam) {
     const itiraz = (await b.db.query(`SELECT durum, olusturma_zamani FROM kurum_kabul_itirazi WHERE kurulus_ref = $1 ORDER BY olusturma_zamani DESC LIMIT 1`, [u.kimlik])).rows[0] ?? null;
     const itirazEdilebilir = ['Reddedildi', 'Koşullu Onaylı'].includes(u.kayit_asamasi) && u.kabul_karar_zamani && Date.now() - new Date(u.kabul_karar_zamani).getTime() <= 15 * 86_400_000 && !itiraz;
     return { kurum: u, kullanicilar: kullanicilar.map((x) => ({ ...x, ben: x.kimlik === i.oturum!.kullanici })), talepler, bankalar, bilgiTalepleri, itiraz, itirazEdilebilir: Boolean(itirazEdilebilir) };
+  });
+
+  // COS-3 A (CEO 30.12.2026): LGM firmanın ilk portal kullanıcısını (Firma Yetkilisi) Firma Sicilinden açar. Yetki sicil kaydını yapan rolde (firma.kayit: Paydaş Yönetimi Uzmanı;
+  // vekili etkinRoller ile dahil). Yalnız Çözüm Ortağı rolündeki, Onaylı (Koşullu Onaylı dahil) veya ağ statüsü Aktif firmaya. Hesap İş Birliği Firması grubunda, Firma Yetkilisi
+  // rolüyle açılır, kuruluşa bağlanır ve standart davet iletisi (7 gün) disGonder ile gider; deneme ortamında ileti deneme kutusuna düşer (dis_koruma).
+  const sicilYetkisi = { preHandler: izinGerekli(b, 'firma.kayit') };
+  const yetkiliEngeli = (f: { kayit_asamasi: string; ag_statusu: string | null; kayit_rolleri: string[] }) => !f.kayit_rolleri.includes('Çözüm Ortağı') ? 'Firma Yetkilisi hesabı yalnız Çözüm Ortağı rolündeki firmaya açılır.'
+    : ['Onaylı', 'Koşullu Onaylı'].includes(f.kayit_asamasi) || f.ag_statusu === 'Aktif' ? null : `Firma Yetkilisi hesabı firma Onaylı veya Aktif olunca açılır; firmanın durumu: ${f.kayit_asamasi}.`;
+  s.get('/firma/:id/yetkili-hesaplar', sicilYetkisi, async (i, y) => {
+    const { id } = i.params as { id: string };
+    if (!UUID.test(id)) return yok(y);
+    const f = (await b.db.query(`SELECT kimlik, kayit_asamasi, ag_statusu, kayit_rolleri FROM kurulus WHERE kimlik = $1`, [id])).rows[0];
+    if (!f) return yok(y);
+    const kullanicilar = (await b.db.query(`SELECT h.kimlik, h.ad_soyad, h.e_posta, h.hesap_durumu, h.son_giris_zamani IS NOT NULL giris_yapti,
+        (SELECT string_agg(r.rol_adi, ', ' ORDER BY r.rol_adi) FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = h.kimlik AND a.atama_durumu = 'Aktif') roller
+      FROM kurulus_kullanici x JOIN kullanici_hesabi h ON h.kimlik = x.kullanici_ref WHERE x.kurulus_ref = $1 ORDER BY h.hesap_durumu, h.ad_soyad`, [id])).rows;
+    const engel = yetkiliEngeli(f);
+    return { kullanicilar, acilabilir: !engel, neden: engel };
+  });
+  s.post('/firma/:id/yetkili-hesap', sicilYetkisi, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { adSoyad?: string; eposta?: string; telefon?: string };
+    if (!UUID.test(id)) return yok(y);
+    const ad = String(g.adSoyad ?? '').trim().replace(/\s+/g, ' '); const eposta = String(g.eposta ?? '').trim().toLowerCase(); const telHam = String(g.telefon ?? '').trim(); const tel = telHam ? telefonE164(telHam) : '';
+    const eksik = [...(!ad ? ['Ad Soyad'] : []), ...(!eposta ? ['E-posta'] : [])];
+    if (eksik.length) return y.code(400).send({ hata: `Eksik alan: ${eksik.join(', ')}.`, eksik });
+    if (ad.length > 120) return y.code(400).send({ hata: 'Ad Soyad en çok 120 karakter olabilir.', eksik: ['Ad Soyad'] });
+    if (!epostaGecerli(eposta)) return y.code(400).send({ hata: 'E-posta adresi geçerli değil; adresi kontrol ediniz.', eksik: ['E-posta'] });
+    if (tel && !/^\+\d{10,15}$/.test(tel)) return y.code(400).send({ hata: 'Telefon 10 ile 15 rakam olmalıdır (isteğe bağlı alan).', eksik: ['Telefon'] });
+    const c = await b.db.connect();
+    try {
+      await c.query('BEGIN');
+      const f = (await c.query(`SELECT kimlik, ticari_unvan, kayit_asamasi, ag_statusu, kayit_rolleri FROM kurulus WHERE kimlik = $1 FOR UPDATE`, [id])).rows[0];
+      if (!f) { await c.query('ROLLBACK'); return yok(y); }
+      const engel = yetkiliEngeli(f);
+      if (engel) { await c.query('ROLLBACK'); return y.code(409).send({ hata: engel }); }
+      if ((await c.query(`SELECT 1 FROM kullanici_hesabi WHERE lower(e_posta COLLATE "C") = lower($1::text COLLATE "C") LIMIT 1`, [eposta])).rowCount) { await c.query('ROLLBACK'); return y.code(409).send({ hata: 'Bu e-posta adresiyle açılmış bir hesap var; kişinin başka bir e-posta adresini yazınız.', eksik: ['E-posta'] }); }
+      const g2 = GRUPLAR['Çözüm Ortağı']!;
+      const { kimlik, belirtec } = await davetOlustur(c, { adSoyad: ad, eposta, telefon: tel || undefined, grup: g2.grup, rol: g2.rol, olusturan: o.kullanici });
+      await kurulusKullaniciEkleKurumHesap(c, [id, kimlik]);
+      await disGonder(c, { olay: `firma-yetkili-davet:${kimlik}`, eposta, konu: 'YATONET 360 Hesabınız', metin: `LİMİT GLOBAL MARINE: Sayın ${ad}, ${f.ticari_unvan} adına Firma Yetkilisi olarak YATONET 360 hesabınız açılmıştır. İlk girişinizi 7 gün içinde aşağıdaki bağlantıdan yapmanızı rica ederiz. ${webAdresi}/#davet=${belirtec}`, acil: true });
+      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Firma Yetkilisi Hesabı Açıldı', nesneTuru: 'Kuruluş', nesneKimligi: id, yeni: { kullanici: kimlik }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      await c.query('COMMIT');
+      return { kimlik, durum: 'Davet Gönderildi' };
+    } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
   });
 
   // YG-928, YG-1272: yeni hesap karantinada başlar; sicildeki numaradan geri aranıp Muhasebe ve Finans Uzmanı teyit etmeden geçerli olmaz.

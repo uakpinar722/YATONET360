@@ -341,3 +341,28 @@ describe('firma tesisi ve -Tnn kodu (TSK-1, YG-010)', () => {
     expect((await o.sup.query(`SELECT hesap_durumu FROM kullanici_hesabi WHERE kimlik = $1`, [uc.k])).rows[0].hesap_durumu).toBe('Kapalı');
   });
 });
+
+describe('COS-3 A: Firma Yetkilisi Hesabı Aç (CEO 30.12.2026)', () => {
+  it('sicil yetkilisi Onaylı çözüm ortağına ilk kullanıcıyı açar; davet gider, kuruluşa bağlanır; yetkisiz, aday, tedarikçi ve mükerrer adres reddedilir', async () => {
+    const yeni = await kuruluş('Cos3 Firma', 'Çözüm Ortağı');
+    const sc = await o.gir('sc');
+    expect((await o.ist('POST', `/api/firma/${yeni}/yetkili-hesap`, await o.gir('ds'), { adSoyad: 'Ali Veli', eposta: 'cos3@firma.local' })).statusCode).toBe(403);
+    const once = (await o.ist('GET', `/api/firma/${yeni}/yetkili-hesaplar`, sc)).json(); expect(once.acilabilir).toBe(false); expect(once.neden).toMatch(/Onaylı veya Aktif/);
+    expect((await o.ist('POST', `/api/firma/${yeni}/yetkili-hesap`, sc, { adSoyad: 'Ali Veli', eposta: 'cos3@firma.local' })).statusCode).toBe(409);
+    await o.sup.query(`UPDATE kurulus SET kayit_asamasi = 'Onaylı' WHERE kimlik = $1`, [yeni]);
+    const bos = await o.ist('POST', `/api/firma/${yeni}/yetkili-hesap`, sc, {}); expect(bos.statusCode).toBe(400); expect(bos.json().eksik).toEqual(['Ad Soyad', 'E-posta']);
+    expect((await o.ist('POST', `/api/firma/${yeni}/yetkili-hesap`, sc, { adSoyad: 'Ali Veli', eposta: 'cos3@firma.' })).statusCode).toBe(400);
+    expect((await o.ist('POST', `/api/firma/${yeni}/yetkili-hesap`, sc, { adSoyad: 'Ali Veli', eposta: 'KF1@deneme.yatonet.local' })).statusCode).toBe(409);
+    const r = await o.ist('POST', `/api/firma/${yeni}/yetkili-hesap`, sc, { adSoyad: ' Ali  Veli ', eposta: 'Cos3@Firma.local', telefon: '0532 000 00 00' }); expect(r.statusCode, r.body).toBe(200);
+    const h = (await o.sup.query(`SELECT h.kimlik, h.kullanici_grubu, h.ad_soyad FROM kullanici_hesabi h JOIN kurulus_kullanici x ON x.kullanici_ref = h.kimlik WHERE h.e_posta = 'cos3@firma.local' AND x.kurulus_ref = $1`, [yeni])).rows[0];
+    expect(h.kullanici_grubu).toBe('İş Birliği Firması'); expect(h.ad_soyad).toBe('Ali Veli');
+    expect((await o.sup.query(`SELECT r.rol_adi FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1`, [h.kimlik])).rows.map((x) => x.rol_adi)).toEqual(['Firma Yetkilisi']);
+    const m = (await o.sup.query(`SELECT metin FROM gonderim WHERE olay_anahtari = $1`, [`firma-yetkili-davet:${h.kimlik}`])).rows[0].metin as string;
+    expect(m).toContain('Cos3 Firma'); expect(m).toMatch(/\/#davet=/);
+    expect((await o.ist('POST', `/api/firma/${yeni}/yetkili-hesap`, sc, { adSoyad: 'Ali Veli', eposta: 'cos3@firma.local' })).statusCode).toBe(409);
+    const l = (await o.ist('GET', `/api/firma/${yeni}/yetkili-hesaplar`, sc)).json(); expect(l.acilabilir).toBe(true);
+    expect(l.kullanicilar.map((x: { e_posta: string; giris_yapti: boolean }) => [x.e_posta, x.giris_yapti])).toEqual([['cos3@firma.local', false]]);
+    await o.sup.query(`UPDATE kurulus SET kayit_asamasi = 'Onaylı' WHERE kimlik = $1`, [ted]);
+    expect((await o.ist('POST', `/api/firma/${ted}/yetkili-hesap`, sc, { adSoyad: 'Ted Kişi', eposta: 'cos3t@firma.local' })).json().hata).toMatch(/Çözüm Ortağı/);
+  });
+});
