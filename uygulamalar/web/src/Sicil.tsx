@@ -151,7 +151,7 @@ function FirmaYetkiliHesabi({ id }: { id: string }) {
       <div className="form-ipucu">* işaretli alanlar zorunludur. Hesap açılınca ilk giriş bağlantısı kişinin e-posta adresine gider.</div>
       <div className="yan"><label htmlFor="fy-ad">Ad Soyad</label><input id="fy-ad" required maxLength={120} value={f.ad} onChange={(e) => setF({ ...f, ad: e.target.value })} />
         <label htmlFor="fy-ep">E-posta</label><input id="fy-ep" type="email" required value={f.eposta} onChange={(e) => setF({ ...f, eposta: e.target.value })} />
-        <label htmlFor="fy-tel">Telefon (İsteğe Bağlı)</label><input id="fy-tel" type="tel" value={f.tel} onChange={(e) => setF({ ...f, tel: e.target.value })} /></div>
+        <label htmlFor="fy-tel">Telefon <span className="istege-bagli">(İsteğe Bağlı)</span></label><input id="fy-tel" type="tel" value={f.tel} onChange={(e) => setF({ ...f, tel: e.target.value })} /></div>
       <EksikSatiri eksik={eksik} />
       <div className="dugmeler"><button className="btn2 birincil" onClick={gonder}>Hesabı Aç ve Davet Gönder</button><button className="btn2" onClick={() => setAc(false)}>Vazgeç</button></div>
     </div>}

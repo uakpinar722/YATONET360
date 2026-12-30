@@ -35,3 +35,9 @@ export const yanitEksikleri = (h: unknown): string[] => {
   const e = (h as { eksik?: unknown } | null)?.eksik;
   return Array.isArray(e) ? e.filter((x): x is string => typeof x === 'string') : [];
 };
+
+/** RNK-1 (CEO 30.12.2026): etiketteki "(İsteğe Bağlı)" eki küçük gri yazıyla gösterilir (label .istege-bagli). */
+export function EtiketMetni({ metin }: { metin: string }) {
+  const n = metin.indexOf(' (İsteğe Bağlı)');
+  return n < 0 ? <>{metin}</> : <>{metin.slice(0, n)} <span className="istege-bagli">(İsteğe Bağlı)</span>{metin.slice(n + 15)}</>;
+}

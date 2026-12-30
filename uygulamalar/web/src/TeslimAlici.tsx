@@ -17,10 +17,10 @@ export function TeslimAlici({ dosya }: { dosya: string }) {
   const tarafForm = ekler && <fieldset className="form-kutu"><legend className="fk-baslik">Taraf Ekle</legend>
     <div className="form-uc"><div><label htmlFor="tf-r">Taraf Rolü</label><select id="tf-r" value={t.rol} onChange={(e) => setT({ ...t, rol: e.target.value })}><option>Yat Sahibi</option><option>Yetkili Temsilci</option></select></div>
       <div><label htmlFor="tf-a">Ad Soyad</label><input required id="tf-a" value={t.adSoyad} onChange={(e) => setT({ ...t, adSoyad: e.target.value })} /></div>
-      <div><label htmlFor="tf-s">Sıfatı (İsteğe Bağlı)</label><input id="tf-s" value={t.sifat} onChange={(e) => setT({ ...t, sifat: e.target.value })} /></div></div>
+      <div><label htmlFor="tf-s">Sıfatı <span className="istege-bagli">(İsteğe Bağlı)</span></label><input id="tf-s" value={t.sifat} onChange={(e) => setT({ ...t, sifat: e.target.value })} /></div></div>
     <div className="form-uc"><div><label htmlFor="tf-t">Telefon</label><input id="tf-t" type="tel" value={t.telefon} onChange={(e) => setT({ ...t, telefon: e.target.value })} /></div>
       <div><label htmlFor="tf-e">E-posta</label><input id="tf-e" type="email" value={t.eposta} onChange={(e) => setT({ ...t, eposta: e.target.value })} /></div>
-      <div><label htmlFor="tf-k">Kuruluş Unvanı (İsteğe Bağlı)</label><input id="tf-k" value={t.kurulusUnvani} onChange={(e) => setT({ ...t, kurulusUnvani: e.target.value })} /></div></div>
+      <div><label htmlFor="tf-k">Kuruluş Unvanı <span className="istege-bagli">(İsteğe Bağlı)</span></label><input id="tf-k" value={t.kurulusUnvani} onChange={(e) => setT({ ...t, kurulusUnvani: e.target.value })} /></div></div>
     {t.rol === 'Yetkili Temsilci' && <div className="not">Yetkili temsilci, yetki kaydı doğrulanmadan teslim alıcısı olarak onaylanamaz.</div>}
     <div className="dugmeler"><button className="btn2 birincil" disabled={t.adSoyad.trim().length < 3 || (!t.telefon.trim() && !t.eposta.trim())} onClick={() => void istek(`/dosya/${dosya}/taraf-ekle`, t).then(() => { setM(`${t.rol} dosyaya eklendi.`); setT({ rol: 'Yat Sahibi', adSoyad: '', telefon: '', eposta: '', kurulusUnvani: '', sifat: '' }); return yk(); }).catch((e) => setM(e.message))}>Tarafı Ekle</button></div></fieldset>;
   return <Blok baslik="Yetkili Alıcı Doğrulaması" sade><div className="ozet">{m && <div className="not" role="status">{m}</div>}{tarafForm}

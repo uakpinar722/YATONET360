@@ -135,11 +135,11 @@ export function DuyuruYayimla() {
           <div className="not">{yetki.onaysiz.includes(kapsam) ? 'Bu duyuru doğrudan yayımlanır.' : yetki.onaylayan ? `Bu duyuru ${(kapsam !== 'LGM' && yetki.disOnaylayan) || yetki.onaylayan} onayladıktan sonra yayımlanır. Onaya Gönder ile iletiniz; sonucu Duyurularım tablosunda izleyiniz.` : 'Bu duyuru bir üst kademenin onayından sonra yayımlanır.'}</div>
           {([['gruplar', 'Kullanıcı Grubu'], ['roller', 'Rol'], ['birimler', 'Birim'], ['bolgeler', 'Bölge (Yalnız Kuruluş Kullanıcıları)']] as const).map(([k, l]) => secenek[k].length > 0 && <div key={k}>
             <CokluSecim kimlik={`d-h-${k}`} baslik={`Hedef ${l} (Seçilmezse Tümü)`} secenekler={secenek[k]} secili={hedef[k]} degis={(l2) => setHedef({ ...hedef, [k]: l2 })} /></div>)}
-          <div className="yan"><label htmlFor="d-yb">Yayın Başlangıcı (İsteğe Bağlı)</label>
+          <div className="yan"><label htmlFor="d-yb">Yayın Başlangıcı <span className="istege-bagli">(İsteğe Bağlı)</span></label>
           <input id="d-yb" type="date" value={yb} onChange={(e) => setYb(e.target.value)} />
-          <label htmlFor="d-s">Bitiş Tarihi (İsteğe Bağlı)</label>
+          <label htmlFor="d-s">Bitiş Tarihi <span className="istege-bagli">(İsteğe Bağlı)</span></label>
           <input id="d-s" type="date" value={bitis} onChange={(e) => setBitis(e.target.value)} />
-          <label htmlFor="d-ek">Ek (İsteğe Bağlı)</label>
+          <label htmlFor="d-ek">Ek <span className="istege-bagli">(İsteğe Bağlı)</span></label>
           <input id="d-ek" type="file" onChange={(e) => setEk(e.target.files?.[0] ?? null)} /></div>
           <label className="kutu"><input type="checkbox" checked={zorunlu} onChange={(e) => setZorunlu(e.target.checked)} /><span>Okunması Zorunlu</span></label>
           <button className="btn" disabled={!baslik.trim()}>{yetki.onaysiz.includes(kapsam) ? 'Yayımla' : 'Onaya Gönder'}</button>

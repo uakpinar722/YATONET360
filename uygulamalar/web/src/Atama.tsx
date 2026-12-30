@@ -33,7 +33,7 @@ export function AtamaSayfasi() {
           return <div key={rol}>
             <label htmlFor={`at-${a}`}>{rol}{on ? ` · YATONET önerisi: ${l.find((x) => x.kimlik === on)?.ad ?? ''}` : ''}</label>
             <select id={`at-${a}`} value={deger} onChange={(e) => setSec({ ...sec, [a]: e.target.value })}><option value="">Seçiniz</option>{l.map((x) => <option key={x.kimlik} value={x.kimlik} disabled={x.ust !== null && x.yuk >= x.ust}>{yukYazi(x)}</option>)}</select>
-            <label htmlFor={`tl-${a}`}>Talimat (İsteğe Bağlı)</label><input id={`tl-${a}`} value={tal[a] ?? ''} onChange={(e) => setTal({ ...tal, [a]: e.target.value })} />
+            <label htmlFor={`tl-${a}`}>Talimat <span className="istege-bagli">(İsteğe Bağlı)</span></label><input id={`tl-${a}`} value={tal[a] ?? ''} onChange={(e) => setTal({ ...tal, [a]: e.target.value })} />
             <button className="btn evet" disabled={!deger} onClick={() => ata(k.kimlik, rol, deger, tal[a])}>Ata</button>
           </div>; })}
       </div>; })}

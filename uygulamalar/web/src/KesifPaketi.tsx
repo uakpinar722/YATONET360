@@ -141,7 +141,7 @@ export function KesifPaketiFirma({ isEmri, yap, eski, dosya, adimBildir }: { isE
     <label htmlFor="kp-d">Firma Değerlendirmesi</label><textarea id="kp-d" value={f.degerlendirme} onChange={(e) => setF({ ...f, degerlendirme: e.target.value })} />
     {v.resmiSor && <><label htmlFor="kp-r">İşlemler İçin Resmî / Klas Onayı Gerekir mi?</label><select id="kp-r" value={f.resmi} onChange={(e) => setF({ ...f, resmi: e.target.value })}><option value="">Seçiniz</option><option>Evet</option><option>Hayır</option></select></>}
     <FotografListesi id={`kp-foto-${isEmri}`} etiket="Teknik Rapor Fotoğrafları" degerler={foto} degis={setFoto} bagTuru="İş Emri" bagKimligi={isEmri} tur="İş Emri Kanıtı" kamera />{/* FOT-1 */}
-    <label htmlFor="kp-o">Ek Açıklama (İsteğe Bağlı)</label><textarea id="kp-o" placeholder="Kalemlerde yazmayan önerileriniz" value={f.oneriler} onChange={(e) => setF({ ...f, oneriler: e.target.value })} />
+    <label htmlFor="kp-o">Ek Açıklama <span className="istege-bagli">(İsteğe Bağlı)</span></label><textarea id="kp-o" placeholder="Kalemlerde yazmayan önerileriniz" value={f.oneriler} onChange={(e) => setF({ ...f, oneriler: e.target.value })} />
     <div className="alan-baslik">İşlem Kalemleri</div>
     <IslemAramaKutusu id={`kp-ara-${isEmri}`} etiket="Kartelada İşlem Ara" firmaIsEmri={isEmri} temizle deger={araMetin} degis={setAraMetin} sec={(x) => kartelaEkle({ kod: x.kod, islem: x.islem, birim: x.birim, bandAlt: x.bandAlt ?? null, bandUst: x.bandUst ?? null })} />
     <div className="dugmeler"><button type="button" className="btn2 kucuk ertele" onClick={digerEkle}>Diğer (Kartelada Yok)</button></div>

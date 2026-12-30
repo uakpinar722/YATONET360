@@ -208,7 +208,7 @@ export function OnayKarti({ k, yenile }: { k: Kart; yenile: () => void }) {
       ) : (
         <>
           {!son && <div className="not">Gönderilecek: <b className="koyu">{k.sonraki_rol}</b></div>}
-          {!son && <><label htmlFor={`an-${k.kimlik}`}>Not (İsteğe Bağlı)</label><input id={`an-${k.kimlik}`} value={gerekce} onChange={(e) => setGerekce(e.target.value)} /></>}
+          {!son && <><label htmlFor={`an-${k.kimlik}`}>Not <span className="istege-bagli">(İsteğe Bağlı)</span></label><input id={`an-${k.kimlik}`} value={gerekce} onChange={(e) => setGerekce(e.target.value)} /></>}
           {mfSon && <div className="not">Bu kaydın onayı Direktör veya Genel Müdür Yardımcısındadır; Muhasebe ve Finans Uzmanı onay vermez.</div>}
           <div className="dugmeler">
             {mfSon ? null : son ? <button className="btn evet" disabled={mesgul} onClick={() => void ver('Onayla')}>{teyit ? 'Teyit Et' : 'Onayla'}</button> : <button className="btn evet" disabled={mesgul} onClick={() => void ver('Onaya Gönder', gerekce.trim() || undefined)}>{k.tur === 'Masraf Fişi' ? 'Uygundur' : 'Onaya Gönder'}</button>}

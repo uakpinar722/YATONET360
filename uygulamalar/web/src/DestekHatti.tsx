@@ -74,7 +74,7 @@ export function BankaHesaplari() {
         <div><label htmlFor="bh-banka">Banka</label><input required id="bh-banka" value={y.banka} onChange={(e) => setY({ ...y, banka: e.target.value })} /></div>
         <div><label htmlFor="bh-pb">Para Birimi</label><select id="bh-pb" value={y.paraBirimi} onChange={(e) => setY({ ...y, paraBirimi: e.target.value })}>{['EUR', 'USD', 'GBP', 'TL'].map((p) => <option key={p}>{p}</option>)}</select></div>
         <div><label htmlFor="bh-iban">IBAN</label><input required id="bh-iban" placeholder="TR00 0000 0000 0000 0000 0000 00" value={y.iban} onChange={(e) => setY({ ...y, iban: e.target.value })} /></div>
-        <div><label htmlFor="bh-sw">SWIFT Kodu (İsteğe Bağlı)</label><input id="bh-sw" value={y.swift} onChange={(e) => setY({ ...y, swift: e.target.value })} /></div>
+        <div><label htmlFor="bh-sw">SWIFT Kodu <span className="istege-bagli">(İsteğe Bağlı)</span></label><input id="bh-sw" value={y.swift} onChange={(e) => setY({ ...y, swift: e.target.value })} /></div>
       </div>
       <div className="dugmeler sag"><button className="btn2 kucuk btn-olumlu" disabled={!y.banka.trim() || !y.iban.trim()} onClick={() => kaydet({ banka: y.banka, paraBirimi: y.paraBirimi, iban: y.iban, swift: y.swift || undefined }, 'Hesap eklendi.')}>Hesap Ekle</button></div></div>}
   </div>;

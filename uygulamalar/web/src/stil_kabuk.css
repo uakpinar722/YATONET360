@@ -58,7 +58,7 @@
 .btn.evet { background: #1E6B3A; }
 .btn.hayir { background: var(--hata); }
 .btn2.kucuk { display: inline-block; width: auto; padding: 6px 12px; margin-top: 8px; font-size: 14px; }
-.gerekce textarea, .ozet textarea, .ozet select { width: 100%; font: inherit; padding: 10px; border: 1px solid var(--ciz); border-radius: 8px; background: #fff; }
+.gerekce textarea, .ozet textarea, .ozet select { width: 100%; font: inherit; padding: 10px; border: 1px solid var(--ciz); border-radius: 8px; }
 .gerekce textarea, .ozet textarea { resize: vertical; }
 .uyari { background: var(--abz); border-left: 4px solid var(--brz); border-radius: 8px; padding: 10px 12px; font-size: 14px; color: var(--lac); margin-top: 8px; }
 .izgara-ust { display: flex; flex-wrap: wrap; gap: 0 12px; align-items: stretch; } /* CEO 11.12.2026: [kur] [bugün] [duyuru] */
@@ -398,7 +398,7 @@ details[open] > summary + * { margin-top: 10px; }
 .st-acil .st-not { color: #fff; background: var(--hata); border: 0; border-radius: 99px; padding: 1px 9px; margin-left: 4px; }
 .ust2-rozetler { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; flex: none; }
 /* CEO 11.12.2026: seçim kutuları giriş kutularıyla aynı biçimde; etiket altındakiler tam genişlik. */
-select { font: inherit; padding: 11px 12px; border: 1px solid var(--ciz); border-radius: 8px; background: #fff; color: #222; min-height: 44px; }
+select { font: inherit; padding: 11px 12px; border: 1px solid var(--ciz); border-radius: 8px; color: #222; min-height: 44px; }
 select:focus { outline: 2px solid var(--brz); border-color: var(--brz); }
 label + select { width: 100%; }
 /* Şablon kuralları tablosu ve form kutusu. */
@@ -408,7 +408,7 @@ code.desen { display: block; font-family: ui-monospace, Consolas, 'Courier New',
 .form-kutu { margin-top: 14px; padding: 4px 16px 16px; background: #fff; border: 1px solid #E6DFD3; border-left: 4px solid var(--brz); border-radius: 10px; }
 .fk-baslik { margin-top: 12px; font-weight: 800; color: var(--lac); font-size: 15px; }
 /* CEO 11.12.2026: metin alanları giriş kutusu biçiminde ve geniş; kutular kapsayıcısından taşmaz. */
-textarea { width: 100%; max-width: 100%; min-height: 130px; padding: 12px; border: 1px solid var(--ciz); border-radius: 8px; font: inherit; line-height: 1.5; background: #fff; resize: vertical; }
+textarea { width: 100%; max-width: 100%; min-height: 130px; padding: 12px; border: 1px solid var(--ciz); border-radius: 8px; font: inherit; line-height: 1.5; resize: vertical; }
 textarea:focus { outline: 2px solid var(--brz); border-color: var(--brz); }
 input, select { max-width: 100%; }
 /* CEO 11.12.2026: iş listesi tablosu. */
@@ -872,7 +872,7 @@ input[type="file"]::file-selector-button:hover { background: #F3EBDD; }
 .sn-ozet, .mk-aciklama, .bolum-aciklama, .talimat, .ps-metin, .gorev-tanimi .gt-liste li, .ps-liste li { text-align: justify; text-align-last: auto; hyphens: none; overflow-wrap: break-word; }
 /* CEO 15.12.2026: zengin seçim listesi; seçenek adı kalın, ek bilgiler (roller) alt satırda rozet */
 .zs { position: relative; width: 100%; }
-.zs-dugme { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 44px; padding: 9px 12px; font: inherit; text-align: left; background: #fff; color: #222; border: 1px solid var(--ciz); border-radius: 8px; cursor: pointer; }
+.zs-dugme { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 44px; padding: 9px 12px; font: inherit; text-align: left; background: #F3F6FB; color: #222; border: 1px solid #CBD7E7; border-radius: 8px; cursor: pointer; }
 .zs-dugme:focus { outline: 2px solid var(--brz); border-color: var(--brz); }
 .zs-bos { color: #6B6B6B; }
 .zs-ok { color: var(--lac); font-size: 14px; }
@@ -2008,11 +2008,7 @@ main .bolum::after { content: ''; position: absolute; left: 0; right: 0; top: -2
     linear-gradient(90deg, transparent 0%, #D9C7AD 18%, #D9C7AD calc(50% - 14px), transparent calc(50% - 14px), transparent calc(50% + 14px), #D9C7AD calc(50% + 14px), #D9C7AD 82%, transparent 100%) center / 100% 1px no-repeat; }
 main .bolum:first-of-type, main details > .bolum:first-of-type, main .bolum.sirada-baslik { margin-top: 22px; }
 main .bolum:first-of-type::after, main details > .bolum:first-of-type::after, main .bolum.sirada-baslik::after { content: none; }
-/* GRS-1 (CEO 24.12.2026): giriş kutuları renksiz kalmaz; hafif lacivert zemin ve kenar, odakta beyaz ve bronz çerçeve. */
-main input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]), main select, main textarea { background-color: #F3F6FB; border-color: #CBD7E7; }
-main input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):hover, main select:hover, main textarea:hover { border-color: #9DB6D6; }
-main input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):focus, main select:focus, main textarea:focus { background-color: #fff; border-color: #B07D42; box-shadow: 0 0 0 3px rgba(176, 125, 66, .14); outline: none; }
-main input:disabled, main select:disabled, main textarea:disabled { background-color: #EEF0F3; color: #8A93A0; }
+/* GRS-1 (CEO 24.12.2026) programın tamamına RNK-1 ile genişletildi; kurallar dosyanın sonundaki RNK-1 bloğunda. */
 /* KRT-1 (CEO 24.12.2026): Bugün iş kartı ortak görünümü; dosya numarası, başlık ve durum rozetleri tek satırda; açıklama etiketli kısa satırlar; altta tek eylem düğmesi, Tamamlandı ve Ertele sağda sade bağlantı; kartlar arası dengeli boşluk. */
 .ozet.kart-sol { margin-top: 0; padding: 14px 18px 12px; display: grid; gap: 10px; }
 .ozet.kart-sol + .ozet.kart-sol, details.kart-grup > .ozet.kart-sol + .ozet.kart-sol { margin-top: 12px; }
@@ -2205,3 +2201,26 @@ details.bilgi-kutu > summary::before { border-color: #6F8CA8; }
 .bilgi-baglar { display: inline-flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
 .bilgi-baglar .lnk { padding: 2px 0; font-size: 13.5px; color: #3E5873; }
 .sirada.tek-bilgi.bilgi-kutu { background: #F6F9FC; border-color: #C9D6E3; border-left: 4px solid #6F8CA8; } /* ESK-1 A: Bugün'de yalnız bilgi veren tek satırlık bölüm */
+
+/* RNK-1 (CEO 30.12.2026): programın tamamında renksiz (beyaz) giriş kutusu yok. Seçim, metin, sayı, tarih, e-posta, telefon, çok satırlı metin ve dosya alanları
+   tek ortak görünümde: hafif mavi zemin, mavi-gri kenar, 8 px köşe, 44 px yükseklik, odakta beyaz zemin ve bronz halka. Kapalı ve salt okunur alan biraz koyu,
+   eksik veya geçersiz alan kırmızı kenarlı. Özgüllük düşük tutulur (:where) ki bilinçli renkli seçimler (ör. Rol Önizleme, cevap renkleri) kendi rengini korusun. */
+:root { --giris-zemin: #F3F6FB; --giris-kenar: #CBD7E7; --giris-kenar-ust: #9DB6D6; --giris-kapali: #E4E9F0; --giris-kapali-yazi: #6B7380; }
+input:where(:not([type=checkbox], [type=radio], [type=range], [type=hidden], [type=color], [type=submit], [type=button], [type=reset], [type=image])), select, textarea {
+  background-color: var(--giris-zemin); border: 1px solid var(--giris-kenar); border-radius: 8px; color: #222; font: inherit; }
+input:where(:not([type=checkbox], [type=radio], [type=range], [type=hidden], [type=color], [type=submit], [type=button], [type=reset], [type=image], [type=file])), select { min-height: 44px; }
+input:where(:not([type=checkbox], [type=radio], [type=range], [type=hidden], [type=color], [type=submit], [type=button], [type=reset], [type=image])):hover, select:hover, textarea:hover { border-color: var(--giris-kenar-ust); }
+input:where(:not([type=checkbox], [type=radio], [type=range], [type=hidden], [type=color], [type=submit], [type=button], [type=reset], [type=image])):focus, select:focus, textarea:focus {
+  background-color: #fff; border-color: #B07D42; box-shadow: 0 0 0 3px rgba(176, 125, 66, .16); outline: none; }
+input:where(:not([type=checkbox], [type=radio])):disabled, input[readonly], select:disabled, textarea:disabled, textarea[readonly] { background-color: var(--giris-kapali); border-color: #C3CDDA; color: var(--giris-kapali-yazi); cursor: not-allowed; }
+input[readonly], textarea[readonly] { cursor: default; }
+:is(input, select, textarea):is(.eksik-alan, [aria-invalid="true"]) { border-color: var(--hata) !important; }
+/* Aynı satırdaki alanlar üstten hizalı; bir alanın altındaki açıklama satırı diğerlerini kaydırmaz. */
+.form-uc, .iki-tarih, .form-iki { align-items: start; }
+.form-uc > div, .iki-tarih > div, .form-iki > div { min-width: 0; }
+.form-uc > div > label:first-child, .iki-tarih > div > label:first-child, .form-iki > div > label:first-child { margin-top: 14px; }
+/* Alan açıklamaları sola yaslı; iki yana yaslanmaz, tireyle bölünmez. */
+:is(.form-uc, .iki-tarih, .form-iki, .yan, fieldset, .form-kutu) :is(.not, small), .alan-ipucu, label + :is(input, select, textarea) + :is(.not, small) { text-align: left; text-align-last: auto; hyphens: none; }
+.alan-ipucu { display: block; margin-top: 4px; font-size: 13px; color: #5B6573; line-height: 1.4; }
+/* "(İsteğe Bağlı)" etiketin içinde küçük gri ek. */
+label .istege-bagli { margin-left: 4px; font-size: 12.5px; font-weight: 500; color: #7A818C; }

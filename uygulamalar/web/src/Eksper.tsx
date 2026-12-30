@@ -1,3 +1,4 @@
+import { EtiketMetni } from './Eksik';
 import { useEffect, useState } from 'react';
 import { GelenBildirimler, type GelenBildirim } from './GelenBildirimler';
 import { createPortal } from 'react-dom';
@@ -146,7 +147,7 @@ export function DosyaEksperi({ id }: { id: string }) {
   useEffect(() => { void yk(); }, [id]);
   if (!v) return null;
   const is = (x: Promise<unknown>, t: string) => void x.then(() => { setM(t); return yk(); }).catch((e) => setM((e as Error).message));
-  const al = (k: keyof typeof f, et: string) => <><label htmlFor={`de-${k}`}>{et}</label><input id={`de-${k}`} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></>;
+  const al = (k: keyof typeof f, et: string) => <><label htmlFor={`de-${k}`}><EtiketMetni metin={et} /></label><input id={`de-${k}`} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></>;
   return <details><summary>Sigorta Eksperi</summary><Talimat b="Sigorta Eksperi" />{m && <div className="not" role="status">{m}</div>}
     {v.eksperler.map((x) => <div className="ozet" key={x.kimlik}><b>{x.ad}</b><div className="not">{x.unvan ? `${x.unvan} · ` : ''}{x.eposta}{x.hesap_durumu ? ` · Hesap: ${x.hesap_durumu}` : ''}</div>
       {x.ad_yok && <div className="yan"><label htmlFor={`ea-${x.kimlik}`}>Eksperin Adı Soyadı</label><input id={`ea-${x.kimlik}`} value={ad[x.kimlik] ?? ''} onChange={(e) => setAd({ ...ad, [x.kimlik]: e.target.value })} /><button className="btn2 kucuk birincil" disabled={(ad[x.kimlik] ?? '').trim().length < 3} onClick={() => is(istek(`/dosya/${id}/eksper/${x.kimlik}/ad`, { ad: ad[x.kimlik] }), 'Eksperin adı kaydedildi.')}>Adı Kaydet</button></div>}{/* EKS-A */}</div>)}
