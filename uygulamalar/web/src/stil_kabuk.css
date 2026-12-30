@@ -2260,3 +2260,4 @@ label .istege-bagli { margin-left: 4px; font-size: 12.5px; font-weight: 500; col
   .tb-eksik, .tb-neden { grid-column: 2; }
   .tb-dugme { grid-column: 1 / -1; width: 100%; }
 }
+.rozet-soru { display: inline-flex; align-items: center; gap: 2px; }
