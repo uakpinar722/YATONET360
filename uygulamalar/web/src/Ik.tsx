@@ -1,4 +1,3 @@
-import { AD } from './AlanDeger';
 import { OnayBekleyen, onaydaMi } from './BekleyenMakam';
 import { DurumSatiri, SonucSatiri, hataIletisi } from './DurumSatiri';
 import { Aciklama } from './Aciklama';
@@ -37,12 +36,13 @@ export function PersonelIslemlerim({ yap, ceo = false, asistan = false, kisim }:
 
     </>}
     {kay && d.length > 0 && <Bolum b="Disiplin Kayıtlarım" />}
-    {kay && d.map((x) => <div className="ozet" key={x.kimlik}><div>{x.kademe} · {x.konu}{x.karar ? ` · Karar: ${x.karar}` : ''}</div>
+    {/* CEO 30.12.2026: disiplin kaydı kartı: kademe rozeti (ağırlığına göre renk), konu, karar ve süreç durumu */}
+    {kay && d.map((x) => <div className="ozet dsp-kart" key={x.kimlik}><div className="dsp-ust"><em className={`rozet ${x.kademe === 'Fesih' ? 'kirmizi' : x.kademe === 'Sözlü Uyarı' ? 'sari' : 'turuncu'}`}>{x.kademe}</em><b className="dsp-konu">{x.konu}</b><em className={`rozet ${x.karar ? 'lac' : x.savunma ? 'mavi' : 'sari'}`}>{x.karar ? 'Karar Verildi' : x.savunma ? 'Savunma Verildi' : 'Savunma Bekleniyor'}</em></div>{x.karar && <div className="dsp-karar"><span>Karar</span>{x.karar}</div>}
       {!x.karar && !x.savunma && x.savunma_son && <><label htmlFor={`sv-${x.kimlik}`}>Savunmanız (Son Tarih: {x.savunma_son})</label><textarea required id={`sv-${x.kimlik}`} value={m[x.kimlik] ?? ''} onChange={(e) => setM({ ...m, [x.kimlik]: e.target.value })} /><button className="btn2" disabled={!m[x.kimlik]?.trim()} onClick={() => void yap(() => istek(`/disiplin/${x.kimlik}/savunma`, { metin: m[x.kimlik] }).then(() => { yk(); return { uyari: 'Savunmanız alındı.' }; }))}>{`Savunmayı Gönder (${x.kademe === 'Fesih' ? 'CEO' : 'İnsan Kaynakları Uzmanı'})`}</button></>}
       {x.karar && !x.itiraz && x.kademe !== 'Sözlü Uyarı' && <><label htmlFor={`it-${x.kimlik}`}>İtiraz (5 İş Günü)</label><input required id={`it-${x.kimlik}`} value={m[x.kimlik] ?? ''} onChange={(e) => setM({ ...m, [x.kimlik]: e.target.value })} /><button className="btn2 ertele" disabled={!m[x.kimlik]?.trim()} onClick={() => void yap(() => istek(`/disiplin/${x.kimlik}/itiraz`, { metin: m[x.kimlik] }).then(() => { yk(); return { uyari: 'İtirazınız alındı.' }; }))}>İtiraz Et</button></>}
     </div>)}
 
-    {kay && a.map((x) => <div className="ozet" key={x.kimlik}><AD et="Ayrılış · Son İş Günü">{x.son_is_gunu}</AD>
+    {kay && a.map((x) => <div className="ozet dsp-kart ayr-kart" key={x.kimlik}><div className="dsp-ust"><em className="rozet lac">Ayrılış</em><b className="dsp-konu">Son İş Günü: {tarih(`${x.son_is_gunu}T12:00:00`)}</b></div>
       {!x.gizlilik_okundu_zamani && <button className="btn2 evet" onClick={() => void yap(() => istek(`/ayrilis/${x.kimlik}/beyan`, { gizlilik: true }).then(() => { yk(); return { uyari: 'Okundu onayınız kaydedildi.' }; }))}>Gizlilik Yükümlülüğünü Okudum</button>}
       {!x.cihaz_beyan_zamani && <><label htmlFor="cb-b">Cihaz İadesi Beyanı</label><input required id="cb-b" value={cb} onChange={(e) => setCb(e.target.value)} /><button className="btn2 evet" disabled={!cb.trim()} onClick={() => void yap(() => istek(`/ayrilis/${x.kimlik}/beyan`, { cihaz: cb }).then(() => { yk(); return { uyari: 'Beyanınız kaydedildi.' }; }))}>Beyan Et</button></>}
     </div>)}

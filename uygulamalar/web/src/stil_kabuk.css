@@ -2586,3 +2586,105 @@ table.dagitim-tablo td:last-child { text-align: right; } table.dagitim-tablo td:
 .btn2.rk-ekle { min-width: 200px; }
 /* DNY-1: Yat sütunu dosya hücresine katıldı */
 table.dosya-liste th.dl-no { width: 32%; }
+/* CEO 30.12.2026: Sigortacı Aylık Performans: 12 sütun dengeli; sigortacı adı aşırı yer kaplamaz */
+table.sp-tablo { table-layout: fixed; width: 100%; min-width: 1500px; }
+table.sp-tablo th:nth-child(1) { width: 12%; } table.sp-tablo th:nth-child(2) { width: 8%; } table.sp-tablo th:nth-child(3) { width: 9%; }
+table.sp-tablo th:nth-child(4), table.sp-tablo th:nth-child(5) { width: 10%; }
+table.sp-tablo th:nth-child(6), table.sp-tablo th:nth-child(7), table.sp-tablo th:nth-child(9), table.sp-tablo th:nth-child(10) { width: 6%; }
+table.sp-tablo th:nth-child(8) { width: 7%; } table.sp-tablo th:nth-child(11) { width: 10%; } table.sp-tablo th:nth-child(12) { width: 10%; }
+table.sp-tablo th, table.sp-tablo td { white-space: normal; }
+table.sp-tablo td:first-child { overflow-wrap: anywhere; }
+/* CEO 30.12.2026: "tam" formlarında kutular sığdığı kadar yan yana (en az 240px), dar ekranda alt alta; kaydet düğmesi alt satırda ortalı ve tam boy */
+div.tam:has(> span > label) { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0 14px; align-items: end; }
+div.tam:has(> span > label) > span { display: flex; flex-direction: column; min-width: 0; }
+div.tam:has(> span > label) > span > label:first-child { flex: 1 0 auto; display: flex; align-items: flex-end; margin-top: 14px; }
+div.tam:has(> span > label) > span > :is(input, select, textarea) { width: 100%; }
+div.tam:has(> span > label) > :is(button, a.btn2, .dugmeler) { grid-column: 1 / -1; justify-self: center; margin-top: 16px; }
+div.tam:has(> span > label) > button.btn2.kucuk { min-height: 44px; min-width: 200px; padding-left: 22px; padding-right: 22px; font-size: 15px; }
+/* CEO 30.12.2026: Kapasite özeti kutular hâlinde; en yüklü personel sıralı liste */
+.kp-enyuklu { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; counter-reset: ey; }
+.kp-enyuklu li { counter-increment: ey; display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 8px; font-size: 13.5px; }
+.kp-enyuklu li::before { content: counter(ey); display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--brz); color: #fff; font-size: 11.5px; font-weight: 800; }
+.kp-enyuklu span { display: grid; min-width: 0; font-weight: 700; color: #16264A; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kp-enyuklu small { font-weight: 500; color: #6B7280; font-size: 12px; }
+.kp-enyuklu b { color: var(--lac); font-variant-numeric: tabular-nums; }
+/* CEO 30.12.2026: Kapasite Personel tablosu: dengeli sütunlar, kısa sayı sütunları başlıkla birlikte ortalı */
+table.kp-personel { table-layout: fixed; width: 100%; }
+table.kp-personel th:nth-child(1) { width: 22%; } table.kp-personel th:nth-child(2) { width: 16%; } table.kp-personel th:nth-child(3) { width: 7%; }
+table.kp-personel th:nth-child(4) { width: 11%; } table.kp-personel th:nth-child(5) { width: 7%; } table.kp-personel th:nth-child(6) { width: 12%; }
+table.kp-personel th:nth-child(7) { width: 9%; } table.kp-personel th:nth-child(8) { width: 16%; }
+table.kp-personel th.sut-dar, table.kp-personel td.sut-dar { width: auto; }
+table.kp-personel th.tutar, table.kp-personel td.tutar { text-align: center; }
+table.kp-personel th.siralanir.tutar .sira-ok { position: static; transform: none; }
+/* CEO 30.12.2026: Kapasite Çözüm Ortakları tablosu: dengeli sütunlar, sayılar başlıkla ortalı, branş notu sola yaslı, uyarı rozetleri sarar (kesilmez) */
+table.kp-firma { table-layout: fixed; width: 100%; }
+table.kp-firma th:nth-child(1) { width: 28%; } table.kp-firma th:nth-child(2) { width: 13%; } table.kp-firma th:nth-child(3) { width: 15%; }
+table.kp-firma th:nth-child(4) { width: 8%; } table.kp-firma th:nth-child(5) { width: 10%; } table.kp-firma th:nth-child(6) { width: 26%; }
+table.kp-firma th.tutar, table.kp-firma td.tutar { text-align: center; }
+table.kp-firma th.siralanir.tutar .sira-ok { position: static; transform: none; }
+table.kp-firma td .not { text-align: left; text-align-last: left; word-spacing: normal; font-size: 12.5px; line-height: 1.4; margin-top: 4px; }
+table.kp-firma td:last-child { white-space: normal; overflow: visible; }
+table.kp-firma td:last-child .ye-rozetler { display: flex; flex-wrap: wrap; gap: 4px; }
+table.kp-firma td:last-child .rozet { white-space: normal; text-align: left; }
+/* CEO 30.12.2026: sütun yüzdeleri tanımlı tablolarda sabit dağılım korunur; masaüstündeki genel "table-layout: auto" kuralı (TBL-1) bunları ezmez */
+.tablo table:is(.om-hesap, .gg-plan, .sg-karlilik, .tka-tablo, .dosya-liste, .kademe-tablo, .dagitim-tablo, .sp-tablo, .kp-personel, .kp-firma, .is-tablo, .dengeli) { table-layout: fixed !important; }
+/* CEO 30.12.2026: renk anahtarı: tablodaki hücre renginin aynısı örnek kutu + kısa anlam; tek satırda, sığmazsa alt satıra */
+.renk-anahtari { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 10px 0 4px; padding: 10px 14px; background: #fff; border: 1px solid #E6DFD3; border-radius: 10px; font-size: 13.5px; color: #2F3542; }
+.renk-anahtari > b { font-size: 11.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--lac); }
+.renk-anahtari > span { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.renk-anahtari i { flex: none; width: 22px; height: 16px; border-radius: 4px; border: 1px solid rgba(0, 0, 0, .12); }
+.renk-anahtari i.ks-0 { background: #ffcdd2; } .renk-anahtari i.ks-1 { background: #fff59d; } .renk-anahtari i.ks-2 { background: #c8e6c9; }
+/* CEO 30.12.2026: seçim kutucukları satırı tam kullanır (az seçenekte boş sütun kalmaz) */
+.diger-sayfalar { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+/* CEO 30.12.2026: Taleplerim kart listesi */
+.talep-kartlari { display: grid; gap: 10px; margin-top: 8px; }
+.talep-kart { display: grid; gap: 8px; padding: 12px 16px; background: #fff; border: 1px solid #E6DFD3; border-left: 4px solid var(--brz); border-radius: 10px; }
+.talep-kart:nth-child(even) { background: #FBF8F2; }
+.tk-ust { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.tk-no { font-size: 13px; font-weight: 700; color: #4A5563; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.tk-tarih { margin-left: auto; font-size: 13px; font-weight: 700; color: var(--lac); white-space: nowrap; }
+.tk-konu { font-size: 14.5px; line-height: 1.5; color: #2F3542; text-align: left; overflow-wrap: anywhere; }
+.tk-tutar { margin-left: 10px; color: var(--lac); white-space: nowrap; }
+.tk-alt { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding-top: 8px; border-top: 1px solid #EFE8DC; }
+.tk-et { font-size: 11.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--brz-metin); }
+.tk-et:not(:first-child) { margin-left: 8px; }
+.tk-alt .rozet { white-space: normal; text-align: left; }
+.tk-bekler { font-size: 13.5px; font-weight: 600; color: #16264A; }
+/* CEO 30.12.2026: simgeli sayfa kutucuklarında simgeler aynı sütunda, yazılar aynı hizadan (sola) başlar */
+.diger-sayfalar:not(.talep-secim) .ds-oge { justify-content: flex-start; text-align: left; gap: 14px; padding-left: 16px; }
+.diger-sayfalar:not(.talep-secim) .ds-oge > :first-child:is(svg, span, i) { flex: none; }
+/* CEO 30.12.2026: Disiplin Kayıtlarım ve Ayrılış kartları */
+.dsp-kart { display: grid; gap: 10px; }
+.dsp-ust { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.dsp-konu { font-size: 15px; color: #16264A; }
+.dsp-ust > .rozet:last-child:not(:first-child) { margin-left: auto; }
+.dsp-karar { display: flex; gap: 10px; align-items: baseline; padding: 8px 12px; background: #F6F2EA; border-radius: 8px; font-size: 14px; color: #2F3542; }
+.dsp-karar > span { font-size: 11.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--brz-metin); }
+.ayr-kart { border-left-color: #1F3A66; }
+/* CEO 30.12.2026: karne puanı göstergesi */
+.kp-puan { display: grid; gap: 8px; padding: 14px 16px; background: #fff; border: 1px solid #E6DFD3; border-top: 4px solid #2E7D4F; border-radius: 12px; min-width: min(340px, 100%); }
+.kpp-ust { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.kpp-ust > span { font-size: 12px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--brz-metin); }
+.kpp-ust > b { font-size: 34px; font-weight: 800; color: #1E6B3A; font-variant-numeric: tabular-nums; line-height: 1; }
+.kpp-ust > b small { font-size: 15px; font-weight: 700; color: #6B7280; }
+.kpp-iz { position: relative; height: 16px; border-radius: 99px; background: #ECE6DC; overflow: hidden; }
+.kpp-dolu { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: linear-gradient(90deg, #3F9A62, #2E7D4F); }
+.kpp-iz i { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: rgba(255, 255, 255, .85); }
+.kpp-olcek { display: flex; justify-content: space-between; font-size: 11.5px; color: #8A93A0; font-variant-numeric: tabular-nums; margin-top: -2px; }
+.kpp-not { font-size: 12.5px; color: #6B7280; }
+.kp-puan .cubuklar { margin-top: 4px; }
+/* CEO 30.12.2026: karne özeti: puan göstergesi tam genişlik üstte, üç kutucuk altında tek satırda yan yana */
+.pk-ozet { grid-template-columns: 1fr; align-items: stretch; }
+.pk-halka:has(> .kp-puan) { display: block; padding: 0; background: none; border: 0; }
+.pk-kpi.kpi-satiri { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 640px) { .pk-kpi.kpi-satiri { grid-template-columns: 1fr; } }
+/* CEO 30.12.2026: tablo hücresindeki açıklama satırları iki yana yaslanmaz (dar sütunda kelime araları açılıyordu); sola yaslı */
+table td :is(.not, p, small) { text-align: left; text-align-last: left; }
+/* CEO 30.12.2026: Karne göstergeleri tablosu dengeli; ağırlık ortalı */
+table.pk-gosterge { table-layout: fixed; width: 100%; }
+table.pk-gosterge th:nth-child(1) { width: 27%; } table.pk-gosterge th:nth-child(2) { width: 10%; } table.pk-gosterge th:nth-child(3) { width: 25%; }
+table.pk-gosterge th:nth-child(4), table.pk-gosterge th:nth-child(5) { width: 19%; }
+table.pk-gosterge th:nth-child(2), table.pk-gosterge td:nth-child(2) { text-align: center; }
+table.pk-gosterge th.siralanir.tutar .sira-ok { position: static; transform: none; }
+table.pk-gosterge td:nth-child(3) .rozet { white-space: normal; text-align: left; line-height: 1.35; }
+.tablo table.pk-gosterge { table-layout: fixed !important; }

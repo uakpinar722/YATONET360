@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Bos } from './Bos';
-import { IlerlemeCubugu } from './Grafik';
+import { Cubuklar } from './Grafik';
 import { STablo, durumRenk } from './SiraliTablo';
 import { istek } from './api';
 import { Bolum, Talimat } from './BolumAciklama';
@@ -30,14 +30,14 @@ export function PersonelKarne() {
     {bagli.length > 0 && <div><label htmlFor="pk-k">Personel</label><select id="pk-k" value={kisi} onChange={(e) => setKisi(e.target.value)}><option value="">Kendi Karnem</option>{bagli.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.ad_soyad}</option>)}</select></div>}</div>
     {k && <><div className="pk-ust"><b>{k.rol}</b><em className={`rozet ${k.durum === 'Kapalı' ? 'gri' : 'yesil'}`}>Dönem {k.durum}</em></div>
       <div className="pk-ozet">
-        <div className="pk-halka"><IlerlemeCubugu et="Karne Puanı" oran={k.nihai === null ? null : Math.round(Number(k.nihai))} aciklama="100 üzerinden nihai karne puanı." />{/* EKSD-42 (CEO 22.12.2026): yüzdenin ne olduğu yazılır */}</div>
+        <div className="pk-halka">{/* CEO 30.12.2026: karne puanı grafikli: büyük puan (100 üzerinden), ölçekli kalın çubuk, altında sistem–yönetici–nihai karşılaştırma çubukları */}<KarnePuani nihai={k.nihai === null ? null : Number(k.nihai)} sistem={k.sistem === null || k.sistem === undefined ? null : Number(k.sistem)} yonetici={k.yonetici === null || k.yonetici === undefined ? null : Number(k.yonetici)} />{/* EKSD-42 (CEO 22.12.2026): yüzdenin ne olduğu yazılır */}</div>
         <div className="kpi-satiri pk-kpi">
           <div className="kpi"><div className="kpi-et">Sistem Puanı</div><div className="kpi-deger">{p(k.sistem)}</div><div className="kpi-alt">Göstergelerden hesaplanır</div></div>
           <div className="kpi kpi-brz"><div className="kpi-et">Yönetici Puanı</div><div className="kpi-deger">{k.yonetici === null ? '—' : p(k.yonetici)}</div><div className="kpi-alt">{k.yonetici === null ? 'Henüz girilmedi' : 'Bağlı olunan yöneticiden'}</div></div>
           <div className="kpi"><div className="kpi-et">Bu Hafta Süre Uyumu</div><div className="kpi-deger">{k.haftalik.payda ? `${k.haftalik.pay} / ${k.haftalik.payda}` : '—'}</div><div className="kpi-alt">{k.haftalik.payda ? 'Süresinde kapanan / vadesi gelen görev' : 'Vadesi gelen görev yok'}</div></div>
         </div>
       </div>
-      <div className="tablo"><STablo className="kartli"><thead><tr><th>Gösterge</th><th className="tutar">Ağırlık</th><th>Hedef</th><th className="pk-sut">Gerçekleşen</th><th className="pk-sut">Puan</th></tr></thead>
+      <div className="tablo"><STablo className="kartli pk-gosterge"><thead><tr><th>Gösterge</th><th className="tutar">Ağırlık</th><th>Hedef</th><th className="pk-sut">Gerçekleşen</th><th className="pk-sut">Puan</th></tr></thead>
         <tbody>{k.satirlar.map((x) => <tr key={x.kimlik}><td data-ad="Gösterge"><b>{gostergeAdi(x.gosterge)}</b>{x.kapsam && <div className="not">{x.kapsam}</div>}</td><td data-ad="Ağırlık" className="tutar">%{p(x.agirlik)}</td><td data-ad="Hedef"><em className="rozet gri">{x.hedef}</em></td>
           <td data-ad="Gerçekleşen" className="pk-sut">{x.deger === null ? <em className="rozet sari">Ölçüm Yok</em> : <span className="pk-cubuk"><span className="kp-iz"><span style={{ width: `${Math.min(100, x.olcek ? (Number(x.deger) / Number(x.olcek)) * 100 : Number(x.deger))}%`, background: '#1F3A66' }} /></span><b>{x.olcek ? `${p(x.deger)} / ${x.olcek}` : `%${p(x.deger)}`}</b></span>}</td>
           <td data-ad="Puan" className="pk-sut">{x.deger === null ? '—' : <span className="pk-cubuk"><span className="kp-iz"><span style={{ width: `${Math.min(100, Number(x.puan))}%`, background: '#B08A5A' }} /></span><b>{p(x.puan)}</b></span>}</td></tr>)}</tbody></STablo></div>
@@ -70,4 +70,16 @@ export function OlcumKapsami() {
     {v.olculemeyen.length === 0 ? <Bos m="Ölçülemeyen gösterge bulunmamaktadır." adim="Tüm göstergeler kayıtlardan hesaplanmaktadır; ek işlem gerekmez." />
       : <><div className="alt-baslik">Henüz Ölçülemeyen Göstergeler</div><div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Rol</th><th>Gösterge</th><th>Hesap Yöntemi</th><th className="sut-dar">Hedef</th></tr></thead>
       <tbody>{v.olculemeyen.map((x) => <tr key={`${x.rol_adi}-${gostergeAdi(x.gosterge)}`}><td data-ad="Rol" className="sut-dar"><em className="rozet lac">{x.rol_adi}</em></td><td data-ad="Gösterge"><b>{gostergeAdi(x.gosterge)}</b></td><td data-ad="Hesap Yöntemi">{x.hesap}</td><td data-ad="Hedef" className="sut-dar ok-hedef"><em className="rozet gri">{x.hedef}</em></td></tr>)}</tbody></STablo></div></>}</details>;
+}
+
+/** CEO 30.12.2026: karne puanı göstergesi: 100 üzerinden puan, 0–25–50–75–100 ölçekli çubuk ve puan bileşenleri. */
+function KarnePuani({ nihai, sistem, yonetici }: { nihai: number | null; sistem: number | null; yonetici: number | null }) {
+  const o = nihai === null ? 0 : Math.max(0, Math.min(100, nihai)); const yaz = (x: number) => x.toLocaleString('tr-TR', { maximumFractionDigits: 1 });
+  return <div className="kp-puan">
+    <div className="kpp-ust"><span>Karne Puanı</span><b>{nihai === null ? '—' : yaz(nihai)}<small> / 100</small></b></div>
+    <div className="kpp-iz" role="progressbar" aria-label="Karne Puanı" aria-valuemin={0} aria-valuemax={100} aria-valuenow={nihai ?? undefined}><span className="kpp-dolu" style={{ width: `${o}%` }} />{[25, 50, 75].map((t) => <i key={t} style={{ left: `${t}%` }} />)}</div>
+    <div className="kpp-olcek"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
+    {nihai === null ? <small className="kpp-not">Henüz nihai puan yok; sistem ve yönetici puanı girildiğinde hesaplanır.</small>
+      : <Cubuklar bicim={yaz} veri={[{ et: 'Sistem Puanı', deger: sistem, renk: '#1F3A66' }, { et: 'Yönetici Puanı', deger: yonetici, renk: '#A6743E' }, { et: 'Nihai Puan', deger: nihai, renk: '#2E7D4F' }].filter((x): x is { et: string; deger: number; renk: string } => x.deger !== null)} />}
+  </div>;
 }
