@@ -15,7 +15,7 @@ const OKUNUR: Record<DurumTuru, string> = { tamam: 'Tamam', bilgi: 'Bilgi', dikk
 
 /** NET-1 B: alan adını ekran etiketi biçiminde yazar (kelime başları büyük; ve, ile, veya küçük; kısaltmalar korunur). */
 const KUCUK_KELIME = new Set(['ve', 'ile', 'veya', 'ya', 'da', 'de', 'için', 'ki', 'vb']);
-export const etiketDuzeni = (x: string) => x.trim().split(/s+/).map((k, n) => (n > 0 && KUCUK_KELIME.has(k.toLocaleLowerCase('tr')) ? k.toLocaleLowerCase('tr') : /^[A-ZÇĞİÖŞÜ]{2,}$/u.test(k) ? k : k.charAt(0).toLocaleUpperCase('tr') + k.slice(1))).join(' ');
+export const etiketDuzeni = (x: string) => x.trim().split(/\s+/).map((k, n) => (n > 0 && KUCUK_KELIME.has(k.toLocaleLowerCase('tr')) ? k.toLocaleLowerCase('tr') : /^[A-ZÇĞİÖŞÜ]{2,}$/u.test(k) ? k : k.charAt(0).toLocaleUpperCase('tr') + k.slice(1))).join(' ');
 
 /**
  * NET-1 B (CEO 30.12.2026): bütün türlerde daha belirgin görünüm: yuvarlak rozet içinde büyük simge, biraz daha koyu zemin, 4 px sol vurgu, türün koyu tonunda kalın ilk satır.

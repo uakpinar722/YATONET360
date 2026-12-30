@@ -25,6 +25,8 @@ describe('EKP-1 Tamamlanacak Bilgiler', () => {
   it('cümle dili: alan adı etiket biçiminde (kısaltmalar korunur) ve "ve" ile birleştirme', () => {
     expect(etiketAdi('fatura PDF')).toBe('Fatura PDF'); expect(etiketAdi('olay tarihi ve olay yeri')).toBe('Olay Tarihi ve Olay Yeri');
     expect(veIle(['a', 'b', 'c'])).toBe('a, b ve c'); expect(veIle(['a'])).toBe('a');
+    // Çip etiketi kelimelere boşluktan bölünür (s harfinden değil: "malzemesi" bozulmaz)
+    expect(readFileSync(join(import.meta.dirname, '..', '..', 'web', 'src', 'DurumSatiri.tsx'), 'utf8')).toContain('x.trim().split(/\\s+/)');
   });
   it('dosya sayfasında eski ayrı eksik satırları kalmadı; panel ve tamam satırı kullanılır', () => {
     const d = readFileSync(join(WEB, 'Dosya.tsx'), 'utf8');
