@@ -13,13 +13,22 @@ export type DurumTuru = 'tamam' | 'bilgi' | 'dikkat' | 'engel';
 const SIMGE: Record<DurumTuru, string> = { tamam: '✓', bilgi: 'ⓘ', dikkat: '⚠', engel: '⛔' };
 const OKUNUR: Record<DurumTuru, string> = { tamam: 'Tamam', bilgi: 'Bilgi', dikkat: 'Dikkat', engel: 'Engel' };
 
-export function DurumSatiri({ tur, bas, children, islem, dugme, className }: { tur: DurumTuru; bas: ReactNode; children?: ReactNode; islem?: string | null; dugme?: ReactNode; className?: string }) {
-  return <div className={`durum-satiri ds-${tur}${className ? ` ${className}` : ''}`} role={tur === 'engel' ? 'alert' : 'status'}>
+/** NET-1 B: alan adını ekran etiketi biçiminde yazar (kelime başları büyük; ve, ile, veya küçük; kısaltmalar korunur). */
+const KUCUK_KELIME = new Set(['ve', 'ile', 'veya', 'ya', 'da', 'de', 'için', 'ki', 'vb']);
+export const etiketDuzeni = (x: string) => x.trim().split(/s+/).map((k, n) => (n > 0 && KUCUK_KELIME.has(k.toLocaleLowerCase('tr')) ? k.toLocaleLowerCase('tr') : /^[A-ZÇĞİÖŞÜ]{2,}$/u.test(k) ? k : k.charAt(0).toLocaleUpperCase('tr') + k.slice(1))).join(' ');
+
+/**
+ * NET-1 B (CEO 30.12.2026): bütün türlerde daha belirgin görünüm: yuvarlak rozet içinde büyük simge, biraz daha koyu zemin, 4 px sol vurgu, türün koyu tonunda kalın ilk satır.
+ * alanlar verilirse eksik alanlar 2. satırda küçük çipler olarak (ekran etiketi biçiminde) gösterilir; açıklama 3. satırda tam cümlelerle; düğme masaüstünde sağda, telefonda altta.
+ */
+export function DurumSatiri({ tur, bas, children, islem, dugme, className, alanlar }: { tur: DurumTuru; bas: ReactNode; children?: ReactNode; islem?: string | null; dugme?: ReactNode; className?: string; alanlar?: string[] }) {
+  return <div className={`durum-satiri ds-${tur}${dugme ? ' ds-dugmeli' : ''}${className ? ` ${className}` : ''}`} role={tur === 'engel' ? 'alert' : 'status'}>
     <span className="ds-simge" aria-hidden="true">{SIMGE[tur]}</span>
     <div className="ds-govde">
-      {tur === 'bilgi' ? <em className="bilgi-etiket">Bilgi</em> : <span className="gizli">{OKUNUR[tur]}: </span>}
-      <b className="ds-bas">{bas}</b>{islem && <span className="bilgi-islem"> · İşlem: {islem}</span>}{children ? <> <span className="ds-metin">{children}</span></> : null}
-      {dugme && <div className="ds-dugme">{dugme}</div>}
+      <div className="ds-ust">{tur === 'bilgi' ? <em className="bilgi-etiket">Bilgi</em> : <span className="gizli">{OKUNUR[tur]}: </span>}<b className="ds-bas">{bas}</b>{islem && <span className="bilgi-islem"> · İşlem: {islem}</span>}</div>
+      {alanlar && alanlar.length > 0 && <ul className="ds-cipler" aria-label="Eksik alanlar">{alanlar.map((x) => <li key={x} className="ds-cip">{etiketDuzeni(x)}</li>)}</ul>}
+      {children ? <div className="ds-metin">{children}</div> : null}
     </div>
+    {dugme && <div className="ds-dugme">{dugme}</div>}
   </div>;
 }

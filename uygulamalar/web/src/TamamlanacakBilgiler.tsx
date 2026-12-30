@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { DurumSatiri } from './DurumSatiri';
+import { DurumSatiri, etiketDuzeni } from './DurumSatiri';
 import { eksikSayisi, tamamlanacakSatirlari, type EksikGirdisi } from './tamamlanacak';
 
 const SIMGE = { gecmis: '⛔', engel: '⚠', diger: '•' } as const;
@@ -26,7 +26,7 @@ export function TamamlanacakBilgiler({ d, git, kullanici }: { d: EksikGirdisi; g
     {!dar && <ul className="tb-liste">{l.map((x) => <li key={`${x.grup}-${x.eksik}`} className={`tb-satir tb-${x.tur}`}>
       <span className="tb-isaret" aria-hidden="true">{SIMGE[x.tur]}</span><span className="gizli">{OKUNUR[x.tur]}: </span>
       <b className="tb-grup">{x.grup}</b>
-      <span className="tb-eksik">{x.eksik}</span>
+      {x.alanlar ? <ul className="tb-eksik ds-cipler" aria-label={`${x.grup}: eksik alanlar`}>{x.alanlar.map((a) => <li key={a} className="ds-cip">{etiketDuzeni(a)}</li>)}</ul> : <span className="tb-eksik">{x.eksik}</span>}
       <button type="button" className="btn2 kucuk birincil tb-dugme" onClick={() => git(x.bolum)} aria-label={`${x.grup}: Tamamla`}>Tamamla →</button>
       {x.neden && <small className="tb-neden">{x.neden}</small>}
     </li>)}</ul>}

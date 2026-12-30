@@ -1,5 +1,5 @@
 import { DurumSatiri } from './DurumSatiri';
-import { kucukAd, veIle } from './tamamlanacak';
+import { veIle } from './tamamlanacak';
 /**
  * ZOR-1 (CEO kuralı, programın tamamı): "zorunlu alanları tamamlayınız" gibi genel ileti yazılmaz; eksik alanlar adıyla sayılır.
  * Zorunlu alanın etiketinde kırmızı * bulunur (stil.css: label + [required] kendiliğinden; Zorunlu bileşeni elle). Birden çok koşula bağlı
@@ -17,10 +17,11 @@ export function Zorunlu() { return <span className="zorunlu-yildiz" aria-hidden=
  */
 export function EksikSatiri({ eksik, onek, eylem, alanlar, git, kucuk = true }: { eksik: string[]; /** Eski çağrılar için: "Günü Kapatmak için Eksik" gibi önek eylem yerine kullanılır. */ onek?: string; eylem?: string; alanlar?: EksikAlan[]; git?: () => void; /** Adlar olduğu gibi yazılır (rol adları büyük harfle kalır). */ kucuk?: boolean }) {
   if (!eksik.length) return null;
-  const bas = `${eylem ?? (onek ? onek.replace(/ için Eksik$/, '').replace(/^Eksik$/, '') || 'Bu işlem tamamlanamaz' : 'Bu işlem tamamlanamaz')}: ${eksik.length} bilgi eksik.`;
+  const bas = `${eylem ?? (onek ? onek.replace(/ için Eksik$/, '').replace(/^Eksik$/, '') || 'Bu işlem tamamlanamaz' : 'Bu işlem tamamlanamaz')}: ${eksik.length} bilgi eksik`;
   const tikla = git ?? (alanlar?.length ? () => { ilkEksigeGit(alanlar); } : undefined);
-  return <DurumSatiri tur="dikkat" className="eksik-durum" bas={bas} dugme={tikla ? <button type="button" className="btn2 kucuk birincil" onClick={tikla}>Eksikleri Tamamla</button> : undefined}>
-    Eksik: {veIle(kucuk ? eksik.map(kucukAd) : eksik)}.
+  // NET-1 B: eksik alanlar çip olarak (ekran etiketi biçiminde); rol adı gibi özel adlar (kucuk={false}) cümleyle yazılır.
+  return <DurumSatiri tur="dikkat" className="eksik-durum" bas={bas} alanlar={kucuk ? eksik : undefined} dugme={tikla ? <button type="button" className="btn2 kucuk birincil" onClick={tikla}>Eksikleri Tamamla</button> : undefined}>
+    {kucuk ? null : `Eksik: ${veIle(eksik)}.`}
   </DurumSatiri>;
 }
 

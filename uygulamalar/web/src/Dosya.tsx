@@ -1,6 +1,5 @@
 import { IlerlemeCubugu } from './Grafik';
 import { EksikSatiri, ilkEksigeGit } from './Eksik';
-import { kucukAd, veIle } from './tamamlanacak';
 import { Blok, DosyaBaglami, OturumBaglami, bekleyenSayilari } from './SiradakiAdim';
 import { FotografListesi } from './FotografListesi';
 import { bolumAc } from './DosyaBag';
@@ -379,9 +378,9 @@ function IhbarEkrani({ id, geri }: { id: string; geri: (dosya?: string) => void 
       <IhbarFotograflari talep={id} />
       {/* F5a-B8 (CEO 27.12.2026, A): ihbardaki eksikler (ör. yat sahibi iletişim bilgisi) ayrı kart değil, tek satır. */}
       {/* NET-1 (CEO 30.12.2026): ne eksik, neyi engellediği (gerçek kurala göre: açılış formu yalnız Kabulde sigorta hasar dosya numarasını ister; diğerleri açılışı engellemez), kim nasıl tamamlar. */}
-      {(t.eksik_bilgiler?.length ?? 0) > 0 && (() => { const l: string[] = t.eksik_bilgiler; const hasar = l.some((x) => /hasar dosya/i.test(x)); return <DurumSatiri tur="dikkat" bas={`Bu ihbarda ${l.length} bilgi eksik:`}
+      {(t.eksik_bilgiler?.length ?? 0) > 0 && (() => { const l: string[] = t.eksik_bilgiler; const hasar = l.some((x) => /hasar dosya/i.test(x)); return <DurumSatiri tur="dikkat" bas={`Bu ihbarda ${l.length} bilgi eksik`} alanlar={l}
         dugme={hasar && sigortali ? <button type="button" className="btn2 kucuk birincil" onClick={() => ilkEksigeGit([{ ad: 'Sigorta hasar dosya no', id: 'a-hn', dolu: false }])}>Eksikleri Tamamla</button> : undefined}>
-        {veIle(l.map(kucukAd))}. İhbar edeni veya yat sahibini arayarak öğreniniz; dosya bu eksiklerle açılabilir, eksikler açılıştan sonra Dosya sayfasından girilir.{hasar ? ' Sigorta hasar dosya numarası olmadan Kabul kararı verilemez; aşağıdaki Sigorta Bilgileri alanına giriniz.' : ''}</DurumSatiri>; })()}
+        İhbar edeni veya yat sahibini arayarak öğreniniz. Dosya bu eksiklerle açılabilir; eksikler açılıştan sonra Dosya sayfasından da girilebilir.{hasar ? ' Sigorta hasar dosya numarası olmadan Kabul kararı verilemez; aşağıdaki Sigorta Bilgileri alanına giriniz.' : ''}</DurumSatiri>; })()}
       {/* OZT-1 (CEO 30.12.2026): özet kartı sade: üstte olay özeti alıntı satırı (yapışık "· Sigorta Durumu: …" ayrılır), yalnız iki rozet (öncelik ve sıradaki adım),
           kenarlıksız iki sütunlu tanım listesi (Kim bildirdi, Nerede, Yat, Sigorta); boş değer yazılmaz, eksikler NET-1 satırındadır. */}
       {(() => { const oz = ozetAyir(t.ihtiyac_tanimi ?? ''); const sg = [t.sigortaci_beyan, t.sigorta_hasar_dosya_no_beyan && `Hasar dosya no: ${t.sigorta_hasar_dosya_no_beyan}`, oz.sigorta].filter(Boolean).join(' · ');
@@ -430,7 +429,7 @@ function IhbarEkrani({ id, geri }: { id: string; geri: (dosya?: string) => void 
         </fieldset>}
         {acar && yatEksikVar && <fieldset className="form-kutu eksik-yat" id="a-yat"><legend className="fk-baslik">Eksik Yat Bilgileri <SoruIpucu metin={MARKA_YARDIM} etiket="Eksik Yat Bilgileri" /></legend>
           {/* YTB-2 (CEO 30.12.2026): Teknik Uzman ataması yalnız boy ve gövdeyi bekler (EkipToplu: "Boy ve Gövde Malzemesini Tamamla"); diğerleri bilinmiyorsa boş kalır. */}
-          {(yatEksik.boy || yatEksik.govde) && <DurumSatiri tur="dikkat" bas="Boy ve gövde malzemesi gerekli:">girilmeden Teknik Uzman atanamaz. Diğerleri bilinmiyorsa boş bırakılabilir.</DurumSatiri>}
+          {(yatEksik.boy || yatEksik.govde) && <DurumSatiri tur="dikkat" bas="Boy ve gövde malzemesi gerekli">Girilmeden Teknik Uzman atanamaz. Diğerleri bilinmiyorsa boş bırakılabilir.</DurumSatiri>}
           {yatEksik.marka && <MarkaModelAlani id="a-mm" deger={ym} degis={setYm} />}
           {(yatEksik.boy || yatEksik.govde || yatEksik.tahrik) && <div className="form-uc">
             {yatEksik.boy && <div><label htmlFor="a-yb">Boy (m)<span className="zorunlu-yildiz" aria-hidden="true"> *</span></label><input id="a-yb" inputMode="decimal" value={yt.boy} onChange={(e) => setYt({ ...yt, boy: e.target.value })} /></div>}
@@ -632,7 +631,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
           {d.statu === 'Aktif' && sonraki && d.elleAsama && (d.yetki.dosyaSorumlusu || d.izinler.includes('dosya.statu')) && (() => {
             // Hazır olma bilgisi sunucunun "İlerlemeyi Engelliyor" işaretli işlerinden okunur; geçişin kendisi yine sunucu kapılarından (KAPILAR) geçer, kapı gevşetilmez.
             const engel = d.yapilacaklar.filter((x) => x.engel);
-            if (engel.length) return <DurumSatiri tur="dikkat" bas={`${sonraki} aşamasına geçmek için önce:`}>{veIle(engel.map((x) => isCumlesi(x.is, false).cumle.replace(/\.$/, '')))}.</DurumSatiri>;
+            if (engel.length) return <DurumSatiri tur="dikkat" bas={`${sonraki} aşamasına geçmek için önce yapılması gerekenler`}>{engel.map((x) => isCumlesi(x.is, false).cumle).join(' ')}</DurumSatiri>;
             return <fieldset className="form-kutu asama-gecis" id="asama-gecis"><legend className="fk-baslik">Sonraki aşama: {sonraki}</legend>
               <DurumSatiri tur="tamam" bas={`${d.asama} aşamasında engelleyen iş yok · ${sonraki} aşamasına geçebilirsiniz.`}>Geçişte program aşama kapısını yeniden denetler; eksik varsa geçiş yapılmaz ve nedeni yazılır.</DurumSatiri>
               <label htmlFor="a-g">Geçiş Notu</label><input id="a-g" placeholder={`Örnek: ${d.asama} tamamlandı, ${sonraki.toLocaleLowerCase('tr')} hazırlığına başlanabilir`} value={aGerekce} onChange={(e) => setAGerekce(e.target.value)} />
@@ -667,7 +666,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
         {(d.yat.klas_durumu === 'Evet' || d.yat.tabi_kod) && <div className="uyari" role="note">{d.yat.klas_durumu === 'Evet' ? `Klaslı yat${d.yat.klas_kurulusu ? ` (${d.yat.klas_kurulusu})` : ''}` : ''}{d.yat.klas_durumu === 'Evet' && d.yat.tabi_kod ? ' · ' : ''}{d.yat.tabi_kod ? `Tabi olunan kod: ${d.yat.tabi_kod}` : ''}. Onarımda sörveyör katılımı gerekir; klas kuruluşuna en az 48 saat önce bildirim yapınız.</div>}
         {/* YTB-1 (CEO 24.12.2026): yat bilgileri bir kez girilince her aşamada yeniden istenmez; kayıtlı bilgi gösterilir, gerekirse Düzenle ile açılır. */}
         {yatTam && !yatDuzelt ? <div className="dugmeler"><span className="not">Yat bilgileri kayıtlı. Değişiklik gerekirse düzenleyiniz.</span><button type="button" className="btn2 kucuk birincil" onClick={yatDuzeltAc}>Yat Bilgisini Düzenle</button></div> : <>
-        {yatEksik.length > 0 && <DurumSatiri tur="dikkat" bas={`Eksik yat bilgisi: ${veIle(yatEksik.map(kucukAd))}.`}>Teklif aşamasına geçiş bunu bekler. Yalnız eksikleri girip kaydediniz; kayıtlı bilgiler korunur.</DurumSatiri>}{/* NET-1 */}
+        {yatEksik.length > 0 && <DurumSatiri tur="dikkat" bas={`${yatEksik.length} yat bilgisi eksik`} alanlar={yatEksik}>Teklif aşamasına geçiş bunu bekler. Yalnız eksikleri girip kaydediniz; kayıtlı bilgiler korunur.</DurumSatiri>}{/* NET-1 */}
           {/* YTD-1 (CEO 30.12.2026): satır başına üç alan (orta ekranda iki, telefonda bir): Marka · Model · Yat Tipi (altında MRK-1 seçenekleri), Boy · Gövde · Tahrik,
               Bayrak · kaynak; Kalıp ölçüleri; tek "Yat Bilgisini Kaydet" (marka-model ve teknik bilgiler aynı uç noktaya tek istekte gider), ardından Vazgeç. */}
           <MarkaModelAlani id={`ym-${id}`} deger={yMarka} degis={setYMarka} mevcut={[d.yat.marka, d.yat.model].filter(Boolean).join(' ')}

@@ -2389,3 +2389,20 @@ details.kart-grup > summary .oz-ek.oz-kirmizi { color: var(--hata); font-weight:
 .kc-gri { background: #F2F3F5; border-color: #D9DCE1; color: #4B5563; }
 .kc-lac { background: #EEF3F8; border-color: #C9D6E3; color: #33475B; }
 .kart-ozet .ko-ozet { font-style: italic; color: #6B7280; }
+/* NET-1 B (CEO 30.12.2026): durum satırı daha belirgin: yuvarlak rozette büyük simge, biraz koyu zemin, 4 px sol vurgu, türün koyu tonunda kalın ilk satır;
+   eksik alanlar küçük çipler; düğme masaüstünde sağda, telefonda altta tam genişlik. */
+.durum-satiri { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; column-gap: 12px; row-gap: 8px; align-items: start; padding: 12px 14px; border-radius: 10px; border-left: 4px solid; }
+.durum-satiri .ds-simge { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; font-size: 17px; line-height: 1; color: #fff; }
+.durum-satiri .ds-govde { display: grid; gap: 6px; }
+.durum-satiri .ds-bas { font-size: 15px; }
+.durum-satiri .ds-metin { font-size: 14px; line-height: 1.5; }
+.durum-satiri .ds-dugme { margin: 0; align-self: center; }
+.durum-satiri .ds-dugme :is(.btn, .btn2) { margin: 0; white-space: nowrap; }
+.ds-cipler { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.ds-cip { padding: 2px 10px; border-radius: 999px; border: 1px solid #E2C86B; background: #FFFDF3; color: #5C4500; font-size: 13px; font-weight: 600; }
+.ds-tamam { background: #E6F4EA; border-left-color: #2E7D4F; } .ds-tamam .ds-simge { background: #2E7D4F; } .ds-tamam .ds-bas { color: #1B5E36; }
+.ds-bilgi { background: #E8EFF6; border-left-color: #5E7D9C; } .ds-bilgi .ds-simge { background: #5E7D9C; } .ds-bilgi .ds-bas { color: #2B4157; }
+.ds-dikkat { background: #FFF1C9; border-left-color: #C99A06; } .ds-dikkat .ds-simge { background: #C99A06; } .ds-dikkat .ds-bas { color: #5C4500; }
+.ds-engel { background: #FBE3DF; border-left-color: var(--hata); } .ds-engel .ds-simge { background: var(--hata); } .ds-engel .ds-bas { color: #7A1E14; } .ds-engel .ds-cip { border-color: #E9A79D; background: #FFF7F5; color: #7A1E14; }
+.tb-satir .ds-cipler { min-width: 0; }
+@media (max-width: 560px) { .durum-satiri { grid-template-columns: 30px minmax(0, 1fr); } .durum-satiri .ds-simge { width: 30px; height: 30px; font-size: 15px; } .durum-satiri .ds-dugme { grid-column: 1 / -1; } .durum-satiri .ds-dugme :is(.btn, .btn2) { width: 100%; } }

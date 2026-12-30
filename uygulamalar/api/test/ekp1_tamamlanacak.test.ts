@@ -35,7 +35,7 @@ describe('EKP-1 Tamamlanacak Bilgiler', () => {
   it('NET-1: eksik satırı işlemin tamamlanamadığını ve sayısını söyler, düğmesi Eksikleri Tamamla', () => {
     const e = readFileSync(join(WEB, 'Eksik.tsx'), 'utf8');
     expect(e).toMatch(/<DurumSatiri tur="dikkat"/);
-    expect(e).toContain('bilgi eksik.');
+    expect(e).toContain('bilgi eksik`'); expect(e).toContain('alanlar={kucuk ? eksik : undefined}'); // NET-1 B: eksikler çip
     expect(e).toContain('>Eksikleri Tamamla</button>');
     expect(readFileSync(join(WEB, 'Dosya.tsx'), 'utf8')).toContain('eylem={`${karar} kaydedilemez`}');
   });
