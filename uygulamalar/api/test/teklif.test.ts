@@ -780,6 +780,19 @@ describe('iş emri ve firma portalı (YG-291, YG-294, YG-314, YG-325, YG-386)', 
     const bel = await o.belge(d.kimlik, 'ds');
     expect((await o.ist('POST', `/api/firma-portal/is-emri/${e.kimlik}/ilerleme`, firmaC, { kalem: 'İnceleme', miktar: 5 })).statusCode).toBe(400);
     const il = await o.ist('POST', `/api/firma-portal/is-emri/${e.kimlik}/ilerleme`, firmaC, { kalem: 'İnceleme', miktar: 5, belge: bel });
+    { // T3-104: kalanı aşan miktar reddedilir (10 saat, 5 doğrulama bekliyor); teknik ekip yanlış kaydı gerekçeyle iade eder, iade edilen kayıt listeden ve kabul engelinden düşer
+      const as = await o.ist('POST', `/api/firma-portal/is-emri/${e.kimlik}/ilerleme`, firmaC, { kalem: 'İnceleme', miktar: 99999, belge: bel }); expect(as.statusCode).toBe(409); expect(as.json().hata).toContain('kalan 5 saat');
+      const il2 = (await o.ist('POST', `/api/firma-portal/is-emri/${e.kimlik}/ilerleme`, firmaC, { kalem: 'İnceleme', miktar: 4, belge: bel })).json().kimlik;
+      const ia = `/api/is-emri/${e.kimlik}/ilerleme/${il2}/iade`;
+      expect((await o.ist('POST', ia, await o.gir('tu'), {})).statusCode).toBe(400);
+      expect((await o.ist('POST', ia, firmaC, { gerekce: 'X' })).statusCode).not.toBe(200);
+      expect((await o.ist('POST', ia, await o.gir('tu'), { gerekce: 'Miktar fotoğrafla uyuşmuyor' })).statusCode).toBe(200);
+      expect((await o.ist('POST', `/api/is-emri/${e.kimlik}/ilerleme/${il2}/dogrula`, await o.gir('tu'))).statusCode).toBe(404);
+      expect((await o.ist('GET', `/api/is-emri/${e.kimlik}/ilerlemeler`, await o.gir('tu'))).json().map((x: { kimlik: string }) => String(x.kimlik))).toEqual([String(il.json().kimlik)]);
+      const fg = (await o.ist('GET', `/api/firma-portal/is-emri/${e.kimlik}`, firmaC)).json();
+      expect(fg.ilerlemeler.find((x: { kimlik: string }) => String(x.kimlik) === String(il2))).toMatchObject({ durum: 'İade Edildi', iadeGerekcesi: 'Miktar fotoğrafla uyuşmuyor' });
+      expect(fg.kalemler.find((k: { aciklama: string }) => k.aciklama === 'İnceleme').kalan).toBe(5);
+    }
     { // T-YG1574-BEKLEYEN: kapatılmamış dünkü günlük kayıt İşleminizi Bekleyenler'de
       await o.sup.query(`INSERT INTO firma_gunluk_kaydi (is_emri_ref, kurulus_ref, tarih, durum, giren_ref) SELECT kimlik, kurulus_ref, (now() AT TIME ZONE 'Europe/Istanbul')::date - 1, 'Açık', $2 FROM is_emri WHERE kimlik = $1 ON CONFLICT DO NOTHING`, [e.kimlik, o.K.ds]);
       const bk = await o.ist('GET', '/api/firma-portal/bekleyenler', firmaC); expect(bk.statusCode, bk.body).toBe(200);

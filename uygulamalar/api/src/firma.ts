@@ -28,7 +28,7 @@ import { ilerlemeEngeli, kabulEngeli, planEngeli } from './kalite.js';
 import { yatDegeriEngeli } from './yat_degeri.js';
 import { izinGerekli, izinlerdenBiriGerekli, kullaniciIzinleri } from './yetki.js';
 import { rolSahipleri, zinciriDuzelt } from './makam.js';
-import { gunAy, metinGetir, tutar } from './metin.js';
+import { gunAy, metinGetir, miktarBicim as miktarMetni, tutar } from './metin.js';
 import { raporSonZamani } from './rapor.js';
 import { dosyaAlanYaz, SIMDI, beklemedeIsaretiKayitGuncelle, esit, beklemedeIsaretiEkleFirma } from './dosya_arayuz.js';
 import { hesapGuncelle } from './kimlik_arayuz.js';
@@ -57,6 +57,17 @@ export function ekRolDenetle(ana: string, ek: unknown): string[] | null {
 }
 
 /** DNT-Ö2 (CEO 16.12.2026): ek kayıt rolü, o role bağlı açık iş varken kaldırılamaz; açık işin açıklaması döner, yoksa null. */
+/**
+ * T3-104: ilerleme kaleminin kalanı. Sınır kalem miktarı + teknik pay (aynı açıklamalı kalemlerin toplamı); kalan = sınır − doğrulanmış (gerçekleşen) − doğrulama
+ * bekleyen ve iade edilmemiş kayıtlar (haric verilirse o kayıt sayılmaz). Ölçülemeyen (tahmini) kalemde denetim yapılmaz.
+ */
+export async function ilerlemeKalani(db: Db, isEmri: string, kalem: string, haric: string | null = null) {
+  const k = (await db.query(`SELECT coalesce(sum(miktar + teknik_pay), 0)::float sinir, coalesce(sum(gerceklesen_miktar), 0)::float gerceklesen, bool_or(olculemez) olculemez, min(birim) birim FROM is_emri_kalemi WHERE is_emri_ref = $1 AND aciklama = $2`, [isEmri, kalem])).rows[0];
+  const bekleyen = (await db.query(`SELECT coalesce(sum(miktar), 0)::float n FROM is_emri_ilerleme WHERE is_emri_ref = $1 AND aciklama = $2 AND NOT dogrulandi AND iade_zamani IS NULL AND ($3::bigint IS NULL OR kimlik <> $3)`, [isEmri, kalem, haric])).rows[0].n as number;
+  const r3 = (x: number) => Math.round(x * 1000) / 1000;
+  return { sinir: r3(k.sinir), gerceklesen: r3(k.gerceklesen), bekleyen: r3(bekleyen), kalan: Math.max(0, r3(k.sinir - k.gerceklesen - bekleyen)), olculemez: Boolean(k.olculemez), birim: (k.birim ?? '') as string };
+}
+
 export async function ekRolAcikIs(db: Db, kurulus: string, rol: string): Promise<string | null> {
   const say = async (sql: string) => Number((await db.query(sql, [kurulus])).rows[0].n);
   if (rol === 'Çözüm Ortağı') { const n = await say(`SELECT count(*) n FROM is_emri WHERE kurulus_ref = $1 AND statu NOT IN ('Taslak', 'İptal', 'Yerine Geçti', 'Kapalı')`); return n ? `firmanın ${n} açık iş emri var.` : null; }
@@ -946,7 +957,10 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     // F4: onarım ve ek iş emrinin kabulünde işaretlenecek işe başlama ön koşulları.
     const onKosullar = ['ON', 'EK'].includes(e.is_emri_turu) && e.statu === 'Kabul Bekliyor' ? ON_KOSULLAR : null;
     const hakedisDurumu = e.is_emri_turu === 'KN' ? null : await (await import('./hakedis_limit.js')).hakedisDurumu(b.db, e.kimlik); // HKD-1, HKD-2
-    return { ...firmaGorunum(e), kalemler, guvenlik, bolgeler, faturaBildirimi, hakedisler, hakedisDurumu, kesifTarihiGerekir, kesifZamani, onKosullar, firmaOnKosul: e.firma_on_kosul ?? null, acilVarisZamani: e.is_emri_turu === 'AC' ? e.acil_varis_zamani ?? null : undefined }; // OND-07
+    // T3-104: kalem başına kalan miktar ve son ilerleme kayıtları (iade gerekçesiyle) firmaya gösterilir.
+    for (const k of kalemler as { aciklama: string; kalan?: number }[]) k.kalan = (await ilerlemeKalani(b.db, e.kimlik, k.aciklama)).kalan;
+    const ilerlemeler = (await b.db.query(`SELECT kimlik, aciklama, miktar, zaman, dogrulandi, iade_gerekcesi FROM is_emri_ilerleme WHERE is_emri_ref = $1 ORDER BY zaman DESC LIMIT 20`, [e.kimlik])).rows.map((x) => ({ kimlik: x.kimlik, kalem: x.aciklama, miktar: Number(x.miktar), zaman: x.zaman, durum: x.dogrulandi ? 'Doğrulandı' : x.iade_gerekcesi ? 'İade Edildi' : 'Doğrulama Bekliyor', iadeGerekcesi: x.iade_gerekcesi }));
+    return { ...firmaGorunum(e), kalemler, ilerlemeler, guvenlik, bolgeler, faturaBildirimi, hakedisler, hakedisDurumu, kesifTarihiGerekir, kesifZamani, onKosullar, firmaOnKosul: e.firma_on_kosul ?? null, acilVarisZamani: e.is_emri_turu === 'AC' ? e.acil_varis_zamani ?? null : undefined }; // OND-07
   });
 
   // YG-224, YG-325: Kabul / Koşullu Kabul / Çekince / Ret; kabul onay koduyla tek adımda. Sessizlik kabul sayılmaz.
@@ -1102,6 +1116,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     if (!(await b.db.query(`SELECT 1 FROM is_emri_kalemi WHERE is_emri_ref = $1 AND aciklama = $2`, [e.kimlik, g.kalem])).rowCount) return y.code(400).send({ hata: 'Kalem bu iş emrinde değildir.' });
     if (!(await (await import('./belge.js')).isEmriBelgesiMi(b.db, g.belge, e.kimlik))) return y.code(400).send({ hata: 'İlerleme için önce kanıt yüklemenizi rica ederiz.' }); // DNT-11
     const ie = await ilerlemeEngeli(b.db, e, g.kalem); if (ie) return y.code(409).send({ hata: ie });
+    { const k = await ilerlemeKalani(b.db, e.kimlik, g.kalem); if (!k.olculemez && Number(g.miktar) > k.kalan + 1e-9) return y.code(409).send({ hata: `Miktar kalemin kalan miktarını aşıyor: kalan ${miktarMetni(k.kalan)} ${k.birim} (kalem ${miktarMetni(k.sinir)} ${k.birim}, teknik pay dahil; doğrulanmış ${miktarMetni(k.gerceklesen)}, doğrulama bekleyen ${miktarMetni(k.bekleyen)}). Miktarı kontrol ediniz.`, kalan: k.kalan }); } // T3-104
     const r = await b.db.query(`INSERT INTO is_emri_ilerleme (is_emri_ref, aciklama, miktar, belge_ref, giren_ref) VALUES ($1,$2,$3,$4,$5) RETURNING kimlik`, [e.kimlik, g.kalem, g.miktar, g.belge, o.kullanici]);
     return { kimlik: r.rows[0].kimlik };
   });
@@ -1258,17 +1273,37 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
   s.get('/is-emri/:id/ilerlemeler', oturumlu, async (i, y) => {
     const o = i.oturum!; const e = await lgmIsEmri((i.params as { id: string }).id, o.kullanici);
     if (!e) return yok(y);
-    return (await b.db.query(`SELECT kimlik, aciklama, miktar, dogrulandi FROM is_emri_ilerleme WHERE is_emri_ref = $1 ORDER BY zaman`, [e.kimlik])).rows;
+    return (await b.db.query(`SELECT i.kimlik, i.aciklama, i.miktar, i.dogrulandi, (SELECT k.birim FROM is_emri_kalemi k WHERE k.is_emri_ref = i.is_emri_ref AND k.aciklama = i.aciklama LIMIT 1) birim FROM is_emri_ilerleme i WHERE i.is_emri_ref = $1 AND i.iade_zamani IS NULL ORDER BY i.zaman`, [e.kimlik])).rows; // T3-104: iade edilen kayıt listelenmez
   });
   s.post('/is-emri/:id/ilerleme/:no/dogrula', oturumlu, async (i, y) => {
     const o = i.oturum!; const p = i.params as { id: string; no: string }; const e = await lgmIsEmri(p.id, o.kullanici);
     if (!e) return yok(y);
     if (!(await ekipteMi(e.dosya_ref, o.kullanici, TEKNIK))) return y.code(403).send({ hata: 'İlerlemeyi teknik ekip doğrular.' });
     return islem(async (c) => {
-      const r = (await c.query(`UPDATE is_emri_ilerleme SET dogrulandi = true, dogrulayan_ref = $3 WHERE kimlik = $1 AND is_emri_ref = $2 AND NOT dogrulandi RETURNING aciklama, miktar`, [p.no, e.kimlik, o.kullanici])).rows[0];
+      // T3-104: doğrulanan miktar kalemin kalanını (kalem miktarı + teknik pay − doğrulanmış) aşamaz; aşan kayıt gerekçeyle iade edilir.
+      const x = (await c.query(`SELECT aciklama, miktar FROM is_emri_ilerleme WHERE kimlik = $1 AND is_emri_ref = $2 AND NOT dogrulandi AND iade_zamani IS NULL FOR UPDATE`, [p.no, e.kimlik])).rows[0];
+      if (!x) throw Object.assign(new Error('Kayıt bulunamadı veya sonuçlandırılmış; sayfayı yenileyiniz.'), { statusCode: 404 });
+      { const k = await ilerlemeKalani(c, e.kimlik, x.aciklama, p.no); const kalan = k.sinir - k.gerceklesen; if (!k.olculemez && Number(x.miktar) > kalan + 1e-9) throw Object.assign(new Error(`Bu kayıt kalemin kalan miktarını aşıyor: kayıt ${miktarMetni(Number(x.miktar))} ${k.birim}, kalan ${miktarMetni(kalan)} ${k.birim}. Kaydı Gerekçeyle İade Et ile firmaya düzelttiriniz.`), { statusCode: 409 }); }
+      const r = (await c.query(`UPDATE is_emri_ilerleme SET dogrulandi = true, dogrulayan_ref = $3 WHERE kimlik = $1 AND is_emri_ref = $2 AND NOT dogrulandi AND iade_zamani IS NULL RETURNING aciklama, miktar`, [p.no, e.kimlik, o.kullanici])).rows[0];
       if (!r) throw Object.assign(new Error('Kayıt bulunamadı.'), { statusCode: 404 });
       await c.query(`UPDATE is_emri_kalemi SET gerceklesen_miktar = gerceklesen_miktar + $3 WHERE is_emri_ref = $1 AND aciklama = $2`, [e.kimlik, r.aciklama, r.miktar]);
       return { ilerleme: await ilerlemeHesapla(c, e.dosya_ref) };
+    });
+  });
+  // T3-104: teknik ekip yanlış ilerleme kaydını gerekçeyle firmaya iade eder; kayıt doğrulama beklemez, teknik kabulü engellemez, firma gerekçeyi görüp yeniden girer.
+  s.post('/is-emri/:id/ilerleme/:no/iade', oturumlu, async (i, y) => {
+    const o = i.oturum!; const p = i.params as { id: string; no: string }; const e = await lgmIsEmri(p.id, o.kullanici); const { gerekce } = (i.body ?? {}) as { gerekce?: string };
+    if (!e) return yok(y);
+    if (!(await ekipteMi(e.dosya_ref, o.kullanici, TEKNIK))) return y.code(403).send({ hata: 'İlerlemeyi teknik ekip iade eder.' });
+    if (!gerekce?.trim()) return y.code(400).send({ hata: 'İade gerekçesini yazınız (örneğin miktar kalemin kalanını aşıyor).' });
+    if (!/^\d+$/.test(p.no)) return yok(y);
+    return islem(async (c) => {
+      const r = (await c.query(`UPDATE is_emri_ilerleme SET iade_gerekcesi = $3, iade_eden_ref = $4, iade_zamani = now() WHERE kimlik = $1 AND is_emri_ref = $2 AND NOT dogrulandi AND iade_zamani IS NULL RETURNING aciklama, miktar`, [p.no, e.kimlik, gerekce.trim().slice(0, 500), o.kullanici])).rows[0];
+      if (!r) throw Object.assign(new Error('Kayıt bulunamadı veya sonuçlandırılmış; sayfayı yenileyiniz.'), { statusCode: 404 });
+      const kisiler = (await c.query(`SELECT kullanici_ref FROM kurulus_kullanici WHERE kurulus_ref = $1`, [e.kurulus_ref])).rows.map((x) => x.kullanici_ref as string);
+      if (kisiler.length) await bildir(c, { olay: `ilerleme-iade:${p.no}`, kullanicilar: kisiler, baslik: `İlerleme Kaydı İade Edildi: ${e.is_emri_no}`, ozet: `${r.aciklama} · ${miktarMetni(Number(r.miktar))} · Gerekçe: ${gerekce.trim().slice(0, 200)}` });
+      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'İlerleme Kaydı İade Edildi', nesneTuru: 'İş Emri', nesneKimligi: e.kimlik, yeni: { kayit: p.no, kalem: r.aciklama, miktar: r.miktar }, gerekce: gerekce.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      return { tamam: true };
     });
   });
 
@@ -1299,7 +1334,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     { const ga = await (await import('./yetki_ek.js')).teknikKabulAyrimi(b.db, e, o.kullanici); if (ga) return y.code(403).send({ hata: ga }); } // YG-1036, YG-1037
     const ke = await kabulEngeli(b.db, e, sonuc!); if (ke) return y.code(409).send({ hata: ke, ...(await import('./kalite.js')).kabulEngeliYonu(ke) }); // ZOR-1
     if (sonuc === 'Koşullu Kabul') return y.code(400).send({ hata: 'Koşullu kabul açık iş listesiyle ayrı kaydedilir.' });
-    const sonuclanmamis = (await b.db.query(`SELECT count(*)::int n FROM is_emri_ilerleme WHERE is_emri_ref = $1 AND NOT dogrulandi`, [e.kimlik])).rows[0].n;
+    const sonuclanmamis = (await b.db.query(`SELECT count(*)::int n FROM is_emri_ilerleme WHERE is_emri_ref = $1 AND NOT dogrulandi AND iade_zamani IS NULL`, [e.kimlik])).rows[0].n; // T3-104
     if (sonuc === 'Kabul' && sonuclanmamis) return y.code(409).send({ hata: 'Kabul için Doğrulanmamış ilerlemenin doğrulanması bekleniyor.' });
     await beklemedeIsaretiKayitGuncelle(b.db, { kayit_referansi: esit(e.kimlik), neden: 'Kabul Bekletmede', kaldirilma_zamani: null }, { kaldirilma_zamani: SIMDI }); // YG-399, DNT-7: işaret yalnız kabul kaydedilirken kalkar; reddedilen istek işareti düşürmez
     // DNT-30: aynı iş emrine ikinci kabul verilmez (garanti kaydı ve faturasız iş bildirimi çift oluşuyordu); güncelleme koşullu ve garantiden önce.
