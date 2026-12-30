@@ -2632,3 +2632,5 @@ table.kp-firma td:last-child .rozet { white-space: normal; text-align: left; }
 .renk-anahtari > span { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
 .renk-anahtari i { flex: none; width: 22px; height: 16px; border-radius: 4px; border: 1px solid rgba(0, 0, 0, .12); }
 .renk-anahtari i.ks-0 { background: #ffcdd2; } .renk-anahtari i.ks-1 { background: #fff59d; } .renk-anahtari i.ks-2 { background: #c8e6c9; }
+/* CEO 30.12.2026: seçim kutucukları satırı tam kullanır (az seçenekte boş sütun kalmaz) */
+.diger-sayfalar { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
