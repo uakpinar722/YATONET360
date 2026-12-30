@@ -29,8 +29,8 @@ describe('IPC-1 açıklama satırları', () => {
     for (const f of readdirSync(WEB).filter((x) => x.endsWith('.tsx'))) n += (readFileSync(join(WEB, f), 'utf8').match(/<Aciklama[ >]/g) ?? []).length;
     expect(n).toBeGreaterThanOrEqual(110);
   });
-  it('ortak bileşen etiketi ve sola yaslı görünümü taşır', () => {
+  it('ortak bileşen etiketi ve iki yana yaslı (tiresiz) görünümü taşır (CEO 30.12.2026)', () => {
     expect(readFileSync(join(WEB, 'Aciklama.tsx'), 'utf8')).toContain('<span className="ack-etiket">{etiket}:</span>');
-    expect(readFileSync(join(WEB, 'stil_kabuk.css'), 'utf8')).toMatch(/\.aciklama \{[^}]*text-align: left;/);
+    expect(readFileSync(join(WEB, 'stil_kabuk.css'), 'utf8')).toMatch(/\.aciklama \{[^}]*text-align: justify; text-align-last: left; hyphens: manual;/);
   });
 });
