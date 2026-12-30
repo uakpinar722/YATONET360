@@ -2624,3 +2624,5 @@ table.kp-firma td .not { text-align: left; text-align-last: left; word-spacing: 
 table.kp-firma td:last-child { white-space: normal; overflow: visible; }
 table.kp-firma td:last-child .ye-rozetler { display: flex; flex-wrap: wrap; gap: 4px; }
 table.kp-firma td:last-child .rozet { white-space: normal; text-align: left; }
+/* CEO 30.12.2026: sütun yüzdeleri tanımlı tablolarda sabit dağılım korunur; masaüstündeki genel "table-layout: auto" kuralı (TBL-1) bunları ezmez */
+.tablo table:is(.om-hesap, .gg-plan, .sg-karlilik, .tka-tablo, .dosya-liste, .kademe-tablo, .dagitim-tablo, .sp-tablo, .kp-personel, .kp-firma, .is-tablo, .dengeli) { table-layout: fixed !important; }
