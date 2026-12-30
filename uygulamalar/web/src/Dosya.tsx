@@ -263,11 +263,9 @@ function IhbarFormu({ bitti }: { bitti: (id?: string) => void }) {
           <div><label htmlFor="i-dm">3. Marka (Listede Olmayan)</label><input id="i-dm" value={dMarka} onChange={(e) => setDMarka(e.target.value)} /></div>
           <div><label htmlFor="i-dmo">Model (Listede Olmayan)</label><input id="i-dmo" value={dModel} onChange={(e) => setDModel(e.target.value)} /></div>
         </>}
-      </div>
-      <div className="mm-secenek mm-iki">
-        {diger ? <button type="button" className="btn2 kucuk birincil cerceve mm-dugme" onClick={() => { setDiger(false); setDMarka(''); setDModel(''); }}>Listeye Dön</button>
-          : <button type="button" className="btn2 kucuk birincil cerceve mm-dugme" onClick={() => { setDiger(true); setModelId(''); }}>Marka veya model listede yok</button>}
-        <button type="button" className="btn2 kucuk birincil cerceve mm-dugme" onClick={() => { setDiger(true); setModelId(''); setMarka(''); setDMarka(BILINMIYOR); setDModel(BILINMIYOR); }}>Marka / model bilinmiyor</button>
+        {diger ? <button type="button" className="btn2 kucuk birincil cerceve mm-dugme mm-d1" onClick={() => { setDiger(false); setDMarka(''); setDModel(''); }}>Listeye Dön</button>
+          : <button type="button" className="btn2 kucuk birincil cerceve mm-dugme mm-d1" onClick={() => { setDiger(true); setModelId(''); }}>Marka veya model listede yok</button>}
+        <button type="button" className="btn2 kucuk birincil cerceve mm-dugme mm-d2" onClick={() => { setDiger(true); setModelId(''); setMarka(''); setDMarka(BILINMIYOR); setDModel(BILINMIYOR); }}>Marka / model bilinmiyor</button>
       </div></>}
       {secili?.boy_m ? <div className="not">Boy: {secili.boy_m} m (Katalogdan – Teyit Bekliyor)</div> : <><label htmlFor="i-boy">4. Yaklaşık Boy (m)</label><input id="i-boy" inputMode="decimal" value={boy} onChange={(e) => setBoy(e.target.value)} /></>}
       {secili?.govde_malzemesi ? <div className="not">Gövde: {secili.govde_malzemesi} (Katalogdan – Teyit Bekliyor)</div> : <><label htmlFor="i-govde">5. Gövde Malzemesi</label><select id="i-govde" value={govde} onChange={(e) => setGovde(e.target.value)}>{s.govde.map((x) => <option key={x}>{x}</option>)}</select></>}

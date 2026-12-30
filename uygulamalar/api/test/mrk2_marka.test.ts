@@ -7,8 +7,8 @@ const WEB = join(import.meta.dirname, '..', '..', 'web', 'src');
 describe('MRK-2 marka / model hizası', () => {
   it('alanlar ve düğmeler aynı ızgarada', () => {
     const t = readFileSync(join(WEB, 'YatMarka.tsx'), 'utf8');
-    expect(t).toContain("'mm-iki mm-izgara'"); expect(t).toContain("`mm-secenek ${ucuncu ? 'form-uc' : 'mm-iki'}`");
-    expect((t.match(/className="btn2 kucuk birincil cerceve mm-dugme"/g) ?? []).length).toBe(3);
+    expect(t).toContain("'mm-iki mm-izgara'"); expect(t).toContain("mm-dugme mm-d1"); expect(t).toContain("mm-dugme mm-d2");
+    expect((t.match(/className="btn2 kucuk birincil cerceve mm-dugme mm-d[12]"/g) ?? []).length).toBe(3);
     expect(t).not.toContain('className="secim-cip" onClick={() => { setYok(true)');
     const css = readFileSync(join(WEB, 'stil_kabuk.css'), 'utf8');
     expect(css).toContain('.mm-iki { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));');
@@ -19,6 +19,6 @@ describe('MRK-2 marka / model hizası', () => {
     const d = readFileSync(join(WEB, 'Dosya.tsx'), 'utf8');
     expect(d).not.toContain('Listede Yok (Diğer)');
     expect(d).toContain('>Marka veya model listede yok</button>'); expect(d).toContain('setDMarka(BILINMIYOR); setDModel(BILINMIYOR);');
-    expect(d).toContain('<div className="mm-secenek mm-iki">');
+    expect(d).toContain('mm-dugme mm-d1'); expect(d).not.toContain('<div className="mm-secenek mm-iki">');
   });
 });

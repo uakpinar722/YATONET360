@@ -56,7 +56,7 @@ describe('KRT-1 Bugün kartları', () => {
     expect(b).toContain('<EksikBlok alanlar={e} />'); expect(b).toContain('cipler.filter((x) => !x.l).map(');
     expect(b).not.toContain('kart-eksik-liste');
     expect(e).toMatch(/<div className="eksik-blok"[^>]*>\s*<b className="eb-baslik">/);
-    expect(e).toContain('{alanlar.length} eksik bilgi:'); expect(e).toContain('diğer</li>');
+    expect(e).toContain('{alanlar.length} Eksik Bilgi:'); expect(e).toContain('diğer</li>');
     expect(readFileSync(join(WEB, 'stil_kabuk.css'), 'utf8')).toMatch(/\.eksik-blok \{[^}]*border-left: 4px solid/);
   });
 });
