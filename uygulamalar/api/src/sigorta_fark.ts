@@ -22,7 +22,7 @@ export function sigortaFarkYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   const dsMi = async (d: string, k: string) => Boolean((await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND rol IN ('Dosya Sorumlusu', 'Yedek Sorumlu') AND bitis_zamani IS NULL`, [d, k])).rowCount);
-  const teklifGetir = async (id: string) => (UUID.test(id) ? (await b.db.query(`SELECT f.*, d.dosya_no, d.dosya_sorumlusu_ref FROM fiyat_teklifi f JOIN dosya d ON d.kimlik = f.dosya_ref WHERE f.kimlik = $1`, [id])).rows[0] : undefined);
+  const teklifGetir = async (id: string) => (UUID.test(id) ? (await b.db.query(`SELECT f.*, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.dosya_sorumlusu_ref FROM fiyat_teklifi f JOIN dosya d ON d.kimlik = f.dosya_ref WHERE f.kimlik = $1`, [id])).rows[0] : undefined);
   const onayli = async (t: string) => Number((await b.db.query(`SELECT coalesce(sum(tutar_eur), 0) t FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1 AND onay_durumu = 'Onaylandı'`, [t])).rows[0].t);
   const isEmriVar = async (t: string) => Boolean((await b.db.query(`SELECT 1 FROM is_emri WHERE teklif_ref = $1 AND statu NOT IN ('İptal', 'Yerine Geçti') LIMIT 1`, [t])).rowCount);
 

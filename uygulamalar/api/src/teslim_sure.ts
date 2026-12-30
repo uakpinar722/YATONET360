@@ -54,7 +54,7 @@ export async function sigortayaTarihBildir(c: PoolClient, dosya: string, tarih: 
  */
 export async function teslimSureIsle(db: Pool, simdi = new Date()): Promise<number> {
   let n = 0;
-  for (const d of (await db.query(`SELECT d.kimlik, d.dosya_no, d.dosya_sorumlusu_ref, d.tahmini_teslim_tarihi::text t FROM dosya d WHERE d.statu = 'Aktif' AND d.tahmini_teslim_tarihi IS NOT NULL AND NOT EXISTS (SELECT 1 FROM teslim_kaydi k WHERE k.dosya_ref = d.kimlik AND k.durum LIKE 'Teslim Edildi%') AND NOT EXISTS (SELECT 1 FROM teslim_sure_degerlendirmesi v WHERE v.dosya_ref = d.kimlik AND v.hedef_tarih = d.tahmini_teslim_tarihi)`)).rows) {
+  for (const d of (await db.query(`SELECT d.kimlik, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.dosya_sorumlusu_ref, d.tahmini_teslim_tarihi::text t FROM dosya d WHERE d.statu = 'Aktif' AND d.tahmini_teslim_tarihi IS NOT NULL AND NOT EXISTS (SELECT 1 FROM teslim_kaydi k WHERE k.dosya_ref = d.kimlik AND k.durum LIKE 'Teslim Edildi%') AND NOT EXISTS (SELECT 1 FROM teslim_sure_degerlendirmesi v WHERE v.dosya_ref = d.kimlik AND v.hedef_tarih = d.tahmini_teslim_tarihi)`)).rows) {
     const kalan = await kalanIsGunu(db, simdi, d.t);
     if (kalan > 5) continue;
     if (d.dosya_sorumlusu_ref && await birKez(db, 'teslim_degerlendirme', `${d.kimlik}:${d.t}`)) { await kartAc(db, { tur: KART, kategori: 'gorev', baslik: `${d.dosya_no} · Teslim Süresi Değerlendirmesi`, ozet: `Teslim Tarihi: ${gunAy(d.t)} · Hatırlatma: Uzama varsa en geç 3 iş günü kala taraflara bildirilmelidir.`, oncelik: 'Yüksek', sahipKullanici: d.dosya_sorumlusu_ref, nesneTuru: 'Dosya', nesneKimligi: d.kimlik }); n++; }

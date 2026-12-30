@@ -104,7 +104,7 @@ async function ozetKartiAc(c: Db, dosya: string, no: string, ds: string | null) 
   await kartAc(c, { tur: OZET, baslik: `${no} · Nihai Kapanış Özeti`, hazirlayan: ds, zincir: [await rolId(c, 'Operasyon Müdürü')], nesneTuru: 'Dosya', nesneKimligi: dosya });
 }
 kapanisKaydet(OZET, async (c, k, karar, yapan) => {
-  const d = (await c.query(`SELECT d.kimlik, d.dosya_no, d.dosya_sorumlusu_ref, d.teslim_tarihi, s.sigorta_hasar_dosya_no, s.sigortaci_adi, t.eposta FROM dosya d LEFT JOIN dosya_sigorta_kaydi s ON s.dosya_ref = d.kimlik LEFT JOIN dosya_tarafi t ON t.kimlik = s.sigorta_taraf_ref WHERE d.kimlik = $1`, [k.nesne_kimligi])).rows[0];
+  const d = (await c.query(`SELECT d.kimlik, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.dosya_sorumlusu_ref, d.teslim_tarihi, s.sigorta_hasar_dosya_no, s.sigortaci_adi, t.eposta FROM dosya d LEFT JOIN dosya_sigorta_kaydi s ON s.dosya_ref = d.kimlik LEFT JOIN dosya_tarafi t ON t.kimlik = s.sigorta_taraf_ref WHERE d.kimlik = $1`, [k.nesne_kimligi])).rows[0];
   if (!d) return;
   if (karar === 'Reddet' || karar === 'Gerekçeyle İade Et') {
     await c.query(`UPDATE nihai_kapanis_ozeti SET durum = 'İade' WHERE dosya_ref = $1 AND durum = 'Onayda'`, [d.kimlik]);
@@ -117,7 +117,7 @@ kapanisKaydet(OZET, async (c, k, karar, yapan) => {
 });
 /** Sigortaya kapanış e-postasının hazırlığı (BLD-77 ve Nihai Kapanış Özeti eki; K-241 çift teyit Dosya Sorumlusunda). Sigortası olmayan dosyada özet yalnız üretilir. Gönderim kimliği döner. */
 export async function kapanisEpostasiTaslagi(c: Db, dosya: string): Promise<{ alici: string | null; konu: string; metin: string; portal: boolean } | null> {
-  const d = (await c.query(`SELECT d.kimlik, d.dosya_no, d.teslim_tarihi, s.sigorta_hasar_dosya_no, s.sigortaci_adi, t.eposta FROM dosya d LEFT JOIN dosya_sigorta_kaydi s ON s.dosya_ref = d.kimlik LEFT JOIN dosya_tarafi t ON t.kimlik = s.sigorta_taraf_ref WHERE d.kimlik = $1`, [dosya])).rows[0];
+  const d = (await c.query(`SELECT d.kimlik, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.teslim_tarihi, s.sigorta_hasar_dosya_no, s.sigortaci_adi, t.eposta FROM dosya d LEFT JOIN dosya_sigorta_kaydi s ON s.dosya_ref = d.kimlik LEFT JOIN dosya_tarafi t ON t.kimlik = s.sigorta_taraf_ref WHERE d.kimlik = $1`, [dosya])).rows[0];
   if (!d?.sigorta_hasar_dosya_no) return null;
   // KAP-K1: sigortanın e-posta adresi yok ama portal kullanıcısı varsa özet, teklifte olduğu gibi sigorta portalından gider (alıcı boş = Sigorta Portalı).
   const portal = !d.eposta ? (await sigortaPortalKullanicilari(c, d.sigortaci_adi)).length > 0 : false;
@@ -139,7 +139,7 @@ export async function sigortaPortalKullanicilari(c: Db, sigortaci: string | null
 gonderimIsleyici(SIGORTA_KAPANIS, async (c, r) => {
   if (!r.alici) { // KAP-K1: portal yolu; özet üretilir, sigorta portalında dosya ayrıntısına düşer, portal kullanıcısına bildirim gider.
     await belgeUret(c, { tur: OZET, nesne: r.nesne_kimligi, dosya: r.dosya_ref! });
-    const sg = (await c.query(`SELECT s.sigortaci_adi, d.dosya_no FROM dosya d LEFT JOIN dosya_sigorta_kaydi s ON s.dosya_ref = d.kimlik WHERE d.kimlik = $1`, [r.dosya_ref])).rows[0];
+    const sg = (await c.query(`SELECT s.sigortaci_adi, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM dosya d LEFT JOIN dosya_sigorta_kaydi s ON s.dosya_ref = d.kimlik WHERE d.kimlik = $1`, [r.dosya_ref])).rows[0];
     const kl = await sigortaPortalKullanicilari(c, sg?.sigortaci_adi ?? null);
     if (kl.length) await bildir(c, { olay: `kapanis-ozeti-portal:${r.nesne_kimligi}`, kullanicilar: kl, baslik: `${sg.dosya_no} · Dosya Kapanışı`, ozet: 'Nihai Kapanış Özeti, sigorta portalında dosya ayrıntısından indirilebilir.' });
     return { metin: r.metin ?? undefined, ekli: true };

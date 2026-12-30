@@ -71,7 +71,7 @@ export function raporYollari(s: FastifyInstance, b: Baglam) {
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   const islem = async <T>(f: (c: PoolClient) => Promise<T>) => { const c = await b.db.connect(); try { await c.query('BEGIN'); const r = await f(c); await c.query('COMMIT'); return r; } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); } };
   const firmam = async (k: string) => (await b.db.query(`SELECT kurulus_ref FROM kurulus_kullanici WHERE kullanici_ref = $1 LIMIT 1`, [k])).rows[0]?.kurulus_ref as string | undefined;
-  const firmaIsi = async (id: string, k: string) => { const f = await firmam(k); if (!f || !UUID.test(id)) return undefined; return (await b.db.query(`SELECT e.*, d.dosya_no, d.oncelik, d.dosya_sorumlusu_ref FROM is_emri e JOIN dosya d ON d.kimlik = e.dosya_ref WHERE e.kimlik = $1 AND e.kurulus_ref = $2`, [id, f])).rows[0]; };
+  const firmaIsi = async (id: string, k: string) => { const f = await firmam(k); if (!f || !UUID.test(id)) return undefined; return (await b.db.query(`SELECT e.*, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.oncelik, d.dosya_sorumlusu_ref FROM is_emri e JOIN dosya d ON d.kimlik = e.dosya_ref WHERE e.kimlik = $1 AND e.kurulus_ref = $2`, [id, f])).rows[0]; };
 
   // YG-1518, YG-428, YG-429: fiyat içermez; Firma Değerlendirmesi zorunlu; son zaman portalda görünür.
   s.get('/firma-portal/is-emri/:id/teknik-rapor', oturumlu, async (i, y) => {
@@ -224,7 +224,7 @@ export function raporYollari(s: FastifyInstance, b: Baglam) {
   // YG-662: katalog geliştirme kuyruğu. Ticari İşler Direktörü ve teknik yönetim tüm kuyruğu, dosya ekibi kendi dosyasının kalemlerini görür.
   const KUYRUK_ROLLER = ['Ticari İşler Direktörü', 'Teknik Müdür', 'Operasyon Müdürü']; // FKL-K6: Operasyon Müdürü ortak onay makamıdır
   const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2)`, [k, r])).rowCount);
-  const KUYRUK_SQL = `SELECT q.kimlik, q.dosya_ref, d.dosya_no, q.aciklama, q.birim, q.durum, q.kartela_kodu, q.karar_gerekcesi, q.olusturma_zamani, o.islem oneri_islem FROM katalog_gelistirme_kaydi q JOIN dosya d ON d.kimlik = q.dosya_ref LEFT JOIN kart_onerisi o ON o.kimlik = q.kart_onerisi_ref`;
+  const KUYRUK_SQL = `SELECT q.kimlik, q.dosya_ref, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, q.aciklama, q.birim, q.durum, q.kartela_kodu, q.karar_gerekcesi, q.olusturma_zamani, o.islem oneri_islem FROM katalog_gelistirme_kaydi q JOIN dosya d ON d.kimlik = q.dosya_ref LEFT JOIN kart_onerisi o ON o.kimlik = q.kart_onerisi_ref`;
   s.get('/katalog-gelistirme', oturumlu, async (i, y) => {
     const o = i.oturum!; const { durum } = i.query as { durum?: string };
     if (!(await rolVar(o.kullanici, KUYRUK_ROLLER))) return y.code(403).send({ hata: 'Katalog geliştirme kuyruğunu Ticari İşler Direktörü ve teknik yönetim izler.' });

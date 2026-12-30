@@ -69,7 +69,7 @@ export function entegrasyonUzlastirmaYollari(s: FastifyInstance, b: Baglam) {
   });
   s.get('/entegrasyon/kayit/:id', oturumlu, async (i, y) => {
     const { id } = i.params as { id: string }; if (!UUID.test(id) || !(await yetkili(i.oturum!.kullanici))) return yok(y);
-    const k = (await b.db.query(`SELECT k.kimlik, e.ad, k.dis_kimlik, k.kaynak_sistem, k.hedef_sistem, k.surum, k.beklenen_sonuc, k.hata, k.etkilenen_kayitlar, d.dosya_no, k.durum, k.donduruldu, k.iliski_kimligi, k.olusturma_zamani FROM entegrasyon_kaydi k JOIN entegrasyon_tanimi e ON e.kimlik = k.entegrasyon_ref LEFT JOIN dosya d ON d.kimlik = k.dosya_ref WHERE k.kimlik = $1`, [id])).rows[0];
+    const k = (await b.db.query(`SELECT k.kimlik, e.ad, k.dis_kimlik, k.kaynak_sistem, k.hedef_sistem, k.surum, k.beklenen_sonuc, k.hata, k.etkilenen_kayitlar, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, k.durum, k.donduruldu, k.iliski_kimligi, k.olusturma_zamani FROM entegrasyon_kaydi k JOIN entegrasyon_tanimi e ON e.kimlik = k.entegrasyon_ref LEFT JOIN dosya d ON d.kimlik = k.dosya_ref WHERE k.kimlik = $1`, [id])).rows[0];
     if (!k) return yok(y);
     return { ...k, islemler: (await b.db.query(`SELECT r.tur, r.sonuc, r.gerekce, h.ad_soyad yapan, r.zaman FROM entegrasyon_yeniden_isleme r JOIN kullanici_hesabi h ON h.kimlik = r.yapan_ref WHERE r.kayit_ref = $1 ORDER BY r.zaman`, [id])).rows };
   });

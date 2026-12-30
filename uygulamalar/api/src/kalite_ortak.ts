@@ -104,7 +104,7 @@ const ikiIsGunu = async (c: Db) => (await import('./teklif.js')).isGunuSonu(c, n
  * karar verdiyse, nokta onaydan çıktıysa veya makamda karar verebilecek bir sahip varsa açık kart kapanır. Açık kartın kimliği döner.
  */
 export async function direktorMakamiDevri(c: Db, nesne: string, aktor?: string | null): Promise<string | null> {
-  const n = (await c.query(`SELECT n.kimlik, n.kontrol_noktasi_no, n.onay_turu, n.onaya_gonderen_ref, n.onaya_gonderme_zamani, n.serbest_birakma_zamani, e.teknik_kabul_eden_ref, e.is_emri_no, d.dosya_no
+  const n = (await c.query(`SELECT n.kimlik, n.kontrol_noktasi_no, n.onay_turu, n.onaya_gonderen_ref, n.onaya_gonderme_zamani, n.serbest_birakma_zamani, e.teknik_kabul_eden_ref, e.is_emri_no, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi
     FROM kontrol_noktasi n JOIN is_emri e ON e.kimlik = n.is_emri_ref JOIN dosya d ON d.kimlik = e.dosya_ref WHERE n.kimlik = $1`, [nesne])).rows[0];
   const acik = (await c.query(`SELECT kimlik, zincir, ayrik_kullanicilar FROM is_karti WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor' ORDER BY olusturma_zamani DESC LIMIT 1`, [DEVIR_KARTI, nesne])).rows[0];
   const kapat = async () => { if (acik) await kartlariKapat(c, { tur: DEVIR_KARTI, nesne, durum: ['Bekliyor', 'İade Edildi'] }, 'Tamamlandı'); return null; };
@@ -177,7 +177,7 @@ export async function kritikKarariUygula(c: Db, nesne: string, tur: number): Pro
 // A sınıfında nokta gerekçeyle Kalite Uzmanına döner; Kritik uygunsuzlukta öneri uygulanmaz, Direktör yeni karar önerir. Kart her iki durumda kapanır.
 kapanisKaydet(ANLASMAZLIK_KARTI['A Sınıfı Serbest Bırakma'], async (c, k, karar, yapan) => {
   if (!['Onayla', 'Reddet', 'Gerekçeyle İade Et'].includes(karar) || !k.nesne_kimligi) return;
-  const n = (await c.query(`SELECT n.kimlik, n.kontrol_noktasi_no, n.onay_turu, n.onaya_gonderen_ref, n.onaya_gonderme_zamani, n.serbest_birakma_zamani, e.dosya_ref, e.is_emri_no, d.dosya_no
+  const n = (await c.query(`SELECT n.kimlik, n.kontrol_noktasi_no, n.onay_turu, n.onaya_gonderen_ref, n.onaya_gonderme_zamani, n.serbest_birakma_zamani, e.dosya_ref, e.is_emri_no, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi
     FROM kontrol_noktasi n JOIN is_emri e ON e.kimlik = n.is_emri_ref JOIN dosya d ON d.kimlik = e.dosya_ref WHERE n.kimlik = $1 FOR UPDATE OF n`, [k.nesne_kimligi])).rows[0];
   if (!n || n.serbest_birakma_zamani || !n.onaya_gonderme_zamani) return;
   const ad = await sonAdim(c, k.kimlik!); const onay = karar === 'Onayla';
@@ -206,7 +206,7 @@ kapanisKaydet(ANLASMAZLIK_KARTI['Kritik Uygunsuzluk Kararı'], async (c, k, kara
 // açılır (karar verenler ayrik olduğundan kart CEO'ya çıkar), Teknik Müdür henüz karar vermediyse nokta Kalite Uzmanına döner.
 kapanisKaydet(DEVIR_KARTI, async (c, k, karar, yapan) => {
   if (!['Onayla', 'Reddet', 'Gerekçeyle İade Et'].includes(karar) || !k.nesne_kimligi) return;
-  const n = (await c.query(`SELECT n.kimlik, n.kontrol_noktasi_no, n.onay_turu, n.onaylar, n.onaya_gonderen_ref, n.onaya_gonderme_zamani, n.serbest_birakma_zamani, e.teknik_kabul_eden_ref, e.dosya_ref, e.is_emri_no, d.dosya_no
+  const n = (await c.query(`SELECT n.kimlik, n.kontrol_noktasi_no, n.onay_turu, n.onaylar, n.onaya_gonderen_ref, n.onaya_gonderme_zamani, n.serbest_birakma_zamani, e.teknik_kabul_eden_ref, e.dosya_ref, e.is_emri_no, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi
     FROM kontrol_noktasi n JOIN is_emri e ON e.kimlik = n.is_emri_ref JOIN dosya d ON d.kimlik = e.dosya_ref WHERE n.kimlik = $1 FOR UPDATE OF n`, [k.nesne_kimligi])).rows[0];
   if (!n || n.serbest_birakma_zamani || !n.onaya_gonderme_zamani) return;
   const ok = await ortakKararOku(c, 'A Sınıfı Serbest Bırakma', n.kimlik, n.onay_turu);
@@ -244,7 +244,7 @@ export function kaliteOrtakYollari(s: FastifyInstance, b: Baglam) {
   s.post('/uygunsuzluk/:id/ortak-karar', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { karar?: string; gerekce?: string };
     if (!UUID.test(id)) return yok(y);
-    const n = (await b.db.query(`SELECT u.kimlik, u.uygunsuzluk_no, u.dosya_ref, u.sinif, u.emniyet_isareti, u.statu, d.dosya_no FROM uygunsuzluk u JOIN dosya d ON d.kimlik = u.dosya_ref WHERE u.kimlik = $1`, [id])).rows[0];
+    const n = (await b.db.query(`SELECT u.kimlik, u.uygunsuzluk_no, u.dosya_ref, u.sinif, u.emniyet_isareti, u.statu, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM uygunsuzluk u JOIN dosya d ON d.kimlik = u.dosya_ref WHERE u.kimlik = $1`, [id])).rows[0];
     if (!n || !(await dosyaErisimi(b.db, o.kullanici, n.dosya_ref))) return yok(y);
     if (!(await rolVar(o.kullanici, [TM]))) return y.code(403).send({ hata: 'Kritik uygunsuzluk kararını Teknik Müdür, Hukuk, Risk ve Uyum Direktörüyle birlikte verir.' });
     if (n.sinif !== 'Kritik' && !n.emniyet_isareti) return y.code(409).send({ hata: 'Ortak karar yalnız Kritik ve Emniyet işaretli uygunsuzlukta verilir.' });
@@ -280,8 +280,8 @@ export function kaliteOrtakYollari(s: FastifyInstance, b: Baglam) {
   s.get('/ortak-karar/:nesne', oturumlu, async (i, y) => {
     const o = i.oturum!; const { nesne } = i.params as { nesne: string };
     if (!UUID.test(nesne)) return yok(y);
-    const a = (await b.db.query(`SELECT n.kontrol_noktasi_no no, n.kontrol_ozelligi ozet, n.kabul_olcutu olcut, n.sonuc, n.onay_turu tur, e.dosya_ref, d.dosya_no, e.is_emri_no FROM kontrol_noktasi n JOIN is_emri e ON e.kimlik = n.is_emri_ref JOIN dosya d ON d.kimlik = e.dosya_ref WHERE n.kimlik = $1`, [nesne])).rows[0];
-    const u = a ? null : (await b.db.query(`SELECT u.uygunsuzluk_no no, u.gercek_durum ozet, u.dayanak_olcut olcut, u.sinif, u.emniyet_isareti, u.ortak_karar_turu tur, u.dosya_ref, d.dosya_no FROM uygunsuzluk u JOIN dosya d ON d.kimlik = u.dosya_ref WHERE u.kimlik = $1`, [nesne])).rows[0];
+    const a = (await b.db.query(`SELECT n.kontrol_noktasi_no no, n.kontrol_ozelligi ozet, n.kabul_olcutu olcut, n.sonuc, n.onay_turu tur, e.dosya_ref, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, e.is_emri_no FROM kontrol_noktasi n JOIN is_emri e ON e.kimlik = n.is_emri_ref JOIN dosya d ON d.kimlik = e.dosya_ref WHERE n.kimlik = $1`, [nesne])).rows[0];
+    const u = a ? null : (await b.db.query(`SELECT u.uygunsuzluk_no no, u.gercek_durum ozet, u.dayanak_olcut olcut, u.sinif, u.emniyet_isareti, u.ortak_karar_turu tur, u.dosya_ref, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM uygunsuzluk u JOIN dosya d ON d.kimlik = u.dosya_ref WHERE u.kimlik = $1`, [nesne])).rows[0];
     const x = a ?? u; if (!x) return yok(y);
     if (!(await dosyaErisimi(b.db, o.kullanici, x.dosya_ref)) && !(await rolVar(o.kullanici, [TM, HRU, GMY, 'CEO']))) return yok(y);
     const konu: OrtakKonu = a ? 'A Sınıfı Serbest Bırakma' : 'Kritik Uygunsuzluk Kararı';

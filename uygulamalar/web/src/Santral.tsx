@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { Talimat } from './BolumAciklama';
 import { STablo } from './SiraliTablo';
-import { tarihSaat } from './bicim';
+import { tarihSaat, dosyaEt } from './bicim';
 
 const zaman = (z: string) => tarihSaat(z);
 
@@ -18,13 +18,13 @@ export function AraDugmesi({ dosya, taraf, telefon }: { dosya: string; taraf: st
 
 /** YG-263: Acil Çağrı Aç ekranı son gelen aramanın numarasını ve saatini santralden alır. */
 export function SonGelenAramalar({ sec }: { sec: (numara: string, zaman: string) => void }) {
-  const [l, setL] = useState<{ kimlik: string; numara: string; baslangic: string; dosya_no: string | null }[]>([]);
+  const [l, setL] = useState<{ kimlik: string; numara: string; baslangic: string; dosya_no: string | null; yat_adi?: string | null }[]>([]);
   useEffect(() => { void istek<typeof l>('/santral/son-gelen-aramalar').then(setL).catch(() => setL([])); }, []);
   if (!l.length) return null;
-  return <div className="not">Son gelen aramalar: {l.map((x) => <button type="button" key={x.kimlik} className="btn2 kucuk" onClick={() => sec(x.numara, x.baslangic)}>{x.numara} · {zaman(x.baslangic)}{x.dosya_no ? ` · ${x.dosya_no}` : ''}</button>)}</div>;
+  return <div className="not">Son gelen aramalar: {l.map((x) => <button type="button" key={x.kimlik} className="btn2 kucuk" onClick={() => sec(x.numara, x.baslangic)}>{x.numara} · {zaman(x.baslangic)}{x.dosya_no ? ` · ${dosyaEt(x.dosya_no, x.yat_adi)}` : ''}</button>)}</div>;
 }
 
-type Gorusme = { kimlik: string; yon: string; numara: string; baslangic: string; bitis: string | null; kayit_alinir: boolean; istisna_nedeni: string | null; kayit_durduruldu: boolean; dosya_no: string | null; kayit_bagli: boolean };
+type Gorusme = { kimlik: string; yon: string; numara: string; baslangic: string; bitis: string | null; kayit_alinir: boolean; istisna_nedeni: string | null; kayit_durduruldu: boolean; dosya_no: string | null; yat_adi?: string | null; kayit_bagli: boolean };
 const durum = (x: Gorusme) => (x.istisna_nedeni ? `Kayıt alınmadı (${x.istisna_nedeni})` : x.kayit_durduruldu ? 'Kayıt durduruldu (itiraz)' : x.kayit_bagli ? 'Kayıt dosyada' : x.bitis ? 'Kayıt bekleniyor' : 'Görüşme sürüyor');
 
 /** YG-1510: süren görüşmede karşı taraf itiraz ederse kayıt durdurulur; dosyası belirsiz kayıtlı görüşme Dosya Sorumlusunca dosyaya bağlanır. */

@@ -77,7 +77,7 @@ export function sesKaydiYollari(s: FastifyInstance, b: Baglam) {
   s.post('/ses-kaydi/:id/ozet', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const { ozet } = (i.body ?? {}) as { ozet?: string };
     if (!UUID.test(id) || o.grup !== 'LGM İç Rolü') return yok(y);
-    const k = (await b.db.query(`SELECT s.kimlik, s.dosya_ref, s.karsi_taraf_rolu, d.dosya_no FROM gorusme_ses_kaydi s JOIN dosya d ON d.kimlik = s.dosya_ref WHERE s.kimlik = $1`, [id])).rows[0];
+    const k = (await b.db.query(`SELECT s.kimlik, s.dosya_ref, s.karsi_taraf_rolu, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM gorusme_ses_kaydi s JOIN dosya d ON d.kimlik = s.dosya_ref WHERE s.kimlik = $1`, [id])).rows[0];
     if (!k || !(await durdurabilir(o.kullanici, k.dosya_ref))) return yok(y);
     if (!ozet?.trim()) return y.code(400).send({ hata: 'Görüşme özetini yazınız.' });
     const t = (await b.db.query(`SELECT eposta, telefon FROM dosya_tarafi WHERE dosya_ref = $1 AND aktif AND taraf_rolu = $2 ORDER BY (eposta IS NULL) LIMIT 1`, [k.dosya_ref, k.karsi_taraf_rolu])).rows[0];

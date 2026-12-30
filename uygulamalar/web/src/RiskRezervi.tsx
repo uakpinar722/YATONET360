@@ -1,7 +1,7 @@
 import { Blok } from './SiradakiAdim';
 import { Aciklama, ay } from './Aciklama';
 import { AD } from './AlanDeger';
-import { eur, sayiOku } from './bicim';
+import { eur, sayiOku, dosyaEt } from './bicim';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { Talimat } from './BolumAciklama';
@@ -27,7 +27,7 @@ export function RiskRezervi({ dosya }: { dosya: string }) {
       <button className="btn2 kucuk birincil" disabled={!f.gerekce.trim()} onClick={gonder}>Risk Rezervi Talebi Aç</button></>}</Blok>;
 }
 
-type Kapanis = { dosya_no: string; butce: number; bitis: number; sapma: number; oran: number; teknik: string | null; mali: string | null; kilitli: boolean; sapma_nedeni_turu: string | null; sapma_nedeni: string | null };
+type Kapanis = { dosya_no: string; yat_adi?: string | null; butce: number; bitis: number; sapma: number; oran: number; teknik: string | null; mali: string | null; kilitli: boolean; sapma_nedeni_turu: string | null; sapma_nedeni: string | null };
 /** KR-16, YG-961: kapanan dosyaların bütçe görüntüsü; ±%5 dışı sapmalar önce, neden türüyle (dış neden karnede ayrı); onaylı teklifi olmadığı için bütçesi olmayan dosyalar ayrıca. */
 export function ButceKapanislari() {
   const [v, setV] = useState<{ kapanislar: Kapanis[]; butcesiz: string[]; nedenGirer: boolean } | null>(null);
@@ -40,7 +40,7 @@ export function ButceKapanislari() {
   return <details><summary><span className="oz-bas">Kapanan Dosya Bütçeleri</span><span className="oz-ek">±%5 Dışı {v.kapanislar.filter((x) => Math.abs(x.oran) > 5).length}</span></summary><Talimat b="Kapanan Dosya Bütçeleri" />{m && <div className="not" role="status">{m}</div>}
     {v.kapanislar.length === 0 ? <div className="not">Kapanış bütçesi bulunmamaktadır.<div className="ilk-adim">İlk adım: Dosya teknik kapanınca bütçe görüntüsü kendiliğinden yazılır.</div></div>
       : v.kapanislar.map((x) => { const d = f[x.dosya_no] ?? { tur: '', aciklama: '' }; return <div key={x.dosya_no} className={Math.abs(x.oran) > 5 && x.sapma_nedeni_turu !== 'Dış Neden' ? 'uyari' : 'not'}>
-        {x.dosya_no} · Bütçe {eur(x.butce)} · Bitiş {eur(x.bitis)} · Sapma {eur(x.sapma)} (%{String(x.oran).replace('.', ',')}) · Teknik {t(x.teknik)} · Mali {t(x.mali)}{x.kilitli ? ' · Kilitli' : ''}{x.sapma_nedeni_turu ? ` · ${x.sapma_nedeni_turu}: ${x.sapma_nedeni}` : ''}
+        {dosyaEt(x.dosya_no, x.yat_adi)} · Bütçe {eur(x.butce)} · Bitiş {eur(x.bitis)} · Sapma {eur(x.sapma)} (%{String(x.oran).replace('.', ',')}) · Teknik {t(x.teknik)} · Mali {t(x.mali)}{x.kilitli ? ' · Kilitli' : ''}{x.sapma_nedeni_turu ? ` · ${x.sapma_nedeni_turu}: ${x.sapma_nedeni}` : ''}
         {v.nedenGirer && Math.abs(x.oran) > 5 && !x.sapma_nedeni_turu && <span><label htmlFor={`bn-t-${x.dosya_no}`}>Neden Türü</label><select id={`bn-t-${x.dosya_no}`} value={d.tur} onChange={(e) => setF({ ...f, [x.dosya_no]: { ...d, tur: e.target.value } })}><option value="">Seçiniz</option><option>İç Neden</option><option>Dış Neden</option></select>
           <label htmlFor={`bn-a-${x.dosya_no}`}>Açıklama</label><input id={`bn-a-${x.dosya_no}`} value={d.aciklama} onChange={(e) => setF({ ...f, [x.dosya_no]: { ...d, aciklama: e.target.value } })} />
           <button type="button" className="btn2 kucuk birincil" disabled={!d.tur || d.aciklama.trim().length < 5} onClick={() => kaydet(x.dosya_no)}>Kaydet</button></span>}</div>; })}

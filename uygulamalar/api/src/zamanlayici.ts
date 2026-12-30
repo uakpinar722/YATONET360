@@ -213,7 +213,7 @@ export function zamanlayiciYollari(s: FastifyInstance, b: Baglam) {
   // YG-1309: başarısız gönderimler görünür kuyrukta; dosyası, kök nedeni ve önceki yeniden çalıştırmalarıyla.
   s.get('/gonderim/basarisiz', oturumlu, async (i, y) => {
     if (!(await bi(i.oturum!.kullanici))) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-    return { kokNedenler: KOK, satirlar: (await b.db.query(`SELECT g.kimlik, g.kanal, g.konu, g.hedef, g.deneme, g.son_hata, g.kok_neden, g.olusturma_zamani, d.dosya_no,
+    return { kokNedenler: KOK, satirlar: (await b.db.query(`SELECT g.kimlik, g.kanal, g.konu, g.hedef, g.deneme, g.son_hata, g.kok_neden, g.olusturma_zamani, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi,
         (SELECT count(*)::int FROM gonderim_yeniden_calistirma r WHERE r.gonderim_ref = g.kimlik) yeniden
       FROM gonderim g LEFT JOIN dosya d ON d.kimlik = gonderim_dosyasi(g.olay_anahtari) WHERE g.durum = 'Başarısız' ORDER BY g.olusturma_zamani DESC LIMIT 200`)).rows };
   });

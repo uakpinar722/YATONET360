@@ -62,7 +62,7 @@ export async function teknikKabulSonrasi(havuz: Pool, isEmri: string, yapan: str
   const c = await havuz.connect();
   try {
     await c.query('BEGIN');
-    const e = (await c.query(`SELECT e.kimlik, e.is_emri_no, e.is_emri_turu, e.dosya_ref, e.statu, e.tehlikeli_atik, e.atik_teslim_belgesi_ref, e.teknik_kabul_sonucu, d.dosya_no, d.oncelik, d.dosya_sorumlusu_ref FROM is_emri e JOIN dosya d ON d.kimlik = e.dosya_ref WHERE e.kimlik = $1 FOR UPDATE OF e`, [isEmri])).rows[0];
+    const e = (await c.query(`SELECT e.kimlik, e.is_emri_no, e.is_emri_turu, e.dosya_ref, e.statu, e.tehlikeli_atik, e.atik_teslim_belgesi_ref, e.teknik_kabul_sonucu, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.oncelik, d.dosya_sorumlusu_ref FROM is_emri e JOIN dosya d ON d.kimlik = e.dosya_ref WHERE e.kimlik = $1 FOR UPDATE OF e`, [isEmri])).rows[0];
     // T3-223: koşullu kabulde de dosya Kontrol aşamasına geçer ve Teknik Kabul Onayı kartı açılır; iş emri açık işler kapanana kadar kapanmaz.
     if (!e || !['ON', 'EK', 'GR'].includes(e.is_emri_turu) || !['Kabul', 'Koşullu Kabul'].includes(e.teknik_kabul_sonucu)) { await c.query('ROLLBACK'); return; }
     let kapandi = false;

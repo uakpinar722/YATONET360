@@ -19,10 +19,10 @@ const ETKILI: Record<string, (k: string) => boolean> = {
 export const etkiliAlanlar = (tablo: string, degisen: Record<string, unknown>) => Object.keys(degisen).filter((k) => !YOK_SAY.has(k) && (ETKILI[tablo]?.(k) ?? false));
 
 const dosyaSorgusu = (tablo: string) => (tablo === 'yat'
-  ? `SELECT d.kimlik, d.dosya_no, d.dosya_sorumlusu_ref, d.statu, d.asama FROM dosya d WHERE d.yat_ref::text = $1 AND d.statu NOT IN ('Kapalı', 'İptal')`
+  ? `SELECT d.kimlik, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.dosya_sorumlusu_ref, d.statu, d.asama FROM dosya d WHERE d.yat_ref::text = $1 AND d.statu NOT IN ('Kapalı', 'İptal')`
   : tablo === 'taraf'
-    ? `SELECT DISTINCT d.kimlik, d.dosya_no, d.dosya_sorumlusu_ref, d.statu, d.asama FROM dosya d LEFT JOIN yat y ON y.kimlik = d.yat_ref WHERE d.statu NOT IN ('Kapalı', 'İptal') AND (y.yat_sahibi_ref::text = $1 OR EXISTS (SELECT 1 FROM dosya_tarafi t WHERE t.dosya_ref = d.kimlik AND t.aktif AND t.taraf_ref::text = $1))`
-    : `SELECT DISTINCT d.kimlik, d.dosya_no, d.dosya_sorumlusu_ref, d.statu, d.asama FROM dosya d JOIN is_emri e ON e.dosya_ref = d.kimlik WHERE d.statu NOT IN ('Kapalı', 'İptal') AND e.kurulus_ref::text = $1 AND e.statu NOT IN ('İptal', 'Kapalı', 'Yerine Geçti')`);
+    ? `SELECT DISTINCT d.kimlik, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.dosya_sorumlusu_ref, d.statu, d.asama FROM dosya d LEFT JOIN yat y ON y.kimlik = d.yat_ref WHERE d.statu NOT IN ('Kapalı', 'İptal') AND (y.yat_sahibi_ref::text = $1 OR EXISTS (SELECT 1 FROM dosya_tarafi t WHERE t.dosya_ref = d.kimlik AND t.aktif AND t.taraf_ref::text = $1))`
+    : `SELECT DISTINCT d.kimlik, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.dosya_sorumlusu_ref, d.statu, d.asama FROM dosya d JOIN is_emri e ON e.dosya_ref = d.kimlik WHERE d.statu NOT IN ('Kapalı', 'İptal') AND e.kurulus_ref::text = $1 AND e.statu NOT IN ('İptal', 'Kapalı', 'Yerine Geçti')`);
 
 /**
  * İZL-4: değişiklikten ÖNCE açılmış ve hâlâ açık teklif ve iş emirleri (değişiklik onları etkiler). Keşif iş emri sayılmaz (keşif paketiyle kapanır, içeriği

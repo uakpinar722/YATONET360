@@ -171,7 +171,7 @@ export async function kaliteSureIsle(db: Pool, simdi = new Date()): Promise<numb
   n += await (await import('./kalite_disiplin.js')).cozulenKartlariKapat(db, simdi); // DNT-162
   // F5a-B7 (CEO 27.12.2026, A): süresi geçen uygunsuzluk için Direktöre ayrı "Uygunsuzluk Süre Aşımı" kartı açılmaz; uygunsuzluk listede ve haftalık süre raporunda
   // süresi geçmiş görünür, Hukuk, Risk ve Uyum Direktörüne uygunsuzluk başına bir kez bildirim gider.
-  for (const u of (await db.query(`SELECT u.kimlik, u.uygunsuzluk_no, u.sinif, d.dosya_no FROM uygunsuzluk u JOIN dosya d ON d.kimlik = u.dosya_ref WHERE u.hedef_zamani < $1 AND u.statu NOT IN ('Kapalı', 'Geçersiz') AND NOT EXISTS (SELECT 1 FROM is_karti k WHERE k.tur = 'Uygunsuzluk Süre Aşımı' AND k.nesne_kimligi = u.kimlik::text)`, [simdi])).rows) {
+  for (const u of (await db.query(`SELECT u.kimlik, u.uygunsuzluk_no, u.sinif, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM uygunsuzluk u JOIN dosya d ON d.kimlik = u.dosya_ref WHERE u.hedef_zamani < $1 AND u.statu NOT IN ('Kapalı', 'Geçersiz') AND NOT EXISTS (SELECT 1 FROM is_karti k WHERE k.tur = 'Uygunsuzluk Süre Aşımı' AND k.nesne_kimligi = u.kimlik::text)`, [simdi])).rows) {
     if (!(await (await import('./bildirim.js')).birKez(db, 'uygunsuzluk_sure_asimi', u.kimlik))) continue;
     const al = await rolSahipleri(db, await rolId(db, KM));
     if (al.length) await bildir(db, { olay: `uygunsuzluk-sure-asimi:${u.kimlik}`, kullanicilar: al, baslik: `${u.uygunsuzluk_no} · Süre Aşıldı`, ozet: `${u.dosya_no} · ${u.sinif} uygunsuzluğun hedef süresi geçti.`, oncelik: 'Yüksek' }, simdi);
@@ -215,7 +215,7 @@ kapanisKapisi(async (db, d) => ((await db.query(`SELECT 1 FROM uygunsuzluk WHERE
 
 /** T3-207: test kontrol ve karar kartı; sahibi dosya ekibindeki ilk uygun kişi (hazırlayan ve kontrol eden hariç), yoksa ilk rol. */
 export async function testKartiAcDb(db: Db, test: string, tur: string, ozet: string, roller: string[], haric: (string | null)[]): Promise<void> {
-  const t = (await db.query(`SELECT t.test_no, t.dosya_ref, d.dosya_no FROM test_kaydi t JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.kimlik = $1`, [test])).rows[0]; if (!t) return;
+  const t = (await db.query(`SELECT t.test_no, t.dosya_ref, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM test_kaydi t JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.kimlik = $1`, [test])).rows[0]; if (!t) return;
   await kartKapat(db, tur, test);
   const kisi = (await db.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND bitis_zamani IS NULL AND rol = ANY($2::text[]) AND kullanici_ref <> ALL($3::text[]) ORDER BY array_position($2::text[], rol), olusturma_zamani LIMIT 1`, [t.dosya_ref, roller, haric.filter(Boolean)])).rows[0]?.kullanici_ref as string | undefined;
   await kartAc(db, { tur, kategori: 'gorev', baslik: `${t.test_no} · ${tur}`, ozet, ...(kisi ? { sahipKullanici: kisi } : { sahipRol: await rolId(db, roller[0]!) }), nesneTuru: 'Test', nesneKimligi: test });
@@ -226,7 +226,7 @@ export async function testKartiEsitle(db: Db): Promise<{ kontrol: number; karar:
   const yok = (tur: string) => `NOT EXISTS (SELECT 1 FROM is_karti k WHERE k.tur = '${tur}' AND k.nesne_kimligi = t.kimlik::text AND k.durum IN ('Bekliyor', 'İade Edildi'))`;
   for (const t of (await db.query(`SELECT t.kimlik, t.hazirlayan_ref, t.sonuc FROM test_kaydi t JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.durum = 'Kontrolde' AND d.statu = 'Aktif' AND ${yok('Test Kontrolü')}`)).rows) { await testKartiAcDb(db, t.kimlik, 'Test Kontrolü', `Sonuç girildi (${t.sonuc}); hazırlayan dışında teknik veya kalite rolü kontrol eder.`, ['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)', 'Kalite Uzmanı'], [t.hazirlayan_ref]); n.kontrol++; }
   for (const t of (await db.query(`SELECT t.kimlik, t.hazirlayan_ref, t.kontrol_eden_ref, t.sonuc FROM test_kaydi t JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.durum = 'Kararda' AND d.statu = 'Aktif' AND ${yok('Test Kararı')}`)).rows) { const kv = await testKararVerir(db, '', t); await testKartiAcDb(db, t.kimlik, 'Test Kararı', `Kontrol edildi; sonuç: ${t.sonuc}. ${kv.makam ?? 'Teknik Müdür'} kararı verir.`, [kv.makam ?? 'Teknik Müdür'], [t.hazirlayan_ref, t.kontrol_eden_ref]); n.karar++; }
-  for (const t of (await db.query(`SELECT t.kimlik, t.test_no, t.sonuc, t.hazirlayan_ref, d.dosya_no FROM test_kaydi t JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.durum = 'Tamamlandı' AND t.sonuc IN ('Başarısız', 'Geçersiz', 'Engellendi') AND d.statu = 'Aktif' AND t.hazirlayan_ref IS NOT NULL AND NOT EXISTS (SELECT 1 FROM test_kaydi x WHERE x.onceki_test_ref = t.kimlik) AND NOT EXISTS (SELECT 1 FROM is_karti k WHERE k.tur = 'Yeniden Test Planla' AND k.nesne_kimligi = t.kimlik::text)`)).rows) {
+  for (const t of (await db.query(`SELECT t.kimlik, t.test_no, t.sonuc, t.hazirlayan_ref, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM test_kaydi t JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.durum = 'Tamamlandı' AND t.sonuc IN ('Başarısız', 'Geçersiz', 'Engellendi') AND d.statu = 'Aktif' AND t.hazirlayan_ref IS NOT NULL AND NOT EXISTS (SELECT 1 FROM test_kaydi x WHERE x.onceki_test_ref = t.kimlik) AND NOT EXISTS (SELECT 1 FROM is_karti k WHERE k.tur = 'Yeniden Test Planla' AND k.nesne_kimligi = t.kimlik::text)`)).rows) {
     await kartAc(db, { tur: 'Yeniden Test Planla', kategori: 'gorev', baslik: `${t.test_no} · Yeniden Test Planla`, ozet: `${t.dosya_no} · Test sonucu ${t.sonuc}; kabul ve teslim bu test yenilenene kadar bekler. Düzeltmeden sonra Testler bölümünde Yeniden Test Planla deyiniz.`, oncelik: 'Yüksek', sahipKullanici: t.hazirlayan_ref, nesneTuru: 'Test', nesneKimligi: t.kimlik }); n.yeniden++; }
   return n;
 }
@@ -375,7 +375,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
   s.post('/kok-neden/:id/faaliyet', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { tur?: string; aciklama?: string; sorumlu?: string; hedef?: string; gosterge?: string; izleme?: number };
     if (!UUID.test(id)) return yok(y);
-    const k = (await b.db.query(`SELECT u.dosya_ref, d.dosya_no FROM kok_neden_analizi a JOIN uygunsuzluk u ON u.kimlik = a.uygunsuzluk_ref JOIN dosya d ON d.kimlik = u.dosya_ref WHERE a.kimlik = $1`, [id])).rows[0];
+    const k = (await b.db.query(`SELECT u.dosya_ref, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM kok_neden_analizi a JOIN uygunsuzluk u ON u.kimlik = a.uygunsuzluk_ref JOIN dosya d ON d.kimlik = u.dosya_ref WHERE a.kimlik = $1`, [id])).rows[0];
     if (!k || !(await erisim(k.dosya_ref, o.kullanici))) return yok(y);
     if (!['Düzeltme', 'Düzeltici faaliyet', 'Önleyici faaliyet'].includes(g.tur ?? '') || !g.aciklama?.trim() || !g.sorumlu || !g.hedef || !g.gosterge?.trim() || !(Number(g.izleme) > 0)) return y.code(400).send({ hata: 'Tür, açıklama, sorumlu, hedef tarih, etkinlik göstergesi ve izleme süresi zorunludur.' });
     return islem(async (c) => {
@@ -500,7 +500,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
       // YG-383: olumsuz sonuçta uygunsuzluk kendiliğinden açılır (Reddedildi Majör; Düzeltme gerekli Minör, A sınıfında Majör); Kalite Uzmanı tasarrufta değerlendirir.
       if (!k.uygunsuzluk_ref) await islem(async (c) => {
         if ((await c.query(`SELECT uygunsuzluk_ref FROM kontrol_noktasi WHERE kimlik = $1 FOR UPDATE`, [id])).rows[0]?.uygunsuzluk_ref) return; // DNT-79: eşzamanlı ikinci olumsuz sonuç ikinci uygunsuzluk açmaz
-        const e = (await c.query(`SELECT e.kurulus_ref, d.dosya_no, d.dosya_sorumlusu_ref FROM is_emri e JOIN dosya d ON d.kimlik = e.dosya_ref WHERE e.kimlik = $1`, [k.is_emri_ref])).rows[0];
+        const e = (await c.query(`SELECT e.kurulus_ref, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.dosya_sorumlusu_ref FROM is_emri e JOIN dosya d ON d.kimlik = e.dosya_ref WHERE e.kimlik = $1`, [k.is_emri_ref])).rows[0];
         const sinif = g.sonuc === 'Reddedildi' || (k.kabul_sinifi ?? p?.kabul_sinifi) === 'A' ? 'Majör' : 'Minör';
         const no = await altNumara(c, e.dosya_no, 'NCR');
         const n = (await c.query(`INSERT INTO uygunsuzluk (uygunsuzluk_no, dosya_ref, is_emri_ref, tespit_kaynagi, yer_nitelik, dayanak_olcut, gercek_durum, kanit_belge_ref, sinif, hedef_zamani, sorumlu_firma_ref, acan_ref) VALUES ($1,$2,$3,'Ara kontrol',$4,$5,$6,$7,$8,$9,$10,$11) RETURNING kimlik`,
@@ -529,7 +529,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
   // biri "Gerekçeyle İade Et" derse karar Kalite Uzmanına döner. Olumsuz sonuç (uygunsuzluk açan) /sonuc ile kaydedilir.
   const aNoktasi = async (id: string, k: string) => {
     if (!UUID.test(id)) return undefined;
-    const n = (await b.db.query(`SELECT n.*, e.dosya_ref, e.is_emri_no, e.teknik_kabul_eden_ref, d.dosya_no, coalesce(e.kabul_sinifi, (SELECT p.kabul_sinifi FROM kalite_plani p WHERE p.dosya_ref = e.dosya_ref AND p.durum = 'Onaylı' ORDER BY p.surum DESC LIMIT 1)) AS sinif
+    const n = (await b.db.query(`SELECT n.*, e.dosya_ref, e.is_emri_no, e.teknik_kabul_eden_ref, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, coalesce(e.kabul_sinifi, (SELECT p.kabul_sinifi FROM kalite_plani p WHERE p.dosya_ref = e.dosya_ref AND p.durum = 'Onaylı' ORDER BY p.surum DESC LIMIT 1)) AS sinif
       FROM kontrol_noktasi n JOIN is_emri e ON e.kimlik = n.is_emri_ref JOIN dosya d ON d.kimlik = e.dosya_ref WHERE n.kimlik = $1`, [id])).rows[0];
     return n && await erisim(n.dosya_ref, k) ? n : undefined;
   };
@@ -649,7 +649,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     if (!km && !ty) return {};
     // EKS-8: gönderen kişi adıyla değil rolüyle yazılır; kart iki makamın ortak karar durumunu, sıranın kimde olduğunu ve kişinin karar verip veremeyeceğini taşır.
     const r = (await b.db.query(`SELECT n.kimlik, n.kontrol_noktasi_no, n.nokta_turu, n.kontrol_ozelligi, n.kabul_olcutu, n.sonuc, n.kanit_belge_ref, (SELECT s.surum_no FROM belge_surum s WHERE s.kimlik = n.kanit_surum_ref) kanit_surum, n.onaylar, n.onaya_gonderme_zamani, n.onay_turu, n.onaya_gonderen_ref, e.teknik_kabul_eden_ref,
-        CASE WHEN n.vekaleten THEN 'Kalite Uzmanı (Vekâleten)' ELSE 'Kalite Uzmanı' END gonderen, e.is_emri_no, d.dosya_no, d.kimlik dosya
+        CASE WHEN n.vekaleten THEN 'Kalite Uzmanı (Vekâleten)' ELSE 'Kalite Uzmanı' END gonderen, e.is_emri_no, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.kimlik dosya
       FROM kontrol_noktasi n JOIN is_emri e ON e.kimlik = n.is_emri_ref JOIN dosya d ON d.kimlik = e.dosya_ref
       WHERE n.onaya_gonderme_zamani IS NOT NULL AND n.serbest_birakma_zamani IS NULL AND ($2 OR NOT EXISTS (SELECT 1 FROM dosya_ekibi_atamasi a WHERE a.dosya_ref = d.kimlik AND a.rol = 'Teknik Müdür' AND a.bitis_zamani IS NULL)
         OR EXISTS (SELECT 1 FROM dosya_ekibi_atamasi a WHERE a.dosya_ref = d.kimlik AND a.rol = 'Teknik Müdür' AND a.kullanici_ref = $1 AND a.bitis_zamani IS NULL)) ORDER BY n.onaya_gonderme_zamani`, [o.kullanici, km])).rows;
@@ -669,7 +669,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
   s.get('/test/:id/pdf', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!UUID.test(id) || o.grup !== 'LGM İç Rolü') return yok(y);
-    const t = (await b.db.query(`SELECT t.*, d.dosya_no FROM test_kaydi t JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.kimlik = $1`, [id])).rows[0];
+    const t = (await b.db.query(`SELECT t.*, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM test_kaydi t JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.kimlik = $1`, [id])).rows[0];
     if (!t || !(await erisim(t.dosya_ref, o.kullanici))) return yok(y);
     const cihaz = t.cihazlar?.length ? (await b.db.query(`SELECT ad, seri_no, kalibrasyon_tarihi FROM olcum_cihazi WHERE kimlik::text = ANY($1::text[])`, [t.cihazlar])).rows : [];
     const renk = t.sonuc === 'Başarılı' ? 'yesil' : t.sonuc ? 'kirmizi' : 'sari';
@@ -678,7 +678,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
       ...(cihaz.length ? [{ baslik: 'Ölçüm Cihazları', tur: 'tablo' as const, sutunlar: [{ ad: 'Cihaz' }, { ad: 'Seri No', hiza: 'ort' as const }, { ad: 'Kalibrasyon', hiza: 'ort' as const }], satirlar: cihaz.map((c) => [c.ad, c.seri_no, c.kalibrasyon_tarihi ? gunAy(c.kalibrasyon_tarihi) : null]) }] : []),
       { baslik: 'Sonuç', tur: 'tablo', sutunlar: [{ ad: 'Sonuç', hiza: 'ort' }, { ad: 'Gerekçe' }, { ad: 'Gözlemler' }], satirlar: [[{ m: t.sonuc ?? 'Bekliyor', renk }, t.sonuc_gerekcesi, t.gozlemler ?? t.durdurma_olayi]] },
     ];
-    const pdf = await pdfUret({ ad: 'Test Kaydı (Test Sonuç Raporu)', kod: 'RP-RAP-003', no: t.test_no, dosyaNo: t.dosya_no, tarih: gunAy(t.olusturma_zamani), surum: 'Rev.0', dil: 'tr', bolumler });
+    const pdf = await pdfUret({ ad: 'Test Kaydı (Test Sonuç Raporu)', kod: 'RP-RAP-003', no: t.test_no, dosyaNo: t.dosya_no, yat: t.yat_adi ?? undefined, tarih: gunAy(t.olusturma_zamani), surum: 'Rev.0', dil: 'tr', bolumler });
     return y.type('application/pdf').header('Content-Disposition', `inline; filename="${encodeURIComponent(t.test_no)}.pdf"`).send(pdf);
   });
   s.post('/olcum-cihazi', oturumlu, async (i, y) => {
@@ -833,7 +833,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
   s.post('/kabul/:id/uzatma-talebi', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = String((i.body as { gerekce?: string } | undefined)?.gerekce ?? '').trim();
     if (!UUID.test(id)) return yok(y);
-    const k = (await b.db.query(`SELECT a.kimlik, a.uzatildi, d.dosya_no, d.dosya_sorumlusu_ref FROM kabul_kaydi a JOIN dosya d ON d.kimlik = a.dosya_ref WHERE a.kimlik = $1 AND a.kabul_turu = 'Koşullu Kabul'`, [id])).rows[0];
+    const k = (await b.db.query(`SELECT a.kimlik, a.uzatildi, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.dosya_sorumlusu_ref FROM kabul_kaydi a JOIN dosya d ON d.kimlik = a.dosya_ref WHERE a.kimlik = $1 AND a.kabul_turu = 'Koşullu Kabul'`, [id])).rows[0];
     if (!k) return yok(y);
     if (k.dosya_sorumlusu_ref !== o.kullanici) return y.code(403).send({ hata: 'Uzatmayı Dosya Sorumlusu talep eder.' });
     if (!g) return y.code(400).send({ hata: 'Uzatma gerekçesini yazmanızı rica ederiz.' });
@@ -862,7 +862,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
     const u = await b.db.query(`UPDATE acik_is_kalemi SET kapanis_kaniti_ref = $2, kapanis_zamani = now() WHERE kimlik = $1 AND kapanis_zamani IS NULL RETURNING tanim`, [id, kanit]);
     if (u.rowCount) await (await import('./dosya_arayuz.js')).beklemedeIsaretiKosulluKaldir(b.db, k.dosya_ref); // DNT-162: son gecikmiş açık iş kapanınca işaret kalkar
     // YG-1446: teslimde açık kalan iş tamamlanınca yat sahibine BLD-15.
-    const s = u.rowCount ? (await b.db.query(`SELECT d.dosya_no, d.yazisma_dili, d.vefat_isareti, x.telefon, x.eposta FROM dosya d LEFT JOIN dosya_tarafi x ON x.dosya_ref = d.kimlik AND x.taraf_rolu = 'Yat Sahibi' AND x.aktif WHERE d.kimlik = $1 LIMIT 1`, [k.dosya_ref])).rows[0] : null;
+    const s = u.rowCount ? (await b.db.query(`SELECT d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.yazisma_dili, d.vefat_isareti, x.telefon, x.eposta FROM dosya d LEFT JOIN dosya_tarafi x ON x.dosya_ref = d.kimlik AND x.taraf_rolu = 'Yat Sahibi' AND x.aktif WHERE d.kimlik = $1 LIMIT 1`, [k.dosya_ref])).rows[0] : null;
     if (s && !s.vefat_isareti && (s.telefon || s.eposta)) await yatTarafinaYaz(b.db, { olay: `bld15:${id}`, kod: 'BLD-15', dil: dilKod(s.yazisma_dili), konu: `${s.dosya_no} Açık İş Tamamlandı`, telefon: s.telefon, eposta: s.eposta, alanlar: { iş: u.rows[0].tanim, item: u.rows[0].tanim, 'bağlantı': b.webAdresi, link: b.webAdresi, 'Dosya No': s.dosya_no } });
     return { tamam: true };
   });

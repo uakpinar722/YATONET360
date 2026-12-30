@@ -1,5 +1,5 @@
 import { deflateRawSync } from 'node:zlib';
-import type { BelgeTanim, Hucre } from './pdf.js';
+import { etiketliTanim, type BelgeTanim, type Hucre } from './pdf.js';
 
 /** Basit ZIP yazıcı (deflate); .docx kabı için yeterlidir. */
 const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
@@ -28,7 +28,8 @@ const HIZA = { sol: 'left', ort: 'center', sag: 'right' } as const;
 const UNVAN = 'LİMİT GLOBAL MARINE Denizcilik Onarım ve Teknik Hizmetler Sanayi ve Ticaret Limited Şirketi';
 
 /** PDF ile aynı belge tanımından Word (.docx) üretir: kimlik bandı, numaralı bölümler, alan ve kalem tabloları, toplamlar, matbu metinler. */
-export function docxUret(t: BelgeTanim): Buffer {
+export function docxUret(t0: BelgeTanim): Buffer {
+  const t = etiketliTanim(t0); // DNY-1
   const en = t.dil === 'en'; const g: string[] = [];
   g.push(p(r(UNVAN, { b: true, sz: 18, renk: LAC }), { sonra: 40 }));
   g.push(p(r(`${t.kod ? `${t.kod} · ` : ''}${t.ad}`, { b: true, sz: 30, renk: LAC }), { sonra: 120 }));

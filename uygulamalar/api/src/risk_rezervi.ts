@@ -52,7 +52,7 @@ export async function butceIzle(db: Pool): Promise<void> {
 }
 
 kapanisKaydet(KART, async (c, k, karar, yapan) => {
-  const t = (await c.query(`SELECT r.*, d.dosya_no FROM risk_rezerv_talebi r JOIN dosya d ON d.kimlik = r.dosya_ref WHERE r.kimlik = $1 AND r.durum = 'Onayda'`, [k.nesne_kimligi])).rows[0];
+  const t = (await c.query(`SELECT r.*, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM risk_rezerv_talebi r JOIN dosya d ON d.kimlik = r.dosya_ref WHERE r.kimlik = $1 AND r.durum = 'Onayda'`, [k.nesne_kimligi])).rows[0];
   if (!t) return;
   if (karar === 'Onayla') {
     if (t.tur === 'Kullanım' && Number(t.tutar_eur) > (await dosyaButcesi(c, t.dosya_ref)).rezervKalan) throw Object.assign(new Error('Talep tutarı kullanılabilir rezervi aşmaktadır.'), { statusCode: 409 });
@@ -72,7 +72,7 @@ export function riskRezerviYollari(s: FastifyInstance, b: Baglam) {
   s.get('/dosya-butce-kapanislari', oturumlu, async (i, y) => {
     if (!(await gorur(i.oturum!.kullanici))) return yok(y);
     const neden = await nedenGirer(i.oturum!.kullanici);
-    const kapanislar = (await b.db.query(`SELECT d.dosya_no, b.dogrudan_maliyet::float butce, b.bitis_tahmini::float bitis, b.sapma::float sapma, b.sapma_orani::float oran, b.teknik_bitis_tarihi::text teknik, b.mali_kapanis_tarihi::text mali, b.kilitli, b.sapma_nedeni_turu, b.sapma_nedeni
+    const kapanislar = (await b.db.query(`SELECT d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, b.dogrudan_maliyet::float butce, b.bitis_tahmini::float bitis, b.sapma::float sapma, b.sapma_orani::float oran, b.teknik_bitis_tarihi::text teknik, b.mali_kapanis_tarihi::text mali, b.kilitli, b.sapma_nedeni_turu, b.sapma_nedeni
       FROM dosya_butcesi b JOIN dosya d ON d.kimlik = b.dosya_ref WHERE b.butce_turu = 'Kapanış' AND coalesce(b.mali_kapanis_tarihi, b.teknik_bitis_tarihi) > current_date - 365 ORDER BY (abs(b.sapma_orani) > 5) DESC, coalesce(b.mali_kapanis_tarihi, b.teknik_bitis_tarihi) DESC LIMIT 200`)).rows;
     // Onaylı teklifi olmadığı için bütçe görüntüsü yazılamayan kapanmış dosyalar ayrıca listelenir.
     const butcesiz = (await b.db.query(`SELECT d.dosya_no FROM dosya d WHERE d.statu IN ('Teknik Kapalı', 'Kapalı') AND d.olusturma_zamani > now() - interval '365 days' AND NOT EXISTS (SELECT 1 FROM dosya_butcesi x WHERE x.dosya_ref = d.kimlik AND x.butce_turu = 'Kapanış')

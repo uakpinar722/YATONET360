@@ -27,7 +27,7 @@ import { SigortaPanel } from './SigortaPanel';
 import { EksperAna, EksperBolumu } from './Eksper';
 import { ArizaBildir } from './Broker';
 import { OdemeTakvimi } from './OdemeTakvimi';
-import { eur, miktar as miktarYaz, sayiOku, tarih as gunBicim, tarih, isoZaman, tarihSaat } from './bicim';
+import { eur, miktar as miktarYaz, sayiOku, tarih as gunBicim, tarih, isoZaman, tarihSaat, dosyaEt } from './bicim';
 import { TevkifatListesi } from './Tevkifat';
 import { SigortaDosyaAyrinti, SigortaIhbar, SigortaMutabakat, SigortaTalimat } from './SigortaIhbar';
 import { OdemeYatSahibine } from './OdemeYatSahibine';
@@ -774,7 +774,7 @@ function TeknikDurumEkIs({ isEmri, yap }: { isEmri: string; yap: (f: () => Promi
 function FirmaArama() {
   const [q, setQ] = useState(''); const [l, setL] = useState<{ kimlik: string; is_emri_no: string; statu: string; dosya_no: string; yat_adi: string }[]>([]);
   return <><label htmlFor="fa-q">Dosya No, İş Emri No veya Yat Adı</label><input id="fa-q" value={q} onChange={(e) => { setQ(e.target.value); if (e.target.value.trim().length >= 2) void istek<typeof l>(`/firma-portal/ara?q=${encodeURIComponent(e.target.value.trim())}`).then(setL).catch(() => setL([])); else setL([]); }} />
-    {l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">İş Emri No</th><th className="sut-dar">Dosya No</th><th>Yat Adı</th><th className="sut-dar">Statü</th></tr></thead><tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="İş Emri No" className="sut-dar"><b>{x.is_emri_no}</b></td><td data-ad="Dosya No" className="sut-dar">{x.dosya_no}</td><td data-ad="Yat Adı">{x.yat_adi}</td><td data-ad="Statü" className="sut-dar"><em className={`rozet ${durumRenk(x.statu)}`}>{x.statu}</em>{onaydaMi(x.statu) && <OnayBekleyen kimlik={x.kimlik} />}</td></tr>)}</tbody></STablo></div>}</>;
+    {l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">İş Emri No</th><th>Dosya No</th><th className="sut-dar">Statü</th></tr></thead><tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="İş Emri No" className="sut-dar"><b>{x.is_emri_no}</b></td><td data-ad="Dosya No">{dosyaEt(x.dosya_no, x.yat_adi)}</td><td data-ad="Statü" className="sut-dar"><em className={`rozet ${durumRenk(x.statu)}`}>{x.statu}</em>{onaydaMi(x.statu) && <OnayBekleyen kimlik={x.kimlik} />}</td></tr>)}</tbody></STablo></div>}</>;
 }
 
 /** YG-1566, YG-1070: Yat Yetkilisi belgesinin kontrolü; onay türleri belgede yazılı olanlar. */
@@ -996,7 +996,7 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
 }
 
 interface SigortaDosya { kimlik: string; dosyaNo: string; hasarNo: string | null; yat: string; durum: string; renk: string; garanti: string | null; tahminiTeslim: string | null; ilerleme?: number; fotograflar?: { kimlik: string; aciklama: string }[]; raporlar?: { kimlik: string; rapor_no: string }[] }
-interface SigortaTeklif { kimlik: string; teklif_no: string; surum_no: number; teklif_turu: string; genel_toplam_eur: string; sigorta_karar_son: string | null; dosya_no: string }
+interface SigortaTeklif { kimlik: string; teklif_no: string; surum_no: number; teklif_turu: string; genel_toplam_eur: string; sigorta_karar_son: string | null; dosya_no: string; yat_adi?: string | null }
 interface TeklifAyrinti extends SigortaTeklif { bildirilen_sure_gun: number | null; tahmini_teslim_tarihi: string | null; ara_toplam_eur: string; kdv_tutari_eur: string; kalemler: { sira_no: number; aciklama: string; isin_niteligi: string; tutar_eur: string; bedel_turu?: string | null; miktar?: string | null; birim?: string | null; birim_satis_fiyati_eur?: string | null; kartela_kodu?: string | null; kartela_disi?: boolean; opsiyon?: boolean }[] }
 
 /** YG-854: yürürlükteki kartelanın birim fiyatları sigorta şirketine menü olarak sunulur (KDV hariç, EUR). */
@@ -1067,12 +1067,12 @@ export function SigortaAna({ ben }: { ben: Ben }) {
       {sirket && form === 'ihbar' && <SigortaIhbar acik sonra={() => { setForm(''); void yukle(); }} />}
       {sirket && form === 'talimat' && <SigortaTalimat acik dosyalar={v.dosyalar.map((d) => ({ kimlik: d.kimlik, ad: `${d.dosyaNo}${d.hasarNo ? ` · ${d.hasarNo}` : ''}` }))} />}{/* YG-446 */}
       {v.bekleyen.length > 0 && <Bolum b="İşleminizi Bekleyenler" />}{/* EKSD-17 (CEO 22.12.2026): boş kutu gösterilmez (EKS-2) */}
-      {v.bekleyen.map((b) => <div className="ozet" key={b.kimlik}><b>{b.teklif_turu} · {b.dosya_no}</b><div>{eur(b.genel_toplam_eur)}{b.sigorta_karar_son ? ` · Son Tarih: ${saat(b.sigorta_karar_son)}` : ''}</div><button className="btn" onClick={() => setTk(b.kimlik)}>İncele</button></div>)}
+      {v.bekleyen.map((b) => <div className="ozet" key={b.kimlik}><b>{b.teklif_turu} · {dosyaEt(b.dosya_no, b.yat_adi)}</b><div>{eur(b.genel_toplam_eur)}{b.sigorta_karar_son ? ` · Son Tarih: ${saat(b.sigorta_karar_son)}` : ''}</div><button className="btn" onClick={() => setTk(b.kimlik)}>İncele</button></div>)}
       <EksperBolumu dosyalar={v.dosyalar.map((d) => ({ kimlik: d.kimlik, ad: dosyaAdi(d) }))} />{/* YG-1570 */}
       {(v.ihbarlar ?? []).length > 0 && <><Bolum b="İhbarlar" />{v.ihbarlar!.map((x) => <div className="ozet" key={x.kimlik}><b>{x.talepNo} · {x.yat}</b><div>{x.hasarNo ? `Hasar Dosya No: ${x.hasarNo} · ` : ''}{x.durum}</div></div>)}</>}
       <div id="sg-dosyalar"><Bolum b="Dosyalar" /></div>
       {v.dosyalar.length === 0 && <Bos m="Dosya bulunmamaktadır." adim="Size bağlanan dosyalar burada listelenir." />}
-      {v.dosyalar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Hasar Dosya No</th><th className="sut-dar">LGM Dosya No</th><th>Yat</th><th>Durum</th><th>İlerleme</th><th>Garanti</th><th>Tahmini Teslim Tarihi</th><th className="sut-dar" /></tr></thead><tbody>{v.dosyalar.map((d) => <tr key={d.kimlik}><td data-ad="Hasar Dosya No">{d.hasarNo ?? '—'}</td><td data-ad="LGM Dosya No" className="sut-dar">{d.dosyaNo}</td><td data-ad="Yat">{d.yat}</td><td data-ad="Durum">{d.durum}</td><td data-ad="İlerleme">%{d.ilerleme ?? 0}<div><a href={`/api/sigorta/dosya/${d.kimlik}/ilerleme-raporu`}>İlerleme Raporu (PDF)</a></div>{(d.fotograflar ?? []).map((f) => <div key={f.kimlik}><a href={`/api/portal/fotograf/${f.kimlik}`}>{f.aciklama}</a></div>)}{(d.raporlar ?? []).map((x) => <div key={x.kimlik}><a href={`/api/sigorta/rapor/${x.kimlik}`}>Teknik Rapor {x.rapor_no}</a></div>)}</td><td data-ad="Garanti">{d.garanti ?? '—'}{d.garanti && <ArizaBildir url={`/sigorta/dosya/${d.kimlik}/ariza-bildirimi`} />}</td><td data-ad="Tahmini Teslim Tarihi">{d.tahminiTeslim ? d.tahminiTeslim.split('-').reverse().join('.') : '—'}</td><td className="sut-dar"><button type="button" className="btn2 kucuk birincil" onClick={() => { setAyr((x) => ({ id: d.kimlik, n: x.n + 1 })); window.setTimeout(() => bolumeGit('sg-ayrinti'), 50); }}>Aç</button></td></tr>)}</tbody></STablo></div>}{/* EKSD-16 (CEO 22.12.2026): satırdaki Aç ayrıntıyı aynı sayfada açar */}
+      {v.dosyalar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Hasar Dosya No</th><th>LGM Dosya No</th><th>Durum</th><th>İlerleme</th><th>Garanti</th><th>Tahmini Teslim Tarihi</th><th className="sut-dar" /></tr></thead><tbody>{v.dosyalar.map((d) => <tr key={d.kimlik}><td data-ad="Hasar Dosya No">{d.hasarNo ?? '—'}</td><td data-ad="LGM Dosya No">{dosyaEt(d.dosyaNo, d.yat)}</td><td data-ad="Durum">{d.durum}</td><td data-ad="İlerleme">%{d.ilerleme ?? 0}<div><a href={`/api/sigorta/dosya/${d.kimlik}/ilerleme-raporu`}>İlerleme Raporu (PDF)</a></div>{(d.fotograflar ?? []).map((f) => <div key={f.kimlik}><a href={`/api/portal/fotograf/${f.kimlik}`}>{f.aciklama}</a></div>)}{(d.raporlar ?? []).map((x) => <div key={x.kimlik}><a href={`/api/sigorta/rapor/${x.kimlik}`}>Teknik Rapor {x.rapor_no}</a></div>)}</td><td data-ad="Garanti">{d.garanti ?? '—'}{d.garanti && <ArizaBildir url={`/sigorta/dosya/${d.kimlik}/ariza-bildirimi`} />}</td><td data-ad="Tahmini Teslim Tarihi">{d.tahminiTeslim ? d.tahminiTeslim.split('-').reverse().join('.') : '—'}</td><td className="sut-dar"><button type="button" className="btn2 kucuk birincil" onClick={() => { setAyr((x) => ({ id: d.kimlik, n: x.n + 1 })); window.setTimeout(() => bolumeGit('sg-ayrinti'), 50); }}>Aç</button></td></tr>)}</tbody></STablo></div>}{/* EKSD-16 (CEO 22.12.2026): satırdaki Aç ayrıntıyı aynı sayfada açar */}
       <div id="sg-ayrinti"><SigortaDosyaAyrinti dosyalar={v.dosyalar.map((d) => ({ kimlik: d.kimlik, ad: dosyaAdi(d) }))} secili={ayr} /></div>{/* YG-438 */}
       {sirket && <SigortaMutabakat />}
       {sirket && <SigortaKartela />}
@@ -1403,13 +1403,13 @@ function KesifVeAyriKalem({ dosya, ticari, ds, kalemler, sigortali, yap }: { dos
 /** V-186: itirazlı mahsup durur; Ticari İşler Direktörü karar verir. */
 export function MahsupItirazlari() {
   const { yap, Mesaj } = useYap(() => undefined);
-  const [l, setL] = useState<{ kimlik: string; tur: string; tutar_eur: string; aciklama: string; firma_itiraz: string; ticari_unvan: string; dosya_no: string }[]>([]); const [g, setG] = useState<Record<string, string>>({});
+  const [l, setL] = useState<{ kimlik: string; tur: string; tutar_eur: string; aciklama: string; firma_itiraz: string; ticari_unvan: string; dosya_no: string; yat_adi?: string | null }[]>([]); const [g, setG] = useState<Record<string, string>>({});
   const yk = () => istek<typeof l>('/mahsup-itirazlar').then(setL);
   useEffect(() => { void yk().catch(() => {}); }, []);
   if (!l.length) return null;
   const k = (id: string, karar: string) => void yap(() => istek(`/mahsup/${id}/itiraz-karar`, { karar, gerekce: g[id] }).then(yk), 'İtiraz kararı kaydedildi.');
   return <div className="soru"><span><b className="koyu">Mahsup İtirazları</b></span><Mesaj />{l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Dosya</th><th>Firma</th><th className="sut-dar">Tür</th><th className="tutar">Tutar</th><th>İtiraz</th><th>Karar</th></tr></thead>
-    <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Dosya"><b>{x.dosya_no}</b></td><td data-ad="Firma">{x.ticari_unvan}</td><td data-ad="Tür" className="sut-dar">{x.tur}</td><td data-ad="Tutar" className="tutar">{eur(x.tutar_eur)}</td><td data-ad="İtiraz">{x.firma_itiraz}</td><td data-ad="Karar"><div className="tam"><label htmlFor={`mk-${x.kimlik}`}>Karar Gerekçesi</label><input required id={`mk-${x.kimlik}`} value={g[x.kimlik] ?? ''} onChange={(e) => setG({ ...g, [x.kimlik]: e.target.value })} /><div className="dugmeler"><button className="btn2 kucuk evet" disabled={!g[x.kimlik]?.trim()} onClick={() => k(x.kimlik, 'Kabul')}>İtirazı Kabul Et</button><button className="btn hayir" disabled={!g[x.kimlik]?.trim()} onClick={() => k(x.kimlik, 'Ret')}>İtirazı Reddet</button></div></div></td></tr>)}</tbody></STablo></div>}</div>;
+    <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Dosya"><b>{dosyaEt(x.dosya_no, x.yat_adi)}</b></td><td data-ad="Firma">{x.ticari_unvan}</td><td data-ad="Tür" className="sut-dar">{x.tur}</td><td data-ad="Tutar" className="tutar">{eur(x.tutar_eur)}</td><td data-ad="İtiraz">{x.firma_itiraz}</td><td data-ad="Karar"><div className="tam"><label htmlFor={`mk-${x.kimlik}`}>Karar Gerekçesi</label><input required id={`mk-${x.kimlik}`} value={g[x.kimlik] ?? ''} onChange={(e) => setG({ ...g, [x.kimlik]: e.target.value })} /><div className="dugmeler"><button className="btn2 kucuk evet" disabled={!g[x.kimlik]?.trim()} onClick={() => k(x.kimlik, 'Kabul')}>İtirazı Kabul Et</button><button className="btn hayir" disabled={!g[x.kimlik]?.trim()} onClick={() => k(x.kimlik, 'Ret')}>İtirazı Reddet</button></div></div></td></tr>)}</tbody></STablo></div>}</div>;
 }
 
 /** YG-840, YG-1418, YG-353 mahsup önerisi; YG-842 malzeme avansı. */
@@ -1628,7 +1628,7 @@ export function OnMuhasebe() {
 /** YG-850: gelir, maliyet ve nakit hareketleri ayrı satırlarda (yalnız CEO, GMY, TİD ve MF Müdürü). */
 const MH_RENK: Record<string, string> = { Gelir: 'yesil', Maliyet: 'kirmizi', 'Nakit Giriş': 'mavi', 'Nakit Çıkış': 'sari' };
 function MaliHareketler() {
-  const [v, setV] = useState<{ satirlar: { tur: string; kaynak: string; kaynak_ref: string; tarih: string; tutar: number; belge_no: string | null; dosya_no: string | null }[]; toplam: Record<string, number> } | null>(null); const [tur, setTur] = useState('');
+  const [v, setV] = useState<{ satirlar: { tur: string; kaynak: string; kaynak_ref: string; tarih: string; tutar: number; belge_no: string | null; dosya_no: string | null; yat_adi?: string | null }[]; toplam: Record<string, number> } | null>(null); const [tur, setTur] = useState('');
   useEffect(() => { void istek<NonNullable<typeof v>>(`/mali-hareket${tur ? `?tur=${encodeURIComponent(tur)}` : ''}`).then(setV).catch(() => setV(null)); }, [tur]);
   if (!v) return null;
   return <><Bolum b="Mali Hareketler" /><div className="ozet">
@@ -1642,7 +1642,7 @@ function MaliHareketler() {
           <td data-ad="Tarih" className="sut-dar">{x.tarih.split('-').reverse().join('.')}</td>
           <td data-ad="Tür" className="sut-dar"><em className={`rozet ${MH_RENK[x.tur] ?? 'gri'}`}>{x.tur}</em></td>
           <td data-ad="Kaynak">{x.kaynak}</td>
-          <td data-ad="Dosya">{x.dosya_no ?? '—'}</td>
+          <td data-ad="Dosya">{x.dosya_no ? dosyaEt(x.dosya_no, x.yat_adi) : '—'}</td>
           <td data-ad="Belge">{x.belge_no ?? '—'}</td>
           <td data-ad="Tutar" className="sut-dar tutar">{eur(x.tutar)}</td></tr>)}</tbody></STablo></div>
       {v.satirlar.length > 100 && <Aciklama>İlk 100 hareket gösterilmektedir; tümü için Dışa Aktarım'ı kullanınız.</Aciklama>}</>}
@@ -2048,7 +2048,7 @@ function TicariOzet({ id }: { id: string }) {
 /** YG-1025: Muhasebe Hizmeti ana ekranı: proforma görüntüleme ve fatura no, tarih, kur ve PDF girişi. */
 /** EKS-7 (CEO 19.12.2026): Muhasebe Hizmeti ana sayfası; en üstte tek Sıradaki Adım, proformalar, onay ve görevler kapalı bölümde (bekleyen varsa açık). */
 export function MuhasebeAna({ veri, ek }: { ben?: Ben; veri?: BugunVeri | null; ek?: ReactNode } = {}) {
-  type P = { kimlik: string; proforma_no: string; dosya_no: string; muhatap: string; kdv_haric_eur: string; kdv_eur: string; toplam_eur: string; durum: string; fatura_no: string | null; fatura_tarihi: string | null };
+  type P = { kimlik: string; proforma_no: string; dosya_no: string; yat_adi?: string | null; muhatap: string; kdv_haric_eur: string; kdv_eur: string; toplam_eur: string; durum: string; fatura_no: string | null; fatura_tarihi: string | null };
   const [l, setL] = useState<P[]>([]); const [m, setM] = useState(''); const [f, setF] = useState<Record<string, { no: string; tarih: string; kur: string; kurTarihi: string; pdf: string; gerekce?: string }>>({});
   const yk = () => istek<P[]>('/muhasebe/proformalar').then(setL).catch((e) => setM(hataIletisi(e)));
   useEffect(() => { void yk(); }, []);
@@ -2065,7 +2065,7 @@ export function MuhasebeAna({ veri, ek }: { ben?: Ben; veri?: BugunVeri | null; 
     : <SiradakiAdim bos metin="Şu an fatura bilgisi bekleyen proforma yok. Yeni proforma iletildiğinde burada görünür ve bildirim alırsınız." dugme="Proformalara Git" tikla={() => bolumeGit('mh-proforma')} />;
   return <>{ek !== undefined && sirada}<h1 id="mh-proforma">Proformalar</h1><DurumSayilari ogeler={[['Fatura Bekleyen Proforma', l.filter((x) => !x.fatura_no).length], ['Faturalanan Proforma', l.filter((x) => x.fatura_no).length]]} /><SonucSatiri m={m} />{l.length === 0 && <Bos m="Muhasebeye iletilen proforma bulunmamaktadır." adim="Proformayı muhasebeye ilettiğinizde fatura bilgisi girişi için burada görünür." />}
     {bekleyen.length > 0 && <><Bolum b="Fatura Bekleyen Proformalar" /><div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Proforma No</th><th className="sut-dar">Dosya No</th><th>Muhatap</th><th className="tutar">KDV Hariç</th><th className="tutar">KDV</th><th className="tutar">Toplam</th><th className="sut-dar" /></tr></thead>
-    <tbody>{bekleyen.map((x) => { const v = al(x.kimlik); return <Fragment key={x.kimlik}><tr id={`pf-${x.kimlik}`}><td data-ad="Proforma No" className="sut-dar"><b>{x.proforma_no}</b></td><td data-ad="Dosya No" className="sut-dar">{x.dosya_no}</td><td data-ad="Muhatap">{x.muhatap}</td><td data-ad="KDV Hariç" className="tutar">{eur(Number(x.kdv_haric_eur))}</td><td data-ad="KDV" className="tutar">{eur(Number(x.kdv_eur))}</td><td data-ad="Toplam" className="tutar">{eur(Number(x.toplam_eur))}</td>
+    <tbody>{bekleyen.map((x) => { const v = al(x.kimlik); return <Fragment key={x.kimlik}><tr id={`pf-${x.kimlik}`}><td data-ad="Proforma No" className="sut-dar"><b>{x.proforma_no}</b></td><td data-ad="Dosya No" className="sut-dar">{dosyaEt(x.dosya_no, x.yat_adi)}</td><td data-ad="Muhatap">{x.muhatap}</td><td data-ad="KDV Hariç" className="tutar">{eur(Number(x.kdv_haric_eur))}</td><td data-ad="KDV" className="tutar">{eur(Number(x.kdv_eur))}</td><td data-ad="Toplam" className="tutar">{eur(Number(x.toplam_eur))}</td>
       <td className="sut-dar sag-hiza"><button type="button" className={`btn2 kucuk ${form === x.kimlik ? 'git' : 'birincil'}`} onClick={() => setForm(form === x.kimlik ? null : x.kimlik)}>{form === x.kimlik ? 'Formu Kapat' : 'Fatura Bilgisini Gir'}</button></td></tr>
       {form === x.kimlik && <tr><td colSpan={7}>
         <div className="iki-tarih"><div><label htmlFor={`mh-n-${x.kimlik}`}>Fatura No</label><input required id={`mh-n-${x.kimlik}`} value={v.no} onChange={(e) => yaz(x.kimlik, 'no', e.target.value)} /></div><div><label htmlFor={`mh-t-${x.kimlik}`}>Fatura Tarihi</label><input required id={`mh-t-${x.kimlik}`} type="date" value={v.tarih} onChange={(e) => yaz(x.kimlik, 'tarih', e.target.value)} /></div></div>
@@ -2077,7 +2077,7 @@ export function MuhasebeAna({ veri, ek }: { ben?: Ben; veri?: BugunVeri | null; 
     {digerleri.length > 0 && <KapaliBolum b="Faturalanan Proformalar" sayi={`${digerleri.length} Kayıt`}>
       {digerleri.length > 10 && <div className="ozet bugun-ara"><label htmlFor="mh-ara">Dosya No veya Proforma No ile Ara</label><input id="mh-ara" value={ara} onChange={(e) => setAra(e.target.value)} /></div>}
       {bulunan.length === 0 ? <div className="not">Aramanıza uyan proforma bulunmamaktadır.<div className="ilk-adim">İlk adım: Dosya veya proforma numarasını kontrol edip yeniden arayınız.</div></div> : <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Proforma No</th><th className="sut-dar">Dosya No</th><th>Muhatap</th><th className="tutar">Toplam</th><th className="sut-dar">Fatura No</th><th className="sut-dar">Fatura Tarihi</th><th className="sut-dar">Durum</th></tr></thead>
-      <tbody><IlkOn key={q} l={bulunan} sutun={7} ciz={(x) => <tr key={x.kimlik}><td data-ad="Proforma No" className="sut-dar"><b>{x.proforma_no}</b></td><td data-ad="Dosya No" className="sut-dar">{x.dosya_no}</td><td data-ad="Muhatap">{x.muhatap}</td><td data-ad="Toplam" className="tutar">{eur(Number(x.toplam_eur))}</td><td data-ad="Fatura No" className="sut-dar">{x.fatura_no || '—'}</td><td data-ad="Fatura Tarihi" className="sut-dar">{x.fatura_tarihi ? tarih(x.fatura_tarihi) : '—'}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em>{onaydaMi(x.durum) && <OnayBekleyen kimlik={x.kimlik} />}</td></tr>} /></tbody></STablo></div>}
+      <tbody><IlkOn key={q} l={bulunan} sutun={7} ciz={(x) => <tr key={x.kimlik}><td data-ad="Proforma No" className="sut-dar"><b>{x.proforma_no}</b></td><td data-ad="Dosya No" className="sut-dar">{dosyaEt(x.dosya_no, x.yat_adi)}</td><td data-ad="Muhatap">{x.muhatap}</td><td data-ad="Toplam" className="tutar">{eur(Number(x.toplam_eur))}</td><td data-ad="Fatura No" className="sut-dar">{x.fatura_no || '—'}</td><td data-ad="Fatura Tarihi" className="sut-dar">{x.fatura_tarihi ? tarih(x.fatura_tarihi) : '—'}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em>{onaydaMi(x.durum) && <OnayBekleyen kimlik={x.kimlik} />}</td></tr>} /></tbody></STablo></div>}
     </KapaliBolum>}<TevkifatListesi />
     {ek !== undefined && <details id="mh-gorev" open={isler > 0 || undefined}><summary>Onay ve Görevlerim</summary><Talimat b="Onay ve Görevlerim" />{ek}</details>}</>;
 }

@@ -14,7 +14,7 @@ import { ResmiBildirimSuresi } from './ResmiBildirimSuresi';
 import { ErisimSeviyesi, GumrukTalimati } from './Nitelik';
 import { IsEmriSec } from './IsEmriBag';
 import { OnayaGonder } from './Dugme';
-import { eur as eurB, sayiOku, isoZaman, tarihSaat } from './bicim';
+import { eur as eurB, sayiOku, isoZaman, tarihSaat, dosyaEt } from './bicim';
 import { ImzaliNusha } from './ImzaliNusha';
 import { KatalogReferansi } from './KatalogReferansi';
 import { YatKarada } from './YatKarada';
@@ -431,7 +431,7 @@ export function TalimatKayitlari({ id }: { id: string }) {
 }
 
 export function MutabakatRaporlari() {
-  const [l, setL] = useState<{ kimlik: string; sigortaci_adi: string; donem: string; kesim_tarihi: string; itiraz_son: string | null; durum: string; gonderir: boolean; satirlar: { kimlik: string; dosya_no: string; fatura_no: string; acik_bakiye: string; itiraz_edildi: boolean; mutabik: boolean }[] }[] | null>(null); const [not, setNot] = useState<Record<string, string>>({});
+  const [l, setL] = useState<{ kimlik: string; sigortaci_adi: string; donem: string; kesim_tarihi: string; itiraz_son: string | null; durum: string; gonderir: boolean; satirlar: { kimlik: string; dosya_no: string; yat_adi?: string | null; fatura_no: string; acik_bakiye: string; itiraz_edildi: boolean; mutabik: boolean }[] }[] | null>(null); const [not, setNot] = useState<Record<string, string>>({});
   const yukle = () => istek<NonNullable<typeof l>>('/mutabakat').then(setL).catch(() => setL(null));
   const { gorunen, tumu } = useIlkOn(l); // EKS-6: ilk 10 rapor; rapor satırlarında da ilk 10
   const { yap, Mesaj } = useYap(yukle);
@@ -444,7 +444,7 @@ export function MutabakatRaporlari() {
       <tbody>{gorunen.map((r) => <tr key={r.kimlik}><td data-ad="Sigortacı"><b className="koyu">{r.sigortaci_adi}</b></td><td data-ad="Dönem" className="sut-dar">{r.donem}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(r.durum)}`}>{r.durum}</em>{onaydaMi(r.durum) && <OnayBekleyen kimlik={r.kimlik} />}</td><td data-ad="İtiraz Son" className="sut-dar">{r.itiraz_son ? gun(r.itiraz_son) : '—'}</td><td data-ad="Satırlar">
         <div className="tam">
           {r.satirlar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Dosya No</th><th className="sut-dar">Fatura No</th><th className="tutar">Açık Bakiye</th><th className="sut-dar">Durum</th><th>İşlem</th></tr></thead>
-            <tbody><IlkOn l={r.satirlar} sutun={5} ciz={(s) => <tr key={s.kimlik}><td data-ad="Dosya No" className="sut-dar"><b>{s.dosya_no}</b></td><td data-ad="Fatura No" className="sut-dar">{s.fatura_no}</td><td data-ad="Açık Bakiye" className="tutar">{s.acik_bakiye} EUR</td><td data-ad="Durum" className="sut-dar">{s.itiraz_edildi || s.mutabik ? <span className="ye-rozetler">{s.itiraz_edildi && <em className="rozet kirmizi">İtiraz</em>}{s.mutabik && <em className="rozet yesil">Mutabık</em>}</span> : '—'}</td>
+            <tbody><IlkOn l={r.satirlar} sutun={5} ciz={(s) => <tr key={s.kimlik}><td data-ad="Dosya No" className="sut-dar"><b>{dosyaEt(s.dosya_no, s.yat_adi)}</b></td><td data-ad="Fatura No" className="sut-dar">{s.fatura_no}</td><td data-ad="Açık Bakiye" className="tutar">{s.acik_bakiye} EUR</td><td data-ad="Durum" className="sut-dar">{s.itiraz_edildi || s.mutabik ? <span className="ye-rozetler">{s.itiraz_edildi && <em className="rozet kirmizi">İtiraz</em>}{s.mutabik && <em className="rozet yesil">Mutabık</em>}</span> : '—'}</td>
               <td data-ad="İşlem">{r.durum === 'Gönderildi' && !s.itiraz_edildi ? <><label htmlFor={`mu-${s.kimlik}`}>İtiraz Notu</label><input required id={`mu-${s.kimlik}`} value={not[s.kimlik] ?? ''} onChange={(e) => setNot({ ...not, [s.kimlik]: e.target.value })} /><button className="btn2 kucuk ertele" disabled={!not[s.kimlik]?.trim()} onClick={() => void yap(() => istek(`/mutabakat-satiri/${s.kimlik}/itiraz`, { not: not[s.kimlik] }), 'İtiraz kaydedildi.')}>İtirazı Kaydet</button></> : '—'}</td></tr>} /></tbody></STablo></div>}
           {r.durum === 'Hazır' && r.gonderir && <button className="btn2 kucuk birincil" onClick={() => void yap(() => istek(`/mutabakat/${r.kimlik}/gonder`, {}), 'Rapor ikili teyide gönderildi.')}>Raporu Gönder</button>}
         </div>
@@ -458,11 +458,11 @@ export function FirmaAcilIslemleri({ yap }: { yap: Yap }) {
   const [it, setIt] = useState<{ garanti: { kimlik: string; kayit_no: string; firma_itiraz: string | null }[]; mahsup: { kimlik: string; tur: string; tutar_eur: string; aciklama: string; firma_itiraz: string | null }[] } | null>(null); const [ig, setIg] = useState<Record<string, string>>({});
   const yi = () => istek<NonNullable<typeof it>>('/firma-portal/itirazlar').then(setIt);
   useEffect(() => { void yi().catch(() => {}); }, []);
-  const [l, setL] = useState<{ kimlik: string; hizmet_turu: string; acil: boolean; firma_onay_zamani: string | null; dosya_no: string }[]>([]); const [kod, setKod] = useState(''); const [m, setM] = useState({ musait: true, dk: '' });
+  const [l, setL] = useState<{ kimlik: string; hizmet_turu: string; acil: boolean; firma_onay_zamani: string | null; dosya_no: string; yat_adi?: string | null }[]>([]); const [kod, setKod] = useState(''); const [m, setM] = useState({ musait: true, dk: '' });
   useEffect(() => { void istek<typeof l>('/firma-portal/kurtarma').then(setL).catch(() => {}); }, []);
   useEffect(() => { void istek<{ musait: boolean | null; yanitDk: number | null }>('/firma-portal/acil-musaitlik').then((r) => setM({ musait: r.musait ?? true, dk: r.yanitDk ? String(r.yanitDk) : '' })).catch(() => {}); }, []);
   return (<>
-    {l.filter((x) => !x.firma_onay_zamani).map((x) => <div className="ozet" key={x.kimlik}><div>{x.dosya_no} · {x.hizmet_turu}{x.acil ? ' · Acil' : ''} Sözleşmesi</div><label htmlFor={`fk-${x.kimlik}`}>Onay Kodu</label><input required id={`fk-${x.kimlik}`} inputMode="numeric" value={kod} onChange={(e) => setKod(e.target.value)} /><OnayKoduYardim yaz={setKod} /><button className="btn2 evet" disabled={!kod} onClick={() => void yap(() => istek(`/firma-portal/kurtarma/${x.kimlik}/onay`, { kod }).then(() => istek<typeof l>('/firma-portal/kurtarma').then(setL)), 'Onayınız kaydedildi.')}>Sözleşmeyi Onayla</button></div>)}
+    {l.filter((x) => !x.firma_onay_zamani).map((x) => <div className="ozet" key={x.kimlik}><div>{dosyaEt(x.dosya_no, x.yat_adi)} · {x.hizmet_turu}{x.acil ? ' · Acil' : ''} Sözleşmesi</div><label htmlFor={`fk-${x.kimlik}`}>Onay Kodu</label><input required id={`fk-${x.kimlik}`} inputMode="numeric" value={kod} onChange={(e) => setKod(e.target.value)} /><OnayKoduYardim yaz={setKod} /><button className="btn2 evet" disabled={!kod} onClick={() => void yap(() => istek(`/firma-portal/kurtarma/${x.kimlik}/onay`, { kod }).then(() => istek<typeof l>('/firma-portal/kurtarma').then(setL)), 'Onayınız kaydedildi.')}>Sözleşmeyi Onayla</button></div>)}
     {it?.garanti.filter((x) => !x.firma_itiraz).map((x) => <div className="ozet" key={x.kimlik}><div>Garanti Kararı: {x.kayit_no} (2 iş günü içinde itiraz edebilirsiniz)</div><label htmlFor={`gi-${x.kimlik}`}>İtiraz Gerekçesi</label><input required id={`gi-${x.kimlik}`} value={ig[x.kimlik] ?? ''} onChange={(e) => setIg({ ...ig, [x.kimlik]: e.target.value })} /><button className="btn2 ertele" disabled={!ig[x.kimlik]?.trim()} onClick={() => void yap(() => istek(`/firma-portal/garanti/${x.kimlik}/itiraz`, { gerekce: ig[x.kimlik] }).then(yi), 'İtirazınız alındı.')}>İtiraz Et</button></div>)}
     {it?.mahsup.filter((x) => !x.firma_itiraz).map((x) => <div className="ozet" key={x.kimlik}><div>Rücu ve Mahsup: {x.tur} · {eurB(x.tutar_eur)} · {x.aciklama} (5 iş günü içinde itiraz edebilirsiniz)</div><label htmlFor={`mi-${x.kimlik}`}>İtiraz Gerekçesi</label><input required id={`mi-${x.kimlik}`} value={ig[x.kimlik] ?? ''} onChange={(e) => setIg({ ...ig, [x.kimlik]: e.target.value })} /><button className="btn2 ertele" disabled={!ig[x.kimlik]?.trim()} onClick={() => void yap(() => istek(`/firma-portal/mahsup/${x.kimlik}/itiraz`, { gerekce: ig[x.kimlik] }).then(yi), 'İtirazınız alındı.')}>İtiraz Et</button></div>)}
     {/* EKSD-8 (CEO 22.12.2026): kutu başlıklı ve ? açıklamalı; süre alanı kayıtlı değerle dolu gelir ve yalnız müsaitken görünür (müsait değilken kayıtlı süre korunur). */}
@@ -473,7 +473,7 @@ export function FirmaAcilIslemleri({ yap }: { yap: Yap }) {
 
 /** YG-1078: Direktör ve üstü; diğer kullanıcılara bölüm görünmez. */
 export function YasalAyipRaporu() {
-  const [v, setV] = useState<{ ayip: { kayit_no: string; dosya_no: string; statu: string; karar: string | null; tarih: string }[]; rucu: { dosya_no: string; ticari_unvan: string; tur: string; tutar_eur: string; kalan_eur: string; statu: string; tarih: string }[] } | null>(null);
+  const [v, setV] = useState<{ ayip: { kayit_no: string; dosya_no: string; yat_adi?: string | null; statu: string; karar: string | null; tarih: string }[]; rucu: { dosya_no: string; yat_adi?: string | null; ticari_unvan: string; tur: string; tutar_eur: string; kalan_eur: string; statu: string; tarih: string }[] } | null>(null);
   useEffect(() => { void istek<NonNullable<typeof v>>('/rapor/yasal-ayip').then(setV).catch(() => setV(null)); }, []);
   if (!v) return null;
   // CEO 14.12.2026: boşken ilk adım; doluyken iki tablo; dışa aktarma yalnız kayıt varken ve ne yaptığı açık yazılı.

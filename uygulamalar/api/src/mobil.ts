@@ -143,7 +143,7 @@ export function mobilYollari(s: FastifyInstance, b: Baglam) {
   const opMuduru = async (k: string) => (await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Operasyon Müdürü'`, [k])).rowCount! > 0;
   s.get('/mobil/cakismalar', oturumlu, async (i) => {
     const k = i.oturum!.kullanici; const tum = await opMuduru(k);
-    return (await b.db.query(`SELECT m.istemci_kimlik kimlik, m.yol, m.govde, m.temel_zaman, m.zaman, h.ad_soyad gonderen, d.dosya_no FROM mobil_esitleme m JOIN kullanici_hesabi h ON h.kimlik = m.kullanici_ref LEFT JOIN dosya d ON d.kimlik = m.dosya_ref
+    return (await b.db.query(`SELECT m.istemci_kimlik kimlik, m.yol, m.govde, m.temel_zaman, m.zaman, h.ad_soyad gonderen, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM mobil_esitleme m JOIN kullanici_hesabi h ON h.kimlik = m.kullanici_ref LEFT JOIN dosya d ON d.kimlik = m.dosya_ref
       WHERE m.durum = 'Çakışma' AND m.cozum IS NULL AND ($2 OR m.sorumlu_ref = $1) ORDER BY m.zaman`, [k, tum])).rows;
   });
   s.post('/mobil/cakisma/:id/karar', oturumlu, async (i, y) => {
@@ -199,7 +199,7 @@ export function mobilYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const g = (i.body ?? {}) as { onay?: boolean };
     if (o.grup === 'LGM İç Rolü') return y.code(409).send({ hata: 'Personel hesabı ayrılış süreciyle kapanır.' });
     if (!g.onay) return y.code(400).send({ hata: 'Hesabınızın kapatılacağını onaylamanızı rica ederiz.' });
-    const ds = (await b.db.query(`SELECT d.kimlik, d.dosya_no, d.dosya_sorumlusu_ref FROM dosya_tarafi t JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.kullanici_ref = $1 AND d.statu NOT IN ('Kapalı') GROUP BY d.kimlik, d.dosya_no, d.dosya_sorumlusu_ref`, [o.kullanici])).rows;
+    const ds = (await b.db.query(`SELECT d.kimlik, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.dosya_sorumlusu_ref FROM dosya_tarafi t JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.kullanici_ref = $1 AND d.statu NOT IN ('Kapalı') GROUP BY d.kimlik, d.dosya_no, d.dosya_sorumlusu_ref`, [o.kullanici])).rows;
     await b.db.query(`INSERT INTO hesap_kapatma_talebi (kullanici_ref, acik_dosya_sayisi) VALUES ($1,$2)`, [o.kullanici, ds.length]);
     // F5a-B9 (CEO 27.12.2026, A): "Portal Hesabı Kapatıldı" kart değil bildirimdir (Dosya Sorumlusuna, dosya başına).
     for (const d of ds) if (d.dosya_sorumlusu_ref) await bildir(b.db, { olay: `portal-hesabi-kapatildi:${o.kullanici}:${d.kimlik}`, kullanicilar: [d.dosya_sorumlusu_ref], baslik: `${d.dosya_no} · Müşteri Portal Hesabını Kapattı`, ozet: 'Dosya işlemleri için müşteriyle iletişim yolunu (telefon, e-posta) Taraflar bölümünden kontrol ediniz.', eposta: true });

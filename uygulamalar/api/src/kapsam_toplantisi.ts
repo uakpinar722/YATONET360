@@ -87,7 +87,7 @@ export async function kapsamKontrolListesi(db: Db, dosya: string): Promise<Madde
 
 /** YG-1598: toplantı kapanınca Teknik Rapor ve Metraj kararları Teknik Uzmana görev olur; Teknik Müdür ve Muhasebe ve Finans Uzmanına karar özeti gider. Fiyat Teklifi kararları "Fiyat Teklifi Hazırla" görevine yazılır (YG-1599). */
 export async function kapsamKararlariniAktar(db: Db, toplanti: string): Promise<number> {
-  const t = (await db.query(`SELECT t.kimlik, t.dosya_ref, d.dosya_no FROM toplanti t JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.kimlik = $1 AND t.tpl_kod = 'TPL-06'`, [toplanti])).rows[0];
+  const t = (await db.query(`SELECT t.kimlik, t.dosya_ref, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM toplanti t JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.kimlik = $1 AND t.tpl_kod = 'TPL-06'`, [toplanti])).rows[0];
   if (!t) return 0;
   let n = 0;
   for (const k of (await db.query(`SELECT kimlik, metin, sorumlu_ref, hedef_tarih::text h, aktarim_hedefi FROM toplanti_karar WHERE toplanti_ref = $1 AND aktarim_hedefi IN ('Teknik Rapor', 'Metraj') AND is_karti_ref IS NULL ORDER BY zaman`, [toplanti])).rows) {

@@ -246,7 +246,7 @@ kapanisKaydet('Kapsam Cetveli', async (c, k, karar, yapan) => {
   await c.query(`UPDATE kapsam_cetveli SET durum = 'Yerine Geçti' WHERE dosya_ref = (SELECT dosya_ref FROM kapsam_cetveli WHERE kimlik = $1) AND durum = 'Onaylı'`, [k.nesne_kimligi]);
   await c.query(`UPDATE kapsam_cetveli SET durum = 'Onaylı', onaylayan_ref = $2, onay_zamani = now() WHERE kimlik = $1`, [k.nesne_kimligi, yapan]);
   // YG-1599: onaylı cetvelle teklif hazırlığı kendiliğinden başlar (dosyada hazırlanan teklif yoksa); görev dosyanın Muhasebe ve Finans Uzmanına, yoksa role.
-  const d = (await c.query(`SELECT d.kimlik, d.dosya_no, d.ticari_sorumlu_ref, x.surum FROM kapsam_cetveli x JOIN dosya d ON d.kimlik = x.dosya_ref WHERE x.kimlik = $1`, [k.nesne_kimligi])).rows[0];
+  const d = (await c.query(`SELECT d.kimlik, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.ticari_sorumlu_ref, x.surum FROM kapsam_cetveli x JOIN dosya d ON d.kimlik = x.dosya_ref WHERE x.kimlik = $1`, [k.nesne_kimligi])).rows[0];
   if (d && !(await c.query(`SELECT 1 FROM fiyat_teklifi WHERE dosya_ref = $1 AND statu IN ('Taslak', 'İç Onayda') LIMIT 1`, [d.kimlik])).rowCount
     && !(await c.query(`SELECT 1 FROM is_karti WHERE tur = 'Fiyat Teklifi Hazırla' AND nesne_kimligi = $1 AND durum = 'Bekliyor' LIMIT 1`, [String(k.nesne_kimligi)])).rowCount) {
     const { kartAc } = await import('./is_motoru.js');
@@ -261,7 +261,7 @@ kapanisKaydet('Fiyat Teklifi', async (c, k, karar, yapan) => {
     await c.query(`UPDATE fiyat_teklifi SET statu = 'Onaylı', son_onay_makami = (SELECT rol_adi FROM rol WHERE kimlik = (SELECT zincir[cardinality(zincir)] FROM is_karti WHERE tur = 'Fiyat Teklifi' AND nesne_kimligi = $1::text ORDER BY olusturma_zamani DESC LIMIT 1)), guncelleme_zamani = now() WHERE kimlik = $1::uuid`, [t.kimlik]);
     await izYaz(c, { aktor: yapan, eylem: 'Fiyat Teklifi İç Onay', nesneTuru: 'Teklif', nesneKimligi: t.kimlik, sonuc: 'Başarılı' });
     // YG-1601: onay tamamlanınca gönderim Dosya Sorumlusundan; teklif gönderilince görev kapanır (0314).
-    const ds = (await c.query(`SELECT d.dosya_sorumlusu_ref, d.dosya_no FROM dosya d WHERE d.kimlik = $1`, [t.dosya_ref])).rows[0];
+    const ds = (await c.query(`SELECT d.dosya_sorumlusu_ref, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM dosya d WHERE d.kimlik = $1`, [t.dosya_ref])).rows[0];
     // F4 (ADM-1 A): paketli teklifte sigortaya gönderim kendiliğinden hazırlanır; Dosya Sorumlusuna yalnız Dış Gönderim Teyidi (çift teyit) kartı düşer.
     let engel: string | null = null;
     if (ds?.dosya_sorumlusu_ref) {
@@ -309,7 +309,7 @@ export async function kurumsalSozlesmeKur(c: Db, teklif: string, kanal: string, 
 
 /** ONY-23 kararı; YATONET 360 onayı ve YG-220 ıslak imzalı belge aynı sonucu doğurur. */
 async function yatSahibiTeklifKarari(c: Db, teklif: string, onay: boolean, g: { zaman: Date; erken: boolean; gosterim: Date; yapan: string | null; kanal: 'YATONET 360' | 'Islak İmza' }) {
-  const ft = (await c.query(`SELECT f.*, d.statu AS d_statu, d.asama, d.dosya_no, d.musteri_turu, d.yazisma_dili FROM fiyat_teklifi f JOIN dosya d ON d.kimlik = f.dosya_ref WHERE f.kimlik = $1`, [teklif])).rows[0];
+  const ft = (await c.query(`SELECT f.*, d.statu AS d_statu, d.asama, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.musteri_turu, d.yazisma_dili FROM fiyat_teklifi f JOIN dosya d ON d.kimlik = f.dosya_ref WHERE f.kimlik = $1`, [teklif])).rows[0];
   // DNT-78: karar yalnız gönderilmiş ve karar bekleyen teklife yazılır; portal onayı ile ıslak imza kaydı aynı anda gelirse ikincisi geri alınır.
   const kararYaz = async (karar: string) => { if (!(await c.query(`UPDATE fiyat_teklifi SET statu = 'Karar', karar = $3, karar_zamani = $2 WHERE kimlik = $1 AND statu = 'Gönderildi'`, [ft.kimlik, g.zaman, karar])).rowCount) throw Object.assign(new Error('Teklif karara bağlanmıştır.'), { statusCode: 409 }); };
   if (!onay) { await kararYaz('Ret'); await vazgecmeGorevi(c, ft); return; }
@@ -334,7 +334,7 @@ for (const ony of ['ONY-23', 'ONY-25']) onaySonucKaydet(ony, async (c, t, karar,
 // YG-205, BLD-41: sigortanın onaylamadığı kalemler için yat sahibi onayı.
 onaySonucKaydet('ONY-26', async (c, t, karar, k) => {
   if (!t.nesne_kimligi) return;
-  if (karar !== 'Onaylandı') await vazgecmeGorevi(c, (await c.query(`SELECT f.dosya_ref, d.dosya_no FROM fiyat_teklifi f JOIN dosya d ON d.kimlik = f.dosya_ref WHERE f.kimlik = $1`, [t.nesne_kimligi])).rows[0]);
+  if (karar !== 'Onaylandı') await vazgecmeGorevi(c, (await c.query(`SELECT f.dosya_ref, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM fiyat_teklifi f JOIN dosya d ON d.kimlik = f.dosya_ref WHERE f.kimlik = $1`, [t.nesne_kimligi])).rows[0]);
   await c.query(`UPDATE fiyat_teklifi SET statu = 'Karar', karar = $2, karar_zamani = $3 WHERE kimlik = $1`, [t.nesne_kimligi, karar === 'Onaylandı' ? 'Tam Onay' : 'Ret', k.zaman]);
   if (karar === 'Onaylandı') { await c.query(`UPDATE fiyat_teklifi_kalemi SET onay_durumu = 'Onaylandı' WHERE teklif_ref = $1 AND NOT opsiyon`, [t.nesne_kimligi]); /* DNT-26 */ await ekTeklifSuresiUygula(c, t.nesne_kimligi, t.alici_kullanici_ref ?? null); if ('release' in c) await (await import('./firma_onarim.js')).ekIsEmriHazirla(c as PoolClient, t.nesne_kimligi, t.alici_kullanici_ref ?? null); } // SÜ-2, T3-102
 });
@@ -351,7 +351,7 @@ export async function caymaEngeli(db: Db, dosya: string, simdi = new Date()): Pr
 /** YG-151, YG-191: geçerliliği dolan gönderilmiş teklif Süresi Doldu olur; kendiliğinden yenilenmez. BLD-42: 45 gün yanıtsızda bireysel dosya kapanış görevi. */
 export async function teklifSureIsle(db: Pool, simdi = new Date()): Promise<number> {
   // YG-151: gönderimden 45 gün geçmiş, yanıt alınamamış (Gönderildi / Süresi Doldu) teklifin dosyası Müşteri Vazgeçti – Yanıt Alınamadı kapanışına gider; daha yeni teklif veya karar varsa gitmez.
-  for (const f of (await db.query(`SELECT f.kimlik, f.dosya_ref, d.dosya_no, d.dosya_sorumlusu_ref ds FROM fiyat_teklifi f JOIN dosya d ON d.kimlik = f.dosya_ref
+  for (const f of (await db.query(`SELECT f.kimlik, f.dosya_ref, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.dosya_sorumlusu_ref ds FROM fiyat_teklifi f JOIN dosya d ON d.kimlik = f.dosya_ref
       WHERE f.statu IN ('Gönderildi', 'Süresi Doldu') AND f.gonderim_zamani <= $1::timestamptz - interval '45 days' AND d.statu NOT IN ('Kapalı', 'Teknik Kapalı') AND d.dosya_sorumlusu_ref IS NOT NULL
         AND NOT EXISTS (SELECT 1 FROM fiyat_teklifi x WHERE x.dosya_ref = f.dosya_ref AND x.kimlik <> f.kimlik AND (x.olusturma_zamani > f.gonderim_zamani OR x.statu = 'Karar')) LIMIT 200`, [simdi])).rows) {
     if (await birKez(db, 'teklif-yanitsiz-45', f.kimlik)) await kartAc(db, { tur: 'Dosya Kapanışı', kategori: 'islem', baslik: `${f.dosya_no} · Müşteri Vazgeçti – Yanıt Alınamadı`, ozet: 'Teklife 45 gündür yanıt alınamadı; dosyayı Müşteri Vazgeçti – Yanıt Alınamadı nedeniyle kapatınız. Dosya 90 gün içinde yeniden açılabilir.', sahipKullanici: f.ds, nesneTuru: 'Dosya', nesneKimligi: f.dosya_ref });
@@ -366,7 +366,7 @@ export async function teklifSureIsle(db: Pool, simdi = new Date()): Promise<numb
   // YG-1540: LGM teklifine seçilmemiş firma teklifi süresi geçince düşer; seçilen teklif iş emri / sipariş yayımlanıncaya kadar bağlayıcıdır.
   await db.query(`UPDATE firma_fiyat_teklifi SET durum = 'Süresi Doldu' WHERE durum = 'Gönderildi' AND gecerlilik < ${bugun}`, [simdi]);
   // YG-212, BLD-51: yat sahibine geçerlilik dolmadan 24 saat önce tek hatırlatma. Sigortaya hatırlatma BLD-72 ile ayrıdır.
-  const yak = (await db.query(`SELECT f.kimlik, f.teklif_turu, f.gecerlilik_bitis_tarihi::text b, d.dosya_no, d.yazisma_dili, t.telefon, t.eposta FROM fiyat_teklifi f JOIN dosya d ON d.kimlik = f.dosya_ref LEFT JOIN dosya_tarafi t ON t.dosya_ref = d.kimlik AND t.taraf_rolu = 'Yat Sahibi' AND t.aktif WHERE f.statu = 'Gönderildi' AND NOT f.gecerlilik_hatirlatma AND f.teklif_muhatabi <> 'Sigorta Şirketi' AND NOT d.vefat_isareti AND f.gecerlilik_bitis_tarihi = ($1::timestamptz AT TIME ZONE 'Europe/Istanbul')::date`, [simdi])).rows;
+  const yak = (await db.query(`SELECT f.kimlik, f.teklif_turu, f.gecerlilik_bitis_tarihi::text b, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.yazisma_dili, t.telefon, t.eposta FROM fiyat_teklifi f JOIN dosya d ON d.kimlik = f.dosya_ref LEFT JOIN dosya_tarafi t ON t.dosya_ref = d.kimlik AND t.taraf_rolu = 'Yat Sahibi' AND t.aktif WHERE f.statu = 'Gönderildi' AND NOT f.gecerlilik_hatirlatma AND f.teklif_muhatabi <> 'Sigorta Şirketi' AND NOT d.vefat_isareti AND f.gecerlilik_bitis_tarihi = ($1::timestamptz AT TIME ZONE 'Europe/Istanbul')::date`, [simdi])).rows;
   for (const h of yak) {
     const bitis = `${h.b.split('-').reverse().join('.')} 23:59`; const dil = dilKod(h.yazisma_dili);
     await yatTarafinaYaz(db, { olay: `bld51:${h.kimlik}`, kod: 'BLD-51', dil, konu: `${h.dosya_no} Teklif Hatırlatması`, telefon: h.telefon, eposta: h.eposta, alanlar: { 'Dosya No': h.dosya_no, 'File No': h.dosya_no, 'Fiyat Teklifi / Ek Fiyat Teklifi': h.teklif_turu, 'Price Quotation / Additional Price Quotation': h.teklif_turu, 'tarih saat': bitis, 'date time': bitis, 'bağlantı': webAdresiTeklif, link: webAdresiTeklif } });
@@ -398,7 +398,7 @@ gonderimIsleyici('Yeniden Değerlendirme', async (c, r) => {
 });
 
 gonderimIsleyici('Fiyat Teklifi', async (c, r, kim) => {
-  const t = (await c.query(`SELECT f.kimlik, f.statu, f.dosya_ref, d.dosya_no, d.yazisma_dili FROM fiyat_teklifi f JOIN dosya d ON d.kimlik = f.dosya_ref WHERE f.kimlik = $1 FOR UPDATE OF f`, [r.nesne_kimligi])).rows[0];
+  const t = (await c.query(`SELECT f.kimlik, f.statu, f.dosya_ref, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.yazisma_dili FROM fiyat_teklifi f JOIN dosya d ON d.kimlik = f.dosya_ref WHERE f.kimlik = $1 FOR UPDATE OF f`, [r.nesne_kimligi])).rows[0];
   if (t.statu !== 'Onaylı') throw Object.assign(new Error((await c.query(`SELECT 1 FROM fiyat_teklifi WHERE onceki_surum_ref = $1`, [t.kimlik])).rowCount ? 'Bu teklifin yeni sürümü vardır; gönderim yeni sürümle yapılır. Bu kart kapanır.' : 'Teklif gönderilebilir durumda değildir; Fiyat Teklifleri bölümünden durumunu kontrol ediniz.'), { statusCode: 409 }); // T3-019
   // T3-002: firmadan revize teklif istendiyse eski teklif sigortaya gönderilmez.
   if ((await c.query(`SELECT 1 FROM kesif_paketi WHERE fiyat_teklifi_ref = $1 AND durum = 'İade Edildi'`, [t.kimlik])).rowCount) throw Object.assign(new Error('Firmadan revize teklif istendi; eski teklif gönderilmez. Revize teklif onaylanınca gönderilir.'), { statusCode: 409 });
@@ -651,7 +651,7 @@ export async function teklifOlustur(c: PoolClient, d: Record<string, any>, h: Te
 
 /** Teklif satırı dosya bilgisiyle (erişim denetimi çağırandadır). */
 export async function teklifSatiri(db: Db, id: string) {
-  return (await db.query(`SELECT f.*, d.dosya_no, d.oncelik, d.musteri_turu, d.yazisma_dili, d.vefat_isareti, d.statu AS dosya_statu, d.asama AS dosya_asama, d.yat_ref FROM fiyat_teklifi f JOIN dosya d ON d.kimlik = f.dosya_ref WHERE f.kimlik = $1`, [id])).rows[0];
+  return (await db.query(`SELECT f.*, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.oncelik, d.musteri_turu, d.yazisma_dili, d.vefat_isareti, d.statu AS dosya_statu, d.asama AS dosya_asama, d.yat_ref FROM fiyat_teklifi f JOIN dosya d ON d.kimlik = f.dosya_ref WHERE f.kimlik = $1`, [id])).rows[0];
 }
 
 /** YG-194, YG-1552, YG-214: onaya gönderim öncesi kontroller; ilk engeli döner. */

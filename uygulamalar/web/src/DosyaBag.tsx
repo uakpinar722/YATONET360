@@ -2,20 +2,21 @@ import { useEffect, useState } from 'react';
 import { AD } from './AlanDeger';
 import { istek } from './api';
 import { Oncelik } from './Dosya';
+import { dosyaEt } from './bicim';
 
 /** YG-735: rapor ve özet satırından ilgili dosyaya geri ulaşım; dosya numarası aranır ve açılır. */
-export function DosyaBag({ no }: { no: string }) {
-  return <button type="button" className="baglanti" onClick={() => window.dispatchEvent(new CustomEvent('dosya-git', { detail: no }))}>{no}</button>;
+export function DosyaBag({ no, yat }: { no: string; yat?: string | null }) {
+  return <button type="button" className="baglanti" onClick={() => window.dispatchEvent(new CustomEvent('dosya-git', { detail: no }))}>{dosyaEt(no, yat)}</button>;
 }
 
 type Ozet = { kimlik: string; dosya_no: string; statu: string; asama: string | null; oncelik: string; konum: string; yat_adi: string; dosya_sorumlusu: string | null;
-  kisa_teknik_tanim?: string; sigorta?: { sigortaci_adi: string | null; sigorta_hasar_dosya_no: string | null } | null; yapilacaklar?: { is: string; sorumlu: string }[] };
+  kisa_teknik_tanim?: string; sigorta?: { sigortaci_adi: string | null; sigorta_hasar_dosya_no: string | null; yat_adi?: string | null } | null; yapilacaklar?: { is: string; sorumlu: string }[] };
 
 /** CEO 14.12.2026: kartlarda dosya numarasına tıklanınca altta dosya bilgileri ve özeti açılır, yeniden tıklanınca kapanır. */
-export function DosyaOzetAc({ id, no, ek, children }: { id?: string; no: string; ek?: string | null; children?: React.ReactNode }) {
+export function DosyaOzetAc({ id, no, yat, ek, children }: { id?: string; no: string; yat?: string | null; ek?: string | null; children?: React.ReactNode }) {
   const [ac, setAc] = useState(false);
   return <>
-    <div className="ust2"><b><button type="button" className="baglanti dosya-no" aria-expanded={ac} title="Dosya özetini açar veya kapatır" onClick={() => setAc(!ac)}>{no}</button>{ek ? ` · ${ek}` : ''}</b>{children}</div>
+    <div className="ust2"><b><button type="button" className="baglanti dosya-no" aria-expanded={ac} title="Dosya özetini açar veya kapatır" onClick={() => setAc(!ac)}>{no}</button>{yat?.trim() ? ` (${yat.trim()})` : ''}{ek ? ` · ${ek}` : ''}</b>{children}</div>
     {ac && <DosyaOzetPaneli id={id} no={no} />}
   </>;
 }
@@ -24,7 +25,7 @@ function DosyaOzetPaneli({ id, no }: { id?: string; no: string }) {
   const [v, setV] = useState<Ozet | null | 'yok'>(null);
   useEffect(() => {
     const al = async () => {
-      const kimlik = id ?? (await istek<{ kimlik: string; dosya_no: string }[]>(`/dosya?ara=${encodeURIComponent(no)}`)).find((x) => x.dosya_no === no)?.kimlik;
+      const kimlik = id ?? (await istek<{ kimlik: string; dosya_no: string; yat_adi?: string | null }[]>(`/dosya?ara=${encodeURIComponent(no)}`)).find((x) => x.dosya_no === no)?.kimlik;
       if (!kimlik) { setV('yok'); return; }
       setV(await istek<Ozet>(`/dosya/${kimlik}`));
     };

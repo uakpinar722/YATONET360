@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Aciklama, ay } from './Aciklama';
 import { STablo } from './SiraliTablo';
 import { istek } from './api';
-import { eur } from './bicim';
+import { eur, dosyaEt } from './bicim';
 import { Bos, MaliErkenUyarilar, Rozet, TahsilatIzleme } from './Bugun';
 import { Cubuklar, Doluluk, IlerlemeCubugu, KpiKutu, RENK, Sutunlar } from './Grafik';
 import { Bolum, Talimat } from './BolumAciklama';
@@ -20,7 +20,7 @@ type Gosterge = {
   ucretBandi: { sonGozdenGecirme: string | null; bantSayisi: number; buYilYapildi: boolean; durum: string };
   maliSonuc: { kesim: string; faturalanmamisIs: number; tahsilEdilmemis: number; firmayaOdenmemis: number };
 };
-type Kapanis = { donem: string; hedef: number; uyari: number; bekleyen: { kimlik: string; dosyaNo: string; isGunu: number; durum: string }[]; kapanan: { adet: number; ortalamaIsGunu: number | null } };
+type Kapanis = { donem: string; hedef: number; uyari: number; bekleyen: { kimlik: string; dosyaNo: string; yat?: string | null; isGunu: number; durum: string }[]; kapanan: { adet: number; ortalamaIsGunu: number | null } };
 
 const oncekiAy = () => { const n = new Date(); return new Date(Date.UTC(n.getFullYear(), n.getMonth() - 1, 1)).toISOString().slice(0, 7); };
 const yuzde = (x: number | null) => (x === null ? '—' : `%${x.toLocaleString('tr-TR')}`);
@@ -133,7 +133,7 @@ function MaliKapanis() {
     {m && <div className="hata" role="alert">{m}</div>}
     {v && <>
       {v.bekleyen.length === 0 ? <Bos m="Teknik kapanışı yapılıp mali kapanışı bekleyen dosya bulunmamaktadır." adim="Teknik kapanışı yapılan dosya mali kapanışınız için burada görünür." /> : v.bekleyen.map((x) => <div key={x.kimlik} className={`ozet kart-sol${x.durum === 'Uyarı' ? ' hata' : ''}`}>
-        <div className="ust2"><b>{x.dosyaNo}</b><Rozet s={x.durum === 'Süresinde' ? 'yesil' : x.durum === 'Uyarı' ? 'kirmizi' : 'sari'} c={`${x.isGunu.toLocaleString('tr-TR')} İş Günü`} /></div>
+        <div className="ust2"><b>{dosyaEt(x.dosyaNo, x.yat)}</b><Rozet s={x.durum === 'Süresinde' ? 'yesil' : x.durum === 'Uyarı' ? 'kirmizi' : 'sari'} c={`${x.isGunu.toLocaleString('tr-TR')} İş Günü`} /></div>
         <Aciklama>{`Teknik kapanıştan bu yana · Hedef ${ay(v.hedef)}, uyarı ${ay(v.uyari)} iş günü`}</Aciklama></div>)}
       <Bolum b="Dönemde Kapanan" />
       <div className="donem-secimi"><Donem d={d} set={setD} /></div>
@@ -147,7 +147,7 @@ function MaliKapanis() {
   </>;
 }
 
-interface Faturasiz { kaynak_turu: string; no: string; dosya_no: string; neden: string; esas_tarih: string; kur: number; kur_tarihi: string; tutar_eur: number; zaman: string }
+interface Faturasiz { kaynak_turu: string; no: string; dosya_no: string; yat_adi?: string | null; neden: string; esas_tarih: string; kur: number; kur_tarihi: string; tutar_eur: number; zaman: string }
 const tr = (x: string) => x.split('-').reverse().join('.');
 /** YG-1482: müşteri faturası doğmayan işte firma ve tedarikçiye giden fatura düzenleme bildirimleri (esas tarih ve önceki iş günü kuru). */
 function FaturasizIsler() {
@@ -157,6 +157,6 @@ function FaturasizIsler() {
   return <details><summary>Faturasız İş Bildirimleri ({l.length})</summary><Talimat b="Faturasız İş Bildirimleri" />
     {l.length === 0 ? <Bos m="Faturasız iş bildirimi bulunmamaktadır." adim="Garanti işi veya müşteri faturası kesilmeden kapanan dosyada teknik kabul (teslim) olduğunda burada görünür." />
       : <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">No</th><th className="sut-dar">Dosya No</th><th>Neden</th><th className="sut-dar">Esas Tarih</th><th className="tutar">Kur</th><th className="sut-dar">Kur Tarihi</th><th className="tutar">Tutar</th></tr></thead>
-        <tbody>{l.map((x) => <tr key={`${x.kaynak_turu}-${x.no}`}><td data-ad="No" className="sut-dar"><b>{x.no}</b></td><td data-ad="Dosya No" className="sut-dar">{x.dosya_no}</td><td data-ad="Neden">{x.neden}</td><td data-ad="Esas Tarih" className="sut-dar">{tr(x.esas_tarih)}</td><td data-ad="Kur" className="tutar">{String(x.kur).replace('.', ',')}</td><td data-ad="Kur Tarihi" className="sut-dar">{tr(x.kur_tarihi)}</td><td data-ad="Tutar" className="tutar">{eur(x.tutar_eur)}</td></tr>)}</tbody></STablo></div>}
+        <tbody>{l.map((x) => <tr key={`${x.kaynak_turu}-${x.no}`}><td data-ad="No" className="sut-dar"><b>{x.no}</b></td><td data-ad="Dosya No" className="sut-dar">{dosyaEt(x.dosya_no, x.yat_adi)}</td><td data-ad="Neden">{x.neden}</td><td data-ad="Esas Tarih" className="sut-dar">{tr(x.esas_tarih)}</td><td data-ad="Kur" className="tutar">{String(x.kur).replace('.', ',')}</td><td data-ad="Kur Tarihi" className="sut-dar">{tr(x.kur_tarihi)}</td><td data-ad="Tutar" className="tutar">{eur(x.tutar_eur)}</td></tr>)}</tbody></STablo></div>}
   </details>;
 }

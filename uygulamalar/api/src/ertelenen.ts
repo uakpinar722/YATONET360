@@ -46,6 +46,6 @@ export function ertelenenYollari(s: FastifyInstance, b: Baglam) {
     if (i.oturum!.grup !== 'LGM İç Rolü' || !UUID.test(id)) return yok(y);
     const { dosyaErisimi } = await import('./dosya.js');
     if (!(await dosyaErisimi(b.db, i.oturum!.kullanici, id))) return yok(y);
-    return (await b.db.query(`SELECT t.kimlik, t.talep_no, t.oncelik, t.statu, t.ihtiyac_tanimi, x.dosya_no FROM talep t LEFT JOIN dosya x ON x.talep_ref = t.kimlik WHERE t.onceki_dosya_ref = $1 ORDER BY t.kayda_gecis_zamani`, [id])).rows;
+    return (await b.db.query(`SELECT t.kimlik, t.talep_no, t.oncelik, t.statu, t.ihtiyac_tanimi, x.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = x.yat_ref) yat_adi FROM talep t LEFT JOIN dosya x ON x.talep_ref = t.kimlik WHERE t.onceki_dosya_ref = $1 ORDER BY t.kayda_gecis_zamani`, [id])).rows;
   });
 }

@@ -316,7 +316,7 @@ export function belgeYollari(s: FastifyInstance, b: Baglam) {
       if (bagTuru === 'Dosya') await (await import('./portal.js')).ruhsatKimlikGoreviniKapat(c, bagKimligi); // F2b: ruhsat ve kimlik yüklenince görev kapanır
       // YG-1656: acil talebe eklenen fotoğraf nöbetçiye (ilk sorumlu ve dosya sorumlusu) anında Kritik bildirimle gider.
       if (bildirimFoto) {
-        const tl = (await c.query(`SELECT t.talep_no, t.acil_durum, t.ilk_sorumlu_ref, d.dosya_no, d.dosya_sorumlusu_ref FROM talep t LEFT JOIN dosya d ON d.talep_ref = t.kimlik WHERE t.kimlik::text = $1`, [bagKimligi])).rows[0];
+        const tl = (await c.query(`SELECT t.talep_no, t.acil_durum, t.ilk_sorumlu_ref, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.dosya_sorumlusu_ref FROM talep t LEFT JOIN dosya d ON d.talep_ref = t.kimlik WHERE t.kimlik::text = $1`, [bagKimligi])).rows[0];
         if (tl?.acil_durum) await (await import('./bildirim.js')).bildir(c, { olay: `acil-foto:${r.kimlik}`, kullanicilar: [tl.ilk_sorumlu_ref, tl.dosya_sorumlusu_ref].filter((x): x is string => Boolean(x) && x !== o.kullanici), baslik: `Acil İhbara Fotoğraf Eklendi: ${tl.dosya_no ?? tl.talep_no}`, ozet: dosya.trim(), oncelik: 'Kritik', acil: true });
       }
       await c.query('COMMIT');

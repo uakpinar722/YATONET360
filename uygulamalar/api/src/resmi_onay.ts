@@ -14,7 +14,7 @@ const ACIK = `SELECT count(*) n FROM fiyat_teklifi_kalemi k JOIN kartela_kalemi 
 
 /** YG-1441: yat klaslı ya da ticari (Charter) kullanımdaysa ve teklifte etiketli işlem varsa Teknik Uzmana değerlendirme görevi açılır. */
 export async function resmiOnayKontrol(c: Db, teklif: string): Promise<number> {
-  const t = (await c.query(`SELECT f.dosya_ref, d.dosya_no, y.klas_durumu, y.kullanim_amaci FROM fiyat_teklifi f JOIN dosya d ON d.kimlik = f.dosya_ref JOIN yat y ON y.kimlik = d.yat_ref WHERE f.kimlik = $1`, [teklif])).rows[0];
+  const t = (await c.query(`SELECT f.dosya_ref, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, y.klas_durumu, y.kullanim_amaci FROM fiyat_teklifi f JOIN dosya d ON d.kimlik = f.dosya_ref JOIN yat y ON y.kimlik = d.yat_ref WHERE f.kimlik = $1`, [teklif])).rows[0];
   if (!t || (t.klas_durumu !== 'Evet' && t.kullanim_amaci !== 'Charter')) return 0;
   const n = Number((await c.query(ACIK, [teklif])).rows[0].n);
   if (!n || (await c.query(`SELECT 1 FROM is_karti WHERE tur = $2 AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [teklif, KART])).rowCount) return n;

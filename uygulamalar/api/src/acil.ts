@@ -168,7 +168,7 @@ export async function acilIsle(db: Pool, simdi = new Date()): Promise<number> {
         await c.query('COMMIT'); n++;
       } catch (e) { await c.query('ROLLBACK'); throw e; }
     }
-    const onay = (await c.query(`SELECT m.dosya_ref, d.dosya_no FROM acil_mudahale m JOIN dosya d ON d.kimlik = m.dosya_ref WHERE m.sinir_durumu = 'Onay Bekliyor' AND m.sinir_onay_son < $1 AND m.durum = 'Açık'`, [simdi])).rows;
+    const onay = (await c.query(`SELECT m.dosya_ref, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM acil_mudahale m JOIN dosya d ON d.kimlik = m.dosya_ref WHERE m.sinir_durumu = 'Onay Bekliyor' AND m.sinir_onay_son < $1 AND m.durum = 'Açık'`, [simdi])).rows;
     for (const r of onay) {
       if (!(await birKez(c, 'acil_sinir_yukselt', r.dosya_ref))) continue;
       const gmy = await rolId(c, 'Genel Müdür Yardımcısı'); const hedef = (await rolSahipleri(c, gmy)).length ? gmy : await rolId(c, 'Teknik ve Operasyon Direktörü');
@@ -421,7 +421,7 @@ export function acilYollari(s: FastifyInstance, b: Baglam) {
     if (!['Kabul', 'Müsait Değil'].includes(g.yanit ?? '')) return y.code(400).send({ hata: 'Yanıtı seçmenizi rica ederiz.' });
     if (g.yanit === 'Kabul' && !(sayiGirdi(g.tahmini) && Number(g.tahmini) >= 0)) return y.code(400).send({ hata: 'Tahmini tutarı giriniz.' });
     return islem(async (c) => {
-      const a = (await c.query(`SELECT a.*, d.dosya_no, d.konum, d.kisa_teknik_tanim FROM acil_gorev_cagrisi a JOIN dosya d ON d.kimlik = a.dosya_ref WHERE a.kimlik = $1 AND a.kurulus_ref = $2 FOR UPDATE OF a`, [id, f])).rows[0];
+      const a = (await c.query(`SELECT a.*, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.konum, d.kisa_teknik_tanim FROM acil_gorev_cagrisi a JOIN dosya d ON d.kimlik = a.dosya_ref WHERE a.kimlik = $1 AND a.kurulus_ref = $2 FOR UPDATE OF a`, [id, f])).rows[0];
       if (!a) throw Object.assign(new Error('Çağrı bulunamadı.'), { statusCode: 404 });
       if (a.durum !== 'Gönderildi') throw Object.assign(new Error('Bu çağrı artık açık değildir.'), { statusCode: 409 });
       const simdi = new Date();

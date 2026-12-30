@@ -83,7 +83,7 @@ export async function kurtarmaKoordinatorSuresi(c: Db, kurtarma: string, simdi =
 export async function kurtarmaKoordinatorYukselt(db: Pool, simdi = new Date()): Promise<number> {
   let n = 0;
   const gmy = await rolVarsa(db, GMY); if (!gmy) return 0;
-  for (const k of (await db.query(`SELECT k.kimlik, k.acil, d.dosya_no, k.hizmet_turu FROM kurtarma_operasyonu k JOIN dosya d ON d.kimlik = k.dosya_ref
+  for (const k of (await db.query(`SELECT k.kimlik, k.acil, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, k.hizmet_turu FROM kurtarma_operasyonu k JOIN dosya d ON d.kimlik = k.dosya_ref
       WHERE k.koordinator_onay_zamani IS NULL AND k.koordinator_makam = $1 AND k.koordinator_son_zaman <= $2::timestamptz`, [TOD, simdi])).rows) {
     const u = await db.query(`UPDATE kurtarma_operasyonu SET koordinator_makam = $2 WHERE kimlik = $1 AND koordinator_makam = $3 AND koordinator_onay_zamani IS NULL`, [k.kimlik, GMY, TOD]);
     if (!u.rowCount) continue;
@@ -219,7 +219,7 @@ export function acilEkYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; if (o.grup !== LGM) return [];
     const r = (await b.db.query(`SELECT x.rol_adi FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif'`, [o.kullanici])).rows.map((z) => z.rol_adi as string);
     const turler = Object.entries(KOMUTA).filter(([, k]) => k.yonetici.some((x) => r.includes(x))).map(([t]) => t); if (!turler.length) return [];
-    const l = (await b.db.query(`SELECT k.kimlik, k.olay_no, k.olay_turu, k.ozet, k.olusturma_zamani, d.dosya_no, k.olay_yoneticisi_ref = $2 AS ben, h.ad_soyad AS yonetici, k.sureklilik_seviyesi FROM olay_kaydi k LEFT JOIN dosya d ON d.kimlik = k.dosya_ref LEFT JOIN kullanici_hesabi h ON h.kimlik = k.olay_yoneticisi_ref WHERE k.durum = 'Açık' AND k.ana_olay_ref IS NULL AND k.olay_turu = ANY($1::text[]) ORDER BY k.olusturma_zamani DESC LIMIT 20`, [turler, o.kullanici])).rows;
+    const l = (await b.db.query(`SELECT k.kimlik, k.olay_no, k.olay_turu, k.ozet, k.olusturma_zamani, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, k.olay_yoneticisi_ref = $2 AS ben, h.ad_soyad AS yonetici, k.sureklilik_seviyesi FROM olay_kaydi k LEFT JOIN dosya d ON d.kimlik = k.dosya_ref LEFT JOIN kullanici_hesabi h ON h.kimlik = k.olay_yoneticisi_ref WHERE k.durum = 'Açık' AND k.ana_olay_ref IS NULL AND k.olay_turu = ANY($1::text[]) ORDER BY k.olusturma_zamani DESC LIMIT 20`, [turler, o.kullanici])).rows;
     const seviyeler = (await b.db.query(`SELECT deger FROM deger_listesi WHERE liste_kodu = 'LST_SUREKLILIK_SEVIYESI' ORDER BY sira`)).rows.map((x) => x.deger as string);
     return l.map((x) => ({ ...x, bilgilendir: KOMUTA[x.olay_turu]?.bilgi ?? [], seviyeler }));
   });
@@ -360,7 +360,7 @@ export function acilEkYollari(s: FastifyInstance, b: Baglam) {
     return islem(async (c) => {
       const r = (await c.query(`INSERT INTO acil_temas_kaydi (dosya_ref, tur, ozet, kaydeden_ref) VALUES ($1,$2,$3,$4) RETURNING kimlik`, [dosya, g.tur, g.ozet!.trim(), o.kullanici])).rows[0];
       if (g.tur === 'Refakatli Giriş') {
-        const d = (await c.query(`SELECT d.dosya_no, d.yazisma_dili, d.vefat_isareti, d.dosya_sorumlusu_ref FROM dosya d WHERE d.kimlik = $1`, [dosya])).rows[0];
+        const d = (await c.query(`SELECT d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.yazisma_dili, d.vefat_isareti, d.dosya_sorumlusu_ref FROM dosya d WHERE d.kimlik = $1`, [dosya])).rows[0];
         const t = (await c.query(`SELECT telefon, eposta FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi' AND aktif LIMIT 1`, [dosya])).rows[0]; const hat = await destekHatti(c);
         const saat = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' });
         if (t && hat && !d.vefat_isareti) await yatTarafinaYaz(c, { olay: `bld56:${r.kimlik}`, kod: 'BLD-56', dil: dilKod(d.yazisma_dili), konu: `${d.dosya_no} Yata Giriş`, telefon: t.telefon, eposta: t.eposta, acil: true, alanlar: { saat, time: saat, 'bağlantı': b.webAdresi, link: b.webAdresi, telefon: hat, phone: hat } });
@@ -461,7 +461,7 @@ export function acilEkYollari(s: FastifyInstance, b: Baglam) {
   s.get('/firma-portal/kurtarma', oturumlu, async (i, y) => {
     const f = await firmam(i.oturum!.kullanici);
     if (!f) return yok(y);
-    return (await b.db.query(`SELECT k.kimlik, k.hizmet_turu, k.acil, k.firma_onay_zamani, d.dosya_no FROM kurtarma_operasyonu k JOIN dosya d ON d.kimlik = k.dosya_ref WHERE k.saglayici_ref = $1 ORDER BY k.olusturma_zamani DESC`, [f])).rows;
+    return (await b.db.query(`SELECT k.kimlik, k.hizmet_turu, k.acil, k.firma_onay_zamani, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM kurtarma_operasyonu k JOIN dosya d ON d.kimlik = k.dosya_ref WHERE k.saglayici_ref = $1 ORDER BY k.olusturma_zamani DESC`, [f])).rows;
   });
   s.post('/firma-portal/kurtarma/:id/onay', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const { kod } = (i.body ?? {}) as { kod?: string }; const f = await firmam(o.kullanici);
@@ -581,7 +581,7 @@ export function acilEkYollari(s: FastifyInstance, b: Baglam) {
   s.post('/firma-portal/is-emri/:id/acil-sonuc', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const f = await firmam(o.kullanici);
     if (!f || !UUID.test(id)) return yok(y);
-    const e = (await b.db.query(`SELECT e.dosya_ref, e.is_emri_no, e.statu, d.dosya_no, d.dosya_sorumlusu_ref FROM is_emri e JOIN dosya d ON d.kimlik = e.dosya_ref WHERE e.kimlik = $1 AND e.kurulus_ref = $2 AND e.is_emri_turu = 'AC'`, [id, f])).rows[0];
+    const e = (await b.db.query(`SELECT e.dosya_ref, e.is_emri_no, e.statu, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.dosya_sorumlusu_ref FROM is_emri e JOIN dosya d ON d.kimlik = e.dosya_ref WHERE e.kimlik = $1 AND e.kurulus_ref = $2 AND e.is_emri_turu = 'AC'`, [id, f])).rows[0];
     if (!e) return yok(y);
     const g = (i.body ?? {}) as { yapilanIslem?: string; kaynak?: string; risk?: string; oneri?: string; once?: string[]; sonra?: string[]; erisimSekli?: string; tanikAdi?: string; tanikGorevi?: string; giris?: string; cikis?: string };
     const bos = [['Yapılan işlem', g.yapilanIslem], ['Kullanılan kaynak', g.kaynak], ['Riskin son durumu', g.risk], ['Tanık adı', g.tanikAdi], ['Tanığın görevi', g.tanikGorevi]].filter(([, v]) => !String(v ?? '').trim()).map(([a]) => a);

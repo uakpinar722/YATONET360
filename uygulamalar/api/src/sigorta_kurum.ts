@@ -25,7 +25,7 @@ export function paketAdi(bicim: string | null, d: { hasarNo: string | null; dosy
 /** YG-442: kendi portalını kullanan sigortacıya giden teklifte Dosya Sorumlusuna 8 saatlik yükleme görevi. */
 export async function sigortaPortalGorevi(db: Pool, simdi = new Date()): Promise<number> {
   const { rows } = await db.query(
-    `SELECT f.kimlik, f.dosya_ref, f.teklif_no, d.dosya_no, d.dosya_sorumlusu_ref, c.portal_adresi FROM fiyat_teklifi f JOIN dosya d ON d.kimlik = f.dosya_ref JOIN dosya_sigorta_kaydi s ON s.dosya_ref = d.kimlik JOIN sigorta_kurum_karti c ON lower(c.sigortaci_adi) = lower(s.sigortaci_adi)
+    `SELECT f.kimlik, f.dosya_ref, f.teklif_no, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.dosya_sorumlusu_ref, c.portal_adresi FROM fiyat_teklifi f JOIN dosya d ON d.kimlik = f.dosya_ref JOIN dosya_sigorta_kaydi s ON s.dosya_ref = d.kimlik JOIN sigorta_kurum_karti c ON lower(c.sigortaci_adi) = lower(s.sigortaci_adi)
       WHERE c.kanal = 'Kendi Portalı' AND f.gonderim_zamani > $1::timestamptz - interval '30 days' AND d.dosya_sorumlusu_ref IS NOT NULL AND NOT EXISTS (SELECT 1 FROM sigorta_portal_yukleme y WHERE y.teklif_ref = f.kimlik)`, [simdi]);
   let n = 0;
   for (const r of rows) {
@@ -39,7 +39,7 @@ export async function sigortaPortalGorevi(db: Pool, simdi = new Date()): Promise
 const FATURA_KART = 'Sigorta Portalına Fatura Yükleme';
 export async function sigortaPortalFaturaGorevi(db: Pool, simdi = new Date()): Promise<number> {
   const { rows } = await db.query(
-    `SELECT m.kimlik, m.fatura_no, m.hazirlayan_ref, d.dosya_no, c.portal_adresi FROM musteri_faturasi m JOIN dosya d ON d.kimlik = m.dosya_ref JOIN dosya_sigorta_kaydi s ON s.dosya_ref = d.kimlik JOIN sigorta_kurum_karti c ON lower(c.sigortaci_adi) = lower(s.sigortaci_adi)
+    `SELECT m.kimlik, m.fatura_no, m.hazirlayan_ref, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, c.portal_adresi FROM musteri_faturasi m JOIN dosya d ON d.kimlik = m.dosya_ref JOIN dosya_sigorta_kaydi s ON s.dosya_ref = d.kimlik JOIN sigorta_kurum_karti c ON lower(c.sigortaci_adi) = lower(s.sigortaci_adi)
       WHERE c.kanal = 'Kendi Portalı' AND m.muhatap = 'Sigorta Şirketi' AND m.fatura_no IS NOT NULL AND m.fatura_tarihi > ($1::timestamptz - interval '30 days')::date`, [simdi]);
   let n = 0;
   for (const r of rows) {
@@ -75,7 +75,7 @@ export function sigortaKurumYollari(s: FastifyInstance, b: Baglam) {
   s.get('/dosya/:id/sigorta-portal-paketi', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const { teklif } = i.query as { teklif?: string };
     if (!UUID.test(id) || !teklif || !UUID.test(teklif) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
-    const k = (await b.db.query(`SELECT f.teklif_no, f.surum_no, d.dosya_no, s.sigorta_hasar_dosya_no, c.kanal, c.paket_bicimi FROM fiyat_teklifi f JOIN dosya d ON d.kimlik = f.dosya_ref JOIN dosya_sigorta_kaydi s ON s.dosya_ref = d.kimlik LEFT JOIN sigorta_kurum_karti c ON lower(c.sigortaci_adi) = lower(s.sigortaci_adi) WHERE f.kimlik = $1 AND f.dosya_ref = $2`, [teklif, id])).rows[0];
+    const k = (await b.db.query(`SELECT f.teklif_no, f.surum_no, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, s.sigorta_hasar_dosya_no, c.kanal, c.paket_bicimi FROM fiyat_teklifi f JOIN dosya d ON d.kimlik = f.dosya_ref JOIN dosya_sigorta_kaydi s ON s.dosya_ref = d.kimlik LEFT JOIN sigorta_kurum_karti c ON lower(c.sigortaci_adi) = lower(s.sigortaci_adi) WHERE f.kimlik = $1 AND f.dosya_ref = $2`, [teklif, id])).rows[0];
     if (!k) return yok(y);
     if (k.kanal !== 'Kendi Portalı') return y.code(409).send({ hata: 'Sigorta şirketi kendi portalını kullanmıyor; paket gerekmez.' });
     const depo = b.depo ?? new Depo(); const oku = async (a: string) => Buffer.concat((await depo.bagla(a).toArray()) as Buffer[]);

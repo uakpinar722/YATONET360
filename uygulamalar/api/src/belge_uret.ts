@@ -241,7 +241,7 @@ export async function raporTanim(db: Db, id: string, kod: string, web: string) {
 
 async function onayTanim(db: Db, id: string, kod: string, web: string) {
   await matbuYukle(db); // YG-692
-  const t = (await db.query(`SELECT o.*, k.onay_kodu, k.onay_zamani, k.onaylayan_ad, d.dosya_no, (SELECT surum_no FROM belge_surum s WHERE s.kimlik = o.belge_surum_ref) AS belge_surum_no FROM onay_talebi o JOIN yatonet_onay_kaydi k ON k.onay_talebi_ref = o.kimlik JOIN dosya d ON d.kimlik = o.dosya_ref WHERE o.kimlik = $1 ORDER BY k.onay_zamani DESC LIMIT 1`, [id])).rows[0];
+  const t = (await db.query(`SELECT o.*, k.onay_kodu, k.onay_zamani, k.onaylayan_ad, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, (SELECT surum_no FROM belge_surum s WHERE s.kimlik = o.belge_surum_ref) AS belge_surum_no FROM onay_talebi o JOIN yatonet_onay_kaydi k ON k.onay_talebi_ref = o.kimlik JOIN dosya d ON d.kimlik = o.dosya_ref WHERE o.kimlik = $1 ORDER BY k.onay_zamani DESC LIMIT 1`, [id])).rows[0];
   const b = await dosyaBilgi(db, t.dosya_ref, t.hazirlayan_ref); const dil = t.dil as Dil; const e = E[dil];
   const no = await altNumara(db, t.dosya_no, 'YO');
   const bolumler: Bolum[] = [
@@ -318,10 +318,10 @@ export async function uyusmazlikTanim(db: Db, id: string, kod: string) {
 export async function mutabakatTanim(db: Db, id: string) {
   const r = (await db.query(`SELECT * FROM sigorta_mutabakat_raporu WHERE kimlik = $1`, [id])).rows[0];
   // YG-766: kur farkı faturası (no, tarih, TL tutarı) satırında; itiraz süresi önceki raporlarda dolmuş ama itirazı süren kalemler ayrı bölümde.
-  const s = (await db.query(`SELECT d.dosya_no, x.sigorta_hasar_dosya_no, f.fatura_no, f.fatura_tarihi, m.onayli_tutar, m.odenen_tutar, m.acik_bakiye,
+  const s = (await db.query(`SELECT d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, x.sigorta_hasar_dosya_no, f.fatura_no, f.fatura_tarihi, m.onayli_tutar, m.odenen_tutar, m.acik_bakiye,
       (SELECT json_agg(json_build_object('no', k.fatura_no, 'tarih', k.fatura_tarihi, 'tl', k.tutar_tl) ORDER BY k.fatura_tarihi) FROM kur_farki_faturasi k WHERE k.fatura_ref = f.kimlik AND k.fatura_tarihi <= $2::date) kur_farki
     FROM sigorta_mutabakat_satiri m JOIN dosya d ON d.kimlik = m.dosya_ref JOIN musteri_faturasi f ON f.kimlik = m.fatura_ref LEFT JOIN dosya_sigorta_kaydi x ON x.dosya_ref = d.kimlik WHERE m.rapor_ref = $1 ORDER BY d.dosya_no`, [id, r.kesim_tarihi])).rows;
-  const itirazli = (await db.query(`SELECT d.dosya_no, f.fatura_no, p.donem, m.acik_bakiye, m.itiraz_notu FROM sigorta_mutabakat_satiri m JOIN sigorta_mutabakat_raporu p ON p.kimlik = m.rapor_ref JOIN dosya d ON d.kimlik = m.dosya_ref JOIN musteri_faturasi f ON f.kimlik = m.fatura_ref
+  const itirazli = (await db.query(`SELECT d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, f.fatura_no, p.donem, m.acik_bakiye, m.itiraz_notu FROM sigorta_mutabakat_satiri m JOIN sigorta_mutabakat_raporu p ON p.kimlik = m.rapor_ref JOIN dosya d ON d.kimlik = m.dosya_ref JOIN musteri_faturasi f ON f.kimlik = m.fatura_ref
     WHERE p.sigortaci_adi = $1 AND p.kimlik <> $2 AND m.itiraz_edildi AND NOT m.mutabik AND f.durum <> 'Tahsil Edildi' ORDER BY p.donem, d.dosya_no`, [r.sigortaci_adi, id])).rows;
   const top = s.reduce((a, x) => a + Number(x.acik_bakiye), 0);
   const bolumler: Bolum[] = [
@@ -690,7 +690,7 @@ export async function sigortaOnayBelgesiUret(c: Db, teklif: string): Promise<voi
   // YG-1569 (BLD-96, CEO 17.11.2026): onayı Sigorta Eksperi verdiyse sigorta şirketine e-posta; K-241 ikili teyit kuyruğuna girer, ek ikinci teyitte üretilmiş belgeden.
   // ADM-5 A (CEO 27.12.2026): teklifi sigorta şirketi kendisi onayladıysa ona onay belgesi gönderilmez, gönderim kartı hiç açılmaz. Onaylayan taraf kayıttan okunur
   // (portal veya LGM'nin girdiği yazılı onay: onaylayan_taraf = 'Eksper'); taraf yazılmamış eski / yeniden değerlendirme kaydında kaydı yapan dosyanın eksperiyse eksper onayı sayılır.
-  const e = s ? (await c.query(`SELECT o.onay_tarihi, f.teklif_no, f.surum_no, d.dosya_no, k.sigortaci_adi, coalesce(k.onay_yetkilisi_eposta, t.eposta) eposta, coalesce(k.sigorta_hasar_dosya_no, '-') hasar
+  const e = s ? (await c.query(`SELECT o.onay_tarihi, f.teklif_no, f.surum_no, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, k.sigortaci_adi, coalesce(k.onay_yetkilisi_eposta, t.eposta) eposta, coalesce(k.sigorta_hasar_dosya_no, '-') hasar
       FROM sigorta_onayi o JOIN fiyat_teklifi f ON f.kimlik = o.teklif_ref JOIN dosya d ON d.kimlik = o.dosya_ref LEFT JOIN dosya_sigorta_kaydi k ON k.dosya_ref = d.kimlik LEFT JOIN dosya_tarafi t ON t.kimlik = k.sigorta_taraf_ref
       WHERE o.kimlik = $1 AND (o.onaylayan_taraf = 'Eksper' OR (o.onaylayan_taraf IS NULL AND EXISTS (SELECT 1 FROM dosya_tarafi x WHERE x.dosya_ref = o.dosya_ref AND x.taraf_rolu = 'Eksper' AND x.aktif AND x.kullanici_ref = o.kaydi_yapan_ref)))`, [s.kimlik])).rows[0] : null;
   if (s && e?.eposta) {

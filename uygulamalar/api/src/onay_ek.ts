@@ -108,7 +108,7 @@ export function onayEkYollari(s: FastifyInstance, b: Baglam) {
   const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, r])).rowCount);
   const islem = async <T>(f: (c: PoolClient) => Promise<T>) => { const c = await b.db.connect(); try { await c.query('BEGIN'); const r = await f(c); await c.query('COMMIT'); return r; } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); } };
   const dosyaBelgesi = async (belge: string | undefined, dosya: string) => Boolean(belge && UUID.test(belge) && (await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND bag_turu = 'Dosya' AND bag_kimligi::text = $2`, [belge, dosya])).rowCount);
-  const teklif = async (id: string, k: string) => { if (!UUID.test(id)) return undefined; const t = (await b.db.query(`SELECT f.*, d.dosya_no, d.musteri_turu, d.dosya_sorumlusu_ref FROM fiyat_teklifi f JOIN dosya d ON d.kimlik = f.dosya_ref WHERE f.kimlik = $1`, [id])).rows[0]; return t && await dosyaErisimi(b.db, k, t.dosya_ref) ? t : undefined; };
+  const teklif = async (id: string, k: string) => { if (!UUID.test(id)) return undefined; const t = (await b.db.query(`SELECT f.*, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.musteri_turu, d.dosya_sorumlusu_ref FROM fiyat_teklifi f JOIN dosya d ON d.kimlik = f.dosya_ref WHERE f.kimlik = $1`, [id])).rows[0]; return t && await dosyaErisimi(b.db, k, t.dosya_ref) ? t : undefined; };
 
   // YG-450: hasar dosya numarası ihbarla veya sonradan girilir.
   s.post('/dosya/:id/hasar-no', oturumlu, async (i, y) => {
@@ -216,7 +216,7 @@ export function onayEkYollari(s: FastifyInstance, b: Baglam) {
   s.post('/teklif-kosulu/:id/risk-kabulu', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = ((i.body ?? {}) as { gerekce?: string }).gerekce?.trim();
     if (!UUID.test(id)) return yok(y);
-    const k = (await b.db.query(`SELECT k.*, d.dosya_no FROM teklif_kosulu k JOIN dosya d ON d.kimlik = k.dosya_ref WHERE k.kimlik = $1`, [id])).rows[0];
+    const k = (await b.db.query(`SELECT k.*, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM teklif_kosulu k JOIN dosya d ON d.kimlik = k.dosya_ref WHERE k.kimlik = $1`, [id])).rows[0];
     if (!k || !(await dosyaErisimi(b.db, o.kullanici, k.dosya_ref))) return yok(y);
     if (!g) return y.code(400).send({ hata: 'Gerekçeyi yazmanızı rica ederiz.' });
     // DNT-33: kapanmış koşula veya onayı süren koşula ikinci risk kabulü istenmez.
@@ -258,7 +258,7 @@ export function onayEkYollari(s: FastifyInstance, b: Baglam) {
       const dg = await (await import('./belge_imza.js')).eImzaDogrula(b.db, g.belge!, o.kullanici);
       if (dg && dg.sonuc !== 'Geçerli') return y.code(409).send({ hata: `Protokoldeki e-imza doğrulanamadı (${dg.sonuc}).` });
     }
-    const d = (await b.db.query(`SELECT d.dosya_no, d.yazisma_dili FROM dosya d WHERE d.kimlik = $1`, [id])).rows[0];
+    const d = (await b.db.query(`SELECT d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.yazisma_dili FROM dosya d WHERE d.kimlik = $1`, [id])).rows[0];
     const yt = (await b.db.query(`SELECT kimlik, kisi_adi_soyadi, telefon, eposta, kullanici_ref FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi' AND aktif LIMIT 1`, [id])).rows[0];
     if (g.kanal === 'YATONET 360' && !yt) return y.code(409).send({ hata: 'Yat sahibi kaydı bulunamadı.' });
     return islem(async (c) => {
@@ -331,7 +331,7 @@ export function onayEkYollari(s: FastifyInstance, b: Baglam) {
   s.get('/mutabakat', oturumlu, async (i, y) => {
     if (!(await rolVar(i.oturum!.kullanici, [TID, MFM, TICARI]))) return yok(y);
     const r = (await b.db.query(`SELECT kimlik, sigortaci_adi, donem, kesim_tarihi::text, gonderim_son, gonderim_zamani, itiraz_son::text, durum FROM sigorta_mutabakat_raporu ORDER BY kesim_tarihi DESC LIMIT 60`)).rows;
-    const s2 = (await b.db.query(`SELECT x.kimlik, x.rapor_ref, d.dosya_no, f.fatura_no, x.onayli_tutar, x.odenen_tutar, x.acik_bakiye, x.itiraz_edildi, x.mutabik FROM sigorta_mutabakat_satiri x JOIN dosya d ON d.kimlik = x.dosya_ref JOIN musteri_faturasi f ON f.kimlik = x.fatura_ref WHERE x.rapor_ref = ANY($1::uuid[])`, [r.map((a) => a.kimlik)])).rows;
+    const s2 = (await b.db.query(`SELECT x.kimlik, x.rapor_ref, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, f.fatura_no, x.onayli_tutar, x.odenen_tutar, x.acik_bakiye, x.itiraz_edildi, x.mutabik FROM sigorta_mutabakat_satiri x JOIN dosya d ON d.kimlik = x.dosya_ref JOIN musteri_faturasi f ON f.kimlik = x.fatura_ref WHERE x.rapor_ref = ANY($1::uuid[])`, [r.map((a) => a.kimlik)])).rows;
     const gonderir = await rolVar(i.oturum!.kullanici, [TID]); // YK-1: "Raporu Gönder" kayıt ucuyla aynı denetimle gösterilir
     return r.map((a) => ({ ...a, gonderir, satirlar: s2.filter((x) => x.rapor_ref === a.kimlik) }));
   });
@@ -340,7 +340,7 @@ export function onayEkYollari(s: FastifyInstance, b: Baglam) {
     const sir = (await b.db.query(`SELECT sigortaci_adi FROM sigorta_kullanici WHERE kullanici_ref = $1`, [i.oturum!.kullanici])).rows[0]?.sigortaci_adi as string | undefined;
     if (!sir) return yok(y);
     const r = (await b.db.query(`SELECT kimlik, donem, kesim_tarihi::text, itiraz_son::text, durum FROM sigorta_mutabakat_raporu WHERE lower(sigortaci_adi) = lower($1) AND durum <> 'Hazır' AND gonderim_zamani IS NOT NULL ORDER BY kesim_tarihi DESC LIMIT 24`, [sir])).rows;
-    const s2 = (await b.db.query(`SELECT x.kimlik, x.rapor_ref, d.dosya_no, f.fatura_no, x.onayli_tutar, x.odenen_tutar, x.acik_bakiye, x.itiraz_edildi, x.mutabik FROM sigorta_mutabakat_satiri x JOIN dosya d ON d.kimlik = x.dosya_ref JOIN musteri_faturasi f ON f.kimlik = x.fatura_ref WHERE x.rapor_ref = ANY($1::uuid[])`, [r.map((a) => a.kimlik)])).rows;
+    const s2 = (await b.db.query(`SELECT x.kimlik, x.rapor_ref, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, f.fatura_no, x.onayli_tutar, x.odenen_tutar, x.acik_bakiye, x.itiraz_edildi, x.mutabik FROM sigorta_mutabakat_satiri x JOIN dosya d ON d.kimlik = x.dosya_ref JOIN musteri_faturasi f ON f.kimlik = x.fatura_ref WHERE x.rapor_ref = ANY($1::uuid[])`, [r.map((a) => a.kimlik)])).rows;
     return r.map((a) => ({ ...a, satirlar: s2.filter((x) => x.rapor_ref === a.kimlik) }));
   });
   s.post('/mutabakat/:id/gonder', oturumlu, async (i, y) => {

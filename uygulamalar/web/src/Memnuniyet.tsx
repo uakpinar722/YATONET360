@@ -4,6 +4,7 @@ import { Bolum, Talimat } from './BolumAciklama';
 import { STablo } from './SiraliTablo';
 import { basHarfBuyuk } from './Yazim';
 import { dugmeRenk } from './dugmeRenk';
+import { dosyaEt } from './bicim';
 
 const E = { tr: { b: 'Memnuniyet Anketi', g: 'Genel Memnuniyet', i: 'İletişim', k: 'İş Kalitesi', y: 'Yorum (isteğe bağlı)', d: 'Gönder', t: 'Teşekkür ederiz.' }, en: { b: 'Satisfaction Survey', g: 'Overall Satisfaction', i: 'Communication', k: 'Quality of Work', y: 'Comment (optional)', d: 'Submit', t: 'Thank you.' } };
 
@@ -22,7 +23,7 @@ export function Anket({ belirtec }: { belirtec: string }) {
     <button className={`btn2 ${dugmeRenk(String(e.d))}`} disabled={Object.keys(p).length < 3} onClick={() => void istek(`/anket/${belirtec}`, { ...p, yorum: yorum || undefined }).then(() => setBitti(true)).catch((x) => setM(x.message))}>{e.d}</button></div>;
 }
 
-type G = { kimlik: string; dosya_no: string; genel: number; iletisim: number; is_kalitesi: number; yorum: string | null };
+type G = { kimlik: string; dosya_no: string; yat_adi?: string | null; genel: number; iletisim: number; is_kalitesi: number; yorum: string | null };
 /** K-203: 2 veya altı puanda Müşteri ve Paydaş Gelişim Uzmanı arar, sonucu kaydeder. */
 export function MemnuniyetGorusme() {
   const [l, setL] = useState<G[] | null>(null); const [s, setS] = useState<Record<string, string>>({}); const [m, setM] = useState('');
@@ -31,7 +32,7 @@ export function MemnuniyetGorusme() {
   if (!l?.length) return null;
   return <><Bolum b="Memnuniyet Görüşmeleri" />{m && <div className="not" role="status">{m}</div>}
     {l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Dosya</th><th className="tutar">Genel</th><th className="tutar">İletişim</th><th className="tutar">İş Kalitesi</th><th>Yorum</th><th>Görüşme</th></tr></thead>
-    <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Dosya"><b>{x.dosya_no}</b></td><td data-ad="Genel" className="tutar">{x.genel}</td><td data-ad="İletişim" className="tutar">{x.iletisim}</td><td data-ad="İş Kalitesi" className="tutar">{x.is_kalitesi}</td><td data-ad="Yorum">{x.yorum || '—'}</td><td data-ad="Görüşme"><div className="tam"><label htmlFor={`mg-${x.kimlik}`}>Görüşme Sonucu</label><input required id={`mg-${x.kimlik}`} value={s[x.kimlik] ?? ''} onChange={(e) => setS({ ...s, [x.kimlik]: e.target.value })} /><button className="btn2 kucuk birincil" disabled={!s[x.kimlik]?.trim()} onClick={() => void istek(`/anket-gorusme/${x.kimlik}`, { sonuc: s[x.kimlik] }).then(() => { setM('Görüşme kaydedildi.'); return yk(); }).catch((e) => setM(e.message))}>Kaydet</button></div></td></tr>)}</tbody></STablo></div>}</>;
+    <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Dosya"><b>{dosyaEt(x.dosya_no, x.yat_adi)}</b></td><td data-ad="Genel" className="tutar">{x.genel}</td><td data-ad="İletişim" className="tutar">{x.iletisim}</td><td data-ad="İş Kalitesi" className="tutar">{x.is_kalitesi}</td><td data-ad="Yorum">{x.yorum || '—'}</td><td data-ad="Görüşme"><div className="tam"><label htmlFor={`mg-${x.kimlik}`}>Görüşme Sonucu</label><input required id={`mg-${x.kimlik}`} value={s[x.kimlik] ?? ''} onChange={(e) => setS({ ...s, [x.kimlik]: e.target.value })} /><button className="btn2 kucuk birincil" disabled={!s[x.kimlik]?.trim()} onClick={() => void istek(`/anket-gorusme/${x.kimlik}`, { sonuc: s[x.kimlik] }).then(() => { setM('Görüşme kaydedildi.'); return yk(); }).catch((e) => setM(e.message))}>Kaydet</button></div></td></tr>)}</tbody></STablo></div>}</>;
 }
 
 type B = { rol: string; bloklar: { t: 'b' | 'a' | 'm'; m: string }[] };

@@ -1158,7 +1158,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
 
   const lgmIsEmri = async (id: string, k: string) => {
     if (!UUID.test(id)) return undefined;
-    const e = (await b.db.query(`SELECT e.*, d.dosya_no, d.oncelik, d.yazisma_dili FROM is_emri e JOIN dosya d ON d.kimlik = e.dosya_ref WHERE e.kimlik = $1`, [id])).rows[0];
+    const e = (await b.db.query(`SELECT e.*, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.oncelik, d.yazisma_dili FROM is_emri e JOIN dosya d ON d.kimlik = e.dosya_ref WHERE e.kimlik = $1`, [id])).rows[0];
     return e && await dosyaErisimi(b.db, k, e.dosya_ref) ? e : undefined;
   };
   const ekipteMi = async (dosya: string, k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND rol = ANY($3) AND bitis_zamani IS NULL`, [dosya, k, r])).rowCount);
@@ -1239,7 +1239,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
    * teslim tarihi gönderimi (eski SRE-2 Dış Gönderim Teyidi kartı) açılmaz; tarih ilk İlerleme Özetinin sigorta metninde "Öngörülen teslim tarihi" satırıyla aynı çift teyitte gider. Başlangıç kontrolü ucu ve F4 kendiliğinden başlama aynı işlevi kullanır.
    */
   const isiBaslat = async (c: PoolClient, kimlik: string, sonuc: string, eksikOn: string[], gerekce: string | null) => {
-    const e = (await c.query(`SELECT e.*, d.dosya_no, d.yazisma_dili FROM is_emri e JOIN dosya d ON d.kimlik = e.dosya_ref WHERE e.kimlik = $1`, [kimlik])).rows[0];
+    const e = (await c.query(`SELECT e.*, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.yazisma_dili FROM is_emri e JOIN dosya d ON d.kimlik = e.dosya_ref WHERE e.kimlik = $1`, [kimlik])).rows[0];
     if (!(await c.query(`UPDATE is_emri SET baslangic_sonucu = $2, statu = CASE WHEN $2 = 'Bekletilir' THEN statu ELSE 'Aktif' END, eksik_on_kosullar = $3, on_kosul_gerekcesi = $4, guncelleme_zamani = now() WHERE kimlik = $1 AND statu = 'Başlangıç Kontrolünde'`, [kimlik, sonuc, eksikOn, gerekce])).rowCount) throw Object.assign(new Error('İş emri başlangıç kontrolünde değildir.'), { statusCode: 409 }); // DNT-75
     if (sonuc !== 'Bekletilir' && e.is_emri_turu !== 'KN') {
       const teslimT = await (await import('./teslim_sure.js')).teslimTarihiKur(c, e); // SRE-1

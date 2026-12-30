@@ -53,7 +53,7 @@ export async function alacakYoluAc(c: Db, f: { kimlik: string; dosya_ref: string
  * artık saymaz); Şüpheli Alacak kararında bakiye düşülmez (takip sürer), yalnız karşılık kaydı istenir. Muhasebeciden alınacak belge için Muhasebe ve Finans Uzmanına görev açılır.
  */
 export async function alacakDuzelt(c: Db, g: { fatura: string; tutar: number | null; kaynakTuru: 'Fatura İtirazı' | 'Hukuk Kararı'; kaynak: string; belge: 'İade Faturası' | 'Değersiz Alacak Kaydı' | 'Şüpheli Alacak Karşılığı' }): Promise<void> {
-  const f = (await c.query(`SELECT f.kimlik, f.acik_eur, coalesce(f.fatura_no, f.proforma_no) no, d.dosya_no FROM musteri_faturasi f JOIN dosya d ON d.kimlik = f.dosya_ref WHERE f.kimlik = $1 FOR UPDATE OF f`, [g.fatura])).rows[0];
+  const f = (await c.query(`SELECT f.kimlik, f.acik_eur, coalesce(f.fatura_no, f.proforma_no) no, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM musteri_faturasi f JOIN dosya d ON d.kimlik = f.dosya_ref WHERE f.kimlik = $1 FOR UPDATE OF f`, [g.fatura])).rows[0];
   if (!f) return;
   const dus = g.belge !== 'Şüpheli Alacak Karşılığı';
   const miktar = R2(Math.max(0, Math.min(g.tutar ?? Number(f.acik_eur), Number(f.acik_eur))));
@@ -183,7 +183,7 @@ export function alacakYollari(s: FastifyInstance, b: Baglam) {
   s.post('/fatura/:id/itiraz', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { kalem?: string; tutar?: number; gerekce?: string; belge?: string };
     if (!UUID.test(id)) return yok(y);
-    const f = (await b.db.query(`SELECT f.*, d.dosya_no FROM musteri_faturasi f JOIN dosya d ON d.kimlik = f.dosya_ref WHERE f.kimlik = $1`, [id])).rows[0];
+    const f = (await b.db.query(`SELECT f.*, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM musteri_faturasi f JOIN dosya d ON d.kimlik = f.dosya_ref WHERE f.kimlik = $1`, [id])).rows[0];
     // YG-887: yat sahibi kendi faturasına portaldan itiraz eder.
     // DNT-159: yat tarafı yalnız kendisine kesilen faturaya itiraz eder (portal listesiyle aynı kural); sigortaya kesilen fatura yat tarafına kapalıdır.
     if (!f || !(await dosyaErisimi(b.db, o.kullanici, f.dosya_ref) || (f.muhatap !== 'Sigorta Şirketi' && (await b.db.query(`SELECT 1 FROM dosya_tarafi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND aktif LIMIT 1`, [f.dosya_ref, o.kullanici])).rowCount))) return yok(y);
@@ -210,7 +210,7 @@ export function alacakYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { karar?: string; yanit?: string };
     if (!UUID.test(id)) return yok(y);
     if (!(await rolVar(o.kullanici, [TID]))) return y.code(403).send({ hata: 'İtirazı Ticari İşler Direktörü yanıtlar.' });
-    const t = (await b.db.query(`SELECT x.*, f.fatura_no, f.muhatap, f.dosya_ref, d.dosya_no FROM fatura_itirazi x JOIN musteri_faturasi f ON f.kimlik = x.fatura_ref JOIN dosya d ON d.kimlik = f.dosya_ref WHERE x.kimlik = $1`, [id])).rows[0];
+    const t = (await b.db.query(`SELECT x.*, f.fatura_no, f.muhatap, f.dosya_ref, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM fatura_itirazi x JOIN musteri_faturasi f ON f.kimlik = x.fatura_ref JOIN dosya d ON d.kimlik = f.dosya_ref WHERE x.kimlik = $1`, [id])).rows[0];
     if (!t) return yok(y);
     if (t.durum !== 'Açık') return y.code(409).send({ hata: 'Bu itiraz yanıtlanmıştır.' });
     if (!['Kabul', 'Ret'].includes(g.karar ?? '') || !g.yanit?.trim()) return y.code(400).send({ hata: 'Karar ve yanıtı girmenizi rica ederiz.' });

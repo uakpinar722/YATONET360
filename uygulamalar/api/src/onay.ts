@@ -77,7 +77,7 @@ export async function onayTalebiAc(c: Db, g: OnayGirdisi): Promise<{ kimlik: str
  * bağlantı yenilenir (eski bağlantı geçersiz olur) ve aynı onaylı metinle (BLD-05 / BLD-05T / BLD-41) WhatsApp'tan gönderilir.
  */
 export async function onayBaglantisiYenile(c: Db, numara: string, webAdresi: string): Promise<string | null> {
-  const t = (await c.query(`SELECT t.kimlik, t.ony_kod, t.dil, t.belge_adi, t.baslik, t.telefon, d.dosya_no FROM onay_talebi t LEFT JOIN dosya d ON d.kimlik = t.dosya_ref
+  const t = (await c.query(`SELECT t.kimlik, t.ony_kod, t.dil, t.belge_adi, t.baslik, t.telefon, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM onay_talebi t LEFT JOIN dosya d ON d.kimlik = t.dosya_ref
     WHERE t.durum = 'Bekliyor' AND t.son_gecerlilik > now() AND right(regexp_replace(coalesce(t.telefon, ''), '\\D', '', 'g'), 10) = $1 AND NOT coalesce(d.vefat_isareti, false) ORDER BY t.olusturma_zamani DESC LIMIT 1`, [numara.slice(-10)])).rows[0];
   if (!t) return null;
   const belirtec = rastgeleBelirtec();
@@ -91,7 +91,7 @@ export async function onayBaglantisiYenile(c: Db, numara: string, webAdresi: str
 export function onayYollari(s: FastifyInstance, b: Baglam) {
   const bul = async (db: Db, belirtec: string) => {
     if (!/^[A-Za-z0-9_-]{20,}$/.test(belirtec)) return undefined;
-    const t = (await db.query(`SELECT t.*, d.dosya_no, d.vefat_isareti, (SELECT x.aktif FROM dosya_tarafi x WHERE x.kimlik = t.alici_taraf_ref) AS alici_aktif FROM onay_talebi t LEFT JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.belirtec_ozeti = $1 OR t.portal_belirtec_ozeti = $1`, [ozet(belirtec)])).rows[0];
+    const t = (await db.query(`SELECT t.*, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.vefat_isareti, (SELECT x.aktif FROM dosya_tarafi x WHERE x.kimlik = t.alici_taraf_ref) AS alici_aktif FROM onay_talebi t LEFT JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.belirtec_ozeti = $1 OR t.portal_belirtec_ozeti = $1`, [ozet(belirtec)])).rows[0];
     return t;
   };
   const GECERSIZ = 'Bu onay bağlantısı geçersizdir.';
@@ -158,7 +158,7 @@ export function onayYollari(s: FastifyInstance, b: Baglam) {
       const dur = async (k: number, h: string) => { await c.query('ROLLBACK'); return y.code(k).send({ hata: h }); };
       const onk = await bul(c, belirtec);
       if (!onk) return dur(404, GECERSIZ);
-      const t = (await c.query(`SELECT t.*, d.dosya_no, d.vefat_isareti, (SELECT x.aktif FROM dosya_tarafi x WHERE x.kimlik = t.alici_taraf_ref) AS alici_aktif FROM onay_talebi t LEFT JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.kimlik = $1 FOR UPDATE OF t`, [onk.kimlik])).rows[0];
+      const t = (await c.query(`SELECT t.*, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.vefat_isareti, (SELECT x.aktif FROM dosya_tarafi x WHERE x.kimlik = t.alici_taraf_ref) AS alici_aktif FROM onay_talebi t LEFT JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.kimlik = $1 FOR UPDATE OF t`, [onk.kimlik])).rows[0];
       if (!gecerli(t)) return dur(409, 'Bu onay artık açık değildir.');
       if (t.adina_onay_sahibi && !(await (await import('./yetki_ek.js')).devirGecerli(c, t.kimlik))) return dur(403, 'Yetki belgeniz bu onayı artık kapsamıyor; onay yat sahibine iade edilecektir.'); // DNT-166: devirden sonra süresi dolan ya da daralan yetki
       if (t.alici_kullanici_ref) { const oe = await (await import('./kurumsal.js')).onayEngeli(c, t.alici_kullanici_ref, t.tutar_eur === null ? null : Number(t.tutar_eur)); if (oe) return dur(403, oe); } // DNT-165: portaldaki kurumsal rol ve Ek-2 sınırı bağlantıdan verilen kararda da uygulanır

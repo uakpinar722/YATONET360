@@ -61,7 +61,7 @@ export async function tesisSerbestBirak(c: PoolClient, dosya: string, teslimAlan
 /** YG-1447: hedefe 48 saat kala yanıtlanmamış (sarı) veya hedefi geçmiş / izin verilmemiş (kırmızı) tesis işlemi Dosya Sorumlusuna bir kez görev olarak düşer. */
 export async function tesisTalepIsle(db: Pool): Promise<number> {
   const { birKez } = await import('./bildirim.js'); let n = 0;
-  const { rows } = await db.query(`SELECT t.kimlik, t.tur, t.hedef_tarih::text hedef, t.durum, k.ticari_unvan, d.dosya_no, d.kimlik dosya, d.dosya_sorumlusu_ref, CASE WHEN t.durum = 'Onaylı' THEN 'Yeşil' WHEN t.durum = 'İzin Verilmedi' OR (t.durum = 'Yanıt Bekliyor' AND t.hedef_tarih < (now() AT TIME ZONE 'Europe/Istanbul')::date) THEN 'Kırmızı' WHEN t.durum = 'Yanıt Bekliyor' AND t.hedef_tarih <= (now() AT TIME ZONE 'Europe/Istanbul' + interval '48 hours')::date THEN 'Sarı' END renk FROM tesis_talebi t JOIN kurulus k ON k.kimlik = t.kurulus_ref JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.durum IN ('Yanıt Bekliyor', 'İzin Verilmedi') AND d.statu = 'Aktif' AND d.dosya_sorumlusu_ref IS NOT NULL`);
+  const { rows } = await db.query(`SELECT t.kimlik, t.tur, t.hedef_tarih::text hedef, t.durum, k.ticari_unvan, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.kimlik dosya, d.dosya_sorumlusu_ref, CASE WHEN t.durum = 'Onaylı' THEN 'Yeşil' WHEN t.durum = 'İzin Verilmedi' OR (t.durum = 'Yanıt Bekliyor' AND t.hedef_tarih < (now() AT TIME ZONE 'Europe/Istanbul')::date) THEN 'Kırmızı' WHEN t.durum = 'Yanıt Bekliyor' AND t.hedef_tarih <= (now() AT TIME ZONE 'Europe/Istanbul' + interval '48 hours')::date THEN 'Sarı' END renk FROM tesis_talebi t JOIN kurulus k ON k.kimlik = t.kurulus_ref JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.durum IN ('Yanıt Bekliyor', 'İzin Verilmedi') AND d.statu = 'Aktif' AND d.dosya_sorumlusu_ref IS NOT NULL`);
   for (const t of rows) {
     if (!t.renk || t.renk === 'Yeşil' || !(await birKez(db, 'tesis-talep-renk', `${t.kimlik}:${t.renk}`))) continue;
     await kartAc(db, { tur: 'Tesis İşlemi Uyarısı', kategori: 'gorev', baslik: `${t.dosya_no} · ${t.tur} (${t.renk})`, ozet: `${t.ticari_unvan}: ${t.durum === 'İzin Verilmedi' ? 'izin verilmedi' : `hedef ${t.hedef.split('-').reverse().join('.')}, tesis yanıtı yok`}. Firmaya sorunuz veya planı güncelleyiniz.`, oncelik: t.renk === 'Kırmızı' ? 'Yüksek' : 'Normal', sahipKullanici: t.dosya_sorumlusu_ref, nesneTuru: 'Dosya', nesneKimligi: t.dosya });
@@ -188,7 +188,7 @@ export function tesisTedarikciYollari(s: FastifyInstance, b: Baglam) {
   s.post('/tesis-portal/dosya/:id/teslim-talebi', oturumlu, async (i, y) => {
     const f = await tesis(i.oturum!.kullanici); const { id } = i.params as { id: string };
     if (!f || !UUID.test(id)) return yok(y);
-    const d = (await b.db.query(`SELECT d.dosya_no, d.dosya_sorumlusu_ref FROM dosya d WHERE d.kimlik = $1 AND EXISTS (SELECT 1 FROM tesis_talebi t WHERE t.dosya_ref = d.kimlik AND t.kurulus_ref = $2)`, [id, f])).rows[0];
+    const d = (await b.db.query(`SELECT d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.dosya_sorumlusu_ref FROM dosya d WHERE d.kimlik = $1 AND EXISTS (SELECT 1 FROM tesis_talebi t WHERE t.dosya_ref = d.kimlik AND t.kurulus_ref = $2)`, [id, f])).rows[0];
     if (!d) return yok(y);
     // DNT-61: firma portalındaki gibi; Dosya Sorumlusu yoksa ve açık talep varken yeni kart açılmaz.
     if (!d.dosya_sorumlusu_ref) return y.code(409).send({ hata: 'Dosya Sorumlusu ataması bekleniyor.' });

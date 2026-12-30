@@ -15,7 +15,7 @@ const SON_YETKI = `LEFT JOIN LATERAL (SELECT * FROM yetki_kaydi k WHERE k.dosya_
 /** YG-1573: yetki belgesinin bitişine 90, 45 ve 15 gün kala acente/broker kullanıcısına ve Dosya Sorumlusuna bildirim. */
 export async function yetkiSureUyari(db: Pool, simdi = new Date()): Promise<number> {
   let n = 0;
-  for (const r of (await db.query(`SELECT y.kimlik, y.gecerlilik_bitisi::text bitis, (y.gecerlilik_bitisi - $1::date) kalan, t.kullanici_ref, d.dosya_no, d.dosya_sorumlusu_ref FROM yetki_kaydi y JOIN dosya_tarafi t ON t.kimlik = y.dosya_tarafi_ref JOIN dosya d ON d.kimlik = y.dosya_ref WHERE t.aktif AND t.kullanici_ref IS NOT NULL AND y.yetki_durumu = 'Geçerli' AND y.gecerlilik_bitisi BETWEEN $1::date AND $1::date + 90 AND d.statu NOT IN ('Kapalı')`, [istanbulBugun(simdi)])).rows) {
+  for (const r of (await db.query(`SELECT y.kimlik, y.gecerlilik_bitisi::text bitis, (y.gecerlilik_bitisi - $1::date) kalan, t.kullanici_ref, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.dosya_sorumlusu_ref FROM yetki_kaydi y JOIN dosya_tarafi t ON t.kimlik = y.dosya_tarafi_ref JOIN dosya d ON d.kimlik = y.dosya_ref WHERE t.aktif AND t.kullanici_ref IS NOT NULL AND y.yetki_durumu = 'Geçerli' AND y.gecerlilik_bitisi BETWEEN $1::date AND $1::date + 90 AND d.statu NOT IN ('Kapalı')`, [istanbulBugun(simdi)])).rows) {
     const e = [15, 45, 90].find((x) => r.kalan <= x)!; if (!(await birKez(db, 'yetki-sure', `${r.kimlik}:${e}`))) continue;
     await bildir(db, { olay: `yetki-sure:${r.kimlik}:${e}`, kullanicilar: [r.kullanici_ref, r.dosya_sorumlusu_ref].filter(Boolean), baslik: `${r.dosya_no} · Yetki Belgesinin Süresi ${r.kalan} Gün Sonra Doluyor`, ozet: `Bitiş: ${r.bitis.split('-').reverse().join('.')}`, oncelik: e === 15 ? 'Yüksek' : 'Normal' }, simdi); n++;
   }
@@ -60,7 +60,7 @@ export function brokerYollari(s: FastifyInstance, b: Baglam) {
   s.post('/broker/yetki/:id/yenile', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { belge?: string; bitis?: string };
     if (!UUID.test(id) || !(await broker(o.kullanici))) return yok(y);
-    const k = (await b.db.query(`SELECT y.dosya_ref, d.dosya_no, d.dosya_sorumlusu_ref FROM yetki_kaydi y JOIN dosya_tarafi t ON t.kimlik = y.dosya_tarafi_ref JOIN dosya d ON d.kimlik = y.dosya_ref WHERE y.kimlik = $1 AND t.kullanici_ref = $2`, [id, o.kullanici])).rows[0]; if (!k) return yok(y);
+    const k = (await b.db.query(`SELECT y.dosya_ref, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.dosya_sorumlusu_ref FROM yetki_kaydi y JOIN dosya_tarafi t ON t.kimlik = y.dosya_tarafi_ref JOIN dosya d ON d.kimlik = y.dosya_ref WHERE y.kimlik = $1 AND t.kullanici_ref = $2`, [id, o.kullanici])).rows[0]; if (!k) return yok(y);
     if (!g.belge || !UUID.test(g.belge) || !(await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND bag_turu = 'Dosya' AND bag_kimligi = $2`, [g.belge, k.dosya_ref])).rowCount) return y.code(400).send({ hata: 'Yenilenmiş belgeyi dosyaya yükleyip seçiniz.' });
     if (g.bitis && !/^\d{4}-\d{2}-\d{2}$/.test(g.bitis)) return y.code(400).send({ hata: 'Bitiş tarihini kontrol ediniz.' });
     const r = (await b.db.query(`INSERT INTO yetki_yenileme (yetki_ref, belge_ref, beyan_bitis, yukleyen_ref) VALUES ($1,$2,$3,$4) RETURNING kimlik`, [id, g.belge, g.bitis ?? null, o.kullanici])).rows[0].kimlik;

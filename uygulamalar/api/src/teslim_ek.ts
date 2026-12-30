@@ -93,7 +93,7 @@ export async function yabanciBayrakEngeli(db: Db, dosya: string, hedefBitis?: st
  */
 async function yabanciUnsurIsleri(db: Db, dosya: string, belge: { tr: string; son: string } | null): Promise<void> {
   if (!(await birKez(db, 'yabanci_unsur', dosya))) return;
-  const d = (await db.query(`SELECT d.dosya_no, d.dosya_sorumlusu_ref, y.bayrak FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref WHERE d.kimlik = $1`, [dosya])).rows[0];
+  const d = (await db.query(`SELECT d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.dosya_sorumlusu_ref, y.bayrak FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref WHERE d.kimlik = $1`, [dosya])).rows[0];
   if (!d) return;
   await izYaz(db, { eylem: 'Yabancı Unsur Hukuk Kontrolü Otomatik Geçti', nesneTuru: 'Dosya', nesneKimligi: dosya, yeni: { bayrak: d.bayrak, dayanak: 'Hukuk ve yetkili mahkeme maddeleri onaylı şablondan; değişiklik yok' }, sonuc: 'Başarılı' });
   if (d.dosya_sorumlusu_ref) await kartAc(db, { tur: 'Gümrük Müşaviri Görevlendirme', kategori: 'gorev', baslik: `${d.dosya_no} · Gümrük Müşavirini Görevlendiriniz`, ozet: `Bayrak: ${d.bayrak}${belge ? ` · ${belge.tr} son tarih ${gunAy(belge.son)}` : ''}`, sahipKullanici: d.dosya_sorumlusu_ref, nesneTuru: 'Dosya', nesneKimligi: dosya });
@@ -126,7 +126,7 @@ async function kalisBildir(db: Db, dosya: string, hedefBitis: string, kalis: Dat
 /** YG-1498, YG-481: yasal bekleme bitişi; hazır bildiriminden 7 gün sonra teslim alınmayan yat. */
 export async function teslimIsle(db: Pool, simdi = new Date()): Promise<number> {
   let n = 0;
-  for (const r of (await db.query(`SELECT k.teklif_ref, k.dosya_ref, k.cayma_bitis, d.dosya_no, d.yazisma_dili, d.dosya_sorumlusu_ref, d.vefat_isareti, t.telefon, t.eposta FROM on_bilgilendirme_cayma_kaydi k JOIN dosya d ON d.kimlik = k.dosya_ref LEFT JOIN dosya_tarafi t ON t.dosya_ref = d.kimlik AND t.taraf_rolu = 'Yat Sahibi' AND t.aktif WHERE k.cayma_bitis <= $1::timestamptz AND NOT k.erken_ifa_onayi AND k.cayma_zamani IS NULL`, [simdi])).rows) {
+  for (const r of (await db.query(`SELECT k.teklif_ref, k.dosya_ref, k.cayma_bitis, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.yazisma_dili, d.dosya_sorumlusu_ref, d.vefat_isareti, t.telefon, t.eposta FROM on_bilgilendirme_cayma_kaydi k JOIN dosya d ON d.kimlik = k.dosya_ref LEFT JOIN dosya_tarafi t ON t.dosya_ref = d.kimlik AND t.taraf_rolu = 'Yat Sahibi' AND t.aktif WHERE k.cayma_bitis <= $1::timestamptz AND NOT k.erken_ifa_onayi AND k.cayma_zamani IS NULL`, [simdi])).rows) {
     if (!(await birKez(db, 'yasal_bekleme', r.teklif_ref))) continue;
     const tr = gunAy(simdi);
     if ((r.telefon || r.eposta) && !r.vefat_isareti) await yatTarafinaYaz(db, { olay: `bld50:${r.teklif_ref}`, kod: 'BLD-50', dil: dilKod(r.yazisma_dili), konu: `${r.dosya_no} Çalışmalara Başlama`, telefon: r.telefon, eposta: r.eposta, alanlar: { 'Dosya No': r.dosya_no, 'File No': r.dosya_no, tarih: tr, date: tr } });
@@ -379,7 +379,7 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { belgeler?: string[]; ulasilamadi?: boolean; eksikler?: boolean; sonTarih?: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
     if (!g.ulasilamadi && (!/^\d{4}-\d{2}-\d{2}$/.test(g.sonTarih ?? '') || g.sonTarih! < istanbulBugun())) return y.code(400).send({ hata: 'Belgelerin iletilmesi için son tarihi (bugün veya sonrası) seçiniz.' }); // MTN-5
-    const d = (await b.db.query(`SELECT d.dosya_no, d.yazisma_dili, d.vefat_isareti, h.e_posta, h.cep_telefonu FROM dosya d JOIN kullanici_hesabi h ON h.kimlik = d.dosya_sorumlusu_ref WHERE d.kimlik = $1 AND d.dosya_sorumlusu_ref = $2`, [id, o.kullanici])).rows[0];
+    const d = (await b.db.query(`SELECT d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.yazisma_dili, d.vefat_isareti, h.e_posta, h.cep_telefonu FROM dosya d JOIN kullanici_hesabi h ON h.kimlik = d.dosya_sorumlusu_ref WHERE d.kimlik = $1 AND d.dosya_sorumlusu_ref = $2`, [id, o.kullanici])).rows[0];
     if (!d) return y.code(403).send({ hata: 'Belge talebini Dosya Sorumlusu gönderir.' });
     if (d.vefat_isareti) return y.code(409).send({ hata: 'Vefat işaretli dosyada otomatik ileti gönderilmemektedir.' });
     const t = await sahip(id); if (!t || (!t.telefon && !t.eposta)) return y.code(409).send({ hata: 'Yat sahibinin iletişim bilgisi bulunamadı.' });

@@ -46,7 +46,7 @@ async function cekilemeyenler(db: Pool, dosya: string) {
  */
 export async function karadaHatirlatIsle(db: Pool): Promise<number> {
   let n = 0;
-  const l = (await db.query(`SELECT DISTINCT d.kimlik, d.dosya_no FROM dosya d WHERE d.statu = 'Aktif' AND (d.yat_karada IS TRUE OR EXISTS (SELECT 1 FROM tesis_talebi t WHERE t.dosya_ref = d.kimlik AND t.tur = 'Çekek Randevusu' AND t.durum = 'Onaylı' AND t.hedef_tarih <= current_date))`)).rows;
+  const l = (await db.query(`SELECT DISTINCT d.kimlik, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM dosya d WHERE d.statu = 'Aktif' AND (d.yat_karada IS TRUE OR EXISTS (SELECT 1 FROM tesis_talebi t WHERE t.dosya_ref = d.kimlik AND t.tur = 'Çekek Randevusu' AND t.durum = 'Onaylı' AND t.hedef_tarih <= current_date))`)).rows;
   for (const d of l) {
     const c = await cekilemeyenler(db, d.kimlik); if (!c.length || !(await birKez(db, 'karada-acilar', d.kimlik))) continue;
     let al = (await db.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Teknik Uzman' AND bitis_zamani IS NULL`, [d.kimlik])).rows.map((r) => r.kullanici_ref as string);

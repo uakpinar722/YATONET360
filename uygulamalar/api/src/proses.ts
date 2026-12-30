@@ -23,7 +23,7 @@ export function sinirDisi(s: { sicaklik_min: unknown; sicaklik_max: unknown; nem
 export function prosesYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const firmaIsi = async (id: string, k: string) => (UUID.test(id) ? (await b.db.query(`SELECT e.*, d.dosya_no FROM is_emri e JOIN dosya d ON d.kimlik = e.dosya_ref JOIN kurulus_kullanici x ON x.kurulus_ref = e.kurulus_ref WHERE e.kimlik = $1 AND x.kullanici_ref = $2`, [id, k])).rows[0] : undefined);
+  const firmaIsi = async (id: string, k: string) => (UUID.test(id) ? (await b.db.query(`SELECT e.*, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM is_emri e JOIN dosya d ON d.kimlik = e.dosya_ref JOIN kurulus_kullanici x ON x.kurulus_ref = e.kurulus_ref WHERE e.kimlik = $1 AND x.kullanici_ref = $2`, [id, k])).rows[0] : undefined);
   const lgmIsi = async (id: string, k: string) => { if (!UUID.test(id)) return undefined; const e = (await b.db.query(`SELECT * FROM is_emri WHERE kimlik = $1`, [id])).rows[0]; return e && await dosyaErisimi(b.db, k, e.dosya_ref) ? e : undefined; };
   const tuMu = async (dosya: string, k: string) => Boolean((await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND rol = ANY($3) AND bitis_zamani IS NULL`, [dosya, k, TU])).rowCount);
   const liste = async (e: string) => ({

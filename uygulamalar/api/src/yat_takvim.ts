@@ -21,10 +21,10 @@ export function yatTakvimYollari(s: FastifyInstance, b: Baglam) {
     if (!yat) return yok(y);
     const donemler = (await b.db.query(`SELECT k.kimlik, k.tur, k.baslangic::text, k.bitis::text, k.konum, k.aciklama, h.ad_soyad giren FROM yat_kullanim_donemi k JOIN kullanici_hesabi h ON h.kimlik = k.giren_ref
       WHERE k.yat_ref = $1 AND k.bitis >= current_date - 365 ORDER BY k.baslangic`, [id])).rows;
-    const isler = (await b.db.query(`SELECT d.dosya_no, e.is_emri_no, e.statu, e.baslangic_tarihi::text baslangic, e.hedef_bitis_tarihi::text bitis FROM is_emri e JOIN dosya d ON d.kimlik = e.dosya_ref
+    const isler = (await b.db.query(`SELECT d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, e.is_emri_no, e.statu, e.baslangic_tarihi::text baslangic, e.hedef_bitis_tarihi::text bitis FROM is_emri e JOIN dosya d ON d.kimlik = e.dosya_ref
       WHERE d.yat_ref = $1 AND e.statu NOT IN ('Taslak', 'İptal', 'Yerine Geçti') AND e.hedef_bitis_tarihi IS NOT NULL AND e.hedef_bitis_tarihi >= current_date - 365
         AND NOT EXISTS (SELECT 1 FROM is_emri n WHERE n.is_emri_no = e.is_emri_no AND n.surum > e.surum) ORDER BY e.hedef_bitis_tarihi`, [id])).rows;
-    const teslimler = (await b.db.query(`SELECT d.dosya_no, t.teslim_zamani::date::text tarih FROM teslim_kaydi t JOIN dosya d ON d.kimlik = t.dosya_ref WHERE d.yat_ref = $1 AND t.teslim_zamani IS NOT NULL ORDER BY t.teslim_zamani DESC LIMIT 10`, [id]).catch(() => ({ rows: [] }))).rows;
+    const teslimler = (await b.db.query(`SELECT d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, t.teslim_zamani::date::text tarih FROM teslim_kaydi t JOIN dosya d ON d.kimlik = t.dosya_ref WHERE d.yat_ref = $1 AND t.teslim_zamani IS NOT NULL ORDER BY t.teslim_zamani DESC LIMIT 10`, [id]).catch(() => ({ rows: [] }))).rows;
     const uyarilar: string[] = [];
     for (const e of isler) for (const k of donemler.filter((x) => x.tur === 'Kullanım' || x.tur === 'Kiralama'))
       if (e.bitis >= k.baslangic && (e.baslangic ?? e.bitis) <= k.bitis) uyarilar.push(`${e.is_emri_no} hedef bitişi (${e.bitis.split('-').reverse().join('.')}) ${k.tur.toLocaleLowerCase('tr-TR')} dönemiyle (${k.baslangic.split('-').reverse().join('.')}–${k.bitis.split('-').reverse().join('.')}) çakışıyor.`);

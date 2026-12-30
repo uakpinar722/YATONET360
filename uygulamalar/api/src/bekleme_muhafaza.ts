@@ -24,7 +24,7 @@ export async function beklemeMuhafazaIsle(db: Db, simdi = new Date(), web = ''):
       ON CONFLICT DO NOTHING`, [bugun]);
   // BM-2 (BLD-100, CEO 21.11.2026): onay sürerken her pazartesi geçen haftanın özeti yat sahibine (portal ve e-posta) bir kez gider.
   const ist = new Date(simdi.getTime() + 3 * 3_600_000); const pzt = new Date(ist.getTime() - ((ist.getUTCDay() + 6) % 7) * 86_400_000).toISOString().slice(0, 10);
-  for (const x of (await db.query(`SELECT m.kimlik, d.dosya_no, d.yazisma_dili, t.telefon, t.eposta,
+  for (const x of (await db.query(`SELECT m.kimlik, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.yazisma_dili, t.telefon, t.eposta,
         (SELECT count(*)::int FROM bekleme_muhafaza_gunu g WHERE g.kayit_ref = m.kimlik AND g.gun >= $1::date - 7 AND g.gun < $1::date) hafta_gun, (SELECT coalesce(sum(tutar_eur), 0) FROM bekleme_muhafaza_gunu g WHERE g.kayit_ref = m.kimlik AND g.gun >= $1::date - 7 AND g.gun < $1::date) hafta_tutar,
         (SELECT count(*)::int FROM bekleme_muhafaza_gunu g WHERE g.kayit_ref = m.kimlik AND g.gun < $1::date) top_gun, (SELECT coalesce(sum(tutar_eur), 0) FROM bekleme_muhafaza_gunu g WHERE g.kayit_ref = m.kimlik AND g.gun < $1::date) top_tutar
       FROM dosya_bekleme_muhafaza m JOIN dosya d ON d.kimlik = m.dosya_ref JOIN dosya_tarafi t ON t.dosya_ref = m.dosya_ref AND t.taraf_rolu = 'Yat Sahibi' AND t.aktif

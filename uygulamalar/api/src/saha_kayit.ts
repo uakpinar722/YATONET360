@@ -186,12 +186,12 @@ export function sahaKayitYollari(s: FastifyInstance, b: Baglam) {
     if (konum[0] !== null) await b.db.query(`UPDATE firma_gunluk_kaydi SET konum_enlem = $2, konum_boylam = $3 WHERE is_emri_ref = $1 AND tarih = (now() AT TIME ZONE 'Europe/Istanbul')::date`, [e.kimlik, konum[0], konum[1]]);
     // YG-504: kapanan gündeki engel açık konu günlüğüne Dosya Sorumlusu sahipliğinde aktarılır.
     if (g.kapat && g.engel?.trim() && !/^(yok|none|-+)$/i.test(g.engel.trim())) {
-      const d = (await b.db.query(`SELECT d.kimlik, d.dosya_no, d.dosya_sorumlusu_ref FROM dosya d WHERE d.kimlik = $1`, [e.dosya_ref])).rows[0];
+      const d = (await b.db.query(`SELECT d.kimlik, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.dosya_sorumlusu_ref FROM dosya d WHERE d.kimlik = $1`, [e.dosya_ref])).rows[0];
       if (d?.dosya_sorumlusu_ref) await acikKonuEkleSahaKayit(b.db, [await (await import('./sure.js')).altNumara(b.db, d.dosya_no, 'AK'), d.kimlik, `${e.is_emri_no}: ${g.engel.trim()}`.slice(0, 500), d.dosya_sorumlusu_ref, o.kullanici]);
     }
     // YG-053: Dosya Sorumlusu gözetir; uygun olmayan saha düzeni açık konu olarak Dosya Sorumlusuna düşer.
     if (g.kapat && !sahaSorumlusu && !/^(uygun|düzenli|ok)$/i.test(g.sahaDuzeni!.trim())) {
-      const d = (await b.db.query(`SELECT d.kimlik, d.dosya_no, d.dosya_sorumlusu_ref FROM dosya d WHERE d.kimlik = $1`, [e.dosya_ref])).rows[0];
+      const d = (await b.db.query(`SELECT d.kimlik, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.dosya_sorumlusu_ref FROM dosya d WHERE d.kimlik = $1`, [e.dosya_ref])).rows[0];
       if (d?.dosya_sorumlusu_ref) await acikKonuEkleSahaKayit2(b.db, [await (await import('./sure.js')).altNumara(b.db, d.dosya_no, 'AK'), d.kimlik, `${e.is_emri_no}: ${g.sahaDuzeni!.trim()}`.slice(0, 500), d.dosya_sorumlusu_ref, o.kullanici]);
     }
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: g.kapat ? 'Günü Kapat' : 'Günlük Kayıt', nesneTuru: 'İş Emri', nesneKimligi: e.kimlik, sonuc: 'Başarılı', adres: i.ip, iliski: i.id, kanal: 'Firma Portalı' });

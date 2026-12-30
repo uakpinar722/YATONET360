@@ -36,7 +36,7 @@ type Kalem = { tur: string; kimlik: string; no: string; aciklama: string };
 async function acikKalemler(db: Db, rolAdi: string, eski: string): Promise<Kalem[]> {
   const l: Kalem[] = [];
   const d = DOSYA_ROLLERI[rolAdi];
-  if (d) for (const r of (await db.query(`SELECT e.dosya_ref, e.rol, x.dosya_no FROM dosya_ekibi_atamasi e JOIN dosya x ON x.kimlik = e.dosya_ref
+  if (d) for (const r of (await db.query(`SELECT e.dosya_ref, e.rol, x.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = x.yat_ref) yat_adi FROM dosya_ekibi_atamasi e JOIN dosya x ON x.kimlik = e.dosya_ref
       WHERE e.kullanici_ref = $1 AND e.rol = ANY($2) AND e.bitis_zamani IS NULL AND x.statu NOT IN ('Kapalı', 'Teknik Kapalı') ORDER BY x.dosya_no`, [eski, d.ekip])).rows)
     l.push({ tur: 'Dosya Ekibi', kimlik: r.dosya_ref, no: r.dosya_no, aciklama: r.rol });
   if (rolAdi === TICARI) for (const r of (await db.query(`SELECT kimlik, dosya_no FROM dosya WHERE ticari_sorumlu_ref = $1 AND statu NOT IN ('Kapalı', 'Teknik Kapalı') ORDER BY dosya_no`, [eski])).rows)

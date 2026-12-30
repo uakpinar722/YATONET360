@@ -38,7 +38,7 @@ async function onDoldur(db: Db, id: string, surum: number): Promise<Record<strin
 export function kurtarmaEk1Yollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const operasyon = async (id: string) => (await b.db.query(`SELECT o.kimlik, o.dosya_ref, d.dosya_no, d.dosya_sorumlusu_ref FROM kurtarma_operasyonu o JOIN dosya d ON d.kimlik = o.dosya_ref WHERE o.kimlik = $1`, [id])).rows[0];
+  const operasyon = async (id: string) => (await b.db.query(`SELECT o.kimlik, o.dosya_ref, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.dosya_sorumlusu_ref FROM kurtarma_operasyonu o JOIN dosya d ON d.kimlik = o.dosya_ref WHERE o.kimlik = $1`, [id])).rows[0];
   const firmam = async (k: string, id: string) => (await b.db.query(`SELECT 1 FROM kurtarma_operasyonu o JOIN kurulus_kullanici x ON x.kurulus_ref = o.saglayici_ref WHERE o.kimlik = $1 AND x.kullanici_ref = $2`, [id, k])).rowCount;
   const surumler = async (id: string) => (await b.db.query(`SELECT e.kimlik, e.surum, e.veriler, e.durum, e.hazirlama_zamani, e.onay_zamani, e.kabul_zamani FROM kurtarma_ek1 e WHERE e.operasyon_ref = $1 ORDER BY e.surum DESC`, [id])).rows;
 

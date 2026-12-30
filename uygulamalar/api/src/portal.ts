@@ -117,7 +117,7 @@ onayFormKaydet('Mülkiyet Beyanı', async (_db, _t, f) => {
 });
 onaySonucKaydet('ONY-11', async (c, t, karar, k) => {
   if (karar !== 'Onaylandı') return;
-  const f = k.form; const yat = (await c.query(`SELECT d.yat_ref, d.dosya_no FROM dosya d WHERE d.kimlik = $1`, [t.dosya_ref])).rows[0];
+  const f = k.form; const yat = (await c.query(`SELECT d.yat_ref, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM dosya d WHERE d.kimlik = $1`, [t.dosya_ref])).rows[0];
   await yatKayitGuncelle(c, { kimlik: esit(yat.yat_ref) }, { mulkiyet_turu: f.mulkiyet, takyidat: f.takyidat, lehtar_adi: f.lehtar?.trim() || null, beyan_zamani: k.zaman, beyan_eden_ref: t.alici_kullanici_ref, fatura_bilgisi_beyani: koru(String(f.faturaBilgisi ?? '').trim() || null), guncelleme_zamani: SIMDI }); // YG-476: fatura bilgileri aynı beyanda
   await izYaz(c, { aktor: t.alici_kullanici_ref, eylem: 'Mülkiyet ve Takyidat Beyanı', nesneTuru: 'Yat', nesneKimligi: yat.yat_ref, yeni: { mulkiyet: f.mulkiyet, takyidat: f.takyidat }, sonuc: 'Başarılı' });
   // YG-1446: lehtar beyan edilmiş ve muvafakat yoksa BLD-07 ile muvafakat belgesi istenir.
@@ -151,7 +151,7 @@ export async function beyanIste(c: Db, dosya: string, web: string, hazirlayan: s
 
 // YG-463, BLD-25: dosya açılınca yat sahibine izleme bağlantısı; ardından beyan ekranı (YG-476).
 acilisKancasi(async (c, dosya, web, yapan) => {
-  const r = (await c.query(`SELECT d.dosya_no, d.yazisma_dili, t.telefon, t.eposta FROM dosya d JOIN dosya_tarafi t ON t.dosya_ref = d.kimlik AND t.taraf_rolu = 'Yat Sahibi' AND t.aktif WHERE d.kimlik = $1 LIMIT 1`, [dosya])).rows[0];
+  const r = (await c.query(`SELECT d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.yazisma_dili, t.telefon, t.eposta FROM dosya d JOIN dosya_tarafi t ON t.dosya_ref = d.kimlik AND t.taraf_rolu = 'Yat Sahibi' AND t.aktif WHERE d.kimlik = $1 LIMIT 1`, [dosya])).rows[0];
   if (r?.telefon || r?.eposta) await yatTarafinaYaz(c, { olay: `bld25:${dosya}`, kod: 'BLD-25', dil: dilKod(r.yazisma_dili), konu: `${r.dosya_no} YATONET 360`, telefon: r.telefon, eposta: r.eposta, alanlar: { 'Dosya No': r.dosya_no, 'File No': r.dosya_no, 'bağlantı': web, link: web } });
   // YG-575: uygulama bağlantısı kurumsal WhatsApp hattından da aynı sabit şablonla (BLD-25, "kod sormaz" uyarısı) gider; gönderim kaydedilir.
   if (r?.telefon) { const { metinGetir } = await import('./metin.js'); const { whatsappKuyrugaAl } = await import('./bildirim.js');
@@ -346,7 +346,7 @@ export function portalYollari(s: FastifyInstance, b: Baglam) {
     const dosyalar = (await b.db.query(`SELECT d.kimlik, d.dosya_no, d.statu, d.asama, d.ilerleme_yuzdesi, d.acilis_tarihi, y.yat_adi, h.ad_soyad AS dosya_sorumlusu FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref LEFT JOIN kullanici_hesabi h ON h.kimlik = d.dosya_sorumlusu_ref WHERE d.birlestirilen_ana_dosya_ref IS NULL AND (${benimDosyalarim}) ORDER BY d.statu = 'Kapalı', d.acilis_tarihi DESC`, [o.kullanici])).rows;
     const talepler = (await b.db.query(`SELECT t.kimlik, t.talep_no, t.statu, t.kayda_gecis_zamani, y.yat_adi FROM talep t JOIN yat y ON y.kimlik = t.yat_ref WHERE t.olusturan_ref = $1 AND t.dosya_ref IS NULL AND t.statu NOT IN ('Birleştirildi', 'Kapsam Dışı / Yönlendirme') ORDER BY t.kayda_gecis_zamani DESC`, [o.kullanici])).rows;
     const yetkili = (await b.db.query(`SELECT rol, sahip_ad, belge_durumu, ust_limit_eur, bitis_tarihi::text, odeme_yetkisi FROM yat_yetkilisi_kaydi WHERE kullanici_ref = $1`, [o.kullanici])).rows[0] ?? null; // YG-1566
-    const onaylar = (await b.db.query(`SELECT t.kimlik, t.ony_kod, t.baslik, t.belge_adi, t.son_gecerlilik, d.dosya_no FROM onay_talebi t LEFT JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.alici_kullanici_ref = $1 AND t.durum = 'Bekliyor' AND t.son_gecerlilik > now() AND (t.alici_taraf_ref IS NULL OR EXISTS (SELECT 1 FROM dosya_tarafi x WHERE x.kimlik = t.alici_taraf_ref AND x.aktif)) ORDER BY t.olusturma_zamani DESC`, [o.kullanici])).rows;
+    const onaylar = (await b.db.query(`SELECT t.kimlik, t.ony_kod, t.baslik, t.belge_adi, t.son_gecerlilik, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM onay_talebi t LEFT JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.alici_kullanici_ref = $1 AND t.durum = 'Bekliyor' AND t.son_gecerlilik > now() AND (t.alici_taraf_ref IS NULL OR EXISTS (SELECT 1 FROM dosya_tarafi x WHERE x.kimlik = t.alici_taraf_ref AND x.aktif)) ORDER BY t.olusturma_zamani DESC`, [o.kullanici])).rows;
     if (yetkili?.belge_durumu === 'Geçerli') { const var0 = new Set(onaylar.map((x) => x.kimlik)); for (const x of await (await import('./yetki_ek.js')).yetkiliOnaylari(b.db, o.kullanici)) if (!var0.has(x.kimlik)) onaylar.push(x); } // YG-1566
     const limitAsan = yetkili?.belge_durumu === 'Geçerli' ? await (await import('./yetki_ek.js')).yetkiliLimitAsanlar(b.db, o.kullanici) : []; // YG-1449
     // EKSD-6 (CEO 22.12.2026): Kullanıcılarım menüsü yalnız kurum yetkilisinde görünür (kurum bağı olmayan veya yetkili olmayan kurumsal kullanıcıda çıkmaz).

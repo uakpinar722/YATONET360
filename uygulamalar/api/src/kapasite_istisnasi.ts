@@ -48,7 +48,7 @@ export function kapasiteIstisnasiYollari(s: FastifyInstance, b: Baglam) {
   s.get('/kapasite-istisnasi', oturumlu, async (i, y) => {
     if (i.oturum!.grup !== 'LGM İç Rolü') return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
     if (!(await tod(i.oturum!.kullanici))) return { yetkili: false, kayitlar: [] };
-    const l = (await b.db.query(`SELECT x.kimlik, d.dosya_no, k.ticari_unvan, x.gerekce, x.talep_zamani, k.kapasite_is FROM kapasite_istisnasi x JOIN dosya d ON d.kimlik = x.dosya_ref JOIN kurulus k ON k.kimlik = x.kurulus_ref WHERE x.secenek IS NULL ORDER BY x.talep_zamani`)).rows;
+    const l = (await b.db.query(`SELECT x.kimlik, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, k.ticari_unvan, x.gerekce, x.talep_zamani, k.kapasite_is FROM kapasite_istisnasi x JOIN dosya d ON d.kimlik = x.dosya_ref JOIN kurulus k ON k.kimlik = x.kurulus_ref WHERE x.secenek IS NULL ORDER BY x.talep_zamani`)).rows;
     return { yetkili: true, secenekler: SECENEKLER, kayitlar: l };
   });
 

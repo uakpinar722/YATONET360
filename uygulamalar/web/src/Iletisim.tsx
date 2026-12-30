@@ -5,7 +5,7 @@ import { Bos } from './Bos';
 import { istek } from './api';
 import { belgeYukle } from './Kalite';
 import { Bolum } from './BolumAciklama';
-import { tarihSaat } from './bicim';
+import { tarihSaat, dosyaEt } from './bicim';
 import { DosyaYazismasi } from './DosyaYazismasi';
 
 // CEO 14.12.2026: alıcı listesi roldür; parantezde rolü o sırada yürüten personel. Yürüteni olmayan rol en altta, seçilemez.
@@ -26,7 +26,7 @@ function DisMesajlar({ yenile }: { yenile: () => void }) {
   return <><h1>Mesajlar</h1><Bolum b="Dosya Yazışmalarım" />
     {l.length === 0 ? <Bos m="Yazışma yapılabilecek dosyanız bulunmamaktadır." adim="Dosyanız açıldığında veya size iş emri verildiğinde dosyanın yazışması burada görünür." />
       : <>{l.length > 1 && <Aciklama>Yazışmasını açmak istediğiniz dosyayı seçiniz.</Aciklama>}
-        {l.map((x) => <button key={x.dosya} type="button" className={`secenek orta${secili === x.dosya ? ' secili-kart' : ''}`} onClick={() => setSecili(x.dosya)}><b>{x.dosya_no} · {x.yat_adi}</b>{x.okunmamis > 0 && <em className="rozet kirmizi">{x.okunmamis} yeni</em>}<span>{x.son_zaman ? `Son mesaj: ${saat(x.son_zaman)}` : 'Henüz mesaj yok'}</span></button>)}
+        {l.map((x) => <button key={x.dosya} type="button" className={`secenek orta${secili === x.dosya ? ' secili-kart' : ''}`} onClick={() => setSecili(x.dosya)}><b>{dosyaEt(x.dosya_no, x.yat_adi)}</b>{x.okunmamis > 0 && <em className="rozet kirmizi">{x.okunmamis} yeni</em>}<span>{x.son_zaman ? `Son mesaj: ${saat(x.son_zaman)}` : 'Henüz mesaj yok'}</span></button>)}
         {secili && <DosyaYazismasi key={secili} id={secili} />}</>}
   </>;
 }

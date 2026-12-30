@@ -109,7 +109,7 @@ export function gostergeYollari(s: FastifyInstance, b: Baglam) {
   s.get('/ramak-kala', oturumlu, async (i, y) => {
     const o = i.oturum!; if (o.grup !== 'LGM İç Rolü' || !(await isgMi(o.kullanici))) return yok(y);
     return {
-      bildirimler: (await b.db.query(`SELECT r.kimlik::text, r.faaliyet, r.aciklama, r.zaman, h.ad_soyad bildiren, d.dosya_no, r.onlem, s.ad_soyad sorumlu, r.onlem_hedef_tarihi::text, r.onlem_atama_zamani,
+      bildirimler: (await b.db.query(`SELECT r.kimlik::text, r.faaliyet, r.aciklama, r.zaman, h.ad_soyad bildiren, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, r.onlem, s.ad_soyad sorumlu, r.onlem_hedef_tarihi::text, r.onlem_atama_zamani,
         r.zaman + interval '120 hours' son FROM ramak_kala r JOIN kullanici_hesabi h ON h.kimlik = r.bildiren_ref LEFT JOIN dosya d ON d.kimlik = r.dosya_ref LEFT JOIN kullanici_hesabi s ON s.kimlik = r.onlem_sorumlu_ref
         WHERE r.onlem IS NULL OR r.zaman > now() - interval '90 days' ORDER BY (r.onlem IS NULL) DESC, r.zaman DESC LIMIT 200`)).rows,
       kisiler: (await b.db.query(`SELECT DISTINCT h.kimlik, h.ad_soyad FROM kullanici_hesabi h JOIN rol_atamasi a ON a.kullanici_ref = h.kimlik AND a.atama_durumu = 'Aktif' AND ${onizlemeDegil('a.kullanici_ref')} JOIN rol r ON r.kimlik = a.rol_ref WHERE r.kullanici_gruplari = 'LGM İç Rolü' ORDER BY h.ad_soyad`)).rows,

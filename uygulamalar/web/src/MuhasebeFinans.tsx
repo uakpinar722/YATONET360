@@ -16,6 +16,7 @@ import { KonuSayfasi, OturumBaglami, SiradakiAdim, bolumKimligi, bolumeGit, type
 import { TevkifatListesi } from './Tevkifat';
 import { FirmaOdemeleri, MahsupItirazlari, OnMuhasebe, TedarikciAcikFaturalar, VergiKayitlari } from './Ticari';
 import { TopluOdeme } from './TopluOdeme';
+import { dosyaEt } from './bicim';
 
 /**
  * EKS-6 (CEO 19.12.2026, ekran sadeliği hayati kuralı): Muhasebe ve Finans Uzmanı tek ekranda çalışır. Ekran dört sekmedir:
@@ -182,13 +183,13 @@ function MfSekmesi({ s, ad, yonlendirme, l, bolumSay, yenile }: { s: Exclude<MfS
   return <KonuSayfasi key={s} tekTalimat baslik={ad} sayfa={s} yonlendirme={yonlendirme} bekleyen={bek} bas={bas} bolumler={bolumler(s, liste, yenile)} />;
 }
 
-type Hareket = { kimlik: string; tarih: string; tutar: number; para_birimi: string; aciklama: string | null; karsi_taraf: string | null; eslesme_durumu: string; oneri_gerekcesi: string | null; fatura: string | null; fatura_no: string | null; dosya_no: string | null; kalan_eur: number | null };
+type Hareket = { kimlik: string; tarih: string; tutar: number; para_birimi: string; aciklama: string | null; karsi_taraf: string | null; eslesme_durumu: string; oneri_gerekcesi: string | null; fatura: string | null; fatura_no: string | null; dosya_no: string | null; yat_adi?: string | null; kalan_eur: number | null };
 /**
  * OND-05 (29.12.2026): banka ekstresi yükleme ve eşleşmeyen hareketlerde karar (mevcut /banka uçları). Önerilen fatura varsa tek düğmeyle eşleştirilir;
  * yoksa açık alacaklardan fatura seçilir. Reddet ve Kapsam Dışı gerekçe ister.
  */
 function BankaEkstresi() {
-  const [v, setV] = useState<{ hareketler: Hareket[]; karar: boolean } | null>(null); const [faturalar, setFaturalar] = useState<{ kimlik: string; dosya_no: string; fatura_no: string | null; muhatap: string; kalan: number }[]>([]);
+  const [v, setV] = useState<{ hareketler: Hareket[]; karar: boolean } | null>(null); const [faturalar, setFaturalar] = useState<{ kimlik: string; dosya_no: string; yat_adi?: string | null; fatura_no: string | null; muhatap: string; kalan: number }[]>([]);
   const [f, setF] = useState({ hesap: '', paraBirimi: 'EUR' }); const [dosya, setDosya] = useState<File | null>(null); const [m, setM] = useState(''); const [h, setH] = useState('');
   const [sec, setSec] = useState<Record<string, string>>({}); const [not, setNot] = useState<Record<string, string>>({});
   const yk = () => { void istek<NonNullable<typeof v>>('/banka/hareketler').then(setV).catch((e) => setH((e as Error).message)); void istek<typeof faturalar>('/tahsilat-izleme').then((x) => setFaturalar(Array.isArray(x) ? x : [])).catch(() => setFaturalar([])); };
@@ -207,9 +208,9 @@ function BankaEkstresi() {
         {v.hareketler.map((x) => { const fat = sec[x.kimlik] ?? x.fatura ?? ''; return <tr key={x.kimlik}>
           <td data-ad="Tarih" className="sut-dar">{x.tarih.split('-').reverse().join('.')}</td><td data-ad="Tutar" className="tutar">{tr(x.tutar)} {x.para_birimi === 'TRY' ? 'TL' : x.para_birimi}</td>
           <td data-ad="Açıklama">{[x.karsi_taraf, x.aciklama].filter(Boolean).join(' · ') || '—'}</td>
-          <td data-ad="Öneri">{x.fatura_no ? <><b>{x.fatura_no}</b>{x.dosya_no ? ` · ${x.dosya_no}` : ''}{x.oneri_gerekcesi ? <div className="not">{x.oneri_gerekcesi}</div> : null}</> : <em className={`rozet ${durumRenk(x.eslesme_durumu)}`}>{x.eslesme_durumu}</em>}</td>
+          <td data-ad="Öneri">{x.fatura_no ? <><b>{x.fatura_no}</b>{x.dosya_no ? ` · ${dosyaEt(x.dosya_no, x.yat_adi)}` : ''}{x.oneri_gerekcesi ? <div className="not">{x.oneri_gerekcesi}</div> : null}</> : <em className={`rozet ${durumRenk(x.eslesme_durumu)}`}>{x.eslesme_durumu}</em>}</td>
           <td data-ad="Karar">{v.karar && x.tutar > 0 ? <div className="tam">
-            {!x.fatura && <><label htmlFor={`be-f-${x.kimlik}`}>Eşleşecek Fatura</label><select id={`be-f-${x.kimlik}`} value={fat} onChange={(e) => setSec({ ...sec, [x.kimlik]: e.target.value })}><option value="">Seçiniz</option>{faturalar.map((z) => <option key={z.kimlik} value={z.kimlik}>{z.fatura_no ?? 'Proforma'} · {z.dosya_no} · {z.muhatap} · Kalan {tr(z.kalan)} EUR</option>)}</select></>}
+            {!x.fatura && <><label htmlFor={`be-f-${x.kimlik}`}>Eşleşecek Fatura</label><select id={`be-f-${x.kimlik}`} value={fat} onChange={(e) => setSec({ ...sec, [x.kimlik]: e.target.value })}><option value="">Seçiniz</option>{faturalar.map((z) => <option key={z.kimlik} value={z.kimlik}>{z.fatura_no ?? 'Proforma'} · {dosyaEt(z.dosya_no, z.yat_adi)} · {z.muhatap} · Kalan {tr(z.kalan)} EUR</option>)}</select></>}
             <label htmlFor={`be-n-${x.kimlik}`}>Gerekçe (Reddet ve Kapsam Dışında Zorunlu)</label><input id={`be-n-${x.kimlik}`} value={not[x.kimlik] ?? ''} onChange={(e) => setNot({ ...not, [x.kimlik]: e.target.value })} />
             <div className="dugmeler"><button className="btn2 kucuk evet" disabled={!fat} onClick={() => is(istek(`/banka/hareket/${x.kimlik}/karar`, { karar: 'Onayla', fatura: fat }), 'Hareket faturaya eşleşti; tahsilat kaydedildi.')}>Eşleştir</button>
               <button className="btn2 kucuk hayir cerceve" disabled={!not[x.kimlik]?.trim()} onClick={() => is(istek(`/banka/hareket/${x.kimlik}/karar`, { karar: 'Kapsam Dışı', not: not[x.kimlik] }), 'Hareket kapsam dışı işaretlendi.')}>Kapsam Dışı</button></div></div> : '—'}</td></tr>; })}

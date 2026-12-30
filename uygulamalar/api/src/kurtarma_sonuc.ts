@@ -129,7 +129,7 @@ async function onDoldur(db: Db, id: string) {
 export function kurtarmaSonucYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const firmam = async (k: string, id: string) => (await b.db.query(`SELECT o.kimlik, o.dosya_ref, o.baslama_zamani, d.dosya_no, d.dosya_sorumlusu_ref FROM kurtarma_operasyonu o JOIN dosya d ON d.kimlik = o.dosya_ref JOIN kurulus_kullanici x ON x.kurulus_ref = o.saglayici_ref WHERE o.kimlik = $1 AND x.kullanici_ref = $2`, [id, k])).rows[0];
+  const firmam = async (k: string, id: string) => (await b.db.query(`SELECT o.kimlik, o.dosya_ref, o.baslama_zamani, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.dosya_sorumlusu_ref FROM kurtarma_operasyonu o JOIN dosya d ON d.kimlik = o.dosya_ref JOIN kurulus_kullanici x ON x.kurulus_ref = o.saglayici_ref WHERE o.kimlik = $1 AND x.kullanici_ref = $2`, [id, k])).rows[0];
 
   s.get('/firma-portal/kurtarma/:id/sonuc', oturumlu, async (i, y) => {
     const { id } = i.params as { id: string };
@@ -180,7 +180,7 @@ export function kurtarmaSonucYollari(s: FastifyInstance, b: Baglam) {
   s.post('/kurtarma/:id/sonuc-kontrol', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { karar?: string; gerekce?: string; ekHizmet?: string; resmiBildirim?: string };
     if (!UUID.test(id)) return yok(y);
-    const k = (await b.db.query(`SELECT o.dosya_ref, o.hizmet_turu, d.dosya_no, d.dosya_sorumlusu_ref, s.veriler, (SELECT u.ticari_unvan FROM kurulus u WHERE u.kimlik = o.saglayici_ref) AS saglayici FROM kurtarma_operasyonu o JOIN dosya d ON d.kimlik = o.dosya_ref LEFT JOIN kurtarma_sonuc s ON s.operasyon_ref = o.kimlik WHERE o.kimlik = $1`, [id])).rows[0];
+    const k = (await b.db.query(`SELECT o.dosya_ref, o.hizmet_turu, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.dosya_sorumlusu_ref, s.veriler, (SELECT u.ticari_unvan FROM kurulus u WHERE u.kimlik = o.saglayici_ref) AS saglayici FROM kurtarma_operasyonu o JOIN dosya d ON d.kimlik = o.dosya_ref LEFT JOIN kurtarma_sonuc s ON s.operasyon_ref = o.kimlik WHERE o.kimlik = $1`, [id])).rows[0];
     if (!k || k.dosya_sorumlusu_ref !== o.kullanici) return yok(y);
     if (!['Onayla', 'İade'].includes(g.karar ?? '') || (g.karar === 'İade' && !g.gerekce?.trim())) return y.code(400).send({ hata: 'Karar geçersizdir; iadede gerekçe zorunludur.' });
     // YG-2086 KLN-2: yat sahibi nüshası onayla birlikte üretilir; S2 Ek Hizmet / Ek Süre Kaydı zorunlu ve tutarsız, S4 uyarısı varsa onay yerine iade, S6 yaralanmada resmî bildirim.

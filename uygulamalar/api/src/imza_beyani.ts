@@ -44,7 +44,7 @@ export function imzaBeyaniYollari(s: FastifyInstance, b: Baglam) {
   s.get('/imza-beyanlari', oturumlu, async (i, y) => {
     const o = i.oturum!; if (o.grup !== 'LGM İç Rolü') return yok(y);
     const kisiler = (await b.db.query(`SELECT kimlik, ad_soyad FROM kullanici_hesabi WHERE kullanici_grubu = 'LGM İç Rolü' AND kimlik <> $1 AND hesap_durumu = 'Aktif' AND ${onizlemeDegil('kimlik')} ORDER BY ad_soyad`, [o.kullanici])).rows;
-    const kayitlar = (await b.db.query(`SELECT i.kimlik, i.belge_turu, i.konu, i.icerik, i.durum, i.kisi_ref = $1 AS bana, i.hazirlayan_ref = $1 AS benim, h.ad_soyad kisi, z.ad_soyad hazirlayan, d.dosya_no, i.olusturma_zamani, i.sonuc_zamani, i.islak_gerekce
+    const kayitlar = (await b.db.query(`SELECT i.kimlik, i.belge_turu, i.konu, i.icerik, i.durum, i.kisi_ref = $1 AS bana, i.hazirlayan_ref = $1 AS benim, h.ad_soyad kisi, z.ad_soyad hazirlayan, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, i.olusturma_zamani, i.sonuc_zamani, i.islak_gerekce
       FROM imza_beyani i JOIN kullanici_hesabi h ON h.kimlik = i.kisi_ref JOIN kullanici_hesabi z ON z.kimlik = i.hazirlayan_ref LEFT JOIN dosya d ON d.kimlik = i.dosya_ref
       WHERE i.kisi_ref = $1 OR i.hazirlayan_ref = $1 ORDER BY i.durum = 'Onay Bekliyor' DESC, i.olusturma_zamani DESC LIMIT 100`, [o.kullanici])).rows;
     return { kisiler, kayitlar };

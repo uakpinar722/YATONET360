@@ -21,7 +21,7 @@ const ozet = (l: number[]) => ({ adet: l.length, medyan: yuzdelik(l, 0.5), p90: 
 
 /** YG-747: kapanan dosyada toplam geçen süre ve yetkili duraklamalar (sayacı durduran Beklemede işaretleri) düşülmüş net çalışma süresi, gün. */
 export async function cevrimSureleri(db: Db, bas: string, son: string) {
-  return (await db.query(`SELECT d.kimlik, d.dosya_no, d.hizmet_turu, coalesce(d.ana_teknik_brans, '—') brans, d.oncelik,
+  return (await db.query(`SELECT d.kimlik, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.hizmet_turu, coalesce(d.ana_teknik_brans, '—') brans, d.oncelik,
       (SELECT k.kurulus_ref FROM is_emri k WHERE k.dosya_ref = d.kimlik AND k.statu NOT IN ('İptal', 'Yerine Geçti') ORDER BY k.olusturma_zamani LIMIT 1) firma,
       extract(epoch FROM d.kapanis_zamani - d.acilis_tarihi) / 86400 toplam,
       coalesce((SELECT sum(extract(epoch FROM least(coalesce(b.kaldirilma_zamani, d.kapanis_zamani), d.kapanis_zamani) - b.olusturma_zamani)) / 86400 FROM beklemede_isareti b WHERE b.dosya_ref = d.kimlik AND b.sayac_durur), 0) durak
@@ -67,7 +67,7 @@ async function egilim(db: Db, aylar: string[]) {
 
 /** YG-750: maliyet ve süre sapması; ilk teklif, onaylı değişiklikler, fiilî fatura ve ilk tahminle fiilî teslim. */
 async function sapma(db: Db, bas: string, son: string) {
-  return (await db.query(`SELECT d.dosya_no,
+  return (await db.query(`SELECT d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi,
       (SELECT f.genel_toplam_eur FROM fiyat_teklifi f WHERE f.dosya_ref = d.kimlik AND f.teklif_turu = 'Fiyat Teklifi' AND f.gonderim_zamani IS NOT NULL ORDER BY f.gonderim_zamani LIMIT 1) ilk_plan,
       (SELECT coalesce(sum(p.bedel_farki_eur), 0) FROM degisiklik_protokolu p WHERE p.dosya_ref = d.kimlik AND p.durum = 'Onaylandı') onayli_degisiklik,
       (SELECT string_agg(p.tur || ': ' || left(p.onerilen, 60), '; ') FROM degisiklik_protokolu p WHERE p.dosya_ref = d.kimlik AND p.durum = 'Onaylandı') degisiklik_nedeni,

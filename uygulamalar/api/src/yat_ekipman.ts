@@ -45,8 +45,8 @@ export function yatEkipmanYollari(s: FastifyInstance, b: Baglam) {
     const q = async (sql: string) => (await b.db.query(sql, [id])).rows;
     return {
       ekipman: { kimlik: e.kimlik, ekipmanNo: e.ekipman_no, ad: e.ad, sistem: e.sistem, marka: e.marka, model: e.model, seriNo: e.seri_no },
-      bulgular: await q(`SELECT u.bulgu_no, u.aciklama, u.hasar_onem_derecesi, d.dosya_no FROM bulgu u JOIN dosya d ON d.kimlik = u.dosya_ref WHERE u.ekipman_ref = $1 ORDER BY u.olusturma_zamani`),
-      parcalar: await q(`SELECT p.parca_adi, p.konum, d.dosya_no FROM sokulen_parca p JOIN dosya d ON d.kimlik = p.dosya_ref WHERE p.ekipman_ref = $1`),
+      bulgular: await q(`SELECT u.bulgu_no, u.aciklama, u.hasar_onem_derecesi, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM bulgu u JOIN dosya d ON d.kimlik = u.dosya_ref WHERE u.ekipman_ref = $1 ORDER BY u.olusturma_zamani`),
+      parcalar: await q(`SELECT p.parca_adi, p.konum, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM sokulen_parca p JOIN dosya d ON d.kimlik = p.dosya_ref WHERE p.ekipman_ref = $1`),
       kalemler: await q(`SELECT e.is_emri_no, k.aciklama FROM is_emri_kalemi k JOIN is_emri e ON e.kimlik = k.is_emri_ref WHERE k.ekipman_ref = $1`),
     };
   });

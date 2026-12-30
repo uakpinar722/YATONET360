@@ -289,7 +289,7 @@ export async function sicilBelgeSureIsle(db: Pool, simdi = new Date()): Promise<
 /** YG-141: geçici onarım süresi ve kontrol hatırlatması; su alma riskinde ilk 3 gün her gün, sonra haftalık, diğerlerinde haftalık. */
 export async function geciciOnarimIsle(db: Pool, simdi = new Date()): Promise<number> {
   let n = 0;
-  for (const g of (await db.query(`SELECT o.*, d.dosya_no FROM gecici_onarim o JOIN dosya d ON d.kimlik = o.dosya_ref WHERE o.durum = 'Açık'`)).rows) {
+  for (const g of (await db.query(`SELECT o.*, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM gecici_onarim o JOIN dosya d ON d.kimlik = o.dosya_ref WHERE o.durum = 'Açık'`)).rows) {
     const gecen = Math.floor((simdi.getTime() - new Date(g.uygulama_tarihi).getTime()) / 86_400_000);
     if (new Date(g.son_gecerlilik).getTime() < simdi.getTime() - 86_400_000) { if (await birKez(db, 'gecici_sure', `${g.kimlik}:${g.uzatma_sayisi}`)) { await bildir(db, { olay: `gecici-sure:${g.kimlik}:${g.uzatma_sayisi}`, kullanicilar: [g.sorumlu_ref], baslik: `${g.dosya_no} · Geçici Onarım Süresi Doldu`, ozet: g.islem, oncelik: 'Yüksek' }); n++; } continue; }
     const kontrol = g.su_alma_riski && gecen <= 3 ? gecen >= 0 : gecen > 0 && gecen % 7 === 0;
@@ -473,14 +473,14 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
   // V-186: itiraz sonuçlanana kadar mahsup durur. Kabulde mahsup iptal edilir, önceden düşülen tutar için iade görevi açılır; retle kaldığı yerden sürer.
   s.get('/mahsup-itirazlar', oturumlu, async (i, y) => {
     if (!(await rolVar(i.oturum!.kullanici, [TID]))) return y.code(403).send({ hata: 'Mahsup itirazlarını Ticari İşler Direktörü görür.' });
-    return (await b.db.query(`SELECT m.kimlik, m.tur, m.tutar_eur, m.kalan_eur, m.aciklama, m.firma_itiraz, u.ticari_unvan, d.dosya_no FROM hakedis_mahsubu m JOIN kurulus u ON u.kimlik = m.kurulus_ref JOIN dosya d ON d.kimlik = m.dosya_ref WHERE m.firma_itiraz IS NOT NULL AND m.itiraz_sonucu IS NULL ORDER BY m.firma_itiraz_zamani`)).rows;
+    return (await b.db.query(`SELECT m.kimlik, m.tur, m.tutar_eur, m.kalan_eur, m.aciklama, m.firma_itiraz, u.ticari_unvan, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM hakedis_mahsubu m JOIN kurulus u ON u.kimlik = m.kurulus_ref JOIN dosya d ON d.kimlik = m.dosya_ref WHERE m.firma_itiraz IS NOT NULL AND m.itiraz_sonucu IS NULL ORDER BY m.firma_itiraz_zamani`)).rows;
   });
   s.post('/mahsup/:id/itiraz-karar', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { karar?: string; gerekce?: string };
     if (!UUID.test(id)) return yok(y);
     if (!(await rolVar(o.kullanici, [TID]))) return y.code(403).send({ hata: 'İtiraz kararını Ticari İşler Direktörü verir.' });
     if (!['Kabul', 'Ret'].includes(g.karar ?? '') || !g.gerekce?.trim()) return y.code(400).send({ hata: 'Karar ve gerekçeyi girmenizi rica ederiz.' });
-    const m = (await b.db.query(`SELECT m.kurulus_ref, m.dosya_ref, m.tur, m.tutar_eur, m.kalan_eur, d.dosya_no FROM hakedis_mahsubu m JOIN dosya d ON d.kimlik = m.dosya_ref WHERE m.kimlik = $1 AND m.firma_itiraz IS NOT NULL AND m.itiraz_sonucu IS NULL`, [id])).rows[0];
+    const m = (await b.db.query(`SELECT m.kurulus_ref, m.dosya_ref, m.tur, m.tutar_eur, m.kalan_eur, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM hakedis_mahsubu m JOIN dosya d ON d.kimlik = m.dosya_ref WHERE m.kimlik = $1 AND m.firma_itiraz IS NOT NULL AND m.itiraz_sonucu IS NULL`, [id])).rows[0];
     if (!m) return y.code(409).send({ hata: 'Karar bekleyen itiraz bulunmamaktadır.' });
     const dusulen = Math.round((Number(m.tutar_eur) - Number(m.kalan_eur)) * 100) / 100;
     await hakedisMahsubuGuncelleItirazSonucu(b.db, [id, g.karar, g.gerekce.trim(), o.kullanici]);
@@ -596,7 +596,7 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
   s.get('/ekip-karti/:kod', async (i, y) => {
     const { kod } = i.params as { kod: string };
     if (!/^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(kod)) return yok(y);
-    const k = (await b.db.query(`SELECT p.ad_soyad, p.gorev, k.gecerlilik_bitis::text, d.dosya_no, k.iptal_zamani IS NULL AND p.aktif AND k.gecerlilik_bitis >= current_date AND e.statu NOT IN ('İptal', 'Kapalı') AS gecerli FROM ekip_karti k JOIN firma_personeli p ON p.kimlik = k.personel_ref JOIN is_emri e ON e.kimlik = k.is_emri_ref JOIN dosya d ON d.kimlik = e.dosya_ref WHERE k.kod = $1`, [kod])).rows[0];
+    const k = (await b.db.query(`SELECT p.ad_soyad, p.gorev, k.gecerlilik_bitis::text, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, k.iptal_zamani IS NULL AND p.aktif AND k.gecerlilik_bitis >= current_date AND e.statu NOT IN ('İptal', 'Kapalı') AS gecerli FROM ekip_karti k JOIN firma_personeli p ON p.kimlik = k.personel_ref JOIN is_emri e ON e.kimlik = k.is_emri_ref JOIN dosya d ON d.kimlik = e.dosya_ref WHERE k.kod = $1`, [kod])).rows[0];
     if (!k) return yok(y);
     return { ifade: 'LİMİT GLOBAL MARINE adına görevli', ad: k.ad_soyad, gorev: k.gorev, gecerlilik: k.gecerlilik_bitis, dosyaNo: k.dosya_no, gecerli: k.gecerli };
   });
@@ -911,7 +911,7 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
   // YG-1654: geçici askıdaki firmaların karar bekleyen açık işleri (dosya bazında öneri); Strateji ve Paydaş İlişkileri Direktörlüğü izler, kararı Dosya Sorumlusu veya Operasyon Müdürü verir.
   s.get('/aski/acik-isler', oturumlu, async (i, y) => {
     if (!(await rolVar(i.oturum!.kullanici, [FYM, BTD]))) return yok(y);
-    return (await b.db.query(`SELECT a.kimlik, k.ticari_unvan, e.is_emri_no, e.statu, d.dosya_no, a.oneri, h.ad_soyad dosya_sorumlusu, a.olusturma_zamani FROM aski_is_karari a JOIN kurulus k ON k.kimlik = a.kurulus_ref JOIN is_emri e ON e.kimlik = a.is_emri_ref JOIN dosya d ON d.kimlik = e.dosya_ref LEFT JOIN kullanici_hesabi h ON h.kimlik = d.dosya_sorumlusu_ref
+    return (await b.db.query(`SELECT a.kimlik, k.ticari_unvan, e.is_emri_no, e.statu, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, a.oneri, h.ad_soyad dosya_sorumlusu, a.olusturma_zamani FROM aski_is_karari a JOIN kurulus k ON k.kimlik = a.kurulus_ref JOIN is_emri e ON e.kimlik = a.is_emri_ref JOIN dosya d ON d.kimlik = e.dosya_ref LEFT JOIN kullanici_hesabi h ON h.kimlik = d.dosya_sorumlusu_ref
       WHERE a.karar IS NULL AND k.ag_statusu = 'Geçici Askıda' ORDER BY k.ticari_unvan, d.dosya_no LIMIT 100`)).rows;
   });
   s.post('/aski-karari/:id', oturumlu, async (i, y) => {

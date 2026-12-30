@@ -4,7 +4,7 @@ import type { FastifyInstance } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
-import { BILDIRIM_TAMAMLANDI, bildir, bildirimGizle, mesaiIcinde, tumBildirimOkundu } from './bildirim.js';
+import { BILDIRIM_TAMAMLANDI, bildir, dosyaNoEtiketle, bildirimGizle, mesaiIcinde, tumBildirimOkundu } from './bildirim.js';
 import { KAPANIS } from './kapanis.js';
 import { rolSahipleri, uzmanSonMakamDuzelt, zinciriDuzelt } from './makam.js';
 import { etkinRoller } from './yetki.js';
@@ -480,6 +480,8 @@ export function isYollari(s: FastifyInstance, b: Baglam) {
       if (!erisim.has(r.dosya_no)) { const k = (await b.db.query(`SELECT kimlik FROM dosya WHERE dosya_no = $1`, [r.dosya_no])).rows[0]?.kimlik as string | undefined; erisim.set(r.dosya_no, Boolean(k && (await dosyaErisimi(b.db, i.oturum!.kullanici, k)))); }
       r.dosya_erisimi = erisim.get(r.dosya_no);
     }
+    // DNY-1: başlık ve özetteki dosya numarası yat adıyla gösterilir (kayıt yalın kalır).
+    for (const r of rows) [r.baslik, r.ozet] = await dosyaNoEtiketle(b.db, r.baslik, r.ozet);
     return rows;
   });
   s.post('/bildirim/:id/gizle', oturumlu, async (i, y) => {

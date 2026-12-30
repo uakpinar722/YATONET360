@@ -12,7 +12,7 @@ const TARIH = /^\d{4}-\d{2}-\d{2}$/;
 /** YG-072: baz tarihi açıklamasız geçen kilometre taşı için Dosya Sorumlusuna bir kez görev açılır. */
 export async function kilometreIsle(db: Pool, simdi = new Date()): Promise<number> {
   let n = 0; const bugun = simdi.toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
-  for (const k of (await db.query(`SELECT k.kimlik, k.ad, d.dosya_no, d.dosya_sorumlusu_ref FROM kilometre_tasi k JOIN dosya d ON d.kimlik = k.dosya_ref WHERE k.gerceklesme_tarihi IS NULL AND k.baz_tarih < $1::date AND k.gecikme_nedeni IS NULL AND d.statu <> 'Kapalı'`, [bugun])).rows) {
+  for (const k of (await db.query(`SELECT k.kimlik, k.ad, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.dosya_sorumlusu_ref FROM kilometre_tasi k JOIN dosya d ON d.kimlik = k.dosya_ref WHERE k.gerceklesme_tarihi IS NULL AND k.baz_tarih < $1::date AND k.gecikme_nedeni IS NULL AND d.statu <> 'Kapalı'`, [bugun])).rows) {
     if (!k.dosya_sorumlusu_ref || !(await birKez(db, 'kilometre_gecikme', k.kimlik))) continue;
     await kartAc(db, { tur: 'Kilometre Taşı Gecikmesi', kategori: 'gorev', baslik: `${k.dosya_no} · ${k.ad} · Baz Tarih Aşıldı`, ozet: 'Gecikme nedeni, azaltıcı eylem ve sonraki etkiyi giriniz.', oncelik: 'Yüksek', sahipKullanici: k.dosya_sorumlusu_ref, nesneTuru: 'Kilometre Taşı', nesneKimligi: k.kimlik });
     n++;

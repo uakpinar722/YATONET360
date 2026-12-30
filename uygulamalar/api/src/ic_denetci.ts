@@ -77,7 +77,7 @@ export function icDenetciYollari(s: FastifyInstance, b: Baglam) {
   });
 
   // Dosya örneklemi incelemesi (YG-808, ¶2206, ¶2218): atanan denetçi sonucu ve FR-KLT-011 denetim bulguları alanını (sınıf, kanıt, sorumlu, hedef tarih) kaydeder.
-  s.get('/ic-denetim/orneklemim', oturumlu, async (i) => (await b.db.query(`SELECT o.donem, d.kimlik, d.dosya_no, o.inceleme_sonucu FROM ic_denetim_orneklemi o JOIN dosya d ON d.kimlik = o.dosya_ref WHERE o.denetci_ref = $1 AND o.inceleme_sonucu IS NULL ORDER BY o.donem, d.dosya_no`, [i.oturum!.kullanici])).rows);
+  s.get('/ic-denetim/orneklemim', oturumlu, async (i) => (await b.db.query(`SELECT o.donem, d.kimlik, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, o.inceleme_sonucu FROM ic_denetim_orneklemi o JOIN dosya d ON d.kimlik = o.dosya_ref WHERE o.denetci_ref = $1 AND o.inceleme_sonucu IS NULL ORDER BY o.donem, d.dosya_no`, [i.oturum!.kullanici])).rows);
   s.post('/ic-denetim/orneklem/:donem/:dosya/inceleme', oturumlu, async (i, y) => {
     const o = i.oturum!; const { donem, dosya } = i.params as { donem: string; dosya: string }; const g = (i.body ?? {}) as { sonuc?: string; sinif?: string; kanit?: string; sorumlu?: string; hedef?: string };
     if (!UUID.test(dosya) || !(await rolde(o.kullanici, [ID, IDM]))) return yok(y);

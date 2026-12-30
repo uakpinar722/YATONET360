@@ -44,7 +44,7 @@ export function numaraDogrulamaYollari(s: FastifyInstance, b: Baglam) {
   s.post('/dosya-tarafi/:id/numara-dogrula', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!UUID.test(id) || o.grup !== 'LGM İç Rolü') return yok(y);
-    const t = (await b.db.query(`SELECT t.kimlik, t.telefon, t.dosya_ref, d.dosya_no, d.yazisma_dili FROM dosya_tarafi t JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.kimlik = $1 AND t.aktif`, [id])).rows[0];
+    const t = (await b.db.query(`SELECT t.kimlik, t.telefon, t.dosya_ref, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.yazisma_dili FROM dosya_tarafi t JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.kimlik = $1 AND t.aktif`, [id])).rows[0];
     if (!t || !(await dosyaErisimi(b.db, o.kullanici, t.dosya_ref))) return yok(y);
     if (!t.telefon?.trim()) return y.code(409).send({ hata: 'Tarafın kayıtlı telefon numarası yoktur.' });
     if ((await b.db.query(`SELECT 1 FROM numara_dogrulama WHERE dosya_tarafi_ref = $1 AND olusturma_zamani > now() - interval '10 minutes' LIMIT 1`, [id])).rowCount) return y.code(429).send({ hata: 'Doğrulama bağlantısı az önce gönderildi; 10 dakika sonra yeniden deneyiniz.' });

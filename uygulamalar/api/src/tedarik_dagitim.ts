@@ -31,7 +31,7 @@ export function tedarikDagitimYollari(s: FastifyInstance, b: Baglam) {
   // YG-1592, YG-1593: Dağıtım Bekleyen Talepler (öncelik → kalan süre → geliş) ve Ekip Uyarıları (48 saati aşan tedarikçi kabulü, geciken teslim).
   s.get('/tedarik-pano', oturumlu, async (i, y) => {
     const r = await roller(i.oturum!.kullanici); if (!r.some((x) => GORUR.includes(x))) return yok(y);
-    const bekleyen = (await b.db.query(`SELECT f.kimlik, f.kayit_no, d.dosya_no, coalesce(d.oncelik, 'Normal') oncelik, f.onay_zamani, k.son_zaman, (SELECT t.cikar_beyani FROM tedarik_dagitim t WHERE t.form_ref = f.kimlik) cikar FROM form_kaydi f LEFT JOIN dosya d ON d.kimlik = f.dosya_ref
+    const bekleyen = (await b.db.query(`SELECT f.kimlik, f.kayit_no, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, coalesce(d.oncelik, 'Normal') oncelik, f.onay_zamani, k.son_zaman, (SELECT t.cikar_beyani FROM tedarik_dagitim t WHERE t.form_ref = f.kimlik) cikar FROM form_kaydi f LEFT JOIN dosya d ON d.kimlik = f.dosya_ref
         LEFT JOIN is_karti k ON k.tur = 'Talep Dağıtımı' AND k.nesne_kimligi = f.kimlik::text AND k.durum = 'Bekliyor'
       WHERE f.form_kodu = 'FR-MLZ-001' AND f.durum = 'Onaylı' AND NOT EXISTS (SELECT 1 FROM tedarik_dagitim t WHERE t.form_ref = f.kimlik AND t.cikar_beyani IS NULL)
       ORDER BY CASE d.oncelik WHEN 'Kritik' THEN 0 WHEN 'Yüksek' THEN 1 WHEN 'Normal' THEN 2 ELSE 3 END, k.son_zaman NULLS LAST, f.onay_zamani LIMIT 100`)).rows;
@@ -52,7 +52,7 @@ export function tedarikDagitimYollari(s: FastifyInstance, b: Baglam) {
     const parca = (q.parca ?? '').trim(); const urun = (q.urun ?? '').trim(); const lot = (q.lot ?? '').trim();
     if (![parca, urun, lot].some((x) => x.length >= 3)) return y.code(400).send({ hata: 'Üretici parça no, ürün tanımı veya lot numarasından en az birini (en az 3 karakter) yazınız.' });
     const kacis = (x: string) => `%${x.replace(/[\\%_]/g, (z) => `\\${z}`)}%`;
-    return (await b.db.query(`SELECT m.kimlik, m.kayit_no, m.lot_no, m.kabul_karari, m.miktar, k.urun_tanimi, k.uretici_parca_no, s.siparis_no, s.statu siparis_durumu, d.dosya_no, d.statu dosya_durumu, ku.ticari_unvan tedarikci
+    return (await b.db.query(`SELECT m.kimlik, m.kayit_no, m.lot_no, m.kabul_karari, m.miktar, k.urun_tanimi, k.uretici_parca_no, s.siparis_no, s.statu siparis_durumu, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.statu dosya_durumu, ku.ticari_unvan tedarikci
         FROM malzeme_giris_kabulu m JOIN tedarik_siparisi s ON s.kimlik = m.siparis_ref JOIN tedarik_siparisi_kalemi k ON k.siparis_ref = m.siparis_ref AND k.satir_no = m.satir_no JOIN dosya d ON d.kimlik = s.dosya_ref JOIN kurulus ku ON ku.kimlik = s.kurulus_ref
        WHERE ($1 = '' OR k.uretici_parca_no ILIKE $4) AND ($2 = '' OR k.urun_tanimi ILIKE $5) AND ($3 = '' OR m.lot_no ILIKE $6)
        ORDER BY m.olusturma_zamani DESC LIMIT 200`, [parca, urun, lot, kacis(parca), kacis(urun), kacis(lot)])).rows;
@@ -98,7 +98,7 @@ export function tedarikDagitimYollari(s: FastifyInstance, b: Baglam) {
   // YG-1590: Tedarik Uzmanının kendi talepleri, siparişleri ve uyarıları.
   s.get('/tedarik-sorumlusu-pano', oturumlu, async (i, y) => {
     const o = i.oturum!; if (!(await roller(o.kullanici)).includes(TS)) return yok(y);
-    const talepler = (await b.db.query(`SELECT f.kimlik, f.kayit_no, d.dosya_no, coalesce(d.oncelik, 'Normal') oncelik, t.zaman FROM tedarik_dagitim t JOIN form_kaydi f ON f.kimlik = t.form_ref LEFT JOIN dosya d ON d.kimlik = f.dosya_ref
+    const talepler = (await b.db.query(`SELECT f.kimlik, f.kayit_no, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, coalesce(d.oncelik, 'Normal') oncelik, t.zaman FROM tedarik_dagitim t JOIN form_kaydi f ON f.kimlik = t.form_ref LEFT JOIN dosya d ON d.kimlik = f.dosya_ref
       WHERE t.sorumlu_ref = $1 AND EXISTS (SELECT 1 FROM is_karti k WHERE k.tur = 'Malzeme Talebi' AND k.nesne_kimligi = f.kimlik::text AND k.durum = 'Bekliyor') ORDER BY t.zaman`, [o.kullanici])).rows;
     const siparisler = (await b.db.query(`SELECT s.kimlik, s.siparis_no, s.statu, s.tedarikci_kabul, s.teslim_tarihi::text, s.dosya_ref, s.hazirlayan_ref = $1 AS benim, (SELECT x.rol_adi FROM is_karti k JOIN rol x ON x.kimlik = k.zincir[k.kademe + 1] WHERE k.tur = 'Tedarik Siparişi' AND k.nesne_kimligi = s.kimlik::text AND k.durum = 'Bekliyor' LIMIT 1) makam
       FROM tedarik_siparisi s WHERE s.hazirlayan_ref = $1 AND s.statu NOT IN ('Kapalı', 'İptal') ORDER BY s.olusturma_zamani DESC LIMIT 50`, [o.kullanici])).rows;

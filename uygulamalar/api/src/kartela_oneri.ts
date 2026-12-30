@@ -196,7 +196,7 @@ export function kartelaOneriYollari(s: FastifyInstance, b: Baglam) {
   s.get('/kartela-onerileri', oturumlu, async (i, y) => {
     const r = await roller(i.oturum!.kullanici);
     if (!r.some((x) => [OM, TM, 'Ticari İşler Direktörü'].includes(x))) return y.code(403).send({ hata: 'Kartela önerilerini Operasyon Müdürü ve Teknik Müdür onaylar.' });
-    const l = (await b.db.query(`SELECT q.kimlik kuyruk, o.kimlik oneri, d.dosya_no, coalesce(q.aciklama, o.islem) aciklama, coalesce(q.birim, o.birim) birim, coalesce(q.durum, 'Öneri Hazırlandı') durum, coalesce(q.oneriler, '[]'::jsonb) oneriler,
+    const l = (await b.db.query(`SELECT q.kimlik kuyruk, o.kimlik oneri, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, coalesce(q.aciklama, o.islem) aciklama, coalesce(q.birim, o.birim) birim, coalesce(q.durum, 'Öneri Hazırlandı') durum, coalesce(q.oneriler, '[]'::jsonb) oneriler,
         q.maliyet_onerisi_eur, q.maliyet_kaynagi, o.ana_brans, o.alt_brans, o.tali_brans, o.islem, o.birim oneri_birim, o.maliyet_eur, o.om_onay_zamani IS NOT NULL om_onay, o.tm_onay_zamani IS NOT NULL tm_onay, coalesce(q.olusturma_zamani, o.olusturma_zamani) olusturma_zamani
       FROM katalog_gelistirme_kaydi q FULL JOIN kart_onerisi o ON o.kimlik = q.kart_onerisi_ref AND o.durum = 'Onayda'
       JOIN dosya d ON d.kimlik = coalesce(q.dosya_ref, o.dosya_ref)

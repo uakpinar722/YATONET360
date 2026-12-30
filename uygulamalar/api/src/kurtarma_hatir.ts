@@ -14,7 +14,7 @@ const AZAMI = 3;
  */
 export async function kurtarmaOnayHatirlat(db: Pool, simdi = new Date()): Promise<number> {
   let n = 0;
-  const { rows } = await db.query(`SELECT k.kimlik, k.acil, k.olusturma_zamani, k.saglayici_ref, k.yat_sahibi_onay_zamani, k.firma_onay_zamani, k.koordinator_onay_zamani, d.dosya_no, t.alici_kullanici_ref
+  const { rows } = await db.query(`SELECT k.kimlik, k.acil, k.olusturma_zamani, k.saglayici_ref, k.yat_sahibi_onay_zamani, k.firma_onay_zamani, k.koordinator_onay_zamani, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, t.alici_kullanici_ref
     FROM kurtarma_operasyonu k JOIN dosya d ON d.kimlik = k.dosya_ref LEFT JOIN onay_talebi t ON t.kimlik = k.onay_talebi_ref
     WHERE d.statu <> 'Kapalı' AND (k.yat_sahibi_onay_zamani IS NULL OR k.firma_onay_zamani IS NULL OR k.koordinator_onay_zamani IS NULL)`);
   for (const k of rows) {

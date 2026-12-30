@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { OnayaGonder } from './Dugme';
-import { tarih } from './bicim';
+import { tarih, dosyaEt } from './bicim';
 import { Bolum, Talimat } from './BolumAciklama';
 
 /** YG-1667, TZ-7: kapasitesi dolu firma için Dosya Sorumlusu gerekçeyle istisna ister (Teknik ve Operasyon Direktörü, 24 saat). */
@@ -14,7 +14,7 @@ export function KapasiteIstisnaIste({ dosya, firma }: { dosya: string; firma: st
   </details>;
 }
 
-type K = { kimlik: string; dosya_no: string; ticari_unvan: string; gerekce: string; talep_zamani: string; kapasite_is: number | null };
+type K = { kimlik: string; dosya_no: string; yat_adi?: string | null; ticari_unvan: string; gerekce: string; talep_zamani: string; kapasite_is: number | null };
 
 /** YG-1667, YG-1668, TZ-7: Teknik ve Operasyon Direktörü üç seçenekten biriyle "Kararı Kaydet" der. */
 export function KapasiteIstisnaKarar() {
@@ -24,7 +24,7 @@ export function KapasiteIstisnaKarar() {
   if (!v || !v.kayitlar.length) return null;
   return <><Bolum b="Kapasite İstisnası Kararları" />{m && <div className="not" role="status">{m}</div>}
     {v.kayitlar.map((x) => { const s = f[x.kimlik] ?? {}; const set = (y: typeof s) => setF({ ...f, [x.kimlik]: { ...s, ...y } });
-      return <div key={x.kimlik} className="ozet kart-sol"><b>{x.dosya_no} · {x.ticari_unvan}</b><div>Beyan edilen kapasite: {x.kapasite_is ?? '—'} iş · Talep: {tarih(x.talep_zamani)} · {x.gerekce}</div>
+      return <div key={x.kimlik} className="ozet kart-sol"><b>{dosyaEt(x.dosya_no, x.yat_adi)} · {x.ticari_unvan}</b><div>Beyan edilen kapasite: {x.kapasite_is ?? '—'} iş · Talep: {tarih(x.talep_zamani)} · {x.gerekce}</div>
         <label htmlFor={`kis-${x.kimlik}`}>Karar</label><select id={`kis-${x.kimlik}`} value={s.s ?? ''} onChange={(e) => set({ s: e.target.value })}><option value="">Seçiniz</option>{v.secenekler.map((o) => <option key={o}>{o}</option>)}</select>
         {s.s === 'Hedef Süre Uzatılarak Kabul' && <><label htmlFor={`kit-${x.kimlik}`}>Yeni Hedef Tarih</label><input id={`kit-${x.kimlik}`} type="date" value={s.t ?? ''} onChange={(e) => set({ t: e.target.value })} /></>}
         <label htmlFor={`kia-${x.kimlik}`}>Karar Açıklaması</label><input id={`kia-${x.kimlik}`} value={s.a ?? ''} onChange={(e) => set({ a: e.target.value })} />

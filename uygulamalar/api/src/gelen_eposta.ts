@@ -286,7 +286,7 @@ export function gelenEpostaYollari(s: FastifyInstance, b: Baglam) {
     if (o.grup !== 'LGM İç Rolü' || !h?.tam) return yok(y);
     if (q.cevapsiz === '1' && !h.yonetici) return y.code(403).send({ hata: 'Cevapsız e-posta görünümü birim yöneticisinindir.' });
     const l = (await b.db.query(`SELECT e.kimlik, e.gonderen, e.gonderen_adi, e.gonderen_turu, e.konu, left(e.metin, 2000) metin, e.ekler, e.alinma_zamani, e.oncelik, e.kritik_sozcuk, e.guvenlik_olayi, e.durum, e.aktarim_son_zamani, e.yanitlandi, e.silinecek,
-        coalesce((SELECT json_agg(json_build_object('kimlik', d.kimlik, 'dosyaNo', d.dosya_no) ORDER BY d.dosya_no) FROM dosya d WHERE d.kimlik = ANY(e.onerilen_dosyalar)), '[]') oneriler
+        coalesce((SELECT json_agg(json_build_object('kimlik', d.kimlik, 'dosyaNo', d.dosya_no, 'yat', (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref)) ORDER BY d.dosya_no) FROM dosya d WHERE d.kimlik = ANY(e.onerilen_dosyalar)), '[]') oneriler
       FROM gelen_eposta e WHERE e.kutu = $1 AND ($2 OR e.durum = 'Bekliyor') AND (NOT $2 OR (NOT e.yanitlandi AND e.durum <> 'Kapatıldı'))
       ORDER BY (e.oncelik = 'Kritik') DESC, e.alinma_zamani LIMIT 200`, [kod, q.cevapsiz === '1'])).rows;
     return l.filter((e) => gorunur(e, h)).map(({ ekler, ...e }) => ({ ...e, ekler: (ekler as { ad: string; red?: string }[]).map((x) => ({ ad: x.ad, red: x.red ?? null })), gecikti: e.durum === 'Bekliyor' && new Date(e.aktarim_son_zamani) < new Date() }));

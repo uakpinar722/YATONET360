@@ -19,7 +19,7 @@ export function topluOdemeYollari(s: FastifyInstance, b: Baglam) {
     const q = String((i.query as { sigortaci?: string }).sigortaci ?? '').trim();
     return {
       sigortacilar: (await b.db.query(`SELECT DISTINCT s.sigortaci_adi FROM musteri_faturasi f JOIN dosya_sigorta_kaydi s ON s.dosya_ref = f.dosya_ref WHERE f.muhatap = 'Sigorta Şirketi' AND f.durum IN ('Faturalandı', 'Kısmi Tahsil') AND s.sigortaci_adi IS NOT NULL ORDER BY 1`)).rows.map((r) => r.sigortaci_adi as string),
-      faturalar: q ? (await b.db.query(`SELECT f.kimlik, f.fatura_no, f.proforma_no, d.dosya_no, f.toplam_eur, f.tahsil_edilen_eur FROM musteri_faturasi f JOIN dosya d ON d.kimlik = f.dosya_ref JOIN dosya_sigorta_kaydi s ON s.dosya_ref = f.dosya_ref WHERE f.muhatap = 'Sigorta Şirketi' AND f.durum IN ('Faturalandı', 'Kısmi Tahsil') AND lower(s.sigortaci_adi) = lower($1) ORDER BY f.vade NULLS LAST`, [q])).rows : [],
+      faturalar: q ? (await b.db.query(`SELECT f.kimlik, f.fatura_no, f.proforma_no, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, f.toplam_eur, f.tahsil_edilen_eur FROM musteri_faturasi f JOIN dosya d ON d.kimlik = f.dosya_ref JOIN dosya_sigorta_kaydi s ON s.dosya_ref = f.dosya_ref WHERE f.muhatap = 'Sigorta Şirketi' AND f.durum IN ('Faturalandı', 'Kısmi Tahsil') AND lower(s.sigortaci_adi) = lower($1) ORDER BY f.vade NULLS LAST`, [q])).rows : [],
       odemeler: (await b.db.query(`SELECT kimlik, sigortaci_adi, toplam_eur, tarih::text, banka_referansi, bildirim_no FROM sigorta_toplu_odeme ORDER BY olusturma_zamani DESC LIMIT 50`)).rows,
     };
   });

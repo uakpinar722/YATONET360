@@ -274,7 +274,7 @@ export function gelenIletiYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; if (o.grup !== 'LGM İç Rolü') return yok(y);
     const genel = await iletiYetkisi(b.db, o.kullanici, { kullanici_ref: null, onerilen_dosyalar: [] });
     const r = (await b.db.query(`SELECT i.kimlik, i.gonderen, i.gonderen_turu, i.icerik_turu, i.metin, i.konum, i.medya_adi, i.alinma_zamani, i.oncelik, i.kritik_sozcuk, i.durum, i.aktarim_son_zamani, i.otomatik_yanit,
-        coalesce((SELECT json_agg(json_build_object('kimlik', d.kimlik, 'dosyaNo', d.dosya_no) ORDER BY d.dosya_no) FROM dosya d WHERE d.kimlik = ANY(i.onerilen_dosyalar)), '[]') oneriler
+        coalesce((SELECT json_agg(json_build_object('kimlik', d.kimlik, 'dosyaNo', d.dosya_no, 'yat', (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref)) ORDER BY d.dosya_no) FROM dosya d WHERE d.kimlik = ANY(i.onerilen_dosyalar)), '[]') oneriler
       FROM gelen_ileti i WHERE i.durum IN ('Bekliyor', 'Dosya Sorusu') AND (i.kullanici_ref = $1 OR ($2 AND i.durum = 'Bekliyor'))
       ORDER BY (i.oncelik = 'Kritik') DESC, i.aktarim_son_zamani LIMIT 200`, [o.kullanici, genel])).rows;
     return { iletiler: r.map((x) => ({ ...x, gecikti: new Date(x.aktarim_son_zamani) < new Date() })) };

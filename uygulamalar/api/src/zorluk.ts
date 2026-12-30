@@ -48,7 +48,7 @@ export async function zorlukOnerisi(db: Pool, dosya: string): Promise<{ olcutler
 /** YG-964, YG-1588 (V-1145): teklif onaylanan dosyada zorluk katsayısı girilmemişse Teknik Müdüre onay anından 8 saat süreli görev açılır; dosya başına bir kez. */
 export async function zorlukGoreviIsle(db: Pool, simdi = new Date()): Promise<number> {
   let n = 0;
-  const l = (await db.query(`SELECT d.kimlik, d.dosya_no, min(f.karar_zamani) karar FROM dosya d JOIN fiyat_teklifi f ON f.dosya_ref = d.kimlik
+  const l = (await db.query(`SELECT d.kimlik, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, min(f.karar_zamani) karar FROM dosya d JOIN fiyat_teklifi f ON f.dosya_ref = d.kimlik
     WHERE f.karar IN ('Tam Onay', 'Kısmi Onay', 'Süre Dolumu Kabulü') AND f.karar_zamani > $1::timestamptz - interval '30 days' AND d.statu NOT IN ('Kapalı', 'Teknik Kapalı')
       AND NOT EXISTS (SELECT 1 FROM dosya_zorluk_kaydi z WHERE z.dosya_ref = d.kimlik) GROUP BY d.kimlik, d.dosya_no LIMIT 200`, [simdi])).rows;
   for (const d of l) {

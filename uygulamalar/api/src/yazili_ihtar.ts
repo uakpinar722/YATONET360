@@ -27,7 +27,7 @@ export function yaziliIhtarYollari(s: FastifyInstance, b: Baglam) {
   s.post('/fatura/:id/yazili-ihtar', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { son?: string; dil?: string; kanal?: string };
     if (!UUID.test(id) || !(await tid(o.kullanici))) return yok(y);
-    const f = (await b.db.query(`SELECT f.kimlik, f.fatura_no, f.fatura_tarihi, f.vade, f.toplam_eur, f.tahsil_edilen_eur, f.acik_eur, f.muhatap, d.kimlik dosya, d.dosya_no, d.musteri_turu, d.vefat_isareti FROM musteri_faturasi f JOIN dosya d ON d.kimlik = f.dosya_ref WHERE f.kimlik = $1`, [id])).rows[0];
+    const f = (await b.db.query(`SELECT f.kimlik, f.fatura_no, f.fatura_tarihi, f.vade, f.toplam_eur, f.tahsil_edilen_eur, f.acik_eur, f.muhatap, d.kimlik dosya, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.musteri_turu, d.vefat_isareti FROM musteri_faturasi f JOIN dosya d ON d.kimlik = f.dosya_ref WHERE f.kimlik = $1`, [id])).rows[0];
     if (!f) return yok(y);
     if (f.musteri_turu === 'Sigorta Şirketi' || f.muhatap === 'Sigorta Şirketi') return y.code(409).send({ hata: 'Sigorta şirketine yazılı ihtar gönderilmez; muhatabı arayınız.' });
     if (f.vefat_isareti) return y.code(409).send({ hata: 'Vefat işaretli dosyada ihtar üretilmez; alacak Hukuk ve Uyum yönetimindedir.' });

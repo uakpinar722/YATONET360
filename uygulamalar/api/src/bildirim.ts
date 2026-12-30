@@ -5,6 +5,7 @@ import type { Pool, PoolClient } from 'pg';
 import type { Baglam } from './kimlik.js';
 import { ETKIN_ROL_ATAMASI, onizlemeDegil } from './etkin_rol.js';
 import { onayMakami, rolAlicilari, rolSahipleri } from './makam.js';
+import { dosyaEtiketi } from './metin.js';
 
 type Db = Pool | PoolClient;
 const TZ_FARK_DK = 180; // Türkiye UTC+3, yaz saati uygulanmaz.
@@ -77,6 +78,21 @@ export function sessizPlan(plan: Date, pencereler: { rol: string; bas: string; b
   let p = plan;
   for (let n = 0; n <= l.length; n++) { const q = l.reduce((x, w) => sessizSonu(x, w.bas, w.bit), p); if (q.getTime() === p.getTime()) break; p = q; }
   return p;
+}
+
+/**
+ * DNY-1 (CEO 30.12.2026, kalıcı kural): bildirim, e-posta ve SMS metnindeki her dosya numarasının yanına parantez içinde yat adı eklenir.
+ * Saklanan bildirim ve gönderim kaydı değişmez; etiket listeleme ve gönderim anında uygulanır
+ * ("LGM-2026-11-0002 (M/Y Enderin)"). Zaten etiketli numara ve yat adı bilinmeyen dosya olduğu gibi kalır; tek sorguda çözülür.
+ */
+export async function dosyaNoEtiketle(db: Db, ...metinler: (string | null | undefined)[]): Promise<(string | null | undefined)[]> {
+  const RE = /LGM-\d{4}-\d{2}-\d{4}(?![\d-]| \()/g;
+  const nolar = [...new Set(metinler.flatMap((m) => (m ? [...m.matchAll(RE)].map((x) => x[0]) : [])))];
+  if (!nolar.length) return metinler;
+  const yat = new Map((await db.query(`SELECT d.dosya_no, y.yat_adi FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref WHERE d.dosya_no = ANY($1::text[])`, [nolar])).rows.map((r) => [r.dosya_no as string, r.yat_adi as string]));
+  // Metin zaten "no · yat" ya da "yat · no" biçimindeyse yat adı iki kez yazılmaz.
+  const tekil = (m: string) => { let x = m; for (const [n, y] of yat) for (const ayr of [' · ', ' - ', ', ', ' / ']) x = x.split(`${n}${ayr}${y}`).join(dosyaEtiketi(n, y)).split(`${y}${ayr}${n}`).join(dosyaEtiketi(n, y)); return x; };
+  return metinler.map((m) => (m ? tekil(m).replace(RE, (n) => dosyaEtiketi(n, yat.get(n))) : m));
 }
 
 export async function bildir(db: Db, b: Bildirimi, simdi = new Date()): Promise<void> {
@@ -279,7 +295,7 @@ export async function disGonderSonuc(db: Db, g: DisIleti, simdi = new Date()): P
 /** BLD-K3: sistemin ürettiği dış ileti kapıda durunca dosya sorumlusuna görev (ileti başına bir kez). */
 async function sistemIletisiDurduGorevi(db: Db, g: DisIleti, neden: string): Promise<void> {
   if (!(await birKez(db, 'ileti_durdu_gorevi', g.olay.slice(0, 300)))) return;
-  const d = (await db.query(`SELECT d.kimlik, d.dosya_no, d.dosya_sorumlusu_ref FROM dosya d WHERE d.kimlik = coalesce(gonderim_dosyasi($1), (SELECT x.kimlik FROM dosya x WHERE x.dosya_no = substring($2 FROM 'LGM-[0-9]{4}-[0-9]{2}-[0-9]{4}')))`, [g.olay, `${g.konu} ${g.metin}`])).rows[0];
+  const d = (await db.query(`SELECT d.kimlik, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.dosya_sorumlusu_ref FROM dosya d WHERE d.kimlik = coalesce(gonderim_dosyasi($1), (SELECT x.kimlik FROM dosya x WHERE x.dosya_no = substring($2 FROM 'LGM-[0-9]{4}-[0-9]{2}-[0-9]{4}')))`, [g.olay, `${g.konu} ${g.metin}`])).rows[0];
   const rol = d?.dosya_sorumlusu_ref ? undefined : (await db.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Operasyon Müdürü'`)).rows[0]?.kimlik as string | undefined;
   if (!d?.dosya_sorumlusu_ref && !rol) return;
   const { kartAc } = await import('./is_motoru.js');
@@ -436,7 +452,9 @@ async function gonderimDurdur(c: PoolClient, g: Record<string, any>, neden: stri
 }
 
 /** Tek iletinin gönderimi; çağıran işlem açıktır ve satır kilitlidir. Gönderildiyse true. */
-async function gonderimIsle(b: Baglam, c: PoolClient, g: Record<string, any>, simdi: Date): Promise<boolean> {
+async function gonderimIsle(b: Baglam, c: PoolClient, g0: Record<string, any>, simdi: Date): Promise<boolean> {
+  // DNY-1: kayıt yalın kalır; iletinin konusu ve metni gönderim anında dosya numarası + yat adıyla çıkar.
+  const [kn, mt] = await dosyaNoEtiketle(c, g0.konu, g0.metin); const g: Record<string, any> = { ...g0, konu: kn ?? g0.konu, metin: mt ?? g0.metin };
   const izYazC = (k: Parameters<typeof izYaz>[1]) => izYaz(c, k);
   const dk = await import('./dis_koruma.js');
   const waHazir = Boolean(b.whatsapp) && (dk.uretimOrtami() || dk.testAlicisiMi(g.hedef)); // YG-1330, YG-1459: Meta resmî API; üretim dışında yalnız test alıcısı

@@ -26,7 +26,7 @@ export function sahaSorumlusuYollari(s: FastifyInstance, b: Baglam) {
     const k = i.oturum!.kullanici; if (!(await sahaSorumlusu(k))) return yok(y);
     const sahalar = await sahalarim(k); const d = sahalar.map((x) => x.kimlik);
     const koord = new Set((await b.db.query(`SELECT dosya_ref FROM saha_koordinasyon_kaydi WHERE dosya_ref = ANY($1::uuid[]) AND tarih = (now() AT TIME ZONE 'Europe/Istanbul')::date`, [d])).rows.map((r) => r.dosya_ref as string));
-    const isler = (await b.db.query(`SELECT e.kimlik, e.is_emri_no, e.dosya_ref, e.calisma_izni_gerekli, x.dosya_no,
+    const isler = (await b.db.query(`SELECT e.kimlik, e.is_emri_no, e.dosya_ref, e.calisma_izni_gerekli, x.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = x.yat_ref) yat_adi,
         z.izin_turu, z.tesis, z.izin_no, z.baslangic, least(z.bitis, z.baslangic + make_interval(hours => ${IZIN_SAAT})) gecerlilik_sonu, z.belge_ref,
         g.durum gunluk_durumu, ${GUNLUK_ALANLARI.map(([a]) => `g.${a}`).join(', ')}, cardinality(coalesce(g.fotograflar, '{}')) foto
       FROM is_emri e JOIN dosya x ON x.kimlik = e.dosya_ref
@@ -38,10 +38,10 @@ export function sahaSorumlusuYollari(s: FastifyInstance, b: Baglam) {
       sahalar: sahalar.map((x) => ({ ...x, koordinasyon: koord.has(x.kimlik) })), sahaSiniri: SAHA_SINIRI,
       izinler: isler.filter((e) => e.calisma_izni_gerekli).map((e) => {
         const son = e.gecerlilik_sonu ? new Date(e.gecerlilik_sonu).getTime() : null;
-        return { isEmri: e.kimlik, isEmriNo: e.is_emri_no, dosyaNo: e.dosya_no, izinTuru: e.izin_turu, tesis: e.tesis, izinNo: e.izin_no, belge: e.belge_ref, gecerlilikSonu: e.gecerlilik_sonu,
+        return { isEmri: e.kimlik, isEmriNo: e.is_emri_no, dosyaNo: e.dosya_no, yat: e.yat_adi, izinTuru: e.izin_turu, tesis: e.tesis, izinNo: e.izin_no, belge: e.belge_ref, gecerlilikSonu: e.gecerlilik_sonu,
           durum: son === null ? 'İzin Belgesi Yok' : son <= simdi ? 'İzin Süresi Doldu' : 'Geçerli', kalanDk: son && son > simdi ? Math.floor((son - simdi) / 60_000) : 0 };
       }),
-      gunluk: isler.map((e) => ({ isEmri: e.kimlik, isEmriNo: e.is_emri_no, dosyaNo: e.dosya_no, durum: e.gunluk_durumu ?? 'Kayıt Yok',
+      gunluk: isler.map((e) => ({ isEmri: e.kimlik, isEmriNo: e.is_emri_no, dosyaNo: e.dosya_no, yat: e.yat_adi, durum: e.gunluk_durumu ?? 'Kayıt Yok',
         eksikler: e.gunluk_durumu === 'Kapatıldı' ? [] : [...GUNLUK_ALANLARI.filter(([a]) => !String(e[a] ?? '').trim()).map(([, ad]) => ad), ...(Number(e.foto) ? [] : ['Fotoğraf'])] })),
       girisler: (await b.db.query(`SELECT m.kimlik, m.kayit_no, s.siparis_no, s.dosya_ref, m.miktar, m.lot_no, m.irsaliye_no, m.kabul_karari FROM malzeme_giris_kabulu m JOIN tedarik_siparisi s ON s.kimlik = m.siparis_ref WHERE m.kontrol_eden_ref = $1 AND (m.kabul_karari IS NULL OR m.kabul_karari = 'Karantina') ORDER BY m.olusturma_zamani`, [k])).rows,
       hakedisler: (await b.db.query(`SELECT h.kimlik, h.hakedis_no, e.is_emri_no, h.bu_donem_brut, h.kumulatif, (h.kanit_belge_ref IS NULL) kanitsiz FROM hakedis h JOIN is_emri e ON e.kimlik = h.is_emri_ref WHERE h.statu = 'Doğrulama Bekliyor' AND h.dosya_ref = ANY($1::uuid[]) ORDER BY h.olusturma_zamani`, [d])).rows,

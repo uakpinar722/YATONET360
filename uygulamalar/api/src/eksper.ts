@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { epostaGecerli, epostaNormal } from './eposta.js';
 import type { Pool, PoolClient } from 'pg';
-import { bildir, disGonder } from './bildirim.js';
+import { bildir, disGonder, dosyaNoEtiketle } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { davetOlustur } from './ilk_giris.js';
 import { kartAc, kartGuncelle, kartKapat } from './is_motoru.js';
@@ -146,6 +146,7 @@ export function eksperYollari(s: FastifyInstance, b: Baglam) {
     // SGB-1 (CEO 29.12.2026): eksperin Gelen Bildirimleri: programdaki bildirimleri ve kendi adresine giden e-postalar (görevlendirme, randevu, teklif, onay belgesi, ilerleme, kapanış).
     const bildirimler = (await b.db.query(`SELECT * FROM (SELECT 'b' || kimlik::text kimlik, baslik konu, left(coalesce(ozet, ''), 400) metin, zaman, okunma_zamani IS NULL okunmadi FROM bildirim WHERE kullanici_ref = $1
         UNION ALL SELECT 'g' || g.kimlik::text, g.konu, left(g.metin, 400), g.olusturma_zamani, false FROM gonderim g JOIN kullanici_hesabi h ON h.kimlik = $1 WHERE g.kanal = 'E-posta' AND lower(g.hedef) = lower(h.e_posta)) x ORDER BY zaman DESC LIMIT 50`, [o.kullanici])).rows;
+    for (const r of bildirimler) [r.konu, r.metin] = await dosyaNoEtiketle(b.db, r.konu, r.metin); // DNY-1
     return { eksper: true, adEksik, unvan, sirketler, davetler, parcalar, dosyalar, bildirimler };
   });
 
@@ -154,7 +155,7 @@ export function eksperYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { id } = i.params as { id: string }; const { yanit } = (i.body ?? {}) as { yanit?: string };
     if (!UUID.test(id) || o.grup !== EKSPER_GRUBU) return yok(y);
     if (!YANITLAR.includes(yanit ?? '')) return y.code(400).send({ hata: 'Katılım durumunuzu seçiniz.' });
-    const n = (await b.db.query(`SELECT n.kontrol_noktasi_no, n.nokta_turu, n.planlanan_zaman, n.olusturan_ref, n.eksper_klas, n.serbest_birakma_zamani, e.dosya_ref, d.dosya_no, d.dosya_sorumlusu_ref FROM kontrol_noktasi n JOIN is_emri e ON e.kimlik = n.is_emri_ref JOIN dosya d ON d.kimlik = e.dosya_ref WHERE n.kimlik = $1`, [id])).rows[0];
+    const n = (await b.db.query(`SELECT n.kontrol_noktasi_no, n.nokta_turu, n.planlanan_zaman, n.olusturan_ref, n.eksper_klas, n.serbest_birakma_zamani, e.dosya_ref, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.dosya_sorumlusu_ref FROM kontrol_noktasi n JOIN is_emri e ON e.kimlik = n.is_emri_ref JOIN dosya d ON d.kimlik = e.dosya_ref WHERE n.kimlik = $1`, [id])).rows[0];
     if (!n || !n.eksper_klas || !['Bekletme', 'Tanıklık'].includes(n.nokta_turu) || !(await eksperDosyasi(b.db, o.kullanici, n.dosya_ref))) return yok(y);
     if (n.serbest_birakma_zamani || new Date(n.planlanan_zaman) <= new Date()) return y.code(409).send({ hata: 'Davet zamanı geçmiştir; yanıt kaydedilemez.' });
     await b.db.query(`INSERT INTO eksper_davet_yaniti (kontrol_noktasi_ref, kullanici_ref, yanit) VALUES ($1,$2,$3) ON CONFLICT (kontrol_noktasi_ref, kullanici_ref) DO UPDATE SET yanit = EXCLUDED.yanit, zaman = now()`, [id, o.kullanici, yanit]);
@@ -187,7 +188,7 @@ export function eksperYollari(s: FastifyInstance, b: Baglam) {
         await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Eksper İnceleme Randevusu Değiştirildi', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { zaman }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id, kanal: 'Sigorta Portalı' });
         await c.query('COMMIT'); return { kimlik: u.kimlik, degisti: true, gonderilecek: 'Dosya Sorumlusu' };
       }
-      const d = (await c.query(`SELECT d.dosya_no, d.dosya_sorumlusu_ref, h.ad_soyad FROM dosya d, kullanici_hesabi h WHERE d.kimlik = $1 AND h.kimlik = $2`, [id, o.kullanici])).rows[0];
+      const d = (await c.query(`SELECT d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.dosya_sorumlusu_ref, h.ad_soyad FROM dosya d, kullanici_hesabi h WHERE d.kimlik = $1 AND h.kimlik = $2`, [id, o.kullanici])).rows[0];
       if (d.dosya_sorumlusu_ref) await kartAc(c, { tur: RANDEVU_KARTI, kategori: 'gorev', baslik: `${d.dosya_no} · Sigorta Eksperi Parça İncelemesi Randevusu`, ozet: `${d.ad_soyad} · İstenen: ${tarihSaat(zaman)} · ${p.n} parça${g.not?.trim() ? ` · ${g.not.trim()}` : ''}`.slice(0, 1000), oncelik: 'Yüksek', sahipKullanici: d.dosya_sorumlusu_ref, sonZaman: zaman, nesneTuru: 'Dosya', nesneKimligi: id });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Eksper İnceleme Randevusu Talebi', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { zaman }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id, kanal: 'Sigorta Portalı' });
       await c.query('COMMIT');
@@ -199,7 +200,7 @@ export function eksperYollari(s: FastifyInstance, b: Baglam) {
   s.post('/eksper-randevu/:id/planla', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { zaman?: string };
     if (!UUID.test(id)) return yok(y);
-    const r = (await b.db.query(`SELECT r.*, d.dosya_no FROM eksper_inceleme_randevusu r JOIN dosya d ON d.kimlik = r.dosya_ref WHERE r.kimlik = $1`, [id])).rows[0];
+    const r = (await b.db.query(`SELECT r.*, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM eksper_inceleme_randevusu r JOIN dosya d ON d.kimlik = r.dosya_ref WHERE r.kimlik = $1`, [id])).rows[0];
     if (!r || !(await dsMi(r.dosya_ref, o.kullanici))) return yok(y);
     if (r.durum !== 'Talep Edildi') return y.code(409).send({ hata: 'Randevu planlanmıştır.' });
     const zaman = g.zaman ? new Date(g.zaman) : null;

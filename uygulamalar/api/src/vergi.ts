@@ -179,7 +179,7 @@ export function vergiYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { tutar?: number };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
     if (!(await rolVar(o.kullanici, TICARI))) return y.code(403).send({ hata: 'Proformayı Muhasebe ve Finans Uzmanı hazırlar.' });
-    const d = (await b.db.query(`SELECT d.dosya_no, d.dosya_niteligi, s.sigorta_hasar_dosya_no, e.tutar_eur::float ek1 FROM dosya d LEFT JOIN dosya_sigorta_kaydi s ON s.dosya_ref = d.kimlik LEFT JOIN sigorta_kesif_bedeli e ON lower(e.sigortaci_adi) = lower(trim(s.sigortaci_adi)) WHERE d.kimlik = $1`, [id])).rows[0];
+    const d = (await b.db.query(`SELECT d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.dosya_niteligi, s.sigorta_hasar_dosya_no, e.tutar_eur::float ek1 FROM dosya d LEFT JOIN dosya_sigorta_kaydi s ON s.dosya_ref = d.kimlik LEFT JOIN sigorta_kesif_bedeli e ON lower(e.sigortaci_adi) = lower(trim(s.sigortaci_adi)) WHERE d.kimlik = $1`, [id])).rows[0];
     if (d.dosya_niteligi !== 'Sigorta bağlantılı') return y.code(409).send({ hata: 'Bu dosya sigorta bağlantılı değildir.' });
     if (!d.sigorta_hasar_dosya_no) return y.code(409).send({ hata: 'Sigortaya fatura için Hasar dosya numarası bekleniyor.' });
     // YG-1487: Ek-1 mutabakatı varsa tutar kayıttan okunur; farklı tutar girilemez.
@@ -207,7 +207,7 @@ export function vergiYollari(s: FastifyInstance, b: Baglam) {
   s.post('/ayri-kalem/:id/karar', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { karar?: string; sonTarih?: string };
     if (!UUID.test(id)) return yok(y);
-    const k = (await b.db.query(`SELECT k.*, d.dosya_no, d.yazisma_dili, d.vefat_isareti FROM odeme_sorumlulugu_kalemi k JOIN dosya d ON d.kimlik = k.dosya_ref WHERE k.kimlik = $1`, [id])).rows[0];
+    const k = (await b.db.query(`SELECT k.*, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.yazisma_dili, d.vefat_isareti FROM odeme_sorumlulugu_kalemi k JOIN dosya d ON d.kimlik = k.dosya_ref WHERE k.kimlik = $1`, [id])).rows[0];
     if (!k || !(await dosyaErisimi(b.db, o.kullanici, k.dosya_ref))) return yok(y);
     if (!(await rolVar(o.kullanici, 'Dosya Sorumlusu'))) return y.code(403).send({ hata: 'Sigorta kararını Dosya Sorumlusu girer.' });
     if (k.durum !== 'Sigorta Kararı Bekleniyor') return y.code(409).send({ hata: 'Bu kalem sonuçlanmıştır.' });

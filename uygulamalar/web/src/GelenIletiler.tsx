@@ -5,10 +5,10 @@ import { STablo } from './SiraliTablo';
 import { KayitSecici } from './KayitSecici';
 import { Bolum } from './BolumAciklama';
 import { Oncelik } from './Dosya';
-import { tarihSaat } from './bicim';
+import { tarihSaat, dosyaEt } from './bicim';
 import { useIlkOn } from './SiradakiAdim';
 
-type Oneri = { kimlik: string; dosyaNo: string };
+type Oneri = { kimlik: string; dosyaNo: string; yat?: string | null };
 type Ileti = { kimlik: string; gonderen: string; gonderen_turu: string; icerik_turu: string; metin: string | null; konum: string | null; medya_adi: string | null; alinma_zamani: string; oncelik: string; kritik_sozcuk: string | null; durum: string; aktarim_son_zamani: string; otomatik_yanit: string | null; oneriler: Oneri[]; gecikti: boolean };
 type DosyaIletisi = { kimlik: string; gonderen: string; gonderen_turu: string; icerik_turu: string; metin: string | null; konum: string | null; medya_adi: string | null; alinma_zamani: string; aktarim_zamani: string | null; aktaran: string | null };
 const zaman = (z: string) => tarihSaat(z);
@@ -55,7 +55,7 @@ export function GelenIletiler() {
           <td data-ad="Gönderen">+{x.gonderen} · {x.gonderen_turu}</td>
           <td data-ad="Öncelik" className="sut-dar"><Oncelik o={x.oncelik} /></td>
           <td data-ad="Mesaj">{x.durum === 'Dosya Sorusu' && <b>Hangi dosya? </b>}{icerik(x)}</td>
-          <td data-ad="Dosyaya Aktar">{x.oneriler.map((d) => <div key={d.kimlik} className="dugmeler"><button type="button" className="btn2 kucuk birincil" onClick={() => aktar(x.kimlik, { dosya: d.kimlik })}>{d.dosyaNo} Dosyasına Aktar</button><button type="button" className="btn2 kucuk ertele" onClick={() => talimat(x, d.kimlik)}>Talimat Olarak Kaydet</button></div>)}
+          <td data-ad="Dosyaya Aktar">{x.oneriler.map((d) => <div key={d.kimlik} className="dugmeler"><button type="button" className="btn2 kucuk birincil" onClick={() => aktar(x.kimlik, { dosya: d.kimlik })}>{dosyaEt(d.dosyaNo, d.yat)} Dosyasına Aktar</button><button type="button" className="btn2 kucuk ertele" onClick={() => talimat(x, d.kimlik)}>Talimat Olarak Kaydet</button></div>)}
             <label htmlFor={`gi-${x.kimlik}`}>Dosya</label><KayitSecici id={`gi-${x.kimlik}`} deger={no[x.kimlik] ?? ''} sec={(d) => setNo({ ...no, [x.kimlik]: d })} ara={(q) => istek<{ dosyalar: { dosya_no: string; yat_adi: string }[] }>(`/ara?q=${encodeURIComponent(q)}`).then((r) => r.dosyalar.map((d) => ({ deger: d.dosya_no, ad: `${d.dosya_no} · ${d.yat_adi}` })))} bos={{ m: 'Dosya bulunamadı.', adim: 'Dosya numarasını veya yat adını yazınız.' }} ipucu="Dosya No veya Yat Adı" />
             <button type="button" className="btn2 kucuk birincil" disabled={!no[x.kimlik]?.trim()} onClick={() => aktar(x.kimlik, { dosyaNo: no[x.kimlik] })}>Aktar</button></td>
         </tr>)}</tbody></STablo></div>; })()}

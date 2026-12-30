@@ -56,7 +56,7 @@ export async function operasyonKatmanlari(db: Pool, kullanici: string, simdi = n
     FROM dosya d JOIN firma_tesisi t ON t.kimlik = d.bulundugu_tesis_ref LEFT JOIN kullanici_hesabi h ON h.kimlik = d.dosya_sorumlusu_ref
     WHERE ${ACIK} AND t.enlem IS NOT NULL AND t.boylam IS NOT NULL AND (EXISTS (SELECT 1 FROM beklemede_isareti b WHERE b.dosya_ref = d.kimlik AND b.kaldirilma_zamani IS NULL)
       OR EXISTS (SELECT 1 FROM is_emri e WHERE e.dosya_ref = d.kimlik AND e.statu = 'Aktif' AND e.hedef_bitis_tarihi < current_date)) ORDER BY d.dosya_no`)).rows;
-  if (acik.has('Saha personeli')) veri['Saha personeli'] = (await db.query(`SELECT DISTINCT ON (s.kullanici_ref) h.ad_soyad ad, s.enlem::float8 enlem, s.boylam::float8 boylam, s.zaman, d.dosya_no FROM saha_konum_kaydi s JOIN kullanici_hesabi h ON h.kimlik = s.kullanici_ref
+  if (acik.has('Saha personeli')) veri['Saha personeli'] = (await db.query(`SELECT DISTINCT ON (s.kullanici_ref) h.ad_soyad ad, s.enlem::float8 enlem, s.boylam::float8 boylam, s.zaman, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM saha_konum_kaydi s JOIN kullanici_hesabi h ON h.kimlik = s.kullanici_ref
       LEFT JOIN dosya d ON d.kimlik = s.dosya_ref WHERE s.zaman > $1::timestamptz - interval '12 hours' ORDER BY s.kullanici_ref, s.zaman DESC`, [simdi])).rows;
   return { adGorur, katmanlar, veri };
 }

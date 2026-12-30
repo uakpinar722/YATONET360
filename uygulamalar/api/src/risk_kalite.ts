@@ -49,9 +49,9 @@ export function riskKaliteYollari(s: FastifyInstance, b: Baglam) {
   // YG-1693 (¶634): Olay İzleme · Günlük: açık Kritik/emniyet işaretli uygunsuzluk, çalışması durdurulmuş dosya, son 30 gün çevresel olay.
   s.get('/kalite/olay-izleme', oturumlu, async (i, y) => {
     if (!(await rolde(i.oturum!.kullanici, [RKD, KM, 'Kalite Uzmanı']))) return yok(y);
-    const uygunsuzluk = (await b.db.query(`SELECT u.kimlik, u.uygunsuzluk_no no, d.dosya_no, u.sinif, u.emniyet_isareti, u.statu, u.hedef_zamani FROM uygunsuzluk u JOIN dosya d ON d.kimlik = u.dosya_ref WHERE (u.sinif = 'Kritik' OR u.emniyet_isareti) AND u.statu NOT IN ('Kapalı', 'Geçersiz') ORDER BY u.olusturma_zamani LIMIT 100`)).rows;
+    const uygunsuzluk = (await b.db.query(`SELECT u.kimlik, u.uygunsuzluk_no no, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, u.sinif, u.emniyet_isareti, u.statu, u.hedef_zamani FROM uygunsuzluk u JOIN dosya d ON d.kimlik = u.dosya_ref WHERE (u.sinif = 'Kritik' OR u.emniyet_isareti) AND u.statu NOT IN ('Kapalı', 'Geçersiz') ORDER BY u.olusturma_zamani LIMIT 100`)).rows;
     const durdurma = (await b.db.query(`SELECT d.kimlik, d.dosya_no, y.yat_adi, d.konum FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref WHERE d.calisma_durduruldu AND d.statu NOT IN ('Kapalı') ORDER BY d.dosya_no LIMIT 100`)).rows;
-    const cevre = (await b.db.query(`SELECT a.kimlik, d.dosya_no, a.olay_turu, d.olusturma_zamani FROM acil_mudahale a JOIN dosya d ON d.kimlik = a.dosya_ref WHERE (a.olay_turu = 'Kirlilik' OR a.can_cevre_riski) AND d.olusturma_zamani > now() - interval '30 days' ORDER BY d.olusturma_zamani DESC LIMIT 100`)).rows;
+    const cevre = (await b.db.query(`SELECT a.kimlik, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, a.olay_turu, d.olusturma_zamani FROM acil_mudahale a JOIN dosya d ON d.kimlik = a.dosya_ref WHERE (a.olay_turu = 'Kirlilik' OR a.can_cevre_riski) AND d.olusturma_zamani > now() - interval '30 days' ORDER BY d.olusturma_zamani DESC LIMIT 100`)).rows;
     return { uygunsuzluk, durdurma, cevre };
   });
 

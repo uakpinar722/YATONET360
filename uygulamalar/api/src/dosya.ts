@@ -194,7 +194,7 @@ export async function sahaSorumlusuGerekceleri(db: Db, dosya: string): Promise<s
 /** YG-050: zorunlu durumda Saha Koordinatörü yoksa Teknik Müdüre (yokluğunda vekiline) gerekçeli atama görevi bir kez açılır. */
 export async function sahaSorumlusuIhtiyacIsle(db: Pool): Promise<number> {
   let n = 0;
-  for (const d of (await db.query(`SELECT d.kimlik, d.dosya_no, d.oncelik FROM dosya d WHERE d.statu NOT IN ('Kapalı', 'Teknik Kapalı') AND NOT EXISTS (SELECT 1 FROM dosya_ekibi_atamasi a WHERE a.dosya_ref = d.kimlik AND a.rol = 'Saha Koordinatörü' AND a.bitis_zamani IS NULL)
+  for (const d of (await db.query(`SELECT d.kimlik, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.oncelik FROM dosya d WHERE d.statu NOT IN ('Kapalı', 'Teknik Kapalı') AND NOT EXISTS (SELECT 1 FROM dosya_ekibi_atamasi a WHERE a.dosya_ref = d.kimlik AND a.rol = 'Saha Koordinatörü' AND a.bitis_zamani IS NULL)
       AND EXISTS (SELECT 1 FROM is_emri e WHERE e.dosya_ref = d.kimlik AND e.statu NOT IN ('Taslak', 'İptal', 'Yerine Geçti', 'Kapalı'))`)).rows) {
     const g = await sahaSorumlusuGerekceleri(db, d.kimlik); if (!g.length) continue;
     if (!(await birKez(db, 'saha_sorumlusu_ihtiyac', d.kimlik))) continue;
@@ -462,7 +462,7 @@ async function dusurmeKarti(c: PoolClient, t: { kimlik: string; dosya_no: string
 }
 
 kapanisKaydet('Öncelik Düşürme', async (c, k, karar, yapan) => {
-  const t = (await c.query(`SELECT t.*, d.dosya_no, d.statu, d.asama FROM oncelik_talebi t JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.kimlik = $1`, [k.nesne_kimligi])).rows[0];
+  const t = (await c.query(`SELECT t.*, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.statu, d.asama FROM oncelik_talebi t JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.kimlik = $1`, [k.nesne_kimligi])).rows[0];
   if (!t || t.durum !== 'Bekliyor') return;
   if (karar === 'Onayla') {
     await c.query(`UPDATE oncelik_talebi SET durum = 'Onaylandı', karar_zamani = now() WHERE kimlik = $1`, [t.kimlik]);
@@ -489,7 +489,7 @@ export async function beklemedeIsle(db: Pool, simdi = new Date()): Promise<numbe
   if ((await db.query(`SELECT 1 FROM olaganustu_donem WHERE bitis IS NULL UNION ALL SELECT 1 FROM kesinti WHERE tur = 'Kesinti' AND durum = 'Açık' LIMIT 1`)).rowCount) return 0; // YG-1629; TZ-1: sistem kesintisinde süreler durur
   let n = 0;
   const opm = await rolId(db, 'Operasyon Müdürü');
-  const { rows } = await db.query(`SELECT b.kimlik, b.dosya_ref, b.neden, b.olusturma_zamani, b.eskalasyon_zamani, d.dosya_no FROM beklemede_isareti b JOIN dosya d ON d.kimlik = b.dosya_ref WHERE b.kaldirilma_zamani IS NULL AND b.gun45_karari IS NULL`);
+  const { rows } = await db.query(`SELECT b.kimlik, b.dosya_ref, b.neden, b.olusturma_zamani, b.eskalasyon_zamani, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM beklemede_isareti b JOIN dosya d ON d.kimlik = b.dosya_ref WHERE b.kaldirilma_zamani IS NULL AND b.gun45_karari IS NULL`);
   for (const r of rows) {
     const gun = (simdi.getTime() - new Date(r.olusturma_zamani).getTime()) / 86_400_000;
     if (gun >= 10 && !r.eskalasyon_zamani) {
@@ -516,7 +516,7 @@ export async function sahaSorumlusuHedefi(db: Db, dosya: string): Promise<{ basl
   return s ? { baslangic: new Date(s.baslangic), bitis: new Date(s.bitis) } : null;
 }
 export async function sahaSorumlusuIkazIsle(db: Pool, simdi = new Date()): Promise<number> {
-  const { rows } = await db.query(`SELECT d.kimlik, d.dosya_no FROM dosya d WHERE d.statu NOT IN ('Kapalı', 'Teknik Kapalı')
+  const { rows } = await db.query(`SELECT d.kimlik, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM dosya d WHERE d.statu NOT IN ('Kapalı', 'Teknik Kapalı')
       AND NOT EXISTS (SELECT 1 FROM dosya_ekibi_atamasi a WHERE a.dosya_ref = d.kimlik AND a.rol = 'Saha Koordinatörü' AND a.bitis_zamani IS NULL)
       AND NOT EXISTS (SELECT 1 FROM zamanlanmis_is z WHERE z.ad = $1 AND z.anahtar = d.kimlik::text)
       AND EXISTS (SELECT 1 FROM dosya_sure s WHERE s.dosya_ref = d.kimlik AND s.tamamlanma IS NULL)`, [SS_IKAZ.asim]);
@@ -570,7 +570,7 @@ export async function cerceveKontrol(c: Db, dosya: string, dosyaNo: string): Pro
 /** YG-059: hedef tarihi geçen açık konu ertesi gün sahibine ve Dosya Sorumlusuna, 3 gün sonra Operasyon Müdürüne birer kez bildirilir. */
 export async function acikKonuGecikmeIsle(db: Pool, simdi = new Date()): Promise<number> {
   const bugun = new Date(simdi.getTime() + 180 * 60_000).toISOString().slice(0, 10); let n = 0;
-  const { rows } = await db.query(`SELECT k.kimlik, k.konu_no, k.baslik, k.sahip_ref, to_char(k.hedef_tarih, 'YYYY-MM-DD') hedef, ($1::date - k.hedef_tarih) gun, d.dosya_no, d.dosya_sorumlusu_ref FROM acik_konu k JOIN dosya d ON d.kimlik = k.dosya_ref WHERE k.statu IN ('Açık', 'İşlemde', 'Doğrulamada') AND k.hedef_tarih < $1::date`, [bugun]);
+  const { rows } = await db.query(`SELECT k.kimlik, k.konu_no, k.baslik, k.sahip_ref, to_char(k.hedef_tarih, 'YYYY-MM-DD') hedef, ($1::date - k.hedef_tarih) gun, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.dosya_sorumlusu_ref FROM acik_konu k JOIN dosya d ON d.kimlik = k.dosya_ref WHERE k.statu IN ('Açık', 'İşlemde', 'Doğrulamada') AND k.hedef_tarih < $1::date`, [bugun]);
   const om = await rolAlicilari(db, ['Operasyon Müdürü']); // DNT-19c: vekil de alır
   for (const k of rows) {
     const ozet = `${k.dosya_no} · ${k.konu_no} · Hedef: ${k.hedef.split('-').reverse().join('.')} · ${k.gun} gün gecikme`;
@@ -654,7 +654,7 @@ export async function ekipAtamaUygula(c: PoolClient, id: string, g: { kullanici:
   }
   if (g.rol === 'Operasyon Müdürü') { // YDG-2 (CEO 29.12.2026): yat değeri görevi yalnız Operasyon Müdürüne düşer; devredilenin görevi kapanır. Değer kesinse görev açılmaz.
     await kartlariKapat(c, { tur: 'Yat Değeri Görüşü', nesne: id, durumDisi: ['Tamamlandı'], sahipKullaniciDisi: (await c.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1::uuid AND rol = 'Operasyon Müdürü' AND bitis_zamani IS NULL`, [id])).rows.map((r) => r.kullanici_ref as string) });
-    const dv = (await c.query(`SELECT d.dosya_no, d.hizmet_turu, v.durum FROM dosya d LEFT JOIN dosya_yat_degeri v ON v.dosya_ref = d.kimlik WHERE d.kimlik = $1`, [id])).rows[0];
+    const dv = (await c.query(`SELECT d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.hizmet_turu, v.durum FROM dosya d LEFT JOIN dosya_yat_degeri v ON v.dosya_ref = d.kimlik WHERE d.kimlik = $1`, [id])).rows[0];
     if (dv.hizmet_turu === 'Hasar onarımı' && dv.durum !== 'Kesin') await kartAc(c, { tur: 'Yat Değeri Görüşü', kategori: 'islem', baslik: `${dv.dosya_no} · Yat Değeri`, ozet: 'Yat değerini dayanağıyla giriniz; girdiğiniz değer kesinleşir.', sahipKullanici: g.kullanici, nesneTuru: 'Dosya', nesneKimligi: id });
   }
   if (g.rol === 'Dosya Sorumlusu') {
@@ -1433,7 +1433,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
 
   const beklemedeGetir = async (id: string, k: string) => {
     if (!UUID.test(id)) return undefined;
-    const r = (await b.db.query(`SELECT k.*, d.dosya_no, d.statu, d.asama FROM beklemede_isareti k JOIN dosya d ON d.kimlik = k.dosya_ref WHERE k.kimlik = $1`, [id])).rows[0];
+    const r = (await b.db.query(`SELECT k.*, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.statu, d.asama FROM beklemede_isareti k JOIN dosya d ON d.kimlik = k.dosya_ref WHERE k.kimlik = $1`, [id])).rows[0];
     return r && await dosyaErisimi(b.db, k, r.dosya_ref) ? r : undefined;
   };
 

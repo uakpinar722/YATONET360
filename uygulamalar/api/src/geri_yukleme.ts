@@ -36,7 +36,7 @@ export function geriYuklemeYollari(s: FastifyInstance, b: Baglam) {
       { const { metinGetir } = await import('./metin.js'); const govde = await metinGetir(c, 'BLD-94', 'tr', { 'tarih saat': anSaat(zaman) });
         await duyuruEkleGeriYukleme2(c, [govde, o.kullanici]); }
       const son = await isGunuSonu(c, new Date(), 1); let n = 0;
-      for (const d of (await c.query(`SELECT d.kimlik, d.dosya_no, d.dosya_sorumlusu_ref FROM dosya d WHERE d.statu NOT IN ('Kapalı') AND d.dosya_sorumlusu_ref IS NOT NULL`)).rows) {
+      for (const d of (await c.query(`SELECT d.kimlik, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.dosya_sorumlusu_ref FROM dosya d WHERE d.statu NOT IN ('Kapalı') AND d.dosya_sorumlusu_ref IS NOT NULL`)).rows) {
         await kartAc(c, { tur: TUR, kategori: 'gorev', baslik: `${d.dosya_no} · Geri Yükleme Sonrası Kontrol`, ozet: `${anSaat(zaman)} sonrasında e-posta, SMS ve kurumsal WhatsApp ile gelen ihbar ve onayları yeniden giriniz.`, oncelik: 'Yüksek', sahipKullanici: d.dosya_sorumlusu_ref, sonZaman: son, nesneTuru: 'Geri Yükleme', nesneKimligi: `${k}:${d.kimlik}` }); n++;
       }
       await kartAc(c, { tur: TUR, kategori: 'gorev', baslik: 'Geri Yükleme Sonrası Yeni İhbarlar', ozet: `${anSaat(zaman)} sonrasında telefon, e-posta, SMS ve kurumsal WhatsApp ile gelen yeni ihbarları yeniden kaydediniz.`, oncelik: 'Yüksek', sahipRol: await rolId(c, 'Operasyon Müdürü'), sonZaman: son, nesneTuru: 'Geri Yükleme', nesneKimligi: `${k}:ihbar` }); n++;

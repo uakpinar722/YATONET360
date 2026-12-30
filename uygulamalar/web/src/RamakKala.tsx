@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import { Aciklama, ay } from './Aciklama';
 import { istek } from './api';
 import { Bolum, Talimat } from './BolumAciklama';
-import { tarihSaat } from './bicim';
+import { tarihSaat, dosyaEt } from './bicim';
 
-type Bildirim = { kimlik: string; faaliyet: string; aciklama: string; zaman: string; bildiren: string; dosya_no: string | null; onlem: string | null; sorumlu: string | null; onlem_hedef_tarihi: string | null; onlem_atama_zamani: string | null; son: string };
+type Bildirim = { kimlik: string; faaliyet: string; aciklama: string; zaman: string; bildiren: string; dosya_no: string | null; yat_adi?: string | null; onlem: string | null; sorumlu: string | null; onlem_hedef_tarihi: string | null; onlem_atama_zamani: string | null; son: string };
 const zaman = (z: string) => tarihSaat(z);
 
 /**
@@ -40,7 +40,7 @@ export function RamakKalaBildirimleri() {
       {m && <div className="not" role="status">{m}</div>}
       {v.bildirimler.length === 0 ? <div className="not">Bildirim bulunmamaktadır.<div className="ilk-adim">İlk adım: Gelen ramak kala bildirimlerine 120 saat içinde önlem faaliyeti atayınız.</div></div> : v.bildirimler.map((x) => {
         const d = a[x.kimlik] ?? { onlem: '', sorumlu: '', hedefTarih: '' };
-        return <div key={x.kimlik} className="kart"><div className="not">{zaman(x.zaman)} · {x.bildiren}{x.dosya_no ? ` · ${x.dosya_no}` : ''} · {x.faaliyet}</div><div>{x.aciklama}</div>
+        return <div key={x.kimlik} className="kart"><div className="not">{zaman(x.zaman)} · {x.bildiren}{x.dosya_no ? ` · ${dosyaEt(x.dosya_no, x.yat_adi)}` : ''} · {x.faaliyet}</div><div>{x.aciklama}</div>
           {x.onlem ? <Aciklama>{`Önlem: ${ay(x.onlem)} · ${ay(x.sorumlu)} · Hedef ${ay(x.onlem_hedef_tarihi?.split('-').reverse().join('.'))}`}</Aciklama> : <>
             <div className={new Date(x.son) < new Date() ? 'hata' : 'not'}>Önlem atama süresi: {zaman(x.son)}</div>
             <label htmlFor={`rk-o-${x.kimlik}`}>Önlem Faaliyeti</label><input id={`rk-o-${x.kimlik}`} value={d.onlem} onChange={(e) => setA({ ...a, [x.kimlik]: { ...d, onlem: e.target.value } })} />

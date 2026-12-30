@@ -2584,3 +2584,5 @@ table.dagitim-tablo .rk-durum-h small { font-size: 12px; line-height: 1.35; colo
 table.dagitim-tablo td:last-child { text-align: right; } table.dagitim-tablo td:last-child .btn2 { margin: 0; }
 /* CEO 30.12.2026: form sonu ekleme düğmesi tam boy ve ortalı */
 .btn2.rk-ekle { min-width: 200px; }
+/* DNY-1: Yat sütunu dosya hücresine katıldı */
+table.dosya-liste th.dl-no { width: 32%; }

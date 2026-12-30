@@ -1,4 +1,5 @@
 import { UUID, istanbulYil, istanbulAy } from './yat.js';
+import { dosyaEtiketi } from './metin.js';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { bildir, birKez } from './bildirim.js';
@@ -31,9 +32,9 @@ export async function isGunuSayisi(db: Db, a: Date, b: Date): Promise<number> {
 
 /** Teknik kapanış (onaylı kapanış kontrolü, çıkış Teknik Kapalı) ile mali kapanış (dosya Kapalı) arası. */
 export async function maliKapanis(db: Db, bas: string, son: string, simdi = new Date()) {
-  const l = (await db.query(`SELECT d.kimlik, d.dosya_no, d.statu, k.kapanis_zamani teknik, d.kapanis_zamani mali FROM dosya d JOIN LATERAL (SELECT kapanis_zamani FROM kapanis_kontrolu k WHERE k.dosya_ref = d.kimlik AND k.cikis_statusu = 'Teknik Kapalı' AND k.durum = 'Onaylandı' AND k.kapanis_zamani IS NOT NULL ORDER BY k.kapanis_zamani LIMIT 1) k ON true
+  const l = (await db.query(`SELECT d.kimlik, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.statu, k.kapanis_zamani teknik, d.kapanis_zamani mali FROM dosya d JOIN LATERAL (SELECT kapanis_zamani FROM kapanis_kontrolu k WHERE k.dosya_ref = d.kimlik AND k.cikis_statusu = 'Teknik Kapalı' AND k.durum = 'Onaylandı' AND k.kapanis_zamani IS NOT NULL ORDER BY k.kapanis_zamani LIMIT 1) k ON true
     WHERE (d.kapanis_zamani >= $1 AND d.kapanis_zamani < $2) OR d.statu = 'Teknik Kapalı'`, [bas, son])).rows;
-  const out = []; for (const r of l) out.push({ dosyaNo: r.dosya_no, kimlik: r.kimlik, acik: r.statu !== 'Kapalı', isGunu: await isGunuSayisi(db, new Date(r.teknik), r.mali ? new Date(r.mali) : simdi) });
+  const out = []; for (const r of l) out.push({ dosyaNo: r.dosya_no, yat: r.yat_adi as string | null, kimlik: r.kimlik, acik: r.statu !== 'Kapalı', isGunu: await isGunuSayisi(db, new Date(r.teknik), r.mali ? new Date(r.mali) : simdi) });
   return out;
 }
 
@@ -60,7 +61,7 @@ export async function yonetimEkleri(db: Db, donem: string) {
   const teklif = { ...d0, ucAylik: d3.oran, hedef: ESIK.donusumHedef, uyari: d3.oran !== null && d3.oran < ESIK.donusumUyari };
   const mk = await maliKapanis(db, bas, son);
   const kapanan = mk.filter((x) => !x.acik);
-  const mali = { ortalamaIsGunu: kapanan.length ? R1(kapanan.reduce((a, x) => a + x.isGunu, 0) / kapanan.length) : null, hedef: ESIK.maliHedef, asan: mk.filter((x) => x.isGunu > ESIK.maliUyari).map((x) => ({ dosyaNo: x.dosyaNo, isGunu: x.isGunu, acik: x.acik })) };
+  const mali = { ortalamaIsGunu: kapanan.length ? R1(kapanan.reduce((a, x) => a + x.isGunu, 0) / kapanan.length) : null, hedef: ESIK.maliHedef, asan: mk.filter((x) => x.isGunu > ESIK.maliUyari).map((x) => ({ dosyaNo: x.dosyaNo, yat: x.yat, isGunu: x.isGunu, acik: x.acik })) };
   // YG-1536: marka/model bazında dosya, hizmet türü ve branş dağılımı; "Diğer" girişleri ayrı.
   const mm = (await db.query(`SELECT coalesce(m.marka, y.marka_diger, 'Belirtilmemiş') marka, coalesce(m.model, y.model_diger, '') model, (y.marka_model_ref IS NULL AND y.marka_diger IS NOT NULL) diger, y.diger_onay_durumu, count(d.kimlik)::int dosya
     FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref LEFT JOIN yat_marka_model m ON m.kimlik = y.marka_model_ref WHERE d.acilis_tarihi < $1 GROUP BY 1, 2, 3, 4 ORDER BY dosya DESC LIMIT 200`, [son])).rows;
@@ -96,7 +97,7 @@ export async function yonetimEkIsle(db: Pool, simdi = new Date()): Promise<numbe
   }
   for (const x of (await maliKapanis(db, '1900-01-01', '1900-01-01', simdi)).filter((x) => x.acik && x.isGunu > ESIK.maliUyari)) {
     if (!(await birKez(db, 'mali-kapanis-15', x.kimlik))) continue;
-    await bildir(db, { olay: `mali-kapanis:${x.kimlik}`, kullanicilar: await kisiler(db, ['Muhasebe ve Finans Uzmanı', 'Ticari İşler Direktörü']), baslik: `${x.dosyaNo} · Mali Kapanış ${ESIK.maliUyari} İş Gününü Aştı`, ozet: `Teknik kapanıştan bu yana ${x.isGunu} iş günü.`, oncelik: 'Yüksek' }, simdi); n++;
+    await bildir(db, { olay: `mali-kapanis:${x.kimlik}`, kullanicilar: await kisiler(db, ['Muhasebe ve Finans Uzmanı', 'Ticari İşler Direktörü']), baslik: `${dosyaEtiketi(x.dosyaNo, x.yat)} · Mali Kapanış ${ESIK.maliUyari} İş Gününü Aştı`, ozet: `Teknik kapanıştan bu yana ${x.isGunu} iş günü.`, oncelik: 'Yüksek' }, simdi); n++;
   }
   return n;
 }
@@ -109,7 +110,7 @@ export function yonetimEkYollari(s: FastifyInstance, b: Baglam) {
   s.get('/yonetim-ekleri', oturumlu, async (i, y) => (await rolde(i.oturum!.kullanici, GORUR)) ? raporCalistir(b.db, 'RP-YON-EK', { donem: donemAl(i.query) }, () => yonetimEkleri(b.db, donemAl(i.query))) : yok(y));
   s.get('/ic-denetim/orneklem', oturumlu, async (i, y) => {
     if (!(await rolde(i.oturum!.kullanici, DENETIM))) return yok(y);
-    return (await b.db.query(`SELECT o.donem, d.kimlik, d.dosya_no, o.havuz, d.kapanis_zamani, h.ad_soyad denetci, o.atama_zamani FROM ic_denetim_orneklemi o JOIN dosya d ON d.kimlik = o.dosya_ref LEFT JOIN kullanici_hesabi h ON h.kimlik = o.denetci_ref ORDER BY o.donem DESC, d.dosya_no LIMIT 300`)).rows;
+    return (await b.db.query(`SELECT o.donem, d.kimlik, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, o.havuz, d.kapanis_zamani, h.ad_soyad denetci, o.atama_zamani FROM ic_denetim_orneklemi o JOIN dosya d ON d.kimlik = o.dosya_ref LEFT JOIN kullanici_hesabi h ON h.kimlik = o.denetci_ref ORDER BY o.donem DESC, d.dosya_no LIMIT 300`)).rows;
   });
   // YG-1672: örneklemdeki dosya Risk Uzmanınca Risk Uzmanına atanır; denetçiye görev açılır, dönemin tüm dosyaları atanınca örneklem görevi kapanır.
   s.get('/ic-denetim/denetciler', oturumlu, async (i, y) => {

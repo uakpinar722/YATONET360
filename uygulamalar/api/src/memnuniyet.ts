@@ -26,7 +26,7 @@ export async function kurumsalMuhatap(db: Pool | PoolClient, dosya: string): Pro
 /** YG-1470, YG-1475: Teknik Kapalı + 48 saat; tek anket, hatırlatma yok. Uyuşmazlık, vefat, tam ziya ve alt dosyada gönderilmez. Kurumsal dosyada Ek-2 muhatabına gider; e-postası yoksa gönderilmez. */
 export async function anketGonder(db: Pool, web: string, simdi = new Date()): Promise<{ dosya: string; belirtec: string }[]> {
   const { rows } = await db.query(
-    `SELECT d.kimlik, d.dosya_no, d.yazisma_dili, d.musteri_turu, t.kimlik taraf, t.telefon, t.eposta FROM dosya d JOIN kapanis_kontrolu c ON c.dosya_ref = d.kimlik AND c.cikis_statusu = 'Teknik Kapalı' AND c.durum = 'Onaylandı'
+    `SELECT d.kimlik, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.yazisma_dili, d.musteri_turu, t.kimlik taraf, t.telefon, t.eposta FROM dosya d JOIN kapanis_kontrolu c ON c.dosya_ref = d.kimlik AND c.cikis_statusu = 'Teknik Kapalı' AND c.durum = 'Onaylandı'
        LEFT JOIN dosya_tarafi t ON t.dosya_ref = d.kimlik AND t.taraf_rolu = 'Yat Sahibi' AND t.aktif
       WHERE c.kapanis_zamani <= $1::timestamptz - interval '48 hours' AND d.statu IN ('Teknik Kapalı', 'Kapalı') AND d.ana_dosya_ref IS NULL AND NOT d.vefat_isareti
         AND coalesce(d.kapanma_nedeni, '') NOT IN ('Hükmi Tam Ziya (onarım ekonomik değil)', 'Tam Ziya (yat fiziken yok)', 'Hükmi Tam Ziya', 'Tam Ziya')
@@ -46,7 +46,7 @@ export async function anketGonder(db: Pool, web: string, simdi = new Date()): Pr
 export function memnuniyetYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const anket = async (x: string) => (/^[0-9a-f]{64}$/.test(x) ? (await b.db.query(`SELECT a.*, d.dosya_no FROM memnuniyet_anketi a JOIN dosya d ON d.kimlik = a.dosya_ref WHERE a.belirtec_ozet = $1`, [ozet(x)])).rows[0] : undefined);
+  const anket = async (x: string) => (/^[0-9a-f]{64}$/.test(x) ? (await b.db.query(`SELECT a.*, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM memnuniyet_anketi a JOIN dosya d ON d.kimlik = a.dosya_ref WHERE a.belirtec_ozet = $1`, [ozet(x)])).rows[0] : undefined);
 
   // Giriş gerektirmez; belirteç dışında bilgi döndürmez, firma adı yer almaz.
   s.get('/anket/:b', async (i, y) => {
@@ -72,7 +72,7 @@ export function memnuniyetYollari(s: FastifyInstance, b: Baglam) {
   const mpm = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2::text[]) LIMIT 1`, [k, [MPM, 'Müşteri ve Paydaş Gelişim Uzmanı']])).rowCount); // YG-1698: Müdür Yardımcısı da görüşmeyi yürütür
   s.get('/anket-gorusme', oturumlu, async (i, y) => {
     if (!(await mpm(i.oturum!.kullanici))) return yok(y);
-    return (await b.db.query(`SELECT a.kimlik, d.dosya_no, a.genel, a.iletisim, a.is_kalitesi, a.yorum FROM memnuniyet_anketi a JOIN dosya d ON d.kimlik = a.dosya_ref WHERE least(a.genel, a.iletisim, a.is_kalitesi) <= 2 AND a.gorusme_sonucu IS NULL ORDER BY a.cevap_zamani`)).rows;
+    return (await b.db.query(`SELECT a.kimlik, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, a.genel, a.iletisim, a.is_kalitesi, a.yorum FROM memnuniyet_anketi a JOIN dosya d ON d.kimlik = a.dosya_ref WHERE least(a.genel, a.iletisim, a.is_kalitesi) <= 2 AND a.gorusme_sonucu IS NULL ORDER BY a.cevap_zamani`)).rows;
   });
   s.post('/anket-gorusme/:id', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { sonuc?: string };

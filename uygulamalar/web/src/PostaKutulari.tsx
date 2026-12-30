@@ -4,10 +4,10 @@ import { Bos } from './Bos';
 import { istek } from './api';
 import { Bolum, Talimat } from './BolumAciklama';
 import { Oncelik } from './Dosya';
-import { tarihSaat } from './bicim';
+import { tarihSaat, dosyaEt } from './bicim';
 
 type Ozet = { kod: string; yeni: number; cevapsiz: number; en_eski: string | null; son_esitleme: string | null; baglanti_hatasi: boolean; tam: boolean; yonetici: boolean; roller?: string[] };
-type Oneri = { kimlik: string; dosyaNo: string };
+type Oneri = { kimlik: string; dosyaNo: string; yat?: string | null };
 export type GelenPosta = { kimlik: string; gonderen: string; gonderen_adi: string | null; gonderen_turu: string; konu: string | null; metin: string | null; ekler: { ad: string; red: string | null }[]; alinma_zamani: string; oncelik: string; kritik_sozcuk: string | null; guvenlik_olayi: boolean; durum: string; aktarim_son_zamani: string; yanitlandi: boolean; oneriler: Oneri[]; gecikti: boolean };
 const zaman = (z: string) => tarihSaat(z);
 
@@ -26,7 +26,7 @@ export function PostaSatiri({ x, yenile, mesaj }: { x: GelenPosta; yenile: () =>
       {x.metin && <div className="ozet">{x.metin.slice(0, 600)}</div>}
       {x.ekler.length > 0 && <div className="not">Ekler: {x.ekler.map((e) => (e.red ? `${e.ad} (Alınmadı: ${e.red})` : e.ad)).join(', ')}</div>}
       {x.durum === 'Bekliyor' && <>
-        {x.oneriler.map((d) => <span key={d.kimlik}><button type="button" onClick={() => aktar({ dosya: d.kimlik })}>{d.dosyaNo} Dosyasına Aktar</button><button type="button" className="btn2 kucuk" onClick={() => talimat(d.kimlik)}>{d.dosyaNo} · Talimat Olarak Kaydet</button></span>)}
+        {x.oneriler.map((d) => <span key={d.kimlik}><button type="button" onClick={() => aktar({ dosya: d.kimlik })}>{dosyaEt(d.dosyaNo, d.yat)} Dosyasına Aktar</button><button type="button" className="btn2 kucuk" onClick={() => talimat(d.kimlik)}>{dosyaEt(d.dosyaNo, d.yat)} · Talimat Olarak Kaydet</button></span>)}
         <label htmlFor={`ep-no-${x.kimlik}`}>Dosya No</label><input id={`ep-no-${x.kimlik}`} value={no} onChange={(e) => setNo(e.target.value)} />
         <button type="button" disabled={!no.trim()} onClick={() => aktar({ dosyaNo: no })}>Aktar</button>
         <label htmlFor={`ep-g-${x.kimlik}`}>Kapatma Gerekçesi</label><input id={`ep-g-${x.kimlik}`} value={gerekce} onChange={(e) => setGerekce(e.target.value)} />

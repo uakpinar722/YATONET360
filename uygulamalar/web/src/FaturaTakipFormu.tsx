@@ -2,11 +2,11 @@ import { AD } from './AlanDeger';
 import { STablo } from './SiraliTablo';
 import { useState } from 'react';
 import { istek } from './api';
-import { eur, tarih, tarihSaat } from './bicim';
+import { eur, tarih, tarihSaat, dosyaEt } from './bicim';
 import { Bolum } from './BolumAciklama';
 
 type N = string | number | boolean | null;
-interface V { formKodu: string; dosyaNo: string; proforma: Record<string, N>; muhatap: Record<string, N> | null; teknikKabulZamani: string | null; fatura: Record<string, N>; vade: string | null; tahsilEdilenEur: string; kalanEur: number; gecikmeGun: number; tahsilatlar: { tarih: string; tutar_eur: string; kanal: string; referans: string | null }[]; alacakTakip: { basamak: string; sorumlu_rol: string; zaman: string }[] }
+interface V { formKodu: string; dosyaNo: string; yat?: string | null; proforma: Record<string, N>; muhatap: Record<string, N> | null; teknikKabulZamani: string | null; fatura: Record<string, N>; vade: string | null; tahsilEdilenEur: string; kalanEur: number; gecikmeGun: number; tahsilatlar: { tarih: string; tutar_eur: string; kanal: string; referans: string | null }[]; alacakTakip: { basamak: string; sorumlu_rol: string; zaman: string }[] }
 const S = (x: N | undefined) => (x === null || x === undefined || x === '' ? '---' : String(x));
 
 /** YG-640: FR-TIC-010 Müşteri Faturası, Tahsilat ve Alacak Takip Formu; proforma formun içindedir. */
@@ -14,7 +14,7 @@ export function FaturaTakipFormu({ id }: { id: string }) {
   const [v, setV] = useState<V | null>(null); const [h, setH] = useState('');
   if (!v) return <button className="btn2 kucuk" onClick={() => void istek<V>(`/fatura/${id}/takip-formu`).then(setV).catch((e) => setH(e.message))}>Takip Formu{h ? ` (${h})` : ''}</button>;
   const p = v.proforma; const f = v.fatura; const m = v.muhatap;
-  return <div className="ozet"><b>{v.formKodu} · Müşteri Faturası, Tahsilat ve Alacak Takip Formu · {v.dosyaNo}</b>
+  return <div className="ozet"><b>{v.formKodu} · Müşteri Faturası, Tahsilat ve Alacak Takip Formu · {dosyaEt(v.dosyaNo, v.yat)}</b>
     <Bolum b="Proforma" />
     <div>{S(p.proformaNo)} · {tarihSaat(p.tarih as string)} · Hazırlayan: {S(p.hazirlayan)} · Teklif: {S(p.teklif)}</div>
     <div>KDV Hariç: {eur(p.kdvHaricEur as string)} · KDV ({S(p.kdvDurumu)}{p.kdvOrani ? ` %${S(p.kdvOrani)}` : ''}): {eur(p.kdvEur as string)}{p.tevkifatEur ? ` · Tevkifat: ${eur(p.tevkifatEur as string)}` : ''} · Toplam: {eur(p.toplamEur as string)}</div>

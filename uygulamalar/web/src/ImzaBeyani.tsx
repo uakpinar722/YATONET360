@@ -3,8 +3,9 @@ import { STablo } from './SiraliTablo';
 import { istek } from './api';
 import { BelgeSec } from './Kalite';
 import { Bolum, Talimat } from './BolumAciklama';
+import { dosyaEt } from './bicim';
 
-type R = { kimlik: string; belge_turu: string; konu: string; icerik: string; durum: string; bana: boolean; benim: boolean; kisi: string; hazirlayan: string; dosya_no: string | null; islak_gerekce: string | null };
+type R = { kimlik: string; belge_turu: string; konu: string; icerik: string; durum: string; bana: boolean; benim: boolean; kisi: string; hazirlayan: string; dosya_no: string | null; yat_adi?: string | null; islak_gerekce: string | null };
 type V = { kisiler: { kimlik: string; ad_soyad: string }[]; kayitlar: R[] };
 const TURLER = ['İç Tutanak', 'Tebliğ', 'Kontrol Listesi', 'Zimmet', 'Devir Tutanağı'];
 
@@ -18,7 +19,7 @@ export function ImzaBeyani() {
   const is = (p: Promise<unknown>, t: string) => void p.then(() => { setM(t); return yk(); }).catch((e) => setM(e.message));
   const bekleyen = v.kayitlar.filter((x) => x.bana && x.durum === 'Onay Bekliyor');
   return <><Bolum b="Belge Onayları" />{m && <div className="not" role="status">{m}</div>}
-    {bekleyen.map((x) => <details key={x.kimlik} open><summary><b>{x.belge_turu}</b> · {x.konu} · Hazırlayan: {x.hazirlayan}{x.dosya_no ? ` · ${x.dosya_no}` : ''}</summary><p style={{ whiteSpace: 'pre-wrap' }}>{x.icerik}</p>
+    {bekleyen.map((x) => <details key={x.kimlik} open><summary><b>{x.belge_turu}</b> · {x.konu} · Hazırlayan: {x.hazirlayan}{x.dosya_no ? ` · ${dosyaEt(x.dosya_no, x.yat_adi)}` : ''}</summary><p style={{ whiteSpace: 'pre-wrap' }}>{x.icerik}</p>
       <button className="btn2 evet kucuk" onClick={() => is(istek(`/imza-beyani/${x.kimlik}/onayla`, {}), 'Onayınız kaydedildi.')}>Okudum, Onaylıyorum</button></details>)}
     <details><summary>Yeni Belge Onayı İste</summary><Talimat b="Yeni Belge Onayı İste" />
       <div className="yan"><label htmlFor="ib-t">Belge Türü</label><select id="ib-t" value={f.belgeTuru} onChange={(e) => setF({ ...f, belgeTuru: e.target.value })}>{TURLER.map((t) => <option key={t}>{t}</option>)}</select>

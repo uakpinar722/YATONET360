@@ -3,6 +3,7 @@ import { STablo } from './SiraliTablo';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { Bolum, Talimat } from './BolumAciklama';
+import { dosyaEt } from './bicim';
 
 /** YG-1229: aday firma teması ve ilk temas aydınlatması. */
 export function AdayTemas({ id }: { id: string }) {
@@ -20,6 +21,6 @@ export function ArsivListesi() {
   const [l, setL] = useState<{ kimlik: string; dosya_no: string; yat_adi: string }[]>([]);
   useEffect(() => { void istek<typeof l>('/dosya?arsiv=1').then(setL).catch(() => setL([])); }, []);
   if (!l.length) return null;
-  return <details><summary><span className="oz-bas">Arşivdeki Dosyalar</span><span className="oz-ek">{l.length}</span></summary><Talimat b="Arşivdeki Dosyalar" /><div className="ozet">{l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Dosya No</th><th>Yat Adı</th></tr></thead>
-    <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Dosya No" className="sut-dar"><b>{x.dosya_no}</b></td><td data-ad="Yat Adı">{x.yat_adi}</td></tr>)}</tbody></STablo></div>}</div></details>;
+  return <details><summary><span className="oz-bas">Arşivdeki Dosyalar</span><span className="oz-ek">{l.length}</span></summary><Talimat b="Arşivdeki Dosyalar" /><div className="ozet">{l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Dosya No</th></tr></thead>
+    <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Dosya No"><b>{dosyaEt(x.dosya_no, x.yat_adi)}</b></td></tr>)}</tbody></STablo></div>}</div></details>;
 }

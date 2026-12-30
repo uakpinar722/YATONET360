@@ -8,7 +8,7 @@ import { AD } from './AlanDeger';
 import { Bos } from './Bos';
 import { DestekHattiDugmesi } from './DestekHatti';
 import { DurumSayilari } from './DurumSayilari';
-import { eur as eurB, guvenliAdres, miktar, sayiOku, tarih, tarihSaat } from './bicim';
+import { eur as eurB, guvenliAdres, miktar, sayiOku, tarih, tarihSaat, dosyaEt } from './bicim';
 import { useEffect, useState, type FormEvent } from 'react';
 import { belgeGonder, istek, type Ben } from './api';
 import { TaslakNotu, taslakTemizle, useTaslakDurum } from './taslak'; // TST-E
@@ -25,7 +25,7 @@ import { SiradakiAdim, TekSatirBolum, bolumeGit } from './SiradakiAdim';
 import { basHarfBuyuk } from './Yazim';
 
 interface Kart { kimlik: string; dosyaNo: string; yat: string; durum: string; renk: string; ilerleme?: number; dosyaSorumlusu?: string | null }
-interface OnayKart { kimlik: string; baslik: string; belge_adi: string; dosya_no: string | null }
+interface OnayKart { kimlik: string; baslik: string; belge_adi: string; dosya_no: string | null; yat_adi?: string | null }
 interface Yetkili { rol: string; sahip_ad: string; belge_durumu: string; ust_limit_eur: string | null; bitis_tarihi: string | null; odeme_yetkisi: boolean }
 interface Ana { yetkili: Yetkili | null; onaylar: (OnayKart & { ony_kod?: string })[]; dosyalar: Kart[]; talepler: Kart[] }
 interface OnayEkran { baslik: string; metin: string; dugme: string; kutular: { ad: string; zorunlu?: boolean }[]; formTuru: string | null; durum: string; epostaKodu: boolean; telefonSonu: string | null; kodKanali?: string | null; dosyaNo: string | null; onyKod: string; dil?: string; secenekler?: { kimlik: string; ad: string }[] | null }
@@ -61,17 +61,17 @@ export function YatSahibiAna({ ben }: { ben: Ben }) {
       {ben.grup === 'Kurumsal Müşteri' && <KurumsalFilo />}{/* EKSD-43: filo panosu yalnız kurumsal müşteride yüklenir */}
       <PazarlamaSorusu ben={ben} />
       {v?.yetkili && <Yetkilerim ben={ben} y={v.yetkili} yenile={() => void yukle()} />}
-      {(v as { limitAsan?: { kimlik: string; belge_adi: string | null; dosya_no: string | null; tutar_eur: string }[] } | null)?.limitAsan?.map((x) => <div className="uyari" key={x.kimlik} role="note">⚠ {x.belge_adi ?? 'Onay'}{x.dosya_no ? ` · ${x.dosya_no}` : ''}: tek işlem limitinizi aşmaktadır; onay yat sahibince verilir.</div>)}{/* YG-1449 */}
+      {(v as { limitAsan?: { kimlik: string; belge_adi: string | null; dosya_no: string | null; yat_adi?: string | null; tutar_eur: string }[] } | null)?.limitAsan?.map((x) => <div className="uyari" key={x.kimlik} role="note">⚠ {x.belge_adi ?? 'Onay'}{x.dosya_no ? ` · ${dosyaEt(x.dosya_no, x.yat_adi)}` : ''}: tek işlem limitinizi aşmaktadır; onay yat sahibince verilir.</div>)}{/* YG-1449 */}
       {v && v.onaylar.some((o) => o.ony_kod !== 'ONY-30') && <>
         <Bolum b="Onayınızı Bekleyenler" />
-        {v.onaylar.filter((o) => o.ony_kod !== 'ONY-30').map((o) => <div className="ozet" key={o.kimlik}><b>{o.belge_adi}</b>{o.dosya_no ? ` · ${o.dosya_no}` : ''}<button className="btn" onClick={() => ac(o.kimlik)}>İncele ve Onayla</button></div>)}
+        {v.onaylar.filter((o) => o.ony_kod !== 'ONY-30').map((o) => <div className="ozet" key={o.kimlik}><b>{o.belge_adi}</b>{o.dosya_no ? ` · ${dosyaEt(o.dosya_no, o.yat_adi)}` : ''}<button className="btn" onClick={() => ac(o.kimlik)}>İncele ve Onayla</button></div>)}
       </>}
       <Bolum b="Dosyalarım" />
       {v && v.dosyalar.length + v.talepler.length === 0 && <Bos m="Dosyanız bulunmamaktadır." adim="Hasar veya bakım ihtiyacınızı Talep / Hasar Bildir düğmesiyle iletiniz; dosyanız açılınca burada görünür. Acil durumda Acil Durum bölümünü kullanınız." />}
-      {v?.talepler.map((k) => <div className="ozet" key={k.kimlik}><b>{k.yat}</b> · {k.dosyaNo}<div><Durum k={k} /></div><TalepAyrintisi id={k.kimlik} /></div>)}{/* OND-12 */}
+      {v?.talepler.map((k) => <div className="ozet" key={k.kimlik}><b>{dosyaEt(k.dosyaNo, k.yat)}</b><div><Durum k={k} /></div><TalepAyrintisi id={k.kimlik} /></div>)}{/* OND-12 */}
       {v?.dosyalar.map((k) => (
         <div className="ozet" key={k.kimlik}>
-          <b>{k.yat}</b> · {k.dosyaNo}
+          <b>{dosyaEt(k.dosyaNo, k.yat)}</b>
           <div><Durum k={k} /></div>
           {/* EKSD-3 (CEO 22.12.2026): çubuk dosyanın gerçek yüzdesini gösterir ve yüzde yazılır (ilk giriş adım çubuğunun stili bu çubuğa uygulanmaz). */}
           <div className="dosya-ilerleme"><div className="ilerleme-cubuk" role="progressbar" aria-label="Dosya İlerlemesi" aria-valuenow={k.ilerleme ?? 0} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${Math.min(100, Math.max(0, k.ilerleme ?? 0))}%` }} /></div><span className="ilerleme-yuzde">%{k.ilerleme ?? 0}</span></div>
@@ -84,7 +84,7 @@ export function YatSahibiAna({ ben }: { ben: Ben }) {
         <button className="btn2 birincil cerceve" onClick={() => setHizli(hizli === 'yat' ? '' : 'yat')}>Yatlarım</button>
         {v?.dosyalar.some((k) => k.renk === 'gri') && <button className="btn2 birincil cerceve" onClick={() => setHizli(hizli === 'garanti' ? '' : 'garanti')}>Garanti Talebi</button>}</div>{/* EKSD-7 (CEO 22.12.2026): garanti talebi tamamlanan dosyada verilir; tamamlanan dosya yokken düğme görünmez */}
       {hizli === 'yat' && v && <div className="ozet">{[...new Set(v.dosyalar.map((k) => k.yat))].map((y) => <div key={y}><b>{y}</b> · {v.dosyalar.filter((k) => k.yat === y).length} dosya</div>)}{!v.dosyalar.length && <Bos m="Kayıtlı yatınız bulunmamaktadır." adim="Talep / Hasar Bildir ile bildirim yaptığınızda yatınız burada görünür." />}</div>}
-      {hizli === 'garanti' && v && <div className="ozet"><Aciklama>Garanti talebi tamamlanan dosyanın ayrıntısından iletilir; dosyayı seçiniz.</Aciklama>{v.dosyalar.some((k) => k.renk === 'gri') && <div className="tablo"><STablo className="kartli"><thead><tr><th>Yat</th><th className="sut-dar">Dosya No</th><th className="sut-dar">İşlem</th></tr></thead><tbody>{v.dosyalar.filter((k) => k.renk === 'gri').map((k) => <tr key={k.kimlik}><td data-ad="Yat"><b>{k.yat}</b></td><td data-ad="Dosya No" className="sut-dar">{k.dosyaNo}</td><td data-ad="İşlem" className="sut-dar"><button className="btn2 kucuk birincil" onClick={() => setAcik(k.kimlik)}>Seç</button></td></tr>)}</tbody></STablo></div>}{!v.dosyalar.some((k) => k.renk === 'gri') && <Bos m="Tamamlanan dosyanız bulunmamaktadır." adim="Garanti talebi tamamlanan dosyanızın ayrıntısından iletilir." />}</div>}
+      {hizli === 'garanti' && v && <div className="ozet"><Aciklama>Garanti talebi tamamlanan dosyanın ayrıntısından iletilir; dosyayı seçiniz.</Aciklama>{v.dosyalar.some((k) => k.renk === 'gri') && <div className="tablo"><STablo className="kartli"><thead><tr><th>Dosya</th><th className="sut-dar">İşlem</th></tr></thead><tbody>{v.dosyalar.filter((k) => k.renk === 'gri').map((k) => <tr key={k.kimlik}><td data-ad="Dosya"><b>{dosyaEt(k.dosyaNo, k.yat)}</b></td><td data-ad="İşlem" className="sut-dar"><button className="btn2 kucuk birincil" onClick={() => setAcik(k.kimlik)}>Seç</button></td></tr>)}</tbody></STablo></div>}{!v.dosyalar.some((k) => k.renk === 'gri') && <Bos m="Tamamlanan dosyanız bulunmamaktadır." adim="Garanti talebi tamamlanan dosyanızın ayrıntısından iletilir." />}</div>}
       <YetkiliAtama />
       <AcilDurumBolumu />
     </>
@@ -94,7 +94,7 @@ export function YatSahibiAna({ ben }: { ben: Ben }) {
 /** YG-1658: konum 10 dakikada bir iletilir; izin yoksa yatın kayıtlı konumu; kullanıcı her an durdurabilir. */
 /** YG-1408: dış katılımcının toplantıları (dosya, zaman, görüşme bağlantısı). */
 export function PortalToplantilar() {
-  const [l, setL] = useState<{ kimlik: string; konu: string; baslangic: string; sure_dk: number; gorusme_baglantisi: string | null; dosya_no: string | null }[]>([]);
+  const [l, setL] = useState<{ kimlik: string; konu: string; baslangic: string; sure_dk: number; gorusme_baglantisi: string | null; dosya_no: string | null; yat_adi?: string | null }[]>([]);
   useEffect(() => { void istek<typeof l>('/portal/toplantilarim').then(setL).catch(() => setL([])); }, []);
   if (!l.length) return null;
   return <><Bolum b="Toplantılarım" />{l.map((t) => <div key={t.kimlik} className="ozet kart-sol"><b>{t.konu}</b><div className="not">{t.dosya_no ? `${t.dosya_no} · ` : ''}{+new Date(t.baslangic) > Date.now() - 30 * 60_000 ? <SonTarih zaman={t.baslangic} etiket="" kucuk /> : tarihSaat(t.baslangic)} · {t.sure_dk} dk{t.gorusme_baglantisi ? <> · <a href={guvenliAdres(t.gorusme_baglantisi)} target="_blank" rel="noreferrer">Görüşmeye Katıl</a></> : ''}</div></div>)}</>;
@@ -104,7 +104,7 @@ export function PortalToplantilar() {
 export function Belgelerim() {
   const [l, setL] = useState<{ kimlik: string; ad: string; surum_no: number; dosya_no: string; yat_adi: string }[] | null>(null);
   useEffect(() => { void istek<NonNullable<typeof l>>('/portal/belgelerim').then(setL).catch(() => setL([])); }, []);
-  return <><h1>Belgelerim</h1>{l === null ? null : l.length === 0 ? <Bos m="Belge bulunmamaktadır." adim="Dosyanıza yüklenen ve size gönderilen belgeler burada listelenir." /> : l.map((b) => <div className="ozet" key={`${b.kimlik}-${b.surum_no}`}><a href={`/api/belge/${b.kimlik}/surum/${b.surum_no}/indir`}>{b.ad}</a><div className="not">{b.yat_adi} · {b.dosya_no}</div></div>)}</>;
+  return <><h1>Belgelerim</h1>{l === null ? null : l.length === 0 ? <Bos m="Belge bulunmamaktadır." adim="Dosyanıza yüklenen ve size gönderilen belgeler burada listelenir." /> : l.map((b) => <div className="ozet" key={`${b.kimlik}-${b.surum_no}`}><a href={`/api/belge/${b.kimlik}/surum/${b.surum_no}/indir`}>{b.ad}</a><div className="not">{dosyaEt(b.dosya_no, b.yat_adi)}</div></div>)}</>;
 }
 
 /** YG-1566, YG-1565: Talep / Hasar Bildir; ana ekrandaki tek formla aynı (yetkili, yat sahibi adına gönderir). EKS-4: menüde ayrıca yer almaz. */
@@ -219,7 +219,7 @@ function DosyaOzeti({ id, geri }: { id: string; geri: () => void }) {
   return (
     <>
       {/* EKSD-5 (CEO 22.12.2026): geri bağlantısı solda, sayfa başlığıyla aynı satırda. EKSD-4: başta ana sayfadaki gibi tek satır Sıradaki Adım. */}
-      <div className="geri-baslik"><button className="btn2 kucuk gezinme" onClick={geri}>← Ana Sayfa</button><h1>{d.yat} · {d.dosyaNo}</h1></div>
+      <div className="geri-baslik"><button className="btn2 kucuk gezinme" onClick={geri}>← Ana Sayfa</button><h1>{dosyaEt(d.dosyaNo, d.yat)}</h1></div>
       {(d as { sonrakiAdim?: string }).sonrakiAdim && <SiradakiAdim tekSatir bos baslik="Sıradaki Adım" metin={(d as { sonrakiAdim?: string }).sonrakiAdim!} />}
       {d.cayma && !bilgi && <button className="btn2 kucuk ertele" onClick={() => void istek<{ kimlik: string }>(`/portal/dosya/${id}/cayma`, {}).then(() => setBilgi('Cayma bildirimi Onayınızı Bekleyenler bölümüne eklendi; onayınız bekleniyor.')).catch((e) => setHata(e.message))}>Cayma Hakkımı Kullanmak İstiyorum</button>}
       <SonucSatiri m={bilgi} />
@@ -351,7 +351,7 @@ export function OnayEkrani({ belirtec, gomulu, geri }: { belirtec: string; gomul
 
 /** YG-1507: onaylı beyan metni yapılandırılmış gösterilir; "Onayınıza sunulan belgeler" bağlantılı liste, "Bilmeniz gereken önemli hususlar" numaralı maddeler. Metin değiştirilmez. */
 /** YG-1566: acil yata erişim izni kırmızı acil kartı; "İzin Ver" (yeşil) / "İzin Verme" (kırmızı), karar SMS koduyla verilir. */
-function AcilErisimKarti({ o, bitti }: { o: { kimlik: string; dosya_no: string | null }; bitti: () => void }) {
+function AcilErisimKarti({ o, bitti }: { o: { kimlik: string; dosya_no: string | null; yat_adi?: string | null }; bitti: () => void }) {
   const [b, setB] = useState<string | null>(null); const [t, setT] = useState<OnayEkran | null>(null); const [karar, setKarar] = useState<'Onayla' | 'Reddet' | null>(null);
   const [kod, setKod] = useState(''); const [kutu, setKutu] = useState<Record<string, boolean>>({}); const [not, setNot] = useState(''); const [hata, setHata] = useState('');
   const sec = async (k: 'Onayla' | 'Reddet') => {
@@ -364,7 +364,7 @@ function AcilErisimKarti({ o, bitti }: { o: { kimlik: string; dosya_no: string |
   };
   const gonder = async () => { setHata(''); try { await istek(`/onay/${b}/karar`, { kod, karar, kutular: kutu }); bitti(); } catch (x) { setHata((x as Error).message); } };
   const eksik = karar === 'Onayla' && (t?.kutular ?? []).some((k) => k.zorunlu && !kutu[k.ad]);
-  return <div className="hata" role="alert"><b>⚠ Acil: Yata Erişim İzni</b>{o.dosya_no ? ` · ${o.dosya_no}` : ''}
+  return <div className="hata" role="alert"><b>⚠ Acil: Yata Erişim İzni</b>{o.dosya_no ? ` · ${dosyaEt(o.dosya_no, o.yat_adi)}` : ''}
     <div>Acil müdahale için ekibin yata erişmesine izin vermeniz istenmektedir.</div>
     {!karar ? <div className="dugmeler"><button className="btn evet" onClick={() => void sec('Onayla')}>İzin Ver</button><button className="btn hayir" onClick={() => void sec('Reddet')}>İzin Verme</button></div> : <>
       {t && <OnayMetni metin={t.metin} />}

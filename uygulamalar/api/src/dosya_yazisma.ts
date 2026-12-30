@@ -124,7 +124,7 @@ export function dosyaYazismaYollari(s: FastifyInstance, b: Baglam) {
   // YG-1666: Dosya Sorumlusu önceliği hemen yükseltir; düşürme Operasyon Müdürü onayından geçer.
   s.post('/dosya-yazismasi/:id/oncelik', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { oncelik?: string; gerekce?: string };
-    const m = UUID.test(id) ? (await b.db.query(`SELECT m.kimlik, m.oncelik, m.bekleyen_oncelik, d.dosya_no, d.dosya_sorumlusu_ref FROM dosya_yazismasi m JOIN dosya d ON d.kimlik = m.dosya_ref WHERE m.kimlik = $1`, [id])).rows[0] : null;
+    const m = UUID.test(id) ? (await b.db.query(`SELECT m.kimlik, m.oncelik, m.bekleyen_oncelik, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.dosya_sorumlusu_ref FROM dosya_yazismasi m JOIN dosya d ON d.kimlik = m.dosya_ref WHERE m.kimlik = $1`, [id])).rows[0] : null;
     if (!m || m.dosya_sorumlusu_ref !== o.kullanici) return yok(y);
     if (!ONCELIK.includes(g.oncelik ?? '') || g.oncelik === m.oncelik) return y.code(400).send({ hata: 'Yeni önceliği seçiniz.' });
     if (ONCELIK.indexOf(g.oncelik!) > ONCELIK.indexOf(m.oncelik)) {

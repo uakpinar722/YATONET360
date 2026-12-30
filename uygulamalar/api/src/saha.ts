@@ -97,7 +97,7 @@ kapanisKaydet('İyi Niyet Kararı', async (c, k, karar, yapan) => {
 });
 
 kapanisKaydet('Dosya İşlemi', async (c, k, karar, yapan) => {
-  const t = (await c.query(`SELECT t.*, d.statu, d.asama, d.dosya_no FROM dosya_islem_tutanagi t JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.kimlik = $1`, [k.nesne_kimligi])).rows[0];
+  const t = (await c.query(`SELECT t.*, d.statu, d.asama, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM dosya_islem_tutanagi t JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.kimlik = $1`, [k.nesne_kimligi])).rows[0];
   if (!t || t.durum !== 'Onayda') return;
   if (karar === 'Reddet') { await c.query(`UPDATE dosya_islem_tutanagi SET durum = 'Reddedildi', karar_zamani = now() WHERE kimlik = $1`, [t.kimlik]); return; }
   if (karar !== 'Onayla') return;
@@ -115,14 +115,14 @@ kapanisKaydet('Dosya İşlemi', async (c, k, karar, yapan) => {
 /** YG-1501, K-214: yalnız bireysel dosyada yanıtsız teklif kapanışında yat sahibine onaylı BLD-42 gider. */
 async function bld42(c: PoolClient, dosya: string, neden: string | null) {
   if (neden !== 'Müşteri Vazgeçti – Yanıt Alınamadı') return;
-  const d = (await c.query(`SELECT d.dosya_no, d.musteri_turu, d.yazisma_dili, d.vefat_isareti, t.telefon, t.eposta FROM dosya d LEFT JOIN dosya_tarafi t ON t.dosya_ref = d.kimlik AND t.taraf_rolu = 'Yat Sahibi' AND t.aktif WHERE d.kimlik = $1 LIMIT 1`, [dosya])).rows[0];
+  const d = (await c.query(`SELECT d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.musteri_turu, d.yazisma_dili, d.vefat_isareti, t.telefon, t.eposta FROM dosya d LEFT JOIN dosya_tarafi t ON t.dosya_ref = d.kimlik AND t.taraf_rolu = 'Yat Sahibi' AND t.aktif WHERE d.kimlik = $1 LIMIT 1`, [dosya])).rows[0];
   if (!d || d.musteri_turu !== 'Bireysel Müşteri' || d.vefat_isareti || (!d.telefon && !d.eposta)) return;
   await yatTarafinaYaz(c, { olay: `bld42:${dosya}`, kod: 'BLD-42', dil: dilKod(d.yazisma_dili), konu: `${d.dosya_no} Dosya Kapanışı`, telefon: d.telefon, eposta: d.eposta, alanlar: { 'Dosya No': d.dosya_no, 'File No': d.dosya_no } });
 }
 
 /** YG-1446: kapanışta yat sahibine onaylı BLD-09 / BLD-11 gider (sigortaya kapanış yalnız BLD-77 – K-185); doğan görev yatTarafinaYaz ile açılır. */
 async function yatSahibineKapanis(c: PoolClient, dosya: string, kod: 'BLD-09' | 'BLD-11', olay: string, durum?: [string, string]) {
-  const d = (await c.query(`SELECT d.dosya_no, d.yazisma_dili, d.vefat_isareti, t.telefon, t.eposta FROM dosya d LEFT JOIN dosya_tarafi t ON t.dosya_ref = d.kimlik AND t.taraf_rolu = 'Yat Sahibi' AND t.aktif WHERE d.kimlik = $1 LIMIT 1`, [dosya])).rows[0];
+  const d = (await c.query(`SELECT d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.yazisma_dili, d.vefat_isareti, t.telefon, t.eposta FROM dosya d LEFT JOIN dosya_tarafi t ON t.dosya_ref = d.kimlik AND t.taraf_rolu = 'Yat Sahibi' AND t.aktif WHERE d.kimlik = $1 LIMIT 1`, [dosya])).rows[0];
   if (!d || d.vefat_isareti || (!d.telefon && !d.eposta)) return;
   const alanlar: Record<string, string> = { 'Dosya No': d.dosya_no, 'File No': d.dosya_no };
   if (durum) { alanlar['iptal edilmiştir / devredilmiştir'] = durum[0]; alanlar['cancelled / transferred'] = durum[1]; }
@@ -243,7 +243,7 @@ async function kesifPlanKartiAc(c: Pool | PoolClient, k: { kimlik: string; dosya
  * (planı hazırlayan) ya da üst makama çıkması gereken Teknik Müdür rolünde duruyorsa doğru makama geçer.
  */
 export async function kesifPlanKartlariniEsitle(db: Pool | PoolClient): Promise<{ acilan: number; tasinan: number }> {
-  const l = (await db.query(`SELECT k.kimlik::text kimlik, k.dosya_ref, k.olusturan_ref, k.amac_kapsam, d.dosya_no, d.oncelik FROM kesif k JOIN dosya d ON d.kimlik = k.dosya_ref
+  const l = (await db.query(`SELECT k.kimlik::text kimlik, k.dosya_ref, k.olusturan_ref, k.amac_kapsam, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.oncelik FROM kesif k JOIN dosya d ON d.kimlik = k.dosya_ref
     WHERE k.durum = 'Planlandı' AND k.plan_onay_zamani IS NULL AND d.statu = 'Aktif' ORDER BY k.olusturma_zamani`)).rows;
   let acilan = 0; let tasinan = 0;
   for (const k of l) {
@@ -273,7 +273,7 @@ export async function kesifIsEmriGerekir(db: Pool | PoolClient, d: { kimlik: str
  * silinmeden "Yerine Geçti" ile kapanır (RK2-A kalıbı). Planın açıldığı ana kadar oluşturulmuş, iptal edilmemiş KN iş emri olan plan dokunulmaz. Tekrar çalıştırılınca 0.
  */
 export async function dmo1KesifPlanlariniEsitle(c: Pool | PoolClient): Promise<{ plan: number; kart: number }> {
-  const l = (await c.query(`SELECT k.kimlik::text kimlik, d.dosya_no FROM kesif k JOIN dosya d ON d.kimlik = k.dosya_ref
+  const l = (await c.query(`SELECT k.kimlik::text kimlik, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM kesif k JOIN dosya d ON d.kimlik = k.dosya_ref
     WHERE k.durum = 'Planlandı' AND NOT coalesce(d.yurt_disi, false) AND d.statu = 'Aktif'
       AND NOT EXISTS (SELECT 1 FROM is_emri e WHERE e.dosya_ref = k.dosya_ref AND e.is_emri_turu = 'KN' AND e.statu NOT IN ('İptal', 'Yerine Geçti') AND e.olusturma_zamani <= k.olusturma_zamani + interval '1 minute')`)).rows;
   if (!l.length) return { plan: 0, kart: 0 };
@@ -448,7 +448,7 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { id } = i.params as { id: string };
     const g = (i.body ?? {}) as { tarih?: string; katilimcilar?: string; baslangicDurumu?: string; incelenen?: string; erisilemeyen?: string; hedefTarih?: string; cikis?: string; supheli?: string; kanitSayimi?: boolean; yapilan?: string[] };
     if (!UUID.test(id)) return yok(y);
-    const k = (await b.db.query(`SELECT k.*, d.dosya_no, d.yat_ref, d.oncelik FROM kesif k JOIN dosya d ON d.kimlik = k.dosya_ref WHERE k.kimlik = $1`, [id])).rows[0];
+    const k = (await b.db.query(`SELECT k.*, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.yat_ref, d.oncelik FROM kesif k JOIN dosya d ON d.kimlik = k.dosya_ref WHERE k.kimlik = $1`, [id])).rows[0];
     if (!k || !(await dosyaErisimi(b.db, o.kullanici, k.dosya_ref))) return yok(y);
     if (k.sorumlu_ref !== o.kullanici) return y.code(403).send({ hata: 'Keşfi sorumlu Teknik Uzman tamamlar.' });
     if (k.durum !== 'Planlandı') return y.code(409).send({ hata: 'Keşif sonuçlanmıştır.' });
@@ -968,7 +968,7 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
   s.post('/garanti-sikayet/:id/yeniden-dogrulama', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { sonuc?: string; aciklama?: string };
     if (!UUID.test(id)) return yok(y);
-    const k = (await b.db.query(`SELECT g.*, d.dosya_no, d.dosya_sorumlusu_ref FROM garanti_sikayet g JOIN dosya d ON d.kimlik = g.dosya_ref WHERE g.kimlik = $1`, [id])).rows[0];
+    const k = (await b.db.query(`SELECT g.*, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.dosya_sorumlusu_ref FROM garanti_sikayet g JOIN dosya d ON d.kimlik = g.dosya_ref WHERE g.kimlik = $1`, [id])).rows[0];
     if (!k || k.karar !== 'Garanti') return yok(y);
     const yetkili = (await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND rol IN ('Kalite Uzmanı', 'Yedek Kalite Uzmanı') AND bitis_zamani IS NULL UNION SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $2 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Kalite Uzmanı'`, [k.dosya_ref, o.kullanici])).rowCount;
     if (!yetkili) return y.code(403).send({ hata: 'Garanti yeniden doğrulamasını Kalite Uzmanı yapar.' });

@@ -520,7 +520,7 @@ export function ihbarYollari(s: FastifyInstance, b: Baglam) {
       if (g.sonuc === 'Mevcut dosyaya bağlandı') {
         if (!g.dosya || !UUID.test(g.dosya)) return dur(400, 'Bağlanacak dosyayı seçiniz.');
         // DNT-48: birleştirilmiş dosya yerine ana dosyaya bağlanır; kapalı dosyaya bağlanmaz (aday listesiyle aynı kural).
-        const h = (await c.query(`SELECT d.kimlik, d.dosya_no, d.statu, a.kimlik ana_kimlik, a.dosya_no ana_no, a.statu ana_statu FROM dosya d LEFT JOIN dosya a ON a.kimlik = d.birlestirilen_ana_dosya_ref WHERE d.kimlik = $1`, [g.dosya])).rows[0];
+        const h = (await c.query(`SELECT d.kimlik, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.statu, a.kimlik ana_kimlik, a.dosya_no ana_no, a.statu ana_statu FROM dosya d LEFT JOIN dosya a ON a.kimlik = d.birlestirilen_ana_dosya_ref WHERE d.kimlik = $1`, [g.dosya])).rows[0];
         if (!h) return dur(404, 'Dosya bulunamadı.');
         hedef = h.ana_kimlik ? { kimlik: h.ana_kimlik, dosya_no: h.ana_no } : { kimlik: h.kimlik, dosya_no: h.dosya_no };
         if ((h.ana_kimlik ? h.ana_statu : h.statu) === 'Kapalı') return dur(409, 'Kapalı dosyaya bağlanamaz; yeni dosya açınız veya ayrı olay seçiniz.');

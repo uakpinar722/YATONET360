@@ -11,7 +11,7 @@ import { esit, talepKayitGuncelle } from './ihbar_arayuz.js';
 export async function kurtarmaSonrasiOnarimTalebi(c: PoolClient, dosya: string, kullanici: string): Promise<string | null> {
   if (!(await c.query(`SELECT 1 FROM kurtarma_operasyonu WHERE dosya_ref = $1 LIMIT 1`, [dosya])).rowCount) return null;
   if (!(await birKez(c, 'kurtarma_onarim_talebi', dosya))) return null;
-  const d = (await c.query(`SELECT d.dosya_no, d.yat_ref, d.konum, d.dosya_sorumlusu_ref, d.yazisma_dili FROM dosya d WHERE d.kimlik = $1`, [dosya])).rows[0];
+  const d = (await c.query(`SELECT d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.yat_ref, d.konum, d.dosya_sorumlusu_ref, d.yazisma_dili FROM dosya d WHERE d.kimlik = $1`, [dosya])).rows[0];
   const s = (await c.query(`SELECT kisi_adi_soyadi, telefon, eposta, taraf_rolu FROM dosya_tarafi WHERE dosya_ref = $1 AND aktif AND taraf_rolu IN ('Yat Sahibi', 'Kaptan') ORDER BY taraf_rolu = 'Yat Sahibi' DESC LIMIT 1`, [dosya])).rows[0];
   const ilk = d.dosya_sorumlusu_ref ?? kullanici;
   const r = await ihbarKaydet(c, {

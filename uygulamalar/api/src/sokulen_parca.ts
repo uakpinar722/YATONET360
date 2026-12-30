@@ -11,7 +11,7 @@ const ONCE_GUN = 7;
  */
 export async function sokulenParcaIsle(db: Pool, simdi = new Date()): Promise<number> {
   let n = 0; const bugun = new Date(simdi.toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' }));
-  const { rows } = await db.query(`SELECT p.kimlik, p.parca_adi, p.son_tarih, d.dosya_no, d.dosya_sorumlusu_ref, d.musteri_turu FROM sokulen_parca p JOIN dosya d ON d.kimlik = p.dosya_ref WHERE p.secim IS NULL AND d.statu <> 'Kapalı'`);
+  const { rows } = await db.query(`SELECT p.kimlik, p.parca_adi, p.son_tarih, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.dosya_sorumlusu_ref, d.musteri_turu FROM sokulen_parca p JOIN dosya d ON d.kimlik = p.dosya_ref WHERE p.secim IS NULL AND d.statu <> 'Kapalı'`);
   for (const p of rows) {
     if (!p.dosya_sorumlusu_ref) continue;
     const kalan = Math.round((new Date(p.son_tarih).getTime() - bugun.getTime()) / 86_400_000);

@@ -111,7 +111,7 @@ export function garantiYanitYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   const rolVar = async (k: string, r: string[]) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2) LIMIT 1`, [k, r])).rowCount);
-  const kayit = async (id: string, k: string) => { if (!UUID.test(id)) return null; const g = (await b.db.query(`SELECT g.*, d.dosya_no, d.dosya_sorumlusu_ref FROM garanti_sikayet g JOIN dosya d ON d.kimlik = g.dosya_ref WHERE g.kimlik = $1`, [id])).rows[0]; return g && ((await dosyaErisimi(b.db, k, g.dosya_ref)) || (await rolVar(k, [HAZIRLAYAN, ONAYCI, SKGD]))) ? g : null; }; // şikâyet yönetimi müşteri ilişkileri birimindedir
+  const kayit = async (id: string, k: string) => { if (!UUID.test(id)) return null; const g = (await b.db.query(`SELECT g.*, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.dosya_sorumlusu_ref FROM garanti_sikayet g JOIN dosya d ON d.kimlik = g.dosya_ref WHERE g.kimlik = $1`, [id])).rows[0]; return g && ((await dosyaErisimi(b.db, k, g.dosya_ref)) || (await rolVar(k, [HAZIRLAYAN, ONAYCI, SKGD]))) ? g : null; }; // şikâyet yönetimi müşteri ilişkileri birimindedir
   const hazirlayabilir = async (g: Record<string, any>, k: string) => g.dosya_sorumlusu_ref === k || await rolVar(k, [HAZIRLAYAN]);
   /** İtirazı ilk kararı vermeyen üst kademe inceler: ilk karar Teknik Müdürden değilse Teknik Müdür, değilse Genel Müdür Yardımcısı. */
   // YG-1484, R01: şikâyet itirazı Genel Müdür Yardımcısına; garanti itirazı Teknik Müdüre (ilk kararı Teknik Müdür verdiyse Genel Müdür Yardımcısına). İlk kararı Direktör verdiyse Genel Müdür Yardımcısı.
@@ -126,7 +126,7 @@ export function garantiYanitYollari(s: FastifyInstance, b: Baglam) {
     const q = async (sql: string, p: unknown[] = [g.dosya_ref]) => (await b.db.query(sql, p)).rows;
     return {
       dosya: (await q(`SELECT d.dosya_no, d.teslim_tarihi::text, d.statu, y.yat_adi FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref WHERE d.kimlik = $1`))[0],
-      oncekiDosyalar: await q(`SELECT x.kimlik, x.dosya_no, x.statu, x.teslim_tarihi::text FROM dosya x WHERE x.yat_ref = (SELECT yat_ref FROM dosya WHERE kimlik = $1) AND x.kimlik <> $1 ORDER BY x.acilis_tarihi DESC LIMIT 50`),
+      oncekiDosyalar: await q(`SELECT x.kimlik, x.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = x.yat_ref) yat_adi, x.statu, x.teslim_tarihi::text FROM dosya x WHERE x.yat_ref = (SELECT yat_ref FROM dosya WHERE kimlik = $1) AND x.kimlik <> $1 ORDER BY x.acilis_tarihi DESC LIMIT 50`),
       firmalar: await q(`SELECT e.is_emri_no, e.is_emri_turu, e.statu, k.ticari_unvan firma FROM is_emri e LEFT JOIN kurulus k ON k.kimlik = e.kurulus_ref WHERE e.dosya_ref = $1 AND e.statu <> 'Taslak' ORDER BY e.olusturma_zamani`),
       parcalar: await q(`SELECT s.siparis_no, m.urun_tanimi, m.uretici_parca_no, m.miktar, m.birim, k.ticari_unvan tedarikci, (SELECT string_agg(DISTINCT a.lot_no, ', ') FROM malzeme_giris_kabulu a WHERE a.siparis_ref = s.kimlik AND a.satir_no = m.satir_no) lot FROM tedarik_siparisi s JOIN tedarik_siparisi_kalemi m ON m.siparis_ref = s.kimlik LEFT JOIN kurulus k ON k.kimlik = s.kurulus_ref WHERE s.dosya_ref = $1 ORDER BY s.siparis_no, m.satir_no`),
       testler: await q(`SELECT test_no, test_grubu, durum, sonuc FROM test_kaydi WHERE dosya_ref = $1 ORDER BY test_no`),
@@ -211,7 +211,7 @@ export function garantiYanitYollari(s: FastifyInstance, b: Baglam) {
   });
   s.get('/sikayet-teknik-gorus/bekleyen', oturumlu, async (i) => {
     const o = i.oturum!; const ty = await rolVar(o.kullanici, ['Teknik Müdür']);
-    return (await b.db.query(`SELECT t.kimlik, t.soru, g.kayit_no, d.dosya_no, coalesce(g.sikayet_konusu, g.belirti) konu, h.ad_soyad isteyen FROM sikayet_teknik_gorus t JOIN garanti_sikayet g ON g.kimlik = t.kayit_ref JOIN dosya d ON d.kimlik = g.dosya_ref JOIN kullanici_hesabi h ON h.kimlik = t.isteyen_ref
+    return (await b.db.query(`SELECT t.kimlik, t.soru, g.kayit_no, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, coalesce(g.sikayet_konusu, g.belirti) konu, h.ad_soyad isteyen FROM sikayet_teknik_gorus t JOIN garanti_sikayet g ON g.kimlik = t.kayit_ref JOIN dosya d ON d.kimlik = g.dosya_ref JOIN kullanici_hesabi h ON h.kimlik = t.isteyen_ref
       WHERE t.gorus IS NULL AND (t.atanan_ref = $1 OR (t.atanan_ref IS NULL AND $2)) ORDER BY t.istem_zamani`, [o.kullanici, ty])).rows;
   });
   s.post('/sikayet-teknik-gorus/:id/gonder', oturumlu, async (i, y) => {

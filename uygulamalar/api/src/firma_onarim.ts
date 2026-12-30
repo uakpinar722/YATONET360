@@ -145,7 +145,7 @@ export async function ekIsEmriHazirla(db: PoolClient, teklif: string, yapan: str
 }
 
 async function ekIsEmriKur(c: PoolClient, teklif: string, yapan: string | null): Promise<string | null> {
-  const t = (await c.query(`SELECT f.kimlik, f.teklif_no, f.dosya_ref, f.cetvel_ref, d.dosya_no, d.statu d_statu FROM fiyat_teklifi f JOIN dosya d ON d.kimlik = f.dosya_ref
+  const t = (await c.query(`SELECT f.kimlik, f.teklif_no, f.dosya_ref, f.cetvel_ref, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.statu d_statu FROM fiyat_teklifi f JOIN dosya d ON d.kimlik = f.dosya_ref
     WHERE f.kimlik = $1 AND f.teklif_turu = 'Ek Fiyat Teklifi' AND f.statu = 'Karar' AND f.karar = ANY($2)`, [teklif, ONAYLI])).rows[0];
   if (!t || t.d_statu !== 'Aktif') return null;
   if ((await c.query(`SELECT 1 FROM is_emri WHERE teklif_ref = $1 AND is_emri_turu = 'EK' AND statu NOT IN ('İptal', 'Yerine Geçti') LIMIT 1`, [t.kimlik])).rowCount) return null;

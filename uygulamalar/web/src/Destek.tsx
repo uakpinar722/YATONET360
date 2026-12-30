@@ -5,7 +5,7 @@ import { Bos } from './Bos';
 import { turYenidenBaslat } from './Yonlendirme';
 import { OnayaGonder } from './Dugme';
 import { STablo, durumRenk } from './SiraliTablo';
-import { sayiOku, tarihSaat } from './bicim';
+import { sayiOku, tarihSaat, dosyaEt } from './bicim';
 import { Moduller } from './Moduller';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
@@ -13,7 +13,7 @@ import { BelgeSec } from './Kalite';
 import { RolKarti, YardimIcerigi } from './Yardim';
 import { Bolum } from './BolumAciklama';
 
-type Talep = { kimlik: string; talep_no: string; tur: string; seviye: string; durum: string; belirti: string; yanit_son: string; cozum_son: string | null; kullaniciya_sonuc: string | null; dosya_no: string | null };
+type Talep = { kimlik: string; talep_no: string; tur: string; seviye: string; durum: string; belirti: string; yanit_son: string; cozum_son: string | null; kullaniciya_sonuc: string | null; dosya_no: string | null; yat_adi?: string | null };
 const zaman = (s: string | null) => (s ? tarihSaat(s) : '-');
 
 /** YG-1504: dosya veya iş emri ekranından açılan talep o dosyaya bağlanır ve dosyanın Dosya Sorumlusuna düşer. */
@@ -67,7 +67,7 @@ export function DestekSayfasi({ lgm }: { lgm: boolean }) {
     {bt && bt.length > 0 && <><Bolum b="Kuyruk Özeti" />{/* YG-1641: seviyeye göre açık talep ve en yakın süre */}
       <div className="ozet">{['D1', 'D2', 'D3', 'D4'].map((sv) => { const s = bt.filter((x) => x.seviye === sv); const en = s.map((x) => x.yanit_son).sort()[0]; return <div key={sv}>{sv} · {s.length} açık talep{en ? ` · En yakın yanıt: ${zaman(en)}` : ''}</div>; })}</div></>}
     {bt && <><Bolum b="Açık Destek Talepleri" />
-      <div className="ozet">{bt.length === 0 && <Bos m="Kayıt bulunmamaktadır." adim="Kullanıcılar destek talebi gönderdiğinde burada görünür." />}{bt.map((x) => <div key={x.kimlik}><div>{x.talep_no} · {x.seviye} · {x.durum}{x.dosya_no ? ` · ${x.dosya_no}` : ''} · {x.belirti} · Yanıt: {zaman(x.yanit_son)} · Çözüm: {zaman(x.cozum_son)}</div>
+      <div className="ozet">{bt.length === 0 && <Bos m="Kayıt bulunmamaktadır." adim="Kullanıcılar destek talebi gönderdiğinde burada görünür." />}{bt.map((x) => <div key={x.kimlik}><div>{x.talep_no} · {x.seviye} · {x.durum}{x.dosya_no ? ` · ${dosyaEt(x.dosya_no, x.yat_adi)}` : ''} · {x.belirti} · Yanıt: {zaman(x.yanit_son)} · Çözüm: {zaman(x.cozum_son)}</div>
         {x.durum !== 'Çözüldü' && <>{(['yapilan', 'degisen', 'dogrulama', 'sonuc'] as const).map((k) => <span key={k}><label htmlFor={`dc-${k}-${x.kimlik}`}>{{ yapilan: 'Yapılan İşlem', degisen: 'Değişen Kayıt veya Sürüm', dogrulama: 'Doğrulama Yöntemi', sonuc: 'Kullanıcıya Bildirilen Sonuç' }[k]}</label><input id={`dc-${k}-${x.kimlik}`} value={c(x.kimlik)[k]} onChange={(e) => setCz({ ...cz, [x.kimlik]: { ...c(x.kimlik), [k]: e.target.value } })} /></span>)}
           <button className="btn2 kucuk birincil" onClick={() => is(`/destek/${x.kimlik}/cozum`, c(x.kimlik), 'Çözüm kaydedildi; kullanıcı doğrulaması bekleniyor.')}>Çözümü Kaydet</button>
           <label htmlFor={`du-${x.kimlik}`}>Üst Kademe Gerekçesi</label><input id={`du-${x.kimlik}`} value={ug[x.kimlik] ?? ''} onChange={(e) => setUg({ ...ug, [x.kimlik]: e.target.value })} />

@@ -103,7 +103,7 @@ export function sosyalMedyaYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { varyant?: string; dil?: string };
     if (!UUID.test(id) || !(await sozcuMu(o.kullanici))) return yok(y);
     if (!anahtarla(VARYANT, g.varyant) || !['tr', 'en'].includes(g.dil ?? '')) return y.code(400).send({ hata: 'Şablon varyantını ve dili seçiniz.' });
-    const k = (await b.db.query(`SELECT s.*, d.dosya_no, d.dosya_sorumlusu_ref FROM sosyal_medya_kaydi s LEFT JOIN dosya d ON d.kimlik = s.dosya_ref WHERE s.kimlik = $1`, [id])).rows[0]; if (!k) return yok(y);
+    const k = (await b.db.query(`SELECT s.*, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.dosya_sorumlusu_ref FROM sosyal_medya_kaydi s LEFT JOIN dosya d ON d.kimlik = s.dosya_ref WHERE s.kimlik = $1`, [id])).rows[0]; if (!k) return yok(y);
     if (k.yanit_zamani) return y.code(409).send({ hata: 'Paylaşım yanıtlanmıştır.' });
     if (g.varyant === 'Dosyalı' && !k.dosya_ref) return y.code(409).send({ hata: 'Dosyalı yanıt için önce paylaşımı dosyayla eşleştiriniz.' });
     const metin = await yanitMetni(k, g.varyant!, g.dil as 'tr' | 'en');
@@ -118,7 +118,7 @@ export function sosyalMedyaYollari(s: FastifyInstance, b: Baglam) {
   s.post('/sosyal-medya/:id/sikayet', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!UUID.test(id) || !(await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = $2`, [o.kullanici, MPM])).rowCount) return yok(y);
-    const k = (await b.db.query(`SELECT s.*, d.dosya_no, d.konum FROM sosyal_medya_kaydi s LEFT JOIN dosya d ON d.kimlik = s.dosya_ref WHERE s.kimlik = $1`, [id])).rows[0]; if (!k) return yok(y);
+    const k = (await b.db.query(`SELECT s.*, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.konum FROM sosyal_medya_kaydi s LEFT JOIN dosya d ON d.kimlik = s.dosya_ref WHERE s.kimlik = $1`, [id])).rows[0]; if (!k) return yok(y);
     if (!k.dosya_ref) return y.code(409).send({ hata: 'Şikâyet kaydı için önce paylaşımı dosyayla eşleştiriniz.' });
     if (k.sikayet_ref) return y.code(409).send({ hata: 'Bu paylaşım için şikâyet kaydı açılmıştır.' });
     const c = await b.db.connect();

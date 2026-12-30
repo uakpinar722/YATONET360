@@ -160,12 +160,12 @@ export function santralYollari(s: FastifyInstance, b: Baglam) {
   // YG-263: Acil Çağrı Aç ekranı son 30 dakikadaki gelen aramanın numarasını ve saatini alır.
   s.get('/santral/son-gelen-aramalar', oturumlu, async (i, y) => {
     if (i.oturum!.grup !== 'LGM İç Rolü') return yok(y);
-    return (await b.db.query(`SELECT c.kimlik, c.numara, c.baslangic, c.bitis, d.dosya_no FROM santral_cagri c LEFT JOIN dosya d ON d.kimlik = c.dosya_ref WHERE c.yon = 'Gelen' AND c.baslangic > now() - interval '30 minutes' ORDER BY c.baslangic DESC LIMIT 10`)).rows;
+    return (await b.db.query(`SELECT c.kimlik, c.numara, c.baslangic, c.bitis, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM santral_cagri c LEFT JOIN dosya d ON d.kimlik = c.dosya_ref WHERE c.yon = 'Gelen' AND c.baslangic > now() - interval '30 minutes' ORDER BY c.baslangic DESC LIMIT 10`)).rows;
   });
   // Kullanıcının süren ve son görüşmeleri; dosyası belirsiz kayıtlı görüşmeler Dosya Sorumlusunca bağlanır.
   s.get('/santral/gorusmelerim', oturumlu, async (i, y) => {
     const o = i.oturum!; if (o.grup !== 'LGM İç Rolü') return yok(y);
-    return (await b.db.query(`SELECT c.kimlik, c.yon, c.numara, c.baslangic, c.bitis, c.kayit_alinir, c.istisna_nedeni, c.kayit_durduruldu, d.dosya_no, c.ses_kaydi_ref IS NOT NULL kayit_bagli FROM santral_cagri c LEFT JOIN dosya d ON d.kimlik = c.dosya_ref
+    return (await b.db.query(`SELECT c.kimlik, c.yon, c.numara, c.baslangic, c.bitis, c.kayit_alinir, c.istisna_nedeni, c.kayit_durduruldu, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, c.ses_kaydi_ref IS NOT NULL kayit_bagli FROM santral_cagri c LEFT JOIN dosya d ON d.kimlik = c.dosya_ref
       WHERE c.kullanici_ref = $1 AND c.baslangic > now() - interval '7 days' ORDER BY c.baslangic DESC LIMIT 30`, [o.kullanici])).rows;
   });
 

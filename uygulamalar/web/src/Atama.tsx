@@ -27,7 +27,7 @@ export function AtamaSayfasi() {
     {bolumler.map((b) => <div key={b.vekaletRolu}>
       <Bolum b="Vekâleten Atama Bekleyenler" ad={`${b.vekaletRolu} Vekâleten · Atama Bekleyenler`} />
       {b.kuyruk.length === 0 ? <Bos m="Atama bekleyen dosya bulunmamaktadır." adim="Yeni dosya açıldığında atama bekleyen dosya burada listelenir ve size bildirim gider." /> : b.kuyruk.map((k) => { const kl = k.son ? kalan(k.son) : null; return <div key={k.kimlik} className={`ozet kart-sol${k.oncelik === 'Kritik' ? ' hata' : ''}`}>
-        <DosyaOzetAc no={k.dosya_no} ek={k.yat_adi}>{kl && <Rozet s={kl.sinif} y={kl.yanip} c={kl.yazi} />}</DosyaOzetAc>
+        <DosyaOzetAc no={k.dosya_no} yat={k.yat_adi}>{kl && <Rozet s={kl.sinif} y={kl.yanip} c={kl.yazi} />}</DosyaOzetAc>
         <div className="not"><Oncelik o={k.oncelik} /> · Atanacak: {k.eksik.join(', ')}</div>
         {k.eksik.map((rol) => { const a = `${k.kimlik}:${rol}`; const l = b.ekip[rol] ?? []; const on = k.oneri[rol]; const deger = sec[a] ?? on ?? '';
           return <div key={rol}>

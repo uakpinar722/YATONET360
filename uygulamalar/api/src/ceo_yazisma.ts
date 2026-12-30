@@ -18,7 +18,7 @@ export function ceoYazismaYollari(s: FastifyInstance, b: Baglam) {
 
   s.get('/ceo-yazisma', oturumlu, async (i, y) => {
     if (!(await yetkili(i.oturum!.kullanici))) return yok(y);
-    return (await b.db.query(`SELECT c.kimlik, c.gelis_zamani, c.kayit_zamani, c.kanal, c.gonderen, c.konu, d.dosya_no, (c.kayit_zamani <= c.gelis_zamani + interval '24 hours') zamaninda
+    return (await b.db.query(`SELECT c.kimlik, c.gelis_zamani, c.kayit_zamani, c.kanal, c.gonderen, c.konu, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, (c.kayit_zamani <= c.gelis_zamani + interval '24 hours') zamaninda
       FROM ceo_yazisma c LEFT JOIN dosya d ON d.kimlik = c.dosya_ref ORDER BY c.gelis_zamani DESC LIMIT 100`)).rows;
   });
   s.post('/ceo-yazisma', oturumlu, async (i, y) => {

@@ -28,7 +28,7 @@ const httpsMi = (a: string) => /^https:\/\//.test(a) || process.env.YATONET_ORTA
  */
 export const PROFORMA_VARSAYILAN = '{"proformaNo":"{{proformaNo}}","dosyaNo":"{{dosyaNo}}","muhatap":"{{muhatap}}","unvan":"{{unvan}}","vergiNo":"{{vergiNo}}","kdvHaricEur":"{{kdvHaric}}","kdvEur":"{{kdv}}","toplamEur":"{{toplam}}","kdvDurumu":"{{kdvDurumu}}","kdvOrani":"{{kdvOrani}}","tevkifatOrani":"{{tevkifatOrani}}","tevkifatEur":"{{tevkifat}}"}';
 export async function proformaGovdesi(db: Db, fatura: string): Promise<Record<string, string>> {
-  const f = (await db.query(`SELECT m.proforma_no, m.muhatap, m.kdv_haric_eur, m.kdv_eur, m.toplam_eur, m.kdv_durumu, m.kdv_orani, m.tevkifat_orani, m.tevkifat_eur, d.dosya_no, d.kimlik dosya,
+  const f = (await db.query(`SELECT m.proforma_no, m.muhatap, m.kdv_haric_eur, m.kdv_eur, m.toplam_eur, m.kdv_durumu, m.kdv_orani, m.tevkifat_orani, m.tevkifat_eur, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.kimlik dosya,
       (SELECT coalesce(t.kurulus_unvani, t.kisi_adi_soyadi) FROM dosya_tarafi t WHERE t.dosya_ref = d.kimlik AND t.aktif AND t.taraf_rolu = m.muhatap LIMIT 1) unvan,
       (SELECT k.vergi_no FROM dosya_tarafi t JOIN kurulus k ON k.kimlik = t.taraf_ref WHERE t.dosya_ref = d.kimlik AND t.aktif AND t.taraf_rolu = m.muhatap LIMIT 1) vergi_no
     FROM musteri_faturasi m JOIN dosya d ON d.kimlik = m.dosya_ref WHERE m.kimlik = $1`, [fatura])).rows[0];
@@ -65,7 +65,7 @@ async function gelenFatura(c: PoolClient, kaynak: 'Muhasebe Programı' | 'e-Fatu
   const no = typeof v.faturaNo === 'string' ? v.faturaNo.trim() : ''; const tarih = typeof v.faturaTarihi === 'string' ? v.faturaTarihi : '';
   if (typeof v.proformaNo !== 'string' || !no || no.length > 40 || !/^\d{4}-\d{2}-\d{2}$/.test(tarih)) throw new Error('proformaNo, faturaNo ve faturaTarihi (YYYY-AA-GG) zorunludur.');
   const ettn = typeof v.ettn === 'string' && /^[0-9a-fA-F-]{36}$/.test(v.ettn) ? v.ettn.toLowerCase() : null;
-  const f = (await c.query(`SELECT m.kimlik, m.durum, m.hazirlayan_ref, m.proforma_no, d.dosya_no FROM musteri_faturasi m JOIN dosya d ON d.kimlik = m.dosya_ref WHERE m.proforma_no = $1`, [v.proformaNo.trim()])).rows[0];
+  const f = (await c.query(`SELECT m.kimlik, m.durum, m.hazirlayan_ref, m.proforma_no, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM musteri_faturasi m JOIN dosya d ON d.kimlik = m.dosya_ref WHERE m.proforma_no = $1`, [v.proformaNo.trim()])).rows[0];
   if (!f) throw new Error('Proforma bulunamadı.');
   if (f.durum !== 'Muhasebeye İletildi') throw new Error(`Proforma ${f.durum} durumundadır; fatura bilgisi beklenmiyor.`);
   let belge: string | null = null;
@@ -102,7 +102,7 @@ export async function odemeBaglantisiAcikMi(db: Db): Promise<boolean> {
 async function odemeSonucu(c: PoolClient, veri: unknown): Promise<void> {
   const v = (veri ?? {}) as { referans?: unknown; durum?: unknown; tutar?: unknown; komisyon?: unknown; islemNo?: unknown; ucDGuvenli?: unknown };
   if (typeof v.referans !== 'string' || !UUID.test(v.referans) || (v.durum !== 'Başarılı' && v.durum !== 'Başarısız')) throw new Error('referans ve durum (Başarılı/Başarısız) zorunludur.');
-  const ob = (await c.query(`SELECT o.*, d.dosya_no FROM odeme_baglantisi o JOIN dosya d ON d.kimlik = o.dosya_ref WHERE o.kimlik = $1 FOR UPDATE OF o`, [v.referans])).rows[0];
+  const ob = (await c.query(`SELECT o.*, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM odeme_baglantisi o JOIN dosya d ON d.kimlik = o.dosya_ref WHERE o.kimlik = $1 FOR UPDATE OF o`, [v.referans])).rows[0];
   if (!ob) throw new Error('Ödeme bağlantısı bulunamadı.');
   if (ob.durum !== 'Oluşturuldu') throw new Error(`Ödeme bağlantısı ${ob.durum} durumundadır.`);
   if (v.durum === 'Başarısız') { await c.query(`UPDATE odeme_baglantisi SET durum = 'Başarısız', sonuc_zamani = now() WHERE kimlik = $1`, [ob.kimlik]); return; }
@@ -159,7 +159,7 @@ export function ticariBaglantiYollari(s: FastifyInstance, b: Baglam) {
   s.get('/odeme-baglantisi/durum', oturumlu, async (i, y) => (await ticariMi(i.oturum!.kullanici) ? { acik: await odemeBaglantisiAcikMi(b.db) } : yok(y)));
   s.get('/odeme-baglantisi', oturumlu, async (i, y) => {
     if (!(await ticariMi(i.oturum!.kullanici))) return yok(y);
-    return (await b.db.query(`SELECT o.kimlik, d.dosya_no, coalesce(f.proforma_no, t.tur) nesne_no, o.fatura_ref, o.odeme_talebi_ref, o.tutar_eur, o.alici, o.baglanti, o.durum, o.odenen_eur, o.komisyon_eur, o.islem_no, o.olusturma_zamani
+    return (await b.db.query(`SELECT o.kimlik, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, coalesce(f.proforma_no, t.tur) nesne_no, o.fatura_ref, o.odeme_talebi_ref, o.tutar_eur, o.alici, o.baglanti, o.durum, o.odenen_eur, o.komisyon_eur, o.islem_no, o.olusturma_zamani
       FROM odeme_baglantisi o JOIN dosya d ON d.kimlik = o.dosya_ref LEFT JOIN musteri_faturasi f ON f.kimlik = o.fatura_ref LEFT JOIN odeme_talebi t ON t.kimlik = o.odeme_talebi_ref ORDER BY o.olusturma_zamani DESC LIMIT 100`)).rows;
   });
   s.post('/odeme-baglantisi', oturumlu, async (i, y) => {

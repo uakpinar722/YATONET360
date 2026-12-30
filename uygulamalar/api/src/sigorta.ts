@@ -48,7 +48,7 @@ async function kararUygula(c: PoolClient, t: Record<string, any>, onaylananSira:
  */
 export async function sigortaSureIsle(db: Pool, simdi = new Date()): Promise<number> {
   let n = 0;
-  const { rows } = await db.query(`SELECT f.*, d.dosya_no, d.statu AS d_statu, d.asama, d.dosya_sorumlusu_ref, s.cerceve_sozlesme_yok, s.sigortaci_adi, p.eposta FROM fiyat_teklifi f JOIN dosya d ON d.kimlik = f.dosya_ref LEFT JOIN dosya_sigorta_kaydi s ON s.dosya_ref = d.kimlik LEFT JOIN dosya_tarafi p ON p.kimlik = s.sigorta_taraf_ref WHERE f.statu = 'Gönderildi' AND f.teklif_muhatabi = 'Sigorta Şirketi' AND f.sigorta_karar_son IS NOT NULL`);
+  const { rows } = await db.query(`SELECT f.*, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.statu AS d_statu, d.asama, d.dosya_sorumlusu_ref, s.cerceve_sozlesme_yok, s.sigortaci_adi, p.eposta FROM fiyat_teklifi f JOIN dosya d ON d.kimlik = f.dosya_ref LEFT JOIN dosya_sigorta_kaydi s ON s.dosya_ref = d.kimlik LEFT JOIN dosya_tarafi p ON p.kimlik = s.sigorta_taraf_ref WHERE f.statu = 'Gönderildi' AND f.teklif_muhatabi = 'Sigorta Şirketi' AND f.sigorta_karar_son IS NOT NULL`);
   const { isGunuSonu } = await import('./teklif.js'); const { kartAc } = await import('./is_motoru.js'); const { birKez } = await import('./bildirim.js');
   for (const t of rows) {
     const son = new Date(t.sigorta_karar_son);

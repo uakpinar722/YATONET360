@@ -32,7 +32,7 @@ export const AVANS_TAHSILAT_KARTI = 'Avans Tahsilatını Kaydet';
  * Finans Uzmanına (dosyanın ticari sorumlusu, yoksa rol) bir kez "Avans Tahsilatını Kaydet" kartı açılır; tahsilat talebi kapatınca kart kapanır (ticari.ts).
  */
 async function avansYolu(db: Pool | PoolClient, dosya: string, turler: string[]): Promise<string> {
-  const t = (await db.query(`SELECT o.kimlik, o.tur, o.durum, o.tutar_eur, d.dosya_no, d.ticari_sorumlu_ref, (SELECT coalesce(sum(x.tutar_eur), 0) FROM tahsilat x WHERE x.odeme_talebi_ref = o.kimlik) tahsil FROM odeme_talebi o JOIN dosya d ON d.kimlik = o.dosya_ref WHERE o.dosya_ref = $1 AND o.tur = ANY($2) AND o.durum <> 'Reddedildi' ORDER BY o.olusturma_zamani DESC LIMIT 1`, [dosya, turler])).rows[0];
+  const t = (await db.query(`SELECT o.kimlik, o.tur, o.durum, o.tutar_eur, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.ticari_sorumlu_ref, (SELECT coalesce(sum(x.tutar_eur), 0) FROM tahsilat x WHERE x.odeme_talebi_ref = o.kimlik) tahsil FROM odeme_talebi o JOIN dosya d ON d.kimlik = o.dosya_ref WHERE o.dosya_ref = $1 AND o.tur = ANY($2) AND o.durum <> 'Reddedildi' ORDER BY o.olusturma_zamani DESC LIMIT 1`, [dosya, turler])).rows[0];
   if (!t) return 'Avans talebi henüz açılmadı; Muhasebe ve Finans Uzmanı Bugün ekranındaki Avans Talebi Hazırla görevinden talebi hazırlar.';
   if (t.durum !== 'Gönderildi') return `${t.tur} talebi (${tutar(Number(t.tutar_eur))} EUR) ${t.durum === 'İç Onayda' ? 'iç onayda' : `"${t.durum}" durumunda`}; onaylanıp müşteriye gönderilince tahsilat beklenir.`;
   if (!(await db.query(`SELECT 1 FROM is_karti WHERE tur = $1 AND nesne_kimligi = $2 AND durum IN ('Bekliyor', 'İade Edildi')`, [AVANS_TAHSILAT_KARTI, String(t.kimlik)])).rowCount)
@@ -205,7 +205,7 @@ export function tedarikYollari(s: FastifyInstance, b: Baglam) {
   s.post('/siparis/:id/giris', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { satir?: number; miktar?: number; lot?: string; irsaliye?: string; bekletmeYeri?: string; sonKullanma?: string };
     if (!UUID.test(id)) return yok(y);
-    const t = (await b.db.query(`SELECT s.*, d.dosya_no FROM tedarik_siparisi s JOIN dosya d ON d.kimlik = s.dosya_ref WHERE s.kimlik = $1`, [id])).rows[0];
+    const t = (await b.db.query(`SELECT s.*, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM tedarik_siparisi s JOIN dosya d ON d.kimlik = s.dosya_ref WHERE s.kimlik = $1`, [id])).rows[0];
     if (!t || !(await dosyaErisimi(b.db, o.kullanici, t.dosya_ref))) return yok(y);
     if (!(await tedarikSorumlusu(o.kullanici))) return y.code(403).send({ hata: 'Giriş kaydını Tedarik Uzmanı hazırlar.' });
     if (!['Verildi', 'Kısmi Teslim'].includes(t.statu)) return y.code(409).send({ hata: 'Sipariş verilmemiştir.' });

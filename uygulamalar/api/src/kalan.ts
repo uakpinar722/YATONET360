@@ -156,7 +156,7 @@ export async function gorevAyriligiIsle(db: Pool, simdi = new Date()): Promise<n
 
 /** Cayma: kayıt, ONY-19 bildirimi, iade hesabı görevi (YG-1450, YG-1493). */
 export async function caymaIsle(c: Db, kayit: string, kanal: string) {
-  const k = (await c.query(`SELECT k.*, d.dosya_no, d.yazisma_dili, f.teklif_no, f.surum_no FROM on_bilgilendirme_cayma_kaydi k JOIN dosya d ON d.kimlik = k.dosya_ref JOIN fiyat_teklifi f ON f.kimlik = k.teklif_ref WHERE k.kimlik = $1`, [kayit])).rows[0];
+  const k = (await c.query(`SELECT k.*, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.yazisma_dili, f.teklif_no, f.surum_no FROM on_bilgilendirme_cayma_kaydi k JOIN dosya d ON d.kimlik = k.dosya_ref JOIN fiyat_teklifi f ON f.kimlik = k.teklif_ref WHERE k.kimlik = $1`, [kayit])).rows[0];
   const g = Number((await c.query(`SELECT deger FROM sistem_parametresi WHERE kod = 'cayma_gun'`)).rows[0].deger);
   const r = (await c.query(`UPDATE on_bilgilendirme_cayma_kaydi SET cayma_zamani = now(), kanal = $3, iade_son_tarihi = (now() AT TIME ZONE 'Europe/Istanbul')::date + $2::int, iade_durumu = 'Hesap Bekliyor' WHERE kimlik = $1 AND cayma_zamani IS NULL RETURNING iade_son_tarihi`, [kayit, g, kanal])).rows[0];
   if (!r) return false;
@@ -170,7 +170,7 @@ onaySonucKaydet('ONY-18', async (c, t, karar) => { if (karar === 'Onaylandı' &&
 kapanisKaydet('Cayma İadesi', async (c, k, karar) => {
   if (karar === 'Onayla') {
     await c.query(`UPDATE on_bilgilendirme_cayma_kaydi SET iade_durumu = 'Ödeme Bekliyor' WHERE kimlik = $1::uuid`, [k.nesne_kimligi]);
-    const dn = (await c.query(`SELECT d.dosya_no FROM on_bilgilendirme_cayma_kaydi x JOIN dosya d ON d.kimlik = x.dosya_ref WHERE x.kimlik = $1::uuid`, [k.nesne_kimligi])).rows[0].dosya_no;
+    const dn = (await c.query(`SELECT d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM on_bilgilendirme_cayma_kaydi x JOIN dosya d ON d.kimlik = x.dosya_ref WHERE x.kimlik = $1::uuid`, [k.nesne_kimligi])).rows[0].dosya_no;
     await kartAc(c, { tur: 'Cayma İade Ödemesi', kategori: 'islem', baslik: `${dn} · Cayma İade Ödemesi`, ozet: k.ozet ?? undefined, oncelik: 'Yüksek', sahipRol: await rolId(c, MFM), nesneTuru: 'Cayma', nesneKimligi: k.nesne_kimligi! });
   } else if (karar === 'Reddet') await c.query(`UPDATE on_bilgilendirme_cayma_kaydi SET iade_durumu = 'Hesap Bekliyor' WHERE kimlik = $1::uuid`, [k.nesne_kimligi]);
 });
@@ -186,7 +186,7 @@ onaySonucKaydet('ONY-14', async (c, t, karar) => {
 /** YG-1493: beyanı Dosya Sorumlusu 8 saat içinde kaydeder; geç kayıt Ticari İşler Direktörüne bildirilir. */
 export async function caymaGecKayit(db: Db, kayit: string, beyan: string | undefined, simdi = new Date()): Promise<boolean> {
   if (!beyan || simdi.getTime() - new Date(beyan).getTime() <= 8 * 3_600_000) return false;
-  const d = (await db.query(`SELECT d.dosya_no FROM on_bilgilendirme_cayma_kaydi k JOIN dosya d ON d.kimlik = k.dosya_ref WHERE k.kimlik = $1`, [kayit])).rows[0];
+  const d = (await db.query(`SELECT d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM on_bilgilendirme_cayma_kaydi k JOIN dosya d ON d.kimlik = k.dosya_ref WHERE k.kimlik = $1`, [kayit])).rows[0];
   await bildir(db, { olay: `cayma-gec:${kayit}`, kullanicilar: await rolSahipleri(db, await rolId(db, TID)), baslik: `⚠ ${d.dosya_no} · Cayma Beyanı 8 Saat Sonra Kaydedildi`, ozet: `Beyan: ${new Date(beyan).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' })}`, oncelik: 'Yüksek' });
   return true;
 }
@@ -194,7 +194,7 @@ export async function caymaGecKayit(db: Db, kayit: string, beyan: string | undef
 /** YG-1493: iade süresi yaklaşınca uyarı. */
 export async function caymaSureIsle(db: Pool): Promise<number> {
   let n = 0;
-  for (const k of (await db.query(`SELECT k.kimlik, k.iade_son_tarihi, d.dosya_no FROM on_bilgilendirme_cayma_kaydi k JOIN dosya d ON d.kimlik = k.dosya_ref WHERE k.iade_durumu IN ('Hesap Bekliyor', 'Onayda', 'Ödeme Bekliyor') AND k.iade_son_tarihi <= current_date + 3`)).rows) if (await birKez(db, 'cayma_iade', k.kimlik)) { await bildir(db, { olay: `cayma-iade:${k.kimlik}`, kullanicilar: [...await rolSahipleri(db, await rolId(db, TID)), ...await rolSahipleri(db, await rolId(db, MFM))], baslik: `⚠ ${k.dosya_no} · Cayma İade Süresi Yaklaşıyor`, ozet: `Son tarih: ${gunAy(new Date(k.iade_son_tarihi))}`, oncelik: 'Kritik' }); n++; }
+  for (const k of (await db.query(`SELECT k.kimlik, k.iade_son_tarihi, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM on_bilgilendirme_cayma_kaydi k JOIN dosya d ON d.kimlik = k.dosya_ref WHERE k.iade_durumu IN ('Hesap Bekliyor', 'Onayda', 'Ödeme Bekliyor') AND k.iade_son_tarihi <= current_date + 3`)).rows) if (await birKez(db, 'cayma_iade', k.kimlik)) { await bildir(db, { olay: `cayma-iade:${k.kimlik}`, kullanicilar: [...await rolSahipleri(db, await rolId(db, TID)), ...await rolSahipleri(db, await rolId(db, MFM))], baslik: `⚠ ${k.dosya_no} · Cayma İade Süresi Yaklaşıyor`, ozet: `Son tarih: ${gunAy(new Date(k.iade_son_tarihi))}`, oncelik: 'Kritik' }); n++; }
   return n;
 }
 
@@ -276,7 +276,7 @@ kapanisKaydet('Veri Düzeltme Talebi', async (c, k, karar, yapan) => { // YG-124
 });
 
 kapanisKaydet('İade Kaydı', async (c, k, karar) => { // YG-1499
-  const r = (await c.query(`SELECT i.*, d.dosya_no, d.yazisma_dili FROM iade_kaydi i JOIN dosya d ON d.kimlik = i.dosya_ref WHERE i.kimlik = $1::uuid AND i.durum = 'Onayda'`, [k.nesne_kimligi])).rows[0];
+  const r = (await c.query(`SELECT i.*, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.yazisma_dili FROM iade_kaydi i JOIN dosya d ON d.kimlik = i.dosya_ref WHERE i.kimlik = $1::uuid AND i.durum = 'Onayda'`, [k.nesne_kimligi])).rows[0];
   if (!r) return;
   if (karar === 'Reddet' || karar === 'Gerekçeyle İade Et') { await c.query(`UPDATE iade_kaydi SET durum = 'Reddedildi' WHERE kimlik = $1`, [r.kimlik]); return; }
   if (karar !== 'Onayla') return;
@@ -291,7 +291,7 @@ kapanisKaydet('İade Kaydı', async (c, k, karar) => { // YG-1499
 /** YG-147: açık hedef sürede sözleşme taahhüdü aşılınca Dosya Sorumlusu ve Müşteri ve Paydaş Gelişim Uzmanına bir kez uyarı gider. */
 export async function sozlesmeSureIsle(db: Pool, simdi = new Date()): Promise<number> {
   let n = 0;
-  const { rows } = await db.query(`SELECT s.kimlik, s.tur, s.baslangic, s.dosya_ref, d.dosya_no, d.dosya_sorumlusu_ref FROM dosya_sure s JOIN dosya d ON d.kimlik = s.dosya_ref WHERE s.tamamlanma IS NULL AND s.tur IN ('İlk Yanıt', 'Keşif', 'Teklif') AND d.musteri_turu <> 'Bireysel Müşteri'`);
+  const { rows } = await db.query(`SELECT s.kimlik, s.tur, s.baslangic, s.dosya_ref, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.dosya_sorumlusu_ref FROM dosya_sure s JOIN dosya d ON d.kimlik = s.dosya_ref WHERE s.tamamlanma IS NULL AND s.tur IN ('İlk Yanıt', 'Keşif', 'Teklif') AND d.musteri_turu <> 'Bireysel Müşteri'`);
   for (const s of rows) {
     const h = await sozlesmeHedefi(db, s.dosya_ref, s.tur); const saat = h && h !== 'Tanımsız' ? Number(h.split(' ')[0]!.replace('.', '').replace(',', '.')) : null;
     if (!saat || new Date(s.baslangic).getTime() + saat * 3_600_000 > simdi.getTime()) continue;
@@ -343,7 +343,7 @@ export function kalanYollari(s: FastifyInstance, b: Baglam) {
   s.post('/dosya/:id/musteri-talimati', { preHandler: tamOturumGerekli(b) }, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { kanal?: string; limit?: number; hedef?: string; metin?: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return y.code(404).send({ hata: 'Dosya bulunamadı; dosya bilgisini kontrol etmenizi rica ederiz.' });
-    const d = (await b.db.query(`SELECT d.dosya_no, d.musteri_turu, d.yazisma_dili, d.dosya_sorumlusu_ref, h.e_posta ds_eposta, t.kurumsal_onay_epostasi, t.eposta FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref LEFT JOIN taraf t ON t.kimlik = y.yat_sahibi_ref LEFT JOIN kullanici_hesabi h ON h.kimlik = d.dosya_sorumlusu_ref WHERE d.kimlik = $1`, [id])).rows[0];
+    const d = (await b.db.query(`SELECT d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.musteri_turu, d.yazisma_dili, d.dosya_sorumlusu_ref, h.e_posta ds_eposta, t.kurumsal_onay_epostasi, t.eposta FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref LEFT JOIN taraf t ON t.kimlik = y.yat_sahibi_ref LEFT JOIN kullanici_hesabi h ON h.kimlik = d.dosya_sorumlusu_ref WHERE d.kimlik = $1`, [id])).rows[0];
     if (d.musteri_turu !== 'Kurumsal Müşteri') return y.code(409).send({ hata: 'Müşteri Talimatı kurumsal müşteri dosyasında kaydedilir.' });
     if (d.dosya_sorumlusu_ref !== o.kullanici) return y.code(403).send({ hata: 'Müşteri Talimatını Dosya Sorumlusu kaydeder.' });
     if (!['Portal', 'E-posta', 'Ek-2 Kanalı'].includes(g.kanal ?? '') || !(Number(g.limit) > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(g.hedef ?? '') || !g.metin?.trim()) return y.code(400).send({ hata: 'Kanal, mali limit, hedef tarih ve talimat metni zorunludur.' });
@@ -361,7 +361,7 @@ export function kalanYollari(s: FastifyInstance, b: Baglam) {
     } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
   });
   // YG-478, YG-091: çok malikli yat; malikler pay oranıyla kaydedilir, onay ve fatura muhatabı olarak tek yetkili malik seçilir.
-  const malikDosya = async (k: string, id: string) => (UUID.test(id) && await dosyaErisimi(b.db, k, id) ? (await b.db.query(`SELECT d.dosya_no, d.yat_ref FROM dosya d WHERE d.kimlik = $1`, [id])).rows[0] : undefined);
+  const malikDosya = async (k: string, id: string) => (UUID.test(id) && await dosyaErisimi(b.db, k, id) ? (await b.db.query(`SELECT d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.yat_ref FROM dosya d WHERE d.kimlik = $1`, [id])).rows[0] : undefined);
   s.get('/dosya/:id/malikler', { preHandler: tamOturumGerekli(b) }, async (i, y) => {
     const d = await malikDosya(i.oturum!.kullanici, (i.params as { id: string }).id); if (!d) return y.code(404).send({ hata: 'Dosya bulunamadı; dosya bilgisini kontrol etmenizi rica ederiz.' });
     return (await b.db.query(`SELECT m.kimlik, m.ad, m.pay_orani, m.yetkili, m.yurt_disi, m.tebligat_adresi_tr, t.taraf_no FROM yat_malik m LEFT JOIN taraf t ON t.kimlik = m.taraf_ref WHERE m.yat_ref = $1 ORDER BY m.yetkili DESC, m.ad`, [d.yat_ref])).rows;
@@ -527,7 +527,7 @@ export function kalanYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id)) return yok(y);
     const t = (await b.db.query(`SELECT kisi_adi_soyadi, telefon, eposta, kimlik FROM dosya_tarafi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND taraf_rolu = 'Yat Sahibi' AND aktif LIMIT 1`, [id, o.kullanici])).rows[0];
     if (!t) return yok(y);
-    const k = (await b.db.query(`SELECT k.kimlik, k.cayma_bitis, k.cayma_zamani, f.teklif_no, f.surum_no, d.yazisma_dili, d.dosya_no FROM on_bilgilendirme_cayma_kaydi k JOIN fiyat_teklifi f ON f.kimlik = k.teklif_ref JOIN dosya d ON d.kimlik = k.dosya_ref WHERE k.dosya_ref = $1 ORDER BY k.sozlesme_zamani DESC LIMIT 1`, [id])).rows[0];
+    const k = (await b.db.query(`SELECT k.kimlik, k.cayma_bitis, k.cayma_zamani, f.teklif_no, f.surum_no, d.yazisma_dili, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM on_bilgilendirme_cayma_kaydi k JOIN fiyat_teklifi f ON f.kimlik = k.teklif_ref JOIN dosya d ON d.kimlik = k.dosya_ref WHERE k.dosya_ref = $1 ORDER BY k.sozlesme_zamani DESC LIMIT 1`, [id])).rows[0];
     if (!k) return y.code(409).send({ hata: 'Bu dosyada cayma hakkı kaydı bulunmamaktadır.' });
     if (k.cayma_zamani) return y.code(409).send({ hata: 'Cayma bildiriminiz alınmıştır.' });
     if (new Date(k.cayma_bitis) < new Date()) return y.code(409).send({ hata: 'Cayma süresi dolmuştur.' });
@@ -537,7 +537,7 @@ export function kalanYollari(s: FastifyInstance, b: Baglam) {
   });
   s.get('/cayma-iadeleri', oturumlu, async (i, y) => {
     if (!(await rolVar(i.oturum!.kullanici, [TIC, TID, MFM]))) return y.code(403).send({ hata: 'İadeleri Muhasebe ve Finans görür.' });
-    return (await b.db.query(`SELECT k.kimlik, d.dosya_no, k.iade_durumu, k.iade_tutar_eur, k.iade_son_tarihi::text FROM on_bilgilendirme_cayma_kaydi k JOIN dosya d ON d.kimlik = k.dosya_ref WHERE k.iade_durumu <> 'Yok' AND k.iade_durumu <> 'Ödendi' ORDER BY k.iade_son_tarihi`)).rows;
+    return (await b.db.query(`SELECT k.kimlik, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, k.iade_durumu, k.iade_tutar_eur, k.iade_son_tarihi::text FROM on_bilgilendirme_cayma_kaydi k JOIN dosya d ON d.kimlik = k.dosya_ref WHERE k.iade_durumu <> 'Yok' AND k.iade_durumu <> 'Ödendi' ORDER BY k.iade_son_tarihi`)).rows;
   });
   s.post('/cayma/:id/iade-hesabi', oturumlu, async (i, y) => { // YG-1493: Muhasebe ve Finans Uzmanı hesaplar, TİD onaylar, MFM öder.
     const o = i.oturum!; const { id } = i.params as { id: string }; const t = Number(((i.body ?? {}) as { tutar?: number }).tutar);
@@ -575,7 +575,7 @@ export function kalanYollari(s: FastifyInstance, b: Baglam) {
     await kartlariKapat(b.db, { tur: 'Vefat Alacak Askısı', durum: ['Bekliyor'], nesne: (await b.db.query(`SELECT kimlik::text FROM musteri_faturasi WHERE dosya_ref = $1`, [id])).rows.map((r) => r.kimlik as string) });
     { // YG-1477 (K-208, K-216): işlemlere yeniden başlandığı sigortaya BLD-84, açık iş emrinin firmasına BLD-85 bildirilir; vefat bilgisi verilmez.
       const { metinGetir } = await import('./metin.js');
-      const s = (await b.db.query(`SELECT d.dosya_no, s.sigortaci_adi, t.eposta FROM dosya d JOIN dosya_sigorta_kaydi s ON s.dosya_ref = d.kimlik LEFT JOIN dosya_tarafi t ON t.kimlik = s.sigorta_taraf_ref WHERE d.kimlik = $1`, [id])).rows[0];
+      const s = (await b.db.query(`SELECT d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, s.sigortaci_adi, t.eposta FROM dosya d JOIN dosya_sigorta_kaydi s ON s.dosya_ref = d.kimlik LEFT JOIN dosya_tarafi t ON t.kimlik = s.sigorta_taraf_ref WHERE d.kimlik = $1`, [id])).rows[0];
       if (s) { const sg = await import('./sigorta_gonderim.js'); const kurum = s.sigortaci_adi ?? '';
         if (s.eposta) await sg.sigortayaHazirla(b.db, { dosya: id, tur: 'BLD-84', nesne: id, alici: s.eposta, konu: `${s.dosya_no} İşlemlere Yeniden Başlandı`, metin: await metinGetir(b.db, 'BLD-84', 'tr', { Kurum: kurum, Institution: kurum, 'Dosya No': s.dosya_no, 'File No': s.dosya_no }) });
         else await sg.sigortaAdresiBekleniyor(b.db, id); }
@@ -789,8 +789,8 @@ export function kalanYollari(s: FastifyInstance, b: Baglam) {
   // YG-1078: dışa aktarım; görüntüleme gibi iz kaydına girer.
   s.get('/rapor/yasal-ayip.csv', oturumlu, async (i, y) => {
     if (!(await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND (x.rol_adi LIKE '%Direktörü' OR x.rol_adi IN ('Genel Müdür Yardımcısı', 'CEO')) LIMIT 1`, [i.oturum!.kullanici])).rowCount) return yok(y);
-    const ayip = (await b.db.query(`SELECT d.dosya_no, g.kayit_no, g.statu, coalesce(g.karar, '') karar, g.olusturma_zamani::date::text tarih FROM garanti_sikayet g JOIN dosya d ON d.kimlik = g.dosya_ref WHERE EXISTS (SELECT 1 FROM unnest(g.kayit_turu) x WHERE x ILIKE '%ayıp%') ORDER BY g.olusturma_zamani`)).rows;
-    const rucu = (await b.db.query(`SELECT d.dosya_no, u.ticari_unvan, m.tur, m.tutar_eur, m.kalan_eur, m.statu, m.olusturma_zamani::date::text tarih FROM hakedis_mahsubu m JOIN dosya d ON d.kimlik = m.dosya_ref JOIN kurulus u ON u.kimlik = m.kurulus_ref ORDER BY m.olusturma_zamani`)).rows;
+    const ayip = (await b.db.query(`SELECT d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, g.kayit_no, g.statu, coalesce(g.karar, '') karar, g.olusturma_zamani::date::text tarih FROM garanti_sikayet g JOIN dosya d ON d.kimlik = g.dosya_ref WHERE EXISTS (SELECT 1 FROM unnest(g.kayit_turu) x WHERE x ILIKE '%ayıp%') ORDER BY g.olusturma_zamani`)).rows;
+    const rucu = (await b.db.query(`SELECT d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, u.ticari_unvan, m.tur, m.tutar_eur, m.kalan_eur, m.statu, m.olusturma_zamani::date::text tarih FROM hakedis_mahsubu m JOIN dosya d ON d.kimlik = m.dosya_ref JOIN kurulus u ON u.kimlik = m.kurulus_ref ORDER BY m.olusturma_zamani`)).rows;
     const h = (x: unknown) => `"${String(x ?? '').replace(/"/g, '""')}"`; const s2 = (n: unknown) => Number(n).toFixed(2).replace('.', ',');
     const satir = [...(await import('./disa_aktarim.js')).csvUstBilgi('Yasal Ayıp ve Rücu Raporu', 'Tüm dosyalar · tüm tarihler'), 'Kayıt;Dosya No;Kayıt No / Firma;Tür / Durum;Tutar (EUR);Kalan (EUR);Tarih', ...ayip.map((a) => ['Yasal Ayıp', a.dosya_no, a.kayit_no, `${a.statu}${a.karar ? ` / ${a.karar}` : ''}`, '', '', a.tarih].map(h).join(';')), ...rucu.map((r) => ['Rücu / Mahsup', r.dosya_no, r.ticari_unvan, `${r.tur} / ${r.statu}`, s2(r.tutar_eur), s2(r.kalan_eur), r.tarih].map(h).join(';'))];
     await izYaz(b.db, { aktor: i.oturum!.kullanici, oturum: i.oturum!.oturum, eylem: 'Yasal Ayıp Raporu Dışa Aktarıldı', nesneTuru: 'Rapor', nesneKimligi: 'yasal-ayip', sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
@@ -1025,8 +1025,8 @@ export function kalanYollari(s: FastifyInstance, b: Baglam) {
   s.get('/rapor/yasal-ayip', oturumlu, async (i, y) => {
     const r = (await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND (x.rol_adi LIKE '%Direktörü' OR x.rol_adi IN ('Genel Müdür Yardımcısı', 'CEO')) LIMIT 1`, [i.oturum!.kullanici])).rowCount;
     if (!r) return yok(y);
-    const ayip = (await b.db.query(`SELECT g.kayit_no, d.dosya_no, g.kayit_turu, g.statu, g.karar, g.olusturma_zamani::date::text tarih FROM garanti_sikayet g JOIN dosya d ON d.kimlik = g.dosya_ref WHERE EXISTS (SELECT 1 FROM unnest(g.kayit_turu) x WHERE x ILIKE '%ayıp%') ORDER BY g.olusturma_zamani DESC LIMIT 500`)).rows;
-    const rucu = (await b.db.query(`SELECT d.dosya_no, u.ticari_unvan, m.tur, m.tutar_eur, m.kalan_eur, m.statu, m.olusturma_zamani::date::text tarih FROM hakedis_mahsubu m JOIN dosya d ON d.kimlik = m.dosya_ref JOIN kurulus u ON u.kimlik = m.kurulus_ref ORDER BY m.olusturma_zamani DESC LIMIT 500`)).rows;
+    const ayip = (await b.db.query(`SELECT g.kayit_no, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, g.kayit_turu, g.statu, g.karar, g.olusturma_zamani::date::text tarih FROM garanti_sikayet g JOIN dosya d ON d.kimlik = g.dosya_ref WHERE EXISTS (SELECT 1 FROM unnest(g.kayit_turu) x WHERE x ILIKE '%ayıp%') ORDER BY g.olusturma_zamani DESC LIMIT 500`)).rows;
+    const rucu = (await b.db.query(`SELECT d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, u.ticari_unvan, m.tur, m.tutar_eur, m.kalan_eur, m.statu, m.olusturma_zamani::date::text tarih FROM hakedis_mahsubu m JOIN dosya d ON d.kimlik = m.dosya_ref JOIN kurulus u ON u.kimlik = m.kurulus_ref ORDER BY m.olusturma_zamani DESC LIMIT 500`)).rows;
     await izYaz(b.db, { aktor: i.oturum!.kullanici, oturum: i.oturum!.oturum, eylem: 'Yasal Ayıp Raporu', nesneTuru: 'Rapor', nesneKimligi: 'yasal-ayip', sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { ayip, rucu };
   });

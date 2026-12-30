@@ -177,7 +177,7 @@ export async function ydg2Esitle(c: PoolClient): Promise<{ uyusmazlik: number; t
       AND NOT EXISTS (SELECT 1 FROM dosya_ekibi_atamasi a WHERE a.dosya_ref::text = k.nesne_kimligi AND a.rol = $1 AND a.bitis_zamani IS NULL AND a.kullanici_ref = k.sahip_kullanici_ref)`, [YAT_DEGERI_ROLU])).rows) tmKarti += await kartlariKapat(c, { kimlik: k.kimlik, acik: true }, 'Yerine Geçti');
   let kesin = 0;
   const limit = (await c.query(`SELECT deger FROM sistem_parametresi WHERE kod = 'police_olay_basi_limit_eur'`)).rows[0]?.deger;
-  for (const x of (await c.query(`SELECT g.dosya_ref, g.deger_eur, g.dayanak, g.kullanici_ref, d.dosya_no, v.durum, v.ek_police_durumu FROM dosya_yat_degeri_gorusu g JOIN dosya d ON d.kimlik = g.dosya_ref
+  for (const x of (await c.query(`SELECT g.dosya_ref, g.deger_eur, g.dayanak, g.kullanici_ref, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, v.durum, v.ek_police_durumu FROM dosya_yat_degeri_gorusu g JOIN dosya d ON d.kimlik = g.dosya_ref
       LEFT JOIN dosya_yat_degeri v ON v.dosya_ref = g.dosya_ref WHERE g.rol = $1 AND v.durum IS DISTINCT FROM 'Kesin'`, [YAT_DEGERI_ROLU])).rows) {
     const deger = Number(x.deger_eur);
     const police = x.ek_police_durumu === 'Sağlandı' ? 'Sağlandı' : ekPoliceDurumu(deger, limit === undefined ? null : Number(limit));
@@ -188,7 +188,7 @@ export async function ydg2Esitle(c: PoolClient): Promise<{ uyusmazlik: number; t
     kesin++;
   }
   let omKarti = 0;
-  for (const x of (await c.query(`SELECT d.kimlik, d.dosya_no, a.kullanici_ref FROM dosya d JOIN dosya_ekibi_atamasi a ON a.dosya_ref = d.kimlik AND a.rol = $1 AND a.bitis_zamani IS NULL
+  for (const x of (await c.query(`SELECT d.kimlik, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, a.kullanici_ref FROM dosya d JOIN dosya_ekibi_atamasi a ON a.dosya_ref = d.kimlik AND a.rol = $1 AND a.bitis_zamani IS NULL
       LEFT JOIN dosya_yat_degeri v ON v.dosya_ref = d.kimlik
       WHERE d.hizmet_turu = 'Hasar onarımı' AND d.statu NOT IN ('Kapalı', 'Teknik Kapalı') AND v.durum IS DISTINCT FROM 'Kesin'
         AND EXISTS (SELECT 1 FROM dosya_yat_degeri_gorusu g WHERE g.dosya_ref = d.kimlik AND g.rol = 'Teknik Müdür')

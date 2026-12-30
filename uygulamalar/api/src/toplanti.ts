@@ -61,7 +61,7 @@ export async function gundemUret(db: Db, kod: string): Promise<string | null> {
 
 /** YG-1599: Kapsam Hazırlık Toplantısı (TPL-06) kapanınca dosyada "Fiyat Teklifi Hazırla" görevi Muhasebe ve Finans Uzmanına açılır; açık görev varsa toplantı kararı özete eklenir. Hazırlanan teklif varsa görev açılmaz. */
 export async function kapsamToplantisiGorevi(db: Db, toplanti: string): Promise<boolean> {
-  const t = (await db.query(`SELECT t.tpl_kod, t.dosya_ref, t.tutanak, d.dosya_no, d.ticari_sorumlu_ref FROM toplanti t JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.kimlik = $1`, [toplanti])).rows[0];
+  const t = (await db.query(`SELECT t.tpl_kod, t.dosya_ref, t.tutanak, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.ticari_sorumlu_ref FROM toplanti t JOIN dosya d ON d.kimlik = t.dosya_ref WHERE t.kimlik = $1`, [toplanti])).rows[0];
   if (!t || t.tpl_kod !== 'TPL-06') return false;
   await (await import('./kapsam_toplantisi.js')).kapsamKararlariniAktar(db, toplanti); // YG-1598: Teknik Rapor ve Metraj kararları Teknik Uzmana
   const kararlar = (await db.query(`SELECT metin FROM toplanti_karar WHERE toplanti_ref = $1 AND (aktarim_hedefi IS NULL OR aktarim_hedefi = 'Fiyat Teklifi') ORDER BY zaman`, [toplanti])).rows.map((r) => r.metin as string);
@@ -157,7 +157,7 @@ export function toplantiYollari(s: FastifyInstance, b: Baglam) {
   });
 
   // YG-1408: dış katılımcı portalda kendi toplantılarını görür; gündem ve kararlar iç kayıttır, gösterilmez.
-  s.get('/portal/toplantilarim', oturumlu, async (i) => (await b.db.query(`SELECT t.kimlik, t.konu, t.baslangic, t.sure_dk, t.durum, t.gorusme_baglantisi, d.dosya_no FROM toplanti t JOIN toplanti_katilimci p ON p.toplanti_ref = t.kimlik LEFT JOIN dosya d ON d.kimlik = t.dosya_ref
+  s.get('/portal/toplantilarim', oturumlu, async (i) => (await b.db.query(`SELECT t.kimlik, t.konu, t.baslangic, t.sure_dk, t.durum, t.gorusme_baglantisi, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM toplanti t JOIN toplanti_katilimci p ON p.toplanti_ref = t.kimlik LEFT JOIN dosya d ON d.kimlik = t.dosya_ref
       WHERE p.kullanici_ref = $1 AND t.durum = 'Planlandı' AND t.baslangic > now() - interval '2 hours' ORDER BY t.baslangic LIMIT 20`, [i.oturum!.kullanici])).rows);
   s.get('/toplanti', oturumlu, async (i, y) => {
     const o = i.oturum!; const e = lgmDegil(o.grup, y); if (e) return e;

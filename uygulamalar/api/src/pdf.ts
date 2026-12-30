@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, type Browser } from 'playwright-core';
-import type { Dil } from './metin.js';
+import { dosyaEtiketi, type Dil } from './metin.js';
 import { pdfSeritParcalari } from './uyelik_seridi.js';
 
 const KOK = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
@@ -223,7 +223,20 @@ export async function gorselMaskele(veri: Buffer, mime: string, alanlar: { x: nu
 export const sayfaSayisi = (pdf: Buffer) => (pdf.toString('latin1').match(/\/Type\s*\/Page\b/g) ?? []).length;
 
 /** YG-665…YG-677: ortak A4 şablon. 5 sayfayı aşınca kapak, raporda İçindekiler eklenir; sayfa numaraları ölçülerek yazılır. */
-export async function pdfUret(t: BelgeTanim): Promise<Buffer> {
+/**
+ * DNY-1 (CEO 30.12.2026): belgede dosya numarası yat adıyla gösterilir. Tanımda dosyaNo ve yat varsa kimlik bandındaki ve gövdedeki
+ * her yalın dosya numarası "LGM-… (Yat)" olur; belge numarası (no) ve dosya adı değişmez.
+ */
+export function etiketliTanim(t: BelgeTanim): BelgeTanim {
+  const n = t.dosyaNo?.trim(); const y = t.yat?.trim(); if (!n || !y) return t;
+  const et = dosyaEtiketi(n, y); const kac = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp(`${kac(n)}(?![\\w-]| \\()(?: · ${kac(y)})?`, 'g');
+  const gez = (x: unknown): unknown => (typeof x === 'string' ? x.replace(re, et) : Array.isArray(x) ? x.map(gez) : x && typeof x === 'object' && !Buffer.isBuffer(x) ? Object.fromEntries(Object.entries(x).map(([a, b]) => [a, gez(b)])) : x);
+  return { ...t, dosyaNo: et, bolumler: gez(t.bolumler) as Bolum[], matbuBas: gez(t.matbuBas) as string[] | undefined, matbuSon: gez(t.matbuSon) as string[] | undefined };
+}
+
+export async function pdfUret(t0: BelgeTanim): Promise<Buffer> {
+  const t = etiketliTanim(t0);
   const ilk = await bas(belgeHtml(t));
   if (sayfaSayisi(ilk) <= 5) return ilk;
   if (!t.rapor) return bas(belgeHtml(t, { kapak: true }));

@@ -1,4 +1,4 @@
-import { eur, sayiOku } from './bicim';
+import { eur, sayiOku, dosyaEt } from './bicim';
 import { Aciklama, ay } from './Aciklama';
 import { useEffect, useState } from 'react';
 import { useIlkOn } from './SiradakiAdim';
@@ -6,7 +6,7 @@ import { istek } from './api';
 import { Bolum } from './BolumAciklama';
 import { STablo } from './SiraliTablo';
 
-type F = { kimlik: string; fatura_no: string | null; proforma_no: string; dosya_no: string; toplam_eur: string; tahsil_edilen_eur: string };
+type F = { kimlik: string; fatura_no: string | null; proforma_no: string; dosya_no: string; yat_adi?: string | null; toplam_eur: string; tahsil_edilen_eur: string };
 type V = { sigortacilar: string[]; faturalar: F[]; odemeler: { kimlik: string; sigortaci_adi: string; toplam_eur: string; tarih: string; banka_referansi: string }[] };
 const sayi = (x: string) => sayiOku(x);
 
@@ -25,7 +25,7 @@ export function TopluOdeme() {
     <label htmlFor="tp-r">Banka Referansı</label><input required id="tp-r" value={f.referans} onChange={(e) => setF({ ...f, referans: e.target.value })} /></div>
     <label htmlFor="tp-b">Dağılım Bildirimi No</label><input required id="tp-b" value={f.bildirim} onChange={(e) => setF({ ...f, bildirim: e.target.value })} />
     {v.faturalar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Dosya</th><th className="sut-dar">Fatura / Proforma No</th><th className="tutar">Kalan</th><th>Dağıtılan Tutar (EUR)</th></tr></thead>
-    <tbody>{gorunen.map((x) => { const kalan = Number(x.toplam_eur) - Number(x.tahsil_edilen_eur); return <tr key={x.kimlik}><td data-ad="Dosya"><b>{x.dosya_no}</b></td><td data-ad="Fatura / Proforma No" className="sut-dar">{x.fatura_no ?? x.proforma_no}</td><td data-ad="Kalan" className="tutar">{eur(kalan)}</td><td data-ad="Dağıtılan Tutar (EUR)"><label htmlFor={`tp-${x.kimlik}`}>Dağıtılan Tutar (EUR)</label><input id={`tp-${x.kimlik}`} inputMode="decimal" value={d[x.kimlik] ?? ''} onChange={(e) => setD({ ...d, [x.kimlik]: e.target.value })} /></td></tr>; })}</tbody></STablo></div>}{tumu}
+    <tbody>{gorunen.map((x) => { const kalan = Number(x.toplam_eur) - Number(x.tahsil_edilen_eur); return <tr key={x.kimlik}><td data-ad="Dosya"><b>{dosyaEt(x.dosya_no, x.yat_adi)}</b></td><td data-ad="Fatura / Proforma No" className="sut-dar">{x.fatura_no ?? x.proforma_no}</td><td data-ad="Kalan" className="tutar">{eur(kalan)}</td><td data-ad="Dağıtılan Tutar (EUR)"><label htmlFor={`tp-${x.kimlik}`}>Dağıtılan Tutar (EUR)</label><input id={`tp-${x.kimlik}`} inputMode="decimal" value={d[x.kimlik] ?? ''} onChange={(e) => setD({ ...d, [x.kimlik]: e.target.value })} /></td></tr>; })}</tbody></STablo></div>}{tumu}
     {f.sigortaci && <Aciklama>{`Dağılım Toplamı: ${ay(eur(toplam))}`}</Aciklama>}
     <button className="btn2 kucuk" disabled={!f.sigortaci || !f.tarih || !f.referans.trim() || !f.bildirim.trim() || !(toplam > 0)} onClick={kaydet}>Dosyalara Dağıt</button></>;
 }

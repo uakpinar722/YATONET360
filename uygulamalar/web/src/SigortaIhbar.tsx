@@ -5,7 +5,7 @@ import { GelenBildirimler, type GelenBildirim } from './GelenBildirimler';
 import { STablo, durumRenk } from './SiraliTablo';
 import { Bos } from './Bos';
 import { istek } from './api';
-import { eur, sayiOku, tarih } from './bicim';
+import { eur, sayiOku, tarih, dosyaEt } from './bicim';
 import { Bolum, Talimat } from './BolumAciklama';
 
 const BOS = { hasarNo: '', policeNo: '', yatAdi: '', konum: '', ozet: '', sahipAd: '', sahipTel: '', yetkili: '', hizmet: '', yetkiSiniri: '', onayKanali: 'YATONET 360' };
@@ -24,7 +24,7 @@ export function SigortaIhbar({ sonra, acik = false }: { sonra: () => void; acik?
     <button className="btn2" disabled={!f.hasarNo.trim() || !f.yatAdi.trim() || !f.konum.trim() || !f.ozet.trim()} onClick={() => void istek<{ talepNo: string }>('/sigorta/gorevlendirme', { ...f, yetkiSiniri: f.yetkiSiniri ? sayiOku(f.yetkiSiniri) : undefined }).then((r) => { setM(`İhbarınız ${r.talepNo} numarasıyla alındı.`); setF(BOS); sonra(); }).catch((e) => setM(hataIletisi(e)))}>İhbarı Gönder</button></details>;
 }
 
-type Rapor = { kimlik: string; donem: string; kesim_tarihi: string; itiraz_son: string | null; durum: string; satirlar: { kimlik: string; dosya_no: string; fatura_no: string; acik_bakiye: string; itiraz_edildi: boolean; mutabik: boolean }[] };
+type Rapor = { kimlik: string; donem: string; kesim_tarihi: string; itiraz_son: string | null; durum: string; satirlar: { kimlik: string; dosya_no: string; yat_adi?: string | null; fatura_no: string; acik_bakiye: string; itiraz_edildi: boolean; mutabik: boolean }[] };
 /** YG-1571: Raporlar; aylık mutabakat raporu ve itiraz süresi içinde satır bazında "İtiraz Et". */
 export function SigortaMutabakat() {
   const [l, setL] = useState<Rapor[] | null>(null); const [n, setN] = useState<Record<string, string>>({}); const [m, setM] = useState('');
@@ -35,7 +35,7 @@ export function SigortaMutabakat() {
   return <details className="ozet"><summary><span className="oz-bas">Raporlar</span><span className="oz-ek">Aylık Mutabakat</span></summary><Talimat b="Raporlar" /><SonucSatiri m={m} />
     {l.length === 0 ? <Bos m="Gönderilmiş mutabakat raporu bulunmamaktadır." adim="Aylık mutabakat raporu gönderildiğinde burada görünür." /> : l.map((r) => <div key={r.kimlik}><b>{r.donem} · {r.durum}{r.itiraz_son ? ` · İtiraz Son: ${r.itiraz_son.split('-').reverse().join('.')}` : ''}</b>
       {r.satirlar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Dosya</th><th className="sut-dar">Fatura No</th><th className="tutar">Açık Bakiye (EUR)</th><th className="sut-dar">Durum</th><th>İtiraz</th></tr></thead>
-      <tbody>{r.satirlar.map((s) => <tr key={s.kimlik}><td data-ad="Dosya"><b>{s.dosya_no}</b></td><td data-ad="Fatura No" className="sut-dar">{s.fatura_no}</td><td data-ad="Açık Bakiye (EUR)" className="tutar">{Number(s.acik_bakiye).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td><td data-ad="Durum" className="sut-dar">{s.itiraz_edildi ? <em className="rozet kirmizi">İtiraz Edildi</em> : s.mutabik ? <em className="rozet yesil">Mutabık</em> : '—'}</td><td data-ad="İtiraz">
+      <tbody>{r.satirlar.map((s) => <tr key={s.kimlik}><td data-ad="Dosya"><b>{dosyaEt(s.dosya_no, s.yat_adi)}</b></td><td data-ad="Fatura No" className="sut-dar">{s.fatura_no}</td><td data-ad="Açık Bakiye (EUR)" className="tutar">{Number(s.acik_bakiye).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td><td data-ad="Durum" className="sut-dar">{s.itiraz_edildi ? <em className="rozet kirmizi">İtiraz Edildi</em> : s.mutabik ? <em className="rozet yesil">Mutabık</em> : '—'}</td><td data-ad="İtiraz">
         {!s.itiraz_edildi && !s.mutabik && r.itiraz_son && r.itiraz_son >= bugun && <div className="tam"><label htmlFor={`sm-${s.kimlik}`}>İtiraz Notu</label><input id={`sm-${s.kimlik}`} value={n[s.kimlik] ?? ''} onChange={(e) => setN({ ...n, [s.kimlik]: e.target.value })} />
           <button className="btn hayir" disabled={!(n[s.kimlik] ?? '').trim()} onClick={() => void istek(`/mutabakat-satiri/${s.kimlik}/itiraz`, { not: n[s.kimlik] }).then(() => { setM('İtirazınız kaydedildi.'); return yk(); }).catch((e) => setM(hataIletisi(e)))}>İtiraz Et</button></div>}</td></tr>)}</tbody></STablo></div>}</div>)}</details>;
 }
@@ -61,7 +61,7 @@ export function SigortaDosyaAyrinti({ dosyalar, secili }: { dosyalar: { kimlik: 
     <label htmlFor="sda-d">Dosya</label><select id="sda-d" value={d} onChange={(e) => setD(e.target.value)}><option value="">Seçiniz</option>{dosyalar.map((z) => <option key={z.kimlik} value={z.kimlik}>{z.ad}</option>)}</select>
     {v && <>
       {/* YAN-1 (CEO 30.12.2026): dosya bilgisi noktalı tek satır yerine alan–değer ızgarasında (3 / 2 / 1 sütun). */}
-      <AlanIzgara><AD et="Dosya No">{v.dosyaNo}</AD><AD et="Yat">{v.yat}</AD><AD et="Durum">{v.durum}</AD><AD et="Hasar Dosya No">{v.hasarNo}</AD><AD et="Poliçe No">{v.policeNo}</AD><AD et="İlerleme">%{v.ilerleme}</AD></AlanIzgara>
+      <AlanIzgara><AD et="Dosya No">{dosyaEt(v.dosyaNo, v.yat)}</AD><AD et="Durum">{v.durum}</AD><AD et="Hasar Dosya No">{v.hasarNo}</AD><AD et="Poliçe No">{v.policeNo}</AD><AD et="İlerleme">%{v.ilerleme}</AD></AlanIzgara>
       <div className="tablo"><STablo className="kartli"><thead><tr><th>Aşama</th><th>Tarih</th></tr></thead><tbody>{v.asamalar.map((a) => <tr key={a.ad}><td data-etiket="Aşama">{a.ad}</td><td data-etiket="Tarih">{a.tarih ? tarih(a.tarih) : '---'}</td></tr>)}</tbody></STablo></div>
       <Bolum b="Teklifler" />
       {v.teklifler.length === 0 ? <Bos m="Gönderilmiş teklif bulunmamaktadır." adim="Dosyanız için teklif gönderildiğinde burada onayınıza sunulur." /> : <div className="tablo"><STablo className="kartli"><thead><tr><th>Teklif No</th><th className="sut-dar">Tür</th><th className="sut-dar">Statü</th><th className="sut-dar">Karar</th><th className="sut-dar">Onaylayan</th><th className="tutar">Genel Toplam</th></tr></thead>

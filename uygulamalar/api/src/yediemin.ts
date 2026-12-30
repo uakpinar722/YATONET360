@@ -57,7 +57,7 @@ export function yedieminYollari(s: FastifyInstance, b: Baglam) {
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
-      const d = (await c.query(`SELECT d.dosya_no, d.dosya_sorumlusu_ref, h.cep_telefonu FROM dosya d LEFT JOIN kullanici_hesabi h ON h.kimlik = d.dosya_sorumlusu_ref WHERE d.kimlik = $1`, [id])).rows[0];
+      const d = (await c.query(`SELECT d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.dosya_sorumlusu_ref, h.cep_telefonu FROM dosya d LEFT JOIN kullanici_hesabi h ON h.kimlik = d.dosya_sorumlusu_ref WHERE d.kimlik = $1`, [id])).rows[0];
       const r = (await c.query(`INSERT INTO yetkili_makam_islemi (dosya_ref, makam, islem, islem_tarihi, aciklama, belge_ref, kaydeden_ref) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING kimlik`, [id, g.makam.trim(), g.islem.trim(), g.tarih, g.aciklama?.trim() || null, g.belge || null, o.kullanici])).rows[0];
       const tel = d.cep_telefonu ?? await kurumsalHat(c); let firma = 0;
       const firmalar = (await c.query(`SELECT e.kimlik, e.is_emri_no, array_agg(k.kullanici_ref) kullanicilar FROM is_emri e JOIN kurulus_kullanici k ON k.kurulus_ref = e.kurulus_ref WHERE e.dosya_ref = $1 AND e.statu NOT IN ('Taslak', 'İptal', 'Kapalı', 'Yerine Geçti', 'Tamamlandı') GROUP BY e.kimlik, e.is_emri_no`, [id])).rows;

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { STablo } from './SiraliTablo';
 import { Bos } from './Bos';
 import { istek } from './api';
-import { tarih } from './bicim';
+import { tarih, dosyaEt } from './bicim';
 import { Bolum, Talimat } from './BolumAciklama';
 
 type Is = { kimlik: string; is_emri_no?: string; siparis_no?: string; dosya_no: string; yat_adi: string; cozum_ortagi?: string | null; tedarikci?: string; brans?: string | null; sorumlu: string | null; baslangic?: string | null; hedef?: string | null; teslim_tarihi?: string; tamamlanma?: string | null; teslim_zamani?: string | null; gecikti?: boolean };
@@ -13,8 +13,8 @@ const t = (s?: string | null) => (s ? tarih(s.length === 10 ? `${s}T12:00:00` : 
 function IsTablo({ l, tarihEt, tarihi }: { l: Is[]; tarihEt: string; tarihi: (x: Is) => string }) {
   const var_ = (f: (x: Is) => unknown) => l.some((x) => Boolean(f(x)));
   const isNo = var_((x) => x.is_emri_no || x.siparis_no); const firma = var_((x) => x.cozum_ortagi || x.tedarikci); const brans = var_((x) => x.brans); const sor = var_((x) => x.sorumlu); const tr = l.some((x) => tarihi(x));
-  return <div className="tablo"><STablo className="is-tablo"><thead><tr><th>Dosya</th><th>Yat</th>{isNo && <th>İş Emri / Sipariş</th>}{firma && <th>Firma</th>}{brans && <th>Branş</th>}{sor && <th>Sorumlu</th>}{tr && <th>{tarihEt}</th>}<th className="it-ac"><span className="gizli">İşlem</span></th></tr></thead>
-    <tbody>{l.map((x) => <tr key={x.kimlik} className={x.gecikti ? 'gecikti' : undefined}><td data-ad="Dosya">{x.dosya_no}</td><td>{x.yat_adi}</td>{isNo && <td className="it-no" title={x.is_emri_no ?? x.siparis_no ?? ''}>{x.is_emri_no ?? x.siparis_no ?? ''}</td>}{firma && <td>{x.cozum_ortagi ?? x.tedarikci ?? ''}</td>}{brans && <td>{x.brans ?? ''}</td>}{sor && <td>{x.sorumlu ?? ''}</td>}{tr && <td className="it-tarih">{tarihi(x) || '—'}{x.gecikti && <span className="rozet kirmizi">Gecikti</span>}</td>}<td className="it-ac"><button type="button" className="btn2 kucuk git" onClick={() => window.dispatchEvent(new CustomEvent('dosya-git', { detail: x.dosya_no }))}>Dosyayı Aç</button></td></tr>)}</tbody></STablo></div>;
+  return <div className="tablo"><STablo className="is-tablo"><thead><tr><th>Dosya</th>{isNo && <th>İş Emri / Sipariş</th>}{firma && <th>Firma</th>}{brans && <th>Branş</th>}{sor && <th>Sorumlu</th>}{tr && <th>{tarihEt}</th>}<th className="it-ac"><span className="gizli">İşlem</span></th></tr></thead>
+    <tbody>{l.map((x) => <tr key={x.kimlik} className={x.gecikti ? 'gecikti' : undefined}><td data-ad="Dosya">{dosyaEt(x.dosya_no, x.yat_adi)}</td>{isNo && <td className="it-no" title={x.is_emri_no ?? x.siparis_no ?? ''}>{x.is_emri_no ?? x.siparis_no ?? ''}</td>}{firma && <td>{x.cozum_ortagi ?? x.tedarikci ?? ''}</td>}{brans && <td>{x.brans ?? ''}</td>}{sor && <td>{x.sorumlu ?? ''}</td>}{tr && <td className="it-tarih">{tarihi(x) || '—'}{x.gecikti && <span className="rozet kirmizi">Gecikti</span>}</td>}<td className="it-ac"><button type="button" className="btn2 kucuk git" onClick={() => window.dispatchEvent(new CustomEvent('dosya-git', { detail: x.dosya_no }))}>Dosyayı Aç</button></td></tr>)}</tbody></STablo></div>;
 }
 /** YG-814–818: Tamamlanan, Devam Eden ve Planlı İşler; tedarik kolunda siparişler. */
 export function IsListeleri() {
