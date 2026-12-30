@@ -18,3 +18,18 @@ export function AlanIzgara({ children, eksik, eksikGir }: { children: ReactNode;
   return <><div className="ad-izgara">{children}</div>
     {eksik && eksik.length > 0 && <DurumSatiri tur="dikkat" bas={`${eksik.length} bilgi girilmedi`} alanlar={eksik} dugme={eksikGir ? <button type="button" className="btn2 kucuk birincil" onClick={eksikGir}>Eksikleri Gir</button> : undefined} />}</>;
 }
+
+/**
+ * OZT-1 (CEO 30.12.2026): özet kartlarının ortak tanım listesi. Kenarlıksız iki sütun (etiket · değer), isteğe bağlı grup başlıkları; boş değerli satır ve
+ * satırı kalmayan grup yazılmaz ("—" görünmez). Telefonda etiket değerin üstünde.
+ */
+export type OzetSatiri = [string, ReactNode];
+export type OzetGrubu = { baslik?: string; satirlar: OzetSatiri[] };
+export function OzetTanim({ gruplar }: { gruplar: OzetGrubu[] }) {
+  const g = gruplar.map((x) => ({ ...x, satirlar: x.satirlar.filter(([, v]) => !bosMu(v)) })).filter((x) => x.satirlar.length);
+  if (!g.length) return null;
+  return <dl className="ozet-tanim">{g.map((x, n) => <div key={x.baslik ?? n} className="ot-grup">
+    {x.baslik && <div className="ot-grup-bas">{x.baslik}</div>}
+    {x.satirlar.map(([a, v], i) => <div key={`${a}-${i}`} className="ot-satir"><dt>{a}</dt><dd>{v}</dd></div>)}
+  </div>)}</dl>;
+}

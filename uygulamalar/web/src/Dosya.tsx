@@ -13,7 +13,7 @@ import { TamamlanacakBilgiler } from './TamamlanacakBilgiler';
 import { BOLUM_SIMGE, hatirlatilabilir, isCumlesi, isDugmesi, isSirala } from './isListesi';
 import { EImza } from './EImza';
 import { STablo, durumRenk, veriSirala, type Sira } from './SiraliTablo';
-import { AD, AlanIzgara } from './AlanDeger';
+import { AD, AlanIzgara, OzetTanim, type OzetSatiri } from './AlanDeger';
 import { YzOneriler } from './YzOneriler';
 import { ParcaliSatir } from './ParcaliSatir';
 import { Bos } from './Bos';
@@ -599,20 +599,26 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
       {!['Kapalı', 'Teknik Kapalı', 'İptal'].includes(d.statu) && <TamamlanacakBilgiler d={d} git={bolumeGit} />}
       {/* DNT12-K2 (CEO 22.12.2026): vefat işaretli dosyada temsilci kaydı kutusu yalnız Hukuk, Risk ve Uyum Direktörüne görünür. */}
       {d.vefat_isareti && roller.includes('Hukuk, Risk ve Uyum Direktörü') && <VefatTemsilci id={id} belgeler={belgeler} tamam={(x) => { setHata(''); setNot(x); return yukle(); }} />}
-      <div className="ozet">
-        {/* CEO 14.12.2026: dosya özeti etiket–değer satırları; durumlar rozet */}
-        <div className="dosya-rozetler"><Oncelik o={d.oncelik} /><em className={`rozet ${durumRenk(d.statu)}`}>{d.statu}</em>{d.asama && <em className={`rozet ${durumRenk(d.asama)}`}>{d.asama}</em>}{d.hasar_ilerleyebilir && <em className="rozet kirmizi">Hasar İlerleyebilir</em>}{d.bireysel6502 && <span className="rozet-soru"><em className="rozet sari">Bireysel Müşteri · Cayma Hakkı</em><SoruIpucu metin={CAYMA_YARDIM} etiket="Cayma Hakkı" /></span>}</div>
-        {/* EKSD-29 (CEO 22.12.2026): Beklemede işaretini kaldırma ikincil bağlantıdır, onay sorar ve yalnız dosyanın Dosya Sorumlusuna veya Operasyon Müdürüne görünür (süre durduran işareti açan makamlar). */}
-        {acikBekleme.map((b) => <div key={b.kimlik} className="uyari">Beklemede: {b.neden} · Hedef: {gun(b.hedef_tarih)} · {b.sorumlu}{b.sayac_durur ? ' · Süre Durdu' : ''}{(d.yetki.dosyaSorumlusu || benimRoller.has('Operasyon Müdürü')) && <> <button type="button" className="btn2 kucuk hayir" onClick={() => { if (window.confirm(`Beklemede işareti (${b.neden}) kaldırılsın mı? Dosyanın süreleri yeniden işlemeye başlar.`)) void yap(() => istek(`/beklemede/${b.kimlik}/kaldir`, {})); }}>İşareti Kaldır</button></>}</div>)}
-        <AD et="Müşteri Türü">{d.musteri_turu === 'Belirlenmedi' ? <em className="rozet kirmizi">Belirlenmedi</em> : d.musteri_turu}</AD>
+      {/* OZT-1 (CEO 30.12.2026): dosya özet kartı ihbar özetiyle aynı dilde: üstte olay özeti (Kısa Teknik Tanım) alıntı satırı, yalnız iki rozet (öncelik ve sıradaki adım),
+          kenarlıksız gruplu iki sütunlu tanım listesi; boş değer yazılmaz ("—" yok). Statü ve aşama listede; uyarılar (Hasar İlerleyebilir, Cayma Hakkı) değerin yanında. */}
+      {(() => { const oz = ozetAyir(d.kisa_teknik_tanim ?? ''); const siradaki = d.statu === 'Aktif' ? (sonraki ? `Sıradaki: ${sonraki} Aşaması` : 'Sıradaki: Kapanış') : `Durum: ${d.statu}`;
+        return <div className="ozet ihb-ozet">
+        {oz.metin && <blockquote className="ihb-alinti">“{oz.metin}”</blockquote>}
+        <div className="ihb-ust"><Oncelik o={d.oncelik} /><span className="rozet lac">{siradaki}</span></div>
+        <OzetTanim gruplar={[
+          { baslik: 'Dosya', satirlar: [['Durum', [d.statu, d.asama && `${d.asama} aşaması`].filter(Boolean).join(' · ')], ['Konum', d.konum],
+            ['Hasar Durumu', d.hasar_ilerleyebilir ? <em className="rozet kirmizi">Hasar İlerleyebilir</em> : null]] },
+          { baslik: 'Müşteri', satirlar: [['Müşteri Türü', d.musteri_turu === 'Belirlenmedi' ? <em className="rozet kirmizi">Belirlenmedi</em> : <>{d.musteri_turu}{d.bireysel6502 && <span className="rozet-soru"> <em className="rozet sari">Cayma Hakkı</em><SoruIpucu metin={CAYMA_YARDIM} etiket="Cayma Hakkı" /></span>}</>],
+            ['Dosya Niteliği', d.dosya_niteligi]] },
+          ...(d.sigorta ? [{ baslik: 'Sigorta', satirlar: [['Sigorta Şirketi', d.sigorta.sigortaci_adi], ['Hasar Dosya No', d.sigorta.sigorta_hasar_dosya_no], ['Poliçe No', d.sigorta.police_no], ['Sigorta Durumu', oz.sigorta]] as OzetSatiri[] }] : []),
+        ]} />
+        {/* EKSD-29 (CEO 22.12.2026): Beklemede işaretini kaldırma ikincil işlemdir, onay sorar ve yalnız dosyanın Dosya Sorumlusuna veya Operasyon Müdürüne görünür (süre durduran işareti açan makamlar). */}
+        {acikBekleme.map((b) => <DurumSatiri key={b.kimlik} tur="dikkat" bas={`Beklemede: ${b.neden}`} dugme={(d.yetki.dosyaSorumlusu || benimRoller.has('Operasyon Müdürü')) ? <button type="button" className="btn2 kucuk hayir cerceve" onClick={() => { if (window.confirm(`Beklemede işareti (${b.neden}) kaldırılsın mı? Dosyanın süreleri yeniden işlemeye başlar.`)) void yap(() => istek(`/beklemede/${b.kimlik}/kaldir`, {})); }}>İşareti Kaldır</button> : undefined}>
+          {[`Hedef: ${gun(b.hedef_tarih)}`, b.sorumlu && `Sorumlu: ${b.sorumlu}`, b.sayac_durur && 'Süre durdu'].filter(Boolean).join(' · ')}</DurumSatiri>)}
         {d.yetki.musteriTuru && <MusteriTuruBelirle id={id} aciklama={d.musteri_turu_aciklama ?? null} yenile={yukle} />}
-        <AD et="Dosya Niteliği">{d.dosya_niteligi}</AD>
-        <AD et="Kısa Teknik Tanım">{d.kisa_teknik_tanim}</AD>
-        <AD et="Konum">{d.konum}</AD>
         {d.yetki.dosyaSorumlusu && !['Kapalı', 'İptal'].includes(d.statu) && <OzetDuzenle id={id} musteriTuru={d.musteri_turu} tanim={d.kisa_teknik_tanim ?? ''} konum={d.konum ?? ''} yenile={yukle} />}{/* OND-16, OND-17 */}
-        {d.sigorta && <><AD et="Sigortacı">{d.sigorta.sigortaci_adi ?? '—'}</AD><AD et="Hasar Dosya No">{d.sigorta.sigorta_hasar_dosya_no ?? '—'}</AD></>}
         {d.sigorta && <SigortaEposta id={id} eposta={d.sigorta.eposta} ek3={d.sigorta.onay_yetkilisi_eposta} duzenler={d.yetki.sigortaAdresi} yenile={yukle} />}
-      </div>
+      </div>; })()}
       {/* EKS-3 (CEO 19.12.2026): aşama ve statüye göre "Bu Aşamada Yapılacaklar" en üstte; sıradaki iş tek satır, yapılacaklar tablosu, aşamanın bölümleri ve sonraki aşamaya geçiş. */}
       {/* BAY-1 ve SAD-1 (CEO 30.12.2026): "Bu Aşamada Yapılacaklar" sade iş listesi: her iş düz bir cümle, kimin işi olduğu (Sizin işiniz rozeti veya "<rol> yapar"),
           KRT-2 son tarih durumu ve yalnız işi yapabilecek kişiye türüne uygun düğme. Sıra: gecikmiş, sizin işleriniz, diğerleri; ilk satır "Sıradaki Adım". */}

@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
-import { Bolum, Talimat } from './BolumAciklama';
+import { Talimat } from './BolumAciklama';
+import { OzetTanim, type OzetSatiri } from './AlanDeger';
+import { DurumSatiri } from './DurumSatiri';
+import { durumRenk } from './SiraliTablo';
 
 type R = Record<string, string | number | boolean | null>;
 /** EKS9-T5: karar bekleyen statü önerisi (hazırlayanın rolüyle; kişi adı verilmez). */
@@ -13,16 +16,29 @@ export function FirmaOzet({ id, yenile = 0, yuklendi }: { id: string; yenile?: n
   useEffect(() => { setV(null); yuklendi?.(null); void istek<V>(`/firma/${id}/ozet`).then((r) => { setV(r); yuklendi?.(r.bekleyenOneri ?? null); }).catch(() => setV(null)); }, [id]);
   useEffect(() => { if (yenile) void istek<V>(`/firma/${id}/ozet`).then((r) => { setV(r); yuklendi?.(r.bekleyenOneri ?? null); }).catch(() => {}); }, [yenile]);
   if (!v) return null;
-  const k = v.kimlik; const s = v.sayilar; const tr = (x: unknown) => (x ? String(x).split('-').reverse().join('.') : '---');
-  const liste = (b: string, l: R[], f: (x: R) => string) => <><Bolum b={`Firma Ana Kaydı · ${b}`} ad={b} />{l.length ? l.map((x, n) => <div key={n}>{f(x)}</div>) : <div className="not">Kayıt bulunmamaktadır.<div className="ilk-adim">İlk adım: İlgili kayıt oluştuğunda burada görünür.</div></div>}</>;
+  const k = v.kimlik; const s = v.sayilar; const tr = (x: unknown) => (x ? String(x).split('-').reverse().join('.') : '');
+  const yer = (il: unknown, ilce: unknown) => [il, ilce].filter(Boolean).join('/');
+  // OZT-1 (CEO 30.12.2026): firma özet kartı dosya ve ihbar özetiyle aynı dilde: üstte hizmet özeti alıntı satırı, iki rozet (ağ statüsü ve kayıt aşaması),
+  // kenarlıksız gruplu iki sütunlu tanım listesi; boş değer ve kaydı olmayan grup yazılmaz ("—" yok), kaydı olmayan gruplar tek Bilgi satırında sayılır.
+  const alinti = k.hizmet_kumesi ? String(k.hizmet_kumesi) : [k.kayit_rolu, yer(k.il, k.ilce)].filter(Boolean).join(', ');
+  const listeler: [string, R[], (x: R) => OzetSatiri][] = [
+    ['Sözleşmeler', v.sozlesmeler, (x) => [String(x.sozlesme_turu), [[tr(x.yururluk), tr(x.bitis)].filter(Boolean).join(' – '), x.durum].filter(Boolean).join(' · ')]],
+    ['Branş Yetkinlikleri', v.branslar, (x) => [String(x.ana_brans), [x.kapsama, x.bolge, x.durum].filter(Boolean).join(' · ')]],
+    ['Belgeler', v.belgeler, (x) => [String(x.tur), [x.gecerlilik_bitis && `Geçerlilik: ${tr(x.gecerlilik_bitis)}`, x.suresi_dolmus && 'Süresi dolmuş'].filter(Boolean).join(' · ') || 'Geçerlilik tarihi yok']],
+    ['Tesisler', v.tesisler, (x) => [String(x.tesis_kodu), [x.ad, yer(x.il, x.ilce), !x.aktif && 'Pasif'].filter(Boolean).join(' · ')]],
+    ['Kapasite', v.kapasite, (x) => [String(x.ana_brans), [x.gorev_sinifi ?? 'Tüm sınıflar', x.tesis ?? 'Tüm yerler', `${x.es_zamanli_is} eş zamanlı iş`].join(' · ')]],
+  ];
+  const bosGrup = listeler.filter(([, l]) => !l.length).map(([b]) => b);
   return <details className="ozet" open><summary>Firma Ana Kaydı</summary><Talimat b="Firma Ana Kaydı" />
-    <div>{k.sicil_no} · {k.kayit_rolu} · {k.kayit_asamasi} · Ağ: {k.ag_statusu ?? '---'}{k.risk_derecesi ? ` · Risk: ${k.risk_derecesi}` : ''}</div>
-    <div>{k.il ?? '---'}{k.ilce ? `/${k.ilce}` : ''}{k.ilce_teyitli ? ' (ilçe teyitli)' : ''}{k.hizmet_kumesi ? ` · Hizmet kümesi: ${k.hizmet_kumesi}` : ''}{k.acil_hizmet_verir ? ' · Acil hizmet verir' : ''}</div>
-    <div>Personel: {s.personel} (kritik {s.kritik_personel}) · Kullanıcı: {s.kullanici} · Ekipman: {s.ekipman}{Number(s.ekipman_suresi_dolan) ? ` (süresi dolan ${s.ekipman_suresi_dolan})` : ''} · İş emri: {s.acik_is_emri} açık / {s.toplam_is_emri} toplam</div>
-    {liste('Sözleşmeler', v.sozlesmeler, (x) => `${x.sozlesme_turu} · ${tr(x.yururluk)}${x.bitis ? ` – ${tr(x.bitis)}` : ''} · ${x.durum}`)}
-    {liste('Branş Yetkinlikleri', v.branslar, (x) => `${x.ana_brans} · ${x.kapsama}${x.bolge ? ` · ${x.bolge}` : ''} · ${x.durum}`)}
-    {liste('Belgeler', v.belgeler, (x) => `${x.tur} · ${tr(x.gecerlilik_bitis)}${x.suresi_dolmus ? ' · Süresi dolmuş' : ''}`)}
-    {liste('Tesisler', v.tesisler, (x) => `${x.tesis_kodu} · ${x.ad}${x.il ? ` · ${x.il}${x.ilce ? `/${x.ilce}` : ''}` : ''}${x.aktif ? '' : ' · Pasif'}`)}
-    {liste('Kapasite', v.kapasite, (x) => `${x.ana_brans} · ${x.gorev_sinifi ?? 'Tüm sınıflar'} · ${x.tesis ?? 'Tüm yerler'} · ${x.es_zamanli_is} eş zamanlı iş`)}
+    <div className="ihb-ozet">
+      {alinti && <blockquote className="ihb-alinti">“{alinti}”</blockquote>}
+      <div className="ihb-ust">{k.ag_statusu && <em className={`rozet ${durumRenk(String(k.ag_statusu))}`}>Ağ: {k.ag_statusu}</em>}{k.kayit_asamasi && <em className={`rozet ${durumRenk(String(k.kayit_asamasi))}`}>{k.kayit_asamasi}</em>}</div>
+      <OzetTanim gruplar={[
+        { baslik: 'Kayıt', satirlar: [['Sicil No', k.sicil_no], ['Kayıt Rolü', k.kayit_rolu], ['Risk Derecesi', k.risk_derecesi], ['Konum', k.il ? `${yer(k.il, k.ilce)}${k.ilce_teyitli ? ' (İlçe teyitli)' : ''}` : null], ['Acil Hizmet', k.acil_hizmet_verir ? 'Verir' : null]] },
+        { baslik: 'Kaynaklar', satirlar: [['Personel', `${s.personel} (Kritik ${s.kritik_personel})`], ['Kullanıcı', String(s.kullanici)], ['Ekipman', `${s.ekipman}${Number(s.ekipman_suresi_dolan) ? ` (Süresi dolan ${s.ekipman_suresi_dolan})` : ''}`], ['İş Emri', `${s.acik_is_emri} açık / ${s.toplam_is_emri} toplam`]] },
+        ...listeler.filter(([, l]) => l.length).map(([b, l, f]) => ({ baslik: b, satirlar: l.map(f) })),
+      ]} />
+      {bosGrup.length > 0 && <DurumSatiri tur="bilgi" bas={`Kaydı olmayan: ${bosGrup.join(', ')}`}>İlgili kayıt oluştuğunda burada görünür.</DurumSatiri>}
+    </div>
   </details>;
 }
