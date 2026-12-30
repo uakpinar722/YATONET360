@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { kartAciklamaSatirlari, sifirAyikla } from '../../web/src/metinSatir.js';
+import { kartAciklamaSatirlari, kartOzetMetni, sifirAyikla } from '../../web/src/metinSatir.js';
 
 /** KRT-1 (CEO 24.12.2026): Bugün kartlarının ortak görünümü (Bugun.tsx KartUst ve IslemKarti). */
 const WEB = join(import.meta.dirname, '..', '..', 'web', 'src');
@@ -24,11 +24,19 @@ describe('KRT-1 Bugün kartları', () => {
     ]);
   });
 
-  it('dosya numarası, başlık ve durum rozeti aynı satırda; açıklama etiketli satırlarda', () => {
+  it('KRT-2 A: başlık satırında dosya no · iş adı ve tek durum; Açık ve ayrı Gecikmiş rozeti yok; özet tek satır', () => {
     const k = govde('KartUst');
     expect(k).toMatch(/<DosyaOzetAc no=\{m\[1\]!\} ek=\{m\[2\] \?\? null\}>\{rozetler\}<\/DosyaOzetAc>/);
     expect(k).toMatch(/<div className="ust2"><b>\{b\}<\/b>\{rozetler\}<\/div>/);
-    expect(k).toContain('<KartAciklama metin={k.ozet} />'); expect(k).not.toContain('ParcaliSatir');
+    expect(k).toContain('<KartSonDurum k={k} />'); expect(k).toContain('<KartOzet k={k} />');
+    expect(k).not.toContain('ortak_statu'); expect(k).not.toContain('c="Gecikmiş"');
+    const d = govde('KartSonDurum'); expect(d).toContain('gecikti'); expect(d).toContain('Son: {kisa}');
+    const o = govde('KartOzet'); expect(o).toContain('title={metin}'); expect(o).toContain('aria-expanded={ac}');
+    expect(kartOzetMetni('İlk Durum: Eksik · Eksik Bilgi: olay tarihi, olay yeri · İhtiyaç: Pervane hasarı')).toBe('Eksik: olay tarihi, olay yeri · “Pervane hasarı”');
+    expect(kartOzetMetni('İlk Durum: Eksik (Eksik: olay tarihi, olay yeri)')).toBe('Eksik: olay tarihi, olay yeri');
+    expect(kartOzetMetni('Sigorta: Bildirildi · Not: Önceki değer korunur')).toBe('Sigorta: Bildirildi · Not: Önceki değer korunur');
+    const css = readFileSync(join(WEB, 'stil_kabuk.css'), 'utf8');
+    expect(css).toMatch(/KRT-2 A \(CEO 30\.12\.2026/); expect(css).toContain('.ozet.kart-sol.kart-gec'); expect(css).toContain('text-overflow: ellipsis');
   });
 
   it('kartın altında tek eylem düğmesi; Tamamlandı ve Ertele işlevi sade bağlantı olarak sürer', () => {

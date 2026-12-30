@@ -2150,3 +2150,33 @@ dl.kart-aciklama .ka-ikaz dt, dl.kart-aciklama .ka-ikaz dd { color: #8A4B0F; }
   .yan-menu .ana-oge:not(.secili) i.ms-kutu { background: none; color: inherit; }
   .yan-menu .ana-oge:not(.secili) span { color: inherit; font-weight: inherit; }
 }
+/* KRT-2 A (CEO 30.12.2026; KRT-1 görünümünü sıkılaştırır): Bugün kartı üç satır. 1. dosya no · iş adı sola yaslı (iki yana yaslı değil), sağda tek durum;
+   2. tek satırlık özet, uzun metin üç noktayla (dokununca açılır); 3. birincil düğme orta boyda solda, Tamamlandı · Ertele sağda küçük bağlantı.
+   Kart içinde yatay çizgi yok; sol kenar gecikmişte kırmızı, diğerlerinde bronz; dikey boşluk dar. Grup başlığı daha hafif. */
+.ozet.kart-sol { padding: 10px 14px 10px 16px; gap: 6px; }
+.ozet.kart-sol.kart-gec, .acil-sar > .kart-sol.kart-gec { border-left-color: var(--hata); }
+.kart-sol .kart-bas .ust2 { flex-wrap: nowrap; align-items: baseline; column-gap: 10px; }
+.kart-sol .kart-bas .ust2 > b { flex: 1 1 auto; min-width: 0; font-size: 15px; text-align: left; text-align-last: auto; hyphens: none; overflow-wrap: break-word; word-break: normal; }
+.kart-sol .kart-bas .kart-durum { flex: none; }
+.kart-son { font-size: 13px; font-weight: 700; color: var(--lac); white-space: nowrap; }
+.kart-son.ks-yakin { color: #8A4B0F; }
+.kart-son.ks-gec { color: #fff; background: var(--hata); padding: 2px 8px; border-radius: 6px; }
+.kart-ozet { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 14px; line-height: 1.45; color: #4A5260; text-align: left; }
+.kart-ozet .rozet { flex: none; margin: 0; }
+.kart-ozet .ko-metin { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; text-align: left; }
+.kart-ozet.ko-acik { flex-wrap: wrap; }
+.kart-ozet.ko-acik .ko-metin { white-space: normal; overflow: visible; }
+.kart-ozet .ko-metin:focus-visible { outline: 2px solid var(--lac); outline-offset: 2px; border-radius: 3px; }
+.kart-sol .dugmeler, .kart-sol .dugmeler.kart-eylem { border-top: 0; margin-top: 0; padding-top: 0; }
+.kart-sol .dugmeler > .btn, .kart-sol .dugmeler > .btn2, .kart-eylem > .btn2 { min-height: 34px; padding: 5px 14px; font-size: 14px; }
+.kart-eylem .kart-ikincil .lnk { font-size: 13px; }
+details.kart-grup > summary { min-height: 0; padding-top: 6px; padding-bottom: 6px; font-weight: 600; background: none; }
+details.kart-grup > summary .oz-bas { font-size: 14px; font-weight: 600; color: #4A5260; }
+details.kart-grup > summary .oz-ek { background: none; padding: 0 4px; font-weight: 600; color: #6B7280; }
+details.kart-grup > summary .rozet { font-size: 11.5px; padding: 1px 7px; }
+details.kart-grup[open] > summary { border-bottom: 0; margin-bottom: 4px; }
+@media (max-width: 560px) {
+  .kart-sol .kart-bas .ust2 { flex-wrap: wrap; row-gap: 4px; }
+  .kart-sol .kart-bas .kart-durum { margin-left: 0; }
+  .kart-eylem > .btn2 { width: 100%; }
+}

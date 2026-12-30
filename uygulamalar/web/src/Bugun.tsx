@@ -3,10 +3,10 @@ import { NedenBaglantisi } from './Neden';
 import { Cubuklar, Halka } from './Grafik';
 import { STablo, durumRenk } from './SiraliTablo';
 import { useSayfa } from './Sayfalama';
-import { SonTarih } from './SonTarih';
+import { SonTarih, useSaat } from './SonTarih';
 import { KontrolListesi } from './KontrolListesi';
 import { ParcaliSatir, yz } from './ParcaliSatir';
-import { kartAciklamaSatirlari } from './metinSatir';
+import { kartOzetMetni } from './metinSatir';
 import { VardiyaTablosu } from './VardiyaTablosu';
 import { WhatsappSablonlari } from './IletisimKutusu';
 import { BelgeSec } from './Kalite';
@@ -92,25 +92,42 @@ const KartRolu = createContext<((k: Kart) => string | null) | null>(null);
 /** EKSD-32 (CEO 22.12.2026): aynı türden ve aynı başlıklı tekrar eden kartlar tek kartta sayıyla (ör. 4 Gece); en acil olanı gösterilir, kapanınca sıradaki çıkar. */
 const TekrarSayisi = createContext<ReadonlyMap<string, number>>(new Map());
 
-/** KRT-1 (CEO 24.12.2026): kart açıklaması etiketli kısa satırlar; sıfır ve boş bilgi gösterilmez (metinSatir.ts). */
-function KartAciklama({ metin }: { metin: string }) {
-  const l = kartAciklamaSatirlari(metin); if (!l.length) return null;
-  return <dl className="kart-aciklama">{l.map((x, n) => <div key={n} className={`ka-satir${x.etiket ? '' : ' ka-duz'}${x.etiket && /^(gerekçe|uyarı|hatırlatma|dikkat)$/iu.test(x.etiket) ? ' ka-ikaz' : ''}`}>
-    {x.etiket && <dt>{basHarfBuyuk(x.etiket)}</dt>}<dd>{x.deger.replace(/^(\p{L})/u, (h) => h.toLocaleUpperCase('tr-TR'))}</dd></div>)}</dl>;
+/**
+ * KRT-2 A (CEO 30.12.2026): kartın ikinci satırı tek satırlık özet (eksik bilgi, sigorta durumu, kısa özet tırnakta); uzun metin üç noktayla kesilir,
+ * tam metin üzerine gelince (title) veya dokununca açılır. Rol, tekrar, beklemede, vekâlet ve öncelik rozetleri satırın başında küçük rozettir.
+ */
+function KartOzet({ k }: { k: Kart }) {
+  const rolu = useContext(KartRolu)?.(k) ?? null; const tekrar = useContext(TekrarSayisi).get(k.kimlik) ?? 0; const [ac, setAc] = useState(false);
+  const metin = k.ozet ? kartOzetMetni(k.ozet) : '';
+  const rozet = tekrar > 1 || rolu || k.beklemede || k.vekaleten || (k.oncelik && k.oncelik !== 'Normal');
+  if (!metin && !rozet) return null;
+  return <div className={`kart-ozet${ac ? ' ko-acik' : ''}`}>
+    {tekrar > 1 && <Rozet s="kirmizi" c={`${tekrar} ${/Yedek/u.test(k.tur) ? 'Gece' : 'Kez'}`} />}{rolu && <Rozet s="lac kart-rol" c={rolu} />}{k.vekaleten && <Rozet s="gri" c="Vekâleten" />}{k.beklemede && <Rozet s="sari" c="Beklemede" />}{k.oncelik && k.oncelik !== 'Normal' && <Rozet s={ONCELIK[k.oncelik] ?? 'gri'} c={k.oncelik} />}
+    {metin && <span className="ko-metin" title={metin} role="button" tabIndex={0} aria-expanded={ac} aria-label={`Kart özeti: ${metin}`} onClick={() => setAc(!ac)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setAc(!ac); } }}>{metin}</span>}
+  </div>;
+}
+
+/** KRT-2 A: başlık satırının sağında tek durum: gecikmişse kırmızı "⏱ n gün gecikti" (24 saatten azsa "n sa gecikti"), değilse "Son: gg.aa ss:dd"; son tarih yoksa hiçbiri. */
+function KartSonDurum({ k }: { k: Kart }) {
+  useSaat(60_000);
+  if (!k.son_zaman) return null;
+  const t = new Date(k.son_zaman); if (Number.isNaN(t.getTime())) return null;
+  const gecen = Date.now() - t.getTime(); const tam = sonYazi(k.son_zaman);
+  if (k.gecikmis || gecen > 0) { const sa = Math.max(1, Math.floor(Math.max(gecen, 0) / 3_600_000)); const y = sa >= 24 ? `${Math.floor(sa / 24)} gün` : `${sa} sa`;
+    return <span className="kart-son ks-gec" title={`Son Tarih: ${tam}${k.sure_notu ? ` · ${k.sure_notu}` : ''}`}><span aria-hidden="true">⏱ </span>{y} gecikti</span>; }
+  const kisa = t.toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: TZ }).replace(',', '');
+  return <span className={`kart-son${-gecen <= 24 * 3_600_000 || k.yaklasan ? ' ks-yakin' : ''}`} title={`Son Tarih: ${tam}${k.sure_notu ? ` · ${k.sure_notu}` : ''}`}>Son: {kisa}</span>;
 }
 
 function KartUst({ k, sayac = true }: { k: Kart; sayac?: boolean }) {
-  const rolu = useContext(KartRolu)?.(k) ?? null; const tekrar = useContext(TekrarSayisi).get(k.kimlik) ?? 0;
-  // CEO 16.12.2026: geçen/kalan süre yalnız Son Tarih rozetinde (kutuda tek uyarı). CEO 15.12.2026: durum, öncelik ve son tarih eşit aralıklı.
-  // KRT-1 (CEO 24.12.2026): dosya numarası bağlantısı, başlık ve durum rozetleri aynı satırda; rozetler satırın sağında.
-  const rozetler = (rolu || tekrar > 1 || k.ortak_statu || k.beklemede || k.gecikmis || k.yaklasan || k.oncelik !== 'Normal' || (sayac && k.son_zaman))
-    ? <span className="kart-durum">{tekrar > 1 && <Rozet s="kirmizi" c={`${tekrar} ${/Yedek/u.test(k.tur) ? 'Gece' : 'Kez'}`} />}{rolu && <Rozet s="lac kart-rol" c={rolu} />}{k.ortak_statu && <Rozet s="gri" c={k.ortak_statu} />}{k.beklemede && <Rozet s="sari" c="Beklemede" />}{k.gecikmis && <Rozet s="kirmizi" c="Gecikmiş" />}{k.yaklasan && !k.gecikmis && <Rozet s="sari" c="Süresi Yaklaşıyor" />}{/* BGN-1 */}{k.oncelik !== 'Normal' && <Rozet s={ONCELIK[k.oncelik] ?? 'gri'} c={k.oncelik} />}{sayac && k.son_zaman && <SonTarih zaman={k.son_zaman} not={k.sure_notu} gecikmis={k.gecikmis} />}</span>
-    : null;
+  // KRT-2 A (CEO 30.12.2026; KRT-1 düzenini değiştirir): 1. satır "dosya no · iş adı" sola yaslı, sağda tek durum (gecikme veya son tarih); Açık ve ayrı Gecikmiş rozeti yok.
+  // 2. satır tek satırlık özet (KartOzet). Dosya numarası tıklanınca dosya özeti açılır (CEO 14.12.2026).
+  const rozetler = sayac && k.son_zaman ? <span className="kart-durum"><KartSonDurum k={k} /></span> : null;
   return (
     <><span id={`kart-${k.kimlik}`} className="kart-capa" aria-hidden="true" />
-      <div className="kart-bas">{(() => { const b = kartBaslik(k.baslik); const m = /^(LGM-\d{4}-\d{2}-\d{4})(?: · (.*))?$/.exec(b); // CEO 14.12.2026: dosya numarası tıklanınca özet açılır
+      <div className="kart-bas">{(() => { const b = kartBaslik(k.baslik); const m = /^(LGM-\d{4}-\d{2}-\d{4})(?: · (.*))?$/.exec(b);
         return m ? <DosyaOzetAc no={m[1]!} ek={m[2] ?? null}>{rozetler}</DosyaOzetAc> : <div className="ust2"><b>{b}</b>{rozetler}</div>; })()}</div>
-      {k.ozet && <KartAciklama metin={k.ozet} />}
+      <KartOzet k={k} />
     </>
   );
 }
@@ -162,9 +179,8 @@ export function OnayKarti({ k, yenile }: { k: Kart; yenile: () => void }) {
     try { await istek(`/is/${k.kimlik}/karar`, { karar, gerekce: g, kod: kod || undefined, donulecekKademe: karar === 'Gerekçeyle İade Et' && donus !== '' ? Number(donus) : undefined }); yenile(); } catch (e) { setHata((e as Error).message); setKodIste(/doğrulama kodunu/.test((e as Error).message)); setMesgul(false); }
   };
   return (
-    <div className="ozet kart-sol">
+    <div className={`ozet kart-sol${k.gecikmis ? ' kart-gec' : ''}`}>
       <KartUst k={k} />
-      {k.vekaleten && <div><Rozet s="gri" c="Vekâleten" /></div>}
       <NedenBaglantisi tur={k.tur} />{/* YG-1387 */}
       {/* CEO 15.12.2026: onay kartından incelenecek kayda (rapor, teklif vb.) tek tuşla gidilir; kayıt dosya ekranında açılır. */}
       {kartDosyaNo(k) && <div className="dugmeler"><KayitDugmesi k={k} /></div>}
@@ -273,9 +289,9 @@ function FormBekleyenler() {
 function IslemKarti({ k, yenile }: { k: Kart; yenile: () => void }) {
   const [hata, setHata] = useState(''); const [er, setEr] = useState<{ yeniSon: string; gerekce: string } | null>(null);
   return (
-    <div className="ozet kart-sol">
+    <div className={`ozet kart-sol${k.gecikmis ? ' kart-gec' : ''}`}>
       <KartUst k={k} />
-      {k.vekaleten && <div><Rozet s="gri" c="Vekâleten" /></div>}{/* BGN-2: vekâlet verenin kişiye verilmiş kartı */}
+      {/* KRT-2 A: Vekâleten rozeti özet satırında. BGN-2: vekâlet verenin kişiye verilmiş kartı */}
       {hata && <div className="hata" role="alert">{hata}</div>}
       {k.tur === 'Sigorta Portalına Yükleme' && <SigortaPortalYukleme id={k.kimlik} yenile={yenile} />}
       {INCELEME.includes(k.tur) && <div className="not">İncelediğiniz kayda geçer; gönderen kişiye bilgi gider.</div>}{ISLEMLE_KAPANIR[k.tur] && <div className="not">{ISLEMLE_KAPANIR[k.tur]}</div>}

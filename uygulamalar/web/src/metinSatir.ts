@@ -32,3 +32,21 @@ export function kartAciklamaSatirlari(metin: string): { etiket: string | null; d
     }
   return l;
 }
+
+/**
+ * KRT-2 A (CEO 30.12.2026): kartın ikinci satırı tek satırlık özet, parçalar " · " ile. Eksik bilgi "Eksik: …" (İlk Durum: Eksik ayrıca yazılmaz, "Eksik (Eksik: …)" yinelemesi yok),
+ * ihtiyaç ve kısa özet tırnak içinde, diğer etiketli bilgiler "Etiket: değer".
+ */
+export function kartOzetMetni(metin: string): string {
+  const l = kartAciklamaSatirlari(metin);
+  const eksikVar = l.some((x) => x.etiket && /^eksik/iu.test(x.etiket));
+  return l.filter((x) => !(eksikVar && x.etiket && x.etiket.toLocaleLowerCase('tr') === 'ilk durum' && /^eksik$/iu.test(x.deger)))
+    .map((x) => {
+      const ic = /^eksik\s*\(\s*eksik(?: bilgi)?\s*:\s*(.+)\)$/iu.exec(x.deger);
+      if (ic) return `Eksik: ${ic[1]}`;
+      if (!x.etiket) return x.deger;
+      if (/^eksik/iu.test(x.etiket)) return `Eksik: ${x.deger.replace(/^eksik(?: bilgi)?\s*:\s*/iu, '')}`;
+      if (/^(ihtiyaç|özet|kısa özet|talep)$/u.test(x.etiket.toLocaleLowerCase('tr'))) return `“${x.deger}”`;
+      return `${x.etiket}: ${x.deger}`;
+    }).join(' · ');
+}
