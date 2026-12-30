@@ -49,6 +49,38 @@ export function avansHesapla(musteri: string, onayliEur: number, kritik: boolean
 }
 
 /**
+ * AVN-1 A (CEO 30.12.2026, T3-105): avans tabanı. Sigortalı dosyada (müşteri türü Sigorta Şirketi) avans (%50) ve 20.000,00 EUR eşiği YALNIZ sigortaca onaylanan
+ * kalemlerden hesaplanır; onaylanmayan kalemler sayılmaz. Taban KDV dahil toplamdır ve proformadaki hesapla aynıdır (onaylı kalemler, oranlı indirim, keşif mahsubu,
+ * kdvBelirle/kdvHesapla; tevkifat değişmedi). Sigorta kararı henüz kalemlere işlenmemişse veya dosya sigortalı değilse teklifin genel toplamı kullanılır (değişiklik yok).
+ */
+export async function avansTabani(db: Db, teklif: string | null | undefined): Promise<number> {
+  if (!teklif) return 0;
+  const t = (await db.query(`SELECT f.dosya_ref, f.teklif_muhatabi, f.ara_toplam_eur, f.indirim_tutari_eur, f.kesif_mahsubu_eur, f.kdv_orani, f.genel_toplam_eur, d.musteri_turu, d.odeme_yat_sahibine_zamani IS NOT NULL yat_sahibine
+    FROM fiyat_teklifi f JOIN dosya d ON d.kimlik = f.dosya_ref WHERE f.kimlik = $1`, [teklif])).rows[0];
+  if (!t) return 0;
+  const genel = Number(t.genel_toplam_eur ?? 0);
+  if (t.musteri_turu !== 'Sigorta Şirketi') return genel;
+  const k = (await db.query(`SELECT count(*) FILTER (WHERE onay_durumu <> 'Bekliyor')::int karar, count(*) FILTER (WHERE onay_durumu = 'Onaylandı' AND opsiyon)::int opsiyon_onay, count(*) FILTER (WHERE onay_durumu <> 'Onaylandı' AND NOT opsiyon)::int ana_onaysiz,
+      coalesce(sum(tutar_eur) FILTER (WHERE onay_durumu = 'Onaylandı'), 0) hk, coalesce(sum(tutar_eur) FILTER (WHERE onay_durumu = 'Onaylandı' AND bedel_turu = 'Malzeme'), 0) malz FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1`, [teklif])).rows[0];
+  if (!k.karar || (!k.ana_onaysiz && !k.opsiyon_onay)) return genel; // karar yok veya ana kapsamın tamamı onaylı: genel toplam (bugünkü taban)
+  const hk = Number(k.hk); const malz = Number(k.malz); const ara = Number(t.ara_toplam_eur ?? 0);
+  if (!(hk > 0)) return 0;
+  const indirim = ara > 0 ? R2((hk * Number(t.indirim_tutari_eur ?? 0)) / ara) : 0;
+  const matrah = R2(hk - indirim - Number(t.kesif_mahsubu_eur ?? 0));
+  const malzNet = hk > 0 ? R2(malz - (malz * indirim) / hk) : 0;
+  const { kdvBelirle, kdvHesapla } = await import('./vergi.js');
+  return Math.max(0, R2(kdvHesapla(matrah, malzNet, Number(t.kdv_orani), await kdvBelirle(db, t.dosya_ref, t.yat_sahibine ? 'Yat Sahibi' : t.teklif_muhatabi), hk > 0 && malz >= hk).toplam));
+}
+
+/** AVN-1 A kurulum sayımı: ödenmemiş (İç Onayda, Gönderildi) avans taleplerinden yeni kuralla tutarı farklı çıkan sigortalı dosya talepleri. Tutar değiştirilmez. */
+export async function avn1Say(c: Db): Promise<{ acik: number; farkli: number }> {
+  const l = (await c.query(`SELECT o.teklif_ref, o.tutar_eur, d.musteri_turu, d.oncelik FROM odeme_talebi o JOIN dosya d ON d.kimlik = o.dosya_ref WHERE o.tur = 'Avans' AND o.durum IN ('İç Onayda', 'Gönderildi') AND d.musteri_turu = 'Sigorta Şirketi' AND o.teklif_ref IS NOT NULL`)).rows;
+  let farkli = 0;
+  for (const x of l) if (avansHesapla(x.musteri_turu, await avansTabani(c, x.teklif_ref), x.oncelik === 'Kritik', await parametre(c, 'avans_orani'), await parametre(c, 'sigorta_avans_esik_eur')) !== R2(Number(x.tutar_eur))) farkli++;
+  return { acik: l.length, farkli };
+}
+
+/**
  * DNT-124: dosya Uygulama aşamasına geçince (yat sahibi, kurumsal veya sigorta onayı) avans gereken teklif için Muhasebe ve Finans Uzmanına görev açılır.
  * Önceden kart açılmıyordu; avans istenmezse onarım iş emrinin başlangıç kontrolü avans beklerken duruyordu.
  */
@@ -56,11 +88,12 @@ export async function avansGoreviAc(c: Pool | PoolClient, dosya: string): Promis
   const t = (await c.query(`SELECT f.kimlik, f.teklif_no, f.genel_toplam_eur, d.dosya_no, d.musteri_turu, d.oncelik, d.ticari_sorumlu_ref FROM fiyat_teklifi f JOIN dosya d ON d.kimlik = f.dosya_ref
     WHERE f.dosya_ref = $1 AND f.statu = 'Karar' AND f.karar IN ('Tam Onay', 'Kısmi Onay', 'Koşullu Onay', 'Süre Dolumu Kabulü') AND f.ana_teklif_ref IS NULL ORDER BY f.karar_zamani DESC NULLS LAST LIMIT 1`, [dosya])).rows[0];
   if (!t) return;
-  if (avansHesapla(t.musteri_turu, Number(t.genel_toplam_eur), t.oncelik === 'Kritik', await parametre(c, 'avans_orani'), await parametre(c, 'sigorta_avans_esik_eur')) === 0) return;
+  const avans = avansHesapla(t.musteri_turu, await avansTabani(c, t.kimlik), t.oncelik === 'Kritik', await parametre(c, 'avans_orani'), await parametre(c, 'sigorta_avans_esik_eur'));
+  if (avans === 0) return;
   if ((await c.query(`SELECT 1 FROM odeme_talebi WHERE teklif_ref = $1 AND tur = 'Avans' AND durum <> 'Reddedildi' LIMIT 1`, [t.kimlik])).rowCount) return;
   if ((await c.query(`SELECT 1 FROM is_karti WHERE tur = 'Avans Talebi Hazırla' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [t.kimlik])).rowCount) return;
   const { rolId } = await import('./ihbar.js');
-  await kartAc(c, { tur: 'Avans Talebi Hazırla', kategori: 'gorev', baslik: `${t.teklif_no} · Avans Talebi Hazırla`, ozet: `${t.dosya_no} · Teklif onaylandı; onarım iş emri avans tahsil edilmeden başlamaz.`, oncelik: t.oncelik === 'Kritik' ? 'Kritik' : 'Yüksek',
+  await kartAc(c, { tur: 'Avans Talebi Hazırla', kategori: 'gorev', baslik: `${t.teklif_no} · Avans Talebi Hazırla`, ozet: `${t.dosya_no} · Teklif onaylandı; onarım iş emri avans tahsil edilmeden başlamaz. Avans: ${tutar(avans)} EUR${t.musteri_turu === 'Sigorta Şirketi' ? ' (sigortaca onaylanan kalemlerin KDV dahil toplamından)' : ''}.`, oncelik: t.oncelik === 'Kritik' ? 'Kritik' : 'Yüksek',
     ...(t.ticari_sorumlu_ref ? { sahipKullanici: t.ticari_sorumlu_ref } : { sahipRol: await rolId(c, TICARI) }), nesneTuru: 'Teklif', nesneKimligi: t.kimlik });
 }
 
@@ -630,7 +663,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     if (g.tur === 'Avans') {
       const c = (await b.db.query(`SELECT erken_ifa_onayi, cayma_bitis FROM on_bilgilendirme_cayma_kaydi WHERE teklif_ref = $1`, [t.kimlik])).rows[0];
       if (c && !c.erken_ifa_onayi && new Date(c.cayma_bitis) > new Date()) return y.code(409).send({ hata: 'Avans, cayma süresinde erken başlama onayı alındıktan sonra istenmektedir.' });
-      tut = avansHesapla(t.musteri_turu, Number(t.genel_toplam_eur), t.oncelik === 'Kritik', await parametre(b.db, 'avans_orani'), await parametre(b.db, 'sigorta_avans_esik_eur'));
+      tut = avansHesapla(t.musteri_turu, await avansTabani(b.db, t.kimlik), t.oncelik === 'Kritik', await parametre(b.db, 'avans_orani'), await parametre(b.db, 'sigorta_avans_esik_eur'));
       if (await yurtDisiMi(b.db, t.dosya_ref)) tut = await yurtDisiAvans(b.db, t.kimlik, Number(t.genel_toplam_eur), await parametre(b.db, 'avans_orani')); // YG-1461
       if (tut === 0) return y.code(409).send({ hata: 'Bu dosya için avans alınmaz; ayrıca talep açmanıza gerek yoktur.' });
     } else if (g.tur === 'Ara Ödeme' && Number(t.genel_toplam_eur) > 20000) { // YG-906: dilim formülü

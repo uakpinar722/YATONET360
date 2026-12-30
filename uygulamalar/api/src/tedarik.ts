@@ -11,7 +11,7 @@ import { altNumara, disNumara } from './sure.js';
 import { parametre, parasalZincir, sonMakam } from './teklif.js';
 import { sozlesmeEngeli } from './alacak.js';
 import { muadilEngeli } from './firma_ek.js';
-import { avansHesapla } from './ticari.js';
+import { avansHesapla, avansTabani } from './ticari.js';
 import { belgeUret } from './belge_uret.js';
 import { UUID, sayiGirdi, istanbulBugun } from './yat.js';
 import { R2 } from './para.js';
@@ -21,15 +21,15 @@ import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 /** YG-908: iş başı avansı gerekiyorsa tahsil edilmeden onarım iş emri aktif olmaz; hesap parça kuralıyla aynıdır. */
 export async function isBasiAvansEngeli(db: Pool | PoolClient, dosya: string): Promise<string | null> {
-  const d = (await db.query(`SELECT d.musteri_turu, d.oncelik, (SELECT max(genel_toplam_eur) FROM fiyat_teklifi t WHERE t.dosya_ref = d.kimlik AND t.statu = 'Karar') tutar FROM dosya d WHERE d.kimlik = $1`, [dosya])).rows[0];
-  if (avansHesapla(d.musteri_turu, Number(d.tutar ?? 0), d.oncelik === 'Kritik', await parametre(db, 'avans_orani'), await parametre(db, 'sigorta_avans_esik_eur')) === 0) return null;
+  const d = (await db.query(`SELECT d.musteri_turu, d.oncelik, (SELECT t.kimlik FROM fiyat_teklifi t WHERE t.dosya_ref = d.kimlik AND t.statu = 'Karar' ORDER BY t.genel_toplam_eur DESC NULLS LAST LIMIT 1) teklif FROM dosya d WHERE d.kimlik = $1`, [dosya])).rows[0];
+  if (avansHesapla(d.musteri_turu, await avansTabani(db, d.teklif) /* AVN-1 A: sigortalı dosyada yalnız onaylanan kalemler */, d.oncelik === 'Kritik', await parametre(db, 'avans_orani'), await parametre(db, 'sigorta_avans_esik_eur')) === 0) return null;
   return (await db.query(`SELECT 1 FROM odeme_talebi WHERE dosya_ref = $1 AND tur = 'Avans' AND durum = 'Ödendi' LIMIT 1`, [dosya])).rowCount ? null : 'İş başı avansı tahsil edilmeden iş emri başlatılamaz.';
 }
 
 /** YG-906: parça bedeli siparişten önce alınır; avans alınmayan dosyada aranmaz (sigorta eşik altı; acil ve kritikte sigorta ve kurumsal). */
 export async function parcaOdemeEngeli(db: Pool | PoolClient, dosya: string): Promise<string | null> {
-  const d = (await db.query(`SELECT d.musteri_turu, d.oncelik, (SELECT max(genel_toplam_eur) FROM fiyat_teklifi t WHERE t.dosya_ref = d.kimlik AND t.statu = 'Karar') tutar FROM dosya d WHERE d.kimlik = $1`, [dosya])).rows[0];
-  if (avansHesapla(d.musteri_turu, Number(d.tutar ?? 0), d.oncelik === 'Kritik', await parametre(db, 'avans_orani'), await parametre(db, 'sigorta_avans_esik_eur')) === 0) return null;
+  const d = (await db.query(`SELECT d.musteri_turu, d.oncelik, (SELECT t.kimlik FROM fiyat_teklifi t WHERE t.dosya_ref = d.kimlik AND t.statu = 'Karar' ORDER BY t.genel_toplam_eur DESC NULLS LAST LIMIT 1) teklif FROM dosya d WHERE d.kimlik = $1`, [dosya])).rows[0];
+  if (avansHesapla(d.musteri_turu, await avansTabani(db, d.teklif) /* AVN-1 A: sigortalı dosyada yalnız onaylanan kalemler */, d.oncelik === 'Kritik', await parametre(db, 'avans_orani'), await parametre(db, 'sigorta_avans_esik_eur')) === 0) return null;
   return (await db.query(`SELECT 1 FROM odeme_talebi WHERE dosya_ref = $1 AND tur IN ('Parça', 'Avans') AND durum = 'Ödendi' LIMIT 1`, [dosya])).rowCount ? null : 'Parça bedeli alınmadan sipariş verilemez.';
 }
 

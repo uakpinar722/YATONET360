@@ -111,8 +111,8 @@ export const iletisim = async (db: Db, b: Awaited<ReturnType<typeof dosyaBilgi>>
 /** SRE-1, SRE-2: teklifte yalnız iş günü yazılır, tarih onay sonrası bildirilir; avans alınmayan işte avans ifadesi yazılmaz. */
 async function teslimSatiri(db: Db, f: Record<string, any>, d: Record<string, any>, dil: Dil) {
   if (!f.bildirilen_sure_gun) return [];
-  const { parametre } = await import('./teklif.js'); const { avansHesapla } = await import('./ticari.js');
-  const avans = avansHesapla(d.musteri_turu, Number(f.genel_toplam_eur), d.oncelik === 'Kritik', await parametre(db, 'avans_orani'), await parametre(db, 'sigorta_avans_esik_eur')) > 0;
+  const { parametre } = await import('./teklif.js'); const { avansHesapla, avansTabani } = await import('./ticari.js');
+  const avans = avansHesapla(d.musteri_turu, f.kimlik ? await avansTabani(db, f.kimlik) : Number(f.genel_toplam_eur), d.oncelik === 'Kritik', await parametre(db, 'avans_orani'), await parametre(db, 'sigorta_avans_esik_eur')) > 0;
   return dil === 'en'
     ? [{ et: 'Estimated Repair Time', deger: `${f.bildirilen_sure_gun} working days (starting once the yacht is at the repair location and approval${avans ? ' and advance payment are' : ' is'} complete)` }]
     : [{ et: 'Tahmini Onarım Süresi', deger: `${f.bildirilen_sure_gun} iş günü (yat onarım yerine ulaştıktan ve onay${avans ? ' ile avans' : ''} tamamlandıktan sonra işlemeye başlar)` }];

@@ -437,6 +437,7 @@ export async function kesifPlanEsitle(ad: string, superParola: string) {
       const t3203 = Number((await c.query(`SELECT count(*) n FROM dosya WHERE teslime_hazir_zamani IS NOT NULL AND asama IN ('Açılış', 'Keşif', 'Teklif', 'Onay', 'Uygulama', 'Kontrol') AND statu NOT IN ('Kapalı', 'Teknik Kapalı', 'İptal')`)).rows[0].n);
       // T3-201, T3-202 (K3): ileri tarihli müşteri faturası ve ödenmemiş ileri tarihli firma faturası sayılır (düzeltme insan kararıdır; Fatura Bilgisini Düzelt yolu).
       const t3201 = (await c.query(`SELECT (SELECT count(*) FROM musteri_faturasi WHERE fatura_tarihi > (now() AT TIME ZONE 'Europe/Istanbul')::date AND durum IN ('Faturalandı', 'Kısmi Tahsil', 'Tahsil Edildi'))::int f, (SELECT count(*) FROM hakedis WHERE firma_fatura_tarihi > (now() AT TIME ZONE 'Europe/Istanbul')::date AND statu NOT IN ('Ödendi', 'Reddedildi'))::int h`)).rows[0] as { f: number; h: number };
+      const avn1 = await (await import('../src/ticari.js')).avn1Say(c); // AVN-1 A (CEO 30.12.2026): yeni avans kuralıyla tutarı farklı ödenmemiş avans talepleri yalnız sayılır
       const izl8 = await (await import('../src/teklif.js')).izl8CetvelEsitle(c); // İZL-8 (30.12.2026): reddedilen/iade edilen ve teklif onayı sonrası cetvel revizyonları
       const izl5 = await (await import('../src/yontem_raporu.js')).izl5Esitle(c); // İZL-5 (30.12.2026): yöntem raporu bekleyen onarım taslağında Hazırla görevi
       const ydg2 = await (await import('../src/yat_degeri.js')).ydg2Esitle(c); // YDG-2 (CEO 29.12.2026): yat değerini Operasyon Müdürü belirler
@@ -469,6 +470,7 @@ export async function kesifPlanEsitle(ad: string, superParola: string) {
       console.log(`T3-227: ${t3227.length} reddedilen teslim kaydı İptal, yeniden başlatma görevi açıldı. T3-203: Teslim aşamasından önce yapılmış Teslime Hazır bildirimi ${t3203} (geri alma Dosya Sorumlusunda)`);
       console.log(`T3-230: ${t3230.aday} Teknik Kapalı dosyada mali kapanış denetlendi; ${t3230.kapanan} dosya Kapalı`);
       console.log(`T3-201: ileri tarihli müşteri faturası ${t3201.f}, ödenmemiş ileri tarihli firma faturası ${t3201.h} (ödeme fatura tarihine kadar bekler; düzeltme Fatura Bilgisini Düzelt ile)`);
+      console.log(`AVN-1: sigortalı dosyada ödenmemiş avans talebi ${avn1.acik}, yalnız onaylanan kalemlerle hesaplanınca tutarı farklı çıkan ${avn1.farkli} (tutarlar değiştirilmedi; gerekirse talep reddedilip yeniden hazırlanır)`);
       console.log(`İZL-4: ${izl4.kapanan} Yat/Firma/Taraf Kaydı Değişti kartı (önceden açılmış etkilenen teklif veya iş emri yok, olağan akış veya kurulum değişikliği) Yerine Geçti; ${izl4.kalan} kart geçerli`);
       console.log(`İZL-8: ${izl8.reddedilen} reddedilmiş cetvel Yerine Geçti, ${izl8.iade} iade edilmiş cetvel Taslak; teklif onayından sonra açılmış ${izl8.kararSonrasi} cetvel revizyonu Yerine Geçti (${izl8.kart} onay kartı kapandı; kapsam değişikliği ek keşifle)`);
       console.log(`İZL-5: yöntem raporu bekleyen ${izl5} onarım taslağının dosyasında Teknik Uzmana "Onarım Yöntem Raporunu Hazırla" görevi açıldı`);

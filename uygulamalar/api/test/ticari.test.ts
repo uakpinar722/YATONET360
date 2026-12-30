@@ -88,6 +88,26 @@ describe('ödeme talebi ve fatura (YG-884, YG-885, YG-906)', () => {
     await o.sup.query(`INSERT INTO on_bilgilendirme_cayma_kaydi (teklif_ref, dosya_ref, on_bilgilendirme_zamani, sozlesme_zamani, cayma_bitis, erken_ifa_onayi) VALUES ($1,$2,now(),now(),now() + interval '14 days',false)`, [tb, b.kimlik]);
     expect((await o.ist('POST', `/api/teklif/${tb}/odeme-talebi`, await o.gir('ts'), { tur: 'Avans', sonTarih: '2026-12-01' })).json().hata).toContain('cayma');
   });
+  it('AVN-1 A (CEO 30.12.2026): sigortalı dosyada avans ve 20.000,00 EUR eşiği yalnız sigortaca onaylanan kalemlerin KDV dahil toplamından', async () => {
+    const { kdvBelirle, kdvHesapla } = await import('../src/vergi.js'); const { avansTabani } = await import('../src/ticari.js');
+    const kur = async (onayli: number, onaysiz: number) => {
+      const d = await dosya('Sigorta Şirketi'); const t = await teklifVer(d, 'Sigorta Şirketi', onayli + onaysiz, 'Karar', 'Kısmi Onay');
+      await o.sup.query(`UPDATE fiyat_teklifi_kalemi SET tutar_eur = $2, birim_satis_fiyati_eur = $2 WHERE teklif_ref = $1`, [t, onayli]);
+      await o.sup.query(`INSERT INTO fiyat_teklifi_kalemi (teklif_ref, sira_no, aciklama, isin_niteligi, bedel_turu, miktar, birim, birim_satis_fiyati_eur, tutar_eur, onay_durumu) VALUES ($1,2,'K2','Onarım','İşçilik',1,'saat',$2,$2,'Onaylanmadı')`, [t, onaysiz]);
+      const beklenen = Math.round(kdvHesapla(onayli, 0, 20, await kdvBelirle(o.sup as never, d.kimlik, 'Sigorta Şirketi'), false).toplam * 100) / 100;
+      return { t, beklenen };
+    };
+    // Onaylanan 15.000,00 EUR (KDV dahil eşiği geçmez) + onaylanmayan 15.000,00 EUR: genel toplam eşiği aşsa da avans alınmaz.
+    const a = await kur(15000, 15000); expect(a.beklenen).toBeLessThanOrEqual(20000); expect(await avansTabani(o.sup as never, a.t)).toBe(a.beklenen);
+    expect((await o.ist('POST', `/api/teklif/${a.t}/odeme-talebi`, await o.gir('ts'), { tur: 'Avans', sonTarih: '2026-12-01' })).json().hata).toContain('avans alınmaz');
+    // Onaylanan 20.000,00 EUR + onaylanmayan 10.000,00 EUR: avans onaylanan kalemlerin KDV dahil toplamının %50'si; onaylanmayan kalem sayılmaz.
+    const b = await kur(20000, 10000); expect(b.beklenen).toBeGreaterThan(20000);
+    const r = await o.ist('POST', `/api/teklif/${b.t}/odeme-talebi`, await o.gir('ts'), { tur: 'Avans', sonTarih: '2026-12-01' }); expect(r.statusCode, r.body).toBe(200);
+    expect(r.json().tutar).toBe(Math.round(b.beklenen * 50) / 100);
+    // Tam onayda taban teklifin genel toplamıdır (değişiklik yok); sigortalı olmayan dosyada da genel toplam.
+    const d3 = await dosya('Sigorta Şirketi'); const t3 = await teklifVer(d3, 'Sigorta Şirketi', 30000); expect(await avansTabani(o.sup as never, t3)).toBe(36000);
+    const d4 = await dosya(); const t4 = await teklifVer(d4, 'Yat Sahibi', 1000); await o.sup.query(`UPDATE fiyat_teklifi_kalemi SET onay_durumu = 'Onaylanmadı' WHERE teklif_ref = $1`, [t4]); expect(await avansTabani(o.sup as never, t4)).toBe(1200);
+  });
   it('tam akış: proforma, onay, muhasebe, fatura bilgisi, kısmi ve tam tahsilat; LGM numara üretmez', async () => {
     const d = await dosya('Sigorta Şirketi'); const t = await teklifVer(d, 'Sigorta Şirketi', 1000); const c = await o.gir('ts');
     { // TZ-2: Ticari Serbest Bırakma beklemedeyken proforma hazırlanmaz
