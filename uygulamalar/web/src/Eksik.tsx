@@ -59,8 +59,8 @@ export function EtiketMetni({ metin }: { metin: string }) {
  */
 export function EksikBlok({ alanlar, enCok = 3 }: { alanlar: string[]; enCok?: number }) {
   if (!alanlar.length) return null;
-  return <div className="eksik-blok" role="note" aria-label={`${alanlar.length} eksik bilgi: ${alanlar.join(', ')}`}>
-    <b className="eb-baslik"><span aria-hidden="true">⚠ </span>{alanlar.length} eksik bilgi:</b>
+  return <div className="eksik-blok" role="note" aria-label={`${alanlar.length} Eksik Bilgi: ${alanlar.join(', ')}`}>
+    <b className="eb-baslik"><span aria-hidden="true">⚠ </span>{alanlar.length} Eksik Bilgi:</b>
     <ul className="eb-liste">{alanlar.slice(0, enCok).map((a) => <li key={a}>{a}</li>)}{alanlar.length > enCok && <li className="eb-diger">+{alanlar.length - enCok} diğer</li>}</ul>
   </div>;
 }
