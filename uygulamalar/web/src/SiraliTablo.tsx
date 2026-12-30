@@ -129,6 +129,9 @@ const SARI = ['bekliyor', 'bekleniyor', 'onayda', 'taslak', 'açık', 'talep', '
   'yeni', 'önerildi', 'yenileme önerildi', 'ödeme talimatında', 'yönlendirildi', 'gelen talep', 'değişiklik var', 'kısmi teslim', 'sevk edildi', 'koşullu', 'koşullu onaylı', 'beklemede', 'kontrol ediliyor'];
 const KIRMIZI = ['reddedildi', 'ret', 'başarısız', 'gecikti', 'gecikmiş', 'karantina', 'etkin değil', 'eksik', 'eksik set', 'uygun değil', 'iptal', 'iptal edildi', 'süresi doldu', 'hata', 'iade edildi', 'tanımsız', 'kritik', 'hayır', 'bant dışı', 'itiraz edildi',
   'askıda', 'geçici askıda', 'geçersiz', 'kayıp', 'durduruldu', 'iade', 'kabul edilmedi', 'süresi dolmuş', 'reddedilmiş', 'çıkarıldı', 'uygunsuz', 'açık bulgu'];
+/** #8 (CEO 30.12.2026): dosya statüsü kendi renk sırasını korur: Kapalı gri, Teknik Kapalı lacivert (durumRenk Kapalı için yeşil verir). */
+export const DOSYA_STATU_RENK: Record<string, string> = { 'Açılış Kontrolünde': 'mavi', Aktif: 'yesil', 'Kontrollü Askıda': 'sari', 'Teknik Kapalı': 'lac', Kapalı: 'gri' };
+export const dosyaStatuRenk = (s: string | null | undefined): string => DOSYA_STATU_RENK[s ?? ''] ?? durumRenk(s);
 export function durumRenk(d: string | null | undefined): string {
   const k = (d ?? '').trim().toLocaleLowerCase('tr-TR');
   return YESIL.includes(k) ? 'yesil' : SARI.includes(k) ? 'sari' : KIRMIZI.includes(k) ? 'kirmizi' : 'lac';

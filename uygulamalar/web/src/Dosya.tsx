@@ -14,7 +14,7 @@ import { Aciklama, ay } from './Aciklama';
 import { TamamlanacakBilgiler } from './TamamlanacakBilgiler';
 import { BOLUM_SIMGE, hatirlatilabilir, isCumlesi, isDugmesi, isSirala } from './isListesi';
 import { EImza } from './EImza';
-import { STablo, durumRenk, veriSirala, type Sira } from './SiraliTablo';
+import { STablo, durumRenk, DOSYA_STATU_RENK, veriSirala, type Sira } from './SiraliTablo';
 import { AD, AlanIzgara, OzetTanim, type OzetSatiri } from './AlanDeger';
 import { YzOneriler } from './YzOneriler';
 import { ParcaliSatir } from './ParcaliSatir';
@@ -124,7 +124,7 @@ const BEKLEME = ['Bilgi', 'Uzman Görüşü', 'Eksper', 'Sigorta Onayı', 'Müş
 /** YG-034, YG-035: renk risk düzeyine göre. YG-1579: Kritik kırmızı, Normal ve Planlı gri; Yüksek YG-035 (K-153) ölçeğiyle turuncu (CEO 11.12.2026). */
 export const Oncelik = ({ o }: { o: string }) => <span className={`oncelik o-${o === 'Kritik' ? 'k' : o === 'Yüksek' ? 'y' : o === 'Normal' ? 'n' : o === 'Planlı' ? 'p' : 'g'}`}>{o}</span>; // CEO 11.12.2026: K-153 ölçeği tam (Planlı yeşil, Normal sarı, Yüksek turuncu, Kritik kırmızı)
 /** CEO 11.12.2026: dosya statüsü renkli rozet. */
-export const STATU_RENK: Record<string, string> = { 'Açılış Kontrolünde': 'mavi', Aktif: 'yesil', 'Kontrollü Askıda': 'sari', 'Teknik Kapalı': 'yesil', Kapalı: 'yesil' }; // CEO 30.12.2026: durum rozetleri anlam rengindedir
+export const STATU_RENK: Record<string, string> = DOSYA_STATU_RENK; // CEO 30.12.2026: dosya statüsü kendi renginde kalır (Kapalı gri, Teknik Kapalı lacivert); diğer durum rozetleri durumRenk
 /**
  * CEO 15.12.2026: dosya süreleri tabloda; durum rozeti (Tamamlandı, Süresinde, Yaklaşıyor, Süresi Geçti), kalan/geçen süre, başlangıç olayı, son tarih ve sözleşme taahhüdü ayrı sütunlarda.
  */
@@ -832,7 +832,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
       {d.yat.kimlik && <><VeriDuzeltme nesneTuru="Yat" nesne={d.yat.kimlik} baslik="Yat Kaydında Düzeltme Talebi" /><VeriDuzeltme nesneTuru="Taraf" yat={d.yat.kimlik} baslik="Yat Sahibi Kaydında Düzeltme Talebi" /></>}
       {d.musteri_turu === 'Kurumsal Müşteri' && d.rollerim.includes('Dosya Sorumlusu') && <MusteriTalimati dosya={id} />}
       <Blok baslik="Durum Geçmişi">{d.gecmis.length === 0 ? <Bos m="Durum geçişi bulunmamaktadır." adim="Dosyanın statüsü değiştikçe her geçiş burada gerekçesiyle listelenir." /> : <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Zaman</th><th className="sut-dar">Statü</th><th>Aşama</th><th>Gerekçe</th><th>Yapan</th><th>Sıradaki</th></tr></thead>
-        <tbody>{d.gecmis.map((g, i) => <tr key={i}><td className="sut-dar">{saat(g.olusturma_zamani)}</td><td className="sut-dar"><em className={`rozet ${durumRenk(g.yeni_statu)}`}>{g.yeni_statu}</em></td><td>{g.yeni_asama ?? '—'}</td><td>{g.gerekce}{g.tamamlanan_kosullar?.length ? <Aciklama>{`Tamamlanan: ${ay(g.tamamlanan_kosullar.join(', '))}`}</Aciklama> : null}{g.belgeler?.length ? <Aciklama>{`Belgeler: ${ay(g.belgeler.join(', '))}`}</Aciklama> : null}</td><td>{g.yapan ?? '—'}</td><td>{g.sonraki_sorumlu_rol ?? '—'}</td></tr>)}</tbody></STablo></div>}</Blok>
+        <tbody>{d.gecmis.map((g, i) => <tr key={i}><td className="sut-dar">{saat(g.olusturma_zamani)}</td><td className="sut-dar"><em className={`rozet ${STATU_RENK[g.yeni_statu] ?? durumRenk(g.yeni_statu)}`}>{g.yeni_statu}</em></td><td>{g.yeni_asama ?? '—'}</td><td>{g.gerekce}{g.tamamlanan_kosullar?.length ? <Aciklama>{`Tamamlanan: ${ay(g.tamamlanan_kosullar.join(', '))}`}</Aciklama> : null}{g.belgeler?.length ? <Aciklama>{`Belgeler: ${ay(g.belgeler.join(', '))}`}</Aciklama> : null}</td><td>{g.yapan ?? '—'}</td><td>{g.sonraki_sorumlu_rol ?? '—'}</td></tr>)}</tbody></STablo></div>}</Blok>
       </div></DosyaBaglami.Provider>
     </>
   );
