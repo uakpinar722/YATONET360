@@ -1285,7 +1285,9 @@ describe('kışlık hazırlık sorumlusu (YG-110)', () => {
     await o.sup.query(`UPDATE dosya SET dosya_sorumlusu_ref = $2, musteri_hedef_tarihi = NULL WHERE kimlik = $1`, [d.kimlik, o.K.ds]);
     await kislikIsle(o.db, new Date('2026-07-10T09:00:00Z'));
     expect(await o.kart('Kışlık Hazırlık Sorumlusu', d.kimlik)).toBeUndefined();
-    await o.sup.query(`UPDATE dosya SET musteri_hedef_tarihi = '2026-12-15' WHERE kimlik = $1`, [d.kimlik]);
+    await o.sup.query(`UPDATE dosya SET musteri_hedef_tarihi = '2026-12-15', statu = 'Aktif', asama = 'Keşif' WHERE kimlik = $1`, [d.kimlik]);
+    await kislikIsle(o.db, new Date('2026-07-10T09:00:00Z')); expect(await o.kart('Kışlık Hazırlık Sorumlusu', d.kimlik)).toBeUndefined(); // BGN-2: keşif aşamasında görev açılmaz
+    await o.sup.query(`UPDATE dosya SET asama = 'Uygulama' WHERE kimlik = $1`, [d.kimlik]);
     await kislikIsle(o.db, new Date('2026-07-10T09:00:00Z')); await kislikIsle(o.db, new Date('2026-07-11T09:00:00Z'));
     expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Kışlık Hazırlık Sorumlusu' AND nesne_kimligi = $1`, [d.kimlik])).rows[0].n).toBe(1);
     const ds = await o.gir('ds');

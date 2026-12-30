@@ -220,6 +220,9 @@ export function isYollari(s: FastifyInstance, b: Baglam) {
   async function kartlarimTum(kullanici: string) {
     const etkin = await etkinRoller(b.db, kullanici, true); const roller = etkin.map((r) => r.kimlik);
     const vekilRoller = etkin.filter((r) => r.vekalet).map((r) => r.kimlik);
+    // BGN-2 (30.12.2026): rol kartları (sahip rol, onayda sıradaki makam) etkinRoller ile bütün rol sahiplerine (asıl, ikiz görev, geçici vekil, vekâlet) düşer.
+    // Kişiye verilmiş kartlar (dosyanın atanmış rol sahibi) vekâlet süresince vekilin Bugün'ünde de görünür (yalnız hazırlık vekâleti hariç); kart sahibinde kalır.
+    const asiller = (await b.db.query(`SELECT DISTINCT v.asil_ref FROM vekalet v WHERE v.vekil_ref = $1 AND v.durum = 'Aktif' AND NOT v.yalniz_hazirlik AND v.baslangic_tarihi <= current_date AND v.bitis_tarihi >= current_date`, [kullanici])).rows.map((r) => r.asil_ref as string);
     const onay = await b.db.query(
       `SELECT ${SECIM}, h.ad_soyad AS hazirlayan_adi,
               (SELECT rol_adi FROM rol WHERE kimlik = k.zincir[k.kademe + 2]) AS sonraki_rol, (SELECT rol_adi FROM rol WHERE kimlik = k.zincir[k.kademe + 1]) AS makam, k.zincir[k.kademe + 1] = ANY($3) AS vekaleten
@@ -231,7 +234,7 @@ export function isYollari(s: FastifyInstance, b: Baglam) {
     const islem = await b.db.query(
       // GMYB-T14 (CEO 21.12.2026): kaynak_rol, kartın kişiye hangi rolü (sahip veya üst rol; vekâlet dahil) adına geldiğidir; çok rollü kişide kartta rozetle yazar.
       // EKSD-33 (CEO 22.12.2026): yukseltme, kartın kişiye yalnız gecikme yükseltmesiyle (üst rol) geldiğini söyler; iş sahibinde kalır, ekranda özet satırına iner.
-      `SELECT ${SECIM}, (SELECT r.rol_adi FROM rol r WHERE r.kimlik = CASE WHEN k.sahip_rol_ref = ANY($2) THEN k.sahip_rol_ref WHEN k.ust_rol_ref = ANY($2) THEN k.ust_rol_ref END) AS kaynak_rol, (k.ust_rol_ref = ANY($2) AND k.sahip_kullanici_ref IS DISTINCT FROM $1 AND NOT coalesce(k.sahip_rol_ref = ANY($2), false)) AS yukseltme FROM is_karti k WHERE k.durum = 'Bekliyor' AND k.kategori IN ('islem','gorev') AND (k.sahip_kullanici_ref = $1 OR k.sahip_rol_ref = ANY($2) OR k.ust_rol_ref = ANY($2)) ORDER BY k.son_zaman NULLS LAST, k.olusturma_zamani`, [kullanici, roller]);
+      `SELECT ${SECIM}, (SELECT r.rol_adi FROM rol r WHERE r.kimlik = CASE WHEN k.sahip_rol_ref = ANY($2) THEN k.sahip_rol_ref WHEN k.ust_rol_ref = ANY($2) THEN k.ust_rol_ref END) AS kaynak_rol, (k.ust_rol_ref = ANY($2) AND k.sahip_kullanici_ref IS DISTINCT FROM $1 AND NOT coalesce(k.sahip_rol_ref = ANY($2), false)) AS yukseltme, (k.sahip_kullanici_ref = ANY($3::text[])) AS vekaleten FROM is_karti k WHERE k.durum = 'Bekliyor' AND k.kategori IN ('islem','gorev') AND (k.sahip_kullanici_ref = $1 OR k.sahip_rol_ref = ANY($2) OR k.ust_rol_ref = ANY($2) OR k.sahip_kullanici_ref = ANY($3::text[])) ORDER BY k.son_zaman NULLS LAST, k.olusturma_zamani`, [kullanici, roller, asiller]);
     const iade = await b.db.query(`SELECT ${SECIM}, (SELECT gerekce FROM is_karti_adim a WHERE a.is_ref = k.kimlik ORDER BY a.kimlik DESC LIMIT 1) AS gerekce FROM is_karti k WHERE k.durum = 'İade Edildi' AND k.hazirlayan_ref = $1 ORDER BY k.olusturma_zamani DESC`, [kullanici]);
     const gonderilmis = await b.db.query(
       `SELECT ${SECIM}, (SELECT rol_adi FROM rol WHERE kimlik = k.zincir[k.kademe + 1]) AS makam FROM is_karti k
@@ -326,6 +329,8 @@ export function isYollari(s: FastifyInstance, b: Baglam) {
     const g = (gerekce ?? '').trim();
     if ((karar === 'Gerekçeyle İade Et' || karar === 'Reddet' || karar === 'Kademe Atla') && !g) return y.code(400).send({ hata: 'Gerekçe zorunludur.' });
     const etkin = await etkinRoller(b.db, o.kullanici, true); const roller = etkin.map((r) => r.kimlik);
+    // BGN-2: vekil, vekâlet verenin kişiye verilmiş kartında da karar verir (Bugün'de gördüğü kart).
+    const asiller = (await b.db.query(`SELECT DISTINCT v.asil_ref FROM vekalet v WHERE v.vekil_ref = $1 AND v.durum = 'Aktif' AND NOT v.yalniz_hazirlik AND v.baslangic_tarihi <= current_date AND v.bitis_tarihi >= current_date`, [o.kullanici])).rows.map((r) => r.asil_ref as string);
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
@@ -375,14 +380,14 @@ export function isYollari(s: FastifyInstance, b: Baglam) {
         yeni = { durum: 'Bekliyor', kademe: 0, kapanir: false };
         hedef = await rolSahipleri(c, k.zincir[0]); baslik = `Yeniden Gönderildi: ${k.baslik}`;
       } else if (karar === 'İncelendi') { // YG-1694
-        if (!(k.tur in INCELEME_TURLERI) || k.kategori === 'onay' || k.durum !== 'Bekliyor' || !(k.sahip_kullanici_ref === o.kullanici || roller.includes(k.sahip_rol_ref) || roller.includes(k.ust_rol_ref))) return dur(403, 'Bu işlem için yetkiniz bulunmamaktadır.');
+        if (!(k.tur in INCELEME_TURLERI) || k.kategori === 'onay' || k.durum !== 'Bekliyor' || !(k.sahip_kullanici_ref === o.kullanici || asiller.includes(k.sahip_kullanici_ref) || roller.includes(k.sahip_rol_ref) || roller.includes(k.ust_rol_ref))) return dur(403, 'Bu işlem için yetkiniz bulunmamaktadır.');
         yeni = { durum: 'Tamamlandı', kademe: k.kademe, kapanir: true }; baslik = `İncelendi: ${k.baslik}`;
         const gr = INCELEME_TURLERI[k.tur]; hedef = k.hazirlayan_ref ? [k.hazirlayan_ref] : gr ? await rolSahipleri(c, (await c.query(`SELECT kimlik FROM rol WHERE rol_adi = $1`, [gr])).rows[0]?.kimlik ?? '') : [];
       } else if (karar === 'Tamamlandı') {
         if (k.tur in ISLEMLE_KAPANIR) return dur(409, ISLEMLE_KAPANIR[k.tur]!); // KSF-2
         // DGV-1 (CEO 24.12.2026): doğan görevi kartın sahibi veya dosyanın Dosya Sorumlusu tamamlandı olarak işaretler (teknik kapanış tıkanmaz).
         const dsDogan = k.tur === 'Doğan Görev' && Boolean((await c.query(`SELECT 1 FROM dosya WHERE kimlik::text = $1 AND dosya_sorumlusu_ref = $2`, [k.nesne_kimligi, o.kullanici])).rowCount);
-        if (k.kategori === 'onay' || k.durum !== 'Bekliyor' || !(dsDogan || k.sahip_kullanici_ref === o.kullanici || roller.includes(k.sahip_rol_ref) || roller.includes(k.ust_rol_ref))) return dur(403, 'Bu işlem için yetkiniz bulunmamaktadır.');
+        if (k.kategori === 'onay' || k.durum !== 'Bekliyor' || !(dsDogan || k.sahip_kullanici_ref === o.kullanici || asiller.includes(k.sahip_kullanici_ref) || roller.includes(k.sahip_rol_ref) || roller.includes(k.ust_rol_ref))) return dur(403, 'Bu işlem için yetkiniz bulunmamaktadır.');
         yeni = { durum: 'Tamamlandı', kademe: k.kademe, kapanir: true };
       } else {
         if (k.durum !== 'Bekliyor') return dur(409, 'Bu kayıt üzerinde işlem yapılmıştır.');

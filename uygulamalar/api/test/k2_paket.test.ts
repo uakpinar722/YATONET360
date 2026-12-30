@@ -132,3 +132,42 @@ describe('ZOR-1: teknik kabul engeli gerekliliği adıyla söyler ve Kalite Plan
     expect(h).toContain('Laminasyon kalınlığı 6 mm'); expect(kabulEngeliYonu(h!)).toEqual({ islem: 'Kalite Planına Git', hedef: 'bolum-kalite-planı' });
   });
 });
+
+describe('BGN-2: Bugün eksiksizliği', () => {
+  it('kişiye verilen kart vekilin Bugün ekranında Vekâleten görünür ve vekil kapatabilir', async () => {
+    const { kartAc } = await import('../src/is_motoru.js');
+    const d = await o.dosyaAc();
+    const id = await kartAc(o.db, { tur: 'BGN2 Deneme', kategori: 'gorev', baslik: 'BGN2 Kişisel Görev', sahipKullanici: o.K.tm, nesneTuru: 'Dosya', nesneKimligi: d.kimlik });
+    const bul = async (k: string) => ((await o.ist('GET', '/api/bugun', await o.gir(k))).json().gorev as { kimlik: string; vekaleten?: boolean }[]).find((x) => x.kimlik === id);
+    expect(await bul('gmy')).toBeUndefined();
+    await o.sup.query(`INSERT INTO vekalet (kimlik, asil_ref, vekil_ref, rol_ref, vekalet_nedeni, kapsam, baslangic_tarihi, bitis_tarihi, atayan_ref) SELECT 'VKL-2026-99201', $1, $2, kimlik, 'İzin', 'Açık işler', current_date, current_date + 3, $1 FROM rol WHERE rol_adi = 'Teknik Müdür'`, [o.K.tm, o.K.gmy]);
+    expect(await bul('gmy')).toMatchObject({ vekaleten: true });
+    expect((await bul('tm'))?.vekaleten).toBe(false);
+    expect((await o.karar(id, 'gmy', 'Tamamlandı')).statusCode).toBe(200);
+    await o.sup.query(`UPDATE vekalet SET durum = 'Kapalı', kapanis_zamani = now() WHERE kimlik = 'VKL-2026-99201'`);
+  });
+
+  it('formlar yapılabilir olunca istenir; Bekleyen Formlar dosya başına tek satır; erken kışlık görevi açılmaz', async () => {
+    const { zorunluFormlar } = await import('../src/zorunlu_form.js'); const { formBekleyenleri } = await import('../src/dosya.js');
+    const d = await o.dosyaAc(); await ekip(d.kimlik);
+    await o.sup.query(`UPDATE dosya SET statu = 'Aktif', asama = 'Uygulama' WHERE kimlik = $1`, [d.kimlik]);
+    await o.sup.query(`INSERT INTO fiyat_teklifi (teklif_no, dosya_ref, teklif_muhatabi, kdv_orani, statu, ara_toplam_eur, genel_toplam_eur, onay_limit_tutari_eur, hazirlayan_ref, gonderim_zamani) VALUES ($1,$2,'Yat Sahibi',20,'Gönderildi',1,1,1,$3,now())`, [`${d.dosyaNo}-TK01`, d.kimlik, o.K.ds]);
+    const f = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, olusturan_ref) VALUES ($1,$2,'Çözüm Ortağı',$3) RETURNING kimlik`, [`S-BG${Date.now()}`, `BG Firma ${Date.now()}`, o.K.ds])).rows[0].kimlik;
+    const e = (await o.sup.query(`INSERT INTO is_emri (is_emri_no, is_emri_turu, dosya_ref, kurulus_ref, uygulama_yeri, kapsam, statu, hazirlayan_ref) VALUES ($1,'ON',$2,$3,'Y','K','Kabul Bekliyor',$4) RETURNING kimlik`, [`${d.dosyaNo}-ON01`, d.kimlik, f, o.K.tm])).rows[0].kimlik;
+    const kodlar = async () => (await zorunluFormlar(o.db, d.kimlik)).map((x) => x.kod);
+    expect(await kodlar()).not.toContain('RP-RAP-001'); expect(await kodlar()).not.toContain('FR-KLT-009');
+    await o.sup.query(`UPDATE is_emri SET statu = 'Aktif' WHERE kimlik = $1`, [e]);
+    expect(await kodlar()).toContain('RP-RAP-001'); expect(await kodlar()).not.toContain('FR-KLT-009');
+    await o.sup.query(`UPDATE is_emri SET statu = 'Tamamlandı' WHERE kimlik = $1`, [e]);
+    expect(await kodlar()).toContain('FR-KLT-009');
+    const tu = (await formBekleyenleri(o.db, o.K.tu)).filter((x) => x.dosya === d.kimlik);
+    expect(tu).toHaveLength(1); expect(tu[0]!.formlar).toContain('Kabul Kaydı'); expect(tu[0]!.adet).toBe(tu[0]!.formlar.length);
+    expect((await o.ist('GET', '/api/bugun/form-bekleyenler', await o.gir('tu'))).json().some((x: { dosya: string }) => x.dosya === d.kimlik)).toBe(true);
+    // Kışlık: keşif aşamasındaki dosyada görev açılmaz, uygulamada açılır.
+    const { kislikIsle } = await import('../src/kislik.js');
+    const d2 = await o.dosyaAc(); await o.sup.query(`UPDATE dosya SET statu = 'Aktif', asama = 'Keşif', dosya_sorumlusu_ref = $2 WHERE kimlik = $1`, [d2.kimlik, o.K.ds]);
+    await kislikIsle(o.db, new Date('2026-12-10T09:00:00Z')); expect(await o.kart('Kışlık Hazırlık Sorumlusu', d2.kimlik)).toBeUndefined();
+    await o.sup.query(`UPDATE dosya SET asama = 'Uygulama' WHERE kimlik = $1`, [d2.kimlik]);
+    await kislikIsle(o.db, new Date('2026-12-10T09:00:00Z')); expect((await o.kart('Kışlık Hazırlık Sorumlusu', d2.kimlik))?.durum).toBe('Bekliyor');
+  });
+});

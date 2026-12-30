@@ -111,6 +111,9 @@ describe('koşullu formlar ve istisna (YG-636, BRANS)', () => {
     const t = (await o.sup.query(`INSERT INTO fiyat_teklifi (teklif_no, dosya_ref, teklif_muhatabi, kdv_orani, statu, ara_toplam_eur, kdv_tutari_eur, genel_toplam_eur, onay_limit_tutari_eur, hazirlayan_ref) VALUES ($1,$2,'Yat Sahibi',20,'Onaylı',1,0,1,1,$3) RETURNING kimlik`, [`${d.dosyaNo}-TK09`, d.kimlik, o.K.ds])).rows[0].kimlik;
     await o.sup.query(`INSERT INTO fiyat_teklifi_kalemi (teklif_ref, sira_no, kartela_kodu, aciklama, isin_niteligi, bedel_turu, miktar, birim, birim_satis_fiyati_eur, tutar_eur, onay_durumu) VALUES ($1,1,'ELEKTRIK-01.02.03-01','Pano','Onarım','İşçilik',1,'adet',1,1,'Onaylandı')`, [t]);
     const ds = await o.gir('ds');
+    // BGN-2: kontrol listesi teknik kabulde (onarım işi Tamamlandı), proses ve test kaydı iş Aktif olunca istenir; burada iş tamamlanmış.
+    const fr = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, olusturan_ref) VALUES ($1,$2,'Çözüm Ortağı',$3) RETURNING kimlik`, [`S-GF${Date.now()}`, `GF Firma ${Date.now()}`, o.K.ds])).rows[0].kimlik;
+    await o.sup.query(`INSERT INTO is_emri (is_emri_no, is_emri_turu, dosya_ref, kurulus_ref, uygulama_yeri, kapsam, statu, hazirlayan_ref) VALUES ($1,'ON',$2,$3,'Y','K','Tamamlandı',$4)`, [`${d.dosyaNo}-ON01`, d.kimlik, fr, o.K.ds]);
     const f = (await o.ist('GET', `/api/dosya/${d.kimlik}/zorunlu-formlar`, ds)).json() as { kod: string; var: boolean }[];
     for (const k of ['KL-TEK-006', 'KL-TEK-007', 'FR-ONR-008', 'FR-KLT-006']) expect(f.find((x) => x.kod === k)?.var).toBe(false);
     expect(f.some((x) => x.kod === 'FR-ONR-004')).toBe(false);

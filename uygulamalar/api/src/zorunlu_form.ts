@@ -88,6 +88,9 @@ export const FORM_HEDEFI: Record<string, FormHedefi> = {
   'FR-ONR-005': { bolum: 'İş Emirleri' }, 'FR-ONR-006': { bolum: 'İş Emirleri' }, // proses kaydı iş emrinin Saha Kayıtlarında (ProsesLgm)
   'FR-KLT-004': { bolum: 'Testler' }, 'FR-KLT-005': { bolum: 'Testler' }, 'FR-KLT-006': { bolum: 'Testler' }, 'FR-KLT-007': { bolum: 'Testler' },
 };
+/** BGN-2: Form Bekleniyor satırının sorumlu rolü (dış taraf FORM_HEDEFI.dis ile ayrıca). dosya.ts yapılacaklar ve Bugün aynı kuralı kullanır. */
+export const formSorumlusu = (kod: string) => (/^(RP-RAP-002|FR-ONR-012|FR-KLT|KL-TEK|FR-ONR-00[3-9])/.test(kod) ? 'Teknik Uzman' : /^FR-TIC-00[348]/.test(kod) ? 'Muhasebe ve Finans Uzmanı' : 'Dosya Sorumlusu');
+
 /** Statik test için: zorunlu, koşullu, branş ve hakediş form kodlarının tamamı. */
 export const TUM_FORM_KODLARI = (): string[] => [...FORMLAR.map((f) => f.kod), ...KOSULLU.map((f) => f.kod), HAKEDIS.kod, ...BRANS_FORM.map((f) => f.kod), 'KL-TEK-001'];
 /** Teklif aşamasından önce kapanan dosyada yalnız o aşamaya kadarki formlar aranır. */
@@ -98,13 +101,19 @@ export async function zorunluFormlar(db: Db, dosya: string): Promise<FormDurumu[
   const l: FormDurumu[] = [];
   const { ON_KOSULLAR } = await import('./firma_ek.js'); // K4-K2: FR-ONR-002 ön koşul listesi (döngüsel yüklemeyi önlemek için geç yükleme)
   const onarimKabul = Boolean((await db.query(ONARIM_KABUL, [dosya])).rowCount);
-  const uygulamada = Boolean((await db.query(`SELECT 1 FROM dosya WHERE kimlik = $1 AND (asama IN ('Uygulama', 'Kontrol', 'Teslim') OR statu <> 'Aktif')`, [dosya])).rowCount);
-  for (const f of FORMLAR) if (!(f.kod === 'RP-RAP-001' && !uygulamada) && (teklif || !f.teklifSonrasi) && !(planli && f.kod === 'RP-RAP-002') && !(f.sql === ISE_BASLAMA && !onarimKabul)) l.push({ kod: f.kod, ad: f.ad, var: Boolean((await db.query(f.sql, f.sql === ISE_BASLAMA ? [dosya, ON_KOSULLAR] : [dosya])).rowCount) });
+  // BGN-2 (30.12.2026): form yapılabilir olmadan istenmez. İlerleme kaydı (RP-RAP-001), proses kayıtları ve testler onarım işi Aktif olunca; Kabul Kaydı (FR-KLT-009)
+  // ve teknik branş kontrol listeleri (KL-TEK) teknik kabulde, yani onarım işi Tamamlandı olunca. Kapalı dosyada bütün set aranır.
+  const isDurumu = (l: string[]) => `SELECT 1 FROM dosya d WHERE d.kimlik = $1 AND (d.statu IN ('Kapalı', 'Teknik Kapalı') OR EXISTS (SELECT 1 FROM is_emri e WHERE e.dosya_ref = d.kimlik AND e.is_emri_turu NOT IN ('KN', 'AC') AND e.statu IN (${l.map((x) => `'${x}'`).join(', ')})))`;
+  const isAktif = Boolean((await db.query(isDurumu(['Aktif', 'Durduruldu', 'Tamamlandı', 'Kapalı']), [dosya])).rowCount);
+  const isBitti = Boolean((await db.query(isDurumu(['Tamamlandı', 'Kapalı']), [dosya])).rowCount);
+  const AKTIFTE = new Set(['RP-RAP-001', 'FR-ONR-003', 'FR-ONR-004', 'FR-ONR-005', 'FR-ONR-006', 'FR-ONR-007', 'FR-ONR-008', 'FR-ONR-009', 'FR-KLT-004', 'FR-KLT-005', 'FR-KLT-006', 'FR-KLT-007']);
+  const zamani = (kod: string) => (kod === 'FR-KLT-009' || kod.startsWith('KL-TEK') ? isBitti : AKTIFTE.has(kod) ? isAktif : true);
+  for (const f of FORMLAR) if (zamani(f.kod) && (teklif || !f.teklifSonrasi) && !(planli && f.kod === 'RP-RAP-002') && !(f.sql === ISE_BASLAMA && !onarimKabul)) l.push({ kod: f.kod, ad: f.ad, var: Boolean((await db.query(f.sql, f.sql === ISE_BASLAMA ? [dosya, ON_KOSULLAR] : [dosya])).rowCount) });
   for (const f of KOSULLU) if ((await db.query(f.kosul, [dosya])).rowCount) l.push({ kod: f.kod, ad: f.ad, var: Boolean((await db.query(f.sql, [dosya])).rowCount) });
   for (const f of [HAKEDIS]) if ((await db.query(f.kosul, [dosya])).rowCount) l.push({ kod: f.kod, ad: f.ad, var: Boolean((await db.query(f.sql, [dosya])).rowCount) });
   const br = new Set((await db.query(`SELECT DISTINCT split_part(k.kartela_kodu, '.', 1) b FROM fiyat_teklifi_kalemi k JOIN fiyat_teklifi t ON t.kimlik = k.teklif_ref WHERE t.dosya_ref = $1 AND k.onay_durumu = 'Onaylandı' AND k.kartela_kodu IS NOT NULL`, [dosya])).rows.map((r) => r.b as string));
-  if (br.size && (await db.query(`SELECT 1 FROM kesif WHERE dosya_ref = $1 LIMIT 1`, [dosya])).rowCount) l.push({ kod: 'KL-TEK-001', ad: 'Teknik Branş Kontrol Listesi · ortak', var: Boolean((await db.query(`SELECT 1 FROM kontrol_listesi_kaydi WHERE dosya_ref = $1 AND kontrol_listesi = 'KL-TEK-001' AND statu <> 'İptal' LIMIT 1`, [dosya])).rowCount) });
-  for (const f of BRANS_FORM) if (f.branslar.some((x) => br.has(x)) && !l.some((x) => x.kod === f.kod)) l.push({ kod: f.kod, ad: f.ad, var: Boolean((await db.query(f.sql, [dosya])).rowCount) });
+  if (br.size && isBitti && (await db.query(`SELECT 1 FROM kesif WHERE dosya_ref = $1 LIMIT 1`, [dosya])).rowCount) l.push({ kod: 'KL-TEK-001', ad: 'Teknik Branş Kontrol Listesi · ortak', var: Boolean((await db.query(`SELECT 1 FROM kontrol_listesi_kaydi WHERE dosya_ref = $1 AND kontrol_listesi = 'KL-TEK-001' AND statu <> 'İptal' LIMIT 1`, [dosya])).rowCount) });
+  for (const f of BRANS_FORM) if (zamani(f.kod) && f.branslar.some((x) => br.has(x)) && !l.some((x) => x.kod === f.kod)) l.push({ kod: f.kod, ad: f.ad, var: Boolean((await db.query(f.sql, [dosya])).rowCount) });
   // Ek II: kullanılmayan zorunlu form için gerekçeli istisna ve eşdeğer kontrol.
   const ist = new Map((await db.query(`SELECT form_kodu, gerekce, esdeger_kontrol FROM zorunlu_form_istisnasi WHERE dosya_ref = $1`, [dosya])).rows.map((r) => [r.form_kodu as string, `${r.gerekce} · Eşdeğer kontrol: ${r.esdeger_kontrol}`]));
   for (const x of l) if (!x.var && ist.has(x.kod)) { x.var = true; x.istisna = ist.get(x.kod); }

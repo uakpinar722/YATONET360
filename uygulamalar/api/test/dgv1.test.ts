@@ -15,20 +15,19 @@ describe('DGV-1 doğan görev', () => {
     expect(doganGorevAdi('BLD-37', '')).toBe('Sigortaya Bilgi Ver');
     expect(doganGorevAdi('BLD-69', 'eksik bilginin takibi, en kısa sürede (üst sınır: öncelik ilk yanıt süresi)')).toBe('Eksik Bilginin Takibi');
     const d = await o.dosyaAc(); await o.sup.query(`UPDATE dosya SET dosya_sorumlusu_ref = $2 WHERE kimlik = $1`, [d.kimlik, o.K.ds]);
-    expect(await doganGorevAc(o.db, 'BLD-37', d.dosyaNo, `dgv1-a:${d.kimlik}`)).toBe(1);
+    // BGN-2: BLD-37 görevini program kendisi yapar (karar kaydında BLD-38/BLD-39 gider); doğan görev açılmaz. Başlık kuralı BLD-38 ile sınanır.
+    expect(await doganGorevAc(o.db, 'BLD-37', d.dosyaNo, `dgv1-a37:${d.kimlik}`)).toBe(0);
+    expect(await doganGorevAc(o.db, 'BLD-38', d.dosyaNo, `dgv1-a:${d.kimlik}`)).toBe(1);
     const [k] = await kartlar(d.kimlik);
-    expect(k).toMatchObject({ baslik: `${d.dosyaNo} · Sigortaya Bilgi Ver`, kaynak_kod: 'BLD-37', durum: 'Bekliyor' }); expect(k!.baslik).not.toMatch(/BLD|Sonrası Görev/);
+    expect(k).toMatchObject({ baslik: `${d.dosyaNo} · İşe Başlamayı Bildir`, kaynak_kod: 'BLD-38', durum: 'Bekliyor' }); expect(k!.baslik).not.toMatch(/BLD|Sonrası Görev/);
   });
 
   it('kaynak işi tamamlayan ileti gönderilince kart "İş yapıldı" notuyla kapanır', async () => {
     const d = await o.dosyaAc(); await o.sup.query(`UPDATE dosya SET dosya_sorumlusu_ref = $2 WHERE kimlik = $1`, [d.kimlik, o.K.ds]);
-    await doganGorevAc(o.db, 'BLD-37', d.dosyaNo, `dgv1-b:${d.kimlik}`);
     await doganGorevAc(o.db, 'BLD-38', d.dosyaNo, `dgv1-b38:${d.kimlik}`); // sigorta tam onayı yat sahibine bildirildi; BLD-38'in kendi görevi açılır
-    const l = await kartlar(d.kimlik);
-    const k37 = l.find((x) => x.kaynak_kod === 'BLD-37')!; expect(k37.durum).toBe('Tamamlandı'); expect(k37.ozet).toContain('İş yapıldı: Sigorta kararı kaydedildi');
-    expect(l.find((x) => x.kaynak_kod === 'BLD-38')!.durum).toBe('Bekliyor');
+    expect((await kartlar(d.kimlik)).find((x) => x.kaynak_kod === 'BLD-38')!.durum).toBe('Bekliyor');
     await doganGorevAc(o.db, 'BLD-02', d.dosyaNo, `dgv1-b02:${d.kimlik}`); // işe başlama bildirildi → BLD-38 görevi kapanır
-    expect((await kartlar(d.kimlik)).find((x) => x.kaynak_kod === 'BLD-38')!.durum).toBe('Tamamlandı');
+    const k38 = (await kartlar(d.kimlik)).find((x) => x.kaynak_kod === 'BLD-38')!; expect(k38.durum).toBe('Tamamlandı'); expect(k38.ozet).toContain('İş yapıldı: İşe başlama yat sahibine bildirildi');
   });
 
   it('kayıt koşulu: teklif sigortaya gönderilince Görevlendirme (BLD-68) görevi eşitlemede kapanır; kurulum eşitlemesi eski başlığı kısa ada çevirir', async () => {

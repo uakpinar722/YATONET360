@@ -249,8 +249,7 @@ export async function yapilacaklar(db: Db, d: { kimlik: string; statu: string; a
   for (const x of l) { const r = ATA[x.is] ?? (x.is.startsWith('Saha Koordinatörünü Ata') ? 'Saha Koordinatörü' : undefined); if (r) x.form = { hedef: 'e-r', rol: r }; else if (x.is.startsWith('Sigorta Hasar Dosya Numarasını Gir')) x.form = { hedef: 'de-hn' }; }
   // YG-064, YG-636, V-1113: Aktif dosyada eksik zorunlu ve duruma bağlı formlar (kod gösterilmez); istisnası kayıtlı form listelenmez.
   if (d.statu === 'Aktif') {
-    const SORUMLU = (kod: string) => (/^(RP-RAP-002|FR-ONR-012|FR-KLT|KL-TEK|FR-ONR-00[3-9])/.test(kod) ? 'Teknik Uzman' : /^FR-TIC-00[348]/.test(kod) ? 'Muhasebe ve Finans Uzmanı' : 'Dosya Sorumlusu');
-    const zf = await import('./zorunlu_form.js');
+    const zf = await import('./zorunlu_form.js'); const SORUMLU = zf.formSorumlusu; // BGN-2: Bugün ile ortak kural
     for (const f of (await zf.zorunluFormlar(db, d.kimlik)).filter((x) => !x.var && !['FR-OPS-009', 'FR-OPS-002'].includes(x.kod)))
       l.push({ is: `Form Bekleniyor: ${f.ad.split(' · ')[0]}`, sorumlu: zf.FORM_HEDEFI[f.kod]?.dis ?? SORUMLU(f.kod), hedef: hedef ? new Date(hedef).toISOString() : null, git: zf.FORM_HEDEFI[f.kod] }); // BLG-1: formun girildiği yer
   }
@@ -726,7 +725,28 @@ kapanisKaydet('Dosya Ekibi Onayı', async (c, k, karar, yapan) => {
   }
 });
 
+/**
+ * BGN-2 (30.12.2026): kişinin Bugün ekranındaki "Bekleyen Formlar": sorumlu olduğu açık dosyalarda (dosya ekibi ataması, Dosya Sorumlusu veya dosyanın
+ * Muhasebe ve Finans Uzmanı; vekâletle devralınan kişinin dosyaları dahil) yapılabilir hâle gelmiş ve girilmemiş zorunlu formlar, dosya başına tek satır.
+ * Kural dosya Yapılacaklar ile aynıdır (zorunluFormlar, formSorumlusu, FORM_HEDEFI); dış tarafın formu ve kayıtlı istisna listelenmez. Hafif tutulur: en çok 40 dosya.
+ */
+export async function formBekleyenleri(db: Db, kullanici: string) {
+  const zf = await import('./zorunlu_form.js');
+  const kisiler = [kullanici, ...(await db.query(`SELECT DISTINCT v.asil_ref FROM vekalet v WHERE v.vekil_ref = $1 AND v.durum = 'Aktif' AND NOT v.yalniz_hazirlik AND v.baslangic_tarihi <= current_date AND v.bitis_tarihi >= current_date`, [kullanici])).rows.map((r) => r.asil_ref as string)];
+  const dosyalar = (await db.query(`SELECT d.kimlik, d.dosya_no, y.yat_adi, array_remove(array_cat(array_agg(DISTINCT a.rol), ARRAY[CASE WHEN d.dosya_sorumlusu_ref = ANY($1) THEN 'Dosya Sorumlusu' END, CASE WHEN d.ticari_sorumlu_ref = ANY($1) THEN 'Muhasebe ve Finans Uzmanı' END]), NULL) roller
+      FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref LEFT JOIN dosya_ekibi_atamasi a ON a.dosya_ref = d.kimlik AND a.kullanici_ref = ANY($1) AND a.bitis_zamani IS NULL
+     WHERE d.statu = 'Aktif' AND (a.kullanici_ref IS NOT NULL OR d.dosya_sorumlusu_ref = ANY($1) OR d.ticari_sorumlu_ref = ANY($1)) GROUP BY d.kimlik, y.yat_adi ORDER BY d.dosya_no LIMIT 40`, [kisiler])).rows as { kimlik: string; dosya_no: string; yat_adi: string; roller: string[] }[];
+  const l: { dosya: string; dosyaNo: string; yat: string; adet: number; formlar: string[]; bolum: string | null }[] = [];
+  for (const d of dosyalar) {
+    const roller = new Set(d.roller.map((r) => (r === 'Sorumlu Teknik Uzman (Koordinatör)' ? 'Teknik Uzman' : r)));
+    const f = (await zf.zorunluFormlar(db, d.kimlik)).filter((x) => !x.var && !['FR-OPS-009', 'FR-OPS-002'].includes(x.kod) && !zf.FORM_HEDEFI[x.kod]?.dis && roller.has(zf.formSorumlusu(x.kod)));
+    if (f.length) l.push({ dosya: d.kimlik, dosyaNo: d.dosya_no, yat: d.yat_adi, adet: f.length, formlar: f.map((x) => x.ad.split(' · ')[0]!), bolum: zf.FORM_HEDEFI[f[0]!.kod]?.bolum ?? null });
+  }
+  return l;
+}
+
 export function dosyaYollari(s: FastifyInstance, b: Baglam) {
+  s.get('/bugun/form-bekleyenler', { preHandler: tamOturumGerekli(b) }, async (i) => (i.oturum!.grup === 'LGM İç Rolü' ? formBekleyenleri(b.db, i.oturum!.kullanici) : [])); // BGN-2
   // YG-1161: dosyanın erişim düzeyini Operasyon Müdürü, GMY veya CEO gerekçeyle değiştirir; değişiklik izlenir. Kritik düzeyde dosya erişim grubuna kapanır.
   s.get('/dosya/:id/erisim-seviyesi', { preHandler: tamOturumGerekli(b) }, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };

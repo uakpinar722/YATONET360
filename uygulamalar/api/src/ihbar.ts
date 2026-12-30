@@ -78,6 +78,16 @@ export async function ilkYanitSonu(c: Db0, talep: string): Promise<Date | null> 
  * (2) kayıt koşulu (teklif sigortaya gönderildi, sigorta kararı kaydedildi, ilerleme özeti gönderildi). Eşlenemeyen görevi sahibi veya Dosya Sorumlusu kapatır.
  */
 type Db0 = Pool | PoolClient;
+/**
+ * BGN-2 (30.12.2026): işi program kendisi yapan doğan görevler açılmaz. BLD-37 (teklif sigortaya gönderildi bilgisi) görevi "sigorta kararı kayda girilince
+ * BLD-38 veya BLD-39'u göndermek"tir; karar kaydedilince program BLD-38/BLD-39'u kendiliğinden gönderir (teklif.ts), kart da aynı anda kapanıyordu:
+ * Dosya Sorumlusunun yapacağı bir iş yoktur, Bugün'de bekleyen gürültü olarak kalıyordu.
+ */
+export const SISTEM_YAPAR = new Set(['BLD-37']);
+/** BGN-2 kurulum eşitlemesi: bekleyen BLD-37 doğan görevleri Yerine Geçti ile kapanır. */
+export async function bgn2DoganEsitle(c: Db0): Promise<number> {
+  return (await import('./is_motoru.js')).kartlariKapat(c, { kaynakKod: [...SISTEM_YAPAR], durum: ['Bekliyor', 'İade Edildi'] }, 'Yerine Geçti');
+}
 const DOGAN_IS: Record<string, { ad: string; kapatan?: string[]; yapildi: string; kosul?: string }> = {
   // TST2-02: sapma ve ek bulgudan doğan görevler işi yapılınca kendiliğinden kapanır (ad boşsa görevin adı metninden; diğer rollerin BLD-04 görevlerine dokunulmaz).
   'BLD-04': { ad: '', yapildi: 'Ek bulgu iletisi yat sahibine ve sigortaya gönderildi',
@@ -151,6 +161,7 @@ export const PAKETLI_ATLANAN: Record<string, string[]> = { 'BLD-04': ['Teknik Uz
  *  "En kısa sürede" denen işin üst sınırı dosyanın öncelik ilk yanıt süresidir; "1 iş günü" 24 saattir (pazar, tatil ve gece kaydırmalı). Dışa giden metne süre yazılmaz. */
 export async function doganGorevAc(c: Db, kod: string, dosyaNo: string, olay: string, simdi = new Date()): Promise<number> {
   await doganGorevIletiKapat(c, kod, dosyaNo); // DGV-1: bu iletinin tamamladığı açık doğan görevler kapanır (yeni görev açılmadan önce)
+  if (SISTEM_YAPAR.has(kod)) return 0; // BGN-2
   const tanim = (await c.query(`SELECT dogan_gorev FROM sablon_metni WHERE kod = $1 AND dil = 'tr' AND dogan_gorev IS NOT NULL AND dogan_gorev !~ '^\\s*[—-]?\\s*$' LIMIT 1`, [kod])).rows[0]?.dogan_gorev as string | undefined;
   if (!tanim) return 0;
   const d = (await c.query(`SELECT kimlik, oncelik, dosya_sorumlusu_ref FROM dosya WHERE dosya_no = $1`, [dosyaNo])).rows[0];

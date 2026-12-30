@@ -22,15 +22,27 @@ export async function kisaSarkiyor(db: Pool, d: { musteri_hedef_tarihi: string |
   return Boolean(d.musteri_hedef_tarihi && kistaMi(Number(String(d.musteri_hedef_tarihi).slice(5, 7)), bas, bit));
 }
 
-/** Kışa sarkan ve sorumlusu atanmamış açık dosya için Dosya Sorumlusuna her kış dönemi bir kez görev açılır. */
+/**
+ * Kışa sarkan ve sorumlusu atanmamış açık dosya için Dosya Sorumlusuna her kış dönemi bir kez görev açılır.
+ * BGN-2 (30.12.2026): yalnız yat onarım için LGM sürecindeyken (dosya Aktif, aşama Uygulama, Kontrol veya Teslim) anlamlıdır; açılış, keşif ve teklif
+ * aşamasında görev açılmaz (o aşamada yatın kışlık hazırlığından LGM sorumlu değildir). Kural değiştiği için bir kez anahtarı yenidir (önceki dönemde
+ * erken açılıp kurulumda kapanan dosyada uygun aşamaya gelince görev yeniden açılır).
+ */
+export const KISLIK_ASAMA = ['Uygulama', 'Kontrol', 'Teslim'];
 export async function kislikIsle(db: Pool, simdi = new Date()): Promise<number> {
   let n = 0; const yil = istanbulAy(simdi) >= 6 ? istanbulYil(simdi) : istanbulYil(simdi) - 1;
-  for (const d of (await db.query(`SELECT kimlik, dosya_no, dosya_sorumlusu_ref, musteri_hedef_tarihi::text FROM dosya WHERE statu NOT IN ('Kapalı', 'Teknik Kapalı') AND kislik_sorumlu_kullanici_ref IS NULL AND kislik_sorumlu_taraf_ref IS NULL AND dosya_sorumlusu_ref IS NOT NULL`)).rows) {
-    if (!(await kisaSarkiyor(db, d, simdi)) || !(await birKez(db, 'kislik_sorumlu', `${d.kimlik}:${yil}`))) continue;
+  for (const d of (await db.query(`SELECT kimlik, dosya_no, dosya_sorumlusu_ref, musteri_hedef_tarihi::text FROM dosya WHERE statu = 'Aktif' AND asama = ANY($1) AND kislik_sorumlu_kullanici_ref IS NULL AND kislik_sorumlu_taraf_ref IS NULL AND dosya_sorumlusu_ref IS NOT NULL`, [KISLIK_ASAMA])).rows) {
+    if (!(await kisaSarkiyor(db, d, simdi)) || !(await birKez(db, 'kislik_sorumlu', `${d.kimlik}:${yil}:bgn2`))) continue;
     await kartAc(db, { tur: 'Kışlık Hazırlık Sorumlusu', kategori: 'gorev', baslik: `${d.dosya_no} · Kışlık Hazırlık Sorumlusu`, ozet: 'Dosya kış dönemine sarkıyor; kışlık hazırlık sorumlusunu belirleyiniz.', sahipKullanici: d.dosya_sorumlusu_ref, nesneTuru: 'Dosya', nesneKimligi: d.kimlik });
     n++;
   }
   return n;
+}
+
+/** BGN-2 kurulum eşitlemesi (tekrar çalıştırılabilir): uygun aşamada olmayan dosyadaki bekleyen Kışlık Hazırlık Sorumlusu kartları Yerine Geçti ile kapanır. */
+export async function bgn2KislikEsitle(db: Pool | import('pg').PoolClient): Promise<number> {
+  const l = (await db.query(`SELECT k.kimlik FROM is_karti k JOIN dosya d ON d.kimlik::text = k.nesne_kimligi WHERE k.tur = 'Kışlık Hazırlık Sorumlusu' AND k.durum IN ('Bekliyor', 'İade Edildi') AND NOT (d.statu = 'Aktif' AND d.asama = ANY($1))`, [KISLIK_ASAMA])).rows.map((r) => r.kimlik as string);
+  return l.length ? (await import('./is_motoru.js')).kartlariKapat(db, { kimlik: l }, 'Yerine Geçti') : 0;
 }
 
 export function kislikYollari(s: FastifyInstance, b: Baglam) {

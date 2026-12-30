@@ -256,11 +256,26 @@ function KartHedefDugmesi({ k }: { k: Kart }) {
   return null;
 }
 
+/**
+ * BGN-2 (30.12.2026): sorumlu olduğunuz dosyalarda girilmesi beklenen zorunlu formlar, dosya başına tek satır ("<dosya> · n form bekliyor").
+ * Form yalnız yapılabilir olduğunda listelenir (ör. Kabul Kaydı iş tamamlanınca); Bölüme Git formun girildiği dosya bölümünü açar.
+ */
+function FormBekleyenler() {
+  const [l, setL] = useState<{ dosya: string; dosyaNo: string; yat: string; adet: number; formlar: string[]; bolum: string | null }[]>([]);
+  useEffect(() => { void istek<typeof l>('/bugun/form-bekleyenler').then(setL).catch(() => setL([])); }, []);
+  if (!l.length) return null;
+  return <><Bolum b="Bekleyen Formlar" />
+    <div className="tablo"><STablo className="kartli"><thead><tr><th>Dosya</th><th>Bekleyen Formlar</th><th className="sut-dar">İşlem</th></tr></thead>
+      <tbody>{l.map((x) => <tr key={x.dosya}><td data-ad="Dosya"><b>{x.dosyaNo}</b> · {x.yat}</td><td data-ad="Bekleyen Formlar">{`${x.adet} form bekliyor: ${x.formlar.join(', ')}`}</td>
+        <td data-ad="İşlem" className="sut-dar"><button type="button" className="btn2 kucuk git" onClick={() => konumaGit('dosya', x.bolum, x.dosyaNo)}>Bölüme Git</button></td></tr>)}</tbody></STablo></div></>;
+}
+
 function IslemKarti({ k, yenile }: { k: Kart; yenile: () => void }) {
   const [hata, setHata] = useState(''); const [er, setEr] = useState<{ yeniSon: string; gerekce: string } | null>(null);
   return (
     <div className="ozet kart-sol">
       <KartUst k={k} />
+      {k.vekaleten && <div><Rozet s="gri" c="Vekâleten" /></div>}{/* BGN-2: vekâlet verenin kişiye verilmiş kartı */}
       {hata && <div className="hata" role="alert">{hata}</div>}
       {k.tur === 'Sigorta Portalına Yükleme' && <SigortaPortalYukleme id={k.kimlik} yenile={yenile} />}
       {INCELEME.includes(k.tur) && <div className="not">İncelediğiniz kayda geçer; gönderen kişiye bilgi gider.</div>}{ISLEMLE_KAPANIR[k.tur] && <div className="not">{ISLEMLE_KAPANIR[k.tur]}</div>}
@@ -668,6 +683,7 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
             </div>
           )} /></>}
         {gorevT.length > 0 && <><Bolum b="Görevler ve Periyodik İşler" id={sid('bugun-gorev')} ek={takvimKutusu === 'gorev' ? takvimeAktar : undefined} /><KartGruplari l={gorevT} hedef={sirada?.kart} acik={Boolean(aranan)} ciz={(k) => <IslemKarti key={k.kimlik} k={k} yenile={yenile} />} /></>}
+        {!aranan && lgm && <FormBekleyenler />}{/* BGN-2 */}
         {!aranan && lgm && <CevrimDisiCakismalar />}
       </section>}
 
