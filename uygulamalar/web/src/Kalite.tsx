@@ -1,4 +1,5 @@
 import { EksikSatiri } from './Eksik';
+import { Aciklama } from './Aciklama';
 import { Blok } from './SiradakiAdim';
 import { AD } from './AlanDeger';
 import { YzOneriler } from './YzOneriler';
@@ -106,7 +107,7 @@ export function KaliteBolumu({ id, roller }: { id: string; roller: string[] }) {
           <BelgeSec ad="Gereklilik Kanıtı" bagTuru="Dosya" bagKimligi={id} deger={gk[g.kimlik] ?? ''} sec={(k) => setGk({ ...gk, [g.kimlik]: k })} />
           <button className="btn2 kucuk evet" disabled={!gk[g.kimlik]} onClick={() => void yap(() => istek(`/gereklilik/${g.kimlik}/kanit`, { belge: gk[g.kimlik], durum: 'Karşılandı' }))}>Karşılandı</button></>}</td></tr>)}</tbody></STablo></div>}
         {/* F2a (CEO 25.12.2026): keşif paketli dosyada plan, Operasyon Müdürü ve Teknik Müdürün ortak onayıyla kendiliğinden oluşur; bu form yalnız revizyon içindir. */}
-        {teknik && v.kesifPaketi && <div className="not">Bu dosyada kalite planı, keşif paketinin ortak onayıyla kabul sınıfı ve kalem ölçütlerinden kendiliğinden oluşur. Değişiklik gerekirse Kalite Planı Revizyonu bölümünü kullanınız.</div>}
+        {teknik && v.kesifPaketi && <Aciklama>Bu dosyada kalite planı, keşif paketinin ortak onayıyla kabul sınıfı ve kalem ölçütlerinden kendiliğinden oluşur. Değişiklik gerekirse Kalite Planı Revizyonu bölümünü kullanınız.</Aciklama>}
         {teknik && <PlanFormu kapali={Boolean(v.kesifPaketi)}>
           <label htmlFor="p-s">Kabul Sınıfı</label><select id="p-s" value={p.sinif} onChange={(e) => setP({ ...p, sinif: e.target.value })}>{['A', 'B', 'C', 'D'].map((x) => <option key={x}>{x}</option>)}</select>
           <label htmlFor="p-o">Plan Özeti</label><input id="p-o" value={p.ozet} onChange={(e) => setP({ ...p, ozet: e.target.value })} />
@@ -132,7 +133,7 @@ export function KaliteBolumu({ id, roller }: { id: string; roller: string[] }) {
               {u.ortakKarar.tur === 0 && <div className="ilk-adim">İlk adım: Hukuk, Risk ve Uyum Direktörü teknik tasarrufu seçip Kararı Teknik Müdüre Gönder der; Teknik Müdür onaylayınca karar kayda işlenir.</div>}
               {roller.includes('Teknik Müdür') && u.ortakKarar.sira.includes('Teknik Müdür') && <OrtakKararTm id={u.kimlik} yap={yap} />}
               {v.direktorYerine && !kalite && u.ortakKarar.sira.includes(KM) && <>{/* KAT4-T1 (CEO 21.12.2026), KLT-2 (a): Direktör yokken Direktör makamının kararını Genel Müdür Yardımcısı verir */}
-                <div className="not">Hukuk, Risk ve Uyum Direktörü görevde olmadığından Direktör makamının kararı size düşmüştür; kararınız Vekâleten işaretlenir.</div>
+                <Aciklama>Hukuk, Risk ve Uyum Direktörü görevde olmadığından Direktör makamının kararı size düşmüştür; kararınız Vekâleten işaretlenir.</Aciklama>
                 <label htmlFor={`tg-${u.kimlik}`}>Teknik Tasarruf</label><select id={`tg-${u.kimlik}`} value={a.karar} onChange={(e) => setKs({ ...ks, [u.kimlik]: { ...a, karar: e.target.value } })}>{TASARRUF.filter((x) => u.sinif !== 'Kritik' || x !== 'Olduğu Gibi Kabul').map((x) => <option key={x}>{x}</option>)}</select>
                 <button className="btn2 kucuk birincil" onClick={() => void yap(() => istek(`/uygunsuzluk/${u.kimlik}/tasarruf`, { karar: a.karar }), 'Karar Teknik Müdürün onayına gönderildi.')}>Kararı Teknik Müdüre Gönder</button>
               </>}
@@ -180,7 +181,7 @@ export function KaliteBolumu({ id, roller }: { id: string; roller: string[] }) {
         </>}
       </Blok>
       {roller.some((r) => r === 'Teknik Uzman' || r === 'Sorumlu Teknik Uzman (Koordinatör)') && ie.some((x) => x.statu === 'Tamamlandı' && !x.teknik_kabul) && <Blok baslik="Koşullu Kabul">
-        <div className="not">Yalnız Minör açık işlerde verilir; bitiş en geç 30 gündür.</div>
+        <Aciklama>Yalnız Minör açık işlerde verilir; bitiş en geç 30 gündür.</Aciklama>
         <div className="yan"><label htmlFor="kk-e">İş Emri</label><select required id="kk-e" value={kk.isEmri} onChange={(e) => setKk({ ...kk, isEmri: e.target.value })}><option value="">Seçiniz</option>{ie.filter((x) => x.statu === 'Tamamlandı').map((x) => <option key={x.kimlik} value={x.kimlik}>{x.is_emri_no}</option>)}</select>
         <label htmlFor="kk-b">Koşul Bitişi</label><input id="kk-b" type="date" value={kk.bitis} onChange={(e) => setKk({ ...kk, bitis: e.target.value })} />
         <label htmlFor="kk-t">Açık İş</label><input id="kk-t" value={kk.tanim} onChange={(e) => setKk({ ...kk, tanim: e.target.value })} /></div>
@@ -377,7 +378,7 @@ export function SigortaGonderimBolumu({ id }: { id: string }) {
           {g.durum === 'Teyit Bekliyor' && <button className="btn2 kucuk evet" onClick={() => teyit(g, 1)}>Birinci Teyit: İçeriği Gördüm</button>}
           {g.durum === 'Birinci Teyit' && <>
             {g.metin && <div className="ozet">{g.metin}</div>}
-            {g.benimBirinci ? <button className="btn" disabled={!hazir[g.kimlik]} onClick={() => teyit(g, 2)}>{g.alicilar?.includes('Eksper') ? 'İkinci Teyit: Gönder' : 'İkinci Teyit: Sigortaya Gönder'}</button> : <div className="not">Birinci teyidi başka kişi verdi; ikinci teyidi o kişi verir.</div>}
+            {g.benimBirinci ? <button className="btn" disabled={!hazir[g.kimlik]} onClick={() => teyit(g, 2)}>{g.alicilar?.includes('Eksper') ? 'İkinci Teyit: Gönder' : 'İkinci Teyit: Sigortaya Gönder'}</button> : <Aciklama>Birinci teyidi başka kişi verdi; ikinci teyidi o kişi verir.</Aciklama>}
           </>}
           <label htmlFor={`sgi-${g.kimlik}`}>Vazgeçme Gerekçesi</label><input required id={`sgi-${g.kimlik}`} value={iptal[g.kimlik] ?? ''} onChange={(e) => setIptal({ ...iptal, [g.kimlik]: e.target.value })} />
           <button className="btn2 kucuk" disabled={!iptal[g.kimlik]?.trim()} onClick={() => { setHata(''); void istek(`/sigorta-gonderim/${g.kimlik}/iptal`, { gerekce: iptal[g.kimlik] }).then(yukle).catch((x) => setHata((x as Error).message)); }}>Vazgeç</button>
@@ -411,18 +412,18 @@ export function RaporBolumu({ id, rollerim }: { id: string; rollerim: string[] }
       {tu && v.firmaRaporu && <div className="not">Firma Raporu {v.firmaRaporu.rapor_no} forma aktarıldı; düzeltmeleriniz kayda geçer. Tahmini Süre: {v.firmaRaporu.tahmini_sure_gun} Gün{v.firmaRaporu.malzeme_ihtiyaci ? ` · Malzeme: ${v.firmaRaporu.malzeme_ihtiyaci}` : ''}</div>}
       {tu && (v.oneri as { fotograflar?: { kimlik: string; ad: string }[] } | null)?.fotograflar?.length ? <div className="not">Firma fotoğrafları (rapora ek): {(v.oneri as unknown as { fotograflar: { kimlik: string; ad: string }[] }).fotograflar.map((x) => x.ad).join(', ')}</div> : null}{/* YG-427 */}
       {/* F2a (CEO 25.12.2026): keşif paketli dosyada LGM Teknik Raporu ortak onayla kendiliğinden oluşur; Teknik Uzmanın formu yalnız Ek Teknik Rapor ve garanti incelemesi içindir. */}
-      {tu && v.kesifPaketi && <div className="not">Bu dosyada LGM Teknik Raporu, keşif paketinin Operasyon Müdürü ve Teknik Müdür ortak onayıyla kendiliğinden oluşur. Yeni teknik bilgi için Ek Teknik Rapor Yaz bölümünü kullanınız.</div>}
+      {tu && v.kesifPaketi && <Aciklama>Bu dosyada LGM Teknik Raporu, keşif paketinin Operasyon Müdürü ve Teknik Müdür ortak onayıyla kendiliğinden oluşur. Yeni teknik bilgi için Ek Teknik Rapor Yaz bölümünü kullanınız.</Aciklama>}
       {tu && <>
         <RaporFormu kapali={Boolean(v.kesifPaketi)}>
         <label htmlFor="rp-t">Rapor Türü</label><select id="rp-t" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}>{(v.kesifPaketi ? ['Ek Teknik Rapor', 'Garanti İnceleme Raporu'] : ['İlk Rapor', 'Ek Teknik Rapor', 'Garanti İnceleme Raporu']).map((x) => <option key={x}>{x}</option>)}</select>
         {RAPOR_ALAN.map(([k, ad]) => <div key={k}><label htmlFor={`rp-${k}`}>{ad}</label><textarea id={`rp-${k}`} value={f[k] ?? ''} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></div>)}
-        <YzOneriler dosya={id} sec={(x) => setF({ ...f, yzOneri: x })} />{f.yzOneri && <div className="not">Kabul ettiğiniz yapay zekâ taslağı rapora iç kayıt olarak bağlanacak; giden raporda yer almaz.</div>}{/* YG-1099, YG-1101 */}
+        <YzOneriler dosya={id} sec={(x) => setF({ ...f, yzOneri: x })} />{f.yzOneri && <Aciklama>Kabul ettiğiniz yapay zekâ taslağı rapora iç kayıt olarak bağlanacak; giden raporda yer almaz.</Aciklama>}{/* YG-1099, YG-1101 */}
         <label htmlFor="rp-ek">Ek İnceleme Gerektiren Alan Var mı?</label><select id="rp-ek" value={f.ekInceleme ?? ''} onChange={(e) => setF({ ...f, ekInceleme: e.target.value })}><option value="">Seçiniz</option><option>Evet</option><option>Hayır</option></select>
         <label htmlFor="rp-bu">Beyan ve Bulgu Uyumu</label><select id="rp-bu" value={f.beyanUyum ?? ''} onChange={(e) => setF({ ...f, beyanUyum: e.target.value })}><option value="">Seçiniz</option>{['Uyumlu', 'Kısmen Uyumlu', 'Uyumsuz'].map((x) => <option key={x}>{x}</option>)}</select>
         {f.beyanUyum && f.beyanUyum !== 'Uyumlu' && <><label htmlFor="rp-ua">Uyumsuzluk Açıklaması</label><textarea id="rp-ua" value={f.uyumAciklamasi ?? ''} onChange={(e) => setF({ ...f, uyumAciklamasi: e.target.value })} /></>}
         {f.ekInceleme === 'Evet' && <><label htmlFor="rp-eka">Ek İnceleme Gerektiren Alan</label><textarea id="rp-eka" value={f.ekIncelemeAlani ?? ''} onChange={(e) => setF({ ...f, ekIncelemeAlani: e.target.value })} /></>}
         {f.tur !== 'Ek Teknik Rapor' && v.raporlar.some((r) => r.rapor_turu === f.tur && ['Reddedildi', 'Geri Çekildi'].includes(r.durum)) && <>{/* YG-711 */}
-          <div className="not">Bu rapor önceki sürümün yerine yazılır. Gözlenen teknik işaretler olduğu gibi yazılır; taraf talebi revizyon nedeni değildir.</div>
+          <Aciklama>Bu rapor önceki sürümün yerine yazılır. Gözlenen teknik işaretler olduğu gibi yazılır; taraf talebi revizyon nedeni değildir.</Aciklama>
           <label htmlFor="rp-rn">Revizyon Nedeni</label><select id="rp-rn" value={f.revizyonNedeni ?? ''} onChange={(e) => setF({ ...f, revizyonNedeni: e.target.value })}><option value="">Seçiniz</option>{['Kontrol iadesi', 'Yeni teknik bulgu', 'Ölçüm veya yazım hatası'].map((x) => <option key={x}>{x}</option>)}</select>
           <label htmlFor="rp-ra">Revizyon Açıklaması</label><textarea id="rp-ra" value={f.revizyonAciklamasi ?? ''} onChange={(e) => setF({ ...f, revizyonAciklamasi: e.target.value })} /></>}
         <button className="btn2 birincil" onClick={() => yap(istek(`/dosya/${id}/teknik-rapor`, f), 'Rapor kontrole gönderildi.')}>Raporu Kontrole Gönder (Teknik Müdür)</button>
@@ -449,6 +450,6 @@ function OrtakKararTm({ id, yap }: { id: string; yap: (f: () => Promise<unknown>
   const [ret, setRet] = useState(false); const [g, setG] = useState('');
   if (!ret) return <div className="dugmeler"><button className="btn2 kucuk evet" onClick={() => void yap(() => istek(`/uygunsuzluk/${id}/ortak-karar`, { karar: 'Onayla' }), 'Ortak karar verildi; karar kayda işlendi.')}>Onayla</button><button className="btn2 kucuk hayir cerceve" onClick={() => setRet(true)}>Reddet</button></div>;
   return <><label htmlFor={`okt-${id}`}>Red Gerekçesi</label><textarea required id={`okt-${id}`} rows={2} value={g} onChange={(e) => setG(e.target.value)} />
-    <div className="not">Reddederseniz makamlar ayrışır ve karar Genel Müdür Yardımcısına çıkar.</div>
+    <Aciklama>Reddederseniz makamlar ayrışır ve karar Genel Müdür Yardımcısına çıkar.</Aciklama>
     <div className="dugmeler"><button className="btn2 kucuk hayir" disabled={!g.trim()} onClick={() => void yap(() => istek(`/uygunsuzluk/${id}/ortak-karar`, { karar: 'Reddet', gerekce: g }), 'Kararınız kaydedildi; karar Genel Müdür Yardımcısına gönderildi.')}>Reddet</button><button className="btn2 kucuk" onClick={() => setRet(false)}>Vazgeç</button></div></>;
 }

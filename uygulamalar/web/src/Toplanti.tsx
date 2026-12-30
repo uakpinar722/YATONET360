@@ -1,4 +1,5 @@
 import { OnayaGonder } from './Dugme';
+import { Aciklama } from './Aciklama';
 import { isoZaman, tarihSaat } from './bicim';
 import { PeriyodikTakvimim } from './Akademi';
 import { STablo } from './SiraliTablo';
@@ -142,7 +143,7 @@ function ToplantiAyrinti({ id, kisiler, geri }: { id: string; kisiler: Kisi[]; g
         <form className="ozet" onSubmit={(e) => { e.preventDefault(); void yap(() => istek(`/toplanti/${id}/vekil`, { vekil })); }}>
           <label htmlFor="t-v">Vekil Talep Et</label>
           <select required id="t-v" value={vekil} onChange={(e) => setVekil(e.target.value)}><option value="">Seçiniz</option>{kisiler.map((k) => <option key={k.kimlik} value={k.kimlik}>{k.ad_soyad}</option>)}</select>
-          <div className="not">Vekil, üst makamınızın en geç toplantıdan 1 saat önce vereceği onayla geçerlidir; onay yoksa mazeretli sayılırsınız.</div>
+          <Aciklama>Vekil, üst makamınızın en geç toplantıdan 1 saat önce vereceği onayla geçerlidir; onay yoksa mazeretli sayılırsınız.</Aciklama>
           {t.vekilMakami ? <OnayaGonder rol={t.vekilMakami} disabled={!vekil} /> : <OnayaGonder rol="Üst Makamınız" disabled={!vekil} />}
         </form>
       )}

@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { Aciklama } from './Aciklama';
 import { STablo } from './SiraliTablo';
 import { Bos } from './Bos';
 import { istek } from './api';
@@ -45,7 +46,7 @@ export function ErisimTalebi() {
           <textarea required id="et-c" rows={2} value={f.kapsam} onChange={(e) => d('kapsam', e.target.value)} />
           <label htmlFor="et-s">Talep Edilen Süre Sonu</label>
           <input required id="et-s" type="date" value={f.sureSonu} onChange={(e) => d('sureSonu', e.target.value)} />
-          {s.roller.find((r) => r.kimlik === f.rol)?.ayricalikli_rol && <div className="not">Ayrıcalıklı (yönetim) rolü: yalnız kişinin yönetim hesabına verilir.</div>}
+          {s.roller.find((r) => r.kimlik === f.rol)?.ayricalikli_rol && <Aciklama>Ayrıcalıklı (yönetim) rolü: yalnız kişinin yönetim hesabına verilir.</Aciklama>}
           <label><input type="checkbox" checked={kisisel} onChange={(e) => setKisisel(e.target.checked)} /> Erişim kişisel veri içerir</label>
           {kisisel && <><label htmlFor="et-v">Veri Sahibi Birim</label><select required id="et-v" value={f.veriSahibi} onChange={(e) => d('veriSahibi', e.target.value)}><option value="">Seçiniz</option>{s.roller.filter((r) => r.veri_sahibi).map((r) => <option key={r.kimlik} value={r.kimlik}>{r.rol_adi}</option>)}</select></>}
           {hata && <div className="hata" role="alert">{hata}</div>}

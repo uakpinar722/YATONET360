@@ -1,4 +1,5 @@
 import { EksikSatiri } from './Eksik';
+import { Aciklama } from './Aciklama';
 import { mobilde } from './Izinler';
 import { FotografListesi } from './FotografListesi';
 import { STablo, durumRenk } from './SiraliTablo';
@@ -82,7 +83,7 @@ export function YatSahibiAna({ ben }: { ben: Ben }) {
         <button className="btn2 birincil cerceve" onClick={() => setHizli(hizli === 'yat' ? '' : 'yat')}>Yatlarım</button>
         {v?.dosyalar.some((k) => k.renk === 'gri') && <button className="btn2 birincil cerceve" onClick={() => setHizli(hizli === 'garanti' ? '' : 'garanti')}>Garanti Talebi</button>}</div>{/* EKSD-7 (CEO 22.12.2026): garanti talebi tamamlanan dosyada verilir; tamamlanan dosya yokken düğme görünmez */}
       {hizli === 'yat' && v && <div className="ozet">{[...new Set(v.dosyalar.map((k) => k.yat))].map((y) => <div key={y}><b>{y}</b> · {v.dosyalar.filter((k) => k.yat === y).length} dosya</div>)}{!v.dosyalar.length && <Bos m="Kayıtlı yatınız bulunmamaktadır." adim="Talep / Hasar Bildir ile bildirim yaptığınızda yatınız burada görünür." />}</div>}
-      {hizli === 'garanti' && v && <div className="ozet"><div className="not">Garanti talebi tamamlanan dosyanın ayrıntısından iletilir; dosyayı seçiniz.</div>{v.dosyalar.some((k) => k.renk === 'gri') && <div className="tablo"><STablo className="kartli"><thead><tr><th>Yat</th><th className="sut-dar">Dosya No</th><th className="sut-dar">İşlem</th></tr></thead><tbody>{v.dosyalar.filter((k) => k.renk === 'gri').map((k) => <tr key={k.kimlik}><td data-ad="Yat"><b>{k.yat}</b></td><td data-ad="Dosya No" className="sut-dar">{k.dosyaNo}</td><td data-ad="İşlem" className="sut-dar"><button className="btn2 kucuk birincil" onClick={() => setAcik(k.kimlik)}>Seç</button></td></tr>)}</tbody></STablo></div>}{!v.dosyalar.some((k) => k.renk === 'gri') && <Bos m="Tamamlanan dosyanız bulunmamaktadır." adim="Garanti talebi tamamlanan dosyanızın ayrıntısından iletilir." />}</div>}
+      {hizli === 'garanti' && v && <div className="ozet"><Aciklama>Garanti talebi tamamlanan dosyanın ayrıntısından iletilir; dosyayı seçiniz.</Aciklama>{v.dosyalar.some((k) => k.renk === 'gri') && <div className="tablo"><STablo className="kartli"><thead><tr><th>Yat</th><th className="sut-dar">Dosya No</th><th className="sut-dar">İşlem</th></tr></thead><tbody>{v.dosyalar.filter((k) => k.renk === 'gri').map((k) => <tr key={k.kimlik}><td data-ad="Yat"><b>{k.yat}</b></td><td data-ad="Dosya No" className="sut-dar">{k.dosyaNo}</td><td data-ad="İşlem" className="sut-dar"><button className="btn2 kucuk birincil" onClick={() => setAcik(k.kimlik)}>Seç</button></td></tr>)}</tbody></STablo></div>}{!v.dosyalar.some((k) => k.renk === 'gri') && <Bos m="Tamamlanan dosyanız bulunmamaktadır." adim="Garanti talebi tamamlanan dosyanızın ayrıntısından iletilir." />}</div>}
       <YetkiliAtama />
       <AcilDurumBolumu />
     </>
@@ -154,7 +155,7 @@ function AcilDugmesi() {
     return () => clearInterval(z);
   }, [t]);
   const u112 = <div className="hata" role="alert" data-t="uyari-112"><b>Acil durumlarda lütfen önce 112&apos;yi arayınız.</b> <a className="btn hayir" href="tel:112">112&apos;yi Ara</a></div>; // YG-1657
-  if (t) return <div className="ozet">{u112}<div>{msg}</div>{!mobilde() && <div className="not">Konumunuzun iletilmesi için lütfen bu sayfayı açık tutunuz.</div>}<button className="btn2 hayir" onClick={() => void istek(`/portal/acil/${t}/konum-durdur`, {}).then(() => { window.ReactNativeWebView?.postMessage(JSON.stringify({ tur: 'acil-konum-durdur' })); setT(null); setMsg('Konum gönderimi durduruldu.'); }).catch((e) => setMsg(e.message))}>Konum Göndermeyi Durdur</button></div>;
+  if (t) return <div className="ozet">{u112}<div>{msg}</div>{!mobilde() && <Aciklama>Konumunuzun iletilmesi için lütfen bu sayfayı açık tutunuz.</Aciklama>}<button className="btn2 hayir" onClick={() => void istek(`/portal/acil/${t}/konum-durdur`, {}).then(() => { window.ReactNativeWebView?.postMessage(JSON.stringify({ tur: 'acil-konum-durdur' })); setT(null); setMsg('Konum gönderimi durduruldu.'); }).catch((e) => setMsg(e.message))}>Konum Göndermeyi Durdur</button></div>;
   if (!ac) return <div className="ozet acil-kutu">{u112}{msg && <div>{msg}</div>}<button className="btn hayir" onClick={() => setAc(true)}>Acil Durum Bildir</button></div>;
   return (
     <div className="ozet acil-kutu">
@@ -166,7 +167,7 @@ function AcilDugmesi() {
       <label htmlFor="pa-k">Konum</label><input required id="pa-k" value={f.konum} onChange={(e) => setF({ ...f, konum: e.target.value })} />
       <label htmlFor="pa-a">{f.tur === 'Diğer' ? 'Kısaca Belirtiniz' : 'Açıklama'}</label><input required id="pa-a" value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} />
       <label htmlFor="pa-f">Fotoğraf <span className="istege-bagli">(İsteğe Bağlı)</span></label><input id="pa-f" type="file" accept="image/jpeg,image/png,image/heic" capture="environment" onChange={(e) => setFoto(e.target.files?.[0] ?? null)} />
-      <div className="not">Acil Durum düğmesini kullandığınızda cihazınızın konumu Aydınlatma Metnimizde açıklandığı şekilde işlenir; konum izni vermezseniz yatın kayıtlı konumu iletilir.</div>
+      <Aciklama>Acil Durum düğmesini kullandığınızda cihazınızın konumu Aydınlatma Metnimizde açıklandığı şekilde işlenir; konum izni vermezseniz yatın kayıtlı konumu iletilir.</Aciklama>
       <button className="btn hayir" disabled={!f.yatAdi.trim() || !f.konum.trim() || (f.tur === 'Diğer' && !f.aciklama.trim())} onClick={() => void gonder()}>Acil Durum</button>
       <button type="button" className="btn2 kucuk" onClick={() => setAc(false)}>Vazgeç</button>
     </div>
@@ -323,7 +324,7 @@ export function OnayEkrani({ belirtec, gomulu, geri }: { belirtec: string; gomul
         <label htmlFor="o-m">Mülkiyet Türü</label><select id="o-m" value={m} onChange={(e) => setM(e.target.value)}><option value="">Seçiniz</option>{MULKIYET.map((x) => <option key={x}>{x}</option>)}</select>
         <label>Takyidat</label>{TAKYIDAT.map((x) => <label className="kutu" key={x}><input type="checkbox" checked={tk.includes(x)} onChange={(e) => setTk((o) => (e.target.checked ? [...o, x] : o.filter((y) => y !== x)))} /><span>{x}</span></label>)}
         {m !== 'Malik' && m !== '' && <><label htmlFor="o-l">{m === 'Finansal kiralama (leasing)' ? 'Kiralayan (Leasing) Şirketi · Lehtar' : 'Lehtar'}</label><input id="o-l" value={lehtar} onChange={(e) => setLehtar(e.target.value)} /></>}
-        {m === 'Finansal kiralama (leasing)' && <div className="not">Leasingde siz kiracı olarak taraf olursunuz; kiralayan şirket malik olarak ayrıca kaydedilir.</div>}
+        {m === 'Finansal kiralama (leasing)' && <Aciklama>Leasingde siz kiracı olarak taraf olursunuz; kiralayan şirket malik olarak ayrıca kaydedilir.</Aciklama>}
         {m !== '' && m !== 'Finansal kiralama (leasing)' && <><label className="kutu"><input type="checkbox" checked={malikDegil} onChange={(e) => setMalikDegil(e.target.checked)} /><span>Yat belgesinde malik olarak ben yazılı değilim (yatı kullanıyorum)</span></label>
           {malikDegil && <><label htmlFor="o-ma">Yat Belgesindeki Malik</label><input id="o-ma" value={malikAdi} onChange={(e) => setMalikAdi(e.target.value)} /></>}</>}
         <label htmlFor="o-fb">{t.dil === 'en' ? 'Invoice Details (name or company, tax / ID no., tax office, address)' : 'Fatura Bilgileri (ad soyad veya unvan, vergi / kimlik no, vergi dairesi, adres)'}</label><textarea id="o-fb" maxLength={500} value={faturaBilgisi} onChange={(e) => setFaturaBilgisi(e.target.value)} />{/* YG-476 */}
@@ -337,7 +338,7 @@ export function OnayEkrani({ belirtec, gomulu, geri }: { belirtec: string; gomul
       <label htmlFor="o-k">Doğrulama Kodu</label><input id="o-k" inputMode="numeric" value={kod} onChange={(e) => setKod(e.target.value)} />
       <button className="btn" disabled={!tumKutu || kod.length !== 6} onClick={() => void karar()}>{t.dugme}</button>
       {teklifOnayi && <div className="kutu-grup">
-        <div className="not">Teklifi reddetmeniz kesin karardır; dosyanız kapanışa gider. Teklifte değişiklik istiyorsanız reddetmeden önce Dosya Sorumlunuzla görüşünüz.</div>
+        <Aciklama>Teklifi reddetmeniz kesin karardır; dosyanız kapanışa gider. Teklifte değişiklik istiyorsanız reddetmeden önce Dosya Sorumlunuzla görüşünüz.</Aciklama>
         <label className="kutu" htmlFor="o-ret"><input id="o-ret" type="checkbox" checked={retTeyit} onChange={(e) => setRetTeyit(e.target.checked)} /><span>Teklifi kabul etmiyorum</span></label>
         <button type="button" className="btn2 hayir" disabled={!retTeyit || kod.length !== 6} onClick={() => void reddet()}>Teklifi Reddet</button></div>}
       {geri && <button type="button" className="lnk" onClick={geri}>Vazgeç</button>}
@@ -417,7 +418,7 @@ export function YatSahibiKayit({ bitti, geri, yetkili }: { bitti: () => void; ge
       {hata && <div className="hata" role="alert">{hata}</div>}
       {adim === 'tel' ? (
         <form onSubmit={(e) => void kodAl(e)}>
-          <div className="not">Doğrulama kodu almak için cep telefonu numaranızı giriniz.</div>
+          <Aciklama>Doğrulama kodu almak için cep telefonu numaranızı giriniz.</Aciklama>
           <label htmlFor="y-t">Telefon</label><input id="y-t" inputMode="tel" value={tel} onChange={(e) => setTel(e.target.value)} />
           <button className="btn">SMS Kodu Gönder</button>
         </form>
@@ -426,14 +427,14 @@ export function YatSahibiKayit({ bitti, geri, yetkili }: { bitti: () => void; ge
           <div className="yan"><label htmlFor="y-k">Doğrulama Kodu</label><input id="y-k" inputMode="numeric" value={kod} onChange={(e) => setKod(e.target.value)} />
           <label htmlFor="y-a">Ad Soyad</label><input required id="y-a" value={ad} onChange={(e) => setAd(e.target.value)} />
           <label htmlFor="y-e">E-posta</label><input id="y-e" type="email" value={ep} onChange={(e) => setEp(e.target.value)} /></div>
-          <div className="not">Teklif ve belgeleriniz PDF olarak bu adrese de gönderilecektir.</div>
+          <Aciklama>Teklif ve belgeleriniz PDF olarak bu adrese de gönderilecektir.</Aciklama>
           {yetkili && <>
             <label htmlFor="yy-r">Yat Sahibine Göre Rolünüz</label><select required id="yy-r" value={yt.rol} onChange={(e) => setYt({ ...yt, rol: e.target.value })}><option value="">Seçiniz</option>{['Yatın Kaptanı', 'Yat Sahibinin Yetkili Temsilcisi', 'Yat Yönetim Şirketi / İşletmeci', 'Sigorta Brokeri', 'Sigorta Acentesi', 'Yat Brokeri', 'Diğer'].map((x) => <option key={x}>{x}</option>)}</select>
-            <div className="not">Adına işlem yaptığınız yat sahibinin bilgilerini giriniz. Yat sahibine bilgilendirme mesajı gönderilecektir.</div>
+            <Aciklama>Adına işlem yaptığınız yat sahibinin bilgilerini giriniz. Yat sahibine bilgilendirme mesajı gönderilecektir.</Aciklama>
             <div className="yan"><label htmlFor="yy-a">Yat Sahibinin Adı Soyadı / Unvanı</label><input required id="yy-a" value={yt.sahipAd} onChange={(e) => setYt({ ...yt, sahipAd: e.target.value })} />
             <label htmlFor="yy-t">Yat Sahibinin Cep Telefonu</label><input id="yy-t" inputMode="tel" value={yt.sahipTelefon} onChange={(e) => setYt({ ...yt, sahipTelefon: e.target.value })} />
             <label htmlFor="yy-e">Yat Sahibinin E-postası</label><input id="yy-e" type="email" value={yt.sahipEposta} onChange={(e) => setYt({ ...yt, sahipEposta: e.target.value })} /></div>
-            <div className="not">Yetki belgesi olmadan talep açabilir ve dosyayı izleyebilirsiniz. Teklif onayı gibi işlemler yalnız yetki belgesinde yazılı kapsam, tutar ve süre içinde yapılabilir.</div>
+            <Aciklama>Yetki belgesi olmadan talep açabilir ve dosyayı izleyebilirsiniz. Teklif onayı gibi işlemler yalnız yetki belgesinde yazılı kapsam, tutar ve süre içinde yapılabilir.</Aciklama>
           </>}
           <button className="btn" disabled={kod.length !== 6 || !ad.trim() || (yetkili && (!yt.rol || !yt.sahipAd.trim()))}>Hesabımı Oluştur</button>
         </form>

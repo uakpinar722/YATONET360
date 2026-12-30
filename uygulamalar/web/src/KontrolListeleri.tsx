@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Aciklama } from './Aciklama';
 import { STablo } from './SiraliTablo';
 import { PdfBag } from './PdfBag';
 import { istek } from './api';
@@ -32,7 +33,7 @@ export function KontrolListeleri({ dosya, kayitlar, yap }: { dosya: string; kayi
         <button className="btn2 evet" onClick={() => void yap(() => istek(`/kontrol-listesi/${acik.kimlik}/tamamla`, { eksikler: eksik || undefined }), 'Kontrol listesi onaylandı.').then(() => getir(acik.kimlik))}>Kontrol Listesini Onayla</button></>}
       {acik.statu === 'İptal' && acik.iptalGerekcesi && <div className="not">İptal Gerekçesi: {acik.iptalGerekcesi}</div>}
       {/* S7: yanlış açılan taslak liste gerekçeyle iptal edilir; kayıt silinmez, Teslim kapısını kilitlemez */}
-      {acik.iptalEdebilir && <div className="tam"><div className="not">Liste yanlış açıldıysa gerekçe yazarak iptal ediniz. Kayıt silinmez; iptal edilen liste teslimi bekletmez.</div>
+      {acik.iptalEdebilir && <div className="tam"><Aciklama>Liste yanlış açıldıysa gerekçe yazarak iptal ediniz. Kayıt silinmez; iptal edilen liste teslimi bekletmez.</Aciklama>
         <label htmlFor="kl-ig">İptal Gerekçesi</label><input id="kl-ig" maxLength={1000} value={iptal} onChange={(e) => setIptal(e.target.value)} />
         <button className="btn2 hayir" disabled={!iptal.trim()} onClick={() => void yap(() => istek(`/kontrol-listesi/${acik.kimlik}/iptal`, { gerekce: iptal.trim() }), 'Kontrol listesi iptal edildi.').then(() => { setIptal(''); getir(acik.kimlik); })}>Listeyi İptal Et</button></div>}
     </div>}

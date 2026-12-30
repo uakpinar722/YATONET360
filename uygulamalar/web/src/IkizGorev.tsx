@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Aciklama } from './Aciklama';
 import { istek } from './api';
 import { STablo, durumRenk } from './SiraliTablo';
 import { Bolum, Talimat } from './BolumAciklama';
@@ -25,7 +26,7 @@ export function IkizGorevler({ tum = false }: { tum?: boolean }) {
   const tur = (t: string) => <em className={`rozet ${t === 'Geçici Vekil' ? 'sari' : t === 'İkiz Görev' ? 'mavi' : 'lac'}`}>{t}</em>;
   return <details open={!tum}><summary>{tum ? 'İkiz Görev ve Geçici Vekil Atamaları' : 'İkiz Görevlerim'}{atamalar.length ? ` · ${atamalar.length}` : ''}</summary><Talimat b={tum ? 'İkiz Görev ve Geçici Vekil Atamaları' : 'İkiz Görevlerim'} />
     {m && <div className="not" role="status">{m}</div>}
-    <div className="not">Geçici Vekil ve İkiz Görev rolleri, rolün asıl sahibi atanınca kendiliğinden kapanır; açık işler Rol Devri göreviyle aktarılır.</div>
+    <Aciklama>Geçici Vekil ve İkiz Görev rolleri, rolün asıl sahibi atanınca kendiliğinden kapanır; açık işler Rol Devri göreviyle aktarılır.</Aciklama>
     {atamalar.length > 0 && <div className="tablo"><STablo className={`kartli ikiz-tablo${tum ? " ikiz-tum" : ""}`}><thead><tr>{tum && <th className="sut-dar">Kişi</th>}<th>Rol</th><th className="sut-dar">Atama Türü</th><th>Bağlı Roller</th><th className="sut-dar">Başlangıç</th></tr></thead>
       <tbody>{atamalar.map((a) => <tr key={a.kimlik}>{tum && <td data-ad="Kişi" className="sut-dar"><b>{a.ad_soyad}</b></td>}<td data-ad="Rol">{a.rol_adi}</td><td data-ad="Atama Türü" className="sut-dar">{tur(a.atama_turu)}</td><td data-ad="Bağlı Roller">{a.bagli ?? '—'}</td><td data-ad="Başlangıç" className="sut-dar">{a.baslangic ? a.baslangic.split('-').reverse().join('.') : '—'}</td></tr>)}</tbody></STablo></div>}
     {tum && v.devirler.length > 0 && <><Bolum b="Rol Devirleri" />

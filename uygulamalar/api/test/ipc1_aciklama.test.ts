@@ -24,6 +24,11 @@ describe('IPC-1 açıklama satırları', () => {
     }
     expect(ihlal).toEqual([]);
   });
+  it('IPC-1 taşıması: yönlendirici açıklama satırları ortak Aciklama bileşenindedir', () => {
+    let n = 0;
+    for (const f of readdirSync(WEB).filter((x) => x.endsWith('.tsx'))) n += (readFileSync(join(WEB, f), 'utf8').match(/<Aciklama[ >]/g) ?? []).length;
+    expect(n).toBeGreaterThanOrEqual(110);
+  });
   it('ortak bileşen etiketi ve sola yaslı görünümü taşır', () => {
     expect(readFileSync(join(WEB, 'Aciklama.tsx'), 'utf8')).toContain('<span className="ack-etiket">{etiket}:</span>');
     expect(readFileSync(join(WEB, 'stil_kabuk.css'), 'utf8')).toMatch(/\.aciklama \{[^}]*text-align: left;/);

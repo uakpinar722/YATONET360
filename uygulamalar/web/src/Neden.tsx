@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Aciklama } from './Aciklama';
 import { OnayaGonder } from './Dugme';
 import { STablo } from './SiraliTablo';
 import { istek } from './api';
@@ -38,7 +39,7 @@ export function NedenMetinleri() {
         <td data-ad="İşlem" className="sut-dar orta">{kilitli(t) ? <span className="not">Onay Bekleniyor</span> : <button type="button" className={`btn2 kucuk ${f.tur === t ? 'hayir' : d === 'Metin Yok' ? 'birincil' : 'git'}`} onClick={() => ac(t)}>{f.tur === t ? 'Formu Kapat' : d === 'Metin Yok' ? 'Metni Yaz' : 'Güncelle'}</button>}</td></tr>; })}</tbody></STablo></div>
     {f.tur && <div className="hm-form">
       <div className="hm-form-bas">{f.tur} <em className="rozet lac">{son(f.tur) ? `Sürüm ${son(f.tur)!.surum} → Yeni Sürüm` : 'İlk Sürüm'}</em></div>
-      <div className="not">Bu metin, çalışan bu onay işini yaparken ekrandaki Neden? bağlantısına bastığında görünür. Onaylayan kişiye bu onayın neden istendiğini, hangi kural veya mevzuattan kaynaklandığını ve onay verilmezse ne olacağını iki üç cümleyle, sade bir dille anlatınız.</div>
+      <Aciklama>Bu metin, çalışan bu onay işini yaparken ekrandaki Neden? bağlantısına bastığında görünür. Onaylayan kişiye bu onayın neden istendiğini, hangi kural veya mevzuattan kaynaklandığını ve onay verilmezse ne olacağını iki üç cümleyle, sade bir dille anlatınız.</Aciklama>
       <label htmlFor="nm-m">Gerekçe Metni</label><textarea id="nm-m" rows={5} value={f.metin} placeholder="Örnek yapı: Bu onay … nedeniyle gereklidir. Dayanağı … kuralıdır. Onay verilmeden … yapılamaz." onChange={(e) => setF({ ...f, metin: e.target.value })} />
       <label htmlFor="nm-b">Dayanak Belge ve Bölüm</label><input id="nm-b" value={f.belgeBolumu} placeholder="Belge adı ve bölüm numarası" onChange={(e) => setF({ ...f, belgeBolumu: e.target.value })} />
       <div className="dugmeler orta"><button type="button" className="btn2" onClick={() => setF({ tur: '', metin: '', belgeBolumu: '' })}>Vazgeç</button>

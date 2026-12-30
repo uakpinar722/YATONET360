@@ -1,4 +1,5 @@
 import { EksikSatiri } from './Eksik';
+import { Aciklama } from './Aciklama';
 import { OnayKoduYardim } from './DenemeKodu';
 import { Blok, IlkOn, useIlkOn } from './SiradakiAdim';
 import { STablo, durumRenk } from './SiraliTablo';
@@ -245,7 +246,7 @@ function GarantiKarari({ id, yap }: { id: string; yap: Yap }) {
 function TeslimeHazirGeriAl({ dosya, yap }: { dosya: string; yap: Yap }) {
   const [g, setG] = useState('');
   return <details><summary>Teslime Hazır Bildirimini Geri Al</summary>
-    <div className="not">Bildirim yanlışlıkla gönderildiyse ve teslim henüz başlamadıysa kullanınız. Yat sahibine "henüz hazır değil" bildirimi gider; süre ve barınma kartları geri çekilir.</div>
+    <Aciklama>Bildirim yanlışlıkla gönderildiyse ve teslim henüz başlamadıysa kullanınız. Yat sahibine "henüz hazır değil" bildirimi gider; süre ve barınma kartları geri çekilir.</Aciklama>
     <label htmlFor={`thg-${dosya}`}>Geri Alma Gerekçesi</label><input required id={`thg-${dosya}`} value={g} onChange={(e) => setG(e.target.value)} />
     <EksikSatiri eylem="Bildirim geri alınamaz" eksik={g.trim().length < 10 ? ['Geri Alma Gerekçesi (en az 10 karakter)'] : []} />
     <button className="btn2 kucuk ertele" disabled={g.trim().length < 10} onClick={() => void yap(() => istek(`/dosya/${dosya}/teslime-hazir-geri-al`, { gerekce: g.trim() }), 'Teslime Hazır bildirimi geri alındı; yat sahibine bildirildi.').then(() => setG(''))}>Bildirimi Geri Al</button>
@@ -520,7 +521,7 @@ export function MaliParametreler() {
   const oneri = l.some((x) => x.oneriVerir);
   return <><Bolum b="Mali Parametreler" /><AraKademesizDonem />{m && <div className="not" role="status">{m}</div>}
     {oneri && <><label htmlFor="mp-g">Değişiklik Gerekçesi</label><input required id="mp-g" value={g} onChange={(e) => setG(e.target.value)} />
-    <div className="not">Yeni değeri ilgili satıra yazıp "Onaya Gönder"e basınız; değişiklik Genel Müdür Yardımcısının görüşü ve CEO onayıyla yürürlüğe girer.</div></>}
+    <Aciklama>Yeni değeri ilgili satıra yazıp "Onaya Gönder"e basınız; değişiklik Genel Müdür Yardımcısının görüşü ve CEO onayıyla yürürlüğe girer.</Aciklama></>}
     <div className="tablo"><STablo className="kartli mp-tablo"><thead><tr><th>Parametre</th><th className="sut-dar tutar">Değer</th>{oneri && <th className="mp-yeni-sut">Yeni Değer</th>}</tr></thead>
       <tbody>{sirali.map((x) => <tr key={x.kod}>
         {/* CEO 15.12.2026: tablo sayfaya sığar; sahip, yürürlük ve onaylayan parametre adının altında */}
@@ -708,7 +709,7 @@ export function FirmaKapsamaRaporu() {
   return <><Bolum b="Firma Kapsama Raporu" ad={aday ? 'Aday Firma Kapsama Raporu' : 'Firma Kapsama Raporu'} />
     <label className="kutu"><input type="checkbox" checked={aday} onChange={(e) => setAday(e.target.checked)} /><span>Aday firmalar</span></label>
     {l.length === 0 ? <div className="ozet"><div className="not">Kayıt bulunmamaktadır.<div className="ilk-adim">İlk adım: Excel dosyasını yükleyerek toplu güncellemeyi başlatınız.</div></div></div> : <KapsamaTablosu l={l} />}
-    <div className="not">Kırmızı: firma yok · Sarı: tek firma · Yeşil: iki ve üzeri firma</div>
+    <Aciklama>Kırmızı: firma yok · Sarı: tek firma · Yeşil: iki ve üzeri firma</Aciklama>
     <RaporAltbilgisi donem="Güncel" suzgec={aday ? 'Aday firmalar' : 'Kayıtlı firmalar'} veri={l} />
     {!aday && <AgGelistirme l={l} />}</>;
 }

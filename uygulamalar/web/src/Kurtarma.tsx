@@ -1,4 +1,5 @@
 import { OnayaGonder } from './Dugme';
+import { Aciklama } from './Aciklama';
 import { STablo } from './SiraliTablo';
 import { Bos } from './Bos';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -45,7 +46,7 @@ export function HesapKurtarma() {
           <textarea required id="hk-t" rows={2} value={teyit} onChange={(e) => setTeyit(e.target.value)} placeholder="Kimliği nasıl doğruladınız?" />
           <label htmlFor="hk-n">Neden</label>
           <textarea required id="hk-n" rows={2} value={neden} onChange={(e) => setNeden(e.target.value)} placeholder="Ör. Telefon kayboldu" />
-          <div className="not">Onaylanınca kullanıcının doğrulama uygulaması sıfırlanır ve açık oturumları kapanır.</div>
+          <Aciklama>Onaylanınca kullanıcının doğrulama uygulaması sıfırlanır ve açık oturumları kapanır.</Aciklama>
           {h.yol === null && <div className="hata">Bu kullanıcı grubu için teyit makamı tanımlı değildir.</div>}
           <div className="dugmeler">{h.makam ? <OnayaGonder rol={h.makam} className="btn" disabled={!teyit.trim() || !neden.trim() || h.yol === null}>{h.yol ?? 'Onaya Gönder'}</OnayaGonder> : <button className="btn" disabled={!teyit.trim() || !neden.trim() || h.yol === null}>{h.yol ?? 'Onaya Gönder'}</button>}</div>
         </form>

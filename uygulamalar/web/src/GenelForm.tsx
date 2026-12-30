@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Aciklama } from './Aciklama';
 import { istek } from './api';
 import { Talimat } from './BolumAciklama';
 import { STablo, durumRenk } from './SiraliTablo';
@@ -38,7 +39,7 @@ export function GenelForm({ dosya, isEmri }: { dosya?: string; isEmri?: string }
       <a className="lnk" href={`/api/form-kaydi/${x.kimlik}/pdf`} download>PDF</a>{/* YG-665 */}
       {x.durum === 'Açık' && x.benim && <div className="dugmeler"><button className="btn2 kucuk birincil cerceve" onClick={() => ac(x.form_kodu, x)}>Düzenle</button><button className="btn2 kucuk" onClick={() => gonder(x.kimlik)}>{x.kontrol && x.kontrol !== '—' ? `Kontrole Gönder (${x.kontrol})` : 'Kontrole Gönder'}</button></div>}</td></tr>)}</tbody></STablo></div>}
     <label htmlFor="gf-kod">Yeni Form</label><select id="gf-kod" value={duzelt ? '' : kod} onChange={(e) => ac(e.target.value)}><option value="">Seçiniz</option>{araclar.map((a) => <option key={a.kod} value={a.kod}>{dis ? a.ad : `${a.kod} · ${a.ad}`}</option>)}</select>
-    {t && <div className="izgara"><b>{dis ? t.ad : `${t.kod} · ${t.ad} · R${t.surum}`}</b>{!duzelt && Object.keys(t.onceden ?? {}).length > 0 && <div className="not">Bazı alanlar önceki kayıt ve dosya verisinden doldurulmuştur; kontrol ederek kaydediniz.</div>}{t.alanlar.map(alan)}
+    {t && <div className="izgara"><b>{dis ? t.ad : `${t.kod} · ${t.ad} · R${t.surum}`}</b>{!duzelt && Object.keys(t.onceden ?? {}).length > 0 && <Aciklama>Bazı alanlar önceki kayıt ve dosya verisinden doldurulmuştur; kontrol ederek kaydediniz.</Aciklama>}{t.alanlar.map(alan)}
       <div className="not">{t.onaylayan && t.onaylayan !== '—' ? `Gönderilecek: ${t.onaylayan}` : 'Kontrol gerektirmez; gönderilince onaylı olur.'}</div>
       <button className="btn kucuk" onClick={kaydet}>{duzelt ? 'Düzeltmeyi Kaydet' : 'Kaydet'}</button></div>}</details>;
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Aciklama } from './Aciklama';
 import { Bos } from './Bos';
 import { STablo } from './SiraliTablo';
 import { istek } from './api';
@@ -9,9 +10,9 @@ type K = { kod: string; ana_brans: string; tali_brans: string; islem: string; bi
 export function KartelaGoruntule() {
   const [q, setQ] = useState(''); const [l, setL] = useState<K[]>([]);
   useEffect(() => { const s = q.trim(); if (s.length < 2) { setL([]); return; } const t = setTimeout(() => { void istek<K[]>(`/kartela/ara?q=${encodeURIComponent(s)}`).then(setL).catch(() => setL([])); }, 250); return () => clearTimeout(t); }, [q]);
-  return <><h1>Fiyat Kartelası</h1><div className="not">Kartela işlemleri fiyatsız gösterilir; fiyat teklif talebinde iletilir.</div>
+  return <><h1>Fiyat Kartelası</h1><Aciklama>Kartela işlemleri fiyatsız gösterilir; fiyat teklif talebinde iletilir.</Aciklama>
     <label htmlFor="kg-q">İşlem veya Kod</label><input id="kg-q" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" />
-    <div className="ozet">{q.trim().length < 2 ? <div className="not">Aramak için en az iki harf yazınız.</div> : l.length === 0 ? <Bos m="Sonuç bulunmamaktadır." adim="Aramayı kalem adı, kodu veya branşla yeniden deneyiniz." /> : <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Kod</th><th>Branş</th><th>İşlem</th><th className="sut-dar">Birim</th></tr></thead>
+    <div className="ozet">{q.trim().length < 2 ? <Aciklama>Aramak için en az iki harf yazınız.</Aciklama> : l.length === 0 ? <Bos m="Sonuç bulunmamaktadır." adim="Aramayı kalem adı, kodu veya branşla yeniden deneyiniz." /> : <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Kod</th><th>Branş</th><th>İşlem</th><th className="sut-dar">Birim</th></tr></thead>
       <tbody>{l.map((x) => <tr key={x.kod}><td data-ad="Kod" className="sut-dar"><b>{x.kod}</b></td><td data-ad="Branş">{x.ana_brans}{x.tali_brans ? ` / ${x.tali_brans}` : ''}</td><td data-ad="İşlem">{x.islem}</td><td data-ad="Birim" className="sut-dar">{x.birim}</td></tr>)}</tbody></STablo></div>}</div></>;
 }
 

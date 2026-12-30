@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { Aciklama } from './Aciklama';
 import { STablo } from './SiraliTablo';
 import { Bos } from './Bos';
 import { istek } from './api';
@@ -48,7 +49,7 @@ export function VekaletSayfasi() {
             <div><label htmlFor="v-b">Başlangıç Tarihi</label><input required id="v-b" type="date" value={bas} onChange={(e) => setBas(e.target.value)} /></div>
             <div><label htmlFor="v-s">Bitiş Tarihi</label><input required id="v-s" type="date" value={bit} onChange={(e) => setBit(e.target.value)} /></div>
           </div>
-          <div className="not">Vekâlet en fazla 30 gün olabilir; bitiş tarihinde kendiliğinden kapanır.</div>
+          <Aciklama>Vekâlet en fazla 30 gün olabilir; bitiş tarihinde kendiliğinden kapanır.</Aciklama>
           <button className="btn" disabled={!asil || !vekil || !kapsam.trim() || !bas || !bit || (neden === 'Diğer' && nedenAciklamasi.trim().length < 5)}>Vekâlet Tanımla</button>
         </form>
       )}

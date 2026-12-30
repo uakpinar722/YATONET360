@@ -1,4 +1,5 @@
 import { Blok } from './SiradakiAdim';
+import { Aciklama } from './Aciklama';
 import { useEffect, useRef, useState } from 'react';
 import { istek } from './api';
 import { belgeYukle } from './Kalite';
@@ -24,7 +25,7 @@ export function PortalaAc({ dosya }: { dosya: string }) {
     {m && <div className="not" role="status">{m}</div>}
     <label htmlFor="pf-d">Fotoğraf, Video veya PDF</label><input id="pf-d" type="file" accept=".jpg,.jpeg,.png,.webp,.heic,.mp4,.mov,.pdf" onChange={(e) => { const f = e.target.files?.[0]; if (f) sec(f); }} />
     {h && <div className="hata" role="alert">{h}</div>}
-    {onizleme && <><div className="not">Firma adı, logosu veya imzası görünen alanları fareyle ya da parmakla sürükleyerek kapatınız; yat sahibine yalnız kapatılmış kopya gider.</div>
+    {onizleme && <><Aciklama>Firma adı, logosu veya imzası görünen alanları fareyle ya da parmakla sürükleyerek kapatınız; yat sahibine yalnız kapatılmış kopya gider.</Aciklama>
       <div ref={kutu} style={{ position: 'relative', display: 'inline-block', maxWidth: '100%', touchAction: 'none', cursor: 'crosshair', userSelect: 'none' }}
         onPointerDown={(e) => { bas.current = konum(e); (e.target as Element).setPointerCapture?.(e.pointerId); }}
         onPointerMove={(e) => { if (bas.current) setTaslak(alan(bas.current, konum(e))); }}

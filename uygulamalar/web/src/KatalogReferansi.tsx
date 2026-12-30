@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Aciklama } from './Aciklama';
 import { istek } from './api';
 import { BelgeSec } from './Kalite';
 import { Talimat } from './BolumAciklama';
@@ -17,7 +18,7 @@ export function KatalogReferansi({ dosya }: { dosya: string }) {
     {x.teknik_bilgi && <div className="soru"><span>Teknik bilgi: {x.teknik_bilgi}{x.bilgi_kaynagi ? ` · Kaynak: ${x.bilgi_kaynagi}` : ''}</span></div>}
     {x.foto_belge_ref && <div className="soru"><span><a href={`/api/belge/${x.foto_belge_ref}/surum/1/indir`} target="_blank" rel="noreferrer">Keşif fotoğrafı</a></span></div>}
     {v.bransOnerisi.length > 0 && <div className="soru"><span>Teknik Uzman ataması için branş önerisi: {v.bransOnerisi.join(', ')}</span></div>}
-    {v.teknik && x.durum !== 'Tamam' && <div className="tam"><div className="not">Eksik bilgiyi keşiften veya ruhsattan işleyiniz.</div>
+    {v.teknik && x.durum !== 'Tamam' && <div className="tam"><Aciklama>Eksik bilgiyi keşiften veya ruhsattan işleyiniz.</Aciklama>
       <label htmlFor="kr-k">Kaynak</label><select id="kr-k" value={g.kaynak} onChange={(e) => setG({ ...g, kaynak: e.target.value })}><option>Teknik Uzman keşfi</option><option>Ruhsat / plaka</option></select>
       <BelgeSec ad="Keşif Fotoğrafı" bagTuru="Dosya" bagKimligi={dosya} deger={g.belge} sec={(b) => setG({ ...g, belge: b })} />
       <label htmlFor="kr-t">Teknik Bilgi (Boy, Gövde, Tahrik Vb.)</label><input id="kr-t" value={g.teknik} onChange={(e) => setG({ ...g, teknik: e.target.value })} />

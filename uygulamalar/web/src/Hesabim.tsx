@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { Aciklama } from './Aciklama';
 import { istek, wifiBekleAyarla, wifiBekleSecili } from './api';
 import { BiyometrikGiris, IzinYonetimi } from './Izinler';
 import { OnayYetkisi } from './Nitelik';
@@ -30,7 +31,7 @@ export function ParolaYenile({ belirtec, bitti }: { belirtec: string; bitti: () 
         </>) : (
           <form onSubmit={(e) => void gonder(e)}>
             <h2>Yeni Parola Belirleyiniz</h2>
-            <div className="not">Parolanız en az 12 karakterden oluşmalıdır. Güvenliğiniz için, sızdırıldığı bilinen parolalar sistem tarafından kabul edilmemektedir.</div>
+            <Aciklama>Parolanız en az 12 karakterden oluşmalıdır. Güvenliğiniz için, sızdırıldığı bilinen parolalar sistem tarafından kabul edilmemektedir.</Aciklama>
             <label htmlFor="y1">Parola</label>
             <input id="y1" type="password" autoComplete="new-password" value={p1} onChange={(e) => setP1(e.target.value)} />
             <div className="not">{[...p1].length >= 12 ? '✔' : '○'} En Az 12 Karakter</div>
@@ -110,7 +111,7 @@ export function Profilim({ roller, ek }: { roller?: { kimlik: string; rol_adi: s
       {!p.dis && <DogumGunum />}{/* EKSD-43 (CEO 22.12.2026): personel bölümleri dış kullanıcıda istek atılmadan gizlenir */}
       {p.iletisimGecmisi.length > 0 && <>
         <h2 className="ara">Önceki İletişim Bilgileri</h2>
-        <div className="not">Bildirimler yalnız güncel bilgilerinize gönderilir; önceki bilgiler geçmiş kayıtlarda kanıt olarak korunur.</div>
+        <Aciklama>Bildirimler yalnız güncel bilgilerinize gönderilir; önceki bilgiler geçmiş kayıtlarda kanıt olarak korunur.</Aciklama>
         {p.iletisimGecmisi.map((x) => <div key={`${x.tur}${x.deger}${x.bitis}`}>{x.tur}: {x.deger} · {x.baslangic} – {x.bitis}</div>)}
       </>}
 
@@ -123,7 +124,7 @@ export function Profilim({ roller, ek }: { roller?: { kimlik: string; rol_adi: s
 
       {p.dis && (<>
         <h2 className="ara">Bildirim Kanalı</h2>
-        <div className="not">İş bildirimleriniz seçtiğiniz kanaldan iletilir; bu bildirimler kapatılamaz. Onay kodları her zaman SMS ile gönderilir.</div>
+        <Aciklama>İş bildirimleriniz seçtiğiniz kanaldan iletilir; bu bildirimler kapatılamaz. Onay kodları her zaman SMS ile gönderilir.</Aciklama>
         <div className="satir2">
           {['E-posta', 'SMS', 'WhatsApp'].map((k) => (
             <button key={k} type="button" className={`secenek orta${p.kanal === k ? ' secili-kart' : ''}`} onClick={() => void yap(() => istek('/profil/kanal', { kanal: k }), 'Kanal tercihiniz kaydedilmiştir.')}><b>{k}</b></button>
@@ -132,16 +133,16 @@ export function Profilim({ roller, ek }: { roller?: { kimlik: string; rol_adi: s
       </>)}
 
       <h2 className="ara">Hatırlatma</h2>{/* CEO 16.12.2026 */}
-      <div className="not">Süresi yaklaşan işleriniz ve toplantılarınız ekranın ortasında hatırlatılır. Hatırlatmayı kapatabilir, toplantıdan ve işin son tarihinden ne kadar önce hatırlatılacağını seçebilirsiniz.</div>
+      <Aciklama>Süresi yaklaşan işleriniz ve toplantılarınız ekranın ortasında hatırlatılır. Hatırlatmayı kapatabilir, toplantıdan ve işin son tarihinden ne kadar önce hatırlatılacağını seçebilirsiniz.</Aciklama>
       <button type="button" className="btn2" onClick={hatirlatmaAyariAc}>Hatırlatma Ayarları</button>
 
       <h2 className="ara">Dosya Yükleme</h2>{/* YG-496 */}
       <label className="kutu"><input type="checkbox" checked={wifi} onChange={(e) => { wifiBekleAyarla(e.target.checked); setWifi(e.target.checked); }} /><span>Büyük dosyaları mobil veride gönderme; Wi-Fi bağlantısını bekle</span></label>
-      <div className="not">Bu tercih yalnız bu cihazda geçerlidir. Kesilen yükleme, aynı dosya yeniden seçildiğinde kaldığı yerden sürer.</div>
+      <Aciklama>Bu tercih yalnız bu cihazda geçerlidir. Kesilen yükleme, aynı dosya yeniden seçildiğinde kaldığı yerden sürer.</Aciklama>
 
       {(p.dis ? p.izinler.length > 0 : ozel.length > 0) && (<>
         <h2 className="ara">İzinlerim</h2>
-        <div className="not">Bu izinler isteğe bağlıdır; dilediğiniz an tek adımda geri alabilirsiniz.</div>
+        <Aciklama>Bu izinler isteğe bağlıdır; dilediğiniz an tek adımda geri alabilirsiniz.</Aciklama>
         {ozel.map(kutu)}
         {/* CEO 14.12.2026: pazarlama amaçları ve ticari ileti kanalları yalnız dış kullanıcılar içindir (YG-1207, YG-1208); personelde özel gün rızaları kalır. */}
         {p.dis && amac.length > 0 && <label>İşleme Amaçları</label>}{p.dis && amac.map(kutu)}
@@ -152,13 +153,13 @@ export function Profilim({ roller, ek }: { roller?: { kimlik: string; rol_adi: s
       {/* EKSD-22 (CEO 22.12.2026): dış kullanıcıda Veri İhlali Bildir üst çubukta değil, Profil ve Yardım sayfalarındadır; aynı bildirim penceresini açar. */}
       {p.dis && <>
         <h2 className="ara">Veri İhlali Bildir</h2>
-        <div className="not">Kişisel verilerinizin izinsiz görüldüğünü, kaybolduğunu veya değiştirildiğini düşünüyorsanız bildiriniz; bildiriminiz Bilgi İşlem Uzmanı ile Hukuk, Risk ve Uyum Direktörüne iletilir.</div>
+        <Aciklama>Kişisel verilerinizin izinsiz görüldüğünü, kaybolduğunu veya değiştirildiğini düşünüyorsanız bildiriniz; bildiriminiz Bilgi İşlem Uzmanı ile Hukuk, Risk ve Uyum Direktörüne iletilir.</Aciklama>
         <button type="button" className="btn2 ertele" onClick={() => window.dispatchEvent(new Event('ihlal-ac'))}>Veri İhlali Bildir</button>
       </>}
       {ek}
       {p.dis && <>
         <h2 className="ara">Hesabımı Kapat</h2>
-        <div className="not">Hesabınız kapatılır; dosya kayıtları yasal saklama süresince korunur.</div>
+        <Aciklama>Hesabınız kapatılır; dosya kayıtları yasal saklama süresince korunur.</Aciklama>
         <label className="kutu"><input type="checkbox" checked={kapat} onChange={(e) => setKapat(e.target.checked)} /><span>Hesabımın kapatılacağını anladım.</span></label>
         <button className="btn hayir" disabled={!kapat} onClick={() => void yap(() => istek('/hesabim/kapatma-talebi', { onay: true }).then(() => { window.location.reload(); }), 'Hesabınız kapatıldı.')}>Hesabımı Kapat</button>
       </>}
@@ -183,7 +184,7 @@ export function Profilim({ roller, ek }: { roller?: { kimlik: string; rol_adi: s
         <input id="py" type="password" autoComplete="new-password" value={yeni} onChange={(e) => setYeni(e.target.value)} />
         <div className="not">{[...yeni].length >= 12 ? '✔' : '○'} En Az 12 Karakter</div>
         <button className="btn" disabled={!eski || [...yeni].length < 12}>Parolamı Değiştir</button>
-        <div className="not">Parola değişince hatırlanan cihazlar da unutulur; bu cihazlarda yeniden doğrulama kodu sorulur.</div>
+        <Aciklama>Parola değişince hatırlanan cihazlar da unutulur; bu cihazlarda yeniden doğrulama kodu sorulur.</Aciklama>
       </form>
       <HatirlananCihazlar />{/* BH-1 */}
       {!p.dis && <GorevTanimim />}{/* YG-1627: LGM personelinde Görev Tanımım */}
@@ -204,7 +205,7 @@ function HatirlananCihazlar() {
   if (!l) return null;
   return <>
     <h2 className="ara">Hatırlanan Cihazlar</h2>
-    <div className="not">Girişte “Bu cihazı 30 gün hatırla” işaretlenen cihazlarda yalnız parola sorulur. Tanımadığınız bir cihaz görürseniz unutturunuz ve parolanızı değiştiriniz.</div>
+    <Aciklama>Girişte “Bu cihazı 30 gün hatırla” işaretlenen cihazlarda yalnız parola sorulur. Tanımadığınız bir cihaz görürseniz unutturunuz ve parolanızı değiştiriniz.</Aciklama>
     {m && <div className="not" role="status">{m}</div>}
     {l.length === 0 ? <div className="not">Hatırlanan cihaz yok.</div> : <>
       <div className="tablo"><STablo className="kartli"><thead><tr><th>Hatırlama Tarihi</th><th>Son Kullanım</th><th>Geçerlilik Sonu</th><th>Adres</th><th /></tr></thead>

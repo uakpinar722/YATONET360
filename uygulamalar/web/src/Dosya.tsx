@@ -190,7 +190,7 @@ export function Dosyalar({ ben, acikDosya, acildi }: { ben: Ben; acikDosya: stri
         <div><label htmlFor="dl-sira">Sırala</label><select id="dl-sira" value={SIRALAMA.findIndex((x) => x.s.i === dSira?.i && x.s.yon === dSira?.yon)} onChange={(e) => setDSira(SIRALAMA[Number(e.target.value)]?.s ?? null)}>{SIRALAMA.findIndex((x) => x.s.i === dSira?.i && x.s.yon === dSira?.yon) < 0 && <option value={-1}>Sütun Başlığına Göre</option>}{SIRALAMA.map((x, i) => <option key={x.ad} value={i}>{x.ad}</option>)}</select></div></div>
       {dosyalar.length === 0 ? <div className="ozet bos">Dosya bulunmamaktadır.{/* YG-1401: boş ekranda ilk adım */}
         <div className="ilk-adim">İlk adım: {ihbarci ? 'yukarıdaki "Yeni İhbar" düğmesiyle ihbarı kaydederek dosyayı başlatınız.' : ara ? 'aramayı temizleyerek tüm dosyalarınızı görebilirsiniz.' : 'size bir dosya atandığında burada listelenir ve Bugün sayfanıza bildirim düşer.'}</div></div> : (
-        <>{dosyalar.length >= 300 && <div className="not">Seçtiğiniz sıraya göre ilk 300 dosya gösterilmektedir. Aradığınız dosya listede yoksa Dosya Ara kutusuna dosya numarasını veya yat adını yazınız.</div>}
+        <>{dosyalar.length >= 300 && <Aciklama>Seçtiğiniz sıraya göre ilk 300 dosya gösterilmektedir. Aradığınız dosya listede yoksa Dosya Ara kutusuna dosya numarasını veya yat adını yazınız.</Aciklama>}
         <div className="tablo"><STablo className="kartli" sira={dSira} onSirala={setDSira} kutu={false}><thead><tr><th>Dosya No</th><th>Yat</th><th>Öncelik</th><th>Durum</th><th>Dosya Sorumlusu</th><th /></tr></thead>
           <tbody>{dosyaSayfasi.map((d) => <tr key={d.kimlik}><td data-ad="Dosya No">{d.dosya_no}</td><td data-ad="Yat">{d.yat_adi}</td><td data-ad="Öncelik"><Oncelik o={d.oncelik} /></td><td data-ad="Durum"><span className={`rozet ${STATU_RENK[d.statu] ?? 'gri'}`}>{d.statu}</span>{d.asama && <span className="durum-asama">{d.asama}</span>}{d.beklemede && <span className="rozet turuncu">Beklemede: {d.beklemede}</span>}</td><td data-ad="Dosya Sorumlusu">{d.dosya_sorumlusu ?? <span className="nk-yok">Atanmamış</span>}</td><td data-ad="İşlem"><button className="btn2 kucuk birincil" onClick={() => setDosyaId(d.kimlik)}>Aç</button></td></tr>)}</tbody>
         </STablo>{dosyaGezgini}</div></>
@@ -274,7 +274,7 @@ function IhbarFormu({ bitti }: { bitti: (id?: string) => void }) {
       <div className="iki-tarih"><div><label htmlFor="i-st">Telefon</label><input id="i-st" value={sahipTel} onChange={(e) => setSahipTel(e.target.value)} /></div><div><label htmlFor="i-se">E-posta</label><input id="i-se" type="email" value={sahipEp} onChange={(e) => setSahipEp(e.target.value)} /></div></div>
       <Bolum b="Olay" />
       <label htmlFor="i-konum">Adres (Yatın Mevcut Konumu)</label><ListeKutusu id="i-konum" secenekler={yerler} sira={yerEslesme} deger={konum} degis={setKonum} digerEtiket={DIGER_YER} elle={yerElle} elleDegis={setYerElle} yerTutucu="Marina veya liman adını yazıp seçiniz" elleYerTutucu="Yeri yazınız" />
-      {yerElle && <div className="not">Listede olmayan yeri elle yazınız; yer ana veriye eklenmek üzere Paydaş Yönetimi Uzmanına iletilir.</div>}
+      {yerElle && <Aciklama>Listede olmayan yeri elle yazınız; yer ana veriye eklenmek üzere Paydaş Yönetimi Uzmanına iletilir.</Aciklama>}
       <label htmlFor="i-durum">Yatın Mevcut Durumu</label><input id="i-durum" value={durum} onChange={(e) => setDurum(e.target.value)} />
       <label htmlFor="i-ik">İletişim Kişileri (Ad, Rol, Telefon)</label><textarea id="i-ik" rows={2} value={iKisi} onChange={(e) => setIKisi(e.target.value)} />
       <label htmlFor="i-ozet">Olay Özeti</label><textarea id="i-ozet" rows={3} value={ozet} onChange={(e) => setOzet(e.target.value)} />
@@ -489,9 +489,9 @@ function EkipToplu({ id, d, gonder }: { id: string; d: DosyaAyrinti; gonder: (at
   const eksik = roller.filter((r) => !sec[r]);
   return <fieldset className="form-kutu" id="et-ata"><legend className="fk-baslik">Dosya Ekibini Ata</legend>
     {on?.durum === 'İade Edildi' && <div className="uyari" role="status">Önceki öneri iade edildi{on.iade_gerekcesi ? `: ${on.iade_gerekcesi}` : ''}. Düzeltip yeniden gönderiniz.</div>}
-    <div className="not">Program her rol için kapasitesi en uygun kişiyi önerdi; gerekirse değiştiriniz. Kendinizi seçtiğiniz rol olursa öneri tek onayla kesinleşir; onay makamını program belirler.</div>
+    <Aciklama>Program her rol için kapasitesi en uygun kişiyi önerdi; gerekirse değiştiriniz. Kendinizi seçtiğiniz rol olursa öneri tek onayla kesinleşir; onay makamını program belirler.</Aciklama>
     <div className="form-uc">{roller.map((r) => <div key={r}><label htmlFor={`et-${r}`}>{r}</label><select id={`et-${r}`} value={sec[r] ?? ''} onChange={(e) => setSec({ ...sec, [r]: e.target.value })}><option value="">Seçiniz</option>{(adaylar[r] ?? []).map((a) => <option key={a.kimlik} value={a.kimlik} disabled={a.oran !== null && a.oran >= 100}>{a.ad_soyad}{a.oran !== null ? ` · Kapasite %${a.oran}` : ''}</option>)}</select></div>)}</div>
-    {bg && !tuVar && <div className="not">Teknik Uzman, boy ve gövde malzemesi girildikten sonra atanır (Yat bölümü).</div>}
+    {bg && !tuVar && <Aciklama>Teknik Uzman, boy ve gövde malzemesi girildikten sonra atanır (Yat bölümü).</Aciklama>}
     <EksikSatiri eksik={eksik} kucuk={false} eylem="Ekip atanamaz" alanlar={eksik.map((r) => ({ ad: r, id: `et-${r}`, dolu: false }))} />
     <button type="button" className="btn2 birincil" disabled={eksik.length > 0} onClick={() => gonder(Object.fromEntries(roller.map((r) => [r, sec[r]!])))}>Ekibi Ata</button>
   </fieldset>;
@@ -699,13 +699,13 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
         {yatKayit && <DurumSatiri tur="tamam" bas="Yat bilgisi kaydedildi." />}
       </Blok>
       {d.izinler.includes('dosya.ata.operasyon') && !['Kapalı', 'Teknik Kapalı'].includes(d.statu) && <Blok baslik="Alt Dosya">
-        <div className="not">Ayrı yetki veya bütçe gerektiren iş için ana dosyaya bağlı alt dosya açılır; taraflar kopyalanır, ekip ayrıca atanır.</div>
+        <Aciklama>Ayrı yetki veya bütçe gerektiren iş için ana dosyaya bağlı alt dosya açılır; taraflar kopyalanır, ekip ayrıca atanır.</Aciklama>
         <label htmlFor="ad-t">Kısa Teknik Tanım</label><input required id="ad-t" value={alt.tanim} onChange={(e) => setAlt({ ...alt, tanim: e.target.value })} />
         <label htmlFor="ad-g">Ayrı Dosya Gerekçesi</label><input required id="ad-g" value={alt.gerekce} onChange={(e) => setAlt({ ...alt, gerekce: e.target.value })} />
         <button className="btn2 birincil" disabled={!alt.tanim.trim() || !alt.gerekce.trim()} onClick={() => void yap(() => istek(`/dosya/${id}/alt-dosya`, alt))}>Alt Dosya Aç</button>
       </Blok>}
       {d.izinler.includes('dosya.ata.operasyon') && d.statu !== 'Kapalı' && <Blok baslik="Mükerrer Dosyayı Birleştir">
-        <div className="not">Bu dosya kapanır, Birleştirildi statüsü alır; bekleyen görevler, onaylar ve açık süre sayaçları ana dosyaya geçer. Belgeler kopyalanmaz.</div>
+        <Aciklama>Bu dosya kapanır, Birleştirildi statüsü alır; bekleyen görevler, onaylar ve açık süre sayaçları ana dosyaya geçer. Belgeler kopyalanmaz.</Aciklama>
         <label htmlFor="br-a">Ana Dosya</label><KayitSecici id="br-a" deger={birA} sec={setBirA} ara={(q) => istek<{ dosya_no: string; yat_adi: string; statu: string }[]>(`/dosya/${id}/birlestir/ara?q=${encodeURIComponent(q)}`).then((l) => l.map((x) => ({ deger: x.dosya_no, ad: x.dosya_no, etiketler: [x.yat_adi, x.statu] })))} ipucu="Dosya No veya Yat Adı" bos={{ m: 'Birleştirilebilecek dosya bulunmamaktadır.', adim: 'Ana dosya açık olmalı ve görebildiğiniz dosyalar arasında bulunmalıdır; ana dosyanın Dosya Sorumlusuyla görüşünüz.' }} />
         <label htmlFor="br-g">Gerekçe</label><input required id="br-g" value={birG} onChange={(e) => setBirG(e.target.value)} />
         <button className="btn2 birincil" disabled={!birA.trim() || !birG.trim()} onClick={() => void yap(() => istek(`/dosya/${id}/birlestir`, { anaNo: birA, gerekce: birG }))}>Dosyayı Birleştir</button>
@@ -1205,7 +1205,7 @@ function VefatTemsilci({ id, belgeler, tamam }: { id: string; belgeler: Belge[];
   const [t, setT] = useState(''); const [e, setE] = useState(''); const [b, setB] = useState(''); const [m, setM] = useState('');
   const kaydet = () => { setM(''); void istek(`/dosya/${id}/vefat-temsilci`, { temsilci: t.trim(), eposta: e.trim(), belge: b }).then(() => tamam('Temsilci kaydedildi; vefat askısı kalktı ve işlemler yeniden başladı.')).catch((x: Error) => setM(x.message)); };
   return <div id="vt-k" className="form-kutu"><Bolum b="Vefat Temsilcisi Kaydı" />
-    <div className="not">Mirasçılık belgesini dosyaya yükleyin, temsilcinin adını ve e-postasını yazıp Kaydet deyin; işlemler yeniden başlar ve bekletilen bilgilendirme Dosya Sorumlusunca gönderilebilir.</div>
+    <Aciklama>Mirasçılık belgesini dosyaya yükleyin, temsilcinin adını ve e-postasını yazıp Kaydet deyin; işlemler yeniden başlar ve bekletilen bilgilendirme Dosya Sorumlusunca gönderilebilir.</Aciklama>
     {belgeler.length === 0 ? <Bos m="Dosyaya yüklenmiş belge bulunmamaktadır." adim="Mirasçılık belgesini aşağıdaki Belgeler bölümünde Belge Yükle alanından yükleyiniz; belge burada seçilebilir olur." /> : <>
       <div className="form-iki"><div><label htmlFor="vt-t">Temsilci (Ad Soyad)</label><input required id="vt-t" value={t} onChange={(x) => setT(x.target.value)} /></div>
         <div><label htmlFor="vt-e">E-posta</label><input required id="vt-e" type="email" value={e} onChange={(x) => setE(x.target.value)} /></div></div>
@@ -1265,7 +1265,7 @@ function OzetDuzenle({ id, musteriTuru, tanim, konum, yenile }: { id: string; mu
     <label htmlFor={`od-t-${id}`}>Kısa Teknik Tanım</label><input id={`od-t-${id}`} value={f.tanim} onChange={(e) => setF({ ...f, tanim: e.target.value })} />
     <label htmlFor={`od-k-${id}`}>Konum</label><ListeKutusu id={`od-k-${id}`} secenekler={yerler} sira={yerEslesme} deger={f.konum} degis={(x) => setF({ ...f, konum: x })} digerEtiket="Listede yok" elle={konumElle} elleDegis={setKonumElle} yerTutucu="Marina, liman veya tesis adını yazıp seçiniz" elleYerTutucu="Yeri yazınız" />
     {musteriTuru !== 'Belirlenmedi' && <><label htmlFor={`od-m-${id}`}>Müşteri Türü</label><select id={`od-m-${id}`} value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}>{['Bireysel Müşteri', 'Kurumsal Müşteri', 'Sigorta Şirketi'].map((x) => <option key={x}>{x}</option>)}</select>
-      {f.tur !== musteriTuru && <div className="not">Müşteri türü değişince dosya niteliği ve ödeme sorumlusu yeni türe göre kurulur. Teklif onaya gittiyse değişiklik Operasyon Müdürü onayına gider; fatura veya tahsilat kaydı varsa değiştirilemez.</div>}</>}
+      {f.tur !== musteriTuru && <Aciklama>Müşteri türü değişince dosya niteliği ve ödeme sorumlusu yeni türe göre kurulur. Teklif onaya gittiyse değişiklik Operasyon Müdürü onayına gider; fatura veya tahsilat kaydı varsa değiştirilemez.</Aciklama>}</>}
     <div className="iki-tarih"><div><label htmlFor={`od-g-${id}`}>Gerekçe</label><select id={`od-g-${id}`} required value={gTur} onChange={(e) => setGTur(e.target.value)}><option value="">Seçiniz</option>{['Yanlış girilmiş', 'Yeni bilgi geldi', 'Yat sahibi bildirdi', 'Diğer'].map((x) => <option key={x}>{x}</option>)}</select></div>
       <div><label htmlFor={`od-ge-${id}`}>{gTur === 'Diğer' ? 'Gerekçe Açıklaması' : <>Ek Açıklama <span className="istege-bagli">(İsteğe Bağlı)</span></>}</label><input id={`od-ge-${id}`} value={gEk} onChange={(e) => setGEk(e.target.value)} /></div></div>
     <EksikSatiri eksik={gEksik} eylem="Dosya bilgisi kaydedilemez" alanlar={gEksik.map((a) => ({ ad: a, id: a === 'Gerekçe' ? `od-g-${id}` : `od-ge-${id}`, dolu: false }))} />

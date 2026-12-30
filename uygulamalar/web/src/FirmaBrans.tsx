@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { Aciklama } from './Aciklama';
 import { istek } from './api';
 import { Bolum } from './BolumAciklama';
 import { OnayaGonder } from './Dugme';
@@ -36,7 +37,7 @@ export function FirmaBrans({ id, yap, kayit = true, onay = false }: { id: string
     {on && <div className="not">Ölçütlere göre önerilen seviye: <b>{on.seviye}</b> ({on.gerekce})</div>}
     <div className="yan"><label htmlFor="fb-s">Verilecek Seviye</label><select id="fb-s" value={f.seviye} onChange={(e) => setF({ ...f, seviye: e.target.value })}><option value="">Önerilen seviye</option>{['Y1', 'Y2', 'Y3', 'Y4'].map((x) => <option key={x} disabled={Boolean(on && x > on.seviye)}>{x}</option>)}</select>
     <label htmlFor="fb-i">Kısıt / İstisna (Alt veya Tali Branş)</label><input id="fb-i" value={f.kisit} onChange={(e) => setF({ ...f, kisit: e.target.value })} /></div>
-    {kayit ? <><div className="not">Seviye Strateji ve Paydaş İlişkileri Direktörünün onayıyla kesinleşir.</div>
+    {kayit ? <><Aciklama>Seviye Strateji ve Paydaş İlişkileri Direktörünün onayıyla kesinleşir.</Aciklama>
       <OnayaGonder rol="Strateji ve Paydaş İlişkileri Direktörü" disabled={!f.brans.trim()} onClick={() => void yap(() => istek(`/firma/${id}/brans-onerisi`, { brans: f.brans, kapsama: f.kapsama, bolge: f.bolge || undefined, deneyim: f.deneyim ? Number(f.deneyim) : undefined, belgeli: f.belgeli, uretici: f.uretici, muhendislik: f.muhendislik, seviye: f.seviye || undefined, kisit: f.kisit || undefined }), 'Branş yetkinliği önerisi Strateji ve Paydaş İlişkileri Direktörüne gönderildi.').then(() => setN(n + 1))}>Onaya Gönder</OnayaGonder></>
     : onay && <button className="btn2 birincil" disabled={!f.brans.trim()} onClick={() => void yap(() => istek(`/firma/${id}/brans`, { brans: f.brans, kapsama: f.kapsama, bolge: f.bolge || undefined, deneyim: f.deneyim ? Number(f.deneyim) : undefined, belgeli: f.belgeli, uretici: f.uretici, muhendislik: f.muhendislik, seviye: f.seviye || undefined, kisit: f.kisit || undefined }), 'Branş yetkinliği kaydedildi.').then(() => setN(n + 1))}>Yetkinliği Kaydet</button>}</>)}</>;
 }

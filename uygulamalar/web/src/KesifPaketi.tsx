@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { Aciklama } from './Aciklama';
 import { istek } from './api';
 import { YAZISMA_DOSYA } from './Iletisim';
 import { TaslakNotu, taslakTemizle, taslakVar, useTaslakDurum } from './taslak'; // DMO-6
@@ -247,7 +248,7 @@ export function KesifPaketiKontrol({ id, eskiCetvel, yenile }: { id: string; esk
       <div className="not">Rev.{p.surum} · {p.rapor.firma} · Rapor No: {p.rapor.rapor_no} · <em className={`rozet ${durumRenk(p.durum)}`}>{p.durum === 'Kontrolde' ? 'LGM Kontrolünde' : p.durum}</em></div>
       {v.revizeIstenebilir && (rv === null ? <div className="dugmeler"><button className="btn2 kucuk ertele" onClick={() => setRv('')}>Firmadan Revize Teklif İste</button></div>
         : <div className="ozet"><label htmlFor={`rv-${id}`}>Revize Gerekçesi</label><input id={`rv-${id}`} required placeholder="Örnek: Boya kaleminin miktarı ve birim fiyatı yeniden değerlendirilmeli" value={rv} onChange={(e) => setRv(e.target.value)} />
-          <div className="not">Firmanın Rapor adımı önceki bilgilerle yeniden açılır; firma gönderince yeni sürüm kontrol ve ortak onaydan geçer, fiyat teklifi kendiliğinden revize olur ve bekleyen müşteri onayı yeni sürümle yeniden gönderilir.</div>
+          <Aciklama>Firmanın Rapor adımı önceki bilgilerle yeniden açılır; firma gönderince yeni sürüm kontrol ve ortak onaydan geçer, fiyat teklifi kendiliğinden revize olur ve bekleyen müşteri onayı yeni sürümle yeniden gönderilir.</Aciklama>
           <div className="dugmeler"><button className="btn2 kucuk ertele" disabled={rv.trim().length < 5} onClick={() => void yap(() => istek(`/dosya/${id}/kesif-paketi/revize-iste`, { gerekce: rv.trim() }), 'Revize teklif firmadan istendi.').then(() => setRv(null))}>Revize İste</button><button type="button" className="btn2 kucuk" onClick={() => setRv(null)}>Vazgeç</button></div></div>)}{/* DMO-10 A */}
       <OrtakKararYolu d={p.ortak} satirsiz aciklama={KESIF_ORTAK_ACIKLAMA} />
       {/* F4 (CEO 26.12.2026, ADM-1 A): parasal onay ortak onay kartının üçüncü imzasıdır; sıra kendisindeyse makam bu ekranda aynı kartla onaylar (ayrı ekran yok). */}
@@ -266,7 +267,7 @@ export function KesifPaketiKontrol({ id, eskiCetvel, yenile }: { id: string; esk
       {/* TRF-1: rapor ve teklif kalemleri bağımsızdır; farklıysa kontrol eden fark etsin */}
       {p.kalemFarki && <div className="uyari" role="note">Fiyat teklifinde rapordan farklı kalemler var.</div>}
       <div className="alan-baslik">Fiyat Teklifi Kalemleri ({p.satirlar.length}) ve Kabul Ölçütleri</div>
-      {yetkili && <div className="not">Kabul Ölçütü ölçü birimi değildir; işin hangi durumda tamam ve kabul edilmiş sayılacağını yazınız. Firmanın birim fiyatı burada değiştirilmez; düzeltmeleriniz kayda geçer.</div>}
+      {yetkili && <Aciklama>Kabul Ölçütü ölçü birimi değildir; işin hangi durumda tamam ve kabul edilmiş sayılacağını yazınız. Firmanın birim fiyatı burada değiştirilmez; düzeltmeleriniz kayda geçer.</Aciklama>}
       <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Satır</th><th>Kalem</th><th className="tutar">Miktar</th><th className="sut-dar">Birim</th>{v.fiyatGorur && <><th className="tutar">Firma Birim Fiyatı</th><th className="tutar">Tutar</th></>}<th>Kabul Ölçütü</th>{yetkili && <th>İşlem</th>}</tr></thead>
         <tbody>{p.satirlar.map((s) => <tr key={s.kimlik}>
           <td data-ad="Satır" className="sut-dar">{s.satir_kodu}</td>

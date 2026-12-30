@@ -1,4 +1,5 @@
 import { Blok } from './SiradakiAdim';
+import { Aciklama } from './Aciklama';
 import { Bos } from './Bos';
 import { turYenidenBaslat } from './Yonlendirme';
 import { OnayaGonder } from './Dugme';
@@ -40,7 +41,7 @@ export function DestekSayfasi({ lgm }: { lgm: boolean }) {
     {!lgm && <>
     <label htmlFor="ds-t">Konu</label><select id="ds-t" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}>{['Hata', 'Soru', 'Öneri'].map((x) => <option key={x}>{x}</option>)}</select>
     <label htmlFor="ds-b">Açıklama</label><textarea required id="ds-b" rows={3} placeholder="Sorunu veya sorunuzu kısaca yazınız" value={f.belirti} onChange={(e) => setF({ ...f, belirti: e.target.value })} />
-    <div className="not">Ekran görüntüsünü talebi gönderdikten sonra bu alanda ekleyebilirsiniz (isteğe bağlı).</div>
+    <Aciklama>Ekran görüntüsünü talebi gönderdikten sonra bu alanda ekleyebilirsiniz (isteğe bağlı).</Aciklama>
     <button className="btn2 birincil" disabled={!f.belirti.trim()} onClick={() => void istek<{ kimlik: string; talepNo: string; seviye: string }>('/destek', { tur: f.tur, belirti: f.belirti.trim() }).then((r) => { setM(`${r.talepNo} açıldı.`); setSon(r.kimlik); setEg(''); setF({ ...f, belirti: '' }); yk(); }).catch((e) => setM(e.message))}>Talep Gönder</button>
     </>}
     {lgm && <>
@@ -56,7 +57,7 @@ export function DestekSayfasi({ lgm }: { lgm: boolean }) {
     </>}
     {son && <BelgeSec ad="Ekran Görüntüsü (isteğe bağlı)" bagTuru="Destek Talebi" bagKimligi={son} deger={eg} sec={(x) => { setEg(x); void istek(`/destek/${son}/ekran-goruntusu`, { belge: x }).then(() => setM('Ekran görüntüsü eklendi.')).catch((e) => setM(e.message)); }} />}
     {!lgm && <><Bolum b="Veri İhlali Bildir" />{/* EKSD-22 (CEO 22.12.2026): dış kullanıcıda üst çubuk yerine Yardım ve Profil sayfalarında */}
-      <div className="ozet"><div className="not">Kişisel verilerinizin izinsiz görüldüğünü, kaybolduğunu veya değiştirildiğini düşünüyorsanız bildiriniz; bildiriminiz Bilgi İşlem Uzmanı ile Hukuk, Risk ve Uyum Direktörüne iletilir.</div>
+      <div className="ozet"><Aciklama>Kişisel verilerinizin izinsiz görüldüğünü, kaybolduğunu veya değiştirildiğini düşünüyorsanız bildiriniz; bildiriminiz Bilgi İşlem Uzmanı ile Hukuk, Risk ve Uyum Direktörüne iletilir.</Aciklama>
         <button type="button" className="btn2 ertele" onClick={() => window.dispatchEvent(new Event('ihlal-ac'))}>Veri İhlali Bildir</button></div></>}
     <Bolum b="Taleplerim" />
     <div className="ozet">{l.length === 0 && <Bos m="Kayıt bulunmamaktadır." adim="Sorununuzu Talep Gönder ile iletiniz." />}{l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Talep No</th><th className="sut-dar">Seviye</th><th className="sut-dar">Tür</th><th className="sut-dar">Durum</th><th>Belirti</th><th>Sonuç</th><th className="sut-dar">İşlem</th></tr></thead>

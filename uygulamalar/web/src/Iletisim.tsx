@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { Aciklama } from './Aciklama';
 import { STablo } from './SiraliTablo';
 import { Bos } from './Bos';
 import { istek } from './api';
@@ -24,7 +25,7 @@ function DisMesajlar({ yenile }: { yenile: () => void }) {
   if (!l) return <h1>Mesajlar</h1>;
   return <><h1>Mesajlar</h1><Bolum b="Dosya Yazışmalarım" />
     {l.length === 0 ? <Bos m="Yazışma yapılabilecek dosyanız bulunmamaktadır." adim="Dosyanız açıldığında veya size iş emri verildiğinde dosyanın yazışması burada görünür." />
-      : <>{l.length > 1 && <div className="not">Yazışmasını açmak istediğiniz dosyayı seçiniz.</div>}
+      : <>{l.length > 1 && <Aciklama>Yazışmasını açmak istediğiniz dosyayı seçiniz.</Aciklama>}
         {l.map((x) => <button key={x.dosya} type="button" className={`secenek orta${secili === x.dosya ? ' secili-kart' : ''}`} onClick={() => setSecili(x.dosya)}><b>{x.dosya_no} · {x.yat_adi}</b>{x.okunmamis > 0 && <em className="rozet kirmizi">{x.okunmamis} yeni</em>}<span>{x.son_zaman ? `Son mesaj: ${saat(x.son_zaman)}` : 'Henüz mesaj yok'}</span></button>)}
         {secili && <DosyaYazismasi key={secili} id={secili} />}</>}
   </>;
@@ -63,7 +64,7 @@ export function Mesajlar({ lgm, yenile }: { lgm: boolean; yenile: () => void }) 
         {konusma.map((m) => <div key={m.kimlik} className="not"><b>{m.benden ? 'Siz' : m.gonderen}</b> · {saat(m.zaman)}{m.benden && m.okunma_zamani ? ' · Okundu' : ''}<br />{m.metin}</div>)}
         <label htmlFor="m-m">Mesaj</label>
         <textarea required id="m-m" rows={3} maxLength={4000} value={metin} onChange={(e) => setMetin(e.target.value)} />
-        <div className="not">Acil durumlarda lütfen Acil Durum düğmesini kullanınız. Gönderilen mesaj silinemez ve düzeltilemez.</div>
+        <Aciklama>Acil durumlarda lütfen Acil Durum düğmesini kullanınız. Gönderilen mesaj silinemez ve düzeltilemez.</Aciklama>
         <button className="btn" disabled={!secili || !metin.trim()}>Gönder</button>
       </form>
     </>

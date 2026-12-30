@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Aciklama } from './Aciklama';
 import { OnayaGonder } from './Dugme';
 import { istek } from './api';
 import { Bolum, Talimat } from './BolumAciklama';
@@ -32,7 +33,7 @@ export function KurtarmaEk1({ dosya }: { dosya: string }) {
     <label htmlFor="e1-o">Operasyon</label><select id="e1-o" value={s} onChange={(e) => { setS(e.target.value); setV(null); if (e.target.value) void yk(e.target.value); }}><option value="">Seçiniz</option>{ops.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.hizmet_turu}</option>)}</select>
     {v && <>{v.surumler.map((x) => <div key={x.kimlik}>Rev.{x.surum} · {x.durum}</div>)}
       {v.satirlar.map((a, n) => <span key={a}><label htmlFor={`e1-${n}`}>{a}</label><input id={`e1-${n}`} disabled={n === 0 || !v.kaydeder} value={f[a] ?? ''} onChange={(e) => setF({ ...f, [a]: e.target.value })} /></span>)}
-      {v.kaydeder && <><div className="not">İlgili olmayan satıra "Uygulanmaz" yazınız. Değişiklik yeni sürüm olarak yeniden onaya gider.</div>
+      {v.kaydeder && <><Aciklama>İlgili olmayan satıra "Uygulanmaz" yazınız. Değişiklik yeni sürüm olarak yeniden onaya gider.</Aciklama>
       <OnayaGonder rol="Operasyon Müdürü" className="btn2 kucuk" onClick={() => void istek<{ surum: number }>(`/kurtarma/${s}/ek1`, { degerler: f }).then((r) => { setM(`Operasyonel iş emri Rev.${r.surum} Operasyon Müdürü onayına gönderildi.`); return yk(s); }).catch((e) => setM(e.message))}>Onaya Gönder</OnayaGonder></>}</>}</details>;
 }
 

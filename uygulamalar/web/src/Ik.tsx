@@ -1,4 +1,5 @@
 import { AD } from './AlanDeger';
+import { Aciklama } from './Aciklama';
 import { STablo, durumRenk } from './SiraliTablo';
 import { Bos } from './Bos';
 import { KayitSecici, RolSecici, personelOge } from './KayitSecici';
@@ -47,7 +48,7 @@ export function PersonelIslemlerim({ yap, ceo = false, asistan = false, kisim }:
     {ydg && !ceo && <><Bolum b="Yurt Dışı Görevlendirme" />
     <label htmlFor="yd-u">Ülke</label><input required id="yd-u" value={yd.ulke} onChange={(e) => setYd({ ...yd, ulke: e.target.value })} />
     <div className="iki-tarih"><div><label htmlFor="yd-b">Başlangıç</label><input required id="yd-b" type="date" value={yd.baslangic} onChange={(e) => setYd({ ...yd, baslangic: e.target.value })} /></div><div><label htmlFor="yd-s">Bitiş</label><input required id="yd-s" type="date" value={yd.bitis} onChange={(e) => setYd({ ...yd, bitis: e.target.value })} /></div></div>
-    {asistan && adina && <div className="not">CEO'nun yurt dışı görevlendirmesi onaya gitmeden kaydedilir.</div>}
+    {asistan && adina && <Aciklama>CEO'nun yurt dışı görevlendirmesi onaya gitmeden kaydedilir.</Aciklama>}
     {adina ? <button className="btn2 birincil" disabled={!yd.ulke.trim() || !yd.baslangic || !yd.bitis} onClick={() => void yap(() => istek('/yurtdisi-gorev', { ...yd, adina: 'CEO' }).then(() => ({ uyari: 'CEO adına görevlendirme kaydedildi.' })))}>CEO Adına Kaydet</button>
       : <OnayaGonder rol={makam ? `${makam} → Genel Müdür Yardımcısı` : 'Birim Amiriniz'} className="btn2" disabled={!yd.ulke.trim() || !yd.baslangic || !yd.bitis} onClick={() => void yap(() => istek('/yurtdisi-gorev', yd).then(() => ({ uyari: 'Görevlendirme onaya gönderildi.' })))}>Onaya Gönder</OnayaGonder>}</>}
   </>);
@@ -153,7 +154,7 @@ function IseGiris() {
       <label htmlFor="ig-t">Cep Telefonu</label><input id="ig-t" value={f.telefon} onChange={(e) => setF({ ...f, telefon: e.target.value })} /></div>
       <div className="yan"><label htmlFor="ig-r">Görev Rolü</label><select id="ig-r" value={f.rol} onChange={(e) => setF({ ...f, rol: e.target.value })}><option value="">Seçiniz</option>{roller.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.rol_adi}</option>)}</select>
       <label htmlFor="ig-g">İşe Giriş Tarihi</label><input id="ig-g" type="date" value={f.iseGiris} onChange={(e) => setF({ ...f, iseGiris: e.target.value })} /></div>
-      <div className="not">Hesap rolsüz açılır; görev rolü Erişim Talebi olarak rol makamının onayına gider.</div>
+      <Aciklama>Hesap rolsüz açılır; görev rolü Erişim Talebi olarak rol makamının onayına gider.</Aciklama>
       <button className="btn2" disabled={!f.adSoyad.trim() || !f.eposta.trim() || !f.rol || !f.iseGiris} onClick={() => void istek<{ erisimTalebi: string }>('/ik/ise-giris', { ...f, telefon: f.telefon || undefined }).then((r) => { setM(`Hesap açıldı, davet gönderildi; görev rolü ${r.erisimTalebi} ile onaya gitti.`); setF({ adSoyad: '', eposta: '', telefon: '', rol: '', iseGiris: '' }); }).catch((e) => setM(e.message))}>Hesabı Aç</button>
     </div></details>;
 }

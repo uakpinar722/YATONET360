@@ -1,4 +1,5 @@
 import { Blok } from './SiradakiAdim';
+import { Aciklama } from './Aciklama';
 import { AD } from './AlanDeger';
 import { STablo, durumRenk } from './SiraliTablo';
 import { OnayaGonder } from './Dugme';
@@ -75,7 +76,7 @@ export function YontemRaporu({ dosya, hazirlar = true }: { dosya: string; hazirl
       <button className="btn2 kucuk birincil" onClick={() => setVf([...vf, { malzeme: '', bolge: '', belge: '' }])}>Malzeme Ekle</button>
       <EksikSatiri eksik={eksik} eylem="Yöntem raporu kaydedilemez" alanlar={alanlar} />
       <OnayaGonder rol="Teknik Müdür" className="btn2" onClick={kaydet}>Onaya Gönder</OnayaGonder></>}
-    {!hazirlar && !l.some((x) => ['Onayda', 'Onaylı'].includes(x.durum)) && <div className="not">Onarım Yöntem Raporunu dosyanın Teknik Uzmanı hazırlar, Teknik Müdür onaylar.</div>}
+    {!hazirlar && !l.some((x) => ['Onayda', 'Onaylı'].includes(x.durum)) && <Aciklama>Onarım Yöntem Raporunu dosyanın Teknik Uzmanı hazırlar, Teknik Müdür onaylar.</Aciklama>}
   </Blok>;
 }
 

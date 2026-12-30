@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Aciklama } from './Aciklama';
 import { Bos } from './Bos';
 import { tarihSaat } from './bicim';
 import { istek } from './api';
@@ -25,7 +26,7 @@ export function SistemIzleme() {
       <tbody>{v.akislar.map((x) => { const kotu = x.hataOrani > 1 || x.ucGecikmeOrani > 5; return <tr key={x.akis}><td data-ad="Akış"><b>{x.akis}</b></td><td data-ad="İstek" className="sut-dar tutar">{tr(x.adet)}</td>
         <td data-ad="Hata" className="sut-dar tutar">%{tr(x.hataOrani)}</td><td data-ad="Ortalama" className="sut-dar tutar">{tr(x.ortalama_ms)} ms</td><td data-ad="En Uzun" className="sut-dar tutar">{tr(x.azami_ms)} ms</td><td data-ad="Hedef" className="sut-dar tutar">{tr(x.hedefMs)} ms</td>
         <td data-ad="Hedefi Aşan" className="sut-dar tutar">%{tr(x.ucGecikmeOrani)}</td><td data-ad="Durum" className="sut-dar">{kotu ? <em className="rozet kirmizi">İnceleyiniz</em> : <em className="rozet yesil">Olağan</em>}</td></tr>; })}</tbody></STablo></div>
-      <div className="not">Hata oranı %1'i veya hedefi aşan istek oranı %5'i geçen akış kırmızıdır; ilgili akışın hata kayıtlarını Bilgi İşlem inceler.</div></> : <Bos m="Ölçüm bulunmamaktadır." adim="Kritik iş akışları çalıştıkça son 24 saatin ölçümleri burada görünür." />}
+      <Aciklama>Hata oranı %1'i veya hedefi aşan istek oranı %5'i geçen akış kırmızıdır; ilgili akışın hata kayıtlarını Bilgi İşlem inceler.</Aciklama></> : <Bos m="Ölçüm bulunmamaktadır." adim="Kritik iş akışları çalıştıkça son 24 saatin ölçümleri burada görünür." />}
     <Bolum b="Kapasite" /><div className="kpi-satiri">
       <Kpi et="Veri Tabanı" renk="brz" deger={`${tr(v.kapasite.vt_mb)} MB`} alt="Büyüme eğilimini aylık izleyiniz." />
       <Kpi et="Bağlantı" renk={bagOran >= 0.8 ? 'sari' : 'yesil'} deger={`${v.kapasite.baglanti} / ${v.kapasite.azami_baglanti}`} alt={bagOran >= 0.8 ? 'Kapasitenin %80\'i aşıldı; bağlantı havuzunu gözden geçiriniz.' : 'Kapasite yeterli.'} />

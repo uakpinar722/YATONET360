@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Aciklama } from './Aciklama';
 import { Bos } from './Bos';
 import { tarihSaat } from './bicim';
 import { istek } from './api';
@@ -88,5 +89,5 @@ export function VeriProfili() {
         <td data-ad="Farklı Değer" className="sut-dar tutar">{a.farkli.toLocaleString('tr-TR')}</td>
         <td data-ad="Aralık">{a.enKucuk ? `${a.enKucuk.slice(0, 10)} – ${a.enBuyuk?.slice(0, 10)}` : '—'}</td>
         <td data-ad="Beklenmeyen Biçim" className="sut-dar">{a.bicimHata === null ? '—' : a.bicimHata ? <em className="rozet kirmizi">{a.bicimHata}</em> : <em className="rozet yesil">0</em>}</td></tr>)}</tbody></STablo></div>
-    <div className="not">Doluluğu düşük alan, zorunlu olmayan veya henüz kullanılmayan alan olabilir; beklenmeyen biçim sayısı sıfırdan büyükse veri sahibi düzeltir.</div></details>;
+    <Aciklama>Doluluğu düşük alan, zorunlu olmayan veya henüz kullanılmayan alan olabilir; beklenmeyen biçim sayısı sıfırdan büyükse veri sahibi düzeltir.</Aciklama></details>;
 }

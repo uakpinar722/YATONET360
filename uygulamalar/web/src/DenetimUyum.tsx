@@ -1,4 +1,5 @@
 import { OnayaGonder } from './Dugme';
+import { Aciklama } from './Aciklama';
 import { Bos } from './Bos';
 import { useContext, useEffect, useState } from 'react';
 import { OturumBaglami } from './SiradakiAdim';
@@ -132,7 +133,7 @@ export function HukukiMetinler() {
       {v.hazirlar && <td data-ad="İşlem" className="sut-dar orta">{o.onayda ? <span className="not">Onay Bekleniyor</span> : <button type="button" className={`btn2 kucuk ${ac === k ? 'hayir' : 'birincil'}`} onClick={() => formAc(k)}>{ac === k ? 'Formu Kapat' : 'Değişiklik Öner'}</button>}</td>}</tr>; })}</tbody></STablo></div>}
     {v.hazirlar && ac && <div className="hm-form">
       <div className="hm-form-bas">{ac} · {ozet(ac).baslik} <em className="rozet lac">{ozet(ac).surum} → Yeni Sürüm</em></div>
-      <div className="not">Aşağıda yürürlükteki metin açılmıştır. Yalnız değişecek cümleleri düzeltiniz; her paragraf ayrı satırdır. Metnin Türkçe ve İngilizce sürümü birlikte onaya gider ve birlikte yürürlüğe girer, bu yüzden bir dilde yaptığınız değişikliği diğer dile de işleyiniz.</div>
+      <Aciklama>Aşağıda yürürlükteki metin açılmıştır. Yalnız değişecek cümleleri düzeltiniz; her paragraf ayrı satırdır. Metnin Türkçe ve İngilizce sürümü birlikte onaya gider ve birlikte yürürlüğe girer, bu yüzden bir dilde yaptığınız değişikliği diğer dile de işleyiniz.</Aciklama>
       <div className="hm-diller">{yurur(ac, 'tr') && <span><label htmlFor="hm-tr">Türkçe Metin</label><textarea id="hm-tr" rows={10} value={f.tr} onChange={(e) => setF({ ...f, tr: e.target.value })} /></span>}
         {yurur(ac, 'en') && <span><label htmlFor="hm-en">İngilizce Metin</label><textarea id="hm-en" rows={10} value={f.en} onChange={(e) => setF({ ...f, en: e.target.value })} /></span>}</div>
       <label htmlFor="hm-g">Değişiklik Gerekçesi</label><input required id="hm-g" value={f.gerekce} placeholder="Değişikliğin nedeni: mevzuat değişikliği, kurul kararı, hizmet değişikliği vb." onChange={(e) => setF({ ...f, gerekce: e.target.value })} />

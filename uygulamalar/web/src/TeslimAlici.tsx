@@ -1,4 +1,5 @@
 import { Blok } from './SiradakiAdim';
+import { Aciklama } from './Aciklama';
 import { useEffect, useState } from 'react';
 import { STablo } from './SiraliTablo';
 import { istek } from './api';
@@ -21,7 +22,7 @@ export function TeslimAlici({ dosya }: { dosya: string }) {
     <div className="form-uc"><div><label htmlFor="tf-t">Telefon</label><input id="tf-t" type="tel" value={t.telefon} onChange={(e) => setT({ ...t, telefon: e.target.value })} /></div>
       <div><label htmlFor="tf-e">E-posta</label><input id="tf-e" type="email" value={t.eposta} onChange={(e) => setT({ ...t, eposta: e.target.value })} /></div>
       <div><label htmlFor="tf-k">Kuruluş Unvanı <span className="istege-bagli">(İsteğe Bağlı)</span></label><input id="tf-k" value={t.kurulusUnvani} onChange={(e) => setT({ ...t, kurulusUnvani: e.target.value })} /></div></div>
-    {t.rol === 'Yetkili Temsilci' && <div className="not">Yetkili temsilci, yetki kaydı doğrulanmadan teslim alıcısı olarak onaylanamaz.</div>}
+    {t.rol === 'Yetkili Temsilci' && <Aciklama>Yetkili temsilci, yetki kaydı doğrulanmadan teslim alıcısı olarak onaylanamaz.</Aciklama>}
     <div className="dugmeler"><button className="btn2 birincil" disabled={t.adSoyad.trim().length < 3 || (!t.telefon.trim() && !t.eposta.trim())} onClick={() => void istek(`/dosya/${dosya}/taraf-ekle`, t).then(() => { setM(`${t.rol} dosyaya eklendi.`); setT({ rol: 'Yat Sahibi', adSoyad: '', telefon: '', eposta: '', kurulusUnvani: '', sifat: '' }); return yk(); }).catch((e) => setM(e.message))}>Tarafı Ekle</button></div></fieldset>;
   return <Blok baslik="Yetkili Alıcı Doğrulaması" sade><div className="ozet">{m && <div className="not" role="status">{m}</div>}{tarafForm}
     {l.length === 0 ? <div className="not">Dosyada yat sahibi veya yetkili temsilci kaydı bulunmamaktadır.<div className="ilk-adim">{ekler ? 'İlk adım: Yat sahibini veya yetkili temsilciyi aşağıdaki Taraf Ekle alanından ekleyiniz.' : 'Yat sahibi veya yetkili temsilci dosyaya taraf olarak kaydedildiğinde teslim alıcısı burada doğrulanır.'}</div></div> : <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Taraf Rolü</th><th>Ad Soyad</th><th className="sut-dar">Yetki Kaydı</th><th>Doğrulama</th></tr></thead>

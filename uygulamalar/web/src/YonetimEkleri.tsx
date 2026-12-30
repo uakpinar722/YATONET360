@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Aciklama } from './Aciklama';
 import { Bos } from './Bos';
 import { tarih } from './bicim';
 import { istek } from './api';
@@ -59,7 +60,7 @@ export function YonetimEkleri() {
     <Bolum b="Sisteme Dönmeyen Yatlar" />{v.kayip.length ? <div className="tablo"><STablo className="kartli"><thead><tr><th>Yat</th><th className="sut-dar">Son Kapanış</th><th className="tutar">Dosya</th></tr></thead>
     <tbody>{v.kayip.map((x) => <tr key={x.yat_adi}><td data-ad="Yat"><b>{x.yat_adi}</b></td><td data-ad="Son Kapanış" className="sut-dar">{x.son_kapanis.split('-').reverse().join('.')}</td><td data-ad="Dosya" className="tutar">{x.dosya}</td></tr>)}</tbody></STablo></div> : <Bos m="Kayıt bulunmamaktadır." adim="Son kapanışından 12 ay geçip yeni dosyası açılmayan yat olduğunda burada görünür." />}
     <Bolum b="Marka/Model Bazında Hasar" />{mm || <Bos m="Dönemde marka/model kaydı bulunmamaktadır." adim="Dosyalarda yatın marka ve modeli girildiğinde burada dağılım oluşur." />}
-    {v.markaModel.onayBekleyen.length > 0 && <div className="not">"Onay Bekliyor" satırları "Diğer" ile girilip ana veriye eklenmeyi bekleyen marka/modellerdir.</div>}</details>;
+    {v.markaModel.onayBekleyen.length > 0 && <Aciklama>"Onay Bekliyor" satırları "Diğer" ile girilip ana veriye eklenmeyi bekleyen marka/modellerdir.</Aciklama>}</details>;
 }
 
 /** YG-808: iç denetim örneklemi. */

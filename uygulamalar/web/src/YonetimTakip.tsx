@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Aciklama } from './Aciklama';
 import { istek } from './api';
 import { Bos } from './Bos';
 import { sayiOku } from './bicim';
@@ -28,7 +29,7 @@ export function OnMuhasebeRaporlari() {
         <div className="kpi kpi-dolu turuncu"><div className="kpi-et">Beyan Edilecek</div><div className="kpi-deger">{e(k.toplam.beyan)} EUR</div><div className="kpi-alt">TL karşılığı {e(k.toplam.kdvTl)} TL.</div></div></div></>}
     {b && <><Bolum b="Bütçe – Gerçekleşme" /><div className="yan"><label htmlFor="om-y">Yıl</label><input id="om-y" type="number" value={y} onChange={(x) => setY(Number(x.target.value))} /></div>{b.butceDurumu !== 'Onaylandı' && <div className="uyari">Bütçe dönemi: {b.butceDurumu ?? 'Açılmadı'}. Bütçe onaylanmadan birim bütçeleri sıfır görünür; bütçe çalışması Kasım başında açılır.</div>}
       {sec ? <ButceBirimAyrinti yil={y} birim={sec} kapat={() => setSec(null)} /> : <>
-      <div className="not">Ayrıntısını görmek istediğiniz birimin adına basınız.</div>
+      <Aciklama>Ayrıntısını görmek istediğiniz birimin adına basınız.</Aciklama>
       <div className="tablo"><STablo className="kartli"><thead><tr><th>Birim</th><th className="tutar">Bütçe</th><th className="tutar">Gerçekleşen</th><th className="tutar">Fark</th><th className="sut-dar">Kullanım</th></tr></thead>
         <tbody>{b.satir.map((x) => <tr key={x.birim}><td data-ad="Birim"><button type="button" className="baglanti bgr-birim" onClick={() => setSec(x.birim)}>{x.birim}</button></td><td data-ad="Bütçe" className="tutar">{e(x.butce)}</td><td data-ad="Gerçekleşen" className="tutar">{e(x.gerceklesen)}</td><td data-ad="Fark" className={`tutar${x.fark < 0 ? ' eksi' : ''}`}>{e(x.fark)}</td>
           <td data-ad="Kullanım" className="sut-dar">{x.oran === null ? '—' : <em className={`rozet ${x.oran > 100 ? 'kirmizi' : 'yesil'}`}>%{x.oran}</em>}</td></tr>)}</tbody></STablo></div>

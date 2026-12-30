@@ -1,4 +1,5 @@
 import { Bos } from './Bos';
+import { Aciklama } from './Aciklama';
 import { Blok } from './SiradakiAdim';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
@@ -23,8 +24,8 @@ export function DosyaYazismasi({ id, ic, dosyaSorumlusu }: { id: string; ic?: bo
   const konumAl = () => navigator.geolocation?.getCurrentPosition((p) => setKonum(`${p.coords.latitude.toFixed(6)},${p.coords.longitude.toFixed(6)}`), () => setM('Konum alınamadı.'));
   return (
     <Blok anahtar="Dosya Yazışması" baslik={`Dosya Yazışması${ic && v.yanitBekleyen ? ` · Yanıt Bekleyen: ${v.yanitBekleyen}` : ''}`} sade><div>
-      {ic && !v.yazabilir && <div className="not">Dosyaya atanmadığınız için yazışmayı salt okunur izlersiniz.</div>}
-      {ic && (v.taraflar?.length ?? 0) > 0 && <><label htmlFor={`dy-t-${id}`}>Dış Taraf</label><select required id={`dy-t-${id}`} value={taraf} onChange={(e) => setTaraf(e.target.value)}><option value="">Tümü</option>{v.taraflar!.map((t) => <option key={t.kimlik} value={t.kimlik}>{t.ad_soyad}</option>)}</select>{v.yazabilir && !taraf && <div className="not">Yazmak için kime yazacağınızı seçiniz; Tümü seçiliyken yalnız mesajlar listelenir.</div>}</>}{/* TST2-15 */}
+      {ic && !v.yazabilir && <Aciklama>Dosyaya atanmadığınız için yazışmayı salt okunur izlersiniz.</Aciklama>}
+      {ic && (v.taraflar?.length ?? 0) > 0 && <><label htmlFor={`dy-t-${id}`}>Dış Taraf</label><select required id={`dy-t-${id}`} value={taraf} onChange={(e) => setTaraf(e.target.value)}><option value="">Tümü</option>{v.taraflar!.map((t) => <option key={t.kimlik} value={t.kimlik}>{t.ad_soyad}</option>)}</select>{v.yazabilir && !taraf && <Aciklama>Yazmak için kime yazacağınızı seçiniz; Tümü seçiliyken yalnız mesajlar listelenir.</Aciklama>}</>}{/* TST2-15 */}
       <div className="ozet">{liste.length === 0 ? <Bos m="Mesaj bulunmamaktadır." adim={ic ? 'Dosya tarafına mesajı aşağıdaki alandan yazıp gönderiniz.' : "LGM'ye mesajınızı aşağıdaki alana yazıp gönderiniz."} /> : liste.map((x) => <div key={x.kimlik}>
         <div className="not">{zaman(x.zaman)} · {x.gonderen}{ic && x.taraf ? ` · ${x.taraf}` : ''}{ic && x.oncelik ? ` · ${x.oncelik}${x.bekleyen_oncelik ? ` (Düşürme onayda: ${x.bekleyen_oncelik})` : ''}` : ''}{ic && !x.lgm && !x.yanitlandi_zamani && x.yanit_son ? ` · Yanıt son: ${zaman(x.yanit_son)}` : ''}</div>
         <div>{x.metin}</div>
@@ -35,7 +36,7 @@ export function DosyaYazismasi({ id, ic, dosyaSorumlusu }: { id: string; ic?: bo
       </div>)}</div>
       {v.yazabilir && <>
         <label htmlFor={`dy-m-${id}`}>Mesaj</label><textarea required id={`dy-m-${id}`} rows={3} maxLength={4000} value={metin} onChange={(e) => setMetin(e.target.value)} />
-        <div className="not">Acil durumlarda lütfen Acil Durum düğmesini kullanınız. Gönderilen mesaj silinemez ve düzeltilemez; mesaj onay yerine geçmez.</div>
+        <Aciklama>Acil durumlarda lütfen Acil Durum düğmesini kullanınız. Gönderilen mesaj silinemez ve düzeltilemez; mesaj onay yerine geçmez.</Aciklama>
         {belgeler.length > 0 && <><label htmlFor={`dy-e-${id}`}>Ek (Dosyadaki Fotoğraf, Video, Ses veya Belge)</label><select id={`dy-e-${id}`} value={ek} onChange={(e) => setEk(e.target.value)}><option value="">Ek yok</option>{belgeler.map((b) => <option key={b.kimlik} value={b.kimlik}>{b.ad}</option>)}</select></>}
         <label htmlFor={`dy-k-${id}`}>Konum (Enlem, Boylam)</label><input id={`dy-k-${id}`} value={konum} onChange={(e) => setKonum(e.target.value)} /><button type="button" className="btn2 kucuk birincil" onClick={konumAl}>Konumumu Ekle</button>
         <button className="btn2 kucuk birincil" disabled={(!metin.trim() && !ek && !konum) || (ic && !taraf)} onClick={gonder}>Gönder</button>

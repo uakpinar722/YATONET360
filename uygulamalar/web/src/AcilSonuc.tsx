@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Aciklama } from './Aciklama';
 import { isoZaman, tarihSaat } from './bicim';
 import { istek } from './api';
 import { BelgeSec } from './Kalite';
@@ -36,7 +37,7 @@ export function AcilSonucFirma({ isEmri, yap }: { isEmri: string; yap: (f: () =>
       <BelgeSec ad="Müdahale Öncesi Fotoğraf" bagTuru="İş Emri" bagKimligi={isEmri} deger="" sec={(x) => setOnce([...once, x])} />{once.length > 0 && <div className="not">Öncesi: {once.length} fotoğraf</div>}
       <BelgeSec ad="Müdahale Sonrası Fotoğraf" bagTuru="İş Emri" bagKimligi={isEmri} deger="" sec={(x) => setSonra([...sonra, x])} />{sonra.length > 0 && <div className="not">Sonrası: {sonra.length} fotoğraf</div>}
       <label htmlFor="as-erisim">Yata Erişim</label><select required id="as-erisim" value={f.erisimSekli} onChange={(e) => setF({ ...f, erisimSekli: e.target.value })}><option value="">Seçiniz</option>{ERISIM.map((x) => <option key={x}>{x}</option>)}</select>
-      {f.erisimSekli === 'Marina Refakatinde' && <div className="not">Kaptan yokken yata marina görevlisinin refakatinde girilir; refakatçinin adını ve görevini yazınız.</div>}
+      {f.erisimSekli === 'Marina Refakatinde' && <Aciklama>Kaptan yokken yata marina görevlisinin refakatinde girilir; refakatçinin adını ve görevini yazınız.</Aciklama>}
       {alan('tanikAdi', 'Tanık / Refakatçi Adı')}{alan('tanikGorevi', 'Tanığın Görevi')}
       <div className="iki-tarih"><div>{alan('giris', 'Yata Giriş', 'datetime-local')}</div><div>{alan('cikis', 'Yattan Çıkış', 'datetime-local')}</div></div>
       <button className="btn2 birincil" disabled={!tamam} onClick={() => void yap(() => istek(`/firma-portal/is-emri/${isEmri}/acil-sonuc`, { ...f, giris: isoZaman(f.giris), cikis: isoZaman(f.cikis), once, sonra }), 'Sonuç kaydı gönderildi.').then(yukle)}>Sonuç Kaydını Gönder</button>

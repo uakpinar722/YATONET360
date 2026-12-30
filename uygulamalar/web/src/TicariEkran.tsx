@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Aciklama } from './Aciklama';
 import { STablo } from './SiraliTablo';
 import { istek } from './api';
 import { eur } from './bicim';
@@ -76,7 +77,7 @@ export function GostergelerButce() {
           <tbody>{v.butce.satir.map((x) => <tr key={x.birim} className={`tiklanir${x.asim ? ' gecikti' : ''}${birim === x.birim ? ' secili' : ''}`} tabIndex={0} onClick={() => setBirim(birim === x.birim ? null : x.birim)} onKeyDown={(e) => { if (e.key === 'Enter') setBirim(birim === x.birim ? null : x.birim); }}>
             <td data-ad="Birim"><span className="bt-birim">{x.birim}</span>{x.asim && <Rozet s="kirmizi" c="%10 Aşım" />}</td><td data-ad="Yıllık Bütçe">{eur(x.butce)}</td><td data-ad="Dönem Bütçesi">{eur(x.donemButcesi)}</td><td data-ad="Gerçekleşen"><b>{eur(x.gerceklesen)}</b></td>
             <td data-ad="Kullanım" className="bt-kullanim"><Doluluk oran={x.donemButcesi ? Math.round((x.gerceklesen / x.donemButcesi) * 100) : null} /><span>{x.donemButcesi ? `%${Math.round((x.gerceklesen / x.donemButcesi) * 100)}` : 'Bütçe Yok'}</span></td></tr>)}</tbody></STablo></div>
-        <div className="not">Ayrıntı için birime tıklayınız.</div>
+        <Aciklama>Ayrıntı için birime tıklayınız.</Aciklama>
         {birim && <BirimAyrinti yil={v.butce.yil} birim={birim} ay={AY} kapat={() => setBirim(null)} />}
       </>}
       <Bolum b="Sigorta Tahsilatı ve Mutabakat" />

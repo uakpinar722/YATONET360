@@ -1,3 +1,4 @@
+import { Aciklama } from './Aciklama';
 /**
  * YG-1452: yönlendirmeli fotoğrafta çekim yönü yat silüeti (üstten görünüş, baş yukarıda) üzerinde okla gösterilir.
  * Ok, fotoğrafçının durduğu yerden yata bakış yönünü gösterir; güvertede tepeden çekim, bölge karelerinde bölgeye yakın çekim işaretlenir.
@@ -14,7 +15,7 @@ const YON: Record<string, { x1: number; y1: number; x2: number; y2: number; meti
 
 export function FotoYonu({ kalem, bolge }: { kalem: string; bolge?: string }) {
   const y = YON[kalem];
-  if (!y) return <div className="not">Kimlik karesi: yat adı, sicil veya HIN okunaklı çekilir.</div>;
+  if (!y) return <Aciklama>Kimlik karesi: yat adı, sicil veya HIN okunaklı çekilir.</Aciklama>;
   const etiket = `Çekim yönü: ${y.metin}${bolge && kalem.startsWith('Bölge') ? ` · Bölge ${bolge}` : ''}`;
   return <figure className="foto-yonu" style={{ margin: '8px 0' }}>
     <svg viewBox="0 0 120 180" width="120" height="180" role="img" aria-label={etiket}>

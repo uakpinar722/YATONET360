@@ -1,4 +1,5 @@
 import { useEffect, useState, type ClipboardEvent } from 'react';
+import { Aciklama } from './Aciklama';
 import { istek } from './api';
 import { Bolum, SoruIpucu } from './BolumAciklama';
 
@@ -50,7 +51,7 @@ function SorunFormu({ kod, adim, kapat }: { kod: string; adim: number; kapat: ()
       <textarea className="metin-alani" id={`ds-a-${kod}-${adim}`} required maxLength={4000} value={aciklama} placeholder="Beklediğinizi ve gördüğünüzü bir cümleyle yazınız." onChange={(e) => setAciklama(e.target.value)} />
       <label htmlFor={`ds-g-${kod}-${adim}`}>Ekran Görüntüsü</label>
       <input id={`ds-g-${kod}-${adim}`} type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => void al(e.target.files?.[0])} />
-      <div className="not">Görüntüyü dosyadan seçebilir veya bu alana tıklayıp panodan yapıştırabilirsiniz (Ctrl + V). En çok 5 MB.</div>
+      <Aciklama>Görüntüyü dosyadan seçebilir veya bu alana tıklayıp panodan yapıştırabilirsiniz (Ctrl + V). En çok 5 MB.</Aciklama>
       {gorsel && <div className="ds-onizleme"><img src={gorsel} alt="Ekran görüntüsü ön izlemesi" /><button type="button" className="btn2 kucuk hayir" onClick={() => setGorsel(null)}>Görüntüyü Kaldır</button></div>}
       {hata && <div className="hata" role="alert">{hata}</div>}
       <div className="dugmeler">
@@ -135,7 +136,7 @@ export function DenemeSenaryolari({ veri }: { veri: DenemeVeri }) {
       <Bolum b="Deneme Senaryolarım" ek={veri.tumu ? <select className="ds-kisi-sec" aria-label="Deneme Kişisi" value={kisi?.id ?? ''} onChange={(e) => setKisiId(e.target.value)}><option value="" disabled>Deneme Kişisi Seçiniz</option>{veri.senaryolar.map((k) => <option key={k.id} value={k.id}>{k.grup} · {k.ad}</option>)}</select> : undefined} />
       {veri.tumu && !kisi ? <Bos m="Deneme kişisi seçilmedi." adim="Başlıktaki kutudan denemek istediğiniz kişiyi seçiniz; o kişinin senaryo adımları burada açılır." /> : !kisi ? <Bos m="Bu hesap için deneme senaryosu bulunmamaktadır." adim="Giriş sayfasındaki Deneme Girişi bölümünden senaryosu tanımlı bir deneme kişisiyle giriş yapınız ya da üst satırdaki Rolü Önizle seçimini kullanınız." /> : <>
         <div className="ozet"><dl><dt>Deneme Kişisi</dt><dd>{kisi.ad}</dd><dt>Giriş</dt><dd>{kisi.giris}</dd></dl>
-          <div className="not">Adımı tamamladıkça işaretleyiniz; işaretler yalnız bu tarayıcıda saklanır. Beklenmeyen bir şey görürseniz o adımdaki Sorun Bildir düğmesiyle ekran görüntüsünü ekleyip gönderiniz.</div>
+          <Aciklama>Adımı tamamladıkça işaretleyiniz; işaretler yalnız bu tarayıcıda saklanır. Beklenmeyen bir şey görürseniz o adımdaki Sorun Bildir düğmesiyle ekran görüntüsünü ekleyip gönderiniz.</Aciklama>
           <div className="dugmeler"><button type="button" className="btn2 kucuk" onClick={temizle}>İşaretleri Temizle</button></div></div>
         {kisi.senaryolar.map((s) => <SenaryoKarti key={s.kod} s={s} isaret={isaret} degistir={degistir} />)}
       </>}

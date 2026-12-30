@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Aciklama } from './Aciklama';
 import { istek } from './api';
 import { sayiOku } from './bicim';
 import { Bos } from './Bos';
@@ -21,7 +22,7 @@ export function KartelaNorm() {
   return <details><summary><span className="oz-bas">Kartela İşçilik Normu ve Fire Oranı</span><span className="oz-ek">{v.surum} · {v.taslak ? 'Taslak' : 'Yürürlükte'}</span></summary><Talimat b="Kartela İşçilik Normu ve Fire Oranı" />{m && <div className="not" role="status">{m}</div>}
     {!v.taslak && <div className="uyari kn-bilgi"><b>{v.surum} yürürlükte; bu sürümde değer girilmez.</b> Norm ve fire yeni kartela taslağında girilir. {v.duzenler ? 'Taslak sürüm açıldığında bu tabloda her kalemin yanında Saat, Fire ve Kaynak kutuları ile Kaydet düğmesi çıkar.' : 'Taslağı Ticari İşler Direktörü açar ve değerleri girer; siz bu tabloda izlersiniz.'}
       {v.duzenler && <div className="dugmeler"><BolumeGit bolum="Kartela Maliyetleri">Taslak Sürüm Açmaya Git</BolumeGit></div>}</div>}
-    {v.taslak && !v.duzenler && <div className="not">Değerleri Ticari İşler Direktörü girer; siz bu tabloda izlersiniz.</div>}
+    {v.taslak && !v.duzenler && <Aciklama>Değerleri Ticari İşler Direktörü girer; siz bu tabloda izlersiniz.</Aciklama>}
     <label htmlFor="kn-q">Kalem Ara (Kod veya İşlem)</label><input id="kn-q" value={q} onChange={(e) => setQ(e.target.value)} />
     {v.kalemler.length === 0 ? <Bos m="Aramaya uyan kalem bulunmamaktadır." adim="Kalem kodunu veya işlem adını kısaltarak yeniden arayınız." />
       : <div className="tablo"><STablo className="kartli kn-tablo"><thead><tr><th className="sut-dar">Kod</th><th>İşlem</th><th className="sut-dar">Birim</th><th className="tutar">Norm (Saat)</th><th className="tutar">Fire</th>{giris && <th className="kn-giris-sut">Yeni Değer</th>}</tr></thead>

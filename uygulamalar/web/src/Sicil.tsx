@@ -1,4 +1,5 @@
 import { TestSuphesi } from './TestSuphesi';
+import { Aciklama } from './Aciklama';
 import { STablo, durumRenk } from './SiraliTablo';
 import { VardiyaTablosu } from './VardiyaTablosu';
 import { Bos } from './Bos';
@@ -76,7 +77,7 @@ export function FirmaSicil({ ben }: { ben: Ben }) {
       {sicilci && <AdFarki />}
       {sicilci && <TestSuphesi />}
       <Bolum b="Kayıtlar" />
-      {aday && !arsiv && <div className="not">Aday havuzundaki kayıtlar doğrulanmamıştır ("Doğrulanmadı"); firmayla son temastan 1 yıl sonra imha listesine alınır. Aday bilgisi yalnız sicil işleri için kullanılır, dışarıya verilmez.</div>}
+      {aday && !arsiv && <Aciklama>Aday havuzundaki kayıtlar doğrulanmamıştır ("Doğrulanmadı"); firmayla son temastan 1 yıl sonra imha listesine alınır. Aday bilgisi yalnız sicil işleri için kullanılır, dışarıya verilmez.</Aciklama>}
       {l.length === 0 && (kayit ? <Bos m="Kayıt bulunmamaktadır." adim="Yeni firma kaydını Kayıt Aç ile başlatınız." /> : <Bos m="Kayıt bulunmamaktadır." adim="Firma kayıtlarını Paydaş Yönetimi Uzmanı açar." />)}
       {l.length > 0 && <><label htmlFor="fs-ara">Unvan veya Sicil No ile Ara</label><input id="fs-ara" type="search" value={ara} onChange={(e) => setAra(e.target.value)} /></>}
       {l.length > 0 && suzulen.length === 0 && <Bos m="Aramanıza uyan firma bulunmamaktadır." adim="Unvanın bir bölümünü veya sicil numarasını yazınız." />}
@@ -167,7 +168,7 @@ const RISK_SECENEK = ['Tercihli', 'Standart', 'Yakın İzleme'];
 function StatuOnerisi({ id, yap, bekleyen }: { id: string; yap: Yap; bekleyen: BekleyenOneri | null }) {
   const [f, setF] = useState({ ag: '', risk: '', gerekce: '', plan: '' });
   useEffect(() => { setF({ ag: '', risk: '', gerekce: '', plan: '' }); }, [id]);
-  if (bekleyen) return <div className="not">Bu firma için karar bekleyen statü önerisi vardır; karar verilince yeni öneri gönderebilirsiniz.</div>;
+  if (bekleyen) return <Aciklama>Bu firma için karar bekleyen statü önerisi vardır; karar verilince yeni öneri gönderebilirsiniz.</Aciklama>;
   return <>
     <label htmlFor={`sk-a-${id}`}>Ağ Statüsü</label><select id={`sk-a-${id}`} value={f.ag} onChange={(e) => setF({ ...f, ag: e.target.value })}><option value="">Değişmez</option>{AG_SECENEK.map((x) => <option key={x}>{x}</option>)}</select>
     <label htmlFor={`sk-r-${id}`}>Risk Derecesi</label><select id={`sk-r-${id}`} value={f.risk} onChange={(e) => setF({ ...f, risk: e.target.value })}><option value="">Değişmez</option>{RISK_SECENEK.map((x) => <option key={x}>{x}</option>)}</select>
@@ -207,7 +208,7 @@ function DirektorKarari({ id, yap, asama, bekleyen }: { id: string; yap: Yap; as
       <div>Öneri Gerekçesi: {bekleyen.gerekce || '---'}</div>
       <div className="not">Hazırlayan: {bekleyen.hazirlayanRol ?? '---'} · {tarihSaat(bekleyen.zaman)}</div>
       {/* EKS9-K1 (CEO 21.12.2026): öneri onay kartıyla gelir; kart olduğu gibi onaylanabilir veya reddedilebilir, değer değiştirmek için form kullanılır. */}
-      {!bekleyen.kendiOnerisi && <div className="not">Öneriyi olduğu gibi Bugün sayfanızdaki karttan onaylayabilir veya reddedebilirsiniz; değerleri değiştirmek için aşağıdaki formu kullanınız.</div>}
+      {!bekleyen.kendiOnerisi && <Aciklama>Öneriyi olduğu gibi Bugün sayfanızdaki karttan onaylayabilir veya reddedebilirsiniz; değerleri değiştirmek için aşağıdaki formu kullanınız.</Aciklama>}
       {bekleyen.kendiOnerisi ? <div className="not">Bu öneriyi siz hazırladınız; görev ayrılığı gereği kararı karttan {bekleyen.kararMakami ?? 'başka bir yetkili'} verir.</div> : <>
         <div className="yan"><label htmlFor={`dk-a-${id}`}>Ağ Statüsü</label><select id={`dk-a-${id}`} value={f.ag} onChange={(e) => setF({ ...f, ag: e.target.value })}><option value="">Değişmez</option>{AG_SECENEK.map((x) => <option key={x}>{x}</option>)}</select>
         <label htmlFor={`dk-r-${id}`}>Risk Derecesi</label><select id={`dk-r-${id}`} value={f.risk} onChange={(e) => setF({ ...f, risk: e.target.value })}><option value="">Değişmez</option>{RISK_SECENEK.map((x) => <option key={x}>{x}</option>)}</select></div>

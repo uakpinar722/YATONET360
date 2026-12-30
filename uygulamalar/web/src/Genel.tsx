@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
+import { Aciklama } from './Aciklama';
 import { istek } from './api';
 import { tarihSaat } from './bicim';
 
@@ -56,7 +57,7 @@ export function PaylasimAc({ belirtec }: { belirtec: string }) {
   return (
     <Kabuk baslik="Paylaşılan Belge">
       {hata && <div className="hata" role="alert">{hata}</div>}
-      {!bilgi && <><div className="not">Belgeyi açmak için kayıtlı e-posta adresinize kod gönderilecektir.</div><button className="btn" onClick={() => void iste()}>Kod Gönder</button></>}
+      {!bilgi && <><Aciklama>Belgeyi açmak için kayıtlı e-posta adresinize kod gönderilecektir.</Aciklama><button className="btn" onClick={() => void iste()}>Kod Gönder</button></>}
       {bilgi && !tamam && (
         <form onSubmit={(e) => void ac(e)}>
           <div className="not">{bilgi.belge} · Kod {bilgi.alici} adresine gönderilmiştir.</div>

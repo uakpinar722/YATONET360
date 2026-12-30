@@ -1,4 +1,5 @@
 import { OnayaGonder } from './Dugme';
+import { Aciklama } from './Aciklama';
 import { STablo, durumRenk } from './SiraliTablo';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
@@ -28,7 +29,7 @@ export function GarantiYanit({ id, yap }: { id: string; yap: (f: () => Promise<a
     {v.sonucVerir && <>{/* YG-1699 (A52-S3) */}
       <label htmlFor={`gy-so-${id}`}>Şikâyet Sonucu</label><select required id={`gy-so-${id}`} value={so.sonuc} onChange={(e) => setSo({ ...so, sonuc: e.target.value })}><option value="">Seçiniz</option>{['Haklı – Düzeltildi', 'Kısmen Haklı', 'Haklı Değil', 'Bilgilendirme'].map((x) => <option key={x}>{x}</option>)}</select>
       <label htmlFor={`gy-sg-${id}`}>Sonuç Gerekçesi</label><input required id={`gy-sg-${id}`} value={so.gerekce} onChange={(e) => setSo({ ...so, gerekce: e.target.value })} />
-      {v.sonucOnaya && <div className="not">Şikâyeti siz takip ettiğiniz için sonuç Strateji ve Paydaş İlişkileri Direktörü onayına gider.</div>}
+      {v.sonucOnaya && <Aciklama>Şikâyeti siz takip ettiğiniz için sonuç Strateji ve Paydaş İlişkileri Direktörü onayına gider.</Aciklama>}
       {(() => { const k = () => void yap(() => istek(`/garanti-sikayet/${id}/karar`, { sikayetSonucu: so.sonuc, gerekce: so.gerekce }), v.sonucOnaya ? 'Şikâyet sonucu Direktör onayına gönderildi.' : 'Şikâyet sonucu kaydedildi.').then(yukle);
         return v.sonucOnaya ? <OnayaGonder rol="Strateji ve Paydaş İlişkileri Direktörü" className="btn2 kucuk" disabled={!so.sonuc || !so.gerekce.trim()} onClick={k} /> : <button className="btn2 kucuk birincil" disabled={!so.sonuc || !so.gerekce.trim()} onClick={k}>Kararı Kaydet</button>; })()}</>}
     {v.teknikGorusler?.map((x) => <div key={x.kimlik} className="not">Teknik Görüş Talebi: {x.soru} · {x.gorus ? `Görüş (${x.veren}): ${x.gorus}` : 'Teknik Müdür görüşü bekleniyor'}</div>)}

@@ -1,4 +1,5 @@
 import { EtiketMetni } from './Eksik';
+import { Aciklama } from './Aciklama';
 import { useEffect, useState } from 'react';
 import { GelenBildirimler, type GelenBildirim } from './GelenBildirimler';
 import { createPortal } from 'react-dom';
@@ -94,7 +95,7 @@ export function EksperAna({ adSoyad, dosyalar, bekleyen, teklifAc }: { adSoyad: 
   const garantiVar = dosyalar.some((d) => d.garanti);
   return <>
     <h1 className="selam"><span className="selam-hos">Hoş Geldiniz,</span> <span className="selam-ad">{v.adEksik ? 'Sayın Sigorta Eksperi' : adSoyad}</span></h1>
-    {v.adEksik && <div className="ozet"><label htmlFor="ek-adim">Adınız Soyadınız</label><input id="ek-adim" value={adim} onChange={(e) => setAdim(e.target.value)} /><div className="not">Yazışmalarda ve belgelerde adınızla hitap edilmesi için bir kez yazınız.</div><button className="btn2 kucuk birincil" disabled={adim.trim().length < 3} onClick={() => is(istek('/eksper/ad', { ad: adim.trim() }).then(() => { window.location.reload(); }), 'Adınız kaydedildi.')}>Kaydet</button></div>}{/* EKS-A */}
+    {v.adEksik && <div className="ozet"><label htmlFor="ek-adim">Adınız Soyadınız</label><input id="ek-adim" value={adim} onChange={(e) => setAdim(e.target.value)} /><Aciklama>Yazışmalarda ve belgelerde adınızla hitap edilmesi için bir kez yazınız.</Aciklama><button className="btn2 kucuk birincil" disabled={adim.trim().length < 3} onClick={() => is(istek('/eksper/ad', { ad: adim.trim() }).then(() => { window.location.reload(); }), 'Adınız kaydedildi.')}>Kaydet</button></div>}{/* EKS-A */}
     <div className="not">{v.unvan ? `${v.unvan} · ` : ''}Sigorta Eksperi{v.sirketler?.length ? ` · ${v.sirketler.join(', ')}` : ''}</div>
     {m && <div className="not" role="status">{m}</div>}
     {/* Sıradaki Adım (T3-219: bütün dış rollerde aynı başlık): sıra teklif, parça incelemesi, davet; iş yoksa dosyalara yönlendirir. */}
