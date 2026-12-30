@@ -595,6 +595,10 @@ describe('hakediş ve firma ödemesi (YG-829, YG-834, YG-836, YG-838, YG-928)', 
   // listeler, ana sayfadaki Sıradaki Adım "Fatura Bilgisi" bekleyenini gösterir; fatura tarihi bildirimdeki tarihle aynı olmalı, kur bildirimden yazılır.
   it('DNT-23: firma portalında gönderilen hakedişin Fatura Bilgisi; yanlış tarih reddedilir, bildirimdeki kur yazılır', async () => {
     const { d, e } = await isEmri(5000); const b1 = await o.belge(d.kimlik, 'ds');
+    { // T3-111: durdurulmuş iş emrine hakediş gönderilmez (sunucu denetimi)
+      const s0 = (await o.sup.query(`SELECT statu FROM is_emri WHERE kimlik = $1`, [e])).rows[0].statu; await o.sup.query(`UPDATE is_emri SET statu = 'Durduruldu' WHERE kimlik = $1`, [e]);
+      const r = await o.ist('POST', `/api/firma-portal/is-emri/${e}/hakedis`, firmaC, { brut: 1000, belge: b1 }); expect(r.statusCode).toBe(409); expect(r.json().hata).toContain('durdurulmuşken');
+      await o.sup.query(`UPDATE is_emri SET statu = $2 WHERE kimlik = $1`, [e, s0]); }
     const h = (await o.ist('POST', `/api/firma-portal/is-emri/${e}/hakedis`, firmaC, { brut: 1000, belge: b1 })).json().kimlik as string;
     type Hk = { kimlik: string; hakedisNo: string; statu: string; faturaNo: string | null; faturaTarihi: string | null; faturaBekleniyor: boolean; iadeGerekcesi: string | null; faturaBildirimi: { tarih: string; kur: number } | null };
     const ie = async () => (await o.ist('GET', `/api/firma-portal/is-emri/${e}`, firmaC)).json().hakedisler as Hk[];

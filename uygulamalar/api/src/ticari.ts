@@ -1106,6 +1106,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     if (!f || !UUID.test(id)) return yok(y);
     const e = (await b.db.query(`SELECT e.*, d.dosya_no FROM is_emri e JOIN dosya d ON d.kimlik = e.dosya_ref WHERE e.kimlik = $1 AND e.kurulus_ref = $2`, [id, f])).rows[0];
     if (!e) return yok(y);
+    if (!['Aktif', 'Tamamlandı', 'Kapalı'].includes(e.statu)) return y.code(409).send({ hata: e.statu === 'Durduruldu' ? 'İş durdurulmuşken hakediş gönderilmez; iş yeniden başlatılınca veya tamamlanınca gönderebilirsiniz.' : `Bu iş emrinde hakediş gönderilmez (Durum: ${e.statu}).` }); // T3-111: ekran gizlese de sunucu durumu denetler
     const nihaiIstek = ['Tamamlandı', 'Kapalı'].includes(e.statu); // HKD-1: nihai hakedişte brüt sunucuda kalan tutardır
     { const eksik = [!g.belge && 'Hakediş Kanıtı', !nihaiIstek && !(Number(g.brut) > 0) && 'Ara Hakediş Brüt (EUR)'].filter((x): x is string => Boolean(x)); if (eksik.length) return y.code(400).send({ hata: `Eksik: ${eksik.join(', ')}.`, eksik }); } // ZOR-1
     if (!(await (await import('./belge.js')).isEmriBelgesiMi(b.db, g.belge, e.kimlik))) return y.code(400).send({ hata: 'Hakediş için Gerçekleşme kanıtını eklemenizi rica ederiz.' }); // DNT-11
