@@ -197,7 +197,9 @@ export function sigortaYollari(s: FastifyInstance, b: Baglam) {
       const dur = async (k: number, h: string) => { await c.query('ROLLBACK'); return y.code(k).send({ hata: h }); };
       const t = (await c.query(`SELECT f.*, d.statu AS d_statu, d.asama, d.dosya_sorumlusu_ref FROM fiyat_teklifi f JOIN dosya d ON d.kimlik = f.dosya_ref LEFT JOIN dosya_sigorta_kaydi s ON s.dosya_ref = d.kimlik WHERE f.kimlik = $3 AND f.teklif_muhatabi = 'Sigorta Şirketi' AND ${dosyaKosul} FOR UPDATE OF f`, [sir ?? '', o.kullanici, id])).rows[0];
       if (!t) return dur(404, 'Teklif bulunamadı.');
-      if (t.statu !== 'Gönderildi') return dur(409, 'Bu teklif karara açık değildir.');
+      if (t.statu !== 'Gönderildi') { // T3-101: ret nedeni yazılır (örneğin eksper daha önce karar verdi)
+        const k = (await c.query(`SELECT onaylayan_taraf, karar, to_char(onay_tarihi, 'DD.MM.YYYY') gun FROM sigorta_onayi WHERE teklif_ref = $1 ORDER BY olusturma_zamani DESC LIMIT 1`, [t.kimlik])).rows[0];
+        return dur(409, k ? `Bu teklif için karar daha önce verildi (${k.onaylayan_taraf ?? 'Sigorta'} · ${k.karar} · ${k.gun}); kararınız kaydedilmedi. Güncel durum dosya ayrıntısında görünür.` : 'Bu teklif artık karara açık değildir (geri çekildi veya yeni sürümü hazırlanıyor); kararınız kaydedilmedi.'); }
       if (g.surum !== undefined && g.surum !== t.surum_no) return dur(409, 'Teklifin yeni sürümü vardır; güncel sürümü onaylayınız.');
       { const siralar = (await c.query(`SELECT sira_no FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1`, [t.kimlik])).rows.map((r) => r.sira_no as number); // DNT-21
         if (g.siralar.some((n) => !siralar.includes(n)) || new Set(g.siralar).size !== g.siralar.length) return dur(400, 'Seçilen kalem teklifte bulunamadı; sayfayı yenileyiniz.'); }

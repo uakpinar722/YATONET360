@@ -1,3 +1,4 @@
+import { SonucSatiri, hataIletisi } from './DurumSatiri';
 import { EtiketMetni } from './Eksik';
 import { Aciklama } from './Aciklama';
 import { useEffect, useState } from 'react';
@@ -27,7 +28,7 @@ export function EksperBolumu({ dosyalar }: { dosyalar: { kimlik: string; ad: str
   const yk = () => istek<EksperAna>('/eksper/ana').then(setV).catch(() => setV(null));
   useEffect(() => { void yk(); }, []);
   if (!v?.eksper) return null;
-  const is = (p: Promise<unknown>, t: string) => void p.then(() => { setM(t); setZ({}); return yk(); }).catch((e) => setM((e as Error).message));
+  const is = (p: Promise<unknown>, t: string) => void p.then(() => { setM(t); setZ({}); return yk(); }).catch((e) => setM(hataIletisi(e)));
   const raporYukle = async (f: File) => {
     const q = new URLSearchParams({ ad: 'Ekspertiz Raporu', tur: 'Ekspertiz Raporu', bagTuru: 'Dosya', bagKimligi: rd, kaynak: 'Sistem', dosya: f.name });
     const r = await belgeGonder(q, f);
@@ -37,7 +38,7 @@ export function EksperBolumu({ dosyalar }: { dosyalar: { kimlik: string; ad: str
   return <>
     {/* EKSD-17 (CEO 22.12.2026): kurum satırı sayfa başlığının altında (yer tutucu varsa); boş kutular gösterilmez (EKS-2). */}
     {(() => { const satir = <div className="not">{v.unvan ? `${v.unvan} · ` : ''}Sigorta Eksperi{v.sirketler?.length ? ` · ${v.sirketler.join(', ')}` : ''}</div>; const yer = document.getElementById('eksper-kimlik'); return yer ? createPortal(satir, yer) : satir; })()}
-    {m && <div className="not" role="status">{m}</div>}
+    <SonucSatiri m={m} />
     {(v.davetler?.length ?? 0) > 0 && <Bolum b="Yanıt Bekleyen Davetler" />}
     {v.davetler?.map((x) => <div className="ozet" key={x.kimlik}><b>{x.nokta_turu} Noktası Daveti · {saat(x.planlanan_zaman)}</b>
       <div className="not">{x.konum ? `${x.konum} · ` : ''}{x.hasar_no ? `Hasar Dosya No: ${x.hasar_no} · ` : ''}LGM Dosya No: {x.dosya_no} · İş: {x.kontrol_ozelligi}</div>
@@ -72,14 +73,14 @@ type EksperDosyasi = { kimlik: string; dosya_no: string; yat: string; hasar_no: 
  * Dosyalarım (dosya no, yat, aşama). Sigorta şirketi bölümleri (ihbar, talimat, mutabakat, kartela, harita) bu ekranda yoktur.
  * Uçlar: /sigorta/ana (dosyalar, teklifler; SigortaAna'dan gelir) ve /eksper/ana (davet, parça, aşamalı dosya listesi; yalnız eksperin kendi dosyaları).
  */
-export function EksperAna({ adSoyad, dosyalar, bekleyen, teklifAc }: { adSoyad: string; dosyalar: EksperSigortaDosyasi[]; bekleyen: EksperTeklifi[]; teklifAc: (id: string) => void }) {
-  const [v, setV] = useState<(EksperAna & { dosyalar?: EksperDosyasi[] }) | null>(null); const [m, setM] = useState(''); const [z, setZ] = useState<Record<string, string>>({});
+export function EksperAna({ adSoyad, dosyalar, bekleyen, teklifAc, sonuc }: { sonuc?: string; adSoyad: string; dosyalar: EksperSigortaDosyasi[]; bekleyen: EksperTeklifi[]; teklifAc: (id: string) => void }) {
+  const [v, setV] = useState<(EksperAna & { dosyalar?: EksperDosyasi[] }) | null>(null); const [m, setM] = useState(sonuc ?? ''); const [z, setZ] = useState<Record<string, string>>({});
   const [adim, setAdim] = useState(''); // EKS-A: adı olmayan eksper ilk girişte adını yazar
   const [rd, setRd] = useState(''); const [rf, setRf] = useState<File | null>(null); const [ayr, setAyr] = useState<{ id: string; n: number }>({ id: '', n: 0 });
   const yk = () => istek<EksperAna & { dosyalar?: EksperDosyasi[] }>('/eksper/ana').then(setV).catch(() => setV({ eksper: true }));
   useEffect(() => { void yk(); }, []);
   if (!v) return null;
-  const is = (p: Promise<unknown>, t: string) => void p.then(() => { setM(t); setZ({}); return yk(); }).catch((e) => setM((e as Error).message));
+  const is = (p: Promise<unknown>, t: string) => void p.then(() => { setM(t); setZ({}); return yk(); }).catch((e) => setM(hataIletisi(e)));
   const raporYukle = async (f: File) => {
     const q = new URLSearchParams({ ad: 'Ekspertiz Raporu', tur: 'Ekspertiz Raporu', bagTuru: 'Dosya', bagKimligi: rd, kaynak: 'Sistem', dosya: f.name });
     const r = await belgeGonder(q, f);
@@ -97,7 +98,7 @@ export function EksperAna({ adSoyad, dosyalar, bekleyen, teklifAc }: { adSoyad: 
     <h1 className="selam"><span className="selam-hos">Hoş Geldiniz,</span> <span className="selam-ad">{v.adEksik ? 'Sayın Sigorta Eksperi' : adSoyad}</span></h1>
     {v.adEksik && <div className="ozet"><label htmlFor="ek-adim">Adınız Soyadınız</label><input id="ek-adim" value={adim} onChange={(e) => setAdim(e.target.value)} /><Aciklama>Yazışmalarda ve belgelerde adınızla hitap edilmesi için bir kez yazınız.</Aciklama><button className="btn2 kucuk birincil" disabled={adim.trim().length < 3} onClick={() => is(istek('/eksper/ad', { ad: adim.trim() }).then(() => { window.location.reload(); }), 'Adınız kaydedildi.')}>Kaydet</button></div>}{/* EKS-A */}
     <div className="not">{v.unvan ? `${v.unvan} · ` : ''}Sigorta Eksperi{v.sirketler?.length ? ` · ${v.sirketler.join(', ')}` : ''}</div>
-    {m && <div className="not" role="status">{m}</div>}
+    <SonucSatiri m={m} />
     {/* Sıradaki Adım (T3-219: bütün dış rollerde aynı başlık): sıra teklif, parça incelemesi, davet; iş yoksa dosyalara yönlendirir. */}
     {ilk ? <SiradakiAdim baslik="Sıradaki Adım" metin={`${ilk.teklif_turu} · ${ilk.dosya_no} incelemenizi bekliyor${ilk.sigorta_karar_son ? ` · Son Tarih: ${saat(ilk.sigorta_karar_son)}` : ''}. Sizin veya sigorta şirketinin onayı yeterlidir.`} dugme="Teklifi İncele" tikla={() => teklifAc(ilk.kimlik)} />
       : parca ? <SiradakiAdim baslik="Sıradaki Adım" metin={`${parca.dosya_no} dosyasında incelemeniz için bekletilen ${parca.parca} parça var (Son Tarih: ${gun(parca.son_tarih)}). İnceleme randevusu talep ediniz.`} dugme="Parça İncelemesi" tikla={() => bolumeGit('ek-parca')} />
@@ -147,9 +148,9 @@ export function DosyaEksperi({ id }: { id: string }) {
   const yk = () => istek<DosyaEksper>(`/dosya/${id}/eksper`).then(setV).catch(() => setV(null));
   useEffect(() => { void yk(); }, [id]);
   if (!v) return null;
-  const is = (x: Promise<unknown>, t: string) => void x.then(() => { setM(t); return yk(); }).catch((e) => setM((e as Error).message));
+  const is = (x: Promise<unknown>, t: string) => void x.then(() => { setM(t); return yk(); }).catch((e) => setM(hataIletisi(e)));
   const al = (k: keyof typeof f, et: string) => <><label htmlFor={`de-${k}`}><EtiketMetni metin={et} /></label><input id={`de-${k}`} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></>;
-  return <details><summary>Sigorta Eksperi</summary><Talimat b="Sigorta Eksperi" />{m && <div className="not" role="status">{m}</div>}
+  return <details><summary>Sigorta Eksperi</summary><Talimat b="Sigorta Eksperi" /><SonucSatiri m={m} />
     {v.eksperler.map((x) => <div className="ozet" key={x.kimlik}><b>{x.ad}</b><div className="not">{x.unvan ? `${x.unvan} · ` : ''}{x.eposta}{x.hesap_durumu ? ` · Hesap: ${x.hesap_durumu}` : ''}</div>
       {x.ad_yok && <div className="yan"><label htmlFor={`ea-${x.kimlik}`}>Eksperin Adı Soyadı</label><input id={`ea-${x.kimlik}`} value={ad[x.kimlik] ?? ''} onChange={(e) => setAd({ ...ad, [x.kimlik]: e.target.value })} /><button className="btn2 kucuk birincil" disabled={(ad[x.kimlik] ?? '').trim().length < 3} onClick={() => is(istek(`/dosya/${id}/eksper/${x.kimlik}/ad`, { ad: ad[x.kimlik] }), 'Eksperin adı kaydedildi.')}>Adı Kaydet</button></div>}{/* EKS-A */}</div>)}
     {al('eposta', 'Sigorta Eksperi E-posta')}{al('ad', 'Sigorta Eksperi Ad Soyad (İsteğe Bağlı)')}{al('unvan', 'Eksper veya Eksper Şirketi Unvanı (İsteğe Bağlı)')}{al('telefon', 'Cep Telefonu')}

@@ -1000,14 +1000,21 @@ export function SigortaKartela() {
 }
 
 /** YG-1568: teklif kalemleri seçimli onaylanır; ret düğmesi yoktur. EKS-7: sigorta ve broker ana sayfası aynı karar ekranını kullanır. */
-export function SigortaTeklifKarari({ kimlik, geri, ust }: { kimlik: string; geri: () => void; ust?: ReactNode }) {
-  const [t, setT] = useState<TeklifAyrinti | null>(null); const [sec, setSec] = useState<number[]>([]);
+export function SigortaTeklifKarari({ kimlik, geri, ust }: { kimlik: string; geri: (sonuc?: string) => void; ust?: ReactNode }) {
+  const [t, setT] = useState<TeklifAyrinti | null>(null); const [sec, setSec] = useState<number[]>([]); const [mesgul, setMesgul] = useState(false);
   const { yap, Mesaj } = useYap(() => undefined);
   useEffect(() => { void istek<TeklifAyrinti>(`/sigorta/teklif/${kimlik}`).then((x) => { setT(x); setSec([]); }).catch((e) => yap(() => Promise.reject(e))); }, [kimlik]);
   const top = (t?.kalemler ?? []).filter((k) => sec.includes(k.sira_no)).reduce((a, k) => a + Number(k.tutar_eur), 0);
+  const secilmeyen = (t?.kalemler ?? []).filter((k) => !k.opsiyon && !sec.includes(k.sira_no)).length; // T3-139: kısmi onayda seçilmeyen ana kalem sayısı
+  // T3-101: ekran yalnız karar kaydedilince Ana Sayfaya döner ve sonucu orada yazar; ret (örneğin eksper daha önce karar verdi) bu ekranda nedeniyle görünür. İstek sürerken düğme kilitli.
+  const onayla = async () => {
+    if (!t || mesgul) return; setMesgul(true);
+    const r = await yap(() => istek<{ karar: string; onaylanmayan: number }>(`/sigorta/teklif/${t.kimlik}/karar`, { siralar: sec, surum: t.surum_no })); setMesgul(false);
+    if (r) geri(`Kararınız kaydedildi: ${r.karar}${r.onaylanmayan ? ` · Onaylanmayan kalem: ${r.onaylanmayan}` : ''}.`);
+  };
   return (
     <>
-      <button className="btn2 kucuk gezinme" onClick={geri}>← Ana Sayfa</button>
+      <button className="btn2 kucuk gezinme" onClick={() => geri()}>← Ana Sayfa</button>
       {t && <h1>{t.teklif_no} Rev.{t.surum_no}</h1>}<Mesaj />
       {ust}
       {t && <>
@@ -1015,7 +1022,9 @@ export function SigortaTeklifKarari({ kimlik, geri, ust }: { kimlik: string; ger
         <label className="kutu"><input type="checkbox" checked={sec.length === t.kalemler.length} onChange={(e) => setSec(e.target.checked ? t.kalemler.map((k) => k.sira_no) : [])} /><span>Tümünü Seç</span></label>
         {t.kalemler.map((k) => <label className="kutu" key={k.sira_no}><input type="checkbox" checked={sec.includes(k.sira_no)} onChange={(e) => setSec(e.target.checked ? [...sec, k.sira_no] : sec.filter((x) => x !== k.sira_no))} /><span aria-label="Kalem Kartı"><b>{k.aciklama}</b><div>Nitelik: {k.isin_niteligi}{k.bedel_turu ? ` · Bedel Türü: ${k.bedel_turu}` : ''}{k.opsiyon ? ' · Opsiyonel' : ''}</div><div>{k.kartela_disi || !k.kartela_kodu ? 'Katalog Dışı Kalem' : `Kartela Kodu: ${k.kartela_kodu}`}</div>{k.miktar && k.birim_satis_fiyati_eur && <div>{Number(k.miktar).toLocaleString('tr-TR')} {k.birim ?? ''} × {eur(k.birim_satis_fiyati_eur)}</div>}<div><b>Tutar: {eur(k.tutar_eur)}</b></div></span></label>)}{/* YG-1568: kalem kartı (ad, nitelik, tutar) */}
         <Aciklama>{`Seçilen Toplam (KDV Hariç): ${ay(eur(top))}`}</Aciklama>
-        <button className="btn" disabled={!sec.length} onClick={() => void yap(() => istek(`/sigorta/teklif/${t.kimlik}/karar`, { siralar: sec, surum: t.surum_no }), 'Kararınız kaydedildi.').then(geri)}>Seçilen Kalemleri Onayla</button>
+        {sec.length > 0 && secilmeyen > 0 && <DurumSatiri tur="dikkat" bas={`Seçilmeyen ${secilmeyen} kalem onaylanmamış sayılır`}>Karar kısmi onay olarak kaydedilir; onaylanmayan kalemler için LGM ayrıca teklif hazırlar.</DurumSatiri>}
+        {!sec.length && <EksikSatiri eylem="Karar kaydedilemez" eksik={['Onaylanacak Kalem']} />}
+        <button className="btn" disabled={!sec.length || mesgul} onClick={() => void onayla()}>{mesgul ? 'Kaydediliyor…' : 'Seçilen Kalemleri Onayla'}</button>
       </>}
     </>
   );
@@ -1025,19 +1034,20 @@ export function SigortaTeklifKarari({ kimlik, geri, ust }: { kimlik: string; ger
 export function SigortaAna({ ben }: { ben: Ben }) {
   const [v, setV] = useState<{ dosyalar: SigortaDosya[]; bekleyen: SigortaTeklif[]; sirketli?: boolean; ihbarlar?: { kimlik: string; talepNo: string; yat: string; hasarNo: string | null; durum: string }[] } | null>(null); const [tk, setTk] = useState<string | null>(null);
   const [form, setForm] = useState<'' | 'ihbar' | 'talimat'>(''); // EKS-7: İhbar ve Talimat düğmeyle açılır
+  const [son, setSon] = useState(''); // T3-101: karar ekranından dönüşte sonuç iletisi
   const [ayr, setAyr] = useState<{ id: string; n: number }>({ id: '', n: 0 }); // EKSD-16: satırdan açılan dosya ayrıntısı
   const yukle = () => istek<NonNullable<typeof v>>('/sigorta/ana').then(setV);
   const { Mesaj } = useYap(yukle);
   useEffect(() => { void yukle().catch(() => setV({ dosyalar: [], bekleyen: [] })); }, []);
   if (!v) return null;
   const sirket = ben.grup.startsWith('Sigorta') && v.sirketli !== false; const ilk = v.bekleyen[0]; // EKS-7 (CEO 20.12.2026): Sigorta Eksperi aynı grupta; şirket bölümlerini ve kartelayı görmez
-  if (tk) return <SigortaTeklifKarari kimlik={tk} geri={() => { setTk(null); void yukle(); }} ust={<DurumSayilari ogeler={sirket ? [['Açık Dosya', v.dosyalar.filter((k) => k.renk !== 'gri').length], ['Kararınızı Bekleyen Teklif', v.bekleyen.length], ['İhbar', v.ihbarlar?.length ?? 0], ['Tamamlanan Dosya', v.dosyalar.filter((k) => k.renk === 'gri').length]] : [['Açık Dosya', v.dosyalar.filter((k) => k.renk !== 'gri').length], ['İncelemenizi Bekleyen Teklif', v.bekleyen.length]]} />} />;
+  if (tk) return <SigortaTeklifKarari kimlik={tk} geri={(m) => { setTk(null); setSon(m ?? ''); void yukle(); }} ust={<DurumSayilari ogeler={sirket ? [['Açık Dosya', v.dosyalar.filter((k) => k.renk !== 'gri').length], ['Kararınızı Bekleyen Teklif', v.bekleyen.length], ['İhbar', v.ihbarlar?.length ?? 0], ['Tamamlanan Dosya', v.dosyalar.filter((k) => k.renk === 'gri').length]] : [['Açık Dosya', v.dosyalar.filter((k) => k.renk !== 'gri').length], ['İncelemenizi Bekleyen Teklif', v.bekleyen.length]]} />} />;
   // F5-D2 (CEO 27.12.2026, A): Sigorta Eksperinin kendi sade tek ekranı (Eksper.tsx EksperAna); sigorta şirketi kullanıcısının ekranı aşağıda değişmeden kalır.
-  if (!sirket) return <EksperAna adSoyad={ben.adSoyad} dosyalar={v.dosyalar} bekleyen={v.bekleyen} teklifAc={setTk} />;
+  if (!sirket) return <EksperAna sonuc={son} adSoyad={ben.adSoyad} dosyalar={v.dosyalar} bekleyen={v.bekleyen} teklifAc={setTk} />;
   const dosyaAdi = (d: SigortaDosya) => `${d.dosyaNo}${d.hasarNo ? ` · ${d.hasarNo}` : ''} · ${d.yat}`;
   return (
     <>
-      <h1 className="selam"><span className="selam-hos">Hoş Geldiniz,</span> <span className="selam-ad">{ben.adSoyad}</span></h1>{!sirket && <div id="eksper-kimlik" />}<Mesaj />
+      <h1 className="selam"><span className="selam-hos">Hoş Geldiniz,</span> <span className="selam-ad">{ben.adSoyad}</span></h1>{!sirket && <div id="eksper-kimlik" />}<Mesaj /><SonucSatiri m={son} />
       {/* EKS-7 (CEO 19.12.2026): en acil iş tek kartta; iş listesi önce gelir, İhbar ve Talimat düğmeyle açılır. */}
       {ilk ? <SiradakiAdim metin={`${ilk.teklif_turu} · ${ilk.dosya_no} kararınızı bekliyor${ilk.sigorta_karar_son ? ` · Son Tarih: ${saat(ilk.sigorta_karar_son)}` : ''}.${sirket ? '' : ' Sizin veya sigorta şirketinin onayı yeterlidir.'}`} dugme="Teklifi İncele" tikla={() => setTk(ilk.kimlik)} />
         : sirket ? <SiradakiAdim bos metin="Şu an kararınızı bekleyen teklif yok. Yeni hasar ihbarı veya eksper görevlendirmesi için düğmeye dokununuz." dugme="Hasar İhbarı / Görevlendirme" tikla={() => setForm('ihbar')} />
