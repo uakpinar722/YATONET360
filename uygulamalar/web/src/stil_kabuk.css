@@ -2567,3 +2567,20 @@ table.dosya-liste td:last-child { text-align: right; } table.dosya-liste td:last
 .ind-simge { flex: none; }
 /* DNY-1: dosya numarası yanında yat adı */
 .dosya-et .dosya-yat { font-weight: 500; color: var(--gri); }
+.gk-sag:has(> .cubuklar) { align-self: stretch; align-items: stretch; justify-content: center; min-width: min(320px, 100%); }
+/* CEO 30.12.2026: Kademe Atlamaları: dengeli sütunlar */
+table.kademe-tablo { table-layout: fixed; width: 100%; }
+table.kademe-tablo th:nth-child(1) { width: 14%; } table.kademe-tablo th:nth-child(2) { width: 34%; } table.kademe-tablo th:nth-child(3) { width: 24%; } table.kademe-tablo th:nth-child(4) { width: 28%; }
+table.kademe-tablo th.sut-dar, table.kademe-tablo td.sut-dar { width: auto; }
+/* CEO 30.12.2026: aynı satırdaki kutucuklar aynı ebatta: metin, tarih, sayı kutuları ile açılır liste tek yükseklikte (48px), kenar dahil ölçü */
+:is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="hidden"]), select:not([multiple]):not([size])) { box-sizing: border-box; height: 48px; min-height: 48px; padding-top: 0; padding-bottom: 0; line-height: normal; }
+/* CEO 30.12.2026: Dağıtım Listesi: yatay kaydırma yok, dengeli sütunlar; durum rozeti ve nedeni sola hizalı, neden alt satıra sarar */
+table.dagitim-tablo { table-layout: fixed; width: 100%; }
+table.dagitim-tablo th:nth-child(1) { width: 18%; } table.dagitim-tablo th:nth-child(2) { width: 18%; } table.dagitim-tablo th:nth-child(3) { width: 27%; }
+table.dagitim-tablo th:nth-child(4) { width: 12%; } table.dagitim-tablo th:nth-child(5) { width: 17%; } table.dagitim-tablo th:nth-child(6) { width: 8%; }
+table.dagitim-tablo th.sut-dar, table.dagitim-tablo td.sut-dar { width: auto; white-space: normal; }
+table.dagitim-tablo .rk-durum-h { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; }
+table.dagitim-tablo .rk-durum-h small { font-size: 12px; line-height: 1.35; color: #6B7280; white-space: normal; overflow-wrap: anywhere; }
+table.dagitim-tablo td:last-child { text-align: right; } table.dagitim-tablo td:last-child .btn2 { margin: 0; }
+/* CEO 30.12.2026: form sonu ekleme düğmesi tam boy ve ortalı */
+.btn2.rk-ekle { min-width: 200px; }
