@@ -29,3 +29,16 @@ export const isoZaman = (x: string | null | undefined): string | undefined => { 
  * Sayıya çevrilemeyen değer olduğu gibi yazılır; boş değer tire.
  */
 export const miktar = (x: string | number | null | undefined) => (x === null || x === undefined || x === '' ? '—' : Number.isFinite(Number(x)) ? Number(x).toLocaleString('tr-TR', { maximumFractionDigits: 3 }) : String(x));
+
+/** COS-5 A (CEO 30.12.2026): firmanın vergi numarası 10 haneli VKN (kontrol hanesi) veya şahıs işletmesinde 11 haneli TC Kimlik No (resmî algoritma); sunucu (api/src/yat.ts firmaVergiNoGecerli) aynı kuralla denetler. */
+export const firmaVergiNoGecerli = (v: string): boolean => {
+  if (/^[0-9]{10}$/.test(v)) {
+    let top = 0;
+    for (let i = 0; i < 9; i++) { const x = (Number(v[i]) + 9 - i) % 10; const k = x === 9 ? 9 : (x * 2 ** (9 - i)) % 9; top += x === 0 ? 0 : k === 0 ? 9 : k; }
+    return (10 - (top % 10)) % 10 === Number(v[9]);
+  }
+  if (!/^[1-9][0-9]{10}$/.test(v)) return false;
+  const h = [...v].map(Number);
+  const tek = h[0]! + h[2]! + h[4]! + h[6]! + h[8]!; const cift = h[1]! + h[3]! + h[5]! + h[7]!;
+  return ((tek * 7 - cift) % 10 + 10) % 10 === h[9] && h.slice(0, 10).reduce((a, x) => a + x, 0) % 10 === h[10];
+};

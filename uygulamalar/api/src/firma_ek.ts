@@ -11,7 +11,7 @@ import { rolSahipleri, rolSahibiMi } from './makam.js';
 import { dogrulamaKodu } from './belge.js';
 import QRCode from 'qrcode';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
-import { UUID, vergiNoGecerli, istanbulBugun } from './yat.js';
+import { UUID, firmaVergiNoGecerli, istanbulBugun } from './yat.js';
 import { sayac } from './sure.js';
 import { isGunuSonu } from './teklif.js';
 import { SIMDI, dosyaAlanYaz, ekipAtamasiGuncelle } from './dosya_arayuz.js';
@@ -810,7 +810,7 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
     const s_ = (x?: string, n = 200) => (x ?? '').trim().slice(0, n);
     const unvan = s_(g.unvan); const vkn = s_(g.vergiNo, 11); const mersis = (g.mersis ?? '').replace(/\s/g, '') || null; const tel = (g.telefon ?? '').replace(/[\s()-]/g, '').slice(0, 20);
     if (!['Çözüm Ortağı', 'Tedarikçi'].includes(g.rol ?? '')) return y.code(400).send({ hata: 'Başvuru türünü seçiniz.' });
-    if (!unvan || !vergiNoGecerli(vkn) || !s_(g.vergiDairesi)) return y.code(400).send({ hata: 'Unvan, geçerli vergi numarası ve vergi dairesi zorunludur.' });
+    if (!unvan || !firmaVergiNoGecerli(vkn) || !s_(g.vergiDairesi)) { const eksik = [...(!unvan ? ['Ticari Unvan'] : []), ...(!firmaVergiNoGecerli(vkn) ? ['Vergi No / TC Kimlik No (Şahıs İşletmesi)'] : []), ...(!s_(g.vergiDairesi) ? ['Vergi Dairesi'] : [])]; return y.code(400).send({ hata: `Eksik veya geçersiz: ${eksik.join(', ')}. Vergi No 10 haneli, şahıs işletmesinde TC Kimlik No 11 hanelidir.`, eksik }); }
     if (mersis && !/^\d{16}$/.test(mersis)) return y.code(400).send({ hata: 'MERSİS numarası 16 haneli olmalıdır.' });
     if (!s_(g.il) || !s_(g.ilce) || !s_(g.adres, 500)) return y.code(400).send({ hata: 'İl, ilçe ve adres zorunludur.' });
     if (!(await import('./kalan.js')).KONUM_TURLERI.includes(g.konumTuru ?? '')) return y.code(400).send({ hata: 'Konum türünü seçiniz.' });

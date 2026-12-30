@@ -22,7 +22,7 @@ import { isDurduBildir } from './saha_kayit.js';
 import { ekonomikKilitEngeli } from './yat_degeri.js';
 import { caymaEngeli, firmaAralikIsaretle, isGunuSonu, parasalZincir, parametre, sonMakam, yururlukSurumu } from './teklif.js';
 import { islemde } from './vt.js';
-import { UUID, vergiNoGecerli, sayiGirdi } from './yat.js';
+import { UUID, firmaVergiNoGecerli, sayiGirdi } from './yat.js';
 import { belgeBagiKaydet } from './belge.js';
 import { ilerlemeEngeli, kabulEngeli, planEngeli } from './kalite.js';
 import { yatDegeriEngeli } from './yat_degeri.js';
@@ -434,7 +434,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     if (mersis && !/^\d{16}$/.test(mersis)) return y.code(400).send({ hata: 'MERSİS numarası 16 haneli olmalıdır.' });
     if (!KAYIT_ROLLERI.includes(g.rol ?? '')) return y.code(400).send({ hata: 'Kayıt rolünü seçiniz.' });
     const ekRoller = ekRolDenetle(g.rol!, g.ekRoller); if (ekRoller === null) return y.code(400).send({ hata: 'Ek rolleri Çözüm Ortağı, Tedarikçi veya Tesis arasından, ana rolden farklı olarak seçiniz.' }); // KYR-1
-    if (g.vergiNo && !vergiNoGecerli(g.vergiNo)) return y.code(400).send({ hata: 'Vergi numarasını kontrol etmenizi rica ederiz.' });
+    if (g.vergiNo && !firmaVergiNoGecerli(g.vergiNo)) return y.code(400).send({ hata: 'Vergi No / TC Kimlik No geçerli değil: 10 haneli vergi numarası veya şahıs işletmesinde 11 haneli TC Kimlik No yazınız.', eksik: ['Vergi No / TC Kimlik No (Şahıs İşletmesi)'] });
     return islem(async (c) => {
       if (g.vergiNo && (await c.query(`SELECT 1 FROM kurulus WHERE vergi_no = $1`, [g.vergiNo])).rowCount) throw Object.assign(new Error('Bu vergi numarasıyla kayıt vardır.'), { statusCode: 409 });
       if (mersis && (await c.query(`SELECT 1 FROM kurulus WHERE mersis_no = $1`, [mersis])).rowCount) throw Object.assign(new Error('Bu MERSİS numarasıyla kayıt vardır.'), { statusCode: 409 }); // YG-345

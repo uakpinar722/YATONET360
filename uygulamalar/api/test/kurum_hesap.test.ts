@@ -366,3 +366,15 @@ describe('COS-3 A: Firma Yetkilisi Hesabı Aç (CEO 30.12.2026)', () => {
     expect((await o.ist('POST', `/api/firma/${ted}/yetkili-hesap`, sc, { adSoyad: 'Ted Kişi', eposta: 'cos3t@firma.local' })).json().hata).toMatch(/Çözüm Ortağı/);
   });
 });
+
+describe('COS-5 A: firma kaydında 11 haneli TC Kimlik No (şahıs işletmesi)', () => {
+  it('geçerli TCKN ile firma kaydı açılır, kontrol hanesi bozuk numara alan adıyla reddedilir', async () => {
+    const ilk9 = '300000003'; const h = [...ilk9].map(Number);
+    const d10 = (((h[0]! + h[2]! + h[4]! + h[6]! + h[8]!) * 7 - (h[1]! + h[3]! + h[5]! + h[7]!)) % 10 + 10) % 10; const t = `${ilk9}${d10}${(h.reduce((a, x) => a + x, 0) + d10) % 10}`;
+    const sc = await o.gir('sc');
+    const kotu = await o.ist('POST', '/api/firma', sc, { unvan: 'Cos5 Kötü', rol: 'Çözüm Ortağı', vergiNo: t.slice(0, 10) + String((Number(t[10]) + 1) % 10) });
+    expect(kotu.statusCode).toBe(400); expect(kotu.json().eksik).toEqual(['Vergi No / TC Kimlik No (Şahıs İşletmesi)']);
+    const r = await o.ist('POST', '/api/firma', sc, { unvan: 'Cos5 Şahıs İşletmesi', rol: 'Çözüm Ortağı', vergiNo: t }); expect(r.statusCode, r.body).toBe(200);
+    expect((await o.sup.query(`SELECT vergi_no FROM kurulus WHERE kimlik = $1`, [r.json().kimlik])).rows[0].vergi_no).toBe(t);
+  });
+});

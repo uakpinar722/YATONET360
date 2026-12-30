@@ -4,6 +4,7 @@ import { TarafSecici } from './KayitSecici';
 import { Talimat } from './BolumAciklama';
 import { STablo, durumRenk } from './SiraliTablo';
 import { dugmeRenk } from './dugmeRenk';
+import { firmaVergiNoGecerli } from './bicim';
 
 const TURLER = ['Sigorta Şirketi', 'Sigorta Brokeri', 'Sigorta Acentesi', 'Kurumsal Müşteri', 'Marina / Tersane / Çekek Sahası', 'Tedarikçi'];
 const EN: Record<string, string> = { 'Sigorta Şirketi': 'Insurance Company', 'Sigorta Brokeri': 'Insurance Broker', 'Sigorta Acentesi': 'Insurance Agency', 'Kurumsal Müşteri': 'Corporate Client', 'Marina / Tersane / Çekek Sahası': 'Marina / Shipyard / Haul-out Yard', 'Tedarikçi': 'Supplier' };
@@ -30,8 +31,8 @@ export function KurumTalebiFormu({ dil, geri, basvuru = false }: { dil: 'tr' | '
 
 /** YG-1648 (A36): C-1 Çözüm Ortağı Başvurusu sihirbazı; beş adım, açıldığında sicil numarası alır ve Paydaş Yönetimi Uzmanının dağıtımına düşer. */
 const SH = {
-  tr: { adim: 'Adım', ileri: 'İleri', onceki: 'Önceki', gonder: 'Başvuruyu Gönder', a: ['Firma', 'Adres', 'Firma Yetkilisi', 'Hizmet', 'Özet'], rol: 'Başvuru Türü', roller: { 'Çözüm Ortağı': 'Çözüm Ortağı', 'Tedarikçi': 'Tedarikçi' } as Record<string, string>, unvan: 'Ticari Unvan', vkn: 'Vergi Numarası', vd: 'Vergi Dairesi', mersis: 'MERSİS No (varsa)', il: 'İl', ilce: 'İlçe', adres: 'Adres', konum: 'Konum Türü', yetkili: 'Ad Soyad', ep: 'E-posta', tel: 'Telefon', brans: 'Ana Branş', bolge: 'Hizmet Bölgeleri (virgülle)', calisan: 'Çalışan Sayısı', sec: 'Seçiniz' },
-  en: { adim: 'Step', ileri: 'Next', onceki: 'Previous', gonder: 'Submit Application', a: ['Company', 'Address', 'Company Representative', 'Services', 'Summary'], rol: 'Application Type', roller: { 'Çözüm Ortağı': 'Solution Partner', 'Tedarikçi': 'Supplier' } as Record<string, string>, unvan: 'Company Name', vkn: 'Tax Number', vd: 'Tax Office', mersis: 'MERSIS No (if any)', il: 'Province', ilce: 'District', adres: 'Address', konum: 'Location Type', yetkili: 'Full Name', ep: 'E-mail', tel: 'Telephone', brans: 'Main Discipline', bolge: 'Service Regions (comma separated)', calisan: 'Number of Employees', sec: 'Select' },
+  tr: { adim: 'Adım', ileri: 'İleri', onceki: 'Önceki', gonder: 'Başvuruyu Gönder', a: ['Firma', 'Adres', 'Firma Yetkilisi', 'Hizmet', 'Özet'], rol: 'Başvuru Türü', roller: { 'Çözüm Ortağı': 'Çözüm Ortağı', 'Tedarikçi': 'Tedarikçi' } as Record<string, string>, unvan: 'Ticari Unvan', vkn: 'Vergi No / TC Kimlik No (Şahıs İşletmesi)', vd: 'Vergi Dairesi', mersis: 'MERSİS No (varsa)', il: 'İl', ilce: 'İlçe', adres: 'Adres', konum: 'Konum Türü', yetkili: 'Ad Soyad', ep: 'E-posta', tel: 'Telefon', brans: 'Ana Branş', bolge: 'Hizmet Bölgeleri (virgülle)', calisan: 'Çalışan Sayısı', sec: 'Seçiniz' },
+  en: { adim: 'Step', ileri: 'Next', onceki: 'Previous', gonder: 'Submit Application', a: ['Company', 'Address', 'Company Representative', 'Services', 'Summary'], rol: 'Application Type', roller: { 'Çözüm Ortağı': 'Solution Partner', 'Tedarikçi': 'Supplier' } as Record<string, string>, unvan: 'Company Name', vkn: 'Tax No / Turkish ID No (Sole Proprietorship)', vd: 'Tax Office', mersis: 'MERSIS No (if any)', il: 'Province', ilce: 'District', adres: 'Address', konum: 'Location Type', yetkili: 'Full Name', ep: 'E-mail', tel: 'Telephone', brans: 'Main Discipline', bolge: 'Service Regions (comma separated)', calisan: 'Number of Employees', sec: 'Select' },
 };
 export function BasvuruSihirbazi({ dil, geri }: { dil: 'tr' | 'en'; geri: () => void }) {
   const t = SH[dil]; const b = BASVURU[dil];
@@ -40,7 +41,7 @@ export function BasvuruSihirbazi({ dil, geri }: { dil: 'tr' | 'en'; geri: () => 
   useEffect(() => { void istek<NonNullable<typeof s>>('/iletisim/cozum-ortagi-basvurusu').then(setS).catch((x) => setH((x as Error).message)); }, []);
   const al = (k: keyof typeof f, l: string, tip = 'text') => <><label htmlFor={`bs-${k}`}>{l}</label><input id={`bs-${k}`} type={tip} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></>;
   const sec = (k: keyof typeof f, l: string, l2: string[], ad: (x: string) => string = (x) => x) => <><label htmlFor={`bs-${k}`}>{l}</label><select id={`bs-${k}`} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })}><option value="">{t.sec}</option>{l2.map((x) => <option key={x} value={x}>{ad(x)}</option>)}</select></>;
-  const tam = [f.rol && f.unvan.trim() && /^\d{10}$/.test(f.vergiNo) && f.vergiDairesi.trim(), f.il.trim() && f.ilce.trim() && f.adres.trim() && f.konumTuru, f.yetkili.trim() && f.eposta.includes('@') && f.telefon.replace(/\D/g, '').length >= 10, f.anaBrans, true][n];
+  const tam = [f.rol && f.unvan.trim() && firmaVergiNoGecerli(f.vergiNo.trim()) && f.vergiDairesi.trim(), f.il.trim() && f.ilce.trim() && f.adres.trim() && f.konumTuru, f.yetkili.trim() && f.eposta.includes('@') && f.telefon.replace(/\D/g, '').length >= 10, f.anaBrans, true][n];
   const gonder = (e: FormEvent) => { e.preventDefault(); if (n < 4) { setN(n + 1); return; } setH(''); void istek('/iletisim/cozum-ortagi-basvurusu', { ...f, mersis: f.mersis || undefined, calisan: f.calisan ? Number(f.calisan) : undefined }).then(() => setOk(true)).catch((x) => setH((x as Error).message)); };
   return <div><h2>{b.b}</h2>{h && <div className="hata" role="alert">{h}</div>}
     {ok ? <div className="not orta" role="status">{b.tamam}</div> : s && <form onSubmit={gonder}>

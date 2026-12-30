@@ -51,6 +51,9 @@ export function vergiNoGecerli(v: string): boolean {
   return (10 - (top % 10)) % 10 === Number(v[9]);
 }
 
+/** COS-5 A (CEO 30.12.2026): firmanın vergi numarası 10 haneli VKN (kontrol hanesi) veya şahıs işletmesinde 11 haneli TC Kimlik No (resmî TCKN algoritması). Maskelenmez. */
+export const firmaVergiNoGecerli = (v: string): boolean => vergiNoGecerli(v) || tcknGecerli(v);
+
 /** YG-1164: kimlik numarası ekranda maskelidir. */
 export const maskeTckn = (t: string | null) => (t ? `${t.slice(0, 2)}*******${t.slice(-2)}` : null);
 

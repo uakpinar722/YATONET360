@@ -5,7 +5,7 @@ import { Bos } from './Bos';
 import { OnayaGonder } from './Dugme';
 import { AdFarki } from './AdFarki';
 import { AdayTemas } from './ArsivFirma';
-import { sayiOku, tarih, isoZaman, tarihSaat } from './bicim';
+import { sayiOku, tarih, isoZaman, tarihSaat, firmaVergiNoGecerli } from './bicim';
 import { AnaVeriEslemesi, AnaVeriMukerrer, KayitBirlestirme } from './AnaVeri';
 import { TesisBilgi } from './BaglamaNoktasi';
 import { useContext, useEffect, useState } from 'react';
@@ -32,7 +32,7 @@ const SICIL = ['Paydaş Yönetimi Uzmanı'];
 export function FirmaSicil({ ben }: { ben: Ben }) {
   const oturum = useContext(OturumBaglami);
   const [l, setL] = useState<Firma[]>([]); const [hata, setHata] = useState(''); const [not_, setNot] = useState('');
-  const [yeni, setYeni] = useState({ unvan: '', rol: 'Çözüm Ortağı', ekRoller: [] as string[], mersis: '', telefon: '' }); const [secili, setSecili] = useState('');
+  const [yeni, setYeni] = useState({ unvan: '', rol: 'Çözüm Ortağı', ekRoller: [] as string[], mersis: '', telefon: '', vergiNo: '' }); const [secili, setSecili] = useState('');
   const [belge, setBelge] = useState({ tur: '', bitis: '', limit: '', gozetim: false }); const [iban, setIban] = useState('');
   const [aday, setAday] = useState(false); const [arsiv, setArsiv] = useState(false);
   const [bo, setBo] = useState<BekleyenOneri | null>(null); const [yn, setYn] = useState(0); // EKS9-T5: karar bekleyen statü önerisi
@@ -66,11 +66,12 @@ export function FirmaSicil({ ben }: { ben: Ben }) {
       <div className="ozet">
         <div className="yan"><label htmlFor="fs-u">Ticari Unvan</label><input id="fs-u" value={yeni.unvan} onChange={(e) => setYeni({ ...yeni, unvan: e.target.value })} />
         <label htmlFor="fs-r">Kayıt Rolü</label><select id="fs-r" value={yeni.rol} onChange={(e) => setYeni({ ...yeni, rol: e.target.value, ekRoller: yeni.ekRoller.filter((y) => y !== e.target.value) })}>{KAYIT_ROLLERI.map((x) => <option key={x}>{x}</option>)}</select>
+        <label htmlFor="fs-v">Vergi No / TC Kimlik No (Şahıs İşletmesi)</label><input id="fs-v" inputMode="numeric" maxLength={11} value={yeni.vergiNo} onChange={(e) => setYeni({ ...yeni, vergiNo: e.target.value.replace(/D/g, '') })} />{yeni.vergiNo && !firmaVergiNoGecerli(yeni.vergiNo) && <div className="eksik-satiri" role="status">Vergi No 10 haneli, şahıs işletmesinde TC Kimlik No 11 hanelidir; numarayı kontrol ediniz.</div>}
         <label htmlFor="fs-m">MERSİS No</label><input id="fs-m" inputMode="numeric" value={yeni.mersis} onChange={(e) => setYeni({ ...yeni, mersis: e.target.value })} /></div>
         {/* KYR-1 (CEO 15.12.2026): ana rolün yanında ek roller (ör. hem Çözüm Ortağı hem Tedarikçi) */}
         <fieldset className="rol-secim"><legend>Ek Kayıt Rolleri (Varsa)</legend>{KAYIT_ROLLERI.filter((x) => x !== yeni.rol).map((x) => <label key={x}><input type="checkbox" checked={yeni.ekRoller.includes(x)} onChange={(e) => setYeni({ ...yeni, ekRoller: e.target.checked ? [...yeni.ekRoller, x] : yeni.ekRoller.filter((y) => y !== x) })} />{x}</label>)}</fieldset>
         <label htmlFor="fs-t">Kurumsal Telefon</label><input id="fs-t" type="tel" value={yeni.telefon} onChange={(e) => setYeni({ ...yeni, telefon: e.target.value })} />
-        <button className="btn2" onClick={() => void yap(async () => { const r = await istek<{ benzerKayit: number }>('/firma', { ...yeni, mersis: yeni.mersis || undefined, telefon: yeni.telefon || undefined }); if (r.benzerKayit) setTimeout(() => setNot(`Kayıt açıldı. Benzer ${r.benzerKayit} kayıt bulundu; mükerrer kararı bekliyor.`)); }, 'Kayıt açıldı.')}>Kayıt Aç</button>
+        <button className="btn2" onClick={() => void yap(async () => { const r = await istek<{ benzerKayit: number }>('/firma', { ...yeni, vergiNo: yeni.vergiNo || undefined, mersis: yeni.mersis || undefined, telefon: yeni.telefon || undefined }); if (r.benzerKayit) setTimeout(() => setNot(`Kayıt açıldı. Benzer ${r.benzerKayit} kayıt bulundu; mükerrer kararı bekliyor.`)); }, 'Kayıt açıldı.')}>Kayıt Aç</button>
       </div></details>}
       {sicilci && <AdFarki />}
       {sicilci && <TestSuphesi />}
