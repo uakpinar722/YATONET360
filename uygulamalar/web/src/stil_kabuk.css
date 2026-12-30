@@ -2491,3 +2491,5 @@ table.is-tablo td.it-ac .btn2 { margin: 0; white-space: nowrap; }
 .hk-daire { width: 13px; height: 13px; }
 /* CEO 30.12.2026: gelen ileti metni iki yana yaslı; satır sonunda tireyle bölme yok */
 .gi-ileti > span:last-child { flex: 1 1 100%; text-align: justify; text-align-last: left; hyphens: manual; -webkit-hyphens: manual; overflow-wrap: normal; word-break: normal; }
+/* CEO 30.12.2026: Açıklama / Not / Örnek metinleri programın her yerinde iki yana yaslı; son satır sola; tireyle bölme yok */
+.aciklama { text-align: justify; text-align-last: left; hyphens: manual; -webkit-hyphens: manual; overflow-wrap: normal; word-break: normal; }
