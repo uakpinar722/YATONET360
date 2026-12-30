@@ -69,15 +69,30 @@ function islemAyir(baslikSatiri: Oge, satirlar: Oge[]): { baslik: Oge; satirlar:
 
 /** DSY-S2 (CEO 24.12.2026): 8 ve daha çok satırlı tabloda başlık oklarına ek olarak "Sırala" kutusu; kendi sıralama kutusu olan ekran kutu={false} verir. */
 const KUTU_ESIGI = 8;
-export function STablo({ children, onSirala, sira, kutu, ...p }: TableHTMLAttributes<HTMLTableElement> & { onSirala?: (s: Sira) => void; sira?: Sira; kutu?: boolean }) {
+/** TBL-1 (CEO 30.12.2026): bütün satırlarında değeri boş, "—", "–", "-" veya "---" olan sütun (başlık ve hücreler) gizlenir. Birleşik hücre (colSpan) veya alt satırlı (Fragment) tabloda dokunulmaz. */
+const BOS = /^(|—|–|-|---)$/;
+function bosSutunlariAt(baslik: Oge, satirlar: Oge[]): { baslik: Oge; satirlar: Oge[] } {
+  if (!satirlar.length || satirlar.some((r) => !isValidElement(r) || r.type !== 'tr')) return { baslik, satirlar };
+  const bh = Children.toArray(baslik.props.children) as Oge[]; const hucreler = satirlar.map((r) => Children.toArray(r.props.children) as Oge[]);
+  if ([bh, ...hucreler].some((l) => l.some((c) => isValidElement(c) && Number((c as Oge).props.colSpan ?? 1) > 1)) || hucreler.some((l) => l.length !== bh.length)) return { baslik, satirlar };
+  const bos = bh.map((_, i) => hucreler.every((l) => BOS.test(metin(l[i]).trim())));
+  if (!bos.some(Boolean) || bos.every(Boolean)) return { baslik, satirlar };
+  return { baslik: cloneElement(baslik, {}, bh.filter((_, i) => !bos[i])), satirlar: satirlar.map((r, n) => cloneElement(r, {}, hucreler[n]!.filter((_, i) => !bos[i]))) };
+}
+/** TBL-1: sıralama simgesi (↕) yalnız 5 satırdan uzun tablolarda; kısa listede sıralama anlamsızdır. */
+const SIRALAMA_ESIGI = 5;
+export function STablo({ children, onSirala, sira, kutu, bosSutunGizle = true, ...p }: TableHTMLAttributes<HTMLTableElement> & { onSirala?: (s: Sira) => void; sira?: Sira; kutu?: boolean; /** TBL-1: false verilirse boş sütun da gösterilir. */ bosSutunGizle?: boolean }) {
   const [ic, setIc] = useState<Sira>(null); const s = onSirala ? (sira ?? null) : ic; const setS = (x: Sira) => (onSirala ? onSirala(x) : setIc(x));
-  const parca = Children.toArray(children) as Oge[];
+  const parca0 = Children.toArray(children) as Oge[];
+  const parca = (() => { if (!bosSutunGizle) return parca0; const th0 = parca0.find((c) => isValidElement(c) && c.type === 'thead'); const tb0 = parca0.find((c) => isValidElement(c) && c.type === 'tbody'); const bs0 = th0 ? (Children.toArray(th0.props.children)[0] as Oge | undefined) : undefined;
+    if (!th0 || !tb0 || !bs0) return parca0; const a = bosSutunlariAt(bs0, Children.toArray(tb0.props.children) as Oge[]); if (a.baslik === bs0) return parca0;
+    return parca0.map((c) => (c === th0 ? cloneElement(th0, {}, a.baslik) : c === tb0 ? cloneElement(tb0, {}, a.satirlar) : c)); })();
   const thead = parca.find((c) => isValidElement(c) && c.type === 'thead'); const tbody = parca.find((c) => isValidElement(c) && c.type === 'tbody');
   const baslikSatiri = thead ? (Children.toArray(thead.props.children)[0] as Oge | undefined) : undefined;
   const satirlar = tbody ? (Children.toArray(tbody.props.children) as Oge[]) : [];
   const uygun = Boolean(thead && tbody && baslikSatiri) && satirlar.every((r) => isValidElement(r) && (r.type === 'tr' || (r.type === Fragment && anaSatir(r) !== null)));
   const islemli = (bs: Oge, ss: Oge[]) => { const a = islemAyir(bs, ss); return a ? { ...a, sinif: `${(p.className as string | undefined) ?? ''} islem-alt`.trim() } : { baslik: bs, satirlar: ss, sinif: p.className }; };
-  if (!uygun || (satirlar.length < 2 && !onSirala)) {
+  if (!uygun || (satirlar.length <= SIRALAMA_ESIGI && !onSirala)) {
     if (!uygun || !thead || !tbody || !baslikSatiri) return <table {...p}>{children}</table>;
     const a = islemli(baslikSatiri, satirlar);
     return <table {...p} className={a.sinif}>{parca.map((c) => (c === thead ? cloneElement(thead, { key: 'thead' }, a.baslik) : c === tbody ? cloneElement(tbody, { key: 'tbody' }, a.satirlar) : c))}</table>;

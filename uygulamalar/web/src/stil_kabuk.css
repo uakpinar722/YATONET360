@@ -2345,3 +2345,14 @@ dl.ozet-tanim .ot-satir { display: contents; }
 dl.ozet-tanim dt { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--brz-metin); line-height: 1.8; }
 dl.ozet-tanim dd { margin: 0; font-size: 14.5px; color: var(--lac); overflow-wrap: anywhere; text-align: left; }
 @media (max-width: 560px) { dl.ozet-tanim { grid-template-columns: 1fr; gap: 0; } dl.ozet-tanim dd { margin-bottom: 8px; } }
+/* TBL-1 (CEO 30.12.2026; 15.12.2026 ortalama kuralının yerine): tablolarda sütun genişliği içeriğe göre (table-layout auto), ilk sütun makul sınırda;
+   metin, durum rozeti ve tarih sola (tarih sabit genişlikli rakam), tutar ve miktar sağa, işlem düğmeleri sağa. Dar ekrandaki kart görünümü aynen. */
+@media (min-width: 761px) {
+  .tablo table:not(.dengeli):not(.ikiz-tablo):not(.esit-sutun):not(.kp-firma) { table-layout: auto; }
+  .tablo table th:first-child:not(.sut-dar), .tablo table td:first-child:not(.sut-dar) { min-width: 9rem; max-width: 22rem; }
+  table th.sut-dar, table td.sut-dar { text-align: left; font-variant-numeric: tabular-nums; }
+  table th.tutar, table td.tutar, table th.miktar, table td.miktar { text-align: right; font-variant-numeric: tabular-nums; }
+  table th.tutar:first-child, table td.tutar:first-child { text-align: left; }
+  table td.sut-dar:last-child:has(button, .btn2), table th.sut-dar:last-child:empty { text-align: right; }
+  .mp-tablo th.tutar, .mp-tablo td.tutar { text-align: right; }
+}
