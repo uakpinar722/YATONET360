@@ -9,7 +9,8 @@ import { eur as eurB, guvenliAdres, miktar, sayiOku, tarih, tarihSaat } from './
 import { useEffect, useState, type FormEvent } from 'react';
 import { belgeGonder, istek, type Ben } from './api';
 import { TaslakNotu, taslakTemizle, useTaslakDurum } from './taslak'; // TST-E
-import { YerListesi } from './YerListesi';
+import { DIGER_YER, useYerAdlari, yerEslesme } from './YerListesi';
+import { ListeKutusu } from './ListeKutusu';
 import { KurumsalFilo } from './KurumsalFilo';
 import { BelgeSec } from './Kalite';
 import { PazarlamaSorusu } from './PazarlamaSorusu';
@@ -244,7 +245,7 @@ function DosyaOzeti({ id, geri }: { id: string; geri: () => void }) {
 function HasarBildirimi({ bitti }: { bitti: () => void }) {
   const [tur, setTur] = useState<'Hasar' | 'Talep'>('Hasar'); // EKS-4: bildirim türü formun içinde seçilir
   // TST-E: gönderilmemiş bildirim, başka sayfaya geçip dönünce yerinde durur.
-  const TK = 'portal:hasar'; const [yat, setYat] = useTaslakDurum(TK, 'yat', ''); const [yer, setYer] = useTaslakDurum(TK, 'yer', ''); const [ozet, setOzet] = useTaslakDurum(TK, 'ozet', ''); const [sigorta, setSigorta] = useTaslakDurum(TK, 'sigorta', 'Bilinmiyor'); const [sg, setSg] = useTaslakDurum(TK, 'sg', ''); const [hn, setHn] = useTaslakDurum(TK, 'hn', ''); const [fotolar, setFotolar] = useState<File[]>([]);
+  const TK = 'portal:hasar'; const [yat, setYat] = useTaslakDurum(TK, 'yat', ''); const [yer, setYer] = useTaslakDurum(TK, 'yer', ''); const [ozet, setOzet] = useTaslakDurum(TK, 'ozet', ''); const [sigorta, setSigorta] = useTaslakDurum(TK, 'sigorta', 'Bilinmiyor'); const [sg, setSg] = useTaslakDurum(TK, 'sg', ''); const [hn, setHn] = useTaslakDurum(TK, 'hn', ''); const [fotolar, setFotolar] = useState<File[]>([]); const [yerElle, setYerElle] = useTaslakDurum(TK, 'yerElle', false); const yerler = useYerAdlari(); // ARM-1
   const [hata, setHata] = useState(''); const [no, setNo] = useState(''); const [gidiyor, setGidiyor] = useState(false); const [fotoHata, setFotoHata] = useState<string[]>([]);
   // T3-005: talep oluştuysa fotoğraf hatası olsa da "Bildiriminiz Alındı" ekranına geçilir (taslak silinir, ikinci basış mükerrer talep açmaz); eklenemeyen fotoğraflar orada yazılır.
   const gonder = async (e: FormEvent) => {
@@ -277,7 +278,7 @@ function HasarBildirimi({ bitti }: { bitti: () => void }) {
       {hata && <div className="hata" role="alert">{hata}</div>}
       <label htmlFor="h-t">Bildirim Türü</label><select id="h-t" value={tur} onChange={(e) => setTur(e.target.value as 'Hasar' | 'Talep')}><option value="Hasar">Hasar</option><option value="Talep">Bakım veya Diğer Talep</option></select>
       <div className="yan"><label htmlFor="h-y">Yatın Adı</label><input required id="h-y" value={yat} onChange={(e) => setYat(e.target.value)} />
-      <label htmlFor="h-b">Yatın Bulunduğu Yer</label><input required id="h-b" list="yer-listesi" autoComplete="off" placeholder="Marina veya liman adını yazınız" value={yer} onChange={(e) => setYer(e.target.value)} /><YerListesi ara={yer} />{/* TST-17: yat sahibi formunda da konum önerisi */}</div>
+      <label htmlFor="h-b">Yatın Bulunduğu Yer</label><ListeKutusu id="h-b" zorunlu secenekler={yerler} sira={yerEslesme} deger={yer} degis={setYer} digerEtiket={DIGER_YER} elle={yerElle} elleDegis={setYerElle} yerTutucu="Marina veya liman adını yazıp seçiniz" elleYerTutucu="Yerin adını yazınız" />{/* TST-17: yat sahibi formunda da konum önerisi */}</div>
       <label htmlFor="h-o">{tur === 'Hasar' ? 'Olay Özeti' : 'Talebinizin Özeti'}</label><textarea required id="h-o" rows={4} value={ozet} onChange={(e) => setOzet(e.target.value)} />
       <FotografListesi id="h-f" etiket="Fotoğraflar (İsteğe Bağlı)" azami={5} kamera dosyalar={fotolar} dosyalarDegis={setFotolar} />{/* FOT-1 */}
       <label htmlFor="h-s">Sigorta Durumu</label><select id="h-s" value={sigorta} onChange={(e) => setSigorta(e.target.value)}>{["Türkiye'de Sigortalı", 'Yurt Dışında Sigortalı', 'Sigortasız', 'Bilinmiyor'].map((x) => <option key={x}>{x}</option>)}</select>

@@ -31,3 +31,11 @@ export function YerListesi({ ara = '' }: { ara?: string }) {
   const s = l.filter((x) => yerEslesme(x, ara) < 9).sort((x, z) => yerEslesme(x, ara) - yerEslesme(z, ara) || x.localeCompare(z, 'tr')).slice(0, 50);
   return <datalist id="yer-listesi">{s.map((x) => <option key={x} value={x} />)}<option value={DIGER_YER} /></datalist>;
 }
+
+/** ARM-1: yer adları (ana veri) ortak liste kutusu için; bir kez yüklenir. */
+let YERLER: Promise<string[]> | null = null;
+export function useYerAdlari() {
+  const [l, setL] = useState<string[]>([]);
+  useEffect(() => { void (YERLER ??= istek<string[]>('/yer-listesi').then((x) => [...new Set(x.map(yerAdi))]).catch(() => [])).then(setL); }, []);
+  return l;
+}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { istek } from './api';
+import { useSecimKutusu } from './secimKutusu';
 
 type Model = { kimlik: string; model: string; boy_m: number | null; govde_malzemesi: string | null };
 
@@ -14,17 +15,20 @@ type Model = { kimlik: string; model: string; boy_m: number | null; govde_malzem
 /** YMM-K2 A (CEO 24.12.2026): seçim listesinde yalnız kaynakla doğrulanmış marka ve model bulunur; liste boşsa veya marka bulunamazsa kullanıcı Diğer'e yönlendirilir. */
 export const MARKA_YONLENDIRME = "Marka ve model listesi kaynakla doğrulanarak dolduruluyor. Listede yoksa 'Listede yok (Diğer)' kutusunu işaretleyip yazınız; kayıt Teknik Müdür onayına gider.";
 export function MarkaAra({ id, deger, degis }: { id: string; deger: string; degis: (m: string) => void }) {
-  const [acik, setAcik] = useState(false); const [l, setL] = useState<{ marka: string }[]>([]); const [yuklendi, setYuklendi] = useState(false); const [katalogBos, setKatalogBos] = useState(false);
+  const [l, setL] = useState<{ marka: string }[]>([]); const [yuklendi, setYuklendi] = useState(false); const [katalogBos, setKatalogBos] = useState(false);
+  const [gecerli, setGecerli] = useState(deger); // ARM-1: son geçerli (listeden seçilmiş) marka; çıkışta geçersiz metin yerine bu döner
+  const k = useSecimKutusu({ secenekler: l, ad: (m) => m.marka, metin: deger, gecerli, metinDegis: degis, sec: (m) => setGecerli(m.marka), temizle: () => setGecerli('') });
   useEffect(() => { void istek<{ marka: string }[]>('/yat/marka?q=').then((x) => setKatalogBos(x.length === 0)).catch(() => {}); }, []); // YMM-K2: doğrulanmış marka hiç yoksa yönlendirme baştan görünür
   useEffect(() => {
-    if (!acik) return;
     const z = setTimeout(() => void istek<{ marka: string }[]>(`/yat/marka?q=${encodeURIComponent(deger.trim())}`).then((x) => { setL(x); setYuklendi(true); }).catch(() => {}), 150);
     return () => clearTimeout(z);
-  }, [deger, acik]);
-  return <div className="marka-ara" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setAcik(false); }}>
-    <input id={id} value={deger} onChange={(e) => { degis(e.target.value); setAcik(true); }} onFocus={() => setAcik(true)} onClick={() => setAcik(true)} placeholder="Tıklayın veya yazmaya başlayın" autoComplete="off" role="combobox" aria-expanded={acik} aria-controls={`${id}-liste`} />
-    {acik && l.length > 0 && <div id={`${id}-liste`} className="oneri-listesi" role="listbox">{l.map((m) => <button type="button" key={m.marka} className="oneri" role="option" aria-selected={m.marka === deger} onMouseDown={(e) => e.preventDefault()} onClick={() => { degis(m.marka); setAcik(false); }}>{m.marka}</button>)}</div>}
-    {(katalogBos || (acik && yuklendi && l.length === 0)) && <div className="not" role="note">{MARKA_YONLENDIRME}</div>}
+  }, [deger]);
+  const liste = `${id}-liste`;
+  return <div className="marka-ara" onBlur={k.kokBlur}>
+    <input id={id} value={deger} onChange={(e) => { degis(e.target.value); k.setAcik(true); k.setEtkin(-1); }} onFocus={() => k.setAcik(true)} onClick={() => k.setAcik(true)} onKeyDown={k.onKeyDown}
+      placeholder="Tıklayın veya yazmaya başlayın" autoComplete="off" role="combobox" aria-autocomplete="list" aria-expanded={k.acik && l.length > 0} aria-controls={liste} aria-activedescendant={k.acik && k.etkin >= 0 ? `${liste}-${k.etkin}` : undefined} />
+    {k.acik && l.length > 0 && <div id={liste} className="oneri-listesi" role="listbox" aria-label="Marka Önerileri">{l.map((m, n) => <button type="button" tabIndex={-1} id={`${liste}-${n}`} key={m.marka} className={`oneri${n === k.etkin ? ' etkin' : ''}`} role="option" aria-selected={m.marka === gecerli} onMouseDown={(e) => e.preventDefault()} onMouseEnter={() => k.setEtkin(n)} onClick={() => k.sec(m)}>{m.marka}</button>)}</div>}
+    {(katalogBos || (k.acik && yuklendi && l.length === 0)) && <div className="not" role="note">{MARKA_YONLENDIRME}</div>}
   </div>;
 }
 

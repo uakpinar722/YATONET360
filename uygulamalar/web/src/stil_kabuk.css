@@ -2224,3 +2224,12 @@ input[readonly], textarea[readonly] { cursor: default; }
 .alan-ipucu { display: block; margin-top: 4px; font-size: 13px; color: #5B6573; line-height: 1.4; }
 /* "(İsteğe Bağlı)" etiketin içinde küçük gri ek. */
 label .istege-bagli { margin-left: 4px; font-size: 12.5px; font-weight: 500; color: #7A818C; }
+/* ARM-1 (CEO 30.12.2026): listeden seçilen arama kutularının öneri listeleri tek görünümde: sola yaslı, aynı satır yüksekliği, üzerine gelince ve klavyeyle
+   etkin satır aynı açık bronz vurguda; açık yol satırı ("Listede yok", "Diğer (Listede Yok)") altta ayrı çizgiyle. */
+.marka-ara, .liste-kutusu, .yer-secimi, .iak { position: relative; }
+.marka-ara > .oneri-listesi, .liste-kutusu > .oneri-listesi { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 4px); box-shadow: 0 10px 28px rgba(22, 36, 66, .18); }
+.oneri-listesi .oneri, .yer-oge, .iak-oge { min-height: 40px; padding: 8px 12px; text-align: left; justify-content: flex-start; font-size: 14.5px; line-height: 1.35; }
+.yer-oge { justify-content: space-between; }
+.oneri-listesi .oneri:hover, .oneri-listesi .oneri.etkin, .yer-oge:hover, .yer-oge.etkin, .iak-oge:hover, .iak-oge.etkin { background: #F6EEDF; outline: none; }
+.oneri-listesi .oneri.diger { border-top: 1px solid var(--ciz); border-bottom: 0; color: var(--brz-metin); font-weight: 600; }
+.liste-kutusu .kucuk-bag { margin-top: 4px; font-size: 13.5px; }

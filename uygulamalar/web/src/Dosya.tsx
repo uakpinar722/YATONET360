@@ -19,9 +19,10 @@ import { OnayaGonder } from './Dugme';
 import { GarantiYanit } from './GarantiYanit';
 import { KontrolListeleri } from './KontrolListeleri';
 import { useContext, useEffect, useRef, useState, type FormEvent } from 'react';
-import { SigortaListesi } from './SigortaListesi';
+import { useSigortaAdlari } from './SigortaListesi';
+import { ListeKutusu } from './ListeKutusu';
 import { useSayfa } from './Sayfalama';
-import { DIGER_YER, YerListesi } from './YerListesi';
+import { DIGER_YER, useYerAdlari, yerEslesme } from './YerListesi';
 import { ApiHatasi, belgeGonder, istek, type Ben } from './api';
 import { useAyrintiGecmisi } from './ayrintiGecmisi';
 import { TaslakNotu, taslakTemizle, useTaslakDurum } from './taslak'; // DMO-6
@@ -191,6 +192,7 @@ function IhbarFormu({ bitti }: { bitti: (id?: string) => void }) {
   const [altForm, setAltForm] = useTaslakDurum('ihbar:yeni', 'altForm', false); const [altNo, setAltNo] = useTaslakDurum('ihbar:yeni', 'altNo', ''); const [altZaman, setAltZaman] = useTaslakDurum('ihbar:yeni', 'altZaman', ''); // YG-278
   const [kanal, setKanal] = useTaslakDurum('ihbar:yeni', 'kanal', 'Telefon'); const [ad, setAd] = useTaslakDurum('ihbar:yeni', 'ad', ''); const [tur, setTur] = useTaslakDurum('ihbar:yeni', 'tur', ''); const [turAcik, setTurAcik] = useTaslakDurum('ihbar:yeni', 'turAcik', ''); const [tel, setTel] = useTaslakDurum('ihbar:yeni', 'tel', ''); const [ep, setEp] = useTaslakDurum('ihbar:yeni', 'ep', '');
   const [yerElle, setYerElle] = useTaslakDurum('ihbar:yeni', 'yerElle', false); // YG-1558
+  const [sgElle, setSgElle] = useTaslakDurum('ihbar:yeni', 'sgElle', false); const yerler = useYerAdlari(); const sigortalar = useSigortaAdlari(); // ARM-1
   const [konum, setKonum] = useTaslakDurum('ihbar:yeni', 'konum', ''); const [durum, setDurum] = useTaslakDurum('ihbar:yeni', 'durum', ''); const [iKisi, setIKisi] = useTaslakDurum('ihbar:yeni', 'iKisi', ''); const [ozet, setOzet] = useTaslakDurum('ihbar:yeni', 'ozet', ''); const [acil, setAcil] = useTaslakDurum('ihbar:yeni', 'acil', false); const [dil, setDil] = useTaslakDurum('ihbar:yeni', 'dil', 'Türkçe');
   const [cevap, setCevap] = useTaslakDurum<Record<string, string>>('ihbar:yeni', 'cevap', {}); const [oneri, setOneri] = useState('Normal'); const [oncelik, setOncelik] = useTaslakDurum('ihbar:yeni', 'oncelik', ''); const [onG, setOnG] = useTaslakDurum('ihbar:yeni', 'onG', '');
   const [yTur, setYTur] = useTaslakDurum('ihbar:yeni', 'yTur', ''); const [yAd, setYAd] = useTaslakDurum('ihbar:yeni', 'yAd', ''); const [ayniAd, setAyniAd] = useState(0); const [marka, setMarka] = useTaslakDurum('ihbar:yeni', 'marka', ''); const [, setMarkalar] = useState<{ marka: string }[]>([]); const [modeller, setModeller] = useState<{ kimlik: string; model: string; boy_m: number | null; govde_malzemesi: string | null }[]>([]);
@@ -258,12 +260,12 @@ function IhbarFormu({ bitti }: { bitti: (id?: string) => void }) {
       <label htmlFor="i-sa">Adı Soyadı veya Unvanı</label><input id="i-sa" value={sahipAd} onChange={(e) => setSahipAd(e.target.value)} />
       <div className="iki-tarih"><div><label htmlFor="i-st">Telefon</label><input id="i-st" value={sahipTel} onChange={(e) => setSahipTel(e.target.value)} /></div><div><label htmlFor="i-se">E-posta</label><input id="i-se" type="email" value={sahipEp} onChange={(e) => setSahipEp(e.target.value)} /></div></div>
       <Bolum b="Olay" />
-      <label htmlFor="i-konum">Adres (Yatın Mevcut Konumu)</label><input id="i-konum" list="yer-listesi" value={konum} onChange={(e) => { if (e.target.value === DIGER_YER) { setKonum(''); setYerElle(true); } else setKonum(e.target.value); }} /><YerListesi ara={konum} />
+      <label htmlFor="i-konum">Adres (Yatın Mevcut Konumu)</label><ListeKutusu id="i-konum" secenekler={yerler} sira={yerEslesme} deger={konum} degis={setKonum} digerEtiket={DIGER_YER} elle={yerElle} elleDegis={setYerElle} yerTutucu="Marina veya liman adını yazıp seçiniz" elleYerTutucu="Yeri yazınız" />
       {yerElle && <div className="not">Listede olmayan yeri elle yazınız; yer ana veriye eklenmek üzere Paydaş Yönetimi Uzmanına iletilir.</div>}
       <label htmlFor="i-durum">Yatın Mevcut Durumu</label><input id="i-durum" value={durum} onChange={(e) => setDurum(e.target.value)} />
       <label htmlFor="i-ik">İletişim Kişileri (Ad, Rol, Telefon)</label><textarea id="i-ik" rows={2} value={iKisi} onChange={(e) => setIKisi(e.target.value)} />
       <label htmlFor="i-ozet">Olay Özeti</label><textarea id="i-ozet" rows={3} value={ozet} onChange={(e) => setOzet(e.target.value)} />
-      <div className="iki-tarih"><div><label htmlFor="i-sg">Sigorta Şirketi</label><input id="i-sg" list="sigorta-listesi" value={sigortaci} onChange={(e) => setSigortaci(e.target.value)} /><SigortaListesi ara={sigortaci} /></div><div><label htmlFor="i-hn">Sigorta Hasar Dosya No</label><input id="i-hn" value={hasarNo} onChange={(e) => setHasarNo(e.target.value)} /></div></div>
+      <div className="iki-tarih"><div><label htmlFor="i-sg">Sigorta Şirketi</label><ListeKutusu id="i-sg" secenekler={sigortalar} deger={sigortaci} degis={setSigortaci} digerEtiket="Listede yok" elle={sgElle} elleDegis={setSgElle} elleYerTutucu="Sigorta şirketinin adını yazınız" /></div><div><label htmlFor="i-hn">Sigorta Hasar Dosya No</label><input id="i-hn" value={hasarNo} onChange={(e) => setHasarNo(e.target.value)} /></div></div>
       <Bolum b="Öncelik Soruları" />
       {s.sorular.map((q) => (
         <div key={q} className="soru"><span>{q}</span><div className="dugmeler">{['Hayır', 'Bilinmiyor', 'Evet'].map((c) => <button key={c} type="button" className={`cevap ${cevap[q] === c ? `c-${c === 'Evet' ? 'k' : c === 'Bilinmiyor' ? 's' : 'y'}` : ''}`} aria-pressed={cevap[q] === c} onClick={() => setCevap((o) => ({ ...o, [q]: c }))}>{c}</button>)}</div></div>

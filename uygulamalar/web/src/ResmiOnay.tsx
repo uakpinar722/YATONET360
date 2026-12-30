@@ -22,7 +22,7 @@ export function ResmiOnayIsaretleri({ dosya }: { dosya: string }) {
 
 /** YG-1441: Teknik Müdür kartela işlemlerine "resmî / klas onayı gerekebilir" etiketini koyar veya kaldırır. */
 export function KartelaResmiEtiket() {
-  const [l, setL] = useState<{ kod: string; islem: string }[] | null>(null); const [kod, setKod] = useState(''); const [metin, setMetin] = useState(''); /* ISA-1 */ const [m, setM] = useState('');
+  const [l, setL] = useState<{ kod: string; islem: string }[] | null>(null); const [kod, setKod] = useState(''); const [metin, setMetin] = useState(''); /* ISA-1 */ const [secAd, setSecAd] = useState(''); /* ARM-1 */ const [m, setM] = useState('');
   const yk = () => istek<{ kod: string; islem: string }[]>('/kartela/resmi-onay').then(setL).catch(() => setL(null));
   useEffect(() => { void yk(); }, []);
   if (!l) return null;
@@ -35,6 +35,6 @@ export function KartelaResmiEtiket() {
           <td className="sut-dar"><button className="btn2 kucuk hayir" onClick={() => yap(false, x.kod)}>Etiketi Kaldır</button></td></tr>)}</tbody></STablo></div></>}
     <div className="form-kutu"><div className="fk-baslik">Yeni Etiket</div>
 {/* EKS4-T3-KR1 (CEO 21.12.2026): kod yazmak yerine mevcut kartela aramasıyla seçim; forma kartela kodu gider */}
-      <IslemAramaKutusu id="ro-k" etiket="Kartela İşlemi" deger={metin} degis={(t) => { setMetin(t); setKod(''); }} sec={(k) => setKod(k.kod)} />
+      <IslemAramaKutusu id="ro-k" etiket="Kartela İşlemi" deger={metin} degis={(t) => { setMetin(t); if (t !== secAd) setKod(''); }} sec={(k) => { setKod(k.kod); setSecAd(k.islem); }} />
       <div className="ro-yeni"><button className="btn2 kucuk btn-olumlu" disabled={!kod.trim()} onClick={() => yap(true)}>Etiketle</button></div></div></>;
 }
