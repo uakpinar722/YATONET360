@@ -1,4 +1,5 @@
 import { EksikSatiri, eksikAlanlar, ilkEksigeGit, type EksikAlan } from './Eksik';
+import { ResmiListeSecimi } from './ListeKutusu';
 import { Aciklama } from './Aciklama';
 import { OnayKoduYardim } from './DenemeKodu';
 import { FotografListesi } from './FotografListesi';
@@ -151,7 +152,7 @@ export function GunlukKayit({ isEmri, yap }: { isEmri: string; yap: (f: () => Pr
 export function GecikmeBildirimi({ isEmri, yap }: { isEmri: string; yap: (f: () => Promise<any>, t?: string) => Promise<any> }) {
   const [n, setN] = useState(''); const [t, setT] = useState('');
   return <div className="ozet" data-t="gecikme-bildirimi"><b>Gecikme Bildirimi</b>
-    <label htmlFor={`gc-n-${isEmri}`}>Gecikme Nedeni</label><input required id={`gc-n-${isEmri}`} value={n} onChange={(e) => setN(e.target.value)} />
+    <label htmlFor={`gc-n-${isEmri}`}>Gecikme Nedeni</label><ResmiListeSecimi required id={`gc-n-${isEmri}`} liste="LST_GECIKME_NEDENI" deger={n} degis={setN} />{/* SEC-1 */}
     <label htmlFor={`gc-t-${isEmri}`}>Yeni Tahmini Bitiş Tarihi</label><input required id={`gc-t-${isEmri}`} type="date" value={t} onChange={(e) => setT(e.target.value)} />
     <button className="btn2 kucuk ertele" disabled={!n.trim() || !t} onClick={() => void yap(() => istek(`/firma-portal/is-emri/${isEmri}/gecikme`, { neden: n, yeniTarih: t }), 'Gecikme bildirildi.').then(() => { setN(''); setT(''); })}>Gecikmeyi Bildir</button></div>;
 }
@@ -189,7 +190,7 @@ export function ParcaVeTeslim({ isEmri, yap }: { isEmri: string; yap: (f: () => 
         {l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Ürün</th><th className="sut-dar">Parça No</th><th className="sut-dar">Lot</th><th className="sut-dar">Kabul Kararı</th></tr></thead><tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Ürün"><b>{x.urun_tanimi}</b></td><td data-ad="Parça No" className="sut-dar">{x.parca_no}</td><td data-ad="Lot" className="sut-dar">{x.lot_no}</td><td data-ad="Kabul Kararı" className="sut-dar"><em className={`rozet ${durumRenk((x.kabul_karari ?? 'Kontrol Bekliyor'))}`}>{(x.kabul_karari ?? 'Kontrol Bekliyor')}</em></td></tr>)}</tbody></STablo></div>}
         <label htmlFor={`pg-u-${isEmri}`}>Ürün</label><input id={`pg-u-${isEmri}`} value={p.urun} onChange={(e) => setP({ ...p, urun: e.target.value })} />
         <label htmlFor={`pg-n-${isEmri}`}>Parça No</label><input id={`pg-n-${isEmri}`} value={p.parcaNo} onChange={(e) => setP({ ...p, parcaNo: e.target.value })} />
-        <div className="iki-tarih"><div><label htmlFor={`pg-m-${isEmri}`}>Parça Miktarı</label><input id={`pg-m-${isEmri}`} inputMode="decimal" value={p.miktar} onChange={(e) => setP({ ...p, miktar: e.target.value })} /></div><div><label htmlFor={`pg-b-${isEmri}`}>Birim</label><input id={`pg-b-${isEmri}`} value={p.birim} onChange={(e) => setP({ ...p, birim: e.target.value })} /></div></div>
+        <div className="iki-tarih"><div><label htmlFor={`pg-m-${isEmri}`}>Parça Miktarı</label><input id={`pg-m-${isEmri}`} inputMode="decimal" value={p.miktar} onChange={(e) => setP({ ...p, miktar: e.target.value })} /></div><div><label htmlFor={`pg-b-${isEmri}`}>Birim</label><ResmiListeSecimi id={`pg-b-${isEmri}`} liste="LST_OLCU_BIRIMI" deger={p.birim} degis={(x) => setP({ ...p, birim: x })} />{/* SEC-1 */}</div></div>
         <label htmlFor={`pg-l-${isEmri}`}>Lot No</label><input id={`pg-l-${isEmri}`} value={p.lot} onChange={(e) => setP({ ...p, lot: e.target.value })} />
         <BelgeSec ad="İrsaliye veya Sertifika" bagTuru="İş Emri" bagKimligi={isEmri} deger={b} sec={setB} />
         <button className="btn2 birincil" disabled={!b} onClick={() => void yap(() => istek(`/firma-portal/is-emri/${isEmri}/parca`, { ...p, miktar: sayiOku(p.miktar, false), belge: b }).then(() => { setB(''); setP({ urun: '', parcaNo: '', miktar: '', birim: 'adet', lot: '' }); return yukle(); }), 'Parça girişi kontrole gönderildi.')}>Parça Girişini Kaydet</button>
@@ -619,7 +620,7 @@ export function TeklifTalebiBolumu({ id, roller }: { id: string; roller: string[
         <label htmlFor="tt-k">Kapsam Satırı (Fiyat Teklife Geçer)</label><select id="tt-k" value={f.satir} onChange={(e) => setF({ ...f, satir: e.target.value })}><option value="">Bağlama</option>{satirlar.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.satir_kodu} · {x.aciklama}</option>)}</select>
         <div className="yan"><label htmlFor="tt-u">Ürün</label><input id="tt-u" value={f.tanim} onChange={(e) => setF({ ...f, tanim: e.target.value })} />
         <label htmlFor="tt-p">Üretici Parça No</label><input id="tt-p" value={f.parcaNo} onChange={(e) => setF({ ...f, parcaNo: e.target.value })} /></div>
-        <div className="iki-tarih"><div><label htmlFor="tt-m">Miktar</label><input id="tt-m" inputMode="decimal" value={f.miktar} onChange={(e) => setF({ ...f, miktar: e.target.value })} /></div><div><label htmlFor="tt-b">Birim</label><input id="tt-b" value={f.birim} onChange={(e) => setF({ ...f, birim: e.target.value })} /></div></div>
+        <div className="iki-tarih"><div><label htmlFor="tt-m">Miktar</label><input id="tt-m" inputMode="decimal" value={f.miktar} onChange={(e) => setF({ ...f, miktar: e.target.value })} /></div><div><label htmlFor="tt-b">Birim</label><ResmiListeSecimi id="tt-b" liste="LST_OLCU_BIRIMI" deger={f.birim} degis={(x) => setF({ ...f, birim: x })} />{/* SEC-1 */}</div></div>
         <button className="btn2 birincil" onClick={() => void yap(() => istek(`/dosya/${id}/teklif-talebi`, { tedarikci: f.tedarikci, sonZaman: f.sonZaman && new Date(f.sonZaman).toISOString(), kalemler: [{ tanim: f.tanim, parcaNo: f.parcaNo, miktar: sayi(f.miktar), birim: f.birim, satir: f.satir || undefined }] }), 'Teklif talebi gönderildi.')}>Teklif Talebi Gönder</button>
       </>}
     </Blok>

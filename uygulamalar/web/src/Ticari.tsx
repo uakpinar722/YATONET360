@@ -85,7 +85,7 @@ import { SureklilikOrtam } from './SureklilikOrtam';
 import { IslemAramaKutusu } from './IslemAramaKutusu';
 import { FotografListesi } from './FotografListesi';
 import { TarafSecici } from './KayitSecici';
-import { ListeKutusu } from './ListeKutusu';
+import { ListeKutusu, ResmiListeSecimi } from './ListeKutusu';
 import { HaberDuyurusu, IstifaBildirimi, IzinBakiyesi, OzelAracOnayi } from './PersonelTalepleri';
 import { IsletmeGideri } from './IsletmeGideri';
 import { IslemKatalogu } from './IslemKatalogu';
@@ -344,10 +344,12 @@ function TeslimIstisnasi({ dosya, yap }: { dosya: string; yap: (f: () => Promise
 
 /** DNT-130: teklif revizyonu yeni sürüm açar, önceki sürüm Yerine Geçti olur, bekleyen onay kartı ve müşteri onayı düşer. Önceden düğmesi yoktu. */
 function TeklifRevizyonu({ teklif, yap }: { teklif: string; yap: (f: () => Promise<unknown>, m?: string) => Promise<unknown> }) {
-  const [n, setN] = useState('');
+  const [n, setN] = useState(''); const [a, setA] = useState('');
+  // SEC-1 (CEO 30.12.2026): revizyon nedeni resmî listeden (LST_REVIZYON_NEDENI); ayrıntı isteğe bağlı kısa açıklamayla nedene eklenir.
   return <details><summary><span className="oz-bas">Revizyon Aç</span></summary>
-    <label htmlFor={`rv-${teklif}`}>Revizyon Nedeni</label><input required id={`rv-${teklif}`} value={n} onChange={(e) => setN(e.target.value)} placeholder="Ör. Firma fiyatı düzeltildi; 3. kalem miktarı keşifle güncellendi" />
-    <button className="btn2 kucuk ertele" disabled={!n.trim()} onClick={() => void yap(() => istek(`/teklif/${teklif}/revizyon`, { neden: n.trim() }), 'Yeni sürüm taslak olarak açıldı; önceki sürüm yerine geçti.')}>Revizyon Aç</button>
+    <label htmlFor={`rv-${teklif}`}>Revizyon Nedeni</label><ResmiListeSecimi required id={`rv-${teklif}`} liste="LST_REVIZYON_NEDENI" deger={n} degis={setN} />
+    <label htmlFor={`rv-a-${teklif}`}>Açıklama <span className="istege-bagli">(İsteğe Bağlı)</span></label><input id={`rv-a-${teklif}`} value={a} onChange={(e) => setA(e.target.value)} placeholder="Örnek: Firma fiyatı düzeltildi; 3. kalem miktarı keşifle güncellendi" />
+    <button className="btn2 kucuk ertele" disabled={!n.trim()} onClick={() => void yap(() => istek(`/teklif/${teklif}/revizyon`, { neden: a.trim() ? `${n.trim()}: ${a.trim()}` : n.trim() }), 'Yeni sürüm taslak olarak açıldı; önceki sürüm yerine geçti.')}>Revizyon Aç</button>
   </details>;
 }
 
@@ -883,7 +885,7 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
         </> : <div className="not">{t === 'KN' ? 'Keşif bulgularınızı aşağıdaki Teknik Rapor bölümünde yazınız; Fiyat Teklifi ile birlikte gönderiniz. LGM onayladığında keşif iş emri kendiliğinden tamamlanır.' : 'Bu iş emrinde kalem tanımlı değildir; ilerlemeyi Teknik Durum ve Ek İş bölümünden yazınız.'}</div>}
         {t === 'AC' && <><label htmlFor="f-th">Tahmini Tutar (EUR)</label><input id="f-th" inputMode="decimal" value={tahmini} onChange={(e) => setTahmini(e.target.value)} /><button className="btn2 birincil" onClick={() => void yap(() => istek(`/firma-portal/is-emri/${acik.kimlik}/acil-tutar`, { tahmini: sayiOku(tahmini) }))}>Tutarı Güncelle</button></>}
         {/* DNT-116: durdurma nedeni alanı yalnız Kabul Bekliyor ekranındaydı; Aktif iş emrinde düğme her zaman "Neden zorunludur" hatası veriyordu */}
-        <label htmlFor="f-dn">Durdurma Nedeni (İşi Durdurmak İçin)</label><input id="f-dn" required value={not_} onChange={(e) => setNot_(e.target.value)} />
+        <label htmlFor="f-dn">Durdurma Nedeni (İşi Durdurmak İçin)</label><ResmiListeSecimi id="f-dn" required liste="LST_DURDURMA_NEDENI" deger={not_} degis={setNot_} />{/* SEC-1 */}
         <div className="dugmeler">{!knYeni(t) && <button className="btn2 evet" onClick={() => void yap(() => istek(`/firma-portal/is-emri/${acik.kimlik}/tamamlandi`, {}))}>İş Tamamlandı</button>}{/* DMO-12: keşif iş emri gönderimle tamamlanır */}<button className="btn2 hayir cerceve" disabled={!not_.trim()} onClick={() => void yap(() => istek(`/firma-portal/is-emri/${acik.kimlik}/durdur`, { neden: not_ }))}>İşi Durdur ve Bildir</button></div>
       </Blok>,
       !knYeni(t) && ['Başlangıç Kontrolünde', 'Aktif', 'Tamamlandı'].includes(s) && <Blok key="fo" baslik="Fotoğraf Yükle">{/* YG-1574 */}<BelgeSec ad="Saha Fotoğrafı" bagTuru="İş Emri" bagKimligi={acik.kimlik} deger={foto} sec={setFoto} />{foto && <DurumSatiri tur="bilgi" bas={"Fotoğraf iş emrine eklendi; günlük kayıtta ve ilerlemede kanıt olarak seçebilirsiniz"} />}</Blok>,

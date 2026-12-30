@@ -1,4 +1,5 @@
 import { Blok } from './SiradakiAdim';
+import { ResmiListeSecimi } from './ListeKutusu';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 
@@ -19,7 +20,7 @@ export function KilometreTaslari({ dosya }: { dosya: string }) {
     {u.kimlik && <>
       <div className="yan"><label htmlFor="km-g">Güncel Tarih</label><input id="km-g" type="date" value={u.guncel} onChange={(e) => setU({ ...u, guncel: e.target.value })} />
       <label htmlFor="km-r">Gerçekleşme Tarihi</label><input id="km-r" type="date" value={u.gerceklesme} onChange={(e) => setU({ ...u, gerceklesme: e.target.value })} />
-      <label htmlFor="km-n">Gecikme Nedeni</label><input id="km-n" value={u.neden} onChange={(e) => setU({ ...u, neden: e.target.value })} /></div>
+      <label htmlFor="km-n">Gecikme Nedeni</label><ResmiListeSecimi id="km-n" liste="LST_GECIKME_NEDENI" deger={u.neden} degis={(x) => setU({ ...u, neden: x })} />{/* SEC-1 */}</div>
       <div className="yan"><label htmlFor="km-e">Azaltıcı Eylem</label><input id="km-e" value={u.eylem} onChange={(e) => setU({ ...u, eylem: e.target.value })} />
       <label htmlFor="km-t">Sonraki Etki</label><input id="km-t" value={u.etki} onChange={(e) => setU({ ...u, etki: e.target.value })} /></div>
       <button className="btn2 kucuk birincil" onClick={() => is(istek(`/kilometre/${u.kimlik}`, { guncel: u.guncel || undefined, gerceklesme: u.gerceklesme || undefined, neden: u.neden || undefined, eylem: u.eylem || undefined, etki: u.etki || undefined }).then(() => setU({ kimlik: '', guncel: '', gerceklesme: '', neden: '', eylem: '', etki: '' })), 'Kilometre taşı güncellendi.')}>Kaydet</button></>}</Blok>;

@@ -1,3 +1,4 @@
+import { istek } from './api';
 import { useEffect, useMemo, useState } from 'react';
 import { useSecimKutusu } from './secimKutusu';
 import { eslesmeSirasi } from './SigortaListesi';
@@ -34,4 +35,37 @@ export function ListeKutusu({ id, secenekler, deger, degis, digerEtiket, elle = 
     {k.acik && liste.length > 0 && <div id={lid} className="oneri-listesi lk-liste" role="listbox">{liste.map((x, n) => <button type="button" tabIndex={-1} key={x} id={`${lid}-${n}`} role="option" aria-selected={x === deger}
       className={`oneri${n === k.etkin ? ' etkin' : ''}${x === digerEtiket ? ' diger' : ''}`} onMouseDown={(e) => e.preventDefault()} onMouseEnter={() => k.setEtkin(n)} onClick={() => k.sec(x)}>{x}</button>)}</div>}
   </div>;
+}
+
+/** SEC-1: resmî değer listesi (deger_listesi) önbellekli okunur; liste gelmezse boş dizi. */
+const LISTE_ONBELLEK = new Map<string, Promise<string[]>>();
+export function useDegerListesi(kod: string) {
+  const [l, setL] = useState<string[] | null>(null);
+  useEffect(() => {
+    let p = LISTE_ONBELLEK.get(kod);
+    if (!p) { p = istek<{ deger: string }[]>(`/deger-listesi/${kod}`).then((x) => x.map((y) => y.deger)).catch(() => { LISTE_ONBELLEK.delete(kod); return []; }); LISTE_ONBELLEK.set(kod, p); }
+    let gecerli = true; void p.then((x) => { if (gecerli) setL(x); }); return () => { gecerli = false; };
+  }, [kod]);
+  return l;
+}
+
+/**
+ * SEC-1 (CEO 30.12.2026): resmî listesi olan alan serbest metin değil seçim kutusudur. Seçenekler resmî listeden (kaynaktan doğrudan) gelir; en altta "Diğer"
+ * seçilirse altında kısa metin kutusu açılır ve yazılan metin değer olur. Liste okunamazsa alan serbest metin kalır (iş durmaz). Değer listede yoksa
+ * (eski kayıt) "Diğer" seçili ve metin dolu görünür.
+ */
+export function ResmiListeSecimi({ id, liste, deger, degis, required, digerYerTutucu = 'Kısaca yazınız', diger = true, haric }: {
+  id: string; liste: string; deger: string; degis: (x: string) => void; required?: boolean; digerYerTutucu?: string; /** false: yalnız listeden seçilir. */ diger?: boolean; /** Listede olup bu alanda seçilmeyecek değerler. */ haric?: string[];
+}) {
+  const zor = required ? { required: true } : {}; // etiket çağıran tarafta; özellik burada yayılır
+  const ham = useDegerListesi(liste); const l = ham && haric ? ham.filter((x) => !haric.includes(x)) : ham; const [elle, setElle] = useState(false);
+  if (l === null) return <select id={id} disabled><option>Liste yükleniyor.</option></select>;
+  if (!l.length) return <input id={id} {...zor} value={deger} onChange={(e) => degis(e.target.value)} />;
+  const digerde = diger && (elle || (deger !== '' && !l.includes(deger)));
+  return <>
+    <select id={id} {...zor} value={digerde ? '__diger' : deger} onChange={(e) => { if (e.target.value === '__diger') { setElle(true); degis(''); } else { setElle(false); degis(e.target.value); } }}>
+      <option value="">Seçiniz</option>{l.map((x) => <option key={x}>{x}</option>)}{diger && <option value="__diger">Diğer</option>}
+    </select>
+    {digerde && <input id={`${id}-d`} aria-label="Diğer (Açıklama)" {...zor} placeholder={digerYerTutucu} value={deger} onChange={(e) => degis(e.target.value)} />}
+  </>;
 }
