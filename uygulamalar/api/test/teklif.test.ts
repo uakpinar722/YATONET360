@@ -923,6 +923,18 @@ describe('sigorta onaylı kalem yat sahibine yazılmaz (YG-890)', () => {
     const r = await o.ist('POST', `/api/dosya/${d.kimlik}/teklif`, await o.gir('ts'), { firmaTeklifi: ff, muhatap: 'Yat Sahibi' });
     expect(r.statusCode).toBe(409); expect(r.json().hata).toContain('Sigorta şirketinin onayladığı kalem');
   });
+  it('T3-103: onaylanmayan kalem kartı yalnız o kalemleri içeren teklifle kapanır; kalemleri içermeyen teklif kartı kapatmaz', async () => {
+    const { kartAc } = await import('../src/is_motoru.js');
+    for (const kapsar of [false, true]) {
+      const d = await hazir(); const t = await teklifAc(d, 51);
+      await o.sup.query(`UPDATE fiyat_teklifi SET teklif_muhatabi = 'Sigorta Şirketi', statu = 'Karar', karar = 'Kısmi Onay' WHERE kimlik = $1`, [t.kimlik]);
+      await o.sup.query(`UPDATE fiyat_teklifi_kalemi SET onay_durumu = 'Onaylanmadı', opsiyon = false${kapsar ? '' : ', satir_ref = NULL'} WHERE teklif_ref = $1`, [t.kimlik]);
+      await kartAc(o.db, { tur: 'Fiyat Teklifi Hazırla', baslik: 'X · Sigortaca Onaylanmayan Kalemler İçin Teklif', ozet: 'k', kategori: 'islem', sahipKullanici: o.K.ts!, nesneTuru: 'Teklif', nesneKimligi: t.kimlik });
+      const r = await o.ist('POST', `/api/dosya/${d.kimlik}/teklif`, await o.gir('ts'), { firmaTeklifi: await firmaFiyat(d.kimlik, 51), muhatap: 'Yat Sahibi' });
+      expect(r.statusCode, r.body).toBe(200);
+      expect((await o.kart('Fiyat Teklifi Hazırla', t.kimlik)).durum).toBe(kapsar ? 'Tamamlandı' : 'Bekliyor');
+    }
+  });
 });
 
 describe('birlikte yazılmaz kuralları (YG-1704, YG-1705)', () => {

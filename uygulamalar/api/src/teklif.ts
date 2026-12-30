@@ -632,8 +632,19 @@ export async function teklifOlustur(c: PoolClient, d: Record<string, any>, h: Te
     for (const x of (await c.query(`UPDATE firma_fiyat_teklifi SET durum = 'Seçilmedi' WHERE dosya_ref = (SELECT dosya_ref FROM firma_fiyat_teklifi WHERE kimlik = $1) AND kimlik <> $1 AND durum = 'Gönderildi' RETURNING kimlik, teklif_no, kurulus_ref`, [g.firmaTeklifi])).rows)
       await bildir(c, { olay: `firma-teklif-sonuc:${x.kimlik}`, kullanicilar: await fk(x.kurulus_ref), baslik: `${x.teklif_no} · Teklif Sonucu: Seçilmedi` }); }
   // DNT-141: teklif hazırlanınca "Fiyat Teklifi Hazırla" görevi kendiliğinden kapanır (cetvel görevi; ek teklifte ana teklif görevi). Önceden elle "Tamamlandı" deniyordu.
-  { const cv = (await c.query(`SELECT cetvel_ref, ana_teklif_ref FROM fiyat_teklifi WHERE kimlik = $1`, [t.kimlik])).rows[0];
-    for (const n of [cv?.cetvel_ref, cv?.ana_teklif_ref].filter(Boolean)) await kartlariKapat(c, { tur: 'Fiyat Teklifi Hazırla', nesne: String(n), durum: ['Bekliyor'] }); }
+  // T3-103: teklife bağlı kart ("Sigortaca Onaylanmayan Kalemler İçin Teklif") yalnız yeni teklif o teklifin onaylanmayan ana kalemlerinin hepsini içeriyorsa kapanır;
+  // bir kısmını içeriyorsa özeti kalan sayıyla güncellenir; ilgisiz ek teklif (başka kapsam) kartı kapatmaz.
+  { const cv = (await c.query(`SELECT cetvel_ref FROM fiyat_teklifi WHERE kimlik = $1`, [t.kimlik])).rows[0];
+    if (cv?.cetvel_ref) await kartlariKapat(c, { tur: 'Fiyat Teklifi Hazırla', nesne: String(cv.cetvel_ref), durum: ['Bekliyor'] });
+    const kartlar = (await c.query(`SELECT k.kimlik, k.nesne_kimligi,
+        (SELECT count(*)::int FROM fiyat_teklifi_kalemi a WHERE a.teklif_ref = f.kimlik AND a.onay_durumu = 'Onaylanmadı' AND NOT a.opsiyon) onaylanmayan,
+        (SELECT count(*)::int FROM fiyat_teklifi_kalemi a WHERE a.teklif_ref = f.kimlik AND a.onay_durumu = 'Onaylanmadı' AND NOT a.opsiyon AND a.satir_ref IS NOT NULL AND EXISTS (SELECT 1 FROM fiyat_teklifi_kalemi y WHERE y.teklif_ref = $2 AND y.satir_ref = a.satir_ref)) kapsanan
+      FROM is_karti k JOIN fiyat_teklifi f ON f.kimlik::text = k.nesne_kimligi WHERE k.tur = 'Fiyat Teklifi Hazırla' AND k.nesne_turu = 'Teklif' AND k.durum = 'Bekliyor' AND f.dosya_ref = $1 AND f.kimlik <> $2`, [id, t.kimlik])).rows as { kimlik: string; nesne_kimligi: string; onaylanmayan: number; kapsanan: number }[];
+    for (const k of kartlar) {
+      if (!k.kapsanan) continue;
+      if (k.kapsanan >= k.onaylanmayan) await kartlariKapat(c, { kimlik: k.kimlik, durum: ['Bekliyor'] });
+      else await (await import('./is_motoru.js')).kartGuncelle(c, { kimlik: k.kimlik, acik: true }, { ozet: `${k.onaylanmayan - k.kapsanan} kalem için teklif bekleniyor (${no} ${k.kapsanan} kalemi içeriyor).` });
+    } }
   await izYaz(c, { aktor: iz.aktor, oturum: iz.oturum, eylem: 'Fiyat Teklifi Hazırlandı', nesneTuru: 'Teklif', nesneKimligi: t.kimlik, yeni: { no, toplam: top.ara, hazirlayan }, sonuc: 'Başarılı', adres: iz.adres, iliski: iz.iliski });
   return { kimlik: t.kimlik as string, teklifNo: no, araToplam: top.ara, genelToplam: genelT, bantDisi, uyarilar: await kartelaUyarilari(c, kodlar) };
 }
