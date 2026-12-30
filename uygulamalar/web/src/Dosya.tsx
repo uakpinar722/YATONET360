@@ -1178,11 +1178,15 @@ function ToplantiKararlari({ dosya }: { dosya: string }) {
 /** YG-017: ihbar kaydında ilk fotoğraflar (kaynak kanalıyla, en çok 5); dosya açılınca dosyaya geçer. */
 function IhbarFotograflari({ talep }: { talep: string }) {
   const [l, setL] = useState<{ kimlik: string; ad: string }[]>([]); const [kanal, setKanal] = useState('WhatsApp'); const [m, setM] = useState('');
+  // KAN-1 (CEO 30.12.2026): kanal resmî listeden (LST_BELGE_KAYNAK_KANALI); yalnız elle seçilen kanallar (WhatsApp, E-posta, Elden) ve Diğer; Diğer'de kanal adı zorunlu.
+  const [kanallar, setKanallar] = useState<string[]>(['WhatsApp', 'E-posta', 'Elden', 'Diğer']); const [kanalDiger, setKanalDiger] = useState('');
+  useEffect(() => { void istek<{ deger: string }[]>('/deger-listesi/LST_BELGE_KAYNAK_KANALI').then((x) => { const l = x.map((y) => y.deger).filter((y) => !['Firma Portalı', 'Sistem'].includes(y)); if (l.length) setKanallar(l); }).catch(() => {}); }, []);
   const yk = () => istek<{ kimlik: string; ad: string }[]>(`/belge?bagTuru=Talep&bagKimligi=${talep}`).then(setL).catch(() => setL([]));
   useEffect(() => { void yk(); }, [talep]);
   const yukle = async (f: File) => {
     setM('');
-    const q = new URLSearchParams({ ad: f.name, tur: 'Hasar Fotoğrafı', bagTuru: 'Talep', bagKimligi: talep, kaynak: kanal, dosya: f.name });
+    if (kanal === 'Diğer' && !kanalDiger.trim()) { const h = 'Diğer seçildiğinde kanalın adını yazınız (Diğer Kanal).'; setM(h); throw new Error(h); }
+    const q = new URLSearchParams({ ad: f.name, tur: 'Hasar Fotoğrafı', bagTuru: 'Talep', bagKimligi: talep, kaynak: kanal, dosya: f.name, ...(kanal === 'Diğer' ? { kanalDiger: kanalDiger.trim() } : {}) });
     const r = await belgeGonder(q, f);
     const j = (await r.json().catch(() => ({}))) as { hata?: string; belge?: string };
     if (!r.ok) { const h = r.status === 409 ? 'Bu fotoğraf zaten eklendi.' : (j.hata ?? 'Fotoğraf eklenemedi.'); setM(h); throw new Error(h); }
@@ -1192,7 +1196,7 @@ function IhbarFotograflari({ talep }: { talep: string }) {
     {/* IHB-2 (CEO 24.12.2026): eklenen fotoğraflar sayaçlı kutucukta; kanal ve dosya seçimi yan yana. */}
     {/* FOT-2 (CEO 30.12.2026): eklenen fotoğraflar küçük resim ızgarasında; kanal seçimi başlık satırında. Bu ekrandan fotoğraf çıkarılmaz. */}
     <FotografListesi id="if-f" azami={5} degerler={l.map((x) => x.kimlik)} kaldirilabilir={false} degis={() => void yk()} yukle={async (f) => { const k = await yukle(f); if (!k) throw new Error(m || 'Fotoğraf eklenemedi.'); return k; }}
-      ustEk={l.length < 5 ? <><label htmlFor="if-k">Fotoğrafın Geldiği Kanal</label><select id="if-k" value={kanal} onChange={(e) => setKanal(e.target.value)}>{['WhatsApp', 'E-posta', 'Elden'].map((x) => <option key={x}>{x}</option>)}</select></> : undefined} /></Blok>;{/* FOT-1: çoklu seçim */}
+      ustEk={l.length < 5 ? <><label htmlFor="if-k">Fotoğrafın Geldiği Kanal</label><select id="if-k" value={kanal} onChange={(e) => setKanal(e.target.value)}>{kanallar.map((x) => <option key={x}>{x}</option>)}</select>{kanal === 'Diğer' && <><label htmlFor="if-kd">Diğer Kanal</label><input id="if-kd" required placeholder="Örnek: Telegram" value={kanalDiger} onChange={(e) => setKanalDiger(e.target.value)} /></>}</> : undefined} /></Blok>;{/* FOT-1: çoklu seçim */}
 }
 
 /** MT-3 (CEO 14.12.2026): acil kayıtta "Diğer / Bilinmiyor" seçilen dosyada Dosya Sorumlusu müşteri türünü belirler; belirlenene kadar teklif hazırlanamaz. */

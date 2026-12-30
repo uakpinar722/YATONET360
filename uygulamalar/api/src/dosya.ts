@@ -1142,7 +1142,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
 
   // DMO-7 (CEO 29.12.2026): yat bilgisi formunda Yat Tipi listeden (LST_TEKNE_TURU) seçilir.
   // HZM-1, THR-1 (CEO 30.12.2026): ekran seçimleri resmî değer listesinden okunur (yalnız bu listeler; LGM iç rolleri).
-  const ACIK_LISTELER = new Set(['LST_HIZMET_TURU', 'LST_TAHRIK_TURU', 'LST_GOVDE_MALZEMESI']);
+  const ACIK_LISTELER = new Set(['LST_HIZMET_TURU', 'LST_TAHRIK_TURU', 'LST_GOVDE_MALZEMESI', 'LST_BELGE_KAYNAK_KANALI']);
   s.get('/deger-listesi/:kod', oturumlu, async (i, y) => { const { kod } = i.params as { kod: string }; if (i.oturum!.grup !== 'LGM İç Rolü' || !ACIK_LISTELER.has(kod)) return yok(y); return (await b.db.query(`SELECT deger, aciklama FROM deger_listesi WHERE liste_kodu = $1 ORDER BY sira, deger`, [kod])).rows as { deger: string; aciklama: string | null }[]; });
   s.get('/yat-turleri', oturumlu, async (i, y) => i.oturum!.grup !== 'LGM İç Rolü' ? yok(y) : (await b.db.query(`SELECT deger FROM deger_listesi WHERE liste_kodu = 'LST_TEKNE_TURU' ORDER BY sira`)).rows.map((r) => r.deger as string));
   // YG-1530: eksik bilgi tamamlanınca teknik atama kartı açılır.

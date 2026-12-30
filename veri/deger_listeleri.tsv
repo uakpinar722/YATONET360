@@ -240,6 +240,7 @@ LST_BELGE_KAYNAK_KANALI	E-posta	Dosya Sorumlusu girer		2
 LST_BELGE_KAYNAK_KANALI	Elden	Dosya Sorumlusu girer		3
 LST_BELGE_KAYNAK_KANALI	Firma Portalı	Onarım sırasındaki iş fotoğrafı ve kanıtı; İş Birliği Firması yükler		4
 LST_BELGE_KAYNAK_KANALI	Sistem	YATONET 360’ın ürettiği belge		5
+LST_BELGE_KAYNAK_KANALI	Diğer	Listede olmayan kanal; seçilince kanal adı yazılır	CEO talimatı 30.12.2026	6
 LST_BELGE_KONTROL_SONUCU	Uygundur	Belge kontrolü tamam; fiş son karar makamına gider	CEO 29.10.2026	1
 LST_BELGE_KONTROL_SONUCU	Gerekçeyle İade Edildi	Gerekçesiyle personele döner; yeniden teslim tarihine göre ödenir	–¶2077; CEO 29.10.2026	2
 LST_BELGE_SAHIBI_TURU	Kuruluş	Belge sahibi kayıt türü		1

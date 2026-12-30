@@ -84,7 +84,7 @@ export function FotografListesi(p: {
       {kalan > 0 && p.kamera && <li className="fl-kare fl-ekle-kutu fl-kamera"><label htmlFor={`${p.id}-k`} className="fl-ekle-dugme"><span aria-hidden="true">📷</span>Fotoğraf Çek</label>
         <input id={`${p.id}-k`} className="fl-gizli" type="file" accept="image/jpeg,image/png,image/heic" capture="environment" onChange={(e) => { const l = [...(e.target.files ?? [])]; e.target.value = ''; if (l.length) void ekle(l); }} /></li>}
     </ul>
-    <div className="fl-ipucu">JPG, PNG veya HEIC{p.azami ? ` · en fazla ${p.azami} fotoğraf` : ' · birden çok fotoğraf seçebilirsiniz'}</div>
+    <div className="fl-ipucu">JPG, PNG veya HEIC{p.azami ? ` · en fazla ${p.azami} fotoğraf` : ''}</div>
     {not_ && <div className="not" role="status">{not_}</div>}
     {onizle && <div className="fl-onizleme" role="dialog" aria-modal="true" aria-label={`${onizle.ad} önizlemesi`} onClick={() => setOnizle(null)} onKeyDown={(e) => { if (e.key === 'Escape') setOnizle(null); }}>
       <img src={onizle.url} alt={onizle.ad} onClick={(e) => e.stopPropagation()} />

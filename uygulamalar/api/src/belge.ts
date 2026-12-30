@@ -20,7 +20,7 @@ import { istanbulBugun } from './yat.js';
 
 type Db = Pool | PoolClient;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const KANAL = ['WhatsApp', 'E-posta', 'Elden', 'Firma Portalı', 'Sistem'];
+const KANAL = ['WhatsApp', 'E-posta', 'Elden', 'Firma Portalı', 'Sistem', 'Diğer']; // KAN-1 (0697): Diğer seçilince kanalDiger zorunlu
 const SINIF = ['Kamuya Açık', 'Kurumsal', 'Gizli', 'Kritik'];
 /** YG-496: parçalı yüklemede tek parçanın azami boyutu (4 MB). */
 export const PARCA = 4 * 1024 * 1024;
@@ -221,6 +221,8 @@ export function belgeYollari(s: FastifyInstance, b: Baglam) {
     if (!ad?.trim() || !tur?.trim() || !dosya?.trim()) return red(400, 'Belge adı, türü ve dosya zorunludur.');
     if (!bagTuru || !bagKimligi) return red(400, 'Belgenin bağlanacağı kayıt seçilmelidir.');
     if (!kaynak || !KANAL.includes(kaynak)) return red(400, 'Kaynak kanalı seçilmelidir.');
+    const kanalDiger = kaynak === 'Diğer' ? (q.kanalDiger ?? '').trim().slice(0, 80) : '';
+    if (kaynak === 'Diğer' && !kanalDiger) return red(400, 'Diğer seçildiğinde kanalın adını yazınız (Diğer Kanal).');
     if (sinif && !SINIF.includes(sinif)) return red(400, 'Geçersiz bilgi sınıfı.');
     const bag = BAGLAR.get(bagTuru);
     const durum = eksperRaporu ? 'tamam' : bag ? await bag(b.db, o.kullanici, bagKimligi, 'yukle') : 'yok';
@@ -288,8 +290,8 @@ export function belgeYollari(s: FastifyInstance, b: Baglam) {
         if (!gerekce?.trim()) { await c.query('ROLLBACK'); depo.vazgec(al.yol); return y.code(400).send({ hata: 'Yeni sürüm için değişiklik gerekçesi zorunludur.' }); }
         no = onceki[0].surum_no + 1;
       } else {
-        e = (await c.query(`INSERT INTO belge (ad, belge_turu, bilgi_sinifi, bag_turu, bag_kimligi, kaynak_kanali, kaynak_kisi, belge_tarihi, olusturan_ref, is_emri_ref, ureten_kurulus_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING kimlik`,
-          [adSon, tur.trim(), sinif ?? 'Gizli', bagTuru, bagKimligi, kaynak, kaynakKisi?.trim() || null, belgeTarihi || null, o.kullanici, isEmriRef, uretenRef])).rows[0];
+        e = (await c.query(`INSERT INTO belge (ad, belge_turu, bilgi_sinifi, bag_turu, bag_kimligi, kaynak_kanali, kaynak_kisi, belge_tarihi, olusturan_ref, is_emri_ref, ureten_kurulus_ref, kaynak_kanali_diger) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING kimlik`,
+          [adSon, tur.trim(), sinif ?? 'Gizli', bagTuru, bagKimligi, kaynak, kaynakKisi?.trim() || null, belgeTarihi || null, o.kullanici, isEmriRef, uretenRef, kanalDiger || null])).rows[0];
       }
       const anahtar = sinif === 'Kritik' ? depo.yerlestirKritik(al.yol, al.ozet) : depo.yerlestir(al.yol, al.ozet); // DEP-1a
       // YG-1271: uygulama içi kamerayla çekilen fotoğrafta çekim zamanı sunucu saatiyle, konum cihazdan yazılır; sonradan değiştirilemez.
