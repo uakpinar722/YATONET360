@@ -4,7 +4,7 @@ import { Blok, DosyaBaglami, OturumBaglami, bekleyenSayilari } from './SiradakiA
 import { FotografListesi } from './FotografListesi';
 import { bolumAc } from './DosyaBag';
 import { bekleyenIhbar, ihbarAlindi } from './DosyaBag';
-import { MARKA_YARDIM, MarkaAra, MarkaModelAlani, YatMarka } from './YatMarka';
+import { MARKA_YARDIM, MarkaAra, MarkaModelAlani, markaHazir, type MarkaGirdisi } from './YatMarka';
 import { TahrikSecimi, tahrikEksik } from './TahrikSecimi';
 import { DurumSatiri } from './DurumSatiri';
 import { TamamlanacakBilgiler } from './TamamlanacakBilgiler';
@@ -500,7 +500,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
   const [yd, setYd] = useState<Record<string, string> | null>(null); const [tBit, setTBit] = useState<Record<string, string>>({}); const [alt, setAlt] = useState({ tanim: '', gerekce: '' }); const [birA, setBirA] = useState(''); const [birG, setBirG] = useState(''); const [rol, setRol] = useState(''); const [adaylar, setAdaylar] = useState<{ kimlik: string; ad_soyad: string; oran: number | null }[]>([]); const [kisi, setKisi] = useState(''); const [devir, setDevir] = useState('');
   const [belgeler, setBelgeler] = useState<Belge[]>([]); const [bNeden, setBNeden] = useState(BEKLEME[0]!); const [bSorumlu, setBSorumlu] = useState(''); const [bTarih, setBTarih] = useState(''); const [bIe, setBIe] = useState(''); const [bKanit, setBKanit] = useState('');
   const [oYeni, setOYeni] = useState(''); const [oGerekce, setOGerekce] = useState(''); const [aGerekce, setAGerekce] = useState('');
-  const [yatDuzelt, setYatDuzelt] = useState(false); const [gitNot, setGitNot] = useState(''); // BLG-1
+  const [yatDuzelt, setYatDuzelt] = useState(false); const [yMarka, setYMarka] = useState<MarkaGirdisi>({}); const [yatKayit, setYatKayit] = useState(false); /* YTD-1 */ const [gitNot, setGitNot] = useState(""); // BLG-1
   // DMO-7: Yat Tipi ve Bayrak; null iken kayıtlı değer gösterilir (kullanıcı değiştirince kendi değeri).
   const [yTip, setYTip] = useState<string | null>(null); const [yBayrak, setYBayrak] = useState<string | null>(null); const [yatTurleri, setYatTurleri] = useState<string[]>([]);
   useEffect(() => { void istek<string[]>('/yat-turleri').then(setYatTurleri).catch(() => setYatTurleri([])); }, []);
@@ -663,13 +663,35 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
         {/* YTB-1 (CEO 24.12.2026): yat bilgileri bir kez girilince her aşamada yeniden istenmez; kayıtlı bilgi gösterilir, gerekirse Düzenle ile açılır. */}
         {yatTam && !yatDuzelt ? <div className="dugmeler"><span className="not">Yat bilgileri kayıtlı. Değişiklik gerekirse düzenleyiniz.</span><button type="button" className="btn2 kucuk birincil" onClick={yatDuzeltAc}>Yat Bilgisini Düzenle</button></div> : <>
         {yatEksik.length > 0 && <DurumSatiri tur="dikkat" bas={`Eksik yat bilgisi: ${veIle(yatEksik.map(kucukAd))}.`}>Teklif aşamasına geçiş bunu bekler. Yalnız eksikleri girip kaydediniz; kayıtlı bilgiler korunur.</DurumSatiri>}{/* NET-1 */}
-          <div className="iki-tarih"><div><label htmlFor="y-tp">Yat Tipi</label><select id="y-tp" value={yTip ?? d.yat.tur ?? ''} onChange={(e) => setYTip(e.target.value)}><option value="">Seçiniz</option>{[...new Set([...(d.yat.tur && !yatTurleri.includes(d.yat.tur) ? [d.yat.tur] : []), ...yatTurleri])].map((x) => <option key={x}>{x}</option>)}</select></div><div><label htmlFor="y-by">Bayrak</label><input id="y-by" placeholder="Örnek: Türkiye, Malta" value={yBayrak ?? d.yat.bayrak ?? ''} onChange={(e) => setYBayrak(e.target.value)} /></div></div>
-          <div className="iki-tarih"><div><label htmlFor="y-b">Boy (m)</label><input id="y-b" inputMode="decimal" value={boy} onChange={(e) => setBoy(e.target.value)} /></div><div><label htmlFor="y-g">Gövde</label><select id="y-g" value={govde} onChange={(e) => setGovde(e.target.value)}><option value="">Seçiniz</option>{['Fiber', 'Ahşap', 'Çelik', 'Alüminyum'].map((x) => <option key={x}>{x}</option>)}</select></div></div>
-          <div className="iki-tarih"><div><label htmlFor="y-t">Tahrik</label><TahrikSecimi id="y-t" deger={tahrik} degis={setTahrik} digerBos={setYTahrikBos} /></div><div><label htmlFor="y-k">Kaynak</label><select id="y-k" value={kaynak} onChange={(e) => setKaynak(e.target.value)}>{['Ruhsat', 'Telefon (kaptan / yat sahibi)', 'Teknik Uzman keşfi'].map((x) => <option key={x}>{x}</option>)}</select></div></div>
-          <YatMarka id={id} mevcut={[d.yat.marka, d.yat.model].filter(Boolean).join(' ')} gonder={(g) => void yap(() => istek(`/dosya/${id}/yat-bilgisi`, { surum: d.yat.kayit_surumu, ...g }))} />
-          <div className="iki-tarih"><div><label htmlFor="y-gn">Kalıp Genişliği (m)</label><input id="y-gn" inputMode="decimal" value={gnsl} onChange={(e) => setGnsl(e.target.value)} /></div><div><label htmlFor="y-dr">Kalıp Derinliği (m)</label><input id="y-dr" inputMode="decimal" value={drn} onChange={(e) => setDrn(e.target.value)} /></div></div>
-          {yTahrikBos && <EksikSatiri eksik={['Diğer tahrik türü']} />}<button className="btn2 birincil" disabled={yTahrikBos} onClick={() => void yap(() => istek(`/dosya/${id}/yat-bilgisi`, { surum: d.yat.kayit_surumu, yatTipi: yTip !== null && yTip !== (d.yat.tur ?? '') ? yTip || undefined : undefined, bayrak: yBayrak !== null && yBayrak.trim() !== (d.yat.bayrak ?? '') ? yBayrak.trim() || undefined : undefined, boy: boy ? sayiOku(boy, false) : undefined, govde: govde || undefined, tahrik: tahrik || undefined, kaynak, genislik: gnsl ? sayiOku(gnsl) : undefined, derinlik: drn ? sayiOku(drn) : undefined }))}>Yat Bilgisini Kaydet</button>
-          {yatDuzelt && <button type="button" className="btn2 kucuk" onClick={() => setYatDuzelt(false)}>Vazgeç</button>}</>}
+          {/* YTD-1 (CEO 30.12.2026): satır başına üç alan (orta ekranda iki, telefonda bir): Marka · Model · Yat Tipi (altında MRK-1 seçenekleri), Boy · Gövde · Tahrik,
+              Bayrak · kaynak; Kalıp ölçüleri; tek "Yat Bilgisini Kaydet" (marka-model ve teknik bilgiler aynı uç noktaya tek istekte gider), ardından Vazgeç. */}
+          <MarkaModelAlani id={`ym-${id}`} deger={yMarka} degis={setYMarka} mevcut={[d.yat.marka, d.yat.model].filter(Boolean).join(' ')}
+            ucuncu={<div><label htmlFor="y-tp">Yat Tipi</label><select id="y-tp" value={yTip ?? d.yat.tur ?? ''} onChange={(e) => setYTip(e.target.value)}><option value="">Seçiniz</option>{[...new Set([...(d.yat.tur && !yatTurleri.includes(d.yat.tur) ? [d.yat.tur] : []), ...yatTurleri])].map((x) => <option key={x}>{x}</option>)}</select></div>} />
+          <div className="form-uc">
+            <div><label htmlFor="y-b">Boy (m)</label><input id="y-b" inputMode="decimal" value={boy} onChange={(e) => setBoy(e.target.value)} /></div>
+            <div><label htmlFor="y-g">Gövde</label><select id="y-g" value={govde} onChange={(e) => setGovde(e.target.value)}><option value="">Seçiniz</option>{['Fiber', 'Ahşap', 'Çelik', 'Alüminyum'].map((x) => <option key={x}>{x}</option>)}</select></div>
+            <div><label htmlFor="y-t">Tahrik</label><TahrikSecimi id="y-t" deger={tahrik} degis={setTahrik} digerBos={setYTahrikBos} /></div>
+          </div>
+          <div className="form-uc">
+            <div><label htmlFor="y-by">Bayrak</label><input id="y-by" placeholder="Örnek: Türkiye, Malta" value={yBayrak ?? d.yat.bayrak ?? ''} onChange={(e) => setYBayrak(e.target.value)} /></div>
+            <div><label htmlFor="y-k">Boy ve Gövde Bilgisi Nereden Alındı?</label><select id="y-k" value={kaynak} onChange={(e) => setKaynak(e.target.value)}>{['Ruhsat', 'Telefon (kaptan / yat sahibi)', 'Teknik Uzman keşfi'].map((x) => <option key={x}>{x}</option>)}</select></div>
+          </div>
+          <div className="form-uc"><div><label htmlFor="y-gn">Kalıp Genişliği (m)</label><input id="y-gn" inputMode="decimal" value={gnsl} onChange={(e) => setGnsl(e.target.value)} /></div><div><label htmlFor="y-dr">Kalıp Derinliği (m)</label><input id="y-dr" inputMode="decimal" value={drn} onChange={(e) => setDrn(e.target.value)} /></div></div>
+          {(() => {
+            const markaYarim = (yMarka.markaDiger !== undefined || yMarka.modelDiger !== undefined) && !markaHazir(yMarka);
+            const eksik = [yTahrikBos && 'Diğer tahrik türü', markaYarim && 'Marka ve model (listede olmayan)'].filter((x): x is string => Boolean(x));
+            const kaydet = async () => {
+              setHata(''); setNot(''); setYatKayit(false);
+              try {
+                await istek(`/dosya/${id}/yat-bilgisi`, { surum: d.yat.kayit_surumu, ...(markaHazir(yMarka) ? (yMarka.markaModelId ? { markaModelId: yMarka.markaModelId } : { markaDiger: yMarka.markaDiger!.trim(), modelDiger: yMarka.modelDiger!.trim() }) : {}),
+                  yatTipi: yTip !== null && yTip !== (d.yat.tur ?? '') ? yTip || undefined : undefined, bayrak: yBayrak !== null && yBayrak.trim() !== (d.yat.bayrak ?? '') ? yBayrak.trim() || undefined : undefined, boy: boy ? sayiOku(boy, false) : undefined, govde: govde || undefined, tahrik: tahrik || undefined, kaynak, genislik: gnsl ? sayiOku(gnsl) : undefined, derinlik: drn ? sayiOku(drn) : undefined });
+                setYMarka({}); setYatDuzelt(false); setYatKayit(true); await yukle();
+              } catch (x) { setHata((x as Error).message); window.scrollTo(0, 0); }
+            };
+            return <><EksikSatiri eksik={eksik} eylem="Yat bilgisi kaydedilemez" alanlar={eksik.map((a) => ({ ad: a, id: a.startsWith('Diğer') ? 'y-t-d' : `ym-${id}-dm`, dolu: false }))} />
+              <div className="dugmeler sag"><button type="button" className="btn2 birincil" disabled={eksik.length > 0} onClick={() => void kaydet()}>Yat Bilgisini Kaydet</button>{yatDuzelt && <button type="button" className="btn2" onClick={() => setYatDuzelt(false)}>Vazgeç</button>}</div></>;
+          })()}</>}
+        {yatKayit && <DurumSatiri tur="tamam" bas="Yat bilgisi kaydedildi." />}
       </Blok>
       {d.izinler.includes('dosya.ata.operasyon') && !['Kapalı', 'Teknik Kapalı'].includes(d.statu) && <Blok baslik="Alt Dosya">
         <div className="not">Ayrı yetki veya bütçe gerektiren iş için ana dosyaya bağlı alt dosya açılır; taraflar kopyalanır, ekip ayrıca atanır.</div>

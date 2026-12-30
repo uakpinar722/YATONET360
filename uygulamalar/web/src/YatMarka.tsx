@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { istek } from './api';
 import { useSecimKutusu } from './secimKutusu';
 
@@ -41,7 +41,7 @@ const BILINMIYOR = 'Bilinmiyor';
  * yerine satırın altında iki küçük seçenek: "Marka veya model listede yok" serbest kutuları açar (Listeye Dön ile geri), "Marka / model bilinmiyor" doğrudan
  * Bilinmiyor yazar ve çip olarak gösterir (Değiştir ile geri). Veri sözleşmesi aynı: markaModelId veya markaDiger + modelDiger.
  */
-export function MarkaModelAlani({ id, deger, degis, mevcut }: { id: string; deger: MarkaGirdisi; degis: (g: MarkaGirdisi) => void; mevcut?: string }) {
+export function MarkaModelAlani({ id, deger, degis, mevcut, ucuncu }: { id: string; deger: MarkaGirdisi; degis: (g: MarkaGirdisi) => void; mevcut?: string; /** YTD-1: aynı satırın üçüncü alanı (ör. Yat Tipi); verilirse satır üç sütunlu. */ ucuncu?: ReactNode }) {
   const [marka, setMarka] = useState(''); const [modeller, setModeller] = useState<Model[]>([]); const [yok, setYok] = useState(false);
   const bilinmiyor = deger.markaDiger === BILINMIYOR && deger.modelDiger === BILINMIYOR;
   useEffect(() => {
@@ -54,9 +54,10 @@ export function MarkaModelAlani({ id, deger, degis, mevcut }: { id: string; dege
   }, [marka, yok, bilinmiyor]);
   if (bilinmiyor) return <div className="marka-model">
     <div className="mm-cip"><span className="rozet gri">Marka / model: Bilinmiyor</span><button type="button" className="secim-cip" onClick={() => degis({})}>Değiştir</button></div>
+    {ucuncu && <div className="form-uc">{ucuncu}</div>}
   </div>;
   return <div className="marka-model">
-    <div className="iki-tarih">
+    <div className={ucuncu ? 'form-uc' : 'iki-tarih'}>
       {!yok ? <>
         <div><label htmlFor={`${id}-m`}>Marka{mevcut ? ` (Kayıtlı: ${mevcut})` : ''}</label><MarkaAra id={`${id}-m`} deger={marka} degis={(m) => { setMarka(m); degis({}); }} /></div>
         <div><label htmlFor={`${id}-o`}>Model</label><select id={`${id}-o`} value={deger.markaModelId ?? ''} disabled={!modeller.length} onChange={(e) => degis(e.target.value ? { markaModelId: e.target.value } : {})}>
@@ -67,6 +68,7 @@ export function MarkaModelAlani({ id, deger, degis, mevcut }: { id: string; dege
         <div><label htmlFor={`${id}-dm`}>Marka (Listede Olmayan)</label><input id={`${id}-dm`} value={deger.markaDiger ?? ''} onChange={(e) => degis({ markaDiger: e.target.value, modelDiger: deger.modelDiger })} /></div>
         <div><label htmlFor={`${id}-do`}>Model (Listede Olmayan)</label><input id={`${id}-do`} value={deger.modelDiger ?? ''} onChange={(e) => degis({ markaDiger: deger.markaDiger, modelDiger: e.target.value })} /></div>
       </>}
+      {ucuncu}
     </div>
     <div className="mm-secenek">
       {yok ? <button type="button" className="secim-cip" onClick={() => { setYok(false); degis({}); }}>Listeye Dön</button>

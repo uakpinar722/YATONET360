@@ -2305,3 +2305,8 @@ label .istege-bagli { margin-left: 4px; font-size: 12.5px; font-weight: 500; col
 .ga-aciklama { flex-basis: 100%; font-size: 13px; color: #5B6573; text-align: left; }
 .gorunum-anahtar .durum-satiri { flex-basis: 100%; }
 @media (max-width: 560px) { .ga-secenekler { width: 100%; } .ga-sec { flex: 1 1 50%; } }
+/* YTD-1 (CEO 30.12.2026): üç alanlı satırlar orta ekranda iki sütun; form düğmeleri sağda (birincil önce, Vazgeç sonra). */
+@media (min-width: 641px) and (max-width: 960px) { .form-uc { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.dugmeler.sag { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.dugmeler.sag > :is(.btn, .btn2) { width: auto; margin: 0; }
+@media (max-width: 560px) { .dugmeler.sag > :is(.btn, .btn2) { width: 100%; } }
