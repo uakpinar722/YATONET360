@@ -52,3 +52,15 @@ export function EtiketMetni({ metin }: { metin: string }) {
   const n = metin.indexOf(' (İsteğe Bağlı)');
   return n < 0 ? <>{metin}</> : <>{metin.slice(0, n)} <span className="istege-bagli">(İsteğe Bağlı)</span>{metin.slice(n + 15)}</>;
 }
+
+/**
+ * NET-1 D (CEO 30.12.2026): kartta eksik bilgi tek gruplu sarı bloktur: "⚠ 2 eksik bilgi:" başlığı ve madde işaretli alanlar aynı kutuda, sığarsa tek satırda,
+ * sığmazsa kutunun içinde alt satıra geçer; en çok 3 alan, sonra "+n diğer". Eksik yoksa çizilmez. Diğer bilgi çipleri (Sigortasız vb.) bu bloğun dışında, ayrı satırdadır.
+ */
+export function EksikBlok({ alanlar, enCok = 3 }: { alanlar: string[]; enCok?: number }) {
+  if (!alanlar.length) return null;
+  return <div className="eksik-blok" role="note" aria-label={`${alanlar.length} eksik bilgi: ${alanlar.join(', ')}`}>
+    <b className="eb-baslik"><span aria-hidden="true">⚠ </span>{alanlar.length} eksik bilgi:</b>
+    <ul className="eb-liste">{alanlar.slice(0, enCok).map((a) => <li key={a}>{a}</li>)}{alanlar.length > enCok && <li className="eb-diger">+{alanlar.length - enCok} diğer</li>}</ul>
+  </div>;
+}

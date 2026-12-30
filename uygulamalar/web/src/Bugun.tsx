@@ -1,3 +1,4 @@
+import { EksikBlok } from './Eksik';
 import { isCumlesi } from './isListesi';
 import { Aciklama } from './Aciklama';
 import { OnayKoduYardim } from './DenemeKodu';
@@ -115,12 +116,12 @@ function KartOzet({ k }: { k: Kart }) {
   if (!ozet && !rozet && !cipler.length) return null;
   return <>
     {ozet && <div className={`kart-ozet${ac ? ' ko-acik' : ''}`}><span className="ko-metin ko-ozet" title={ozet} role="button" tabIndex={0} aria-expanded={ac} aria-label={`Kart özeti: ${ozet}`} onClick={() => setAc(!ac)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setAc(!ac); } }}>“{ozet}”</span></div>}
-    {(rozet || cipler.length > 0) && <div className="kart-cipler">
+    {/* NET-1 D (CEO 30.12.2026): eksik bilgi tek gruplu sarı blok: başlık ve madde işaretli alanlar aynı kutuda (en çok 3, sonra +n diğer); diğer bilgi çipleri ayrı satırda, nötr. */}
+    {(() => { const e = cipler.find((x) => x.l)?.l ?? []; return e.length > 0 && <EksikBlok alanlar={e} />; })()}
+    {(rozet || cipler.some((x) => !x.l)) && <div className="kart-cipler">
       {hat && <Rozet s="turuncu" c={hat} />}{tekrar > 1 && <Rozet s="kirmizi" c={`${tekrar} ${/Yedek/u.test(k.tur) ? 'Gece' : 'Kez'}`} />}{rolu && <Rozet s="lac kart-rol" c={rolu} />}{k.vekaleten && <Rozet s="gri" c="Vekâleten" />}{k.beklemede && <Rozet s="sari" c="Beklemede" />}{k.oncelik && k.oncelik !== 'Normal' && <Rozet s={ONCELIK[k.oncelik] ?? 'gri'} c={k.oncelik} />}
-      {cipler.map((x) => <span key={x.c} className={`kart-cip kc-${x.s}`} title={x.t}>{x.c}</span>)}
+      {cipler.filter((x) => !x.l).map((x) => <span key={x.c} className={`kart-cip kc-${x.s}`} title={x.t}>{x.c}</span>)}
     </div>}
-    {/* NET-1 C: eksik alanlar çiplerin hemen altında madde işaretli kısa liste (en çok 3, sonra "+n diğer"), etiket biçiminde. */}
-    {(() => { const e = cipler.find((x) => x.l)?.l ?? []; return e.length > 0 && <ul className="kart-eksik-liste">{e.slice(0, 3).map((a) => <li key={a}>{a}</li>)}{e.length > 3 && <li className="kel-diger">+{e.length - 3} diğer</li>}</ul>; })()}
   </>;
 }
 /** KRT-2 C: tamamı büyük harfle yazılmış özet yalnız gösterimde cümle düzenine çevrilir (veri değişmez). */

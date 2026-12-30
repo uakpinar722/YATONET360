@@ -50,4 +50,13 @@ describe('KRT-1 Bugün kartları', () => {
     const css = readFileSync(join(WEB, 'stil_kabuk.css'), 'utf8');
     expect(css).toMatch(/KRT-1 \(CEO 24\.12\.2026\)/); expect(css).toContain('.ozet.kart-sol + .ozet.kart-sol');
   });
+
+  it('NET-1 D: eksik bilgi tek gruplu sarı blokta (başlık ve maddeler aynı kutuda, en çok 3 + n diğer); diğer çipler ayrı satırda', () => {
+    const b = readFileSync(join(WEB, 'Bugun.tsx'), 'utf8'); const e = readFileSync(join(WEB, 'Eksik.tsx'), 'utf8');
+    expect(b).toContain('<EksikBlok alanlar={e} />'); expect(b).toContain('cipler.filter((x) => !x.l).map(');
+    expect(b).not.toContain('kart-eksik-liste');
+    expect(e).toMatch(/<div className="eksik-blok"[^>]*>\s*<b className="eb-baslik">/);
+    expect(e).toContain('{alanlar.length} eksik bilgi:'); expect(e).toContain('diğer</li>');
+    expect(readFileSync(join(WEB, 'stil_kabuk.css'), 'utf8')).toMatch(/\.eksik-blok \{[^}]*border-left: 4px solid/);
+  });
 });

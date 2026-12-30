@@ -2405,9 +2405,12 @@ details.kart-grup > summary .oz-ek.oz-kirmizi { color: var(--hata); font-weight:
 .tb-satir .ds-cipler { min-width: 0; }
 @media (max-width: 560px) { .durum-satiri { grid-template-columns: 30px minmax(0, 1fr); } .durum-satiri .ds-simge { width: 30px; height: 30px; font-size: 15px; } .durum-satiri .ds-dugme { grid-column: 1 / -1; } .durum-satiri .ds-dugme :is(.btn, .btn2) { width: 100%; } }
 /* NET-1 C (CEO 30.12.2026): Bugün kartında eksik alanlar çip satırının altında madde işaretli kısa liste. */
-.kart-eksik-liste { margin: -2px 0 0; padding: 0 0 0 18px; display: flex; flex-wrap: wrap; gap: 0 18px; font-size: 13px; color: #5C4500; }
-.kart-eksik-liste li { list-style: disc; } .kart-eksik-liste li::marker { color: #C99A06; }
-.kart-eksik-liste .kel-diger { list-style: none; color: #6B7280; }
+/* NET-1 D (CEO 30.12.2026): kartta eksik bilgi tek gruplu sarı blok; başlık ve alanlar aynı kutuda, sığmazsa kutu içinde alt satıra geçer. */
+.eksik-blok { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin: 2px 0 6px; padding: 5px 12px; background: #FFF6DB; border: 1px solid #F0DC9A; border-left: 4px solid #C99A06; border-radius: 8px; font-size: 13px; color: #5C4500; }
+.eksik-blok .eb-baslik { font-weight: 700; white-space: nowrap; }
+.eksik-blok .eb-liste { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 0; padding: 0 0 0 16px; }
+.eksik-blok .eb-liste li { list-style: disc; } .eksik-blok .eb-liste li::marker { color: #C99A06; }
+.eksik-blok .eb-diger { list-style: none; color: #6B5A20; }
 /* IPC-1 (CEO 30.12.2026): alan ve kutu altı açıklama satırı: küçük yarı kalın, hafif aralıklı, koyu lacivert etiket; soluk gövde; sola yaslı. */
 .aciklama { margin: 6px 0 0; font-size: 13px; line-height: 1.45; color: #5B6573; text-align: left; text-align-last: auto; hyphens: none; }
 .aciklama .ack-etiket { font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--lac); }
