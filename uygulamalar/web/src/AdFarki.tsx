@@ -26,7 +26,7 @@ export function AdFarki() {
         <button className="btn2 kucuk birincil" disabled={!s.marka?.trim()} onClick={() => ara(x)}>Modeli Ara</button>
         {s.bul?.map((b) => <label key={b.kimlik} className="kutu"><input type="radio" name={`af-${k(x)}`} checked={s.model === b.kimlik} onChange={() => set(x, { model: b.kimlik })} /><span>{s.marka} · {b.model}</span></label>)}
         <label htmlFor={`af-n-${k(x)}`}>Ad Farkı Teyit Notu</label><input required id={`af-n-${k(x)}`} value={s.not ?? ''} onChange={(e) => set(x, { not: e.target.value })} />
-        <div className="dugmeler"><button className="btn2 kucuk birincil" disabled={!s.model || !s.not?.trim()} onClick={() => teyit(x)}>Eşleştir</button><button className="btn2 kucuk birincil" disabled={!s.not?.trim()} onClick={() => teyit(x, true)}>Eşleşme Yok</button></div>
+        <div className="dugmeler"><button className="btn2 kucuk birincil" disabled={!s.model || !s.not?.trim()} onClick={() => teyit(x)}>Eşleştir</button><button className="btn2 kucuk birincil cerceve" disabled={!s.not?.trim()} onClick={() => teyit(x, true)}>Eşleşme Yok</button></div>
       </>}</div>; })}
   </details>;
 }

@@ -17,3 +17,10 @@ export function dugmeRenk(metin: string): string {
   if (/Onaya Gönder|Onaya Sun/u.test(y)) return 'birincil'; // BTN-2: formu onaya göndermek ana eylemdir (onaylamak değil)
   return OLUMSUZ.test(y) ? 'hayir' : UYARI.test(y) ? 'ertele' : OLUMLU.test(y) ? 'evet' : 'birincil';
 }
+
+/**
+ * BTN-3 (CEO 30.12.2026): iki düğme katmanı. Kart/bölüm/formdaki tek ana işlem dolu; ikincil işlemler aynı renkte çerçeveli (.cerceve).
+ * Bu yazılar her zaman ikincildir; dolu renk taşıyorlarsa çerçeveli olurlar. Gezinme düğmeleri (Vazgeç, Geri, Kapat) renksiz temel tondadır.
+ */
+export const IKINCIL_DUGME = /^(?:Tamamlandı|Ertele|.*Hatırlat|Listeye Dön|Raporu Gör|.*Göster|Gizle|Daralt|Düzenle|Değiştir|Yenile|Yazdır|İndir|.* İndir|Önizle|Kopyala|Geri Al|Kaldır|Sil|Çıkar)$/u;
+export function dugmeKatman(metin: string): string { return IKINCIL_DUGME.test(metin.trim()) ? ' cerceve' : ''; }

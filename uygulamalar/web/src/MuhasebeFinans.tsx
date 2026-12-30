@@ -211,6 +211,6 @@ function BankaEkstresi() {
             {!x.fatura && <><label htmlFor={`be-f-${x.kimlik}`}>Eşleşecek Fatura</label><select id={`be-f-${x.kimlik}`} value={fat} onChange={(e) => setSec({ ...sec, [x.kimlik]: e.target.value })}><option value="">Seçiniz</option>{faturalar.map((z) => <option key={z.kimlik} value={z.kimlik}>{z.fatura_no ?? 'Proforma'} · {z.dosya_no} · {z.muhatap} · Kalan {tr(z.kalan)} EUR</option>)}</select></>}
             <label htmlFor={`be-n-${x.kimlik}`}>Gerekçe (Reddet ve Kapsam Dışında Zorunlu)</label><input id={`be-n-${x.kimlik}`} value={not[x.kimlik] ?? ''} onChange={(e) => setNot({ ...not, [x.kimlik]: e.target.value })} />
             <div className="dugmeler"><button className="btn2 kucuk evet" disabled={!fat} onClick={() => is(istek(`/banka/hareket/${x.kimlik}/karar`, { karar: 'Onayla', fatura: fat }), 'Hareket faturaya eşleşti; tahsilat kaydedildi.')}>Eşleştir</button>
-              <button className="btn2 kucuk hayir" disabled={!not[x.kimlik]?.trim()} onClick={() => is(istek(`/banka/hareket/${x.kimlik}/karar`, { karar: 'Kapsam Dışı', not: not[x.kimlik] }), 'Hareket kapsam dışı işaretlendi.')}>Kapsam Dışı</button></div></div> : '—'}</td></tr>; })}
+              <button className="btn2 kucuk hayir cerceve" disabled={!not[x.kimlik]?.trim()} onClick={() => is(istek(`/banka/hareket/${x.kimlik}/karar`, { karar: 'Kapsam Dışı', not: not[x.kimlik] }), 'Hareket kapsam dışı işaretlendi.')}>Kapsam Dışı</button></div></div> : '—'}</td></tr>; })}
       </tbody></table></div>}</>;
 }

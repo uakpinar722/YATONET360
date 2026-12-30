@@ -151,7 +151,7 @@ function GidenIletiler() {
   useEffect(() => { void yukle(); const z = setInterval(() => void yukle(), 15_000); return () => clearInterval(z); }, []);
   const kod = (m: string) => /([0-9]{6})/.exec(m)?.[1];
   return <>
-    <Bolum b="Giden İletiler (Onay Kodları)" ek={<button type="button" className="btn2 kucuk birincil" onClick={() => void yukle()}>Yenile</button>} />
+    <Bolum b="Giden İletiler (Onay Kodları)" ek={<button type="button" className="btn2 kucuk birincil cerceve" onClick={() => void yukle()}>Yenile</button>} />
     {hata && <div className="hata" role="alert">{hata}</div>}
     {l && l.length === 0 && <Bos m="Deneme hesaplarına giden ileti bulunmamaktadır." adim="Onay ekranında Kodu E-postayla Gönder'e bastığınızda kod birkaç saniye içinde burada görünür." />}
     {/* GI-1 (CEO 24.12.2026): sade ileti tablosu; zaman ve alıcı tek satır, kod yalnız varsa rozetle. */}

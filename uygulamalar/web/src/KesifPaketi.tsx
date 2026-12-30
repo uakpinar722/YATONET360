@@ -151,7 +151,7 @@ export function KesifPaketiFirma({ isEmri, yap, eski, dosya, adimBildir }: { isE
           <td data-ad="Kalem">{k.kartela ? <b>{k.aciklama}</b> : <><em className="rozet turuncu">Kartelada Yok</em><input aria-label={`${n + 1}. Kalem Açıklaması`} placeholder="Yapılacak İşin Açıklaması" className={kalemEksik(k).aciklama ? 'eksik-alan' : undefined} aria-invalid={kalemEksik(k).aciklama} value={k.aciklama} onChange={(e) => degis(n, { aciklama: e.target.value })} /><KartelaBenzeri isEmri={isEmri} metin={k.aciklama} gec={(x) => kartelayaGec(n, x)} /></>}</td>
           <td data-ad="Miktar" className="tutar"><input aria-label={`${n + 1}. Kalem Miktarı`} inputMode="decimal" className={kalemEksik(k).miktar ? 'eksik-alan' : undefined} value={k.miktar} onChange={(e) => degis(n, { miktar: e.target.value })} /></td>
           <td data-ad="Birim">{k.kartela ? k.birim : birimSec(k, n, degis, '')}</td>
-          <td data-ad="İşlem"><button type="button" className="btn2 kucuk hayir" onClick={() => setKalemler(kalemler.filter((_, i) => i !== n))}>Sil</button></td></tr>)}
+          <td data-ad="İşlem"><button type="button" className="btn2 kucuk hayir cerceve" onClick={() => setKalemler(kalemler.filter((_, i) => i !== n))}>Sil</button></td></tr>)}
           </tbody></STablo></div>}
     {raporEksik.length > 0 && <div className="uyari" role="status">Fiyat Teklifine geçmek için eksik: {raporEksik.join(', ')}.</div>}
     <button className="btn2 birincil" disabled={raporEksik.length > 0} onClick={fiyataGec}>Fiyat Teklifine Geç</button>
@@ -172,7 +172,7 @@ export function KesifPaketiFirma({ isEmri, yap, eski, dosya, adimBildir }: { isE
           <td data-ad="Birim" className="sut-dar">{k.kartela ? k.birim : birimSec(k, n, ftDegis, 'Teklifin ')}</td>
           <td data-ad="Birim Fiyat (EUR)" className="tutar"><input aria-label={`Teklifin ${n + 1}. Kalem Birim Fiyatı (EUR)`} inputMode="decimal" className={kalemEksik(k).fiyat ? 'eksik-alan' : undefined} value={k.fiyat} onChange={(e) => ftDegis(n, { fiyat: e.target.value })} /></td>
           <td data-ad="Tutar" className="tutar">{eur(tutarHesap(k))}</td>
-          <td data-ad="İşlem"><button type="button" className="btn2 kucuk hayir" tabIndex={-1} onClick={() => setFiyatKalemleri(fiyatKalemleri.filter((_, i) => i !== n))}>Sil</button></td></tr>)}
+          <td data-ad="İşlem"><button type="button" className="btn2 kucuk hayir cerceve" tabIndex={-1} onClick={() => setFiyatKalemleri(fiyatKalemleri.filter((_, i) => i !== n))}>Sil</button></td></tr>)}
           <tr><td data-ad="Kalem"><b>Genel Toplam</b></td><td /><td /><td /><td data-ad="Tutar" className="tutar"><b>{eur(toplam)}</b></td><td /></tr></tbody></STablo></div>}
       {fiyatEksik.length > 0 && <div className="uyari" role="status">Göndermek için eksik: {fiyatEksik.join(', ')}.</div>}
       <button className="btn2 birincil" disabled={eksik.length > 0} onClick={gonder}>Teknik Rapor ve Fiyat Teklifini Gönder</button>
@@ -278,7 +278,7 @@ export function KesifPaketiKontrol({ id, eskiCetvel, yenile }: { id: string; esk
           <td data-ad="Kabul Ölçütü">{yetkili ? <><input aria-label={`${s.satir_kodu} Kabul Ölçütü`} placeholder="Örnek: Yüzey düz, 3 kat vernik, kabarma ve akıntı yok" value={olcut[s.kimlik] ?? s.kabul_olcutu ?? ''} onChange={(e) => setOlcut({ ...olcut, [s.kimlik]: e.target.value })} />
             {!s.kabul_olcutu?.trim() && <em className="rozet kirmizi">Kabul Ölçütü Eksik</em>}
             <button type="button" className="btn2 kucuk birincil" disabled={!(olcut[s.kimlik] ?? '').trim() || (olcut[s.kimlik] ?? '').trim() === (s.kabul_olcutu ?? '')} onClick={() => void satir({ satir: s.kimlik, olcut: olcut[s.kimlik] }, 'Kabul ölçütü kaydedildi.')}>Kaydet</button></> : (s.kabul_olcutu ?? '—')}</td>
-          {yetkili && <td data-ad="İşlem"><button type="button" className="btn2 kucuk ertele" onClick={() => setDuzelt(duzelt === s.kimlik ? null : s.kimlik)}>Düzenle</button></td>}
+          {yetkili && <td data-ad="İşlem"><button type="button" className="btn2 kucuk ertele cerceve" onClick={() => setDuzelt(duzelt === s.kimlik ? null : s.kimlik)}>Düzenle</button></td>}
         </tr>)}
           {v.fiyatGorur && <tr><td data-ad="Satır" className="sut-dar" /><td data-ad="Kalem"><b>Firma Toplamı</b></td><td /><td /><td /><td data-ad="Tutar" className="tutar"><b>{eur(p.firmaToplam)}</b></td><td />{yetkili && <td />}</tr>}</tbody></STablo></div>
       <div className="yan"><label htmlFor="kp-ks">Kalite Kabul Sınıfı</label>
@@ -295,7 +295,7 @@ export function KesifPaketiKontrol({ id, eskiCetvel, yenile }: { id: string; esk
         <div className="dugmeler">
           <button className="btn2 evet" disabled={eksik.length > 0 || v.rollerim.length > 1 || benim?.durum === 'Onayladı'} onClick={() => void yap(() => istek<{ durum: string; bekleyen: string | null; teklif?: { teklifNo: string; durum: string } | null; teklifNotu?: string | null }>(`/dosya/${id}/kesif-paketi/onay`, {}),
             (r) => (r.durum === 'Onaylandı' ? `Ortak onay tamamlandı.${r.teklif ? ` ${r.teklif.teklifNo} fiyat teklifi ${r.teklif.durum === 'İç Onayda' ? 'oluştu ve onaya gönderildi' : 'taslak olarak oluştu'}.` : ''}${r.teklifNotu ? ` Muhasebe ve Finans Uzmanına not: ${r.teklifNotu}` : ''}` : `Onayınız kaydedildi; ${r.bekleyen} onayı bekleniyor.`))}>{benim?.durum === 'Onayladı' ? 'Onayınız Kayıtlı' : 'Onayla'}</button>
-          <button className="btn2 hayir" onClick={() => setIade(iade === null ? '' : null)}>Firmaya İade Et</button>
+          <button className="btn2 hayir cerceve" onClick={() => setIade(iade === null ? '' : null)}>Firmaya İade Et</button>
         </div>
         {iade !== null && <div className="tam"><label htmlFor="kp-ig">İade Gerekçesi</label><textarea id="kp-ig" value={iade} onChange={(e) => setIade(e.target.value)} />
           <button className="btn2 kucuk hayir" disabled={!iade.trim()} onClick={() => void yap(() => istek(`/dosya/${id}/kesif-paketi/iade`, { gerekce: iade }), 'Paket gerekçeyle firmaya iade edildi.').then(() => setIade(null))}>İadeyi Gönder</button></div>}

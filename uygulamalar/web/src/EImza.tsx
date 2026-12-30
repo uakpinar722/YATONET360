@@ -15,7 +15,7 @@ export function EImza({ belge }: { belge: string }) {
   return <div className="dugmeler">
     {d.imzalama && son?.durum !== 'Bekliyor' && <button className="btn2 kucuk birincil" onClick={() => yap(istek(`/belge/${belge}/e-imza`, {}), 'Belge e-imzaya gönderildi.')}>E-imzaya Gönder</button>}
     {son && <span className="not">E-imza: {son.durum}</span>}
-    {d.dogrulama && <button className="btn2 kucuk evet" onClick={() => yap(istek(`/belge/${belge}/e-imza-dogrula`, {}), 'İmza doğrulandı.')}>İmzayı Doğrula</button>}
+    {d.dogrulama && <button className="btn2 kucuk evet cerceve" onClick={() => yap(istek(`/belge/${belge}/e-imza-dogrula`, {}), 'İmza doğrulandı.')}>İmzayı Doğrula</button>}
     {dg && <span className={dg.sonuc === 'Geçerli' ? 'not' : 'uyari'}>İmza: {dg.sonuc}{dg.imzaci ? ` · ${dg.imzaci}` : ''}</span>}
     {m && <span className="not" role="status">{m}</span>}
   </div>;

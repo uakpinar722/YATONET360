@@ -24,7 +24,7 @@ export function YzSenaryo() {
           {x.oneri_icerigi ? <pre className="ozet">{x.oneri_icerigi}</pre> : <div className="uyari">Öneri senaryo biçimine uymadı; kabul edilemez.</div>}
           {!x.karar && <><label htmlFor={`yzs-g-${x.kimlik}`}>Karar Gerekçesi</label><input id={`yzs-g-${x.kimlik}`} value={g[x.kimlik] ?? ''} onChange={(e) => setG({ ...g, [x.kimlik]: e.target.value })} />
             <div className="dugmeler"><button type="button" className="btn2 kucuk evet" disabled={!g[x.kimlik]?.trim() || !x.oneri_icerigi} onClick={() => yap(istek(`/egitim/yz/senaryo/${x.kimlik}/karar`, { karar: 'Kabul', gerekce: g[x.kimlik] }), 'Senaryo pasif taslak olarak eklendi.')}>Kabul Et</button>
-              <button type="button" className="btn2 kucuk hayir" disabled={!g[x.kimlik]?.trim()} onClick={() => yap(istek(`/egitim/yz/senaryo/${x.kimlik}/karar`, { karar: 'Ret', gerekce: g[x.kimlik] }), 'Öneri reddedildi.')}>Reddet</button></div></>}
+              <button type="button" className="btn2 kucuk hayir cerceve" disabled={!g[x.kimlik]?.trim()} onClick={() => yap(istek(`/egitim/yz/senaryo/${x.kimlik}/karar`, { karar: 'Ret', gerekce: g[x.kimlik] }), 'Öneri reddedildi.')}>Reddet</button></div></>}
         </div>
       ))}
     </details>

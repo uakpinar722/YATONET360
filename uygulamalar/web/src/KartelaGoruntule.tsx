@@ -29,7 +29,7 @@ export function KartelaMiktarSecici({ satirlar, degisti }: { satirlar: KartelaMi
       <div className="km-ad"><b>{r.islem}</b></div>
       <input aria-label={`${r.islem} Miktar`} inputMode="decimal" placeholder="Miktar" value={r.miktar} onChange={(e) => degisti(satirlar.map((z, k) => (k === n ? { ...z, miktar: e.target.value } : z)))} />
       <span className="km-birim">{r.birim}</span>
-      <button type="button" className="btn2 kucuk hayir" aria-label={`${r.islem} Çıkar`} onClick={() => degisti(satirlar.filter((_, k) => k !== n))}>Çıkar</button>
+      <button type="button" className="btn2 kucuk hayir cerceve" aria-label={`${r.islem} Çıkar`} onClick={() => degisti(satirlar.filter((_, k) => k !== n))}>Çıkar</button>
     </div>)}</div>}
   </div>;
 }

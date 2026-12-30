@@ -856,7 +856,7 @@ function Gun45Karar({ b, yap }: { b: Bekleme; yap: (f: () => Promise<any>) => Pr
       <b>45. Gün Kararı · {b.neden}</b>
       <div className="ilk-adim">Dosya 45 gündür beklemededir. Kararınızı aşağıdaki üç düğmeden biriyle veriniz; dosya kendiliğinden kapanmaz. Kontrollü Askıda için önce yeniden başlama koşulunu yazınız; koşul yat sahibine bildirilir.</div>
       <label htmlFor={`k45-${b.kimlik}`}>Yeniden Başlama Koşulu (Kontrollü Askıda İçin)</label><input id={`k45-${b.kimlik}`} value={kosul} onChange={(e) => setKosul(e.target.value)} />
-      <div className="dugmeler"><button className="btn2 evet" onClick={() => ver('Devam')}>Devam</button><button className="btn2 ertele" disabled={!kosul.trim()} onClick={() => ver('Kontrollü Askıda')}>Kontrollü Askıda</button><button className="btn2 hayir" onClick={() => ver('Kapanış')}>Kapanış</button></div>
+      <div className="dugmeler"><button className="btn2 evet" onClick={() => ver('Devam')}>Devam</button><button className="btn2 ertele cerceve" disabled={!kosul.trim()} onClick={() => ver('Kontrollü Askıda')}>Kontrollü Askıda</button><button className="btn2 hayir cerceve" onClick={() => ver('Kapanış')}>Kapanış</button></div>
     </div>
   );
 }
@@ -1075,8 +1075,8 @@ function BelgeTalebi({ id, yap }: { id: string; yap: (f: () => Promise<any>, tam
     <div className="yan"><label htmlFor="bt-l">İstenen Belgeler (Virgülle Ayırınız)</label><input required id="bt-l" value={l} onChange={(e) => setL(e.target.value)} />
     <label htmlFor="bt-s">Belgelerin İletilmesi İçin Son Tarih</label><input required id="bt-s" type="date" value={st} onChange={(e) => setSt(e.target.value)} /></div>
     <div className="dugmeler"><button className="btn2 birincil" disabled={!l.trim() || !st} onClick={() => void yap(() => istek(`/dosya/${id}/belge-talebi`, { belgeler: l.split(','), sonTarih: st }), 'Belge talebi yat sahibine gönderildi.').then(() => setL(''))}>Yat Sahibine Gönder</button>
-      <button className="btn2 ertele" disabled={!st} title={st ? undefined : "Önce Belgelerin İletilmesi İçin Son Tarih alanını doldurunuz."} onClick={() => void yap(() => istek(`/dosya/${id}/belge-talebi`, { eksikler: true, sonTarih: st }), 'Eksik belgeler yat sahibinden istendi.')}>Eksik Belgeleri İste</button>{/* YG-1439 */}
-      <button className="btn2 hayir" onClick={() => void yap(() => istek(`/dosya/${id}/belge-talebi`, { ulasilamadi: true }), 'Ulaşılamama bildirimi gönderildi.')}>Ulaşılamadı Bildir</button></div>
+      <button className="btn2 ertele cerceve" disabled={!st} title={st ? undefined : "Önce Belgelerin İletilmesi İçin Son Tarih alanını doldurunuz."} onClick={() => void yap(() => istek(`/dosya/${id}/belge-talebi`, { eksikler: true, sonTarih: st }), 'Eksik belgeler yat sahibinden istendi.')}>Eksik Belgeleri İste</button>{/* YG-1439 */}
+      <button className="btn2 hayir cerceve" onClick={() => void yap(() => istek(`/dosya/${id}/belge-talebi`, { ulasilamadi: true }), 'Ulaşılamama bildirimi gönderildi.')}>Ulaşılamadı Bildir</button></div>
   </Blok>;
 }
 

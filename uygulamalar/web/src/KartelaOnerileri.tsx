@@ -36,7 +36,7 @@ function OneriKarti({ o, branslar, birimler, yetkili, yap }: { o: Oneri; bransla
       {o.maliyet_onerisi_eur && <div className="not">Maliyet önerisi: {eur(o.maliyet_onerisi_eur)}{o.maliyet_kaynagi ? ` · ${o.maliyet_kaynagi}` : ''}</div>}
       <div className="dugmeler">
         <button type="button" className="btn2 kucuk evet" disabled={!secili || !islem.trim() || !birim || islem.trim().toLocaleLowerCase('tr') === birim.toLocaleLowerCase('tr') || !(sayiOku(String(maliyet)) > 0)} onClick={() => yap('/kartela-onerileri/onay', { ...kimlik, ana: secili!.ana, alt: secili!.alt, tali: secili!.tali, islem, birim, maliyet: sayiOku(String(maliyet)) }, 'Onayınız kaydedildi.')}>Onayla</button>
-        <button type="button" className="btn2 kucuk hayir" onClick={() => setRet(!ret)}>Reddet</button></div>
+        <button type="button" className="btn2 kucuk hayir cerceve" onClick={() => setRet(!ret)}>Reddet</button></div>
       {ret && <><label htmlFor={`ko-g-${o.kuyruk ?? o.oneri}`}>Ret Gerekçesi</label><input id={`ko-g-${o.kuyruk ?? o.oneri}`} value={gerekce} onChange={(e) => setGerekce(e.target.value)} />
         <button type="button" className="btn2 kucuk hayir" disabled={!gerekce.trim()} onClick={() => yap('/kartela-onerileri/ret', { ...kimlik, gerekce }, 'Öneri reddedildi; kalem dosyada Kartela Dışı kalır.')}>Reddi Kaydet</button></>}
     </> : ilk && <div className="not">Program önerisi: {ilk.ana} / {ilk.alt} / {ilk.tali}</div>}

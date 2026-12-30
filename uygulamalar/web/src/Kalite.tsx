@@ -332,7 +332,7 @@ export function YatDegeriBolumu({ id }: { id: string }) {
         <div className="yan"><label htmlFor="yd-d">Yat Değeri (EUR)</label><input id="yd-d" inputMode="decimal" value={deger} onChange={(e) => setDeger(e.target.value)} />
         <label htmlFor="yd-g">Dayanak</label><input id="yd-g" value={dayanak} onChange={(e) => setDayanak(e.target.value)} /></div>
         <div className="dugmeler"><button className="btn2 birincil" disabled={!deger.trim() || !dayanak.trim()} onClick={kaydet}>Yat Değerini Kaydet</button>
-          {duzenle && <button className="btn2 kucuk hayir" onClick={() => setDuzenle(false)}>Vazgeç</button>}</div>
+          {duzenle && <button className="btn2 kucuk" onClick={() => setDuzenle(false)}>Vazgeç</button>}</div>
       </>}
     </Blok>
   );
@@ -346,7 +346,7 @@ export function SigortaEposta({ id, eposta, ek3, duzenler, yenile }: { id: strin
   const kaydet = () => { setHata(''); void istek(`/dosya/${id}/sigorta-eposta`, { eposta: v }).then(() => { setAc(false); setV(''); return yenile(); }).catch((x) => setHata((x as Error).message)); };
   return (
     <div>
-      {eposta ? <>Sigorta E-postası: {eposta} {duzenler && <button className="btn2 kucuk birincil" onClick={() => setAc(!ac)}>Değiştir</button>}</> : <span className="uyari">⚠ Sigorta şirketinin e-posta adresi bekleniyor. {duzenler && <button className="btn2 kucuk birincil" onClick={() => setAc(!ac)}>Adres Gir</button>}</span>}
+      {eposta ? <>Sigorta E-postası: {eposta} {duzenler && <button className="btn2 kucuk birincil cerceve" onClick={() => setAc(!ac)}>Değiştir</button>}</> : <span className="uyari">⚠ Sigorta şirketinin e-posta adresi bekleniyor. {duzenler && <button className="btn2 kucuk birincil" onClick={() => setAc(!ac)}>Adres Gir</button>}</span>}
       {!duzenler && ek3 && <div>Dosyaya Özel Onay Yetkilisi: {ek3}</div>}
       {duzenler && <div><label htmlFor={`sg3-${id}`}>Dosyaya Özel Onay Yetkilisi</label><input id={`sg3-${id}`} type="email" value={e3} onChange={(e) => setE3(e.target.value)} /><button className="btn2 kucuk evet" disabled={e3.trim() === (ek3 ?? '')} onClick={() => { setHata(''); void istek(`/dosya/${id}/ek3-onay-yetkilisi`, { eposta: e3 }).then(() => yenile()).catch((x) => setHata((x as Error).message)); }}>Onay Yetkilisini Kaydet</button></div>}
       {ac && duzenler && <div><label htmlFor={`sge-${id}`}>Sigorta E-postası</label><input required id={`sge-${id}`} type="email" value={v} onChange={(e) => setV(e.target.value)} /><button className="btn2 kucuk birincil" disabled={!v.trim()} onClick={kaydet}>Kaydet</button></div>}
@@ -447,7 +447,7 @@ function SupheliBildir({ id, yap }: { id: string; yap: (f: Promise<unknown>, m: 
 /** EKS-8 (KLT-1): Kritik ve Emniyet işaretli uygunsuzlukta Teknik Müdür, Hukuk, Risk ve Uyum Direktörünün önerdiği kararı onaylar veya gerekçeyle reddeder; ret kararı Genel Müdür Yardımcısına çıkarır. */
 function OrtakKararTm({ id, yap }: { id: string; yap: (f: () => Promise<unknown>, tamam?: string) => Promise<void> }) {
   const [ret, setRet] = useState(false); const [g, setG] = useState('');
-  if (!ret) return <div className="dugmeler"><button className="btn2 kucuk evet" onClick={() => void yap(() => istek(`/uygunsuzluk/${id}/ortak-karar`, { karar: 'Onayla' }), 'Ortak karar verildi; karar kayda işlendi.')}>Onayla</button><button className="btn2 kucuk hayir" onClick={() => setRet(true)}>Reddet</button></div>;
+  if (!ret) return <div className="dugmeler"><button className="btn2 kucuk evet" onClick={() => void yap(() => istek(`/uygunsuzluk/${id}/ortak-karar`, { karar: 'Onayla' }), 'Ortak karar verildi; karar kayda işlendi.')}>Onayla</button><button className="btn2 kucuk hayir cerceve" onClick={() => setRet(true)}>Reddet</button></div>;
   return <><label htmlFor={`okt-${id}`}>Red Gerekçesi</label><textarea required id={`okt-${id}`} rows={2} value={g} onChange={(e) => setG(e.target.value)} />
     <div className="not">Reddederseniz makamlar ayrışır ve karar Genel Müdür Yardımcısına çıkar.</div>
     <div className="dugmeler"><button className="btn2 kucuk hayir" disabled={!g.trim()} onClick={() => void yap(() => istek(`/uygunsuzluk/${id}/ortak-karar`, { karar: 'Reddet', gerekce: g }), 'Kararınız kaydedildi; karar Genel Müdür Yardımcısına gönderildi.')}>Reddet</button><button className="btn2 kucuk" onClick={() => setRet(false)}>Vazgeç</button></div></>;

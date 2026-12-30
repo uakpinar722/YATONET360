@@ -239,8 +239,8 @@ export function IkYonetimi({ yap }: { yap: Yap }) {
     {kz.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Özet</th><th>İşveren</th><th className="sut-dar">Son</th><th className="sut-dar" /></tr></thead>
     <tbody>{kz.map((x) => <tr key={x.olay_ref}><td data-ad="Özet"><b>{x.ozet}</b></td><td data-ad="İşveren">{x.ticari_unvan ?? x.isveren}</td><td data-ad="Son" className="sut-dar">{tarih(x.son_zaman)}</td><td className="sut-dar"><div className="dugmeler">
       {yt.isg && x.isveren === 'LGM' && !x.bilgi_gonderme_zamani && <button className="btn2 kucuk birincil" onClick={() => void yap(() => istek(`/is-kazasi/${x.olay_ref}/bilgi-gonder`, {}).then(() => { yk(yt); return { uyari: 'Olay bilgisi gönderildi.' }; }))}>Olay Bilgisini Gönder (İnsan Kaynakları Uzmanı)</button>}
-      {yt.isg && x.isveren !== 'LGM' && <button className="btn2 kucuk birincil" onClick={() => void yap(() => istek(`/is-kazasi/${x.olay_ref}/belge-iste`, {}).then(() => ({ uyari: 'Belge istendi.' })))}>Belge İste</button>}
-      {yt.ik && x.isveren === 'LGM' && <button className="btn2 kucuk evet" onClick={() => void yap(() => istek(`/is-kazasi/${x.olay_ref}/sgk`, { tarih: new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' }) }).then(() => { yk(yt); return { uyari: 'SGK bildirimi kaydedildi.' }; }))}>SGK Bildirimi Yapıldı</button>}
+      {yt.isg && x.isveren !== 'LGM' && <button className="btn2 kucuk birincil cerceve" onClick={() => void yap(() => istek(`/is-kazasi/${x.olay_ref}/belge-iste`, {}).then(() => ({ uyari: 'Belge istendi.' })))}>Belge İste</button>}
+      {yt.ik && x.isveren === 'LGM' && <button className="btn2 kucuk evet cerceve" onClick={() => void yap(() => istek(`/is-kazasi/${x.olay_ref}/sgk`, { tarih: new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' }) }).then(() => { yk(yt); return { uyari: 'SGK bildirimi kaydedildi.' }; }))}>SGK Bildirimi Yapıldı</button>}
     </div></td></tr>)}</tbody></STablo></div>}
     <IsgKayitlari yap={yap} />
     <HesapBirlestirme yap={yap} />
@@ -296,6 +296,6 @@ function HesapBirlestirme({ yap }: { yap: Yap }) {
       <label htmlFor="hb-g">Gerekçe</label><input id="hb-g" value={f.gerekce} onChange={(e) => setF({ ...f, gerekce: e.target.value })} />
       <button className="btn2 kucuk birincil" disabled={!f.gerekce.trim()} onClick={() => void yap(() => istek('/hesap-birlestirme', f).then(() => { setF({ ana: '', eski: '', gerekce: '' }); setOn(null); return yukle(); }))}>Birleştir</button></>}
     {v.gecmis.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Ana Hesap</th><th>Mükerrer Hesap</th><th>Gerekçe</th><th>Durum</th><th>Tarih</th><th></th></tr></thead><tbody>{v.gecmis.map((g) => <tr key={g.kimlik}><td data-etiket="Ana Hesap">{g.ana}</td><td data-etiket="Mükerrer Hesap">{g.eski}</td><td data-etiket="Gerekçe">{g.gerekce}</td><td data-etiket="Durum">{g.durum}</td><td data-etiket="Tarih">{tarih(g.zaman)}</td>
-      <td>{g.durum === 'Ana Kayda Bağlandı' && <button className="btn2 kucuk hayir" onClick={() => { const n = window.prompt('Geri alma gerekçesi'); if (n?.trim()) void yap(() => istek(`/hesap-birlestirme/${g.kimlik}/geri-al`, { gerekce: n }).then(yukle)); }}>Geri Al</button>}</td></tr>)}</tbody></STablo></div>}
+      <td>{g.durum === 'Ana Kayda Bağlandı' && <button className="btn2 kucuk hayir cerceve" onClick={() => { const n = window.prompt('Geri alma gerekçesi'); if (n?.trim()) void yap(() => istek(`/hesap-birlestirme/${g.kimlik}/geri-al`, { gerekce: n }).then(yukle)); }}>Geri Al</button>}</td></tr>)}</tbody></STablo></div>}
   </details>;
 }

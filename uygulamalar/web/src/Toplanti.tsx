@@ -198,7 +198,7 @@ function PeriyodikIsler() {
       <div className="pi-bilgi"><span><i>Sahibi</i>{x.sahip_rol}</span><span><i>Periyot</i>{x.periyot_turu === 'Aylık' && x.periyot_ay > 1 ? `${x.periyot_ay} Ayda Bir` : x.periyot_turu}</span>{x.sonraki_tarih && <span><i>Sonraki</i><b>{tr(x.sonraki_tarih)}</b></span>}{x.son_karar && <span><i>Son Karar</i>{x.son_karar}</span>}</div>
       <div className="dugmeler">
       {x.aktif && (x.sahibim || v.tanimlar) && x.periyot_turu === 'Olaya Bağlı' && <><label htmlFor={`pi-o-${x.kimlik}`}>Olay</label><input required id={`pi-o-${x.kimlik}`} value={ol[x.kimlik] ?? ''} onChange={(e) => setOl({ ...ol, [x.kimlik]: e.target.value })} /><button className="btn2 kucuk birincil" disabled={!ol[x.kimlik]?.trim()} onClick={() => void istek(`/periyodik-is/${x.kimlik}/olay`, { olay: ol[x.kimlik] }).then(() => { setOl({}); setM('Görev açıldı.'); }).catch((e) => setM(e.message))}>Olayı Kaydet</button></>}
-      {x.aktif && (x.sahibim || v.tanimlar) && !['Günlük', 'Haftalık', 'Olaya Bağlı'].includes(x.periyot_turu) && <button className="btn2 kucuk birincil" onClick={() => setAcik(acik === x.kimlik ? '' : x.kimlik)}>Gözden Geçirme Sonucu</button>}
+      {x.aktif && (x.sahibim || v.tanimlar) && !['Günlük', 'Haftalık', 'Olaya Bağlı'].includes(x.periyot_turu) && <button className="btn2 kucuk birincil cerceve" onClick={() => setAcik(acik === x.kimlik ? '' : x.kimlik)}>Gözden Geçirme Sonucu</button>}
       {x.aktif && (x.sahibim || v.tanimlar) && !['Günlük', 'Haftalık', 'Olaya Bağlı'].includes(x.periyot_turu) && <GozdenGecirmePaketi id={x.kimlik} />}{/* YG-534, YG-804 */}
       {acik === x.kimlik && <GozdenGecirmeSonucu id={x.kimlik} kontroller={v.kontroller} bitti={() => { setAcik(''); setM('Gözden geçirme sonucu kaydedildi.'); void yk(); }} />}
       {v.tanimlar && <button className="btn2 kucuk" disabled={!gr.trim()} onClick={() => void istek(`/periyodik-is/${x.kimlik}/durum`, { aktif: !x.aktif, gerekce: gr }).then(() => { setGr(''); return yk(); }).catch((e) => setM(e.message))}>{x.aktif ? 'Pasife Al' : 'Etkinleştir'}</button>}</div></div>)}</div>
@@ -260,7 +260,7 @@ export function GozdenGecirmeSorulari() {
       {l.filter((x) => x.periyodik_ad === tur).map((x) => <div key={x.kimlik} className="soru"><input aria-label={`${tur} soru ${x.sira}`} value={d[x.kimlik] ?? x.soru} onChange={(e) => setD({ ...d, [x.kimlik]: e.target.value })} disabled={!x.aktif} />
         <span className="not">{!x.aktif ? 'Kaldırıldı' : x.onayli ? 'Onaylı' : 'Taslak'}</span>
         <div className="dugmeler">{x.aktif && <button className="btn2 kucuk evet" onClick={() => gonder({ duzenle: [{ kimlik: x.kimlik, soru: d[x.kimlik] ?? x.soru }] }, 'Soru kaydedildi ve onaylandı.')}>Kaydet ve Onayla</button>}
-          {x.aktif && <button className="btn2 kucuk hayir" onClick={() => gonder({ duzenle: [{ kimlik: x.kimlik, aktif: false }] }, 'Soru kaldırıldı.')}>Kaldır</button>}</div></div>)}
+          {x.aktif && <button className="btn2 kucuk hayir cerceve" onClick={() => gonder({ duzenle: [{ kimlik: x.kimlik, aktif: false }] }, 'Soru kaldırıldı.')}>Kaldır</button>}</div></div>)}
     </details>)}
     <details><summary>Soru Ekle</summary><Talimat b="Soru Ekle" />
       <div className="yan"><label htmlFor="ggs-t">Periyodik İş</label><select id="ggs-t" value={ek.periyodikAd} onChange={(e) => setEk({ ...ek, periyodikAd: e.target.value })}><option value="">Seçiniz</option>{turler.map((x) => <option key={x}>{x}</option>)}</select>

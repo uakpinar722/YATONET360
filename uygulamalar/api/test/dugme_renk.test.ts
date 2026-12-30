@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { dugmeRenk } from '../../web/src/dugmeRenk.js';
+import { dugmeRenk, IKINCIL_DUGME } from '../../web/src/dugmeRenk.js';
 
 /**
  * CEO 16.12.2026: programın hiçbir yerinde renksiz düğme kalmaz. Yazısı sabit olan btn2 düğmesi anlamına göre renk sınıfı taşır
@@ -46,5 +46,27 @@ describe('Düğme renkleri', () => {
     expect(kapali.filter((m) => /background|grayscale|#(ccc|ddd|9e9e9e|bdbdbd)/i.test(m[2]!)).map((m) => m[1]!.trim())).toEqual([]);
     expect(css).toMatch(/.btn:disabled, .btn2:disabled { opacity: .5; filter: none; cursor: not-allowed;/);
     expect(css).not.toMatch(/button:disabled { pointer-events: none; }/);
+  });
+
+  it('BTN-3: ikincil yazılı dolu düğmeler çerçevelidir; düğme grubunda en çok bir dolu ana işlem bulunur', () => {
+    const DOLU = /\b(birincil|evet|hayir|ertele|git|btn-olumlu|btn-olumsuz)\b|dugmeRenk\(/;
+    const ikincil: string[] = []; const cokDolu: string[] = [];
+    for (const f of readdirSync(WEB).filter((x) => x.endsWith('.tsx'))) {
+      const t = readFileSync(join(WEB, f), 'utf8');
+      for (const m of t.matchAll(/<button((?:=>|[^>])*?)className=(?:"(btn2[^"]*)"|\{`(btn2[^`]*)`\})((?:=>|[^>])*?)>([^<{]+)<\/button>/g)) {
+        const s = m[2] ?? m[3] ?? '';
+        if (IKINCIL_DUGME.test(m[5]!.trim()) && DOLU.test(s) && !/\bcerceve\b/.test(s)) ikincil.push(`${f}: ${m[5]!.trim()}`);
+      }
+      // En iyi çaba: aynı düğme grubunda (dugmeler, mk-dugmeler, kart-eylem) birden çok dolu düğme olmaz; seçenekli kararlarda diğerleri çerçevelidir.
+      for (const m of t.matchAll(/<div className="(?:dugmeler|mk-dugmeler|kart-eylem)[^"]*">((?:(?!<div|<\/div>)[\s\S])*)<\/div>/g)) {
+        const dolu = [...m[1]!.matchAll(/<button((?:=>|[^>])*?)>([^<]*)</g)].filter((b) => /btn2/.test(b[1]!) && DOLU.test(b[1]!) && !/\bcerceve\b/.test(b[1]!));
+        if (dolu.length > 1) cokDolu.push(`${f}: ${dolu.map((b) => b[2]!.trim().slice(-30)).join(' | ')}`);
+      }
+    }
+    expect(ikincil).toEqual([]);
+    expect(cokDolu).toEqual([]);
+    const css = readFileSync(join(WEB, 'stil_kabuk.css'), 'utf8');
+    for (const r of ['birincil', 'evet', 'ertele', 'hayir']) expect(css).toMatch(new RegExp(`\\.btn2\\.${r}\\.cerceve[ ,]`));
+    expect(css).toContain('.btn2.cerceve { background: #fff;');
   });
 });

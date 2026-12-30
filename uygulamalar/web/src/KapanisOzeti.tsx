@@ -64,7 +64,7 @@ export function KapanisOzeti({ id, yenile, eski }: { id: string; yenile: () => u
       {v.gonderim.durum === 'Birinci Teyit' && v.gonderim.metin && <pre className="metin">{v.gonderim.metin}</pre>}
       <div className="dugmeler">
         {v.gonderim.durum === 'Teyit Bekliyor' && <button className="btn2 birincil" onClick={() => void yap(() => istek(`/sigorta-gonderim/${v.gonderim!.kimlik}/teyit`, { adim: 1 }))}>Birinci Teyit: İçeriği Gördüm</button>}
-        {v.gonderim.durum === 'Birinci Teyit' && v.gonderim.benimBirinci && <button className="btn2 evet" disabled={!hazir} onClick={() => void yap(() => istek(`/sigorta-gonderim/${v.gonderim!.kimlik}/teyit`, { adim: 2 }), 'Kapanış e-postası sigortaya gönderildi.')}>İkinci Teyit: Gönder</button>}
+        {v.gonderim.durum === 'Birinci Teyit' && v.gonderim.benimBirinci && <button className="btn2 evet cerceve" disabled={!hazir} onClick={() => void yap(() => istek(`/sigorta-gonderim/${v.gonderim!.kimlik}/teyit`, { adim: 2 }), 'Kapanış e-postası sigortaya gönderildi.')}>İkinci Teyit: Gönder</button>}
       </div>
     </div>}
     {v.gonderildi && <div className="not">Kapanış e-postası sigortaya gönderildi.</div>}

@@ -32,7 +32,7 @@ export function DuyuruSeritleri() {
         <button type="button" className="btn2 kucuk ertele" disabled={!g[x.kimlik]?.trim()} onClick={() => is(istek(`/duyuru-seridi/${x.kimlik}/karar`, { onay: false, gerekce: g[x.kimlik] }), 'Talep iade edildi.')}>Gerekçeyle İade Et</button><button type="button" className="btn2 kucuk" onClick={() => setIade(null)}>Vazgeç</button></>}</div>}
       {v.yayin && ['Onaylandı', 'Yayında'].includes(x.durum) && <div className="dugmeler">
         {x.durum === 'Onaylandı' && <button type="button" className="btn2 kucuk evet" onClick={() => is(istek(`/duyuru-seridi/${x.kimlik}/yayin`, { islem: 'Yayımlandı' }), 'Yayın kaydedildi.')}>Yayımlandı Olarak İşaretle</button>}
-        <button type="button" className="btn2 kucuk hayir" onClick={() => is(istek(`/duyuru-seridi/${x.kimlik}/yayin`, { islem: 'Kaldırıldı' }), 'Kaldırma kaydedildi.')}>Kaldırıldı Olarak İşaretle</button></div>}
+        <button type="button" className="btn2 kucuk hayir cerceve" onClick={() => is(istek(`/duyuru-seridi/${x.kimlik}/yayin`, { islem: 'Kaldırıldı' }), 'Kaldırma kaydedildi.')}>Kaldırıldı Olarak İşaretle</button></div>}
       </div>
     </div>)}
     {v.talep && <><Bolum b="Şerit Talebi" />
