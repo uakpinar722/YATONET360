@@ -31,6 +31,13 @@ export const KONTROLLER: { kod: string; ad: string; onarim: boolean }[] = [
   { kod: 'yazismaBeyani', ad: 'Bu dosyayla ilgili aktarılmamış yazışma yok', onarim: false },
 ];
 
+/** T3-204: kapanışı beklemeyen mali ve kapanış kartları (dosya Teknik Kapalı olduktan sonra da yürür); bunlar dışındaki açık kartlar kapanışı durdurur. */
+const KAPANIS_DISI = [KART, 'Mali Kapanış Hazır', 'Garanti İzleme', 'Dış Gönderim Teyidi', 'Nihai Kapanış Özeti', 'Performans Değerlendirmesi', 'Eksik Tahsilatı İste', 'Alacak Takibi', 'Firma Ödeme Talimatı', 'Acil Ödeme İstisnası', 'Ödeme Listesi', 'Hakediş Doğrulama', 'Hakediş Mahsubu', 'Malzeme Avansı', 'Proforma', 'Fatura Bilgisi Düzeltme', 'Ödeme Talebi', 'Sorumlu Sıfatıyla KDV Beyanı', 'Damga Vergisi Beyanı', 'Alacak Düzeltme Belgesi', 'Barınma Gideri'];
+/** T3-204: dosyanın ve iş emirlerinin açık (Bekliyor veya İade Edildi) kartları; kapanış maddesi "Açık konu ve görev yok" bunlardan hesaplanır. */
+export async function acikKartlar(db: Db, dosya: string): Promise<{ tur: string; baslik: string }[]> {
+  return (await db.query(`SELECT k.tur, k.baslik FROM is_karti k WHERE k.durum IN ('Bekliyor', 'İade Edildi') AND k.tur <> ALL($2::text[])
+      AND (k.nesne_kimligi = $1::text OR k.nesne_kimligi IN (SELECT e.kimlik::text FROM is_emri e WHERE e.dosya_ref::text = $1::text)) ORDER BY k.olusturma_zamani LIMIT 20`, [dosya, KAPANIS_DISI])).rows;
+}
 /** Onarım (ON/EK) iş emri yayımlanmış mı (YG-076: yoksa uygulama, kabul ve garanti işaretleri aranmaz). */
 async function onarimVar(db: Db, dosya: string): Promise<boolean> {
   return Boolean((await db.query(`SELECT 1 FROM is_emri WHERE dosya_ref = $1 AND is_emri_turu IN ('ON', 'EK') AND statu NOT IN ('Taslak', 'İç Onayda', 'İptal') LIMIT 1`, [dosya])).rowCount);
@@ -41,7 +48,7 @@ async function oneriler(db: Db, dosya: string, eksikler: string[]): Promise<Reco
   const acikIs = (await db.query(`SELECT count(*)::int n FROM is_emri WHERE dosya_ref = $1 AND statu IN ('İç Onayda', 'Kabul Bekliyor', 'Başlangıç Kontrolünde', 'Aktif', 'Çekinceli', 'Durduruldu')`, [dosya])).rows[0].n;
   const nihai = (await db.query(`SELECT 1 FROM kabul_kaydi WHERE dosya_ref = $1 AND kabul_turu = 'Nihai Kabul' LIMIT 1`, [dosya])).rowCount;
   const garanti = (await db.query(`SELECT garanti_tanimli FROM dosya WHERE kimlik = $1`, [dosya])).rows[0]?.garanti_tanimli;
-  return { yetkiKapsam: !yetkisiz, uygulama: !acikIs, testKabul: Boolean(nihai), acikKonu: !eksikler.some((x) => x.startsWith('Açık')), garanti: garanti !== null && garanti !== undefined, yazismaBeyani: false };
+  return { yetkiKapsam: !yetkisiz, uygulama: !acikIs, testKabul: Boolean(nihai), acikKonu: !eksikler.some((x) => x.startsWith('Açık')) && !(await acikKartlar(db, dosya)).length /* T3-204 */, garanti: garanti !== null && garanti !== undefined, yazismaBeyani: false };
 }
 /** Finansal kapanış koşulları: Kapalı kapıları (tahsilat, firma ödemesi, açık görev vb.) ve onaylı teklifi olan dosyada fatura, bedelli onarım iş emrinde hakediş. */
 export async function kapaliBekleyenler(c: PoolClient, dosya: string, neden: string | null): Promise<string[]> {
@@ -67,6 +74,9 @@ export async function kendiligindenKapat(c: PoolClient, dosya: string): Promise<
   await saha.kapaliEtkileri(c, { dosya_ref: dosya, kapanma_nedeni: t.kapanma_nedeni });
   await statuYaz(c, { kimlik: dosya, statu: d.statu, asama: d.asama }, { statu: 'Kapalı', asama: d.asama }, `Kendiliğinden kapanış (Kapanış Özeti tek onayı)${t.kapanma_nedeni ? `: ${t.kapanma_nedeni}` : ''}`, null);
   await kartlariKapat(c, { tur: 'Mali Kapanış Hazır', nesne: dosya, durum: ['Bekliyor'] });
+  // T3-204: Kapalı dosyada iş kartı açık kalmaz; teknik kapanıştan sonra açılmış kalan kartlar Yerine Geçti olur (Garanti İzleme ve mali kartlar hariç).
+  { const kalan = (await c.query(`SELECT k.kimlik FROM is_karti k WHERE k.durum IN ('Bekliyor', 'İade Edildi') AND k.tur <> ALL($2::text[]) AND (k.nesne_kimligi = $1::text OR k.nesne_kimligi IN (SELECT e.kimlik::text FROM is_emri e WHERE e.dosya_ref::text = $1::text))`, [dosya, KAPANIS_DISI])).rows.map((r) => r.kimlik as string);
+    if (kalan.length) await kartlariKapat(c, { kimlik: kalan }, 'Yerine Geçti'); }
   await izYaz(c, { aktor: null, eylem: 'Dosya Kendiliğinden Kapandı', nesneTuru: 'Dosya', nesneKimligi: dosya, yeni: { kapanis: k.kimlik, neden: t.kapanma_nedeni }, gerekce: 'F4: tahsilat ve firma ödemesi tamamlandı; Kapanış Özeti tek onayıyla onaylanmıştı', sonuc: 'Başarılı', kanal: 'Sistem' });
   // F4 (g): arşive devir kendiliğinden; üçüncü taraf bilgisi cevabı Kapanış Özetinden (devreden: özeti hazırlayan Dosya Sorumlusu).
   if (!d.arsiv_zamani && t.bilgi_iadesi) {
@@ -116,7 +126,7 @@ export function kapanisOzetiYollari(s: FastifyInstance, b: Baglam) {
       formlar: (await zorunluFormlar(b.db, id)).filter((x) => !x.var).map((x) => x.ad.split(' · ')[0]!), // TST2-18: kod değil form adı
     };
     return {
-      durum, statu: d.statu, hazirlar: d.dosya_sorumlusu_ref === o.kullanici, eksikler, maliBekleyen, ozet,
+      durum, statu: d.statu, hazirlar: d.dosya_sorumlusu_ref === o.kullanici, eksikler, maliBekleyen, ozet, acikKartlar: d.statu === 'Aktif' ? await acikKartlar(b.db, id) : [],
       kontroller: KONTROLLER.filter((k) => !k.onarim || onarim).map((k) => ({ kod: k.kod, ad: k.ad })), oneri: await oneriler(b.db, id, eksikler),
       nedenler: (await b.db.query(`SELECT deger FROM deger_listesi WHERE liste_kodu = 'LST_KAPANMA_NEDENI' ORDER BY sira NULLS LAST, deger`)).rows.map((r) => r.deger as string),
       bilgiIadesiSecenekleri: BILGI_IADESI, bilgiIadesi: son?.tek_onay ? son.bilgi_iadesi : null,
@@ -141,14 +151,16 @@ export function kapanisOzetiYollari(s: FastifyInstance, b: Baglam) {
     if (!BILGI_IADESI.includes(g.bilgiIadesi ?? '')) return y.code(400).send({ hata: 'Üçüncü taraftan alınan bilginin iadesi veya imhası seçilmelidir.' });
     if ((g.bilgiIadesi === 'İade Edildi' || g.bilgiIadesi === 'İmha Edildi') && !g.bilgiIadesiAciklama?.trim()) return y.code(400).send({ hata: 'İade veya imha edilen bilgiyi ve muhatabı yazınız.' });
     const onarim = await onarimVar(b.db, id);
+    // T3-216: işaretsiz maddeler ekrandaki adlarıyla yazılır (iç durum adları değil).
+    const ad = (kod: string) => `"${KONTROLLER.find((x) => x.kod === kod)?.ad ?? kod}" işareti`;
     const isaret: string[] = [];
-    if (!g.yetkiKapsam) isaret.push('Kapanış Bekliyor');
-    if (!g.uygulama && onarim) isaret.push('Teknik Eksik');
+    if (!g.yetkiKapsam) isaret.push(ad('yetkiKapsam'));
+    if (!g.uygulama && onarim) isaret.push(ad('uygulama'));
     // DNT-137 (CEO 17.12.2026): onarım yapılmış dosyada yat teslim edilmeden teknik kapanış verilmez.
     if (onarim && !(await b.db.query(`SELECT 1 FROM teslim_kaydi WHERE dosya_ref = $1 AND durum LIKE 'Teslim Edildi%' LIMIT 1`, [id])).rowCount) isaret.push('Teslim Bekliyor');
-    if (!g.testKabul && onarim) isaret.push('Kabul Bekliyor');
-    if (!g.acikKonu) isaret.push('Açık Görev');
-    if (!g.garanti && onarim) isaret.push('Garanti Bağı Eksik');
+    if (!g.testKabul && onarim) isaret.push(ad('testKabul'));
+    if (!g.acikKonu) isaret.push(ad('acikKonu'));
+    if (!g.garanti && onarim) isaret.push(ad('garanti'));
     const kapi = await (await import('./saha.js')).teknikKapanisEksikleri(b.db, d);
     const eksik = [...new Set([...isaret, ...kapi])];
     if (eksik.length) return y.code(409).send({ hata: `Kapanış için eksikler: ${eksik.join(', ')}.`, eksikler: eksik });

@@ -134,6 +134,12 @@ kapanisKaydet('Dosya Kapanışı', async (c, k, karar, yapan) => {
   if (!t || t.durum !== 'Hazırlandı') return;
   if (karar === 'Reddet') { await c.query(`UPDATE kapanis_kontrolu SET durum = 'Reddedildi' WHERE kimlik = $1`, [t.kimlik]); return; }
   if (karar !== 'Onayla') return;
+  // T3-229, T3-204: Kapanış Özeti onaya gittikten sonra çıkan açık iş, uygunsuzluk veya kart onay anında yeniden denetlenir.
+  if (t.cikis_statusu === 'Teknik Kapalı' && t.tek_onay) {
+    const d = (await c.query(`SELECT * FROM dosya WHERE kimlik = $1`, [t.dosya_ref])).rows[0];
+    const eksik = await teknikKapanisEksikleri(c, d);
+    if (eksik.length) throw Object.assign(new Error(`Kapanış onaya gönderildikten sonra yeni eksik çıktı: ${eksik.join('; ')}. Gerekçeyle iade ediniz; Dosya Sorumlusu eksikleri giderip yeniden gönderir.`), { statusCode: 409 });
+  }
   await c.query(`UPDATE kapanis_kontrolu SET durum = 'Onaylandı', onaylayan_ref = $2, kapanis_zamani = now() WHERE kimlik = $1`, [t.kimlik, yapan]);
   if (t.cikis_statusu === 'Kapalı') await kapaliEtkileri(c, t);
   // YG-086: kanuni sorumluluk bitişi teslim + 24 ay; elle değiştirilmez.

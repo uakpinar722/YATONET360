@@ -10,7 +10,7 @@ import { Blok } from './SiradakiAdim';
  * Tahsilat ve firma ödemesi bekleniyorsa dosya koşullar tamamlanınca kendiliğinden Kapalı olur ve arşive devredilir; ikinci kapanış onayı yoktur.
  */
 type V = {
-  durum: 'Hazırlanacak' | 'Onayda' | 'Onaylandı' | 'Kapalı' | 'Eski Akış'; statu: string; hazirlar: boolean; eksikler: string[]; maliBekleyen: string[];
+  durum: 'Hazırlanacak' | 'Onayda' | 'Onaylandı' | 'Kapalı' | 'Eski Akış'; statu: string; hazirlar: boolean; eksikler: string[]; maliBekleyen: string[]; acikKartlar?: { tur: string; baslik: string }[];
   ozet: { teslim: { durum: string } | null; isEmirleri: { is_emri_no: string; statu: string; teknik_kabul_sonucu: string | null }[]; nihaiKabul: boolean; garanti: { tanimli: boolean | null; sureAy: number | null }; faturalar: { proforma_no: string; durum: string }[]; hakedisler: { hakedis_no: string; statu: string }[]; formlar: string[] };
   kontroller: { kod: string; ad: string }[]; oneri: Record<string, boolean>; nedenler: string[]; bilgiIadesiSecenekleri: string[]; bilgiIadesi: string | null;
   sigortaEpostasi: { alici: string | null; konu: string; metin: string; portal: boolean } | null;
@@ -28,6 +28,7 @@ export function KapanisOzeti({ id, yenile, eski }: { id: string; yenile: () => u
   if (v.durum === 'Eski Akış') return <>{eski}</>;
   const isaretsiz = v.kontroller.filter((x) => !k[x.kod]).map((x) => x.ad);
   const biAciklama = bi === 'İade Edildi' || bi === 'İmha Edildi';
+  const acikK = v.acikKartlar ?? []; // T3-204: "Açık konu ve görev yok" maddesi hesaplanır; açık kart varken işaretlenemez
   const eksik = [...v.eksikler, ...(v.durum === 'Hazırlanacak' && !bi ? ['üçüncü taraftan alınan bilgi sorusu'] : []), ...(biAciklama && !bia.trim() ? ['iade/imha açıklaması'] : []), ...(v.durum === 'Hazırlanacak' ? isaretsiz.map((x) => `"${x}" işareti`) : [])];
   const siradaki = v.durum === 'Kapalı' ? `Dosya kapandı${v.arsiv ? ' ve arşive devredildi (5 yıl saklama)' : ''}.`
     : v.durum === 'Onayda' ? 'Kapanış Özeti üst makamın tek onayını bekliyor.'
@@ -47,6 +48,7 @@ export function KapanisOzeti({ id, yenile, eski }: { id: string; yenile: () => u
     </div>}
     {v.durum === 'Hazırlanacak' && v.hazirlar && <>
       {v.eksikler.length > 0 && <div className="uyari" role="status">Kapanış için eksik: {v.eksikler.join(', ')}.{v.eksikler.some((x) => x.startsWith('Açık Doğan Görev')) && <> <button type="button" className="btn2 kucuk git" onClick={() => window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'ana' }))}>Görevlere Git</button></>}</div>}{/* TST2-02: doğan görevler Bugün sayfasındaki kartlarında kapatılır */}
+      {acikK.length > 0 && <div className="uyari" role="status">Dosyada açık kart var: {acikK.map((x) => x.baslik).join('; ')}. Bu yüzden "Açık konu ve görev yok" maddesi işaretsiz geldi; kartları kapatınız ya da kapanışa bırakılabileceğini teyit ederek işaretleyiniz (dosya Kapalı olunca kalan kartlar kapanır). <button type="button" className="btn2 kucuk git" onClick={() => window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'ana' }))}>Bugün'e Git</button></div>}
       {v.kontroller.map((x) => <label key={x.kod} className="kutu"><input type="checkbox" checked={Boolean(k[x.kod])} onChange={(e) => setK({ ...k, [x.kod]: e.target.checked })} /><span>{x.ad}</span></label>)}
       <div className="yan"><label htmlFor="ko-n">Kapanma Nedeni</label><select id="ko-n" value={neden} onChange={(e) => setNeden(e.target.value)}>{v.nedenler.map((x) => <option key={x}>{x}</option>)}</select>
         <label htmlFor="ko-b">Üçüncü Taraftan Alınan Bilgi</label><select id="ko-b" value={bi} onChange={(e) => setBi(e.target.value)}><option value="">Seçiniz</option>{v.bilgiIadesiSecenekleri.map((x) => <option key={x}>{x}</option>)}</select></div>
