@@ -2599,3 +2599,18 @@ div.tam:has(> span > label) > span > label:first-child { flex: 1 0 auto; display
 div.tam:has(> span > label) > span > :is(input, select, textarea) { width: 100%; }
 div.tam:has(> span > label) > :is(button, a.btn2, .dugmeler) { grid-column: 1 / -1; justify-self: center; margin-top: 16px; }
 div.tam:has(> span > label) > button.btn2.kucuk { min-height: 44px; min-width: 200px; padding-left: 22px; padding-right: 22px; font-size: 15px; }
+/* CEO 30.12.2026: Kapasite özeti kutular hâlinde; en yüklü personel sıralı liste */
+.kp-enyuklu { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; counter-reset: ey; }
+.kp-enyuklu li { counter-increment: ey; display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 8px; font-size: 13.5px; }
+.kp-enyuklu li::before { content: counter(ey); display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--brz); color: #fff; font-size: 11.5px; font-weight: 800; }
+.kp-enyuklu span { display: grid; min-width: 0; font-weight: 700; color: #16264A; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kp-enyuklu small { font-weight: 500; color: #6B7280; font-size: 12px; }
+.kp-enyuklu b { color: var(--lac); font-variant-numeric: tabular-nums; }
+/* CEO 30.12.2026: Kapasite Personel tablosu: dengeli sütunlar, kısa sayı sütunları başlıkla birlikte ortalı */
+table.kp-personel { table-layout: fixed; width: 100%; }
+table.kp-personel th:nth-child(1) { width: 22%; } table.kp-personel th:nth-child(2) { width: 16%; } table.kp-personel th:nth-child(3) { width: 7%; }
+table.kp-personel th:nth-child(4) { width: 11%; } table.kp-personel th:nth-child(5) { width: 7%; } table.kp-personel th:nth-child(6) { width: 12%; }
+table.kp-personel th:nth-child(7) { width: 9%; } table.kp-personel th:nth-child(8) { width: 16%; }
+table.kp-personel th.sut-dar, table.kp-personel td.sut-dar { width: auto; }
+table.kp-personel th.tutar, table.kp-personel td.tutar { text-align: center; }
+table.kp-personel th.siralanir.tutar .sira-ok { position: static; transform: none; }
