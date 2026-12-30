@@ -3,7 +3,7 @@ import { istek } from './api';
 import { eur, tarih } from './bicim';
 import { Bolum, Talimat } from './BolumAciklama';
 import { Bos } from './Bos';
-import { STablo, durumRenk } from './SiraliTablo';
+import { durumRenk } from './SiraliTablo';
 import { TALEP_DEGISTI } from './CeoAdina';
 import { OturumBaglami, bekleyenSayilari, bolumKimligi } from './SiradakiAdim';
 
@@ -20,9 +20,11 @@ export function Taleplerim({ adina, yenile = 0 }: { adina: boolean; yenile?: num
   if (!l) return null;
   return <><Bolum b="İdari Taleplerim" ad="Taleplerim" />
     {l.length === 0 ? <Bos m="Henüz talebiniz bulunmamaktadır." adim="Yukarıdan talep türünü seçip formu doldurunuz; gönderdiğiniz talep burada görünür." />
-      : <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Tür</th><th className="sut-dar">No</th><th>Konu</th><th className="sut-dar">Durum</th><th>Nerede Bekliyor</th><th className="sut-dar">Tarih</th></tr></thead>
-        <tbody>{l.map((x, i) => <tr key={i}><td data-ad="Tür" className="sut-dar"><b>{x.tur}</b></td><td data-ad="No" className="sut-dar">{x.no ?? '—'}</td><td data-ad="Konu">{x.ozet}{x.tutar_eur !== null ? ` · ${eur(x.tutar_eur)}` : ''}</td>
-          <td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em></td><td data-ad="Nerede Bekliyor">{x.bekledigi ?? '—'}</td><td data-ad="Tarih" className="sut-dar">{tarih(x.zaman)}</td></tr>)}</tbody></STablo></div>}</>;
+      : <div className="talep-kartlari">{/* CEO 30.12.2026: tablo yerine okunur talep kartları: tür ve no üstte, konu ortada, durum ve nerede beklediği altta */}{l.map((x, i) => <div key={i} className="talep-kart">
+        <div className="tk-ust"><em className="rozet lac">{x.tur}</em>{x.no && <span className="tk-no">{x.no}</span>}<span className="tk-tarih">{tarih(x.zaman)}</span></div>
+        <div className="tk-konu">{x.ozet}{x.tutar_eur !== null && <b className="tk-tutar">{eur(x.tutar_eur)}</b>}</div>
+        <div className="tk-alt"><span className="tk-et">Durum</span><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em><span className="tk-et">Nerede Bekliyor</span><span className="tk-bekler">{x.bekledigi ?? '—'}</span></div>
+      </div>)}</div>}</>;
 }
 
 /** Kutudaki bölümlerden iş kartı bekleyenler (KART_HEDEFI eşlemesi); Belge Onayları kendi listesinden sayılır (aynı iş iki kez sayılmaz). */
