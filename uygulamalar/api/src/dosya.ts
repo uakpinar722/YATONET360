@@ -227,7 +227,7 @@ export async function yatSahibiHesabi(c: PoolClient, dosya: string): Promise<str
 
 export async function yapilacaklar(db: Db, d: { kimlik: string; statu: string; asama: string | null; oncelik: string; dosya_niteligi: string; musteri_turu?: string }) {
   // EKSD-29 (CEO 22.12.2026): sorumlu her satırda rol adıdır; kart bir kişiye verilmişse kişi ayrı alanda (kisi) gelir.
-  const l: { is: string; sorumlu: string; kisi?: string | null; engel?: boolean; hedef?: string | null; form?: { hedef: string; rol?: string }; git?: { bolum?: string; dis?: string; yer?: string } }[] = [];
+  const l: { is: string; sorumlu: string; kisi?: string | null; engel?: boolean; hedef?: string | null; form?: { hedef: string; rol?: string }; git?: { bolum?: string; dis?: string; yer?: string; not?: string } }[] = [];
   const ekip = new Set((await db.query(`SELECT rol FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND bitis_zamani IS NULL`, [d.kimlik])).rows.map((r) => r.rol as string));
   if (d.statu === 'Açılış Kontrolünde') {
     // F3 (CEO 26.12.2026): ekip tek ekranda atanır; dört rolden eksik varsa tek satır "Dosya Ekibini Ata" (onay bekleyen öneri varsa onay kartı satırı görünür).

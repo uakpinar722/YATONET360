@@ -103,14 +103,16 @@ export function konumaGit(sayfa0: string, bolum: string | null, dosyaNo?: string
 }
 
 /**
- * EKS-3 (CEO 19.12.2026): bölümü başlığından bulur; önce başlığı tam eşleşen, yoksa başlığı bu adla başlayan bölüm. Bölüm açılır kutuysa kendisini ve
+ * EKS-3 (CEO 19.12.2026): bölümü anahtarından (data-bolum) veya tam başlığından bulur (BLG-4: "ile başlayan" eşleşme yok). Bölüm açılır kutuysa kendisini ve
  * içinde bulunduğu kapalı kutuları açar, sonra kaydırır. Bulursa true döner (Sıradaki Adım, aşamanın bölümleri ve kart düğmeleri kullanır).
  */
 export function bolumAc(bolum: string): boolean {
   const ad = (e: Element) => ((e.querySelector(':scope > .kt-ad, :scope > .oz-bas')?.textContent ?? e.firstChild?.textContent ?? '').trim());
   const adaylar = [...document.querySelectorAll('.bolum, details > summary')];
   // EKS3-T6: görünen ad koddan arındırılmış olabilir; bölüm anahtarı (data-bolum) önce aranır.
-  const el = adaylar.find((e) => (e as HTMLElement).dataset.bolum === bolum) ?? adaylar.find((e) => ad(e) === bolum) ?? adaylar.find((e) => (e.textContent ?? '').trim().startsWith(bolum));
+  // BLG-4 (CEO 30.12.2026): yalnız tam anahtar (data-bolum) veya tam başlık (baştaki sıra numarası hariç); "ile başlayan" gevşek eşleşme ilgisiz bölüme götürüyordu.
+  const sade = (x: string) => x.replace(/^(✓\s*)?(\d+\.\s*)?/, '').trim();
+  const el = adaylar.find((e) => (e as HTMLElement).dataset.bolum === bolum) ?? adaylar.find((e) => sade(ad(e)) === sade(bolum));
   // EKS-10: İdari Talebim'de form yalnız türü seçilince açılır; bölüm henüz yoksa türün seçim düğmesine basılır, sonraki denemede açılan form bulunur.
   // TST-11: bölüm dosya sayfasında "Diğer Bölümleri Göster" altında gizliyse önce tüm bölümler açılır, sonraki denemede bölüm bulunur.
   if (!el) { const tum = document.querySelector<HTMLElement>('[data-tumu-bolum][aria-pressed="false"]'); if (tum) { tum.click(); return false; } [...document.querySelectorAll<HTMLElement>('[data-secim]')].find((e) => e.dataset.secim === bolum && e.getAttribute('aria-pressed') !== 'true')?.click(); return false; }

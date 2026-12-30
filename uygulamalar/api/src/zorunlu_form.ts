@@ -16,12 +16,20 @@ const ISE_BASLAMA = `SELECT 1 FROM is_emri e WHERE e.dosya_ref = $1 AND e.is_emr
   OR (EXISTS (SELECT 1 FROM baslangic_toplantisi t WHERE t.is_emri_ref = e.kimlik) AND NOT EXISTS (SELECT 1 FROM kesif_paketi k WHERE k.dosya_ref = $1))) LIMIT 1`;
 /** K4b-K1 (CEO 28.12.2026, A): FR-ONR-002, firma onarım iş emrini kabul edene kadar aranmaz; iş başlamadan Yapılacaklar'da "Form Bekleniyor" görünmez. */
 const ONARIM_KABUL = `SELECT 1 FROM is_emri WHERE dosya_ref = $1 AND is_emri_turu <> 'KN' AND statu NOT IN ('Taslak', 'İç Onayda', 'Kabul Bekliyor', 'Çekinceli', 'İptal', 'Yerine Geçti') LIMIT 1`;
+/**
+ * BLG-4 (CEO 30.12.2026): FR-OPS-004 dosyayı açan yola göre karşılanır. Dosya üç yolla açılır: (1) ihbar ekranındaki açılış kararı (dosya.ts /ihbar/:id/acilis;
+ * Kabul, Koşullu Açılış ve acil geçici açılış dosya_acilis_karari yazar), (2) acil kısa kayıt (acil.ts acilDosyaAc, YG-259: acil ihbar beklemeden Kritik dosyaya
+ * dönüşür; açılış kararı alınmaz, acil kayıt açılış onayının yerine geçer; eksik alanlar ayrıca "Acil açılış eksikleri" satırında tarihli izlenir) ve
+ * (3) alt dosya (saha.ts /dosya/:id/alt-dosya, YG-003: ana dosyanın açılış kararıyla yürür). Açık bir dosyada ihbar ekranındaki Açılış Kararı formu artık
+ * doldurulamayacağından (2) ve (3) için imkânsız bir "Form Bekleniyor" satırı çıkmaz.
+ */
+const ACILIS_ONAYI = `SELECT 1 FROM dosya d WHERE d.kimlik = $1 AND (EXISTS (SELECT 1 FROM dosya_acilis_karari a WHERE a.dosya_ref = d.kimlik) OR d.acil_gecici_acilis OR d.ana_dosya_ref IS NOT NULL) LIMIT 1`;
 /** YG-635: zorunlu form seti kayıt türlerine bağlıdır. FR-TIC-001 kullanım dışıdır (YG-653). */
 const FORMLAR: Form[] = [
   { kod: 'FR-OPS-009', ad: 'Hasar İhbar ve İlk Kayıt', sql: `SELECT 1 FROM dosya WHERE kimlik = $1 AND talep_ref IS NOT NULL`, teklifSonrasi: false },
   { kod: 'FR-OPS-001', ad: 'Taraf ve Yetki Kaydı', sql: DOSYA('dosya_tarafi'), teklifSonrasi: false },
   { kod: 'FR-OPS-002', ad: 'Dosya Kaydı', sql: `SELECT 1 FROM dosya WHERE kimlik = $1`, teklifSonrasi: false },
-  { kod: 'FR-OPS-004', ad: 'Görev Kabul ve Açılış Onayı', sql: DOSYA('dosya_acilis_karari'), teklifSonrasi: false },
+  { kod: 'FR-OPS-004', ad: 'Görev Kabul ve Açılış Onayı', sql: ACILIS_ONAYI, teklifSonrasi: false },
   { kod: 'RP-RAP-002', ad: 'Teknik Rapor', sql: DOSYA('teknik_rapor'), teklifSonrasi: true },
   { kod: 'FR-ONR-012', ad: 'Kapsam ve Metraj Cetveli', sql: DOSYA('kapsam_cetveli'), teklifSonrasi: true },
   { kod: 'FR-TIC-008', ad: 'Fiyat Teklifi', sql: DOSYA('fiyat_teklifi'), teklifSonrasi: true },
@@ -75,9 +83,9 @@ export type FormDurumu = { kod: string; ad: string; var: boolean; istisna?: stri
  * BLG-1 (CEO 29.12.2026): "Form Bekleniyor" satırının gideceği yer; formun gerçekte girildiği bölüm (dosya sayfasındaki blok başlığı) veya dış kullanıcı.
  * bolum: Dosya sayfasında bölüm başlığı. dis: işi yapan dış taraf (LGM ekranında bölüm yoktur), yer: dış tarafın ekranındaki yer. Yeni zorunlu form eklenince burası da doldurulur (statik test).
  */
-export type FormHedefi = { bolum?: string; dis?: string; yer?: string };
+export type FormHedefi = { bolum?: string; dis?: string; yer?: string; /** BLG-4: bölüm dosya sayfasında değilse kullanıcıya yazılacak açıklama (bölüm aranmaz). */ not?: string };
 export const FORM_HEDEFI: Record<string, FormHedefi> = {
-  'FR-OPS-009': { bolum: 'Taraflar' }, 'FR-OPS-001': { bolum: 'Taraflar' }, 'FR-OPS-002': { bolum: 'Taraflar' }, 'FR-OPS-004': { bolum: 'Açılış Kararı' },
+  'FR-OPS-009': { bolum: 'Taraflar' }, 'FR-OPS-001': { bolum: 'Taraflar' }, 'FR-OPS-002': { bolum: 'Taraflar' }, 'FR-OPS-004': { not: 'Açılış kararı ihbar ekranında, dosya açılırken verilir; açılmış dosyada bu ekrandan girilmez. Kayıt eksik görünüyorsa Yardım | BT Destek\'e bildiriniz.' },
   'RP-RAP-002': { bolum: 'Teknik Rapor' }, 'FR-ONR-012': { bolum: 'Kapsam ve Metraj Cetveli' }, 'FR-TIC-008': { bolum: 'Fiyat Teklifleri' }, 'FR-OPS-007': { bolum: 'Fiyat Teklifleri' },
   'FR-OPS-008': { bolum: 'İş Emirleri' }, 'FR-ONR-002': { bolum: 'İş Emirleri' }, 'RP-RAP-001': { bolum: 'İş Emirleri' }, 'FR-KLT-009': { bolum: 'Teknik Kabul' },
   'FR-KLT-001': { bolum: 'Kontrol Noktaları' }, 'FR-MLZ-003': { bolum: 'Tedarik' }, 'FR-UYG-004': { bolum: 'Uygunsuzluklar' },
