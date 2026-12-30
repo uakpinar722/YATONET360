@@ -2584,3 +2584,11 @@ table.dagitim-tablo .rk-durum-h small { font-size: 12px; line-height: 1.35; colo
 table.dagitim-tablo td:last-child { text-align: right; } table.dagitim-tablo td:last-child .btn2 { margin: 0; }
 /* CEO 30.12.2026: form sonu ekleme düğmesi tam boy ve ortalı */
 .btn2.rk-ekle { min-width: 200px; }
+/* CEO 30.12.2026: Sigortacı Aylık Performans: 12 sütun dengeli; sigortacı adı aşırı yer kaplamaz */
+table.sp-tablo { table-layout: fixed; width: 100%; min-width: 1500px; }
+table.sp-tablo th:nth-child(1) { width: 12%; } table.sp-tablo th:nth-child(2) { width: 8%; } table.sp-tablo th:nth-child(3) { width: 9%; }
+table.sp-tablo th:nth-child(4), table.sp-tablo th:nth-child(5) { width: 10%; }
+table.sp-tablo th:nth-child(6), table.sp-tablo th:nth-child(7), table.sp-tablo th:nth-child(9), table.sp-tablo th:nth-child(10) { width: 6%; }
+table.sp-tablo th:nth-child(8) { width: 7%; } table.sp-tablo th:nth-child(11) { width: 10%; } table.sp-tablo th:nth-child(12) { width: 10%; }
+table.sp-tablo th, table.sp-tablo td { white-space: normal; }
+table.sp-tablo td:first-child { overflow-wrap: anywhere; }
