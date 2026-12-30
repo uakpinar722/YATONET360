@@ -9,7 +9,7 @@ const AD: Record<string, string> = { İşlemde: 'İşleme Al', Geçersiz: 'Geçe
 export function KonuHedef({ kimlik, surum, statu, yenile }: { kimlik: string; surum?: number; statu: string; yenile: () => void }) {
   const [t, setT] = useState(''); const [g, setG] = useState(''); const [m, setM] = useState(''); const [ac, setAc] = useState(false);
   if (['Kapalı', 'Geçersiz'].includes(statu)) return null;
-  if (!ac) return <button className="lnk" onClick={() => setAc(true)}>Hedef Tarihi Değiştir</button>;
+  if (!ac) return <button className="btn2 kucuk birincil cerceve" onClick={() => setAc(true)}>Hedef Tarihi Değiştir</button>;
   return <span className="tam">{m && <span className="not" role="status">{m}</span>}
     <label htmlFor={`kh-t-${kimlik}`}>Yeni Hedef Tarih</label><input required id={`kh-t-${kimlik}`} type="date" value={t} onChange={(e) => setT(e.target.value)} />
     <label htmlFor={`kh-g-${kimlik}`}>Değişiklik Gerekçesi</label><input required id={`kh-g-${kimlik}`} value={g} onChange={(e) => setG(e.target.value)} />

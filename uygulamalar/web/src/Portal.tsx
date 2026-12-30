@@ -202,7 +202,7 @@ function BilgiPaylasimIzni({ id }: { id: string }) {
 /** YG-108: portaldan iptal veya devir talebi; Dosya Sorumlusuna iletilir. */
 function IptalDevirTalebi({ id }: { id: string }) {
   const [ac, setAc] = useState(false); const [f, setF] = useState({ tur: 'İptal', gerekce: '', devralan: '' }); const [m, setM] = useState('');
-  if (!ac) return <button className="lnk" onClick={() => setAc(true)}>İptal veya Devir Talebi</button>;
+  if (!ac) return <button className="btn2 kucuk hayir cerceve" onClick={() => setAc(true)}>İptal veya Devir Talebi</button>;
   return <div className="ozet">{m && <div className="not" role="status">{m}</div>}
     <label htmlFor="idt-t">Talep Türü</label><select id="idt-t" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}><option>İptal</option><option>Devir</option></select>
     <label htmlFor="idt-g">Gerekçe</label><input required id="idt-g" value={f.gerekce} onChange={(e) => setF({ ...f, gerekce: e.target.value })} />
@@ -218,7 +218,7 @@ function DosyaOzeti({ id, geri }: { id: string; geri: () => void }) {
   return (
     <>
       {/* EKSD-5 (CEO 22.12.2026): geri bağlantısı solda, sayfa başlığıyla aynı satırda. EKSD-4: başta ana sayfadaki gibi tek satır Sıradaki Adım. */}
-      <div className="geri-baslik"><button className="lnk" onClick={geri}>← Ana Sayfa</button><h1>{d.yat} · {d.dosyaNo}</h1></div>
+      <div className="geri-baslik"><button className="btn2 kucuk gezinme" onClick={geri}>← Ana Sayfa</button><h1>{d.yat} · {d.dosyaNo}</h1></div>
       {(d as { sonrakiAdim?: string }).sonrakiAdim && <SiradakiAdim tekSatir bos baslik="Sıradaki Adım" metin={(d as { sonrakiAdim?: string }).sonrakiAdim!} />}
       {d.cayma && !bilgi && <button className="btn2 kucuk ertele" onClick={() => void istek<{ kimlik: string }>(`/portal/dosya/${id}/cayma`, {}).then(() => setBilgi('Cayma bildirimi Onayınızı Bekleyenler bölümüne eklendi; onayınız bekleniyor.')).catch((e) => setHata(e.message))}>Cayma Hakkımı Kullanmak İstiyorum</button>}
       {bilgi && <div className="not" role="status">{bilgi}</div>}
@@ -287,7 +287,7 @@ function HasarBildirimi({ bitti }: { bitti: () => void }) {
       {sigorta === "Türkiye'de Sigortalı" && <><label htmlFor="h-sg">Sigorta Şirketi</label><input id="h-sg" value={sg} onChange={(e) => setSg(e.target.value)} /><label htmlFor="h-hn">Hasar Dosya Numarası</label><input id="h-hn" value={hn} onChange={(e) => setHn(e.target.value)} /></>}
       <EksikSatiri eksik={formEksik} eylem="Bildirim gönderilemez" />
       <button className="btn" disabled={formEksik.length > 0 || gidiyor}>{gidiyor ? 'Gönderiliyor…' : 'Bildirimi Gönder'}</button>
-      <button type="button" className="lnk" onClick={bitti}>Vazgeç</button>
+      <button type="button" className="btn2 kucuk gezinme" onClick={bitti}>Vazgeç</button>
     </form>
   );
 }
@@ -334,14 +334,14 @@ export function OnayEkrani({ belirtec, gomulu, geri }: { belirtec: string; gomul
       {not ? <div className="not" role="status">{not}</div> : t.kodKanali && <div className="not" role="status">{t.kodKanali === 'E-posta Kodu' ? 'Kod e-posta adresinize gönderilmiştir.' : `Kod ••${t.telefonSonu ?? ''} ile biten telefonunuza gönderilmiştir.`}</div>}
       {hata && <div className="hata" role="alert">{hata}</div>}
       <button type="button" className="btn2 birincil" onClick={() => void kodIste('SMS')}>SMS Kodu Gönder</button>
-      {t.epostaKodu && <button type="button" className="lnk" onClick={() => void kodIste('E-posta')}>Kodu E-postayla Gönder</button>}
+      {t.epostaKodu && <button type="button" className="btn2 kucuk birincil cerceve" onClick={() => void kodIste('E-posta')}>Kodu E-postayla Gönder</button>}
       <label htmlFor="o-k">Doğrulama Kodu</label><input id="o-k" inputMode="numeric" value={kod} onChange={(e) => setKod(e.target.value)} />
       <button className="btn" disabled={!tumKutu || kod.length !== 6} onClick={() => void karar()}>{t.dugme}</button>
       {teklifOnayi && <div className="kutu-grup">
         <Aciklama>Teklifi reddetmeniz kesin karardır; dosyanız kapanışa gider. Teklifte değişiklik istiyorsanız reddetmeden önce Dosya Sorumlunuzla görüşünüz.</Aciklama>
         <label className="kutu" htmlFor="o-ret"><input id="o-ret" type="checkbox" checked={retTeyit} onChange={(e) => setRetTeyit(e.target.checked)} /><span>Teklifi kabul etmiyorum</span></label>
         <button type="button" className="btn2 hayir" disabled={!retTeyit || kod.length !== 6} onClick={() => void reddet()}>Teklifi Reddet</button></div>}
-      {geri && <button type="button" className="lnk" onClick={geri}>Vazgeç</button>}
+      {geri && <button type="button" className="btn2 kucuk gezinme" onClick={geri}>Vazgeç</button>}
     </div>
   );
   if (gomulu) return icerik;
@@ -439,7 +439,7 @@ export function YatSahibiKayit({ bitti, geri, yetkili }: { bitti: () => void; ge
           <button className="btn" disabled={kod.length !== 6 || !ad.trim() || (yetkili && (!yt.rol || !yt.sahipAd.trim()))}>Hesabımı Oluştur</button>
         </form>
       )}
-      <button type="button" className="lnk" onClick={geri}>← Geri</button>
+      <button type="button" className="btn2 kucuk gezinme" onClick={geri}>← Geri</button>
     </div>
   );
 }
@@ -447,7 +447,7 @@ export function YatSahibiKayit({ bitti, geri, yetkili }: { bitti: () => void; ge
 /** YG-887: kalem, tutar ve gerekçe; itiraz edilmeyen kısım ödenince teslim yapılır. */
 function FaturaItiraz({ id }: { id: string }) {
   const [ac, setAc] = useState(false); const [f, setF] = useState({ kalem: '', tutar: '', gerekce: '' }); const [m, setM] = useState('');
-  if (!ac) return <button className="lnk" onClick={() => setAc(true)}>İtiraz Et</button>;
+  if (!ac) return <button className="btn2 kucuk ertele cerceve" onClick={() => setAc(true)}>İtiraz Et</button>;
   return <><label htmlFor={`fi-k-${id}`}>İtiraz Edilen Kalem</label><input id={`fi-k-${id}`} value={f.kalem} onChange={(e) => setF({ ...f, kalem: e.target.value })} /><label htmlFor={`fi-t-${id}`}>Tutar (EUR)</label><input id={`fi-t-${id}`} value={f.tutar} onChange={(e) => setF({ ...f, tutar: e.target.value })} /><label htmlFor={`fi-g-${id}`}>Gerekçe</label><input id={`fi-g-${id}`} value={f.gerekce} onChange={(e) => setF({ ...f, gerekce: e.target.value })} /><button className="btn2 kucuk ertele" onClick={() => void istek(`/fatura/${id}/itiraz`, { kalem: f.kalem, gerekce: f.gerekce, tutar: sayiOku(f.tutar) }).then(() => setM('İtirazınız alındı; yanıt bekleniyor.')).catch((e) => setM(e.message))}>İtirazı Gönder</button>{m && <div className="not" role="status">{m}</div>}</>;
 }
 

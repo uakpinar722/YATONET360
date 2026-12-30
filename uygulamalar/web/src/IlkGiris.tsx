@@ -53,7 +53,7 @@ function Kabuk({ adim, toplam, geri, geriYazi, foto, children }: { adim: number;
   return (
     <div className="ilk">
       <div className="ilk-kart">
-        <div className="ilk-bas"><img src="/lgm_yatay_tr.png" alt="LİMİT GLOBAL MARINE" />{geri && <button type="button" className="lnk" onClick={geri}>{geriYazi}</button>}</div>
+        <div className="ilk-bas"><img src="/lgm_yatay_tr.png" alt="LİMİT GLOBAL MARINE" />{geri && <button type="button" className="btn2 kucuk gezinme" onClick={geri}>{geriYazi}</button>}</div>
         <div className="ilerleme" aria-hidden="true">{Array.from({ length: toplam }, (_, i) => <i key={i} className={i <= adim ? 'on' : ''} />)}</div>
         {foto && <div className="ilk-foto" />}
         <div className="ilk-ic">{children}</div>
@@ -80,7 +80,7 @@ function TamMetin({ tur, t, onay }: { tur: string; t: (typeof T)['tr']; onay?: {
       {onay && <div className="zorunlu" role="note"><div className="zorunlu-bas"><span className="rozet">!</span>{t.zorB}</div><div className="zorunlu-not">{t.zorN}</div>
         <ol>{adim(okundu, 1, t.zor1)}{adim(onay.deger, 2, t.zor2)}{adim(false, 3, t.zor3)}</ol></div>}
       <button type="button" className={`btn2 tam-ac ${acik ? 'hayir' : 'birincil'}`} onClick={() => void ac()}>{acik ? t.kapa : t.tam}</button>
-      {acik && m && <div className="dugmeler"><button type="button" className="lnk" onClick={() => void yukle('tr')}>Türkçe</button> <button type="button" className="lnk" onClick={() => void yukle('en')}>English</button></div>}
+      {acik && m && <div className="dugmeler"><button type="button" className="btn2 kucuk gezinme" onClick={() => void yukle('tr')}>Türkçe</button> <button type="button" className="btn2 kucuk gezinme" onClick={() => void yukle('en')}>English</button></div>}
       {acik && m && <div className="tam-metin" tabIndex={0}>{m.map((p, i) => <p key={i}>{p}</p>)}
         {onay && <label className="kutu"><input type="checkbox" checked={onay.deger} onChange={(e) => onay.degistir(e.target.checked)} /><span>{onay.metin}</span></label>}</div>}
     </>
@@ -159,7 +159,7 @@ export function Davet({ belirtec, bitti }: { belirtec: string; bitti: () => void
         <button className="btn" disabled={mesgul || kod.replace(/\s/g, '').length !== 6}>{t.dogrula}</button>
         {bilgi.lgm ? <div className="not">{t.uygLgm}</div> : (
           <div className="not">
-            <button type="button" className="lnk" onClick={() => void calistir(async () => { const r0 = await istek<{ kanal?: string }>('/kimlik/sms', {}); setNot(r0.kanal === 'E-posta' ? (dil === 'en' ? 'As SMS could not be sent, the code has been sent to your e-mail address.' : 'SMS gönderilemediği için kod e-posta adresinize gönderilmiştir.') : t.smsG); })}>{t.smsL}</button> — {t.smsN}<br />{t.uygDis}
+            <button type="button" className="btn2 kucuk birincil cerceve" onClick={() => void calistir(async () => { const r0 = await istek<{ kanal?: string }>('/kimlik/sms', {}); setNot(r0.kanal === 'E-posta' ? (dil === 'en' ? 'As SMS could not be sent, the code has been sent to your e-mail address.' : 'SMS gönderilemediği için kod e-posta adresinize gönderilmiştir.') : t.smsG); })}>{t.smsL}</button> — {t.smsN}<br />{t.uygDis}
           </div>
         )}
       </form>
@@ -245,7 +245,7 @@ export function IlkAdimlar({ ben, bitti }: { ben: Ben; bitti: () => void }) {
       )}
       {hata && <div className="hata" role="alert">{hata}</div>}
       <button className="btn" onClick={() => void izinGonder(secim)}>{t.devam}</button>
-      {ben.rizaBicimi !== 'ozel_gun' && <div className="orta"><button type="button" className="lnk" onClick={() => void izinGonder(new Set())}>{t.gec}</button></div>}
+      {ben.rizaBicimi !== 'ozel_gun' && <div className="orta"><button type="button" className="btn2 kucuk gezinme" onClick={() => void izinGonder(new Set())}>{t.gec}</button></div>}
     </Kabuk>
   );
   return (

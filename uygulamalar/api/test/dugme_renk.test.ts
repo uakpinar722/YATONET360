@@ -9,7 +9,7 @@ import { dugmeRenk, IKINCIL_DUGME } from '../../web/src/dugmeRenk.js';
  * Yazısı değişken olan düğmeler dugmeRenk() ile renklenir.
  */
 const WEB = join(import.meta.dirname, '..', '..', 'web', 'src');
-const RENKLI = /\b(evet|hayir|ertele|git|btn-olumlu|btn-olumsuz|birincil|uyar)\b|dugmeRenk\(/;
+const RENKLI = /\b(gezinme|evet|hayir|ertele|git|btn-olumlu|btn-olumsuz|birincil|uyar)\b|dugmeRenk\(/;
 const NOTR = /^(?:← )?(Vazgeç|Geri|Önceki|Atla|Kapat|Temizle|Seçimi Temizle|İşaretleri Temizle|Ayrıntı|Ayrıntıyı Gör|Devam|Giriş|Çıkış|Sıfırla|Senaryolara Dön|Oturumlara Dön|Hatırlatma Ayarları|Kuralları Göster)$/u;
 
 describe('Düğme renkleri', () => {
@@ -46,6 +46,15 @@ describe('Düğme renkleri', () => {
     expect(kapali.filter((m) => /background|grayscale|#(ccc|ddd|9e9e9e|bdbdbd)/i.test(m[2]!)).map((m) => m[1]!.trim())).toEqual([]);
     expect(css).toMatch(/.btn:disabled, .btn2:disabled { opacity: .5; filter: none; cursor: not-allowed;/);
     expect(css).not.toMatch(/button:disabled { pointer-events: none; }/);
+  });
+
+  it('BTN-1: altı çizili işlem bağlantısı kalmaz (button.lnk yalnız simge düğmesinde); belge bağlantıları <a> olarak kalabilir', () => {
+    const kalan: string[] = [];
+    for (const f of readdirSync(WEB).filter((x) => x.endsWith('.tsx'))) {
+      const t = readFileSync(join(WEB, f), 'utf8');
+      for (const m of t.matchAll(/<button(?:=>|[^>])*?className="lnk[^"]*"(?:=>|[^>])*?>([^<]*)</g)) if (m[1]!.trim() !== '×') kalan.push(`${f}: ${m[1]!.trim()}`);
+    }
+    expect(kalan).toEqual([]);
   });
 
   it('BTN-3: ikincil yazılı dolu düğmeler çerçevelidir; düğme grubunda en çok bir dolu ana işlem bulunur', () => {

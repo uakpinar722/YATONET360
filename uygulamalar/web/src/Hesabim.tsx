@@ -40,7 +40,7 @@ export function ParolaYenile({ belirtec, bitti }: { belirtec: string; bitti: () 
             {p2 && <div className="not">{p1 === p2 ? '✔ Parolalar eşleşmektedir.' : '✖ Parolalar eşleşmemektedir.'}</div>}
             {hata && <div className="hata" role="alert">{hata}</div>}
             <button className="btn" disabled={mesgul || [...p1].length < 12 || p1 !== p2}>Parolamı Yenile</button>
-            <button type="button" className="lnk" onClick={bitti}>← Giriş Ekranı</button>
+            <button type="button" className="btn2 kucuk gezinme" onClick={bitti}>← Giriş Ekranı</button>
           </form>
         )}
       </div>

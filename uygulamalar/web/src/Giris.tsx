@@ -121,7 +121,7 @@ export function Giris({ girdi }: { girdi: () => void }) {
             <input id="p" type="password" autoComplete="current-password" placeholder="••••••••••••" value={parola} onChange={(e) => setParola(e.target.value)} />
             {hata && <div className="hata" role="alert">{hata}</div>}
             <button className="btn" disabled={mesgul}>{t.gir}</button>
-            <div className="orta"><button type="button" className="lnk" onClick={() => { setHata(''); setNot(''); setAdim('unuttum'); }}>{t.unut}</button></div>
+            <div className="orta"><button type="button" className="btn2 kucuk birincil cerceve" onClick={() => { setHata(''); setNot(''); setAdim('unuttum'); }}>{t.unut}</button></div>
             <div className="orta"><button type="button" className="yat-kod" onClick={() => void calistir(async () => { const y = await istek<GirisYaniti>('/kimlik/telefon', { telefon: kimlik }); setYanit(y); setNot((y as { kanal?: string }).kanal === 'E-posta' ? t.epostaGitti : t.smsGitti); setAdim('kod'); })} aria-label={dil === 'tr' ? 'Yat Sahibiyim: Telefonuma Kod Gönder' : 'I am a Yacht Owner: Send a Code to My Phone'}>
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"><path d="M17 1H7a2 2 0 0 0-2 2v18a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3a2 2 0 0 0-2-2zm0 18H7V5h10z" /></svg>
               <span className="yk-kim">{dil === 'tr' ? 'Yat Sahibiyim' : 'I am a Yacht Owner'}</span><span className="yk-is">{dil === 'tr' ? 'Telefonuma Kod Gönder' : 'Send a Code to My Phone'}</span></button></div>
@@ -149,8 +149,8 @@ export function Giris({ girdi }: { girdi: () => void }) {
             {hata && <div className="hata" role="alert">{hata}</div>}
             {not && <div className="not orta">{not}</div>}
             <button className="btn" disabled={mesgul || kod.replace(/\s/g, '').length !== 6}>{t.kodd}</button>
-            {yanit?.smsAcik && <div className="orta"><button type="button" className="lnk" disabled={mesgul} onClick={() => void smsGonder()}>{yanit.yontem === 'sms' ? t.smsTekrar : t.sms}</button></div>}
-            <button type="button" className="lnk" onClick={geri}>{t.geri}</button>
+            {yanit?.smsAcik && <div className="orta"><button type="button" className="btn2 kucuk birincil cerceve" disabled={mesgul} onClick={() => void smsGonder()}>{yanit.yontem === 'sms' ? t.smsTekrar : t.sms}</button></div>}
+            <button type="button" className="btn2 kucuk gezinme" onClick={geri}>{t.geri}</button>
           </form>
         )}
 
@@ -163,7 +163,7 @@ export function Giris({ girdi }: { girdi: () => void }) {
             {hata && <div className="hata" role="alert">{hata}</div>}
             {not && <div className="basari">{not}</div>}
             <button className="btn" disabled={mesgul}>{t.unutD}</button>
-            <button type="button" className="lnk" onClick={geri}>{t.geri}</button>
+            <button type="button" className="btn2 kucuk gezinme" onClick={geri}>{t.geri}</button>
           </form>
         )}
 
@@ -175,7 +175,7 @@ export function Giris({ girdi }: { girdi: () => void }) {
               <button key={b} type="button" className="secenek" onClick={() => { if (b === 's1') setAdim('yatsahibi'); else if (b === 's5') setAdim('yatyetkili'); else if (b === 's3') setAdim('kurum'); else if (b === 's2') setAdim('basvuru'); else setNot(t.s4a); }}><b>{t[b]}</b><span>{t[a]}</span></button>
             ))}
             {not && <div className="not orta">{not}</div>}
-            <button type="button" className="lnk" onClick={geri}>{t.geri}</button>
+            <button type="button" className="btn2 kucuk gezinme" onClick={geri}>{t.geri}</button>
           </div>
         )}
 
@@ -189,7 +189,7 @@ export function Giris({ girdi }: { girdi: () => void }) {
         <div className="alt">
           <span className="destek"><DestekHattiDugmesi dil={dil} /></span>{/* YG-1567: numara girilmeden çıkmaz */}
           <div className="alt-satir">
-            <button type="button" className="lnk" onClick={() => setRehber(!rehber)}>{dil === 'tr' ? 'Kurulum Rehberi' : 'Installation Guide'}</button>
+            <button type="button" className="btn2 kucuk birincil cerceve" onClick={() => setRehber(!rehber)}>{dil === 'tr' ? 'Kurulum Rehberi' : 'Installation Guide'}</button>
             <span className="dil" role="group" aria-label={dil === 'tr' ? 'Dil' : 'Language'}>
               <button type="button" className={dil === 'tr' ? 'secili' : ''} aria-pressed={dil === 'tr'} onClick={() => setDil('tr')}>TR</button><button type="button" className={dil === 'en' ? 'secili' : ''} aria-pressed={dil === 'en'} onClick={() => setDil('en')}>EN</button>
             </span>

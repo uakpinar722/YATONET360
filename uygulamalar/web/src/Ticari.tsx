@@ -632,7 +632,7 @@ interface AcilCagri { kimlik: string; cagri_no: string; son_zaman: string; konum
 /** OND-11: keşif tarihi gösterilir; firma gerekçeyle değiştirir (Dosya Sorumlusuna bilgi gider). */
 function KesifTarihi({ isEmri, zaman, yap }: { isEmri: string; zaman: string | null; yap: FirmaYap }) {
   const [ac, setAc] = useState(false); const [z, setZ] = useState(''); const [n, setN] = useState('');
-  return <div className="not">Keşif Tarihi: {zaman ? tarihSaat(zaman) : 'LGM planlıyor'} {!ac && <button type="button" className="lnk" onClick={() => setAc(true)}>Tarihi Değiştir</button>}
+  return <div className="not">Keşif Tarihi: {zaman ? tarihSaat(zaman) : 'LGM planlıyor'} {!ac && <button type="button" className="btn2 kucuk birincil cerceve" onClick={() => setAc(true)}>Tarihi Değiştir</button>}
     {ac && <div className="yan"><label htmlFor={`kt-z-${isEmri}`}>Yeni Tarih ve Saat</label><input id={`kt-z-${isEmri}`} type="datetime-local" value={z} onChange={(e) => setZ(e.target.value)} />
       <label htmlFor={`kt-n-${isEmri}`}>Neden</label><input id={`kt-n-${isEmri}`} placeholder="Örnek: Hava koşulları, yata erişim yok" value={n} onChange={(e) => setN(e.target.value)} />
       <button className="btn2 kucuk birincil" disabled={!z || n.trim().length < 5} onClick={() => void yap(() => istek(`/firma-portal/is-emri/${isEmri}/kesif-zamani`, { zaman: new Date(z).toISOString(), neden: n.trim() }), 'Keşif tarihi değiştirildi; Dosya Sorumlusuna bildirildi.').then(() => { setAc(false); setZ(''); setN(''); })}>Kaydet</button>
@@ -926,7 +926,7 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
     ];
     return (
       <>
-        <button className="lnk" onClick={() => setAcik(null)}>← İş Emirlerim</button>
+        <button className="btn2 kucuk gezinme" onClick={() => setAcik(null)}>← İş Emirlerim</button>
         <h1>{acik.isEmriNo}</h1><Mesaj />
         {acik.anaIsEmriNo && <div className="not">Bağlı Olduğu İş Emri: {acik.anaIsEmriNo}</div>}
         {/* OND-03: firma iş emrinden dosyanın yazışmasına tek bağlantı (soru, gecikme açıklaması, durdurulan iş) */}<div className="dugmeler"><button type="button" className="btn2 kucuk birincil" onClick={() => { try { sessionStorage.setItem(YAZISMA_DOSYA, acik.dosya); } catch { /* depo kapalı */ } window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'mesaj' })); }}>Dosya Yazışması (LGM'ye Yaz)</button></div>
@@ -954,7 +954,7 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
       {rehber && <><Bolum b="Firma Portalı Rehberi" ad={rehber.baslik} /><div className="ozet"><p>{rehber.metin}</p><button className={`btn2 ${dugmeRenk(String(rehber.dugme))}`} onClick={() => void istek('/firma-portal/rehber-okundu', {}).then(() => setRehber(null)).catch((e) => yap(() => Promise.reject(e)))}>{rehber.dugme}</button></div></>}{/* ONY-22, D-067 */}
       {sirada}
       {(bek.length > 0 || ac.length > 0) && <div id="bekleyenler"><Bolum b="İşleminizi Bekleyenler" />
-        {bek.map((x, n) => <div key={`bk-${n}`} className={x.acil ? 'hata kart-sol' : 'ozet kart-sol'}><b>{x.tur}</b> · {x.baslik}{x.son ? ` · Son Tarih: ${saat(x.son)}` : ''}{x.isEmri && <> <button className="lnk" onClick={() => isEmriAc(x.isEmri!)}>Aç</button></>}</div>)}
+        {bek.map((x, n) => <div key={`bk-${n}`} className={x.acil ? 'hata kart-sol' : 'ozet kart-sol'}><b>{x.tur}</b> · {x.baslik}{x.son ? ` · Son Tarih: ${saat(x.son)}` : ''}{x.isEmri && <> <button className="btn2 kucuk birincil cerceve" onClick={() => isEmriAc(x.isEmri!)}>Aç</button></>}</div>)}
         <div id="acil-cagri">{ac.map((c) => <div className="ood" role="alert" key={c.kimlik}><b>Acil Görev Çağrısı · {c.cagri_no}</b><div>{c.olay_turu} · {c.hizmet_turu ?? '—'} · {c.konum} · {c.yat_tipi ?? '—'}</div><div>{c.tehlike}</div>{(c.erisim || c.erisim_konumu) && <AD et="Erişim">{[c.erisim, c.erisim_konumu].filter(Boolean).join(' · ')}</AD>}<AD et="Yanıt Son">{saat(c.son_zaman)}</AD>
           <label htmlFor={`c-${c.kimlik}`}>Tahmini Tutar (EUR)</label><input id={`c-${c.kimlik}`} inputMode="decimal" value={tahmini} onChange={(e) => setTahmini(e.target.value)} />
           <div className="dugmeler"><button className="btn" onClick={() => void yap(() => istek(`/firma-portal/acil-cagri/${c.kimlik}/yanit`, { yanit: 'Kabul', tahmini: Number(tahmini.replace(',', '.') || 0) }))}>Kabul Ediyorum, Yola Çıkıyorum</button><button className="btn2 hayir" onClick={() => void yap(() => istek(`/firma-portal/acil-cagri/${c.kimlik}/yanit`, { yanit: 'Müsait Değil' }))}>Müsait Değilim</button></div></div>)}</div></div>}
@@ -995,7 +995,7 @@ export function SigortaTeklifKarari({ kimlik, geri, ust }: { kimlik: string; ger
   const top = (t?.kalemler ?? []).filter((k) => sec.includes(k.sira_no)).reduce((a, k) => a + Number(k.tutar_eur), 0);
   return (
     <>
-      <button className="lnk" onClick={geri}>← Ana Sayfa</button>
+      <button className="btn2 kucuk gezinme" onClick={geri}>← Ana Sayfa</button>
       {t && <h1>{t.teklif_no} Rev.{t.surum_no}</h1>}<Mesaj />
       {ust}
       {t && <>
@@ -1950,7 +1950,7 @@ function FirmaAdaylari({ dosya, sec, tur }: { dosya: string; sec: (k: string) =>
     </>}
     {!secili.length && <Aciklama>Branş seçince uygun firmalar burada listelenir.</Aciklama>}
     {h && <div className="hata" role="alert">{h}</div>}{l && l.length === 0 && <Bos m="Bu branşlarda ve katmanda firma bulunmamaktadır." adim={katman < KATMANLAR.length - 1 ? 'Aramayı Genişlet ile bir sonraki katmanı ekleyiniz.' : 'Başka branş seçiniz veya Firma Yönetimi Müdüründen firma ağının genişletilmesini isteyiniz.'} />}
-    {l && l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Firma</th><th className="sut-dar">Katman</th><th className="tutar">Mesafe</th><th className="sut-dar">Sonuç</th><th>Engel ve Uyarılar</th><th>İşlem</th></tr></thead><tbody>{l.map((f) => <tr key={f.kimlik}><td data-ad="Firma"><b>{f.ticari_unvan}</b>{f.branslar && secili.length > 1 && <div className="ince">{f.branslar.map(ad).join(', ')}</div>}</td><td data-ad="Katman" className="sut-dar">{f.katman}</td><td data-ad="Mesafe" className="tutar">{(f as { mesafeKm?: number | null }).mesafeKm != null ? `${(f as { mesafeKm?: number }).mesafeKm} km` : '—'}</td><td data-ad="Sonuç" className="sut-dar"><em className={`rozet ${durumRenk(f.sonuc)}`}>{f.sonuc}</em></td><td data-ad="Engel ve Uyarılar">{f.bolgeDisi || (f as { planlananGecikme?: boolean }).planlananGecikme || (f as { varisAsimi?: boolean }).varisAsimi ? <em className="rozet sari">Dikkat</em> : null}{[...f.engeller, ...f.uyarilar].length ? ` ${[...f.engeller, ...f.uyarilar].join(' ')}` : (f.bolgeDisi || (f as { planlananGecikme?: boolean }).planlananGecikme || (f as { varisAsimi?: boolean }).varisAsimi ? '' : '—')}</td><td data-ad="İşlem">{f.sonuc !== 'Ret' && <button className="lnk" onClick={() => sec(f.kimlik)}>Seç</button>}{f.sonuc === 'Ret' && f.engeller.some((e) => /kapasite/i.test(e)) && <KapasiteIstisnaIste dosya={dosya} firma={f.kimlik} />}</td></tr>)}</tbody></STablo></div>}</div>;
+    {l && l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Firma</th><th className="sut-dar">Katman</th><th className="tutar">Mesafe</th><th className="sut-dar">Sonuç</th><th>Engel ve Uyarılar</th><th>İşlem</th></tr></thead><tbody>{l.map((f) => <tr key={f.kimlik}><td data-ad="Firma"><b>{f.ticari_unvan}</b>{f.branslar && secili.length > 1 && <div className="ince">{f.branslar.map(ad).join(', ')}</div>}</td><td data-ad="Katman" className="sut-dar">{f.katman}</td><td data-ad="Mesafe" className="tutar">{(f as { mesafeKm?: number | null }).mesafeKm != null ? `${(f as { mesafeKm?: number }).mesafeKm} km` : '—'}</td><td data-ad="Sonuç" className="sut-dar"><em className={`rozet ${durumRenk(f.sonuc)}`}>{f.sonuc}</em></td><td data-ad="Engel ve Uyarılar">{f.bolgeDisi || (f as { planlananGecikme?: boolean }).planlananGecikme || (f as { varisAsimi?: boolean }).varisAsimi ? <em className="rozet sari">Dikkat</em> : null}{[...f.engeller, ...f.uyarilar].length ? ` ${[...f.engeller, ...f.uyarilar].join(' ')}` : (f.bolgeDisi || (f as { planlananGecikme?: boolean }).planlananGecikme || (f as { varisAsimi?: boolean }).varisAsimi ? '' : '—')}</td><td data-ad="İşlem">{f.sonuc !== 'Ret' && <button className="btn2 kucuk birincil cerceve" onClick={() => sec(f.kimlik)}>Seç</button>}{f.sonuc === 'Ret' && f.engeller.some((e) => /kapasite/i.test(e)) && <KapasiteIstisnaIste dosya={dosya} firma={f.kimlik} />}</td></tr>)}</tbody></STablo></div>}</div>;
 }
 
 /** YG-1070, D-135: Ek-2 kaydı; her kayıt yeni sürüm, sınır kuruma yansır; PDF kayıttan üretilir. */

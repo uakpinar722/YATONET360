@@ -71,7 +71,7 @@ interface Gecmis { dosya: { dosya_no: string; teslim_tarihi: string | null } | u
 function GarantiGecmis({ id }: { id: string }) {
   const [v, setV] = useState<Gecmis | null>(null); const [ac, setAc] = useState(false);
   useEffect(() => { if (ac && !v) void istek<Gecmis>(`/garanti-sikayet/${id}/gecmis`).then(setV).catch(() => setV(null)); }, [ac, id, v]);
-  if (!ac) return <button className="lnk" onClick={() => setAc(true)}>Önceki Kanıtları Göster</button>;
+  if (!ac) return <button className="btn2 kucuk birincil cerceve" onClick={() => setAc(true)}>Önceki Kanıtları Göster</button>;
   if (!v) return null;
   const s = (b: string, l: string[]) => l.length > 0 && <div><b>{b}</b>{l.map((x) => <div key={x}>{x}</div>)}</div>;
   return <div className="not">

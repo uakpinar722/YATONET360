@@ -105,7 +105,7 @@ function PlanFormu({ sec, bitti }: { sec: { turler: Tur[]; kisiler: Kisi[] }; bi
       {kod === 'TPL-10' && <label className="kutu"><input type="checkbox" checked={kritik} onChange={(e) => setKritik(e.target.checked)} /><span>Kritik Olay (Davet SMS ile de Gider)</span></label>}
       {cakisan.length > 0 && <div className="uyari"><b>Takvim Çakışması:</b> {cakisan.join(', ')}</div>}
       <button className="btn" disabled={!kod || !konu.trim() || !zaman}>Davet Gönder</button>
-      <button type="button" className="lnk" onClick={() => bitti()}>Vazgeç</button>
+      <button type="button" className="btn2 kucuk gezinme" onClick={() => bitti()}>Vazgeç</button>
     </form>
   );
 }
@@ -123,7 +123,7 @@ function ToplantiAyrinti({ id, kisiler, geri }: { id: string; kisiler: Kisi[]; g
   const acik = t.durum === 'Planlandı'; const yonetir = t.baskanim || t.duzenleyenim;
   return (
     <>
-      <button className="lnk" onClick={geri}>← Toplantılar</button>
+      <button className="btn2 kucuk gezinme" onClick={geri}>← Toplantılar</button>
       <h1>{t.konu}</h1>
       {hata && <div className="hata" role="alert">{hata}</div>}
       <div className="ozet"><dl>
@@ -176,7 +176,7 @@ function ToplantiAyrinti({ id, kisiler, geri }: { id: string; kisiler: Kisi[]; g
           <textarea required id="t-t" rows={4} value={tutanak} onChange={(e) => setTutanak(e.target.value)} />
           <button className="btn2 birincil" disabled={!tutanak.trim()}>Tutanağı Kaydet</button>
           {t.baskanim && <button type="button" className="btn" disabled={!t.tutanak} onClick={() => void yap(() => istek(`/toplanti/${id}/kapat`, {}))}>Onayla ve Kapat</button>}
-          {t.duzenleyenim && <button type="button" className="lnk" onClick={() => void yap(() => istek(`/toplanti/${id}/iptal`, {}))}>Toplantıyı İptal Et</button>}
+          {t.duzenleyenim && <button type="button" className="btn2 kucuk hayir cerceve" onClick={() => void yap(() => istek(`/toplanti/${id}/iptal`, {}))}>Toplantıyı İptal Et</button>}
         </form>
       )}
     </>

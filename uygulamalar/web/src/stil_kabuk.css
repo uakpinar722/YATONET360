@@ -2423,3 +2423,5 @@ details.kart-grup > summary .oz-ek.oz-kirmizi { color: var(--hata); font-weight:
 .btn2.hayir.cerceve, .btn2.btn-olumsuz.cerceve { color: var(--hata); border-color: var(--hata); }
 .btn2.hayir.cerceve:hover:not(:disabled), .btn2.btn-olumsuz.cerceve:hover:not(:disabled) { background: #FBEDEB; }
 .btn2:not(.birincil):not(.git):not(.evet):not(.ertele):not(.hayir):not(.btn-olumlu):not(.btn-olumsuz) { box-shadow: none; }
+/* BTN-1 (CEO 30.12.2026): altı çizili işlem bağlantıları küçük düğmedir. .gezinme açıkça gezinme katmanını işaretler (Geri, Vazgeç, ← Ana Sayfa): renksiz, en hafif ton. */
+.btn2.gezinme { background: linear-gradient(180deg, #F5F8FC, #E8EEF6); border-color: #B9C7DA; color: var(--lac); font-weight: 600; box-shadow: none; }

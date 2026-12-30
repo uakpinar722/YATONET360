@@ -26,7 +26,7 @@ export function KurumTalebiFormu({ dil, geri, basvuru = false }: { dil: 'tr' | '
       {!basvuru && <><label htmlFor="kt-tur">{t.tur}</label><select id="kt-tur" value={f.kurumTuru} onChange={(e) => setF({ ...f, kurumTuru: e.target.value })}>{TURLER.map((x) => <option key={x} value={x}>{dil === 'en' ? EN[x] : x}</option>)}</select></>}
       {al('kurumAdi', t.kurum)}{al('adSoyad', t.ad)}{al('eposta', t.ep, 'email')}{al('telefon', t.tel, 'tel')}{al('mesaj', t.mesaj)}
       <button className="btn">{t.gonder}</button></form>}
-    <button type="button" className="lnk" onClick={geri}>{t.geri}</button></div>;
+    <button type="button" className="btn2 kucuk gezinme" onClick={geri}>{t.geri}</button></div>;
 }
 
 /** YG-1648 (A36): C-1 Çözüm Ortağı Başvurusu sihirbazı; beş adım, açıldığında sicil numarası alır ve Paydaş Yönetimi Uzmanının dağıtımına düşer. */
@@ -53,7 +53,7 @@ export function BasvuruSihirbazi({ dil, geri }: { dil: 'tr' | 'en'; geri: () => 
       {n === 4 && <div className="ozet">{[[t.rol, t.roller[f.rol]], [t.unvan, f.unvan], [t.vkn, f.vergiNo], [t.vd, f.vergiDairesi], [t.adres, `${f.adres}, ${f.ilce} / ${f.il}`], [t.konum, f.konumTuru], [t.a[2], `${f.yetkili} · ${f.eposta} · ${f.telefon}`], [t.brans, f.anaBrans], [t.bolge, f.bolgeler]].map(([k, v]) => <div key={k} className="not">{k}: {v || '---'}</div>)}</div>}
       <div className="dugmeler">{n > 0 && <button type="button" className={`btn2 ${dugmeRenk(String(t.onceki))}`} onClick={() => setN(n - 1)}>{t.onceki}</button>}<button className="btn" disabled={!tam}>{n < 4 ? t.ileri : t.gonder}</button></div>
     </form>}
-    <button type="button" className="lnk" onClick={geri}>{T[dil].geri}</button></div>;
+    <button type="button" className="btn2 kucuk gezinme" onClick={geri}>{T[dil].geri}</button></div>;
 }
 
 type Talep = { kimlik: string; talep_no: string; kurum_turu: string; kurum_adi: string; ad_soyad: string; e_posta: string; telefon: string | null; mesaj: string | null; durum: string; yonlenen: string | null; not_metni: string | null };
