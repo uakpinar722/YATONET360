@@ -19,4 +19,10 @@ describe('YAN-1 alan–değer ızgarası', () => {
     expect(d).toContain('<AlanIzgara><AD et="Yat Tipi">');
     expect(d).toContain('title="Yat ruhsatla doğrulanana kadar geçici kayıttır.">Geçici Yat Kaydı<span className="rz-soru"');
   });
+  it('YAN-1 kalanı: sigorta portalı dosya ayrıntısı, firma kurum bilgileri ve iş emri ayrıntısı ızgarada', () => {
+    expect(oku('SigortaIhbar.tsx')).toContain('<AlanIzgara><AD et="Dosya No">{v.dosyaNo}</AD>');
+    expect(oku('Portallar.tsx')).toContain('<AlanIzgara><AD et="Ticari Unvan" genis>');
+    expect(oku('Ticari.tsx')).toContain('<div className="ad-izgara oz-liste tam"><AD et="İş Emri No">');
+    expect(oku('Ticari.tsx')).not.toContain('<span>{e.is_emri_no} · {e.firma} · {e.statu}');
+  });
 });

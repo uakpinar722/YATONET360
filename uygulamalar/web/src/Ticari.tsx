@@ -532,7 +532,12 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
         {v.isEmirleri.length === 0 && <div className="not">İş emri bulunmamaktadır.<div className="ilk-adim">{/* BRN-1: ipucu iş emri türüne göre */}{iskrtYazar ? (ie.tur === 'KN' ? 'İlk adım: Firmayı seçip mali limiti yazınız; firma keşfe gider, Teknik Rapor ve Fiyat Teklifi gönderir.' : ie.tur === 'GR' ? 'İlk adım: Ana iş emrini ve firmayı seçip garanti ve düzeltme işini Firmaya Gönder ile açınız.' : 'İlk adım: Onaylı tekliften iş emrini Firmaya Gönder ile açınız.') : 'Dosyanın ilk iş emri keşif iş emridir; Teknik Müdür açar.'}</div></div>}
         {v.isEmirleri.map((e) => (
           <div key={e.kimlik} className="soru">
-            <span>{e.is_emri_no} · {e.firma} · {e.statu}{e.ana_is_emri_ref ? ` · Bağlı Olduğu İş Emri: ${v.isEmirleri.find((a) => a.kimlik === e.ana_is_emri_ref)?.is_emri_no ?? '---'}` : ''}{e.paket_statusu ? ` · ${e.is_emri_turu === 'KN' ? 'Keşif Paketi' : 'İş Paketi'}: ${e.paket_statusu}` : ''}{e.firma_yaniti ? ` · ${e.firma_yaniti}` : ''}{/* YG-889 */ e.namina ? ` · ${e.namina} Namına` : ''}{/* YG-323 */ e.mali_limit !== null && e.mali_limit !== undefined ? ` · Mali Limit: ${eur(e.mali_limit)}${(e.limit_surumu ?? 0) > 1 ? ` (Limit Sürümü ${e.limit_surumu})` : ''}` : ''}</span>
+            {/* YAN-1 (CEO 30.12.2026): iş emri ayrıntısı noktalı tek satır yerine alan–değer ızgarasında (3 / 2 / 1 sütun); boş alan yazılmaz. */}
+            <div className="ad-izgara oz-liste tam"><AD et="İş Emri No">{e.is_emri_no}</AD><AD et="Firma">{e.firma}</AD><AD et="Statü"><em className={`rozet ${durumRenk(e.statu)}`}>{e.statu}</em></AD>
+              <AD et="Bağlı Olduğu İş Emri">{e.ana_is_emri_ref ? v.isEmirleri.find((a) => a.kimlik === e.ana_is_emri_ref)?.is_emri_no : null}</AD>
+              <AD et={e.is_emri_turu === 'KN' ? 'Keşif Paketi' : 'İş Paketi'}>{e.paket_statusu}</AD><AD et="Firma Yanıtı">{e.firma_yaniti}</AD>{/* YG-889 */}
+              <AD et="Namına">{e.namina}</AD>{/* YG-323 */}
+              <AD et="Mali Limit">{e.mali_limit !== null && e.mali_limit !== undefined ? `${eur(e.mali_limit)}${(e.limit_surumu ?? 0) > 1 ? ` (Limit Sürümü ${e.limit_surumu})` : ''}` : null}</AD></div>
             <div className="dugmeler">
               {e.aski && (rollerim.includes('Dosya Sorumlusu') || roller.includes('Operasyon Müdürü')) && <AskiKarari aski={e.aski} yap={yap} />}
               {e.is_emri_turu === 'KN' && e.statu === 'Taslak' && rollerim.includes('Dosya Sorumlusu') && <button className="btn2 kucuk birincil" onClick={() => void yap(() => istek(`/is-emri/${e.kimlik}/firmaya-gonder`, {}), 'Keşif iş emri firmaya gönderildi.')}>Firmaya Gönder</button>}

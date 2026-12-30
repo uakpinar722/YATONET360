@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AD, AlanIzgara } from './AlanDeger';
 import { GelenBildirimler, type GelenBildirim } from './GelenBildirimler';
 import { STablo, durumRenk } from './SiraliTablo';
 import { Bos } from './Bos';
@@ -58,7 +59,8 @@ export function SigortaDosyaAyrinti({ dosyalar, secili }: { dosyalar: { kimlik: 
   return <details open={ac} onToggle={(e) => setAc(e.currentTarget.open)}><summary>Dosya Ayrıntısı</summary><Talimat b="Dosya Ayrıntısı" />{m && <div className="hata" role="alert">{m}</div>}
     <label htmlFor="sda-d">Dosya</label><select id="sda-d" value={d} onChange={(e) => setD(e.target.value)}><option value="">Seçiniz</option>{dosyalar.map((z) => <option key={z.kimlik} value={z.kimlik}>{z.ad}</option>)}</select>
     {v && <>
-      <div className="soru"><span>{v.dosyaNo}{v.hasarNo ? ` · Hasar Dosya No: ${v.hasarNo}` : ''}{v.policeNo ? ` · Poliçe No: ${v.policeNo}` : ''} · {v.yat} · {v.durum} · İlerleme %{v.ilerleme}</span></div>
+      {/* YAN-1 (CEO 30.12.2026): dosya bilgisi noktalı tek satır yerine alan–değer ızgarasında (3 / 2 / 1 sütun). */}
+      <AlanIzgara><AD et="Dosya No">{v.dosyaNo}</AD><AD et="Yat">{v.yat}</AD><AD et="Durum">{v.durum}</AD><AD et="Hasar Dosya No">{v.hasarNo}</AD><AD et="Poliçe No">{v.policeNo}</AD><AD et="İlerleme">%{v.ilerleme}</AD></AlanIzgara>
       <div className="tablo"><STablo className="kartli"><thead><tr><th>Aşama</th><th>Tarih</th></tr></thead><tbody>{v.asamalar.map((a) => <tr key={a.ad}><td data-etiket="Aşama">{a.ad}</td><td data-etiket="Tarih">{a.tarih ? tarih(a.tarih) : '---'}</td></tr>)}</tbody></STablo></div>
       <Bolum b="Teklifler" />
       {v.teklifler.length === 0 ? <Bos m="Gönderilmiş teklif bulunmamaktadır." adim="Dosyanız için teklif gönderildiğinde burada onayınıza sunulur." /> : <div className="tablo"><STablo className="kartli"><thead><tr><th>Teklif No</th><th className="sut-dar">Tür</th><th className="sut-dar">Statü</th><th className="sut-dar">Karar</th><th className="sut-dar">Onaylayan</th><th className="tutar">Genel Toplam</th></tr></thead>

@@ -8,7 +8,7 @@ import { IzinKapisi } from './Izinler';
 import { STablo, durumRenk } from './SiraliTablo';
 import { belgeGonder } from './api';
 import { taslakTemizle, useTaslakDurum } from './taslak'; // TST-E
-import { AD } from './AlanDeger';
+import { AD, AlanIzgara } from './AlanDeger';
 import { DurumSayilari } from './DurumSayilari';
 import { eur, miktar, sayiOku, damga } from './bicim';
 import { ProsesLgm } from './Proses';
@@ -373,7 +373,8 @@ export function KurumHesap({ baslik, tedarikciPortali = false }: { baslik: strin
     <>
       <h1>{baslik}</h1><Mesaj />
       <Blok baslik="Kurum Bilgileri">
-        <div className="ozet"><div>{k.ticari_unvan} · {(k.kayit_rolleri ?? [k.kayit_rolu]).join(' + ')} · Sicil No: {k.sicil_no}</div><div>E-posta: {k.kurumsal_eposta ?? '—'} · Telefon: {k.kurumsal_telefon ?? '—'} · {[k.il, k.ilce].filter(Boolean).join(' / ') || '—'}</div></div>
+        {/* YAN-1 (CEO 30.12.2026): kurum bilgileri noktalı satırlar yerine alan–değer ızgarasında; boş değer soluk "Girilmedi". */}
+        <AlanIzgara><AD et="Ticari Unvan" genis>{k.ticari_unvan}</AD><AD et="Kayıt Rolü">{(k.kayit_rolleri ?? [k.kayit_rolu]).join(' + ')}</AD><AD et="Sicil No">{k.sicil_no}</AD><AD et="Konum">{[k.il, k.ilce].filter(Boolean).join(' / ')}</AD><AD et="E-posta">{k.kurumsal_eposta}</AD><AD et="Telefon">{k.kurumsal_telefon}</AD></AlanIzgara>
         {/* EKSD-9 (CEO 22.12.2026): yalnız bekleyen değişiklik talebi görünür; sonuçlananlar Geçmiş Talepler kutusunda */}
         {v.bilgiTalepleri.filter((x) => !TALEP_BITTI.includes(x.durum)).map((x) => <div key={x.kimlik} className="not">{ALANLAR[x.alan]}: {x.yeni_deger} · <em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em></div>)}
         {v.bilgiTalepleri.some((x) => TALEP_BITTI.includes(x.durum)) && <details><summary>Geçmiş Talepler ({v.bilgiTalepleri.filter((x) => TALEP_BITTI.includes(x.durum)).length})</summary><Talimat b="Geçmiş Talepler" />{v.bilgiTalepleri.filter((x) => TALEP_BITTI.includes(x.durum)).map((x) => <div key={x.kimlik}>{ALANLAR[x.alan]}: {x.yeni_deger} · {x.durum}</div>)}</details>}
