@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { belgeYukle } from './Kalite';
+import { Aciklama, bolumBuyut } from './Aciklama';
 
 /** Listede gösterilen bir fotoğraf: yüklenmiş belge kimliği (sunucu modu) veya seçilmiş dosya (yerel mod). Hatalı yüklemede dosya yeniden denemek için saklanır. */
 type Oge = { anahtar: string; ad: string; url?: string; durum: 'yukleniyor' | 'tamam' | 'hata'; hata?: string; dosya?: File };
@@ -84,7 +85,7 @@ export function FotografListesi(p: {
       {kalan > 0 && p.kamera && <li className="fl-kare fl-ekle-kutu fl-kamera"><label htmlFor={`${p.id}-k`} className="fl-ekle-dugme"><span aria-hidden="true">📷</span>Fotoğraf Çek</label>
         <input id={`${p.id}-k`} className="fl-gizli" type="file" accept="image/jpeg,image/png,image/heic" capture="environment" onChange={(e) => { const l = [...(e.target.files ?? [])]; e.target.value = ''; if (l.length) void ekle(l); }} /></li>}
     </ul>
-    <div className="fl-ipucu">JPG, PNG veya HEIC{p.azami ? ` · en fazla ${p.azami} fotoğraf` : ''}</div>
+    <Aciklama className="fl-ipucu">{bolumBuyut(`JPG, PNG veya HEIC${p.azami ? ` · en fazla ${p.azami} fotoğraf` : ''}`)}</Aciklama>
     {not_ && <div className="not" role="status">{not_}</div>}
     {onizle && <div className="fl-onizleme" role="dialog" aria-modal="true" aria-label={`${onizle.ad} önizlemesi`} onClick={() => setOnizle(null)} onKeyDown={(e) => { if (e.key === 'Escape') setOnizle(null); }}>
       <img src={onizle.url} alt={onizle.ad} onClick={(e) => e.stopPropagation()} />

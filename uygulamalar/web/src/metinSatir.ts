@@ -65,3 +65,9 @@ export function kartOzetParcalari(metin: string): OzetParca[] {
   return p.map((x, n) => ({ x, n })).sort((a, b) => sira[a.x.tur] - sira[b.x.tur] || a.n - b.n).map((y) => y.x);
 }
 export function kartOzetMetni(metin: string): string { return kartOzetParcalari(metin).map((x) => x.metin).join(' · '); }
+
+/** IPC-1: her cümlenin ve " · " ile ayrılan her parçanın ilk harfini Türkçeye uygun büyütür (i → İ, ı → I). */
+export function bolumBuyut(x: string): string {
+  const b = (s: string) => s.replace(/^(\s*["“(]?)(\p{Ll})/u, (_m, on: string, h: string) => on + h.toLocaleUpperCase('tr'));
+  return x.split(' · ').map((p) => p.split(/(?<=[.!?]\s)/u).map(b).join('')).join(' · ');
+}

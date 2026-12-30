@@ -2410,3 +2410,6 @@ details.kart-grup > summary .oz-ek.oz-kirmizi { color: var(--hata); font-weight:
 .kart-eksik-liste { margin: -2px 0 0; padding: 0 0 0 18px; display: flex; flex-wrap: wrap; gap: 0 18px; font-size: 13px; color: #5C4500; }
 .kart-eksik-liste li { list-style: disc; } .kart-eksik-liste li::marker { color: #C99A06; }
 .kart-eksik-liste .kel-diger { list-style: none; color: #6B7280; }
+/* IPC-1 (CEO 30.12.2026): alan ve kutu altı açıklama satırı: küçük yarı kalın, hafif aralıklı, koyu lacivert etiket; soluk gövde; sola yaslı. */
+.aciklama { margin: 6px 0 0; font-size: 13px; line-height: 1.45; color: #5B6573; text-align: left; text-align-last: auto; hyphens: none; }
+.aciklama .ack-etiket { font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--lac); }

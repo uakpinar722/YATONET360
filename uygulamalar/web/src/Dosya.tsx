@@ -7,6 +7,7 @@ import { bekleyenIhbar, ihbarAlindi } from './DosyaBag';
 import { MARKA_YARDIM, MarkaAra, MarkaModelAlani, markaHazir, type MarkaGirdisi } from './YatMarka';
 import { TahrikSecimi, tahrikEksik } from './TahrikSecimi';
 import { DurumSatiri } from './DurumSatiri';
+import { Aciklama } from './Aciklama';
 import { TamamlanacakBilgiler } from './TamamlanacakBilgiler';
 import { BOLUM_SIMGE, isCumlesi, isDugmesi, isSirala } from './isListesi';
 import { EImza } from './EImza';
@@ -425,7 +426,7 @@ function IhbarEkrani({ id, geri }: { id: string; geri: (dosya?: string) => void 
           <label htmlFor="a-se">Sigorta Şirketinin E-posta Adresi <span className="istege-bagli">(İsteğe Bağlı)</span></label><input id="a-se" type="email" value={sg.eposta} onChange={(e) => setSg({ ...sg, eposta: e.target.value })} />
           {sg.eposta.trim() && eks.eposta.trim() && sg.eposta.trim().toLocaleLowerCase('en') === eks.eposta.trim().toLocaleLowerCase('en') && <div className="uyari" role="note">Sigorta adresi eksper adresiyle aynı; doğru mu? Sigorta şirketinin kendi adresini yazınız.</div>}{/* EPS-1 */}
           <div className="iki-tarih"><div><label htmlFor="a-ea">Sigorta Eksperi Ad Soyad <span className="istege-bagli">(İsteğe Bağlı)</span></label><input id="a-ea" value={eks.ad} onChange={(e) => setEks({ ...eks, ad: e.target.value })} /></div><div><label htmlFor="a-ee">Sigorta Eksperi E-posta <span className="istege-bagli">(İsteğe Bağlı)</span></label><input id="a-ee" type="email" value={eks.eposta} onChange={(e) => setEks({ ...eks, eposta: e.target.value })} /></div></div>
-          <div className="not">E-posta adresi ve eksper şimdi bilinmiyorsa boş bırakınız; dosya açıldıktan sonra Dosya sayfasından eklenir.</div>
+          <Aciklama>E-posta adresi ve eksper şimdi bilinmiyorsa boş bırakınız; dosya açıldıktan sonra Dosya sayfasından eklenir.</Aciklama>
         </fieldset>}
         {acar && yatEksikVar && <fieldset className="form-kutu eksik-yat" id="a-yat"><legend className="fk-baslik">Eksik Yat Bilgileri <SoruIpucu metin={MARKA_YARDIM} etiket="Eksik Yat Bilgileri" /></legend>
           {/* YTB-2 (CEO 30.12.2026): Teknik Uzman ataması yalnız boy ve gövdeyi bekler (EkipToplu: "Boy ve Gövde Malzemesini Tamamla"); diğerleri bilinmiyorsa boş kalır. */}
