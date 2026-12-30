@@ -14,6 +14,13 @@ export function miktarBicim(x: number | string, dil: Dil = 'tr'): string {
   return Number.isFinite(n) ? n.toLocaleString(dil === 'en' ? 'en-US' : 'tr-TR', { maximumFractionDigits: 3 }) : String(x);
 }
 
+/** T3-108: yyyy-aa-gg biçiminde ve takvimde var olan gün mü ("yarın", 31.02 gibi değerler geçersiz). */
+export function isoGunMu(s: unknown): s is string {
+  if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const d = new Date(`${s}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+}
+
 export function gunAy(d: Date | string): string {
   const t = typeof d === 'string' ? new Date(d) : d;
   return new Intl.DateTimeFormat('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Istanbul' }).format(t);

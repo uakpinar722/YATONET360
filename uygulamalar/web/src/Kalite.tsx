@@ -261,7 +261,8 @@ export function TedarikBolumu({ id, roller }: { id: string; roller: string[] }) 
   useEffect(() => { void yukle().catch(() => {}); if (ts) { void istek<typeof ted>('/firma/uygunluk?rol=Tedarikçi').then(setTed).catch(() => {}); void istek<typeof yer>('/firma/uygunluk').then(setYer).catch(() => {}); } }, [id]);
   const yap = (p: Promise<unknown>, t: string) => { setHata(''); setNot(''); void p.then(() => { setNot(t); return yukle(); }).catch((x) => setHata((x as Error).message)); };
   if (!v || (!ts && !v.siparisler.length)) return null;
-  const yaz = (k: keyof typeof f, ad: string, tur = 'text') => <><label htmlFor={`sp-${k}`}>{ad}</label><input id={`sp-${k}`} type={tur} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></>;
+  // T3-108: sipariş teslim tarihi bugün veya sonrası seçilir.
+  const yaz = (k: keyof typeof f, ad: string, tur = 'text') => <><label htmlFor={`sp-${k}`}>{ad}</label><input id={`sp-${k}`} type={tur} min={tur === 'date' ? new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' }) : undefined} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></>;
   const sayi = (x: string) => sayiOku(x);
   return (
     <Blok baslik="Tedarik">

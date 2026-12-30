@@ -6,7 +6,7 @@ import { kartAc, kartKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
-import { tutar } from './metin.js';
+import { isoGunMu, tutar } from './metin.js';
 import { altNumara, disNumara } from './sure.js';
 import { parametre, parasalZincir, sonMakam } from './teklif.js';
 import { sozlesmeEngeli } from './alacak.js';
@@ -111,6 +111,9 @@ export function tedarikYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
     if (!(await tedarikSorumlusu(o.kullanici))) return y.code(403).send({ hata: 'Siparişi Tedarik Uzmanı hazırlar.' });
     if (!g.tedarikci || !UUID.test(g.tedarikci) || !g.teklifRef?.trim() || !g.kullanim?.trim() || !g.teslimTarihi || !g.teslimYeri?.trim() || !g.olcut?.trim() || !g.gerekce?.trim()) return y.code(400).send({ hata: 'Tedarikçi, teklif, kullanım yeri, teslim, kabul ölçütü ve seçim gerekçesi zorunludur.' });
+    // T3-108: sipariş teslim tarihi takvimde geçerli bir gün ve bugün veya sonrası olmalıdır.
+    if (!isoGunMu(g.teslimTarihi)) return y.code(400).send({ hata: 'Teslim Tarihini takvimden gün olarak seçiniz.' });
+    if (g.teslimTarihi < istanbulBugun()) return y.code(400).send({ hata: 'Teslim Tarihi bugün veya sonrası olmalıdır; geçmiş tarihle sipariş verilemez.' });
     const kl = g.kalemler ?? [];
     const ks = (i.body as { kritikSinif?: string; belgeSartlari?: string }).kritikSinif || null; const bs = (i.body as { belgeSartlari?: string }).belgeSartlari?.trim() || null; // YG-1593
     if (ks && !['K1', 'K2', 'K3', 'K4'].includes(ks)) return y.code(400).send({ hata: 'Kritik sınıfı listeden seçiniz.' });

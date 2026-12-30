@@ -8,9 +8,9 @@ import { izYaz } from './denetim.js';
 import { kartAc, kartlariKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { coz, totpDogrula } from './kripto.js';
-import { metinGetir } from './metin.js';
+import { isoGunMu, metinGetir } from './metin.js';
 import { disNumara } from './sure.js';
-import { UUID, sayiGirdi } from './yat.js';
+import { UUID, istanbulBugun, sayiGirdi } from './yat.js';
 import { hesapGuncelle } from './kimlik_arayuz.js';
 import { esit, tedarikciFaturasiKayitEkle } from './odeme_arayuz.js';
 import { tedarikSiparisiKayitGuncelle } from './tedarik_arayuz.js';
@@ -226,6 +226,10 @@ export function tesisTedarikciYollari(s: FastifyInstance, b: Baglam) {
     if (!(await rolBak(o.kullanici, ['Tedarik Uzmanı']))) return y.code(403).send({ hata: 'Teklif talebini Tedarik Uzmanı açar.' });
     const kl = g.kalemler ?? [];
     if (!g.tedarikci || !UUID.test(g.tedarikci) || !g.sonZaman || !kl.length || kl.some((k) => !k.tanim?.trim() || !(Number(k.miktar) > 0) || !k.birim?.trim())) { const eksik = [!(g.tedarikci && UUID.test(g.tedarikci)) && 'Tedarikçi', !g.sonZaman && 'Son Zaman', !kl.length && 'En Az Bir Kalem', ...kl.flatMap((k, n) => [!k.tanim?.trim() && `${n + 1}. Kalem Tanımı`, !(Number(k.miktar) > 0) && `${n + 1}. Kalem Miktarı`, !k.birim?.trim() && `${n + 1}. Kalem Birimi`])].filter((x): x is string => Boolean(x)); return y.code(400).send({ hata: `Eksik: ${eksik.join(', ')}.`, eksik }); } // ZOR-1
+    // T3-106: yanıt son zamanı geçerli bir zaman ve şimdiden sonra olmalı; geçmiş son zamanlı talep tedarikçide yanıtlanamaz.
+    const sz = new Date(g.sonZaman);
+    if (Number.isNaN(sz.getTime())) return y.code(400).send({ hata: 'Yanıt Son Zamanını tarih ve saat olarak seçiniz.', eksik: ['Son Zaman'] });
+    if (sz.getTime() <= Date.now()) return y.code(400).send({ hata: 'Yanıt Son Zamanı şimdiden sonra olmalıdır; tedarikçinin yanıt verebileceği bir zaman seçiniz.', eksik: ['Son Zaman'] });
     const f = (await b.db.query(`SELECT kayit_rolu, kayit_rolleri FROM kurulus WHERE kimlik = $1`, [g.tedarikci])).rows[0];
     if (!f?.kayit_rolleri?.includes('Tedarikçi')) return y.code(400).send({ hata: 'Kayıt tedarikçi değildir.' });
     // YG-1427: kalem onaylı kapsamın bir satırına bağlanabilir; fiyatı o satırın teklif maliyeti olur.
@@ -268,22 +272,28 @@ export function tesisTedarikciYollari(s: FastifyInstance, b: Baglam) {
     return { kurulus: f, talepler: talepler.map((t) => ({ ...t, kalemler: kalemler.filter((k) => k.talep_ref === t.kimlik) })), siparisler: siparisler.map((t) => ({ ...t, kalemler: skalem.filter((k) => k.siparis_ref === t.kimlik) })), faturalar: faturalar.map((x) => ({ ...x, odeme_durumu: x.odeme_zamani ? 'Ödendi' : !x.eslestirme ? 'Kontrol Bekleniyor' : x.eslestirme === 'Eşleşti' ? 'Ödeme Planlandı' : 'Fark İnceleniyor' })) };
   });
   s.post('/tedarikci-portal/talep/:id/yanit', oturumlu, async (i, y) => {
-    const f = await tedarikci(i.oturum!.kullanici); const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { kalemler?: { kimlik?: string; fiyat?: number; sure?: number }[] };
+    const f = await tedarikci(i.oturum!.kullanici); const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { duzeltme?: boolean; kalemler?: { kimlik?: string; fiyat?: number; sure?: number }[] };
     if (!f || !UUID.test(id)) return yok(y);
     const t = (await b.db.query(`SELECT son_zaman, durum FROM tedarikci_teklif_talebi WHERE kimlik = $1 AND kurulus_ref = $2`, [id, f])).rows[0];
     if (!t) return yok(y);
-    if (t.durum !== 'Yanıt Bekliyor') return y.code(409).send({ hata: 'Bu talep yanıtlanmıştır.' });
-    if (new Date(t.son_zaman) < new Date()) return y.code(409).send({ hata: 'Yanıt süresi dolmuştur; Tedarik Uzmanıyla görüşmenizi rica ederiz.' });
+    // T3-107: yanıt, son zamana kadar düzeltilebilir (yeniden gönderilen fiyatlar öncekinin yerine geçer ve Tedarik Uzmanına "Teklif Düzeltildi" bildirimi gider).
+    // Düzeltme açıkça istenir (duzeltme: true); eşzamanlı iki ilk yanıttan ikincisi yine reddedilir (DNT-59).
+    if (t.durum === 'Yanıtlandı' && !g.duzeltme) return y.code(409).send({ hata: 'Bu talep yanıtlanmıştır; değiştirmek için Düzeltilmiş Teklifi Gönder düğmesini kullanınız.' });
+    if (!['Yanıt Bekliyor', 'Yanıtlandı'].includes(t.durum)) return y.code(409).send({ hata: 'Bu talep kapanmıştır; yanıt verilemez.' });
+    if (new Date(t.son_zaman) < new Date()) return y.code(409).send({ hata: t.durum === 'Yanıtlandı' ? 'Yanıt son zamanı geçtiği için teklif düzeltilemez; düzeltme için Tedarik Uzmanıyla görüşmenizi rica ederiz.' : 'Yanıt süresi dolmuştur; Tedarik Uzmanıyla görüşmenizi rica ederiz.' });
     const mevcut = (await b.db.query(`SELECT kimlik FROM tedarikci_teklif_kalemi WHERE talep_ref = $1`, [id])).rows.map((r) => r.kimlik as string);
     const kl = g.kalemler ?? [];
-    if (mevcut.some((m) => { const k = kl.find((x) => x.kimlik === m); return !k || !(sayiGirdi(k.fiyat) && Number(k.fiyat) >= 0) || !sayiGirdi(k.sure) || !Number.isInteger(Number(k.sure)) || Number(k.sure) < 0; })) return y.code(400).send({ hata: 'Her kalem için birim fiyat ve teslim süresi yazmanızı rica ederiz.' });
+    if (mevcut.some((m) => { const k = kl.find((x) => x.kimlik === m); return !k || !sayiGirdi(k.fiyat) || !sayiGirdi(k.sure) || !Number.isInteger(Number(k.sure)) || Number(k.sure) < 0; })) return y.code(400).send({ hata: 'Her kalem için birim fiyat ve teslim süresi yazmanızı rica ederiz.' });
+    // T3-107: sıfır birim fiyat karşılaştırmada "En Düşük" teklif olur; birim fiyat sıfırdan büyük olmalıdır.
+    if (kl.some((k) => mevcut.includes(k.kimlik!) && !(Number(k.fiyat) > 0))) return y.code(400).send({ hata: 'Birim fiyat sıfırdan büyük olmalıdır; ürünü ücretsiz verecekseniz Tedarik Uzmanına yazınız.' });
     return islem(async (c) => {
       // DNT-59: talep önce koşullu kapanır; eşzamanlı ikinci yanıt fiyatların üzerine yazmaz, süre işlem anında yeniden denetlenir.
-      const r = (await c.query(`UPDATE tedarikci_teklif_talebi SET durum = 'Yanıtlandı', gecerlilik = (now() AT TIME ZONE 'Europe/Istanbul')::date + 30 WHERE kimlik = $1 AND durum = 'Yanıt Bekliyor' AND son_zaman >= now() RETURNING olusturan_ref, talep_no, gecerlilik::text`, [id])).rows[0];
+      const r = (await c.query(`UPDATE tedarikci_teklif_talebi SET durum = 'Yanıtlandı', gecerlilik = (now() AT TIME ZONE 'Europe/Istanbul')::date + 30 WHERE kimlik = $1 AND durum = $2 AND son_zaman >= now() RETURNING olusturan_ref, talep_no, gecerlilik::text`, [id, t.durum])).rows[0];
       if (!r) throw Object.assign(new Error('Bu talep yanıtlanmıştır veya yanıt süresi dolmuştur.'), { statusCode: 409 });
       for (const k of kl) if (mevcut.includes(k.kimlik!)) await c.query(`UPDATE tedarikci_teklif_kalemi SET birim_fiyat_eur = $2, teslim_suresi_gun = $3 WHERE kimlik = $1`, [k.kimlik, k.fiyat, k.sure]);
-      await bildir(c, { olay: `tt-yanit:${id}`, kullanicilar: [r.olusturan_ref], baslik: `${r.talep_no} · Teklif Geldi` });
-      return { gecerlilik: r.gecerlilik };
+      if (t.durum === 'Yanıtlandı') await bildir(c, { olay: `tt-duzeltme:${id}:${Date.now()}`, kullanicilar: [r.olusturan_ref], baslik: `${r.talep_no} · Teklif Düzeltildi` });
+      else await bildir(c, { olay: `tt-yanit:${id}`, kullanicilar: [r.olusturan_ref], baslik: `${r.talep_no} · Teklif Geldi` });
+      return { gecerlilik: r.gecerlilik, duzeltme: t.durum === 'Yanıtlandı' };
     });
   });
   // YG-1577: kabul teslim tarihi ve onay koduyla (V-68: firma ile aynı doğrulama kodu).
@@ -295,6 +305,9 @@ export function tesisTedarikciYollari(s: FastifyInstance, b: Baglam) {
     if (t.statu !== 'Verildi' || t.tedarikci_kabul) return y.code(409).send({ hata: 'Bu sipariş yanıtlanmıştır.' });
     if (g.kabul) {
       if (!g.teslim) return y.code(400).send({ hata: 'Teslim tarihini yazmanızı rica ederiz.' });
+      // T3-108: söz verilen teslim tarihi takvimde geçerli bir gün ve bugün veya sonrası olmalıdır.
+      if (!isoGunMu(g.teslim)) return y.code(400).send({ hata: 'Teslim Tarihini takvimden gün olarak seçiniz.' });
+      if (g.teslim < istanbulBugun()) return y.code(400).send({ hata: 'Teslim Tarihi bugün veya sonrası olmalıdır; geçmiş tarih söz verilemez.' });
       const h = (await b.db.query(`SELECT totp_gizli_sifreli, totp_son_adim FROM kullanici_hesabi WHERE kimlik = $1`, [o.kullanici])).rows[0];
       const adim = h.totp_gizli_sifreli && /^\d{6}$/.test(g.kod ?? '') ? totpDogrula(coz(h.totp_gizli_sifreli, b.anahtar), g.kod!, Number(h.totp_son_adim)) : null;
       if (!adim) return y.code(401).send({ hata: 'Onay kodu hatalıdır.' });
@@ -315,8 +328,14 @@ export function tesisTedarikciYollari(s: FastifyInstance, b: Baglam) {
     if (!t) return yok(y);
     if (t.tedarikci_kabul !== 'Kabul') return y.code(409).send({ hata: 'Sevk bildirimi sipariş kabulünden sonra yapılır.' });
     if (!g.tarih || !g.irsaliye?.trim() || !g.tasiyici?.trim() || !g.lot?.trim() || !g.belge || !UUID.test(g.belge)) return y.code(400).send({ hata: 'Sevk tarihi, irsaliye, taşıyıcı, lot ve belgeyi eklemenizi rica ederiz.' });
+    // T3-108: sevk tarihi takvimde geçerli bir gün ve bugün veya öncesi olmalıdır (gelecekteki sevk bildirilmez).
+    if (!isoGunMu(g.tarih)) return y.code(400).send({ hata: 'Sevk Tarihini takvimden gün olarak seçiniz.' });
+    if (g.tarih > istanbulBugun()) return y.code(400).send({ hata: 'Sevk Tarihi bugün veya öncesi olmalıdır; sevk yapıldıktan sonra bildiriniz.' });
     if (!(await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND bag_turu = 'Kuruluş' AND bag_kimligi = $2::text AND imha_zamani IS NULL`, [g.belge, f])).rowCount) return y.code(400).send({ hata: 'Belgeyi yükleyip seçiniz.' }); // DNT-60: yalnız tedarikçinin kendi yüklediği belge
     return islem(async (c) => {
+      // T3-109: aynı anda gelen iki gönderim sipariş satırı kilitlenerek sıraya girer; aynı irsaliyeyle ikinci sevk kaydı oluşmaz.
+      await c.query(`SELECT 1 FROM tedarik_siparisi WHERE kimlik = $1 FOR UPDATE`, [id]);
+      if ((await c.query(`SELECT 1 FROM tedarik_sevki WHERE siparis_ref = $1 AND lower(btrim(irsaliye_no)) = lower($2)`, [id, g.irsaliye!.trim()])).rowCount) throw Object.assign(new Error(`${g.irsaliye!.trim()} numaralı irsaliyeyle sevk bildirimi daha önce yapılmıştır.`), { statusCode: 409 });
       await c.query(`INSERT INTO tedarik_sevki (siparis_ref, sevk_tarihi, irsaliye_no, tasiyici, lot_no, belge_ref, giren_ref, sertifika_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`, [id, g.tarih, g.irsaliye!.trim(), g.tasiyici!.trim(), g.lot!.trim(), g.belge, o.kullanici, g.sertifika || null]);
       await bildir(c, { olay: `sevk:${id}:${g.irsaliye}`, kullanicilar: [t.hazirlayan_ref], baslik: `${t.siparis_no} · Sevk Edildi` });
       return { tamam: true };

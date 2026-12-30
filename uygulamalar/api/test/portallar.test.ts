@@ -106,6 +106,10 @@ describe('A9 Tedarikçi (YG-298, YG-1088, YG-1577)', () => {
     const ts = await o.gir('ts');
     const t = await o.ist('POST', `/api/dosya/${d.kimlik}/teklif-talebi`, ts, { tedarikci: ted, sonZaman: new Date(Date.now() + 86_400_000).toISOString(), kalemler: [{ tanim: 'Pompa', parcaNo: 'P1', miktar: 2, birim: 'adet' }] });
     expect(t.statusCode, t.body).toBe(200);
+    { // T3-106: geçmiş veya geçersiz yanıt son zamanı reddedilir.
+      const g0 = await o.ist('POST', `/api/dosya/${d.kimlik}/teklif-talebi`, ts, { tedarikci: ted, sonZaman: new Date(Date.now() - 3_600_000).toISOString(), kalemler: [{ tanim: 'Pompa', parcaNo: 'P1', miktar: 2, birim: 'adet' }] });
+      expect(g0.statusCode).toBe(400); expect(g0.json().hata).toContain('şimdiden sonra');
+      expect((await o.ist('POST', `/api/dosya/${d.kimlik}/teklif-talebi`, ts, { tedarikci: ted, sonZaman: 'yarın', kalemler: [{ tanim: 'Pompa', parcaNo: 'P1', miktar: 2, birim: 'adet' }] })).statusCode).toBe(400); }
     const a = await o.ist('GET', '/api/tedarikci-portal/ana', tedC);
     expect(a.statusCode, a.body).toBe(200); expect(a.body).not.toContain('Sahip'); expect(a.body).not.toContain('Yat ');
     const k = a.json().talepler[0].kalemler[0].kimlik;
@@ -117,29 +121,45 @@ describe('A9 Tedarikçi (YG-298, YG-1088, YG-1577)', () => {
       const kazanan = r2[0]!.statusCode === 200 ? 100 : 1;
       expect(Number((await o.sup.query(`SELECT birim_fiyat_eur FROM tedarikci_teklif_kalemi WHERE kimlik = $1`, [k])).rows[0].birim_fiyat_eur)).toBe(kazanan);
       await o.sup.query(`UPDATE tedarikci_teklif_kalemi SET birim_fiyat_eur = 100 WHERE kimlik = $1`, [k]); }
+    { // T3-107: sıfır fiyat reddedilir; yanıt son zamana kadar açıkça düzeltilir.
+      const u = `/api/tedarikci-portal/talep/${t.json().kimlik}/yanit`;
+      expect((await o.ist('POST', u, tedC, { kalemler: [{ kimlik: k, fiyat: 50, sure: 5 }] })).statusCode).toBe(409);
+      const z = await o.ist('POST', u, tedC, { duzeltme: true, kalemler: [{ kimlik: k, fiyat: 0, sure: 5 }] }); expect(z.statusCode).toBe(400); expect(z.json().hata).toContain('sıfırdan büyük');
+      const dz = await o.ist('POST', u, tedC, { duzeltme: true, kalemler: [{ kimlik: k, fiyat: 100, sure: 5 }] }); expect(dz.statusCode, dz.body).toBe(200); expect(dz.json().duzeltme).toBe(true); }
     expect((await o.ist('GET', `/api/dosya/${d.kimlik}/teklif-talepleri`, ts)).json()[0].kalemler[0].teslim_suresi_gun).toBe(5);
     expect((await o.ist('GET', `/api/dosya/${d.kimlik}/teklif-karsilastirma`, ts)).json()[0]).toMatchObject({ kdvHaric: 200, teslimGun: 5, enDusuk: true, eksikFiyat: false, onayMakami: 'Ticari İşler Direktörü' }); // YG1590-KARSILASTIRMA
+    { // T3-108: geçmiş ve biçimsiz sipariş teslim tarihi alan adıyla reddedilir.
+      const S0 = (teslimTarihi: string) => o.ist('POST', `/api/dosya/${d.kimlik}/siparis`, ts, { tedarikci: ted, teklifRef: t.json().talepNo, kullanim: 'K', teslimTarihi, teslimYeri: 'Y', olcut: 'Ö', gerekce: 'G', kalemler: [{ tanim: 'Pompa', parcaNo: 'P1', miktar: 2, birim: 'adet', bedel: 100 }] });
+      const g1 = await S0(istanbulBugun(new Date(Date.now() - 5 * 86_400_000))); expect(g1.statusCode).toBe(400); expect(g1.json().hata).toContain('Teslim Tarihi');
+      expect((await S0('yarın')).json().hata).toContain('Teslim Tarihini'); }
     const s = await o.ist('POST', `/api/dosya/${d.kimlik}/siparis`, ts, { tedarikci: ted, teklifRef: t.json().talepNo, kullanim: 'K', teslimTarihi: istanbulBugun(new Date(Date.now() + 7 * 86_400_000)) /* YG-868: kısa terminli */, teslimYeri: 'Y', olcut: 'Ö', gerekce: 'G', kalemler: [{ tanim: 'Pompa', parcaNo: 'P1', miktar: 2, birim: 'adet', bedel: 100 }] });
     expect(s.statusCode, s.body).toBe(200);
     const sid = s.json().kimlik; const kr = await o.kart('Tedarik Siparişi', sid);
     expect((await o.ist('GET', '/api/tedarikci-portal/ana', tedC)).json().siparisler).toHaveLength(0);
     await o.karar(kr.kimlik, 'tym', 'Onaya Gönder'); await o.karar(kr.kimlik, 'to', 'Onaya Gönder'); await o.karar(kr.kimlik, 'tid', 'Onayla');
     { const u = `/api/tedarik-siparisi/${sid}/islak-imza-kabul`; // YG-224, K-139: ıslak imzalı kabulü yalnız siparişi hazırlayan girer; teslim, gerekçe ve dosya belgesi zorunlu
-      expect((await o.ist('POST', u, await o.gir('tid'), { teslim: '2027-01-05', gerekce: 'X' })).statusCode).toBe(404);
-      expect((await o.ist('POST', u, ts, { gerekce: 'Erişim yok' })).statusCode).toBe(400); expect((await o.ist('POST', u, ts, { teslim: '2027-01-05', gerekce: 'Erişim yok' })).statusCode).toBe(400); }
+      expect((await o.ist('POST', u, await o.gir('tid'), { teslim: istanbulBugun(new Date(Date.now() + 10 * 86_400_000)), gerekce: 'X' })).statusCode).toBe(404);
+      expect((await o.ist('POST', u, ts, { gerekce: 'Erişim yok' })).statusCode).toBe(400); expect((await o.ist('POST', u, ts, { teslim: istanbulBugun(new Date(Date.now() + 10 * 86_400_000)), gerekce: 'Erişim yok' })).statusCode).toBe(400); }
     const G = { satir: 1, miktar: 2, lot: 'L1', irsaliye: 'İ1', bekletmeYeri: tesis };
     expect((await o.ist('POST', `/api/siparis/${sid}/giris`, ts, G)).json().hata).toContain('kabul');
     const be = await yukle(ted, tedC);
     expect((await o.ist('POST', `/api/tedarikci-portal/siparis/${sid}/sevk`, tedC, { tarih: '2026-12-01', irsaliye: 'İ', tasiyici: 'T', lot: 'L', belge: be })).statusCode).toBe(409);
-    expect((await o.ist('POST', `/api/tedarikci-portal/siparis/${sid}/yanit`, tedC, { kabul: true, kod: '000000', teslim: '2027-01-05' })).statusCode).toBe(401);
+    expect((await o.ist('POST', `/api/tedarikci-portal/siparis/${sid}/yanit`, tedC, { kabul: true, kod: '000000', teslim: istanbulBugun(new Date(Date.now() + 10 * 86_400_000)) })).statusCode).toBe(401);
     expect((await o.ist('POST', `/api/tedarikci-portal/siparis/${sid}/yanit`, tedC, { kabul: false })).statusCode).toBe(400);
+    // T3-108: tedarikçinin geçmiş veya biçimsiz söz verilen teslim tarihi reddedilir.
+    expect((await o.ist('POST', `/api/tedarikci-portal/siparis/${sid}/yanit`, tedC, { kabul: true, kod: '000000', teslim: istanbulBugun(new Date(Date.now() - 2 * 86_400_000)) })).json().hata).toContain('bugün veya sonrası');
+    expect((await o.ist('POST', `/api/tedarikci-portal/siparis/${sid}/yanit`, tedC, { kabul: true, kod: '000000', teslim: 'yarın' })).json().hata).toContain('Teslim Tarihini');
     await o.sup.query(`UPDATE kullanici_hesabi SET totp_son_adim = 0 WHERE e_posta = 'ted1@deneme.yatonet.local'`);
-    expect((await o.ist('POST', `/api/tedarikci-portal/siparis/${sid}/yanit`, tedC, { kabul: true, kod: totpKodu(tedGizli, suankiAdim()), teslim: '2027-01-05' })).json().yanit).toBe('Kabul');
+    expect((await o.ist('POST', `/api/tedarikci-portal/siparis/${sid}/yanit`, tedC, { kabul: true, kod: totpKodu(tedGizli, suankiAdim()), teslim: istanbulBugun(new Date(Date.now() + 10 * 86_400_000)) })).json().yanit).toBe('Kabul');
     { // DNT-60: başka kayda bağlı belge sevke eklenemez.
       const yabanci = (await o.sup.query(`INSERT INTO belge (ad, belge_turu, bilgi_sinifi, bag_turu, bag_kimligi, kaynak_kanali, belge_tarihi, olusturan_ref) VALUES ('Yabancı','Fatura','Gizli','Kuruluş',gen_random_uuid()::text,'Sistem',current_date,$1) RETURNING kimlik`, [o.K.ds])).rows[0].kimlik;
       expect((await o.ist('POST', `/api/tedarikci-portal/siparis/${sid}/sevk`, tedC, { tarih: '2026-12-01', irsaliye: 'İ', tasiyici: 'T', lot: 'L', belge: yabanci })).statusCode).toBe(400);
       expect((await o.ist('POST', `/api/tedarikci-portal/siparis/${sid}/fatura`, tedC, { no: 'FX', tarih: '2026-12-05', tutar: 200, belge: yabanci })).statusCode).toBe(400); }
-    expect((await o.ist('POST', `/api/tedarikci-portal/siparis/${sid}/sevk`, tedC, { tarih: '2026-12-01', irsaliye: 'İ', tasiyici: 'T', lot: 'L', belge: be })).statusCode).toBe(200);
+    expect((await o.ist('POST', `/api/tedarikci-portal/siparis/${sid}/sevk`, tedC, { tarih: istanbulBugun(new Date(Date.now() + 3 * 86_400_000)), irsaliye: 'İ', tasiyici: 'T', lot: 'L', belge: be })).json().hata).toContain('bugün veya öncesi'); // T3-108
+    { // T3-109: aynı anda iki sevk bildirimi tek kayıt oluşturur.
+      const r2 = await Promise.all([1, 2].map(() => o.ist('POST', `/api/tedarikci-portal/siparis/${sid}/sevk`, tedC, { tarih: '2026-12-01', irsaliye: 'İ', tasiyici: 'T', lot: 'L', belge: be })));
+      expect(r2.map((x) => x.statusCode).sort()).toEqual([200, 409]);
+      expect(Number((await o.sup.query(`SELECT count(*) n FROM tedarik_sevki WHERE siparis_ref = $1`, [sid])).rows[0].n)).toBe(1); }
     expect((await o.ist('POST', `/api/tedarikci-portal/siparis/${sid}/fatura`, tedC, { no: 'F1', tarih: '2026-12-05', tutar: 200, belge: be })).statusCode).toBe(200);
     expect((await o.ist('POST', `/api/siparis/${sid}/giris`, ts, G)).statusCode).toBe(200);
     // YG-1623, YG-1076: tedarikçi işin sigortasını, hasar dosya numarasını ve onarım firmasını görmez.
