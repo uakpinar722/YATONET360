@@ -340,7 +340,7 @@ export async function mutabakatTanim(db: Db, id: string) {
 export async function yontemBilgiTanim(db: Db, id: string) {
   const r = (await db.query(`SELECT * FROM yontem_raporu WHERE kimlik = $1`, [id])).rows[0];
   const b = await dosyaBilgi(db, r.dosya_ref, r.hazirlayan_ref); const en = b.dil === 'en';
-  const t: BelgeTanim = { ad: en ? 'Repair Method Report - Information Copy' : 'Onarım Yöntem Raporu - Bilgi Nüshası', kod: 'FR-ONR-001', no: r.rapor_no, dosyaNo: b.d.dosya_no, tarih: gunAy(new Date()), surum: 'Rev.1', dil: b.dil, yat: b.d.yat_adi, bolumler: [...ortak(b), { baslik: en ? 'Scope' : 'Kapsam', tur: 'metin', metin: r.kapsam }, { baslik: en ? 'Application Sequence' : 'Uygulama Sırası', tur: 'metin', metin: r.uygulama_sirasi }] };
+  const t: BelgeTanim = { ad: en ? 'Repair Method Report - Information Copy' : 'Onarım Yöntem Raporu - Bilgi Nüshası', kod: 'FR-ONR-001', no: r.rapor_no, dosyaNo: b.d.dosya_no, tarih: gunAy(new Date()), surum: 'Rev.1', dil: b.dil, yat: b.d.yat_adi, bolumler: [...ortak(b), { baslik: en ? '1. Repair Method' : '1. Onarım Yöntemi', tur: 'alanlar', alanlar: [{ et: en ? 'Method Scope' : 'Yöntem Kapsamı', deger: r.kapsam, genis: true }, { et: en ? 'Application Sequence' : 'Uygulama Sırası', deger: r.uygulama_sirasi, genis: true }, ...(r.eszamanli_yapilamaz ? [{ et: en ? 'Works Not to Be Done Simultaneously' : 'Eş Zamanlı Yapılamayacak İşler', deger: r.eszamanli_yapilamaz, genis: true }] : [])] }] }; // İZL-5: ekrandaki 1. Onarım Yöntemi bölümüyle aynı; 2. Malzeme bölümü yat sahibi nüshasına girmez (K-192)
   return { dosyaAdi: `${r.rapor_no}-Bilgi.pdf`, sinif: 'Gizli', t };
 }
 

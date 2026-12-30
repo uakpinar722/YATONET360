@@ -5604,3 +5604,11 @@ Gelen bildirim bulunmamaktadır.	There are no incoming notifications.
 Sigorta adresi eksper adresiyle aynı; doğru mu? Sigorta şirketinin kendi adresini yazınız.	The insurer address is the same as the surveyor address; is this correct? Enter the insurer's own address.	
 Sigortanın e-posta adresi yok; yazı yalnız sigorta portalına düşecek. Adresi Dosya sayfasından ekleyiniz.	The insurer has no e-mail address; the letter will only reach the insurer portal. Add the address on the File page.	
 Yalnız portala iletildi	Delivered to the portal only	
+{} Teknik Müdür onayına gönderildi. Onaylanınca bekleyen onarım iş emri kendiliğinden onaya gider.		
+* işaretli alanlar zorunludur. Önce onarım yöntemini, sonra malzemeleri ve her malzemenin veri föyünü giriniz; Onaya Gönder ile rapor Teknik Müdüre gider.		
+Eksik: {}.		
+Malzeme {}		
+Onarım Yöntem Raporunu dosyanın Teknik Uzmanı hazırlar, Teknik Müdür onaylar.		
+Rapor Teknik Müdür onayındadır; onaylanınca bekleyen onarım iş emri kendiliğinden onaya gider.		
+Veri Föyü {} *		
+Veri föyü yüklendi.		

@@ -792,7 +792,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     if (g.tur === 'KN' && d.musteri_turu === 'Bireysel Müşteri' && (await db.query(`SELECT 1 FROM odeme_talebi WHERE dosya_ref = $1 AND tur = 'Keşif Ücreti' AND durum = 'Gönderildi' LIMIT 1`, [id])).rowCount) return y.code(409).send({ hata: 'Keşif iş emri için Keşif Ücreti ödemesi bekleniyor.' });
     // YG-1454, YNT-1: branş ekrandan gelmez; onaylı teklif kalemlerinin kartela branşından türetilir.
     const ym = await import('./yontem_raporu.js'); const bransMetni = ['ON', 'EK'].includes(g.tur!) ? await ym.isEmriBransMetni(db, g) : '';
-    if (g.tur === 'ON' && ym.yontemGerekli(bransMetni)) { const ye = await ym.yontemEngeli(db, id); if (ye) return y.code(409).send({ hata: ye }); }
+    if (g.tur === 'ON' && ym.yontemGerekli(bransMetni)) { const ye = await ym.yontemEngeli(db, id, Boolean(taslak)); if (ye) { if (!taslak) await ym.yontemHazirlaKartiAc(db, id); return y.code(409).send({ hata: ye }); } } // İZL-5: gereklilik bilinince Teknik Uzmana görev
     return islemDb(db, async (c) => {
       // T3-003: dosyada açık keşif iş emri varken yenisi açılmaz (iki sekme, çift basış, yeniden deneme). Dosya satırı kilitlenir; eşzamanlı istek sırayla denetlenir.
       if (g.tur === 'KN') {

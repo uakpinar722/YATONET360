@@ -6,35 +6,77 @@ import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { BelgeSec } from './Kalite';
 import { Bolum } from './BolumAciklama';
+import { EksikSatiri, eksikAlanlar, ilkEksigeGit, type EksikAlan } from './Eksik';
 
 const TURLER = ['Kompozit Laminasyon ve Kür', 'Yapıştırma, Sızdırmazlık ve Dolgu'];
-type Rapor = { kimlik: string; rapor_no: string; durum: string; kapsam: string };
-type FirmaRapor = { rapor_no: string; kapsam: string; malzeme_tablosu: string; uygulama_sirasi: string; eszamanli_yapilamaz: string | null };
+type Sinir = { tur: string; sicaklikMin: number | null; sicaklikMax: number | null; nemMin: number | null; nemMax: number | null };
+type Foy = { malzeme: string; bolge: string | null };
+type Rapor = { kimlik: string; rapor_no: string; durum: string; kapsam: string; malzeme_tablosu: string; uygulama_sirasi: string; eszamanli_yapilamaz: string | null; muadil_parcalar: string[]; sinirlar: Sinir[]; veri_foyleri?: Foy[] | null };
+type FirmaRapor = { rapor_no: string; kapsam: string; malzeme_tablosu: string; uygulama_sirasi: string; eszamanli_yapilamaz: string | null; sinirlar?: Sinir[]; veri_foyleri?: Foy[] | null };
+
+const aralik = (a: number | null, b: number | null, birim: string) => (a === null && b === null ? null : `${a ?? '—'} … ${b ?? '—'} ${birim}`);
+const sinirMetni = (l: Sinir[] | undefined) => (l ?? []).map((s) => [s.tur, aralik(s.sicaklikMin, s.sicaklikMax, '°C'), aralik(s.nemMin, s.nemMax, '% nem')].filter(Boolean).join(' · ')).join('\n');
+
+/** İZL-5: onay görünümü, firma görünümü ve PDF aynı iki bölümle: 1. Onarım Yöntemi, 2. Malzeme. */
+function RaporBolumleri({ r, muadil }: { r: FirmaRapor; muadil?: string[] }) {
+  const sm = sinirMetni(r.sinirlar); const foy = (r.veri_foyleri ?? []).map((f) => (f.bolge ? `${f.malzeme} (${f.bolge})` : f.malzeme)).join(', ');
+  return <>
+    <Bolum b="1. Onarım Yöntemi" />
+    <div className="ozet"><AD et="Yöntem Kapsamı">{r.kapsam}</AD><AD et="Uygulama Sırası">{r.uygulama_sirasi}</AD>{r.eszamanli_yapilamaz && <AD et="Eş Zamanlı Yapılamayacak İşler">{r.eszamanli_yapilamaz}</AD>}{sm && <AD et="Proses Sınırları">{sm}</AD>}</div>
+    <Bolum b="2. Malzeme" />
+    <div className="ozet"><AD et="Malzeme Tablosu">{r.malzeme_tablosu}</AD>{muadil && muadil.length > 0 && <AD et="Muadil Parçalar">{muadil.join(', ')}</AD>}{foy && <AD et="Malzeme Veri Föyleri">{foy}</AD>}</div>
+  </>;
+}
 
 /** YG-1454: Teknik Uzman hazırlar, Teknik Müdür onaylar; proses sınırları iş emrine aktarılır. */
 export function YontemRaporu({ dosya, hazirlar = true }: { dosya: string; hazirlar?: boolean }) {
   const bos = { kapsam: '', malzeme: '', sira: '', eszamanli: '', muadil: '', tur: TURLER[0]!, sicaklikMin: '', sicaklikMax: '', nemMin: '', nemMax: '' };
-  const [l, setL] = useState<Rapor[] | null>(null); const [f, setF] = useState(bos); const [m, setM] = useState('');
+  const [l, setL] = useState<Rapor[] | null>(null); const [f, setF] = useState(bos); const [m, setM] = useState(''); const [acik, setAcik] = useState<string | null>(null);
   const [vf, setVf] = useState<{ malzeme: string; bolge: string; belge: string }[]>([{ malzeme: '', bolge: '', belge: '' }]); // YG-133
   const yk = () => istek<Rapor[]>(`/dosya/${dosya}/yontem-raporu`).then(setL).catch(() => setL(null));
   useEffect(() => { void yk(); }, [dosya]);
   if (!l) return null;
-  const al = (a: keyof typeof bos, ad: string, uzun = false) => <><label htmlFor={`yr-${a}`}>{ad}</label>{uzun ? <textarea id={`yr-${a}`} rows={3} value={f[a]} onChange={(e) => setF({ ...f, [a]: e.target.value })} /> : <input id={`yr-${a}`} value={f[a]} onChange={(e) => setF({ ...f, [a]: e.target.value })} />}</>;
+  const al = (a: keyof typeof bos, ad: string, uzun = false, zorunlu = false) => <><label htmlFor={`yr-${a}`}>{ad}</label>{uzun ? <textarea id={`yr-${a}`} rows={3} required={zorunlu} value={f[a]} onChange={(e) => setF({ ...f, [a]: e.target.value })} /> : <input id={`yr-${a}`} required={zorunlu} value={f[a]} onChange={(e) => setF({ ...f, [a]: e.target.value })} />}</>;
   const sinirVar = [f.sicaklikMin, f.sicaklikMax, f.nemMin, f.nemMax].some((x) => x.trim());
-  const kaydet = () => void istek<{ raporNo: string }>(`/dosya/${dosya}/yontem-raporu`, { kapsam: f.kapsam, malzeme: f.malzeme, sira: f.sira, eszamanli: f.eszamanli || undefined, muadil: f.muadil.split('\n').map((x) => x.trim()).filter(Boolean), veriFoyleri: vf.filter((x) => x.malzeme.trim() || x.belge), sinirlar: sinirVar ? [{ tur: f.tur, sicaklikMin: f.sicaklikMin, sicaklikMax: f.sicaklikMax, nemMin: f.nemMin, nemMax: f.nemMax }] : [] })
-    .then((r) => { setM(`${r.raporNo} Teknik Müdür onayına gönderildi.`); setF(bos); return yk(); }).catch((e) => setM(e.message));
+  const doluFoy = vf.filter((x) => x.malzeme.trim() || x.belge);
+  // ZOR-1: eksik alanlar adıyla; sunucunun kuralıyla aynı (kapsam, malzeme tablosu, uygulama sırası, en az bir veri föyü ve her föyde malzeme ile belge).
+  const alanlar: EksikAlan[] = [
+    { ad: 'Yöntem Kapsamı', id: 'yr-kapsam', dolu: Boolean(f.kapsam.trim()) },
+    { ad: 'Uygulama Sırası', id: 'yr-sira', dolu: Boolean(f.sira.trim()) },
+    { ad: 'Malzeme Tablosu', id: 'yr-malzeme', dolu: Boolean(f.malzeme.trim()) },
+    ...(doluFoy.length ? vf.flatMap((x, n) => (x.malzeme.trim() || x.belge ? [{ ad: `Malzeme ${n + 1}`, id: `vf-m-${n}`, dolu: Boolean(x.malzeme.trim()) }, { ad: `Veri Föyü ${n + 1}`, id: `vf-b-${n}`, dolu: Boolean(x.belge) }] : []))
+      : [{ ad: 'Malzeme Veri Föyü', id: 'vf-m-0', dolu: false }]),
+  ];
+  const eksik = eksikAlanlar(alanlar).map((a) => a.ad);
+  const kaydet = () => {
+    if (ilkEksigeGit(alanlar)) { setM(`Eksik: ${eksik.join(', ')}.`); return; }
+    void istek<{ raporNo: string }>(`/dosya/${dosya}/yontem-raporu`, { kapsam: f.kapsam, malzeme: f.malzeme, sira: f.sira, eszamanli: f.eszamanli || undefined, muadil: f.muadil.split('\n').map((x) => x.trim()).filter(Boolean), veriFoyleri: doluFoy, sinirlar: sinirVar ? [{ tur: f.tur, sicaklikMin: f.sicaklikMin, sicaklikMax: f.sicaklikMax, nemMin: f.nemMin, nemMax: f.nemMax }] : [] })
+      .then((r) => { setM(`${r.raporNo} Teknik Müdür onayına gönderildi. Onaylanınca bekleyen onarım iş emri kendiliğinden onaya gider.`); setF(bos); setVf([{ malzeme: '', bolge: '', belge: '' }]); return yk(); }).catch((e) => setM(e.message));
+  };
+  const onayda = l.some((x) => x.durum === 'Onayda');
   return <Blok baslik="Onarım Yöntem Raporu" sade>{m && <div className="not" role="status">{m}</div>}
-    <div className="ozet">{l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Rapor No</th><th className="sut-dar">Durum</th></tr></thead>
-      <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Rapor No"><b>{x.rapor_no}</b></td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em></td></tr>)}</tbody></STablo></div>}</div>
-    {hazirlar && <>{al('kapsam', 'Yöntem Kapsamı', true)}{al('malzeme', 'Malzeme Tablosu', true)}{al('sira', 'Uygulama Sırası', true)}{al('eszamanli', 'Eş Zamanlı Yapılamayacak İşler', true)}{al('muadil', 'Muadil Parçalar (her satıra bir parça)', true)}
-    <Bolum b="Malzeme Veri Föyleri (Her Malzeme için)" />
-    {vf.map((x, n) => <div key={n} className="ozet"><label htmlFor={`vf-m-${n}`}>Malzeme</label><input id={`vf-m-${n}`} value={x.malzeme} onChange={(e) => setVf(vf.map((z, k) => (k === n ? { ...z, malzeme: e.target.value } : z)))} />
-      <label htmlFor={`vf-b-${n}`}>Hasar Bölgesi</label><input id={`vf-b-${n}`} value={x.bolge} onChange={(e) => setVf(vf.map((z, k) => (k === n ? { ...z, bolge: e.target.value } : z)))} />
-      <BelgeSec ad={`Veri Föyü ${n + 1}`} bagTuru="Dosya" bagKimligi={dosya} deger={x.belge} sec={(v) => setVf(vf.map((z, k) => (k === n ? { ...z, belge: v } : z)))} /></div>)}
-    <button className="btn2 kucuk birincil" onClick={() => setVf([...vf, { malzeme: '', bolge: '', belge: '' }])}>Malzeme Ekle</button>
-    <label htmlFor="yr-tur">Proses Türü (Sınır)</label><select id="yr-tur" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}>{TURLER.map((x) => <option key={x}>{x}</option>)}</select>
-    {al('sicaklikMin', 'Sıcaklık Alt (°C) ')}{al('sicaklikMax', 'Sıcaklık Üst (°C) ')}{al('nemMin', 'Nem Alt (%) ')}{al('nemMax', 'Nem Üst (%) ')}
-    <OnayaGonder rol="Teknik Müdür" className="btn2 kucuk" disabled={!f.kapsam.trim() || !f.malzeme.trim() || !f.sira.trim() || !vf.some((x) => x.malzeme.trim() && x.belge)} onClick={kaydet}>Onaya Gönder</OnayaGonder></>}</Blok>;
+    <div className="ozet">{l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Rapor No</th><th className="sut-dar">Durum</th><th className="sut-dar">İşlem</th></tr></thead>
+      <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Rapor No"><b>{x.rapor_no}</b>{acik === x.kimlik && <RaporBolumleri r={x} muadil={x.muadil_parcalar} />}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em></td>
+        <td data-ad="İşlem" className="sut-dar"><button className="btn2 kucuk birincil" onClick={() => setAcik(acik === x.kimlik ? null : x.kimlik)}>{acik === x.kimlik ? 'Gizle' : 'Raporu Gör'}</button></td></tr>)}</tbody></STablo></div>}</div>
+    {hazirlar && onayda && <div className="not">Rapor Teknik Müdür onayındadır; onaylanınca bekleyen onarım iş emri kendiliğinden onaya gider.</div>}
+    {hazirlar && !onayda && <>
+      <div className="form-ipucu">* işaretli alanlar zorunludur. Önce onarım yöntemini, sonra malzemeleri ve her malzemenin veri föyünü giriniz; Onaya Gönder ile rapor Teknik Müdüre gider.</div>
+      <Bolum b="1. Onarım Yöntemi" />
+      {al('kapsam', 'Yöntem Kapsamı', true, true)}{al('sira', 'Uygulama Sırası', true, true)}{al('eszamanli', 'Eş Zamanlı Yapılamayacak İşler', true)}
+      <label htmlFor="yr-tur">Proses Türü (Sınır)</label><select id="yr-tur" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}>{TURLER.map((x) => <option key={x}>{x}</option>)}</select>
+      <div className="yan">{al('sicaklikMin', 'Sıcaklık Alt (°C)')}{al('sicaklikMax', 'Sıcaklık Üst (°C)')}</div>
+      <div className="yan">{al('nemMin', 'Nem Alt (%)')}{al('nemMax', 'Nem Üst (%)')}</div>
+      <Bolum b="2. Malzeme" />
+      {al('malzeme', 'Malzeme Tablosu', true, true)}{al('muadil', 'Muadil Parçalar (Her Satıra Bir Parça)', true)}
+      <Bolum b="Malzeme Veri Föyleri (Her Malzeme için)" />
+      {vf.map((x, n) => <div key={n} className="ozet"><label htmlFor={`vf-m-${n}`}>Malzeme</label><input id={`vf-m-${n}`} required value={x.malzeme} onChange={(e) => setVf(vf.map((z, k) => (k === n ? { ...z, malzeme: e.target.value } : z)))} />
+        <label htmlFor={`vf-bo-${n}`}>Hasar Bölgesi</label><input id={`vf-bo-${n}`} value={x.bolge} onChange={(e) => setVf(vf.map((z, k) => (k === n ? { ...z, bolge: e.target.value } : z)))} />
+        <div id={`vf-b-${n}`} tabIndex={-1}><BelgeSec ad={`Veri Föyü ${n + 1}`} etiket={`Veri Föyü ${n + 1} *`} bagTuru="Dosya" bagKimligi={dosya} deger={x.belge} sec={(v) => setVf(vf.map((z, k) => (k === n ? { ...z, belge: v } : z)))} />{x.belge && <div className="not">Veri föyü yüklendi.</div>}</div></div>)}
+      <button className="btn2 kucuk birincil" onClick={() => setVf([...vf, { malzeme: '', bolge: '', belge: '' }])}>Malzeme Ekle</button>
+      <EksikSatiri eksik={eksik} />
+      <OnayaGonder rol="Teknik Müdür" className="btn2" onClick={kaydet}>Onaya Gönder</OnayaGonder></>}
+    {!hazirlar && !l.some((x) => ['Onayda', 'Onaylı'].includes(x.durum)) && <div className="not">Onarım Yöntem Raporunu dosyanın Teknik Uzmanı hazırlar, Teknik Müdür onaylar.</div>}
+  </Blok>;
 }
 
 /** K-192: firmaya ON iş emrinin bağlayıcı eki. */
@@ -43,5 +85,5 @@ export function YontemRaporuFirma({ isEmri }: { isEmri: string }) {
   useEffect(() => { void istek<FirmaRapor | null>(`/firma-portal/is-emri/${isEmri}/yontem-raporu`).then(setR).catch(() => setR(null)); }, [isEmri]);
   if (!r) return null;
   return <div className="blok"><Bolum b="İş Emri Onarım Yöntem Raporu" ad={`Onarım Yöntem Raporu · ${r.rapor_no}`} />
-    <div className="ozet"><AD et="Kapsam">{r.kapsam}</AD><AD et="Malzeme Tablosu">{r.malzeme_tablosu}</AD><AD et="Uygulama Sırası">{r.uygulama_sirasi}</AD>{r.eszamanli_yapilamaz && <AD et="Eş Zamanlı Yapılamayacak İşler">{r.eszamanli_yapilamaz}</AD>}</div></div>;
+    <RaporBolumleri r={r} /></div>;
 }

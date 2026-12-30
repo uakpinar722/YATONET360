@@ -124,3 +124,6 @@ tr:last-child td { border-bottom: 0; }
 .tel-kalip { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--lac); }
 /* CEO 11.12.2026: programın hiçbir yerinde satır sonunda kelime tireyle bölünmez. */
 html, body, * { hyphens: none; -webkit-hyphens: none; }
+.zorunlu-yildiz { color: var(--hata); font-weight: 700; } /* ZOR-1 */
+.eksik-satiri { margin-top: 8px; padding: 8px 12px; border-left: 4px solid var(--hata); background: #FBEDEB; border-radius: 8px; color: var(--met); font-size: 14px; } /* ZOR-1: canlı eksik alan satırı */
+.form-ipucu { margin: 6px 0 10px; color: var(--gri); font-size: 13.5px; } /* ZOR-1: formun üstünde zorunlu alan ipucu */

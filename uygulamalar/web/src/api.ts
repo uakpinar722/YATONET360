@@ -1,7 +1,8 @@
 import { parcaliYukle, type Ag } from './parcali';
 import { alanBul } from './takilan_alan';
 export class ApiHatasi extends Error {
-  constructor(public kod: number, mesaj: string) { super(mesaj); }
+  /** ZOR-1: sunucunun saydığı eksik alan adları (hata gövdesinde eksik: string[]). */
+  constructor(public kod: number, mesaj: string, public eksik: string[] = []) { super(mesaj); }
 }
 
 let bekleyen = 0;
@@ -32,7 +33,7 @@ async function gonder<T>(yol: string, govde?: object, anahtar?: string): Promise
     else if (!y.ok && y.status === 400 && typeof j.hata === 'string') { const a = alanBul(j.hata); if (a) window.dispatchEvent(new CustomEvent('takilan-adim', { detail: { hata: '', ...a } })); } // YG-1386: zorunlu alan hatası; cümle hata kutusunda zaten görünür, yalnız düğme
     // CEO 16.12.2026: sunucuya ulaşılamadığında (yeniden başlatma, bağlantı kesintisi; yanıtta program mesajı yok) durum açıkça söylenir.
     if (!y.ok && y.status >= 500 && !j.hata) throw new ApiHatasi(y.status, 'Sunucuya şu anda ulaşılamıyor (kısa süreli yeniden başlatma veya bağlantı kesintisi). Birkaç saniye sonra yeniden deneyiniz.');
-    if (!y.ok) throw new ApiHatasi(y.status, `${j.hata ?? 'İşlem tamamlanamadı; yeniden deneyiniz.'}${y.status >= 500 && j.iliski ? ` Destek kodu: ${String(j.iliski).slice(-8)}` : ''}`);
+    if (!y.ok) throw new ApiHatasi(y.status, `${j.hata ?? 'İşlem tamamlanamadı; yeniden deneyiniz.'}${y.status >= 500 && j.iliski ? ` Destek kodu: ${String(j.iliski).slice(-8)}` : ''}`, Array.isArray(j.eksik) ? j.eksik.filter((x: unknown): x is string => typeof x === 'string') : []);
     return j as T;
   } finally { bekleyen--; bildir(); }
 }

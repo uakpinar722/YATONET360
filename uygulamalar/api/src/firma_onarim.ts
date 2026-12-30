@@ -98,6 +98,8 @@ async function taslakKur(c: PoolClient, dosya: string, yapan: string | null): Pr
       for (const ol of await u.isEmriIzinOlaylari(c, kl, kapsam)) await u.uyumEngeli(c, ol, 'Dosya', dosya);
     }
   } else if (om && !ic) engel = 'İş emri kendiliğinden onaya gönderilemedi.';
+  // İZL-5: yöntem raporu engelinde dosyanın Teknik Uzmanına "Onarım Yöntem Raporunu Hazırla" görevi açılır (rapor onaylanınca taslak kendiliğinden onaya gider).
+  if (engel?.includes('Onarım Yöntem Raporu gereklidir')) await (await import('./yontem_raporu.js')).yontemHazirlaKartiAc(c, dosya);
   await kartAc(c, { tur: ONARIM_KONTROL, kategori: 'islem', baslik: `${d.dosya_no} · Onarım İş Emrini Kontrol Et`, ozet: `${no} onaylı ${t.teklif_no} teklifinden hazırlandı: ${kalemler.length} kalem. Kendiliğinden onaya gönderilemedi: ${engel} Eksiği giderip Kontrol Ettim, Onaya Gönder deyiniz.`.slice(0, 1000), oncelik: d.oncelik === 'Kritik' ? 'Kritik' : 'Yüksek', ...(om ? { sahipKullanici: om } : { sahipRol: await rolId(c, 'Teknik Müdür') }), nesneTuru: 'İş Emri', nesneKimligi: e.kimlik });
   return e.kimlik as string;
 }

@@ -292,6 +292,7 @@ export const KART_HEDEFI: Record<string, [string, string | null, string]> = {
   "Olağanüstü Dönem İlanı": ["nobet", "Olay Komutası", "Olay Komutasına Git"],
   "Onarım İçin Yeni Dosya": ["dosya", "Açılış Bekleyen İhbarlar", "İhbara Git"],
   "Onarım Yöntem Raporu": ["dosya", "Onarım Yöntem Raporu", "Rapora Git"],
+  "Onarım Yöntem Raporunu Hazırla": ["dosya", "Onarım Yöntem Raporu", "Raporu Hazırla"], // İZL-5
   "Onaysız Alt Yüklenici": ["dosya", "İş Emirleri", "İş Emrine Git"],
   "Operasyon Müdürü Araması": ["dosya", "Acil Temas Kaydı", "Temas Kaydına Git"],
   "Otomatik Kabul Kontrolü": ["dosya", "Dosya İşlemleri", "Teklif İşlemlerine Git"],
