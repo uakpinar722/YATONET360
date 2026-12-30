@@ -276,11 +276,11 @@ export async function asamaKendiliginden(c: PoolClient, dosya: string, asama: st
   await statuYaz(c, d, { statu: 'Aktif', asama }, gerekce, yapan, 'Dosya Sorumlusu');
   return null;
 }
-/** Teklif için gerekli yat bilgilerinden eksik olanlar. */
+/** Teklif için gerekli yat bilgilerinden eksik olanlar. THR-1 (CEO 30.12.2026): tahrik "Bilinmiyor" gövdedeki gibi eksik sayılır. */
 export async function yatEksikleri(db: Db, yat: string): Promise<string[]> {
   const y = (await db.query(`SELECT marka_model_ref, marka_diger, tam_boy_m, govde_malzemesi, tahrik_turu FROM yat WHERE kimlik = $1`, [yat])).rows[0];
   if (!y) return [];
-  return [!(y.marka_model_ref || y.marka_diger) && 'marka', y.tam_boy_m === null && 'boy', (!y.govde_malzemesi || y.govde_malzemesi === 'Bilinmiyor') && 'gövde malzemesi', !y.tahrik_turu && 'tahrik'].filter(Boolean) as string[];
+  return [!(y.marka_model_ref || y.marka_diger) && 'marka', y.tam_boy_m === null && 'boy', (!y.govde_malzemesi || y.govde_malzemesi === 'Bilinmiyor') && 'gövde malzemesi', (!y.tahrik_turu?.trim() || y.tahrik_turu.trim().toLocaleLowerCase('tr') === 'bilinmiyor') && 'tahrik'].filter(Boolean) as string[];
 }
 type Yapan = { kullanici: string; oturum?: string; adres?: string; iliski?: string };
 export type YatGirdisi = { /** DMO-7 */ yatTipi?: string; bayrak?: string; boy?: number; govde?: string; tahrik?: string; kaynak?: string; teyit?: string; markaModelId?: string; markaDiger?: string; modelDiger?: string };
@@ -1141,6 +1141,9 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
   });
 
   // DMO-7 (CEO 29.12.2026): yat bilgisi formunda Yat Tipi listeden (LST_TEKNE_TURU) seçilir.
+  // HZM-1, THR-1 (CEO 30.12.2026): ekran seçimleri resmî değer listesinden okunur (yalnız bu listeler; LGM iç rolleri).
+  const ACIK_LISTELER = new Set(['LST_HIZMET_TURU', 'LST_TAHRIK_TURU', 'LST_GOVDE_MALZEMESI']);
+  s.get('/deger-listesi/:kod', oturumlu, async (i, y) => { const { kod } = i.params as { kod: string }; if (i.oturum!.grup !== 'LGM İç Rolü' || !ACIK_LISTELER.has(kod)) return yok(y); return (await b.db.query(`SELECT deger, aciklama FROM deger_listesi WHERE liste_kodu = $1 ORDER BY sira, deger`, [kod])).rows as { deger: string; aciklama: string | null }[]; });
   s.get('/yat-turleri', oturumlu, async (i, y) => i.oturum!.grup !== 'LGM İç Rolü' ? yok(y) : (await b.db.query(`SELECT deger FROM deger_listesi WHERE liste_kodu = 'LST_TEKNE_TURU' ORDER BY sira`)).rows.map((r) => r.deger as string));
   // YG-1530: eksik bilgi tamamlanınca teknik atama kartı açılır.
   s.post('/dosya/:id/yat-bilgisi', oturumlu, async (i, y) => {

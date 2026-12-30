@@ -2233,3 +2233,11 @@ label .istege-bagli { margin-left: 4px; font-size: 12.5px; font-weight: 500; col
 .oneri-listesi .oneri:hover, .oneri-listesi .oneri.etkin, .yer-oge:hover, .yer-oge.etkin, .iak-oge:hover, .iak-oge.etkin { background: #F6EEDF; outline: none; }
 .oneri-listesi .oneri.diger { border-top: 1px solid var(--ciz); border-bottom: 0; color: var(--brz-metin); font-weight: 600; }
 .liste-kutusu .kucuk-bag { margin-top: 4px; font-size: 13.5px; }
+/* MRK-1 (CEO 30.12.2026): alan satırının altındaki küçük seçenekler ("Marka veya model listede yok", "Marka / model bilinmiyor", "Listeye Dön", "Değiştir"). */
+.mm-secenek { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-top: 8px; }
+.secim-cip { display: inline-flex; align-items: center; min-height: 32px; padding: 4px 12px; border: 1px solid #C9D6E6; border-radius: 999px; background: #F3F6FB; color: var(--lac); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.secim-cip:hover { background: #E3EBF6; border-color: #9DB6D6; }
+.secim-cip:focus-visible { outline: 2px solid var(--brz); outline-offset: 2px; }
+.mm-cip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
+.mm-cip .rozet { font-size: 14px; padding: 4px 12px; }
+.yt-kaynak select { width: auto; min-width: 240px; max-width: 100%; } .yt-kaynak label { font-size: 14px; }

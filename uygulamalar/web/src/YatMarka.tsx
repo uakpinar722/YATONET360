@@ -13,7 +13,7 @@ type Model = { kimlik: string; model: string; boy_m: number | null; govde_malzem
  * Alana tıklayınca tüm markalar kaydırılabilir listede açılır, yazdıkça daralır; tıklanan marka seçilir. Listede yoksa "Listede Yok (Diğer)" kullanılır.
  */
 /** YMM-K2 A (CEO 24.12.2026): seçim listesinde yalnız kaynakla doğrulanmış marka ve model bulunur; liste boşsa veya marka bulunamazsa kullanıcı Diğer'e yönlendirilir. */
-export const MARKA_YONLENDIRME = "Marka ve model listesi kaynakla doğrulanarak dolduruluyor. Listede yoksa 'Listede yok (Diğer)' kutusunu işaretleyip yazınız; kayıt Teknik Müdür onayına gider.";
+export const MARKA_YONLENDIRME = "Marka ve model listesi kaynakla doğrulanarak dolduruluyor. Listede yoksa 'Marka veya model listede yok' seçeneğiyle yazınız; kayıt Teknik Müdür onayına gider.";
 export function MarkaAra({ id, deger, degis }: { id: string; deger: string; degis: (m: string) => void }) {
   const [l, setL] = useState<{ marka: string }[]>([]); const [yuklendi, setYuklendi] = useState(false); const [katalogBos, setKatalogBos] = useState(false);
   const [gecerli, setGecerli] = useState(deger); // ARM-1: son geçerli (listeden seçilmiş) marka; çıkışta geçersiz metin yerine bu döner
@@ -32,34 +32,56 @@ export function MarkaAra({ id, deger, degis }: { id: string; deger: string; degi
   </div>;
 }
 
-export function YatMarka({ id, mevcut, gonder }: { id: string; mevcut: string; gonder: (g: { markaModelId?: string; markaDiger?: string; modelDiger?: string }) => void }) {
-  const [marka, setMarka] = useState(''); const [, setMarkalar] = useState<{ marka: string }[]>([]); const [modeller, setModeller] = useState<Model[]>([]);
-  const [modelId, setModelId] = useState(''); const [diger, setDiger] = useState(false); const [dMarka, setDMarka] = useState(''); const [dModel, setDModel] = useState('');
+export type MarkaGirdisi = { markaModelId?: string; markaDiger?: string; modelDiger?: string };
+export const MARKA_YARDIM = "Marka listede yoksa 'listede yok' seçeneğiyle adını yazınız; hiç bilinmiyorsa 'bilinmiyor' seçiniz, Dosya sayfasından sonra tamamlanır.";
+const BILINMIYOR = 'Bilinmiyor';
+
+/**
+ * MRK-1 (CEO 30.12.2026): marka ve model alanı (dosya açılışı ve Dosya sayfası Yat bölümü). "Listede yok (Diğer); bilinmiyorsa Bilinmiyor yazınız" onay kutusu
+ * yerine satırın altında iki küçük seçenek: "Marka veya model listede yok" serbest kutuları açar (Listeye Dön ile geri), "Marka / model bilinmiyor" doğrudan
+ * Bilinmiyor yazar ve çip olarak gösterir (Değiştir ile geri). Veri sözleşmesi aynı: markaModelId veya markaDiger + modelDiger.
+ */
+export function MarkaModelAlani({ id, deger, degis, mevcut }: { id: string; deger: MarkaGirdisi; degis: (g: MarkaGirdisi) => void; mevcut?: string }) {
+  const [marka, setMarka] = useState(''); const [modeller, setModeller] = useState<Model[]>([]); const [yok, setYok] = useState(false);
+  const bilinmiyor = deger.markaDiger === BILINMIYOR && deger.modelDiger === BILINMIYOR;
   useEffect(() => {
-    if (!marka.trim() || diger) { setMarkalar([]); return; }
-    void istek<{ marka: string }[]>(`/yat/marka?q=${encodeURIComponent(marka)}`).then((l) => {
-      setMarkalar(l);
+    if (!marka.trim() || yok || bilinmiyor) { setModeller([]); return; }
+    const z = setTimeout(() => void istek<{ marka: string }[]>(`/yat/marka?q=${encodeURIComponent(marka)}`).then((l) => {
       const es = l.find((m) => m.marka.toLocaleLowerCase('tr') === marka.toLocaleLowerCase('tr'));
-      if (es) { setModelId(''); void istek<Model[]>(`/yat/model?marka=${encodeURIComponent(es.marka)}`).then(setModeller).catch(() => {}); } else { setModeller([]); setModelId(''); }
-    }).catch(() => {});
-  }, [marka, diger]);
-  const hazir = diger ? Boolean(dMarka.trim() && dModel.trim()) : Boolean(modelId);
-  return <div className="yat-marka">
+      if (es) void istek<Model[]>(`/yat/model?marka=${encodeURIComponent(es.marka)}`).then(setModeller).catch(() => setModeller([])); else setModeller([]);
+    }).catch(() => {}), 200);
+    return () => clearTimeout(z);
+  }, [marka, yok, bilinmiyor]);
+  if (bilinmiyor) return <div className="marka-model">
+    <div className="mm-cip"><span className="rozet gri">Marka / model: Bilinmiyor</span><button type="button" className="secim-cip" onClick={() => degis({})}>Değiştir</button></div>
+  </div>;
+  return <div className="marka-model">
     <div className="iki-tarih">
-      {!diger ? <>
-        <div><label htmlFor={`ym-m-${id}`}>Marka{mevcut ? ` (Kayıtlı: ${mevcut})` : ''}</label>
-          <MarkaAra id={`ym-m-${id}`} deger={marka} degis={setMarka} /></div>
-        <div><label htmlFor={`ym-o-${id}`}>Model</label>
-          <select id={`ym-o-${id}`} value={modelId} onChange={(e) => setModelId(e.target.value)} disabled={!modeller.length}>
-            <option value="">{modeller.length ? 'Seçiniz' : 'Önce markayı seçiniz'}</option>
-            {modeller.map((m) => <option key={m.kimlik} value={m.kimlik}>{m.model}{m.boy_m ? ` · ${String(m.boy_m).replace('.', ',')} m` : ''}</option>)}
-          </select></div>
+      {!yok ? <>
+        <div><label htmlFor={`${id}-m`}>Marka{mevcut ? ` (Kayıtlı: ${mevcut})` : ''}</label><MarkaAra id={`${id}-m`} deger={marka} degis={(m) => { setMarka(m); degis({}); }} /></div>
+        <div><label htmlFor={`${id}-o`}>Model</label><select id={`${id}-o`} value={deger.markaModelId ?? ''} disabled={!modeller.length} onChange={(e) => degis(e.target.value ? { markaModelId: e.target.value } : {})}>
+          <option value="">{modeller.length ? 'Seçiniz' : 'Önce markayı seçiniz'}</option>
+          {modeller.map((m) => <option key={m.kimlik} value={m.kimlik}>{m.model}{m.boy_m ? ` · ${String(m.boy_m).replace('.', ',')} m` : ''}</option>)}
+        </select></div>
       </> : <>
-        <div><label htmlFor={`ym-dm-${id}`}>Marka (Listede Yok)</label><input id={`ym-dm-${id}`} value={dMarka} onChange={(e) => setDMarka(e.target.value)} /></div>
-        <div><label htmlFor={`ym-do-${id}`}>Model (Listede Yok)</label><input id={`ym-do-${id}`} value={dModel} onChange={(e) => setDModel(e.target.value)} /></div>
+        <div><label htmlFor={`${id}-dm`}>Marka (listede olmayan)</label><input id={`${id}-dm`} value={deger.markaDiger ?? ''} onChange={(e) => degis({ markaDiger: e.target.value, modelDiger: deger.modelDiger })} /></div>
+        <div><label htmlFor={`${id}-do`}>Model (listede olmayan)</label><input id={`${id}-do`} value={deger.modelDiger ?? ''} onChange={(e) => degis({ markaDiger: deger.markaDiger, modelDiger: e.target.value })} /></div>
       </>}
     </div>
-    <label className="kutu" htmlFor={`ym-d-${id}`}><input id={`ym-d-${id}`} type="checkbox" checked={diger} onChange={(e) => setDiger(e.target.checked)} /> Listede yok (Diğer); bilinmiyorsa "Bilinmiyor" yazınız</label>
-    <button type="button" className="btn2 birincil" disabled={!hazir} onClick={() => gonder(diger ? { markaDiger: dMarka.trim(), modelDiger: dModel.trim() } : { markaModelId: modelId })}>Marka ve Modeli Kaydet</button>
+    <div className="mm-secenek">
+      {yok ? <button type="button" className="secim-cip" onClick={() => { setYok(false); degis({}); }}>Listeye Dön</button>
+        : <button type="button" className="secim-cip" onClick={() => { setYok(true); setMarka(''); degis({}); }}>Marka veya model listede yok</button>}
+      <button type="button" className="secim-cip" onClick={() => { setYok(false); setMarka(''); degis({ markaDiger: BILINMIYOR, modelDiger: BILINMIYOR }); }}>Marka / model bilinmiyor</button>
+    </div>
+  </div>;
+}
+/** Marka ve model girdisi kaydedilebilir mi (liste modeli veya iki serbest metin). */
+export const markaHazir = (g: MarkaGirdisi) => Boolean(g.markaModelId || (g.markaDiger?.trim() && g.modelDiger?.trim()));
+
+export function YatMarka({ id, mevcut, gonder }: { id: string; mevcut: string; gonder: (g: MarkaGirdisi) => void }) {
+  const [g, setG] = useState<MarkaGirdisi>({});
+  return <div className="yat-marka">
+    <MarkaModelAlani id={`ym-${id}`} deger={g} degis={setG} mevcut={mevcut} />
+    <button type="button" className="btn2 birincil" disabled={!markaHazir(g)} onClick={() => gonder(g.markaModelId ? { markaModelId: g.markaModelId } : { markaDiger: g.markaDiger!.trim(), modelDiger: g.modelDiger!.trim() })}>Marka ve Modeli Kaydet</button>
   </div>;
 }

@@ -2196,6 +2196,16 @@ LST_SUREKLILIK_SEVIYESI	Bölgesel kesinti	Süreklilik seviyesi		3
 LST_SUREKLILIK_SEVIYESI	Olağanüstü durum	Süreklilik seviyesi		4
 LST_TAHMIN_KESIN	Tahmin			1
 LST_TAHMIN_KESIN	Kesin			2
+LST_TAHRIK_TURU	İçten motorlu, şaftlı		CEO onayı 30.12.2026 (THR-1)	1
+LST_TAHRIK_TURU	İçten-dıştan motorlu (Z tahrik)		CEO onayı 30.12.2026 (THR-1)	2
+LST_TAHRIK_TURU	Saildrive		CEO onayı 30.12.2026 (THR-1)	3
+LST_TAHRIK_TURU	Pod tahrik (IPS / Zeus vb.)		CEO onayı 30.12.2026 (THR-1)	4
+LST_TAHRIK_TURU	Dıştan takma motor		CEO onayı 30.12.2026 (THR-1)	5
+LST_TAHRIK_TURU	Su jeti		CEO onayı 30.12.2026 (THR-1)	6
+LST_TAHRIK_TURU	Elektrikli / Hibrit		CEO onayı 30.12.2026 (THR-1)	7
+LST_TAHRIK_TURU	Yelken (motorsuz)		CEO onayı 30.12.2026 (THR-1)	8
+LST_TAHRIK_TURU	Bilinmiyor	Geçici yanıt; teklif kapısında eksik sayılır (gövde Bilinmiyor ile aynı)	CEO onayı 30.12.2026 (THR-1)	9
+LST_TAHRIK_TURU	Diğer	Listede olmayan tahrik; seçilince yazılan metin tahrik_turu alanına kaydedilir	CEO onayı 30.12.2026 (THR-1)	10
 LST_TAHSILAT_KANALI	Havale (TL)			1
 LST_TAHSILAT_KANALI	Havale (EUR)	Yurt dışı havale masrafı gönderene aittir		2
 LST_TAHSILAT_KANALI	Fiziki POS	İşlem başına en fazla 20.000,00 EUR		3
