@@ -2614,3 +2614,13 @@ table.kp-personel th:nth-child(7) { width: 9%; } table.kp-personel th:nth-child(
 table.kp-personel th.sut-dar, table.kp-personel td.sut-dar { width: auto; }
 table.kp-personel th.tutar, table.kp-personel td.tutar { text-align: center; }
 table.kp-personel th.siralanir.tutar .sira-ok { position: static; transform: none; }
+/* CEO 30.12.2026: Kapasite Çözüm Ortakları tablosu: dengeli sütunlar, sayılar başlıkla ortalı, branş notu sola yaslı, uyarı rozetleri sarar (kesilmez) */
+table.kp-firma { table-layout: fixed; width: 100%; }
+table.kp-firma th:nth-child(1) { width: 28%; } table.kp-firma th:nth-child(2) { width: 13%; } table.kp-firma th:nth-child(3) { width: 15%; }
+table.kp-firma th:nth-child(4) { width: 8%; } table.kp-firma th:nth-child(5) { width: 10%; } table.kp-firma th:nth-child(6) { width: 26%; }
+table.kp-firma th.tutar, table.kp-firma td.tutar { text-align: center; }
+table.kp-firma th.siralanir.tutar .sira-ok { position: static; transform: none; }
+table.kp-firma td .not { text-align: left; text-align-last: left; word-spacing: normal; font-size: 12.5px; line-height: 1.4; margin-top: 4px; }
+table.kp-firma td:last-child { white-space: normal; overflow: visible; }
+table.kp-firma td:last-child .ye-rozetler { display: flex; flex-wrap: wrap; gap: 4px; }
+table.kp-firma td:last-child .rozet { white-space: normal; text-align: left; }
