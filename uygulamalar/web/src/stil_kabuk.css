@@ -2518,3 +2518,9 @@ table.om-hesap th:nth-child(1), table.om-hesap td:nth-child(1) { width: 20%; }
 table.om-hesap th:nth-child(2), table.om-hesap td:nth-child(2) { width: 34%; }
 table.om-hesap th:nth-child(3), table.om-hesap td:nth-child(3) { width: 26%; text-align: right; }
 table.om-hesap th:nth-child(4), table.om-hesap td:nth-child(4) { width: 20%; text-align: center; }
+/* CEO 30.12.2026: Genel Gider Planı: başlık ve hücre aynı hizada; tutar sağa, zaman tutardan ayrık sola, Kaldır en sağda */
+table.gg-plan th:nth-child(1), table.gg-plan td:nth-child(1) { width: 40%; text-align: left; }
+table.gg-plan th:nth-child(2), table.gg-plan td:nth-child(2) { width: 18%; text-align: right; padding-right: 32px; }
+table.gg-plan th:nth-child(3), table.gg-plan td:nth-child(3) { width: 26%; text-align: left; padding-left: 16px; }
+table.gg-plan th:nth-child(4), table.gg-plan td:nth-child(4) { width: 16%; text-align: right; }
+table.gg-plan td:nth-child(4) .btn2 { margin: 0; }
