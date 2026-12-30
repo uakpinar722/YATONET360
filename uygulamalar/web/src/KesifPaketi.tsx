@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { DurumSatiri } from './DurumSatiri';
 import { Aciklama } from './Aciklama';
 import { istek } from './api';
 import { YAZISMA_DOSYA } from './Iletisim';
@@ -154,7 +155,7 @@ export function KesifPaketiFirma({ isEmri, yap, eski, dosya, adimBildir }: { isE
           <td data-ad="Birim">{k.kartela ? k.birim : birimSec(k, n, degis, '')}</td>
           <td data-ad="İşlem"><button type="button" className="btn2 kucuk hayir cerceve" onClick={() => setKalemler(kalemler.filter((_, i) => i !== n))}>Sil</button></td></tr>)}
           </tbody></STablo></div>}
-    {raporEksik.length > 0 && <div className="uyari" role="status">Fiyat Teklifine geçmek için eksik: {raporEksik.join(', ')}.</div>}
+    {raporEksik.length > 0 && <DurumSatiri tur="dikkat" bas={"Fiyat Teklifine geçmek için eksik bilgi var"} alanlar={raporEksik} />}
     <button className="btn2 birincil" disabled={raporEksik.length > 0} onClick={fiyataGec}>Fiyat Teklifine Geç</button>
     </>}
     {fiyatta && <>
@@ -175,7 +176,7 @@ export function KesifPaketiFirma({ isEmri, yap, eski, dosya, adimBildir }: { isE
           <td data-ad="Tutar" className="tutar">{eur(tutarHesap(k))}</td>
           <td data-ad="İşlem"><button type="button" className="btn2 kucuk hayir cerceve" tabIndex={-1} onClick={() => setFiyatKalemleri(fiyatKalemleri.filter((_, i) => i !== n))}>Sil</button></td></tr>)}
           <tr><td data-ad="Kalem"><b>Genel Toplam</b></td><td /><td /><td /><td data-ad="Tutar" className="tutar"><b>{eur(toplam)}</b></td><td /></tr></tbody></STablo></div>}
-      {fiyatEksik.length > 0 && <div className="uyari" role="status">Göndermek için eksik: {fiyatEksik.join(', ')}.</div>}
+      {fiyatEksik.length > 0 && <DurumSatiri tur="dikkat" bas={"Göndermek için eksik bilgi var"} alanlar={fiyatEksik} />}
       <button className="btn2 birincil" disabled={eksik.length > 0} onClick={gonder}>Teknik Rapor ve Fiyat Teklifini Gönder</button>
     </>}
   </Blok>;
@@ -256,7 +257,7 @@ export function KesifPaketiKontrol({ id, eskiCetvel, yenile }: { id: string; esk
       {yonlendirme && <div className="not" role="status">{yonlendirme}</div>}
       {/* KOD-5 (CEO 26.12.2026): izin yazısı gerektiren kapsam önceden bilgi uyarısıdır; onayı engellemez. */}
       {(v.izinUyarilari?.length ?? 0) > 0 && <div className="uyari" role="note"><b>İzin Yazısı Gerekecek:</b> onarım iş emri onayından önce izin yazısı gerekir.<ul>{v.izinUyarilari!.map((u, n) => <li key={n}>{u.satir} · {u.kalem}: {u.izin} ({u.yukumluluk})</li>)}</ul></div>}
-      {p.durum === 'İade Edildi' && p.iadeGerekcesi && <div className="uyari">İade Gerekçesi{p.iadeRol ? ` (${p.iadeRol})` : ''}: {p.iadeGerekcesi}</div>}
+      {p.durum === 'İade Edildi' && p.iadeGerekcesi && <DurumSatiri tur="dikkat" bas={<>İade Gerekçesi{p.iadeRol ? ` (${p.iadeRol})` : ''}: {p.iadeGerekcesi}</>} />}
       <details><summary>Çözüm Ortağı Teknik Raporu</summary>
         <div><b>İnceleme Tarihi:</b> {tarih(p.rapor.tarih)} · <b>Tahmini Süre:</b> {p.rapor.sure} İş Günü{p.rapor.resmi_onay_gerekir !== null ? ` · Resmî / Klas Onayı: ${p.rapor.resmi_onay_gerekir ? 'Gerekir' : 'Gerekmez'}` : ''}</div>
         <div><b>Bulgular:</b> {p.rapor.bulgular}</div><div><b>Firma Değerlendirmesi:</b> {p.rapor.firma_degerlendirmesi}</div><div><b>Ek Açıklama:</b> {p.rapor.onerilen_islemler}</div>
@@ -291,8 +292,8 @@ export function KesifPaketiKontrol({ id, eskiCetvel, yenile }: { id: string; esk
         : v.risk.secili ? <div className="not">Önceden İşaretlenen Gizli Hasar Riski: {v.risk.riskler.find((x) => x.kod === v.risk!.secili)?.metin}</div> : null)}
       {v.asgariSinif?.sinif && <div className="not">Bu dosyada kabul sınıfı en az {v.asgariSinif.sinif} olmalıdır ({v.asgariSinif.neden}).</div>}
       {yetkili && <>
-        {eksik.length > 0 && <div className="uyari" role="status">Onay için eksik: {eksik.join(', ')}.</div>}
-        {v.rollerim.length > 1 && <div className="uyari" role="status">Bu dosyada Operasyon Müdürü ve Teknik Müdür aynı kişidir; ortak onay için rollerden birinin başka kişiye atanması gerekir.</div>}
+        {eksik.length > 0 && <DurumSatiri tur="dikkat" bas={"Onay için eksik bilgi var"} alanlar={eksik} />}
+        {v.rollerim.length > 1 && <DurumSatiri tur="dikkat" bas={"Bu dosyada Operasyon Müdürü ve Teknik Müdür aynı kişidir; ortak onay için rollerden birinin başka kişiye atanması gerekir"} />}
         <div className="dugmeler">
           <button className="btn2 evet" disabled={eksik.length > 0 || v.rollerim.length > 1 || benim?.durum === 'Onayladı'} onClick={() => void yap(() => istek<{ durum: string; bekleyen: string | null; teklif?: { teklifNo: string; durum: string } | null; teklifNotu?: string | null }>(`/dosya/${id}/kesif-paketi/onay`, {}),
             (r) => (r.durum === 'Onaylandı' ? `Ortak onay tamamlandı.${r.teklif ? ` ${r.teklif.teklifNo} fiyat teklifi ${r.teklif.durum === 'İç Onayda' ? 'oluştu ve onaya gönderildi' : 'taslak olarak oluştu'}.` : ''}${r.teklifNotu ? ` Muhasebe ve Finans Uzmanına not: ${r.teklifNotu}` : ''}` : `Onayınız kaydedildi; ${r.bekleyen} onayı bekleniyor.`))}>{benim?.durum === 'Onayladı' ? 'Onayınız Kayıtlı' : 'Onayla'}</button>

@@ -969,7 +969,7 @@ function OperasyonPano() {
         <span className="kp-cubuk" role="progressbar" aria-valuenow={o} aria-valuemin={0} aria-valuemax={100} aria-label={`${e.ad} kapasite`}><span className={`kp-dolum kp-${d}`} style={{ width: `${o}%` }} /></span>
         <span className="kp-yuk">{e.yuk.toLocaleString('tr-TR')} / {e.ust}</span><span className={`kp-oran kp-${d}`}>%{o}</span>
         <span className="kp-rozet">{d === 'dolu' ? <Rozet s="kirmizi" c="Kapasite Dolu" /> : d === 'yakin' ? <Rozet s="sari" c="Kapasite %80" /> : null}</span></div>; })}
-    </div>{v.oneri && <div className="uyari">{v.oneri}</div>}
+    </div>{v.oneri && <DurumSatiri tur="dikkat" bas={<>{v.oneri}</>} />}
     <KarneItirazlari />
   </>;
 }
@@ -1250,7 +1250,7 @@ function KaynakRisk({ mudur }: { mudur: boolean }) {
     {/* CEO 15.12.2026: açıklamalar etiketli satırlarla, estetik görünüm */}<ParcaliSatir parcalar={v.muadil.son ? [`Son Gözden Geçirme Dönemi: ${donem(v.muadil.son.donem)}`, `Gözden Geçiren: ${v.muadil.son.yapan}`, `Açıklama: ${v.muadil.son.aciklama}`, `Sonraki Dönem: ${donem(v.muadil.sonraki)}`] : ['Son Gözden Geçirme: Kayıt yok', `Sonraki Dönem: ${donem(v.muadil.sonraki)}`]} />
     {v.muadil.buDonemBekliyor && mudur && <div className="ozet kart-sol"><label htmlFor="mgg">Gözden Geçirme Sonucu</label><input required id="mgg" value={a} onChange={(e) => setA(e.target.value)} /><div className="dugmeler"><button className="btn2 kucuk birincil" disabled={!a.trim()} onClick={gg}>Gözden Geçirildi Olarak Kaydet</button></div></div>}
     <Bolum b="Tedarikçi Karnesi (Son 180 Gün)" />
-    {v.supheli > 0 && <div className="uyari">Açık şüpheli ürün bildirimi: {v.supheli}</div>}
+    {v.supheli > 0 && <DurumSatiri tur="dikkat" bas={<>Açık şüpheli ürün bildirimi: {v.supheli}</>} />}
     {v.tedarikciler.length === 0 ? <Bos m="Son 180 günde teslim tarihi gelen sipariş bulunmamaktadır." adim="Teslim tarihi gelen sipariş oluştuğunda tedarikçi karnesi burada hesaplanır." /> : <div className="tablo"><STablo className="kartli"><thead><tr><th>Tedarikçi</th><th className="tutar">Sipariş</th><th className="tutar">Zamanında Teslim</th><th className="tutar">Kabul</th><th className="tutar">Puan</th><th className="sut-dar">Durum</th></tr></thead>
       <tbody>{v.tedarikciler.map((x) => <tr key={x.kimlik}><td data-ad="Tedarikçi"><b>{x.unvan}</b></td><td data-ad="Sipariş" className="tutar">{x.siparis}</td><td data-ad="Zamanında Teslim" className="tutar">{y(x.zamanindaOrani)}</td><td data-ad="Kabul" className="tutar">{y(x.kabulOrani)}</td><td data-ad="Puan" className="tutar">{x.puan === null ? '—' : String(x.puan).replace('.', ',')}</td><td data-ad="Durum" className="sut-dar">{x.puan === null ? <Rozet s="gri" c="Yetersiz veri (en az 3 sipariş)" /> : x.esikAlti ? <Rozet s="kirmizi" c={`Eşik (${x.esik}) altında`} /> : <Rozet s="yesil" c="Uygun" />}</td></tr>)}</tbody></STablo></div>}
   </details>;
@@ -1397,7 +1397,7 @@ function KabulSistemi() {
     {v.yillik && <><Bolum b="Yıllık İyileştirme Önerisi" ad={`${v.yillik.yil} · Yıllık İyileştirme Önerisi${v.yillik.son_zaman ? ` · Son Tarih: ${tarih(v.yillik.son_zaman)}` : ''}`} />
       {v.hazirlar ? <><label htmlFor="kabul-oneri">İyileştirme Önerisi</label><textarea required id="kabul-oneri" rows={3} value={oneri} onChange={(e) => setOneri(e.target.value)} />
         <div className="dugmeler"><OnayaGonder rol="Strateji ve Paydaş İlişkileri Direktörü" className="btn2 kucuk" disabled={!oneri.trim()} onClick={() => void istek('/firma/kabul-iyilestirme', { oneri }).then(() => { setM('Öneri Strateji ve Paydaş İlişkileri Direktörüne gönderildi.'); setOneri(''); yk(); }).catch((e) => setM(e.message))}>Onaya Gönder</OnayaGonder></div></>
-        : <div className="not">Paydaş Yönetimi Uzmanının önerisi bekleniyor.</div>}</>}
+        : <DurumSatiri tur="bilgi" bas={"Paydaş Yönetimi Uzmanının önerisi bekleniyor"} />}</>}
   </details>;
 }
 
@@ -1435,7 +1435,7 @@ function DonemKartlari() {
     {v.donem && (v.kayit ? <ParcaliSatir metin={`Dönem kartları kaydedildi: ${yz(v.kayit.ad_soyad)} · ${yz(tarih(v.kayit.zaman))}`} />
       : v.kaydeder && <div className="dugmeler"><button className="btn2 kucuk birincil" onClick={() => void istek('/firma/donem-kartlari/kaydet', { donem: v.donem }).then(() => { setM('Dönem kartları kaydedildi.'); yk(); }).catch((e) => setM(e.message))}>Dönem Kartlarını Kaydet</button></div>)}
     {v.donem && v.oneriVerir && <><Bolum b="Üç Aylık Karne Özeti" ad={`Üç Aylık Karne Özeti · ${ucAylikAralik(v.donem)}`} />
-      {v.ozetBekliyor ? <div className="not">Özet Strateji ve Paydaş İlişkileri Direktörü Onayında</div> : <><label htmlFor="karne-oz">Gözden Geçirme Değerlendirmesi</label><textarea required id="karne-oz" rows={2} value={oz} onChange={(e) => setOz(e.target.value)} />
+      {v.ozetBekliyor ? <DurumSatiri tur="bilgi" bas={"Özet Strateji ve Paydaş İlişkileri Direktörü Onayında"} /> : <><label htmlFor="karne-oz">Gözden Geçirme Değerlendirmesi</label><textarea required id="karne-oz" rows={2} value={oz} onChange={(e) => setOz(e.target.value)} />
         <div className="dugmeler"><OnayaGonder rol="Strateji ve Paydaş İlişkileri Direktörü" className="btn2 kucuk" disabled={!oz.trim()} onClick={() => void istek('/firma/karne-ozeti', { donem: v.donem, degerlendirme: oz }).then(() => { setM('Karne özeti Strateji ve Paydaş İlişkileri Direktörüne gönderildi.'); setOz(''); yk(); }).catch((e) => setM(e.message))}>Onaya Gönder</OnayaGonder></div></>}</>}
     {v.ilkDonem.length > 0 && <><Bolum b="İlk Dönem İzlemesi · Yeni Aktif Firmalar" />
     {/* CEO 15.12.2026: grafikle desteklenir — toplamlar, firmaların iş emri ve tamamlanma çubuğu */}
@@ -1744,7 +1744,7 @@ function CeoAjandasi({ gizle }: { gizle?: Set<string> }) {
   return <><Bolum b="CEO Ajandası" />
     <KartGruplari l={isler} ciz={(k) => <div key={k.kimlik} className="ozet kart-sol ajanda-satir"><KartUst k={k} /></div>} />
     {/* EKSD-34 (CEO 22.12.2026): toplantı adında iç kod (B1 · ) gösterilmez; telefonda tarih rozeti başlığın altına iner */}
-    {v.baskanlik.map((t) => <div key={t.kimlik} className="ozet kart-sol ajanda-satir"><div className="ust2"><b>{konuAdi(t.konu)}</b><Rozet s="sari" c={t.tutanak_var ? 'Kapanış Bekliyor' : 'Tutanak Bekliyor'} /></div><div className="not">CEO'nun başkanlığındaki toplantı; tutanak ve kapanış bekleniyor.</div></div>)}
+    {v.baskanlik.map((t) => <div key={t.kimlik} className="ozet kart-sol ajanda-satir"><div className="ust2"><b>{konuAdi(t.konu)}</b><Rozet s="sari" c={t.tutanak_var ? 'Kapanış Bekliyor' : 'Tutanak Bekliyor'} /></div><DurumSatiri tur="bilgi" bas={"CEO'nun başkanlığındaki toplantı; tutanak ve kapanış bekleniyor"} /></div>)}
     {v.toplantilar.map((t) => <div key={t.kimlik} className="ozet kart-sol ajanda-satir"><div className="ust2"><b>{konuAdi(t.konu)}</b><SonTarih zaman={t.baslangic} etiket="" kucuk /></div></div>)}
   </>;
 }

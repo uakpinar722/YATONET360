@@ -1,4 +1,5 @@
 import { EksikSatiri } from './Eksik';
+import { DurumSatiri } from './DurumSatiri';
 import { Aciklama } from './Aciklama';
 import { mobilde } from './Izinler';
 import { FotografListesi } from './FotografListesi';
@@ -160,7 +161,7 @@ function AcilDugmesi() {
   return (
     <div className="ozet acil-kutu">
       {u112}
-      <div className="uyari">Yat su alıyor, sürükleniyor, yangın sonrası durum varsa veya bağlama emniyeti tehlikedeyse hemen arayınız. Acil durumlarda lütfen önce 112&apos;yi arayınız.</div>
+      <DurumSatiri tur="dikkat" bas={"Yat su alıyor, sürükleniyor, yangın sonrası durum varsa veya bağlama emniyeti tehlikedeyse hemen arayınız"}>Acil durumlarda lütfen önce 112'yi arayınız.</DurumSatiri>
       {hata && <div className="hata" role="alert">{hata}</div>}{msg && <div>{msg}</div>}
       <div className="yan"><label htmlFor="pa-t">Acil Durum Türü</label><select id="pa-t" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}>{TUR.map((x) => <option key={x}>{x}</option>)}</select>
       <label htmlFor="pa-y">Yat</label><input required id="pa-y" value={f.yatAdi} onChange={(e) => setF({ ...f, yatAdi: e.target.value })} /></div>
@@ -227,7 +228,7 @@ function DosyaOzeti({ id, geri }: { id: string; geri: () => void }) {
       {(d.kapsamOzeti?.length ?? 0) > 0 && <><Bolum b="Onaylı Kapsam Özeti" /><div className="ozet"><div className="tablo"><STablo className="kartli"><thead><tr><th>Açıklama</th><th className="tutar">Miktar</th><th className="sut-dar">Birim</th></tr></thead><tbody>{d.kapsamOzeti!.map((s) => <tr key={s.satir_kodu}><td data-ad="Açıklama"><b>{s.aciklama}</b></td><td data-ad="Miktar" className="tutar">{miktar(s.miktar)}</td><td data-ad="Birim" className="sut-dar">{s.birim}</td></tr>)}</tbody></STablo></div></div></>}{/* YG-055 */}
       {d.muvafakat && <><Bolum b="Lehtar Muvafakati" ad={d.muvafakat.baslik} /><div className="ozet"><div className="not" role="note">{d.muvafakat.metin}</div></div></>}{/* YG-1449 */}
       {d.teklifler.length > 0 && <><Bolum b="Teklifler" /><div className="ozet">{d.beklemeNotu && <div className="not" role="note">{d.beklemeNotu}</div>}{d.teklifler.map((t) => <div key={t.teklif_no + t.surum_no}><b className="koyu">{t.teklif_no} Rev.{t.surum_no}</b>{t.bildirilen_sure_gun ? ` · Tahmini Onarım Süresi: ${t.bildirilen_sure_gun} iş günü` : ''} · {t.teklif_turu} · {t.statu}{t.karar ? ` · ${t.karar}` : ''} · {eurB(t.genel_toplam_eur)}{t.kalemler.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Kalem</th><th className="tutar">Miktar</th><th className="sut-dar">Birim</th><th className="tutar">Tutar</th></tr></thead><tbody>{t.kalemler.map((k) => <tr key={k.sira_no}><td data-ad="Kalem"><b>{k.aciklama}</b></td><td data-ad="Miktar" className="tutar">{miktar(k.miktar)}</td><td data-ad="Birim" className="sut-dar">{k.birim}</td><td data-ad="Tutar" className="tutar">{eurB(k.tutar_eur)}</td></tr>)}</tbody></STablo></div>}</div>)}</div></>}
-      {d.teslim?.teslime_hazir_zamani && <div className="uyari">Yatınız teslime hazırdır. Teslim için kalan gün: {d.teslim.kalan_gun}. Bu süreden sonraki barınma gideri tarafınıza aittir.</div>}
+      {d.teslim?.teslime_hazir_zamani && <DurumSatiri tur="dikkat" bas={"Yatınız teslime hazırdır"}>Teslim için kalan gün: {d.teslim.kalan_gun}. Bu süreden sonraki barınma gideri tarafınıza aittir.</DurumSatiri>}
       {d.faturalar.length > 0 && <><Bolum b="Faturalar" /><div className="ozet"><div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Fatura No</th><th className="sut-dar">Fatura Tarihi</th><th className="tutar">Toplam (EUR)</th><th className="tutar">Toplam (TL)</th><th className="sut-dar">Durum</th><th>İşlem</th></tr></thead><tbody>{d.faturalar.map((f) => <tr key={f.fatura_no}><td data-ad="Fatura No" className="sut-dar"><b>{f.fatura_no}</b></td><td data-ad="Fatura Tarihi" className="sut-dar">{f.fatura_tarihi ? f.fatura_tarihi.split('-').reverse().join('.') : '—'}</td><td data-ad="Toplam (EUR)" className="tutar">{eurB(f.toplam_eur)}</td><td data-ad="Toplam (TL)" className="tutar">{f.toplam_tl ? `${f.toplam_tl} TL` : '—'}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(f.durum)}`}>{f.durum}</em></td><td data-ad="İşlem"><FaturaItiraz id={f.kimlik} /></td></tr>)}</tbody></STablo></div></div></>}
       <SokulenParcalar id={id} />
       <DosyaYazismasi id={id} />
@@ -268,7 +269,7 @@ function HasarBildirimi({ bitti }: { bitti: () => void }) {
     <div className="ozet">
       <h1>Bildiriminiz Alındı</h1>
       <div>Kaydınız oluşturulmuştur.</div><div><b>Talep No: {no}</b></div>
-      {fotoHata.length > 0 && <div className="uyari" role="status">Eklenemeyen fotoğraf: {fotoHata.join(', ')}. Talep ayrıntısından yeniden ekleyebilirsiniz (JPG, PNG veya HEIC).</div>}{/* T3-005 */}
+      {fotoHata.length > 0 && <DurumSatiri tur="dikkat" bas={<>Eklenemeyen fotoğraf: {fotoHata.join(', ')}</>}>Talep ayrıntısından yeniden ekleyebilirsiniz (JPG, PNG veya HEIC).</DurumSatiri>}{/* T3-005 */}
       <div>Dosya Sorumlumuz sizinle iletişime geçecektir. Durum değişikliklerini bu uygulamadan ve bildirimlerle takip edebilirsiniz.</div>
       <button className="btn" onClick={bitti}>Ana Ekrana Git</button>
     </div>
@@ -276,7 +277,7 @@ function HasarBildirimi({ bitti }: { bitti: () => void }) {
   return (
     <form className="ozet" onSubmit={(e) => void gonder(e)}>
       <h1>Talep / Hasar Bildirimi</h1><TaslakNotu onek={TK} />
-      <div className="uyari">Bu form acil durumlar için değildir. Acil durumda 7/24 Destek Hattını arayınız.</div>
+      <DurumSatiri tur="dikkat" bas={"Bu form acil durumlar için değildir"}>Acil durumda 7/24 Destek Hattını arayınız.</DurumSatiri>
       {hata && <div className="hata" role="alert">{hata}</div>}
       <label htmlFor="h-t">Bildirim Türü</label><select id="h-t" value={tur} onChange={(e) => setTur(e.target.value as 'Hasar' | 'Talep')}><option value="Hasar">Hasar</option><option value="Talep">Bakım veya Diğer Talep</option></select>
       <div className="yan"><label htmlFor="h-y">Yatın Adı</label><input required id="h-y" value={yat} onChange={(e) => setYat(e.target.value)} />
@@ -309,7 +310,7 @@ export function OnayEkrani({ belirtec, gomulu, geri }: { belirtec: string; gomul
   const icerik = !t ? (hata ? <div className="hata" role="alert">{hata}</div> : null) : son ? (
     <div className="ozet"><h2>{son.durum === 'Reddedildi' ? 'Kararınız Alınmıştır' : 'Onayınız Alınmıştır'}</h2><div>Onay Kodu: <b>{son.onayKodu}</b></div><div>Değerli onayınız için teşekkür ederiz.</div>{geri && <button className="btn" onClick={geri}>Ana Sayfaya Dön</button>}</div>
   ) : t.durum !== 'Bekliyor' ? (
-    <div className="ozet"><h2>{t.baslik}</h2><div className="uyari">Bu onay artık açık değildir ({t.durum}).</div>{geri && <button className="btn" onClick={geri}>Ana Sayfaya Dön</button>}</div>
+    <div className="ozet"><h2>{t.baslik}</h2><DurumSatiri tur="dikkat" bas={<>Bu onay artık açık değildir ({t.durum})</>} />{geri && <button className="btn" onClick={geri}>Ana Sayfaya Dön</button>}</div>
   ) : (
     <div className="ozet">
       <h2>{t.baslik}</h2>
