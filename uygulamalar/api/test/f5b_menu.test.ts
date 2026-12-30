@@ -174,7 +174,7 @@ describe('F5-D2: Sigorta Eksperinin kendi ekranı', () => {
 
   it('web: eksper ekranı ayrı bileşen; kılavuzdaki düğme adları ve Parça İncelemesi bölümü korunur; sigorta şirketi ekranı aynı kalır', () => {
     const e = oku('Eksper.tsx'); const a = e.slice(e.indexOf('export function EksperAna'), e.indexOf('type DosyaEksper'));
-    expect(a).toContain('baslik="Şimdi Yapmanız Gereken"');
+    expect(a).toContain('baslik="Sıradaki Adım"');
     for (const x of ['dugme="Teklifi İncele"', '>Teklifi İncele<', '<Bolum b="Parça İncelemesi" />', '>İnceleme Randevusu Talep Et<', '<Bolum b="Ekspertiz Raporu" />', 'b="Eksper Dosyalarım" ad="Dosyalarım"', '<th className="sut-dar">Aşama</th>']) expect(a, x).toContain(x);
     const sira = ['İncelemenizi Bekleyen Teklifler', 'Parça İncelemesi', 'Yanıt Bekleyen Davetler', 'Ekspertiz Raporu', 'Eksper Dosyalarım'].map((x) => a.indexOf(`<Bolum b="${x}"`));
     expect(sira.every((x) => x > 0)).toBe(true); expect([...sira].sort((x, y) => x - y)).toEqual(sira);
