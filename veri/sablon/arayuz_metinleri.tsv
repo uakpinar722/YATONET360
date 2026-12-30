@@ -5612,3 +5612,16 @@ Onarım Yöntem Raporunu dosyanın Teknik Uzmanı hazırlar, Teknik Müdür onay
 Rapor Teknik Müdür onayındadır; onaylanınca bekleyen onarım iş emri kendiliğinden onaya gider.		
 Veri Föyü {} *		
 Veri föyü yüklendi.		
+{} Bu aşamanın bütün kalemleri tamam.		
+{} doğrulamaya gönderildi. Fatura Düzenleme Bildirimi gelince faturanızı Gönderilen Hakedişler altındaki Fatura Bilgisi bölümünden girersiniz.		
+{} Sıradaki: {}.		
+Ara hakediş · Doğrulanmış ilerleme %{} · Yarı tavan {} (ara ödemeler ve avans dahil {}) · Kalan {}		
+Ara hakediş aylık ya da {} dilimle verilir; bu tutardan az bir ara hakediş için bir sonraki tarih {}.		
+Ara Hakediş Brüt (EUR)		
+İş tamamlandı; kalan tutarın tamamı nihai hakedişle ödenir. Yalnız gerçekleşme kanıtını ekleyip gönderiniz.		
+Neden çekilemediğini kısaca yazınız		
+Nihai hakediş · Kalan {}		
+Nihai Hakediş (EUR)		
+Tutar en çok {} olabilir.		
+Açık dosyanız olduğu için izin süresince işlerinizi yürütecek vekili seçiniz.		
+İzin Süresince Vekil		

@@ -532,7 +532,7 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
     if (g.cekilemedi) {
       if (bolgeKalemi) return y.code(400).send({ hata: 'Hasar veya iş bölgesi fotoğrafını eklemenizi rica ederiz.' });
       if (!(await lst('LST_FOTO_CEKILEMEDI_NEDENI', g.cekilemedi))) return y.code(400).send({ hata: 'Çekilememe nedenini seçiniz.' });
-      if (g.cekilemedi === 'Diğer' && !g.cekilemediAciklama?.trim()) return y.code(400).send({ hata: 'Açıklama zorunludur.' });
+      if (g.cekilemedi === 'Diğer' && !g.cekilemediAciklama?.trim()) return y.code(400).send({ hata: 'Çekilemedi nedeni Diğer seçildiğinde Açıklama zorunludur. Eksik: Açıklama.', eksik: ['Açıklama'] }); // İZL-7, ZOR-1
       await b.db.query(`INSERT INTO gorsel_kanit (dosya_ref, asama, cekim_kalemi, ceken_ref, cekilemedi_nedeni, cekilemedi_aciklama) VALUES ($1,$2,$3,$4,$5,$6)`, [id, g.asama, g.kalem, o.kullanici, g.cekilemedi, g.cekilemediAciklama?.trim() || null]);
       return { tamam: true };
     }

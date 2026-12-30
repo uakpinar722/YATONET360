@@ -1,3 +1,4 @@
+import { EksikSatiri } from './Eksik';
 import { Blok, DosyaBaglami, OturumBaglami, SiradakiAdim, bekleyenSayilari } from './SiradakiAdim';
 import { FotografListesi } from './FotografListesi';
 import { bolumAc } from './DosyaBag';
@@ -838,7 +839,7 @@ function SahaBolumu({ id, d, belgeler, roller, yenile }: { id: string; d: DosyaA
   const [bKonum, setBKonum] = useTaslakDurum(`saha:${id}`, 'bKonum', ''); const [bBolge, setBBolge] = useTaslakDurum(`saha:${id}`, 'bBolge', ''); const [bAcik, setBAcik] = useTaslakDurum(`saha:${id}`, 'bAcik', ''); const [bOnem, setBOnem] = useTaslakDurum(`saha:${id}`, 'bOnem', 'Orta'); const [bHedef, setBHedef] = useTaslakDurum(`saha:${id}`, 'bHedef', '');
   const [gIs, setGIs] = useState(''); const [isKalemleri, setIsKalemleri] = useState<{ kimlik: string; teklif_no: string; sira_no: number; aciklama: string }[]>([]); // YG-381
   useEffect(() => { void istek<typeof isKalemleri>(`/dosya/${id}/is-kalemleri`).then(setIsKalemleri).catch(() => setIsKalemleri([])); }, [id]);
-  const [gAsama, setGAsama] = useState('Keşif'); const [gKalem, setGKalem] = useState(KALEMLER[0]!); const [gBelge, setGBelge] = useState(''); const [gBolge, setGBolge] = useState(''); const [gOlcek, setGOlcek] = useState(''); const [gNeden, setGNeden] = useState('');
+  const [gAsama, setGAsama] = useState('Keşif'); const [gKalem, setGKalem] = useState(KALEMLER[0]!); const [gBelge, setGBelge] = useState(''); const [gBolge, setGBolge] = useState(''); const [gOlcek, setGOlcek] = useState(''); const [gNeden, setGNeden] = useState(''); const [gAcik, setGAcik] = useState(''); const [gSonuc, setGSonuc] = useState(''); // İZL-7
   const [lmBelge, setLmBelge] = useState(''); const [iTur, setITur] = useState('Askı'); const [iNeden, setINeden] = useState(''); const [iGer, setIGer] = useState(''); const [iYapilan, setIYapilan] = useState(''); const [iAcik, setIAcik] = useState(''); const [iTeslim, setITeslim] = useState(''); const [iDev, setIDev] = useState('');
   const [kNeden, setKNeden] = useState(''); const [beyan, setBeyan] = useState(false);
   const [kk, setKk] = useState<Record<string, boolean>>({}); // DNT-114: kapanış kontrol maddeleri kullanıcıya sorulur
@@ -847,6 +848,8 @@ function SahaBolumu({ id, d, belgeler, roller, yenile }: { id: string; d: DosyaA
   useEffect(() => { void yukle(); }, [id]);
   const yap = async (f: () => Promise<any>, tamam?: string) => { setHata(''); setNot(''); try { await f(); if (tamam) setNot(tamam); await yukle(); yenile(); } catch (x) { setHata((x as Error).message); } };
   if (!v) return hata ? <div className="hata" role="alert">{hata}</div> : null;
+  // İZL-7: kayıttan sonra sonuç satırı ve sıradaki bekleyen kaleme geçiş (kutucuk yeniden yüklemede ✓ olur).
+  const gTamam = (m: string) => { const sonraki = KALEMLER.find((k) => k !== gKalem && !v.gorseller.some((g) => g.cekim_kalemi === k && g.asama === gAsama && (g.gorsel_no || g.cekilemedi_nedeni))); setGSonuc(sonraki ? `${m} Sıradaki: ${sonraki}.` : `${m} Bu aşamanın bütün kalemleri tamam.`); if (sonraki) setGKalem(sonraki); };
   const acikKesif = v.kesifler.find((k) => k.durum === 'Planlandı');
   const izinliSecenek = izinliListe;
   return (
@@ -931,8 +934,11 @@ function SahaBolumu({ id, d, belgeler, roller, yenile }: { id: string; d: DosyaA
         <SahaKonumu dosya={id} />
         <label htmlFor="gr-f">Yüklenmiş Fotoğraf</label><select id="gr-f" value={gBelge} onChange={(e) => setGBelge(e.target.value)}><option value="">Seçiniz</option>{belgeler.map((b) => <option key={b.kimlik} value={b.kimlik}>{b.ad}</option>)}</select>
         {isKalemleri.length > 0 && <><label htmlFor="gr-i">İş Kalemi</label><select id="gr-i" value={gIs} onChange={(e) => setGIs(e.target.value)}><option value="">Bağlama</option>{isKalemleri.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.teklif_no} · {x.sira_no}. {x.aciklama}</option>)}</select></>}
-        <button className="btn2 birincil" onClick={() => void yap(() => istek(`/dosya/${id}/gorsel`, { asama: gAsama, kalem: gKalem, belge: gBelge, bolge: gBolge || undefined, olcek: gOlcek || undefined, isKalemi: gIs || undefined }))}>Fotoğrafı Kaydet</button>
-        {!gKalem.startsWith('Bölge') && <><label htmlFor="gr-n">Çekilemedi Nedeni</label><select required id="gr-n" value={gNeden} onChange={(e) => setGNeden(e.target.value)}><option value="">Seçiniz</option>{CEKILEMEDI.map((x) => <option key={x}>{x}</option>)}</select><button className="btn2 hayir" disabled={!gNeden} onClick={() => void yap(() => istek(`/dosya/${id}/gorsel`, { asama: gAsama, kalem: gKalem, cekilemedi: gNeden }))}>Çekilemedi</button></>}
+        <button className="btn2 birincil" onClick={() => void yap(async () => { setGSonuc(''); const r = await istek<{ gorselNo: string }>(`/dosya/${id}/gorsel`, { asama: gAsama, kalem: gKalem, belge: gBelge, bolge: gBolge || undefined, olcek: gOlcek || undefined, isKalemi: gIs || undefined }); gTamam(`${gKalem}: fotoğraf kaydedildi (${r.gorselNo}). Kalem tamamlandı.`); setGBelge(''); })}>Fotoğrafı Kaydet</button>
+        {!gKalem.startsWith('Bölge') && <><label htmlFor="gr-n">Çekilemedi Nedeni</label><select required id="gr-n" value={gNeden} onChange={(e) => setGNeden(e.target.value)}><option value="">Seçiniz</option>{CEKILEMEDI.map((x) => <option key={x}>{x}</option>)}</select>{gNeden === 'Diğer' && <><label htmlFor="gr-na">Açıklama</label><input required id="gr-na" value={gAcik} onChange={(e) => setGAcik(e.target.value)} placeholder="Neden çekilemediğini kısaca yazınız" /></>}
+          <EksikSatiri eksik={[!gNeden && 'Çekilemedi Nedeni', gNeden === 'Diğer' && !gAcik.trim() && 'Açıklama'].filter((x): x is string => Boolean(x))} />
+          <button className="btn2 hayir" disabled={!gNeden || (gNeden === 'Diğer' && !gAcik.trim())} onClick={() => void yap(async () => { setGSonuc(''); await istek(`/dosya/${id}/gorsel`, { asama: gAsama, kalem: gKalem, cekilemedi: gNeden, cekilemediAciklama: gNeden === 'Diğer' ? gAcik.trim() : undefined }); gTamam(`${gKalem}: Çekilemedi olarak kaydedildi (${gNeden === 'Diğer' ? gAcik.trim() : gNeden}). Kalem tamamlandı.`); setGNeden(''); setGAcik(''); })}>Çekilemedi</button></>}
+        {gSonuc && <div className="not" role="status">{gSonuc}</div>}
       </Blok>
       {d.statu === 'Kapalı' && <YenidenAc id={id} yap={yap} />}
       {d.statu !== 'Kapalı' && d.rollerim.includes('Dosya Sorumlusu') && <BelgeTalebi id={id} yap={yap} />}
@@ -1015,7 +1021,7 @@ function BelgeTalebi({ id, yap }: { id: string; yap: (f: () => Promise<any>, tam
     <div className="yan"><label htmlFor="bt-l">İstenen Belgeler (Virgülle Ayırınız)</label><input required id="bt-l" value={l} onChange={(e) => setL(e.target.value)} />
     <label htmlFor="bt-s">Belgelerin İletilmesi İçin Son Tarih</label><input required id="bt-s" type="date" value={st} onChange={(e) => setSt(e.target.value)} /></div>
     <div className="dugmeler"><button className="btn2 birincil" disabled={!l.trim() || !st} onClick={() => void yap(() => istek(`/dosya/${id}/belge-talebi`, { belgeler: l.split(','), sonTarih: st }), 'Belge talebi yat sahibine gönderildi.').then(() => setL(''))}>Yat Sahibine Gönder</button>
-      <button className="btn2 ertele" onClick={() => void yap(() => istek(`/dosya/${id}/belge-talebi`, { eksikler: true, sonTarih: st }), 'Eksik belgeler yat sahibinden istendi.')}>Eksik Belgeleri İste</button>{/* YG-1439 */}
+      <button className="btn2 ertele" disabled={!st} title={st ? undefined : "Önce Belgelerin İletilmesi İçin Son Tarih alanını doldurunuz."} onClick={() => void yap(() => istek(`/dosya/${id}/belge-talebi`, { eksikler: true, sonTarih: st }), 'Eksik belgeler yat sahibinden istendi.')}>Eksik Belgeleri İste</button>{/* YG-1439 */}
       <button className="btn2 hayir" onClick={() => void yap(() => istek(`/dosya/${id}/belge-talebi`, { ulasilamadi: true }), 'Ulaşılamama bildirimi gönderildi.')}>Ulaşılamadı Bildir</button></div>
   </Blok>;
 }

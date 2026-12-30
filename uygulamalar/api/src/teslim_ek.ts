@@ -292,7 +292,7 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
     if (g.ony === 'ONY-10' && !g.kayitNo?.trim()) return y.code(400).send({ hata: 'Garanti kayıt numarasını yazmanızı rica ederiz.' });
     if (g.ony === 'ONY-06' && !g.teklifNo?.trim()) return y.code(400).send({ hata: 'Teklif numarasını yazmanızı rica ederiz.' });
     // YG-726: kullanım sınırı bildirimi alanları (yapılmayan iş, olası teknik etki, kullanım sınırı, önerilen kontrol).
-    if (g.ony === 'ONY-06' && (!g.yapilmayanIs?.trim() || !g.teknikEtki?.trim() || !g.kullanimSiniri?.trim() || !g.onerilenKontrol?.trim())) return y.code(400).send({ hata: 'Yapılmayan iş, olası teknik etki, kullanım sınırı ve önerilen kontrol zorunludur.' });
+    if (g.ony === 'ONY-06' && (!g.yapilmayanIs?.trim() || !g.teknikEtki?.trim() || !g.kullanimSiniri?.trim() || !g.onerilenKontrol?.trim())) { const eksik = [!g.yapilmayanIs?.trim() && 'Yapılmayan İş', !g.teknikEtki?.trim() && 'Olası Teknik Etki', !g.kullanimSiniri?.trim() && 'Kullanım Sınırı', !g.onerilenKontrol?.trim() && 'Önerilen Kontrol'].filter((x): x is string => Boolean(x)); return y.code(400).send({ hata: `Eksik: ${eksik.join(', ')}.`, eksik }); } // İZL-7 taraması: web formu bu alanları göndermiyordu; ZOR-1
     if (g.ony === 'ONY-09') { const he = await hizaEngeli(b.db, id); if (he) return y.code(409).send({ hata: he }); } // YG-409
     const d = await dosya(id); const t = await sahip(id);
     if (!t) return y.code(409).send({ hata: 'Yat sahibi kaydı bulunamadı.' });

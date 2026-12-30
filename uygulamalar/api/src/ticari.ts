@@ -1187,6 +1187,15 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     const bk = await izinBakiyesi(b.db, o.kullanici, Number(bugun.slice(0, 4)), bugun);
     return bk ? { yil: Number(bugun.slice(0, 4)), hak: bk.hak, kullanilan: bk.kullanilan, kalan: bk.hak - bk.kullanilan } : { yil: Number(bugun.slice(0, 4)), hak: 0, kullanilan: 0, kalan: 0 };
   });
+  // İZL-7 taraması: açık dosyası olan personelin izin talebinde vekil zorunluydu ama formda vekil alanı yoktu. Aday: aynı rolü taşıyan görevdeki LGM personeli, yoksa bütün LGM personeli.
+  s.get('/izin/vekil-adaylari', oturumlu, async (i, y) => {
+    const o = i.oturum!; if (o.grup !== 'LGM İç Rolü') return y.code(403).send({ hata: 'Bu sayfa LGM personeline açıktır.' });
+    const q = i.query as { adina?: string }; const kisi = q.adina === 'CEO' ? ((await b.db.query(`SELECT a.kullanici_ref FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE r.rol_adi = 'CEO' AND a.atama_durumu = 'Aktif' LIMIT 1`)).rows[0]?.kullanici_ref ?? o.kullanici) : o.kullanici;
+    const gerekli = Boolean((await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi a JOIN dosya d ON d.kimlik = a.dosya_ref WHERE a.kullanici_ref = $1 AND a.bitis_zamani IS NULL AND d.statu IN ('Açılış Kontrolünde', 'Aktif', 'Kontrollü Askıda') LIMIT 1`, [kisi])).rowCount);
+    const ayni = (await b.db.query(`SELECT DISTINCT h.kimlik, h.ad_soyad ad FROM rol_atamasi a JOIN rol_atamasi b ON b.rol_ref = a.rol_ref AND b.kullanici_ref <> a.kullanici_ref AND b.atama_durumu = 'Aktif' JOIN kullanici_hesabi h ON h.kimlik = b.kullanici_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND h.kullanici_grubu = 'LGM İç Rolü' ORDER BY h.ad_soyad`, [kisi])).rows;
+    const adaylar = ayni.length ? ayni : (await b.db.query(`SELECT kimlik, ad_soyad ad FROM kullanici_hesabi WHERE kullanici_grubu = 'LGM İç Rolü' AND kimlik <> $1 ORDER BY ad_soyad LIMIT 200`, [kisi])).rows;
+    return { gerekli, adaylar };
+  });
   s.post('/izin', oturumlu, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as { tur?: string; baslangic?: string; bitis?: string; vekil?: string; bolunmus?: boolean; adina?: string };
     const ks = await kayitSahibi(b.db, o.kullanici, g.adina, y); if (!ks) return y; const kisi = ks.kisi; // CEO-1: CEO girmez; CEO Asistanı "CEO adına" girer, CEO onaylar
@@ -1202,7 +1211,8 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
       if (bk.hak - bk.kullanilan < n) return y.code(409).send({ hata: `Bakiye yetersiz: kalan ${bk.hak - bk.kullanilan} gün.` });
       const be = await (await import('./ik.js')).izinBolumEngeli(b.db, kisi, { baslangic: g.baslangic, bitis: g.bitis, gun: n, bolunmus: g.bolunmus }, bk.hak, bk.kullanilan); if (be) return y.code(409).send({ hata: be }); // YG-949
     }
-    if ((await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi a JOIN dosya d ON d.kimlik = a.dosya_ref WHERE a.kullanici_ref = $1 AND a.bitis_zamani IS NULL AND d.statu IN ('Açılış Kontrolünde', 'Aktif', 'Kontrollü Askıda') LIMIT 1`, [kisi])).rowCount && !g.vekil) return y.code(400).send({ hata: 'Açık dosyanız var; vekil belirleyiniz.' });
+    if ((await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi a JOIN dosya d ON d.kimlik = a.dosya_ref WHERE a.kullanici_ref = $1 AND a.bitis_zamani IS NULL AND d.statu IN ('Açılış Kontrolünde', 'Aktif', 'Kontrollü Askıda') LIMIT 1`, [kisi])).rowCount && !g.vekil) return y.code(400).send({ hata: 'Açık dosyanız var; İzin Süresince Vekil alanından vekilinizi seçiniz. Eksik: İzin Süresince Vekil.', eksik: ['İzin Süresince Vekil'] });
+    if (g.vekil && (g.vekil === kisi || !(await b.db.query(`SELECT 1 FROM kullanici_hesabi WHERE kimlik = $1 AND kullanici_grubu = 'LGM İç Rolü'`, [g.vekil])).rowCount)) return y.code(400).send({ hata: 'Vekil, LGM personelinden ve sizden başka biri olmalıdır.' });
     return islem(async (c) => {
       const r = (await c.query(`INSERT INTO izin_talebi (personel_ref, izin_turu, baslangic, bitis, gun, vekil_ref, bolunmus, durum) VALUES ($1,$2,$3,$4,$5,$6,$7,'Birim Amirinde') RETURNING kimlik`, [kisi, g.tur, g.baslangic, g.bitis, n, g.vekil ?? null, Boolean(g.bolunmus)])).rows[0];
       const rl = (await c.query(`SELECT r.kimlik FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' ORDER BY (a.atama_turu <> 'Asıl'), (a.rol_ref IN (SELECT kimlik FROM rol WHERE rol_adi = 'Risk Uzmanı')), a.baslangic_tarihi LIMIT 1 /* YG-1690: ikiz görev asıl rol değildir */`, [kisi])).rows[0];
