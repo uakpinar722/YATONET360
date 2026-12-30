@@ -39,6 +39,8 @@ export function kartAciklamaSatirlari(metin: string): { etiket: string | null; d
  */
 export type OzetParca = { tur: 'ozet' | 'eksik' | 'sigorta' | 'diger'; metin: string };
 const kucuk = (x: string) => x.split(' ').map((k) => (/^[A-ZÇĞİÖŞÜ]{2,}$/u.test(k) ? k : k.toLocaleLowerCase('tr'))).join(' ');
+/** NET-1 C: eksik alan adları ekran etiketi biçiminde (kelime başları büyük; ve, ile, veya küçük). */
+const etiketBicimi = (x: string) => x.trim().split(' ').map((k, n) => (n > 0 && ['ve', 'ile', 'veya'].includes(k.toLocaleLowerCase('tr')) ? k.toLocaleLowerCase('tr') : /^[A-ZÇĞİÖŞÜ]{2,}$/u.test(k) ? k : k.charAt(0).toLocaleUpperCase('tr') + k.slice(1))).join(' ');
 /** İlk kelime büyük, diğerleri küçük ("Türkiye'de Sigortalı" → "Türkiye'de sigortalı"). */
 const cumleDuzeni = (x: string) => { const [b, ...s] = x.split(' '); return [b, ...s.map(kucuk)].join(' '); };
 /**
@@ -52,10 +54,10 @@ export function kartOzetParcalari(metin: string): OzetParca[] {
   for (const x of l) {
     if (eksikVar && x.etiket && x.etiket.toLocaleLowerCase('tr') === 'ilk durum' && /^eksik$/iu.test(x.deger)) continue;
     const ic = /^eksik\s*\(\s*eksik(?: bilgi)?\s*:\s*(.+)\)$/iu.exec(x.deger);
-    if (ic) { p.push({ tur: 'eksik', metin: `Eksik: ${ic[1]!.split(', ').map(kucuk).join(', ')}` }); continue; }
+    if (ic) { p.push({ tur: 'eksik', metin: `Eksik: ${ic[1]!.split(', ').map(etiketBicimi).join(', ')}` }); continue; }
     const et = x.etiket?.toLocaleLowerCase('tr') ?? '';
     if (!x.etiket || /^(ihtiyaç|özet|kısa özet|talep)$/u.test(et)) p.push({ tur: 'ozet', metin: `“${x.deger}”` });
-    else if (/^eksik/iu.test(x.etiket)) p.push({ tur: 'eksik', metin: `Eksik: ${x.deger.replace(/^eksik(?: bilgi)?\s*:\s*/iu, '').split(', ').map(kucuk).join(', ')}` });
+    else if (/^eksik/iu.test(x.etiket)) p.push({ tur: 'eksik', metin: `Eksik: ${x.deger.replace(/^eksik(?: bilgi)?\s*:\s*/iu, '').split(', ').map(etiketBicimi).join(', ')}` });
     else if (/^sigorta durumu$/u.test(et)) p.push({ tur: 'sigorta', metin: cumleDuzeni(x.deger) });
     else p.push({ tur: 'diger', metin: `${x.etiket}: ${x.deger}` });
   }

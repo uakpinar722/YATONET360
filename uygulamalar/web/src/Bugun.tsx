@@ -106,8 +106,8 @@ function KartOzet({ k }: { k: Kart }) {
   const parcalar = k.ozet ? kartOzetParcalari(k.ozet) : [];
   const ozet = parcalar.filter((x) => x.tur === 'ozet').map((x) => gosterimDuzeni(x.metin.replace(/^“|”$/g, ''))).join(' · ');
   const cipler = parcalar.filter((x) => x.tur !== 'ozet').slice(0, 3).map((x) => {
-    if (x.tur === 'eksik') { const l = x.metin.replace(/^Eksik:\s*/u, '').split(', ').filter(Boolean); const tam = `${l.length} eksik: ${l.join(', ')}`; return { s: 'sari', c: `⚠ ${tam.length > 48 ? `${l.length} eksik` : tam}`, t: tam }; }
-    return { s: x.tur === 'sigorta' ? 'gri' : 'lac', c: x.metin, t: x.metin };
+    if (x.tur === 'eksik') { const l = x.metin.replace(/^Eksik:\s*/u, '').split(', ').filter(Boolean); return { s: 'sari', c: `⚠ ${l.length} Eksik`, t: l.join(', '), l }; }
+    return { s: x.tur === 'sigorta' ? 'gri' : 'lac', c: x.metin, t: x.metin, l: undefined as string[] | undefined };
   });
   const hat = k.hatirlatma_zamani && k.hatirlatan_rol && !k.yukseltme ? `${k.hatirlatan_rol} hatırlattı` : null; // ESK-1 A: sahibin kartında vurgulu not
   const rozet = tekrar > 1 || rolu || k.beklemede || k.vekaleten || hat || (k.oncelik && k.oncelik !== 'Normal');
@@ -118,6 +118,8 @@ function KartOzet({ k }: { k: Kart }) {
       {hat && <Rozet s="turuncu" c={hat} />}{tekrar > 1 && <Rozet s="kirmizi" c={`${tekrar} ${/Yedek/u.test(k.tur) ? 'Gece' : 'Kez'}`} />}{rolu && <Rozet s="lac kart-rol" c={rolu} />}{k.vekaleten && <Rozet s="gri" c="Vekâleten" />}{k.beklemede && <Rozet s="sari" c="Beklemede" />}{k.oncelik && k.oncelik !== 'Normal' && <Rozet s={ONCELIK[k.oncelik] ?? 'gri'} c={k.oncelik} />}
       {cipler.map((x) => <span key={x.c} className={`kart-cip kc-${x.s}`} title={x.t}>{x.c}</span>)}
     </div>}
+    {/* NET-1 C: eksik alanlar çiplerin hemen altında madde işaretli kısa liste (en çok 3, sonra "+n diğer"), etiket biçiminde. */}
+    {(() => { const e = cipler.find((x) => x.l)?.l ?? []; return e.length > 0 && <ul className="kart-eksik-liste">{e.slice(0, 3).map((a) => <li key={a}>{a}</li>)}{e.length > 3 && <li className="kel-diger">+{e.length - 3} diğer</li>}</ul>; })()}
   </>;
 }
 /** KRT-2 C: tamamı büyük harfle yazılmış özet yalnız gösterimde cümle düzenine çevrilir (veri değişmez). */

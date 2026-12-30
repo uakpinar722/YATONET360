@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { eksikSayisi, kucukAd, tamamlanacakSatirlari, veIle } from '../../web/src/tamamlanacak.js';
+import { eksikSayisi, etiketAdi, tamamlanacakSatirlari, veIle } from '../../web/src/tamamlanacak.js';
 
 /** EKP-1 ve NET-1 (CEO 30.12.2026): Dosya sayfasındaki tek "Tamamlanacak Bilgiler" paneli ve eksik satırı dili. */
 const WEB = join(import.meta.dirname, '..', '..', 'web', 'src');
@@ -13,17 +13,17 @@ describe('EKP-1 Tamamlanacak Bilgiler', () => {
     expect(l.map((x) => [x.grup, x.tur, x.bolum])).toEqual([
       ['Acil açılış', 'gecmis', 'Yat'], ['Yat bilgisi', 'engel', 'Yat'], ['Belgeler', 'diger', 'Belgeler'], ['Klas ve kullanım', 'diger', 'Yat'], ['Malik', 'diger', 'Taraflar'], ['Dosya bilgisi', 'diger', 'Taraflar']]);
     expect(l[0]!.eksik).toBe('Süre 19.12.2026 tarihinde doldu');
-    expect(l[1]!.eksik).toBe('Marka, boy, gövde malzemesi ve tahrik');
+    expect(l[1]!.eksik).toBe('Marka, Boy, Gövde Malzemesi ve Tahrik');
     expect(l[1]!.neden).toMatch(/^Teknik Uzman ataması ve Teklif aşamasına geçiş bunu bekler/);
-    expect(l[5]!.eksik).toBe('Olay tarihi ve yat sahibi kaydı');
+    expect(l[5]!.eksik).toBe('Olay Tarihi ve Yat Sahibi Kaydı');
     expect(eksikSayisi({ eksikYat: ['boy'], eksikDosya: ['Olay tarihi'] })).toBe(2);
   });
   it('yalnız tahrik eksikse Teknik Uzman atamasından söz edilmez; eksik yoksa satır yok', () => {
     expect(tamamlanacakSatirlari({ eksikYat: ['tahrik'] })[0]!.neden).toBe('Teklif aşamasına geçiş bunu bekler.');
     expect(tamamlanacakSatirlari({})).toEqual([]);
   });
-  it('cümle dili: küçük harf (kısaltmalar korunur) ve "ve" ile birleştirme', () => {
-    expect(kucukAd('Fatura PDF')).toBe('fatura PDF');
+  it('cümle dili: alan adı etiket biçiminde (kısaltmalar korunur) ve "ve" ile birleştirme', () => {
+    expect(etiketAdi('fatura PDF')).toBe('Fatura PDF'); expect(etiketAdi('olay tarihi ve olay yeri')).toBe('Olay Tarihi ve Olay Yeri');
     expect(veIle(['a', 'b', 'c'])).toBe('a, b ve c'); expect(veIle(['a'])).toBe('a');
   });
   it('dosya sayfasında eski ayrı eksik satırları kalmadı; panel ve tamam satırı kullanılır', () => {

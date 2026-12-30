@@ -13,8 +13,8 @@ export type TamamlanacakSatir = { grup: string; tur: 'gecmis' | 'engel' | 'diger
 
 /** "a, b ve c" biçiminde birleştirir. */
 export const veIle = (l: string[]) => (l.length <= 1 ? l.join('') : `${l.slice(0, -1).join(', ')} ve ${l[l.length - 1]}`);
-/** Alan adını cümle içinde küçük harfle yazar; kısaltmalar (PDF, TC, EUR) korunur. */
-export const kucukAd = (x: string) => x.split(' ').map((k) => (/^[A-ZÇĞİÖŞÜ]{2,}$/.test(k) ? k : k.toLocaleLowerCase('tr'))).join(' ');
+/** NET-1 C (CEO 30.12.2026): alan adı cümle içinde de ekran etiketi biçiminde yazılır (kelime başları büyük; ve, ile, veya küçük; kısaltmalar korunur). */
+export const etiketAdi = (x: string) => x.trim().split(/\s+/).map((k, n) => (n > 0 && ['ve', 'ile', 'veya'].includes(k.toLocaleLowerCase('tr')) ? k.toLocaleLowerCase('tr') : /^[A-ZÇĞİÖŞÜ]{2,}$/.test(k) ? k : k.charAt(0).toLocaleUpperCase('tr') + k.slice(1))).join(' ');
 const gunAy = (iso: string) => iso.slice(0, 10).split('-').reverse().join('.');
 const bas = (x: string) => x.charAt(0).toLocaleUpperCase('tr') + x.slice(1);
 
@@ -23,17 +23,17 @@ export function tamamlanacakSatirlari(d: EksikGirdisi): TamamlanacakSatir[] {
   const a = d.acilAcilis;
   if (a) l.push({ grup: 'Acil açılış', tur: a.asildi ? 'gecmis' : 'diger', bolum: 'Yat', dugme: 'Tamamla',
     eksik: a.hedef ? (a.asildi ? `Süre ${gunAy(a.hedef)} tarihinde doldu` : `${gunAy(a.hedef)} tarihine kadar tamamlanır`) : 'Acil açılış eksikleri tamamlanır',
-    neden: `${a.gerekce ? `${bas(kucukAd(a.gerekce))}; ` : ''}paneldeki diğer eksikler girilince bu satır kalkar.` });
+    neden: `${a.gerekce ? `${bas(a.gerekce)}; ` : ''}paneldeki diğer eksikler girilince bu satır kalkar.` });
   const yat = d.eksikYat ?? [];
   if (yat.length) {
     const bg = yat.some((x) => x === 'boy' || x === 'gövde malzemesi');
-    l.push({ grup: 'Yat bilgisi', tur: 'engel', bolum: 'Yat', dugme: 'Tamamla', eksik: bas(veIle(yat.map(kucukAd))), alanlar: yat,
+    l.push({ grup: 'Yat bilgisi', tur: 'engel', bolum: 'Yat', dugme: 'Tamamla', eksik: veIle(yat.map(etiketAdi)), alanlar: yat,
       neden: bg ? 'Teknik Uzman ataması ve Teklif aşamasına geçiş bunu bekler; ruhsattan, ruhsat yoksa kaptana veya yat sahibine telefonla sorunuz.' : 'Teklif aşamasına geçiş bunu bekler.' });
   }
   if (d.eksikBelge?.length) l.push({ grup: 'Belgeler', tur: 'diger', bolum: 'Belgeler', dugme: 'Tamamla', eksik: d.eksikBelge.join(', '), alanlar: d.eksikBelge });
-  if (d.eksikKlas?.length) l.push({ grup: 'Klas ve kullanım', tur: 'diger', bolum: 'Yat', dugme: 'Tamamla', eksik: bas(veIle(d.eksikKlas.map(kucukAd))), alanlar: d.eksikKlas });
+  if (d.eksikKlas?.length) l.push({ grup: 'Klas ve kullanım', tur: 'diger', bolum: 'Yat', dugme: 'Tamamla', eksik: veIle(d.eksikKlas.map(etiketAdi)), alanlar: d.eksikKlas });
   for (const m of d.eksikMalik ?? []) l.push({ grup: 'Malik', tur: 'diger', bolum: m.startsWith('Yat belgesindeki') ? 'Taraflar' : 'Yat Malikleri', dugme: 'Tamamla', eksik: m });
-  if (d.eksikDosya?.length) l.push({ grup: 'Dosya bilgisi', tur: 'diger', bolum: 'Taraflar', dugme: 'Tamamla', eksik: bas(veIle(d.eksikDosya.map(kucukAd))), alanlar: d.eksikDosya });
+  if (d.eksikDosya?.length) l.push({ grup: 'Dosya bilgisi', tur: 'diger', bolum: 'Taraflar', dugme: 'Tamamla', eksik: veIle(d.eksikDosya.map(etiketAdi)), alanlar: d.eksikDosya });
   const sira = { gecmis: 0, engel: 1, diger: 2 } as const;
   return l.map((x, n) => ({ x, n })).sort((p, q) => sira[p.x.tur] - sira[q.x.tur] || p.n - q.n).map((p) => p.x);
 }

@@ -32,8 +32,8 @@ describe('KRT-1 Bugün kartları', () => {
     expect(k).not.toContain('ortak_statu'); expect(k).not.toContain('c="Gecikmiş"');
     const d = govde('KartSonDurum'); expect(d).toContain('gecikti'); expect(d).toContain('Son: {kisa}');
     const o = govde('KartOzet'); expect(o).toContain('title={ozet}'); expect(o).toContain('className="kart-cipler"'); // KRT-2 C: özet ayrı satır, bilgiler çip expect(o).toContain('aria-expanded={ac}');
-    expect(kartOzetMetni('İlk Durum: Eksik · Eksik Bilgi: olay tarihi, olay yeri · İhtiyaç: Pervane hasarı')).toBe('“Pervane hasarı” · Eksik: olay tarihi, olay yeri'); // KRT-2 B: önce özet
-    expect(kartOzetMetni('İlk Durum: Eksik (Eksik: olay tarihi, olay yeri)')).toBe('Eksik: olay tarihi, olay yeri');
+    expect(kartOzetMetni('İlk Durum: Eksik · Eksik Bilgi: olay tarihi, olay yeri · İhtiyaç: Pervane hasarı')).toBe('“Pervane hasarı” · Eksik: Olay Tarihi, Olay Yeri'); // KRT-2 B: önce özet
+    expect(kartOzetMetni('İlk Durum: Eksik (Eksik: Olay Tarihi, Olay Yeri)')).toBe('Eksik: Olay Tarihi, Olay Yeri');
     expect(kartOzetMetni('Sigorta: Bildirildi · Not: Önceki değer korunur')).toBe('Sigorta: Bildirildi · Not: Önceki değer korunur');
     const css = readFileSync(join(WEB, 'stil_kabuk.css'), 'utf8');
     expect(css).toMatch(/KRT-2 A \(CEO 30\.12\.2026/); expect(css).toContain('.ozet.kart-sol.kart-gec'); expect(css).toContain('text-overflow: ellipsis');
