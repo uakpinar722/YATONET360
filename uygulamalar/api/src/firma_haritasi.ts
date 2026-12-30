@@ -12,12 +12,12 @@ export const NOKTA_GRUBU_SQL = `CASE WHEN ad ~* '(tersane|çekek|cekek)' THEN 'T
 /** YG-364: ağ statüsü renkleri; çıkarılmış ve reddedilmiş firma haritada yoktur. */
 export function firmaRengi(f: { kayit_asamasi: string; ag_statusu: string; risk_derecesi: string | null }): { renk: string; etiket: string } | null {
   if (f.ag_statusu === 'Çıkarıldı' || f.kayit_asamasi === 'Reddedildi') return null;
-  if (f.kayit_asamasi === 'Aday') return { renk: '#cfd4da', etiket: 'Değerlendirilmemiş Aday' };
+  if (f.kayit_asamasi === 'Aday') return { renk: '#8E7CC3', etiket: 'Değerlendirilmemiş Aday' } /* CEO 30.12.2026: soluk gri yerine belirgin mor; Pasif griden ayrışır */;
   if (f.kayit_asamasi === 'Başvuru' || f.kayit_asamasi === 'İncelemede') return { renk: '#2f6fd6', etiket: 'Sicil İncelemesindeki Aday' };
   if (f.ag_statusu === 'Aktif') return f.risk_derecesi === 'Tercihli' ? { renk: '#0b6b2e', etiket: 'Aktif–Tercihli' } : f.risk_derecesi === 'Yakın İzleme' ? { renk: '#e0b100', etiket: 'Aktif–Yakın İzleme' } : { renk: '#36a852', etiket: 'Aktif–Standart' };
   if (f.ag_statusu === 'Kısıtlı') return { renk: '#f08a24', etiket: 'Kısıtlı' };
   if (f.ag_statusu === 'Geçici Askıda' || f.ag_statusu === 'Askıda') return { renk: '#d22d2d', etiket: f.ag_statusu };
-  return { renk: '#8a8f96', etiket: 'Pasif' };
+  return { renk: '#5F6670', etiket: 'Pasif' };
 }
 
 export const mesafeKm = (a: number, b: number, c: number, d: number) => { const r = Math.PI / 180; const x = Math.sin(((c - a) * r) / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin(((d - b) * r) / 2) ** 2; return Math.round(6371 * 2 * Math.asin(Math.sqrt(x)) * 10) / 10; };

@@ -2485,3 +2485,7 @@ dl.ozet-tanim .ot-grup:first-child .ot-grup-bas { margin-top: 0; }
 /* CEO 30.12.2026: iş tablolarında sütunlar eşit dağılır; en sağda sabit genişlikte "Dosyayı Aç" düğmesi */
 table.is-tablo th.it-ac, table.is-tablo td.it-ac { width: 130px; text-align: right; overflow: visible; }
 table.is-tablo td.it-ac .btn2 { margin: 0; white-space: nowrap; }
+/* CEO 30.12.2026: harita seçim kutularında işaretler içi dolu ve biraz büyük; renk belirgin */
+.hk-kare { width: 12px; height: 12px; border-radius: 2px; box-sizing: border-box; }
+.hk-ucgen { border-left-width: 7px; border-right-width: 7px; border-bottom-width: 13px; }
+.hk-daire { width: 13px; height: 13px; }
