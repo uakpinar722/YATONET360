@@ -632,7 +632,7 @@ export async function teklifOlustur(c: PoolClient, d: Record<string, any>, h: Te
     for (const x of (await c.query(`UPDATE firma_fiyat_teklifi SET durum = 'Seçilmedi' WHERE dosya_ref = (SELECT dosya_ref FROM firma_fiyat_teklifi WHERE kimlik = $1) AND kimlik <> $1 AND durum = 'Gönderildi' RETURNING kimlik, teklif_no, kurulus_ref`, [g.firmaTeklifi])).rows)
       await bildir(c, { olay: `firma-teklif-sonuc:${x.kimlik}`, kullanicilar: await fk(x.kurulus_ref), baslik: `${x.teklif_no} · Teklif Sonucu: Seçilmedi` }); }
   // DNT-141: teklif hazırlanınca "Fiyat Teklifi Hazırla" görevi kendiliğinden kapanır (cetvel görevi; ek teklifte ana teklif görevi). Önceden elle "Tamamlandı" deniyordu.
-  // T3-103: teklife bağlı kart ("Sigortaca Onaylanmayan Kalemler İçin Teklif") yalnız yeni teklif o teklifin onaylanmayan ana kalemlerinin hepsini içeriyorsa kapanır;
+  // T3-103: teklife bağlı kart ("Onaylanmayan Kalemler (Sigorta) İçin Teklif") yalnız yeni teklif o teklifin onaylanmayan ana kalemlerinin hepsini içeriyorsa kapanır;
   // bir kısmını içeriyorsa özeti kalan sayıyla güncellenir; ilgisiz ek teklif (başka kapsam) kartı kapatmaz.
   { const cv = (await c.query(`SELECT cetvel_ref FROM fiyat_teklifi WHERE kimlik = $1`, [t.kimlik])).rows[0];
     if (cv?.cetvel_ref) await kartlariKapat(c, { tur: 'Fiyat Teklifi Hazırla', nesne: String(cv.cetvel_ref), durum: ['Bekliyor'] });
@@ -1195,7 +1195,7 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
       let ekTeklif: string | null = null;
       if (sahip && g.karar === 'Kısmi Onay') {
         await yatTarafinaYaz(c, { olay: `bld39:${t.kimlik}`, kod: 'BLD-39', dil, konu: `${t.dosya_no} Bilgilendirme`, telefon: sahip.telefon, eposta: sahip.eposta, alanlar: alan });
-        await kartAc(c, { tur: 'Fiyat Teklifi Hazırla', baslik: `${t.dosya_no} · Sigortaca Onaylanmayan Kalemler İçin Teklif`, ozet: `${kalemler.length - onayli.length} kalem`, kategori: 'islem', sahipKullanici: t.hazirlayan_ref, nesneTuru: 'Teklif', nesneKimligi: t.kimlik });
+        await kartAc(c, { tur: 'Fiyat Teklifi Hazırla', baslik: `${t.dosya_no} · Onaylanmayan Kalemler (Sigorta) İçin Teklif`, ozet: `${kalemler.length - onayli.length} kalem`, kategori: 'islem', sahipKullanici: t.hazirlayan_ref, nesneTuru: 'Teklif', nesneKimligi: t.kimlik });
         ekTeklif = 'gerekli';
       }
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sigorta Kararı', nesneTuru: 'Teklif', nesneKimligi: t.kimlik, yeni: { karar: g.karar, tutar: tutarOnay, onaylayan: taraf }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });

@@ -36,7 +36,7 @@ async function kararUygula(c: PoolClient, t: Record<string, any>, onaylananSira:
   if (karar === 'Tam Onay' || karar === 'Kısmi Onay') await (await import('./belge_uret.js')).sigortaOnayBelgesiUret(c, t.kimlik); // YG-1569
   // YG-455: portal kısmi onayında onaylanmayan kalemler için yat sahibine ayrı teklif görevi kendiliğinden açılır (yazılı onay girişindeki gibi).
   if (karar === 'Kısmi Onay' && t.hazirlayan_ref) { const { kartAc } = await import('./is_motoru.js'); const dn = (await c.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [t.dosya_ref])).rows[0]?.dosya_no;
-    await kartAc(c, { tur: 'Fiyat Teklifi Hazırla', baslik: `${dn} · Sigortaca Onaylanmayan Kalemler İçin Teklif`, ozet: `${kalemler.length - onayli.length} kalem`, kategori: 'islem', sahipKullanici: t.hazirlayan_ref, nesneTuru: 'Teklif', nesneKimligi: t.kimlik }); }
+    await kartAc(c, { tur: 'Fiyat Teklifi Hazırla', baslik: `${dn} · Onaylanmayan Kalemler (Sigorta) İçin Teklif`, ozet: `${kalemler.length - onayli.length} kalem`, kategori: 'islem', sahipKullanici: t.hazirlayan_ref, nesneTuru: 'Teklif', nesneKimligi: t.kimlik }); }
   if (karar !== 'Ret' && t.d_statu === 'Aktif' && t.asama !== 'Uygulama') await statuYaz(c, { kimlik: t.dosya_ref, statu: 'Aktif', asama: t.asama }, { statu: 'Aktif', asama: 'Uygulama' }, `Sigorta kararı: ${karar}`, kaydeden, 'Operasyon Müdürü');
   if (karar !== 'Ret') { await (await import('./sure_uzatim.js')).ekTeklifSuresiUygula(c, t.kimlik, kaydeden); /* T3-114: portal onayında da ek süre işlenir */ await (await import('./firma_onarim.js')).ekIsEmriHazirla(c, t.kimlik, kaydeden); } // T3-102
   return { karar, tutar, onaylanmayan: kalemler.length - onayli.length };
