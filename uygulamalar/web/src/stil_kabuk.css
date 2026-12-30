@@ -2416,15 +2416,18 @@ details.kart-grup > summary .oz-ek.oz-kirmizi { color: var(--hata); font-weight:
 .aciklama .ack-etiket { font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--lac); }
 /* BTN-3 (CEO 30.12.2026): iki düğme katmanı. Kart, bölüm veya formdaki tek ana işlem DOLU; ikincil işlemler (Tamamlandı, Ertele, Sorumluya Hatırlat, Düzenle, Kaldır…)
    aynı renkte ÇERÇEVELİ (.cerceve): beyaz zemin, renkli kenar ve yazı. Gezinme (Vazgeç, Geri, Kapat) en hafif açık lacivert tondur. Kapalı düğme rengini korur, soluklaşır. */
-.btn2.cerceve { background: #fff; border-width: 1.5px; box-shadow: none; }
-.btn2.birincil.cerceve, .btn2.git.cerceve { color: #182844; border-color: #23365E; }
-.btn2.birincil.cerceve:hover:not(:disabled), .btn2.git.cerceve:hover:not(:disabled) { background: #EEF2F8; }
-.btn2.evet.cerceve, .btn2.btn-olumlu.cerceve { color: #1E6B3A; border-color: #2E8B57; }
-.btn2.evet.cerceve:hover:not(:disabled), .btn2.btn-olumlu.cerceve:hover:not(:disabled) { background: #EAF5EE; }
-.btn2.ertele.cerceve { color: #8A5A12; border-color: #B7791F; }
-.btn2.ertele.cerceve:hover:not(:disabled) { background: #FBF3E6; }
-.btn2.hayir.cerceve, .btn2.btn-olumsuz.cerceve { color: var(--hata); border-color: var(--hata); }
-.btn2.hayir.cerceve:hover:not(:disabled), .btn2.btn-olumsuz.cerceve:hover:not(:disabled) { background: #FBEDEB; }
+/* BTN-4 B (CEO 30.12.2026): ikincil katman (.cerceve) beyaz çerçeveli değil YUMUŞAK DOLGU: zemin rengin açık tonu, yazı aynı rengin koyu tonu, kenar aynı tonda ince.
+   Üstüne gelince ton bir kademe koyulaşır; odak halkası görünür kalır; kapalıyken aynı renk, soluk. Kontrast (WCAG AA ≥ 4,5): yeşil 6,92 · turuncu 6,38 · kırmızı 7,00 · lacivert 11,95. */
+.btn2.cerceve { border-width: 1px; box-shadow: none; font-weight: 700; }
+.btn2.birincil.cerceve, .btn2.git.cerceve { background: #E1E8F3; color: #182844; border-color: #C9D5E7; }
+.btn2.birincil.cerceve:hover:not(:disabled), .btn2.git.cerceve:hover:not(:disabled) { background: #CED9EA; }
+.btn2.evet.cerceve, .btn2.btn-olumlu.cerceve { background: #E3F2E8; color: #1A5C32; border-color: #C5E3CF; }
+.btn2.evet.cerceve:hover:not(:disabled), .btn2.btn-olumlu.cerceve:hover:not(:disabled) { background: #CDE8D6; }
+.btn2.ertele.cerceve { background: #FCEBD2; color: #7A4A0C; border-color: #F3D6AA; }
+.btn2.ertele.cerceve:hover:not(:disabled) { background: #F8DDB4; }
+.btn2.hayir.cerceve, .btn2.btn-olumsuz.cerceve { background: #FBE1DD; color: #8E241A; border-color: #F1C3BC; }
+.btn2.hayir.cerceve:hover:not(:disabled), .btn2.btn-olumsuz.cerceve:hover:not(:disabled) { background: #F6CBC4; }
+.btn2.cerceve:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .btn2:not(.birincil):not(.git):not(.evet):not(.ertele):not(.hayir):not(.btn-olumlu):not(.btn-olumsuz) { box-shadow: none; }
 /* BTN-1 (CEO 30.12.2026): altı çizili işlem bağlantıları küçük düğmedir. .gezinme açıkça gezinme katmanını işaretler (Geri, Vazgeç, ← Ana Sayfa): renksiz, en hafif ton. */
 .btn2.gezinme { background: linear-gradient(180deg, #F5F8FC, #E8EEF6); border-color: #B9C7DA; color: var(--lac); font-weight: 600; box-shadow: none; }

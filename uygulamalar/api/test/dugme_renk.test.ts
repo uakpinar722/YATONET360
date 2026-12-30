@@ -76,6 +76,10 @@ describe('Düğme renkleri', () => {
     expect(cokDolu).toEqual([]);
     const css = readFileSync(join(WEB, 'stil_kabuk.css'), 'utf8');
     for (const r of ['birincil', 'evet', 'ertele', 'hayir']) expect(css).toMatch(new RegExp(`\\.btn2\\.${r}\\.cerceve[ ,]`));
-    expect(css).toContain('.btn2.cerceve { background: #fff;');
+    // BTN-4 B: ikincil katman yumuşak dolgu (açık ton zemin, koyu ton yazı), beyaz çerçeveli değil
+    expect(css).toContain('.btn2.evet.cerceve, .btn2.btn-olumlu.cerceve { background: #E3F2E8; color: #1A5C32;');
+    expect(css).toContain('.btn2.ertele.cerceve { background: #FCEBD2; color: #7A4A0C;');
+    expect(css).toContain('.btn2.cerceve:focus-visible');
+    expect(css).not.toContain('.btn2.cerceve { background: #fff;');
   });
 });
