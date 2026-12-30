@@ -88,6 +88,13 @@ describe('teslim (YG-481, YG-1435, YG-1498, YG-088)', () => {
     const sh = al.find((x) => x.taraf_rolu === 'Yat Sahibi')!; expect(sh).toBeTruthy();
     expect((await o.ist('POST', `/api/dosya/${d.kimlik}/teslim-alici-dogrula`, ds, { alici: sh.kimlik, yontem: 'Uydurma' })).statusCode).toBe(400);
     expect((await o.ist('POST', `/api/dosya/${d.kimlik}/teslim-alici-dogrula`, ds, { alici: sh.kimlik, yontem: 'Kimlik Belgesi' })).statusCode).toBe(200);
+    // T3-203: Teslim aşaması olmadan reddedilir; geri alma teslim başlamadan gerekçeyle yapılır.
+    expect((await o.ist('POST', `/api/dosya/${d.kimlik}/teslime-hazir`, ds, {})).json().hata).toContain('Teslim aşamasındayken');
+    await o.sup.query(`UPDATE dosya SET asama = 'Teslim' WHERE kimlik = $1`, [d.kimlik]);
+    expect((await o.ist('POST', `/api/dosya/${d.kimlik}/teslime-hazir`, ds, {})).statusCode).toBe(200);
+    expect((await o.ist('POST', `/api/dosya/${d.kimlik}/teslime-hazir-geri-al`, ds, { gerekce: 'kısa' })).statusCode).toBe(400);
+    const ga = await o.ist('POST', `/api/dosya/${d.kimlik}/teslime-hazir-geri-al`, ds, { gerekce: 'Onarım henüz bitmedi, yanlış gönderildi' }); expect(ga.statusCode, ga.body).toBe(200);
+    expect((await o.sup.query(`SELECT teslime_hazir_zamani FROM dosya WHERE kimlik = $1`, [d.kimlik])).rows[0].teslime_hazir_zamani).toBeNull();
     const r = await o.ist('POST', `/api/dosya/${d.kimlik}/teslime-hazir`, ds, {}); expect(r.statusCode, r.body).toBe(200);
     expect((await o.ist('POST', `/api/dosya/${d.kimlik}/teslime-hazir`, ds, {})).statusCode).toBe(409);
     await teslimIsle(o.db, new Date(Date.now() + 8 * 86_400_000));

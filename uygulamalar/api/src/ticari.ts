@@ -408,7 +408,14 @@ kapanisKapisi(async (db, d, cikis) => {
 });
 
 onaySonucKaydet('ONY-27', async (c, t, karar, k) => {
+  if (karar === 'Reddedildi') { // T3-227: ret teslim kaydını kapatır; Dosya Sorumlusu eksikleri giderip teslimi yeniden başlatır
+    const ip = await teslimKaydiKayitGuncelle(c, { dosya_ref: esit(t.dosya_ref), durum: 'Onay Bekliyor' }, { durum: 'İptal' });
+    const d = (await c.query(`SELECT dosya_no, dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1`, [t.dosya_ref])).rows[0];
+    if (ip.rowCount && d?.dosya_sorumlusu_ref) await kartAc(c, { tur: 'Teslimi Yeniden Başlat', kategori: 'gorev', baslik: `${d.dosya_no} · Yat Sahibi Teslimi Onaylamadı`, ozet: `Yat sahibi teslim onayını vermedi${k.form?.gerekce ? `: ${String(k.form.gerekce).slice(0, 200)}` : ''}. Yat sahibiyle görüşüp eksikleri gideriniz; ardından Teslim bölümünden Teslimi Başlat ile yeniden başlatınız.`, oncelik: 'Yüksek', sahipKullanici: d.dosya_sorumlusu_ref, nesneTuru: 'Dosya', nesneKimligi: t.dosya_ref });
+    return;
+  }
   if (karar !== 'Onaylandı') return;
+  await kartKapat(c, 'Teslimi Yeniden Başlat', t.dosya_ref);
   // YG-475, YG-414: Kabul veya Koşullu Kabul (çekinceli); çekince kayda geçer.
   const ts = (await teslimKaydiKayitGuncelle(c, { dosya_ref: esit(t.dosya_ref), durum: 'Onay Bekliyor' }, { durum: 'Teslim Edildi', teslim_alan: t.alici_ad, teslim_zamani: k.zaman, alici_turu: 'Yat Sahibi', karar: k.form?.teslimKarar === 'Koşullu Kabul' ? 'Koşullu Kabul' : 'Kabul', cekince: k.form?.cekince?.trim() || null }, ['kimlik'])).rows[0];
   if (ts) {
@@ -1023,7 +1030,13 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     if (!sah) return y.code(409).send({ hata: 'Yat sahibi kaydı yoktur.' });
     return islem(async (c) => {
       await c.query(`SELECT 1 FROM dosya WHERE kimlik = $1 FOR UPDATE`, [id]); // DNT-27: çift teslim başlatma ve iki ONY-27 SMS'i engellenir
-      if ((await c.query(`SELECT 1 FROM teslim_kaydi WHERE dosya_ref = $1 AND durum = 'Onay Bekliyor'`, [id])).rowCount) throw Object.assign(new Error('Bu dosyada yat sahibinin onayını bekleyen teslim vardır.'), { statusCode: 409 });
+      if ((await c.query(`SELECT 1 FROM teslim_kaydi WHERE dosya_ref = $1 AND durum = 'Onay Bekliyor'`, [id])).rowCount) {
+        // T3-227: onay bağlantısının süresi dolduysa (ya da onay talebi kalmadıysa) eski kayıt İptal olur ve teslim yeniden başlar; geçerli bağlantı varsa beklenir.
+        if (!(await c.query(`SELECT 1 FROM onay_talebi WHERE dosya_ref = $1 AND ony_kod = 'ONY-27' LIMIT 1`, [id])).rowCount || (await c.query(`SELECT 1 FROM onay_talebi WHERE dosya_ref = $1 AND ony_kod = 'ONY-27' AND durum = 'Bekliyor' AND son_gecerlilik > now() LIMIT 1`, [id])).rowCount) throw Object.assign(new Error('Bu dosyada yat sahibinin onayını bekleyen teslim vardır; onay bağlantısı hâlâ geçerlidir.'), { statusCode: 409 });
+        await teslimKaydiKayitGuncelle(c, { dosya_ref: esit(id), durum: 'Onay Bekliyor' }, { durum: 'İptal' });
+        await (await import('./onay_arayuz.js')).onayTalebiGuncelle(c, { dosya_ref: id, ony_kod: 'ONY-27', durum: 'Bekliyor' }, { durum: 'İptal' });
+      }
+      await kartKapat(c, 'Teslimi Yeniden Başlat', id);
       const dil = dilKod(d.yazisma_dili);
       const s0 = (await c.query(`SELECT metin FROM sablon_metni WHERE kod = 'ONY-27' AND dil = $1 AND durum = 'Yürürlükte' ORDER BY surum DESC LIMIT 1`, [dil])).rows[0];
       const zaman = new Date().toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });

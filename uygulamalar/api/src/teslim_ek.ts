@@ -8,7 +8,7 @@ import { gonderimIsleyici } from './sigorta_gonderim.js';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
 import { dilKod, doganGorevAc, rolId, yatTarafinaYaz } from './ihbar.js';
-import { kartAc, kartKapat } from './is_motoru.js';
+import { kartAc, kartKapat, kartlariKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { gunAy, tutar } from './metin.js';
 import { onayFormKaydet, onaySonucKaydet, onayTalebiAc } from './onay.js';
@@ -467,6 +467,10 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
     if (d.teslime_hazir_zamani) return y.code(409).send({ hata: 'Hazır bildirimi yapılmıştır.' });
     // YG-1867: Teslime Hazır bildirimi dosyanın Dosya Sorumlusundadır; DNT-113 ile Yedek Sorumlu da yapar (yukarıdaki dsDegil denetimi).
     if (!(await b.db.query(`SELECT 1 FROM teslim_alici_dogrulama WHERE dosya_ref = $1`, [id])).rowCount) return y.code(409).send({ hata: 'Teslim bildiriminden önce yetkili alıcıyı doğrulayınız.', islem: 'Alıcıyı Doğrula', hedef: 'ta-a' }); // YG-1386 // YG-415
+    // T3-203: bildirim geri alınamaz sayaçları başlattığı için sunucu da aşamayı denetler: teknik kabul onayı verilmiş ve dosya Teslim aşamasında olmalıdır.
+    if (d.asama !== 'Teslim') return y.code(409).send({ hata: `Teslime Hazır bildirimi teknik kabul onayından sonra, dosya Teslim aşamasındayken yapılır; dosya şu an ${d.asama ?? 'başka'} aşamasındadır.` });
+    { const ac = (await b.db.query(`SELECT string_agg(is_emri_no, ', ') n FROM is_emri WHERE dosya_ref = $1 AND is_emri_turu <> 'KN' AND statu IN ('Kabul Bekliyor', 'Başlangıç Kontrolünde', 'Aktif', 'Durduruldu', 'Çekinceli', 'Tamamlandı') AND teknik_kabul_sonucu IS DISTINCT FROM 'Kabul' AND teknik_kabul_sonucu IS DISTINCT FROM 'Koşullu Kabul'`, [id])).rows[0]?.n as string | null;
+      if (ac) return y.code(409).send({ hata: `Teknik kabulü tamamlanmamış iş emri var: ${ac}. Teslime Hazır bildirimi teknik kabulden sonra yapılır.` }); }
     const son = new Date(Date.now() + TESLIM_GUN * 86_400_000); const gs = son.toISOString().slice(0, 10); const tr = gunAy(son);
     return islem(async (c) => {
       await dosyaAlanYaz(c, id, { teslime_hazir_zamani: SIMDI, teslim_son_tarihi: gs });
@@ -478,6 +482,25 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
     });
   });
 
+  // T3-203: yanlışlıkla gönderilen Teslime Hazır bildirimi, teslim başlamadan gerekçeyle geri alınır; barınma ve ihtar kartları geri çekilir, yat sahibine bildirilir.
+  s.post('/dosya/:id/teslime-hazir-geri-al', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string }; const gerekce = String(((i.body ?? {}) as { gerekce?: string }).gerekce ?? '').trim();
+    if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
+    if (await dsDegil(id, o.kullanici)) return y.code(403).send({ hata: DS_HATA });
+    if (gerekce.length < 10) return y.code(400).send({ hata: 'Geri Alma Gerekçesi alanına nedenini yazınız (en az 10 karakter).', eksik: ['Geri Alma Gerekçesi'] });
+    const d = await dosya(id);
+    if (!d.teslime_hazir_zamani) return y.code(409).send({ hata: 'Bu dosyada Teslime Hazır bildirimi yapılmamıştır.' });
+    if ((await b.db.query(`SELECT 1 FROM teslim_kaydi WHERE dosya_ref = $1 AND durum <> 'İptal' LIMIT 1`, [id])).rowCount) return y.code(409).send({ hata: 'Teslim başlatılmıştır; Teslime Hazır bildirimi artık geri alınamaz.' });
+    await islem(async (c) => {
+      await dosyaAlanYaz(c, id, { teslime_hazir_zamani: null, teslim_son_tarihi: null });
+      await kartlariKapat(c, { tur: ['Barınma Gideri', 'Teslim Alınmayan Yat İhtarı', 'Tevdi veya Satış Değerlendirmesi'], nesne: id }, 'Geri Çekildi');
+      const pk = (await c.query(`SELECT DISTINCT kullanici_ref FROM dosya_tarafi WHERE dosya_ref = $1 AND aktif AND kullanici_ref IS NOT NULL AND taraf_rolu IN ('Yat Sahibi', 'Yetkili Temsilci')`, [id])).rows.map((r) => r.kullanici_ref as string);
+      if (pk.length && !d.vefat_isareti) await (await import('./bildirim.js')).bildir(c, { olay: `teslime-hazir-geri:${id}:${Date.now()}`, kullanicilar: pk, baslik: `${d.yat_adi} Teslime Hazır Bildirimi Geri Alındı`, ozet: 'Yatınız henüz teslime hazır değildir; önceki bildirimi dikkate almayınız. Hazır olduğunda yeniden bildirilecektir.', oncelik: 'Yüksek' });
+      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Teslime Hazır Bildirimi Geri Alındı', nesneTuru: 'Dosya', nesneKimligi: id, eski: { zaman: d.teslime_hazir_zamani, sonTarih: d.teslim_son_tarihi }, gerekce, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    });
+    return { tamam: true };
+  });
+
   // YG-1435: tek hatırlatma; onay gelmezse "Teslim edildi - onay verilmedi". Yat sahibi yoksa temsilci veya tesis, fotoğraf zorunlu.
   s.post('/dosya/:id/teslim-hatirlat', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
@@ -486,6 +509,7 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
     const d = await dosya(id); const t = await sahip(id);
     const k = (await b.db.query(`SELECT kimlik, hatirlatma_zamani FROM teslim_kaydi WHERE dosya_ref = $1 AND durum = 'Onay Bekliyor' LIMIT 1`, [id])).rows[0];
     if (!k) return y.code(409).send({ hata: 'Onay bekleyen teslim kaydı yoktur.' });
+    if ((await b.db.query(`SELECT 1 FROM onay_talebi WHERE dosya_ref = $1 AND ony_kod = 'ONY-27' LIMIT 1`, [id])).rowCount && !(await b.db.query(`SELECT 1 FROM onay_talebi WHERE dosya_ref = $1 AND ony_kod = 'ONY-27' AND durum = 'Bekliyor' AND son_gecerlilik > now() LIMIT 1`, [id])).rowCount) return y.code(409).send({ hata: 'Yat sahibine gönderilen onay bağlantısının süresi dolmuştur; Teslimi Başlat ile teslimi yeniden başlatınız (yeni bağlantı gider).' }); // T3-227
     if (k.hatirlatma_zamani) return y.code(409).send({ hata: 'Hatırlatma yapılmıştır; tek hatırlatma gönderilir.' });
     await islem(async (c) => {
       await c.query(`UPDATE teslim_kaydi SET hatirlatma_zamani = now() WHERE kimlik = $1`, [k.kimlik]);
@@ -510,7 +534,8 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
     const k = (await b.db.query(`SELECT kimlik FROM teslim_kaydi WHERE dosya_ref = $1 AND durum = 'Onay Bekliyor' LIMIT 1`, [id])).rows[0];
     if (!k) return y.code(409).send({ hata: 'Onay bekleyen teslim kaydı yoktur.' });
     return islem(async (c) => {
-      await c.query(`UPDATE teslim_kaydi SET durum = 'Teslim Edildi', teslim_alan = $2, alici_turu = 'Sigorta Şirketi', kurumsal_eposta_ref = $3, teslim_zamani = now() WHERE kimlik = $1`, [k.kimlik, `${yetkili.ad}${yetkili.gorev ? ` (${yetkili.gorev})` : ''}`.slice(0, 200), e.kimlik]);
+      // T3-228: yalnız onay bekleyen kayıt güncellenir (portal onayıyla aynı anda ikinci tutanak üretilmez); karar Kabul yazılır.
+      if (!(await c.query(`UPDATE teslim_kaydi SET durum = 'Teslim Edildi', karar = 'Kabul', teslim_alan = $2, alici_turu = 'Sigorta Şirketi', kurumsal_eposta_ref = $3, teslim_zamani = now() WHERE kimlik = $1 AND durum = 'Onay Bekliyor'`, [k.kimlik, `${yetkili.ad}${yetkili.gorev ? ` (${yetkili.gorev})` : ''}`.slice(0, 200), e.kimlik])).rowCount) throw Object.assign(new Error('Teslim bu arada sonuçlanmıştır; sayfayı yenileyiniz.'), { statusCode: 409 });
       await onayTalebiGuncelle(c, { dosya_ref: id, ony_kod: 'ONY-27', durum: 'Bekliyor' }, { durum: 'İptal' });
       const { belgeUret } = await import('./belge_uret.js');
       await belgeUret(c, { tur: 'Teslim Tutanağı', nesne: k.kimlik, dosya: id });

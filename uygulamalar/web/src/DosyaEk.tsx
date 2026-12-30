@@ -1,3 +1,4 @@
+import { EksikSatiri } from './Eksik';
 import { OnayKoduYardim } from './DenemeKodu';
 import { Blok, IlkOn, useIlkOn } from './SiradakiAdim';
 import { STablo, durumRenk } from './SiraliTablo';
@@ -240,6 +241,16 @@ function GarantiKarari({ id, yap }: { id: string; yap: Yap }) {
   </Blok>;
 }
 
+/** T3-203: yanlışlıkla gönderilen Teslime Hazır bildirimi teslim başlamadan gerekçeyle geri alınır. */
+function TeslimeHazirGeriAl({ dosya, yap }: { dosya: string; yap: Yap }) {
+  const [g, setG] = useState('');
+  return <details><summary>Teslime Hazır Bildirimini Geri Al</summary>
+    <div className="not">Bildirim yanlışlıkla gönderildiyse ve teslim henüz başlamadıysa kullanınız. Yat sahibine "henüz hazır değil" bildirimi gider; süre ve barınma kartları geri çekilir.</div>
+    <label htmlFor={`thg-${dosya}`}>Geri Alma Gerekçesi</label><input required id={`thg-${dosya}`} value={g} onChange={(e) => setG(e.target.value)} />
+    <EksikSatiri eksik={g.trim().length < 10 ? ['Geri Alma Gerekçesi (en az 10 karakter)'] : []} />
+    <button className="btn2 kucuk ertele" disabled={g.trim().length < 10} onClick={() => void yap(() => istek(`/dosya/${dosya}/teslime-hazir-geri-al`, { gerekce: g.trim() }), 'Teslime Hazır bildirimi geri alındı; yat sahibine bildirildi.').then(() => setG(''))}>Bildirimi Geri Al</button>
+  </details>;
+}
 function TeslimIslemleri({ id, ds, roller, rollerim, ticari, fotoAcar, tu, yap }: { id: string; ds: boolean; roller: string[]; rollerim: string[]; ticari: boolean; fotoAcar: boolean; tu: boolean; yap: Yap }) {
   // EKSD-43 (CEO 22.12.2026): bölümler sunucunun açtığı rolde (dosya ekibi veya rol) yüklenir; erişimsiz kişide deneme isteği (404) atılmaz. Sunucu kuralları değişmedi.
   const ekipte = rollerim.length > 0; const rolde = (...l: string[]) => roller.some((r) => l.includes(r));
@@ -311,7 +322,7 @@ function TeslimIslemleri({ id, ds, roller, rollerim, ticari, fotoAcar, tu, yap }
     {fotoAcar && <PortalaAc dosya={id} />}
     <TeslimAlici dosya={id} />
     <Blok baslik="Teslim" sade>
-    <div className="dugmeler">{ds && <button className="btn2 kucuk ertele" onClick={() => void yap(() => istek(`/dosya/${id}/teslime-hazir`, {}), 'Hazır bildirimi gönderildi; 7 gün başladı.')}>Teslime Hazır Bildir</button>}<button className="btn2 kucuk ertele" onClick={() => void yap(() => istek(`/dosya/${id}/teslim-hatirlat`, {}), 'Tek hatırlatma gönderildi.')}>Tutanak Hatırlat</button><button className="btn2 kucuk" onClick={() => void yap(() => istek<Record<string, number>>(`/dosya/${id}/kapanis-hesabi`).then(setHs))}>Kapanış Hesabı</button></div>
+    <div className="dugmeler">{ds && <button className="btn2 kucuk ertele" onClick={() => void yap(() => istek(`/dosya/${id}/teslime-hazir`, {}), 'Hazır bildirimi gönderildi; 7 gün başladı.')}>Teslime Hazır Bildir</button>}{ds && <TeslimeHazirGeriAl dosya={id} yap={yap} />}<button className="btn2 kucuk ertele" onClick={() => void yap(() => istek(`/dosya/${id}/teslim-hatirlat`, {}), 'Tek hatırlatma gönderildi.')}>Tutanak Hatırlat</button><button className="btn2 kucuk" onClick={() => void yap(() => istek<Record<string, number>>(`/dosya/${id}/kapanis-hesabi`).then(setHs))}>Kapanış Hesabı</button></div>
     {ticari && <><label htmlFor="tb-bg">Barınma Gideri (EUR; Teslim Süresi Dolunca Muhasebe ve Finans Uzmanı Girer)</label><input required id="tb-bg" inputMode="decimal" value={bg} onChange={(e) => setBg(e.target.value)} />
     <button className="btn2 kucuk birincil" disabled={!bg.trim()} onClick={() => void yap(() => istek(`/dosya/${id}/barinma-gideri`, { tutar: sayi(bg) }), 'Barınma gideri kaydedildi.')}>Barınma Giderini Kaydet</button></>}
     {hs && <div>Onaylı: {hs.onayliKdvHaric} · Faturalı: {hs.faturali} · Tahsil: {hs.tahsil} · Açık Alacak: {hs.acikAlacak} · Firma Hakedişi: {hs.firmaHakedis} · Ödenen: {hs.firmayaOdenen} · Firma Borcu: {hs.firmaBorcu} EUR</div>}

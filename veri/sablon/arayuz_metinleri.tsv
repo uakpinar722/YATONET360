@@ -5637,3 +5637,6 @@ Kur (Yalnız TCMB Yayını Yoksa Elle)
 Örnek: Resmî tatil, TCMB yayını yok		
 Tahsilat kaydedildi; kalan {}.		
 Tahsilat Tarihi (Valör)		
+Bildirim yanlışlıkla gönderildiyse ve teslim henüz başlamadıysa kullanınız. Yat sahibine "henüz hazır değil" bildirimi gider; süre ve barınma kartları geri çekilir.		
+Bildirimi Geri Al		
+Teslime Hazır Bildirimini Geri Al		
