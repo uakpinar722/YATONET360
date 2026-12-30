@@ -2651,3 +2651,11 @@ table.kp-firma td:last-child .rozet { white-space: normal; text-align: left; }
 /* CEO 30.12.2026: simgeli sayfa kutucuklarında simgeler aynı sütunda, yazılar aynı hizadan (sola) başlar */
 .diger-sayfalar:not(.talep-secim) .ds-oge { justify-content: flex-start; text-align: left; gap: 14px; padding-left: 16px; }
 .diger-sayfalar:not(.talep-secim) .ds-oge > :first-child:is(svg, span, i) { flex: none; }
+/* CEO 30.12.2026: Disiplin Kayıtlarım ve Ayrılış kartları */
+.dsp-kart { display: grid; gap: 10px; }
+.dsp-ust { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.dsp-konu { font-size: 15px; color: #16264A; }
+.dsp-ust > .rozet:last-child:not(:first-child) { margin-left: auto; }
+.dsp-karar { display: flex; gap: 10px; align-items: baseline; padding: 8px 12px; background: #F6F2EA; border-radius: 8px; font-size: 14px; color: #2F3542; }
+.dsp-karar > span { font-size: 11.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--brz-metin); }
+.ayr-kart { border-left-color: #1F3A66; }
