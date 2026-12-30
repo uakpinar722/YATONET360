@@ -2592,3 +2592,10 @@ table.sp-tablo th:nth-child(6), table.sp-tablo th:nth-child(7), table.sp-tablo t
 table.sp-tablo th:nth-child(8) { width: 7%; } table.sp-tablo th:nth-child(11) { width: 10%; } table.sp-tablo th:nth-child(12) { width: 10%; }
 table.sp-tablo th, table.sp-tablo td { white-space: normal; }
 table.sp-tablo td:first-child { overflow-wrap: anywhere; }
+/* CEO 30.12.2026: "tam" formlarında kutular sığdığı kadar yan yana (en az 240px), dar ekranda alt alta; kaydet düğmesi alt satırda ortalı ve tam boy */
+div.tam:has(> span > label) { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0 14px; align-items: end; }
+div.tam:has(> span > label) > span { display: flex; flex-direction: column; min-width: 0; }
+div.tam:has(> span > label) > span > label:first-child { flex: 1 0 auto; display: flex; align-items: flex-end; margin-top: 14px; }
+div.tam:has(> span > label) > span > :is(input, select, textarea) { width: 100%; }
+div.tam:has(> span > label) > :is(button, a.btn2, .dugmeler) { grid-column: 1 / -1; justify-self: center; margin-top: 16px; }
+div.tam:has(> span > label) > button.btn2.kucuk { min-height: 44px; min-width: 200px; padding-left: 22px; padding-right: 22px; font-size: 15px; }
