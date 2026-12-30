@@ -1084,15 +1084,15 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
  * - TST-04: firmaya giden iş emri bildirimi için açılmış "İleti Gönderilemedi" kartları (paylaşım engeli artık atanmış firmaya uygulanmaz) Yerine Geçti olur.
  * - TST-16: dosyanın teklifi onaya gitmiş ya da sonuçlanmışken açık kalan "Fiyat Teklifini Tamamla" kartı Yerine Geçti olur.
  */
-/** T3-121 kurulum eşitlemesi (tekrar çalıştırılabilir): TST-C'nin pasifleştirdiği, deneme hesabına bağlı E2E deneme firma ve tedarikçisi yeniden Aktif olur (demo yürüyüşü için). */
+/** T3-121 kurulum eşitlemesi (tekrar çalıştırılabilir): TST-C'nin pasifleştirdiği, giriş ekranındaki deneme kişisine (kimlik_deneme listesi: yalnız harfli ad, parola/davet/e2e dışı) bağlı E2E deneme firma ve tedarikçisi yeniden Aktif olur (demo yürüyüşü için). */
 export async function t3121Esitle(c: Db): Promise<number> {
   return (await c.query(`UPDATE kurulus k SET ag_statusu = 'Aktif', guncelleme_zamani = now() WHERE (k.ticari_unvan LIKE 'E2E Firma%' OR k.ticari_unvan LIKE 'E2E Tedarikçi%') AND k.ag_statusu = 'Pasif'
-    AND EXISTS (SELECT 1 FROM kurulus_kullanici u JOIN kullanici_hesabi h ON h.kimlik = u.kullanici_ref WHERE u.kurulus_ref = k.kimlik AND lower(h.e_posta) LIKE '%@deneme.yatonet.local')`)).rowCount ?? 0;
+    AND EXISTS (SELECT 1 FROM kurulus_kullanici u JOIN kullanici_hesabi h ON h.kimlik = u.kullanici_ref WHERE u.kurulus_ref = k.kimlik AND lower(h.e_posta) LIKE '%@deneme.yatonet.local' AND h.hesap_durumu = 'Aktif' AND split_part(lower(h.e_posta), '@', 1) ~ '^[a-z]+$' AND split_part(lower(h.e_posta), '@', 1) !~ '^(parola|davet|e2e)')`)).rowCount ?? 0;
 }
 export async function tstcEsitle(c: Db): Promise<{ firma: number; eksikKontrol: number; ileti: number; tamamla: number }> {
   const firma = (await c.query(`UPDATE kurulus k SET ag_statusu = 'Pasif', guncelleme_zamani = now() WHERE (k.ticari_unvan LIKE 'E2E Firma%' OR k.ticari_unvan LIKE 'E2E Tedarikçi%') AND k.ag_statusu <> 'Pasif'
     AND NOT EXISTS (SELECT 1 FROM is_emri e WHERE e.kurulus_ref = k.kimlik AND e.statu NOT IN ('Kapalı', 'İptal', 'Yerine Geçti', 'Tamamlandı'))
-    AND NOT EXISTS (SELECT 1 FROM kurulus_kullanici u JOIN kullanici_hesabi h ON h.kimlik = u.kullanici_ref WHERE u.kurulus_ref = k.kimlik AND lower(h.e_posta) LIKE '%@deneme.yatonet.local') /* T3-121: deneme hesabının kurumu */
+    AND NOT EXISTS (SELECT 1 FROM kurulus_kullanici u JOIN kullanici_hesabi h ON h.kimlik = u.kullanici_ref WHERE u.kurulus_ref = k.kimlik AND lower(h.e_posta) LIKE '%@deneme.yatonet.local' AND h.hesap_durumu = 'Aktif' AND split_part(lower(h.e_posta), '@', 1) ~ '^[a-z]+$' AND split_part(lower(h.e_posta), '@', 1) !~ '^(parola|davet|e2e)') /* T3-121: deneme hesabının kurumu */
     AND NOT EXISTS (SELECT 1 FROM tedarik_siparisi s WHERE s.kurulus_ref = k.kimlik AND s.statu IN ('Taslak', 'Onay Bekliyor', 'Verildi', 'Kısmi Teslim'))
     AND NOT EXISTS (SELECT 1 FROM tedarikci_teklif_talebi t WHERE t.kurulus_ref = k.kimlik AND t.durum = 'Yanıt Bekliyor')`)).rowCount ?? 0;
   const { haftaAnahtari } = await import('./uyum_tarama.js'); const hafta = haftaAnahtari(new Date());
