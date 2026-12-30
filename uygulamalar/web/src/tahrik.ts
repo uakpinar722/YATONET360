@@ -1,4 +1,4 @@
-import { esitlikAnahtari } from './secimKutusu';
+import { esitlikAnahtari } from './secimKutusu.js';
 
 /** THR-1 (CEO 30.12.2026): tahrik türü listesinin saf yardımcıları (LST_TAHRIK_TURU). */
 export const DIGER_TAHRIK = 'Diğer';
