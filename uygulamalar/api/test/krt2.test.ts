@@ -43,4 +43,8 @@ describe('KRT-2 bildirim düğmeleri ve arama', () => {
     const d = readFileSync(join(WEB, 'Dosya.tsx'), 'utf8');
     expect(d).toContain('Bu dosya numarası kayıtlı, ancak dosyayı görme yetkiniz yok.'); expect(d).toContain('Dosyada görev almanız gerekiyorsa Operasyon Müdürüne başvurunuz.');
   });
+  it('Gecikmiş Dosya İşleri tablo değil KRT-2 dilinde sıkı satırlar (iş, İşlem: rol ve gecikme; sağda düğmeler)', () => {
+    const b = readFileSync(join(WEB, 'Bugun.tsx'), 'utf8'); const i = b.indexOf('function GecikmisDosyaIsleri'); const g = b.slice(i, b.indexOf('\n}\n', i));
+    expect(g).toContain('<ul className="gecikmis-satirlar">'); expect(g).not.toContain('<STablo'); expect(g).toContain('className="gs-dugmeler"');
+  });
 });

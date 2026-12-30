@@ -2451,3 +2451,13 @@ details.kart-grup > summary .oz-ek.oz-kirmizi { color: var(--hata); font-weight:
 .mm-izgara > .mm-dugme { grid-row: 2; align-self: start; display: flex; align-items: center; justify-content: center; width: 100%; min-height: 38px; margin: 8px 0 0; text-align: center; white-space: normal; box-sizing: border-box; }
 .mm-izgara > .mm-d1 { grid-column: 1; } .mm-izgara > .mm-d2 { grid-column: 2; }
 @media (max-width: 640px) { .mm-izgara > .mm-dugme { grid-row: auto; grid-column: 1; } }
+/* Bugün "Gecikmiş Dosya İşleri" sıkı satırlar (KRT-2 dili): ince ayraçlı liste, solda iş ve durum, sağda düğmeler; telefonda düğmeler alta. */
+.gecikmis-satirlar { list-style: none; margin: 4px 0 8px; padding: 0; border: 1px solid #E6DFD3; border-radius: 10px; background: #fff; }
+.gs-satir { display: flex; align-items: center; justify-content: space-between; gap: 6px 14px; padding: 8px 12px; border-top: 1px solid #EFE9DF; }
+.gs-satir:first-child { border-top: 0; }
+.gs-govde { display: grid; gap: 2px; min-width: 0; }
+.gs-baslik { font-size: 14.5px; color: var(--lac); overflow-wrap: anywhere; }
+.gs-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13px; }
+.gs-dugmeler { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; flex-shrink: 0; }
+.gs-dugmeler .btn2.kucuk { margin: 0; }
+@media (max-width: 560px) { .gs-satir { flex-direction: column; align-items: stretch; } .gs-dugmeler { justify-content: flex-start; } }
