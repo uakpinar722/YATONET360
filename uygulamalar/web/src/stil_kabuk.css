@@ -2480,3 +2480,5 @@ dl.ozet-tanim .ot-grup { display: contents; }
 dl.ozet-tanim .ot-grup-bas { grid-column: 1 / -1; margin-top: 8px; font-size: 13px; font-weight: 800; color: var(--lac); text-align: left; }
 dl.ozet-tanim .ot-grup:first-child .ot-grup-bas { margin-top: 0; }
 .dugmeler > .eksik-durum { flex: 1 1 100%; } /* BTN-3: düğme satırındaki gerekçe satırı tam genişlik */
+/* CEO 30.12.2026: ızgaradaki Marka/Model düğmelerinde genel "küçük düğme + küçük düğme" sol boşluğu (8px) uygulanmaz; iki düğme kutularla aynı hizada başlar ve biter. */
+.mm-izgara > .btn2.kucuk.mm-dugme { margin-left: 0; margin-right: 0; }

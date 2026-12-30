@@ -191,7 +191,7 @@ export function yatYollari(s: FastifyInstance, b: Baglam) {
     const { alanlar, kaynak, gerekce } = (i.body ?? {}) as { alanlar?: Record<string, unknown>; kaynak?: string; gerekce?: string };
     if (!UUID.test(id)) return y.code(404).send({ hata: 'Yat kaydı bulunamadı; bilgileri kontrol etmenizi rica ederiz.' });
     if (!gerekce?.trim()) return y.code(400).send({ hata: 'Değişiklik gerekçesi zorunludur.' });
-    if (kaynak && !KAYNAKLAR.includes(kaynak)) return y.code(400).send({ hata: 'Bilgi kaynağı geçersiz.' });
+    if (kaynak && !KAYNAKLAR.includes(kaynak) && !/^Diğer: S/.test(kaynak)) return y.code(400).send({ hata: 'Bilgi kaynağı geçersiz.' });
     const ad = Object.keys(alanlar && typeof alanlar === 'object' ? alanlar : {}).filter((a) => anahtarla(DUZELTILEBILIR, a)); // DNT-173: "constructor", "toString" gibi nesne yöntemi adları alan sayılmaz (sütun adı olarak SQL'e gidip 500 veriyordu)
     if (!ad.length) return y.code(400).send({ hata: 'Düzeltilecek alan yok.' });
     if (alanlar!.mmsi && !/^[0-9]{9}$/.test(String(alanlar!.mmsi))) return y.code(400).send({ hata: 'MMSI 9 haneli rakam olmalıdır.' }); // YG-091 // Yat değeri ve mülkiyet burada değişmez (YG-116, YG-476).
