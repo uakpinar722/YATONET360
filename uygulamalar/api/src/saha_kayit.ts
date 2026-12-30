@@ -290,7 +290,7 @@ export function sahaKayitYollari(s: FastifyInstance, b: Baglam) {
     if ((g.karar === 'Düzeltme' || g.karar === 'Sınırlı Devam') && !/^\d{4}-\d{2}-\d{2}$/.test(g.hedef ?? '')) return y.code(400).send({ hata: 'Düzeltme için hedef tarih girmenizi rica ederiz.' });
     // YG-407: onarım zarfı genişlediyse gizli hasar bulgusu seçilir ve iş Ek İş iş emrine bağlanır. F6-K2: paketli dosyada kart, ek kapsamın firmanın ek keşif paketiyle (Ek Teknik Rapor ve Ek Fiyat Teklifi kendiliğinden) geleceğini yazar.
     if (g.zarfGenisledi && (g.tur !== 'Kapsam' || !['Değişiklik Talebi', 'İşi Durdur'].includes(g.karar ?? ''))) return y.code(400).send({ hata: 'Zarf genişlemesi Kapsam sapmasında Değişiklik Talebi veya İşi Durdur kararıyla kaydedilir.' });
-    if (g.zarfGenisledi && (!g.bulgu || !UUID.test(g.bulgu) || !(await b.db.query(`SELECT 1 FROM bulgu WHERE kimlik = $1 AND dosya_ref = $2`, [g.bulgu, e.dosya_ref])).rowCount)) return y.code(400).send({ hata: 'Zarf genişlemesinde gizli hasar bulgusunu seçiniz.' });
+    if (g.zarfGenisledi && (!g.bulgu || !UUID.test(g.bulgu) || !(await b.db.query(`SELECT 1 FROM bulgu WHERE kimlik = $1 AND dosya_ref = $2`, [g.bulgu, e.dosya_ref])).rowCount)) return y.code(400).send({ hata: 'Zarf genişlemesinde gizli hasar bulgusunu seçiniz; dosyada bulgu yoksa önce Dosya sayfasındaki Bulgular bölümünden ekleyiniz.' }); // T3-123
     // YG-394: ek test gerektiren sapmada test sonucu girilmeden yalnız İşi Durdur kararı verilebilir.
     if (g.ekTest !== undefined) {
       const et = UUID.test(g.ekTest) ? (await b.db.query(`SELECT sonuc FROM test_kaydi WHERE kimlik = $1 AND dosya_ref = $2`, [g.ekTest, e.dosya_ref])).rows[0] : undefined;
