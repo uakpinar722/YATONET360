@@ -2431,3 +2431,11 @@ details.kart-grup > summary .oz-ek.oz-kirmizi { color: var(--hata); font-weight:
 .btn2:not(.birincil):not(.git):not(.evet):not(.ertele):not(.hayir):not(.btn-olumlu):not(.btn-olumsuz) { box-shadow: none; }
 /* BTN-1 (CEO 30.12.2026): altı çizili işlem bağlantıları küçük düğmedir. .gezinme açıkça gezinme katmanını işaretler (Geri, Vazgeç, ← Ana Sayfa): renksiz, en hafif ton. */
 .btn2.gezinme { background: linear-gradient(180deg, #F5F8FC, #E8EEF6); border-color: #B9C7DA; color: var(--lac); font-weight: 600; box-shadow: none; }
+/* MRK-2 (CEO 30.12.2026): Marka / Model alanı ve iki seçenek düğmesi aynı ızgara çizgilerinde: iki eşit sütun (Yat Tipi verilirse üç); düğmeler hücre genişliğinde, eşit boy; telefonda tek sütun. */
+.mm-iki { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; }
+.mm-izgara { align-items: end; }
+.mm-izgara > div > label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mm-izgara :is(input, select), .mm-izgara .marka-ara input { width: 100%; height: 44px; box-sizing: border-box; margin-bottom: 0; }
+.mm-secenek.mm-iki, .mm-secenek.form-uc { display: grid; gap: 8px 14px; margin-top: 8px; align-items: stretch; }
+.mm-secenek .btn2.mm-dugme { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 38px; margin: 0; text-align: center; white-space: normal; }
+@media (max-width: 640px) { .mm-iki, .mm-secenek.mm-iki, .mm-secenek.form-uc { grid-template-columns: 1fr; } }

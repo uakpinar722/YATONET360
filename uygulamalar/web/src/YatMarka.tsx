@@ -40,6 +40,8 @@ const BILINMIYOR = 'Bilinmiyor';
  * MRK-1 (CEO 30.12.2026): marka ve model alanı (dosya açılışı ve Dosya sayfası Yat bölümü). "Listede yok (Diğer); bilinmiyorsa Bilinmiyor yazınız" onay kutusu
  * yerine satırın altında iki küçük seçenek: "Marka veya model listede yok" serbest kutuları açar (Listeye Dön ile geri), "Marka / model bilinmiyor" doğrudan
  * Bilinmiyor yazar ve çip olarak gösterir (Değiştir ile geri). Veri sözleşmesi aynı: markaModelId veya markaDiger + modelDiger.
+ * MRK-2 (CEO 30.12.2026): Marka ve Model eşit genişlik ve yükseklikte iki eşit sütun; iki seçenek düğmesi aynı ızgarada, birincisi Markanın, ikincisi Modelin
+ * altında, hücre genişliğinde, eşit boyda, ortalı yazıyla yumuşak dolgulu ikincil düğme; telefonda tek sütunda alt alta, tam genişlik.
  */
 export function MarkaModelAlani({ id, deger, degis, mevcut, ucuncu }: { id: string; deger: MarkaGirdisi; degis: (g: MarkaGirdisi) => void; mevcut?: string; /** YTD-1: aynı satırın üçüncü alanı (ör. Yat Tipi); verilirse satır üç sütunlu. */ ucuncu?: ReactNode }) {
   const [marka, setMarka] = useState(''); const [modeller, setModeller] = useState<Model[]>([]); const [yok, setYok] = useState(false);
@@ -57,7 +59,7 @@ export function MarkaModelAlani({ id, deger, degis, mevcut, ucuncu }: { id: stri
     {ucuncu && <div className="form-uc">{ucuncu}</div>}
   </div>;
   return <div className="marka-model">
-    <div className={ucuncu ? 'form-uc' : 'iki-tarih'}>
+    <div className={ucuncu ? 'form-uc mm-izgara' : 'mm-iki mm-izgara'}>
       {!yok ? <>
         <div><label htmlFor={`${id}-m`}>Marka{mevcut ? ` (Kayıtlı: ${mevcut})` : ''}</label><MarkaAra id={`${id}-m`} deger={marka} degis={(m) => { setMarka(m); degis({}); }} /></div>
         <div><label htmlFor={`${id}-o`}>Model</label><select id={`${id}-o`} value={deger.markaModelId ?? ''} disabled={!modeller.length} onChange={(e) => degis(e.target.value ? { markaModelId: e.target.value } : {})}>
@@ -70,10 +72,10 @@ export function MarkaModelAlani({ id, deger, degis, mevcut, ucuncu }: { id: stri
       </>}
       {ucuncu}
     </div>
-    <div className="mm-secenek">
-      {yok ? <button type="button" className="secim-cip" onClick={() => { setYok(false); degis({}); }}>Listeye Dön</button>
-        : <button type="button" className="secim-cip" onClick={() => { setYok(true); setMarka(''); degis({}); }}>Marka veya model listede yok</button>}
-      <button type="button" className="secim-cip" onClick={() => { setYok(false); setMarka(''); degis({ markaDiger: BILINMIYOR, modelDiger: BILINMIYOR }); }}>Marka / model bilinmiyor</button>
+    <div className={`mm-secenek ${ucuncu ? 'form-uc' : 'mm-iki'}`}>
+      {yok ? <button type="button" className="btn2 kucuk birincil cerceve mm-dugme" onClick={() => { setYok(false); degis({}); }}>Listeye Dön</button>
+        : <button type="button" className="btn2 kucuk birincil cerceve mm-dugme" onClick={() => { setYok(true); setMarka(''); degis({}); }}>Marka veya model listede yok</button>}
+      <button type="button" className="btn2 kucuk birincil cerceve mm-dugme" onClick={() => { setYok(false); setMarka(''); degis({ markaDiger: BILINMIYOR, modelDiger: BILINMIYOR }); }}>Marka / model bilinmiyor</button>
     </div>
   </div>;
 }
