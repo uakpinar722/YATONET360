@@ -2580,3 +2580,5 @@ table.dagitim-tablo th.sut-dar, table.dagitim-tablo td.sut-dar { width: auto; wh
 table.dagitim-tablo .rk-durum-h { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; }
 table.dagitim-tablo .rk-durum-h small { font-size: 12px; line-height: 1.35; color: #6B7280; white-space: normal; overflow-wrap: anywhere; }
 table.dagitim-tablo td:last-child { text-align: right; } table.dagitim-tablo td:last-child .btn2 { margin: 0; }
+/* CEO 30.12.2026: form sonu ekleme düğmesi tam boy ve ortalı */
+.btn2.rk-ekle { min-width: 200px; }
