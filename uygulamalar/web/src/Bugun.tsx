@@ -1,3 +1,4 @@
+import { isCumlesi } from './isListesi';
 import { OnayKoduYardim } from './DenemeKodu';
 import { NedenBaglantisi } from './Neden';
 import { Cubuklar, Halka } from './Grafik';
@@ -560,7 +561,7 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
   const takvimKutusu = sureT.length ? 'sure' : takvimL.length ? 'takvim' : !sureU.length ? null : acilKartlar.length ? 'acil' : onayT.length ? 'onay' : islemT.length ? 'islem' : gorevT.length ? 'gorev' : null;
   const kartGoster = (k: Kart) => (onayMi(k) ? <OnayKarti key={k.kimlik} k={k} yenile={yenile} /> : <IslemKarti key={k.kimlik} k={k} yenile={yenile} />);
   const ilkKart = (l: Kart[]) => aciliyetSirasi(l)[0]!;
-  const ilk = (l: Kart[]) => kartBaslik(ilkKart(l).baslik);
+  const ilk = (l: Kart[]) => { const b = kartBaslik(ilkKart(l).baslik); return /^(Form Bekleniyor|Onay Bekliyor): /u.test(b) ? isCumlesi(b, true).cumle : b; }; // SAD-1: teknik satır adı düz cümle
   // EKS-6 (CEO 19.12.2026, R01): bekleyen kayıtların hepsi Muhasebe ve Finans Uzmanı makamındaysa (masraf belge kontrolü) kutu "Kontrolünüzü Bekleyenler" adını alır; MF Uzmanı onay vermez.
   const kontrol = onayT.length > 0 && onayT.every(mfMakami);
 

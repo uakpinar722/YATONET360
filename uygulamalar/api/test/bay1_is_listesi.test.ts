@@ -1,0 +1,37 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { isCumlesi, isDugmesi, isSirala } from '../../web/src/isListesi.js';
+
+/** BAY-1, SAD-1 ve GOR-1 (CEO 30.12.2026): Bu Aşamada Yapılacaklar iş listesi dili, düğmesi, sırası ve bölüm görünümü anahtarı. */
+const WEB = join(import.meta.dirname, '..', '..', 'web', 'src');
+
+describe('BAY-1 iş listesi', () => {
+  it('teknik satır adları düz cümleye çevrilir', () => {
+    expect(isCumlesi('Form Bekleniyor: Görev Kabul ve Açılış Onayı', true).cumle).toBe('Görev Kabul ve Açılış Onayı formunu doldurunuz.');
+    expect(isCumlesi('Onay Bekliyor: Keşif Paketi', true).cumle).toBe('Keşif Paketi onayınızı bekliyor.');
+    expect(isCumlesi('Onay Bekliyor: Keşif Paketi', false).cumle).toBe('Keşif Paketi onay bekliyor.');
+    expect(isCumlesi('Saha Koordinatörünü Ata (Zorunlu: Kritik Öncelik)', true)).toEqual({ cumle: 'Saha Koordinatörünü atayınız.', alt: 'Kritik öncelikli dosyada zorunludur.' });
+    expect(isCumlesi('Boy ve Gövde Malzemesini Tamamla', true).cumle).toBe('Boy ve Gövde Malzemesini tamamlayınız.');
+  });
+  it('düğme işin türüne uyar; dış tarafın işinde düğme yok', () => {
+    expect(isDugmesi({ is: 'Form Bekleniyor: Teknik Rapor', sorumlu: 'Teknik Uzman', form: { hedef: 'tr-form' } })).toBe('Formu Aç');
+    expect(isDugmesi({ is: 'Saha Koordinatörünü Ata', sorumlu: 'Operasyon Müdürü', form: { hedef: 'x', rol: 'Saha Koordinatörü' } })).toBe('Ata');
+    expect(isDugmesi({ is: 'Onay Bekliyor: Keşif Paketi', sorumlu: 'Teknik Müdür' })).toBe('Onaya Git');
+    expect(isDugmesi({ is: 'Form Bekleniyor: Hakediş', sorumlu: 'Çözüm Ortağı', git: { dis: 'Çözüm Ortağı', yer: 'iş emri' } })).toBeNull();
+    expect(isDugmesi({ is: 'Keşfi Planla', sorumlu: 'Teknik Uzman', git: { bolum: 'Keşif' } })).toBe('Keşfe Git');
+  });
+  it('sıra: gecikmiş, sizin işleriniz, diğerleri', () => {
+    const simdi = Date.parse('2026-12-30T10:00:00Z');
+    const l = [{ is: 'A', sorumlu: 'X' }, { is: 'B', sorumlu: 'Ben' }, { is: 'C', sorumlu: 'X', hedef: '2026-12-29T10:00:00Z' }];
+    expect(isSirala(l, new Set(['Ben']), simdi).map((x) => x.is)).toEqual(['C', 'B', 'A']);
+  });
+  it('dosya sayfasında eski tablo, Bu Aşamanın Bölümleri ve eski anahtar metni yok; GOR-1 anahtarı data-tumu-bolum taşır', () => {
+    const d = readFileSync(join(WEB, 'Dosya.tsx'), 'utf8');
+    expect(d).not.toContain('Bu Aşamanın Bölümleri'); expect(d).not.toContain('Yalnız Bu Aşamayı Göster'); expect(d).not.toContain('<th className="sut-dar">Kişi</th>');
+    expect(d).toContain('Bu aşamada sık kullanılan bölümler (basınca o bölüme gidilir):');
+    expect(d).toMatch(/className=\{`ga-sec\$\{tumu \? ' secili' : ''\}`\} data-tumu-bolum aria-pressed=\{tumu\}/);
+    expect(d).toContain('✓ Sizin işiniz');
+    expect(readFileSync(join(WEB, 'DosyaBag.tsx'), 'utf8')).toContain("tum.dataset.otomatik = '1'");
+  });
+});

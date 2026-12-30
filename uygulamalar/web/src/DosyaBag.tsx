@@ -115,7 +115,7 @@ export function bolumAc(bolum: string): boolean {
   const el = adaylar.find((e) => (e as HTMLElement).dataset.bolum === bolum) ?? adaylar.find((e) => sade(ad(e)) === sade(bolum));
   // EKS-10: İdari Talebim'de form yalnız türü seçilince açılır; bölüm henüz yoksa türün seçim düğmesine basılır, sonraki denemede açılan form bulunur.
   // TST-11: bölüm dosya sayfasında "Diğer Bölümleri Göster" altında gizliyse önce tüm bölümler açılır, sonraki denemede bölüm bulunur.
-  if (!el) { const tum = document.querySelector<HTMLElement>('[data-tumu-bolum][aria-pressed="false"]'); if (tum) { tum.click(); return false; } [...document.querySelectorAll<HTMLElement>('[data-secim]')].find((e) => e.dataset.secim === bolum && e.getAttribute('aria-pressed') !== 'true')?.click(); return false; }
+  if (!el) { const tum = document.querySelector<HTMLElement>('[data-tumu-bolum][aria-pressed="false"]'); if (tum) { tum.dataset.otomatik = '1'; tum.click(); return false; } /* GOR-1: kendiliğinden açıldığı kullanıcıya yazılır */ [...document.querySelectorAll<HTMLElement>('[data-secim]')].find((e) => e.dataset.secim === bolum && e.getAttribute('aria-pressed') !== 'true')?.click(); return false; }
   for (let p: HTMLDetailsElement | null = el.closest('details'); p; p = p.parentElement?.closest('details') ?? null) p.open = true;
   el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   window.setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 600); // TST2-21: bölüm içeriği yüklenince başlık yeniden üste kaydırılır

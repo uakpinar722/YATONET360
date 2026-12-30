@@ -5689,3 +5689,16 @@ Model (Listede Olmayan)
 Bireysel Müşteri · Cayma Hakkı		
 Diğer Tahrik Türü		
 {} form: {}		
+{} aşamasına geçmek için önce:		
+{} aşamasında engelleyen iş yok · {} aşamasına geçebilirsiniz.		
+✓ Sizin işiniz		
+Aşağıdaki kısayollardan {} bölümünden başlayabilirsiniz.		
+btn2 kucuk {} is-dugme		
+Bu aşamada sık kullanılan bölümler		
+Bu aşamada sık kullanılan bölümler (basınca o bölüme gidilir):		
+Bu aşamanın bölümleri: yalnız şu an işinize yarayan bölümler gösterilir; diğerleri gizlenir, hiçbir bilgi silinmez.		
+Geçiş Notu		
+Geçişte program aşama kapısını yeniden denetler; eksik varsa geçiş yapılmaz ve nedeni yazılır.		
+Görünüm:		
+Örnek: {} tamamlandı, {} hazırlığına başlanabilir		
+Son Tarih: {}		
