@@ -85,6 +85,7 @@ import { SureklilikOrtam } from './SureklilikOrtam';
 import { IslemAramaKutusu } from './IslemAramaKutusu';
 import { FotografListesi } from './FotografListesi';
 import { TarafSecici } from './KayitSecici';
+import { ListeKutusu } from './ListeKutusu';
 import { HaberDuyurusu, IstifaBildirimi, IzinBakiyesi, OzelAracOnayi } from './PersonelTalepleri';
 import { IsletmeGideri } from './IsletmeGideri';
 import { IslemKatalogu } from './IslemKatalogu';
@@ -262,7 +263,10 @@ function BolgeSecimi({ dosya, deger, sec, aktar }: { dosya: string; deger: strin
   const [v, setV] = useState<{ kodlar: { kod: string; kaynak: string }[]; bulgular: { bulgu_no: string; bolge_kodu: string; aciklama: string }[] } | null>(null);
   useEffect(() => { void istek<NonNullable<typeof v>>(`/dosya/${dosya}/bolge-kodlari`).then(setV).catch(() => setV(null)); }, [dosya]);
   if (!v || !v.kodlar.length) return null;
-  return <><label htmlFor="c-bk">Bölge Kodu (Hasar Haritası / Bulgu)</label><select id="c-bk" value={deger} onChange={(e) => sec(e.target.value)}><option value="">Bölgesiz</option>{v.kodlar.map((k) => <option key={k.kod} value={k.kod}>{k.kod} · {k.kaynak}</option>)}</select>
+  // ARM-1 (CEO 30.12.2026): bölge kodu ortak liste kutusundan (yazdıkça süzülür, ok tuşları ve Enter; seçilmeden çıkılırsa yazılan kalmaz). Boş bırakılırsa satır bölgesizdir.
+  const ad = (k: { kod: string; kaynak: string }) => `${k.kod} · ${k.kaynak}`;
+  const secili = v.kodlar.find((k) => k.kod === deger);
+  return <><label htmlFor="c-bk">Bölge Kodu (Hasar Haritası / Bulgu) <span className="istege-bagli">(İsteğe Bağlı)</span></label><ListeKutusu id="c-bk" secenekler={v.kodlar.map(ad)} deger={secili ? ad(secili) : ''} degis={(x) => sec(v.kodlar.find((k) => ad(k) === x)?.kod ?? '')} yerTutucu="Bölgesiz; yazıp listeden seçiniz" />
     {v.bulgular.length > 0 && <button type="button" className="btn2 kucuk" onClick={() => aktar(v.bulgular)}>Bölgeli Bulguları Satır Olarak Aktar ({v.bulgular.length})</button>}</>;
 }
 
@@ -410,7 +414,7 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
   const yukle = () => Promise.all([istek<Kayitlar>(`/dosya/${id}/teklifler`).then(setV), istek<Mali>(`/dosya/${id}/mali`).then(setM)]);
   const { yap, Mesaj } = useYap(yukle);
   useEffect(() => { void yap(yukle); void istek<typeof firmalar>('/firma/uygunluk').then(setFirmalar).catch(() => setFirmalar([])); void istek<{ yer: string; kapsam: string }>(`/dosya/${id}/kesif-talebi`).then((r) => setIe((x) => ({ ...x, yer: x.yer || r.yer, kapsam: x.kapsam || r.kapsam }))).catch(() => {}); }, [id]);
-  const [olcuBirimleri, setOlcuBirimleri] = useState<string[]>([]); // YG-1257 (KS-2)
+  const [olcuBirimleri, setOlcuBirimleri] = useState<string[]>([]); const [birimElle, setBirimElle] = useState(false); // YG-1257 (KS-2)
   useEffect(() => { void istek<{ deger: string }[]>('/olcu-birimleri').then((l) => setOlcuBirimleri(l.map((x) => x.deger))).catch(() => {}); }, []);
   const [satir, setSatir] = useTaslakDurum<Satir>(`ticari:${id}`, 'satir', { kod: '', aciklama: '', nitelik: NITELIK[0]!, bedel: BEDEL[1]!, miktar: '1', birim: 'saat' }); const [satirlar, setSatirlar] = useTaslakDurum<Satir[]>(`ticari:${id}`, 'satirlar', []);
   // DMO-8: Firma Ek İş Bildirdi kartından gelindiyse iş emri türü Keşif (KN) hazır seçilir.
@@ -460,7 +464,7 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
           {/* CÖL-1 (CEO 25.12.2026): ölçüt birim değildir; işin hangi durumda tamam sayılacağıdır. */}<Aciklama>Kabul Ölçütü ölçü birimi değildir (metre, adet Birim alanına yazılır). İşin hangi durumda tamam ve kabul edilmiş sayılacağını yazınız.</Aciklama>
           <div className="iki-tarih"><div><label htmlFor="c-n">İşin Niteliği</label><select id="c-n" value={satir.nitelik} onChange={(e) => setSatir({ ...satir, nitelik: e.target.value })}>{NITELIK.map((x) => <option key={x}>{x}</option>)}</select></div><div><label htmlFor="c-b">Bedel Türü</label><select id="c-b" value={satir.bedel} onChange={(e) => setSatir({ ...satir, bedel: e.target.value })}>{BEDEL.map((x) => <option key={x}>{x}</option>)}</select></div></div>
           <label htmlFor="c-st">Satır Türü</label><select id="c-st" value={satir.tur ?? 'Ana Kapsam'} onChange={(e) => setSatir({ ...satir, tur: e.target.value })}>{['Ana Kapsam', 'Opsiyon', 'Koşullu', 'Alternatif'].map((x) => <option key={x}>{x}</option>)}</select>
-          <div className="iki-tarih"><div><label htmlFor="c-m">Miktar</label><input id="c-m" inputMode="decimal" value={satir.miktar} onChange={(e) => setSatir({ ...satir, miktar: e.target.value })} /></div><div><label htmlFor="c-r">Birim</label><input id="c-r" list="c-r-l" readOnly={Boolean(satir.kod)} title={satir.kod ? 'Kartela kaleminin birimi' : undefined} value={satir.birim} onChange={(e) => setSatir({ ...satir, birim: e.target.value })} /><datalist id="c-r-l">{olcuBirimleri.map((x) => <option key={x} value={x} />)}</datalist></div></div>
+          <div className="iki-tarih"><div><label htmlFor="c-m">Miktar</label><input id="c-m" inputMode="decimal" value={satir.miktar} onChange={(e) => setSatir({ ...satir, miktar: e.target.value })} /></div><div><label htmlFor="c-r">Birim</label>{/* ARM-1 / SEC-1 (CEO 30.12.2026): birim resmî ölçü birimi listesinden (ortak liste kutusu); kartela kaleminde kartelanın birimi salt okunur. */}{satir.kod ? <input id="c-r" readOnly title="Kartela kaleminin birimi" value={satir.birim} /> : <ListeKutusu id="c-r" secenekler={olcuBirimleri} deger={satir.birim} degis={(x) => setSatir({ ...satir, birim: x })} digerEtiket="Diğer (Listede Yok)" elle={birimElle} elleDegis={setBirimElle} elleYerTutucu="Birimi yazınız" />}</div></div>
           {/* YG-196: teknik pay metrajdan ayrı; ölçülemeyen değer kesin metraj gibi gösterilmez. */}
           <div className="iki-tarih"><div><label htmlFor="c-tp">Teknik Pay (Metraja Dahil Değil)</label><input id="c-tp" inputMode="decimal" value={satir.teknikPay ?? ''} onChange={(e) => setSatir({ ...satir, teknikPay: e.target.value })} /></div><div><label className="kutu"><input type="checkbox" checked={Boolean(satir.olculemez)} onChange={(e) => setSatir({ ...satir, olculemez: e.target.checked })} /><span>Ölçülemedi (Tahmini Miktar)</span></label></div></div>
           <button className="btn2 birincil" disabled={!satir.aciklama.trim() || !satir.olcut?.trim()} onClick={() => { setSatirlar([...satirlar, satir]); setSatir({ ...satir, aciklama: '', kod: '', olcut: '', teknikPay: '', olculemez: false }); }}>Satır Ekle</button>

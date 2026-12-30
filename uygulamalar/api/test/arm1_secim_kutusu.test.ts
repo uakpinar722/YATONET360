@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { blurCozumle, esitlikAnahtari } from '../../web/src/secimKutusu.js';
 
@@ -34,5 +36,21 @@ describe('ARM-1 seçim kutusu çıkış çözümü', () => {
   it('nesne seçeneklerde ad işleviyle çalışır', () => {
     const l = [{ kod: 'K1', islem: 'Pervane Sökümü' }, { kod: 'K2', islem: 'Pervane Takımı' }];
     expect(blurCozumle('pervane sökümü', l, (x) => x.islem, '').secim?.kod).toBe('K1');
+  });
+});
+
+describe('ARM-1 kalanı: ortak davranışa geçen kutular', () => {
+  const oku = (f: string) => readFileSync(join(import.meta.dirname, '..', '..', 'web', 'src', f), 'utf8');
+  it('firma ve kişi seçicileri (ZenginSecim): seçimsiz kapanışta metin kalmaz, tek tam eşleşme seçilir, ok tuşları ve Enter', () => {
+    const z = oku('ZenginSecim.tsx');
+    expect(z).toContain("esitlikAnahtari(x.ad) === a");
+    expect(z).toContain("setAcik(false); setQ(''); setEtkin(-1);");
+    expect(z).toMatch(/e\.key === 'ArrowDown'/); expect(z).toMatch(/e\.key === 'Enter'/);
+  });
+  it('Bölge Kodu, Birim, Sicil Belge Türü ve Kartela araması ortak kutuda; datalist kalmadı', () => {
+    expect(oku('Ticari.tsx')).toContain('<ListeKutusu id="c-bk"'); expect(oku('Ticari.tsx')).toContain('<ListeKutusu id="c-r"');
+    expect(oku('Sicil.tsx')).toContain('<ListeKutusu id="fs-b"');
+    expect(oku('KartelaArama.tsx')).toContain('useSecimKutusu<Kalem>');
+    for (const f of ['Ticari.tsx', 'Sicil.tsx', 'KartelaArama.tsx']) expect(oku(f)).not.toContain('<datalist');
   });
 });

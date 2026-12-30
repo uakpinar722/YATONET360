@@ -1,4 +1,7 @@
 import { TestSuphesi } from './TestSuphesi';
+import { ListeKutusu } from './ListeKutusu';
+/** Firma sicil belgesi türleri (sunucudaki sicil belgesi kurallarıyla aynı adlar). */
+const SICIL_BELGE_TURLERI = ['Sorumluluk Sigortası', 'Gözetimdeki Yat Sigortası', 'SGK Borcu Yoktur Yazısı', 'Vergi Borcu Yoktur Yazısı', 'Temsil ve İmza Yetkisi Belgesi'] as const;
 import { Aciklama } from './Aciklama';
 import { STablo, durumRenk } from './SiraliTablo';
 import { VardiyaTablosu } from './VardiyaTablosu';
@@ -34,7 +37,7 @@ export function FirmaSicil({ ben }: { ben: Ben }) {
   const oturum = useContext(OturumBaglami);
   const [l, setL] = useState<Firma[]>([]); const [hata, setHata] = useState(''); const [not_, setNot] = useState('');
   const [yeni, setYeni] = useState({ unvan: '', rol: 'Çözüm Ortağı', ekRoller: [] as string[], mersis: '', telefon: '', vergiNo: '' }); const [secili, setSecili] = useState('');
-  const [belge, setBelge] = useState({ tur: '', bitis: '', limit: '', gozetim: false }); const [iban, setIban] = useState('');
+  const [belge, setBelge] = useState({ tur: '', bitis: '', limit: '', gozetim: false }); const [belgeElle, setBelgeElle] = useState(false); const [iban, setIban] = useState('');
   const [aday, setAday] = useState(false); const [arsiv, setArsiv] = useState(false);
   const [bo, setBo] = useState<BekleyenOneri | null>(null); const [yn, setYn] = useState(0); // EKS9-T5: karar bekleyen statü önerisi
   const yukle = (a = aday, r = arsiv) => istek<Firma[]>(`/firma/sicil${r ? '?arsiv=1' : a ? '?aday=1' : ''}`).then(setL);
@@ -98,7 +101,7 @@ export function FirmaSicil({ ben }: { ben: Ben }) {
           {kayit && sf && ['Başvuru', 'İncelemede'].includes(sf.kayit_asamasi) && <GorusIste id={secili} yap={yap} />}
           {sf && ['Onaylı', 'Koşullu Onaylı'].includes(sf.kayit_asamasi) && ben.roller.some((r) => r.rol_adi === 'Paydaş Yönetimi Uzmanı') && <StatuOnerisi id={secili} yap={yap} bekleyen={bo} />}
           {onay && sf && <DirektorKarari id={secili} yap={yap} asama={sf.kayit_asamasi} bekleyen={bo} />}
-          {kayit && <><label htmlFor="fs-b">Belge Türü</label><input id="fs-b" list="fs-bl" value={belge.tur} onChange={(e) => setBelge({ ...belge, tur: e.target.value })} /><datalist id="fs-bl"><option value="Sorumluluk Sigortası" /><option value="Gözetimdeki Yat Sigortası" /><option value="SGK Borcu Yoktur Yazısı" /><option value="Vergi Borcu Yoktur Yazısı" /><option value="Temsil ve İmza Yetkisi Belgesi" /></datalist>
+          {kayit && <><label htmlFor="fs-b">Belge Türü</label>{/* ARM-1 (CEO 30.12.2026): belge türü ortak liste kutusundan; listede olmayan tür yalnız "Diğer (Listede Yok)" ile yazılır. */}<ListeKutusu id="fs-b" secenekler={SICIL_BELGE_TURLERI} deger={belge.tur} degis={(x) => setBelge({ ...belge, tur: x })} digerEtiket="Diğer (Listede Yok)" elle={belgeElle} elleDegis={setBelgeElle} elleYerTutucu="Belge türünü yazınız" />
           <AdayTemas id={secili} />
           <AcilBirimFiyat id={secili} yap={yap} />
           {rl.some((x) => SICIL.includes(x)) && <OnKayit id={secili} yap={yap} />}
