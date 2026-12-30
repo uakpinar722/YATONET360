@@ -42,3 +42,7 @@ export const firmaVergiNoGecerli = (v: string): boolean => {
   const tek = h[0]! + h[2]! + h[4]! + h[6]! + h[8]!; const cift = h[1]! + h[3]! + h[5]! + h[7]!;
   return ((tek * 7 - cift) % 10 + 10) % 10 === h[9] && h.slice(0, 10).reduce((a, x) => a + x, 0) % 10 === h[10];
 };
+
+/** T3-220: "2026-11" dönemi ekranda "Kasım 2026" (ham yıl-ay yazılmaz); biçim dışı değer olduğu gibi döner. */
+const AY_ADI = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+export const donemAdi = (x: string | null | undefined): string => { const m = /^(\d{4})-(\d{2})$/.exec(x ?? ''); return m && Number(m[2]) >= 1 && Number(m[2]) <= 12 ? `${AY_ADI[Number(m[2]) - 1]} ${m[1]}` : (x ?? ''); };

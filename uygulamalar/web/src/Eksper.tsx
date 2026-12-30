@@ -65,7 +65,7 @@ export interface EksperTeklifi { kimlik: string; teklif_turu: string; dosya_no: 
 type EksperDosyasi = { kimlik: string; dosya_no: string; yat: string; hasar_no: string | null; asama: string | null };
 
 /**
- * F5-D2 (CEO 27.12.2026, A): Sigorta Eksperinin kendine özgü sade tek ekranı. Yalnız eksperin işi, sırasıyla: Şimdi Yapmanız Gereken yönlendirmesi,
+ * F5-D2 (CEO 27.12.2026, A): Sigorta Eksperinin kendine özgü sade tek ekranı. Yalnız eksperin işi, sırasıyla: Sıradaki Adım yönlendirmesi,
  * incelemesini bekleyen teklifler (Teklifi İncele), parça incelemesi (İnceleme Randevusu Talep Et), yanıt bekleyen davetler, ekspertiz raporu ve
  * Dosyalarım (dosya no, yat, aşama). Sigorta şirketi bölümleri (ihbar, talimat, mutabakat, kartela, harita) bu ekranda yoktur.
  * Uçlar: /sigorta/ana (dosyalar, teklifler; SigortaAna'dan gelir) ve /eksper/ana (davet, parça, aşamalı dosya listesi; yalnız eksperin kendi dosyaları).
@@ -96,11 +96,11 @@ export function EksperAna({ adSoyad, dosyalar, bekleyen, teklifAc }: { adSoyad: 
     {v.adEksik && <div className="ozet"><label htmlFor="ek-adim">Adınız Soyadınız</label><input id="ek-adim" value={adim} onChange={(e) => setAdim(e.target.value)} /><div className="not">Yazışmalarda ve belgelerde adınızla hitap edilmesi için bir kez yazınız.</div><button className="btn2 kucuk birincil" disabled={adim.trim().length < 3} onClick={() => is(istek('/eksper/ad', { ad: adim.trim() }).then(() => { window.location.reload(); }), 'Adınız kaydedildi.')}>Kaydet</button></div>}{/* EKS-A */}
     <div className="not">{v.unvan ? `${v.unvan} · ` : ''}Sigorta Eksperi{v.sirketler?.length ? ` · ${v.sirketler.join(', ')}` : ''}</div>
     {m && <div className="not" role="status">{m}</div>}
-    {/* Şimdi Yapmanız Gereken: sıra teklif, parça incelemesi, davet; iş yoksa dosyalara yönlendirir. */}
-    {ilk ? <SiradakiAdim baslik="Şimdi Yapmanız Gereken" metin={`${ilk.teklif_turu} · ${ilk.dosya_no} incelemenizi bekliyor${ilk.sigorta_karar_son ? ` · Son Tarih: ${saat(ilk.sigorta_karar_son)}` : ''}. Sizin veya sigorta şirketinin onayı yeterlidir.`} dugme="Teklifi İncele" tikla={() => teklifAc(ilk.kimlik)} />
-      : parca ? <SiradakiAdim baslik="Şimdi Yapmanız Gereken" metin={`${parca.dosya_no} dosyasında incelemeniz için bekletilen ${parca.parca} parça var (Son Tarih: ${gun(parca.son_tarih)}). İnceleme randevusu talep ediniz.`} dugme="Parça İncelemesi" tikla={() => bolumeGit('ek-parca')} />
-      : davet ? <SiradakiAdim baslik="Şimdi Yapmanız Gereken" metin={`${davet.dosya_no} · ${davet.nokta_turu} noktası davetine (${saat(davet.planlanan_zaman)}) katılım durumunuzu bildiriniz.`} dugme="Davete Git" tikla={() => bolumeGit('ek-davet')} />
-      : <SiradakiAdim baslik="Şimdi Yapmanız Gereken" bos metin="Şu an yapmanız gereken bir iş yok. İncelemenizi bekleyen teklif, parça incelemesi veya davet geldiğinde burada görünür ve size bildirim gider." dugme="Dosyalarıma Git" tikla={() => bolumeGit('ek-dosyalar')} />}
+    {/* Sıradaki Adım (T3-219: bütün dış rollerde aynı başlık): sıra teklif, parça incelemesi, davet; iş yoksa dosyalara yönlendirir. */}
+    {ilk ? <SiradakiAdim baslik="Sıradaki Adım" metin={`${ilk.teklif_turu} · ${ilk.dosya_no} incelemenizi bekliyor${ilk.sigorta_karar_son ? ` · Son Tarih: ${saat(ilk.sigorta_karar_son)}` : ''}. Sizin veya sigorta şirketinin onayı yeterlidir.`} dugme="Teklifi İncele" tikla={() => teklifAc(ilk.kimlik)} />
+      : parca ? <SiradakiAdim baslik="Sıradaki Adım" metin={`${parca.dosya_no} dosyasında incelemeniz için bekletilen ${parca.parca} parça var (Son Tarih: ${gun(parca.son_tarih)}). İnceleme randevusu talep ediniz.`} dugme="Parça İncelemesi" tikla={() => bolumeGit('ek-parca')} />
+      : davet ? <SiradakiAdim baslik="Sıradaki Adım" metin={`${davet.dosya_no} · ${davet.nokta_turu} noktası davetine (${saat(davet.planlanan_zaman)}) katılım durumunuzu bildiriniz.`} dugme="Davete Git" tikla={() => bolumeGit('ek-davet')} />
+      : <SiradakiAdim baslik="Sıradaki Adım" bos metin="Şu an yapmanız gereken bir iş yok. İncelemenizi bekleyen teklif, parça incelemesi veya davet geldiğinde burada görünür ve size bildirim gider." dugme="Dosyalarıma Git" tikla={() => bolumeGit('ek-dosyalar')} />}
     {bekleyen.length > 0 && <><Bolum b="İncelemenizi Bekleyen Teklifler" />{bekleyen.map((b) => <div className="ozet" key={b.kimlik}><b>{b.teklif_turu} · {b.dosya_no}</b><div>{eur(b.genel_toplam_eur)}{b.sigorta_karar_son ? ` · Son Tarih: ${saat(b.sigorta_karar_son)}` : ''}</div><button className="btn" onClick={() => teklifAc(b.kimlik)}>Teklifi İncele</button></div>)}</>}
     {(v.parcalar?.length ?? 0) > 0 && <div id="ek-parca"><Bolum b="Parça İncelemesi" /></div>}
     {v.parcalar?.map((x) => <div className="ozet" key={x.dosya}><b>{x.parca} parça · Son Tarih: {gun(x.son_tarih)}</b>

@@ -26,8 +26,10 @@ export function denemeGirisYollari(s: FastifyInstance, b: Baglam) {
   s.get('/deneme/giris', async (_i, y) => {
     if (!denemeGirisiAcik()) return y.code(404).send({ hata: 'Bulunamadı.' });
     // R01 (CEO 19.12.2026): LGM personelinden yalnız etkin kendi rolü (Asıl/Olağan) olan kişiler listelenir; rolü askıda veya kapalı eski deneme hesapları görünmez.
+    // T3-219: sigorta grubunda sigorta şirketine bağlı olmayan hesap Sigorta Eksperidir (EKS-7, sigorta.ts sirketli); alt yazı ortak rol adı yerine Sigorta Eksperi.
     const hesaplar = (await b.db.query(`SELECT h.e_posta, h.ad_soyad, h.kullanici_grubu,
-        (SELECT string_agg(r.rol_adi, ', ' ORDER BY r.rol_adi) FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = h.kimlik AND a.atama_durumu = 'Aktif') roller
+        CASE WHEN h.kullanici_grubu = 'Sigorta Şirketi / Eksper' AND NOT EXISTS (SELECT 1 FROM sigorta_kullanici sk WHERE sk.kullanici_ref = h.kimlik) THEN 'Sigorta Eksperi'
+          ELSE (SELECT string_agg(r.rol_adi, ', ' ORDER BY r.rol_adi) FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = h.kimlik AND a.atama_durumu = 'Aktif') END roller
       FROM kullanici_hesabi h WHERE h.e_posta LIKE '%' || $1 AND h.hesap_durumu = 'Aktif' AND h.kullanici_grubu <> 'Sistem/Hizmet Hesabı' AND split_part(h.e_posta, '@', 1) ~ '^[a-z]+$' AND split_part(h.e_posta, '@', 1) !~ '^(parola|davet|e2e)'
         AND (h.kullanici_grubu <> 'LGM İç Rolü' OR EXISTS (SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = h.kimlik AND a.atama_durumu = 'Aktif' AND a.atama_turu IN ('Asıl', 'Olağan') AND r.rol_durumu = 'Aktif'))
       ORDER BY h.kullanici_grubu, h.ad_soyad`, [DENEME_ALANI])).rows;

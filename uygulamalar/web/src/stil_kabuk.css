@@ -2144,3 +2144,9 @@ dl.kart-aciklama .ka-ikaz dt, dl.kart-aciklama .ka-ikaz dd { color: #8A4B0F; }
 /* TRF-1: uzun fiyat teklifi listesinde (20+ kalem) güncel Genel Toplam üstte yapışık kalır; başlık satırı yapışık */
 .kp-toplam { position: sticky; top: 0; z-index: 5; padding: 6px 10px; background: #FBF6EE; border: 1px solid #DDD5C8; border-radius: 8px; }
 .kp-ft thead th { position: sticky; top: 34px; z-index: 4; background: #fff; }
+/* T3-220: dar ekranda (alt çubuk) yalnız açık sayfanın sekmesi vurgulu; Ana Sayfa öğesi seçili değilken bronz zemin, kutu ve kalın yazı taşımaz. */
+@media (max-width: 760px) {
+  .yan-menu .ana-oge:not(.secili) { background: none; border-color: transparent; }
+  .yan-menu .ana-oge:not(.secili) i.ms-kutu { background: none; color: inherit; }
+  .yan-menu .ana-oge:not(.secili) span { color: inherit; font-weight: inherit; }
+}

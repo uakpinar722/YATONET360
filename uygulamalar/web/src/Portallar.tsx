@@ -511,7 +511,7 @@ export function TedarikciAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' |
       </Blok>}
     </>
   );
-  // F5-D1 (CEO 27.12.2026, A): Ana Sayfa ile Siparişler tek ekran (Teklif Talepleri de bu ekranda). Sıra: Şimdi Yapmanız Gereken, kabulünüzü bekleyen siparişler,
+  // F5-D1 (CEO 27.12.2026, A): Ana Sayfa ile Siparişler tek ekran (Teklif Talepleri de bu ekranda). Sıra: Sıradaki Adım, kabulünüzü bekleyen siparişler,
   // sevk bekleyen siparişler, teklif talepleri, fatura bekleyen siparişler; diğer açık ve tamamlanan siparişler kapalı kutuda. Her sipariş tek kutuda görünür.
   // Düğme adları (Siparişi Kabul Ediyorum, Sevk Bildir, Teklifi Gönder, Fatura Gönder) değişmedi. Eski Siparişler ve Teklifler bağlantıları çalışır (bolum).
   const kabulS = gorunenS;
@@ -521,7 +521,7 @@ export function TedarikciAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' |
   const bitenS = v.siparisler.filter((s) => SIPARIS_BITTI.includes(s.statu) && !isteki.has(s.kimlik));
   const gec = (s: TedarikciV['siparisler'][number]) => Boolean(s.tedarikci_teslim_tarihi ?? s.teslim_tarihi) && teslimT(s) < bugun;
   const ilkS = kabulS[0]; const ilkT = bekT[0]; const ilkY = yaklasan[0]; const ilkF = faturaS[0];
-  const B = 'Şimdi Yapmanız Gereken';
+  const B = 'Sıradaki Adım'; // T3-219: bütün dış rollerde aynı yönlendirme başlığı
   const sirada = ilkS ? <SiradakiAdim baslik={B} metin={`${ilkS.siparis_no} siparişi kabulünüzü bekliyor.`} dugme="Siparişi Yanıtla" tikla={() => bolumeGit(`ts-${ilkS.kimlik}`)} />
     : ilkY && teslimT(ilkY) < bugun ? <SiradakiAdim baslik={B} acil metin={`${ilkY.siparis_no} siparişinin sevki gecikti (Teslim: ${teslimT(ilkY).split('-').reverse().join('.')}). Sevk bilgisini giriniz.`} dugme="Sevk Bildir" tikla={() => bolumeGit(`ts-${ilkY.kimlik}`)} />
     : ilkT ? <SiradakiAdim baslik={B} metin={`${ilkT.talep_no} teklif talebine fiyat ve teslim süresi bekleniyor.`} dugme="Teklifi Hazırla" tikla={() => bolumeGit(`tt-${ilkT.kimlik}`)} />
