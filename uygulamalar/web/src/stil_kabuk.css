@@ -2524,3 +2524,12 @@ table.gg-plan th:nth-child(2), table.gg-plan td:nth-child(2) { width: 18%; text-
 table.gg-plan th:nth-child(3), table.gg-plan td:nth-child(3) { width: 26%; text-align: left; padding-left: 16px; }
 table.gg-plan th:nth-child(4), table.gg-plan td:nth-child(4) { width: 16%; text-align: right; }
 table.gg-plan td:nth-child(4) .btn2 { margin: 0; }
+/* CEO 30.12.2026: sağa yaslı (tutar) sıralanabilir başlıklarda ok hücrenin sağ boşluğuna alınır; başlık yazısı altındaki rakamlarla aynı çizgide biter (tüm tablolar) */
+th.siralanir.tutar { position: relative; }
+th.siralanir.tutar .sira-ok { position: absolute; right: 1px; top: 50%; transform: translateY(-50%); }
+/* CEO 30.12.2026: Sigortacı Bazında Kârlılık: dengeli sütunlar */
+table.sg-karlilik { table-layout: fixed; width: 100%; }
+table.sg-karlilik th:nth-child(1) { width: 25%; } table.sg-karlilik th:nth-child(2) { width: 9%; }
+table.sg-karlilik th:nth-child(3), table.sg-karlilik th:nth-child(4), table.sg-karlilik th:nth-child(5) { width: 17%; }
+table.sg-karlilik th:nth-child(6) { width: 15%; }
+table.sg-karlilik td:nth-child(1) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
