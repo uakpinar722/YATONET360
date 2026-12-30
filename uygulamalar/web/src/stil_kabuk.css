@@ -2533,3 +2533,8 @@ table.sg-karlilik th:nth-child(1) { width: 25%; } table.sg-karlilik th:nth-child
 table.sg-karlilik th:nth-child(3), table.sg-karlilik th:nth-child(4), table.sg-karlilik th:nth-child(5) { width: 17%; }
 table.sg-karlilik th:nth-child(6) { width: 15%; }
 table.sg-karlilik td:nth-child(1) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* CEO 30.12.2026: "dengeli" tablo: ilk (ad) sütunu %24, kalan sütunlar eşit genişlikte; rakam başlıkları rakamlarla aynı çizgide biter. Rakam ağırlıklı tablolarda kullanılır. */
+table.dengeli { table-layout: fixed; width: 100%; }
+table.dengeli > thead > tr > th:first-child { width: 24%; }
+table.dengeli > thead > tr > th.sut-dar, table.dengeli > tbody > tr > td.sut-dar { width: auto; white-space: nowrap; }
+table.dengeli > tbody > tr > td:first-child { overflow: hidden; text-overflow: ellipsis; }
