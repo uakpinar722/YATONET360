@@ -2552,3 +2552,8 @@ table.tka-tablo > tbody > tr > td:nth-child(3) { overflow: hidden; text-overflow
 /* CEO 30.12.2026: yan yana form kutularında etiket iki satıra taşsa da kutular aynı hizada başlar: etiket hücrede kalan boşluğu doldurur, kutu altta hizalanır */
 .form-uc > div, .form-iki > div, .iki-tarih > div { display: flex; flex-direction: column; }
 .form-uc > div > label:first-child, .form-iki > div > label:first-child, .iki-tarih > div > label:first-child { flex: 1 0 auto; display: flex; align-items: flex-end; }
+/* CEO 30.12.2026: Dosyalar listesi dengeli sütunlar; Aç en sağda dar sütunda */
+table.dosya-liste { table-layout: fixed; width: 100%; }
+table.dosya-liste th.dl-no { width: 17%; } table.dosya-liste th.dl-yat { width: 17%; } table.dosya-liste th.dl-on { width: 11%; }
+table.dosya-liste th.dl-durum { width: 27%; } table.dosya-liste th.dl-sor { width: 20%; } table.dosya-liste th.dl-ac { width: 8%; }
+table.dosya-liste td:last-child { text-align: right; } table.dosya-liste td:last-child .btn2 { margin: 0; }
