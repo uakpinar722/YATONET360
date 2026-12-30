@@ -50,3 +50,17 @@ export function Doluluk({ oran }: { oran: number | null }) {
   const o = oran ?? 0; const r = o > 100 ? RENK.kirmizi : o >= 80 ? RENK.sari : RENK.yesil;
   return <span className="doluluk" role="progressbar" aria-valuenow={o} aria-valuemin={0} aria-valuemax={100}><span style={{ width: `${Math.min(100, o)}%`, background: oran === null ? RENK.gri : r }} /></span>;
 }
+
+/**
+ * GRF-1 (CEO 30.12.2026): tek değerli ince yatay ilerleme çubuğu (halka gösterge yerine). Solda etiket, ortada çubuk, sağda büyük yüzde; altında bir satır gri açıklama.
+ * Veri yoksa kesikli soluk iz, "Henüz veri yok" ve neyle dolduğu. Erişilebilirlik: role="progressbar", aria-valuenow/min/max; yüzde her zaman yazıyla da görünür.
+ */
+export function IlerlemeCubugu({ et, oran, aciklama, renk = 'lac' }: { et: string; oran: number | null; aciklama: string; renk?: 'lac' | 'brz' }) {
+  const p = oran === null ? 0 : Math.max(0, Math.min(100, oran));
+  return <div className={`ilc ilc-${renk}${oran === null ? ' bos' : ''}`}>
+    <span className="ilc-et" id={`ilc-${et}`}>{et}</span>
+    <span className="ilc-iz" role="progressbar" aria-labelledby={`ilc-${et}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={oran === null ? undefined : p} aria-valuetext={oran === null ? 'Henüz veri yok' : `%${String(p).replace('.', ',')}`}><span className="ilc-dolu" style={{ width: `${p}%` }} /></span>
+    <b className="ilc-yuzde">{oran === null ? '—' : `%${String(p).replace('.', ',')}`}</b>
+    <small className="ilc-ack">{oran === null ? `Henüz veri yok. ${aciklama}` : p >= 100 ? 'Tamamlandı.' : aciklama}</small>
+  </div>;
+}

@@ -2356,3 +2356,16 @@ dl.ozet-tanim dd { margin: 0; font-size: 14.5px; color: var(--lac); overflow-wra
   table td.sut-dar:last-child:has(button, .btn2), table th.sut-dar:last-child:empty { text-align: right; }
   .mp-tablo th.tutar, .mp-tablo td.tutar { text-align: right; }
 }
+/* GRF-1 (CEO 30.12.2026): ince yatay ilerleme çubukları (Fiziksel lacivert, Finansal bronz; aynı ölçek); veri yoksa kesikli soluk iz. */
+.ilc-grup { display: grid; gap: 12px; margin: 6px 0; max-width: 720px; }
+.ilc { display: grid; grid-template-columns: minmax(150px, max-content) minmax(0, 1fr) 64px; column-gap: 14px; row-gap: 2px; align-items: center; }
+.ilc-et { font-weight: 700; color: var(--lac); font-size: 14.5px; }
+.ilc-iz { position: relative; height: 10px; border-radius: 99px; background: #ECE6DC; overflow: hidden; }
+.ilc-dolu { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: var(--lac); }
+.ilc-brz .ilc-dolu { background: var(--brz); }
+.ilc.bos .ilc-iz { background: transparent; border: 1.5px dashed #C9C2B6; }
+.ilc-yuzde { font-size: 20px; font-weight: 800; color: var(--lac); text-align: right; font-variant-numeric: tabular-nums; }
+.ilc-brz .ilc-yuzde { color: var(--brz-metin); } .ilc.bos .ilc-yuzde { color: #9AA1AB; }
+.ilc-ack { grid-column: 2 / -1; font-size: 12.5px; color: #6B7280; text-align: left; }
+.ilc-uyari { font-size: 13.5px; color: #8A4B0F; }
+@media (max-width: 560px) { .ilc { grid-template-columns: minmax(0, 1fr) 56px; } .ilc-et { grid-column: 1 / -1; } .ilc-ack { grid-column: 1 / -1; } }
