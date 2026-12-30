@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { IlIlceSecimi } from './ListeKutusu';
 import { Aciklama, ay } from './Aciklama';
 import { istek } from './api';
 import { TarafSecici } from './KayitSecici';
@@ -48,7 +49,7 @@ export function BasvuruSihirbazi({ dil, geri }: { dil: 'tr' | 'en'; geri: () => 
     {ok ? <div className="not orta" role="status">{b.tamam}</div> : s && <form onSubmit={gonder}>
       <Aciklama>{`${ay(t.adim)} ${ay(n + 1)}/5 · ${ay(t.a[n])}`}</Aciklama>
       {n === 0 && <>{sec('rol', t.rol, ['Çözüm Ortağı', 'Tedarikçi'], (x) => t.roller[x]!)}{al('unvan', t.unvan)}{al('vergiNo', t.vkn)}{al('vergiDairesi', t.vd)}{al('mersis', t.mersis)}</>}
-      {n === 1 && <>{al('il', t.il)}{al('ilce', t.ilce)}{al('adres', t.adres)}{sec('konumTuru', t.konum, s.konumTurleri)}</>}
+      {n === 1 && <><IlIlceSecimi idIl="bs-il" idIlce="bs-ilce" etiketIl={t.il} etiketIlce={t.ilce} il={f.il} ilce={f.ilce} degisIl={(x) => setF((o) => ({ ...o, il: x }))} degisIlce={(x) => setF((o) => ({ ...o, ilce: x }))} />{/* LST-1 */}{al('adres', t.adres)}{sec('konumTuru', t.konum, s.konumTurleri)}</>}
       {n === 2 && <>{al('yetkili', t.yetkili)}{al('eposta', t.ep, 'email')}{al('telefon', t.tel, 'tel')}</>}
       {n === 3 && <>{sec('anaBrans', t.brans, s.branslar)}{al('bolgeler', t.bolge)}{al('calisan', t.calisan)}</>}
       {n === 4 && <div className="ozet">{[[t.rol, t.roller[f.rol]], [t.unvan, f.unvan], [t.vkn, f.vergiNo], [t.vd, f.vergiDairesi], [t.adres, `${f.adres}, ${f.ilce} / ${f.il}`], [t.konum, f.konumTuru], [t.a[2], `${f.yetkili} · ${f.eposta} · ${f.telefon}`], [t.brans, f.anaBrans], [t.bolge, f.bolgeler]].map(([k, v]) => <div key={k} className="not">{k}: {v || '---'}</div>)}</div>}

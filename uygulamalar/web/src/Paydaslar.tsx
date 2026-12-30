@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { IlSecimi } from './ListeKutusu';
 import { istek } from './api';
 import { Bolum } from './BolumAciklama';
 
@@ -22,7 +23,7 @@ export function Paydaslar() {
       {f.tur === 'Sigorta Şirketi'
         ? <><label htmlFor="pd-sg">Sigorta Şirketi</label><select id="pd-sg" value={f.sigorta_tsb_kodu} onChange={(e) => setF({ ...f, sigorta_tsb_kodu: e.target.value })}><option value="">Seçiniz</option>{v.sigortaSirketleri.map((s) => <option key={s.tsb_kodu} value={s.tsb_kodu}>{s.tam_unvan}</option>)}</select></>
         : <><label htmlFor="pd-kt">Kişi Türü</label><select id="pd-kt" value={f.kisi_turu} onChange={(e) => setF({ ...f, kisi_turu: e.target.value })}><option>Tüzel kişi</option><option>Gerçek kişi</option></select>{alan('unvan', f.kisi_turu === 'Gerçek kişi' ? 'Ad Soyad' : 'Unvan')}</>}
-      {alan('vergi_no', 'Vergi Numarası')}{alan('yetkili_ad', 'Yetkili Kişi')}{alan('yetkili_gorev', 'Yetkilinin Görevi')}{alan('telefon', 'Telefon')}{alan('eposta', 'E-posta')}{alan('il', 'İl')}{alan('adres', 'Adres')}{alan('notlar', 'Not')}
+      {alan('vergi_no', 'Vergi Numarası')}{alan('yetkili_ad', 'Yetkili Kişi')}{alan('yetkili_gorev', 'Yetkilinin Görevi')}{alan('telefon', 'Telefon')}{alan('eposta', 'E-posta')}<label htmlFor="pd-il">İl</label><IlSecimi id="pd-il" deger={f.il ?? ''} degis={(x) => setF((o) => ({ ...o, il: x }))} />{/* LST-1 */}{alan('adres', 'Adres')}{alan('notlar', 'Not')}
       {kimlik && <><label htmlFor="pd-d">Durum</label><select id="pd-d" value={f.durum} onChange={(e) => setF({ ...f, durum: e.target.value })}><option>Aktif</option><option>Pasif</option></select></>}
       <div className="dugmeler"><button type="button" className="btn2 birincil" disabled={!f.tur} onClick={kaydet}>Paydaş Kaydını Kaydet</button>{kimlik && <button type="button" className="btn2" onClick={() => { setF(BOS); setKimlik(''); }}>Vazgeç</button>}</div>
       <div className="ozet">{v.kayitlar.length === 0 ? <>Paydaş kaydı bulunmamaktadır.<div className="ilk-adim">İlk adım: Türü seçip unvanı veya adı soyadı, kişi türünü, telefon veya e-postayı ve ili yazarak ilk paydaş kaydını açınız.</div></> : v.kayitlar.map((x) => (

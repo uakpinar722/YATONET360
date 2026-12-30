@@ -170,6 +170,7 @@ async function kurVeritabaniTam(ad: string, ayar: KurulumAyari, bag: (d: string)
   const dl = readFileSync(join(KOK, 'veri', 'deger_listeleri.tsv'), 'utf8').split('\n').filter(Boolean).map((l) => l.split('\t'));
   await c.query('BEGIN');
   for (const d of dl) await c.query(`INSERT INTO deger_listesi VALUES ($1,$2,$3,$4,$5) ON CONFLICT (liste_kodu, deger) DO UPDATE SET aciklama = EXCLUDED.aciklama, kaynak = EXCLUDED.kaynak, sira = EXCLUDED.sira`, [d[0], d[1], d[2] || null, d[3] || null, Number(d[4])]);
+  console.log(`değer listeleri: ${dl.length} satır (LST-1: ülke ${dl.filter((d) => d[0] === 'LST_ULKE').length}, il ${dl.filter((d) => d[0] === 'LST_IL').length}; ilçe veri/il_ilce.tsv dosyasından okunur)`);
   // Roller
   const ic = readFileSync(join(KOK, 'veri', 'roller.tsv'), 'utf8').split(/\r?\n/).filter(Boolean).map((l) => l.split('\t') as [string, string]);
   let n = 0;

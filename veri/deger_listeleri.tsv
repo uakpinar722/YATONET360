@@ -2601,3 +2601,335 @@ LST_YONTEM_RAPORU_IS_TURU	Kaynak		Onarım Yöntem Raporu	3
 LST_YONTEM_RAPORU_IS_TURU	Özel Proses		Onarım Yöntem Raporu	4
 LST_YZ_ONERI_KARARI	Kabul	Öneri yetkili kullanıcıca kabul edildi		1
 LST_YZ_ONERI_KARARI	Ret	Öneri reddedildi		2
+LST_ULKE	ABD Küçük Harici Adaları	UM · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	1
+LST_ULKE	ABD Virjin Adaları	VI · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	2
+LST_ULKE	Afganistan	AF	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	3
+LST_ULKE	Åland Adaları	AX · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	4
+LST_ULKE	Almanya	DE	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	5
+LST_ULKE	Amerika Birleşik Devletleri	US	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	6
+LST_ULKE	Amerikan Samoası	AS · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	7
+LST_ULKE	Andorra	AD	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	8
+LST_ULKE	Angola	AO	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	9
+LST_ULKE	Anguilla	AI · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	10
+LST_ULKE	Antarktika	AQ · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	11
+LST_ULKE	Antigua ve Barbuda	AG	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	12
+LST_ULKE	Arjantin	AR	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	13
+LST_ULKE	Arnavutluk	AL	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	14
+LST_ULKE	Aruba	AW · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	15
+LST_ULKE	Avustralya	AU	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	16
+LST_ULKE	Avusturya	AT	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	17
+LST_ULKE	Azerbaycan	AZ	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	18
+LST_ULKE	Bahamalar	BS	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	19
+LST_ULKE	Bahreyn	BH	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	20
+LST_ULKE	Bangladeş	BD	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	21
+LST_ULKE	Barbados	BB	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	22
+LST_ULKE	Batı Sahra	EH · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	23
+LST_ULKE	Belarus	BY	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	24
+LST_ULKE	Belçika	BE	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	25
+LST_ULKE	Belize	BZ	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	26
+LST_ULKE	Benin	BJ	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	27
+LST_ULKE	Bermuda	BM · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	28
+LST_ULKE	Birleşik Arap Emirlikleri	AE	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	29
+LST_ULKE	Birleşik Krallık	GB	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	30
+LST_ULKE	Bolivya	BO	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	31
+LST_ULKE	Bosna Hersek	BA	T.C. Dışişleri Bakanlığı Ülke İsimleri ve Tanımlamaları Listesi (Mayıs 2022) kısa adı; CEO LST1-K3 30.12.2026	32
+LST_ULKE	Botsvana	BW	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	33
+LST_ULKE	Bouvet Adası	BV · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	34
+LST_ULKE	Brezilya	BR	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	35
+LST_ULKE	Britanya Hint Okyanusu Toprakları	IO · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	36
+LST_ULKE	Britanya Virjin Adaları	VG · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	37
+LST_ULKE	Bruney	BN	T.C. Dışişleri Bakanlığı Ülke İsimleri ve Tanımlamaları Listesi (Mayıs 2022) kısa adı; CEO LST1-K3 30.12.2026	38
+LST_ULKE	Bulgaristan	BG	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	39
+LST_ULKE	Burkina Faso	BF	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	40
+LST_ULKE	Burundi	BI	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	41
+LST_ULKE	Butan	BT	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	42
+LST_ULKE	Cabo Verde	CV	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	43
+LST_ULKE	Cayman Adaları	KY · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	44
+LST_ULKE	Cebelitarık	GI · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	45
+LST_ULKE	Cezayir	DZ	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	46
+LST_ULKE	Christmas Adası	CX · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	47
+LST_ULKE	Cibuti	DJ	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	48
+LST_ULKE	Cocos (Keeling) Adaları	CC · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	49
+LST_ULKE	Cook Adaları	CK · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	50
+LST_ULKE	Curaçao	CW · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	51
+LST_ULKE	Çad	TD	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	52
+LST_ULKE	Çekya	CZ	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	53
+LST_ULKE	Çin	CN	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	54
+LST_ULKE	Çin Hong Kong ÖİB	HK · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	55
+LST_ULKE	Çin Makao ÖİB	MO · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	56
+LST_ULKE	Danimarka	DK	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	57
+LST_ULKE	Doğu Timor	TL	T.C. Dışişleri Bakanlığı Ülke İsimleri ve Tanımlamaları Listesi (Mayıs 2022) kısa adı; CEO LST1-K3 30.12.2026	58
+LST_ULKE	Dominik Cumhuriyeti	DO	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	59
+LST_ULKE	Dominika	DM	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	60
+LST_ULKE	Ekvator	EC	T.C. Dışişleri Bakanlığı Ülke İsimleri ve Tanımlamaları Listesi (Mayıs 2022) kısa adı; CEO LST1-K3 30.12.2026	61
+LST_ULKE	Ekvator Ginesi	GQ	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	62
+LST_ULKE	El Salvador	SV	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	63
+LST_ULKE	Endonezya	ID	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	64
+LST_ULKE	Eritre	ER	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	65
+LST_ULKE	Ermenistan	AM	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	66
+LST_ULKE	Estonya	EE	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	67
+LST_ULKE	Esvatini	SZ	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	68
+LST_ULKE	Etiyopya	ET	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	69
+LST_ULKE	Falkland Adaları	FK · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	70
+LST_ULKE	Faroe Adaları	FO · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	71
+LST_ULKE	Fas	MA	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	72
+LST_ULKE	Fiji	FJ	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	73
+LST_ULKE	Filipinler	PH	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	74
+LST_ULKE	Filistin	PS	T.C. Dışişleri Bakanlığı Ülke İsimleri ve Tanımlamaları Listesi (Mayıs 2022) kısa adı; CEO LST1-K3 30.12.2026	75
+LST_ULKE	Finlandiya	FI	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	76
+LST_ULKE	Fransa	FR	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	77
+LST_ULKE	Fransız Guyanası	GF · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	78
+LST_ULKE	Fransız Güney Toprakları	TF · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	79
+LST_ULKE	Fransız Polinezyası	PF · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	80
+LST_ULKE	Gabon	GA	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	81
+LST_ULKE	Gambiya	GM	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	82
+LST_ULKE	Gana	GH	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	83
+LST_ULKE	Gine	GN	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	84
+LST_ULKE	Gine-Bissau	GW	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	85
+LST_ULKE	Grenada	GD	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	86
+LST_ULKE	Grönland	GL · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	87
+LST_ULKE	Guadeloupe	GP · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	88
+LST_ULKE	Guam	GU · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	89
+LST_ULKE	Guatemala	GT	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	90
+LST_ULKE	Guernsey	GG · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	91
+LST_ULKE	Guyana	GY	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	92
+LST_ULKE	Güney Afrika	ZA	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	93
+LST_ULKE	Güney Georgia ve Güney Sandwich Adaları	GS · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	94
+LST_ULKE	Güney Kıbrıs Rum Yönetimi (GKRY)	CY	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026; ad CEO LST1-K1 30.12.2026	95
+LST_ULKE	Güney Kore	KR	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	96
+LST_ULKE	Güney Sudan	SS	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	97
+LST_ULKE	Gürcistan	GE	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	98
+LST_ULKE	Haiti	HT	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	99
+LST_ULKE	Heard Adası ve McDonald Adaları	HM · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	100
+LST_ULKE	Hırvatistan	HR	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	101
+LST_ULKE	Hindistan	IN	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	102
+LST_ULKE	Hollanda	NL	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	103
+LST_ULKE	Honduras	HN	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	104
+LST_ULKE	Irak	IQ	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	105
+LST_ULKE	İran	IR	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	106
+LST_ULKE	İrlanda	IE	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	107
+LST_ULKE	İspanya	ES	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	108
+LST_ULKE	İsrail	IL	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	109
+LST_ULKE	İsveç	SE	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	110
+LST_ULKE	İsviçre	CH	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	111
+LST_ULKE	İtalya	IT	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	112
+LST_ULKE	İzlanda	IS	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	113
+LST_ULKE	Jamaika	JM	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	114
+LST_ULKE	Japonya	JP	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	115
+LST_ULKE	Jersey	JE · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	116
+LST_ULKE	Kamboçya	KH	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	117
+LST_ULKE	Kamerun	CM	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	118
+LST_ULKE	Kanada	CA	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	119
+LST_ULKE	Karadağ	ME	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	120
+LST_ULKE	Karayip Hollandası	BQ · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	121
+LST_ULKE	Katar	QA	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	122
+LST_ULKE	Kazakistan	KZ	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	123
+LST_ULKE	Kenya	KE	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	124
+LST_ULKE	Kırgızistan	KG	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	125
+LST_ULKE	Kiribati	KI	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	126
+LST_ULKE	Kolombiya	CO	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	127
+LST_ULKE	Komorlar	KM	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	128
+LST_ULKE	Kongo	CG	T.C. Dışişleri Bakanlığı Ülke İsimleri ve Tanımlamaları Listesi (Mayıs 2022) kısa adı; CEO LST1-K3 30.12.2026	129
+LST_ULKE	Kongo Demokratik Cumhuriyeti	CD	T.C. Dışişleri Bakanlığı Ülke İsimleri ve Tanımlamaları Listesi (Mayıs 2022) kısa adı; CEO LST1-K3 30.12.2026	130
+LST_ULKE	Kosova	ISO dışı	T.C. Dışişleri Bakanlığı Ülke İsimleri Listesi (Mayıs 2022); CEO LST1-K2 30.12.2026 (ISO 3166-1 kodu yok)	131
+LST_ULKE	Kosta Rika	CR	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	132
+LST_ULKE	Kotdivuar	CI	T.C. Dışişleri Bakanlığı Ülke İsimleri ve Tanımlamaları Listesi (Mayıs 2022) kısa adı; CEO LST1-K3 30.12.2026	133
+LST_ULKE	Kuveyt	KW	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	134
+LST_ULKE	Kuzey Kıbrıs Türk Cumhuriyeti (KKTC)	ISO dışı	CEO LST1-K2 30.12.2026 (ISO 3166-1 kodu yok)	135
+LST_ULKE	Kuzey Kore	KP	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	136
+LST_ULKE	Kuzey Makedonya	MK	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	137
+LST_ULKE	Kuzey Mariana Adaları	MP · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	138
+LST_ULKE	Küba	CU	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	139
+LST_ULKE	Laos	LA	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	140
+LST_ULKE	Lesotho	LS	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	141
+LST_ULKE	Letonya	LV	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	142
+LST_ULKE	Liberya	LR	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	143
+LST_ULKE	Libya	LY	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	144
+LST_ULKE	Lihtenştayn	LI	T.C. Dışişleri Bakanlığı Ülke İsimleri ve Tanımlamaları Listesi (Mayıs 2022) kısa adı; CEO LST1-K3 30.12.2026	145
+LST_ULKE	Litvanya	LT	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	146
+LST_ULKE	Lübnan	LB	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	147
+LST_ULKE	Lüksemburg	LU	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	148
+LST_ULKE	Macaristan	HU	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	149
+LST_ULKE	Madagaskar	MG	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	150
+LST_ULKE	Malavi	MW	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	151
+LST_ULKE	Maldivler	MV	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	152
+LST_ULKE	Malezya	MY	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	153
+LST_ULKE	Mali	ML	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	154
+LST_ULKE	Malta	MT	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	155
+LST_ULKE	Man Adası	IM · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	156
+LST_ULKE	Marşal Adaları	MH	T.C. Dışişleri Bakanlığı Ülke İsimleri ve Tanımlamaları Listesi (Mayıs 2022) kısa adı; CEO LST1-K3 30.12.2026	157
+LST_ULKE	Martinik	MQ · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	158
+LST_ULKE	Mayotte	YT · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	159
+LST_ULKE	Meksika	MX	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	160
+LST_ULKE	Mısır	EG	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	161
+LST_ULKE	Mikronezya	FM	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	162
+LST_ULKE	Moğolistan	MN	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	163
+LST_ULKE	Moldova	MD	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	164
+LST_ULKE	Monako	MC	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	165
+LST_ULKE	Montserrat	MS · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	166
+LST_ULKE	Moritanya	MR	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	167
+LST_ULKE	Morityus	MU	T.C. Dışişleri Bakanlığı Ülke İsimleri ve Tanımlamaları Listesi (Mayıs 2022) kısa adı; CEO LST1-K3 30.12.2026	168
+LST_ULKE	Mozambik	MZ	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	169
+LST_ULKE	Myanmar	MM	T.C. Dışişleri Bakanlığı Ülke İsimleri ve Tanımlamaları Listesi (Mayıs 2022) kısa adı; CEO LST1-K3 30.12.2026	170
+LST_ULKE	Namibya	NA	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	171
+LST_ULKE	Nauru	NR	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	172
+LST_ULKE	Nepal	NP	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	173
+LST_ULKE	Nijer	NE	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	174
+LST_ULKE	Nijerya	NG	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	175
+LST_ULKE	Nikaragua	NI	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	176
+LST_ULKE	Niue	NU · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	177
+LST_ULKE	Norfolk Adası	NF · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	178
+LST_ULKE	Norveç	NO	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	179
+LST_ULKE	Orta Afrika Cumhuriyeti	CF	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	180
+LST_ULKE	Özbekistan	UZ	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	181
+LST_ULKE	Pakistan	PK	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	182
+LST_ULKE	Palau	PW	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	183
+LST_ULKE	Panama	PA	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	184
+LST_ULKE	Papua Yeni Gine	PG	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	185
+LST_ULKE	Paraguay	PY	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	186
+LST_ULKE	Peru	PE	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	187
+LST_ULKE	Pitcairn Adaları	PN · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	188
+LST_ULKE	Polonya	PL	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	189
+LST_ULKE	Portekiz	PT	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	190
+LST_ULKE	Porto Riko	PR · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	191
+LST_ULKE	Reunion	RE · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	192
+LST_ULKE	Romanya	RO	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	193
+LST_ULKE	Ruanda	RW	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	194
+LST_ULKE	Rusya	RU	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	195
+LST_ULKE	Saint Barthelemy	BL · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	196
+LST_ULKE	Saint Helena	SH · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	197
+LST_ULKE	Saint Kitts ve Nevis	KN	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	198
+LST_ULKE	Saint Lucia	LC	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	199
+LST_ULKE	Saint Martin	MF · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	200
+LST_ULKE	Saint Pierre ve Miquelon	PM · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	201
+LST_ULKE	Saint Vincent ve Grenadinler	VC	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	202
+LST_ULKE	Samoa	WS	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	203
+LST_ULKE	San Marino	SM	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	204
+LST_ULKE	Sao Tome ve Prinsipe	ST	T.C. Dışişleri Bakanlığı Ülke İsimleri ve Tanımlamaları Listesi (Mayıs 2022) kısa adı; CEO LST1-K3 30.12.2026	205
+LST_ULKE	Senegal	SN	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	206
+LST_ULKE	Seyşeller	SC	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	207
+LST_ULKE	Sırbistan	RS	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	208
+LST_ULKE	Sierra Leone	SL	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	209
+LST_ULKE	Singapur	SG	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	210
+LST_ULKE	Sint Maarten	SX · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	211
+LST_ULKE	Slovakya	SK	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	212
+LST_ULKE	Slovenya	SI	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	213
+LST_ULKE	Solomon Adaları	SB	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	214
+LST_ULKE	Somali	SO	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	215
+LST_ULKE	Sri Lanka	LK	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	216
+LST_ULKE	Sudan	SD	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	217
+LST_ULKE	Surinam	SR	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	218
+LST_ULKE	Suriye	SY	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	219
+LST_ULKE	Suudi Arabistan	SA	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	220
+LST_ULKE	Svalbard ve Jan Mayen	SJ · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	221
+LST_ULKE	Şili	CL	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	222
+LST_ULKE	Tacikistan	TJ	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	223
+LST_ULKE	Tanzanya	TZ	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	224
+LST_ULKE	Tayland	TH	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	225
+LST_ULKE	Tayvan	TW · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	226
+LST_ULKE	Togo	TG	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	227
+LST_ULKE	Tokelau	TK · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	228
+LST_ULKE	Tonga	TO	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	229
+LST_ULKE	Trinidad ve Tobago	TT	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	230
+LST_ULKE	Tunus	TN	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	231
+LST_ULKE	Turks ve Caicos Adaları	TC · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	232
+LST_ULKE	Tuvalu	TV	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	233
+LST_ULKE	Türkiye	TR	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	234
+LST_ULKE	Türkmenistan	TM	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	235
+LST_ULKE	Uganda	UG	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	236
+LST_ULKE	Ukrayna	UA	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	237
+LST_ULKE	Umman	OM	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	238
+LST_ULKE	Uruguay	UY	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	239
+LST_ULKE	Ürdün	JO	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	240
+LST_ULKE	Vanuatu	VU	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	241
+LST_ULKE	Vatikan	VA	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	242
+LST_ULKE	Venezuela	VE	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	243
+LST_ULKE	Vietnam	VN	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	244
+LST_ULKE	Wallis ve Futuna	WF · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	245
+LST_ULKE	Yemen	YE	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	246
+LST_ULKE	Yeni Kaledonya	NC · bağımlı bölge	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	247
+LST_ULKE	Yeni Zelanda	NZ	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	248
+LST_ULKE	Yunanistan	GR	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	249
+LST_ULKE	Zambiya	ZM	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	250
+LST_ULKE	Zimbabve	ZW	Unicode CLDR 49 tr bölge adları (cldr-json) 30.12.2026	251
+LST_IL	Adana	Plaka 01	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	1
+LST_IL	Adıyaman	Plaka 02	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	2
+LST_IL	Afyonkarahisar	Plaka 03	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	3
+LST_IL	Ağrı	Plaka 04	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	4
+LST_IL	Amasya	Plaka 05	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	5
+LST_IL	Ankara	Plaka 06	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	6
+LST_IL	Antalya	Plaka 07	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	7
+LST_IL	Artvin	Plaka 08	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	8
+LST_IL	Aydın	Plaka 09	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	9
+LST_IL	Balıkesir	Plaka 10	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	10
+LST_IL	Bilecik	Plaka 11	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	11
+LST_IL	Bingöl	Plaka 12	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	12
+LST_IL	Bitlis	Plaka 13	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	13
+LST_IL	Bolu	Plaka 14	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	14
+LST_IL	Burdur	Plaka 15	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	15
+LST_IL	Bursa	Plaka 16	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	16
+LST_IL	Çanakkale	Plaka 17	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	17
+LST_IL	Çankırı	Plaka 18	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	18
+LST_IL	Çorum	Plaka 19	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	19
+LST_IL	Denizli	Plaka 20	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	20
+LST_IL	Diyarbakır	Plaka 21	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	21
+LST_IL	Edirne	Plaka 22	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	22
+LST_IL	Elazığ	Plaka 23	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	23
+LST_IL	Erzincan	Plaka 24	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	24
+LST_IL	Erzurum	Plaka 25	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	25
+LST_IL	Eskişehir	Plaka 26	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	26
+LST_IL	Gaziantep	Plaka 27	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	27
+LST_IL	Giresun	Plaka 28	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	28
+LST_IL	Gümüşhane	Plaka 29	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	29
+LST_IL	Hakkari	Plaka 30	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	30
+LST_IL	Hatay	Plaka 31	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	31
+LST_IL	Isparta	Plaka 32	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	32
+LST_IL	Mersin	Plaka 33	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	33
+LST_IL	İstanbul	Plaka 34	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	34
+LST_IL	İzmir	Plaka 35	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	35
+LST_IL	Kars	Plaka 36	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	36
+LST_IL	Kastamonu	Plaka 37	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	37
+LST_IL	Kayseri	Plaka 38	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	38
+LST_IL	Kırklareli	Plaka 39	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	39
+LST_IL	Kırşehir	Plaka 40	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	40
+LST_IL	Kocaeli	Plaka 41	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	41
+LST_IL	Konya	Plaka 42	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	42
+LST_IL	Kütahya	Plaka 43	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	43
+LST_IL	Malatya	Plaka 44	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	44
+LST_IL	Manisa	Plaka 45	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	45
+LST_IL	Kahramanmaraş	Plaka 46	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	46
+LST_IL	Mardin	Plaka 47	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	47
+LST_IL	Muğla	Plaka 48	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	48
+LST_IL	Muş	Plaka 49	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	49
+LST_IL	Nevşehir	Plaka 50	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	50
+LST_IL	Niğde	Plaka 51	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	51
+LST_IL	Ordu	Plaka 52	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	52
+LST_IL	Rize	Plaka 53	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	53
+LST_IL	Sakarya	Plaka 54	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	54
+LST_IL	Samsun	Plaka 55	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	55
+LST_IL	Siirt	Plaka 56	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	56
+LST_IL	Sinop	Plaka 57	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	57
+LST_IL	Sivas	Plaka 58	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	58
+LST_IL	Tekirdağ	Plaka 59	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	59
+LST_IL	Tokat	Plaka 60	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	60
+LST_IL	Trabzon	Plaka 61	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	61
+LST_IL	Tunceli	Plaka 62	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	62
+LST_IL	Şanlıurfa	Plaka 63	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	63
+LST_IL	Uşak	Plaka 64	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	64
+LST_IL	Van	Plaka 65	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	65
+LST_IL	Yozgat	Plaka 66	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	66
+LST_IL	Zonguldak	Plaka 67	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	67
+LST_IL	Aksaray	Plaka 68	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	68
+LST_IL	Bayburt	Plaka 69	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	69
+LST_IL	Karaman	Plaka 70	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	70
+LST_IL	Kırıkkale	Plaka 71	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	71
+LST_IL	Batman	Plaka 72	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	72
+LST_IL	Şırnak	Plaka 73	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	73
+LST_IL	Bartın	Plaka 74	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	74
+LST_IL	Ardahan	Plaka 75	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	75
+LST_IL	Iğdır	Plaka 76	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	76
+LST_IL	Yalova	Plaka 77	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	77
+LST_IL	Karabük	Plaka 78	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	78
+LST_IL	Kilis	Plaka 79	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	79
+LST_IL	Osmaniye	Plaka 80	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	80
+LST_IL	Düzce	Plaka 81	T.C. İçişleri Bakanlığı Mülki İdare Envanteri (e-İçişleri) 30.12.2026; kaynak büyük harfle yazar, Türkçe ilk harf büyük yazım CEO LST1-K4 30.12.2026	81

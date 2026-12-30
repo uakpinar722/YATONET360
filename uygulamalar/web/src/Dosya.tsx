@@ -1,4 +1,5 @@
 import { ZorunluNotu } from './ZorunluNotu';
+import { UlkeSecimi } from './ListeKutusu';
 import { IlerlemeCubugu } from './Grafik';
 import { EksikSatiri, ilkEksigeGit } from './Eksik';
 import { Blok, DosyaBaglami, OturumBaglami, bekleyenSayilari } from './SiradakiAdim';
@@ -269,7 +270,7 @@ function IhbarFormu({ bitti }: { bitti: (id?: string) => void }) {
       </div></>}
       {secili?.boy_m ? <Aciklama>{`Boy: ${ay(secili.boy_m)} m (Katalogdan – Teyit Bekliyor)`}</Aciklama> : <><label htmlFor="i-boy">4. Yaklaşık Boy (m)</label><input id="i-boy" inputMode="decimal" value={boy} onChange={(e) => setBoy(e.target.value)} /></>}
       {secili?.govde_malzemesi ? <Aciklama>{`Gövde: ${ay(secili.govde_malzemesi)} (Katalogdan – Teyit Bekliyor)`}</Aciklama> : <><label htmlFor="i-govde">5. Gövde Malzemesi</label><select id="i-govde" value={govde} onChange={(e) => setGovde(e.target.value)}>{s.govde.map((x) => <option key={x}>{x}</option>)}</select></>}
-      <label htmlFor="i-bayrak">6. Bayrak</label><input id="i-bayrak" value={bayrak} onChange={(e) => setBayrak(e.target.value)} />
+      <label htmlFor="i-bayrak">6. Bayrak</label><UlkeSecimi id="i-bayrak" deger={bayrak} degis={setBayrak} />{/* LST-1 */}
       {yabanciBayrakliMi(bayrak) && <><label htmlFor="i-kalis">Türkiye'de Kalış Bitiş Tarihi</label><input id="i-kalis" type="date" value={kalis} onChange={(e) => setKalis(e.target.value)} />
         {kalis && new Date(kalis).getTime() - Date.now() < 60 * 86_400_000 && <DurumSatiri tur="dikkat" bas={"Kalış süresi 60 günden kısa; planlanan onarım bitişinden önce dolabilir"}>Dosya açılışında teslim planını buna göre kurunuz.</DurumSatiri>}</>}
       <div className="yan"><label htmlFor="i-kull">7. Kullanım</label><select id="i-kull" value={kullanim} onChange={(e) => setKullanim(e.target.value)}><option>Özel</option><option>Ticari</option></select>
@@ -698,7 +699,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
             <div><label htmlFor="y-t">Tahrik</label><TahrikSecimi id="y-t" deger={tahrik} degis={setTahrik} digerBos={setYTahrikBos} /></div>
           </div>
           <div className="form-uc">
-            <div><label htmlFor="y-by">Bayrak</label><input id="y-by" placeholder="Örnek: Türkiye, Malta" value={yBayrak ?? d.yat.bayrak ?? ''} onChange={(e) => setYBayrak(e.target.value)} /></div>
+            <div><label htmlFor="y-by">Bayrak</label><UlkeSecimi id="y-by" deger={yBayrak ?? d.yat.bayrak ?? ''} degis={setYBayrak} />{/* LST-1 */}</div>
             <div><label htmlFor="y-k">Boy ve Gövde Bilgisi Nereden Alındı?</label><select id="y-k" value={kaynak} onChange={(e) => setKaynak(e.target.value)}>{['Ruhsat', 'Telefon (kaptan / yat sahibi)', 'Teknik Uzman keşfi'].map((x) => <option key={x}>{x}</option>)}</select></div>
           </div>
           <div className="form-uc"><div><label htmlFor="y-gn">Kalıp Genişliği (m)</label><input id="y-gn" inputMode="decimal" value={gnsl} onChange={(e) => setGnsl(e.target.value)} /></div><div><label htmlFor="y-dr">Kalıp Derinliği (m)</label><input id="y-dr" inputMode="decimal" value={drn} onChange={(e) => setDrn(e.target.value)} /></div></div>

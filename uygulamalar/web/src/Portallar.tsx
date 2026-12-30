@@ -1,4 +1,5 @@
 import { EksikSatiri, eksikAlanlar, ilkEksigeGit, type EksikAlan } from './Eksik';
+import { IlSecimi, IlceSecimi } from './ListeKutusu';
 import { DurumSatiri, SonucSatiri, hataIletisi } from './DurumSatiri';
 import { ResmiListeSecimi } from './ListeKutusu';
 import { Aciklama, ay } from './Aciklama';
@@ -383,7 +384,7 @@ export function KurumHesap({ baslik, tedarikciPortali = false }: { baslik: strin
         {v.bilgiTalepleri.filter((x) => !TALEP_BITTI.includes(x.durum)).map((x) => <div key={x.kimlik} className="not">{ALANLAR[x.alan]}: {x.yeni_deger} · <em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em></div>)}
         {v.bilgiTalepleri.some((x) => TALEP_BITTI.includes(x.durum)) && <details><summary>Geçmiş Talepler ({v.bilgiTalepleri.filter((x) => TALEP_BITTI.includes(x.durum)).length})</summary><Talimat b="Geçmiş Talepler" />{v.bilgiTalepleri.filter((x) => TALEP_BITTI.includes(x.durum)).map((x) => <div key={x.kimlik}>{ALANLAR[x.alan]}: {x.yeni_deger} · {x.durum}</div>)}</details>}
         <div className="yan"><label htmlFor="bi-a">Değiştirilecek Bilgi</label><select id="bi-a" value={bi.alan} onChange={(e) => setBi({ ...bi, alan: e.target.value })}>{Object.entries(ALANLAR).map(([a, ad]) => <option key={a} value={a}>{ad}</option>)}</select>
-        <label htmlFor="bi-y">Yeni Değer</label><input required id="bi-y" value={bi.yeni} onChange={(e) => setBi({ ...bi, yeni: e.target.value })} /></div>
+        <label htmlFor="bi-y">Yeni Değer</label>{bi.alan === 'il' ? <IlSecimi id="bi-y" deger={bi.yeni} degis={(x) => setBi((o) => ({ ...o, yeni: x }))} /> : bi.alan === 'ilce' ? <IlceSecimi id="bi-y" il={v.kurum.il ?? ''} deger={bi.yeni} degis={(x) => setBi((o) => ({ ...o, yeni: x }))} /> : <input required id="bi-y" value={bi.yeni} onChange={(e) => setBi({ ...bi, yeni: e.target.value })} />}</div>{/* LST-1 */}
         <EksikSatiri eylem="Değişiklik talep edilemez" eksik={[!bi.yeni.trim() && 'Yeni Değer'].filter((x): x is string => Boolean(x))} /><button className="btn2 birincil" disabled={!bi.yeni.trim()} onClick={() => void yap(() => istek('/kurum/bilgi-degisikligi', bi).then(() => { setBi({ ...bi, yeni: '' }); return { uyari: 'Talebiniz LGM teyidine gönderildi.' }; }))}>Değişiklik Talep Et</button>
       </Blok>
       <Blok baslik="Banka Hesabı">

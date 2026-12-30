@@ -69,3 +69,74 @@ export function ResmiListeSecimi({ id, liste, deger, degis, required, digerYerTu
     {digerde && <input id={`${id}-d`} aria-label="Diğer (Açıklama)" {...zor} placeholder={digerYerTutucu} value={deger} onChange={(e) => degis(e.target.value)} />}
   </>;
 }
+
+/** LST-1: Türkçe büyük / küçük harf duyarsız eşleşme anahtarı ("TÜRKİYE" = "Türkiye", "istanbul" = "İstanbul"). */
+const trAnahtar = (x: string) => x.trim().toLocaleUpperCase('tr').replace(/\s+/g, ' ');
+const trBul = (l: readonly string[], x: string) => l.find((y) => trAnahtar(y) === trAnahtar(x));
+const trSira = (ad: string, q: string) => { const r = eslesmeSirasi(ad, q); return r >= 3 ? 9 : r; }; // eşleşmeyen gösterilmez
+
+/**
+ * LST-1 (CEO 30.12.2026): yat bayrağı resmî ülke listesinden (LST_ULKE: ISO 3166-1, Dışişleri adları, GKRY, KKTC ve Kosova) aranarak seçilir; Türkiye en üstte,
+ * diğerleri alfabetik. Listede olmayan bayrak "Diğer (Listede Yok)" ile yazılır. Eski serbest metin değer listedeki bir adla harf farkı dışında aynıysa o ad
+ * seçili görünür (kayıt yeniden yazılmaz); değilse Diğer seçili ve metin dolu görünür. Liste okunamazsa alan serbest metin kalır.
+ */
+export function UlkeSecimi({ id, deger, degis, yerTutucu }: { id: string; deger: string; degis: (x: string) => void; yerTutucu?: string }) {
+  const l = useDegerListesi('LST_ULKE'); const [elle, setElle] = useState(false);
+  const sirali = useMemo(() => (l ? [...l.filter((x) => x === 'Türkiye'), ...l.filter((x) => x !== 'Türkiye')] : []), [l]);
+  if (l === null) return <select id={id} disabled><option>Liste yükleniyor.</option></select>;
+  if (!l.length) return <input id={id} value={deger} placeholder={yerTutucu} onChange={(e) => degis(e.target.value)} />;
+  const es = trBul(sirali, deger);
+  const sira = (ad: string, q: string) => { const r = eslesmeSirasi(ad, q); return r >= 3 ? 9 : r * 2 + (ad === 'Türkiye' ? 0 : 1); };
+  return <ListeKutusu id={id} secenekler={sirali} deger={es ?? deger} degis={degis} digerEtiket="Diğer (Listede Yok)" elle={elle || (deger.trim() !== '' && !es)} elleDegis={setElle} sira={sira} yerTutucu={yerTutucu ?? 'Ülke adını yazıp listeden seçiniz'} elleYerTutucu="Bayrak ülkesini yazınız" />;
+}
+
+/** LST-1: il listesi ve ile göre ilçe listesi (GET /il-ilce, genele açık) önbellekli okunur. */
+const IL_ONBELLEK = new Map<string, Promise<string[]>>();
+function useIlIlce(il: string | null) {
+  const anahtar = il === null ? '' : trAnahtar(il); const [l, setL] = useState<string[] | null>(null);
+  useEffect(() => {
+    if (il !== null && !anahtar) { setL([]); return; }
+    let p = IL_ONBELLEK.get(anahtar);
+    if (!p) { p = istek<{ iller?: string[]; ilceler?: string[] }>(il === null ? '/il-ilce' : `/il-ilce?il=${encodeURIComponent(il)}`).then((x) => x.iller ?? x.ilceler ?? []).catch(() => { IL_ONBELLEK.delete(anahtar); return []; }); IL_ONBELLEK.set(anahtar, p); }
+    let gecerli = true; void p.then((x) => { if (gecerli) setL(x); }); return () => { gecerli = false; };
+  }, [anahtar]); // eslint-disable-line react-hooks/exhaustive-deps
+  return l;
+}
+
+/**
+ * LST-1 (CEO 30.12.2026, K4, K5): adreste il, ardından yalnız o ilin ilçeleri listeden seçilir (T.C. İçişleri Bakanlığı Mülki İdare Envanteri; "İstanbul", "Kemalpaşa").
+ * İl değişince ilçe boşalır. Yurt dışı veya listede olmayan değer "Diğer (Listede Yok)" ile yazılır; eski kayıttaki büyük harf ya da harf farkı listedeki adla eşleşir.
+ */
+export function IlIlceSecimi({ idIl, idIlce, il, ilce, degisIl, degisIlce, etiketIl = 'İl', etiketIlce = 'İlçe', zorunlu }: {
+  idIl: string; idIlce: string; il: string; ilce: string; degisIl: (x: string) => void; degisIlce: (x: string) => void; etiketIl?: string; etiketIlce?: string; zorunlu?: boolean;
+}) {
+  const iller = useIlIlce(null); const [ilElle, setIlElle] = useState(false); const [ilceElle, setIlceElle] = useState(false);
+  const ilEs = iller ? trBul(iller, il) : undefined;
+  const ilceler = useIlIlce(ilEs ?? '');
+  const ilceEs = ilceler ? trBul(ilceler, ilce) : undefined;
+  const ilDiger = Boolean(iller?.length) && (ilElle || (il.trim() !== '' && !ilEs));
+  const yaz = (k: string, e: string, d: string, f: (x: string) => void) => <><label htmlFor={k}>{e}</label><input id={k} required={zorunlu} value={d} onChange={(x) => f(x.target.value)} /></>;
+  if (!iller?.length) return <>{yaz(idIl, etiketIl, il, degisIl)}{yaz(idIlce, etiketIlce, ilce, degisIlce)}</>; // liste okunamazsa serbest metin
+  return <>
+    <label htmlFor={idIl}>{etiketIl}</label>
+    <ListeKutusu id={idIl} secenekler={iller} deger={ilEs ?? il} degis={(x) => { degisIl(x); if (trAnahtar(x) !== trAnahtar(il)) { degisIlce(''); setIlceElle(false); } }} digerEtiket="Diğer (Listede Yok)" elle={ilDiger} elleDegis={setIlElle} sira={trSira} yerTutucu="İl adını yazıp listeden seçiniz" elleYerTutucu="İl veya bölge adını yazınız" />
+    <label htmlFor={idIlce}>{etiketIlce}</label>
+    {ilDiger || !ilEs ? <input id={idIlce} required={zorunlu} value={ilce} disabled={!ilDiger && !ilEs} placeholder={!ilDiger && !ilEs ? 'Önce ili seçiniz' : 'İlçe adını yazınız'} onChange={(e) => degisIlce(e.target.value)} />
+      : <ListeKutusu id={idIlce} secenekler={ilceler ?? []} deger={ilceEs ?? ilce} degis={degisIlce} digerEtiket="Diğer (Listede Yok)" elle={ilceElle || (ilce.trim() !== '' && Boolean(ilceler?.length) && !ilceEs)} elleDegis={setIlceElle} sira={trSira} yerTutucu="İlçe adını yazıp listeden seçiniz" elleYerTutucu="İlçe adını yazınız" />}
+  </>;
+}
+
+/** LST-1: yalnız il seçimi (ilçesi olmayan adres alanları ve tek alan değişiklik talepleri). */
+export function IlSecimi({ id, deger, degis }: { id: string; deger: string; degis: (x: string) => void }) {
+  const l = useIlIlce(null); const [elle, setElle] = useState(false);
+  if (!l?.length) return <input id={id} value={deger} onChange={(e) => degis(e.target.value)} />;
+  const es = trBul(l, deger);
+  return <ListeKutusu id={id} secenekler={l} deger={es ?? deger} degis={degis} digerEtiket="Diğer (Listede Yok)" elle={elle || (deger.trim() !== '' && !es)} elleDegis={setElle} sira={trSira} yerTutucu="İl adını yazıp listeden seçiniz" elleYerTutucu="İl veya bölge adını yazınız" />;
+}
+/** LST-1: verilen ilin ilçeleri arasından seçim; il listede yoksa serbest metin. */
+export function IlceSecimi({ id, il, deger, degis }: { id: string; il: string; deger: string; degis: (x: string) => void }) {
+  const l = useIlIlce(il || ''); const [elle, setElle] = useState(false);
+  if (!l?.length) return <input id={id} value={deger} onChange={(e) => degis(e.target.value)} />;
+  const es = trBul(l, deger);
+  return <ListeKutusu id={id} secenekler={l} deger={es ?? deger} degis={degis} digerEtiket="Diğer (Listede Yok)" elle={elle || (deger.trim() !== '' && !es)} elleDegis={setElle} sira={trSira} yerTutucu="İlçe adını yazıp listeden seçiniz" elleYerTutucu="İlçe adını yazınız" />;
+}

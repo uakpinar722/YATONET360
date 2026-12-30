@@ -1,4 +1,5 @@
 import { TestSuphesi } from './TestSuphesi';
+import { IlIlceSecimi } from './ListeKutusu';
 import { SonucSatiri } from './DurumSatiri';
 import { ListeKutusu } from './ListeKutusu';
 /** Firma sicil belgesi türleri (sunucudaki sicil belgesi kurallarıyla aynı adlar). */
@@ -414,7 +415,7 @@ function FirmaTesis({ id, yap, yazar, tesisRolu }: { id: string; yap: (f: () => 
     {yazar && <>{duz && <div className="not">Seçili tesisin bilgileri düzenleniyor. <button className="btn2 kucuk gezinme" onClick={() => { setDuz(''); setF(BOS_TESIS); }}>Vazgeç</button></div>}
     {!duz && A('ad', 'Tesis Adı')}
     {S('yerlesim', 'Yerleşim Türü', sec.yerlesim)}{S('konumTuru', 'Konum Türü', sec.konum)}
-    {A('adres', 'Açık Adres')}{A('mahalle', 'Mahalle')}{A('il', 'İl')}{A('ilce', 'İlçe')}
+    {A('adres', 'Açık Adres')}{A('mahalle', 'Mahalle')}<IlIlceSecimi idIl="ft-il" idIlce="ft-ilce" il={f.il} ilce={f.ilce} degisIl={(x) => setF((o) => ({ ...o, il: x }))} degisIlce={(x) => setF((o) => ({ ...o, ilce: x }))} zorunlu />{/* LST-1 */}
     {kap && S('kullanimDayanagi', 'Kullanım Dayanağı', sec.dayanak)}
     {tt && <>{S('tesisSinifi', 'Tesis / Çalışma Ortamı Sınıfı', sec.sinif)}{A('kapaliAlan', 'Kapalı Alan (m²)')}{A('acikAlan', 'Açık Alan (m²)')}</>}
     {K('geciciSaha', 'Geçici Saha')}{K('mobilEkip', 'Mobil Ekip Çıkış Noktası')}
