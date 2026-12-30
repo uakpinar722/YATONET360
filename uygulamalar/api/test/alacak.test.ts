@@ -329,7 +329,9 @@ describe('ana veri değişikliği etkisi (YG1240-ETKI)', () => {
     const yat = (await o.sup.query(`SELECT yat_ref FROM dosya WHERE kimlik = $1`, [d.kimlik])).rows[0].yat_ref;
     // F5a-B3 (CEO 27.12.2026): görev yalnız etkilenen açık teklif veya iş emri varsa açılır; dosyada açık (karara bağlanmamış) teklif bulunur.
     await o.sup.query(`INSERT INTO fiyat_teklifi (teklif_no, dosya_ref, teklif_muhatabi, kdv_orani, statu, ara_toplam_eur, kdv_tutari_eur, genel_toplam_eur, hazirlayan_ref) VALUES ($1,$2,'Kurumsal Müşteri',20,'Taslak',100,0,100,$3)`, [`${d.dosyaNo}-TA`, d.kimlik, o.K.ts]);
-    await o.sup.query(`UPDATE yat SET bayrak = 'Malta' WHERE kimlik = $1`, [yat]);
+    // İZL-4: yalnız kullanıcının yaptığı (aktörlü) değişiklik ve teklif aşamasındaki dosya sayılır; kurulum ve olağan açılış akışı kart açmaz.
+    await o.sup.query(`UPDATE dosya SET statu = 'Aktif', asama = 'Teklif' WHERE kimlik = $1`, [d.kimlik]);
+    await o.sup.query(`/*aktor=${o.K.ds}*/ UPDATE yat SET bayrak = 'Malta' WHERE kimlik = $1`, [yat]);
     const { anaVeriEtkiIsle } = await import('../src/ana_veri_etki.js');
     await anaVeriEtkiIsle(o.db); await anaVeriEtkiIsle(o.db);
     const k = (await o.sup.query(`SELECT ozet, sahip_kullanici_ref FROM is_karti WHERE tur = 'Ana Veri Değişikliği Etkisi' AND nesne_kimligi = $1`, [d.kimlik])).rows;

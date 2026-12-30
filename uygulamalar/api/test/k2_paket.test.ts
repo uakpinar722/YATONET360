@@ -160,7 +160,7 @@ describe('BGN-2: Bugün eksiksizliği', () => {
     expect(await kodlar()).toContain('RP-RAP-001'); expect(await kodlar()).not.toContain('FR-KLT-009');
     await o.sup.query(`UPDATE is_emri SET statu = 'Tamamlandı' WHERE kimlik = $1`, [e]);
     expect(await kodlar()).toContain('FR-KLT-009');
-    const tu = (await formBekleyenleri(o.db, o.K.tu)).filter((x) => x.dosya === d.kimlik);
+    const tu = (await formBekleyenleri(o.db, o.K.tu!)).filter((x) => x.dosya === d.kimlik);
     expect(tu).toHaveLength(1); expect(tu[0]!.formlar).toContain('Kabul Kaydı'); expect(tu[0]!.adet).toBe(tu[0]!.formlar.length);
     expect((await o.ist('GET', '/api/bugun/form-bekleyenler', await o.gir('tu'))).json().some((x: { dosya: string }) => x.dosya === d.kimlik)).toBe(true);
     // Kışlık: keşif aşamasındaki dosyada görev açılmaz, uygulamada açılır.
@@ -169,5 +169,33 @@ describe('BGN-2: Bugün eksiksizliği', () => {
     await kislikIsle(o.db, new Date('2026-12-10T09:00:00Z')); expect(await o.kart('Kışlık Hazırlık Sorumlusu', d2.kimlik)).toBeUndefined();
     await o.sup.query(`UPDATE dosya SET asama = 'Uygulama' WHERE kimlik = $1`, [d2.kimlik]);
     await kislikIsle(o.db, new Date('2026-12-10T09:00:00Z')); expect((await o.kart('Kışlık Hazırlık Sorumlusu', d2.kimlik))?.durum).toBe('Bekliyor');
+  });
+});
+
+describe('İZL-4: ana veri değişikliği yalnız önceden açılmış açık teklif veya iş emrini etkiliyorsa kart açar', () => {
+  it('aktörsüz (kurulum) değişiklik, etkisiz alan, keşif aşaması ve değişiklikten sonra açılan teklif kart açmaz; kurulum etkisiz kartı kapatır', async () => {
+    const { anaVeriEtkiIsle, izl4Esitle } = await import('../src/ana_veri_etki.js');
+    const say = async (d: string) => Number((await o.sup.query(`SELECT count(*) n FROM is_karti WHERE tur = 'Ana Veri Değişikliği Etkisi' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [d])).rows[0].n);
+    const d = await o.dosyaAc(); await o.sup.query(`UPDATE dosya SET statu = 'Aktif', asama = 'Keşif', dosya_sorumlusu_ref = $2 WHERE kimlik = $1`, [d.kimlik, o.K.ds]);
+    const yat = (await o.sup.query(`SELECT yat_ref FROM dosya WHERE kimlik = $1`, [d.kimlik])).rows[0].yat_ref;
+    const teklif = (no: string) => o.sup.query(`INSERT INTO fiyat_teklifi (teklif_no, dosya_ref, teklif_muhatabi, kdv_orani, statu, ara_toplam_eur, genel_toplam_eur, onay_limit_tutari_eur, hazirlayan_ref) VALUES ($1,$2,'Yat Sahibi',20,'Taslak',1,1,1,$3)`, [`${d.dosyaNo}-${no}`, d.kimlik, o.K.ds]);
+    const degistir = (alan: string, deger: string, aktor = true) => o.sup.query(`${aktor ? `/*aktor=${o.K.ds}*/ ` : ''}UPDATE yat SET ${alan} = $2 WHERE kimlik = $1`, [yat, deger]);
+    // Keşif aşamasında yat bilgisinin tamamlanması olağan akıştır.
+    await teklif('TA'); await degistir('bayrak', 'Malta'); await anaVeriEtkiIsle(o.db); expect(await say(d.kimlik)).toBe(0);
+    await o.sup.query(`UPDATE dosya SET asama = 'Teklif' WHERE kimlik = $1`, [d.kimlik]);
+    await degistir('bayrak', 'Türk', false); await anaVeriEtkiIsle(o.db); expect(await say(d.kimlik)).toBe(0); // kurulum / sistem
+    await degistir('gecici_kayit', 'false'); await anaVeriEtkiIsle(o.db); expect(await say(d.kimlik)).toBe(0); // etkisiz alan
+    await degistir('bayrak', 'Malta'); await anaVeriEtkiIsle(o.db); expect(await say(d.kimlik)).toBe(1); // önceden açılmış teklif etkilenir
+    // Teklif değişiklikten sonra açıldıysa etkilenmez.
+    const d2 = await o.dosyaAc(); await o.sup.query(`UPDATE dosya SET statu = 'Aktif', asama = 'Teklif', dosya_sorumlusu_ref = $2 WHERE kimlik = $1`, [d2.kimlik, o.K.ds]);
+    const yat2 = (await o.sup.query(`SELECT yat_ref FROM dosya WHERE kimlik = $1`, [d2.kimlik])).rows[0].yat_ref;
+    await o.sup.query(`/*aktor=${o.K.ds}*/ UPDATE yat SET bayrak = 'Malta' WHERE kimlik = $1`, [yat2]);
+    await o.sup.query(`INSERT INTO fiyat_teklifi (teklif_no, dosya_ref, teklif_muhatabi, kdv_orani, statu, ara_toplam_eur, genel_toplam_eur, onay_limit_tutari_eur, hazirlayan_ref) VALUES ($1,$2,'Yat Sahibi',20,'Taslak',1,1,1,$3)`, [`${d2.dosyaNo}-TA`, d2.kimlik, o.K.ds]);
+    await anaVeriEtkiIsle(o.db); expect(await say(d2.kimlik)).toBe(0);
+    // Kurulum: dayanaksız eski kart kapanır, geçerli kart kalır.
+    const { kartAc } = await import('../src/is_motoru.js');
+    await kartAc(o.db, { tur: 'Ana Veri Değişikliği Etkisi', kategori: 'gorev', baslik: `${d2.dosyaNo} · Yat Kaydı Değişti`, sahipKullanici: o.K.ds, nesneTuru: 'Dosya', nesneKimligi: d2.kimlik });
+    const c = await o.db.connect();
+    try { const r = await izl4Esitle(c); expect(r.kapanan).toBeGreaterThanOrEqual(1); expect(await say(d2.kimlik)).toBe(0); expect(await say(d.kimlik)).toBe(1); expect((await izl4Esitle(c)).kapanan).toBe(0); } finally { c.release(); }
   });
 });
