@@ -2310,3 +2310,31 @@ label .istege-bagli { margin-left: 4px; font-size: 12.5px; font-weight: 500; col
 .dugmeler.sag { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .dugmeler.sag > :is(.btn, .btn2) { width: auto; margin: 0; }
 @media (max-width: 560px) { .dugmeler.sag > :is(.btn, .btn2) { width: 100%; } }
+/* FOT-2 (CEO 30.12.2026): kare küçük resim ızgarası, köşede ×, son hücre kesikli "+ Fotoğraf Ekle" kutusu, yükleme ve hata durumları, büyük önizleme. */
+.fl-ust { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.fl-baslik { margin: 0; }
+.fl-ust-ek { display: inline-flex; align-items: center; gap: 8px; } .fl-ust-ek label { margin: 0; font-size: 13.5px; } .fl-ust-ek select { min-height: 36px; padding: 4px 10px; width: auto; }
+.fl-izgara { display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0 0; padding: 0; list-style: none; }
+.fl-kare { position: relative; width: 96px; height: 96px; border: 1px solid #DDD5C8; border-radius: 10px; background: #fff; overflow: hidden; }
+.fl-kare.hata { border: 2px solid var(--hata); height: auto; min-height: 96px; width: 200px; }
+.fl-resim { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.fl-resim img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fl-kare.hata .fl-resim { height: 60px; }
+.fl-kaldir { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border: 0; border-radius: 50%; background: rgba(0, 0, 0, .62); color: #fff; font-size: 16px; line-height: 1; cursor: pointer; }
+.fl-sor { position: absolute; inset: 0; display: grid; align-content: center; gap: 4px; padding: 4px; background: rgba(255, 255, 255, .94); font-size: 12px; text-align: center; }
+.fl-sor .btn2 { margin: 0; padding: 2px 6px; min-height: 24px; font-size: 12px; }
+.fl-ilerleme { position: absolute; left: 0; right: 0; bottom: 0; display: grid; gap: 2px; padding: 4px; background: rgba(255, 255, 255, .9); font-size: 11.5px; color: var(--lac); }
+.fl-cubuk { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--lac) 0 40%, #D5DEEA 40%); background-size: 200% 100%; animation: fl-ak 1.1s linear infinite; }
+@keyframes fl-ak { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .fl-cubuk { animation: none; } }
+.fl-hata { display: grid; gap: 6px; padding: 6px 8px; font-size: 12.5px; color: var(--hata); text-align: left; }
+.fl-hata-dugme { display: flex; flex-wrap: wrap; gap: 4px; } .fl-hata-dugme .btn2 { margin: 0; min-height: 26px; padding: 2px 8px; font-size: 12px; }
+.fl-ekle-kutu { border: 2px dashed #9DB6D6; background: #F3F6FB; }
+.fl-ekle-kutu.surukle { border-color: var(--brz); background: #FBF6EE; }
+.fl-ekle-dugme { display: grid; place-content: center; justify-items: center; gap: 2px; width: 100%; height: 100%; margin: 0; padding: 4px; border: 0; background: none; color: var(--lac); font: inherit; font-size: 12.5px; font-weight: 700; text-align: center; cursor: pointer; }
+.fl-ekle-dugme span { font-size: 24px; line-height: 1; }
+.fl-ipucu { font-size: 13px; color: #5B6573; text-align: left; }
+.fl-onizleme { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; align-content: center; gap: 12px; padding: 16px; background: rgba(10, 16, 30, .82); }
+.fl-onizleme img { max-width: min(96vw, 1100px); max-height: 80vh; object-fit: contain; border-radius: 8px; background: #fff; }
+.fl-onizleme .btn2 { width: auto; }
+@media (max-width: 560px) { .fl-kare { width: 80px; height: 80px; } .fl-kare.hata { width: 100%; } }

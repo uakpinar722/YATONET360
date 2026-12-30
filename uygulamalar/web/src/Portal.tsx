@@ -470,7 +470,7 @@ function TalepAyrintisi({ id }: { id: string }) {
   return <div className="ozet">{m && <div className="not" role="status">{m}</div>}{h && <div className="hata" role="alert">{h}</div>}
     <div><b>Bildiriminiz:</b> {v.ozet}</div><div><b>Yer:</b> {v.konum}</div>
     <div><b>Fotoğraflar:</b> {v.fotolar.length ? v.fotolar.join(', ') : 'Yok'}</div>
-    {v.fotoEklenebilir > 0 && !v.vazgecildi && <FotografListesi id={`ta-f-${id}`} etiket="Fotoğraf Ekle" azami={5} mevcut={v.fotolar.length} kamera degerler={yeniFoto} degis={(l) => { setYeniFoto(l); setM('Fotoğraf eklendi.'); yk(); }} yukle={fotoYukle} />}
+    {v.fotoEklenebilir > 0 && !v.vazgecildi && <FotografListesi id={`ta-f-${id}`} etiket="Fotoğraflar" azami={5} mevcut={v.fotolar.length} kamera degerler={yeniFoto} degis={(l) => { setYeniFoto(l); setM('Fotoğraf eklendi.'); yk(); }} yukle={fotoYukle} />}
     {v.vazgecildi ? <div className="not">Vazgeçme bildiriminiz alındı; talebiniz LGM tarafından kapatılacaktır.</div> : <>
       <label htmlFor={`ta-v-${id}`}>Vazgeçme Nedeni</label><input id={`ta-v-${id}`} value={n} onChange={(e) => setN(e.target.value)} />
       <button className="btn2 kucuk hayir" disabled={n.trim().length < 3} onClick={() => void istek(`/portal/talep/${id}/vazgec`, { neden: n.trim() }).then(() => { setM('Vazgeçme bildiriminiz LGM\'ye iletildi.'); yk(); }).catch((e) => setH((e as Error).message))}>Bildirimden Vazgeç</button></>}

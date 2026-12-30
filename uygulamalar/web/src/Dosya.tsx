@@ -1185,9 +1185,9 @@ function IhbarFotograflari({ talep }: { talep: string }) {
   };
   return <Blok baslik="İlk Fotoğraflar" numarasiz>{m && <div className="hata" role="alert">{m}</div>}
     {/* IHB-2 (CEO 24.12.2026): eklenen fotoğraflar sayaçlı kutucukta; kanal ve dosya seçimi yan yana. */}
-    <div className="if-ust"><span className="if-sayi"><b>{l.length}</b> / 5 fotoğraf</span>{l.length ? <span className="if-liste">{l.map((x) => <span key={x.kimlik} className="if-dosya" title={x.ad}>{x.ad}</span>)}</span> : <span className="not">Henüz fotoğraf eklenmedi.</span>}</div>
-    {l.length < 5 && <div className="iki-tarih if-ekle"><div><label htmlFor="if-k">Fotoğrafın Geldiği Kanal</label><select id="if-k" value={kanal} onChange={(e) => setKanal(e.target.value)}>{['WhatsApp', 'E-posta', 'Elden'].map((x) => <option key={x}>{x}</option>)}</select></div>
-      <div><FotografListesi id="if-f" azami={5} mevcut={l.length} degerler={[]} degis={() => void yk()} yukle={async (f) => { const k = await yukle(f); if (!k) throw new Error(m || 'Fotoğraf eklenemedi.'); return k; }} /></div></div>}</Blok>;{/* FOT-1: çoklu seçim */}
+    {/* FOT-2 (CEO 30.12.2026): eklenen fotoğraflar küçük resim ızgarasında; kanal seçimi başlık satırında. Bu ekrandan fotoğraf çıkarılmaz. */}
+    <FotografListesi id="if-f" azami={5} degerler={l.map((x) => x.kimlik)} kaldirilabilir={false} degis={() => void yk()} yukle={async (f) => { const k = await yukle(f); if (!k) throw new Error(m || 'Fotoğraf eklenemedi.'); return k; }}
+      ustEk={l.length < 5 ? <><label htmlFor="if-k">Fotoğrafın Geldiği Kanal</label><select id="if-k" value={kanal} onChange={(e) => setKanal(e.target.value)}>{['WhatsApp', 'E-posta', 'Elden'].map((x) => <option key={x}>{x}</option>)}</select></> : undefined} /></Blok>;{/* FOT-1: çoklu seçim */}
 }
 
 /** MT-3 (CEO 14.12.2026): acil kayıtta "Diğer / Bilinmiyor" seçilen dosyada Dosya Sorumlusu müşteri türünü belirler; belirlenene kadar teklif hazırlanamaz. */
