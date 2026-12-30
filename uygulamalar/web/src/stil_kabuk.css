@@ -90,7 +90,7 @@
 .konum7 span { color: var(--gri); }
 .konum7 i { font-style: normal; }
 .ara-not { margin: 0 0 8px; }
-.tablo { overflow-x: auto; background: #fff; border: 1px solid var(--ciz); border-radius: 10px; }
+.tablo { width: 100%; box-sizing: border-box; overflow-x: auto; background: #fff; border: 1px solid var(--ciz); border-radius: 10px; }
 .bekleme { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; background: rgba(249, 247, 243, .82); }
 .bekleme img { width: min(320px, 70vw); animation: logo-ciz 2.4s linear infinite; }
 @keyframes logo-ciz { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
@@ -1703,7 +1703,7 @@ h1 .sa-metin { display: block; margin-top: 4px; font-family: 'Source Sans 3', sy
 /* EKSD-34 (CEO 22.12.2026): telefonda CEO Ajandası tarih rozeti başlığın altına iner */
 @media (max-width: 760px) { .ajanda-satir .ust2 { flex-direction: column; align-items: flex-start; gap: 4px; } .ajanda-satir .ust2 > b { overflow-wrap: normal; word-break: normal; } }
 .ders-notu .dn-et { font-size: 11.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--brz-metin); margin-right: 6px; } /* CEO 24.12.2026 */
-.ders-notu { color: var(--lac); font-style: italic; }
+.ders-notu { color: var(--lac); font-style: italic; text-align: left; hyphens: none; }
 main .bolum.sirada-baslik { counter-increment: none; } main .bolum.sirada-baslik::before { content: none; } /* BGN-N1 (CEO 24.12.2026, A) */
 /* DSY-S2 (CEO 24.12.2026): tablo üstü Sırala kutusu; yatay kaymada solda sabit kalır. */
 .tablo-sirala { position: sticky; left: 0; display: inline-flex; align-items: center; gap: 8px; margin: 0 0 8px; font-weight: 600; color: var(--lac); }
@@ -2346,7 +2346,7 @@ dl.ozet-tanim dd { margin: 0; font-size: 14.5px; color: var(--lac); overflow-wra
 /* TBL-1 (CEO 30.12.2026; 15.12.2026 ortalama kuralının yerine): tablolarda sütun genişliği içeriğe göre (table-layout auto), ilk sütun makul sınırda;
    metin, durum rozeti ve tarih sola (tarih sabit genişlikli rakam), tutar ve miktar sağa, işlem düğmeleri sağa. Dar ekrandaki kart görünümü aynen. */
 @media (min-width: 761px) {
-  .tablo table:not(.dengeli):not(.ikiz-tablo):not(.esit-sutun):not(.kp-firma) { table-layout: auto; }
+  .tablo table:not(.dengeli):not(.ikiz-tablo):not(.esit-sutun):not(.kp-firma) { table-layout: auto; width: 100%; } /* CEO 30.12.2026: tablo kutuyu kaplar, sola kısılmaz */
   .tablo table th:first-child:not(.sut-dar), .tablo table td:first-child:not(.sut-dar) { min-width: 9rem; max-width: 22rem; }
   table th.sut-dar, table td.sut-dar { text-align: left; font-variant-numeric: tabular-nums; }
   table th.tutar, table td.tutar, table th.miktar, table td.miktar { text-align: right; font-variant-numeric: tabular-nums; }
