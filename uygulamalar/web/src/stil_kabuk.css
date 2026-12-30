@@ -2512,3 +2512,9 @@ table.is-tablo td.it-ac .btn2 { margin: 0; white-space: nowrap; }
 .gkk b { font-size: 18px; color: var(--lac); font-variant-numeric: tabular-nums; }
 .gkk small { font-size: 12.5px; color: #6B7280; }
 @media (max-width: 560px) { .gk-kayip { grid-template-columns: 1fr; } }
+/* CEO 30.12.2026: Ön Muhasebe hesap tablosunda sütunlar dengeli dağılır */
+table.om-hesap { table-layout: fixed; width: 100%; }
+table.om-hesap th:nth-child(1), table.om-hesap td:nth-child(1) { width: 20%; }
+table.om-hesap th:nth-child(2), table.om-hesap td:nth-child(2) { width: 34%; }
+table.om-hesap th:nth-child(3), table.om-hesap td:nth-child(3) { width: 26%; text-align: right; }
+table.om-hesap th:nth-child(4), table.om-hesap td:nth-child(4) { width: 20%; text-align: center; }
