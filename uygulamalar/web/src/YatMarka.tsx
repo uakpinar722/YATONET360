@@ -71,11 +71,10 @@ export function MarkaModelAlani({ id, deger, degis, mevcut, ucuncu }: { id: stri
         <div><label htmlFor={`${id}-do`}>Model (Listede Olmayan)</label><input id={`${id}-do`} value={deger.modelDiger ?? ''} onChange={(e) => degis({ markaDiger: deger.markaDiger, modelDiger: e.target.value })} /></div>
       </>}
       {ucuncu}
-    </div>
-    <div className={`mm-secenek ${ucuncu ? 'form-uc' : 'mm-iki'}`}>
-      {yok ? <button type="button" className="btn2 kucuk birincil cerceve mm-dugme" onClick={() => { setYok(false); degis({}); }}>Listeye Dön</button>
-        : <button type="button" className="btn2 kucuk birincil cerceve mm-dugme" onClick={() => { setYok(true); setMarka(''); degis({}); }}>Marka veya model listede yok</button>}
-      <button type="button" className="btn2 kucuk birincil cerceve mm-dugme" onClick={() => { setYok(false); setMarka(''); degis({ markaDiger: BILINMIYOR, modelDiger: BILINMIYOR }); }}>Marka / model bilinmiyor</button>
+      {/* CEO 30.12.2026: seçenek düğmeleri kutularla aynı ızgarada (2. satır, 1. ve 2. sütun); hiza her ekranda aynı */}
+      {yok ? <button type="button" className="btn2 kucuk birincil cerceve mm-dugme mm-d1" onClick={() => { setYok(false); degis({}); }}>Listeye Dön</button>
+        : <button type="button" className="btn2 kucuk birincil cerceve mm-dugme mm-d1" onClick={() => { setYok(true); setMarka(''); degis({}); }}>Marka veya model listede yok</button>}
+      <button type="button" className="btn2 kucuk birincil cerceve mm-dugme mm-d2" onClick={() => { setYok(false); setMarka(''); degis({ markaDiger: BILINMIYOR, modelDiger: BILINMIYOR }); }}>Marka / model bilinmiyor</button>
     </div>
   </div>;
 }

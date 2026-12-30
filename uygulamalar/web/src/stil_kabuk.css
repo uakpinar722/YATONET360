@@ -2447,3 +2447,7 @@ details.kart-grup > summary .oz-ek.oz-kirmizi { color: var(--hata); font-weight:
 .gk-sag:has(> .ilc) { align-self: stretch; align-items: stretch; justify-content: center; min-width: min(320px, 100%); }
 .kp-grafik > .ilc, .ilk-grafik > .ilc, .dk-grafik > .ilc { grid-column: 1 / -1; width: 100%; }
 .pk-halka:has(> .ilc) { display: block; }
+/* CEO 30.12.2026 (MRK-2 hiza): seçenek düğmeleri kutularla aynı ızgaranın 2. satırında; 1. düğme Marka, 2. düğme Model sütununda, hücreyle aynı genişlikte. */
+.mm-izgara > .mm-dugme { grid-row: 2; align-self: start; display: flex; align-items: center; justify-content: center; width: 100%; min-height: 38px; margin: 8px 0 0; text-align: center; white-space: normal; box-sizing: border-box; }
+.mm-izgara > .mm-d1 { grid-column: 1; } .mm-izgara > .mm-d2 { grid-column: 2; }
+@media (max-width: 640px) { .mm-izgara > .mm-dugme { grid-row: auto; grid-column: 1; } }
