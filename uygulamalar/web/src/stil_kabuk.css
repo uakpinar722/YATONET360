@@ -2482,3 +2482,6 @@ dl.ozet-tanim .ot-grup:first-child .ot-grup-bas { margin-top: 0; }
 .dugmeler > .eksik-durum { flex: 1 1 100%; } /* BTN-3: düğme satırındaki gerekçe satırı tam genişlik */
 /* CEO 30.12.2026: ızgaradaki Marka/Model düğmelerinde genel "küçük düğme + küçük düğme" sol boşluğu (8px) uygulanmaz; iki düğme kutularla aynı hizada başlar ve biter. */
 .mm-izgara > .btn2.kucuk.mm-dugme { margin-left: 0; margin-right: 0; }
+/* CEO 30.12.2026: iş tablolarında sütunlar eşit dağılır; en sağda sabit genişlikte "Dosyayı Aç" düğmesi */
+table.is-tablo th.it-ac, table.is-tablo td.it-ac { width: 130px; text-align: right; overflow: visible; }
+table.is-tablo td.it-ac .btn2 { margin: 0; white-space: nowrap; }

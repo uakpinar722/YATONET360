@@ -116,7 +116,10 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
   // YG-1566, YG-1565: yat sahibi ve Yat Yetkilisi alt menüsü.
   const ysahip = ben.grup.startsWith('Bireysel') || ben.grup === 'Kurumsal Müşteri'; const [yyetkili, setYyetkili] = useState(false); const [kurumYetkilisi, setKurumYetkilisi] = useState(false);
   useEffect(() => { if (ysahip) void istek<{ yetkili: unknown; kurumYetkilisi?: boolean }>('/portal/ana').then((r) => { setYyetkili(Boolean(r.yetkili)); setKurumYetkilisi(Boolean(r.kurumYetkilisi)); }).catch(() => {}); }, [ysahip]);
-  useEffect(() => { const f = (e: Event) => { setAraQ((e as CustomEvent<string>).detail); setSayfa('ara'); }; window.addEventListener('dosya-git', f); return () => window.removeEventListener('dosya-git', f); }, []); // YG-735
+  // YG-735; CEO 30.12.2026: dosya numarasıyla gelen "Dosyaya Git" arama sayfasına değil doğrudan dosyaya gider (tek ve tam eşleşmede); eşleşme yoksa arama sonucu açılır.
+  useEffect(() => { const f = (e: Event) => { const q = String((e as CustomEvent<string>).detail ?? '').trim(); setAraQ(q);
+    if (lgm && /^LGM-\d{4}-\d{2}-\d{3,}/i.test(q)) { void istek<{ dosyalar: { kimlik: string; dosya_no: string }[] }>(`/ara?q=${encodeURIComponent(q)}`).then((r) => { const t = r.dosyalar.filter((d) => d.dosya_no.toLocaleUpperCase('tr-TR') === q.toLocaleUpperCase('tr-TR')); if (t.length === 1) { setAcikDosya(t[0]!.kimlik); setSayfa('dosya'); } else setSayfa('ara'); }).catch(() => setSayfa('ara')); return; }
+    setSayfa('ara'); }; window.addEventListener('dosya-git', f); return () => window.removeEventListener('dosya-git', f); }, [lgm]);
   // DGR-2 (CEO 16.12.2026): deneme senaryoları yalnız deneme ortamında; uç nokta üretimde 404 döner, menü öğesi o zaman görünmez.
   const [deneme, setDeneme] = useState<DenemeVeri | null>(null);
   useEffect(() => { void istek<DenemeVeri>('/deneme/senaryolar').then(setDeneme).catch(() => setDeneme(null)); }, []);
