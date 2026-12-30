@@ -4,7 +4,7 @@ import { bildir, birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
 import { dilKod, rolId, yatTarafinaYaz } from './ihbar.js';
-import { kartAc, kartKapat, kartlariKapat } from './is_motoru.js';
+import { kartAc, kartGuncelle, kartKapat, kartlariKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri, onayMakami, rolSahibiMi } from './makam.js';
@@ -677,6 +677,11 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     if (t.statu !== 'Karar' || !['Tam Onay', 'Kısmi Onay', 'Koşullu Onay', 'Süre Dolumu Kabulü'].includes(t.karar)) return y.code(409).send({ hata: 'Proforma onaylı teklife dayanır.' });
     { const bk = (await b.db.query(`SELECT neden FROM beklemede_isareti WHERE dosya_ref = $1 AND kayit_turu = 'Ticari Serbest Bırakma' AND kaldirilma_zamani IS NULL LIMIT 1`, [t.dosya_ref])).rows[0]; // TZ-2
       if (bk) return y.code(409).send({ hata: `Ticari serbest bırakma beklemededir (${bk.neden}); işaret kaldırılınca proforma hazırlanır.` }); }
+    // T3-233: Ticari İşler Direktörünün gerekçeyle iade ettiği proforma yeniden hazırlanır: eski proforma Reddedildi, kartı Yerine Geçti olur, yenisi güncel hesapla açılır.
+    for (const x of (await b.db.query(`SELECT f.kimlik FROM musteri_faturasi f WHERE f.teklif_ref = $1 AND f.durum = 'İç Onayda' AND EXISTS (SELECT 1 FROM is_karti k WHERE k.tur = 'Proforma' AND k.nesne_kimligi = f.kimlik::text AND k.durum = 'İade Edildi')`, [t.kimlik])).rows) {
+      await b.db.query(`UPDATE musteri_faturasi SET durum = 'Reddedildi' WHERE kimlik = $1 AND durum = 'İç Onayda'`, [x.kimlik]);
+      await kartlariKapat(b.db, { tur: 'Proforma', nesne: x.kimlik, durum: ['İade Edildi'] }, 'Yerine Geçti');
+    }
     if ((await b.db.query(`SELECT 1 FROM musteri_faturasi WHERE teklif_ref = $1 AND durum <> 'Reddedildi'`, [t.kimlik])).rowCount) return y.code(409).send({ hata: 'Bu teklifin proforması vardır; mevcut proformayı kullanmanızı rica ederiz.' }); // YG-886
     { // DNT-148 (YG-925): proforma teknik kabulden sonra hazırlanır; teklife bağlı onarım veya ek iş emri teknik kabul almadıysa beklenir.
       const ka = (await b.db.query(`SELECT count(*)::int n FROM is_emri WHERE teklif_ref = $1 AND is_emri_turu IN ('ON', 'EK') AND statu NOT IN ('Taslak', 'İç Onayda', 'İptal', 'Yerine Geçti') AND coalesce(teknik_kabul_sonucu, '') NOT IN ('Kabul', 'Koşullu Kabul', 'Paket Kabulü')`, [t.kimlik])).rows[0].n;
@@ -984,8 +989,9 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     const nesne = g.fatura ?? g.odemeTalebi!; const kalanEur = Number((sonuc as { kalan?: number }).kalan ?? 0);
     if (kalanEur > 0) {
       const d = (await b.db.query(`SELECT d.dosya_no FROM dosya d WHERE d.kimlik = (SELECT dosya_ref FROM musteri_faturasi WHERE kimlik::text = $1 UNION ALL SELECT dosya_ref FROM odeme_talebi WHERE kimlik::text = $1 LIMIT 1)`, [nesne])).rows[0];
-      await kartKapat(b.db, 'Eksik Tahsilatı İste', nesne);
-      await kartAc(b.db, { tur: 'Eksik Tahsilatı İste', kategori: 'gorev', baslik: `${d?.dosya_no ?? ''} · Eksik Tahsilatı İste`, ozet: `Ödeme eksik geldi; kalan ${tutar(kalanEur)} EUR müşteriden ayrıca istenmelidir.`, sahipKullanici: o.kullanici, nesneTuru: g.fatura ? 'Fatura' : 'Ödeme Talebi', nesneKimligi: nesne });
+      // T3-212: açık kart varsa kalan tutar güncellenir; her kısmi tahsilatta yeni kart ve bildirim açılmaz.
+      const oz = `Ödeme eksik geldi; kalan ${tutar(kalanEur)} EUR müşteriden ayrıca istenmelidir.`;
+      if (!(await kartGuncelle(b.db, { tur: 'Eksik Tahsilatı İste', nesne, durum: ['Bekliyor'] }, { ozet: oz }))) await kartAc(b.db, { tur: 'Eksik Tahsilatı İste', kategori: 'gorev', baslik: `${d?.dosya_no ?? ''} · Eksik Tahsilatı İste`, ozet: `Ödeme eksik geldi; kalan ${tutar(kalanEur)} EUR müşteriden ayrıca istenmelidir.`, sahipKullanici: o.kullanici, nesneTuru: g.fatura ? 'Fatura' : 'Ödeme Talebi', nesneKimligi: nesne });
     } else await kartKapat(b.db, 'Eksik Tahsilatı İste', nesne);
     if (g.fatura) { const fd = (await b.db.query(`SELECT dosya_ref FROM musteri_faturasi WHERE kimlik::text = $1`, [g.fatura])).rows[0]?.dosya_ref; if (fd) await maliKapanisGorevi(b.db, fd); } // DNT-140
     return sonuc;

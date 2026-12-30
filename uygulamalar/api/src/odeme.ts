@@ -140,7 +140,8 @@ export function odemeYollari(s: FastifyInstance, b: Baglam) {
     return islem(async (c) => {
       const no = `LGM-OD-${String(await sayac(c, 'odeme-listesi')).padStart(5, '0')}`;
       const l = (await c.query(`INSERT INTO odeme_listesi (liste_no, mukerrerlik_cozumu, hazirlayan_ref) VALUES ($1,$2,$3) RETURNING kimlik`, [no, g.mukerrerlikCozumu?.trim() || null, o.kullanici])).rows[0];
-      if (tl.length) await c.query(`UPDATE odeme_talimati SET odeme_listesi_ref = $1 WHERE kimlik = ANY($2::uuid[])`, [l.kimlik, tl]);
+      // T3-232: aynı talimat eşzamanlı iki listeye girmez.
+      if (tl.length && ((await c.query(`UPDATE odeme_talimati SET odeme_listesi_ref = $1 WHERE kimlik = ANY($2::uuid[]) AND odeme_listesi_ref IS NULL`, [l.kimlik, tl])).rowCount ?? 0) !== tl.length) throw Object.assign(new Error('Talimatlardan biri bu arada başka listeye alınmıştır; sayfayı yenileyiniz.'), { statusCode: 409 });
       if (fl.length) await c.query(`UPDATE tedarikci_faturasi SET odeme_listesi_ref = $1 WHERE kimlik = ANY($2::uuid[])`, [l.kimlik, fl]);
       await kartAc(c, { tur: 'Ödeme Listesi', baslik: `${no} · Ödeme Listesi`, ozet: `${tutar(R2(toplam))} EUR · ${tl.length + fl.length} ödeme`, hazirlayan: o.kullanici, zincir: await parasalZincir(c, [TID], TID), nesneTuru: 'Ödeme Listesi', nesneKimligi: l.kimlik });
       return { kimlik: l.kimlik, listeNo: no };
@@ -157,7 +158,8 @@ export function odemeYollari(s: FastifyInstance, b: Baglam) {
     if (t.durum !== 'Onaylandı' || t.odeme_listesi_ref) return y.code(409).send({ hata: 'Acil istisna yalnız onaylı ve listeye alınmamış talimat için istenir.' });
     if (Number(t.tutar_eur) > ACIL_SINIR) return y.code(409).send({ hata: 'Acil ödeme istisnası en çok 5.000,00 EUR için uygulanır.' });
     if (!gerekce) return y.code(400).send({ hata: 'Acil ödeme gerekçesini yazmanızı rica ederiz.' });
-    if ((await b.db.query(`SELECT 1 FROM is_karti WHERE tur = 'Acil Ödeme İstisnası' AND nesne_kimligi = $1 LIMIT 1`, [id])).rowCount) return y.code(409).send({ hata: 'Bu talimat için istisna talebi bulunmaktadır.' });
+    // T3-232: reddedilmiş istisna talebi yeni talebi engellemez; yalnız bekleyen veya onaylanmış talep engeller.
+    if ((await b.db.query(`SELECT 1 FROM is_karti WHERE tur = 'Acil Ödeme İstisnası' AND nesne_kimligi = $1 AND durum IN ('Bekliyor', 'İade Edildi', 'Tamamlandı', 'Onaylandı') LIMIT 1`, [id])).rowCount) return y.code(409).send({ hata: 'Bu talimat için bekleyen veya onaylanmış istisna talebi bulunmaktadır.' });
     return islem(async (c) => {
       await c.query(`UPDATE odeme_talimati SET acil_gerekce = $2 WHERE kimlik = $1`, [id, gerekce]);
       await kartAc(c, { tur: 'Acil Ödeme İstisnası', baslik: `${t.hakedis_no ?? 'Malzeme Avansı'} · Acil Ödeme İstisnası`, ozet: `${tutar(Number(t.tutar_eur))} EUR · ${gerekce}`, hazirlayan: o.kullanici, zincir: [await rolId(c, TID), await rolId(c, GMY)], nesneTuru: 'Ödeme Talimatı', nesneKimligi: id });

@@ -133,6 +133,11 @@ export function teknikKabulYollari(s: FastifyInstance, b: Baglam) {
     if ((await b.db.query(`SELECT 1 FROM kabul_kaydi WHERE dosya_ref = $1 AND kabul_turu = 'Nihai Kabul' LIMIT 1`, [id])).rowCount) return y.code(409).send({ hata: 'Nihai kabul kaydedilmiştir.' });
     const taslak = (await b.db.query(`SELECT kimlik, hazirlayan_ref FROM kontrol_listesi_kaydi WHERE dosya_ref = $1 AND statu = 'Taslak' ORDER BY olusturma_zamani`, [id])).rows;
     if (taslak.some((x) => x.hazirlayan_ref === o.kullanici)) return y.code(403).send({ hata: 'Kontrol listesini dolduran kişi onay veremez; onay Hukuk, Risk ve Uyum Direktörüne düşer.' });
+    // T3-225: onayı dosyanın Teknik Müdürü verir (şirketteki başka Teknik Müdür değil); listeyi o doldurduysa Hukuk, Risk ve Uyum Direktörü. Vekâlet ve ikiz görev etkin rolle sayılır.
+    { const tmEkip = (await b.db.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = $2 AND bitis_zamani IS NULL`, [id, TM])).rows.map((r) => r.kullanici_ref as string);
+      const tmDolduran = taslak.some((x) => tmEkip.includes(x.hazirlayan_ref));
+      const vekil = tmEkip.length ? Boolean((await b.db.query(`SELECT 1 FROM vekalet WHERE asil_ref = ANY($1::text[]) AND vekil_ref = $2 AND durum = 'Aktif' AND baslangic_tarihi <= current_date AND bitis_tarihi >= current_date LIMIT 1`, [tmEkip, o.kullanici])).rowCount) : false;
+      if (tmEkip.length && !tmDolduran && !tmEkip.includes(o.kullanici) && !vekil) return y.code(403).send({ hata: 'Teknik kabul onayını bu dosyanın Teknik Müdürü (veya vekili) verir.' }); }
     const on = (await b.db.query(`SELECT 1 FROM is_emri WHERE dosya_ref = $1 AND is_emri_turu IN ('ON', 'EK') AND statu NOT IN ('Taslak', 'İptal', 'Yerine Geçti') LIMIT 1`, [id])).rowCount;
     if (on && !taslak.length && !(await b.db.query(`SELECT 1 FROM kontrol_listesi_kaydi WHERE dosya_ref = $1 AND statu = 'Tamamlandı' LIMIT 1`, [id])).rowCount) return y.code(409).send({ hata: 'Kontrol listesi doldurulmamıştır; Teknik Uzman Teknik Kabul ekranında kontrol listesini doldurur.' });
     const c = await b.db.connect();

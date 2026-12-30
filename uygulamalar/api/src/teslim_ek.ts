@@ -471,7 +471,7 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
     if (d.asama !== 'Teslim') return y.code(409).send({ hata: `Teslime Hazır bildirimi teknik kabul onayından sonra, dosya Teslim aşamasındayken yapılır; dosya şu an ${d.asama ?? 'başka'} aşamasındadır.` });
     { const ac = (await b.db.query(`SELECT string_agg(is_emri_no, ', ') n FROM is_emri WHERE dosya_ref = $1 AND is_emri_turu <> 'KN' AND statu IN ('Kabul Bekliyor', 'Başlangıç Kontrolünde', 'Aktif', 'Durduruldu', 'Çekinceli', 'Tamamlandı') AND teknik_kabul_sonucu IS DISTINCT FROM 'Kabul' AND teknik_kabul_sonucu IS DISTINCT FROM 'Koşullu Kabul'`, [id])).rows[0]?.n as string | null;
       if (ac) return y.code(409).send({ hata: `Teknik kabulü tamamlanmamış iş emri var: ${ac}. Teslime Hazır bildirimi teknik kabulden sonra yapılır.` }); }
-    const son = new Date(Date.now() + TESLIM_GUN * 86_400_000); const gs = son.toISOString().slice(0, 10); const tr = gunAy(son);
+    const son = new Date(Date.now() + TESLIM_GUN * 86_400_000); const gs = istanbulBugun(son); const tr = gunAy(gs); // T3-237: İstanbul günü
     return islem(async (c) => {
       await dosyaAlanYaz(c, id, { teslime_hazir_zamani: SIMDI, teslim_son_tarihi: gs });
       // YG-480: portal hesabı olan yat sahibi/temsilciye sistem içi bildirim de gider (e-posta/SMS BLD-12 ile).
