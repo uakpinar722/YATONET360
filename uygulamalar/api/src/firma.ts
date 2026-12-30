@@ -945,7 +945,8 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     const kesifZamani = e.is_emri_turu === 'KN' ? (await b.db.query(`SELECT planlanan_baslangic FROM kesif WHERE dosya_ref = $1 AND durum IN ('Planlandı', 'Tamamlandı') ORDER BY olusturma_zamani DESC LIMIT 1`, [e.dosya_ref])).rows[0]?.planlanan_baslangic ?? null : null;
     // F4: onarım ve ek iş emrinin kabulünde işaretlenecek işe başlama ön koşulları.
     const onKosullar = ['ON', 'EK'].includes(e.is_emri_turu) && e.statu === 'Kabul Bekliyor' ? ON_KOSULLAR : null;
-    return { ...firmaGorunum(e), kalemler, guvenlik, bolgeler, faturaBildirimi, hakedisler, kesifTarihiGerekir, kesifZamani, onKosullar, firmaOnKosul: e.firma_on_kosul ?? null, acilVarisZamani: e.is_emri_turu === 'AC' ? e.acil_varis_zamani ?? null : undefined }; // OND-07
+    const hakedisDurumu = e.is_emri_turu === 'KN' ? null : await (await import('./hakedis_limit.js')).hakedisDurumu(b.db, e.kimlik); // HKD-1, HKD-2
+    return { ...firmaGorunum(e), kalemler, guvenlik, bolgeler, faturaBildirimi, hakedisler, hakedisDurumu, kesifTarihiGerekir, kesifZamani, onKosullar, firmaOnKosul: e.firma_on_kosul ?? null, acilVarisZamani: e.is_emri_turu === 'AC' ? e.acil_varis_zamani ?? null : undefined }; // OND-07
   });
 
   // YG-224, YG-325: Kabul / Koşullu Kabul / Çekince / Ret; kabul onay koduyla tek adımda. Sessizlik kabul sayılmaz.

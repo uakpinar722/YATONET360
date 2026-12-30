@@ -460,6 +460,8 @@ describe('hakediş ve firma ödemesi (YG-829, YG-834, YG-836, YG-838, YG-928)', 
   const isEmri = async (bedel: number, baslangic = "current_date - 40") => {
     const d = await dosya();
     const e = (await o.sup.query(`INSERT INTO is_emri (is_emri_no, is_emri_turu, dosya_ref, kurulus_ref, uygulama_yeri, kapsam, firma_bedeli_eur, statu, teknik_kabul_sonucu, hazirlayan_ref, baslangic_tarihi) VALUES ($1,'ON',$2,$3,'Y','K',$4,'Aktif','Kabul',$5,${baslangic}) RETURNING kimlik`, [`${d.dosyaNo}-ON01`, d.kimlik, firma, bedel, o.K.oy])).rows[0];
+    // HKD-2: ara hakediş doğrulanmış ilerlemeyle sınırlı; bu bloktaki iş emirlerinde tek kalem tam doğrulanmış (ilerleme %100), tavan bedelin yarısı.
+    await o.sup.query(`INSERT INTO is_emri_kalemi (is_emri_ref, aciklama, miktar, birim, gerceklesen_miktar) VALUES ($1, 'Onarım', 1, 'adet', 1)`, [e.kimlik]);
     return { d, e: e.kimlik as string };
   };
   it('kanıt zorunlu ve tek; kümülatif bedeli aşamaz; kesinti 10.000 üstünde', async () => {
@@ -467,27 +469,26 @@ describe('hakediş ve firma ödemesi (YG-829, YG-834, YG-836, YG-838, YG-928)', 
     const yukle = async () => { const r = await o.s.inject({ method: 'POST', url: `/api/belge/yukle?ad=K${Math.random()}.pdf&tur=${encodeURIComponent('İş Emri Kanıtı')}&bagTuru=${encodeURIComponent('İş Emri')}&bagKimligi=${e}&kaynak=Elden&dosya=k.pdf`, headers: { ...ana.H, 'content-type': 'application/octet-stream' }, cookies: { [COOKIE_ADI]: firmaC }, payload: Buffer.from(`%PDF-1.4 ${Math.random()}`) }); expect(r.statusCode, r.body).toBe(200); return r.json().belge as string; };
     const b1 = await yukle(); const b2 = await yukle();
     expect((await o.ist('POST', u, firmaC, { brut: 100 })).statusCode).toBe(400);
-    // EKSD-10 (CEO 22.12.2026), DNT-22b: fatura kuru firmadan alınmaz; Fatura Düzenleme Bildirimindeki tarih ve kurdan gelir. Bildirim yokken fatura tarihi girilmez.
-    const r0 = await o.ist('POST', u, firmaC, { brut: 1000, belge: b1, faturaTarihi: '2026-01-05' });
-    expect(r0.statusCode).toBe(409); expect(r0.json().hata).toContain('Fatura Düzenleme Bildirimi henüz gönderilmemiştir');
     await o.sup.query(`INSERT INTO faturasiz_is_bildirimi (kaynak_turu, kaynak_ref, dosya_ref, neden, esas_tarih, kur, kur_tarihi, kur_kaynagi, tutar_eur) VALUES ('İş Emri', $1, $2, 'Garanti', '2026-01-05', 44.25, '2026-01-02', 'TCMB', 1000)`, [e, d.kimlik]);
-    const r1 = await o.ist('POST', u, firmaC, { brut: 1000, belge: b1, faturaTarihi: '2026-01-06' });
-    expect(r1.statusCode).toBe(400); expect(r1.json().hata).toContain('05.01.2026'); // fatura tarihi bildirimdeki tarihle aynı olmalı
-    const r = await o.ist('POST', u, firmaC, { brut: 1000, belge: b1, faturaTarihi: '2026-01-05', faturaKuru: 99 });
+    // HKD-1 (CEO 30.12.2026): fatura no, tarih ve kur hakedişte alınmaz (tek giriş yeri Fatura Bilgisi; DNT-23 testi); gönderilse de yazılmaz.
+    const r = await o.ist('POST', u, firmaC, { brut: 1000, belge: b1, faturaNo: 'F-1', faturaTarihi: '2026-01-05', faturaKuru: 99 });
     expect(r.statusCode, r.body).toBe(200); expect(r.json()).toMatchObject({ hakedisNo: `${d.dosyaNo}-HK01`, kesinti: 50, net: 950 });
-    // firmanın gönderdiği kur yok sayılır; TCMB kuru (45) da değil, bildirimdeki kur yazılır
-    expect(Number((await o.sup.query(`SELECT firma_fatura_kuru FROM hakedis WHERE kimlik = $1`, [r.json().kimlik])).rows[0].firma_fatura_kuru)).toBe(44.25);
+    expect((await o.sup.query(`SELECT firma_fatura_no, firma_fatura_tarihi, firma_fatura_kuru FROM hakedis WHERE kimlik = $1`, [r.json().kimlik])).rows[0]).toEqual({ firma_fatura_no: null, firma_fatura_tarihi: null, firma_fatura_kuru: null });
     expect((await o.ist('GET', `/api/firma-portal/is-emri/${e}`, firmaC)).json().faturaBildirimi).toEqual({ tarih: '2026-01-05', kur: 44.25 }); // Hakediş formunda salt okunur
     expect((await o.ist('POST', u, firmaC, { brut: 100, belge: b1 })).json().hata).toContain('Aynı kanıt');
-    expect((await o.ist('POST', u, firmaC, { brut: 11000.01, belge: b2 })).json().hata).toContain('aşıyor');
+    expect((await o.ist('POST', u, firmaC, { brut: 5000.01, belge: b2 })).json().hata).toContain('En çok 5.000,00 EUR ara hakediş verebilirsiniz'); // HKD-2: yarı tavan 6.000,00 − 1.000,00
   });
   it('hakediş aylık ya da 20.000 EUR dilimle; bedeli tamamlayan son hakediş beklemez (YG-837)', async () => {
-    const { d, e } = await isEmri(30000, 'current_date'); const u = `/api/firma-portal/is-emri/${e}/hakedis`;
+    const { d, e } = await isEmri(50000, 'current_date'); const u = `/api/firma-portal/is-emri/${e}/hakedis`;
     const bl = async () => o.belge(d.kimlik, 'ds');
     expect((await o.ist('POST', u, firmaC, { brut: 5000, belge: await bl() })).json().hata).toContain('dilimlerle');
     expect((await o.ist('POST', u, firmaC, { brut: 20000, belge: await bl() })).json().tur).toBe('Ara Hakediş'); // YG-1430: tek ekran, ara/nihai
     expect((await o.ist('POST', u, firmaC, { brut: 5000, belge: await bl() })).json().hata).toContain('dilimlerle');
-    expect((await o.ist('POST', u, firmaC, { brut: 10000, belge: await bl() })).json().tur).toBe('Nihai Hakediş');
+    // HKD-1: iş tamamlanınca nihai hakediş kalan tutarın tamamıdır (firmanın yazdığı tutar yok sayılır); V-342 beklemez.
+    await o.sup.query(`UPDATE is_emri SET statu = 'Tamamlandı' WHERE kimlik = $1`, [e]);
+    const nh = await o.ist('POST', u, firmaC, { brut: 1, belge: await bl() }); expect(nh.json().tur).toBe('Nihai Hakediş');
+    expect(Number((await o.sup.query(`SELECT bu_donem_brut FROM hakedis WHERE kimlik = $1`, [nh.json().kimlik])).rows[0].bu_donem_brut)).toBe(30000);
+    expect((await o.ist('POST', u, firmaC, { brut: 1, belge: await bl() })).json().hata).toContain('nihai hakedişi verilmiştir');
   });
   it('DNT-20f: Saha Koordinatörü yoksa Dosya Sorumlusu hakedişi gerekçesiyle iade eder; gerekçesiz iade edilmez', async () => {
     const { d, e } = await isEmri(5000); const b1 = await o.belge(d.kimlik, 'ds');
@@ -501,6 +502,7 @@ describe('hakediş ve firma ödemesi (YG-829, YG-834, YG-836, YG-838, YG-928)', 
     const { d, e } = await isEmri(5000); const b1 = await o.belge(d.kimlik, 'ds');
     await o.sup.query(`UPDATE kurulus SET yurt_disi_firma = true WHERE kimlik = $1`, [firma]); // MC-9
     const h = (await o.ist('POST', `/api/firma-portal/is-emri/${e}/hakedis`, firmaC, { brut: 1000, belge: b1, faturaNo: `F-${Math.random()}` })).json().kimlik;
+    await o.sup.query(`UPDATE hakedis SET firma_fatura_no = $2 WHERE kimlik = $1`, [h, `F-${Math.random()}`]); // HKD-1: fatura Fatura Bilgisi adımında girilir; kapı sırası için yalnız numara
     expect((await o.kart('Sorumlu Sıfatıyla KDV Beyanı', h))?.ozet).toContain('2 No.lu KDV'); await o.sup.query(`UPDATE kurulus SET yurt_disi_firma = false WHERE kimlik = $1`, [firma]);
     const ts = await o.gir('ts');
     expect((await o.ist('POST', `/api/hakedis/${h}/odeme-talimati`, ts)).json().hata).toContain('doğrulanmamıştır');

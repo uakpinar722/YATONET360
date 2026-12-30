@@ -966,16 +966,20 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     return (await (await import('./teslim_ek.js')).teslimEdenAdaylari(b.db, id)) ?? { rol: null, kisiler: [] };
   });
 
+  // HKD-2: doğrulama ekranında doğrulama bekleyen hakedişin iş emri için doğrulanmış ilerleme, yarı tavan ve kalan tutar.
+  const hakedisLimitiEkle = async (l: Record<string, any>[]) => { const hl = await import('./hakedis_limit.js'); for (const h of l) if (h.statu === 'Doğrulama Bekliyor') { const d = await hl.hakedisDurumu(b.db, h.is_emri_ref); if (d) h.limit = { ilerleme: d.ilerleme, yarim: d.yarim, kalan: d.kalan, nihai: d.nihai, araToplam: R2(d.grupAra + d.avans) }; } return l; };
   const firmam = async (k: string) => (await b.db.query(`SELECT kurulus_ref FROM kurulus_kullanici WHERE kullanici_ref = $1 LIMIT 1`, [k])).rows[0]?.kurulus_ref as string | undefined;
 
   // YG-835, YG-836, YG-838: firma hakediş girer; kanıt zorunlu ve tek; kümülatif iş emri bedelini aşamaz; kesinti sistemce.
   s.post('/firma-portal/is-emri/:id/hakedis', oturumlu, async (i, y) => {
-    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { brut?: number; belge?: string; faturaNo?: string; faturaTarihi?: string };
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { brut?: number; belge?: string };
+    // HKD-1 (CEO 30.12.2026): fatura no ve tarihi hakedişte alınmaz; tek giriş yeri hakedişin Fatura Bilgisi adımıdır (POST /firma-portal/hakedis/:id/fatura).
     const f = await firmam(o.kullanici);
     if (!f || !UUID.test(id)) return yok(y);
     const e = (await b.db.query(`SELECT e.*, d.dosya_no FROM is_emri e JOIN dosya d ON d.kimlik = e.dosya_ref WHERE e.kimlik = $1 AND e.kurulus_ref = $2`, [id, f])).rows[0];
     if (!e) return yok(y);
-    if (!(Number(g.brut) > 0)) return y.code(400).send({ hata: 'Tutarı kontrol etmenizi rica ederiz.' });
+    const nihaiIstek = ['Tamamlandı', 'Kapalı'].includes(e.statu); // HKD-1: nihai hakedişte brüt sunucuda kalan tutardır
+    { const eksik = [!g.belge && 'Hakediş Kanıtı', !nihaiIstek && !(Number(g.brut) > 0) && 'Ara Hakediş Brüt (EUR)'].filter((x): x is string => Boolean(x)); if (eksik.length) return y.code(400).send({ hata: `Eksik: ${eksik.join(', ')}.`, eksik }); } // ZOR-1
     if (!(await (await import('./belge.js')).isEmriBelgesiMi(b.db, g.belge, e.kimlik))) return y.code(400).send({ hata: 'Hakediş için Gerçekleşme kanıtını eklemenizi rica ederiz.' }); // DNT-11
     if (e.firma_bedeli_eur === null || e.firma_bedeli_eur === undefined) { // YG-852; OND-09: firma bedeli tanımlayamaz, iş Dosya Sorumlusuna gider
       const ds = (await b.db.query(`SELECT dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1`, [e.dosya_ref])).rows[0]?.dosya_sorumlusu_ref;
@@ -985,17 +989,14 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     if ((await b.db.query(`SELECT 1 FROM hakedis WHERE kanit_belge_ref = $1`, [g.belge])).rowCount) return y.code(409).send({ hata: 'Aynı kanıt daha önce kullanılmıştır; bu dönemin kanıtını eklemenizi rica ederiz.' });
     // EKSD-10 (CEO 22.12.2026), DNT-22b: fatura kuru firmadan alınmaz; firmaya gönderilen Fatura Düzenleme Bildirimindeki tarih ve kurdan gelir. Fatura tarihi
     // bildirimdeki tarihle aynı olmalıdır; bildirim gelmeden fatura tarihi girilmez (hakediş fatura bilgisi olmadan gönderilebilir).
-    let kur: number | null = null;
-    if (g.faturaTarihi) {
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(g.faturaTarihi)) return y.code(400).send({ hata: 'Fatura tarihini kontrol etmenizi rica ederiz.' });
-      const fk = await firmaFaturaKuru(b.db, e.kimlik, e.dosya_ref, g.faturaTarihi);
-      if ('hata' in fk) return y.code(fk.kod).send({ hata: fk.hata });
-      kur = fk.kur;
-    }
     return islem(async (c) => {
       await c.query(`SELECT 1 FROM is_emri WHERE kimlik = $1 FOR UPDATE`, [id]); // DNT-28: eşzamanlı iki hakediş birlikte bedeli aşamaz
       const kum = Number((await c.query(`SELECT coalesce(sum(bu_donem_brut), 0) t FROM hakedis WHERE is_emri_ref = $1 AND statu <> 'Reddedildi'`, [id])).rows[0].t);
       const bedel = Number(e.firma_bedeli_eur);
+      // HKD-1, HKD-2 (CEO 30.12.2026): nihai hakedişte brüt kalan tutarın tamamıdır; ara hakediş doğrulanmış ilerleme ve yarı tavanla sınırlıdır (hakedis_limit.ts).
+      const hl = await import('./hakedis_limit.js'); const hd = (await hl.hakedisDurumu(c, id))!;
+      if (hd.nihai) { if (hd.kalan <= 0) throw Object.assign(new Error('Bu iş emrinin nihai hakedişi verilmiştir; kalan tutar yoktur.'), { statusCode: 409 }); g.brut = hd.kalan; }
+      else if (R2(Number(g.brut)) > hd.araEnCok) throw Object.assign(new Error(hl.araTavanIletisi(hd)), { statusCode: 409 });
       if (R2(kum + Number(g.brut)) > bedel) throw Object.assign(new Error('Kümülatif tutar iş emri bedelini aşıyor; değişiklik onayı gereklidir.'), { statusCode: 409 });
       // YG-837: hakediş aylık ya da dilim tutarı (20.000,00 EUR) kadar verilir; iş emri bedelini tamamlayan son hakediş beklemez.
       const dilim = await parametre(c, 'hakedis_dilim_eur'); const son = (await c.query(`SELECT max(olusturma_zamani) z FROM hakedis WHERE is_emri_ref = $1 AND statu <> 'Reddedildi'`, [id])).rows[0].z ?? e.baslangic_tarihi ?? e.olusturma_zamani;
@@ -1004,7 +1005,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
       const kes = hakedisKesintisi(Number(g.brut), bedel, await parametre(c, 'hakedis_kesinti_esik_eur'), await parametre(c, 'hakedis_kesinti_orani'), Boolean(e.banka_mektubu_ref)); // YG-838: banka mektubu varsa kesinti yok
       const no = await altNumara(c, e.dosya_no, 'HK');
       const sira = (await c.query(`SELECT coalesce(max(sira_no), 0) + 1 n FROM hakedis WHERE is_emri_ref = $1`, [id])).rows[0].n;
-      const r = (await c.query(`INSERT INTO hakedis (hakedis_no, is_emri_ref, dosya_ref, sira_no, bu_donem_brut, kumulatif, kesinti, net, kanit_belge_ref, firma_fatura_no, firma_fatura_tarihi, firma_fatura_kuru, giren_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING kimlik`, [no, id, e.dosya_ref, sira, g.brut, R2(kum + Number(g.brut)), kes, R2(Number(g.brut) - kes), g.belge, g.faturaNo ?? null, g.faturaTarihi || null, kur, o.kullanici])).rows[0];
+      const r = (await c.query(`INSERT INTO hakedis (hakedis_no, is_emri_ref, dosya_ref, sira_no, bu_donem_brut, kumulatif, kesinti, net, kanit_belge_ref, firma_fatura_no, firma_fatura_tarihi, firma_fatura_kuru, giren_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING kimlik`, [no, id, e.dosya_ref, sira, g.brut, R2(kum + Number(g.brut)), kes, R2(Number(g.brut) - kes), g.belge, null, null, null, o.kullanici])).rows[0];
       // MC-9: yurt dışında yerleşik firmanın Türkiye'deki işe hakedişinde sorumlu sıfatıyla KDV (2 No.lu KDV) beyanı; yurt dışındaki yatta yapılan işte (yararlanma yurt dışında) doğmaz.
       if ((await c.query(`SELECT 1 FROM kurulus k JOIN dosya d ON d.kimlik = $2 WHERE k.kimlik = $1 AND k.yurt_disi_firma AND NOT d.yurt_disi`, [e.kurulus_ref, e.dosya_ref])).rowCount) {
         const { rolId } = await import('./ihbar.js');
@@ -1389,7 +1390,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
       sigortali: (await b.db.query(`SELECT dosya_niteligi FROM dosya WHERE kimlik = $1`, [id])).rows[0]?.dosya_niteligi === 'Sigorta bağlantılı',
       ayriKalemler: await q(`SELECT kimlik, tur, aciklama, tutar_eur, durum FROM odeme_sorumlulugu_kalemi WHERE dosya_ref = $1 ORDER BY olusturma_zamani`),
       faturalar: await q(`SELECT kimlik, proforma_no, durum, fatura_no, fatura_tarihi::text, toplam_eur, toplam_tl, vade::text, tahsil_edilen_eur, kdv_durumu, kdv_eur, kdv_tl, tevkifat_orani, tevkifat_eur, aciklama FROM musteri_faturasi WHERE dosya_ref = $1 ORDER BY olusturma_zamani`),
-      hakedisler: await q(`SELECT kimlik, hakedis_no, bu_donem_brut, kesinti, net, statu, firma_fatura_no, NOT EXISTS (SELECT 1 FROM odeme_talimati t WHERE t.hakedis_ref = hakedis.kimlik AND t.durum <> 'Reddedildi') talimatsiz FROM hakedis WHERE dosya_ref = $1 ORDER BY olusturma_zamani`),
+      hakedisler: await hakedisLimitiEkle(await q(`SELECT kimlik, is_emri_ref, hakedis_no, bu_donem_brut, kesinti, net, statu, firma_fatura_no, NOT EXISTS (SELECT 1 FROM odeme_talimati t WHERE t.hakedis_ref = hakedis.kimlik AND t.durum <> 'Reddedildi') talimatsiz FROM hakedis WHERE dosya_ref = $1 ORDER BY olusturma_zamani`)),
       isEmirleri: await q(`SELECT e.kimlik, e.is_emri_no, e.kurulus_ref, k.ticari_unvan FROM is_emri e JOIN kurulus k ON k.kimlik = e.kurulus_ref WHERE e.dosya_ref = $1 AND e.statu NOT IN ('İptal', 'Yerine Geçti') ORDER BY e.olusturma_zamani`),
       teslimEngeli: await teslimEngeli(b.db, id),
       kredi: await krediDurumu(b.db, id),
