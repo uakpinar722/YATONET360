@@ -2534,3 +2534,34 @@ table.sg-karlilik th:nth-child(1) { width: 25%; } table.sg-karlilik th:nth-child
 table.sg-karlilik th:nth-child(3), table.sg-karlilik th:nth-child(4), table.sg-karlilik th:nth-child(5) { width: 17%; }
 table.sg-karlilik th:nth-child(6) { width: 15%; }
 table.sg-karlilik td:nth-child(1) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* CEO 30.12.2026: "dengeli" tablo: ilk (ad) sütunu %24, kalan sütunlar eşit genişlikte; rakam başlıkları rakamlarla aynı çizgide biter. Rakam ağırlıklı tablolarda kullanılır. */
+table.dengeli { table-layout: fixed; width: 100%; }
+table.dengeli > thead > tr > th:first-child { width: 24%; }
+table.dengeli > thead > tr > th.sut-dar, table.dengeli > tbody > tr > td.sut-dar { width: auto; white-space: nowrap; }
+table.dengeli > tbody > tr > td:first-child { overflow: hidden; text-overflow: ellipsis; }
+/* CEO 30.12.2026: tablo başlıkları daha belirgin: büyük harf, biraz büyük yazı, koyu bej zemin, alt kenarda bronz çizgi (tüm tablolar) */
+table:not(.kapsama) thead th { background: #E9DFCE; color: #16264A; font-size: 12.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; border-bottom: 2px solid #B08A55; padding-top: 11px; padding-bottom: 11px; }
+table:not(.kapsama) thead th .sira-ok { letter-spacing: 0; }
+/* CEO 30.12.2026: Tarih / Kaynak / Açıklama / Tutar kalem tabloları dengeli: açıklama geniş, tutar sağda ve görünür genişlikte */
+table.tka-tablo { table-layout: fixed; width: 100%; }
+table.tka-tablo > thead > tr > th:nth-child(1) { width: 15%; } table.tka-tablo > thead > tr > th:nth-child(2) { width: 17%; }
+table.tka-tablo > thead > tr > th:nth-child(3) { width: 48%; } table.tka-tablo > thead > tr > th:nth-child(4) { width: 20%; text-align: right; }
+table.tka-tablo > tbody > tr > td:nth-child(4) { text-align: right; }
+table.tka-tablo th.sut-dar, table.tka-tablo td.sut-dar { width: auto; }
+table.tka-tablo > tbody > tr > td:nth-child(3) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* CEO 30.12.2026: yan yana form kutularında etiket iki satıra taşsa da kutular aynı hizada başlar: etiket hücrede kalan boşluğu doldurur, kutu altta hizalanır */
+.form-uc > div, .form-iki > div, .iki-tarih > div { display: flex; flex-direction: column; }
+.form-uc > div > label:first-child, .form-iki > div > label:first-child, .iki-tarih > div > label:first-child { flex: 1 0 auto; display: flex; align-items: flex-end; }
+/* CEO 30.12.2026: Dosyalar listesi dengeli sütunlar; Aç en sağda dar sütunda */
+table.dosya-liste { table-layout: fixed; width: 100%; }
+table.dosya-liste th.dl-no { width: 17%; } table.dosya-liste th.dl-yat { width: 17%; } table.dosya-liste th.dl-on { width: 11%; }
+table.dosya-liste th.dl-durum { width: 27%; } table.dosya-liste th.dl-sor { width: 20%; } table.dosya-liste th.dl-ac { width: 8%; }
+table.dosya-liste td:last-child { text-align: right; } table.dosya-liste td:last-child .btn2 { margin: 0; }
+/* CEO 30.12.2026: belge indirme düğmeleri: satıra tam yayılan eşit kutular, PDF kırmızı tonlu, Word mavi tonlu, belge simgeli */
+.indirme-izgara { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 12px 0 6px; }
+.indirme { --r: #1F5BB5; display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 10px; text-decoration: none; background: color-mix(in srgb, var(--r) 8%, #fff); border: 1px solid color-mix(in srgb, var(--r) 30%, #fff); border-left: 4px solid var(--r); color: #16264A; transition: background .15s; }
+.indirme:hover { background: color-mix(in srgb, var(--r) 15%, #fff); }
+.indirme:focus-visible { outline: 2px solid var(--r); outline-offset: 2px; }
+.indirme.ind-pdf { --r: #B3261E; } .indirme.ind-word { --r: #1F5BB5; }
+.indirme span { display: grid; gap: 1px; text-align: left; } .indirme b { font-size: 14px; } .indirme small { font-size: 12px; font-weight: 700; color: var(--r); text-transform: uppercase; letter-spacing: .04em; }
+.ind-simge { flex: none; }
