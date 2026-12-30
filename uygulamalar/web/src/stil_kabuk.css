@@ -2542,3 +2542,10 @@ table.dengeli > tbody > tr > td:first-child { overflow: hidden; text-overflow: e
 /* CEO 30.12.2026: tablo başlıkları daha belirgin: büyük harf, biraz büyük yazı, koyu bej zemin, alt kenarda bronz çizgi (tüm tablolar) */
 table:not(.kapsama) thead th { background: #E9DFCE; color: #16264A; font-size: 12.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; border-bottom: 2px solid #B08A55; padding-top: 11px; padding-bottom: 11px; }
 table:not(.kapsama) thead th .sira-ok { letter-spacing: 0; }
+/* CEO 30.12.2026: Tarih / Kaynak / Açıklama / Tutar kalem tabloları dengeli: açıklama geniş, tutar sağda ve görünür genişlikte */
+table.tka-tablo { table-layout: fixed; width: 100%; }
+table.tka-tablo > thead > tr > th:nth-child(1) { width: 15%; } table.tka-tablo > thead > tr > th:nth-child(2) { width: 17%; }
+table.tka-tablo > thead > tr > th:nth-child(3) { width: 48%; } table.tka-tablo > thead > tr > th:nth-child(4) { width: 20%; text-align: right; }
+table.tka-tablo > tbody > tr > td:nth-child(4) { text-align: right; }
+table.tka-tablo th.sut-dar, table.tka-tablo td.sut-dar { width: auto; }
+table.tka-tablo > tbody > tr > td:nth-child(3) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
