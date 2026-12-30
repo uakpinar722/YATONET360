@@ -3,7 +3,7 @@ import { istek } from './api';
 import { Bos } from './Bos';
 import { Bolum, Talimat, SoruIpucu } from './BolumAciklama';
 import { STablo } from './SiraliTablo';
-import { Cubuklar, Halka } from './Grafik';
+import { Cubuklar, IlerlemeCubugu } from './Grafik';
 
 type P = { kimlik: string; ad: string; rol: string; yuk: number; esik: number; kullanilabilir: number; doluluk: number | null; kritikDosya: number; ortalamaZorluk: number | null; izinGunu: number; nobetVardiyasi: number; planliKesif: string[] };
 type F = { firma: string; kapasite: number | null; aktifIs: number; doluluk: number | null; kritikIs: number; branslar: string[]; kullanilabilirEkipman: number; suresiGecenEkipman: number; isgSuresiGecenPersonel: number; teyitEski: boolean };
@@ -34,8 +34,8 @@ export function Kapasite() {
       const pOrt = ort(v.personel.map((x) => x.doluluk)); const fOrt = ort(v.firmalar.map((x) => x.doluluk));
       const enYuklu = [...v.personel].filter((x) => x.doluluk !== null).sort((x, y) => (y.doluluk ?? 0) - (x.doluluk ?? 0)).slice(0, 3);
       return <><div className="kp-ozet">Önümüzdeki {v.ufukGun} günde personelin ortalama doluluğu <b>%{pOrt ?? '—'}</b>, Çözüm Ortaklarının ortalama doluluğu <b>%{fOrt ?? '—'}</b>.{enYuklu.length > 0 && <> En yüklü personel: {enYuklu.map((x, i) => <span key={x.kimlik + x.rol}>{i ? ', ' : ' '}<b>{x.ad}</b> (%{x.doluluk})</span>)}.</>}</div>
-        <div className="grafik-kart"><div className="gk-sol"><div className="alt-baslik">Personel Doluluk Dağılımı</div><div className="kp-grafik"><Halka oran={pOrt} et="Ortalama Doluluk" boyut={170} /><Cubuklar veri={bant(v.personel.map((x) => x.doluluk))} /></div></div>
-          <div className="gk-sol"><div className="alt-baslik">Çözüm Ortağı Doluluk Dağılımı</div><div className="kp-grafik"><Halka oran={fOrt} et="Ortalama Doluluk" boyut={170} /><Cubuklar veri={bant(v.firmalar.map((x) => x.doluluk))} /></div></div></div></>; })()}
+        <div className="grafik-kart"><div className="gk-sol"><div className="alt-baslik">Personel Doluluk Dağılımı</div><div className="kp-grafik"><IlerlemeCubugu et="Ortalama Doluluk" oran={pOrt} aciklama="Personelin ortalama iş yükü doluluğu." /><Cubuklar veri={bant(v.personel.map((x) => x.doluluk))} /></div></div>
+          <div className="gk-sol"><div className="alt-baslik">Çözüm Ortağı Doluluk Dağılımı</div><div className="kp-grafik"><IlerlemeCubugu et="Ortalama Doluluk" oran={fOrt} aciklama="Çözüm ortaklarının ortalama iş yükü doluluğu." /><Cubuklar veri={bant(v.firmalar.map((x) => x.doluluk))} /></div></div></div></>; })()}
     <div className="kpi-satiri">
       <div className={`kpi ${dolu ? 'kpi-kirmizi' : 'kpi-yesil'}`}><div className="kpi-et">Eşiği Aşan Personel</div><div className="kpi-deger">{dolu} / {v.personel.length}</div><div className="kpi-alt">Doluluk %100 ve üstü</div></div>
       <div className={`kpi ${firmaDolu ? 'kpi-kirmizi' : 'kpi-yesil'}`}><div className="kpi-et">Dolu Çözüm Ortağı</div><div className="kpi-deger">{firmaDolu} / {v.firmalar.length}</div><div className="kpi-alt">Aktif iş kapasiteye ulaştı</div></div>

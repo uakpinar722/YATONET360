@@ -1,5 +1,5 @@
 import { Bos } from './Bos';
-import { Cubuklar, Halka, KpiKutu, RENK } from './Grafik';
+import { Cubuklar, IlerlemeCubugu, KpiKutu, RENK } from './Grafik';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { eur } from './bicim';
@@ -47,7 +47,7 @@ export function TeklifPerformans({ gomulu = false, donem }: { gomulu?: boolean; 
       {v.durumlar.length ? <div className="grafik-kart tek"><Cubuklar veri={v.durumlar.map((x) => ({ et: x.statu, deger: x.n, renk: DURUM_RENK[x.statu] ?? RENK.brz }))} /></div> : <Bos m="Kayıt bulunmamaktadır." adim="Dönemde teklif gönderildiğinde dağılım burada oluşur." />}
       <Bolum b="Karar Dağılımı" />
       {v.kararlar.length ? <div className="grafik-kart"><div className="gk-sol"><Cubuklar veri={v.kararlar.map((x) => ({ et: x.karar, deger: x.n, renk: KARAR_RENK(x.karar) }))} /></div>
-        <div className="gk-sag"><Halka oran={toplamKarar ? Math.round((tamOnay / toplamKarar) * 100) : null} et="Tam Onay" boyut={150} /></div></div> : <Bos m="Kayıt bulunmamaktadır." adim="Teklif kararları geldiğinde dağılım burada oluşur." />}
+        <div className="gk-sag"><IlerlemeCubugu et="Tam Onay" oran={toplamKarar ? Math.round((tamOnay / toplamKarar) * 100) : null} aciklama="Tam onaylanan tekliflerin bütün kararlara oranı." /></div></div> : <Bos m="Kayıt bulunmamaktadır." adim="Teklif kararları geldiğinde dağılım burada oluşur." />}
       <Bolum b="Muhataba Göre" />
       {v.muhataplar.length ? <div className="grafik-kart tek"><Cubuklar bicim={(x) => eur(x)} veri={v.muhataplar.map((x) => ({ et: `${x.teklif_muhatabi} (${x.n} Teklif)`, deger: Number(x.tutar), renk: RENK.lac }))} /></div> : <Bos m="Kayıt bulunmamaktadır." adim="Dönemde teklif gönderildiğinde muhatap dağılımı burada oluşur." />}
     </>}</>;

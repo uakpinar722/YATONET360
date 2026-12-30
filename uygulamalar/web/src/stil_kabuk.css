@@ -2439,3 +2439,11 @@ details.kart-grup > summary .oz-ek.oz-kirmizi { color: var(--hata); font-weight:
 .mm-secenek.mm-iki, .mm-secenek.form-uc { display: grid; gap: 8px 14px; margin-top: 8px; align-items: stretch; }
 .mm-secenek .btn2.mm-dugme { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 38px; margin: 0; text-align: center; white-space: normal; }
 @media (max-width: 640px) { .mm-iki, .mm-secenek.mm-iki, .mm-secenek.form-uc { grid-template-columns: 1fr; } }
+/* GRF-1 kalanı (CEO 30.12.2026): halka göstergeler yerine ince yatay çubuk (Bugün, Personel Karnesi, Teklif Performansı, Ticari ekran, Kapasite). Hedef verilirse
+   çubukta koyu lacivert hedef çizgisi ve renk hedefe göre: hedefte yeşil, altında amber, uyarı eşiği altında kırmızı. Eski halka yerleri çubuğa genişlik verir. */
+.ilc-yesil .ilc-dolu { background: #2E7D4F; } .ilc-sari .ilc-dolu { background: #C9861A; } .ilc-kirmizi .ilc-dolu { background: #C0392B; }
+.ilc-yesil .ilc-yuzde { color: #1E6B3A; } .ilc-sari .ilc-yuzde { color: #8A5A12; } .ilc-kirmizi .ilc-yuzde { color: #A12D21; }
+.ilc-hedef { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: var(--lac); border-radius: 2px; }
+.gk-sag:has(> .ilc) { align-self: stretch; align-items: stretch; justify-content: center; min-width: min(320px, 100%); }
+.kp-grafik > .ilc, .ilk-grafik > .ilc, .dk-grafik > .ilc { grid-column: 1 / -1; width: 100%; }
+.pk-halka:has(> .ilc) { display: block; }

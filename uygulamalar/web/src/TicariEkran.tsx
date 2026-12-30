@@ -4,7 +4,7 @@ import { STablo } from './SiraliTablo';
 import { istek } from './api';
 import { eur } from './bicim';
 import { Bos, MaliErkenUyarilar, Rozet, TahsilatIzleme } from './Bugun';
-import { Cubuklar, Doluluk, Halka, KpiKutu, RENK, Sutunlar } from './Grafik';
+import { Cubuklar, Doluluk, IlerlemeCubugu, KpiKutu, RENK, Sutunlar } from './Grafik';
 import { Bolum, Talimat } from './BolumAciklama';
 import { KonuSayfasi } from './SiradakiAdim';
 
@@ -58,7 +58,7 @@ export function GostergelerButce() {
           <Cubuklar veri={[{ et: 'Reddedilen', deger: v.teklifKaybi.reddedilen, renk: RENK.kirmizi }, { et: 'Süresi Dolan', deger: v.teklifKaybi.suresiDolan, renk: RENK.sari }, { et: 'Teknik Ret', deger: v.teknikRet.adet, renk: RENK.turuncu }, { et: 'Ticari Kayıp', deger: v.ticariKayip.adet, renk: RENK.brz }]} />
           <div className="gk-not">Teknik ret {eur(v.teknikRet.tutarEur)} (kısmi onay {v.teknikRet.kismiOnay}) · Ticari kayıp {eur(v.ticariKayip.tutarEur)}</div>
         </div>
-        <div className="gk-sag"><Halka oran={v.teklif.oran} hedef={v.teklif.hedef} uyari={60} et="Dönüşüm" boyut={230} /><div className="gk-aciklama"><i className="gk-cizgi" />Hedef çizgisi</div></div>
+        <div className="gk-sag"><IlerlemeCubugu et="Dönüşüm" oran={v.teklif.oran} hedef={v.teklif.hedef} uyari={60} aciklama={`Onaylanan teklifin gönderilen teklife oranı · Hedef %${v.teklif.hedef}`} /></div>
       </div>
       <div className="grafik-kart tek"><div className="gk-baslik">Ücret Bandı Toplantısı</div><div className="gk-degerler"><div><span>Durum</span><b>{v.ucretBandi.durum}</b></div><div><span>Bant Sayısı</span><b>{v.ucretBandi.bantSayisi}</b></div><div><span>Son Gözden Geçirme</span><b>{v.ucretBandi.sonGozdenGecirme ? new Date(v.ucretBandi.sonGozdenGecirme).toLocaleDateString('tr-TR') : '—'}</b></div></div></div>
       <Bolum b="Bütçe" ad={`Bütçe · ${v.butce.yil}${v.butce.durum ? ` · ${v.butce.durum}` : ''}`} />
@@ -140,7 +140,7 @@ function MaliKapanis() {
         <div className="gk-sol"><div className="gk-baslik">Mali Kapanış Süresi</div>
           <div className="gk-degerler"><div><span>Kapanan Dosya</span><b>{v.kapanan.adet.toLocaleString('tr-TR')}</b></div><div><span>Ortalama</span><b>{v.kapanan.ortalamaIsGunu === null ? '—' : `${v.kapanan.ortalamaIsGunu.toLocaleString('tr-TR')} İş Günü`}</b></div><div><span>Hedef</span><b>{v.hedef} İş Günü</b></div><div><span>Uyarı Eşiği</span><b>{v.uyari} İş Günü</b></div><div><span>Bekleyen</span><b>{v.bekleyen.length.toLocaleString('tr-TR')}</b></div></div>
           {v.bekleyen.length > 0 && <><div className="gk-alt-baslik">Bekleyenlerin Durumu</div><Cubuklar veri={[{ et: 'Süresinde', deger: v.bekleyen.filter((x) => x.durum === 'Süresinde').length, renk: RENK.yesil }, { et: 'Hedef Aşıldı', deger: v.bekleyen.filter((x) => x.durum !== 'Süresinde' && x.durum !== 'Uyarı').length, renk: RENK.sari }, { et: 'Uyarı', deger: v.bekleyen.filter((x) => x.durum === 'Uyarı').length, renk: RENK.kirmizi }]} /></>}</div>
-        <div className="gk-sag"><Halka oran={v.kapanan.ortalamaIsGunu === null ? null : Math.min(100, Math.round((v.kapanan.ortalamaIsGunu / v.uyari) * 100))} hedef={Math.round((v.hedef / v.uyari) * 100)} et="Uyarı Eşiğine Göre" boyut={230} /><div className="gk-aciklama"><i className="gk-cizgi" />Hedef ({v.hedef} iş günü)</div></div>
+        <div className="gk-sag"><IlerlemeCubugu et="Uyarı Eşiğine Göre" oran={v.kapanan.ortalamaIsGunu === null ? null : Math.min(100, Math.round((v.kapanan.ortalamaIsGunu / v.uyari) * 100))} aciklama={`Ortalama kapanış süresinin uyarı eşiğine oranı · Hedef ${v.hedef} iş günü`} /></div>
       </div>
     </>}
   </>;

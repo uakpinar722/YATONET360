@@ -3,7 +3,7 @@ import { isCumlesi } from './isListesi';
 import { Aciklama } from './Aciklama';
 import { OnayKoduYardim } from './DenemeKodu';
 import { NedenBaglantisi } from './Neden';
-import { Cubuklar, Halka } from './Grafik';
+import { Cubuklar, IlerlemeCubugu } from './Grafik';
 import { STablo, durumRenk } from './SiraliTablo';
 import { useSayfa } from './Sayfalama';
 import { SonTarih, useSaat } from './SonTarih';
@@ -1112,8 +1112,8 @@ function GostergeTablosu({ satirlar }: { satirlar: { ad: string; deger: string |
 const hedefOku = (h: string) => { const m = /%\s*(\d+(?:[.,]\d+)?)/.exec(h); return m ? Number(m[1]!.replace(',', '.')) : undefined; };
 function GostergeHalkalari({ l }: { l: { ad: string; oran: number | null; hedef?: number; kirmizi?: boolean; alt?: string }[] }) {
   if (!l.length) return null;
-  return <div className="gosterge-halkalar">{l.map((x) => <figure key={x.ad} className="gh-oge"><Halka oran={x.oran === null ? null : Math.round(x.oran)} hedef={x.hedef} uyari={x.kirmizi ? 101 : x.hedef !== undefined ? x.hedef - 10 : undefined} et={x.ad} boyut={120} />
-    <figcaption><b>{x.ad}</b>{x.hedef !== undefined && <span className="not">Hedef %{x.hedef}</span>}{x.alt && <span className="not">{x.alt}</span>}</figcaption></figure>)}</div>;
+  // GRF-1 kalanı (CEO 30.12.2026): halka yerine hedef çizgili ince yatay çubuk; hedef ve alt bilgi çubuğun altında tek satır.
+  return <div className="ilc-grup">{l.map((x) => <IlerlemeCubugu key={x.ad} et={x.ad} oran={x.oran === null ? null : Math.round(x.oran)} hedef={x.hedef} uyari={x.kirmizi ? 101 : x.hedef !== undefined ? x.hedef - 10 : undefined} aciklama={[x.hedef !== undefined ? `Hedef %${x.hedef}` : '', x.alt ?? ''].filter(Boolean).join(' · ') || 'Dönem içi oran.'} />)}</div>;
 }
 
 /** YG-1584: Operasyon Müdürü müdürlük göstergeleri (Cilt I §9; yönetim panosundaki birim göstergeleri). */
@@ -1426,7 +1426,7 @@ function DonemKartlari() {
       <div className="ust2"><b>{x.sicil_no} · {x.ticari_unvan}</b><span className="ye-rozetler"><em className="rozet gri">Dönem Sonu {x.donem_sonu.split('-').reverse().join('.')}</em><em className="rozet sari">Değerlendirme Son Tarihi {tarih(x.son)}</em><SoruIpucu metin="Dönem kartı, dönem sonundan itibaren 10 iş günü içinde değerlendirilip kaydedilir." /></span></div>
       <ParcaliSatir metin={`Dönem Puanı: ${yz(x.yetersiz_veri ? 'Yetersiz Veri' : s(x.donem_puani))} · Dosya Performansı: ${yz(s(x.agirlikli_ortalama))} (${yz(x.kapanan_dosya_sayisi)} dosya) · Denetim: ${yz(x.denetim)} · Açık Düzeltici Faaliyet: ${yz(x.acik_duzeltici)} · Kapasite: ${yz(x.kapasite_is ?? '---')}${yz(x.acik_emniyet_uygunsuzlugu ? ' · Açık emniyet riski' : '')} · Risk Derecesi Önerisi: ${yz(x.risk_derecesi_onerisi)} (Mevcut: ${yz(x.risk_derecesi ?? '---')})`} />
       {!x.yetersiz_veri && x.donem_puani !== null && <div className="dk-grafik">
-        <Cubuklar bicim={(d) => d.toLocaleString('tr-TR', { maximumFractionDigits: 1 })} veri={([['Kalite', x.kalite_ortalamasi], ['Süre', x.sure_ortalamasi], ['Maliyet', x.maliyet_ortalamasi], ['İletişim', x.iletisim_ortalamasi], ['Uyum', x.uyum_ortalamasi]] as const).filter(([, d]) => d !== null).map(([et, d]) => ({ et, deger: Number(d), renk: Number(d) >= 85 ? '#2E7D4F' : Number(d) >= 70 ? '#1F3A66' : '#C0392B' }))} /><Halka oran={Math.round(Number(x.donem_puani))} hedef={85} uyari={70} et="Dönem Puanı" boyut={110} /></div>}
+        <Cubuklar bicim={(d) => d.toLocaleString('tr-TR', { maximumFractionDigits: 1 })} veri={([['Kalite', x.kalite_ortalamasi], ['Süre', x.sure_ortalamasi], ['Maliyet', x.maliyet_ortalamasi], ['İletişim', x.iletisim_ortalamasi], ['Uyum', x.uyum_ortalamasi]] as const).filter(([, d]) => d !== null).map(([et, d]) => ({ et, deger: Number(d), renk: Number(d) >= 85 ? '#2E7D4F' : Number(d) >= 70 ? '#1F3A66' : '#C0392B' }))} /><IlerlemeCubugu et="Dönem Puanı" oran={Math.round(Number(x.donem_puani))} hedef={85} uyari={70} aciklama="100 üzerinden dönem puanı · Hedef 85." /></div>}
       {x.kademeli_dusus && <ParcaliSatir metin={`Üç dönem kademeli düşüş${yz(x.oneri_bekliyor ? ' · Öneri Strateji ve Paydaş İlişkileri Direktörü Onayında' : '')}`} />}
       {x.kademeli_dusus && v.oneriVerir && !x.oneri_bekliyor && <><label htmlFor={`kd-o-${x.kimlik}`}>Öneri</label><select required id={`kd-o-${x.kimlik}`} value={f.oneri} onChange={(e) => setG({ ...g, [x.kimlik]: { ...f, oneri: e.target.value } })}><option value="">Seçiniz</option><option>Erken Denetim</option><option>Gelişim Görüşmesi</option></select>
         <label htmlFor={`kd-g-${x.kimlik}`}>Gerekçe</label><input required id={`kd-g-${x.kimlik}`} value={f.gerekce} onChange={(e) => setG({ ...g, [x.kimlik]: { ...f, gerekce: e.target.value } })} />
@@ -1448,7 +1448,7 @@ function DonemKartlari() {
     {v.ilkDonem.map((x) => <div key={x.kimlik} className={x.acik_uygunsuzluk ? 'ozet kart-sol hata' : 'ozet kart-sol'}><div className="ust2"><b>{x.sicil_no} · {x.ticari_unvan}</b><span className="ye-rozetler"><em className="rozet gri">Kabul Tarihi {tarih(x.kabul_karar_zamani)}</em><em className="rozet sari">{x.gun} Gün (Kabulden İtibaren)</em></span></div>
       {/* CEO 15.12.2026: sayılar solda, tamamlanma oranı halkası sağda */}
       <div className="ilk-grafik"><ParcaliSatir metin={`İş Emri: ${yz(x.is_emri)} · Tamamlanan: ${yz(x.tamamlanan)} · Açık Uygunsuzluk: ${yz(x.acik_uygunsuzluk)}`} />
-        <Halka oran={x.is_emri > 0 ? Math.round((x.tamamlanan / x.is_emri) * 100) : null} et="Tamamlanma" boyut={110} /></div></div>)}</>}
+        <IlerlemeCubugu et="Tamamlanma" oran={x.is_emri > 0 ? Math.round((x.tamamlanan / x.is_emri) * 100) : null} aciklama="Tamamlanan iş emrinin toplam iş emrine oranı." /></div></div>)}</>}
   </details>;
 }
 
