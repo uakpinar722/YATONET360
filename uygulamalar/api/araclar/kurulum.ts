@@ -416,6 +416,7 @@ export async function kesifPlanEsitle(ad: string, superParola: string) {
       const dmo4 = await (await import('../src/teklif.js')).dmo4AnaTeklifleriEsitle(c); // DMO-4 (CEO 28.12.2026): dosyada tek geçerli ana teklif; fazlası Yerine Geçti
       const dmo5 = await (await import('../src/kartela_oneri.js')).dmo5KuyruguEsitle(c); // DMO-5 (CEO 28.12.2026): kalem olmayan ve kartelada eşi olan bekleyen kuyruk kayıtları Kataloğa Alınmadı
       const tstc = await (await import('../src/firma_ek.js')).tstcEsitle(c);
+      const t3121 = await (await import('../src/firma_ek.js')).t3121Esitle(c); // T3-121 (K3): deneme hesabına bağlı E2E firma/tedarikçi yeniden Aktif
       const tst2 = await (await import('../src/firma_ek.js')).tst2Esitle(c); // TST2-FIX (29.12.2026)
       const bgn1 = await (await import('../src/ihbar.js')).bgn1IhbarKartlariEsitle(c); // BGN-1 (29.12.2026)
       // EPS-1: geçersiz e-postalı hesaplar yalnız sayılır (silinmez, değiştirilmez).
@@ -474,6 +475,7 @@ export async function kesifPlanEsitle(ad: string, superParola: string) {
       console.log(`İSE-1: ${ise1.tasinan} iş emri çıkarma kartı dosyanın Teknik Müdürüne geçti; ${ise1.tmYok} kartın dosyasında Teknik Müdür yok (dokunulmadı)`);
       console.log(`YDG-2: ${ydg2.uyusmazlik} uyuşmazlık kartı ve ${ydg2.tmKarti} Teknik Müdür görüş kartı Yerine Geçti; ${ydg2.kesin} dosyada yat değeri Operasyon Müdürü değeriyle Kesin; ${ydg2.omKarti} Operasyon Müdürüne yat değeri kartı açıldı`);
       console.log(`TST2: ${tst2.ilerleme} erken aşama İlerleme Özeti kartı, ${tst2.musteriyeGonder} eski sürüm Müşteriye Gönder kartı Yerine Geçti; ${tst2.teknikKapali} Teknik Kapalı dosyada açık sapma/ileti kartları kapandı`);
+      console.log(`T3-121: deneme hesabına bağlı ${t3121} E2E firma/tedarikçi yeniden Aktif (TST-C bunları ve açık sipariş/teklif talebi olanları artık pasifleştirmez)`);
       console.log(`TST-C: ${tstc.firma} deneme firması Pasif, ${tstc.eksikKontrol} eski Eksik Kontrol Kayıtları, ${tstc.ileti} İleti Gönderilemedi, ${tstc.tamamla} Fiyat Teklifini Tamamla kartı Yerine Geçti`);
       console.log(`DMO-1: keşif iş emri yokken açılmış ${dmo1.plan} keşif planı ve ${dmo1.kart} Keşif Planı Onayı kartı Yerine Geçti ile kapandı`);
       return { ...r, ruhsat, f4, adm45, f5a, f6k, k4k2, dmo1, fklK6, dmo4, dmo5, tstc, dmo10, tst2, bgn1, ydg2, ise1, izl3, t3p };
