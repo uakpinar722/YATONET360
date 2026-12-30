@@ -6,7 +6,7 @@ import { istek } from './api';
 import { DosyaBag } from './DosyaBag';
 import { Bolum, Talimat } from './BolumAciklama';
 import { STablo } from './SiraliTablo';
-import { Cubuklar } from './Grafik';
+import { Cubuklar, IlerlemeCubugu } from './Grafik';
 
 type V = {
   donem: string; esik: { ilk1: number; ilk3: number; donusumHedef: number; donusumUyari: number; maliHedef: number; maliUyari: number };
@@ -47,6 +47,11 @@ export function YonetimEkleri() {
       <div className="kpi"><div className="kpi-et">Üç Aylık Ortalama</div><div className="kpi-deger">{v.teklif.ucAylik !== null ? `%${v.teklif.ucAylik}` : '—'}</div><div className="kpi-alt">Son üç dönem</div></div>
       <div className="kpi kpi-brz"><div className="kpi-et">Hedef</div><div className="kpi-deger">%{e.donusumHedef}</div><div className="kpi-alt">En az; %{e.donusumUyari} altı uyarı</div></div>
     </div>
+    {/* CEO 30.12.2026: Teklif Dönüşümü grafikli: hedef çizgili iki ilerleme çubuğu ve gönderilen–onaylanan çubukları */}
+    <div className="grafik-kart dikey"><div className="gk-sol"><div className="ilc-grup">
+      <IlerlemeCubugu et="Dönem Dönüşümü" oran={v.teklif.oran} hedef={e.donusumHedef} uyari={e.donusumUyari} aciklama={`Hedef %${e.donusumHedef}; %${e.donusumUyari} altı uyarı`} />
+      <IlerlemeCubugu et="Üç Aylık Ortalama" oran={v.teklif.ucAylik} hedef={e.donusumHedef} uyari={e.donusumUyari} aciklama="Son üç dönemin ortalaması" /></div></div>
+      <div className="gk-sag"><Cubuklar veri={[{ et: 'Gönderilen', deger: v.teklif.gonderilen, renk: '#1F3A66' }, { et: 'Onaylanan', deger: v.teklif.onaylanan, renk: '#2E7D4F' }]} /></div></div>
     <Bolum b="Teknik Bitişten Mali Kapanışa" />
     <div className="kpi-satiri">
       <div className={`kpi ${maliTon}`}><div className="kpi-et">Ortalama Süre</div><div className="kpi-deger">{v.mali.ortalamaIsGunu !== null ? `${v.mali.ortalamaIsGunu} İş Günü` : '—'}</div><div className="kpi-alt">{v.mali.ortalamaIsGunu === null ? 'Dönemde teknik bitişi olan dosya yok' : 'Teknik bitişten mali kapanışa'}</div></div>
@@ -55,7 +60,7 @@ export function YonetimEkleri() {
     </div>
     {v.mali.asan.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Dosya</th><th className="tutar">İş Günü</th><th className="sut-dar">Mali Kapanış</th></tr></thead>
     <tbody>{v.mali.asan.map((x) => <tr key={x.dosyaNo}><td data-ad="Dosya"><b><DosyaBag no={x.dosyaNo} /></b></td><td data-ad="İş Günü" className="tutar"><em className="rozet kirmizi">{x.isGunu}</em></td><td data-ad="Mali Kapanış" className="sut-dar">{x.acik ? <em className="rozet sari">Mali Kapanış Bekliyor</em> : '—'}</td></tr>)}</tbody></STablo></div>}
-    <Bolum b="Kademe Atlamaları" />{v.kademe.length ? <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Tarih</th><th>Başlık</th><th>Yapan</th><th>Gerekçe</th></tr></thead>
+    <Bolum b="Kademe Atlamaları" />{v.kademe.length ? <div className="tablo"><STablo className="kartli kademe-tablo"><thead><tr><th className="sut-dar">Tarih</th><th>Başlık</th><th>Yapan</th><th>Gerekçe</th></tr></thead>
     <tbody>{v.kademe.map((x, i) => <tr key={i}><td data-ad="Tarih" className="sut-dar">{tarih(x.zaman)}</td><td data-ad="Başlık"><b>{x.baslik}</b></td><td data-ad="Yapan">{x.yapan}</td><td data-ad="Gerekçe">{x.gerekce || '—'}</td></tr>)}</tbody></STablo></div> : <Bos m="Dönemde kademe atlaması bulunmamaktadır." adim="Dönemde onay kademesi atlandığında burada gerekçesiyle görünür." />}
     <Bolum b="Sisteme Dönmeyen Yatlar" />{v.kayip.length ? <div className="tablo"><STablo className="kartli"><thead><tr><th>Yat</th><th className="sut-dar">Son Kapanış</th><th className="tutar">Dosya</th></tr></thead>
     <tbody>{v.kayip.map((x) => <tr key={x.yat_adi}><td data-ad="Yat"><b>{x.yat_adi}</b></td><td data-ad="Son Kapanış" className="sut-dar">{x.son_kapanis.split('-').reverse().join('.')}</td><td data-ad="Dosya" className="tutar">{x.dosya}</td></tr>)}</tbody></STablo></div> : <Bos m="Kayıt bulunmamaktadır." adim="Son kapanışından 12 ay geçip yeni dosyası açılmayan yat olduğunda burada görünür." />}

@@ -2565,3 +2565,8 @@ table.dosya-liste td:last-child { text-align: right; } table.dosya-liste td:last
 .indirme.ind-pdf { --r: #B3261E; } .indirme.ind-word { --r: #1F5BB5; }
 .indirme span { display: grid; gap: 1px; text-align: left; } .indirme b { font-size: 14px; } .indirme small { font-size: 12px; font-weight: 700; color: var(--r); text-transform: uppercase; letter-spacing: .04em; }
 .ind-simge { flex: none; }
+.gk-sag:has(> .cubuklar) { align-self: stretch; align-items: stretch; justify-content: center; min-width: min(320px, 100%); }
+/* CEO 30.12.2026: Kademe Atlamaları: dengeli sütunlar */
+table.kademe-tablo { table-layout: fixed; width: 100%; }
+table.kademe-tablo th:nth-child(1) { width: 14%; } table.kademe-tablo th:nth-child(2) { width: 34%; } table.kademe-tablo th:nth-child(3) { width: 24%; } table.kademe-tablo th:nth-child(4) { width: 28%; }
+table.kademe-tablo th.sut-dar, table.kademe-tablo td.sut-dar { width: auto; }
