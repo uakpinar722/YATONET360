@@ -1,6 +1,7 @@
 import { createContext, Fragment, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { BOLUM_ACIKLAMA, Bolum, SoruIpucu, Talimat } from './BolumAciklama';
 import { Bos } from './Bos';
+import { ZorunluNotu } from './ZorunluNotu';
 import { KART_HEDEFI } from './kartHedefleri';
 import type { Kart } from './Bugun';
 
@@ -138,12 +139,12 @@ export const DosyaBaglami = createContext<DosyaBaglamDegeri | null>(null);
 export function Blok({ baslik, anahtar, sade = false, numarasiz = false, tamam = false, children }: { baslik: string; anahtar?: string; sade?: boolean; numarasiz?: boolean; tamam?: boolean; children: ReactNode }) {
   const c = useContext(DosyaBaglami);
   const b = anahtar ?? baslik;
-  const govde = sade ? children : <div className="ozet">{children}</div>;
+  const govde = sade ? children : <div className="ozet"><ZorunluNotu />{children}</div>;
   if (!c) return <><Bolum b={b} ad={tamam ? `✓ ${baslik}` : anahtar ? baslik : undefined} sinif={numarasiz || /^\d+\. /.test(baslik) ? 'numarali' : undefined} />{govde}</>;
   const one = c.one.has(b) || c.one.has(baslik); const n = c.bekleyen[b] ?? c.bekleyen[baslik] ?? 0;
   return <details className={`katla${one ? ' asamada' : ''}${n ? ' bekleyenli' : ''}`} id={bolumKimligi(baslik)} open={one || n > 0}>
     <summary data-bolum={b}><span className="kt-ad">{tamam ? `✓ ${baslik}` : baslik}</span>{one && <em className="rozet yesil">Bu Aşamada</em>}{n > 0 && <em className="rozet kirmizi">{n} Bekleyen</em>}</summary>
-    <Talimat b={b} />{/* EKSD-29 (CEO 22.12.2026): dosya ayrıntısında blok zaten kapalı açılan kutudur; içerik ikinci kutuya alınmaz (iç içe kutu tek kata iner). */}<div className="blok-duz">{children}</div>
+    <Talimat b={b} />{/* EKSD-29 (CEO 22.12.2026): dosya ayrıntısında blok zaten kapalı açılan kutudur; içerik ikinci kutuya alınmaz (iç içe kutu tek kata iner). */}<div className="blok-duz"><ZorunluNotu />{children}</div>
   </details>;
 }
 

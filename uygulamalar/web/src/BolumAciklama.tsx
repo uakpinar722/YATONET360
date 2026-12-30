@@ -799,6 +799,7 @@ export const BOLUM_ACIKLAMA: Record<string, string> = {
 };
 
 import { useState, useEffect, type ReactNode } from 'react';
+import { ZorunluNotu } from './ZorunluNotu';
 const SAKLA = 'yatonet-bolum-aciklama-acik';
 const oku = (): Record<string, boolean> => { try { return JSON.parse(localStorage.getItem(SAKLA) ?? '{}'); } catch { return {}; } };
 
@@ -828,8 +829,8 @@ export function SoruIpucu({ metin, etiket = 'Açıklama' }: { metin: string; eti
 export function Talimat({ b }: { b: string }) {
   const [acik, setAcik] = useState(() => Boolean(oku()[b]));
   const metin = BOLUM_ACIKLAMA[b];
-  if (!metin) return null;
+  if (!metin) return <ZorunluNotu />; // ZOR-2: talimatı olmayan kutuda da * açıklaması
   const degistir = () => { const y = !acik; setAcik(y); try { localStorage.setItem(SAKLA, JSON.stringify({ ...oku(), [b]: y })); } catch { /* tarayıcı depolaması kapalı */ } };
-  return <div className="talimat"><button type="button" className="talimat-dugme" aria-expanded={acik} onClick={degistir}><span className="bolum-soru" aria-hidden="true">?</span> Nasıl kullanılır?</button>
-    {acik && <div className="bolum-aciklama" role="note">{metin}</div>}</div>;
+  return <><div className="talimat"><button type="button" className="talimat-dugme" aria-expanded={acik} onClick={degistir}><span className="bolum-soru" aria-hidden="true">?</span> Nasıl kullanılır?</button>
+    {acik && <div className="bolum-aciklama" role="note">{metin}</div>}</div><ZorunluNotu /></>;
 }
