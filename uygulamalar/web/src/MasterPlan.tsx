@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Aciklama, ay } from './Aciklama';
 import { Bos } from './Bos';
 import { tarihSaat } from './bicim';
 import { istek } from './api';
@@ -56,7 +57,7 @@ export function UyumMatrisi() {
     <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">No</th><th>Mevzuat</th><th>Yükümlülük</th><th>Sorumlu</th><th>Süre</th><th className="sut-dar">Durum</th><th className="sut-dar">En Yakın Son Tarih</th>{v.yonetir && <th className="sut-dar" />}</tr></thead>
       <tbody>{l.map((k) => { const d = durum(k); return <tr key={k.mum_no}><td data-ad="No" className="sut-dar"><b>{k.mum_no}</b>{k.engelleyici ? <> <em className="rozet kirmizi">Engelleyici</em></> : null}</td>
         <td data-ad="Mevzuat">{String(k.mevzuat ?? '')} {String(k.madde ?? '')}</td><td data-ad="Yükümlülük">{k.yukumluluk}</td><td data-ad="Sorumlu">{String(k.sorumlu_rol ?? '—')}</td><td data-ad="Süre">{String(k.sure_metni ?? '—')}</td>
-        <td data-ad="Durum" className="sut-dar"><em className={`rozet ${DR[d]}`}>{d}</em>{Number(k.acik) > 0 && <div className="not">{String(k.acik)} açık görev</div>}</td>
+        <td data-ad="Durum" className="sut-dar"><em className={`rozet ${DR[d]}`}>{d}</em>{Number(k.acik) > 0 && <Aciklama>{`${ay(String(k.acik))} açık görev`}</Aciklama>}</td>
         <td data-ad="En Yakın Son Tarih" className="sut-dar">{k.en_yakin ? String(k.en_yakin).split('-').reverse().join('.') : '—'}</td>
         {v.yonetir && <td className="sut-dar"><button className="btn2 kucuk birincil cerceve" onClick={() => setG(Object.fromEntries(Object.entries(k).map(([x, y]) => [x, y === null ? '' : String(y)])))}>Düzenle</button></td>}</tr>; })}</tbody></STablo></div>
     {l.length === 0 && <div className="not">Süzgece uyan kural yok.</div>}

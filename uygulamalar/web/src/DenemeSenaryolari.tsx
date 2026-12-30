@@ -1,5 +1,5 @@
 import { useEffect, useState, type ClipboardEvent } from 'react';
-import { Aciklama } from './Aciklama';
+import { Aciklama, ay } from './Aciklama';
 import { istek } from './api';
 import { Bolum, SoruIpucu } from './BolumAciklama';
 
@@ -104,7 +104,7 @@ function BildirilenSorunlar() {
             <tr key={x.kimlik}>
               <td data-ad="No" className="sut-dar">{x.sorun_no}</td>
               <td data-ad="Senaryo / Adım">{x.senaryo_ad ?? 'Senaryo'} · {x.adim_no}. Adım{x.kisi && <div className="not">{x.kisi}</div>}</td>
-              <td data-ad="Açıklama" className="sut-genis">{x.aciklama}{x.durum_notu && <div className="not">Not: {x.durum_notu}</div>}</td>
+              <td data-ad="Açıklama" className="sut-genis">{x.aciklama}{x.durum_notu && <Aciklama>{`Not: ${ay(x.durum_notu)}`}</Aciklama>}</td>
               <td data-ad="Bildiren">{x.bildiren}</td>
               <td data-ad="Tarih" className="sut-dar">{zaman(x.olusturma_zamani)}</td>
               <td data-ad="Durum" className="sut-dar"><span className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</span></td>

@@ -1,4 +1,5 @@
 import { EksikSatiri } from './Eksik';
+import { Aciklama, ay } from './Aciklama';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { Bos } from './Bos';
@@ -46,7 +47,7 @@ export function TeknikKabul({ id, yenile }: { id: string; yenile: () => unknown 
     </div>)}
     {v.onaylar && <div className="tam">
       {hayir && <><label htmlFor="tk-e">Eksikler (Hayır Yanıtlı Maddeler İçin)</label><input id="tk-e" value={eksikler} onChange={(x) => setEksikler(x.target.value)} /></>}
-      {v.garanti.tanimli === null && <div className="not">Garanti tanımlı değil; onayla önerilen {v.garanti.onerilenAy} ay garanti kendiliğinden tanımlanır (Dosya Sorumlusu onaydan önce değiştirebilir).</div>}
+      {v.garanti.tanimli === null && <Aciklama>{`Garanti tanımlı değil; onayla önerilen ${ay(v.garanti.onerilenAy)} ay garanti kendiliğinden tanımlanır (Dosya Sorumlusu onaydan önce değiştirebilir).`}</Aciklama>}
       <div className="dugmeler"><button className="btn2 evet" disabled={yanitsiz > 0 || (hayir && !eksikler.trim())} onClick={() => void yap(() => istek(`/dosya/${id}/teknik-kabul-onayi`, { eksikler: eksikler.trim() || undefined }), 'Onaylandı: kontrol listesi, garanti ve nihai kabul kesinleşti; dosya Teslim aşamasında.')}>Onayla</button></div>
     </div>}
   </Blok>;

@@ -1,4 +1,5 @@
 import { OnayaGonder } from './Dugme';
+import { Aciklama, ay } from './Aciklama';
 import { Bos } from './Bos';
 import { useEffect, useState, type ReactNode } from 'react';
 import { SeyahatAyrinti } from './Seyahat';
@@ -62,7 +63,7 @@ export function IdariAna() {
       islem: <><button className="btn2 kucuk" onClick={() => setSyAc(syAc === x.kimlik ? '' : x.kimlik)}>{syAc === x.kimlik ? 'Gizle' : 'Ayrıntı'}</button>{syAc === x.kimlik && <SeyahatAyrinti id={x.kimlik} bitti={(s) => { setM(s); syYk(); }} />}</> })) : []),
     // EKS10-T2 (CEO 21.12.2026): onaylanan ve teslim girişi bekleyen siparişler de bu listede; teslim kaydı satırdan yapılır (eski Siparişler kutusundaki işlem).
     ...(sor ? v.siparisler.filter((x) => x.durum === 'Sipariş Onaylandı').map((x): Bek => ({ k: x.kimlik, no: x.siparis_no, tur: 'Malzeme veya Hizmet', son: null, grup: 2, durum: 'Teslim Girişi Bekleniyor', renk: 'lac',
-      konu: <>{x.konu}<div className="not">{x.tedarikci ?? 'Tedarikçi Yok'} · {t(x.siparis_tutar_eur)} EUR · Planlanan Teslim: {x.teslim_plan ? x.teslim_plan.split('-').reverse().join('.') : '---'}</div></>,
+      konu: <>{x.konu}<Aciklama>{`${ay(x.tedarikci ?? 'Tedarikçi Yok')} · ${ay(t(x.siparis_tutar_eur))} EUR · Planlanan Teslim: ${ay(x.teslim_plan ? x.teslim_plan.split('-').reverse().join('.') : '---')}`}</Aciklama></>,
       islem: <div className="tam">{al(`ir${x.kimlik}`, 'İrsaliye No')}{al(`fn${x.kimlik}`, 'Fatura No')}{al(`ft${x.kimlik}`, 'Fatura Tutarı (EUR)')}<button className="btn2 kucuk birincil" onClick={() => is(istek(`/idari-talep/${x.kimlik}/teslim`, { irsaliye: g[`ir${x.kimlik}`], fatura: g[`fn${x.kimlik}`], faturaTutar: sayi(g[`ft${x.kimlik}`]) }), 'Teslim kaydedildi.')}>Kaydet</button></div> })) : []),
     ...(sor ? v.iadeEdilenler.map((x): Bek => ({ k: x.kimlik, no: x.talep_no, tur: 'Malzeme veya Hizmet', konu: x.konu, durum: 'İade Edildi', renk: 'gri', son: null, grup: 3, islem: <span className="not">Talep eden düzeltip yeniden gönderir.</span> })) : []),
   ].sort((a, b) => a.grup - b.grup || (a.son ? +new Date(a.son) : Number.MAX_SAFE_INTEGER) - (b.son ? +new Date(b.son) : Number.MAX_SAFE_INTEGER));

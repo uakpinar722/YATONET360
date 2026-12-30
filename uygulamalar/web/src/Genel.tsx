@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { Aciklama } from './Aciklama';
+import { Aciklama, ay } from './Aciklama';
 import { istek } from './api';
 import { tarihSaat } from './bicim';
 
@@ -60,7 +60,7 @@ export function PaylasimAc({ belirtec }: { belirtec: string }) {
       {!bilgi && <><Aciklama>Belgeyi açmak için kayıtlı e-posta adresinize kod gönderilecektir.</Aciklama><button className="btn" onClick={() => void iste()}>Kod Gönder</button></>}
       {bilgi && !tamam && (
         <form onSubmit={(e) => void ac(e)}>
-          <div className="not">{bilgi.belge} · Kod {bilgi.alici} adresine gönderilmiştir.</div>
+          <Aciklama>{`${ay(bilgi.belge)} · Kod ${ay(bilgi.alici)} adresine gönderilmiştir.`}</Aciklama>
           <label htmlFor="pk">Kod</label>
           <input id="pk" inputMode="numeric" autoComplete="one-time-code" value={kod} onChange={(e) => setKod(e.target.value)} />
           <button className="btn" disabled={kod.length !== 6}>Belgeyi Aç</button>

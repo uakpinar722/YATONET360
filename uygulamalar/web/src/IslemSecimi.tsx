@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Aciklama, ay } from './Aciklama';
 import { istek } from './api';
 
 type Kod = { kod: string; ad: string };
@@ -29,6 +30,6 @@ export function IslemSecimi({ id, sec }: { id: string; sec: (i: Islem) => void }
     <label htmlFor={`${id}-tali`}>Tali Branş <span className="istege-bagli">(İsteğe Bağlı)</span></label><select id={`${id}-tali`} value={tali} disabled={!alt} onChange={(e) => { setTali(e.target.value); setSecili(null); }}><option value="">Tümü</option>{(secili && !taliL.length ? [{ kod: secili.tali_kod, ad: secili.tali_ad }] : taliL).map((x) => <option key={x.kod} value={x.kod}>{x.kod} · {x.ad}</option>)}</select>
     <label htmlFor={id}>İşlem (Kod veya Ad Yazınız)</label><input id={id} value={q} autoComplete="off" onChange={(e) => { setQ(e.target.value); setSecili(null); }} />
     {l.length > 0 && <div className="oneri-listesi" role="listbox" aria-label="İşlem önerileri">{l.map((x) => <button type="button" role="option" aria-selected={false} key={x.kod} className="oneri" onClick={() => isle(x)}><b>{x.kod}</b> {x.ad}<span className="not"> · {x.ana_ad} › {x.alt_ad} › {x.tali_ad}</span></button>)}</div>}
-    {secili && <div className="not">{secili.ana_ad} › {secili.alt_ad} › {secili.tali_ad} · {secili.ad}</div>}
+    {secili && <Aciklama>{`${ay(secili.ana_ad)} › ${ay(secili.alt_ad)} › ${ay(secili.tali_ad)} · ${ay(secili.ad)}`}</Aciklama>}
   </div>;
 }

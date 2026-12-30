@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Aciklama, ay } from './Aciklama';
 import { istek } from './api';
 import { BelgeSec } from './Kalite';
 import { Talimat, SoruIpucu } from './BolumAciklama';
@@ -51,7 +52,7 @@ export function SozlesmeTakip() {
         <button className="btn2 kucuk birincil" onClick={() => is(istek(`/sozlesme-takip/${x.kimlik}/karar`, { karar: g[`k${x.kimlik}`], gerekce: g[`g${x.kimlik}`] }), 'Karar kaydedildi.')}>Kararı Kaydet</button></div>}</td></tr>)}</tbody></STablo></div>}
     {v.kayitAcar !== false && <div className="izgara"><b>Yeni Sözleşme Kaydı</b>
       <label htmlFor="st-tur">Sözleşme Türü</label><select id="st-tur" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value, sahipRol: '' })}><option value="">Seçiniz</option>{turler.map((x) => <option key={x.tur}>{x.tur}</option>)}</select>
-      {oneri && <div className="not">Önerilen Sözleşme Sahibi: {oneri}</div>}
+      {oneri && <Aciklama>{`Önerilen Sözleşme Sahibi: ${ay(oneri)}`}</Aciklama>}
       <div className="yan"><label htmlFor="st-taraf">Karşı Taraf</label><input id="st-taraf" value={f.tarafAdi} onChange={(e) => setF({ ...f, tarafAdi: e.target.value })} />
       <label htmlFor="st-y">Yürürlük Tarihi</label><input id="st-y" type="date" value={f.yururluk} onChange={(e) => setF({ ...f, yururluk: e.target.value })} />
       <label htmlFor="st-b">Bitiş Tarihi</label><input id="st-b" type="date" value={f.bitis} onChange={(e) => setF({ ...f, bitis: e.target.value })} /></div>

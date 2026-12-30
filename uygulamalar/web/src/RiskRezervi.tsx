@@ -1,4 +1,5 @@
 import { Blok } from './SiradakiAdim';
+import { Aciklama, ay } from './Aciklama';
 import { AD } from './AlanDeger';
 import { eur, sayiOku } from './bicim';
 import { useEffect, useState } from 'react';
@@ -43,6 +44,6 @@ export function ButceKapanislari() {
         {v.nedenGirer && Math.abs(x.oran) > 5 && !x.sapma_nedeni_turu && <span><label htmlFor={`bn-t-${x.dosya_no}`}>Neden Türü</label><select id={`bn-t-${x.dosya_no}`} value={d.tur} onChange={(e) => setF({ ...f, [x.dosya_no]: { ...d, tur: e.target.value } })}><option value="">Seçiniz</option><option>İç Neden</option><option>Dış Neden</option></select>
           <label htmlFor={`bn-a-${x.dosya_no}`}>Açıklama</label><input id={`bn-a-${x.dosya_no}`} value={d.aciklama} onChange={(e) => setF({ ...f, [x.dosya_no]: { ...d, aciklama: e.target.value } })} />
           <button type="button" className="btn2 kucuk birincil" disabled={!d.tur || d.aciklama.trim().length < 5} onClick={() => kaydet(x.dosya_no)}>Kaydet</button></span>}</div>; })}
-    {v.butcesiz.length > 0 && <div className="not">Onaylı teklifi olmadığı için bütçe görüntüsü yazılamayan kapanmış dosyalar: {v.butcesiz.join(', ')}</div>}
+    {v.butcesiz.length > 0 && <Aciklama>{`Onaylı teklifi olmadığı için bütçe görüntüsü yazılamayan kapanmış dosyalar: ${ay(v.butcesiz.join(', '))}`}</Aciklama>}
   </details>;
 }

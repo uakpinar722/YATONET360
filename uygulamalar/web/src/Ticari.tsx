@@ -1,6 +1,6 @@
 import { Blok } from './SiradakiAdim';
 import { DurumSatiri, SonucSatiri, hataIletisi } from './DurumSatiri';
-import { Aciklama } from './Aciklama';
+import { Aciklama, ay } from './Aciklama';
 import { DigerKisiselIslemlerim, Taleplerim } from './IdariTalebim';
 import { IsKurallari } from './IsKurallari';
 import { KartelaMiktarSecici, type KartelaMiktar } from './KartelaGoruntule';
@@ -310,7 +310,7 @@ function MasrafKalemi({ dosya, teklif, yap }: { dosya: string; teklif: string; y
     <label htmlFor={`mk-a-${teklif}`}>Masraf Açıklaması (Tesis Bedeli)</label><input id={`mk-a-${teklif}`} value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} />
     <label htmlFor={`mk-t-${teklif}`}>Gerçek Tutar (EUR)</label><input id={`mk-t-${teklif}`} inputMode="decimal" value={f.tutar} onChange={(e) => setF({ ...f, tutar: e.target.value })} />
     <label htmlFor={`mk-km-${teklif}`}>Seyahat Mesafesi (km, Seyahat Değilse Boş)</label><input id={`mk-km-${teklif}`} inputMode="numeric" value={km} onChange={(e) => setKm(e.target.value)} />
-    {kmS > 0 && <div className="not">Ulaşım: {arac}</div>}
+    {kmS > 0 && <Aciklama>{`Ulaşım: ${ay(arac)}`}</Aciklama>}
     <BelgeSec ad="Tesis Teklifi veya Tarifesi" bagTuru="Dosya" bagKimligi={dosya} deger={f.belge} sec={(x) => setF({ ...f, belge: x })} />
     <button className="btn2 kucuk" disabled={!f.belge} onClick={() => void yap(() => istek(`/teklif/${teklif}/masraf-kalemi`, { aciklama: f.aciklama, nitelik: f.nitelik, tutar: sayiOku(f.tutar), belge: f.belge, seyahat: kmS > 0 ? { km: kmS, arac } : undefined }), 'Masraf kalemi eklendi.').then(() => setF({ aciklama: '', tutar: '', belge: '', nitelik: '' }))}>Masraf Ekle</button>
   </div>;
@@ -692,7 +692,7 @@ function FirmaRapor({ isEmri, yap }: { isEmri: string; yap: (f: () => Promise<an
   if (!v) return null;
   if (v.rapor) return <Blok baslik="Firma Teknik Raporu"><div>{v.rapor.rapor_no} iletildi.</div></Blok>;
   return <Blok baslik="Firma Teknik Raporu">
-    <div className="not">Son Zaman: {saat(v.sonZaman)}</div>
+    <Aciklama>{`Son Zaman: ${ay(saat(v.sonZaman))}`}</Aciklama>
     <label htmlFor="fr-t">İnceleme Tarihi</label><input id="fr-t" type="date" value={f.tarih} onChange={(e) => setF({ ...f, tarih: e.target.value })} />
     <label htmlFor="fr-b">Bulgular</label><textarea id="fr-b" value={f.bulgular} onChange={(e) => setF({ ...f, bulgular: e.target.value })} />
     <label htmlFor="fr-o">Önerilen İşlemler</label><textarea id="fr-o" value={f.oneriler} onChange={(e) => setF({ ...f, oneriler: e.target.value })} />
@@ -700,7 +700,7 @@ function FirmaRapor({ isEmri, yap }: { isEmri: string; yap: (f: () => Promise<an
     <label htmlFor="fr-s">Tahmini Süre (İş Günü)</label><input id="fr-s" inputMode="numeric" value={f.sure} onChange={(e) => setF({ ...f, sure: e.target.value })} /></div>
     <label htmlFor="fr-r">Önerilen İşlemler İçin Resmî / Klas Onayı Gerekir mi?</label><select id="fr-r" value={f.resmi} onChange={(e) => setF({ ...f, resmi: e.target.value })}><option value="">Seçiniz</option><option>Evet</option><option>Hayır</option></select>
     <div className="alan-baslik">İş Kalemi Miktarları</div><KartelaMiktarSecici satirlar={km} degisti={setKm} />
-    <BelgeSec ad="Rapor Fotoğrafı" bagTuru="İş Emri" bagKimligi={isEmri} deger={fs} sec={(k) => { setFs(''); if (k && !foto.includes(k)) setFoto([...foto, k]); }} />{foto.length > 0 && <div className="not">{foto.length} fotoğraf eklendi.</div>}
+    <BelgeSec ad="Rapor Fotoğrafı" bagTuru="İş Emri" bagKimligi={isEmri} deger={fs} sec={(k) => { setFs(''); if (k && !foto.includes(k)) setFoto([...foto, k]); }} />{foto.length > 0 && <Aciklama>{`${ay(foto.length)} fotoğraf eklendi.`}</Aciklama>}
     <label htmlFor="fr-d">Firma Değerlendirmesi</label><textarea id="fr-d" value={f.degerlendirme} onChange={(e) => setF({ ...f, degerlendirme: e.target.value })} />
     <button className="btn2 evet" onClick={() => void yap(() => istek(`/firma-portal/is-emri/${isEmri}/teknik-rapor`, { ...f, resmi: undefined, miktar: undefined, sure: Number(f.sure), resmiOnay: f.resmi ? f.resmi === 'Evet' : undefined, fotograflar: foto, miktarlar: km.filter((x) => x.miktar.trim()).map((x) => ({ kalem: `${x.kod} · ${x.islem}`, miktar: x.miktar, birim: x.birim })) }).then(yukle), 'Raporunuz iletildi.')}>Raporu Onayla ve Gönder</button>
   </Blok>;
@@ -714,10 +714,10 @@ function FirmaFiyat({ dosya, yap }: { dosya: string; yap: (f: () => Promise<any>
   const [l, setL] = useState<{ kimlik: string; aciklama: string; miktar: string; birim: string; bandAlt?: number | null; bandUst?: number | null }[]>([]); const [f, setF] = useState<Record<string, string>>({});
   const [iletildi, setIletildi] = useState<string | null>(null); // DMO-13
   useEffect(() => { void istek<{ iletildi: string | null }>(`/firma-portal/dosya/${dosya}/teklif-iletildi`).then((r) => { setIletildi(r.iletildi); if (!r.iletildi) void yap(() => istek<typeof l>(`/firma-portal/dosya/${dosya}/kapsam`).then(setL)); }).catch(() => void yap(() => istek<typeof l>(`/firma-portal/dosya/${dosya}/kapsam`).then(setL))); }, [dosya]);
-  if (iletildi) return <div className="not">Bu dosyanın teknik raporu ve fiyat teklifi {iletildi} ile iletildi; bu iş emrinde ayrıca fiyat teklifi gerekmez.</div>;
+  if (iletildi) return <Aciklama>{`Bu dosyanın teknik raporu ve fiyat teklifi ${ay(iletildi)} ile iletildi; bu iş emrinde ayrıca fiyat teklifi gerekmez.`}</Aciklama>;
   if (!l.length) return null;
   return <Blok baslik="Firma Fiyat Teklifi">{l.map((s) => <div key={s.kimlik}><label htmlFor={`fy-${s.kimlik}`}>{s.aciklama} · {miktarYaz(s.miktar)} {s.birim} · Birim Fiyat (EUR)</label><input id={`fy-${s.kimlik}`} inputMode="decimal" value={f[s.kimlik] ?? ''} onChange={(e) => setF({ ...f, [s.kimlik]: e.target.value })} />
-    {s.bandAlt != null && s.bandUst != null && <div className="not">Fiyat aralığı: {eur(s.bandAlt)} – {eur(s.bandUst)} / {s.birim}</div>}
+    {s.bandAlt != null && s.bandUst != null && <Aciklama>{`Fiyat aralığı: ${ay(eur(s.bandAlt))} – ${ay(eur(s.bandUst))} / ${ay(s.birim)}`}</Aciklama>}
     {ustSiniriAsar(sayiOku(f[s.kimlik] ?? ''), s.bandUst ?? null) && <div className="uyari" role="note">Birim fiyatınız fiyat aralığının üst sınırını aşıyor; doğruysa bu fiyatla gönderebilirsiniz.</div>}</div>)}<button className="btn2 birincil" onClick={() => void yap(() => istek(`/firma-portal/dosya/${dosya}/fiyat`, { kalemler: l.map((s) => ({ satir: s.kimlik, fiyat: Number((f[s.kimlik] ?? '').replace(',', '.')) })) }), 'Fiyat teklifiniz gönderildi.')}>Fiyat Teklifini Gönder</button></Blok>;
 }
 
@@ -809,7 +809,7 @@ function FirmaHakedisleri({ l, isEmri, yap }: { l: FirmaHakedis[]; isEmri: strin
   return <>
     <Blok baslik="Gönderilen Hakedişler">
       <div className="tablo"><STablo className="kartli"><thead><tr><th>Hakediş No</th><th className="tutar">Brüt</th><th className="sut-dar">Statü</th><th>Fatura</th></tr></thead>
-        <tbody>{l.map((h) => <tr key={h.kimlik}><td data-ad="Hakediş No"><b>{h.hakedisNo}</b></td><td data-ad="Brüt" className="tutar">{eur(h.brut)}</td><td data-ad="Statü" className="sut-dar"><em className={`rozet ${durumRenk(h.statu)}`}>{h.statu}</em>{h.redGerekcesi && <div className="not">İade gerekçesi: {h.redGerekcesi}. Düzeltip Hakediş bölümünden yeniden gönderiniz.</div>}</td><td data-ad="Fatura">{h.faturaNo && h.faturaTarihi ? `${h.faturaNo} · ${gunBicim(h.faturaTarihi)}` : h.faturaBekleniyor ? <>Fatura bilgisi bekleniyor</> : '—'}</td></tr>)}</tbody></STablo></div>
+        <tbody>{l.map((h) => <tr key={h.kimlik}><td data-ad="Hakediş No"><b>{h.hakedisNo}</b></td><td data-ad="Brüt" className="tutar">{eur(h.brut)}</td><td data-ad="Statü" className="sut-dar"><em className={`rozet ${durumRenk(h.statu)}`}>{h.statu}</em>{h.redGerekcesi && <Aciklama>{`İade gerekçesi: ${ay(h.redGerekcesi)}. Düzeltip Hakediş bölümünden yeniden gönderiniz.`}</Aciklama>}</td><td data-ad="Fatura">{h.faturaNo && h.faturaTarihi ? `${h.faturaNo} · ${gunBicim(h.faturaTarihi)}` : h.faturaBekleniyor ? <>Fatura bilgisi bekleniyor</> : '—'}</td></tr>)}</tbody></STablo></div>
       {bildirimsiz && <Aciklama>Faturanızı, programın göndereceği Fatura Düzenleme Bildirimindeki tarih ve kurla düzenleyiniz; bildirim gelince fatura bilgisini burada girersiniz.</Aciklama>}
     </Blok>
     {l.filter((h) => h.faturaBekleniyor && h.faturaBildirimi).map((h) => <FaturaBilgisi key={`${h.kimlik}-${h.faturaBildirimi!.tarih}`} h={h} isEmri={isEmri} yap={yap} />)}
@@ -940,7 +940,7 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
       <>
         <button className="btn2 kucuk gezinme" onClick={() => setAcik(null)}>← İş Emirlerim</button>
         <h1>{acik.isEmriNo}</h1><Mesaj />
-        {acik.anaIsEmriNo && <div className="not">Bağlı Olduğu İş Emri: {acik.anaIsEmriNo}</div>}
+        {acik.anaIsEmriNo && <Aciklama>{`Bağlı Olduğu İş Emri: ${ay(acik.anaIsEmriNo)}`}</Aciklama>}
         {/* OND-03: firma iş emrinden dosyanın yazışmasına tek bağlantı (soru, gecikme açıklaması, durdurulan iş) */}<div className="dugmeler"><button type="button" className="btn2 kucuk birincil" onClick={() => { try { sessionStorage.setItem(YAZISMA_DOSYA, acik.dosya); } catch { /* depo kapalı */ } window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'mesaj' })); }}>Dosya Yazışması (LGM'ye Yaz)</button></div>
         <div className="ozet"><div>{acik.yat} · {acik.yatTuru ?? '—'} · {acik.yer}</div>{(acik.kapsam ?? '').trim().length > 2 && <div>{acik.kapsam}</div>}<div>Bedel: {eur(acik.bedel)} · {acik.statu}</div>{acik.yanitSon && acik.statu === 'Kabul Bekliyor' && <AD et="Yanıt Son">{saat(acik.yanitSon)}</AD>}{acik.bitis && <AD et="Hedef Bitiş">{saat(acik.bitis)}</AD>}</div>
         {acik.secilmeyenKalemler && <div className="uyari" role="note">Seçilmeyen opsiyon ve alternatifler (uygulanmaz): {acik.secilmeyenKalemler}</div>}
@@ -1011,10 +1011,10 @@ export function SigortaTeklifKarari({ kimlik, geri, ust }: { kimlik: string; ger
       {t && <h1>{t.teklif_no} Rev.{t.surum_no}</h1>}<Mesaj />
       {ust}
       {t && <>
-        {t.bildirilen_sure_gun && <div className="not">Tahmini Onarım Süresi: {t.bildirilen_sure_gun} iş günü</div>}
+        {t.bildirilen_sure_gun && <Aciklama>{`Tahmini Onarım Süresi: ${ay(t.bildirilen_sure_gun)} iş günü`}</Aciklama>}
         <label className="kutu"><input type="checkbox" checked={sec.length === t.kalemler.length} onChange={(e) => setSec(e.target.checked ? t.kalemler.map((k) => k.sira_no) : [])} /><span>Tümünü Seç</span></label>
         {t.kalemler.map((k) => <label className="kutu" key={k.sira_no}><input type="checkbox" checked={sec.includes(k.sira_no)} onChange={(e) => setSec(e.target.checked ? [...sec, k.sira_no] : sec.filter((x) => x !== k.sira_no))} /><span aria-label="Kalem Kartı"><b>{k.aciklama}</b><div>Nitelik: {k.isin_niteligi}{k.bedel_turu ? ` · Bedel Türü: ${k.bedel_turu}` : ''}{k.opsiyon ? ' · Opsiyonel' : ''}</div><div>{k.kartela_disi || !k.kartela_kodu ? 'Katalog Dışı Kalem' : `Kartela Kodu: ${k.kartela_kodu}`}</div>{k.miktar && k.birim_satis_fiyati_eur && <div>{Number(k.miktar).toLocaleString('tr-TR')} {k.birim ?? ''} × {eur(k.birim_satis_fiyati_eur)}</div>}<div><b>Tutar: {eur(k.tutar_eur)}</b></div></span></label>)}{/* YG-1568: kalem kartı (ad, nitelik, tutar) */}
-        <div className="not">Seçilen Toplam (KDV Hariç): {eur(top)}</div>
+        <Aciklama>{`Seçilen Toplam (KDV Hariç): ${ay(eur(top))}`}</Aciklama>
         <button className="btn" disabled={!sec.length} onClick={() => void yap(() => istek(`/sigorta/teklif/${t.kimlik}/karar`, { siralar: sec, surum: t.surum_no }), 'Kararınız kaydedildi.').then(geri)}>Seçilen Kalemleri Onayla</button>
       </>}
     </>
@@ -1548,7 +1548,7 @@ export function SigortaEk2() {
         {/* EKSD-27 (CEO 22.12.2026): üstte sigortacı araması ve seçimi; seçilen sigortacının yürürlükteki (yoksa son) listesi tek tabloda. CEO 14.12.2026: sürüm ve durum rozet, adresler tablo */}
         {l.length > 0 && <div className="yan"><label htmlFor="e2-ara">Sigorta Şirketi Ara</label><input id="e2-ara" value={ara} onChange={(e) => setAra(e.target.value)} />
           <label htmlFor="e2-sec">Sigorta Şirketi</label><select id="e2-sec" value={secili?.sigortaci_adi ?? ''} onChange={(e) => setSecAd(e.target.value)}>{adlar.filter((a) => !ara.trim() || a.toLocaleLowerCase('tr-TR').includes(ara.trim().toLocaleLowerCase('tr-TR')) || a === secili?.sigortaci_adi).map((a) => <option key={a} value={a}>{a}</option>)}</select></div>}
-        {l.length > 0 && <div className="not">{adlar.length} sigorta şirketinin listesi kayıtlıdır; görmek istediğiniz şirketi seçiniz.</div>}
+        {l.length > 0 && <Aciklama>{`${ay(adlar.length)} sigorta şirketinin listesi kayıtlıdır; görmek istediğiniz şirketi seçiniz.`}</Aciklama>}
         {secili && [secili].map((x) => <div key={x.kimlik} className="ozet kart-sol"><div className="ust2"><b>{x.sigortaci_adi}</b><span><em className="rozet lac">Sürüm {x.surum}</em> <em className={`rozet ${x.durum === 'Yürürlükte' ? 'yesil' : 'gri'}`}>{x.durum}</em></span></div>
           <div className="tablo"><STablo className="kartli"><thead><tr><th>Ad</th><th>E-posta</th><th>Görev</th><th className="tutar">Sınır</th><th className="sut-dar">Bitiş</th></tr></thead>
             <tbody>{x.adresler.map((a) => <tr key={a.eposta}><td data-ad="Ad"><b>{a.ad}</b></td><td data-ad="E-posta">{a.eposta}</td>
@@ -1957,7 +1957,7 @@ function FirmaAdaylari({ dosya, sec, tur }: { dosya: string; sec: (k: string) =>
       {br.filter((x) => !secili.includes(x.kod)).map((x) => <option key={x.kod} value={x.kod}>{x.ad} · bölgede {x.bolgeFirma} firma</option>)}</select>
     {secili.length > 0 && <>
       <label className="kutu"><input type="checkbox" checked={uygun} onChange={(e) => setUygun(e.target.checked)} /><span>Yalnız Uygun Olanlar</span></label>
-      <div className="not">Katman: {KATMANLAR.slice(0, katman + 1).join(' + ')}. {KATMAN_NOTU[KATMANLAR[katman]!]}</div>
+      <Aciklama>{`Katman: ${ay(KATMANLAR.slice(0, katman + 1).join(' + '))}. ${ay(KATMAN_NOTU[KATMANLAR[katman]!])}`}</Aciklama>
       {katman < KATMANLAR.length - 1 && <div className="dugmeler"><button type="button" className="btn2 kucuk ertele" onClick={() => setKatman(katman + 1)}>Aramayı Genişlet</button></div>}
     </>}
     {!secili.length && <Aciklama>Branş seçince uygun firmalar burada listelenir.</Aciklama>}

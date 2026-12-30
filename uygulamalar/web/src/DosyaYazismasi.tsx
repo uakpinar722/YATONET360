@@ -1,5 +1,5 @@
 import { Bos } from './Bos';
-import { Aciklama } from './Aciklama';
+import { Aciklama, ay } from './Aciklama';
 import { Blok } from './SiradakiAdim';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
@@ -29,7 +29,7 @@ export function DosyaYazismasi({ id, ic, dosyaSorumlusu }: { id: string; ic?: bo
       <div className="ozet">{liste.length === 0 ? <Bos m="Mesaj bulunmamaktadır." adim={ic ? 'Dosya tarafına mesajı aşağıdaki alandan yazıp gönderiniz.' : "LGM'ye mesajınızı aşağıdaki alana yazıp gönderiniz."} /> : liste.map((x) => <div key={x.kimlik}>
         <div className="not">{zaman(x.zaman)} · {x.gonderen}{ic && x.taraf ? ` · ${x.taraf}` : ''}{ic && x.oncelik ? ` · ${x.oncelik}${x.bekleyen_oncelik ? ` (Düşürme onayda: ${x.bekleyen_oncelik})` : ''}` : ''}{ic && !x.lgm && !x.yanitlandi_zamani && x.yanit_son ? ` · Yanıt son: ${zaman(x.yanit_son)}` : ''}</div>
         <div>{x.metin}</div>
-        {x.ek_belge_ref && <div className="not">Ek: {x.ek_ad ?? 'Belge'}</div>}{x.konum && <div className="not">Konum: <a href={`https://www.openstreetmap.org/?mlat=${x.konum.split(',')[0]}&mlon=${x.konum.split(',')[1]}`} target="_blank" rel="noreferrer">{x.konum}</a></div>}{ic && x.kanal && x.kanal !== 'Program' && <div className="not">Kanal: {x.kanal}</div>}
+        {x.ek_belge_ref && <Aciklama>{`Ek: ${ay(x.ek_ad ?? 'Belge')}`}</Aciklama>}{x.konum && <div className="not">Konum: <a href={`https://www.openstreetmap.org/?mlat=${x.konum.split(',')[0]}&mlon=${x.konum.split(',')[1]}`} target="_blank" rel="noreferrer">{x.konum}</a></div>}{ic && x.kanal && x.kanal !== 'Program' && <Aciklama>{`Kanal: ${ay(x.kanal)}`}</Aciklama>}
         {ic && dosyaSorumlusu && x.oncelik && !x.bekleyen_oncelik && <span><label htmlFor={`dy-o-${x.kimlik}`}>Öncelik</label><select id={`dy-o-${x.kimlik}`} value={onc[x.kimlik]?.oncelik ?? x.oncelik} onChange={(e) => setOnc({ ...onc, [x.kimlik]: { oncelik: e.target.value, gerekce: onc[x.kimlik]?.gerekce ?? '' } })}>{['Kritik', 'Yüksek', 'Normal', 'Planlı'].map((o) => <option key={o}>{o}</option>)}</select>
           <label htmlFor={`dy-g-${x.kimlik}`}>Gerekçe (Düşürmede Zorunlu)</label><input id={`dy-g-${x.kimlik}`} value={onc[x.kimlik]?.gerekce ?? ''} onChange={(e) => setOnc({ ...onc, [x.kimlik]: { oncelik: onc[x.kimlik]?.oncelik ?? x.oncelik!, gerekce: e.target.value } })} />
           <button className="btn2 kucuk" disabled={!onc[x.kimlik] || onc[x.kimlik]!.oncelik === x.oncelik} onClick={() => void istek<{ durum?: string }>(`/dosya-yazismasi/${x.kimlik}/oncelik`, onc[x.kimlik]).then((r) => { setM(r.durum ? 'Öncelik düşürme Operasyon Müdürü onayına gönderildi.' : 'Öncelik yükseltildi.'); yk(); }).catch((e) => setM(e.message))}>Önceliği Kaydet</button></span>}

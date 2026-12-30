@@ -1,4 +1,5 @@
 import { Bolum } from './BolumAciklama';
+import { Aciklama, ay } from './Aciklama';
 import { SonucSatiri } from './DurumSatiri';
 import { useEffect, useState, type ReactNode } from 'react';
 import { STablo } from './SiraliTablo';
@@ -28,7 +29,7 @@ export function OdemeTakvimi() {
   if (!v) return null;
   return (
     <Blok baslik="Ödeme Takvimi"><Mesaj />
-      <div className="not">Önerilen vade · Personel masrafı: {tr(v.oneri.masraf)} · Maaş: {tr(v.oneri.maas)}</div>
+      <Aciklama>{`Önerilen vade · Personel masrafı: ${ay(tr(v.oneri.masraf))} · Maaş: ${ay(tr(v.oneri.maas))}`}</Aciklama>
       <div className="tablo" data-t="odeme-takvimi"><STablo className="kartli"><thead><tr><th>Vade</th><th>Tür</th><th>Açıklama</th><th>Tutar</th><th></th></tr></thead>
         <tbody>{gorunen.map((s, n) => <tr key={`${s.kaynak}-${s.kimlik ?? n}`}><td data-ad="Vade">{tr(s.vade)}</td><td data-ad="Tür">{s.kaynak}</td><td data-ad="Açıklama">{s.aciklama}</td>
           <td data-ad="Tutar">{s.tutar_eur !== null ? eur(s.tutar_eur) : s.tutar_tl !== null ? `${s.tutar_tl.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} TL` : '—'}</td>

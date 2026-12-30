@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Aciklama } from './Aciklama';
+import { Aciklama, ay } from './Aciklama';
 import { STablo } from './SiraliTablo';
 import { Bos } from './Bos';
 import { istek } from './api';
@@ -109,7 +109,7 @@ export function DuyuruYayimla() {
           <fieldset className="dil-secimi"><legend>Duyuru Dili</legend>
             {([['TR', 'Türkçe'], ['EN', 'İngilizce'], ['İkisi', 'Türkçe ve İngilizce']] as const).map(([d, et]) => <label key={d} className={dil === d ? 'ds-oge secili' : 'ds-oge'}><input type="radio" name="d-dil" checked={dil === d} onChange={() => setDil(d)} />{et}</label>)}
           </fieldset>
-          {dil !== 'İkisi' && <div className="not">{dil === 'TR' ? 'Türkçe yazdığınız metin İngilizceye' : 'İngilizce yazdığınız metin Türkçeye'} otomatik çevrilir; yayımlamadan önce çeviriyi kontrol ediniz.</div>}
+          {dil !== 'İkisi' && <Aciklama>{`${ay(dil === 'TR' ? 'Türkçe yazdığınız metin İngilizceye' : 'İngilizce yazdığınız metin Türkçeye')} otomatik çevrilir; yayımlamadan önce çeviriyi kontrol ediniz.`}</Aciklama>}
           <div className={dil === 'EN' ? 'dil-bloklari ters' : 'dil-bloklari'}>
           <div className={dil === 'EN' ? 'dil-blok ceviri' : 'dil-blok'}>
             <div className="db-baslik">Türkçe{dil === 'EN' && <span className="rozet sari">Otomatik Çeviri · Kontrol Ediniz</span>}</div>

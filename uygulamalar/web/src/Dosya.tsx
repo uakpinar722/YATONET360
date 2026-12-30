@@ -8,7 +8,7 @@ import { bekleyenIhbar, ihbarAlindi } from './DosyaBag';
 import { BILINMIYOR, MARKA_YARDIM, MarkaAra, MarkaModelAlani, markaHazir, type MarkaGirdisi } from './YatMarka';
 import { TahrikSecimi, tahrikEksik } from './TahrikSecimi';
 import { DurumSatiri } from './DurumSatiri';
-import { Aciklama } from './Aciklama';
+import { Aciklama, ay } from './Aciklama';
 import { TamamlanacakBilgiler } from './TamamlanacakBilgiler';
 import { BOLUM_SIMGE, hatirlatilabilir, isCumlesi, isDugmesi, isSirala } from './isListesi';
 import { EImza } from './EImza';
@@ -267,8 +267,8 @@ function IhbarFormu({ bitti }: { bitti: (id?: string) => void }) {
           : <button type="button" className="btn2 kucuk birincil cerceve mm-dugme mm-d1" onClick={() => { setDiger(true); setModelId(''); }}>Marka veya model listede yok</button>}
         <button type="button" className="btn2 kucuk birincil cerceve mm-dugme mm-d2" onClick={() => { setDiger(true); setModelId(''); setMarka(''); setDMarka(BILINMIYOR); setDModel(BILINMIYOR); }}>Marka / model bilinmiyor</button>
       </div></>}
-      {secili?.boy_m ? <div className="not">Boy: {secili.boy_m} m (Katalogdan – Teyit Bekliyor)</div> : <><label htmlFor="i-boy">4. Yaklaşık Boy (m)</label><input id="i-boy" inputMode="decimal" value={boy} onChange={(e) => setBoy(e.target.value)} /></>}
-      {secili?.govde_malzemesi ? <div className="not">Gövde: {secili.govde_malzemesi} (Katalogdan – Teyit Bekliyor)</div> : <><label htmlFor="i-govde">5. Gövde Malzemesi</label><select id="i-govde" value={govde} onChange={(e) => setGovde(e.target.value)}>{s.govde.map((x) => <option key={x}>{x}</option>)}</select></>}
+      {secili?.boy_m ? <Aciklama>{`Boy: ${ay(secili.boy_m)} m (Katalogdan – Teyit Bekliyor)`}</Aciklama> : <><label htmlFor="i-boy">4. Yaklaşık Boy (m)</label><input id="i-boy" inputMode="decimal" value={boy} onChange={(e) => setBoy(e.target.value)} /></>}
+      {secili?.govde_malzemesi ? <Aciklama>{`Gövde: ${ay(secili.govde_malzemesi)} (Katalogdan – Teyit Bekliyor)`}</Aciklama> : <><label htmlFor="i-govde">5. Gövde Malzemesi</label><select id="i-govde" value={govde} onChange={(e) => setGovde(e.target.value)}>{s.govde.map((x) => <option key={x}>{x}</option>)}</select></>}
       <label htmlFor="i-bayrak">6. Bayrak</label><input id="i-bayrak" value={bayrak} onChange={(e) => setBayrak(e.target.value)} />
       {yabanciBayrakliMi(bayrak) && <><label htmlFor="i-kalis">Türkiye'de Kalış Bitiş Tarihi</label><input id="i-kalis" type="date" value={kalis} onChange={(e) => setKalis(e.target.value)} />
         {kalis && new Date(kalis).getTime() - Date.now() < 60 * 86_400_000 && <DurumSatiri tur="dikkat" bas={"Kalış süresi 60 günden kısa; planlanan onarım bitişinden önce dolabilir"}>Dosya açılışında teslim planını buna göre kurunuz.</DurumSatiri>}</>}
@@ -829,7 +829,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
       {d.yat.kimlik && <><VeriDuzeltme nesneTuru="Yat" nesne={d.yat.kimlik} baslik="Yat Kaydında Düzeltme Talebi" /><VeriDuzeltme nesneTuru="Taraf" yat={d.yat.kimlik} baslik="Yat Sahibi Kaydında Düzeltme Talebi" /></>}
       {d.musteri_turu === 'Kurumsal Müşteri' && d.rollerim.includes('Dosya Sorumlusu') && <MusteriTalimati dosya={id} />}
       <Blok baslik="Durum Geçmişi">{d.gecmis.length === 0 ? <Bos m="Durum geçişi bulunmamaktadır." adim="Dosyanın statüsü değiştikçe her geçiş burada gerekçesiyle listelenir." /> : <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Zaman</th><th className="sut-dar">Statü</th><th>Aşama</th><th>Gerekçe</th><th>Yapan</th><th>Sıradaki</th></tr></thead>
-        <tbody>{d.gecmis.map((g, i) => <tr key={i}><td className="sut-dar">{saat(g.olusturma_zamani)}</td><td className="sut-dar"><em className="rozet lac">{g.yeni_statu}</em></td><td>{g.yeni_asama ?? '—'}</td><td>{g.gerekce}{g.tamamlanan_kosullar?.length ? <div className="not">Tamamlanan: {g.tamamlanan_kosullar.join(', ')}</div> : null}{g.belgeler?.length ? <div className="not">Belgeler: {g.belgeler.join(', ')}</div> : null}</td><td>{g.yapan ?? '—'}</td><td>{g.sonraki_sorumlu_rol ?? '—'}</td></tr>)}</tbody></STablo></div>}</Blok>
+        <tbody>{d.gecmis.map((g, i) => <tr key={i}><td className="sut-dar">{saat(g.olusturma_zamani)}</td><td className="sut-dar"><em className="rozet lac">{g.yeni_statu}</em></td><td>{g.yeni_asama ?? '—'}</td><td>{g.gerekce}{g.tamamlanan_kosullar?.length ? <Aciklama>{`Tamamlanan: ${ay(g.tamamlanan_kosullar.join(', '))}`}</Aciklama> : null}{g.belgeler?.length ? <Aciklama>{`Belgeler: ${ay(g.belgeler.join(', '))}`}</Aciklama> : null}</td><td>{g.yapan ?? '—'}</td><td>{g.sonraki_sorumlu_rol ?? '—'}</td></tr>)}</tbody></STablo></div>}</Blok>
       </div></DosyaBaglami.Provider>
     </>
   );

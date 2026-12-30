@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { DurumSatiri } from './DurumSatiri';
-import { Aciklama } from './Aciklama';
+import { Aciklama, ay } from './Aciklama';
 import { istek } from './api';
 import { YAZISMA_DOSYA } from './Iletisim';
 import { TaslakNotu, taslakTemizle, taslakVar, useTaslakDurum } from './taslak'; // DMO-6
@@ -87,7 +87,7 @@ export function KesifPaketiFirma({ isEmri, yap, eski, dosya, adimBildir }: { isE
   const duzenlenir = duzenlenir0;
   if (!duzenlenir) return <Blok baslik="Teknik Rapor ve Fiyat Teklifi">
     <div className={v.durum === 'Onaylandı' ? 'not' : 'uyari'} role="status">{v.durum === 'Onaylandı' ? `Teknik Raporunuz ve Fiyat Teklifiniz (Rev.${v.surum}) LGM tarafından kabul edildi.` : `Teknik Raporunuz ve Fiyat Teklifiniz (Rev.${v.surum}) LGM kontrolündedir; LGM onayladığında keşif iş emri kendiliğinden tamamlanır.`}{v.durum !== 'Onaylandı' && <div>Bir yanlışınız varsa Dosya Sorumlusuna yazınız; gerekirse paket düzeltme için size iade edilir. {dosya && <button type="button" className="btn2 kucuk birincil cerceve" onClick={() => { try { sessionStorage.setItem(YAZISMA_DOSYA, dosya); } catch { /* depo kapalı */ } window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'mesaj' })); }}>Dosya Sorumlusuna Yaz</button>}</div>}{/* OND-10 B (CEO 29.12.2026): geri çekme yok, iade LGM'de */}</div>
-    {v.rapor && <div className="not">Rapor No: {v.rapor.rapor_no} · İnceleme Tarihi: {tarih(v.rapor.tarih)} · Tahmini Süre: {v.rapor.sure} İş Günü</div>}
+    {v.rapor && <Aciklama>{`Rapor No: ${ay(v.rapor.rapor_no)} · İnceleme Tarihi: ${ay(tarih(v.rapor.tarih))} · Tahmini Süre: ${ay(v.rapor.sure)} İş Günü`}</Aciklama>}
     {(v.raporKalemleri ?? []).length > 0 && <><div className="alan-baslik">Teknik Rapor Kalemleri</div><div className="tablo"><STablo className="kartli"><thead><tr><th>Kalem</th><th className="tutar">Miktar</th><th className="sut-dar">Birim</th></tr></thead>
       <tbody>{(v.raporKalemleri ?? []).map((k, n) => <tr key={n}><td data-ad="Kalem"><b>{k.aciklama}</b>{!k.kartela && <div><em className="rozet turuncu">Kartelada Yok</em></div>}</td><td data-ad="Miktar" className="tutar">{miktarYaz(k.miktar)}</td><td data-ad="Birim" className="sut-dar">{k.birim}</td></tr>)}</tbody></STablo></div></>}
     <div className="alan-baslik">Fiyat Teklifi Kalemleri</div>
@@ -133,7 +133,7 @@ export function KesifPaketiFirma({ isEmri, yap, eski, dosya, adimBildir }: { isE
   return <Blok baslik="Teknik Rapor ve Fiyat Teklifi">
     <TaslakNotu onek={TK} />{/* DMO-6 */}
     <div className="not">{fiyatta ? 'Fiyat Teklifinin kalemlerini ayrıca seçebilirsiniz: rapordaki kalemler öneri olarak geldi; kalem ekleyip çıkarabilir, miktarı ve birim fiyatı yazabilirsiniz. Rapor ve teklif tek düğmeyle birlikte gönderilir.' : 'Keşif bulgularınızı yazın, yapılacak işleri kartelada arayıp miktarını girin; ardından Fiyat Teklifine Geç deyin.'}</div>
-    {v.sonZaman && <div className="not">Son Zaman: {tarihSaat(v.sonZaman)}</div>}
+    {v.sonZaman && <Aciklama>{`Son Zaman: ${ay(tarihSaat(v.sonZaman))}`}</Aciklama>}
     {v.durum === 'İade Edildi' && <div className="uyari" role="alert">{(v.iadeGerekcesi ?? '').startsWith('LGM revize teklif istedi') ? v.iadeGerekcesi : `LGM düzeltme istedi: ${v.iadeGerekcesi}. Düzeltip yeniden gönderiniz.`}</div>}
     <div className="alan-baslik">{fiyatta ? '1. Teknik Rapor ✓ · 2. Fiyat Teklifi' : '1. Teknik Rapor · 2. Fiyat Teklifi'}</div>
     {!fiyatta && <>
@@ -168,7 +168,7 @@ export function KesifPaketiFirma({ isEmri, yap, eski, dosya, adimBildir }: { isE
       : <div className="tablo kp-ft"><STablo className="kartli"><thead><tr><th>Kalem</th><th className="tutar">Miktar</th><th className="sut-dar">Birim</th><th className="tutar">Birim Fiyat (EUR)</th><th className="tutar">Tutar</th><th /></tr></thead>
         <tbody>{fiyatKalemleri.map((k, n) => <tr key={n}>
           <td data-ad="Kalem">{k.kartela ? <b>{k.aciklama}</b> : <><em className="rozet turuncu">Kartelada Yok</em><input aria-label={`Teklifin ${n + 1}. Kalem Açıklaması`} placeholder="Yapılacak İşin Açıklaması" className={kalemEksik(k).aciklama ? 'eksik-alan' : undefined} value={k.aciklama} onChange={(e) => ftDegis(n, { aciklama: e.target.value })} /><KartelaBenzeri isEmri={isEmri} metin={k.aciklama} gec={(x) => ftKartelayaGec(n, x)} /></>}
-            {k.bandAlt !== null && k.bandUst !== null && <div className="not">Fiyat aralığı: {eur(k.bandAlt)} – {eur(k.bandUst)} / {k.birim}</div>}
+            {k.bandAlt !== null && k.bandUst !== null && <Aciklama>{`Fiyat aralığı: ${ay(eur(k.bandAlt))} – ${ay(eur(k.bandUst))} / ${ay(k.birim)}`}</Aciklama>}
             {aralikUstu(k) && <div className="uyari" role="note">Birim fiyatınız fiyat aralığının üst sınırını aşıyor; doğruysa bu fiyatla gönderebilirsiniz.</div>}</td>
           <td data-ad="Miktar" className="tutar"><input aria-label={`Teklifin ${n + 1}. Kalem Miktarı`} inputMode="decimal" className={kalemEksik(k).miktar ? 'eksik-alan' : undefined} value={k.miktar} onChange={(e) => ftDegis(n, { miktar: e.target.value })} /></td>
           <td data-ad="Birim" className="sut-dar">{k.kartela ? k.birim : birimSec(k, n, ftDegis, 'Teklifin ')}</td>
@@ -272,7 +272,7 @@ export function KesifPaketiKontrol({ id, eskiCetvel, yenile }: { id: string; esk
       <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Satır</th><th>Kalem</th><th className="tutar">Miktar</th><th className="sut-dar">Birim</th>{v.fiyatGorur && <><th className="tutar">Firma Birim Fiyatı</th><th className="tutar">Tutar</th></>}<th>Kabul Ölçütü</th>{yetkili && <th>İşlem</th>}</tr></thead>
         <tbody>{p.satirlar.map((s) => <tr key={s.kimlik}>
           <td data-ad="Satır" className="sut-dar">{s.satir_kodu}</td>
-          <td data-ad="Kalem">{/* FKL-K5: firmadan gelen kartelalı kalem LGM'de Ana / Alt / Tali Branş ve İşlem olarak görünür */}{s.ana_brans && <div className="not">{s.ana_brans} / {s.alt_brans} / {s.tali_brans}</div>}<b>{s.aciklama}</b>{s.kartela_kodu && <div className="not">{s.kartela_kodu}</div>}<div>{s.kartela_disi && <em className="rozet turuncu">Kartela Dışı</em>}{s.aralik_disi && <em className="rozet kirmizi">Üst Sınırı Aşıyor</em>}{s.satir_turu !== 'Ana Kapsam' && <em className="rozet lac">{s.satir_turu}</em>}</div>
+          <td data-ad="Kalem">{/* FKL-K5: firmadan gelen kartelalı kalem LGM'de Ana / Alt / Tali Branş ve İşlem olarak görünür */}{s.ana_brans && <Aciklama>{`${ay(s.ana_brans)} / ${ay(s.alt_brans)} / ${ay(s.tali_brans)}`}</Aciklama>}<b>{s.aciklama}</b>{s.kartela_kodu && <div className="not">{s.kartela_kodu}</div>}<div>{s.kartela_disi && <em className="rozet turuncu">Kartela Dışı</em>}{s.aralik_disi && <em className="rozet kirmizi">Üst Sınırı Aşıyor</em>}{s.satir_turu !== 'Ana Kapsam' && <em className="rozet lac">{s.satir_turu}</em>}</div>
             <div className="not">{s.isin_niteligi} · {s.bedel_turu}{Number(s.teknik_pay) > 0 ? ` · Teknik Pay: ${miktarYaz(s.teknik_pay)} ${s.birim}` : ''}{s.olculemez ? ' · Tahmini Miktar' : ''}</div>
             {duzelt === s.kimlik && <SatirDuzelt s={s} birimler={v.birimler ?? []} vazgec={() => setDuzelt(null)} kaydet={(g) => void satir({ satir: s.kimlik, ...g }, 'Düzeltme kaydedildi.').then(() => setDuzelt(null))} />}</td>
           <td data-ad="Miktar" className="tutar">{miktarYaz(s.miktar)}</td><td data-ad="Birim" className="sut-dar">{s.birim}</td>
@@ -290,7 +290,7 @@ export function KesifPaketiKontrol({ id, eskiCetvel, yenile }: { id: string; esk
       {v.risk?.ekPaket && v.risk.riskler.length > 0 && (yetkili
         ? <div className="yan"><label htmlFor="kp-gr">Önceden İşaretlenen Gizli Hasar Riski<SoruIpucu etiket="Gizli Hasar Riski" metin={RISK_ACIKLAMA} /></label><select id="kp-gr" value={v.risk.secili} onChange={(e) => void yap(() => istek(`/dosya/${id}/kesif-paketi/risk`, { risk: e.target.value }), 'Gizli hasar riski bağı kaydedildi.')}><option value="">Yeni Bulgu (İşaretli Riskle İlgisi Yok)</option>{v.risk.riskler.map((x) => <option key={x.kod} value={x.kod}>{x.metin}</option>)}</select></div>
         : v.risk.secili ? <div className="not">Önceden İşaretlenen Gizli Hasar Riski: {v.risk.riskler.find((x) => x.kod === v.risk!.secili)?.metin}</div> : null)}
-      {v.asgariSinif?.sinif && <div className="not">Bu dosyada kabul sınıfı en az {v.asgariSinif.sinif} olmalıdır ({v.asgariSinif.neden}).</div>}
+      {v.asgariSinif?.sinif && <Aciklama>{`Bu dosyada kabul sınıfı en az ${ay(v.asgariSinif.sinif)} olmalıdır (${ay(v.asgariSinif.neden)}).`}</Aciklama>}
       {yetkili && <>
         {eksik.length > 0 && <DurumSatiri tur="dikkat" bas={"Onay için eksik bilgi var"} alanlar={eksik} />}
         {v.rollerim.length > 1 && <DurumSatiri tur="dikkat" bas={"Bu dosyada Operasyon Müdürü ve Teknik Müdür aynı kişidir; ortak onay için rollerden birinin başka kişiye atanması gerekir"} />}

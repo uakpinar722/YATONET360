@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Aciklama } from './Aciklama';
+import { Aciklama, ay } from './Aciklama';
 import { STablo } from './SiraliTablo';
 import { istek } from './api';
 import { eur } from './bicim';
@@ -133,7 +133,7 @@ function MaliKapanis() {
     {v && <>
       {v.bekleyen.length === 0 ? <Bos m="Teknik kapanışı yapılıp mali kapanışı bekleyen dosya bulunmamaktadır." adim="Teknik kapanışı yapılan dosya mali kapanışınız için burada görünür." /> : v.bekleyen.map((x) => <div key={x.kimlik} className={`ozet kart-sol${x.durum === 'Uyarı' ? ' hata' : ''}`}>
         <div className="ust2"><b>{x.dosyaNo}</b><Rozet s={x.durum === 'Süresinde' ? 'yesil' : x.durum === 'Uyarı' ? 'kirmizi' : 'sari'} c={`${x.isGunu.toLocaleString('tr-TR')} İş Günü`} /></div>
-        <div className="not">Teknik kapanıştan bu yana · Hedef {v.hedef}, uyarı {v.uyari} iş günü</div></div>)}
+        <Aciklama>{`Teknik kapanıştan bu yana · Hedef ${ay(v.hedef)}, uyarı ${ay(v.uyari)} iş günü`}</Aciklama></div>)}
       <Bolum b="Dönemde Kapanan" />
       <div className="donem-secimi"><Donem d={d} set={setD} /></div>
       <div className="grafik-kart dikey">{/* CEO 11.12.2026: değerler alt alta, sağda büyük halka */}

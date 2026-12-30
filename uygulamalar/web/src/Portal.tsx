@@ -1,6 +1,6 @@
 import { EksikSatiri } from './Eksik';
 import { DurumSatiri, SonucSatiri, hataIletisi } from './DurumSatiri';
-import { Aciklama } from './Aciklama';
+import { Aciklama, ay } from './Aciklama';
 import { mobilde } from './Izinler';
 import { FotografListesi } from './FotografListesi';
 import { STablo, durumRenk } from './SiraliTablo';
@@ -75,7 +75,7 @@ export function YatSahibiAna({ ben }: { ben: Ben }) {
           <div><Durum k={k} /></div>
           {/* EKSD-3 (CEO 22.12.2026): çubuk dosyanın gerçek yüzdesini gösterir ve yüzde yazılır (ilk giriş adım çubuğunun stili bu çubuğa uygulanmaz). */}
           <div className="dosya-ilerleme"><div className="ilerleme-cubuk" role="progressbar" aria-label="Dosya İlerlemesi" aria-valuenow={k.ilerleme ?? 0} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${Math.min(100, Math.max(0, k.ilerleme ?? 0))}%` }} /></div><span className="ilerleme-yuzde">%{k.ilerleme ?? 0}</span></div>
-          {(k as { sonrakiAdim?: string }).sonrakiAdim && <div className="not">Sonraki Adım: {(k as { sonrakiAdim?: string }).sonrakiAdim}</div>}
+          {(k as { sonrakiAdim?: string }).sonrakiAdim && <Aciklama>{`Sonraki Adım: ${ay((k as { sonrakiAdim?: string }).sonrakiAdim)}`}</Aciklama>}
           <button className="btn2 kucuk" onClick={() => setAcik(k.kimlik)}>Ayrıntı</button>
         </div>
       ))}
@@ -314,7 +314,7 @@ export function OnayEkrani({ belirtec, gomulu, geri }: { belirtec: string; gomul
   ) : (
     <div className="ozet">
       <h2>{t.baslik}</h2>
-      {t.dosyaNo && <div className="not">Dosya No: {t.dosyaNo}</div>}
+      {t.dosyaNo && <Aciklama>{`Dosya No: ${ay(t.dosyaNo)}`}</Aciklama>}
       <OnayMetni metin={t.metin} />{/* YG-1507 */}
       {t.formTuru === 'Teslim Kararı' && <>
         <label htmlFor="o-tk">Teslim Kararı</label><select id="o-tk" value={tkr} onChange={(e) => setTkr(e.target.value)}><option value="Kabul">Kabul</option><option value="Koşullu Kabul">Koşullu Kabul (çekinceli)</option></select>

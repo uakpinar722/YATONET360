@@ -3,7 +3,7 @@ import { SonucSatiri } from './DurumSatiri';
 import { ListeKutusu } from './ListeKutusu';
 /** Firma sicil belgesi türleri (sunucudaki sicil belgesi kurallarıyla aynı adlar). */
 const SICIL_BELGE_TURLERI = ['Sorumluluk Sigortası', 'Gözetimdeki Yat Sigortası', 'SGK Borcu Yoktur Yazısı', 'Vergi Borcu Yoktur Yazısı', 'Temsil ve İmza Yetkisi Belgesi'] as const;
-import { Aciklama } from './Aciklama';
+import { Aciklama, ay } from './Aciklama';
 import { STablo, durumRenk } from './SiraliTablo';
 import { VardiyaTablosu } from './VardiyaTablosu';
 import { Bos } from './Bos';
@@ -210,10 +210,10 @@ function DirektorKarari({ id, yap, asama, bekleyen }: { id: string; yap: Yap; as
       <b>Kararınızı Bekleyen Statü Önerisi</b>
       <div>Öneri: {[o?.asama && `Aşama: ${o.asama}`, o?.ag && `Ağ Statüsü: ${o.ag}`, o?.risk && `Risk Derecesi: ${o.risk}`].filter(Boolean).join(' · ') || '---'}</div>
       <div>Öneri Gerekçesi: {bekleyen.gerekce || '---'}</div>
-      <div className="not">Hazırlayan: {bekleyen.hazirlayanRol ?? '---'} · {tarihSaat(bekleyen.zaman)}</div>
+      <Aciklama>{`Hazırlayan: ${ay(bekleyen.hazirlayanRol ?? '---')} · ${ay(tarihSaat(bekleyen.zaman))}`}</Aciklama>
       {/* EKS9-K1 (CEO 21.12.2026): öneri onay kartıyla gelir; kart olduğu gibi onaylanabilir veya reddedilebilir, değer değiştirmek için form kullanılır. */}
       {!bekleyen.kendiOnerisi && <Aciklama>Öneriyi olduğu gibi Bugün sayfanızdaki karttan onaylayabilir veya reddedebilirsiniz; değerleri değiştirmek için aşağıdaki formu kullanınız.</Aciklama>}
-      {bekleyen.kendiOnerisi ? <div className="not">Bu öneriyi siz hazırladınız; görev ayrılığı gereği kararı karttan {bekleyen.kararMakami ?? 'başka bir yetkili'} verir.</div> : <>
+      {bekleyen.kendiOnerisi ? <Aciklama>{`Bu öneriyi siz hazırladınız; görev ayrılığı gereği kararı karttan ${ay(bekleyen.kararMakami ?? 'başka bir yetkili')} verir.`}</Aciklama> : <>
         <div className="yan"><label htmlFor={`dk-a-${id}`}>Ağ Statüsü</label><select id={`dk-a-${id}`} value={f.ag} onChange={(e) => setF({ ...f, ag: e.target.value })}><option value="">Değişmez</option>{AG_SECENEK.map((x) => <option key={x}>{x}</option>)}</select>
         <label htmlFor={`dk-r-${id}`}>Risk Derecesi</label><select id={`dk-r-${id}`} value={f.risk} onChange={(e) => setF({ ...f, risk: e.target.value })}><option value="">Değişmez</option>{RISK_SECENEK.map((x) => <option key={x}>{x}</option>)}</select></div>
         <label htmlFor={`dk-g-${id}`}>Karar Gerekçesi</label><input required id={`dk-g-${id}`} value={f.gerekce} onChange={(e) => setF({ ...f, gerekce: e.target.value })} />
@@ -255,7 +255,7 @@ function KararOnerisi({ id, yap, sicil, asama }: { id: string; yap: (f: () => Pr
   return <>
     {sicil && asama === 'Başvuru' && <button className="btn2 birincil" onClick={() => void yap(() => istek(`/firma/${id}/on-incelemeye-gonder`, {}), 'Başvuru Paydaş Yönetimi Uzmanına ön incelemeye gönderildi.').then(yk)}>Ön İncelemeye Gönder (Paydaş Yönetimi Uzmanı)</button>}
     {v && <>
-      {v.son && v.asama === 'İncelemede' && <div className="not">Karara sunma son tarihi: {tarih(v.son)}</div>}
+      {v.son && v.asama === 'İncelemede' && <Aciklama>{`Karara sunma son tarihi: ${ay(tarih(v.son))}`}</Aciklama>}
       {v.oneriler.map((x) => <div key={x.kimlik} className="not">Karar Önerisi: {x.oneri}{x.kapsama ? ` · ${x.kapsama}` : ''} · {x.durum === 'Onayda' && x.makam ? `${x.makam} Kontrolünde` : x.durum} · Hazırlayan: {x.hazirlayan}{x.puanlar.length ? ` · ${x.puanlar.map((p) => `${p.baslik} ${p.puan}`).join(', ')}` : ''}</div>)}
       {v.hazirlar && v.asama === 'İncelemede' && !v.oneriler.some((x) => x.durum === 'Onayda') && <>
         <label htmlFor={`ko-o-${id}`}>Karar Önerisi</label><select required id={`ko-o-${id}`} value={f.oneri} onChange={(e) => setF({ ...f, oneri: e.target.value })}><option value="">Seçiniz</option>{v.oneriTurleri.map((x) => <option key={x}>{x}</option>)}</select>
@@ -483,7 +483,7 @@ function AcilBirimFiyat({ id, yap }: { id: string; yap: (f: () => Promise<unknow
   if (!v) return null;
   const n = (x: string) => sayiOku(x);
   return <details><summary>Acil Birim Fiyatları</summary><Talimat b="Acil Birim Fiyatları" />
-    {v.ekipSaatBandi && <div className="not">Ekip-saat kartela bandı: {v.ekipSaatBandi.alt.toLocaleString('tr-TR', { minimumFractionDigits: 2 })}–{v.ekipSaatBandi.ust.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} EUR</div>}
+    {v.ekipSaatBandi && <Aciklama>{`Ekip-saat kartela bandı: ${ay(v.ekipSaatBandi.alt.toLocaleString('tr-TR', { minimumFractionDigits: 2 }))}–${ay(v.ekipSaatBandi.ust.toLocaleString('tr-TR', { minimumFractionDigits: 2 }))} EUR`}</Aciklama>}
     <div className="yan"><label htmlFor="af-c">Çıkış (EUR)</label><input id="af-c" inputMode="decimal" value={f.cikis} onChange={(e) => setF({ ...f, cikis: e.target.value })} />
     <label htmlFor="af-e">Ekip-Saat (EUR)</label><input id="af-e" inputMode="decimal" value={f.ekipSaat} onChange={(e) => setF({ ...f, ekipSaat: e.target.value })} />
     <label htmlFor="af-k">Ekipman (EUR)</label><input id="af-k" inputMode="decimal" value={f.ekipman} onChange={(e) => setF({ ...f, ekipman: e.target.value })} /></div>

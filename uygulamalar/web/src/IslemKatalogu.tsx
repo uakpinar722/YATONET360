@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Aciklama, ay } from './Aciklama';
 import { istek } from './api';
 import { Talimat } from './BolumAciklama';
 import { STablo } from './SiraliTablo';
@@ -17,6 +18,6 @@ export function IslemKatalogu() {
     <label htmlFor="ik-k">Kartela Kaleminin Kapsadığı İşlemler</label><input id="ik-k" placeholder="ör. TAHRIK-01.03.02-01" value={k} onChange={(e) => setK(e.target.value)} />
     <button className="btn2 kucuk" onClick={() => { setH(''); void istek<NonNullable<typeof ki>>(`/kartela/${encodeURIComponent(k.trim())}/islemler`).then(setKi).catch((e) => { setKi(null); setH(e.message); }); }}>Göster</button>
     {h && <div className="hata" role="alert">{h}</div>}
-    {ki && <><div className="not">{ki.tali.ana_ad} › {ki.tali.alt_ad} › {ki.tali.ad} ({ki.tali.kod})</div>{ki.islemler.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Kod</th><th>Ad</th></tr></thead>
+    {ki && <><Aciklama>{`${ay(ki.tali.ana_ad)} › ${ay(ki.tali.alt_ad)} › ${ay(ki.tali.ad)} (${ay(ki.tali.kod)})`}</Aciklama>{ki.islemler.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Kod</th><th>Ad</th></tr></thead>
       <tbody>{ki.islemler.map((x) => <tr key={x.kod}><td data-ad="Kod" className="sut-dar"><b>{x.kod}</b></td><td data-ad="Ad">{x.ad}</td></tr>)}</tbody></STablo></div>}</>}</details>;
 }

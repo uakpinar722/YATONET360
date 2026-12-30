@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Aciklama, ay } from './Aciklama';
 import { IletisimKutusu } from './IletisimKutusu';
 import { Bos } from './Bos';
 import { belgeGonder, istek, type Ben } from './api';
@@ -29,7 +30,7 @@ export function YardimIcerigi({ yalnizVideo = false, videoBasligi = 'Eğitim Vid
     {tur === 'Sıkça Sorulan Soru' ? <details><summary>{x.baslik}</summary><div className="not">{x.metin}</div></details> : <b>{x.baslik}</b>}
     {tur !== 'Sıkça Sorulan Soru' && x.metin && <div className="not">{x.metin}</div>}
     {x.dosya && (x.dosya.uzanti === 'pdf' ? <a href={`/api/yardim-icerigi/${x.kimlik}/dosya`} target="_blank" rel="noreferrer">Kılavuzu Aç</a> : <video controls preload="metadata" src={`/api/yardim-icerigi/${x.kimlik}/dosya`} style={{ width: '100%', maxWidth: 640 }} />)}
-    {v.yonetici && <div className="not">{x.hedef} · {x.dil} · {x.durum}{tur === 'Video' && !x.dosya ? ' · Video yüklenmedi' : ''}</div>}
+    {v.yonetici && <Aciklama>{`${ay(x.hedef)} · ${ay(x.dil)} · ${ay(x.durum)}${ay(tur === 'Video' && !x.dosya ? ' · Video yüklenmedi' : '')}`}</Aciklama>}
     {v.yonetici && (v.yonetici === 'Tam' || tur === 'Sıkça Sorulan Soru') && <div className="dugmeler">
       <button className="btn2 kucuk" onClick={() => is(istek(`/yardim-icerigi/${x.kimlik}`, { durum: x.durum === 'Aktif' ? 'Pasif' : 'Aktif' }), x.durum === 'Aktif' ? 'İçerik yayından kaldırıldı.' : 'İçerik yayımlandı.')}>{x.durum === 'Aktif' ? 'Yayından Kaldır' : 'Yayımla'}</button>
       {v.yonetici === 'Tam' && tur !== 'Sıkça Sorulan Soru' && <><label htmlFor={`yd-f-${x.kimlik}`}>{tur === 'Video' ? 'Video Dosyası (MP4)' : 'Kılavuz Dosyası (PDF)'}</label><input id={`yd-f-${x.kimlik}`} type="file" accept={tur === 'Video' ? '.mp4,.mov' : '.pdf'} onChange={(e) => { const d = e.target.files?.[0]; if (d) is(dosyaYukle(d, x.kimlik), 'Dosya yüklendi.'); }} /></>}</div>}

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Aciklama, ay } from './Aciklama';
 import { istek } from './api';
 import { Bolum, Talimat } from './BolumAciklama';
 import { tarihSaat } from './bicim';
@@ -40,7 +41,7 @@ export function RamakKalaBildirimleri() {
       {v.bildirimler.length === 0 ? <div className="not">Bildirim bulunmamaktadır.<div className="ilk-adim">İlk adım: Gelen ramak kala bildirimlerine 120 saat içinde önlem faaliyeti atayınız.</div></div> : v.bildirimler.map((x) => {
         const d = a[x.kimlik] ?? { onlem: '', sorumlu: '', hedefTarih: '' };
         return <div key={x.kimlik} className="kart"><div className="not">{zaman(x.zaman)} · {x.bildiren}{x.dosya_no ? ` · ${x.dosya_no}` : ''} · {x.faaliyet}</div><div>{x.aciklama}</div>
-          {x.onlem ? <div className="not">Önlem: {x.onlem} · {x.sorumlu} · Hedef {x.onlem_hedef_tarihi?.split('-').reverse().join('.')}</div> : <>
+          {x.onlem ? <Aciklama>{`Önlem: ${ay(x.onlem)} · ${ay(x.sorumlu)} · Hedef ${ay(x.onlem_hedef_tarihi?.split('-').reverse().join('.'))}`}</Aciklama> : <>
             <div className={new Date(x.son) < new Date() ? 'hata' : 'not'}>Önlem atama süresi: {zaman(x.son)}</div>
             <label htmlFor={`rk-o-${x.kimlik}`}>Önlem Faaliyeti</label><input id={`rk-o-${x.kimlik}`} value={d.onlem} onChange={(e) => setA({ ...a, [x.kimlik]: { ...d, onlem: e.target.value } })} />
             <label htmlFor={`rk-s-${x.kimlik}`}>Sorumlu</label><select id={`rk-s-${x.kimlik}`} value={d.sorumlu} onChange={(e) => setA({ ...a, [x.kimlik]: { ...d, sorumlu: e.target.value } })}><option value="">Seçiniz</option>{v.kisiler.map((k) => <option key={k.kimlik} value={k.kimlik}>{k.ad_soyad}</option>)}</select>

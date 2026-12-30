@@ -1,4 +1,5 @@
 import { EksikSatiri } from './Eksik';
+import { Aciklama, ay } from './Aciklama';
 import { useEffect, useState, type ReactNode } from 'react';
 import { istek } from './api';
 import { OnayaGonder } from './Dugme';
@@ -45,7 +46,7 @@ export function KapanisOzeti({ id, yenile, eski }: { id: string; yenile: () => u
       <div>Nihai Kabul: {o.nihaiKabul ? 'Kayıtlı' : 'Yok'} · Garanti: {o.garanti.tanimli ? `${o.garanti.sureAy} ay` : o.garanti.tanimli === false ? 'Tanımlanmadı' : 'Karar yok'}</div>
       {o.faturalar.length > 0 && <div>Faturalar: {o.faturalar.map((f) => `${f.proforma_no} (${f.durum})`).join(', ')}</div>}
       {o.hakedisler.length > 0 && <div>Firma Hakedişleri: {o.hakedisler.map((h) => `${h.hakedis_no} (${h.statu})`).join(', ')}</div>}
-      {o.formlar.length > 0 && <div className="not">Kayda geçecek eksik form: {o.formlar.join(', ')} (kapanışı durdurmaz).</div>}
+      {o.formlar.length > 0 && <Aciklama>{`Kayda geçecek eksik form: ${ay(o.formlar.join(', '))} (kapanışı durdurmaz).`}</Aciklama>}
     </div>}
     {v.durum === 'Hazırlanacak' && v.hazirlar && <>
       {v.eksikler.length > 0 && <div className="uyari" role="status">Kapanış için eksik: {v.eksikler.join(', ')}.{v.eksikler.some((x) => x.startsWith('Açık Doğan Görev')) && <> <button type="button" className="btn2 kucuk git" onClick={() => window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'ana' }))}>Görevlere Git</button></>}</div>}{/* TST2-02: doğan görevler Bugün sayfasındaki kartlarında kapatılır */}
@@ -54,13 +55,13 @@ export function KapanisOzeti({ id, yenile, eski }: { id: string; yenile: () => u
       <div className="yan"><label htmlFor="ko-n">Kapanma Nedeni</label><select id="ko-n" value={neden} onChange={(e) => setNeden(e.target.value)}>{v.nedenler.map((x) => <option key={x}>{x}</option>)}</select>
         <label htmlFor="ko-b">Üçüncü Taraftan Alınan Bilgi</label><select id="ko-b" value={bi} onChange={(e) => setBi(e.target.value)}><option value="">Seçiniz</option>{v.bilgiIadesiSecenekleri.map((x) => <option key={x}>{x}</option>)}</select></div>
       {biAciklama && <><label htmlFor="ko-ba">İade veya İmha Edilen Bilgi ve Muhatap</label><input id="ko-ba" value={bia} onChange={(e) => setBia(e.target.value)} /></>}
-      {v.sigortaEpostasi && <details><summary>Sigortaya Gidecek Kapanış E-postası (Onaydan Sonra Çift Teyitle)</summary><div className="not">Alıcı: {v.sigortaEpostasi.alici ?? 'Sigorta Portalı'} · Konu: {v.sigortaEpostasi.konu} · Ek: Nihai Kapanış Özeti</div><pre className="metin">{v.sigortaEpostasi.metin}</pre></details>}
+      {v.sigortaEpostasi && <details><summary>Sigortaya Gidecek Kapanış E-postası (Onaydan Sonra Çift Teyitle)</summary><Aciklama>{`Alıcı: ${ay(v.sigortaEpostasi.alici ?? 'Sigorta Portalı')} · Konu: ${ay(v.sigortaEpostasi.konu)} · Ek: Nihai Kapanış Özeti`}</Aciklama><pre className="metin">{v.sigortaEpostasi.metin}</pre></details>}
       <EksikSatiri eksik={eksik} eylem="Kapanış özeti onaya gönderilemez" />
       <OnayaGonder rol="Operasyon Müdürü" disabled={eksik.length > 0} onClick={() => void yap(() => istek(`/dosya/${id}/kapanis-ozeti`, { ...k, neden, bilgiIadesi: bi, bilgiIadesiAciklama: bia.trim() || undefined }), 'Kapanış Özeti onaya gönderildi.')} />
     </>}
     {v.gonderim && <div className="tam">
       <b>Sigortaya Kapanış E-postası</b>
-      <div className="not">Alıcı: {v.gonderim.alici} · Konu: {v.gonderim.konu} · Ek: Nihai Kapanış Özeti</div>
+      <Aciklama>{`Alıcı: ${ay(v.gonderim.alici)} · Konu: ${ay(v.gonderim.konu)} · Ek: Nihai Kapanış Özeti`}</Aciklama>
       {v.gonderim.durum === 'Birinci Teyit' && v.gonderim.metin && <pre className="metin">{v.gonderim.metin}</pre>}
       <div className="dugmeler">
         {v.gonderim.durum === 'Teyit Bekliyor' && <button className="btn2 birincil" onClick={() => void yap(() => istek(`/sigorta-gonderim/${v.gonderim!.kimlik}/teyit`, { adim: 1 }))}>Birinci Teyit: İçeriği Gördüm</button>}

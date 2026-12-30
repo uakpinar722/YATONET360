@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Aciklama, ay } from './Aciklama';
 import { istek } from './api';
 import { IslemSecimi } from './IslemSecimi';
 import { useSecimKutusu } from './secimKutusu';
@@ -28,5 +29,5 @@ export function KartelaArama({ id, deger, sec }: { id: string; deger: string; se
       {k.acik && l.length > 0 && <div id={lid} className="oneri-listesi lk-liste" role="listbox">{l.map((x, n) => <button type="button" tabIndex={-1} key={x.kod} id={`${lid}-${n}`} role="option" aria-selected={x.kod === deger}
         className={`oneri${n === k.etkin ? ' etkin' : ''}`} onMouseDown={(e) => e.preventDefault()} onMouseEnter={() => k.setEtkin(n)} onClick={() => k.sec(x)}><b>{x.kod}</b> {x.islem} ({x.birim}){x.sik ? ' · Sık kullanılan' : ''}</button>)}</div>}
     </div>
-    {secili && <div className="not">{secili.ana_brans} › {secili.alt_brans} › {secili.tali_brans} · {secili.islem}</div>}</>;
+    {secili && <Aciklama>{`${ay(secili.ana_brans)} › ${ay(secili.alt_brans)} › ${ay(secili.tali_brans)} · ${ay(secili.islem)}`}</Aciklama>}</>;
 }

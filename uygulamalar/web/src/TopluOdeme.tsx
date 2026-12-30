@@ -1,4 +1,5 @@
 import { eur, sayiOku } from './bicim';
+import { Aciklama, ay } from './Aciklama';
 import { useEffect, useState } from 'react';
 import { useIlkOn } from './SiradakiAdim';
 import { istek } from './api';
@@ -25,6 +26,6 @@ export function TopluOdeme() {
     <label htmlFor="tp-b">Dağılım Bildirimi No</label><input required id="tp-b" value={f.bildirim} onChange={(e) => setF({ ...f, bildirim: e.target.value })} />
     {v.faturalar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Dosya</th><th className="sut-dar">Fatura / Proforma No</th><th className="tutar">Kalan</th><th>Dağıtılan Tutar (EUR)</th></tr></thead>
     <tbody>{gorunen.map((x) => { const kalan = Number(x.toplam_eur) - Number(x.tahsil_edilen_eur); return <tr key={x.kimlik}><td data-ad="Dosya"><b>{x.dosya_no}</b></td><td data-ad="Fatura / Proforma No" className="sut-dar">{x.fatura_no ?? x.proforma_no}</td><td data-ad="Kalan" className="tutar">{eur(kalan)}</td><td data-ad="Dağıtılan Tutar (EUR)"><label htmlFor={`tp-${x.kimlik}`}>Dağıtılan Tutar (EUR)</label><input id={`tp-${x.kimlik}`} inputMode="decimal" value={d[x.kimlik] ?? ''} onChange={(e) => setD({ ...d, [x.kimlik]: e.target.value })} /></td></tr>; })}</tbody></STablo></div>}{tumu}
-    {f.sigortaci && <div className="not">Dağılım Toplamı: {eur(toplam)}</div>}
+    {f.sigortaci && <Aciklama>{`Dağılım Toplamı: ${ay(eur(toplam))}`}</Aciklama>}
     <button className="btn2 kucuk" disabled={!f.sigortaci || !f.tarih || !f.referans.trim() || !f.bildirim.trim() || !(toplam > 0)} onClick={kaydet}>Dosyalara Dağıt</button></>;
 }

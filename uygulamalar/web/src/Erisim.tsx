@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Aciklama } from './Aciklama';
+import { Aciklama, ay } from './Aciklama';
 import { STablo } from './SiraliTablo';
 import { Bos } from './Bos';
 import { istek } from './api';
@@ -79,7 +79,7 @@ function ErisimDaraltma() {
     {l.map((x) => <div key={x.kimlik} className="ozet kart-sol">
       <div className="ust2"><b>{x.kullanici}</b> · {x.rol}</div>
       <div className="not">Dönem: {x.donem}{x.karar_veren && <> · Karar: {x.karar_veren}</>}</div>
-      {x.gerekce && <div className="not">Gerekçe: {x.gerekce}</div>}
+      {x.gerekce && <Aciklama>{`Gerekçe: ${ay(x.gerekce)}`}</Aciklama>}
       <div className="dugmeler"><button className="btn2 kucuk evet" onClick={() => bildir(x.kimlik)}>Uygulandı Olarak Bildir</button></div>
     </div>)}
   </>;
@@ -109,11 +109,11 @@ export function ErisimVeRol() {
       {l?.map((t) => (
         <div key={t.kimlik} className="ozet kart-sol">
           <div className="ust2"><b>{t.kimlik}</b></div>
-          <div className="not">{t.kullanici} · {t.rol} · Bitiş: {gun(t.sure_sonu)}</div>
-          <div className="not">Kapsam: {t.kapsam}</div>
-          <div className="not">Gerekçe: {t.is_gerekcesi}</div>
-          <div className="not">Onaylayan: {t.onaylayan}</div>
-          {t.ikinci_onaylayan && <div className="not">İkinci Onay: {t.ikinci_onaylayan}</div>}
+          <Aciklama>{`${ay(t.kullanici)} · ${ay(t.rol)} · Bitiş: ${ay(gun(t.sure_sonu))}`}</Aciklama>
+          <Aciklama>{`Kapsam: ${ay(t.kapsam)}`}</Aciklama>
+          <Aciklama>{`Gerekçe: ${ay(t.is_gerekcesi)}`}</Aciklama>
+          <Aciklama>{`Onaylayan: ${ay(t.onaylayan)}`}</Aciklama>
+          {t.ikinci_onaylayan && <Aciklama>{`İkinci Onay: ${ay(t.ikinci_onaylayan)}`}</Aciklama>}
           {t.asama === 'İkinci Onay' && <div><em className="rozet sari">{t.ikinciOnayMakami === 'Genel Müdür Yardımcısı' ? <>Genel Müdür Yardımcısının İkinci Onayı Bekleniyor</> : t.ikinciOnayMakami === 'Ticari İşler Direktörü' ? <>Ticari İşler Direktörünün İkinci Onayı Bekleniyor</> : <>İkinci Onay Bekleniyor</>}</em></div>}
           {t.ikinciOnayGerekir && t.asama !== 'İkinci Onay' && (t.ikinciOnayIsOnayindan
             ? <div className="uyari">İş onayını Ticari İşler Direktörü verdiğinden yetki değişikliği önce Genel Müdür Yardımcısının ikinci onayına gider, onaydan sonra uygularsınız.</div>

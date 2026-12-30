@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Aciklama } from './Aciklama';
+import { Aciklama, ay } from './Aciklama';
 import { isoZaman, tarihSaat } from './bicim';
 import { istek } from './api';
 import { BelgeSec } from './Kalite';
@@ -14,7 +14,7 @@ const Ozet = ({ k }: { k: Kayit }) => <>
   <div><b>Yapılan İşlem:</b> {k.yapilan_islem}</div><div><b>Kullanılan Kaynak:</b> {k.kullanilan_kaynak}</div><div><b>Riskin Son Durumu:</b> {k.risk_son_durum}</div>
   <div><b>Devam Önerisi:</b> {k.devam_onerisi}</div>
   <div><b>Tanıklı Erişim:</b> {k.erisim_sekli} · {k.tanik_adi} ({k.tanik_gorevi}) · {saat(k.giris_zamani)} – {saat(k.cikis_zamani)}</div>
-  <div className="not">Fotoğraf: öncesi {k.once ?? k.once_fotograflar?.length ?? 0}, sonrası {k.sonra ?? k.sonra_fotograflar?.length ?? 0}</div>
+  <Aciklama>{`Fotoğraf: öncesi ${ay(k.once ?? k.once_fotograflar?.length ?? 0)}, sonrası ${ay(k.sonra ?? k.sonra_fotograflar?.length ?? 0)}`}</Aciklama>
 </>;
 
 /** YG-274: sağlayıcının AC iş emri sonuç kaydı (portal); bir kez girilir, sonra yalnız görüntülenir. */
@@ -34,8 +34,8 @@ export function AcilSonucFirma({ isEmri, yap }: { isEmri: string; yap: (f: () =>
       
       {alan('yapilanIslem', 'Yapılan İşlem')}{alan('kaynak', 'Kullanılan Kaynak (Ekip, Ekipman, Malzeme)')}{alan('risk', 'Riskin Son Durumu')}
       <label htmlFor="as-oneri">Devam Önerisi</label><select required id="as-oneri" value={f.oneri} onChange={(e) => setF({ ...f, oneri: e.target.value })}><option value="">Seçiniz</option><option>Esas Onarıma Devam</option><option>Kapatılabilir</option></select>
-      <BelgeSec ad="Müdahale Öncesi Fotoğraf" bagTuru="İş Emri" bagKimligi={isEmri} deger="" sec={(x) => setOnce([...once, x])} />{once.length > 0 && <div className="not">Öncesi: {once.length} fotoğraf</div>}
-      <BelgeSec ad="Müdahale Sonrası Fotoğraf" bagTuru="İş Emri" bagKimligi={isEmri} deger="" sec={(x) => setSonra([...sonra, x])} />{sonra.length > 0 && <div className="not">Sonrası: {sonra.length} fotoğraf</div>}
+      <BelgeSec ad="Müdahale Öncesi Fotoğraf" bagTuru="İş Emri" bagKimligi={isEmri} deger="" sec={(x) => setOnce([...once, x])} />{once.length > 0 && <Aciklama>{`Öncesi: ${ay(once.length)} fotoğraf`}</Aciklama>}
+      <BelgeSec ad="Müdahale Sonrası Fotoğraf" bagTuru="İş Emri" bagKimligi={isEmri} deger="" sec={(x) => setSonra([...sonra, x])} />{sonra.length > 0 && <Aciklama>{`Sonrası: ${ay(sonra.length)} fotoğraf`}</Aciklama>}
       <label htmlFor="as-erisim">Yata Erişim</label><select required id="as-erisim" value={f.erisimSekli} onChange={(e) => setF({ ...f, erisimSekli: e.target.value })}><option value="">Seçiniz</option>{ERISIM.map((x) => <option key={x}>{x}</option>)}</select>
       {f.erisimSekli === 'Marina Refakatinde' && <Aciklama>Kaptan yokken yata marina görevlisinin refakatinde girilir; refakatçinin adını ve görevini yazınız.</Aciklama>}
       {alan('tanikAdi', 'Tanık / Refakatçi Adı')}{alan('tanikGorevi', 'Tanığın Görevi')}

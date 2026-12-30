@@ -1,4 +1,5 @@
 import { useEffect, useState, Fragment } from 'react';
+import { Aciklama, ay } from './Aciklama';
 import { istek } from './api';
 import { Bos } from './Bos';
 import { Bolum, Talimat, SoruIpucu } from './BolumAciklama';
@@ -37,7 +38,7 @@ export function VeriSozlugu() {
             <td data-ad="Sınıf" className="sut-dar">{x.sinif && x.sinif !== 'Belirlenmedi' ? <em className="rozet gri">{x.sinif}</em> : <em className="rozet sari">Belirlenmedi</em>}</td>
             <td data-ad="Kişisel Veri" className="sut-dar">{x.kisisel.startsWith('Evet') || x.kisisel === 'Özel nitelikli' ? <em className={`rozet ${x.kisisel === 'Özel nitelikli' ? 'kirmizi' : 'sari'}`}>{x.kisisel}</em> : x.kisisel || '—'}</td>
             <td data-ad="Saklama" className="sut-dar">{x.saklama || '—'}</td>
-            <td data-ad="Kural"><div className="not">Kalite: {x.kaliteEsigi}</div><div className="not">Paylaşım: {x.paylasim}</div></td>
+            <td data-ad="Kural"><Aciklama>{`Kalite: ${ay(x.kaliteEsigi)}`}</Aciklama><Aciklama>{`Paylaşım: ${ay(x.paylasim)}`}</Aciklama></td>
           </tr>)}</tbody></STablo></div></>)}
     {oz?.celiskiYetkisi && <div className="dugmeler"><button className="btn2 kucuk" onClick={() => void istek<C[]>('/veri-sozlugu/celiskiler').then(setC).catch((e) => setM(e.message))}>Çelişkili Tanımları Göster</button></div>}
     {c && (c.length === 0 ? <Bos m="Çelişkili tanım bulunmamaktadır." adim="Aynı teknik ad farklı tiple tanımlanınca burada listelenir." />

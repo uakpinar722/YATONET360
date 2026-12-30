@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Aciklama, ay } from './Aciklama';
 import { STablo } from './SiraliTablo';
 import { istek } from './api';
 import { eur, sayiOku } from './bicim';
@@ -31,7 +32,7 @@ export function IsKurallari() {
       {tk.onay.hedefSureDk !== null && <div>Onay süresi {sure(tk.onay.hedefSureDk)}: {tk.onay.adimlar.map((a) => `${a.adim} ${sure(a.dakika)} (${a.alici})`).join(' → ')}</div>}
       <div>Görevde süre dolunca sorumluya, {tk.gorev.eskalasyonSaat} saat sonra karar merciine bildirim.</div>
       <div>{tk.duraklama.olaganustu} Beklemede işareti nedenleri "dosya" kayıt türünün kurallarında listelenir.</div><div>{tk.iade}</div><div>{tk.vekalet}</div>
-      {tk.esikGerekcesi && <div className="not">Eşik gerekçesi: {tk.esikGerekcesi}</div>}</div>}
+      {tk.esikGerekcesi && <Aciklama>{`Eşik gerekçesi: ${ay(tk.esikGerekcesi)}`}</Aciklama>}</div>}
     {v && <>
       <Bolum b="Durum Geçişleri" ad={`Durum Geçişleri · ${v.kayitTuru}`} />
       <div className="tablo"><STablo className="kartli"><thead><tr><th>Durum</th><th>İzinli Geçişler</th><th>Açıklama</th><th>Süre</th><th>Yetkili Rol</th></tr></thead>
@@ -47,7 +48,7 @@ export function IsKurallari() {
       </div>
       {d && <div className={d.izinli ? 'not' : 'hata'} role="status">{d.izinli ? 'Geçiş izinlidir.' : d.hatalar.join(' ')}{d.uyarilar.length > 0 && ` ${d.uyarilar.join(' ')}`}{d.sureDurur && ' Bu durumda süre sayacı durur.'}{d.cevrim && ` ${d.cevrim.tutar.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} ${d.cevrim.paraBirimi} = ${d.cevrim.eur.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} EUR (TCMB satış, ${new Date(`${d.cevrim.kurTarihi}T00:00:00`).toLocaleDateString('tr-TR')}).`}{d.limit && ` Onay: ${d.limit.yeterli ? 'tutar limitinizdedir' : `tutar limitinizi aşar; onay makamı ${d.limit.makam}`}.`}</div>}
       {v.beklemede.length > 0 && <><Bolum b="Beklemede İşareti" /><div className="tablo"><STablo className="kartli"><thead><tr><th>Neden</th><th className="sut-dar">Sayaç</th></tr></thead>
-        <tbody>{v.beklemede.map((x) => <tr key={x.neden}><td data-ad="Neden"><b>{x.neden}</b></td><td data-ad="Sayaç" className="sut-dar"><em className="rozet lac">{x.sayac}</em></td></tr>)}</tbody></STablo></div><div className="not">{v.beklemede[0]!.kosul}. Sayacı durduran işareti {v.beklemede[0]!.sayaciDurduran} koyar.</div></>}
+        <tbody>{v.beklemede.map((x) => <tr key={x.neden}><td data-ad="Neden"><b>{x.neden}</b></td><td data-ad="Sayaç" className="sut-dar"><em className="rozet lac">{x.sayac}</em></td></tr>)}</tbody></STablo></div><Aciklama>{`${ay(v.beklemede[0]!.kosul)}. Sayacı durduran işareti ${ay(v.beklemede[0]!.sayaciDurduran)} koyar.`}</Aciklama></>}
       <Bolum b="Onay Limitleri" />{v.limitler.map((x) => <div key={x.makam}>{x.makam}: {x.limitEur === null ? 'Limitsiz' : eur(x.limitEur)}</div>)}
       <Bolum b="Onay Süresi ve Üst Kademeye Geçiş" />{v.eskalasyon.map((x) => <div key={x.oncelik}><Oncelik o={x.oncelik} />: {sure(x.onaySuresiDk)} · {x.adimlar.map((a) => `${a.adim} ${sure(a.dakika)}`).join(' → ')}</div>)}
     </>}

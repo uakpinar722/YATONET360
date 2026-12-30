@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Aciklama } from './Aciklama';
+import { Aciklama, ay } from './Aciklama';
 import { Bos } from './Bos';
 import { tarihSaat } from './bicim';
 import { istek } from './api';
@@ -42,7 +42,7 @@ export function Analiz() {
         {l.map(([et, x, r]) => x.gizli ? null : <div key={et} className={`cvr-satir ${r}`}><span className="cvr-et">{et}</span><div className="cvr-iz"><span className="cvr-p" style={{ width: y(x.p90) }} /><span className="cvr-isaret m" style={{ left: y(x.medyan) }} title={`Medyan ${x.medyan ?? '—'}`} /><span className="cvr-isaret o" style={{ left: y(x.ortalama) }} title={`Ortalama ${x.ortalama ?? '—'}`} /></div><span className="cvr-deger">{x.medyan ?? '—'} / {x.ortalama ?? '—'} / {x.p90 ?? '—'}</span></div>)}
         <div className="cvr-olcek"><span>0</span><span>{Math.round(ust / 2)}</span><span>{Math.round(ust)}</span></div></div>; })()}</>}
     <Bolum b="Kırılımlar (Net Süre)" />{tablo('Hizmet türü', v.kirilim.hizmet)}{tablo('Branş', v.kirilim.brans)}{tablo('Öncelik', v.kirilim.oncelik)}
-    {v.firma && <><Bolum b="Firma Karşılaştırması (İş Karışımına Göre Düzeltilmiş)" /><div className="not">Endeks 1,0 = aynı branş ve öncelikteki dosyaların medyanı. En az {v.asgariGrup} dosyası olmayan firma sıralanmaz.</div>
+    {v.firma && <><Bolum b="Firma Karşılaştırması (İş Karışımına Göre Düzeltilmiş)" /><Aciklama>{`Endeks 1,0 = aynı branş ve öncelikteki dosyaların medyanı. En az ${ay(v.asgariGrup)} dosyası olmayan firma sıralanmaz.`}</Aciklama>
       {v.firma.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Firma</th><th className="tutar">Dosya</th><th className="tutar">Endeks</th></tr></thead>
         <tbody>{v.firma.map((x) => <tr key={x.firma}><td data-ad="Firma"><b>{x.firma}</b></td><td data-ad="Dosya" className="tutar">{x.dosya}</td><td data-ad="Endeks" className="tutar">{x.endeks !== null ? x.endeks.toLocaleString('tr-TR') : <em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em>}</td></tr>)}</tbody></STablo></div>}</>}
     <Bolum b="Eğilim (Son 12 Ay)" />{v.egilim.seri.length > 0 && (() => {

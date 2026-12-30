@@ -1,4 +1,5 @@
 import { Blok } from './SiradakiAdim';
+import { Aciklama, ay } from './Aciklama';
 import { AD } from './AlanDeger';
 import { STablo, durumRenk } from './SiraliTablo';
 import { useEffect, useState } from 'react';
@@ -31,7 +32,7 @@ export function KapsamToplantisi({ id }: { id: string }) {
       {h && <div className="hata" role="alert">{h}</div>}{m && <div className="not" role="status">{m}</div>}
       <div>Katılımcılar: {v.katilimcilar.map((x) => `${x.ad} (${x.rol}${x.gorsel ? ', görüntülü' : ''})`).join(', ') || '---'}</div>
       {!t && <>
-        {v.onKosul.length > 0 ? <div className="not">Toplantı ön koşulları: {v.onKosul.join(' ')}</div> : <AD et="Önerilen zaman (ilk ortak boşluk)">{v.oneri ? tarihSaat(v.oneri) : 'Önümüzdeki 10 günde ortak boşluk bulunamadı; zaman seçiniz.'}</AD>}
+        {v.onKosul.length > 0 ? <Aciklama>{`Toplantı ön koşulları: ${ay(v.onKosul.join(' '))}`}</Aciklama> : <AD et="Önerilen zaman (ilk ortak boşluk)">{v.oneri ? tarihSaat(v.oneri) : 'Önümüzdeki 10 günde ortak boşluk bulunamadı; zaman seçiniz.'}</AD>}
         {v.ds && v.onKosul.length === 0 && <>
           <label htmlFor="kt-b">Toplantı Zamanı</label><input id="kt-b" type="datetime-local" value={p.baslangic} onChange={(e) => setP({ ...p, baslangic: e.target.value })} />
           <label htmlFor="kt-l">Görüntülü Görüşme Bağlantısı{gorsel ? ' (Saha Koordinatörü görüntülü katılır)' : ''}</label><input id="kt-l" value={p.baglanti} onChange={(e) => setP({ ...p, baglanti: e.target.value })} />

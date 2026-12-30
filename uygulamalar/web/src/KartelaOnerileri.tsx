@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Aciklama, ay } from './Aciklama';
 import { istek } from './api';
 import { eur, sayiOku } from './bicim';
 import { Bos } from './Bos';
@@ -24,7 +25,7 @@ function OneriKarti({ o, branslar, birimler, yetkili, yap }: { o: Oneri; bransla
   const onerilen = new Set(o.oneriler.map(anahtar));
   return <div className="kart-oneri">
     <div><b>{o.aciklama}</b> · <span className="not">{(o.dosyalar?.length ?? 1) > 1 ? `${o.dosyalar!.length} dosyada geçti: ${o.dosyalar!.join(', ')}` : o.dosya_no}</span></div>
-    <div className="not">Onay: Operasyon Müdürü {o.om_onay ? '✓' : 'bekleniyor'} · Teknik Müdür {o.tm_onay ? '✓' : 'bekleniyor'}</div>
+    <Aciklama>{`Onay: Operasyon Müdürü ${ay(o.om_onay ? '✓' : 'bekleniyor')} · Teknik Müdür ${ay(o.tm_onay ? '✓' : 'bekleniyor')}`}</Aciklama>
     {yetkili ? <>
       <label htmlFor={`ko-b-${o.kuyruk ?? o.oneri}`}>Ana / Alt / Tali Branş</label>
       <select id={`ko-b-${o.kuyruk ?? o.oneri}`} value={b} onChange={(e) => setB(e.target.value)}><option value="">Seçiniz</option>
@@ -39,7 +40,7 @@ function OneriKarti({ o, branslar, birimler, yetkili, yap }: { o: Oneri; bransla
         <button type="button" className="btn2 kucuk hayir cerceve" onClick={() => setRet(!ret)}>Reddet</button></div>
       {ret && <><label htmlFor={`ko-g-${o.kuyruk ?? o.oneri}`}>Ret Gerekçesi</label><input id={`ko-g-${o.kuyruk ?? o.oneri}`} value={gerekce} onChange={(e) => setGerekce(e.target.value)} />
         <button type="button" className="btn2 kucuk hayir" disabled={!gerekce.trim()} onClick={() => yap('/kartela-onerileri/ret', { ...kimlik, gerekce }, 'Öneri reddedildi; kalem dosyada Kartela Dışı kalır.')}>Reddi Kaydet</button></>}
-    </> : ilk && <div className="not">Program önerisi: {ilk.ana} / {ilk.alt} / {ilk.tali}</div>}
+    </> : ilk && <Aciklama>{`Program önerisi: ${ay(ilk.ana)} / ${ay(ilk.alt)} / ${ay(ilk.tali)}`}</Aciklama>}
   </div>;
 }
 

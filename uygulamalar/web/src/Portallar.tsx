@@ -1,7 +1,7 @@
 import { EksikSatiri, eksikAlanlar, ilkEksigeGit, type EksikAlan } from './Eksik';
 import { SonucSatiri, hataIletisi } from './DurumSatiri';
 import { ResmiListeSecimi } from './ListeKutusu';
-import { Aciklama } from './Aciklama';
+import { Aciklama, ay } from './Aciklama';
 import { OnayKoduYardim } from './DenemeKodu';
 import { FotografListesi } from './FotografListesi';
 import { Blok } from './SiradakiAdim';
@@ -216,7 +216,7 @@ export function SahaKayitlari({ isEmri }: { isEmri: string }) {
   return (
     <div className="tam"><Mesaj />
       {v && <>
-        {v.sahaDuzeniSorumlusu && <div className="not">Saha düzeninden sorumlu: {v.sahaDuzeniSorumlusu}</div>}
+        {v.sahaDuzeniSorumlusu && <Aciklama>{`Saha düzeninden sorumlu: ${ay(v.sahaDuzeniSorumlusu)}`}</Aciklama>}
         {v.gunlukler.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Tarih</th><th>Faaliyet</th><th>Engel</th><th>Saha Düzeni</th><th className="sut-dar">Durum</th></tr></thead><tbody>{v.gunlukler.map((x) => <tr key={x.kimlik}><td data-ad="Tarih" className="sut-dar"><b>{tarih(x.tarih)}</b></td><td data-ad="Faaliyet">{x.faaliyet ?? '—'}</td><td data-ad="Engel">{x.engel || '—'}</td><td data-ad="Saha Düzeni">{x.saha_duzeni || '—'}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em></td></tr>)}</tbody></STablo></div>}
         {v.parcalar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Ürün</th><th className="sut-dar">Parça No</th><th className="sut-dar">Lot</th><th className="sut-dar">Kabul Kararı</th><th className="sut-dar" /></tr></thead>
         <tbody>{v.parcalar.map((x) => <tr key={x.kimlik}><td data-ad="Ürün"><b>{x.urun_tanimi}</b></td><td data-ad="Parça No" className="sut-dar">{x.parca_no}</td><td data-ad="Lot" className="sut-dar">{x.lot_no}</td><td data-ad="Kabul Kararı" className="sut-dar"><em className={`rozet ${durumRenk(x.kabul_karari ?? 'Kontrol Bekliyor')}`}>{x.kabul_karari ?? 'Kontrol Bekliyor'}</em></td><td className="sut-dar">{!x.kabul_karari && v.yetki?.parcaKarar && ['Kabul', 'Koşullu Kabul', 'Karantina', 'Ret'].map((k) => <button key={k} className={`btn2 kucuk ${dugmeRenk(String(k))}`} onClick={() => void yap(() => istek(`/parca-girisi/${x.kimlik}/karar`, { karar: k }))}>{k}</button>)}</td></tr>)}</tbody></STablo></div>}
@@ -321,7 +321,7 @@ export function Kullanicilarim() {
           <label htmlFor="kk-e">E-posta</label><input required id="kk-e" type="email" value={f.eposta} onChange={(e) => setF({ ...f, eposta: e.target.value })} />
           <label htmlFor="kk-t">Telefon</label><input id="kk-t" value={f.telefon} onChange={(e) => setF({ ...f, telefon: e.target.value })} /></div>
           <label htmlFor="kk-r">Rol</label><select id="kk-r" value={f.rol} onChange={(e) => setF({ ...f, rol: e.target.value })}>{['İzleyici', 'Talep Açan', 'Onaylayan'].map((x) => <option key={x}>{x}</option>)}</select>
-          {f.rol === 'Onaylayan' && <div className="not">Onaylayan kullanıcılar kurumunuzun onay sınırı ({eur(v.ek2Siniri)}) içinde onay verir.</div>}
+          {f.rol === 'Onaylayan' && <Aciklama>{`Onaylayan kullanıcılar kurumunuzun onay sınırı (${ay(eur(v.ek2Siniri))}) içinde onay verir.`}</Aciklama>}
           <EksikSatiri eylem="Kullanıcı kaydedilemez" eksik={[!f.ad.trim() && 'Ad Soyad', !f.eposta.trim() && 'E-posta'].filter((x): x is string => Boolean(x))} /><button className="btn2 birincil" disabled={!f.ad.trim() || !f.eposta.trim()} onClick={() => void yap(() => istek('/kurumsal/kullanici', { ad: f.ad, eposta: f.eposta, telefon: f.telefon, rol: f.rol, sinir: f.sinir ? sayiOku(f.sinir) : undefined }).then(() => { setF({ ad: '', eposta: '', telefon: '', rol: 'İzleyici', sinir: '' }); return { uyari: 'Kullanıcı eklendi, davet gönderildi.' }; }))}>Kullanıcı Ekle</button>
         </Blok>}
       </>}
@@ -473,7 +473,7 @@ export function TedarikciAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' |
         {/* EKSD-13 (CEO 22.12.2026): tek güncel durum rozeti; bilgiler etiketli satırlarda */}
         <div className="ust2"><b className="koyu">{s.siparis_no}</b><em className={`rozet ${durumRenk(siparisDurumu(s))}`}>{siparisDurumu(s)}</em></div>
         <AD et="Tutar (KDV Hariç)">{eur(s.kdv_haric_eur)}</AD><AD et="Teslim Yeri">{s.teslim_yeri}</AD>{s.tedarikci_kabul === 'Kabul' && <AD et="Söz Verilen Teslim">{tarih(s.tedarikci_teslim_tarihi)}</AD>}
-        {s.fatura_kuru && <div className="not">Faturanızı {s.fatura_kuru.tarih.split('-').reverse().join('.')} tarihli, {s.fatura_kuru.kurTarihi.split('-').reverse().join('.')} TCMB satış kuru {String(s.fatura_kuru.kur).replace('.', ',')} ile TL düzenleyiniz.</div>}
+        {s.fatura_kuru && <Aciklama>{`Faturanızı ${ay(s.fatura_kuru.tarih.split('-').reverse().join('.'))} tarihli, ${ay(s.fatura_kuru.kurTarihi.split('-').reverse().join('.'))} TCMB satış kuru ${ay(String(s.fatura_kuru.kur).replace('.', ','))} ile TL düzenleyiniz.`}</Aciklama>}
         {s.kalemler.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Ürün</th><th className="sut-dar">Üretici Parça No</th><th className="tutar">Miktar</th><th className="sut-dar">Birim</th><th className="tutar">Birim Bedel</th></tr></thead><tbody>{s.kalemler.map((k) => <tr key={k.uretici_parca_no + k.urun_tanimi}><td data-ad="Ürün"><b>{k.urun_tanimi}</b></td><td data-ad="Üretici Parça No" className="sut-dar">{k.uretici_parca_no}</td><td data-ad="Miktar" className="tutar">{miktar(k.miktar)}</td><td data-ad="Birim" className="sut-dar">{k.birim}</td><td data-ad="Birim Bedel" className="tutar">{eur(k.birim_bedel_eur)}</td></tr>)}</tbody></STablo></div>}
         {s.statu === 'Verildi' && !s.tedarikci_kabul && <>
           <div className="iki-tarih"><div><label htmlFor={`sk-t-${s.kimlik}`}>Teslim Tarihi</label><input id={`sk-t-${s.kimlik}`} type="date" value={a.teslim} onChange={(e) => setKa({ ...ka, [s.kimlik]: { ...a, teslim: e.target.value } })} /></div><div><label htmlFor={`sk-k-${s.kimlik}`}>Onay Kodu</label><input id={`sk-k-${s.kimlik}`} inputMode="numeric" value={a.kod} onChange={(e) => setKa({ ...ka, [s.kimlik]: { ...a, kod: e.target.value } })} /></div></div><OnayKoduYardim yaz={(kod) => setKa({ ...ka, [s.kimlik]: { ...a, kod } })} />

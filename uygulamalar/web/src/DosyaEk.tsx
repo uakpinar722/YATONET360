@@ -1,6 +1,6 @@
 import { EksikSatiri } from './Eksik';
 import { DurumSatiri, SonucSatiri, hataIletisi } from './DurumSatiri';
-import { Aciklama } from './Aciklama';
+import { Aciklama, ay } from './Aciklama';
 import { OnayKoduYardim } from './DenemeKodu';
 import { Blok, IlkOn, useIlkOn } from './SiradakiAdim';
 import { STablo, durumRenk } from './SiraliTablo';
@@ -159,8 +159,8 @@ export function DosyaEkIslemler({ id, teklifler, sigortali, ticari, ds, roller, 
       {ds && <Blok baslik="Müşteri İlerleme Özeti" sade>
       
       <label htmlFor="io-s">Sonraki Adım (Taslağı Program Yazdı; Düzeltebilirsiniz)</label><input required id="io-s" value={ioS} onChange={(e) => setIoS(e.target.value)} />
-      {ioT?.yatSahibiIletisimYok && (ioT.sigortaya || ioT.acente) && <div className="not">Yat sahibinin iletişim bilgisi yok; özet yalnız {ioT.sigortaya ? (ioT.acente ? 'sigortaya, eksperine ve acenteye' : 'sigortaya ve eksperine') : 'acenteye'} gönderilecek.</div>}
-      {!ioT?.yatSahibiIletisimYok && (ioT?.sigortaya || ioT?.acente) && <div className="not">Özet yat sahibine gider; aynı özet {listeVe([...(ioT.sigortaya ? ['sigortaya'] : []), ...(ioT.sigortaya && ioT.eksper ? ['dosyanın eksperine'] : []), ...(ioT.acente ? ['acenteye'] : [])])} Dış Gönderim Teyidi bölümünden iki teyitle (İçeriği Gördüm, Gönder) gönderilir.</div>}
+      {ioT?.yatSahibiIletisimYok && (ioT.sigortaya || ioT.acente) && <Aciklama>{`Yat sahibinin iletişim bilgisi yok; özet yalnız ${ay(ioT.sigortaya ? (ioT.acente ? 'sigortaya, eksperine ve acenteye' : 'sigortaya ve eksperine') : 'acenteye')} gönderilecek.`}</Aciklama>}
+      {!ioT?.yatSahibiIletisimYok && (ioT?.sigortaya || ioT?.acente) && <Aciklama>{`Özet yat sahibine gider; aynı özet ${ay(listeVe([...(ioT.sigortaya ? ['sigortaya'] : []), ...(ioT.sigortaya && ioT.eksper ? ['dosyanın eksperine'] : []), ...(ioT.acente ? ['acenteye'] : [])]))} Dış Gönderim Teyidi bölümünden iki teyitle (İçeriği Gördüm, Gönder) gönderilir.`}</Aciklama>}
       {fotolar.length > 0 && <><div className="not">Rapora eklenecek fotoğraflar (en çok 6)</div>{fotolar.map((f) => <label className="kutu" key={f.gorsel_no!}><input type="checkbox" checked={ioG.includes(f.gorsel_no!)} disabled={!ioG.includes(f.gorsel_no!) && ioG.length >= 6} onChange={(e) => setIoG(e.target.checked ? [...ioG, f.gorsel_no!] : ioG.filter((x) => x !== f.gorsel_no))} /><span>{f.gorsel_no} · {f.cekim_kalemi}{f.bolge_kodu ? ` · ${f.bolge_kodu}` : ''}</span></label>)}</>}
       <button className="btn2 kucuk birincil" disabled={!ioS.trim()} onClick={() => void yap(() => istek(`/dosya/${id}/ilerleme-ozeti`, { sonrakiAdim: ioS, gorseller: ioG }).then(() => { setIoS(''); setIoG([]); }), (ioT?.yatSahibiIletisimYok ? 'İlerleme Özeti hazırlandı; gönderim çift teyidinizi bekliyor.' : ioT?.sigortaya || ioT?.acente ? 'İlerleme Özeti yat sahibine gönderildi; dış gönderim çift teyidinizi bekliyor.' : 'İlerleme Özeti gönderildi.'))}>İlerleme Özetini Gönder</button></Blok>}
       <Blok baslik="Sigortalı Dosyada Yat Sahibi İtirazı" sade>
@@ -348,7 +348,7 @@ function TeslimIslemleri({ id, ds, roller, rollerim, ticari, fotoAcar, tu, yap }
     </Blok>
     <Blok baslik="Sökülen Parçalar" sade>
     {parca.map((p) => <div key={p.kimlik}><label htmlFor={`spl-${p.kimlik}`}>{p.parca_adi} · Son Tarih: {gun(p.son_tarih)}</label><select id={`spl-${p.kimlik}`} value={p.secim ?? ''} onChange={(e) => void yap(() => istek(`/sokulen-parca/${p.kimlik}/secim`, { secim: e.target.value }).then(yp))}><option value="">Seçiniz</option>{['İade', 'Montaj', 'Süreli Bekletme', 'Hurda-Bertaraf', 'Sigorta Eksperi İncelemesi İçin Bekletme'].map((x) => <option key={x}>{x}</option>)}</select>
-      {p.sonuc ? <div className="not">Akıbet: {p.sonuc}</div> : p.secim && <div className="tam">
+      {p.sonuc ? <Aciklama>{`Akıbet: ${ay(p.sonuc)}`}</Aciklama> : p.secim && <div className="tam">
         <label htmlFor={`spk-${p.kimlik}`}>Akıbet</label><select id={`spk-${p.kimlik}`} value={ps[p.kimlik]?.akibet ?? ''} onChange={(e) => setPs({ ...ps, [p.kimlik]: { ...ps[p.kimlik], akibet: e.target.value } })}><option value="">Seçiniz</option>{['Yeniden Kullanım', 'İnceleme-Delil', 'Müşteriye İade', 'Garanti İadesi', 'Hurda', 'Çevresel Bertaraf'].map((x) => <option key={x}>{x}</option>)}</select>
         <BelgeSec ad="Akıbet Fotoğrafı" bagTuru="Dosya" bagKimligi={id} deger={ps[p.kimlik]?.foto ?? ''} sec={(x) => setPs({ ...ps, [p.kimlik]: { ...ps[p.kimlik], foto: x } })} />
         {['Hurda', 'Çevresel Bertaraf'].includes(ps[p.kimlik]?.akibet ?? '') && <BelgeSec ad="Sigorta İmha Onayı (sigortalı dosyada)" bagTuru="Dosya" bagKimligi={id} deger={ps[p.kimlik]?.sigorta ?? ''} sec={(x) => setPs({ ...ps, [p.kimlik]: { ...ps[p.kimlik], sigorta: x } })} />}
@@ -409,9 +409,9 @@ export function TalimatKayitlari({ id }: { id: string }) {
   const kaynak = (t: string, sonuc: string) => void istek(`/talimat/${t}/kaynak`, { sonuc, not: kd[t] ?? '' }).then(() => { setM('Kaynak işlemi kaydedildi.'); return yk(); }).catch((e) => setM(hataIletisi(e)));
   useEffect(() => { void yk(); }, [id]);
   return <Blok baslik="Talimat ve Karar Kayıtları"><SonucSatiri m={m} />
-    {l.map((x) => <div className="soru" key={x.kimlik}><span><b>{x.tur}</b> · {x.kanal} · {x.gonderen} · {tarihSaat(x.alinma_zamani)}<div>“{x.ozgun_metin}”</div>{x.aktaran_notu && <div className="not">Aktaranın notu: {x.aktaran_notu}</div>}<div className="not">Kaydeden: {x.kaydeden}{x.kaynak_rolu ? ` · Kaynak: ${x.kaynak_rolu}` : ''}</div>
+    {l.map((x) => <div className="soru" key={x.kimlik}><span><b>{x.tur}</b> · {x.kanal} · {x.gonderen} · {tarihSaat(x.alinma_zamani)}<div>“{x.ozgun_metin}”</div>{x.aktaran_notu && <Aciklama>{`Aktaranın notu: ${ay(x.aktaran_notu)}`}</Aciklama>}<div className="not">Kaydeden: {x.kaydeden}{x.kaynak_rolu ? ` · Kaynak: ${x.kaynak_rolu}` : ''}</div>
       {x.gec_aktarim && <DurumSatiri tur="dikkat" bas={<>Geç aktarıldı (sınır {String(x.aktarim_siniri_saat ?? '').replace('.', ',')} saat)</>} />}
-      {x.tur !== 'Bilgi' && !x.kaynak_yetkili && (x.kaynak_sonucu ? <div className="not">Yetkisiz kaynak · {x.kaynak_sonucu}: {x.kaynak_notu}</div> : <><div className="hata">Yetkisiz kaynak: doğrulanmadan aşama geçilemez.</div>
+      {x.tur !== 'Bilgi' && !x.kaynak_yetkili && (x.kaynak_sonucu ? <Aciklama>{`Yetkisiz kaynak · ${ay(x.kaynak_sonucu)}: ${ay(x.kaynak_notu)}`}</Aciklama> : <><div className="hata">Yetkisiz kaynak: doğrulanmadan aşama geçilemez.</div>
         {dogrular && <><label htmlFor={`tk-d-${x.kimlik}`}>Yetkili Taraftan Alınan Teyit veya Gerekçe</label><input required id={`tk-d-${x.kimlik}`} value={kd[x.kimlik] ?? ''} onChange={(e) => setKd({ ...kd, [x.kimlik]: e.target.value })} />
         <div className="dugmeler"><button className="btn2 kucuk evet" disabled={!kd[x.kimlik]?.trim()} onClick={() => kaynak(x.kimlik, 'Doğrulandı')}>Doğrulandı</button><button className="btn2 kucuk hayir cerceve" disabled={!kd[x.kimlik]?.trim()} onClick={() => kaynak(x.kimlik, 'Dikkate Alınmadı')}>Dikkate Alınmadı</button></div></>}</>)}</span></div>)}
     <div className="yan"><label htmlFor="tk-k">Kanal</label><select id="tk-k" value={f.kanal} onChange={(e) => setF({ ...f, kanal: e.target.value })}>{['E-posta', 'Telefon', 'SMS', 'WhatsApp', 'WhatsApp Grubu', 'Yüz Yüze', 'Diğer'].map((x) => <option key={x}>{x}</option>)}</select>
@@ -727,7 +727,7 @@ function AgGelistirme({ l }: { l: { ana_brans: string; bolge: string; firma: num
     {v.yazabilir && <><label htmlFor="ag-s">Tek Kaynak veya Boş Kapasite</label><select id="ag-s" value={f.s} onChange={(e) => setF({ ...f, s: e.target.value })}><option value="">Seçiniz</option>{adaylar.map((x) => <option key={`${x.ana_brans}|${x.bolge}`} value={`${x.ana_brans}|${x.bolge}`}>{x.ana_brans} · {x.bolge} · {x.firma === 0 ? 'Firma yok' : 'Tek firma'}</option>)}</select>
     <label htmlFor="ag-o">Öneri</label><textarea id="ag-o" rows={3} value={f.oneri} onChange={(e) => setF({ ...f, oneri: e.target.value })} />
     <OnayaGonder rol="Genel Müdür Yardımcısı" className="btn2 kucuk" disabled={!f.s || !f.oneri.trim()} onClick={() => void istek('/ag-gelistirme-onerisi', { brans, bolge, oneri: f.oneri }).then(() => { setM('Öneri Genel Müdür Yardımcısı onayına gönderildi.'); setF({ s: '', oneri: '' }); return yk(); }).catch((e) => setM(hataIletisi(e)))}>Onaya Gönder</OnayaGonder></>}
-    {v.oneriler.map((x) => <div className="ozet" key={x.kimlik}><b>{x.ana_brans} · {x.bolge}</b><div className="not">Aktif firma: {x.mevcut_firma} · {x.durum}</div></div>)}</>;
+    {v.oneriler.map((x) => <div className="ozet" key={x.kimlik}><b>{x.ana_brans} · {x.bolge}</b><Aciklama>{`Aktif firma: ${ay(x.mevcut_firma)} · ${ay(x.durum)}`}</Aciklama></div>)}</>;
 }
 
 /** YG-772: bölge × branş tablosu; hücre rengi firma sayısına göre (0 kırmızı, 1 sarı, 2+ yeşil). */

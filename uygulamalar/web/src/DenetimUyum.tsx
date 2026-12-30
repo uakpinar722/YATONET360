@@ -1,5 +1,5 @@
 import { OnayaGonder } from './Dugme';
-import { Aciklama } from './Aciklama';
+import { Aciklama, ay } from './Aciklama';
 import { Bos } from './Bos';
 import { useContext, useEffect, useState } from 'react';
 import { OturumBaglami } from './SiradakiAdim';
@@ -126,7 +126,7 @@ export function HukukiMetinler() {
   const formAc = (k: string) => { if (ac === k) { setAc(''); return; } setAc(k); setF({ tr: yurur(k, 'tr')?.govde ?? '', en: yurur(k, 'en')?.govde ?? '', gerekce: '' }); };
   return <details><summary><span className="oz-bas">Sabit Hukuki Metinler</span><span className="oz-ek">{kodlar.length} Metin</span></summary><Talimat b="Sabit Hukuki Metinler" />{m && <div className="not" role="status">{m}</div>}
     {kodlar.length > 0 && <div className="tablo hm-tablo"><STablo className="kartli" kutu={false}><thead><tr><th>Metin</th><th className="sut-dar">Yürürlükteki Sürüm</th><th className="sut-dar">Diller</th><th className="sut-dar">Durum</th>{v.hazirlar && <th className="sut-dar">İşlem</th>}</tr></thead>
-    <tbody>{kodlar.map((k) => { const o = ozet(k); return <tr key={k}><td data-ad="Metin"><b>{k}</b>{o.baslik && <div className="hm-baslik">{o.baslik}</div>}{o.onceki > 0 && <div className="not">{o.onceki} önceki sürüm arşivde</div>}</td>
+    <tbody>{kodlar.map((k) => { const o = ozet(k); return <tr key={k}><td data-ad="Metin"><b>{k}</b>{o.baslik && <div className="hm-baslik">{o.baslik}</div>}{o.onceki > 0 && <Aciklama>{`${ay(o.onceki)} önceki sürüm arşivde`}</Aciklama>}</td>
       <td data-ad="Yürürlükteki Sürüm" className="sut-dar orta"><em className="rozet lac">{o.surum}</em></td>
       <td data-ad="Diller" className="sut-dar orta">{o.diller.map((d) => <em key={d} className="rozet gri hm-dil">{d}</em>)}</td>
       <td data-ad="Durum" className="sut-dar orta">{o.onayda ? <em className="rozet sari">{o.onayda} Onayda</em> : <em className="rozet yesil">Yürürlükte</em>}</td>

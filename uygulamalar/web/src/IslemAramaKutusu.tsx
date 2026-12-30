@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { Aciklama, ay } from './Aciklama';
 import { istek } from './api';
 import { SoruIpucu } from './BolumAciklama';
 import { eur } from './bicim';
@@ -48,6 +49,6 @@ export function IslemAramaKutusu({ id, etiket, deger, degis, sec, firmaIsEmri, t
         {!firmaIsEmri && x.alt_brans && <small className="iak-brans">{x.alt_brans}{x.sik ? ' · sık kullanılan' : ''}</small>}
       </li>)}
     </ul>}
-    {acik && deger.trim().length >= 2 && l.length === 0 && <div className="not">Kartelada bulunamadı; {serbest ? 'yazdığınız metin Kartelada Yok satırı olarak eklenebilir.' : 'Diğer (Kartelada Yok) ile ekleyiniz.'}</div>}
+    {acik && deger.trim().length >= 2 && l.length === 0 && <Aciklama>{`Kartelada bulunamadı; ${ay(serbest ? 'yazdığınız metin Kartelada Yok satırı olarak eklenebilir.' : 'Diğer (Kartelada Yok) ile ekleyiniz.')}`}</Aciklama>}
   </div>;
 }

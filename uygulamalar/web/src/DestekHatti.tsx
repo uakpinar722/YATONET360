@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Aciklama, ay } from './Aciklama';
 import { istek } from './api';
 import { Bolum } from './BolumAciklama';
 import { STablo } from './SiraliTablo';
@@ -56,7 +57,7 @@ export function BankaHesaplari() {
   const ib = (i: string) => i.replace(/(.{4})/g, '$1 ').trim();
   return <div className="blok"><Bolum b="Banka Hesapları" />{m && <div className="not" role="status">{m}</div>}
     {/* VSH-1: hesapları Ticari İşler Direktörlüğü düzenler; tablo, durum rozette. */}
-    {v.sahip && <div className="not">Hesapları {v.sahip} girer ve düzenler; diğer roller görüntüler.</div>}
+    {v.sahip && <Aciklama>{`Hesapları ${ay(v.sahip)} girer ve düzenler; diğer roller görüntüler.`}</Aciklama>}
     <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Banka</th><th className="sut-dar">Para Birimi</th><th>IBAN</th><th className="sut-dar">SWIFT</th><th className="sut-dar">Durum</th>{v.duzenler && <th />}</tr></thead>
       <tbody>{v.hesaplar.map((h) => <tr key={h.kimlik}>
         <td data-ad="Banka" className="sut-dar"><b>{h.banka}</b></td>

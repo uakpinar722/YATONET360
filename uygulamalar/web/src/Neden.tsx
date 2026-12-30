@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Aciklama } from './Aciklama';
+import { Aciklama, ay } from './Aciklama';
 import { OnayaGonder } from './Dugme';
 import { STablo } from './SiraliTablo';
 import { istek } from './api';
@@ -33,7 +33,7 @@ export function NedenMetinleri() {
   return <><Bolum b="Onay Gerekçe Metinleri" />{m && <div className="not" role="status">{m}</div>}
     <div className="nm-sayac"><span className="kirmizi"><b>{say('Metin Yok')}</b>Metin Yok</span><span className="sari"><b>{say('Onayda')}</b>CEO Onayında</span><span className="yesil"><b>{say('Yürürlükte')}</b>Yürürlükte</span></div>
     <div className="tablo nm-tablo"><STablo className="kartli" kutu={false}><thead><tr><th>Onay İşi</th><th className="sut-dar">Durum</th><th className="sut-dar">Sürüm</th><th className="sut-dar">İşlem</th></tr></thead>
-      <tbody>{turler.map((t) => { const d = durum(t); const x = son(t); return <tr key={t} className={f.tur === t ? 'secili-satir' : ''}><td data-ad="Onay İşi"><b>{t}</b>{x?.belge_bolumu && <div className="not">Dayanak: {x.belge_bolumu}</div>}</td>
+      <tbody>{turler.map((t) => { const d = durum(t); const x = son(t); return <tr key={t} className={f.tur === t ? 'secili-satir' : ''}><td data-ad="Onay İşi"><b>{t}</b>{x?.belge_bolumu && <Aciklama>{`Dayanak: ${ay(x.belge_bolumu)}`}</Aciklama>}</td>
         <td data-ad="Durum" className="sut-dar orta"><em className={`rozet ${RENK[d] ?? 'gri'}`}>{d === 'Onayda' ? 'CEO Onayında' : d}</em></td>
         <td data-ad="Sürüm" className="sut-dar orta">{x ? x.surum : '—'}</td>
         <td data-ad="İşlem" className="sut-dar orta">{kilitli(t) ? <span className="not">Onay Bekleniyor</span> : <button type="button" className={`btn2 kucuk ${f.tur === t ? 'hayir' : d === 'Metin Yok' ? 'birincil' : 'git'}`} onClick={() => ac(t)}>{f.tur === t ? 'Formu Kapat' : d === 'Metin Yok' ? 'Metni Yaz' : 'Güncelle'}</button>}</td></tr>; })}</tbody></STablo></div>

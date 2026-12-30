@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Aciklama } from './Aciklama';
+import { Aciklama, ay as ackAy } from './Aciklama';
 import { istek } from './api';
 import { Bos } from './Bos';
 import { sayiOku } from './bicim';
@@ -21,7 +21,7 @@ export function OnMuhasebeRaporlari() {
   if (!k && !b) return null;
   return <details><summary>Ön Muhasebe Raporları</summary><Talimat b="Ön Muhasebe Raporları" />
     {/* CEO 14.12.2026: KDV ve bütçe tablo; toplam satırı vurgulu, aşım rozetli */}
-    {k && <><Bolum b="KDV ve Tevkifat Özeti" /><div className="yan"><label htmlFor="om-d">Dönem</label><input id="om-d" type="month" value={d} onChange={(x) => setD(x.target.value)} /></div><div className="not">Kesim: {k.kesim}. Tutarlar EUR; beyan edilecek KDV'nin TL karşılığı toplam satırındadır.</div>
+    {k && <><Bolum b="KDV ve Tevkifat Özeti" /><div className="yan"><label htmlFor="om-d">Dönem</label><input id="om-d" type="month" value={d} onChange={(x) => setD(x.target.value)} /></div><Aciklama>{`Kesim: ${ackAy(k.kesim)}. Tutarlar EUR; beyan edilecek KDV'nin TL karşılığı toplam satırındadır.`}</Aciklama>
       <div className="tablo"><STablo className="kartli"><thead><tr><th>KDV Durumu</th><th className="sut-dar tutar">Oran</th><th className="sut-dar tutar">Fatura</th><th className="tutar">Matrah</th><th className="tutar">KDV</th><th className="tutar">Tevkifat</th><th className="tutar">Beyan</th></tr></thead>
         <tbody>{k.satir.map((x, i) => <tr key={i}><td data-ad="KDV Durumu"><b>{x.durum}</b></td><td data-ad="Oran" className="sut-dar tutar">%{x.oran}</td><td data-ad="Fatura" className="sut-dar tutar">{x.fatura}</td><td data-ad="Matrah" className="tutar">{e(x.matrah)}</td><td data-ad="KDV" className="tutar">{e(x.kdv)}</td><td data-ad="Tevkifat" className="tutar">{e(x.tevkifat)}</td><td data-ad="Beyan" className="tutar">{e(x.beyan)}</td></tr>)}</tbody></STablo></div>
       <div className="kpi-satiri"><div className="kpi kpi-dolu mavi"><div className="kpi-et">Matrah</div><div className="kpi-deger">{e(k.toplam.matrah)} EUR</div><div className="kpi-alt">Dönem toplamı.</div></div>
@@ -64,7 +64,7 @@ function ButceBirimAyrinti({ yil, birim, kapat }: { yil: number; birim: string; 
       <div className="bgr-baslik">Gerçekleşen Gider</div>
       {v.kalemler.length === 0 ? <Bos m="Bu birimde yıl içinde gerçekleşen gider kalemi bulunmamaktadır." adim="Onaylanan masraf fişi, teslim alınan idari sipariş veya doğrulanan hakediş burada görünür." /> : <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Tarih</th><th className="sut-dar">Kaynak</th><th>Açıklama</th><th className="tutar">Tutar</th></tr></thead>
         <tbody>{v.kalemler.map((k, i) => <tr key={i}><td data-ad="Tarih" className="sut-dar">{k.tarih.split('-').reverse().join('.')}</td><td data-ad="Kaynak" className="sut-dar">{k.kaynak}</td><td data-ad="Açıklama">{k.aciklama}</td><td data-ad="Tutar" className="tutar">{e(k.tutar)}</td></tr>)}</tbody></STablo></div>}
-      {v.kalemSayisi > v.kalemler.length && <div className="not">En yeni {v.kalemler.length} kalem gösterilmektedir; toplam {v.kalemSayisi} kalem vardır.</div>}
+      {v.kalemSayisi > v.kalemler.length && <Aciklama>{`En yeni ${ackAy(v.kalemler.length)} kalem gösterilmektedir; toplam ${ackAy(v.kalemSayisi)} kalem vardır.`}</Aciklama>}
       <div className="bgr-baslik">Bütçe Kalemleri</div>
       {v.butceKalemleri.length === 0 ? <Bos m="Bu birim için bu yıla girilmiş bütçe kalemi bulunmamaktadır." adim="Bütçe kalemleri Bütçe Dönemi bölümünde birimlerce girilir ve CEO onayıyla kesinleşir." /> : <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Kategori</th><th>Açıklama</th><th className="tutar">Tutar</th></tr></thead>
         <tbody>{v.butceKalemleri.map((k, i) => <tr key={i}><td data-ad="Kategori" className="sut-dar">{k.kategori}</td><td data-ad="Açıklama">{k.aciklama}</td><td data-ad="Tutar" className="tutar">{e(k.tutar)}</td></tr>)}</tbody></STablo></div>}

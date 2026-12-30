@@ -1,6 +1,6 @@
 import { OnayaGonder } from './Dugme';
 import { DurumSatiri, SonucSatiri, hataIletisi } from './DurumSatiri';
-import { Aciklama } from './Aciklama';
+import { Aciklama, ay } from './Aciklama';
 import { isoZaman, tarihSaat } from './bicim';
 import { PeriyodikTakvimim } from './Akademi';
 import { STablo } from './SiraliTablo';
@@ -85,7 +85,7 @@ function PlanFormu({ sec, bitti }: { sec: { turler: Tur[]; kisiler: Kisi[] }; bi
       <SonucSatiri hata={hata} />
       <label htmlFor="t-k">Toplantı</label>
       <select required id="t-k" value={kod} onChange={(e) => { setKod(e.target.value); setKritik(false); }}>{sec.turler.map((t) => <option key={t.kod} value={t.kod}>{t.kod} {t.ad}</option>)}</select>
-      {tur && <div className="not">Katılımcılar: {tur.katilimcilar}. Rolü belli olan katılımcılar otomatik eklenir.</div>}
+      {tur && <Aciklama>{`Katılımcılar: ${ay(tur.katilimcilar)}. Rolü belli olan katılımcılar otomatik eklenir.`}</Aciklama>}
       <label htmlFor="t-o">Konu</label>
       <input required id="t-o" value={konu} onChange={(e) => setKonu(e.target.value)} />
       <label htmlFor="t-d">İlgili Dosya No{tur?.dosyaGerekli ? '' : ' (Varsa)'}</label>

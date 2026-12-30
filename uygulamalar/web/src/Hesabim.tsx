@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { Aciklama } from './Aciklama';
+import { Aciklama, ay } from './Aciklama';
 import { istek, wifiBekleAyarla, wifiBekleSecili } from './api';
 import { BiyometrikGiris, IzinYonetimi } from './Izinler';
 import { OnayYetkisi } from './Nitelik';
@@ -34,7 +34,7 @@ export function ParolaYenile({ belirtec, bitti }: { belirtec: string; bitti: () 
             <Aciklama>Parolanız en az 12 karakterden oluşmalıdır. Güvenliğiniz için, sızdırıldığı bilinen parolalar sistem tarafından kabul edilmemektedir.</Aciklama>
             <label htmlFor="y1">Parola</label>
             <input id="y1" type="password" autoComplete="new-password" value={p1} onChange={(e) => setP1(e.target.value)} />
-            <div className="not">{[...p1].length >= 12 ? '✔' : '○'} En Az 12 Karakter</div>
+            <Aciklama>{`${ay([...p1].length >= 12 ? '✔' : '○')} En Az 12 Karakter`}</Aciklama>
             <label htmlFor="y2">Parolayı Tekrar Giriniz</label>
             <input id="y2" type="password" autoComplete="new-password" value={p2} onChange={(e) => setP2(e.target.value)} />
             {p2 && <div className="not">{p1 === p2 ? '✔ Parolalar eşleşmektedir.' : '✖ Parolalar eşleşmemektedir.'}</div>}
@@ -182,7 +182,7 @@ export function Profilim({ roller, ek }: { roller?: { kimlik: string; rol_adi: s
         <input required id="pe" type="password" autoComplete="current-password" value={eski} onChange={(e) => setEski(e.target.value)} />
         <label htmlFor="py">Yeni Parola</label>
         <input id="py" type="password" autoComplete="new-password" value={yeni} onChange={(e) => setYeni(e.target.value)} />
-        <div className="not">{[...yeni].length >= 12 ? '✔' : '○'} En Az 12 Karakter</div>
+        <Aciklama>{`${ay([...yeni].length >= 12 ? '✔' : '○')} En Az 12 Karakter`}</Aciklama>
         <button className="btn" disabled={!eski || [...yeni].length < 12}>Parolamı Değiştir</button>
         <Aciklama>Parola değişince hatırlanan cihazlar da unutulur; bu cihazlarda yeniden doğrulama kodu sorulur.</Aciklama>
       </form>

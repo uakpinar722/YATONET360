@@ -1,4 +1,5 @@
 import { OnayaGonder } from './Dugme';
+import { Aciklama, ay } from './Aciklama';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { Talimat } from './BolumAciklama';
@@ -14,7 +15,7 @@ export function YetkiMatrisi() {
   const gonder = () => void istek('/yetki-matrisi/talep', { rol, ...f }).then(() => { setM('Talep onaya gönderildi.'); setF({ ...f, gerekce: '' }); return yk(); }).catch((e) => setM(e.message));
   return <details><summary><span className="oz-bas">Yetki Matrisi</span><span className="oz-ek">{v.talepler.filter((x) => x.durum === 'Onay Bekliyor').length} talep onay bekliyor</span></summary>{/* EKSD-40: sayı başlık içinde parantezle değil, diğer bölümler gibi özet yazısında */}<Talimat b="Yetki Matrisi" />{m && <div className="not" role="status">{m}</div>}
     <label htmlFor="ym-r">Rol</label><select id="ym-r" value={rol} onChange={(e) => { setRol(e.target.value); void yk(e.target.value); }}><option value="">Seçiniz</option>{v.roller.map((x) => <option key={x}>{x}</option>)}</select>
-    {rol && <div className="not">İzinler: {v.rolIzinleri.length ? v.rolIzinleri.join(', ') : 'Yok'}</div>}
+    {rol && <Aciklama>{`İzinler: ${ay(v.rolIzinleri.length ? v.rolIzinleri.join(', ') : 'Yok')}`}</Aciklama>}
     {rol && v.hazirlar && <div className="ozet">
       <div className="yan"><label htmlFor="ym-i">İzin</label><select id="ym-i" value={f.izin} onChange={(e) => setF({ ...f, izin: e.target.value })}><option value="">Seçiniz</option>{v.izinler.map((x) => <option key={x}>{x}</option>)}</select>
       <label htmlFor="ym-s">İşlem</label><select id="ym-s" value={f.islem} onChange={(e) => setF({ ...f, islem: e.target.value })}><option>Ekle</option><option>Kaldır</option></select>

@@ -1,5 +1,5 @@
 import { OnayaGonder } from './Dugme';
-import { Aciklama } from './Aciklama';
+import { Aciklama, ay } from './Aciklama';
 import { STablo, durumRenk } from './SiraliTablo';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
@@ -24,8 +24,8 @@ export function GarantiYanit({ id, yap }: { id: string; yap: (f: () => Promise<a
     {v.yazilar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Yazı No</th><th>Varyant</th><th className="sut-dar">Durum</th></tr></thead>
       <tbody>{v.yazilar.map((x) => <tr key={x.kimlik}><td data-ad="Yazı No" className="sut-dar"><b>{x.yazi_no}</b></td><td data-ad="Varyant">{x.varyant}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em></td></tr>)}</tbody></STablo></div>}
     {v.itiraz.zaman && <div className="not">İtiraz{v.itiraz.no ? ` ${v.itiraz.no}` : ''}: {tarih(v.itiraz.zaman)} · İnceleyen: {v.itiraz.makam} · Son Tarih: {tarih(v.itiraz.son)}{v.itiraz.sonuc ? ` · Sonuç: ${v.itiraz.sonuc}` : ''}</div>}
-    {v.takipSon && <div className="not">Takip Kontrolü: {tarih(v.takipSon)}</div>}
-    {v.sonucOnayda && <div className="not">Şikâyet Sonucu ({v.sonucOnayda}) Strateji ve Paydaş İlişkileri Direktörü Kontrolünde</div>}
+    {v.takipSon && <Aciklama>{`Takip Kontrolü: ${ay(tarih(v.takipSon))}`}</Aciklama>}
+    {v.sonucOnayda && <Aciklama>{`Şikâyet Sonucu (${ay(v.sonucOnayda)}) Strateji ve Paydaş İlişkileri Direktörü Kontrolünde`}</Aciklama>}
     {v.sonucVerir && <>{/* YG-1699 (A52-S3) */}
       <label htmlFor={`gy-so-${id}`}>Şikâyet Sonucu</label><select required id={`gy-so-${id}`} value={so.sonuc} onChange={(e) => setSo({ ...so, sonuc: e.target.value })}><option value="">Seçiniz</option>{['Haklı – Düzeltildi', 'Kısmen Haklı', 'Haklı Değil', 'Bilgilendirme'].map((x) => <option key={x}>{x}</option>)}</select>
       <label htmlFor={`gy-sg-${id}`}>Sonuç Gerekçesi</label><input required id={`gy-sg-${id}`} value={so.gerekce} onChange={(e) => setSo({ ...so, gerekce: e.target.value })} />

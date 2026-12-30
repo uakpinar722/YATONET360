@@ -11,3 +11,6 @@ export function Aciklama({ etiket = 'Açıklama', children, className }: { etike
   return <div className={`aciklama${className ? ` ${className}` : ''}`}><span className="ack-etiket">{etiket}:</span> <span className="ack-govde">{typeof children === 'string' ? bolumBuyut(children) : children}</span></div>;
 }
 
+
+/** IPC-1: açıklama şablonunda değişken değeri; boş (null, undefined, false) yazılmaz. */
+export const ay = (v: unknown) => (v === null || v === undefined || v === false ? '' : String(v));

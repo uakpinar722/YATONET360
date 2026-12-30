@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { Aciklama, ay } from './Aciklama';
 import { istek } from './api';
 import { TarafSecici } from './KayitSecici';
 import { Talimat } from './BolumAciklama';
@@ -45,7 +46,7 @@ export function BasvuruSihirbazi({ dil, geri }: { dil: 'tr' | 'en'; geri: () => 
   const gonder = (e: FormEvent) => { e.preventDefault(); if (n < 4) { setN(n + 1); return; } setH(''); void istek('/iletisim/cozum-ortagi-basvurusu', { ...f, mersis: f.mersis || undefined, calisan: f.calisan ? Number(f.calisan) : undefined }).then(() => setOk(true)).catch((x) => setH((x as Error).message)); };
   return <div><h2>{b.b}</h2>{h && <div className="hata" role="alert">{h}</div>}
     {ok ? <div className="not orta" role="status">{b.tamam}</div> : s && <form onSubmit={gonder}>
-      <div className="not">{t.adim} {n + 1}/5 · {t.a[n]}</div>
+      <Aciklama>{`${ay(t.adim)} ${ay(n + 1)}/5 · ${ay(t.a[n])}`}</Aciklama>
       {n === 0 && <>{sec('rol', t.rol, ['Çözüm Ortağı', 'Tedarikçi'], (x) => t.roller[x]!)}{al('unvan', t.unvan)}{al('vergiNo', t.vkn)}{al('vergiDairesi', t.vd)}{al('mersis', t.mersis)}</>}
       {n === 1 && <>{al('il', t.il)}{al('ilce', t.ilce)}{al('adres', t.adres)}{sec('konumTuru', t.konum, s.konumTurleri)}</>}
       {n === 2 && <>{al('yetkili', t.yetkili)}{al('eposta', t.ep, 'email')}{al('telefon', t.tel, 'tel')}</>}
