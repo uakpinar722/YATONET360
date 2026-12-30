@@ -283,10 +283,13 @@ function FormBekleyenler() {
   const [l, setL] = useState<{ dosya: string; dosyaNo: string; yat: string; adet: number; formlar: string[]; bolum: string | null }[]>([]);
   useEffect(() => { void istek<typeof l>('/bugun/form-bekleyenler').then(setL).catch(() => setL([])); }, []);
   if (!l.length) return null;
+  // KRT-2 görsel dili (CEO 30.12.2026): sıralanır tablo ve alt kutu yerine dosya başına tek sıkı satır; eylem sağda. Birden çok formda "3 form: A, B, C" ve ilk forma gidilir.
   return <><Bolum b="Bekleyen Formlar" />
-    <div className="tablo"><STablo className="kartli"><thead><tr><th>Dosya</th><th>Bekleyen Formlar</th><th className="sut-dar">İşlem</th></tr></thead>
-      <tbody>{l.map((x) => <tr key={x.dosya}><td data-ad="Dosya"><b>{x.dosyaNo}</b> · {x.yat}</td><td data-ad="Bekleyen Formlar">{`${x.adet} form bekliyor: ${x.formlar.join(', ')}`}</td>
-        <td data-ad="İşlem" className="sut-dar"><button type="button" className="btn2 kucuk git" onClick={() => konumaGit('dosya', x.bolum, x.dosyaNo)}>Bölüme Git</button></td></tr>)}</tbody></STablo></div></>;
+    <ul className="kompakt-liste" aria-label="Bekleyen Formlar">{l.map((x) => <li key={x.dosya} className="kl-satir">
+      <span className="kl-bas"><b>{x.dosyaNo}</b> · {x.yat}</span>
+      <span className="kl-metin">{x.adet > 1 ? `${x.adet} form: ${x.formlar.join(', ')}` : x.formlar[0]}</span>
+      <button type="button" className="btn2 kucuk birincil kl-dugme" onClick={() => konumaGit('dosya', x.bolum, x.dosyaNo)}>{x.adet > 1 ? 'Formlara Git →' : 'Forma Git →'}</button>
+    </li>)}</ul></>;
 }
 
 function IslemKarti({ k, yenile }: { k: Kart; yenile: () => void }) {
