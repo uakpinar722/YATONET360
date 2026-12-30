@@ -732,7 +732,15 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     if (!['KN', 'AC', 'ON', 'EK', 'GR', 'PH'].includes(g.tur ?? '')) return y.code(400).send({ hata: 'İş emri türünü seçiniz.' });
     // DMO-4 (CEO 28.12.2026, A): onarım, ek iş ve parça hizmeti iş emrinde firma bedeli onaylı tekliften hesaplanır (onaylanan, masraf dışı kalemlerin firma maliyeti
     // toplamı; seçilen paketler verilmişse yalnız onlar). İstemciden gelen bedel kullanılmaz.
-    if ((g.tur === 'ON' || g.tur === 'EK' || g.tur === 'PH') && g.teklif && UUID.test(g.teklif)) g.bedel = await (await import('./firma_onarim.js')).tekliftenFirmaBedeli(db, g.teklif, Array.isArray(g.siralar) && g.siralar.length ? g.siralar : null);
+    let bedelEngeli: string | null = null;
+    if ((g.tur === 'ON' || g.tur === 'EK' || g.tur === 'PH') && g.teklif && UUID.test(g.teklif)) {
+      const sr = Array.isArray(g.siralar) && g.siralar.length ? g.siralar : null;
+      // T3-112: firma birim maliyeti boş kalem 0 sayılmaz (bedel eksik çıkar); onarım ve ek iş bedeli 0 ise iş emri onay zincirine girmeden yayımlanmaz. Engel teklif denetimlerinden sonra döner.
+      const bos = (await om.taslakKalemleri(db, g.teklif)).filter((k) => (!sr || sr.includes(k.sira_no)) && om.firmaBedeliKalemi(k) && (k.birim_maliyet_eur === null || k.birim_maliyet_eur === undefined));
+      g.bedel = await om.tekliftenFirmaBedeli(db, g.teklif, sr);
+      if (bos.length) bedelEngeli = `Onaylı teklifte firma birim maliyeti boş kalem var: ${bos.map((k) => `${k.sira_no}. ${k.aciklama}`).join(', ')}. Firma bedeli bu maliyetlerden hesaplanır; Ticari Sorumlu teklif kaleminin firma maliyetini girdikten sonra iş emrini onaya gönderiniz.`;
+      else if ((g.tur === 'ON' || g.tur === 'EK') && !(Number(g.bedel) > 0)) bedelEngeli = 'Firma bedeli 0,00 EUR çıktı; onarım ve ek iş iş emri bedelsiz yayımlanmaz. Onaylı teklifin firmaya verilecek kalemlerini ve firma maliyetlerini kontrol ediniz.';
+    }
     const yde = await yatDegeriEngeli(db, id, g.tur); if (yde) return y.code(409).send({ hata: yde });
     const roller = (await db.query(`SELECT rol FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND bitis_zamani IS NULL`, [id, o.kullanici])).rows.map((r) => r.rol as string);
     const yetkili = g.tur === 'AC' ? 'Operasyon Müdürü' : 'Teknik Müdür'; // İSE-1
@@ -791,6 +799,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
       // YG-324: yalnız onaylanan paketler seçilir.
       kalemler = (await db.query(`SELECT k.kimlik, k.aciklama, k.miktar, k.birim, k.satir_ref, coalesce(s.teknik_pay, 0) teknik_pay, k.olculemez FROM fiyat_teklifi_kalemi k LEFT JOIN kapsam_satiri s ON s.kimlik = k.satir_ref WHERE k.teklif_ref = $1 AND k.onay_durumu = 'Onaylandı' AND k.bedel_turu <> 'Masraf' AND ($2::int[] IS NULL OR k.sira_no = ANY($2)) ORDER BY k.sira_no` /* YG-1770: tesis bedeli (Masraf) iş emrine girmez */, [g.teklif, g.siralar ?? null])).rows;
       if (!kalemler.length) return y.code(409).send({ hata: 'Seçilebilecek onaylı kalem yoktur.' });
+      if (bedelEngeli) return y.code(409).send({ hata: bedelEngeli }); // T3-112
       if (g.bedel === undefined) return y.code(400).send({ hata: 'Mali limiti girdikten sonra iş emrini yayımlayabilirsiniz.' }); // YG-323
     }
     // YG-1548, F5a-K11 (CEO 27.12.2026, A): izin engeli iş emri kalemlerinden bulunur; kalem kartela kaleminden geliyorsa kartelanın "İzin Gerektirir" işaretine bakılır,
@@ -823,6 +832,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
         [no, g.tur, g.ana ?? null, id, g.teklif ?? null, g.firma, g.yer!.trim(), g.kapsam!.trim(), g.bedel ?? null, g.baslangic ?? null, g.bitis ?? null, Boolean(g.tehlikeliAtik), o.kullanici])).rows[0];
       if (!e) throw Object.assign(new Error('Onarım iş emri taslağı bu arada gönderildi; sayfayı yenileyiniz.'), { statusCode: 409 });
       if (taslak) await kartKapat(c, om.ONARIM_KONTROL, taslak.kimlik);
+      if (g.tur === 'ON') await kartKapat(c, om.ONARIM_ELLE, id); // T3-125
       if (tesis) await c.query(`UPDATE is_emri SET tesis_ref = $2 WHERE kimlik = $1`, [e.kimlik, tesis]); // YG-309
       if (onceki) await c.query(`UPDATE is_emri SET onceki_is_emri_ref = $2 WHERE kimlik = $1`, [e.kimlik, onceki]); // YG-310
       if (g.atikSorumlusu?.trim()) await c.query(`UPDATE is_emri SET atik_sorumlusu = $2 WHERE kimlik = $1`, [e.kimlik, g.atikSorumlusu.trim()]); // YG-330

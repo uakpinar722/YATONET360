@@ -18,6 +18,8 @@ import { UUID } from './yat.js';
  */
 type Db = Pool | PoolClient;
 export const ONARIM_KONTROL = 'Onarım İş Emrini Kontrol Et';
+/** T3-125: onaylı teklif varken taslak hazırlanamazsa Teknik Müdüre nedenini yazan görev açılır (sessizce çıkılmaz). */
+export const ONARIM_ELLE = 'Onarım İş Emrini Elle Aç';
 const ONAYLI = ['Tam Onay', 'Kısmi Onay', 'Koşullu Onay', 'Süre Dolumu Kabulü'];
 
 /** Paketli dosyanın onaylı ana teklifi ve keşif paketi (yoksa null). */
@@ -64,12 +66,24 @@ export async function onarimTaslagiHazirla(db: Db, dosya: string, yapan: string 
   } finally { if (havuz) c.release(); }
 }
 
+async function elleAcGorevi(c: PoolClient, dosya: string, neden: string) {
+  const d = (await c.query(`SELECT dosya_no, oncelik FROM dosya WHERE kimlik = $1`, [dosya])).rows[0]; if (!d) return;
+  if ((await c.query(`SELECT 1 FROM is_karti WHERE tur = $1 AND nesne_kimligi = $2 AND durum IN ('Bekliyor', 'İade Edildi') LIMIT 1`, [ONARIM_ELLE, dosya])).rowCount) return; // tek görev
+  const tm = (await c.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Teknik Müdür' AND bitis_zamani IS NULL ORDER BY olusturma_zamani DESC LIMIT 1`, [dosya])).rows[0]?.kullanici_ref as string | undefined;
+  await kartAc(c, { tur: ONARIM_ELLE, kategori: 'gorev', baslik: `${d.dosya_no} · Onarım İş Emrini Elle Aç`, ozet: `${neden} Onaylı kalemleri kontrol edip onarım iş emrini Dosya sayfasındaki İş Emirleri bölümünden elle açınız; iş emri açılınca bu görev kendiliğinden kapanır.`.slice(0, 1000), oncelik: d.oncelik === 'Kritik' ? 'Kritik' : 'Yüksek', ...(tm ? { sahipKullanici: tm } : { sahipRol: await rolId(c, 'Teknik Müdür') }), nesneTuru: 'Dosya', nesneKimligi: dosya });
+}
+
 async function taslakKur(c: PoolClient, dosya: string, yapan: string | null): Promise<string | null> {
   const t = await paketliTeklif(c, dosya);
-  if (!t) return null; // paketsiz dosya: eski akış
+  if (!t) { // paketsiz dosya: eski akış. T3-125: keşif paketi olup onaylı olmayan dosyada (ör. paket iade edilmişken gönderilen teklif) Teknik Müdüre görev açılır.
+    const p = (await c.query(`SELECT f.teklif_no, p.durum FROM fiyat_teklifi f JOIN kesif_paketi p ON p.cetvel_ref = f.cetvel_ref WHERE f.dosya_ref = $1 AND f.statu = 'Karar' AND f.karar = ANY($2) AND f.ana_teklif_ref IS NULL AND f.teklif_turu = 'Fiyat Teklifi'
+      AND NOT EXISTS (SELECT 1 FROM is_emri e WHERE e.dosya_ref = f.dosya_ref AND e.teklif_ref = f.kimlik AND e.is_emri_turu = 'ON' AND e.statu NOT IN ('İptal', 'Yerine Geçti')) ORDER BY f.karar_zamani DESC NULLS LAST, p.olusturma_zamani DESC LIMIT 1`, [dosya, ONAYLI])).rows[0];
+    if (p) await elleAcGorevi(c, dosya, `${p.teklif_no} onaylandı, ancak keşif paketi onaylı değil (Durum: ${p.durum}); onarım iş emri kendiliğinden hazırlanmadı.`);
+    return null;
+  }
   if ((await c.query(`SELECT 1 FROM is_emri WHERE dosya_ref = $1 AND teklif_ref = $2 AND is_emri_turu = 'ON' AND statu NOT IN ('İptal', 'Yerine Geçti') LIMIT 1`, [dosya, t.kimlik])).rowCount) return null;
   const kalemler = await taslakKalemleri(c, t.kimlik);
-  if (!kalemler.length) return null;
+  if (!kalemler.length) { await elleAcGorevi(c, dosya, `${t.teklif_no} teklifinde onaylanan, firmaya verilecek kalem bulunamadı; onarım iş emri kendiliğinden hazırlanmadı.`); return null; }
   const d = (await c.query(`SELECT dosya_no, oncelik, konum FROM dosya WHERE kimlik = $1`, [dosya])).rows[0];
   // İSE-1 (CEO 29.12.2026): onarım iş emrini dosyanın Teknik Müdürü hazırlar ve onaya gönderir (önceden Operasyon Müdürü).
   const om = (await c.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Teknik Müdür' AND bitis_zamani IS NULL ORDER BY olusturma_zamani DESC LIMIT 1`, [dosya])).rows[0]?.kullanici_ref as string | undefined;

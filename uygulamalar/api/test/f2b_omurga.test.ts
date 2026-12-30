@@ -280,4 +280,22 @@ describe('T3-102: onarım zarfı genişleyince iş, ek teklif onayıyla kendili�
     await o.sup.query(`UPDATE is_emri SET statu = 'Kabul Bekliyor' WHERE kimlik = $1`, [ie[0].kimlik]); // iş emri onay zinciri ayrı testlerde
     const r4 = await o.ist('POST', u, tm, { gerekce: 'Ortam güvenli' }); expect(r4.statusCode, r4.body).toBe(200);
   });
+
+  it('T3-112: firma birim maliyeti boş kalem 0 sayılmaz, iş emri reddedilir. T3-125: paket onaylı değilken onaylanan teklifte Teknik Müdüre "Onarım İş Emrini Elle Aç" görevi açılır, ON iş emri açılınca kapanır', async () => {
+    const tm = await o.gir('ty');
+    const sira = (await o.sup.query(`SELECT sira_no FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1 AND onay_durumu = 'Onaylandı' AND bedel_turu <> 'Masraf' AND tedarikci_kalem_ref IS NULL ORDER BY sira_no LIMIT 1`, [S.teklif])).rows[0].sira_no;
+    await o.sup.query(`UPDATE fiyat_teklifi_kalemi SET birim_maliyet_eur = NULL WHERE teklif_ref = $1 AND sira_no = $2`, [S.teklif, sira]);
+    const r = await o.ist('POST', `/api/dosya/${S.dosya}/is-emri`, tm, { tur: 'ON', teklif: S.teklif, firma, yer: 'Göcek Marina', kapsam: 'K', teknikSonuc: 'T' });
+    expect(r.statusCode).toBe(409); expect(r.json().hata).toContain('firma birim maliyeti boş kalem var');
+    await o.sup.query(`UPDATE fiyat_teklifi_kalemi SET birim_maliyet_eur = 55 WHERE teklif_ref = $1 AND sira_no = $2`, [S.teklif, sira]);
+    // T3-125: mevcut ON iş emri iptal ve paket yerine geçmiş sayılınca taslak hazırlanamaz; sessizce çıkılmaz.
+    await o.sup.query(`UPDATE is_emri SET statu = 'İptal' WHERE dosya_ref = $1 AND is_emri_turu IN ('ON', 'EK')`, [S.dosya]);
+    await o.sup.query(`UPDATE kesif_paketi SET durum = 'Yerine Geçti' WHERE dosya_ref = $1`, [S.dosya]);
+    const { onarimTaslagiHazirla, ONARIM_ELLE } = await import('../src/firma_onarim.js');
+    expect(await onarimTaslagiHazirla(o.db, S.dosya!, null)).toBeNull();
+    const k = await o.kart(ONARIM_ELLE, S.dosya!);
+    expect(k).toMatchObject({ durum: 'Bekliyor', sahip_kullanici_ref: o.K.ty }); expect(k.ozet).toContain('keşif paketi onaylı değil (Durum: Yerine Geçti)');
+    await onarimTaslagiHazirla(o.db, S.dosya!, null); // ikinci çağrı ikinci görev açmaz
+    expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor'`, [ONARIM_ELLE, S.dosya])).rows[0].n).toBe(1);
+  });
 });
