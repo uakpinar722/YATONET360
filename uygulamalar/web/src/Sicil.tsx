@@ -1,4 +1,5 @@
 import { TestSuphesi } from './TestSuphesi';
+import { SonucSatiri } from './DurumSatiri';
 import { ListeKutusu } from './ListeKutusu';
 /** Firma sicil belgesi türleri (sunucudaki sicil belgesi kurallarıyla aynı adlar). */
 const SICIL_BELGE_TURLERI = ['Sorumluluk Sigortası', 'Gözetimdeki Yat Sigortası', 'SGK Borcu Yoktur Yazısı', 'Vergi Borcu Yoktur Yazısı', 'Temsil ve İmza Yetkisi Belgesi'] as const;
@@ -59,7 +60,7 @@ export function FirmaSicil({ ben }: { ben: Ben }) {
         ? <SiradakiAdim tekSatir acil baslik="Sıradaki Adım" metin={`Firma sicilinde ${n} iş sizi bekliyor; Bugün sayfasındaki kartın düğmesi sizi ilgili firmaya götürür.`} />
         : kayit ? <SiradakiAdim tekSatir bos baslik="Yönlendirme" metin="Kayıtlar listesinden firmayı Seç ile açınız; yeni firma için Yeni Kayıt bölümünü açınız." />
         : <SiradakiAdim tekSatir bos baslik="Yönlendirme" metin="Paydaş Yönetimi Uzmanının önerdiği statü kararları Bugün sayfanızdadır; firmayı buradan Seç ile inceleyebilirsiniz." />; })()}
-      {hata && <div className="hata" role="alert">{hata}</div>}{not_ && <div className="not" role="status">{not_}</div>}
+      <SonucSatiri hata={hata} m={not_} />
       {sicilci && <AnaVeriMukerrer />}
       {sicilci && <AnaVeriEslemesi />}
       <KayitBirlestirme />
@@ -144,7 +145,7 @@ function FirmaYetkiliHesabi({ id }: { id: string }) {
   };
   return <>
     <Bolum b="Firma Kullanıcıları" />
-    {m && <div className="not" role="status">{m}</div>}{h && <div className="hata" role="alert">{h}</div>}
+    <SonucSatiri m={m} /><SonucSatiri hata={h} />
     {v.kullanicilar.length ? <div className="tablo"><STablo className="kartli"><thead><tr><th>Ad Soyad</th><th>E-posta</th><th>Rol</th><th className="sut-dar">Durum</th></tr></thead>
       <tbody>{v.kullanicilar.map((k) => <tr key={k.kimlik}><td data-ad="Ad Soyad">{k.ad_soyad ?? '—'}</td><td data-ad="E-posta">{k.e_posta}</td><td data-ad="Rol">{k.roller ?? '—'}</td>
         <td data-ad="Durum" className="sut-dar"><em className={`rozet ${k.hesap_durumu !== 'Aktif' ? 'gri' : k.giris_yapti ? 'yesil' : 'sari'}`}>{k.hesap_durumu !== 'Aktif' ? k.hesap_durumu : k.giris_yapti ? 'Aktif' : 'İlk Giriş Bekleniyor'}</em></td></tr>)}</tbody></STablo></div>
@@ -280,7 +281,7 @@ export function KarneParametreleri() {
   return (
     <>
       <h1>Karne Parametreleri</h1>
-      {hata && <div className="hata" role="alert">{hata}</div>}{not_ && <div className="not" role="status">{not_}</div>}
+      <SonucSatiri hata={hata} m={not_} />
       {v && <div className="ozet">
         <div className="ye-rozetler"><em className="rozet yesil">Yürürlükteki Sürüm {v.yururlukte.surum}</em>{v.onayda && <em className="rozet sari">Onayda: Sürüm {v.onayda.surum}</em>}</div>
         {/* CEO 15.12.2026: parametreler alanına göre gruplu, kısa alanlar yan yana; etiketler baş harfi büyük */}
@@ -313,7 +314,7 @@ export function IbanTeyit() {
     <>
       <Bolum b="IBAN Teyidi" />
       <div className="ozet">
-        {hata && <div className="hata" role="alert">{hata}</div>}
+        <SonucSatiri hata={hata} />
         {l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Firma</th><th>IBAN</th><th>Teyit</th></tr></thead>
         <tbody>{gorunen.map((x) => <tr key={x.kimlik}><td data-ad="Firma"><b>{x.ticari_unvan}</b></td><td data-ad="IBAN">{x.iban}</td><td data-ad="Teyit">{x.teyit_eder === false ? 'Girenden başka yetkili teyit eder.' : <><label htmlFor={`ib-${x.kimlik}`}>Teyit Kanalı</label><input id={`ib-${x.kimlik}`} value={k[x.kimlik] ?? ''} onChange={(e) => setK({ ...k, [x.kimlik]: e.target.value })} /><button className="btn2 kucuk evet" onClick={() => { setHata(''); void istek(`/banka-hesabi/${x.kimlik}/teyit`, { kanal: k[x.kimlik] }).then(yukle).catch((e) => setHata((e as Error).message)); }}>Teyit Et</button></>}</td></tr>)}</tbody></STablo></div>}{tumu}
       </div>
@@ -330,7 +331,7 @@ export function NobetCizelge() {
     <>
       <Bolum b="Nöbet Çizelgesi" />
       <div className="ozet">
-        {hata && <div className="hata" role="alert">{hata}</div>}{not_ && <div className="not" role="status">{not_}</div>}
+        <SonucSatiri hata={hata} m={not_} />
         <div className="yan"><label htmlFor="nb-d">Dönem (YYYY-AA)</label><input id="nb-d" value={donem} onChange={(e) => setDonem(e.target.value)} />
         <label htmlFor="nb-k">Katman</label><select id="nb-k" value={v.katman} onChange={(e) => setV({ ...v, katman: e.target.value, kullanici: '' })}>{['Dosya Sorumlusu', 'Teknik Uzman', 'BT'].map((x) => <option key={x}>{x}</option>)}</select>
         <label htmlFor="nb-u">Kişi</label><select required id="nb-u" value={v.kullanici} onChange={(e) => setV({ ...v, kullanici: e.target.value })}><option value="">Seçiniz</option>{ad.filter((x) => x.katmanlar.includes(v.katman)).map((x) => <option key={x.kimlik} value={x.kimlik}>{x.ad_soyad}</option>)}</select></div>
@@ -458,7 +459,7 @@ export function NobetTeknikTaraf() {
     <>
       <Bolum b="Nöbet Çizelgesi · Teknik Taraf" />
       <div className="ozet">
-        {hata && <div className="hata" role="alert">{hata}</div>}{not_ && <div className="not" role="status">{not_}</div>}
+        <SonucSatiri hata={hata} m={not_} />
         
         <div className="yan"><label htmlFor="nt-d">Dönem</label><input id="nt-d" type="month" value={donem} onChange={(e) => setDonem(e.target.value)} />
         <label htmlFor="nt-u">Kişi</label><select required id="nt-u" value={v.kullanici} onChange={(e) => setV({ ...v, kullanici: e.target.value })}><option value="">Seçiniz</option>{ad.filter((x) => x.katmanlar.includes(v.katman)).map((x) => <option key={x.kimlik} value={x.kimlik}>{x.ad_soyad}</option>)}</select></div>

@@ -1,4 +1,5 @@
 import { OnayaGonder } from './Dugme';
+import { DurumSatiri, SonucSatiri, hataIletisi } from './DurumSatiri';
 import { Aciklama } from './Aciklama';
 import { isoZaman, tarihSaat } from './bicim';
 import { PeriyodikTakvimim } from './Akademi';
@@ -37,7 +38,7 @@ export function Toplantilar() {
   return (
     <>
       <h1>Toplantılar</h1>
-      {hata && <div className="hata" role="alert">{hata}</div>}
+      <SonucSatiri hata={hata} />
       {!plan && (sec?.turler.length ?? 0) > 0 && <div className="dugmeler sag"><button className="btn2 kucuk btn-olumlu" onClick={() => setPlan(true)}><span aria-hidden="true">+ </span>Toplantı Planla</button></div>}
       {plan && sec && <PlanFormu sec={sec} bitti={(id) => { setPlan(false); void yukle(); if (id) setAcik(id); }} />}
       <Bolum b="Toplantılarım" />
@@ -81,7 +82,7 @@ function PlanFormu({ sec, bitti }: { sec: { turler: Tur[]; kisiler: Kisi[] }; bi
   };
   return (
     <form className="ozet" onSubmit={(e) => void gonder(e)}>
-      {hata && <div className="hata" role="alert">{hata}</div>}
+      <SonucSatiri hata={hata} />
       <label htmlFor="t-k">Toplantı</label>
       <select required id="t-k" value={kod} onChange={(e) => { setKod(e.target.value); setKritik(false); }}>{sec.turler.map((t) => <option key={t.kod} value={t.kod}>{t.kod} {t.ad}</option>)}</select>
       {tur && <div className="not">Katılımcılar: {tur.katilimcilar}. Rolü belli olan katılımcılar otomatik eklenir.</div>}
@@ -103,7 +104,7 @@ function PlanFormu({ sec, bitti }: { sec: { turler: Tur[]; kisiler: Kisi[] }; bi
         </div>
       ))}
       {kod === 'TPL-10' && <label className="kutu"><input type="checkbox" checked={kritik} onChange={(e) => setKritik(e.target.checked)} /><span>Kritik Olay (Davet SMS ile de Gider)</span></label>}
-      {cakisan.length > 0 && <div className="uyari"><b>Takvim Çakışması:</b> {cakisan.join(', ')}</div>}
+      {cakisan.length > 0 && <DurumSatiri tur="dikkat" bas="Takvim çakışması var">{cakisan.join(', ')}.</DurumSatiri>}
       <button className="btn" disabled={!kod || !konu.trim() || !zaman}>Davet Gönder</button>
       <button type="button" className="btn2 kucuk gezinme" onClick={() => bitti()}>Vazgeç</button>
     </form>
@@ -125,7 +126,7 @@ function ToplantiAyrinti({ id, kisiler, geri }: { id: string; kisiler: Kisi[]; g
     <>
       <button className="btn2 kucuk gezinme" onClick={geri}>← Toplantılar</button>
       <h1>{t.konu}</h1>
-      {hata && <div className="hata" role="alert">{hata}</div>}
+      <SonucSatiri hata={hata} />
       <div className="ozet"><dl>
         <dt>Toplantı</dt><dd>{t.tpl_kod} {t.tur}</dd>
         <dt>Zaman</dt><dd>{saat(t.baslangic)} · {t.sure_dk} Dakika</dd>
@@ -192,17 +193,17 @@ function PeriyodikIsler() {
   useEffect(() => { void yk(); }, []);
   if (!v) return null;
   const tr = (x: string) => x.split('-').reverse().join('.');
-  return <><Bolum b="Periyodik İşler" /><div className="talimat-kartlar">{/* CEO 11.12.2026 */}{([['Gözden Geçirme Paketi', 'Karar için gereken verileri (açık uygunsuzluklar, şikâyetler, önceki karar) derleyip gösterir; kayıt değiştirmez.'], ['Gözden Geçirme Sonucu', 'Dönemin kararını (Sürdür, Koşullu Sürdür, Değiştir, Askıya Al) kaydeder; Askıya Al dışında sonraki tarih ilerler.'], ['Pasife Al / Etkinleştir', 'İşi durdurur veya yeniden başlatır; önce gerekçe yazılır.']] as const).map(([d, a]) => <div key={d} className="tk-kart"><span className="tk-dugme">{d}</span><span className="tk-aciklama">{a}</span></div>)}</div>{m && <div className="not" role="status">{m}</div>}
+  return <><Bolum b="Periyodik İşler" /><div className="talimat-kartlar">{/* CEO 11.12.2026 */}{([['Gözden Geçirme Paketi', 'Karar için gereken verileri (açık uygunsuzluklar, şikâyetler, önceki karar) derleyip gösterir; kayıt değiştirmez.'], ['Gözden Geçirme Sonucu', 'Dönemin kararını (Sürdür, Koşullu Sürdür, Değiştir, Askıya Al) kaydeder; Askıya Al dışında sonraki tarih ilerler.'], ['Pasife Al / Etkinleştir', 'İşi durdurur veya yeniden başlatır; önce gerekçe yazılır.']] as const).map(([d, a]) => <div key={d} className="tk-kart"><span className="tk-dugme">{d}</span><span className="tk-aciklama">{a}</span></div>)}</div><SonucSatiri m={m} />
     {v.tanimlar && v.isler.length > 0 && <div className="pi-gerekce"><label htmlFor="pi-g">Durum Değişikliği Gerekçesi</label><input id="pi-g" value={gr} onChange={(e) => setGr(e.target.value)} placeholder="Pasife almak veya etkinleştirmek için önce gerekçe yazınız" /></div>}
     <div className="pi-liste">{v.isler.length === 0 ? <div className="not">Tanımlı periyodik iş bulunmamaktadır.<div className="ilk-adim">İlk adım: Rolünüze periyodik iş tanımlandığında burada görünür.</div></div> : v.isler.map((x) => <div key={x.kimlik} className={x.aktif ? 'pi-kart' : 'pi-kart pasif'}>{/* CEO 11.12.2026 */}
       <div className="pi-ust"><b className="pi-ad">{x.ad}</b>{!x.aktif && <span className="rozet gri">Pasif</span>}</div>
       <div className="pi-bilgi"><span><i>Sahibi</i>{x.sahip_rol}</span><span><i>Periyot</i>{x.periyot_turu === 'Aylık' && x.periyot_ay > 1 ? `${x.periyot_ay} Ayda Bir` : x.periyot_turu}</span>{x.sonraki_tarih && <span><i>Sonraki</i><b>{tr(x.sonraki_tarih)}</b></span>}{x.son_karar && <span><i>Son Karar</i>{x.son_karar}</span>}</div>
       <div className="dugmeler">
-      {x.aktif && (x.sahibim || v.tanimlar) && x.periyot_turu === 'Olaya Bağlı' && <><label htmlFor={`pi-o-${x.kimlik}`}>Olay</label><input required id={`pi-o-${x.kimlik}`} value={ol[x.kimlik] ?? ''} onChange={(e) => setOl({ ...ol, [x.kimlik]: e.target.value })} /><button className="btn2 kucuk birincil" disabled={!ol[x.kimlik]?.trim()} onClick={() => void istek(`/periyodik-is/${x.kimlik}/olay`, { olay: ol[x.kimlik] }).then(() => { setOl({}); setM('Görev açıldı.'); }).catch((e) => setM(e.message))}>Olayı Kaydet</button></>}
+      {x.aktif && (x.sahibim || v.tanimlar) && x.periyot_turu === 'Olaya Bağlı' && <><label htmlFor={`pi-o-${x.kimlik}`}>Olay</label><input required id={`pi-o-${x.kimlik}`} value={ol[x.kimlik] ?? ''} onChange={(e) => setOl({ ...ol, [x.kimlik]: e.target.value })} /><button className="btn2 kucuk birincil" disabled={!ol[x.kimlik]?.trim()} onClick={() => void istek(`/periyodik-is/${x.kimlik}/olay`, { olay: ol[x.kimlik] }).then(() => { setOl({}); setM('Görev açıldı.'); }).catch((e) => setM(hataIletisi(e)))}>Olayı Kaydet</button></>}
       {x.aktif && (x.sahibim || v.tanimlar) && !['Günlük', 'Haftalık', 'Olaya Bağlı'].includes(x.periyot_turu) && <button className="btn2 kucuk birincil cerceve" onClick={() => setAcik(acik === x.kimlik ? '' : x.kimlik)}>Gözden Geçirme Sonucu</button>}
       {x.aktif && (x.sahibim || v.tanimlar) && !['Günlük', 'Haftalık', 'Olaya Bağlı'].includes(x.periyot_turu) && <GozdenGecirmePaketi id={x.kimlik} />}{/* YG-534, YG-804 */}
       {acik === x.kimlik && <GozdenGecirmeSonucu id={x.kimlik} kontroller={v.kontroller} bitti={() => { setAcik(''); setM('Gözden geçirme sonucu kaydedildi.'); void yk(); }} />}
-      {v.tanimlar && <button className="btn2 kucuk" disabled={!gr.trim()} onClick={() => void istek(`/periyodik-is/${x.kimlik}/durum`, { aktif: !x.aktif, gerekce: gr }).then(() => { setGr(''); return yk(); }).catch((e) => setM(e.message))}>{x.aktif ? 'Pasife Al' : 'Etkinleştir'}</button>}</div></div>)}</div>
+      {v.tanimlar && <button className="btn2 kucuk" disabled={!gr.trim()} onClick={() => void istek(`/periyodik-is/${x.kimlik}/durum`, { aktif: !x.aktif, gerekce: gr }).then(() => { setGr(''); return yk(); }).catch((e) => setM(hataIletisi(e)))}>{x.aktif ? 'Pasife Al' : 'Etkinleştir'}</button>}</div></div>)}</div>
     {v.tanimlar && <div className="form-kutu"><div className="fk-baslik">Yeni Periyodik İş</div>
       <label htmlFor="pi-a">İş Adı</label><input required id="pi-a" value={f.ad} onChange={(e) => setF({ ...f, ad: e.target.value })} />
       <div className="form-iki">
@@ -211,15 +212,15 @@ function PeriyodikIsler() {
       {f.periyotTuru === 'Aylık' && <div><label htmlFor="pi-p">Kaç Ayda Bir</label><input id="pi-p" inputMode="numeric" value={f.periyotAy} onChange={(e) => setF({ ...f, periyotAy: e.target.value })} /></div>}
       {f.periyotTuru !== 'Olaya Bağlı' && <div><label htmlFor="pi-t">İlk Tarih</label><input required id="pi-t" type="date" value={f.sonrakiTarih} onChange={(e) => setF({ ...f, sonrakiTarih: e.target.value })} /></div>}
       </div>
-      <div className="dugmeler sag"><button className="btn2 kucuk btn-olumlu" disabled={!f.ad.trim() || !f.sahipRol || (f.periyotTuru === 'Aylık' && !(Number(f.periyotAy) > 0)) || (f.periyotTuru !== 'Olaya Bağlı' && !f.sonrakiTarih)} onClick={() => void istek('/periyodik-is', { ...f, periyotAy: Number(f.periyotAy), sonrakiTarih: f.sonrakiTarih || undefined }).then(() => { setF({ ad: '', sahipRol: '', periyotTuru: 'Aylık', periyotAy: '1', sonrakiTarih: '' }); setM('Periyodik iş tanımlandı.'); return yk(); }).catch((e) => setM(e.message))}>Periyodik İş Tanımla</button></div></div>}</>;
+      <div className="dugmeler sag"><button className="btn2 kucuk btn-olumlu" disabled={!f.ad.trim() || !f.sahipRol || (f.periyotTuru === 'Aylık' && !(Number(f.periyotAy) > 0)) || (f.periyotTuru !== 'Olaya Bağlı' && !f.sonrakiTarih)} onClick={() => void istek('/periyodik-is', { ...f, periyotAy: Number(f.periyotAy), sonrakiTarih: f.sonrakiTarih || undefined }).then(() => { setF({ ad: '', sahipRol: '', periyotTuru: 'Aylık', periyotAy: '1', sonrakiTarih: '' }); setM('Periyodik iş tanımlandı.'); return yk(); }).catch((e) => setM(hataIletisi(e)))}>Periyodik İş Tanımla</button></div></div>}</>;
 }
 
 /** YG-534, YG-804: türüne göre derlenen gözden geçirme paketi ve önceki karar. */
 type Paket = { donem: string | null; tur: string; onceki: { donem: string; karar: string; aciklama: string; kosul: string | null } | null; acikUygunsuzluk: { sinif: string; n: number }[]; sikayet: { acik: number; yil: number }; karne?: { oneri: string; n: number }[]; belgeSuresi?: { dolmus: number; yaklasan: number }; isHacmi?: { is_emri: number; firma: number } };
 function GozdenGecirmePaketi({ id }: { id: string }) {
   const [p, setP] = useState<Paket | null>(null); const [m, setM] = useState('');
-  if (!p) return <button className="btn2 kucuk" onClick={() => void istek<Paket>(`/periyodik-is/${id}/paket`).then(setP).catch((e) => setM(e.message))}>Gözden Geçirme Paketi</button>;
-  return <div className="ozet" data-t="gg-paket">{m && <div className="not" role="status">{m}</div>}
+  if (!p) return <button className="btn2 kucuk" onClick={() => void istek<Paket>(`/periyodik-is/${id}/paket`).then(setP).catch((e) => setM(hataIletisi(e)))}>Gözden Geçirme Paketi</button>;
+  return <div className="ozet" data-t="gg-paket"><SonucSatiri m={m} />
     <div><b>Önceki Karar:</b> {p.onceki ? `${p.onceki.donem.split('-').reverse().join('.')} · ${p.onceki.karar} · ${p.onceki.aciklama}${p.onceki.kosul ? ` · Koşul: ${p.onceki.kosul}` : ''}` : 'İlk gözden geçirme'}</div>
     <div><b>Açık Uygunsuzluklar:</b> {p.acikUygunsuzluk.length ? p.acikUygunsuzluk.map((x) => `${x.sinif}: ${x.n}`).join(' · ') : 'Yok'}</div>
     <div><b>Şikâyetler:</b> Açık {p.sikayet.acik} · Son 12 ay {p.sikayet.yil}</div>
@@ -234,13 +235,13 @@ function GozdenGecirmeSonucu({ id, kontroller: ortak, bitti }: { id: string; kon
   const [kontroller, setKontroller] = useState<string[]>(ortak); // TZ-5: ortak maddeler + işe özgü onaylı sorular
   useEffect(() => { void istek<string[]>(`/periyodik-is/${id}/kontrol-listesi`).then(setKontroller).catch(() => setKontroller(ortak)); }, [id]);
   const [k, setK] = useState<Record<string, string>>({}); const [f, setF] = useState({ karar: 'Sürdür', aciklama: '', kosul: '', yeniPeriyotAy: '' }); const [m, setM] = useState('');
-  return <div className="ozet">{m && <div className="not" role="status">{m}</div>}
+  return <div className="ozet"><SonucSatiri m={m} />
     {kontroller.map((x, n) => <div key={x}><label htmlFor={`gg-${id}-${n}`}>{x}</label><select required id={`gg-${id}-${n}`} value={k[x] ?? ''} onChange={(e) => setK({ ...k, [x]: e.target.value })}><option value="">Seçiniz</option>{['Evet', 'Hayır', 'Uygulanamaz'].map((s) => <option key={s}>{s}</option>)}</select></div>)}
     <label htmlFor={`gg-${id}-k`}>Karar</label><select id={`gg-${id}-k`} value={f.karar} onChange={(e) => setF({ ...f, karar: e.target.value })}>{['Sürdür', 'Koşullu Sürdür', 'Değiştir', 'Askıya Al'].map((s) => <option key={s}>{s}</option>)}</select>
     {f.karar === 'Koşullu Sürdür' && <><label htmlFor={`gg-${id}-o`}>Koşul</label><input id={`gg-${id}-o`} value={f.kosul} onChange={(e) => setF({ ...f, kosul: e.target.value })} /></>}
     {f.karar === 'Değiştir' && <><label htmlFor={`gg-${id}-p`}>Yeni Periyot (Ay)</label><input id={`gg-${id}-p`} inputMode="numeric" value={f.yeniPeriyotAy} onChange={(e) => setF({ ...f, yeniPeriyotAy: e.target.value })} /></>}
     <label htmlFor={`gg-${id}-a`}>Açıklama</label><input required id={`gg-${id}-a`} value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} />
-    <button className="btn2 kucuk birincil" disabled={kontroller.some((x) => !k[x]) || !f.aciklama.trim()} onClick={() => void istek(`/periyodik-is/${id}/sonuc`, { karar: f.karar, kontroller: k, aciklama: f.aciklama, kosul: f.kosul || undefined, yeniPeriyotAy: f.yeniPeriyotAy ? Number(f.yeniPeriyotAy) : undefined }).then(bitti).catch((e) => setM(e.message))}>Sonucu Kaydet</button></div>;
+    <button className="btn2 kucuk birincil" disabled={kontroller.some((x) => !k[x]) || !f.aciklama.trim()} onClick={() => void istek(`/periyodik-is/${id}/sonuc`, { karar: f.karar, kontroller: k, aciklama: f.aciklama, kosul: f.kosul || undefined, yeniPeriyotAy: f.yeniPeriyotAy ? Number(f.yeniPeriyotAy) : undefined }).then(bitti).catch((e) => setM(hataIletisi(e)))}>Sonucu Kaydet</button></div>;
 }
 
 type GgSoru = { kimlik: string; periyodik_ad: string; soru: string; sira: number; onayli: boolean; aktif: boolean };
@@ -250,11 +251,11 @@ export function GozdenGecirmeSorulari() {
   const yk = () => istek<{ yetkili: boolean; sorular: GgSoru[] }>('/gozden-gecirme-sorulari').then((r) => setL(r.yetkili ? r.sorular : null)).catch(() => setL(null));
   useEffect(() => { void yk(); }, []);
   if (!l) return null;
-  const gonder = (g: object, ok: string) => void istek('/gozden-gecirme-sorulari', g).then(() => { setM(ok); return yk(); }).catch((e) => setM(e.message));
+  const gonder = (g: object, ok: string) => void istek('/gozden-gecirme-sorulari', g).then(() => { setM(ok); return yk(); }).catch((e) => setM(hataIletisi(e)));
   const turler = [...new Set(l.map((x) => x.periyodik_ad))];
   return <><Bolum b="Gözden Geçirme Soruları" />
     
-    {m && <div className="not" role="status">{m}</div>}
+    <SonucSatiri m={m} />
     <div className="not">{l.filter((x) => !x.onayli && x.aktif).length} soru onay bekliyor.</div>
     {l.some((x) => !x.onayli && x.aktif) && <div className="dugmeler"><button className="btn evet kucuk" onClick={() => gonder({ onayla: l.filter((x) => !x.onayli && x.aktif).map((x) => x.kimlik) }, 'Bekleyen sorular onaylandı.')}>Bekleyenlerin Tümünü Onayla</button></div>}
     {turler.map((tur) => <details key={tur}><summary>{tur} · {l.filter((x) => x.periyodik_ad === tur && x.aktif).length} soru</summary>

@@ -1,4 +1,5 @@
 import { OnayaGonder } from './Dugme';
+import { SonucSatiri, hataIletisi } from './DurumSatiri';
 import { Bos } from './Bos';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
@@ -12,9 +13,9 @@ export function SigortaPerformans() {
   const yk = () => istek<NonNullable<typeof v>>('/sigorta-performans').then(setV).catch(() => setV(null));
   useEffect(() => { void yk(); }, []);
   if (!v) return null;
-  const is = (p: Promise<unknown>, s: string) => void p.then(() => { setM(s); return yk(); }).catch((e) => setM(e.message));
+  const is = (p: Promise<unknown>, s: string) => void p.then(() => { setM(s); return yk(); }).catch((e) => setM(hataIletisi(e)));
   const z = (s: string) => new Date(s).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-  return <details><summary>Sigortacı Aylık Performans Raporları</summary><Talimat b="Sigortacı Aylık Performans Raporları" />{m && <div className="not" role="status">{m}</div>}
+  return <details><summary>Sigortacı Aylık Performans Raporları</summary><Talimat b="Sigortacı Aylık Performans Raporları" /><SonucSatiri m={m} />
     {v.raporlar.length ? <div className="tablo"><STablo className="kartli"><thead><tr><th>Sigortacı</th><th className="sut-dar">Dönem</th><th className="sut-dar">Durum</th><th className="sut-dar">Veri Son</th><th className="sut-dar">Rapor Son</th><th className="tutar">Dosya</th><th className="tutar">Kapanan</th><th className="tutar">Ortalama Süre (Gün)</th><th className="tutar">Süre Uyumu</th><th className="tutar">Şikâyet</th><th>Müdür Notu</th><th>İşlem</th></tr></thead>
       <tbody>{v.raporlar.map((r) => <tr key={r.kimlik}><td data-ad="Sigortacı"><b>{r.sigortaci_adi}</b></td><td data-ad="Dönem" className="sut-dar">{r.donem}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${r.durum === 'Veri Bekleniyor' ? 'sari' : durumRenk(r.durum)}`}>{r.durum}</em></td><td data-ad="Veri Son" className="sut-dar">{z(r.veri_son)}</td><td data-ad="Rapor Son" className="sut-dar">{z(r.hazir_son)}</td><td data-ad="Dosya" className="tutar">{r.veri ? r.veri.dosyaSayisi : '—'}</td><td data-ad="Kapanan" className="tutar">{r.veri ? r.veri.kapananDosya : '—'}</td><td data-ad="Ortalama Süre (Gün)" className="tutar">{r.veri ? r.veri.ortalamaDosyaSuresiGun ?? '—' : '—'}</td><td data-ad="Süre Uyumu" className="tutar">{r.veri && r.veri.sureUyumuYuzde !== null ? `%${r.veri.sureUyumuYuzde}` : '—'}</td><td data-ad="Şikâyet" className="tutar">{r.veri ? r.veri.sikayet : '—'}</td><td data-ad="Müdür Notu">{r.mudur_notu || '—'}</td><td data-ad="İşlem">
       <div className="tam">{v.my && r.durum === 'Veri Bekleniyor' && <button className="btn2 kucuk birincil" onClick={() => is(istek(`/sigorta-performans/${r.kimlik}/veri`, {}), 'Veri kaydedildi; Müdüre iletildi.')}>Veriyi Kaydet</button>}

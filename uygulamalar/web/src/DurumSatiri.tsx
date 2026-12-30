@@ -32,3 +32,16 @@ export function DurumSatiri({ tur, bas, children, islem, dugme, className, alanl
     {dugme && <div className="ds-dugme">{dugme}</div>}
   </div>;
 }
+
+/**
+ * DRM-1 (CEO 30.12.2026): işlem sonucu iletisi tek satırlık durum satırıdır: başarı yeşil tamam, hata kırmızı engel. Hata iletisi hataIletisi ile işaretlenir
+ * (görünmez ayraç); işaretsiz ileti başarıdır. Boşsa hiçbir şey çizilmez.
+ */
+const HATA_ISARETI = '\u2063';
+export const hataIletisi = (e: unknown) => HATA_ISARETI + (e instanceof Error ? e.message : String(e));
+export function SonucSatiri({ m, hata }: { m?: string | null; /** Ayrı tutulan hata metni (Mesaj bileşenleri). */ hata?: string | null }) {
+  if (hata) return <DurumSatiri tur="engel" bas={hata} />;
+  if (!m) return null;
+  const h = m.startsWith(HATA_ISARETI);
+  return <DurumSatiri tur={h ? 'engel' : 'tamam'} bas={h ? m.slice(1) : m} />;
+}

@@ -1,4 +1,5 @@
 import { Bolum } from './BolumAciklama';
+import { SonucSatiri } from './DurumSatiri';
 import { useEffect, useState, type ReactNode } from 'react';
 import { STablo } from './SiraliTablo';
 import { useIlkOn } from './SiradakiAdim';
@@ -9,7 +10,7 @@ const Blok = ({ baslik, children }: { baslik: string; children: ReactNode }) => 
 function useYap(yenile: () => unknown) {
   const [hata, setHata] = useState(''); const [not, setNot] = useState('');
   const yap = async (f: () => Promise<any>, tamam?: string) => { setHata(''); setNot(''); try { const r = await f(); if (tamam) setNot(tamam); await yenile(); return r; } catch (x) { setHata((x as Error).message); } };
-  const Mesaj = () => <>{hata && <div className="hata" role="alert">{hata}</div>}{not && <div className="not" role="status">{not}</div>}</>;
+  const Mesaj = () => <SonucSatiri hata={hata} m={not} />; // DRM-1: hata kırmızı engel, sonuç yeşil tamam
   return { yap, Mesaj };
 }
 

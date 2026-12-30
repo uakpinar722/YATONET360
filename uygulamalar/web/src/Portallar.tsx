@@ -1,4 +1,5 @@
 import { EksikSatiri, eksikAlanlar, ilkEksigeGit, type EksikAlan } from './Eksik';
+import { SonucSatiri, hataIletisi } from './DurumSatiri';
 import { ResmiListeSecimi } from './ListeKutusu';
 import { Aciklama } from './Aciklama';
 import { OnayKoduYardim } from './DenemeKodu';
@@ -28,7 +29,7 @@ const sayi = (x: string) => sayiOku(x);
 function useYap(yenile: () => unknown) {
   const [hata, setHata] = useState(''); const [not_, setNot] = useState('');
   const yap = async (f: () => Promise<unknown>, t?: string) => { setHata(''); setNot(''); try { await f(); if (t) setNot(t); await yenile(); } catch (x) { setHata((x as Error).message); } };
-  const Mesaj = () => <>{hata && <div className="hata" role="alert">{hata}</div>}{not_ && <div className="not" role="status">{not_}</div>}</>;
+  const Mesaj = () => <SonucSatiri hata={hata} m={not_} />; // DRM-1: hata kırmızı engel, sonuç yeşil tamam
   return { yap, Mesaj };
 }
 
@@ -115,11 +116,11 @@ export function GunlukKayit({ isEmri, yap }: { isEmri: string; yap: (f: () => Pr
   const TK = `gunluk:${isEmri}`; const [f, setF] = useTaslakDurum(TK, 'f', { faaliyet: '', olcumler: '', engel: '', sonrakiPlan: '', sorumlu: '', sahaDuzeni: '' }); const [fot, setFot] = useState<string[]>([]); // TST-E
   const [konum, setKonum] = useState<{ enlem: number; boylam: number } | null>(null); const [fm, setFm] = useState('');
   // YG-493, YG-500 (KVKK-1): konum yalnız kullanıcı "Konumumu Kaydet"e dokununca ve AYD-KONUM aydınlatmasıyla verilen izinle alınır.
-  const konumAl = () => navigator.geolocation?.getCurrentPosition((p) => setKonum({ enlem: p.coords.latitude, boylam: p.coords.longitude }), () => setFm('Konum alınamadı.'), { timeout: 10000, maximumAge: 60_000 });
+  const konumAl = () => navigator.geolocation?.getCurrentPosition((p) => setKonum({ enlem: p.coords.latitude, boylam: p.coords.longitude }), () => setFm(hataIletisi('Konum alınamadı.')), { timeout: 10000, maximumAge: 60_000 });
   // ZOR-1: Günü Kapat için eksik alanlar adıyla; eksikle basılınca ilk eksik alana gidilir.
   const alanlar: EksikAlan[] = [{ ad: 'Yapılan Faaliyet', id: `gl-f-${isEmri}`, dolu: Boolean(f.faaliyet.trim()) }, { ad: 'Fotoğraf', id: `gl-foto-${isEmri}`, dolu: fot.length > 0 }, { ad: 'Ölçümler', id: `gl-o-${isEmri}`, dolu: Boolean(f.olcumler.trim()) }, { ad: 'Engel', id: `gl-e-${isEmri}`, dolu: Boolean(f.engel.trim()) }, { ad: 'Sonraki Plan', id: `gl-p-${isEmri}`, dolu: Boolean(f.sonrakiPlan.trim()) }, { ad: 'Sorumlu', id: `gl-s-${isEmri}`, dolu: Boolean(f.sorumlu.trim()) }];
   const eksik = eksikAlanlar(alanlar).map((a) => a.ad);
-  const kaydet = (kapat: boolean) => { if (kapat && ilkEksigeGit(alanlar)) { setFm(`Günü kapatmak için eksik: ${eksik.join(', ')}.`); return; } void yap(() => istek(`/firma-portal/is-emri/${isEmri}/gunluk`, { ...f, fotograflar: fot, kapat, ...(konum ?? {}) }).then((x) => { taslakTemizle(TK); return x; }), kapat ? 'Gün kapatıldı.' : 'Kayıt saklandı.'); };
+  const kaydet = (kapat: boolean) => { if (kapat && ilkEksigeGit(alanlar)) { setFm(hataIletisi(`Günü kapatmak için eksik: ${eksik.join(', ')}.`)); return; } void yap(() => istek(`/firma-portal/is-emri/${isEmri}/gunluk`, { ...f, fotograflar: fot, kapat, ...(konum ?? {}) }).then((x) => { taslakTemizle(TK); return x; }), kapat ? 'Gün kapatıldı.' : 'Kayıt saklandı.'); };
   const fotoCek = async (d: File) => {
     const q = new URLSearchParams({ ad: `Günlük Fotoğrafı ${new Date().toLocaleString('tr-TR')}`, tur: 'Saha Fotoğrafı', bagTuru: 'İş Emri', bagKimligi: isEmri, kaynak: 'Sistem', dosya: d.name || 'foto.jpg', kamera: '1', ...(konum ? { enlem: String(konum.enlem), boylam: String(konum.boylam) } : {}) });
     const rn = window.ReactNativeWebView;
@@ -127,7 +128,7 @@ export function GunlukKayit({ isEmri, yap }: { isEmri: string; yap: (f: () => Pr
       const veri = await new Promise<string>((c) => { const r = new FileReader(); r.onload = () => c(String(r.result).split(',')[1] ?? ''); r.readAsDataURL(d); });
       rn.postMessage(JSON.stringify({ tur: 'foto-kuyruk', sorgu: q.toString(), tip: d.type || 'image/jpeg', veri })); setFm('Fotoğraf cihazda şifreli olarak saklandı; bağlantı gelince yüklenecek.'); return;
     }
-    const r = await belgeGonder(q, d); const j = await r.json().catch(() => ({})); if (!r.ok) { setFm(j.hata ?? 'Fotoğraf yüklenemedi.'); return; }
+    const r = await belgeGonder(q, d); const j = await r.json().catch(() => ({})); if (!r.ok) { setFm(hataIletisi(j.hata ?? 'Fotoğraf yüklenemedi.')); return; }
     setFot([...fot, j.belge]); setFm('Fotoğraf eklendi.');
   };
   return (
@@ -136,7 +137,7 @@ export function GunlukKayit({ isEmri, yap }: { isEmri: string; yap: (f: () => Pr
       <label htmlFor={`gl-f-${isEmri}`}>Yapılan Faaliyet</label><input required id={`gl-f-${isEmri}`} value={f.faaliyet} onChange={(e) => setF({ ...f, faaliyet: e.target.value })} />
       <FotografListesi id={`gl-foto-${isEmri}`} etiket="Günlük Fotoğrafları *" degerler={fot} degis={setFot} bagTuru="İş Emri" bagKimligi={isEmri} tur="İş Emri Kanıtı" />{/* FOT-1; çevrimdışı kuyruklu çekim aşağıdaki Fotoğraf Çek ile sürer */}
       <IzinKapisi tur="Kamera"><label htmlFor={`gl-k-${isEmri}`}>Fotoğraf Çek</label><input id={`gl-k-${isEmri}`} type="file" accept="image/*" capture="environment" onChange={(e) => { const d = e.target.files?.[0]; e.target.value = ''; if (d) void fotoCek(d); }} /></IzinKapisi>
-      {fm && <div className="not" role="status">{fm}</div>}{konum ? <div className="not">Konum kayda eklenecek.</div> : <IzinKapisi tur="Konum"><button className="btn2 kucuk birincil" onClick={konumAl}>Konumumu Kaydet</button></IzinKapisi>}
+      <SonucSatiri m={fm} />{konum ? <div className="not">Konum kayda eklenecek.</div> : <IzinKapisi tur="Konum"><button className="btn2 kucuk birincil" onClick={konumAl}>Konumumu Kaydet</button></IzinKapisi>}
       <label htmlFor={`gl-o-${isEmri}`}>Ölçümler</label><input required id={`gl-o-${isEmri}`} value={f.olcumler} onChange={(e) => setF({ ...f, olcumler: e.target.value })} />
       <label htmlFor={`gl-e-${isEmri}`}>Engel</label><input required id={`gl-e-${isEmri}`} value={f.engel} onChange={(e) => setF({ ...f, engel: e.target.value })} />
       <label htmlFor={`gl-p-${isEmri}`}>Bir Sonraki Çalışma Günü Planı</label><input required id={`gl-p-${isEmri}`} value={f.sonrakiPlan} onChange={(e) => setF({ ...f, sonrakiPlan: e.target.value })} />
@@ -262,8 +263,8 @@ export function FirmaPersoneli() {
   useEffect(() => { void yk(); void istek<{ kurum: { kimlik: string } }>('/kurum/hesap').then((h) => setKurum(h.kurum.kimlik)).catch(() => setKurum('')); }, []);
   const eskiKritik = l.find((x) => x.kimlik === yer)?.kritik;
   const tr = (x: string | null) => x ? x.split('-').reverse().join('.') : '-';
-  return <><Bolum b="Personelimiz" />{m && <div className="not" role="status">{m}</div>}
-    <div className="ozet">{l.length === 0 && <Bos m="Kayıt bulunmamaktadır." adim="Personelinizi bu bölümdeki formla ekleyiniz." />}{l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Ad Soyad</th><th>Görev</th><th className="sut-dar">Kritik</th><th>Eşdeğerlik Sonucu</th><th className="sut-dar">İSG Eğitimi Bitişi</th><th>Yetki Belgesi</th><th className="sut-dar">İşlem</th></tr></thead><tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Ad Soyad"><b>{x.ad_soyad}</b></td><td data-ad="Görev">{x.gorev}</td><td data-ad="Kritik" className="sut-dar">{x.kritik ? <em className="rozet kirmizi">Kritik</em> : '—'}</td><td data-ad="Eşdeğerlik Sonucu">{x.esdegerlik_sonucu || '—'}</td><td data-ad="İSG Eğitimi Bitişi" className="sut-dar">{tr(x.isg_egitim_bitis)}</td><td data-ad="Yetki Belgesi">{x.yetki_belgesi ? `${x.yetki_belgesi}: ${tr(x.yetki_belgesi_bitis)}` : '—'}</td><td data-ad="İşlem" className="sut-dar">{x.aktif ? <button className="btn2 kucuk hayir cerceve" onClick={() => window.confirm(`${x.ad_soyad} ayrıldı olarak kaydedilsin mi? Ekip kartları kapanır.`) && void istek(`/firma-portal/personel/${x.kimlik}/ayrildi`, {}).then(() => { setM('Ayrılış kaydedildi; ekip kartları kapandı.'); return yk(); }).catch((e) => setM(e.message))}>Ayrıldı</button> : <em className="rozet gri">Ayrıldı</em>}</td></tr>)}</tbody></STablo></div>}</div>
+  return <><Bolum b="Personelimiz" /><SonucSatiri m={m} />
+    <div className="ozet">{l.length === 0 && <Bos m="Kayıt bulunmamaktadır." adim="Personelinizi bu bölümdeki formla ekleyiniz." />}{l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Ad Soyad</th><th>Görev</th><th className="sut-dar">Kritik</th><th>Eşdeğerlik Sonucu</th><th className="sut-dar">İSG Eğitimi Bitişi</th><th>Yetki Belgesi</th><th className="sut-dar">İşlem</th></tr></thead><tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Ad Soyad"><b>{x.ad_soyad}</b></td><td data-ad="Görev">{x.gorev}</td><td data-ad="Kritik" className="sut-dar">{x.kritik ? <em className="rozet kirmizi">Kritik</em> : '—'}</td><td data-ad="Eşdeğerlik Sonucu">{x.esdegerlik_sonucu || '—'}</td><td data-ad="İSG Eğitimi Bitişi" className="sut-dar">{tr(x.isg_egitim_bitis)}</td><td data-ad="Yetki Belgesi">{x.yetki_belgesi ? `${x.yetki_belgesi}: ${tr(x.yetki_belgesi_bitis)}` : '—'}</td><td data-ad="İşlem" className="sut-dar">{x.aktif ? <button className="btn2 kucuk hayir cerceve" onClick={() => window.confirm(`${x.ad_soyad} ayrıldı olarak kaydedilsin mi? Ekip kartları kapanır.`) && void istek(`/firma-portal/personel/${x.kimlik}/ayrildi`, {}).then(() => { setM('Ayrılış kaydedildi; ekip kartları kapandı.'); return yk(); }).catch((e) => setM(hataIletisi(e)))}>Ayrıldı</button> : <em className="rozet gri">Ayrıldı</em>}</td></tr>)}</tbody></STablo></div>}</div>
     {!form ? <div className="dugmeler"><button type="button" className="btn2 birincil" onClick={() => setForm(true)}>Personel Ekle</button></div> : <>
     <div className="yan"><label htmlFor="fp-a">Ad Soyad</label><input id="fp-a" value={f.ad} onChange={(e) => setF({ ...f, ad: e.target.value })} />
     <label htmlFor="fp-g">Görevi</label><input id="fp-g" value={f.gorev} onChange={(e) => setF({ ...f, gorev: e.target.value })} />
@@ -275,7 +276,7 @@ export function FirmaPersoneli() {
     <label htmlFor="fp-y">Yerine Geçtiği Personel</label><select id="fp-y" value={yer} onChange={(e) => setYer(e.target.value)}><option value="">Yok</option>{l.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.ad_soyad}{x.kritik ? ' (Kritik)' : ''}</option>)}</select>
     {eskiKritik && kurum && <BelgeSec ad="Yeterlilik Belgesi" bagTuru="Kuruluş" bagKimligi={kurum} deger={yb} sec={setYb} />}
     <label><input type="checkbox" checked={kv} onChange={(e) => setKv(e.target.checked)} /> Bu personele Çözüm Ortağı Aydınlatma Metni iletilmiştir.</label>
-    <EksikSatiri eylem="Personel kaydedilemez" eksik={[Boolean(eskiKritik) && !yb && 'Yeterlilik Belgesi', !kv && 'Aydınlatma Metni Onayı'].filter((x): x is string => Boolean(x))} /><button className="btn2 birincil" disabled={(Boolean(eskiKritik) && !yb) || !kv} onClick={() => void istek('/firma-portal/personel', { ...f, kvkk03: kv, isgBitis: f.isgBitis || undefined, belgeBitis: f.belgeBitis || undefined, kritik: kr, yerine: yer || undefined, yeterlilikBelgesi: yb || undefined }).then(() => { setF({ ad: '', gorev: '', telefon: '', isgBitis: '', belge: '', belgeBitis: '' }); setKr(false); setKv(false); setYer(''); setYb(''); setForm(false); setM('Personel kaydedildi.'); return yk(); }).catch((e) => setM(e.message))}>Personeli Kaydet</button><button type="button" className="btn2" onClick={() => setForm(false)}>Vazgeç</button></>}<SahaOryantasyonu /></>;
+    <EksikSatiri eylem="Personel kaydedilemez" eksik={[Boolean(eskiKritik) && !yb && 'Yeterlilik Belgesi', !kv && 'Aydınlatma Metni Onayı'].filter((x): x is string => Boolean(x))} /><button className="btn2 birincil" disabled={(Boolean(eskiKritik) && !yb) || !kv} onClick={() => void istek('/firma-portal/personel', { ...f, kvkk03: kv, isgBitis: f.isgBitis || undefined, belgeBitis: f.belgeBitis || undefined, kritik: kr, yerine: yer || undefined, yeterlilikBelgesi: yb || undefined }).then(() => { setF({ ad: '', gorev: '', telefon: '', isgBitis: '', belge: '', belgeBitis: '' }); setKr(false); setKv(false); setYer(''); setYb(''); setForm(false); setM('Personel kaydedildi.'); return yk(); }).catch((e) => setM(hataIletisi(e)))}>Personeli Kaydet</button><button type="button" className="btn2" onClick={() => setForm(false)}>Vazgeç</button></>}<SahaOryantasyonu /></>;
 }
 
 /** YG-424: Görevli Ekip Kartı; firma unvanı yazılmaz, QR doğrulamaya gider. */
@@ -634,11 +635,11 @@ export function SahaOryantasyonu() {
   const yk = () => Promise.all([istek<typeof l>('/firma-portal/oryantasyon').then(setL), istek<typeof p>('/firma-portal/personel').then((x) => setP(x.filter((y) => y.aktif)))]).catch(() => undefined);
   useEffect(() => { void yk(); }, []);
   if (!l.length) return null;
-  return <><Bolum b="Saha Oryantasyonu" />{m && <div className="not" role="status">{m}</div>}
+  return <><Bolum b="Saha Oryantasyonu" /><SonucSatiri m={m} />
     {l.map((d) => <details className="ozet" key={d.kimlik}><summary>{d.ad} · Sürüm {d.surum} · {d.verilenler.length}/{p.length} personel</summary>
       <div className="not" style={{ whiteSpace: 'pre-wrap' }}>{d.icerik}</div>
       {p.filter((x) => !d.verilenler.includes(x.kimlik)).map((x) => <label key={x.kimlik}><input type="checkbox" checked={(sec[d.kimlik] ?? []).includes(x.kimlik)} onChange={(e) => setSec({ ...sec, [d.kimlik]: e.target.checked ? [...(sec[d.kimlik] ?? []), x.kimlik] : (sec[d.kimlik] ?? []).filter((z) => z !== x.kimlik) })} /> {x.ad_soyad}</label>)}
-      <button className="btn2 kucuk evet" disabled={!(sec[d.kimlik] ?? []).length} onClick={() => void istek(`/firma-portal/oryantasyon/${d.kimlik}`, { personel: sec[d.kimlik] }).then(() => { setM('Oryantasyon kaydedildi.'); setSec({ ...sec, [d.kimlik]: [] }); return yk(); }).catch((e) => setM(e.message))}>Oryantasyon Verildi</button></details>)}</>;
+      <button className="btn2 kucuk evet" disabled={!(sec[d.kimlik] ?? []).length} onClick={() => void istek(`/firma-portal/oryantasyon/${d.kimlik}`, { personel: sec[d.kimlik] }).then(() => { setM('Oryantasyon kaydedildi.'); setSec({ ...sec, [d.kimlik]: [] }); return yk(); }).catch((e) => setM(hataIletisi(e)))}>Oryantasyon Verildi</button></details>)}</>;
 }
 
 /** YG-994: kurum yöneticisi kullanıcıların işlevini (Teklif ve Mali, Saha, Kalite, Yönetici) belirler; işlem bu işleve göre sınırlanır. */
@@ -647,8 +648,8 @@ export function FirmaKullaniciIslevleri() {
   const yk = () => istek<NonNullable<typeof v>>('/firma-portal/kullanicilar').then(setV).catch(() => setV(null));
   useEffect(() => { void yk(); }, []);
   if (!v) return null;
-  const degis = (k: { kimlik: string; islevler: string[] }, x: string, acik: boolean) => void istek(`/firma-portal/kullanici/${k.kimlik}/islev`, { islevler: acik ? [...k.islevler, x] : k.islevler.filter((z) => z !== x) }).then(() => { setM('Kullanıcı işlevi güncellendi.'); return yk(); }).catch((e) => setM(e.message));
-  return <><Bolum b="Kullanıcı İşlevleri" />{m && <div className="not" role="status">{m}</div>}
+  const degis = (k: { kimlik: string; islevler: string[] }, x: string, acik: boolean) => void istek(`/firma-portal/kullanici/${k.kimlik}/islev`, { islevler: acik ? [...k.islevler, x] : k.islevler.filter((z) => z !== x) }).then(() => { setM('Kullanıcı işlevi güncellendi.'); return yk(); }).catch((e) => setM(hataIletisi(e)));
+  return <><Bolum b="Kullanıcı İşlevleri" /><SonucSatiri m={m} />
     {v.kullanicilar.map((k) => <div className="ozet" key={k.kimlik}><b>{k.ad_soyad}</b>
       <div className="kanallar">{v.islevler.map((x) => <label key={x} className="kutu"><input type="checkbox" checked={k.islevler.includes(x)} disabled={!v.yonetici} onChange={(e) => degis(k, x, e.target.checked)} /><span>{x}</span></label>)}</div></div>)}</>;
 }

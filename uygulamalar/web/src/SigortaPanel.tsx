@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { SonucSatiri, hataIletisi } from './DurumSatiri';
 import { istek } from './api';
 import { Bolum, Talimat } from './BolumAciklama';
 import { STablo, durumRenk } from './SiraliTablo';
@@ -18,10 +19,10 @@ export function SigortaPanel() {
   const yk = () => istek<V>('/sigorta-panel').then(setV).catch(() => setV(null));
   useEffect(() => { void yk(); }, []);
   if (!v) return null;
-  const is = (p: Promise<unknown>, t: string) => void p.then(() => { setM(t); setG({}); return yk(); }).catch((e) => setM(e.message));
+  const is = (p: Promise<unknown>, t: string) => void p.then(() => { setM(t); setG({}); return yk(); }).catch((e) => setM(hataIletisi(e)));
   const al = (k: string, et: string, tur = 'text') => <><label htmlFor={`sp-${k}`}>{et}</label><input id={`sp-${k}`} type={tur} value={g[k] ?? ''} onChange={(e) => setG({ ...g, [k]: e.target.value })} /></>;
   const sirket = (k: string) => <><label htmlFor={`sp-${k}`}>Sigorta Şirketi</label><select id={`sp-${k}`} value={g[k] ?? ''} onChange={(e) => setG({ ...g, [k]: e.target.value })}><option value="">Seçiniz</option>{v.sirketler.map((s) => <option key={s.tsb_kodu} value={s.tsb_kodu}>{s.tam_unvan}</option>)}</select></>;
-  return <details><summary>Sigorta ve Panel</summary><Talimat b="Sigorta ve Panel" />{m && <div className="not" role="status">{m}</div>}
+  return <details><summary>Sigorta ve Panel</summary><Talimat b="Sigorta ve Panel" /><SonucSatiri m={m} />
     <Bolum b="Kurumsal İtibar Riski" />
     {v.itibar.length === 0 && <Bos m="Açık itibar riski kaydı bulunmamaktadır." adim="Kurumun itibarını etkileyebilecek bir durum olduğunda aşağıdan bildiriniz; Strateji ve Paydaş İlişkileri Direktörüne acil kart düşer." />}
     {v.itibar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Konu</th><th className="sut-dar">Dosya</th><th className="sut-dar">Durum</th><th className="sut-dar" /></tr></thead>
