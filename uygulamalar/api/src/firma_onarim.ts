@@ -28,16 +28,22 @@ async function paketliTeklif(db: Db, dosya: string) {
     WHERE f.dosya_ref = $1 AND f.statu = 'Karar' AND f.karar = ANY($2) AND f.ana_teklif_ref IS NULL AND f.teklif_turu = 'Fiyat Teklifi' ORDER BY f.karar_zamani DESC NULLS LAST LIMIT 1`, [dosya, ONAYLI])).rows[0] as { kimlik: string; teklif_no: string; cetvel_ref: string; kurulus_ref: string; kn: string } | undefined;
 }
 
-/** DMO-4: onaylı tekliften firma bedeli: onaylanan, masraf dışı kalemlerin firma maliyeti (birim maliyet × miktar) toplamı; taslakKalemleri ile aynı kural. */
+/**
+ * DMO-4: onaylı tekliften firma bedeli: onaylanan, masraf dışı kalemlerin firma maliyeti (birim maliyet × miktar) toplamı; taslakKalemleri ile aynı kural.
+ * MLZ-1 A (CEO 30.12.2026): malzemesini LGM tedarik ettiği (tedarikçi fiyatlı) kalem firma bedeline girmez; firma yalnız kendi işçiliğini ve kendi malzemesini alır.
+ * Kalem iş emrinde kalır (firma uygular), bedeli LGM'nin tedarik siparişindedir.
+ */
+export const firmaBedeliKalemi = (k: { lgm_tedarik?: boolean }) => !k.lgm_tedarik;
+const LGM_MALZEME = ' (malzemeyi LGM tedarik eder; firma bedeline dahil değildir)';
 export async function tekliftenFirmaBedeli(db: Db, teklif: string, siralar: number[] | null = null): Promise<number> {
-  const l = (await taslakKalemleri(db, teklif)).filter((k) => !siralar || siralar.includes(k.sira_no));
+  const l = (await taslakKalemleri(db, teklif)).filter((k) => (!siralar || siralar.includes(k.sira_no)) && firmaBedeliKalemi(k));
   return R2(l.reduce((a, k) => a + R2(Number(k.birim_maliyet_eur ?? 0) * Number(k.miktar)), 0));
 }
 
 /** Taslağın kalemleri: onaylanan, masraf dışı teklif kalemleri; kabul ölçütü kapsam satırından, firma birim fiyatı teklif kaleminin maliyetinden (firma fiyatı). */
 export async function taslakKalemleri(db: Db, teklif: string) {
-  return (await db.query(`SELECT k.sira_no, k.aciklama, k.miktar, k.birim, k.birim_maliyet_eur, s.satir_kodu, s.kabul_olcutu FROM fiyat_teklifi_kalemi k LEFT JOIN kapsam_satiri s ON s.kimlik = k.satir_ref
-    WHERE k.teklif_ref = $1 AND k.onay_durumu = 'Onaylandı' AND k.bedel_turu <> 'Masraf' ORDER BY k.sira_no`, [teklif])).rows as { sira_no: number; aciklama: string; miktar: string; birim: string; birim_maliyet_eur: string | null; satir_kodu: string | null; kabul_olcutu: string | null }[];
+  return (await db.query(`SELECT k.sira_no, k.aciklama, k.miktar, k.birim, k.birim_maliyet_eur, (k.tedarikci_kalem_ref IS NOT NULL) lgm_tedarik, s.satir_kodu, s.kabul_olcutu FROM fiyat_teklifi_kalemi k LEFT JOIN kapsam_satiri s ON s.kimlik = k.satir_ref
+    WHERE k.teklif_ref = $1 AND k.onay_durumu = 'Onaylandı' AND k.bedel_turu <> 'Masraf' ORDER BY k.sira_no`, [teklif])).rows as { sira_no: number; aciklama: string; miktar: string; birim: string; birim_maliyet_eur: string | null; lgm_tedarik: boolean; satir_kodu: string | null; kabul_olcutu: string | null }[];
 }
 
 const sayiYaz = (x: number | string) => String(Number(x)).replace('.', ',');
@@ -69,8 +75,8 @@ async function taslakKur(c: PoolClient, dosya: string, yapan: string | null): Pr
   const om = (await c.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Teknik Müdür' AND bitis_zamani IS NULL ORDER BY olusturma_zamani DESC LIMIT 1`, [dosya])).rows[0]?.kullanici_ref as string | undefined;
   const hazirlayan = om ?? yapan; if (!hazirlayan) return null;
   const kn = (await c.query(`SELECT uygulama_yeri FROM is_emri WHERE kimlik = $1`, [t.kn])).rows[0];
-  const bedel = R2(kalemler.reduce((a, k) => a + R2(Number(k.birim_maliyet_eur ?? 0) * Number(k.miktar)), 0));
-  const kapsam = `Onaylı fiyat teklifi ${t.teklif_no} kalemlerinin onarımı:\n${kalemler.map((k) => `${k.sira_no}. ${k.aciklama}: ${sayiYaz(k.miktar)} ${k.birim}`).join('\n')}`;
+  const bedel = R2(kalemler.filter(firmaBedeliKalemi).reduce((a, k) => a + R2(Number(k.birim_maliyet_eur ?? 0) * Number(k.miktar)), 0)); // MLZ-1 A
+  const kapsam = `Onaylı fiyat teklifi ${t.teklif_no} kalemlerinin onarımı:\n${kalemler.map((k) => `${k.sira_no}. ${k.aciklama}: ${sayiYaz(k.miktar)} ${k.birim}${k.lgm_tedarik ? LGM_MALZEME : ''}`).join('\n')}`;
   const sonuc = `Kabul ölçütleri sağlanmış olacak:\n${kalemler.map((k) => `${k.sira_no}. ${k.aciklama}: ${k.kabul_olcutu?.trim() || 'Kabul ölçütü teklif kaleminde yazılı değil; Teknik Müdür yazar.'}`).join('\n')}`;
   const no = await altNumara(c, d.dosya_no, 'ON');
   const e = (await c.query(`INSERT INTO is_emri (is_emri_no, is_emri_turu, dosya_ref, teklif_ref, kurulus_ref, uygulama_yeri, kapsam, firma_bedeli_eur, hazirlayan_ref, teknik_sonuc) VALUES ($1,'ON',$2,$3,$4,$5,$6,$7,$8,$9) RETURNING kimlik`,
@@ -137,7 +143,7 @@ async function ekIsEmriKur(c: PoolClient, teklif: string, yapan: string | null):
   const a = (await c.query(`SELECT is_emri_no, kurulus_ref, uygulama_yeri FROM is_emri WHERE kimlik = $1`, [ana])).rows[0];
   const firma = (await c.query(`SELECT kurulus_ref FROM kesif_paketi WHERE cetvel_ref = $1 AND durum = 'Onaylandı' LIMIT 1`, [t.cetvel_ref])).rows[0]?.kurulus_ref ?? a.kurulus_ref;
   const tm = (await c.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Teknik Müdür' AND bitis_zamani IS NULL ORDER BY olusturma_zamani DESC LIMIT 1`, [t.dosya_ref])).rows[0]?.kullanici_ref as string | undefined;
-  const kapsam = `Onaylı ek fiyat teklifi ${t.teklif_no} kalemlerinin onarımı (ana iş emri ${a.is_emri_no}):\n${kalemler.map((k) => `${k.sira_no}. ${k.aciklama}: ${sayiYaz(k.miktar)} ${k.birim}`).join('\n')}`;
+  const kapsam = `Onaylı ek fiyat teklifi ${t.teklif_no} kalemlerinin onarımı (ana iş emri ${a.is_emri_no}):\n${kalemler.map((k) => `${k.sira_no}. ${k.aciklama}: ${sayiYaz(k.miktar)} ${k.birim}${k.lgm_tedarik ? LGM_MALZEME : ''}`).join('\n')}`;
   const sonuc = `Kabul ölçütleri sağlanmış olacak:\n${kalemler.map((k) => `${k.sira_no}. ${k.aciklama}: ${k.kabul_olcutu?.trim() || 'Kabul ölçütü teklif kaleminde yazılı değil; Teknik Müdür yazar.'}`).join('\n')}`;
   let engel = tm ? null : 'Dosyaya Teknik Müdür atanmamış.';
   const ic = (await import('./firma.js')).isEmriIcCagri;

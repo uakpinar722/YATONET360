@@ -950,6 +950,18 @@ describe('sigorta onaylı kalem yat sahibine yazılmaz (YG-890)', () => {
   });
 });
 
+describe('MLZ-1 A: LGM tedarikli malzeme firma bedeline girmez', () => {
+  it('tedarikçi fiyatlı kalem iş emrinde kalır, firma bedeline sayılmaz', async () => {
+    const d = await hazir(); const t = await teklifAc(d, 51);
+    await o.sup.query(`UPDATE fiyat_teklifi_kalemi SET onay_durumu = 'Onaylandı', bedel_turu = 'Malzeme', birim_maliyet_eur = 10, miktar = 3 WHERE teklif_ref = $1`, [t.kimlik]);
+    const { tekliftenFirmaBedeli, taslakKalemleri } = await import('../src/firma_onarim.js');
+    const once = await tekliftenFirmaBedeli(o.db, t.kimlik); expect(once).toBeGreaterThan(0);
+    try { await o.sup.query('SET session_replication_role = replica'); await o.sup.query(`UPDATE fiyat_teklifi_kalemi SET tedarikci_kalem_ref = gen_random_uuid() WHERE teklif_ref = $1 AND sira_no = 1`, [t.kimlik]); } finally { await o.sup.query('SET session_replication_role = origin'); } // tedarikçi teklif kaydı tedarik testlerinde
+    expect(await tekliftenFirmaBedeli(o.db, t.kimlik)).toBe(Math.round((once - 30) * 100) / 100);
+    expect((await taslakKalemleri(o.db, t.kimlik)).find((k) => k.sira_no === 1)?.lgm_tedarik).toBe(true);
+  });
+});
+
 describe('birlikte yazılmaz kuralları (YG-1704, YG-1705)', () => {
   it('KS-31 ve KS-131 uyarısı döner', async () => {
     const { kartelaUyarilari } = await import('../src/teklif.js');
