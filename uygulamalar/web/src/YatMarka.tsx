@@ -64,8 +64,8 @@ export function MarkaModelAlani({ id, deger, degis, mevcut }: { id: string; dege
           {modeller.map((m) => <option key={m.kimlik} value={m.kimlik}>{m.model}{m.boy_m ? ` · ${String(m.boy_m).replace('.', ',')} m` : ''}</option>)}
         </select></div>
       </> : <>
-        <div><label htmlFor={`${id}-dm`}>Marka (listede olmayan)</label><input id={`${id}-dm`} value={deger.markaDiger ?? ''} onChange={(e) => degis({ markaDiger: e.target.value, modelDiger: deger.modelDiger })} /></div>
-        <div><label htmlFor={`${id}-do`}>Model (listede olmayan)</label><input id={`${id}-do`} value={deger.modelDiger ?? ''} onChange={(e) => degis({ markaDiger: deger.markaDiger, modelDiger: e.target.value })} /></div>
+        <div><label htmlFor={`${id}-dm`}>Marka (Listede Olmayan)</label><input id={`${id}-dm`} value={deger.markaDiger ?? ''} onChange={(e) => degis({ markaDiger: e.target.value, modelDiger: deger.modelDiger })} /></div>
+        <div><label htmlFor={`${id}-do`}>Model (Listede Olmayan)</label><input id={`${id}-do`} value={deger.modelDiger ?? ''} onChange={(e) => degis({ markaDiger: deger.markaDiger, modelDiger: e.target.value })} /></div>
       </>}
     </div>
     <div className="mm-secenek">

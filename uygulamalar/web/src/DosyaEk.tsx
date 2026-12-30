@@ -247,7 +247,7 @@ function TeslimeHazirGeriAl({ dosya, yap }: { dosya: string; yap: Yap }) {
   return <details><summary>Teslime Hazır Bildirimini Geri Al</summary>
     <div className="not">Bildirim yanlışlıkla gönderildiyse ve teslim henüz başlamadıysa kullanınız. Yat sahibine "henüz hazır değil" bildirimi gider; süre ve barınma kartları geri çekilir.</div>
     <label htmlFor={`thg-${dosya}`}>Geri Alma Gerekçesi</label><input required id={`thg-${dosya}`} value={g} onChange={(e) => setG(e.target.value)} />
-    <EksikSatiri eksik={g.trim().length < 10 ? ['Geri Alma Gerekçesi (en az 10 karakter)'] : []} />
+    <EksikSatiri eylem="Bildirim geri alınamaz" eksik={g.trim().length < 10 ? ['Geri Alma Gerekçesi (en az 10 karakter)'] : []} />
     <button className="btn2 kucuk ertele" disabled={g.trim().length < 10} onClick={() => void yap(() => istek(`/dosya/${dosya}/teslime-hazir-geri-al`, { gerekce: g.trim() }), 'Teslime Hazır bildirimi geri alındı; yat sahibine bildirildi.').then(() => setG(''))}>Bildirimi Geri Al</button>
   </details>;
 }

@@ -5677,3 +5677,12 @@ Marka veya model listede yok
 Model (listede olmayan)		
 Tahrik (Listede Olmayan)		
 Tahrik türünü yazınız		
+· {}'inin süresi geçti		
+Bu ihbarda {} bilgi eksik:		
+Eksik yat bilgisi: {}.		
+Tamamla →		
+tb-panel {}		
+tb-satir tb-{}		
+Teklif aşamasına geçiş bunu bekler. Yalnız eksikleri girip kaydediniz; kayıtlı bilgiler korunur.		
+Marka (Listede Olmayan)		
+Model (Listede Olmayan)		

@@ -1,3 +1,4 @@
+import { EksikSatiri } from './Eksik';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { Bos } from './Bos';
@@ -41,7 +42,7 @@ export function TeknikKabul({ id, yenile }: { id: string; yenile: () => unknown 
       <span>{e.is_emri_no} · Firma işi bitirdi</span>
       {v.garanti.tanimli && <><label htmlFor={`tk-gk-${e.kimlik}`}>Garanti Kaynağı</label><select id={`tk-gk-${e.kimlik}`} value={kaynak} onChange={(x) => setKaynak(x.target.value)}>{GARANTI_KAYNAGI.map((k) => <option key={k}>{k}</option>)}</select></>}
       <div className="dugmeler"><button className="btn2 evet" disabled={!listeVar || yanitsiz > 0} onClick={() => void yap(() => istek(`/is-emri/${e.kimlik}/teknik-kabul`, { sonuc: 'Kabul', garantiKaynagi: v.garanti.tanimli ? kaynak : undefined }), 'Teknik kabul verildi; iş emri kapandı.')}>Teknik Kabul Ver</button></div>
-      {(!listeVar || yanitsiz > 0) && <div className="not">Eksik: {!listeVar ? 'kontrol listesi' : `${yanitsiz} madde yanıtı`}</div>}
+      <EksikSatiri eksik={!listeVar ? ['kontrol listesi'] : yanitsiz > 0 ? [`${yanitsiz} madde yanıtı`] : []} eylem="Teknik kabul verilemez" />
     </div>)}
     {v.onaylar && <div className="tam">
       {hayir && <><label htmlFor="tk-e">Eksikler (Hayır Yanıtlı Maddeler İçin)</label><input id="tk-e" value={eksikler} onChange={(x) => setEksikler(x.target.value)} /></>}

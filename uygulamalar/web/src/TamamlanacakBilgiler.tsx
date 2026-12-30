@@ -1,0 +1,34 @@
+import { useState } from 'react';
+import { DurumSatiri } from './DurumSatiri';
+import { eksikSayisi, tamamlanacakSatirlari, type EksikGirdisi } from './tamamlanacak';
+
+const SIMGE = { gecmis: '⛔', engel: '⚠', diger: '•' } as const;
+const OKUNUR = { gecmis: 'Süresi geçti', engel: 'Bir geçişi engelliyor', diger: 'Tamamlanmalı' } as const;
+
+/**
+ * EKP-1 (CEO 30.12.2026): Dosya sayfasının üstündeki ayrı ayrı eksik satırları (belge, yat, klas ve kullanım, acil açılış, dosya bilgisi, malik) yerine tek panel.
+ * Başlık "Tamamlanacak Bilgiler · n eksik"; süresi geçen varsa kırmızı ve "· 1'inin süresi geçti", yoksa sarı. Daralt / Göster tercihi kullanıcı başına tarayıcıda
+ * saklanır. Satırlar: simge, grup, eksikler, sağda Tamamla düğmesi (ilgili bölüm); yalnız gerektiğinde altta kısa gri neden cümlesi. Eksik yoksa tek yeşil satır.
+ */
+export function TamamlanacakBilgiler({ d, git, kullanici }: { d: EksikGirdisi; git: (bolum: string) => void; kullanici?: string }) {
+  const anahtar = `yatonet_tb_daralt_${kullanici ?? 'ortak'}`;
+  const [dar, setDar] = useState(() => { try { return localStorage.getItem(anahtar) === '1'; } catch { return false; } });
+  const degis = () => { const y = !dar; setDar(y); try { localStorage.setItem(anahtar, y ? '1' : '0'); } catch { /* depo kapalı */ } };
+  const l = tamamlanacakSatirlari(d);
+  if (!l.length) return <DurumSatiri tur="tamam" bas="Dosya bilgileri tam." />;
+  const n = eksikSayisi(d); const gecmis = l.filter((x) => x.tur === 'gecmis').length;
+  return <section className={`tb-panel ${gecmis ? 'tb-engel' : 'tb-dikkat'}`} aria-labelledby="tb-bas">
+    <div className="tb-ust">
+      <span className="tb-simge" aria-hidden="true">{gecmis ? '⛔' : '⚠'}</span>
+      <h2 id="tb-bas" className="tb-baslik">Tamamlanacak Bilgiler · {n || l.length} eksik{gecmis ? ` · ${gecmis}'inin süresi geçti` : ''}</h2>
+      <button type="button" className="secim-cip tb-daralt" aria-expanded={!dar} onClick={degis}>{dar ? 'Göster' : 'Daralt'}</button>
+    </div>
+    {!dar && <ul className="tb-liste">{l.map((x) => <li key={`${x.grup}-${x.eksik}`} className={`tb-satir tb-${x.tur}`}>
+      <span className="tb-isaret" aria-hidden="true">{SIMGE[x.tur]}</span><span className="gizli">{OKUNUR[x.tur]}: </span>
+      <b className="tb-grup">{x.grup}</b>
+      <span className="tb-eksik">{x.eksik}</span>
+      <button type="button" className="btn2 kucuk birincil tb-dugme" onClick={() => git(x.bolum)} aria-label={`${x.grup}: Tamamla`}>Tamamla →</button>
+      {x.neden && <small className="tb-neden">{x.neden}</small>}
+    </li>)}</ul>}
+  </section>;
+}

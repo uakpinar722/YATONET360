@@ -218,7 +218,7 @@ export function KaliteBolumu({ id, roller }: { id: string; roller: string[] }) {
           <label htmlFor="kt-o">Kabul Ölçütü (Test Sonrası Değişmez)</label><input id="kt-o" value={t.olcut} onChange={(e) => setT({ ...t, olcut: e.target.value })} />
           <label htmlFor="kt-d">Durdurma Koşulu</label><input id="kt-d" value={t.durdurma} onChange={(e) => setT({ ...t, durdurma: e.target.value })} /></div>
           <IsEmriSec dosya={id} deger={tIe} degisti={setTIe} kimlik="kt-ie" />
-          <EksikSatiri eksik={[!t.amac.trim() && 'Amaç ve Kapsam', !t.yontem.trim() && 'Yöntem', !t.olcut.trim() && 'Kabul Ölçütü', !t.durdurma.trim() && 'Durdurma Koşulu'].filter(Boolean) as string[]} />
+          <EksikSatiri eylem="Test planı kaydedilemez" eksik={[!t.amac.trim() && 'Amaç ve Kapsam', !t.yontem.trim() && 'Yöntem', !t.olcut.trim() && 'Kabul Ölçütü', !t.durdurma.trim() && 'Durdurma Koşulu'].filter(Boolean) as string[]} />
           <button className="btn2 birincil" disabled={!t.amac.trim() || !t.yontem.trim() || !t.olcut.trim() || !t.durdurma.trim()} onClick={() => void yap(() => istek(`/dosya/${id}/test`, { ...t, onceki: t.onceki || undefined, isEmri: tIe || undefined }).then((r) => { setT(T0); setTIe(''); return r; }), t.onceki ? 'Yeniden test planlandı.' : 'Test planlandı.')}>{t.onceki ? 'Yeniden Testi Planla' : 'Testi Planla'}</button>{/* T3-218: kayıttan sonra form temizlenir */}
         </>}
       </Blok>

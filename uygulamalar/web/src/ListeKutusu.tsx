@@ -7,12 +7,12 @@ import { eslesmeSirasi } from './SigortaListesi';
  * listeden seçilmeden çıkılırsa yazılan metin kalmaz (önceki değer döner veya boşalır), tek tam eşleşme kendiliğinden seçilir. Listede olmayan değer yalnız
  * en alttaki açık yol (ör. "Diğer (Listede Yok)") seçilince yazılır; bu durumda kutu serbest metin olur ve "Listeye Dön" ile listeye dönülür.
  */
-export function ListeKutusu({ id, secenekler, deger, degis, digerEtiket, elle = false, elleDegis, sira, yerTutucu, zorunlu, elleYerTutucu }: {
+export function ListeKutusu({ id, secenekler, deger, degis, digerEtiket, elle = false, elleDegis, sira, yerTutucu, elleYerTutucu }: {
   id: string; secenekler: readonly string[]; deger: string; degis: (x: string) => void;
   /** Listede olmayan değer için açık yol satırı; verilmezse yalnız listeden seçilir. */ digerEtiket?: string;
   elle?: boolean; elleDegis?: (b: boolean) => void;
   /** Eşleşme sırası (küçük önce, 9 ve üstü gösterilmez); verilmezse baştan, kelime başı, içeren. */ sira?: (ad: string, q: string) => number;
-  yerTutucu?: string; elleYerTutucu?: string; zorunlu?: boolean;
+  yerTutucu?: string; elleYerTutucu?: string; /** Yalnız uyumluluk için; zorunluluk etiketteki * ve formun Eksik satırıyla gösterilir. */ zorunlu?: boolean;
 }) {
   const [q, setQ] = useState(deger);
   useEffect(() => { setQ(deger); }, [deger]);
@@ -24,11 +24,11 @@ export function ListeKutusu({ id, secenekler, deger, degis, digerEtiket, elle = 
     sec: (x) => { if (x === digerEtiket) { setQ(''); degis(''); elleDegis?.(true); } else degis(x); } });
   const lid = `${id}-liste`;
   if (elle) return <div className="liste-kutusu">
-    <input id={id} required={zorunlu} value={deger} placeholder={elleYerTutucu} autoComplete="off" onChange={(e) => degis(e.target.value)} />
-    {elleDegis && <button type="button" className="lnk kucuk-bag" onClick={() => { degis(''); elleDegis(false); }}>Listeye Dön</button>}
+    <input id={id} value={deger} placeholder={elleYerTutucu} autoComplete="off" onChange={(e) => degis(e.target.value)} />
+    {elleDegis && <button type="button" className="secim-cip kucuk-bag" onClick={() => { degis(''); elleDegis(false); }}>Listeye Dön</button>}
   </div>;
   return <div className="liste-kutusu" onBlur={k.kokBlur}>
-    <input id={id} required={zorunlu} value={q} autoComplete="off" placeholder={yerTutucu ?? 'Yazıp listeden seçiniz'} role="combobox" aria-autocomplete="list"
+    <input id={id} value={q} autoComplete="off" placeholder={yerTutucu ?? 'Yazıp listeden seçiniz'} role="combobox" aria-autocomplete="list"
       aria-expanded={k.acik && liste.length > 0} aria-controls={lid} aria-activedescendant={k.acik && k.etkin >= 0 ? `${lid}-${k.etkin}` : undefined}
       onFocus={() => k.setAcik(true)} onClick={() => k.setAcik(true)} onKeyDown={k.onKeyDown} onChange={(e) => { setQ(e.target.value); k.setAcik(true); k.setEtkin(-1); }} />
     {k.acik && liste.length > 0 && <div id={lid} className="oneri-listesi lk-liste" role="listbox">{liste.map((x, n) => <button type="button" tabIndex={-1} key={x} id={`${lid}-${n}`} role="option" aria-selected={x === deger}

@@ -1,3 +1,5 @@
+import { DurumSatiri } from './DurumSatiri';
+import { kucukAd, veIle } from './tamamlanacak';
 /**
  * ZOR-1 (CEO kuralı, programın tamamı): "zorunlu alanları tamamlayınız" gibi genel ileti yazılmaz; eksik alanlar adıyla sayılır.
  * Zorunlu alanın etiketinde kırmızı * bulunur (stil.css: label + [required] kendiliğinden; Zorunlu bileşeni elle). Birden çok koşula bağlı
@@ -8,10 +10,18 @@ export type EksikAlan = { ad: string; id: string; dolu: boolean };
 /** Etiketin yanındaki kırmızı yıldız (required özniteliği verilemeyen alanlar için: belge seçici, liste). */
 export function Zorunlu() { return <span className="zorunlu-yildiz" aria-hidden="true"> *</span>; }
 
-/** Eksik alanların adları; boşsa hiçbir şey çizilmez. */
-export function EksikSatiri({ eksik, onek = 'Eksik' }: { eksik: string[]; onek?: string }) {
+/**
+ * NET-1 (CEO 30.12.2026): düğmenin yanındaki eksik satırı sarı durum satırıdır (DurumSatiri dikkat): kalın ilk cümle işlemin tamamlanamadığını ve kaç bilginin
+ * eksik olduğunu söyler ("Kabul kaydedilemez: 2 bilgi eksik."), ardından eksikler sade ve küçük harfle sayılır; alanlar verilirse "Eksikleri Tamamla" ilk eksik
+ * alana götürür. eylem verilmezse "Bu işlem tamamlanamaz" yazılır. Boşsa hiçbir şey çizilmez.
+ */
+export function EksikSatiri({ eksik, onek, eylem, alanlar, git, kucuk = true }: { eksik: string[]; /** Eski çağrılar için: "Günü Kapatmak için Eksik" gibi önek eylem yerine kullanılır. */ onek?: string; eylem?: string; alanlar?: EksikAlan[]; git?: () => void; /** Adlar olduğu gibi yazılır (rol adları büyük harfle kalır). */ kucuk?: boolean }) {
   if (!eksik.length) return null;
-  return <div className="eksik-satiri" role="status" aria-live="polite"><b>{onek}:</b> {eksik.join(', ')}</div>;
+  const bas = `${eylem ?? (onek ? onek.replace(/ için Eksik$/, '').replace(/^Eksik$/, '') || 'Bu işlem tamamlanamaz' : 'Bu işlem tamamlanamaz')}: ${eksik.length} bilgi eksik.`;
+  const tikla = git ?? (alanlar?.length ? () => { ilkEksigeGit(alanlar); } : undefined);
+  return <DurumSatiri tur="dikkat" className="eksik-durum" bas={bas} dugme={tikla ? <button type="button" className="btn2 kucuk birincil" onClick={tikla}>Eksikleri Tamamla</button> : undefined}>
+    Eksik: {veIle(kucuk ? eksik.map(kucukAd) : eksik)}.
+  </DurumSatiri>;
 }
 
 /** Doldurulmamış alanlar (sırayla). */

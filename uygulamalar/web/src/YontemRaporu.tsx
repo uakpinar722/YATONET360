@@ -73,7 +73,7 @@ export function YontemRaporu({ dosya, hazirlar = true }: { dosya: string; hazirl
         <label htmlFor={`vf-bo-${n}`}>Hasar Bölgesi</label><input id={`vf-bo-${n}`} value={x.bolge} onChange={(e) => setVf(vf.map((z, k) => (k === n ? { ...z, bolge: e.target.value } : z)))} />
         <div id={`vf-b-${n}`} tabIndex={-1}><BelgeSec ad={`Veri Föyü ${n + 1}`} etiket={`Veri Föyü ${n + 1} *`} bagTuru="Dosya" bagKimligi={dosya} deger={x.belge} sec={(v) => setVf(vf.map((z, k) => (k === n ? { ...z, belge: v } : z)))} />{x.belge && <div className="not">Veri föyü yüklendi.</div>}</div></div>)}
       <button className="btn2 kucuk birincil" onClick={() => setVf([...vf, { malzeme: '', bolge: '', belge: '' }])}>Malzeme Ekle</button>
-      <EksikSatiri eksik={eksik} />
+      <EksikSatiri eksik={eksik} eylem="Yöntem raporu kaydedilemez" alanlar={alanlar} />
       <OnayaGonder rol="Teknik Müdür" className="btn2" onClick={kaydet}>Onaya Gönder</OnayaGonder></>}
     {!hazirlar && !l.some((x) => ['Onayda', 'Onaylı'].includes(x.durum)) && <div className="not">Onarım Yöntem Raporunu dosyanın Teknik Uzmanı hazırlar, Teknik Müdür onaylar.</div>}
   </Blok>;

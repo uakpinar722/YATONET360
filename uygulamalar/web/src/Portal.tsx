@@ -1,3 +1,4 @@
+import { EksikSatiri } from './Eksik';
 import { mobilde } from './Izinler';
 import { FotografListesi } from './FotografListesi';
 import { STablo, durumRenk } from './SiraliTablo';
@@ -278,12 +279,12 @@ function HasarBildirimi({ bitti }: { bitti: () => void }) {
       {hata && <div className="hata" role="alert">{hata}</div>}
       <label htmlFor="h-t">Bildirim Türü</label><select id="h-t" value={tur} onChange={(e) => setTur(e.target.value as 'Hasar' | 'Talep')}><option value="Hasar">Hasar</option><option value="Talep">Bakım veya Diğer Talep</option></select>
       <div className="yan"><label htmlFor="h-y">Yatın Adı</label><input required id="h-y" value={yat} onChange={(e) => setYat(e.target.value)} />
-      <label htmlFor="h-b">Yatın Bulunduğu Yer</label><ListeKutusu id="h-b" zorunlu secenekler={yerler} sira={yerEslesme} deger={yer} degis={setYer} digerEtiket={DIGER_YER} elle={yerElle} elleDegis={setYerElle} yerTutucu="Marina veya liman adını yazıp seçiniz" elleYerTutucu="Yerin adını yazınız" />{/* TST-17: yat sahibi formunda da konum önerisi */}</div>
+      <label htmlFor="h-b">Yatın Bulunduğu Yer<span className="zorunlu-yildiz" aria-hidden="true"> *</span></label><ListeKutusu id="h-b" zorunlu secenekler={yerler} sira={yerEslesme} deger={yer} degis={setYer} digerEtiket={DIGER_YER} elle={yerElle} elleDegis={setYerElle} yerTutucu="Marina veya liman adını yazıp seçiniz" elleYerTutucu="Yerin adını yazınız" />{/* TST-17: yat sahibi formunda da konum önerisi */}</div>
       <label htmlFor="h-o">{tur === 'Hasar' ? 'Olay Özeti' : 'Talebinizin Özeti'}</label><textarea required id="h-o" rows={4} value={ozet} onChange={(e) => setOzet(e.target.value)} />
       <FotografListesi id="h-f" etiket="Fotoğraflar (İsteğe Bağlı)" azami={5} kamera dosyalar={fotolar} dosyalarDegis={setFotolar} />{/* FOT-1 */}
       <label htmlFor="h-s">Sigorta Durumu</label><select id="h-s" value={sigorta} onChange={(e) => setSigorta(e.target.value)}>{["Türkiye'de Sigortalı", 'Yurt Dışında Sigortalı', 'Sigortasız', 'Bilinmiyor'].map((x) => <option key={x}>{x}</option>)}</select>
       {sigorta === "Türkiye'de Sigortalı" && <><label htmlFor="h-sg">Sigorta Şirketi</label><input id="h-sg" value={sg} onChange={(e) => setSg(e.target.value)} /><label htmlFor="h-hn">Hasar Dosya Numarası</label><input id="h-hn" value={hn} onChange={(e) => setHn(e.target.value)} /></>}
-      {formEksik.length > 0 && <div className="not">Eksik: {formEksik.join(', ')}</div>}
+      <EksikSatiri eksik={formEksik} eylem="Bildirim gönderilemez" />
       <button className="btn" disabled={formEksik.length > 0 || gidiyor}>{gidiyor ? 'Gönderiliyor…' : 'Bildirimi Gönder'}</button>
       <button type="button" className="lnk" onClick={bitti}>Vazgeç</button>
     </form>

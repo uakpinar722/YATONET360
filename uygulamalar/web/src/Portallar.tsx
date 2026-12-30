@@ -140,7 +140,7 @@ export function GunlukKayit({ isEmri, yap }: { isEmri: string; yap: (f: () => Pr
       <label htmlFor={`gl-p-${isEmri}`}>Bir Sonraki Çalışma Günü Planı</label><input required id={`gl-p-${isEmri}`} value={f.sonrakiPlan} onChange={(e) => setF({ ...f, sonrakiPlan: e.target.value })} />
       <label htmlFor={`gl-s-${isEmri}`}>Sorumlu</label><input required id={`gl-s-${isEmri}`} value={f.sorumlu} onChange={(e) => setF({ ...f, sorumlu: e.target.value })} />
       <label htmlFor={`gl-d-${isEmri}`}>Saha Düzeni (Saha Koordinatörü atanmamışsa zorunlu; düzenliyse "Uygun")</label><input id={`gl-d-${isEmri}`} value={f.sahaDuzeni} onChange={(e) => setF({ ...f, sahaDuzeni: e.target.value })} />
-      <EksikSatiri eksik={eksik} onek="Günü Kapatmak için Eksik" />
+      <EksikSatiri eksik={eksik} eylem="Gün kapatılamaz" alanlar={alanlar} />
       <div className="dugmeler"><button className="btn2 birincil" onClick={() => kaydet(false)}>Kaydı Sakla</button><button className="btn evet" onClick={() => kaydet(true)}>Günü Kapat</button></div>
     </Blok>
   );

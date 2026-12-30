@@ -1,3 +1,4 @@
+import { EksikSatiri } from './Eksik';
 import { useEffect, useState } from 'react';
 import { istek } from './api';
 import { TaslakNotu, taslakTemizle, taslakVar, useTaslakDurum } from './taslak'; // TST-E
@@ -43,7 +44,7 @@ export function OnarimTaslagi({ id, yenile }: { id: string; yenile: () => unknow
       <label htmlFor="ot-ts">Beklenen Teknik Sonuç</label><textarea id="ot-ts" rows={4} value={f.ts} onChange={(e) => setF({ ...f, ts: e.target.value })} />
       <label htmlFor="ot-y">Uygulama Yeri</label><input id="ot-y" value={f.yer} onChange={(e) => setF({ ...f, yer: e.target.value })} />
       <div className="iki-tarih"><div><label htmlFor="ot-bs">Planlanan Başlangıç</label><input id="ot-bs" type="date" value={f.bas} onChange={(e) => setF({ ...f, bas: e.target.value })} /></div><div><label htmlFor="ot-bt">Hedef Bitiş</label><input id="ot-bt" type="date" value={f.bit} onChange={(e) => setF({ ...f, bit: e.target.value })} /></div></div>
-      {eksik.length > 0 && <div className="not">Eksik: {eksik.join(', ')}.</div>}
+      <EksikSatiri eksik={eksik} eylem="Onaya gönderilemez" />
       <button type="button" className="btn2 birincil" disabled={eksik.length > 0} onClick={() => void gonder()}>Kontrol Ettim, Onaya Gönder</button>
     </>}
   </Blok>;

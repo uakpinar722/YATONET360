@@ -1,0 +1,42 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { eksikSayisi, kucukAd, tamamlanacakSatirlari, veIle } from '../../web/src/tamamlanacak.js';
+
+/** EKP-1 ve NET-1 (CEO 30.12.2026): Dosya sayfasındaki tek "Tamamlanacak Bilgiler" paneli ve eksik satırı dili. */
+const WEB = join(import.meta.dirname, '..', '..', 'web', 'src');
+
+describe('EKP-1 Tamamlanacak Bilgiler', () => {
+  it('süresi geçen önce, sonra engelleyen, sonra diğerleri; hedef bölümler mevcut yönlendirmelerle aynı', () => {
+    const l = tamamlanacakSatirlari({ eksikDosya: ['Olay tarihi', 'Yat sahibi kaydı'], eksikBelge: ['Ruhsat'], eksikYat: ['marka', 'boy', 'gövde malzemesi', 'tahrik'], eksikKlas: ['Bayrak'],
+      acilAcilis: { gerekce: 'Acil kısa kayıt', hedef: '2026-12-19', asildi: true }, eksikMalik: ['Yat belgesindeki malik taraf olarak eklenmedi'] });
+    expect(l.map((x) => [x.grup, x.tur, x.bolum])).toEqual([
+      ['Acil açılış', 'gecmis', 'Yat'], ['Yat bilgisi', 'engel', 'Yat'], ['Belgeler', 'diger', 'Belgeler'], ['Klas ve kullanım', 'diger', 'Yat'], ['Malik', 'diger', 'Taraflar'], ['Dosya bilgisi', 'diger', 'Taraflar']]);
+    expect(l[0]!.eksik).toBe('Süre 19.12.2026 tarihinde doldu');
+    expect(l[1]!.eksik).toBe('Marka, boy, gövde malzemesi ve tahrik');
+    expect(l[1]!.neden).toMatch(/^Teknik Uzman ataması ve Teklif aşamasına geçiş bunu bekler/);
+    expect(l[5]!.eksik).toBe('Olay tarihi ve yat sahibi kaydı');
+    expect(eksikSayisi({ eksikYat: ['boy'], eksikDosya: ['Olay tarihi'] })).toBe(2);
+  });
+  it('yalnız tahrik eksikse Teknik Uzman atamasından söz edilmez; eksik yoksa satır yok', () => {
+    expect(tamamlanacakSatirlari({ eksikYat: ['tahrik'] })[0]!.neden).toBe('Teklif aşamasına geçiş bunu bekler.');
+    expect(tamamlanacakSatirlari({})).toEqual([]);
+  });
+  it('cümle dili: küçük harf (kısaltmalar korunur) ve "ve" ile birleştirme', () => {
+    expect(kucukAd('Fatura PDF')).toBe('fatura PDF');
+    expect(veIle(['a', 'b', 'c'])).toBe('a, b ve c'); expect(veIle(['a'])).toBe('a');
+  });
+  it('dosya sayfasında eski ayrı eksik satırları kalmadı; panel ve tamam satırı kullanılır', () => {
+    const d = readFileSync(join(WEB, 'Dosya.tsx'), 'utf8');
+    expect(d).toContain('<TamamlanacakBilgiler d={d} git={bolumeGit} />');
+    expect(d).not.toMatch(/>Eksik belge: \{|>Eksik yat bilgisi: \{|>Eksik klas ve kullanım bilgisi: \{|>Eksik dosya bilgisi: \{/);
+    expect(readFileSync(join(WEB, 'TamamlanacakBilgiler.tsx'), 'utf8')).toContain('bas="Dosya bilgileri tam."');
+  });
+  it('NET-1: eksik satırı işlemin tamamlanamadığını ve sayısını söyler, düğmesi Eksikleri Tamamla', () => {
+    const e = readFileSync(join(WEB, 'Eksik.tsx'), 'utf8');
+    expect(e).toMatch(/<DurumSatiri tur="dikkat"/);
+    expect(e).toContain('bilgi eksik.');
+    expect(e).toContain('>Eksikleri Tamamla</button>');
+    expect(readFileSync(join(WEB, 'Dosya.tsx'), 'utf8')).toContain('eylem={`${karar} kaydedilemez`}');
+  });
+});

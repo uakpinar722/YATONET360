@@ -1,3 +1,4 @@
+import { EksikSatiri } from './Eksik';
 import { useEffect, useState, type ReactNode } from 'react';
 import { istek } from './api';
 import { OnayaGonder } from './Dugme';
@@ -54,7 +55,7 @@ export function KapanisOzeti({ id, yenile, eski }: { id: string; yenile: () => u
         <label htmlFor="ko-b">Üçüncü Taraftan Alınan Bilgi</label><select id="ko-b" value={bi} onChange={(e) => setBi(e.target.value)}><option value="">Seçiniz</option>{v.bilgiIadesiSecenekleri.map((x) => <option key={x}>{x}</option>)}</select></div>
       {biAciklama && <><label htmlFor="ko-ba">İade veya İmha Edilen Bilgi ve Muhatap</label><input id="ko-ba" value={bia} onChange={(e) => setBia(e.target.value)} /></>}
       {v.sigortaEpostasi && <details><summary>Sigortaya Gidecek Kapanış E-postası (Onaydan Sonra Çift Teyitle)</summary><div className="not">Alıcı: {v.sigortaEpostasi.alici ?? 'Sigorta Portalı'} · Konu: {v.sigortaEpostasi.konu} · Ek: Nihai Kapanış Özeti</div><pre className="metin">{v.sigortaEpostasi.metin}</pre></details>}
-      {eksik.length > 0 && <div className="not">Eksik: {eksik.join(', ')}</div>}
+      <EksikSatiri eksik={eksik} eylem="Kapanış özeti onaya gönderilemez" />
       <OnayaGonder rol="Operasyon Müdürü" disabled={eksik.length > 0} onClick={() => void yap(() => istek(`/dosya/${id}/kapanis-ozeti`, { ...k, neden, bilgiIadesi: bi, bilgiIadesiAciklama: bia.trim() || undefined }), 'Kapanış Özeti onaya gönderildi.')} />
     </>}
     {v.gonderim && <div className="tam">
