@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { isCumlesi, isDugmesi, isSirala } from '../../web/src/isListesi.js';
+import { hatirlatilabilir, isCumlesi, isDugmesi, isSirala } from '../../web/src/isListesi.js';
 
 /** BAY-1, SAD-1 ve GOR-1 (CEO 30.12.2026): Bu Aşamada Yapılacaklar iş listesi dili, düğmesi, sırası ve bölüm görünümü anahtarı. */
 const WEB = join(import.meta.dirname, '..', '..', 'web', 'src');
@@ -33,5 +33,16 @@ describe('BAY-1 iş listesi', () => {
     expect(d).toMatch(/className=\{`ga-sec\$\{tumu \? ' secili' : ''\}`\} data-tumu-bolum aria-pressed=\{tumu\}/);
     expect(d).toContain('✓ Sizin işiniz');
     expect(readFileSync(join(WEB, 'DosyaBag.tsx'), 'utf8')).toContain("tum.dataset.otomatik = '1'");
+  });
+  it('BAY-1: başkasının gecikmiş görev kartına Sorumluya Hatırlat yalnız üst roldeki kişiye; 24 saatte bir', () => {
+    const r = new Set(['Operasyon Müdürü']); const simdi = Date.parse('2026-12-30T12:00:00Z');
+    const y = { is: 'İlerleme Özetini Gönder', sorumlu: 'Dosya Sorumlusu', kart: 'k1', ustRol: 'Operasyon Müdürü', hedef: '2026-12-29T12:00:00Z' };
+    expect(hatirlatilabilir(y, r, simdi)).toBe('dugme');
+    expect(hatirlatilabilir({ ...y, hatirlatma: '2026-12-30T08:00:00Z' }, r, simdi)).toBe('hatirlatildi');
+    expect(hatirlatilabilir({ ...y, hatirlatma: '2026-12-29T08:00:00Z' }, r, simdi)).toBe('dugme');
+    expect(hatirlatilabilir({ ...y, hedef: '2026-12-31T12:00:00Z' }, r, simdi)).toBeNull();
+    expect(hatirlatilabilir({ ...y, kart: undefined }, r, simdi)).toBeNull();
+    expect(hatirlatilabilir(y, new Set(['Teknik Müdür']), simdi)).toBeNull();
+    expect(readFileSync(join(import.meta.dirname, '..', 'src', 'dosya.ts'), 'utf8')).toContain("...(k.kategori === 'onay' ? {} : kartBag(k))");
   });
 });

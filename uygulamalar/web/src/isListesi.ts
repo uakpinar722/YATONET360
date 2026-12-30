@@ -2,7 +2,7 @@
  * BAY-1 ve SAD-1 (CEO 30.12.2026): Dosya sayfası "Bu Aşamada Yapılacaklar" listesinin saf kuralları. Teknik satır adı düz bir cümleye çevrilir
  * ("Form Bekleniyor: X" → "X formunu doldurunuz."), iş türüne uygun düğme yazısı seçilir ve sıra kurulur (gecikmiş, sizin işleriniz, diğerleri).
  */
-export type IsSatiri = { is: string; sorumlu: string; kisi?: string | null; engel?: boolean; hedef?: string | null; form?: { hedef: string; rol?: string }; git?: { bolum?: string; dis?: string; yer?: string; not?: string } };
+export type IsSatiri = { is: string; sorumlu: string; kisi?: string | null; engel?: boolean; hedef?: string | null; form?: { hedef: string; rol?: string }; git?: { bolum?: string; dis?: string; yer?: string; not?: string }; /** BAY-1: görev kartından gelen satır */ kart?: string; ustRol?: string | null; hatirlatma?: string | null };
 
 const FIIL: [RegExp, string][] = [
   [/ Ata$/u, ' atayınız.'], [/ Tamamla$/u, ' tamamlayınız.'], [/ Gir$/u, ' giriniz.'], [/ Yükle$/u, ' yükleyiniz.'], [/ Gönder$/u, ' gönderiniz.'],
@@ -43,3 +43,9 @@ export const BOLUM_SIMGE: Record<string, string> = {
   'Keşif': '🔍', 'Bulgular': '📋', 'Yönlendirmeli Fotoğraf': '📷', 'Yat': '⛵', 'Süreler': '⏱', 'Taraflar': '👥', 'Belgeler': '📄', 'Fiyat Teklifleri': '💶',
   'İş Emirleri': '🛠', 'Teknik Rapor': '📝', 'Teknik Kabul': '✅', 'Ödeme ve Fatura': '💳', 'Kontrol Listeleri': '☑', 'Testler': '🧪', 'Tedarik': '📦',
 };
+
+/** BAY-1 (CEO 30.12.2026): başkasının gecikmiş görev kartına "Sorumluya Hatırlat" yalnız kartın üst rolündeki kişiye ve süresi geçmişse; 24 saatte bir (API kuralıyla aynı). */
+export function hatirlatilabilir(y: IsSatiri, roller: ReadonlySet<string>, simdi = Date.now()): 'dugme' | 'hatirlatildi' | null {
+  if (!y.kart || !y.ustRol || !roller.has(y.ustRol) || roller.has(y.sorumlu) || !y.hedef || new Date(y.hedef).getTime() >= simdi) return null;
+  return y.hatirlatma && simdi - new Date(y.hatirlatma).getTime() < 24 * 3_600_000 ? 'hatirlatildi' : 'dugme';
+}

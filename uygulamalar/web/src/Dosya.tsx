@@ -10,7 +10,7 @@ import { TahrikSecimi, tahrikEksik } from './TahrikSecimi';
 import { DurumSatiri } from './DurumSatiri';
 import { Aciklama } from './Aciklama';
 import { TamamlanacakBilgiler } from './TamamlanacakBilgiler';
-import { BOLUM_SIMGE, isCumlesi, isDugmesi, isSirala } from './isListesi';
+import { BOLUM_SIMGE, hatirlatilabilir, isCumlesi, isDugmesi, isSirala } from './isListesi';
 import { EImza } from './EImza';
 import { STablo, durumRenk, veriSirala, type Sira } from './SiraliTablo';
 import { AD } from './AlanDeger';
@@ -78,7 +78,7 @@ interface DosyaAyrinti extends DosyaSatir { /** AŞM-1 */ elleAsama?: boolean;
   talep: { talep_sahibi_adi: string; talep_sahibi_turu: string; ihbar_yetki_durumu: string; yat_mevcut_durumu: string };
   musteri_risk_olayi?: string | null; /** RK2-A */ eksikBelge?: string[]; taraflar: { kimlik: string; taraf_rolu: string; kisi_adi_soyadi: string; telefon: string | null; eposta: string | null; /** ADM45-K2 */ ilerleme_ozeti_ister?: boolean; tarama_sonucu?: string | null; baslangic_zamani?: string | null; diger_dosya?: number }[];
   sigorta: { sigortaci_adi: string | null; sigorta_hasar_dosya_no: string | null; police_no: string | null; eposta: string | null; onay_yetkilisi_eposta: string | null } | null;
-  ekip: Ekip[]; sureler: Sure[]; teklifAdimlari?: { adim: string; son: string | null; tamamlandi: string | null }[]; bekleme: Bekleme[]; konular: Konu[]; yapilacaklar: { git?: { bolum?: string; dis?: string; yer?: string; not?: string }; is: string; sorumlu: string; kisi?: string | null; engel?: boolean; hedef?: string | null; form?: { hedef: string; rol?: string } }[];
+  ekip: Ekip[]; sureler: Sure[]; teklifAdimlari?: { adim: string; son: string | null; tamamlandi: string | null }[]; bekleme: Bekleme[]; konular: Konu[]; yapilacaklar: { git?: { bolum?: string; dis?: string; yer?: string; not?: string }; is: string; sorumlu: string; kisi?: string | null; engel?: boolean; hedef?: string | null; form?: { hedef: string; rol?: string }; kart?: string; ustRol?: string | null; hatirlatma?: string | null }[];
   gecmis: { yeni_statu: string; yeni_asama: string | null; gerekce: string; olusturma_zamani: string; yapan: string | null; sonraki_sorumlu_rol: string | null; tamamlanan_kosullar?: string[] | null; belgeler?: string[] | null }[];
 }
 const saat = (s: string) => tarihSaat(s);
@@ -574,6 +574,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
   const acikBekleme = d.bekleme.filter((b) => !b.kaldirilma_zamani);
   // EKS-3: aşamaya ait bloklar, bu dosyanın bekleyen iş kartları ve kişinin sıradaki işi.
   const one = oneCikan(d); const benimRoller = new Set([...(oturum?.roller ?? []), ...d.rollerim]);
+  const [hatir, setHatir] = useState<Record<string, string>>({}); // BAY-1: bu oturumda gönderilen hatırlatmalar
   const baglam = { one: new Set(one), bekleyen: bekleyenSayilari(oturum?.kartlar ?? [], 'dosya', d.dosya_no) };
   // BLG-1 (CEO 29.12.2026): Bölüme Git hiçbir zaman sessiz kalmaz. bolumAc önce "Diğer Bölümleri Göster"e basabilir; konumaGit gibi yeniden denenir. Bölüm yine
   // bulunamazsa nedeni tek satırla yazılır ve sayfa başa kayar. Dış tarafın işi (ör. firmanın izin belgesi) LGM ekranında bölüm açmaz, kimin yaptığı yazılır.
@@ -631,6 +632,9 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
                     {y.hedef && <IsSonDurum hedef={y.hedef} />}{y.engel && <em className="rozet kirmizi">İlerlemeyi Engelliyor</em>}</span>
                   {c.alt && <small className="is-alt">{c.alt}</small>}</div>
                 {benim && dg && <button type="button" className={`btn2 kucuk ${n === 0 ? 'birincil' : 'git'} is-dugme`} onClick={tikla}>{dg}</button>}
+                {(() => { const h = hatirlatilabilir({ ...y, hatirlatma: (y.kart && hatir[y.kart]) || y.hatirlatma }, benimRoller); const z = (y.kart && hatir[y.kart]) || y.hatirlatma;
+                  return h === 'hatirlatildi' ? <span className="bilgi-islem is-dugme">Hatırlatıldı ({new Date(z!).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })})</span>
+                    : h === 'dugme' ? <button type="button" className="btn2 kucuk ertele cerceve is-dugme" aria-label={`Sorumluya hatırlat: ${c.cumle}`} onClick={() => void yap(() => istek<{ hatirlatma: string }>(`/is/${y.kart}/hatirlat`, {}).then((r) => { setHatir((x) => ({ ...x, [y.kart!]: r.hatirlatma })); return r; }))}>Sorumluya Hatırlat</button> : null; })()}
               </li>; })}</ol>;
           })()}
           {gitNot && <DurumSatiri tur="bilgi" bas="Bu bölüm burada açılmıyor.">{gitNot}</DurumSatiri>}{/* BLG-1 */}
