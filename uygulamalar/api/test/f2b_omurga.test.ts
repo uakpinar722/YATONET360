@@ -130,10 +130,9 @@ describe('F2b 2: teklif gönderimi, eksper veya sigorta onayı', () => {
     // Keşfi firma yaptı; paket gelince keşif süresi biter (Teknik Uzmanın keşif kaydı isteğe bağlıdır).
     expect((await o.sup.query(`SELECT tamamlanma FROM dosya_sure WHERE dosya_ref = $1 AND tur = 'Keşif'`, [S.dosya])).rows[0].tamamlanma).not.toBeNull();
     const v = (await o.ist('GET', `/api/dosya/${S.dosya}/kesif-paketi`, await o.gir('oy'))).json();
-    for (const s of v.paket.satirlar) expect((await o.ist('POST', `/api/dosya/${S.dosya}/kesif-paketi/satir`, await o.gir('oy'), { satir: s.kimlik, olcut: 'Yüzey düz, çatlak yok, renk uyumlu' })).statusCode).toBe(200);
+    for (const s of v.paket.satirlar) expect((await o.ist('POST', `/api/dosya/${S.dosya}/kesif-paketi/satir`, await o.gir('ty'), { satir: s.kimlik, olcut: 'Yüzey düz, çatlak yok, renk uyumlu' })).statusCode).toBe(200);
     expect((await o.ist('POST', `/api/dosya/${S.dosya}/kesif-paketi/sinif`, await o.gir('ty'), { sinif: 'B' })).statusCode).toBe(200);
     await o.belge(S.dosya!, 'ds', 'Vekaletname'); // ihbarı kaptan yaptığından Yata Özel belge (vekâletname) Onay kapısında aranmaya devam eder; ruhsat ve kimlik aranmaz (SDL-K12: eşik altı teklif paket onayında onaylandığından belge önce yüklenir)
-    expect((await o.ist('POST', `/api/dosya/${S.dosya}/kesif-paketi/onay`, await o.gir('oy'), {})).statusCode).toBe(200);
     const on = await o.ist('POST', `/api/dosya/${S.dosya}/kesif-paketi/onay`, await o.gir('ty'), {}); expect(on.statusCode, on.body).toBe(200);
     expect((await statu('is_emri', S.kn!)).statu).toBe('Tamamlandı'); // KOD-2: ortak onayla keşif iş emri kendiliğinden tamamlanır
     S.teklif = on.json().teklif.kimlik;

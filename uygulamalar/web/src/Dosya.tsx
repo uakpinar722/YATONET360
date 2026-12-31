@@ -484,7 +484,7 @@ function IhbarEkrani({ id, geri }: { id: string; geri: (dosya?: string) => void 
 
 /** F3 (CEO 26.12.2026): tek ekranda atanan dört ekip rolü. */
 /** AŞM-1 A: yapılacak yoksa aşamanın beklenen işi (sorumlu rolle). */
-const BEKLENEN_IS: Record<string, string> = { Teklif: 'Keşif paketinin ortak onayı (Operasyon Müdürü ve Teknik Müdür)', Onay: 'Fiyat teklifinin gönderimi (Dosya Sorumlusu)', Uygulama: 'Sigorta veya müşteri onayı (Dosya Sorumlusu izler)', Kontrol: 'Teknik kabul (Teknik Uzman)', Teslim: 'Kontrol listesi ve nihai kabul (Teknik Uzman)' };
+const BEKLENEN_IS: Record<string, string> = { Teklif: 'Keşif paketinin onayı (Teknik Müdür)', Onay: 'Fiyat teklifinin gönderimi (Dosya Sorumlusu)', Uygulama: 'Sigorta veya müşteri onayı (Dosya Sorumlusu izler)', Kontrol: 'Teknik kabul (Teknik Uzman)', Teslim: 'Kontrol listesi ve nihai kabul (Teknik Uzman)' };
 const EKIP_DORT = ['Dosya Sorumlusu', 'Operasyon Müdürü', 'Teknik Müdür', 'Teknik Uzman'] as const;
 type EkipOnerisi = { kimlik: string; durum: string; oneren: string; makam: string | null; iade_gerekcesi: string | null; satirlar: { rol: string; kullanici: string; ad_soyad: string }[] };
 /**

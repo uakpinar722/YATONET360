@@ -39,11 +39,10 @@ async function dosyaHazir() {
 const paketGonder = (isEmri: string, kalemler: object[]) => o.ist('POST', `/api/firma-portal/is-emri/${isEmri}/kesif-paketi`, firmaC, { ...RAPOR, kalemler });
 async function olcutVeSinif(dosya: string) {
   const v = (await o.ist('GET', `/api/dosya/${dosya}/kesif-paketi`, await o.gir('oy'))).json();
-  for (const s of v.paket.satirlar) expect((await o.ist('POST', `/api/dosya/${dosya}/kesif-paketi/satir`, await o.gir('oy'), { satir: s.kimlik, olcut: 'Yüzey düz, iki kat boya, kabarma yok' })).statusCode).toBe(200);
+  for (const s of v.paket.satirlar) expect((await o.ist('POST', `/api/dosya/${dosya}/kesif-paketi/satir`, await o.gir('ty'), { satir: s.kimlik, olcut: 'Yüzey düz, iki kat boya, kabarma yok' })).statusCode).toBe(200);
   expect((await o.ist('POST', `/api/dosya/${dosya}/kesif-paketi/sinif`, await o.gir('ty'), { sinif: 'C' })).statusCode).toBe(200);
 }
 async function ortakOnay(dosya: string) {
-  expect((await o.ist('POST', `/api/dosya/${dosya}/kesif-paketi/onay`, await o.gir('oy'), {})).statusCode).toBe(200);
   const r = await o.ist('POST', `/api/dosya/${dosya}/kesif-paketi/onay`, await o.gir('ty'), {}); expect(r.statusCode, r.body).toBe(200);
   return r.json();
 }
@@ -70,7 +69,7 @@ describe('F6a-K1: Teknik Uzman onay sonrası ilave iş oranı; önceden işaretl
     await olcutVeSinif(h.dosya);
     const ilk = (await o.ist('GET', `/api/dosya/${h.dosya}/kesif-paketi`, await o.gir('oy'))).json();
     expect(ilk.risk.ekPaket).toBe(false); expect(ilk.risk.riskler).toEqual([]);
-    const y0 = await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/risk`, await o.gir('oy'), { risk: '' });
+    const y0 = await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/risk`, await o.gir('ty'), { risk: '' });
     expect(y0.statusCode).toBe(409); expect(y0.json().hata).toContain('ek keşif paketinde');
     anaTeklif = (await ortakOnay(h.dosya)).teklif.kimlik;
     // Teknik Uzmanın isteğe bağlı keşif kaydı (ana teklif kararından önce tamamlandı) ve onaylı LGM Teknik Raporundaki ek inceleme alanı: önceden işaretlenmiş riskler.
@@ -90,7 +89,6 @@ describe('F6a-K1: Teknik Uzman onay sonrası ilave iş oranı; önceden işaretl
 
   it('risk bağı Operasyon Müdürü veya Teknik Müdürce seçilir; listede olmayan değer reddedilir; bağ değişince verilmiş onay düşer ve iz kaydına geçer', async () => {
     await olcutVeSinif(h.dosya);
-    expect((await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/onay`, await o.gir('oy'), {})).statusCode).toBe(200);
     const yanlis = await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/risk`, await o.gir('ty'), { risk: 'kesif:00000000-0000-4000-8000-000000000000' });
     expect(yanlis.statusCode).toBe(400);
     const v = (await o.ist('GET', `/api/dosya/${h.dosya}/kesif-paketi`, await o.gir('ty'))).json();

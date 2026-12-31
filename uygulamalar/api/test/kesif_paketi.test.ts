@@ -46,7 +46,7 @@ function satisYok(govde: unknown, satislar: number[]) {
 }
 async function olcutVeSinif(dosya: string, sinif = 'C') {
   const v = (await o.ist('GET', `/api/dosya/${dosya}/kesif-paketi`, await o.gir('oy'))).json();
-  for (const s of v.paket.satirlar) { const r = await o.ist('POST', `/api/dosya/${dosya}/kesif-paketi/satir`, await o.gir('oy'), { satir: s.kimlik, olcut: 'Yüzey düz, iki kat boya, kabarma ve akıntı yok' }); expect(r.statusCode, r.body).toBe(200); }
+  for (const s of v.paket.satirlar) { const r = await o.ist('POST', `/api/dosya/${dosya}/kesif-paketi/satir`, await o.gir('ty'), { satir: s.kimlik, olcut: 'Yüzey düz, iki kat boya, kabarma ve akıntı yok' }); expect(r.statusCode, r.body).toBe(200); }
   const k = await o.ist('POST', `/api/dosya/${dosya}/kesif-paketi/sinif`, await o.gir('ty'), { sinif }); expect(k.statusCode, k.body).toBe(200);
   return v;
 }
@@ -117,8 +117,8 @@ describe('F2a paket, LGM kontrolü ve ortak onay', () => {
     expect((await o.sup.query(`SELECT toplam_eur FROM firma_fiyat_teklifi WHERE kimlik = $1`, [p.firma_teklifi_ref])).rows[0].toplam_eur).toBe('800.00');
     expect((await o.sup.query(`SELECT count(*)::int n FROM katalog_gelistirme_kaydi WHERE dosya_ref = $1`, [h.dosya])).rows[0].n).toBe(1); // YG-662
     const kartlar = (await o.sup.query(`SELECT sahip_kullanici_ref, baslik FROM is_karti WHERE tur = 'Keşif Paketi Kontrolü' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [p.kimlik])).rows;
-    expect(kartlar.map((k) => k.sahip_kullanici_ref).sort()).toEqual([o.K.oy, o.K.ty].sort());
-    expect(kartlar[0].baslik).toBe(`${h.dosyaNo} · Keşif Paketi · LGM Kontrolü ve Ortak Onay`);
+    expect(kartlar.map((k) => k.sahip_kullanici_ref).sort()).toEqual([o.K.ty]) /* SDL-K11: Operasyon Müdürüne kart açılmaz */;
+    expect(kartlar[0].baslik).toBe(`${h.dosyaNo} · Keşif Paketi · LGM Kontrolü ve Onay`);
     expect((await paketGonder(h.isEmri, [{ kartela: KARTELA, miktar: 1, fiyat: 50 }])).statusCode).toBe(409); // kontrolde iken ikinci paket yok
     // Firma kendi paketini fiyat ve tutarla görür; satış fiyatı yoktur.
     const fv = (await o.ist('GET', `/api/firma-portal/is-emri/${h.isEmri}/kesif-paketi`, firmaC)).json();
@@ -134,20 +134,21 @@ describe('F2a paket, LGM kontrolü ve ortak onay', () => {
     const oy = (await o.ist('GET', `/api/dosya/${h.dosya}/kesif-paketi`, await o.gir('oy'))).json();
     expect(oy.paket.satirlar[0]).toMatchObject({ birim_fiyat_eur: 60, tutar: 600, aralik_disi: true });
     expect(oy.rollerim).toEqual(['Operasyon Müdürü']); expect(oy.paket.firmaToplam).toBe(800);
-    expect(oy.paket.ortak.makamlar.map((m: { makam: string; durum: string }) => `${m.makam}:${m.durum}`)).toEqual(['Operasyon Müdürü:Bekliyor', 'Teknik Müdür:Bekliyor']);
+    expect(oy.paket.ortak.makamlar.map((m: { makam: string; durum: string }) => `${m.makam}:${m.durum}`)).toEqual(['Teknik Müdür:Bekliyor']);
     const ds = (await o.ist('GET', `/api/dosya/${h.dosya}/kesif-paketi`, await o.gir('ds'))).json();
     expect(ds.paket.satirlar[0].birim_fiyat_eur).toBeUndefined(); expect(ds.paket.firmaToplam).toBeUndefined();
     expect((await o.ist('GET', `/api/dosya/${h.dosya}/kesif-paketi`, firmaC)).statusCode).toBe(404);
   });
 
   it('kabul ölçütü ve kabul sınıfı olmadan onay yok; düzeltmeyi yalnız müdürler yapar ve iz kaydına eski/yeni değerle düşer; firma fiyatı değişmez', async () => {
-    expect((await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/onay`, await o.gir('oy'), {})).json().hata).toContain('Kabul Ölçütü eksik');
+    expect((await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/onay`, await o.gir('ty'), {})).json().hata).toContain('Kabul Ölçütü eksik');
     const v = (await o.ist('GET', `/api/dosya/${h.dosya}/kesif-paketi`, await o.gir('oy'))).json();
     const s1 = v.paket.satirlar[0].kimlik as string;
     expect((await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/satir`, await o.gir('ds'), { satir: s1, olcut: 'Yüzey düz' })).statusCode).toBe(403);
-    expect((await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/satir`, await o.gir('oy'), { satir: s1, olcut: 'adet' })).json().hata).toContain('ölçü birimi'); // CÖL-1
-    expect((await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/satir`, await o.gir('oy'), { satir: s1, nitelik: 'Yanlış' })).statusCode).toBe(400);
-    expect((await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/sinif`, await o.gir('oy'), { sinif: 'E' })).statusCode).toBe(400);
+    expect((await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/satir`, await o.gir('oy'), { satir: s1, olcut: 'Yüzey düz' })).json().hata).toContain('Teknik Müdür kontrol eder'); // SDL-K11: Operasyon Müdürü yalnız görür
+    expect((await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/satir`, await o.gir('ty'), { satir: s1, olcut: 'adet' })).json().hata).toContain('ölçü birimi'); // CÖL-1
+    expect((await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/satir`, await o.gir('ty'), { satir: s1, nitelik: 'Yanlış' })).statusCode).toBe(400);
+    expect((await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/sinif`, await o.gir('ty'), { sinif: 'E' })).statusCode).toBe(400);
     await olcutVeSinif(h.dosya);
     const d = await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/satir`, await o.gir('ty'), { satir: s1, miktar: 12, bedel: 'Malzeme' });
     expect(d.json()).toMatchObject({ degisen: 2 });
@@ -157,17 +158,14 @@ describe('F2a paket, LGM kontrolü ve ortak onay', () => {
     expect((await o.sup.query(`SELECT f.toplam_eur FROM firma_fiyat_teklifi f JOIN kesif_paketi p ON p.firma_teklifi_ref = f.kimlik WHERE p.kimlik = $1`, [v.paket.kimlik])).rows[0].toplam_eur).toBe('920.00');
   });
 
-  it('ortak onay iki rolle: sıra serbest; aynı makam iki kez onaylamaz; onaydan sonra düzeltme onayları yeniler', async () => {
-    const ty1 = await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/onay`, await o.gir('ty'), {});
-    expect(ty1.json()).toMatchObject({ durum: 'Kontrolde', onaylayan: 'Teknik Müdür', bekleyen: 'Operasyon Müdürü' });
-    expect((await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/onay`, await o.gir('ty'), {})).statusCode).toBe(409);
-    expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Keşif Paketi Kontrolü' AND sahip_kullanici_ref = $1 AND durum = 'Bekliyor'`, [o.K.ty])).rows[0].n).toBe(0);
-    // Onaydan sonra düzeltme: Teknik Müdürün onayı düşer ve kartı yeniden açılır.
+  it('SDL-K11: Operasyon Müdürü paketi görür ama onaylamaz ve düzeltmez; onayı yalnız Teknik Müdür verir', async () => {
+    const om = await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/onay`, await o.gir('oy'), {});
+    expect(om.statusCode).toBe(403); expect(om.json().hata).toContain('Operasyon Müdürü paketi görür');
+    expect((await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/sinif`, await o.gir('oy'), { sinif: 'B' })).statusCode).toBe(403);
+    expect((await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/iade`, await o.gir('oy'), { gerekce: 'Miktarı ölçüme göre düzeltiniz' })).statusCode).toBe(403);
+    expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Keşif Paketi Kontrolü' AND sahip_kullanici_ref = $1 AND durum = 'Bekliyor'`, [o.K.oy])).rows[0].n).toBe(0);
     const v = (await o.ist('GET', `/api/dosya/${h.dosya}/kesif-paketi`, await o.gir('oy'))).json();
-    expect((await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/satir`, await o.gir('oy'), { satir: v.paket.satirlar[1].kimlik, aciklama: 'Özel kaplama işi (iskele baş)' })).statusCode).toBe(200);
-    expect((await o.sup.query(`SELECT tm_onay_zamani FROM kesif_paketi WHERE kimlik = $1`, [v.paket.kimlik])).rows[0].tm_onay_zamani).toBeNull();
-    expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Keşif Paketi Kontrolü' AND sahip_kullanici_ref = $1 AND durum = 'Bekliyor'`, [o.K.ty])).rows[0].n).toBe(1);
-    expect((await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/onay`, await o.gir('oy'), {})).json().bekleyen).toBe('Teknik Müdür');
+    expect(v.paket.satirlar).toHaveLength(2); expect(v.paket.ortak.makamlar.map((m: { makam: string }) => m.makam)).toEqual(['Teknik Müdür']);
   });
 
   it('iki onay tamamlanınca cetvel, Teknik Rapor, kalite planı ve LGM teklifi oluşur; tutar = firma birim fiyatı × miktar × katsayı; bant dışı kalemde teklif taslakta kalır ve Teklifi Tamamla görevi açılır', async () => {
@@ -216,7 +214,6 @@ describe('F2a paket, LGM kontrolü ve ortak onay', () => {
     const h2 = await hazir();
     expect((await paketGonder(h2.isEmri, [{ kartela: KARTELA, miktar: 10, fiyat: 55 }, { aciklama: 'Pervane sökme ve takma', birim: 'set', miktar: 1, fiyat: 400 }])).statusCode).toBe(200);
     await olcutVeSinif(h2.dosya, 'B');
-    expect((await o.ist('POST', `/api/dosya/${h2.dosya}/kesif-paketi/onay`, await o.gir('oy'), {})).statusCode).toBe(200);
     const r = await o.ist('POST', `/api/dosya/${h2.dosya}/kesif-paketi/onay`, await o.gir('ty'), {});
     expect(r.json()).toMatchObject({ durum: 'Onaylandı', teklif: { durum: 'Onaylı' } });
     const tk = r.json().teklif.kimlik as string;
@@ -229,12 +226,12 @@ describe('F2a paket, LGM kontrolü ve ortak onay', () => {
     expect((await o.sup.query(`SELECT f.durum FROM firma_fiyat_teklifi f JOIN kesif_paketi p ON p.firma_teklifi_ref = f.kimlik WHERE p.dosya_ref = $1`, [h2.dosya])).rows[0].durum).toBe('Seçildi');
   });
 
-  it('aynı kişi Operasyon Müdürü ve Teknik Müdür ise ortak onay verilmez (görev ayrılığı, yat değeri ortak kararı gibi)', async () => {
+  it('SDL-K11: aynı kişi Operasyon Müdürü ve Teknik Müdür olsa da paketi Teknik Müdür sıfatıyla tek başına onaylar (ortak onay kalktı)', async () => {
     const h3 = await hazir();
     expect((await paketGonder(h3.isEmri, [{ kartela: KARTELA, miktar: 1, fiyat: 50 }])).statusCode).toBe(200);
     await olcutVeSinif(h3.dosya);
     await o.sup.query(`INSERT INTO dosya_ekibi_atamasi (dosya_ref, kullanici_ref, rol, olusturan_ref) VALUES ($1,$2,'Teknik Müdür',$2)`, [h3.dosya, o.K.oy]);
-    expect((await o.ist('POST', `/api/dosya/${h3.dosya}/kesif-paketi/onay`, await o.gir('oy'), {})).json().hata).toContain('rollerden birini başka kişiye');
+    const r = await o.ist('POST', `/api/dosya/${h3.dosya}/kesif-paketi/onay`, await o.gir('oy'), {}); expect(r.statusCode, r.body).toBe(200); expect(r.json().durum).toBe('Onaylandı');
   });
 });
 
@@ -256,7 +253,7 @@ describe('F2a iade ve yeni sürüm', () => {
     expect(l).toEqual([{ surum: 1, durum: 'Yerine Geçti', cetvel: 'Yerine Geçti', firma: 'Seçilmedi' }, { surum: 2, durum: 'Kontrolde', cetvel: 'Onayda', firma: 'Gönderildi' }]);
     expect((await o.sup.query(`SELECT count(*)::int n, max(bulgular) b FROM firma_teknik_raporu WHERE is_emri_ref = $1`, [h.isEmri])).rows[0]).toEqual({ n: 1, b: 'İskele baş bordada 6 m² boya kabarması' });
     expect((await o.sup.query(`SELECT 1 FROM denetim_izi WHERE eylem = 'Firma Raporu Yeniden Gönderildi' AND eski_deger->>'bulgular' = $1`, [RAPOR.bulgular])).rowCount).toBe(1);
-    expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Keşif Paketi Kontrolü' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [r2.json().kimlik])).rows[0].n).toBe(2);
+    expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Keşif Paketi Kontrolü' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [r2.json().kimlik])).rows[0].n).toBe(1) /* SDL-K11: yalnız Teknik Müdüre */;
     const lgm = (await o.ist('GET', `/api/dosya/${h.dosya}/kesif-paketi`, await o.gir('oy'))).json();
     expect(lgm.paket.surum).toBe(2); expect(lgm.paket.gecmis).toMatchObject([{ surum: 1, iade_gerekcesi: 'Miktar ölçüme göre 6 m² olmalıdır' }]);
   });
@@ -427,7 +424,6 @@ describe('DMO-10 firmadan revize teklif ve güncel kapsam cetveli', () => {
     expect((await paketGonder(h.isEmri, [{ kartela: KARTELA, miktar: 10, fiyat: 50 }])).statusCode).toBe(200);
     await olcutVeSinif(h.dosya);
     expect((await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/onay`, await o.gir('ty'), {})).statusCode).toBe(200);
-    expect((await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/onay`, await o.gir('oy'), {})).statusCode).toBe(200);
     const t1 = (await o.sup.query(`SELECT kimlik, teklif_no, surum_no, cetvel_ref FROM fiyat_teklifi WHERE dosya_ref = $1 AND statu <> 'Yerine Geçti'`, [h.dosya])).rows;
     expect(t1).toHaveLength(1);
     expect((await o.ist('GET', `/api/dosya/${h.dosya}/kesif-paketi`, await o.gir('ds'))).json().revizeIstenebilir).toBe(true);
@@ -438,7 +434,6 @@ describe('DMO-10 firmadan revize teklif ve güncel kapsam cetveli', () => {
     const g2 = await paketGonder(h.isEmri, [{ kartela: KARTELA, miktar: 8, fiyat: 50 }]); expect(g2.statusCode, g2.body).toBe(200);
     await olcutVeSinif(h.dosya);
     expect((await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/onay`, await o.gir('ty'), {})).statusCode).toBe(200);
-    expect((await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/onay`, await o.gir('oy'), {})).statusCode).toBe(200);
     const acik = (await o.sup.query(`SELECT f.kimlik, f.teklif_no, f.surum_no, f.statu, k.durum cetvel FROM fiyat_teklifi f JOIN kapsam_cetveli k ON k.kimlik = f.cetvel_ref WHERE f.dosya_ref = $1 AND f.statu <> 'Yerine Geçti'`, [h.dosya])).rows;
     expect(acik).toHaveLength(1); expect(acik[0]).toMatchObject({ teklif_no: t1[0].teklif_no, surum_no: t1[0].surum_no + 1, cetvel: 'Onaylı' });
     expect(await cetvelDegistiEngeli(o.db, acik[0].kimlik)).toBeNull(); // DMO-10: güncel cetvelle revize olan teklif onaya gönderilebilir
@@ -460,12 +455,11 @@ describe('DMO-12 Teknik Rapor ve Fiyat Teklifi iki adım', () => {
     expect(tr.t.ad).toBe('Çözüm Ortağı Teknik Raporu'); expect(ft.t.ad).toBe('Çözüm Ortağı Fiyat Teklifi'); expect(tr.t.no).not.toBe(ft.t.no);
     expect(JSON.stringify(tr.t.bolumler)).not.toContain('Birim Fiyat'); expect(JSON.stringify(ft.t.bolumler)).toContain('Birim Fiyat');
     expect((await o.ist('POST', `/api/firma-portal/is-emri/${h.isEmri}/tamamlandi`, firmaC)).statusCode).toBe(409);
-    expect((await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/iade`, await o.gir('oy'), { gerekce: 'Miktarı düzeltiniz' })).statusCode).toBe(200);
+    expect((await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/iade`, await o.gir('ty'), { gerekce: 'Miktarı düzeltiniz' })).statusCode).toBe(200);
     expect((await paketGonder(h.isEmri, [{ kartela: KARTELA, miktar: 9, fiyat: 50 }])).statusCode).toBe(200);
     expect((await o.sup.query(`SELECT statu FROM is_emri WHERE kimlik = $1`, [h.isEmri])).rows[0].statu).toBe('Aktif'); // iade sırasında Aktif kalır
     await olcutVeSinif(h.dosya);
     expect((await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/onay`, await o.gir('ty'), {})).statusCode).toBe(200);
-    expect((await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/onay`, await o.gir('oy'), {})).statusCode).toBe(200);
     expect((await o.sup.query(`SELECT statu FROM is_emri WHERE kimlik = $1`, [h.isEmri])).rows[0].statu).toBe('Tamamlandı'); // KOD-2: ortak onayla
   });
 });
@@ -483,8 +477,7 @@ describe('TRF-1 rapor ve teklif kalemleri bağımsız', () => {
     const fv = (await o.ist('GET', `/api/firma-portal/is-emri/${h.isEmri}/kesif-paketi`, firmaC)).json();
     expect(fv.raporKalemleri).toHaveLength(1); expect(fv.kalemler).toHaveLength(5);
     await olcutVeSinif(h.dosya);
-    expect((await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/onay`, await o.gir('ty'), {})).statusCode).toBe(200);
-    const on = await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/onay`, await o.gir('oy'), {}); expect(on.statusCode, on.body).toBe(200);
+    const on = await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/onay`, await o.gir('ty'), {}); expect(on.statusCode, on.body).toBe(200);
     const p = (await o.sup.query(`SELECT fiyat_teklifi_ref FROM kesif_paketi WHERE is_emri_ref = $1 ORDER BY surum DESC LIMIT 1`, [h.isEmri])).rows[0];
     expect((await o.sup.query(`SELECT count(*)::int n FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1`, [p.fiyat_teklifi_ref])).rows[0].n).toBe(5);
     // İZL-6: ortak onayla tamamlanan keşif iş emrinde teknik kabul, sapma ve teşhisi belirsiz işareti yapılmaz (409, açıklamalı).

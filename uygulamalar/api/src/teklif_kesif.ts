@@ -26,7 +26,7 @@ import { bransEkle, KARTELA_DISI } from './kalem_brans.js';
  * Teklif kalemleri LGM fiyat kartelasından seçilir; kartelada olmayan işlem "Diğer" ile firmaca yazılır ve fiyatlanır. LGM ayrı metraj basamağı yapmaz; metraj firmanın teklifinden gelir.
  * Firma kartela kaleminin yalnız MALİYET bandını (maliyet × (1 − bant) … maliyet × (1 + bant)) görür; LGM satış fiyatı ve fiyat katsayısı hiçbir firma ucunda yer almaz.
  * Paketi dosyanın Operasyon Müdürü ve Teknik Müdürü birlikte kontrol eder, gerekirse düzeltir (düzeltme kayda geçer), kabul ölçütlerini ve kalite kabul sınıfını yazar ve ikisi ayrı ayrı onaylar.
- * Ortak onay tamamlanınca tek işlemde: cetvel Onaylı, LGM Teknik Raporu ve kalite planı onaylı, LGM fiyat teklifi (firma fiyatı × fiyat katsayısı × bölge katsayısı) kendiliğinden oluşur ve
+ * Teknik Müdür onaylayınca (SDL-K11; önceden ortak onay) tek işlemde: cetvel Onaylı, LGM Teknik Raporu ve kalite planı onaylı, LGM fiyat teklifi (firma fiyatı × fiyat katsayısı × bölge katsayısı) kendiliğinden oluşur ve
  * zorunlu bilgi tamamsa parasal onay zincirine gider; dosya Teklif aşamasına geçer. F6-K2: onaylı ana teklifi olan dosyada ek kapsam için verilen keşif iş emrinin paketi
  * Ek Teknik Raporu ve ana teklife bağlı Ek Fiyat Teklifini kendiliğinden oluşturur. Acil Tedbir, yurt dışı fiyat talebi ve paketsiz eski dosyanın ek teklifi eski cetvel yolunda kalır.
  * F6a-K2 (CEO 28.12.2026, A): paketli dosyada elle cetvelle Ek Fiyat Teklifi açılmaz (teklif.ts POST /dosya/:id/teklif); ek kapsam için firmaya keşif iş emri verilir.
@@ -60,8 +60,11 @@ export async function paketAsgariSinifi(db: Db, dosya: string, kodlar: string[])
   return asgariKabulSinifi(db as PoolClient, dosya, null);
 }
 
-/** Paketin kontrol kartı dosyanın Operasyon Müdürü ve Teknik Müdürüne (atanmamışsa role) açılır; açık kartı olan kişiye ikinci kart açılmaz. */
-async function kontrolKartlari(c: PoolClient, p: { kimlik: string; dosya_ref: string }, ozet: string, roller: string[] = [OM, TM]): Promise<void> {
+/**
+ * Paketin kontrol kartı dosyanın Teknik Müdürüne (atanmamışsa role) açılır; açık kartı olan kişiye ikinci kart açılmaz.
+ * SDL-K11 (CEO 31.12.2026): keşif paketini yalnız Teknik Müdür onaylar; Operasyon Müdürü paketi Dosya sayfasında görür, kart ve onay beklenmez.
+ */
+async function kontrolKartlari(c: PoolClient, p: { kimlik: string; dosya_ref: string }, ozet: string, roller: string[] = [TM]): Promise<void> {
   const d = (await c.query(`SELECT dosya_no, oncelik FROM dosya WHERE kimlik = $1`, [p.dosya_ref])).rows[0];
   const acilan = new Set<string>();
   for (const rol of roller) {
@@ -69,7 +72,7 @@ async function kontrolKartlari(c: PoolClient, p: { kimlik: string; dosya_ref: st
     const sahip = kisi ?? `rol:${rol}`; if (acilan.has(sahip)) continue; acilan.add(sahip);
     const rid = await rolId(c, rol);
     if ((await c.query(`SELECT 1 FROM is_karti WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor' AND (sahip_kullanici_ref = $3 OR (sahip_kullanici_ref IS NULL AND sahip_rol_ref = $4)) LIMIT 1`, [KART, p.kimlik, kisi ?? null, rid])).rowCount) continue;
-    await kartAc(c, { tur: KART, kategori: 'islem', baslik: `${d.dosya_no} · Keşif Paketi · LGM Kontrolü ve Ortak Onay`, ozet, oncelik: d.oncelik, ...(kisi ? { sahipKullanici: kisi } : { sahipRol: rid }), nesneTuru: 'Keşif Paketi', nesneKimligi: p.kimlik });
+    await kartAc(c, { tur: KART, kategori: 'islem', baslik: `${d.dosya_no} · Keşif Paketi · LGM Kontrolü ve Onay`, ozet, oncelik: d.oncelik, ...(kisi ? { sahipKullanici: kisi } : { sahipRol: rid }), nesneTuru: 'Keşif Paketi', nesneKimligi: p.kimlik });
   }
 }
 
@@ -104,10 +107,10 @@ export function bransliIsMetni(satirlar: { ana_brans: string | null; alt_brans: 
   return [...gruplar].map(([g, l]) => `${g}\n${l.join('\n')}`).join('\n');
 }
 
-/** Ortak onayın iki makamı; kişi adı yazılmaz, rol yazılır (OrtakKarar.tsx şeridiyle aynı yapı). */
+/** Paket onayının makamı (SDL-K11: yalnız Teknik Müdür); kişi adı yazılmaz, rol yazılır (OrtakKarar.tsx şeridiyle aynı yapı). */
 function ortakDurum(p: any) {
   const makam = (ad: string, zaman: Date | null) => ({ makam: ad, durum: zaman ? 'Onayladı' : p.durum === 'İade Edildi' ? 'İade Etti' : 'Bekliyor', zaman, gerekce: null, onerilen: null, vekaleten: false, sira: !zaman && p.durum === 'Kontrolde' });
-  const m = [makam(OM, p.om_onay_zamani), makam(TM, p.tm_onay_zamani)];
+  const m = [makam(TM, p.tm_onay_zamani)];
   if (p.durum === 'İade Edildi') for (const x of m) if (x.durum === 'İade Etti' && p.iade_rol && x.makam !== p.iade_rol) x.durum = 'Bekliyor';
   return { konu: 'Keşif Paketi', tur: p.surum, sirali: false, makamlar: m, ust: null, anlasmazlik: false, sonuc: p.durum === 'Onaylandı' ? 'Anlaşıldı' : p.durum === 'İade Edildi' ? 'İade Edildi' : 'Bekliyor', sira: m.filter((x) => x.sira).map((x) => x.makam) };
 }
@@ -147,14 +150,14 @@ async function kesinlestir(c: PoolClient, p: any, iz: IzBaglami): Promise<{ tekl
     `Keşif iş emri ${e.is_emri_no} kapsamında yerinde inceleme: ${e.kapsam}`,
     yat ? `Yat: ${yat.yat_adi}${yat.mm ? ` (${yat.mm})` : ''}` : 'Yat',
     `İnceleme Tarihi: ${gun(fr.inceleme_tarihi)}. Uygulama Yeri: ${e.uygulama_yeri}.`,
-    `Yerinde inceleme (Çözüm Ortağı keşfi). Kalemlerin kabul ölçütleri ve ${p.kabul_sinifi} kalite kabul sınıfı Operasyon Müdürü ile Teknik Müdürün ortak kontrolünde yazılmıştır.`,
-    fr.bulgular, 'Ortak kontrolde açık soru kaydedilmemiştir.', `${fr.firma_degerlendirmesi}${fr.tahmini_sure_gun ? `\nTahmini Süre: ${fr.tahmini_sure_gun} iş günü.` : ''}`,
+    `Yerinde inceleme (Çözüm Ortağı keşfi). Kalemlerin kabul ölçütleri ve ${p.kabul_sinifi} kalite kabul sınıfı Teknik Müdürün kontrolünde yazılmıştır.`,
+    fr.bulgular, 'Kontrolde açık soru kaydedilmemiştir.', `${fr.firma_degerlendirmesi}${fr.tahmini_sure_gun ? `\nTahmini Süre: ${fr.tahmini_sure_gun} iş günü.` : ''}`,
     bransliIsMetni(satirlar), // FKL-K5: Ana / Alt / Tali Branş başlığı altında işlem kalemleri
-    'Rapor, Çözüm Ortağının yerinde keşif bulgularına ve LGM Operasyon Müdürü ile Teknik Müdürünün ortak kontrolüne dayanır.', 'Türkçe', p.tm_onay_ref ?? iz.aktor])).rows[0];
+    'Rapor, Çözüm Ortağının yerinde keşif bulgularına ve LGM Teknik Müdürünün kontrolüne dayanır.', 'Türkçe', p.tm_onay_ref ?? iz.aktor])).rows[0];
   await belgeUret(c, { tur: 'Teknik Rapor', nesne: tr.kimlik, dosya: p.dosya_ref });
   // 3) Kalite planı kabul sınıfı ve kalem ölçütlerinden onaylı oluşur (YG-288, YG-648; gereklilik her satırın kabul ölçütüne bağlıdır).
   const kp = (await kalitePlaniEkleKesif(c, [p.dosya_ref, p.kabul_sinifi, `Keşif paketi Rev.${p.surum} kalemleri; her kalemin kabul ölçütü gereklilik olarak doğrulanır.`, iz.aktor,
-    'Çözüm Ortağı Teknik Raporu ve LGM kabul ölçütleri', 'Hazırlayan ve Onay: Operasyon Müdürü ile Teknik Müdür (ortak onay) · Uygulama: Çözüm Ortağı · Saha kontrolü: Saha Koordinatörü · Kanıt ve kayıt: Teknik Uzman',
+    'Çözüm Ortağı Teknik Raporu ve LGM kabul ölçütleri', 'Hazırlayan ve Onay: Teknik Müdür · Uygulama: Çözüm Ortağı · Saha kontrolü: Saha Koordinatörü · Kanıt ve kayıt: Teknik Uzman',
     `${p.kabul_sinifi} sınıfı kontrol düzeni`])).rows[0];
   for (const [n, s] of satirlar.entries()) await gereklilikSatiriEkleKesif(c, [kp.kimlik, `KM${String(n + 1).padStart(2, '0')}`, `${s.satir_kodu} · ${s.aciklama}`, s.kabul_olcutu]);
   await kaliteUzmaniAtamaGorevi(c, { dosya_ref: p.dosya_ref, dosya_no: d.dosya_no, oncelik: d.oncelik, kabul_sinifi: p.kabul_sinifi });
@@ -191,11 +194,11 @@ async function kesinlestir(c: PoolClient, p: any, iz: IzBaglami): Promise<{ tekl
   // 5) Paket kapanır (onaylı paket keşfin tamamlandığını gösterir; saha.ts Teklif kapısı).
   await c.query(`UPDATE kesif_paketi SET durum = 'Onaylandı', onay_zamani = now(), teknik_rapor_ref = $2, kalite_plani_ref = $3, fiyat_teklifi_ref = $4 WHERE kimlik = $1`, [p.kimlik, tr.kimlik, kp.kimlik, teklif?.kimlik ?? null]);
   // 5b) KOD-2 (CEO 26.12.2026): keşif iş emri kendiliğinden Tamamlandı olur; iş emrine bağlı açık görev ve işlem kartları kapanır (firma modülünün işlevi, iz kaydıyla).
-  await (await import('./firma_onarim.js')).kesifIsEmriniTamamla(c, p.is_emri_ref, iz.aktor, `Keşif paketi Rev.${p.surum} Operasyon Müdürü ve Teknik Müdürün ortak onayıyla kabul edildi (KOD-2)`);
+  await (await import('./firma_onarim.js')).kesifIsEmriniTamamla(c, p.is_emri_ref, iz.aktor, `Keşif paketi Rev.${p.surum} Teknik Müdürün onayıyla kabul edildi (KOD-2, SDL-K11)`);
   // 6) Dosya Teklif aşamasına kendiliğinden geçer; kapı engeli varsa aşama değişmez ve eksik Dosya Sorumlusuna görev olur (YG-158, aşama ucuyla aynı görev).
   await c.query('SAVEPOINT f2a_asama');
   let asamaEngeli: string | null = null;
-  try { asamaEngeli = await asamaKendiliginden(c, p.dosya_ref, 'Teklif', 'Keşif paketi Operasyon Müdürü ve Teknik Müdürün ortak onayıyla kabul edildi', iz.aktor); await c.query('RELEASE SAVEPOINT f2a_asama'); }
+  try { asamaEngeli = await asamaKendiliginden(c, p.dosya_ref, 'Teklif', 'Keşif paketi Teknik Müdürün onayıyla kabul edildi', iz.aktor); await c.query('RELEASE SAVEPOINT f2a_asama'); }
   catch (x) { await c.query('ROLLBACK TO SAVEPOINT f2a_asama'); asamaEngeli = (x as Error).message; }
   if (asamaEngeli && d.dosya_sorumlusu_ref && !(await c.query(`SELECT 1 FROM is_karti WHERE tur = 'Aşama Kapısı Eksiği' AND nesne_kimligi = $1 AND ozet = $2 AND durum NOT IN ('Tamamlandı', 'İptal')`, [p.dosya_ref, asamaEngeli])).rowCount)
     await kartAc(c, { tur: 'Aşama Kapısı Eksiği', kategori: 'gorev', baslik: `${d.dosya_no} · Teklif Aşamasına Geçiş İçin Eksik`, ozet: asamaEngeli, oncelik: d.oncelik === 'Kritik' ? 'Kritik' : 'Normal', sahipKullanici: d.dosya_sorumlusu_ref, nesneTuru: 'Dosya', nesneKimligi: p.dosya_ref });
@@ -210,8 +213,8 @@ async function kesinlestir(c: PoolClient, p: any, iz: IzBaglami): Promise<{ tekl
   await kartlariKapat(c, { tur: KART, nesne: p.kimlik, durum: ['Bekliyor'] });
   const firma = (await c.query(`SELECT kullanici_ref FROM kurulus_kullanici WHERE kurulus_ref = $1`, [p.kurulus_ref])).rows.map((r) => r.kullanici_ref as string);
   await bildir(c, { olay: `kesif-paketi-onay:${p.kimlik}`, kullanicilar: firma, baslik: `${e.is_emri_no} · Teknik Rapor ve Fiyat Teklifiniz Kabul Edildi` });
-  await bildir(c, { olay: `kesif-paketi-onay-lgm:${p.kimlik}`, kullanicilar: [d.dosya_sorumlusu_ref, ts].filter(Boolean), baslik: `${d.dosya_no} · Keşif Paketi Ortak Onayla Kabul Edildi`, ozet: teklif ? `${teklif.teklifNo} ${teklif.durum === 'İç Onayda' ? 'onay zincirine gönderildi' : teklif.durum === 'Onaylı' ? 'onaylandı (bant içi, eşik altı)' : 'taslak olarak hazırlandı'}.` : teklifNotu ?? undefined });
-  await izYaz(c, { aktor: iz.aktor, oturum: iz.oturum, eylem: 'Keşif Paketi Ortak Onayla Kabul Edildi', nesneTuru: 'Keşif Paketi', nesneKimligi: p.kimlik, yeni: { surum: p.surum, kabulSinifi: p.kabul_sinifi, teknikRapor: rno, kalitePlani: kp.surum, teklif: teklif?.teklifNo ?? null, teklifNotu }, sonuc: 'Başarılı', adres: iz.adres, iliski: iz.iliski });
+  await bildir(c, { olay: `kesif-paketi-onay-lgm:${p.kimlik}`, kullanicilar: [d.dosya_sorumlusu_ref, ts].filter(Boolean), baslik: `${d.dosya_no} · Keşif Paketi Teknik Müdür Onayıyla Kabul Edildi`, ozet: teklif ? `${teklif.teklifNo} ${teklif.durum === 'İç Onayda' ? 'onay zincirine gönderildi' : teklif.durum === 'Onaylı' ? 'onaylandı (bant içi, eşik altı)' : 'taslak olarak hazırlandı'}.` : teklifNotu ?? undefined });
+  await izYaz(c, { aktor: iz.aktor, oturum: iz.oturum, eylem: 'Keşif Paketi Onayla Kabul Edildi', nesneTuru: 'Keşif Paketi', nesneKimligi: p.kimlik, yeni: { surum: p.surum, kabulSinifi: p.kabul_sinifi, teknikRapor: rno, kalitePlani: kp.surum, teklif: teklif?.teklifNo ?? null, teklifNotu }, sonuc: 'Başarılı', adres: iz.adres, iliski: iz.iliski });
   return { teklif, teklifNotu };
 }
 
@@ -453,14 +456,15 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
   const kontrolcu = async (id: string, k: string): Promise<{ hata: [number, string] } | { p: any; roller: string[] }> => {
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, k, id))) return { hata: [404, 'Kayıt bulunamadı veya erişim yetkiniz yok.'] };
     const roller = await ekipRolleri(id, k);
-    if (!roller.length) return { hata: [403, 'Keşif paketini dosyanın Operasyon Müdürü ve Teknik Müdürü kontrol eder.'] };
+    // SDL-K11: kabul ölçütleri, kalite sınıfı, düzeltme, iade ve onay Teknik Müdürün ekranındadır; Operasyon Müdürü paketi yalnız görür.
+    if (!roller.includes(TM)) return { hata: [403, roller.length ? 'Keşif paketini Teknik Müdür kontrol eder ve onaylar; Operasyon Müdürü paketi görür, onayı beklenmez.' : 'Keşif paketini dosyanın Teknik Müdürü kontrol eder.'] };
     const p = await sonPaket(b.db, 'dosya_ref', id);
     if (!p || p.durum !== 'Kontrolde') return { hata: [409, 'Kontrol bekleyen keşif paketi bulunmamaktadır.'] };
     return { p, roller };
   };
-  /** Onaydan sonra yapılan düzeltme iki onayı da düşürür; onayı düşen müdüre kart yeniden açılır (ortak karar yeniden açılır, K-240 deseni). */
+  /** Onaydan sonra yapılan düzeltme onayı düşürür; Teknik Müdüre kart yeniden açılır (K-240 deseni). SDL-K11'den önceki Operasyon Müdürü onayı da temizlenir. */
   const onaylariDusur = async (c: PoolClient, p: any, neden: string) => {
-    const dusen = [p.om_onay_zamani ? OM : null, p.tm_onay_zamani ? TM : null].filter(Boolean) as string[];
+    const dusen = p.tm_onay_zamani ? [TM] : [];
     if (!dusen.length) return;
     await c.query(`UPDATE kesif_paketi SET om_onay_ref = NULL, om_onay_zamani = NULL, tm_onay_ref = NULL, tm_onay_zamani = NULL WHERE kimlik = $1`, [p.kimlik]);
     await kontrolKartlari(c, p, `Paket onaydan sonra düzeltildi (${neden}); onayınızı yeniden veriniz.`, dusen);
@@ -546,32 +550,27 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
     });
   });
 
-  // Ortak onay: Operasyon Müdürü ve Teknik Müdür ayrı ayrı onaylar (sıra serbest); ikincisiyle paket kesinleşir. Aynı kişi iki rolü taşıyorsa onay verilmez.
+  // SDL-K11 (CEO 31.12.2026): paketi yalnız Teknik Müdür onaylar; onayla paket kesinleşir. Operasyon Müdürünün ortak onayı kalktı (aynı kişinin iki rolü taşıması engel değildir).
   s.post('/dosya/:id/kesif-paketi/onay', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     const k = await kontrolcu(id, o.kullanici); if ('hata' in k) return y.code(k.hata[0]).send({ hata: k.hata[1] });
-    const { p, roller } = k;
-    if (roller.length > 1) return y.code(409).send({ hata: 'Ortak onay için rollerden birini başka kişiye atamanızı rica ederiz.' });
-    const rol = roller[0]!;
+    const { p } = k;
+    const rol = TM;
     const satirlar = await paketSatirlari(b.db, p);
     const olcutsuz = satirlar.filter((x) => !x.kabul_olcutu?.trim());
     if (olcutsuz.length) return y.code(409).send({ hata: `${olcutsuz.length} satırda Kabul Ölçütü eksik: ${olcutsuz.map((x) => x.satir_kodu).join(', ')}. Satırın Kabul Ölçütü alanını doldurup Kaydet deyiniz; ölçütsüz iş fiyatlanmaz ve atanmaz.`, eksik: olcutsuz.map((x) => x.satir_kodu) }); // YG-137, CÖL-1
     if (!p.kabul_sinifi) return y.code(409).send({ hata: 'Kalite kabul sınıfını seçiniz.' });
     { const as = await paketAsgariSinifi(b.db, id, satirlar.map((x) => x.kartela_kodu).filter(Boolean)); if (as.sinif && p.kabul_sinifi > as.sinif) return y.code(409).send({ hata: `Bu dosyada kabul sınıfı en az ${as.sinif} olmalıdır (${as.neden}).` }); }
-    if ((rol === OM ? p.om_onay_zamani : p.tm_onay_zamani)) return y.code(409).send({ hata: `Onayınız kayıtlıdır; ${rol === OM ? TM : OM} onayı bekleniyor.` });
+    if (p.tm_onay_zamani) return y.code(409).send({ hata: 'Onayınız kayıtlıdır.' });
     const iz: IzBaglami = { aktor: o.kullanici, oturum: o.oturum, adres: i.ip, iliski: i.id };
     return islem(async (c) => {
       const kp = (await c.query(`SELECT * FROM kesif_paketi WHERE kimlik = $1 FOR UPDATE`, [p.kimlik])).rows[0];
       if (kp.durum !== 'Kontrolde') throw hata(409, 'Paket bu arada sonuçlandı; sayfayı yenileyiniz.');
-      const sut = rol === OM ? 'om' : 'tm';
-      // Aynı kişi iki makam adına onay veremez (görev ayrılığı); diğer makamın onayını veren kişi ikinci onayı veremez.
-      if ((rol === OM ? kp.tm_onay_ref : kp.om_onay_ref) === o.kullanici) throw hata(409, 'Ortak onay için rollerden birini başka kişiye atamanızı rica ederiz.');
-      const g = (await c.query(`UPDATE kesif_paketi SET ${sut}_onay_ref = $2, ${sut}_onay_zamani = now() WHERE kimlik = $1 AND ${sut}_onay_zamani IS NULL RETURNING *`, [p.kimlik, o.kullanici])).rows[0];
+      const g = (await c.query(`UPDATE kesif_paketi SET tm_onay_ref = $2, tm_onay_zamani = now() WHERE kimlik = $1 AND tm_onay_zamani IS NULL RETURNING *`, [p.kimlik, o.kullanici])).rows[0];
       if (!g) throw hata(409, 'Onayınız kayıtlıdır.');
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Keşif Paketi Onayı', nesneTuru: 'Keşif Paketi', nesneKimligi: p.kimlik, yeni: { makam: rol, surum: p.surum }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await kartlariKapat(c, { tur: KART, nesne: p.kimlik, sahipKullanici: o.kullanici, durum: ['Bekliyor'] });
-      await kartlariKapat(c, { tur: KART, nesne: p.kimlik, sahipRol: await rolId(c, rol), durum: ['Bekliyor'] });
-      if (!g.om_onay_zamani || !g.tm_onay_zamani) return { durum: 'Kontrolde', onaylayan: rol, bekleyen: rol === OM ? TM : OM };
+      await kartlariKapat(c, { tur: KART, nesne: p.kimlik, durum: ['Bekliyor'] }); // SDL-K11: önceden Operasyon Müdürüne açılmış kart da kapanır
       const r = await kesinlestir(c, g, iz);
       return { durum: 'Onaylandı', onaylayan: rol, bekleyen: null, teklif: r.teklif, teklifNotu: r.teklifNotu };
     });

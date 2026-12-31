@@ -214,9 +214,8 @@ describe('AÇ-4, AÇ-6, AÇ-2: keşiften onarım iş emrine', () => {
     const p = await o.ist('POST', `/api/firma-portal/is-emri/${S.kn}/kesif-paketi`, firmaC, { tarih: '2026-12-20', bulgular: 'Pervane kanadında eğilme', sure: 4, degerlendirme: 'Yerinde onarılabilir', kalemler: [{ kartela: KARTELA, miktar: 10, fiyat: 55 }, { aciklama: 'Pervane sökme ve takma', birim: 'set', miktar: 1, fiyat: 400 }] });
     expect(p.statusCode, p.body).toBe(200);
     const v = (await o.ist('GET', `/api/dosya/${S.dosya}/kesif-paketi`, await o.gir('oy'))).json();
-    for (const s of v.paket.satirlar) expect((await o.ist('POST', `/api/dosya/${S.dosya}/kesif-paketi/satir`, await o.gir('oy'), { satir: s.kimlik, olcut: 'Kanat düz, balans uygun' })).statusCode).toBe(200);
+    for (const s of v.paket.satirlar) expect((await o.ist('POST', `/api/dosya/${S.dosya}/kesif-paketi/satir`, await o.gir('ty'), { satir: s.kimlik, olcut: 'Kanat düz, balans uygun' })).statusCode).toBe(200);
     expect((await o.ist('POST', `/api/dosya/${S.dosya}/kesif-paketi/sinif`, await o.gir('ty'), { sinif: 'B' })).statusCode).toBe(200);
-    expect((await o.ist('POST', `/api/dosya/${S.dosya}/kesif-paketi/onay`, await o.gir('oy'), {})).statusCode).toBe(200);
     await o.belge(S.dosya!, 'ds', 'Vekaletname'); // SDL-K1: teklif onayla birlikte gider (SDL-K12: eşik altı teklif paket onayında onaylanır); Onay aşaması kapısı belgeyi gönderimden önce arar
     const on = await o.ist('POST', `/api/dosya/${S.dosya}/kesif-paketi/onay`, await o.gir('ty'), {}); expect(on.statusCode, on.body).toBe(200);
     S.teklif = on.json().teklif.kimlik;

@@ -734,7 +734,7 @@ export async function teklifOnayaGonder(c: PoolClient, t: Record<string, any>, i
     }
   }
   const paketli = await paketliTeklifMi(c, t);
-  await kartAc(c, { tur: 'Fiyat Teklifi', oncelik: t.oncelik, baslik: paketli ? `${t.dosya_no} · ${t.teklif_turu === 'Ek Fiyat Teklifi' ? 'Ek Keşif Paketi' : 'Keşif Paketi'} · Parasal Onay (${t.teklif_no})` : `${t.teklif_no} · Fiyat Teklifi Onayı`, ozet: `${tutar(Number(t.onay_limit_tutari_eur))} EUR (KDV hariç)${paketli ? ' · Teknik onay: Operasyon Müdürü ve Teknik Müdür (ortak onay) · Üçüncü imza: parasal onay' : ''}`, hazirlayan: t.hazirlayan_ref, zincir, tutar: kum, belgeSurumu: `${t.teklif_no} Rev.${t.surum_no}`, nesneTuru: 'Teklif', nesneKimligi: t.kimlik });
+  await kartAc(c, { tur: 'Fiyat Teklifi', oncelik: t.oncelik, baslik: paketli ? `${t.dosya_no} · ${t.teklif_turu === 'Ek Fiyat Teklifi' ? 'Ek Keşif Paketi' : 'Keşif Paketi'} · Parasal Onay (${t.teklif_no})` : `${t.teklif_no} · Fiyat Teklifi Onayı`, ozet: `${tutar(Number(t.onay_limit_tutari_eur))} EUR (KDV hariç)${paketli ? ' · Teknik onay: Teknik Müdür · Parasal onay' : ''}`, hazirlayan: t.hazirlayan_ref, zincir, tutar: kum, belgeSurumu: `${t.teklif_no} Rev.${t.surum_no}`, nesneTuru: 'Teklif', nesneKimligi: t.kimlik });
   await izYaz(c, { aktor: iz.aktor, oturum: iz.oturum, eylem: 'Teklif Onaya Gönderildi', nesneTuru: 'Teklif', nesneKimligi: t.kimlik, yeni: { kumulatif: kum, sonMakam: son }, sonuc: 'Başarılı', adres: iz.adres, iliski: iz.iliski });
   return { sonMakam: son, kumulatif: kum };
 }

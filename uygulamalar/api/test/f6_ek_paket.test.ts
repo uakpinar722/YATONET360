@@ -39,9 +39,8 @@ const paketGonder = (isEmri: string, kalemler: object[]) => o.ist('POST', `/api/
 /** Ölçüt, kabul sınıfı ve iki müdürün ortak onayı; son onayın yanıtı döner. */
 async function ortakOnay(dosya: string) {
   const v = (await o.ist('GET', `/api/dosya/${dosya}/kesif-paketi`, await o.gir('oy'))).json();
-  for (const s of v.paket.satirlar) expect((await o.ist('POST', `/api/dosya/${dosya}/kesif-paketi/satir`, await o.gir('oy'), { satir: s.kimlik, olcut: 'Yüzey düz, iki kat boya, kabarma yok' })).statusCode).toBe(200);
+  for (const s of v.paket.satirlar) expect((await o.ist('POST', `/api/dosya/${dosya}/kesif-paketi/satir`, await o.gir('ty'), { satir: s.kimlik, olcut: 'Yüzey düz, iki kat boya, kabarma yok' })).statusCode).toBe(200);
   expect((await o.ist('POST', `/api/dosya/${dosya}/kesif-paketi/sinif`, await o.gir('ty'), { sinif: 'C' })).statusCode).toBe(200);
-  expect((await o.ist('POST', `/api/dosya/${dosya}/kesif-paketi/onay`, await o.gir('oy'), {})).statusCode).toBe(200);
   const r = await o.ist('POST', `/api/dosya/${dosya}/kesif-paketi/onay`, await o.gir('ty'), {}); expect(r.statusCode, r.body).toBe(200);
   return r.json();
 }

@@ -193,7 +193,8 @@ type LgmPaket = { revizeIstenebilir?: boolean;
 const NITELIK = ['Onarım', 'Yenileme (Değişim)', 'Bakım', 'Keşif ve Test', 'Geçici / Acil Önlem', 'Yat Sahibi Talebi'];
 const BEDEL = ['Malzeme', 'İşçilik', 'Nakliye', 'Masraf', 'Kurtarma', 'Çekme / Refakat', 'Dalgıçlık', 'Ulaşım', 'Konaklama', 'Harcırah', 'Gümrük ve İzin Giderleri'];
 const RISK_ACIKLAMA = 'Ek kapsam, ana teklif onaylanmadan önce keşif kaydında erişilemeyen alan veya teknik raporda ek inceleme gerektiren alan olarak işaretlenmiş riskten doğduysa o riski seçiniz; değilse Yeni Bulgu kalır. Seçilen riskten doğan ek iş, Teknik Uzmanın karnesindeki onay sonrası ilave iş oranında sayılmaz. Seçim değişirse iki onay yenilenir.';
-const KESIF_ORTAK_ACIKLAMA = 'Bu karar Operasyon Müdürü ile Teknik Müdürün ortak onayıdır. İki makam birbirinden bağımsız ve istediği sırayla Onayla der; ikisi de onaylayınca LGM Teknik Raporu, kalite planı ve LGM fiyat teklifi kendiliğinden oluşur. Üçüncü imza parasal onaydır: teklif tutarına göre Ticari İşler Direktörü, Genel Müdür Yardımcısı veya CEO aynı kartta onaylar; onaylanınca teklif sigortaya gönderilmek üzere Dosya Sorumlusunun çift teyidine düşer. Onaydan sonra yapılan düzeltme iki onayı da yeniler.';
+// SDL-K11 (CEO 31.12.2026): paketi yalnız Teknik Müdür onaylar; Operasyon Müdürü paketi görür, onayı beklenmez. SDL-K12: parasal onay yalnız bant dışı kalemde veya eşik üstünde.
+const KESIF_ORTAK_ACIKLAMA = 'Paketi Teknik Müdür onaylar; Operasyon Müdürü paketi görür, onayı beklenmez. Teknik Müdür onaylayınca LGM Teknik Raporu, kalite planı ve LGM fiyat teklifi kendiliğinden oluşur. Bant dışı kalem varsa veya teklif tutar eşiğini aşarsa parasal onay (Ticari İşler Direktörü, Genel Müdür Yardımcısı veya CEO) aynı kartta verilir; diğer durumda teklif kendiliğinden onaylanıp sigortaya gider.';
 
 /** F4: parasal onay kartı (üçüncü imza) sıra bu kişideyse Bugün ekranındaki onay kartının aynısı olarak burada görünür. */
 function ParasalImza({ kart, yenile }: { kart: string; yenile: () => void }) {
@@ -234,23 +235,23 @@ export function KesifPaketiKontrol({ id, eskiCetvel, yenile }: { id: string; esk
   if (!v) return null;
   const p = v.paket;
   const eski = v.eskiCetvel ? eskiCetvel : null;
-  if (!p) return <>{v.knVar && <Blok baslik="Keşif Paketi · LGM Kontrolü ve Ortak Onay"><Bos m="Keşif paketi bulunmamaktadır." adim="Çözüm Ortağı Teknik Raporu ve Fiyat Teklifini gönderdiğinde paket burada açılır; Operasyon Müdürü ve Teknik Müdür birlikte kontrol edip onaylar." /></Blok>}{eski}</>;
-  const kontrolde = p.durum === 'Kontrolde'; const yetkili = kontrolde && v.rollerim.length > 0;
+  if (!p) return <>{v.knVar && <Blok baslik="Keşif Paketi · LGM Kontrolü ve Onay"><Bos m="Keşif paketi bulunmamaktadır." adim="Çözüm Ortağı Teknik Raporu ve Fiyat Teklifini gönderdiğinde paket burada açılır; Teknik Müdür kontrol edip onaylar." /></Blok>}{eski}</>;
+  const kontrolde = p.durum === 'Kontrolde'; const yetkili = kontrolde && v.rollerim.includes('Teknik Müdür'); // SDL-K11
   const olcutsuz = p.satirlar.filter((s) => !s.kabul_olcutu?.trim()).length;
-  const benim = v.rollerim.length === 1 ? p.ortak.makamlar.find((m) => m.makam === v.rollerim[0]) : undefined;
+  const benim = p.ortak.makamlar.find((m) => m.makam === 'Teknik Müdür');
   const eksik = [olcutsuz > 0 && `${olcutsuz} satırda Kabul Ölçütü`, !p.kabulSinifi && 'Kalite Kabul Sınıfı'].filter(Boolean) as string[];
   const satir = (g: Record<string, unknown>, tamam: string) => yap(() => istek(`/dosya/${id}/kesif-paketi/satir`, g), tamam);
   // T3-147: onay iletisi yalnız teklif karar beklerken görünür; teklif sonuçlandıktan sonra (Uygulama aşaması) kalıcı bildirim olarak durmaz.
-  const yonlendirme = p.durum === 'Onaylandı' ? (p.teklif?.statu === 'Karar' ? '' : `İki makam onayladı; LGM Teknik Raporu, kalite planı${p.teklif ? ` ve ${p.teklif.teklif_no} fiyat teklifi (${p.teklif.statu})` : ''} oluştu.`)
+  const yonlendirme = p.durum === 'Onaylandı' ? (p.teklif?.statu === 'Karar' ? '' : `Teknik Müdür onayladı; LGM Teknik Raporu, kalite planı${p.teklif ? ` ve ${p.teklif.teklif_no} fiyat teklifi (${p.teklif.statu})` : ''} oluştu.`)
     : p.durum === 'İade Edildi' ? 'Paket gerekçeyle firmaya iade edildi; firma düzeltip yeni sürümle gönderir.'
-    : p.ortak.sira.length ? `Onay bekleniyor: ${p.ortak.sira.join(' ve ')}. Kabul ölçütleri ve kalite kabul sınıfı tamamlanınca iki makam ayrı ayrı Onayla der.` : '';
+    : p.ortak.sira.length ? 'Onay bekleniyor: Teknik Müdür. Kabul ölçütleri ve kalite kabul sınıfı tamamlanınca Teknik Müdür Onayla der.' : '';
   return <>
-    <Blok baslik="Keşif Paketi · LGM Kontrolü ve Ortak Onay">
+    <Blok baslik="Keşif Paketi · LGM Kontrolü ve Onay">
       {hata && <div className="hata" role="alert">{hata}</div>}{not && <div className="not" role="status">{not}</div>}
       <div className="not">Rev.{p.surum} · {p.rapor.firma} · Rapor No: {p.rapor.rapor_no} · <em className={`rozet ${durumRenk(p.durum)}`}>{p.durum === 'Kontrolde' ? 'LGM Kontrolünde' : p.durum}</em></div>
       {v.revizeIstenebilir && (rv === null ? <div className="dugmeler"><button className="btn2 kucuk ertele" onClick={() => setRv('')}>Firmadan Revize Teklif İste</button></div>
         : <div className="ozet"><label htmlFor={`rv-${id}`}>Revize Gerekçesi</label><input id={`rv-${id}`} required placeholder="Örnek: Boya kaleminin miktarı ve birim fiyatı yeniden değerlendirilmeli" value={rv} onChange={(e) => setRv(e.target.value)} />
-          <Aciklama>Firmanın Rapor adımı önceki bilgilerle yeniden açılır; firma gönderince yeni sürüm kontrol ve ortak onaydan geçer, fiyat teklifi kendiliğinden revize olur ve bekleyen müşteri onayı yeni sürümle yeniden gönderilir.</Aciklama>
+          <Aciklama>Firmanın Rapor adımı önceki bilgilerle yeniden açılır; firma gönderince yeni sürüm Teknik Müdürün kontrol ve onayından geçer, fiyat teklifi kendiliğinden revize olur ve bekleyen müşteri onayı yeni sürümle yeniden gönderilir.</Aciklama>
           <div className="dugmeler"><button className="btn2 kucuk ertele" disabled={rv.trim().length < 5} onClick={() => void yap(() => istek(`/dosya/${id}/kesif-paketi/revize-iste`, { gerekce: rv.trim() }), 'Revize teklif firmadan istendi.').then(() => setRv(null))}>Revize İste</button><button type="button" className="btn2 kucuk" onClick={() => setRv(null)}>Vazgeç</button></div></div>)}{/* DMO-10 A */}
       <OrtakKararYolu d={p.ortak} satirsiz aciklama={KESIF_ORTAK_ACIKLAMA} />
       {/* F4 (CEO 26.12.2026, ADM-1 A): parasal onay ortak onay kartının üçüncü imzasıdır; sıra kendisindeyse makam bu ekranda aynı kartla onaylar (ayrı ekran yok). */}
@@ -294,10 +295,9 @@ export function KesifPaketiKontrol({ id, eskiCetvel, yenile }: { id: string; esk
       {v.asgariSinif?.sinif && <Aciklama>{`Bu dosyada kabul sınıfı en az ${ay(v.asgariSinif.sinif)} olmalıdır (${ay(v.asgariSinif.neden)}).`}</Aciklama>}
       {yetkili && <>
         {eksik.length > 0 && <DurumSatiri tur="dikkat" bas={"Onay için eksik bilgi var"} alanlar={eksik} />}
-        {v.rollerim.length > 1 && <DurumSatiri tur="dikkat" bas={"Bu dosyada Operasyon Müdürü ve Teknik Müdür aynı kişidir; ortak onay için rollerden birinin başka kişiye atanması gerekir"} />}
         <div className="dugmeler">
-          <button className="btn2 evet" disabled={eksik.length > 0 || v.rollerim.length > 1 || benim?.durum === 'Onayladı'} onClick={() => void yap(() => istek<{ durum: string; bekleyen: string | null; teklif?: { teklifNo: string; durum: string } | null; teklifNotu?: string | null }>(`/dosya/${id}/kesif-paketi/onay`, {}),
-            (r) => (r.durum === 'Onaylandı' ? `Ortak onay tamamlandı.${r.teklif ? ` ${r.teklif.teklifNo} fiyat teklifi ${r.teklif.durum === 'İç Onayda' ? 'oluştu ve onaya gönderildi' : 'taslak olarak oluştu'}.` : ''}${r.teklifNotu ? ` Muhasebe ve Finans Uzmanına not: ${r.teklifNotu}` : ''}` : `Onayınız kaydedildi; ${r.bekleyen} onayı bekleniyor.`))}>{benim?.durum === 'Onayladı' ? 'Onayınız Kayıtlı' : 'Onayla'}</button>
+          <button className="btn2 evet" disabled={eksik.length > 0 || benim?.durum === 'Onayladı'} onClick={() => void yap(() => istek<{ durum: string; bekleyen: string | null; teklif?: { teklifNo: string; durum: string } | null; teklifNotu?: string | null }>(`/dosya/${id}/kesif-paketi/onay`, {}),
+            (r) => (r.durum === 'Onaylandı' ? `Paket onaylandı.${r.teklif ? ` ${r.teklif.teklifNo} fiyat teklifi ${r.teklif.durum === 'İç Onayda' ? 'oluştu ve parasal onaya gönderildi' : r.teklif.durum === 'Onaylı' ? 'oluştu ve onaylandı' : 'taslak olarak oluştu'}.` : ''}${r.teklifNotu ? ` Muhasebe ve Finans Uzmanına not: ${r.teklifNotu}` : ''}` : `Onayınız kaydedildi; ${r.bekleyen} onayı bekleniyor.`))}>{benim?.durum === 'Onayladı' ? 'Onayınız Kayıtlı' : 'Onayla'}</button>
           <button className="btn2 hayir cerceve" onClick={() => setIade(iade === null ? '' : null)}>Firmaya İade Et</button>
         </div>
         {iade !== null && <div className="tam"><label htmlFor="kp-ig">İade Gerekçesi</label><textarea id="kp-ig" value={iade} onChange={(e) => setIade(e.target.value)} />

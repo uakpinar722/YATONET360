@@ -484,7 +484,7 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
         </>}
       </Blok>} />
       <Blok baslik="Fiyat Teklifleri">
-        {v.teklifler.length === 0 && <div className="not">Teklif bulunmamaktadır.<div className="ilk-adim">{tu || ticari ? 'İlk adım: Keşif paketi Operasyon Müdürü ve Teknik Müdürün ortak onayından geçince teklif kendiliğinden oluşur ve burada görünür.' : 'Hazırlanan fiyat teklifleri burada durumlarıyla listelenir.'}</div></div>}
+        {v.teklifler.length === 0 && <div className="not">Teklif bulunmamaktadır.<div className="ilk-adim">{tu || ticari ? 'İlk adım: Keşif paketi Teknik Müdürün onayından geçince teklif kendiliğinden oluşur ve burada görünür.' : 'Hazırlanan fiyat teklifleri burada durumlarıyla listelenir.'}</div></div>}
         {v.ekonomikKilit && <div className="soru"><div className="tam">
           <DurumSatiri tur="dikkat" bas={"Sigorta şirketinin onarıma devam kararı bekleniyor; kararına kadar yeni kalem eklenmemektedir"} />
           {(rollerim.includes('Dosya Sorumlusu') || rollerim.includes('Yedek Sorumlu')) && <OnayKanali no="ekonomik" id={id} kanal={kanal} setKanal={setKanal} yetkili={yetkili} setYetkili={setYetkili} gonderen={gonderen} setGonderen={setGonderen} belge={onayBelge} setBelge={setOnayBelge} />}
@@ -527,7 +527,7 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
         {ticari && <>
           {/* F2a (CEO 25.12.2026): keşif paketiyle gelen teklif ortak onaydan sonra kendiliğinden oluşur; elle hazırlık Ek Fiyat Teklifi, Acil Tedbir ve kendiliğinden hazırlanamayan teklif içindir. */}
           <details><summary>Elle Fiyat Teklifi Hazırla</summary>
-          <Aciklama>Keşif paketiyle gelen teklif, Operasyon Müdürü ve Teknik Müdürün ortak onayından sonra kendiliğinden oluşur. Bu form Acil Tedbir Teklifi, kendiliğinden hazırlanamayan teklif ve keşif paketi olmayan eski dosyanın Ek Fiyat Teklifi içindir.</Aciklama>
+          <Aciklama>Keşif paketiyle gelen teklif, Teknik Müdürün paket onayından sonra kendiliğinden oluşur. Bu form Acil Tedbir Teklifi, kendiliğinden hazırlanamayan teklif ve keşif paketi olmayan eski dosyanın Ek Fiyat Teklifi içindir.</Aciklama>
           <label htmlFor="t-f">Firma Fiyat Teklifi</label><select required id="t-f" value={ft} onChange={(e) => setFt(e.target.value)}><option value="">Seçiniz</option>{v.firma.map((f) => <option key={f.kimlik} value={f.kimlik}>{f.teklif_no} · {eur(f.toplam_eur)} · {f.durum}{f.aralik_disi ? ` · Fiyat aralığının üst sınırını aşan: ${f.aralik_disi} kalem` : ''}</option>)}</select>
           {/* F6a-K2 (CEO 28.12.2026, A): paketli dosyada ek kapsamın Ek Fiyat Teklifi firmanın ek keşif paketiyle kendiliğinden oluşur; ek teklif seçimi yalnız paketsiz dosyada ve kendiliğinden hazırlanamayan paket teklifinde görünür. */}
           {v.teklifler.some((t) => t.statu === 'Karar') && !ekIzinli && <Aciklama>Bu dosya keşif paketiyle yürüyor; ek kapsam için firmaya keşif iş emri verilir, Ek Teknik Rapor ve Ek Fiyat Teklifi firmanın ek keşif paketiyle kendiliğinden oluşur.</Aciklama>}

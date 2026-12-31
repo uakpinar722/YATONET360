@@ -71,7 +71,7 @@ describe('KOD-5: izin yazısı gerektiren kapsam Keşif Paketi ekranında bilgi 
     expect(u.some((x) => x.satir === 'S002' && /Dalıcı belgeleri/.test(x.izin))).toBe(true);
     expect(u.some((x) => x.satir === 'S003' && x.izin === 'İzin yazısı' && /Liman başkanlığı/i.test(x.yukumluluk))).toBe(true);
     expect(u.some((x) => x.satir === 'S001')).toBe(false); // kartela kalemi (boya) izin gerektirmez
-    for (const s of v.paket.satirlar) expect((await o.ist('POST', `/api/dosya/${S.dosya}/kesif-paketi/satir`, await o.gir('oy'), { satir: s.kimlik, olcut: 'Kabul ölçütü sağlandı, kontrol kaydı tam' })).statusCode).toBe(200);
+    for (const s of v.paket.satirlar) expect((await o.ist('POST', `/api/dosya/${S.dosya}/kesif-paketi/satir`, await o.gir('ty'), { satir: s.kimlik, olcut: 'Kabul ölçütü sağlandı, kontrol kaydı tam' })).statusCode).toBe(200);
     expect((await o.ist('POST', `/api/dosya/${S.dosya}/kesif-paketi/sinif`, await o.gir('ty'), { sinif: 'B' })).statusCode).toBe(200);
   });
 });
@@ -79,7 +79,6 @@ describe('KOD-5: izin yazısı gerektiren kapsam Keşif Paketi ekranında bilgi 
 describe('KOD-2 ve KOD-1: ortak onay keşif iş emrini kapatır; kapanış kapısı onaylı paketi kabul eder', () => {
   it('ortak onayla keşif iş emri Tamamlandı olur, bağlı açık kartlar kapanır, iz kaydı düşer; Kontrol kapısı keşif iş emrini beklemez', async () => {
     const gec = await kartAc(o.db, { tur: 'Firma Raporu Gecikti', kategori: 'gorev', baslik: 'Rapor Gecikti', sahipKullanici: o.K.ds, nesneTuru: 'İş Emri', nesneKimligi: S.isEmri! });
-    expect((await o.ist('POST', `/api/dosya/${S.dosya}/kesif-paketi/onay`, await o.gir('oy'), {})).statusCode).toBe(200);
     expect((await o.sup.query(`SELECT statu FROM is_emri WHERE kimlik = $1`, [S.isEmri])).rows[0].statu).toBe('Aktif'); // tek onayla kapanmaz
     const r = await o.ist('POST', `/api/dosya/${S.dosya}/kesif-paketi/onay`, await o.gir('ty'), {});
     expect(r.statusCode, r.body).toBe(200); expect(r.json().durum).toBe('Onaylandı'); // izin uyarısı engel değildir

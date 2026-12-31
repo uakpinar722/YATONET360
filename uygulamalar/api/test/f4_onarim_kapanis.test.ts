@@ -77,10 +77,9 @@ describe('F4: paketli sigortalı dosya onarımdan arşive', () => {
     const p = await o.ist('POST', `/api/firma-portal/is-emri/${S.kn}/kesif-paketi`, firmaC, { tarih: '2026-12-20', bulgular: 'İskele bordada jelkot çatlağı', sure: 5, degerlendirme: 'Yerinde onarılabilir', kalemler: [{ kartela: KARTELA, miktar: 10, fiyat: 55 }, { aciklama: 'Pervane sökme ve takma', birim: 'set', miktar: 1, fiyat: 400 }] });
     expect(p.statusCode, p.body).toBe(200);
     const v = (await o.ist('GET', `/api/dosya/${S.dosya}/kesif-paketi`, await o.gir('oy'))).json();
-    for (const s of v.paket.satirlar) expect((await o.ist('POST', `/api/dosya/${S.dosya}/kesif-paketi/satir`, await o.gir('oy'), { satir: s.kimlik, olcut: 'Yüzey düz, çatlak yok, renk uyumlu' })).statusCode).toBe(200);
+    for (const s of v.paket.satirlar) expect((await o.ist('POST', `/api/dosya/${S.dosya}/kesif-paketi/satir`, await o.gir('ty'), { satir: s.kimlik, olcut: 'Yüzey düz, çatlak yok, renk uyumlu' })).statusCode).toBe(200);
     expect((await o.ist('POST', `/api/dosya/${S.dosya}/kesif-paketi/sinif`, await o.gir('ty'), { sinif: 'B' })).statusCode).toBe(200);
     await o.belge(S.dosya!, 'ds', 'Vekaletname'); // ihbarı kaptan yaptığından Onay kapısı vekâletname arar; SDL-K12: eşik altı teklif paket onayında onaylanıp gittiğinden önce yüklenir (ruhsat ve kimlik aranmaz; RK2-A uyarısı için yüklenmez)
-    expect((await o.ist('POST', `/api/dosya/${S.dosya}/kesif-paketi/onay`, await o.gir('oy'), {})).statusCode).toBe(200);
     const on = await o.ist('POST', `/api/dosya/${S.dosya}/kesif-paketi/onay`, await o.gir('ty'), {}); expect(on.statusCode, on.body).toBe(200);
     S.teklif = on.json().teklif.kimlik;
     if ((await satir('fiyat_teklifi', S.teklif!)).statu === 'Taslak') { // çerçeve sözleşmesiz sigorta dosyasında ödeme vadesi istenir ("Teklifi Tamamla" koşullu kartı kalır)
@@ -93,7 +92,7 @@ describe('F4: paketli sigortalı dosya onarımdan arşive', () => {
     expect(await kartlar('Fiyat Teklifi', S.teklif!)).toEqual([]);
     const pv = (await o.ist('GET', `/api/dosya/${S.dosya}/kesif-paketi`, await o.gir('oy'))).json().paket;
     expect(pv.parasal).toMatchObject({ durum: 'Onayladı', makam: 'Parasal Onay · Eşik Altı', kart: null });
-    expect(pv.ortak.makamlar.map((m: { makam: string }) => m.makam)).toEqual(['Operasyon Müdürü', 'Teknik Müdür', 'Parasal Onay · Eşik Altı']);
+    expect(pv.ortak.makamlar.map((m: { makam: string }) => m.makam)).toEqual(['Teknik Müdür', 'Parasal Onay · Eşik Altı']); // SDL-K11: yalnız Teknik Müdür
     // SDL-K1: onaylanan teklif çift teyitsiz kendiliğinden sigortaya gider.
     expect((await satir('fiyat_teklifi', S.teklif!)).statu).toBe('Gönderildi');
     expect((await o.ist('GET', `/api/dosya/${S.dosya}/kesif-paketi`, await o.gir('oy'))).json().paket.parasal.durum).toBe('Onayladı');
