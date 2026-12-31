@@ -1980,7 +1980,7 @@ function FirmaAdaylari({ dosya, sec, tur }: { dosya: string; sec: (k: string) =>
   const ad = (k: string) => br.find((x) => x.kod === k)?.ad ?? k;
   return <div className="firma-adaylari">
     <label htmlFor={`fa-${dosya}`}>Branş <span className="istege-bagli">(İsteğe Bağlı)</span> <SoruIpucu metin="Yapılacak işin branşlarını seçiniz; seçtikçe uygun firmalar aşağıda listelenir. Keşif iş emrinde olası branşlar ihbar ve bulgulardan önceden seçilir; değiştirebilirsiniz. Firma listede yoksa Aramayı Genişlet ile komşu bölgeleri, mobil ve ulusal ekipleri ekleyiniz." etiket="Firma Önerisi Nasıl Çalışır" /></label>
-    {secili.length > 0 && <div className="yan">{secili.map((k) => <span key={k} className="rozet gri">{ad(k)} <button type="button" className="lnk" aria-label={`${ad(k)} Branşını Kaldır`} onClick={() => setSecili(secili.filter((x) => x !== k))}>×</button></span>)}</div>}
+    {/* CEO 31.12.2026: seçilen branşlar alt alta binmeyen, sarılan çipler; kaldır düğmesi çipin içinde */}{secili.length > 0 && <div className="brans-cipleri">{secili.map((k) => <span key={k} className="brans-cip">{ad(k)} <button type="button" className="bc-kaldir" aria-label={`${ad(k)} Branşını Kaldır`} onClick={() => setSecili(secili.filter((x) => x !== k))}>×</button></span>)}</div>}
     <select id={`fa-${dosya}`} value="" onChange={(e) => { if (e.target.value) setSecili([...secili, e.target.value]); }}><option value="">{secili.length ? 'Başka Branş Ekle' : 'Branş Seçiniz'}</option>
       {br.filter((x) => !secili.includes(x.kod)).map((x) => <option key={x.kod} value={x.kod}>{x.ad} · bölgede {x.bolgeFirma} firma</option>)}</select>
     {secili.length > 0 && <>

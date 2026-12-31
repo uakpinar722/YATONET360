@@ -2706,3 +2706,8 @@ table.pk-gosterge td:nth-child(3) .rozet { white-space: normal; text-align: left
 .bb-donen { width: 34px; height: 34px; border-radius: 50%; border: 4px solid #ECE6DC; border-top-color: var(--brz); animation: bb-don 0.9s linear infinite; }
 @keyframes bb-don { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .bb-donen { animation: none; } }
+/* CEO 31.12.2026: seçilen branş çipleri: yan yana, sığmazsa alt satıra; uzun ad çipin içinde sarılır; × çipin sağında */
+.brans-cipleri { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 8px; }
+.brans-cip { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 6px 8px 6px 12px; background: #EEF3FA; border: 1px solid #C9D7EA; border-radius: 999px; font-size: 13.5px; font-weight: 600; color: #16264A; line-height: 1.35; white-space: normal; text-align: left; }
+.bc-kaldir { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: #C9D7EA; color: #16264A; font-size: 15px; line-height: 1; cursor: pointer; }
+.bc-kaldir:hover, .bc-kaldir:focus-visible { background: #9DB6D6; }
