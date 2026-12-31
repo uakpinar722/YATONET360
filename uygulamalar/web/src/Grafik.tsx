@@ -59,7 +59,7 @@ export function Doluluk({ oran }: { oran: number | null }) {
  * GRF-1 (CEO 30.12.2026): tek değerli ince yatay ilerleme çubuğu (halka gösterge yerine). Solda etiket, ortada çubuk, sağda büyük yüzde; altında bir satır gri açıklama.
  * Veri yoksa kesikli soluk iz, "Henüz veri yok" ve neyle dolduğu. Erişilebilirlik: role="progressbar", aria-valuenow/min/max; yüzde her zaman yazıyla da görünür.
  */
-export function IlerlemeCubugu({ et, oran, aciklama, renk = 'lac', hedef, uyari }: { et: string; oran: number | null; aciklama: string; renk?: 'lac' | 'brz'; /** GRF-1 kalanı: hedef verilirse çubukta hedef çizgisi ve renk hedefe göre (hedefte yeşil, altında sarı, uyarı eşiği altında kırmızı). */ hedef?: number; uyari?: number }) {
+export function IlerlemeCubugu({ et, oran, aciklama, renk = 'lac', hedef, uyari }: { et: string; oran: number | null; aciklama: string; /** CEO 31.12.2026: deniz (deniz mavisi) ve brz (bronz) çubuğun izi de kendi açık tonunu taşır; aynı kutudaki iki çubuk %0’da da ayırt edilir. */ renk?: 'lac' | 'brz' | 'deniz'; /** GRF-1 kalanı: hedef verilirse çubukta hedef çizgisi ve renk hedefe göre (hedefte yeşil, altında sarı, uyarı eşiği altında kırmızı). */ hedef?: number; uyari?: number }) {
   const p = oran === null ? 0 : Math.max(0, Math.min(100, oran)); const kim = useId();
   const ton = hedef === undefined || oran === null ? renk : p >= hedef ? 'yesil' : uyari !== undefined && p < uyari ? 'kirmizi' : 'sari';
   return <div className={`ilc ilc-${ton}${oran === null ? ' bos' : ''}`}>

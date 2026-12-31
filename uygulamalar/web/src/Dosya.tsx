@@ -14,7 +14,7 @@ import { TahrikSecimi, tahrikEksik } from './TahrikSecimi';
 import { DurumSatiri } from './DurumSatiri';
 import { Aciklama, ay } from './Aciklama';
 import { TamamlanacakBilgiler } from './TamamlanacakBilgiler';
-import { BOLUM_SIMGE, hatirlatilabilir, isCumlesi, isDugmesi, isSirala } from './isListesi';
+import { BOLUM_SIMGE, BOLUM_TONU, hatirlatilabilir, isCumlesi, isDugmesi, isSirala } from './isListesi';
 import { EImza } from './EImza';
 import { STablo, durumRenk, DOSYA_STATU_RENK, veriSirala, type Sira } from './SiraliTablo';
 import { AD, AlanIzgara, OzetTanim, type OzetSatiri } from './AlanDeger';
@@ -133,7 +133,7 @@ export const STATU_RENK: Record<string, string> = DOSYA_STATU_RENK; // CEO 30.12
 function SureTablosu({ l }: { l: Sure[] }) {
   const simdi = Date.now();
   const fark = (ms: number) => { const dk = Math.round(Math.abs(ms) / 60000); const g = Math.floor(dk / 1440), sa = Math.floor((dk % 1440) / 60), d = dk % 60; return [g && `${g} Gün`, sa && `${sa} Saat`, !g && d && `${d} Dakika`].filter(Boolean).join(' ') || '1 Dakikadan Az'; };
-  return <div className="tablo"><STablo className="kartli"><thead><tr><th>Süre</th><th className="sut-dar">Durum</th><th className="sut-dar">Başlangıç</th><th className="sut-dar">Son Tarih</th><th className="sut-dar">Sözleşme Taahhüdü</th></tr></thead>
+  return <div className="tablo"><STablo className="kartli sure-tablo"><thead><tr><th>Süre</th><th className="sut-dar">Durum</th><th className="sut-dar">Başlangıç</th><th className="sut-dar">Son Tarih</th><th className="sut-dar">Sözleşme Taahhüdü</th></tr></thead>
     <tbody>{l.map((x) => { const kalan = new Date(x.bitis).getTime() - simdi;
       const [sinif, et] = x.tamamlanma ? ['yesil', 'Tamamlandı'] : kalan < 0 ? ['kirmizi', `Süresi Geçti · ${fark(kalan)}`] : x.renk === 'kırmızı' ? ['kirmizi', `${fark(kalan)} Kaldı`] : x.renk === 'sarı' ? ['sari', `${fark(kalan)} Kaldı`] : ['lac', `${fark(kalan)} Kaldı`];
       return <tr key={x.tur}><td data-ad="Süre"><b>{x.tur}</b></td>
@@ -638,9 +638,10 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
               return <li key={`${y.is}-${n}`} className={`is-satir${n === 0 ? ' sirada' : ''}${y.engel ? ' engelli' : ''}`}>
                 <div className="is-govde">{n === 0 && <span className="is-etiket">Sıradaki Adım</span>}
                   <b className="is-cumle" title={y.is}>{c.cumle}</b>
-                  <span className="is-meta">{benim ? <em className="rozet yesil">✓ Sizin işiniz</em> : <span>{y.sorumlu} yapar{y.kisi ? ` (${y.kisi})` : ''}</span>}
-                    {y.hedef && <IsSonDurum hedef={y.hedef} />}{y.engel && <em className="rozet kirmizi">İlerlemeyi Engelliyor</em>}</span>
+                  <span className="is-meta">{benim ? <em className="rozet yesil">✓ Sizin işiniz</em> : <span>{y.sorumlu} yapar{y.kisi ? ` (${y.kisi})` : ''}</span>}</span>
                   {c.alt && <small className="is-alt">{c.alt}</small>}</div>
+                {/* CEO 31.12.2026: süre/gecikme ve engel rozetleri kartın sağ üst köşesinde (programdaki diğer kartlarda durum rozetinin yeri); "<rol> yapar" metni altta kalır. */}
+                {(y.hedef || y.engel) && <span className="is-rozetler">{y.hedef && <IsSonDurum hedef={y.hedef} />}{y.engel && <em className="rozet kirmizi">İlerlemeyi Engelliyor</em>}</span>}
                 {benim && dg && <button type="button" className={`btn2 kucuk ${n === 0 ? 'birincil' : 'git'} is-dugme`} onClick={tikla}>{dg}</button>}
                 {(() => { const h = hatirlatilabilir({ ...y, hatirlatma: (y.kart && hatir[y.kart]) || y.hatirlatma }, benimRoller); const z = (y.kart && hatir[y.kart]) || y.hatirlatma;
                   return h === 'hatirlatildi' ? <span className="bilgi-islem is-dugme">Hatırlatıldı ({new Date(z!).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })})</span>
@@ -649,8 +650,8 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
           })()}
           {gitNot && <DurumSatiri tur="bilgi" bas="Bu bölüm burada açılmıyor.">{gitNot}</DurumSatiri>}{/* BLG-1 */}
           {one.length > 0 && <nav className="kisayol-serit" aria-label="Bu aşamada sık kullanılan bölümler"><span className="ks-et">Bu aşamada sık kullanılan bölümler (basınca o bölüme gidilir):</span>
-            <span className="ks-liste">{one.map((b) => { const n = baglam.bekleyen[b] ?? 0; const ad = b.replace(/^FR-[A-Z]+-\d+ /, ''); return <button key={b} type="button" className={`ks-bag${aktifBolum === b ? ' etkin' : ''}`} aria-current={aktifBolum === b ? 'true' : undefined} onClick={() => { setAktifBolum(b); bolumeGit(b); }}>
-              <span aria-hidden="true">{BOLUM_SIMGE[ad] ?? '›'}</span> {ad}{n > 0 && <em className="ks-sayi" aria-label={`${n} bekleyen`}>{n}</em>}</button>; })}</span></nav>}
+            <span className="ks-liste">{one.map((b) => { const n = baglam.bekleyen[b] ?? 0; const ad = b.replace(/^FR-[A-Z]+-\d+ /, ''); return <button key={b} type="button" className={`ks-bag ks-ton-${BOLUM_TONU[ad] ?? 'notr'}${aktifBolum === b ? ' etkin' : ''}`} aria-current={aktifBolum === b ? 'true' : undefined} onClick={() => { setAktifBolum(b); bolumeGit(b); }}>
+              <span className="ks-simge" aria-hidden="true">{BOLUM_SIMGE[ad] ?? '›'}</span><span className="ks-ad">{ad}</span>{n > 0 && <em className="ks-sayi" aria-label={`${n} bekleyen`}>{n}</em>}</button>; })}</span></nav>}
           {/* AŞM-1 A: kendiliğinden ilerleyen aşamada elle geçiş yok; beklenen iş ve sorumlu rol yazılır */}
           {d.statu === 'Aktif' && sonraki && !d.elleAsama && <DurumSatiri tur="bilgi" bas="Aşama kendiliğinden ilerler.">Şu an beklenen: {(() => { const y = d.yapilacaklar.find((x) => x.engel) ?? d.yapilacaklar[0]; return y ? `${isCumlesi(y.is, false).cumle.replace(/\.$/, '')} (${y.sorumlu})` : BEKLENEN_IS[sonraki] ?? 'sıradaki iş'; })()}</DurumSatiri>}
           {d.statu === 'Aktif' && sonraki && d.elleAsama && (d.yetki.dosyaSorumlusu || d.izinler.includes('dosya.statu')) && (() => {
@@ -664,12 +665,15 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
             </fieldset>; })()}
         </div></div>
       {/* GOR-1 (CEO 30.12.2026): bölüm görünümü iki seçenekli anahtar; seçim tarayıcıda saklanır. Gizli bölüme gidilince Tüm bölümler kendiliğinden açılır (bolumAc, data-tumu-bolum). */}
-      {gizliSayi > 0 || tumu ? <div className="gorunum-anahtar"><span className="ga-et" id="ga-et">Görünüm:</span>
+      {/* CEO 31.12.2026: açıklama düz gri yazı yerine "i" simgeli açık zeminli ince bilgi bandı; görünüm seçimi bandın sağında. */}
+      {gizliSayi > 0 || tumu ? <div className="gorunum-anahtar"><div className="ga-bant" role="note">
+        <span className="ga-i" aria-hidden="true">i</span>
+        <span className="ga-aciklama">Yalnız bu aşamada işinize yarayan bölümler gösterilir. Diğerleri gizlidir, hiçbir bilgi silinmez.</span>
+        <span className="ga-sag"><span className="ga-et" id="ga-et">Görünüm:</span>
         <span className="ga-secenekler" role="group" aria-labelledby="ga-et">
           <button type="button" className={`ga-sec${tumu ? '' : ' secili'}`} aria-pressed={!tumu} onClick={() => { if (tumu) tumunuDegistir(); setGorNot(false); }}>Bu aşamanın bölümleri · {Math.max(0, toplamSayi - gizliSayi)}</button>
           <button type="button" className={`ga-sec${tumu ? ' secili' : ''}`} data-tumu-bolum aria-pressed={tumu} onClick={(e) => { const oto = e.currentTarget.dataset.otomatik === '1'; delete e.currentTarget.dataset.otomatik; if (!tumu) tumunuDegistir(); setGorNot(oto); }}>Tüm bölümler · {toplamSayi}</button>
-        </span>
-        <span className="ga-aciklama">Bu aşamanın bölümleri: yalnız şu an işinize yarayan bölümler gösterilir; diğerleri gizlenir, hiçbir bilgi silinmez.</span>
+        </span></span></div>
         {gorNot && tumu && <DurumSatiri tur="tamam" bas="Aradığınız bölüm diğer bölümler arasındaydı; tüm bölümler açıldı." />}</div> : null}
       <DosyaBaglami.Provider value={baglam}><div ref={akis} className={`dosya-akis${tumu ? '' : ' digerleri-gizli'}`}>
       {d.sureler.length > 0 && <Blok baslik="Süreler"><SureTablosu l={d.sureler} /></Blok>}
@@ -680,7 +684,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
             return <tr key={`${x.adim}-${i}`}><td data-ad="Adım"><b>{x.adim}</b></td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${sinif}`}>{et}</em></td><td data-ad="Son Tarih" className="sut-dar">{x.son ? saat(x.son) : '—'}</td><td data-ad="Tamamlanma" className="sut-dar">{x.tamamlandi ? saat(x.tamamlandi) : '—'}</td></tr>; })}</tbody></STablo></div></Blok>}
       {d.gerceklesme && (d.gerceklesme.fiziksel !== null || d.gerceklesme.finansal !== null) && <div className="ozet" data-t="gerceklesme">{/* CEO 15.12.2026: ilerleme ve gerçekleşme çubuklu gösterge */}
         {/* GRF-1 (CEO 30.12.2026): halka göstergeler yerine aynı ölçekte iki ince yatay çubuk; finansal fiziksel ilerlemenin 15 puandan fazla önündeyse uyarı. */}<div className="ilc-grup">
-          <IlerlemeCubugu et="Fiziksel İlerleme" oran={d.gerceklesme.fiziksel === null ? null : Number(d.gerceklesme.fiziksel)} aciklama="Saha ilerlemesi doğrulandıkça dolar." renk="lac" />
+          <IlerlemeCubugu et="Fiziksel İlerleme" oran={d.gerceklesme.fiziksel === null ? null : Number(d.gerceklesme.fiziksel)} aciklama="Saha ilerlemesi doğrulandıkça dolar." renk="deniz" />
           <IlerlemeCubugu et="Finansal Gerçekleşme" oran={d.gerceklesme.finansal === null ? null : Number(d.gerceklesme.finansal)} aciklama="Hakediş ve faturalar kaydedildikçe dolar." renk="brz" />
           {d.gerceklesme.fiziksel !== null && d.gerceklesme.finansal !== null && Number(d.gerceklesme.finansal) - Number(d.gerceklesme.fiziksel) > 15 && <div className="ilc-uyari" role="note"><span aria-hidden="true">⚠ </span>Finansal gerçekleşme fiziksel ilerlemenin önünde.</div>}</div></div>}
       <Blok baslik="Yat">

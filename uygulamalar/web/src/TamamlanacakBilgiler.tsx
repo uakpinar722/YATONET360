@@ -3,7 +3,9 @@ import { OturumBaglami } from './SiradakiAdim';
 import { DurumSatiri, etiketDuzeni } from './DurumSatiri';
 import { eksikSayisi, tamamlanacakSatirlari, type EksikGirdisi } from './tamamlanacak';
 
-const SIMGE = { gecmis: '⛔', engel: '⚠', diger: '•' } as const;
+/* CEO 31.12.2026: bütün satırlar aynı türden eksik bilgidir; hepsi aynı ⚠ simgesini taşır. Geçişi engelleyen satır simgeyle değil, satırdaki
+   "… geçiş bunu bekler" notu ve kırmızımsı sol çizgiyle (tb-engel), süresi geçen satır kırmızı simge rengi ve sol çizgiyle (tb-gecmis) ayırt edilir. */
+const SIMGE = '⚠';
 const OKUNUR = { gecmis: 'Süresi geçti', engel: 'Bir geçişi engelliyor', diger: 'Tamamlanmalı' } as const;
 
 /**
@@ -27,7 +29,7 @@ export function TamamlanacakBilgiler({ d, git, kullanici }: { d: EksikGirdisi; g
       <button type="button" className="secim-cip tb-daralt" aria-expanded={!dar} onClick={degis}>{dar ? 'Göster' : 'Daralt'}</button>
     </div>
     {!dar && <ul className="tb-liste">{l.map((x) => <li key={`${x.grup}-${x.eksik}`} className={`tb-satir tb-${x.tur}`}>
-      <span className="tb-isaret" aria-hidden="true">{SIMGE[x.tur]}</span><span className="gizli">{OKUNUR[x.tur]}: </span>
+      <span className="tb-isaret" aria-hidden="true">{SIMGE}</span><span className="gizli">{OKUNUR[x.tur]}: </span>
       <b className="tb-grup">{x.grup}</b>
       {x.alanlar ? <ul className="tb-eksik ds-cipler" aria-label={`${x.grup}: eksik alanlar`}>{x.alanlar.map((a) => <li key={a} className="ds-cip">{etiketDuzeni(a)}</li>)}</ul> : <span className="tb-eksik">{x.eksik}</span>}
       <button type="button" className="btn2 kucuk birincil tb-dugme" onClick={() => git(x.bolum)} aria-label={`${x.grup}: Tamamla`}>Tamamla →</button>

@@ -44,6 +44,16 @@ export const BOLUM_SIMGE: Record<string, string> = {
   'İş Emirleri': '🛠', 'Teknik Rapor': '📝', 'Teknik Kabul': '✅', 'Ödeme ve Fatura': '💳', 'Kontrol Listeleri': '☑', 'Testler': '🧪', 'Tedarik': '📦',
 };
 
+/**
+ * CEO 31.12.2026: kısayol kutucuğunun renk tonu bölüm adına göre sabittir (açık zemin ve aynı tonda sol şerit; stil_kabuk.css ks-ton-*).
+ * Aynı bölüm her dosyada aynı renkte görünür; listede olmayan bölüm nötr kalır.
+ */
+export const BOLUM_TONU: Record<string, 'mavi' | 'mor' | 'deniz' | 'lac' | 'turuncu'> = {
+  'Keşif': 'mavi', 'Bulgular': 'mor', 'Yönlendirmeli Fotoğraf': 'deniz', 'Yat': 'lac', 'Süreler': 'turuncu',
+  'Teklif Adımları': 'mavi', 'Kapsam ve Metraj Cetveli': 'mor', 'Fiyat Teklifleri': 'turuncu', 'İş Emirleri': 'mavi', 'Teknik Kabul': 'deniz',
+  'İç İlerleme Raporu': 'mor', 'Kontrol Listeleri': 'deniz', 'Ödeme ve Fatura': 'turuncu', 'Teslim': 'lac', 'Dosya Ekibi': 'mor',
+};
+
 /** BAY-1 (CEO 30.12.2026): başkasının gecikmiş görev kartına "Sorumluya Hatırlat" yalnız kartın üst rolündeki kişiye ve süresi geçmişse; 24 saatte bir (API kuralıyla aynı). */
 export function hatirlatilabilir(y: IsSatiri, roller: ReadonlySet<string>, simdi = Date.now()): 'dugme' | 'hatirlatildi' | null {
   if (!y.kart || !y.ustRol || !roller.has(y.ustRol) || roller.has(y.sorumlu) || !y.hedef || new Date(y.hedef).getTime() >= simdi) return null;

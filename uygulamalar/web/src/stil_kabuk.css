@@ -2248,7 +2248,10 @@ label .istege-bagli { margin-left: 4px; font-size: 12.5px; font-weight: 500; col
 .tb-engel .tb-baslik { color: #7A1E14; }
 .tb-liste { list-style: none; margin: 8px 0 0; padding: 0; }
 .tb-satir { display: grid; grid-template-columns: 22px minmax(120px, max-content) minmax(0, 1fr) auto; column-gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid rgba(0, 0, 0, .07); }
-.tb-isaret { text-align: center; } .tb-gecmis .tb-isaret { color: var(--hata); } .tb-engel .tb-isaret, .tb-satir.tb-engel .tb-isaret { color: #A87F00; } .tb-diger .tb-isaret { color: #8A8F98; }
+.tb-isaret { text-align: center; color: #A87F00; } .tb-satir.tb-gecmis .tb-isaret { color: var(--hata); }
+/* CEO 31.12.2026: bütün satırlarda aynı ⚠ simgesi; simge sütunu hizalı kalsın diye her satırda aynı genişlikte sol çizgi yeri vardır. Geçişi engelleyen satır kırmızımsı, süresi geçen satır kırmızı sol çizgi taşır. */
+.tb-satir { border-left: 3px solid transparent; padding-left: 8px; margin-left: -11px; }
+.tb-satir.tb-engel { border-left-color: #E3A69C; } .tb-satir.tb-gecmis { border-left-color: var(--hata); }
 .tb-grup { color: var(--lac); font-size: 14.5px; }
 .tb-eksik { font-size: 14.5px; color: #333; text-align: left; min-width: 0; overflow-wrap: anywhere; }
 .tb-dugme { margin: 0; white-space: nowrap; }
@@ -2284,7 +2287,11 @@ label .istege-bagli { margin-left: 4px; font-size: 12.5px; font-weight: 500; col
 .is-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 13.5px; color: #5B6573; }
 .is-alt { font-size: 13px; color: #6B7280; text-align: left; }
 .is-dugme { margin: 0; white-space: nowrap; }
-@media (max-width: 560px) { .is-satir { grid-template-columns: 1fr; } .is-dugme { width: 100%; } }
+/* CEO 31.12.2026: iş kartında süre/gecikme rozeti sağ üst köşede; düğmeler aynı sağ sütunda rozetin altında. */
+.is-satir:has(> .is-rozetler) > .is-govde { grid-column: 1; grid-row: 1 / span 3; }
+.is-rozetler { grid-column: 2; grid-row: 1; justify-self: end; align-self: start; display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 8px; }
+.is-satir:has(> .is-rozetler) > .is-dugme { grid-column: 2; justify-self: end; }
+@media (max-width: 560px) { .is-satir { grid-template-columns: 1fr; } .is-dugme { width: 100%; } .is-satir:has(> .is-rozetler) > .is-govde { grid-row: 2; } .is-rozetler { grid-column: 1; justify-self: start; } .is-satir:has(> .is-rozetler) > .is-dugme { grid-column: 1; } }
 /* BAY-1: kısayol şeridi (Bu Aşamanın Bölümleri yerine): ince sekme bağlantıları, bekleyen sayısı, son gidilen vurgulu. */
 .kisayol-serit { display: grid; gap: 6px; margin-top: 12px; }
 .ks-et { font-size: 13px; color: #5B6573; }
@@ -2293,6 +2300,20 @@ label .istege-bagli { margin-left: 4px; font-size: 12.5px; font-weight: 500; col
 .ks-bag:hover { background: #E3EBF6; border-color: #9DB6D6; }
 .ks-bag.etkin { background: var(--lac); border-color: var(--lac); color: #fff; }
 .ks-sayi { min-width: 18px; padding: 0 5px; border-radius: 99px; background: var(--hata); color: #fff; font-style: normal; font-size: 11.5px; font-weight: 700; text-align: center; }
+/* CEO 31.12.2026: sık kullanılan bölüm kutucukları eşit ebatta ve satırı tam kaplar; her bölüm kendi sabit renk tonunda (açık zemin ve aynı tonda sol şerit), simge ve yazı aynı hizada. */
+.kisayol-serit .ks-liste { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; }
+.kisayol-serit .ks-bag { --ks-zemin: #F4F5F7; --ks-serit: #A3A9B3; --ks-cerceve: #DDE1E6; --ks-metin: #3E4652; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 6px 12px; text-align: left; line-height: 1.25;
+  background: var(--ks-zemin); border: 1px solid var(--ks-cerceve); border-left: 4px solid var(--ks-serit); border-radius: 8px; color: var(--ks-metin); }
+.kisayol-serit .ks-bag:hover { background: var(--ks-zemin); border-color: var(--ks-serit); filter: brightness(.97); }
+.ks-bag .ks-simge { flex: none; width: 1.3em; text-align: center; line-height: 1; }
+.ks-bag .ks-ad { flex: 1 1 auto; min-width: 0; }
+.ks-bag .ks-sayi { flex: none; }
+.ks-ton-mavi { --ks-zemin: #EEF4FC; --ks-serit: #3A78C9; --ks-cerceve: #CFDFF3; --ks-metin: #1F4F8C; }
+.ks-ton-mor { --ks-zemin: #F4F0FA; --ks-serit: #7B5BB5; --ks-cerceve: #DFD5EE; --ks-metin: #563A8A; }
+.ks-ton-deniz { --ks-zemin: #ECF7F5; --ks-serit: #24917F; --ks-cerceve: #CBE7E1; --ks-metin: #1A6B5E; }
+.ks-ton-lac { --ks-zemin: #EEF1F7; --ks-serit: var(--lac); --ks-cerceve: #D3DAE7; --ks-metin: var(--lac); }
+.ks-ton-turuncu { --ks-zemin: #FDF3EA; --ks-serit: #D07A2A; --ks-cerceve: #F1DAC4; --ks-metin: #8A4B0F; }
+.kisayol-serit .ks-bag.etkin { background: var(--ks-serit); border-color: var(--ks-serit); color: #fff; filter: none; }
 /* GOR-1 (CEO 30.12.2026): bölüm görünümü iki seçenekli anahtar. */
 .gorunum-anahtar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 14px 0 6px; }
 .ga-et { font-weight: 700; color: var(--lac); font-size: 14px; }
@@ -2300,9 +2321,14 @@ label .istege-bagli { margin-left: 4px; font-size: 12.5px; font-weight: 500; col
 .ga-sec { padding: 7px 14px; border: 0; background: #F3F6FB; color: var(--lac); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .ga-sec + .ga-sec { border-left: 1px solid #C9D6E6; }
 .ga-sec.secili { background: var(--lac); color: #fff; }
-.ga-aciklama { flex-basis: 100%; font-size: 13px; color: #5B6573; text-align: left; }
+/* CEO 31.12.2026: bölüm görünümü açıklaması ince bilgi bandı ("i" simgesi, açık soğuk zemin); görünüm seçimi bandın sağında, dar ekranda alta iner. */
+.ga-bant { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 6px 8px 6px 12px; background: #F6F9FC; border: 1px solid #DCE5EE; border-left: 4px solid #6F8CA8; border-radius: 8px; }
+.ga-i { flex: none; display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: #6F8CA8; color: #fff; font: italic 700 12px/1 Georgia, serif; }
+.ga-aciklama { flex: 1 1 260px; min-width: 0; font-size: 13.5px; color: #3E5268; text-align: left; }
+.ga-sag { flex: none; display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
+.ga-bant .ga-sec { padding: 5px 12px; font-size: 13.5px; }
 .gorunum-anahtar .durum-satiri { flex-basis: 100%; }
-@media (max-width: 560px) { .ga-secenekler { width: 100%; } .ga-sec { flex: 1 1 50%; } }
+@media (max-width: 560px) { .ga-sag { flex: 1 1 100%; margin-left: 0; } .ga-secenekler { flex: 1 1 auto; } .ga-sec { flex: 1 1 50%; } }
 /* YTD-1 (CEO 30.12.2026): üç alanlı satırlar orta ekranda iki sütun; form düğmeleri sağda (birincil önce, Vazgeç sonra). */
 @media (min-width: 641px) and (max-width: 960px) { .form-uc { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .dugmeler.sag { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
@@ -2364,6 +2390,9 @@ dl.ozet-tanim dd { margin: 0; font-size: 14.5px; color: var(--lac); overflow-wra
 .ilc.bos .ilc-iz { background: transparent; border: 1.5px dashed #C9C2B6; }
 .ilc-yuzde { font-size: 20px; font-weight: 800; color: var(--lac); text-align: right; font-variant-numeric: tabular-nums; }
 .ilc-brz .ilc-yuzde { color: var(--brz-metin); } .ilc.bos .ilc-yuzde { color: #9AA1AB; }
+/* CEO 31.12.2026: Fiziksel İlerleme deniz mavisi, Finansal Gerçekleşme bronz; yüzde yazısı çubuğun renginde, boş iz ve veri yokken kesikli iz de hafif renk tonunu taşır. */
+.ilc-deniz .ilc-dolu { background: #1E6E8C; } .ilc-deniz .ilc-yuzde, .ilc-deniz .ilc-et { color: #17596F; } .ilc-deniz .ilc-iz { background: #DCEBF1; } .ilc-deniz.bos .ilc-iz { background: #EEF5F8; border-color: #9CC3D2; } .ilc-deniz.bos .ilc-yuzde { color: #6F9CAD; }
+.ilc-brz .ilc-et { color: var(--brz-metin); } .ilc-brz .ilc-iz { background: #F1E6D3; } .ilc-brz.bos .ilc-iz { background: #F8F1E6; border-color: #D4B98C; } .ilc-brz.bos .ilc-yuzde { color: #B39568; }
 .ilc-ack { grid-column: 2 / -1; font-size: 12.5px; color: #6B7280; text-align: left; }
 .ilc-uyari { font-size: 13.5px; color: #8A4B0F; }
 @media (max-width: 560px) { .ilc { grid-template-columns: minmax(0, 1fr) 56px; } .ilc-et { grid-column: 1 / -1; } .ilc-ack { grid-column: 1 / -1; } }
@@ -2627,7 +2656,19 @@ table.kp-firma td:last-child { white-space: normal; overflow: visible; }
 table.kp-firma td:last-child .ye-rozetler { display: flex; flex-wrap: wrap; gap: 4px; }
 table.kp-firma td:last-child .rozet { white-space: normal; text-align: left; }
 /* CEO 30.12.2026: sütun yüzdeleri tanımlı tablolarda sabit dağılım korunur; masaüstündeki genel "table-layout: auto" kuralı (TBL-1) bunları ezmez */
-.tablo table:is(.om-hesap, .gg-plan, .sg-karlilik, .tka-tablo, .dosya-liste, .kademe-tablo, .dagitim-tablo, .sp-tablo, .kp-personel, .kp-firma, .is-tablo, .dengeli) { table-layout: fixed !important; }
+.tablo table:is(.om-hesap, .gg-plan, .sg-karlilik, .tka-tablo, .dosya-liste, .kademe-tablo, .dagitim-tablo, .sp-tablo, .kp-personel, .kp-firma, .is-tablo, .sure-tablo, .dengeli) { table-layout: fixed !important; }
+/* CEO 31.12.2026: Süreler tablosu sabit düzende ve yatay kaydırmasız: Süre %26, Durum %24, Başlangıç %25, Son Tarih %25 (Sözleşme Taahhüdü doluysa beş sütun eşit dağılır).
+   Tarih hücreleri başlıkla aynı hizada sola yaslı; altındaki küçük açıklama sola yaslı ve sığmazsa alt satıra geçer. */
+@media (min-width: 761px) {
+  .tablo table.sure-tablo { width: 100%; }
+  .tablo table.sure-tablo > thead > tr > th:nth-child(1) { width: 26%; }
+  .tablo table.sure-tablo > thead > tr > th:nth-child(2) { width: 24%; }
+  .tablo table.sure-tablo > thead > tr > th:nth-child(3), .tablo table.sure-tablo > thead > tr > th:nth-child(4) { width: 25%; }
+  .tablo table.sure-tablo:has(> thead > tr > th:nth-child(5)) > thead > tr > th { width: 20%; }
+  .tablo table.sure-tablo > :is(thead, tbody) > tr > :is(th, td) { text-align: left; white-space: normal; overflow-wrap: anywhere; min-width: 0; max-width: none; }
+}
+table.sure-tablo .sure-hucre { display: flex; align-items: flex-start; text-align: left; }
+table.sure-tablo .sure-hucre small { max-width: none; text-align: left; white-space: normal; overflow-wrap: anywhere; }
 /* CEO 30.12.2026: renk anahtarı: tablodaki hücre renginin aynısı örnek kutu + kısa anlam; tek satırda, sığmazsa alt satıra */
 .renk-anahtari { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 10px 0 4px; padding: 10px 14px; background: #fff; border: 1px solid #E6DFD3; border-radius: 10px; font-size: 13.5px; color: #2F3542; }
 .renk-anahtari > b { font-size: 11.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--lac); }
