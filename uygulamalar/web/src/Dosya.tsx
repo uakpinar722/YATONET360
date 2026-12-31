@@ -41,6 +41,7 @@ import { useAyrintiGecmisi } from './ayrintiGecmisi';
 import { TaslakNotu, taslakTemizle, useTaslakDurum } from './taslak'; // DMO-6
 import { KayitSecici } from './KayitSecici';
 import { FirmaAdaylari, TicariBolumu } from './Ticari';
+import { BOS_BEYAN, MulkiyetAlanlari, beyanGovdesi, type MulkiyetBeyani } from './MulkiyetAlanlari'; // SDL-K7
 import { KaliteBolumu, RaporBolumu, SigortaEposta, SigortaGonderimBolumu, TedarikBolumu, YatDegeriBolumu } from './Kalite';
 import { TeklifTalebiBolumu, TesisIslemleri } from './Portallar';
 import { MusteriTalimati } from './MusteriTalimati';
@@ -219,6 +220,7 @@ function IhbarFormu({ bitti }: { bitti: (id?: string) => void }) {
   const [yerElle, setYerElle] = useTaslakDurum('ihbar:yeni', 'yerElle', false); // YG-1558
   const [sgElle, setSgElle] = useTaslakDurum('ihbar:yeni', 'sgElle', false); const yerler = useYerAdlari(); const sigortalar = useSigortaAdlari(); // ARM-1
   const [konum, setKonum] = useTaslakDurum('ihbar:yeni', 'konum', ''); const [durum, setDurum] = useTaslakDurum('ihbar:yeni', 'durum', ''); const [iKisi, setIKisi] = useTaslakDurum('ihbar:yeni', 'iKisi', ''); const [ozet, setOzet] = useTaslakDurum('ihbar:yeni', 'ozet', ''); const [acil, setAcil] = useTaslakDurum('ihbar:yeni', 'acil', false); const [dil, setDil] = useTaslakDurum('ihbar:yeni', 'dil', 'Türkçe');
+  const [bey, setBey] = useTaslakDurum<MulkiyetBeyani>('ihbar:yeni', 'beyan', BOS_BEYAN); // SDL-K7
   const [cevap, setCevap] = useTaslakDurum<Record<string, string>>('ihbar:yeni', 'cevap', {}); const [oneri, setOneri] = useState('Normal'); const [oncelik, setOncelik] = useTaslakDurum('ihbar:yeni', 'oncelik', ''); const [onG, setOnG] = useTaslakDurum('ihbar:yeni', 'onG', '');
   const [yTur, setYTur] = useTaslakDurum('ihbar:yeni', 'yTur', ''); const [yAd, setYAd] = useTaslakDurum('ihbar:yeni', 'yAd', ''); const [ayniAd, setAyniAd] = useState(0); const [marka, setMarka] = useTaslakDurum('ihbar:yeni', 'marka', ''); const [mm, setMm] = useTaslakDurum<MarkaGirdisi>('ihbar:yeni', 'mm', {}); const [secili, setSecili] = useState<Model | undefined>();
   const [boy, setBoy] = useTaslakDurum('ihbar:yeni', 'boy', ''); const [kalis, setKalis] = useTaslakDurum('ihbar:yeni', 'kalis', ''); const [klasK, setKlasK] = useTaslakDurum('ihbar:yeni', 'klasK', ''); const [govde, setGovde] = useTaslakDurum('ihbar:yeni', 'govde', 'Bilinmiyor'); const [bayrak, setBayrak] = useTaslakDurum('ihbar:yeni', 'bayrak', 'Türkiye'); const [kullanim, setKullanim] = useTaslakDurum('ihbar:yeni', 'kullanim', 'Özel'); const [klas, setKlas] = useTaslakDurum('ihbar:yeni', 'klas', 'Bilinmiyor'); const [yil, setYil] = useTaslakDurum('ihbar:yeni', 'yil', ''); const [garanti, setGaranti] = useTaslakDurum('ihbar:yeni', 'garanti', '');
@@ -234,6 +236,7 @@ function IhbarFormu({ bitti }: { bitti: (id?: string) => void }) {
         ...(altForm ? { alternatifFormNo: altNo, bildirimZamani: altZaman ? new Date(altZaman).toISOString() : undefined } : {}),
         kanal, sahibiAdi: ad, sahibiTuru: tur, sahibiTuruAciklama: turAcik, telefon: tel, eposta: ep || undefined, konum, yatDurumu: durum, ihtiyac: ozet, iletisimKisileri: iKisi || undefined, acil, cevaplar: cevap, oncelik: oncelik || undefined, oncelikGerekcesi: onG || undefined, dil, sigortaci: sigortaci || undefined, hasarNo: hasarNo || undefined,
         yatSahibi: sahipAd ? { ad: sahipAd, telefon: sahipTel || undefined, eposta: sahipEp || undefined } : undefined,
+        beyan: tur === 'Yat Sahibi' ? beyanGovdesi(bey) : undefined, // SDL-K7: yalnız yat sahibi bildirirse
         yat: { adi: yAd, tur: yTur, markaModelId: mm.markaModelId, markaDiger: mm.markaModelId ? undefined : mm.markaDiger?.trim(), modelDiger: mm.markaModelId ? undefined : mm.modelDiger?.trim(), boy: boy ? sayiOku(boy, false) : undefined, govde, bayrak, kullanim, klas, uretimYili: yil ? Number(yil) : undefined, turkiyeKalisBitis: kalis || undefined, klasKurulusu: klasK || undefined },
       });
       taslakTemizle('ihbar:yeni'); // DMO-6
@@ -276,6 +279,9 @@ function IhbarFormu({ bitti }: { bitti: (id?: string) => void }) {
       <Bolum b="Yat Sahibi (Biliniyorsa)" />
       <label htmlFor="i-sa">Adı Soyadı veya Unvanı</label><input id="i-sa" value={sahipAd} onChange={(e) => setSahipAd(e.target.value)} />
       <div className="iki-tarih"><div><label htmlFor="i-st">Telefon</label><input id="i-st" value={sahipTel} onChange={(e) => setSahipTel(e.target.value)} /></div><div><label htmlFor="i-se">E-posta</label><input id="i-se" type="email" value={sahipEp} onChange={(e) => setSahipEp(e.target.value)} /></div></div>
+      {/* SDL-K7 (CEO 31.12.2026): ihbar eden yat sahibiyse mülkiyet beyanı burada alınır; dosya açılınca ayrı onay istenmez. Boş bırakılırsa beyan açılışta ayrıca istenir. */}
+      {tur === 'Yat Sahibi' && <><Bolum b="Mülkiyet ve Takyidat Beyanı (Yat Sahibinden)" /><Aciklama>Yat sahibinin beyanını seçiniz. Bilinmiyorsa boş bırakınız; beyan dosya açılınca yat sahibinden ayrıca istenir.</Aciklama>
+        <MulkiyetAlanlari onek="i-mb" b={bey} degis={setBey} ikinciKisi /></>}
       <Bolum b="Olay" />
       <label htmlFor="i-konum">Adres (Yatın Mevcut Konumu)</label><ListeKutusu id="i-konum" secenekler={yerler} sira={yerEslesme} deger={konum} degis={setKonum} digerEtiket={DIGER_YER} elle={yerElle} elleDegis={setYerElle} yerTutucu="Marina veya liman adını yazıp seçiniz" elleYerTutucu="Yeri yazınız" />
       {yerElle && <Aciklama>Listede olmayan yeri elle yazınız; yer ana veriye eklenmek üzere Paydaş Yönetimi Uzmanına iletilir.</Aciklama>}

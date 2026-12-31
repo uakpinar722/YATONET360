@@ -23,6 +23,7 @@ import { SonTarih } from './SonTarih';
 import { dugmeRenk } from './dugmeRenk';
 import { SiradakiAdim, TekSatirBolum, bolumeGit } from './SiradakiAdim';
 import { basHarfBuyuk } from './Yazim';
+import { BOS_BEYAN, MulkiyetAlanlari, beyanGovdesi, type MulkiyetBeyani } from './MulkiyetAlanlari'; // SDL-K7
 
 interface Kart { kimlik: string; dosyaNo: string; yat: string; durum: string; renk: string; ilerleme?: number; dosyaSorumlusu?: string | null }
 interface OnayKart { kimlik: string; baslik: string; belge_adi: string; dosya_no: string | null; yat_adi?: string | null }
@@ -31,8 +32,6 @@ interface Ana { yetkili: Yetkili | null; onaylar: (OnayKart & { ony_kod?: string
 interface OnayEkran { baslik: string; metin: string; dugme: string; kutular: { ad: string; zorunlu?: boolean }[]; formTuru: string | null; durum: string; epostaKodu: boolean; telefonSonu: string | null; kodKanali?: string | null; dosyaNo: string | null; onyKod: string; dil?: string; secenekler?: { kimlik: string; ad: string }[] | null }
 
 const Durum = ({ k }: { k: Kart }) => <span className={`m-durum m-${k.renk === 'kırmızı' ? 'k' : k.renk === 'sarı' ? 's' : k.renk === 'gri' ? 'g' : 'y'}`}>{k.durum}</span>;
-const MULKIYET = ['Malik', 'Finansal kiralama (leasing)', 'Kredi / ipotekli', 'Miras (elbirliği)', 'Paylı'];
-const TAKYIDAT = ['Yok', 'Rehin / ipotek', 'Haciz', 'İhtiyati tedbir / ihtiyati haciz', 'Diğer kısıt'];
 
 /** YG-1565: A1 Yat Sahibi Ana Ekranı: Onayınızı Bekleyenler, Dosyalarım, Hızlı İşlemler, Acil Durum. */
 export function YatSahibiAna({ ben }: { ben: Ben }) {
@@ -250,11 +249,12 @@ function HasarBildirimi({ bitti }: { bitti: () => void }) {
   // TST-E: gönderilmemiş bildirim, başka sayfaya geçip dönünce yerinde durur.
   const TK = 'portal:hasar'; const [yat, setYat] = useTaslakDurum(TK, 'yat', ''); const [yer, setYer] = useTaslakDurum(TK, 'yer', ''); const [ozet, setOzet] = useTaslakDurum(TK, 'ozet', ''); const [sigorta, setSigorta] = useTaslakDurum(TK, 'sigorta', 'Bilinmiyor'); const [sg, setSg] = useTaslakDurum(TK, 'sg', ''); const [hn, setHn] = useTaslakDurum(TK, 'hn', ''); const [fotolar, setFotolar] = useState<File[]>([]); const [yerElle, setYerElle] = useTaslakDurum(TK, 'yerElle', false); const yerler = useYerAdlari(); // ARM-1
   const [hata, setHata] = useState(''); const [no, setNo] = useState(''); const [gidiyor, setGidiyor] = useState(false); const [fotoHata, setFotoHata] = useState<string[]>([]);
+  const [bey, setBey] = useState<MulkiyetBeyani>(BOS_BEYAN); // SDL-K7: mülkiyet beyanı bildirimle birlikte verilir; ayrı onay adımı açılmaz
   // T3-005: talep oluştuysa fotoğraf hatası olsa da "Bildiriminiz Alındı" ekranına geçilir (taslak silinir, ikinci basış mükerrer talep açmaz); eklenemeyen fotoğraflar orada yazılır.
   const gonder = async (e: FormEvent) => {
     e.preventDefault(); if (gidiyor) return; setHata(''); setFotoHata([]); setGidiyor(true);
     try {
-      const r = await istek<{ kimlik: string; talepNo: string }>('/portal/ihbar', { tur, yatAdi: yat, konum: yer, ozet, sigorta, sigortaci: sg, hasarNo: hn });
+      const r = await istek<{ kimlik: string; talepNo: string }>('/portal/ihbar', { tur, yatAdi: yat, konum: yer, ozet, sigorta, sigortaci: sg, hasarNo: hn, beyan: beyanGovdesi(bey) });
       const eklenemeyen: string[] = [];
       for (const f of fotolar) {
         const q = new URLSearchParams({ ad: f.name, tur: 'Hasar Fotoğrafı', bagTuru: 'Talep', bagKimligi: r.kimlik, kaynak: 'Sistem', dosya: f.name });
@@ -264,7 +264,7 @@ function HasarBildirimi({ bitti }: { bitti: () => void }) {
       setFotoHata(eklenemeyen); setNo(r.talepNo); taslakTemizle(TK);
     } catch (x) { setHata((x as Error).message); } finally { setGidiyor(false); }
   };
-  const formEksik = [!yat.trim() && 'Yatın Adı', !yer.trim() && 'Yatın Bulunduğu Yer', !ozet.trim() && 'Olay Özeti'].filter(Boolean) as string[]; // T3-027
+  const formEksik = [!yat.trim() && 'Yatın Adı', !yer.trim() && 'Yatın Bulunduğu Yer', !ozet.trim() && 'Olay Özeti', !bey.mulkiyet && 'Mülkiyet Türü', bey.mulkiyet && !bey.takyidat.length && 'Takyidat'].filter(Boolean) as string[]; // T3-027; SDL-K7
   if (no) return (
     <div className="ozet">
       <h1>Bildiriminiz Alındı</h1>
@@ -286,8 +286,11 @@ function HasarBildirimi({ bitti }: { bitti: () => void }) {
       <FotografListesi id="h-f" etiket="Fotoğraflar (İsteğe Bağlı)" azami={5} kamera dosyalar={fotolar} dosyalarDegis={setFotolar} />{/* FOT-1 */}
       <label htmlFor="h-s">Sigorta Durumu</label><select id="h-s" value={sigorta} onChange={(e) => setSigorta(e.target.value)}>{["Türkiye'de Sigortalı", 'Yurt Dışında Sigortalı', 'Sigortasız', 'Bilinmiyor'].map((x) => <option key={x}>{x}</option>)}</select>
       {sigorta === "Türkiye'de Sigortalı" && <><label htmlFor="h-sg">Sigorta Şirketi</label><input id="h-sg" value={sg} onChange={(e) => setSg(e.target.value)} /><label htmlFor="h-hn">Hasar Dosya Numarası</label><input id="h-hn" value={hn} onChange={(e) => setHn(e.target.value)} /></>}
+      <fieldset className="form-kutu"><legend className="fk-baslik">Mülkiyet ve Takyidat Beyanı</legend>{/* SDL-K7 (CEO 31.12.2026) */}
+        <Aciklama>Yatın mülkiyetini ve üzerindeki kısıtları seçiniz. Bildir ve Onayla ile beyanınız YATONET 360 beyanı olarak kaydedilir; ayrıca onay istenmez.</Aciklama>
+        <MulkiyetAlanlari onek="h-mb" b={bey} degis={setBey} /></fieldset>
       <EksikSatiri eksik={formEksik} eylem="Bildirim gönderilemez" />
-      <button className="btn" disabled={formEksik.length > 0 || gidiyor}>{gidiyor ? 'Gönderiliyor…' : 'Bildirimi Gönder'}</button>
+      <button className="btn" disabled={formEksik.length > 0 || gidiyor}>{gidiyor ? 'Gönderiliyor…' : 'Bildir ve Onayla'}</button>
       <button type="button" className="btn2 kucuk gezinme" onClick={bitti}>Vazgeç</button>
     </form>
   );
@@ -297,12 +300,11 @@ function HasarBildirimi({ bitti }: { bitti: () => void }) {
 export function OnayEkrani({ belirtec, gomulu, geri }: { belirtec: string; gomulu?: boolean; geri?: () => void }) {
   const [tkr, setTkr] = useState('Kabul'); const [cek, setCek] = useState('');
   const [t, setT] = useState<OnayEkran | null>(null); const [hata, setHata] = useState(''); const [not, setNot] = useState(''); const [kutu, setKutu] = useState<Record<string, boolean>>({}); const [kod, setKod] = useState(''); const [son, setSon] = useState<{ durum: string; onayKodu: string } | null>(null);
-  const [m, setM] = useState(''); const [tk, setTk] = useState<string[]>([]); const [lehtar, setLehtar] = useState(''); const [secMalik, setSecMalik] = useState(''); // YG-1463
-  const [malikDegil, setMalikDegil] = useState(false); const [malikAdi, setMalikAdi] = useState(''); // YG-103
-  const [faturaBilgisi, setFaturaBilgisi] = useState(''); // YG-476
+  const [secMalik, setSecMalik] = useState(''); // YG-1463
+  const [bey, setBey] = useState<MulkiyetBeyani>(BOS_BEYAN); // YG-476, YG-103; SDL-K7: alanlar ortak bileşende
   useEffect(() => { void istek<OnayEkran>(`/onay/${belirtec}`).then(setT).catch((e) => setHata(e.message)); }, [belirtec]);
   const kodIste = async (kanal: string) => { setHata(''); setNot(''); try { await istek(`/onay/${belirtec}/kod`, { kanal }); setNot(kanal === 'E-posta' ? 'Kod e-posta adresinize gönderilmiştir.' : `Kod ••${t?.telefonSonu ?? ''} ile biten telefonunuza gönderilmiştir.`); } catch (x) { setHata((x as Error).message); void istek<OnayEkran>(`/onay/${belirtec}`).then(setT).catch(() => {}); } };
-  const karar = async () => { setHata(''); try { setSon(await istek<{ durum: string; onayKodu: string }>(`/onay/${belirtec}/karar`, { kod, kutular: kutu, form: t?.formTuru === 'Teslim Kararı' ? { teslimKarar: tkr, cekince: cek } : t?.formTuru === 'Yetkili Malik Seçimi' ? { malik: secMalik } : t?.formTuru ? { mulkiyet: m, takyidat: tk, lehtar, malikDegil, malikAdi, faturaBilgisi: faturaBilgisi.trim() || undefined } : undefined })); } catch (x) { setHata((x as Error).message); } };
+  const karar = async () => { setHata(''); try { setSon(await istek<{ durum: string; onayKodu: string }>(`/onay/${belirtec}/karar`, { kod, kutular: kutu, form: t?.formTuru === 'Teslim Kararı' ? { teslimKarar: tkr, cekince: cek } : t?.formTuru === 'Yetkili Malik Seçimi' ? { malik: secMalik } : t?.formTuru ? beyanGovdesi(bey) ?? { mulkiyet: '' } : undefined })); } catch (x) { setHata((x as Error).message); } };
   const tumKutu = (t?.kutular ?? []).every((k) => !k.zorunlu || kutu[k.ad]);
   // DNT-129: yat sahibi teklifi portalda reddedebilir (önceden tek düğme vardı; ret yalnız ıslak imzayla girilebiliyordu). K-172: ret kesindir, dosya Müşteri Vazgeçti ile kapanışa gider.
   const teklifOnayi = ['ONY-23', 'ONY-25', 'ONY-26'].includes(t?.onyKod ?? ''); const [retTeyit, setRetTeyit] = useState(false);
@@ -321,15 +323,7 @@ export function OnayEkrani({ belirtec, gomulu, geri }: { belirtec: string; gomul
         {tkr === 'Koşullu Kabul' && <><label htmlFor="o-c">Çekince</label><input id="o-c" value={cek} onChange={(e) => setCek(e.target.value)} /></>}
       </>}
       {t.formTuru === 'Yetkili Malik Seçimi' && <><label htmlFor="o-ym">{t.dil === 'en' ? 'Authorised Owner' : 'Yetkili Malik'}</label><select id="o-ym" value={secMalik} onChange={(e) => setSecMalik(e.target.value)}><option value="">{t.dil === 'en' ? 'Select' : 'Seçiniz'}</option>{(t.secenekler ?? []).map((x) => <option key={x.kimlik} value={x.kimlik}>{x.ad}</option>)}</select></>}
-      {t.formTuru === 'Mülkiyet Beyanı' && <>
-        <label htmlFor="o-m">Mülkiyet Türü</label><select id="o-m" value={m} onChange={(e) => setM(e.target.value)}><option value="">Seçiniz</option>{MULKIYET.map((x) => <option key={x}>{x}</option>)}</select>
-        <label>Takyidat</label>{TAKYIDAT.map((x) => <label className="kutu" key={x}><input type="checkbox" checked={tk.includes(x)} onChange={(e) => setTk((o) => (e.target.checked ? [...o, x] : o.filter((y) => y !== x)))} /><span>{x}</span></label>)}
-        {m !== 'Malik' && m !== '' && <><label htmlFor="o-l">{m === 'Finansal kiralama (leasing)' ? 'Kiralayan (Leasing) Şirketi · Lehtar' : 'Lehtar'}</label><input id="o-l" value={lehtar} onChange={(e) => setLehtar(e.target.value)} /></>}
-        {m === 'Finansal kiralama (leasing)' && <Aciklama>Leasingde siz kiracı olarak taraf olursunuz; kiralayan şirket malik olarak ayrıca kaydedilir.</Aciklama>}
-        {m !== '' && m !== 'Finansal kiralama (leasing)' && <><label className="kutu"><input type="checkbox" checked={malikDegil} onChange={(e) => setMalikDegil(e.target.checked)} /><span>Yat belgesinde malik olarak ben yazılı değilim (yatı kullanıyorum)</span></label>
-          {malikDegil && <><label htmlFor="o-ma">Yat Belgesindeki Malik</label><input id="o-ma" value={malikAdi} onChange={(e) => setMalikAdi(e.target.value)} /></>}</>}
-        <label htmlFor="o-fb">{t.dil === 'en' ? 'Invoice Details (name or company, tax / ID no., tax office, address)' : 'Fatura Bilgileri (ad soyad veya unvan, vergi / kimlik no, vergi dairesi, adres)'}</label><textarea id="o-fb" maxLength={500} value={faturaBilgisi} onChange={(e) => setFaturaBilgisi(e.target.value)} />{/* YG-476 */}
-      </>}
+      {t.formTuru === 'Mülkiyet Beyanı' && <MulkiyetAlanlari onek="o" b={bey} degis={setBey} en={t.dil === 'en'} />}
       {t.kutular.map((k) => <label className="kutu" key={k.ad}><input type="checkbox" checked={Boolean(kutu[k.ad])} onChange={(e) => setKutu((o) => ({ ...o, [k.ad]: e.target.checked }))} /><span>{k.ad}</span></label>)}
       {/* S4: düğme kanaldan bağımsız "Onaylıyorum"; kodun gittiği gerçek kanal bu bilgi satırında yazılır */}
       {not ? <div className="not" role="status">{not}</div> : t.kodKanali && <div className="not" role="status">{t.kodKanali === 'E-posta Kodu' ? 'Kod e-posta adresinize gönderilmiştir.' : `Kod ••${t.telefonSonu ?? ''} ile biten telefonunuza gönderilmiştir.`}</div>}

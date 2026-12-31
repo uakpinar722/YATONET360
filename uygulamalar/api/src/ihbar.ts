@@ -234,6 +234,7 @@ interface IhbarGirdisi {
   yat?: YatGirdisi; yatSahibi?: { ad?: string; telefon?: string; eposta?: string; kisiTuru?: string };
   olayTarihi?: string; olayYeri?: string; konum?: string; yatDurumu?: string; ihtiyac?: string; acil?: boolean; cevaplar?: Record<string, string>; oncelik?: string; hedefTarih?: string;
   sigortaci?: string; policeNo?: string; hasarNo?: string; ozgun?: string; dil?: string; varyant?: string; iletisimKisileri?: string; oncelikGerekcesi?: string;
+  /** SDL-K7: ihbar formunda yat sahibinin mülkiyet ve takyidat beyanı (ONY-11 formuyla aynı alanlar). */ beyan?: Record<string, unknown>;
 }
 
 /** Ortak kayıt: personel ihbar ekranı ve portal kısa formu aynı yoldan geçer (YG-011: her kanaldan tek kayıt). */
@@ -256,6 +257,9 @@ export async function ihbarKaydet(c: PoolClient, g: IhbarGirdisi, kullanici: str
   if (bildirimZamani > simdi) return { hata: 'Bildirim zamanının kayda geçiş zamanından önce olmasını rica ederiz.' }; // YG-040
   const olay = g.olayTarihi ? new Date(g.olayTarihi) : null;
   if (olay && (Number.isNaN(+olay) || olay > bildirimZamani)) return { hata: 'Olay tarihinin bildirim zamanından önce olmasını rica ederiz.' };
+  // SDL-K7 (CEO 31.12.2026): mülkiyet beyanı ihbar formunda alınır; yalnız yat sahibi bildirirse. Acente veya başkası bildirirse beyan açılışta bugünkü gibi ayrı istenir.
+  if (g.beyan) { if (g.sahibiTuru !== 'Yat Sahibi') return { hata: 'Mülkiyet beyanını yat sahibi verir; ihbar eden yat sahibi değilse beyan dosya açılınca yat sahibinden ayrıca istenir.' };
+    const bh = (await import('./portal.js')).mulkiyetFormHatasi(g.beyan); if (bh) return { hata: bh }; }
   const cevaplar = g.cevaplar ?? {};
   const onerilen = await oncelikOner(c, cevaplar, Boolean(g.acil));
   const oncelik = g.oncelik ?? onerilen;
@@ -285,6 +289,8 @@ export async function ihbarKaydet(c: PoolClient, g: IhbarGirdisi, kullanici: str
   const id = rows[0].kimlik as string;
   if (g.iletisimKisileri?.trim()) await c.query(`UPDATE talep SET iletisim_kisileri = $2 WHERE kimlik = $1`, [id, g.iletisimKisileri.trim()]); // YG-018
   if (yukseltme) await c.query(`UPDATE talep SET oncelik_yukseltme_gerekcesi = $2 WHERE kimlik = $1`, [id, g.oncelikGerekcesi!.trim()]); // YG-032
+  // SDL-K7: portalda beyan eden yat sahibinin hesabıdır; LGM ihbar formunda beyan telefonla alınır, kaydı alan personel aktör olarak yazılır.
+  if (g.beyan) await c.query(`UPDATE talep SET mulkiyet_beyani = $2 WHERE kimlik = $1`, [id, JSON.stringify({ form: g.beyan, zaman: simdi.toISOString(), beyanEden: g.kanal === 'Portal' ? kullanici : null, aktor: kullanici, kanal: g.kanal })]);
   // YG-002: ilk durum — acil veya Kritik ise Acil; kayıtta bilgi eksikse Eksik; ihbar edenin yetkisi doğrulanmamışsa İncelemede; değilse Yeni.
   const eksik: string[] = [];
   if (!olay) eksik.push('Olay tarihi');

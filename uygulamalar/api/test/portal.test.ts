@@ -360,3 +360,36 @@ describe('portal görünürlüğü (YG-459, YG-1565)', () => {
     expect((await ist('GET', '/api/portal/ana', await gir('ds'))).statusCode).toBe(403);
   });
 });
+
+describe('SDL-K7: mülkiyet beyanı ihbar formunda', () => {
+  const onySayisi = async (dosya: string) => (await sup.query(`SELECT count(*)::int n FROM onay_talebi WHERE dosya_ref = $1 AND ony_kod = 'ONY-11'`, [dosya])).rows[0].n as number;
+  const yatBeyani = async (dosya: string) => (await sup.query(`SELECT y.mulkiyet_turu, y.takyidat, y.lehtar_adi, y.beyan_eden_ref, y.beyan_zamani IS NOT NULL beyanli FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref WHERE d.kimlik = $1`, [dosya])).rows[0];
+  const lgmIhbar = (sahibiTuru: string, beyan?: object) => gir('ds').then((c) => ist('POST', '/api/ihbar', c, { kanal: 'Telefon', sahibiAdi: 'Sahip', sahibiTuru, yetkiDurumu: 'Doğrulandı', telefon: '+905550001111', konum: 'Bodrum', yatDurumu: 'Bağlı', ihtiyac: 'Hasar', beyan,
+    yat: { adi: `K7 Yat ${++n}`, markaDiger: 'A', modelDiger: 'B', boy: 12, govde: 'Fiber', bayrak: 'Türk', kullanim: 'Özel', klas: 'Hayır' }, yatSahibi: { ad: 'Sahip', telefon: '+905550002222', eposta: `k7sahip${n}@deneme.yatonet.local` } }));
+  const ac = async (talep: string, x: object = {}) => {
+    const c = await gir('ds'); await ist('POST', `/api/ihbar/${talep}/mukerrerlik`, c, { sonuc: 'Mükerrer değil' });
+    const a = await ist('POST', `/api/ihbar/${talep}/acilis`, c, { karar: 'Kabul', ozet: 'Ö', musteriTuru: 'Bireysel Müşteri', ...x }); expect(a.statusCode, a.body).toBe(200);
+    return a.json().kimlik as string;
+  };
+  it('portalda beyan bildirimle verilir; dosya açılınca yata yazılır, ayrı ONY-11 onayı açılmaz', async () => {
+    const a = await kaydol('+905550100071');
+    expect((await ist('POST', '/api/portal/ihbar', a.c, { yatAdi: 'K7 Portal', konum: 'Fethiye', ozet: 'Çarpma', beyan: { mulkiyet: 'Kredi / ipotekli', takyidat: ['Yok'] } })).statusCode).toBe(400); // lehtar zorunlu, aynı kural
+    const r = await ist('POST', '/api/portal/ihbar', a.c, { yatAdi: 'K7 Portal', konum: 'Fethiye', ozet: 'Çarpma', beyan: { mulkiyet: 'Kredi / ipotekli', takyidat: ['Rehin / ipotek'], lehtar: 'Deniz Bankası' } });
+    expect(r.statusCode, r.body).toBe(200);
+    const d = await ac(r.json().kimlik, { dayanak: 'Portal hesabı' });
+    expect(await onySayisi(d)).toBe(0);
+    expect(await yatBeyani(d)).toMatchObject({ mulkiyet_turu: 'Kredi / ipotekli', takyidat: ['Rehin / ipotek'], lehtar_adi: 'Deniz Bankası', beyan_eden_ref: a.kimlik, beyanli: true });
+  });
+  it('LGM ihbar formunda yat sahibinden alınan beyan açılışta uygulanır; yat sahibi değilse beyan kabul edilmez', async () => {
+    expect((await lgmIhbar('Yatın Kaptanı', FORM)).statusCode).toBe(400);
+    const t = await lgmIhbar('Yat Sahibi', FORM); expect(t.statusCode, t.body).toBe(200);
+    const d = await ac(t.json().kimlik);
+    expect(await onySayisi(d)).toBe(0);
+    expect(await yatBeyani(d)).toMatchObject({ mulkiyet_turu: 'Malik', takyidat: ['Yok'], beyan_eden_ref: null, beyanli: true });
+    expect((await sup.query(`SELECT aktor_ref FROM denetim_izi WHERE eylem = 'Mülkiyet ve Takyidat Beyanı' AND nesne_kimligi = (SELECT yat_ref::text FROM dosya WHERE kimlik = $1)`, [d])).rows[0].aktor_ref).toBe(K.ds);
+  });
+  it('beyan verilmezse bugünkü gibi ayrı ONY-11 istenir', async () => {
+    const t = await lgmIhbar('Yat Sahibi'); expect(t.statusCode).toBe(200);
+    expect(await onySayisi(await ac(t.json().kimlik))).toBe(1);
+  });
+});

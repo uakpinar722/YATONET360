@@ -106,7 +106,8 @@ kapiKaydet('Onay', async (db, d) => {
 // YG-476, ONY-11: Mülkiyet ve Takyidat Beyanı; ıslak imzasız YATONET 360 beyanı.
 const MULKIYET = ['Malik', 'Finansal kiralama (leasing)', 'Kredi / ipotekli', 'Miras (elbirliği)', 'Paylı'];
 const TAKYIDAT = ['Yok', 'Rehin / ipotek', 'Haciz', 'İhtiyati tedbir / ihtiyati haciz', 'Diğer kısıt'];
-onayFormKaydet('Mülkiyet Beyanı', async (_db, _t, f) => {
+/** YG-476, SDL-K7: mülkiyet beyanı formunun denetimi; ONY-11 ekranı ve ihbar formu (portal ve LGM) aynı kuralı kullanır. */
+export function mulkiyetFormHatasi(f: any): string | null { // eslint-disable-line @typescript-eslint/no-explicit-any
   if (!MULKIYET.includes(f?.mulkiyet)) return 'Mülkiyet türünü seçiniz.';
   if (!Array.isArray(f?.takyidat) || !f.takyidat.length || f.takyidat.some((x: string) => !TAKYIDAT.includes(x))) return 'Takyidat bilgisini seçiniz.';
   if (f.takyidat.includes('Yok') && f.takyidat.length > 1) return '"Yok" seçeneğini tek başına işaretlemenizi rica ederiz.';
@@ -114,12 +115,20 @@ onayFormKaydet('Mülkiyet Beyanı', async (_db, _t, f) => {
   if (f.mulkiyet !== 'Finansal kiralama (leasing)' && f.malikDegil && !String(f.malikAdi ?? '').trim()) return 'Yat belgesinde malik olarak yazılı kişinin adını yazınız.'; // YG-103
   if (f.faturaBilgisi != null && (typeof f.faturaBilgisi !== 'string' || f.faturaBilgisi.length > 500)) return 'Fatura bilgileri en çok 500 karakter olabilir.'; // YG-476
   return null;
-});
+}
+onayFormKaydet('Mülkiyet Beyanı', async (_db, _t, f) => mulkiyetFormHatasi(f));
 onaySonucKaydet('ONY-11', async (c, t, karar, k) => {
-  if (karar !== 'Onaylandı') return;
-  const f = k.form; const yat = (await c.query(`SELECT d.yat_ref, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM dosya d WHERE d.kimlik = $1`, [t.dosya_ref])).rows[0];
-  await yatKayitGuncelle(c, { kimlik: esit(yat.yat_ref) }, { mulkiyet_turu: f.mulkiyet, takyidat: f.takyidat, lehtar_adi: f.lehtar?.trim() || null, beyan_zamani: k.zaman, beyan_eden_ref: t.alici_kullanici_ref, fatura_bilgisi_beyani: koru(String(f.faturaBilgisi ?? '').trim() || null), guncelleme_zamani: SIMDI }); // YG-476: fatura bilgileri aynı beyanda
-  await izYaz(c, { aktor: t.alici_kullanici_ref, eylem: 'Mülkiyet ve Takyidat Beyanı', nesneTuru: 'Yat', nesneKimligi: yat.yat_ref, yeni: { mulkiyet: f.mulkiyet, takyidat: f.takyidat }, sonuc: 'Başarılı' });
+  if (karar === 'Onaylandı') await mulkiyetBeyaniUygula(c, t.dosya_ref, k.form, k.zaman, t.alici_kullanici_ref, t.alici_kullanici_ref);
+});
+/**
+ * YG-476: ONY-11 beyanının sonucu. SDL-K7 (CEO 31.12.2026): ihbar formunda verilen beyan dosya açılınca aynı işlevle uygulanır. beyanEden yat sahibinin portal hesabıdır;
+ * LGM ihbar formunda telefonla alınan beyanda boştur ve aktör kaydı alan LGM personelidir.
+ */
+export async function mulkiyetBeyaniUygula(c: PoolClient, dosya: string, f: any, zaman: Date, beyanEden: string | null, aktor: string | null): Promise<void> { // eslint-disable-line @typescript-eslint/no-explicit-any
+  const t = { dosya_ref: dosya, alici_kullanici_ref: beyanEden };
+  const yat = (await c.query(`SELECT d.yat_ref, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM dosya d WHERE d.kimlik = $1`, [t.dosya_ref])).rows[0];
+  await yatKayitGuncelle(c, { kimlik: esit(yat.yat_ref) }, { mulkiyet_turu: f.mulkiyet, takyidat: f.takyidat, lehtar_adi: f.lehtar?.trim() || null, beyan_zamani: zaman, beyan_eden_ref: t.alici_kullanici_ref, fatura_bilgisi_beyani: koru(String(f.faturaBilgisi ?? '').trim() || null), guncelleme_zamani: SIMDI }); // YG-476: fatura bilgileri aynı beyanda
+  await izYaz(c, { aktor, eylem: 'Mülkiyet ve Takyidat Beyanı', nesneTuru: 'Yat', nesneKimligi: yat.yat_ref, yeni: { mulkiyet: f.mulkiyet, takyidat: f.takyidat }, sonuc: 'Başarılı' });
   // YG-1446: lehtar beyan edilmiş ve muvafakat yoksa BLD-07 ile muvafakat belgesi istenir.
   if (await muvafakatKilidi(c, t.dosya_ref)) {
     const s = (await c.query(`SELECT d.yazisma_dili, d.vefat_isareti, y.yat_adi, x.telefon, x.eposta FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref LEFT JOIN dosya_tarafi x ON x.dosya_ref = d.kimlik AND x.taraf_rolu = 'Yat Sahibi' AND x.aktif WHERE d.kimlik = $1 LIMIT 1`, [t.dosya_ref])).rows[0];
@@ -138,7 +147,7 @@ onaySonucKaydet('ONY-11', async (c, t, karar, k) => {
   // YG-104: hacizli veya tedbirli yat Hukuk, Risk ve Uyum Direktörünün onayı olmadan taşınmaz; takyidat değerlendirmesi açılır.
   if (f.takyidat.some((x: string) => x === 'Haciz' || x.startsWith('İhtiyati'))) await kartAc(c, { tur: 'Takyidat Değerlendirmesi', baslik: `${yat.dosya_no} · Takyidat Değerlendirmesi`, ozet: f.takyidat.join(', '), oncelik: 'Yüksek', kategori: 'islem', sahipRol: await rolId(c, 'Hukuk, Risk ve Uyum Direktörü'), nesneTuru: 'Dosya', nesneKimligi: t.dosya_ref });
   // YG-1463: paylı yatta tek yetkili malik atama adımı. F5a-B8 (CEO 27.12.2026, A): "Yetkili Malik Atanacak" kartı açılmaz; yetkili malik seçilene kadar Dosya sayfasında tek satır yönlendirme görünür.
-});
+}
 
 /** Dosya açılışında yat sahibine beyan ekranı açılır (YG-476); iletişim veya önceki beyan yoksa açılır. */
 export async function beyanIste(c: Db, dosya: string, web: string, hazirlayan: string | null): Promise<boolean> {
@@ -156,6 +165,9 @@ acilisKancasi(async (c, dosya, web, yapan) => {
   // YG-575: uygulama bağlantısı kurumsal WhatsApp hattından da aynı sabit şablonla (BLD-25, "kod sormaz" uyarısı) gider; gönderim kaydedilir.
   if (r?.telefon) { const { metinGetir } = await import('./metin.js'); const { whatsappKuyrugaAl } = await import('./bildirim.js');
     await whatsappKuyrugaAl(c, { olay: `bld25:${dosya}`, telefon: r.telefon, konu: 'BLD-25', metin: await metinGetir(c, 'BLD-25', dilKod(r.yazisma_dili), { 'Dosya No': r.dosya_no, 'File No': r.dosya_no, 'bağlantı': web, link: web }) }); }
+  // SDL-K7 (CEO 31.12.2026): beyan ihbar formunda verildiyse dosyaya uygulanır, beyan_zamani dolar ve ayrı ONY-11 adımı açılmaz. Verilmediyse beyan bugünkü gibi ayrı istenir.
+  const ib = (await c.query(`SELECT t.mulkiyet_beyani m FROM dosya d JOIN talep t ON t.kimlik = d.talep_ref WHERE d.kimlik = $1`, [dosya])).rows[0]?.m as { form: unknown; zaman: string; beyanEden: string | null; aktor: string | null } | null | undefined;
+  if (ib?.form && !mulkiyetFormHatasi(ib.form)) await mulkiyetBeyaniUygula(c, dosya, ib.form, new Date(ib.zaman), ib.beyanEden, ib.aktor);
   await beyanIste(c, dosya, web, yapan);
 });
 
@@ -431,7 +443,7 @@ export function portalYollari(s: FastifyInstance, b: Baglam) {
   s.post('/portal/ihbar', oturumlu, async (i, y) => {
     const o = i.oturum!; const red = musteri(o.grup, y); if (red) return red;
     const ke = await talepEngeli(b.db, o.kullanici); if (ke) return y.code(403).send({ hata: ke });
-    const g = (i.body ?? {}) as { yatAdi?: string; konum?: string; ozet?: string; sigorta?: string; sigortaci?: string; hasarNo?: string; tur?: 'Hasar' | 'Talep' };
+    const g = (i.body ?? {}) as { yatAdi?: string; konum?: string; ozet?: string; sigorta?: string; sigortaci?: string; hasarNo?: string; tur?: 'Hasar' | 'Talep'; beyan?: Record<string, unknown> };
     if (!g.yatAdi?.trim()) return y.code(400).send({ hata: 'Yatın adı zorunludur.' });
     if (!g.konum?.trim()) return y.code(400).send({ hata: 'Yatın bulunduğu yer zorunludur.' });
     if (!g.ozet?.trim()) return y.code(400).send({ hata: 'Olay özeti zorunludur.' });
@@ -456,7 +468,7 @@ export function portalYollari(s: FastifyInstance, b: Baglam) {
       const ilk = (!mesai ? await (await import('./acil.js')).nobetci(c, 'Dosya Sorumlusu') : null) ?? (await rolBirSahibi(c, await rolId(c, 'Operasyon Müdürü'))) ?? o.kullanici;
       const r = await ihbarKaydet(c, {
         kanal: 'Portal', sahibiAdi: h.ad_soyad, sahibiTuru: 'Yat Sahibi', telefon: h.cep_telefonu ?? undefined, eposta: h.e_posta ?? undefined, konum: g.konum, yatDurumu: 'Beyan edilmedi', ihtiyac: `${g.ozet.trim()}${g.tur === 'Talep' ? ' · Bildirim Türü: Bakım veya Diğer Talep' : g.tur === 'Hasar' ? ' · Bildirim Türü: Hasar' : ''}${g.sigorta?.trim() ? ` · Sigorta Durumu: ${g.sigorta.trim().slice(0, 40)}` : ''}`, // EKS-4: tek formda seçilen tür açılışta görünür // DNT-135: yurt dışı sigorta veya sigortasız beyanı kaybolmaz; açılışta görünür
-        yat: yat ? { yatId: yat.kimlik } : { adi: g.yatAdi, markaDiger: '', modelDiger: '' }, sigortaci: g.sigorta === 'Türkiye\'de Sigortalı' ? g.sigortaci : undefined, hasarNo: g.hasarNo, dil: h.tercih_dili, oncelik: 'Normal', cevaplar: {},
+        yat: yat ? { yatId: yat.kimlik } : { adi: g.yatAdi, markaDiger: '', modelDiger: '' }, sigortaci: g.sigorta === 'Türkiye\'de Sigortalı' ? g.sigortaci : undefined, hasarNo: g.hasarNo, dil: h.tercih_dili, oncelik: 'Normal', cevaplar: {}, beyan: g.beyan && typeof g.beyan === 'object' ? g.beyan : undefined, // SDL-K7
       }, o.kullanici, { ilkSorumlu: ilk });
       if ('hata' in r) { await c.query('ROLLBACK'); return y.code(400).send({ hata: r.hata }); }
       if (!yat) await yatGuncelleYatSahibiRef(c, [sahip.kimlik, r.kimlik]);
