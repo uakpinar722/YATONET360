@@ -2927,3 +2927,6 @@ table.teklif-adim-tablo td.tad-tarih { white-space: nowrap; font-variant-numeric
 @media (min-width: 641px) {
   :is(details, fieldset, .form-kutu, .blok, .ozet, .kart, form, .tam, section, .talep-formu, .asama-gecis) > :is(.btn, .btn2):not(.kucuk):not(.mm-dugme) { display: block; width: auto; min-width: 220px; max-width: 100%; margin-left: auto; margin-right: auto; padding-left: 28px; padding-right: 28px; }
 }
+/* CEO 31.12.2026: bölümler arası ayraç (AYR-1) önceki kutunun üstüne binmesin: ayraçlı bölüm başlığından önce her zaman yeterli boşluk */
+main .bolum:not(:first-of-type):not(.sirada-baslik) { margin-top: 46px !important; }
+main details > .bolum:first-of-type, main .bolum:first-of-type, main .bolum.sirada-baslik { margin-top: 22px !important; }
