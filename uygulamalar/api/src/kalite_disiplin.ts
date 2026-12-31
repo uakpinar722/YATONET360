@@ -6,7 +6,6 @@ import { rolId } from './ihbar.js';
 import { kartAc, kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
-import { haftaAnahtari } from './uyum_tarama.js';
 import { UUID } from './yat.js';
 import { ETKIN_ROL_ATAMASI, onizlemeDegil } from './etkin_rol.js';
 
@@ -23,17 +22,6 @@ const EKSIKLER = `
          (SELECT a.kullanici_ref FROM dosya_ekibi_atamasi a WHERE a.dosya_ref = d.kimlik AND a.rol = 'Kalite Uzmanı' AND a.bitis_zamani IS NULL LIMIT 1)
     FROM test_kaydi t JOIN dosya d ON d.kimlik = t.dosya_ref
    WHERE t.sonuc IS NOT NULL AND cardinality(t.cihazlar) = 0 AND t.olusturma_zamani > $1::timestamptz - interval '90 days'`;
-
-/** YG-1687: her pazartesi Kalite Uzmanına "Eksik Kontrol Kayıtları" görevi; liste Bugün sayfasında, kontrolörden "Düzeltme İste". */
-export async function eksikKontrolKayitlari(db: Pool, simdi = new Date()): Promise<boolean> {
-  const ist = new Date(simdi.getTime() + 3 * 3_600_000); // DNT-162: süreç UTC; gün ve saat İstanbul'a göre
-  if (ist.getUTCDay() !== 1 || !(await birKez(db, 'eksik-kontrol-kayitlari', haftaAnahtari(simdi)))) return false;
-  const l = (await db.query(EKSIKLER, [simdi])).rows;
-  if (!l.length) return false;
-  const son = new Date(`${ist.toISOString().slice(0, 10)}T17:00:00+03:00`); // İstanbul 17:00
-  await kartAc(db, { tur: 'Eksik Kontrol Kayıtları', kategori: 'gorev', baslik: `${haftaAnahtari(simdi)} · Eksik Kontrol Kayıtları (${l.length})`, ozet: `${l.slice(0, 10).map((x) => `${x.no} (${x.dosya_no}): ${x.eksik}`).join(' · ')}${l.length > 10 ? ' …' : ''}. Kontrolörden düzeltme istenmesi bekleniyor.`, sahipRol: await rolId(db, HRUD), sonZaman: son, nesneTuru: 'Eksik Kontrol Kayıtları', nesneKimligi: haftaAnahtari(simdi), simdi });
-  return true;
-}
 
 /** YG-1687: aylık Kalite Uzmanı Raporu (kontrol sayısı, açılan uygunsuzluk, kayıt tamlığı); Kalite Uzmanı "Onaya Gönder" → Kalite Uzmanı. */
 export async function kaliteKontrolorAylikRapor(db: Pool, simdi = new Date()): Promise<boolean> {
@@ -83,11 +71,47 @@ const VERI_SORUNLARI = `
   UNION ALL SELECT 'Tekillik', u.kimlik, u.uygunsuzluk_no, d.dosya_no, 'Aynı iş emrinde aynı ölçüt ve durumla mükerrer açık uygunsuzluk', u.acan_ref FROM uygunsuzluk u JOIN dosya d ON d.kimlik = u.dosya_ref
     WHERE u.statu NOT IN ('Kapalı', 'Geçersiz') AND EXISTS (SELECT 1 FROM uygunsuzluk x WHERE x.kimlik <> u.kimlik AND x.is_emri_ref IS NOT DISTINCT FROM u.is_emri_ref AND x.dosya_ref = u.dosya_ref AND x.dayanak_olcut = u.dayanak_olcut AND x.gercek_durum = u.gercek_durum AND x.statu NOT IN ('Kapalı', 'Geçersiz') AND x.olusturma_zamani < u.olusturma_zamani)`;
 
-export async function kaliteVeriDogrulamaAylik(db: Pool, simdi = new Date()): Promise<boolean> {
-  const ist = new Date(simdi.getTime() + 3 * 3_600_000); const donem = new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth() - 1, 1)).toISOString().slice(0, 7);
-  if (!(await birKez(db, 'kalite-veri-dogrulama', donem))) return false;
-  const l = (await db.query(`SELECT boyut, count(*)::int n FROM (${VERI_SORUNLARI}) x GROUP BY boyut`)).rows;
-  await kartAc(db, { tur: 'Kalite Verisi Doğrulama', kategori: 'gorev', baslik: `${donem} · Kalite Verisi Doğrulama · Aylık`, ozet: l.length ? `${l.map((x) => `${x.boyut} ${x.n}`).join(' · ')}. Kayıt sahibinden tamamlatılması bekleniyor.` : 'Tamlık, tutarlılık ve tekillik sorunu bulunmamaktadır.', sahipRol: await rolId(db, KMY), nesneTuru: 'Kalite Verisi Doğrulama', nesneKimligi: donem, simdi });
+/** SDL-M9: kritik ölçüm cihazlarının ara doğrulama vadesi (son ara doğrulama veya kalibrasyondan 6 ay). */
+const CIHAZ_VADE = `SELECT kimlik, ad, seri_no, (coalesce(ara_dogrulama_tarihi, kalibrasyon_tarihi) + interval '6 months')::date vade FROM olcum_cihazi WHERE kritik AND kabul AND coalesce(durum, '') <> 'Karantina' AND coalesce(ara_dogrulama_tarihi, kalibrasyon_tarihi) IS NOT NULL`;
+
+export type KaliteListeSatiri = { kimlik: string; tur: string; no: string; dosya_no: string | null; aciklama: string; kirmizi: boolean; eylem: 'Tamamlatma İste' | null; istendi: boolean };
+/**
+ * SDL-M9 (CEO 31.12.2026, karar 105): Kalite periyodik işleri tek "Kalite Kontrol Listesi"nde. Satırlar anlık hesaplanır:
+ * kalite verisi doğrulama (tamlık, tutarlılık, tekillik), eksik kontrol kayıtları (planlanan zamandan 24 saat geçti), açık uygunsuzluk süreleri
+ * (geçen ve 48 saat içinde dolacak) ve kritik cihaz ara doğrulama vadeleri (geçen ve 3 ay içinde gelecek). Süre aşımları ayrı kart değildir; listede kırmızı satırdır.
+ */
+export async function kaliteKontrolListesi(db: Pool | PoolClient, simdi = new Date()): Promise<KaliteListeSatiri[]> {
+  const l: KaliteListeSatiri[] = [];
+  for (const x of (await db.query(`SELECT x.*, EXISTS (SELECT 1 FROM is_karti k WHERE k.tur = 'Kontrol Kaydı Düzeltme' AND k.nesne_kimligi = x.kimlik::text AND k.durum = 'Bekliyor') istendi FROM (${EKSIKLER}) x ORDER BY x.zaman LIMIT 200`, [simdi])).rows)
+    l.push({ kimlik: x.kimlik, tur: `Eksik Kontrol Kaydı · ${x.tur}`, no: x.no, dosya_no: x.dosya_no, aciklama: x.eksik, kirmizi: true, eylem: null, istendi: x.istendi });
+  for (const u of (await db.query(`SELECT u.kimlik, u.uygunsuzluk_no, u.sinif, u.hedef_zamani, d.dosya_no FROM uygunsuzluk u JOIN dosya d ON d.kimlik = u.dosya_ref WHERE u.statu NOT IN ('Kapalı', 'Geçersiz') AND u.hedef_zamani < $1::timestamptz + interval '48 hours' ORDER BY u.hedef_zamani LIMIT 200`, [simdi])).rows) {
+    const gecti = new Date(u.hedef_zamani) < simdi;
+    l.push({ kimlik: u.kimlik, tur: gecti ? 'Uygunsuzluk Süresi Geçti' : 'Uygunsuzluk Süresi 48 Saat İçinde Doluyor', no: u.uygunsuzluk_no, dosya_no: u.dosya_no, aciklama: `${u.sinif} · Hedef ${new Date(u.hedef_zamani).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' })}`, kirmizi: gecti, eylem: null, istendi: false });
+  }
+  const bugun = new Date(simdi.getTime() + 3 * 3_600_000).toISOString().slice(0, 10);
+  for (const c of (await db.query(`SELECT * FROM (${CIHAZ_VADE}) c WHERE c.vade < $1::date + interval '3 months' ORDER BY c.vade`, [bugun]).catch(() => ({ rows: [] as Record<string, unknown>[] }))).rows as { kimlik: string; ad: string; seri_no: string; vade: Date | string }[]) {
+    const v = typeof c.vade === 'string' ? c.vade : new Date(c.vade.getTime() - c.vade.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+    l.push({ kimlik: c.kimlik, tur: v < bugun ? 'Kritik Cihaz Ara Doğrulaması Gecikti' : 'Kritik Cihaz Ara Doğrulaması Yaklaşıyor', no: c.seri_no, dosya_no: null, aciklama: `${c.ad} · Vade ${v.split('-').reverse().join('.')}`, kirmizi: v < bugun, eylem: null, istendi: false });
+  }
+  for (const x of (await db.query(`SELECT x.*, EXISTS (SELECT 1 FROM is_karti k WHERE k.tur = 'Kalite Verisi Tamamlatma' AND k.nesne_kimligi = x.kimlik::text AND k.durum = 'Bekliyor') istendi FROM (${VERI_SORUNLARI}) x ORDER BY x.boyut, x.dosya_no LIMIT 200`)).rows)
+    l.push({ kimlik: x.kimlik, tur: `Kalite Verisi · ${x.boyut}`, no: x.no, dosya_no: x.dosya_no, aciklama: x.sorun, kirmizi: false, eylem: x.sorumlu ? 'Tamamlatma İste' : null, istendi: x.istendi });
+  return l.sort((a, b) => Number(b.kirmizi) - Number(a.kirmizi));
+}
+
+/**
+ * SDL-M9: her ay tek "Kalite Kontrol Listesi" görevi Kalite Uzmanına (rol sahibi yoksa Hukuk, Risk ve Uyum Direktörüne); eski haftalık "Eksik Kontrol Kayıtları",
+ * haftalık "Uygunsuzluk Süre Raporu" ve aylık "Kalite Verisi Doğrulama" kartlarının yerine geçer. Önceki ayın açık listesi Yerine Geçti olur. Ayda bir kez.
+ */
+export async function kaliteKontrolListesiAylik(db: Pool, simdi = new Date()): Promise<boolean> {
+  const ist = new Date(simdi.getTime() + 3 * 3_600_000); const donem = ist.toISOString().slice(0, 7);
+  if (!(await birKez(db, 'kalite-kontrol-listesi', donem))) return false;
+  const l = await kaliteKontrolListesi(db, simdi); const kirmizi = l.filter((x) => x.kirmizi).length;
+  const ku = await rolId(db, KMY); const sahip = (await rolSahipleri(db, ku)).length ? ku : await rolId(db, HRUD);
+  const { kartlariKapat } = await import('./is_motoru.js');
+  const eski = (await db.query(`SELECT kimlik FROM is_karti WHERE tur = 'Kalite Kontrol Listesi' AND durum IN ('Bekliyor', 'İade Edildi') AND nesne_kimligi <> $1`, [donem])).rows.map((r) => r.kimlik as string);
+  if (eski.length) await kartlariKapat(db, { kimlik: eski, durum: ['Bekliyor', 'İade Edildi'] }, 'Yerine Geçti');
+  const son = new Date(`${new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth() + 1, 0)).toISOString().slice(0, 10)}T17:00:00+03:00`);
+  await kartAc(db, { tur: 'Kalite Kontrol Listesi', kategori: 'gorev', baslik: `${donem} · Kalite Kontrol Listesi`, ozet: l.length ? `${l.length} satır${kirmizi ? ` · ${kirmizi} süre aşımı (kırmızı)` : ''}. Satırları ay içinde kapatınız; liste anlık güncellenir.` : 'Bu ay için açık kalite işi yoktur.', oncelik: kirmizi ? 'Yüksek' : undefined, sahipRol: sahip, sonZaman: son, nesneTuru: 'Kalite Kontrol Listesi', nesneKimligi: donem, simdi });
   return true;
 }
 
@@ -141,6 +165,11 @@ export function kaliteDisiplinYollari(s: FastifyInstance, b: Baglam) {
     const toplantilar = (await b.db.query(`SELECT t.kimlik, t.tpl_kod tur, t.konu no, t.baslangic zaman, (SELECT dosya_no FROM dosya WHERE kimlik = t.dosya_ref) dosya_no FROM toplanti t JOIN toplanti_katilimci p ON p.toplanti_ref = t.kimlik AND p.kullanici_ref = $1 WHERE t.tpl_kod IN ('TPL-07', 'TPL-08', 'TPL-09') AND t.baslangic BETWEEN now() AND now() + interval '7 days' ORDER BY t.baslangic`, [k])).rows;
     const garanti = (await b.db.query(`SELECT g.kimlik, g.kayit_no, d.dosya_no FROM is_karti c JOIN garanti_sikayet g ON g.kimlik::text = c.nesne_kimligi JOIN dosya d ON d.kimlik = g.dosya_ref WHERE c.tur = 'Garanti Yeniden Doğrulama' AND c.durum = 'Bekliyor' AND (c.sahip_kullanici_ref = $1 OR c.sahip_rol_ref IN (SELECT e.rol_ref FROM ${ETKIN_ROL_ATAMASI} e WHERE e.kullanici_ref = $1 AND e.atama_durumu = 'Aktif')) ORDER BY c.olusturma_zamani`, [k])).rows;
     return { olaylar: [...noktalar, ...toplantilar].sort((a, c) => +new Date(a.zaman) - +new Date(c.zaman)), garanti };
+  });
+  // SDL-M9: aylık Kalite Kontrol Listesi satırları (Kalite Uzmanı ve Hukuk, Risk ve Uyum Direktörü görür).
+  s.get('/kalite/kontrol-listesi', oturumlu, async (i, y) => {
+    const k = i.oturum!.kullanici; if (!(await yetkili(k)) && !(await denetler(k))) return yok(y);
+    return kaliteKontrolListesi(b.db);
   });
   s.get('/kalite/veri-dogrulama', oturumlu, async (i, y) => {
     if (!(await yetkili(i.oturum!.kullanici))) return yok(y);

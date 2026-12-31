@@ -151,23 +151,9 @@ export async function isBolgesiFotoEksigi(db: Db, isEmri: string): Promise<strin
 }
 
 /** YG-287, YG-290, YG-395: süre işleyici. */
-/** YG-1689: her Pazartesi (İstanbul) haftalık uygunsuzluk süre raporu görevi; açık, süresi geçen, 48 saat içinde dolacak ve sınıf dağılımı özetlenir. Haftada bir kez. */
-export async function uygunsuzlukHaftalikRapor(db: Pool, simdi = new Date()): Promise<boolean> {
-  const ist = new Date(simdi.getTime() + 3 * 3_600_000); if (ist.getUTCDay() !== 1) return false;
-  const { birKez } = await import('./bildirim.js'); const { haftaAnahtari } = await import('./uyum_tarama.js');
-  if (!(await birKez(db, 'uygunsuzluk_haftalik', haftaAnahtari(simdi)))) return false;
-  const s = (await db.query(`SELECT count(*)::int acik, count(*) FILTER (WHERE hedef_zamani < $1)::int gecen, count(*) FILTER (WHERE hedef_zamani BETWEEN $1 AND $1::timestamptz + interval '48 hours')::int yaklasan,
-      count(*) FILTER (WHERE sinif = 'Kritik')::int kritik, count(*) FILTER (WHERE sinif = 'Majör')::int major, count(*) FILTER (WHERE sinif = 'Minör')::int minor
-    FROM uygunsuzluk WHERE statu NOT IN ('Kapalı', 'Geçersiz')`, [simdi])).rows[0];
-  const kmy = await rolId(db, 'Kalite Uzmanı'); const sahip = (await rolSahipleri(db, kmy)).length ? kmy : await rolId(db, KM);
-  const son = new Date(simdi.getTime() + 8 * 3_600_000);
-  await kartAc(db, { tur: 'Haftalık Uygunsuzluk Süre Raporu', kategori: 'gorev', baslik: `${haftaAnahtari(simdi)} · Haftalık Uygunsuzluk Süre Raporu`, ozet: `Açık ${s.acik} (Kritik ${s.kritik}, Majör ${s.major}, Minör ${s.minor}) · Süresi geçen ${s.gecen} · 48 saat içinde dolacak ${s.yaklasan}. Süresi geçenlerde sorumlularla görüşüp gerekirse Kalite Uzmanına iletiniz.`, oncelik: s.gecen ? 'Yüksek' : 'Normal', sahipRol: sahip, sonZaman: son, nesneTuru: 'Uygunsuzluk Haftası', nesneKimligi: haftaAnahtari(simdi) });
-  return true;
-}
-
 export async function kaliteSureIsle(db: Pool, simdi = new Date()): Promise<number> {
   let n = 0;
-  if (await uygunsuzlukHaftalikRapor(db, simdi)) n++;
+  // SDL-M9 (CEO 31.12.2026): haftalık uygunsuzluk süre raporu kartı açılmaz; süreler aylık Kalite Kontrol Listesinde (geçenler kırmızı satır).
   n += await (await import('./kalite_disiplin.js')).cozulenKartlariKapat(db, simdi); // DNT-162
   // F5a-B7 (CEO 27.12.2026, A): süresi geçen uygunsuzluk için Direktöre ayrı "Uygunsuzluk Süre Aşımı" kartı açılmaz; uygunsuzluk listede ve haftalık süre raporunda
   // süresi geçmiş görünür, Hukuk, Risk ve Uyum Direktörüne uygunsuzluk başına bir kez bildirim gider.

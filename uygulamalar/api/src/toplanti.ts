@@ -488,7 +488,7 @@ export const F5A_PASIF_PERIYODIK: { ad: string; gerekce: string }[] = [
   { ad: 'Bekletme ve Tanıklık Noktası Günlük İzleme', gerekce: 'Bekletme ve tanıklık noktaları kendi kontrol kartlarıyla izlenir; günlük izleme kartında yapılacak somut iş yok.' },
   { ad: 'Kritik ve Emniyet Olayları Günlük İzleme', gerekce: 'Kritik ve emniyet olayları oluştuğu anda ayrı kart ve bildirimle gelir; günlük izleme kartında yapılacak somut iş yok.' },
   { ad: 'Kritik Müşteri ve Sigorta Eskalasyonları İzleme', gerekce: 'Eskalasyonlar oluştuğu anda kart ve bildirimle gelir; günlük izleme kartında yapılacak somut iş yok.' },
-  { ad: 'Açık Majör ve Kritik Uygunsuzluklar Haftalık İzleme', gerekce: 'Program her pazartesi Haftalık Uygunsuzluk Süre Raporu kartını sayılarla açar; ikinci haftalık kart gerekmez.' },
+  { ad: 'Açık Majör ve Kritik Uygunsuzluklar Haftalık İzleme', gerekce: 'Uygunsuzluk süreleri aylık Kalite Kontrol Listesinde anlık görünür, süresi geçenler kırmızı satırdır (SDL-M9); ayrı haftalık kart gerekmez.' },
   { ad: 'Sigorta Onayı Bekleyen Dosyalar İzlemesi', gerekce: 'Sigorta karar süresini program izler; süre aşımında hatırlatma kendiliğinden gider.' },
 ];
 export async function periyodikPasiflestir(db: Pool | PoolClient, l = F5A_PASIF_PERIYODIK): Promise<string[]> {

@@ -4132,7 +4132,7 @@
 },
 {
 "t": "m",
-"m": "Açık NCR'ların yeniden kontrol tarihlerini ve süre durumunu izler: Minör uygunsuzlukların 120 saat içinde düzeltilmesini, Majörlerde 48 saat içinde düzeltici plan sunulmasını takip eder; süre durumunu raporlar, Majör plan süresi aşımlarını Hukuk, Risk ve Uyum Direktörüne iletir."
+"m": "Açık NCR'ların yeniden kontrol tarihlerini ve süre durumunu izler: Minör uygunsuzlukların 120 saat içinde düzeltilmesini, Majörlerde 48 saat içinde düzeltici plan sunulmasını takip eder; süre durumunu raporlar, Majör plan süresi aşımlarını Hukuk, Risk ve Uyum Direktörüne iletir. Süreler, kalite verisi sorunları, eksik kontrol kayıtları ve kritik cihaz ara doğrulama vadeleri her ay tek Kalite Kontrol Listesi görevinde toplanır; süre aşımları ayrı kart olmaz, listede kırmızı satır olur (SDL-M9)."
 },
 {
 "t": "m",
@@ -4148,7 +4148,7 @@
 },
 {
 "t": "m",
-"m": "Kalite göstergelerinin veri kalitesini (tamlık, tutarlılık, tekillik) kontrol eder; gri sonuçları tamamlatır."
+"m": "Kalite göstergelerinin veri kalitesini (tamlık, tutarlılık, tekillik) kontrol eder; gri sonuçları tamamlatır. Bu kontrol aylık Kalite Kontrol Listesindedir (SDL-M9)."
 },
 {
 "t": "m",

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { cihazGecerli, gazUygun, isBolgesiFotoEksigi, kabulEngeli, kaliteSureIsle, ncrHedefi, sinifEngeli, uygunsuzlukHaftalikRapor } from '../src/kalite.js';
+import { cihazGecerli, gazUygun, isBolgesiFotoEksigi, kabulEngeli, kaliteSureIsle, ncrHedefi, sinifEngeli } from '../src/kalite.js';
 import { eslestir } from '../src/tedarik.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 import { istanbulBugun } from '../src/yat.js';
@@ -143,11 +143,17 @@ describe('uygunsuzluk (YG-283, YG-284, YG-285, YG-392)', () => {
     expect((await o.sup.query(`SELECT durum FROM is_karti WHERE kimlik = $1`, [kid])).rows[0].durum).toBe('Tamamlandı');
   });
   it('kayıt disiplini: eksik kontrol kayıtları, Düzeltme İste ve aylık Kalite Uzmanı Raporu (T-YG1687-DISIPLIN)', async () => {
-    const { eksikKontrolKayitlari, kaliteKontrolorAylikRapor } = await import('../src/kalite_disiplin.js');
+    const { kaliteKontrolListesiAylik, kaliteKontrolorAylikRapor } = await import('../src/kalite_disiplin.js');
     const d = await dosya(); const e = await isEmri(d);
     const kn = (await o.sup.query(`INSERT INTO kontrol_noktasi (kontrol_noktasi_no, is_emri_ref, nokta_turu, kontrol_ozelligi, kabul_olcutu, planlanan_zaman, olusturan_ref) VALUES ($1,$2,'Gözetim','Kaynak dikişi','Görsel kusursuz', now() - interval '3 days', $3) RETURNING kimlik`, [`${d.dosyaNo}-KPX1`, e, o.K.tu])).rows[0].kimlik;
-    expect(await eksikKontrolKayitlari(o.db, new Date('2031-03-03T09:00:00+03:00'))).toBe(true);
-    expect(await eksikKontrolKayitlari(o.db, new Date('2031-03-03T10:00:00+03:00'))).toBe(false);
+    // SDL-M9: eksik kontrol kayıtları haftalık ayrı kart değil; aylık tek Kalite Kontrol Listesinde kırmızı satır.
+    expect(await kaliteKontrolListesiAylik(o.db, new Date('2031-03-03T09:00:00+03:00'))).toBe(true);
+    expect(await kaliteKontrolListesiAylik(o.db, new Date('2031-03-20T10:00:00+03:00'))).toBe(false);
+    expect((await o.kart('Kalite Kontrol Listesi', '2031-03')).kategori).toBe('gorev');
+    expect(Number((await o.sup.query(`SELECT count(*) n FROM is_karti WHERE tur IN ('Eksik Kontrol Kayıtları', 'Kalite Verisi Doğrulama', 'Haftalık Uygunsuzluk Süre Raporu') AND olusturma_zamani > now() - interval '1 hour'`)).rows[0].n)).toBe(0);
+    const kl = (await o.ist('GET', '/api/kalite/kontrol-listesi', await o.gir('kmy'))).json() as { kimlik: string; kirmizi: boolean }[];
+    expect(kl.find((x) => x.kimlik === kn)?.kirmizi).toBe(true);
+    expect((await o.ist('GET', '/api/kalite/kontrol-listesi', await o.gir('ds'))).statusCode).toBe(404);
     const ky = await o.gir('ky'); const l = (await o.ist('GET', '/api/kalite/eksik-kontrol-kayitlari', ky)).json();
     expect(l.some((x: any) => x.kimlik === kn && x.kontrolor === o.K.kk)).toBe(true);
     expect((await o.ist('GET', '/api/kalite/eksik-kontrol-kayitlari', await o.gir('kk'))).statusCode).toBe(404);
@@ -160,8 +166,9 @@ describe('uygunsuzluk (YG-283, YG-284, YG-285, YG-392)', () => {
     expect(await sahaGeriBildirimiYillik(o.db, new Date('2031-02-10T09:00:00+03:00'))).toBe(false);
     expect(await sahaGeriBildirimiYillik(o.db, new Date('2031-01-05T09:00:00+03:00'))).toBe(true);
     expect((await o.kart('Saha Geri Bildirimi', '2030')).zincir).toHaveLength(1); // R01: tek makam Hukuk, Risk ve Uyum Direktörü
-    { const { kaliteVeriDogrulamaAylik, kritikCihazAraDogrulamaTakvimi } = await import('../src/kalite_disiplin.js'); // T-YG1689
-      expect(await kaliteVeriDogrulamaAylik(o.db, new Date('2031-07-01T09:00:00+03:00'))).toBe(true); expect(await o.kart('Kalite Verisi Doğrulama', '2031-06')).toBeDefined();
+    { const { kaliteKontrolListesiAylik: kla, kritikCihazAraDogrulamaTakvimi } = await import('../src/kalite_disiplin.js'); // T-YG1689, SDL-M9: veri doğrulama aylık listede
+      expect(await kla(o.db, new Date('2031-07-01T09:00:00+03:00'))).toBe(true); expect(await o.kart('Kalite Kontrol Listesi', '2031-07')).toBeDefined();
+      expect((await o.kart('Kalite Kontrol Listesi', '2031-03')).durum).toBe('Yerine Geçti');
       expect(await kritikCihazAraDogrulamaTakvimi(o.db, new Date('2031-08-01T09:00:00+03:00'))).toBe(false); expect(await kritikCihazAraDogrulamaTakvimi(o.db, new Date('2031-07-02T09:00:00+03:00'))).toBe(true);
       expect((await o.kart('Kritik Cihaz Ara Doğrulama Takvimi', '2031-Q3')).zincir).toHaveLength(1); // R01: tek makam Hukuk, Risk ve Uyum Direktörü
       expect((await o.ist('GET', '/api/kalite/veri-dogrulama', await o.gir('kmy'))).statusCode).toBe(200); }
@@ -220,10 +227,10 @@ describe('uygunsuzluk (YG-283, YG-284, YG-285, YG-392)', () => {
     // F5a-B7 (CEO 27.12.2026): süre aşımı kart değil; Hukuk, Risk ve Uyum Direktörüne uygunsuzluk başına bir kez bildirim.
     expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Uygunsuzluk Süre Aşımı' AND nesne_kimligi = $1`, [n])).rows[0].n).toBe(0);
     expect((await o.sup.query(`SELECT count(*)::int n FROM bildirim WHERE olay_anahtari = $1 AND kullanici_ref = $2`, [`uygunsuzluk-sure-asimi:${n}`, o.K.ky])).rows[0].n).toBe(1);
-    { // T-YG1689: haftalık uygunsuzluk süre raporu Pazartesi, haftada bir
-      expect(await uygunsuzlukHaftalikRapor(o.db, new Date('2030-01-08T06:00:00Z'))).toBe(false); // Salı
-      expect(await uygunsuzlukHaftalikRapor(o.db, new Date('2030-01-07T06:00:00Z'))).toBe(true); expect(await uygunsuzlukHaftalikRapor(o.db, new Date('2030-01-07T09:00:00Z'))).toBe(false);
-      expect((await o.sup.query(`SELECT ozet FROM is_karti WHERE tur = 'Haftalık Uygunsuzluk Süre Raporu' ORDER BY olusturma_zamani DESC LIMIT 1`)).rows[0].ozet).toMatch(/Süresi geçen \d+/);
+    { // T-YG1689, SDL-M9: süresi geçen uygunsuzluk ayrı kart değil; Kalite Kontrol Listesinde kırmızı satır
+      expect(Number((await o.sup.query(`SELECT count(*) n FROM is_karti WHERE tur = 'Haftalık Uygunsuzluk Süre Raporu'`)).rows[0].n)).toBe(0);
+      const kl = (await o.ist('GET', '/api/kalite/kontrol-listesi', await o.gir('kmy'))).json() as { kimlik: string; tur: string; kirmizi: boolean }[];
+      expect(kl.find((x) => x.kimlik === n)).toMatchObject({ tur: 'Uygunsuzluk Süresi Geçti', kirmizi: true });
     }
     expect((await o.ist('POST', `/api/uygunsuzluk/${n}/kapat`, kk, { sonuc: 'Uygun', kanit: await o.belge(d.kimlik, 'ds') })).json().statu).toBe('Kapalı');
   });

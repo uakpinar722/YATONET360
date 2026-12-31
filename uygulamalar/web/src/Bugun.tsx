@@ -282,7 +282,7 @@ function KayitDugmesi({ k, duzenle = false }: { k: Kart; duzenle?: boolean }) {
 }
 
 /** Dosya numarası taşımayan görev kartında işin yapıldığı Bugün bölümü (kart sahibi yanıtlar). */
-const BOLUM_HEDEFI: Record<string, string> = { 'Şikâyet Teknik Görüş Talebi': 'Şikâyet Teknik Görüş Talepleri', 'İç Denetim Kanıt Talebi': 'Kanıt Talepleri', 'Eksik Kontrol Kayıtları': 'Eksik Kontrol Kayıtları', 'Kalite Verisi Doğrulama': 'Kalite Verisi Doğrulama' };
+const BOLUM_HEDEFI: Record<string, string> = { 'Şikâyet Teknik Görüş Talebi': 'Şikâyet Teknik Görüş Talepleri', 'İç Denetim Kanıt Talebi': 'Kanıt Talepleri', 'Eksik Kontrol Kayıtları': 'Eksik Kontrol Kayıtları', 'Kalite Verisi Doğrulama': 'Kalite Kontrol Listesi', 'Kalite Kontrol Listesi': 'Kalite Kontrol Listesi' };
 /** Kart başlığındaki dosya numarası (LGM-YYYY-AA-NNNN); yoksa null. */
 const kartDosyaNo = (k: Kart) => /^LGM-\d{4}-\d{2}-\d{4}/.exec(k.baslik)?.[0] ?? null;
 
@@ -653,7 +653,7 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
     [['Tedarik Uzmanı'], <KaynakRisk mudur={rol('Tedarik Uzmanı')} />],
     [['Operasyon Müdürü'], <MudurlukGostergeleri />],
     [['Hukuk, Risk ve Uyum Direktörü'], <EksikKontrolKayitlari />], // DNT-12: R01 denetimi Direktörde (API denetler); Kalite Uzmanı kendi kaydını denetlemez, 404 alıyordu
-    [['Kalite Uzmanı'], <KaliteVeriDogrulama />],
+    [['Kalite Uzmanı'], <KaliteKontrolListesi />], // SDL-M9: veri doğrulama, eksik kayıt, uygunsuzluk süresi ve cihaz vadesi tek aylık listede
     [['Hukuk, Risk ve Uyum Direktörü', 'Kalite Uzmanı'], <OlayIzleme rkd={rol('Hukuk, Risk ve Uyum Direktörü')} km={rol('Kalite Uzmanı')} />],
     [['Operasyon Müdürü'], <OperasyonPano />],
     [['Teknik Müdür', 'Hukuk, Risk ve Uyum Direktörü', 'Genel Müdür Yardımcısı'], <SerbestBirakmaOnaylari />], // KLT-2 (a): Direktör yokken Genel Müdür Yardımcısı; boşsa bölüm görünmez
@@ -1308,8 +1308,24 @@ function OlayIzleme({ rkd, km }: { rkd: boolean; km: boolean }) {
       <button className="btn2 kucuk birincil" onClick={() => void istek('/kalite/yonetim-gozden-gecirme', { yil: Number(f.yil ?? new Date().getFullYear()), girdiler: f.girdiler, kararlar: f.kararlar, eylemler: f.eylemler }).then(() => setM('Gözden geçirme kaydedildi.')).catch((e) => setM(e.message))}>Gözden Geçirmeyi Kaydet</button></>}</details>;
 }
 
-/** YG-1689: Kalite Verisi Doğrulama (tamlık, tutarlılık, tekillik); gri sonuçlarda "Tamamlatma İste". */
-function KaliteVeriDogrulama() {
+/**
+ * SDL-M9 (CEO 31.12.2026, karar 105): Kalite periyodik işleri tek "Kalite Kontrol Listesi"nde; süre aşımları ayrı kart değil, kırmızı satır (en üstte).
+ * Kalite verisi satırında "Tamamlatma İste" (YG-1689) aynen; eksik kontrol kaydında düzeltme istemi Hukuk, Risk ve Uyum Direktöründedir.
+ */
+function KaliteKontrolListesi() {
+  const [l, setL] = useState<{ kimlik: string; tur: string; no: string; dosya_no: string | null; aciklama: string; kirmizi: boolean; eylem: string | null; istendi: boolean }[] | null>(null); const [m, setM] = useState('');
+  const yk = () => istek<NonNullable<typeof l>>('/kalite/kontrol-listesi').then(setL).catch(() => setL([]));
+  useEffect(() => { void yk(); }, []);
+  if (!l) return null;
+  return <><Bolum b="Kalite Kontrol Listesi" />{m && <div className="not" role="status">{m}</div>}
+    {l.length ? <div className="tablo"><STablo className="kartli"><thead><tr><th>İş</th><th>Kayıt</th><th>Açıklama</th><th>İşlem</th></tr></thead>
+      <tbody>{l.map((x) => <tr key={`${x.tur}-${x.kimlik}`} className={x.kirmizi ? 'gecikti' : undefined}><td data-ad="İş"><Rozet s={x.kirmizi ? 'kirmizi' : 'sari'} c={x.tur} /></td><td data-ad="Kayıt"><b>{x.no}</b>{x.dosya_no ? ` · ${x.dosya_no}` : ''}</td><td data-ad="Açıklama">{x.aciklama}</td>
+        <td data-ad="İşlem">{x.istendi ? <Rozet s="gri" c="İstendi" /> : x.eylem === 'Tamamlatma İste' ? <button className="btn2 kucuk ertele" onClick={() => void istek(`/kalite/veri-dogrulama/${x.kimlik}/tamamlatma-iste`, {}).then(() => { setM('Tamamlatma istendi.'); return yk(); }).catch((e) => setM(e.message))}>Tamamlatma İste</button> : '—'}</td></tr>)}</tbody></STablo></div>
+      : <Bos m="Bu ay açık kalite işi yok." adim="Kalite verisi sorunu, eksik kontrol kaydı, uygunsuzluk süresi veya kritik cihaz vadesi oluştuğunda burada satır olarak görünür; süresi geçenler kırmızıdır." />}</>;
+}
+
+/** YG-1689: Kalite Verisi Doğrulama (tamlık, tutarlılık, tekillik); gri sonuçlarda "Tamamlatma İste". SDL-M9: Kalite Uzmanı ekranında Kalite Kontrol Listesine katıldı. */
+export function KaliteVeriDogrulama() {
   const [l, setL] = useState<{ kimlik: string; boyut: string; no: string; dosya_no: string; yat_adi?: string | null; sorun: string; sorumlu_adi: string | null; istendi: boolean }[]>([]); const [m, setM] = useState('');
   const yk = () => istek<typeof l>('/kalite/veri-dogrulama').then(setL).catch(() => setL([]));
   useEffect(() => { void yk(); }, []);
