@@ -107,9 +107,10 @@ describe('EKS-A eksper adı isteğe bağlı', () => {
     expect((await o.ist('POST', `${u}/${l.kimlik}/ad`, ds, { ad: 'Ayşe Eksper' })).statusCode).toBe(200);
     expect((await o.ist('GET', u, ds)).json().eksperler.find((x: { eposta: string }) => x.eposta === ep)).toMatchObject({ ad: 'Ayşe Eksper', ad_yok: false });
     expect((await o.sup.query(`SELECT ad_soyad FROM kullanici_hesabi WHERE e_posta = $1`, [ep])).rows[0].ad_soyad).toBe('Ayşe Eksper');
-    // EPS-1: sonda noktalı adresle eksper bağlanmaz, hesap açılmaz; adres küçük harfe çevrilir.
-    expect((await o.ist('POST', u, ds, { eposta: 'eksper2@deneme.yatonet.local.' })).statusCode).toBe(400);
-    expect((await o.sup.query(`SELECT count(*)::int n FROM kullanici_hesabi WHERE e_posta LIKE 'eksper2@deneme.yatonet.local%'`)).rows[0].n).toBe(0);
+    // EPS-1 + CEO 31.12.2026: sondaki nokta yazım kalıntısı sayılır ve temizlenir; adres noktasız ve küçük harfle kaydedilir. Gerçekten geçersiz adres reddedilir.
+    expect((await o.ist('POST', u, ds, { eposta: 'Eksper2@Deneme.yatonet.local.' })).statusCode).toBe(200);
+    expect((await o.sup.query(`SELECT e_posta FROM kullanici_hesabi WHERE e_posta LIKE 'eksper2@deneme.yatonet.local%'`)).rows.map((r: { e_posta: string }) => r.e_posta)).toEqual(['eksper2@deneme.yatonet.local']);
+    expect((await o.ist('POST', u, ds, { eposta: 'eksper3@deneme..local' })).statusCode).toBe(400);
     // SGB-1, T3-009: sigorta adresi yokken ikinci teyit e-posta göndermez; kayıt "Yalnız Portal" olur, LGM listesinde adresYok görünür.
     const { sigortayaHazirla } = await import('../src/sigorta_gonderim.js');
     const gk = await sigortayaHazirla(o.db, { dosya: d.kimlik, tur: 'SGB Deneme', nesne: d.kimlik, alici: null, konu: 'Deneme yazısı', metin: 'Deneme metni', sorumlu: o.K.ds });
