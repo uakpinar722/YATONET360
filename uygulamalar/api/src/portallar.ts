@@ -253,8 +253,9 @@ export function tesisTedarikciYollari(s: FastifyInstance, b: Baglam) {
   s.get('/dosya/:id/teklif-talepleri', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
-    const t = (await b.db.query(`SELECT t.kimlik, t.talep_no, t.durum, t.gecerlilik::text, k.ticari_unvan FROM tedarikci_teklif_talebi t JOIN kurulus k ON k.kimlik = t.kurulus_ref WHERE t.dosya_ref = $1 ORDER BY t.olusturma_zamani`, [id])).rows;
-    const kalem = (await b.db.query(`SELECT k.talep_ref, k.urun_tanimi, k.miktar, k.birim, k.birim_fiyat_eur, k.teslim_suresi_gun FROM tedarikci_teklif_kalemi k JOIN tedarikci_teklif_talebi t ON t.kimlik = k.talep_ref WHERE t.dosya_ref = $1`, [id])).rows;
+    // T3-154: siparişte teklif seçimi için tedarikçi kimliği ve parça no da döner.
+    const t = (await b.db.query(`SELECT t.kimlik, t.talep_no, t.durum, t.gecerlilik::text, t.kurulus_ref, k.ticari_unvan FROM tedarikci_teklif_talebi t JOIN kurulus k ON k.kimlik = t.kurulus_ref WHERE t.dosya_ref = $1 ORDER BY t.olusturma_zamani`, [id])).rows;
+    const kalem = (await b.db.query(`SELECT k.talep_ref, k.urun_tanimi, k.uretici_parca_no, k.miktar, k.birim, k.birim_fiyat_eur, k.teslim_suresi_gun FROM tedarikci_teklif_kalemi k JOIN tedarikci_teklif_talebi t ON t.kimlik = k.talep_ref WHERE t.dosya_ref = $1`, [id])).rows;
     return t.map((x) => ({ ...x, kalemler: kalem.filter((k) => k.talep_ref === x.kimlik) }));
   });
 

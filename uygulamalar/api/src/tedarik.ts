@@ -115,6 +115,25 @@ export function tedarikYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { tedarikci?: string; teklifRef?: string; kullanim?: string; teslimTarihi?: string; teslimYeri?: string; kismi?: boolean; olcut?: string; gerekce?: string; dil?: string; kalemler?: { muadilOrijinal?: string; tanim?: string; parcaNo?: string; miktar?: number; birim?: string; bedel?: number }[] };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
     if (!(await tedarikSorumlusu(o.kullanici))) return y.code(403).send({ hata: 'Siparişi Tedarik Uzmanı hazırlar.' });
+    // T3-154: sistemdeki yanıtlanmış tedarikçi teklifi seçildiyse tedarikçi, teklif no ve kalemler tekliften gelir; kalem tanımı, birim bedeli ve miktarı teklifle tutmalıdır.
+    { const talep = (i.body as { talep?: string }).talep;
+      if (talep) {
+        if (!UUID.test(talep)) return y.code(400).send({ hata: 'Tedarikçi teklifini listeden seçiniz.' });
+        const tt = (await b.db.query(`SELECT talep_no, kurulus_ref, durum, gecerlilik::text FROM tedarikci_teklif_talebi WHERE kimlik = $1 AND dosya_ref = $2`, [talep, id])).rows[0];
+        if (!tt || tt.durum !== 'Yanıtlandı') return y.code(409).send({ hata: 'Seçilen tedarikçi teklifi yanıtlanmış değildir.' });
+        if (tt.gecerlilik && tt.gecerlilik < istanbulBugun()) return y.code(409).send({ hata: `${tt.talep_no} teklifinin geçerliliği dolmuştur; tedarikçiden yeni teklif isteyiniz.` });
+        if (g.tedarikci && g.tedarikci !== tt.kurulus_ref) return y.code(409).send({ hata: 'Seçilen teklif başka tedarikçiye aittir.' });
+        g.tedarikci = tt.kurulus_ref; g.teklifRef = tt.talep_no;
+        const tk = (await b.db.query(`SELECT urun_tanimi, miktar, birim_fiyat_eur FROM tedarikci_teklif_kalemi WHERE talep_ref = $1`, [talep])).rows;
+        const anahtar = (x: unknown) => String(x ?? '').trim().toLocaleLowerCase('tr');
+        for (const [n, k] of (g.kalemler ?? []).entries()) {
+          const e = tk.find((x) => anahtar(x.urun_tanimi) === anahtar(k.tanim));
+          if (!e) return y.code(409).send({ hata: `${n + 1}. kalem (${k.tanim ?? ''}) seçilen teklifte yoktur.` });
+          if (e.birim_fiyat_eur === null || R2(Number(e.birim_fiyat_eur)) !== R2(Number(k.bedel))) return y.code(409).send({ hata: `${n + 1}. kalemin birim bedeli teklifteki fiyatla (${e.birim_fiyat_eur === null ? 'fiyatsız' : tutar(Number(e.birim_fiyat_eur)) + ' EUR'}) aynı olmalıdır.` });
+          if (Number(k.miktar) > Number(e.miktar)) return y.code(409).send({ hata: `${n + 1}. kalemin miktarı teklifteki miktarı aşamaz.` });
+        }
+      }
+    }
     if (!g.tedarikci || !UUID.test(g.tedarikci) || !g.teklifRef?.trim() || !g.kullanim?.trim() || !g.teslimTarihi || !g.teslimYeri?.trim() || !g.olcut?.trim() || !g.gerekce?.trim()) return y.code(400).send({ hata: 'Tedarikçi, teklif, kullanım yeri, teslim, kabul ölçütü ve seçim gerekçesi zorunludur.' });
     // T3-108: sipariş teslim tarihi takvimde geçerli bir gün ve bugün veya sonrası olmalıdır.
     if (!isoGunMu(g.teslimTarihi)) return y.code(400).send({ hata: 'Teslim Tarihini takvimden gün olarak seçiniz.' });

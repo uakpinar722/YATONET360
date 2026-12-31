@@ -132,7 +132,14 @@ describe('A9 Tedarikçi (YG-298, YG-1088, YG-1577)', () => {
       const S0 = (teslimTarihi: string) => o.ist('POST', `/api/dosya/${d.kimlik}/siparis`, ts, { tedarikci: ted, teklifRef: t.json().talepNo, kullanim: 'K', teslimTarihi, teslimYeri: 'Y', olcut: 'Ö', gerekce: 'G', kalemler: [{ tanim: 'Pompa', parcaNo: 'P1', miktar: 2, birim: 'adet', bedel: 100 }] });
       const g1 = await S0(istanbulBugun(new Date(Date.now() - 5 * 86_400_000))); expect(g1.statusCode).toBe(400); expect(g1.json().hata).toContain('Teslim Tarihi');
       expect((await S0('yarın')).json().hata).toContain('Teslim Tarihini'); }
-    const s = await o.ist('POST', `/api/dosya/${d.kimlik}/siparis`, ts, { tedarikci: ted, teklifRef: t.json().talepNo, kullanim: 'K', teslimTarihi: istanbulBugun(new Date(Date.now() + 7 * 86_400_000)) /* YG-868: kısa terminli */, teslimYeri: 'Y', olcut: 'Ö', gerekce: 'G', kalemler: [{ tanim: 'Pompa', parcaNo: 'P1', miktar: 2, birim: 'adet', bedel: 100 }] });
+    { // T3-154: seçilen tedarikçi teklifiyle sipariş: kalem tanımı, birim bedeli ve miktar teklifle tutmalı; başka tedarikçinin teklifi seçilemez.
+      const S1 = (x: object) => o.ist('POST', `/api/dosya/${d.kimlik}/siparis`, ts, { talep: t.json().kimlik, kullanim: 'K', teslimTarihi: istanbulBugun(new Date(Date.now() + 7 * 86_400_000)), teslimYeri: 'Y', olcut: 'Ö', gerekce: 'G', kalemler: [{ tanim: 'Pompa', parcaNo: 'P1', miktar: 2, birim: 'adet', bedel: 100 }], ...x });
+      expect((await S1({ kalemler: [{ tanim: 'Pompa', parcaNo: 'P1', miktar: 2, birim: 'adet', bedel: 90 }] })).json().hata).toContain('birim bedeli');
+      expect((await S1({ kalemler: [{ tanim: 'Pompa', parcaNo: 'P1', miktar: 3, birim: 'adet', bedel: 100 }] })).json().hata).toContain('miktarı aşamaz');
+      expect((await S1({ kalemler: [{ tanim: 'Vana', parcaNo: 'V1', miktar: 1, birim: 'adet', bedel: 100 }] })).json().hata).toContain('teklifte yoktur');
+      expect((await S1({ tedarikci: tesis })).json().hata).toContain('başka tedarikçiye');
+      const tl = (await o.ist('GET', `/api/dosya/${d.kimlik}/teklif-talepleri`, ts)).json()[0]; expect(tl).toMatchObject({ kurulus_ref: ted }); expect(tl.kalemler[0].uretici_parca_no).toBe('P1'); }
+    const s = await o.ist('POST', `/api/dosya/${d.kimlik}/siparis`, ts, { talep: t.json().kimlik /* T3-154: tedarikçi ve teklif no tekliften */, kullanim: 'K', teslimTarihi: istanbulBugun(new Date(Date.now() + 7 * 86_400_000)) /* YG-868: kısa terminli */, teslimYeri: 'Y', olcut: 'Ö', gerekce: 'G', kalemler: [{ tanim: 'Pompa', parcaNo: 'P1', miktar: 2, birim: 'adet', bedel: 100 }] });
     expect(s.statusCode, s.body).toBe(200);
     const sid = s.json().kimlik; const kr = await o.kart('Tedarik Siparişi', sid);
     expect((await o.ist('GET', '/api/tedarikci-portal/ana', tedC)).json().siparisler).toHaveLength(0);
