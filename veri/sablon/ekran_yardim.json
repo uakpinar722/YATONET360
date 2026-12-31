@@ -889,12 +889,12 @@
    {
     "kod": "A15-4",
     "ad": "Teknik Rapor Onayı",
-    "aciklama": "Bu sayfada Teknik Uzmanın elle yazdığı Ek Teknik Raporu (keşif paketi olmayan eski dosyalarda teknik raporu da) son onay makamı olarak inceler, onaylar veya gerekçeyle iade edersiniz. Keşif paketli dosyada LGM Teknik Raporu ve ek kapsamın Ek Teknik Raporu paketin ortak onayıyla kendiliğinden oluşur."
+    "aciklama": "Bu sayfada Teknik Uzmanın elle yazdığı Ek Teknik Raporu (keşif paketi olmayan eski dosyalarda teknik raporu da) son onay makamı olarak inceler, onaylar veya gerekçeyle iade edersiniz. Keşif paketli dosyada LGM Teknik Raporu ve ek kapsamın Ek Teknik Raporu Teknik Müdürün paket onayıyla kendiliğinden oluşur."
    },
    {
     "kod": "A15-5",
     "ad": "Kapsam ve Metraj Onayı",
-    "aciklama": "Bu sayfada, yalnız keşif paketi olmayan eski dosyalarda, son onay makamı olarak kapsam ve metraj cetvelini inceler, onaylar veya gerekçeyle iade edersiniz. Keşif paketli dosyada cetvel paketin ortak onayıyla oluşur."
+    "aciklama": "Bu sayfada, yalnız keşif paketi olmayan eski dosyalarda, son onay makamı olarak kapsam ve metraj cetvelini inceler, onaylar veya gerekçeyle iade edersiniz. Keşif paketli dosyada cetvel Teknik Müdürün paket onayıyla oluşur."
    },
    {
     "kod": "A15-6",
@@ -1103,7 +1103,7 @@
    {
     "kod": "A22-2",
     "ad": "Teklif ve Proforma",
-    "aciklama": "Bu sayfada teklif, proforma ve fatura bilgisi işleriniz kart olarak listelenir ve sigorta onay tutarı kontrolünü yaparsınız. Teklifi ve proformayı dosyada hazırlayıp onaya gönderirsiniz, gerekirse gerekçeli indirim talebinde bulunursunuz; onaylanan proformayı muhasebeciye gönderirsiniz, faturayı muhasebeci düzenler ve fatura bilgisini girersiniz. Keşif paketli dosyada Ek Fiyat Teklifi elle hazırlanmaz; ek kapsam için firmaya keşif iş emri verilir ve firmanın ek keşif paketi onaylanınca Ek Fiyat Teklifi kendiliğinden oluşur."
+    "aciklama": "Bu sayfada teklif, proforma ve fatura bilgisi işleriniz kart olarak listelenir ve sigorta onay tutarı kontrolünü yaparsınız. Dosya teknik kapanınca proforma onaylı teklifle aynı tutardaysa program hazırlayıp muhasebeciye gönderir, size yalnız bilgi düşer; tutar farklıysa proformayı dosyada hazırlayıp onaya gönderir, onaylanan proformayı muhasebeciye gönderirsiniz. Gerekirse gerekçeli indirim talebinde bulunursunuz. Faturayı muhasebeci düzenler, fatura bilgisini siz girersiniz. Keşif paketli dosyada Ek Fiyat Teklifi elle hazırlanmaz; ek kapsam için firmaya keşif iş emri verilir ve firmanın ek keşif paketi onaylanınca Ek Fiyat Teklifi kendiliğinden oluşur."
    },
    {
     "kod": "A22-3",
