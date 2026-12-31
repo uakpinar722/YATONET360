@@ -404,7 +404,7 @@ describe('Sigortalı hasar dosyası kılavuzu (DNT-21): ihbardan arşive, R01 de
     const on = ok(await o.ist('POST', `/api/dosya/${S.dosya}/is-emri`, await gir('tod'), { tur: 'ON', firma: S.firma, secimGerekcesi: 'Keşfi yapan firma', yer: 'Göcek Marina', kapsam: 'İskele borda laminasyon ve jelkot onarımı', teknikSonuc: 'Borda yüzeyi düzgün, laminasyon sağlam', teklif: S.teklif, bedel }), '#42');
     S.onarimIE = on.kimlik;
     beklenen(42, (await ieDurum(S.onarimIE!)) === 'İç Onayda', `onarım iş emri ${await ieDurum(S.onarimIE!)} (kılavuz: İç Onayda)`);
-    // 43. Tek onay kartı (İSE-1): hazırlayan TOD; onay zinciri değişmedi (ara kademe Operasyon Müdürü makamı, son makam limite göre TİD). Kart önce Operasyon Müdürü GMY'ye
+    // 43. Tek onay kartı (İSE-1): hazırlayan TOD; ONZ-1 A (CEO 31.12.2026): zincir TOD Onaya Gönder → TİD Onayla (son makam limite göre). Hazırlayan TOD kendi iş emrini onaya gönderemediğinden kademe görev ayrılığıyla üst makama geçer; kart önce GMY'ye
     // düşer ("Onaya Gönder"), aynı kartta TİD "Onayla" → Kabul Bekliyor. Hazırlayan kendi iş emrini onaylamaz: TOD zincirde olsaydı makam bir üst kademeye çıkardı (zinciriDuzelt).
     const k43 = await kartDusmeli(43, 'İş Emri', S.onarimIE, ['gmy'], 'İş Emri Onayı (Operasyon Müdürü GMY)');
     if (k43 && await karar(43, k43.kimlik, 'gmy', 'Onaya Gönder', 'Onarım İş Emri')) {

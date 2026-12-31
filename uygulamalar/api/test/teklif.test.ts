@@ -657,6 +657,27 @@ describe('iş emri ve firma portalı (YG-291, YG-294, YG-314, YG-325, YG-386)', 
     expect((await o.karar(k.kimlik, 'tid', 'Onayla')).statusCode).toBe(200);
     expect(await statu()).toBe('Kabul Bekliyor');
   }, 120_000);
+  it('ONZ-1 A, ONE-1 A: iş emri zinciri Teknik ve Operasyon Direktörü → Ticari İşler Direktörü; taslak iş emri eşik toplamına girmez; kartta bedel ve dosya toplamı ayrı', async () => {
+    // Kadroda Teknik ve Operasyon Direktörü yok; bu sınama için Strateji ve Paydaş İlişkileri Direktörüne geçici olarak verilir, sonunda kapatılır.
+    const ra = (await o.sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) SELECT $1, kimlik FROM rol WHERE rol_adi = 'Teknik ve Operasyon Direktörü' RETURNING kimlik`, [o.K.fym])).rows[0].kimlik;
+    try {
+      const d = await hazir({ sigortaci: 'SG', hasarNo: 'H-ONZ1' }, { musteriTuru: 'Sigorta Şirketi' }); const t = await teklifAc(d); await onayla(t.kimlik);
+      const gn = (await o.ist('POST', `/api/teklif/${t.kimlik}/gonder`, await o.gir('ts'))).json().gonderim;
+      await o.ist('POST', `/api/sigorta-gonderim/${gn}/teyit`, await o.gir('ts'), { adim: 1 }); await o.ist('POST', `/api/sigorta-gonderim/${gn}/teyit`, await o.gir('ts'), { adim: 2 });
+      await o.ist('POST', `/api/teklif/${t.kimlik}/sigorta-karar`, await o.gir('ds'), { karar: 'Tam Onay', kanal: 'KEP', belge: await o.belge(d.kimlik, 'ds', `Onay ${Math.random()}`), yetkili: 'Y' });
+      // Gönderilmemiş taslak iş emri (20.000,00 EUR) eşik toplamına katılmaz; katılsaydı son makam CEO olurdu.
+      await o.sup.query(`INSERT INTO is_emri (is_emri_no, is_emri_turu, dosya_ref, kurulus_ref, uygulama_yeri, kapsam, firma_bedeli_eur, hazirlayan_ref) VALUES ($1,'GR',$2,$3,'Y','K',20000,$4)`, [`${d.dosyaNo}-GR77`, d.kimlik, firma, o.K.ty]);
+      const r = await o.ist('POST', `/api/dosya/${d.kimlik}/is-emri`, await o.gir('ty'), { tur: 'ON', teknikSonuc: 'S', firma, yer: 'Marmaris', kapsam: 'Onarım', teklif: t.kimlik, bedel: 510 });
+      expect(r.statusCode, r.body).toBe(200);
+      const k = await o.kart('İş Emri', r.json().kimlik);
+      expect((await o.sup.query(`SELECT array_agg(r.rol_adi ORDER BY u.n) a FROM unnest($1::text[]) WITH ORDINALITY u(rol, n) JOIN rol r ON r.kimlik = u.rol`, [k.zincir])).rows[0].a).toEqual(['Teknik ve Operasyon Direktörü', 'Ticari İşler Direktörü']);
+      expect(k.ozet).toContain('Bu iş emri 510,00 EUR · Dosya toplamı 510,00 EUR');
+      expect((await o.karar(k.kimlik, 'opm', 'Onaya Gönder')).statusCode).not.toBe(200); // ONZ-1: Operasyon Müdürü kademesi yok
+      expect((await o.karar(k.kimlik, 'fym', 'Onaya Gönder')).statusCode).toBe(200);
+      expect((await o.karar(k.kimlik, 'tid', 'Onayla')).statusCode).toBe(200);
+      expect((await o.sup.query(`SELECT statu FROM is_emri WHERE kimlik = $1`, [r.json().kimlik])).rows[0].statu).toBe('Kabul Bekliyor');
+    } finally { await o.sup.query(`UPDATE rol_atamasi SET atama_durumu = 'Kapalı' WHERE kimlik = $1`, [ra]); }
+  }, 180_000);
   it('atık sorumlusu kaydolur; aynı branşta geçmişin en az yarısında tehlikeli atık varsa öneri gelir (YG330-ATIK)', async () => {
     const { d, e } = await onarim(); const br = `Atık ${Math.random()}`;
     await o.sup.query(`UPDATE is_emri SET ana_brans = $2 WHERE kimlik = $1`, [e.kimlik, br]);
