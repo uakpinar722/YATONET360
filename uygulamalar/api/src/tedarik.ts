@@ -19,6 +19,11 @@ import { tedarikciFaturasiKayitEkle } from './odeme_arayuz.js';
 import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 
+/** Statik 25: malzeme giriş kontrolünü dosyanın güncel Saha Koordinatörü veya Teknik Uzmanı yapar (kayıttaki kişi ekipten ayrılmışsa yetki yeniye geçer). */
+export async function girisKontrolEkibi(db: Pool | PoolClient, dosya: string): Promise<string[]> {
+  return (await db.query(`SELECT DISTINCT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol IN ('Saha Koordinatörü', 'Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)') AND bitis_zamani IS NULL`, [dosya])).rows.map((r) => r.kullanici_ref as string);
+}
+
 /** Statik 7: avans engelleri, avans görevi (avansGoreviAc) ve Avans Talebi ile aynı teklife bakar: son onaylı ana teklif; Ret kararlı, ek ve yerine geçen teklif sayılmaz. */
 const AVANS_TEKLIFI = `SELECT t.kimlik FROM fiyat_teklifi t WHERE t.dosya_ref = d.kimlik AND t.statu = 'Karar' AND t.karar IN ('Tam Onay', 'Kısmi Onay', 'Koşullu Onay', 'Süre Dolumu Kabulü') AND t.ana_teklif_ref IS NULL ORDER BY t.karar_zamani DESC NULLS LAST LIMIT 1`;
 
@@ -227,7 +232,11 @@ export function tedarikYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
     const sp = (await b.db.query(`SELECT s.kimlik, s.siparis_no, s.statu, s.kdv_haric_eur, s.teslim_tarihi::text, k.ticari_unvan, s.tedarikci_kabul, s.tedarikci_red_gerekcesi, NOT EXISTS (SELECT 1 FROM kurulus_kullanici u WHERE u.kurulus_ref = s.kurulus_ref) AS portalsiz, (SELECT string_agg(f.fatura_no, ', ') FROM tedarikci_faturasi f WHERE f.siparis_ref = s.kimlik) AS faturalar FROM tedarik_siparisi s JOIN kurulus k ON k.kimlik = s.kurulus_ref WHERE s.dosya_ref = $1 ORDER BY s.olusturma_zamani`, [id])).rows;
-    const girisler = (await b.db.query(`SELECT m.kimlik, m.kayit_no, m.siparis_ref, m.miktar, m.lot_no, m.kabul_karari, m.kontrol_eden_ref = $2 AS benim FROM malzeme_giris_kabulu m JOIN tedarik_siparisi s ON s.kimlik = m.siparis_ref WHERE s.dosya_ref = $1 ORDER BY m.olusturma_zamani`, [id, o.kullanici])).rows;
+    // Statik 22, 25: karar düğmesi kararı verebilecek kişiye görünür: dosyanın güncel Saha Koordinatörü veya Teknik Uzmanı; karantinadaki üründe Teknik ve Operasyon Direktörü de.
+    const ekipte = (await girisKontrolEkibi(b.db, id)).includes(o.kullanici);
+    const tod = Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = 'Teknik ve Operasyon Direktörü'`, [o.kullanici])).rowCount);
+    const girisler = (await b.db.query(`SELECT m.kimlik, m.kayit_no, m.siparis_ref, m.miktar, m.lot_no, m.kabul_karari, m.kontrol_eden_ref = $2 AS benim FROM malzeme_giris_kabulu m JOIN tedarik_siparisi s ON s.kimlik = m.siparis_ref WHERE s.dosya_ref = $1 ORDER BY m.olusturma_zamani`, [id, o.kullanici])).rows
+      .map((m) => ({ ...m, kararVerir: (!m.kabul_karari && (ekipte || m.benim)) || (m.kabul_karari === 'Karantina' && (ekipte || m.benim || tod)) }));
     // T3-132: giriş kaydında satır seçilir; kalan miktar kararı bekleyen girişler düşülerek gösterilir (giriş ucundaki sınırla aynı hesap).
     const kalemler = (await b.db.query(`SELECT k.siparis_ref, k.satir_no, k.urun_tanimi, k.uretici_parca_no, k.miktar, k.birim, greatest(k.miktar - k.teslim_alinan - coalesce((SELECT sum(m.miktar) FROM malzeme_giris_kabulu m WHERE m.siparis_ref = k.siparis_ref AND m.satir_no = k.satir_no AND (m.kabul_karari IS NULL OR m.kabul_karari = 'Karantina')), 0), 0) AS kalan FROM tedarik_siparisi_kalemi k JOIN tedarik_siparisi s ON s.kimlik = k.siparis_ref WHERE s.dosya_ref = $1 ORDER BY k.siparis_ref, k.satir_no`, [id])).rows;
     // T3-149, YG-1589: bütün firma ve tedarikçi listesi verilmez; yalnız dosyanın bekletme yerleri.
@@ -286,13 +295,16 @@ export function tedarikYollari(s: FastifyInstance, b: Baglam) {
     // YG-1593: karantinadaki ürün için nihai kararı (10 gün içinde) kontrol eden veya Teknik ve Operasyon Direktörü verir.
     const karantinada = m.kabul_karari === 'Karantina';
     const tmy = karantinada && (await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = 'Teknik ve Operasyon Direktörü'`, [o.kullanici])).rowCount;
-    if (m.kontrol_eden_ref !== o.kullanici && !tmy) return y.code(403).send({ hata: 'Kontrolü sistemin belirlediği sorumlu yapar.' });
+    // Statik 25: kayıttaki kişi ya da dosyanın güncel Saha Koordinatörü veya Teknik Uzmanı karar verir; karar veren kontrol eden olarak yazılır.
+    const dosyaRef = (await b.db.query(`SELECT dosya_ref FROM tedarik_siparisi WHERE kimlik = $1`, [m.siparis_ref])).rows[0]?.dosya_ref as string | undefined;
+    const guncel = dosyaRef ? (await girisKontrolEkibi(b.db, dosyaRef)).includes(o.kullanici) : false;
+    if (m.kontrol_eden_ref !== o.kullanici && !guncel && !tmy) return y.code(403).send({ hata: 'Kontrolü dosyanın Saha Koordinatörü veya Teknik Uzmanı yapar.' });
     if (m.kabul_karari && !karantinada) return y.code(409).send({ hata: 'Karar verilmiştir.' });
     if (karantinada && karar === 'Karantina') return y.code(409).send({ hata: 'Ürün zaten karantinadadır; kabul, ret veya iade kararı veriniz.' });
     if (!['Kabul', 'Koşullu Kabul', 'Karantina', 'Ret', 'İade Edildi'].includes(karar ?? '')) return y.code(400).send({ hata: 'Kararı seçmenizi rica ederiz.' });
     return islem(async (c) => {
       // DNT-32: karar yalnız okunan durumdan verilir; eşzamanlı ikinci karar teslim alınan miktarı iki kez artırmaz.
-      if (!(await c.query(`UPDATE malzeme_giris_kabulu SET kabul_karari = $2, onay_zamani = now() WHERE kimlik = $1 AND kabul_karari IS NOT DISTINCT FROM $3`, [id, karar, m.kabul_karari])).rowCount) throw Object.assign(new Error('Karar verilmiştir.'), { statusCode: 409 });
+      if (!(await c.query(`UPDATE malzeme_giris_kabulu SET kabul_karari = $2, onay_zamani = now(), kontrol_eden_ref = CASE WHEN $4 THEN $5 ELSE kontrol_eden_ref END WHERE kimlik = $1 AND kabul_karari IS NOT DISTINCT FROM $3`, [id, karar, m.kabul_karari, guncel && m.kontrol_eden_ref !== o.kullanici, o.kullanici])).rowCount) throw Object.assign(new Error('Karar verilmiştir.'), { statusCode: 409 });
       if (karar === 'Karantina') { const { kartAc } = await import('./is_motoru.js'); const { rolId } = await import('./ihbar.js'); const sp = (await c.query(`SELECT siparis_no FROM tedarik_siparisi WHERE kimlik = $1`, [m.siparis_ref])).rows[0]?.siparis_no ?? '';
         await kartAc(c, { tur: 'Karantina Kararı', kategori: 'gorev', baslik: `${sp} · Karantinadaki Ürün Kararı`, ozet: 'Karantinadaki ürün için 10 gün içinde kabul, ret veya iade kararı veriniz.', oncelik: 'Yüksek', sahipRol: await rolId(c, 'Teknik ve Operasyon Direktörü'), sonZaman: new Date(Date.now() + 10 * 86_400_000), nesneTuru: 'Malzeme Giriş', nesneKimligi: id }); }
       else if (karantinada) await kartKapat(c, 'Karantina Kararı', id);

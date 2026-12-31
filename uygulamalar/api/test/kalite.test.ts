@@ -507,6 +507,9 @@ describe('tedarik (YG-823, YG-404, YG-1589)', () => {
     expect((await o.kart('Karantina Kararı', g.json().kimlik)).durum).toBe('Bekliyor');
     expect((await o.kart('Malzeme Kontrolü', g.json().kimlik)).durum).toBe('Tamamlandı'); // DNT-119
     expect((await o.ist('POST', `/api/malzeme-giris/${g.json().kimlik}/karar`, await o.gir('tu'), { karar: 'Karantina' })).statusCode).toBe(409);
+    { // Statik 22: karantinadaki üründe karar düğmesi Teknik ve Operasyon Direktörüne de görünür; kontrol sorumlusu olmayan kişiye görünmez.
+      const gl = async (k: string) => (await o.ist('GET', `/api/dosya/${d.kimlik}/siparisler`, await o.gir(k))).json().girisler.find((x: any) => x.kimlik === g.json().kimlik);
+      expect((await gl('to')).kararVerir).toBe(true); expect((await gl('tu')).kararVerir).toBe(true); expect((await gl('ts')).kararVerir).toBe(false); }
     expect((await o.ist('POST', `/api/malzeme-giris/${g.json().kimlik}/karar`, await o.gir('tu'), { karar: 'Kabul' })).statusCode).toBe(200);
     expect((await o.kart('Karantina Kararı', g.json().kimlik)).durum).toBe('Tamamlandı');
     expect((await o.sup.query(`SELECT statu FROM tedarik_siparisi WHERE kimlik = $1`, [id])).rows[0].statu).toBe('Teslim Alındı');

@@ -646,6 +646,11 @@ export async function ekipAtamaUygula(c: PoolClient, id: string, g: { kullanici:
     await izYaz(c, { aktor: atayan.kullanici, oturum: atayan.oturum, eylem: 'Üst Makam Ataması', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { rol: g.rol, kullanici: g.kullanici }, gerekce: 'R01 §9: atama izninin sahibi rolün tek gerçek sahibi atanan kişi; kimse kendini atayamaz, atama üst makamda.', sonuc: 'Başarılı', adres: atayan.adres, iliski: atayan.iliski });
   }
   if (g.rol === 'Kalite Uzmanı') await kartKapat(c, 'Kalite Uzmanı Ataması', id); // YG-1687
+  if (['Saha Koordinatörü', 'Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)'].includes(g.rol!)) { // Statik 25: ekipten ayrılan kişide kalan Malzeme Teknik Kontrolü kartları güncel sorumluya (Saha Koordinatörü, yoksa Teknik Uzman) geçer
+    const ekip = await (await import('./tedarik.js')).girisKontrolEkibi(c, id);
+    const yeni = (await c.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol IN ('Saha Koordinatörü', 'Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)') AND bitis_zamani IS NULL ORDER BY CASE rol WHEN 'Saha Koordinatörü' THEN 0 ELSE 1 END, olusturma_zamani DESC LIMIT 1`, [id])).rows[0]?.kullanici_ref as string | undefined;
+    const ids = yeni ? (await c.query(`SELECT k.kimlik FROM is_karti k JOIN malzeme_giris_kabulu m ON m.kimlik::text = k.nesne_kimligi JOIN tedarik_siparisi s ON s.kimlik = m.siparis_ref WHERE k.tur = 'Malzeme Kontrolü' AND k.durum = 'Bekliyor' AND s.dosya_ref = $1 AND NOT (k.sahip_kullanici_ref = ANY($2::text[]))`, [id, ekip])).rows.map((r) => r.kimlik as string) : [];
+    if (ids.length) await kartDevret(c, { kartlar: ids, yeniSahip: yeni!, sureYeniden: false }); }
   if (g.rol === 'Teknik Müdür') await (await import('./firma_onarim.js')).ise1KartlariniEsitle(c, id); // T3-134: rol sahiplerine düşen veya eski Teknik Müdürde kalan iş emri kartları yeni Teknik Müdüre geçer
   if (g.rol === 'Saha Koordinatörü') { // R01 (CEO 19.12.2026): Saha Koordinatörünü Teknik Müdür atar; YATONET 360 dosyanın Operasyon Müdürünü bilgilendirir.
     const om = (await c.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Operasyon Müdürü' AND bitis_zamani IS NULL`, [id])).rows.map((r) => r.kullanici_ref as string);

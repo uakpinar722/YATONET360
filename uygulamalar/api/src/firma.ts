@@ -999,6 +999,8 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     if (g.yanit === 'Kabul') {
       const h = (await b.db.query(`SELECT totp_gizli_sifreli, totp_son_adim FROM kullanici_hesabi WHERE kimlik = $1`, [o.kullanici])).rows[0];
       const adim = h.totp_gizli_sifreli && /^\d{6}$/.test(g.kod ?? '') ? totpDogrula(coz(h.totp_gizli_sifreli, b.anahtar), g.kod!, Number(h.totp_son_adim)) : null;
+      // Statik 15: hesapta doğrulama uygulaması tanımlı değilse kod hiç tutmaz; kullanıcıya yanlış kod değil eksik kurulum söylenir (faktör kurulumu hesap kurtarma sürecindedir, YG-1156).
+      if (!h.totp_gizli_sifreli) return y.code(409).send({ hata: 'Hesabınızda doğrulama uygulaması tanımlı olmadığından onay kodu üretilemez. Doğrulama uygulamasının hesabınıza tanımlanması için LGM ile iletişime geçiniz.' });
       if (!adim) return y.code(401).send({ hata: 'Onay kodu hatalıdır.' });
       await hesapGuncelle(b.db, { kimlik: o.kullanici }, { totp_son_adim: adim });
     }

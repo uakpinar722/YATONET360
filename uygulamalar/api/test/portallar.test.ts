@@ -179,6 +179,12 @@ describe('A9 Tedarikçi (YG-298, YG-1088, YG-1577)', () => {
       expect(s2.statusCode, s2.body).toBe(200); const sid2 = s2.json().kimlik;
       { const k2 = await o.kart('Tedarik Siparişi', sid2); await o.karar(k2.kimlik, 'tym', 'Onaya Gönder'); await o.karar(k2.kimlik, 'to', 'Onaya Gönder'); await o.karar(k2.kimlik, 'tid', 'Onayla'); }
       expect((await o.ist('POST', `/api/siparis/${sid2}/iptal`, ts)).statusCode).toBe(409); // kabul edilmemiş olsa da yanıtsız sipariş iptal edilmez
+      { // Statik 15: doğrulama uygulaması tanımlı olmayan hesapta ileti yanlış kod değil eksik kurulumdur.
+        const eski = (await o.sup.query(`SELECT totp_gizli_sifreli g FROM kullanici_hesabi WHERE e_posta = 'ted1@deneme.yatonet.local'`)).rows[0].g;
+        await o.sup.query(`UPDATE kullanici_hesabi SET totp_gizli_sifreli = NULL WHERE e_posta = 'ted1@deneme.yatonet.local'`);
+        const r = await o.ist('POST', `/api/tedarikci-portal/siparis/${sid2}/yanit`, tedC, { kabul: true, kod: '123456', teslim: istanbulBugun(new Date(Date.now() + 5 * 86_400_000)) });
+        expect(r.statusCode).toBe(409); expect(r.json().hata).toContain('doğrulama uygulaması tanımlı olmadığından');
+        await o.sup.query(`UPDATE kullanici_hesabi SET totp_gizli_sifreli = $1 WHERE e_posta = 'ted1@deneme.yatonet.local'`, [eski]); }
       expect((await o.ist('POST', `/api/tedarikci-portal/siparis/${sid2}/yanit`, tedC, { kabul: false, gerekce: 'Stok yok' })).json().yanit).toBe('Ret');
       const rk = await o.kart('Sipariş Kabul Edilmedi', sid2); expect(rk).toMatchObject({ durum: 'Bekliyor', sahip_kullanici_ref: o.K.ts }); expect(rk.ozet).toContain('Stok yok');
       expect((await o.ist('GET', `/api/dosya/${d.kimlik}/siparisler`, ts)).json().siparisler.find((x: any) => x.kimlik === sid2)).toMatchObject({ tedarikci_kabul: 'Ret', tedarikci_red_gerekcesi: 'Stok yok' });
