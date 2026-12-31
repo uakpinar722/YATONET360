@@ -10,7 +10,7 @@ import { ortamKur, type Ortam } from './yardimci.js';
  *     "Öngörülen teslim tarihi: GG.AA.YYYY" yazar ve aynı çift teyitte gider. Sonraki özetlerde bu satır tekrar etmez.
  * (c) Kurulum eşitlemesi: bekleyen eski teslim tarihi gönderimleri ve sigorta onaylı dosyadaki onay belgesi gönderimleri silinmeden İptal, kartı Yerine Geçti.
  */
-const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', ts: 'Muhasebe ve Finans Uzmanı', tid: 'Ticari İşler Direktörü', gmy: 'Genel Müdür Yardımcısı', fym: 'Strateji ve Paydaş İlişkileri Direktörü', sc: 'Paydaş Yönetimi Uzmanı' };
+const KADRO = { ds: 'Dosya Sorumlusu', ds2: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', ts: 'Muhasebe ve Finans Uzmanı', tid: 'Ticari İşler Direktörü', gmy: 'Genel Müdür Yardımcısı', fym: 'Strateji ve Paydaş İlişkileri Direktörü', sc: 'Paydaş Yönetimi Uzmanı' };
 const SIGORTA_EP = 'hasar.adm45@sg-sigorta.com.tr';
 const ONAY_BELGESI = 'Sigorta Onay Belgesi E-postası';
 let o: Ortam; let firma: string; let say = 0;
@@ -129,5 +129,32 @@ describe('kurulum eşitlemesi (ADM-4 A, ADM-5 A)', () => {
       // Eksper onaylı dosyadaki onay belgesi gönderimine dokunulmaz.
       expect((await o.sup.query(`SELECT count(*)::int n FROM sigorta_gonderim g JOIN sigorta_onayi s ON s.kimlik::text = g.nesne_kimligi WHERE g.tur = $1 AND g.durum = 'İptal' AND s.onaylayan_taraf = 'Eksper'`, [ONAY_BELGESI])).rows[0].n).toBe(0);
     } finally { c.release(); }
+  });
+});
+
+describe('T3-134: adressiz sigorta, Teknik Müdür ve Dosya Sorumlusu değişimi', () => {
+  it('sigorta adresi yokken eksper onayında onay belgesi yalnız portala hazırlanır, adres görevi açılır; Dosya Sorumlusu değişince teyit kartı ve görev yeniye geçer', async () => {
+    const d = await o.dosyaAc({ sigortaci: 'SG', hasarNo: 'H-T3134', yetkiDurumu: 'Doğrulandı' }, { musteriTuru: 'Sigorta Şirketi' });
+    await o.ekipKur(d.kimlik); const t = await teklif(d);
+    const belge = await o.belge(d.kimlik, 'ds', 'Eksper Onay Yazısı');
+    const r = await o.ist('POST', `/api/teklif/${t}/sigorta-karar`, await o.gir('ds'), { taraf: 'Eksper', karar: 'Tam Onay', kanal: 'KEP', yetkili: 'T3134 Eksper', belge });
+    expect(r.statusCode, r.body).toBe(200);
+    const g = await gonderimler(ONAY_BELGESI, d.kimlik);
+    expect(g.length).toBe(1); expect(g[0]).toMatchObject({ durum: 'Teyit Bekliyor', alici: null });
+    expect((await teyitKarti(g[0].kimlik))[0]).toMatchObject({ durum: 'Bekliyor', sahip_kullanici_ref: o.K.ds });
+    const adres = async () => (await o.sup.query(`SELECT sahip_kullanici_ref, durum FROM is_karti WHERE tur = 'Sigorta Adresi Bekleniyor' AND nesne_kimligi = $1`, [d.kimlik])).rows;
+    expect(await adres()).toEqual([{ sahip_kullanici_ref: o.K.ds, durum: 'Bekliyor' }]);
+    await o.sup.query(`UPDATE sigorta_gonderim SET durum = 'Birinci Teyit', birinci_teyit_ref = $2, birinci_teyit_zamani = now() WHERE kimlik = $1`, [g[0].kimlik, o.K.ds]);
+    const a = await o.ata(d.kimlik, 'ds2', 'Dosya Sorumlusu', 'opm', { devirNotu: 'Devir' }); expect(a.statusCode, a.body).toBe(200);
+    expect((await teyitKarti(g[0].kimlik))[0]).toMatchObject({ durum: 'Bekliyor', sahip_kullanici_ref: o.K.ds2 });
+    expect((await gonderimler(ONAY_BELGESI, d.kimlik))[0]).toMatchObject({ durum: 'Teyit Bekliyor', birinci_teyit_ref: null });
+    expect(await adres()).toEqual([{ sahip_kullanici_ref: o.K.ds2, durum: 'Bekliyor' }]);
+  });
+
+  it('Teknik Müdür değişince eski Teknik Müdürde kalan iş emri kartları yeni Teknik Müdüre geçer', async () => {
+    const d = await sigortaliDosya('H-T3134-TM');
+    const k1 = (await o.sup.query(`INSERT INTO is_karti (tur, kategori, baslik, sahip_kullanici_ref, nesne_turu, nesne_kimligi) VALUES ('Firma Ek İş Bildirdi','gorev','T3-134 A',$1,'Dosya',$2) RETURNING kimlik`, [o.K.ty, d.kimlik])).rows[0].kimlik;
+    const a = await o.ata(d.kimlik, 'tm', 'Teknik Müdür', 'ty', { devirNotu: 'Devir' }); expect(a.statusCode, a.body).toBe(200);
+    expect((await o.sup.query(`SELECT sahip_kullanici_ref FROM is_karti WHERE kimlik = $1`, [k1])).rows[0].sahip_kullanici_ref).toBe(o.K.tm);
   });
 });

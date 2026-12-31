@@ -693,10 +693,14 @@ export async function sigortaOnayBelgesiUret(c: Db, teklif: string): Promise<voi
   const e = s ? (await c.query(`SELECT o.onay_tarihi, f.teklif_no, f.surum_no, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, k.sigortaci_adi, coalesce(k.onay_yetkilisi_eposta, t.eposta) eposta, coalesce(k.sigorta_hasar_dosya_no, '-') hasar
       FROM sigorta_onayi o JOIN fiyat_teklifi f ON f.kimlik = o.teklif_ref JOIN dosya d ON d.kimlik = o.dosya_ref LEFT JOIN dosya_sigorta_kaydi k ON k.dosya_ref = d.kimlik LEFT JOIN dosya_tarafi t ON t.kimlik = k.sigorta_taraf_ref
       WHERE o.kimlik = $1 AND (o.onaylayan_taraf = 'Eksper' OR (o.onaylayan_taraf IS NULL AND EXISTS (SELECT 1 FROM dosya_tarafi x WHERE x.dosya_ref = o.dosya_ref AND x.taraf_rolu = 'Eksper' AND x.aktif AND x.kullanici_ref = o.kaydi_yapan_ref)))`, [s.kimlik])).rows[0] : null;
-  if (s && e?.eposta) {
+  // T3-134: sigorta e-posta adresi yoksa gönderim sessizce atlanmaz; SGB-1 gereği yazı teyitle yalnız sigorta portalına düşer ve Dosya Sorumlusuna adres görevi açılır.
+  // Adres sonradan girilince bekleyen gönderim yeni adrese yeniden teyide döner (sigortaEpostaYaz).
+  if (s && e) {
     const zm = new Date(e.onay_tarihi).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
     const metin = await metinGetir(c, 'BLD-96', 'tr', { Kurum: e.sigortaci_adi ?? '', 'Dosya No': e.dosya_no, 'Hasar Dosya No': e.hasar, 'Teklif No / Sürüm': `${e.teklif_no} / Sürüm ${e.surum_no}`, 'tarih saat': zm, 'Onay No': `${e.dosya_no}-SO` });
-    await (await import('./sigorta_gonderim.js')).sigortayaHazirla(c, { dosya: s.dosya_ref, tur: 'Sigorta Onay Belgesi E-postası', nesne: s.kimlik, alici: e.eposta, konu: `${e.dosya_no} · Sigorta Onay Belgesi`, metin });
+    const sg = await import('./sigorta_gonderim.js');
+    await sg.sigortayaHazirla(c, { dosya: s.dosya_ref, tur: 'Sigorta Onay Belgesi E-postası', nesne: s.kimlik, alici: e.eposta ?? null, konu: `${e.dosya_no} · Sigorta Onay Belgesi`, metin });
+    if (!e.eposta) await sg.sigortaAdresiBekleniyor(c, s.dosya_ref);
   }
 }
 // YG-1569: ikinci teyitte üretilmiş Sigorta Onay Belgesi eklenerek gönderilir; metindeki onay no belge adından tamamlanır.
@@ -704,7 +708,7 @@ gonderimIsleyiciKaydet('Sigorta Onay Belgesi E-postası', async (c, r) => {
   const u = (await c.query(`SELECT u.surum_ref, e.ad FROM belge_uretim u JOIN belge e ON e.kimlik = u.belge_ref WHERE u.tur = 'Sigorta Onay Belgesi' AND u.nesne = $1 AND u.durum = 'Üretildi' ORDER BY u.olusturma_zamani DESC LIMIT 1`, [r.nesne_kimligi])).rows[0];
   if (!u?.surum_ref) throw Object.assign(new Error('Sigorta Onay Belgesi henüz üretilmedi; biraz sonra yeniden teyit ediniz.'), { statusCode: 409 });
   const metin = (r.metin ?? '').replace(/\S+-SO numaralı/, `${String(u.ad).replace(/\.pdf$/i, '')} numaralı`);
-  await disGonder(c, { olay: `bld96:${r.nesne_kimligi}`, eposta: r.alici!, konu: r.konu, metin, sigortaTeyitli: true, ekler: [u.surum_ref] });
+  if (r.alici) await disGonder(c, { olay: `bld96:${r.nesne_kimligi}`, eposta: r.alici, konu: r.konu, metin, sigortaTeyitli: true, ekler: [u.surum_ref] }); // T3-134: adres yoksa yalnız portal
   return { metin, ekli: true };
 });
 

@@ -646,6 +646,7 @@ export async function ekipAtamaUygula(c: PoolClient, id: string, g: { kullanici:
     await izYaz(c, { aktor: atayan.kullanici, oturum: atayan.oturum, eylem: 'Üst Makam Ataması', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { rol: g.rol, kullanici: g.kullanici }, gerekce: 'R01 §9: atama izninin sahibi rolün tek gerçek sahibi atanan kişi; kimse kendini atayamaz, atama üst makamda.', sonuc: 'Başarılı', adres: atayan.adres, iliski: atayan.iliski });
   }
   if (g.rol === 'Kalite Uzmanı') await kartKapat(c, 'Kalite Uzmanı Ataması', id); // YG-1687
+  if (g.rol === 'Teknik Müdür') await (await import('./firma_onarim.js')).ise1KartlariniEsitle(c, id); // T3-134: rol sahiplerine düşen veya eski Teknik Müdürde kalan iş emri kartları yeni Teknik Müdüre geçer
   if (g.rol === 'Saha Koordinatörü') { // R01 (CEO 19.12.2026): Saha Koordinatörünü Teknik Müdür atar; YATONET 360 dosyanın Operasyon Müdürünü bilgilendirir.
     const om = (await c.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Operasyon Müdürü' AND bitis_zamani IS NULL`, [id])).rows.map((r) => r.kullanici_ref as string);
     const alici = (om.length ? om : await rolSahipleri(c, await rolId(c, 'Operasyon Müdürü'))).filter((k) => k !== atayan.kullanici);
@@ -662,6 +663,12 @@ export async function ekipAtamaUygula(c: PoolClient, id: string, g: { kullanici:
     await c.query(`UPDATE dosya SET dosya_sorumlusu_ref = $2 WHERE kimlik = $1`, [id, g.kullanici]);
     // DNT-131: açılışta açılışı yapana düşen eksik bilgi görevleri (yat, klas, dosya bilgisi, boy ve gövde) Dosya Sorumlusuna devredilir.
     { const ids = (await c.query(`SELECT kimlik FROM is_karti WHERE durum = 'Bekliyor' AND tur IN ('Eksik Yat Bilgisi', 'Eksik Klas ve Kullanım Bilgisi', 'Eksik Dosya Bilgisi', 'Acil Açılış Eksiklerini Tamamla', 'Eksik Bilgi', 'Ruhsat ve Kimlik Belgelerini Yükle') AND (nesne_kimligi = $1::text OR nesne_kimligi = (SELECT yat_ref::text FROM dosya WHERE kimlik::text = $1)) AND sahip_kullanici_ref IS DISTINCT FROM $2`, [id, g.kullanici])).rows.map((r) => r.kimlik as string);
+      if (ids.length) await kartDevret(c, { kartlar: ids, yeniSahip: g.kullanici!, sureYeniden: false }); }
+    // T3-134: sistemin ürettiği (kişiye bağlı olmayan) bekleyen sigorta gönderimlerinin teyit kartları ve "Sigorta Adresi Bekleniyor" görevi yeni Dosya Sorumlusuna geçer;
+    // eski sorumlunun verdiği birinci teyit düşer (ikinci teyidi birinci teyidi veren verir), yeni sorumlu metni baştan iki kez teyit eder.
+    { const sg = await import('./sigorta_gonderim.js');
+      const gl = (await c.query(`UPDATE sigorta_gonderim SET durum = 'Teyit Bekliyor', birinci_teyit_ref = NULL, birinci_teyit_zamani = NULL WHERE dosya_ref = $1 AND sorumlu_ref IS NULL AND durum IN ('Teyit Bekliyor', 'Birinci Teyit') RETURNING kimlik::text k`, [id])).rows.map((r) => r.k as string);
+      const ids = (await c.query(`SELECT kimlik FROM is_karti WHERE durum IN ('Bekliyor', 'İade Edildi') AND sahip_kullanici_ref IS DISTINCT FROM $3 AND ((tur = $1 AND nesne_kimligi = ANY($2::text[])) OR (tur = 'Sigorta Adresi Bekleniyor' AND nesne_kimligi = $4::text))`, [sg.DIS_GONDERIM_TEYIDI, gl, g.kullanici, id])).rows.map((r) => r.kimlik as string);
       if (ids.length) await kartDevret(c, { kartlar: ids, yeniSahip: g.kullanici!, sureYeniden: false }); }
     // RK2-A (CEO 26.12.2026): ruhsat ve kimlik belgesi eksikse artık kart açılmaz; eksik belge dosya sayfasında tek satır yönlendirmeyle görünür (GET /dosya/:id eksikBelge).
     // YG-722, V-481: ilk Dosya Sorumlusu atanınca FR-OPS-016 yat sahibine gider (sigortalı/sigortasız hasar, planlı hizmet varyantı); devirde yeniden gönderilmez.

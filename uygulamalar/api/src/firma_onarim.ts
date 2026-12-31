@@ -99,7 +99,7 @@ async function taslakKur(c: PoolClient, dosya: string, yapan: string | null): Pr
   // F4 (CEO 26.12.2026): Operasyon Müdürünün (İSE-1 sonrası Teknik Müdürün) ayrı "Onarım İş Emrini Kontrol Et" adımı kalkar; iş emri onaylı tekliften dolu olarak doğrudan tek onay kartına
   // (mevcut İş Emri onay kademesi) gider. Bütün iş emri denetimleri POST /dosya/:id/is-emri ile aynı işlevde çalışır; denetimlerden biri tutmazsa ya da dosyada
   // Teknik Müdür yoksa taslak kalır ve eski kontrol görevi engelle birlikte açılır (koşullu adım yalnız koşulda görünür).
-  let engel = om ? null : 'Dosyaya Teknik Müdür atanmamış.';
+  let engel = om ? null : 'Dosyaya Teknik Müdür atanmamış; Teknik Müdür Dosya Ekibi bölümünden atanınca bu görev ona geçer.'; // T3-134: atama yönlendirmesi
   const ic = (await import('./firma.js')).isEmriIcCagri;
   if (om && ic) {
     await c.query('SAVEPOINT f4_onarim_gonder');
@@ -232,11 +232,12 @@ export function onarimTaslagiYollari(s: FastifyInstance, b: Baglam) {
  * İSE-1 kurulum eşitlemesi (genel, tekrar çalıştırılabilir; ikinci çalıştırmada 0): iş emri çıkarmayı isteyen açık kartlar (Keşif Talebi Hazır, Onarım İş Emrini Kontrol Et,
  * Ek İş İş Emri Gerekli, Firma Ek İş Bildirdi) dosyanın Teknik Müdüründe değilse ona geçer (kart, nesne ve süre aynı kalır). Teknik Müdürü olmayan dosyaya dokunulmaz.
  */
-export async function ise1KartlariniEsitle(c: PoolClient): Promise<{ tasinan: number; tmYok: number }> {
+// T3-134: dosya verilirse yalnız o dosyanın kartları eşitlenir; Teknik Müdür atanınca veya değişince (POST /dosya/:id/ekip) açık iş emri kartları yeni Teknik Müdüre geçer.
+export async function ise1KartlariniEsitle(c: PoolClient, dosya?: string): Promise<{ tasinan: number; tmYok: number }> {
   const { kartGuncelle } = await import('./is_motoru.js');
   const l = (await c.query(`SELECT k.kimlik, k.sahip_kullanici_ref, (SELECT a.kullanici_ref FROM dosya_ekibi_atamasi a WHERE a.dosya_ref = x.dosya AND a.rol = 'Teknik Müdür' AND a.bitis_zamani IS NULL ORDER BY a.olusturma_zamani DESC LIMIT 1) tm
       FROM is_karti k CROSS JOIN LATERAL (SELECT coalesce((SELECT d.kimlik FROM dosya d WHERE d.kimlik::text = k.nesne_kimligi), (SELECT e.dosya_ref FROM is_emri e WHERE e.kimlik::text = k.nesne_kimligi), (SELECT s.dosya_ref FROM sapma_kaydi s WHERE s.kimlik::text = k.nesne_kimligi)) dosya) x
-      WHERE k.tur IN ('Keşif Talebi Hazır', 'Onarım İş Emrini Kontrol Et', 'Ek İş İş Emri Gerekli', 'Firma Ek İş Bildirdi') AND k.kapanma_zamani IS NULL AND x.dosya IS NOT NULL`)).rows;
+      WHERE k.tur IN ('Keşif Talebi Hazır', 'Onarım İş Emrini Kontrol Et', 'Ek İş İş Emri Gerekli', 'Firma Ek İş Bildirdi') AND k.kapanma_zamani IS NULL AND x.dosya IS NOT NULL AND ($1::uuid IS NULL OR x.dosya = $1::uuid)`, [dosya ?? null])).rows;
   let tasinan = 0; let tmYok = 0;
   for (const k of l) {
     if (!k.tm) { tmYok++; continue; }
