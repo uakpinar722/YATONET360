@@ -1348,7 +1348,12 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     if (sonuc === 'Paket Kabulü' || sonuc === 'Bekletmede') {
       if (!gerekce?.trim()) return y.code(400).send({ hata: sonuc === 'Paket Kabulü' ? 'Kabul edilen paketi yazınız.' : 'Bekletme gerekçesini yazınız.' });
       if (!['Aktif', 'Tamamlandı'].includes(e.statu)) return y.code(409).send({ hata: 'İş emri aktif veya tamamlanmış olmalıdır.' });
-      await b.db.query(`UPDATE is_emri SET teknik_kabul_sonucu = $2, teknik_kabul_eden_ref = $3, guncelleme_zamani = now() WHERE kimlik = $1`, [e.kimlik, sonuc, o.kullanici]);
+      // T3-224: Paket Kabulü de görev ayrılığı ve kabul engellerinden (açık uygunsuzluk, test, Sonrası fotoğrafı) geçer; verilmiş kabul sonucu ezilmez.
+      if (sonuc === 'Paket Kabulü') {
+        { const ga = await (await import('./yetki_ek.js')).teknikKabulAyrimi(b.db, e, o.kullanici); if (ga) return y.code(403).send({ hata: ga }); }
+        const ke = await kabulEngeli(b.db, e, sonuc); if (ke) return y.code(409).send({ hata: ke, ...(await import('./kalite.js')).kabulEngeliYonu(ke) });
+      }
+      if (!(await b.db.query(`UPDATE is_emri SET teknik_kabul_sonucu = $2, teknik_kabul_eden_ref = $3, guncelleme_zamani = now() WHERE kimlik = $1 AND teknik_kabul_sonucu IS DISTINCT FROM 'Kabul'`, [e.kimlik, sonuc, o.kullanici])).rowCount) return y.code(409).send({ hata: 'İş emrine teknik kabul verilmiştir; sonuç değiştirilemez.' });
       await garantiBaslat(); // YG-082
       await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: `Teknik Kabul: ${sonuc}`, nesneTuru: 'İş Emri', nesneKimligi: e.kimlik, gerekce: gerekce.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       // YG-399: kabul tamamlanamadıysa dosya Bekletmede işaretiyle izlenir (sayaç durmaz; 7 gün hedef).
@@ -1360,6 +1365,11 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     { const ga = await (await import('./yetki_ek.js')).teknikKabulAyrimi(b.db, e, o.kullanici); if (ga) return y.code(403).send({ hata: ga }); } // YG-1036, YG-1037
     const ke = await kabulEngeli(b.db, e, sonuc!); if (ke) return y.code(409).send({ hata: ke, ...(await import('./kalite.js')).kabulEngeliYonu(ke) }); // ZOR-1
     if (sonuc === 'Koşullu Kabul') return y.code(400).send({ hata: 'Koşullu kabul açık iş listesiyle ayrı kaydedilir.' });
+    if (sonuc === 'Kabul') { // T3-224: kontrol listesi şartı yalnız ekranda değil sunucuda da: dosyada açılmış (iptal edilmemiş) liste olmalı ve bütün maddeleri yanıtlanmış olmalıdır.
+      const kl = (await b.db.query(`SELECT count(DISTINCT k.kimlik)::int liste, count(m.kimlik) FILTER (WHERE m.sonuc IS NULL)::int yanitsiz FROM kontrol_listesi_kaydi k LEFT JOIN kontrol_listesi_maddesi m ON m.kayit_ref = k.kimlik WHERE k.dosya_ref = $1 AND k.statu <> 'İptal'`, [e.dosya_ref])).rows[0];
+      if (!kl.liste) return y.code(409).send({ hata: 'Teknik kabul için önce kontrol listesini açıp maddeleri yanıtlayınız.' });
+      if (kl.yanitsiz) return y.code(409).send({ hata: `Kontrol listesinde ${kl.yanitsiz} madde yanıt bekliyor; yanıtlayıp Teknik Kabul Ver deyiniz.` });
+    }
     const sonuclanmamis = (await b.db.query(`SELECT count(*)::int n FROM is_emri_ilerleme WHERE is_emri_ref = $1 AND NOT dogrulandi AND iade_zamani IS NULL`, [e.kimlik])).rows[0].n; // T3-104
     if (sonuc === 'Kabul' && sonuclanmamis) return y.code(409).send({ hata: 'Kabul için Doğrulanmamış ilerlemenin doğrulanması bekleniyor.' });
     await beklemedeIsaretiKayitGuncelle(b.db, { kayit_referansi: esit(e.kimlik), neden: 'Kabul Bekletmede', kaldirilma_zamani: null }, { kaldirilma_zamani: SIMDI }); // YG-399, DNT-7: işaret yalnız kabul kaydedilirken kalkar; reddedilen istek işareti düşürmez

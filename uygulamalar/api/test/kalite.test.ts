@@ -365,9 +365,12 @@ describe('kabul (YG-281, YG-287, YG-289, YG-400, YG-401)', () => {
       await o.sup.query(`UPDATE dosya SET garanti_tanimli = true, garanti_suresi_ay = 12, garanti_kapsami = 'İşçilik ve malzeme' WHERE kimlik = $1`, [dr]);
       expect((await o.ist('POST', `/api/is-emri/${e}/teknik-kabul`, tu, { sonuc: 'Kabul' })).json().hata).toContain('Garanti kaynağını');
     }
+    expect((await o.ist('POST', `/api/is-emri/${e}/teknik-kabul`, tu, { sonuc: 'Kabul', garantiKaynagi: 'İşçilik' })).json().hata).toContain('kontrol listesini'); // T3-224: liste şartı sunucuda
+    await o.sup.query(`INSERT INTO kontrol_listesi_kaydi (kayit_no, dosya_ref, kontrol_listesi, statu, hazirlayan_ref) SELECT $1, dosya_ref, 'KL-01', 'Tamamlandı', $3 FROM is_emri WHERE kimlik = $2`, [`KL-${Math.random()}`, e, o.K.tu]); // T3-224: teknik kabul kontrol listesi ister
     expect((await o.ist('POST', `/api/is-emri/${e}/teknik-kabul`, tu, { sonuc: 'Kabul', garantiKaynagi: 'İşçilik' })).statusCode).toBe(200);
     expect((await o.sup.query(`SELECT garanti_kaynagi, garanti_baslangic IS NOT NULL b FROM kabul_kaydi WHERE is_emri_ref = $1 AND kabul_turu = 'Teknik Kabul'`, [e])).rows[0]).toEqual({ garanti_kaynagi: 'İşçilik', b: true });
     // DNT-30: ikinci kabul reddedilir; garanti kabul kaydı tek kalır.
+    expect((await o.ist('POST', `/api/is-emri/${e}/teknik-kabul`, tu, { sonuc: 'Paket Kabulü', gerekce: 'Paket', garantiKaynagi: 'İşçilik' })).statusCode).toBe(409); // T3-224: Paket Kabulü verilmiş kabulü ezmez
     expect((await o.ist('POST', `/api/is-emri/${e}/teknik-kabul`, tu, { sonuc: 'Kabul', garantiKaynagi: 'İşçilik' })).statusCode).toBe(409);
     expect((await o.sup.query(`SELECT count(*)::int n FROM kabul_kaydi WHERE is_emri_ref = $1 AND kabul_turu = 'Teknik Kabul'`, [e])).rows[0].n).toBe(1);
   });

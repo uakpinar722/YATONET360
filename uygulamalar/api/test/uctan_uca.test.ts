@@ -91,6 +91,7 @@ async function akis(tur: 'Sigorta' | 'Bireysel' | 'Kurumsal', sec: { kismi?: boo
     ok(await o.ist('POST', `/api/firma-portal/is-emri/${kn.kimlik}/yanit`, firmaC, { yanit: 'Kabul', kod: totpKodu(firmaGizli, suankiAdim()) }));
     ok(await o.ist('POST', `/api/is-emri/${kn.kimlik}/baslangic`, await o.gir('tu'), { sonuc: 'Başlanabilir', onKosul: ['Saha Erişimi', 'Güvenlik İzni', 'Enerji Kesme', 'Çizim ve Üretici Verisi', 'Müşteri Malı', 'Malzeme', 'Ekipman', 'Onaylar', 'İSG Koordinasyonu Yapıldı', 'Absorban ve Bariyer Mevcut'] }));
     ok(await o.ist('POST', `/api/firma-portal/is-emri/${kn.kimlik}/tamamlandi`, firmaC));
+    await o.sup.query(`INSERT INTO kontrol_listesi_kaydi (kayit_no, dosya_ref, kontrol_listesi, statu, hazirlayan_ref) SELECT $1, dosya_ref, 'KL-01', 'Tamamlandı', $3 FROM is_emri WHERE kimlik = $2`, [`KL-${Math.random()}`, kn.kimlik, o.K.tu]); // T3-224: teknik kabul kontrol listesi ister
     ok(await o.ist('POST', `/api/is-emri/${kn.kimlik}/teknik-kabul`, await o.gir('tu'), { sonuc: 'Kabul' }));
     expect(ok(await o.ist('POST', `/api/is-emri/${kn.kimlik}/kapat`, await o.gir('ds'), {})).statu).toBe('Kapalı');
     }
@@ -130,6 +131,7 @@ async function akis(tur: 'Sigorta' | 'Bireysel' | 'Kurumsal', sec: { kismi?: boo
     const il = ok(await o.ist('POST', `/api/firma-portal/is-emri/${e.kimlik}/ilerleme`, firmaC, { kalem: 'İnceleme', miktar: 10, belge: bel }));
     expect(ok(await o.ist('POST', `/api/is-emri/${e.kimlik}/ilerleme/${il.kimlik}/dogrula`, await o.gir('tu'))).ilerleme).toBe(100);
     ok(await o.ist('POST', `/api/firma-portal/is-emri/${e.kimlik}/tamamlandi`, firmaC));
+    await o.sup.query(`INSERT INTO kontrol_listesi_kaydi (kayit_no, dosya_ref, kontrol_listesi, statu, hazirlayan_ref) SELECT $1, dosya_ref, 'KL-01', 'Tamamlandı', $3 FROM is_emri WHERE kimlik = $2`, [`KL-${Math.random()}`, e.kimlik, o.K.tu]); // T3-224: teknik kabul kontrol listesi ister
     ok(await o.ist('POST', `/api/is-emri/${e.kimlik}/teknik-kabul`, await o.gir('tu'), { sonuc: 'Kabul' }));
     expect(ok(await o.ist('POST', `/api/is-emri/${e.kimlik}/kapat`, await o.gir('ds'), { atikBelgesi: bel })).statu).toBe('Kapalı');
 
@@ -252,6 +254,7 @@ describe('uçtan uca: onarım dosyası ihbardan kapanışa (TST-1)', () => {
     const st = (await o.sup.query(`SELECT statu FROM is_emri WHERE kimlik = $1`, [ac])).rows[0].statu;
     if (st !== 'Aktif') ok(await o.ist('POST', `/api/is-emri/${ac}/baslangic`, await o.gir('tu'), { sonuc: 'Başlanabilir', onKosul: ['Saha Erişimi', 'Güvenlik İzni', 'Enerji Kesme', 'Çizim ve Üretici Verisi', 'Müşteri Malı', 'Malzeme', 'Ekipman', 'Onaylar', 'İSG Koordinasyonu Yapıldı', 'Absorban ve Bariyer Mevcut'] }));
     ok(await o.ist('POST', `/api/firma-portal/is-emri/${ac}/tamamlandi`, firmaC));
+    await o.sup.query(`INSERT INTO kontrol_listesi_kaydi (kayit_no, dosya_ref, kontrol_listesi, statu, hazirlayan_ref) SELECT $1, dosya_ref, 'KL-01', 'Tamamlandı', $3 FROM is_emri WHERE kimlik = $2`, [`KL-${Math.random()}`, ac, o.K.tu]); // T3-224: teknik kabul kontrol listesi ister
     ok(await o.ist('POST', `/api/is-emri/${ac}/teknik-kabul`, await o.gir('tu'), { sonuc: 'Kabul' }));
     expect(ok(await o.ist('POST', `/api/is-emri/${ac}/kapat`, await o.gir('ds'), {})).statu).toBe('Kapalı');
     // Acil müdahale kapanışı; esas onarıma devam kararıyla dosya normal akışta kalır, yat sahibine BLD-55 gider (tutarsız)
