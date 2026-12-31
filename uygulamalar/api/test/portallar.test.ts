@@ -140,7 +140,7 @@ describe('A9 Tedarikçi (YG-298, YG-1088, YG-1577)', () => {
     { const u = `/api/tedarik-siparisi/${sid}/islak-imza-kabul`; // YG-224, K-139: ıslak imzalı kabulü yalnız siparişi hazırlayan girer; teslim, gerekçe ve dosya belgesi zorunlu
       expect((await o.ist('POST', u, await o.gir('tid'), { teslim: istanbulBugun(new Date(Date.now() + 10 * 86_400_000)), gerekce: 'X' })).statusCode).toBe(404);
       expect((await o.ist('POST', u, ts, { gerekce: 'Erişim yok' })).statusCode).toBe(400); expect((await o.ist('POST', u, ts, { teslim: istanbulBugun(new Date(Date.now() + 10 * 86_400_000)), gerekce: 'Erişim yok' })).statusCode).toBe(400); }
-    const G = { satir: 1, miktar: 2, lot: 'L1', irsaliye: 'İ1', bekletmeYeri: tesis };
+    const G = { satir: 1, miktar: 2, lot: 'L1', irsaliye: 'İ1', bekletmeYeri: ted }; // T3-149: bekletme yeri dosyanın firması, tesisi veya sipariş tedarikçisi
     expect((await o.ist('POST', `/api/siparis/${sid}/giris`, ts, G)).json().hata).toContain('kabul');
     const be = await yukle(ted, tedC);
     expect((await o.ist('POST', `/api/tedarikci-portal/siparis/${sid}/sevk`, tedC, { tarih: '2026-12-01', irsaliye: 'İ', tasiyici: 'T', lot: 'L', belge: be })).statusCode).toBe(409);
@@ -162,6 +162,9 @@ describe('A9 Tedarikçi (YG-298, YG-1088, YG-1577)', () => {
       expect(Number((await o.sup.query(`SELECT count(*) n FROM tedarik_sevki WHERE siparis_ref = $1`, [sid])).rows[0].n)).toBe(1); }
     expect((await o.ist('POST', `/api/tedarikci-portal/siparis/${sid}/fatura`, tedC, { no: 'F1', tarih: '2026-12-05', tutar: 200, belge: be })).statusCode).toBe(200);
     expect((await o.ist('POST', `/api/siparis/${sid}/giris`, ts, G)).statusCode).toBe(200);
+    { // T3-149: dosyayla ilgisi olmayan tesis bekletme yeri seçilemez; seçenekler dosyanın bekletme yerleridir.
+      expect((await o.ist('POST', `/api/siparis/${sid}/giris`, ts, { ...G, irsaliye: 'İ9', bekletmeYeri: tesis2 })).json().hata).toContain('Bekletme yerini listeden');
+      const by = (await o.ist('GET', `/api/dosya/${d.kimlik}/siparisler`, ts)).json().bekletmeYerleri; expect(by.map((x: any) => x.kimlik)).toContain(ted); expect(by.map((x: any) => x.kimlik)).not.toContain(tesis2); }
     { // T3-132: giriş satırı seçilir ve kalan miktar kararı bekleyen girişle düşer; tedarikçi reddinde Tedarik Uzmanına görev açılır, sipariş iptal edilir.
       const lv = (await o.ist('GET', `/api/dosya/${d.kimlik}/siparisler`, ts)).json();
       expect(lv.kalemler.find((k: any) => k.siparis_ref === sid && k.satir_no === 1)).toMatchObject({ urun_tanimi: 'Pompa' }); expect(Number(lv.kalemler.find((k: any) => k.siparis_ref === sid).kalan)).toBe(0);

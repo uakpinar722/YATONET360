@@ -492,7 +492,7 @@ describe('tedarik (YG-823, YG-404, YG-1589)', () => {
       expect(sk.kontroller.find((x: { ad: string }) => x.ad === 'Onaylı Kaynak').sonuc).toBe(true); expect(sk.sonMakam).toBeTruthy();
       expect((await o.ist('GET', `/api/is/${k.kimlik}/siparis-kontrolleri`, await o.gir('ds'))).statusCode).toBe(404);
     }
-    const G = { satir: 1, miktar: 2, lot: 'L1', irsaliye: 'İ1', bekletmeYeri: firma };
+    const G = { satir: 1, miktar: 2, lot: 'L1', irsaliye: 'İ1', bekletmeYeri: tedarikci }; // T3-149: dosyada iş emri olmayan firma bekletme yeri olmaz; siparişin tedarikçisi olur
     expect((await o.ist('POST', `/api/siparis/${id}/giris`, c, G)).statusCode).toBe(409);
     await o.karar(k.kimlik, 'to', 'Onaya Gönder'); expect((await o.karar(k.kimlik, 'tid', 'Onayla')).statusCode).toBe(200);
     expect((await o.sup.query(`SELECT 1 FROM belge_uretim WHERE tur = 'Tedarik Siparişi' AND nesne = $1`, [id])).rowCount).toBe(1); // YG-1514

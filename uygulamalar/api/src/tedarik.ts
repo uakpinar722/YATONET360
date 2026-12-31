@@ -86,6 +86,11 @@ kapanisKaydet('Tedarik Siparişi', async (c, k, karar) => {
   else if (karar === 'Reddet') await c.query(`UPDATE tedarik_siparisi SET statu = 'İptal' WHERE kimlik = $1`, [k.nesne_kimligi]);
 });
 
+/** T3-149, YG-1589: dosyanın bekletme yerleri: iş emri olan firmalar, yatın bulunduğu ve iş emrindeki tesisler, sipariş tedarikçileri (LGM deposu yoktur). $1 dosya. */
+const BEKLETME_YERLERI = `SELECT e.kurulus_ref r, 'Firma' tur FROM is_emri e WHERE e.dosya_ref = $1 AND e.statu NOT IN ('İptal', 'Yerine Geçti')
+  UNION SELECT t.kurulus_ref, 'Tesis' FROM firma_tesisi t WHERE t.kimlik IN (SELECT d.bulundugu_tesis_ref FROM dosya d WHERE d.kimlik = $1 UNION SELECT e.tesis_ref FROM is_emri e WHERE e.dosya_ref = $1 AND e.statu NOT IN ('İptal', 'Yerine Geçti'))
+  UNION SELECT s.kurulus_ref, 'Tedarikçi' FROM tedarik_siparisi s WHERE s.dosya_ref = $1 AND s.statu <> 'İptal'`;
+
 export function tedarikYollari(s: FastifyInstance, b: Baglam) {
   // YG-1482 (A): iade edilemeyen ve müşteriye yansıtılmayacak parça kararı Ticari İşler Direktöründedir; karar sonrası tedarikçiye fatura düzenleme bildirimi teslim tarihine göre gider.
   s.post('/tedarik/siparis/:id/musteriye-yansitilmaz', { preHandler: tamOturumGerekli(b) }, async (i, y) => {
@@ -203,7 +208,9 @@ export function tedarikYollari(s: FastifyInstance, b: Baglam) {
     const girisler = (await b.db.query(`SELECT m.kimlik, m.kayit_no, m.siparis_ref, m.miktar, m.lot_no, m.kabul_karari, m.kontrol_eden_ref = $2 AS benim FROM malzeme_giris_kabulu m JOIN tedarik_siparisi s ON s.kimlik = m.siparis_ref WHERE s.dosya_ref = $1 ORDER BY m.olusturma_zamani`, [id, o.kullanici])).rows;
     // T3-132: giriş kaydında satır seçilir; kalan miktar kararı bekleyen girişler düşülerek gösterilir (giriş ucundaki sınırla aynı hesap).
     const kalemler = (await b.db.query(`SELECT k.siparis_ref, k.satir_no, k.urun_tanimi, k.uretici_parca_no, k.miktar, k.birim, greatest(k.miktar - k.teslim_alinan - coalesce((SELECT sum(m.miktar) FROM malzeme_giris_kabulu m WHERE m.siparis_ref = k.siparis_ref AND m.satir_no = k.satir_no AND (m.kabul_karari IS NULL OR m.kabul_karari = 'Karantina')), 0), 0) AS kalan FROM tedarik_siparisi_kalemi k JOIN tedarik_siparisi s ON s.kimlik = k.siparis_ref WHERE s.dosya_ref = $1 ORDER BY k.siparis_ref, k.satir_no`, [id])).rows;
-    return { siparisler: sp, girisler, kalemler };
+    // T3-149, YG-1589: bütün firma ve tedarikçi listesi verilmez; yalnız dosyanın bekletme yerleri.
+    const bekletmeYerleri = (await b.db.query(`SELECT DISTINCT ON (k.kimlik) k.kimlik, k.ticari_unvan, x.tur FROM kurulus k JOIN (${BEKLETME_YERLERI}) x ON x.r = k.kimlik ORDER BY k.kimlik, x.tur`, [id])).rows.sort((a, c) => String(a.ticari_unvan).localeCompare(String(c.ticari_unvan), 'tr'));
+    return { siparisler: sp, girisler, kalemler, bekletmeYerleri };
   });
   // T3-132: tedarikçinin kabul etmediği sipariş Tedarik Uzmanınca iptal edilir; açık ret ve gecikme kartları kapanır, yeni sipariş başka tedarikçiye hazırlanır.
   s.post('/siparis/:id/iptal', oturumlu, async (i, y) => {
@@ -232,6 +239,8 @@ export function tedarikYollari(s: FastifyInstance, b: Baglam) {
     if (t.tedarikci_kabul !== 'Kabul' && (await b.db.query(`SELECT 1 FROM kurulus_kullanici WHERE kurulus_ref = $1 LIMIT 1`, [t.kurulus_ref])).rowCount) return y.code(409).send({ hata: t.tedarikci_kabul === 'Ret' ? 'Tedarikçi siparişi kabul etmemiştir.' : 'Tedarikçinin sipariş kabulü bekleniyor.' });
     if (!g.lot?.trim()) return y.code(400).send({ hata: 'Kabul için malzemenin kaynağını ve lot numarasını yazmanızı rica ederiz.' });
     if (!g.irsaliye?.trim() || !g.bekletmeYeri || !UUID.test(g.bekletmeYeri) || !(Number(g.miktar) > 0)) return y.code(400).send({ hata: 'İrsaliye, miktar ve bekletme yeri zorunludur.' });
+    // T3-149: bekletme yeri dosyanın bekletme yerlerinden biridir.
+    if (!(await b.db.query(`SELECT 1 FROM (${BEKLETME_YERLERI}) x WHERE x.r = $2 LIMIT 1`, [t.dosya_ref, g.bekletmeYeri])).rowCount) return y.code(400).send({ hata: 'Bekletme yerini listeden seçiniz: dosyada çalışan firma, yatın bulunduğu tesis veya siparişin tedarikçisi.' });
     if (g.sonKullanma && !/^\d{4}-\d{2}-\d{2}$/.test(g.sonKullanma)) return y.code(400).send({ hata: 'Son kullanma tarihi geçersizdir.' }); // YG-1590
     const k = (await b.db.query(`SELECT miktar, teslim_alinan FROM tedarik_siparisi_kalemi WHERE siparis_ref = $1 AND satir_no = $2`, [id, g.satir])).rows[0];
     if (!k) return y.code(400).send({ hata: 'Satır bulunamadı.' });
