@@ -950,7 +950,8 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
     ];
     return (
       <>
-        <button className="btn2 kucuk gezinme" onClick={() => setAcik(null)}>← İş Emirlerim</button>
+        {/* CEO 30.12.2026: İş Emirleri sayfasında üstteki Geri bu ayrıntıyı kapatır; yinelenen düğme yalnız Ana Sayfada (Geri yokken) kalır */}
+        {bolum === 'ana' && <button className="btn2 kucuk gezinme" onClick={() => setAcik(null)}>← İş Emirlerim</button>}
         <h1>{acik.isEmriNo}</h1><Mesaj />
         {acik.anaIsEmriNo && <Aciklama>{`Bağlı Olduğu İş Emri: ${ay(acik.anaIsEmriNo)}`}</Aciklama>}
         {/* OND-03: firma iş emrinden dosyanın yazışmasına tek bağlantı (soru, gecikme açıklaması, durdurulan iş) */}<div className="dugmeler"><button type="button" className="btn2 kucuk birincil" onClick={() => { try { sessionStorage.setItem(YAZISMA_DOSYA, acik.dosya); } catch { /* depo kapalı */ } window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'mesaj' })); }}>Dosya Yazışması (LGM'ye Yaz)</button></div>

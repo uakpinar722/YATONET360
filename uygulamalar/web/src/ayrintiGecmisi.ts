@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useGeriYakala } from './geriYakala';
 
 /**
  * TST2-08 (29.12.2026): dosya ve iş emri ayrıntısının açılışı tarayıcı geçmişine yazılır. Tarayıcının Geri düğmesi ayrıntıyı kapatıp listeye döner,
@@ -8,6 +9,7 @@ import { useEffect, useRef } from 'react';
 export function useAyrintiGecmisi(anahtar: string, acik: string | null, ac: (id: string) => void, kapat: () => void): void {
   const onceki = useRef<string | null>(acik); const popta = useRef(false);
   const fn = useRef({ ac, kapat }); fn.current = { ac, kapat };
+  useGeriYakala(Boolean(acik), () => fn.current.kapat()); // CEO 30.12.2026: Panel Geri önce açık ayrıntıyı kapatır
   useEffect(() => {
     if (popta.current) { popta.current = false; onceki.current = acik; return; }
     if (acik && acik !== onceki.current) {

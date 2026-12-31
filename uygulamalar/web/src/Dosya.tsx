@@ -1,4 +1,5 @@
 import { ZorunluNotu } from './ZorunluNotu';
+import { useGeriYakala } from './geriYakala';
 import { OnayBekleyen, onaydaMi } from './BekleyenMakam';
 import { UlkeSecimi } from './ListeKutusu';
 import { IlerlemeCubugu } from './Grafik';
@@ -156,6 +157,7 @@ export function Dosyalar({ ben, acikDosya, acildi }: { ben: Ben; acikDosya: stri
   const [kapsam, setKapsam] = useState(tumu ? 'tum' : 'benim'); const [form, setForm] = useState(false); const [ihbarId, setIhbarId] = useState<string | null>(null); const [dosyaId, setDosyaId] = useState<string | null>(acikDosya); const [hata, setHata] = useState('');
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'auto' }); }, [dosyaId, ihbarId]); // CEO 30.12.2026: listenin altındaki Aç ile açılan dosya/ihbar en üstten görünür (boşlukta kalmaz)
   useAyrintiGecmisi('dosya', dosyaId, setDosyaId, () => setDosyaId(null)); // TST2-08, TST2-09
+  useGeriYakala(Boolean(ihbarId), () => { setIhbarId(null); yukle(); }); useGeriYakala(form, () => setForm(false)); // CEO 30.12.2026: Panel Geri bir adım
   const [dSira, setDSira] = useState<Sira>({ i: 0, yon: -1 }); // DSY-S1 (CEO 24.12.2026): sıralama tüm listeye uygulanır, varsayılan en yeni
   const sira = useRef(0); // geç dönen eski arama yanıtı yeni sonucu ezmez
   const yukle = () => {
