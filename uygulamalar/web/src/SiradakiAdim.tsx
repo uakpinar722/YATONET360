@@ -9,15 +9,16 @@ import type { Kart } from './Bugun';
  * EKS-7 (CEO 19.12.2026, ekran sadeliği hayati kuralı): dış kullanıcı ana sayfasının en üstündeki tek büyük "Sıradaki Adım" kartı.
  * En acil bekleyen işi tek cümle ve tek düğmeyle gösterir; bekleyen iş yoksa bunu açıkça söyler ve portalın ana işini önerir.
  */
+/* CEO 31.12.2026: acil kartta da düğme lacivert (geçiş düğmesi); kırmızı yalnız olumsuz karar düğmesidir. Aciliyeti kartın kırmızı kenarı gösterir. */
 export function SiradakiAdim({ metin, dugme, tikla, acil = false, bos = false, baslik = 'Sıradaki Adım', ilkAdim, tekSatir = false }: { metin: string; dugme?: string; tikla?: () => void; acil?: boolean; bos?: boolean; baslik?: string; ilkAdim?: string; tekSatir?: boolean }) {
   // EKS-3 (CEO 19.12.2026): büyük sayfaların başında aynı kart tek satır yönlendirme olarak (başlık etiketi, tek cümle, varsa tek düğme).
-  if (tekSatir) return <div className={['sirada', 'sirada-tek', acil ? 'sirada-acil' : '', bos ? 'sirada-bos' : ''].filter(Boolean).join(' ')} role="status"><span className="st-et">{baslik}</span><span className="sirada-metin">{metin}</span>{dugme && tikla && <button type="button" className={['btn2', 'kucuk', acil ? 'hayir' : 'birincil'].join(' ')} onClick={tikla}>{dugme}</button>}</div>;
+  if (tekSatir) return <div className={['sirada', 'sirada-tek', acil ? 'sirada-acil' : '', bos ? 'sirada-bos' : ''].filter(Boolean).join(' ')} role="status"><span className="st-et">{baslik}</span><span className="sirada-metin">{metin}</span>{dugme && tikla && <button type="button" className={['btn2', 'kucuk', 'birincil'].join(' ')} onClick={tikla}>{dugme}</button>}</div>;
   // EKS-2 (CEO 19.12.2026): LGM Bugün sayfasında aynı kart "Sıradaki Adımınız" başlığıyla; bekleyen iş yoksa İlk Adım yönlendirmesi kartın içinde.
   return <><Bolum b={baslik} sinif="sirada-baslik" />{/* BGN-N1 (CEO 24.12.2026, A): tek işi gösteren kart numarasız; sonraki bölümler 1’den başlar */}
     <div className={`sirada${acil ? ' sirada-acil' : ''}${bos ? ' sirada-bos' : ''}`} role="status">
       <p className="sirada-metin">{metin}</p>
       {ilkAdim && <div className="ilk-adim"><span className="ia-et">İlk Adım</span><span className="ia-metin">{ilkAdim}</span></div>}
-      {dugme && tikla && <button type="button" className={['btn', acil ? 'hayir' : 'birincil', 'sirada-dugme'].join(' ')} onClick={tikla}>{dugme}</button>}
+      {dugme && tikla && <button type="button" className={['btn', 'birincil', 'sirada-dugme'].join(' ')} onClick={tikla}>{dugme}</button>}
     </div></>;
 }
 
