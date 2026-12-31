@@ -27,4 +27,10 @@ describe('YAN-1 alan–değer ızgarası', () => {
     expect(oku('Ticari.tsx')).toContain('className="btn2 kucuk hayir cerceve" onClick={kapat}>İş Emrini Kapat</button>'); expect(oku('Ticari.tsx')).not.toContain('<summary>İzlenebilirlik</summary>');
     expect(oku('Ticari.tsx')).not.toContain('<span>{e.is_emri_no} · {e.firma} · {e.statu}');
   });
+  it('DSB-1 (CEO 31.12.2026): Dosya bilgisi formu sade; tanım çok satırlı, Konum ve Müşteri Türü yan yana, eksik çipi alana götürür, düğmeler sağda', () => {
+    const d = oku('Dosya.tsx');
+    expect(d).toContain('<textarea id={`od-t-${id}`} rows={3}'); expect(d).toContain('<div className="form-iki od-satir"><div><label htmlFor={`od-k-${id}`}>Konum</label>');
+    expect(d).toContain('<EksikSatiri cipGit eksik={gEksik} eylem="Dosya bilgisi kaydedilemez"');
+    expect(oku('Eksik.tsx')).toContain('if (cipGit && alanlar?.length && kucuk)'); expect(oku('DurumSatiri.tsx')).toContain('className="ds-cip-git"');
+  });
 });

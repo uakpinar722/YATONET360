@@ -2870,3 +2870,8 @@ table tbody tr.islem-satiri td .dugmeler { justify-content: center; }
 .ie-dugmeler { margin: 0; justify-content: flex-end; gap: 8px; }
 .ie-panel { margin-top: 4px; padding: 12px 14px; background: #F8F6F2; border: 1px solid #ECE6DC; border-radius: 8px; }
 .ie-panel-bas { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--brz-metin); margin-bottom: 6px; }
+/* DSB-1 (CEO 31.12.2026): eksik alan çipi düğme olarak (basınca alana gidilir); Dosya bilgisi düzenleme formunda Konum ve Müşteri Türü yan yana. */
+.ds-cip:has(> .ds-cip-git) { padding: 0; }
+.ds-cip-git { padding: 2px 10px; border: 0; border-radius: 999px; background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.ds-cip-git:hover, .ds-cip-git:focus-visible { background: #FFF3C4; }
+.form-iki.od-satir { margin-top: 2px; }

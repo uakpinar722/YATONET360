@@ -1317,12 +1317,15 @@ function OzetDuzenle({ id, musteriTuru, tanim, konum, yenile }: { id: string; mu
     } catch (x) { setH((x as Error).message); }
   };
   return <div className="ozet">{h && <div className="hata" role="alert">{h}</div>}{m && <DurumSatiri tur="tamam" bas={m} />}
-    <label htmlFor={`od-t-${id}`}>Kısa Teknik Tanım</label><input id={`od-t-${id}`} value={f.tanim} onChange={(e) => setF({ ...f, tanim: e.target.value })} />
-    <label htmlFor={`od-k-${id}`}>Konum</label><ListeKutusu id={`od-k-${id}`} secenekler={yerler} sira={yerEslesme} deger={f.konum} degis={(x) => setF({ ...f, konum: x })} digerEtiket="Listede yok" elle={konumElle} elleDegis={setKonumElle} yerTutucu="Marina, liman veya tesis adını yazıp seçiniz" elleYerTutucu="Yeri yazınız" />
-    {musteriTuru !== 'Belirlenmedi' && <><label htmlFor={`od-m-${id}`}>Müşteri Türü</label><select id={`od-m-${id}`} value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}>{['Bireysel Müşteri', 'Kurumsal Müşteri', 'Sigorta Şirketi'].map((x) => <option key={x}>{x}</option>)}</select>
+    {/* DSB-1 (CEO 31.12.2026): Kısa Teknik Tanım çok satırlı; Konum ve Müşteri Türü yan yana; "Listeye Dön" Konum kutusunun sağ içinde; Gerekçe ve Ek Açıklama aynı satırda;
+        eksik bandında ayrı düğme yok, çipe basınca alana gidilir; Kaydet ve Vazgeç sağa yaslı. */}
+    <label htmlFor={`od-t-${id}`}>Kısa Teknik Tanım</label><textarea id={`od-t-${id}`} rows={3} value={f.tanim} onChange={(e) => setF({ ...f, tanim: e.target.value })} />
+    <div className="form-iki od-satir"><div><label htmlFor={`od-k-${id}`}>Konum</label><ListeKutusu id={`od-k-${id}`} secenekler={yerler} sira={yerEslesme} deger={f.konum} degis={(x) => setF({ ...f, konum: x })} digerEtiket="Listede yok" elle={konumElle} elleDegis={setKonumElle} yerTutucu="Marina, liman veya tesis adını yazıp seçiniz" elleYerTutucu="Yeri yazınız" /></div>
+    {musteriTuru !== 'Belirlenmedi' && <div><label htmlFor={`od-m-${id}`}>Müşteri Türü</label><select id={`od-m-${id}`} value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}>{['Bireysel Müşteri', 'Kurumsal Müşteri', 'Sigorta Şirketi'].map((x) => <option key={x}>{x}</option>)}</select></div>}</div>
+    {musteriTuru !== 'Belirlenmedi' && <>
       {f.tur !== musteriTuru && <Aciklama>Müşteri türü değişince dosya niteliği ve ödeme sorumlusu yeni türe göre kurulur. Teklif onaya gittiyse değişiklik Operasyon Müdürü onayına gider; fatura veya tahsilat kaydı varsa değiştirilemez.</Aciklama>}</>}
     <div className="iki-tarih"><div><label htmlFor={`od-g-${id}`}>Gerekçe</label><select id={`od-g-${id}`} required value={gTur} onChange={(e) => setGTur(e.target.value)}><option value="">Seçiniz</option>{['Yanlış girilmiş', 'Yeni bilgi geldi', 'Yat sahibi bildirdi', 'Diğer'].map((x) => <option key={x}>{x}</option>)}</select></div>
       <div><label htmlFor={`od-ge-${id}`}>{gTur === 'Diğer' ? 'Gerekçe Açıklaması' : <>Ek Açıklama <span className="istege-bagli">(İsteğe Bağlı)</span></>}</label><input id={`od-ge-${id}`} value={gEk} onChange={(e) => setGEk(e.target.value)} /></div></div>
-    <EksikSatiri eksik={gEksik} eylem="Dosya bilgisi kaydedilemez" alanlar={gEksik.map((a) => ({ ad: a, id: a === 'Gerekçe' ? `od-g-${id}` : `od-ge-${id}`, dolu: false }))} />
-    <div className="dugmeler"><button className="btn2 kucuk birincil" disabled={gEksik.length > 0} onClick={() => void kaydet()}>Kaydet</button><button type="button" className="btn2 kucuk" onClick={() => setAc(false)}>Vazgeç</button></div></div>;
+    <EksikSatiri cipGit eksik={gEksik} eylem="Dosya bilgisi kaydedilemez" alanlar={gEksik.map((a) => ({ ad: a, id: a === 'Gerekçe' ? `od-g-${id}` : `od-ge-${id}`, dolu: false }))} />
+    <div className="dugmeler sag"><button className="btn2 kucuk birincil" disabled={gEksik.length > 0} onClick={() => void kaydet()}>Kaydet</button><button type="button" className="btn2 kucuk" onClick={() => setAc(false)}>Vazgeç</button></div></div>;
 }
