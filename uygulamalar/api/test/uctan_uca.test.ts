@@ -118,8 +118,8 @@ async function akis(tur: 'Sigorta' | 'Bireysel' | 'Kurumsal', sec: { kismi?: boo
 
     // 5. Onarım iş emri, iç onay, firma kabulü (kodla), başlangıç kontrolü
     const e = ok(await o.ist('POST', `/api/dosya/${d.kimlik}/is-emri`, await o.gir('ty'), { tur: 'ON', teknikSonuc: 'S', firma, yer: 'Marmaris', kapsam: 'Onarım', teklif: t.kimlik, bedel: 510, tehlikeliAtik: true, atikSorumlusu: 'Firma Çevre Sorumlusu' }));
-    const ek = await o.kart('İş Emri', e.kimlik); if (ek.zincir.length > 1) ok(await o.karar(ek.kimlik, 'opm', 'Onaya Gönder'));
-    ok(await o.karar(ek.kimlik, 'tid', 'Onayla'));
+    const ek = await o.kart('İş Emri', e.kimlik); // SDL-K4: teklif içindeki iş emri onaysız yayımlanır; kart yalnız tutar teklifi aşarsa açılır
+    if (ek) { if (ek.zincir.length > 1) ok(await o.karar(ek.kimlik, 'opm', 'Onaya Gönder')); ok(await o.karar(ek.kimlik, 'tid', 'Onayla')); }
     await o.sup.query(`UPDATE kullanici_hesabi SET totp_son_adim = 0 WHERE e_posta = $1`, [FIRMA_EP]);
     expect(ok(await o.ist('POST', `/api/firma-portal/is-emri/${e.kimlik}/yanit`, firmaC, { yanit: 'Kabul', kod: totpKodu(firmaGizli, suankiAdim()) })).statu).toBe('Başlangıç Kontrolünde');
     await o.sup.query(`INSERT INTO kalite_plani (dosya_ref, surum, kabul_sinifi, ozet, durum, hazirlayan_ref) VALUES ($1,1,'C','Ö','Onaylı',$2)`, [d.kimlik, o.K.tu]);

@@ -114,13 +114,13 @@ describe('F4: paketli sigortalı dosya onarımdan arşive', () => {
     expect((await dosya()).asama).toBe('Uygulama');
     const e = (await o.sup.query(`SELECT * FROM is_emri WHERE dosya_ref = $1 AND is_emri_turu = 'ON'`, [S.dosya])).rows;
     expect(e.length).toBe(1); S.on = e[0].kimlik;
-    expect(e[0]).toMatchObject({ statu: 'İç Onayda', kurulus_ref: firma, teklif_ref: S.teklif, hazirlayan_ref: o.K.ty }) // İSE-1: onarım iş emrini Teknik Müdür hazırlar;
+    expect(e[0]).toMatchObject({ statu: 'Kabul Bekliyor' /* SDL-K4 */, kurulus_ref: firma, teklif_ref: S.teklif, hazirlayan_ref: o.K.ty }) // İSE-1: onarım iş emrini Teknik Müdür hazırlar;
     expect(await kartlar('Onarım İş Emrini Kontrol Et', S.on!)).toEqual([]);
-    const k = (await kartlar('İş Emri', S.on!))[0];
-    expect(k.durum).toBe('Bekliyor'); expect(k.ozet).toContain('ruhsat ve kimlik belgesi eksik');
+    // SDL-K4 (CEO 31.12.2026): firma bedeli onaylı teklifin firma maliyeti içinde; İş Emri onay kartı açılmaz, iş emri firmaya gider.
+    expect(await kartlar('İş Emri', S.on!)).toEqual([]);
+    expect((await o.sup.query(`SELECT 1 FROM denetim_izi WHERE eylem = 'İş Emri Onaysız (Teklif İçinde)' AND nesne_kimligi = $1`, [S.on])).rowCount).toBe(1);
     expect((await o.sup.query(`SELECT count(*)::int n FROM is_emri_kalemi WHERE is_emri_ref = $1`, [S.on])).rows[0].n).toBe(2);
     expect((await o.sup.query(`SELECT 1 FROM denetim_izi WHERE eylem = 'Onarım İş Emri Kendiliğinden Onaya Gönderildi' AND nesne_kimligi = $1`, [S.on])).rowCount).toBe(1);
-    await o.zincirYurut(k.kimlik);
     expect((await satir('is_emri', S.on!)).statu).toBe('Kabul Bekliyor');
     expect((await (await import('../src/zorunlu_form.js')).zorunluFormlar(o.db, S.dosya!)).find((x) => x.kod === 'FR-ONR-002')).toBeUndefined(); // K4b-K1: firma kabul etmeden form aranmaz
   });

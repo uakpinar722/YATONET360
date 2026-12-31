@@ -242,8 +242,8 @@ describe('AÇ-4, AÇ-6, AÇ-2: keşiften onarım iş emrine', () => {
     S.taslak = (await o.sup.query(`SELECT kimlik FROM is_emri WHERE dosya_ref = $1 AND is_emri_turu = 'ON'`, [S.dosya])).rows[0].kimlik;
     const bas = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10); const bit = new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10);
     void bas; void bit; // F4 (CEO 26.12.2026): iş emri tekliften dolu oluşup doğrudan onay kartına gider; Operasyon Müdürünün ayrı kontrol ve gönderim adımı yoktur
-    expect((await o.sup.query(`SELECT statu FROM is_emri WHERE kimlik = $1`, [S.taslak])).rows[0].statu).toBe('İç Onayda');
-    await o.zincirYurut((await o.kart('İş Emri', S.taslak!)).kimlik);
+    // SDL-K4: firma bedeli onaylı teklifteki firma maliyetinin içinde; iş emri yeniden parasal onay istemeden firmaya gider.
+    expect(await o.kart('İş Emri', S.taslak!)).toBeUndefined();
     expect((await o.sup.query(`SELECT statu FROM is_emri WHERE kimlik = $1`, [S.taslak])).rows[0].statu).toBe('Kabul Bekliyor');
     const a = await o.ist('GET', `/api/firma-portal/is-emri/${S.taslak}`, firmaC); expect(a.statusCode, a.body).toBe(200);
     const j = a.json();

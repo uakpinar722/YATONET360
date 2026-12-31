@@ -861,7 +861,17 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
       for (const k of kalemler) await c.query(`INSERT INTO is_emri_kalemi (is_emri_ref, teklif_kalem_ref, satir_ref, aciklama, miktar, birim, teknik_pay, olculemez) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`, [e.kimlik, k.kimlik, k.satir_ref, k.aciklama, k.miktar, k.birim, k.teknik_pay ?? 0, k.olculemez === true]);
       // YG-196: onaylanmayan opsiyon, koşullu ve alternatif kalemler uygulanmaz; iş emrinde ayrı ve görünür listelenir.
       if (g.teklif && UUID.test(g.teklif)) { const sm = (await c.query(`SELECT string_agg(k.sira_no || '. ' || k.aciklama || coalesce(' (' || s.satir_turu || ')', ''), '; ' ORDER BY k.sira_no) l FROM fiyat_teklifi_kalemi k LEFT JOIN kapsam_satiri s ON s.kimlik = k.satir_ref WHERE k.teklif_ref = $1 AND k.opsiyon AND k.onay_durumu IS DISTINCT FROM 'Onaylandı'`, [g.teklif])).rows[0].l; if (sm) await c.query(`UPDATE is_emri SET secilmeyen_kalemler = $2 WHERE kimlik = $1`, [e.kimlik, sm]); }
-      if (g.bedel !== undefined && g.bedel > 0) {
+      // SDL-K4 (CEO 31.12.2026): onarım iş emrinin firma bedeli (aynı teklife dayanan geçerli onarım iş emirleriyle birlikte) sigortaca onaylanan kalemlerin firma
+      // maliyetini aşmıyorsa yeniden parasal onay istenmez; TİD'in parasal onayı teklifte verilmiştir, iş emri onaysız yayımlanır. Aşarsa ya da ek iş emriyse ONZ-1 zinciri işler.
+      const teklifIcinde = g.tur === 'ON' && g.bedel !== undefined && g.bedel > 0 && g.teklif && UUID.test(g.teklif) ? await (async () => {
+        const mal = Number((await c.query(`SELECT coalesce(sum(k.birim_maliyet_eur * k.miktar), 0) t FROM fiyat_teklifi_kalemi k JOIN fiyat_teklifi f ON f.kimlik = k.teklif_ref WHERE k.teklif_ref = $1 AND k.onay_durumu = 'Onaylandı' AND f.statu = 'Karar' AND f.karar IN ('Tam Onay', 'Kısmi Onay', 'Koşullu Onay', 'Süre Dolumu Kabulü')`, [g.teklif])).rows[0].t);
+        const diger = Number((await c.query(`SELECT coalesce(sum(firma_bedeli_eur), 0) t FROM is_emri WHERE teklif_ref = $1 AND kimlik <> $2 AND is_emri_turu = 'ON' AND statu NOT IN ('Taslak', 'İptal', 'Yerine Geçti')`, [g.teklif, e.kimlik])).rows[0].t);
+        return mal > 0 && R2(diger + Number(g.bedel)) <= R2(mal);
+      })() : false;
+      if (teklifIcinde) {
+        await izYaz(c, { aktor: o.kullanici, eylem: 'İş Emri Onaysız (Teklif İçinde)', nesneTuru: 'İş Emri', nesneKimligi: e.kimlik, yeni: { bedel: Number(g.bedel), teklif: g.teklif }, gerekce: 'SDL-K4: firma bedeli onaylı teklifteki firma maliyetinin içinde; parasal onay teklifte verildi.', sonuc: 'Başarılı' });
+        await yayimla(c, e);
+      } else if (g.bedel !== undefined && g.bedel > 0) {
         // YG-302: son onay limite göre; kümülatif izlenir. ONE-1 A (CEO 31.12.2026): kümülatife yalnız gönderilmiş ve geçerli iş emirleri katılır (Taslak, gönderilmemiş,
         // İptal ve Yerine Geçti katılmaz); yeni iş emrinin bedeli bunlara eklenerek son makam seçilir. Kartta iş emrinin bedeli ve dosya toplamı ayrı yazar.
         const onceki = Number((await c.query(`SELECT coalesce(sum(firma_bedeli_eur), 0) t FROM is_emri WHERE dosya_ref = $1 AND kimlik <> $2 AND statu NOT IN ('Taslak', 'İptal', 'Yerine Geçti')`, [id, e.kimlik])).rows[0].t);

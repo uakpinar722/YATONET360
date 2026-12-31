@@ -230,11 +230,11 @@ describe('F2b 3: onarım iş emri onaylı tekliften dolu gelir', () => {
     const r = await o.ist('POST', `/api/dosya/${S.dosya}/is-emri`, oy, { taslak: S.taslak, baslangic: bas, bitis: bit });
     expect(r.statusCode, r.body).toBe(200); expect(r.json().kimlik).toBe(S.taslak);
     const e = await statu('is_emri', S.taslak!);
-    expect(e.statu).toBe('İç Onayda'); expect(e.baslangic_tarihi).not.toBeNull();
+    expect(e.statu).toBe('Kabul Bekliyor'); expect(e.baslangic_tarihi).not.toBeNull(); // SDL-K4: teklif içinde, onaysız yayımlanır
     expect(r.json().isEmriNo).toBe(e.is_emri_no);
     expect((await o.sup.query(`SELECT count(*)::int n FROM is_emri_kalemi WHERE is_emri_ref = $1`, [S.taslak])).rows[0].n).toBe(2);
     expect((await o.kart('Onarım İş Emrini Kontrol Et', S.taslak!)).durum).toBe('Tamamlandı');
-    expect((await o.kart('İş Emri', S.taslak!)).durum).toBe('Bekliyor');
+    expect(await o.kart('İş Emri', S.taslak!)).toBeUndefined();
     expect((await o.ist('POST', `/api/dosya/${S.dosya}/is-emri`, oy, { taslak: S.taslak })).statusCode).toBe(409); // gönderilmiş taslak yeniden gönderilmez
     expect((await o.ist('GET', `/api/dosya/${S.dosya}/onarim-taslagi`, oy)).json()).toEqual({ taslak: null });
   });

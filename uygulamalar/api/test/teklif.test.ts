@@ -632,9 +632,8 @@ describe('iş emri ve firma portalı (YG-291, YG-294, YG-314, YG-325, YG-386)', 
     await o.ist('POST', `/api/teklif/${t.kimlik}/sigorta-karar`, await o.gir('ds'), { karar: 'Tam Onay', kanal: 'KEP', belge: await o.belge(d.kimlik, 'ds', `Onay ${Math.random()}`), yetkili: 'Y' });
     const r = await o.ist('POST', `/api/dosya/${d.kimlik}/is-emri`, await o.gir('ty'), { tur: 'ON', teknikSonuc: 'S', firma, yer: 'Marmaris', kapsam: 'Onarım', teklif: t.kimlik, bedel, tehlikeliAtik: true, atikSorumlusu: 'Firma Çevre Sorumlusu' });
     expect(r.statusCode, r.body).toBe(200);
-    const k = await o.kart('İş Emri', r.json().kimlik);
-    if (k.zincir.length > 1) await o.karar(k.kimlik, 'opm', 'Onaya Gönder');
-    expect((await o.karar(k.kimlik, 'tid', 'Onayla')).statusCode).toBe(200);
+    const k = await o.kart('İş Emri', r.json().kimlik); // SDL-K4: teklif içindeki iş emri onaysız yayımlanır
+    if (k) { if (k.zincir.length > 1) await o.karar(k.kimlik, 'opm', 'Onaya Gönder'); expect((await o.karar(k.kimlik, 'tid', 'Onayla')).statusCode).toBe(200); }
     return { d, t, e: r.json() };
   };
   it('iç onaydan iade edilen iş emri taslağa döner, Yeniden Gönder ile İç Onayda olur ve onayla yayımlanır (DNT-138)', async () => {
@@ -642,6 +641,7 @@ describe('iş emri ve firma portalı (YG-291, YG-294, YG-314, YG-325, YG-386)', 
     const gn = (await o.ist('POST', `/api/teklif/${t.kimlik}/gonder`, await o.gir('ts'))).json().gonderim;
     await o.ist('POST', `/api/sigorta-gonderim/${gn}/teyit`, await o.gir('ts'), { adim: 1 }); await o.ist('POST', `/api/sigorta-gonderim/${gn}/teyit`, await o.gir('ts'), { adim: 2 });
     await o.ist('POST', `/api/teklif/${t.kimlik}/sigorta-karar`, await o.gir('ds'), { karar: 'Tam Onay', kanal: 'KEP', belge: await o.belge(d.kimlik, 'ds', `Onay ${Math.random()}`), yetkili: 'Y' });
+    await o.sup.query(`INSERT INTO is_emri (is_emri_no, is_emri_turu, dosya_ref, teklif_ref, kurulus_ref, uygulama_yeri, kapsam, firma_bedeli_eur, statu, hazirlayan_ref) VALUES ($1,'ON',$2,$3,$4,'Y','K',0.01,'Tamamlandı',$5)`, [`${d.dosyaNo}-ON-SDLK4`, d.kimlik, t.kimlik, firma, o.K.ty]); // SDL-K4: teklif aşılır, ONZ-1 zinciri sınanır
     const r = await o.ist('POST', `/api/dosya/${d.kimlik}/is-emri`, await o.gir('ty'), { tur: 'ON', teknikSonuc: 'S', firma, yer: 'Marmaris', kapsam: 'Onarım', teklif: t.kimlik, bedel: 510 });
     expect(r.statusCode, r.body).toBe(200);
     const statu = async () => (await o.sup.query(`SELECT statu FROM is_emri WHERE kimlik = $1`, [r.json().kimlik])).rows[0].statu;
@@ -664,11 +664,12 @@ describe('iş emri ve firma portalı (YG-291, YG-294, YG-314, YG-325, YG-386)', 
       await o.ist('POST', `/api/teklif/${t.kimlik}/sigorta-karar`, await o.gir('ds'), { karar: 'Tam Onay', kanal: 'KEP', belge: await o.belge(d.kimlik, 'ds', `Onay ${Math.random()}`), yetkili: 'Y' });
       // Gönderilmemiş taslak iş emri (20.000,00 EUR) eşik toplamına katılmaz; katılsaydı son makam CEO olurdu.
       await o.sup.query(`INSERT INTO is_emri (is_emri_no, is_emri_turu, dosya_ref, kurulus_ref, uygulama_yeri, kapsam, firma_bedeli_eur, hazirlayan_ref) VALUES ($1,'GR',$2,$3,'Y','K',20000,$4)`, [`${d.dosyaNo}-GR77`, d.kimlik, firma, o.K.ty]);
+      await o.sup.query(`INSERT INTO is_emri (is_emri_no, is_emri_turu, dosya_ref, teklif_ref, kurulus_ref, uygulama_yeri, kapsam, firma_bedeli_eur, statu, hazirlayan_ref) VALUES ($1,'ON',$2,$3,$4,'Y','K',0.01,'Tamamlandı',$5)`, [`${d.dosyaNo}-ON-SDLK4`, d.kimlik, t.kimlik, firma, o.K.ty]); // SDL-K4: teklif aşılır, ONZ-1 zinciri sınanır
       const r = await o.ist('POST', `/api/dosya/${d.kimlik}/is-emri`, await o.gir('ty'), { tur: 'ON', teknikSonuc: 'S', firma, yer: 'Marmaris', kapsam: 'Onarım', teklif: t.kimlik, bedel: 510 });
       expect(r.statusCode, r.body).toBe(200);
       const k = await o.kart('İş Emri', r.json().kimlik);
       expect((await o.sup.query(`SELECT array_agg(r.rol_adi ORDER BY u.n) a FROM unnest($1::text[]) WITH ORDINALITY u(rol, n) JOIN rol r ON r.kimlik = u.rol`, [k.zincir])).rows[0].a).toEqual(['Teknik ve Operasyon Direktörü', 'Ticari İşler Direktörü']);
-      expect(k.ozet).toContain('Bu iş emri 510,00 EUR · Dosya toplamı 510,00 EUR');
+      expect(k.ozet).toContain('Bu iş emri 510,00 EUR · Dosya toplamı 510,01 EUR'); // SDL-K4 aşım kaydı 0,01 EUR
       expect((await o.karar(k.kimlik, 'opm', 'Onaya Gönder')).statusCode).not.toBe(200); // ONZ-1: Operasyon Müdürü kademesi yok
       expect((await o.karar(k.kimlik, 'fym', 'Onaya Gönder')).statusCode).toBe(200);
       expect((await o.karar(k.kimlik, 'tid', 'Onayla')).statusCode).toBe(200);
@@ -1111,7 +1112,7 @@ describe('Onarım Yöntem Raporu (YG-1454, YNT-1)', () => {
       const ie = await on(); expect(ie.statusCode, ie.body).toBe(200);
       const sn = (await o.sup.query(`SELECT sicaklik_min, nem_max, dayanak FROM proses_siniri WHERE is_emri_ref = $1`, [ie.json().kimlik])).rows[0];
       expect(Number(sn.sicaklik_min)).toBe(15); expect(sn.dayanak).toContain('FR-ONR-001-01');
-      await o.karar((await o.kart('İş Emri', ie.json().kimlik)).kimlik, 'tid', 'Onayla').catch(() => {});
+      { const ki = await o.kart('İş Emri', ie.json().kimlik); if (ki) await o.karar(ki.kimlik, 'tid', 'Onayla').catch(() => {}); } // SDL-K4: teklif içindeyse kart yok
       await o.sup.query(`UPDATE is_emri SET statu = 'Kabul Bekliyor' WHERE kimlik = $1`, [ie.json().kimlik]);
       const fr = await o.ist('GET', `/api/firma-portal/is-emri/${ie.json().kimlik}/yontem-raporu`, firmaC); expect(fr.statusCode, fr.body).toBe(200); expect(fr.json().malzeme_tablosu).toBe('Reçine'); expect(fr.json().muadil_parcalar).toBeUndefined();
     } finally { await o.sup.query(`UPDATE kartela_kalemi SET ana_brans = $3 WHERE kod = $1 AND surum = $2`, [kod.k, kod.s, eski]); }

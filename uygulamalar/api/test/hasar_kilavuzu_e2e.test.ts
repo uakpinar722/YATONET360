@@ -397,14 +397,8 @@ describe('Sigortalı hasar dosyası kılavuzu (DNT-21): ihbardan arşive, R01 de
     expect(bedel).toBeLessThan(5000);
     const on = ok(await o.ist('POST', `/api/dosya/${S.dosya}/is-emri`, await gir('tod'), { tur: 'ON', firma: S.firma, secimGerekcesi: 'Keşfi yapan firma', yer: 'Göcek Marina', kapsam: 'İskele borda laminasyon ve jelkot onarımı', teknikSonuc: 'Borda yüzeyi düzgün, laminasyon sağlam', teklif: S.teklif, bedel }), '#42');
     S.onarimIE = on.kimlik;
-    beklenen(42, (await ieDurum(S.onarimIE!)) === 'İç Onayda', `onarım iş emri ${await ieDurum(S.onarimIE!)} (kılavuz: İç Onayda)`);
-    // 43. Tek onay kartı (İSE-1): hazırlayan TOD; ONZ-1 A (CEO 31.12.2026): zincir TOD Onaya Gönder → TİD Onayla (son makam limite göre). Hazırlayan TOD kendi iş emrini onaya gönderemediğinden kademe görev ayrılığıyla üst makama geçer; kart önce GMY'ye
-    // düşer ("Onaya Gönder"), aynı kartta TİD "Onayla" → Kabul Bekliyor. Hazırlayan kendi iş emrini onaylamaz: TOD zincirde olsaydı makam bir üst kademeye çıkardı (zinciriDuzelt).
-    const k43 = await kartDusmeli(43, 'İş Emri', S.onarimIE, ['gmy'], 'İş Emri Onayı (Operasyon Müdürü GMY)');
-    if (k43 && await karar(43, k43.kimlik, 'gmy', 'Onaya Gönder', 'Onarım İş Emri')) {
-      beklenen(43, JSON.stringify(await kartKimde(k43.kimlik)) === JSON.stringify(['tid']), `GMY'den sonra kart ${(await kartKimde(k43.kimlik)).join(', ') || 'kimsede'} kişisinde (kılavuz: tid)`);
-      await karar(43, k43.kimlik, 'tid', 'Onayla', 'Onarım İş Emri');
-    }
+    // 42–43. SDL-K4 (CEO 31.12.2026): firma bedeli onaylı teklifteki firma maliyetinin içinde; yeniden parasal onay istenmez, İş Emri onay kartı açılmaz, iş emri firmaya gider.
+    beklenen(43, !(await kartAl('İş Emri', S.onarimIE)), 'SDL-K4: teklif içindeki onarım iş emri için onay kartı açıldı');
     beklenen(43, (await ieDurum(S.onarimIE!)) === 'Kabul Bekliyor', `onarım iş emri ${await ieDurum(S.onarimIE!)} (kılavuz: Kabul Bekliyor)`);
     // 44. F4: firma kodla kabul ederken 10 işe başlama ön koşulunun hepsini işaretler → iş kendiliğinden başlar (Aktif). Başlangıç toplantısı isteğe bağlıdır (kaydedilmez);
     // Teknik Uzmanın ayrı başlama kontrolü yoktur. 5.000,00 EUR altı, tek firma: Saha Koordinatörü kartı açılmaz.
