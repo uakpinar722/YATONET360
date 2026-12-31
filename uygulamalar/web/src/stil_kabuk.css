@@ -2905,3 +2905,8 @@ table.teklif-adim-tablo td.tad-tarih { white-space: nowrap; font-variant-numeric
 .bk-eski > summary { display: inline; cursor: pointer; color: var(--lac); text-decoration: underline dotted; text-underline-offset: 3px; list-style: none; }
 .bk-eski > summary::-webkit-details-marker { display: none; }
 @media (max-width: 560px) { .bk-islem { flex: 1 1 100%; justify-content: flex-start; margin-left: 0; } }
+/* BLS-2: paylaşım formu açılınca işlem alanı kartın tam genişliğine iner; belge ek rozetleri ve e-imza satırı küçük. */
+.bk-islem:has(.bk-tam) { flex: 1 1 100%; justify-content: flex-start; }
+.bk-islem .bk-tam { flex: 1 1 100%; }
+.belge-kart .belge-ek { margin-top: 4px; }
+.bk-islem > .dugmeler { margin: 0; }

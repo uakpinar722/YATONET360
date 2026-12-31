@@ -57,7 +57,7 @@ import { BulunduguTesis } from './BulunduguTesis';
 import { DosyaEksperi } from './Eksper';
 import { sayiOku, tarih as gunBicim, isoZaman, tarihSaat, dosyaEt } from './bicim';
 import { FotoYonu } from './FotoYonu';
-import { IcKayitlar } from './IcKayitlar';
+import { IcKayitlar, PdfMini } from './IcKayitlar';
 import { AraDugmesi } from './Santral';
 import { KesintiKayitlari } from './KesintiKaydi';
 import { GoruntuluGorusme } from './Goruntulu';
@@ -768,15 +768,17 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
       </Blok>}
       <Blok baslik="Belgeler">
         {belgeler.length === 0 && <div className="not">Belge bulunmamaktadır.<div className="ilk-adim">İlk adım: Belgeyi aşağıdaki Belge Yükle alanından yükleyiniz.</div></div>}
-        {/* CEO 15.12.2026: belgeler tabloda; işlemler son sütunda; kullanım dışı revizyonlar açılır bölümde (YG-593) */}
-        {belgeler.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Belge</th><th className="sut-dar">Tür</th><th className="sut-dar">Revizyon</th><th className="sut-dar">Durum</th><th className="sut-dar">Yürürlük</th><th>İşlem</th></tr></thead>
-          <tbody>{belgeler.map((b) => { const gecerli = b.surumler.find((x) => x.durum === 'Yürürlükte') ?? b.surumler[0]; const eski = b.surumler.filter((x) => x !== gecerli);
-            return <tr key={b.kimlik}><td data-ad="Belge"><b>{b.ad}</b>{(b.is_emri_no || b.ureten || b.paylasim) && <div className="ye-rozetler belge-ek">{b.is_emri_no && <em className="rozet gri">İş Emri {b.is_emri_no}</em>}{b.ureten && <em className="rozet gri">Üreten: {b.ureten}</em>}{b.paylasim && <em className="rozet mavi">Paylaşım: {b.paylasim}</em>}</div>}
-                {eski.length > 0 && <details className="belge-eski"><summary>Önceki Revizyonlar ({eski.length})</summary>{eski.map((x) => <div className="not" key={x.no}>Rev.{x.no} · {x.durum === 'Yerine Geçti' || x.durum === 'Arşiv' ? `Kullanım Dışı (${x.durum})` : x.durum} · <a href={`/api/belge/${b.kimlik}/surum/${x.no}/indir`}>İndir</a></div>)}</details>}</td>
-              <td data-ad="Tür" className="sut-dar">{b.belge_turu}</td><td data-ad="Revizyon" className="sut-dar">Rev.{gecerli?.no}</td>
-              <td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(gecerli?.durum)}`}>{gecerli?.durum}</em></td>
-              <td data-ad="Yürürlük" className="sut-dar">{gecerli?.yururluk ? String(gecerli.yururluk).slice(0, 10).split('-').reverse().join('.') : '—'}</td>
-              <td data-ad="İşlem"><div className="belge-islem"><a className="btn2 kucuk" href={`/api/belge/${b.kimlik}/surum/${gecerli?.no}/indir`}>İndir</a>{gecerli && <a className="btn2 kucuk" href={`/api/belge/${b.kimlik}/surum/${gecerli.no}/onizleme`} target="_blank" rel="noreferrer">Ön İzle</a>}<Paylas belge={b.kimlik} no={gecerli?.no} /><EImza belge={b.kimlik} /></div></td></tr>; })}</tbody></STablo></div>}
+        {/* BLS-2 (CEO 31.12.2026): belgeler tablo yerine kart satırları: solda belge adı, altında "Tür · Rev.n · Durum · Yürürlük"; sağda üç renkli işlem
+            (İndir · Ön İzle · Paylaş), üzerine gelince tek satır açıklama; kullanım dışı revizyonlar küçük "Önceki Revizyonlar (n)" bağlantısında (YG-593). */}
+        {belgeler.length > 0 && <ul className="belge-kartlar">{belgeler.map((b) => { const gecerli = b.surumler.find((x) => x.durum === 'Yürürlükte') ?? b.surumler[0]; const eski = b.surumler.filter((x) => x !== gecerli);
+            const alt = [b.belge_turu, gecerli ? `Rev.${gecerli.no}` : null, gecerli?.durum, gecerli?.yururluk ? String(gecerli.yururluk).slice(0, 10).split('-').reverse().join('.') : null].filter(Boolean).join(' · ');
+            return <li key={b.kimlik} className="belge-kart"><div className="bk-govde"><b className="bk-ad">{b.ad}</b><small className="bk-alt">{alt}</small>
+                {(b.is_emri_no || b.ureten || b.paylasim) && <div className="ye-rozetler belge-ek">{b.is_emri_no && <em className="rozet gri">İş Emri {b.is_emri_no}</em>}{b.ureten && <em className="rozet gri">Üreten: {b.ureten}</em>}{b.paylasim && <em className="rozet mavi">Paylaşım: {b.paylasim}</em>}</div>}
+                {eski.length > 0 && <details className="bk-eski"><summary>Önceki Revizyonlar ({eski.length})</summary>{eski.map((x) => <div className="not" key={x.no}>Rev.{x.no} · {x.durum === 'Yerine Geçti' || x.durum === 'Arşiv' ? `Kullanım Dışı (${x.durum})` : x.durum} · <a href={`/api/belge/${b.kimlik}/surum/${x.no}/indir`}>İndir</a></div>)}</details>}</div>
+              <div className="bk-islem">{gecerli && <a className="bk-dugme bk-pdf" href={`/api/belge/${b.kimlik}/surum/${gecerli.no}/indir`} title="Belgeyi bilgisayarınıza indirir"><PdfMini /><span>İndir</span></a>}
+                {gecerli && <a className="bk-dugme bk-goz" href={`/api/belge/${b.kimlik}/surum/${gecerli.no}/onizleme`} target="_blank" rel="noreferrer" title="Belgeyi yeni sekmede açar"><GozSimge /><span>Ön İzle</span></a>}
+                <Paylas belge={b.kimlik} no={gecerli?.no} /><EImza belge={b.kimlik} /></div></li>; })}</ul>}
+
         <IsEmriSec dosya={id} deger={yIe} degisti={setYIe} kimlik="b-yie" /><UretenSec dosya={id} deger={yUr} degisti={setYUr} kimlik="b-yur" />
         <div className="iki-tarih"><div><label htmlFor="b-yt">Belge Türü</label><select id="b-yt" value={yBelgeTur} onChange={(e) => setYBelgeTur(e.target.value)}>{BELGE_TURLERI.map((x) => <option key={x}>{x}</option>)}</select></div><div><label htmlFor="b-y">Belge Yükle</label><input id="b-y" type="file" onChange={(e) => { const f = e.target.files?.[0]; if (f) void yap(() => yukleBelge(f)); e.target.value = ''; }} /></div></div>
       </Blok>
@@ -1171,10 +1173,14 @@ export function AramaSonucu({ q, ac }: { q: string; ac: (id: string) => void }) 
 }
 
 /** YG-611, YG-1166: alıcısı ve süresi belli bağlantı; varsayılan 7 gün. */
+/** BLS-2: belge işlem simgeleri (göz: ön izleme, paylaş: üç düğüm). */
+function GozSimge() { return <svg className="bk-simge" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z" fill="none" stroke="currentColor" strokeWidth="2" /><circle cx="12" cy="12" r="3.2" fill="currentColor" /></svg>; }
+function PaylasSimge() { return <svg className="bk-simge" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3" fill="currentColor" /><circle cx="6" cy="12" r="3" fill="currentColor" /><circle cx="18" cy="19" r="3" fill="currentColor" /><path d="M8.6 10.6l6.8-4M8.6 13.4l6.8 4" stroke="currentColor" strokeWidth="2" /></svg>; }
+
 function Paylas({ belge, no }: { belge: string; no?: number }) {
   const [ac, setAc] = useState(false); const [f, setF] = useState({ alici: '', gun: 7 }); const [m, setM] = useState('');
-  if (!ac) return <button className="btn2 kucuk birincil" onClick={() => setAc(true)}>Paylaş</button>;
-  return <span className="ozet"><label htmlFor={`p-a-${belge}`}>Alıcı E-posta</label><input required id={`p-a-${belge}`} value={f.alici} onChange={(e) => setF({ ...f, alici: e.target.value })} /><label htmlFor={`p-g-${belge}`}>Süre (Gün, En Çok 30)</label><input id={`p-g-${belge}`} type="number" min={1} max={30} value={f.gun} onChange={(e) => setF({ ...f, gun: Number(e.target.value) })} /><button className="btn2 kucuk" disabled={!f.alici.trim()} onClick={() => void istek<{ baglanti?: string }>(`/belge/${belge}/surum/${no}/paylas`, f).then((r) => setM(r.baglanti ? `Bağlantı: ${r.baglanti}` : 'Paylaşım sigorta teyidine gönderildi.')).catch((e) => setM(e.message))}>Bağlantı Oluştur</button>{m && <span className="not" role="status">{m}</span>}</span>;
+  if (!ac) return <button type="button" className="bk-dugme bk-paylas" title="Belgeyi seçtiğiniz kişiyle paylaşır" onClick={() => setAc(true)}><PaylasSimge /><span>Paylaş</span></button>; // BLS-2
+  return <span className="ozet bk-tam"><label htmlFor={`p-a-${belge}`}>Alıcı E-posta</label><input required id={`p-a-${belge}`} value={f.alici} onChange={(e) => setF({ ...f, alici: e.target.value })} /><label htmlFor={`p-g-${belge}`}>Süre (Gün, En Çok 30)</label><input id={`p-g-${belge}`} type="number" min={1} max={30} value={f.gun} onChange={(e) => setF({ ...f, gun: Number(e.target.value) })} /><button className="btn2 kucuk" disabled={!f.alici.trim()} onClick={() => void istek<{ baglanti?: string }>(`/belge/${belge}/surum/${no}/paylas`, f).then((r) => setM(r.baglanti ? `Bağlantı: ${r.baglanti}` : 'Paylaşım sigorta teyidine gönderildi.')).catch((e) => setM(e.message))}>Bağlantı Oluştur</button>{m && <span className="not" role="status">{m}</span>}</span>;
 }
 
 /** YG-1439: istenecek belgeler sistemce listelenir; eksik zorunlu belge sarı görünür. */

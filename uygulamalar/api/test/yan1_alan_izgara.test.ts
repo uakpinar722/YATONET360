@@ -39,4 +39,11 @@ describe('YAN-1 alan–değer ızgarası', () => {
     expect(d).toContain('<Aciklama>Ticari kullanım vergi uygulamasını etkiler.</Aciklama>'); expect(d).toContain('<AD et="Kullanım">');
     expect(d).toContain('<select id="i-kull" value={kullanim} onChange={(e) => setKullanim(e.target.value)}>{KULLANIMLAR.map(');
   });
+  it('BLS-1/2 (CEO 31.12.2026): belge satırları kart; İndir, Ön İzle, Paylaş üç renkte ve açıklamalı', () => {
+    const d = oku('Dosya.tsx');
+    expect(d).toContain('className="bk-dugme bk-pdf"'); expect(d).toContain('title="Belgeyi bilgisayarınıza indirir"');
+    expect(d).toContain('className="bk-dugme bk-goz"'); expect(d).toContain('title="Belgeyi yeni sekmede açar"');
+    expect(d).toContain('className="bk-dugme bk-paylas" title="Belgeyi seçtiğiniz kişiyle paylaşır"'); expect(d).toContain('<details className="bk-eski"><summary>Önceki Revizyonlar (');
+    expect(oku('IcKayitlar.tsx')).toContain('<span>A4 Çıktı</span>');
+  });
 });
