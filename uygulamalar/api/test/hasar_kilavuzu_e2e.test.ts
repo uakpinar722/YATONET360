@@ -496,7 +496,7 @@ describe('Sigortalı hasar dosyası kılavuzu (DNT-21): ihbardan arşive, R01 de
   });
 
   it('E. Kontrol ve Teslim (adım 57–64)', async () => {
-    const g = await gir('gmy'); const h = await gir('hud');
+    const h = await gir('hud');
     // 57. Test gerekmiyor (kılavuz: "gerekiyorsa"); açılmaz.
     // 58–61. SDL-K5 (CEO 31.12.2026): riskli olmayan dosyada ikinci imza istenmez; "Teknik Kabul Onayı" kartı açılmaz. Teknik Uzmanın (TOD) teknik kabulüyle kontrol listesi
     // tamamlanır, garanti kararı yoksa önerilen 12 ay kendiliğinden tanımlanır, nihai kabul kaydedilir ve dosya Teslim aşamasına kendiliğinden geçer.
