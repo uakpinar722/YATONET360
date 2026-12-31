@@ -95,7 +95,7 @@ export function YonetimDegerlendirmesi() {
   const dg = v.degisiklikler as { uretimeAlinan: D; geriAlinan: D };
   const girdiler: [string, D][] = [...Object.entries(AD).map(([k, a]) => [a, v[k] as D] as [string, D]), ['Üretime Alınan Değişiklikler', dg.uretimeAlinan], ['Geri Alınan Değişiklikler', dg.geriAlinan]];
   const dolu = girdiler.filter(([, x]) => x.adet > 0).length;
-  return <details><summary><span className="oz-bas">Yönetim Değerlendirmesi Girdi Seti</span><span className="oz-ek">{dolu} / {girdiler.length} girdide kayıt var</span></summary><Talimat b="Yönetim Değerlendirmesi Girdi Seti" />
+  return <details><summary><span className="oz-bas">Yönetim Değerlendirmesi Girdi Seti</span><span className="oz-ek">{dolu} / {girdiler.length} Girdide Kayıt Var</span></summary><Talimat b="Yönetim Değerlendirmesi Girdi Seti" />
     <div className="yd-kartlar">{girdiler.map(([ad, x]) => <div key={ad} className={`yd-kart${x.adet ? '' : ' bos'}`}>
       <div className="yd-ust"><b>{ad}</b><span className="yd-adet">{x.adet.toLocaleString('tr-TR')}</span></div>
       {x.kayitlar.length === 0 ? <Bos m="Dönemde kayıt bulunmamaktadır." adim="Bu girdide kayıt oluştuğunda burada görünür." /> : <>

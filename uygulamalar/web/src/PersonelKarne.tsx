@@ -59,7 +59,7 @@ export function OlcumKapsami() {
   const [v, setV] = useState<{ toplam: number; olculen: number; olculemeyen: { rol_adi: string; gosterge: string; hesap: string; hedef: string }[] } | null>(null);
   useEffect(() => { void istek<NonNullable<typeof v>>('/personel-karne/olcum-kapsami').then(setV).catch(() => setV(null)); }, []);
   if (!v) return null;
-  return <details className="blok"><summary><span className="oz-bas">Gösterge Ölçüm Kapsamı</span><span className="oz-ek">{v.olculen} / {v.toplam} ölçülüyor · {v.olculemeyen.length} ölçülemiyor</span></summary><Talimat b="Gösterge Ölçüm Kapsamı" />
+  return <details className="blok"><summary><span className="oz-bas">Gösterge Ölçüm Kapsamı</span><span className="oz-ek">{v.olculen} / {v.toplam} Ölçülüyor · {v.olculemeyen.length} Ölçülemiyor</span></summary><Talimat b="Gösterge Ölçüm Kapsamı" />
     {/* CEO 15.12.2026: kapsam özet kartlarla; ölçülemeyen göstergeler rozetli tabloda */}
     <div className="kpi-satiri">
       <div className="kpi"><div className="kpi-et">Toplam Gösterge</div><div className="kpi-deger">{v.toplam}</div><div className="kpi-alt">Personel karnesindeki tüm göstergeler</div></div>

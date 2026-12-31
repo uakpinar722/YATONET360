@@ -21,7 +21,7 @@ export function ArayuzMetni() {
     
     {m && <div className="not" role="status">{m}</div>}
     <label htmlFor="am-ara">Ara</label><input id="am-ara" value={ara} onChange={(e) => setAra(e.target.value)} />
-    <div className="not">{v.metinler.filter((x) => x.bekliyor).length} metin onay bekliyor · {v.metinler.filter((x) => x.en_onayli).length} metin onaylı · {v.metinler.filter((x) => !x.en_oneri).length} metnin İngilizcesi yazılmadı{tum.length > l.length ? ` · ilk ${l.length} / ${tum.length} gösteriliyor` : ''}</div>
+    <div className="not">{v.metinler.filter((x) => x.bekliyor).length} metin onay bekliyor · {v.metinler.filter((x) => x.en_onayli).length} metin onaylı · {v.metinler.filter((x) => !x.en_oneri).length} metnin İngilizcesi yazılmadı{tum.length > l.length ? ` · ilk ${l.length} / ${tum.length} Gösteriliyor` : ''}</div>
     <label className="kutu"><input type="checkbox" checked={bekleyen} onChange={(e) => setBekleyen(e.target.checked)} /><span>Yalnız İngilizcesi yazılmamış metinler</span></label>
     <details onToggle={(e) => { if ((e.target as HTMLDetailsElement).open && !terim) void istek<{ bulgular: NonNullable<typeof terim> }>('/arayuz-metni/terim-denetimi').then((r) => setTerim(r.bulgular)).catch(() => setTerim([])); }}><summary>Terim Denetimi (Yacht Owner / Authorised Representative)</summary><Talimat b="Terim Denetimi (Yacht Owner / Authorised Representative)" />
       {terim === null ? <div className="not">Yükleniyor.</div> : terim.length ? <div className="tablo"><STablo className="kartli"><thead><tr><th>Kaynak</th><th className="sut-dar">Kod</th><th>Bulgu</th></tr></thead>

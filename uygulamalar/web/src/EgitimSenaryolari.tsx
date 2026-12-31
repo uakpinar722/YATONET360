@@ -38,7 +38,7 @@ export function EgitimSenaryolari() {
         <p><b>{c.dogru ? 'Doğru.' : 'Yanlış.'}</b> {c.aciklama}</p>
         {!c.dogru && c.dogruCevap && <p>Doğru adım: {c.dogruCevap}</p>}
       </div>}
-      {c?.sonuc ? <div className="kart"><p><b>Sonuç: {c.sonuc.durum}</b> · {c.sonuc.puan} / {c.sonuc.azami} puan · {dk(c.sonuc.sureSn)}{c.sonuc.sureAsildi ? ' (süre aşıldı)' : ''}</p>
+      {c?.sonuc ? <div className="kart"><p><b>Sonuç: {c.sonuc.durum}</b> · {c.sonuc.puan} / {c.sonuc.azami} Puan · {dk(c.sonuc.sureSn)}{c.sonuc.sureAsildi ? ' (süre aşıldı)' : ''}</p>
           <button className="btn2" onClick={() => { setD(null); setC(null); }}>Senaryolara Dön</button></div>
         : a && <div className="kart">
           <p className="ince">Adım {a.no} / {a.toplam} · Rolünüz: <b className="koyu">{a.rol}</b></p>
