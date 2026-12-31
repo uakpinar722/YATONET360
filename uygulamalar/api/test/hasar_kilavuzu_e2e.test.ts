@@ -3,7 +3,7 @@
 // Rolü Önizle hesaplarına hiçbir kart ve bildirim düşmez. Kılavuzla programın ayrıldığı yer testi eğmez: SAPMA listesine yazılır ve sonda bilinen
 // sapmalar listesiyle (BILINEN_SAPMALAR) karşılaştırılır. Yeni bir sapma da, giderilen bir sapma da testi düşürür; kılavuz sessizce bozulamaz.
 // Aşamalar sırayla ve ortak durumla yürür (vitest dosya içinde it bloklarını sırayla çalıştırır). Adım numaraları SDL belgesindeki H numaralarıdır.
-// Sadelik koruması (SDL-K17): ihbardan tahsilata LGM içi insan eylemi 5 (Dosyayı Aç, Paketi Onayla, Hakediş Doğrula, Teknik Kabul Ver, Fatura ve Tahsilatı Kaydet).
+// Sadelik koruması (SDL-K17, SDL-M3): ihbardan firma ödemesine LGM içi insan eylemi 6 (Dosyayı Aç, Paketi Onayla, Hakediş Doğrula, Teknik Kabul Ver, Fatura ve Tahsilatı Kaydet, Ödendi Olarak Kaydet).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { onizlemeEpostasi, onizlemeHesaplari } from '../araclar/deneme_rol_hesaplari.js';
 import { aydinlatmaKodu } from '../src/adimlar.js';
@@ -78,11 +78,6 @@ const kartDusmeli = async (adim: number, tur: string, nesne: string | undefined,
   const kim = await kartKimde(k.kimlik);
   beklenen(adim, JSON.stringify(kim.sort()) === JSON.stringify([...beklenenKisi].sort()), `${ad}: kart ${kim.join(', ') || 'kimsede'} görünüyor (kılavuz: ${beklenenKisi.join(', ')})`);
   return k;
-};
-/** Onay kartında karar; karar yapılamazsa sapma yazılır ve false döner. */
-const karar = async (adim: number, kart: string, kim: string, k: 'Onayla' | 'Onaya Gönder' | 'Gerekçeyle İade Et', ad: string, gerekce?: string) => {
-  const r = await o.ist('POST', `/api/is/${kart}/karar`, await gir(kim), { karar: k, gerekce });
-  return beklenen(adim, r.statusCode === 200, `${ad}: ${kim.toUpperCase()} "${k}" diyemedi (${r.statusCode} ${r.body.slice(0, 200)})`);
 };
 /** Dış hesap (sigorta, eksper, tedarikçi): kurulumdaki deneme hesapları gibi ilk giriş adımları tamamlanmış açılır. */
 const disHesap = async (k: string, grup: string, rol: string, ad: string) => {
@@ -340,24 +335,24 @@ describe('Sigortalı hasar dosyası kılavuzu (SDL hedef akışı): ihbardan ar�
       return ok(await o.ist('POST', '/api/tahsilat', m, { fatura: S.proforma, tarih: bugunT, kanal: 'Havale', tutar: kalan }), 'H18 tahsilat');
     });
     beklenen(18, th.durum === 'Tahsil Edildi', `fatura ${th.durum} (kılavuz: Tahsil Edildi)`);
-    // Sayım sonu: firma ödemesi ödeme planına ve ödeme listesine bağlıdır. Deneme gününde plan tarihi gelmediğinden "Gerekirse" yolu (acil ödeme istisnası) yürür;
-    // bu yol ve Ödendi kaydı LGM içi eylem sayımına girmez.
-    say = false;
     // H19. Firma faturasını bildirimdeki tarihle girer; ödeme talimatı dosyanın Muhasebe ve Finans Uzmanı adına kendiliğinden hazırlanır, eşik altında TİD onayı yoktur (SDL-K16).
     const ff = ok(await o.ist('POST', `/api/firma-portal/hakedis/${S.hakedis}/fatura`, f, { no: 'FRM2026000000001', tarih: bugunT }), 'H19 firma faturası');
     S.talimat = ff.talimat as string | undefined;
     if (!beklenen(19, Boolean(S.talimat), 'ödeme talimatı kendiliğinden hazırlanmadı')) throw new Error('talimat');
     const hazirlayan = (await o.sup.query(`SELECT hazirlayan_ref, durum FROM odeme_talimati WHERE kimlik = $1`, [S.talimat])).rows[0];
     beklenen(20, hazirlayan.hazirlayan_ref === K[S.ticari!] && hazirlayan.durum === 'Onaylandı' && !(await kartAl('Firma Ödeme Talimatı', S.talimat)), `SDL-K16: eşik altı talimat ${hazirlayan.durum}`);
-    // Gerekirse: plan tarihi gelmediği için acil istisna (HUD ister, TİD Onaya Gönder, GMY Onayla); talimatı hazırlayan dışındaki uzman Ödendi kaydeder.
+    // SDL-M3: onaylı talimat ödeme listesindedir; liste ayrıca onaylanmaz, Ödeme Listesi kartı açılmaz. Deneme gününde firma ödeme planı (tahsilattan sonraki
+    // firma_odeme_gun) gelmediğinden tahsilat tarihi plan süresi kadar geriye alınır (vadenin geldiği gün); acil istisna yalnız "Gerekirse" yoludur.
+    await o.sup.query(`UPDATE tahsilat SET tarih = tarih - (SELECT (deger::int + 1) FROM sistem_parametresi WHERE kod = 'firma_odeme_gun') WHERE dosya_ref = $1`, [S.dosya]);
     const hk = S.ticari === 'gmy' ? 'gmy' : 'hud'; const odeyen = hk === 'gmy' ? 'hud' : 'gmy';
-    if (beklenen(21, (await o.ist('POST', `/api/odeme-talimati/${S.talimat}/acil`, await gir('hud'), { gerekce: 'Firma nakit ihtiyacı; deneme' })).statusCode === 200, 'acil istisna istenemedi')) {
-      const ka = await kartAl('Acil Ödeme İstisnası', S.talimat);
-      if (ka && await karar(21, ka.kimlik, 'tid', 'Onaya Gönder', 'Acil Ödeme İstisnası')) await karar(21, ka.kimlik, 'gmy', 'Onayla', 'Acil Ödeme İstisnası');
-    }
+    say = false; // görev ayrılığı denetimi (insan adımı değil): talimatı hazırlayan ödemeyi kaydedemez
     beklenen(21, (await o.ist('POST', `/api/firma-odemeleri/${S.talimat}/odendi`, await gir(hk), { referans: 'BNK-DENEME-0' })).statusCode !== 200, 'talimatı hazırlayan ödemeyi kaydedebildi');
-    const od = await o.ist('POST', `/api/firma-odemeleri/${S.talimat}/odendi`, await gir(odeyen), { referans: 'BNK-DENEME-1' });
+    say = true;
+    // H21 (6. eylem). Talimatı hazırlayan dışındaki Muhasebe ve Finans Uzmanı bankada öder ve Ödendi Olarak Kaydet der.
+    const od = await eylem('Ödendi Olarak Kaydet', async () => o.ist('POST', `/api/firma-odemeleri/${S.talimat}/odendi`, await gir(odeyen), { referans: 'BNK-DENEME-1' }));
+    say = false;
     beklenen(21, od.statusCode === 200, `${odeyen.toUpperCase()} ödemeyi kaydedemedi (${od.statusCode} ${od.body.slice(0, 200)})`);
+    beklenen(21, !(await o.sup.query(`SELECT 1 FROM is_karti WHERE tur IN ('Ödeme Listesi', 'Acil Ödeme İstisnası') AND nesne_kimligi = $1`, [S.talimat])).rowCount, 'SDL-M3: ödeme listesi ya da acil istisna kartı açıldı');
     // Tahsilat ve firma ödemesi tamamlanınca dosya kendiliğinden Kapalı olur ve arşive devredilir; performans kendiliğinden.
     beklenen(21, (await dosyaDurumu()).statu === 'Kapalı', `dosya ${(await dosyaDurumu()).statu} (beklenen: kendiliğinden Kapalı)`);
     const ar = (await o.sup.query(`SELECT bilgi_iadesi, saklama_grubu FROM dosya_arsiv_devri WHERE dosya_ref = $1`, [S.dosya])).rows[0];
@@ -370,11 +365,11 @@ describe('Sigortalı hasar dosyası kılavuzu (SDL hedef akışı): ihbardan ar�
     if (bekleyen) { const p = onizleme.find((x) => x.e === onizlemeEpostasi(bekleyen.rol_adi)); if (p) beklenen(0, (await o.ist('POST', `/api/is/${bekleyen.kimlik}/karar`, p.c, { karar: 'Onayla' })).statusCode !== 200, `önizleme hesabı (${p.e}) onay kartında karar verebildi`); }
   });
 
-  it('sadelik koruması: ihbardan tahsilata LGM içi insan eylemi 5', () => {
+  it('sadelik koruması: ihbardan firma ödemesine LGM içi insan eylemi 6', () => {
     // Sayım kapsamındaki her LGM içi istek (GET dışı) bir eyleme bağlıdır; eylem dışı istek, yeni bir insan adımı demektir.
     expect(DISI).toEqual([]);
-    expect(EYLEMLER).toEqual(['Dosyayı Aç', 'Paketi Onayla', 'Hakediş Doğrula', 'Teknik Kabul Ver', 'Fatura ve Tahsilatı Kaydet']);
-    expect(EYLEMLER.length).toBe(5);
+    expect(EYLEMLER).toEqual(['Dosyayı Aç', 'Paketi Onayla', 'Hakediş Doğrula', 'Teknik Kabul Ver', 'Fatura ve Tahsilatı Kaydet', 'Ödendi Olarak Kaydet']);
+    expect(EYLEMLER.length).toBe(6);
   });
 
   it('sapmalar bilinen listeyle aynıdır', () => {

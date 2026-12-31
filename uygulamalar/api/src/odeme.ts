@@ -17,7 +17,7 @@ import { R2 } from './para.js';
 import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 
 type Db = Pool | PoolClient;
-const MFM = 'Muhasebe ve Finans Uzmanı'; const MFMY = 'Muhasebe ve Finans Uzmanı'; const TID = 'Ticari İşler Direktörü'; const GMY = 'Genel Müdür Yardımcısı';
+const MFM = 'Muhasebe ve Finans Uzmanı'; const MFMY = 'Muhasebe ve Finans Uzmanı'; const TID = 'Ticari İşler Direktörü';
 const TICARI = 'Muhasebe ve Finans Uzmanı';
 const MUHASEBE = [TICARI, 'Muhasebe ve Finans Uzmanı', MFM];
 const MAHSUP_HAZIRLAYAN = [...MUHASEBE, 'Paydaş Yönetimi Uzmanı', 'Teknik Uzman'];
@@ -46,7 +46,7 @@ kapanisKaydet('Ödeme Listesi', async (c, k, karar) => {
     await c.query(`UPDATE tedarikci_faturasi SET odeme_listesi_ref = NULL WHERE odeme_listesi_ref = $1::uuid`, [k.nesne_kimligi]);
   }
 });
-kapanisKaydet('Acil Ödeme İstisnası', async (c, k, karar) => {
+kapanisKaydet('Acil Ödeme İstisnası', async (c, k, karar) => { // SDL-M3: yalnız eşik altında (TİD kartı olmayan) onaylı talimat için; tek kademe (TİD)
   if (karar === 'Onayla') await c.query(`UPDATE odeme_talimati SET acil_onayli = true WHERE kimlik = $1::uuid`, [k.nesne_kimligi]);
 });
 let WEB_ODEME = ''; // BLD-92 bağlantısı; yollar kaydedilirken doldurulur
@@ -143,26 +143,32 @@ export function odemeYollari(s: FastifyInstance, b: Baglam) {
       // T3-232: aynı talimat eşzamanlı iki listeye girmez.
       if (tl.length && ((await c.query(`UPDATE odeme_talimati SET odeme_listesi_ref = $1 WHERE kimlik = ANY($2::uuid[]) AND odeme_listesi_ref IS NULL`, [l.kimlik, tl])).rowCount ?? 0) !== tl.length) throw Object.assign(new Error('Talimatlardan biri bu arada başka listeye alınmıştır; sayfayı yenileyiniz.'), { statusCode: 409 });
       if (fl.length) await c.query(`UPDATE tedarikci_faturasi SET odeme_listesi_ref = $1 WHERE kimlik = ANY($2::uuid[])`, [l.kimlik, fl]);
+      // SDL-M3 (CEO 31.12.2026): ödeme talimatının onayı listeye girişi de kapsar; yalnız talimatlardan oluşan liste ayrıca onaylanmaz (kart açılmaz).
+      // Tedarikçi faturası içeren listede liste onayı, o faturaların tek parasal onayı olduğundan kalır.
+      if (!fl.length) { await c.query(`UPDATE odeme_listesi SET durum = 'Onaylandı' WHERE kimlik = $1`, [l.kimlik]); return { kimlik: l.kimlik, listeNo: no, durum: 'Onaylandı' }; }
       await kartAc(c, { tur: 'Ödeme Listesi', baslik: `${no} · Ödeme Listesi`, ozet: `${tutar(R2(toplam))} EUR · ${tl.length + fl.length} ödeme`, hazirlayan: o.kullanici, zincir: await parasalZincir(c, [TID], TID), nesneTuru: 'Ödeme Listesi', nesneKimligi: l.kimlik });
       return { kimlik: l.kimlik, listeNo: no };
     });
   });
 
-  // YG-833: listeyi ve plan tarihini beklemeyen ödeme; en çok 5.000,00 EUR. R01 (ek karar, Cilt VI §7.6): Muhasebe ve Finans Uzmanı hazırlar; ikinci kontrol önce Ticari İşler Direktörü, ardından GMY onayı;
-  // Direktör hazırlayanla aynı kişiyse ikinci kontrol GMY'ye çıkar (zinciriDuzelt, YG-1034/YG-828: makam üste çıkar, GMY zincirde tek adım kalır).
+  // YG-833: plan tarihini beklemeyen ödeme; en çok 5.000,00 EUR. Muhasebe ve Finans Uzmanı gerekçeyle ister.
+  // SDL-M3 (CEO 31.12.2026): acil istisna aynı kartta bir seçenektir. Talimat Ticari İşler Direktörü onayındaysa ayrı kart açılmaz; gerekçe o karta eklenir ve onayla
+  // birlikte istisna da onaylanır. Eşik altında (TİD kartı yok) talimat zaten onaylıdır; istisna tek kademe (TİD) karara gider, hazırlayan karar veremez (görev ayrılığı).
   s.post('/odeme-talimati/:id/acil', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const gerekce = ((i.body ?? {}) as { gerekce?: string }).gerekce?.trim();
     if (!UUID.test(id) || !(await rolVar(o.kullanici, MUHASEBE))) return yok(y);
     const t = (await talimatlar(`t.kimlik = '${id}'`))[0];
     if (!t) return yok(y);
-    if (t.durum !== 'Onaylandı' || t.odeme_listesi_ref) return y.code(409).send({ hata: 'Acil istisna yalnız onaylı ve listeye alınmamış talimat için istenir.' });
+    if (!['Onaylandı', 'İç Onayda'].includes(t.durum) || t.acil_onayli) return y.code(409).send({ hata: 'Acil istisna yalnız onayda veya onaylı, henüz ödenmemiş talimat için istenir.' });
     if (Number(t.tutar_eur) > ACIL_SINIR) return y.code(409).send({ hata: 'Acil ödeme istisnası en çok 5.000,00 EUR için uygulanır.' });
     if (!gerekce) return y.code(400).send({ hata: 'Acil ödeme gerekçesini yazmanızı rica ederiz.' });
     // T3-232: reddedilmiş istisna talebi yeni talebi engellemez; yalnız bekleyen veya onaylanmış talep engeller.
     if ((await b.db.query(`SELECT 1 FROM is_karti WHERE tur = 'Acil Ödeme İstisnası' AND nesne_kimligi = $1 AND durum IN ('Bekliyor', 'İade Edildi', 'Tamamlandı', 'Onaylandı') LIMIT 1`, [id])).rowCount) return y.code(409).send({ hata: 'Bu talimat için bekleyen veya onaylanmış istisna talebi bulunmaktadır.' });
     return islem(async (c) => {
       await c.query(`UPDATE odeme_talimati SET acil_gerekce = $2 WHERE kimlik = $1`, [id, gerekce]);
-      await kartAc(c, { tur: 'Acil Ödeme İstisnası', baslik: `${t.hakedis_no ?? 'Malzeme Avansı'} · Acil Ödeme İstisnası`, ozet: `${tutar(Number(t.tutar_eur))} EUR · ${gerekce}`, hazirlayan: o.kullanici, zincir: [await rolId(c, TID), await rolId(c, GMY)], nesneTuru: 'Ödeme Talimatı', nesneKimligi: id });
+      const kart = t.durum === 'İç Onayda' ? (await c.query(`SELECT kimlik, ozet FROM is_karti WHERE tur = 'Firma Ödeme Talimatı' AND nesne_kimligi = $1 AND durum IN ('Bekliyor', 'İade Edildi') LIMIT 1`, [id])).rows[0] : null;
+      if (kart) { await c.query(`UPDATE is_karti SET ozet = $2 WHERE kimlik = $1`, [kart.kimlik, `${String(kart.ozet ?? '').replace(/ · Acil Ödeme: .*$/, '')} · Acil Ödeme: ${gerekce}`.slice(0, 300)]); return { durum: 'Onayda', ayniKart: true }; }
+      await kartAc(c, { tur: 'Acil Ödeme İstisnası', baslik: `${t.hakedis_no ?? 'Malzeme Avansı'} · Acil Ödeme İstisnası`, ozet: `${tutar(Number(t.tutar_eur))} EUR · ${gerekce}`, hazirlayan: o.kullanici, zincir: [await rolId(c, TID)], nesneTuru: 'Ödeme Talimatı', nesneKimligi: id });
       return { durum: 'Onayda' };
     });
   });
@@ -181,7 +187,7 @@ export function odemeYollari(s: FastifyInstance, b: Baglam) {
     if (!referans) return y.code(400).send({ hata: 'Banka işlem referansını yazmanızı rica ederiz.' });
     const onay = [...await kartKararcilari(b.db, 'Firma Ödeme Talimatı', id), ...await kartKararcilari(b.db, 'Acil Ödeme İstisnası', id), ...(t.avans_ref ? await kartKararcilari(b.db, 'Malzeme Avansı', t.avans_ref) : [])];
     if (o.kullanici === t.hazirlayan_ref || onay.includes(o.kullanici) || o.kullanici === t.teknik_kabul_eden_ref) return y.code(409).send({ hata: 'Görev ayrılığı gereği ödemenin, talimatı hazırlayan, onaylayan veya teknik kabulü veren dışında bir yetkili tarafından kaydedilmesi bekleniyor.' });
-    if (!t.acil_onayli) { const le = await listeEngeli(b.db, o.kullanici, t.odeme_listesi_ref); if (le) return y.code(409).send({ hata: le }); }
+    // SDL-M3 (CEO 31.12.2026): onaylı talimat ödeme listesindedir; liste ayrıca onaylanmaz, liste onayı aranmaz. Hazırlayan, onaylayan ve kaydeden ayrı kişi kuralı yukarıda kalır.
     if (!(await b.db.query(`SELECT 1 FROM banka_hesabi WHERE kurulus_ref = $1 AND durum = 'Geçerli'`, [t.kurulus_ref])).rowCount) return y.code(409).send({ hata: 'Firmanın teyitli banka hesabı bekleniyor.' }); // YG-928
     if ((await b.db.query(`SELECT 1 FROM banka_hesabi WHERE kurulus_ref = $1 AND durum = 'Karantina'`, [t.kurulus_ref])).rowCount) return y.code(409).send({ hata: 'Firmanın banka hesabı değişikliği bağımsız kanaldan doğrulanıyor; doğrulama sonuçlanana kadar ödeme durdurulmuştur.' }); // YG-1590
     if (t.dosya_ref && !t.acil_onayli) {

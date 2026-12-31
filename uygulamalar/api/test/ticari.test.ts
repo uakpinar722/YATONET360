@@ -607,7 +607,7 @@ describe('hakediş ve firma ödemesi (YG-829, YG-834, YG-836, YG-838, YG-928)', 
     expect((await o.ist('POST', u, await o.gir('ds'), { referans: 'B1' })).statusCode).toBe(404);
     expect((await o.ist('POST', u, ts, { referans: 'B1' })).json().hata).toContain('hazırlayan');
     expect((await o.ist('POST', u, await o.gir('tid'), { referans: 'B1' })).statusCode).toBe(404); // R01: onaylayan Direktör ödeme kaydı yapamaz
-    expect((await o.ist('POST', u, await o.gir('mfm'), { referans: 'B1' })).json().hata).toContain('Ödeme Listesi'); // başka Uzman görev ayrılığından geçer, liste kapısına takılır
+    expect((await o.ist('POST', u, await o.gir('mfm'), { referans: 'B1' })).json().hata).toContain('planı tarihi'); // başka Uzman görev ayrılığından geçer; liste ayrıca onaylanmaz (SDL-M3), plan tarihine takılır
     expect((await o.ist('GET', '/api/firma-odemeleri', my)).json().some((x: { kimlik: string }) => x.kimlik === r.json().kimlik)).toBe(true);
   });
   // DNT-23 (EKSD-10, DNT-22b): bildirim çoğunlukla hakedişten sonra gelir; firma portalı iş emri ayrıntısında gönderilen hakedişleri bildirim tarih ve kuruyla

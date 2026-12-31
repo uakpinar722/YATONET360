@@ -367,7 +367,7 @@ kapanisKaydet('Proforma', async (c, k, karar) => {
 kapanisKaydet('Firma Ödeme Talimatı', async (c, k, karar) => {
   const t = (await c.query(`SELECT kimlik, hakedis_ref FROM odeme_talimati WHERE kimlik = $1::uuid`, [k.nesne_kimligi])).rows[0];
   if (!t) return;
-  if (karar === 'Onayla') await odemeTalimatiKayitGuncelle(c, { kimlik: esit(t.kimlik) }, { durum: 'Onaylandı' });
+  if (karar === 'Onayla') { await odemeTalimatiKayitGuncelle(c, { kimlik: esit(t.kimlik) }, { durum: 'Onaylandı' }); await c.query(`UPDATE odeme_talimati SET acil_onayli = true WHERE kimlik = $1 AND acil_gerekce IS NOT NULL`, [t.kimlik]); } // SDL-M3: acil istisna aynı kartta
   else if (karar === 'Reddet') { await odemeTalimatiKayitGuncelle(c, { kimlik: esit(t.kimlik) }, { durum: 'Reddedildi' }); await c.query(`UPDATE hakedis SET statu = 'Doğrulandı' WHERE kimlik = $1`, [t.hakedis_ref]); await hakedisMahsubuGuncelleKalanEur(c, [t.kimlik]); }
 });
 

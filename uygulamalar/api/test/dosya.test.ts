@@ -816,10 +816,13 @@ describe('yat belgeleri ve kışlama (YG-098)', () => {
 });
 
 describe('görev ayrılığı (YG-054)', () => {
-  it('atayan kendini dosya rolüne atamaz; aynı dosyada uygulayan ve kontrol eden aynı kişi olamaz', async () => {
+  it('SDL-K2: kendini atama kart açmaz, üst makama bilgi gider; aynı dosyada uygulayan ve kontrol eden aynı kişi olamaz', async () => {
     const d = await dosyaAc();
     await sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) SELECT $1, kimlik FROM rol WHERE rol_adi = 'Operasyon Müdürü' ON CONFLICT DO NOTHING`, [K.opm]);
-    const r = await ata(d.kimlik, 'opm', 'Operasyon Müdürü', 'opm'); expect(r.statusCode).toBe(409); expect(r.json().hata).toContain('Görev ayrılığı');
+    const r = await ata(d.kimlik, 'opm', 'Operasyon Müdürü', 'opm'); expect(r.statusCode, r.body).toBe(200);
+    expect((await sup.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND rol = 'Operasyon Müdürü' AND bitis_zamani IS NULL`, [d.kimlik, K.opm])).rowCount).toBe(1);
+    expect((await sup.query(`SELECT 1 FROM is_karti WHERE nesne_kimligi = $1 AND kategori = 'onay' AND durum = 'Bekliyor'`, [d.kimlik])).rowCount).toBe(0); // kart açılmaz
+    expect((await sup.query(`SELECT 1 FROM denetim_izi WHERE eylem = 'Kendi Ataması (Bilgi)' AND nesne_kimligi = $1`, [d.kimlik])).rowCount).toBe(1); // üst makama bilgi
     await sup.query(`INSERT INTO dosya_ekibi_atamasi (dosya_ref, kullanici_ref, rol, olusturan_ref) VALUES ($1,$2,'Kalite Uzmanı',$3)`, [d.kimlik, K.tu, K.tm]);
     const r2 = await ata(d.kimlik, 'tu', 'Teknik Uzman', 'tm'); expect(r2.statusCode).toBe(409); expect(r2.json().hata).toContain('uygulayan ve kontrol eden');
   });

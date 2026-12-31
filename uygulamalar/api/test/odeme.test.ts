@@ -21,7 +21,7 @@ const kur = async (g: { net?: number; tahsilat?: number; toplam?: number } = {})
 const talimatYap = async (h: string) => o.ist('POST', `/api/hakedis/${h}/odeme-talimati`, await o.gir('ts'));
 const onayla = async (id: string) => { const k = await o.kart('Firma Ödeme Talimatı', id); expect(await o.zincirYurut(k.kimlik)).toEqual(['Ticari İşler Direktörü']); }; // R01: tek kademe
 const vadeGecir = (id: string) => o.sup.query(`UPDATE odeme_talimati SET olusturma_zamani = now() - interval '121 days' WHERE kimlik = $1`, [id]);
-const listele = async (id: string) => { const l = await o.ist('POST', '/api/odeme-listesi', await o.gir('ts'), { talimatlar: [id] }); expect(l.statusCode, l.body).toBe(200); const k = await o.kart('Ödeme Listesi', l.json().kimlik); { const ok = await o.ist('GET', `/api/odeme-listesi/${l.json().kimlik}/on-kontrol`, await o.gir('mfy')); expect(ok.statusCode, ok.body).toBe(200); expect(ok.json().kalemler).toHaveLength(1); expect(typeof ok.json().kalemler[0].net).toBe('number'); } /* YG-1611 */ await o.karar(k.kimlik, 'mfy', 'Onaya Gönder'); await o.karar(k.kimlik, 'tid', 'Onayla'); return l.json().kimlik as string; };
+const listele = async (id: string) => { const l = await o.ist('POST', '/api/odeme-listesi', await o.gir('ts'), { talimatlar: [id] }); expect(l.statusCode, l.body).toBe(200); expect(l.json().durum).toBe('Onaylandı'); expect(await o.kart('Ödeme Listesi', l.json().kimlik)).toBeUndefined(); /* SDL-M3: liste ayrıca onaylanmaz */ { const ok = await o.ist('GET', `/api/odeme-listesi/${l.json().kimlik}/on-kontrol`, await o.gir('mfy')); expect(ok.statusCode, ok.body).toBe(200); expect(ok.json().kalemler).toHaveLength(1); expect(typeof ok.json().kalemler[0].net).toBe('number'); } /* YG-1611 */ return l.json().kimlik as string; };
 const durum = async (h: string) => (await o.sup.query(`SELECT statu FROM hakedis WHERE kimlik = $1`, [h])).rows[0].statu;
 const belge = async (d: string) => (await o.sup.query(`INSERT INTO belge (ad, belge_turu, bilgi_sinifi, bag_turu, bag_kimligi, kaynak_kanali, belge_tarihi, olusturan_ref) VALUES ($1,'K','Gizli','Dosya',$2,'Sistem',current_date,$3) RETURNING kimlik`, [`B-${Math.random()}`, d, o.K.ds])).rows[0].kimlik as string;
 
@@ -35,10 +35,10 @@ beforeAll(async () => {
 afterAll(async () => { await o.kapat(); });
 
 describe('ödeme listesi (YG-830)', () => {
-  it('hazırlayan, onaylayan, ödeyen ayrı; liste ve plan olmadan kayıt yok; ödenince hakediş kapanır', async () => {
+  it('hazırlayan, onaylayan, ödeyen ayrı; plan olmadan kayıt yok, liste ayrıca onaylanmaz (SDL-M3); ödenince hakediş kapanır', async () => {
     const { h } = await kur(); const r = await talimatYap(h); expect(r.statusCode, r.body).toBe(200); const id = r.json().kimlik; await onayla(id);
     const my = await o.gir('my'); const u = `/api/firma-odemeleri/${id}/odendi`;
-    expect((await o.ist('POST', u, my, { referans: 'R1' })).json().hata).toContain('Ödeme Listesi');
+    expect((await o.ist('POST', u, my, { referans: 'R1' })).json().hata).toContain('planı tarihi');
     expect((await o.ist('POST', '/api/odeme-listesi', await o.gir('ts'), { talimatlar: [id] })).json().hata).toContain('planı tarihi');
     await vadeGecir(id); const l = await listele(id);
     expect((await o.sup.query(`SELECT liste_no FROM odeme_listesi WHERE kimlik = $1`, [l])).rows[0].liste_no).toMatch(/^LGM-OD-\d{5}$/);
@@ -75,14 +75,14 @@ describe('SDL-K16 ödeme talimatında TİD onayı yalnız eşik üstünde', () =
 });
 
 describe('acil istisna (YG-833)', () => {
-  it('5.000,00 EUR üstü olmaz; Ticari İşler Direktörü ikinci kontrolü ve GMY onayıyla liste ve plan beklemez', async () => {
+  it('5.000,00 EUR üstü olmaz; Ticari İşler Direktörünün tek kademe onayıyla plan beklemez (SDL-M3)', async () => {
     const b = await kur({ net: 5000.01 }); const bid = (await talimatYap(b.h)).json().kimlik; await onayla(bid);
     expect((await o.ist('POST', `/api/odeme-talimati/${bid}/acil`, await o.gir('ts'), { gerekce: 'G' })).json().hata).toContain('5.000,00');
     const { h } = await kur({ net: 5000 }); const id = (await talimatYap(h)).json().kimlik; await onayla(id); const ts = await o.gir('ts');
     expect((await o.ist('POST', `/api/odeme-talimati/${id}/acil`, ts, {})).statusCode).toBe(400);
     expect((await o.ist('POST', `/api/odeme-talimati/${id}/acil`, ts, { gerekce: 'Firma işi bırakıyor' })).statusCode).toBe(200);
-    expect((await o.ist('POST', `/api/firma-odemeleri/${id}/odendi`, await o.gir('my'), { referans: 'A0' })).json().hata).toContain('Ödeme Listesi');
-    const k = await o.kart('Acil Ödeme İstisnası', id); await o.karar(k.kimlik, 'tid', 'Onaya Gönder'); await o.karar(k.kimlik, 'gmy', 'Onayla');
+    expect((await o.ist('POST', `/api/firma-odemeleri/${id}/odendi`, await o.gir('my'), { referans: 'A0' })).json().hata).toContain('planı tarihi');
+    const k = await o.kart('Acil Ödeme İstisnası', id); expect(await o.zincirYurut(k.kimlik)).toEqual(['Ticari İşler Direktörü']);
     const r = await o.ist('POST', `/api/firma-odemeleri/${id}/odendi`, await o.gir('my'), { referans: `A-${id}` }); expect(r.statusCode, r.body).toBe(200); expect(await durum(h)).toBe('Ödendi');
   });
   it('R01 ek karar: Ticari İşler Direktörü hazırlayanla aynı kişiyse ikinci kontrol GMY\'ye çıkar', async () => {

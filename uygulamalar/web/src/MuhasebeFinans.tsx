@@ -117,7 +117,7 @@ function karttaGit(k: Kart, isler: string) {
 type Sayac = { s: Exclude<MfSekme, 'ana'>; b: string; yol: string; say: (x: any) => number; rol?: string };
 const SAYACLAR: Sayac[] = [
   { s: 'mfteklif', b: 'Kontrol Bekleyenler', yol: '/ticari/kontrol-bekleyenler', say: (x) => (x.yetkili ? x.kayitlar.length : 0) }, // sigorta onay tutarı kontrolü
-  { s: 'mfodeme', b: 'Çözüm Ortağı Ödemeleri', yol: '/firma-odemeleri', say: (x: { liste_no: string | null; liste_durumu: string | null; acil_onayli: boolean }[]) => x.filter((t) => (!t.liste_no && !t.acil_onayli) || t.liste_durumu === 'Onaylandı' || t.acil_onayli).length }, // listeye alınacak + ödemeye hazır
+  { s: 'mfodeme', b: 'Çözüm Ortağı Ödemeleri', yol: '/firma-odemeleri', say: (x: { plan: string; acil_onayli: boolean }[]) => { const b = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' }); return x.filter((t) => t.plan <= b || t.acil_onayli).length; } }, // SDL-M3: ödemeye hazır (liste ayrıca onaylanmaz)
   { s: 'mfodeme', b: 'Açık Faturalar', yol: '/tedarikci-odemeleri', say: (x: { liste_no: string | null; liste_durumu: string | null; eslestirme: string | null }[]) => x.filter((f) => (!f.liste_no && f.eslestirme === 'Eşleşti') || f.liste_durumu === 'Onaylandı').length },
   { s: 'mfodeme', b: 'Masraf Belge Kontrolü', yol: '/masraf/belge-kontrol', say: (x: unknown[]) => x.length }, // iş kartıyla çakışan fiş ayrıca sayılmaz
   { s: 'mfodeme', b: 'Ödeme Listesi Ön Kontrolü', yol: '/mali-kontrol', say: (x) => (x.odemeListeleri ?? []).length },
