@@ -2804,3 +2804,12 @@ table.pk-gosterge td:nth-child(3) .rozet { white-space: normal; text-align: left
 .ftg-sinir { margin-top: 4px; }
 .ftg-kuyruk { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 10px; }
 .ftg-kuyruk-et { font-size: 14px; color: var(--lac); margin-right: 4px; }
+/* MRK-3 (CEO 31.12.2026): "Listede bulamazsanız" satırı kaldırıldı. Marka ve Model ilk satırda (Yat Tipi verilmişse üçüncü hücrede kendiliğinden);
+   "Diğer" seçilince elle giriş kutusu kendi sütununun altında açılır. Marka listesinde sabit Bilinmiyor üstte (ince alt çizgi), Diğer altta. Telefonda tek sütun, sıra DOM sırası. */
+.mm-izgara > .mm-h-marka { grid-row: 1; grid-column: 1; }
+.mm-izgara > .mm-h-model { grid-row: 1; grid-column: 2; }
+.mm-izgara > .mm-h-dm { grid-row: 2; grid-column: 1; }
+.mm-izgara > .mm-h-dmo { grid-row: 2; grid-column: 2; }
+.oneri-listesi .oneri.sabit { color: var(--brz-metin); font-weight: 600; border-bottom: 1px solid var(--ciz); }
+.mm-onay-notu { margin-top: 6px; font-size: 13.5px; color: var(--gri); text-align: left; }
+@media (max-width: 640px) { .mm-izgara > :is(.mm-h-marka, .mm-h-model, .mm-h-dm, .mm-h-dmo) { grid-row: auto; grid-column: 1; } }

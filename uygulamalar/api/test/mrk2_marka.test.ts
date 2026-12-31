@@ -2,26 +2,33 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-/** MRK-2 (CEO 30.12.2026): Marka ve Model eşit iki sütun; iki seçenek düğmesi aynı ızgarada, hücre genişliğinde, yumuşak dolgulu ikincil; telefonda tek sütun. */
+/**
+ * MRK-2 (CEO 30.12.2026): Marka ve Model eşit sütunlar (Yat Tipi verilirse üçüncü sütun); telefonda tek sütun.
+ * MRK-3 (CEO 31.12.2026): "Listede bulamazsanız: Elle Yaz · Bilinmiyor" satırı ve ayrı düğmeler kalktı. Marka listesinde en üstte Bilinmiyor, en altta Diğer;
+ * Model açılır listesinde Seçiniz, Bilinmiyor, modeller, Diğer. Diğer seçilince zorunlu elle giriş kutusu açılır; onay Operasyon Müdüründedir.
+ */
 const WEB = join(import.meta.dirname, '..', '..', 'web', 'src');
-describe('MRK-2 marka / model hizası', () => {
-  it('alanlar ve düğmeler aynı ızgarada', () => {
+describe('MRK-2 / MRK-3 marka ve model seçimi', () => {
+  it('alanlar aynı ızgarada; Elle Yaz satırı yok; sabit Bilinmiyor ve Diğer seçenekleri var', () => {
     const t = readFileSync(join(WEB, 'YatMarka.tsx'), 'utf8');
-    expect(t).toContain("'mm-iki mm-izgara'"); expect(t).toContain("mm-dugme mm-d1"); expect(t).toContain("mm-dugme mm-d2");
-    expect((t.match(/className="secim-cip mm-dugme mm-d[12]"/g) ?? []).length).toBe(3); // MRK-3 (CEO 31.12.2026): Elle Yaz / Listeden Seç / Bilinmiyor küçük düğmeleri
-    expect(t).toContain('Listede bulamazsanız:'); expect(t).toContain('>Elle Yaz</button>'); expect(t).toContain('>Bilinmiyor</button>');
-    expect(t).toContain('-m`}>Marka</label>'); expect(t).not.toContain('(Kayıtlı: '); expect(t).toContain('Kayıtlı: <span className="mm-k-et">Marka</span>');
-    expect(t).not.toContain('className="secim-cip" onClick={() => { setYok(true)');
+    expect(t).toContain("'mm-iki mm-izgara'"); expect(t).toContain("'form-uc mm-izgara'");
+    expect(t).not.toContain('Listede bulamazsanız:'); expect(t).not.toContain('>Elle Yaz</button>'); expect(t).not.toContain('MarkaYonlendirme');
+    expect(t).toContain('[{ marka: BILINMIYOR, sabit: true }, ...l.filter('); expect(t).toContain('{ marka: DIGER, sabit: true }]');
+    expect(t).toContain('placeholder="Seçiniz"');
+    expect(t).toMatch(/<option value="">Seçiniz<\/option>\s*<option value=\{MODEL_BILINMIYOR\}>\{BILINMIYOR\}<\/option>\s*\{modeller\.map/);
+    expect(t).toContain('<option value={MODEL_DIGER}>{DIGER}</option>');
+    expect(t).toContain('Marka (Listede Olmayan)<span className="zorunlu-yildiz"'); expect(t).toContain('Model (Listede Olmayan)<span className="zorunlu-yildiz"');
+    expect(t).toContain("return { markaDiger: BILINMIYOR, modelDiger: BILINMIYOR };"); // BILINMIYOR veri sözleşmesi
+    expect(t).not.toContain('Teknik Müdür onay'); expect(t).toContain('Operasyon Müdürü onay');
+    expect(t).toContain('-m`}>{etiketOnek}Marka</label>'); expect(t).toContain('Kayıtlı: <span className="mm-k-et">Marka</span>');
     const css = readFileSync(join(WEB, 'stil_kabuk.css'), 'utf8');
     expect(css).toContain('.mm-iki { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));');
-    expect(css).toMatch(/\.mm-secenek \.btn2\.mm-dugme \{[^}]*justify-content: center;[^}]*width: 100%;/);
-    expect(css).toContain('.mm-izgara > .mm-yonlendir { grid-row: 2; grid-column: 1 / 3;');
-    expect(css).toMatch(/@media \(max-width: 640px\) \{ \.mm-iki, \.mm-secenek\.mm-iki, \.mm-secenek\.form-uc \{ grid-template-columns: 1fr; \} \}/);
+    expect(css).toContain('.mm-izgara > .mm-h-dm { grid-row: 2; grid-column: 1; }'); expect(css).toContain('.mm-izgara > .mm-h-dmo { grid-row: 2; grid-column: 2; }');
+    expect(css).toMatch(/@media \(max-width: 640px\) \{ \.mm-izgara > :is\(\.mm-h-marka, \.mm-h-model, \.mm-h-dm, \.mm-h-dmo\) \{ grid-row: auto; grid-column: 1; \} \}/);
   });
-  it('MRK-1 / MRK-3: yeni ihbar formunda eski Listede Yok (Diğer) onay kutusu yok; ortak yönlendirme satırı aynı ızgarada', () => {
+  it('yeni ihbar formu ortak bileşeni kullanır; eski Diğer onay kutusu ve yönlendirme satırı yok', () => {
     const d = readFileSync(join(WEB, 'Dosya.tsx'), 'utf8');
-    expect(d).not.toContain('Listede Yok (Diğer)');
-    expect(d).toContain('<MarkaYonlendirme elle={diger}'); expect(d).toContain('setDMarka(BILINMIYOR); setDModel(BILINMIYOR);');
-    expect(d).not.toContain('>Marka veya model listede yok</button>');expect(d).not.toContain('<div className="mm-secenek mm-iki">');
+    expect(d).not.toContain('Listede Yok (Diğer)'); expect(d).not.toContain('<MarkaYonlendirme');
+    expect(d).toContain('<MarkaModelAlani id="i-mm" etiketOnek="3. "');
   });
 });

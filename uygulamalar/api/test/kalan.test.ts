@@ -1557,16 +1557,29 @@ describe('imzalı nüshalar (YG-589)', () => {
 });
 
 describe('geçici marka-model onayı (YG-093)', () => {
-  it('Diğer girişi Teknik Müdür onayıyla listeye eklenir ve yat bağlanır', async () => {
+  it('MRK-3: ihbarda Diğer girişi Operasyon Müdürü onayıyla listeye Doğrulandı olarak eklenir ve yat bağlanır (dosya yokken rol sahiplerine)', async () => {
     const md = `Marka${Date.now()}`;
     const d = await o.dosyaAc({ yat: { adi: `Y${md}`, markaDiger: md, modelDiger: 'M1', boy: 14, govde: 'Fiber', tur: 'Motor Yat', bayrak: 'Türk', kullanim: 'Özel', klas: 'Hayır' } });
-    const k = (await o.sup.query(`SELECT kimlik FROM is_karti WHERE tur = 'Marka Model Onayı' AND ozet = $1`, [`${md} / M1`])).rows[0];
-    expect(k).toBeTruthy();
-    expect((await o.karar(k.kimlik, 'tm', 'Onaya Gönder', 'Teknik bilgiler uygun')).statusCode).toBe(200); // YG-1528: Teknik Müdür görüşü
-    expect((await o.karar(k.kimlik, 'tid', 'Onayla')).statusCode).toBe(200); // R01: Marka-Model ana verisi Ticari İşler Direktöründe
-    const y = (await o.sup.query(`SELECT y.diger_onay_durumu, m.model FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref LEFT JOIN yat_marka_model m ON m.kimlik = y.marka_model_ref WHERE d.kimlik = $1`, [d.kimlik])).rows[0];
-    expect(y).toMatchObject({ diger_onay_durumu: 'Onaylandı', model: 'M1' });
+    const k = (await o.sup.query(`SELECT k.kimlik, k.sahip_kullanici_ref, (SELECT array_agg(r.rol_adi) FROM rol r WHERE r.kimlik = ANY(k.zincir)) zincir FROM is_karti k WHERE k.tur = 'Marka Model Onayı' AND k.ozet = $1`, [`${md} / M1`])).rows[0];
+    expect(k).toBeTruthy(); expect(k.zincir).toEqual(['Operasyon Müdürü']); expect(k.sahip_kullanici_ref).toBeNull();
+    expect((await o.karar(k.kimlik, 'tm', 'Onayla')).statusCode).toBe(403); // eski Teknik Müdür kademesi kalktı
+    expect((await o.karar(k.kimlik, 'opm', 'Onayla')).statusCode).toBe(200);
+    const y = (await o.sup.query(`SELECT y.diger_onay_durumu, m.model, m.dogrulama FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref LEFT JOIN yat_marka_model m ON m.kimlik = y.marka_model_ref WHERE d.kimlik = $1`, [d.kimlik])).rows[0];
+    expect(y).toMatchObject({ diger_onay_durumu: 'Onaylandı', model: 'M1', dogrulama: 'Doğrulandı' }); // YMM-K2
     expect((await o.sup.query(`SELECT durum FROM yat_marka_model WHERE lower(marka) = lower($1)`, [md])).rows[0].durum).toBe('Fotoğraf ve teknik eksik'); // YG-1525
+  });
+  it('MRK-3: dosya Yat bölümünde Diğer girişinin onay kartı dosyanın Operasyon Müdürüne açılır; başka Operasyon Müdürü karar veremez', async () => {
+    await o.sup.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE bitis_zamani IS NULL`);
+    const d = await o.dosyaAc(); await o.ekipKur(d.kimlik); const md = `DosyaMarka${Date.now()}`;
+    const r = await o.ist('POST', `/api/dosya/${d.kimlik}/yat-bilgisi`, await o.gir('ds'), { markaDiger: md, modelDiger: 'DM 1' }); expect(r.statusCode, r.body).toBe(200);
+    const k = (await o.sup.query(`SELECT kimlik, sahip_kullanici_ref FROM is_karti WHERE tur = 'Marka Model Onayı' AND ozet = $1`, [`${md} / DM 1`])).rows[0];
+    expect(k.sahip_kullanici_ref).toBe(o.K.oy);
+    const liste = async (kim: string) => ((await o.ist('GET', '/api/bugun', await o.gir(kim))).json().onay as { kimlik: string }[]).some((x) => x.kimlik === k.kimlik);
+    expect(await liste('oy')).toBe(true); expect(await liste('opm')).toBe(false);
+    expect((await o.karar(k.kimlik, 'opm', 'Onayla')).statusCode).toBe(403);
+    expect((await o.karar(k.kimlik, 'oy', 'Onayla')).statusCode).toBe(200);
+    expect((await o.sup.query(`SELECT dogrulama FROM yat_marka_model WHERE marka = $1 AND model = 'DM 1'`, [md])).rows[0].dogrulama).toBe('Doğrulandı');
+    await o.sup.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE dosya_ref = $1 AND bitis_zamani IS NULL`, [d.kimlik]);
   });
 });
 

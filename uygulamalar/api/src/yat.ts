@@ -93,16 +93,25 @@ export async function yatBulVeyaAc(c: Db, g: YatGirdisi, kullanici: string): Pro
     [g.adi.trim(), g.tur ?? anaVeriTuru(mm?.tekne_turu ?? null), g.bayrak ?? null, g.kullanim ?? null, g.klas ?? null, g.klasKurulusu ?? null, g.turkiyeKalisBitis ?? null, g.sicil ?? null, g.govdeNo ?? null, g.imoNo ?? null,
       mm?.kimlik ?? null, g.markaDiger ?? null, g.modelDiger ?? null, mm ? null : 'Bekliyor', mm && (anaBoy !== null || anaGovde || mm.tahrik_turu) ? 'Katalogdan – teyit bekliyor' : null /* YG-094: katalogdan gelen tahrik de teyit bekler */, g.uretimYili ?? null, boy, govde, mm?.tahrik_turu ?? null,
       boy === null ? null : anaBoy !== null ? 'Ana veri (katalog)' : 'İhbar beyanı', govde === 'Bilinmiyor' ? null : anaGovde ? 'Ana veri (katalog)' : 'İhbar beyanı', kullanici]);
-  // YG-093: listede olmayan model geçici kayıttır; aynı marka-model için açık onay yoksa Teknik Müdüre onay kartı açılır.
-  const md = g.markaDiger?.trim(); const mo = g.modelDiger?.trim();
-  if (!mm && md && mo && !/^bilinmiyor$/i.test(md) && !/^bilinmiyor$/i.test(mo) && !(await c.query(`SELECT 1 FROM is_karti WHERE tur = 'Marka Model Onayı' AND durum = 'Bekliyor' AND lower(ozet) = lower($1)`, [`${md} / ${mo}`])).rowCount) {
-    const { kartAc } = await import('./is_motoru.js');
-    // YG-1528: Teknik Müdür teknik bilgiler için görüş verir (Onaya Gönder), Ticari İşler Direktörü ana veriye eklemeyi onaylar.
-    const rol = (await c.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Teknik Müdür'`)).rows[0]?.kimlik as string | undefined;
-    const btd = (await c.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Ticari İşler Direktörü'`)).rows[0]?.kimlik as string | undefined;
-    if (rol) await kartAc(c, { tur: 'Marka Model Onayı', baslik: `Marka–Model Listesine Ekleme · ${md} ${mo}`, ozet: `${md} / ${mo}`, hazirlayan: kullanici, zincir: btd ? [rol, btd] : [rol], nesneTuru: 'Yat', nesneKimligi: rows[0].kimlik });
-  }
+  // YG-093: listede olmayan model geçici kayıttır. MRK-3: onay kartı Operasyon Müdürüne açılır (ihbarda henüz dosya yoktur; rolün sahiplerine).
+  if (!mm && g.markaDiger && g.modelDiger) await markaModelOnayKartiAc(c, { markaDiger: g.markaDiger, modelDiger: g.modelDiger, yat: rows[0].kimlik, hazirlayan: kullanici });
   return { kimlik: rows[0].kimlik, yeni: true };
+}
+
+/**
+ * YG-093, MRK-3 (CEO 31.12.2026): listede olmayan (elle yazılan) marka ve model Operasyon Müdürünün onayıyla seçim listesine eklenir. Kart dosyanın
+ * Operasyon Müdürüne açılır; dosya yoksa, Operasyon Müdürü atanmamışsa ya da kaydı kendisi yazdıysa (kendi kaydını onaylayamaz) rolün sahiplerine açılır.
+ * İki taraftan biri Bilinmiyor ise veya aynı ad için bekleyen kart varsa kart açılmaz. Eski iki kademeli akış (Teknik Müdür görüşü, Ticari İşler Direktörü onayı) kalktı.
+ */
+export async function markaModelOnayKartiAc(c: Db, g: { markaDiger: string; modelDiger: string; yat: string; hazirlayan: string; dosya?: string }): Promise<void> {
+  const md = g.markaDiger.trim(); const mo = g.modelDiger.trim();
+  if (!md || !mo || /^bilinmiyor$/i.test(md) || /^bilinmiyor$/i.test(mo)) return;
+  if ((await c.query(`SELECT 1 FROM is_karti WHERE tur = 'Marka Model Onayı' AND durum = 'Bekliyor' AND lower(ozet) = lower($1)`, [`${md} / ${mo}`])).rowCount) return;
+  const rol = (await c.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Operasyon Müdürü'`)).rows[0]?.kimlik as string | undefined;
+  if (!rol) return;
+  const kisi = g.dosya ? (await c.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Operasyon Müdürü' AND bitis_zamani IS NULL ORDER BY olusturma_zamani DESC LIMIT 1`, [g.dosya])).rows[0]?.kullanici_ref as string | undefined : undefined;
+  const { kartAc } = await import('./is_motoru.js');
+  await kartAc(c, { tur: 'Marka Model Onayı', baslik: `Marka–Model Listesine Ekleme · ${md} ${mo}`, ozet: `${md} / ${mo}`, hazirlayan: g.hazirlayan, zincir: [rol], ...(kisi && kisi !== g.hazirlayan ? { sahipKullanici: kisi } : {}), nesneTuru: 'Yat', nesneKimligi: g.yat });
 }
 
 kapanisKaydet('Marka Model Onayı', async (c, k, karar) => {
@@ -113,7 +122,7 @@ kapanisKaydet('Marka Model Onayı', async (c, k, karar) => {
   const mk = (await c.query(`SELECT marka_kodu FROM yat_marka_model WHERE tr_norm(marka) = tr_norm($1) LIMIT 1`, [md])).rows[0]?.marka_kodu
     ?? `MRK-${String(Number((await c.query(`SELECT coalesce(max(substring(marka_kodu from 5)::int), 0) n FROM yat_marka_model WHERE marka_kodu ~ '^MRK-[0-9]+$'`)).rows[0].n) + 1).padStart(4, '0')}`;
   const id = (await yatMarkaModelEkleYat(c, [mk, md, mo])).rows[0].kimlik;
-  // YMM-K4 (CEO 24.12.2026): onaylanan Diğer marka-model seçim listesine girer; kaynağı yatın ruhsatı ve Teknik Müdür onayıdır.
+  // YMM-K4 (CEO 24.12.2026), MRK-3 (CEO 31.12.2026): onaylanan Diğer marka-model seçim listesine Doğrulandı olarak girer (YMM-K2); kaynağı yatın ruhsatı ve Operasyon Müdürü onayıdır.
   await yatMarkaModelKayitGuncelle(c, { kimlik: id }, { dogrulama: 'Doğrulandı' });
   await c.query(`UPDATE yat SET marka_model_ref = $3, diger_onay_durumu = 'Onaylandı' WHERE marka_model_ref IS NULL AND lower(marka_diger) = lower($1) AND lower(model_diger) = lower($2)`, [md, mo, id]);
 });

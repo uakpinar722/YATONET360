@@ -9,7 +9,7 @@ import { Blok, DosyaBaglami, OturumBaglami, bekleyenSayilari } from './SiradakiA
 import { FotografListesi } from './FotografListesi';
 import { bolumAc } from './DosyaBag';
 import { bekleyenIhbar, ihbarAlindi } from './DosyaBag';
-import { BILINMIYOR, MARKA_YARDIM, MarkaAra, MarkaModelAlani, MarkaYonlendirme, markaHazir, type MarkaGirdisi } from './YatMarka';
+import { MARKA_YARDIM, MarkaModelAlani, markaHazir, type MarkaGirdisi, type Model } from './YatMarka';
 import { TahrikSecimi, tahrikEksik } from './TahrikSecimi';
 import { DurumSatiri } from './DurumSatiri';
 import { Aciklama, ay } from './Aciklama';
@@ -215,14 +215,11 @@ function IhbarFormu({ bitti }: { bitti: (id?: string) => void }) {
   const [sgElle, setSgElle] = useTaslakDurum('ihbar:yeni', 'sgElle', false); const yerler = useYerAdlari(); const sigortalar = useSigortaAdlari(); // ARM-1
   const [konum, setKonum] = useTaslakDurum('ihbar:yeni', 'konum', ''); const [durum, setDurum] = useTaslakDurum('ihbar:yeni', 'durum', ''); const [iKisi, setIKisi] = useTaslakDurum('ihbar:yeni', 'iKisi', ''); const [ozet, setOzet] = useTaslakDurum('ihbar:yeni', 'ozet', ''); const [acil, setAcil] = useTaslakDurum('ihbar:yeni', 'acil', false); const [dil, setDil] = useTaslakDurum('ihbar:yeni', 'dil', 'Türkçe');
   const [cevap, setCevap] = useTaslakDurum<Record<string, string>>('ihbar:yeni', 'cevap', {}); const [oneri, setOneri] = useState('Normal'); const [oncelik, setOncelik] = useTaslakDurum('ihbar:yeni', 'oncelik', ''); const [onG, setOnG] = useTaslakDurum('ihbar:yeni', 'onG', '');
-  const [yTur, setYTur] = useTaslakDurum('ihbar:yeni', 'yTur', ''); const [yAd, setYAd] = useTaslakDurum('ihbar:yeni', 'yAd', ''); const [ayniAd, setAyniAd] = useState(0); const [marka, setMarka] = useTaslakDurum('ihbar:yeni', 'marka', ''); const [, setMarkalar] = useState<{ marka: string }[]>([]); const [modeller, setModeller] = useState<{ kimlik: string; model: string; boy_m: number | null; govde_malzemesi: string | null }[]>([]);
-  const [modelId, setModelId] = useTaslakDurum('ihbar:yeni', 'modelId', ''); const [diger, setDiger] = useTaslakDurum('ihbar:yeni', 'diger', false); const [dMarka, setDMarka] = useTaslakDurum('ihbar:yeni', 'dMarka', ''); const [dModel, setDModel] = useTaslakDurum('ihbar:yeni', 'dModel', ''); const [boy, setBoy] = useTaslakDurum('ihbar:yeni', 'boy', ''); const [kalis, setKalis] = useTaslakDurum('ihbar:yeni', 'kalis', ''); const [klasK, setKlasK] = useTaslakDurum('ihbar:yeni', 'klasK', ''); const [govde, setGovde] = useTaslakDurum('ihbar:yeni', 'govde', 'Bilinmiyor'); const [bayrak, setBayrak] = useTaslakDurum('ihbar:yeni', 'bayrak', 'Türkiye'); const [kullanim, setKullanim] = useTaslakDurum('ihbar:yeni', 'kullanim', 'Özel'); const [klas, setKlas] = useTaslakDurum('ihbar:yeni', 'klas', 'Bilinmiyor'); const [yil, setYil] = useTaslakDurum('ihbar:yeni', 'yil', ''); const [garanti, setGaranti] = useTaslakDurum('ihbar:yeni', 'garanti', '');
+  const [yTur, setYTur] = useTaslakDurum('ihbar:yeni', 'yTur', ''); const [yAd, setYAd] = useTaslakDurum('ihbar:yeni', 'yAd', ''); const [ayniAd, setAyniAd] = useState(0); const [marka, setMarka] = useTaslakDurum('ihbar:yeni', 'marka', ''); const [mm, setMm] = useTaslakDurum<MarkaGirdisi>('ihbar:yeni', 'mm', {}); const [secili, setSecili] = useState<Model | undefined>();
+  const [boy, setBoy] = useTaslakDurum('ihbar:yeni', 'boy', ''); const [kalis, setKalis] = useTaslakDurum('ihbar:yeni', 'kalis', ''); const [klasK, setKlasK] = useTaslakDurum('ihbar:yeni', 'klasK', ''); const [govde, setGovde] = useTaslakDurum('ihbar:yeni', 'govde', 'Bilinmiyor'); const [bayrak, setBayrak] = useTaslakDurum('ihbar:yeni', 'bayrak', 'Türkiye'); const [kullanim, setKullanim] = useTaslakDurum('ihbar:yeni', 'kullanim', 'Özel'); const [klas, setKlas] = useTaslakDurum('ihbar:yeni', 'klas', 'Bilinmiyor'); const [yil, setYil] = useTaslakDurum('ihbar:yeni', 'yil', ''); const [garanti, setGaranti] = useTaslakDurum('ihbar:yeni', 'garanti', '');
   const [sahipAd, setSahipAd] = useTaslakDurum('ihbar:yeni', 'sahipAd', ''); const [sahipTel, setSahipTel] = useTaslakDurum('ihbar:yeni', 'sahipTel', ''); const [sahipEp, setSahipEp] = useTaslakDurum('ihbar:yeni', 'sahipEp', ''); const [sigortaci, setSigortaci] = useTaslakDurum('ihbar:yeni', 'sigortaci', ''); const [hasarNo, setHasarNo] = useTaslakDurum('ihbar:yeni', 'hasarNo', '');
   useEffect(() => { void istek<Secenek>('/ihbar/secenek').then((x) => { setS(x); setTur((t) => t || (x.turler[0] ?? '')); setYTur((t) => t || (x.tekneTuru[0] ?? '')); }) /* DMO-6: geri gelen taslak korunur */.catch((e) => setHata(e.message)); }, []);
   useEffect(() => { void istek<{ onerilen: string }>('/ihbar/oncelik-oner', { cevaplar: cevap, acil }).then((r) => { setOneri(r.onerilen); setOncelik(''); }).catch(() => {}); }, [cevap, acil]);
-  useEffect(() => { if (marka.length < 1 || diger) { setMarkalar([]); return; } void istek<{ marka: string }[]>(`/yat/marka?q=${encodeURIComponent(marka)}`).then((l) => { setMarkalar(l); const es = l.find((m) => m.marka.toLocaleLowerCase('tr') === marka.toLocaleLowerCase('tr')); if (es) modelAl(es.marka); else { setModeller([]); setModelId(''); } }).catch(() => {}); }, [marka, diger]);
-  const modelAl = (m: string) => { setModelId(''); void istek<typeof modeller>(`/yat/model?marka=${encodeURIComponent(m)}`).then(setModeller).catch(() => {}); };
-  const secili = modeller.find((m) => m.kimlik === modelId);
   const buYil = new Date().getFullYear();
   const garantiAcik = !yil || buYil - Number(yil) <= 5;
   const gonder = async (e: FormEvent) => {
@@ -232,7 +229,7 @@ function IhbarFormu({ bitti }: { bitti: (id?: string) => void }) {
         ...(altForm ? { alternatifFormNo: altNo, bildirimZamani: altZaman ? new Date(altZaman).toISOString() : undefined } : {}),
         kanal, sahibiAdi: ad, sahibiTuru: tur, sahibiTuruAciklama: turAcik, telefon: tel, eposta: ep || undefined, konum, yatDurumu: durum, ihtiyac: ozet, iletisimKisileri: iKisi || undefined, acil, cevaplar: cevap, oncelik: oncelik || undefined, oncelikGerekcesi: onG || undefined, dil, sigortaci: sigortaci || undefined, hasarNo: hasarNo || undefined,
         yatSahibi: sahipAd ? { ad: sahipAd, telefon: sahipTel || undefined, eposta: sahipEp || undefined } : undefined,
-        yat: { adi: yAd, tur: yTur, markaModelId: modelId || undefined, markaDiger: diger ? dMarka : undefined, modelDiger: diger ? dModel : undefined, boy: boy ? sayiOku(boy, false) : undefined, govde, bayrak, kullanim, klas, uretimYili: yil ? Number(yil) : undefined, turkiyeKalisBitis: kalis || undefined, klasKurulusu: klasK || undefined },
+        yat: { adi: yAd, tur: yTur, markaModelId: mm.markaModelId, markaDiger: mm.markaModelId ? undefined : mm.markaDiger?.trim(), modelDiger: mm.markaModelId ? undefined : mm.modelDiger?.trim(), boy: boy ? sayiOku(boy, false) : undefined, govde, bayrak, kullanim, klas, uretimYili: yil ? Number(yil) : undefined, turkiyeKalisBitis: kalis || undefined, klasKurulusu: klasK || undefined },
       });
       taslakTemizle('ihbar:yeni'); // DMO-6
       bitti(r.kimlik);
@@ -259,19 +256,8 @@ function IhbarFormu({ bitti }: { bitti: (id?: string) => void }) {
       <div className="yan"><label htmlFor="i-ytur">1. Tekne Türü</label><select id="i-ytur" value={yTur} onChange={(e) => setYTur(e.target.value)}>{s.tekneTuru.map((x) => <option key={x}>{x}</option>)}</select>
       <label htmlFor="i-yad">2. Yat Adı</label><input id="i-yad" value={yAd} onChange={(e) => setYAd(e.target.value)} onBlur={() => { const q = yAd.trim(); if (q.length < 2) { setAyniAd(0); return; } void istek<{ yat_adi: string }[]>(`/yat/ara?q=${encodeURIComponent(q)}`).then((l) => setAyniAd(l.filter((x) => x.yat_adi.trim().toLocaleLowerCase('tr') === q.toLocaleLowerCase('tr')).length)).catch(() => setAyniAd(0)); }} /></div>
       {ayniAd > 0 && <DurumSatiri tur="dikkat" bas={<>Aynı adlı {ayniAd} yat kaydı var</>}>Ad tekillik ölçütü değildir; gövde no (HIN), IMO veya sicil bilgisiyle doğru yatı seçiniz.</DurumSatiri>}
-      {/* MRK-1 / MRK-2 (CEO 30.12.2026): eski Diğer onay kutusu yerine iki seçenek düğmesi; Marka ve Model eşit iki sütun, düğmeler aynı ızgarada. */}
-      {diger && dMarka === BILINMIYOR && dModel === BILINMIYOR ? <div className="mm-cip"><span className="rozet gri">Marka / model: Bilinmiyor</span><button type="button" className="secim-cip" onClick={() => { setDiger(false); setDMarka(''); setDModel(''); }}>Değiştir</button></div> : <>
-      <div className="mm-iki mm-izgara">
-        {!diger ? <>
-          <div><label htmlFor="i-marka">3. Marka</label><MarkaAra id="i-marka" deger={marka} degis={setMarka} /></div>
-          <div><label htmlFor="i-model">Model</label><select id="i-model" value={modelId} disabled={!modeller.length} onChange={(e) => setModelId(e.target.value)}><option value="">{modeller.length ? 'Seçiniz' : 'Önce markayı seçiniz'}</option>{modeller.map((m) => <option key={m.kimlik} value={m.kimlik}>{m.model}</option>)}</select></div>
-        </> : <>
-          <div><label htmlFor="i-dm">3. Marka (Listede Olmayan)</label><input id="i-dm" value={dMarka} onChange={(e) => setDMarka(e.target.value)} /></div>
-          <div><label htmlFor="i-dmo">Model (Listede Olmayan)</label><input id="i-dmo" value={dModel} onChange={(e) => setDModel(e.target.value)} /></div>
-        </>}
-        {/* MRK-3 (CEO 31.12.2026): iki düğme yerine "Listede bulamazsanız: Elle Yaz · Bilinmiyor" yönlendirme satırı; davranış aynı */}
-        <MarkaYonlendirme elle={diger} listeyeDon={() => { setDiger(false); setDMarka(''); setDModel(''); }} elleYaz={() => { setDiger(true); setModelId(''); }} bilinmiyor={() => { setDiger(true); setModelId(''); setMarka(''); setDMarka(BILINMIYOR); setDModel(BILINMIYOR); }} />
-      </div></>}
+      {/* MRK-3 (CEO 31.12.2026): ortak marka ve model bileşeni; Marka listesinde en üstte Bilinmiyor, en altta Diğer; Model açılır listesinde Bilinmiyor ve Diğer. */}
+      <MarkaModelAlani id="i-mm" etiketOnek="3. " deger={mm} degis={setMm} markaMetni={marka} markaMetniDegis={setMarka} modelSecildi={setSecili} />
       {secili?.boy_m ? <Aciklama>{`Boy: ${ay(secili.boy_m)} m (Katalogdan – Teyit Bekliyor)`}</Aciklama> : <><label htmlFor="i-boy">4. Yaklaşık Boy (m)</label><input id="i-boy" inputMode="decimal" value={boy} onChange={(e) => setBoy(e.target.value)} /></>}
       {secili?.govde_malzemesi ? <Aciklama>{`Gövde: ${ay(secili.govde_malzemesi)} (Katalogdan – Teyit Bekliyor)`}</Aciklama> : <><label htmlFor="i-govde">5. Gövde Malzemesi</label><select id="i-govde" value={govde} onChange={(e) => setGovde(e.target.value)}>{s.govde.map((x) => <option key={x}>{x}</option>)}</select></>}
       <label htmlFor="i-bayrak">6. Bayrak</label><UlkeSecimi id="i-bayrak" deger={bayrak} degis={setBayrak} />{/* LST-1 */}
@@ -732,7 +718,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
                 setYMarka({}); setYatDuzelt(false); setYatKayit(true); await yukle();
               } catch (x) { setHata((x as Error).message); window.scrollTo(0, 0); }
             };
-            return <><EksikSatiri eksik={eksik} eylem="Yat bilgisi kaydedilemez" alanlar={eksik.map((a) => ({ ad: a, id: a.startsWith('Diğer') ? 'y-t-d' : `ym-${id}-dm`, dolu: false }))} />
+            return <><EksikSatiri eksik={eksik} eylem="Yat bilgisi kaydedilemez" alanlar={eksik.map((a) => ({ ad: a, id: a.startsWith('Diğer') ? 'y-t-d' : yMarka.markaDiger?.trim() ? `ym-${id}-do` : `ym-${id}-dm`, dolu: false }))} />
               <div className="dugmeler sag"><button type="button" className="btn2 birincil" disabled={eksik.length > 0} onClick={() => void kaydet()}>Yat Bilgisini Kaydet</button>{yatDuzelt && <button type="button" className="btn2" onClick={() => setYatDuzelt(false)}>Vazgeç</button>}</div></>;
           })()}</>}
         {yatKayit && <DurumSatiri tur="tamam" bas="Yat bilgisi kaydedildi." />}

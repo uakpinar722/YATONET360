@@ -13,7 +13,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { atamaUstMakamlari, rolAlicilari, rolSahipleri } from './makam.js';
 import { DURAK_SN, altNumara, sureBaslat, sureBitir, sureRengi } from './sure.js';
 import { surumCakismasi } from './surum.js';
-import { UUID, maskeTckn, anahtarla, istanbulBugun } from './yat.js';
+import { UUID, maskeTckn, anahtarla, istanbulBugun, markaModelOnayKartiAc } from './yat.js';
 import { etkinRoller, izinGerekli, kullaniciIzinleri } from './yetki.js';
 import { DOSYA_TABLOSU } from './karar_kontrol.js';
 import { belgeGuncelle, belgeIncelemeYaz, dosyaPaylasimlariniIptalEt } from './belge_arayuz.js';
@@ -302,10 +302,10 @@ async function markaModelKartiniKapat(db: Db, yat: string, md: string, mo: strin
   await izYaz(db, { aktor: yapan, eylem: 'Marka Model Onayı Kartı Kapandı', nesneTuru: 'Yat', nesneKimligi: yat, yeni: { markaDiger: md, modelDiger: mo }, gerekce: 'Doğrulanmış modele geçildi', sonuc: 'Başarılı' });
 }
 /**
- * CEO 17.12.2026, YG-093, YG-1528: yatın marka ve modeli (listeden veya "Diğer"); Diğer adına Marka Model Onayı kartı açılır. Hata metni veya null döner.
+ * CEO 17.12.2026, YG-093, YG-1528: yatın marka ve modeli (listeden veya "Diğer"); Diğer adına Marka Model Onayı kartı dosyanın Operasyon Müdürüne açılır (MRK-3). Hata metni veya null döner.
  * Dosya sayfası (Marka ve Modeli Kaydet) ve F3 açılış ekranı aynı işlevi kullanır.
  */
-export async function yatMarkaYaz(db: Db, yat: string, g: YatGirdisi, yapan: Yapan): Promise<string | null> {
+export async function yatMarkaYaz(db: Db, yat: string, g: YatGirdisi, yapan: Yapan, dosya?: string): Promise<string | null> {
   if (g.markaModelId) {
     if (!UUID.test(g.markaModelId) || !(await db.query(`SELECT 1 FROM yat_marka_model WHERE kimlik = $1`, [g.markaModelId])).rowCount) return 'Marka veya model bulunamadı.';
     const once = (await db.query(`SELECT marka_diger, model_diger FROM yat WHERE kimlik = $1 AND marka_model_ref IS NULL`, [yat])).rows[0] as { marka_diger: string | null; model_diger: string | null } | undefined;
@@ -315,10 +315,7 @@ export async function yatMarkaYaz(db: Db, yat: string, g: YatGirdisi, yapan: Yap
     const md = g.markaDiger?.trim() ?? ''; const mo = g.modelDiger?.trim() ?? '';
     if (!md || !mo) return '"Diğer" seçildiğinde marka ve modeli yazınız; bilinmiyorsa "Bilinmiyor" yazınız.';
     await yatKayitGuncelle(db, { kimlik: esit(yat) }, { marka_model_ref: null, marka_diger: md, model_diger: mo, diger_onay_durumu: 'Bekliyor' });
-    if (!/^bilinmiyor$/i.test(md) && !/^bilinmiyor$/i.test(mo) && !(await db.query(`SELECT 1 FROM is_karti WHERE tur = 'Marka Model Onayı' AND durum = 'Bekliyor' AND lower(ozet) = lower($1)`, [`${md} / ${mo}`])).rowCount) {
-      const btd = (await db.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Ticari İşler Direktörü'`)).rows[0]?.kimlik as string | undefined;
-      await kartAc(db, { tur: 'Marka Model Onayı', baslik: `Marka–Model Listesine Ekleme · ${md} ${mo}`, ozet: `${md} / ${mo}`, hazirlayan: yapan.kullanici, zincir: btd ? [await rolId(db, 'Teknik Müdür'), btd] : [await rolId(db, 'Teknik Müdür')], nesneTuru: 'Yat', nesneKimligi: yat });
-    }
+    await markaModelOnayKartiAc(db, { markaDiger: md, modelDiger: mo, yat, hazirlayan: yapan.kullanici, dosya }); // MRK-3: dosyanın Operasyon Müdürüne (yoksa rolün sahiplerine)
   }
   await izYaz(db, { aktor: yapan.kullanici, oturum: yapan.oturum, eylem: 'Yat Marka ve Modeli Girildi', nesneTuru: 'Yat', nesneKimligi: yat, yeni: { markaModelId: g.markaModelId ?? null, markaDiger: g.markaDiger ?? null, modelDiger: g.modelDiger ?? null }, sonuc: 'Başarılı', adres: yapan.adres, iliski: yapan.iliski });
   return null;
@@ -1197,7 +1194,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     // Listede olmayan marka-model "Diğer" ile yazılır ve açılıştaki gibi Marka Model Onayı kartı açılır (YG-093, YG-1528).
     const yapan = { kullanici: o.kullanici, oturum: o.oturum, adres: i.ip, iliski: i.id };
     if (g.markaModelId || g.markaDiger !== undefined || g.modelDiger !== undefined) {
-      const h = await yatMarkaYaz(b.db, d.yat_ref, g, yapan); if (h) return y.code(400).send({ hata: h });
+      const h = await yatMarkaYaz(b.db, d.yat_ref, g, yapan, id); if (h) return y.code(400).send({ hata: h }); // MRK-3: onay kartı bu dosyanın Operasyon Müdürüne
       if (g.boy === undefined && !g.govde && !g.tahrik && !g.teyit) return bitir();
     }
     { const h = await yatTeknikYaz(b.db, d.yat_ref, g, yapan); if (h) return y.code(400).send({ hata: h }); }

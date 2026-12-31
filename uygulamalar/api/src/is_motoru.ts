@@ -168,7 +168,8 @@ export async function kartAc(db: Pool | PoolClient, g: KartGirdisi): Promise<str
   if (uzmanDuzeltildi) await izYaz(db, { aktor: g.hazirlayan ?? null, eylem: 'Uzman Son Makam Direktöre Yönlendirildi', nesneTuru: g.tur, nesneKimligi: id, eski: { zincir: ilkZincir }, yeni: { zincir: g.zincir }, gerekce: 'R01: uzmanlar onay vermez; son onay rolün bağlı olduğu makama geçti, uzman ara kademede kontrol eder (EKS6-T1).', sonuc: 'Başarılı' });
   if (atlanan.length) await izYaz(db, { aktor: g.hazirlayan ?? null, eylem: 'Görev Ayrılığı Kademe Atlaması', nesneTuru: g.tur, nesneKimligi: id, eski: { zincir: ilkZincir }, yeni: { zincir: g.zincir, atlanan }, gerekce: 'Makamın sahipleri görev ayrılığına takıldığı için onay bir üst makama geçti.', sonuc: 'Başarılı' });
   if (ilkKademe) { const ara: string[] = []; for (const r of g.zincir!.slice(0, ilkKademe)) ara.push(...await rolSahipleri(db, r)); await bildir(db, { olay: `kart-ara:${id}`, kullanicilar: ara, baslik: `Bilgi: Doğrudan Son Makama Gitti: ${g.baslik}`, oncelik: g.oncelik, isRef: id }); }
-  const hedef = kategori === 'onay' ? await rolSahipleri(db, g.zincir![ilkKademe]!) : g.sahipKullanici ? [g.sahipKullanici] : await rolSahipleri(db, g.sahipRol!);
+  // MRK-3 (CEO 31.12.2026): kişiye verilmiş onay kartı (ör. dosyanın Operasyon Müdürü) ilk kademede yalnız o kişiye (ve vekiline) düşer.
+  const hedef = kategori === 'onay' ? (g.sahipKullanici && ilkKademe === 0 ? [g.sahipKullanici] : await rolSahipleri(db, g.zincir![ilkKademe]!)) : g.sahipKullanici ? [g.sahipKullanici] : await rolSahipleri(db, g.sahipRol!);
   await bildir(db, { olay: `kart-ac:${id}`, kullanicilar: hedef.filter((k) => k !== g.hazirlayan), baslik: `Yeni İş: ${g.baslik}`, ozet: g.ozet ?? null, isRef: id, oncelik: g.oncelik, eposta: true });
   return id;
 }
@@ -252,9 +253,10 @@ export function isYollari(s: FastifyInstance, b: Baglam) {
               (SELECT rol_adi FROM rol WHERE kimlik = k.zincir[k.kademe + 2]) AS sonraki_rol, (SELECT rol_adi FROM rol WHERE kimlik = k.zincir[k.kademe + 1]) AS makam, k.zincir[k.kademe + 1] = ANY($3) AS vekaleten
          FROM is_karti k LEFT JOIN kullanici_hesabi h ON h.kimlik = k.hazirlayan_ref
         WHERE k.durum = 'Bekliyor' AND k.kategori = 'onay' AND k.zincir[k.kademe + 1] = ANY($1)
+          AND (k.sahip_kullanici_ref IS NULL OR k.kademe > 0 OR k.sahip_kullanici_ref = $2 OR k.sahip_kullanici_ref = ANY($4::text[])) -- MRK-3: kişiye verilmiş onay kartı
           AND k.hazirlayan_ref IS DISTINCT FROM $2
           AND NOT EXISTS (SELECT 1 FROM is_karti_adim a WHERE a.is_ref = k.kimlik AND a.yapan_ref = $2 AND a.kademe <> k.kademe AND a.kimlik > ${SON_GONDERIM})
-        ORDER BY CASE k.oncelik WHEN 'Kritik' THEN 0 WHEN 'Yüksek' THEN 1 ELSE 2 END, k.son_zaman NULLS LAST, k.olusturma_zamani`, [roller, kullanici, vekilRoller]);
+        ORDER BY CASE k.oncelik WHEN 'Kritik' THEN 0 WHEN 'Yüksek' THEN 1 ELSE 2 END, k.son_zaman NULLS LAST, k.olusturma_zamani`, [roller, kullanici, vekilRoller, asiller]);
     const islem = await b.db.query(
       // GMYB-T14 (CEO 21.12.2026): kaynak_rol, kartın kişiye hangi rolü (sahip veya üst rol; vekâlet dahil) adına geldiğidir; çok rollü kişide kartta rozetle yazar.
       // EKSD-33 (CEO 22.12.2026): yukseltme, kartın kişiye yalnız gecikme yükseltmesiyle (üst rol) geldiğini söyler; iş sahibinde kalır, ekranda özet satırına iner.
@@ -402,7 +404,7 @@ export function isYollari(s: FastifyInstance, b: Baglam) {
       } else if (karar === 'Yeniden Gönder') {
         if (k.durum !== 'İade Edildi' || k.hazirlayan_ref !== o.kullanici) return dur(403, 'Bu işlem için yetkiniz bulunmamaktadır.');
         yeni = { durum: 'Bekliyor', kademe: 0, kapanir: false };
-        hedef = await rolSahipleri(c, k.zincir[0]); baslik = `Yeniden Gönderildi: ${k.baslik}`;
+        hedef = k.sahip_kullanici_ref ? [k.sahip_kullanici_ref] : await rolSahipleri(c, k.zincir[0]); baslik = `Yeniden Gönderildi: ${k.baslik}`; // MRK-3
       } else if (karar === 'İncelendi') { // YG-1694
         if (!(k.tur in INCELEME_TURLERI) || k.kategori === 'onay' || k.durum !== 'Bekliyor' || !(k.sahip_kullanici_ref === o.kullanici || asiller.includes(k.sahip_kullanici_ref) || roller.includes(k.sahip_rol_ref) || roller.includes(k.ust_rol_ref))) return dur(403, 'Bu işlem için yetkiniz bulunmamaktadır.');
         yeni = { durum: 'Tamamlandı', kademe: k.kademe, kapanir: true }; baslik = `İncelendi: ${k.baslik}`;
@@ -419,6 +421,8 @@ export function isYollari(s: FastifyInstance, b: Baglam) {
         const makamAdi = async () => (makam ? (await c.query(`SELECT rol_adi FROM rol WHERE kimlik = $1`, [makam])).rows[0]?.rol_adi as string | undefined : undefined) ?? 'onay silsilesindeki sıradaki';
         if (k.kategori === 'onay' && k.hazirlayan_ref === o.kullanici) return dur(403, `Kendi hazırladığınız kaydı onaylayamazsınız; onay ${await makamAdi()} makamındadır ve bu makamın başka bir sahibi onaylar.`);
         if (k.kategori !== 'onay' || !makam || !roller.includes(makam)) return dur(403, 'Bu işlem için yetkiniz bulunmamaktadır.');
+        // MRK-3 (CEO 31.12.2026): ilk kademesi kişiye verilmiş onay kartında (ör. dosyanın Operasyon Müdürü) karar o kişide veya vekilindedir.
+        if (k.kademe === 0 && k.sahip_kullanici_ref && k.sahip_kullanici_ref !== o.kullanici && !asiller.includes(k.sahip_kullanici_ref)) return dur(403, 'Bu onay dosyanın atanmış rol sahibine açılmıştır.');
         // YG-1034, YG-990: hazırlayan veya zincirde daha önce karar veren aynı kaydı onaylayamaz.
         const once = await c.query(`SELECT 1 FROM is_karti_adim a WHERE a.is_ref = $1 AND a.yapan_ref = $2 AND a.kademe <> $3 AND a.kimlik > (SELECT coalesce(max(g.kimlik), 0) FROM is_karti_adim g WHERE g.is_ref = $1 AND g.karar IN ${TUR_BASI})`, [id, o.kullanici, k.kademe]);
         if (k.hazirlayan_ref === o.kullanici || once.rowCount) return dur(403, 'Kendi hazırladığınız veya daha önce karar verdiğiniz kaydı onaylayamazsınız.');
