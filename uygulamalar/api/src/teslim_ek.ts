@@ -251,6 +251,9 @@ export async function teslimeHazirYaz(c: PoolClient, id: string, webAdresi: stri
   return gs;
 }
 
+/** SDL-K14: zamanlayıcının çağırdığı kendiliğinden İlerleme Özeti gönderimi (yollar kaydedilince bağlanır). */
+export let ilerlemeOzetiKendiliginden: ((dosya: string, kullanici: string) => Promise<{ kod: number; govde: Record<string, any> }>) | null = null;
+
 export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
@@ -416,7 +419,7 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
     .map((r) => ({ anahtar: `B:${r.belge}`, ad: r.ad as string, surum: r.surum as string, depo_anahtari: r.depo_anahtari as string, uzanti: r.uzanti as string }));
   // YG-555, YG-787 (BLD-93, CEO 17.11.2026): Müşteri İlerleme Özeti; yalnız fiziksel ilerleme; firma, fiyat ve finansal oran yazılmaz. Sigortaya, eksperine
   // ve isteyen acente/brokere çift teyitle gider (ADM-3 A, ADM45-K2 A; eski MT-6 kuralı değişti).
-  s.post('/dosya/:id/ilerleme-ozeti', oturumlu, async (i, y) => {
+  const ozetGonder = async (i: any, y: FastifyReply) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { sonrakiAdim?: string; gorseller?: string[] };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
     // T3-136: Dosya Sorumlusu izindeyken özeti dosyanın Yedek Sorumlusu da gönderir (iç ilerleme raporundaki yetkiyle aynı).
@@ -461,7 +464,8 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
     return ilerlemeOzetiDisAlicilara(c, id, d, ek, o.kullanici, { tarih: tr, oran, teslim: tes, sonraki: sonraki, teslimHam: d.teslim });
     });
     return { tamam: true, belgeSurumu: ek, gonderim, yatSahibine, duzeltme: Boolean(onceki) };
-  });
+  };
+  s.post('/dosya/:id/ilerleme-ozeti', oturumlu, ozetGonder);
   // ADM45-K2 A (CEO 27.12.2026): dosyadaki Sigorta Brokeri / Acentesi tarafı istemesi halinde ilerleme özetini e-postayla alır. İşareti Dosya Sorumlusu veya dosyanın
   // Operasyon Müdürü koyar/kaldırır; iz kaydı yazılır. İşaretli ve e-postası olan taraf, özetin sigorta/eksper gönderimiyle aynı çift teyitte alıcılara eklenir.
   s.post('/dosya-tarafi/:id/ilerleme-ozeti', oturumlu, async (i, y) => {
@@ -479,7 +483,7 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
     return { ister };
   });
   // F4 (ADM-3 A): haftalık İlerleme Özeti taslağını program yazar (Dosya Sorumlusu düzeltip gönderir): iş emri kalemlerinin gerçekleşen ilerlemesinden sonraki adım.
-  s.get('/dosya/:id/ilerleme-ozeti/taslak', oturumlu, async (i, y) => {
+  const ozetTaslagi = async (i: any, y: FastifyReply) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!UUID.test(id) || o.grup !== 'LGM İç Rolü' || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
     const d = (await b.db.query(`SELECT d.ilerleme_yuzdesi, d.tahmini_teslim_tarihi::text teslim, d.dosya_niteligi FROM dosya d WHERE d.kimlik = $1`, [id])).rows[0];
@@ -491,7 +495,18 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
     const a = await ilerlemeDisAlicilari(b.db, id); const t = await sahip(id);
     const firma = (await firmaFotolari(b.db, id)).map((f) => ({ anahtar: f.anahtar, ad: f.ad })); // T3-127
     return { firmaFotolari: firma, sonrakiAdim, oran, teslim: d?.teslim ?? null, sigortaya: d?.dosya_niteligi === 'Sigorta bağlantılı', eksper: a.eksper.length > 0, acente: a.acente.length > 0, yatSahibiIletisimYok: !(t && (t.telefon || t.eposta)) };
-  });
+  };
+  s.get('/dosya/:id/ilerleme-ozeti/taslak', oturumlu, ozetTaslagi);
+  // SDL-K14 (CEO 31.12.2026): haftalık İlerleme Özetini program yazar ve gönderir (K1 deseni: dış alıcılara kendiliğinden gider, gönderen 60 dakika içinde Geri Çek der).
+  // Zamanlayıcı (hatirlatma_ek.ilerlemeOzetiIsle) Dosya Sorumlusu adına taslağı alır ve aynı gönderim işlevini çağırır; "İlerleme Özetini Gönder" kartı açılmaz.
+  ilerlemeOzetiKendiliginden = async (dosya: string, kullanici: string) => {
+    let kod = 200; const sahte = { code(n: number) { kod = n; return { send: (x: unknown) => ({ __sahte: true, x }) }; } } as unknown as FastifyReply;
+    const cagir = async (f: (i: any, y: FastifyReply) => Promise<unknown>, govde?: unknown) => { kod = 200; const r = await f({ oturum: { kullanici, oturum: null, grup: 'LGM İç Rolü' }, params: { id: dosya }, body: govde, ip: null, id: undefined }, sahte) as { __sahte?: boolean; x?: unknown }; return r && r.__sahte ? { kod, govde: r.x as Record<string, any> } : { kod: 200, govde: r as Record<string, any> }; };
+    try {
+      const t = await cagir(ozetTaslagi); if (t.kod !== 200) return t;
+      return await cagir(ozetGonder, { sonrakiAdim: t.govde.sonrakiAdim });
+    } catch (x) { return { kod: (x as { statusCode?: number }).statusCode ?? 500, govde: { hata: (x as Error).message } }; }
+  };
   s.post('/dosya/:id/teslime-hazir', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);

@@ -89,6 +89,8 @@ export const SISTEM_YAPAR = new Set(['BLD-37']);
  * yapar ve kayıt oluşunca durum dosya sayfasında görünür; işe başlama yazısı firma kabulüyle kendiliğinden gider. Eski açık kartlara dokunulmaz (kurulum eşitlemesi yok).
  */
 export const SDL_K9_ACILMAZ = new Set(['BLD-68', 'BLD-38']);
+/** SDL-K14 (CEO 31.12.2026): "Müşteri İlerleme Özetini Gönder" doğan görevi (BLD-02, BLD-93) kart olarak açılmaz; haftalık özeti program yazar ve gönderir. */
+export const SDL_K14_ACILMAZ = new Set(['BLD-02', 'BLD-93']);
 /** BGN-2 kurulum eşitlemesi: bekleyen BLD-37 doğan görevleri Yerine Geçti ile kapanır. */
 export async function bgn2DoganEsitle(c: Db0): Promise<number> {
   return (await import('./is_motoru.js')).kartlariKapat(c, { kaynakKod: [...SISTEM_YAPAR], durum: ['Bekliyor', 'İade Edildi'] }, 'Yerine Geçti');
@@ -172,7 +174,7 @@ export const PAKETLI_ATLANAN: Record<string, string[]> = { 'BLD-04': ['Teknik Uz
  *  "En kısa sürede" denen işin üst sınırı dosyanın öncelik ilk yanıt süresidir; "1 iş günü" 24 saattir (pazar, tatil ve gece kaydırmalı). Dışa giden metne süre yazılmaz. */
 export async function doganGorevAc(c: Db, kod: string, dosyaNo: string, olay: string, simdi = new Date()): Promise<number> {
   await doganGorevIletiKapat(c, kod, dosyaNo); // DGV-1: bu iletinin tamamladığı açık doğan görevler kapanır (yeni görev açılmadan önce)
-  if (SISTEM_YAPAR.has(kod) || SDL_K9_ACILMAZ.has(kod)) return 0; // BGN-2, SDL-K9
+  if (SISTEM_YAPAR.has(kod) || SDL_K9_ACILMAZ.has(kod) || SDL_K14_ACILMAZ.has(kod)) return 0; // BGN-2, SDL-K9, SDL-K14
   const tanim = (await c.query(`SELECT dogan_gorev FROM sablon_metni WHERE kod = $1 AND dil = 'tr' AND dogan_gorev IS NOT NULL AND dogan_gorev !~ '^\\s*[—-]?\\s*$' LIMIT 1`, [kod])).rows[0]?.dogan_gorev as string | undefined;
   if (!tanim) return 0;
   const d = (await c.query(`SELECT kimlik, oncelik, dosya_sorumlusu_ref FROM dosya WHERE dosya_no = $1`, [dosyaNo])).rows[0];

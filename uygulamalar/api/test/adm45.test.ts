@@ -71,7 +71,7 @@ describe('ADM-5 A: onay belgesi gönderimi yalnız eksper onayında', () => {
 
 describe('ADM-4 A: teslim tarihi ilk İlerleme Özetiyle', () => {
   const S: { dosya?: string; dosyaNo?: string; teslim?: string } = {};
-  it('iş başlayınca ayrı teslim tarihi gönderimi ve kartı açılmaz; yat sahibine İşe Başlandı gider, ilk ilerleme özeti görevi açılır', async () => {
+  it('iş başlayınca ayrı teslim tarihi gönderimi ve kartı açılmaz; yat sahibine İşe Başlandı gider, ilk ilerleme özeti görevi açılmaz (SDL-K14)', async () => {
     const d = await sigortaliDosya('H-ADM4'); S.dosya = d.kimlik; S.dosyaNo = d.dosyaNo;
     expect((await o.sup.query(`SELECT dosya_niteligi FROM dosya WHERE kimlik = $1`, [d.kimlik])).rows[0].dosya_niteligi).toBe('Sigorta bağlantılı');
     const t = await teklif(d, 'Karar');
@@ -83,7 +83,7 @@ describe('ADM-4 A: teslim tarihi ilk İlerleme Özetiyle', () => {
     expect(S.teslim).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(await gonderimler('BLD-02', d.kimlik)).toEqual([]);
     expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Dış Gönderim Teyidi' AND baslik LIKE $1`, [`${d.dosyaNo} Teslim Tarihi%`])).rows[0].n).toBe(0);
-    expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Doğan Görev' AND baslik = $1 AND durum = 'Bekliyor'`, [`${d.dosyaNo} · Müşteri İlerleme Özetini Gönder`])).rows[0].n).toBeGreaterThan(0);
+    expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Doğan Görev' AND baslik = $1 AND durum = 'Bekliyor'`, [`${d.dosyaNo} · Müşteri İlerleme Özetini Gönder`])).rows[0].n).toBe(0); // SDL-K14: ilerleme özeti görevi kart olarak açılmaz; özeti program gönderir
   });
 
   it('ilk İlerleme Özetinin sigorta metninde öngörülen teslim tarihi yazar; çift teyitle gider; sonraki özette tekrar etmez', async () => {

@@ -16,7 +16,7 @@ describe('metin kütüphanesi sürüm ve onay (YG-600)', () => {
     expect((await o.ist('POST', '/api/sablon-metni/BLD-01/tr', await o.gir('ds'), { metin: 'X', gerekce: 'G' })).statusCode).toBe(404);
     expect((await o.ist('POST', '/api/sablon-metni/BLD-01/tr', btd, { metin: k.metin, gerekce: 'G' })).statusCode).toBe(409);
     const r = (await o.ist('POST', '/api/sablon-metni/BLD-01/tr', btd, { metin: `${k.metin} Ek cümle.`, gerekce: 'Planlama bilgisi eklendi' })).json();
-    expect(r).toEqual({ surum: sonrakiSurum(k.surum), durum: 'Onayda' }); expect(sonrakiSurum('R00')).toBe('R01');
+    expect(r).toMatchObject({ surum: sonrakiSurum(k.surum), durum: 'Onayda' }); // SDL-3: yanıt "gonderildi" da taşır expect(sonrakiSurum('R00')).toBe('R01');
     expect((await o.ist('POST', '/api/sablon-metni/BLD-01/tr', btd, { metin: 'Başka', gerekce: 'G' })).statusCode).toBe(409);
     const kart = await o.kart('Şablon Metni Onayı', `BLD-01|tr|${sonrakiSurum(k.surum)}`);
     expect((await o.ist('POST', `/api/is/${kart.kimlik}/karar`, await o.gir('gmy'), { karar: 'Onayla' })).statusCode).toBe(200);

@@ -17,7 +17,8 @@ export async function acikIlerlemeKarti(db: Pool | PoolClient, dosya: string): P
 }
 
 /**
- * Her gün: önceliğinin günü gelen aktif dosyanın Dosya Sorumlusuna saat 12:00 son süreli "İlerleme Özetini Gönder" görevi bir kez açılır.
+ * Her gün: önceliğinin günü gelen aktif dosyada haftalık İlerleme Özeti bir kez gönderilir (SDL-K14: program yazar ve gönderir; yalnız gönderilemezse saat 12:00
+ * son süreli "İlerleme Özetini Gönder" görevi açılır).
  * F5a-B1 (CEO 27.12.2026, A): dosyada bekleyen ilerleme özeti kartı varken yenisi açılmaz; bekleyen doğan görevin süresi o günün 12:00'sine çekilir (tek kart).
  */
 export async function ilerlemeOzetiIsle(db: Pool, simdi = new Date()): Promise<number> {
@@ -32,7 +33,12 @@ export async function ilerlemeOzetiIsle(db: Pool, simdi = new Date()): Promise<n
     const acik = await acikIlerlemeKarti(db, d.kimlik);
     if (acik) { if (acik.tur === 'Doğan Görev' && await birKez(db, 'ilerleme-ozeti', `${d.kimlik}:${tarih}`)) await kartGuncelle(db, { kimlik: acik.kimlik, durum: ['Bekliyor', 'İade Edildi'] }, { sonZaman: son }); continue; }
     if (!(await birKez(db, 'ilerleme-ozeti', `${d.kimlik}:${tarih}`))) continue;
-    await kartAc(db, { tur: 'İlerleme Özetini Gönder', kategori: 'gorev', baslik: `${d.dosya_no} · İlerleme Özetini Gönder`, ozet: `${d.oncelik} öncelik · ${gunMetni}'ye kadar yat sahibine iletilir; firma adı, fiyat, maliyet ve iç not yer almaz.`, sahipKullanici: d.dosya_sorumlusu_ref, sonZaman: son, oncelik: d.oncelik === 'Yüksek' ? 'Yüksek' : 'Normal', nesneTuru: 'Dosya', nesneKimligi: d.kimlik }); n++;
+    // SDL-K14 (CEO 31.12.2026): özeti program yazar ve Dosya Sorumlusu adına gönderir (dış alıcılara K1 deseniyle, 60 dakika Geri Çek); kart açılmaz.
+    // Gönderilemezse (iletişim bilgisi yok, vefat işareti, kurtarma dosyası gibi) eski görev kartı nedeniyle açılır ki eksik giderilsin.
+    const { ilerlemeOzetiKendiliginden } = await import('./teslim_ek.js');
+    const g = ilerlemeOzetiKendiliginden ? await ilerlemeOzetiKendiliginden(d.kimlik, d.dosya_sorumlusu_ref) : null;
+    if (g?.kod === 200) { await bildir(db, { olay: `ilerleme-ozeti-gitti:${d.kimlik}:${tarih}`, kullanicilar: [d.dosya_sorumlusu_ref], baslik: `${d.dosya_no} · İlerleme Özeti Gönderildi`, ozet: 'Program haftalık özeti yazıp gönderdi; dış alıcılara giden yazıyı 60 dakika içinde Geri Çek ile geri alabilirsiniz.' }); n++; continue; }
+    await kartAc(db, { tur: 'İlerleme Özetini Gönder', kategori: 'gorev', baslik: `${d.dosya_no} · İlerleme Özetini Gönder`, ozet: `${g?.govde?.hata ? `Kendiliğinden gönderilemedi: ${String(g.govde.hata).slice(0, 200)} · ` : ''}${d.oncelik} öncelik · ${gunMetni}'ye kadar yat sahibine iletilir; firma adı, fiyat, maliyet ve iç not yer almaz.`, sahipKullanici: d.dosya_sorumlusu_ref, sonZaman: son, oncelik: d.oncelik === 'Yüksek' ? 'Yüksek' : 'Normal', nesneTuru: 'Dosya', nesneKimligi: d.kimlik }); n++;
   }
   return n;
 }
