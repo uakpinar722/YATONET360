@@ -307,7 +307,7 @@ function FormBekleyenler() {
     <ul className="kompakt-liste" aria-label="Bekleyen Formlar">{l.map((x) => <li key={x.dosya} className="kl-satir">
       <span className="kl-bas"><b>{dosyaEt(x.dosyaNo, x.yat)}</b></span>
       <span className="kl-metin">{x.adet > 1 ? `${x.adet} form: ${x.formlar.join(', ')}` : x.formlar[0]}</span>
-      <button type="button" className="btn2 kucuk birincil kl-dugme" onClick={() => konumaGit('dosya', x.bolum, x.dosyaNo)}>{x.adet > 1 ? 'Formlara Git →' : 'Forma Git →'}</button>
+      <button type="button" className="btn2 kucuk birincil kl-dugme" onClick={() => konumaGit('dosya', x.bolum, x.dosyaNo)}>{x.adet > 1 ? 'Formlara Git' : 'Forma Git'}</button>
     </li>)}</ul></>;
 }
 
