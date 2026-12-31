@@ -19,7 +19,7 @@ export function ListeKutusu({ id, secenekler, deger, degis, digerEtiket, elle = 
   useEffect(() => { setQ(deger); }, [deger]);
   const ara = q !== deger ? q : '';
   const sirala = sira ?? ((ad: string, x: string) => eslesmeSirasi(ad, x));
-  const suz = useMemo(() => secenekler.filter((x) => sirala(x, ara) < (sira ? 9 : 3)).sort((x, z) => sirala(x, ara) - sirala(z, ara) || x.localeCompare(z, 'tr')).slice(0, 50), [secenekler, ara]); // eslint-disable-line react-hooks/exhaustive-deps
+  const suz = useMemo(() => secenekler.filter((x) => sirala(x, ara) < (sira ? 9 : 3)).sort((x, z) => sirala(x, ara) - sirala(z, ara) || x.localeCompare(z, 'tr')).slice(0, 500), [secenekler, ara]); // eslint-disable-line react-hooks/exhaustive-deps · CEO 31.12.2026: liste 50'de kesilmez (bayrakta bütün ülkeler)
   const liste = digerEtiket ? [...suz, digerEtiket] : suz;
   const k = useSecimKutusu({ secenekler: liste, ad: (x) => x, metin: q, gecerli: deger, metinDegis: setQ, temizle: () => degis(''),
     sec: (x) => { if (x === digerEtiket) { setQ(''); degis(''); elleDegis?.(true); } else degis(x); } });
