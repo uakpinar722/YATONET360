@@ -2880,3 +2880,11 @@ table tbody tr.islem-satiri td .dugmeler { justify-content: center; }
 .ad-satir-dugmeli > .ad { flex: 1 1 auto; min-width: 0; margin: 0; }
 .ad-satir-dugmeli > .ad .ad-d { overflow-wrap: anywhere; }
 .ad-satir-dugmeli > .btn2 { flex: none; margin: 0; }
+/* TAD-1 (CEO 31.12.2026): Teklif Adımları tablosunda dengeli sütun dağılımı; tarih sütunları ve başlıkları sola yaslı. Telefonda kart görünümü (kartli) aynı kalır. */
+@media (min-width: 641px) {
+  table.teklif-adim-tablo { table-layout: fixed; width: 100%; }
+  table.teklif-adim-tablo th:nth-child(1) { width: 34%; } table.teklif-adim-tablo th:nth-child(2) { width: 18%; }
+  table.teklif-adim-tablo th:nth-child(3) { width: 24%; } table.teklif-adim-tablo th:nth-child(4) { width: 24%; }
+}
+table.teklif-adim-tablo th, table.teklif-adim-tablo td { text-align: left; text-align-last: left; }
+table.teklif-adim-tablo td.tad-tarih { white-space: nowrap; font-variant-numeric: tabular-nums; }
