@@ -45,18 +45,30 @@ function girdiVar(n: ReactNode): boolean {
   const o = n as Oge; if (o.type === 'input' || o.type === 'select' || o.type === 'textarea') return true;
   return o.props.children !== undefined && girdiVar(o.props.children as ReactNode);
 }
+/** ISA-1: hücrede düğme var mı (button, btn2 sınıflı bağlantı; içeriği bilinmeyen bileşen düğme sayılır). */
+function dugmeVar(n: ReactNode): boolean {
+  if (Array.isArray(n)) return n.some(dugmeVar);
+  if (!isValidElement(n)) return false;
+  const o = n as Oge; const t = o.type;
+  if (typeof t !== 'string') return t !== Fragment || dugmeVar(o.props.children as ReactNode);
+  if (t === 'button' || (t === 'a' && /btn2?/.test(String(o.props.className ?? '')))) return true;
+  return o.props.children !== undefined && dugmeVar(o.props.children as ReactNode);
+}
 function islemAyir(baslikSatiri: Oge, satirlar: Oge[]): { baslik: Oge; satirlar: Oge[] } | null {
   const ths = Children.toArray(baslikSatiri.props.children) as Oge[]; const son = ths.length - 1;
   // TBL-S1 (CEO 24.12.2026): son sütun İşlem ya da veri girişi (input, select, textarea) içeriyorsa satırın altına ayrı satır olarak iner; başlığı etiket olur.
   const et = metin(ths[son]!.props.children).replace(/[↕▲▼]/g, '').trim();
-  if (son < 1 || (et !== 'İşlem' && !satirlar.some((s) => { const tr = s.type === Fragment ? anaSatir(s) : s; return tr ? girdiVar((Children.toArray(tr.props.children) as ReactNode[])[son]) : false; }))) return null;
+  const sonHucre = (s: Oge) => { const tr = s.type === Fragment ? anaSatir(s) : s; return tr ? (Children.toArray(tr.props.children) as ReactNode[])[son] : undefined; };
+  // ISA-1 (CEO 31.12.2026): başlığı boş veya "İşlem/İşlemler" olan son sütunda düğme varsa (tek ya da çok düğme) işlem de alt satıra iner; düğmeler yan yana, ortada.
+  const dugmeSutunu = (et === '' || /^İşlem(ler)?$/u.test(et)) && satirlar.some((s) => dugmeVar(sonHucre(s)));
+  if (son < 1 || (et !== 'İşlem' && !dugmeSutunu && !satirlar.some((s) => girdiVar(sonHucre(s))))) return null;
   const bol = (tr: Oge, cift: boolean, k: string): Oge[] => {
     const tds = Children.toArray(tr.props.children) as Oge[]; const td = tds[son];
     const cls = `${(tr.props.className as string | undefined) ?? ''}${cift ? ' cift' : ''}`;
     if (tds.length !== ths.length || !td || !isValidElement(td)) return [cloneElement(tr, { key: k, className: cls.trim() || undefined })];
     const ic = td.props.children; const bos = Children.toArray(ic).length === 0;
     const ana = cloneElement(tr, { key: k, className: `${cls} ${bos ? '' : 'islemli'}`.trim() || undefined }, tds.slice(0, son));
-    return bos ? [ana] : [ana, <tr key={`${k}-islem`} className={`islem-satiri${cift ? ' cift' : ''}`}><td colSpan={son} data-ad="İşlem" className={(td.props.className as string | undefined) ?? undefined}><div className="islem-ic">{et !== 'İşlem' && et && <span className="islem-et">{et}</span>}{ic}</div></td></tr>];
+    return bos ? [ana] : [ana, <tr key={`${k}-islem`} className={`islem-satiri${cift ? ' cift' : ''}`}><td colSpan={son} data-ad="İşlem" className={(td.props.className as string | undefined) ?? undefined}><div className={`islem-ic${girdiVar(ic) ? '' : ' yalniz-dugme'}`}>{!/^İşlem(ler)?$/u.test(et) && et && <span className="islem-et">{et}</span>}{ic}</div></td></tr>];
   };
   const yeni = satirlar.flatMap((s, i) => {
     const cift = i % 2 === 1; const k = String(s.key ?? i);

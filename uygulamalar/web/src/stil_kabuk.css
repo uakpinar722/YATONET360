@@ -2910,3 +2910,7 @@ table.teklif-adim-tablo td.tad-tarih { white-space: nowrap; font-variant-numeric
 .bk-islem .bk-tam { flex: 1 1 100%; }
 .belge-kart .belge-ek { margin-top: 4px; }
 .bk-islem > .dugmeler { margin: 0; }
+/* ISA-1 (CEO 31.12.2026): yalnız düğme içeren işlem alt satırı: çerçevesiz, düğmeler yan yana ve ortada (üst üste yığılmaz). */
+.islem-ic.yalniz-dugme { justify-content: center; padding: 2px 0; border: 0; background: none; }
+.islem-ic.yalniz-dugme > :is(.btn2, button, a, .dugmeler, div:not(.satir-dugme)) { flex: 0 0 auto; max-width: none; margin: 0; }
+.islem-ic.yalniz-dugme .dugmeler { justify-content: center; flex-wrap: wrap; }

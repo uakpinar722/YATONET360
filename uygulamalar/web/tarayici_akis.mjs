@@ -420,7 +420,7 @@ try {
 
   // Kabul
   await dosyaAc(pTu, d.dosyaNo);
-  await pTu.locator('.soru', { hasText: ie.is_emri_no }).getByRole('button', { name: /Doğrula$/ }).first().click(); await pTu.waitForTimeout(500);
+  await pTu.locator('.ie-kart', { hasText: ie.is_emri_no }).getByRole('button', { name: /Doğrula$/ }).first().click(); await pTu.waitForTimeout(500);
   await pTu.getByLabel('Gereklilik Kanıtı', { exact: true }).first().setInputFiles(TEMP.replace('.pdf', '2.pdf'));
   await pTu.getByText('Dosya yüklendi.').first().waitFor();
   await tikla(pTu, 'Karşılandı');
