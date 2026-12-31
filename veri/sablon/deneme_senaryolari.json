@@ -121,7 +121,7 @@
        "Yanıt adımında Keşif Tarihi ve Saati’ni girin; keşifte söküm veya numune gerekiyorsa kutuyu işaretleyip kısa açıklama yazın.",
        "Onay Kodu’nu girin (denemede Deneme Kodunu Göster) ve Kabul Ediyorum’a basın."
       ],
-      "beklenen": "İş emri “Başlangıç Kontrolünde” olur; keşif planı girdiğiniz tarihle kendiliğinden kurulur ve randevu sigortaya bildirilmek üzere LGM’ye gider."
+      "beklenen": "İş emri “Başlangıç Kontrolünde” olur; keşif planı girdiğiniz tarihle kendiliğinden kurulur ve randevu sigortaya ve eksperine kendiliğinden bildirilir (SDL-K1)."
      },
      {
       "kod": "FI-5",
@@ -133,7 +133,7 @@
        "Fiyat Teklifi Kalemleri’nde işleri Kartelada İşlem Ara kutusuna işlem adını yazarak bulun (kod ve branş görünmez); her kalemde Fiyat aralığını görün, Miktar ve Birim Fiyat (EUR) girin. Fiyat aralığın üst sınırını aşarsa uyarı çıkar, gönderim engellenmez; alt sınırın altında uyarı çıkmaz. Kartelada olmayan iş için Diğer (Kartelada Yok)’u seçip açıklamayı, birimi ve birim fiyatı yazın.",
        "Raporu ve Teklifi Gönder’e basın."
       ],
-      "beklenen": "Rapor ve teklif LGM kontrolüne gider; Operasyon Müdürüne ve Teknik Müdüre “… · Keşif Paketi · LGM Kontrolü ve Ortak Onay” kartı düşer, keşif süresi biter."
+      "beklenen": "Rapor ve teklif LGM kontrolüne gider; Teknik Müdüre “… · Keşif Paketi · LGM Kontrolü ve Onay” kartı düşer, keşif süresi biter."
      },
      {
       "kod": "FI-6",
@@ -285,7 +285,7 @@
        "Kalemleri, toplamı ve ekteki teknik raporu inceleyin.",
        "Tümünü Seç kutusunu işaretleyip Seçilen Kalemleri Onayla’ya basın."
       ],
-      "beklenen": "Onayınız yeterlidir; dosya Uygulama aşamasına geçer, onarım iş emri onaylı tekliften dolu oluşup onaya gider. Onay belgesini sigortaya göndermek için Dosya Sorumlusuna teyit kartı düşer."
+      "beklenen": "Onayınız yeterlidir; dosya Uygulama aşamasına geçer. Onarım iş emri onaylı tekliften dolu oluşur; firma bedeli onaylı teklif içinde kaldığından onaysız firmaya gider (SDL-K4). Onay belgesi sigortaya kendiliğinden gider (SDL-K1)."
      }
     ]
    },
@@ -348,38 +348,38 @@
     "senaryolar": [
      {
       "kod": "CE-1",
-      "ad": "İhbarı Kontrol Edip Dosyayı Açma ve Ekibi Atama",
+      "ad": "İhbarı Kontrol Edip Dosyayı Açma; Ekip, Yat Değeri ve Keşif Firması",
       "zincir": "Ortak Akış · 2. Sıra",
       "adimlar": [
        "Bugün → Görevler ve Periyodik İşler’deki “… · Mükerrerlik ve Açılış Kontrolü” kartında İhbara Git’e basın.",
-       "Açılış Kararı = Kabul; Yetki Doğrulaması’nın dayanağını, Müşteri ve Hizmet’i ve Sigorta Bilgileri’ni (Sigorta Hasar Dosya No dahil) girin. Eksik Yat Bilgileri bölümü görünürse yalnız istenen alanları doldurun.",
+       "Açılış Kararı = Kabul; Yetki Doğrulaması’nın dayanağını, Müşteri ve Hizmet’i ve Sigorta Bilgileri’ni (Sigorta Hasar Dosya No ve sigorta e-posta adresi dahil) girin. Eksik Yat Bilgileri bölümü görünürse yalnız istenen alanları doldurun.",
        "Açılış Özeti’ni yazıp Dosyayı Aç’a basın.",
-       "Bugün’e düşen “… · Dosya Ekibini Ata” kartından dört rolü (Dosya Sorumlusu, Operasyon Müdürü, Teknik Müdür, Teknik Uzman) seçip Ekibi Ata’ya basın.",
-       "Dış Gönderim Teyidi kartında Birinci Teyit: İçeriği Gördüm ve İkinci Teyit: Sigortaya Gönder ile görevlendirmenin alındığını sigortaya bildirin."
+       "Dosya sayfasındaki Dosya Ekibini Ata formunda dört rolü (Dosya Sorumlusu, Operasyon Müdürü, Teknik Müdür, Teknik Uzman) seçin; aynı formda Yat Değeri (EUR) ve Dayanak’ı yazın, Keşif Firması Seç ile önerilen firmayı seçin ve Ekibi Ata’ya basın.",
+       "Görevlendirmenin alındığı yazısı sigortaya kendiliğinden gider (SDL-K1); teyit kartı yalnız sigorta e-posta adresi eksikse düşer, o zaman Birinci Teyit: İçeriği Gördüm ve İkinci Teyit: Sigortaya Gönder’e basın."
       ],
-      "beklenen": "Dosya açılır; numarası talep numarasıyla aynıdır. Kendinizi seçtiğiniz rol olduğu için öneri tek “Dosya Ekibi Onayı” kartıyla Teknik ve Operasyon Direktörüne gider; onayla dört atama birlikte kesinleşir ve dosya Aktif / Keşif olur."
+      "beklenen": "Dosya açılır; numarası talep numarasıyla aynıdır. Kendinizi atamanız onay beklemez, Teknik ve Operasyon Direktörüne yalnız bilgi gider (SDL-K2). Yat değeri kesinleşir; keşif iş emri seçtiğiniz firmaya kendiliğinden gider (Kabul Bekliyor), Teknik ve Operasyon Direktörüne bilgi düşer (SDL-K10). Dosyaya Muhasebe ve Finans Uzmanı atanır, dosya Aktif / Keşif olur."
      },
      {
       "kod": "GM-1",
-      "ad": "Yat Değeri ve Keşif İş Emri",
+      "ad": "Yat Değeri ve Keşif İş Emri (Gerekirse)",
       "zincir": "Ortak Akış · 4. Sıra",
       "adimlar": [
-       "Bugün’deki “… · Yat Değeri Ortak Kararı” kartında Değer (EUR) ve Dayanak’ı yazıp Görüşü Kaydet’e basın (Teknik ve Operasyon Direktörü aynı tutarı girince karar Kesin olur).",
-       "“… · Keşif Talebi Hazır” kartında İş Emrine Git’e basın; Tür = Keşif, Firma ve Firma Seçim Gerekçesi’ni seçin.",
-       "Mali Limit (EUR) = 0 girip İş Emri Oluştur’a basın."
+       "Bu adım 2. sırada Dosya Ekibini Ata formunda yapılır; yat değeri ve keşif firması orada girildiyse atlayın.",
+       "Yat değeri formda girilmediyse: Dosya sayfasındaki Yat Değeri bölümünde Yat Değeri (EUR) ve Dayanak’ı yazıp Yat Değerini Kaydet’e basın (değer hemen kesinleşir).",
+       "Keşif firması seçilmediyse keşif iş emrini Teknik ve Operasyon Direktörü (Teknik Müdür) “… · Keşif Talebi Hazır” görevinden çıkarır; Mali Limit (EUR) = 0 olduğu için onaya gitmez."
       ],
-      "beklenen": "Mali limit 0 olduğu için iş emri onaya gitmez; program iş emrini firmaya gönderir (Kabul Bekliyor) ve dosyaya Muhasebe ve Finans Uzmanını atar."
+      "beklenen": "Yat değeri kesindir ve keşif iş emri firmaya gitmiştir (Kabul Bekliyor). Formda girildiyse bu adımda yapılacak iş yoktur."
      },
      {
       "kod": "GM-3",
-      "ad": "Teklifi Sigortaya ve Eksperine Gönderme",
+      "ad": "Teklif Gönderimini İzleme",
       "zincir": "Ortak Akış · 9. Sıra",
       "adimlar": [
-       "Bugün’deki “… Teklif · Alıcı: Sigorta ve Eksper · Dış Gönderim Teyidi” kartında Gönderime Git’e basın.",
-       "Teklif PDF Önizleme ile teklifi görün ve gönderilecek metni okuyun; Birinci Teyit: İçeriği Gördüm’e basın.",
-       "İki saniye sonra açılan İkinci Teyit: Gönder’e basın."
+       "Teklif sigortaya ve eksperine kendiliğinden gider (SDL-K1); Bugün’e “gönderildi” bilgisi düşer.",
+       "Dosya sayfasındaki Dış Gönderim Teyidi bölümünde gönderimi görün; yanlışlık varsa Geri Çek süresi içinde Geri Çek’e basın.",
+       "Teyit kartı yalnız sigorta e-posta adresi eksikse düşer; o zaman Teklif PDF Önizleme ile teklifi görüp Birinci Teyit: İçeriği Gördüm ve İkinci Teyit: Gönder’e basın."
       ],
-      "beklenen": "Teklif “Gönderildi” olur ve 15 gün geçerlidir; teknik rapor ekiyle sigortaya ve eksperine gider. Dosya kendiliğinden Onay aşamasına geçer."
+      "beklenen": "Teklif “Gönderildi” durumundadır ve 15 gün geçerlidir; teknik rapor ekiyle sigortaya ve eksperine gitmiştir. Dosya Onay aşamasındadır."
      },
      {
       "kod": "GM-2",
@@ -401,24 +401,25 @@
     "senaryolar": [
      {
       "kod": "TO-1",
-      "ad": "Keşif Paketi Ortak Onayı",
+      "ad": "Keşif Paketi Onayı",
       "zincir": "Ortak Akış · 7. Sıra",
       "adimlar": [
-       "Bugün’deki “… · Keşif Paketi · LGM Kontrolü ve Ortak Onay” kartında Kontrole Git’e basın.",
+       "Bugün’deki “… · Keşif Paketi · LGM Kontrolü ve Onay” kartında Kontrole Git’e basın.",
        "Çözüm Ortağı Teknik Raporu’nu okuyun; her satırda Kabul Ölçütü’nü yazıp satırdaki Kaydet’e basın.",
-       "Kalite Kabul Sınıfı’nı seçip Onayla’ya basın (Genel Müdür Yardımcısı da kendi girişinden ayrıca onaylar; sıra serbesttir)."
+       "Kalite Kabul Sınıfı’nı seçip Onayla’ya basın (ikinci onay yoktur; Genel Müdür Yardımcısı paketi yalnız görür, SDL-K11)."
       ],
-      "beklenen": "İki onayla program LGM Teknik Raporunu, kalite planını ve fiyat teklifini kendiliğinden oluşturur; teklif parasal onay için aynı karta düşer."
+      "beklenen": "Onayınızla program LGM Teknik Raporunu, kalite planını ve fiyat teklifini kendiliğinden oluşturur. Bant dışı kalem yoksa ve teklif tutar eşiğinin altındaysa teklif parasal onaysız onaylanır ve teknik rapor ekiyle sigortaya ve eksperine kendiliğinden gider (SDL-K12, SDL-K1); dosya Onay aşamasına geçer."
      },
      {
       "kod": "TO-4",
-      "ad": "Onarım İş Emri Onayı",
+      "ad": "Onarım İş Emri Onayı (Gerekirse)",
       "zincir": "Ortak Akış · 11. Sıra",
       "adimlar": [
+       "Bu adım yalnız iş emri bedeli onaylı teklifteki firma maliyetini aşarsa ya da ek iş emriyse gelir (SDL-K4); kart yoksa atlayın.",
        "Bugün → Onayınızı Bekleyenler’de “… · İş Emri Onayı” kartını açın.",
        "Tutarı ve kapsamı okuyup Onaya Gönder’e basın (ardından Ticari İşler Direktörü aynı kartı onaylar)."
       ],
-      "beklenen": "İş emri onaylanır ve firmaya gider (Kabul Bekliyor); firmaya fiyatsız iş emri PDF’i gider."
+      "beklenen": "İş emri onaylanır ve firmaya gider (Kabul Bekliyor); firmaya fiyatsız iş emri PDF’i gider. Teklif içindeki iş emrinde bu adım yoktur; iş emri firmaya doğrudan gitmiştir."
      },
      {
       "kod": "TO-2",
@@ -458,14 +459,15 @@
      },
      {
       "kod": "BT-3",
-      "ad": "Keşif Paketi Parasal Onayı",
+      "ad": "Keşif Paketi Parasal Onayı (Gerekirse)",
       "zincir": "Ortak Akış · 8. Sıra",
       "adimlar": [
+       "Bu adım yalnız teklifte bant dışı kalem varsa ya da teklif tutar eşiğini aşarsa gelir (SDL-K12); kart yoksa atlayın.",
        "Bugün → Onayınızı Bekleyenler’de “… · Keşif Paketi · Parasal Onay” kartını açın.",
        "Teklifi Görüntüle ile kalemleri ve toplamı okuyun.",
        "Onayla’ya basın."
       ],
-      "beklenen": "Teklif Onaylı olur; Dosya Sorumlusuna teklifi sigortaya ve eksperine göndermek için Dış Gönderim Teyidi kartı düşer."
+      "beklenen": "Teklif Onaylı olur ve teknik rapor ekiyle sigortaya ve eksperine kendiliğinden gider (SDL-K1); dosya Onay aşamasına geçer."
      },
      {
       "kod": "BT-2",
