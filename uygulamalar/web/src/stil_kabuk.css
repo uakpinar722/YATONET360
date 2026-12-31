@@ -2711,3 +2711,11 @@ table.pk-gosterge td:nth-child(3) .rozet { white-space: normal; text-align: left
 .brans-cip { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 6px 8px 6px 12px; background: #EEF3FA; border: 1px solid #C9D7EA; border-radius: 999px; font-size: 13.5px; font-weight: 600; color: #16264A; line-height: 1.35; white-space: normal; text-align: left; }
 .bc-kaldir { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: #C9D7EA; color: #16264A; font-size: 15px; line-height: 1; cursor: pointer; }
 .bc-kaldir:hover, .bc-kaldir:focus-visible { background: #9DB6D6; }
+/* CEO 31.12.2026: acil olay kartı: ferah boşluk, etiket sütunu hizalı, makam çipleri, düğmeler ayrık */
+.olay-kart { display: grid; gap: 12px; padding: 16px 18px; }
+.olay-kart .ust2 { margin: 0; }
+.olay-tanim { padding: 12px 14px; background: rgba(255, 255, 255, .65); border: 1px solid #F1C3BC; border-radius: 10px; gap: 8px 22px; }
+.olay-tanim dt { line-height: 1.9; }
+.olay-makamlar { display: flex; flex-wrap: wrap; gap: 6px; }
+.olay-makamlar .rozet { margin: 0; }
+.olay-kart > .dugmeler { margin-top: 2px; gap: 10px; }

@@ -51,7 +51,8 @@ export async function yatDegeriEngeli(db: Db, dosya: string, isEmriTuru?: string
   const d = (await db.query(`SELECT d.hizmet_turu, v.durum, v.ek_police_durumu FROM dosya d LEFT JOIN dosya_yat_degeri v ON v.dosya_ref = d.kimlik WHERE d.kimlik = $1`, [dosya])).rows[0];
   if (d.hizmet_turu !== 'Hasar onarımı') return null;
   if (d.durum !== 'Kesin') return 'Bu işlem için yat değerinin Operasyon Müdürü tarafından girilmesi bekleniyor.';
-  if (isEmriTuru && d.ek_police_durumu === 'Gerekli – bekleniyor') return 'İş emri için dosyaya özel ek poliçe bekleniyor.';
+  // EKP-2 (CEO 31.12.2026): keşif iş emri (KN) ek poliçe beklemez; firma yalnız keşfe gider, yatta işlem yapmaz. Onarım, ek iş ve planlı hizmet bekler.
+  if (isEmriTuru && isEmriTuru !== 'KN' && d.ek_police_durumu === 'Gerekli – bekleniyor') return 'Onarım iş emri için dosyaya özel ek poliçe bekleniyor; belgeyi Hukuk, Risk ve Uyum Direktörü Yat Değeri bölümünden yükler.';
   return null;
 }
 

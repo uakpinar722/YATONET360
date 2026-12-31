@@ -370,9 +370,14 @@ function OlayYoneticisiKarti({ varsa }: { varsa?: (n: number) => void }) {
   const yk = () => void istek<OlayKarti[]>('/olay/yoneticisi-oldugum').then(setL).catch(() => setL([]));
   useEffect(yk, []);
   if (l.length === 0) return null;
-  return <>{l.map((x) => <div key={x.kimlik} className="hata kart-sol" data-t="olay-yoneticisi"><div className="ust2"><b>Olay Yöneticisi: Siz · {x.olay_no}</b><Rozet s="kirmizi" c="Acil" /></div>
-    <ParcaliSatir metin={`${yz(x.olay_turu)}${yz(x.dosya_no ? ` · ${dosyaEt(x.dosya_no, x.yat_adi)}` : '')}${yz(x.sureklilik_seviyesi ? ` · Süreklilik Seviyesi: ${x.sureklilik_seviyesi}` : '')}`} />
-    <Aciklama>{`Bilgilendiriniz: ${ay(x.bilgilendir.join(', '))}`}</Aciklama>
+  return <>{l.map((x) => <div key={x.kimlik} className="hata kart-sol olay-kart" data-t="olay-yoneticisi"><div className="ust2"><b>Olay Yöneticisi: Siz · {x.olay_no}</b><Rozet s="kirmizi" c="Acil" /></div>
+    {/* CEO 31.12.2026: acil olay kartı ferah: etiketler aynı sütunda, değerler hizalı; bilgilendirilecek makamlar çip */}
+    <dl className="ozet-tanim olay-tanim">
+      <div className="ot-satir"><dt>Olay Türü</dt><dd>{x.olay_turu}</dd></div>
+      {x.dosya_no && <div className="ot-satir"><dt>Dosya</dt><dd>{dosyaEt(x.dosya_no, x.yat_adi)}</dd></div>}
+      {x.sureklilik_seviyesi && <div className="ot-satir"><dt>Süreklilik Seviyesi</dt><dd>{x.sureklilik_seviyesi}</dd></div>}
+      {x.bilgilendir.length > 0 && <div className="ot-satir"><dt>Bilgilendirilecek</dt><dd><span className="olay-makamlar">{x.bilgilendir.map((m) => <span key={m} className="rozet lac">{m}</span>)}</span></dd></div>}
+    </dl>
     <div className="dugmeler">{x.dosya_no && <button type="button" className="btn2 kucuk git" onClick={() => window.dispatchEvent(new CustomEvent('dosya-git', { detail: x.dosya_no }))}>Dosyaya Git</button>}
       {x.ben && <button type="button" className="btn2 kucuk birincil cerceve" aria-expanded={acik === x.kimlik} onClick={() => setAcik(acik === x.kimlik ? null : x.kimlik)}>Süreklilik Seviyesi</button>}</div>
     {(!x.ben || acik === x.kimlik) && <OlayYonetimi x={x} yenile={yk} />}</div>)}</>;
