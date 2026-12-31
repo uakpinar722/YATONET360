@@ -1,4 +1,5 @@
 import { ZorunluNotu } from './ZorunluNotu';
+import { IndirmeIzgara } from './Indirme';
 import { useGeriYakala } from './geriYakala';
 import { OnayBekleyen, onaydaMi } from './BekleyenMakam';
 import { UlkeSecimi } from './ListeKutusu';
@@ -1040,7 +1041,7 @@ function SahaBolumu({ id, d, belgeler, roller, yenile }: { id: string; d: DosyaA
         </>} />
         {d.yat.lehtar_var && <Blok anahtar="FR-HUK-003 Lehtar Muvafakatı" baslik="Lehtar Muvafakatı">
           {d.yat.lehtar_muvafakati_ref ? <DurumSatiri tur="tamam" bas="Lehtar muvafakati girilmiştir." /> : <DurumSatiri tur="engel" bas="Lehtar muvafakati girilmeden teklif onayı açılmaz." />}
-          <div className="dugmeler"><a className="btn2 kucuk" href={`/api/dosya/${id}/lehtar-muvafakat.pdf?dil=tr`} target="_blank" rel="noreferrer">Muvafakat Yazısı Örneği (TR)</a><a className="btn2 kucuk" href={`/api/dosya/${id}/lehtar-muvafakat.pdf?dil=en`} target="_blank" rel="noreferrer">Muvafakat Yazısı Örneği (EN)</a></div>
+          <IndirmeIzgara ogeler={[{ ad: 'Muvafakat Yazısı Örneği (Türkçe)', href: `/api/dosya/${id}/lehtar-muvafakat.pdf?dil=tr`, bicim: 'pdf', yeniSekme: true }, { ad: 'Muvafakat Yazısı Örneği (İngilizce)', href: `/api/dosya/${id}/lehtar-muvafakat.pdf?dil=en`, bicim: 'pdf', yeniSekme: true }]} />
           {!d.yat.lehtar_muvafakati_ref && <><label htmlFor="lm-b">Muvafakat Belgesi</label><select id="lm-b" value={lmBelge} onChange={(e) => setLmBelge(e.target.value)}><option value="">Seçiniz</option>{belgeler.map((b) => <option key={b.kimlik} value={b.kimlik}>{b.ad}</option>)}</select>
           <button className="btn2 birincil" onClick={() => void yap(() => istek(`/dosya/${id}/muvafakat`, { belge: lmBelge }))}>Muvafakati Kaydet</button></>}
         </Blok>}

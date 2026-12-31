@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { IndirmeIzgara } from './Indirme';
 import { Aciklama, ay } from './Aciklama';
 import { istek } from './api';
 import { eur, sayiOku } from './bicim';
@@ -55,9 +56,6 @@ export function KartelaOnerileri() {
     {m && <div className="not" role="status">{m}</div>}{hata && <div className="hata" role="alert">{hata}</div>}
     {v.oneriler.length === 0 ? <Bos m="Onay bekleyen kartela önerisi bulunmamaktadır." adim="Çözüm Ortağı veya LGM bir işi Diğer (Kartelada Yok) ile girdiğinde öneri burada görünür." />
       : v.oneriler.map((o) => <OneriKarti key={o.kuyruk ?? o.oneri} o={o} branslar={v.branslar} birimler={v.birimler ?? []} yetkili={yetkili} yap={yap} />)}
-    <div className="dugmeler">
-      <a className="btn2 kucuk" href="/api/kartela-disa-aktarim?tur=lgm" download>Kartela (Excel)</a>
-      <a className="btn2 kucuk" href="/api/kartela-disa-aktarim?tur=lgm&yeni=1" download>Programda Eklenen Kalemler (Excel)</a>
-      <a className="btn2 kucuk" href="/api/kartela-disa-aktarim?tur=cozum" download>Çözüm Ortağı Listesi (Excel)</a></div>
+    <IndirmeIzgara ogeler={[{ ad: 'Kartela', href: '/api/kartela-disa-aktarim?tur=lgm', bicim: 'excel' }, { ad: 'Programda Eklenen Kalemler', href: '/api/kartela-disa-aktarim?tur=lgm&yeni=1', bicim: 'excel' }, { ad: 'Çözüm Ortağı Listesi', href: '/api/kartela-disa-aktarim?tur=cozum', bicim: 'excel' }]} />
   </>;
 }

@@ -2697,3 +2697,5 @@ table.pk-gosterge td:nth-child(3) .rozet { white-space: normal; text-align: left
   .tablo table td[data-ad="İşlem"], .tablo table td:last-child:has(> button, > .btn2, > .dugmeler, > a.btn2), .tablo table th:last-child:empty { text-align: right; }
   .tablo table td:last-child > .dugmeler { justify-content: flex-end; }
 }
+/* IND-1 (CEO 30.12.2026): ortak indirme ızgarasında Excel yeşil */
+.indirme.ind-excel { --r: #1D6F42; }

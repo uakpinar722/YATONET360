@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { IndirmeIzgara } from './Indirme';
 import { Aciklama, ay } from './Aciklama';
 import { Bos } from './Bos';
 import { tarihSaat } from './bicim';
@@ -53,7 +54,7 @@ export function UyumMatrisi() {
     <div className="um-kpi">{DURUMLAR.map((d) => <button type="button" key={d} aria-pressed={dz === d} className={`um-kart um-${DR[d]}${dz === d ? ' secili' : ''}`} onClick={() => setDz(dz === d ? 'Tümü' : d)}><span className="um-sayi">{sayi(d)}</span><span className="um-et">{d}</span><span className="um-alt">{ADIM[d]}</span></button>)}</div>
     <div className="not um-ipucu">{dz === 'Tümü' ? 'Bir kutucuğa basarak yalnız o durumdaki kuralları listeleyebilirsiniz.' : <>Yalnız <b>{dz}</b> durumundaki kurallar listeleniyor. <button type="button" className="btn2 kucuk birincil cerceve" onClick={() => setDz('Tümü')}>Tümünü Göster</button></>}</div>
     <div className="yan"><label htmlFor="um-q">Ara</label><input id="um-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Kural no, mevzuat, yükümlülük veya sorumlu rol" /></div>
-    <div className="dugmeler">{v.uyumGorevi && <button type="button" className="btn2 kucuk git" onClick={() => sayfaBolumeGit('kvkk', 'Uyum Görevleri')}>Uyum Görevlerine Git</button>}<a className="btn2 kucuk" href="/api/uyum-matrisi/excel" title="Matrisin tamamını Excel dosyası olarak indirir">Excel Olarak İndir</a></div>
+    <div className="dugmeler">{v.uyumGorevi && <button type="button" className="btn2 kucuk git" onClick={() => sayfaBolumeGit('kvkk', 'Uyum Görevleri')}>Uyum Görevlerine Git</button>}</div><IndirmeIzgara ogeler={[{ ad: 'Uyum Matrisi', href: '/api/uyum-matrisi/excel', bicim: 'excel', title: 'Matrisin tamamını Excel dosyası olarak indirir' }]} />
     <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">No</th><th>Mevzuat</th><th>Yükümlülük</th><th>Sorumlu</th><th>Süre</th><th className="sut-dar">Durum</th><th className="sut-dar">En Yakın Son Tarih</th>{v.yonetir && <th className="sut-dar" />}</tr></thead>
       <tbody>{l.map((k) => { const d = durum(k); return <tr key={k.mum_no}><td data-ad="No" className="sut-dar"><b>{k.mum_no}</b>{k.engelleyici ? <> <em className="rozet kirmizi">Engelleyici</em></> : null}</td>
         <td data-ad="Mevzuat">{String(k.mevzuat ?? '')} {String(k.madde ?? '')}</td><td data-ad="Yükümlülük">{k.yukumluluk}</td><td data-ad="Sorumlu">{String(k.sorumlu_rol ?? '—')}</td><td data-ad="Süre">{String(k.sure_metni ?? '—')}</td>

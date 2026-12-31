@@ -1,4 +1,5 @@
 import { EksikSatiri } from './Eksik';
+import { IndirmeIzgara } from './Indirme';
 import { OnayBekleyen, onaydaMi } from './BekleyenMakam';
 import { Aciklama } from './Aciklama';
 import { Blok } from './SiradakiAdim';
@@ -197,7 +198,7 @@ export function KaliteBolumu({ id, roller }: { id: string; roller: string[] }) {
         {v.testler.map((x) => { const a = ts[x.kimlik] ?? { sonuc: 'Başarılı', gerekce: '', ham: '', dis: '' }; const ekA = TEST_EK[x.test_grubu] ?? []; const ekD = a.ek ?? {}; return (
           <div className="soru" key={x.kimlik}>
             <PdfBag kod="FR-KLT-004" id={x.kimlik} /><span>{x.test_no} · {x.test_grubu} · Ölçüt: {x.kabul_olcutu} · {x.durum}{x.sonuc ? ` · ${x.sonuc}` : ''}</span>
-            {x.sonuc && <a className="btn2 kucuk" href={`/api/test/${x.kimlik}/pdf`} target="_blank" rel="noreferrer">Test Kaydı PDF (Sigorta İsterse)</a>}
+            {x.sonuc && <IndirmeIzgara ogeler={[{ ad: 'Test Kaydı (Sigorta İsterse)', href: `/api/test/${x.kimlik}/pdf`, bicim: 'pdf', yeniSekme: true }]} />}
             {x.durum === 'Planlandı' && x.sonuc_girer && <>
               <label htmlFor={`ts-${x.kimlik}`}>Sonuç</label><select id={`ts-${x.kimlik}`} value={a.sonuc} onChange={(e) => setTs({ ...ts, [x.kimlik]: { ...a, sonuc: e.target.value } })}>{SONUC.map((s) => <option key={s}>{s}</option>)}</select>
               <label htmlFor={`td-${x.kimlik}`}>Dış Rapor Sonucu (Varsa)</label><select id={`td-${x.kimlik}`} value={a.dis} onChange={(e) => setTs({ ...ts, [x.kimlik]: { ...a, dis: e.target.value, sonuc: ({ Uygun: 'Başarılı', 'Uygun Değil': 'Başarısız', Belirlenemedi: 'Geçersiz' } as Record<string, string>)[e.target.value] ?? a.sonuc } })}><option value="">Yok</option><option>Uygun</option><option>Uygun Değil</option><option>Belirlenemedi</option></select>
