@@ -72,10 +72,12 @@ describe('parasal kurallar', () => {
 describe('ödeme talebi ve fatura (YG-884, YG-885, YG-906)', () => {
   it('avans hesaplanır, limit makamı onaylar (R01), onayda BLD-26', async () => {
     const d = await dosya(); const t = await teklifVer(d, 'Yat Sahibi'); const u = `/api/teklif/${t}/odeme-talebi`;
-    expect((await o.ist('POST', u, await o.gir('ds'), { tur: 'Avans', sonTarih: '2026-12-01' })).statusCode).toBe(403);
-    const r = await o.ist('POST', u, await o.gir('ts'), { tur: 'Avans', sonTarih: '2026-12-01' });
+    expect((await o.ist('POST', u, await o.gir('ds'), { tur: 'Avans', sonTarih: '2099-01-01' })).statusCode).toBe(403);
+    expect((await o.ist('POST', u, await o.gir('ts'), { tur: 'Avans', sonTarih: '2026-01-01' })).json().hata).toContain('bugün veya sonrası'); // Statik 8
+    expect((await o.ist('POST', u, await o.gir('ts'), { tur: 'Avans', sonTarih: 'yarın' })).json().hata).toContain('takvimden');
+    const r = await o.ist('POST', u, await o.gir('ts'), { tur: 'Avans', sonTarih: '2099-01-01' });
     expect(r.statusCode, r.body).toBe(200); expect(r.json().tutar).toBe(600);
-    expect((await o.ist('POST', u, await o.gir('ts'), { tur: 'Avans', sonTarih: '2026-12-01' })).statusCode).toBe(409); // DNT-26: ikinci avans talebi açılmaz
+    expect((await o.ist('POST', u, await o.gir('ts'), { tur: 'Avans', sonTarih: '2099-01-01' })).statusCode).toBe(409); // DNT-26: ikinci avans talebi açılmaz
     await onayVer('Ödeme Talebi', r.json().kimlik, 'tid'); // R01: Uzman hazırlar, limit makamı (Ticari İşler Direktörü) onaylar; Müdür ara kademesi kalktı
     expect((await o.sup.query(`SELECT durum FROM odeme_talebi WHERE kimlik = $1`, [r.json().kimlik])).rows[0].durum).toBe('Gönderildi');
     expect((await o.ist('POST', '/api/tahsilat', await o.gir('ts'), { odemeTalebi: r.json().kimlik, tutar: 600.01, tarih: '2026-11-20', kanal: 'Havale' })).statusCode).toBe(409); // DNT-27: talep tutarını aşan tahsilat
@@ -83,10 +85,10 @@ describe('ödeme talebi ve fatura (YG-884, YG-885, YG-906)', () => {
   });
   it('sigortada eşik altı avans alınmaz; cayma süresinde erken ifa yoksa avans yok', async () => {
     const d = await dosya('Sigorta Şirketi'); const t = await teklifVer(d, 'Sigorta Şirketi');
-    expect((await o.ist('POST', `/api/teklif/${t}/odeme-talebi`, await o.gir('ts'), { tur: 'Avans', sonTarih: '2026-12-01' })).json().hata).toContain('avans alınmaz');
+    expect((await o.ist('POST', `/api/teklif/${t}/odeme-talebi`, await o.gir('ts'), { tur: 'Avans', sonTarih: '2099-01-01' })).json().hata).toContain('avans alınmaz');
     const b = await dosya(); const tb = await teklifVer(b, 'Yat Sahibi');
     await o.sup.query(`INSERT INTO on_bilgilendirme_cayma_kaydi (teklif_ref, dosya_ref, on_bilgilendirme_zamani, sozlesme_zamani, cayma_bitis, erken_ifa_onayi) VALUES ($1,$2,now(),now(),now() + interval '14 days',false)`, [tb, b.kimlik]);
-    expect((await o.ist('POST', `/api/teklif/${tb}/odeme-talebi`, await o.gir('ts'), { tur: 'Avans', sonTarih: '2026-12-01' })).json().hata).toContain('cayma');
+    expect((await o.ist('POST', `/api/teklif/${tb}/odeme-talebi`, await o.gir('ts'), { tur: 'Avans', sonTarih: '2099-01-01' })).json().hata).toContain('cayma');
   });
   it('AVN-1 A (CEO 30.12.2026): sigortalı dosyada avans ve 20.000,00 EUR eşiği yalnız sigortaca onaylanan kalemlerin KDV dahil toplamından', async () => {
     const { kdvBelirle, kdvHesapla } = await import('../src/vergi.js'); const { avansTabani } = await import('../src/ticari.js');
@@ -99,10 +101,10 @@ describe('ödeme talebi ve fatura (YG-884, YG-885, YG-906)', () => {
     };
     // Onaylanan 15.000,00 EUR (KDV dahil eşiği geçmez) + onaylanmayan 15.000,00 EUR: genel toplam eşiği aşsa da avans alınmaz.
     const a = await kur(15000, 15000); expect(a.beklenen).toBeLessThanOrEqual(20000); expect(await avansTabani(o.sup as never, a.t)).toBe(a.beklenen);
-    expect((await o.ist('POST', `/api/teklif/${a.t}/odeme-talebi`, await o.gir('ts'), { tur: 'Avans', sonTarih: '2026-12-01' })).json().hata).toContain('avans alınmaz');
+    expect((await o.ist('POST', `/api/teklif/${a.t}/odeme-talebi`, await o.gir('ts'), { tur: 'Avans', sonTarih: '2099-01-01' })).json().hata).toContain('avans alınmaz');
     // Onaylanan 20.000,00 EUR + onaylanmayan 10.000,00 EUR: avans onaylanan kalemlerin KDV dahil toplamının %50'si; onaylanmayan kalem sayılmaz.
     const b = await kur(20000, 10000); expect(b.beklenen).toBeGreaterThan(20000);
-    const r = await o.ist('POST', `/api/teklif/${b.t}/odeme-talebi`, await o.gir('ts'), { tur: 'Avans', sonTarih: '2026-12-01' }); expect(r.statusCode, r.body).toBe(200);
+    const r = await o.ist('POST', `/api/teklif/${b.t}/odeme-talebi`, await o.gir('ts'), { tur: 'Avans', sonTarih: '2099-01-01' }); expect(r.statusCode, r.body).toBe(200);
     expect(r.json().tutar).toBe(Math.round(b.beklenen * 50) / 100);
     // Tam onayda taban teklifin genel toplamıdır (değişiklik yok); sigortalı olmayan dosyada da genel toplam.
     const d3 = await dosya('Sigorta Şirketi'); const t3 = await teklifVer(d3, 'Sigorta Şirketi', 30000); expect(await avansTabani(o.sup as never, t3)).toBe(36000);

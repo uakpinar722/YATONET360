@@ -8,7 +8,7 @@ import { kartAc, kartGuncelle, kartKapat, kartlariKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri, onayMakami, rolSahibiMi } from './makam.js';
-import { gunAy, tutar, digerDenetle } from './metin.js';
+import { gunAy, tutar, digerDenetle, isoGunMu } from './metin.js';
 import { kutuAyikla, onaySonucKaydet, onayTalebiAc } from './onay.js';
 import { kapanisKapisi } from './saha.js';
 import { altNumara } from './sure.js';
@@ -658,6 +658,9 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     if (!['Avans', 'Ara Ödeme', 'Nihai', 'Parça', 'Acil Tedbir Bedeli'].includes(g.tur ?? '')) return y.code(400).send({ hata: 'Ödeme türünü seçiniz.' });
     if (t.statu !== 'Karar' || !['Tam Onay', 'Kısmi Onay', 'Koşullu Onay', 'Süre Dolumu Kabulü'].includes(t.karar)) return y.code(409).send({ hata: 'Ödeme talebi onaylı teklife dayanır.' });
     if (!g.sonTarih) return y.code(400).send({ hata: 'Son ödeme tarihini giriniz.' });
+    // Statik 8: son ödeme tarihi takvimde geçerli gün ve bugün veya sonrası olmalıdır.
+    if (!isoGunMu(g.sonTarih)) return y.code(400).send({ hata: 'Ödeme Son Tarihini takvimden gün olarak seçiniz.' });
+    if (g.sonTarih < istanbulBugun()) return y.code(400).send({ hata: 'Ödeme Son Tarihi bugün veya sonrası olmalıdır.' });
     { const ge = await (await import('./garanti_sigorta.js')).garantiFaturaEngeli(b.db, t); if (ge) return y.code(409).send({ hata: ge }); } // YG-1421
     let tut = Number(g.tutar);
     if (g.tur === 'Avans') {

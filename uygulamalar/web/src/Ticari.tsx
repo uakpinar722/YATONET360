@@ -539,7 +539,7 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
           <label htmlFor="t-fb">Fatura Bilgisi</label><input id="t-fb" value={fb} onChange={(e) => setFb(e.target.value)} /></div>
           <EksikSatiri eylem="Fiyat teklifi hazırlanamaz" eksik={[!ft && 'Firma Fiyat Teklifi'].filter((x): x is string => Boolean(x))} /><button className="btn2 birincil" disabled={!ft} onClick={() => void yap(() => istek(`/dosya/${id}/teklif`, { firmaTeklifi: ft, ekTeklif: ekIzinli && ek ? ek : undefined, ekSureGun: ekIzinli && ek && Number(esg) >= 1 ? Number(esg) : undefined, acilTedbir: acilT || undefined, odemeVadesi: ov.trim() || undefined, faturaBilgisi: fb.trim() || undefined }).then((r) => { taslakTemizle(`ticari:${id}`); return r; }), 'Teklif hazırlandı.')}>Fiyat Teklifi Hazırla</button>
           </details>
-          <label htmlFor="t-s">Ödeme Son Tarihi</label><input required id="t-s" type="date" value={sonTarih} onChange={(e) => setSonTarih(e.target.value)} />
+          <label htmlFor="t-s">Ödeme Son Tarihi</label><input required id="t-s" type="date" min={new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' }) /* Statik 8 */} value={sonTarih} onChange={(e) => setSonTarih(e.target.value)} />
         </>}
       </Blok>
       <OnarimTaslagi id={id} yenile={yukle} />{/* F2b (CEO 26.12.2026): onaylı tekliften hazırlanan onarım iş emri taslağı; taslak yoksa görünmez */}

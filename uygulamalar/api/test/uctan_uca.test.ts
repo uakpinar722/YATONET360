@@ -108,7 +108,7 @@ async function akis(tur: 'Sigorta' | 'Bireysel' | 'Kurumsal', sec: { kismi?: boo
     } else {
       await bagliOnay(`nesne_kimligi = $1 AND ony_kod = 'ONY-23'`, t.kimlik);
       // 4b. Bireyselde iş başı avansı: ödeme talebi, iç onay, tahsilat (YG-906, YG-908)
-      const av = ok(await o.ist('POST', `/api/teklif/${t.kimlik}/odeme-talebi`, await o.gir('ts'), { tur: 'Avans', sonTarih: '2026-12-31' }));
+      const av = ok(await o.ist('POST', `/api/teklif/${t.kimlik}/odeme-talebi`, await o.gir('ts'), { tur: 'Avans', sonTarih: '2099-01-01' }));
       await zincirOnayla(await o.kart('Ödeme Talebi', av.kimlik)); // R01: Muhasebe ve Finans Uzmanı hazırlar, zincir limit makamıyla başlar (eski Müdür ara kademesi kalktı)
       ok(await o.ist('POST', '/api/tahsilat', await o.gir('ts'), { odemeTalebi: av.kimlik, tarih: '2026-11-20', kanal: 'Havale', tutar: av.tutar }));
       expect((await o.sup.query(`SELECT durum FROM odeme_talebi WHERE kimlik = $1`, [av.kimlik])).rows[0].durum).toBe('Ödendi');
