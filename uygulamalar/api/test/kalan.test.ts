@@ -1575,23 +1575,21 @@ describe('geçici marka-model: SDL-M6 haftalık toplu onay (YG-093)', () => {
     const k = (await o.sup.query(`SELECT k.kategori, k.ozet, (SELECT rol_adi FROM rol WHERE kimlik = k.sahip_rol_ref) rol FROM is_karti k WHERE k.tur = 'Marka/Model Toplu Onayı' AND k.durum = 'Bekliyor'`)).rows;
     expect(k).toHaveLength(1); expect(k[0]).toMatchObject({ kategori: 'gorev', rol: 'Operasyon Müdürü' });
   });
-  it('tek ekranda Ekle ve Düzelt; listeye Doğrulandı girer, yatlar bağlanır; kendi girdiği ad için onay veremez; bekleyen kalmayınca kart kapanır', async () => {
+  it('tek ekranda Ekle ve Düzelt; listeye Doğrulandı girer, yatlar bağlanır; Operasyon Müdürü kendi girdiği adı da onaylar; bekleyen kalmayınca kart kapanır', async () => {
     await o.sup.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE bitis_zamani IS NULL`);
     const d = await o.dosyaAc(); await o.ekipKur(d.kimlik); const md = `DosyaMarka${Date.now()}`;
     expect((await o.ist('POST', `/api/dosya/${d.kimlik}/yat-bilgisi`, await o.gir('ds'), { markaDiger: md, modelDiger: 'DM 1' })).statusCode).toBe(200);
     const d2 = await o.dosyaAc(); await o.ekipKur(d2.kimlik);
     expect((await o.ist('POST', `/api/dosya/${d2.kimlik}/yat-bilgisi`, await o.gir('oy'), { markaDiger: `${md} Yanlis`, modelDiger: 'DM-2x' })).statusCode).toBe(200);
     expect((await o.ist('GET', '/api/yat/marka-model/toplu', await o.gir('ds'))).statusCode).toBe(404);
-    const oy = await o.gir('oy'); const l = (await o.ist('GET', '/api/yat/marka-model/toplu', oy)).json().satirlar as { marka: string; model: string; kendi: boolean }[];
-    expect(l.find((x) => x.marka === md)).toMatchObject({ model: 'DM 1', kendi: false }); expect(l.find((x) => x.marka === `${md} Yanlis`)?.kendi).toBe(true);
-    // Kendi girdiği ad: başka Operasyon Müdürü onaylar.
-    expect((await o.ist('POST', '/api/yat/marka-model/toplu', oy, { satirlar: [{ marka: `${md} Yanlis`, model: 'DM-2x', islem: 'Ekle' }] })).statusCode).toBe(409);
+    const oy = await o.gir('oy'); const l = (await o.ist('GET', '/api/yat/marka-model/toplu', oy)).json().satirlar as { marka: string; model: string }[];
+    expect(l.find((x) => x.marka === md)).toMatchObject({ model: 'DM 1' }); expect(l.some((x) => x.marka === `${md} Yanlis`)).toBe(true);
     const r = await o.ist('POST', '/api/yat/marka-model/toplu', oy, { satirlar: [{ marka: md, model: 'DM 1', islem: 'Ekle' }] }); expect(r.statusCode, r.body).toBe(200);
     expect((await o.sup.query(`SELECT dogrulama FROM yat_marka_model WHERE marka = $1 AND model = 'DM 1'`, [md])).rows[0].dogrulama).toBe('Doğrulandı');
     expect((await o.sup.query(`SELECT y.diger_onay_durumu FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref WHERE d.kimlik = $1`, [d.kimlik])).rows[0].diger_onay_durumu).toBe('Onaylandı');
-    const opm = await o.gir('opm');
-    expect((await o.ist('POST', '/api/yat/marka-model/toplu', opm, { satirlar: [{ marka: `${md} Yanlis`, model: 'DM-2x', islem: 'Düzelt' }] })).statusCode).toBe(400);
-    const r2 = await o.ist('POST', '/api/yat/marka-model/toplu', opm, { satirlar: [{ marka: `${md} Yanlis`, model: 'DM-2x', islem: 'Düzelt', yeniMarka: md, yeniModel: 'DM 2' }] }); expect(r2.statusCode, r2.body).toBe(200);
+    // Kendi girdiği adı (oy yazdı) yine oy düzelterek onaylar; ayrı kişi şartı yok.
+    expect((await o.ist('POST', '/api/yat/marka-model/toplu', oy, { satirlar: [{ marka: `${md} Yanlis`, model: 'DM-2x', islem: 'Düzelt' }] })).statusCode).toBe(400);
+    const r2 = await o.ist('POST', '/api/yat/marka-model/toplu', oy, { satirlar: [{ marka: `${md} Yanlis`, model: 'DM-2x', islem: 'Düzelt', yeniMarka: md, yeniModel: 'DM 2' }] }); expect(r2.statusCode, r2.body).toBe(200);
     const y2 = (await o.sup.query(`SELECT m.marka, m.model, m.dogrulama FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref JOIN yat_marka_model m ON m.kimlik = y.marka_model_ref WHERE d.kimlik = $1`, [d2.kimlik])).rows[0];
     expect(y2).toEqual({ marka: md, model: 'DM 2', dogrulama: 'Doğrulandı' });
     await o.sup.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE dosya_ref = ANY($1::uuid[]) AND bitis_zamani IS NULL`, [[d.kimlik, d2.kimlik]]);

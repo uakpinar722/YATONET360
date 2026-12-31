@@ -100,14 +100,13 @@ export async function yatBulVeyaAc(c: Db, g: YatGirdisi, kullanici: string): Pro
 /**
  * SDL-M6 (CEO 31.12.2026, karar 105): elle yazılan ("Diğer") marka ve model hemen geçerlidir; kayıt başına kart açılmaz. Listeye ekleme Operasyon Müdürünün
  * haftalık toplu bakımıdır: bekleyen adlar (aynı marka ve model tek satır) tek ekranda listelenir, Ekle ile olduğu gibi, Düzelt ile düzeltilmiş adla ya da
- * listedeki bir modele bağlanarak seçim listesine Doğrulandı olarak girer (YMM-K2). "Bilinmiyor" yazılan ad listeye girmez. Kendi girdiği ad için onay veremez (MRK-3 aynen).
+ * listedeki bir modele bağlanarak seçim listesine Doğrulandı olarak girer (YMM-K2). "Bilinmiyor" yazılan ad listeye girmez. Ad para çıkışı taşımadığından Operasyon Müdürü (veya vekili) kendi girdiği adı da onaylar (tek kişilik kurulumda kart kilitlenmez).
  */
-const BEKLEYEN_MM = `SELECT min(trim(y.marka_diger)) marka, min(trim(y.model_diger)) model, count(*)::int yat_sayisi, (array_agg(y.yat_adi ORDER BY y.olusturma_zamani))[1:5] yatlar,
-    array_agg(DISTINCT coalesce((SELECT z.aktor_ref FROM denetim_izi z WHERE z.nesne_kimligi = y.kimlik::text AND z.eylem = 'Yat Marka ve Modeli Girildi' ORDER BY z.olay_zamani DESC LIMIT 1), y.olusturan_ref)) girenler
+const BEKLEYEN_MM = `SELECT min(trim(y.marka_diger)) marka, min(trim(y.model_diger)) model, count(*)::int yat_sayisi, (array_agg(y.yat_adi ORDER BY y.olusturma_zamani))[1:5] yatlar
   FROM yat y WHERE y.marka_model_ref IS NULL AND y.diger_onay_durumu = 'Bekliyor' AND nullif(trim(y.marka_diger), '') IS NOT NULL AND nullif(trim(y.model_diger), '') IS NOT NULL
     AND lower(trim(y.marka_diger)) <> 'bilinmiyor' AND lower(trim(y.model_diger)) <> 'bilinmiyor'
   GROUP BY lower(trim(y.marka_diger)), lower(trim(y.model_diger)) ORDER BY 1, 2`;
-export type BekleyenMarkaModel = { marka: string; model: string; yat_sayisi: number; yatlar: string[]; girenler: string[] };
+export type BekleyenMarkaModel = { marka: string; model: string; yat_sayisi: number; yatlar: string[] };
 export async function bekleyenMarkaModeller(db: Db): Promise<BekleyenMarkaModel[]> { return (await db.query(BEKLEYEN_MM)).rows; }
 
 /** SDL-M6: elle yazılan ad (md / mo) listeye girer ve o adı kullanan yatlar bağlanır. hedef: düzeltilmiş ad ya da listedeki modelin kimliği; verilmezse ad olduğu gibi eklenir. */
@@ -176,7 +175,7 @@ export function yatYollari(s: FastifyInstance, b: Baglam) {
   const omMu = async (k: string) => Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Operasyon Müdürü' LIMIT 1`, [k])).rowCount);
   s.get('/yat/marka-model/toplu', oturumlu, async (i, y) => {
     const k = i.oturum!.kullanici; if (!(await omMu(k))) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-    return { satirlar: (await bekleyenMarkaModeller(b.db)).map((x) => ({ marka: x.marka, model: x.model, yat_sayisi: x.yat_sayisi, yatlar: x.yatlar, kendi: x.girenler.length === 1 && x.girenler[0] === k })) };
+    return { satirlar: await bekleyenMarkaModeller(b.db) };
   });
   s.post('/yat/marka-model/toplu', oturumlu, async (i, y) => {
     const o = i.oturum!; if (!(await omMu(o.kullanici))) return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
@@ -192,7 +191,6 @@ export function yatYollari(s: FastifyInstance, b: Baglam) {
         const b0 = bekleyen.get(`${String(x.marka ?? '').trim().toLowerCase()}|${String(x.model ?? '').trim().toLowerCase()}`);
         const dur = async (h: string) => { await c.query('ROLLBACK'); return y.code(409).send({ hata: h }); };
         if (!b0) return dur(`${x.marka ?? ''} / ${x.model ?? ''} bekleyen listede yoktur; sayfayı yenileyiniz.`);
-        if (b0.girenler.length === 1 && b0.girenler[0] === o.kullanici) return dur(`${b0.marka} / ${b0.model} adını siz girdiniz; listeye eklemeyi başka bir Operasyon Müdürü yapar.`);
         if (x.islem === 'Ekle') await markaModelListeyeEkle(c, b0.marka, b0.model);
         else if (x.islem === 'Düzelt') {
           if (x.markaModelId) { if (!UUID.test(x.markaModelId) || !(await c.query(`SELECT 1 FROM yat_marka_model WHERE kimlik = $1 AND dogrulama = 'Doğrulandı'`, [x.markaModelId])).rowCount) return dur('Listedeki modeli seçiniz.'); await markaModelListeyeEkle(c, b0.marka, b0.model, { markaModelId: x.markaModelId }); }
