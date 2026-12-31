@@ -240,7 +240,8 @@ export function KesifPaketiKontrol({ id, eskiCetvel, yenile }: { id: string; esk
   const benim = v.rollerim.length === 1 ? p.ortak.makamlar.find((m) => m.makam === v.rollerim[0]) : undefined;
   const eksik = [olcutsuz > 0 && `${olcutsuz} satırda Kabul Ölçütü`, !p.kabulSinifi && 'Kalite Kabul Sınıfı'].filter(Boolean) as string[];
   const satir = (g: Record<string, unknown>, tamam: string) => yap(() => istek(`/dosya/${id}/kesif-paketi/satir`, g), tamam);
-  const yonlendirme = p.durum === 'Onaylandı' ? `İki makam onayladı; LGM Teknik Raporu, kalite planı${p.teklif ? ` ve ${p.teklif.teklif_no} fiyat teklifi (${p.teklif.statu})` : ''} oluştu.`
+  // T3-147: onay iletisi yalnız teklif karar beklerken görünür; teklif sonuçlandıktan sonra (Uygulama aşaması) kalıcı bildirim olarak durmaz.
+  const yonlendirme = p.durum === 'Onaylandı' ? (p.teklif?.statu === 'Karar' ? '' : `İki makam onayladı; LGM Teknik Raporu, kalite planı${p.teklif ? ` ve ${p.teklif.teklif_no} fiyat teklifi (${p.teklif.statu})` : ''} oluştu.`)
     : p.durum === 'İade Edildi' ? 'Paket gerekçeyle firmaya iade edildi; firma düzeltip yeni sürümle gönderir.'
     : p.ortak.sira.length ? `Onay bekleniyor: ${p.ortak.sira.join(' ve ')}. Kabul ölçütleri ve kalite kabul sınıfı tamamlanınca iki makam ayrı ayrı Onayla der.` : '';
   return <>

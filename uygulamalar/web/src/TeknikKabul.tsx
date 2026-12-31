@@ -32,6 +32,10 @@ export function TeknikKabul({ id, yenile }: { id: string; yenile: () => unknown 
   const siradaki = v.nihaiKabul ? `Teknik kabul tamamlandı; nihai kabul kayıtlı.${v.garanti.tanimli ? ` Garanti: ${v.garanti.sureAy} ay${v.garanti.kendiliginden ? ' (önerilen değerle kendiliğinden)' : ''}.` : ''}`
     : bekleyen.length ? (v.kabulVerir ? (!listeVar ? 'Önce kontrol listesini açıp maddeleri yanıtlayınız; sonra Teknik Kabul Ver deyiniz.' : yanitsiz ? `Kontrol listesinde ${yanitsiz} madde yanıt bekliyor; yanıtlayıp Teknik Kabul Ver deyiniz.` : 'Kontrol listesi doldu; Teknik Kabul Ver deyiniz.') : 'Firma işi bitirdi; Teknik Uzmanın teknik kabulü bekleniyor.')
     : v.onayBekliyor ? (v.onaylar ? 'Kontrol listesini inceleyip Onayla deyiniz; liste, garanti ve nihai kabul tek onayla kesinleşir, dosya Teslim aşamasına geçer.' : 'Teknik kabul verildi; Teknik Müdürün tek onayı bekleniyor.')
+    // T3-147: iş emrinin durumuna göre sıradaki adım (Başlangıç Kontrolündeki işte teknik kabul henüz söz konusu değildir).
+    : v.isEmirleri.some((e) => e.statu === 'Başlangıç Kontrolünde') ? 'İşe başlama kontrolü bekleniyor; iş başlayıp firma işi bitirince teknik kabul burada verilir.'
+    : v.isEmirleri.some((e) => e.statu === 'Durduruldu') ? 'İş durduruldu; Teknik Müdür yeniden başlatınca iş sürer, firma işi bitirince teknik kabul burada verilir.'
+    : v.isEmirleri.some((e) => e.statu === 'Aktif') ? 'İş sürüyor; firma İş Tamamlandı bildirince teknik kabul burada verilir.'
     : 'Firma işi bitirince teknik kabul burada verilir.';
   return <Blok baslik="Teknik Kabul">
     {hata && <div className="hata" role="alert">{hata}</div>}{not && <div className="not" role="status">{not}</div>}

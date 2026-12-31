@@ -22,14 +22,17 @@ export async function acikIlerlemeKarti(db: Pool | PoolClient, dosya: string): P
  */
 export async function ilerlemeOzetiIsle(db: Pool, simdi = new Date()): Promise<number> {
   const yerel = new Date(simdi.getTime() + 3 * 3_600_000); const gun = yerel.getUTCDay(); const tarih = yerel.toISOString().slice(0, 10);
-  const son = new Date(`${tarih}T09:00:00Z`); // 12:00 Europe/Istanbul
+  let son = new Date(`${tarih}T09:00:00Z`); // 12:00 Europe/Istanbul
+  // T3-146: kart öğleden sonra açılırsa (12:00 geçti) son zaman ertesi iş gününün 12:00'sidir; kart doğarken gecikmiş olmaz.
+  let gunMetni = 'bugün 12:00';
+  if (simdi >= son) { const tatil = await (await import('./sure.js')).tatilGunleri(db); const x = new Date(son); do { x.setUTCDate(x.getUTCDate() + 1); } while ([0, 6].includes(x.getUTCDay()) || tatil.has(x.toISOString().slice(0, 10))); son = x; gunMetni = `${x.toISOString().slice(8, 10)}.${x.toISOString().slice(5, 7)}.${x.toISOString().slice(0, 4)} 12:00`; }
   let n = 0;
-  for (const d of (await db.query(`SELECT kimlik, dosya_no, oncelik, dosya_sorumlusu_ref FROM dosya WHERE statu = 'Aktif' AND asama IN ('Uygulama', 'Kontrol', 'Teslim') AND dosya_sorumlusu_ref IS NOT NULL AND oncelik = ANY($1::text[])`, [Object.keys(OZET_GUNLERI)]) /* TST2-04 (TST2-K A): ilerleme özeti iş başlayınca (Uygulama ve sonrası) */).rows) {
+  for (const d of (await db.query(`SELECT kimlik, dosya_no, oncelik, dosya_sorumlusu_ref FROM dosya WHERE statu = 'Aktif' AND asama IN ('Uygulama', 'Kontrol', 'Teslim') AND dosya_sorumlusu_ref IS NOT NULL AND oncelik = ANY($1::text[]) AND (asama <> 'Uygulama' OR EXISTS (SELECT 1 FROM is_emri e WHERE e.dosya_ref = dosya.kimlik AND e.is_emri_turu <> 'KN' AND e.statu IN ('Aktif', 'Durduruldu', 'Tamamlandı', 'Kapalı')))` /* T3-146: Uygulama aşamasında kart onarım işi başlayınca açılır (iş emri yokken veya kabul beklerken açılmaz) */, [Object.keys(OZET_GUNLERI)]) /* TST2-04 (TST2-K A): ilerleme özeti iş başlayınca (Uygulama ve sonrası) */).rows) {
     if (!OZET_GUNLERI[d.oncelik]!.includes(gun)) continue;
     const acik = await acikIlerlemeKarti(db, d.kimlik);
     if (acik) { if (acik.tur === 'Doğan Görev' && await birKez(db, 'ilerleme-ozeti', `${d.kimlik}:${tarih}`)) await kartGuncelle(db, { kimlik: acik.kimlik, durum: ['Bekliyor', 'İade Edildi'] }, { sonZaman: son }); continue; }
     if (!(await birKez(db, 'ilerleme-ozeti', `${d.kimlik}:${tarih}`))) continue;
-    await kartAc(db, { tur: 'İlerleme Özetini Gönder', kategori: 'gorev', baslik: `${d.dosya_no} · İlerleme Özetini Gönder`, ozet: `${d.oncelik} öncelik · bugün 12:00'ye kadar yat sahibine iletilir; firma adı, fiyat, maliyet ve iç not yer almaz.`, sahipKullanici: d.dosya_sorumlusu_ref, sonZaman: son, oncelik: d.oncelik === 'Yüksek' ? 'Yüksek' : 'Normal', nesneTuru: 'Dosya', nesneKimligi: d.kimlik }); n++;
+    await kartAc(db, { tur: 'İlerleme Özetini Gönder', kategori: 'gorev', baslik: `${d.dosya_no} · İlerleme Özetini Gönder`, ozet: `${d.oncelik} öncelik · ${gunMetni}'ye kadar yat sahibine iletilir; firma adı, fiyat, maliyet ve iç not yer almaz.`, sahipKullanici: d.dosya_sorumlusu_ref, sonZaman: son, oncelik: d.oncelik === 'Yüksek' ? 'Yüksek' : 'Normal', nesneTuru: 'Dosya', nesneKimligi: d.kimlik }); n++;
   }
   return n;
 }

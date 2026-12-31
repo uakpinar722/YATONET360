@@ -1001,7 +1001,7 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
 
 interface SigortaDosya { kimlik: string; dosyaNo: string; hasarNo: string | null; yat: string; durum: string; renk: string; garanti: string | null; tahminiTeslim: string | null; ilerleme?: number; fotograflar?: { kimlik: string; aciklama: string }[]; raporlar?: { kimlik: string; rapor_no: string }[] }
 interface SigortaTeklif { kimlik: string; teklif_no: string; surum_no: number; teklif_turu: string; genel_toplam_eur: string; sigorta_karar_son: string | null; dosya_no: string; yat_adi?: string | null }
-interface TeklifAyrinti extends SigortaTeklif { bildirilen_sure_gun: number | null; tahmini_teslim_tarihi: string | null; ara_toplam_eur: string; kdv_tutari_eur: string; kalemler: { sira_no: number; aciklama: string; isin_niteligi: string; tutar_eur: string; bedel_turu?: string | null; miktar?: string | null; birim?: string | null; birim_satis_fiyati_eur?: string | null; kartela_kodu?: string | null; kartela_disi?: boolean; opsiyon?: boolean }[] }
+interface TeklifAyrinti extends SigortaTeklif { raporlar?: { kimlik: string; rapor_no: string; rapor_turu: string }[]; tevkifat_eur?: string | null; indirim_tutari_eur?: string | null; bildirilen_sure_gun: number | null; tahmini_teslim_tarihi: string | null; ara_toplam_eur: string; kdv_tutari_eur: string; kalemler: { sira_no: number; aciklama: string; isin_niteligi: string; tutar_eur: string; bedel_turu?: string | null; miktar?: string | null; birim?: string | null; birim_satis_fiyati_eur?: string | null; kartela_kodu?: string | null; kartela_disi?: boolean; opsiyon?: boolean }[] }
 
 /** YG-854: yürürlükteki kartelanın birim fiyatları sigorta şirketine menü olarak sunulur (KDV hariç, EUR). */
 export function SigortaKartela() {
@@ -1034,6 +1034,9 @@ export function SigortaTeklifKarari({ kimlik, geri, ust }: { kimlik: string; ger
       {ust}
       {t && <>
         {t.bildirilen_sure_gun && <Aciklama>{`Tahmini Onarım Süresi: ${ay(t.bildirilen_sure_gun)} iş günü`}</Aciklama>}
+        {/* T3-137: teklifin tutar dökümü ve teknik rapor bağlantısı karar ekranında */}
+        <div className="ozet"><AD et="Ara Toplam (KDV Hariç)">{eur(t.ara_toplam_eur)}</AD>{Number(t.indirim_tutari_eur ?? 0) > 0 && <AD et="İndirim">{eur(t.indirim_tutari_eur!)}</AD>}<AD et="KDV">{eur(t.kdv_tutari_eur)}</AD>{Number(t.tevkifat_eur ?? 0) > 0 && <AD et="KDV Tevkifatı">{eur(t.tevkifat_eur!)}</AD>}<AD et="Genel Toplam (KDV ve Tevkifat Dahil)">{eur(t.genel_toplam_eur)}</AD></div>
+        {(t.raporlar ?? []).length > 0 && <div className="dugmeler">{t.raporlar!.map((r) => <a key={r.kimlik} className="btn2 kucuk cerceve" href={`/api/sigorta/rapor/${r.kimlik}`} target="_blank" rel="noreferrer">{`${r.rapor_turu} (PDF) · ${r.rapor_no}`}</a>)}</div>}
         <label className="kutu"><input type="checkbox" checked={sec.length === t.kalemler.length} onChange={(e) => setSec(e.target.checked ? t.kalemler.map((k) => k.sira_no) : [])} /><span>Tümünü Seç</span></label>
         {t.kalemler.map((k) => <label className="kutu" key={k.sira_no}><input type="checkbox" checked={sec.includes(k.sira_no)} onChange={(e) => setSec(e.target.checked ? [...sec, k.sira_no] : sec.filter((x) => x !== k.sira_no))} /><span aria-label="Kalem Kartı"><b>{k.aciklama}</b><div>Nitelik: {k.isin_niteligi}{k.bedel_turu ? ` · Bedel Türü: ${k.bedel_turu}` : ''}{k.opsiyon ? ' · Opsiyonel' : ''}</div><div>{k.kartela_disi || !k.kartela_kodu ? 'Katalog Dışı Kalem' : `Kartela Kodu: ${k.kartela_kodu}`}</div>{k.miktar && k.birim_satis_fiyati_eur && <div>{Number(k.miktar).toLocaleString('tr-TR')} {k.birim ?? ''} × {eur(k.birim_satis_fiyati_eur)}</div>}<div><b>Tutar: {eur(k.tutar_eur)}</b></div></span></label>)}{/* YG-1568: kalem kartı (ad, nitelik, tutar) */}
         <Aciklama>{`Seçilen Toplam (KDV Hariç): ${ay(eur(top))}`}</Aciklama>
@@ -1071,7 +1074,7 @@ export function SigortaAna({ ben }: { ben: Ben }) {
       {sirket && form === 'ihbar' && <SigortaIhbar acik sonra={() => { setForm(''); void yukle(); }} />}
       {sirket && form === 'talimat' && <SigortaTalimat acik dosyalar={v.dosyalar.map((d) => ({ kimlik: d.kimlik, ad: `${d.dosyaNo}${d.hasarNo ? ` · ${d.hasarNo}` : ''}` }))} />}{/* YG-446 */}
       {v.bekleyen.length > 0 && <Bolum b="İşleminizi Bekleyenler" />}{/* EKSD-17 (CEO 22.12.2026): boş kutu gösterilmez (EKS-2) */}
-      {v.bekleyen.map((b) => <div className="ozet" key={b.kimlik}><b>{b.teklif_turu} · {dosyaEt(b.dosya_no, b.yat_adi)}</b><div>{eur(b.genel_toplam_eur)}{b.sigorta_karar_son ? ` · Son Tarih: ${saat(b.sigorta_karar_son)}` : ''}</div><button className="btn" onClick={() => setTk(b.kimlik)}>İncele</button></div>)}
+      {v.bekleyen.map((b) => <div className="ozet" key={b.kimlik}><b>{b.teklif_turu} · {dosyaEt(b.dosya_no, b.yat_adi)}</b><div>{`Genel Toplam (KDV ve Tevkifat Dahil): ${eur(b.genel_toplam_eur)}`}{b.sigorta_karar_son ? /* T3-137 */ ` · Son Tarih: ${saat(b.sigorta_karar_son)}` : ''}</div><button className="btn" onClick={() => setTk(b.kimlik)}>İncele</button></div>)}
       <EksperBolumu dosyalar={v.dosyalar.map((d) => ({ kimlik: d.kimlik, ad: dosyaAdi(d) }))} />{/* YG-1570 */}
       {(v.ihbarlar ?? []).length > 0 && <><Bolum b="İhbarlar" />{v.ihbarlar!.map((x) => <div className="ozet" key={x.kimlik}><b>{x.talepNo} · {x.yat}</b><div>{x.hasarNo ? `Hasar Dosya No: ${x.hasarNo} · ` : ''}{x.durum}</div></div>)}</>}
       <div id="sg-dosyalar"><Bolum b="Dosyalar" /></div>

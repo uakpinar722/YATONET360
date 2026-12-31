@@ -13,6 +13,9 @@ describe('ilerleme özeti kartı ve yat karada hatırlatması (YG-1640, 555, 145
     await o.sup.query(`UPDATE dosya SET statu = 'Aktif', asama = 'Keşif', oncelik = 'Yüksek', dosya_sorumlusu_ref = $2 WHERE kimlik = $1`, [d.kimlik, o.K.ds]);
     expect(await ilerlemeOzetiIsle(o.db, new Date('2026-11-16T06:00:00Z'))).toBe(0); // TST2-04: iş başlamadan (Keşif) kart açılmaz
     await o.sup.query(`UPDATE dosya SET asama = 'Uygulama' WHERE kimlik = $1`, [d.kimlik]);
+    expect(await ilerlemeOzetiIsle(o.db, new Date('2026-11-09T06:00:00Z'))).toBe(0); // T3-146: Uygulama aşamasında onarım işi başlamadan kart açılmaz
+    { const f = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, olusturan_ref) VALUES ($1,'Özet Firma','Çözüm Ortağı',$2) RETURNING kimlik`, [`S-OZ${Date.now()}`, o.K.ds])).rows[0].kimlik;
+      await o.sup.query(`INSERT INTO is_emri (is_emri_no, is_emri_turu, dosya_ref, kurulus_ref, uygulama_yeri, kapsam, statu, hazirlayan_ref) VALUES ($1,'ON',$2,$3,'M','K','Aktif',$4)`, [`${d.dosyaNo}-ON01`, d.kimlik, f, o.K.ds]); }
     expect(await ilerlemeOzetiIsle(o.db, new Date('2026-11-17T06:00:00Z'))).toBe(0); // Salı
     expect(await ilerlemeOzetiIsle(o.db, new Date('2026-11-16T06:00:00Z'))).toBeGreaterThanOrEqual(1); // Pazartesi
     expect(await ilerlemeOzetiIsle(o.db, new Date('2026-11-16T07:00:00Z'))).toBe(0);

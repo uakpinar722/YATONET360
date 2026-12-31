@@ -34,6 +34,8 @@ afterAll(async () => { await o.kapat(); });
 describe('F5a-B1: İlerleme Özetini Gönder tek kart', () => {
   it('bekleyen kart varken sonraki özet gününde yenisi açılmaz; bekleyen doğan görev varsa süresi o günün 12:00sine çekilir', async () => {
     const d = await aktifDosya(); await o.sup.query(`UPDATE dosya SET oncelik = 'Normal' WHERE kimlik = $1`, [d.kimlik]);
+    { const f = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, olusturan_ref) VALUES ($1,'F5a Özet Firma','Çözüm Ortağı',$2) RETURNING kimlik`, [`S-F5${Date.now()}`, o.K.ds])).rows[0].kimlik; // T3-146: kart onarım işi başlayınca açılır
+      await o.sup.query(`INSERT INTO is_emri (is_emri_no, is_emri_turu, dosya_ref, kurulus_ref, uygulama_yeri, kapsam, statu, hazirlayan_ref) VALUES ($1,'ON',$2,$3,'M','K','Aktif',$4)`, [`${d.dosyaNo}-ON01`, d.kimlik, f, o.K.ds]); }
     await ilerlemeOzetiIsle(o.db, new Date('2026-12-01T06:00:00Z')); // Salı
     await ilerlemeOzetiIsle(o.db, new Date('2026-12-08T06:00:00Z')); // sonraki Salı
     expect((await acik('İlerleme Özetini Gönder', d.kimlik)).length).toBe(1);
