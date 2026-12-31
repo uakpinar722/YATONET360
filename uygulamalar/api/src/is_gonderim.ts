@@ -20,6 +20,12 @@ export function disAliciKaydet(kullanici: string, baslik: string): void {
   const st = istekBaglami.getStore(); if (st?.disAlicilar && st.disAlicilar.length < 50) st.disAlicilar.push({ kullanici, baslik });
 }
 
+/**
+ * SDL-K8 (CEO 31.12.2026): arka planda yürüyen ve dosyanın akışını durdurmayan kartlar işlemi yapana "iş kime gitti" diye gösterilmez (dosya elle girilen
+ * değerle ilerler). Kart alıcısına (Marka Model Onayı: Operasyon Müdürü, MRK-3) bugünkü gibi düşer.
+ */
+export const ARKA_PLAN_KARTLARI = ['Marka Model Onayı'];
+
 export interface Gonderilen { rol: string; kisi: string | null; baslik: string; kart?: string; tur?: string; dosyaNo?: string | null; yat?: string | null; bende?: boolean; benimRolum?: string | null }
 
 const DIS_GRUP: [RegExp, string][] = [[/Birliği Firması/, 'Çözüm Ortağı'], [/Sigorta/, 'Sigorta Şirketi'], [/Yat/, 'Yat Sahibi'], [/Broker/, 'Broker']];
@@ -33,14 +39,14 @@ export async function gonderilenler(db: Pool | PoolClient, kartlar: string[], di
     const r = await db.query(`WITH k AS (SELECT k.*, ${KART_DOSYA_NO} dosya_no,
           CASE WHEN k.durum = 'İade Edildi' THEN NULL WHEN k.kategori = 'onay' AND cardinality(k.zincir) > 0 THEN k.zincir[k.kademe + 1] ELSE k.sahip_rol_ref END hedef_rol,
           CASE WHEN k.durum = 'İade Edildi' THEN k.hazirlayan_ref WHEN k.kategori <> 'onay' OR k.kademe = 0 THEN k.sahip_kullanici_ref END hedef_kisi
-        FROM is_karti k WHERE k.kimlik = ANY($1::uuid[]) AND k.durum IN ('Bekliyor', 'İade Edildi'))
+        FROM is_karti k WHERE k.kimlik = ANY($1::uuid[]) AND k.durum IN ('Bekliyor', 'İade Edildi') AND NOT k.tur = ANY($3::text[]))
       SELECT k.kimlik, k.tur, k.baslik, k.dosya_no, y.yat_adi, k.hedef_kisi,
         coalesce(x.rol_adi, (SELECT r.rol_adi FROM rol_atamasi ra JOIN rol r ON r.kimlik = ra.rol_ref WHERE ra.kullanici_ref = k.hedef_kisi AND ra.atama_durumu = 'Aktif' ORDER BY (r.kullanici_gruplari = 'LGM İç Rolü') DESC, ra.baslangic_tarihi LIMIT 1)) rol,
         coalesce(h.ad_soyad, (SELECT CASE WHEN count(DISTINCT a.kullanici_ref) = 1 THEN min(u.ad_soyad) END FROM ${ETKIN_ROL_ATAMASI} a JOIN kullanici_hesabi u ON u.kimlik = a.kullanici_ref WHERE a.rol_ref = x.kimlik AND a.atama_durumu = 'Aktif')) kisi,
         (k.hedef_kisi IS NOT NULL AND k.hedef_kisi = $2) OR (k.hedef_kisi IS NULL AND EXISTS (SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a WHERE a.rol_ref = x.kimlik AND a.kullanici_ref = $2 AND a.atama_durumu = 'Aktif')) bende
       FROM k LEFT JOIN rol x ON x.kimlik = k.hedef_rol LEFT JOIN kullanici_hesabi h ON h.kimlik = k.hedef_kisi
         LEFT JOIN dosya d ON d.dosya_no = k.dosya_no LEFT JOIN yat y ON y.kimlik = d.yat_ref
-      ORDER BY array_position($1::uuid[], k.kimlik)`, [kartlar, aktor]);
+      ORDER BY array_position($1::uuid[], k.kimlik)`, [kartlar, aktor, ARKA_PLAN_KARTLARI]);
     for (const x of r.rows) l.push({ rol: x.rol ?? 'İlgili Makam', kisi: x.kisi ?? null, baslik: x.baslik, kart: x.kimlik, tur: x.tur, dosyaNo: x.dosya_no ?? null, yat: x.yat_adi ?? null, bende: Boolean(x.bende), benimRolum: x.bende ? x.rol ?? null : null });
   }
   if (dis.length) {

@@ -1576,6 +1576,9 @@ describe('geçici marka-model onayı (YG-093)', () => {
     const r = await o.ist('POST', `/api/dosya/${d.kimlik}/yat-bilgisi`, await o.gir('ds'), { markaDiger: md, modelDiger: 'DM 1' }); expect(r.statusCode, r.body).toBe(200);
     const k = (await o.sup.query(`SELECT kimlik, sahip_kullanici_ref FROM is_karti WHERE tur = 'Marka Model Onayı' AND ozet = $1`, [`${md} / DM 1`])).rows[0];
     expect(k.sahip_kullanici_ref).toBe(o.K.oy);
+    // SDL-K8: onay arka planda yürür; işlemi yapana "iş kime gitti" diye gösterilmez ve Teklif kapısında Diğer marka-model eksik sayılmaz.
+    expect(((r.json().gonderildi ?? []) as { tur?: string }[]).some((x) => x.tur === 'Marka Model Onayı')).toBe(false);
+    expect(await (await import('../src/dosya.js')).yatEksikleri(o.db, (await o.sup.query(`SELECT yat_ref FROM dosya WHERE kimlik = $1`, [d.kimlik])).rows[0].yat_ref)).not.toContain('marka');
     const liste = async (kim: string) => ((await o.ist('GET', '/api/bugun', await o.gir(kim))).json().onay as { kimlik: string }[]).some((x) => x.kimlik === k.kimlik);
     expect(await liste('oy')).toBe(true); expect(await liste('opm')).toBe(false);
     expect((await o.karar(k.kimlik, 'opm', 'Onayla')).statusCode).toBe(403);

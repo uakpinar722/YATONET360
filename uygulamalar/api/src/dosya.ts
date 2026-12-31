@@ -279,7 +279,10 @@ export async function asamaKendiliginden(c: PoolClient, dosya: string, asama: st
   await statuYaz(c, d, { statu: 'Aktif', asama }, gerekce, yapan, 'Dosya Sorumlusu');
   return null;
 }
-/** Teklif için gerekli yat bilgilerinden eksik olanlar. THR-1 (CEO 30.12.2026): tahrik "Bilinmiyor" gövdedeki gibi eksik sayılır. */
+/**
+ * Teklif için gerekli yat bilgilerinden eksik olanlar. THR-1 (CEO 30.12.2026): tahrik "Bilinmiyor" gövdedeki gibi eksik sayılır.
+ * SDL-K8 (CEO 31.12.2026): "Diğer" ile elle yazılan marka ve model (listeye ekleme onayı beklese de) eksik sayılmaz; dosya elle girilen değerle ilerler.
+ */
 export async function yatEksikleri(db: Db, yat: string): Promise<string[]> {
   const y = (await db.query(`SELECT marka_model_ref, marka_diger, tam_boy_m, govde_malzemesi, tahrik_turu FROM yat WHERE kimlik = $1`, [yat])).rows[0];
   if (!y) return [];
