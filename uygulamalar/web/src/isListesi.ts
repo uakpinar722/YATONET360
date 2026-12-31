@@ -2,7 +2,7 @@
  * BAY-1 ve SAD-1 (CEO 30.12.2026): Dosya sayfası "Bu Aşamada Yapılacaklar" listesinin saf kuralları. Teknik satır adı düz bir cümleye çevrilir
  * ("Form Bekleniyor: X" → "X formunu doldurunuz."), iş türüne uygun düğme yazısı seçilir ve sıra kurulur (gecikmiş, sizin işleriniz, diğerleri).
  */
-export type IsSatiri = { is: string; sorumlu: string; kisi?: string | null; engel?: boolean; hedef?: string | null; form?: { hedef: string; rol?: string }; git?: { bolum?: string; dis?: string; yer?: string; not?: string }; /** BAY-1: görev kartından gelen satır */ kart?: string; ustRol?: string | null; hatirlatma?: string | null };
+export type IsSatiri = { is: string; sorumlu: string; kisi?: string | null; engel?: boolean; hedef?: string | null; form?: { hedef: string; rol?: string }; git?: { bolum?: string; dis?: string; yer?: string; not?: string }; /** BAY-1: görev kartından gelen satır */ kart?: string; ustRol?: string | null; hatirlatma?: string | null; /** SDL-M5: izleme kartı satırdan kapanır */ bitir?: boolean };
 
 const FIIL: [RegExp, string][] = [
   [/ Ata$/u, ' atayınız.'], [/ Tamamla$/u, ' tamamlayınız.'], [/ Gir$/u, ' giriniz.'], [/ Yükle$/u, ' yükleyiniz.'], [/ Gönder$/u, ' gönderiniz.'],

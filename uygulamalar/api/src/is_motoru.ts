@@ -26,6 +26,12 @@ export const INCELEME_TURLERI: Record<string, string | null> = { 'Aylık İSG G�
  * Keşif Planı Onayı kartı yalnız plan onaylanınca (saha.ts /kesif/:id/plan-onay, kartlariKapat) kapanır. Değer, kartta ve redde gösterilen yönlendirmedir.
  */
 export const ISLEMLE_KAPANIR: Record<string, string> = { 'Keşif Planı Onayı': 'Bu kart, keşif planı onaylanınca kendiliğinden kapanır. Dosyanın Keşif bölümünde Planı Onayla düğmesini kullanınız.' };
+/**
+ * SDL-M5 (CEO 31.12.2026, karar 105): karar ya da işlem istemeyen otomatik izleme ve bilgi kartları Bugün'e düşmez, açılışta tek tek bildirim gitmez,
+ * süre aşımında görev uyarısı gitmez. İlgili sayfada satır olarak görünür (uyum görevi Uyum Görevleri listesinde, ana veri etkisi dosyanın sıradaki işlerinde,
+ * periyodik iş Periyodik İşler listesinde, sigorta performans verisi Performans Raporları sayfasında) ve sahiplerine haftada tek özet bildirimi gider (izlemeOzetiGonder).
+ */
+export const BUGUNE_DUSMEZ = new Set(['Uyum Görevi', 'Ana Veri Değişikliği Etkisi', 'Sigorta Performans Verisi', 'Periyodik İş']);
 export const INCELENDI_METNI = 'İncelediğiniz kayda geçer; gönderen kişiye bilgi gider.';
 
 export interface KartGirdisi {
@@ -172,6 +178,7 @@ export async function kartAc(db: Pool | PoolClient, g: KartGirdisi): Promise<str
   // MRK-3 (CEO 31.12.2026): kişiye verilmiş onay kartı (ör. dosyanın Operasyon Müdürü) ilk kademede yalnız o kişiye (ve vekiline) düşer.
   const hedef = kategori === 'onay' ? (g.sahipKullanici && ilkKademe === 0 ? [g.sahipKullanici] : await rolSahipleri(db, g.zincir![ilkKademe]!)) : g.sahipKullanici ? [g.sahipKullanici] : await rolSahipleri(db, g.sahipRol!);
   acilanKartKaydet(id); // SDL-3: işlemi yapan, işin kime gittiğini yanıtta görür
+  if (BUGUNE_DUSMEZ.has(g.tur)) return id; // SDL-M5: izleme kartı haftalık özette bildirilir
   await bildir(db, { olay: `kart-ac:${id}`, kullanicilar: hedef.filter((k) => k !== g.hazirlayan), baslik: `Yeni İş: ${g.baslik}`, ozet: g.ozet ?? null, isRef: id, oncelik: g.oncelik, eposta: true });
   return id;
 }
@@ -264,7 +271,7 @@ export function isYollari(s: FastifyInstance, b: Baglam) {
     const islem = await b.db.query(
       // GMYB-T14 (CEO 21.12.2026): kaynak_rol, kartın kişiye hangi rolü (sahip veya üst rol; vekâlet dahil) adına geldiğidir; çok rollü kişide kartta rozetle yazar.
       // EKSD-33 (CEO 22.12.2026): yukseltme, kartın kişiye yalnız gecikme yükseltmesiyle (üst rol) geldiğini söyler; iş sahibinde kalır, ekranda özet satırına iner.
-      `SELECT ${SECIM}, (SELECT r.rol_adi FROM rol r WHERE r.kimlik = CASE WHEN k.sahip_rol_ref = ANY($2) THEN k.sahip_rol_ref WHEN k.ust_rol_ref = ANY($2) THEN k.ust_rol_ref END) AS kaynak_rol, (k.ust_rol_ref = ANY($2) AND k.sahip_kullanici_ref IS DISTINCT FROM $1 AND NOT coalesce(k.sahip_rol_ref = ANY($2), false)) AS yukseltme, (k.sahip_kullanici_ref = ANY($3::text[])) AS vekaleten FROM is_karti k WHERE k.durum = 'Bekliyor' AND k.kategori IN ('islem','gorev') AND (k.sahip_kullanici_ref = $1 OR k.sahip_rol_ref = ANY($2) OR k.ust_rol_ref = ANY($2) OR k.sahip_kullanici_ref = ANY($3::text[])) ORDER BY k.son_zaman NULLS LAST, k.olusturma_zamani`, [kullanici, roller, asiller]);
+      `SELECT ${SECIM}, (SELECT r.rol_adi FROM rol r WHERE r.kimlik = CASE WHEN k.sahip_rol_ref = ANY($2) THEN k.sahip_rol_ref WHEN k.ust_rol_ref = ANY($2) THEN k.ust_rol_ref END) AS kaynak_rol, (k.ust_rol_ref = ANY($2) AND k.sahip_kullanici_ref IS DISTINCT FROM $1 AND NOT coalesce(k.sahip_rol_ref = ANY($2), false)) AS yukseltme, (k.sahip_kullanici_ref = ANY($3::text[])) AS vekaleten FROM is_karti k WHERE k.durum = 'Bekliyor' AND k.kategori IN ('islem','gorev') AND NOT k.tur = ANY($4::text[]) AND (k.sahip_kullanici_ref = $1 OR k.sahip_rol_ref = ANY($2) OR k.ust_rol_ref = ANY($2) OR k.sahip_kullanici_ref = ANY($3::text[])) ORDER BY k.son_zaman NULLS LAST, k.olusturma_zamani`, [kullanici, roller, asiller, [...BUGUNE_DUSMEZ]]); // SDL-M5
     const iade = await b.db.query(`SELECT ${SECIM}, (SELECT gerekce FROM is_karti_adim a WHERE a.is_ref = k.kimlik ORDER BY a.kimlik DESC LIMIT 1) AS gerekce FROM is_karti k WHERE k.durum = 'İade Edildi' AND k.hazirlayan_ref = $1 ORDER BY k.olusturma_zamani DESC`, [kullanici]);
     const gonderilmis = await b.db.query(
       `SELECT ${SECIM}, (SELECT rol_adi FROM rol WHERE kimlik = k.zincir[k.kademe + 1]) AS makam FROM is_karti k

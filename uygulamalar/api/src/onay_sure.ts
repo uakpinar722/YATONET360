@@ -1,7 +1,7 @@
 import type { Pool, PoolClient } from 'pg';
 import { bildir, birKez } from './bildirim.js';
 import { onayMakami, rolAlicilari, rolSahipleri } from './makam.js';
-import { kartKademeIlerlet } from './is_motoru.js';
+import { BUGUNE_DUSMEZ, kartKademeIlerlet } from './is_motoru.js';
 import { isKartiAdimKayitEkle } from './is_arayuz.js';
 
 type Db = Pool | PoolClient;
@@ -66,10 +66,10 @@ export async function onaySureIsle(db: Pool, simdi = new Date()): Promise<number
 export async function gorevSureIsle(db: Pool, simdi = new Date()): Promise<number> {
   const { rows } = await db.query(`SELECT k.kimlik, k.baslik, k.oncelik, k.son_zaman, k.sahip_kullanici_ref, k.sahip_rol_ref, coalesce(e.eskalasyon_saat, 24) eskalasyon_saat,
       NOT EXISTS (SELECT 1 FROM zamanlanmis_is z WHERE z.ad = 'gorev-sure-u' AND z.anahtar = k.kimlik::text) u_bekliyor
-    FROM is_karti k LEFT JOIN gorev_turu_esigi e ON e.tur = k.tur WHERE k.durum = 'Bekliyor' AND k.kategori = 'gorev' AND k.son_zaman IS NOT NULL AND k.son_zaman < $1
+    FROM is_karti k LEFT JOIN gorev_turu_esigi e ON e.tur = k.tur WHERE k.durum = 'Bekliyor' AND k.kategori = 'gorev' AND k.son_zaman IS NOT NULL AND k.son_zaman < $1 AND NOT k.tur = ANY($2::text[])
       AND (NOT EXISTS (SELECT 1 FROM zamanlanmis_is z WHERE z.ad = 'gorev-sure-u' AND z.anahtar = k.kimlik::text)
         OR (k.son_zaman < $1::timestamptz - make_interval(hours => coalesce(e.eskalasyon_saat, 24)) AND NOT EXISTS (SELECT 1 FROM zamanlanmis_is z WHERE z.ad = 'gorev-sure-e' AND z.anahtar = k.kimlik::text)))
-    ORDER BY k.son_zaman LIMIT 200`, [simdi]);
+    ORDER BY k.son_zaman LIMIT 200`, [simdi, [...BUGUNE_DUSMEZ]]); // SDL-M5: izleme kartının gecikmesi haftalık özette yazar
   let n = 0;
   for (const k of rows) {
     const hedef = new Date(k.son_zaman).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
@@ -88,4 +88,28 @@ export async function gorevSureIsle(db: Pool, simdi = new Date()): Promise<numbe
     n++;
   }
   return n;
+}
+
+/**
+ * SDL-M5 (CEO 31.12.2026, karar 105): izleme kartları (BUGUNE_DUSMEZ) için haftada tek özet bildirimi. Her pazartesi (İstanbul) bir kez; her kişiye açık
+ * izleme kartlarının tür başına sayısı ve süresi geçenler tek bildirimde gider. Kart kişiye verilmişse o kişi, role verilmişse rolün etkin sahipleri alır.
+ */
+export async function izlemeOzetiGonder(db: Pool, simdi = new Date()): Promise<number> {
+  const ist = new Date(simdi.getTime() + 3 * 3_600_000); if (ist.getUTCDay() !== 1) return 0;
+  const { haftaAnahtari } = await import('./uyum_tarama.js'); const hafta = haftaAnahtari(simdi);
+  if (!(await birKez(db, 'izleme-ozeti', hafta))) return 0;
+  const { rows } = await db.query(`SELECT tur, sahip_kullanici_ref, sahip_rol_ref, count(*)::int n, count(*) FILTER (WHERE son_zaman < $2)::int gecen FROM is_karti
+    WHERE durum = 'Bekliyor' AND tur = ANY($1::text[]) GROUP BY 1, 2, 3`, [[...BUGUNE_DUSMEZ], simdi]);
+  const kisi = new Map<string, Map<string, { n: number; gecen: number }>>();
+  for (const r of rows) {
+    for (const k of r.sahip_kullanici_ref ? [r.sahip_kullanici_ref as string] : r.sahip_rol_ref ? await rolSahipleri(db, r.sahip_rol_ref) : []) {
+      const m = kisi.get(k) ?? new Map<string, { n: number; gecen: number }>(); const x = m.get(r.tur) ?? { n: 0, gecen: 0 };
+      x.n += r.n; x.gecen += r.gecen; m.set(r.tur, x); kisi.set(k, m);
+    }
+  }
+  for (const [k, m] of kisi) {
+    const satir = [...m].map(([tur, x]) => `${tur}: ${x.n}${x.gecen ? ` (${x.gecen} süresi geçti)` : ''}`).join(' · ');
+    await bildir(db, { olay: `izleme-ozeti:${hafta}:${k}`, kullanicilar: [k], baslik: 'Haftalık İzleme Özeti', ozet: `${satir}. Kayıtlar ilgili sayfada satır olarak durur; Bugün ekranına düşmez.`, oncelik: [...m.values()].some((x) => x.gecen) ? 'Yüksek' : 'Normal', eposta: true }, simdi);
+  }
+  return kisi.size;
 }
