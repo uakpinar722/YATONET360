@@ -119,7 +119,7 @@ export function yatDegeriYollari(s: FastifyInstance, b: Baglam) {
     const v = (await b.db.query(`SELECT durum, deger_eur, ek_police_durumu FROM dosya_yat_degeri WHERE dosya_ref = $1`, [id])).rows[0];
     // YDG-2: kesin değerin dayanağı Operasyon Müdürü kaydındandır; Teknik Müdürün eski görüşü kayıtta kalır, ekranda gösterilmez.
     const om = (await b.db.query(`SELECT deger_eur, dayanak, zaman FROM dosya_yat_degeri_gorusu WHERE dosya_ref = $1 AND rol = $2`, [id, YAT_DEGERI_ROLU])).rows[0];
-    return { durum: v?.durum ?? 'Bekliyor', deger: v?.deger_eur ?? null, dayanak: v?.durum === 'Kesin' ? (om?.dayanak ?? null) : null, ekPolice: v?.ek_police_durumu ?? null, girebilir: girer, rollerim: roller };
+    return { durum: v?.durum ?? 'Bekliyor', deger: v?.deger_eur ?? null, dayanak: v?.durum === 'Kesin' ? (om?.dayanak ?? null) : null, ekPolice: v?.ek_police_durumu ?? null, girebilir: girer, rollerim: roller, policeYukler: await rolVar(o.kullanici, [POLICE]) }; // CEO 31.12.2026: ek poliçe yükleme alanı yalnız Hukuk, Risk ve Uyum Direktörüne
   });
 
   // YDG-2 (CEO 29.12.2026): yat değerini yalnız Operasyon Müdürü (atanmış, vekil veya ikiz görevli) dayanağıyla girer; değer hemen kesinleşir. Değişiklik denetim izinde (YG-1716).

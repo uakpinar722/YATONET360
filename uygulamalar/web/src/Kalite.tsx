@@ -1,3 +1,4 @@
+import { DurumSatiri } from './DurumSatiri';
 import { EksikSatiri } from './Eksik';
 import { IndirmeIzgara } from './Indirme';
 import { OnayBekleyen, onaydaMi } from './BekleyenMakam';
@@ -334,7 +335,7 @@ export function TedarikBolumu({ id, roller }: { id: string; roller: string[] }) 
   );
 }
 
-interface YatDegeriV { durum: string; deger: string | null; dayanak: string | null; ekPolice: string | null; girebilir: boolean; rollerim: string[] }
+interface YatDegeriV { durum: string; deger: string | null; dayanak: string | null; ekPolice: string | null; girebilir: boolean; rollerim: string[]; policeYukler?: boolean }
 
 /**
  * YDG-2 (CEO 29.12.2026): yat değerini yalnız Operasyon Müdürü (atanmış, vekil veya ikiz görevli) dayanağıyla girer; değer hemen kesinleşir. Kaydedince sonuç satırı
@@ -344,6 +345,7 @@ export function YatDegeriBolumu({ id }: { id: string }) {
   const [v, setV] = useState<YatDegeriV | null>(null); const [deger, setDeger] = useState(''); const [dayanak, setDayanak] = useState(''); const [hata, setHata] = useState('');
   const [duzenle, setDuzenle] = useState(false); const [sonuc, setSonuc] = useState('');
   const yukle = () => istek<YatDegeriV>(`/dosya/${id}/yat-degeri`).then(setV);
+  const [police, setPolice] = useState(''); // CEO 31.12.2026: dosyaya özel ek poliçe belgesi (Hukuk, Risk ve Uyum Direktörü yükler)
   useEffect(() => { void yukle().catch(() => setV(null)); }, [id]);
   if (!v) return null;
   const para = (x: string | number) => `${Number(x).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} EUR`;
@@ -363,6 +365,11 @@ export function YatDegeriBolumu({ id }: { id: string }) {
         <div className="dugmeler"><button className="btn2 birincil" disabled={!deger.trim() || !dayanak.trim()} onClick={kaydet}>Yat Değerini Kaydet</button>
           {duzenle && <button className="btn2 kucuk" onClick={() => setDuzenle(false)}>Vazgeç</button>}</div>
       </>}
+      {kesin && v.ekPolice === 'Gerekli – bekleniyor' && (v.policeYukler ? <div className="ek-police">
+        <DurumSatiri tur="dikkat" bas="Dosyaya Özel Ek Poliçe Bekleniyor">Yat değeri, şirket poliçesinin olay başı limitini aşıyor. Ek poliçe belgesini yükleyip kaydedince onarım iş emri verilebilir.</DurumSatiri>
+        <BelgeSec ad="Ek Poliçe" etiket="Ek Poliçe Belgesi" bagTuru="Dosya" bagKimligi={id} deger={police} sec={setPolice} tur="Sigorta Poliçesi" />
+        <div className="dugmeler"><button className="btn2 birincil" disabled={!police} onClick={() => { setHata(''); void istek(`/dosya/${id}/ek-police`, { belge: police }).then(() => { setSonuc('Ek poliçe kaydedildi; iş emri engeli kalktı.'); setPolice(''); return yukle(); }).catch((x) => setHata((x as Error).message)); }}>Ek Poliçeyi Kaydet</button></div>
+      </div> : <div className="not">Dosyaya özel ek poliçe bekleniyor; belgeyi Hukuk, Risk ve Uyum Direktörü yükler.</div>)}
     </Blok>
   );
 }
