@@ -5753,3 +5753,203 @@ Yat ruhsatla doğrulanana kadar geçici kayıttır.
 İş gitti:	Work sent to:		
 Sizin diğer rolünüz:	Your other role:		
 Bildirimi Kapat	Close Notification		
+· Kanal: {}		
+{} · {} · Bitiş: {}		
+{} · {} EUR · Planlanan Teslim: {}		
+{} · Kod {} adresine gönderilmiştir.		
+{} (Diğer) açıklaması		
+{} (Kritik {})		
+{} (PDF) · {}		
+{} açık görev		
+{} aşaması		
+{} aşaması tamamlandı; {} aşamasına geçildi.		
+{} Bilgisini Tamamla		
+{} En Az 12 Karakter		
+{} eş zamanlı iş		
+{} Fotoğraf		
+{} fotoğraf çekildi. İsterseniz yeniden Fotoğraf Çek ile ekleyiniz; bitince Fotoğrafları Kaydet deyiniz.		
+{} fotoğraf eklendi.		
+{} Fotoğrafı Kaydet		
+{} iş emri kapatılsın mı? Kapatılan iş emri yeniden açılmaz.		
+{} Kısmi Onay		
+{} otomatik çevrilir; yayımlamadan önce çeviriyi kontrol ediniz.		
+{} önceki sürüm arşivde		
+{} Serbest Bıraktı. Siz de Serbest Bırak derseniz nokta serbest kalır; gerekçeyle iade ederseniz makamlar ayrışır ve karar Genel Müdür Yardımcısına çıkar.		
+{} sigorta şirketinin listesi kayıtlıdır; görmek istediğiniz şirketi seçiniz.		
+{} siparişi iptal edilsin mi? Sipariş yeniden açılmaz; yeni sipariş hazırlarsınız.		
+{} Teklif		
+A4 çıktıyı yeni sekmede PDF olarak açar		
+Açık Olaylar: {}		
+ad ad-bos ad-eksik-hucre{}{}		
+Akıbet: {}		
+Aktaranın notu: {}		
+Aktif firma: {} · {}		
+Alıcı Ekle		
+Alıcı: {} · Konu: {} · Ek: Nihai Kapanış Özeti		
+Ara Hakediş Brüt (EUR, KDV Hariç)		
+Art arda birden çok fotoğraf çekebilirsiniz. Bu kalemde kayıtlı {} fotoğraf var; en çok {} fotoğraf eklenir.		
+Aylık tavan {} EUR. Tavanı aşan gider gerekçesiyle CEO onayına gider. Gideri Ticari İşler Direktörü veya Bilgi İşlem Uzmanı girer.		
+Bağlı Olduğu İş Emri: {}		
+Belgeler: {}		
+Belgeyi bilgisayarınıza indirir		
+Belgeyi seçtiğiniz kişiyle paylaşır		
+Belgeyi yeni sekmede açar		
+Bilgilendirilecek		
+Bilginin kaynağını yazınız		
+Birim Bedel (EUR)		
+Boy: {} m (Katalogdan – Teyit Bekliyor)		
+Bu alana git		
+Bu aşamanın {} bölümü gösteriliyor.		
+Bu kaleme en çok {} fotoğraf eklenir; sınıra ulaşıldı.		
+Bu kayıt önceki günden açık kaldı. Eksik alanları tamamlayıp Günü Kapat ile kapatınız; kayıt kendi tarihinde kalır.		
+Bulgulara Git		
+Bütün satırların girişi yapılmıştır; kararı bekleyen girişler aşağıdaki tabloda.		
+Cayma Hakkı		
+Çözüm Ortağı Ortalama Doluluk · {} Gün		
+Çözüm Ortağı Teknik Raporu ve Fiyat Teklifini gönderdiğinde paket burada açılır; Teknik Müdür kontrol edip onaylar.		
+Dağılım Toplamı: {}		
+Daha Önce Yüklenmiş Fotoğraf		
+Dayanak: {}		
+Derinlik (Kalıp, m)		
+Devredilen: {}		
+Diğer (Açıklama)		
+Diğer Kaynak		
+Diğer Tür		
+Doluluğu hesaplanan personel yok		
+Dosya No: {}		
+Dosyaya özel ek poliçe bekleniyor; belgeyi Hukuk, Risk ve Uyum Direktörü yükler.		
+Dosyayı Kapat		
+Durum: {}		
+Ek Poliçeyi Kaydet		
+Ek: {}		
+Eksik · Girilmesi Gerekiyor		
+Eksik: {}		
+En yeni {} kalem gösterilmektedir; toplam {} kalem vardır.		
+En Yüklü Personel		
+Eşik gerekçesi: {}		
+Faturanızı {} tarihli, {} TCMB satış kuru {} ile TL düzenleyiniz.		
+Firma · {}		
+Firma Beyanı		
+Firma Yanıtı: {}		
+Firma Yok · Kapsama Açığı		
+Fiyat Teklifine Geçilemez: {} Bilgi Eksik		
+Form kontrole gönderildi; onay {} makamındadır.		
+Fotoğraf Tamam		
+Fotoğraf: öncesi {}, sonrası {}		
+Garanti tanımlı değil; onayla önerilen {} ay garanti kendiliğinden tanımlanır (Dosya Sorumlusu onaydan önce değiştirebilir).		
+Geçerlilik: {}		
+Genel Toplam (KDV ve Tevkifat Dahil): {}		
+Genişlik (Kalıp, m)		
+Gerekçe: {}		
+Geri Çekme Gerekçesi		
+Gizli bölümlerde hiçbir bilgi silinmez.		
+Gönderdiğiniz Teklifler (Son Zamana Kadar Düzeltilebilir)		
+Gönderilemez: {} bilgi eksik		
+Gövde: {} (Katalogdan – Teyit Bekliyor)		
+Günlük Kayıt · {}		
+Hazırlayan: {} · {}		
+Hedef: {}		
+Henüz nihai puan yok; sistem ve yönetici puanı girildiğinde hesaplanır.		
+Hesapları {} girer ve düzenler; diğer roller görüntüler.		
+İade gerekçesi: {}. Düzeltip Hakediş bölümünden yeniden gönderiniz.		
+İhtiyaç onayı silsilenizde verilir; parasal onay sipariş aşamasında tutara göre verilir: {}'ya kadar Ticari İşler Direktörü, {}'ya kadar Genel Müdür Yardımcısı, üzeri CEO.		
+İki ve Üzeri Firma · Yeterli		
+İkinci Onay: {}		
+İlerlemesi eksik kalemler var: {}. İşi yine de tamamlandı olarak bildirmek istiyor musunuz?		
+İletiyi kapat		
+İlgili kayıt oluştuğunda burada görünür.		
+İptal Gerekçesi: {}		
+İş Emrini Kapat		
+İzinler: {}		
+Kalan miktarı aşmayan bir değer yazınız; binlik ayırıcı nokta (1.000), ondalık virgüldür (2,5).		
+Kalite: {}		
+Kanal: {}		
+Kapasitesi girilmemiş {} tesis listeye alınmadı.		
+Kapsam: {}		
+Karar kısmi onay olarak kaydedilir; onaylanmayan kalemler için LGM ayrıca teklif hazırlar.		
+Karar son tarihi: {}		
+Karara sunma son tarihi: {}		
+Karne Puanı		
+Kartela kaleminin birimi		
+Kartela kodu veya işlem adı yazıp listeden seçiniz		
+Katılımcılar: {}. Rolü belli olan katılımcılar otomatik eklenir.		
+Katman: {}. {}		
+Kayda geçecek eksik form: {} (kapanışı durdurmaz).		
+Kaydedilecek:		
+Kaydı olmayan: {}		
+Kayıt {} tarihinde cihazdan geldi; platformdaki kayıt bu arada değişti.		
+Kayıtlı:		
+Kesim: {}. Tutarlar EUR; beyan edilecek KDV'nin TL karşılığı toplam satırındadır.		
+Keşif İş Emri Oluştur		
+Keşif Paketi · LGM Kontrolü ve Onay		
+Kısaca yazınız (3–60 karakter)		
+Kimlik karesi: yat adı, sicil / ruhsat no veya tekne kimlik no (HIN) okunaklı çekilir.		
+ks-bag ks-ton-{}{}		
+LGM siparişin bir bölümünü teslim aldı. Kalan miktarı gönderdiğinizde yeni irsaliyeyle sevk bildiriniz.		
+Listede olmayan marka veya model, Operasyon Müdürü onaylayınca seçim listesine eklenir.		
+Marina, koy veya liman		
+Markayı yazınız		
+Modeli yazınız		
+Namına: {}		
+Not: {}		
+Olay Yeri		
+Onarım zarfı genişledi: iş, ek kapsamın ek iş emri onaylanınca yeniden başlatılır. Ek Fiyat Teklifi onaylanınca ek iş emri kendiliğinden onaya gider.		
+Onay: Operasyon Müdürü {} · Teknik Müdür {}		
+Onaylanan malzeme talebi dağıtıma hazır olduğunda burada görünür. Malzeme talebi Dosya sayfasındaki Formlar bölümünden Teknik Malzeme Talebi olarak açılır.		
+Onaylayan: {}		
+Onaylı teklifi olmadığı için bütçe görüntüsü yazılamayan kapanmış dosyalar: {}		
+Önce Dosya sayfasındaki Bulgular bölümünden gizli hasarı bulgu olarak ekleyiniz (Konum Referansı, Açıklama, Önem). Eklenen bulgu bu listede görünür; liste düğmeyle yenilenir.		
+Önce markayı seçiniz		
+Önceki Onay Adımlarının Notları: {}		
+Öncesi: {} fotoğraf		
+Önerilen Sözleşme Sahibi: {}		
+Önerilen vade · Personel masrafı: {} · Maaş: {}		
+Önlem: {} · {} · Hedef {}		
+Özet yat sahibine gider; aynı özet {} Dış Gönderim Teyidi bölümünden iki teyitle (İçeriği Gördüm, Gönder) gönderilir.		
+Paylaşım: {}		
+Personel Ortalama Doluluk · {} Gün		
+Program birkaç saniye içinde kendiliğinden açılacak; sayfayı kapatmanıza veya yenilemenize gerek yok.		
+Rapor No: {} · İnceleme Tarihi: {} · Tahmini Süre: {} İş Günü		
+Rapora eklenecek fotoğrafları seçiniz (en çok 6).		
+Renk Anahtarı		
+Resmî bildirim süresi: {} saat · Dayanak: {}		
+Saha düzeninden sorumlu: {}		
+Seçilebilecek fotoğraf yok: Yönlendirmeli Fotoğraf kaydı, doğrulanmış firma ilerleme fotoğrafı veya kapatılmış günlük kayıt fotoğrafı bulunmuyor. Özet fotoğrafsız gönderilebilir.		
+Seçilen Toplam (KDV Hariç): {}		
+Seçili Çekim:		
+Seçilmeyen {} kalem onaylanmamış sayılır		
+Sıradaki: {} Aşaması		
+Sigorta Onay Tutarı · {} kayıt kontrolünüzü bekliyor.		
+Sigorta şirketi, broker veya acente		
+Sipariş Miktarı		
+Sipariş Satırı		
+Siparişi İptal Et		
+Sistemden istenip yanıtlanan, geçerliliği süren teklifi seçiniz; tedarikçi, teklif no ve kalemler tekliften dolar. Teklif sistem dışında alındıysa Sistem Dışı Teklif seçip bilgileri elle yazınız.		
+Son Zaman: {}		
+Sonrası: {} fotoğraf		
+Sunucu Güncelleniyor		
+Tahmini Onarım Süresi: {} iş günü		
+Takip Kontrolü: {}		
+Talep eden: {}		
+Tamamla		
+Tamamla ve Kapat		
+Tamamlanan: {}		
+Tedarikçi Teklifi		
+Tek Firma · Yedeksiz		
+Teklifinizi gönderdiniz. Yanıt son zamanına kadar fiyatı veya teslim süresini düzeltip yeniden gönderebilirsiniz; yeni değerler öncekinin yerine geçer.		
+Teknik kapanıştan bu yana · Hedef {}, uyarı {} iş günü		
+Teknik Rapora Git		
+Teknik Ret Tutarı		
+Ticari Kayıp Tutarı		
+Ticari kullanım vergi uygulamasını etkiler.		
+Toplam net: {}		
+Toplantı ön koşulları: {}		
+Türün adını yazınız		
+Ulaşım: {}		
+Üretim: {}		
+Yat değeri, şirket poliçesinin olay başı limitini aşıyor. Ek poliçe belgesini yükleyip kaydedince onarım iş emri verilebilir.		
+Yat Sahibi Adı Soyadı		
+Yat Sahibi E-posta		
+Yat Sahibi Telefon		
+Yat sahibinin iletişim bilgisi yok; özet yalnız {} gönderilecek.		
+Yetkisiz kaynak · {}: {}		
