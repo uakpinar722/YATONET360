@@ -1,5 +1,6 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { DurumSatiri } from './DurumSatiri';
+import { ilkHarfBuyuk } from './Yazim';
 
 /**
  * YG-1567: alan–değer satırı. YAN-1 (CEO 30.12.2026): art arda gelen alan–değer satırları duyarlı ızgaradır (geniş ekranda 3, orta ekranda 2, 390 px'te 1 sütun);
@@ -17,7 +18,7 @@ export const AD = ({ et, children, genis }: { et: string; children: ReactNode; g
   if (bos && rozet) return <div className={`ad ad-bos ad-eksik-hucre${genis ? ' ad-genis' : ''}${tamamla ? ' tiklanir' : ''}`} onClick={tamamla ? () => tamamla(et) : undefined}>
     <span className="ad-et">{et}</span><span className="ad-ay">: </span>
     <span className="ad-d"><span className="ad-eksik-yazi"><span aria-hidden="true">⚠</span> Eksik · Girilmesi Gerekiyor</span>{tamamla && <button type="button" className="ad-tamamla" aria-label={`${et} Bilgisini Tamamla`} onClick={(e) => { e.stopPropagation(); tamamla(et); }}>Tamamla</button>}</span></div>;
-  return <div className={`ad${genis ? ' ad-genis' : ''}${bos ? ' ad-bos' : ''}`}><span className="ad-et">{et}</span><span className="ad-ay">: </span><span className="ad-d">{bos ? <span className="ad-girilmedi">Girilmedi</span> : children}</span></div>;
+  return <div className={`ad${genis ? ' ad-genis' : ''}${bos ? ' ad-bos' : ''}`}><span className="ad-et">{et}</span><span className="ad-ay">: </span><span className="ad-d">{bos ? <span className="ad-girilmedi">Girilmedi</span> : typeof children === 'string' ? ilkHarfBuyuk(children) : children}</span></div>;
 };
 
 /**

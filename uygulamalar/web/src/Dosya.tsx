@@ -11,6 +11,7 @@ import { bolumAc } from './DosyaBag';
 import { bekleyenIhbar, ihbarAlindi } from './DosyaBag';
 import { MARKA_YARDIM, MarkaModelAlani, markaHazir, type MarkaGirdisi, type Model } from './YatMarka';
 import { TahrikSecimi, tahrikEksik } from './TahrikSecimi';
+import { tahrikGoster } from './tahrik';
 import { DurumSatiri } from './DurumSatiri';
 import { Aciklama, ay } from './Aciklama';
 import { TamamlanacakBilgiler } from './TamamlanacakBilgiler';
@@ -687,7 +688,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
             CEO 31.12.2026: açık zeminli eşit hücreli kart ızgarası (yat-kart; etiket küçük, büyük harf ve bronz, değer koyu, hücre altında ince ayırıcı); boş değer sarı "Eksik" rozeti.
             Değerler kayıtta nasılsa öyle gösterilir (kısa veya anlamsız marka/model düzeltilmez). */}
         <AlanIzgara sinif="yat-kart" bosRozet eksikTamamla={yatEksikTamamla}><AD et="Yat Tipi">{d.yat.tur}</AD><AD et="Marka / Model">{[d.yat.marka, d.yat.model].filter(Boolean).join(' ')}</AD><AD et="Boy">{d.yat.tam_boy_m != null ? `${String(d.yat.tam_boy_m).replace('.', ',')} m` : ''}</AD>
-          <AD et="Gövde Malzemesi">{d.yat.govde_malzemesi ? `${d.yat.govde_malzemesi}${d.yat.govde_eslemesi ? ` (${d.yat.govde_eslemesi.tur})` : ''}` : ''}</AD><AD et="Tahrik">{(d.yat.tahrik_turu ?? '').replace(/^azami/, 'Azami')}</AD><AD et="Bayrak">{d.yat.bayrak ?? ''}</AD></AlanIzgara>{/* CEO 31.12.2026: bayrak da ızgarada (6 alan, 3 sütunda iki tam satır) */}
+          <AD et="Gövde Malzemesi">{d.yat.govde_malzemesi ? `${d.yat.govde_malzemesi}${d.yat.govde_eslemesi ? ` (${d.yat.govde_eslemesi.tur})` : ''}` : ''}</AD><AD et="Tahrik">{tahrikGoster(d.yat.tahrik_turu)}</AD>{/* BHB-1: İngilizce eski değer Türkçe (diesel → Dizel); ilk harf AD içinde büyür */}<AD et="Bayrak">{d.yat.bayrak ?? ''}</AD></AlanIzgara>{/* CEO 31.12.2026: bayrak da ızgarada (6 alan, 3 sütunda iki tam satır) */}
         {/* YG-096: klaslı veya koda tabi yatta uyarı */}
         {(d.yat.klas_durumu === 'Evet' || d.yat.tabi_kod) && <div className="uyari" role="note">{d.yat.klas_durumu === 'Evet' ? `Klaslı yat${d.yat.klas_kurulusu ? ` (${d.yat.klas_kurulusu})` : ''}` : ''}{d.yat.klas_durumu === 'Evet' && d.yat.tabi_kod ? ' · ' : ''}{d.yat.tabi_kod ? `Tabi olunan kod: ${d.yat.tabi_kod}` : ''}. Onarımda sörveyör katılımı gerekir; klas kuruluşuna en az 48 saat önce bildirim yapınız.</div>}
         {/* YTB-1 (CEO 24.12.2026): yat bilgileri bir kez girilince her aşamada yeniden istenmez; kayıtlı bilgi gösterilir, gerekirse Düzenle ile açılır. */}
