@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { digerDenetle } from './metin.js';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { bildir, birKez } from './bildirim.js';
@@ -234,7 +235,7 @@ export function toplantiYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id) || !(await katilimciMi(id, o.kullanici))) return yok(y);
     const t = (await b.db.query(`SELECT t.*, c.ad AS tur, c.siklik, b.ad_soyad AS baskan, d.ad_soyad AS duzenleyen FROM toplanti t JOIN toplanti_katalogu c ON c.kod = t.tpl_kod JOIN kullanici_hesabi b ON b.kimlik = t.baskan_ref JOIN kullanici_hesabi d ON d.kimlik = t.duzenleyen_ref WHERE t.kimlik = $1`, [id])).rows[0];
     const k = await b.db.query(`SELECT h.kimlik, h.ad_soyad, p.katilim, p.vekil_durumu, v.ad_soyad AS vekil FROM toplanti_katilimci p JOIN kullanici_hesabi h ON h.kimlik = p.kullanici_ref LEFT JOIN kullanici_hesabi v ON v.kimlik = p.vekil_ref WHERE p.toplanti_ref = $1 ORDER BY h.ad_soyad`, [id]);
-    const r = await b.db.query(`SELECT a.kimlik, a.metin, a.hedef_tarih::text AS hedef, a.karar_turu, a.basari_olcutu, a.izleme_donemi, h.ad_soyad AS sorumlu FROM toplanti_karar a JOIN kullanici_hesabi h ON h.kimlik = a.sorumlu_ref WHERE a.toplanti_ref = $1 ORDER BY a.zaman`, [id]);
+    const r = await b.db.query(`SELECT a.kimlik, a.metin, a.hedef_tarih::text AS hedef, a.karar_turu, a.karar_turu_diger, a.basari_olcutu, a.izleme_donemi, h.ad_soyad AS sorumlu FROM toplanti_karar a JOIN kullanici_hesabi h ON h.kimlik = a.sorumlu_ref WHERE a.toplanti_ref = $1 ORDER BY a.zaman`, [id]);
     const ilk = (await kullaniciRolleri(b.db, o.kullanici))[0]; // YG-1591: vekil talebinin gideceği makam
     const vekilMakami = ilk ? ((await b.db.query(`SELECT rol_adi FROM rol WHERE kimlik = $1`, [await onayMakami(b.db, ilk.kimlik)])).rows[0]?.rol_adi ?? null) : null;
     return { ...t, katilimcilar: k.rows, kararlar: r.rows, baskanim: t.baskan_ref === o.kullanici, duzenleyenim: t.duzenleyen_ref === o.kullanici, vekilMakami };
@@ -243,8 +244,9 @@ export function toplantiYollari(s: FastifyInstance, b: Baglam) {
   // YG-576, YG-584: karar sorumlu ve tarihle işlenir, sorumlunun Bugün listesine görev düşer.
   s.post('/toplanti/:id/karar', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
-    const { metin, sorumlu, hedef, dosya, tur, olcut, izleme } = (i.body ?? {}) as { metin?: string; sorumlu?: string; hedef?: string; dosya?: string; tur?: string; olcut?: string; izleme?: string };
+    const { metin, sorumlu, hedef, dosya, tur, turDiger, olcut, izleme } = (i.body ?? {}) as { metin?: string; sorumlu?: string; hedef?: string; dosya?: string; tur?: string; turDiger?: string; olcut?: string; izleme?: string };
     if (tur && !KARAR_TURU.includes(tur)) return y.code(400).send({ hata: 'Karar türünü listeden seçiniz.' }); // YG-775
+    const dg = digerDenetle(tur, turDiger, 'Karar türü'); if (dg.hata) return y.code(400).send({ hata: dg.hata }); // DGR-1: açıkça Diğer seçildiyse açıklama zorunlu
     if (izleme && !IZLEME.includes(izleme)) return y.code(400).send({ hata: 'İzleme dönemini listeden seçiniz.' });
     if (!UUID.test(id)) return yok(y);
     const t = (await b.db.query(`SELECT konu, durum, baskan_ref, duzenleyen_ref, tpl_kod, dosya_ref FROM toplanti WHERE kimlik = $1`, [id])).rows[0];
@@ -258,7 +260,7 @@ export function toplantiYollari(s: FastifyInstance, b: Baglam) {
     const d = await b.db.connect();
     try {
       await d.query('BEGIN');
-      const a = (await d.query(`INSERT INTO toplanti_karar (toplanti_ref, metin, sorumlu_ref, hedef_tarih, yazan_ref, dosya_ref, karar_turu, basari_olcutu, izleme_donemi) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING kimlik`, [id, metin.trim(), sorumlu, hedef, o.kullanici, kDosya, tur ?? 'Diğer', olcut?.trim() || null, izleme ?? null])).rows[0].kimlik;
+      const a = (await d.query(`INSERT INTO toplanti_karar (toplanti_ref, metin, sorumlu_ref, hedef_tarih, yazan_ref, dosya_ref, karar_turu, basari_olcutu, izleme_donemi, karar_turu_diger) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING kimlik`, [id, metin.trim(), sorumlu, hedef, o.kullanici, kDosya, tur ?? 'Diğer', olcut?.trim() || null, izleme ?? null, dg.deger])).rows[0].kimlik;
       const dn = kDosya ? (await d.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [kDosya])).rows[0].dosya_no as string : null;
       const kart = await kartAc(d, { tur: 'Toplantı Kararı', kategori: 'gorev', baslik: `${dn ? `${dn} · ` : ''}Toplantı Kararı · ${t.konu}`, ozet: metin.trim(), hazirlayan: o.kullanici, sahipKullanici: sorumlu, sonZaman: new Date(`${hedef}T20:59:59Z`), nesneTuru: 'toplanti', nesneKimligi: id });
       await d.query(`UPDATE toplanti_karar SET is_karti_ref = $2 WHERE kimlik = $1`, [a, kart]);

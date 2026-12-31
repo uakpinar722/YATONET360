@@ -1,8 +1,9 @@
 import { useGeriYakala } from './geriYakala';
+import { DigerGirdi } from './DigerGirdi';
 import { OnayaGonder } from './Dugme';
 import { DurumSatiri, SonucSatiri, hataIletisi } from './DurumSatiri';
 import { Aciklama, ay } from './Aciklama';
-import { isoZaman, tarihSaat } from './bicim';
+import { isoZaman, tarihSaat, digerAd } from './bicim';
 import { PeriyodikTakvimim } from './Akademi';
 import { STablo } from './SiraliTablo';
 import { Bos } from './Bos';
@@ -20,7 +21,7 @@ interface Katilimci { kimlik: string; ad_soyad: string; katilim: string; vekil_d
 interface Ayrinti extends Satir {
   vekilMakami?: string | null;
   gundem: string | null; tutanak: string | null; baskan: string; duzenleyen: string; siklik: string; baskanim: boolean; duzenleyenim: boolean;
-  katilimcilar: Katilimci[]; kararlar: { kimlik: string; metin: string; hedef: string; sorumlu: string; karar_turu: string; basari_olcutu: string | null; izleme_donemi: string | null }[];
+  katilimcilar: Katilimci[]; kararlar: { kimlik: string; karar_turu_diger?: string | null; metin: string; hedef: string; sorumlu: string; karar_turu: string; basari_olcutu: string | null; izleme_donemi: string | null }[];
 }
 const saat = (s: string) => tarihSaat(s);
 const gun = (s: string) => s.split('-').reverse().join('.');
@@ -116,7 +117,7 @@ function PlanFormu({ sec, bitti }: { sec: { turler: Tur[]; kisiler: Kisi[] }; bi
 
 function ToplantiAyrinti({ id, kisiler }: { id: string; kisiler: Kisi[]; geri: () => void }) {
   const [t, setT] = useState<Ayrinti | null>(null); const [hata, setHata] = useState('');
-  const [metin, setMetin] = useState(''); const [sorumlu, setSorumlu] = useState(''); const [hedef, setHedef] = useState(''); const [kTur, setKTur] = useState('Diğer'); const [kOlcut, setKOlcut] = useState(''); const [kIzleme, setKIzleme] = useState('');
+  const [metin, setMetin] = useState(''); const [sorumlu, setSorumlu] = useState(''); const [hedef, setHedef] = useState(''); const [kTur, setKTur] = useState(''); const [kTurD, setKTurD] = useState(''); const [kOlcut, setKOlcut] = useState(''); const [kIzleme, setKIzleme] = useState('');
   const [tutanak, setTutanak] = useState(''); const [vekil, setVekil] = useState('');
   const yukle = () => istek<Ayrinti>(`/toplanti/${id}`).then((x) => { setT(x); setTutanak(x.tutanak ?? ''); }).catch((e) => setHata(e.message));
   useEffect(() => { void yukle(); }, [id]);
@@ -153,9 +154,9 @@ function ToplantiAyrinti({ id, kisiler }: { id: string; kisiler: Kisi[]; geri: (
       <Bolum b="Kararlar" />
       {t.kararlar.length === 0 && <Bos m="Karar bulunmamaktadır." adim="Toplantıda alınan kararları bu bölümden ekleyip onaya gönderiniz." />}
       {t.kararlar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Karar</th><th className="sut-dar">Tür</th><th>Sorumlu</th><th className="sut-dar">Hedef</th><th>Başarı Ölçütü</th><th className="sut-dar">İzleme</th></tr></thead>
-        <tbody>{t.kararlar.map((a) => <tr key={a.kimlik}><td><b>{a.metin}</b></td><td className="sut-dar"><em className="rozet lac">{a.karar_turu}</em></td><td>{a.sorumlu}</td><td className="sut-dar">{gun(a.hedef)}</td><td>{a.basari_olcutu || '—'}</td><td className="sut-dar">{a.izleme_donemi || '—'}</td></tr>)}</tbody></STablo></div>}
+        <tbody>{t.kararlar.map((a) => <tr key={a.kimlik}><td><b>{a.metin}</b></td><td className="sut-dar"><em className="rozet lac">{digerAd(a.karar_turu, a.karar_turu_diger)}</em></td><td>{a.sorumlu}</td><td className="sut-dar">{gun(a.hedef)}</td><td>{a.basari_olcutu || '—'}</td><td className="sut-dar">{a.izleme_donemi || '—'}</td></tr>)}</tbody></STablo></div>}
       {acik && yonetir && (
-        <form className="ozet" onSubmit={(e) => { e.preventDefault(); void yap(async () => { await istek(`/toplanti/${id}/karar`, { metin, sorumlu, hedef, tur: kTur, olcut: kOlcut || undefined, izleme: kIzleme || undefined }); setMetin(''); setSorumlu(''); setHedef(''); setKOlcut(''); setKIzleme(''); }); }}>
+        <form className="ozet" onSubmit={(e) => { e.preventDefault(); void yap(async () => { await istek(`/toplanti/${id}/karar`, { metin, sorumlu, hedef, tur: kTur, turDiger: kTurD, olcut: kOlcut || undefined, izleme: kIzleme || undefined }); setMetin(''); setSorumlu(''); setHedef(''); setKOlcut(''); setKIzleme(''); setKTurD(''); }); }}>
           <label htmlFor="t-m">Karar</label>
           <textarea required id="t-m" rows={2} value={metin} onChange={(e) => setMetin(e.target.value)} />
           <div className="iki-tarih">
@@ -163,7 +164,7 @@ function ToplantiAyrinti({ id, kisiler }: { id: string; kisiler: Kisi[]; geri: (
             <div><label htmlFor="t-h">Hedef Tarih</label><input required id="t-h" type="date" value={hedef} onChange={(e) => setHedef(e.target.value)} /></div>
           </div>
           <div className="iki-tarih">
-            <div><label htmlFor="t-kt">Karar Türü</label><select id="t-kt" value={kTur} onChange={(e) => setKTur(e.target.value)}>{['Diğer', 'Risk Kabulü', 'Kaynak Tahsisi', 'Öncelik', 'İyileştirme', 'Eğitim', 'Ek Denetim'].map((x) => <option key={x}>{x}</option>)}</select></div>
+            <div><label htmlFor="t-kt">Karar Türü</label><select id="t-kt" required value={kTur} onChange={(e) => setKTur(e.target.value)}><option value="">Seçiniz</option>{['Risk Kabulü', 'Kaynak Tahsisi', 'Öncelik', 'İyileştirme', 'Eğitim', 'Ek Denetim', 'Diğer'].map((x) => <option key={x}>{x}</option>)}</select><DigerGirdi id="t-ktd" secim={kTur} deger={kTurD} degis={setKTurD} ad="Karar Türü" /></div>
             <div><label htmlFor="t-iz">İzleme Dönemi</label><select id="t-iz" value={kIzleme} onChange={(e) => setKIzleme(e.target.value)}><option value="">Seçiniz</option>{['Tek Sefer', 'Haftalık', 'Aylık', 'Üç Aylık', 'Altı Aylık', 'Yıllık'].map((x) => <option key={x}>{x}</option>)}</select></div>
           </div>
           <label htmlFor="t-bo">Başarı Ölçütü</label><input id="t-bo" value={kOlcut} onChange={(e) => setKOlcut(e.target.value)} />

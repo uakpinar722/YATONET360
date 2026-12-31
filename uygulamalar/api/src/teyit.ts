@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
+import { digerDenetle } from './metin.js';
 import type { Pool, PoolClient } from 'pg';
 import { bildir } from './bildirim.js';
 import { izYaz } from './denetim.js';
@@ -68,13 +69,14 @@ export function teyitYollari(s: FastifyInstance, b: Baglam) {
 
   // YG-1272: dışarıdan gelen değişiklik talebi kaydedilir; teyit edilene kadar uygulanamaz, Dosya Sorumlusuna görev açılır.
   s.post('/dosya/:id/dis-talep', oturumlu, async (i, y) => {
-    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { tur?: string; kanal?: string; gonderen?: string; ozet?: string; belge?: string };
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { tur?: string; kanal?: string; kanalDiger?: string; gonderen?: string; ozet?: string; belge?: string };
     if (o.grup !== 'LGM İç Rolü' || !UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
     if (!TURLER.includes(g.tur ?? '') || !KANALLAR.includes(g.kanal ?? '') || !g.gonderen?.trim() || !g.ozet?.trim()) return y.code(400).send({ hata: 'Talep türü, geldiği kanal, gönderen ve özet zorunludur.' });
+    const dg = digerDenetle(g.kanal, g.kanalDiger, 'Geldiği kanal'); if (dg.hata) return y.code(400).send({ hata: dg.hata }); // DGR-1
     if (g.belge && !UUID.test(g.belge)) return y.code(400).send({ hata: 'Belge geçersizdir.' });
     const uyari = await benzerAlanKontrolu(b.db, g.gonderen, o.kullanici, id);
     const d = (await b.db.query(`SELECT dosya_no, dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1`, [id])).rows[0];
-    const t = (await b.db.query(`INSERT INTO dis_degisiklik_talebi (dosya_ref, tur, gelis_kanali, gonderen, ozet, belge_ref, guvenlik_uyarisi, kaydeden_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING kimlik`, [id, g.tur, g.kanal, g.gonderen.trim(), g.ozet.trim(), g.belge ?? null, uyari, o.kullanici])).rows[0];
+    const t = (await b.db.query(`INSERT INTO dis_degisiklik_talebi (dosya_ref, tur, gelis_kanali, gonderen, ozet, belge_ref, guvenlik_uyarisi, kaydeden_ref, gelis_kanali_diger) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING kimlik`, [id, g.tur, g.kanal, g.gonderen.trim(), g.ozet.trim(), g.belge ?? null, uyari, o.kullanici, dg.deger])).rows[0];
     if (d.dosya_sorumlusu_ref) await kartAc(b.db, { tur: 'İkinci Kanal Teyidi', kategori: 'gorev', baslik: `${d.dosya_no} · ${g.tur} Değişikliği Teyidi`, ozet: `Talebi dosyadaki kayıtlı numaradan arayarak teyit ediniz; iletideki numara veya adres kullanılmaz.${uyari ? ' Güvenlik uyarısı var.' : ''}`, oncelik: 'Yüksek', sahipKullanici: d.dosya_sorumlusu_ref, nesneTuru: 'Dış Değişiklik Talebi', nesneKimligi: t.kimlik });
     return { kimlik: t.kimlik, durum: 'Teyit Bekliyor', uyari };
   });
@@ -99,6 +101,6 @@ export function teyitYollari(s: FastifyInstance, b: Baglam) {
   s.get('/dosya/:id/dis-talepler', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (o.grup !== 'LGM İç Rolü' || !UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
-    return (await b.db.query(`SELECT kimlik, tur, gelis_kanali, gonderen, ozet, durum, guvenlik_uyarisi, teyit_zamani, olusturma_zamani FROM dis_degisiklik_talebi WHERE dosya_ref = $1 ORDER BY olusturma_zamani DESC`, [id])).rows;
+    return (await b.db.query(`SELECT kimlik, tur, gelis_kanali, gelis_kanali_diger, gonderen, ozet, durum, guvenlik_uyarisi, teyit_zamani, olusturma_zamani FROM dis_degisiklik_talebi WHERE dosya_ref = $1 ORDER BY olusturma_zamani DESC`, [id])).rows;
   });
 }

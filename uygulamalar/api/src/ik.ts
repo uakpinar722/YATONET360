@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
+import { digerDenetle } from './metin.js';
 import { epostaGecerli } from './eposta.js';
 import type { Pool, PoolClient } from 'pg';
 import { bildir, birKez } from './bildirim.js';
@@ -288,13 +289,14 @@ export function ikYollari(s: FastifyInstance, b: Baglam) {
 
   // YG-941, YG-944: İSG eğitimi çok tehlikeli sınıfta en az 16 saat, bir yıl geçerli; saha personeline tesis oryantasyonu.
   s.post('/ik/egitim', oturumlu, async (i, y) => {
-    const o = i.oturum!; const g = (i.body ?? {}) as { personel?: string; tur?: string; ad?: string; saat?: number; tesis?: string; tamamlanma?: string; gecerlilik?: string };
+    const o = i.oturum!; const g = (i.body ?? {}) as { personel?: string; tur?: string; turDiger?: string; ad?: string; saat?: number; tesis?: string; tamamlanma?: string; gecerlilik?: string };
     if (!(await rolVar(o.kullanici, [...IK, ISG]))) return y.code(403).send({ hata: 'Eğitim kaydını İnsan Kaynakları veya Risk Uzmanı girer.' });
     if (!g.personel || !['İSG', 'Tesis Oryantasyonu', 'Mesleki Belge', 'Diğer'].includes(g.tur ?? '') || !g.ad?.trim() || !g.tamamlanma) return y.code(400).send({ hata: 'Personel, tür, ad ve tamamlanma tarihini girmenizi rica ederiz.' });
+    const dg = digerDenetle(g.tur, g.turDiger, 'Eğitim türü'); if (dg.hata) return y.code(400).send({ hata: dg.hata }); // DGR-1
     if (g.tur === 'İSG' && !(Number(g.saat) >= 16)) return y.code(409).send({ hata: 'Çok tehlikeli sınıfta İSG eğitimi en az 16 saattir.' });
     if (g.tur === 'Tesis Oryantasyonu' && !g.tesis?.trim()) return y.code(400).send({ hata: 'Tesisi yazmanızı rica ederiz.' });
     const son = g.tur === 'İSG' ? gunStr(new Date(new Date(g.tamamlanma).getTime() + 365 * 86_400_000)) : g.gecerlilik || null;
-    const r = await b.db.query(`INSERT INTO egitim_kaydi (personel_ref, tur, ad, saat, tesis, tamamlanma_tarihi, gecerlilik_sonu, kaydeden_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING kimlik`, [g.personel, g.tur, g.ad.trim(), g.saat ?? null, g.tesis?.trim() || null, g.tamamlanma, son, o.kullanici]);
+    const r = await b.db.query(`INSERT INTO egitim_kaydi (personel_ref, tur, ad, saat, tesis, tamamlanma_tarihi, gecerlilik_sonu, kaydeden_ref, tur_diger) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING kimlik`, [g.personel, g.tur, g.ad.trim(), g.saat ?? null, g.tesis?.trim() || null, g.tamamlanma, son, o.kullanici, dg.deger]);
     return { kimlik: r.rows[0].kimlik, gecerlilikSonu: son };
   });
 

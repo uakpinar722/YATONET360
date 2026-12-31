@@ -1,4 +1,5 @@
 import { Blok } from './SiradakiAdim';
+import { DigerGirdi } from './DigerGirdi';
 import { OnayBekleyen, onaydaMi } from './BekleyenMakam';
 import { DurumSatiri, SonucSatiri, hataIletisi } from './DurumSatiri';
 import { Aciklama, ay } from './Aciklama';
@@ -27,7 +28,7 @@ import { SigortaPanel } from './SigortaPanel';
 import { EksperAna, EksperBolumu } from './Eksper';
 import { ArizaBildir } from './Broker';
 import { OdemeTakvimi } from './OdemeTakvimi';
-import { eur, miktar as miktarYaz, sayiOku, tarih as gunBicim, tarih, isoZaman, tarihSaat, dosyaEt } from './bicim';
+import { eur, miktar as miktarYaz, sayiOku, tarih as gunBicim, tarih, isoZaman, tarihSaat, dosyaEt, digerEksik } from './bicim';
 import { TevkifatListesi } from './Tevkifat';
 import { SigortaDosyaAyrinti, SigortaIhbar, SigortaMutabakat, SigortaTalimat } from './SigortaIhbar';
 import { OdemeYatSahibine } from './OdemeYatSahibine';
@@ -1664,7 +1665,7 @@ export function IdariIslemler({ ben, sayfalar, git }: { ben: Ben; sayfalar?: Rea
   const asistan = ben.roller.some((r) => r.rol_adi === 'CEO Asistanı'); const [adina, setAdina] = useState(false); const ek = adina ? { adina: 'CEO' } : {};
   const [izId, setIzId] = useState(''); const [izB, setIzB] = useState('');
   const [msId, setMsId] = useState(''); const [msB, setMsB] = useState(''); const [tk, setTk] = useState(0); // YG-920
-  const [bl, setBl] = useState(false); const [iz, setIz] = useState({ tur: 'Yıllık', baslangic: '', bitis: '' }); const [m, setM] = useState({ tur: 'Yemek', tarih: '', tutarTl: '', kur: '', miktar: '1', belgeOzeti: '', belgeTuru: 'Kağıt Fiş', istisna: '' });
+  const [bl, setBl] = useState(false); const [iz, setIz] = useState({ tur: 'Yıllık', baslangic: '', bitis: '' }); const [m, setM] = useState({ tur: 'Yemek', turDiger: '', tarih: '', tutarTl: '', kur: '', miktar: '1', belgeOzeti: '', belgeTuru: 'Kağıt Fiş', istisna: '' });
   const [secim, setSecim] = useState('');
   // İZL-7 taraması: açık dosyası olan personel izin talebinde vekilini seçer (sunucu kuralı; önceden formda alan yoktu).
   const [izVekil, setIzVekil] = useState(''); const [vekilA, setVekilA] = useState<{ gerekli: boolean; adaylar: { kimlik: string; ad: string }[] } | null>(null);
@@ -1693,15 +1694,15 @@ export function IdariIslemler({ ben, sayfalar, git }: { ben: Ben; sayfalar?: Rea
         {izId && !adina && <Blok baslik="İzin Belgesi"><BelgeSec ad="Rapor veya Belge" bagTuru="İzin" bagKimligi={izId} deger={izB} sec={(k) => { setIzB(k); void yap(() => istek(`/izin/${izId}/belge`, { belge: k }).then(() => ({ uyari: 'Belge izin talebinize eklendi.' }))); }} /></Blok>}</>;
     if (k === 'masraf') return (
         <Blok baslik="Masraf Fişi">
-          <div className="yan"><label htmlFor="ms-t">Masraf Türü</label><select id="ms-t" value={m.tur} onChange={(e) => setM({ ...m, tur: e.target.value })}>{['Yemek', 'Konaklama', 'Km', 'Ulaşım', 'Otopark', 'Köprü / Otoyol', 'Diğer'].map((x) => <option key={x}>{x}</option>)}</select>
+          <div className="yan"><label htmlFor="ms-t">Masraf Türü</label><select id="ms-t" value={m.tur} onChange={(e) => setM({ ...m, tur: e.target.value })}>{['Yemek', 'Konaklama', 'Km', 'Ulaşım', 'Otopark', 'Köprü / Otoyol', 'Diğer'].map((x) => <option key={x}>{x}</option>)}</select><DigerGirdi id="ms-td" secim={m.tur} deger={m.turDiger} degis={(v) => setM({ ...m, turDiger: v })} ad="Masraf Türü" />
           <label htmlFor="ms-bt">Belge Türü</label><select id="ms-bt" value={m.belgeTuru} onChange={(e) => setM({ ...m, belgeTuru: e.target.value })}><option>Kağıt Fiş</option><option>e-Fatura</option><option>e-Arşiv</option></select></div>
           <div className="iki-tarih"><div><label htmlFor="ms-d">Belge Tarihi</label><input id="ms-d" type="date" value={m.tarih} onChange={(e) => setM({ ...m, tarih: e.target.value })} /></div><div><label htmlFor="ms-n">Belge No</label><input id="ms-n" value={m.belgeOzeti} onChange={(e) => setM({ ...m, belgeOzeti: e.target.value })} /></div></div>
           <div className="iki-tarih"><div><label htmlFor="ms-a">Tutar (TL)</label><input id="ms-a" inputMode="decimal" value={m.tutarTl} onChange={(e) => setM({ ...m, tutarTl: e.target.value })} /></div><div><label htmlFor="ms-k">TCMB Kuru</label><input id="ms-k" inputMode="decimal" value={m.kur} onChange={(e) => setM({ ...m, kur: e.target.value })} /></div></div>
           {m.tur === 'Konaklama' && <><label htmlFor="ms-i">Sınır Aşımı İstisna Gerekçesi <span className="istege-bagli">(İsteğe Bağlı)</span></label><input id="ms-i" value={m.istisna} onChange={(e) => setM({ ...m, istisna: e.target.value })} /><Aciklama>Gecelik sınırı aşan kısım yalnız Ticari İşler Direktörünün istisna onayıyla ödenir.</Aciklama></>}
           <MasrafTakvimi tarih={m.tarih} />
-          <button className="btn2" onClick={() => void yap(() => istek<{ odenecek: number; kesilen: number; kimlik?: string }>('/masraf', { ...m, tutarTl: sayiOku(m.tutarTl), kur: sayiOku(m.kur, false), miktar: sayiOku(m.miktar), ...ek }).then((r) => { if (r.kimlik) setMsId(r.kimlik); return { uyari: `Ödenecek: ${eur(r.odenecek)}${r.kesilen > 0 ? ` · Limit Aşımı: ${eur(r.kesilen)}` : ''}${m.belgeTuru === 'Kağıt Fiş' ? ' · Fiş görselini yükleyiniz.' : ''}` }; }))}>{`Masraf Gönder (${adina ? 'CEO' : 'Birim Amiri'})`}</button>
+          <button className="btn2" disabled={digerEksik(m.tur, m.turDiger)} onClick={() => void yap(() => istek<{ odenecek: number; kesilen: number; kimlik?: string }>('/masraf', { ...m, tutarTl: sayiOku(m.tutarTl), kur: sayiOku(m.kur, false), miktar: sayiOku(m.miktar), ...ek }).then((r) => { if (r.kimlik) setMsId(r.kimlik); return { uyari: `Ödenecek: ${eur(r.odenecek)}${r.kesilen > 0 ? ` · Limit Aşımı: ${eur(r.kesilen)}` : ''}${m.belgeTuru === 'Kağıt Fiş' ? ' · Fiş görselini yükleyiniz.' : ''}` }; }))}>{`Masraf Gönder (${adina ? 'CEO' : 'Birim Amiri'})`}</button>
           {msId && <BelgeSec ad="Fiş Görseli" bagTuru="Masraf" bagKimligi={msId} deger={msB} sec={(k) => { setMsB(k); void yap(() => istek(`/masraf/${msId}/belge`, { belge: k }).then(() => ({ uyari: 'Fiş görseli eklendi.' }))); }} />}
-          {!adina && <button className="btn2" onClick={() => void yap(() => istek<{ kimlik: string }>('/masraf', { ...m, taslak: true, tutarTl: sayiOku(m.tutarTl), kur: sayiOku(m.kur, false), miktar: sayiOku(m.miktar) }).then((r) => { setMsId(r.kimlik); setTk(tk + 1); return { uyari: 'Fiş taslak olarak kaydedildi; onaya göndermeyi unutmayınız.' }; }))}>Taslak Olarak Kaydet</button>}
+          {!adina && <button className="btn2" disabled={digerEksik(m.tur, m.turDiger)} onClick={() => void yap(() => istek<{ kimlik: string }>('/masraf', { ...m, taslak: true, tutarTl: sayiOku(m.tutarTl), kur: sayiOku(m.kur, false), miktar: sayiOku(m.miktar) }).then((r) => { setMsId(r.kimlik); setTk(tk + 1); return { uyari: 'Fiş taslak olarak kaydedildi; onaya göndermeyi unutmayınız.' }; }))}>Taslak Olarak Kaydet</button>}
           <MasrafTaslaklari yenile={tk} yap={yap} />
         </Blok>);
     if (k === 'arac') return <OzelAracOnayi />;

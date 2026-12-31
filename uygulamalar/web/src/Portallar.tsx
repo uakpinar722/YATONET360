@@ -1,4 +1,5 @@
 import { EksikSatiri, eksikAlanlar, ilkEksigeGit, type EksikAlan } from './Eksik';
+import { DigerGirdi } from './DigerGirdi';
 import { IlSecimi, IlceSecimi } from './ListeKutusu';
 import { DurumSatiri, SonucSatiri, hataIletisi } from './DurumSatiri';
 import { ResmiListeSecimi } from './ListeKutusu';
@@ -13,7 +14,7 @@ import { belgeGonder } from './api';
 import { taslakTemizle, useTaslakDurum } from './taslak'; // TST-E
 import { AD, AlanIzgara } from './AlanDeger';
 import { DurumSayilari } from './DurumSayilari';
-import { eur, miktar, sayiOku, damga } from './bicim';
+import { eur, miktar, sayiOku, damga, digerAd, digerEksik } from './bicim';
 import { ProsesLgm } from './Proses';
 import { useEffect, useState } from 'react';
 import { ApiHatasi, istek, type Ben } from './api';
@@ -40,13 +41,13 @@ interface TesisV {
   takvim: { kimlik: string; tur: string; hedef_tarih: string; tesis_izin_no: string | null; yat_adi: string }[];
   yatlar: { dosya: string; yat_adi: string; teslim: string | null; serbest_birakma_kodu: string | null }[];
   kayitlar: { kimlik: string; tur: string; baslik: string }[];
-  faturalar: { kimlik: string; fatura_no: string; tarih: string; kalem: string; gun: number | null; tutar_eur: string; durum: string }[];
+  faturalar: { kimlik: string; fatura_no: string; tarih: string; kalem: string; kalem_diger?: string | null; gun: number | null; tutar_eur: string; durum: string }[];
 }
 
 /** YG-1575, YG-1576 A8 Tesis: firma unvanı, müşteri fiyatı, firma maliyeti ve teknik dosya yoktur; dil naziktir. */
 export function TesisAna({ ben }: { ben: Ben }) {
   const [v, setV] = useState<TesisV | null>(null); const [iz, setIz] = useState<Record<string, string>>({}); const [g, setG] = useState<Record<string, string>>({});
-  const [k, setK] = useState({ tur: 'Tesis Kuralı', baslik: '', belge: '' }); const [f, setF] = useState({ talep: '', no: '', tarih: '', kalem: 'Çekek', gun: '', tutar: '', belge: '' });
+  const [k, setK] = useState({ tur: 'Tesis Kuralı', baslik: '', belge: '' }); const [f, setF] = useState({ talep: '', no: '', tarih: '', kalem: 'Çekek', kalemDiger: '', gun: '', tutar: '', belge: '' });
   const yukle = () => istek<TesisV>('/tesis-portal/ana').then(setV);
   const { yap, Mesaj } = useYap(yukle);
   useEffect(() => { void yap(yukle); }, []);
@@ -82,14 +83,14 @@ export function TesisAna({ ben }: { ben: Ben }) {
         {v.takvim.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Hedef Tarih</th><th>Yat Adı</th><th>Tür</th><th className="sut-dar">Durum</th><th className="sut-dar">İzin No</th></tr></thead><tbody>{v.takvim.map((t) => <tr key={t.kimlik}><td data-ad="Hedef Tarih" className="sut-dar"><b>{tarih(t.hedef_tarih)}</b></td><td data-ad="Yat Adı">{t.yat_adi}</td><td data-ad="Tür">{t.tur}</td><td data-ad="Durum" className="sut-dar"><em className="rozet yesil">Onaylı</em></td><td data-ad="İzin No" className="sut-dar">{t.tesis_izin_no || '—'}</td></tr>)}</tbody></STablo></div>}
       </Blok>
       <details id="ts-fatura"><summary>Faturalar</summary><Talimat b="Faturalar" />
-        {v.faturalar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Fatura No</th><th className="sut-dar">Tarih</th><th>Kalem</th><th className="tutar">Gün</th><th className="tutar">Tutar</th><th className="sut-dar">Durum</th></tr></thead><tbody>{v.faturalar.map((x) => <tr key={x.kimlik}><td data-ad="Fatura No" className="sut-dar"><b>{x.fatura_no}</b></td><td data-ad="Tarih" className="sut-dar">{tarih(x.tarih)}</td><td data-ad="Kalem">{x.kalem}</td><td data-ad="Gün" className="tutar">{x.gun ? `${x.gun} Gün` : '—'}</td><td data-ad="Tutar" className="tutar">{eur(x.tutar_eur)}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em></td></tr>)}</tbody></STablo></div>}
+        {v.faturalar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Fatura No</th><th className="sut-dar">Tarih</th><th>Kalem</th><th className="tutar">Gün</th><th className="tutar">Tutar</th><th className="sut-dar">Durum</th></tr></thead><tbody>{v.faturalar.map((x) => <tr key={x.kimlik}><td data-ad="Fatura No" className="sut-dar"><b>{x.fatura_no}</b></td><td data-ad="Tarih" className="sut-dar">{tarih(x.tarih)}</td><td data-ad="Kalem">{digerAd(x.kalem, x.kalem_diger)}</td><td data-ad="Gün" className="tutar">{x.gun ? `${x.gun} Gün` : '—'}</td><td data-ad="Tutar" className="tutar">{eur(x.tutar_eur)}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em></td></tr>)}</tbody></STablo></div>}
         <label htmlFor="tf-t">İş</label><select id="tf-t" value={f.talep} onChange={(e) => setF({ ...f, talep: e.target.value })}><option value="">Seçiniz</option>{v.takvim.map((t) => <option key={t.kimlik} value={t.kimlik}>{t.yat_adi} · {t.tur}</option>)}</select>
         <div className="iki-tarih"><div><label htmlFor="tf-n">Fatura No</label><input id="tf-n" value={f.no} onChange={(e) => setF({ ...f, no: e.target.value })} /></div><div><label htmlFor="tf-d">Fatura Tarihi</label><input id="tf-d" type="date" value={f.tarih} onChange={(e) => setF({ ...f, tarih: e.target.value })} /></div></div>
-        <div className="iki-tarih"><div><label htmlFor="tf-k">Kalem</label><select id="tf-k" value={f.kalem} onChange={(e) => setF({ ...f, kalem: e.target.value })}>{['Çekek', 'Barınma', 'Bekleme ve Muhafaza', 'Diğer'].map((x) => <option key={x}>{x}</option>)}</select></div>
+        <div className="iki-tarih"><div><label htmlFor="tf-k">Kalem</label><select id="tf-k" value={f.kalem} onChange={(e) => setF({ ...f, kalem: e.target.value })}>{['Çekek', 'Barınma', 'Bekleme ve Muhafaza', 'Diğer'].map((x) => <option key={x}>{x}</option>)}</select><DigerGirdi id="tf-kd" secim={f.kalem} deger={f.kalemDiger ?? ''} degis={(v) => setF({ ...f, kalemDiger: v })} ad="Kalem" satirsiz /></div>
         <div><label htmlFor="tf-u">Tutar (EUR)</label><input id="tf-u" inputMode="decimal" value={f.tutar} onChange={(e) => setF({ ...f, tutar: e.target.value })} /></div></div>
         {f.kalem === 'Bekleme ve Muhafaza' && <><label htmlFor="tf-g">Gün</label><input id="tf-g" inputMode="numeric" value={f.gun} onChange={(e) => setF({ ...f, gun: e.target.value })} /></>}
         <BelgeSec ad="Fatura Belgesi" bagTuru="Kuruluş" bagKimligi={v.kurulus} deger={f.belge} sec={(x) => setF({ ...f, belge: x })} />
-        <EksikSatiri eylem="Fatura gönderilemez" eksik={[!f.belge && 'Fatura Belgesi'].filter((x): x is string => Boolean(x))} /><button className="btn2 birincil" disabled={!f.belge} onClick={() => void yap(() => istek('/tesis-portal/fatura', { ...f, tutar: sayi(f.tutar), gun: f.gun ? Number(f.gun) : undefined }), 'Faturanız kaydedildi.')}>Fatura Gönder</button>
+        <EksikSatiri eylem="Fatura gönderilemez" eksik={[digerEksik(f.kalem, f.kalemDiger) && 'Kalem (Diğer) açıklaması', !f.belge && 'Fatura Belgesi'].filter((x): x is string => Boolean(x))} /><button className="btn2 birincil" disabled={!f.belge || digerEksik(f.kalem, f.kalemDiger)} onClick={() => void yap(() => istek('/tesis-portal/fatura', { ...f, tutar: sayi(f.tutar), gun: f.gun ? Number(f.gun) : undefined }), 'Faturanız kaydedildi.')}>Fatura Gönder</button>
       </details>
       <details><summary>Tesis Kuralları ve Tarife</summary><Talimat b="Tesis Kuralları ve Tarife" />
         {v.kayitlar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Tür</th><th>Başlık</th></tr></thead><tbody>{v.kayitlar.map((x) => <tr key={x.kimlik}><td data-ad="Tür" className="sut-dar"><b>{x.tur}</b></td><td data-ad="Başlık">{x.baslik}</td></tr>)}</tbody></STablo></div>}

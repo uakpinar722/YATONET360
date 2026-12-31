@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
+import { digerDenetle } from './metin.js';
 import type { Pool, PoolClient } from 'pg';
 import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
@@ -49,7 +50,7 @@ export async function butceGerceklesme(db: Db, yil: number) {
 export async function butceBirimAyrinti(db: Db, yil: number, birim: string) {
   const bas = `${yil}-01-01`, son = `${yil + 1}-01-01`;
   const kalemler: { kaynak: string; tarih: string; aciklama: string; tutar: number }[] = [];
-  for (const r of (await db.query(`SELECT m.fis_tarihi::text tarih, coalesce(m.masraf_turu, 'Masraf') || coalesce(' · ' || m.belge_ozeti, '') aciklama, m.odenecek_eur::float8 tutar FROM personel_masraf_fisi m
+  for (const r of (await db.query(`SELECT m.fis_tarihi::text tarih, coalesce(CASE WHEN m.masraf_turu = 'Diğer' AND m.masraf_turu_diger IS NOT NULL THEN 'Diğer: ' || m.masraf_turu_diger ELSE m.masraf_turu END, 'Masraf') || coalesce(' · ' || m.belge_ozeti, '') aciklama, m.odenecek_eur::float8 tutar FROM personel_masraf_fisi m
       WHERE m.fis_tarihi >= $1 AND m.fis_tarihi < $2 AND m.durum IN ('Onaylandı', 'Ödendi') AND coalesce((SELECT ${butceBirimiSql('r')} FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = m.personel_ref ORDER BY a.atama_durumu = 'Aktif' DESC LIMIT 1), 'Belirsiz') = $3`, [bas, son, birim])).rows) kalemler.push({ kaynak: 'Masraf Fişi', ...r, tutar: Number(r.tutar) });
   if (birim === 'Ticari İşler Direktörlüğü') for (const r of (await db.query(`SELECT coalesce(teslim_zamani, olusturma_zamani)::date::text tarih, coalesce(talep_no || ' · ', '') || coalesce(konu, '') aciklama, coalesce(fatura_tutar_eur, siparis_tutar_eur, 0)::float8 tutar FROM idari_talep
       WHERE durum IN ('Teslim Alındı', 'Kapandı', 'Sipariş Onaylandı') AND coalesce(teslim_zamani, olusturma_zamani) >= $1 AND coalesce(teslim_zamani, olusturma_zamani) < $2`, [bas, son])).rows) kalemler.push({ kaynak: 'İdari Sipariş', ...r, tutar: Number(r.tutar) });
@@ -156,7 +157,7 @@ export function yonetimTakipYollari(s: FastifyInstance, b: Baglam) {
     return {
       donem, hedefGirer: await rolde(o.kullanici, SATIS_HEDEF),
       ozet: hedef.map((h) => { const g = gerc.find((x) => x.gorusen_ref === h.kullanici_ref)?.n ?? 0; return { kimlik: h.kullanici_ref, ad: h.ad_soyad, hedef: h.hedef, gerceklesen: g, oran: h.hedef ? Math.round((100 * g) / h.hedef) : null }; }),
-      gorusmeler: (await b.db.query(`SELECT g.kimlik, g.tarih::text, g.kurum, g.kurum_turu, g.tur, g.sonuc, g.sonraki_adim, k.ad_soyad FROM satis_gorusmesi g JOIN kullanici_hesabi k ON k.kimlik = g.gorusen_ref WHERE g.tarih >= $1 AND g.tarih < $2 ORDER BY g.tarih DESC`, [bas, son])).rows,
+      gorusmeler: (await b.db.query(`SELECT g.kimlik, g.tarih::text, g.kurum, g.kurum_turu, g.kurum_turu_diger, g.tur, g.sonuc, g.sonraki_adim, k.ad_soyad FROM satis_gorusmesi g JOIN kullanici_hesabi k ON k.kimlik = g.gorusen_ref WHERE g.tarih >= $1 AND g.tarih < $2 ORDER BY g.tarih DESC`, [bas, son])).rows,
       kisiler: (await b.db.query(`SELECT DISTINCT h.kimlik, h.ad_soyad FROM kullanici_hesabi h JOIN rol_atamasi a ON a.kullanici_ref = h.kimlik AND a.atama_durumu = 'Aktif' AND ${onizlemeDegil('a.kullanici_ref')} JOIN rol r ON r.kimlik = a.rol_ref WHERE r.rol_adi = ANY($1::text[]) ORDER BY h.ad_soyad`, [SATIS])).rows,
     };
   });
@@ -171,10 +172,11 @@ export function yonetimTakipYollari(s: FastifyInstance, b: Baglam) {
   });
   s.post('/satis-gorusmesi', oturumlu, async (i, y) => {
     const o = i.oturum!; if (!(await rolde(o.kullanici, SATIS))) return yok(y);
-    const g = (i.body ?? {}) as { tarih?: string; kurum?: string; kurumTuru?: string; tur?: string; sonuc?: string; sonrakiAdim?: string };
+    const g = (i.body ?? {}) as { tarih?: string; kurum?: string; kurumTuru?: string; kurumTuruDiger?: string; tur?: string; sonuc?: string; sonrakiAdim?: string };
     if (!/^\d{4}-\d{2}-\d{2}$/.test(g.tarih ?? '') || !g.kurum?.trim() || !['Sigorta Şirketi', 'Broker / Acente', 'Kurumsal Müşteri', 'Marina / Tesis', 'Diğer'].includes(g.kurumTuru ?? '') || !['Yüz Yüze', 'Telefon', 'Video', 'E-posta'].includes(g.tur ?? '') || !g.sonuc?.trim()) return y.code(400).send({ hata: 'Tarih, kurum, kurum türü, görüşme türü ve sonuç zorunludur.' });
     if (g.tarih! > istanbulBugun()) return y.code(400).send({ hata: 'Görüşme, gerçekleştiği tarihle (bugün veya öncesi) kaydedilir.' });
-    const r = (await b.db.query(`INSERT INTO satis_gorusmesi (tarih, kurum, kurum_turu, tur, sonuc, sonraki_adim, gorusen_ref) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING kimlik`, [g.tarih, g.kurum.trim(), g.kurumTuru, g.tur, g.sonuc.trim(), g.sonrakiAdim?.trim() || null, o.kullanici])).rows[0].kimlik;
+    const dg = digerDenetle(g.kurumTuru, g.kurumTuruDiger, 'Kurum türü'); if (dg.hata) return y.code(400).send({ hata: dg.hata }); // DGR-1
+    const r = (await b.db.query(`INSERT INTO satis_gorusmesi (tarih, kurum, kurum_turu, tur, sonuc, sonraki_adim, gorusen_ref, kurum_turu_diger) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING kimlik`, [g.tarih, g.kurum.trim(), g.kurumTuru, g.tur, g.sonuc.trim(), g.sonrakiAdim?.trim() || null, o.kullanici, dg.deger])).rows[0].kimlik;
     return { kimlik: r };
   });
 }

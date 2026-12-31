@@ -1,0 +1,52 @@
+-- DGR-1 (CEO 30.12.2026, #3b): açılır listede "Diğer" seçilince kullanıcının yazdığı açıklama ayrı <sütun>_diger sütununda tutulur (Duyuru Şeridi 0699 örneği).
+-- Ana sütun "Diğer" kalır, mevcut CHECK listeleri değişmez. Açıklama yalnız Diğer seçiminde yazılır ve 3–60 karakterdir; yeni kayıtta zorunluluğu API denetler
+-- (eski Diğer kayıtları açıklamasız kalabilir). Kapsam: CEO yazışma kanalı, talimat kanalı, dış talep geliş kanalı, garanti maliyet kalemi, üretici garanti
+-- başvuru kanalı, eğitim türü, ödeme takvimi türü, masraf türü, veri ihlali olay türü, toplantı karar türü, satış görüşmesi kurum türü, tesis faturası kalemi.
+ALTER TABLE ceo_yazisma ADD COLUMN IF NOT EXISTS kanal_diger text;
+ALTER TABLE ceo_yazisma DROP CONSTRAINT IF EXISTS ceo_yazisma_kanal_diger_check;
+ALTER TABLE ceo_yazisma ADD CONSTRAINT ceo_yazisma_kanal_diger_check CHECK ((kanal = 'Diğer' OR kanal_diger IS NULL) AND (kanal_diger IS NULL OR length(btrim(kanal_diger)) BETWEEN 3 AND 60));
+COMMENT ON COLUMN ceo_yazisma.kanal_diger IS 'DGR-1 (0700): kanal Diğer ise kullanıcının yazdığı açıklama (3–60 karakter)';
+ALTER TABLE talimat_kaydi ADD COLUMN IF NOT EXISTS kanal_diger text;
+ALTER TABLE talimat_kaydi DROP CONSTRAINT IF EXISTS talimat_kaydi_kanal_diger_check;
+ALTER TABLE talimat_kaydi ADD CONSTRAINT talimat_kaydi_kanal_diger_check CHECK ((kanal = 'Diğer' OR kanal_diger IS NULL) AND (kanal_diger IS NULL OR length(btrim(kanal_diger)) BETWEEN 3 AND 60));
+COMMENT ON COLUMN talimat_kaydi.kanal_diger IS 'DGR-1 (0700): kanal Diğer ise kullanıcının yazdığı açıklama (3–60 karakter)';
+ALTER TABLE dis_degisiklik_talebi ADD COLUMN IF NOT EXISTS gelis_kanali_diger text;
+ALTER TABLE dis_degisiklik_talebi DROP CONSTRAINT IF EXISTS dis_degisiklik_talebi_gelis_kanali_diger_check;
+ALTER TABLE dis_degisiklik_talebi ADD CONSTRAINT dis_degisiklik_talebi_gelis_kanali_diger_check CHECK ((gelis_kanali = 'Diğer' OR gelis_kanali_diger IS NULL) AND (gelis_kanali_diger IS NULL OR length(btrim(gelis_kanali_diger)) BETWEEN 3 AND 60));
+COMMENT ON COLUMN dis_degisiklik_talebi.gelis_kanali_diger IS 'DGR-1 (0700): gelis_kanali Diğer ise kullanıcının yazdığı açıklama (3–60 karakter)';
+ALTER TABLE garanti_maliyet_kaydi ADD COLUMN IF NOT EXISTS kalem_diger text;
+ALTER TABLE garanti_maliyet_kaydi DROP CONSTRAINT IF EXISTS garanti_maliyet_kaydi_kalem_diger_check;
+ALTER TABLE garanti_maliyet_kaydi ADD CONSTRAINT garanti_maliyet_kaydi_kalem_diger_check CHECK ((kalem = 'Diğer' OR kalem_diger IS NULL) AND (kalem_diger IS NULL OR length(btrim(kalem_diger)) BETWEEN 3 AND 60));
+COMMENT ON COLUMN garanti_maliyet_kaydi.kalem_diger IS 'DGR-1 (0700): kalem Diğer ise kullanıcının yazdığı açıklama (3–60 karakter)';
+ALTER TABLE uretici_garanti_basvurusu ADD COLUMN IF NOT EXISTS kanal_diger text;
+ALTER TABLE uretici_garanti_basvurusu DROP CONSTRAINT IF EXISTS uretici_garanti_basvurusu_kanal_diger_check;
+ALTER TABLE uretici_garanti_basvurusu ADD CONSTRAINT uretici_garanti_basvurusu_kanal_diger_check CHECK ((kanal = 'Diğer' OR kanal_diger IS NULL) AND (kanal_diger IS NULL OR length(btrim(kanal_diger)) BETWEEN 3 AND 60));
+COMMENT ON COLUMN uretici_garanti_basvurusu.kanal_diger IS 'DGR-1 (0700): kanal Diğer ise kullanıcının yazdığı açıklama (3–60 karakter)';
+ALTER TABLE egitim_kaydi ADD COLUMN IF NOT EXISTS tur_diger text;
+ALTER TABLE egitim_kaydi DROP CONSTRAINT IF EXISTS egitim_kaydi_tur_diger_check;
+ALTER TABLE egitim_kaydi ADD CONSTRAINT egitim_kaydi_tur_diger_check CHECK ((tur = 'Diğer' OR tur_diger IS NULL) AND (tur_diger IS NULL OR length(btrim(tur_diger)) BETWEEN 3 AND 60));
+COMMENT ON COLUMN egitim_kaydi.tur_diger IS 'DGR-1 (0700): tur Diğer ise kullanıcının yazdığı açıklama (3–60 karakter)';
+ALTER TABLE odeme_takvimi_kalemi ADD COLUMN IF NOT EXISTS tur_diger text;
+ALTER TABLE odeme_takvimi_kalemi DROP CONSTRAINT IF EXISTS odeme_takvimi_kalemi_tur_diger_check;
+ALTER TABLE odeme_takvimi_kalemi ADD CONSTRAINT odeme_takvimi_kalemi_tur_diger_check CHECK ((tur = 'Diğer' OR tur_diger IS NULL) AND (tur_diger IS NULL OR length(btrim(tur_diger)) BETWEEN 3 AND 60));
+COMMENT ON COLUMN odeme_takvimi_kalemi.tur_diger IS 'DGR-1 (0700): tur Diğer ise kullanıcının yazdığı açıklama (3–60 karakter)';
+ALTER TABLE personel_masraf_fisi ADD COLUMN IF NOT EXISTS masraf_turu_diger text;
+ALTER TABLE personel_masraf_fisi DROP CONSTRAINT IF EXISTS personel_masraf_fisi_masraf_turu_diger_check;
+ALTER TABLE personel_masraf_fisi ADD CONSTRAINT personel_masraf_fisi_masraf_turu_diger_check CHECK ((masraf_turu = 'Diğer' OR masraf_turu_diger IS NULL) AND (masraf_turu_diger IS NULL OR length(btrim(masraf_turu_diger)) BETWEEN 3 AND 60));
+COMMENT ON COLUMN personel_masraf_fisi.masraf_turu_diger IS 'DGR-1 (0700): masraf_turu Diğer ise kullanıcının yazdığı açıklama (3–60 karakter)';
+ALTER TABLE veri_ihlali ADD COLUMN IF NOT EXISTS olay_turu_diger text;
+ALTER TABLE veri_ihlali DROP CONSTRAINT IF EXISTS veri_ihlali_olay_turu_diger_check;
+ALTER TABLE veri_ihlali ADD CONSTRAINT veri_ihlali_olay_turu_diger_check CHECK ((olay_turu = 'Diğer' OR olay_turu_diger IS NULL) AND (olay_turu_diger IS NULL OR length(btrim(olay_turu_diger)) BETWEEN 3 AND 60));
+COMMENT ON COLUMN veri_ihlali.olay_turu_diger IS 'DGR-1 (0700): olay_turu Diğer ise kullanıcının yazdığı açıklama (3–60 karakter)';
+ALTER TABLE toplanti_karar ADD COLUMN IF NOT EXISTS karar_turu_diger text;
+ALTER TABLE toplanti_karar DROP CONSTRAINT IF EXISTS toplanti_karar_karar_turu_diger_check;
+ALTER TABLE toplanti_karar ADD CONSTRAINT toplanti_karar_karar_turu_diger_check CHECK ((karar_turu = 'Diğer' OR karar_turu_diger IS NULL) AND (karar_turu_diger IS NULL OR length(btrim(karar_turu_diger)) BETWEEN 3 AND 60));
+COMMENT ON COLUMN toplanti_karar.karar_turu_diger IS 'DGR-1 (0700): karar_turu Diğer ise kullanıcının yazdığı açıklama (3–60 karakter)';
+ALTER TABLE satis_gorusmesi ADD COLUMN IF NOT EXISTS kurum_turu_diger text;
+ALTER TABLE satis_gorusmesi DROP CONSTRAINT IF EXISTS satis_gorusmesi_kurum_turu_diger_check;
+ALTER TABLE satis_gorusmesi ADD CONSTRAINT satis_gorusmesi_kurum_turu_diger_check CHECK ((kurum_turu = 'Diğer' OR kurum_turu_diger IS NULL) AND (kurum_turu_diger IS NULL OR length(btrim(kurum_turu_diger)) BETWEEN 3 AND 60));
+COMMENT ON COLUMN satis_gorusmesi.kurum_turu_diger IS 'DGR-1 (0700): kurum_turu Diğer ise kullanıcının yazdığı açıklama (3–60 karakter)';
+ALTER TABLE tesis_faturasi ADD COLUMN IF NOT EXISTS kalem_diger text;
+ALTER TABLE tesis_faturasi DROP CONSTRAINT IF EXISTS tesis_faturasi_kalem_diger_check;
+ALTER TABLE tesis_faturasi ADD CONSTRAINT tesis_faturasi_kalem_diger_check CHECK ((kalem = 'Diğer' OR kalem_diger IS NULL) AND (kalem_diger IS NULL OR length(btrim(kalem_diger)) BETWEEN 3 AND 60));
+COMMENT ON COLUMN tesis_faturasi.kalem_diger IS 'DGR-1 (0700): kalem Diğer ise kullanıcının yazdığı açıklama (3–60 karakter)';

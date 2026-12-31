@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
+import { DigerGirdi } from './DigerGirdi';
 import { Aciklama, ay as ackAy } from './Aciklama';
 import { istek } from './api';
 import { Bos } from './Bos';
-import { sayiOku } from './bicim';
+import { sayiOku, digerAd, digerEksik } from './bicim';
 import { Bolum, Talimat } from './BolumAciklama';
 import { STablo } from './SiraliTablo';
 import { IlkOn, KapaliBolum } from './SiradakiAdim';
@@ -105,7 +106,7 @@ export function YonetimDegerlendirmesi() {
 
 /** YG-771: aylık görüşme hedefleri ve gerçekleşen görüşmeler. */
 export function SatisGorusmeleri() {
-  const [d, setD] = useState(new Date().toISOString().slice(0, 7)); const [v, setV] = useState<{ hedefGirer: boolean; ozet: { kimlik: string; ad: string; hedef: number; gerceklesen: number; oran: number | null }[]; gorusmeler: { kimlik: string; tarih: string; kurum: string; kurum_turu: string; tur: string; sonuc: string; sonraki_adim: string | null; ad_soyad: string }[]; kisiler: { kimlik: string; ad_soyad: string }[] } | null>(null);
+  const [d, setD] = useState(new Date().toISOString().slice(0, 7)); const [v, setV] = useState<{ hedefGirer: boolean; ozet: { kimlik: string; ad: string; hedef: number; gerceklesen: number; oran: number | null }[]; gorusmeler: { kimlik: string; tarih: string; kurum: string; kurum_turu: string; kurum_turu_diger?: string | null; tur: string; sonuc: string; sonraki_adim: string | null; ad_soyad: string }[]; kisiler: { kimlik: string; ad_soyad: string }[] } | null>(null);
   const [g, setG] = useState<Record<string, string>>({}); const [m, setM] = useState('');
   const yk = () => istek<NonNullable<typeof v>>(`/satis-gorusmeleri?donem=${d}`).then(setV).catch(() => setV(null));
   useEffect(() => { void yk(); }, [d]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -118,7 +119,7 @@ export function SatisGorusmeleri() {
     <tbody>{v.ozet.map((x) => <tr key={x.kimlik}><td data-ad="Ad Soyad"><b>{x.ad}</b></td><td data-ad="Hedef" className="tutar">{x.hedef}</td><td data-ad="Gerçekleşen" className="tutar">{x.gerceklesen}</td><td data-ad="Oran" className="tutar">{x.oran !== null ? <em className={`rozet ${x.oran < 100 ? 'kirmizi' : 'yesil'}`}>%{x.oran}</em> : '—'}</td></tr>)}</tbody></STablo></div>}
     {v.hedefGirer && <div className="tam"><span><label htmlFor="sg-k">Kişi</label><select id="sg-k" value={g.k ?? ''} onChange={(x) => setG({ ...g, k: x.target.value })}><option value="">Seçiniz</option>{v.kisiler.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.ad_soyad}</option>)}</select></span>{al('h', 'Aylık Hedef Görüşme')}<button className="btn2 kucuk birincil" onClick={() => is(istek('/satis-hedefi', { donem: d, kullanici: g.k, hedef: sayiOku(g.h) }), 'Hedef kaydedildi.')}>Hedefi Kaydet</button></div>}
     {v.gorusmeler.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Tarih</th><th>Kurum</th><th className="sut-dar">Kurum Türü</th><th className="sut-dar">Görüşme Türü</th><th>Görüşen</th><th>Sonuç</th><th>Sonraki Adım</th></tr></thead>
-    <tbody>{v.gorusmeler.map((x) => <tr key={x.kimlik}><td data-ad="Tarih" className="sut-dar">{x.tarih.split('-').reverse().join('.')}</td><td data-ad="Kurum"><b>{x.kurum}</b></td><td data-ad="Kurum Türü" className="sut-dar"><em className="rozet lac">{x.kurum_turu}</em></td><td data-ad="Görüşme Türü" className="sut-dar">{x.tur}</td><td data-ad="Görüşen">{x.ad_soyad}</td><td data-ad="Sonuç">{x.sonuc}</td><td data-ad="Sonraki Adım">{x.sonraki_adim || '—'}</td></tr>)}</tbody></STablo></div>}
-    <div className="tam">{al('t', 'Tarih', 'date')}{al('kr', 'Kurum')}{sec('kt', 'Kurum Türü', ['Sigorta Şirketi', 'Broker / Acente', 'Kurumsal Müşteri', 'Marina / Tesis', 'Diğer'])}{sec('tr', 'Görüşme Türü', ['Yüz Yüze', 'Telefon', 'Video', 'E-posta'])}{al('s', 'Sonuç')}{al('sa', 'Sonraki Adım')}
-      <button className="btn2 kucuk birincil" onClick={() => is(istek('/satis-gorusmesi', { tarih: g.t, kurum: g.kr, kurumTuru: g.kt, tur: g.tr, sonuc: g.s, sonrakiAdim: g.sa }), 'Görüşme kaydedildi.')}>Görüşmeyi Kaydet</button></div></details>;
+    <tbody>{v.gorusmeler.map((x) => <tr key={x.kimlik}><td data-ad="Tarih" className="sut-dar">{x.tarih.split('-').reverse().join('.')}</td><td data-ad="Kurum"><b>{x.kurum}</b></td><td data-ad="Kurum Türü" className="sut-dar"><em className="rozet lac">{digerAd(x.kurum_turu, x.kurum_turu_diger)}</em></td><td data-ad="Görüşme Türü" className="sut-dar">{x.tur}</td><td data-ad="Görüşen">{x.ad_soyad}</td><td data-ad="Sonuç">{x.sonuc}</td><td data-ad="Sonraki Adım">{x.sonraki_adim || '—'}</td></tr>)}</tbody></STablo></div>}
+    <div className="tam">{al('t', 'Tarih', 'date')}{al('kr', 'Kurum')}{sec('kt', 'Kurum Türü', ['Sigorta Şirketi', 'Broker / Acente', 'Kurumsal Müşteri', 'Marina / Tesis', 'Diğer'])}{g.kt === 'Diğer' && <span key="ktd"><DigerGirdi id="sg-ktd" secim={g.kt} deger={g.ktd ?? ''} degis={(x) => setG({ ...g, ktd: x })} ad="Kurum Türü" /></span>}{sec('tr', 'Görüşme Türü', ['Yüz Yüze', 'Telefon', 'Video', 'E-posta'])}{al('s', 'Sonuç')}{al('sa', 'Sonraki Adım')}
+      <button className="btn2 kucuk birincil" disabled={digerEksik(g.kt, g.ktd)} onClick={() => is(istek('/satis-gorusmesi', { tarih: g.t, kurum: g.kr, kurumTuru: g.kt, kurumTuruDiger: g.ktd, tur: g.tr, sonuc: g.s, sonrakiAdim: g.sa }), 'Görüşme kaydedildi.')}>Görüşmeyi Kaydet</button></div></details>;
 }

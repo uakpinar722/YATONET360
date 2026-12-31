@@ -1,4 +1,5 @@
 import { AD } from './AlanDeger';
+import { DigerGirdi } from './DigerGirdi';
 import { OnayBekleyen, onaydaMi } from './BekleyenMakam';
 import { DurumSatiri, SonucSatiri, hataIletisi } from './DurumSatiri';
 import { STablo, veriSirala, durumRenk, type Sira } from './SiraliTablo';
@@ -9,7 +10,7 @@ import { Bos } from './Bos';
 import { BilgiSinifiPolitikasi } from './Nitelik';
 import { useContext, useEffect, useState } from 'react';
 import { IlkOn, KonuSayfasi, OturumBaglami, bekleyenSayilari, useIlkOn } from './SiradakiAdim';
-import { damga, sayiOku, tarih, tarihSaat } from './bicim';
+import { damga, sayiOku, tarih, tarihSaat, digerAd, digerEksik } from './bicim';
 import { istek } from './api';
 import { BelgeSec } from './Kalite';
 import { OlayKayitlari, SaglayiciMatrisi } from './DosyaEk';
@@ -30,16 +31,16 @@ function useYap() {
 /** YG-1201: her ekrandan erişilir. */
 export function IhlalBildir({ kapat }: { kapat: () => void }) {
   const [kt, setKt] = useState('');
-  const { yap, Mesaj } = useYap(); const [t, setT] = useState(OLAY[0]!); const [o, setO] = useState('');
+  const { yap, Mesaj } = useYap(); const [t, setT] = useState(OLAY[0]!); const [td, setTd] = useState(''); const [o, setO] = useState('');
   return <div className="ozet"><b>⚠ Veri İhlali Bildir</b><Mesaj />
-    <label htmlFor="vi-t">Olay Türü</label><select id="vi-t" value={t} onChange={(e) => setT(e.target.value)}>{OLAY.map((x) => <option key={x}>{x}</option>)}</select>
+    <label htmlFor="vi-t">Olay Türü</label><select id="vi-t" value={t} onChange={(e) => setT(e.target.value)}>{OLAY.map((x) => <option key={x}>{x}</option>)}</select><DigerGirdi id="vi-td" secim={t} deger={td} degis={setTd} ad="Olay Türü" />
     <label htmlFor="vi-o">Kısa Açıklama</label><textarea required id="vi-o" value={o} onChange={(e) => setO(e.target.value)} />
     <label htmlFor="ih-kt">Karşı Taraf (Verisi Etkilenen Firma veya Kurum, Varsa)</label><input id="ih-kt" value={kt} onChange={(e) => setKt(e.target.value)} />
-    <div className="dugmeler"><button className="btn2 ertele" disabled={!o.trim()} onClick={() => void yap(() => istek('/veri-ihlali', { olayTuru: t, ozet: o, karsiTaraf: kt || undefined }).then(() => { setO(''); setKt(''); }), 'Bildiriminiz Bilgi İşlem Uzmanı ile Hukuk, Risk ve Uyum Direktörüne iletildi.')}>Bildir</button><button className="btn2 hayir cerceve" onClick={kapat}>Kapat</button></div>
+    <div className="dugmeler"><button className="btn2 ertele" disabled={!o.trim() || digerEksik(t, td)} onClick={() => void yap(() => istek('/veri-ihlali', { olayTuru: t, olayTuruDiger: td, ozet: o, karsiTaraf: kt || undefined }).then(() => { setO(''); setKt(''); setTd(''); }), 'Bildiriminiz Bilgi İşlem Uzmanı ile Hukuk, Risk ve Uyum Direktörüne iletildi.')}>Bildir</button><button className="btn2 hayir cerceve" onClick={kapat}>Kapat</button></div>
   </div>;
 }
 
-type Ihlal = { kimlik: string; olay_no: string; ozet: string; olay_turu: string; ogrenme_zamani: string; ust_yonetim_bilgi_zamani: string | null; bulgu_surumu: number; bildirim_karari: string | null; kurul_bildirim_zamani: string | null; durum: string };
+type Ihlal = { kimlik: string; olay_no: string; ozet: string; olay_turu: string; olay_turu_diger?: string | null; ogrenme_zamani: string; ust_yonetim_bilgi_zamani: string | null; bulgu_surumu: number; bildirim_karari: string | null; kurul_bildirim_zamani: string | null; durum: string };
 type Basvuru = { kimlik: string; basvuru_no: string; basvuran_ad_soyad: string; son_yanit_tarihi: string; kimlik_dogrulandi: boolean; karar: string | null; durum: string; arama_sonucu: Record<string, number> | null };
 type Liste = { kimlik: string; yil: number; imha_donemi: string; durum: string; kalemler: { kimlik: string; grup: string; ozet: string; durum: string; sorumlu_unvan: string }[] };
 
@@ -272,7 +273,7 @@ export function KvkkEkrani() {
       {ivIlk.gorunen.map((v) => { const sureli = v.durum === 'Açık' && !v.kurul_bildirim_zamani && v.bildirim_karari !== 'Bildirim Gerekmez'; const saat = (new Date(v.ogrenme_zamani).getTime() + 72 * 3_600_000 - Date.now()) / 3_600_000;
         const ton = !sureli ? 'gri' : saat < 0 ? 'kirmizi' : saat < 24 ? 'turuncu' : 'sari'; // CEO 11.12.2026: 72 saatlik bildirim süresine göre renk
         return <div className={`ozet kart-sol ihlal-kart ik-${ton}`} key={v.kimlik}>
-        <div className="ust2"><span className="ik-ust"><b className="ik-no">{v.olay_no}</b><span className="rozet lac">{v.olay_turu}</span><span className={`rozet ${durumRenk(v.durum)}`}>{v.durum}</span>{onaydaMi(v.durum) && <OnayBekleyen kimlik={v.kimlik} />}{v.bildirim_karari && <span className={`rozet ${durumRenk(v.bildirim_karari)}`}>{v.bildirim_karari}</span>}</span>
+        <div className="ust2"><span className="ik-ust"><b className="ik-no">{v.olay_no}</b><span className="rozet lac">{digerAd(v.olay_turu, v.olay_turu_diger)}</span><span className={`rozet ${durumRenk(v.durum)}`}>{v.durum}</span>{onaydaMi(v.durum) && <OnayBekleyen kimlik={v.kimlik} />}{v.bildirim_karari && <span className={`rozet ${durumRenk(v.bildirim_karari)}`}>{v.bildirim_karari}</span>}</span>
           {sureli && <span className={`rozet ${ton === 'sari' ? 'sari' : 'kirmizi'}`}>⚠ {kalan(v.ogrenme_zamani).replace(/^(\d+) saat kaldı$/, '$1 Saat Kaldı').replace('72 saat aşıldı', '72 Saat Aşıldı')}</span>}</div>
         <div className="ik-ozet">{v.ozet}</div>
         {v.durum === 'Açık' && y.hud && <div className="tam">

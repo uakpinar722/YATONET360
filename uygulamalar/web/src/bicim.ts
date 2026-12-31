@@ -52,3 +52,7 @@ export const dosyaEt = (no: string | null | undefined, yat?: string | null): str
   const n = (no ?? '').trim(); const y = (yat ?? '').trim();
   if (!n) return y; return y && !n.includes(`(${y})`) ? `${n} (${y})` : n;
 };
+/** DGR-1 (CEO 30.12.2026): "Diğer" seçiminde yazılan açıklama görünür ad olur ("Diğer: açıklama"). */
+export const digerAd = (secim: string | null | undefined, metin?: string | null): string => (secim === 'Diğer' && metin?.trim() ? `Diğer: ${metin.trim()}` : (secim ?? ''));
+/** DGR-1: Diğer seçiliyken açıklama 3–60 karakter değilse eksik sayılır. */
+export const digerEksik = (secim: string | null | undefined, metin: string | null | undefined): boolean => secim === 'Diğer' && ((metin ?? '').trim().length < 3 || (metin ?? '').trim().length > 60);

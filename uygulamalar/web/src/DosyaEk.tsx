@@ -1,4 +1,5 @@
 import { EksikSatiri } from './Eksik';
+import { DigerGirdi } from './DigerGirdi';
 import { OnayBekleyen, onaydaMi } from './BekleyenMakam';
 import { DurumSatiri, SonucSatiri, hataIletisi } from './DurumSatiri';
 import { Aciklama, ay } from './Aciklama';
@@ -14,7 +15,7 @@ import { ResmiBildirimSuresi } from './ResmiBildirimSuresi';
 import { ErisimSeviyesi, GumrukTalimati } from './Nitelik';
 import { IsEmriSec } from './IsEmriBag';
 import { OnayaGonder } from './Dugme';
-import { eur as eurB, sayiOku, isoZaman, tarihSaat, dosyaEt } from './bicim';
+import { eur as eurB, sayiOku, isoZaman, tarihSaat, dosyaEt, digerAd, digerEksik } from './bicim';
 import { ImzaliNusha } from './ImzaliNusha';
 import { KatalogReferansi } from './KatalogReferansi';
 import { YatKarada } from './YatKarada';
@@ -405,20 +406,20 @@ function SahaIslemleri({ id, ty, yap }: { id: string; ty: boolean; yap: Yap }) {
 /** YG-456: Ticari İşler Direktörü mutabakat raporunu gönderir; ikili teyit sonrası itiraz süresi başlar. */
 /** YG-569, YG-570: dış kanaldan gelen talimat ve kararların özgün metinle kaydı; aktaranın notu ayrı. */
 export function TalimatKayitlari({ id }: { id: string }) {
-  const [l, setL] = useState<{ kimlik: string; kanal: string; tur: string; gonderen: string; alinma_zamani: string; ozgun_metin: string; aktaran_notu: string | null; kaydeden: string; kaynak_yetkili: boolean; gec_aktarim?: boolean; aktarim_siniri_saat?: string | null; kaynak_sonucu: string | null; kaynak_notu: string | null; kaynak_rolu: string | null }[]>([]);
+  const [l, setL] = useState<{ kimlik: string; kanal: string; kanal_diger?: string | null; tur: string; gonderen: string; alinma_zamani: string; ozgun_metin: string; aktaran_notu: string | null; kaydeden: string; kaynak_yetkili: boolean; gec_aktarim?: boolean; aktarim_siniri_saat?: string | null; kaynak_sonucu: string | null; kaynak_notu: string | null; kaynak_rolu: string | null }[]>([]);
   const [taraflar, setTaraflar] = useState<{ kimlik: string; taraf_rolu: string; kisi_adi_soyadi: string }[]>([]); const [kd, setKd] = useState<Record<string, string>>({});
-  const [f, setF] = useState({ kanal: 'E-posta', tur: 'Talimat', gonderen: '', zaman: '', metin: '', not: '', kaynakTaraf: '' }); const [bl, setBl] = useState(''); const [m, setM] = useState('');
+  const [f, setF] = useState({ kanal: 'E-posta', kanalDiger: '', tur: 'Talimat', gonderen: '', zaman: '', metin: '', not: '', kaynakTaraf: '' }); const [bl, setBl] = useState(''); const [m, setM] = useState('');
   const [dogrular, setDogrular] = useState(false);
   const yk = () => istek<{ kayitlar: typeof l; taraflar: typeof taraflar; kaynakDogrular: boolean }>(`/dosya/${id}/talimatlar?taraflar=1`).then((r) => { setL(r.kayitlar); setTaraflar(r.taraflar); setDogrular(r.kaynakDogrular); }).catch(() => setL([]));
   const kaynak = (t: string, sonuc: string) => void istek(`/talimat/${t}/kaynak`, { sonuc, not: kd[t] ?? '' }).then(() => { setM('Kaynak işlemi kaydedildi.'); return yk(); }).catch((e) => setM(hataIletisi(e)));
   useEffect(() => { void yk(); }, [id]);
   return <Blok baslik="Talimat ve Karar Kayıtları"><SonucSatiri m={m} />
-    {l.map((x) => <div className="soru" key={x.kimlik}><span><b>{x.tur}</b> · {x.kanal} · {x.gonderen} · {tarihSaat(x.alinma_zamani)}<div>“{x.ozgun_metin}”</div>{x.aktaran_notu && <Aciklama>{`Aktaranın notu: ${ay(x.aktaran_notu)}`}</Aciklama>}<div className="not">Kaydeden: {x.kaydeden}{x.kaynak_rolu ? ` · Kaynak: ${x.kaynak_rolu}` : ''}</div>
+    {l.map((x) => <div className="soru" key={x.kimlik}><span><b>{x.tur}</b> · {digerAd(x.kanal, x.kanal_diger)} · {x.gonderen} · {tarihSaat(x.alinma_zamani)}<div>“{x.ozgun_metin}”</div>{x.aktaran_notu && <Aciklama>{`Aktaranın notu: ${ay(x.aktaran_notu)}`}</Aciklama>}<div className="not">Kaydeden: {x.kaydeden}{x.kaynak_rolu ? ` · Kaynak: ${x.kaynak_rolu}` : ''}</div>
       {x.gec_aktarim && <DurumSatiri tur="dikkat" bas={<>Geç aktarıldı (sınır {String(x.aktarim_siniri_saat ?? '').replace('.', ',')} saat)</>} />}
       {x.tur !== 'Bilgi' && !x.kaynak_yetkili && (x.kaynak_sonucu ? <Aciklama>{`Yetkisiz kaynak · ${ay(x.kaynak_sonucu)}: ${ay(x.kaynak_notu)}`}</Aciklama> : <><div className="hata">Yetkisiz kaynak: doğrulanmadan aşama geçilemez.</div>
         {dogrular && <><label htmlFor={`tk-d-${x.kimlik}`}>Yetkili Taraftan Alınan Teyit veya Gerekçe</label><input required id={`tk-d-${x.kimlik}`} value={kd[x.kimlik] ?? ''} onChange={(e) => setKd({ ...kd, [x.kimlik]: e.target.value })} />
         <div className="dugmeler"><button className="btn2 kucuk evet" disabled={!kd[x.kimlik]?.trim()} onClick={() => kaynak(x.kimlik, 'Doğrulandı')}>Doğrulandı</button><button className="btn2 kucuk hayir cerceve" disabled={!kd[x.kimlik]?.trim()} onClick={() => kaynak(x.kimlik, 'Dikkate Alınmadı')}>Dikkate Alınmadı</button></div></>}</>)}</span></div>)}
-    <div className="yan"><label htmlFor="tk-k">Kanal</label><select id="tk-k" value={f.kanal} onChange={(e) => setF({ ...f, kanal: e.target.value })}>{['E-posta', 'Telefon', 'SMS', 'WhatsApp', 'WhatsApp Grubu', 'Yüz Yüze', 'Diğer'].map((x) => <option key={x}>{x}</option>)}</select>
+    <div className="yan"><label htmlFor="tk-k">Kanal</label><select id="tk-k" value={f.kanal} onChange={(e) => setF({ ...f, kanal: e.target.value })}>{['E-posta', 'Telefon', 'SMS', 'WhatsApp', 'WhatsApp Grubu', 'Yüz Yüze', 'Diğer'].map((x) => <option key={x}>{x}</option>)}</select><DigerGirdi id="tk-kd" secim={f.kanal} deger={f.kanalDiger} degis={(v) => setF({ ...f, kanalDiger: v })} ad="Kanal" />
     <label htmlFor="tk-t">Kayıt Türü</label><select id="tk-t" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}>{['Talimat', 'Karar', 'Bilgi'].map((x) => <option key={x}>{x}</option>)}</select>
     <label htmlFor="tk-g">Gönderen</label><input required id="tk-g" value={f.gonderen} onChange={(e) => setF({ ...f, gonderen: e.target.value })} /></div>
     <div className="yan"><label htmlFor="tk-s">Gönderenin Dosyadaki Tarafı</label><select id="tk-s" value={f.kaynakTaraf} onChange={(e) => setF({ ...f, kaynakTaraf: e.target.value })}><option value="">Dosyada Kayıtlı Değil</option>{taraflar.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.taraf_rolu} · {x.kisi_adi_soyadi}</option>)}</select>
@@ -426,7 +427,7 @@ export function TalimatKayitlari({ id }: { id: string }) {
     <label htmlFor="tk-m">Özgün İleti (Değiştirmeden)</label><textarea required id="tk-m" value={f.metin} onChange={(e) => setF({ ...f, metin: e.target.value })} />
     <BelgeSec ad="Ekran Görüntüsü veya İleti Belgesi (Varsa)" bagTuru="Dosya" bagKimligi={id} deger={bl} sec={setBl} />
     <label htmlFor="tk-n">Aktaranın Notu <span className="istege-bagli">(İsteğe Bağlı)</span></label><input id="tk-n" value={f.not} onChange={(e) => setF({ ...f, not: e.target.value })} />
-    <button className="btn2 kucuk" disabled={!f.gonderen.trim() || !f.zaman || !f.metin.trim()} onClick={() => void istek<{ kaynakYetkili: boolean }>(`/dosya/${id}/talimat`, { ...f, zaman: isoZaman(f.zaman), belge: bl || undefined, not: f.not || undefined, kaynakTaraf: f.kaynakTaraf || undefined }).then((r) => { setF({ ...f, gonderen: '', zaman: '', metin: '', not: '', kaynakTaraf: '' }); setBl(''); setM(r.kaynakYetkili || f.tur === 'Bilgi' ? 'Kayıt eklendi.' : 'Kayıt eklendi. Kaynak yetkili değildir; doğrulanana kadar aşama geçilemez.'); return yk(); }).catch((e) => setM(hataIletisi(e)))}>Kaydet</button>
+    <button className="btn2 kucuk" disabled={!f.gonderen.trim() || !f.zaman || !f.metin.trim() || digerEksik(f.kanal, f.kanalDiger)} onClick={() => void istek<{ kaynakYetkili: boolean }>(`/dosya/${id}/talimat`, { ...f, zaman: isoZaman(f.zaman), belge: bl || undefined, not: f.not || undefined, kaynakTaraf: f.kaynakTaraf || undefined }).then((r) => { setF({ ...f, kanalDiger: '', gonderen: '', zaman: '', metin: '', not: '', kaynakTaraf: '' }); setBl(''); setM(r.kaynakYetkili || f.tur === 'Bilgi' ? 'Kayıt eklendi.' : 'Kayıt eklendi. Kaynak yetkili değildir; doğrulanana kadar aşama geçilemez.'); return yk(); }).catch((e) => setM(hataIletisi(e)))}>Kaydet</button>
   </Blok>;
 }
 
@@ -649,20 +650,20 @@ function GonderimDurumu({ id }: { id: string }) {
 
 /** YG-1272: dışarıdan gelen banka, fiyat, kapsam veya teslim değişikliği; kayıtlı numaradan teyit edilmeden uygulanmaz. */
 function DisTalepler({ id }: { id: string }) {
-  const [l, setL] = useState<{ kimlik: string; tur: string; gelis_kanali: string; gonderen: string; ozet: string; durum: string; guvenlik_uyarisi: string | null }[]>([]); const [f, setF] = useState({ tur: 'Kapsam', kanal: 'E-posta', gonderen: '', ozet: '' }); const [ty, setTy] = useState({ telefon: '', not: '' }); const [m, setM] = useState('');
+  const [l, setL] = useState<{ kimlik: string; tur: string; gelis_kanali: string; gelis_kanali_diger?: string | null; gonderen: string; ozet: string; durum: string; guvenlik_uyarisi: string | null }[]>([]); const [f, setF] = useState({ tur: 'Kapsam', kanal: 'E-posta', kanalDiger: '', gonderen: '', ozet: '' }); const [ty, setTy] = useState({ telefon: '', not: '' }); const [m, setM] = useState('');
   const yk = () => istek<typeof l>(`/dosya/${id}/dis-talepler`).then(setL).catch(() => setL([]));
   useEffect(() => { void yk(); }, [id]);
   const teyit = (k: string, sonuc: string) => void istek(`/dis-talep/${k}/teyit`, { ...ty, sonuc }).then(() => { setM('Teyit kaydedildi.'); setTy({ telefon: '', not: '' }); return yk(); }).catch((e) => setM(hataIletisi(e)));
   return <Blok baslik="Dışarıdan Gelen Değişiklik Talepleri" sade><SonucSatiri m={m} />
     <div className="ozet">{l.length === 0 && <div className="not">Kayıt bulunmamaktadır.<div className="ilk-adim">İlk adım: Dışarıdan gelen değişiklik talebini Talebi Kaydet ile kaydediniz.</div></div>}{l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Tür</th><th className="sut-dar">Geliş Kanalı</th><th>Gönderen</th><th>Özet</th><th className="sut-dar">Durum</th><th>Güvenlik Uyarısı</th><th className="sut-dar">İşlem</th></tr></thead>
-      <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Tür" className="sut-dar"><b>{x.tur}</b></td><td data-ad="Geliş Kanalı" className="sut-dar">{x.gelis_kanali}</td><td data-ad="Gönderen">{x.gonderen}</td><td data-ad="Özet">{x.ozet}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em>{onaydaMi(x.durum) && <OnayBekleyen kimlik={x.kimlik} />}</td><td data-ad="Güvenlik Uyarısı">{x.guvenlik_uyarisi || '—'}</td>
+      <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Tür" className="sut-dar"><b>{x.tur}</b></td><td data-ad="Geliş Kanalı" className="sut-dar">{digerAd(x.gelis_kanali, x.gelis_kanali_diger)}</td><td data-ad="Gönderen">{x.gonderen}</td><td data-ad="Özet">{x.ozet}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em>{onaydaMi(x.durum) && <OnayBekleyen kimlik={x.kimlik} />}</td><td data-ad="Güvenlik Uyarısı">{x.guvenlik_uyarisi || '—'}</td>
         <td data-ad="İşlem" className="sut-dar">{x.durum === 'Teyit Bekliyor' ? <><button className="btn2 kucuk evet" disabled={!ty.telefon.trim() || !ty.not.trim()} onClick={() => teyit(x.kimlik, 'Teyit Edildi')}>Teyit Edildi</button><button className="btn2 kucuk hayir" disabled={!ty.telefon.trim() || !ty.not.trim()} onClick={() => teyit(x.kimlik, 'Teyit Edilmedi')}>Teyit Edilmedi</button></> : '—'}</td></tr>)}</tbody></STablo></div>}</div>
     {l.some((x) => x.durum === 'Teyit Bekliyor') && <><label htmlFor="dt-tel">Aranan Kayıtlı Numara</label><input required id="dt-tel" value={ty.telefon} onChange={(e) => setTy({ ...ty, telefon: e.target.value })} /><label htmlFor="dt-not">Görüşme Notu</label><input required id="dt-not" value={ty.not} onChange={(e) => setTy({ ...ty, not: e.target.value })} /></>}
     <div className="yan"><label htmlFor="dt-t">Talep Türü</label><select id="dt-t" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}>{['Banka', 'Fiyat', 'Kapsam', 'Teslim'].map((x) => <option key={x}>{x}</option>)}</select>
-    <label htmlFor="dt-k">Geldiği Kanal</label><select id="dt-k" value={f.kanal} onChange={(e) => setF({ ...f, kanal: e.target.value })}>{['E-posta', 'WhatsApp', 'Telefon', 'Diğer'].map((x) => <option key={x}>{x}</option>)}</select></div>
+    <label htmlFor="dt-k">Geldiği Kanal</label><select id="dt-k" value={f.kanal} onChange={(e) => setF({ ...f, kanal: e.target.value })}>{['E-posta', 'WhatsApp', 'Telefon', 'Diğer'].map((x) => <option key={x}>{x}</option>)}</select><DigerGirdi id="dt-kd" secim={f.kanal} deger={f.kanalDiger} degis={(v) => setF({ ...f, kanalDiger: v })} ad="Geldiği Kanal" /></div>
     <label htmlFor="dt-g">Gönderen (Adres veya Numara)</label><input required id="dt-g" value={f.gonderen} onChange={(e) => setF({ ...f, gonderen: e.target.value })} />
     <label htmlFor="dt-o">Talep Özeti</label><input required id="dt-o" value={f.ozet} onChange={(e) => setF({ ...f, ozet: e.target.value })} />
-    <button className="btn2 kucuk" disabled={!f.gonderen.trim() || !f.ozet.trim()} onClick={() => void istek<{ uyari: string | null }>(`/dosya/${id}/dis-talep`, f).then((r) => { setM(r.uyari ?? 'Talep kaydedildi; kayıtlı numaradan teyit bekleniyor.'); setF({ ...f, gonderen: '', ozet: '' }); return yk(); }).catch((e) => setM(hataIletisi(e)))}>Talebi Kaydet</button></Blok>;
+    <button className="btn2 kucuk" disabled={!f.gonderen.trim() || !f.ozet.trim() || digerEksik(f.kanal, f.kanalDiger)} onClick={() => void istek<{ uyari: string | null }>(`/dosya/${id}/dis-talep`, f).then((r) => { setM(r.uyari ?? 'Talep kaydedildi; kayıtlı numaradan teyit bekleniyor.'); setF({ ...f, kanalDiger: '', gonderen: '', ozet: '' }); return yk(); }).catch((e) => setM(hataIletisi(e)))}>Talebi Kaydet</button></Blok>;
 }
 
 /** YG-1081, YG-859: kartela maliyeti yalnız Ticari İşler Direktörü ve CEO; taslak sürümde girilir, CEO onayıyla yürürlüğe girer. */

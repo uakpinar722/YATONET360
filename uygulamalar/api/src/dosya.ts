@@ -1,4 +1,5 @@
 import { beklemedeSayacDurur, gecisZorla } from './is_kurali.js';
+import { digerDenetle } from './metin.js';
 import { epostaGecerli } from './eposta.js';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
@@ -1355,7 +1356,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
   s.get('/dosya/:id/talimatlar', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
-    const kayitlar = (await b.db.query(`SELECT t.kimlik, t.kanal, t.tur, t.gonderen, t.alinma_zamani, t.ozgun_metin, t.belge_ref, t.aktaran_notu, h.ad_soyad kaydeden, t.kayit_zamani, t.gec_aktarim, t.aktarim_siniri_saat, t.kaynak_yetkili, t.kaynak_sonucu, t.kaynak_notu, (SELECT x.taraf_rolu FROM dosya_tarafi x WHERE x.kimlik = t.kaynak_taraf_ref) kaynak_rolu FROM talimat_kaydi t JOIN kullanici_hesabi h ON h.kimlik = t.kaydeden_ref WHERE t.dosya_ref = $1 ORDER BY t.alinma_zamani DESC`, [id])).rows;
+    const kayitlar = (await b.db.query(`SELECT t.kimlik, t.kanal, t.kanal_diger, t.tur, t.gonderen, t.alinma_zamani, t.ozgun_metin, t.belge_ref, t.aktaran_notu, h.ad_soyad kaydeden, t.kayit_zamani, t.gec_aktarim, t.aktarim_siniri_saat, t.kaynak_yetkili, t.kaynak_sonucu, t.kaynak_notu, (SELECT x.taraf_rolu FROM dosya_tarafi x WHERE x.kimlik = t.kaynak_taraf_ref) kaynak_rolu FROM talimat_kaydi t JOIN kullanici_hesabi h ON h.kimlik = t.kaydeden_ref WHERE t.dosya_ref = $1 ORDER BY t.alinma_zamani DESC`, [id])).rows;
     // YG-158: kaynak seçimi için dosyanın aktif tarafları (sistem kimliği gösterilmez).
     // YK-1: kaynak doğrulama düğmeleri yalnız dosyanın Dosya Sorumlusuna ve Yedek Sorumlusuna gösterilir (kayıt ucuyla aynı denetim).
     if (i.query && (i.query as { taraflar?: string }).taraflar) return { kayitlar, kaynakDogrular: (await b.db.query(`SELECT 1 FROM dosya WHERE kimlik = $1 AND $2 IN (dosya_sorumlusu_ref, yedek_sorumlu_ref)`, [id, o.kullanici])).rowCount === 1, taraflar: (await b.db.query(`SELECT kimlik, taraf_rolu, kisi_adi_soyadi FROM dosya_tarafi WHERE dosya_ref = $1 AND aktif ORDER BY taraf_rolu`, [id])).rows };
@@ -1377,10 +1378,11 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     return { tamam: true };
   });
   s.post('/dosya/:id/talimat', oturumlu, async (i, y) => {
-    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { kanal?: string; tur?: string; gonderen?: string; zaman?: string; metin?: string; belge?: string; not?: string; kaynakTaraf?: string };
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { kanal?: string; kanalDiger?: string; tur?: string; gonderen?: string; zaman?: string; metin?: string; belge?: string; not?: string; kaynakTaraf?: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
     if (o.grup !== 'LGM İç Rolü') return yok(y);
     if (!['E-posta', 'Telefon', 'SMS', 'WhatsApp', 'WhatsApp Grubu', 'Yüz Yüze', 'Diğer'].includes(g.kanal ?? '') || !['Talimat', 'Karar', 'Bilgi'].includes(g.tur ?? 'Talimat')) return y.code(400).send({ hata: 'Kanalı ve kayıt türünü seçiniz.' });
+    const dg = digerDenetle(g.kanal, g.kanalDiger, 'Kanal'); if (dg.hata) return y.code(400).send({ hata: dg.hata }); // DGR-1
     if (!g.gonderen?.trim() || !g.zaman || !g.metin?.trim()) return y.code(400).send({ hata: 'Gönderen, alınma zamanı ve özgün ileti metni zorunludur.' });
     if (Number.isNaN(new Date(g.zaman).getTime()) || new Date(g.zaman).getTime() > Date.now() + 60_000) return y.code(400).send({ hata: 'Alınma zamanını bugün veya geçmiş bir tarih olarak girmenizi rica ederiz.' }); // DNT-42: geçersiz tarih sunucu hatası vermez
     if (g.belge && (!UUID.test(g.belge) || !(await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND bag_turu = 'Dosya' AND bag_kimligi = $2`, [g.belge, id])).rowCount)) return y.code(400).send({ hata: 'Ekran görüntüsü veya ileti belgesi bu dosyaya yüklenmiş olmalıdır.' });
@@ -1391,7 +1393,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     const onc = (await b.db.query(`SELECT oncelik FROM dosya WHERE kimlik = $1`, [id])).rows[0]?.oncelik as string;
     const sinir = onc === 'Kritik' || onc === 'Yüksek' ? (await import('./sure.js')).SURE_SAAT['İlk Yanıt']![onc]! : 24;
     const gec = (Date.now() - new Date(g.zaman).getTime()) / 3_600_000 > sinir;
-    const r = (await b.db.query(`INSERT INTO talimat_kaydi (dosya_ref, kanal, tur, gonderen, alinma_zamani, ozgun_metin, belge_ref, aktaran_notu, kaydeden_ref, kaynak_taraf_ref, kaynak_yetkili, aktarim_siniri_saat, gec_aktarim) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING kimlik`, [id, g.kanal, g.tur ?? 'Talimat', g.gonderen.trim(), g.zaman, g.metin.trim(), g.belge || null, g.not?.trim() || null, o.kullanici, g.kaynakTaraf || null, yetkili || (g.tur ?? 'Talimat') === 'Bilgi', sinir, gec])).rows[0];
+    const r = (await b.db.query(`INSERT INTO talimat_kaydi (dosya_ref, kanal, tur, gonderen, alinma_zamani, ozgun_metin, belge_ref, aktaran_notu, kaydeden_ref, kaynak_taraf_ref, kaynak_yetkili, aktarim_siniri_saat, gec_aktarim, kanal_diger) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING kimlik`, [id, g.kanal, g.tur ?? 'Talimat', g.gonderen.trim(), g.zaman, g.metin.trim(), g.belge || null, g.not?.trim() || null, o.kullanici, g.kaynakTaraf || null, yetkili || (g.tur ?? 'Talimat') === 'Bilgi', sinir, gec, dg.deger])).rows[0];
     if (!yetkili && (g.tur ?? 'Talimat') !== 'Bilgi') {
       const ds = (await b.db.query(`SELECT dosya_no, dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1`, [id])).rows[0];
       if (ds?.dosya_sorumlusu_ref) await kartAc(b.db, { tur: 'Yetkisiz Kaynak Talimatı', kategori: 'gorev', baslik: `${ds.dosya_no} · Yetkisiz Kaynaktan ${g.tur ?? 'Talimat'}: Kaynağı Doğrulayınız`, ozet: `${g.gonderen.trim()} · ${g.kanal}`, oncelik: 'Yüksek', sahipKullanici: ds.dosya_sorumlusu_ref, nesneTuru: 'Dosya', nesneKimligi: id });

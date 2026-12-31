@@ -8,7 +8,7 @@ import { izYaz } from './denetim.js';
 import { kartAc, kartlariKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { coz, totpDogrula } from './kripto.js';
-import { isoGunMu, metinGetir } from './metin.js';
+import { isoGunMu, metinGetir, digerDenetle, digerAd } from './metin.js';
 import { disNumara } from './sure.js';
 import { UUID, istanbulBugun, sayiGirdi } from './yat.js';
 import { hesapGuncelle } from './kimlik_arayuz.js';
@@ -166,7 +166,7 @@ export function tesisTedarikciYollari(s: FastifyInstance, b: Baglam) {
       takvim: await q(`SELECT t.kimlik, t.tur, t.hedef_tarih::text, t.tesis_izin_no, y.yat_adi FROM tesis_talebi t JOIN dosya d ON d.kimlik = t.dosya_ref JOIN yat y ON y.kimlik = d.yat_ref WHERE t.kurulus_ref = $1 AND t.durum = 'Onaylı' ORDER BY t.hedef_tarih`),
       yatlar: await q(`SELECT DISTINCT ON (d.kimlik) d.kimlik AS dosya, y.yat_adi, k.durum AS teslim, k.serbest_birakma_kodu FROM tesis_talebi t JOIN dosya d ON d.kimlik = t.dosya_ref JOIN yat y ON y.kimlik = d.yat_ref LEFT JOIN teslim_kaydi k ON k.dosya_ref = d.kimlik AND k.durum = 'Teslim Edildi' WHERE t.kurulus_ref = $1 AND d.statu NOT IN ('Kapalı', 'İptal') ORDER BY d.kimlik`),
       kayitlar: await q(`SELECT kimlik, tur, baslik FROM tesis_kaydi WHERE kurulus_ref = $1 ORDER BY olusturma_zamani DESC`),
-      faturalar: await q(`SELECT kimlik, fatura_no, tarih::text, kalem, gun, tutar_eur, durum FROM tesis_faturasi WHERE kurulus_ref = $1 ORDER BY olusturma_zamani DESC`),
+      faturalar: await q(`SELECT kimlik, fatura_no, tarih::text, kalem, kalem_diger, gun, tutar_eur, durum FROM tesis_faturasi WHERE kurulus_ref = $1 ORDER BY olusturma_zamani DESC`),
     };
   });
   s.post('/tesis-portal/talep/:id/yanit', oturumlu, async (i, y) => {
@@ -205,17 +205,18 @@ export function tesisTedarikciYollari(s: FastifyInstance, b: Baglam) {
     return { tamam: true };
   });
   s.post('/tesis-portal/fatura', oturumlu, async (i, y) => {
-    const o = i.oturum!; const f = await tesis(o.kullanici); const g = (i.body ?? {}) as { talep?: string; no?: string; tarih?: string; kalem?: string; gun?: number; tutar?: number; belge?: string };
+    const o = i.oturum!; const f = await tesis(o.kullanici); const g = (i.body ?? {}) as { talep?: string; no?: string; tarih?: string; kalem?: string; kalemDiger?: string; gun?: number; tutar?: number; belge?: string };
     if (!f) return yok(y);
     if (!g.talep || !UUID.test(g.talep) || !g.no?.trim() || !g.tarih || !(Number(g.tutar) > 0) || !g.belge || !UUID.test(g.belge)) return y.code(400).send({ hata: 'Talep, fatura no, tarih, tutar ve belgeyi eklemenizi rica ederiz.' });
     if (!(await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND bag_turu = 'Kuruluş' AND bag_kimligi = $2::text AND imha_zamani IS NULL`, [g.belge, f])).rowCount) return y.code(400).send({ hata: 'Belgeyi yükleyip seçiniz.' }); // DNT-60: yalnız kuruluşun kendi yüklediği belge
     if (!['Çekek', 'Barınma', 'Bekleme ve Muhafaza', 'Diğer'].includes(g.kalem ?? '')) return y.code(400).send({ hata: 'Kalemi seçmenizi rica ederiz.' });
+    const dg = digerDenetle(g.kalem, g.kalemDiger, 'Kalem'); if (dg.hata) return y.code(400).send({ hata: dg.hata }); // DGR-1
     if (g.kalem === 'Bekleme ve Muhafaza' && !(Number(g.gun) > 0)) return y.code(400).send({ hata: 'Gün sayısını yazmanızı rica ederiz.' });
     if (!(await b.db.query(`SELECT 1 FROM tesis_talebi WHERE kimlik = $1 AND kurulus_ref = $2`, [g.talep, f])).rowCount) return yok(y);
     if ((await b.db.query(`SELECT 1 FROM tesis_faturasi WHERE kurulus_ref = $1 AND fatura_no = $2`, [f, g.no.trim()])).rowCount) return y.code(409).send({ hata: 'Bu fatura numarası kayıtlıdır.' });
-    const tf = (await b.db.query(`INSERT INTO tesis_faturasi (kurulus_ref, talep_ref, fatura_no, tarih, kalem, gun, tutar_eur, belge_ref, giren_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING kimlik`, [f, g.talep, g.no.trim(), g.tarih, g.kalem, g.gun ?? null, g.tutar, g.belge, o.kullanici])).rows[0];
+    const tf = (await b.db.query(`INSERT INTO tesis_faturasi (kurulus_ref, talep_ref, fatura_no, tarih, kalem, gun, tutar_eur, belge_ref, giren_ref, kalem_diger) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING kimlik`, [f, g.talep, g.no.trim(), g.tarih, g.kalem, g.gun ?? null, g.tutar, g.belge, o.kullanici, dg.deger])).rows[0];
     // YG-887: marina ve tesis faturasına itiraz süresi faturanın alınmasından itibaren 8 gündür; kontrol görevi bu sürede açılır.
-    await kartAc(b.db, { tur: 'Tesis Faturası Kontrolü', kategori: 'gorev', baslik: `Tesis Faturası ${g.no.trim()} · Kontrol`, ozet: `${g.kalem} · ${Number(g.tutar).toLocaleString('tr-TR', { minimumFractionDigits: 2 })} EUR · İtiraz süresi 8 gün`, sahipRol: (await b.db.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Muhasebe ve Finans Uzmanı'`)).rows[0]?.kimlik, sonZaman: new Date(Date.now() + 8 * 86_400_000), nesneTuru: 'Tesis Faturası', nesneKimligi: tf.kimlik });
+    await kartAc(b.db, { tur: 'Tesis Faturası Kontrolü', kategori: 'gorev', baslik: `Tesis Faturası ${g.no.trim()} · Kontrol`, ozet: `${digerAd(g.kalem, dg.deger)} · ${Number(g.tutar).toLocaleString('tr-TR', { minimumFractionDigits: 2 })} EUR · İtiraz süresi 8 gün`, sahipRol: (await b.db.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Muhasebe ve Finans Uzmanı'`)).rows[0]?.kimlik, sonZaman: new Date(Date.now() + 8 * 86_400_000), nesneTuru: 'Tesis Faturası', nesneKimligi: tf.kimlik });
     return { tamam: true };
   });
 

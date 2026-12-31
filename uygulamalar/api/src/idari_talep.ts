@@ -76,7 +76,7 @@ export function idariTalepYollari(s: FastifyInstance, b: Baglam) {
     if (q.adina) { const ks = await kayitSahibi(b.db, o.kullanici, q.adina, y); if (!ks) return y; kisi = ks.kisi; }
     const talepler = (await b.db.query(`WITH t AS (
         SELECT 'İzin' tur, NULL::text no, izin_turu || ' İzni · ' || gun || ' Gün · ' || to_char(baslangic, 'DD.MM.YYYY') || '–' || to_char(bitis, 'DD.MM.YYYY') ozet, NULL::numeric tutar_eur, durum, kimlik::text nesne, olusturma_zamani zaman FROM izin_talebi WHERE personel_ref = $1
-        UNION ALL SELECT 'Masraf', belge_ozeti, masraf_turu || ' · ' || to_char(fis_tarihi, 'DD.MM.YYYY'), odenecek_eur, durum, kimlik::text, olusturma_zamani FROM personel_masraf_fisi WHERE personel_ref = $1
+        UNION ALL SELECT 'Masraf', belge_ozeti, CASE WHEN masraf_turu = 'Diğer' AND masraf_turu_diger IS NOT NULL THEN 'Diğer: ' || masraf_turu_diger ELSE masraf_turu END || ' · ' || to_char(fis_tarihi, 'DD.MM.YYYY'), odenecek_eur, durum, kimlik::text, olusturma_zamani FROM personel_masraf_fisi WHERE personel_ref = $1
         UNION ALL SELECT 'Özel Araç', NULL, to_char(tarih, 'DD.MM.YYYY') || ' · ' || guzergah, NULL, durum, kimlik::text, olusturma_zamani FROM ozel_arac_onayi WHERE personel_ref = $1
         UNION ALL SELECT 'Seyahat', talep_no, cikis || ' → ' || varis || ' · ' || to_char(gidis_tarihi, 'DD.MM.YYYY') || '–' || to_char(donus_tarihi, 'DD.MM.YYYY'), tahmini_eur, durum, kimlik::text, olusturma_zamani FROM seyahat_talebi WHERE personel_ref = $1
         UNION ALL SELECT 'Yurt Dışı Görevlendirme', NULL, ulke || ' · ' || to_char(baslangic, 'DD.MM.YYYY') || '–' || to_char(bitis, 'DD.MM.YYYY'), harcirah_eur, durum, kimlik::text, zaman FROM yurtdisi_gorev WHERE personel_ref = $1
@@ -143,7 +143,7 @@ export function idariTalepYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const q = i.query as { yil?: string; ceyrek?: string }; const yil = Number(q.yil); const ceyrek = Number(q.ceyrek);
     if (!(await rolVar(o.kullanici, ['CEO', 'Muhasebe ve Finans Uzmanı', 'Muhasebe Hizmeti']))) return yok(y);
     if (!(yil > 2000) || ![1, 2, 3, 4].includes(ceyrek)) return y.code(400).send({ hata: 'Yıl ve çeyrek zorunludur.' });
-    const satirlar = (await b.db.query(`SELECT f.fis_tarihi::text, f.masraf_turu, f.belge_ozeti, f.tutar_eur, f.odenecek_eur FROM personel_masraf_fisi f WHERE EXISTS (SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = f.personel_ref AND r.rol_adi = 'CEO') AND extract(year FROM f.fis_tarihi) = $1 AND extract(quarter FROM f.fis_tarihi) = $2 ORDER BY f.fis_tarihi`, [yil, ceyrek])).rows;
+    const satirlar = (await b.db.query(`SELECT f.fis_tarihi::text, CASE WHEN f.masraf_turu = 'Diğer' AND f.masraf_turu_diger IS NOT NULL THEN 'Diğer: ' || f.masraf_turu_diger ELSE f.masraf_turu END masraf_turu, f.belge_ozeti, f.tutar_eur, f.odenecek_eur FROM personel_masraf_fisi f WHERE EXISTS (SELECT 1 FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = f.personel_ref AND r.rol_adi = 'CEO') AND extract(year FROM f.fis_tarihi) = $1 AND extract(quarter FROM f.fis_tarihi) = $2 ORDER BY f.fis_tarihi`, [yil, ceyrek])).rows;
     return { satirlar, toplam: Math.round(satirlar.reduce((t, x) => t + Number(x.odenecek_eur), 0) * 100) / 100 };
   });
 }

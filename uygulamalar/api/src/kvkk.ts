@@ -1,4 +1,5 @@
 import { rmSync } from 'node:fs';
+import { digerDenetle } from './metin.js';
 import { join } from 'node:path';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
@@ -35,10 +36,10 @@ const ayEkle = (d: Date, ay: number) => { const x = new Date(d); x.setUTCMonth(x
 const rolKisileri = async (db: Db, ad: string) => rolSahipleri(db, await rolId(db, ad));
 
 /** YG-1201, YG-1202: ihlal kaydı ilk kesin bilgi beklenmeden açılır; Bilgi İşlem Uzmanı ve Hukuk, Risk ve Uyum Direktörü telefon ve sistem içi uyarılır. */
-export async function ihlalAc(db: Db, g: { ozet: string; olayTuru: string; ogrenme?: Date; farkEden: string; veriIsleyen?: boolean; ozelNitelikli?: boolean; karsiTaraf?: string }) {
+export async function ihlalAc(db: Db, g: { ozet: string; olayTuru: string; olayTuruDiger?: string | null; ogrenme?: Date; farkEden: string; veriIsleyen?: boolean; ozelNitelikli?: boolean; karsiTaraf?: string }) {
   const ogrenme = g.ogrenme ?? new Date(); const yil = ogrenme.getFullYear();
   const no = `OLY-${yil}-${String(await sayac(db, `veri_ihlali:${yil}`)).padStart(4, '0')}`;
-  const r = (await db.query(`INSERT INTO veri_ihlali (olay_no, ozet, olay_turu, ogrenme_zamani, fark_eden_ref, veri_isleyen_kaynakli, ozel_nitelikli_veri) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING kimlik`, [no, g.ozet, g.olayTuru, ogrenme, g.farkEden, Boolean(g.veriIsleyen), Boolean(g.ozelNitelikli)])).rows[0];
+  const r = (await db.query(`INSERT INTO veri_ihlali (olay_no, ozet, olay_turu, ogrenme_zamani, fark_eden_ref, veri_isleyen_kaynakli, ozel_nitelikli_veri, olay_turu_diger) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING kimlik`, [no, g.ozet, g.olayTuru, ogrenme, g.farkEden, Boolean(g.veriIsleyen), Boolean(g.ozelNitelikli), g.olayTuru === 'Diğer' ? g.olayTuruDiger ?? null : null])).rows[0];
   const son = new Date(ogrenme.getTime() + (g.veriIsleyen ? VERI_ISLEYEN_SAAT : KURUL_SAAT) * SAAT);
   await kartAc(db, { tur: 'Veri İhlali Şüphesi', kategori: 'islem', baslik: `${no} · Veri İhlali Şüphesi · FR-HUK-002`, ozet: 'Değerlendirmenin başlatılması ve üst yönetimin bilgilendirilmesi rica olunur.', oncelik: 'Kritik', sonZaman: son, sahipRol: await rolId(db, HUD), nesneTuru: 'Veri İhlali', nesneKimligi: r.kimlik });
   // Kişisel Veri Çerçeve m.13.1: olay doğrulanmamış olsa da sözleşmeli tarafa 12 saat içinde ilk bildirim; Kurul süresini değiştirmez.
@@ -233,15 +234,16 @@ export function kvkkYollari(s: FastifyInstance, b: Baglam) {
 
   // YG-1201: her kullanıcı bildirebilir.
   s.post('/veri-ihlali', oturumlu, async (i, y) => {
-    const o = i.oturum!; const g = (i.body ?? {}) as { ozet?: string; olayTuru?: string; ogrenme?: string; veriIsleyen?: boolean; ozelNitelikli?: boolean; karsiTaraf?: string };
+    const o = i.oturum!; const g = (i.body ?? {}) as { ozet?: string; olayTuru?: string; olayTuruDiger?: string; ogrenme?: string; veriIsleyen?: boolean; ozelNitelikli?: boolean; karsiTaraf?: string };
     if (!g.ozet?.trim() || !OLAY.includes(g.olayTuru ?? '')) return y.code(400).send({ hata: 'Olay türünü ve kısa açıklamayı girmenizi rica ederiz.' });
-    const r = await ihlalAc(b.db, { ozet: g.ozet.trim(), olayTuru: g.olayTuru!, ogrenme: g.ogrenme ? new Date(g.ogrenme) : undefined, farkEden: o.kullanici, veriIsleyen: g.veriIsleyen, ozelNitelikli: g.ozelNitelikli, karsiTaraf: g.karsiTaraf });
+    const dg = digerDenetle(g.olayTuru, g.olayTuruDiger, 'Olay türü'); if (dg.hata) return y.code(400).send({ hata: dg.hata }); // DGR-1
+    const r = await ihlalAc(b.db, { ozet: g.ozet.trim(), olayTuru: g.olayTuru!, olayTuruDiger: dg.deger, ogrenme: g.ogrenme ? new Date(g.ogrenme) : undefined, farkEden: o.kullanici, veriIsleyen: g.veriIsleyen, ozelNitelikli: g.ozelNitelikli, karsiTaraf: g.karsiTaraf });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Veri İhlali Bildirimi', nesneTuru: 'Veri İhlali', nesneKimligi: r.kimlik, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return r;
   });
   s.get('/veri-ihlali', oturumlu, async (i, y) => {
     if (!(await rolVar(i.oturum!.kullanici, IHLAL_ROL))) return y.code(403).send({ hata: 'Bu kayıtlara yalnız yetkili roller erişir.' });
-    return (await b.db.query(`SELECT kimlik, olay_no, ozet, olay_turu, ogrenme_zamani, ust_yonetim_bilgi_zamani, bulgu_surumu, bildirim_karari, kurul_bildirim_zamani, ilgili_kisi_bildirim_zamani, durum, ozel_nitelikli_veri, etkilenen_kisi_sayisi FROM veri_ihlali WHERE durum <> 'İmha' ORDER BY ogrenme_zamani DESC LIMIT 100`)).rows;
+    return (await b.db.query(`SELECT kimlik, olay_no, ozet, olay_turu, olay_turu_diger, ogrenme_zamani, ust_yonetim_bilgi_zamani, bulgu_surumu, bildirim_karari, kurul_bildirim_zamani, ilgili_kisi_bildirim_zamani, durum, ozel_nitelikli_veri, etkilenen_kisi_sayisi FROM veri_ihlali WHERE durum <> 'İmha' ORDER BY ogrenme_zamani DESC LIMIT 100`)).rows;
   });
   const ihlal = async (id: string) => UUID.test(id) ? (await b.db.query(`SELECT * FROM veri_ihlali WHERE kimlik = $1`, [id])).rows[0] : undefined;
   const hudMu = (k: string) => rolVar(k, [HUD]);

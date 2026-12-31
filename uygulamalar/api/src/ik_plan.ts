@@ -51,7 +51,7 @@ export function ikPlanYollari(s: FastifyInstance, b: Baglam) {
   // YG-1615: Personel ve Akademi; sertifika geçerlilikleri (dolmuş veya 60 gün içinde dolacak, her belgenin son kaydı), zorunlu ders tamamlama ve özel gün rıza durumu (tarih gösterilmez).
   s.get('/ik/personel-akademi', oturumlu, async (i, y) => {
     if (!(await rolVar(i.oturum!.kullanici, [IKM, IKS]))) return yok(y);
-    const sertifika = (await b.db.query(`SELECT * FROM (SELECT DISTINCT ON (e.personel_ref, lower(e.ad)) h.ad_soyad, e.tur, e.ad, e.gecerlilik_sonu::text bitis, e.gecerlilik_sonu < (now() AT TIME ZONE 'Europe/Istanbul')::date dolmus
+    const sertifika = (await b.db.query(`SELECT * FROM (SELECT DISTINCT ON (e.personel_ref, lower(e.ad)) h.ad_soyad, e.tur, e.tur_diger, e.ad, e.gecerlilik_sonu::text bitis, e.gecerlilik_sonu < (now() AT TIME ZONE 'Europe/Istanbul')::date dolmus
         FROM egitim_kaydi e JOIN kullanici_hesabi h ON h.kimlik = e.personel_ref JOIN personel_karti k ON k.kullanici_ref = e.personel_ref WHERE k.personel_durumu <> 'Ayrıldı' AND e.gecerlilik_sonu IS NOT NULL ORDER BY e.personel_ref, lower(e.ad), e.gecerlilik_sonu DESC) x
       WHERE x.bitis::date < (now() AT TIME ZONE 'Europe/Istanbul')::date + 60 ORDER BY x.bitis`)).rows;
     const personel = (await b.db.query(`SELECT h.ad_soyad, k.personel_durumu,

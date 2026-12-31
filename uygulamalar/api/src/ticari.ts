@@ -8,7 +8,7 @@ import { kartAc, kartGuncelle, kartKapat, kartlariKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri, onayMakami, rolSahibiMi } from './makam.js';
-import { gunAy, tutar } from './metin.js';
+import { gunAy, tutar, digerDenetle } from './metin.js';
 import { kutuAyikla, onaySonucKaydet, onayTalebiAc } from './onay.js';
 import { kapanisKapisi } from './saha.js';
 import { altNumara } from './sure.js';
@@ -802,7 +802,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
   // YG-1610: belge kontrolü kademesinde bekleyen masraf fişleri; fiş ayrıntısıyla tek listede (karar /is/:id/karar ile verilir).
   s.get('/masraf/belge-kontrol', oturumlu, async (i, y) => {
     const o = i.oturum!; const r = await roller(o.kullanici); if (!r.some((x) => ['Muhasebe ve Finans Uzmanı', MFMY].includes(x))) return yok(y);
-    return (await b.db.query(`SELECT k.kimlik, k.kademe, cardinality(k.zincir) kademe_sayisi, k.son_zaman, h.ad_soyad personel, f.masraf_turu, f.fis_tarihi::text, f.tutar_tl, f.kur, f.tutar_eur, f.odenecek_eur, f.belge_turu, f.belge_ozeti, f.belge_ref IS NOT NULL gorsel_var, f.istisna_gerekcesi
+    return (await b.db.query(`SELECT k.kimlik, k.kademe, cardinality(k.zincir) kademe_sayisi, k.son_zaman, h.ad_soyad personel, CASE WHEN f.masraf_turu = 'Diğer' AND f.masraf_turu_diger IS NOT NULL THEN 'Diğer: ' || f.masraf_turu_diger ELSE f.masraf_turu END masraf_turu, f.fis_tarihi::text, f.tutar_tl, f.kur, f.tutar_eur, f.odenecek_eur, f.belge_turu, f.belge_ozeti, f.belge_ref IS NOT NULL gorsel_var, f.istisna_gerekcesi
       FROM is_karti k JOIN personel_masraf_fisi f ON f.kimlik::text = k.nesne_kimligi JOIN kullanici_hesabi h ON h.kimlik = f.personel_ref
       WHERE k.tur = 'Masraf Fişi' AND k.durum = 'Bekliyor' AND f.personel_ref <> $1 AND k.zincir[k.kademe + 1] IN (SELECT a.rol_ref FROM ${ETKIN_ROL_ATAMASI} a WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif') ORDER BY k.olusturma_zamani LIMIT 100`, [o.kullanici])).rows;
   });
@@ -1450,7 +1450,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     return (await import('./odeme_takvimi.js')).masrafTakvimi(b.db, t);
   });
   // YG-920: taslak masraf fişleri ve onaya gönderme.
-  s.get('/masraf/taslaklarim', oturumlu, async (i) => (await b.db.query(`SELECT kimlik, masraf_turu, fis_tarihi::text, belge_ozeti, tutar_tl, odenecek_eur, (fis_tarihi + 30 - (now() AT TIME ZONE 'Europe/Istanbul')::date) kalan_gun, (fis_tarihi + 30)::text son_teslim FROM personel_masraf_fisi WHERE personel_ref = $1 AND durum = 'Taslak' ORDER BY fis_tarihi`, [i.oturum!.kullanici])).rows);
+  s.get('/masraf/taslaklarim', oturumlu, async (i) => (await b.db.query(`SELECT kimlik, CASE WHEN masraf_turu = 'Diğer' AND masraf_turu_diger IS NOT NULL THEN 'Diğer: ' || masraf_turu_diger ELSE masraf_turu END masraf_turu, fis_tarihi::text, belge_ozeti, tutar_tl, odenecek_eur, (fis_tarihi + 30 - (now() AT TIME ZONE 'Europe/Istanbul')::date) kalan_gun, (fis_tarihi + 30)::text son_teslim FROM personel_masraf_fisi WHERE personel_ref = $1 AND durum = 'Taslak' ORDER BY fis_tarihi`, [i.oturum!.kullanici])).rows);
   s.post('/masraf/:id/gonder', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!UUID.test(id)) return yok(y);
@@ -1464,13 +1464,14 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     });
   });
   s.post('/masraf', oturumlu, async (i, y) => {
-    const o = i.oturum!; const g = (i.body ?? {}) as { tur?: string; tarih?: string; tutarTl?: number; kur?: number; miktar?: number; belge?: string; belgeOzeti?: string; belgeTuru?: string; istisna?: string; taslak?: boolean; adina?: string };
+    const o = i.oturum!; const g = (i.body ?? {}) as { tur?: string; turDiger?: string; tarih?: string; tutarTl?: number; kur?: number; miktar?: number; belge?: string; belgeOzeti?: string; belgeTuru?: string; istisna?: string; taslak?: boolean; adina?: string };
     const ks = await kayitSahibi(b.db, o.kullanici, g.adina, y); if (!ks) return y; const kisi = ks.kisi; // CEO-1: CEO Asistanı "CEO adına" girer
     if (ks.ceoAdina && g.taslak) return y.code(400).send({ hata: 'CEO adına masraf fişi taslak olarak saklanmaz; doğrudan onaya gönderilir.' });
     if (o.grup !== 'LGM İç Rolü') return y.code(403).send({ hata: 'Bu sayfa LGM personeline açıktır.' });
     // YG-955: kur girilmezse fiş tarihindeki (veya önceki son yayın) TCMB EUR satış kuru kullanılır.
     if (!(Number(g.kur) > 0) && g.tarih) { const k = await (await import('./doviz.js')).kurGetir(b.db, 'EUR', g.tarih); if (k) g.kur = k.kur; }
     if (!g.tur?.trim() || !g.tarih || !(Number(g.tutarTl) > 0) || !(Number(g.kur) > 0)) return y.code(400).send({ hata: 'Tür, tarih, tutar ve kur zorunludur.' });
+    const dg = digerDenetle(g.tur, g.turDiger, 'Masraf türü'); if (dg.hata) return y.code(400).send({ hata: dg.hata }); // DGR-1
     if (!g.belgeOzeti?.trim()) return y.code(400).send({ hata: 'Masraf için belge numarasını yazmanızı rica ederiz.' });
     if (g.belgeTuru && !['Kağıt Fiş', 'e-Fatura', 'e-Arşiv'].includes(g.belgeTuru)) return y.code(400).send({ hata: 'Belge türü geçersizdir.' }); // YG-1622
     if (!/^\d{4}-\d{2}-\d{2}/.test(g.tarih) || Date.now() > masrafSonTeslim(g.tarih).getTime()) return y.code(409).send({ hata: 'Fiş tarihinden itibaren 30 gün geçmiştir.' });
@@ -1487,7 +1488,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     const od = istisna ? eur : masrafOdenecek(g.tur, eur, Number(g.miktar ?? 1), lim);
     if ((await b.db.query(`SELECT 1 FROM personel_masraf_fisi WHERE personel_ref = $1 AND belge_ozeti = $2 AND durum <> 'Reddedildi'`, [kisi, g.belgeOzeti.trim()])).rowCount) return y.code(409).send({ hata: 'Bu belge daha önce girilmiştir.' });
     return islem(async (c) => {
-      const r = (await c.query(`INSERT INTO personel_masraf_fisi (personel_ref, masraf_turu, fis_tarihi, tutar_tl, kur, tutar_eur, odenecek_eur, miktar, belge_ref, belge_ozeti, belge_turu) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,coalesce($11, 'Kağıt Fiş')) RETURNING kimlik`, [kisi, g.tur, g.tarih, g.tutarTl, g.kur, eur, od, g.miktar ?? 1, g.belge ?? null, g.belgeOzeti!.trim(), g.belgeTuru ?? null])).rows[0];
+      const r = (await c.query(`INSERT INTO personel_masraf_fisi (personel_ref, masraf_turu, fis_tarihi, tutar_tl, kur, tutar_eur, odenecek_eur, miktar, belge_ref, belge_ozeti, belge_turu, masraf_turu_diger) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,coalesce($11, 'Kağıt Fiş'),$12) RETURNING kimlik`, [kisi, g.tur, g.tarih, g.tutarTl, g.kur, eur, od, g.miktar ?? 1, g.belge ?? null, g.belgeOzeti!.trim(), g.belgeTuru ?? null, dg.deger])).rows[0];
       if (istisna) await c.query(`UPDATE personel_masraf_fisi SET istisna_gerekcesi = $2 WHERE kimlik = $1`, [r.kimlik, istisna]);
       // YG-920: taslak fiş onaya düşmez; personel "Onaya Gönder" ile gönderir (30 gün kuralı gönderimde yeniden denetlenir).
       if (g.taslak) { await c.query(`UPDATE personel_masraf_fisi SET durum = 'Taslak' WHERE kimlik = $1`, [r.kimlik]); return { kimlik: r.kimlik, odenecek: od, kesilen: R2(eur - od), durum: 'Taslak' }; }

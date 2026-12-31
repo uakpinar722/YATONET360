@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
+import { digerDenetle } from './metin.js';
 import type { Pool, PoolClient } from 'pg';
 import { birKez, bildir } from './bildirim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
@@ -51,7 +52,7 @@ export async function masrafTakvimi(db: Db, fisTarihi: string, simdi = new Date(
 /** Takvim satırları: personel masrafı, maaş, Çözüm Ortağı, tedarikçi ve elle girilen vergi/SGK/diğer ödemeler. */
 export async function odemeTakvimi(db: Db, simdi = new Date()) {
   const v = await onerilenVadeler(db, simdi);
-  const l: { kaynak: string; aciklama: string; tutar_eur: number | null; tutar_tl: number | null; vade: string; kimlik?: string }[] = [];
+  const l: { kaynak: string; tur_diger?: string | null; aciklama: string; tutar_eur: number | null; tutar_tl: number | null; vade: string; kimlik?: string }[] = [];
   const ms = (await db.query(`SELECT count(*)::int n, coalesce(sum(odenecek_eur), 0)::float t FROM personel_masraf_fisi WHERE durum = 'Onaylandı'`)).rows[0];
   if (ms.n) l.push({ kaynak: 'Personel Masrafı', aciklama: `${ms.n} onaylı masraf fişi`, tutar_eur: ms.t, tutar_tl: null, vade: v.masraf });
   l.push({ kaynak: 'Maaş', aciklama: 'Aylık maaş ödemesi', tutar_eur: null, tutar_tl: null, vade: v.maas });
@@ -59,8 +60,8 @@ export async function odemeTakvimi(db: Db, simdi = new Date()) {
     l.push({ kaynak: 'Çözüm Ortağı', aciklama: r.ticari_unvan, tutar_eur: r.t, tutar_tl: null, vade: r.v, kimlik: r.kimlik });
   for (const r of (await db.query(`SELECT f.kimlik, f.fatura_no, f.tutar_eur::float t, to_char(f.tarih + 60, 'YYYY-MM-DD') v, u.ticari_unvan FROM tedarikci_faturasi f JOIN kurulus u ON u.kimlik = f.kurulus_ref WHERE f.odeme_zamani IS NULL`)).rows)
     l.push({ kaynak: 'Tedarikçi', aciklama: `${r.ticari_unvan} · ${r.fatura_no}`, tutar_eur: r.t, tutar_tl: null, vade: r.v, kimlik: r.kimlik });
-  for (const r of (await db.query(`SELECT kimlik, tur, aciklama, tutar_tl::float tl, to_char(vade, 'YYYY-MM-DD') v FROM odeme_takvimi_kalemi WHERE odenme_zamani IS NULL`)).rows)
-    l.push({ kaynak: r.tur, aciklama: r.aciklama, tutar_eur: null, tutar_tl: r.tl, vade: r.v, kimlik: r.kimlik });
+  for (const r of (await db.query(`SELECT kimlik, tur, tur_diger, aciklama, tutar_tl::float tl, to_char(vade, 'YYYY-MM-DD') v FROM odeme_takvimi_kalemi WHERE odenme_zamani IS NULL`)).rows)
+    l.push({ kaynak: r.tur, tur_diger: r.tur_diger, aciklama: r.aciklama, tutar_eur: null, tutar_tl: r.tl, vade: r.v, kimlik: r.kimlik });
   return l.sort((x, y) => x.vade.localeCompare(y.vade));
 }
 
@@ -91,12 +92,13 @@ export function odemeTakvimiYollari(s: FastifyInstance, b: Baglam) {
   });
   // Vergi, SGK ve diğer dönemsel ödemeler vadesiyle elle girilir; vade iş günü değilse sonraki iş gününe kayar.
   s.post('/odeme-takvimi/kalem', oturumlu, async (i, y) => {
-    const o = i.oturum!; const g = (i.body ?? {}) as { tur?: string; aciklama?: string; tutarTl?: number; vade?: string };
+    const o = i.oturum!; const g = (i.body ?? {}) as { tur?: string; turDiger?: string; aciklama?: string; tutarTl?: number; vade?: string };
     if (!(await muhasebe(o.kullanici))) return yok(y);
     if (!TURLER.includes(g.tur ?? '') || !g.aciklama?.trim() || !g.vade || !/^\d{4}-\d{2}-\d{2}$/.test(g.vade)) return y.code(400).send({ hata: 'Tür, açıklama ve vadeyi girmenizi rica ederiz.' });
+    const dg = digerDenetle(g.tur, g.turDiger, 'Ödeme türü'); if (dg.hata) return y.code(400).send({ hata: dg.hata }); // DGR-1
     if (g.tutarTl !== undefined && !(Number(g.tutarTl) > 0)) return y.code(400).send({ hata: 'Tutarı kontrol etmenizi rica ederiz.' });
     const vade = await isGununeKaydir(b.db, g.vade);
-    const r = (await b.db.query(`INSERT INTO odeme_takvimi_kalemi (tur, aciklama, tutar_tl, vade, giren_ref) VALUES ($1,$2,$3,$4,$5) RETURNING kimlik`, [g.tur, g.aciklama.trim(), g.tutarTl ?? null, vade, o.kullanici])).rows[0];
+    const r = (await b.db.query(`INSERT INTO odeme_takvimi_kalemi (tur, aciklama, tutar_tl, vade, giren_ref, tur_diger) VALUES ($1,$2,$3,$4,$5,$6) RETURNING kimlik`, [g.tur, g.aciklama.trim(), g.tutarTl ?? null, vade, o.kullanici, dg.deger])).rows[0];
     return { kimlik: r.kimlik, vade };
   });
   s.post('/odeme-takvimi/kalem/:id/odendi', oturumlu, async (i, y) => {

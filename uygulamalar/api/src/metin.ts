@@ -69,3 +69,15 @@ export function dosyaEtiketi(no: string | null | undefined, yat?: string | null)
   const n = (no ?? '').trim(); const y = (yat ?? '').trim();
   if (!n) return y; return y && !n.includes(`(${y})`) ? `${n} (${y})` : n;
 }
+
+/**
+ * DGR-1 (CEO 30.12.2026, #3b): açılır listede "Diğer" seçilince açıklama zorunludur (3–60 karakter) ve <sütun>_diger alanında saklanır.
+ * Diğer dışındaki seçimde açıklama yok sayılır (null). Hata iletisi alan adını verir (ZOR-1).
+ */
+export function digerDenetle(secim: unknown, metin: unknown, ad: string): { deger: string | null; hata?: string } {
+  if (secim !== 'Diğer') return { deger: null };
+  const t = typeof metin === 'string' ? metin.trim() : '';
+  return t.length >= 3 && t.length <= 60 ? { deger: t } : { deger: null, hata: `${ad} "Diğer" seçildiğinde açıklama yazılmalıdır (3–60 karakter).` };
+}
+/** DGR-1: görünür ad; Diğer ve açıklama varsa "Diğer: açıklama". */
+export const digerAd = (secim: string | null | undefined, metin?: string | null): string => (secim === 'Diğer' && metin?.trim() ? `Diğer: ${metin.trim()}` : (secim ?? ''));

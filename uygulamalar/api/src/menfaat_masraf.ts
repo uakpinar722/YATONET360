@@ -52,7 +52,7 @@ export function menfaatMasrafYollari(s: FastifyInstance, b: Baglam) {
   // YG-1622: Muhasebe ve Finans Uzmanı kâğıt fişin aslını teslim aldığını kaydeder.
   s.get('/masraf/asil-bekleyen', oturumlu, async (i, y) => {
     if (!(await rolVar(i.oturum!.kullanici, MFY))) return yok(y);
-    return (await b.db.query(`SELECT f.kimlik, f.masraf_turu, f.fis_tarihi::text, f.belge_ozeti, h.ad_soyad FROM personel_masraf_fisi f JOIN kullanici_hesabi h ON h.kimlik = f.personel_ref WHERE f.belge_turu = 'Kağıt Fiş' AND f.asil_teslim_zamani IS NULL AND f.durum <> 'Taslak' ORDER BY f.fis_tarihi LIMIT 300`)).rows;
+    return (await b.db.query(`SELECT f.kimlik, CASE WHEN f.masraf_turu = 'Diğer' AND f.masraf_turu_diger IS NOT NULL THEN 'Diğer: ' || f.masraf_turu_diger ELSE f.masraf_turu END masraf_turu, f.fis_tarihi::text, f.belge_ozeti, h.ad_soyad FROM personel_masraf_fisi f JOIN kullanici_hesabi h ON h.kimlik = f.personel_ref WHERE f.belge_turu = 'Kağıt Fiş' AND f.asil_teslim_zamani IS NULL AND f.durum <> 'Taslak' ORDER BY f.fis_tarihi LIMIT 300`)).rows;
   });
   s.post('/masraf/:id/asil-teslim', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
