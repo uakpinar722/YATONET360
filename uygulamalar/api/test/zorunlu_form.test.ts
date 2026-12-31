@@ -25,4 +25,9 @@ describe('belge ayrıntıları ve arama (YG-683, YG-715, YG-1373)', () => {
     const d = await o.dosyaAc({}, {}); const v = await hasarIhbarTanim(o.db, d.kimlik); expect(v.t).toMatchObject({ kod: 'FR-OPS-009', icKayit: true }); expect(v.t.bandEk?.map((x) => x.et)).toEqual(['Bildirim Zamanı', 'Kayıt Zamanı']);
     const n = async (a: string) => (await o.sup.query(`SELECT tr_norm($1) x`, [a])).rows[0].x; expect(await n('ŞANZIMAN')).toBe(await n('sanziman')); expect(await n('İSTANBUL')).toBe(await n('Istanbul'));
   });
+  it('BKF-1 (CEO 31.12.2026): onaylı A sınıfı kalite planı olsa da onarım iş emri Aktif değilken Kontrol Noktası (FR-KLT-001) bekleyen form sayılmaz', async () => {
+    const d = await o.dosyaAc({}, {});
+    await o.sup.query(`INSERT INTO kalite_plani (dosya_ref, surum, kabul_sinifi, ozet, durum, hazirlayan_ref) VALUES ($1, 1, 'A', 'ITP', 'Onaylı', $2)`, [d.kimlik, o.K.ds]);
+    expect((await zorunluFormlar(o.db, d.kimlik)).map((x) => x.kod)).not.toContain('FR-KLT-001');
+  });
 });

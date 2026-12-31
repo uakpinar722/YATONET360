@@ -114,10 +114,12 @@ export async function zorunluFormlar(db: Db, dosya: string): Promise<FormDurumu[
   const isDurumu = (l: string[]) => `SELECT 1 FROM dosya d WHERE d.kimlik = $1 AND (d.statu IN ('Kapalı', 'Teknik Kapalı') OR EXISTS (SELECT 1 FROM is_emri e WHERE e.dosya_ref = d.kimlik AND e.is_emri_turu NOT IN ('KN', 'AC') AND e.statu IN (${l.map((x) => `'${x}'`).join(', ')})))`;
   const isAktif = Boolean((await db.query(isDurumu(['Aktif', 'Durduruldu', 'Tamamlandı', 'Kapalı']), [dosya])).rowCount);
   const isBitti = Boolean((await db.query(isDurumu(['Tamamlandı', 'Kapalı']), [dosya])).rowCount);
-  const AKTIFTE = new Set(['RP-RAP-001', 'FR-ONR-003', 'FR-ONR-004', 'FR-ONR-005', 'FR-ONR-006', 'FR-ONR-007', 'FR-ONR-008', 'FR-ONR-009', 'FR-KLT-004', 'FR-KLT-005', 'FR-KLT-006', 'FR-KLT-007']);
+  // BKF-1 (CEO 31.12.2026): FR-KLT-001 kontrol noktası onarım iş emrine bağlı kayıttır (POST /is-emri/:id/kontrol-noktasi); onaylı kalite planı (ITP düzeni) Teklif
+  // aşamasında kurulduğu için koşul erken sağlanıyor, iş emri olmadığından form girilemeyen bir "bekleyen form" olarak Bugün'de kalıyordu. Artık onarım işi Aktif olunca aranır.
+  const AKTIFTE = new Set(['FR-KLT-001', 'RP-RAP-001', 'FR-ONR-003', 'FR-ONR-004', 'FR-ONR-005', 'FR-ONR-006', 'FR-ONR-007', 'FR-ONR-008', 'FR-ONR-009', 'FR-KLT-004', 'FR-KLT-005', 'FR-KLT-006', 'FR-KLT-007']);
   const zamani = (kod: string) => (kod === 'FR-KLT-009' || kod.startsWith('KL-TEK') ? isBitti : AKTIFTE.has(kod) ? isAktif : true);
   for (const f of FORMLAR) if (zamani(f.kod) && (teklif || !f.teklifSonrasi) && !(planli && f.kod === 'RP-RAP-002') && !(f.sql === ISE_BASLAMA && !onarimKabul)) l.push({ kod: f.kod, ad: f.ad, var: Boolean((await db.query(f.sql, f.sql === ISE_BASLAMA ? [dosya, ON_KOSULLAR] : [dosya])).rowCount) });
-  for (const f of KOSULLU) if ((await db.query(f.kosul, [dosya])).rowCount) l.push({ kod: f.kod, ad: f.ad, var: Boolean((await db.query(f.sql, [dosya])).rowCount) });
+  for (const f of KOSULLU) if (zamani(f.kod) && (await db.query(f.kosul, [dosya])).rowCount) l.push({ kod: f.kod, ad: f.ad, var: Boolean((await db.query(f.sql, [dosya])).rowCount) });
   for (const f of [HAKEDIS]) if ((await db.query(f.kosul, [dosya])).rowCount) l.push({ kod: f.kod, ad: f.ad, var: Boolean((await db.query(f.sql, [dosya])).rowCount) });
   const br = new Set((await db.query(`SELECT DISTINCT split_part(k.kartela_kodu, '.', 1) b FROM fiyat_teklifi_kalemi k JOIN fiyat_teklifi t ON t.kimlik = k.teklif_ref WHERE t.dosya_ref = $1 AND k.onay_durumu = 'Onaylandı' AND k.kartela_kodu IS NOT NULL`, [dosya])).rows.map((r) => r.b as string));
   if (br.size && isBitti && (await db.query(`SELECT 1 FROM kesif WHERE dosya_ref = $1 LIMIT 1`, [dosya])).rowCount) l.push({ kod: 'KL-TEK-001', ad: 'Teknik Branş Kontrol Listesi · ortak', var: Boolean((await db.query(`SELECT 1 FROM kontrol_listesi_kaydi WHERE dosya_ref = $1 AND kontrol_listesi = 'KL-TEK-001' AND statu <> 'İptal' LIMIT 1`, [dosya])).rowCount) });
