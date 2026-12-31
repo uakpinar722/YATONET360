@@ -2822,3 +2822,10 @@ label:has(+ :is(input, select, textarea)[required]):not(:has(.zorunlu-yildiz))::
 /* CEO 31.12.2026: tablo işlem alt satırındaki düğme (Dosyayı Aç vb.) satırın ortasında */
 table tbody tr.islem-satiri td, table.islem-alt tbody tr.islem-satiri td { text-align: center; }
 table tbody tr.islem-satiri td .dugmeler { justify-content: center; }
+/* CEO 31.12.2026 (acil olay kartı): üst kapsayıcı .hata metni ortalıyordu (text-align-last: center), etiket ve değerler ortada görünüyordu.
+   Olay tanım listesinde etiketler (dt) ve değerler (dd) sola yaslı; değerler ikinci sütunda aynı dikey hizadan başlar. */
+.olay-kart .olay-tanim { grid-template-columns: max-content minmax(0, 1fr); justify-items: start; text-align: left; text-align-last: left; }
+.olay-kart .olay-tanim :is(dt, dd) { justify-self: start; width: 100%; text-align: left !important; text-align-last: left !important; }
+.olay-kart .olay-tanim dd { grid-column: 2; }
+.olay-kart .olay-tanim .olay-makamlar { justify-content: flex-start; }
+@media (max-width: 560px) { .olay-kart .olay-tanim { grid-template-columns: 1fr; } .olay-kart .olay-tanim dd { grid-column: 1; } }
