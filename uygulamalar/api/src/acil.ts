@@ -580,7 +580,7 @@ export function acilYollari(s: FastifyInstance, b: Baglam) {
     if (!gerekce?.trim()) return y.code(400).send({ hata: 'Güvenli koşul doğrulaması zorunludur.' });
     if ((await b.db.query(`SELECT 1 FROM uygunsuzluk u JOIN is_emri e ON e.kimlik = u.is_emri_ref WHERE e.dosya_ref = $1 AND e.statu = 'Durduruldu' AND u.is_durduruldu AND u.statu NOT IN ('Kapalı', 'Geçersiz') LIMIT 1`, [id])).rowCount) return y.code(409).send({ hata: 'İşi durduran uygunsuzluk açıktır; kapanması bekleniyor.' }); // V-123
     await dosyaAlanYaz(b.db, id, { calisma_durduruldu: false });
-    await isEmriGuncelle(b.db, { dosya_ref: id, statu: 'Durduruldu' }, { statu: 'Aktif', durdurma_nedeni: null });
+    { const { durdurmayiKaldir } = await import('./saha_kayit.js'); for (const r of (await b.db.query(`SELECT kimlik FROM is_emri WHERE dosya_ref = $1 AND statu = 'Durduruldu'`, [id])).rows) await durdurmayiKaldir(b.db, r.kimlik, o.kullanici); } // BKD-1: durdurmadan önceki statüye
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'İş Yeniden Başlatıldı', nesneTuru: 'Dosya', nesneKimligi: id, gerekce, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
   });

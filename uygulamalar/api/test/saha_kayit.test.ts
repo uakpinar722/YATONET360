@@ -138,6 +138,18 @@ describe('düzeltme, yeniden başlatma, toplantı, eskalasyon (YG-380, YG-262, Y
     await o.sup.query(`UPDATE uygunsuzluk SET statu = 'Kapalı' WHERE kimlik = $1`, [n]);
     expect((await o.ist('POST', u, await o.gir('tm'), { gerekce: 'Ölçüm temiz' })).json().statu).toBe('Aktif');
   });
+  it("BKD-1 A: Başlangıç Kontrolünde durdurulan iş yeniden başlatılınca Başlangıç Kontrolüne döner ve Teknik Müdüre kart açılır; Aktif işte durdurma Aktif'e döner", async () => {
+    const { e } = await isEmri('Başlangıç Kontrolünde'); const u = `/api/is-emri/${e}/yeniden-baslat`;
+    expect((await o.ist('POST', `/api/is-emri/${e}/sapma`, await o.gir('tu'), { tur: 'Yöntem', aciklama: 'Saha hazır değil', karar: 'İşi Durdur' })).statusCode).toBe(200);
+    expect((await o.sup.query(`SELECT statu, durdurma_onceki_statu FROM is_emri WHERE kimlik = $1`, [e])).rows[0]).toMatchObject({ statu: 'Durduruldu', durdurma_onceki_statu: 'Başlangıç Kontrolünde' });
+    await o.sup.query(`UPDATE is_karti SET durum = 'Tamamlandı' WHERE tur = 'İşe Başlama Kontrolü' AND nesne_kimligi = $1`, [e]);
+    expect((await o.ist('POST', u, await o.gir('tm'), { gerekce: 'Saha hazırlandı' })).json().statu).toBe('Başlangıç Kontrolünde');
+    expect((await o.sup.query(`SELECT statu, durdurma_onceki_statu, durdurma_nedeni FROM is_emri WHERE kimlik = $1`, [e])).rows[0]).toMatchObject({ statu: 'Başlangıç Kontrolünde', durdurma_onceki_statu: null, durdurma_nedeni: null });
+    expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'İşe Başlama Kontrolü' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [e])).rows[0].n).toBe(1);
+    const a2 = await isEmri();
+    expect((await o.ist('POST', `/api/is-emri/${a2.e}/sapma`, await o.gir('tu'), { tur: 'Yöntem', aciklama: 'Dur', karar: 'İşi Durdur' })).statusCode).toBe(200);
+    expect((await o.ist('POST', `/api/is-emri/${a2.e}/yeniden-baslat`, await o.gir('tm'), { gerekce: 'Temiz' })).json().statu).toBe('Aktif');
+  });
   it('güvenlik sapmasında İşi Durdur emniyet alıcılarına gider', async () => {
     const { e } = await isEmri();
     expect((await o.ist('POST', `/api/is-emri/${e}/sapma`, await o.gir('tu'), { tur: 'Güvenlik', aciklama: 'Gaz', karar: 'İşi Durdur' })).statusCode).toBe(200);

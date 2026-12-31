@@ -2,6 +2,7 @@ import type { Pool, PoolClient } from 'pg';
 import { tutar } from './metin.js';
 import { R2 } from './para.js';
 import { parametre } from './teklif.js';
+import { fizikselIlerleme } from './ilerleme_hesap.js';
 
 type Db = Pool | PoolClient;
 
@@ -11,7 +12,7 @@ type Db = Pool | PoolClient;
  * - Ara hakediş tavanı, şu üçünün en küçüğüdür:
  *   1. Kalan tutar.
  *   2. Doğrulanmış ilerleme tavanı: doğrulanmış ilerleme % × iş emri bedeli − önceki hakedişler. Doğrulanmış ilerleme, iş emri kalemlerinin
- *      gerçekleşen miktarıdır (is_emri_kalemi.gerceklesen_miktar yalnız teknik ekip is_emri_ilerleme kaydını doğrulayınca artar; firma.ts ilerlemeHesapla ile
+ *      gerçekleşen miktarıdır (is_emri_kalemi.gerceklesen_miktar yalnız teknik ekip is_emri_ilerleme kaydını doğrulayınca artar; ilerleme_hesap.ts ortak hesabı, İLR-A tutar ağırlıklı;
  *      aynı kural: kalem miktarıyla sınırlı, serbest bırakılmamış bekletme noktalı kalem sayılmaz). Kalemsiz iş emrinde doğrulanmış ilerleme 0'dır.
  *   3. Yarı tavan: ara ödemeler toplamı, iş emrinin olası toplamının yarısını geçemez. Olası toplam = iş emri bedeli + ona bağlı (ana_is_emri_ref) onaya
  *      gitmiş Ek İş (EK) iş emirlerinin bedeli. Gruptaki tamamlanmamış iş emirlerinin reddedilmemiş hakedişleri ile Onaylanan veya Ödenen firma malzeme avansı
@@ -33,8 +34,7 @@ export async function hakedisDurumu(db: Db, isEmri: string): Promise<HakedisDuru
   const onceki = Number((await db.query(`SELECT coalesce(sum(bu_donem_brut), 0) t FROM hakedis WHERE is_emri_ref = $1 AND statu <> 'Reddedildi'`, [isEmri])).rows[0].t);
   const kalan = Math.max(0, R2(bedel - onceki));
   const nihai = ['Tamamlandı', 'Kapalı'].includes(e.statu);
-  const il = (await db.query(`SELECT coalesce(sum(k.miktar), 0) m, coalesce(sum(least(k.gerceklesen_miktar, k.miktar)) FILTER (WHERE NOT EXISTS (SELECT 1 FROM kontrol_noktasi n WHERE n.is_emri_ref = k.is_emri_ref AND n.nokta_turu = 'Bekletme' AND n.serbest_birakma_zamani IS NULL AND (n.kalem IS NULL OR n.kalem = k.satir_ref::text OR n.kalem = k.aciklama))), 0) g FROM is_emri_kalemi k WHERE k.is_emri_ref = $1`, [isEmri])).rows[0];
-  const ilerleme = Number(il.m) > 0 ? Math.floor((Number(il.g) / Number(il.m)) * 10000) / 100 : 0;
+  const ilerleme = await fizikselIlerleme(db, { isEmri }); // İLR-A (CEO 31.12.2026, T3-113): tutar ağırlıklı ortak hesap
   const ilerlemeTavani = Math.max(0, R2(Math.floor(ilerleme * bedel) / 100 - onceki));
   const kok = e.is_emri_turu === 'EK' && e.ana_is_emri_ref ? e.ana_is_emri_ref : e.kimlik;
   const grup = (await db.query(`SELECT kimlik, coalesce(firma_bedeli_eur, 0) bedel, statu IN ('Tamamlandı', 'Kapalı') bitti FROM is_emri WHERE (kimlik = $1 OR (ana_is_emri_ref = $1 AND is_emri_turu = 'EK' AND statu NOT IN ('Taslak', 'İç Onayda', 'İptal', 'Yerine Geçti'))) OR kimlik = $2`, [kok, isEmri])).rows as { kimlik: string; bedel: string; bitti: boolean }[];

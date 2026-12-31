@@ -303,7 +303,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
       // YG-801: kapanmış iş emrine (veya dosyadaki sorumlu firmaya) açılan uygunsuzluk firmanın performans puanını hemen günceller.
       { const sf = e?.kurulus_ref ?? null; const { performansOlayIsle } = await import('./karne.js');
         for (const x of (await c.query(`SELECT is_emri_ref FROM performans_olay_kaydi WHERE ($1::uuid IS NOT NULL AND is_emri_ref = $1) OR ($2::uuid IS NOT NULL AND dosya_ref = $3 AND kurulus_ref = $2)`, [e?.kimlik ?? null, sf, id])).rows) await performansOlayIsle(c, x.is_emri_ref, `Uygunsuzluk ${no}`); }
-      if (dur && e && ['Aktif', 'Başlangıç Kontrolünde'].includes(e.statu)) await isEmriGuncelle(c, { kimlik: e.kimlik }, { statu: 'Durduruldu', durdurma_nedeni: `Uygunsuzluk ${no}`, guncelleme_zamani: SIMDI });
+      if (dur && e && ['Aktif', 'Başlangıç Kontrolünde'].includes(e.statu)) await isEmriGuncelle(c, { kimlik: e.kimlik }, { statu: 'Durduruldu', durdurma_nedeni: `Uygunsuzluk ${no}`, durdurma_onceki_statu: e.statu /* BKD-1 */, guncelleme_zamani: SIMDI });
       // YG-528: Dosya Sorumlusu ve dosyanın Teknik Uzmanları (Kalite Uzmanı da); Kritik veya Emniyet işaretliyse Kalite Uzmanı ve Teknik Müdür. Sistem içi + e-posta, Kritikte SMS.
       const tu = (await c.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Teknik Uzman' AND bitis_zamani IS NULL`, [id])).rows.map((x) => x.kullanici_ref as string);
       const alici = [d.dosya_sorumlusu_ref, ...tu, ...await rolSahipleri(c, await rolId(c, KK)), ...(dur ? [...await rolSahipleri(c, await rolId(c, KM)), ...await rolSahipleri(c, await rolId(c, 'Teknik Müdür'))] : [])].filter(Boolean);
@@ -421,7 +421,8 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
       await kartKapat(c, 'Uygunsuzluk Süre Aşımı', n.kimlik); // DNT-162
       if (yt.vekaleten) await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Vekâleten Uygunsuzluk Kapanışı', nesneTuru: 'Uygunsuzluk', nesneKimligi: n.kimlik, yeni: { bagimsizlikTeyidi: true }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id }); // YG-1688
       // YG-262: emniyet işaretli uygunsuzlukla duran işi yalnız Teknik Müdür yeniden başlatır.
-      if (n.is_durduruldu && n.is_emri_ref && !n.emniyet_isareti) await isEmriGuncelle(c, { kimlik: n.is_emri_ref, statu: 'Durduruldu', durdurma_nedeni: `Uygunsuzluk ${n.uygunsuzluk_no}` }, { statu: 'Aktif', durdurma_nedeni: null, guncelleme_zamani: SIMDI });
+      // BKD-1 A (CEO 31.12.2026): iş durdurmadan önceki statüye döner (Başlangıç Kontrolünde durduysa oraya).
+      if (n.is_durduruldu && n.is_emri_ref && !n.emniyet_isareti && (await c.query(`SELECT 1 FROM is_emri WHERE kimlik = $1 AND statu = 'Durduruldu' AND durdurma_nedeni = $2`, [n.is_emri_ref, `Uygunsuzluk ${n.uygunsuzluk_no}`])).rowCount) await (await import('./saha_kayit.js')).durdurmayiKaldir(c, n.is_emri_ref, o.kullanici);
       return { statu: 'Kapalı' };
     });
   });

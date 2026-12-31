@@ -669,7 +669,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     } else if (g.tur === 'Ara Ödeme' && Number(t.genel_toplam_eur) > 20000) { // YG-906: dilim formülü
       const av = Number((await b.db.query(`SELECT coalesce(sum(tutar_eur), 0) t FROM odeme_talebi WHERE teklif_ref = $1 AND tur = 'Avans' AND durum <> 'Reddedildi'`, [t.kimlik])).rows[0].t);
       const ara = Number((await b.db.query(`SELECT coalesce(sum(tutar_eur), 0) t FROM odeme_talebi WHERE teklif_ref = $1 AND tur = 'Ara Ödeme' AND durum <> 'Reddedildi'`, [t.kimlik])).rows[0].t);
-      const il = Number((await b.db.query(`SELECT ilerleme_yuzdesi i FROM dosya WHERE kimlik = $1`, [t.dosya_ref])).rows[0].i ?? 0);
+      const il = await (await import('./ilerleme_hesap.js')).fizikselIlerleme(b.db, { dosya: t.dosya_ref }); // İLR-A (CEO 31.12.2026, T3-113): ortak, tutar ağırlıklı ve güncel hesap
       tut = (await import('./kalan.js')).araOdemeHesapla({ toplam: Number(t.genel_toplam_eur), avans: av, ilerleme: il, onceki: ara });
       if (!(tut > 0)) return y.code(409).send({ hata: 'Tamamlanan yeni dilim bulunmamaktadır.' });
     } else if (g.tur === 'Nihai' && t.musteri_turu === 'Kurumsal Müşteri' && !(Number(g.tutar) > 0)) { // YG-906: kurumsalda teslimde kalan

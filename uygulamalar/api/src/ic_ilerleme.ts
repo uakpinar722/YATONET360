@@ -15,10 +15,11 @@ const yuzde = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 1000) / 10
 
 /** Fiziksel ilerleme iş emri kalemlerinin gerçekleşen miktarından; finansal ilerleme hakediş ve faturalamadan ayrı hesaplanır. */
 export async function ilerlemeOzeti(db: Db, dosya: string) {
-  const f = (await db.query(`SELECT coalesce(sum(k.miktar), 0) plan, coalesce(sum(least(coalesce(k.gerceklesen_miktar, 0), k.miktar)), 0) gercek FROM is_emri_kalemi k JOIN is_emri e ON e.kimlik = k.is_emri_ref WHERE e.dosya_ref = $1 AND e.statu NOT IN ('İptal', 'Yerine Geçti', 'Taslak')`, [dosya])).rows[0];
+  // İLR-A (CEO 31.12.2026, T3-113): fiziksel ilerleme dosya yüzdesiyle aynı ortak hesaptan (tutar ağırlıklı, bekletme kuralı dahil).
+  const { ilerlemeKalemleri, agirlikliIlerleme } = await import('./ilerleme_hesap.js'); const fk = await ilerlemeKalemleri(db, { dosya });
   const h = (await db.query(`SELECT coalesce(sum(e.firma_bedeli_eur), 0) bedel, coalesce((SELECT sum(bu_donem_brut) FROM hakedis x WHERE x.dosya_ref = $1 AND x.statu <> 'Reddedildi'), 0) hakedis FROM is_emri e WHERE e.dosya_ref = $1 AND e.statu NOT IN ('İptal', 'Yerine Geçti', 'Taslak')`, [dosya])).rows[0];
   const m = (await db.query(`SELECT coalesce((SELECT sum(k.tutar_eur) FROM fiyat_teklifi_kalemi k JOIN fiyat_teklifi t ON t.kimlik = k.teklif_ref WHERE t.dosya_ref = $1 AND k.onay_durumu = 'Onaylandı' AND t.statu = 'Karar' AND t.karar IN ${ONAY}), 0) satis, coalesce((SELECT sum(kdv_haric_eur) FROM musteri_faturasi WHERE dosya_ref = $1 AND durum IN ('Faturalandı', 'Kısmi Tahsil', 'Tahsil Edildi')), 0) fatura`, [dosya])).rows[0];
-  return { fiziksel: yuzde(Number(f.gercek), Number(f.plan)), hakedis: yuzde(Number(h.hakedis), Number(h.bedel)), faturalama: yuzde(Number(m.fatura), Number(m.satis)) };
+  return { fiziksel: fk.some((k) => k.miktar > 0) ? agirlikliIlerleme(fk) : null, hakedis: yuzde(Number(h.hakedis), Number(h.bedel)), faturalama: yuzde(Number(m.fatura), Number(m.satis)) };
 }
 
 /**

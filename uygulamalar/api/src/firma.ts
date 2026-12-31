@@ -381,11 +381,10 @@ kapanisKaydet('İş Emri', async (c, k, karar) => {
   else if (karar === 'Yeniden Gönder') await c.query(`UPDATE is_emri SET statu = 'İç Onayda', guncelleme_zamani = now() WHERE kimlik = $1 AND statu = 'Taslak'`, [e.kimlik]);
 });
 
-/** YG-071, YG-378: ilerleme doğrulanmış miktar ÷ onaylı miktar; elle girilemez, iyimser yuvarlanmaz (aşağı). */
-// YG-071: bekletme noktası serbest bırakılmamış kalemin gerçekleşeni ilerlemeye sayılmaz.
+/** YG-071, YG-378: ilerleme doğrulanmış miktar ÷ onaylı miktar; elle girilemez, iyimser yuvarlanmaz (aşağı). İLR-A (CEO 31.12.2026, T3-113): kalem oranları
+ * iş emri tutarıyla ağırlıklandırılır; ortak hesap ilerleme_hesap.ts (farklı birimler artık ham toplanmaz). */
 async function ilerlemeHesapla(c: Db, dosya: string) {
-  const r = (await c.query(`SELECT coalesce(sum(k.miktar), 0) m, coalesce(sum(least(k.gerceklesen_miktar, k.miktar)) FILTER (WHERE NOT EXISTS (SELECT 1 FROM kontrol_noktasi n WHERE n.is_emri_ref = e.kimlik AND n.nokta_turu = 'Bekletme' AND n.serbest_birakma_zamani IS NULL AND (n.kalem IS NULL OR n.kalem = k.satir_ref::text OR n.kalem = k.aciklama))), 0) g FROM is_emri_kalemi k JOIN is_emri e ON e.kimlik = k.is_emri_ref WHERE e.dosya_ref = $1 AND e.statu NOT IN ('İptal', 'Yerine Geçti') AND e.is_emri_turu <> 'KN'`, [dosya])).rows[0];
-  const y = Number(r.m) > 0 ? Math.floor((Number(r.g) / Number(r.m)) * 10000) / 100 : 0;
+  const y = await (await import('./ilerleme_hesap.js')).fizikselIlerleme(c, { dosya });
   await dosyaAlanYaz(c, dosya, { ilerleme_yuzdesi: y });
   return y;
 }

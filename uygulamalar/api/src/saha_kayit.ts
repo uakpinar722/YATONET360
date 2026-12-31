@@ -113,6 +113,21 @@ export async function sahaSureIsle(db: Pool, simdi = new Date()): Promise<number
 /** YG-500: saha günlüğündeki konum 1 yıl saklanır; süresi dolan kaydın konumu silinir, günlük kaydın kendisi kalır. */
 export const gunlukKonumTemizle = async (db: Pool | PoolClient) => (await db.query(`UPDATE firma_gunluk_kaydi SET konum_enlem = NULL, konum_boylam = NULL WHERE konum_enlem IS NOT NULL AND tarih < current_date - 365`)).rowCount ?? 0;
 
+/**
+ * BKD-1 A (CEO 31.12.2026): durdurulmuş iş emrinin durdurmasını kaldırır ve durdurmadan önceki statüye döndürür (0701 durdurma_onceki_statu; boşsa Aktif).
+ * Başlangıç Kontrolüne dönen işte Teknik Müdüre (yoksa yapan kişiye) açık değilse "İşe Başlama Kontrolü" kartı açılır. Yeni statüyü döner; iş durdurulmuş değilse null.
+ */
+export async function durdurmayiKaldir(c: Db, isEmri: string, yapan: string | null): Promise<string | null> {
+  const r = (await c.query(`UPDATE is_emri e SET statu = coalesce(e.durdurma_onceki_statu, 'Aktif'), durdurma_onceki_statu = NULL, durdurma_nedeni = NULL, guncelleme_zamani = now() FROM dosya d WHERE e.kimlik = $1 AND e.statu = 'Durduruldu' AND d.kimlik = e.dosya_ref RETURNING e.statu, e.is_emri_no, e.dosya_ref, d.dosya_no`, [isEmri])).rows[0];
+  if (!r) return null;
+  if (r.statu === 'Başlangıç Kontrolünde' && !(await c.query(`SELECT 1 FROM is_karti WHERE tur = 'İşe Başlama Kontrolü' AND nesne_kimligi = $1 AND durum IN ('Bekliyor', 'İade Edildi')`, [isEmri])).rowCount) {
+    const tm = (await c.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Teknik Müdür' AND bitis_zamani IS NULL ORDER BY olusturma_zamani DESC LIMIT 1`, [r.dosya_ref])).rows[0]?.kullanici_ref as string | undefined;
+    const sahip = tm ?? yapan;
+    if (sahip) await kartAc(c, { tur: 'İşe Başlama Kontrolü', kategori: 'islem', baslik: `${r.dosya_no} · ${r.is_emri_no} · İşe Başlama Kontrolü`, ozet: 'İş başlangıç kontrolünde durdurulmuştu; durdurma kaldırıldı. Ön koşulları kontrol edip Başlanabilir veya gerekçeyle Koşullu Başlanabilir seçiniz.', sahipKullanici: sahip, nesneTuru: 'İş Emri', nesneKimligi: isEmri });
+  }
+  return r.statu as string;
+}
+
 export function sahaKayitYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
@@ -302,7 +317,7 @@ export function sahaKayitYollari(s: FastifyInstance, b: Baglam) {
       await c.query('BEGIN');
       const r = (await c.query(`INSERT INTO sapma_kaydi (is_emri_ref, dosya_ref, tur, aciklama, karar, firma_kaynakli, isg_ihlali, onaysiz_ek_is, giren_ref, hedef_tarih, sorumlu_ref, ek_test_ref, zarf_genisledi, bulgu_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING kimlik`, [e.kimlik, e.dosya_ref, g.tur, g.aciklama.trim(), g.karar, g.firmaKaynakli !== false, Boolean(g.isgIhlali), Boolean(g.onaysizEkIs), o.kullanici, g.hedef || null, (await c.query(`SELECT dosya_sorumlusu_ref r FROM dosya WHERE kimlik = $1`, [e.dosya_ref])).rows[0].r, g.ekTest ?? null, Boolean(g.zarfGenisledi), g.zarfGenisledi ? g.bulgu : null])).rows[0];
       if (g.karar === 'İşi Durdur' && ['Aktif', 'Başlangıç Kontrolünde'].includes(e.statu)) { // T3-119: Başlangıç Kontrolündeki iş de durur; firma kabulden sonra başlayamaz
-      await isEmriGuncelle(c, { kimlik: e.kimlik }, { statu: 'Durduruldu', durdurma_nedeni: g.aciklama.trim(), guncelleme_zamani: SIMDI }); await isDurduBildir(c, e, g.aciklama.trim(), g.tur === 'Güvenlik' || Boolean(g.isgIhlali), await rolVar(o.kullanici, ['Kalite Uzmanı'])); if (g.bulgu) await ekBulguBildir(c, e.dosya_ref, e.kimlik); }
+      await isEmriGuncelle(c, { kimlik: e.kimlik }, { statu: 'Durduruldu', durdurma_nedeni: g.aciklama.trim(), durdurma_onceki_statu: e.statu /* BKD-1 */, guncelleme_zamani: SIMDI }); await isDurduBildir(c, e, g.aciklama.trim(), g.tur === 'Güvenlik' || Boolean(g.isgIhlali), await rolVar(o.kullanici, ['Kalite Uzmanı'])); if (g.bulgu) await ekBulguBildir(c, e.dosya_ref, e.kimlik); }
       const ds = (await c.query(`SELECT dosya_sorumlusu_ref r FROM dosya WHERE kimlik = $1`, [e.dosya_ref])).rows[0].r;
       if (ds) await kartAc(c, { tur: 'Sapma Kaydı', kategori: 'gorev', baslik: `${e.is_emri_no} · ${g.tur} Sapması · ${g.karar}`, ozet: g.aciklama.trim().slice(0, 200), oncelik: g.karar === 'İşi Durdur' || g.isgIhlali ? 'Yüksek' : 'Normal', sahipKullanici: ds, sonZaman: g.hedef ? new Date(`${g.hedef}T18:00:00+03:00`) : undefined, nesneTuru: 'Sapma', nesneKimligi: r.kimlik });
       if (g.zarfGenisledi) { const oy = (await c.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Teknik Müdür' AND bitis_zamani IS NULL ORDER BY olusturma_zamani DESC LIMIT 1`, [e.dosya_ref])).rows[0]?.kullanici_ref ?? ds; /* İSE-1: ek iş iş emrini Teknik Müdür çıkarır */ if (oy) await kartAc(c, { tur: 'Ek İş İş Emri Gerekli', kategori: 'gorev', baslik: `${e.is_emri_no} · Onarım Zarfı Genişledi`, ozet: (await (await import('./teklif_kesif.js')).paketliAkis(c, e.dosya_ref)) ? `${g.aciklama.trim().slice(0, 110)} · Ek kapsam için firmaya keşif iş emri veriniz. Ek teklif onaylanınca Ek İş iş emri kendiliğinden onaya gider.` : g.aciklama.trim().slice(0, 200), oncelik: 'Yüksek', sahipKullanici: oy, nesneTuru: 'Sapma', nesneKimligi: r.kimlik }); }
@@ -343,14 +358,15 @@ export function sahaKayitYollari(s: FastifyInstance, b: Baglam) {
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
-      await isEmriGuncelle(c, { kimlik: e.kimlik }, { statu: 'Aktif', durdurma_nedeni: null, guncelleme_zamani: SIMDI });
+      // BKD-1 A (CEO 31.12.2026, T3-119 devamı): Başlangıç Kontrolünde durdurulan iş yeniden başlatılınca Aktif'e geçmez, Başlangıç Kontrolüne döner (0701).
+      const hedef = await durdurmayiKaldir(c, e.kimlik, o.kullanici); const basladiMi = hedef === 'Aktif';
       const kisiler = (await c.query(`SELECT kullanici_ref FROM kurulus_kullanici WHERE kurulus_ref = $1`, [e.kurulus_ref])).rows.map((r) => r.kullanici_ref as string);
       const ekip = (await c.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND bitis_zamani IS NULL AND rol IN ('Dosya Sorumlusu', 'Teknik Uzman', 'Operasyon Müdürü')`, [e.dosya_ref])).rows.map((r) => r.kullanici_ref as string);
-      await bildir(c, { olay: `is-emri-basladi:${e.kimlik}:${Date.now()}`, kullanicilar: [...new Set([...kisiler, ...ekip])], baslik: `İş Yeniden Başlatıldı: ${e.is_emri_no}`, oncelik: 'Yüksek', eposta: true, acil: true });
-      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'İş Emri Yeniden Başlatıldı', nesneTuru: 'İş Emri', nesneKimligi: e.kimlik, gerekce, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      await bildir(c, { olay: `is-emri-basladi:${e.kimlik}:${Date.now()}`, kullanicilar: [...new Set([...kisiler, ...ekip])], baslik: basladiMi ? `İş Yeniden Başlatıldı: ${e.is_emri_no}` : `Durdurma Kaldırıldı, Başlangıç Kontrolü Bekleniyor: ${e.is_emri_no}`, oncelik: 'Yüksek', eposta: true, acil: true });
+      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'İş Emri Yeniden Başlatıldı', nesneTuru: 'İş Emri', nesneKimligi: e.kimlik, yeni: { statu: hedef }, gerekce, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await (await import('./ihbar.js')).doganGorevEsitle(c, e.dosya_ref); // TST2-02: "Durdurulan İş İçin Firmaya Talimat Ver" görevi iş yeniden başlayınca kapanır
       await c.query('COMMIT');
-      return { statu: 'Aktif' };
+      return { statu: hedef };
     } catch (x) { await c.query('ROLLBACK').catch(() => {}); throw x; } finally { c.release(); }
   });
 
