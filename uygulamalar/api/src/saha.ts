@@ -38,11 +38,12 @@ const GENEL_KALEMLER = ['Genel – Baş', 'Genel – Kıç', 'Genel – Sancak',
  * YG-135, YG-613, DNT-29, S7: kontrol listesinin onayı (hazırlayan dışındaki kişi). Hata varsa [kod, ileti] döner. Uç (POST /kontrol-listesi/:id/tamamla) ve
  * F4 teknik kabul onayı (teknik_kabul.ts) aynı kuralı kullanır.
  */
-export async function kontrolListesiTamamla(db: Baglam['db'] | PoolClient, id: string, kullanici: string, eksikler?: string): Promise<[number, string] | null> {
+export async function kontrolListesiTamamla(db: Baglam['db'] | PoolClient, id: string, kullanici: string, eksikler?: string, nihaiKabul = false): Promise<[number, string] | null> {
   const k = (await db.query(`SELECT dosya_ref, hazirlayan_ref, statu FROM kontrol_listesi_kaydi WHERE kimlik = $1`, [id])).rows[0];
   if (!k) return [404, 'Kayıt bulunamadı veya erişim yetkiniz yok.'];
   if (k.statu === 'İptal') return [409, 'Kontrol listesi iptal edilmiştir.']; // S7
-  if (k.hazirlayan_ref === kullanici) return [403, 'Onayın hazırlayan dışında bir kişi tarafından verilmesini rica ederiz.'];
+  // SDL-K5: riskli olmayan dosyada Teknik Uzmanın teknik kabulü nihai kabuldür; liste hazırlayanın kabulüyle tamamlanır (nihaiKabul).
+  if (k.hazirlayan_ref === kullanici && !nihaiKabul) return [403, 'Onayın hazırlayan dışında bir kişi tarafından verilmesini rica ederiz.'];
   const m = (await db.query(`SELECT sonuc FROM kontrol_listesi_maddesi WHERE kayit_ref = $1`, [id])).rows;
   if (m.some((x) => !x.sonuc)) return [409, 'Tüm maddeleri yanıtlayınız.'];
   if (m.some((x) => x.sonuc === 'Hayır') && !eksikler?.trim()) return [400, 'Hayır yanıtlı madde varken eksikler alanı zorunludur.'];

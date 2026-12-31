@@ -37,13 +37,33 @@ async function onayciSec(db: Db, dosya: string): Promise<{ sahipKullanici: strin
   return { sahipRol: await rolId(db, KM) };
 }
 
-/** Teknik Kabul Onayı kartı: kabul bekleyen iş emri kalmadıysa ve nihai kabul yoksa bir kez açılır; açıksa sahibi güncel kurala göre yenilenir. */
-export async function teknikKabulKartiEsitle(db: Db, dosya: string): Promise<void> {
+/** SDL-K5 (CEO 31.12.2026): ikinci imza yalnız riskli dosyada istenir: öncelik Kritik ya da onarım ve ek iş emirlerinin firma bedeli toplamı eşiğin üstü. */
+export async function teknikKabulRiskli(db: Db, dosya: string): Promise<boolean> {
+  const r = (await db.query(`SELECT d.oncelik, (SELECT coalesce(sum(firma_bedeli_eur), 0) FROM is_emri e WHERE e.dosya_ref = d.kimlik AND e.is_emri_turu IN ('ON', 'EK') AND e.statu NOT IN ('Taslak', 'İptal', 'Yerine Geçti')) toplam,
+      (SELECT deger FROM sistem_parametresi WHERE kod = 'teknik_kabul_ikinci_imza_esik_eur') esik FROM dosya d WHERE d.kimlik = $1`, [dosya])).rows[0];
+  if (!r) return true;
+  return r.oncelik === 'Kritik' || Number(r.toplam) > Number(r.esik ?? 10000);
+}
+
+/**
+ * Teknik Kabul Onayı kartı: kabul bekleyen iş emri kalmadıysa ve nihai kabul yoksa bir kez açılır; açıksa sahibi güncel kurala göre yenilenir.
+ * SDL-K5: riskli olmayan dosyada kart açılmaz; Teknik Uzmanın teknik kabulü nihai kabul olur (kontrol listesi, garanti varsayılanı, nihai kabul ve Teslim aşaması
+ * kendiliğinden). Kendiliğinden onay bir engelle (açık uygunsuzluk, açık iş kalemi, Hayır yanıtlı madde vb.) tamamlanamazsa kart bugünkü gibi açılır.
+ */
+export async function teknikKabulKartiEsitle(db: Db, dosya: string, yapan?: string): Promise<void> {
   const d = (await db.query(`SELECT dosya_no, oncelik, statu FROM dosya WHERE kimlik = $1`, [dosya])).rows[0];
   if (!d || d.statu !== 'Aktif') return;
   if (await kabulBekleyen(db, dosya)) return;
   if (!(await db.query(`SELECT 1 FROM is_emri WHERE dosya_ref = $1 AND is_emri_turu IN ('ON', 'EK') AND statu NOT IN ('Taslak', 'İç Onayda', 'İptal', 'Yerine Geçti') AND teknik_kabul_sonucu = ANY($2) LIMIT 1`, [dosya, KABULLU])).rowCount) return;
   if ((await db.query(`SELECT 1 FROM kabul_kaydi WHERE dosya_ref = $1 AND kabul_turu = 'Nihai Kabul' LIMIT 1`, [dosya])).rowCount) return;
+  if (yapan && !(await teknikKabulRiskli(db, dosya)) && !(await db.query(`SELECT 1 FROM is_karti WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor' LIMIT 1`, [TEKNIK_KABUL_ONAYI, dosya])).rowCount) {
+    await db.query('SAVEPOINT sdl_k5');
+    try {
+      const n = await teknikKabulOnayCekirdek(db as PoolClient, dosya, yapan, undefined, true);
+      if (!('hata' in n)) { await db.query('RELEASE SAVEPOINT sdl_k5'); return; }
+      await db.query('ROLLBACK TO SAVEPOINT sdl_k5');
+    } catch { await db.query('ROLLBACK TO SAVEPOINT sdl_k5'); }
+  }
   const sahip = await onayciSec(db, dosya);
   const acik = (await db.query(`SELECT kimlik, sahip_kullanici_ref, sahip_rol_ref FROM is_karti WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor' LIMIT 1`, [TEKNIK_KABUL_ONAYI, dosya])).rows[0];
   if (acik) {
@@ -77,7 +97,7 @@ export async function teknikKabulSonrasi(havuz: Pool, isEmri: string, yapan: str
       catch (x) { await c.query('ROLLBACK TO SAVEPOINT f4_kontrol'); engel = (x as Error).message; }
       if (engel && e.dosya_sorumlusu_ref && !(await c.query(`SELECT 1 FROM is_karti WHERE tur = 'Aşama Kapısı Eksiği' AND nesne_kimligi = $1 AND ozet = $2 AND durum NOT IN ('Tamamlandı', 'İptal')`, [e.dosya_ref, engel])).rowCount)
         await kartAc(c, { tur: 'Aşama Kapısı Eksiği', kategori: 'gorev', baslik: `${e.dosya_no} · Kontrol Aşamasına Geçiş İçin Eksik`, ozet: engel, oncelik: e.oncelik === 'Kritik' ? 'Kritik' : 'Normal', sahipKullanici: e.dosya_sorumlusu_ref, nesneTuru: 'Dosya', nesneKimligi: e.dosya_ref });
-      await teknikKabulKartiEsitle(c, e.dosya_ref);
+      await teknikKabulKartiEsitle(c, e.dosya_ref, yapan);
     }
     await c.query('COMMIT');
     if (kapandi) await (await import('./karne.js')).performansOlayIsle(havuz, e.kimlik); // YG-350: karne her iş emri kapanışında güncellenir
@@ -93,6 +113,33 @@ export async function garantiVarsayilani(c: Db, dosya: string): Promise<boolean>
   await dosyaAlanYaz(c, dosya, { garanti_tanimli: true, garanti_suresi_ay: ONERILEN_GARANTI_AY, garanti_kapsami: kapsam, garanti_karar_veren_ref: null, garanti_karar_zamani: SIMDI });
   await izYaz(c, { aktor: null, eylem: 'Garanti Tanımlandı', nesneTuru: 'Dosya', nesneKimligi: dosya, yeni: { sureAy: ONERILEN_GARANTI_AY, kapsam }, gerekce: 'F4: kendiliğinden, mevcut kuralın önerilen değeri (YG-870); Dosya Sorumlusu nihai kabulden önce değiştirebilir', sonuc: 'Başarılı', kanal: 'Sistem' });
   return true;
+}
+
+/**
+ * Teknik Kabul Onayının çekirdeği (açık işlem içinde): Uygulama aşamasındaysa Kontrol'e geçiş, kontrol listesi onayı, garanti varsayılanı, nihai kabul, kartların kapanması
+ * ve Teslim aşaması. kendiliginden: SDL-K5 riskli olmayan dosyada Teknik Uzmanın teknik kabulü nihai kabuldür; kontrol listesi hazırlayanın kabulüyle tamamlanır.
+ */
+export async function teknikKabulOnayCekirdek(c: PoolClient, id: string, kullanici: string, eksikler: string | undefined, kendiliginden: boolean, iz: { oturum?: string; adres?: string; iliski?: string } = {}): Promise<{ hata: [number, string]; yon?: object } | { asama: string; garantiBaslangic: string | null; garantiKendiliginden: boolean; teslimEngeli: string | null }> {
+  const d = (await c.query(`SELECT asama FROM dosya WHERE kimlik = $1`, [id])).rows[0];
+  if (d.asama === 'Uygulama') { const e = await asamaKendiliginden(c, id, 'Kontrol', 'Onarım tamamlandı; teknik kabul verildi', kullanici); if (e) return { hata: [409, e] }; }
+  const taslak = (await c.query(`SELECT kimlik FROM kontrol_listesi_kaydi WHERE dosya_ref = $1 AND statu = 'Taslak' ORDER BY olusturma_zamani`, [id])).rows;
+  const { kontrolListesiTamamla } = await import('./saha.js');
+  for (const k of taslak) { const h = await kontrolListesiTamamla(c, k.kimlik, kullanici, eksikler, kendiliginden); if (h) return { hata: h }; }
+  const garanti = await garantiVarsayilani(c, id);
+  const n = await (await import('./kalite.js')).nihaiKabulYap(c, id, kullanici);
+  if ('hata' in n) return { hata: n.hata, yon: (await import('./kalite.js')).kabulEngeliYonu(n.hata[1]) }; // ZOR-1
+  await kartlariKapat(c, { tur: TEKNIK_KABUL_ONAYI, nesne: id, durum: ['Bekliyor'] });
+  await kartlariKapat(c, { tur: 'Garanti Kararı', nesne: id, durum: ['Bekliyor'] });
+  // Teslim aşaması kendiliğinden; kapı engeli onayı geri almaz, eksik Dosya Sorumlusuna görev olur.
+  await c.query('SAVEPOINT f4_teslim');
+  let engel: string | null = null;
+  try { engel = await asamaKendiliginden(c, id, 'Teslim', 'Kontrol listesi ve nihai kabul tamamlandı', kullanici); await c.query('RELEASE SAVEPOINT f4_teslim'); }
+  catch (x) { await c.query('ROLLBACK TO SAVEPOINT f4_teslim'); engel = (x as Error).message; }
+  const dd = (await c.query(`SELECT dosya_no, oncelik, dosya_sorumlusu_ref, asama FROM dosya WHERE kimlik = $1`, [id])).rows[0];
+  if (engel && dd.dosya_sorumlusu_ref && !(await c.query(`SELECT 1 FROM is_karti WHERE tur = 'Aşama Kapısı Eksiği' AND nesne_kimligi = $1 AND ozet = $2 AND durum NOT IN ('Tamamlandı', 'İptal')`, [id, engel])).rowCount)
+    await kartAc(c, { tur: 'Aşama Kapısı Eksiği', kategori: 'gorev', baslik: `${dd.dosya_no} · Teslim Aşamasına Geçiş İçin Eksik`, ozet: engel, oncelik: dd.oncelik === 'Kritik' ? 'Kritik' : 'Normal', sahipKullanici: dd.dosya_sorumlusu_ref, nesneTuru: 'Dosya', nesneKimligi: id });
+  await izYaz(c, { aktor: kendiliginden ? null : kullanici, eylem: kendiliginden ? 'Teknik Kabul Nihai (İkinci İmzasız)' : 'Teknik Kabul Onayı', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { kontrolListesi: taslak.length, garantiKendiliginden: garanti, garantiBaslangic: n.garantiBaslangic, asama: dd.asama }, ...(kendiliginden ? { gerekce: 'SDL-K5: riskli olmayan dosyada Teknik Uzmanın teknik kabulü nihai kabuldür', kanal: 'Sistem' as const } : {}), ...iz, sonuc: 'Başarılı' });
+  return { asama: dd.asama, garantiBaslangic: n.garantiBaslangic, garantiKendiliginden: garanti, teslimEngeli: engel };
 }
 
 export function teknikKabulYollari(s: FastifyInstance, b: Baglam) {
@@ -143,26 +190,10 @@ export function teknikKabulYollari(s: FastifyInstance, b: Baglam) {
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
-      const dur = async (k: number, h: string) => { await c.query('ROLLBACK'); return y.code(k).send({ hata: h }); };
-      if (d.asama === 'Uygulama') { const e = await asamaKendiliginden(c, id, 'Kontrol', 'Onarım tamamlandı; teknik kabul verildi', o.kullanici); if (e) return dur(409, e); }
-      const { kontrolListesiTamamla } = await import('./saha.js');
-      for (const k of taslak) { const h = await kontrolListesiTamamla(c, k.kimlik, o.kullanici, eksikler); if (h) return dur(h[0], h[1]); }
-      const garanti = await garantiVarsayilani(c, id);
-      const n = await (await import('./kalite.js')).nihaiKabulYap(c, id, o.kullanici);
-      if ('hata' in n) { await c.query('ROLLBACK'); return y.code(n.hata[0]).send({ hata: n.hata[1], ...(await import('./kalite.js')).kabulEngeliYonu(n.hata[1]) }); } // ZOR-1
-      await kartlariKapat(c, { tur: TEKNIK_KABUL_ONAYI, nesne: id, durum: ['Bekliyor'] });
-      await kartlariKapat(c, { tur: 'Garanti Kararı', nesne: id, durum: ['Bekliyor'] });
-      // Teslim aşaması kendiliğinden; kapı engeli onayı geri almaz, eksik Dosya Sorumlusuna görev olur.
-      await c.query('SAVEPOINT f4_teslim');
-      let engel: string | null = null;
-      try { engel = await asamaKendiliginden(c, id, 'Teslim', 'Kontrol listesi ve nihai kabul tamamlandı', o.kullanici); await c.query('RELEASE SAVEPOINT f4_teslim'); }
-      catch (x) { await c.query('ROLLBACK TO SAVEPOINT f4_teslim'); engel = (x as Error).message; }
-      const dd = (await c.query(`SELECT dosya_no, oncelik, dosya_sorumlusu_ref, asama FROM dosya WHERE kimlik = $1`, [id])).rows[0];
-      if (engel && dd.dosya_sorumlusu_ref && !(await c.query(`SELECT 1 FROM is_karti WHERE tur = 'Aşama Kapısı Eksiği' AND nesne_kimligi = $1 AND ozet = $2 AND durum NOT IN ('Tamamlandı', 'İptal')`, [id, engel])).rowCount)
-        await kartAc(c, { tur: 'Aşama Kapısı Eksiği', kategori: 'gorev', baslik: `${dd.dosya_no} · Teslim Aşamasına Geçiş İçin Eksik`, ozet: engel, oncelik: dd.oncelik === 'Kritik' ? 'Kritik' : 'Normal', sahipKullanici: dd.dosya_sorumlusu_ref, nesneTuru: 'Dosya', nesneKimligi: id });
-      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Teknik Kabul Onayı', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { kontrolListesi: taslak.length, garantiKendiliginden: garanti, garantiBaslangic: n.garantiBaslangic, asama: dd.asama }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      const n = await teknikKabulOnayCekirdek(c, id, o.kullanici, eksikler, false, { oturum: o.oturum, adres: i.ip, iliski: i.id });
+      if ('hata' in n) { await c.query('ROLLBACK'); return y.code(n.hata[0]).send({ hata: n.hata[1], ...(n.yon ?? {}) }); }
       await c.query('COMMIT');
-      return { asama: dd.asama, garantiBaslangic: n.garantiBaslangic, garantiKendiliginden: garanti, teslimEngeli: engel };
+      return n;
     } catch (x) { await c.query('ROLLBACK').catch(() => {}); throw x; } finally { c.release(); }
   });
 }

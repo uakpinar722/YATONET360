@@ -195,18 +195,21 @@ describe('F4: paketli sigortalı dosya onarımdan arşive', () => {
     for (const m of kl.json().maddeler) expect((await o.ist('POST', `/api/kontrol-listesi/${kl.json().kimlik}/madde`, tu, { madde: m, sonuc: 'Evet', kanit })).statusCode).toBe(200);
     const tk = await o.ist('POST', `/api/is-emri/${S.on}/teknik-kabul`, tu, { sonuc: 'Kabul' }); expect(tk.statusCode, tk.body).toBe(200);
     expect((await satir('is_emri', S.on!)).statu).toBe('Kapalı');
-    expect((await dosya()).asama).toBe('Kontrol');
-    const kart = (await kartlar('Teknik Kabul Onayı', S.dosya!))[0];
-    expect(kart).toMatchObject({ durum: 'Bekliyor', sahip_kullanici_ref: o.K.ty });
-    const ekran = (await o.ist('GET', `/api/dosya/${S.dosya}/teknik-kabul`, ty)).json();
-    expect(ekran).toMatchObject({ onaylar: true, onayBekliyor: true, nihaiKabul: false }); expect(ekran.kontrolListeleri[0].statu).toBe('Taslak');
-    expect((await o.ist('GET', `/api/dosya/${S.dosya}/teknik-kabul`, tu)).json().onaylar).toBe(false); // listeyi dolduran onaylayamaz
-    const r = await o.ist('POST', `/api/dosya/${S.dosya}/teknik-kabul-onayi`, ty, {}); expect(r.statusCode, r.body).toBe(200);
-    expect(r.json()).toMatchObject({ asama: 'Teslim', garantiKendiliginden: true, teslimEngeli: null });
-    expect((await satir('kontrol_listesi_kaydi', kl.json().kimlik))).toMatchObject({ statu: 'Tamamlandı', onaylayan_ref: o.K.ty });
+    // SDL-K5: öncelik Kritik değil ve iş emri toplamı eşiğin (10.000 EUR) altında; ikinci imza istenmez, Teknik Uzmanın teknik kabulü nihai kabuldür.
+    const { teknikKabulRiskli } = await import('../src/teknik_kabul.js');
+    expect(await teknikKabulRiskli(o.db, S.dosya!)).toBe(false);
+    { const eski = (await dosya()).oncelik; // Kritik öncelikte ya da eşik üstü toplamda ikinci imza istenir (kart açılır)
+      await o.sup.query(`UPDATE dosya SET oncelik = 'Kritik' WHERE kimlik = $1`, [S.dosya]); expect(await teknikKabulRiskli(o.db, S.dosya!)).toBe(true);
+      await o.sup.query(`UPDATE dosya SET oncelik = $2 WHERE kimlik = $1`, [S.dosya, eski]);
+      await o.sup.query(`UPDATE sistem_parametresi SET deger = 1 WHERE kod = 'teknik_kabul_ikinci_imza_esik_eur'`); expect(await teknikKabulRiskli(o.db, S.dosya!)).toBe(true);
+      await o.sup.query(`UPDATE sistem_parametresi SET deger = 10000 WHERE kod = 'teknik_kabul_ikinci_imza_esik_eur'`); }
+    expect(await kartlar('Teknik Kabul Onayı', S.dosya!)).toEqual([]);
+    expect((await satir('kontrol_listesi_kaydi', kl.json().kimlik))).toMatchObject({ statu: 'Tamamlandı', onaylayan_ref: o.K.tu });
     expect(await dosya()).toMatchObject({ garanti_tanimli: true, garanti_suresi_ay: 12, garanti_karar_veren_ref: null, asama: 'Teslim' });
     expect((await o.sup.query(`SELECT garanti_baslangic FROM kabul_kaydi WHERE dosya_ref = $1 AND kabul_turu = 'Nihai Kabul'`, [S.dosya])).rows[0].garanti_baslangic).not.toBeNull();
-    expect((await kartlar('Teknik Kabul Onayı', S.dosya!))[0].durum).toBe('Tamamlandı');
+    expect((await o.sup.query(`SELECT 1 FROM denetim_izi WHERE nesne_kimligi = $1 AND eylem = 'Teknik Kabul Nihai (İkinci İmzasız)'`, [S.dosya])).rowCount).toBe(1);
+    expect((await o.ist('GET', `/api/dosya/${S.dosya}/teknik-kabul`, ty)).json()).toMatchObject({ onaylar: false, onayBekliyor: false, nihaiKabul: true });
+    expect((await o.ist('POST', `/api/dosya/${S.dosya}/teknik-kabul-onayi`, ty, {})).statusCode).toBe(409); // nihai kabul kaydedildi
     expect(await kartlar('Garanti Kararı', S.dosya!)).toEqual([]);
   });
 

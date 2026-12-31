@@ -490,21 +490,19 @@ describe('Sigortalı hasar dosyası kılavuzu (DNT-21): ihbardan arşive, R01 de
     const r54 = await o.ist('POST', `/api/is-emri/${S.onarimIE}/teknik-kabul`, t, { sonuc: 'Kabul' });
     beklenen(56, r54.statusCode === 200, `TOD teknik kabul veremedi (${r54.statusCode} ${r54.body.slice(0, 200)})`);
     beklenen(56, (await ieDurum(S.onarimIE!)) === 'Kapalı', `F4: teknik kabulden sonra iş emri ${await ieDurum(S.onarimIE!)} (beklenen: kendiliğinden Kapalı)`);
-    beklenen(56, (await dosyaDurumu()).asama === 'Kontrol', `F4: teknik kabulden sonra dosya ${(await dosyaDurumu()).asama} aşamasında (beklenen: kendiliğinden Kontrol; kapı: ${((await kartAl('Aşama Kapısı Eksiği', S.dosya)) as unknown as { ozet?: string } | undefined)?.ozet ?? '—'})`);
+    // SDL-K5: dosya riskli değil (Kritik değil, iş emri toplamı eşiğin altında); Teknik Uzmanın teknik kabulü nihai kabuldür, dosya kendiliğinden Teslim aşamasına geçer.
+    beklenen(56, (await dosyaDurumu()).asama === 'Teslim', `SDL-K5: teknik kabulden sonra dosya ${(await dosyaDurumu()).asama} aşamasında (beklenen: kendiliğinden Teslim; kapı: ${((await kartAl('Aşama Kapısı Eksiği', S.dosya)) as unknown as { ozet?: string } | undefined)?.ozet ?? '—'})`);
     await onizlemeTemiz('D');
   });
 
   it('E. Kontrol ve Teslim (adım 57–64)', async () => {
     const g = await gir('gmy'); const h = await gir('hud');
     // 57. Test gerekmiyor (kılavuz: "gerekiyorsa"); açılmaz.
-    // 58–61. F4: tek "Teknik Kabul Onayı" kartı. Listeyi dolduran TOD dosyanın Teknik Müdürü de olduğundan görev ayrılığı gereği kart Hukuk, Risk ve Uyum Direktörüne (HUD) düşer.
-    // HUD tek Onayla ile kontrol listesini onaylar, garanti kararı yoksa önerilen 12 ay kendiliğinden tanımlanır, nihai kabul kaydedilir; dosya Teslim aşamasına kendiliğinden geçer.
-    const k58 = await kartDusmeli(58, 'Teknik Kabul Onayı', S.dosya, ['hud'], 'Teknik Kabul Onayı');
-    beklenen(58, (await o.ist('POST', `/api/dosya/${S.dosya}/teknik-kabul-onayi`, await gir('tod'), {})).statusCode !== 200, 'listeyi dolduran TOD teknik kabul onayını verebildi');
-    const r58 = await o.ist('POST', `/api/dosya/${S.dosya}/teknik-kabul-onayi`, h, {});
-    beklenen(58, r58.statusCode === 200, `HUD teknik kabul onayını veremedi (${r58.statusCode} ${r58.body.slice(0, 200)})`);
-    if (k58) beklenen(58, !(await kartAl('Teknik Kabul Onayı', S.dosya)), 'Teknik Kabul Onayı kartı kapanmadı');
-    beklenen(58, (await o.sup.query(`SELECT count(*)::int n FROM kontrol_listesi_kaydi WHERE dosya_ref = $1 AND statu = 'Tamamlandı' AND onaylayan_ref = $2`, [S.dosya, K.hud])).rows[0].n === 1, 'kontrol listesi HUD onayıyla Tamamlandı olmadı');
+    // 58–61. SDL-K5 (CEO 31.12.2026): riskli olmayan dosyada ikinci imza istenmez; "Teknik Kabul Onayı" kartı açılmaz. Teknik Uzmanın (TOD) teknik kabulüyle kontrol listesi
+    // tamamlanır, garanti kararı yoksa önerilen 12 ay kendiliğinden tanımlanır, nihai kabul kaydedilir ve dosya Teslim aşamasına kendiliğinden geçer.
+    beklenen(58, !(await o.sup.query(`SELECT 1 FROM is_karti WHERE tur = 'Teknik Kabul Onayı' AND nesne_kimligi = $1`, [S.dosya])).rowCount, 'SDL-K5: riskli olmayan dosyada Teknik Kabul Onayı kartı açıldı');
+    beklenen(58, (await o.sup.query(`SELECT count(*)::int n FROM kontrol_listesi_kaydi WHERE dosya_ref = $1 AND statu = 'Tamamlandı' AND onaylayan_ref = $2`, [S.dosya, K.tod])).rows[0].n === 1, 'kontrol listesi teknik kabulle Tamamlandı olmadı');
+    void h;
     const gr = (await o.sup.query(`SELECT garanti_tanimli, garanti_suresi_ay FROM dosya WHERE kimlik = $1`, [S.dosya])).rows[0];
     beklenen(59, gr.garanti_tanimli === true && gr.garanti_suresi_ay === 12, `F4: garanti kendiliğinden tanımlanmadı (${JSON.stringify(gr)})`);
     beklenen(60, Boolean((await o.sup.query(`SELECT 1 FROM kabul_kaydi WHERE dosya_ref = $1 AND kabul_turu = 'Nihai Kabul' AND garanti_baslangic IS NOT NULL`, [S.dosya])).rowCount), 'nihai kabul ve garanti başlangıcı kaydedilmedi');
