@@ -15,7 +15,7 @@ export function IcKayitlar({ dosya }: { dosya: string }) {
   // BLS-1 (CEO 31.12.2026): satır kart görünümünde: solda belge adı kalın, altında küçük gri "kod · (sürüm/no) · tarih"; en sağda PDF simgeli "A4 Çıktı".
   // Dosya no sayfada zaten yazdığı için satırda tekrar edilmez.
   return <Blok baslik="İç Kayıtlar" sade><ul className="belge-kartlar">
-    {l.map((k) => { const alt = [k.kod, /^LGM-d{4}-d{2}-d{4}$/.test(k.etiket) ? null : k.etiket, k.zaman ? new Date(k.zaman).toLocaleDateString('tr-TR') : null].filter(Boolean).join(' · ');
+    {l.map((k) => { const alt = [k.kod, /^LGM-\d{4}-\d{2}-\d{4}$/.test(k.etiket) ? null : k.etiket, k.zaman ? new Date(k.zaman).toLocaleDateString('tr-TR') : null].filter(Boolean).join(' · ');
       return <li key={`${k.kod}-${k.nesne}`} className="belge-kart"><div className="bk-govde"><b className="bk-ad">{k.tur}</b><small className="bk-alt">{alt}</small></div>
         <div className="bk-islem"><a className="bk-dugme bk-pdf" href={`/api/dosya/${dosya}/ic-kayit/${k.kod}/${k.nesne}`} target="_blank" rel="noreferrer" title="A4 çıktıyı yeni sekmede PDF olarak açar"><PdfMini /><span>A4 Çıktı</span></a></div></li>; })}
   </ul></Blok>;

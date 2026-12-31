@@ -51,7 +51,7 @@ function dugmeVar(n: ReactNode): boolean {
   if (!isValidElement(n)) return false;
   const o = n as Oge; const t = o.type;
   if (typeof t !== 'string') return t !== Fragment || dugmeVar(o.props.children as ReactNode);
-  if (t === 'button' || (t === 'a' && /btn2?/.test(String(o.props.className ?? '')))) return true;
+  if (t === 'button' || (t === 'a' && /\bbtn2?\b/.test(String(o.props.className ?? '')))) return true;
   return o.props.children !== undefined && dugmeVar(o.props.children as ReactNode);
 }
 function islemAyir(baslikSatiri: Oge, satirlar: Oge[]): { baslik: Oge; satirlar: Oge[] } | null {
