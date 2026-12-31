@@ -88,6 +88,23 @@ describe('İZL-8: teklif onayından sonra kapsam cetveli revize edilmez; ret ve 
   });
 });
 
+describe('SDL-2 (0169 hatası): paketli dosyada elle kapsam cetveli sürümü açılmaz', () => {
+  it('paket kontroldeyken ve onaylı paketin kararı yokken 409; yönlendirme paket ekranına', async () => {
+    const d = await o.dosyaAc(); await ekip(d.kimlik); const tu = await o.gir('tu'); const u = `/api/dosya/${d.kimlik}/cetvel`;
+    const SATIR = [{ aciklama: 'Laminasyon', nitelik: 'Onarım', bedel: 'İşçilik', miktar: 2, birim: 'saat', olcut: 'Kabarma yok' }];
+    const c1 = await o.ist('POST', u, tu, { satirlar: SATIR }); expect(c1.statusCode, c1.body).toBe(200);
+    const pf = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, olusturan_ref) VALUES ($1,$2,'Çözüm Ortağı',$3) RETURNING kimlik`, [`S-SD${Date.now()}`, `SDL Firma ${Date.now()}`, o.K.ds])).rows[0].kimlik;
+    const pe = (await o.sup.query(`INSERT INTO is_emri (is_emri_no, is_emri_turu, dosya_ref, kurulus_ref, uygulama_yeri, kapsam, statu, hazirlayan_ref) VALUES ($1,'KN',$2,$3,'M','Keşif','Aktif',$4) RETURNING kimlik`, [`${d.dosyaNo}-KN-SD`, d.kimlik, pf, o.K.tm])).rows[0].kimlik;
+    const pr = (await o.sup.query(`INSERT INTO firma_teknik_raporu (rapor_no, dosya_ref, is_emri_ref, kurulus_ref, inceleme_tarihi, bulgular, onerilen_islemler, tahmini_sure_gun, firma_degerlendirmesi, giren_ref) VALUES ($1,$2,$3,$4,current_date,'B','Ö',3,'D',$5) RETURNING kimlik`, [`${d.dosyaNo}-FR-SD`, d.kimlik, pe, pf, o.K.ds])).rows[0].kimlik;
+    const pt = (await o.sup.query(`INSERT INTO firma_fiyat_teklifi (teklif_no, dosya_ref, kurulus_ref, gecerlilik, giren_ref) VALUES ($1,$2,$3,current_date + 30,$4) RETURNING kimlik`, [`${d.dosyaNo}-FT-SD`, d.kimlik, pf, o.K.ds])).rows[0].kimlik;
+    const p = (await o.sup.query(`INSERT INTO kesif_paketi (dosya_ref, is_emri_ref, kurulus_ref, surum, durum, firma_raporu_ref, cetvel_ref, firma_teklifi_ref, giren_ref) VALUES ($1,$2,$3,1,'Kontrolde',$4,$5,$6,$7) RETURNING kimlik`, [d.kimlik, pe, pf, pr, c1.json().kimlik, pt, o.K.ds])).rows[0].kimlik;
+    const r1 = await o.ist('POST', u, tu, { satirlar: SATIR }); expect(r1.statusCode).toBe(409); expect(r1.json().hata).toContain('Keşif Paketi bölümünde');
+    await o.sup.query(`UPDATE kesif_paketi SET durum = 'Onaylandı' WHERE kimlik = $1`, [p]);
+    const r2 = await o.ist('POST', u, tu, { satirlar: SATIR }); expect(r2.statusCode).toBe(409); expect(r2.json().hata).toContain('Firmadan Revize Teklif İste');
+    expect((await o.ist('GET', `/api/dosya/${d.kimlik}/teklifler`, tu)).json().cetvelKilidi).toContain('Firmadan Revize Teklif İste');
+  });
+});
+
 describe('HKD-1, HKD-2: firma hakediş ekranı; ara hakediş doğrulanmış ilerleme ve yarı tavanla sınırlı, nihai kalanın tamamı', () => {
   it('ilerleme tavanı; yarı tavana avans ve Ek İş sayılır; nihai kalan tutarı öder, sonra form kapanır', async () => {
     const { ana } = await import('./yardimci.js'); const { COOKIE_ADI } = await import('../src/ayarlar.js'); const { totpKodu, suankiAdim } = await import('../src/kripto.js');

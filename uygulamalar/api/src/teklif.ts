@@ -227,13 +227,19 @@ kapanisKaydet('Kartela Sürümü', async (c, k, karar) => {
 });
 
 /** İZL-8 (DMO-10 sınırı; yalnız onaylı keşif paketli dosyada): ana teklif kararlandıktan (onay) ya da ona dayanan iş emri açıldıktan sonra kapsam cetveli revize edilmez; kapsam değişikliği ek keşifle (F6-K2) yapılır. Karardan önce revize serbesttir. */
+export const CETVEL_PAKET_KONTROL_METNI = 'Bu dosyada kapsam keşif paketinden gelir; düzeltmeyi Keşif Paketi bölümünde ilgili satırda yapınız.';
+export const CETVEL_PAKET_REVIZE_METNI = 'Bu dosyada kapsam keşif paketinden gelir; kapsam değişecekse Keşif Paketi bölümünde Firmadan Revize Teklif İste deyiniz. Firmanın yeni paketi onaylanınca teklif kendiliğinden yenilenir.';
 export const CETVEL_KILIT_METNI = 'Teklif onaylandıktan sonra kapsam değişikliği ek keşif ile yapılır: Teknik Durum ve Ek İş → Ek Keşif İş Emri Ver.';
 export async function cetvelKilidi(db: Pool | PoolClient, dosya: string): Promise<string | null> {
   // F6a-K2: kilit yalnız keşif paketli dosyada; paketsiz (eski) dosyada elle cetvel ve Ek Fiyat Teklifi yolu açık kalır.
+  // SDL-2 (CEO 31.12.2026, 4.1; 0169 hatası): paketli dosyada kapsam cetveli paketten doğar, elle yeni cetvel sürümü açılmaz. Paket kontroldeyken düzeltme paket satırında,
+  // paket onaylandıktan sonra karara kadar "Firmadan Revize Teklif İste" ile yapılır. Elle açılan Rev.2 onaylanınca onay bekleyen teklifin cetveli eskiyordu; parasal onaydan
+  // sonra gönderim hazırlanamıyor, kılavuza aykırı "Müşteriye Gönder" görevi açılıyor ve dosya Teklif aşamasında kalıyordu.
+  if ((await db.query(`SELECT 1 FROM kesif_paketi WHERE dosya_ref = $1 AND durum = 'Kontrolde' LIMIT 1`, [dosya])).rowCount) return CETVEL_PAKET_KONTROL_METNI;
   if (!(await db.query(`SELECT 1 FROM kesif_paketi WHERE dosya_ref = $1 AND durum = 'Onaylandı' LIMIT 1`, [dosya])).rowCount) return null;
   const r = (await db.query(`SELECT 1 FROM fiyat_teklifi f WHERE f.dosya_ref = $1 AND f.ana_teklif_ref IS NULL AND f.teklif_turu = 'Fiyat Teklifi' AND f.statu NOT IN ('İptal', 'Yerine Geçti')
       AND ((f.statu = 'Karar' AND f.karar IN ('Tam Onay', 'Kısmi Onay', 'Koşullu Onay', 'Süre Dolumu Kabulü')) OR EXISTS (SELECT 1 FROM is_emri e WHERE e.teklif_ref = f.kimlik AND e.statu NOT IN ('İptal', 'Yerine Geçti'))) LIMIT 1`, [dosya])).rowCount;
-  return r ? CETVEL_KILIT_METNI : null;
+  return r ? CETVEL_KILIT_METNI : CETVEL_PAKET_REVIZE_METNI;
 }
 
 kapanisKaydet('Kapsam Cetveli', async (c, k, karar, yapan) => {
