@@ -30,6 +30,7 @@ const statu = async (id: string) => (await o.sup.query(`SELECT statu, asama, kap
 
 beforeAll(async () => {
   o = await ortamKur('yatonet360_test_uctan_uca', KADRO);
+  await o.sup.query(`UPDATE sistem_parametresi SET deger = 0 WHERE kod = 'teklif_parasal_onay_esik_eur'`); // SDL-K12: bu dosya parasal onay zincirini yürütür; eşik 0 ile eski davranış korunur
   await o.sup.query(`INSERT INTO sigorta_kullanici VALUES ($1,'SG')`, [o.K.sc]);
   firmaC = await firmaGir();
   firma = ok(await o.ist('POST', '/api/firma', await o.gir('sc'), { unvan: 'Uçtan Uca Tersane A.Ş.', rol: 'Çözüm Ortağı' })).kimlik;

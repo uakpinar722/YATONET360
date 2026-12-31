@@ -159,7 +159,7 @@ async function kesinlestir(c: PoolClient, p: any, iz: IzBaglami): Promise<{ tekl
   for (const [n, s] of satirlar.entries()) await gereklilikSatiriEkleKesif(c, [kp.kimlik, `KM${String(n + 1).padStart(2, '0')}`, `${s.satir_kodu} · ${s.aciklama}`, s.kabul_olcutu]);
   await kaliteUzmaniAtamaGorevi(c, { dosya_ref: p.dosya_ref, dosya_no: d.dosya_no, oncelik: d.oncelik, kabul_sinifi: p.kabul_sinifi });
   // 4) LGM fiyat teklifi: hazırlayan dosyanın Muhasebe ve Finans Uzmanı (ticari sorumlu); zorunlu bilgi eksikse "Teklifi Tamamla" görevi açılır. Hata onayı geri almaz.
-  let teklif: { kimlik: string; teklifNo: string; durum: string } | null = null; let teklifNotu: string | null = null;
+  let teklif: { kimlik: string; teklifNo: string; durum: string } | null = null; let teklifNotu: string | null = null; let gonderilecek: Record<string, any> | null = null;
   const ts = d.ticari_sorumlu_ref as string | null;
   // TST-16: eksik dosya bilgisiyse (sigorta e-postası gibi) kart eksiği giderecek Dosya Sorumlusuna düşer; diğer eksiklerde teklifi hazırlayana.
   const tamamla = async (ozet: string, nesneTuru: string, nesne: string) => { const dsEksik = /Dosya Sorumlusu/.test(ozet) && d.dosya_sorumlusu_ref; return kartAc(c, { tur: TAMAMLA, kategori: 'islem', baslik: `${d.dosya_no} · Fiyat Teklifini Tamamla`, ozet, oncelik: d.oncelik, ...(dsEksik ? { sahipKullanici: d.dosya_sorumlusu_ref } : ts ? { sahipKullanici: ts } : { sahipRol: await rolId(c, 'Muhasebe ve Finans Uzmanı') }), nesneTuru, nesneKimligi: nesne }); };
@@ -179,7 +179,7 @@ async function kesinlestir(c: PoolClient, p: any, iz: IzBaglami): Promise<{ tekl
         const satir = (await teklifSatiri(c, t.kimlik))!;
         const engel = await teklifOnayaEngeli(c, satir);
         if (engel) { teklifNotu = engel.hata; gorev = [`${t.teklifNo} taslak hazırlandı; onaya gönderilemedi: ${engel.hata}`, 'Teklif', t.kimlik]; teklif = { kimlik: t.kimlik, teklifNo: t.teklifNo, durum: 'Taslak' }; }
-        else { await teklifOnayaGonder(c, satir, iz); teklif = { kimlik: t.kimlik, teklifNo: t.teklifNo, durum: 'İç Onayda' }; }
+        else { gonderilecek = satir; teklif = { kimlik: t.kimlik, teklifNo: t.teklifNo, durum: 'Taslak' }; } // SDL-K12: onaya gönderim dosya Teklif aşamasına geçtikten sonra (6b)
       }
       await c.query('RELEASE SAVEPOINT f2a_teklif');
     } catch (x) {
@@ -199,11 +199,18 @@ async function kesinlestir(c: PoolClient, p: any, iz: IzBaglami): Promise<{ tekl
   catch (x) { await c.query('ROLLBACK TO SAVEPOINT f2a_asama'); asamaEngeli = (x as Error).message; }
   if (asamaEngeli && d.dosya_sorumlusu_ref && !(await c.query(`SELECT 1 FROM is_karti WHERE tur = 'Aşama Kapısı Eksiği' AND nesne_kimligi = $1 AND ozet = $2 AND durum NOT IN ('Tamamlandı', 'İptal')`, [p.dosya_ref, asamaEngeli])).rowCount)
     await kartAc(c, { tur: 'Aşama Kapısı Eksiği', kategori: 'gorev', baslik: `${d.dosya_no} · Teklif Aşamasına Geçiş İçin Eksik`, ozet: asamaEngeli, oncelik: d.oncelik === 'Kritik' ? 'Kritik' : 'Normal', sahipKullanici: d.dosya_sorumlusu_ref, nesneTuru: 'Dosya', nesneKimligi: p.dosya_ref });
+  // 6b) SDL-K12 (CEO 31.12.2026): teklif onaya dosya Teklif aşamasına geçtikten sonra gönderilir; bant içi ve eşik altı teklif burada parasal onaysız onaylanır ve
+  // sigortaya kendiliğinden gider (gönderim dosyayı Onay aşamasına alır). Gönderim hatası paket onayını geri almaz; teklif taslak kalır ve Teklifi Tamamla görevi açılır.
+  if (gonderilecek && teklif) {
+    await c.query('SAVEPOINT k12_teklif_onay');
+    try { const g = await teklifOnayaGonder(c, gonderilecek, iz); await c.query('RELEASE SAVEPOINT k12_teklif_onay'); teklif.durum = g.sonMakam === 'Onaysız' ? 'Onaylı' : 'İç Onayda'; }
+    catch (x) { await c.query('ROLLBACK TO SAVEPOINT k12_teklif_onay'); teklifNotu = (x as Error).message; await tamamla(`${teklif.teklifNo} taslak hazırlandı; onaya gönderilemedi: ${teklifNotu}`, 'Teklif', teklif.kimlik); }
+  }
   // 7) Kartlar kapanır, ilgililere bildirim gider.
   await kartlariKapat(c, { tur: KART, nesne: p.kimlik, durum: ['Bekliyor'] });
   const firma = (await c.query(`SELECT kullanici_ref FROM kurulus_kullanici WHERE kurulus_ref = $1`, [p.kurulus_ref])).rows.map((r) => r.kullanici_ref as string);
   await bildir(c, { olay: `kesif-paketi-onay:${p.kimlik}`, kullanicilar: firma, baslik: `${e.is_emri_no} · Teknik Rapor ve Fiyat Teklifiniz Kabul Edildi` });
-  await bildir(c, { olay: `kesif-paketi-onay-lgm:${p.kimlik}`, kullanicilar: [d.dosya_sorumlusu_ref, ts].filter(Boolean), baslik: `${d.dosya_no} · Keşif Paketi Ortak Onayla Kabul Edildi`, ozet: teklif ? `${teklif.teklifNo} ${teklif.durum === 'İç Onayda' ? 'onay zincirine gönderildi' : 'taslak olarak hazırlandı'}.` : teklifNotu ?? undefined });
+  await bildir(c, { olay: `kesif-paketi-onay-lgm:${p.kimlik}`, kullanicilar: [d.dosya_sorumlusu_ref, ts].filter(Boolean), baslik: `${d.dosya_no} · Keşif Paketi Ortak Onayla Kabul Edildi`, ozet: teklif ? `${teklif.teklifNo} ${teklif.durum === 'İç Onayda' ? 'onay zincirine gönderildi' : teklif.durum === 'Onaylı' ? 'onaylandı (bant içi, eşik altı)' : 'taslak olarak hazırlandı'}.` : teklifNotu ?? undefined });
   await izYaz(c, { aktor: iz.aktor, oturum: iz.oturum, eylem: 'Keşif Paketi Ortak Onayla Kabul Edildi', nesneTuru: 'Keşif Paketi', nesneKimligi: p.kimlik, yeni: { surum: p.surum, kabulSinifi: p.kabul_sinifi, teknikRapor: rno, kalitePlani: kp.surum, teklif: teklif?.teklifNo ?? null, teklifNotu }, sonuc: 'Başarılı', adres: iz.adres, iliski: iz.iliski });
   return { teklif, teklifNotu };
 }

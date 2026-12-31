@@ -132,6 +132,7 @@ describe('F2b 2: teklif gönderimi, eksper veya sigorta onayı', () => {
     const v = (await o.ist('GET', `/api/dosya/${S.dosya}/kesif-paketi`, await o.gir('oy'))).json();
     for (const s of v.paket.satirlar) expect((await o.ist('POST', `/api/dosya/${S.dosya}/kesif-paketi/satir`, await o.gir('oy'), { satir: s.kimlik, olcut: 'Yüzey düz, çatlak yok, renk uyumlu' })).statusCode).toBe(200);
     expect((await o.ist('POST', `/api/dosya/${S.dosya}/kesif-paketi/sinif`, await o.gir('ty'), { sinif: 'B' })).statusCode).toBe(200);
+    await o.belge(S.dosya!, 'ds', 'Vekaletname'); // ihbarı kaptan yaptığından Yata Özel belge (vekâletname) Onay kapısında aranmaya devam eder; ruhsat ve kimlik aranmaz (SDL-K12: eşik altı teklif paket onayında onaylandığından belge önce yüklenir)
     expect((await o.ist('POST', `/api/dosya/${S.dosya}/kesif-paketi/onay`, await o.gir('oy'), {})).statusCode).toBe(200);
     const on = await o.ist('POST', `/api/dosya/${S.dosya}/kesif-paketi/onay`, await o.gir('ty'), {}); expect(on.statusCode, on.body).toBe(200);
     expect((await statu('is_emri', S.kn!)).statu).toBe('Tamamlandı'); // KOD-2: ortak onayla keşif iş emri kendiliğinden tamamlanır
@@ -140,8 +141,8 @@ describe('F2b 2: teklif gönderimi, eksper veya sigorta onayı', () => {
       expect((await o.ist('POST', `/api/teklif/${S.teklif}/odeme-bilgisi`, await o.gir('ts'), { odemeVadesi: '30 gün', faturaBilgisi: 'SG vergi bilgileri' })).statusCode).toBe(200);
       const g = await o.ist('POST', `/api/teklif/${S.teklif}/onaya-gonder`, await o.gir('ts'), {}); expect(g.statusCode, g.body).toBe(200);
     }
-    await o.belge(S.dosya!, 'ds', 'Vekaletname'); // ihbarı kaptan yaptığından Yata Özel belge (vekâletname) Onay kapısında aranmaya devam eder; ruhsat ve kimlik aranmaz
-    await o.zincirYurut((await o.kart('Fiyat Teklifi', S.teklif!)).kimlik);
+    // SDL-K12: bant içi ve 5.000 EUR altı teklif parasal onaysız onaylanır; Fiyat Teklifi onay kartı açılmaz.
+    expect(await o.kart('Fiyat Teklifi', S.teklif!)).toBeUndefined();
     // SDL-K1: paketli teklif parasal onayla kendiliğinden sigortaya ve eksperine gider; dosya Onay aşamasına geçer.
     expect((await statu('fiyat_teklifi', S.teklif!)).statu).toBe('Gönderildi');
   });

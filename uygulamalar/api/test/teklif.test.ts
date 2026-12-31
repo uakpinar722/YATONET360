@@ -79,6 +79,7 @@ const onayla = async (id: string) => {
 
 beforeAll(async () => {
   o = await ortamKur('yatonet360_test14', KADRO);
+  await o.sup.query(`UPDATE sistem_parametresi SET deger = 0 WHERE kod = 'teklif_parasal_onay_esik_eur'`); // SDL-K12: bu dosya parasal onay zincirini sınar; eşik 0 ile eski davranış korunur
   // Sigorta şirketi portal kullanıcısı: e-posta yoksa teklif portaldan görülür (YG-443).
   await o.sup.query(`INSERT INTO sigorta_kullanici VALUES ($1,'SG')`, [o.K.sc]);
   firmaC = await firmaGir(); ceo = await ceoGir();
@@ -309,6 +310,30 @@ describe('parasal son makam (YG-173, YG-230)', () => {
     const b = await teklifAc(d, 1 / 1.3, { ekTeklif: a.kimlik });
     expect((await o.ist('POST', `/api/teklif/${b.kimlik}/onaya-gonder`, await o.gir('ts'))).json()).toMatchObject({ sonMakam: 'Genel Müdür Yardımcısı', kumulatif: 8000 });
   }, 60_000);
+  it('SDL-K12: bant içi ve eşik altı teklif parasal onaysız onaylanır (kart yok, iz var); bant dışı kalemde ve eşik üstünde kart açılır', async () => {
+    await o.sup.query(`UPDATE sistem_parametresi SET deger = 5000 WHERE kod = 'teklif_parasal_onay_esik_eur'`);
+    try {
+      const { t } = await kurEur(5000);
+      const r = await o.ist('POST', `/api/teklif/${t.kimlik}/onaya-gonder`, await o.gir('ts'));
+      expect(r.json()).toMatchObject({ sonMakam: 'Onaysız', kumulatif: 5000 });
+      expect(await o.kart('Fiyat Teklifi', t.kimlik)).toBeUndefined();
+      expect((await o.sup.query(`SELECT statu, son_onay_makami FROM fiyat_teklifi WHERE kimlik = $1`, [t.kimlik])).rows[0]).toEqual({ statu: 'Onaylı', son_onay_makami: 'Eşik Altı' });
+      expect((await o.sup.query(`SELECT count(*)::int n FROM denetim_izi WHERE eylem = 'Teklif Parasal Onaysız (Eşik Altı)' AND nesne_kimligi = $1`, [t.kimlik])).rows[0].n).toBe(1);
+      expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Müşteriye Gönder' AND nesne_kimligi = $1`, [t.kimlik])).rows[0].n).toBe(1); // onay kancası aynen çalışır
+      // Bant dışı kalem (Ticari İşler Direktörünün gerekçeli bant dışı onayı alınmış) eşik altında da parasal onaya gider.
+      const { t: b } = await kurEur(100);
+      await o.sup.query(`UPDATE fiyat_teklifi_kalemi SET bant_disi = true WHERE teklif_ref = $1`, [b.kimlik]);
+      await o.sup.query(`UPDATE fiyat_teklifi SET bant_disi_onay_ref = $2, bant_disi_gerekce = 'Deneme' WHERE kimlik = $1`, [b.kimlik, o.K.tid]);
+      expect((await o.ist('POST', `/api/teklif/${b.kimlik}/onaya-gonder`, await o.gir('ts'))).json().sonMakam).toBe('Ticari İşler Direktörü');
+      expect((await o.kart('Fiyat Teklifi', b.kimlik)).durum).toBe('Bekliyor');
+      // Eşik dosya toplamıyla karşılaştırılır (parçalama engeli): 3.000 onaysız, ek 3.000 ile toplam 6.000 kademeye gider.
+      const d = await hazir({}, {}, miktarli(3000)); const c1 = await teklifAc(d, 1 / 1.3);
+      expect((await o.ist('POST', `/api/teklif/${c1.kimlik}/onaya-gonder`, await o.gir('ts'))).json().sonMakam).toBe('Onaysız');
+      await cetvel(d.kimlik, miktarli(3000)); const c2 = await teklifAc(d, 1 / 1.3, { ekTeklif: c1.kimlik });
+      expect((await o.ist('POST', `/api/teklif/${c2.kimlik}/onaya-gonder`, await o.gir('ts'))).json()).toMatchObject({ sonMakam: 'Genel Müdür Yardımcısı', kumulatif: 6000 });
+      expect((await o.kart('Fiyat Teklifi', c2.kimlik)).durum).toBe('Bekliyor');
+    } finally { await o.sup.query(`UPDATE sistem_parametresi SET deger = 0 WHERE kod = 'teklif_parasal_onay_esik_eur'`); }
+  }, 90_000);
   it('ara kademeler silsileden geçer, hazırlayan onaylayamaz, ara kademe son onay veremez', async () => {
     // R01: Uzman hazırlar; 5.000,00 EUR'ya kadar tek kademe (Ticari İşler Direktörü). Ara kademe kuralı GMY limitindeki teklifte denetlenir.
     { const { t } = await kurEur(1500); await o.ist('POST', `/api/teklif/${t.kimlik}/onaya-gonder`, await o.gir('ts')); expect((await o.kart('Fiyat Teklifi', t.kimlik)).zincir).toHaveLength(1); }

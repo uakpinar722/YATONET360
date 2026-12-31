@@ -494,7 +494,7 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
           <div key={t.kimlik} className="soru">
             <span>{t.teklif_no} Rev.{t.surum_no} · {t.teklif_muhatabi} · {t.statu}{t.ana_teklif_no ? ` · Bağlı Olduğu Belge: ${t.ana_teklif_no}` : ''}{t.karar ? ` · ${t.karar}` : ''}{t.onaylayan?.taraf ? ` · Onaylayan: ${t.onaylayan.taraf} (${t.onaylayan.yetkili}, ${t.onaylayan.kanal}, ${tarihSaat(t.onaylayan.zaman)})` : ''} · {eur(t.ara_toplam_eur)} (KDV hariç) · Genel Toplam {eur(t.genel_toplam_eur)} (KDV dahil){/* TST-13: parasal onay kartıyla aynı tutar etiketli */}{t.gecerlilik_bitis_tarihi ? ` · Geçerlilik: ${t.gecerlilik_bitis_tarihi.split('-').reverse().join('.')}` : ''}</span>
             <div className="dugmeler">
-              {ticari && t.statu === 'Taslak' && !t.cetvel_eski && <OnayaGonder rol="Ticari İşler Direktörü" className="btn2 kucuk" onClick={() => void yap(() => istek(`/teklif/${t.kimlik}/onaya-gonder`, {}), 'Onaya gönderildi.')}>Onaya Gönder</OnayaGonder>}
+              {ticari && t.statu === 'Taslak' && !t.cetvel_eski && <OnayaGonder rol="Ticari İşler Direktörü" className="btn2 kucuk" onClick={() => void yap(() => istek(`/teklif/${t.kimlik}/onaya-gonder`, {}), (r) => r?.sonMakam === 'Onaysız' ? 'Teklif onaylandı (bant içi, eşik altı; parasal onay gerekmedi).' : 'Onaya gönderildi.')}>Onaya Gönder</OnayaGonder>}
               {ticari && t.statu === 'Taslak' && <MasrafKalemi dosya={id} teklif={t.kimlik} yap={yap} />}
               {ticari && t.statu === 'Taslak' && <TeklifMadde teklif={t.kimlik} />}
               {ticari && t.statu === 'Taslak' && <TeklifIndirim teklif={t.kimlik} uygular={roller.includes('Genel Müdür Yardımcısı') || roller.includes('CEO')} yap={yap} />}

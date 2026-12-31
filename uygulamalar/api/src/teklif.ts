@@ -11,7 +11,7 @@ import { dosyaErisimi, kapiKaydet, statuYaz } from './dosya.js';
 import { dilKod, rolId, yatTarafinaYaz } from './ihbar.js';
 import { kartAc, kartlariKapat } from './is_motoru.js';
 import { E_IMZA_HUKMU } from './sozlesme_takip.js';
-import { kapanisKaydet } from './kapanis.js';
+import { KAPANIS, kapanisKaydet } from './kapanis.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { rolSahipleri } from './makam.js';
 import { doldur, metinGetir, tutar } from './metin.js';
@@ -720,6 +720,19 @@ export async function teklifOnayaGonder(c: PoolClient, t: Record<string, any>, i
   await kartlariKapat(c, { tur: 'Teklifi Tamamla', nesne: t.kimlik, durum: ['Bekliyor'] }); // F2a (CEO 25.12.2026)
   // F4 (CEO 26.12.2026, ADM-1 A): keşif paketinden gelen teklifin parasal onayı ayrı "Fiyat Teklifi Onayı" adımı değildir; keşif paketinin LGM ortak onay kartında
   // üçüncü imza olarak verilir. Kart türü, zincir (tutar kademesi, görev ayrılığı, son onayda doğrulama kodu) aynıdır; başlık ve hedef keşif paketidir.
+  // SDL-K12 (CEO 31.12.2026): Ticari İşler Direktörünün parasal onayı yalnız bant dışı kalem varsa veya dosyanın kümülatif teklif toplamı (bu teklif dahil, parçalama
+  // engeli YG-173) teklif_parasal_onay_esik_eur eşiğini aşarsa istenir. GMY ve CEO kademeleri (son makam TİD değilse) aynen işler. Diğer durumda teklif parasal onaysız
+  // onaylanır; onay kancası aynen çalışır (paketli teklifte sigortaya gönderim SDL-K1 ile kendiliğinden).
+  if (son === 'Ticari İşler Direktörü') {
+    const bantDisi = Boolean((await c.query(`SELECT 1 FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1 AND bant_disi LIMIT 1`, [t.kimlik])).rowCount);
+    const esik = Number((await c.query(`SELECT deger FROM sistem_parametresi WHERE kod = 'teklif_parasal_onay_esik_eur'`)).rows[0]?.deger ?? 5000); // 0703; parametre yoksa aynı varsayılan
+    if (!bantDisi && R2(kum) <= R2(esik)) {
+      await izYaz(c, { aktor: iz.aktor, oturum: iz.oturum, eylem: 'Teklif Parasal Onaysız (Eşik Altı)', nesneTuru: 'Teklif', nesneKimligi: t.kimlik, yeni: { kumulatif: kum, esik }, gerekce: 'SDL-K12: bant dışı kalem yok ve toplam eşiğin altında; Ticari İşler Direktörü parasal onayı istenmez', sonuc: 'Başarılı', adres: iz.adres, iliski: iz.iliski });
+      await KAPANIS.get('Fiyat Teklifi')!(c, { nesne_kimligi: t.kimlik, ozet: null }, 'Onayla', iz.aktor);
+      await c.query(`UPDATE fiyat_teklifi SET son_onay_makami = 'Eşik Altı' WHERE kimlik = $1`, [t.kimlik]); // keşif paketi ortak onay ekranında 'Parasal Onay · Eşik Altı'
+      return { sonMakam: 'Onaysız', kumulatif: kum };
+    }
+  }
   const paketli = await paketliTeklifMi(c, t);
   await kartAc(c, { tur: 'Fiyat Teklifi', oncelik: t.oncelik, baslik: paketli ? `${t.dosya_no} · ${t.teklif_turu === 'Ek Fiyat Teklifi' ? 'Ek Keşif Paketi' : 'Keşif Paketi'} · Parasal Onay (${t.teklif_no})` : `${t.teklif_no} · Fiyat Teklifi Onayı`, ozet: `${tutar(Number(t.onay_limit_tutari_eur))} EUR (KDV hariç)${paketli ? ' · Teknik onay: Operasyon Müdürü ve Teknik Müdür (ortak onay) · Üçüncü imza: parasal onay' : ''}`, hazirlayan: t.hazirlayan_ref, zincir, tutar: kum, belgeSurumu: `${t.teklif_no} Rev.${t.surum_no}`, nesneTuru: 'Teklif', nesneKimligi: t.kimlik });
   await izYaz(c, { aktor: iz.aktor, oturum: iz.oturum, eylem: 'Teklif Onaya Gönderildi', nesneTuru: 'Teklif', nesneKimligi: t.kimlik, yeni: { kumulatif: kum, sonMakam: son }, sonuc: 'Başarılı', adres: iz.adres, iliski: iz.iliski });

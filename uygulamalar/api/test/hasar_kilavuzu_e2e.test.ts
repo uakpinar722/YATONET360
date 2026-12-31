@@ -344,15 +344,13 @@ describe('Sigortalı hasar dosyası kılavuzu (DNT-21): ihbardan arşive, R01 de
     for (const k of kl) beklenen(31, Math.abs(k.s - Math.round(k.m * 1.3 * 100) / 100) < 0.011, `satış birim fiyatı firma × 1,3 değil (${k.m} → ${k.s})`);
     beklenen(31, kl.every((k) => !k.bant_disi), 'kartela maliyetindeki firma fiyatı bant dışı işaretlendi');
     // 32. Taslak gözden geçirilir (masraf kalemi ve hariç hususlar isteğe bağlı; bu denemede eklenmez).
-    // 33. HUD onaya gönderir → İç Onayda; kart TİD'e düşer (toplam 5.000,00 EUR'nun altında, son makam Ticari İşler Direktörü).
+    // 33. HUD onaya gönderir. SDL-K12 (CEO 31.12.2026): bant dışı kalem yok ve toplam 5.000,00 EUR eşiğinin altında; teklif parasal onaysız Onaylı olur.
     // DNT-22a: portaldan açılan yat geçici kayıttır; mükerrerlik kontrolü (adım 3) ve kimlik bilgisi (adım 7) tamamlanınca geçici kayıt kalkmıştır.
     const r33 = await o.ist('POST', `/api/teklif/${S.teklif}/onaya-gonder`, h);
     if (!beklenen(33, r33.statusCode === 200, `teklif onaya gönderilemedi (${r33.statusCode} ${r33.body.slice(0, 200)})`)) throw new Error('onaya gönder');
-    beklenen(33, r33.json().sonMakam === 'Ticari İşler Direktörü', `teklifin son makamı ${r33.json().sonMakam} (kılavuz: Ticari İşler Direktörü)`);
-    beklenen(33, (await teklifDurumu()).statu === 'İç Onayda', `teklif ${(await teklifDurumu()).statu} (kılavuz: İç Onayda)`);
-    const k34 = await kartDusmeli(34, 'Fiyat Teklifi', S.teklif, ['tid'], 'Fiyat Teklifi Onayı');
-    // 34. TİD onaylar → Onaylı; Dosya Sorumlusuna (GMY) Müşteriye Gönder kartı.
-    if (k34) await karar(34, k34.kimlik, 'tid', 'Onayla', 'Fiyat Teklifi');
+    beklenen(33, r33.json().sonMakam === 'Onaysız', `teklifin son makamı ${r33.json().sonMakam} (kılavuz: Onaysız, eşik altı)`);
+    // 34. SDL-K12: TİD onay adımı kalktı (eşik altı bant içi teklifte Fiyat Teklifi kartı açılmaz); Dosya Sorumlusuna (GMY) Müşteriye Gönder kartı.
+    beklenen(34, !(await kartAl('Fiyat Teklifi', S.teklif)), 'eşik altı teklifte Fiyat Teklifi onay kartı açıldı');
     beklenen(34, (await teklifDurumu()).statu === 'Onaylı', `teklif ${(await teklifDurumu()).statu} (kılavuz: Onaylı)`);
     await kartDusmeli(34, 'Müşteriye Gönder', S.teklif, ['gmy'], 'Müşteriye Gönder');
     // 35. GMY teklifi gönderir; iki teyidi kendisi verir → Gönderildi.

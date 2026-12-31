@@ -212,19 +212,19 @@ describe('F2a paket, LGM kontrolü ve ortak onay', () => {
     expect((await o.ist('POST', `/api/teklif/${p.fiyat_teklifi_ref}/onaya-gonder`, await o.gir('ts'), {})).json().hata).toContain('Bant dışı');
   });
 
-  it('bant içi pakette ortak onayla teklif kendiliğinden onay zincirine gider ve Teklifi Tamamla görevi açılmaz', async () => {
+  it('bant içi ve eşik altı pakette ortak onayla teklif kendiliğinden onaylanır (SDL-K12: parasal onay kartı açılmaz) ve Teklifi Tamamla görevi açılmaz', async () => {
     const h2 = await hazir();
     expect((await paketGonder(h2.isEmri, [{ kartela: KARTELA, miktar: 10, fiyat: 55 }, { aciklama: 'Pervane sökme ve takma', birim: 'set', miktar: 1, fiyat: 400 }])).statusCode).toBe(200);
     await olcutVeSinif(h2.dosya, 'B');
     expect((await o.ist('POST', `/api/dosya/${h2.dosya}/kesif-paketi/onay`, await o.gir('oy'), {})).statusCode).toBe(200);
     const r = await o.ist('POST', `/api/dosya/${h2.dosya}/kesif-paketi/onay`, await o.gir('ty'), {});
-    expect(r.json()).toMatchObject({ durum: 'Onaylandı', teklif: { durum: 'İç Onayda' } });
+    expect(r.json()).toMatchObject({ durum: 'Onaylandı', teklif: { durum: 'Onaylı' } });
     const tk = r.json().teklif.kimlik as string;
     const kat = await katsayi(h2.dosya);
     const t = (await o.sup.query(`SELECT statu, hazirlayan_ref, ara_toplam_eur FROM fiyat_teklifi WHERE kimlik = $1`, [tk])).rows[0];
-    expect(t.statu).toBe('İç Onayda'); expect(t.hazirlayan_ref).toBe(o.K.ts);
+    expect(['Onaylı', 'Gönderildi']).toContain(t.statu); expect(t.hazirlayan_ref).toBe(o.K.ts);
     expect(Number(t.ara_toplam_eur)).toBe(R2(R2(R2(55 * kat) * 10) + R2(R2(400 * kat) * 1)));
-    const k = await o.kart('Fiyat Teklifi', tk); expect(k.durum).toBe('Bekliyor'); expect(k.hazirlayan_ref).toBe(o.K.ts);
+    expect(await o.kart('Fiyat Teklifi', tk)).toBeUndefined(); // SDL-K12
     expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Teklifi Tamamla' AND nesne_kimligi = $1`, [tk])).rows[0].n).toBe(0);
     expect((await o.sup.query(`SELECT f.durum FROM firma_fiyat_teklifi f JOIN kesif_paketi p ON p.firma_teklifi_ref = f.kimlik WHERE p.dosya_ref = $1`, [h2.dosya])).rows[0].durum).toBe('Seçildi');
   });

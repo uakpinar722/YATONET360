@@ -69,7 +69,7 @@ describe('F4: paketli sigortalı dosya onarımdan arşive', () => {
     await o.sup.query(`INSERT INTO kullanim_kosullari_kabulu (kullanici_ref, prt_surumu, dil) VALUES ($1,'R00','Türkçe')`, [h]);
   });
 
-  it('(a) parasal onay keşif paketinin ortak onay kartında üçüncü imza; onaylanınca Müşteriye Gönder yok, Dosya Sorumlusuna Dış Gönderim Teyidi', async () => {
+  it('(a) parasal onay keşif paketinin ortak onay kartında üçüncü imza (SDL-K12: eşik altında kendiliğinden); onaylanınca Müşteriye Gönder yok, Dosya Sorumlusuna Dış Gönderim Teyidi', async () => {
     const kn = await o.ist('POST', `/api/dosya/${S.dosya}/is-emri`, await o.gir('ty'), { tur: 'KN', firma, yer: 'Göcek Marina', kapsam: 'İskele borda hasarının keşfi', bedel: 0 });
     expect(kn.statusCode, kn.body).toBe(200); S.kn = kn.json().kimlik;
     const zaman = new Date(Date.now() + 2 * 86_400_000); zaman.setUTCMinutes(0, 0, 0);
@@ -79,6 +79,7 @@ describe('F4: paketli sigortalı dosya onarımdan arşive', () => {
     const v = (await o.ist('GET', `/api/dosya/${S.dosya}/kesif-paketi`, await o.gir('oy'))).json();
     for (const s of v.paket.satirlar) expect((await o.ist('POST', `/api/dosya/${S.dosya}/kesif-paketi/satir`, await o.gir('oy'), { satir: s.kimlik, olcut: 'Yüzey düz, çatlak yok, renk uyumlu' })).statusCode).toBe(200);
     expect((await o.ist('POST', `/api/dosya/${S.dosya}/kesif-paketi/sinif`, await o.gir('ty'), { sinif: 'B' })).statusCode).toBe(200);
+    await o.belge(S.dosya!, 'ds', 'Vekaletname'); // ihbarı kaptan yaptığından Onay kapısı vekâletname arar; SDL-K12: eşik altı teklif paket onayında onaylanıp gittiğinden önce yüklenir (ruhsat ve kimlik aranmaz; RK2-A uyarısı için yüklenmez)
     expect((await o.ist('POST', `/api/dosya/${S.dosya}/kesif-paketi/onay`, await o.gir('oy'), {})).statusCode).toBe(200);
     const on = await o.ist('POST', `/api/dosya/${S.dosya}/kesif-paketi/onay`, await o.gir('ty'), {}); expect(on.statusCode, on.body).toBe(200);
     S.teklif = on.json().teklif.kimlik;
@@ -88,14 +89,12 @@ describe('F4: paketli sigortalı dosya onarımdan arşive', () => {
       expect((await o.ist('POST', `/api/teklif/${S.teklif}/odeme-bilgisi`, await o.gir(ts), { odemeVadesi: '30 gün', faturaBilgisi: 'SG vergi bilgileri' })).statusCode).toBe(200);
       const g = await o.ist('POST', `/api/teklif/${S.teklif}/onaya-gonder`, await o.gir(ts), {}); expect(g.statusCode, g.body).toBe(200);
     }
-    const k = (await kartlar('Fiyat Teklifi', S.teklif!)).at(-1);
-    expect(k.baslik).toContain('Keşif Paketi · Parasal Onay');
+    // SDL-K12: bant içi ve 5.000 EUR altı teklifte Ticari İşler Direktörü parasal onay kartı açılmaz; üçüncü imza 'Eşik Altı' olarak onaylı görünür.
+    expect(await kartlar('Fiyat Teklifi', S.teklif!)).toEqual([]);
     const pv = (await o.ist('GET', `/api/dosya/${S.dosya}/kesif-paketi`, await o.gir('oy'))).json().paket;
-    expect(pv.parasal).toMatchObject({ durum: 'Bekliyor', makam: 'Parasal Onay · Ticari İşler Direktörü', kart: k.kimlik });
-    expect(pv.ortak.makamlar.map((m: { makam: string }) => m.makam)).toEqual(['Operasyon Müdürü', 'Teknik Müdür', 'Parasal Onay · Ticari İşler Direktörü']);
-    await o.belge(S.dosya!, 'ds', 'Vekaletname'); // ihbarı kaptan yaptığından Onay kapısı vekâletname arar (ruhsat ve kimlik aranmaz; RK2-A uyarısı için yüklenmez)
-    await o.zincirYurut(k.kimlik);
-    // SDL-K1: parasal onayla teklif çift teyitsiz kendiliğinden sigortaya gider.
+    expect(pv.parasal).toMatchObject({ durum: 'Onayladı', makam: 'Parasal Onay · Eşik Altı', kart: null });
+    expect(pv.ortak.makamlar.map((m: { makam: string }) => m.makam)).toEqual(['Operasyon Müdürü', 'Teknik Müdür', 'Parasal Onay · Eşik Altı']);
+    // SDL-K1: onaylanan teklif çift teyitsiz kendiliğinden sigortaya gider.
     expect((await satir('fiyat_teklifi', S.teklif!)).statu).toBe('Gönderildi');
     expect((await o.ist('GET', `/api/dosya/${S.dosya}/kesif-paketi`, await o.gir('oy'))).json().paket.parasal.durum).toBe('Onayladı');
     expect(await kartlar('Müşteriye Gönder', S.teklif!)).toEqual([]);

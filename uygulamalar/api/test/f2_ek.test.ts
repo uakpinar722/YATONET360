@@ -217,6 +217,7 @@ describe('AÇ-4, AÇ-6, AÇ-2: keşiften onarım iş emrine', () => {
     for (const s of v.paket.satirlar) expect((await o.ist('POST', `/api/dosya/${S.dosya}/kesif-paketi/satir`, await o.gir('oy'), { satir: s.kimlik, olcut: 'Kanat düz, balans uygun' })).statusCode).toBe(200);
     expect((await o.ist('POST', `/api/dosya/${S.dosya}/kesif-paketi/sinif`, await o.gir('ty'), { sinif: 'B' })).statusCode).toBe(200);
     expect((await o.ist('POST', `/api/dosya/${S.dosya}/kesif-paketi/onay`, await o.gir('oy'), {})).statusCode).toBe(200);
+    await o.belge(S.dosya!, 'ds', 'Vekaletname'); // SDL-K1: teklif onayla birlikte gider (SDL-K12: eşik altı teklif paket onayında onaylanır); Onay aşaması kapısı belgeyi gönderimden önce arar
     const on = await o.ist('POST', `/api/dosya/${S.dosya}/kesif-paketi/onay`, await o.gir('ty'), {}); expect(on.statusCode, on.body).toBe(200);
     S.teklif = on.json().teklif.kimlik;
     const ts = ticariAnahtar(S.ticari!);
@@ -224,9 +225,8 @@ describe('AÇ-4, AÇ-6, AÇ-2: keşiften onarım iş emrine', () => {
       expect((await o.ist('POST', `/api/teklif/${S.teklif}/odeme-bilgisi`, await o.gir(ts), { odemeVadesi: '30 gün', faturaBilgisi: 'SG vergi bilgileri' })).statusCode).toBe(200);
       const g = await o.ist('POST', `/api/teklif/${S.teklif}/onaya-gonder`, await o.gir(ts), {}); expect(g.statusCode, g.body).toBe(200);
     }
-    await o.belge(S.dosya!, 'ds', 'Vekaletname'); // SDL-K1: teklif onayla birlikte gider; Onay aşaması kapısı belgeyi gönderimden önce arar
-    await o.zincirYurut((await o.kart('Fiyat Teklifi', S.teklif!)).kimlik);
-    // Paketli teklif parasal onayla kendiliğinden sigortaya ve eksperine gider (F4 + SDL-K1).
+    expect(await o.kart('Fiyat Teklifi', S.teklif!)).toBeUndefined(); // SDL-K12: bant içi ve eşik altı teklifte parasal onay kartı açılmaz
+    // Paketli teklif onaylanınca kendiliğinden sigortaya ve eksperine gider (F4 + SDL-K1).
     const tg = (await o.sup.query(`SELECT kimlik, konu, durum FROM sigorta_gonderim WHERE tur = 'Fiyat Teklifi' AND nesne_kimligi = $1`, [S.teklif])).rows[0];
     expect(tg.durum).toBe('Gönderildi'); expect(await bl(tg.kimlik)).toContain('Alıcı: Sigorta ve Eksper');
     expect(tg.konu).not.toContain('Alıcı'); // e-posta konusu değişmez
