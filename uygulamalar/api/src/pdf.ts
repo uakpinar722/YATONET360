@@ -3,7 +3,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, type Browser } from 'playwright-core';
 import { dosyaEtiketi, type Dil } from './metin.js';
-import { pdfSeritParcalari } from './uyelik_seridi.js';
+import { pdfSeritParcalari, pdfUretimDamgasi } from './uyelik_seridi.js';
 
 const KOK = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 // YG-701 resmî unvan. İletişim ve sicil bilgileri NUM-1 gereği şirket bilgileri (ŞB) kesinleşince parametreden gelir; YG-676 o zaman tamamlanır.
@@ -61,20 +61,33 @@ function stil(t: BelgeTanim, kapak: boolean) {
   const e = ETIKET[t.dil];
   const ust = `${t.kod ? `${t.kod} — ` : ''}${t.ad}`;
   const sag = `${t.no} · ${t.surum}`;
-  const alt = `${UNVAN}${altBilgiEki ? ` · ${altBilgiEki}` : ''}${t.isaret ? `\n${t.isaret}` : ''}`;
-  const altLogo = gorsel('uygulamalar/web/public/yatonet.png');
-  // BLG-1 (CEO 24.12.2026): her sayfanın alt bilgisinde ince Üyelik ve Belge Şeridi; alt kenar boşluğu şerit kadar büyür, gövde ezilmez.
-  const serit = pdfSeritParcalari(178, 0.78);
-  const altKenar = (25 + serit.boyMm - 2.5).toFixed(1);
+  /*
+   * ABK-1 (CEO 31.12.2026): profesyonel ve ızgaraya oturan alt/üst bilgi.
+   * Üst bilgi: solda belge adı ve no · sürüm (ilk sayfada gövdedeki LGM logosu ve başlık), sağda gizlilik sınıfı · dosya no ve altında küçük, soluk
+   * "YATONET 360 ile üretilmiştir" damgası. Alt bilgi iki katman: üstte ince bronz çizgi ve ortada "Belgeli Yönetim Sistemleri" madalyon şeridi (ABYC solda,
+   * SCMS sağda, aynı yükseklikte ve dikey ortalı); en altta tek satır küçük gri yazı: solda şirket unvanı · web · telefon · MERSİS · Ticaret Sicil, sağda Sayfa n / N.
+   * YATONET 360 logosu alt bilgiden kalktı. Bütün kenar kutuları aynı yazı ailesini (Calibri) ve aynı küçük punto düzenini kullanır.
+   */
+  const alt = `${UNVAN}${altBilgiEki ? ` · ${altBilgiEki}` : ''}`;
+  const isaret = t.isaret ?? '';
+  const damga = pdfUretimDamgasi(gorsel('uygulamalar/web/public/yatonet.png'), t.dil);
+  const SOL_ORAN = 0.84; // sol alt kutu 149,5 mm (şerit + unvan satırı), sağ alt kutu 28,5 mm (SCMS + sayfa no)
+  const serit = pdfSeritParcalari(178, SOL_ORAN, new Date(), false); // çizgi kenar kutusunun üst kenarı (aşağıda)
+  const satir = 3.4; // alt yazı satırı (7 pt) yüksekliği, mm
+  const altKenar = (serit.boyMm + 2 + satir * 2 + 3).toFixed(1); // şerit + aralık + en çok iki satır unvan + alt boşluk
+  const yazi = 'font-family: Calibri, Carlito, Arial, sans-serif;';
+  const ustOrtak = `${yazi} font-size: 8pt; line-height: 1.35; color: #A6743E; border-bottom: .5pt solid #D9C7AE; vertical-align: bottom; padding-bottom: 2.2pt; margin-bottom: 3mm;`;
+  const ustSag = `@top-right { content: "${css(isaret)}${isaret ? '\\A ' : ''}" url("${damga}"); white-space: pre; ${ustOrtak} text-align: right; width: 45%; }`;
+  const altOrtak = `${yazi} font-size: 7pt; line-height: ${satir}mm; color: #6B7280; vertical-align: top; margin-top: 2mm; border-top: .7pt solid #A6743E;`;
   return `
 @page { size: A4; margin: 21mm 16mm ${altKenar}mm;
-  @top-left { content: "${css(ust)}"; font: 9pt Calibri, Carlito, Arial, sans-serif; color: #A6743E; border-bottom: .6pt solid #A6743E; vertical-align: bottom; padding-bottom: 2pt; margin-bottom: 2.5mm; width: 55%; }
-  @top-right { content: "${css(sag)}"; font: 9pt Calibri, Carlito, Arial, sans-serif; color: #A6743E; border-bottom: .6pt solid #A6743E; vertical-align: bottom; padding-bottom: 2pt; margin-bottom: 2.5mm; text-align: right; }
-  @bottom-left { content: url("${serit.sol}") "\\A ${css(alt)}"; white-space: pre-wrap; font: 7.5pt Calibri, Carlito, Arial, sans-serif; color: #6B6B6B; vertical-align: top; margin-top: 2.5mm; width: 78%; }
-  @bottom-right { content: url("${serit.sag}") "\\A " image-set(url("${altLogo}") 9x) "\\A ${e.sayfa} " counter(page) " / " counter(pages); white-space: pre; font: bold 9pt Calibri, Carlito, Arial, sans-serif; color: #162442; vertical-align: top; margin-top: 2.5mm; text-align: right; width: 22%; }
+  @top-left { content: "${css(ust)}\\A ${css(sag)}"; white-space: pre; ${ustOrtak} width: 55%; }
+  ${ustSag}
+  @bottom-left { content: url("${serit.sol}") "\\A ${css(alt)}"; white-space: pre-wrap; ${altOrtak} text-align: left; width: ${(SOL_ORAN * 100).toFixed(0)}%; }
+  @bottom-right { content: url("${serit.sag}") "\\A ${e.sayfa} " counter(page) " / " counter(pages); white-space: pre; ${altOrtak} text-align: right; width: ${(100 - SOL_ORAN * 100).toFixed(0)}%; }
 }
-@page :first { @top-left { content: none; border: 0; } @top-right { content: none; border: 0; } ${kapak ? `@bottom-left { content: url("${serit.sol}"); } @bottom-right { content: url("${serit.sag}"); }` : ''} }
-* { box-sizing: border-box; }
+@page :first { @top-left { content: none; border: 0; } @top-right { border: 0; } /* ilk sayfada gövdedeki başlık çizgisi yeterli */ ${kapak ? `@top-right { content: none; border: 0; } @bottom-left { content: url("${serit.sol}"); border-top: .7pt solid #A6743E; } @bottom-right { content: url("${serit.sag}"); border-top: .7pt solid #A6743E; }` : ''} }
+`+`* { box-sizing: border-box; }
 body { margin: 0; font: 10.5pt/1.35 Calibri, Carlito, Arial, sans-serif; color: #162442; background: #fff; }
 h1, .kapak h1 { font-family: Cambria, Caladea, Georgia, serif; font-weight: 400; }
 .bas { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 1.2pt solid #A6743E; padding-bottom: 3pt; }

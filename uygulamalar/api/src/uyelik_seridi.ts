@@ -50,32 +50,50 @@ function logo(ad: 'ABYC_ABYC-member_Logo.png' | 'SCMS-member-logo-RGB.png') {
 }
 
 /**
- * PDF alt bilgisi için şerit; teklif örneğindeki küçük ölçek (madalyon 30 px, ABYC 22 px, SCMS 34 px yükseklik; 1 px = 0,2646 mm).
- * Sayfa kenar kutuları yan yana dizildiğinden şerit iki görsele bölünür: sol (ABYC + ortadaki madalyonlar) alt bilginin sol kutusuna,
- * sağ (SCMS) sağ kutusuna girer. Madalyonlar tüm sayfa genişliğine göre ortalanır; iki parçanın üst bronz çizgisi kesintisizdir.
+ * PDF alt bilgisinin üst katmanı (ABK-1, CEO 31.12.2026): en üstte tam genişlikte ince bronz çizgi; altında ortada "Belgeli Yönetim Sistemleri" başlığı ve
+ * madalyon sırası, solda ABYC, sağda SCMS. Üç öğe aynı yükseklikte (madalyon yüksekliği) ve madalyon sırasının ortasına göre dikey ortalı. 1 px = 0,2646 mm.
+ * Sayfa kenar kutuları yan yana dizildiğinden tek kompozisyon iki görsele bölünür: sol parça (ABYC + ortadaki madalyonlar) sol alt kutuya, sağ parça (SCMS)
+ * sağ alt kutuya girer; ikisi aynı koordinat sisteminden kesildiği için çizgi kesintisiz, madalyonlar tam sayfa ortasında, logolar aynı hizadadır.
  */
-export function pdfSeritParcalari(genislikMm: number, solOran: number, an: Date = new Date()): { sol: string; sag: string; boyMm: number } {
+export function pdfSeritParcalari(genislikMm: number, solOran: number, an: Date = new Date(), cizgiCiz = true): { sol: string; sag: string; boyMm: number } {
   const px = 0.26458;
   const solMm = genislikMm * solOran, sagMm = genislikMm - solMm;
-  const ust = 0.8, bosUst = 1.6, bosAlt = 1.2;
+  const cizgi = 0.25, bosUst = 1.8, bosAlt = 1.0;
   const iso = isoGecerli(an);
-  const mGen = 30 * px, mBoy = mGen * 1.12, ara = 4 * px, baslikBoy = 6 * px, baslikAra = 3 * px;
-  const icerik = Math.max(iso ? baslikBoy + baslikAra + mBoy : 0, 34 * px, 22 * px);
-  const boy = ust + bosUst + icerik + bosAlt;
-  const orta = ust + bosUst + icerik / 2;
+  const mGen = 28 * px, mBoy = mGen * 1.12, ara = 4 * px, baslikBoy = 6 * px, baslikAra = 0.9;
+  const satirUst = cizgi + bosUst + baslikBoy + baslikAra; // madalyon sırasının üstü (başlık yokken de aynı; şerit yüksekliği sabit kalır)
+  const boy = satirUst + mBoy + bosAlt;
+  const orta = satirUst + mBoy / 2;
   const a = logo('ABYC_ABYC-member_Logo.png'), s = logo('SCMS-member-logo-RGB.png');
-  const aBoy = 22 * px, aGen = (aBoy * a.en) / a.boy, sBoy = 34 * px, sGen = (sBoy * s.en) / s.boy;
-  const cizgi = (en: number) => `<rect x="0" y="0" width="${en.toFixed(2)}" height="${ust}" fill="#A5743F"/>`;
+  // Logoların PNG içindeki şeffaf/beyaz kenar payı ölçülüp atılır: görünen işaret madalyon yüksekliğinde, sol kenarı ızgaranın sol çizgisinde, SCMS sağ çizgide.
+  // ABYC görünen alan x 138–1280, y 56–386 (1418 × 459); SCMS x 0–998, y 0–676 (1000 × 758).
+  const lBoy = mBoy;
+  const aH = (lBoy * a.boy) / 330, aGen = (aH * a.en) / a.boy, aX = -138 * (aGen / a.en), aY = orta - (56 + 165) * (aH / a.boy);
+  const sH = (lBoy * s.boy) / 676, sGen = (sH * s.en) / s.boy, sY = orta - 338 * (sH / s.boy);
+  const cizgiSvg = (en: number) => `<rect x="0" y="0" width="${en.toFixed(2)}" height="${cizgi}" fill="#A6743E"/>`;
   let ortaSvg = '';
   if (iso) {
     const satir = ISO_BELGELERI.length * mGen + (ISO_BELGELERI.length - 1) * ara;
-    const x0 = genislikMm / 2 - satir / 2, y0 = orta - (baslikBoy + baslikAra + mBoy) / 2;
-    ortaSvg = `<text x="${(genislikMm / 2).toFixed(2)}" y="${(y0 + baslikBoy * 0.85).toFixed(2)}" text-anchor="middle" font-family="${YAZI}" font-size="${baslikBoy.toFixed(2)}" font-weight="800" letter-spacing="${(0.1 * baslikBoy).toFixed(2)}" fill="#8A6A43">${SERIT_BASLIK.toLocaleUpperCase('tr-TR')}</text>`
-      + ISO_BELGELERI.map((m, i) => `<svg x="${(x0 + i * (mGen + ara)).toFixed(2)}" y="${(y0 + baslikBoy + baslikAra).toFixed(2)}" width="${mGen.toFixed(2)}" height="${mBoy.toFixed(2)}" viewBox="0 0 100 112">${madalyonIci(m, `pm${i}`)}</svg>`).join('');
+    const x0 = genislikMm / 2 - satir / 2;
+    ortaSvg = `<text x="${(genislikMm / 2).toFixed(2)}" y="${(cizgi + bosUst + baslikBoy * 0.82).toFixed(2)}" text-anchor="middle" font-family="${YAZI}" font-size="${baslikBoy.toFixed(2)}" font-weight="700" letter-spacing="${(0.14 * baslikBoy).toFixed(2)}" fill="#8A6A43">${SERIT_BASLIK.toLocaleUpperCase('tr-TR')}</text>`
+      + ISO_BELGELERI.map((m, i) => `<svg x="${(x0 + i * (mGen + ara)).toFixed(2)}" y="${satirUst.toFixed(2)}" width="${mGen.toFixed(2)}" height="${mBoy.toFixed(2)}" viewBox="0 0 100 112">${madalyonIci(m, `pm${i}`)}</svg>`).join('');
   }
-  const svg = (en: number, ic: string) => `<svg xmlns="http://www.w3.org/2000/svg" width="${en.toFixed(2)}mm" height="${boy.toFixed(2)}mm" viewBox="0 0 ${en.toFixed(2)} ${boy.toFixed(2)}">${cizgi(en)}${ic}</svg>`;
-  const sol = svg(solMm, `<image href="${a.uri}" x="0" y="${(orta - aBoy / 2).toFixed(2)}" width="${aGen.toFixed(2)}" height="${aBoy.toFixed(2)}"/>${ortaSvg}`);
-  const sag = svg(sagMm, `<image href="${s.uri}" x="${(sagMm - sGen).toFixed(2)}" y="${(orta - sBoy / 2).toFixed(2)}" width="${sGen.toFixed(2)}" height="${sBoy.toFixed(2)}"/>`);
+  // Bronz çizgi isteğe bağlı: PDF alt bilgisi çizgiyi kenar kutularının üst kenarı olarak çizer (iki görselin birleşiminde kıl payı boşluk kalmasın diye).
+  const svg = (en: number, ic: string) => `<svg xmlns="http://www.w3.org/2000/svg" width="${en.toFixed(2)}mm" height="${boy.toFixed(2)}mm" viewBox="0 0 ${en.toFixed(2)} ${boy.toFixed(2)}">${cizgiCiz ? cizgiSvg(en) : ''}${ic}</svg>`;
+  const sol = svg(solMm, `<image href="${a.uri}" x="${aX.toFixed(2)}" y="${aY.toFixed(2)}" width="${aGen.toFixed(2)}" height="${aH.toFixed(2)}"/>${ortaSvg}`);
+  const sag = svg(sagMm, `<image href="${s.uri}" x="${(sagMm - sGen * 0.998).toFixed(2)}" y="${sY.toFixed(2)}" width="${sGen.toFixed(2)}" height="${sH.toFixed(2)}"/>`);
   const uri = (x: string) => `data:image/svg+xml;base64,${Buffer.from(x).toString('base64')}`;
   return { sol: uri(sol), sag: uri(sag), boyMm: boy };
+}
+
+/** ABK-1 (CEO 31.12.2026): üst bilginin sağındaki küçük ve soluk "YATONET 360 ile üretilmiştir" damgası (logo + yazı, tek görsel). */
+export function pdfUretimDamgasi(yatonetPngUri: string, dil: 'tr' | 'en'): string {
+  const boy = 3.2, logoBoy = 2.6, logoGen = (logoBoy * 600) / 159; // yatonet.png 600 × 159
+  const yazi = dil === 'en' ? 'generated with' : 'ile üretilmiştir';
+  const yGen = yazi.length * 0.92, en = logoGen + 1.2 + yGen;
+  const ic = dil === 'en'
+    ? `<text x="0" y="2.35" font-family="${YAZI}" font-size="2.15" fill="#8B929C">${yazi}</text><image href="${yatonetPngUri}" x="${(yGen + 1.2).toFixed(2)}" y="${((boy - logoBoy) / 2).toFixed(2)}" width="${logoGen.toFixed(2)}" height="${logoBoy}" opacity=".55"/>`
+    : `<image href="${yatonetPngUri}" x="0" y="${((boy - logoBoy) / 2).toFixed(2)}" width="${logoGen.toFixed(2)}" height="${logoBoy}" opacity=".55"/><text x="${(logoGen + 1.2).toFixed(2)}" y="2.35" font-family="${YAZI}" font-size="2.15" fill="#8B929C">${yazi}</text>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${en.toFixed(2)}mm" height="${boy}mm" viewBox="0 0 ${en.toFixed(2)} ${boy}">${ic}</svg>`;
+  return `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;
 }

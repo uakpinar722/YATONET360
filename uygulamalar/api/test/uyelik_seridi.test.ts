@@ -63,4 +63,11 @@ describe('BLG-1 Üyelik ve Belge Şeridi', () => {
     expect(css).toMatch(/BLG-1 \(CEO 24\.12\.2026\)/);
     expect(existsSync(join(WEB, 'public', 'uyelik', 'ABYC_ABYC-member_Logo.png'))).toBe(true);
   });
+  it('ABK-1 (CEO 31.12.2026): alt bilgide YATONET 360 logosu yok; gizlilik ve dosya no üst bilgide, damga sağ üstte; sayfa no sağ altta', () => {
+    const p = readFileSync(join(KOK, 'uygulamalar', 'api', 'src', 'pdf.ts'), 'utf8');
+    const alt = p.slice(p.indexOf('@bottom-left'), p.indexOf('@page :first'));
+    expect(alt).not.toContain('altLogo'); expect(alt).toContain('counter(page) " / " counter(pages)');
+    expect(p).toContain('@top-right { content: "${css(isaret)}'); expect(p).toContain('url("${damga}")');
+    expect(p).toContain('pdfSeritParcalari(178, SOL_ORAN, new Date(), false)');
+  });
 });
