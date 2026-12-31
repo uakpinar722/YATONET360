@@ -5,7 +5,8 @@ import { OnayBekleyen, onaydaMi } from './BekleyenMakam';
 import { UlkeSecimi } from './ListeKutusu';
 import { IlerlemeCubugu } from './Grafik';
 import { EksikSatiri, ilkEksigeGit } from './Eksik';
-import { Blok, DosyaBaglami, OturumBaglami, bekleyenSayilari } from './SiradakiAdim';
+import { Blok, DosyaBaglami, OturumBaglami, bekleyenSayilari, bolumKimligi } from './SiradakiAdim';
+import { hedefeGit } from './TakilanAdim';
 import { FotografListesi } from './FotografListesi';
 import { bolumAc } from './DosyaBag';
 import { bekleyenIhbar, ihbarAlindi } from './DosyaBag';
@@ -986,7 +987,11 @@ function SahaBolumu({ id, d, belgeler, roller, yenile }: { id: string; d: DosyaA
           <tbody>{v.kesifler.map((k) => <tr key={k.kimlik}><td data-ad="Planlanan Başlangıç" className="sut-dar"><b>{saat(k.planlanan_baslangic)}</b></td><td data-ad="Amaç ve Kapsam">{k.amac_kapsam}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(k.durum)}`}>{k.durum}</em>{onaydaMi(k.durum) && <OnayBekleyen kimlik={k.kimlik} />}</td><td data-ad="Çıkış Durumu">{k.cikis_durumu || '—'}</td>
             <td data-ad="İşlem">{k.durum === 'Planlandı' && !k.plan_onay_zamani ? (k.onaylar ? <>Plan onayınızı bekliyor <button className="btn2 kucuk evet" onClick={() => void yap(() => istek(`/kesif/${k.kimlik}/plan-onay`, {}))}>Planı Onayla</button></> : <OnayBekliyorYazi konu="Plan" rolun="dosyanın Teknik Müdürünün" kisi={k.onayBekleyen} onizlemede={v.onizlemede} />) : '—'}</td></tr>)}</tbody></STablo></div>}
         {/* DMO-1 (28.12.2026): yurt içinde keşfi çözüm ortağı keşif iş emriyle yapar; keşif iş emri yokken plan formu yerine tek yönlendirme gösterilir. */}
-        {d.statu === 'Aktif' && d.asama === 'Keşif' && !acikKesif && v.kesifIsEmriGerekir && <div className="uyari" role="status">{/* CEO 31.12.2026: tek, açık cümle */}Keşif için çözüm ortağına keşif iş emri verilmesi gerekiyor. İş emrini dosyanın Teknik Müdürü İş Emirleri bölümünden açar. <button className="btn2 kucuk birincil" onClick={() => { const el = document.getElementById('e-t'); if (!el) { setNot('Keşif iş emrini dosyanın Teknik Müdürü oluşturur; iş onun Bugün sayfasında Keşif Talebi Hazır kartı olarak görünür.'); return; } for (let x = el.closest('details'); x; x = x.parentElement?.closest('details') ?? null) x.open = true; el.scrollIntoView({ block: 'center' }); el.focus(); }}>İş Emrine Git</button></div>}
+        {/* KYB-1 (CEO 31.12.2026): "İş Emrine Git" hiçbir yere gitmiyordu (keşif iş emri formu yalnız Teknik Müdüre görünür). Teknik Müdür forma gider; diğer roller için
+            düğme yoktur, işin kimde olduğu yazılır. */}
+        {d.statu === 'Aktif' && d.asama === 'Keşif' && !acikKesif && v.kesifIsEmriGerekir && (() => { const tm = d.rollerim.includes('Teknik Müdür'); const tmAd = d.ekip.find((e) => e.rol === 'Teknik Müdür')?.ad_soyad;
+          return <div className="uyari" role="status">{tm ? 'Keşif için çözüm ortağına keşif iş emri veriniz. ' : `Keşif iş emri bekleniyor. Dosyanın Teknik Müdürü${tmAd ? ` (${tmAd})` : ''} İş Emirleri bölümünden açacak.`}
+            {tm && <button type="button" className="btn2 kucuk birincil" onClick={() => { bolumAc('İş Emirleri'); hedefeGit('e-t', bolumKimligi('İş Emirleri')); }}>Keşif İş Emri Oluştur</button>}</div>; })()}
         {d.statu === 'Aktif' && d.asama === 'Keşif' && !acikKesif && !v.kesifIsEmriGerekir && d.rollerim.some((r) => ['Dosya Sorumlusu', 'Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)'].includes(r)) && <>
           <label htmlFor="ks-a">Keşfin Amacı ve Kapsamı</label><input id="ks-a" value={amac} onChange={(e) => setAmac(e.target.value)} />
           <div className="iki-tarih"><div><label htmlFor="ks-b">Başlangıç</label><input id="ks-b" type="datetime-local" value={kBas} onChange={(e) => setKBas(e.target.value)} /></div><div><label htmlFor="ks-s">Bitiş</label><input id="ks-s" type="datetime-local" value={kBit} onChange={(e) => setKBit(e.target.value)} /></div></div>

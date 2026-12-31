@@ -52,4 +52,10 @@ describe('YAN-1 alan–değer ızgarası', () => {
     expect(d).toContain("ilkEksigeGit([{ ad: 'Sigorta hasar dosya no', id: 'a-hn', dolu: false }])");
     expect(d).toContain('<label htmlFor="ief-t">Olay Tarihi</label>'); expect(d).toContain('<label htmlFor="ief-tel">Yat Sahibi Telefon</label>');
   });
+  it('KYB-1 (CEO 31.12.2026): keşif bandında düğme yalnız Teknik Müdüre; diğerlerine işin kimde olduğu yazılır', () => {
+    const d = oku('Dosya.tsx');
+    expect(d).toContain('>Keşif İş Emri Oluştur</button>'); expect(d).toContain("'Keşif için çözüm ortağına keşif iş emri veriniz. '");
+    expect(d).toContain('Keşif iş emri bekleniyor. Dosyanın Teknik Müdürü'); expect(d).not.toContain('>İş Emrine Git</button></div>}');
+    expect(oku('IcKayitlar.tsx')).toContain(String.raw`/^LGM-\d{4}-\d{2}-\d{4}$/.test(k.etiket)`); // dosya no satırda tekrar edilmez
+  });
 });
