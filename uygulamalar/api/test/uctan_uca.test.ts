@@ -163,12 +163,15 @@ async function akis(tur: 'Sigorta' | 'Bireysel' | 'Kurumsal', sec: { kismi?: boo
       }
       ok(await o.ist('POST', `/api/dosya/${d.kimlik}/asama`, dsC, { asama: 'Teslim', gerekce: 'İş tamamlandı' }));
     }
-    const sahibi = (await o.sup.query(`SELECT kimlik FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi' AND aktif LIMIT 1`, [d.kimlik])).rows[0].kimlik;
-    ok(await o.ist('POST', `/api/dosya/${d.kimlik}/teslim-alici-dogrula`, dsC, { alici: sahibi, yontem: 'Kayıtlı Telefonla Geri Arama' }));
-    ok(await o.ist('POST', `/api/dosya/${d.kimlik}/teslime-hazir`, dsC));
-    ok(await o.ist('POST', `/api/firma-portal/is-emri/${e.kimlik}/teslim-talebi`, firmaC)); // firma teslimi talep eder
-    ok(await o.ist('POST', `/api/dosya/${d.kimlik}/teslim`, dsC));
-    expect((await o.kart('Teslim Talebi', d.kimlik)).durum).toBe('Tamamlandı'); // DNT-139: teslim başlatılınca talep karşılanır
+    // SDL-K15: teknik kabulden sonra teslim kendiliğinden başlar (yat sahibinin portal hesabı varsa); başlamadıysa Dosya Sorumlusu elle başlatır.
+    if (!(await o.sup.query(`SELECT 1 FROM teslim_kaydi WHERE dosya_ref = $1 AND durum = 'Onay Bekliyor'`, [d.kimlik])).rowCount) {
+      const sahibi = (await o.sup.query(`SELECT kimlik FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi' AND aktif LIMIT 1`, [d.kimlik])).rows[0].kimlik;
+      ok(await o.ist('POST', `/api/dosya/${d.kimlik}/teslim-alici-dogrula`, dsC, { alici: sahibi, yontem: 'Kayıtlı Telefonla Geri Arama' }));
+      ok(await o.ist('POST', `/api/dosya/${d.kimlik}/teslime-hazir`, dsC));
+      ok(await o.ist('POST', `/api/firma-portal/is-emri/${e.kimlik}/teslim-talebi`, firmaC)); // firma teslimi talep eder
+      ok(await o.ist('POST', `/api/dosya/${d.kimlik}/teslim`, dsC));
+      expect((await o.kart('Teslim Talebi', d.kimlik)).durum).toBe('Tamamlandı'); // DNT-139: teslim başlatılınca talep karşılanır
+    }
     await bagliOnay(`dosya_ref = $1 AND ony_kod = 'ONY-27'`, d.kimlik);
     expect((await o.sup.query(`SELECT durum FROM teslim_kaydi WHERE dosya_ref = $1 ORDER BY olusturma_zamani DESC LIMIT 1`, [d.kimlik])).rows[0].durum).toBe('Teslim Edildi');
 
@@ -179,6 +182,10 @@ async function akis(tur: 'Sigorta' | 'Bireysel' | 'Kurumsal', sec: { kismi?: boo
 
     // 10. Teknik Kapalı ve Kapalı; her biri Operasyon Müdürü onayıyla
     const ds = await o.gir('ds'); const kontrol = { yetkiKapsam: true, uygulama: true, testKabul: true, acikKonu: true, garanti: true, arsiv: true, yazismaBeyani: true };
+    if ((await statu(d.kimlik)).statu !== 'Aktif') { // SDL-K15: yat sahibinin teslim onayıyla kontroller yeşil; Kapanış Özeti kendiliğinden işlendi, koşullar tamam olduğundan dosya Kapalı
+      void ds; void kontrol;
+      expect(await statu(d.kimlik)).toMatchObject({ statu: 'Kapalı', kapanma_nedeni: 'Tamamlandı' });
+    } else {
     const tk1 = await o.ist('POST', `/api/dosya/${d.kimlik}/kapanis`, ds, { ...kontrol, cikis: 'Teknik Kapalı' });
     ok(tk1); ok(await o.karar((await o.kart('Dosya Kapanışı', tk1.json().kimlik)).kimlik, 'opm', 'Onayla'));
     expect((await statu(d.kimlik)).statu).toBe('Teknik Kapalı');
@@ -187,6 +194,7 @@ async function akis(tur: 'Sigorta' | 'Bireysel' | 'Kurumsal', sec: { kismi?: boo
     ok(tk2); ok(await o.karar((await o.kart('Dosya Kapanışı', tk2.json().kimlik)).kimlik, 'opm', 'Onayla'));
     expect(await statu(d.kimlik)).toMatchObject({ statu: 'Kapalı', kapanma_nedeni: 'Tamamlandı' });
     expect((await o.kart('Mali Kapanış Hazır', d.kimlik)).durum).toBe('Tamamlandı');
+    }
 
     // 11. Sonuç tutarlılığı: açık görev kalmaz, tahsilat tam, karne kaydı tek
     expect((await o.sup.query(`SELECT tahsil_edilen_eur::float8 t, toplam_eur::float8 top FROM musteri_faturasi WHERE kimlik = $1`, [p.kimlik])).rows[0]).toEqual({ t: p.toplam, top: p.toplam });

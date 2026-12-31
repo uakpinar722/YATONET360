@@ -204,6 +204,10 @@ describe('F4: paketli sigortalı dosya onarımdan arşive', () => {
       await o.sup.query(`UPDATE sistem_parametresi SET deger = 1 WHERE kod = 'teknik_kabul_ikinci_imza_esik_eur'`); expect(await teknikKabulRiskli(o.db, S.dosya!)).toBe(true);
       await o.sup.query(`UPDATE sistem_parametresi SET deger = 10000 WHERE kod = 'teknik_kabul_ikinci_imza_esik_eur'`); }
     expect(await kartlar('Teknik Kabul Onayı', S.dosya!)).toEqual([]);
+    // SDL-K15: Teslim aşamasında teslim kendiliğinden başlar; teslim tutanağı ONY-27 ile yat sahibine gider (Teslimi Başlat görevi açılmaz).
+    expect((await o.sup.query("SELECT durum FROM teslim_kaydi WHERE dosya_ref = $1", [S.dosya])).rows.map((x) => x.durum)).toEqual(['Onay Bekliyor']);
+    expect((await o.sup.query("SELECT 1 FROM onay_talebi WHERE dosya_ref = $1 AND ony_kod = 'ONY-27'", [S.dosya])).rowCount).toBe(1);
+    expect(await kartlar('Teslimi Başlat', S.dosya!)).toEqual([]);
     expect((await satir('kontrol_listesi_kaydi', kl.json().kimlik))).toMatchObject({ statu: 'Tamamlandı', onaylayan_ref: o.K.tu });
     expect(await dosya()).toMatchObject({ garanti_tanimli: true, garanti_suresi_ay: 12, garanti_karar_veren_ref: null, asama: 'Teslim' });
     expect((await o.sup.query(`SELECT garanti_baslangic FROM kabul_kaydi WHERE dosya_ref = $1 AND kabul_turu = 'Nihai Kabul'`, [S.dosya])).rows[0].garanti_baslangic).not.toBeNull();

@@ -463,6 +463,8 @@ onaySonucKaydet('ONY-27', async (c, t, karar, k) => {
     if (d?.dosya_sorumlusu_ref) await kartAc(c, { tur: 'Teslim Çekincesi', kategori: 'gorev', baslik: `${d.dosya_no} · Yat Sahibinin Teslim Çekincesi`, ozet: (k.form?.cekince?.trim() || 'Çekince belirtilmedi').slice(0, 300), oncelik: 'Yüksek', sahipKullanici: d.dosya_sorumlusu_ref, sonZaman: new Date(Date.now() + 2 * 86_400_000), nesneTuru: 'Dosya', nesneKimligi: t.dosya_ref });
   }
   await tesisSerbestBirak(c, t.dosya_ref, t.alici_ad); // YG-554
+  // SDL-K15: yat sahibi teslimi onayladı; kapanış kontrolleri yeşilse dosya kendiliğinden kapanır, eksikse Dosya Sorumlusuna tek görev düşer.
+  if (ts) await (await import('./kapanis_ozeti.js')).kapanisKendiliginden(c, t.dosya_ref);
 });
 
 /**
@@ -637,7 +639,66 @@ export async function odemeTalimatiKendiliginden(db: Pool, hakedis: string): Pro
   return String(r.govde.kimlik);
 }
 
+/** Teslimin başlatılması (açık işlem içinde, dosya kilitli): teslim kaydı açılır, firmanın teslim talebi karşılanır ve yat sahibine ONY-27 teslim onayı gider. */
+async function teslimBaslatIslem(c: PoolClient, g: { d: Record<string, any>; sah: Record<string, any>; secilen: string; rol: string; envanterEksik?: string; baslatan: string; webAdresi: string }): Promise<void> {
+  const { d, sah } = g; const id = d.kimlik as string;
+  await kartKapat(c, 'Teslimi Yeniden Başlat', id);
+  const dil = dilKod(d.yazisma_dili);
+  const s0 = (await c.query(`SELECT metin FROM sablon_metni WHERE kod = 'ONY-27' AND dil = $1 AND durum = 'Yürürlükte' ORDER BY surum DESC LIMIT 1`, [dil])).rows[0];
+  const zaman = new Date().toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
+  const alan = { 'Dosya No': d.dosya_no, 'File No': d.dosya_no, 'bağlantı': g.webAdresi, link: g.webAdresi, Yat: d.yat_adi, Yacht: d.yat_adi, 'tarih saat': zaman, 'date time': zaman };
+  const kut = kutuAyikla(s0.metin).kutular.map((k) => ({ ad: k.replace(/\[([^\]]+)\]/g, (_t, a: string) => (alan as Record<string, string>)[a] ?? a), zorunlu: true }));
+  await teslimKaydiKayitEkle(c, { dosya_ref: id, teslim_eden_ref: g.secilen, envanter_eksik: g.envanterEksik?.trim() || null, teslim_eden_rolu: g.rol, baslatan_ref: g.baslatan }, []); // YG-724, YG-1434
+  await kartKapat(c, 'Teslim Talebi', id); // DNT-139: firmanın teslim talebi teslim başlatılınca karşılanır; önceden 24 saatte kendiliğinden uyuşmazlığa yükseliyordu
+  await (await import('./uyum.js')).uyumOlay(c, 'teslim', 'Dosya', id); // YG-1546
+  await onayTalebiAc(c, { dosya: id, ony: 'ONY-27', dil, alanlar: alan, baslikAlanlari: alan, kutular: kut, formTuru: 'Teslim Kararı', taraf: sah.kimlik, kullanici: sah.kullanici_ref, aliciAd: sah.kisi_adi_soyadi, telefon: sah.telefon, eposta: sah.eposta, belgeAdi: 'Teslim Tutanağı', hazirlayan: g.baslatan, gun: 7, webAdresi: g.webAdresi });
+}
+
+/** SDL-K15: kendiliğinden teslimin kullandığı web adresi (yollar kurulurken yazılır). */
+let teslimWebAdresi = '';
+export const TESLIMI_BASLAT = 'Teslimi Başlat';
+
+/**
+ * SDL-K15 (CEO 31.12.2026): teknik kabulden sonra dosya Teslim aşamasına geçince teslim kendiliğinden başlar (açık işlem içinde). Program:
+ * tahmini teslim tarihi varsa süre değerlendirmesini "Uzama Yok" yazar; yat sahibinin portal hesabı varsa teslim alıcısını portal hesabıyla doğrulanmış sayar
+ * (teslim onayını yat sahibi kendi hesabından kodla verir); Teslime Hazır bildirimini (BLD-12) yapar; teslim edeni sıradaki ilk dolu gruptan seçer ve teslim
+ * tutanağını ONY-27 ile yat sahibine gönderir. Bir koşul eksikse (teslim kilidi, yetki, alıcı doğrulaması, teslim eden) Dosya Sorumlusuna tek "Teslimi Başlat"
+ * görevi düşer; teslim bugünkü ekrandan sürer.
+ */
+export async function teslimKendiliginden(c: PoolClient, id: string): Promise<'Başladı' | 'Görev' | null> {
+  const d = (await c.query(`SELECT d.*, y.yat_adi FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref WHERE d.kimlik = $1 FOR UPDATE OF d`, [id])).rows[0];
+  if (!d || d.statu !== 'Aktif' || d.asama !== 'Teslim' || !d.dosya_sorumlusu_ref) return null;
+  if ((await c.query(`SELECT 1 FROM teslim_kaydi WHERE dosya_ref = $1 AND (durum = 'Onay Bekliyor' OR durum LIKE 'Teslim Edildi%') LIMIT 1`, [id])).rowCount) return null;
+  const ds = d.dosya_sorumlusu_ref as string;
+  const sah = (await c.query(`SELECT kimlik, kisi_adi_soyadi, telefon, eposta, kullanici_ref FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi' AND aktif LIMIT 1`, [id])).rows[0];
+  const eksik: string[] = [];
+  if (d.tahmini_teslim_tarihi && !(await c.query(`SELECT 1 FROM teslim_sure_degerlendirmesi WHERE dosya_ref = $1 AND hedef_tarih = $2`, [id, d.tahmini_teslim_tarihi])).rowCount) {
+    await c.query(`INSERT INTO teslim_sure_degerlendirmesi (dosya_ref, hedef_tarih, sonuc, karar_veren_ref) VALUES ($1,$2,'Uzama Yok',$3) ON CONFLICT DO NOTHING`, [id, d.tahmini_teslim_tarihi, ds]);
+    await kartKapat(c, 'Teslim Süresi Değerlendirmesi', id); await kartKapat(c, 'Teslim Süresi Değerlendirmesi Gecikti', id);
+  }
+  if (!sah) eksik.push('yat sahibi kaydı');
+  else if (!(await c.query(`SELECT 1 FROM teslim_alici_dogrulama WHERE dosya_ref = $1`, [id])).rowCount) {
+    if (sah.kullanici_ref) await c.query(`INSERT INTO teslim_alici_dogrulama (dosya_ref, dosya_tarafi_ref, yontem, aciklama, dogrulayan_ref) VALUES ($1,$2,'Portal Hesabı','SDL-K15: teslim onayı yat sahibinin portal hesabından kodla verilir',$3)`, [id, sah.kimlik, ds]);
+    else eksik.push('teslim alıcısının doğrulanması (yat sahibinin portal hesabı yok)');
+  }
+  const engel = await teslimEngeli(c, id) ?? await (await import('./teslim_ek.js')).teslimYetkiEngeli(c, id);
+  if (engel) eksik.push(engel.replace(/\.$/, ''));
+  const ad = await (await import('./teslim_ek.js')).teslimEdenAdaylari(c, id);
+  if (!ad) eksik.push('teslim edecek Teknik Uzman, Saha Koordinatörü veya ekip lideri ataması');
+  if (eksik.length || !ad || !sah) {
+    if (!(await c.query(`SELECT 1 FROM is_karti WHERE tur = $1 AND nesne_kimligi = $2 AND durum = 'Bekliyor'`, [TESLIMI_BASLAT, id])).rowCount)
+      await kartAc(c, { tur: TESLIMI_BASLAT, kategori: 'gorev', baslik: `${d.dosya_no} · Teslimi Başlat`, ozet: `Teslim kendiliğinden başlatılamadı: ${eksik.join('; ')}. Eksiği giderip Teslim bölümünden Teslimi Başlat deyiniz.`.slice(0, 500), oncelik: d.oncelik === 'Kritik' ? 'Kritik' : 'Yüksek', sahipKullanici: ds, nesneTuru: 'Dosya', nesneKimligi: id });
+    return 'Görev';
+  }
+  if (!d.teslime_hazir_zamani) await (await import('./teslim_ek.js')).teslimeHazirYaz(c, id, teslimWebAdresi);
+  await teslimBaslatIslem(c, { d, sah, secilen: ad.kisiler[0]!.kullanici, rol: ad.rol, baslatan: ds, webAdresi: teslimWebAdresi });
+  await kartKapat(c, TESLIMI_BASLAT, id);
+  await izYaz(c, { aktor: null, eylem: 'Teslim Kendiliğinden Başladı', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { teslimEden: ad.kisiler[0]!.kullanici, rol: ad.rol }, gerekce: 'SDL-K15: teknik kabulden sonra teslim kendiliğinden başlar; teslim tutanağı yat sahibine gitti', sonuc: 'Başarılı', kanal: 'Sistem' });
+  return 'Başladı';
+}
+
 export function ticariYollari(s: FastifyInstance, b: Baglam) {
+  teslimWebAdresi = b.webAdresi;
   webAdresi = b.webAdresi;
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
@@ -1084,16 +1145,8 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
         await teslimKaydiKayitGuncelle(c, { dosya_ref: esit(id), durum: 'Onay Bekliyor' }, { durum: 'İptal' });
         await (await import('./onay_arayuz.js')).onayTalebiGuncelle(c, { dosya_ref: id, ony_kod: 'ONY-27', durum: 'Bekliyor' }, { durum: 'İptal' });
       }
-      await kartKapat(c, 'Teslimi Yeniden Başlat', id);
-      const dil = dilKod(d.yazisma_dili);
-      const s0 = (await c.query(`SELECT metin FROM sablon_metni WHERE kod = 'ONY-27' AND dil = $1 AND durum = 'Yürürlükte' ORDER BY surum DESC LIMIT 1`, [dil])).rows[0];
-      const zaman = new Date().toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
-      const alan = { 'Dosya No': d.dosya_no, 'File No': d.dosya_no, 'bağlantı': b.webAdresi, link: b.webAdresi, Yat: d.yat_adi, Yacht: d.yat_adi, 'tarih saat': zaman, 'date time': zaman };
-      const kut = kutuAyikla(s0.metin).kutular.map((k) => ({ ad: k.replace(/\[([^\]]+)\]/g, (_t, a: string) => (alan as Record<string, string>)[a] ?? a), zorunlu: true }));
-      await teslimKaydiKayitEkle(c, { dosya_ref: id, teslim_eden_ref: secilen, envanter_eksik: envanterEksik?.trim() || null, teslim_eden_rolu: ad.rol, baslatan_ref: o.kullanici }, []); // YG-724, YG-1434
-      await kartKapat(c, 'Teslim Talebi', id); // DNT-139: firmanın teslim talebi teslim başlatılınca karşılanır; önceden 24 saatte kendiliğinden uyuşmazlığa yükseliyordu
-      await (await import('./uyum.js')).uyumOlay(c, 'teslim', 'Dosya', id); // YG-1546
-      await onayTalebiAc(c, { dosya: id, ony: 'ONY-27', dil, alanlar: alan, baslikAlanlari: alan, kutular: kut, formTuru: 'Teslim Kararı', taraf: sah.kimlik, kullanici: sah.kullanici_ref, aliciAd: sah.kisi_adi_soyadi, telefon: sah.telefon, eposta: sah.eposta, belgeAdi: 'Teslim Tutanağı', hazirlayan: o.kullanici, gun: 7, webAdresi: b.webAdresi });
+      await teslimBaslatIslem(c, { d, sah, secilen, rol: ad.rol, envanterEksik, baslatan: o.kullanici, webAdresi: b.webAdresi });
+      await kartKapat(c, TESLIMI_BASLAT, id);
       return { durum: 'Teslim Onayı Bekleniyor', teslimEden: secilen, teslimEdenRolu: ad.rol };
     });
   });

@@ -239,6 +239,18 @@ export async function gumrukTalimati(db: Db, dosya: string, musavir: string, dil
   return { metin: await metinGetir(db, 'BLD-109', dil, alanlar), alanlar, dosyaNo: d.dosya_no };
 }
 
+/** YG-481, YG-480: Teslime Hazır bildiriminin kaydı (açık işlem içinde): hazır zamanı ve son teslim tarihi yazılır; portal hesabına bildirim ve yat sahibine BLD-12 gider. */
+export async function teslimeHazirYaz(c: PoolClient, id: string, webAdresi: string): Promise<string> {
+  const d = (await c.query(`SELECT d.*, y.yat_adi FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref WHERE d.kimlik = $1`, [id])).rows[0];
+  const t = (await c.query(`SELECT kimlik, kisi_adi_soyadi, telefon, eposta, kullanici_ref FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi' AND aktif LIMIT 1`, [id])).rows[0];
+  const son = new Date(Date.now() + TESLIM_GUN * 86_400_000); const gs = istanbulBugun(son); const tr = gunAy(gs); // T3-237: İstanbul günü
+  await dosyaAlanYaz(c, id, { teslime_hazir_zamani: SIMDI, teslim_son_tarihi: gs });
+  const pk = (await c.query(`SELECT DISTINCT kullanici_ref FROM dosya_tarafi WHERE dosya_ref = $1 AND aktif AND kullanici_ref IS NOT NULL AND taraf_rolu IN ('Yat Sahibi', 'Yetkili Temsilci')`, [id])).rows.map((r) => r.kullanici_ref as string);
+  if (pk.length && !d.vefat_isareti) await (await import('./bildirim.js')).bildir(c, { olay: `teslime-hazir:${id}`, kullanicilar: pk, baslik: `${d.yat_adi} Teslime Hazır`, ozet: `Son teslim tarihi: ${tr}` });
+  if (t && !d.vefat_isareti) await yatTarafinaYaz(c, { olay: `bld12:${id}`, kod: 'BLD-12', dil: dilKod(d.yazisma_dili), konu: `${d.dosya_no} Teslime Hazır`, telefon: t.telefon, eposta: t.eposta, alanlar: { Yat: d.yat_adi, Yacht: d.yat_adi, tarih: tr, date: tr, 'bağlantı': webAdresi, link: webAdresi } });
+  return gs;
+}
+
 export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
@@ -492,15 +504,8 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
     if (d.asama !== 'Teslim') return y.code(409).send({ hata: `Teslime Hazır bildirimi teknik kabul onayından sonra, dosya Teslim aşamasındayken yapılır; dosya şu an ${d.asama ?? 'başka'} aşamasındadır.` });
     { const ac = (await b.db.query(`SELECT string_agg(is_emri_no, ', ') n FROM is_emri WHERE dosya_ref = $1 AND is_emri_turu <> 'KN' AND statu IN ('Kabul Bekliyor', 'Başlangıç Kontrolünde', 'Aktif', 'Durduruldu', 'Çekinceli', 'Tamamlandı') AND teknik_kabul_sonucu IS DISTINCT FROM 'Kabul' AND teknik_kabul_sonucu IS DISTINCT FROM 'Koşullu Kabul'`, [id])).rows[0]?.n as string | null;
       if (ac) return y.code(409).send({ hata: `Teknik kabulü tamamlanmamış iş emri var: ${ac}. Teslime Hazır bildirimi teknik kabulden sonra yapılır.` }); }
-    const son = new Date(Date.now() + TESLIM_GUN * 86_400_000); const gs = istanbulBugun(son); const tr = gunAy(gs); // T3-237: İstanbul günü
-    return islem(async (c) => {
-      await dosyaAlanYaz(c, id, { teslime_hazir_zamani: SIMDI, teslim_son_tarihi: gs });
-      // YG-480: portal hesabı olan yat sahibi/temsilciye sistem içi bildirim de gider (e-posta/SMS BLD-12 ile).
-      const pk = (await c.query(`SELECT DISTINCT kullanici_ref FROM dosya_tarafi WHERE dosya_ref = $1 AND aktif AND kullanici_ref IS NOT NULL AND taraf_rolu IN ('Yat Sahibi', 'Yetkili Temsilci')`, [id])).rows.map((r) => r.kullanici_ref as string);
-      if (pk.length && !d.vefat_isareti) await (await import('./bildirim.js')).bildir(c, { olay: `teslime-hazir:${id}`, kullanicilar: pk, baslik: `${d.yat_adi} Teslime Hazır`, ozet: `Son teslim tarihi: ${tr}` });
-      if (t && !d.vefat_isareti) await yatTarafinaYaz(c, { olay: `bld12:${id}`, kod: 'BLD-12', dil: dilKod(d.yazisma_dili), konu: `${d.dosya_no} Teslime Hazır`, telefon: t.telefon, eposta: t.eposta, alanlar: { Yat: d.yat_adi, Yacht: d.yat_adi, tarih: tr, date: tr, 'bağlantı': b.webAdresi, link: b.webAdresi } });
-      return { sonTarih: gs };
-    });
+    void t;
+    return islem(async (c) => ({ sonTarih: await teslimeHazirYaz(c, id, b.webAdresi) }));
   });
 
   // T3-203: yanlışlıkla gönderilen Teslime Hazır bildirimi, teslim başlamadan gerekçeyle geri alınır; barınma ve ihtar kartları geri çekilir, yat sahibine bildirilir.

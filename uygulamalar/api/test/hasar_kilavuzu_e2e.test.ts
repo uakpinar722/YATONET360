@@ -507,17 +507,14 @@ describe('Sigortalı hasar dosyası kılavuzu (DNT-21): ihbardan arşive, R01 de
     beklenen(59, gr.garanti_tanimli === true && gr.garanti_suresi_ay === 12, `F4: garanti kendiliğinden tanımlanmadı (${JSON.stringify(gr)})`);
     beklenen(60, Boolean((await o.sup.query(`SELECT 1 FROM kabul_kaydi WHERE dosya_ref = $1 AND kabul_turu = 'Nihai Kabul' AND garanti_baslangic IS NOT NULL`, [S.dosya])).rowCount), 'nihai kabul ve garanti başlangıcı kaydedilmedi');
     beklenen(61, (await dosyaDurumu()).asama === 'Teslim', `F4: dosya ${(await dosyaDurumu()).asama} aşamasında (beklenen: kendiliğinden Teslim)`);
-    // 62. Teslim süresi değerlendirmesi (Uzama Yok), yetkili alıcı doğrulaması (Portal Hesabı), Teslime Hazır Bildir.
-    const r61a = await o.ist('POST', `/api/dosya/${S.dosya}/teslim-sure`, g, { sonuc: 'Uzama Yok' });
-    beklenen(62, r61a.statusCode === 200, `teslim süresi değerlendirmesi kaydedilemedi (${r61a.statusCode} ${r61a.body.slice(0, 200)})`);
-    const sahibi = (await o.sup.query(`SELECT kimlik FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi' AND aktif LIMIT 1`, [S.dosya])).rows[0].kimlik;
-    ok(await o.ist('POST', `/api/dosya/${S.dosya}/teslim-alici-dogrula`, g, { alici: sahibi, yontem: 'Portal Hesabı' }), '#62 alıcı');
-    ok(await o.ist('POST', `/api/dosya/${S.dosya}/teslime-hazir`, g), '#62 teslime hazır');
-    // 63. GMY teslimi başlatır (teslim eden Teknik Uzman TOD) → Onay Bekliyor.
-    const r62 = await o.ist('POST', `/api/dosya/${S.dosya}/teslim`, g, {});
-    beklenen(63, r62.statusCode === 200, `teslim başlatılamadı (${r62.statusCode} ${r62.body.slice(0, 200)})`);
+    // 62–63. SDL-K15 (CEO 31.12.2026): teknik kabulden sonra teslim kendiliğinden başlar. Program süre değerlendirmesini "Uzama Yok" yazar, yat sahibinin portal
+    // hesabıyla alıcıyı doğrulanmış sayar, Teslime Hazır bildirimini yapar ve teslim tutanağını ONY-27 ile yat sahibine gönderir (teslim eden Teknik Uzman TOD).
+    beklenen(62, Boolean((await o.sup.query(`SELECT 1 FROM teslim_sure_degerlendirmesi WHERE dosya_ref = $1 AND sonuc = 'Uzama Yok'`, [S.dosya])).rowCount), 'SDL-K15: teslim süresi değerlendirmesi kendiliğinden yazılmadı');
+    beklenen(62, Boolean((await o.sup.query(`SELECT 1 FROM teslim_alici_dogrulama WHERE dosya_ref = $1 AND yontem = 'Portal Hesabı'`, [S.dosya])).rowCount), 'SDL-K15: teslim alıcısı portal hesabıyla doğrulanmadı');
+    beklenen(62, Boolean((await o.sup.query(`SELECT teslime_hazir_zamani FROM dosya WHERE kimlik = $1`, [S.dosya])).rows[0].teslime_hazir_zamani), 'SDL-K15: Teslime Hazır bildirimi kendiliğinden yapılmadı');
     const teslim = async () => (await o.sup.query(`SELECT durum FROM teslim_kaydi WHERE dosya_ref = $1 ORDER BY olusturma_zamani DESC LIMIT 1`, [S.dosya])).rows[0]?.durum as string | undefined;
-    beklenen(63, (await teslim()) === 'Onay Bekliyor', `teslim kaydı ${await teslim()} (kılavuz: Onay Bekliyor)`);
+    beklenen(63, (await teslim()) === 'Onay Bekliyor', `SDL-K15: teslim kendiliğinden başlamadı; teslim kaydı ${await teslim()} (kılavuz: Onay Bekliyor)`);
+    beklenen(63, !(await kartAl('Teslimi Başlat', S.dosya)), 'SDL-K15: koşullar tamamken Teslimi Başlat görevi açıldı');
     // 64. Yat sahibi teslimi e-posta koduyla onaylar (Teslim Kararı: Kabul) → Teslim Edildi.
     await portalOnay(64, 'ONY-27', 'Teslim Tutanağı', { form: { teslimKarar: 'Kabul' } });
     beklenen(64, (await teslim()) === 'Teslim Edildi', `teslim kaydı ${await teslim()} (kılavuz: Teslim Edildi)`);
@@ -527,16 +524,12 @@ describe('Sigortalı hasar dosyası kılavuzu (DNT-21): ihbardan arşive, R01 de
   it('F. Kapanış (adım 65–77)', async () => {
     const g = await gir('gmy'); const h = await gir('hud'); const f = await firmaGir();
     // DGV-1 (CEO 24.12.2026): doğan görevler elle kapatılmaz; kaynak işi kılavuzda yapılmış görevler kendiliğinden kapanır.
-    // 65. F4: GMY (Dosya Sorumlusu) Kapanış Özeti ekranında özeti kontrol eder, program önerisiyle işaretli gelen kontrol maddelerini ve "üçüncü taraftan alınan bilgi"
-    // sorusunu işaretler, Onaya Gönder der. Operasyon Müdürü makamı hazırlayan GMY'de olduğu için tek onay kartı TOD'a çıkar.
-    const ko = (await o.ist('GET', `/api/dosya/${S.dosya}/kapanis-ozeti`, g)).json();
-    beklenen(65, ko.durum === 'Hazırlanacak' && (ko.eksikler ?? []).length === 0, `Kapanış Özeti hazır değil (${ko.durum}; eksikler: ${(ko.eksikler ?? []).join(', ')})`);
-    const kontrol = Object.fromEntries(((ko.kontroller ?? []) as { kod: string }[]).map((k) => [k.kod, true]));
-    const r64 = await o.ist('POST', `/api/dosya/${S.dosya}/kapanis-ozeti`, g, { ...kontrol, neden: 'Tamamlandı', bilgiIadesi: 'Üçüncü Taraf Bilgisi Yok' });
-    if (!beklenen(65, r64.statusCode === 200, `Kapanış Özeti onaya gönderilemedi (${r64.statusCode} ${r64.body.slice(0, 300)})`)) throw new Error('kapanış özeti');
-    // 66. SDL-K6 (CEO 31.12.2026): programın kapanış kontrolleri yeşil; ayrı onay kartı açılmaz → Teknik Kapalı; Nihai Kapanış Özeti onaylı; performans kendiliğinden.
-    beklenen(66, r64.json().durum === 'Teknik Kapalı', `SDL-K6: kontroller yeşilken kapanış onaya gitti (${r64.json().durum})`);
-    beklenen(66, !(await o.sup.query(`SELECT 1 FROM is_karti WHERE tur = 'Dosya Kapanışı' AND nesne_kimligi = $1`, [r64.json().kimlik])).rowCount, 'SDL-K6: kontroller yeşilken Kapanış Özeti Onayı kartı açıldı');
+    // 65–66. SDL-K15 ve SDL-K6 (CEO 31.12.2026): yat sahibi teslimi onaylayınca kapanış kontrolleri yeşil olduğundan Kapanış Özeti program tarafından hazırlanır
+    // ve onaysız işlenir (Dosya Kapanışı kartı ve Kapanış Eksiği görevi açılmaz) → Teknik Kapalı; Nihai Kapanış Özeti onaylı; performans kendiliğinden.
+    void g;
+    const ko = (await o.sup.query(`SELECT kimlik, durum, tek_onay, bilgi_iadesi FROM kapanis_kontrolu WHERE dosya_ref = $1 ORDER BY olusturma_zamani DESC LIMIT 1`, [S.dosya])).rows[0];
+    beklenen(65, ko?.tek_onay === true && ko.durum === 'Onaylandı' && ko.bilgi_iadesi === 'Üçüncü Taraf Bilgisi Yok', `SDL-K15: Kapanış Özeti kendiliğinden hazırlanmadı (${JSON.stringify(ko)}; görev: ${(await kartAl('Kapanış Eksiği', S.dosya) as unknown as { ozet?: string } | undefined)?.ozet ?? '—'})`);
+    beklenen(66, !(await o.sup.query(`SELECT 1 FROM is_karti WHERE tur IN ('Dosya Kapanışı', 'Kapanış Eksiği') AND (nesne_kimligi = $1 OR nesne_kimligi = $2)`, [S.dosya, ko?.kimlik ?? S.dosya])).rowCount, 'SDL-K6: kontroller yeşilken kapanış kartı ya da görevi açıldı');
     beklenen(66, (await dosyaDurumu()).statu === 'Teknik Kapalı', `dosya ${(await dosyaDurumu()).statu} (beklenen: Teknik Kapalı; tahsilat ve firma ödemesi bekleniyor)`);
     beklenen(66, (await o.sup.query(`SELECT durum FROM nihai_kapanis_ozeti WHERE dosya_ref = $1`, [S.dosya])).rows[0]?.durum === 'Onaylandı', 'F4: Nihai Kapanış Özeti tek onayla onaylanmadı');
     // 67. Zamanlanmış iş ikinci özet onayı açmaz (F4: tek onay).

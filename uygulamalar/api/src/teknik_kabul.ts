@@ -138,6 +138,8 @@ export async function teknikKabulOnayCekirdek(c: PoolClient, id: string, kullani
   const dd = (await c.query(`SELECT dosya_no, oncelik, dosya_sorumlusu_ref, asama FROM dosya WHERE kimlik = $1`, [id])).rows[0];
   if (engel && dd.dosya_sorumlusu_ref && !(await c.query(`SELECT 1 FROM is_karti WHERE tur = 'Aşama Kapısı Eksiği' AND nesne_kimligi = $1 AND ozet = $2 AND durum NOT IN ('Tamamlandı', 'İptal')`, [id, engel])).rowCount)
     await kartAc(c, { tur: 'Aşama Kapısı Eksiği', kategori: 'gorev', baslik: `${dd.dosya_no} · Teslim Aşamasına Geçiş İçin Eksik`, ozet: engel, oncelik: dd.oncelik === 'Kritik' ? 'Kritik' : 'Normal', sahipKullanici: dd.dosya_sorumlusu_ref, nesneTuru: 'Dosya', nesneKimligi: id });
+  // SDL-K15 (CEO 31.12.2026): Teslim aşamasına geçen dosyada teslim kendiliğinden başlar; teslim tutanağı yat sahibine gider. Hata teknik kabulü geri almaz.
+  if (!engel && dd.asama === 'Teslim') { await c.query('SAVEPOINT sdl_k15'); try { await (await import('./ticari.js')).teslimKendiliginden(c, id); await c.query('RELEASE SAVEPOINT sdl_k15'); } catch { await c.query('ROLLBACK TO SAVEPOINT sdl_k15'); } }
   await izYaz(c, { aktor: kendiliginden ? null : kullanici, eylem: kendiliginden ? 'Teknik Kabul Nihai (İkinci İmzasız)' : 'Teknik Kabul Onayı', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { kontrolListesi: taslak.length, garantiKendiliginden: garanti, garantiBaslangic: n.garantiBaslangic, asama: dd.asama }, ...(kendiliginden ? { gerekce: 'SDL-K5: riskli olmayan dosyada Teknik Uzmanın teknik kabulü nihai kabuldür', kanal: 'Sistem' as const } : {}), ...iz, sonuc: 'Başarılı' });
   return { asama: dd.asama, garantiBaslangic: n.garantiBaslangic, garantiKendiliginden: garanti, teslimEngeli: engel };
 }
