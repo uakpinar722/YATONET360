@@ -278,7 +278,7 @@ interface Satir { kod: string; bolge?: string; aciklama: string; nitelik: string
 interface Kayitlar {
   cetveller: { kimlik: string; surum: number; durum: string; satir: number }[]; cetvelKilidi?: string | null; // İZL-8
   ekonomikKilit: boolean;
-  teklifler: { cetvel_yenilenir?: boolean; cetvel_eski?: boolean; ana_teklif_no?: string | null; bant_disi?: boolean; alt_banda?: number; firma_bedeli_eur?: string | null; bant_onayli?: boolean; kimlik: string; teklif_no: string; surum_no: number; teklif_turu: string; statu: string; karar: string | null; ara_toplam_eur: string; genel_toplam_eur: string; gecerlilik_bitis_tarihi: string | null; teklif_muhatabi: string; onaylayan?: { taraf: string | null; yetkili: string; kanal: string; zaman: string } | null }[];
+  teklifler: { /** Bölüm 4.3 */ odeme_vadesi?: string | null; fatura_bilgisi?: string | null; cetvel_yenilenir?: boolean; cetvel_eski?: boolean; ana_teklif_no?: string | null; bant_disi?: boolean; alt_banda?: number; firma_bedeli_eur?: string | null; bant_onayli?: boolean; kimlik: string; teklif_no: string; surum_no: number; teklif_turu: string; statu: string; karar: string | null; ara_toplam_eur: string; genel_toplam_eur: string; gecerlilik_bitis_tarihi: string | null; teklif_muhatabi: string; onaylayan?: { taraf: string | null; yetkili: string; kanal: string; zaman: string } | null }[];
   firma: { kimlik: string; teklif_no: string; durum: string; toplam_eur: string; gecerlilik: string; aralik_disi?: number }[];
   zarfSapmalari: { kimlik: string; aciklama: string; is_emri_no: string }[];
   /** F6a-K2: paketli dosyada elle Ek Fiyat Teklifine izinli firma teklifleri (kendiliğinden hazırlanamayan onaylı paket); paketsiz dosyada null (sınır yok). */ elleEkFirma?: string[] | null;
@@ -301,8 +301,9 @@ function IlerlemeDogrula({ isEmri }: { isEmri: string }) {
 }
 
 /** F2a (CEO 25.12.2026): kendiliğinden oluşan taslak teklifte eksik ödeme vadesi ve fatura bilgisi tamamlanır (YG-1552); ardından Onaya Gönder. */
-function TeklifOdemeBilgisi({ teklif, yap }: { teklif: string; yap: (f: () => Promise<any>, t?: string) => Promise<any> }) {
-  const [g, setG] = useState({ odemeVadesi: '', faturaBilgisi: '' });
+function TeklifOdemeBilgisi({ teklif, yap, vade, fatura }: { teklif: string; yap: (f: () => Promise<any>, t?: string) => Promise<any>; vade?: string | null; fatura?: string | null }) {
+  // Bölüm 4.3 (CEO 31.12.2026): alanlar teklifteki değerle (sigorta şirketi kaydından gelen varsayılan) dolu gelir; yalnız gerekiyorsa değiştirilir.
+  const [g, setG] = useState({ odemeVadesi: vade ?? '', faturaBilgisi: fatura ?? '' });
   return <details><summary>Ödeme Vadesi ve Fatura Bilgisi</summary>
     <div className="yan"><label htmlFor={`ob-v-${teklif}`}>Ödeme Vadesi</label><input id={`ob-v-${teklif}`} value={g.odemeVadesi} onChange={(e) => setG({ ...g, odemeVadesi: e.target.value })} />
       <label htmlFor={`ob-f-${teklif}`}>Fatura Bilgisi</label><input id={`ob-f-${teklif}`} value={g.faturaBilgisi} onChange={(e) => setG({ ...g, faturaBilgisi: e.target.value })} /></div>
@@ -510,7 +511,7 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
               {ticari && t.statu === 'Taslak' && <TeklifMadde teklif={t.kimlik} />}
               {ticari && t.statu === 'Taslak' && <TeklifIndirim teklif={t.kimlik} uygular={roller.includes('Genel Müdür Yardımcısı') || roller.includes('CEO')} yap={yap} />}
               {ticari && t.statu === 'Taslak' && <KartelaUyari teklif={t.kimlik} />}
-              {ticari && t.statu === 'Taslak' && <TeklifOdemeBilgisi teklif={t.kimlik} yap={yap} />}
+              {ticari && t.statu === 'Taslak' && <TeklifOdemeBilgisi teklif={t.kimlik} yap={yap} vade={t.odeme_vadesi} fatura={t.fatura_bilgisi} />}
               {(t.alt_banda ?? 0) > 0 && <em className="rozet gri" title="Satış fiyatı bandın altındaydı; alt bant değerine taşındı (yalnız LGM ekranında)">Alt Banda Taşındı: {t.alt_banda} Kalem</em>}{/* FKL4-K2 */}
               {t.cetvel_eski && <span className="uyari">Teklif eski kapsam cetveline dayanıyor; onaya gönderilemez. {t.cetvel_yenilenir ? <button className="btn2 kucuk birincil cerceve" onClick={() => void yap(() => istek(`/teklif/${t.kimlik}/guncel-cetvel`, {}), 'Teklif güncel kapsam cetveliyle yeniden kuruldu.')}>Güncel Cetvelle Yenile</button> : <>Keşif Paketi bölümünde Firmadan Revize Teklif İste deyiniz; firmanın yeni paketi onaylanınca teklif kendiliğinden yenilenir. <button type="button" className="btn2 kucuk git cerceve" onClick={() => bolumAc('Keşif Paketi · LGM Kontrolü ve Ortak Onay')}>Keşif Paketine Git</button></>}</span>}{/* DMO-10 */}
               {t.bant_disi && <span className="hata">{t.bant_onayli ? 'Bant Dışı · Onaylı' : '⚠ Bant Dışı · Bant Dışı Gerekçesini yazıp Bant Dışı Onayı İste deyiniz (Ticari İşler Direktörü onaylar)'}{/* TST-14 */}</span>}

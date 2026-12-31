@@ -646,6 +646,10 @@ describe('garanti çekek mahsubu (YG-1418)', () => {
     expect((await o.sup.query(`SELECT cerceve_sozlesme_yok FROM dosya_sigorta_kaydi WHERE dosya_ref = $1`, [d.kimlik])).rows[0].cerceve_sozlesme_yok).toBe(true);
     expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Sigorta Çerçeve Sözleşmesi' AND nesne_kimligi = $1`, [d.kimlik])).rows[0].n).toBe(1);
     expect((await o.sup.query(`SELECT count(*)::int n FROM bildirim WHERE kullanici_ref = $1 AND olay_anahtari = $2`, [o.K.gmy, `cerceve-yok:${d.kimlik}`])).rows[0].n).toBe(1);
+    // Bölüm 4.3: Teklifi Tamamla varsayılanla gelir; vade sigorta tahsilat vadesi parametresinden. Listede olmayan sigorta şirketinde fatura bilgisi bulunamaz (kart yalnız bu durumda açılır).
+    const v = await (await import('../src/teklif.js')).teklifOdemeVarsayilani(o.db, d.kimlik);
+    const gun = (await o.sup.query(`SELECT deger FROM sistem_parametresi WHERE kod = 'sigorta_vade_gun'`)).rows[0]?.deger;
+    expect(v).toEqual({ odemeVadesi: gun ? `Fatura tarihinden itibaren ${Number(gun)} gün` : null, faturaBilgisi: null });
   });
   it('garanti kararında LGM\'nin ödediği çekek firma hakedişine mahsup önerisi olur; yat sahibine kalem açılmaz', async () => {
     const d = await o.dosyaAc({}, {}); await o.ekipKur(d.kimlik);
