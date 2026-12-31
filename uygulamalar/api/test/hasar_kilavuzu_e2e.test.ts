@@ -3,7 +3,7 @@
 // Rolü Önizle hesaplarına hiçbir kart ve bildirim düşmez. Kılavuzla programın ayrıldığı yer testi eğmez: SAPMA listesine yazılır ve sonda bilinen
 // sapmalar listesiyle (BILINEN_SAPMALAR) karşılaştırılır. Yeni bir sapma da, giderilen bir sapma da testi düşürür; kılavuz sessizce bozulamaz.
 // Aşamalar sırayla ve ortak durumla yürür (vitest dosya içinde it bloklarını sırayla çalıştırır). Adım numaraları SDL belgesindeki H numaralarıdır.
-// Sadelik koruması: ihbardan tahsilata LGM içi insan eylemi 6 (Dosyayı Aç, Ekibi Ata, Keşif Paketini Onayla, Hakediş Doğrula, Teknik Kabul Ver, Fatura ve Tahsilatı Kaydet).
+// Sadelik koruması (SDL-K17): ihbardan tahsilata LGM içi insan eylemi 5 (Dosyayı Aç, Paketi Onayla, Hakediş Doğrula, Teknik Kabul Ver, Fatura ve Tahsilatı Kaydet).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { onizlemeEpostasi, onizlemeHesaplari } from '../araclar/deneme_rol_hesaplari.js';
 import { aydinlatmaKodu } from '../src/adimlar.js';
@@ -180,28 +180,28 @@ describe('Sigortalı hasar dosyası kılavuzu (SDL hedef akışı): ihbardan ar�
     const g = await gir('gmy');
     const iv = ok(await o.ist('GET', `/api/ihbar/${S.talep}`, g), 'H2 ihbar');
     beklenen(2, iv.adaylar.length === 0 && iv.mukerrerKendiliginden === true, 'benzer dosya yokken mükerrerlik kendiliğinden tamamlanmıyor');
-    // H2 (1. eylem). Operasyon Müdürü (GMY) ihbarı tek formda açar: yetki dayanağı, açılış kararı, hasar dosya numarası, sigorta e-postası, yat bilgileri ve eksper.
+    // SDL-K17: Dosyayı Aç formu dört rol için kapasitesi en uygun kişiyi önerir ve keşif firması adaylarını listeler (okuma, eylem değil).
+    const eo = ok(await o.ist('GET', `/api/ihbar/${S.talep}/ekip-oneri?rol=${encodeURIComponent('Teknik Müdür')}`, g), 'H2 ekip önerisi') as { kimlik: string }[];
+    beklenen(2, eo.some((x) => x.kimlik === K.tod), 'Dosyayı Aç formunda Teknik Müdür önerisi gelmedi');
+    ok(await o.ist('GET', `/api/ihbar/${S.talep}/kesif-adaylari`, g), 'H2 keşif adayları');
+    // H2 (1. eylem, SDL-K17 tek düğme). Operasyon Müdürü (GMY) ihbarı tek formda açar: yetki dayanağı, açılış kararı, hasar dosya numarası, sigorta e-postası, yat bilgileri,
+    // eksper ve aynı formda Dosya Ekibi, Yat Değeri ve Keşif Firması. SDL-K2: kendini seçtiği roller doğrudan kesinleşir (onay kartı yok); yat değeri önce kaydedilir,
+    // ekip atanır ve keşif iş emri Teknik Müdür (TOD) adına kendiliğinden firmaya gider (SDL-K10).
     const mm = (await o.sup.query(`SELECT kimlik FROM yat_marka_model ORDER BY kimlik LIMIT 1`)).rows[0]?.kimlik as string | undefined;
     const a = await eylem('Dosyayı Aç', async () => ok(await o.ist('POST', `/api/ihbar/${S.talep}/acilis`, g, { karar: 'Kabul', garantiliEkipman: false, ozet: 'İskele borda çarpma hasarı; sigortalı onarım dosyası açıldı.', musteriTuru: 'Sigorta Şirketi', hizmetTuru: 'Hasar onarımı', sigortaci: SIGORTA, hasarNo: 'H-2026-001',
       dayanak: 'Ruhsattaki ad ile ihbar eden aynı; portal hesabından bildirildi', sigortaEposta: SIGORTA_EP,
       yat: { ...(mm ? { markaModelId: mm } : { markaDiger: 'Deneme Marka', modelDiger: 'Deneme Model' }), boy: 14.5, govde: 'Fiber', tahrik: 'Çift dizel, şaft', kaynak: 'Ruhsat' },
-      eksper: { ad: 'Deneme Eksper', eposta: 'eksper@deneme.yatonet.local' } }), 'H2 Dosyayı Aç'));
+      eksper: { ad: 'Deneme Eksper', eposta: 'eksper@deneme.yatonet.local' },
+      ekip: { atamalar: { 'Dosya Sorumlusu': K.gmy, 'Operasyon Müdürü': K.gmy, 'Teknik Müdür': K.tod, 'Teknik Uzman': K.tod }, yatDegeri: { deger: 450000, dayanak: 'Benzer yat piyasa değeri' }, kesifFirma: S.firma } }), 'H2 Dosyayı Aç'));
     S.dosya = a.kimlik; S.dosyaNo = a.dosyaNo;
     const tp = (await o.sup.query(`SELECT mukerrerlik_sonucu, ihbar_yetki_durumu FROM talep WHERE kimlik = $1`, [S.talep])).rows[0];
     beklenen(2, tp.mukerrerlik_sonucu === 'Mükerrer değil' && tp.ihbar_yetki_durumu === 'Doğrulandı', `mükerrerlik ${tp.mukerrerlik_sonucu}, yetki ${tp.ihbar_yetki_durumu}`);
     beklenen(2, S.dosyaNo === S.talepNo, `dosya numarası talep numarasıyla aynı değil (${S.dosyaNo} / ${S.talepNo})`);
-    beklenen(2, (await dosyaDurumu()).statu === 'Açılış Kontrolünde', `dosya durumu ${(await dosyaDurumu()).statu}`);
     beklenen(2, (await o.sup.query(`SELECT gecici_kayit FROM yat WHERE kimlik = (SELECT yat_ref FROM dosya WHERE kimlik = $1)`, [S.dosya])).rows[0].gecici_kayit === false, 'yat kimliği tamamlandığı hâlde Geçici Yat Kaydı kalkmadı (DNT-22a)');
     beklenen(2, !(await o.sup.query(`SELECT 1 FROM onay_talebi WHERE dosya_ref = $1 AND ony_kod = 'ONY-11'`, [S.dosya])).rowCount, 'SDL-K7: mülkiyet beyanı ihbar formunda verildiği hâlde ayrı ONY-11 onayı açıldı');
     beklenen(2, (await o.sup.query(`SELECT count(*)::int n FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Eksper' AND aktif`, [S.dosya])).rows[0].n === 1, 'açılışta girilen eksper dosyaya eklenmedi');
-    await kartDusmeli(2, 'Dosya Ekibi Ataması', S.dosya, ['gmy'], 'Dosya Ekibini Ata');
-    // H2 tek form: yat değeri henüz kesin değil ve GMY (Operasyon Müdürü vekili, YDG-2) girebilir; form Yat Değeri ve Dayanak alanlarını gösterir.
-    const yv = ok(await o.ist('GET', `/api/dosya/${S.dosya}/yat-degeri`, g), 'H2 yat değeri alanı');
-    beklenen(2, yv.gerekli === true && yv.girebilir === true && yv.durum !== 'Kesin', `Dosya Ekibini Ata formunda yat değeri alanı görünmüyor (${JSON.stringify(yv)})`);
-    // H2 (2. eylem). Ekip + yat değeri + keşif firması tek formda, tek "Ekibi Ata" düğmesi. SDL-K2: kendini seçtiği roller doğrudan kesinleşir (onay kartı yok);
-    // yat değeri önce kaydedilir, ekip atanır ve keşif iş emri Teknik Müdür (TOD) adına kendiliğinden firmaya gider (SDL-K10).
-    const tf = await eylem('Ekibi Ata', async () => ok(await o.ist('POST', `/api/dosya/${S.dosya}/ekip-toplu`, g, { atamalar: { 'Dosya Sorumlusu': K.gmy, 'Operasyon Müdürü': K.gmy, 'Teknik Müdür': K.tod, 'Teknik Uzman': K.tod }, yatDegeri: { deger: 450000, dayanak: 'Benzer yat piyasa değeri' }, kesifFirma: S.firma }), 'H2 Ekibi Ata'));
-    beklenen(2, tf.durum === 'Atandı', `ekip ${tf.durum} (SDL-K2: doğrudan Atandı)`);
+    beklenen(2, !(await kartAl('Dosya Ekibi Ataması', S.dosya)), 'SDL-K17: ekip açılış formunda atandığı hâlde Dosya Ekibini Ata kartı açıldı');
+    beklenen(2, a.ekip === 'Atandı', `ekip ${a.ekip} (SDL-K2: doğrudan Atandı)`);
     beklenen(2, !(await kartAl('Dosya Ekibi Onayı', S.dosya)), 'SDL-K2: Dosya Ekibi Onayı kartı açıldı');
     const ekip = (await o.sup.query(`SELECT rol, kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND bitis_zamani IS NULL`, [S.dosya])).rows as { rol: string; kullanici_ref: string }[];
     const kimde = (rol: string) => ekip.find((x) => x.rol === rol)?.kullanici_ref;
@@ -235,9 +235,9 @@ describe('Sigortalı hasar dosyası kılavuzu (SDL hedef akışı): ihbardan ar�
     const p = await o.ist('POST', `/api/firma-portal/is-emri/${S.kesifIE}/kesif-paketi`, f, { tarih: new Date().toISOString().slice(0, 10), bulgular: 'Jelkot çatlağı ve laminasyon ezilmesi', sure: 5, degerlendirme: 'Yerinde onarılabilir', kalemler: kt.map((x) => ({ kartela: x.kod, miktar: Math.max(1, Math.round(1000 / x.m)), fiyat: x.m })) });
     if (!beklenen(5, p.statusCode === 200, `firma keşif paketini gönderemedi (${p.statusCode} ${p.body.slice(0, 200)})`)) throw new Error('paket');
     await kartDusmeli(6, 'Keşif Paketi Kontrolü', undefined, ['tod'], 'Keşif Paketi · LGM Kontrolü ve Onay', S.dosyaNo); // SDL-K11: yalnız Teknik Müdür
-    // H6 (3. eylem). Teknik Müdür (TOD) aynı ekranda kabul ölçütlerini ve kalite sınıfını yazar, Onayla der. SDL-K12: bant dışı kalem yok ve toplam eşiğin altında;
+    // H6 (2. eylem). Teknik Müdür (TOD) aynı ekranda kabul ölçütlerini ve kalite sınıfını yazar, Onayla der. SDL-K12: bant dışı kalem yok ve toplam eşiğin altında;
     // teklif parasal onaysız onaylanır ve sigortaya kendiliğinden gider (SDL-K1).
-    const on = await eylem('Keşif Paketini Onayla', async () => {
+    const on = await eylem('Paketi Onayla', async () => {
       const v = ok(await o.ist('GET', `/api/dosya/${S.dosya}/kesif-paketi`, t), 'H6 paket');
       for (const s of v.paket.satirlar as { kimlik: string }[]) ok(await o.ist('POST', `/api/dosya/${S.dosya}/kesif-paketi/satir`, t, { satir: s.kimlik, olcut: 'Üretici onarım kılavuzuna uygun, yüzey düzgün' }), 'H6 ölçüt');
       ok(await o.ist('POST', `/api/dosya/${S.dosya}/kesif-paketi/sinif`, t, { sinif: 'B' }), 'H6 sınıf');
@@ -285,11 +285,11 @@ describe('Sigortalı hasar dosyası kılavuzu (SDL hedef akışı): ihbardan ar�
     const bedel = Number((await o.sup.query(`SELECT firma_bedeli_eur FROM is_emri WHERE kimlik = $1`, [S.onarimIE])).rows[0].firma_bedeli_eur);
     S.hakedis = ok(await o.ist('POST', `/api/firma-portal/is-emri/${S.onarimIE}/hakedis`, f, { brut: bedel, belge: await fb(S.onarimIE!, 'Hakediş Kanıtı', 'pdf') }), 'H12 hakediş').kimlik;
     await kartDusmeli(13, 'Hakediş Doğrulama', S.hakedis, ['gmy'], 'Hakediş Doğrulama');
-    // H13 (4. eylem). Dosya Sorumlusu (GMY; Saha Koordinatörü yok) hakedişi doğrular; ilerleme de bununla doğrulanır (SDL-K13).
+    // H13 (3. eylem). Dosya Sorumlusu (GMY; Saha Koordinatörü yok) hakedişi doğrular; ilerleme de bununla doğrulanır (SDL-K13).
     await eylem('Hakediş Doğrula', async () => ok(await o.ist('POST', `/api/hakedis/${S.hakedis}/dogrula`, g, { karar: 'Doğrula' }), 'H13'));
     beklenen(13, (await o.sup.query(`SELECT statu FROM hakedis WHERE kimlik = $1`, [S.hakedis])).rows[0].statu === 'Doğrulandı', 'hakediş Doğrulandı olmadı');
     beklenen(13, (await ilerlemeGorunumu(o.db, { isEmri: S.onarimIE! })).durum === 'Doğrulandı', 'SDL-K13: hakediş doğrulanınca ilerleme Doğrulandı olmadı');
-    // H14 (5. eylem). Teknik Uzman (TOD) Teknik Kabul ekranında kalite planı kanıtlarını bağlar, kontrol listesini doldurur ve Teknik Kabul Ver der.
+    // H14 (4. eylem). Teknik Uzman (TOD) Teknik Kabul ekranında kalite planı kanıtlarını bağlar, kontrol listesini doldurur ve Teknik Kabul Ver der.
     // SDL-K5: riskli olmayan dosyada ikinci imza yoktur; iş emri kapanır, garanti ve nihai kabul kesinleşir, dosya Teslim aşamasına geçer.
     await eylem('Teknik Kabul Ver', async () => {
       for (const [n, x] of (await o.sup.query(`SELECT g.kimlik FROM gereklilik_satiri g JOIN kalite_plani p ON p.kimlik = g.plan_ref WHERE p.dosya_ref = $1`, [S.dosya])).rows.entries())
@@ -332,7 +332,7 @@ describe('Sigortalı hasar dosyası kılavuzu (SDL hedef akışı): ihbardan ar�
   it('E. Fatura, Tahsilat ve Firma Ödemesi (H18–H21)', async () => {
     const m = await gir(S.ticari!); const f = await firmaGir();
     const bugunT = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' }); const kur = 38.5;
-    // H18 (6. eylem). Muhasebe ve Finans Uzmanı muhasebecinin kestiği faturanın bilgisini ve sigortanın havale tahsilatını kaydeder (faturayı muhasebeci keser).
+    // H18 (5. eylem). Muhasebe ve Finans Uzmanı muhasebecinin kestiği faturanın bilgisini ve sigortanın havale tahsilatını kaydeder (faturayı muhasebeci keser).
     const th = await eylem('Fatura ve Tahsilatı Kaydet', async () => {
       const pdf = await o.belge(S.dosya!, S.ticari!, 'Fatura PDF'); await o.sup.query(`UPDATE belge SET bag_turu = 'Müşteri Faturası', bag_kimligi = $2 WHERE kimlik = $1`, [pdf, S.proforma]);
       ok(await o.ist('POST', `/api/fatura/${S.proforma}/bilgi`, m, { no: 'GIB2026000000001', tarih: bugunT, kur, kurGerekcesi: 'Deneme: TCMB yayını yok', kurTarihi: new Date(Date.parse(bugunT) - 86_400_000).toISOString().slice(0, 10), pdf }), 'H18 fatura');
@@ -370,11 +370,11 @@ describe('Sigortalı hasar dosyası kılavuzu (SDL hedef akışı): ihbardan ar�
     if (bekleyen) { const p = onizleme.find((x) => x.e === onizlemeEpostasi(bekleyen.rol_adi)); if (p) beklenen(0, (await o.ist('POST', `/api/is/${bekleyen.kimlik}/karar`, p.c, { karar: 'Onayla' })).statusCode !== 200, `önizleme hesabı (${p.e}) onay kartında karar verebildi`); }
   });
 
-  it('sadelik koruması: ihbardan tahsilata LGM içi insan eylemi 6', () => {
+  it('sadelik koruması: ihbardan tahsilata LGM içi insan eylemi 5', () => {
     // Sayım kapsamındaki her LGM içi istek (GET dışı) bir eyleme bağlıdır; eylem dışı istek, yeni bir insan adımı demektir.
     expect(DISI).toEqual([]);
-    expect(EYLEMLER).toEqual(['Dosyayı Aç', 'Ekibi Ata', 'Keşif Paketini Onayla', 'Hakediş Doğrula', 'Teknik Kabul Ver', 'Fatura ve Tahsilatı Kaydet']);
-    expect(EYLEMLER.length).toBe(6);
+    expect(EYLEMLER).toEqual(['Dosyayı Aç', 'Paketi Onayla', 'Hakediş Doğrula', 'Teknik Kabul Ver', 'Fatura ve Tahsilatı Kaydet']);
+    expect(EYLEMLER.length).toBe(5);
   });
 
   it('sapmalar bilinen listeyle aynıdır', () => {

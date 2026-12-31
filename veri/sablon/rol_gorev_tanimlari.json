@@ -6238,7 +6238,7 @@
 },
 {
 "t": "m",
-"m": "Keşif firmasını dosya açılışında Dosya Ekibini Ata formunda seçer; ekip atanınca keşif iş emri Teknik Müdür adına onaysız (mali limit 0) oluşur ve firmaya kendiliğinden gider, firma seçilmediyse keşif iş emrini Teknik Müdür çıkarır (SDL-K10); onarım iş emri onaylı tekliften dolu oluşur; firma bedeli onaylı teklif içindeyse onaysız firmaya gider (SDL-K4), aşarsa kendiliğinden onaya gider (firma bedeli onaylı tekliften gelir, elle girilmez; tek firmanın fiyatına dayanan eski akış onaylı teklifinde de aynı kural, DMO-4), engel varsa “Onarım İş Emrini Kontrol Et” göreviyle kontrol edip onaya gönderir; yalnız keşif paketi olmayan eski dosyalarda Dosya Sorumlusunun hazırladığı iş emrini onaylar."
+"m": "Keşif firmasını ihbar ekranındaki Dosyayı Aç formunda seçer; ekip atanınca keşif iş emri Teknik Müdür adına onaysız (mali limit 0) oluşur ve firmaya kendiliğinden gider, firma seçilmediyse keşif iş emrini Teknik Müdür çıkarır (SDL-K10); onarım iş emri onaylı tekliften dolu oluşur; firma bedeli onaylı teklif içindeyse onaysız firmaya gider (SDL-K4), aşarsa kendiliğinden onaya gider (firma bedeli onaylı tekliften gelir, elle girilmez; tek firmanın fiyatına dayanan eski akış onaylı teklifinde de aynı kural, DMO-4), engel varsa “Onarım İş Emrini Kontrol Et” göreviyle kontrol edip onaya gönderir; yalnız keşif paketi olmayan eski dosyalarda Dosya Sorumlusunun hazırladığı iş emrini onaylar."
 },
 {
 "t": "m",

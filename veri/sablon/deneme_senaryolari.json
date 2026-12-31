@@ -353,8 +353,8 @@
       "adimlar": [
        "Bugün → Görevler ve Periyodik İşler’deki “… · Mükerrerlik ve Açılış Kontrolü” kartında İhbara Git’e basın.",
        "Açılış Kararı = Kabul; Yetki Doğrulaması’nın dayanağını, Müşteri ve Hizmet’i ve Sigorta Bilgileri’ni (Sigorta Hasar Dosya No ve sigorta e-posta adresi dahil) girin. Eksik Yat Bilgileri bölümü görünürse yalnız istenen alanları doldurun.",
-       "Açılış Özeti’ni yazıp Dosyayı Aç’a basın.",
-       "Dosya sayfasındaki Dosya Ekibini Ata formunda dört rolü (Dosya Sorumlusu, Operasyon Müdürü, Teknik Müdür, Teknik Uzman) seçin; aynı formda Yat Değeri (EUR) ve Dayanak’ı yazın, Keşif Firması Seç ile önerilen firmayı seçin ve Ekibi Ata’ya basın.",
+       "Aynı formdaki Dosya Ekibi bölümünde program dört rolü (Dosya Sorumlusu, Operasyon Müdürü, Teknik Müdür, Teknik Uzman) önerir; gerekirse değiştirin. Kendinizi Operasyon Müdürü seçtiyseniz Yat Değeri (EUR) ve Dayanak’ı yazın, Keşif Firması listesinden önerilen firmayı seçin.",
+       "Açılış Özeti’ni yazıp Dosyayı Aç’a basın (dosya açılır, ekip atanır, yat değeri kaydedilir ve keşif iş emri tek düğmeyle çıkar; SDL-K17).",
        "Görevlendirmenin alındığı yazısı sigortaya kendiliğinden gider (SDL-K1); teyit kartı yalnız sigorta e-posta adresi eksikse düşer, o zaman Birinci Teyit: İçeriği Gördüm ve İkinci Teyit: Sigortaya Gönder’e basın."
       ],
       "beklenen": "Dosya açılır; numarası talep numarasıyla aynıdır. Kendinizi atamanız onay beklemez, Teknik ve Operasyon Direktörüne yalnız bilgi gider (SDL-K2). Yat değeri kesinleşir; keşif iş emri seçtiğiniz firmaya kendiliğinden gider (Kabul Bekliyor), Teknik ve Operasyon Direktörüne bilgi düşer (SDL-K10). Dosyaya Muhasebe ve Finans Uzmanı atanır, dosya Aktif / Keşif olur."
@@ -364,7 +364,7 @@
       "ad": "Yat Değeri ve Keşif İş Emri (Gerekirse)",
       "zincir": "Ortak Akış · 4. Sıra",
       "adimlar": [
-       "Bu adım 2. sırada Dosya Ekibini Ata formunda yapılır; yat değeri ve keşif firması orada girildiyse atlayın.",
+       "Bu adım 2. sırada Dosyayı Aç formunda yapılır; yat değeri ve keşif firması orada girildiyse atlayın.",
        "Yat değeri formda girilmediyse: Dosya sayfasındaki Yat Değeri bölümünde Yat Değeri (EUR) ve Dayanak’ı yazıp Yat Değerini Kaydet’e basın (değer hemen kesinleşir).",
        "Keşif firması seçilmediyse keşif iş emrini Teknik ve Operasyon Direktörü (Teknik Müdür) “… · Keşif Talebi Hazır” görevinden çıkarır; Mali Limit (EUR) = 0 olduğu için onaya gitmez."
       ],

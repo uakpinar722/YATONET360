@@ -861,7 +861,9 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
         return { durum: 'Kapsam Dışı' };
       }
       // F3 (CEO 26.12.2026): ihbar tek ekranda kontrol edilip açılır. Yetki doğrulaması, mükerrerlik, yat bilgileri, sigorta e-postası ve eksper aynı istekle gelir.
-      const ek = (i.body ?? {}) as { dayanak?: string; mukerrerlik?: { sonuc?: string; gerekce?: string }; yat?: YatGirdisi; sigortaEposta?: string; eksper?: { ad?: string; eposta?: string; telefon?: string; unvan?: string } };
+      const ek = (i.body ?? {}) as { dayanak?: string; mukerrerlik?: { sonuc?: string; gerekce?: string }; yat?: YatGirdisi; sigortaEposta?: string; eksper?: { ad?: string; eposta?: string; telefon?: string; unvan?: string }; ekip?: EkipTopluGirdi };
+      // SDL-K17 (CEO 31.12.2026): Dosya Ekibi, Yat Değeri ve Keşif Firması aynı formda gelebilir; atamalar boşsa Dosya sayfasındaki "Dosya Ekibini Ata" formu yedek yoldur.
+      const ekipVar = Boolean(ek.ekip?.atamalar && typeof ek.ekip.atamalar === 'object' && !Array.isArray(ek.ekip.atamalar) && Object.values(ek.ekip.atamalar).some((v) => typeof v === 'string' && v.trim()));
       const yapan: Yapan = { kullanici: o.kullanici, oturum: o.oturum, adres: i.ip, iliski: i.id };
       if (ek.sigortaEposta?.trim() && !epostaGecerli(ek.sigortaEposta.trim())) return dur(400, 'Sigorta şirketinin e-posta adresini kontrol etmenizi rica ederiz.');
       // YG-023: mükerrerlik kontrolü yapılmadan dosya açılmaz. F3: program benzer dosyaları kendisi arar (aynı yat veya aynı yat adıyla açık dosya); benzer dosya yoksa
@@ -956,7 +958,8 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
       await kartGuncelle(c, { nesne: id, tur: 'Kritik Öncelik Teyidi' }, { nesneTuru: 'Dosya', nesneKimligi: d.kimlik });
       await kartlariKapat(c, { nesne: id, tur: 'İhbar Açılış Kontrolü', durum: ['Bekliyor'] });
       // F3 (CEO 26.12.2026): dosya ekibi tek ekranda atanır; Operasyon Müdürüne tek kart (Dosya Sorumlusu, Operasyon Müdürü, Teknik Müdür, Teknik Uzman). Ayrı teknik atama kartı açılmaz.
-      await kartAc(c, { tur: 'Dosya Ekibi Ataması', baslik: `${d.dosya_no} · Dosya Ekibini Ata`, ozet: `Dosya Sorumlusu, Operasyon Müdürü, Teknik Müdür ve Teknik Uzman · ${t.ihtiyac_tanimi}`.slice(0, 200), oncelik: t.oncelik === 'Kritik' ? 'Kritik' : 'Normal', sahipRol: await rolId(c, 'Operasyon Müdürü'), kategori: 'islem', nesneTuru: 'Dosya', nesneKimligi: d.kimlik });
+      // SDL-K17: ekip açılış formunda seçildiyse kart açılmaz (ekip aşağıda aynı işlemde atanır).
+      if (!ekipVar) await kartAc(c, { tur: 'Dosya Ekibi Ataması', baslik: `${d.dosya_no} · Dosya Ekibini Ata`, ozet: `Dosya Sorumlusu, Operasyon Müdürü, Teknik Müdür ve Teknik Uzman · ${t.ihtiyac_tanimi}`.slice(0, 200), oncelik: t.oncelik === 'Kritik' ? 'Kritik' : 'Normal', sahipRol: await rolId(c, 'Operasyon Müdürü'), kategori: 'islem', nesneTuru: 'Dosya', nesneKimligi: d.kimlik });
       // YG-250: olağan ihbar yolundan mesai dışında açılan Kritik (acil) dosyaya nöbetçi Teknik Uzman atanır; Teknik Müdür ilk iş günü 12:00'ye kadar teyit eder.
       if (t.oncelik === 'Kritik' && !(await import('./bildirim.js')).mesaiIcinde(new Date())) {
         const ac = await import('./acil.js'); const nu = await ac.nobetci(c, 'Teknik Uzman', new Date());
@@ -973,8 +976,18 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
       // F3: eski "Teknik Uzman ve Teknik Müdür Ata" kartı açılışta açılmaz (Dosya Ekibini Ata kartına birleşti); boy ve gövde sonradan tamamlanırsa ve Teknik Uzman hâlâ atanmamışsa yat-bilgisi ucu açar.
       for (const f of ACILIS) await f(c, d.kimlik, b.webAdresi, o.kullanici);
       await iz(`Dosya Açıldı: ${g.karar}`, d.kimlik);
+      // SDL-K17: tek düğme; dosya açılır, ekip atanır, yat değeri kaydedilir ve keşif iş emri yayımlanır. Kurala takılan alan olursa açılış da geri alınır (kullanıcı alanı düzeltir).
+      let ekipDurumu: string | null = null; let makam: string | null = null;
+      if (ekipVar) {
+        const izinler = await kullaniciIzinleri(b.db, o.kullanici);
+        if (!izinler.includes('dosya.ata.operasyon') && !izinler.includes('dosya.ata.teknik') && !(await ustMakamAtamaIzinleri(c, o.kullanici)).length) return dur(403, 'Dosya ekibini atama yetkiniz bulunmamaktadır; ekip alanlarını boş bırakınız.');
+        const d0 = (await c.query(`SELECT dosya_no, oncelik, yurt_disi FROM dosya WHERE kimlik = $1`, [d.kimlik])).rows[0];
+        const r = await ekipTopluIsle(c, d.kimlik, d0, ek.ekip!, izinler, yapan);
+        if ('hata' in r) { await c.query('ROLLBACK'); return y.code(r.kod).send({ hata: `Dosya Ekibi: ${r.hata}`, ...(r.ek ?? {}) }); }
+        ekipDurumu = r.durum; makam = 'makam' in r ? r.makam : null;
+      }
       await c.query('COMMIT');
-      return { durum: 'Dosya Açıldı', kimlik: d.kimlik, dosyaNo: d.dosya_no };
+      return { durum: 'Dosya Açıldı', kimlik: d.kimlik, dosyaNo: d.dosya_no, ekip: ekipDurumu, makam };
     } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
   });
 
@@ -1079,20 +1092,50 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { id } = i.params as { id: string }; const { rol } = i.query as { rol?: string };
     const d = await dosyaGetir(id, o.kullanici);
     if (!d) return yok(y);
-    const t = EKIP[rol ?? ''];
-    if (!t) return y.code(400).send({ hata: 'Rol geçersiz.' });
+    if (!EKIP[rol ?? '']) return y.code(400).send({ hata: 'Rol geçersiz.' });
+    return ekipAdaylari(rol!, Boolean((await b.db.query(`SELECT yurt_disi FROM dosya WHERE kimlik = $1`, [id])).rows[0]?.yurt_disi));
+  });
+  // SDL-K17 (CEO 31.12.2026): ihbar ekranındaki Dosyayı Aç formunda dört rol için aynı kapasite önerisi (dosya henüz yok).
+  s.get('/ihbar/:id/ekip-oneri', { preHandler: ihbarciVeyaKartSahibi(b, ACILIS_KARTI) }, async (i, y) => {
+    const { rol } = i.query as { rol?: string }; const o = i.oturum!;
+    if (!EKIP[rol ?? '']) return y.code(400).send({ hata: 'Rol geçersiz.' });
+    const izinler = await kullaniciIzinleri(b.db, o.kullanici); // atama yetkisi olmayan kullanıcıda form ekip alanını göstermez
+    if (!izinler.includes('dosya.ata.operasyon') && !izinler.includes('dosya.ata.teknik') && !(await ustMakamAtamaIzinleri(b.db, o.kullanici)).length) return y.code(403).send({ hata: 'Dosya ekibini atama yetkiniz bulunmamaktadır.' });
+    return ekipAdaylari(rol!, false);
+  });
+  // SDL-K17, SDL-K10: Dosyayı Aç formunda isteğe bağlı keşif firması. Program ihbar metninden olası branşları önerir ve yatın bulunduğu yerin bölgesinde
+  // (ya da ulusal kapsamda) bu branşlarda yetkin onaylı çözüm ortaklarını listeler. Ayrıntılı uygunluk denetimi iş emri çıkarken yapılır; takılırsa görev Teknik Müdüre düşer.
+  s.get('/ihbar/:id/kesif-adaylari', { preHandler: ihbarciVeyaKartSahibi(b, ACILIS_KARTI) }, async (i) => {
+    const { id } = i.params as { id: string };
+    const t = (await b.db.query(`SELECT ihtiyac_tanimi, ozgun_bildirim, yat_mevcut_konumu FROM talep WHERE kimlik = $1`, [id])).rows[0] ?? {};
+    const l = (await b.db.query(`SELECT deger kod, regexp_replace(coalesce(aciklama, deger), ' \(Grup [A-Z]\)$', '') ad FROM deger_listesi WHERE liste_kodu = 'LST_ANA_BRANS' ORDER BY sira, deger`)).rows as { kod: string; ad: string }[];
+    const oneri = (await import('./brans_onerisi.js')).bransOner([t.ihtiyac_tanimi, t.ozgun_bildirim], l);
+    const konum = String(t.yat_mevcut_konumu ?? '').toLocaleLowerCase('tr');
+    const yk = (await b.db.query(`SELECT u.kimlik, u.ticari_unvan, y.kapsama, y.bolge, y.ana_brans FROM brans_yetkinligi y JOIN kurulus u ON u.kimlik = y.kurulus_ref WHERE y.durum = 'Aktif' AND 'Çözüm Ortağı' = ANY(u.kayit_rolleri) AND u.ag_statusu = 'Aktif' AND u.kayit_asamasi IN ('Onaylı', 'Koşullu Onaylı') AND ($1::text[] IS NULL OR y.ana_brans = ANY($1))`, [oneri.length ? oneri : null])).rows;
+    const tek = new Map<string, { kimlik: string; ticari_unvan: string; branslar: string[]; bolge: boolean }>();
+    for (const x of yk) {
+      const bolge = x.kapsama === 'Bölge' && (!x.bolge || konum.includes(String(x.bolge).toLocaleLowerCase('tr')));
+      if (!bolge && x.kapsama !== 'Ulusal') continue;
+      const v = tek.get(x.kimlik) ?? { kimlik: x.kimlik, ticari_unvan: x.ticari_unvan, branslar: [] as string[], bolge: false };
+      if (!v.branslar.includes(x.ana_brans)) v.branslar.push(x.ana_brans); v.bolge ||= bolge; tek.set(x.kimlik, v);
+    }
+    const ad = (k: string) => l.find((x) => x.kod === k)?.ad ?? k;
+    return { oneri: oneri.map(ad), firmalar: [...tek.values()].map((x) => ({ ...x, branslar: x.branslar.map(ad) })).sort((a, c) => Number(c.bolge) - Number(a.bolge) || c.branslar.length - a.branslar.length || a.ticari_unvan.localeCompare(c.ticari_unvan, 'tr')) };
+  });
+  /** YG-047, YG-146, YG-1535: rol sahipleri kapasite yüküne göre sıralı (dosya ve ihbar ekranındaki ekip formu ortak). */
+  const ekipAdaylari = async (rol: string, yd: boolean) => {
+    const t = EKIP[rol]!;
     const sahipler = await rolSahipleri(b.db, await rolId(b.db, t.rol));
     const satir = [];
-    const sinir = KAPASITE[rol!];
-    const yd = Boolean((await b.db.query(`SELECT yurt_disi FROM dosya WHERE kimlik = $1`, [id])).rows[0]?.yurt_disi);
+    const sinir = KAPASITE[rol];
     for (const k of sahipler) {
       if (yd && !(await (await import('./ik.js')).yurtDisiUygunMu(b.db, k))) continue; // D-025
       const h = (await b.db.query(`SELECT ad_soyad FROM kullanici_hesabi WHERE kimlik = $1`, [k])).rows[0];
-      const yuk = await kapasiteYuku(b.db, k, rol!);
-      satir.push({ kimlik: k, ad_soyad: h.ad_soyad, yuk, sinir: sinir ?? null, oran: sinir ? Math.round((yuk / sinir) * 100) : null });
+      const yuk = await kapasiteYuku(b.db, k, rol);
+      satir.push({ kimlik: k, ad_soyad: h.ad_soyad as string, yuk, sinir: sinir ?? null, oran: sinir ? Math.round((yuk / sinir) * 100) : null });
     }
     return satir.sort((a, c) => (a.oran ?? 0) - (c.oran ?? 0) || a.ad_soyad.localeCompare(c.ad_soyad, 'tr'));
-  });
+  };
 
   // YG-047: atama talimattır, kabul/ret adımı yoktur; önceki atama silinmez. Tekil rolde devir notu olmadan yeni sorumluya geçilmez.
   s.post('/dosya/:id/ekip', oturumlu, async (i, y) => {
@@ -1124,7 +1167,77 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
    * (atama izni veya DNT-20b üst makam sıfatı; kimse kendini atayamaz) doğrudandır. Yapamadığı atama varsa bütün öneri tek "Dosya Ekibi Onayı" kartıyla makama gider:
    * makam atamanın izin sahibi roldür (Operasyon Müdürü veya Teknik Müdür); rolün sahipleri öneren veya atanacak kişiyse makam üste çıkar (zinciriDuzelt, YG-828,
    * R01 §9). Onaylanınca dört atama birlikte kesinleşir; onay gerekmiyorsa hemen yazılır. Boy ve gövde bekleyen Normal/Planlı dosyada Teknik Uzman sonra atanır (YG-1530).
+   * SDL-K17 (CEO 31.12.2026): tek formlu ekip ataması işlevi. Hem Dosya sayfasındaki "Dosya Ekibini Ata" formu (yedek yol) hem ihbar ekranındaki "Dosyayı Aç"
+   * formu aynı açık işlemde çağırır; işlem kabulü ve geri alma çağırandadır. Hata dönerse çağıran işlemi geri alır.
    */
+  type EkipTopluGirdi = { atamalar?: Record<string, string>; talimat?: string; kesifFirma?: string; yatDegeri?: { deger?: number; dayanak?: string } };
+  type EkipTopluSonuc = { hata: string; kod: number; ek?: object } | { durum: 'Atandı' } | { durum: 'Onaya Gönderildi'; makam: string | null };
+  const ekipTopluIsle = async (c: PoolClient, id: string, d0: { dosya_no: string; oncelik: string; yurt_disi: boolean | null }, g: EkipTopluGirdi, izinler: string[], yapan: Yapan): Promise<EkipTopluSonuc> => {
+    const hata = (kod: number, h: string, ek: object = {}): EkipTopluSonuc => ({ hata: h, kod, ek });
+    await c.query(`SELECT 1 FROM dosya WHERE kimlik = $1 FOR UPDATE`, [id]);
+    const onceki = (await c.query(`SELECT kimlik, durum, kart_ref FROM dosya_ekip_onerisi WHERE dosya_ref = $1 AND durum IN ('Bekliyor', 'İade Edildi')`, [id])).rows as { kimlik: string; durum: string; kart_ref: string | null }[];
+    if (onceki.some((x) => x.durum === 'Bekliyor')) return hata(409, 'Bu dosyanın ekip önerisi onay bekliyor; onay makamının kararından sonra yeniden deneyiniz.');
+    const mevcut = new Set((await c.query(`SELECT rol FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND bitis_zamani IS NULL`, [id])).rows.map((r) => r.rol as string));
+    const bg = await boyGovdeEksik(c, id);
+    const satirlar: EkipSatiri[] = []; const eksik: string[] = [];
+    for (const rol of EKIP_DORT) {
+      const tu = rol === 'Teknik Uzman';
+      if (mevcut.has(rol) || (tu && mevcut.has('Sorumlu Teknik Uzman (Koordinatör)'))) continue;
+      const k = typeof g.atamalar?.[rol] === 'string' ? g.atamalar[rol]!.trim() : '';
+      if (tu && bg) { if (k) return hata(409, 'Teknik Uzman ataması için önce boy ve gövde malzemesi bilgisini tamamlamanızı rica ederiz.', { islem: 'Yat Bilgisini Tamamla', hedef: 'y-b' }); continue; }
+      if (!k) { eksik.push(rol); continue; }
+      const izin = EKIP[rol]!.izin;
+      const ustMakam = k !== yapan.kullanici && !izinler.includes(izin) && (await ustMakamAtamaIzinleri(c, yapan.kullanici, k)).includes(izin);
+      satirlar.push({ rol, kullanici: k, dogrudan: izinler.includes(izin) || ustMakam, ustMakam }); // SDL-K2: izin sahibi kendini de doğrudan atar (onay kartı yok, üst makama bilgi)
+    }
+    if (eksik.length) return hata(400, `Eksik: ${eksik.join(', ')}.`);
+    if (!satirlar.length) return hata(409, 'Dosya ekibi tamamdır.');
+    // İkizlik: onay makamının bütün sahipleri öneren ya da bu öneriyle atanan kişilerse kademe kendiliğinden geçer (kart üst makama çıkmaz; üst makama bilgi).
+    { const kisiler = [yapan.kullanici, ...satirlar.map((x) => x.kullanici)];
+      for (const x of satirlar) if (!x.dogrudan && await ikizAtamaMi(c, EKIP[x.rol]!.izin, kisiler)) { x.dogrudan = true; x.ikiz = true; } }
+    // SDL-K10 (CEO 31.12.2026): keşif firması açılışta isteğe bağlı seçilir; ekip tamamlanınca keşif iş emri bu firmaya kendiliğinden yayımlanır (kesif_talebi.ts kesifBaslat).
+    if (g.kesifFirma) {
+      if (!UUID.test(g.kesifFirma) || !(await c.query(`SELECT 1 FROM kurulus WHERE kimlik = $1 AND 'Çözüm Ortağı' = ANY(kayit_rolleri)`, [g.kesifFirma])).rowCount) return hata(400, 'Keşif firmasını listeden seçiniz.');
+      if (d0.oncelik === 'Kritik' || d0.yurt_disi) return hata(409, 'Kritik ve yurt dışı dosyada keşif firması açılışta seçilmez.');
+      await dosyaAlanYaz(c, id, { kesif_firma_ref: g.kesifFirma });
+    }
+    for (const x of satirlar) { // önce bütün satırlar denetlenir; biri kurala takılırsa öneri gönderilmez
+      const r = await ekipAtamaUygula(c, id, { kullanici: x.kullanici, rol: x.rol }, yapan, false, { yalnizDenetim: true, ozAtamaSerbest: !x.dogrudan || x.kullanici === yapan.kullanici });
+      if ('hata' in r) { const { kod, hata: h, ...ek } = r; return hata(kod, `${x.rol}: ${h}`, ek); }
+    }
+    // SDL H2 (CEO 31.12.2026): yat değeri aynı formda girildiyse ekip atanmadan önce kaydedilir; ekip tamamlanınca keşif iş emri yat değeri engeline takılmadan çıkar.
+    // Girebilen: YDG-2 (dosyanın Operasyon Müdürü, vekili veya ikizi) ya da bu formla kendini doğrudan Operasyon Müdürü atayan kişi. Alan boşsa bugünkü yol: görev kartı.
+    if (g.yatDegeri !== undefined) {
+      const yd = await import('./yat_degeri.js');
+      const deger = Number(g.yatDegeri?.deger); const dayanak = String(g.yatDegeri?.dayanak ?? '').trim();
+      if (!(deger > 0) || !dayanak) return hata(400, 'Yat değeri ve dayanak birlikte girilir.');
+      const kendiOm = satirlar.some((x) => x.rol === 'Operasyon Müdürü' && x.kullanici === yapan.kullanici && x.dogrudan);
+      if (!kendiOm && !(await yd.yatDegeriniGirebilir(c, id, yapan.kullanici))) return hata(403, 'Yat değerini dosyanın Operasyon Müdürü girer.');
+      await yd.yatDegeriKaydet(c, id, deger, dayanak, yapan);
+    }
+    for (const x of onceki) { // iade edilen öneri yenisiyle yerine geçer; iade kartı geri çekilmiş sayılır
+      await c.query(`UPDATE dosya_ekip_onerisi SET durum = 'Yerine Geçti' WHERE kimlik = $1`, [x.kimlik]);
+      if (x.kart_ref) await kartlariKapat(c, { kimlik: x.kart_ref, durum: ['İade Edildi', 'Bekliyor'] }, 'Geri Çekildi');
+    }
+    const bekleyen = satirlar.filter((x) => !x.dogrudan);
+    const oneri = (await c.query(`INSERT INTO dosya_ekip_onerisi (dosya_ref, oneren_ref, satirlar, talimat, durum, karar_veren_ref, karar_zamani) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING kimlik`,
+      [id, yapan.kullanici, JSON.stringify(satirlar), g.talimat?.trim() || null, bekleyen.length ? 'Bekliyor' : 'Onaylandı', bekleyen.length ? null : yapan.kullanici, bekleyen.length ? null : new Date()])).rows[0].kimlik as string;
+    await kartlariKapat(c, { tur: 'Dosya Ekibi Ataması', nesne: id, durum: ['Bekliyor'] }); // kartın işi (ekibi seçmek) yapıldı
+    if (!bekleyen.length) {
+      const h = await ekipOnerisiUygula(c, id, satirlar, yapan, null, g.talimat?.trim() || null);
+      if (h) return hata(409, h);
+      await aktifeGecir(c, id, yapan.kullanici);
+      return { durum: 'Atandı' };
+    }
+    const adlar = new Map((await c.query(`SELECT kimlik, ad_soyad FROM kullanici_hesabi WHERE kimlik = ANY($1)`, [satirlar.map((x) => x.kullanici)])).rows.map((r) => [r.kimlik as string, r.ad_soyad as string]));
+    const zincir = [...new Set(await Promise.all(bekleyen.map((x) => rolId(c, IZIN_ROLU[EKIP[x.rol]!.izin]!))))];
+    const kart = await kartAc(c, { tur: 'Dosya Ekibi Onayı', kategori: 'onay', baslik: `${d0.dosya_no} · Dosya Ekibi Onayı`, ozet: satirlar.map((x) => `${x.rol}: ${adlar.get(x.kullanici) ?? ''}`).join(' · ').slice(0, 300), oncelik: d0.oncelik === 'Kritik' ? 'Kritik' : 'Normal', hazirlayan: yapan.kullanici, zincir, ayrik: [...new Set(bekleyen.map((x) => x.kullanici))], nesneTuru: 'Dosya', nesneKimligi: id });
+    await c.query(`UPDATE dosya_ekip_onerisi SET kart_ref = $2 WHERE kimlik = $1`, [oneri, kart]);
+    const makam = (await c.query(`SELECT string_agg(r.rol_adi, ', ' ORDER BY u.n) m FROM is_karti k CROSS JOIN unnest(k.zincir) WITH ORDINALITY u(rol, n) JOIN rol r ON r.kimlik = u.rol WHERE k.kimlik = $1`, [kart])).rows[0]?.m as string | null;
+    await izYaz(c, { aktor: yapan.kullanici, oturum: yapan.oturum, eylem: 'Dosya Ekibi Önerisi', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { satirlar, makam }, gerekce: 'Önerenin kendi yetkisiyle yapamadığı atama var (kimse kendini atayamaz; R01 §9); öneri tek onayla kesinleşir.', sonuc: 'Başarılı', adres: yapan.adres, iliski: yapan.iliski });
+    return { durum: 'Onaya Gönderildi', makam };
+  };
+
   s.post('/dosya/:id/ekip-toplu', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { atamalar?: Record<string, string>; talimat?: string; kesifFirma?: string; yatDegeri?: { deger?: number; dayanak?: string } };
     const d0 = await dosyaGetir(id, o.kullanici); if (!d0) return yok(y);
@@ -1136,71 +1249,10 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
-      const dur = async (k: number, h: string, ek: object = {}) => { await c.query('ROLLBACK'); return y.code(k).send({ hata: h, ...ek }); };
-      await c.query(`SELECT 1 FROM dosya WHERE kimlik = $1 FOR UPDATE`, [id]);
-      const onceki = (await c.query(`SELECT kimlik, durum, kart_ref FROM dosya_ekip_onerisi WHERE dosya_ref = $1 AND durum IN ('Bekliyor', 'İade Edildi')`, [id])).rows as { kimlik: string; durum: string; kart_ref: string | null }[];
-      if (onceki.some((x) => x.durum === 'Bekliyor')) return dur(409, 'Bu dosyanın ekip önerisi onay bekliyor; onay makamının kararından sonra yeniden deneyiniz.');
-      const mevcut = new Set((await c.query(`SELECT rol FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND bitis_zamani IS NULL`, [id])).rows.map((r) => r.rol as string));
-      const bg = await boyGovdeEksik(c, id);
-      const satirlar: EkipSatiri[] = []; const eksik: string[] = [];
-      for (const rol of EKIP_DORT) {
-        const tu = rol === 'Teknik Uzman';
-        if (mevcut.has(rol) || (tu && mevcut.has('Sorumlu Teknik Uzman (Koordinatör)'))) continue;
-        const k = typeof g.atamalar?.[rol] === 'string' ? g.atamalar[rol]!.trim() : '';
-        if (tu && bg) { if (k) return dur(409, 'Teknik Uzman ataması için önce boy ve gövde malzemesi bilgisini tamamlamanızı rica ederiz.', { islem: 'Yat Bilgisini Tamamla', hedef: 'y-b' }); continue; }
-        if (!k) { eksik.push(rol); continue; }
-        const izin = EKIP[rol]!.izin;
-        const ustMakam = k !== o.kullanici && !izinler.includes(izin) && (await ustMakamAtamaIzinleri(c, o.kullanici, k)).includes(izin);
-        satirlar.push({ rol, kullanici: k, dogrudan: izinler.includes(izin) || ustMakam, ustMakam }); // SDL-K2: izin sahibi kendini de doğrudan atar (onay kartı yok, üst makama bilgi)
-      }
-      if (eksik.length) return dur(400, `Eksik: ${eksik.join(', ')}.`);
-      if (!satirlar.length) return dur(409, 'Dosya ekibi tamamdır.');
-      // İkizlik: onay makamının bütün sahipleri öneren ya da bu öneriyle atanan kişilerse kademe kendiliğinden geçer (kart üst makama çıkmaz; üst makama bilgi).
-      { const kisiler = [o.kullanici, ...satirlar.map((x) => x.kullanici)];
-        for (const x of satirlar) if (!x.dogrudan && await ikizAtamaMi(c, EKIP[x.rol]!.izin, kisiler)) { x.dogrudan = true; x.ikiz = true; } }
-      // SDL-K10 (CEO 31.12.2026): keşif firması açılışta isteğe bağlı seçilir; ekip tamamlanınca keşif iş emri bu firmaya kendiliğinden yayımlanır (kesif_talebi.ts kesifBaslat).
-      if (g.kesifFirma) {
-        if (!UUID.test(g.kesifFirma) || !(await c.query(`SELECT 1 FROM kurulus WHERE kimlik = $1 AND 'Çözüm Ortağı' = ANY(kayit_rolleri)`, [g.kesifFirma])).rowCount) return dur(400, 'Keşif firmasını listeden seçiniz.');
-        if (d0.oncelik === 'Kritik' || d0.yurt_disi) return dur(409, 'Kritik ve yurt dışı dosyada keşif firması açılışta seçilmez.');
-        await dosyaAlanYaz(c, id, { kesif_firma_ref: g.kesifFirma });
-      }
-      for (const x of satirlar) { // önce bütün satırlar denetlenir; biri kurala takılırsa öneri gönderilmez
-        const r = await ekipAtamaUygula(c, id, { kullanici: x.kullanici, rol: x.rol }, yapan, false, { yalnizDenetim: true, ozAtamaSerbest: !x.dogrudan || x.kullanici === o.kullanici });
-        if ('hata' in r) { const { kod, hata, ...ek } = r; return dur(kod, `${x.rol}: ${hata}`, ek); }
-      }
-      // SDL H2 (CEO 31.12.2026): yat değeri aynı formda girildiyse ekip atanmadan önce kaydedilir; ekip tamamlanınca keşif iş emri yat değeri engeline takılmadan çıkar.
-      // Girebilen: YDG-2 (dosyanın Operasyon Müdürü, vekili veya ikizi) ya da bu formla kendini doğrudan Operasyon Müdürü atayan kişi. Alan boşsa bugünkü yol: görev kartı.
-      if (g.yatDegeri !== undefined) {
-        const yd = await import('./yat_degeri.js');
-        const deger = Number(g.yatDegeri?.deger); const dayanak = String(g.yatDegeri?.dayanak ?? '').trim();
-        if (!(deger > 0) || !dayanak) return dur(400, 'Yat değeri ve dayanak birlikte girilir.');
-        const kendiOm = satirlar.some((x) => x.rol === 'Operasyon Müdürü' && x.kullanici === o.kullanici && x.dogrudan);
-        if (!kendiOm && !(await yd.yatDegeriniGirebilir(c, id, o.kullanici))) return dur(403, 'Yat değerini dosyanın Operasyon Müdürü girer.');
-        await yd.yatDegeriKaydet(c, id, deger, dayanak, yapan);
-      }
-      for (const x of onceki) { // iade edilen öneri yenisiyle yerine geçer; iade kartı geri çekilmiş sayılır
-        await c.query(`UPDATE dosya_ekip_onerisi SET durum = 'Yerine Geçti' WHERE kimlik = $1`, [x.kimlik]);
-        if (x.kart_ref) await kartlariKapat(c, { kimlik: x.kart_ref, durum: ['İade Edildi', 'Bekliyor'] }, 'Geri Çekildi');
-      }
-      const bekleyen = satirlar.filter((x) => !x.dogrudan);
-      const oneri = (await c.query(`INSERT INTO dosya_ekip_onerisi (dosya_ref, oneren_ref, satirlar, talimat, durum, karar_veren_ref, karar_zamani) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING kimlik`,
-        [id, o.kullanici, JSON.stringify(satirlar), g.talimat?.trim() || null, bekleyen.length ? 'Bekliyor' : 'Onaylandı', bekleyen.length ? null : o.kullanici, bekleyen.length ? null : new Date()])).rows[0].kimlik as string;
-      await kartlariKapat(c, { tur: 'Dosya Ekibi Ataması', nesne: id, durum: ['Bekliyor'] }); // kartın işi (ekibi seçmek) yapıldı
-      if (!bekleyen.length) {
-        const h = await ekipOnerisiUygula(c, id, satirlar, yapan, null, g.talimat?.trim() || null);
-        if (h) return dur(409, h);
-        await aktifeGecir(c, id, o.kullanici);
-        await c.query('COMMIT');
-        return { durum: 'Atandı' };
-      }
-      const adlar = new Map((await c.query(`SELECT kimlik, ad_soyad FROM kullanici_hesabi WHERE kimlik = ANY($1)`, [satirlar.map((x) => x.kullanici)])).rows.map((r) => [r.kimlik as string, r.ad_soyad as string]));
-      const zincir = [...new Set(await Promise.all(bekleyen.map((x) => rolId(c, IZIN_ROLU[EKIP[x.rol]!.izin]!))))];
-      const kart = await kartAc(c, { tur: 'Dosya Ekibi Onayı', kategori: 'onay', baslik: `${d0.dosya_no} · Dosya Ekibi Onayı`, ozet: satirlar.map((x) => `${x.rol}: ${adlar.get(x.kullanici) ?? ''}`).join(' · ').slice(0, 300), oncelik: d0.oncelik === 'Kritik' ? 'Kritik' : 'Normal', hazirlayan: o.kullanici, zincir, ayrik: [...new Set(bekleyen.map((x) => x.kullanici))], nesneTuru: 'Dosya', nesneKimligi: id });
-      await c.query(`UPDATE dosya_ekip_onerisi SET kart_ref = $2 WHERE kimlik = $1`, [oneri, kart]);
-      const makam = (await c.query(`SELECT string_agg(r.rol_adi, ', ' ORDER BY u.n) m FROM is_karti k CROSS JOIN unnest(k.zincir) WITH ORDINALITY u(rol, n) JOIN rol r ON r.kimlik = u.rol WHERE k.kimlik = $1`, [kart])).rows[0]?.m as string | null;
-      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Dosya Ekibi Önerisi', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { satirlar, makam }, gerekce: 'Önerenin kendi yetkisiyle yapamadığı atama var (kimse kendini atayamaz; R01 §9); öneri tek onayla kesinleşir.', sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      const r = await ekipTopluIsle(c, id, d0, g, izinler, yapan);
+      if ('hata' in r) { await c.query('ROLLBACK'); return y.code(r.kod).send({ hata: r.hata, ...(r.ek ?? {}) }); }
       await c.query('COMMIT');
-      return { durum: 'Onaya Gönderildi', makam };
+      return r;
     } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
   });
 
