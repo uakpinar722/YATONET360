@@ -31,7 +31,7 @@ export function MemnuniyetGorusme() {
   useEffect(() => { void yk(); }, []);
   if (!l?.length) return null;
   return <><Bolum b="Memnuniyet Görüşmeleri" />{m && <div className="not" role="status">{m}</div>}
-    {l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Dosya</th><th className="tutar">Genel</th><th className="tutar">İletişim</th><th className="tutar">İş Kalitesi</th><th>Yorum</th><th>Görüşme</th></tr></thead>
+    {l.length > 0 && <div className="tablo"><STablo className="kartli dengeli"><thead><tr><th>Dosya</th><th className="tutar">Genel</th><th className="tutar">İletişim</th><th className="tutar">İş Kalitesi</th><th>Yorum</th><th>Görüşme</th></tr></thead>
     <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Dosya"><b>{dosyaEt(x.dosya_no, x.yat_adi)}</b></td><td data-ad="Genel" className="tutar">{x.genel}</td><td data-ad="İletişim" className="tutar">{x.iletisim}</td><td data-ad="İş Kalitesi" className="tutar">{x.is_kalitesi}</td><td data-ad="Yorum">{x.yorum || '—'}</td><td data-ad="Görüşme"><div className="tam"><label htmlFor={`mg-${x.kimlik}`}>Görüşme Sonucu</label><input required id={`mg-${x.kimlik}`} value={s[x.kimlik] ?? ''} onChange={(e) => setS({ ...s, [x.kimlik]: e.target.value })} /><button className="btn2 kucuk birincil" disabled={!s[x.kimlik]?.trim()} onClick={() => void istek(`/anket-gorusme/${x.kimlik}`, { sonuc: s[x.kimlik] }).then(() => { setM('Görüşme kaydedildi.'); return yk(); }).catch((e) => setM(e.message))}>Kaydet</button></div></td></tr>)}</tbody></STablo></div>}</>;
 }
 

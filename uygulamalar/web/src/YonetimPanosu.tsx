@@ -57,7 +57,7 @@ export function GorevEsikleri() {
   return <details><summary><span className="oz-bas">Görev Türü Eşikleri</span><span className="oz-ek">{v.esikler.length} tür tanımlı</span></summary><Talimat b="Görev Türü Eşikleri" />{m && <div className="not" role="status">{m}</div>}
     
     {v.esikler.length === 0 ? <Bos m="Tanımlı görev türü eşiği bulunmamaktadır." adim="Aşağıdan görev türünü seçip süreleri ve gerekçeyi girerek Kaydet deyiniz." />
-      : <div className="tablo"><STablo className="kartli"><thead><tr><th>Görev Türü</th><th className="tutar">Onay Süresi</th><th className="tutar">Uyarı</th><th className="tutar">Eskalasyon</th><th>Gerekçe</th><th className="sut-dar" /></tr></thead>
+      : <div className="tablo"><STablo className="kartli dengeli"><thead><tr><th>Görev Türü</th><th className="tutar">Onay Süresi</th><th className="tutar">Uyarı</th><th className="tutar">Eskalasyon</th><th>Gerekçe</th><th className="sut-dar" /></tr></thead>
         <tbody>{v.esikler.map((x) => <tr key={x.tur}><td data-ad="Görev Türü"><b>{x.tur}</b></td><td data-ad="Onay Süresi" className="tutar">{x.onay_sure_dk != null ? `${x.onay_sure_dk} dk` : '—'}</td><td data-ad="Uyarı" className="tutar">{x.uyari_once_dk != null ? `${x.uyari_once_dk} dk önce` : '—'}</td><td data-ad="Eskalasyon" className="tutar">{x.eskalasyon_saat != null ? `${x.eskalasyon_saat} saat sonra` : '—'}</td><td data-ad="Gerekçe">{x.gerekce}</td>
           <td className="sut-dar"><button className="btn2 kucuk birincil cerceve" onClick={() => sec(x.tur)}>Değiştir</button></td></tr>)}</tbody></STablo></div>}
     <div className="form-kutu"><div className="fk-baslik">{f.tur && tanimli.has(f.tur) ? 'Eşiği Değiştir' : 'Yeni Eşik'}</div>

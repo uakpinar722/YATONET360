@@ -2688,3 +2688,12 @@ table.pk-gosterge th:nth-child(2), table.pk-gosterge td:nth-child(2) { text-alig
 table.pk-gosterge th.siralanir.tutar .sira-ok { position: static; transform: none; }
 table.pk-gosterge td:nth-child(3) .rozet { white-space: normal; text-align: left; line-height: 1.35; }
 .tablo table.pk-gosterge { table-layout: fixed !important; }
+/* TBL-5 (CEO 30.12.2026, #5): başlık ile hücre aynı hizada. Tutar (EUR/TL) sağa; kısa sayı sütunları (adet, gün, miktar, oran: .sayi) başlığıyla ortalı;
+   dengeli tabloda da tutar sağda kalır; işlem düğmeleri son sütunda sağa yaslı; başlıkta olmayan fazladan hücre dolgusu yok. */
+@media (min-width: 761px) {
+  table th.sayi, table td.sayi, table.dengeli > thead > tr > th.sayi, table.dengeli > tbody > tr > td.sayi { text-align: center; font-variant-numeric: tabular-nums; }
+  table.dengeli > thead > tr > th.tutar, table.dengeli > tbody > tr > td.tutar { text-align: right; }
+  table th.siralanir.sayi .sira-ok { position: static; transform: none; }
+  .tablo table td[data-ad="İşlem"], .tablo table td:last-child:has(> button, > .btn2, > .dugmeler, > a.btn2), .tablo table th:last-child:empty { text-align: right; }
+  .tablo table td:last-child > .dugmeler { justify-content: flex-end; }
+}
