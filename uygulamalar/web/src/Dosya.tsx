@@ -515,7 +515,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
   const [d, setD] = useState<DosyaAyrinti | null>(null); const [hata, setHata] = useState(''); const [not, setNot] = useState('');
   const [yd, setYd] = useState<Record<string, string> | null>(null); const [tBit, setTBit] = useState<Record<string, string>>({}); const [alt, setAlt] = useState({ tanim: '', gerekce: '' }); const [birA, setBirA] = useState(''); const [birG, setBirG] = useState(''); const [rol, setRol] = useState(''); const [adaylar, setAdaylar] = useState<{ kimlik: string; ad_soyad: string; oran: number | null }[]>([]); const [kisi, setKisi] = useState(''); const [devir, setDevir] = useState('');
   const [belgeler, setBelgeler] = useState<Belge[]>([]); const [bNeden, setBNeden] = useState(BEKLEME[0]!); const [bSorumlu, setBSorumlu] = useState(''); const [bTarih, setBTarih] = useState(''); const [bIe, setBIe] = useState(''); const [bKanit, setBKanit] = useState('');
-  const [oYeni, setOYeni] = useState(''); const [oGerekce, setOGerekce] = useState(''); const [aGerekce, setAGerekce] = useState('');
+  const [oYeni, setOYeni] = useState(''); const [oGerekce, setOGerekce] = useState(''); const [aGerekce, setAGerekce] = useState(''); const [gecisHata, setGecisHata] = useState(''); // CEO 31.12.2026: aşama geçişi hatası düğmenin yanında
   const [yatDuzelt, setYatDuzelt] = useState(false); const [yMarka, setYMarka] = useState<MarkaGirdisi>({}); const [yatKayit, setYatKayit] = useState(false); /* YTD-1 */ const [gitNot, setGitNot] = useState(""); // BLG-1
   // DMO-7: Yat Tipi ve Bayrak; null iken kayıtlı değer gösterilir (kullanıcı değiştirince kendi değeri).
   const [yTip, setYTip] = useState<string | null>(null); const [yBayrak, setYBayrak] = useState<string | null>(null); const [yatTurleri, setYatTurleri] = useState<string[]>([]);
@@ -660,8 +660,9 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
             if (engel.length) return <DurumSatiri tur="dikkat" bas={`${sonraki} aşamasına geçmek için önce yapılması gerekenler`}>{engel.map((x) => isCumlesi(x.is, false).cumle).join(' ')}</DurumSatiri>;
             return <fieldset className="form-kutu asama-gecis" id="asama-gecis"><legend className="fk-baslik">Sonraki aşama: {sonraki}</legend>
               <DurumSatiri tur="tamam" bas={`${d.asama} aşamasında engelleyen iş yok · ${sonraki} aşamasına geçebilirsiniz.`}>Geçişte program aşama kapısını yeniden denetler; eksik varsa geçiş yapılmaz ve nedeni yazılır.</DurumSatiri>
-              <label htmlFor="a-g">Geçiş Notu</label><input id="a-g" placeholder={`Örnek: ${d.asama} tamamlandı, ${sonraki.toLocaleLowerCase('tr')} hazırlığına başlanabilir`} value={aGerekce} onChange={(e) => setAGerekce(e.target.value)} />
-              <div className="dugmeler"><button type="button" className="btn2 evet" onClick={() => void yap(() => istek(`/dosya/${id}/asama`, { asama: sonraki, gerekce: aGerekce }))}>✓ {sonraki} Aşamasına Geç</button></div>
+              <label htmlFor="a-g">Geçiş Notu <span className="istege-bagli">(İsteğe Bağlı)</span></label><input id="a-g" placeholder={`Örnek: ${d.asama} tamamlandı, ${sonraki.toLocaleLowerCase('tr')} hazırlığına başlanabilir`} value={aGerekce} onChange={(e) => setAGerekce(e.target.value)} />
+              <div className="dugmeler"><button type="button" className="btn2 evet" onClick={() => { setGecisHata(''); void istek(`/dosya/${id}/asama`, { asama: sonraki, gerekce: aGerekce.trim() || `${d.asama} aşaması tamamlandı; ${sonraki} aşamasına geçildi.` }).then(() => { setAGerekce(''); return yukle(); }).catch((x) => setGecisHata((x as Error).message)); }}>✓ {sonraki} Aşamasına Geç</button></div>
+              {gecisHata && <DurumSatiri tur="engel" bas="Geçiş yapılamadı">{gecisHata}</DurumSatiri>}
             </fieldset>; })()}
         </div></div>
       {/* GOR-1 (CEO 30.12.2026): bölüm görünümü iki seçenekli anahtar; seçim tarayıcıda saklanır. Gizli bölüme gidilince Tüm bölümler kendiliğinden açılır (bolumAc, data-tumu-bolum). */}
