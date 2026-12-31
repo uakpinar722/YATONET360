@@ -462,12 +462,14 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
     if (!p || p.durum !== 'Kontrolde') return { hata: [409, 'Kontrol bekleyen keşif paketi bulunmamaktadır.'] };
     return { p, roller };
   };
-  /** Onaydan sonra yapılan düzeltme onayı düşürür; Teknik Müdüre kart yeniden açılır (K-240 deseni). SDL-K11'den önceki Operasyon Müdürü onayı da temizlenir. */
-  const onaylariDusur = async (c: PoolClient, p: any, neden: string) => {
-    const dusen = p.tm_onay_zamani ? [TM] : [];
-    if (!dusen.length) return;
+  /**
+   * Onaydan sonra yapılan düzeltme onayı düşürür; SDL-K11'den önceki Operasyon Müdürü onayı da temizlenir. Bölüm 4.1 (CEO 31.12.2026): kart yeniden açılmaz.
+   * Düzeltmeyi yalnız Teknik Müdür yapar ve zaten paket ekranındadır; onayı aynı ekrandan yeniden verir (eski K-240 deseninde kendine yeni kart düşüyordu).
+   */
+  const onaylariDusur = async (c: PoolClient, p: any, neden: string) => { // eslint-disable-line @typescript-eslint/no-explicit-any
+    if (!p.tm_onay_zamani && !p.om_onay_zamani) return;
     await c.query(`UPDATE kesif_paketi SET om_onay_ref = NULL, om_onay_zamani = NULL, tm_onay_ref = NULL, tm_onay_zamani = NULL WHERE kimlik = $1`, [p.kimlik]);
-    await kontrolKartlari(c, p, `Paket onaydan sonra düzeltildi (${neden}); onayınızı yeniden veriniz.`, dusen);
+    await izYaz(c, { eylem: 'Keşif Paketi Onayı Düştü', nesneTuru: 'Keşif Paketi', nesneKimligi: p.kimlik, gerekce: `Paket onaydan sonra düzeltildi (${neden}); onay aynı ekrandan yeniden verilir, kart açılmaz.`, sonuc: 'Başarılı' });
   };
 
   // Satır düzeltmesi ve kabul ölçütü; firmanın birim fiyatı LGM'de değişmez. Her düzeltme eski ve yeni değerle iz kaydına düşer.

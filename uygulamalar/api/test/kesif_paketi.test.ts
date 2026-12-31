@@ -166,6 +166,14 @@ describe('F2a paket, LGM kontrolü ve ortak onay', () => {
     expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Keşif Paketi Kontrolü' AND sahip_kullanici_ref = $1 AND durum = 'Bekliyor'`, [o.K.oy])).rows[0].n).toBe(0);
     const v = (await o.ist('GET', `/api/dosya/${h.dosya}/kesif-paketi`, await o.gir('oy'))).json();
     expect(v.paket.satirlar).toHaveLength(2); expect(v.paket.ortak.makamlar.map((m: { makam: string }) => m.makam)).toEqual(['Teknik Müdür']);
+    // Bölüm 4.1: (SDL-K11 öncesinden kalmış) onaydan sonraki düzeltme onayı düşürür ama kart yeniden açılmaz; Teknik Müdür onayı aynı ekrandan verir.
+    await o.sup.query(`UPDATE kesif_paketi SET om_onay_ref = $2, om_onay_zamani = now() WHERE kimlik = $1`, [v.paket.kimlik, o.K.oy]);
+    const once = (await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Keşif Paketi Kontrolü' AND nesne_kimligi = $1`, [v.paket.kimlik])).rows[0].n;
+    const sinif = v.paket.kabulSinifi === 'B' ? 'A' : 'B';
+    expect((await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/sinif`, await o.gir('ty'), { sinif })).statusCode).toBe(200);
+    expect((await o.sup.query(`SELECT om_onay_zamani FROM kesif_paketi WHERE kimlik = $1`, [v.paket.kimlik])).rows[0].om_onay_zamani).toBeNull();
+    expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Keşif Paketi Kontrolü' AND nesne_kimligi = $1`, [v.paket.kimlik])).rows[0].n).toBe(once);
+    await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/sinif`, await o.gir('ty'), { sinif: v.paket.kabulSinifi });
   });
 
   it('iki onay tamamlanınca cetvel, Teknik Rapor, kalite planı ve LGM teklifi oluşur; tutar = firma birim fiyatı × miktar × katsayı; bant dışı kalemde teklif taslakta kalır ve Teklifi Tamamla görevi açılır', async () => {
