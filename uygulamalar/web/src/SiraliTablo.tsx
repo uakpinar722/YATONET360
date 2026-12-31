@@ -71,11 +71,20 @@ function islemAyir(baslikSatiri: Oge, satirlar: Oge[]): { baslik: Oge; satirlar:
 const KUTU_ESIGI = 8;
 /** TBL-1 (CEO 30.12.2026): bütün satırlarında değeri boş, "—", "–", "-" veya "---" olan sütun (başlık ve hücreler) gizlenir. Birleşik hücre (colSpan) veya alt satırlı (Fragment) tabloda dokunulmaz. */
 const BOS = /^(|—|–|-|---)$/;
+const ETKILESIMLI = new Set(['input', 'select', 'textarea', 'button']);
+/** Hücre ağacında giriş alanı veya düğme var mı (yalnız doğrudan DOM öğeleri; bileşenler içeriği bilinmediği için dolu sayılır). */
+function etkilesimli(n: ReactNode): boolean {
+  if (Array.isArray(n)) return n.some(etkilesimli);
+  if (!isValidElement(n)) return false;
+  const t = (n as Oge).type; if (typeof t === 'string' ? ETKILESIMLI.has(t) : true) return true;
+  return etkilesimli((n as Oge).props.children);
+}
 function bosSutunlariAt(baslik: Oge, satirlar: Oge[]): { baslik: Oge; satirlar: Oge[] } {
   if (!satirlar.length || satirlar.some((r) => !isValidElement(r) || r.type !== 'tr')) return { baslik, satirlar };
   const bh = Children.toArray(baslik.props.children) as Oge[]; const hucreler = satirlar.map((r) => Children.toArray(r.props.children) as Oge[]);
   if ([bh, ...hucreler].some((l) => l.some((c) => isValidElement(c) && Number((c as Oge).props.colSpan ?? 1) > 1)) || hucreler.some((l) => l.length !== bh.length)) return { baslik, satirlar };
-  const bos = bh.map((_, i) => hucreler.every((l) => BOS.test(metin(l[i]).trim())));
+  // CEO 31.12.2026: içinde giriş alanı (input, select, textarea, düğme) olan sütun boş sayılmaz (firma teklifindeki Miktar sütunu gizleniyordu).
+  const bos = bh.map((_, i) => hucreler.every((l) => !etkilesimli(l[i]) && BOS.test(metin(l[i]).trim())));
   if (!bos.some(Boolean) || bos.every(Boolean)) return { baslik, satirlar };
   return { baslik: cloneElement(baslik, {}, bh.filter((_, i) => !bos[i])), satirlar: satirlar.map((r, n) => cloneElement(r, {}, hucreler[n]!.filter((_, i) => !bos[i]))) };
 }
