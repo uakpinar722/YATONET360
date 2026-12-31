@@ -50,6 +50,43 @@ async function oneriler(db: Db, dosya: string, eksikler: string[]): Promise<Reco
   const garanti = (await db.query(`SELECT garanti_tanimli FROM dosya WHERE kimlik = $1`, [dosya])).rows[0]?.garanti_tanimli;
   return { yetkiKapsam: !yetkisiz, uygulama: !acikIs, testKabul: Boolean(nihai), acikKonu: !eksikler.some((x) => x.startsWith('Açık')) && !(await acikKartlar(db, dosya)).length /* T3-204 */, garanti: garanti !== null && garanti !== undefined, yazismaBeyani: false };
 }
+/**
+ * SDL-K6 (CEO 31.12.2026): programın kapanış kontrolleri. Dosyanın kayıtlarından çıkan kontrol maddelerinin (yazışma beyanı hariç; o Dosya Sorumlusunun beyanıdır)
+ * hepsi yeşil, teknik kapanış kapıları açık ve onarım yapılmışsa yat teslim edilmişse boş liste döner; değilse eksiklerin ekran adları.
+ */
+export async function kapanisKontrolEksikleri(db: Db, dosya: string): Promise<string[]> {
+  const d = (await db.query(`SELECT * FROM dosya WHERE kimlik = $1`, [dosya])).rows[0];
+  if (!d) return ['Dosya bulunamadı'];
+  const saha = await import('./saha.js');
+  const kapi = d.statu === 'Aktif' ? await saha.teknikKapanisEksikleri(db, d) : ['Dosya Aktif değil'];
+  const onarim = await onarimVar(db, dosya);
+  if (onarim && !(await db.query(`SELECT 1 FROM teslim_kaydi WHERE dosya_ref = $1 AND durum LIKE 'Teslim Edildi%' LIMIT 1`, [dosya])).rowCount) kapi.unshift('Teslim Bekliyor'); // DNT-137
+  const o = await oneriler(db, dosya, kapi);
+  const kirmizi = KONTROLLER.filter((k) => k.kod !== 'yazismaBeyani' && (!k.onarim || onarim) && !o[k.kod]).map((k) => k.ad);
+  return [...new Set([...kapi, ...kirmizi])];
+}
+
+/**
+ * Kapanış Özetini kaydeder (açık işlem içinde, kapanış kilidi alınmış). SDL-K6: programın kontrolleri yeşilse ayrı onay kartı açılmaz; özet onaylı sayılır, dosya
+ * Teknik Kapalı olur, sigortaya kapanış e-postası kendiliğinden gider (SDL-K1), performans değerlendirmesi yapılır ve koşullar tamamsa dosya Kapalı olur. Bir kontrol
+ * sarı ya da kırmızıysa tek onay Operasyon Müdürüne gider (F4). Dönen durum: 'Teknik Kapalı' (onaysız) ya da 'Onaya Gönderildi'.
+ */
+export async function kapanisOzetiKaydet(c: PoolClient, d: { kimlik: string; dosya_no: string }, hazirlayan: string, g: { yetkiKapsam?: boolean; uygulama?: boolean; testKabul?: boolean; acikKonu?: boolean; garanti?: boolean; neden: string; bilgiIadesi: string; bilgiIadesiAciklama?: string | null }, kendiliginden = false): Promise<{ kimlik: string; durum: 'Teknik Kapalı' | 'Onaya Gönderildi' }> {
+  const id = d.kimlik;
+  for (const x of (await c.query(`SELECT k.nesne_kimligi FROM is_karti k JOIN kapanis_kontrolu x ON x.kimlik::text = k.nesne_kimligi WHERE k.tur = $2 AND k.durum = 'İade Edildi' AND x.dosya_ref = $1`, [id, KART])).rows)
+    await kartlariKapat(c, { tur: KART, nesne: x.nesne_kimligi, durum: ['İade Edildi'] }, 'Geri Çekildi');
+  const fm = (await zorunluFormlar(c, id)).filter((x) => !x.var).map((x) => x.kod); // YG-635: kayda geçer, kapanışı durdurmaz
+  const t = { kimlik: await (await import('./saha.js')).kapanisKontroluEkle(c, { dosya_ref: id, hazirlayan_ref: hazirlayan, yetki_kapsam_kontrolu: Boolean(g.yetkiKapsam), uygulama_kontrolu: Boolean(g.uygulama), test_kabul_kontrolu: Boolean(g.testKabul), acik_konu_kontrolu: Boolean(g.acikKonu), garanti_kontrolu: Boolean(g.garanti), arsiv_kontrolu: true, yazisma_beyani: true, cikis_statusu: 'Teknik Kapalı', kapanma_nedeni: g.neden, tek_onay: true, bilgi_iadesi: g.bilgiIadesi, bilgi_iadesi_aciklama: g.bilgiIadesiAciklama?.trim() || null, ...(fm.length ? { eksiklik_isaretleri: fm } : {}) }) };
+  if (!(await kapanisKontrolEksikleri(c, id)).length) {
+    // SDL-K6: kontroller yeşil; onay kancası (saha.ts "Dosya Kapanışı") onaylayan yazılmadan çalışır.
+    await (await import('./kapanis.js')).KAPANIS.get(KART)!(c, { nesne_kimligi: t.kimlik, ozet: null }, 'Onayla', null as unknown as string);
+    await izYaz(c, { aktor: kendiliginden ? null : hazirlayan, eylem: 'Kapanış Özeti Onaysız (Kontroller Yeşil)', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { kapanis: t.kimlik, neden: g.neden, bilgiIadesi: g.bilgiIadesi }, gerekce: 'SDL-K6: programın kapanış kontrollerinin hepsi yeşil; ayrı onay istenmez', sonuc: 'Başarılı', ...(kendiliginden ? { kanal: 'Sistem' } : {}) });
+    return { kimlik: t.kimlik, durum: 'Teknik Kapalı' };
+  }
+  await kartAc(c, { tur: KART, baslik: `${d.dosya_no} · Kapanış Özeti Onayı`, ozet: `Tek onay: teknik kapanış, sigortaya kapanış e-postası ve dosyanın kapanışı · Kapanma nedeni: ${g.neden}`, hazirlayan, zincir: [await rolId(c, 'Operasyon Müdürü')], nesneTuru: 'Kapanış Kontrolü', nesneKimligi: t.kimlik });
+  return { kimlik: t.kimlik, durum: 'Onaya Gönderildi' };
+}
+
 /** Finansal kapanış koşulları: Kapalı kapıları (tahsilat, firma ödemesi, açık görev vb.) ve onaylı teklifi olan dosyada fatura, bedelli onarım iş emrinde hakediş. */
 export async function kapaliBekleyenler(c: PoolClient, dosya: string, neden: string | null): Promise<string[]> {
   const d = (await c.query(`SELECT * FROM dosya WHERE kimlik = $1`, [dosya])).rows[0];
@@ -134,6 +171,7 @@ export function kapanisOzetiYollari(s: FastifyInstance, b: Baglam) {
       gonderim: gonderim && ['Teyit Bekliyor', 'Birinci Teyit'].includes(gonderim.durum) && (d.dosya_sorumlusu_ref === o.kullanici || d.yedek_sorumlu_ref === o.kullanici) ? { kimlik: gonderim.kimlik, durum: gonderim.durum, benimBirinci: gonderim.birinci_teyit_ref === o.kullanici, alici: gonderim.alici ?? 'Sigorta Portalı', konu: gonderim.konu, metin: gonderim.metin } : null,
       gonderildi: gonderim?.durum === 'Gönderildi',
       arsiv: Boolean(d.arsiv_zamani),
+      yesil: d.statu === 'Aktif' && !(await kapanisKontrolEksikleri(b.db, id)).length, // SDL-K6: kontroller yeşilse "Dosyayı Kapat" tek adımdır
     };
   });
 
@@ -169,14 +207,10 @@ export function kapanisOzetiYollari(s: FastifyInstance, b: Baglam) {
       await c.query('BEGIN');
       await c.query(`SELECT pg_advisory_xact_lock(hashtext('kapanis:' || $1))`, [id]); // DNT-115
       if ((await c.query(`SELECT 1 FROM is_karti k JOIN kapanis_kontrolu x ON x.kimlik::text = k.nesne_kimligi WHERE k.tur = $2 AND k.durum = 'Bekliyor' AND x.dosya_ref = $1 LIMIT 1`, [id, KART])).rowCount) { await c.query('ROLLBACK'); return y.code(409).send({ hata: 'Bu dosyanın kapanışı zaten onay beklemektedir.' }); }
-      for (const x of (await c.query(`SELECT k.nesne_kimligi FROM is_karti k JOIN kapanis_kontrolu x ON x.kimlik::text = k.nesne_kimligi WHERE k.tur = $2 AND k.durum = 'İade Edildi' AND x.dosya_ref = $1`, [id, KART])).rows)
-        await kartlariKapat(c, { tur: KART, nesne: x.nesne_kimligi, durum: ['İade Edildi'] }, 'Geri Çekildi');
-      const fm = (await zorunluFormlar(c, id)).filter((x) => !x.var).map((x) => x.kod); // YG-635: kayda geçer, kapanışı durdurmaz
-      const t = { kimlik: await (await import('./saha.js')).kapanisKontroluEkle(c, { dosya_ref: id, hazirlayan_ref: o.kullanici, yetki_kapsam_kontrolu: Boolean(g.yetkiKapsam), uygulama_kontrolu: Boolean(g.uygulama), test_kabul_kontrolu: Boolean(g.testKabul), acik_konu_kontrolu: Boolean(g.acikKonu), garanti_kontrolu: Boolean(g.garanti), arsiv_kontrolu: true, yazisma_beyani: true, cikis_statusu: 'Teknik Kapalı', kapanma_nedeni: neden, tek_onay: true, bilgi_iadesi: g.bilgiIadesi, bilgi_iadesi_aciklama: g.bilgiIadesiAciklama?.trim() || null, ...(fm.length ? { eksiklik_isaretleri: fm } : {}) }) };
-      await kartAc(c, { tur: KART, baslik: `${d.dosya_no} · Kapanış Özeti Onayı`, ozet: `Tek onay: teknik kapanış, sigortaya kapanış e-postası ve dosyanın kapanışı · Kapanma nedeni: ${neden}`, hazirlayan: o.kullanici, zincir: [await rolId(c, 'Operasyon Müdürü')], nesneTuru: 'Kapanış Kontrolü', nesneKimligi: t.kimlik });
-      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Kapanış Özeti Onaya Gönderildi', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { neden, bilgiIadesi: g.bilgiIadesi }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      const t = await kapanisOzetiKaydet(c, d, o.kullanici, { ...g, neden, bilgiIadesi: g.bilgiIadesi! });
+      if (t.durum === 'Onaya Gönderildi') await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Kapanış Özeti Onaya Gönderildi', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { neden, bilgiIadesi: g.bilgiIadesi }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
-      return { kimlik: t.kimlik, durum: 'Onaya Gönderildi' };
+      return t;
     } catch (x) { await c.query('ROLLBACK').catch(() => {}); throw x; } finally { c.release(); }
   });
 }

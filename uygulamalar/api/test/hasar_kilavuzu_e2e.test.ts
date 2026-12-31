@@ -534,9 +534,9 @@ describe('Sigortalı hasar dosyası kılavuzu (DNT-21): ihbardan arşive, R01 de
     const kontrol = Object.fromEntries(((ko.kontroller ?? []) as { kod: string }[]).map((k) => [k.kod, true]));
     const r64 = await o.ist('POST', `/api/dosya/${S.dosya}/kapanis-ozeti`, g, { ...kontrol, neden: 'Tamamlandı', bilgiIadesi: 'Üçüncü Taraf Bilgisi Yok' });
     if (!beklenen(65, r64.statusCode === 200, `Kapanış Özeti onaya gönderilemedi (${r64.statusCode} ${r64.body.slice(0, 300)})`)) throw new Error('kapanış özeti');
-    const k65 = await kartDusmeli(66, 'Dosya Kapanışı', r64.json().kimlik, ['tod'], 'Kapanış Özeti Onayı');
-    // 66. TOD tek onay verir → Teknik Kapalı; Nihai Kapanış Özeti onaylı; performans değerlendirmesi kendiliğinden (sapma yoksa).
-    if (k65) await karar(66, k65.kimlik, 'tod', 'Onayla', 'Kapanış Özeti');
+    // 66. SDL-K6 (CEO 31.12.2026): programın kapanış kontrolleri yeşil; ayrı onay kartı açılmaz → Teknik Kapalı; Nihai Kapanış Özeti onaylı; performans kendiliğinden.
+    beklenen(66, r64.json().durum === 'Teknik Kapalı', `SDL-K6: kontroller yeşilken kapanış onaya gitti (${r64.json().durum})`);
+    beklenen(66, !(await o.sup.query(`SELECT 1 FROM is_karti WHERE tur = 'Dosya Kapanışı' AND nesne_kimligi = $1`, [r64.json().kimlik])).rowCount, 'SDL-K6: kontroller yeşilken Kapanış Özeti Onayı kartı açıldı');
     beklenen(66, (await dosyaDurumu()).statu === 'Teknik Kapalı', `dosya ${(await dosyaDurumu()).statu} (beklenen: Teknik Kapalı; tahsilat ve firma ödemesi bekleniyor)`);
     beklenen(66, (await o.sup.query(`SELECT durum FROM nihai_kapanis_ozeti WHERE dosya_ref = $1`, [S.dosya])).rows[0]?.durum === 'Onaylandı', 'F4: Nihai Kapanış Özeti tek onayla onaylanmadı');
     // 67. Zamanlanmış iş ikinci özet onayı açmaz (F4: tek onay).

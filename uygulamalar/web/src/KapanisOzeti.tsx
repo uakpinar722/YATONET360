@@ -16,7 +16,7 @@ type V = {
   ozet: { teslim: { durum: string } | null; isEmirleri: { is_emri_no: string; statu: string; teknik_kabul_sonucu: string | null }[]; nihaiKabul: boolean; garanti: { tanimli: boolean | null; sureAy: number | null }; faturalar: { proforma_no: string; durum: string }[]; hakedisler: { hakedis_no: string; statu: string }[]; formlar: string[] };
   kontroller: { kod: string; ad: string }[]; oneri: Record<string, boolean>; nedenler: string[]; bilgiIadesiSecenekleri: string[]; bilgiIadesi: string | null;
   sigortaEpostasi: { alici: string | null; konu: string; metin: string; portal: boolean } | null;
-  gonderim: { kimlik: string; durum: string; benimBirinci: boolean; alici: string; konu: string; metin: string | null } | null; gonderildi: boolean; arsiv: boolean;
+  gonderim: { kimlik: string; durum: string; benimBirinci: boolean; alici: string; konu: string; metin: string | null } | null; gonderildi: boolean; arsiv: boolean; yesil?: boolean;
 };
 
 export function KapanisOzeti({ id, yenile, eski }: { id: string; yenile: () => unknown; eski: ReactNode }) {
@@ -35,7 +35,7 @@ export function KapanisOzeti({ id, yenile, eski }: { id: string; yenile: () => u
   const siradaki = v.durum === 'Kapalı' ? `Dosya kapandı${v.arsiv ? ' ve arşive devredildi (5 yıl saklama)' : ''}.`
     : v.durum === 'Onayda' ? 'Kapanış Özeti üst makamın tek onayını bekliyor.'
     : v.durum === 'Onaylandı' ? (v.gonderim ? 'Kapanış onaylandı. Sigortaya kapanış e-postasını aşağıda iki teyitle gönderiniz.' : v.maliBekleyen.length ? `Kapanış onaylandı; dosya şu koşullar tamamlanınca kendiliğinden kapanır: ${v.maliBekleyen.join(', ')}.` : 'Kapanış onaylandı.')
-    : v.hazirlar ? (v.eksikler.length ? 'Önce aşağıdaki eksikleri tamamlayınız; sonra özeti kontrol edip Onaya Gönder deyiniz.' : 'Özeti kontrol edip maddeleri ve üçüncü taraf bilgisi sorusunu işaretleyiniz; Onaya Gönder deyiniz.') : 'Kapanış Özetini Dosya Sorumlusu hazırlar.';
+    : v.hazirlar ? (v.eksikler.length ? 'Önce aşağıdaki eksikleri tamamlayınız; sonra özeti kontrol edip Onaya Gönder deyiniz.' : (v.yesil ? 'Program kontrollerinin hepsi yeşil. Üçüncü taraf bilgisi sorusunu işaretleyip Dosyayı Kapat deyiniz; ayrı onay istenmez.' : 'Özeti kontrol edip maddeleri ve üçüncü taraf bilgisi sorusunu işaretleyiniz; Onaya Gönder deyiniz.')) : 'Kapanış Özetini Dosya Sorumlusu hazırlar.';
   const o = v.ozet;
   return <Blok baslik="Dosya Kapanış Özeti">
     {hata && <div className="hata" role="alert">{hata}</div>}{not && <div className="not" role="status">{not}</div>}
@@ -57,7 +57,8 @@ export function KapanisOzeti({ id, yenile, eski }: { id: string; yenile: () => u
       {biAciklama && <><label htmlFor="ko-ba">İade veya İmha Edilen Bilgi ve Muhatap</label><input id="ko-ba" value={bia} onChange={(e) => setBia(e.target.value)} /></>}
       {v.sigortaEpostasi && <details><summary>Sigortaya Gidecek Kapanış E-postası (Onaydan Sonra Çift Teyitle)</summary><Aciklama>{`Alıcı: ${ay(v.sigortaEpostasi.alici ?? 'Sigorta Portalı')} · Konu: ${ay(v.sigortaEpostasi.konu)} · Ek: Nihai Kapanış Özeti`}</Aciklama><pre className="metin">{v.sigortaEpostasi.metin}</pre></details>}
       <EksikSatiri eksik={eksik} eylem="Kapanış özeti onaya gönderilemez" />
-      <OnayaGonder rol="Operasyon Müdürü" disabled={eksik.length > 0} onClick={() => void yap(() => istek(`/dosya/${id}/kapanis-ozeti`, { ...k, neden, bilgiIadesi: bi, bilgiIadesiAciklama: bia.trim() || undefined }), 'Kapanış Özeti onaya gönderildi.')} />
+      {(() => { const gonder = () => void yap(() => istek(`/dosya/${id}/kapanis-ozeti`, { ...k, neden, bilgiIadesi: bi, bilgiIadesiAciklama: bia.trim() || undefined }), v.yesil ? 'Dosya teknik olarak kapatıldı.' : 'Kapanış Özeti onaya gönderildi.');
+        return v.yesil ? <button type="button" className="btn2 evet" disabled={eksik.length > 0} onClick={gonder}>Dosyayı Kapat</button> : <OnayaGonder rol="Operasyon Müdürü" disabled={eksik.length > 0} onClick={gonder} />; })()}
     </>}
     {v.gonderim && <div className="tam">
       <b>Sigortaya Kapanış E-postası</b>
