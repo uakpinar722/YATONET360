@@ -2787,3 +2787,20 @@ table.pk-gosterge td:nth-child(3) .rozet { white-space: normal; text-align: left
 .durum-satiri.ds-dugme-altta { grid-template-columns: 34px minmax(0, 1fr); }
 @media (max-width: 560px) { .durum-satiri.ds-dugme-altta { grid-template-columns: 30px minmax(0, 1fr); } .durum-satiri.ds-dugme-altta .ds-dugme { grid-column: 1 / -1; justify-self: stretch; } }
 .uyari > :is(.btn, .btn2) { display: flex; width: fit-content; margin: 10px 0 0; }
+/* FTG-2 (CEO 31.12.2026): yönlendirmeli fotoğraf kutucukları eşit boy ve hizada. Sıradaki kutucuk genel .sirada sınıfını (kalın sol kenar, iç boşluk, üst boşluk)
+   alıp büyüyor ve kayıyordu; artık ftg-sirada. Kenar her durumda 1px; seçili ve sıradaki durum yalnız iç gölgeyle (boyut değişmez). Uzun ad iki satırda kesilir. */
+.ftg-kutular { grid-template-columns: repeat(auto-fill, minmax(min(180px, 100%), 1fr)); grid-auto-rows: 72px; }
+.ftg-kutu { min-width: 0; width: 100%; height: 72px; margin: 0; grid-template-columns: 22px minmax(0, 1fr); border: 1px solid #D3DFEE; }
+.ftg-kutu .ftg-ad { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 100%; }
+.ftg-kutu small { max-width: 100%; }
+.ftg-kutu.ftg-sirada { background: #FBF3E8; border-color: #B07D42; box-shadow: inset 0 0 0 2px #B07D42; }
+.ftg-kutu.ftg-sirada .ftg-isaret { border-color: #B07D42; }
+.ftg-kutu.secili { background: #DCE7F5; border-color: var(--lac); box-shadow: inset 0 0 0 2px var(--lac); outline: 0; }
+.ftg-kutu:focus-visible { outline: 2px solid var(--brz); outline-offset: 2px; }
+.ftg-not { display: grid; gap: 2px; margin-top: 6px; font-size: 12.5px; color: #4A5563; text-align: left; }
+.ftg-not b { color: var(--lac); }
+.ftg-secili { margin: 4px 0 2px; padding: 8px 12px; border-radius: 8px; background: #EEF3F9; border-left: 4px solid var(--lac); font-size: 14.5px; color: var(--lac); text-align: left; }
+.ftg-secili-et { font-size: 12px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--brz-metin); }
+.ftg-sinir { margin-top: 4px; }
+.ftg-kuyruk { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 10px; }
+.ftg-kuyruk-et { font-size: 14px; color: var(--lac); margin-right: 4px; }

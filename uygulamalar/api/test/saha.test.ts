@@ -261,6 +261,17 @@ describe('görsel kanıt (YG-503, YG-1452)', () => {
     expect(Math.abs(gk.cihaz_saati_farki_sn - 600)).toBeLessThan(5); expect(Math.abs(new Date(gk.cekim_zamani).getTime() - (Date.now() - 60_000))).toBeLessThan(10_000); expect(gk.senkron_zamani).not.toBeNull();
     expect((await g({ kalem: 'Genel – Kıç', belge: bel, zaman: new Date(Date.now() + 3_600_000).toISOString() })).statusCode).toBe(400);
   });
+  it('FOT-2: bir kaleme birden çok fotoğraf eklenir; kalem başına sınır sistem parametresi', async () => {
+    const d = await hazir(); const c = await o.gir('tu'); const g = (x: object) => o.ist('POST', `/api/dosya/${d.kimlik}/gorsel`, c, { asama: 'Keşif', kalem: 'Genel – Sancak', ...x });
+    expect((await o.ist('GET', `/api/dosya/${d.kimlik}/saha`, c)).json().fotoKalemSiniri).toBe(10);
+    await o.sup.query(`UPDATE sistem_parametresi SET deger = 2 WHERE kod = 'foto_kalem_siniri'`);
+    try {
+      const b1 = await o.belge(d.kimlik, 'tu', 'fs1', 'jpg'); const b2 = await o.belge(d.kimlik, 'tu', 'fs2', 'jpg'); const b3 = await o.belge(d.kimlik, 'tu', 'fs3', 'jpg');
+      expect((await g({ belge: b1 })).statusCode).toBe(200); expect((await g({ belge: b2 })).statusCode).toBe(200);
+      const r = await g({ belge: b3 }); expect(r.statusCode).toBe(409); expect(r.json().hata).toContain('en çok 2 fotoğraf');
+      expect((await g({ belge: b3, asama: 'Ara' })).statusCode).toBe(200); // sınır aşama başınadır
+    } finally { await o.sup.query(`UPDATE sistem_parametresi SET deger = 10 WHERE kod = 'foto_kalem_siniri'`); }
+  });
   it('numune devir zinciri numaralı tutulur, önceki devre bağlanır (YG-134)', async () => {
     const d = await hazir(); const c = await o.gir('tu'); const n = (x: object) => o.ist('POST', `/api/dosya/${d.kimlik}/numune-devri`, c, x);
     expect((await n({ tanim: 'Boya kesiti', teslimAlan: 'Laboratuvar' })).statusCode).toBe(400);

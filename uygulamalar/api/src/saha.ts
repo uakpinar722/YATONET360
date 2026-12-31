@@ -525,6 +525,8 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
     return r;
   });
 
+  /** FOT-2: kalem başına fotoğraf sınırı; parametre yoksa 10. */
+  const fotoKalemSiniri = async (db: typeof b.db) => { const v = Number((await db.query(`SELECT deger FROM sistem_parametresi WHERE kod = 'foto_kalem_siniri'`)).rows[0]?.deger); return Number.isFinite(v) && v > 0 ? v : 10; };
   // YG-503, YG-1452: yönlendirmeli fotoğraf. Numara Dosya no-Gnnnn; çekilemeyen kare neden ister, hasar bölgesi karesi geçilemez.
   s.post('/dosya/:id/gorsel', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
@@ -566,6 +568,9 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
       const v = (await b.db.query(`SELECT gorsel_no FROM gorsel_kanit WHERE dosya_ref = $1 AND ceken_ref = $2 AND yerel_sira_no = $3`, [id, o.kullanici, yerelSira])).rows[0];
       if (v) return { gorselNo: v.gorsel_no, tekrar: true };
     }
+    // FOT-2 (CEO onaylı): bir kaleme aynı aşamada birden çok fotoğraf eklenir; üst sınır sistem parametresidir (foto_kalem_siniri, varsayılan 10).
+    const sinir = await fotoKalemSiniri(b.db);
+    if (Number((await b.db.query(`SELECT count(*) AS n FROM gorsel_kanit WHERE dosya_ref = $1 AND asama = $2 AND cekim_kalemi = $3 AND gorsel_no IS NOT NULL`, [id, g.asama, g.kalem])).rows[0].n) >= sinir) return y.code(409).send({ hata: `Bu çekim kalemine bu aşamada en çok ${sinir} fotoğraf eklenir.` });
     return islem(async (c) => {
       const no = await altNumara(c, d.dosya_no, 'G', 4);
       const k = (await c.query(`INSERT INTO gorsel_kanit (gorsel_no, dosya_ref, belge_ref, cekim_zamani, ceken_ref, ceken_rol, konum, asama, cekim_kalemi, cekim_turu, bolge_kodu, olcek_referansi, bulgu_ref, aciklama, cihaz_saati_farki_sn, saat_dogrulamasi, yerel_sira_no, senkron_zamani) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) RETURNING gorsel_no`,
@@ -712,6 +717,7 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
       // YK-1: onaylar / tamamlar bayrakları kayıt uçlarının denetimiyle aynıdır; sorumlu ve hazırlayan kimliği ekrana gönderilmez.
       kesifler: await Promise.all((await b.db.query(`SELECT kimlik, amac_kapsam, durum, planlanan_baslangic, planlanan_bitis, cikis_durumu, supheli_malzeme, plan_onay_zamani, izinli_islemler, yapilan_islemler, dosya_ref, olusturan_ref, sorumlu_ref FROM kesif WHERE dosya_ref = $1 ORDER BY olusturma_zamani DESC`, [id])).rows.map(async ({ dosya_ref, olusturan_ref, sorumlu_ref, ...k }) => ({ ...k, onaylar: k.durum === 'Planlandı' && !k.plan_onay_zamani && !(await planOnayEngeli({ dosya_ref, olusturan_ref }, o.kullanici)), onayBekleyen: k.durum === 'Planlandı' && !k.plan_onay_zamani ? await planOnaylayan({ dosya_ref, olusturan_ref }, o.kullanici) : null, tamamlar: sorumlu_ref === o.kullanici }))),
       bulgular: await q(`SELECT kimlik, bulgu_no, ekipman_ref, konum_referansi, bolge_kodu, aciklama, hasar_onem_derecesi, bulgu_etiketi, bilgi_turu, yonlendirme, tam_ziya_onerisi, beyanla_celisen, sigortaciya_bildirim_zamani, teyit_bekliyor FROM bulgu WHERE dosya_ref = $1 ORDER BY bulgu_no`),
+      fotoKalemSiniri: await fotoKalemSiniri(b.db), // FOT-2
       gorseller: await q(`SELECT g.gorsel_no, g.asama, g.cekim_kalemi, g.bolge_kodu, g.cekilemedi_nedeni, g.cekim_zamani, g.belge_ref FROM gorsel_kanit g WHERE g.dosya_ref = $1 ORDER BY g.olusturma_zamani`),
       olcumler: await q(`SELECT olcum_no, olcum_noktasi, olculen_buyukluk, ozet_deger, birim, gecerlilik, sinir_disi FROM olcum_kaydi WHERE dosya_ref = $1 ORDER BY olcum_no`),
       bolgeler: await q(`SELECT DISTINCT ON (bolge_kodu) bolge_kodu, gorunus, referans_hat, boyuna_konum_m, enine_konum_cm, alan_miktar, birim, cizim_isaret, surum, incelenmedi FROM hasar_bolgesi WHERE dosya_ref = $1 ORDER BY bolge_kodu, surum DESC`),

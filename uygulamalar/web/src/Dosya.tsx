@@ -874,9 +874,15 @@ interface Saha {
   olcumler: { olcum_no: string; olcum_noktasi: string; olculen_buyukluk: string; ozet_deger: string; birim: string; gecerlilik: string; sinir_disi: boolean }[];
   kontrolListeleri: { kimlik: string; kayit_no: string; kontrol_listesi: string; statu: string }[];
   fotoEksik: string[];
+  /** FOT-2: kalem başına en çok fotoğraf (sistem parametresi foto_kalem_siniri) */ fotoKalemSiniri?: number;
   garantiKayitlari: { kimlik: string; kayit_no: string; kayit_turu: string[]; statu: string; oncelik: string; yanit_son: string | null; karar: string | null; sikayet_sonucu: string | null }[];
 }
 const KALEMLER = ['Genel – Baş', 'Genel – Kıç', 'Genel – Sancak', 'Genel – İskele', 'Genel – Güverte', 'Bölge – Geniş Plan', 'Bölge – Yakın Plan (Ölçekli)', 'Kimlik – Yat Adı', 'Kimlik – Sicil', 'Kimlik – HIN'];
+/** FTG-2 (CEO 31.12.2026): çekim kaleminin gösterim adı; kayıt değeri (LST_FOTO_CEKIM_KALEMI) değişmez, eşleme yalnız arayüzdedir. */
+const KALEM_GORUNUM: Record<string, string> = { 'Kimlik – HIN': 'Tekne Kimlik No (HIN)', 'Kimlik – Sicil': 'Sicil / Ruhsat No' };
+const KALEM_ACIKLAMA: Record<string, string> = { 'Kimlik – HIN': 'Kıç aynalığındaki 14 haneli tekne numarası.' };
+const kalemAd = (k: string) => KALEM_GORUNUM[k] ?? k.split(' – ').slice(1).join(' – ');
+const kalemEt = (k: string) => `${k.split(' – ')[0]} – ${kalemAd(k)}`;
 const FOTO_ASAMA = ['Keşif', 'İş Öncesi', 'Ara', 'Sonrası', 'Teslim']; // LST_FOTO_ASAMA
 const CEKILEMEDI = ['Denize bakıyor / bağlı taraf', 'Yat suda, su altı görülemiyor', 'Erişim yok', 'Güvenlik riski', 'Diğer'];
 const KAPANMA = ['Tamamlandı', 'Sigortaca Onaylanmayan', 'Müşteri Vazgeçti', 'Müşteri Vazgeçti – Yanıt Alınamadı', 'Hükmi Tam Ziya', 'Tam Ziya', 'Birleştirildi', 'Hatalı Açılış', 'Devredildi'];
@@ -932,7 +938,7 @@ function SahaBolumu({ id, d, belgeler, roller, yenile }: { id: string; d: DosyaA
   const [bKonum, setBKonum] = useTaslakDurum(`saha:${id}`, 'bKonum', ''); const [bBolge, setBBolge] = useTaslakDurum(`saha:${id}`, 'bBolge', ''); const [bAcik, setBAcik] = useTaslakDurum(`saha:${id}`, 'bAcik', ''); const [bOnem, setBOnem] = useTaslakDurum(`saha:${id}`, 'bOnem', 'Orta'); const [bHedef, setBHedef] = useTaslakDurum(`saha:${id}`, 'bHedef', '');
   const [gIs, setGIs] = useState(''); const [isKalemleri, setIsKalemleri] = useState<{ kimlik: string; teklif_no: string; sira_no: number; aciklama: string }[]>([]); // YG-381
   useEffect(() => { void istek<typeof isKalemleri>(`/dosya/${id}/is-kalemleri`).then(setIsKalemleri).catch(() => setIsKalemleri([])); }, [id]);
-  const [gAsama, setGAsama] = useState('Keşif'); const [gKalem, setGKalem] = useState(KALEMLER[0]!); const [gBelge, setGBelge] = useState(''); const [gBolge, setGBolge] = useState(''); const [gOlcek, setGOlcek] = useState(''); const [gNeden, setGNeden] = useState(''); const [gAcik, setGAcik] = useState(''); const [gSonuc, setGSonuc] = useState(''); // İZL-7
+  const [gAsama, setGAsama] = useState('Keşif'); const [gKalem, setGKalem] = useState(KALEMLER[0]!); const [gBelgeler, setGBelgeler] = useState<string[]>([]); /* FOT-2: kayıt bekleyen fotoğraflar */ const [gBolge, setGBolge] = useState(''); const [gOlcek, setGOlcek] = useState(''); const [gNeden, setGNeden] = useState(''); const [gAcik, setGAcik] = useState(''); const [gSonuc, setGSonuc] = useState(''); // İZL-7
   const [lmBelge, setLmBelge] = useState(''); const [iTur, setITur] = useState('Askı'); const [iNeden, setINeden] = useState(''); const [iGer, setIGer] = useState(''); const [iYapilan, setIYapilan] = useState(''); const [iAcik, setIAcik] = useState(''); const [iTeslim, setITeslim] = useState(''); const [iDev, setIDev] = useState('');
   const [kNeden, setKNeden] = useState(''); const [beyan, setBeyan] = useState(false);
   const [kk, setKk] = useState<Record<string, boolean>>({}); // DNT-114: kapanış kontrol maddeleri kullanıcıya sorulur
@@ -942,7 +948,7 @@ function SahaBolumu({ id, d, belgeler, roller, yenile }: { id: string; d: DosyaA
   const yap = async (f: () => Promise<any>, tamam?: string) => { setHata(''); setNot(''); try { await f(); if (tamam) setNot(tamam); await yukle(); yenile(); } catch (x) { setHata((x as Error).message); } };
   if (!v) return hata ? <div className="hata" role="alert">{hata}</div> : null;
   // İZL-7: kayıttan sonra sonuç satırı ve sıradaki bekleyen kaleme geçiş (kutucuk yeniden yüklemede ✓ olur).
-  const gTamam = (m: string) => { const sonraki = KALEMLER.find((k) => k !== gKalem && !v.gorseller.some((g) => g.cekim_kalemi === k && g.asama === gAsama && (g.gorsel_no || g.cekilemedi_nedeni))); setGSonuc(sonraki ? `${m} Sıradaki: ${sonraki}.` : `${m} Bu aşamanın bütün kalemleri tamam.`); if (sonraki) setGKalem(sonraki); };
+  const gTamam = (m: string) => { const sonraki = KALEMLER.find((k) => k !== gKalem && !v.gorseller.some((g) => g.cekim_kalemi === k && g.asama === gAsama && (g.gorsel_no || g.cekilemedi_nedeni))); setGSonuc(sonraki ? `${m} Sıradaki: ${kalemEt(sonraki)}.` : `${m} Bu aşamanın bütün kalemleri tamam.`); if (sonraki) setGKalem(sonraki); };
   const acikKesif = v.kesifler.find((k) => k.durum === 'Planlandı');
   const izinliSecenek = izinliListe;
   return (
@@ -1007,30 +1013,51 @@ function SahaBolumu({ id, d, belgeler, roller, yenile }: { id: string; d: DosyaA
       <Blok baslik="Yönlendirmeli Fotoğraf">
         {/* YG-1452: çekim listesi seçilen aşamaya göre; çekilen satır yeşil, çekilemeyen sarı rozetle görünür. */}
         <div className="ftg-asama"><span className="ftg-grup-et">Aşama</span><div className="mh-suzgec" role="tablist" aria-label="Aşama">{FOTO_ASAMA.map((x) => <button type="button" role="tab" key={x} aria-selected={gAsama === x} className={gAsama === x ? 'secili' : undefined} onClick={() => setGAsama(x)}>{x}</button>)}</div></div>
-        {/* FTG-1 (CEO 24.12.2026): çekim listesi gruplu kutucuklarda; ilerleme çubuğu, sıradaki çekim vurgulu; kutucuğa basınca Kalem seçilir. */}
+        {/* FTG-1 (CEO 24.12.2026): çekim listesi gruplu kutucuklarda; ilerleme çubuğu, sıradaki çekim vurgulu; kutucuğa basınca kalem seçilir.
+            FTG-2 (CEO 31.12.2026): ayrı Kalem açılır listesi kaldırıldı (kutucuk aynı işi yapıyordu), seçili kalem tek satırda; kutucuklar eşit boy ve hizada,
+            seçili ve sıradaki durum iç gölgeyle (genel .sirada sınıfı kutucuğu büyütüp kaydırıyordu, ftg-sirada oldu); her kutucukta fotoğraf sayısı; gösterim adları
+            (HIN, Sicil) yalnız arayüzde eşlenir, kayıt değeri değişmez. */}
         {(() => { const durum = (k: string) => { const l = v.gorseller.filter((g) => g.cekim_kalemi === k && g.asama === gAsama); const y = l.find((g) => g.gorsel_no) ?? l[0]; return { l, y, d: y?.gorsel_no ? 'cekildi' : y?.cekilemedi_nedeni ? 'cekilemedi' : 'bekliyor' }; };
           const ds = KALEMLER.map((k) => ({ k, ...durum(k) })); const biten = ds.filter((x) => x.d !== 'bekliyor').length; const siradaki = ds.find((x) => x.d === 'bekliyor')?.k;
           const gruplar = [...new Set(KALEMLER.map((k) => k.split(' – ')[0]!))];
-          return <div className="ftg"><div className="ftg-ozet"><b>{biten} / {ds.length}</b> fotoğraf tamam<span className="ftg-cubuk"><span style={{ width: `${Math.round((biten / Math.max(ds.length, 1)) * 100)}%` }} /></span>{siradaki && <span className="ftg-sira">Sıradaki: <b>{siradaki}</b></span>}</div>
-            {gruplar.map((gr) => <div key={gr} className="ftg-grup"><div className="ftg-grup-et">{gr}</div><div className="ftg-kutular">{ds.filter((x) => x.k.startsWith(gr + ' – ')).map((x) => <button type="button" key={x.k} className={`ftg-kutu ${x.d}${x.k === siradaki ? ' sirada' : ''}${x.k === gKalem ? ' secili' : ''}`} onClick={() => { setGKalem(x.k); document.getElementById('gr-k')?.scrollIntoView({ block: 'center' }); }}>
-              <span className="ftg-isaret" aria-hidden="true">{x.d === 'cekildi' ? '✓' : x.d === 'cekilemedi' ? '!' : ''}</span><span className="ftg-ad">{x.k.split(' – ').slice(1).join(' – ')}</span>
-              <small>{x.d === 'cekildi' ? x.l.filter((g) => g.gorsel_no).map((g) => `${g.gorsel_no}${g.bolge_kodu ? ` (${g.bolge_kodu})` : ''}`).join(', ') : x.d === 'cekilemedi' ? `Çekilemedi · ${x.y!.cekilemedi_nedeni}` : 'Bekliyor'}</small></button>)}</div></div>)}</div>; })()}
-        <label htmlFor="gr-k">Kalem</label><select id="gr-k" value={gKalem} onChange={(e) => setGKalem(e.target.value)}>{KALEMLER.map((k) => <option key={k}>{k}</option>)}</select>
+          return <div className="ftg"><div className="ftg-ozet"><b>{biten} / {ds.length}</b> Fotoğraf Tamam<span className="ftg-cubuk"><span style={{ width: `${Math.round((biten / Math.max(ds.length, 1)) * 100)}%` }} /></span>{siradaki && <span className="ftg-sira">Sıradaki: <b>{kalemEt(siradaki)}</b></span>}</div>
+            {gruplar.map((gr) => { const grk = ds.filter((x) => x.k.startsWith(gr + ' – ')); const notlar = grk.filter((x) => KALEM_ACIKLAMA[x.k]);
+              return <div key={gr} className="ftg-grup"><div className="ftg-grup-et">{gr}</div><div className="ftg-kutular">{grk.map((x) => { const nolar = x.l.filter((g) => g.gorsel_no).map((g) => `${g.gorsel_no}${g.bolge_kodu ? ` (${g.bolge_kodu})` : ''}`);
+                return <button type="button" key={x.k} aria-pressed={x.k === gKalem} title={[KALEM_ACIKLAMA[x.k], nolar.join(', ')].filter(Boolean).join(' · ') || undefined} className={`ftg-kutu ${x.d}${x.k === siradaki ? ' ftg-sirada' : ''}${x.k === gKalem ? ' secili' : ''}`} onClick={() => { setGKalem(x.k); document.getElementById('gr-k')?.scrollIntoView({ block: 'center' }); }}>
+                  <span className="ftg-isaret" aria-hidden="true">{x.d === 'cekildi' ? '✓' : x.d === 'cekilemedi' ? '!' : ''}</span><span className="ftg-ad">{kalemAd(x.k)}</span>
+                  <small>{x.d === 'cekildi' ? `${nolar.length} Fotoğraf` : x.d === 'cekilemedi' ? `Çekilemedi · ${x.y!.cekilemedi_nedeni}` : 'Bekliyor'}</small></button>; })}</div>
+                {notlar.length > 0 && <div className="ftg-not">{notlar.map((x) => <span key={x.k}><b>{kalemAd(x.k)}:</b> {KALEM_ACIKLAMA[x.k]}</span>)}</div>}</div>; })}</div>; })()}
+        <div className="ftg-secili" id="gr-k" tabIndex={-1}><span className="ftg-secili-et">Seçili Çekim:</span> <b>{kalemEt(gKalem)}</b></div>
         <FotoYonu kalem={gKalem} bolge={gBolge} />
         {gKalem.startsWith('Bölge') && <><label htmlFor="gr-b">Bölge Kodu</label><input id="gr-b" value={gBolge} onChange={(e) => setGBolge(e.target.value)} /></>}
         {gKalem.includes('Yakın') && <><label htmlFor="gr-o">Ölçek Referansı</label><input id="gr-o" value={gOlcek} onChange={(e) => setGOlcek(e.target.value)} /></>}
-        {/* YG-1271: saha fotoğrafı uygulama içi kamerayla çekilir; çekim zamanı sunucu saatiyle, konum cihazdan kilitlenir; galeriden yüklenen dosya kabul edilmez. */}
-        <IzinKapisi tur="Kamera">{/* MB-2: kamera izni aydınlatmayla istenir */}<label htmlFor="gr-c">Fotoğraf Çek</label><input id="gr-c" type="file" accept="image/*" capture="environment" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return;
-          const gonder = (k?: GeolocationPosition) => void yap(async () => { const q = new URLSearchParams({ ad: `Saha Fotoğrafı ${new Date().toLocaleString('tr-TR')}`, tur: 'Saha Fotoğrafı', bagTuru: 'Dosya', bagKimligi: id, kaynak: 'Sistem', dosya: f.name || 'foto.jpg', kamera: '1', ...(k ? { enlem: String(k.coords.latitude), boylam: String(k.coords.longitude) } : {}) });
-            const r = await belgeGonder(q, f); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.hata ?? 'Fotoğraf yüklenemedi.'); setGBelge(j.belge); return { uyari: 'Fotoğraf çekildi; kalemi seçip "Fotoğrafı Kaydet" ile kaydediniz.' }; });
-          if (navigator.geolocation) navigator.geolocation.getCurrentPosition((k) => gonder(k), () => gonder(), { timeout: 5000, maximumAge: 60000 }); else gonder(); }} /></IzinKapisi>
-        <SahaKonumu dosya={id} />
-        <label htmlFor="gr-f">Yüklenmiş Fotoğraf</label><select id="gr-f" value={gBelge} onChange={(e) => setGBelge(e.target.value)}><option value="">Seçiniz</option>{belgeler.map((b) => <option key={b.kimlik} value={b.kimlik}>{b.ad}</option>)}</select>
-        {isKalemleri.length > 0 && <><label htmlFor="gr-i">İş Kalemi</label><select id="gr-i" value={gIs} onChange={(e) => setGIs(e.target.value)}><option value="">Bağlama</option>{isKalemleri.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.teklif_no} · {x.sira_no}. {x.aciklama}</option>)}</select></>}
-        <button className="btn2 birincil" onClick={() => void yap(async () => { setGSonuc(''); const r = await istek<{ gorselNo: string }>(`/dosya/${id}/gorsel`, { asama: gAsama, kalem: gKalem, belge: gBelge, bolge: gBolge || undefined, olcek: gOlcek || undefined, isKalemi: gIs || undefined }); gTamam(`${gKalem}: fotoğraf kaydedildi (${r.gorselNo}). Kalem tamamlandı.`); setGBelge(''); })}>Fotoğrafı Kaydet</button>
+        {/* YG-1271: saha fotoğrafı uygulama içi kamerayla çekilir; çekim zamanı sunucu saatiyle, konum cihazdan kilitlenir; galeriden yüklenen dosya kabul edilmez.
+            FOT-2 (CEO onaylı, 31.12.2026): kaleme bir seferde birden çok fotoğraf eklenir; art arda çekilen fotoğraflar kayıt bekleyen listede toplanır ve tek düğmeyle kaydedilir.
+            Kalem başına üst sınır sistem parametresidir (foto_kalem_siniri, varsayılan 10). */}
+        {(() => { const sinir = v.fotoKalemSiniri ?? 10; const kayitli = v.gorseller.filter((g) => g.cekim_kalemi === gKalem && g.asama === gAsama && g.gorsel_no).length; const kalan = Math.max(sinir - kayitli - gBelgeler.length, 0);
+          return <>
+            <IzinKapisi tur="Kamera">{/* MB-2: kamera izni aydınlatmayla istenir */}<label htmlFor="gr-c">Fotoğraf Çek</label><input id="gr-c" type="file" accept="image/*" capture="environment" multiple disabled={kalan === 0} onChange={(e) => { const fl = [...(e.target.files ?? [])].slice(0, kalan); e.target.value = ''; if (!fl.length) return;
+              const gonder = (k?: GeolocationPosition) => void yap(async () => { const yeni: string[] = [];
+                try {
+                  for (const f of fl) { const q = new URLSearchParams({ ad: `Saha Fotoğrafı ${new Date().toLocaleString('tr-TR')}`, tur: 'Saha Fotoğrafı', bagTuru: 'Dosya', bagKimligi: id, kaynak: 'Sistem', dosya: f.name || 'foto.jpg', kamera: '1', ...(k ? { enlem: String(k.coords.latitude), boylam: String(k.coords.longitude) } : {}) });
+                    const r = await belgeGonder(q, f); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.hata ?? 'Fotoğraf yüklenemedi.'); yeni.push(j.belge); }
+                } finally { if (yeni.length) setGBelgeler((o) => [...o, ...yeni.filter((b) => !o.includes(b))]); }
+              }, `${fl.length} fotoğraf çekildi. İsterseniz yeniden Fotoğraf Çek ile ekleyiniz; bitince Fotoğrafları Kaydet deyiniz.`);
+              if (navigator.geolocation) navigator.geolocation.getCurrentPosition((k) => gonder(k), () => gonder(), { timeout: 5000, maximumAge: 60000 }); else gonder(); }} /></IzinKapisi>
+            <div className="not ftg-sinir">{kalan === 0 ? `Bu kaleme en çok ${sinir} fotoğraf eklenir; sınıra ulaşıldı.` : `Art arda birden çok fotoğraf çekebilirsiniz. Bu kalemde kayıtlı ${kayitli} fotoğraf var; en çok ${sinir} fotoğraf eklenir.`}</div>
+            <SahaKonumu dosya={id} />
+            {gBelgeler.length > 0 && <div className="ftg-kuyruk" aria-live="polite"><span className="ftg-kuyruk-et">Kaydedilecek: <b>{gBelgeler.length} Fotoğraf</b></span>{gBelgeler.map((b, n) => <button type="button" key={b} className="secim-cip" aria-label={`${n + 1}. fotoğrafı listeden çıkar`} onClick={() => setGBelgeler((o) => o.filter((x) => x !== b))}>{n + 1}. Fotoğraf ×</button>)}</div>}
+            <label htmlFor="gr-f">Daha Önce Yüklenmiş Fotoğraf <span className="istege-bagli">(İsteğe Bağlı)</span></label><select id="gr-f" value="" disabled={kalan === 0} onChange={(e) => { const b = e.target.value; if (b) setGBelgeler((o) => (o.includes(b) ? o : [...o, b])); }}><option value="">Seçiniz</option>{belgeler.filter((b) => !gBelgeler.includes(b.kimlik)).map((b) => <option key={b.kimlik} value={b.kimlik}>{b.ad}</option>)}</select>
+            {isKalemleri.length > 0 && <><label htmlFor="gr-i">İş Kalemi</label><select id="gr-i" value={gIs} onChange={(e) => setGIs(e.target.value)}><option value="">Bağlama</option>{isKalemleri.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.teklif_no} · {x.sira_no}. {x.aciklama}</option>)}</select></>}
+            <button className="btn2 birincil" onClick={() => void yap(async () => { setGSonuc(''); if (!gBelgeler.length) throw new Error('Önce Fotoğraf Çek ile fotoğraf çekiniz.');
+              const bekleyen = [...gBelgeler]; const nolar: string[] = [];
+              try { while (bekleyen.length) { const r = await istek<{ gorselNo: string }>(`/dosya/${id}/gorsel`, { asama: gAsama, kalem: gKalem, belge: bekleyen[0], bolge: gBolge || undefined, olcek: gOlcek || undefined, isKalemi: gIs || undefined }); nolar.push(r.gorselNo); bekleyen.shift(); } }
+              finally { setGBelgeler(bekleyen); if (nolar.length && bekleyen.length) setGSonuc(`${kalemEt(gKalem)}: ${nolar.length} fotoğraf kaydedildi (${nolar.join(', ')}); ${bekleyen.length} fotoğraf kaydedilemedi, listede bekliyor.`); }
+              gTamam(`${kalemEt(gKalem)}: ${nolar.length} fotoğraf kaydedildi (${nolar.join(', ')}). Kalem tamamlandı.`); })}>{gBelgeler.length > 1 ? `${gBelgeler.length} Fotoğrafı Kaydet` : 'Fotoğrafı Kaydet'}</button>
+          </>; })()}
         {!gKalem.startsWith('Bölge') && <><label htmlFor="gr-n">Çekilemedi Nedeni</label><select required id="gr-n" value={gNeden} onChange={(e) => setGNeden(e.target.value)}><option value="">Seçiniz</option>{CEKILEMEDI.map((x) => <option key={x}>{x}</option>)}</select>{gNeden === 'Diğer' && <><label htmlFor="gr-na">Açıklama</label><input required id="gr-na" value={gAcik} onChange={(e) => setGAcik(e.target.value)} placeholder="Neden çekilemediğini kısaca yazınız" /></>}
           <EksikSatiri eylem="Çekilemedi kaydedilemez" eksik={[!gNeden && 'Çekilemedi Nedeni', gNeden === 'Diğer' && !gAcik.trim() && 'Açıklama'].filter((x): x is string => Boolean(x))} />
-          <button className="btn2 hayir" disabled={!gNeden || (gNeden === 'Diğer' && !gAcik.trim())} onClick={() => void yap(async () => { setGSonuc(''); await istek(`/dosya/${id}/gorsel`, { asama: gAsama, kalem: gKalem, cekilemedi: gNeden, cekilemediAciklama: gNeden === 'Diğer' ? gAcik.trim() : undefined }); gTamam(`${gKalem}: Çekilemedi olarak kaydedildi (${gNeden === 'Diğer' ? gAcik.trim() : gNeden}). Kalem tamamlandı.`); setGNeden(''); setGAcik(''); })}>Çekilemedi</button></>}
+          <button className="btn2 hayir" disabled={!gNeden || (gNeden === 'Diğer' && !gAcik.trim())} onClick={() => void yap(async () => { setGSonuc(''); await istek(`/dosya/${id}/gorsel`, { asama: gAsama, kalem: gKalem, cekilemedi: gNeden, cekilemediAciklama: gNeden === 'Diğer' ? gAcik.trim() : undefined }); gTamam(`${kalemEt(gKalem)}: Çekilemedi olarak kaydedildi (${gNeden === 'Diğer' ? gAcik.trim() : gNeden}). Kalem tamamlandı.`); setGNeden(''); setGAcik(''); })}>Çekilemedi</button></>}
         {gSonuc && <DurumSatiri tur="tamam" bas={gSonuc} />}
       </Blok>
       {d.statu === 'Kapalı' && <YenidenAc id={id} yap={yap} />}
