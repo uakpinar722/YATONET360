@@ -79,7 +79,7 @@ interface Belge { kimlik: string; ad: string; belge_turu: string; is_emri_no?: s
 interface DosyaAyrinti extends DosyaSatir { /** AŞM-1 */ elleAsama?: boolean;
   /** F5a-B8 */ acilAcilis?: { gerekce: string | null; hedef: string | null; asildi: boolean } | null; eksikMalik?: string[];
   musteri_turu: string; musteri_turu_aciklama?: string | null; dosya_niteligi: string; kisa_teknik_tanim: string; zorluk_katsayisi: string; bireysel6502: boolean; rollerim: string[]; yetki: { dosyaSorumlusu: boolean; sigortaAdresi: boolean; musteriTuru: boolean; eksper?: boolean }; /** F3 */ eksikYat?: string[]; /** F3-K1 A */ eksikKlas?: string[]; eksikDosya?: string[]; ekipOnerisi?: EkipOnerisi | null; izinler: string[]; ustAtamaIzinleri?: string[]; calisma_durduruldu?: boolean; dosya_sorumlusu_ref: string | null; hasar_ilerleyebilir: boolean; vefat_isareti: boolean; yurt_disi?: boolean; ulasim_plani_zamani?: string | null;
-  kapsam_6502?: boolean; gerceklesme?: { fiziksel: number | null; finansal: number | null }; durdurulanIsler?: { no: string; neden: string | null }[]; yat: { yat_adi: string; kayit_surumu?: number; klas_durumu?: string | null; klas_kurulusu?: string | null; tabi_kod?: string | null; sicil_limani?: string | null; tur: string | null; marka: string | null; model: string | null; tam_boy_m: string | null; govde_malzemesi: string | null; govde_eslemesi?: { kontrolListesi: string | null; tur: string; branslar: string[] } | null; tahrik_turu: string | null; bayrak: string | null; gecici_kayit: boolean; katalog_teyit: string | null; kimlik?: string; turkiye_kalis_bitis?: string | null; yabanci_yat_belgesi?: string | null; yabanci_yat_belge_no?: string | null; yabanci_yat_belge_gecerlilik?: string | null; gecici_ithalat_bitis?: string | null; kislama_yeri?: string | null; mmsi?: string | null; mulkiyet_turu?: string | null; takyidat?: string[]; lehtar_adi?: string | null; motor_adedi?: number | null; motor_marka_model?: string | null; motor_gucu_hp?: string | null; lehtar_var?: boolean; lehtar_muvafakati_ref?: string | null };
+  kapsam_6502?: boolean; gerceklesme?: { fiziksel: number | null; finansal: number | null }; durdurulanIsler?: { no: string; neden: string | null }[]; yat: { yat_adi: string; kayit_surumu?: number; /** KUL-1 */ kullanim_amaci?: string | null; klas_durumu?: string | null; klas_kurulusu?: string | null; tabi_kod?: string | null; sicil_limani?: string | null; tur: string | null; marka: string | null; model: string | null; tam_boy_m: string | null; govde_malzemesi: string | null; govde_eslemesi?: { kontrolListesi: string | null; tur: string; branslar: string[] } | null; tahrik_turu: string | null; bayrak: string | null; gecici_kayit: boolean; katalog_teyit: string | null; kimlik?: string; turkiye_kalis_bitis?: string | null; yabanci_yat_belgesi?: string | null; yabanci_yat_belge_no?: string | null; yabanci_yat_belge_gecerlilik?: string | null; gecici_ithalat_bitis?: string | null; kislama_yeri?: string | null; mmsi?: string | null; mulkiyet_turu?: string | null; takyidat?: string[]; lehtar_adi?: string | null; motor_adedi?: number | null; motor_marka_model?: string | null; motor_gucu_hp?: string | null; lehtar_var?: boolean; lehtar_muvafakati_ref?: string | null };
   talep: { talep_sahibi_adi: string; talep_sahibi_turu: string; ihbar_yetki_durumu: string; yat_mevcut_durumu: string };
   musteri_risk_olayi?: string | null; /** RK2-A */ eksikBelge?: string[]; taraflar: { kimlik: string; taraf_rolu: string; kisi_adi_soyadi: string; telefon: string | null; eposta: string | null; /** ADM45-K2 */ ilerleme_ozeti_ister?: boolean; tarama_sonucu?: string | null; baslangic_zamani?: string | null; diger_dosya?: number }[];
   sigorta: { sigortaci_adi: string | null; sigorta_hasar_dosya_no: string | null; yat_adi?: string | null; police_no: string | null; eposta: string | null; onay_yetkilisi_eposta: string | null } | null;
@@ -125,6 +125,9 @@ const EKIP_ROLLERI = ['Dosya Sorumlusu', 'Yedek Sorumlu', 'Operasyon Müdürü',
 const BEKLEME = ['Bilgi', 'Uzman Görüşü', 'Eksper', 'Sigorta Onayı', 'Müşteri Kararı', 'Parça', 'Hava', 'Erişim', 'Ödeme', 'Sigorta Kararı', 'Muvafakat'];
 
 /** YG-034, YG-035: renk risk düzeyine göre. YG-1579: Kritik kırmızı, Normal ve Planlı gri; Yüksek YG-035 (K-153) ölçeğiyle turuncu (CEO 11.12.2026). */
+/** KUL-1 (CEO 31.12.2026): yat kullanım amacı; kayıt değerleri 'Özel' / 'Ticari' (ihbar.ts, vergi.ts), ekranda iki dilli etiket. */
+const KULLANIMLAR: readonly (readonly [string, string])[] = [['Özel', 'Özel (Private)'], ['Ticari', 'Ticari (Charter)']];
+const KULLANIM_ETIKETI: Record<string, string> = Object.fromEntries(KULLANIMLAR);
 export const Oncelik = ({ o }: { o: string }) => <span className={`oncelik o-${o === 'Kritik' ? 'k' : o === 'Yüksek' ? 'y' : o === 'Normal' ? 'n' : o === 'Planlı' ? 'p' : 'g'}`}>{o}</span>; // CEO 11.12.2026: K-153 ölçeği tam (Planlı yeşil, Normal sarı, Yüksek turuncu, Kritik kırmızı)
 /** CEO 11.12.2026: dosya statüsü renkli rozet. */
 export const STATU_RENK: Record<string, string> = DOSYA_STATU_RENK; // CEO 30.12.2026: dosya statüsü kendi renginde kalır (Kapalı gri, Teknik Kapalı lacivert); diğer durum rozetleri durumRenk
@@ -264,7 +267,7 @@ function IhbarFormu({ bitti }: { bitti: (id?: string) => void }) {
       <label htmlFor="i-bayrak">6. Bayrak</label><UlkeSecimi id="i-bayrak" deger={bayrak} degis={setBayrak} />{/* LST-1 */}
       {yabanciBayrakliMi(bayrak) && <><label htmlFor="i-kalis">Türkiye'de Kalış Bitiş Tarihi</label><input id="i-kalis" type="date" value={kalis} onChange={(e) => setKalis(e.target.value)} />
         {kalis && new Date(kalis).getTime() - Date.now() < 60 * 86_400_000 && <DurumSatiri tur="dikkat" bas={"Kalış süresi 60 günden kısa; planlanan onarım bitişinden önce dolabilir"}>Dosya açılışında teslim planını buna göre kurunuz.</DurumSatiri>}</>}
-      <div className="yan"><label htmlFor="i-kull">7. Kullanım</label><select id="i-kull" value={kullanim} onChange={(e) => setKullanim(e.target.value)}><option>Özel</option><option>Ticari</option></select>
+      <div className="yan"><label htmlFor="i-kull">7. Kullanım</label><select id="i-kull" value={kullanim} onChange={(e) => setKullanim(e.target.value)}>{KULLANIMLAR.map(([v, e]) => <option key={v} value={v}>{e}</option>)}</select>{/* KUL-1: etiket Özel (Private) / Ticari (Charter), kayıt değeri aynı */}
       <label htmlFor="i-klas">8. Klas</label><select id="i-klas" value={klas} onChange={(e) => setKlas(e.target.value)}>{s.klas.map((x) => <option key={x}>{x}</option>)}</select></div>
       {klas === 'Evet' && <><label htmlFor="i-klk">Klas Kuruluşu</label><input id="i-klk" value={klasK} onChange={(e) => setKlasK(e.target.value)} /></>}
       <label htmlFor="i-yil">9. İmal Yılı (Bilinmiyorsa Boş)</label><input id="i-yil" inputMode="numeric" value={yil} onChange={(e) => setYil(e.target.value)} />
@@ -507,7 +510,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
   const [oYeni, setOYeni] = useState(''); const [oGerekce, setOGerekce] = useState(''); const [aGerekce, setAGerekce] = useState(''); const [gecisHata, setGecisHata] = useState(''); // CEO 31.12.2026: aşama geçişi hatası düğmenin yanında
   const [yatDuzelt, setYatDuzelt] = useState(false); const [yMarka, setYMarka] = useState<MarkaGirdisi>({}); const [yatKayit, setYatKayit] = useState(false); /* YTD-1 */ const [gitNot, setGitNot] = useState(""); // BLG-1
   // DMO-7: Yat Tipi ve Bayrak; null iken kayıtlı değer gösterilir (kullanıcı değiştirince kendi değeri).
-  const [yTip, setYTip] = useState<string | null>(null); const [yBayrak, setYBayrak] = useState<string | null>(null); const [yatTurleri, setYatTurleri] = useState<string[]>([]);
+  const [yTip, setYTip] = useState<string | null>(null); const [yKul, setYKul] = useState<string | null>(null); const [yBayrak, setYBayrak] = useState<string | null>(null); const [yatTurleri, setYatTurleri] = useState<string[]>([]);
   useEffect(() => { void istek<string[]>('/yat-turleri').then(setYatTurleri).catch(() => setYatTurleri([])); }, []);
   const [gnsl, setGnsl] = useState(''); const [drn, setDrn] = useState(''); const [yIe, setYIe] = useState(''); const [yUr, setYUr] = useState('');
   const [kTur, setKTur] = useState('İş'); const [kBaslik, setKBaslik] = useState(''); const [kOlcut, setKOlcut] = useState(''); const [kBelge, setKBelge] = useState(''); const [kSahip, setKSahip] = useState(''); const [kTarih, setKTarih] = useState(''); const [boy, setBoy] = useState(''); const [govde, setGovde] = useState(''); const [tahrik, setTahrik] = useState(''); const [yTahrikBos, setYTahrikBos] = useState(false); const [kaynak, setKaynak] = useState('Ruhsat');
@@ -562,9 +565,9 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
   if (!d) return hata ? <div className="hata" role="alert">{hata}</div> : null;
   const yatEksik = [!(d.yat.marka && d.yat.model) && 'Marka / Model', d.yat.tam_boy_m == null && 'Boy', !d.yat.govde_malzemesi && 'Gövde', tahrikEksik(d.yat.tahrik_turu) && 'Tahrik'].filter(Boolean) as string[];
   const yatTam = yatEksik.length === 0;
-  const yatDuzeltAc = () => { setYTip(null); setYBayrak(null); setBoy(d.yat.tam_boy_m != null ? String(d.yat.tam_boy_m).replace('.', ',') : ''); setGovde(d.yat.govde_malzemesi ?? ''); setTahrik(d.yat.tahrik_turu ?? ''); setYatDuzelt(true); };
+  const yatDuzeltAc = () => { setYTip(null); setYKul(null); setYBayrak(null); setBoy(d.yat.tam_boy_m != null ? String(d.yat.tam_boy_m).replace('.', ',') : ''); setGovde(d.yat.govde_malzemesi ?? ''); setTahrik(d.yat.tahrik_turu ?? ''); setYatDuzelt(true); };
   /** EKS-Y (CEO 31.12.2026): yat özetindeki eksik hücreden Yat bilgisi düzenleme formu açılır ve ilgili kutuya gidilir (bulunamazsa y-b). */
-  const YAT_EKSIK_HEDEF: Record<string, string> = { 'Yat Tipi': 'y-tp', 'Marka / Model': `ym-${id}-m`, Boy: 'y-b', 'Gövde Malzemesi': 'y-g', Tahrik: 'y-t', Bayrak: 'y-by' };
+  const YAT_EKSIK_HEDEF: Record<string, string> = { 'Yat Tipi': 'y-tp', Kullanım: 'y-ku', 'Marka / Model': `ym-${id}-m`, Boy: 'y-b', 'Gövde Malzemesi': 'y-g', Tahrik: 'y-t', Bayrak: 'y-by' };
   const yatEksikTamamla = (et: string) => {
     if (yatTam && !yatDuzelt) yatDuzeltAc();
     setTimeout(() => { const el = document.getElementById(YAT_EKSIK_HEDEF[et] ?? 'y-b') ?? document.getElementById('y-b'); el?.scrollIntoView({ behavior: 'smooth', block: 'center' }); el?.focus({ preventScroll: true }); }, 60);
@@ -688,7 +691,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
             CEO 31.12.2026: açık zeminli eşit hücreli kart ızgarası (yat-kart; etiket küçük, büyük harf ve bronz, değer koyu, hücre altında ince ayırıcı); boş değer sarı "Eksik" rozeti.
             Değerler kayıtta nasılsa öyle gösterilir (kısa veya anlamsız marka/model düzeltilmez). */}
         <AlanIzgara sinif="yat-kart" bosRozet eksikTamamla={yatEksikTamamla}><AD et="Yat Tipi">{d.yat.tur}</AD><AD et="Marka / Model">{[d.yat.marka, d.yat.model].filter(Boolean).join(' ')}</AD><AD et="Boy">{d.yat.tam_boy_m != null ? `${String(d.yat.tam_boy_m).replace('.', ',')} m` : ''}</AD>
-          <AD et="Gövde Malzemesi">{d.yat.govde_malzemesi ? `${d.yat.govde_malzemesi}${d.yat.govde_eslemesi ? ` (${d.yat.govde_eslemesi.tur})` : ''}` : ''}</AD><AD et="Tahrik">{tahrikGoster(d.yat.tahrik_turu)}</AD>{/* BHB-1: İngilizce eski değer Türkçe (diesel → Dizel); ilk harf AD içinde büyür */}<AD et="Bayrak">{d.yat.bayrak ?? ''}</AD></AlanIzgara>{/* CEO 31.12.2026: bayrak da ızgarada (6 alan, 3 sütunda iki tam satır) */}
+          <AD et="Gövde Malzemesi">{d.yat.govde_malzemesi ? `${d.yat.govde_malzemesi}${d.yat.govde_eslemesi ? ` (${d.yat.govde_eslemesi.tur})` : ''}` : ''}</AD><AD et="Tahrik">{tahrikGoster(d.yat.tahrik_turu)}</AD>{/* BHB-1: İngilizce eski değer Türkçe (diesel → Dizel); ilk harf AD içinde büyür */}<AD et="Bayrak">{d.yat.bayrak ?? ''}</AD><AD et="Kullanım">{KULLANIM_ETIKETI[d.yat.kullanim_amaci ?? ''] ?? d.yat.kullanim_amaci ?? ''}</AD>{/* KUL-1 */}</AlanIzgara>{/* CEO 31.12.2026: bayrak da ızgarada (6 alan, 3 sütunda iki tam satır) */}
         {/* YG-096: klaslı veya koda tabi yatta uyarı */}
         {(d.yat.klas_durumu === 'Evet' || d.yat.tabi_kod) && <div className="uyari" role="note">{d.yat.klas_durumu === 'Evet' ? `Klaslı yat${d.yat.klas_kurulusu ? ` (${d.yat.klas_kurulusu})` : ''}` : ''}{d.yat.klas_durumu === 'Evet' && d.yat.tabi_kod ? ' · ' : ''}{d.yat.tabi_kod ? `Tabi olunan kod: ${d.yat.tabi_kod}` : ''}. Onarımda sörveyör katılımı gerekir; klas kuruluşuna en az 48 saat önce bildirim yapınız.</div>}
         {/* YTB-1 (CEO 24.12.2026): yat bilgileri bir kez girilince her aşamada yeniden istenmez; kayıtlı bilgi gösterilir, gerekirse Düzenle ile açılır. */}
@@ -699,13 +702,18 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
           <MarkaModelAlani id={`ym-${id}`} deger={yMarka} degis={setYMarka} mevcut={{ marka: d.yat.marka, model: d.yat.model }}
             ucuncu={<div><label htmlFor="y-tp">Yat Tipi</label><select id="y-tp" value={yTip ?? d.yat.tur ?? ''} onChange={(e) => setYTip(e.target.value)}><option value="">Seçiniz</option>{[...new Set([...(d.yat.tur && !yatTurleri.includes(d.yat.tur) ? [d.yat.tur] : []), ...yatTurleri])].map((x) => <option key={x}>{x}</option>)}</select></div>} />
           {/* YKE-1 (CEO 31.12.2026): kutular eşit genişlik ve 48px yükseklikte; ek kutu (Diğer) satırı kaydırmasın diye etiketler büyümez, Diğer Kaynak kendi hücresinde. */}
+          {/* KUL-1 (CEO 31.12.2026): Kullanım satırın başında (Kullanım · Boy · Gövde), ardından Tahrik · Bayrak, sonra bilginin kaynağı. Kayıt değeri Özel / Ticari. */}
           <div className="form-uc yat-duzen kisa-etiket">
+            <div><label htmlFor="y-ku">Kullanım</label><select id="y-ku" value={yKul ?? d.yat.kullanim_amaci ?? ''} onChange={(e) => setYKul(e.target.value)}><option value="">Seçiniz</option>{KULLANIMLAR.map(([v, e]) => <option key={v} value={v}>{e}</option>)}</select></div>
             <div><label htmlFor="y-b">Boy (m)</label><input id="y-b" inputMode="decimal" value={boy} onChange={(e) => setBoy(e.target.value)} /></div>
             <div><label htmlFor="y-g">Gövde</label><select id="y-g" value={govde} onChange={(e) => setGovde(e.target.value)}><option value="">Seçiniz</option>{['Fiber', 'Ahşap', 'Çelik', 'Alüminyum'].map((x) => <option key={x}>{x}</option>)}</select></div>
+          </div>
+          <Aciklama>Ticari kullanım vergi uygulamasını etkiler.</Aciklama>
+          <div className="form-uc yat-duzen kisa-etiket">
             <div><label htmlFor="y-t">Tahrik</label><TahrikSecimi id="y-t" deger={tahrik} degis={setTahrik} digerBos={setYTahrikBos} /></div>
+            <div><label htmlFor="y-by">Bayrak</label><UlkeSecimi id="y-by" deger={yBayrak ?? d.yat.bayrak ?? ''} degis={setYBayrak} />{/* LST-1 */}</div>
           </div>
           <div className="form-uc yat-duzen">
-            <div><label htmlFor="y-by">Bayrak</label><UlkeSecimi id="y-by" deger={yBayrak ?? d.yat.bayrak ?? ''} degis={setYBayrak} />{/* LST-1 */}</div>
             <div><label htmlFor="y-k">Boy ve Gövde Bilgisi Nereden Alındı?</label><select id="y-k" value={kaynak.startsWith('Diğer') ? 'Diğer' : kaynak} onChange={(e) => setKaynak(e.target.value === 'Diğer' ? 'Diğer: ' : e.target.value)}>{['Ruhsat', 'Telefon (kaptan / yat sahibi)', 'Teknik Uzman keşfi', 'Diğer'].map((x) => <option key={x}>{x}</option>)}</select></div>
             {kaynak.startsWith('Diğer') && <div><label htmlFor="y-kd">Diğer Kaynak</label><input id="y-kd" required placeholder="Bilginin kaynağını yazınız" value={kaynak.replace(/^Diğer:? ?/, '')} onChange={(e) => setKaynak(`Diğer: ${e.target.value}`)} /></div>}
           </div>
@@ -718,7 +726,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
               setHata(''); setNot(''); setYatKayit(false);
               try {
                 await istek(`/dosya/${id}/yat-bilgisi`, { surum: d.yat.kayit_surumu, ...(markaHazir(yMarka) ? (yMarka.markaModelId ? { markaModelId: yMarka.markaModelId } : { markaDiger: yMarka.markaDiger!.trim(), modelDiger: yMarka.modelDiger!.trim() }) : {}),
-                  yatTipi: yTip !== null && yTip !== (d.yat.tur ?? '') ? yTip || undefined : undefined, bayrak: yBayrak !== null && yBayrak.trim() !== (d.yat.bayrak ?? '') ? yBayrak.trim() || undefined : undefined, boy: boy ? sayiOku(boy, false) : undefined, govde: govde || undefined, tahrik: tahrik || undefined, kaynak, genislik: gnsl ? sayiOku(gnsl) : undefined, derinlik: drn ? sayiOku(drn) : undefined });
+                  kullanim: yKul !== null && yKul && yKul !== (d.yat.kullanim_amaci ?? '') ? yKul : undefined, /* KUL-1 */ yatTipi: yTip !== null && yTip !== (d.yat.tur ?? '') ? yTip || undefined : undefined, bayrak: yBayrak !== null && yBayrak.trim() !== (d.yat.bayrak ?? '') ? yBayrak.trim() || undefined : undefined, boy: boy ? sayiOku(boy, false) : undefined, govde: govde || undefined, tahrik: tahrik || undefined, kaynak, genislik: gnsl ? sayiOku(gnsl) : undefined, derinlik: drn ? sayiOku(drn) : undefined });
                 setYMarka({}); setYatDuzelt(false); setYatKayit(true); await yukle();
               } catch (x) { setHata((x as Error).message); window.scrollTo(0, 0); }
             };

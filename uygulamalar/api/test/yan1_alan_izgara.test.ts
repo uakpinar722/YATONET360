@@ -33,4 +33,10 @@ describe('YAN-1 alan–değer ızgarası', () => {
     expect(d).toContain('<EksikSatiri cipGit eksik={gEksik} eylem="Dosya bilgisi kaydedilemez"');
     expect(oku('Eksik.tsx')).toContain('if (cipGit && alanlar?.length && kucuk)'); expect(oku('DurumSatiri.tsx')).toContain('className="ds-cip-git"');
   });
+  it('KUL-1 (CEO 31.12.2026): Yat bilgisi formunda ve yeni ihbarda Kullanım: Özel (Private) / Ticari (Charter); özet ızgarasında Kullanım hücresi', () => {
+    const d = oku('Dosya.tsx');
+    expect(d).toContain("[['Özel', 'Özel (Private)'], ['Ticari', 'Ticari (Charter)']]"); expect(d).toContain('<label htmlFor="y-ku">Kullanım</label>');
+    expect(d).toContain('<Aciklama>Ticari kullanım vergi uygulamasını etkiler.</Aciklama>'); expect(d).toContain('<AD et="Kullanım">');
+    expect(d).toContain('<select id="i-kull" value={kullanim} onChange={(e) => setKullanim(e.target.value)}>{KULLANIMLAR.map(');
+  });
 });

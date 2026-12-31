@@ -1583,6 +1583,20 @@ describe('geçici marka-model onayı (YG-093)', () => {
   });
 });
 
+describe('KUL-1 yat kullanım amacı (CEO 31.12.2026)', () => {
+  it('Yat bilgisi formundan Özel / Ticari yazılır, geçersiz değer reddedilir, değişiklik denetim izine geçer', async () => {
+    await o.sup.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE bitis_zamani IS NULL`);
+    const d = await o.dosyaAc(); await o.ekipKur(d.kimlik); const c = await o.gir('ds');
+    const yat = (await o.sup.query(`SELECT yat_ref FROM dosya WHERE kimlik = $1`, [d.kimlik])).rows[0].yat_ref;
+    expect((await o.ist('POST', `/api/dosya/${d.kimlik}/yat-bilgisi`, c, { kullanim: 'Charter' })).statusCode).toBe(400);
+    const r = await o.ist('POST', `/api/dosya/${d.kimlik}/yat-bilgisi`, c, { kullanim: 'Ticari' }); expect(r.statusCode, r.body).toBe(200);
+    expect((await o.sup.query(`SELECT kullanim_amaci FROM yat WHERE kimlik = $1`, [yat])).rows[0].kullanim_amaci).toBe('Ticari');
+    const iz = (await o.sup.query(`SELECT eski_deger, yeni_deger, gerekce FROM denetim_izi WHERE eylem = 'Yat Kullanım Amacı Değişti' AND nesne_kimligi = $1 ORDER BY olay_zamani DESC LIMIT 1`, [yat])).rows[0];
+    expect(JSON.stringify(iz.yeni_deger)).toContain('Ticari'); expect(iz.gerekce).toContain('vergi');
+    await o.sup.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE dosya_ref = $1 AND bitis_zamani IS NULL`, [d.kimlik]);
+  });
+});
+
 describe('istenecek belge listesi (YG-1439)', () => {
   it('genel liste oluşur, ruhsat yüklenince Alındı olur', async () => {
     const d = await o.dosyaAc(); const c = await o.gir('opm');
