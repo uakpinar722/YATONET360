@@ -1259,7 +1259,24 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     if (h.statu !== 'Doğrulama Bekliyor') return y.code(409).send({ hata: 'Hakediş sonuçlanmıştır.' });
     if (karar === 'Reddet' && !gerekce?.trim()) return y.code(400).send({ hata: 'İade gerekçesini yazmanızı rica ederiz.' }); // DNT-20f: Gerekçeyle İade Et (YG-1609)
     const statu = karar === 'Reddet' ? 'Reddedildi' : 'Doğrulandı';
-    if (!(await b.db.query(`UPDATE hakedis SET statu = $2, dogrulayan_ref = $3, dogrulama_zamani = now() WHERE kimlik = $1 AND statu = 'Doğrulama Bekliyor'`, [id, statu, o.kullanici])).rowCount) return y.code(409).send({ hata: 'Hakediş sonuçlanmıştır.' }); // DNT-28
+    // SDL-K13 (CEO 31.12.2026): ilerleme hakedişle birlikte doğrulanır. Doğrulamada iş emrinin bekleyen ilerleme kayıtları da doğrulanır; HKD-2 korunur: ara hakedişlerin
+    // toplamı doğrulanan ilerleme tavanını (ilerleme % × iş emri bedeli) geçemez (kalanı aşan kayıt iade edildiyse hakediş gerekçeyle iade edilir).
+    { const c = await b.db.connect(); let sonuc: string | null = null;
+      try {
+        await c.query('BEGIN');
+        if (statu === 'Doğrulandı') {
+          await (await import('./firma.js')).bekleyenIlerlemeyiDogrula(c, h.is_emri_ref, h.dosya_ref, o.kullanici, 'hakediş doğrulaması');
+          const e = (await c.query(`SELECT statu, firma_bedeli_eur FROM is_emri WHERE kimlik = $1`, [h.is_emri_ref])).rows[0];
+          if (e && e.firma_bedeli_eur !== null && !['Tamamlandı', 'Kapalı'].includes(e.statu)) {
+            const kum = Number((await c.query(`SELECT coalesce(sum(bu_donem_brut), 0) t FROM hakedis WHERE is_emri_ref = $1 AND statu <> 'Reddedildi'`, [h.is_emri_ref])).rows[0].t);
+            const il = await (await import('./ilerleme_hesap.js')).fizikselIlerleme(c, { isEmri: h.is_emri_ref });
+            if (R2(kum) > R2(Math.floor(il * Number(e.firma_bedeli_eur)) / 100)) sonuc = `Doğrulanan ilerleme %${String(il).replace('.', ',')} bu ara hakedişi karşılamıyor; hakedişi gerekçeyle iade ediniz.`;
+          }
+        }
+        if (!sonuc && !(await c.query(`UPDATE hakedis SET statu = $2, dogrulayan_ref = $3, dogrulama_zamani = now() WHERE kimlik = $1 AND statu = 'Doğrulama Bekliyor'`, [id, statu, o.kullanici])).rowCount) sonuc = 'Hakediş sonuçlanmıştır.'; // DNT-28
+        await c.query(sonuc ? 'ROLLBACK' : 'COMMIT');
+      } catch (x) { await c.query('ROLLBACK').catch(() => {}); throw x; } finally { c.release(); }
+      if (sonuc) return y.code(409).send({ hata: sonuc }); }
     await kartKapat(b.db, 'Hakediş Doğrulama', id); // DNT-121
     if (statu === 'Reddedildi') await kartlariKapat(b.db, { tur: 'Sorumlu Sıfatıyla KDV Beyanı', nesne: id }, 'Geri Çekildi'); // DNT-156: reddedilen hakedişte KDV-2 beyanı doğmaz
     if (statu === 'Reddedildi' && gerekce?.trim()) { // YG-1609: Gerekçeyle İade Et; hakediş gerekçesiyle gönderene döner

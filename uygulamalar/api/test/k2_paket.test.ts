@@ -106,6 +106,7 @@ describe('SDL-2 (0169 hatası): paketli dosyada elle kapsam cetveli sürümü a�
 });
 
 describe('HKD-1, HKD-2: firma hakediş ekranı; ara hakediş doğrulanmış ilerleme ve yarı tavanla sınırlı, nihai kalanın tamamı', () => {
+  let firmaCerez = ''; let firmaKurulus = ''; // SDL-K13 testi aynı firma oturumunu kullanır (TOTP yeniden kurulmaz)
   it('ilerleme tavanı; yarı tavana avans ve Ek İş sayılır; nihai kalan tutarı öder, sonra form kapanır', async () => {
     const { ana } = await import('./yardimci.js'); const { COOKIE_ADI } = await import('../src/ayarlar.js'); const { totpKodu, suankiAdim } = await import('../src/kripto.js');
     const d = await o.dosyaAc(); await ekip(d.kimlik);
@@ -113,7 +114,7 @@ describe('HKD-1, HKD-2: firma hakediş ekranı; ara hakediş doğrulanmış iler
     const fk = (await o.sup.query(`SELECT kimlik FROM kullanici_hesabi WHERE e_posta = 'firma@deneme.yatonet.local'`)).rows[0].kimlik;
     await o.sup.query(`INSERT INTO kurulus_kullanici (kurulus_ref, kullanici_ref) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [f, fk]);
     const c0 = ana.ckr(await o.s.inject({ method: 'POST', url: '/api/kimlik/giris', headers: ana.H, payload: { kimlik: 'firma@deneme.yatonet.local', parola: 'Sinama-Parolasi-2026!' } }));
-    const q = await o.ist('GET', '/api/kimlik/kurulum', c0); const fc = ana.ckr(await o.ist('POST', '/api/kimlik/dogrula', c0, { kod: totpKodu(q.json().gizli, suankiAdim()) }));
+    const q = await o.ist('GET', '/api/kimlik/kurulum', c0); const fc = ana.ckr(await o.ist('POST', '/api/kimlik/dogrula', c0, { kod: totpKodu(q.json().gizli, suankiAdim()) })); firmaCerez = fc; firmaKurulus = f;
     const e = (await o.sup.query(`INSERT INTO is_emri (is_emri_no, is_emri_turu, dosya_ref, kurulus_ref, uygulama_yeri, kapsam, firma_bedeli_eur, statu, hazirlayan_ref, baslangic_tarihi) VALUES ($1,'ON',$2,$3,'Y','K',10000,'Aktif',$4,current_date - 40) RETURNING kimlik`, [`${d.dosyaNo}-ON01`, d.kimlik, f, o.K.tm])).rows[0].kimlik as string;
     await o.sup.query(`INSERT INTO is_emri_kalemi (is_emri_ref, aciklama, miktar, birim) VALUES ($1, 'Laminasyon', 10, 'm²')`, [e]);
     const kanit = async () => { const r = await o.s.inject({ method: 'POST', url: `/api/belge/yukle?ad=K${Math.random()}.pdf&tur=${encodeURIComponent('İş Emri Kanıtı')}&bagTuru=${encodeURIComponent('İş Emri')}&bagKimligi=${e}&kaynak=Elden&dosya=k.pdf`, headers: { ...ana.H, 'content-type': 'application/octet-stream' }, cookies: { [COOKIE_ADI]: fc }, payload: Buffer.from(`%PDF-1.4 ${Math.random()}`) }); expect(r.statusCode, r.body).toBe(200); return r.json().belge as string; };
@@ -121,7 +122,7 @@ describe('HKD-1, HKD-2: firma hakediş ekranı; ara hakediş doğrulanmış iler
     // ZOR-1: eksik alanlar adıyla
     expect((await o.ist('POST', u, fc, {})).json().eksik).toEqual(['Hakediş Kanıtı', 'Ara Hakediş Brüt (EUR)']);
     // 1. İlerleme tavanı: doğrulanmış ilerleme yoksa ara hakediş verilemez; %30'da en çok 3.000,00 EUR.
-    const r0 = await o.ist('POST', u, fc, { brut: 1000, belge: await kanit() }); expect(r0.statusCode).toBe(409); expect(r0.json().hata).toContain('Doğrulanmış ilerleme %0'); expect(r0.json().hata).toContain('Şu an ara hakediş verilemez');
+    const r0 = await o.ist('POST', u, fc, { brut: 1000, belge: await kanit() }); expect(r0.statusCode).toBe(409); expect(r0.json().hata).toContain('İlerleme %0 (Firma Beyanı'); expect(r0.json().hata).toContain('Şu an ara hakediş verilemez');
     await o.sup.query(`UPDATE is_emri_kalemi SET gerceklesen_miktar = 3 WHERE is_emri_ref = $1`, [e]);
     expect(await durum()).toMatchObject({ bedel: 10000, onceki: 0, kalan: 10000, ilerleme: 30, araEnCok: 3000, nihai: false });
     const r1 = await o.ist('POST', u, fc, { brut: 3500, belge: await kanit() }); expect(r1.statusCode).toBe(409); expect(r1.json().hata).toContain('En çok 3.000,00 EUR ara hakediş verebilirsiniz');
@@ -143,6 +144,34 @@ describe('HKD-1, HKD-2: firma hakediş ekranı; ara hakediş doğrulanmış iler
     // LGM doğrulama ekranı: doğrulama bekleyen hakedişte ilerleme, yarı tavan ve kalan
     const m = (await o.ist('GET', `/api/dosya/${d.kimlik}/mali`, await o.gir('ds'))).json();
     expect(m.hakedisler.find((h: { kimlik: string }) => h.kimlik === r2.json().kimlik).limit).toMatchObject({ yarim: 7000, nihai: true });
+  });
+  it('SDL-K13: ayrı ilerleme doğrulaması yok; ara hakediş firma beyanıyla girilir, hakediş doğrulanırken ilerleme birlikte doğrulanır; doğrulanan ilerleme karşılamıyorsa doğrulanmaz', async () => {
+    const { ana } = await import('./yardimci.js'); const { COOKIE_ADI } = await import('../src/ayarlar.js');
+    const { ilerlemeGorunumu } = await import('../src/ilerleme_hesap.js');
+    const d = await o.dosyaAc(); await ekip(d.kimlik); await o.sup.query(`UPDATE dosya SET dosya_sorumlusu_ref = $2 WHERE kimlik = $1`, [d.kimlik, o.K.ds]);
+    const f = firmaKurulus;
+    const fc = firmaCerez;
+    const e = (await o.sup.query(`INSERT INTO is_emri (is_emri_no, is_emri_turu, dosya_ref, kurulus_ref, uygulama_yeri, kapsam, firma_bedeli_eur, statu, hazirlayan_ref, baslangic_tarihi) VALUES ($1,'ON',$2,$3,'Y','K',10000,'Aktif',$4,current_date - 40) RETURNING kimlik`, [`${d.dosyaNo}-K13`, d.kimlik, f, o.K.tm])).rows[0].kimlik;
+    await o.sup.query(`INSERT INTO is_emri_kalemi (is_emri_ref, aciklama, miktar, birim) VALUES ($1, 'Laminasyon', 10, 'm²')`, [e]);
+    const kanit = async () => { const r = await o.s.inject({ method: 'POST', url: `/api/belge/yukle?ad=K${Math.random()}.pdf&tur=${encodeURIComponent('İş Emri Kanıtı')}&bagTuru=${encodeURIComponent('İş Emri')}&bagKimligi=${e}&kaynak=Elden&dosya=k.pdf`, headers: { ...ana.H, 'content-type': 'application/octet-stream' }, cookies: { [COOKIE_ADI]: fc }, payload: Buffer.from(`%PDF-1.4 ${Math.random()}`) }); expect(r.statusCode, r.body).toBe(200); return r.json().belge as string; };
+    // Firma 4 m² ilerleme beyan eder: ekranda Firma Beyanı %40; ayrı doğrulama ucu kapalı.
+    const il = await o.ist('POST', `/api/firma-portal/is-emri/${e}/ilerleme`, fc, { kalem: 'Laminasyon', miktar: 4, belge: await kanit() }); expect(il.statusCode, il.body).toBe(200);
+    expect(await ilerlemeGorunumu(o.db, { isEmri: e })).toEqual({ yuzde: 40, dogrulanmis: 0, durum: 'Firma Beyanı' });
+    expect((await o.ist('POST', `/api/is-emri/${e}/ilerleme/${il.json().kimlik}/dogrula`, await o.gir('tu'))).statusCode).toBe(409);
+    // Ara hakediş beyan tavanıyla (en çok 4.000) girilir; doğrulamayla ilerleme de doğrulanır.
+    const h1 = await o.ist('POST', `/api/firma-portal/is-emri/${e}/hakedis`, fc, { brut: 4000, belge: await kanit() }); expect(h1.statusCode, h1.body).toBe(200);
+    const dg = await o.ist('POST', `/api/hakedis/${h1.json().kimlik}/dogrula`, await o.gir('ds'), { karar: 'Doğrula' }); expect(dg.statusCode, dg.body).toBe(200);
+    expect(await ilerlemeGorunumu(o.db, { isEmri: e })).toEqual({ yuzde: 40, dogrulanmis: 40, durum: 'Doğrulandı' });
+    expect((await o.sup.query(`SELECT dogrulandi, dogrulayan_ref FROM is_emri_ilerleme WHERE kimlik = $1`, [il.json().kimlik])).rows[0]).toEqual({ dogrulandi: true, dogrulayan_ref: o.K.ds });
+    // Beyan iade edilirse doğrulanan ilerleme hakedişi karşılamaz; hakediş doğrulanmaz (HKD-2 korunur).
+    await o.sup.query(`UPDATE hakedis SET statu = 'Ödendi' WHERE kimlik = $1`, [h1.json().kimlik]);
+    const il2 = await o.ist('POST', `/api/firma-portal/is-emri/${e}/ilerleme`, fc, { kalem: 'Laminasyon', miktar: 1, belge: await kanit() }); expect(il2.statusCode, il2.body).toBe(200);
+    await o.sup.query(`UPDATE hakedis SET olusturma_zamani = now() - interval '40 days' WHERE kimlik = $1`, [h1.json().kimlik]);
+    const h2 = await o.ist('POST', `/api/firma-portal/is-emri/${e}/hakedis`, fc, { brut: 1000, belge: await kanit() }); expect(h2.statusCode, h2.body).toBe(200);
+    await o.sup.query(`UPDATE is_emri_ilerleme SET iade_zamani = now(), iade_gerekcesi = 'Deneme' WHERE kimlik = $1`, [il2.json().kimlik]);
+    const dg2 = await o.ist('POST', `/api/hakedis/${h2.json().kimlik}/dogrula`, await o.gir('ds'), { karar: 'Doğrula' });
+    expect(dg2.statusCode).toBe(409); expect(dg2.json().hata).toContain('karşılamıyor');
+    expect((await o.sup.query(`SELECT statu FROM hakedis WHERE kimlik = $1`, [h2.json().kimlik])).rows[0].statu).toBe('Doğrulama Bekliyor');
   });
 });
 

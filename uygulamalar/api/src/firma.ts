@@ -75,6 +75,30 @@ export async function ilerlemeKalani(db: Db, isEmri: string, kalem: string, hari
   return { sinir: r3(k.sinir), gerceklesen: r3(k.gerceklesen), bekleyen: r3(bekleyen), kalan: Math.max(0, r3(k.sinir - k.gerceklesen - bekleyen)), olculemez: Boolean(k.olculemez), birim: (k.birim ?? '') as string };
 }
 
+/**
+ * SDL-K13 (CEO 31.12.2026): iş emrindeki doğrulanmamış ve iade edilmemiş ilerleme kayıtlarını (kayıt sırasıyla) doğrular; doğrulanan miktar kalemin gerçekleşenine
+ * eklenir ve dosyanın ilerleme yüzdesi güncellenir. T3-104 sınırı korunur: kalemin kalanını (miktar + teknik pay − doğrulanmış) aşan kayıt gerekçesiyle firmaya iade
+ * edilir. Hakediş doğrulamasında ve teknik kabulde çağrılır; ayrı doğrulama adımı yoktur.
+ */
+export async function bekleyenIlerlemeyiDogrula(c: PoolClient, isEmri: string, dosya: string, yapan: string, neden: string): Promise<{ dogrulanan: number; iade: number }> {
+  const l = (await c.query(`SELECT kimlik, aciklama, miktar FROM is_emri_ilerleme WHERE is_emri_ref = $1 AND NOT dogrulandi AND iade_zamani IS NULL ORDER BY zaman, kimlik FOR UPDATE`, [isEmri])).rows;
+  let dogrulanan = 0; let iade = 0;
+  for (const x of l) {
+    const k = (await c.query(`SELECT coalesce(sum(miktar + teknik_pay), 0)::float sinir, coalesce(sum(gerceklesen_miktar), 0)::float gerceklesen, bool_or(olculemez) olculemez FROM is_emri_kalemi WHERE is_emri_ref = $1 AND aciklama = $2`, [isEmri, x.aciklama])).rows[0];
+    if (!k.olculemez && Number(x.miktar) > Number(k.sinir) - Number(k.gerceklesen) + 1e-9) {
+      await c.query(`UPDATE is_emri_ilerleme SET iade_gerekcesi = $2, iade_eden_ref = $3, iade_zamani = now() WHERE kimlik = $1`, [x.kimlik, 'Kayıt kalemin kalan miktarını aşıyor; doğru miktarla yeniden giriniz.', yapan]); iade++; continue;
+    }
+    await c.query(`UPDATE is_emri_ilerleme SET dogrulandi = true, dogrulayan_ref = $2 WHERE kimlik = $1`, [x.kimlik, yapan]);
+    await c.query(`UPDATE is_emri_kalemi SET gerceklesen_miktar = gerceklesen_miktar + $3 WHERE is_emri_ref = $1 AND aciklama = $2`, [isEmri, x.aciklama, x.miktar]);
+    dogrulanan++;
+  }
+  if (l.length) {
+    await ilerlemeHesapla(c, dosya);
+    await izYaz(c, { aktor: yapan, eylem: 'İlerleme Kayıtları Doğrulandı', nesneTuru: 'İş Emri', nesneKimligi: isEmri, yeni: { dogrulanan, iade, neden }, sonuc: 'Başarılı' });
+  }
+  return { dogrulanan, iade };
+}
+
 export async function ekRolAcikIs(db: Db, kurulus: string, rol: string): Promise<string | null> {
   const say = async (sql: string) => Number((await db.query(sql, [kurulus])).rows[0].n);
   if (rol === 'Çözüm Ortağı') { const n = await say(`SELECT count(*) n FROM is_emri WHERE kurulus_ref = $1 AND statu NOT IN ('Taslak', 'İptal', 'Yerine Geçti', 'Kapalı')`); return n ? `firmanın ${n} açık iş emri var.` : null; }
@@ -961,7 +985,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     // AÇ-2 (CEO 26.12.2026): firma kalem bazında kendi verdiği birim fiyatı (keşif paketindeki firma fiyat teklifi kalemi) ve tutarı (birim fiyat × miktar) görür. Fiyat yalnız
     // bu firmanın kendi teklif kaleminden okunur (teklif kalemindeki bağ, yoksa aynı kapsam satırı); LGM satış fiyatı, katsayı ve pay sorguya hiç girmez. İş emri PDF'i fiyatsız kalır.
     // FKL-K5 (CEO 28.12.2026): LGM iş emrinde yapılacak işleri Ana / Alt / Tali Branş ve İşlem Kalemi olarak iletir; kartela kodu firma yanıtına girmez.
-    const kalemler0 = (await b.db.query(`SELECT k.aciklama, k.miktar, k.birim, k.gerceklesen_miktar, s.kabul_olcutu, k.teknik_pay, k.olculemez, coalesce(s.kartela_kodu, (SELECT t.kartela_kodu FROM fiyat_teklifi_kalemi t WHERE t.kimlik = k.teklif_kalem_ref)) kartela_kodu, fk.birim_fiyat_eur::float birim_fiyat, CASE WHEN fk.birim_fiyat_eur IS NULL THEN NULL ELSE round(fk.birim_fiyat_eur * k.miktar, 2)::float END tutar
+    const kalemler0 = (await b.db.query(`SELECT k.aciklama, k.miktar, k.birim, k.gerceklesen_miktar, (k.gerceklesen_miktar + coalesce((SELECT sum(i.miktar) FROM is_emri_ilerleme i WHERE i.is_emri_ref = k.is_emri_ref AND i.aciklama = k.aciklama AND NOT i.dogrulandi AND i.iade_zamani IS NULL), 0))::float beyan_miktar /* SDL-K13 */, s.kabul_olcutu, k.teknik_pay, k.olculemez, coalesce(s.kartela_kodu, (SELECT t.kartela_kodu FROM fiyat_teklifi_kalemi t WHERE t.kimlik = k.teklif_kalem_ref)) kartela_kodu, fk.birim_fiyat_eur::float birim_fiyat, CASE WHEN fk.birim_fiyat_eur IS NULL THEN NULL ELSE round(fk.birim_fiyat_eur * k.miktar, 2)::float END tutar
         FROM is_emri_kalemi k LEFT JOIN kapsam_satiri s ON s.kimlik = k.satir_ref
         LEFT JOIN LATERAL (SELECT x.birim_fiyat_eur FROM firma_fiyat_kalemi x JOIN firma_fiyat_teklifi f ON f.kimlik = x.teklif_ref
           WHERE f.kurulus_ref = $2 AND (x.kimlik = (SELECT t.firma_kalem_ref FROM fiyat_teklifi_kalemi t WHERE t.kimlik = k.teklif_kalem_ref) OR (k.satir_ref IS NOT NULL AND x.satir_ref = k.satir_ref))
@@ -1311,20 +1335,12 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     if (!e) return yok(y);
     return (await b.db.query(`SELECT i.kimlik, i.aciklama, i.miktar, i.dogrulandi, (SELECT k.birim FROM is_emri_kalemi k WHERE k.is_emri_ref = i.is_emri_ref AND k.aciklama = i.aciklama LIMIT 1) birim FROM is_emri_ilerleme i WHERE i.is_emri_ref = $1 AND i.iade_zamani IS NULL ORDER BY i.zaman`, [e.kimlik])).rows; // T3-104: iade edilen kayıt listelenmez
   });
+  // SDL-K13 (CEO 31.12.2026): Teknik Uzmanın ayrı ilerleme doğrulaması kalktı; kayıtlar hakediş doğrulanırken (ve teknik kabulde) birlikte doğrulanır
+  // (bekleyenIlerlemeyiDogrula). Eski istemciler için uç açıklamalı yanıt döner.
   s.post('/is-emri/:id/ilerleme/:no/dogrula', oturumlu, async (i, y) => {
-    const o = i.oturum!; const p = i.params as { id: string; no: string }; const e = await lgmIsEmri(p.id, o.kullanici);
+    const e = await lgmIsEmri((i.params as { id: string }).id, i.oturum!.kullanici);
     if (!e) return yok(y);
-    if (!(await ekipteMi(e.dosya_ref, o.kullanici, TEKNIK))) return y.code(403).send({ hata: 'İlerlemeyi teknik ekip doğrular.' });
-    return islem(async (c) => {
-      // T3-104: doğrulanan miktar kalemin kalanını (kalem miktarı + teknik pay − doğrulanmış) aşamaz; aşan kayıt gerekçeyle iade edilir.
-      const x = (await c.query(`SELECT aciklama, miktar FROM is_emri_ilerleme WHERE kimlik = $1 AND is_emri_ref = $2 AND NOT dogrulandi AND iade_zamani IS NULL FOR UPDATE`, [p.no, e.kimlik])).rows[0];
-      if (!x) throw Object.assign(new Error('Kayıt bulunamadı veya sonuçlandırılmış; sayfayı yenileyiniz.'), { statusCode: 404 });
-      { const k = await ilerlemeKalani(c, e.kimlik, x.aciklama, p.no); const kalan = k.sinir - k.gerceklesen; if (!k.olculemez && Number(x.miktar) > kalan + 1e-9) throw Object.assign(new Error(`Bu kayıt kalemin kalan miktarını aşıyor: kayıt ${miktarMetni(Number(x.miktar))} ${k.birim}, kalan ${miktarMetni(kalan)} ${k.birim}. Kaydı Gerekçeyle İade Et ile firmaya düzelttiriniz.`), { statusCode: 409 }); }
-      const r = (await c.query(`UPDATE is_emri_ilerleme SET dogrulandi = true, dogrulayan_ref = $3 WHERE kimlik = $1 AND is_emri_ref = $2 AND NOT dogrulandi AND iade_zamani IS NULL RETURNING aciklama, miktar`, [p.no, e.kimlik, o.kullanici])).rows[0];
-      if (!r) throw Object.assign(new Error('Kayıt bulunamadı.'), { statusCode: 404 });
-      await c.query(`UPDATE is_emri_kalemi SET gerceklesen_miktar = gerceklesen_miktar + $3 WHERE is_emri_ref = $1 AND aciklama = $2`, [e.kimlik, r.aciklama, r.miktar]);
-      return { ilerleme: await ilerlemeHesapla(c, e.dosya_ref) };
-    });
+    return y.code(409).send({ hata: 'İlerleme ayrıca doğrulanmaz; hakediş doğrulanırken birlikte doğrulanır. Yanlış kaydı gerekçeyle firmaya iade edebilirsiniz.' });
   });
   // T3-104: teknik ekip yanlış ilerleme kaydını gerekçeyle firmaya iade eder; kayıt doğrulama beklemez, teknik kabulü engellemez, firma gerekçeyi görüp yeniden girer.
   s.post('/is-emri/:id/ilerleme/:no/iade', oturumlu, async (i, y) => {
@@ -1380,8 +1396,8 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
       if (!kl.liste) return y.code(409).send({ hata: 'Teknik kabul için önce kontrol listesini açıp maddeleri yanıtlayınız.' });
       if (kl.yanitsiz) return y.code(409).send({ hata: `Kontrol listesinde ${kl.yanitsiz} madde yanıt bekliyor; yanıtlayıp Teknik Kabul Ver deyiniz.` });
     }
-    const sonuclanmamis = (await b.db.query(`SELECT count(*)::int n FROM is_emri_ilerleme WHERE is_emri_ref = $1 AND NOT dogrulandi AND iade_zamani IS NULL`, [e.kimlik])).rows[0].n; // T3-104
-    if (sonuc === 'Kabul' && sonuclanmamis) return y.code(409).send({ hata: 'Kabul için Doğrulanmamış ilerlemenin doğrulanması bekleniyor.' });
+    // SDL-K13: teknik kabulde (Kabul) firmanın doğrulanmamış ilerleme kayıtları teknik kabulü verenin doğrulamasıyla birlikte doğrulanır; ayrı adım beklenmez (T3-104 sınırı korunur).
+    if (sonuc === 'Kabul') { const c = await b.db.connect(); try { await c.query('BEGIN'); await bekleyenIlerlemeyiDogrula(c, e.kimlik, e.dosya_ref, o.kullanici, 'teknik kabul'); await c.query('COMMIT'); } catch (x) { await c.query('ROLLBACK').catch(() => {}); throw x; } finally { c.release(); } }
     await beklemedeIsaretiKayitGuncelle(b.db, { kayit_referansi: esit(e.kimlik), neden: 'Kabul Bekletmede', kaldirilma_zamani: null }, { kaldirilma_zamani: SIMDI }); // YG-399, DNT-7: işaret yalnız kabul kaydedilirken kalkar; reddedilen istek işareti düşürmez
     // DNT-30: aynı iş emrine ikinci kabul verilmez (garanti kaydı ve faturasız iş bildirimi çift oluşuyordu); güncelleme koşullu ve garantiden önce.
     if (!((await b.db.query(`UPDATE is_emri SET teknik_kabul_sonucu = $2, teknik_kabul_eden_ref = $3, statu = CASE WHEN $2 = 'Ret' THEN 'Aktif' ELSE statu END, teknik_ret_sayisi = teknik_ret_sayisi + CASE WHEN $2 = 'Ret' THEN 1 ELSE 0 END, teknik_kabul_zamani = CASE WHEN $2 IN ('Kabul', 'Paket Kabulü') THEN now() ELSE teknik_kabul_zamani END, guncelleme_zamani = now() WHERE kimlik = $1 AND statu = 'Tamamlandı' AND teknik_kabul_sonucu IS DISTINCT FROM 'Kabul'`, [e.kimlik, sonuc, o.kullanici]))).rowCount) return y.code(409).send({ hata: 'Teknik kabul verilmiştir.' });

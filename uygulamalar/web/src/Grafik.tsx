@@ -59,13 +59,13 @@ export function Doluluk({ oran }: { oran: number | null }) {
  * GRF-1 (CEO 30.12.2026): tek değerli ince yatay ilerleme çubuğu (halka gösterge yerine). Solda etiket, ortada çubuk, sağda büyük yüzde; altında bir satır gri açıklama.
  * Veri yoksa kesikli soluk iz, "Henüz veri yok" ve neyle dolduğu. Erişilebilirlik: role="progressbar", aria-valuenow/min/max; yüzde her zaman yazıyla da görünür.
  */
-export function IlerlemeCubugu({ et, oran, aciklama, renk = 'lac', hedef, uyari }: { et: string; oran: number | null; aciklama: string; /** CEO 31.12.2026: deniz (deniz mavisi) ve brz (bronz) çubuğun izi de kendi açık tonunu taşır; aynı kutudaki iki çubuk %0’da da ayırt edilir. */ renk?: 'lac' | 'brz' | 'deniz'; /** GRF-1 kalanı: hedef verilirse çubukta hedef çizgisi ve renk hedefe göre (hedefte yeşil, altında sarı, uyarı eşiği altında kırmızı). */ hedef?: number; uyari?: number }) {
+export function IlerlemeCubugu({ et, oran, aciklama, renk = 'lac', hedef, uyari, durum }: { et: string; oran: number | null; aciklama: string; /** SDL-K13: yüzdenin yanında "Firma Beyanı" veya "Doğrulandı" */ durum?: string | null; /** CEO 31.12.2026: deniz (deniz mavisi) ve brz (bronz) çubuğun izi de kendi açık tonunu taşır; aynı kutudaki iki çubuk %0’da da ayırt edilir. */ renk?: 'lac' | 'brz' | 'deniz'; /** GRF-1 kalanı: hedef verilirse çubukta hedef çizgisi ve renk hedefe göre (hedefte yeşil, altında sarı, uyarı eşiği altında kırmızı). */ hedef?: number; uyari?: number }) {
   const p = oran === null ? 0 : Math.max(0, Math.min(100, oran)); const kim = useId();
   const ton = hedef === undefined || oran === null ? renk : p >= hedef ? 'yesil' : uyari !== undefined && p < uyari ? 'kirmizi' : 'sari';
   return <div className={`ilc ilc-${ton}${oran === null ? ' bos' : ''}`}>
     <span className="ilc-et" id={kim}>{et}</span>
     <span className="ilc-iz" role="progressbar" aria-labelledby={kim} aria-valuemin={0} aria-valuemax={100} aria-valuenow={oran === null ? undefined : p} aria-valuetext={oran === null ? 'Henüz veri yok' : `%${String(p).replace('.', ',')}`}><span className="ilc-dolu" style={{ width: `${p}%` }} />{hedef !== undefined && <span className="ilc-hedef" style={{ left: `${Math.max(0, Math.min(100, hedef))}%` }} title={`Hedef %${hedef}`} />}</span>
-    <b className="ilc-yuzde">{oran === null ? '—' : `%${String(p).replace('.', ',')}`}</b>
+    <b className="ilc-yuzde">{oran === null ? '—' : `%${String(p).replace('.', ',')}`}{oran !== null && durum && <> <em className={`rozet ${durum === 'Doğrulandı' ? 'yesil' : 'turuncu'}`}>{durum}</em></>}</b>
     <small className="ilc-ack">{oran === null ? `Henüz veri yok. ${aciklama}` : p >= 100 ? 'Tamamlandı.' : aciklama}</small>
   </div>;
 }

@@ -833,7 +833,7 @@ describe('iş emri ve firma portalı (YG-291, YG-294, YG-314, YG-325, YG-386)', 
       expect((await o.ist('POST', ia, await o.gir('tu'), {})).statusCode).toBe(400);
       expect((await o.ist('POST', ia, firmaC, { gerekce: 'X' })).statusCode).not.toBe(200);
       expect((await o.ist('POST', ia, await o.gir('tu'), { gerekce: 'Miktar fotoğrafla uyuşmuyor' })).statusCode).toBe(200);
-      expect((await o.ist('POST', `/api/is-emri/${e.kimlik}/ilerleme/${il2}/dogrula`, await o.gir('tu'))).statusCode).toBe(404);
+      expect((await o.ist('POST', `/api/is-emri/${e.kimlik}/ilerleme/${il2}/dogrula`, await o.gir('tu'))).statusCode).toBe(409); // SDL-K13: ayrı doğrulama yok
       expect((await o.ist('GET', `/api/is-emri/${e.kimlik}/ilerlemeler`, await o.gir('tu'))).json().map((x: { kimlik: string }) => String(x.kimlik))).toEqual([String(il.json().kimlik)]);
       const fg = (await o.ist('GET', `/api/firma-portal/is-emri/${e.kimlik}`, firmaC)).json();
       expect(fg.ilerlemeler.find((x: { kimlik: string }) => String(x.kimlik) === String(il2))).toMatchObject({ durum: 'İade Edildi', iadeGerekcesi: 'Miktar fotoğrafla uyuşmuyor' });
@@ -845,12 +845,14 @@ describe('iş emri ve firma portalı (YG-291, YG-294, YG-314, YG-325, YG-386)', 
       expect(bk.json().some((x: any) => x.tur === 'Kapatılmamış Günlük Kayıt' && x.isEmri === e.kimlik)).toBe(true);
       expect((await o.ist('GET', '/api/firma-portal/bekleyenler', await o.gir('ds'))).statusCode).toBe(403);
     }
-    expect((await o.ist('POST', `/api/is-emri/${e.kimlik}/ilerleme/${il.json().kimlik}/dogrula`, await o.gir('tu'))).json().ilerleme).toBe(50);
+    // SDL-K13: ilerleme ayrıca doğrulanmaz; ekranda Firma Beyanı olarak görünür, teknik kabulde (veya hakediş doğrulamasında) birlikte doğrulanır.
+    expect(await (await import('../src/ilerleme_hesap.js')).ilerlemeGorunumu(o.db, { isEmri: e.kimlik })).toEqual({ yuzde: 50, dogrulanmis: 0, durum: 'Firma Beyanı' });
     await o.ist('POST', `/api/firma-portal/is-emri/${e.kimlik}/tamamlandi`, firmaC);
     expect((await o.sup.query(`SELECT teknik_kabul_sonucu FROM is_emri WHERE kimlik = $1`, [e.kimlik])).rows[0].teknik_kabul_sonucu).toBeNull();
     expect((await o.ist('POST', `/api/is-emri/${e.kimlik}/kapat`, await o.gir('ds'), {})).statusCode).toBe(409);
     await o.sup.query(`INSERT INTO kontrol_listesi_kaydi (kayit_no, dosya_ref, kontrol_listesi, statu, hazirlayan_ref) SELECT $1, dosya_ref, 'KL-01', 'Tamamlandı', $3 FROM is_emri WHERE kimlik = $2`, [`KL-${Math.random()}`, e.kimlik, o.K.tu]); // T3-224: teknik kabul kontrol listesi ister
     expect((await o.ist('POST', `/api/is-emri/${e.kimlik}/teknik-kabul`, await o.gir('tu'), { sonuc: 'Kabul' })).statusCode).toBe(200);
+    expect(await (await import('../src/ilerleme_hesap.js')).ilerlemeGorunumu(o.db, { isEmri: e.kimlik })).toEqual({ yuzde: 50, dogrulanmis: 50, durum: 'Doğrulandı' }); // SDL-K13: teknik kabulle doğrulandı
     expect((await o.ist('POST', `/api/is-emri/${e.kimlik}/kapat`, await o.gir('ds'), {})).json().hata).toContain('atık');
     expect((await o.ist('POST', `/api/is-emri/${e.kimlik}/kapat`, await o.gir('ds'), { atikBelgesi: bel })).json().statu).toBe('Kapalı');
     const ka = (await o.sup.query(`SELECT dosya_puani, kapanis_zamani FROM performans_olay_kaydi WHERE is_emri_ref = $1`, [e.kimlik])).rows; expect(ka).toHaveLength(1); expect(ka[0].kapanis_zamani).not.toBeNull(); // YG-350: kapanışta karne kaydı

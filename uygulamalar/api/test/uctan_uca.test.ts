@@ -130,7 +130,7 @@ async function akis(tur: 'Sigorta' | 'Bireysel' | 'Kurumsal', sec: { kismi?: boo
     // 6. İlerleme, tamamlanma, teknik kabul ve iş emri kapanışı
     const bel = await o.belge(d.kimlik, 'ds', 'İlerleme ve Atık Belgesi');
     const il = ok(await o.ist('POST', `/api/firma-portal/is-emri/${e.kimlik}/ilerleme`, firmaC, { kalem: 'İnceleme', miktar: 10, belge: bel }));
-    expect(ok(await o.ist('POST', `/api/is-emri/${e.kimlik}/ilerleme/${il.kimlik}/dogrula`, await o.gir('tu'))).ilerleme).toBe(100);
+    expect((await (await import('../src/ilerleme_hesap.js')).ilerlemeGorunumu(o.db, { isEmri: e.kimlik })).durum).toBe('Firma Beyanı'); void il; // SDL-K13: teknik kabulde birlikte doğrulanır
     ok(await o.ist('POST', `/api/firma-portal/is-emri/${e.kimlik}/tamamlandi`, firmaC));
     await o.sup.query(`INSERT INTO kontrol_listesi_kaydi (kayit_no, dosya_ref, kontrol_listesi, statu, hazirlayan_ref) SELECT $1, dosya_ref, 'KL-01', 'Tamamlandı', $3 FROM is_emri WHERE kimlik = $2`, [`KL-${Math.random()}`, e.kimlik, o.K.tu]); // T3-224: teknik kabul kontrol listesi ister
     ok(await o.ist('POST', `/api/is-emri/${e.kimlik}/teknik-kabul`, await o.gir('tu'), { sonuc: 'Kabul' }));

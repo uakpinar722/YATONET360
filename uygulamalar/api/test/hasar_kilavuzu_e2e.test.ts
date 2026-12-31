@@ -412,15 +412,14 @@ describe('Sigortalı hasar dosyası kılavuzu (DNT-21): ihbardan arşive, R01 de
     const fb = async (isEmri: string, ad: string, uzanti = 'jpg') => { const r = await o.s.inject({ method: 'POST', url: `/api/belge/yukle?ad=${encodeURIComponent(ad)}&tur=Foto&bagTuru=${encodeURIComponent('İş Emri')}&bagKimligi=${isEmri}&kaynak=${encodeURIComponent('Sistem')}&dosya=k.${uzanti}${uzanti === 'jpg' ? '&kamera=1' : ''}`, headers: { ...ana.H, 'content-type': 'application/octet-stream' }, cookies: { [(await import('../src/ayarlar.js')).COOKIE_ADI]: f }, payload: uzanti === 'pdf' ? Buffer.from(`%PDF-1.4 ${Math.random()}`) : Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from(String(Math.random()))]) }); expect(r.statusCode, r.body).toBe(200); return r.json().belge as string; };
     const r47 = await o.ist('POST', `/api/firma-portal/is-emri/${S.onarimIE}/gunluk`, f, { faaliyet: 'Hasarlı laminasyon söküldü', fotograflar: [await fb(S.onarimIE!, 'Günlük 1')], olcumler: 'Nem %12', engel: 'Yok', sonrakiPlan: 'Laminasyon', sorumlu: 'Firma ekip lideri', sahaDuzeni: 'Uygun', kapat: true });
     beklenen(48, r47.statusCode === 200, `günlük kayıt kapatılamadı (${r47.statusCode} ${r47.body.slice(0, 200)})`);
-    // 49. Firma ilerleme kaydeder, TOD doğrular → ilerleme yüzdesi güncellenir.
+    // 49. Firma ilerleme kaydeder. SDL-K13 (CEO 31.12.2026): TOD'un ayrı doğrulaması kalktı; yüzde "Firma Beyanı" olarak görünür, hakediş doğrulanırken (ve teknik kabulde) doğrulanır.
     const kalemler = (await o.sup.query(`SELECT aciklama, miktar::float8 m FROM is_emri_kalemi WHERE is_emri_ref = $1 ORDER BY aciklama`, [S.onarimIE])).rows as { aciklama: string; m: number }[];
     let yuzde = 0;
     for (const k of kalemler) {
       const il = await o.ist('POST', `/api/firma-portal/is-emri/${S.onarimIE}/ilerleme`, f, { kalem: k.aciklama, miktar: k.m, belge: await fb(S.onarimIE!, `İlerleme ${k.aciklama}`) });
       if (!beklenen(49, il.statusCode === 200, `firma ilerleme kaydedemedi (${il.statusCode} ${il.body.slice(0, 200)})`)) continue;
-      const dg = await o.ist('POST', `/api/is-emri/${S.onarimIE}/ilerleme/${il.json().kimlik}/dogrula`, t);
-      if (beklenen(49, dg.statusCode === 200, `TOD ilerlemeyi doğrulayamadı (${dg.statusCode} ${dg.body.slice(0, 200)})`)) yuzde = dg.json().ilerleme;
     }
+    { const ig = await (await import('../src/ilerleme_hesap.js')).ilerlemeGorunumu(o.db, { isEmri: S.onarimIE! }); yuzde = ig.yuzde; beklenen(49, ig.durum === 'Firma Beyanı', `ilerleme durumu ${ig.durum} (SDL-K13: Firma Beyanı)`); void t; }
     beklenen(49, yuzde === 100, `ilerleme %${yuzde}`);
     // 50. F4 (ADM-3 A): GMY İlerleme Özetini gönderir; sonraki adım taslağını program yazar. Özet yat sahibine gider; sigortalı dosyada aynı özet sigortaya ve eksperine
     // gider. SDL-K1 (CEO 31.12.2026): şablon özet çift teyitsiz kendiliğinden gider; Dış Gönderim Teyidi kartı açılmaz, GMY 1 saat içinde geri çekebilir.

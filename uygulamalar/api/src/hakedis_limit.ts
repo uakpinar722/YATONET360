@@ -2,7 +2,7 @@ import type { Pool, PoolClient } from 'pg';
 import { tutar } from './metin.js';
 import { R2 } from './para.js';
 import { parametre } from './teklif.js';
-import { fizikselIlerleme } from './ilerleme_hesap.js';
+import { agirlikliIlerleme, ilerlemeKalemleri } from './ilerleme_hesap.js';
 
 type Db = Pool | PoolClient;
 
@@ -18,6 +18,8 @@ type Db = Pool | PoolClient;
  *      gitmiş Ek İş (EK) iş emirlerinin bedeli. Gruptaki tamamlanmamış iş emirlerinin reddedilmemiş hakedişleri ile Onaylanan veya Ödenen firma malzeme avansı
  *      bu yarıya sayılır. Kalan tutar yalnız nihai hakedişle ödenir.
  * - V-342 (aylık veya dilim) ara hakedişte ayrıca uygulanır (ticari.ts); sonrakiTarih ekranda gösterilir.
+ * - SDL-K13 (CEO 31.12.2026): ilerleme ayrıca doğrulanmadığından firmanın girişindeki tavan beyan ilerlemesiyle (doğrulanmış + doğrulanmamış kayıtlar) hesaplanır;
+ *   hakediş doğrulanırken kayıtlar doğrulanır ve aynı tavan doğrulanmış ilerlemeyle yeniden denetlenir (ticari.ts). Ödeme yalnız doğrulanmış hakedişle yapılır.
  */
 export interface HakedisDurumu {
   bedel: number; onceki: number; kalan: number; nihai: boolean; nihaiVerildi: boolean;
@@ -34,7 +36,7 @@ export async function hakedisDurumu(db: Db, isEmri: string): Promise<HakedisDuru
   const onceki = Number((await db.query(`SELECT coalesce(sum(bu_donem_brut), 0) t FROM hakedis WHERE is_emri_ref = $1 AND statu <> 'Reddedildi'`, [isEmri])).rows[0].t);
   const kalan = Math.max(0, R2(bedel - onceki));
   const nihai = ['Tamamlandı', 'Kapalı'].includes(e.statu);
-  const ilerleme = await fizikselIlerleme(db, { isEmri }); // İLR-A (CEO 31.12.2026, T3-113): tutar ağırlıklı ortak hesap
+  const ilerleme = agirlikliIlerleme(await ilerlemeKalemleri(db, { isEmri }, true)); // İLR-A (T3-113) ortak hesap; SDL-K13: firma beyanı dahil
   const ilerlemeTavani = Math.max(0, R2(Math.floor(ilerleme * bedel) / 100 - onceki));
   const kok = e.is_emri_turu === 'EK' && e.ana_is_emri_ref ? e.ana_is_emri_ref : e.kimlik;
   const grup = (await db.query(`SELECT kimlik, coalesce(firma_bedeli_eur, 0) bedel, statu IN ('Tamamlandı', 'Kapalı') bitti FROM is_emri WHERE (kimlik = $1 OR (ana_is_emri_ref = $1 AND is_emri_turu = 'EK' AND statu NOT IN ('Taslak', 'İç Onayda', 'İptal', 'Yerine Geçti'))) OR kimlik = $2`, [kok, isEmri])).rows as { kimlik: string; bedel: string; bitti: boolean }[];
@@ -53,6 +55,6 @@ export async function hakedisDurumu(db: Db, isEmri: string): Promise<HakedisDuru
 
 /** HKD-2: ara hakediş tavanı aşılınca sınırı ve tutarı söyleyen ileti. */
 export function araTavanIletisi(d: HakedisDurumu): string {
-  const bas = `Doğrulanmış ilerleme ${yuzde(d.ilerleme)}; ara hakediş doğrulanmış ilerlemeyi geçemez ve ara ödemeler toplamı (malzeme avansı dahil) iş emri tutarının yarısını (${tutar(d.yarim)} EUR) geçemez.`;
+  const bas = `İlerleme ${yuzde(d.ilerleme)} (Firma Beyanı; hakedişle birlikte doğrulanır); ara hakediş ilerlemeyi geçemez ve ara ödemeler toplamı (malzeme avansı dahil) iş emri tutarının yarısını (${tutar(d.yarim)} EUR) geçemez.`;
   return d.araEnCok > 0 ? `${bas} En çok ${tutar(d.araEnCok)} EUR ara hakediş verebilirsiniz.` : `${bas} Şu an ara hakediş verilemez; kalan tutar iş tamamlanınca nihai hakedişle ödenir.`;
 }

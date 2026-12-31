@@ -1024,7 +1024,9 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     if (!(await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND (r.rol_adi LIKE '%Direktörü' OR r.rol_adi IN ('CEO', 'Genel Müdür Yardımcısı')) LIMIT 1`, [o.kullanici])).rowCount) delete (d as Record<string, unknown>).kanuni_sorumluluk_bitis;
     // YG-378: fiziksel ilerleme ve finansal gerçekleşme ayrı; finansal = reddedilmemiş hakediş brütü ÷ iptal edilmemiş iş emri firma bedeli.
     const fg = (await b.db.query(`SELECT coalesce(sum(e.firma_bedeli_eur), 0)::float b, coalesce((SELECT sum(h.bu_donem_brut) FROM hakedis h WHERE h.dosya_ref = $1 AND h.statu <> 'Reddedildi'), 0)::float h FROM is_emri e WHERE e.dosya_ref = $1 AND e.statu NOT IN ('İptal', 'Yerine Geçti', 'Taslak')`, [id])).rows[0];
-    const gerceklesme = { fiziksel: d.ilerleme_yuzdesi === null || d.ilerleme_yuzdesi === undefined ? null : Number(d.ilerleme_yuzdesi), finansal: fg.b > 0 ? Math.floor((fg.h / fg.b) * 10000) / 100 : null };
+    // SDL-K13: fiziksel yüzdenin yanında durum yazar (doğrulanmamış firma kaydı varsa beyan yüzdesi ve "Firma Beyanı", yoksa "Doğrulandı").
+    const ig = d.ilerleme_yuzdesi === null || d.ilerleme_yuzdesi === undefined ? null : await (await import('./ilerleme_hesap.js')).ilerlemeGorunumu(b.db, { dosya: id });
+    const gerceklesme = { fiziksel: ig ? ig.yuzde : null, fizikselDurum: ig?.durum ?? null, finansal: fg.b > 0 ? Math.floor((fg.h / fg.b) * 10000) / 100 : null };
     // RK2-A (CEO 26.12.2026): eksik ruhsat ve kimlik belgesi ayrı kart değil; dosya üst bilgisinde tek satır (Eksik belge: …), tıklayınca Belgeler bölümü. Kapalı dosyada gösterilmez.
     const eksikBelge = ['Kapalı', 'Teknik Kapalı', 'İptal'].includes(d.statu) ? [] : await (await import('./portal.js')).ruhsatKimlikEksikleri(b.db, id);
     // F3 (CEO 26.12.2026): açılışta girilmeyen yat bilgisi ayrı zorunlu adım değildir; yalnız eksik varsa üst bilgide tek satır (Eksik yat bilgisi: … · Yat Bilgisine Git).

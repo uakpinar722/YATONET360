@@ -28,9 +28,11 @@ export function agirlikliIlerleme(kalemler: IlerlemeKalemi[]): number {
   return payda > 0 ? Math.floor((pay / payda) * 10000 + 1e-7) / 100 : 0;
 }
 
-export async function ilerlemeKalemleri(db: Db, kapsam: { dosya: string } | { isEmri: string }): Promise<IlerlemeKalemi[]> {
+/** SDL-K13: beyan = doğrulanmış miktara firmanın doğrulanmamış ve iade edilmemiş ilerleme kayıtları eklenir (ekranda "Firma Beyanı"; ara hakediş tavanı). */
+export async function ilerlemeKalemleri(db: Db, kapsam: { dosya: string } | { isEmri: string }, beyan = false): Promise<IlerlemeKalemi[]> {
   const kosul = 'dosya' in kapsam ? `e.dosya_ref = $1 AND e.statu NOT IN ('İptal', 'Yerine Geçti', 'Taslak') AND e.is_emri_turu <> 'KN'` : 'e.kimlik = $1';
-  const r = await db.query(`SELECT k.miktar::float miktar, coalesce(k.gerceklesen_miktar, 0)::float gerceklesen, (t.birim_maliyet_eur * k.miktar)::float tutar,
+  const ek = beyan ? ` + coalesce((SELECT sum(i.miktar) FROM is_emri_ilerleme i WHERE i.is_emri_ref = e.kimlik AND i.aciklama = k.aciklama AND NOT i.dogrulandi AND i.iade_zamani IS NULL), 0)` : '';
+  const r = await db.query(`SELECT k.miktar::float miktar, (coalesce(k.gerceklesen_miktar, 0)${ek})::float gerceklesen, (t.birim_maliyet_eur * k.miktar)::float tutar,
       EXISTS (SELECT 1 FROM kontrol_noktasi n WHERE n.is_emri_ref = e.kimlik AND n.nokta_turu = 'Bekletme' AND n.serbest_birakma_zamani IS NULL AND (n.kalem IS NULL OR n.kalem = k.satir_ref::text OR n.kalem = k.aciklama)) bekletmede
     FROM is_emri_kalemi k JOIN is_emri e ON e.kimlik = k.is_emri_ref LEFT JOIN fiyat_teklifi_kalemi t ON t.kimlik = k.teklif_kalem_ref WHERE ${kosul}`, ['dosya' in kapsam ? kapsam.dosya : kapsam.isEmri]);
   return r.rows.map((x) => ({ miktar: Number(x.miktar), gerceklesen: Number(x.gerceklesen), tutar: x.tutar === null ? null : Number(x.tutar), bekletmede: Boolean(x.bekletmede) }));
@@ -39,4 +41,14 @@ export async function ilerlemeKalemleri(db: Db, kapsam: { dosya: string } | { is
 /** Dosyanın veya tek iş emrinin fiziksel ilerleme yüzdesi (İLR-A). */
 export async function fizikselIlerleme(db: Db, kapsam: { dosya: string } | { isEmri: string }): Promise<number> {
   return agirlikliIlerleme(await ilerlemeKalemleri(db, kapsam));
+}
+
+/**
+ * SDL-K13 (CEO 31.12.2026): ilerleme ayrıca doğrulanmaz; hakediş doğrulanırken (ve teknik kabulde) birlikte doğrulanır. Ekranda yüzdenin yanında durum yazar:
+ * doğrulanmamış firma kaydı varsa beyan yüzdesi ve "Firma Beyanı", yoksa doğrulanmış yüzde ve "Doğrulandı".
+ */
+export async function ilerlemeGorunumu(db: Db, kapsam: { dosya: string } | { isEmri: string }): Promise<{ yuzde: number; dogrulanmis: number; durum: 'Firma Beyanı' | 'Doğrulandı' }> {
+  const dogrulanmis = await fizikselIlerleme(db, kapsam);
+  const beyan = agirlikliIlerleme(await ilerlemeKalemleri(db, kapsam, true));
+  return beyan > dogrulanmis ? { yuzde: beyan, dogrulanmis, durum: 'Firma Beyanı' } : { yuzde: dogrulanmis, dogrulanmis, durum: 'Doğrulandı' };
 }
