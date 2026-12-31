@@ -697,14 +697,16 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
               Bayrak · kaynak; Kalıp ölçüleri; tek "Yat Bilgisini Kaydet" (marka-model ve teknik bilgiler aynı uç noktaya tek istekte gider), ardından Vazgeç. */}
           <MarkaModelAlani id={`ym-${id}`} deger={yMarka} degis={setYMarka} mevcut={{ marka: d.yat.marka, model: d.yat.model }}
             ucuncu={<div><label htmlFor="y-tp">Yat Tipi</label><select id="y-tp" value={yTip ?? d.yat.tur ?? ''} onChange={(e) => setYTip(e.target.value)}><option value="">Seçiniz</option>{[...new Set([...(d.yat.tur && !yatTurleri.includes(d.yat.tur) ? [d.yat.tur] : []), ...yatTurleri])].map((x) => <option key={x}>{x}</option>)}</select></div>} />
-          <div className="form-uc">
+          {/* YKE-1 (CEO 31.12.2026): kutular eşit genişlik ve 48px yükseklikte; ek kutu (Diğer) satırı kaydırmasın diye etiketler büyümez, Diğer Kaynak kendi hücresinde. */}
+          <div className="form-uc yat-duzen kisa-etiket">
             <div><label htmlFor="y-b">Boy (m)</label><input id="y-b" inputMode="decimal" value={boy} onChange={(e) => setBoy(e.target.value)} /></div>
             <div><label htmlFor="y-g">Gövde</label><select id="y-g" value={govde} onChange={(e) => setGovde(e.target.value)}><option value="">Seçiniz</option>{['Fiber', 'Ahşap', 'Çelik', 'Alüminyum'].map((x) => <option key={x}>{x}</option>)}</select></div>
             <div><label htmlFor="y-t">Tahrik</label><TahrikSecimi id="y-t" deger={tahrik} degis={setTahrik} digerBos={setYTahrikBos} /></div>
           </div>
-          <div className="form-uc">
+          <div className="form-uc yat-duzen">
             <div><label htmlFor="y-by">Bayrak</label><UlkeSecimi id="y-by" deger={yBayrak ?? d.yat.bayrak ?? ''} degis={setYBayrak} />{/* LST-1 */}</div>
-            <div><label htmlFor="y-k">Boy ve Gövde Bilgisi Nereden Alındı?</label><select id="y-k" value={kaynak.startsWith('Diğer') ? 'Diğer' : kaynak} onChange={(e) => setKaynak(e.target.value === 'Diğer' ? 'Diğer: ' : e.target.value)}>{['Ruhsat', 'Telefon (kaptan / yat sahibi)', 'Teknik Uzman keşfi', 'Diğer'].map((x) => <option key={x}>{x}</option>)}</select>{kaynak.startsWith('Diğer') && <><label htmlFor="y-kd">Diğer Kaynak</label><input id="y-kd" required placeholder="Bilginin kaynağını yazınız" value={kaynak.replace(/^Diğer:? ?/, '')} onChange={(e) => setKaynak(`Diğer: ${e.target.value}`)} /></>}</div>
+            <div><label htmlFor="y-k">Boy ve Gövde Bilgisi Nereden Alındı?</label><select id="y-k" value={kaynak.startsWith('Diğer') ? 'Diğer' : kaynak} onChange={(e) => setKaynak(e.target.value === 'Diğer' ? 'Diğer: ' : e.target.value)}>{['Ruhsat', 'Telefon (kaptan / yat sahibi)', 'Teknik Uzman keşfi', 'Diğer'].map((x) => <option key={x}>{x}</option>)}</select></div>
+            {kaynak.startsWith('Diğer') && <div><label htmlFor="y-kd">Diğer Kaynak</label><input id="y-kd" required placeholder="Bilginin kaynağını yazınız" value={kaynak.replace(/^Diğer:? ?/, '')} onChange={(e) => setKaynak(`Diğer: ${e.target.value}`)} /></div>}
           </div>
           {/* KLP-1 (CEO 31.12.2026): "Kalıp" terimi anlaşılmıyordu; etiket önce genel adı söyler, ? açıklaması belgede nasıl yazdığını anlatır. İkisi isteğe bağlı. */}
           <div className="form-uc"><div><label htmlFor="y-gn">Genişlik (Kalıp, m) <span className="istege-bagli">(İsteğe Bağlı)</span> <SoruIpucu metin={KALIP_GENISLIK_YARDIM} etiket="Genişlik" /></label><input id="y-gn" inputMode="decimal" value={gnsl} onChange={(e) => setGnsl(e.target.value)} /></div><div><label htmlFor="y-dr">Derinlik (Kalıp, m) <span className="istege-bagli">(İsteğe Bağlı)</span> <SoruIpucu metin={KALIP_DERINLIK_YARDIM} etiket="Derinlik" /></label><input id="y-dr" inputMode="decimal" value={drn} onChange={(e) => setDrn(e.target.value)} /></div></div>
