@@ -16,7 +16,7 @@ describe('YAN-1 alan–değer ızgarası', () => {
   });
   it('Yat bölümü ızgarada; Geçici Yat Kaydı rozetinde ? açıklaması', () => {
     const d = oku('Dosya.tsx');
-    expect(d).toContain('<AlanIzgara><AD et="Yat Tipi">');
+    expect(d).toContain('<AlanIzgara sinif="yat-kart" bosRozet><AD et="Yat Tipi">'); // CEO 31.12.2026: yat kart ızgarası, boşta Eksik rozeti
     expect(d).toContain('title="Yat ruhsatla doğrulanana kadar geçici kayıttır.">Geçici Yat Kaydı<span className="rz-soru"');
   });
   it('YAN-1 kalanı: sigorta portalı dosya ayrıntısı, firma kurum bilgileri ve iş emri ayrıntısı ızgarada', () => {

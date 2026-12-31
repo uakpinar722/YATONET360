@@ -2504,6 +2504,19 @@ details.kart-grup > summary .oz-ek.oz-kirmizi { color: var(--hata); font-weight:
 @media (min-width: 561px) and (max-width: 900px) { .ad-izgara, :where(div, section, details, fieldset, li):has(> .ad + .ad) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .ad-izgara, :where(div, section, details, fieldset, li):has(> .ad + .ad) { grid-template-columns: minmax(0, 1fr); } }
 .rozet .rz-soru { display: inline-grid; place-items: center; width: 15px; height: 15px; margin-left: 4px; border-radius: 50%; background: rgba(22, 36, 66, .12); font-size: 10.5px; font-weight: 800; cursor: help; }
+/* CEO 31.12.2026: Dosya Yat bölümü özeti. İlk satırda yat adı ve bayrak belirgin, rozetler sağda; alanlar açık zeminli eşit hücreli kart ızgarasında
+   (3 sütun, orta ekranda 2, telefonda 1): etiket küçük, büyük harf ve bronz; değer koyu; her hücrenin altında ince ayırıcı. Boş değer sarı Eksik rozeti. */
+.yat-bas { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; margin: 2px 0 10px; }
+.yat-kimlik { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; min-width: 0; }
+.yat-ad { font-size: 18px; font-weight: 800; color: var(--lac); overflow-wrap: anywhere; }
+.yat-bayrak { display: inline-flex; align-items: baseline; gap: 6px; font-size: 15px; font-weight: 700; color: #1F2937; }
+.yat-bayrak .yb-et { font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--brz-metin); }
+.yat-bas .ye-rozetler { margin-left: auto; align-items: center; }
+.ad-izgara.yat-kart { gap: 0 16px; padding: 4px 16px; background: #F8F6F2; border: 1px solid #ECE6DC; border-radius: 10px; }
+.ad-izgara.yat-kart > .ad { gap: 3px; padding: 10px 0; border-bottom: 1px solid #E6DFD3; }
+.ad-izgara.yat-kart > .ad .ad-et { font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--brz-metin); }
+.ad-izgara.yat-kart > .ad .ad-d { font-size: 15px; font-weight: 700; color: #1F2937; }
+.ad-izgara.yat-kart .ad-eksik { justify-self: start; }
 /* OZT-1 kalanı (CEO 30.12.2026): özet tanım listesinde gruplar (Dosya ve firma özeti); grup başlığı tam satır, gruplar arasında yalnız boşluk (kenarlık yok). */
 dl.ozet-tanim .ot-grup { display: contents; }
 dl.ozet-tanim .ot-grup-bas { grid-column: 1 / -1; margin-top: 8px; font-size: 13px; font-weight: 800; color: var(--lac); text-align: left; }
