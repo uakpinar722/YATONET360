@@ -28,7 +28,7 @@ describe('birleşik durum sözlüğü (YG-1365)', () => {
     await o.karar((await o.kart('Durum Sözlüğü Önerisi', on.json().oneri)).kimlik, 'bas', 'Onayla');
     expect((await anlik()).cikis_kosulu).toBe('Kök neden, kalıcı çözüm ve doğrulama');
     expect((await o.sup.query(`SELECT sahip_kullanici_ref FROM is_karti WHERE tur = 'Sözlük Belge Uyarlaması' AND nesne_kimligi = 'problem_kaydi:Açık'`)).rows[0].sahip_kullanici_ref).toBe(o.K.bim);
-    expect((await o.ist('POST', '/api/durum-sozlugu', await o.gir('bas'), { ...tem, yetkiliRol: 'Sistem' })).json()).toEqual({ tamam: true });
+    expect((await o.ist('POST', '/api/durum-sozlugu', await o.gir('bas'), { ...tem, yetkiliRol: 'Sistem' })).json()).toMatchObject({ tamam: true }) /* SDL-3 */;
     expect((await anlik()).yetkili_rol).toBe('Sistem');
   });
   it('T-YG060: sözlükte izinli olmayan geçiş ihlal olarak kaydedilir ve listelenir; izinli geçiş kaydedilmez', async () => {

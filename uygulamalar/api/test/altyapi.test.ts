@@ -76,8 +76,8 @@ describe('sunucu ajanı uçları', () => {
     expect((await o.sup.query(`SELECT durum FROM yedek_kaydi WHERE kimlik = $1`, [yk])).rows[0].durum).toBe('Döngüden Çıktı');
     // YG-1273: tatbikat hedefle karşılaştırılır (Kritik: 24 saat kesinti, 4 saat veri kaybı)
     const tam = { surecSinifi: 'Kritik', kurtarma: 95, kayitTutarli: true, belge: true, yetki: true, iliski: true, butunluk: true, entegrasyon: true, ornekAkis: true, not: 'Otomatik tatbikat' };
-    expect((await ajan('POST', '/altyapi/kurtarma-tatbikati', { ...tam, kayip: 120 })).json()).toEqual({ sonuc: 'Başarılı' });
-    expect((await ajan('POST', '/altyapi/kurtarma-tatbikati', { ...tam, kayip: 300 })).json()).toEqual({ sonuc: 'Başarısız' });
+    expect((await ajan('POST', '/altyapi/kurtarma-tatbikati', { ...tam, kayip: 120 })).json()).toMatchObject({ sonuc: 'Başarılı' }) /* SDL-3 */;
+    expect((await ajan('POST', '/altyapi/kurtarma-tatbikati', { ...tam, kayip: 300 })).json()).toMatchObject({ sonuc: 'Başarısız' }) /* SDL-3 */;
     expect((await o.sup.query(`SELECT count(*)::int n FROM geri_yukleme_testi WHERE ajan_ref IS NOT NULL AND kaydeden_ref IS NULL AND tur = 'Felaket Tatbikatı'`)).rows[0].n).toBe(2);
   });
 });

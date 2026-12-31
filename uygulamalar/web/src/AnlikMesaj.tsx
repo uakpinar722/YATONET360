@@ -16,7 +16,7 @@ export function AnlikMesaj() {
     const tik = (e: Event) => { const b = e.target instanceof Element ? e.target.closest('button, [role="button"], input[type="submit"]') : null; if (!b) return; if (b.matches('.git, .lnk') || /Git$/.test((b.textContent ?? '').trim())) { sonTik = 0; return; } sonTik = Date.now(); };
     const gorunur = (el: Element) => { const r = el.getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.bottom <= window.innerHeight; };
     const incele = (el: Element) => {
-      if (Date.now() - sonTik > PENCERE_MS || el.closest('.anlik-mesaj')) return;
+      if (Date.now() - sonTik > PENCERE_MS || el.closest('.anlik-mesaj, .is-gitti, .is-bildirim')) return;
       const metin = (el.textContent ?? '').trim(); if (!metin || gorunur(el)) return;
       setM({ metin, hata: el.getAttribute('role') === 'alert' || el.classList.contains('hata'), uyari: el.classList.contains('uyari'), n: Date.now() }); // TST-39: eksik/uyarı mesajı başarı (yeşil ✔) gibi gösterilmez
     };

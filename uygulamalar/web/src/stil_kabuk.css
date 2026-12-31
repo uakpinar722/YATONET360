@@ -2930,3 +2930,23 @@ table.teklif-adim-tablo td.tad-tarih { white-space: nowrap; font-variant-numeric
 /* CEO 31.12.2026: bölümler arası ayraç (AYR-1) önceki kutunun üstüne binmesin: ayraçlı bölüm başlığından önce her zaman yeterli boşluk */
 main .bolum:not(:first-of-type):not(.sirada-baslik) { margin-top: 46px !important; }
 main details > .bolum:first-of-type, main .bolum:first-of-type, main .bolum.sirada-baslik { margin-top: 22px !important; }
+/* SDL-3 (CEO 31.12.2026): iş kime gitti. Gönderene alt ortada kısa süreli yeşil ileti; alıcıya sağ altta, × ile kapatılana kadar kalan bildirim kartı. */
+.is-gitti { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 9998; max-width: min(640px, calc(100vw - 32px)); padding: 12px 18px; border-radius: 12px; background: #1E6B34; color: #fff; font-size: 15px; box-shadow: 0 8px 24px rgba(22, 36, 66, .3); cursor: pointer; animation: anlik-gel .2s ease-out; }
+.is-gitti ul { margin: 6px 0 0; padding-left: 18px; }
+.is-gitti li + li { margin-top: 2px; }
+.is-bildirim-yigin { position: fixed; right: 16px; bottom: 16px; z-index: 9990; width: 320px; display: flex; flex-direction: column; gap: 10px; }
+.is-bildirim { background: #fff; border: 1px solid var(--ciz); border-left: 5px solid var(--lac); border-radius: 10px; padding: 10px 12px 12px; box-shadow: 0 6px 18px rgba(22, 36, 66, .16); animation: ib-gel .2s ease-out; }
+.ib-ust { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ib-etiket { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--brz-metin); }
+.ib-kapat { width: 32px; height: 32px; border: 0; border-radius: 8px; background: transparent; color: var(--gri); font-size: 22px; line-height: 1; padding: 0; }
+.ib-kapat:hover, .ib-kapat:focus-visible { background: #F1EEE8; color: var(--lac); }
+.ib-baslik { margin-top: 2px; font-weight: 700; color: var(--lac); overflow-wrap: anywhere; }
+.ib-satir { margin-top: 4px; font-size: 14px; color: var(--met); overflow-wrap: anywhere; }
+.ib-dugme { margin-top: 10px; }
+.ib-dugme .btn2 { width: auto; display: inline-block; }
+.ib-fazla { align-self: flex-end; background: #fff; border-radius: 8px; padding: 6px 10px; box-shadow: 0 2px 8px rgba(22, 36, 66, .12); }
+@keyframes ib-gel { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+@media (max-width: 760px) {
+  .is-bildirim-yigin { left: 0; right: 0; width: auto; bottom: calc(64px + env(safe-area-inset-bottom, 0px)); padding: 0 8px; gap: 6px; }
+  .is-gitti { bottom: auto; top: 12px; animation: none; }
+}

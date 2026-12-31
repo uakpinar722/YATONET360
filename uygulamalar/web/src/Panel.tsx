@@ -1,4 +1,5 @@
 import { AnlikMesaj } from './AnlikMesaj';
+import { IsBildirimKartlari, IsGittiIletisi } from './IsGonderim';
 import { SahaSorumlusu } from './SahaSorumlusu';
 import { RolOnizleme } from './RolOnizleme';
 import { PeriyodikIslerSayfasi } from './Toplanti';
@@ -263,7 +264,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
           {sayfa !== 'ana' && !mfSekmesi && <div className="geri-satir"><button type="button" className="btn2 kucuk geri-dugme" onClick={geri}>Geri</button></div>}{/* EKSD-23 (CEO 22.12.2026): sayfa açıklamasının "?" simgesi sayfa başlığının yanındadır (SayfaAciklama başlığı bulur) */}
           {(() => { const isg = ben.roller.some((r) => r.rol_adi === 'Risk Uzmanı'); const asil = ben.roller.filter((r) => r.rol_adi !== 'Risk Uzmanı').map((r) => r.rol_adi); return isg && asil.length > 0 && <div className="not" role="note">İkiz Görev · Risk Uzmanı · Asıl Rolünüz: <b>{[...new Set(asil)].join(', ')}</b></div>; })() /* YG-1670 */}
           {/* CEO 14.12.2026: Veri İhlali Bildir sayfa içine değil, arkası karartılmış ayrı pencerede açılır (Esc veya dışarı tıklama kapatır). */}
-          {ihlal && <div className="perde" role="dialog" aria-modal="true" aria-label="Veri İhlali Bildir" onClick={(e) => { if (e.target === e.currentTarget) setIhlal(false); }} onKeyDown={(e) => { if (e.key === 'Escape') setIhlal(false); }}><div className="perde-kutu"><IhlalBildir kapat={() => setIhlal(false)} /></div></div>}{lgm && <IlkKullanimTuru />}<KayitCakismasi /><TakilanAdim /><DugmeAciklamalari /><SayfaAciklama key={sayfa} sayfa={sayfa} /><OturumBaglami.Provider value={oturum}>{icerik[sayfa]}</OturumBaglami.Provider>
+          {ihlal && <div className="perde" role="dialog" aria-modal="true" aria-label="Veri İhlali Bildir" onClick={(e) => { if (e.target === e.currentTarget) setIhlal(false); }} onKeyDown={(e) => { if (e.key === 'Escape') setIhlal(false); }}><div className="perde-kutu"><IhlalBildir kapat={() => setIhlal(false)} /></div></div>}{lgm && <IlkKullanimTuru />}<KayitCakismasi /><TakilanAdim /><IsGittiIletisi /><IsBildirimKartlari ben={ben} />{/* SDL-3 (CEO 31.12.2026): iş kime gitti; alıcıya sağ altta kalıcı bildirim */}<DugmeAciklamalari /><SayfaAciklama key={sayfa} sayfa={sayfa} /><OturumBaglami.Provider value={oturum}>{icerik[sayfa]}</OturumBaglami.Provider>
           <footer><span className="ayrac" aria-hidden="true" /><img src="/yatonet.png" alt="YATONET 360" /></footer>
         </main>
       </div>

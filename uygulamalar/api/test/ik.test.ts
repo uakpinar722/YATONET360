@@ -188,7 +188,7 @@ describe('ayrılış (YG-975, YG-979, YG-933)', () => {
     await o.sup.query(`UPDATE personel_ayrilisi SET dilekce_belge = (SELECT kimlik FROM belge LIMIT 1), tur = 'Emeklilik' WHERE kimlik = $1`, [id]);
     expect((await o.ist('POST', `/api/ayrilis/${id}/tazminat`, iks, {})).json().hata).toContain('tavanı');
     expect((await o.ist('POST', '/api/ik/parametre', await o.gir('ds'), { kod: 'kidem_tavani_tl', deger: 50000 })).statusCode).toBe(403); // R01: İK kademeleri birleşti; birim dışı rol giremez
-    expect((await o.ist('POST', '/api/ik/parametre', ikm, { kod: 'kidem_tavani_tl', deger: 50000 })).json()).toEqual({ durum: 'Onayda' }); // R01: İK Uzmanı girer, Ticari İşler Direktörü onaylar
+    expect((await o.ist('POST', '/api/ik/parametre', ikm, { kod: 'kidem_tavani_tl', deger: 50000 })).json()).toMatchObject({ durum: 'Onayda' }) /* SDL-3 */; // R01: İK Uzmanı girer, Ticari İşler Direktörü onaylar
     expect((await o.ist('POST', '/api/ik/parametre', ikm, { kod: 'kidem_tavani_tl', deger: 51000 })).statusCode).toBe(409); // onayda bekleyen değer varken ikincisi açılmaz
     expect((await o.ist('POST', `/api/ayrilis/${id}/tazminat`, iks, {})).json().hata).toContain('tavanı'); // onaylanmadan yürürlüğe girmez
     { const pk = await o.kart('İK Parametresi Onayı', 'kidem_tavani_tl'); expect((await o.karar(pk.kimlik, 'ikm', 'Onayla')).statusCode).not.toBe(200); expect((await o.karar(pk.kimlik, 'tid', 'Onayla')).statusCode).toBe(200); }

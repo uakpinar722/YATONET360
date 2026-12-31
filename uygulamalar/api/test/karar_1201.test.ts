@@ -72,7 +72,7 @@ describe('YG-905, YG-1322: banka ekstresi ve tahsilat eşleştirmesi', () => {
     expect(h.oneri_gerekcesi).toMatch(/tutar kalan bakiyeye eşit; açıklamada fatura/);
     expect((await o.ist('GET', '/api/banka/hareketler', await o.gir('tid'))).json().karar).toBe(false);
     expect((await o.ist('POST', `/api/banka/hareket/${h.kimlik}/karar`, await o.gir('tid'), { karar: 'Onayla' })).statusCode).toBe(404);
-    const k = await o.ist('POST', `/api/banka/hareket/${h.kimlik}/karar`, mfm, { karar: 'Onayla' }); expect(k.statusCode, k.body).toBe(200); expect(k.json()).toEqual({ durum: 'Onaylandı', tahsilat: 1200 });
+    const k = await o.ist('POST', `/api/banka/hareket/${h.kimlik}/karar`, mfm, { karar: 'Onayla' }); expect(k.statusCode, k.body).toBe(200); expect(k.json()).toMatchObject({ durum: 'Onaylandı', tahsilat: 1200 }) /* SDL-3 */;
     expect((await o.sup.query(`SELECT durum, tahsil_edilen_eur::float8 t FROM musteri_faturasi WHERE kimlik = $1`, [f])).rows[0]).toEqual({ durum: 'Tahsil Edildi', t: 1200 });
     expect((await o.ist('POST', `/api/banka/hareket/${h.kimlik}/karar`, mfm, { karar: 'Onayla' })).statusCode).toBe(409);
     const rapor = (await o.ist('GET', '/api/banka/eslesmeyen?donem=2026-12', mfm)).json(); expect(rapor).toMatchObject({ adet: 1, toplam: { EUR: 999.99 } });

@@ -6,6 +6,7 @@ import type { Baglam } from './kimlik.js';
 import { ETKIN_ROL_ATAMASI, onizlemeDegil } from './etkin_rol.js';
 import { onayMakami, rolAlicilari, rolSahipleri } from './makam.js';
 import { dosyaEtiketi } from './metin.js';
+import { disAliciKaydet } from './is_gonderim.js';
 
 type Db = Pool | PoolClient;
 const TZ_FARK_DK = 180; // Türkiye UTC+3, yaz saati uygulanmaz.
@@ -104,6 +105,7 @@ export async function bildir(db: Db, b: Bildirimi, simdi = new Date()): Promise<
     const yeni = await db.query(
       `INSERT INTO bildirim (kullanici_ref, baslik, ozet, is_ref, olay_anahtari) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (kullanici_ref, olay_anahtari) WHERE olay_anahtari IS NOT NULL DO NOTHING RETURNING kimlik`,
       [k, b.baslik, b.ozet ?? null, b.isRef ?? null, b.olay]);
+    if (yeni.rowCount) disAliciKaydet(k, b.baslik); // SDL-3: dış kullanıcıya giden iş, işlemi yapanın yanıtında görünür (LGM alıcıları kartla izlenir)
     if (!yeni.rowCount || (!b.eposta && !b.sms)) continue;
     const h = (await db.query(`SELECT e_posta, cep_telefonu, hesap_durumu, kullanici_grubu, bildirim_kanali FROM kullanici_hesabi WHERE kimlik = $1`, [k])).rows[0];
     if (!h || h.hesap_durumu !== 'Aktif') continue;

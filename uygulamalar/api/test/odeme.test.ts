@@ -110,7 +110,7 @@ describe('mahsup, açık iş, avans, oran, kur', () => {
     expect((await o.ist('POST', `/api/mahsup/${id}/itiraz-karar`, tid, { karar: 'Ret', gerekce: 'Kanıt var' })).json().durum).toBe('Ret');
     const b2 = await kur({ net: 100 }); expect((await talimatYap(b2.h)).json()).toMatchObject({ mahsup: 100, tutar: 0 });
     await o.sup.query(`UPDATE hakedis_mahsubu SET firma_itiraz = 'Yeni', itiraz_sonucu = NULL WHERE kimlik = $1`, [id]);
-    const r = await o.ist('POST', `/api/mahsup/${id}/itiraz-karar`, tid, { karar: 'Kabul', gerekce: 'Haklı' }); expect(r.json()).toEqual({ durum: 'Kabul', iade: 100 });
+    const r = await o.ist('POST', `/api/mahsup/${id}/itiraz-karar`, tid, { karar: 'Kabul', gerekce: 'Haklı' }); expect(r.json()).toMatchObject({ durum: 'Kabul', iade: 100 }) /* SDL-3 */;
     expect((await o.sup.query(`SELECT statu, kalan_eur FROM hakedis_mahsubu WHERE kimlik = $1`, [id])).rows[0]).toEqual({ statu: 'Reddedildi', kalan_eur: '0.00' });
     expect((await o.kart('Mahsup İadesi', id)).ozet).toContain('100,00 EUR');
     expect((await o.ist('POST', `/api/mahsup/${id}/itiraz-karar`, tid, { karar: 'Kabul', gerekce: 'X' })).statusCode).toBe(409);

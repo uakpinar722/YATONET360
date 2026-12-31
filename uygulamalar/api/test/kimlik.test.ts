@@ -239,7 +239,7 @@ describe('yetki (YG-987, YG-992)', () => {
     await expect(sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) VALUES ($1, 'ROL-990')`, [rows[0].kimlik])).rejects.toThrow(/Sahibi/);
     expect((await ist('POST', '/api/yetki/rol/ROL-990/tanim', c, { amac: 'Deneme', sahip: 'ROL-990', gozdenGecirmeAy: 12 })).statusCode).toBe(404);
     expect((await ist('POST', '/api/yetki/rol/ROL-990/tanim', c, { amac: 'Deneme', sahip: 'ROL-001', gozdenGecirmeAy: 40 })).statusCode).toBe(400);
-    expect((await ist('POST', '/api/yetki/rol/ROL-990/tanim', c, { amac: 'Deneme', sahip: 'ROL-001', gozdenGecirmeAy: 12 })).json()).toEqual({ tamam: true, onayda: true });
+    expect((await ist('POST', '/api/yetki/rol/ROL-990/tanim', c, { amac: 'Deneme', sahip: 'ROL-001', gozdenGecirmeAy: 12 })).json()).toMatchObject({ tamam: true, onayda: true }) /* SDL-3 */;
     // YG-1009: Bilgi İşlem Uzmanının hazırladığı tanım, rolün biriminde Müdür yoksa Bilgi İşlem Uzmanının onayıyla uygulanır
     expect((await ist('POST', '/api/yetki/rol/ROL-990/tanim', c, { amac: 'Deneme 2', sahip: 'ROL-001', gozdenGecirmeAy: 12 })).statusCode).toBe(409);
     expect((await sup.query(`SELECT is_amaci FROM rol WHERE kimlik = 'ROL-990'`)).rows[0].is_amaci).toBeNull();

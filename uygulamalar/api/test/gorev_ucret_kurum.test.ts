@@ -52,7 +52,7 @@ describe('ücret bandı (YG-1082)', () => {
     expect((await o.ist('GET', '/api/ucret-bandi', await o.gir('iks'))).statusCode).toBe(404);
     expect((await o.ist('POST', '/api/ucret-bandi', await o.gir('ikm'), { rol: r, alt: 40000, ust: 60000 })).statusCode).toBe(404);
     expect((await o.ist('POST', '/api/ucret-bandi', tid, { rol: r, alt: 40000, ust: 60000 })).statusCode).toBe(409);
-    expect((await o.ist('POST', '/api/ik/parametre', await o.gir('ikm'), { kod: 'asgari_ucret_brut_tl', deger: 30000 })).json()).toEqual({ durum: 'Onayda' }); // R01: İK Uzmanının girdiği parametre Ticari İşler Direktörü onayıyla yürürlüğe girer
+    expect((await o.ist('POST', '/api/ik/parametre', await o.gir('ikm'), { kod: 'asgari_ucret_brut_tl', deger: 30000 })).json()).toMatchObject({ durum: 'Onayda' }) /* SDL-3: yanıtta gonderildi de var */; // R01: İK Uzmanının girdiği parametre Ticari İşler Direktörü onayıyla yürürlüğe girer
     expect((await o.ist('POST', '/api/ucret-bandi', tid, { rol: r, alt: 40000, ust: 60000 })).statusCode).toBe(409); // onaylanmadan asgari ücret yok
     expect((await o.karar((await o.kart('İK Parametresi Onayı', 'asgari_ucret_brut_tl')).kimlik, 'tid', 'Onayla')).statusCode).toBe(200);
     expect((await o.ist('POST', '/api/ucret-bandi', tid, { rol: r, alt: 20000, ust: 60000 })).statusCode).toBe(400);
