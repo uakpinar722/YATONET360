@@ -2888,3 +2888,20 @@ table tbody tr.islem-satiri td .dugmeler { justify-content: center; }
 }
 table.teklif-adim-tablo th, table.teklif-adim-tablo td { text-align: left; text-align-last: left; }
 table.teklif-adim-tablo td.tad-tarih { white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* BLS-1 (CEO 31.12.2026): belge satırları kart görünümünde; solda ad (kalın) ve altında küçük gri bilgi, sağda işlem düğmeleri. Telefonda düğmeler alt satıra iner. */
+.belge-kartlar { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.belge-kart { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; padding: 10px 14px; background: #fff; border: 1px solid #E6DFD3; border-radius: 10px; text-align: left; text-align-last: auto; }
+.bk-govde { display: grid; gap: 2px; min-width: 0; flex: 1 1 260px; }
+.bk-ad { font-size: 14.5px; color: var(--lac); overflow-wrap: anywhere; }
+.bk-alt { font-size: 12.5px; color: #6B7280; }
+.bk-islem { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; margin-left: auto; }
+.bk-dugme { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 4px 12px; border: 1px solid var(--bk-r, #C9D6E6); border-radius: 8px; background: var(--bk-z, #F3F6FB); color: var(--bk-m, var(--lac)); font-size: 13.5px; font-weight: 600; text-decoration: none; cursor: pointer; white-space: nowrap; }
+.bk-dugme:hover, .bk-dugme:focus-visible { filter: brightness(.96); text-decoration: none; }
+.bk-pdf { --bk-r: #E9B8B3; --bk-z: #FDF1F0; --bk-m: #B3261E; }
+.bk-goz { --bk-r: #B9CBE6; --bk-z: #EFF4FB; --bk-m: #1F4E8C; }
+.bk-paylas { --bk-r: #B7DCC6; --bk-z: #EEF8F2; --bk-m: #1D6F42; }
+.bk-simge { flex: none; }
+.bk-eski { font-size: 12.5px; }
+.bk-eski > summary { display: inline; cursor: pointer; color: var(--lac); text-decoration: underline dotted; text-underline-offset: 3px; list-style: none; }
+.bk-eski > summary::-webkit-details-marker { display: none; }
+@media (max-width: 560px) { .bk-islem { flex: 1 1 100%; justify-content: flex-start; margin-left: 0; } }
