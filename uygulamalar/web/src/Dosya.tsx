@@ -654,15 +654,10 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
             </fieldset>; })()}
         </div></div>
       {/* GOR-1 (CEO 30.12.2026): bölüm görünümü iki seçenekli anahtar; seçim tarayıcıda saklanır. Gizli bölüme gidilince Tüm bölümler kendiliğinden açılır (bolumAc, data-tumu-bolum). */}
-      {/* CEO 31.12.2026: açıklama düz gri yazı yerine "i" simgeli açık zeminli ince bilgi bandı; görünüm seçimi bandın sağında. */}
-      {gizliSayi > 0 || tumu ? <div className="gorunum-anahtar"><div className="ga-bant" role="note">
-        <span className="ga-i" aria-hidden="true">i</span>
-        <span className="ga-aciklama">Yalnız bu aşamada işinize yarayan bölümler gösterilir. Diğerleri gizlidir, hiçbir bilgi silinmez.</span>
-        <span className="ga-sag"><span className="ga-et" id="ga-et">Görünüm:</span>
-        <span className="ga-secenekler" role="group" aria-labelledby="ga-et">
-          <button type="button" className={`ga-sec${tumu ? '' : ' secili'}`} aria-pressed={!tumu} onClick={() => { if (tumu) tumunuDegistir(); setGorNot(false); }}>Bu aşamanın bölümleri · {Math.max(0, toplamSayi - gizliSayi)}</button>
-          <button type="button" className={`ga-sec${tumu ? ' secili' : ''}`} data-tumu-bolum aria-pressed={tumu} onClick={(e) => { const oto = e.currentTarget.dataset.otomatik === '1'; delete e.currentTarget.dataset.otomatik; if (!tumu) tumunuDegistir(); setGorNot(oto); }}>Tüm bölümler · {toplamSayi}</button>
-        </span></span></div>
+      {/* GOR-2 (CEO 31.12.2026): çerçeveli bant ve iki parçalı seçim yerine tek satır: solda küçük gri durum metni, sağda tek bağlantı düğmesi. */}
+      {gizliSayi > 0 || tumu ? <div className="gorunum-anahtar"><div className="ga-satir">
+        <span className="ga-aciklama">{tumu ? 'Tüm bölümler gösteriliyor.' : `Bu aşamanın ${Math.max(0, toplamSayi - gizliSayi)} bölümü gösteriliyor.`}</span>
+        <button type="button" className="ga-bag" data-tumu-bolum aria-pressed={tumu} title="Gizli bölümlerde hiçbir bilgi silinmez." onClick={(e) => { const oto = e.currentTarget.dataset.otomatik === '1'; delete e.currentTarget.dataset.otomatik; tumunuDegistir(); setGorNot(oto && !tumu); }}>{tumu ? 'Yalnız Bu Aşama' : `Tüm Bölümleri Göster (${toplamSayi})`}</button></div>
         {gorNot && tumu && <DurumSatiri tur="tamam" bas="Aradığınız bölüm diğer bölümler arasındaydı; tüm bölümler açıldı." />}</div> : null}
       <DosyaBaglami.Provider value={baglam}><div ref={akis} className={`dosya-akis${tumu ? '' : ' digerleri-gizli'}`}>
       {d.sureler.length > 0 && <Blok baslik="Süreler"><SureTablosu l={d.sureler} /></Blok>}

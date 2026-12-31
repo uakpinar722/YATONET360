@@ -2829,3 +2829,8 @@ table tbody tr.islem-satiri td .dugmeler { justify-content: center; }
 .olay-kart .olay-tanim dd { grid-column: 2; }
 .olay-kart .olay-tanim .olay-makamlar { justify-content: flex-start; }
 @media (max-width: 560px) { .olay-kart .olay-tanim { grid-template-columns: 1fr; } .olay-kart .olay-tanim dd { grid-column: 1; } }
+/* GOR-2 (CEO 31.12.2026): bölüm görünümü tek satır; çerçeve ve bant yok. Solda küçük gri durum metni, sağda tek bağlantı düğmesi. */
+.ga-satir { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; padding: 2px 0; }
+.ga-satir .ga-aciklama { flex: 1 1 auto; font-size: 13px; color: var(--gri, #6B7280); }
+.ga-bag { flex: none; padding: 2px 0; border: 0; background: none; color: var(--lac); font: inherit; font-size: 13.5px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.ga-bag:hover, .ga-bag:focus-visible { color: var(--brz-metin); }

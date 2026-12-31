@@ -30,7 +30,8 @@ describe('BAY-1 iş listesi', () => {
     const d = readFileSync(join(WEB, 'Dosya.tsx'), 'utf8');
     expect(d).not.toContain('Bu Aşamanın Bölümleri'); expect(d).not.toContain('Yalnız Bu Aşamayı Göster'); expect(d).not.toContain('<th className="sut-dar">Kişi</th>');
     expect(d).toContain('Bu aşamada sık kullanılan bölümler (basınca o bölüme gidilir):');
-    expect(d).toMatch(/className=\{`ga-sec\$\{tumu \? ' secili' : ''\}`\} data-tumu-bolum aria-pressed=\{tumu\}/);
+    expect(d).toContain('className="ga-bag" data-tumu-bolum aria-pressed={tumu}'); // GOR-2 (CEO 31.12.2026): tek bağlantı düğmesi, çerçeveli bant yok
+    expect(d).toContain("'Tüm bölümler gösteriliyor.'"); expect(d).toContain('bölümü gösteriliyor.'); expect(d).toContain('Tüm Bölümleri Göster ('); expect(d).toContain("'Yalnız Bu Aşama'"); expect(d).not.toContain('ga-bant');
     expect(d).toContain('✓ Sizin işiniz');
     expect(readFileSync(join(WEB, 'DosyaBag.tsx'), 'utf8')).toContain("tum.dataset.otomatik = '1'");
   });
