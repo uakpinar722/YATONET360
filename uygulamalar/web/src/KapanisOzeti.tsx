@@ -8,7 +8,7 @@ import { Blok } from './SiradakiAdim';
 /**
  * F4 (CEO 26.12.2026, GNL-1): Kapanış Özeti. Teknik kapanış, sigortaya kapanış e-postası ve dosyayı kapatma tek ekran ve tek onaydır.
  * Dosya Sorumlusu özeti kontrol eder, kontrol maddelerini (program önerisiyle işaretli gelir) ve üçüncü taraftan alınan bilgi sorusunu işaretler, Onaya Gönder der;
- * üst makam tek onay verir. Onaydan sonra sigorta e-postası aynı ekranda çift teyitle gönderilir (Birinci Teyit: İçeriği Gördüm, İkinci Teyit: Gönder; K-241).
+ * üst makam tek onay verir. Sigorta kapanış e-postası kendiliğinden gider (SDL-K1); gidemezse aynı ekranda teyitle gönderilir.
  * Tahsilat ve firma ödemesi bekleniyorsa dosya koşullar tamamlanınca kendiliğinden Kapalı olur ve arşive devredilir; ikinci kapanış onayı yoktur.
  */
 type V = {
@@ -34,7 +34,7 @@ export function KapanisOzeti({ id, yenile, eski }: { id: string; yenile: () => u
   const eksik = [...v.eksikler, ...(v.durum === 'Hazırlanacak' && !bi ? ['üçüncü taraftan alınan bilgi sorusu'] : []), ...(biAciklama && !bia.trim() ? ['iade/imha açıklaması'] : []), ...(v.durum === 'Hazırlanacak' ? isaretsiz.map((x) => `"${x}" işareti`) : [])];
   const siradaki = v.durum === 'Kapalı' ? `Dosya kapandı${v.arsiv ? ' ve arşive devredildi (5 yıl saklama)' : ''}.`
     : v.durum === 'Onayda' ? 'Kapanış Özeti üst makamın tek onayını bekliyor.'
-    : v.durum === 'Onaylandı' ? (v.gonderim ? 'Kapanış onaylandı. Sigortaya kapanış e-postasını aşağıda iki teyitle gönderiniz.' : v.maliBekleyen.length ? `Kapanış onaylandı; dosya şu koşullar tamamlanınca kendiliğinden kapanır: ${v.maliBekleyen.join(', ')}.` : 'Kapanış onaylandı.')
+    : v.durum === 'Onaylandı' ? (v.gonderim ? 'Kapanış onaylandı. Sigortaya kapanış e-postası kendiliğinden gidemedi; aşağıdan teyit edip gönderiniz.' : v.maliBekleyen.length ? `Kapanış onaylandı; dosya şu koşullar tamamlanınca kendiliğinden kapanır: ${v.maliBekleyen.join(', ')}.` : 'Kapanış onaylandı.')
     : v.hazirlar ? (v.eksikler.length ? 'Önce aşağıdaki eksikleri tamamlayınız; sonra özeti kontrol edip Onaya Gönder deyiniz.' : (v.yesil ? 'Program kontrollerinin hepsi yeşil. Üçüncü taraf bilgisi sorusunu işaretleyip Dosyayı Kapat deyiniz; ayrı onay istenmez.' : 'Özeti kontrol edip maddeleri ve üçüncü taraf bilgisi sorusunu işaretleyiniz; Onaya Gönder deyiniz.')) : 'Kapanış Özetini Dosya Sorumlusu hazırlar.';
   const o = v.ozet;
   return <Blok baslik="Dosya Kapanış Özeti">

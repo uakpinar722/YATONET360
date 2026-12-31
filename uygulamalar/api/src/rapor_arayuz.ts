@@ -26,7 +26,7 @@ export function firmaTeknikRaporuYazKesif(db: YazDb, p: unknown[]): Promise<Quer
 /** teklif modülünün işlemi; SQL sabittir (YG-1143). F2a: ortak onayı veren LGM incelemesi firma raporuna yazılır. */
 export function firmaTeknikRaporuIncelendiKesif(db: YazDb, p: unknown[]): Promise<QueryResult> { return db.query(`UPDATE firma_teknik_raporu SET lgm_inceleyen_ref = $2, lgm_inceleme_zamani = now() WHERE kimlik = $1`, p); }
 /**
- * teklif modülünün işlemi; SQL sabittir (YG-1143). F2a: keşif paketinin ortak onayıyla LGM Teknik Raporu onaylı oluşur (Operasyon Müdürü ve Teknik Müdür birlikte kontrol etmiştir).
+ * teklif modülünün işlemi; SQL sabittir (YG-1143). F2a, SDL-K11: keşif paketinin Teknik Müdür onayıyla LGM Teknik Raporu onaylı oluşur.
  * Parametreler: rapor_no, tür, ana rapor, dosya, dayanak firma raporu, kapsam, incelenen alan, saha koşulları, yöntem, bulgular, açık sorular, analiz, öneriler, uzmanlık sınırı, dil, hazırlayan.
  */
 export function teknikRaporEkleKesif(db: YazDb, p: unknown[]): Promise<QueryResult> { return db.query(`INSERT INTO teknik_rapor (rapor_no, rapor_turu, ana_rapor_ref, dosya_ref, dayanak_firma_raporu_ref, kapsam, incelenen_alan, saha_kosullari, yontem_olcut, bulgular, acik_sorular, analiz_risk, oneriler, uzmanlik_siniri, rapor_dili, hazirlayan_ref, durum) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,'Onaylı') RETURNING kimlik`, p); }

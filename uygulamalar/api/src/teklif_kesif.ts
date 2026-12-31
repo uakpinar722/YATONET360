@@ -25,7 +25,7 @@ import { bransEkle, KARTELA_DISI } from './kalem_brans.js';
  * F2a (CEO 25.12.2026): keşif paketi. Sahadaki model: LGM firmaya keşif iş emri verir; firma keşif sonunda Teknik Servis Raporunu ve Fiyat Teklifini BİRLİKTE gönderir.
  * Teklif kalemleri LGM fiyat kartelasından seçilir; kartelada olmayan işlem "Diğer" ile firmaca yazılır ve fiyatlanır. LGM ayrı metraj basamağı yapmaz; metraj firmanın teklifinden gelir.
  * Firma kartela kaleminin yalnız MALİYET bandını (maliyet × (1 − bant) … maliyet × (1 + bant)) görür; LGM satış fiyatı ve fiyat katsayısı hiçbir firma ucunda yer almaz.
- * Paketi dosyanın Operasyon Müdürü ve Teknik Müdürü birlikte kontrol eder, gerekirse düzeltir (düzeltme kayda geçer), kabul ölçütlerini ve kalite kabul sınıfını yazar ve ikisi ayrı ayrı onaylar.
+ * Paketi dosyanın Teknik Müdürü kontrol eder, gerekirse düzeltir (düzeltme kayda geçer), kabul ölçütlerini ve kalite kabul sınıfını yazar ve onaylar (SDL-K11).
  * Teknik Müdür onaylayınca (SDL-K11; önceden ortak onay) tek işlemde: cetvel Onaylı, LGM Teknik Raporu ve kalite planı onaylı, LGM fiyat teklifi (firma fiyatı × fiyat katsayısı × bölge katsayısı) kendiliğinden oluşur ve
  * zorunlu bilgi tamamsa parasal onay zincirine gider; dosya Teklif aşamasına geçer. F6-K2: onaylı ana teklifi olan dosyada ek kapsam için verilen keşif iş emrinin paketi
  * Ek Teknik Raporu ve ana teklife bağlı Ek Fiyat Teklifini kendiliğinden oluşturur. Acil Tedbir, yurt dışı fiyat talebi ve paketsiz eski dosyanın ek teklifi eski cetvel yolunda kalır.

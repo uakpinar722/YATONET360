@@ -472,7 +472,7 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
       {ticari && <TicariOzet id={id} />}
       {ticari && <OdemeYatSahibine id={id} />}
       <div id="kapsam-cetveli" tabIndex={-1} />{/* YG-1386: takılan adım hedefi */}
-      {/* F2a (CEO 25.12.2026): keşif paketi kontrolü ve ortak onayı eski "Kapsam ve Metraj Cetveli" bloğunun yerini alır. Eski cetvel bloğu silinmedi; yalnız paketsiz dosyada
+      {/* F2a (CEO 25.12.2026): keşif paketi kontrolü ve onayı eski "Kapsam ve Metraj Cetveli" bloğunun yerini alır. Eski cetvel bloğu silinmedi; yalnız paketsiz dosyada
           (yurt dışı, eski kayıt, keşif iş emri olmayan dosya) ve onaylı paket sonrasında ek iş ve revizyon için gösterilir. */}
       <KesifPaketiKontrol id={id} yenile={yukle} eskiCetvel={<Blok baslik="Kapsam ve Metraj Cetveli">
         {v.cetveller.map((c) => <div key={c.kimlik}>Rev.{c.surum} · {c.satir} satır · {c.durum}</div>)}
@@ -513,7 +513,7 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
               {ticari && t.statu === 'Taslak' && <KartelaUyari teklif={t.kimlik} />}
               {ticari && t.statu === 'Taslak' && <TeklifOdemeBilgisi teklif={t.kimlik} yap={yap} vade={t.odeme_vadesi} fatura={t.fatura_bilgisi} />}
               {(t.alt_banda ?? 0) > 0 && <em className="rozet gri" title="Satış fiyatı bandın altındaydı; alt bant değerine taşındı (yalnız LGM ekranında)">Alt Banda Taşındı: {t.alt_banda} Kalem</em>}{/* FKL4-K2 */}
-              {t.cetvel_eski && <span className="uyari">Teklif eski kapsam cetveline dayanıyor; onaya gönderilemez. {t.cetvel_yenilenir ? <button className="btn2 kucuk birincil cerceve" onClick={() => void yap(() => istek(`/teklif/${t.kimlik}/guncel-cetvel`, {}), 'Teklif güncel kapsam cetveliyle yeniden kuruldu.')}>Güncel Cetvelle Yenile</button> : <>Keşif Paketi bölümünde Firmadan Revize Teklif İste deyiniz; firmanın yeni paketi onaylanınca teklif kendiliğinden yenilenir. <button type="button" className="btn2 kucuk git cerceve" onClick={() => bolumAc('Keşif Paketi · LGM Kontrolü ve Ortak Onay')}>Keşif Paketine Git</button></>}</span>}{/* DMO-10 */}
+              {t.cetvel_eski && <span className="uyari">Teklif eski kapsam cetveline dayanıyor; onaya gönderilemez. {t.cetvel_yenilenir ? <button className="btn2 kucuk birincil cerceve" onClick={() => void yap(() => istek(`/teklif/${t.kimlik}/guncel-cetvel`, {}), 'Teklif güncel kapsam cetveliyle yeniden kuruldu.')}>Güncel Cetvelle Yenile</button> : <>Keşif Paketi bölümünde Firmadan Revize Teklif İste deyiniz; firmanın yeni paketi onaylanınca teklif kendiliğinden yenilenir. <button type="button" className="btn2 kucuk git cerceve" onClick={() => bolumAc('Keşif Paketi · LGM Kontrolü ve Onay')}>Keşif Paketine Git</button></>}</span>}{/* DMO-10 */}
               {t.bant_disi && <span className="hata">{t.bant_onayli ? 'Bant Dışı · Onaylı' : '⚠ Bant Dışı · Bant Dışı Gerekçesini yazıp Bant Dışı Onayı İste deyiniz (Ticari İşler Direktörü onaylar)'}{/* TST-14 */}</span>}
               {ticari && t.statu === 'Taslak' && t.bant_disi && !t.bant_onayli && <BantOnayi teklif={t.kimlik} yap={yap} />}
               {rollerim.includes('Dosya Sorumlusu') && t.statu === 'Karar' && <CaymaKaydi teklif={t.kimlik} yap={yap} />}
@@ -537,7 +537,7 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
         ))}
         <TedarikSuresi id={id} />
         {ticari && <>
-          {/* F2a (CEO 25.12.2026): keşif paketiyle gelen teklif ortak onaydan sonra kendiliğinden oluşur; elle hazırlık Ek Fiyat Teklifi, Acil Tedbir ve kendiliğinden hazırlanamayan teklif içindir. */}
+          {/* F2a (CEO 25.12.2026): keşif paketiyle gelen teklif Teknik Müdür onayından sonra kendiliğinden oluşur; elle hazırlık Ek Fiyat Teklifi, Acil Tedbir ve kendiliğinden hazırlanamayan teklif içindir. */}
           <details><summary>Elle Fiyat Teklifi Hazırla</summary>
           <Aciklama>Keşif paketiyle gelen teklif, Teknik Müdürün paket onayından sonra kendiliğinden oluşur. Bu form Acil Tedbir Teklifi, kendiliğinden hazırlanamayan teklif ve keşif paketi olmayan eski dosyanın Ek Fiyat Teklifi içindir.</Aciklama>
           <label htmlFor="t-f">Firma Fiyat Teklifi</label><select required id="t-f" value={ft} onChange={(e) => setFt(e.target.value)}><option value="">Seçiniz</option>{v.firma.map((f) => <option key={f.kimlik} value={f.kimlik}>{f.teklif_no} · {eur(f.toplam_eur)} · {f.durum}{f.aralik_disi ? ` · Fiyat aralığının üst sınırını aşan: ${f.aralik_disi} kalem` : ''}</option>)}</select>

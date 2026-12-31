@@ -54,7 +54,7 @@ export const kelimeIzinGerektirir = (metin: string) => isEmriUyumOlaylari(metin)
 /**
  * KOD-5 (CEO 26.12.2026): keşif paketi satırlarından izin yazısı gerektirecek kapsam önceden bulunur (iş emri açılışındaki YG-1548 tespitiyle aynı kural: isEmriUyumOlaylari
  * ve uyum_kurali engelleyici kayıtları). Kanıtı dosyada alınmış (kapalı, süresi geçmemiş uyum görevi) kural yazılmaz; acil (Kritik) dosyada iş emri kanıt beklemediğinden boş döner.
- * Engel değildir; Keşif Paketi · LGM Kontrolü ve Ortak Onay ekranında bilgi uyarısıdır.
+ * Engel değildir; Keşif Paketi · LGM Kontrolü ve Onay ekranında bilgi uyarısıdır.
  * AÇ-K5 (CEO 27.12.2026): kartela kalemi olan satırda tespit kartelanın "İzin Gerektirir" işaretine dayanır (işaretsiz kalem, açıklamasında kelime geçse de uyarı vermez);
  * işaretli kalemin izin türü kelimeden bulunamazsa genel izin yazısı uyarısı çıkar. Kartela dışı serbest satırda kelime kuralı yedek olarak kalır.
  */

@@ -16,7 +16,7 @@ import { STablo, durumRenk } from './SiraliTablo';
 
 /**
  * F2a (CEO 25.12.2026): keşif paketi. Firma keşif iş emrinin Rapor adımında Teknik Servis Raporunu ve Fiyat Teklifini tek ekranda birlikte gönderir;
- * LGM'de dosyanın Operasyon Müdürü ve Teknik Müdürü paketi birlikte kontrol eder, kabul ölçütlerini ve kalite kabul sınıfını yazar ve ikisi ayrı ayrı onaylar.
+ * LGM'de dosyanın Teknik Müdürü paketi kontrol eder, kabul ölçütlerini ve kalite kabul sınıfını yazar ve onaylar; Operasyon Müdürü yalnız görür (SDL-K11).
  * Firma kartela kaleminin yalnız maliyet bandını görür; LGM satış fiyatı ve katsayı firma ekranına hiç gelmez. Ekran sadeliği hayati kuraldır: tek yönlendirme cümlesi,
  * eksik varken pasif düğme ve neyin eksik olduğu yazılı.
  */
@@ -56,7 +56,7 @@ function KartelaBenzeri({ isEmri, metin, gec }: { isEmri: string; metin: string;
 
 /**
  * Firma ekranı (DMO-12 A, CEO 29.12.2026): iki adım. 1) Teknik Rapor: bulgular, değerlendirme, süre, fotoğraf ve işlem kalemleri (miktar; fiyat yok). 2) Fiyat Teklifi: Teknik Rapordaki
- * kalemler gelir, firma yalnız birim fiyat yazar (fiyat aralığı ve üst sınır uyarısı burada). Tek düğmeyle ikisi birlikte gönderilir; keşif iş emri ortak onayla tamamlanır (KOD-2).
+ * kalemler gelir, firma yalnız birim fiyat yazar (fiyat aralığı ve üst sınır uyarısı burada). Tek düğmeyle ikisi birlikte gönderilir; keşif iş emri Teknik Müdürün paket onayıyla tamamlanır (KOD-2, SDL-K11).
  * eski: paketten önce eski düzenle gönderilmiş raporda gösterilecek eski ekran. adimBildir: iş emri adım listesine hangi adımda olunduğunu bildirir.
  */
 export function KesifPaketiFirma({ isEmri, yap, eski, dosya, adimBildir }: { isEmri: string; yap: Yap; eski: ReactNode; /** OND-10 B */ dosya?: string; adimBildir?: (a: 'rapor' | 'fiyat' | 'gonderildi' | 'eski') => void }) {
@@ -222,7 +222,7 @@ function SatirDuzelt({ s, birimler, kaydet, vazgec }: { s: LgmSatir; birimler: s
 }
 
 /**
- * LGM ekranı: Keşif Paketi · LGM Kontrolü ve Ortak Onay (Dosya sayfası). Eski "Kapsam ve Metraj Cetveli" bloğunun yerini alır; eski cetvel yolu (eskiCetvel) yalnız
+ * LGM ekranı: Keşif Paketi · LGM Kontrolü ve Onay (Dosya sayfası). Eski "Kapsam ve Metraj Cetveli" bloğunun yerini alır; eski cetvel yolu (eskiCetvel) yalnız
  * paketsiz dosyada (yurt dışı, eski kayıt, keşif iş emri olmayan dosya) ve onaylı paket sonrasında ek iş ve revizyon için gösterilir.
  */
 export function KesifPaketiKontrol({ id, eskiCetvel, yenile }: { id: string; eskiCetvel: ReactNode; yenile: () => unknown }) {
@@ -254,7 +254,7 @@ export function KesifPaketiKontrol({ id, eskiCetvel, yenile }: { id: string; esk
           <Aciklama>Firmanın Rapor adımı önceki bilgilerle yeniden açılır; firma gönderince yeni sürüm Teknik Müdürün kontrol ve onayından geçer, fiyat teklifi kendiliğinden revize olur ve bekleyen müşteri onayı yeni sürümle yeniden gönderilir.</Aciklama>
           <div className="dugmeler"><button className="btn2 kucuk ertele" disabled={rv.trim().length < 5} onClick={() => void yap(() => istek(`/dosya/${id}/kesif-paketi/revize-iste`, { gerekce: rv.trim() }), 'Revize teklif firmadan istendi.').then(() => setRv(null))}>Revize İste</button><button type="button" className="btn2 kucuk" onClick={() => setRv(null)}>Vazgeç</button></div></div>)}{/* DMO-10 A */}
       <OrtakKararYolu d={p.ortak} satirsiz aciklama={KESIF_ORTAK_ACIKLAMA} />
-      {/* F4 (CEO 26.12.2026, ADM-1 A): parasal onay ortak onay kartının üçüncü imzasıdır; sıra kendisindeyse makam bu ekranda aynı kartla onaylar (ayrı ekran yok). */}
+      {/* F4 (CEO 26.12.2026, ADM-1 A): parasal onay (yalnız bant dışı kalem ya da eşik aşımında, SDL-K12) paket onay kartının ikinci imzasıdır; sıra kendisindeyse makam bu ekranda aynı kartla onaylar (ayrı ekran yok). */}
       {p.parasal?.kart && <ParasalImza kart={p.parasal.kart} yenile={() => { void yukle(); void yenile(); }} />}
       {yonlendirme && <div className="not" role="status">{yonlendirme}</div>}
       {/* KOD-5 (CEO 26.12.2026): izin yazısı gerektiren kapsam önceden bilgi uyarısıdır; onayı engellemez. */}

@@ -131,7 +131,7 @@ export function kapsamToplantisiYollari(s: FastifyInstance, b: Baglam) {
     const d = (await b.db.query(`SELECT dosya_no, dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1`, [id])).rows[0];
     if (!d) return yok(y);
     if (d.dosya_sorumlusu_ref !== o.kullanici) return y.code(403).send({ hata: 'Kapsam Hazırlık Toplantısını Dosya Sorumlusu onaylar.' });
-    if (await paketliAkis(b.db, id)) return y.code(409).send({ hata: 'Keşif paketli dosyada Kapsam Hazırlık Toplantısı yapılmaz; kalemler ve kabul ölçütleri Keşif Paketi · LGM Kontrolü ve Ortak Onay bölümünde kesinleşir.' }); // KOD-3
+    if (await paketliAkis(b.db, id)) return y.code(409).send({ hata: 'Keşif paketli dosyada Kapsam Hazırlık Toplantısı yapılmaz; kalemler ve kabul ölçütleri Keşif Paketi · LGM Kontrolü ve Onay bölümünde kesinleşir.' }); // KOD-3
     const eksik = await kapsamOnKosullari(b.db, id);
     if (eksik.length) return y.code(409).send({ hata: `Toplantı için ön koşullar tamamlanmadı: ${eksik.join(' ')}`, eksik });
     if ((await b.db.query(`SELECT 1 FROM toplanti WHERE dosya_ref = $1 AND tpl_kod = 'TPL-06' AND durum = 'Planlandı'`, [id])).rowCount) return y.code(409).send({ hata: 'Planlanmış Kapsam Hazırlık Toplantısı vardır.' });
