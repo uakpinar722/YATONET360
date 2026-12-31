@@ -276,9 +276,9 @@ kapanisKaydet(ACIL_ASKI_TEYIDI, async (c, k, karar, yapan) => {
 
 /** EKS9-T6 (CEO 21.12.2026, R01): branş yetkinliğini Paydaş Yönetimi Uzmanı önerir ("Onaya Gönder"), Strateji ve Paydaş İlişkileri Direktörü onaylar. */
 export const BRANS_ONAYI = 'Branş Yetkinliği Onayı';
-type BransGirdisi = { brans?: string; kapsama?: string; bolge?: string; seviye?: string; deneyim?: number; belgeli?: boolean; uretici?: boolean; muhendislik?: boolean; kisit?: string };
+export type BransGirdisi = { brans?: string; kapsama?: string; bolge?: string; seviye?: string; deneyim?: number; belgeli?: boolean; uretici?: boolean; muhendislik?: boolean; kisit?: string };
 /** YG-308, YG-664: branş listesi, seviye ve ölçüt tavanı; doğrudan kayıtta, öneride ve onayda aynı kural uygulanır. */
-async function bransDenetle(db: Db, id: string, g: BransGirdisi): Promise<{ kod: number; hata: string } | { seviye: string; on: Awaited<ReturnType<typeof yetkinlikOnerisi>> }> {
+export async function bransDenetle(db: Db, id: string, g: BransGirdisi): Promise<{ kod: number; hata: string } | { seviye: string; on: Awaited<ReturnType<typeof yetkinlikOnerisi>> }> {
   if (!g.brans?.trim()) return { kod: 400, hata: 'Branş zorunludur.' };
   { const h = await (await import('./brans.js')).bransHatasi(db, g.brans.trim()); if (h) return { kod: 400, hata: h }; } // YG-664
   if (g.kapsama && !['Bölge', 'Komşu', 'Mobil Ekip', 'Ulusal'].includes(g.kapsama)) return { kod: 400, hata: 'Kapsamayı seçiniz: Bölge, Komşu, Mobil Ekip veya Ulusal.' };
@@ -296,7 +296,11 @@ async function bransYetkinligiYaz(db: Db, id: string, g: BransGirdisi, seviye: s
 // Onayla: ölçüt tavanı yeniden denetlenir, satır doğrudan kayıttaki gibi yazılır. Reddet: öneri Reddedildi, yetkinlik yazılmaz. İade: hazırlayan düzeltip yeniden gönderir.
 kapanisKaydet(BRANS_ONAYI, async (c, k, karar, yapan) => {
   const p = (await c.query(`SELECT * FROM brans_yetkinlik_onerisi WHERE kimlik = $1::uuid`, [k.nesne_kimligi])).rows[0];
-  if (!p) return;
+  if (p) await bransOnerisiKarari(c, p, karar, yapan, (await c.query(`SELECT durum FROM is_karti WHERE kimlik = $1`, [k.kimlik])).rows[0]?.durum === 'İade Edildi');
+});
+/** SDL-M1: branş önerisinin kararı; ayrı onay kartı (eski) ve başvurudaki Firma Karar Önerisi kartının tek onayı aynı kuralı kullanır. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function bransOnerisiKarari(c: PoolClient, p: any, karar: string, yapan: string, iadeEdildi: boolean) {
   if (karar === 'Onayla' && p.durum === 'Onayda') {
     const g: BransGirdisi = { brans: p.ana_brans, kapsama: p.kapsama, bolge: p.bolge ?? undefined, seviye: p.yetkinlik_seviyesi ?? undefined, deneyim: p.deneyim_yili ?? undefined, belgeli: p.belgeli_usta, uretici: p.uretici_klas_yetkisi, muhendislik: p.muhendislik_kapasitesi, kisit: p.kisit_istisna ?? undefined };
     const d = await bransDenetle(c, p.kurulus_ref, g);
@@ -304,9 +308,9 @@ kapanisKaydet(BRANS_ONAYI, async (c, k, karar, yapan) => {
     await bransYetkinligiYaz(c, p.kurulus_ref, g, d.seviye, d.on);
     await c.query(`UPDATE brans_yetkinlik_onerisi SET durum = 'Onaylandı', yetkinlik_seviyesi = $2, karar_veren_ref = $3, karar_zamani = now() WHERE kimlik = $1`, [p.kimlik, d.seviye, yapan]);
   } else if (karar === 'Reddet') await c.query(`UPDATE brans_yetkinlik_onerisi SET durum = 'Reddedildi', karar_veren_ref = $2, karar_zamani = now() WHERE kimlik = $1 AND durum IN ('Onayda', 'İade Edildi')`, [p.kimlik, yapan]);
-  else if (karar === 'Gerekçeyle İade Et' && (await c.query(`SELECT durum FROM is_karti WHERE kimlik = $1`, [k.kimlik])).rows[0]?.durum === 'İade Edildi') await c.query(`UPDATE brans_yetkinlik_onerisi SET durum = 'İade Edildi' WHERE kimlik = $1 AND durum = 'Onayda'`, [p.kimlik]);
+  else if (karar === 'Gerekçeyle İade Et' && iadeEdildi) await c.query(`UPDATE brans_yetkinlik_onerisi SET durum = 'İade Edildi' WHERE kimlik = $1 AND durum = 'Onayda'`, [p.kimlik]);
   else if (karar === 'Yeniden Gönder') await c.query(`UPDATE brans_yetkinlik_onerisi SET durum = 'Onayda' WHERE kimlik = $1 AND durum = 'İade Edildi'`, [p.kimlik]);
-});
+}
 
 export type StatuGirdisi = { asama?: string; ag?: string; risk?: string; gerekce?: string; pasifNedeni?: string; kanit?: string; acikDosyaPlani?: string; kosulSonTarih?: string };
 const STATU_ONERISI = 'Firma Statü Önerisi';
@@ -672,7 +676,9 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
   s.post('/firma/:id/brans-onerisi', { preHandler: izinGerekli(b, 'firma.kayit') }, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as BransGirdisi;
     if (!UUID.test(id)) return yok(y);
-    const f = (await b.db.query(`SELECT ticari_unvan FROM kurulus WHERE kimlik = $1`, [id])).rows[0] as { ticari_unvan: string } | undefined; if (!f) return yok(y);
+    const f = (await b.db.query(`SELECT ticari_unvan, kayit_asamasi FROM kurulus WHERE kimlik = $1`, [id])).rows[0] as { ticari_unvan: string; kayit_asamasi: string } | undefined; if (!f) return yok(y);
+    // SDL-M1 (CEO 31.12.2026): başvurudaki firmanın branşları ayrı kartla değil, Başvuruyu Karara Bağla ekranında işaretlenir ve karar önerisiyle tek onaya gider.
+    if (['Başvuru', 'İncelemede'].includes(f.kayit_asamasi)) return y.code(409).send({ hata: 'Başvurudaki firmanın branşları Başvuruyu Karara Bağla bölümünde işaretlenir; karar önerisiyle birlikte tek onaya gider.' });
     const d = await bransDenetle(b.db, id, g); if ('hata' in d) return y.code(d.kod).send({ hata: d.hata });
     const kapsama = g.kapsama ?? 'Bölge'; const bolge = g.bolge?.trim() || null;
     if ((await b.db.query(`SELECT 1 FROM brans_yetkinlik_onerisi WHERE kurulus_ref = $1 AND ana_brans = $2 AND kapsama = $3 AND bolge IS NOT DISTINCT FROM $4 AND durum IN ('Onayda', 'İade Edildi')`, [id, g.brans!.trim(), kapsama, bolge])).rowCount) return y.code(409).send({ hata: 'Bu branş için onay bekleyen öneri vardır.' });

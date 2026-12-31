@@ -6,7 +6,7 @@ import { yapilacaklar } from '../src/dosya.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
 /** SDL-M1…M10 (CEO 31.12.2026, karar 105): diğer modüllerde sadeleştirme. Yeni onay, kart ya da kontrol eklenmez; yalnız kaldırılır, birleştirilir, otomatikleşir. */
-const KADRO = { ds: 'Dosya Sorumlusu', hr: 'Hukuk, Risk ve Uyum Direktörü', oy: 'Operasyon Müdürü', tm: 'Teknik Müdür', tid: 'Ticari İşler Direktörü', gmy: 'Genel Müdür Yardımcısı' };
+const KADRO = { pyu: 'Paydaş Yönetimi Uzmanı', spi: 'Strateji ve Paydaş İlişkileri Direktörü', ds: 'Dosya Sorumlusu', hr: 'Hukuk, Risk ve Uyum Direktörü', oy: 'Operasyon Müdürü', tm: 'Teknik Müdür', tid: 'Ticari İşler Direktörü', gmy: 'Genel Müdür Yardımcısı' };
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test_sdl_m', KADRO); }, 180_000);
 afterAll(async () => { await o.kapat(); });
@@ -40,3 +40,19 @@ describe('SDL-M5: karar istemeyen izleme kartları Bugün\'e düşmez', () => {
   });
 });
 
+describe('SDL-M1: başvuru tek "Başvuruyu Karara Bağla" ekranında, tek onayla', () => {
+  it('branşlar karar önerisiyle işaretlenir; branş başına kart açılmaz; kart onayı branşları ölçüt seviyesiyle yazar; başvurudaki firmada ayrı branş önerisi 409', async () => {
+    const f = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, kayit_asamasi, ag_statusu, olusturan_ref) VALUES ('S-SDLM1','SDL M1 Firma','Çözüm Ortağı','İncelemede','Pasif',$1) RETURNING kimlik`, [o.K.ds])).rows[0].kimlik as string;
+    const pyu = await o.gir('pyu'); const U = `/api/firma/${f}/karar-onerisi`;
+    const g = (await o.ist('GET', U, pyu)).json(); expect(g.branslar).toContain('HASAR-01');
+    expect((await o.ist('POST', `/api/firma/${f}/brans-onerisi`, pyu, { brans: 'HASAR-01' })).statusCode).toBe(409);
+    const temel = { oneri: 'Onaylı', kapsama: 'Bölge', gerekce: 'Belgeler tam', puanlar: [{ baslik: 'Teknik Yetkinlik', puan: 4, kanit: 'Saha incelemesi' }] };
+    expect((await o.ist('POST', U, pyu, temel)).json().hata).toContain('branş');
+    const r = await o.ist('POST', U, pyu, { ...temel, branslar: ['HASAR-01', 'KESIF-01'] }); expect(r.statusCode, r.body).toBe(200);
+    expect(Number((await o.sup.query(`SELECT count(*) n FROM is_karti WHERE tur = 'Branş Yetkinliği Onayı'`)).rows[0].n)).toBe(0);
+    const k = await o.kart('Firma Karar Önerisi', r.json().kimlik); expect(k.ozet).toContain('Branşlar: HASAR-01 (Y1), KESIF-01 (Y1)');
+    expect((await o.karar(k.kimlik, 'spi', 'Onayla')).statusCode).toBe(200);
+    expect((await o.sup.query(`SELECT ana_brans, yetkinlik_seviyesi FROM brans_yetkinligi WHERE kurulus_ref = $1 AND yetkinlik_seviyesi IS NOT NULL ORDER BY 1`, [f])).rows).toEqual([{ ana_brans: 'HASAR-01', yetkinlik_seviyesi: 'Y1' }, { ana_brans: 'KESIF-01', yetkinlik_seviyesi: 'Y1' }]);
+    expect((await o.sup.query(`SELECT DISTINCT durum FROM brans_yetkinlik_onerisi WHERE kurulus_ref = $1`, [f])).rows).toEqual([{ durum: 'Onaylandı' }]);
+  });
+});

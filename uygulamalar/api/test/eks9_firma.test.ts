@@ -277,7 +277,7 @@ describe('EKS9-K3: ağa kabul yalnız Firma Karar Önerisi kartından', () => {
       const d0 = await o.ist('POST', `/api/firma/${f}/statu`, spi, { asama, ag: asama === 'Onaylı' ? 'Aktif' : undefined, gerekce: 'Doğrudan', kosulSonTarih: '2099-01-01' });
       expect(d0.statusCode).toBe(409); expect(d0.json().hata).toContain('karar kartından');
     }
-    const r = await o.ist('POST', `/api/firma/${f}/karar-onerisi`, await o.gir('pyu'), { oneri: 'Onaylı', kapsama: 'Bölge', gerekce: 'Belgeler tam', puanlar: puan });
+    const r = await o.ist('POST', `/api/firma/${f}/karar-onerisi`, await o.gir('pyu'), { oneri: 'Onaylı', kapsama: 'Bölge', gerekce: 'Belgeler tam', puanlar: puan, branslar: ['HASAR-01'] });
     expect(r.statusCode, r.body).toBe(200);
     const d = await o.ist('POST', `/api/firma/${f}/statu`, spi, { asama: 'Onaylı', ag: 'Aktif', gerekce: 'Doğrudan' });
     expect(d.statusCode).toBe(409); expect(d.json().hata).toContain('karar kartından');
@@ -289,7 +289,7 @@ describe('EKS9-K3: ağa kabul yalnız Firma Karar Önerisi kartından', () => {
   });
   it('Koşullu Onaylı önerisi koşul son tarihi ister; kart onayı BLD-104K gönderir, firma Aktif olmaz', async () => {
     const { f, bildirimi } = await portalli(); await hukuk(f, 'Koşullu Onaylı');
-    const U = `/api/firma/${f}/karar-onerisi`; const g = { oneri: 'Koşullu Onaylı', kapsama: 'Bölge', gerekce: 'Tesis belgesi eksik', puanlar: puan };
+    const U = `/api/firma/${f}/karar-onerisi`; const g = { oneri: 'Koşullu Onaylı', kapsama: 'Bölge', gerekce: 'Tesis belgesi eksik', puanlar: puan, branslar: ['HASAR-01'] };
     expect((await o.ist('POST', U, await o.gir('pyu'), g)).statusCode).toBe(400);
     const r = await o.ist('POST', U, await o.gir('pyu'), { ...g, kosulSonTarih: '2099-03-01' }); expect(r.statusCode, r.body).toBe(200);
     expect((await o.karar((await o.kart('Firma Karar Önerisi', r.json().kimlik)).kimlik, 'spi', 'Onayla')).statusCode).toBe(200);
@@ -304,7 +304,7 @@ describe('EKS9-K3: ağa kabul yalnız Firma Karar Önerisi kartından', () => {
     expect((await durumu(f)).kayit_asamasi).toBe('Reddedildi');
     expect(await bildirimi('Başvuru Sonucu')).toHaveLength(1); // BLD-104R
     const g = await portalli();
-    const r2 = await o.ist('POST', `/api/firma/${g.f}/karar-onerisi`, await o.gir('pyu'), { oneri: 'Onaylı', kapsama: 'Bölge', gerekce: 'Belgeler tam', puanlar: puan }); expect(r2.statusCode, r2.body).toBe(200);
+    const r2 = await o.ist('POST', `/api/firma/${g.f}/karar-onerisi`, await o.gir('pyu'), { oneri: 'Onaylı', kapsama: 'Bölge', gerekce: 'Belgeler tam', puanlar: puan, branslar: ['HASAR-01'] }); expect(r2.statusCode, r2.body).toBe(200);
     expect((await o.karar((await o.kart('Firma Karar Önerisi', r2.json().kimlik)).kimlik, 'spi', 'Reddet', 'Saha incelemesi yetersiz')).statusCode).toBe(200);
     expect(await durumu(g.f)).toEqual({ kayit_asamasi: 'İncelemede', ag_statusu: 'Pasif' });
     expect(await g.bildirimi('Başvuru Sonucu')).toEqual([]);

@@ -245,14 +245,14 @@ describe('Süresi dolmuş zorunlu belge (YG-1648)', () => {
     expect((await o.ist('POST', `/api/firma/${f}/on-incelemeye-gonder`, sc, {})).statusCode).toBe(409);
     const fym = await o.gir('oy'); const U = `/api/firma/${f}/karar-onerisi`;
     expect((await o.ist('POST', U, fym, { oneri: 'Onaylı', gerekce: 'G', kapsama: 'Bölge' })).statusCode).toBe(400);
-    expect((await o.ist('POST', U, fym, { oneri: 'Onaylı', gerekce: 'G', kapsama: 'Bölge', puanlar: [{ baslik: 'Teknik Yetkinlik', puan: 4, kanit: 'Saha incelemesi' }, { baslik: 'Tesis', puan: 3, kanit: 'saha incelemesi' }] })).statusCode).toBe(409);
-    expect((await o.ist('POST', U, fym, { oneri: 'Koşullu Onaylı', gerekce: 'G', kapsama: 'Bölge', puanlar: [{ baslik: 'Teknik Yetkinlik', puan: 4, kanit: 'K1' }] })).json().hata).toContain('Hukuk ve Uyum');
-    const r = await o.ist('POST', U, fym, { oneri: 'Onaylı', gerekce: 'Belgeler tam', kapsama: 'Bölge', puanlar: [{ baslik: 'Teknik Yetkinlik', puan: 4, kanit: 'Saha incelemesi' }, { baslik: 'Tesis', puan: 3, kanit: 'Tesis fotoğrafları' }] });
+    expect((await o.ist('POST', U, fym, { oneri: 'Onaylı', gerekce: 'G', kapsama: 'Bölge', branslar: ['HASAR-01'], puanlar: [{ baslik: 'Teknik Yetkinlik', puan: 4, kanit: 'Saha incelemesi' }, { baslik: 'Tesis', puan: 3, kanit: 'saha incelemesi' }] })).statusCode).toBe(409);
+    expect((await o.ist('POST', U, fym, { oneri: 'Koşullu Onaylı', gerekce: 'G', kapsama: 'Bölge', branslar: ['HASAR-01'], puanlar: [{ baslik: 'Teknik Yetkinlik', puan: 4, kanit: 'K1' }] })).json().hata).toContain('Hukuk ve Uyum');
+    const r = await o.ist('POST', U, fym, { oneri: 'Onaylı', gerekce: 'Belgeler tam', kapsama: 'Bölge', branslar: ['HASAR-01'], puanlar: [{ baslik: 'Teknik Yetkinlik', puan: 4, kanit: 'Saha incelemesi' }, { baslik: 'Tesis', puan: 3, kanit: 'Tesis fotoğrafları' }] });
     expect(r.statusCode, r.body).toBe(200);
     const k = await o.kart('Firma Karar Önerisi', r.json().kimlik);
     { const g = (new Date(k.son_zaman).getTime() - Date.now()) / 86_400_000; expect(g).toBeGreaterThan(4.5); expect(g).toBeLessThan(9); } // TZ-8: 5 iş günü (Pazar ve tatil sayılmaz)
     expect(k.zincir).toEqual([(await o.sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Strateji ve Paydaş İlişkileri Direktörü'`)).rows[0].kimlik]); // R01: Müdür Yardımcısı ve Müdür kademeleri Direktörde birleşti
-    expect((await o.ist('POST', U, fym, { oneri: 'Onaylı', gerekce: 'G', kapsama: 'Bölge', puanlar: [{ baslik: 'A', puan: 4, kanit: 'B' }] })).statusCode).toBe(409);
+    expect((await o.ist('POST', U, fym, { oneri: 'Onaylı', gerekce: 'G', kapsama: 'Bölge', branslar: ['HASAR-01'], puanlar: [{ baslik: 'A', puan: 4, kanit: 'B' }] })).statusCode).toBe(409);
     expect((await o.sup.query(`SELECT durum FROM is_karti WHERE tur = 'Başvuru Belge Kontrolü' AND nesne_kimligi = $1`, [f])).rows[0].durum).toBe('Tamamlandı');
     // Yıllık iyileştirme önerisi: Ocak görevi üzerinden Müdür Yardımcısı → Müdür onayına.
     expect((await o.ist('POST', '/api/firma/kabul-iyilestirme', fym, { oneri: 'X' })).statusCode).toBe(409);

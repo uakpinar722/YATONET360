@@ -83,6 +83,8 @@ kapanisKaydet(KARAR_ONERI, async (c, k, karar, yapan) => {
   if (!['Onayla', 'Reddet', 'Gerekçeyle İade Et'].includes(karar)) return;
   const durum = karar === 'Onayla' ? 'Onaylandı' : karar === 'Reddet' ? 'Reddedildi' : 'İade Edildi';
   const o = (await c.query(`UPDATE firma_karar_onerisi SET durum = $2, karar_veren_ref = $3, karar_zamani = now() WHERE kimlik = $1::uuid AND durum = 'Onayda' RETURNING kurulus_ref, oneri, gerekce`, [k.nesne_kimligi, durum, yapan])).rows[0];
+  // SDL-M1 (CEO 31.12.2026): başvuruda işaretlenen branşlar ayrı kart açmadan bu kartın kararıyla kesinleşir (Onayla: yetkinlik yazılır; Reddet: Reddedildi; İade: İade Edildi).
+  if (o) { const { bransOnerisiKarari } = await import('./firma.js'); for (const p of (await c.query(`SELECT * FROM brans_yetkinlik_onerisi WHERE karar_onerisi_ref = $1::uuid AND durum = 'Onayda'`, [k.nesne_kimligi])).rows) await bransOnerisiKarari(c, p, karar, yapan, true); }
   if (!o || karar !== 'Onayla' || o.oneri === 'İncelemede') return;
   // EKS9-K3 (CEO 21.12.2026): ağa kabul yalnız bu karttan verildiği için kartın onayı, firma ekranından kaldırılan kabul ve ret düğmeleriyle aynı sonucu verir ve aynı işlevi
   // kullanır (statuKarariUygula): Onaylı kabulde firma Aktif olur; Hukuk ve Uyum görüşü kullanılır; uyum olayı yazılır; firmaya BLD-104, BLD-104K veya BLD-104R bildirimi gider.
@@ -754,7 +756,7 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
     await kartKapat(b.db, BELGE_KONTROL, id);
     const son = await isGunuSonu(b.db, new Date(), 15);
     await b.db.query(`UPDATE kurulus SET kayit_asamasi = 'İncelemede', on_inceleme_son = $2, guncelleme_zamani = now() WHERE kimlik = $1`, [id, son]);
-    await kartAc(b.db, { tur: 'Başvuru Ön İnceleme', kategori: 'gorev', baslik: `${f.sicil_no} · ${f.ticari_unvan} · Ön İnceleme`, ozet: 'Dosya tamlığını, görüşleri ve puanlamayı tamamlayıp karar önerisini 15 iş günü içinde Onaya Gönder ile sununuz.', sahipRol: await rolId(b.db, FYY), sonZaman: son, nesneTuru: 'Kuruluş', nesneKimligi: id });
+    await kartAc(b.db, { tur: 'Başvuru Ön İnceleme', kategori: 'gorev', baslik: `${f.sicil_no} · ${f.ticari_unvan} · Başvuruyu Karara Bağla`, ozet: 'Dosya tamlığını, görüşleri ve puanlamayı kontrol edip branşları işaretleyiniz; karar önerisini 15 iş günü içinde Onaya Gönder ile sununuz (tek ekran, tek onay).', sahipRol: await rolId(b.db, FYY), sonZaman: son, nesneTuru: 'Kuruluş', nesneKimligi: id });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Başvuru Ön İncelemeye Gönderildi', nesneTuru: 'Kuruluş', nesneKimligi: id, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { son };
   });
@@ -763,11 +765,14 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id) || !(await rolVar(o.kullanici, [...SICIL_ROLLER, FYY, BTD]))) return yok(y); // EKS-9
     const f = (await b.db.query(`SELECT kayit_asamasi, on_inceleme_son FROM kurulus WHERE kimlik = $1`, [id])).rows[0]; if (!f) return yok(y);
     const l = (await b.db.query(`SELECT r.kimlik, r.oneri, r.kapsama, r.puanlar, r.gerekce, r.durum, r.olusturma_zamani, h.ad_soyad hazirlayan, (SELECT x.rol_adi FROM is_karti c JOIN rol x ON x.kimlik = c.zincir[c.kademe + 1] WHERE c.tur = $2 AND c.nesne_kimligi = r.kimlik::text AND c.durum = 'Bekliyor' LIMIT 1) makam FROM firma_karar_onerisi r JOIN kullanici_hesabi h ON h.kimlik = r.hazirlayan_ref WHERE r.kurulus_ref = $1 ORDER BY r.olusturma_zamani DESC`, [id, KARAR_ONERI])).rows;
-    return { asama: f.kayit_asamasi, son: f.on_inceleme_son, oneriler: l, hazirlar: (await rolSahibiMi(b.db, await rolId(b.db, FYY), o.kullanici)), oneriTurleri: ONERILER, kapsamalar: KAPSAMA };
+    // SDL-M1: Başvuruyu Karara Bağla ekranında branşlar işaretlenir; başvuruda bildirilen branşlar işaretli gelir, seviye ölçütlerden (YG-308) kendiliğinden önerilir.
+    const branslar = (await b.db.query(`SELECT deger FROM deger_listesi WHERE liste_kodu = 'LST_ANA_BRANS' ORDER BY sira`)).rows.map((x) => x.deger as string);
+    const isaretli = (await b.db.query(`SELECT DISTINCT ana_brans FROM brans_yetkinligi WHERE kurulus_ref = $1 UNION SELECT ana_brans FROM brans_yetkinlik_onerisi WHERE kurulus_ref = $1 AND karar_onerisi_ref IS NOT NULL AND durum IN ('Onayda', 'İade Edildi')`, [id])).rows.map((x) => x.ana_brans as string);
+    return { asama: f.kayit_asamasi, son: f.on_inceleme_son, oneriler: l, branslar, isaretli, hazirlar: (await rolSahibiMi(b.db, await rolId(b.db, FYY), o.kullanici)), oneriTurleri: ONERILER, kapsamalar: KAPSAMA };
   });
   s.post('/firma/:id/karar-onerisi', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
-    const g = (i.body ?? {}) as { oneri?: string; kapsama?: string; gerekce?: string; kosulSonTarih?: string; puanlar?: { baslik?: string; puan?: number; kanit?: string }[] };
+    const g = (i.body ?? {}) as { oneri?: string; kapsama?: string; gerekce?: string; kosulSonTarih?: string; puanlar?: { baslik?: string; puan?: number; kanit?: string }[]; branslar?: string[] };
     if (!UUID.test(id) || !(await rolSahibiMi(b.db, await rolId(b.db, FYY), o.kullanici))) return yok(y);
     const f = (await b.db.query(`SELECT ticari_unvan, sicil_no, kayit_asamasi, olusturan_ref FROM kurulus WHERE kimlik = $1`, [id])).rows[0]; if (!f) return yok(y);
     if (f.kayit_asamasi !== 'İncelemede') return y.code(409).send({ hata: 'Karar önerisi ön incelemedeki (İncelemede) başvuru için hazırlanır.' });
@@ -775,6 +780,11 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
     if (!g.gerekce?.trim()) return y.code(400).send({ hata: 'Öneri gerekçesi zorunludur.' });
     const kabul = g.oneri === 'Onaylı' || g.oneri === 'Koşullu Onaylı';
     if (kabul && !KAPSAMA.includes(g.kapsama ?? '')) return y.code(400).send({ hata: 'Kapsama türünü seçiniz: Bölge, Komşu, Mobil Ekip veya Ulusal.' });
+    // SDL-M1: kabul önerisinde branşlar aynı ekranda işaretlenir; her branşta ölçüt tavanı (YG-308) ve branş listesi (YG-664) aynı kuralla denetlenir.
+    const bransAdlari = kabul ? [...new Set((g.branslar ?? []).map((x) => String(x).trim()).filter(Boolean))] : [];
+    if (kabul && !bransAdlari.length) return y.code(400).send({ hata: 'Kabul önerisinde en az bir branşı işaretleyiniz.' });
+    const { bransDenetle } = await import('./firma.js'); const bransSeviye: { brans: string; seviye: string }[] = [];
+    for (const br of bransAdlari) { const d = await bransDenetle(b.db, id, { brans: br, kapsama: g.kapsama }); if ('hata' in d) return y.code(d.kod).send({ hata: `${br}: ${d.hata}` }); bransSeviye.push({ brans: br, seviye: d.seviye }); }
     // Puan kanıta bağlıdır; aynı gözlem (kanıt) iki başlıkta puanlanmaz.
     const puanlar = (g.puanlar ?? []).map((x) => ({ baslik: String(x.baslik ?? '').trim(), puan: Number(x.puan), kanit: String(x.kanit ?? '').trim() })).filter((x) => x.baslik);
     if (kabul && !puanlar.length) return y.code(400).send({ hata: 'Kabul önerisinde puanlama zorunludur.' });
@@ -793,8 +803,12 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
       await c.query('BEGIN');
       const r = (await c.query(`INSERT INTO firma_karar_onerisi (kurulus_ref, oneri, kapsama, puanlar, gerekce, hazirlayan_ref) VALUES ($1,$2,$3,$4,$5,$6) RETURNING kimlik`, [id, g.oneri, kabul ? g.kapsama : null, JSON.stringify(puanlar), g.gerekce.trim(), o.kullanici])).rows[0].kimlik;
       await kartKapat(c, 'Başvuru Ön İnceleme', id);
+      // SDL-M1: işaretlenen branşlar karar önerisine bağlı öneri olarak yazılır (ayrı Branş Yetkinliği Onayı kartı açılmaz); önceki iade turunun işaretlenmeyen önerileri düşer.
+      await c.query(`UPDATE brans_yetkinlik_onerisi SET durum = 'Reddedildi', karar_veren_ref = $2, karar_zamani = now() WHERE kurulus_ref = $1 AND karar_onerisi_ref IS NOT NULL AND durum = 'İade Edildi'`, [id, o.kullanici]);
+      for (const x of bransSeviye) await c.query(`INSERT INTO brans_yetkinlik_onerisi (kurulus_ref, ana_brans, kapsama, yetkinlik_seviyesi, hazirlayan_ref, karar_onerisi_ref) VALUES ($1,$2,$3,$4,$5,$6)`, [id, x.brans, g.kapsama, x.seviye, o.kullanici, r]);
+      const brOzet = bransSeviye.length ? ` · Branşlar: ${bransSeviye.map((x) => `${x.brans} (${x.seviye})`).join(', ')}` : '';
       const ort = puanlar.length ? ` · Ortalama Puan ${(puanlar.reduce((a, x) => a + x.puan, 0) / puanlar.length).toFixed(1).replace('.', ',')}` : '';
-      await kartAc(c, { tur: KARAR_ONERI, baslik: `${f.sicil_no} · ${f.ticari_unvan} · Karar Önerisi: ${g.oneri}`, ozet: `${kabul ? `Kapsama: ${g.kapsama}` : g.oneri}${ort} · ${g.gerekce.trim()}`.slice(0, 1500), hazirlayan: o.kullanici, zincir: [await rolId(c, BTD)], sonZaman: await (await import('./teklif.js')).isGunuSonu(c, new Date(), 5) /* TZ-8 (CEO 26.11.2026): aktivasyon kararı 5 iş günü; aşılınca üst kademeye bildirim (onayHatirlat) */, nesneTuru: 'Firma Karar Önerisi', nesneKimligi: r });
+      await kartAc(c, { tur: KARAR_ONERI, baslik: `${f.sicil_no} · ${f.ticari_unvan} · Karar Önerisi: ${g.oneri}`, ozet: `${kabul ? `Kapsama: ${g.kapsama}` : g.oneri}${brOzet}${ort} · ${g.gerekce.trim()}`.slice(0, 1500), hazirlayan: o.kullanici, zincir: [await rolId(c, BTD)], sonZaman: await (await import('./teklif.js')).isGunuSonu(c, new Date(), 5) /* TZ-8 (CEO 26.11.2026): aktivasyon kararı 5 iş günü; aşılınca üst kademeye bildirim (onayHatirlat) */, nesneTuru: 'Firma Karar Önerisi', nesneKimligi: r });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Firma Karar Önerisi Onaya Gönderildi', nesneTuru: 'Kuruluş', nesneKimligi: id, yeni: { oneri: g.oneri, kapsama: g.kapsama, kosulSonTarih: g.oneri === 'Koşullu Onaylı' ? g.kosulSonTarih : undefined }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
       return { kimlik: r, gonderilecek: BTD };

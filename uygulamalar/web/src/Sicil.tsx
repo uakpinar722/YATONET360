@@ -118,7 +118,7 @@ export function FirmaSicil({ ben }: { ben: Ben }) {
           <FirmaTesis id={secili} yap={yap} yazar={rl.some((x) => SICIL.includes(x))} tesisRolu={l.find((f) => f.kimlik === secili)?.kayit_rolu === 'Tesis'} />
           <FirmaEkipman id={secili} yap={yap} yazar={rl.some((x) => x === 'Paydaş Yönetimi Uzmanı' || x === 'Paydaş Yönetimi Uzmanı')} />
           <FirmaKapasite id={secili} yap={yap} yazar={rl.some((x) => SICIL.includes(x))} />
-          <FirmaBrans id={secili} yap={yap} kayit={kayit} onay={onay} />
+          <FirmaBrans id={secili} yap={yap} kayit={kayit && !['Başvuru', 'İncelemede'].includes(sf?.kayit_asamasi ?? '')} onay={onay} />{/* SDL-M1: başvuruda branş Başvuruyu Karara Bağla bölümünde işaretlenir */}
           <VeriDuzeltme nesneTuru="Kuruluş" nesne={secili} baslik="Firma Kaydında Düzeltme Talebi" />
         </div>
       </>}
@@ -249,23 +249,26 @@ function AcilGeciciAski({ id, yap }: { id: string; yap: (f: () => Promise<unknow
 
 function KararOnerisi({ id, yap, sicil, asama }: { id: string; yap: (f: () => Promise<unknown>, t: string) => Promise<void>; sicil: boolean; asama?: string }) {
   type O = { kimlik: string; oneri: string; kapsama: string | null; puanlar: { baslik: string; puan: number; kanit: string }[]; gerekce: string; durum: string; hazirlayan: string; makam: string | null };
-  const [v, setV] = useState<{ asama: string; son: string | null; oneriler: O[]; hazirlar: boolean; oneriTurleri: string[]; kapsamalar: string[] } | null>(null);
+  const [v, setV] = useState<{ asama: string; son: string | null; oneriler: O[]; hazirlar: boolean; oneriTurleri: string[]; kapsamalar: string[]; branslar: string[]; isaretli: string[] } | null>(null);
   const [f, setF] = useState({ oneri: '', kapsama: '', gerekce: '', puanlar: '', son: '' });
-  const yk = () => void istek<NonNullable<typeof v>>(`/firma/${id}/karar-onerisi`).then(setV).catch(() => setV(null));
+  const [br, setBr] = useState<string[]>([]); // SDL-M1: branşlar karar önerisiyle aynı ekranda işaretlenir
+  const yk = () => void istek<NonNullable<typeof v>>(`/firma/${id}/karar-onerisi`).then((x) => { setV(x); setBr(x.isaretli ?? []); }).catch(() => setV(null));
   useEffect(yk, [id]);
   const puanlar = f.puanlar.split('\n').map((s) => s.split('|').map((x) => x.trim())).filter((x) => x[0]).map(([baslik, puan, kanit]) => ({ baslik, puan: Number(puan), kanit }));
   return <>
     {sicil && asama === 'Başvuru' && <button className="btn2 birincil" onClick={() => void yap(() => istek(`/firma/${id}/on-incelemeye-gonder`, {}), 'Başvuru Paydaş Yönetimi Uzmanına ön incelemeye gönderildi.').then(yk)}>Ön İncelemeye Gönder (Paydaş Yönetimi Uzmanı)</button>}
     {v && <>
+      {v.asama === 'İncelemede' && <Bolum b="Başvuruyu Karara Bağla" />}{/* SDL-M1: ön inceleme, branşlar ve karar önerisi tek ekranda, tek onay */}
       {v.son && v.asama === 'İncelemede' && <Aciklama>{`Karara sunma son tarihi: ${ay(tarih(v.son))}`}</Aciklama>}
       {v.oneriler.map((x) => <div key={x.kimlik} className="not">Karar Önerisi: {x.oneri}{x.kapsama ? ` · ${x.kapsama}` : ''} · {x.durum === 'Onayda' && x.makam ? `${x.makam} Kontrolünde` : x.durum} · Hazırlayan: {x.hazirlayan}{x.puanlar.length ? ` · ${x.puanlar.map((p) => `${p.baslik} ${p.puan}`).join(', ')}` : ''}</div>)}
       {v.hazirlar && v.asama === 'İncelemede' && !v.oneriler.some((x) => x.durum === 'Onayda') && <>
         <label htmlFor={`ko-o-${id}`}>Karar Önerisi</label><select required id={`ko-o-${id}`} value={f.oneri} onChange={(e) => setF({ ...f, oneri: e.target.value })}><option value="">Seçiniz</option>{v.oneriTurleri.map((x) => <option key={x}>{x}</option>)}</select>
         {(f.oneri === 'Onaylı' || f.oneri === 'Koşullu Onaylı') && <><label htmlFor={`ko-k-${id}`}>Kapsama Türü</label><select id={`ko-k-${id}`} value={f.kapsama} onChange={(e) => setF({ ...f, kapsama: e.target.value })}><option value="">Seçiniz</option>{v.kapsamalar.map((x) => <option key={x}>{x}</option>)}</select></>}
+        {(f.oneri === 'Onaylı' || f.oneri === 'Koşullu Onaylı') && <fieldset className="rol-secim"><legend>Branşlar (Seviye Ölçütlerden Kendiliğinden)</legend>{v.branslar.map((x) => <label key={x}><input type="checkbox" checked={br.includes(x)} onChange={(e) => setBr(e.target.checked ? [...br, x] : br.filter((y) => y !== x))} /> {x}</label>)}</fieldset>}
         {f.oneri === 'Koşullu Onaylı' && <><label htmlFor={`ko-s-${id}`}>Koşulların Son Tarihi</label><input id={`ko-s-${id}`} type="date" value={f.son} onChange={(e) => setF({ ...f, son: e.target.value })} /></>}{/* EKS9-K3: kabul kartta verilir; koşul son tarihi öneriyle gider */}
         <label htmlFor={`ko-p-${id}`}>Puanlama (Her Satır: Başlık | Puan 1–5 | Kanıt)</label><textarea id={`ko-p-${id}`} rows={3} value={f.puanlar} onChange={(e) => setF({ ...f, puanlar: e.target.value })} />
         <label htmlFor={`ko-g-${id}`}>Öneri Gerekçesi</label><input required id={`ko-g-${id}`} value={f.gerekce} onChange={(e) => setF({ ...f, gerekce: e.target.value })} />
-        <OnayaGonder rol="Strateji ve Paydaş İlişkileri Direktörü" className="btn2" disabled={!f.oneri || !f.gerekce.trim() || (f.oneri === 'Koşullu Onaylı' && !f.son)} onClick={() => void yap(() => istek(`/firma/${id}/karar-onerisi`, { oneri: f.oneri, kapsama: f.kapsama || undefined, gerekce: f.gerekce, kosulSonTarih: f.oneri === 'Koşullu Onaylı' ? f.son : undefined, puanlar }), 'Karar önerisi Strateji ve Paydaş İlişkileri Direktörüne gönderildi.').then(() => { setF({ oneri: '', kapsama: '', gerekce: '', puanlar: '', son: '' }); yk(); })}>Onaya Gönder</OnayaGonder></>}
+        <OnayaGonder rol="Strateji ve Paydaş İlişkileri Direktörü" className="btn2" disabled={!f.oneri || !f.gerekce.trim() || (f.oneri === 'Koşullu Onaylı' && !f.son) || ((f.oneri === 'Onaylı' || f.oneri === 'Koşullu Onaylı') && !br.length)} onClick={() => void yap(() => istek(`/firma/${id}/karar-onerisi`, { oneri: f.oneri, kapsama: f.kapsama || undefined, gerekce: f.gerekce, kosulSonTarih: f.oneri === 'Koşullu Onaylı' ? f.son : undefined, puanlar, branslar: br }), 'Karar önerisi ve branşlar Strateji ve Paydaş İlişkileri Direktörünün tek onayına gönderildi.').then(() => { setF({ oneri: '', kapsama: '', gerekce: '', puanlar: '', son: '' }); yk(); })}>Onaya Gönder</OnayaGonder></>}
     </>}
   </>;
 }
