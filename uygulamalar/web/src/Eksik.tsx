@@ -1,3 +1,4 @@
+import { basHarfBuyuk } from './Yazim';
 import { DurumSatiri } from './DurumSatiri';
 import { veIle } from './tamamlanacak';
 /**
@@ -17,7 +18,8 @@ export function Zorunlu() { return <span className="zorunlu-yildiz" aria-hidden=
  */
 export function EksikSatiri({ eksik, onek, eylem, alanlar, git, kucuk = true }: { eksik: string[]; /** Eski çağrılar için: "Günü Kapatmak için Eksik" gibi önek eylem yerine kullanılır. */ onek?: string; eylem?: string; alanlar?: EksikAlan[]; git?: () => void; /** Adlar olduğu gibi yazılır (rol adları büyük harfle kalır). */ kucuk?: boolean }) {
   if (!eksik.length) return null;
-  const bas = `${eylem ?? (onek ? onek.replace(/ için Eksik$/, '').replace(/^Eksik$/, '') || 'Bu işlem tamamlanamaz' : 'Bu işlem tamamlanamaz')}: ${eksik.length} bilgi eksik`;
+  // CEO 31.12.2026: başlık büyük harf kuralıyla (ör. "Öncelik Değiştirilemez: 1 Bilgi Eksik").
+  const bas = `${basHarfBuyuk(eylem ?? (onek ? onek.replace(/ için Eksik$/, '').replace(/^Eksik$/, '') || 'Bu İşlem Tamamlanamaz' : 'Bu İşlem Tamamlanamaz'))}: ${eksik.length} Bilgi Eksik`;
   const tikla = git ?? (alanlar?.length ? () => { ilkEksigeGit(alanlar); } : undefined);
   // NET-1 B: eksik alanlar çip olarak (ekran etiketi biçiminde); rol adı gibi özel adlar (kucuk={false}) cümleyle yazılır.
   return <DurumSatiri tur="dikkat" className="eksik-durum" bas={bas} alanlar={kucuk ? eksik : undefined} dugme={tikla ? <button type="button" className="btn2 kucuk birincil" onClick={tikla}>Eksikleri Tamamla</button> : undefined}>
