@@ -659,7 +659,7 @@ describe('izin ve masraf (YG-920, YG-921, YG-948, YG-951)', () => {
     const r = await o.ist('POST', '/api/izin', c, { ...I, bolunmus: true });
     expect(r.statusCode, r.body).toBe(200); expect(r.json().gun).toBe(5);
     const k = await o.kart('İzin Talebi', r.json().kimlik);
-    expect(k.ozet).toBe('5 gün');
+    expect(k.ozet).toBe('5 gün'); expect(k.zincir).toHaveLength(1); // SDL-M7: 5 iş gününü aşmayan izin tek kademe (bağlı yönetici)
     // YG-1057 (T-YG1057): 10 gün ve üzeri izinde rol vekâleti yoksa amir kararı durur
     { const { KAPANIS } = await import('../src/kapanis.js'); const iz = (await o.sup.query(`INSERT INTO izin_talebi (personel_ref, izin_turu, baslangic, bitis, gun, durum) VALUES ($1,'Yıllık','2027-06-01','2027-06-14',10,'Birim Amirinde') RETURNING kimlik`, [o.K.ik])).rows[0].kimlik;
       const cl = await o.db.connect(); try { await expect(KAPANIS.get('İzin Talebi')!(cl, { nesne_kimligi: iz, ozet: null }, 'Onaya Gönder', o.K.tid!)).rejects.toThrow('rol vekâleti'); } finally { cl.release(); }

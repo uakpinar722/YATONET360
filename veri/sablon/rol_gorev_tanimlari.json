@@ -1988,7 +1988,7 @@
 },
 {
 "t": "m",
-"m": "İzin taleplerinde bakiye kontrolünü izin başlamadan yapar; sistemce hesaplanan bakiyeyi (kıdem 1–5 yıl 14 gün, 5–15 yıl 20 gün, 15 yıl ve üzeri 26 gün; 18 yaş ve altı ile 50 yaş ve üstü en az 20 gün), bölünen iznin 10 günden az olmamasını, 14 gün üzeri izinler arasında 60 takvim günü kuralını ve 10 gün ve üzeri izinlerde rol vekâletinin atandığını doğrular; kontrol tamamlanan talebi birim amirinin onayına gönderir."
+"m": "İzin taleplerinde bakiye kontrolünü izin başlamadan yapar; sistemce hesaplanan bakiyeyi (kıdem 1–5 yıl 14 gün, 5–15 yıl 20 gün, 15 yıl ve üzeri 26 gün; 18 yaş ve altı ile 50 yaş ve üstü en az 20 gün), bölünen iznin 10 günden az olmamasını, 14 gün üzeri izinler arasında 60 takvim günü kuralını ve 10 gün ve üzeri izinlerde rol vekâletinin atandığını doğrular; kontrol tamamlanan talebi birim amirinin onayına gönderir; {{p:izin_tek_kademe_gun}} iş gününü aşmayan izinde talep doğrudan bağlı yöneticinin tek onayına gider, size bilgi gelir."
 },
 {
 "t": "m",

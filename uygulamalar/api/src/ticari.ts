@@ -412,6 +412,13 @@ kapanisKaydet('İzin Talebi', async (c, k, karar) => {
     await c.query(`UPDATE izin_talebi SET durum = 'Onaylandı' WHERE kimlik = $1`, [t.kimlik]);
     if (t.izin_turu === 'Yıllık') await c.query(`UPDATE izin_bakiyesi SET kullanilan = kullanilan + $3 WHERE personel_ref = $1 AND yil = $2`, [t.personel_ref, new Date(t.baslangic).getUTCFullYear(), t.gun]);
     await (await import('./ik.js')).izinPuantaja(c, t); // YG-953
+    // SDL-M7: tek kademede onaylanan kısa izin Genel Müdür Yardımcısına ve İnsan Kaynaklarına bilgi olarak gider (onay istemez).
+    if (Number(t.gun) <= Number((await c.query(`SELECT deger FROM sistem_parametresi WHERE kod = 'izin_tek_kademe_gun'`)).rows[0]?.deger ?? 5)) {
+      const ad = (await c.query(`SELECT ad_soyad FROM kullanici_hesabi WHERE kimlik = $1`, [t.personel_ref])).rows[0]?.ad_soyad ?? '';
+      const bilgi = [...await rolSahipleri(c, await rolId(c, 'Genel Müdür Yardımcısı')), ...await rolSahipleri(c, await rolId(c, 'İnsan Kaynakları Uzmanı'))].filter((x) => x !== t.personel_ref);
+      const tarih = (d: Date | string) => new Date(d).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' });
+      if (bilgi.length) await bildir(c, { olay: `izin-bilgi:${t.kimlik}`, kullanicilar: [...new Set(bilgi)], baslik: `Bilgi: İzin Onaylandı · ${ad}`, ozet: `${t.izin_turu} izni, ${tarih(t.baslangic)}–${tarih(t.bitis)}, ${t.gun} iş günü; bağlı yönetici onayladı.` });
+    }
   } else if (karar === 'Onaya Gönder') { await c.query(`UPDATE izin_talebi SET durum = 'İK Kontrolünde' WHERE kimlik = $1`, [t.kimlik]);
   } else if (karar === 'Reddet') await c.query(`UPDATE izin_talebi SET durum = 'Reddedildi' WHERE kimlik = $1`, [t.kimlik]);
 });
@@ -1500,7 +1507,9 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
       const rl = (await c.query(`SELECT r.kimlik FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' ORDER BY (a.atama_turu <> 'Asıl'), (a.rol_ref IN (SELECT kimlik FROM rol WHERE rol_adi = 'Risk Uzmanı')), a.baslangic_tarihi LIMIT 1 /* YG-1690: ikiz görev asıl rol değildir */`, [kisi])).rows[0];
       const amir = await onayMakami(c, rl.kimlik);
       const ik = await rolId(c, 'İnsan Kaynakları Uzmanı');
-      const zincir = (await rolSahipleri(c, ik)).length ? [amir, ik] : [amir]; // KT-1: önce birim amiri, sonra İnsan Kaynakları
+      // SDL-M7 (CEO 31.12.2026, karar 105): izin_tek_kademe_gun (0708, 5 iş günü) aşmayan izin tek kademe: bağlı yönetici onaylar, GMY ve İK'ya bilgi gider.
+      const tekGun = Number((await c.query(`SELECT deger FROM sistem_parametresi WHERE kod = 'izin_tek_kademe_gun'`)).rows[0]?.deger ?? 5);
+      const zincir = n <= tekGun || !(await rolSahipleri(c, ik)).length ? [amir] : [amir, ik]; // KT-1: eşik üstünde önce birim amiri, sonra İnsan Kaynakları
       await kartAc(c, { tur: 'İzin Talebi', baslik: 'İzin Talebi', ozet: `${n} gün`, hazirlayan: o.kullanici, zincir, nesneTuru: 'İzin', nesneKimligi: r.kimlik }); // YG-952: içerik taşımaz.
       return { kimlik: r.kimlik, gun: n };
     });
