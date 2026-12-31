@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { dosyaErisimi } from './dosya.js';
 import { rolId } from './ihbar.js';
-import { kartAc, kartKapat } from './is_motoru.js';
+import { kartAc, kartKapat, kartlariKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { izYaz } from './denetim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
@@ -152,6 +152,8 @@ export function tedarikYollari(s: FastifyInstance, b: Baglam) {
       const zn = await parasalZincir(c, ['Teknik ve Operasyon Direktörü'], await sonMakam(c, Number((await c.query(`SELECT coalesce(sum(kdv_haric_eur), 0) t FROM tedarik_siparisi WHERE dosya_ref = $1 AND kurulus_ref = $2 AND statu <> 'İptal'`, [id, g.tedarikci])).rows[0].t)));
       const gmy = await rolId(c, 'Genel Müdür Yardımcısı'); if (uzun && !zn.includes(gmy)) zn.push(gmy);
       await kartAc(c, { tur: 'Tedarik Siparişi', baslik: `${no} · Tedarik Siparişi${uzun ? ' · Uzun Terminli' : ''}`, ozet: `${tutar(matrah)} EUR`, hazirlayan: o.kullanici, zincir: zn, nesneTuru: 'Sipariş', nesneKimligi: r.kimlik });
+      // T3-150: dosyanın bu Tedarik Uzmanına dağıtılmış "Malzeme Talebi" kartları (Teklif toplayıp sipariş hazırlayınız) sipariş hazırlanınca kapanır.
+      { const fl = (await c.query(`SELECT f.kimlik::text k FROM tedarik_dagitim t JOIN form_kaydi f ON f.kimlik = t.form_ref WHERE f.dosya_ref = $1 AND t.sorumlu_ref = $2`, [id, o.kullanici])).rows.map((x) => x.k as string); if (fl.length) await kartlariKapat(c, { tur: 'Malzeme Talebi', nesne: fl, durum: ['Bekliyor'] }); }
       return { kimlik: r.kimlik, siparisNo: no, kdvHaric: matrah, toplam: R2(matrah + kdv), uzunTerminli: uzun };
     });
   });

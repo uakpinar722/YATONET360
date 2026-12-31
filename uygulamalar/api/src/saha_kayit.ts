@@ -115,11 +115,14 @@ export const gunlukKonumTemizle = async (db: Pool | PoolClient) => (await db.que
 
 /**
  * BKD-1 A (CEO 31.12.2026): durdurulmuş iş emrinin durdurmasını kaldırır ve durdurmadan önceki statüye döndürür (0701 durdurma_onceki_statu; boşsa Aktif).
- * Başlangıç Kontrolüne dönen işte Teknik Müdüre (yoksa yapan kişiye) açık değilse "İşe Başlama Kontrolü" kartı açılır. Yeni statüyü döner; iş durdurulmuş değilse null.
+ * İş Durduruldu kartları kapanır, bekleyen durdurma gönderimi iptal edilir (T3-143). Başlangıç Kontrolüne dönen işte Teknik Müdüre (yoksa yapan kişiye) açık değilse "İşe Başlama Kontrolü" kartı açılır. Yeni statüyü döner; iş durdurulmuş değilse null.
  */
 export async function durdurmayiKaldir(c: Db, isEmri: string, yapan: string | null): Promise<string | null> {
   const r = (await c.query(`UPDATE is_emri e SET statu = coalesce(e.durdurma_onceki_statu, 'Aktif'), durdurma_onceki_statu = NULL, durdurma_nedeni = NULL, guncelleme_zamani = now() FROM dosya d WHERE e.kimlik = $1 AND e.statu = 'Durduruldu' AND d.kimlik = e.dosya_ref RETURNING e.statu, e.is_emri_no, e.dosya_ref, d.dosya_no`, [isEmri])).rows[0];
   if (!r) return null;
+  // T3-143: durdurma kalkınca İş Durduruldu kartları kapanır; henüz teyit edilmemiş "Ek Bulgu – İş Durduruldu" sigorta gönderimi iptal edilir (bayat bilgi gitmez).
+  await kartlariKapat(c, { tur: 'İş Durduruldu', nesne: isEmri, durum: ['Bekliyor', 'İade Edildi'] }, 'Tamamlandı');
+  await (await import('./sigorta_gonderim.js')).bekleyenGonderimiIptalEt(c, 'BLD-04', isEmri, 'İş yeniden başlatıldı; durdurma bildirimi güncelliğini yitirdi.');
   if (r.statu === 'Başlangıç Kontrolünde' && !(await c.query(`SELECT 1 FROM is_karti WHERE tur = 'İşe Başlama Kontrolü' AND nesne_kimligi = $1 AND durum IN ('Bekliyor', 'İade Edildi')`, [isEmri])).rowCount) {
     const tm = (await c.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Teknik Müdür' AND bitis_zamani IS NULL ORDER BY olusturma_zamani DESC LIMIT 1`, [r.dosya_ref])).rows[0]?.kullanici_ref as string | undefined;
     const sahip = tm ?? yapan;
@@ -360,6 +363,7 @@ export function sahaKayitYollari(s: FastifyInstance, b: Baglam) {
       await c.query('BEGIN');
       // BKD-1 A (CEO 31.12.2026, T3-119 devamı): Başlangıç Kontrolünde durdurulan iş yeniden başlatılınca Aktif'e geçmez, Başlangıç Kontrolüne döner (0701).
       const hedef = await durdurmayiKaldir(c, e.kimlik, o.kullanici); const basladiMi = hedef === 'Aktif';
+      if (!hedef) { await c.query('ROLLBACK'); return y.code(409).send({ hata: 'İş emri bu arada yeniden başlatıldı; sayfayı yenileyiniz.' }); } // T3-155 (f): koşullu güncelleme; çift basışta ikinci bildirim gitmez
       const kisiler = (await c.query(`SELECT kullanici_ref FROM kurulus_kullanici WHERE kurulus_ref = $1`, [e.kurulus_ref])).rows.map((r) => r.kullanici_ref as string);
       const ekip = (await c.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND bitis_zamani IS NULL AND rol IN ('Dosya Sorumlusu', 'Teknik Uzman', 'Operasyon Müdürü')`, [e.dosya_ref])).rows.map((r) => r.kullanici_ref as string);
       await bildir(c, { olay: `is-emri-basladi:${e.kimlik}:${Date.now()}`, kullanicilar: [...new Set([...kisiler, ...ekip])], baslik: basladiMi ? `İş Yeniden Başlatıldı: ${e.is_emri_no}` : `Durdurma Kaldırıldı, Başlangıç Kontrolü Bekleniyor: ${e.is_emri_no}`, oncelik: 'Yüksek', eposta: true, acil: true });

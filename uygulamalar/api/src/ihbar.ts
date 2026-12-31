@@ -116,10 +116,16 @@ const DIS_KOD = /\b(?:BLD|ONY)-\d+[A-Z]?\b/g;
 /** Görev metninden kısa ad (eşlemesi olmayan kaynak için): parantez ve süre ifadeleri atılır, ilk iş cümlesi baş harfleri büyük yazılır. */
 /** TST-03: sapma ve ek bulgu iletilerinden doğan görevlerin anlaşılır adları (iş metninden). */
 const IS_ADI: [RegExp, string][] = [[/^iletimi yürütmek/i, 'Ek Bulgu İletisini Yat Sahibine ve Sigortaya Gönder'], [/sonraki adım talimatını/i, 'Durdurulan İş İçin Firmaya Talimat Ver']];
+/** T3-148: doğan görev tanımı ';' ile ayrılır; parantez içindeki ';' ("(silsile: …; limit üstü …)") ayırıcı sayılmaz. */
+export function parantezDisiBol(t: string): string[] {
+  const l: string[] = []; let d = 0; let b = 0;
+  for (let i = 0; i < t.length; i++) { const ch = t[i]; if (ch === '(') d++; else if (ch === ')') d = Math.max(0, d - 1); else if (ch === ';' && d === 0) { l.push(t.slice(b, i)); b = i + 1; } }
+  l.push(t.slice(b)); return l;
+}
 export function doganGorevAdi(kod: string, is: string): string {
   { const x = IS_ADI.find(([re]) => re.test(is.trim())); if (x) return x[1]; }
   if (DOGAN_IS[kod]?.ad) return DOGAN_IS[kod]!.ad;
-  const s = is.replace(/\([^)]*\)/g, '').replace(/en kısa sürede|1 iş günü içinde|geldiği gün|koşul gerçekleşince|talep gelirse|yanıt gelince/giu, '').split(/[;:,]/)[0]!.replace(/\s+/g, ' ').trim();
+  const s = is.replace(/\([^)]*\)/g, '').replace(/\([^)]*$/, '') /* T3-148: kapanmamış parantez başlığa girmez */.replace(/en kısa sürede|1 iş günü içinde|geldiği gün|koşul gerçekleşince|talep gelirse|yanıt gelince/giu, '').split(/[;:,]/)[0]!.replace(/\s+/g, ' ').trim();
   const ad = s.split(' ').map((w) => (['ve', 'ile', 'veya', 'için'].includes(w) ? w : w.replace(/^\p{L}/u, (h) => h.toLocaleUpperCase('tr-TR')))).join(' ');
   return (ad || 'Takip Görevi').slice(0, 60);
 }
@@ -172,7 +178,7 @@ export async function doganGorevAc(c: Db, kod: string, dosyaNo: string, olay: st
   // LGM'ye elle ek rapor (1 iş günü) ve ek teklif görevi açılmaz. Paketsiz eski dosyada görevler katalogdaki gibi açılır.
   const atla = PAKETLI_ATLANAN[kod]?.length && await (await import('./teklif_kesif.js')).paketliAkis(c, d.kimlik) ? PAKETLI_ATLANAN[kod]! : [];
   let n = 0;
-  for (const [i, parca] of tanim.split(';').map((x) => x.trim()).filter(Boolean).entries()) {
+  for (const [i, parca] of parantezDisiBol(tanim).map((x) => x.trim()).filter(Boolean).entries()) { // T3-148: parantez içindeki ';' görevi bölmez
     const m = parca.match(/^([^–]+?)\s+–\s+(.+)$/); if (!m) continue;
     const rol = m[1]!.trim(); const is = m[2]!.trim();
     if (atla.includes(rol)) continue;
@@ -188,7 +194,7 @@ export async function doganGorevAc(c: Db, kod: string, dosyaNo: string, olay: st
     else if (/1 iş günü/i.test(is)) { const { bitisKaydir, tatilGunleri } = await import('./sure.js'); son = bitisKaydir(new Date(simdi.getTime() + 24 * 3_600_000), d.oncelik, await tatilGunleri(c)).bitis; }
     // TST2-18: görev metnindeki iç ileti kodları (BLD-38 gibi) iletinin adıyla yazılır.
     let isMetni = is;
-    for (const kx of [...new Set(is.match(/BLD-\d+/g) ?? [])]) { const bs = (await c.query(`SELECT baslik FROM sablon_metni WHERE kod = $1 AND dil = 'tr' AND baslik IS NOT NULL LIMIT 1`, [kx])).rows[0]?.baslik as string | undefined; isMetni = isMetni.replace(new RegExp(`${kx}('[a-zçğıöşü]+)?`, 'g'), (_m: string, ek?: string) => `«${bs ?? 'ilgili'}» iletisi${ek ? 'ni' : ''}`); }
+    for (const kx of [...new Set(is.match(/BLD-\d+/g) ?? [])]) { const bs = (await c.query(`SELECT baslik FROM sablon_metni WHERE kod = $1 AND dil = 'tr' AND baslik IS NOT NULL LIMIT 1`, [kx])).rows[0]?.baslik as string | undefined; isMetni = isMetni.replace(new RegExp(`${kx}(['’][a-zçğıöşü]+)?`, 'g') /* T3-148: katalogda tipografik kesme (’) de kullanılır */, (_m: string, ek?: string) => `«${bs ?? 'ilgili'}» iletisi${ek ? 'ni' : ''}`); }
     await kartAc(c, { tur: 'Doğan Görev', kategori: 'gorev', baslik: `${dosyaNo} · ${doganGorevAdi(kod, is)}`, kaynakKod: kod, /* DGV-1: başlıkta iç kod yok */ ozet: isMetni.replace(/\s*\(üst sınır: öncelik ilk yanıt süresi\)/, '').replace(/^\p{L}/u, (h) => h.toLocaleUpperCase('tr-TR')), /* CEO 11.12.2026: başlıkta kelime baş harfleri, açıklamada ilk harf büyük */ oncelik: d.oncelik, sahipKullanici: kisi, sahipRol: kisi ? undefined : rolKimlik, sonZaman: son, nesneTuru: 'Dosya', nesneKimligi: d.kimlik });
     n++;
   }
