@@ -32,6 +32,47 @@ export async function siparisZinciri(c: PoolClient, tutar: number): Promise<stri
   return z;
 }
 
+/** SDL-M8 (CEO 31.12.2026, karar 105): kendiliğinden onay eşiği (0709, 1.000,00 EUR); parametre yoksa aynı varsayılan. */
+export async function idariOtomatikEsik(c: Pool | PoolClient): Promise<number> {
+  return Number((await c.query(`SELECT deger FROM sistem_parametresi WHERE kod = 'idari_talep_otomatik_onay_esik_eur'`)).rows[0]?.deger ?? 1000);
+}
+/** SDL-M8: tutar içinde bulunulan yılın onaylı idari bütçesinin kalanına sığıyor mu (onaydaki, onaylı ve teslim alınmış siparişler harcanmış sayılır). Onaylı bütçe yoksa sığmaz. */
+export async function idariButceIcinde(c: Pool | PoolClient, tutar: number, haric: string | null = null): Promise<boolean> {
+  const yil = istanbulYil();
+  const r = (await c.query(`SELECT (SELECT coalesce(sum(tutar_eur), 0) FROM idari_butce WHERE yil = $1 AND durum = 'Onaylandı') butce,
+    (SELECT coalesce(sum(coalesce(fatura_tutar_eur, siparis_tutar_eur)), 0) FROM idari_talep WHERE durum IN ('Sipariş Onayında', 'Sipariş Onaylandı', 'Teslim Alındı') AND extract(year FROM olusturma_zamani AT TIME ZONE 'Europe/Istanbul') = $1 AND kimlik IS DISTINCT FROM $2::uuid) harcanan`, [yil, haric])).rows[0];
+  return tutar > 0 && Number(r.harcanan) + tutar <= Number(r.butce);
+}
+const tl2 = (n: number) => n.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/**
+ * SDL-M8: sipariş onaya sunma (tek formun son adımı). Kart geçerliliği, BT şartnamesi ve bölünme kontrolü (aynı tedarikçiye 30 günlük toplam) aynen.
+ * Kendiliğinden onay: aynı tedarikçiye 30 günlük toplam eşiği aşmıyor, tutar onaylı bütçeye sığıyor, tedarikçinin banka hesabı teyitli ve siparişi hazırlayan
+ * talep eden değil (iki kişi kuralı). Banka teyidi tedarikçi kaydında bir kez yapılır; siparişte yeniden istenmez. Koşullardan biri yoksa zincir aynen.
+ */
+export async function idariSiparisSun(c: PoolClient, id: string, kartSira: number, teslimPlan: string | undefined, kullanici: string): Promise<{ hata: [number, string] } | { durum: string; siparisNo: string; bolunme: boolean; kendiliginden: boolean }> {
+  const t = (await c.query(`SELECT talep_no, konu, kategori, bt_sartname, talep_eden_ref FROM idari_talep WHERE kimlik = $1`, [id])).rows[0];
+  const f = (await c.query(`SELECT f.sira, f.tutar_eur, f.gecerlilik::text, f.tedarikci_ref, d.ad, d.iban_onayli FROM idari_fiyat_karti f JOIN idari_tedarikci d ON d.kimlik = f.tedarikci_ref WHERE f.talep_ref = $1 AND f.sira = $2`, [id, kartSira])).rows[0];
+  if (!f) return { hata: [400, 'Fiyat kartını seçiniz.'] };
+  if (f.gecerlilik < istanbulBugun()) return { hata: [409, 'Seçilen fiyat kartının geçerliliği dolmuştur.'] };
+  if (t.kategori === 'Bilgi Teknolojisi' && !t.bt_sartname) return { hata: [409, 'Bilgi İşlem teknik şartnamesi bekleniyor.'] };
+  if (!teslimPlan || !/^\d{4}-\d{2}-\d{2}$/.test(teslimPlan)) return { hata: [400, 'Planlanan teslim tarihini giriniz.'] };
+  const tutar = Number(f.tutar_eur);
+  const otuz = Number((await c.query(`SELECT coalesce(sum(siparis_tutar_eur), 0) n FROM idari_talep WHERE tedarikci_ref = $1 AND kimlik <> $2 AND siparis_no IS NOT NULL AND durum NOT IN ('Reddedildi') AND olusturma_zamani > now() - interval '30 days'`, [f.tedarikci_ref, id])).rows[0].n);
+  const kendiliginden = t.talep_eden_ref !== kullanici && f.iban_onayli === true && tutar + otuz <= (await idariOtomatikEsik(c)) && (await idariButceIcinde(c, tutar, id));
+  const durum = kendiliginden ? 'Sipariş Onaylandı' : 'Sipariş Onayında';
+  const sp = `${t.talep_no}-SP${String(await sayac(c, `idari_siparis:${t.talep_no}`)).padStart(2, '0')}`; // YG-1618
+  await c.query(`UPDATE idari_talep SET durum = $8, tedarikci = $2, tedarikci_ref = $3, siparis_tutar_eur = $4, siparis_no = $5, secilen_kart = $6, teslim_plan = $7 WHERE kimlik = $1`, [id, f.ad, f.tedarikci_ref, tutar, sp, f.sira, teslimPlan, durum]);
+  await kartlariKapat(c, { tur: ['İdari Talep Hazırlığı', 'İdari Sipariş Hazırlama'], nesne: id, durum: ['Bekliyor'] });
+  const ozet = `${tl2(tutar)} EUR${otuz > 0 ? ` · Aynı tedarikçiye son 30 günde ${tl2(otuz)} EUR (bölünme kontrolü)` : ''}`;
+  if (kendiliginden) {
+    // Karar istemez: Ticari İşler Direktörüne bilgi gider, kayıt denetim izine düşer.
+    await bildir(c, { olay: `idari-oto-siparis:${id}`, kullanicilar: await rolSahipleri(c, await rolId(c, 'Ticari İşler Direktörü')), baslik: `${sp} · İdari Sipariş Kendiliğinden Onaylandı`, ozet: `${t.konu} · ${f.ad} · ${ozet} · bütçe içinde` });
+    await izYaz(c, { aktor: null, eylem: 'İdari Sipariş Kendiliğinden Onaylandı', nesneTuru: 'İdari Talep', nesneKimligi: id, yeni: { siparisNo: sp, tutar, otuz }, gerekce: 'SDL-M8: eşik ve bütçe içinde, banka hesabı teyitli', sonuc: 'Başarılı', kanal: 'Sistem' });
+  } else await kartAc(c, { tur: SIPARIS, baslik: `${t.talep_no} · ${t.konu}`, ozet, hazirlayan: kullanici, zincir: await siparisZinciri(c, tutar + otuz), nesneTuru: 'İdari Talep', nesneKimligi: id });
+  return { durum, siparisNo: sp, bolunme: otuz > 0, kendiliginden };
+}
+
 kapanisKaydet(IHTIYAC, async (c, k, karar) => {
   // İade edilen talep düzeltilip yeniden gönderilince yeniden ihtiyaç onayına girer.
   if (karar === 'Yeniden Gönder') { await c.query(`UPDATE idari_talep SET durum = 'İhtiyaç Onayında' WHERE kimlik = $1 AND durum = 'İade Edildi'`, [k.nesne_kimligi]); return; }
@@ -64,7 +105,7 @@ export function idariTalepYollari(s: FastifyInstance, b: Baglam) {
     const sorumlu = await rolVar(o.kullanici, [SORUMLU]);
     const { makamLimiti } = await import('./onay_yetkisi.js'); // DNT-98: ekrandaki limit metni parametreden
     const limitler = { tid: await makamLimiti(b.db, 'Ticari İşler Direktörü'), gmy: await makamLimiti(b.db, 'Genel Müdür Yardımcısı') };
-    return { sorumlu, acabilir: !(await ceoMu(b.db, o.kullanici)), limitler, talepler: (await b.db.query(`SELECT kimlik, talep_no, siparis_no, konu, durum, tedarikci, siparis_tutar_eur FROM idari_talep WHERE talep_eden_ref = $1 OR ($2 AND durum IN ('İdari İşlerde', 'Müdürde', 'Sipariş Onayında', 'Sipariş Onaylandı', 'Teslim Alındı')) ORDER BY olusturma_zamani DESC LIMIT 100`, [o.kullanici, sorumlu])).rows };
+    return { sorumlu, acabilir: !(await ceoMu(b.db, o.kullanici)), limitler, otomatikEsik: await idariOtomatikEsik(b.db) /* SDL-M8 */, talepler: (await b.db.query(`SELECT kimlik, talep_no, siparis_no, konu, durum, tedarikci, siparis_tutar_eur FROM idari_talep WHERE talep_eden_ref = $1 OR ($2 AND durum IN ('İdari İşlerde', 'Müdürde', 'Sipariş Onayında', 'Sipariş Onaylandı', 'Teslim Alındı')) ORDER BY olusturma_zamani DESC LIMIT 100`, [o.kullanici, sorumlu])).rows };
   });
 
   // EKS-10 (CEO 19.12.2026): İdari Talebim sayfasındaki tek "Taleplerim" tablosu. Kişinin izin, masraf, özel araç, seyahat, yurt dışı görevlendirme,
@@ -92,24 +133,31 @@ export function idariTalepYollari(s: FastifyInstance, b: Baglam) {
 
   s.post('/idari-talep', oturumlu, async (i, y) => {
     if (await ceoGirisEngeli(b.db, i.oturum!.kullanici, y)) return y; // CEO-1: CEO kayıt girişi yapmaz
-    const o = i.oturum!; const g = (i.body ?? {}) as { konu?: string; gerekce?: string };
+    const o = i.oturum!; const g = (i.body ?? {}) as { konu?: string; gerekce?: string; tahminiTutar?: number | string | null };
     if (o.grup !== 'LGM İç Rolü') return yok(y);
     if (!g.konu?.trim() || !g.gerekce?.trim()) return y.code(400).send({ hata: 'Konu ve gerekçe zorunludur.' });
+    const tahmini = g.tahminiTutar === undefined || g.tahminiTutar === null || g.tahminiTutar === '' ? null : Number(g.tahminiTutar);
+    if (tahmini !== null && !(Number.isFinite(tahmini) && tahmini > 0)) return y.code(400).send({ hata: 'Tahmini tutar sıfırdan büyük olmalıdır.' });
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
       const yil = istanbulYil(); const no = `LGM-ID-${yil}-${String(await sayac(c, `idari_talep:${yil}`)).padStart(4, '0')}`; // YG-1618
-      const r = (await c.query(`INSERT INTO idari_talep (talep_no, talep_eden_ref, konu, gerekce) VALUES ($1,$2,$3,$4) RETURNING kimlik`, [no, o.kullanici, g.konu.trim(), g.gerekce.trim()])).rows[0];
+      // SDL-M8 (CEO 31.12.2026, karar 105): tahmini tutar eşiği (idari_talep_otomatik_onay_esik_eur) aşmıyor ve onaylı bütçeye sığıyorsa ihtiyaç onayı kendiliğinden verilir;
+      // silsileye yalnız bilgi gider. Siparişte gerçek tutar yeniden denetlenir. Tahmini tutar yazılmazsa veya koşul yoksa silsile onayı aynen.
+      const oto = tahmini !== null && tahmini <= (await idariOtomatikEsik(c)) && (await idariButceIcinde(c, tahmini));
+      const r = (await c.query(`INSERT INTO idari_talep (talep_no, talep_eden_ref, konu, gerekce, tahmini_tutar_eur, durum) VALUES ($1,$2,$3,$4,$5,$6) RETURNING kimlik`, [no, o.kullanici, g.konu.trim(), g.gerekce.trim(), tahmini, oto ? 'İdari İşlerde' : 'İhtiyaç Onayında'])).rows[0];
       const zincir = await ihtiyacZinciri(c, o.kullanici);
-      await kartAc(c, { tur: IHTIYAC, baslik: `${no} · ${g.konu.trim()}`, ozet: g.gerekce.trim().slice(0, 200), hazirlayan: o.kullanici, zincir, nesneTuru: 'İdari Talep', nesneKimligi: r.kimlik });
+      if (oto) await kartAc(c, { tur: 'İdari Talep Hazırlığı', kategori: 'gorev', baslik: `${no} · ${g.konu.trim()}`, ozet: 'Talep bütçe içinde kendiliğinden onaylandı; siparişi hazırlayınız.', sahipRol: await rolId(c, SORUMLU), sonZaman: new Date(Date.now() + 8 * 3_600_000), nesneTuru: 'İdari Talep', nesneKimligi: r.kimlik });
+      else await kartAc(c, { tur: IHTIYAC, baslik: `${no} · ${g.konu.trim()}`, ozet: g.gerekce.trim().slice(0, 200), hazirlayan: o.kullanici, zincir, nesneTuru: 'İdari Talep', nesneKimligi: r.kimlik });
       const kisiler = (await Promise.all(zincir.map((z) => rolSahipleri(c, z)))).flat();
-      await bildir(c, { olay: `idari-talep:${r.kimlik}`, kullanicilar: kisiler, baslik: `${no} · İdari Talep Açıldı` }); // YG-1619: silsileye aynı anda bilgi
-      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'İdari Talep', nesneTuru: 'İdari Talep', nesneKimligi: r.kimlik, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      await bildir(c, { olay: `idari-talep:${r.kimlik}`, kullanicilar: kisiler, baslik: `${no} · İdari Talep ${oto ? 'Kendiliğinden Onaylandı' : 'Açıldı'}`, ozet: oto ? `${g.konu.trim()} · Tahmini ${tl2(tahmini!)} EUR · bütçe içinde (bilgi)` : undefined }); // YG-1619: silsileye aynı anda bilgi
+      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: oto ? 'İdari Talep Kendiliğinden Onaylandı' : 'İdari Talep', nesneTuru: 'İdari Talep', nesneKimligi: r.kimlik, yeni: tahmini !== null ? { tahmini } : undefined, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
-      return { kimlik: r.kimlik, talepNo: no };
+      return { kimlik: r.kimlik, talepNo: no, durum: oto ? 'İdari İşlerde' : 'İhtiyaç Onayında', kendiliginden: oto };
     } catch (h) { await c.query('ROLLBACK').catch(() => {}); throw h; } finally { c.release(); }
   });
 
+  // SDL-M8: yeni talepte sipariş tek formda (/satin-alma) sunulur; bu uç BT şartnamesi beklenen ve eski "Müdürde" kayıtlar içindir.
   // YG-1620: siparişe dönüştürme ve onaya sunma İdari İşler Uzmanında; tedarikçi ve tutar seçilen fiyat kartından gelir.
   // Kart geçerliliği, BT alımında Bilgi İşlem şartnamesi ve bölünme kontrolü (aynı tedarikçiye 30 günlük toplam) uygulanır; son onay makamı toplam tutara göre belirlenir.
   s.post('/idari-talep/:id/siparis', oturumlu, async (i, y) => {
@@ -121,20 +169,10 @@ export function idariTalepYollari(s: FastifyInstance, b: Baglam) {
       const t = (await c.query(`SELECT talep_no, konu, durum, kategori, bt_sartname FROM idari_talep WHERE kimlik = $1 FOR UPDATE`, [id])).rows[0];
       const dur = async (k: number, h: string) => { await c.query('ROLLBACK'); return y.code(k).send({ hata: h }); };
       if (!t || t.durum !== 'Müdürde') return dur(409, 'Talep sipariş hazırlama aşamasında değildir.');
-      const f = (await c.query(`SELECT f.sira, f.tutar_eur, f.gecerlilik::text, f.tedarikci_ref, d.ad FROM idari_fiyat_karti f JOIN idari_tedarikci d ON d.kimlik = f.tedarikci_ref WHERE f.talep_ref = $1 AND f.sira = $2`, [id, Number(g.kart)])).rows[0];
-      if (!f) return dur(400, 'Fiyat kartını seçiniz.');
-      if (f.gecerlilik < istanbulBugun()) return dur(409, 'Seçilen fiyat kartının geçerliliği dolmuştur.');
-      if (t.kategori === 'Bilgi Teknolojisi' && !t.bt_sartname) return dur(409, 'Bilgi İşlem teknik şartnamesi bekleniyor.');
-      if (!g.teslimPlan || !/^\d{4}-\d{2}-\d{2}$/.test(g.teslimPlan)) return dur(400, 'Planlanan teslim tarihini giriniz.');
-      const tutar = Number(f.tutar_eur);
-      const otuz = Number((await c.query(`SELECT coalesce(sum(siparis_tutar_eur), 0) n FROM idari_talep WHERE tedarikci_ref = $1 AND kimlik <> $2 AND siparis_no IS NOT NULL AND durum NOT IN ('Reddedildi') AND olusturma_zamani > now() - interval '30 days'`, [f.tedarikci_ref, id])).rows[0].n);
-      const sp = `${t.talep_no}-SP${String(await sayac(c, `idari_siparis:${t.talep_no}`)).padStart(2, '0')}`; // YG-1618
-      await c.query(`UPDATE idari_talep SET durum = 'Sipariş Onayında', tedarikci = $2, tedarikci_ref = $3, siparis_tutar_eur = $4, siparis_no = $5, secilen_kart = $6, teslim_plan = $7 WHERE kimlik = $1`, [id, f.ad, f.tedarikci_ref, tutar, sp, f.sira, g.teslimPlan]);
-      await kartlariKapat(c, { tur: ['İdari Talep Hazırlığı', 'İdari Sipariş Hazırlama'], nesne: id, durum: ['Bekliyor'] });
-      const ozet = `${tutar.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} EUR${otuz > 0 ? ` · Aynı tedarikçiye son 30 günde ${otuz.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} EUR (bölünme kontrolü)` : ''}`;
-      await kartAc(c, { tur: SIPARIS, baslik: `${t.talep_no} · ${t.konu}`, ozet, hazirlayan: o.kullanici, zincir: await siparisZinciri(c, tutar + otuz), nesneTuru: 'İdari Talep', nesneKimligi: id });
+      const r = await idariSiparisSun(c, id, Number(g.kart), g.teslimPlan, o.kullanici);
+      if ('hata' in r) return dur(r.hata[0], r.hata[1]);
       await c.query('COMMIT');
-      return { durum: 'Sipariş Onayında', siparisNo: sp, bolunme: otuz > 0 };
+      return r;
     } catch (h) { await c.query('ROLLBACK').catch(() => {}); throw h; } finally { c.release(); }
   });
 

@@ -79,9 +79,11 @@ export function idariEkYollari(s: FastifyInstance, b: Baglam) {
     };
   });
 
-  // YG-1617: satın alma talebi teknik şart, miktar ve en az bir fiyat kartıyla Müdüre gider; siparişe dönüştürme Müdürdedir.
+  // YG-1617: satın alma talebi teknik şart, miktar ve en az bir fiyat kartıyla hazırlanır.
+  // SDL-M8 (CEO 31.12.2026, karar 105): talep ve sipariş tek form. Formda seçilen fiyat kartı ve planlanan teslim tarihi de yazılırsa sipariş aynı adımda sunulur
+  // (eşik ve bütçe içindeyse kendiliğinden onaylanır); ayrı "Sipariş Hazırlama" adımı ve kartı yoktur. Bilgi Teknolojisi alımında şartname beklenir, sipariş sonra sunulur.
   s.post('/idari-talep/:id/satin-alma', oturumlu, async (i, y) => {
-    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { kategori?: string; teknikSart?: string; miktar?: number; kartlar?: { tedarikci?: string; tutar?: number; gecerlilik?: string }[] };
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { kategori?: string; teknikSart?: string; miktar?: number; kartlar?: { tedarikci?: string; tutar?: number; gecerlilik?: string }[]; secilen?: number; teslimPlan?: string };
     if (!UUID.test(id) || !(await rolVar(o.kullanici, [SOR]))) return yok(y);
     const t = (await b.db.query(`SELECT talep_no, konu, durum FROM idari_talep WHERE kimlik = $1`, [id])).rows[0]; if (!t) return yok(y);
     if (t.durum !== 'İdari İşlerde') return y.code(409).send({ hata: 'Talep satın alma aşamasında değildir.' });
@@ -95,6 +97,13 @@ export function idariEkYollari(s: FastifyInstance, b: Baglam) {
       for (const [n, k] of kartlar.entries()) await c.query(`INSERT INTO idari_fiyat_karti (talep_ref, sira, tedarikci_ref, tutar_eur, gecerlilik) VALUES ($1,$2,$3,$4,$5)`, [id, n + 1, k.tedarikci, Number(k.tutar), k.gecerlilik]);
       await c.query(`UPDATE idari_talep SET durum = 'Müdürde', kategori = $2, teknik_sart = $3, miktar = $4, hazirlayan_ref = $5, satin_alma_zamani = now() WHERE kimlik = $1`, [id, g.kategori === 'Bilgi Teknolojisi' ? 'Bilgi Teknolojisi' : 'Genel', g.teknikSart.trim(), Number(g.miktar), o.kullanici]);
       await kartKapat(c, 'İdari Talep Hazırlığı', id);
+      if (g.teslimPlan && g.kategori !== 'Bilgi Teknolojisi') {
+        const { idariSiparisSun } = await import('./idari_talep.js');
+        const r = await idariSiparisSun(c, id, Number(g.secilen ?? 1), g.teslimPlan, o.kullanici);
+        if ('hata' in r) { await c.query('ROLLBACK'); return y.code(r.hata[0]).send({ hata: r.hata[1] }); }
+        await c.query('COMMIT');
+        return r;
+      }
       await kartAc(c, { tur: 'İdari Sipariş Hazırlama', kategori: 'gorev', baslik: `${t.talep_no} · ${t.konu}`, ozet: `${kartlar.length} fiyat kartı`, sahipRol: await rolId(c, MUD), nesneTuru: 'İdari Talep', nesneKimligi: id });
       if (g.kategori === 'Bilgi Teknolojisi') await kartAc(c, { tur: 'BT Teknik Şartnamesi', kategori: 'gorev', baslik: `${t.talep_no} · Teknik Şartname`, ozet: g.teknikSart.trim().slice(0, 200), sahipRol: await rolId(c, 'Bilgi İşlem Uzmanı'), nesneTuru: 'İdari Talep', nesneKimligi: id });
       await c.query('COMMIT');
@@ -133,7 +142,8 @@ export function idariEkYollari(s: FastifyInstance, b: Baglam) {
     await kartlariKapat(b.db, { tur: 'İdari Uyarı', nesneBenzer: `teslim%:${id}`, durum: ['Bekliyor'] });
     return { eslesme: es };
   });
-  // İdari tedarikçi listesi; IBAN değişikliği Muhasebe ve Finans onayına gider.
+  // İdari tedarikçi listesi. SDL-M8: banka teyidi tedarikçi kaydında bir kez yapılır (Ticari İşler Direktörü, bağımsız kanal); siparişte yeniden istenmez.
+  // Kayıtlı IBAN değişirse teyit düşer ve yeniden istenir; teyitsiz tedarikçiye sipariş kendiliğinden onaylanmaz.
   s.post('/idari-tedarikci', oturumlu, async (i, y) => {
     const o = i.oturum!; if (!(await rolVar(o.kullanici, [SOR, MUD]))) return yok(y);
     const g = (i.body ?? {}) as { kimlik?: string; ad?: string; vergiNo?: string; iletisim?: string; iban?: string };

@@ -1454,7 +1454,7 @@
    {
     "kod": "A30-2",
     "ad": "Talepler",
-    "aciklama": "Bu sayfada sizi bekleyen idari talepleri, seyahat rezervasyonlarını ve teslim girişi bekleyen siparişleri tek Bekleyen Talepler listesinde, en acil olan üstte görür; satın alma talebini satırdaki İşle düğmesiyle açılan formda teknik şart, miktar ve fiyat kartıyla hazırlarsınız."
+    "aciklama": "Bu sayfada sizi bekleyen idari talepleri, seyahat rezervasyonlarını ve teslim girişi bekleyen siparişleri tek Bekleyen Talepler listesinde, en acil olan üstte görür; satın alma talebini satırdaki İşle düğmesiyle açılan formda teknik şart, miktar ve fiyat kartıyla hazırlar, aynı formda fiyat kartını seçip planlanan teslim tarihini yazarak siparişi onaya gönderirsiniz (talep ve sipariş tek form). Eşik ve bütçe içinde, banka hesabı teyitli tedarikçiye verilen sipariş kendiliğinden onaylanır."
    },
    {
     "kod": "A30-3",

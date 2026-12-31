@@ -2246,11 +2246,11 @@
 },
 {
 "t": "m",
-"m": "Talebi açan personelin ilk amirinden başlayıp son karar makamınca ihtiyaç bakımından onaylanan idari talepleri (talep açıldığında silsileye bilgi gider) YATONET 360'ta LGM-ID-YYYY-NNNN numarasıyla kayda alır; satın alma talebini teknik şart, miktar ve en az bir fiyat kartıyla (kapsam, birim, masraf, kur, vade, geçerlilik) hazırlar."
+"m": "Talebi açan personelin ilk amirinden başlayıp son karar makamınca ihtiyaç bakımından onaylanan idari talepleri (talep açıldığında silsileye bilgi gider) YATONET 360'ta LGM-ID-YYYY-NNNN numarasıyla kayda alır; satın alma talebini teknik şart, miktar ve en az bir fiyat kartıyla (kapsam, birim, masraf, kur, vade, geçerlilik) hazırlar; talep ve sipariş tek formdadır, aynı formda fiyat kartını seçip planlanan teslim tarihini yazarak siparişi sunar (SDL-M8)."
 },
 {
 "t": "m",
-"m": "İhtiyaç onayından geçen idari tedarik taleplerini talep no-SPnn numaralı satın alma siparişine dönüştürür; siparişi limitleriyle onaya sunar ({{p:limit_tid_eur}} EUR'ya kadar Ticari İşler Direktörü, {{p:limit_gmy_eur}} EUR'ya kadar GMY, üzeri CEO); işlemi parçalayarak limit aşımını gizlemez."
+"m": "İhtiyaç onayından geçen idari tedarik taleplerini talep no-SPnn numaralı satın alma siparişine dönüştürür; siparişi limitleriyle onaya sunar ({{p:limit_tid_eur}} EUR'ya kadar Ticari İşler Direktörü, {{p:limit_gmy_eur}} EUR'ya kadar GMY, üzeri CEO); işlemi parçalayarak limit aşımını gizlemez. SDL-M8: aynı tedarikçiye son 30 gün toplamı {{p:idari_talep_otomatik_onay_esik_eur}} EUR'yu aşmayan, idari bütçe içinde kalan ve banka hesabı teyitli tedarikçiye verilen sipariş kendiliğinden onaylanır; Ticari İşler Direktörüne bilgi gider. Siparişi talep eden kendisi hazırlarsa kendiliğinden onay yoktur."
 },
 {
 "t": "m",

@@ -1,0 +1,2 @@
+-- SDL-M8 (0709) doğrulaması: kendiliğinden onay eşiği ve tahmini tutar sütunu yerindedir.
+SELECT EXISTS (SELECT 1 FROM sistem_parametresi WHERE kod = 'idari_talep_otomatik_onay_esik_eur') AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'idari_talep' AND column_name = 'tahmini_tutar_eur') AS tamam, 'SDL-M8: idari_talep_otomatik_onay_esik_eur, idari_talep.tahmini_tutar_eur' AS ad;
