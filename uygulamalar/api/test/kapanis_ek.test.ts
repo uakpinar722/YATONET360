@@ -42,7 +42,9 @@ describe('dosya performans değerlendirmesi (YG-785, YG-786)', () => {
     expect((await o.ist('POST', u, kk, G)).statusCode).toBe(200); expect((await o.ist('POST', u, kk, G)).statusCode).toBe(409);
     expect((await o.kart('Dosya Performans Değerlendirmesi', d)).durum).toBe('Tamamlandı');
     expect((await o.karar((await o.kart('Dosya Performans Onayı', d)).kimlik, 'km', 'Gerekçeyle İade Et', 'Eksik')).statusCode).toBe(200);
+    expect(await o.kart('Dosya Performans Değerlendirmesi', d)).toMatchObject({ durum: 'Bekliyor', sahip_kullanici_ref: o.K.kk }); // T3-235: iadede hazırlayana görev
     expect((await o.ist('POST', u, kk, { ...G, sapma: 'Düzeltildi' })).statusCode).toBe(200);
+    expect((await o.kart('Dosya Performans Değerlendirmesi', d)).durum).toBe('Tamamlandı');
     const son = (await o.sup.query(`SELECT kimlik FROM is_karti WHERE tur = 'Dosya Performans Onayı' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [d])).rows[0].kimlik;
     expect((await o.karar(son, 'km', 'Onayla')).statusCode).toBe(200);
     const v = (await o.ist('GET', u, kk)).json(); expect(v.kayit).toMatchObject({ durum: 'Onaylandı', sapma_nedeni: 'Düzeltildi' }); expect(v.ilkSeferde).toEqual({ n: 0, k: 0 });

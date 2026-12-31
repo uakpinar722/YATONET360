@@ -95,7 +95,15 @@ export async function performansKarari(db: Db, dosya: string, simdi = new Date()
 
 kapanisKaydet(ONAY, async (c, k, karar, yapan) => {
   if (karar === 'Onayla') await c.query(`UPDATE dosya_performans SET durum = 'Onaylandı', onaylayan_ref = $2, onay_zamani = now() WHERE dosya_ref = $1 AND durum = 'Onayda'`, [k.nesne_kimligi, yapan]);
-  else if (['Reddet', 'Gerekçeyle İade Et'].includes(karar)) await c.query(`UPDATE dosya_performans SET durum = 'İade' WHERE dosya_ref = $1 AND durum = 'Onayda'`, [k.nesne_kimligi]);
+  else if (['Reddet', 'Gerekçeyle İade Et'].includes(karar)) {
+    const r = (await c.query(`UPDATE dosya_performans SET durum = 'İade' WHERE dosya_ref = $1 AND durum = 'Onayda' RETURNING degerlendiren_ref, kendiliginden`, [k.nesne_kimligi])).rows[0];
+    // T3-235: iade edilen değerlendirme için hazırlayana (kendiliğinden oluştuysa dosyanın Kalite Uzmanına, yoksa role) yeniden değerlendirme görevi açılır.
+    if (r) {
+      const d = (await c.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [k.nesne_kimligi])).rows[0];
+      const kk = r.kendiliginden ? (await c.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = $2 AND bitis_zamani IS NULL LIMIT 1`, [k.nesne_kimligi, KK])).rows[0]?.kullanici_ref as string | undefined : r.degerlendiren_ref as string | undefined;
+      await kartAc(c, { tur: GOREV, kategori: 'gorev', baslik: `${d.dosya_no} · Dosya Performans Değerlendirmesi`, ozet: `Değerlendirme ${karar === 'Reddet' ? 'reddedildi' : 'gerekçeyle iade edildi'}; kart açıklamasındaki gerekçeye göre düzeltip yeniden gönderiniz.`, oncelik: 'Yüksek', sonZaman: await isGunuSonu(c, new Date(), 2), nesneTuru: 'Dosya', nesneKimligi: String(k.nesne_kimligi), ...(kk ? { sahipKullanici: kk } : { sahipRol: (await rolId(c, KK)) ?? undefined }) });
+    }
+  }
 });
 
 /** YG-1541: Operasyon Müdürü kontrol eder, Operasyon Müdürü onaylar; onaysız özet BLD-77'ye eklenmez. */
