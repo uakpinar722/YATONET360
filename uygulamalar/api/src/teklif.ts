@@ -676,9 +676,12 @@ export async function teklifOnayaEngeli(db: Db, t: Record<string, any>): Promise
   return null;
 }
 
-/** F4 (ADM-1 A): teklif keşif paketinden mi geldi (paketin cetveliyle hazırlanmış ana Fiyat Teklifi; paket iade edilmemiş ve yerine geçmemiş). */
+/**
+ * F4 (ADM-1 A): teklif keşif paketinden mi geldi (paketin cetveliyle hazırlanmış ana Fiyat Teklifi; paket iade edilmemiş ve yerine geçmemiş).
+ * T3-144: ek keşif paketinden doğan Ek Fiyat Teklifi (F6-K2, ana teklife bağlı) da paketlidir; onayında ana teklifteki gibi doğrudan Dış Gönderim Teyidi açılır.
+ */
 export async function paketliTeklifMi(db: Db, t: { cetvel_ref?: string | null; teklif_turu?: string; ana_teklif_ref?: string | null }): Promise<boolean> {
-  if (!t.cetvel_ref || t.teklif_turu !== 'Fiyat Teklifi' || t.ana_teklif_ref) return false;
+  if (!t.cetvel_ref || !(t.teklif_turu === 'Fiyat Teklifi' ? !t.ana_teklif_ref : t.teklif_turu === 'Ek Fiyat Teklifi' && Boolean(t.ana_teklif_ref))) return false;
   return Boolean((await db.query(`SELECT 1 FROM kesif_paketi WHERE cetvel_ref = $1 AND durum IN ('Kontrolde', 'Onaylandı') LIMIT 1`, [t.cetvel_ref])).rowCount);
 }
 
@@ -694,7 +697,7 @@ export async function teklifGonderimiHazirla(c: PoolClient, t: Record<string, an
   const sg = (await c.query(`SELECT s.sigorta_hasar_dosya_no, s.sigortaci_adi, p.eposta FROM dosya_sigorta_kaydi s LEFT JOIN dosya_tarafi p ON p.kimlik = s.sigorta_taraf_ref WHERE s.dosya_ref = $1`, [t.dosya_ref])).rows[0];
   if (!sg?.eposta && !(await c.query(`SELECT 1 FROM sigorta_kullanici WHERE lower(sigortaci_adi) = lower($1) LIMIT 1`, [sg?.sigortaci_adi ?? ''])).rowCount) return { engel: 'Sigorta şirketinin e-posta adresi bekleniyor; dosya ayrıntısından girilmesini rica ederiz.' };
   const son = await isGunuSonu(c, new Date(), await parametre(c, 'sigorta_karar_is_gunu'));
-  const gonderim = await sigortayaHazirla(c, { dosya: t.dosya_ref, tur: 'Fiyat Teklifi', nesne: t.kimlik, alici: sg?.eposta ?? null, konu: `${t.dosya_no} Teklif`, metin: await bld71(c, t as { dosya_no: string }, sg, son), acil: true, sorumlu, veri: { alicilar: ['Sigorta', ...((await dosyaEksperleri(c, t.dosya_ref)).length ? ['Eksper'] : [])] } });
+  const gonderim = await sigortayaHazirla(c, { dosya: t.dosya_ref, tur: 'Fiyat Teklifi', nesne: t.kimlik, alici: sg?.eposta ?? null, konu: `${t.dosya_no} ${t.teklif_turu === 'Ek Fiyat Teklifi' ? 'Ek Fiyat Teklifi' : 'Teklif'}` /* T3-144: ek teklifin konusu ve teyit kartı başlığı */, metin: await bld71(c, t as { dosya_no: string }, sg, son), acil: true, sorumlu, veri: { alicilar: ['Sigorta', ...((await dosyaEksperleri(c, t.dosya_ref)).length ? ['Eksper'] : [])] } });
   return { gonderim };
 }
 
@@ -712,7 +715,7 @@ export async function teklifOnayaGonder(c: PoolClient, t: Record<string, any>, i
   // F4 (CEO 26.12.2026, ADM-1 A): keşif paketinden gelen teklifin parasal onayı ayrı "Fiyat Teklifi Onayı" adımı değildir; keşif paketinin LGM ortak onay kartında
   // üçüncü imza olarak verilir. Kart türü, zincir (tutar kademesi, görev ayrılığı, son onayda doğrulama kodu) aynıdır; başlık ve hedef keşif paketidir.
   const paketli = await paketliTeklifMi(c, t);
-  await kartAc(c, { tur: 'Fiyat Teklifi', oncelik: t.oncelik, baslik: paketli ? `${t.dosya_no} · Keşif Paketi · Parasal Onay (${t.teklif_no})` : `${t.teklif_no} · Fiyat Teklifi Onayı`, ozet: `${tutar(Number(t.onay_limit_tutari_eur))} EUR (KDV hariç)${paketli ? ' · Teknik onay: Operasyon Müdürü ve Teknik Müdür (ortak onay) · Üçüncü imza: parasal onay' : ''}`, hazirlayan: t.hazirlayan_ref, zincir, tutar: kum, belgeSurumu: `${t.teklif_no} Rev.${t.surum_no}`, nesneTuru: 'Teklif', nesneKimligi: t.kimlik });
+  await kartAc(c, { tur: 'Fiyat Teklifi', oncelik: t.oncelik, baslik: paketli ? `${t.dosya_no} · ${t.teklif_turu === 'Ek Fiyat Teklifi' ? 'Ek Keşif Paketi' : 'Keşif Paketi'} · Parasal Onay (${t.teklif_no})` : `${t.teklif_no} · Fiyat Teklifi Onayı`, ozet: `${tutar(Number(t.onay_limit_tutari_eur))} EUR (KDV hariç)${paketli ? ' · Teknik onay: Operasyon Müdürü ve Teknik Müdür (ortak onay) · Üçüncü imza: parasal onay' : ''}`, hazirlayan: t.hazirlayan_ref, zincir, tutar: kum, belgeSurumu: `${t.teklif_no} Rev.${t.surum_no}`, nesneTuru: 'Teklif', nesneKimligi: t.kimlik });
   await izYaz(c, { aktor: iz.aktor, oturum: iz.oturum, eylem: 'Teklif Onaya Gönderildi', nesneTuru: 'Teklif', nesneKimligi: t.kimlik, yeni: { kumulatif: kum, sonMakam: son }, sonuc: 'Başarılı', adres: iz.adres, iliski: iz.iliski });
   return { sonMakam: son, kumulatif: kum };
 }
@@ -1088,7 +1091,7 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
       // YG-443: sigorta şirketi portal kullanmak zorunda değildir; e-posta da portal kullanıcısı da yoksa teklif kimseye ulaşmaz.
       if (!sg?.eposta && !(await c.query(`SELECT 1 FROM sigorta_kullanici WHERE lower(sigortaci_adi) = lower($1) LIMIT 1`, [sg?.sigortaci_adi ?? ''])).rowCount) throw Object.assign(new Error('Sigorta şirketinin e-posta adresi bekleniyor; dosya ayrıntısından girilmesini rica ederiz.'), { statusCode: 409 });
       const son = await isGunuSonu(c, new Date(), await parametre(c, 'sigorta_karar_is_gunu'));
-      const gonderim = await sigortayaHazirla(c, { dosya: t.dosya_ref, tur: 'Fiyat Teklifi', nesne: t.kimlik, alici: sg?.eposta ?? null, konu: `${t.dosya_no} Teklif`, metin: await bld71(c, t, sg, son), acil: true, sorumlu: o.kullanici, veri: { alicilar: ['Sigorta', ...((await dosyaEksperleri(c, t.dosya_ref)).length ? ['Eksper'] : [])] } }); // AÇ-6: kart başlığında alıcılar (teklif eksperine de gider, F2b)
+      const gonderim = await sigortayaHazirla(c, { dosya: t.dosya_ref, tur: 'Fiyat Teklifi', nesne: t.kimlik, alici: sg?.eposta ?? null, konu: `${t.dosya_no} ${t.teklif_turu === 'Ek Fiyat Teklifi' ? 'Ek Fiyat Teklifi' : 'Teklif'}` /* T3-144: ek teklifin konusu ve teyit kartı başlığı */, metin: await bld71(c, t, sg, son), acil: true, sorumlu: o.kullanici, veri: { alicilar: ['Sigorta', ...((await dosyaEksperleri(c, t.dosya_ref)).length ? ['Eksper'] : [])] } }); // AÇ-6: kart başlığında alıcılar (teklif eksperine de gider, F2b)
       return { durum: 'Teyit Bekliyor', gonderim };
     });
     // YG-204: yeniden değerlendirme sürerken aynı kalemler yat sahibine ayrıca sunulmaz; aynı iş iki kez onaylanmasın.
