@@ -9,7 +9,7 @@ import { Blok, DosyaBaglami, OturumBaglami, bekleyenSayilari } from './SiradakiA
 import { FotografListesi } from './FotografListesi';
 import { bolumAc } from './DosyaBag';
 import { bekleyenIhbar, ihbarAlindi } from './DosyaBag';
-import { BILINMIYOR, MARKA_YARDIM, MarkaAra, MarkaModelAlani, markaHazir, type MarkaGirdisi } from './YatMarka';
+import { BILINMIYOR, MARKA_YARDIM, MarkaAra, MarkaModelAlani, MarkaYonlendirme, markaHazir, type MarkaGirdisi } from './YatMarka';
 import { TahrikSecimi, tahrikEksik } from './TahrikSecimi';
 import { DurumSatiri } from './DurumSatiri';
 import { Aciklama, ay } from './Aciklama';
@@ -269,9 +269,8 @@ function IhbarFormu({ bitti }: { bitti: (id?: string) => void }) {
           <div><label htmlFor="i-dm">3. Marka (Listede Olmayan)</label><input id="i-dm" value={dMarka} onChange={(e) => setDMarka(e.target.value)} /></div>
           <div><label htmlFor="i-dmo">Model (Listede Olmayan)</label><input id="i-dmo" value={dModel} onChange={(e) => setDModel(e.target.value)} /></div>
         </>}
-        {diger ? <button type="button" className="btn2 kucuk birincil cerceve mm-dugme mm-d1" onClick={() => { setDiger(false); setDMarka(''); setDModel(''); }}>Listeye Dön</button>
-          : <button type="button" className="btn2 kucuk birincil cerceve mm-dugme mm-d1" onClick={() => { setDiger(true); setModelId(''); }}>Marka veya model listede yok</button>}
-        <button type="button" className="btn2 kucuk birincil cerceve mm-dugme mm-d2" onClick={() => { setDiger(true); setModelId(''); setMarka(''); setDMarka(BILINMIYOR); setDModel(BILINMIYOR); }}>Marka / model bilinmiyor</button>
+        {/* MRK-3 (CEO 31.12.2026): iki düğme yerine "Listede bulamazsanız: Elle Yaz · Bilinmiyor" yönlendirme satırı; davranış aynı */}
+        <MarkaYonlendirme elle={diger} listeyeDon={() => { setDiger(false); setDMarka(''); setDModel(''); }} elleYaz={() => { setDiger(true); setModelId(''); }} bilinmiyor={() => { setDiger(true); setModelId(''); setMarka(''); setDMarka(BILINMIYOR); setDModel(BILINMIYOR); }} />
       </div></>}
       {secili?.boy_m ? <Aciklama>{`Boy: ${ay(secili.boy_m)} m (Katalogdan – Teyit Bekliyor)`}</Aciklama> : <><label htmlFor="i-boy">4. Yaklaşık Boy (m)</label><input id="i-boy" inputMode="decimal" value={boy} onChange={(e) => setBoy(e.target.value)} /></>}
       {secili?.govde_malzemesi ? <Aciklama>{`Gövde: ${ay(secili.govde_malzemesi)} (Katalogdan – Teyit Bekliyor)`}</Aciklama> : <><label htmlFor="i-govde">5. Gövde Malzemesi</label><select id="i-govde" value={govde} onChange={(e) => setGovde(e.target.value)}>{s.govde.map((x) => <option key={x}>{x}</option>)}</select></>}
@@ -324,6 +323,9 @@ function YurtDisiIsaretle({ id, yap }: { id: string; yap: (f: () => Promise<any>
  */
 /** NET-1: açılış formundaki eksik adının alan kimliği (Eksikleri Tamamla). */
 const ACILIS_ALAN: Record<string, string> = { 'Mükerrerlik kararı': 'm-karar', 'Ayrı olay gerekçesi': 'm-g', 'Doğrulamanın dayanağı': 'y-d', 'Sigorta şirketi': 'a-sg', 'Sigorta hasar dosya no': 'a-hn', 'Eksperin e-postası (yalnız adla eksper bağlanmaz)': 'a-ee', 'İzinli ve yasak işler': 'a-ko', 'Yeniden değerlendirme tarihi': 'a-t', 'Gerekçe': 'a-gr', 'Eksik alan gerekçesi': 'a-e', 'Tamamlama tarihi': 'a-t', 'Diğer tahrik türü': 'a-yt-d', 'Açılış özeti': 'a-o' };
+/** KLP-1 (CEO 31.12.2026): kalıp ölçüleri açıklamaları. */
+const KALIP_GENISLIK_YARDIM = "Teknenin en geniş yerindeki gövde genişliği; ruhsat veya tonilato belgesinde 'kalıp genişliği' olarak yazar.";
+const KALIP_DERINLIK_YARDIM = "Güverteden omurgaya gövde derinliği; ruhsat veya tonilato belgesinde 'kalıp derinliği' olarak yazar.";
 /**
  * HZM-1 (CEO 30.12.2026): hizmet türü seçenekleri resmî değer listesinden (LST_HIZMET_TURU). Açıklama yalnız listede tanımı olan türler için yazılır (kaynak: değer
  * listesinin açıklama sütunu); Hasar onarımı, Teknik servis ve Koruyucu müdahale için kaynakta tanım yoktur, uydurulmaz. Türü dosya açıldıktan sonra düzelten bir yol
@@ -706,7 +708,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
         {yatEksik.length > 0 && <DurumSatiri tur="dikkat" bas={`${yatEksik.length} yat bilgisi eksik`} alanlar={yatEksik}>Teklif aşamasına geçiş bunu bekler. Yalnız eksikleri girip kaydediniz; kayıtlı bilgiler korunur.</DurumSatiri>}{/* NET-1 */}
           {/* YTD-1 (CEO 30.12.2026): satır başına üç alan (orta ekranda iki, telefonda bir): Marka · Model · Yat Tipi (altında MRK-1 seçenekleri), Boy · Gövde · Tahrik,
               Bayrak · kaynak; Kalıp ölçüleri; tek "Yat Bilgisini Kaydet" (marka-model ve teknik bilgiler aynı uç noktaya tek istekte gider), ardından Vazgeç. */}
-          <MarkaModelAlani id={`ym-${id}`} deger={yMarka} degis={setYMarka} mevcut={[d.yat.marka, d.yat.model].filter(Boolean).join(' ')}
+          <MarkaModelAlani id={`ym-${id}`} deger={yMarka} degis={setYMarka} mevcut={{ marka: d.yat.marka, model: d.yat.model }}
             ucuncu={<div><label htmlFor="y-tp">Yat Tipi</label><select id="y-tp" value={yTip ?? d.yat.tur ?? ''} onChange={(e) => setYTip(e.target.value)}><option value="">Seçiniz</option>{[...new Set([...(d.yat.tur && !yatTurleri.includes(d.yat.tur) ? [d.yat.tur] : []), ...yatTurleri])].map((x) => <option key={x}>{x}</option>)}</select></div>} />
           <div className="form-uc">
             <div><label htmlFor="y-b">Boy (m)</label><input id="y-b" inputMode="decimal" value={boy} onChange={(e) => setBoy(e.target.value)} /></div>
@@ -717,7 +719,8 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
             <div><label htmlFor="y-by">Bayrak</label><UlkeSecimi id="y-by" deger={yBayrak ?? d.yat.bayrak ?? ''} degis={setYBayrak} />{/* LST-1 */}</div>
             <div><label htmlFor="y-k">Boy ve Gövde Bilgisi Nereden Alındı?</label><select id="y-k" value={kaynak.startsWith('Diğer') ? 'Diğer' : kaynak} onChange={(e) => setKaynak(e.target.value === 'Diğer' ? 'Diğer: ' : e.target.value)}>{['Ruhsat', 'Telefon (kaptan / yat sahibi)', 'Teknik Uzman keşfi', 'Diğer'].map((x) => <option key={x}>{x}</option>)}</select>{kaynak.startsWith('Diğer') && <><label htmlFor="y-kd">Diğer Kaynak</label><input id="y-kd" required placeholder="Bilginin kaynağını yazınız" value={kaynak.replace(/^Diğer:? ?/, '')} onChange={(e) => setKaynak(`Diğer: ${e.target.value}`)} /></>}</div>
           </div>
-          <div className="form-uc"><div><label htmlFor="y-gn">Kalıp Genişliği (m)</label><input id="y-gn" inputMode="decimal" value={gnsl} onChange={(e) => setGnsl(e.target.value)} /></div><div><label htmlFor="y-dr">Kalıp Derinliği (m)</label><input id="y-dr" inputMode="decimal" value={drn} onChange={(e) => setDrn(e.target.value)} /></div></div>
+          {/* KLP-1 (CEO 31.12.2026): "Kalıp" terimi anlaşılmıyordu; etiket önce genel adı söyler, ? açıklaması belgede nasıl yazdığını anlatır. İkisi isteğe bağlı. */}
+          <div className="form-uc"><div><label htmlFor="y-gn">Genişlik (Kalıp, m) <span className="istege-bagli">(İsteğe Bağlı)</span> <SoruIpucu metin={KALIP_GENISLIK_YARDIM} etiket="Genişlik" /></label><input id="y-gn" inputMode="decimal" value={gnsl} onChange={(e) => setGnsl(e.target.value)} /></div><div><label htmlFor="y-dr">Derinlik (Kalıp, m) <span className="istege-bagli">(İsteğe Bağlı)</span> <SoruIpucu metin={KALIP_DERINLIK_YARDIM} etiket="Derinlik" /></label><input id="y-dr" inputMode="decimal" value={drn} onChange={(e) => setDrn(e.target.value)} /></div></div>
           {(() => {
             const markaYarim = (yMarka.markaDiger !== undefined || yMarka.modelDiger !== undefined) && !markaHazir(yMarka);
             const eksik = [yTahrikBos && 'Diğer tahrik türü', markaYarim && 'Marka ve model (listede olmayan)'].filter((x): x is string => Boolean(x));

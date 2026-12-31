@@ -2773,3 +2773,11 @@ table.pk-gosterge td:nth-child(3) .rozet { white-space: normal; text-align: left
 .olay-makamlar { display: flex; flex-wrap: wrap; gap: 6px; }
 .olay-makamlar .rozet { margin: 0; }
 .olay-kart > .dugmeler { margin-top: 2px; gap: 10px; }
+/* MRK-3 (CEO 31.12.2026): Marka / Model altında tek satırlık yönlendirme ("Listede bulamazsanız: Elle Yaz · Bilinmiyor"); kutularla aynı ızgarada, Marka sütunundan başlar
+   ve Marka + Model genişliğini kaplar (Yat Tipi üçüncü sütunda kalır); telefonda tek sütun. Kayıtlı marka ve model etikette değil, alanın üstünde ayrı bilgi satırında. */
+.mm-izgara > .mm-yonlendir { grid-row: 2; grid-column: 1 / 3; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 8px; }
+.mm-yonlendir .mm-yon-et { font-size: 13.5px; color: var(--gri); text-align: left; }
+.mm-yonlendir .secim-cip { min-height: 30px; padding: 3px 12px; }
+@media (max-width: 640px) { .mm-izgara > .mm-yonlendir { grid-row: auto; grid-column: 1; } }
+.mm-kayitli { margin: 10px 0 0; padding: 6px 10px; border-radius: 8px; background: #F8F6F2; border: 1px solid #ECE6DC; font-size: 14px; color: #1F2937; text-align: left; }
+.mm-kayitli .mm-k-et { font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--brz-metin); }
