@@ -511,7 +511,7 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
               {t.statu === 'Karar' && ticari && <>
                 <button className="btn2 kucuk birincil" onClick={() => void yap(() => istek<{ onay?: string }>(`/teklif/${t.kimlik}/proforma`, {}), (r) => (r?.onay === 'Gerekmedi' ? 'Proforma hazırlandı; tutar onaylı teklifle aynı olduğundan onay gerekmedi. Ödeme ve Fatura bölümünden Muhasebeye Gönder deyiniz.' : 'Proforma Ticari İşler Direktörünün onayına gönderildi.'))}>Proforma Hazırla</button>
                 <TicariBekletme dosya={id} yap={yap} />
-                <EksikSatiri eylem="Avans talebi gönderilemez" eksik={[!sonTarih && 'Son Ödeme Tarihi'].filter((x): x is string => Boolean(x))} /><button className="btn2 kucuk birincil cerceve" disabled={!sonTarih} onClick={() => void yap(() => istek(`/teklif/${t.kimlik}/odeme-talebi`, { tur: 'Avans', sonTarih }), 'Ödeme talebi onaya gönderildi.')}>Avans Talebi</button>
+                {t.karar !== 'Ret' && t.karar !== 'Reddedildi' && <>{/* T3-155 (a): ret kararlı teklifte avans talebi yoktur */}<EksikSatiri eylem="Avans talebi gönderilemez" eksik={[!sonTarih && 'Son Ödeme Tarihi'].filter((x): x is string => Boolean(x))} /><button className="btn2 kucuk birincil cerceve" disabled={!sonTarih} onClick={() => void yap(() => istek(`/teklif/${t.kimlik}/odeme-talebi`, { tur: 'Avans', sonTarih }), 'Ödeme talebi onaya gönderildi.')}>Avans Talebi</button></>}
               </>}
             </div>
             {t.statu === 'Gönderildi' && t.teklif_muhatabi === 'Sigorta Şirketi' && <div className="tam">

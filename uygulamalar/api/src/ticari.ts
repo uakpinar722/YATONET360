@@ -1012,7 +1012,13 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
         if (R2(once + Number(g.tutar)) > Number(t.tutar_eur)) throw Object.assign(new Error('Tahsilat ödeme talebi tutarının üzerindedir; fazla ödeme iade akışından yürütülür.'), { statusCode: 409 }); }
       await c.query(`INSERT INTO tahsilat (odeme_talebi_ref, dosya_ref, tutar_eur, tarih, kanal, referans, giren_ref, ucuncu_kisi_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`, [t.kimlik, t.dosya_ref, g.tutar, g.tarih, g.kanal, g.referans ?? null, o.kullanici, g.ucuncuKisi ?? null]);
       const top = Number((await c.query(`SELECT coalesce(sum(tutar_eur), 0) t FROM tahsilat WHERE odeme_talebi_ref = $1`, [t.kimlik])).rows[0].t);
-      if (top >= Number(t.tutar_eur)) { await c.query(`UPDATE odeme_talebi SET durum = 'Ödendi' WHERE kimlik = $1`, [t.kimlik]); await (await import('./is_motoru.js')).kartlariKapat(c, { tur: 'Avans Tahsilatını Kaydet', nesne: String(t.kimlik), durum: ['Bekliyor', 'İade Edildi'] }); } // T3-124
+      if (top >= Number(t.tutar_eur)) { await c.query(`UPDATE odeme_talebi SET durum = 'Ödendi' WHERE kimlik = $1`, [t.kimlik]); await (await import('./is_motoru.js')).kartlariKapat(c, { tur: 'Avans Tahsilatını Kaydet', nesne: String(t.kimlik), durum: ['Bekliyor', 'İade Edildi'] }); // T3-124
+        // T3-155 (c): avans tahsil edilince işe başlama kontrolünü bekleyen iş emrinin kartı güncellenir ve kart sahibine bildirilir (iş kendiliğinden başlamaz; karar Teknik Müdürdedir).
+        if (t.tur === 'Avans') for (const k of (await c.query(`SELECT k.kimlik, k.baslik, k.sahip_kullanici_ref FROM is_karti k JOIN is_emri e ON e.kimlik::text = k.nesne_kimligi WHERE k.tur = 'İşe Başlama Kontrolü' AND k.durum = 'Bekliyor' AND e.dosya_ref = $1 AND e.statu = 'Başlangıç Kontrolünde'`, [t.dosya_ref])).rows) {
+          const oz = 'Avans tahsil edildi. Diğer ön koşullar tamamsa işe başlama kontrolünde Başlanabilir seçiniz.';
+          await (await import('./is_motoru.js')).kartGuncelle(c, { kimlik: k.kimlik, durum: ['Bekliyor'] }, { ozet: oz });
+          if (k.sahip_kullanici_ref) await bildir(c, { olay: `avans-basla:${k.kimlik}`, kullanicilar: [k.sahip_kullanici_ref], baslik: `Avans Tahsil Edildi: ${k.baslik}`, ozet: oz, oncelik: 'Yüksek' });
+        } }
       if (t.teklif_ref && t.tur !== 'Acil Tedbir Bedeli') await avansMahsubu(c, t.teklif_ref); // V-1309: proforma önce açılmışsa mahsup güncellenir
       await odemeAlindi(c, t.dosya_ref, t.muhatap, g.tarih!);
       await maliKapanisGorevi(c, t.dosya_ref); // T3-230: ödeme talebi tahsilatı faturayı kapatırsa dosya kapanış yolu işler
@@ -1101,6 +1107,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
   // YG-835, YG-836, YG-838: firma hakediş girer; kanıt zorunlu ve tek; kümülatif iş emri bedelini aşamaz; kesinti sistemce.
   s.post('/firma-portal/is-emri/:id/hakedis', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { brut?: number; belge?: string };
+    if (g.brut !== undefined && Number.isFinite(Number(g.brut))) g.brut = R2(Number(g.brut)); // T3-155 (g): hakediş brütü iki haneye yuvarlanır
     // HKD-1 (CEO 30.12.2026): fatura no ve tarihi hakedişte alınmaz; tek giriş yeri hakedişin Fatura Bilgisi adımıdır (POST /firma-portal/hakedis/:id/fatura).
     const f = await firmam(o.kullanici);
     if (!f || !UUID.test(id)) return yok(y);

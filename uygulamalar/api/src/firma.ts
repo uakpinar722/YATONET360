@@ -1031,7 +1031,8 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
       }
       if (g.yanit !== 'Kabul' && ds) await kartAc(c, { tur: g.yanit === 'Ret' ? 'Firma Değiştir' : 'Firma Çekincesi', kategori: 'gorev', baslik: `${e.is_emri_no} · Firma ${g.yanit}`, ozet: g.aciklama!.trim().slice(0, 200), oncelik: e.oncelik === 'Kritik' ? 'Kritik' : 'Normal', sahipKullanici: ds, nesneTuru: 'İş Emri', nesneKimligi: e.kimlik });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: `İş Emri Yanıtı: ${g.yanit}`, nesneTuru: 'İş Emri', nesneKimligi: e.kimlik, sonuc: 'Başarılı', adres: i.ip, iliski: i.id, kanal: 'Firma Portalı' });
-      return { statu: basladi ? 'Aktif' : statu };
+      // T3-155 (b): koşullu kabul çekince olarak işlenir; bu durum firmaya açıkça yazılır (YG-224, YG-325).
+      return { statu: basladi ? 'Aktif' : statu, ...(g.yanit === 'Koşullu Kabul' ? { uyari: 'Koşullu kabulünüz çekince olarak kaydedildi; iş emri Çekinceli durumdadır. LGM koşullarınızı değerlendirip size dönecektir.' } : {}) };
     });
   });
 

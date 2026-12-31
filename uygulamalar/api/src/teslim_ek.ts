@@ -658,6 +658,7 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
     const imha = akibet === 'Hurda' || akibet === 'Çevresel Bertaraf';
     if (imha && p.dosya_niteligi === 'Sigorta bağlantılı' && !(await dosyaBelgesi(g.sigortaOnay))) return y.code(409).send({ hata: 'Sigortalı dosyada imha için sigorta şirketinin onay belgesini seçiniz.' });
     await b.db.query(`UPDATE sokulen_parca SET sonuc = $2, sonuc_foto_ref = $3, sigorta_onay_ref = $4, sonuc_kaydeden_ref = $5, sonuc_zamani = now() WHERE kimlik = $1`, [id, akibet, g.foto, imha ? g.sigortaOnay ?? null : null, o.kullanici]);
+    await kartKapat(b.db, 'Talimatsız Parça İadesi', id); // T3-155 (e): parçanın sonucu kaydedilince talimatsız iade kartı kapanır
     return { sonuc: akibet };
   });
   s.post('/sokulen-parca/:id/secim', oturumlu, async (i, y) => {
