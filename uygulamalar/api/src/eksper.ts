@@ -43,9 +43,12 @@ export async function dosyaEksperleri(db: Db, dosya: string): Promise<string[]> 
  * ve "Yeni Dosya Görevlendirmesi" bildirimi gider. Dosya sayfası (POST /dosya/:id/eksper) ve F3 açılış ekranı aynı işlevi kullanır.
  */
 export async function eksperEkle(c: PoolClient, dosya: string, g: { ad?: string; eposta?: string; telefon?: string; unvan?: string }, yapan: { kullanici: string; oturum?: string; adres?: string; iliski?: string }, web: string): Promise<{ hata: string; kod: number } | { kimlik: string; davet: boolean }> {
-  const eposta = epostaNormal(g.eposta) ?? g.eposta?.trim(); // EPS-1: küçük harf ve kırpılmış; geçersizse aşağıda reddedilir
+  // CEO 31.12.2026: sonda kalan nokta, virgül veya boşluk (yazım kalıntısı) temizlenir; "eksper@ornek.com." kabul edilir.
+  const temiz = g.eposta?.trim().replace(/[.,;:]+$/, '');
+  const eposta = epostaNormal(temiz) ?? temiz; // EPS-1: küçük harf ve kırpılmış; geçersizse aşağıda reddedilir
   // EKS-A (CEO 29.12.2026): e-posta yeterlidir; ad soyad isteğe bağlıdır (eksper ilk girişinde veya Dosya Sorumlusu sonradan tamamlar). Yalnız adla eksper bağlanmaz.
-  if (!eposta || !epostaGecerli(eposta)) return { kod: 400, hata: g.ad?.trim() ? 'Eksperi bağlamak için e-posta adresini de yazınız.' : 'Eksperin geçerli e-posta adresini yazınız.' };
+  if (!eposta) return { kod: 400, hata: g.ad?.trim() ? 'Eksperi bağlamak için e-posta adresini de yazınız.' : 'Eksperin e-posta adresini yazınız.' };
+  if (!epostaGecerli(eposta)) return { kod: 400, hata: `Eksperin e-posta adresi geçersiz görünüyor (${eposta}); kontrol ediniz.` };
   const ad = g.ad?.trim() ?? '';
   const d = (await c.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1 FOR UPDATE`, [dosya])).rows[0];
   if (!d) return { kod: 404, hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' };
