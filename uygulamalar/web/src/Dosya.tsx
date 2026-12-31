@@ -663,7 +663,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
             return <fieldset className="form-kutu asama-gecis" id="asama-gecis"><legend className="fk-baslik">Sonraki aşama: {sonraki}</legend>
               <DurumSatiri tur="tamam" bas={`${d.asama} aşamasında engelleyen iş yok · ${sonraki} aşamasına geçebilirsiniz.`}>Geçişte program aşama kapısını yeniden denetler; eksik varsa geçiş yapılmaz ve nedeni yazılır.</DurumSatiri>
               <label htmlFor="a-g">Geçiş Notu <span className="istege-bagli">(İsteğe Bağlı)</span></label><input id="a-g" placeholder={`Örnek: ${d.asama} tamamlandı, ${sonraki.toLocaleLowerCase('tr')} hazırlığına başlanabilir`} value={aGerekce} onChange={(e) => setAGerekce(e.target.value)} />
-              <div className="dugmeler"><button type="button" className="btn2 evet" onClick={() => { setGecisHata(''); void istek(`/dosya/${id}/asama`, { asama: sonraki, gerekce: aGerekce.trim() || `${d.asama} aşaması tamamlandı; ${sonraki} aşamasına geçildi.` }).then(() => { setAGerekce(''); return yukle(); }).catch((x) => setGecisHata((x as Error).message)); }}>✓ {sonraki} Aşamasına Geç</button></div>
+              <div className="dugmeler"><button type="button" className="btn2 evet" onClick={() => { setGecisHata(''); void istek(`/dosya/${id}/asama`, { asama: sonraki, gerekce: aGerekce.trim() || `${d.asama} aşaması tamamlandı; ${sonraki} aşamasına geçildi.` }).then(() => { setAGerekce(''); return yukle(); }).catch((x) => setGecisHata((x as Error).message)); }}>{sonraki} Aşamasına Geç</button></div>
               {gecisHata && <DurumSatiri tur="engel" bas="Geçiş yapılamadı">{gecisHata}</DurumSatiri>}
             </fieldset>; })()}
         </div></div>
