@@ -65,44 +65,28 @@ describe('DNT-20b kendi kendini atama üst makama çıkar', () => {
     expect(await Promise.all((await atamaUstMakamlari(o.db, 'dosya.ata.teknik', o.K.tm!)).map(ad))).toEqual(['Teknik ve Operasyon Direktörü']);
     expect(await atamaUstMakamlari(o.db, 'dosya.ata.operasyon', o.K.ds!)).toEqual([]); // başka biri atanıyorsa üst makam doğmaz
   });
-  it('tek Operasyon Müdürü kendini atayamaz; görev Teknik ve Operasyon Direktörüne gider ve atamayı o yapar', async () => {
+  // SDL-K2 (CEO 31.12.2026): kendini atama kart açmaz ve üst makama çıkmaz; atama izni olan kişi kendini atar, üst makamın sahiplerine bilgi bildirimi gider.
+  it('SDL-K2: tek Operasyon Müdürü kendini atar; Dosya Ekibi Ataması kartı üst makamda açılmaz; Teknik ve Operasyon Direktörüne bilgi gider', async () => {
     const d = await o.dosyaAc();
-    const r = await o.ata(d.kimlik, 'om', 'Operasyon Müdürü', 'om'); expect(r.statusCode).toBe(409); expect(r.json().hata).toContain('Teknik ve Operasyon Direktörü');
-    const kart = (await o.sup.query(`SELECT c.durum, r.rol_adi FROM is_karti c JOIN rol r ON r.kimlik = c.sahip_rol_ref WHERE c.tur = 'Dosya Ekibi Ataması' AND c.nesne_kimligi = $1 AND r.rol_adi = 'Teknik ve Operasyon Direktörü'`, [d.kimlik])).rows;
-    expect(kart).toEqual([{ durum: 'Bekliyor', rol_adi: 'Teknik ve Operasyon Direktörü' }]);
-    expect((await o.ist('GET', `/api/dosya/${d.kimlik}`, await o.gir('tod'))).json().ustAtamaIzinleri).toEqual(expect.arrayContaining(['dosya.ata.operasyon']));
-    expect((await o.ata(d.kimlik, 'ds', 'Dosya Sorumlusu', 'tod')).statusCode).toBe(403); // yalnız tek sahibin ataması üst makamda
-    const a = await o.ata(d.kimlik, 'om', 'Operasyon Müdürü', 'tod'); expect(a.statusCode, a.body).toBe(200);
-    expect((await o.sup.query(`SELECT c.durum FROM is_karti c JOIN rol r ON r.kimlik = c.sahip_rol_ref WHERE c.tur = 'Dosya Ekibi Ataması' AND c.nesne_kimligi = $1 AND r.rol_adi = 'Teknik ve Operasyon Direktörü'`, [d.kimlik])).rows[0].durum).toBe('Tamamlandı');
-    expect((await o.sup.query(`SELECT count(*)::int n FROM denetim_izi WHERE eylem = 'Üst Makam Ataması' AND nesne_kimligi = $1`, [d.kimlik])).rows[0].n).toBe(1);
-    // Dosya Sorumlusunu Operasyon Müdürü atamaya devam eder.
+    const r = await o.ata(d.kimlik, 'om', 'Operasyon Müdürü', 'om'); expect(r.statusCode, r.body).toBe(200);
+    expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti c JOIN rol r ON r.kimlik = c.sahip_rol_ref WHERE c.nesne_kimligi = $1 AND r.rol_adi = 'Teknik ve Operasyon Direktörü' AND c.durum = 'Bekliyor'`, [d.kimlik])).rows[0].n).toBe(0);
+    expect((await o.sup.query(`SELECT count(*)::int n FROM denetim_izi WHERE eylem = 'Kendi Ataması (Bilgi)' AND nesne_kimligi = $1 AND yeni_deger->>'rol' = 'Operasyon Müdürü'`, [d.kimlik])).rows[0].n).toBe(1);
+    expect((await o.sup.query(`SELECT count(*)::int n FROM bildirim WHERE kullanici_ref = $1 AND baslik LIKE '%kendini Operasyon Müdürü olarak atadı'`, [o.K.tod])).rows[0].n).toBeGreaterThan(0);
+    // Üst makam sıfatıyla başkasının ataması (DNT-20b) aynen yapılabilir.
+    const d2 = await o.dosyaAc(); const a = await o.ata(d2.kimlik, 'om', 'Operasyon Müdürü', 'tod'); expect(a.statusCode, a.body).toBe(200);
     expect((await o.ata(d.kimlik, 'ds', 'Dosya Sorumlusu', 'om')).statusCode).toBe(200);
   });
-  it('tek Teknik Müdür kendini atayamaz; Teknik ve Operasyon Direktörü atar', async () => {
-    const d = await o.dosyaAc();
-    const r = await o.ata(d.kimlik, 'tm', 'Teknik Müdür', 'tm'); expect(r.statusCode).toBe(409); expect(r.json().hata).toContain('Teknik ve Operasyon Direktörü');
-    const a = await o.ata(d.kimlik, 'tm', 'Teknik Müdür', 'tod'); expect(a.statusCode, a.body).toBe(200);
-  });
-  it('Teknik Müdür aynı zamanda Teknik ve Operasyon Direktörüyse atama Genel Müdür Yardımcısına çıkar', async () => {
+  it('SDL-K2: tek Teknik Müdür ve Teknik ve Operasyon Direktörlüğünü taşıyan Teknik Müdür kendini atar; Kalite Uzmanını atayan Direktör kendini atar', async () => {
+    { const d = await o.dosyaAc(); expect((await o.ata(d.kimlik, 'tm', 'Teknik Müdür', 'tm')).statusCode).toBe(200); expect((await o.sup.query(`SELECT count(*)::int n FROM denetim_izi WHERE eylem = 'Kendi Ataması (Bilgi)' AND nesne_kimligi = $1 AND yeni_deger->>'rol' = 'Teknik Müdür'`, [d.kimlik])).rows[0].n).toBe(1); }
     const geri = await todAyniKisi();
-    try {
-      expect(await Promise.all((await atamaUstMakamlari(o.db, 'dosya.ata.teknik', o.K.tm!)).map(ad))).toEqual(['Genel Müdür Yardımcısı']);
-      const d = await o.dosyaAc();
-      const r = await o.ata(d.kimlik, 'tm', 'Teknik Müdür', 'tm'); expect(r.statusCode).toBe(409); expect(r.json().hata).toContain('Genel Müdür Yardımcısı');
-      expect((await o.ata(d.kimlik, 'tm', 'Teknik Müdür', 'tod')).statusCode).toBe(403);
-      const a = await o.ata(d.kimlik, 'tm', 'Teknik Müdür', 'gmy'); expect(a.statusCode, a.body).toBe(200);
-    } finally { await geri(); }
-  });
-  it('Kalite Uzmanını atayan Hukuk, Risk ve Uyum Direktörü kendini atayamaz; atama Genel Müdür Yardımcısına çıkar', async () => {
+    try { const d = await o.dosyaAc(); expect((await o.ata(d.kimlik, 'tm', 'Teknik Müdür', 'tm')).statusCode).toBe(200); } finally { await geri(); }
     await o.sup.query(`UPDATE rol_atamasi SET atama_durumu = 'Kapalı' WHERE kullanici_ref = $1 AND rol_ref = (SELECT kimlik FROM rol WHERE rol_adi = 'Kalite Uzmanı')`, [o.K.ku!]);
     await o.sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref, atama_turu) SELECT $1, kimlik, 'İkiz Görev' FROM rol WHERE rol_adi = 'Kalite Uzmanı' ON CONFLICT DO NOTHING`, [o.K.hru!]);
     try {
-      expect(await Promise.all((await atamaUstMakamlari(o.db, 'dosya.ata.kalite', o.K.hru!)).map(ad))).toEqual(['Genel Müdür Yardımcısı']);
       const d = await o.dosyaAc();
-      const r = await o.ata(d.kimlik, 'hru', 'Kalite Uzmanı', 'hru'); expect(r.statusCode).toBe(409); expect(r.json().hata).toContain('Genel Müdür Yardımcısı');
-      expect((await o.sup.query(`SELECT 1 FROM is_karti c JOIN rol r ON r.kimlik = c.sahip_rol_ref WHERE c.tur = 'Kalite Uzmanı Ataması' AND c.nesne_kimligi = $1 AND r.rol_adi = 'Genel Müdür Yardımcısı' AND c.durum = 'Bekliyor'`, [d.kimlik])).rowCount).toBe(1);
-      const a = await o.ata(d.kimlik, 'hru', 'Kalite Uzmanı', 'gmy'); expect(a.statusCode, a.body).toBe(200);
+      expect((await o.ata(d.kimlik, 'hru', 'Kalite Uzmanı', 'hru')).statusCode).toBe(200);
       expect((await o.sup.query(`SELECT 1 FROM is_karti WHERE tur = 'Kalite Uzmanı Ataması' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [d.kimlik])).rowCount).toBe(0);
+      expect((await o.sup.query(`SELECT count(*)::int n FROM denetim_izi WHERE eylem = 'Kendi Ataması (Bilgi)' AND nesne_kimligi = $1 AND yeni_deger->>'rol' = 'Kalite Uzmanı'`, [d.kimlik])).rows[0].n).toBe(1);
     } finally {
       await o.sup.query(`UPDATE rol_atamasi SET atama_durumu = 'Kapalı' WHERE kullanici_ref = $1 AND rol_ref = (SELECT kimlik FROM rol WHERE rol_adi = 'Kalite Uzmanı')`, [o.K.hru!]);
       await o.sup.query(`UPDATE rol_atamasi SET atama_durumu = 'Aktif' WHERE kullanici_ref = $1 AND rol_ref = (SELECT kimlik FROM rol WHERE rol_adi = 'Kalite Uzmanı')`, [o.K.ku!]);

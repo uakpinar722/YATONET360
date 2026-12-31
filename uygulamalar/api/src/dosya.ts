@@ -703,6 +703,18 @@ export async function ekipAtamaUygula(c: PoolClient, id: string, g: { kullanici:
   return { uyari };
 }
 
+/**
+ * SDL-K2 (CEO 31.12.2026): "kimse kendini atayamaz" kuralı atamada kart açmaz. Atama izni olan kişi kendini atar; atama kesinleşir, izin rolünün üst makamına
+ * (DNT-20b sırası) yalnız bilgi bildirimi gider ve kayıt görev ayrılığı gözetimi için izlenir. Parasal ve mesleki onaylardaki görev ayrılığı aynen kalır.
+ */
+export async function ozAtamaBilgisi(c: Db, dosya: string, izin: string, kullanici: string, rol: string): Promise<void> {
+  const ust = await atamaUstMakamlari(c, izin, kullanici);
+  const alici = [...new Set((await Promise.all(ust.map((r) => rolSahipleri(c, r)))).flat())].filter((k) => k !== kullanici);
+  const d = (await c.query(`SELECT d.dosya_no, h.ad_soyad FROM dosya d, kullanici_hesabi h WHERE d.kimlik = $1 AND h.kimlik = $2`, [dosya, kullanici])).rows[0];
+  if (alici.length && d) await bildir(c, { olay: `sdl-k2:${dosya}:${rol}:${kullanici}`, kullanicilar: alici, baslik: `${d.dosya_no} · Bilgi: ${d.ad_soyad} kendini ${rol} olarak atadı`, ozet: 'Görev ayrılığı bilgisi (SDL-K2); işlem gerekmez.' });
+  await izYaz(c, { aktor: kullanici, eylem: 'Kendi Ataması (Bilgi)', nesneTuru: 'Dosya', nesneKimligi: dosya, yeni: { rol, ustMakam: ust }, gerekce: 'SDL-K2 (CEO 31.12.2026): kendini atama kart açmaz; üst makama bilgi verildi.', sonuc: 'Başarılı' });
+}
+
 /** F3 (CEO 26.12.2026): tek ekranda atanan dört ekip rolü; atama izni ve izni taşıyan rol (onay makamının başlangıcı; makam.ts zinciriDuzelt üste çıkarır). */
 export const EKIP_DORT = ['Dosya Sorumlusu', 'Operasyon Müdürü', 'Teknik Müdür', 'Teknik Uzman'] as const;
 const IZIN_ROLU: Record<string, string> = { 'dosya.ata.operasyon': 'Operasyon Müdürü', 'dosya.ata.teknik': 'Teknik Müdür' };
@@ -716,8 +728,10 @@ async function ekipOnerisiUygula(c: PoolClient, dosya: string, satirlar: EkipSat
     const onayla = !x.dogrudan && onaylayan;
     const atayan = onayla ? onaylayan : oneren;
     // DNT-20b: önerenin üst makam sıfatıyla yaptığı atama ve kendini atadığı satırın onayı "Üst Makam Ataması" olarak izlenir.
-    const r = await ekipAtamaUygula(c, dosya, { kullanici: x.kullanici, rol: x.rol, talimat: talimat ?? undefined }, atayan, x.ustMakam || Boolean(onayla && x.kullanici === oneren.kullanici));
+    const oz = !onayla && x.kullanici === oneren.kullanici; // SDL-K2: önerenin kendini doğrudan ataması
+    const r = await ekipAtamaUygula(c, dosya, { kullanici: x.kullanici, rol: x.rol, talimat: talimat ?? undefined }, atayan, x.ustMakam || Boolean(onayla && x.kullanici === oneren.kullanici), { ozAtamaSerbest: oz });
     if ('hata' in r) return `${x.rol}: ${r.hata}`;
+    if (oz) await ozAtamaBilgisi(c, dosya, EKIP[x.rol]!.izin, x.kullanici, x.rol);
   }
   return null;
 }
@@ -1067,24 +1081,15 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     // Teknik ve Operasyon Direktörü → Genel Müdür Yardımcısı → CEO; Hukuk, Risk ve Uyum Direktörü → Genel Müdür Yardımcısı).
     const ustMakamla = !izinler.includes(t.izin) && g.kullanici !== o.kullanici && (await ustMakamAtamaIzinleri(b.db, o.kullanici, g.kullanici)).includes(t.izin);
     if (!izinler.includes(t.izin) && !ustMakamla) return y.code(403).send({ hata: 'Bu atamayı yapma yetkiniz bulunmamaktadır.' });
-    if (g.kullanici === o.kullanici) { // YG-054, V-1133, DNT-20b: kimse kendini atayamaz; makamda başka gerçek sahip yoksa atama ve görevi üst makama çıkar.
-      const ust = await atamaUstMakamlari(b.db, t.izin, o.kullanici);
-      if (ust.length) {
-        const d0 = UUID.test(id) ? (await b.db.query(`SELECT dosya_no, oncelik, statu FROM dosya WHERE kimlik = $1`, [id])).rows[0] : undefined;
-        if (!d0) return yok(y);
-        const ad = (await b.db.query(`SELECT r.rol_adi, h.ad_soyad FROM rol r, kullanici_hesabi h WHERE r.kimlik = $1 AND h.kimlik = $2`, [ust[0], o.kullanici])).rows[0];
-        const tur = ATAMA_KARTI[g.rol!] ?? 'Dosya Ekibi Ataması';
-        if (d0.statu !== 'Kapalı' && !(await b.db.query(`SELECT 1 FROM is_karti WHERE tur = $1 AND nesne_kimligi = $2 AND sahip_rol_ref = $3 AND durum = 'Bekliyor'`, [tur, id, ust[0]])).rowCount)
-          await kartAc(b.db, { tur, kategori: 'islem', baslik: `${d0.dosya_no} · ${g.rol} Ata (Görev Ayrılığı: Üst Makam)`, ozet: `${ad.ad_soyad} rolün tek gerçek sahibi olduğundan kendini atayamaz; ${g.rol} ataması üst makamda (R01 §9).`, oncelik: d0.oncelik === 'Kritik' ? 'Kritik' : 'Normal', sahipRol: ust[0], nesneTuru: 'Dosya', nesneKimligi: id });
-        return y.code(409).send({ hata: `Görev ayrılığı gereği kendinizi atayamazsınız. Bu rolde sizden başka yetkili olmadığından atama ${ad.rol_adi} makamına gönderildi.` });
-      }
-    }
+    // SDL-K2 (CEO 31.12.2026): kendini atama kart açmaz ve üst makama çıkmaz; atama izni olan kişi kendini atar, üst makama bilgi gider (eski YG-054/DNT-20b kartı kalktı).
+    const oz = g.kullanici === o.kullanici;
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
-      const r = await ekipAtamaUygula(c, id, { kullanici: g.kullanici, rol: g.rol!, devirNotu: g.devirNotu, talimat: g.talimat }, { kullanici: o.kullanici, oturum: o.oturum, adres: i.ip, iliski: i.id }, ustMakamla);
+      const r = await ekipAtamaUygula(c, id, { kullanici: g.kullanici, rol: g.rol!, devirNotu: g.devirNotu, talimat: g.talimat }, { kullanici: o.kullanici, oturum: o.oturum, adres: i.ip, iliski: i.id }, ustMakamla, { ozAtamaSerbest: oz });
       if ('hata' in r) { await c.query('ROLLBACK'); const { kod, ...gov } = r; return y.code(kod).send(gov); }
       const uyari = r.uyari;
+      if (oz) await ozAtamaBilgisi(c, id, t.izin, o.kullanici, g.rol!);
       await aktifeGecir(c, id, o.kullanici);
       await c.query('COMMIT');
       return { tamam: true, uyari };
@@ -1123,12 +1128,12 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
         if (!k) { eksik.push(rol); continue; }
         const izin = EKIP[rol]!.izin;
         const ustMakam = k !== o.kullanici && !izinler.includes(izin) && (await ustMakamAtamaIzinleri(c, o.kullanici, k)).includes(izin);
-        satirlar.push({ rol, kullanici: k, dogrudan: k !== o.kullanici && (izinler.includes(izin) || ustMakam), ustMakam });
+        satirlar.push({ rol, kullanici: k, dogrudan: izinler.includes(izin) || ustMakam, ustMakam }); // SDL-K2: izin sahibi kendini de doğrudan atar (onay kartı yok, üst makama bilgi)
       }
       if (eksik.length) return dur(400, `Eksik: ${eksik.join(', ')}.`);
       if (!satirlar.length) return dur(409, 'Dosya ekibi tamamdır.');
       for (const x of satirlar) { // önce bütün satırlar denetlenir; biri kurala takılırsa öneri gönderilmez
-        const r = await ekipAtamaUygula(c, id, { kullanici: x.kullanici, rol: x.rol }, yapan, false, { yalnizDenetim: true, ozAtamaSerbest: !x.dogrudan });
+        const r = await ekipAtamaUygula(c, id, { kullanici: x.kullanici, rol: x.rol }, yapan, false, { yalnizDenetim: true, ozAtamaSerbest: !x.dogrudan || x.kullanici === o.kullanici });
         if ('hata' in r) { const { kod, hata, ...ek } = r; return dur(kod, `${x.rol}: ${hata}`, ek); }
       }
       for (const x of onceki) { // iade edilen öneri yenisiyle yerine geçer; iade kartı geri çekilmiş sayılır

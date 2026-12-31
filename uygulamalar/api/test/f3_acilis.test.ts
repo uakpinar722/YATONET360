@@ -89,7 +89,7 @@ describe('F3 tek ekranlı dosya ekibi', () => {
     expect((await toplu(d, 'opm', { 'Dosya Sorumlusu': o.K.ds! })).json().hata).toBe('Eksik: Operasyon Müdürü, Teknik Müdür, Teknik Uzman.');
     const yanlis = await toplu(d, 'opm', { ...tumEkip(), 'Teknik Uzman': o.K.ds! }); expect(yanlis.statusCode).toBe(400); expect(yanlis.json().hata).toBe('Teknik Uzman: Seçilen kişi Teknik Uzman rolünde değildir.');
     const r = await toplu(d, 'opm', tumEkip()); expect(r.statusCode, r.body).toBe(200);
-    expect(r.json()).toEqual({ durum: 'Onaya Gönderildi', makam: 'Teknik Müdür' });
+    expect(r.json()).toMatchObject({ durum: 'Onaya Gönderildi', makam: 'Teknik Müdür' });
     expect(await ekip(d)).toEqual({}); // onaydan önce hiçbir atama yazılmaz
     expect((await kartlar('Dosya Ekibi Ataması', d)).map((x) => x.durum)).toEqual(['Tamamlandı']);
     const k = await o.kart('Dosya Ekibi Onayı', d); expect(k.ozet).toContain('Teknik Uzman:');
@@ -108,25 +108,18 @@ describe('F3 tek ekranlı dosya ekibi', () => {
     expect((await o.sup.query(`SELECT sahip_kullanici_ref FROM is_karti WHERE tur = 'Yat Değeri Görüşü' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [d])).rows.map((x) => x.sahip_kullanici_ref)).toEqual([o.K.oy]);
   });
 
-  it('kimse kendini atayamaz: kendini Operasyon Müdürü seçen önerenin önerisi aynı makamın başka sahibine gider; hazırlayan onaylayamaz', async () => {
+  it('SDL-K2: kendini Operasyon Müdürü seçen önerenin ataması onaysız kesinleşir; Dosya Ekibi Onayı kartı açılmaz, üst makama yalnız bilgi gider', async () => {
     await o.sup.query(`INSERT INTO rol_atamasi (kullanici_ref, rol_ref) SELECT $1, kimlik FROM rol WHERE rol_adi = 'Teknik Müdür'`, [o.K.opm]); // opm iki atama iznine de sahip
     try {
       const t = await ihbar(); const d = (await ac(t.kimlik)).json().kimlik as string;
       const r = await toplu(d, 'opm', { ...tumEkip(), 'Operasyon Müdürü': o.K.opm! }); expect(r.statusCode, r.body).toBe(200);
-      expect(r.json()).toEqual({ durum: 'Onaya Gönderildi', makam: 'Operasyon Müdürü' });
-      const k = await o.kart('Dosya Ekibi Onayı', d);
-      expect((await o.karar(k.kimlik, 'opm', 'Onayla')).statusCode).toBe(403);
-      // İade: öneri önerene döner, gerekçe ekranda görünür; yeni öneri eskisinin yerine geçer.
-      expect((await o.karar(k.kimlik, 'oy', 'Gerekçeyle İade Et', 'Operasyon Müdürü başka biri olsun')).statusCode).toBe(200);
-      const v = (await o.ist('GET', `/api/dosya/${d}`, await o.gir('opm'))).json();
-      expect(v.ekipOnerisi.durum).toBe('İade Edildi'); expect(v.ekipOnerisi.iade_gerekcesi).toBe('Operasyon Müdürü başka biri olsun');
-      const r2 = await toplu(d, 'opm', tumEkip()); expect(r2.statusCode, r2.body).toBe(200); expect(r2.json()).toEqual({ durum: 'Atandı' }); // hepsi önerenin yetkisinde: onaysız
-      expect((await o.sup.query(`SELECT durum FROM is_karti WHERE kimlik = $1`, [k.kimlik])).rows[0].durum).toBe('Geri Çekildi');
-      expect((await o.sup.query(`SELECT durum FROM dosya_ekip_onerisi WHERE dosya_ref = $1 ORDER BY olusturma_zamani`, [d])).rows.map((x) => x.durum)).toEqual(['Yerine Geçti', 'Onaylandı']);
+      expect(r.json()).toMatchObject({ durum: 'Atandı' });
+      expect(await o.kart('Dosya Ekibi Onayı', d)).toBeUndefined();
+      expect((await ekip(d))['Operasyon Müdürü']).toBe(o.K.opm);
+      expect((await o.sup.query(`SELECT count(*)::int n FROM denetim_izi WHERE eylem = 'Kendi Ataması (Bilgi)' AND nesne_kimligi = $1`, [d])).rows[0].n).toBe(1);
       expect(await durum(d)).toEqual({ statu: 'Aktif', asama: 'Keşif' });
     } finally { await o.sup.query(`UPDATE rol_atamasi SET atama_durumu = 'Kapalı', bitis_tarihi = current_date WHERE kullanici_ref = $1 AND rol_ref = (SELECT kimlik FROM rol WHERE rol_adi = 'Teknik Müdür')`, [o.K.opm]); }
   });
-
   it('ret edilen öneri yerine Operasyon Müdürüne yeniden "Dosya Ekibini Ata" kartı açılır', async () => {
     const t = await ihbar(); const d = (await ac(t.kimlik)).json().kimlik as string;
     expect((await toplu(d, 'opm', tumEkip())).statusCode).toBe(200);

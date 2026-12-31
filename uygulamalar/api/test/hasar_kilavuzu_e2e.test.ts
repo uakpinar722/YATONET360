@@ -204,11 +204,11 @@ describe('Sigortalı hasar dosyası kılavuzu (DNT-21): ihbardan arşive, R01 de
     // 6. Yat sahibi mülkiyet beyanını e-posta koduyla onaylar.
     await portalOnay(6, 'ONY-11', 'Mülkiyet ve Takyidat Beyanı', { form: { mulkiyet: 'Malik', takyidat: ['Yok'] } });
     // 8–9 (F3): dosya ekibi tek formda seçilir: Dosya Sorumlusu ve Operasyon Müdürü = GMY, Teknik Müdür ve Teknik Uzman = TOD. GMY kendini atayamaz; TOD'un teknik
-    // atamasını GMY üst makam sıfatıyla doğrudan yapar (R01 §9). Kendini seçtiği iki rol için öneri tek onayla TOD'a gider; TOD onaylayınca dört atama birlikte kesinleşir.
+    // atamasını GMY üst makam sıfatıyla doğrudan yapar (R01 §9). SDL-K2 (CEO 31.12.2026): kendini seçtiği iki rol de doğrudan kesinleşir; Dosya Ekibi Onayı kartı açılmaz,
+    // TOD'a (üst makam) yalnız bilgi bildirimi gider.
     const tf = ok(await o.ist('POST', `/api/dosya/${S.dosya}/ekip-toplu`, g, { atamalar: { 'Dosya Sorumlusu': K.gmy, 'Operasyon Müdürü': K.gmy, 'Teknik Müdür': K.tod, 'Teknik Uzman': K.tod } }), '#8');
-    beklenen(8, tf.durum === 'Onaya Gönderildi' && tf.makam === 'Teknik ve Operasyon Direktörü', `ekip önerisi ${tf.durum} / ${tf.makam} (beklenen: Teknik ve Operasyon Direktörü onayı)`);
-    const k8 = await kartDusmeli(8, 'Dosya Ekibi Onayı', S.dosya, ['tod'], 'Dosya Ekibi Onayı');
-    if (k8) await karar(9, k8.kimlik, 'tod', 'Onayla', 'Dosya Ekibi Onayı');
+    beklenen(8, tf.durum === 'Atandı', `ekip önerisi ${tf.durum} (beklenen: SDL-K2 ile doğrudan Atandı)`);
+    beklenen(8, !(await kartAl('Dosya Ekibi Onayı', S.dosya)), 'SDL-K2: Dosya Ekibi Onayı kartı açıldı');
     const ekip = (await o.sup.query(`SELECT rol, kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND bitis_zamani IS NULL`, [S.dosya])).rows as { rol: string; kullanici_ref: string }[];
     const kimde = (rol: string) => ekip.find((x) => x.rol === rol)?.kullanici_ref;
     beklenen(9, kimde('Dosya Sorumlusu') === K.gmy && kimde('Operasyon Müdürü') === K.gmy && kimde('Teknik Müdür') === K.tod && kimde('Teknik Uzman') === K.tod, `ekip ataması kılavuzla aynı değil (${JSON.stringify(ekip)})`);
