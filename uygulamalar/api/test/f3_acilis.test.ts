@@ -55,7 +55,8 @@ describe('F3 tek ekranlı açılış', () => {
     expect(tp).toEqual({ ihbar_yetki_durumu: 'Doğrulandı', yetki_dayanagi_beyani: 'Ruhsattaki ad ile ihbar eden aynı' });
     const y = (await o.sup.query(`SELECT y.marka_diger, y.model_diger, y.tam_boy_m::float boy, y.govde_malzemesi, y.tahrik_turu, y.boy_kaynagi FROM yat y JOIN dosya d ON d.yat_ref = y.kimlik WHERE d.kimlik = $1`, [d])).rows[0];
     expect(y).toEqual({ marka_diger: 'F3 Marka', model_diger: 'F3 Model', boy: 12.5, govde_malzemesi: 'Ahşap', tahrik_turu: 'Tek dizel', boy_kaynagi: 'Ruhsat' });
-    expect((await o.sup.query(`SELECT 1 FROM is_karti WHERE tur = 'Marka Model Onayı' AND ozet = 'F3 Marka / F3 Model' AND durum = 'Bekliyor'`)).rowCount).toBe(1);
+    expect((await o.sup.query(`SELECT 1 FROM is_karti WHERE tur = 'Marka Model Onayı' AND ozet = 'F3 Marka / F3 Model'`)).rowCount).toBe(0); // SDL-M6: haftalık toplu onay listesinde
+    expect((await (await import('../src/yat.js')).bekleyenMarkaModeller(o.db)).some((x) => x.marka === 'F3 Marka')).toBe(true);
     expect((await o.sup.query(`SELECT p.eposta FROM dosya_sigorta_kaydi s JOIN dosya_tarafi p ON p.kimlik = s.sigorta_taraf_ref WHERE s.dosya_ref = $1`, [d])).rows[0].eposta).toBe('hasar@f3-sigorta.com.tr');
     expect((await o.sup.query(`SELECT eposta FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Eksper' AND aktif`, [d])).rows.map((x) => x.eposta)).toEqual(['f3eksper@deneme.yatonet.local']);
     // F3: tek kart, ayrı teknik kart yok; Dosya sayfasında tek satır "Dosya Ekibini Ata" (form et-ata); yat bilgisi tam olduğundan eksik yat satırı yok.

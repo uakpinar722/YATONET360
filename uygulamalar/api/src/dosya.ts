@@ -13,7 +13,7 @@ import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { atamaUstMakamlari, rolAlicilari, rolSahipleri } from './makam.js';
 import { DURAK_SN, altNumara, sureBaslat, sureBitir, sureRengi } from './sure.js';
 import { surumCakismasi } from './surum.js';
-import { UUID, maskeTckn, anahtarla, istanbulBugun, markaModelOnayKartiAc } from './yat.js';
+import { UUID, maskeTckn, anahtarla, istanbulBugun } from './yat.js';
 import { etkinRoller, izinGerekli, kullaniciIzinleri } from './yetki.js';
 import { DOSYA_TABLOSU } from './karar_kontrol.js';
 import { belgeGuncelle, belgeIncelemeYaz, dosyaPaylasimlariniIptalEt } from './belge_arayuz.js';
@@ -318,7 +318,8 @@ export async function yatMarkaYaz(db: Db, yat: string, g: YatGirdisi, yapan: Yap
     const md = g.markaDiger?.trim() ?? ''; const mo = g.modelDiger?.trim() ?? '';
     if (!md || !mo) return '"Diğer" seçildiğinde marka ve modeli yazınız; bilinmiyorsa "Bilinmiyor" yazınız.';
     await yatKayitGuncelle(db, { kimlik: esit(yat) }, { marka_model_ref: null, marka_diger: md, model_diger: mo, diger_onay_durumu: 'Bekliyor' });
-    await markaModelOnayKartiAc(db, { markaDiger: md, modelDiger: mo, yat, hazirlayan: yapan.kullanici, dosya }); // MRK-3: dosyanın Operasyon Müdürüne (yoksa rolün sahiplerine)
+    // SDL-M6 (CEO 31.12.2026): elle yazılan ad hemen geçerlidir; kayıt başına kart açılmaz, Operasyon Müdürünün haftalık Marka/Model Toplu Onayı listesine girer.
+    void dosya;
   }
   await izYaz(db, { aktor: yapan.kullanici, oturum: yapan.oturum, eylem: 'Yat Marka ve Modeli Girildi', nesneTuru: 'Yat', nesneKimligi: yat, yeni: { markaModelId: g.markaModelId ?? null, markaDiger: g.markaDiger ?? null, modelDiger: g.modelDiger ?? null }, sonuc: 'Başarılı', adres: yapan.adres, iliski: yapan.iliski });
   return null;
@@ -1302,7 +1303,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
       if (g.boy === undefined && !g.govde && !g.tahrik && !g.teyit) return bitir();
     }
     // CEO 17.12.2026: portaldan gelen yatta marka boş kalıyordu ve Teklif kapısı markayı istiyordu; marka ve model dosya ekranından da girilir.
-    // Listede olmayan marka-model "Diğer" ile yazılır ve açılıştaki gibi Marka Model Onayı kartı açılır (YG-093, YG-1528).
+    // Listede olmayan marka-model "Diğer" ile yazılır ve hemen geçerlidir; SDL-M6: kart açılmaz, Operasyon Müdürünün haftalık Marka/Model Toplu Onayı listesine girer (YG-093, YG-1528).
     const yapan = { kullanici: o.kullanici, oturum: o.oturum, adres: i.ip, iliski: i.id };
     if (g.markaModelId || g.markaDiger !== undefined || g.modelDiger !== undefined) {
       const h = await yatMarkaYaz(b.db, d.yat_ref, g, yapan, id); if (h) return y.code(400).send({ hata: h }); // MRK-3: onay kartı bu dosyanın Operasyon Müdürüne

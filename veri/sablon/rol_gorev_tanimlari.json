@@ -1092,7 +1092,7 @@
 },
 {
 "t": "m",
-"m": "Çözüm Ortağı kimliğinin ve maliyet bilgisinin müşteri tarafı ekran ve belgelerde maskelenmesini ürün kuralı olarak korur. Portaldaki kısa eğitim videosu ve Sıkça Sorulan Soruların güncel tutulmasını sağlar; “Yardım | LGM Merkez” butonundan gelen teknik veya dosyasız talepleri Direktörlük görevi olarak yanıtlatır. Yat Marka-Model Ana Verisinin (LGM-2026-012) bakımını yürütür; ihbarda “Diğer” ile girilen yeni marka / model adını onaylayarak ana veriye ekletir; yeni modelin teknik bilgilerini (boy, gövde, tahrik) Teknik Müdürün görüşünü alarak onaylar."
+"m": "Çözüm Ortağı kimliğinin ve maliyet bilgisinin müşteri tarafı ekran ve belgelerde maskelenmesini ürün kuralı olarak korur. Portaldaki kısa eğitim videosu ve Sıkça Sorulan Soruların güncel tutulmasını sağlar; “Yardım | LGM Merkez” butonundan gelen teknik veya dosyasız talepleri Direktörlük görevi olarak yanıtlatır. Yat Marka-Model Ana Verisinin (LGM-2026-012) bakımını yürütür; ihbarda “Diğer” ile girilen yeni marka / model adı hemen geçerlidir, listeye eklenmesi Operasyon Müdürünün haftalık Marka/Model Toplu Onayıdır (SDL-M6); yeni modelin teknik bilgilerini (boy, gövde, tahrik) Teknik Müdürün görüşünü alarak onaylar."
 },
 {
 "t": "m",
@@ -6319,6 +6319,10 @@
 {
 "t": "a",
 "m": "Haftalık"
+},
+{
+"t": "m",
+"m": "Haftalık Marka/Model Toplu Onayı: dosyalarda “Diğer” ile elle yazılan marka ve modelleri tek ekranda listeye ekler veya düzelterek ekler; elle yazılan değer dosyada hemen geçerlidir, kayıt başına kart açılmaz; kendi girdiği adı başka Operasyon Müdürü onaylar (SDL-M6)."
 },
 {
 "t": "m",

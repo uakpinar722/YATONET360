@@ -224,6 +224,7 @@ export const KART_HEDEFI: Record<string, [string, string | null, string]> = {
   "Kalite Planı": ["dosya", "Kalite Planı", "Kalite Planına Git"],
   "Kalite Verisi Doğrulama": ["ana", "Kalite Kontrol Listesi", "Listeye Git"], // SDL-M9
   "Kalite Kontrol Listesi": ["ana", "Kalite Kontrol Listesi", "Listeye Git"], // SDL-M9: aylık tek liste
+  "Marka/Model Toplu Onayı": ["ana", "Marka/Model Toplu Onayı", "Listeye Git"], // SDL-M6: haftalık toplu bakım
   "Kalite Verisi Tamamlatma": ["dosya", null, "Dosyaya Git"],
   "Kapanış Malzeme Kontrolü": ["dosya", "Tedarik", "Malzemeye Git"],
   "Kapasite İstisnası Kararı": ["ana", "Kapasite İstisnası Kararları", "Karara Git"],

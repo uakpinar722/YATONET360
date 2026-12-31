@@ -480,7 +480,7 @@ describe('aşama kapıları (YG-065, YG-1468)', () => {
     expect(s.length).toBeGreaterThan(0); expect(s.every((x) => x.sahip_kullanici_ref === K.ds)).toBe(true);
     await sup.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE dosya_ref = $1 AND bitis_zamani IS NULL`, [d.kimlik]);
   });
-  it('marka ve model dosya ekranından girilir; listede yoksa Diğer ile yazılır ve onay kartı açılır (CEO 17.12.2026)', async () => {
+  it('marka ve model dosya ekranından girilir; listede yoksa Diğer ile yazılır, hemen geçerlidir ve haftalık toplu onay listesine girer (CEO 17.12.2026, SDL-M6)', async () => {
     const d = await dosyaAc(); await ekipKur(d.kimlik); const c = await gir('ds');
     const yat = (await sup.query(`SELECT yat_ref FROM dosya WHERE kimlik = $1`, [d.kimlik])).rows[0].yat_ref;
     await sup.query(`UPDATE yat SET marka_model_ref = NULL, marka_diger = NULL, model_diger = NULL WHERE kimlik = $1`, [yat]);
@@ -488,13 +488,14 @@ describe('aşama kapıları (YG-065, YG-1468)', () => {
     expect((await ist('POST', `/api/dosya/${d.kimlik}/yat-bilgisi`, c, { markaModelId: '00000000-0000-0000-0000-000000000000' })).statusCode).toBe(400);
     { const r = await ist('POST', `/api/dosya/${d.kimlik}/yat-bilgisi`, c, { markaDiger: 'Deneme Tersanesi', modelDiger: 'DT 47' }); expect(r.statusCode, r.body).toBe(200); }
     expect((await sup.query(`SELECT marka_diger, model_diger, diger_onay_durumu FROM yat WHERE kimlik = $1`, [yat])).rows[0]).toMatchObject({ marka_diger: 'Deneme Tersanesi', model_diger: 'DT 47', diger_onay_durumu: 'Bekliyor' });
-    expect((await sup.query(`SELECT 1 FROM is_karti WHERE tur = 'Marka Model Onayı' AND ozet = 'Deneme Tersanesi / DT 47' AND durum = 'Bekliyor'`)).rowCount).toBe(1);
+    expect((await sup.query(`SELECT 1 FROM is_karti WHERE tur = 'Marka Model Onayı' AND ozet = 'Deneme Tersanesi / DT 47'`)).rowCount).toBe(0); // SDL-M6: kayıt başına kart yok
+    expect((await (await import('../src/yat.js')).bekleyenMarkaModeller(db)).some((x) => x.marka === 'Deneme Tersanesi' && x.model === 'DT 47')).toBe(true);
     const mm = (await sup.query(`SELECT kimlik FROM yat_marka_model LIMIT 1`)).rows[0].kimlik;
     expect((await ist('POST', `/api/dosya/${d.kimlik}/yat-bilgisi`, c, { markaModelId: mm })).statusCode).toBe(200);
     expect((await sup.query(`SELECT marka_model_ref, marka_diger FROM yat WHERE kimlik = $1`, [yat])).rows[0]).toMatchObject({ marka_model_ref: mm, marka_diger: null });
     await sup.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE dosya_ref = $1 AND bitis_zamani IS NULL`, [d.kimlik]); // sonraki testlerin kapasite hesabını etkilemesin
   });
-  it('Diğer markadan doğrulanmış modele geçilince Marka Model Onayı kartı kapanır; aynı adı kullanan başka yat varsa açık kalır (S5)', async () => {
+  it('Diğer markadan doğrulanmış modele geçilince (SDL-M6 öncesi açılmış) Marka Model Onayı kartı kapanır; aynı adı kullanan başka yat varsa açık kalır (S5)', async () => {
     const d = await dosyaAc(); await ekipKur(d.kimlik); const c = await gir('ds'); const ad = `S5 Tersanesi ${Math.random().toString(36).slice(2, 7)}`;
     const yat = (await sup.query(`SELECT yat_ref FROM dosya WHERE kimlik = $1`, [d.kimlik])).rows[0].yat_ref as string;
     const yat2 = (await sup.query(`SELECT yat_ref FROM dosya WHERE kimlik = $1`, [(await dosyaAc()).kimlik])).rows[0].yat_ref as string;
@@ -502,6 +503,9 @@ describe('aşama kapıları (YG-065, YG-1468)', () => {
     const kartim = async () => (await sup.query(`SELECT durum, ozet, nesne_kimligi FROM is_karti WHERE tur = 'Marka Model Onayı' AND ozet LIKE $1`, [`${ad} / S5%`])).rows;
     const yaz = async (g: object) => { const r = await ist('POST', `/api/dosya/${d.kimlik}/yat-bilgisi`, c, g); expect(r.statusCode, r.body).toBe(200); };
     await yaz({ markaDiger: ad, modelDiger: 'S5 40' });
+    expect(await kartim()).toHaveLength(0); // SDL-M6: yeni girişte kart açılmaz; eski kart elle kurulur
+    { const { kartAc } = await import('../src/is_motoru.js'); const om = (await sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Operasyon Müdürü'`)).rows[0].kimlik;
+      await kartAc(db, { tur: 'Marka Model Onayı', baslik: `Marka–Model Listesine Ekleme · ${ad} S5 40`, ozet: `${ad} / S5 40`, hazirlayan: K.ds, zincir: [om], nesneTuru: 'Yat', nesneKimligi: yat }); }
     expect(await kartim()).toMatchObject([{ durum: 'Bekliyor', nesne_kimligi: yat }]);
     await sup.query(`UPDATE yat SET marka_model_ref = NULL, marka_diger = $2, model_diger = 'S5 40', diger_onay_durumu = 'Bekliyor' WHERE kimlik = $1`, [yat2, ad]);
     await yaz({ markaModelId: mm }); // başka yat aynı Diğer adını kullanıyor: kart açık kalır, o yata aktarılır

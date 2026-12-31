@@ -34,6 +34,7 @@ import { Bolum, Talimat, SoruIpucu } from './BolumAciklama';
 import { toplantiyaGit } from './Toplanti';
 import { DosyaOzetAc, GitDugmesi, BolumeGit, DosyaBag, konumaGit, ihbaraGit } from './DosyaBag';
 import { KART_HEDEFI } from './kartHedefleri';
+import { MarkaModelToplu } from './MarkaModelToplu';
 import { OnayaGonder } from './Dugme';
 import { DurumSatiri } from './DurumSatiri';
 import { basHarfBuyuk, kodsuz } from './Yazim';
@@ -282,7 +283,7 @@ function KayitDugmesi({ k, duzenle = false }: { k: Kart; duzenle?: boolean }) {
 }
 
 /** Dosya numarası taşımayan görev kartında işin yapıldığı Bugün bölümü (kart sahibi yanıtlar). */
-const BOLUM_HEDEFI: Record<string, string> = { 'Şikâyet Teknik Görüş Talebi': 'Şikâyet Teknik Görüş Talepleri', 'İç Denetim Kanıt Talebi': 'Kanıt Talepleri', 'Eksik Kontrol Kayıtları': 'Eksik Kontrol Kayıtları', 'Kalite Verisi Doğrulama': 'Kalite Kontrol Listesi', 'Kalite Kontrol Listesi': 'Kalite Kontrol Listesi' };
+const BOLUM_HEDEFI: Record<string, string> = { 'Şikâyet Teknik Görüş Talebi': 'Şikâyet Teknik Görüş Talepleri', 'İç Denetim Kanıt Talebi': 'Kanıt Talepleri', 'Eksik Kontrol Kayıtları': 'Eksik Kontrol Kayıtları', 'Kalite Verisi Doğrulama': 'Kalite Kontrol Listesi', 'Kalite Kontrol Listesi': 'Kalite Kontrol Listesi', 'Marka/Model Toplu Onayı': 'Marka/Model Toplu Onayı' };
 /** Kart başlığındaki dosya numarası (LGM-YYYY-AA-NNNN); yoksa null. */
 const kartDosyaNo = (k: Kart) => /^LGM-\d{4}-\d{2}-\d{4}/.exec(k.baslik)?.[0] ?? null;
 
@@ -656,6 +657,7 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
     [['Kalite Uzmanı'], <KaliteKontrolListesi />], // SDL-M9: veri doğrulama, eksik kayıt, uygunsuzluk süresi ve cihaz vadesi tek aylık listede
     [['Hukuk, Risk ve Uyum Direktörü', 'Kalite Uzmanı'], <OlayIzleme rkd={rol('Hukuk, Risk ve Uyum Direktörü')} km={rol('Kalite Uzmanı')} />],
     [['Operasyon Müdürü'], <OperasyonPano />],
+    [['Operasyon Müdürü'], <MarkaModelToplu />], // SDL-M6: haftalık Marka/Model Toplu Onayı tek ekranda
     [['Teknik Müdür', 'Hukuk, Risk ve Uyum Direktörü', 'Genel Müdür Yardımcısı'], <SerbestBirakmaOnaylari />], // KLT-2 (a): Direktör yokken Genel Müdür Yardımcısı; boşsa bölüm görünmez
     [['Teknik Uzman'], <SahaDogrulamalari />],
     [['Teknik Müdür'], <TeknikPano varsa={bildir('atama')} />],
