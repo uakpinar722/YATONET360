@@ -659,7 +659,10 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
     if (!lgm && !mus) return yok(y);
     if (!SECIMLER.includes(secim ?? '')) return y.code(400).send({ hata: 'Seçiminizi yapmanızı rica ederiz.' });
     if (mus && p.dosya_niteligi === 'Sigorta bağlantılı') return y.code(409).send({ hata: 'Sigortalı dosyada parça için önce sigorta şirketinin talimatı bekleniyor.' });
-    await b.db.query(`UPDATE sokulen_parca SET secim = $2, secen_ref = $3, secim_zamani = now() WHERE kimlik = $1`, [id, secim, o.kullanici]);
+    // T3-116: sonuç (iade, teslim veya imha) kaydedildikten sonra seçim kilitlenir; yat sahibi LGM'nin yaptığı seçimi değiştiremez.
+    if (p.sonuc) return y.code(409).send({ hata: 'Parçanın sonucu kaydedildiği için seçim değiştirilemez.' });
+    if (mus && p.secim && p.secen_ref && p.secen_ref !== o.kullanici) return y.code(409).send({ hata: 'Bu parça için seçim Dosya Sorumlusu tarafından yapılmıştır; değişiklik için Dosya Sorumlusuyla iletişime geçiniz.' });
+    if (!(await b.db.query(`UPDATE sokulen_parca SET secim = $2, secen_ref = $3, secim_zamani = now() WHERE kimlik = $1 AND sonuc IS NULL`, [id, secim, o.kullanici])).rowCount) return y.code(409).send({ hata: 'Parçanın sonucu kaydedildiği için seçim değiştirilemez.' });
     return { secim };
   });
 
