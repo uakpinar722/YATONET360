@@ -781,8 +781,10 @@ describe('iş emri ve firma portalı (YG-291, YG-294, YG-314, YG-325, YG-386)', 
     expect((await o.ist('POST', `/api/firma-portal/is-emri/${e.kimlik}/ilerleme`, firmaC, { kalem: 'İnceleme', miktar: 5 })).statusCode).toBe(400);
     const il = await o.ist('POST', `/api/firma-portal/is-emri/${e.kimlik}/ilerleme`, firmaC, { kalem: 'İnceleme', miktar: 5, belge: bel });
     { // T3-104: kalanı aşan miktar reddedilir (10 saat, 5 doğrulama bekliyor); teknik ekip yanlış kaydı gerekçeyle iade eder, iade edilen kayıt listeden ve kabul engelinden düşer
-      const as = await o.ist('POST', `/api/firma-portal/is-emri/${e.kimlik}/ilerleme`, firmaC, { kalem: 'İnceleme', miktar: 99999, belge: bel }); expect(as.statusCode).toBe(409); expect(as.json().hata).toContain('kalan 5 saat');
-      const il2 = (await o.ist('POST', `/api/firma-portal/is-emri/${e.kimlik}/ilerleme`, firmaC, { kalem: 'İnceleme', miktar: 4, belge: bel })).json().kimlik;
+      expect((await o.ist('POST', `/api/firma-portal/is-emri/${e.kimlik}/ilerleme`, firmaC, { kalem: 'İnceleme', miktar: 1, belge: bel })).json().hata).toContain('başka bir kayıtta'); // Statik 31: aynı kanıt ikinci ilerlemede kullanılmaz
+      const bel2 = await o.belge(d.kimlik, 'ds'); const bel3 = await o.belge(d.kimlik, 'ds');
+      const as = await o.ist('POST', `/api/firma-portal/is-emri/${e.kimlik}/ilerleme`, firmaC, { kalem: 'İnceleme', miktar: 99999, belge: bel2 }); expect(as.statusCode).toBe(409); expect(as.json().hata).toContain('kalan 5 saat');
+      const il2 = (await o.ist('POST', `/api/firma-portal/is-emri/${e.kimlik}/ilerleme`, firmaC, { kalem: 'İnceleme', miktar: 4, belge: bel3 })).json().kimlik;
       const ia = `/api/is-emri/${e.kimlik}/ilerleme/${il2}/iade`;
       expect((await o.ist('POST', ia, await o.gir('tu'), {})).statusCode).toBe(400);
       expect((await o.ist('POST', ia, firmaC, { gerekce: 'X' })).statusCode).not.toBe(200);

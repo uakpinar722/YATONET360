@@ -194,7 +194,7 @@ export function sahaKayitYollari(s: FastifyInstance, b: Baglam) {
     if (konum[0] !== null && (Math.abs(konum[0]) > 90 || Math.abs(konum[1]) > 180)) return y.code(400).send({ hata: 'Konumu kontrol etmenizi rica ederiz.' });
     const fot = g.fotograflar ?? [];
     for (const x of fot) if (!(await isBelgesi(x, e.kimlik))) return y.code(400).send({ hata: 'Fotoğrafı bu iş emrine yüklemenizi rica ederiz.' });
-    const onceki = await b.db.query(`SELECT 1 FROM firma_gunluk_kaydi WHERE fotograflar && $1::uuid[] AND NOT (is_emri_ref = $2 AND tarih = $3::date) LIMIT 1`, [fot, e.kimlik, gun]);
+    const onceki = await b.db.query(`SELECT 1 FROM firma_gunluk_kaydi WHERE fotograflar && $1::uuid[] AND NOT (is_emri_ref = $2 AND tarih = $3::date) UNION ALL SELECT 1 FROM is_emri_ilerleme WHERE belge_ref = ANY($1::uuid[]) AND iade_zamani IS NULL LIMIT 1`, [fot, e.kimlik, gun]); // Statik 31: ilerleme kanıtı da sayılır
     if (onceki.rowCount) return y.code(409).send({ hata: 'Aynı fotoğraf başka bir kayıtta kanıt olarak kullanılmıştır.' });
     // YG-504: ölçüm ve engel de zorunludur; yoksa "Yok" yazılır.
     if (g.kapat) { // ZOR-1: yalnız eksik alanlar adıyla
