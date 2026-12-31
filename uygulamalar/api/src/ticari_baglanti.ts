@@ -45,7 +45,7 @@ async function muhasebeyeGonder(db: Db, tur: 'Proforma' | 'Bordro', nesne: strin
   await db.query(`INSERT INTO muhasebe_aktarimi (tur, nesne, sonuc, hata, aktaran_ref) VALUES ($1,$2,$3,$4,$5)`, [tur, nesne, sonuc, h, aktor]);
   return sonuc;
 }
-export async function proformaAktar(db: Db, fatura: string, aktor: string): Promise<string> {
+export async function proformaAktar(db: Db, fatura: string, aktor: string | null): Promise<string> { // aktor null: SDL H17 kendiliğinden gönderim
   const g = await proformaGovdesi(db, fatura);
   return muhasebeyeGonder(db, 'Proforma', g.proformaNo!, () => jsonSablonDoldur(ortamOku().MUHASEBE_PROFORMA_SABLONU || PROFORMA_VARSAYILAN, g), 'MUHASEBE_AKTARIM_ADRESI', aktor);
 }

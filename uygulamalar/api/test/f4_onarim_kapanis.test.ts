@@ -241,13 +241,14 @@ describe('F4: paketli sigortalı dosya onarımdan arşive', () => {
     expect((await o.ist('GET', `/api/dosya/${S.dosya}/kapanis-ozeti`, ds)).json().maliBekleyen.length).toBeGreaterThan(0);
   });
 
-  it('(h)(j)(g) proforma teklifle aynı tutarda onaysız; firma faturası girilince ödeme talimatı kendiliğinden, eşik altında TİD onayı yok (SDL-K16); ödemeyle dosya kendiliğinden Kapalı ve arşivde', async () => {
+  it('(h)(j)(g) proforma teklifle aynı tutarda kendiliğinden muhasebeciye (SDL H17); firma faturası girilince ödeme talimatı kendiliğinden, eşik altında TİD onayı yok (SDL-K16); ödemeyle dosya kendiliğinden Kapalı ve arşivde', async () => {
     const tsK = (await dosya()).ticari_sorumlu_ref as string; const ts = tsK === o.K.ts ? 'ts' : 'ts2'; const diger = ts === 'ts' ? 'ts2' : 'ts';
-    const p = await o.ist('POST', `/api/teklif/${S.teklif}/proforma`, await o.gir(ts));
-    expect(p.statusCode, p.body).toBe(200); expect(p.json().onay).toBe('Gerekmedi'); S.proforma = p.json().kimlik;
-    expect((await satir('musteri_faturasi', S.proforma!)).durum).toBe('Proforma');
+    // SDL H17: dosya teknik kapanınca proforma onaylı teklifle aynı tutarda olduğundan program hazırlayıp muhasebeciye gönderdi; ticari sorumluya yalnız bilgi.
+    const pf = (await o.sup.query(`SELECT kimlik, durum, hazirlayan_ref, muhasebe_iletim_zamani FROM musteri_faturasi WHERE teklif_ref = $1`, [S.teklif])).rows;
+    expect(pf).toHaveLength(1); expect(pf[0]).toMatchObject({ durum: 'Muhasebeye İletildi', hazirlayan_ref: tsK }); expect(pf[0].muhasebe_iletim_zamani).not.toBeNull(); S.proforma = pf[0].kimlik;
     expect(await kartlar('Proforma', S.proforma!)).toEqual([]);
-    expect((await o.ist('POST', `/api/fatura/${S.proforma}/muhasebeye`, await o.gir(ts))).statusCode).toBe(200);
+    expect((await o.sup.query(`SELECT 1 FROM bildirim WHERE kullanici_ref = $1 AND baslik LIKE '%Muhasebeciye Gönderildi'`, [tsK])).rowCount).toBe(1);
+    expect((await o.ist('POST', `/api/teklif/${S.teklif}/proforma`, await o.gir(ts))).statusCode).toBe(409); // ikinci proforma yok
     const bugunT = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' }); const kur = 38.5;
     const pdf = await o.belge(S.dosya!, ts, 'Fatura PDF'); await o.sup.query(`UPDATE belge SET bag_turu = 'Müşteri Faturası', bag_kimligi = $2 WHERE kimlik = $1`, [pdf, S.proforma]);
     expect((await o.ist('POST', `/api/fatura/${S.proforma}/bilgi`, await o.gir(ts), { no: 'GIB2026000000041', tarih: bugunT, kur, kurGerekcesi: 'Deneme: TCMB yayını yok', kurTarihi: new Date(Date.parse(bugunT) - 86_400_000).toISOString().slice(0, 10), pdf })).statusCode).toBe(200);
@@ -279,6 +280,7 @@ describe('F4: koşullu ve eski düzen', () => {
     await o.sup.query(`UPDATE musteri_faturasi SET durum = 'Reddedildi' WHERE kimlik = $1`, [S.proforma]); // aynı teklife ikinci proforma için
     await o.sup.query(`UPDATE fiyat_teklifi SET onay_limit_tutari_eur = onay_limit_tutari_eur + 10 WHERE kimlik = $1`, [t]); // teklif tutarı proformadan farklı
     const ts = (await dosya()).ticari_sorumlu_ref === o.K.ts ? 'ts' : 'ts2';
+    { const c = await o.db.connect(); try { await c.query('BEGIN'); expect(await (await import('../src/ticari.js')).proformaKendiliginden(c, S.dosya!)).toEqual([]); /* SDL H17: tutar farklı, kendiliğinden proforma yok */ await c.query('ROLLBACK'); } finally { c.release(); } }
     const p = await o.ist('POST', `/api/teklif/${t}/proforma`, await o.gir(ts));
     expect(p.statusCode, p.body).toBe(200); expect(p.json().onay).toBe('Onaya Gönderildi');
     expect((await kartlar('Proforma', p.json().kimlik))[0].durum).toBe('Bekliyor');

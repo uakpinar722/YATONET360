@@ -535,12 +535,11 @@ describe('Sigortalı hasar dosyası kılavuzu (DNT-21): ihbardan arşive, R01 de
     // 68. GMY kapanış e-postasını aynı ekranda iki teyitle sigortaya gönderir.
     const sg67 = await kartDusmeli(68, 'Dış Gönderim Teyidi', undefined, ['gmy'], 'Kapanış · Dış Gönderim Teyidi', `${S.dosyaNo} Dosya Kapanışı`);
     if (sg67) await sigortaTeyit(68, sg67, 'gmy', 'kapanış e-postası');
-    // 69. HUD proformayı hazırlar; ADM-2 A: onaylı teklifle aynı tutarda olduğundan TİD onayı istenmez; HUD muhasebeye gönderir.
-    const p = await o.ist('POST', `/api/teklif/${S.teklif}/proforma`, h);
-    if (!beklenen(69, p.statusCode === 200, `proforma hazırlanamadı (${p.statusCode} ${p.body.slice(0, 200)})`)) throw new Error('proforma');
-    S.proforma = p.json().kimlik;
-    beklenen(69, p.json().onay === 'Gerekmedi' && !(await kartAl('Proforma', S.proforma)), `ADM-2 A: aynı tutardaki proforma onaya gitti (${p.json().onay})`);
-    ok(await o.ist('POST', `/api/fatura/${S.proforma}/muhasebeye`, h), '#69 muhasebeye');
+    // 69. SDL H17: dosya teknik kapanınca proforma onaylı teklifle aynı tutarda olduğundan program hazırlayıp muhasebeciye gönderir; HUD'a yalnız bilgi düşer.
+    const pfl = (await o.sup.query(`SELECT kimlik, durum FROM musteri_faturasi WHERE teklif_ref = $1 AND durum <> 'Reddedildi'`, [S.teklif])).rows;
+    if (!beklenen(69, pfl.length === 1 && pfl[0].durum === 'Muhasebeye İletildi', `proforma kendiliğinden muhasebeciye gitmedi (${JSON.stringify(pfl)})`)) throw new Error('proforma');
+    S.proforma = pfl[0].kimlik;
+    beklenen(69, !(await kartAl('Proforma', S.proforma)), 'aynı tutardaki proforma onaya gitti');
     // 70. HUD muhasebecinin kestiği faturanın bilgisini ve sigortanın havale tahsilatını kaydeder → Tahsil Edildi.
     const bugunT = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' }); const kur = 38.5;
     const pdf = await o.belge(S.dosya!, 'hud', 'Fatura PDF'); await o.sup.query(`UPDATE belge SET bag_turu = 'Müşteri Faturası', bag_kimligi = $2 WHERE kimlik = $1`, [pdf, S.proforma]); // fatura PDF'i Ödeme ve Fatura bölümünden faturaya yüklenir

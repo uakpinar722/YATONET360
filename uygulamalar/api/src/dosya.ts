@@ -144,7 +144,7 @@ export async function statuYaz(c: Db, d: { kimlik: string; statu: string; asama:
   await c.query(`UPDATE dosya SET statu = $2, asama = $3, guncelleme_zamani = now() WHERE kimlik = $1`, [d.kimlik, yeni.statu, yeni.asama]);
   if ((d.asama ?? null) !== (yeni.asama ?? null)) await asamaKapisiKartlariniKapat(c, d.kimlik, yeni.asama); // İZL-3
   if (yeni.statu === 'Kapalı' && d.statu !== 'Kapalı') await (await import('./firma_ek.js')).dosyaKapanisIsleri(c, d.kimlik); // YG-312, YG-416
-  else if (yeni.statu === 'Teknik Kapalı' && d.statu !== 'Teknik Kapalı') await (await import('./firma_ek.js')).kapanisKartlariniKapat(c, d.kimlik); // TST2-05
+  else if (yeni.statu === 'Teknik Kapalı' && d.statu !== 'Teknik Kapalı') { await (await import('./firma_ek.js')).kapanisKartlariniKapat(c, d.kimlik); await (await import('./ticari.js')).proformaKendiliginden(c, d.kimlik); } // TST2-05; SDL H17: aynı tutarlı proforma kendiliğinden muhasebeciye
   if (yeni.asama === 'Uygulama' && g.asama !== 'Uygulama') await (await import('./ticari.js')).avansGoreviAc(c, d.kimlik); // DNT-124
   if (yeni.asama === 'Uygulama' && g.asama !== 'Uygulama') await (await import('./firma_onarim.js')).onarimTaslagiHazirla(c, d.kimlik, yapan); // F2b: onarım iş emri onaylı tekliften taslak gelir
   await c.query(`INSERT INTO dosya_statu_gecmisi (dosya_ref, onceki_statu, onceki_asama, yeni_statu, yeni_asama, gerekce, sonraki_sorumlu_rol, olusturan_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`, [d.kimlik, d.statu, d.asama, yeni.statu, yeni.asama, gerekce, sonrakiRol ?? null, yapan]);

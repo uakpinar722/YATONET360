@@ -707,6 +707,83 @@ export async function teslimKendiliginden(c: PoolClient, id: string): Promise<'B
   return 'Başladı';
 }
 
+/**
+ * Proformayı onaylı tekliften hazırlar (açık işlem içinde). POST /teklif/:id/proforma ve SDL H17 kendiliğinden proforma (proformaKendiliginden) kullanır.
+ * yalnizAyni: tutar onaylı teklifle aynı değilse hiçbir şey yazılmaz (kendiliğinden yolda Muhasebe ve Finans Uzmanı bugünkü gibi elle hazırlar).
+ */
+type ProformaSonucu = { kod: number; hata: string } | { kimlik: string; proformaNo: string; kdvHaric: number; kdv: number; toplam: number; kdvDurumu: string; mahsup: number; kalan: number; onay: 'Gerekmedi' | 'Onaya Gönderildi' };
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function proformaHazirla(c: PoolClient, t: any, hazirlayan: string, iz: { oturum?: string; adres?: string; iliski?: string; sistem?: boolean } = {}, yalnizAyni = false): Promise<ProformaSonucu> {
+  if (t.statu !== 'Karar' || !['Tam Onay', 'Kısmi Onay', 'Koşullu Onay', 'Süre Dolumu Kabulü'].includes(t.karar)) return { kod: 409, hata: 'Proforma onaylı teklife dayanır.' };
+  { const bk = (await c.query(`SELECT neden FROM beklemede_isareti WHERE dosya_ref = $1 AND kayit_turu = 'Ticari Serbest Bırakma' AND kaldirilma_zamani IS NULL LIMIT 1`, [t.dosya_ref])).rows[0]; // TZ-2
+    if (bk) return { kod: 409, hata: `Ticari serbest bırakma beklemededir (${bk.neden}); işaret kaldırılınca proforma hazırlanır.` }; }
+  // T3-233: Ticari İşler Direktörünün gerekçeyle iade ettiği proforma yeniden hazırlanır: eski proforma Reddedildi, kartı Yerine Geçti olur, yenisi güncel hesapla açılır.
+  for (const x of (await c.query(`SELECT f.kimlik FROM musteri_faturasi f WHERE f.teklif_ref = $1 AND f.durum = 'İç Onayda' AND EXISTS (SELECT 1 FROM is_karti k WHERE k.tur = 'Proforma' AND k.nesne_kimligi = f.kimlik::text AND k.durum = 'İade Edildi')`, [t.kimlik])).rows) {
+    await c.query(`UPDATE musteri_faturasi SET durum = 'Reddedildi' WHERE kimlik = $1 AND durum = 'İç Onayda'`, [x.kimlik]);
+    await kartlariKapat(c, { tur: 'Proforma', nesne: x.kimlik, durum: ['İade Edildi'] }, 'Yerine Geçti');
+  }
+  if ((await c.query(`SELECT 1 FROM musteri_faturasi WHERE teklif_ref = $1 AND durum <> 'Reddedildi'`, [t.kimlik])).rowCount) return { kod: 409, hata: 'Bu teklifin proforması vardır; mevcut proformayı kullanmanızı rica ederiz.' }; // YG-886
+  { // DNT-148 (YG-925): proforma teknik kabulden sonra hazırlanır; teklife bağlı onarım veya ek iş emri teknik kabul almadıysa beklenir.
+    const ka = (await c.query(`SELECT count(*)::int n FROM is_emri WHERE teklif_ref = $1 AND is_emri_turu IN ('ON', 'EK') AND statu NOT IN ('Taslak', 'İç Onayda', 'İptal', 'Yerine Geçti') AND coalesce(teknik_kabul_sonucu, '') NOT IN ('Kabul', 'Koşullu Kabul', 'Paket Kabulü')`, [t.kimlik])).rows[0].n;
+    if (ka) return { kod: 409, hata: `Proforma için ${ka} iş emrinin teknik kabulü bekleniyor.` }; }
+  if (t.teklif_muhatabi === 'Sigorta Şirketi' && !(await c.query(`SELECT 1 FROM dosya_sigorta_kaydi WHERE dosya_ref = $1 AND sigorta_hasar_dosya_no IS NOT NULL`, [t.dosya_ref])).rowCount) return { kod: 409, hata: 'Sigortaya fatura için Hasar dosya numarası bekleniyor.' }; // YG-451
+  const hk = Number((await c.query(`SELECT coalesce(sum(tutar_eur), 0) t FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1 AND onay_durumu = 'Onaylandı'`, [t.kimlik])).rows[0].t);
+  const indirim = Number(t.ara_toplam_eur) > 0 ? R2((hk * Number(t.indirim_tutari_eur)) / Number(t.ara_toplam_eur)) : 0;
+  const matrah = R2(hk - indirim - Number(t.kesif_mahsubu_eur));
+  // YG-878, YG-881: KDV durumu sistemce belirlenir; istisnada yalnız parça ve malzeme KDV'li kalır.
+  const malz = Number((await c.query(`SELECT coalesce(sum(tutar_eur), 0) t FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1 AND onay_durumu = 'Onaylandı' AND bedel_turu = 'Malzeme'`, [t.kimlik])).rows[0].t);
+  const malzNet = hk > 0 ? R2(malz - (malz * indirim) / hk) : 0;
+  if (yalnizAyni && Math.abs(matrah - R2(Number(t.onay_limit_tutari_eur ?? NaN))) >= 0.005) return { kod: 409, hata: 'Proforma tutarı onaylı tekliften farklı.' }; // SDL H17: farklıysa bugünkü yol
+  {
+    await c.query(`SELECT 1 FROM fiyat_teklifi WHERE kimlik = $1 FOR UPDATE`, [t.kimlik]); // DNT-26: çift proforma
+    if ((await c.query(`SELECT 1 FROM musteri_faturasi WHERE teklif_ref = $1 AND durum <> 'Reddedildi'`, [t.kimlik])).rowCount) return { kod: 409, hata: 'Bu teklifin proforması vardır; mevcut proformayı kullanmanızı rica ederiz.' };
+    if ((await c.query(`SELECT 1 FROM dosya WHERE kimlik = $1 AND odeme_yat_sahibine_zamani IS NOT NULL`, [t.dosya_ref])).rowCount) t.teklif_muhatabi = 'Yat Sahibi'; // YG-892
+    // DNT-152: KDV muhatap belirlendikten sonra hesaplanır; ödeme yat sahibine geçtiyse sigortanın tevkifatı yat sahibi proformasına taşınmaz.
+    const ks = await kdvBelirle(c, t.dosya_ref, t.teklif_muhatabi); const kh = kdvHesapla(matrah, malzNet, Number(t.kdv_orani), ks, hk > 0 && malz >= hk); const kdv = kh.kdv;
+    const no = await altNumara(c, t.dosya_no, 'OT');
+    const r = (await c.query(`INSERT INTO musteri_faturasi (proforma_no, dosya_ref, teklif_ref, muhatap, kdv_haric_eur, kdv_eur, toplam_eur, kdv_durumu, kdv_orani, kdv_matrahi_eur, tevkifat_orani, tevkifat_eur, hazirlayan_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING kimlik`, [no, t.dosya_ref, t.kimlik, t.teklif_muhatabi, matrah, kdv, kh.toplam, ks.durum, t.kdv_orani, kh.taban, ks.tevkifat ? `${ks.tevkifat.pay}/${ks.tevkifat.payda}` : null, kh.tevkifat, hazirlayan])).rows[0];
+    // F4 (CEO 26.12.2026, ADM-2 A): proforma onaylı teklifle aynı tutardaysa (KDV hariç; teklifin onaylanan tutarı) Ticari İşler Direktörü onayı istenmez; proforma
+    // doğrudan onaylı olur ve muhasebeye gönderilebilir. Tutar farklıysa (kısmi onay, mahsup farkı vb.) mevcut onay kademesi işler.
+    const ayni = Math.abs(matrah - R2(Number(t.onay_limit_tutari_eur ?? NaN))) < 0.005;
+    if (ayni) {
+      await c.query(`UPDATE musteri_faturasi SET durum = 'Proforma' WHERE kimlik = $1`, [r.kimlik]);
+      await belgeUret(c, { tur: 'Proforma', nesne: r.kimlik, dosya: t.dosya_ref });
+      await izYaz(c, { aktor: iz.sistem ? null : hazirlayan, oturum: iz.oturum, eylem: 'Proforma Onay Gerektirmedi', nesneTuru: 'Fatura', nesneKimligi: r.kimlik, yeni: { proforma: no, tutar: matrah }, gerekce: 'ADM-2 A: proforma onaylı teklifle aynı tutarda', sonuc: 'Başarılı', adres: iz.adres, iliski: iz.iliski });
+    } else await kartAc(c, { tur: 'Proforma', baslik: `${no} · Proforma Onayı`, ozet: `${tutar(matrah)} EUR (KDV hariç) · Onaylı tekliften farklı tutar (teklif ${tutar(Number(t.onay_limit_tutari_eur ?? 0))} EUR)`, hazirlayan: hazirlayan, zincir: await parasalZincir(c, ['Ticari İşler Direktörü'], await sonMakam(c, matrah)), nesneTuru: 'Fatura', nesneKimligi: r.kimlik });
+    await avansMahsubu(c, t.kimlik); // V-1309
+    const mahsup = Number((await c.query(`SELECT tahsil_edilen_eur FROM musteri_faturasi WHERE kimlik = $1`, [r.kimlik])).rows[0].tahsil_edilen_eur);
+    return { kimlik: r.kimlik, proformaNo: no, kdvHaric: matrah, kdv, toplam: kh.toplam, kdvDurumu: ks.durum, mahsup, kalan: R2(kh.toplam - mahsup), onay: ayni ? 'Gerekmedi' : 'Onaya Gönderildi' };
+  }
+}
+
+/**
+ * SDL H17 (CEO 31.12.2026, kılavuz LGM 5. adım): dosya teknik kapanınca onaylı her teklif için proforma tutarı onaylı teklifle aynıysa program proformayı hazırlar ve
+ * muhasebeciye gönderir (POST /fatura/:id/muhasebeye ile aynı kural ve aktarım). Muhasebe ve Finans Uzmanına yalnız bilgi düşer. Tutar farklıysa (kısmi onay vb.) ya da
+ * bir engel varsa hiçbir şey yazılmaz; bugünkü yol (Proforma Hazırla, Muhasebeye Gönder) sürer. Faturayı muhasebeci keser; LGM yalnız proforma gönderir.
+ */
+export async function proformaKendiliginden(db: Db, dosya: string): Promise<string[]> {
+  if (!('release' in db)) return []; // yalnız açık işlem içinde (SAVEPOINT); havuzla çağrılırsa bugünkü yol
+  const c = db as PoolClient;
+  // Hazırlayan ve bilgi alan: dosyanın ticari sorumlusu (Muhasebe ve Finans Uzmanı); atanmamışsa rolün sahipleri. Hazırlayan kayıtta zorunlu; kimse yoksa bugünkü yol.
+  const ts = (await c.query(`SELECT ticari_sorumlu_ref FROM dosya WHERE kimlik = $1`, [dosya])).rows[0]?.ticari_sorumlu_ref as string | null;
+  const mf = ts ? [ts] : await rolSahipleri(c, await rolId(c, TICARI));
+  if (!mf.length) return [];
+  const gonderilen: string[] = [];
+  for (const t of (await c.query(`SELECT f.*, d.dosya_no FROM fiyat_teklifi f JOIN dosya d ON d.kimlik = f.dosya_ref WHERE f.dosya_ref = $1 AND f.statu = 'Karar'
+      AND NOT EXISTS (SELECT 1 FROM musteri_faturasi m WHERE m.teklif_ref = f.kimlik AND m.durum <> 'Reddedildi') ORDER BY f.olusturma_zamani`, [dosya])).rows) {
+    await c.query('SAVEPOINT sdl_h17_proforma');
+    const r = await proformaHazirla(c, t, mf[0]!, { sistem: true }, true);
+    if ('hata' in r || r.onay !== 'Gerekmedi') { await c.query('ROLLBACK TO SAVEPOINT sdl_h17_proforma'); continue; }
+    await c.query('RELEASE SAVEPOINT sdl_h17_proforma');
+    await c.query(`UPDATE musteri_faturasi SET durum = 'Muhasebeye İletildi', muhasebe_iletim_zamani = now() WHERE kimlik = $1 AND durum = 'Proforma'`, [r.kimlik]); // YG-885
+    const aktarim = await (await import('./ticari_baglanti.js')).proformaAktar(c, r.kimlik, null); // YG-1318
+    await izYaz(c, { aktor: null, eylem: 'Proforma Kendiliğinden Muhasebeye Gönderildi', nesneTuru: 'Fatura', nesneKimligi: r.kimlik, yeni: { proforma: r.proformaNo, tutar: r.kdvHaric, aktarim }, gerekce: 'SDL H17: dosya teknik kapandı; proforma onaylı teklifle aynı tutarda', sonuc: 'Başarılı', kanal: 'Sistem' });
+    await bildir(c, { olay: `sdl-h17:${r.kimlik}`, kullanicilar: mf, baslik: `${t.dosya_no} · Bilgi: Proforma ${r.proformaNo} Muhasebeciye Gönderildi`, ozet: 'Dosya teknik kapandı; proforma onaylı teklifle aynı tutarda olduğundan program hazırlayıp muhasebeciye gönderdi. Faturayı muhasebeci keser.' });
+    gonderilen.push(r.proformaNo);
+  }
+  return gonderilen;
+}
+
 export function ticariYollari(s: FastifyInstance, b: Baglam) {
   teslimWebAdresi = b.webAdresi;
   webAdresi = b.webAdresi;
@@ -781,45 +858,14 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const t = await teklifGetir((i.params as { id: string }).id, o.kullanici);
     if (!t) return yok(y);
     if (!(await ticariMi(o.kullanici))) return y.code(403).send({ hata: 'Proformayı Muhasebe ve Finans Uzmanı hazırlar.' });
-    if (t.statu !== 'Karar' || !['Tam Onay', 'Kısmi Onay', 'Koşullu Onay', 'Süre Dolumu Kabulü'].includes(t.karar)) return y.code(409).send({ hata: 'Proforma onaylı teklife dayanır.' });
-    { const bk = (await b.db.query(`SELECT neden FROM beklemede_isareti WHERE dosya_ref = $1 AND kayit_turu = 'Ticari Serbest Bırakma' AND kaldirilma_zamani IS NULL LIMIT 1`, [t.dosya_ref])).rows[0]; // TZ-2
-      if (bk) return y.code(409).send({ hata: `Ticari serbest bırakma beklemededir (${bk.neden}); işaret kaldırılınca proforma hazırlanır.` }); }
-    // T3-233: Ticari İşler Direktörünün gerekçeyle iade ettiği proforma yeniden hazırlanır: eski proforma Reddedildi, kartı Yerine Geçti olur, yenisi güncel hesapla açılır.
-    for (const x of (await b.db.query(`SELECT f.kimlik FROM musteri_faturasi f WHERE f.teklif_ref = $1 AND f.durum = 'İç Onayda' AND EXISTS (SELECT 1 FROM is_karti k WHERE k.tur = 'Proforma' AND k.nesne_kimligi = f.kimlik::text AND k.durum = 'İade Edildi')`, [t.kimlik])).rows) {
-      await b.db.query(`UPDATE musteri_faturasi SET durum = 'Reddedildi' WHERE kimlik = $1 AND durum = 'İç Onayda'`, [x.kimlik]);
-      await kartlariKapat(b.db, { tur: 'Proforma', nesne: x.kimlik, durum: ['İade Edildi'] }, 'Yerine Geçti');
-    }
-    if ((await b.db.query(`SELECT 1 FROM musteri_faturasi WHERE teklif_ref = $1 AND durum <> 'Reddedildi'`, [t.kimlik])).rowCount) return y.code(409).send({ hata: 'Bu teklifin proforması vardır; mevcut proformayı kullanmanızı rica ederiz.' }); // YG-886
-    { // DNT-148 (YG-925): proforma teknik kabulden sonra hazırlanır; teklife bağlı onarım veya ek iş emri teknik kabul almadıysa beklenir.
-      const ka = (await b.db.query(`SELECT count(*)::int n FROM is_emri WHERE teklif_ref = $1 AND is_emri_turu IN ('ON', 'EK') AND statu NOT IN ('Taslak', 'İç Onayda', 'İptal', 'Yerine Geçti') AND coalesce(teknik_kabul_sonucu, '') NOT IN ('Kabul', 'Koşullu Kabul', 'Paket Kabulü')`, [t.kimlik])).rows[0].n;
-      if (ka) return y.code(409).send({ hata: `Proforma için ${ka} iş emrinin teknik kabulü bekleniyor.` }); }
-    if (t.teklif_muhatabi === 'Sigorta Şirketi' && !(await b.db.query(`SELECT 1 FROM dosya_sigorta_kaydi WHERE dosya_ref = $1 AND sigorta_hasar_dosya_no IS NOT NULL`, [t.dosya_ref])).rowCount) return y.code(409).send({ hata: 'Sigortaya fatura için Hasar dosya numarası bekleniyor.' }); // YG-451
-    const hk = Number((await b.db.query(`SELECT coalesce(sum(tutar_eur), 0) t FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1 AND onay_durumu = 'Onaylandı'`, [t.kimlik])).rows[0].t);
-    const indirim = Number(t.ara_toplam_eur) > 0 ? R2((hk * Number(t.indirim_tutari_eur)) / Number(t.ara_toplam_eur)) : 0;
-    const matrah = R2(hk - indirim - Number(t.kesif_mahsubu_eur));
-    // YG-878, YG-881: KDV durumu sistemce belirlenir; istisnada yalnız parça ve malzeme KDV'li kalır.
-    const malz = Number((await b.db.query(`SELECT coalesce(sum(tutar_eur), 0) t FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1 AND onay_durumu = 'Onaylandı' AND bedel_turu = 'Malzeme'`, [t.kimlik])).rows[0].t);
-    const malzNet = hk > 0 ? R2(malz - (malz * indirim) / hk) : 0;
-    return islem(async (c) => {
-      await c.query(`SELECT 1 FROM fiyat_teklifi WHERE kimlik = $1 FOR UPDATE`, [t.kimlik]); // DNT-26: çift proforma
-      if ((await c.query(`SELECT 1 FROM musteri_faturasi WHERE teklif_ref = $1 AND durum <> 'Reddedildi'`, [t.kimlik])).rowCount) throw Object.assign(new Error('Bu teklifin proforması vardır; mevcut proformayı kullanmanızı rica ederiz.'), { statusCode: 409 });
-      if ((await c.query(`SELECT 1 FROM dosya WHERE kimlik = $1 AND odeme_yat_sahibine_zamani IS NOT NULL`, [t.dosya_ref])).rowCount) t.teklif_muhatabi = 'Yat Sahibi'; // YG-892
-      // DNT-152: KDV muhatap belirlendikten sonra hesaplanır; ödeme yat sahibine geçtiyse sigortanın tevkifatı yat sahibi proformasına taşınmaz.
-      const ks = await kdvBelirle(c, t.dosya_ref, t.teklif_muhatabi); const kh = kdvHesapla(matrah, malzNet, Number(t.kdv_orani), ks, hk > 0 && malz >= hk); const kdv = kh.kdv;
-      const no = await altNumara(c, t.dosya_no, 'OT');
-      const r = (await c.query(`INSERT INTO musteri_faturasi (proforma_no, dosya_ref, teklif_ref, muhatap, kdv_haric_eur, kdv_eur, toplam_eur, kdv_durumu, kdv_orani, kdv_matrahi_eur, tevkifat_orani, tevkifat_eur, hazirlayan_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING kimlik`, [no, t.dosya_ref, t.kimlik, t.teklif_muhatabi, matrah, kdv, kh.toplam, ks.durum, t.kdv_orani, kh.taban, ks.tevkifat ? `${ks.tevkifat.pay}/${ks.tevkifat.payda}` : null, kh.tevkifat, o.kullanici])).rows[0];
-      // F4 (CEO 26.12.2026, ADM-2 A): proforma onaylı teklifle aynı tutardaysa (KDV hariç; teklifin onaylanan tutarı) Ticari İşler Direktörü onayı istenmez; proforma
-      // doğrudan onaylı olur ve muhasebeye gönderilebilir. Tutar farklıysa (kısmi onay, mahsup farkı vb.) mevcut onay kademesi işler.
-      const ayni = Math.abs(matrah - R2(Number(t.onay_limit_tutari_eur ?? NaN))) < 0.005;
-      if (ayni) {
-        await c.query(`UPDATE musteri_faturasi SET durum = 'Proforma' WHERE kimlik = $1`, [r.kimlik]);
-        await belgeUret(c, { tur: 'Proforma', nesne: r.kimlik, dosya: t.dosya_ref });
-        await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Proforma Onay Gerektirmedi', nesneTuru: 'Fatura', nesneKimligi: r.kimlik, yeni: { proforma: no, tutar: matrah }, gerekce: 'ADM-2 A: proforma onaylı teklifle aynı tutarda', sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
-      } else await kartAc(c, { tur: 'Proforma', baslik: `${no} · Proforma Onayı`, ozet: `${tutar(matrah)} EUR (KDV hariç) · Onaylı tekliften farklı tutar (teklif ${tutar(Number(t.onay_limit_tutari_eur ?? 0))} EUR)`, hazirlayan: o.kullanici, zincir: await parasalZincir(c, ['Ticari İşler Direktörü'], await sonMakam(c, matrah)), nesneTuru: 'Fatura', nesneKimligi: r.kimlik });
-      await avansMahsubu(c, t.kimlik); // V-1309
-      const mahsup = Number((await c.query(`SELECT tahsil_edilen_eur FROM musteri_faturasi WHERE kimlik = $1`, [r.kimlik])).rows[0].tahsil_edilen_eur);
-      return { kimlik: r.kimlik, proformaNo: no, kdvHaric: matrah, kdv, toplam: kh.toplam, kdvDurumu: ks.durum, mahsup, kalan: R2(kh.toplam - mahsup), onay: ayni ? 'Gerekmedi' : 'Onaya Gönderildi' };
-    });
+    const c = await b.db.connect();
+    try {
+      await c.query('BEGIN');
+      const r = await proformaHazirla(c, t, o.kullanici, { oturum: o.oturum, adres: i.ip, iliski: i.id });
+      if ('hata' in r) { await c.query('ROLLBACK'); return y.code(r.kod).send({ hata: r.hata }); }
+      await c.query('COMMIT');
+      return r;
+    } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
   });
 
   const fatura = async (id: string, k: string) => {
