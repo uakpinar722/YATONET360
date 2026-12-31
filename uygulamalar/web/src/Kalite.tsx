@@ -235,7 +235,8 @@ export function KaliteBolumu({ id, roller }: { id: string; roller: string[] }) {
   );
 }
 
-interface Siparisler { siparisler: { kimlik: string; siparis_no: string; statu: string; kdv_haric_eur: string; ticari_unvan: string; portalsiz?: boolean; faturalar?: string | null }[]; girisler: { kimlik: string; kayit_no: string; siparis_ref: string; miktar: string; lot_no: string; kabul_karari: string | null; benim: boolean }[] }
+interface Siparisler { siparisler: { kimlik: string; siparis_no: string; statu: string; kdv_haric_eur: string; ticari_unvan: string; portalsiz?: boolean; faturalar?: string | null; tedarikci_kabul?: string | null; tedarikci_red_gerekcesi?: string | null }[]; girisler: { kimlik: string; kayit_no: string; siparis_ref: string; miktar: string; lot_no: string; kabul_karari: string | null; benim: boolean }[];
+  /** T3-132: giriş kaydında seçilecek sipariş satırları ve kalan miktar. */ kalemler?: { siparis_ref: string; satir_no: number; urun_tanimi: string; uretici_parca_no: string; miktar: string; birim: string; kalan: string }[] }
 
 /** YG-823, YG-404, YG-1589: sipariş Tedarik Uzmanından onay zincirine gider; giriş kontrolünü Saha Koordinatörü, yoksa Teknik Uzman yapar. */
 /** YG-1692: koşullu kabul süresi; Dosya Sorumlusu gerekçeyle bir kez 15 gün uzatma talep eder (Gönderilecek: Hukuk, Risk ve Uyum Direktörü). */
@@ -253,7 +254,8 @@ function KosulUzatma({ id, ds }: { id: string; ds: boolean }) {
 export function TedarikBolumu({ id, roller }: { id: string; roller: string[] }) {
   const [f, setF] = useState({ dil: 'Türkçe', tedarikci: '', teklifRef: '', kullanim: '', teslimTarihi: '', teslimYeri: '', olcut: '', gerekce: '', tanim: '', parcaNo: '', miktar: '1', birim: 'adet', bedel: '' });
   const [v, setV] = useState<Siparisler | null>(null); const [ted, setTed] = useState<{ kimlik: string; ticari_unvan: string; engel: string | null }[]>([]); const [yer, setYer] = useState<{ kimlik: string; ticari_unvan: string }[]>([]);
-  const [g, setG] = useState({ lot: '', irsaliye: '', miktar: '', bekletmeYeri: '', sonKullanma: '' }); const [fa, setFa] = useState({ no: '', tarih: '', tutar: '' }); const [tf, setTf] = useState({ no: '', tarih: '', tutar: '', belge: '' });
+  // T3-132: giriş formu her sipariş için ayrı tutulur (bir siparişe yazılan lot diğerinde görünmez); satır seçilir.
+  const [gm, setGm] = useState<Record<string, { satir: string; lot: string; irsaliye: string; miktar: string; bekletmeYeri: string; sonKullanma: string }>>({}); const [fa, setFa] = useState({ no: '', tarih: '', tutar: '' }); const [tf, setTf] = useState({ no: '', tarih: '', tutar: '', belge: '' });
   const [hata, setHata] = useState(''); const [not_, setNot] = useState('');
   const ts = roller.includes('Tedarik Uzmanı');
   // YK-1: üçlü eşleştirmeyi kayıt ucundaki rol listesi kaydeder (Muhasebe ve Finans rolleri, Tedarik Uzmanı).
@@ -271,15 +273,24 @@ export function TedarikBolumu({ id, roller }: { id: string; roller: string[] }) 
       {hata && <div className="hata" role="alert">{hata}</div>}{not_ && <div className="not" role="status">{not_}</div>}
       {v.siparisler.map((s) => (
         <div className="soru" key={s.kimlik}>
-          <span>{s.siparis_no} · {s.ticari_unvan} · {s.statu}</span>
-          {ts && ['Verildi', 'Kısmi Teslim'].includes(s.statu) && <>
+          <span>{s.siparis_no} · {s.ticari_unvan} · {s.statu === 'Verildi' && s.tedarikci_kabul === 'Ret' ? 'Tedarikçi Kabul Etmedi' : s.statu}</span>
+          {/* T3-132: tedarikçi kabul etmediğinde gerekçe ve çıkış yolu: sipariş iptal edilir, başka tedarikçiye yeni sipariş hazırlanır. */}
+          {s.statu === 'Verildi' && s.tedarikci_kabul === 'Ret' && <div className="hata" role="alert">Tedarikçi siparişi kabul etmedi. Gerekçe: {s.tedarikci_red_gerekcesi || '—'}.{ts ? ' Siparişi iptal edip aşağıdaki formla başka tedarikçiye yeni sipariş hazırlayınız.' : ''}
+            {ts && <div className="dugmeler"><button className="btn2 kucuk hayir cerceve" onClick={() => { if (window.confirm(`${s.siparis_no} siparişi iptal edilsin mi? Sipariş yeniden açılmaz; yeni sipariş hazırlarsınız.`)) yap(istek(`/siparis/${s.kimlik}/iptal`, {}), 'Sipariş iptal edildi. Başka tedarikçiye yeni sipariş hazırlayabilirsiniz.'); }}>Siparişi İptal Et</button></div>}</div>}
+          {ts && ['Verildi', 'Kısmi Teslim'].includes(s.statu) && s.tedarikci_kabul !== 'Ret' && (() => {
+            const kl = (v.kalemler ?? []).filter((k) => k.siparis_ref === s.kimlik && Number(k.kalan) > 0);
+            const g = gm[s.kimlik] ?? { satir: kl.length === 1 ? String(kl[0]!.satir_no) : '', lot: '', irsaliye: '', miktar: '', bekletmeYeri: '', sonKullanma: '' };
+            const setG = (x: typeof g) => setGm({ ...gm, [s.kimlik]: x });
+            if (!kl.length) return <div className="not">Bütün satırların girişi yapılmıştır; kararı bekleyen girişler aşağıdaki tabloda.</div>;
+            return <>
+            <label htmlFor={`g-s-${s.kimlik}`}>Sipariş Satırı</label><select id={`g-s-${s.kimlik}`} value={g.satir} onChange={(e) => setG({ ...g, satir: e.target.value })}><option value="">Seçiniz</option>{kl.map((k) => <option key={k.satir_no} value={k.satir_no}>{k.satir_no}. {k.urun_tanimi} · {k.uretici_parca_no} · Kalan {miktar(k.kalan)} {k.birim}</option>)}</select>
             <label htmlFor={`g-l-${s.kimlik}`}>Lot No</label><input id={`g-l-${s.kimlik}`} value={g.lot} onChange={(e) => setG({ ...g, lot: e.target.value })} />
             <label htmlFor={`g-i-${s.kimlik}`}>İrsaliye No</label><input id={`g-i-${s.kimlik}`} value={g.irsaliye} onChange={(e) => setG({ ...g, irsaliye: e.target.value })} />
             <label htmlFor={`g-m-${s.kimlik}`}>Teslim Miktarı</label><input id={`g-m-${s.kimlik}`} inputMode="decimal" value={g.miktar} onChange={(e) => setG({ ...g, miktar: e.target.value })} />
             <label htmlFor={`g-y-${s.kimlik}`}>Bekletme Yeri</label><select id={`g-y-${s.kimlik}`} value={g.bekletmeYeri} onChange={(e) => setG({ ...g, bekletmeYeri: e.target.value })}><option value="">Seçiniz</option>{[...yer, ...ted].map((x) => <option key={x.kimlik} value={x.kimlik}>{x.ticari_unvan}</option>)}</select>
             <label htmlFor={`g-sk-${s.kimlik}`}>Son Kullanma Tarihi (Raf Ömrü Varsa)</label><input id={`g-sk-${s.kimlik}`} type="date" value={g.sonKullanma} onChange={(e) => setG({ ...g, sonKullanma: e.target.value })} />
-            <button className="btn2 kucuk birincil" onClick={() => yap(istek(`/siparis/${s.kimlik}/giris`, { satir: 1, lot: g.lot, irsaliye: g.irsaliye, miktar: sayi(g.miktar), bekletmeYeri: g.bekletmeYeri, sonKullanma: g.sonKullanma || undefined }), 'Giriş kaydı teknik kontrole gönderildi.')}>Teknik Kontrole Gönder (Saha Koordinatörü veya Teknik Uzman)</button>
-          </>}
+            <button className="btn2 kucuk birincil" disabled={!g.satir} onClick={() => yap(istek(`/siparis/${s.kimlik}/giris`, { satir: Number(g.satir), lot: g.lot, irsaliye: g.irsaliye, miktar: sayi(g.miktar), bekletmeYeri: g.bekletmeYeri, sonKullanma: g.sonKullanma || undefined }).then(() => setGm((m) => { const n = { ...m }; delete n[s.kimlik]; return n; })), 'Giriş kaydı teknik kontrole gönderildi.')}>Teknik Kontrole Gönder (Saha Koordinatörü veya Teknik Uzman)</button>
+          </>; })()}
           {s.faturalar && <span className="ipucu">Tedarikçi Faturası: {s.faturalar}</span>}
           {tym && s.portalsiz && ['Verildi', 'Kısmi Teslim', 'Teslim Alındı'].includes(s.statu) && <fieldset className="rol-secim"><legend>Tedarikçi Faturası (Portal Kullanıcısı Olmayan Tedarikçi) <SoruIpucu etiket="Tedarikçi Faturası" metin="Tedarikçinin portal kullanıcısı olmadığından faturasını siz girersiniz. Faturayı dosyaya yükleyip seçiniz; fatura no, tarih ve KDV hariç EUR tutarı faturadaki gibi yazınız. Ödeme için muhasebe ayrıca üçlü eşleştirme yapar." /></legend>
             <div className="iki-tarih"><div><label htmlFor={`tf-n-${s.kimlik}`}>Fatura No</label><input id={`tf-n-${s.kimlik}`} value={tf.no} onChange={(e) => setTf({ ...tf, no: e.target.value })} /></div><div><label htmlFor={`tf-t-${s.kimlik}`}>Fatura Tarihi</label><input id={`tf-t-${s.kimlik}`} type="date" value={tf.tarih} onChange={(e) => setTf({ ...tf, tarih: e.target.value })} /></div></div>

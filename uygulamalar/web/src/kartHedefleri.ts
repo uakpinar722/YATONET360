@@ -394,6 +394,7 @@ export const KART_HEDEFI: Record<string, [string, string | null, string]> = {
   "Tatil Takvimi Eksik": ["ayarlar", "Resmî Tatil ve Arife Takvimi", "Tatil Takvimine Git"],
   "Tedarik Gecikmesi": ["dosya", "Tedarik", "Siparişe Git"],
   "Tedarik Siparişi": ["dosya", "Tedarik", "Siparişe Git"],
+  "Sipariş Kabul Edilmedi": ["dosya", "Tedarik", "Siparişe Git"], // T3-132
   "Tedarikçi Banka Hesabı Teyidi": ["ik", "İdari Tedarikçiler", "Tedarikçiye Git"],
   "Tedarikçi Düzeltici Plan Gecikti": ["dosya", "Uygunsuzluklar", "Uygunsuzluğa Git"],
   "Tedarikçi Sipariş Kabulü Gecikti": ["dosya", "Tedarik", "Siparişe Git"],

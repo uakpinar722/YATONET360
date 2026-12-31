@@ -162,6 +162,21 @@ describe('A9 Tedarikçi (YG-298, YG-1088, YG-1577)', () => {
       expect(Number((await o.sup.query(`SELECT count(*) n FROM tedarik_sevki WHERE siparis_ref = $1`, [sid])).rows[0].n)).toBe(1); }
     expect((await o.ist('POST', `/api/tedarikci-portal/siparis/${sid}/fatura`, tedC, { no: 'F1', tarih: '2026-12-05', tutar: 200, belge: be })).statusCode).toBe(200);
     expect((await o.ist('POST', `/api/siparis/${sid}/giris`, ts, G)).statusCode).toBe(200);
+    { // T3-132: giriş satırı seçilir ve kalan miktar kararı bekleyen girişle düşer; tedarikçi reddinde Tedarik Uzmanına görev açılır, sipariş iptal edilir.
+      const lv = (await o.ist('GET', `/api/dosya/${d.kimlik}/siparisler`, ts)).json();
+      expect(lv.kalemler.find((k: any) => k.siparis_ref === sid && k.satir_no === 1)).toMatchObject({ urun_tanimi: 'Pompa' }); expect(Number(lv.kalemler.find((k: any) => k.siparis_ref === sid).kalan)).toBe(0);
+      const s2 = await o.ist('POST', `/api/dosya/${d.kimlik}/siparis`, ts, { tedarikci: ted, teklifRef: t.json().talepNo, kullanim: 'K', teslimTarihi: istanbulBugun(new Date(Date.now() + 7 * 86_400_000)), teslimYeri: 'Y', olcut: 'Ö', gerekce: 'G', kalemler: [{ tanim: 'Conta', parcaNo: 'C1', miktar: 1, birim: 'adet', bedel: 10 }] });
+      expect(s2.statusCode, s2.body).toBe(200); const sid2 = s2.json().kimlik;
+      { const k2 = await o.kart('Tedarik Siparişi', sid2); await o.karar(k2.kimlik, 'tym', 'Onaya Gönder'); await o.karar(k2.kimlik, 'to', 'Onaya Gönder'); await o.karar(k2.kimlik, 'tid', 'Onayla'); }
+      expect((await o.ist('POST', `/api/siparis/${sid2}/iptal`, ts)).statusCode).toBe(409); // kabul edilmemiş olsa da yanıtsız sipariş iptal edilmez
+      expect((await o.ist('POST', `/api/tedarikci-portal/siparis/${sid2}/yanit`, tedC, { kabul: false, gerekce: 'Stok yok' })).json().yanit).toBe('Ret');
+      const rk = await o.kart('Sipariş Kabul Edilmedi', sid2); expect(rk).toMatchObject({ durum: 'Bekliyor', sahip_kullanici_ref: o.K.ts }); expect(rk.ozet).toContain('Stok yok');
+      expect((await o.ist('GET', `/api/dosya/${d.kimlik}/siparisler`, ts)).json().siparisler.find((x: any) => x.kimlik === sid2)).toMatchObject({ tedarikci_kabul: 'Ret', tedarikci_red_gerekcesi: 'Stok yok' });
+      expect((await o.ist('POST', `/api/siparis/${sid2}/iptal`, await o.gir('tid'))).statusCode).toBe(403);
+      expect((await o.ist('POST', `/api/siparis/${sid2}/iptal`, ts)).json()).toMatchObject({ tamam: true });
+      expect((await o.sup.query(`SELECT statu FROM tedarik_siparisi WHERE kimlik = $1`, [sid2])).rows[0].statu).toBe('İptal');
+      expect((await o.kart('Sipariş Kabul Edilmedi', sid2)).durum).not.toBe('Bekliyor');
+      expect((await o.ist('POST', `/api/siparis/${sid2}/iptal`, ts)).statusCode).toBe(409); }
     // YG-1623, YG-1076: tedarikçi işin sigortasını, hasar dosya numarasını ve onarım firmasını görmez.
     await o.sup.query(`INSERT INTO dosya_sigorta_kaydi (dosya_ref, sigortaci_adi, sigorta_hasar_dosya_no, olusturan_ref) VALUES ($1,'Gizli Sigorta AŞ','HSR-99117',$2) ON CONFLICT DO NOTHING`, [d.kimlik, o.K.ds]);
     const gf = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, olusturan_ref) VALUES ('S-GZL1','Gizli Onarım Ltd','Çözüm Ortağı',$1) RETURNING kimlik`, [o.K.ds])).rows[0].kimlik;
