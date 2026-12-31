@@ -16,12 +16,13 @@ export function Zorunlu() { return <span className="zorunlu-yildiz" aria-hidden=
  * eksik olduğunu söyler ("Kabul kaydedilemez: 2 bilgi eksik."), ardından eksikler sade ve küçük harfle sayılır; alanlar verilirse "Eksikleri Tamamla" ilk eksik
  * alana götürür. eylem verilmezse "Bu işlem tamamlanamaz" yazılır. Boşsa hiçbir şey çizilmez.
  */
-export function EksikSatiri({ eksik, onek, eylem, alanlar, git, kucuk = true }: { eksik: string[]; /** Eski çağrılar için: "Günü Kapatmak için Eksik" gibi önek eylem yerine kullanılır. */ onek?: string; eylem?: string; alanlar?: EksikAlan[]; git?: () => void; /** Adlar olduğu gibi yazılır (rol adları büyük harfle kalır). */ kucuk?: boolean }) {
+export function EksikSatiri({ eksik, onek, eylem, alanlar, git, kucuk = true, cipGit = false }: { /** DSB-1 (CEO 31.12.2026): true ise "Eksikleri Tamamla" düğmesi yerine eksik alan çipine basınca o alana gidilir (kapalı Kaydet ile aynı şey iki kez söylenmez). */ cipGit?: boolean; eksik: string[]; /** Eski çağrılar için: "Günü Kapatmak için Eksik" gibi önek eylem yerine kullanılır. */ onek?: string; eylem?: string; alanlar?: EksikAlan[]; git?: () => void; /** Adlar olduğu gibi yazılır (rol adları büyük harfle kalır). */ kucuk?: boolean }) {
   if (!eksik.length) return null;
   // CEO 31.12.2026: başlık büyük harf kuralıyla (ör. "Öncelik Değiştirilemez: 1 Bilgi Eksik").
   const bas = `${basHarfBuyuk(eylem ?? (onek ? onek.replace(/ için Eksik$/, '').replace(/^Eksik$/, '') || 'Bu İşlem Tamamlanamaz' : 'Bu İşlem Tamamlanamaz'))}: ${eksik.length} Bilgi Eksik`;
   const tikla = git ?? (alanlar?.length ? () => { ilkEksigeGit(alanlar); } : undefined);
   // NET-1 B: eksik alanlar çip olarak (ekran etiketi biçiminde); rol adı gibi özel adlar (kucuk={false}) cümleyle yazılır.
+  if (cipGit && alanlar?.length && kucuk) return <DurumSatiri tur="dikkat" className="eksik-durum" bas={bas} alanlar={eksik} cipTikla={(x) => { const a = alanlar.find((y) => y.ad === x); if (a) ilkEksigeGit([a]); }} />;
   return <DurumSatiri tur="dikkat" className="eksik-durum" bas={bas} alanlar={kucuk ? eksik : undefined} dugme={tikla ? <button type="button" className="btn2 kucuk birincil" onClick={tikla}>Eksikleri Tamamla</button> : undefined}>
     {kucuk ? null : `Eksik: ${veIle(eksik)}.`}
   </DurumSatiri>;

@@ -18,3 +18,13 @@ export const kodsuz = (m: string) => {
   const s = m.replace(KOD_PARANTEZ, '').replace(KOD_AYRAC, '').replace(KOD_BAS, '').replace(KOD_ARA, '$1').replace(/\s{2,}/g, ' ').replace(/^\s*·\s*|\s*·\s*$/g, '').trim();
   return s || m;
 };
+
+/**
+ * BHB-1 (CEO 31.12.2026): liste veya kayıt değeri küçük harfle başlıyorsa (ör. "diesel", "dıştan takma") gösterimde yalnız ilk harf Türkçe kurala göre büyütülür.
+ * E-posta, bağlantı, kod ve dosya no gibi değerlere dokunulmaz (içinde @, :// veya www. geçen, boşluksuz ve rakam/tire/eğik çizgi içeren ya da rakamla başlayan değer).
+ */
+export function ilkHarfBuyuk(x: string): string {
+  const s = x.trimStart(); const ilk = s.charAt(0);
+  if (!ilk || ilk === ilk.toLocaleUpperCase('tr') || /@|:\/\/|^www\./i.test(s) || (!/\s/.test(s.trim()) && /[\d\-_/.]/.test(s))) return x;
+  return x.slice(0, x.length - s.length) + ilk.toLocaleUpperCase('tr') + s.slice(1);
+}

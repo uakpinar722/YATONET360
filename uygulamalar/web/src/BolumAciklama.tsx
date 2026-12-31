@@ -805,11 +805,12 @@ const SAKLA = 'yatonet-bolum-aciklama-acik';
 const oku = (): Record<string, boolean> => { try { return JSON.parse(localStorage.getItem(SAKLA) ?? '{}'); } catch { return {}; } };
 
 /** Bölüm başlığı; açıklaması varsa (ad: sözlük anahtarından farklı görünen başlık, ek: başlık satırındaki ek içerik) yanında "?" düğmesi, açıklama varsayılan kapalı, tercih bölüm başına hatırlanır (YG-1653 bölüm düzeyi). */
-export function Bolum({ b, sinif, ad, ek, id }: { b: string; sinif?: string; ad?: ReactNode; ek?: ReactNode; id?: string }) {
+/** BLG-5 (CEO 31.12.2026): veriAnahtari, aynı adlı başka bir bölümle (ör. ticari özetteki "İş Emirleri" tablosu ile asıl İş Emirleri bölümü) "Bölüme Git" hedefinin karışmaması için data-bolum değerini ayırır. */
+export function Bolum({ b, sinif, ad, ek, id, veriAnahtari }: { b: string; sinif?: string; ad?: ReactNode; ek?: ReactNode; id?: string; veriAnahtari?: string }) {
   const [acik, setAcik] = useState(() => Boolean(oku()[b]));
   const metin = BOLUM_ACIKLAMA[b];
   const degistir = () => { const y = !acik; setAcik(y); try { localStorage.setItem(SAKLA, JSON.stringify({ ...oku(), [b]: y })); } catch { /* tarayıcı depolaması kapalı */ } };
-  return <><div id={id} className={sinif ? `bolum ${sinif}` : 'bolum'} data-bolum={b}>{ad ?? b}{metin && <button type="button" className="bolum-soru" aria-expanded={acik} aria-label={`${b} hakkında açıklama`} onClick={degistir}>?</button>}{ek}</div>
+  return <><div id={id} className={sinif ? `bolum ${sinif}` : 'bolum'} data-bolum={veriAnahtari ?? b}>{ad ?? b}{metin && <button type="button" className="bolum-soru" aria-expanded={acik} aria-label={`${b} hakkında açıklama`} onClick={degistir}>?</button>}{ek}</div>
     {metin && acik && <div className="bolum-aciklama" role="note">{metin}</div>}</>;
 }
 

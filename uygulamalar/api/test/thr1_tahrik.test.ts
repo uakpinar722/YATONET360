@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { DIGER_TAHRIK, tahrikEksik, tahrikEslestir } from '../../web/src/tahrik.js';
+import { DIGER_TAHRIK, tahrikEksik, tahrikEslestir, tahrikGoster } from '../../web/src/tahrik.js';
+import { ilkHarfBuyuk } from '../../web/src/Yazim.js';
 
 /** THR-1 (CEO 30.12.2026): tahrik türü listesi (LST_TAHRIK_TURU), kayıtlı değerin eşlenmesi ve teklif kapısındaki eksik kuralı. */
 const KOK = join(import.meta.dirname, '..', '..', '..');
@@ -24,5 +25,11 @@ describe('THR-1 tahrik türü', () => {
     expect(tahrikEksik(null)).toBe(true); expect(tahrikEksik(' bilinmiyor ')).toBe(true); expect(tahrikEksik('Saildrive')).toBe(false); expect(tahrikEksik('diesel')).toBe(false);
     const src = readFileSync(join(KOK, 'uygulamalar', 'api', 'src', 'dosya.ts'), 'utf8');
     expect(src).toMatch(/y\.tahrik_turu\.trim\(\)\.toLocaleLowerCase\('tr'\) === 'bilinmiyor'\) && 'tahrik'/);
+  });
+  it('BHB-1 (CEO 31.12.2026): değerin ilk harfi Türkçe kurala göre büyür; e-posta, kod ve dosya no değişmez; İngilizce eski tahrik değeri Türkçe gösterilir', () => {
+    expect(ilkHarfBuyuk('diesel')).toBe('Diesel'); expect(ilkHarfBuyuk('içten takma dizel')).toBe('İçten takma dizel'); expect(ilkHarfBuyuk('ıslak alan')).toBe('Islak alan');
+    expect(ilkHarfBuyuk('azami güç 120 HP · şaft Simple L')).toBe('Azami güç 120 HP · şaft Simple L');
+    for (const x of ['eksper@deneme.yatonet.local', 'www.limitglobal.com', 'lgm-2026-12-0168', 'fr-ops-009', '12 m', 'Fiber', '']) expect(ilkHarfBuyuk(x)).toBe(x);
+    expect(tahrikGoster('diesel')).toBe('Dizel'); expect(tahrikGoster(' Diesel ')).toBe('Dizel'); expect(tahrikGoster('Saildrive')).toBe('Saildrive'); expect(tahrikGoster(null)).toBe('');
   });
 });

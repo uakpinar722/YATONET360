@@ -11,6 +11,7 @@ import { bolumAc } from './DosyaBag';
 import { bekleyenIhbar, ihbarAlindi } from './DosyaBag';
 import { MARKA_YARDIM, MarkaModelAlani, markaHazir, type MarkaGirdisi, type Model } from './YatMarka';
 import { TahrikSecimi, tahrikEksik } from './TahrikSecimi';
+import { tahrikGoster } from './tahrik';
 import { DurumSatiri } from './DurumSatiri';
 import { Aciklama, ay } from './Aciklama';
 import { TamamlanacakBilgiler } from './TamamlanacakBilgiler';
@@ -668,10 +669,10 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
       <DosyaBaglami.Provider value={baglam}><div ref={akis} className={`dosya-akis${tumu ? '' : ' digerleri-gizli'}`}>
       {d.sureler.length > 0 && <Blok baslik="Süreler"><SureTablosu l={d.sureler} /></Blok>}
       {(d.teklifAdimlari?.length ?? 0) > 0 && <Blok baslik="Teklif Adımları">{/* YG-1603; CEO 15.12.2026: durum rozetli tablo */}
-        <div className="tablo"><STablo className="kartli"><thead><tr><th>Adım</th><th className="sut-dar">Durum</th><th className="sut-dar">Son Tarih</th><th className="sut-dar">Tamamlanma</th></tr></thead>
+        <div className="tablo"><STablo className="kartli teklif-adim-tablo">{/* TAD-1 (CEO 31.12.2026): dengeli sütunlar (Adım %34, Durum %18, Son Tarih %24, Tamamlanma %24); tarih sütunları sola yaslı, başlıkla aynı hizada */}<thead><tr><th>Adım</th><th>Durum</th><th>Son Tarih</th><th>Tamamlanma</th></tr></thead>
           <tbody>{d.teklifAdimlari!.map((x, i) => { const kalan = x.son && !x.tamamlandi ? Math.round((new Date(x.son).getTime() - Date.now()) / 3_600_000) : null;
             const [sinif, et] = x.tamamlandi ? ['yesil', 'Tamamlandı'] : kalan === null ? ['gri', 'Süre Tanımsız'] : kalan < 0 ? ['kirmizi', `${-kalan} Saat Aşıldı`] : kalan <= 24 ? ['sari', `${kalan} Saat Kaldı`] : ['lac', `${kalan} Saat Kaldı`];
-            return <tr key={`${x.adim}-${i}`}><td data-ad="Adım"><b>{x.adim}</b></td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${sinif}`}>{et}</em></td><td data-ad="Son Tarih" className="sut-dar">{x.son ? saat(x.son) : '—'}</td><td data-ad="Tamamlanma" className="sut-dar">{x.tamamlandi ? saat(x.tamamlandi) : '—'}</td></tr>; })}</tbody></STablo></div></Blok>}
+            return <tr key={`${x.adim}-${i}`}><td data-ad="Adım"><b>{x.adim}</b></td><td data-ad="Durum"><em className={`rozet ${sinif}`}>{et}</em></td><td data-ad="Son Tarih" className="tad-tarih">{x.son ? saat(x.son) : '—'}</td><td data-ad="Tamamlanma" className="tad-tarih">{x.tamamlandi ? saat(x.tamamlandi) : '—'}</td></tr>; })}</tbody></STablo></div></Blok>}
       {d.gerceklesme && (d.gerceklesme.fiziksel !== null || d.gerceklesme.finansal !== null) && <div className="ozet" data-t="gerceklesme">{/* CEO 15.12.2026: ilerleme ve gerçekleşme çubuklu gösterge */}
         {/* GRF-1 (CEO 30.12.2026): halka göstergeler yerine aynı ölçekte iki ince yatay çubuk; finansal fiziksel ilerlemenin 15 puandan fazla önündeyse uyarı. */}<div className="ilc-grup">
           <IlerlemeCubugu et="Fiziksel İlerleme" oran={d.gerceklesme.fiziksel === null ? null : Number(d.gerceklesme.fiziksel)} aciklama="Saha ilerlemesi doğrulandıkça dolar." renk="deniz" />
@@ -687,7 +688,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
             CEO 31.12.2026: açık zeminli eşit hücreli kart ızgarası (yat-kart; etiket küçük, büyük harf ve bronz, değer koyu, hücre altında ince ayırıcı); boş değer sarı "Eksik" rozeti.
             Değerler kayıtta nasılsa öyle gösterilir (kısa veya anlamsız marka/model düzeltilmez). */}
         <AlanIzgara sinif="yat-kart" bosRozet eksikTamamla={yatEksikTamamla}><AD et="Yat Tipi">{d.yat.tur}</AD><AD et="Marka / Model">{[d.yat.marka, d.yat.model].filter(Boolean).join(' ')}</AD><AD et="Boy">{d.yat.tam_boy_m != null ? `${String(d.yat.tam_boy_m).replace('.', ',')} m` : ''}</AD>
-          <AD et="Gövde Malzemesi">{d.yat.govde_malzemesi ? `${d.yat.govde_malzemesi}${d.yat.govde_eslemesi ? ` (${d.yat.govde_eslemesi.tur})` : ''}` : ''}</AD><AD et="Tahrik">{(d.yat.tahrik_turu ?? '').replace(/^azami/, 'Azami')}</AD><AD et="Bayrak">{d.yat.bayrak ?? ''}</AD></AlanIzgara>{/* CEO 31.12.2026: bayrak da ızgarada (6 alan, 3 sütunda iki tam satır) */}
+          <AD et="Gövde Malzemesi">{d.yat.govde_malzemesi ? `${d.yat.govde_malzemesi}${d.yat.govde_eslemesi ? ` (${d.yat.govde_eslemesi.tur})` : ''}` : ''}</AD><AD et="Tahrik">{tahrikGoster(d.yat.tahrik_turu)}</AD>{/* BHB-1: İngilizce eski değer Türkçe (diesel → Dizel); ilk harf AD içinde büyür */}<AD et="Bayrak">{d.yat.bayrak ?? ''}</AD></AlanIzgara>{/* CEO 31.12.2026: bayrak da ızgarada (6 alan, 3 sütunda iki tam satır) */}
         {/* YG-096: klaslı veya koda tabi yatta uyarı */}
         {(d.yat.klas_durumu === 'Evet' || d.yat.tabi_kod) && <div className="uyari" role="note">{d.yat.klas_durumu === 'Evet' ? `Klaslı yat${d.yat.klas_kurulusu ? ` (${d.yat.klas_kurulusu})` : ''}` : ''}{d.yat.klas_durumu === 'Evet' && d.yat.tabi_kod ? ' · ' : ''}{d.yat.tabi_kod ? `Tabi olunan kod: ${d.yat.tabi_kod}` : ''}. Onarımda sörveyör katılımı gerekir; klas kuruluşuna en az 48 saat önce bildirim yapınız.</div>}
         {/* YTB-1 (CEO 24.12.2026): yat bilgileri bir kez girilince her aşamada yeniden istenmez; kayıtlı bilgi gösterilir, gerekirse Düzenle ile açılır. */}
@@ -1317,12 +1318,15 @@ function OzetDuzenle({ id, musteriTuru, tanim, konum, yenile }: { id: string; mu
     } catch (x) { setH((x as Error).message); }
   };
   return <div className="ozet">{h && <div className="hata" role="alert">{h}</div>}{m && <DurumSatiri tur="tamam" bas={m} />}
-    <label htmlFor={`od-t-${id}`}>Kısa Teknik Tanım</label><input id={`od-t-${id}`} value={f.tanim} onChange={(e) => setF({ ...f, tanim: e.target.value })} />
-    <label htmlFor={`od-k-${id}`}>Konum</label><ListeKutusu id={`od-k-${id}`} secenekler={yerler} sira={yerEslesme} deger={f.konum} degis={(x) => setF({ ...f, konum: x })} digerEtiket="Listede yok" elle={konumElle} elleDegis={setKonumElle} yerTutucu="Marina, liman veya tesis adını yazıp seçiniz" elleYerTutucu="Yeri yazınız" />
-    {musteriTuru !== 'Belirlenmedi' && <><label htmlFor={`od-m-${id}`}>Müşteri Türü</label><select id={`od-m-${id}`} value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}>{['Bireysel Müşteri', 'Kurumsal Müşteri', 'Sigorta Şirketi'].map((x) => <option key={x}>{x}</option>)}</select>
+    {/* DSB-1 (CEO 31.12.2026): Kısa Teknik Tanım çok satırlı; Konum ve Müşteri Türü yan yana; "Listeye Dön" Konum kutusunun sağ içinde; Gerekçe ve Ek Açıklama aynı satırda;
+        eksik bandında ayrı düğme yok, çipe basınca alana gidilir; Kaydet ve Vazgeç sağa yaslı. */}
+    <label htmlFor={`od-t-${id}`}>Kısa Teknik Tanım</label><textarea id={`od-t-${id}`} rows={3} value={f.tanim} onChange={(e) => setF({ ...f, tanim: e.target.value })} />
+    <div className="form-iki od-satir"><div><label htmlFor={`od-k-${id}`}>Konum</label><ListeKutusu id={`od-k-${id}`} secenekler={yerler} sira={yerEslesme} deger={f.konum} degis={(x) => setF({ ...f, konum: x })} digerEtiket="Listede yok" elle={konumElle} elleDegis={setKonumElle} yerTutucu="Marina, liman veya tesis adını yazıp seçiniz" elleYerTutucu="Yeri yazınız" /></div>
+    {musteriTuru !== 'Belirlenmedi' && <div><label htmlFor={`od-m-${id}`}>Müşteri Türü</label><select id={`od-m-${id}`} value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}>{['Bireysel Müşteri', 'Kurumsal Müşteri', 'Sigorta Şirketi'].map((x) => <option key={x}>{x}</option>)}</select></div>}</div>
+    {musteriTuru !== 'Belirlenmedi' && <>
       {f.tur !== musteriTuru && <Aciklama>Müşteri türü değişince dosya niteliği ve ödeme sorumlusu yeni türe göre kurulur. Teklif onaya gittiyse değişiklik Operasyon Müdürü onayına gider; fatura veya tahsilat kaydı varsa değiştirilemez.</Aciklama>}</>}
     <div className="iki-tarih"><div><label htmlFor={`od-g-${id}`}>Gerekçe</label><select id={`od-g-${id}`} required value={gTur} onChange={(e) => setGTur(e.target.value)}><option value="">Seçiniz</option>{['Yanlış girilmiş', 'Yeni bilgi geldi', 'Yat sahibi bildirdi', 'Diğer'].map((x) => <option key={x}>{x}</option>)}</select></div>
       <div><label htmlFor={`od-ge-${id}`}>{gTur === 'Diğer' ? 'Gerekçe Açıklaması' : <>Ek Açıklama <span className="istege-bagli">(İsteğe Bağlı)</span></>}</label><input id={`od-ge-${id}`} value={gEk} onChange={(e) => setGEk(e.target.value)} /></div></div>
-    <EksikSatiri eksik={gEksik} eylem="Dosya bilgisi kaydedilemez" alanlar={gEksik.map((a) => ({ ad: a, id: a === 'Gerekçe' ? `od-g-${id}` : `od-ge-${id}`, dolu: false }))} />
-    <div className="dugmeler"><button className="btn2 kucuk birincil" disabled={gEksik.length > 0} onClick={() => void kaydet()}>Kaydet</button><button type="button" className="btn2 kucuk" onClick={() => setAc(false)}>Vazgeç</button></div></div>;
+    <EksikSatiri cipGit eksik={gEksik} eylem="Dosya bilgisi kaydedilemez" alanlar={gEksik.map((a) => ({ ad: a, id: a === 'Gerekçe' ? `od-g-${id}` : `od-ge-${id}`, dolu: false }))} />
+    <div className="dugmeler sag"><button className="btn2 kucuk birincil" disabled={gEksik.length > 0} onClick={() => void kaydet()}>Kaydet</button><button type="button" className="btn2 kucuk" onClick={() => setAc(false)}>Vazgeç</button></div></div>;
 }

@@ -382,8 +382,9 @@ export function SigortaEposta({ id, eposta, ek3, duzenler, yenile }: { id: strin
   const kaydet = () => { setHata(''); void istek(`/dosya/${id}/sigorta-eposta`, { eposta: v }).then(() => { setAc(false); setV(''); return yenile(); }).catch((x) => setHata((x as Error).message)); };
   return (
     <div>
-      {eposta ? <>Sigorta E-postası: {eposta} {duzenler && <button className="btn2 kucuk birincil cerceve" onClick={() => setAc(!ac)}>Değiştir</button>}</> : <span className="uyari">⚠ Sigorta şirketinin e-posta adresi bekleniyor. {duzenler && <button className="btn2 kucuk birincil" onClick={() => setAc(!ac)}>Adres Gir</button>}</span>}
-      {!duzenler && ek3 && <div>Dosyaya Özel Onay Yetkilisi: {ek3}</div>}
+      {/* SGE-1 (CEO 31.12.2026): etiket ve değer alan–değer satırı biçiminde, Değiştir satırın en sağında. */}
+      {eposta ? <div className="ad-satir-dugmeli"><AD et="Sigorta E-postası">{eposta}</AD>{duzenler && <button type="button" className="btn2 kucuk birincil cerceve" aria-expanded={ac} onClick={() => setAc(!ac)}>Değiştir</button>}</div> : <span className="uyari">⚠ Sigorta şirketinin e-posta adresi bekleniyor. {duzenler && <button className="btn2 kucuk birincil" onClick={() => setAc(!ac)}>Adres Gir</button>}</span>}
+      {!duzenler && ek3 && <div className="ad-satir-dugmeli"><AD et="Dosyaya Özel Onay Yetkilisi">{ek3}</AD></div>}
       {duzenler && <div><label htmlFor={`sg3-${id}`}>Dosyaya Özel Onay Yetkilisi</label><input id={`sg3-${id}`} type="email" value={e3} onChange={(e) => setE3(e.target.value)} /><button className="btn2 kucuk evet" disabled={e3.trim() === (ek3 ?? '')} onClick={() => { setHata(''); void istek(`/dosya/${id}/ek3-onay-yetkilisi`, { eposta: e3 }).then(() => yenile()).catch((x) => setHata((x as Error).message)); }}>Onay Yetkilisini Kaydet</button></div>}
       {ac && duzenler && <div><label htmlFor={`sge-${id}`}>Sigorta E-postası</label><input required id={`sge-${id}`} type="email" value={v} onChange={(e) => setV(e.target.value)} /><button className="btn2 kucuk birincil" disabled={!v.trim()} onClick={kaydet}>Kaydet</button></div>}
       {hata && <div className="hata" role="alert">{hata}</div>}

@@ -301,8 +301,8 @@ try {
   await sup.query(`INSERT INTO fiyat_teklifi_kalemi (teklif_ref, sira_no, aciklama, isin_niteligi, bedel_turu, miktar, birim, birim_satis_fiyati_eur, tutar_eur) VALUES ($1,1,'Pervane','Onarım','İşçilik',1,'adet',100,100), ($1,2,'Şaft','Onarım','İşçilik',1,'adet',300,300)`, [yd]);
   await pDs.reload(); await dosyaAc(pDs, d.dosyaNo);
   const adresDugme = pDs.getByRole('button', { name: 'Adres Gir' }); await pDs.getByText('Fiyat Teklifleri').first().waitFor();
-  if (await adresDugme.count()) { await adresDugme.click(); await pDs.getByLabel('Sigorta E-postası', { exact: true }).fill('hasar@deneme.local'); await tikla(pDs, 'Kaydet'); await pDs.getByText('Sigorta E-postası: hasar@deneme.local').waitFor(); }
-  kontrol('sigorta adresi dosya ekranından girilir', await pDs.getByText(/Sigorta E-postası: /).first().isVisible());
+  if (await adresDugme.count()) { await adresDugme.click(); await pDs.getByLabel('Sigorta E-postası', { exact: true }).fill('hasar@deneme.local'); await tikla(pDs, 'Kaydet'); await pDs.locator('.ad-satir-dugmeli', { hasText: 'hasar@deneme.local' }).first().waitFor(); /* SGE-1 */ }
+  kontrol('sigorta adresi dosya ekranından girilir', await pDs.locator('.ad-satir-dugmeli', { hasText: 'Sigorta E-postası' }).first().isVisible());
   const ydKart = pDs.locator('.soru', { hasText: `${d.dosyaNo}-TK98` });
   await ydKart.getByLabel('Kalem Seç 1', { exact: true }).check();
   await ydKart.getByLabel('Onaylayan Yetkili', { exact: true }).fill('Hasar Müdürü');
