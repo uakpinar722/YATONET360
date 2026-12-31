@@ -569,6 +569,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
     formAc(s.form.hedef);
   }, [sonrakiForm, d]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => setYatDuzelt(false), [d?.yat.kayit_surumu]); // YTB-1: kayıttan sonra form kapanır
+  const [hatir, setHatir] = useState<Record<string, string>>({}); // CEO 31.12.2026: kanca erken dönüşten ÖNCE (dosya açılınca beyaz ekran nedeni buydu). BAY-1: bu oturumda gönderilen hatırlatmalar
   if (!d) return hata ? <div className="hata" role="alert">{hata}</div> : null;
   const yatEksik = [!(d.yat.marka && d.yat.model) && 'Marka / Model', d.yat.tam_boy_m == null && 'Boy', !d.yat.govde_malzemesi && 'Gövde', tahrikEksik(d.yat.tahrik_turu) && 'Tahrik'].filter(Boolean) as string[];
   const yatTam = yatEksik.length === 0;
@@ -578,7 +579,6 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
   const acikBekleme = d.bekleme.filter((b) => !b.kaldirilma_zamani);
   // EKS-3: aşamaya ait bloklar, bu dosyanın bekleyen iş kartları ve kişinin sıradaki işi.
   const one = oneCikan(d); const benimRoller = new Set([...(oturum?.roller ?? []), ...d.rollerim]);
-  const [hatir, setHatir] = useState<Record<string, string>>({}); // BAY-1: bu oturumda gönderilen hatırlatmalar
   const baglam = { one: new Set(one), bekleyen: bekleyenSayilari(oturum?.kartlar ?? [], 'dosya', d.dosya_no) };
   // BLG-1 (CEO 29.12.2026): Bölüme Git hiçbir zaman sessiz kalmaz. bolumAc önce "Diğer Bölümleri Göster"e basabilir; konumaGit gibi yeniden denenir. Bölüm yine
   // bulunamazsa nedeni tek satırla yazılır ve sayfa başa kayar. Dış tarafın işi (ör. firmanın izin belgesi) LGM ekranında bölüm açmaz, kimin yaptığı yazılır.
