@@ -32,4 +32,10 @@ describe('Bölüme Git hedefleri (BLG-1)', () => {
     expect(kodlar.filter((k) => FORM_HEDEFI[k]?.bolum && !bolumVar(FORM_HEDEFI[k]!.bolum!))).toEqual([]);
     expect(kodlar.filter((k) => FORM_HEDEFI[k]?.dis && !FORM_HEDEFI[k]!.yer)).toEqual([]);
   });
+  it('BLG-5 (CEO 31.12.2026): İlerleme Kaydı çözüm ortağının formudur; ticari özetteki aynı adlı başlıklar Bölüme Git hedefini kapmaz', () => {
+    expect(FORM_HEDEFI['RP-RAP-001']).toMatchObject({ dis: 'Çözüm Ortağı' }); expect(FORM_HEDEFI['RP-RAP-001']?.bolum).toBeUndefined();
+    const ticari = readFileSync(join(WEB, 'Ticari.tsx'), 'utf8');
+    for (const b of ['Teklifler', 'İş Emirleri', 'Hakedişler', 'Proforma ve Faturalar', 'Teknik Raporlar']) expect(ticari).toContain(`<Bolum b="${b}" veriAnahtari="Ticari Özet: ${b}" />`);
+    expect(readFileSync(join(WEB, 'BolumAciklama.tsx'), 'utf8')).toContain('data-bolum={veriAnahtari ?? b}');
+  });
 });

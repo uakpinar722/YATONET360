@@ -87,7 +87,7 @@ export type FormHedefi = { bolum?: string; dis?: string; yer?: string; /** BLG-4
 export const FORM_HEDEFI: Record<string, FormHedefi> = {
   'FR-OPS-009': { bolum: 'Taraflar' }, 'FR-OPS-001': { bolum: 'Taraflar' }, 'FR-OPS-002': { bolum: 'Taraflar' }, 'FR-OPS-004': { not: 'Açılış kararı ihbar ekranında, dosya açılırken verilir; açılmış dosyada bu ekrandan girilmez. Kayıt eksik görünüyorsa Yardım | BT Destek\'e bildiriniz.' },
   'RP-RAP-002': { bolum: 'Teknik Rapor' }, 'FR-ONR-012': { bolum: 'Kapsam ve Metraj Cetveli' }, 'FR-TIC-008': { bolum: 'Fiyat Teklifleri' }, 'FR-OPS-007': { bolum: 'Fiyat Teklifleri' },
-  'FR-OPS-008': { bolum: 'İş Emirleri' }, 'FR-ONR-002': { bolum: 'İş Emirleri' }, 'RP-RAP-001': { bolum: 'İş Emirleri' }, 'FR-KLT-009': { bolum: 'Teknik Kabul' },
+  'FR-OPS-008': { bolum: 'İş Emirleri' }, 'FR-ONR-002': { bolum: 'İş Emirleri' }, 'RP-RAP-001': { dis: 'Çözüm Ortağı', yer: 'firma portalında iş emrinin İlerleme bölümü' } /* BLG-5 (CEO 31.12.2026): ilerleme kaydını yalnız çözüm ortağı girer (firma.ts /firma-portal/is-emri/:id/ilerleme); LGM doğrular */, 'FR-KLT-009': { bolum: 'Teknik Kabul' },
   'FR-KLT-001': { bolum: 'Kontrol Noktaları' }, 'FR-MLZ-003': { bolum: 'Tedarik' }, 'FR-UYG-004': { bolum: 'Uygunsuzluklar' },
   'FR-ISG-001': { dis: 'Çözüm Ortağı', yer: 'iş emrindeki Çalışma İzni Belgesi alanı' }, 'FR-TIC-004': { bolum: 'Ödeme ve Fatura' },
   'FR-TIC-003': { dis: 'Çözüm Ortağı', yer: 'iş emrindeki Hakediş adımı' },
