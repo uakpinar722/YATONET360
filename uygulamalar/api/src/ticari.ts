@@ -468,26 +468,36 @@ onaySonucKaydet('ONY-27', async (c, t, karar, k) => {
 });
 
 /**
- * YG-928, A38-S1: hesap karantinada başlar; FY Müdür Yardımcısı kontrol eder, FY Müdürü birinci, MF Müdürü ikinci onayı verir.
- * Geri arama teyidini MF Müdür Yardımcısı ayrıca yapar; teyit olmadan son onay verilmez. Önceki hesap silinmez.
+ * YG-928; SDL-M2 (CEO 31.12.2026, karar 105): hesap karantinada başlar; onay tek kademedir (Ticari İşler Direktörü). Geri arama teyidi ayrı görev değildir,
+ * onay kartında zorunlu alandır (aranan numara, aranan kişi, arama zamanı); teyit olmadan onay verilmez. Hesabı giren onaylayamaz (iki kişi kuralı). Önceki hesap silinmez.
  */
 export async function bankaHesabiAc(c: PoolClient, g: { kurulus: string; iban: string; giren: string }): Promise<string> {
   const temiz = g.iban.replace(/\s/g, '').toUpperCase();
-  const u = (await c.query(`SELECT ticari_unvan FROM kurulus WHERE kimlik = $1`, [g.kurulus])).rows[0];
+  const u = (await c.query(`SELECT ticari_unvan, kurumsal_telefon FROM kurulus WHERE kimlik = $1`, [g.kurulus])).rows[0];
   const r = (await c.query(`INSERT INTO banka_hesabi (kurulus_ref, iban, giren_ref) VALUES ($1,$2,$3) RETURNING kimlik`, [g.kurulus, temiz, g.giren])).rows[0];
   const rol = (ad: string) => rolId(c, ad);
-  await kartAc(c, { tur: 'Banka Hesabı Onayı', baslik: `${u.ticari_unvan} · Banka Hesabı Onayı`, ozet: temiz, hazirlayan: g.giren, zincir: [await rol('Strateji ve Paydaş İlişkileri Direktörü'), await rol('Ticari İşler Direktörü')] /* R01: eski Firma Yönetimi Müdür Yardımcısı ve Müdürü kademeleri Direktörde birleşti; ikinci onay (eski MF Müdürü) Ticari İşler Direktöründe */, nesneTuru: 'Banka Hesabı', nesneKimligi: r.kimlik });
-  await kartAc(c, { tur: 'Banka Geri Arama Teyidi', kategori: 'gorev', baslik: `${u.ticari_unvan} · Banka Hesabı Geri Arama`, ozet: 'Sicildeki kayıtlı numaradan geri arayarak teyit etmenizi rica ederiz.', oncelik: 'Yüksek', sahipRol: await rol('Muhasebe ve Finans Uzmanı'), nesneTuru: 'Banka Hesabı', nesneKimligi: r.kimlik });
+  await kartAc(c, { tur: 'Banka Hesabı Onayı', baslik: `${u.ticari_unvan} · Banka Hesabı Onayı`, ozet: `IBAN: ${temiz} · Sicildeki Telefon: ${u.kurumsal_telefon ?? 'kayıtlı değil'} · Onaydan önce sicildeki numaradan geri arayıp kartta aranan numara, kişi ve zamanı yazınız`, hazirlayan: g.giren, ayrik: [g.giren], zincir: [await rol('Ticari İşler Direktörü')] /* SDL-M2: tek kademe */, nesneTuru: 'Banka Hesabı', nesneKimligi: r.kimlik });
   return r.kimlik;
 }
 
-kapanisKaydet('Banka Hesabı Onayı', async (c, k, karar, yapan) => {
+/** SDL-M2: onay kartındaki geri arama teyidi alanları; eksik veya geçersizse hata metni döner. */
+export function geriAramaHatasi(a?: Record<string, unknown>): string | null {
+  const numara = String(a?.arananNumara ?? '').replace(/[\s()-]/g, ''); const kisi = String(a?.arananKisi ?? '').trim(); const zaman = Date.parse(String(a?.aramaZamani ?? ''));
+  if (!/^\+?\d{10,15}$/.test(numara) || kisi.length < 3 || !Number.isFinite(zaman)) return 'Geri arama teyidi zorunludur: aranan numara, aranan kişi ve arama zamanını yazınız.';
+  if (zaman > Date.now() + 5 * 60_000 || zaman < Date.now() - 30 * 86_400_000) return 'Arama zamanı son 30 gün içinde ve şu andan önce olmalıdır.';
+  return null;
+}
+kapanisKaydet('Banka Hesabı Onayı', async (c, k, karar, yapan, alanlar) => {
   if (!['Onayla', 'Reddet', 'Gerekçeyle İade Et'].includes(karar)) return; // ara kademe geçişi kaydı değiştirmez
   const h = (await c.query(`SELECT * FROM banka_hesabi WHERE kimlik = $1 AND durum = 'Karantina' FOR UPDATE`, [k.nesne_kimligi])).rows[0];
   if (!h) return;
   if (karar === 'Onayla') {
-    if (!h.teyit_eden_ref) throw Object.assign(new Error('Muhasebe ve Finans Uzmanının geri arama teyidi bekleniyor.'), { statusCode: 409 });
-    if (h.teyit_eden_ref === yapan) throw Object.assign(new Error('Geri arama teyidini veren kişi son onayı veremez.'), { statusCode: 403 });
+    // SDL-M2: geri arama teyidi onay kartında zorunlu alandır (daha önce ayrı kayıtla teyit edilmiş hesapta alan aranmaz).
+    if (!h.teyit_eden_ref) {
+      const e = geriAramaHatasi(alanlar); if (e) throw Object.assign(new Error(e), { statusCode: 400 });
+      const zaman = new Date(String(alanlar!.aramaZamani)).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
+      await c.query(`UPDATE banka_hesabi SET teyit_eden_ref = $2, teyit_kanali = $3 WHERE kimlik = $1`, [h.kimlik, yapan, `Geri arama · Numara: ${String(alanlar!.arananNumara).trim()} · Kişi: ${String(alanlar!.arananKisi).trim()} · Zaman: ${zaman}`.slice(0, 300)]);
+    }
     await c.query(`UPDATE banka_hesabi SET durum = 'İptal' WHERE kurulus_ref = $1 AND durum = 'Geçerli'`, [h.kurulus_ref]);
     await c.query(`UPDATE banka_hesabi SET durum = 'Geçerli', onaylayan_ref = $2 WHERE kimlik = $1`, [h.kimlik, yapan]);
   } else {
@@ -1421,7 +1431,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
   s.get('/banka-hesabi/bekleyen', oturumlu, async (i, y) => {
     if (!(await roller(i.oturum!.kullanici)).includes(MFMY)) return y.code(403).send({ hata: 'Geri arama teyidini Muhasebe ve Finans Uzmanı yapar.' });
     // YK-1: teyit alanı, girenden başka yetkiliye gösterilir (kayıt ucundaki görev ayrılığı denetimi).
-    return (await b.db.query(`SELECT h.kimlik, h.iban, k.ticari_unvan, k.kurumsal_telefon, h.giren_ref IS DISTINCT FROM $1 AS teyit_eder FROM banka_hesabi h JOIN kurulus k ON k.kimlik = h.kurulus_ref WHERE h.durum = 'Karantina' AND h.teyit_eden_ref IS NULL ORDER BY h.olusturma_zamani`, [i.oturum!.kullanici])).rows;
+    return (await b.db.query(`SELECT h.kimlik, h.iban, k.ticari_unvan, k.kurumsal_telefon, h.giren_ref IS DISTINCT FROM $1 AS teyit_eder FROM banka_hesabi h JOIN kurulus k ON k.kimlik = h.kurulus_ref WHERE h.durum = 'Karantina' AND h.teyit_eden_ref IS NULL AND EXISTS (SELECT 1 FROM is_karti c WHERE c.tur = 'Banka Geri Arama Teyidi' AND c.nesne_kimligi = h.kimlik::text AND c.durum = 'Bekliyor') /* SDL-M2: yeni hesapta teyit onay kartında; liste yalnız eski açık görevler için */ ORDER BY h.olusturma_zamani`, [i.oturum!.kullanici])).rows;
   });
   s.post('/banka-hesabi/:id/teyit', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const { kanal } = (i.body ?? {}) as { kanal?: string };

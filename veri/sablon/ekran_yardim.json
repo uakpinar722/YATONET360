@@ -1126,7 +1126,7 @@
    "Sekmesini Aç": "İşi bekleyen sekme açılır; kayıt değişmez.",
    "Kontrole Git": "Kontrolünüzü bekleyen kayda gidilir; kayıt değişmez.",
    "A22-4|Eşleştir": "Seçtiğiniz banka hareketi ilgili kayıtla eşleştirilir.",
-   "A22-3|Teyit Et": "IBAN Teyidi bölümünde karantinadaki banka hesabı bilgisini kayıtlı numaradan geri arayarak teyit ettiğiniz kayda geçer; teyit edilmeyen hesaba ödeme yapılmaz.",
+   "A22-3|Teyit Et": "IBAN Teyidi bölümünde yalnız eski düzende açılmış geri arama görevleri teyit edilir; yeni hesaplarda geri arama teyidi Ticari İşler Direktörünün onay kartında yazılır. Teyit edilmeyen hesaba ödeme yapılmaz.",
    "A22-2|Fatura Bilgisini Gir": "Proformanın satırının altında fatura bilgisi formu açılır; kayıt değişmez."
   },
   "tur": [

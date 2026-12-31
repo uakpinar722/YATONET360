@@ -361,7 +361,7 @@ export function isYollari(s: FastifyInstance, b: Baglam) {
 
   s.post('/is/:id/karar', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
-    const { karar, gerekce, kod, donulecekKademe } = (i.body ?? {}) as { karar?: Karar; gerekce?: string; kod?: string; donulecekKademe?: number };
+    const { karar, gerekce, kod, donulecekKademe, alanlar } = (i.body ?? {}) as { karar?: Karar; gerekce?: string; kod?: string; donulecekKademe?: number; alanlar?: Record<string, unknown> };
     if (!/^[0-9a-f-]{36}$/.test(id)) return y.code(404).send({ hata: 'Kayıt bulunamadı; bilgileri kontrol etmenizi rica ederiz.' });
     const g = (gerekce ?? '').trim();
     if ((karar === 'Gerekçeyle İade Et' || karar === 'Reddet' || karar === 'Kademe Atla') && !g) return y.code(400).send({ hata: 'Gerekçe zorunludur.' });
@@ -476,7 +476,7 @@ export function isYollari(s: FastifyInstance, b: Baglam) {
         for (let n = k.kademe + 1; n <= birlesikSon; n++) await c.query(`INSERT INTO is_karti_adim (is_ref, kademe, karar, gerekce, yapan_ref, rol_ref, vekaleten, belge_surumu, belge_ozeti, oturum_ref, kod_dogrulandi) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`, [id, n, n === birlesikSon && kapanisKarari === 'Onayla' ? 'Onayla' : karar, 'Kademeler tek kişide (YG-168)', o.kullanici, k.zincir[n], Boolean(etkin.find((r) => r.kimlik === k.zincir[n])?.vekalet), ...baglam]);
         await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Birleşik Kademe Kararı', nesneTuru: k.tur, nesneKimligi: id, yeni: { kademeler: `${k.kademe + 1}–${birlesikSon + 1}`, not: 'Kademeler tek kişide' }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       }
-      await KAPANIS.get(k.tur)?.(c, k, kapanisKarari as never, o.kullanici);
+      await KAPANIS.get(k.tur)?.(c, k, kapanisKarari as never, o.kullanici, alanlar && typeof alanlar === 'object' ? alanlar : undefined); // SDL-M2: kart alanları
       if (hedef.length) await bildir(c, { olay: `kart-karar:${id}:${(await c.query('SELECT count(*) n FROM is_karti_adim WHERE is_ref = $1', [id])).rows[0].n}`, kullanicilar: hedef.filter((x) => x !== o.kullanici), baslik, ozet: g || k.ozet, isRef: id, oncelik: k.oncelik, eposta: true });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: `İş Kartı: ${karar}`, nesneTuru: k.tur, nesneKimligi: id, eski: { durum: k.durum, kademe: k.kademe }, yeni: { durum: yeni.durum, kademe: yeni.kademe }, gerekce: g || undefined, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await c.query('COMMIT');

@@ -196,9 +196,11 @@ export function OnayKarti({ k, yenile }: { k: Kart; yenile: () => void }) {
   const anlasmazlik = ANLASMAZLIK_KARTLARI.includes(k.tur);
   const [kod, setKod] = useState(''); const [kodIste, setKodIste] = useState(false); // YG-222
   const [donus, setDonus] = useState(''); // YG-153
+  // SDL-M2 (CEO 31.12.2026): banka hesabı onayında geri arama teyidi ayrı görev değil, bu kartta zorunlu alandır.
+  const banka = k.tur === 'Banka Hesabı Onayı' && son; const [ga, setGa] = useState({ arananNumara: '', arananKisi: '', aramaZamani: '' });
   const ver = async (karar: string, g?: string) => {
     setHata(''); setMesgul(true);
-    try { await istek(`/is/${k.kimlik}/karar`, { karar, gerekce: g, kod: kod || undefined, donulecekKademe: karar === 'Gerekçeyle İade Et' && donus !== '' ? Number(donus) : undefined }); yenile(); } catch (e) { setHata((e as Error).message); setKodIste(/doğrulama kodunu/.test((e as Error).message)); setMesgul(false); }
+    try { await istek(`/is/${k.kimlik}/karar`, { karar, gerekce: g, kod: kod || undefined, alanlar: banka && karar === 'Onayla' ? { ...ga, aramaZamani: ga.aramaZamani ? new Date(ga.aramaZamani).toISOString() : '' } : undefined, donulecekKademe: karar === 'Gerekçeyle İade Et' && donus !== '' ? Number(donus) : undefined }); yenile(); } catch (e) { setHata((e as Error).message); setKodIste(/doğrulama kodunu/.test((e as Error).message)); setMesgul(false); }
   };
   return (
     <div className={`ozet kart-sol${k.gecikmis ? ' kart-gec' : ''}`}>
@@ -211,6 +213,11 @@ export function OnayKarti({ k, yenile }: { k: Kart; yenile: () => void }) {
       {k.tur === 'Tedarik Siparişi' ? <SiparisKontrolleri id={k.kimlik} /> : <KararKontrolleri id={k.kimlik} />}
       {k.tur === 'Nöbet Çizelgesi' && <NobetCizelgesiAyrinti id={k.kimlik} />}
       {anlasmazlik && k.nesne_kimligi && <OrtakKararAyrinti nesne={k.nesne_kimligi} />}
+      {banka && !acik && <fieldset className="rol-secim"><legend>Geri Arama Teyidi (Zorunlu)</legend>
+        <div className="yan"><label htmlFor={`ga-n-${k.kimlik}`}>Aranan Numara</label><input required id={`ga-n-${k.kimlik}`} inputMode="tel" value={ga.arananNumara} onChange={(e) => setGa({ ...ga, arananNumara: e.target.value })} />
+        <label htmlFor={`ga-k-${k.kimlik}`}>Aranan Kişi</label><input required id={`ga-k-${k.kimlik}`} value={ga.arananKisi} onChange={(e) => setGa({ ...ga, arananKisi: e.target.value })} />
+        <label htmlFor={`ga-z-${k.kimlik}`}>Arama Zamanı</label><input required id={`ga-z-${k.kimlik}`} type="datetime-local" value={ga.aramaZamani} onChange={(e) => setGa({ ...ga, aramaZamani: e.target.value })} /></div>
+        <div className="not">Sicildeki kayıtlı numaradan arayınız; e-posta teyit yerine geçmez.</div></fieldset>}
       {hata && <div className="hata" role="alert">{hata}</div>}
       {kodIste && <><label htmlFor={`kd-${k.kimlik}`}>Doğrulama Kodu</label><input id={`kd-${k.kimlik}`} inputMode="numeric" autoComplete="one-time-code" value={kod} onChange={(e) => setKod(e.target.value)} /><OnayKoduYardim yaz={setKod} /></>}
       {acik ? (
@@ -230,7 +237,7 @@ export function OnayKarti({ k, yenile }: { k: Kart; yenile: () => void }) {
           {!son && <><label htmlFor={`an-${k.kimlik}`}>Not <span className="istege-bagli">(İsteğe Bağlı)</span></label><input id={`an-${k.kimlik}`} value={gerekce} onChange={(e) => setGerekce(e.target.value)} /></>}
           {mfSon && <Aciklama>Bu kaydın onayı Direktör veya Genel Müdür Yardımcısındadır; Muhasebe ve Finans Uzmanı onay vermez.</Aciklama>}
           <div className="dugmeler">
-            {mfSon ? null : son ? <button className="btn evet" disabled={mesgul} onClick={() => void ver('Onayla')}>{teyit ? 'Teyit Et' : 'Onayla'}</button> : <button className="btn evet" disabled={mesgul} onClick={() => void ver('Onaya Gönder', gerekce.trim() || undefined)}>{k.tur === 'Masraf Fişi' ? 'Uygundur' : 'Onaya Gönder'}</button>}
+            {mfSon ? null : son ? <button className="btn evet" disabled={mesgul || (banka && (!ga.arananNumara.trim() || !ga.arananKisi.trim() || !ga.aramaZamani))} onClick={() => void ver('Onayla')}>{teyit ? 'Teyit Et' : 'Onayla'}</button> : <button className="btn evet" disabled={mesgul} onClick={() => void ver('Onaya Gönder', gerekce.trim() || undefined)}>{k.tur === 'Masraf Fişi' ? 'Uygundur' : 'Onaya Gönder'}</button>}
             {son && !teyit && !mfSon && <button className="btn hayir" onClick={() => setAcik('ret')}>Reddet</button>}
             {!anlasmazlik && <button className="btn2 hayir" onClick={() => setAcik('iade')}>Gerekçeyle İade Et</button>}
           </div>

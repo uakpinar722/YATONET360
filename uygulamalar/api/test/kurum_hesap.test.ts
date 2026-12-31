@@ -104,25 +104,25 @@ describe('firma bilgi, banka, itiraz, cari (YG-425, YG-422, K-178)', () => {
     expect((await o.ist('POST', '/api/kurum/banka', firC, { iban: IB })).statusCode).toBe(409);
     const v = (await o.ist('GET', '/api/kurum/hesap', firC)).json(); expect(v.bankalar[0].durum).toBe('Karantina'); expect(v.bankalar[0].iban).toBe('TR33 •••• 1326');
     expect((await o.ist('GET', '/api/banka-hesabi/bekleyen', await o.gir('ds'))).statusCode).toBe(403); // R01: Muhasebe kademeleri birleşti; birim dışı rol göremez
-    const be = (await o.ist('GET', '/api/banka-hesabi/bekleyen', await o.gir('mfy'))).json(); const h = be.find((x: { ticari_unvan: string }) => x.ticari_unvan === 'Kurum Firma');
-    const kart = await o.kart('Banka Hesabı Onayı', h.kimlik);
+    // SDL-M2 (CEO 31.12.2026): tek kademe (Ticari İşler Direktörü); geri arama teyidi ayrı görev değil, onay kartında zorunlu alan.
+    const h = (await o.sup.query(`SELECT h.kimlik FROM banka_hesabi h JOIN kurulus k ON k.kimlik = h.kurulus_ref WHERE k.ticari_unvan = 'Kurum Firma' AND h.durum = 'Karantina'`)).rows[0];
+    expect((await o.ist('GET', '/api/banka-hesabi/bekleyen', await o.gir('mfy'))).json().some((x: { kimlik: string }) => x.kimlik === h.kimlik)).toBe(false);
+    const kart = await o.kart('Banka Hesabı Onayı', h.kimlik); expect(kart.zincir).toHaveLength(1);
+    expect(Number((await o.sup.query(`SELECT count(*) n FROM is_karti WHERE tur = 'Banka Geri Arama Teyidi' AND nesne_kimligi = $1`, [h.kimlik])).rows[0].n)).toBe(0);
     const durum = async () => (await o.sup.query(`SELECT durum FROM banka_hesabi WHERE kimlik = $1`, [h.kimlik])).rows[0].durum;
     expect((await o.karar(kart.kimlik, 'fym', 'Onayla')).statusCode).not.toBe(200);
-    expect((await o.karar(kart.kimlik, 'fmy', 'Onaya Gönder')).statusCode).not.toBe(200); // R01: Uzman onay kademesi değildir
-    expect((await o.karar(kart.kimlik, 'fym', 'Onaya Gönder')).statusCode).toBe(200);
-    const once = await o.karar(kart.kimlik, 'tid', 'Onayla'); expect(once.statusCode).toBe(409); expect(once.json().hata).toContain('geri arama'); // R01: ikinci onay (eski MF Müdürü) Ticari İşler Direktöründe
+    const tid = await o.gir('tid'); const karar = (alanlar?: object) => o.ist('POST', `/api/is/${kart.kimlik}/karar`, tid, { karar: 'Onayla', alanlar });
+    const once = await karar(); expect(once.statusCode).toBe(400); expect(once.json().hata).toContain('Geri arama teyidi zorunludur');
+    expect((await karar({ arananNumara: '02524120000', arananKisi: 'Firma Yetkilisi', aramaZamani: new Date(Date.now() + 86_400_000).toISOString() })).statusCode).toBe(400);
     expect(await durum()).toBe('Karantina');
-    expect((await o.ist('POST', `/api/banka-hesabi/${h.kimlik}/teyit`, await o.gir('mfy'), { kanal: 'e-posta' })).statusCode).toBe(400);
-    expect((await o.ist('POST', `/api/banka-hesabi/${h.kimlik}/teyit`, await o.gir('tid'), { kanal: 'Geri arama' })).statusCode).toBe(403); // geri aramayı Uzman yapar, onaylayan Direktör yapamaz
-    expect((await o.ist('POST', `/api/banka-hesabi/${h.kimlik}/teyit`, await o.gir('mfy'), { kanal: 'Sicildeki numaradan geri arama' })).json().durum).toBe('Karantina');
-    expect(await durum()).toBe('Karantina');
-    expect((await o.kart('Banka Geri Arama Teyidi', h.kimlik)).durum).toBe('Tamamlandı');
-    expect((await o.karar(kart.kimlik, 'tid', 'Onayla')).statusCode).toBe(200); expect(await durum()).toBe('Geçerli');
-    expect((await o.sup.query(`SELECT onaylayan_ref, teyit_eden_ref FROM banka_hesabi WHERE kimlik = $1`, [h.kimlik])).rows[0]).toMatchObject({ onaylayan_ref: o.K.tid, teyit_eden_ref: o.K.mfy }); // R01
+    const r = await karar({ arananNumara: '0252 412 00 00', arananKisi: 'Firma Yetkilisi', aramaZamani: new Date(Date.now() - 600_000).toISOString() }); expect(r.statusCode, r.body).toBe(200);
+    expect(await durum()).toBe('Geçerli');
+    const sat = (await o.sup.query(`SELECT onaylayan_ref, teyit_eden_ref, teyit_kanali FROM banka_hesabi WHERE kimlik = $1`, [h.kimlik])).rows[0];
+    expect(sat).toMatchObject({ onaylayan_ref: o.K.tid, teyit_eden_ref: o.K.tid }); expect(sat.teyit_kanali).toMatch(/Numara: 0252 412 00 00 · Kişi: Firma Yetkilisi/);
     // Yeni hesap önceki hesabı silmez, onayda yerine geçer; red yeni hesabı iptal eder.
     const ik = 'TR200006100519786457849999'; expect((await o.ist('POST', '/api/kurum/banka', firC, { iban: ik })).statusCode).toBe(200);
     const yeni = (await o.sup.query(`SELECT kimlik FROM banka_hesabi WHERE iban = $1 AND kurulus_ref = $2`, [ik, fir])).rows[0].kimlik; const ky = await o.kart('Banka Hesabı Onayı', yeni);
-    await o.karar(ky.kimlik, 'fym', 'Gerekçeyle İade Et', 'Belge yok'); // R01: ilk makam Strateji ve Paydaş İlişkileri Direktörü
+    await o.karar(ky.kimlik, 'tid', 'Gerekçeyle İade Et', 'Belge yok'); // SDL-M2: tek makam Ticari İşler Direktörü
     expect((await o.sup.query(`SELECT durum FROM banka_hesabi WHERE kurulus_ref = $1 ORDER BY olusturma_zamani`, [fir])).rows.map((x) => x.durum)).toEqual(['Geçerli', 'İptal']);
   });
   it('itiraz yalnız ret/koşullu kararda, 15 gün içinde, bir kez; Direktör kabul edince yeniden incelemeye döner', async () => {
