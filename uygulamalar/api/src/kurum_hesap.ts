@@ -26,6 +26,10 @@ const GRUPLAR: Record<string, { grup: string; rol: string }> = {
   Tesis: { grup: 'Tesis Yetkilisi (Marina, Tersane, Çekek Sahası)', rol: 'Tesis Yetkilisi' },
 };
 const MUHASEBE = ['Muhasebe ve Finans Uzmanı'];
+/** SDL-M10: kurum bilgi değişikliğinde onaya giden alanlar (vergi); diğerleri hemen geçerli. */
+const ONAYLI_ALAN = ['vergi_no', 'vergi_dairesi'];
+const ALAN_ADI: Record<string, string> = { kurumsal_eposta: 'Kurumsal E-posta', kurumsal_telefon: 'Kurumsal Telefon', il: 'İl', ilce: 'İlçe', vergi_no: 'Vergi Numarası', vergi_dairesi: 'Vergi Dairesi' };
+const rolSahipleriAl = async (c: import('pg').PoolClient, rol: string) => (await import('./makam.js')).rolSahipleri(c, await rolId(c, rol));
 let webAdresi = '';
 
 // YG-1004: LGM teyidinde hesap ve 7 gün geçerli davet açılır; bağlantı yalnız kişinin e-postasına gider.
@@ -49,7 +53,7 @@ kapanisKaydet('Kurum Bilgi Değişikliği', async (c, k, karar) => {
   const t = (await c.query(`SELECT * FROM kurum_bilgi_talebi WHERE kimlik = $1 AND durum = 'Teyit Bekliyor'`, [k.nesne_kimligi])).rows[0];
   if (!t) return;
   if (karar === 'Onayla') {
-    const sutun = ({ kurumsal_eposta: 'kurumsal_eposta', kurumsal_telefon: 'kurumsal_telefon', il: 'il', ilce: 'ilce' } as Record<string, string>)[t.alan]!;
+    const sutun = ({ kurumsal_eposta: 'kurumsal_eposta', kurumsal_telefon: 'kurumsal_telefon', il: 'il', ilce: 'ilce', vergi_no: 'vergi_no', vergi_dairesi: 'vergi_dairesi' } as Record<string, string>)[t.alan]!;
     await kurulusGuncelle(c, { kimlik: t.kurulus_ref }, { [sutun]: t.yeni_deger, guncelleme_zamani: SIMDI });
   }
   await c.query(`UPDATE kurum_bilgi_talebi SET durum = $2, karar_zamani = now() WHERE kimlik = $1`, [t.kimlik, karar === 'Onayla' ? 'İşlendi' : 'Reddedildi']);
@@ -74,7 +78,7 @@ export function kurumHesapYollari(s: FastifyInstance, b: Baglam) {
   webAdresi = b.webAdresi;
   const oturumlu = { preHandler: tamOturumGerekli(b) };
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
-  const kurumum = async (k: string) => (await b.db.query(`SELECT u.kimlik, u.sicil_no, u.ticari_unvan, u.kayit_rolu, u.kayit_rolleri, u.kayit_asamasi, u.kabul_karar_zamani, u.kurumsal_eposta, u.kurumsal_telefon, u.il, u.ilce FROM kurulus_kullanici x JOIN kurulus u ON u.kimlik = x.kurulus_ref WHERE x.kullanici_ref = $1 LIMIT 1`, [k])).rows[0];
+  const kurumum = async (k: string) => (await b.db.query(`SELECT u.kimlik, u.sicil_no, u.ticari_unvan, u.kayit_rolu, u.kayit_rolleri, u.kayit_asamasi, u.kabul_karar_zamani, u.kurumsal_eposta, u.kurumsal_telefon, u.il, u.ilce, u.vergi_no, u.vergi_dairesi FROM kurulus_kullanici x JOIN kurulus u ON u.kimlik = x.kurulus_ref WHERE x.kullanici_ref = $1 LIMIT 1`, [k])).rows[0];
 
   // YG-425, YG-1574, YG-1575, YG-1577: firma bilgileri ve kullanıcılar; kurum yalnız kendini görür.
   s.get('/kurum/hesap', oturumlu, async (i, y) => {
@@ -150,15 +154,26 @@ export function kurumHesapYollari(s: FastifyInstance, b: Baglam) {
     } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
   });
 
+  // SDL-M10 (CEO 31.12.2026, karar 105): yalnız vergi alanları (vergi numarası, vergi dairesi) Paydaş Yönetimi Uzmanının onayına gider; e-posta, telefon, il ve ilçe
+  // hemen geçerli olur (önceki değer talep kaydında kalır, LGM'ye bilgi gider). Banka hesabı ayrı akıştadır (/kurum/banka, SDL-M2 tek kademe ve geri arama teyidi).
   s.post('/kurum/bilgi-degisikligi', oturumlu, async (i, y) => {
     const o = i.oturum!; const u = await kurumum(o.kullanici); const g = (i.body ?? {}) as { alan?: string; yeni?: string };
     if (!u) return yok(y);
-    if (!['kurumsal_eposta', 'kurumsal_telefon', 'il', 'ilce'].includes(g.alan ?? '') || !g.yeni?.trim()) return y.code(400).send({ hata: 'Alanı ve yeni değeri girmenizi rica ederiz.' });
+    if (!['kurumsal_eposta', 'kurumsal_telefon', 'il', 'ilce', ...ONAYLI_ALAN].includes(g.alan ?? '') || !g.yeni?.trim()) return y.code(400).send({ hata: 'Alanı ve yeni değeri girmenizi rica ederiz.' });
     if (g.alan === 'kurumsal_eposta' && !EPOSTA.test(g.yeni.trim())) return y.code(400).send({ hata: 'Geçerli bir e-posta adresi girmenizi rica ederiz.' });
+    if (g.alan === 'vergi_no' && !/^\d{10,11}$/.test(g.yeni.trim())) return y.code(400).send({ hata: 'Vergi numarası 10, T.C. kimlik numarası 11 rakam olmalıdır.' });
+    const onayli = ONAYLI_ALAN.includes(g.alan!);
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
-      const t = (await c.query(`INSERT INTO kurum_bilgi_talebi (kurulus_ref, alan, eski_deger, yeni_deger, talep_eden_ref) VALUES ($1,$2,$3,$4,$5) RETURNING kimlik`, [u.kimlik, g.alan, u[g.alan!] ?? null, g.yeni.trim(), o.kullanici])).rows[0];
+      const t = (await c.query(`INSERT INTO kurum_bilgi_talebi (kurulus_ref, alan, eski_deger, yeni_deger, talep_eden_ref, durum, karar_zamani) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING kimlik`, [u.kimlik, g.alan, u[g.alan!] ?? null, g.yeni.trim(), o.kullanici, onayli ? 'Teyit Bekliyor' : 'İşlendi', onayli ? null : new Date()])).rows[0];
+      if (!onayli) {
+        await kurulusGuncelle(c, { kimlik: u.kimlik }, { [g.alan!]: g.yeni.trim(), guncelleme_zamani: SIMDI });
+        await bildir(c, { olay: `kurum-bilgi-bilgi:${t.kimlik}`, kullanicilar: await rolSahipleriAl(c, 'Paydaş Yönetimi Uzmanı'), baslik: `${u.ticari_unvan} · Kurum Bilgisi Güncellendi`, ozet: `${ALAN_ADI[g.alan!]}: ${u[g.alan!] ?? '—'} → ${g.yeni.trim()} (bilgi)`.slice(0, 300) });
+        await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Kurum Bilgisi Güncellendi', nesneTuru: 'Kuruluş', nesneKimligi: u.kimlik, eski: { [g.alan!]: u[g.alan!] ?? null }, yeni: { [g.alan!]: g.yeni.trim() }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id, kanal: 'Portal' });
+        await c.query('COMMIT');
+        return { durum: 'İşlendi', talep: t.kimlik };
+      }
       await kartAc(c, { tur: 'Kurum Bilgi Değişikliği', baslik: `${u.ticari_unvan} · Bilgi Değişikliği`, ozet: `${g.alan}: ${g.yeni.trim()}`.slice(0, 200), hazirlayan: o.kullanici, zincir: [await rolId(c, 'Paydaş Yönetimi Uzmanı')] /* R01: eski Sicil Sorumlusu teyidi */, nesneTuru: 'Kurum Bilgi Talebi', nesneKimligi: t.kimlik });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Kurum Bilgi Değişikliği Talebi', nesneTuru: 'Kuruluş', nesneKimligi: u.kimlik, sonuc: 'Başarılı', adres: i.ip, iliski: i.id, kanal: 'Portal' });
       await c.query('COMMIT');
@@ -245,14 +260,22 @@ export function kurumHesapYollari(s: FastifyInstance, b: Baglam) {
     if (!g.ad?.trim() || !eposta || !EPOSTA.test(eposta)) return y.code(400).send({ hata: 'Ad soyad ve geçerli e-posta girmenizi rica ederiz.' });
     if ((await b.db.query(`SELECT 1 FROM kullanici_hesabi WHERE lower(e_posta COLLATE "C") = lower($1::text COLLATE "C") LIMIT 1`, [eposta])).rowCount) return y.code(409).send({ hata: 'Bu e-posta adresiyle kayıtlı hesap bulunmaktadır; Paydaş Yönetimi Uzmanı ile görüşmenizi rica ederiz.' });
     if ((await b.db.query(`SELECT 1 FROM kurum_kullanici_talebi WHERE lower(eposta COLLATE "C") = lower($1::text COLLATE "C") AND durum = 'Teyit Bekliyor'`, [eposta])).rowCount) return y.code(409).send({ hata: 'Bu adres için teyit bekleyen talep bulunmaktadır.' });
+    // SDL-M10 (CEO 31.12.2026, karar 105): kurum yöneticisi kendi kurumuna kullanıcıyı doğrudan ekler; hesap ve 7 gün geçerli davet hemen açılır, teyit kartı açılmaz.
+    // Kurumun sorumlu rolüne (tedarikçide Tedarik Uzmanı, diğerlerinde Paydaş Yönetimi Uzmanı) yalnız bilgi gider; kayıt talep tablosunda "Açıldı" olarak kalır.
+    const g2 = GRUPLAR[u.kayit_rolu]; if (!g2) return y.code(409).send({ hata: 'Bu kurum türünde kullanıcıyı Paydaş Yönetimi Uzmanı ekler.' });
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
-      const t = (await c.query(`INSERT INTO kurum_kullanici_talebi (kurulus_ref, ad_soyad, eposta, telefon, talep_eden_ref) VALUES ($1,$2,$3,$4,$5) RETURNING kimlik`, [u.kimlik, g.ad.trim(), eposta, g.telefon?.trim() || null, o.kullanici])).rows[0];
-      await kartAc(c, { tur: 'Kurum Kullanıcı Teyidi', baslik: `${u.ticari_unvan} · Kullanıcı Talebi`, ozet: `${g.ad.trim()} · ${eposta}`, hazirlayan: o.kullanici, zincir: [await rolId(c, KURUM_YONLENDIRME[u.kayit_rolu] ?? 'Paydaş Yönetimi Uzmanı')], nesneTuru: 'Kurum Kullanıcı Talebi', nesneKimligi: t.kimlik });
-      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Kurum Kullanıcı Talebi', nesneTuru: 'Kuruluş', nesneKimligi: u.kimlik, yeni: { eposta }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id, kanal: 'Portal' });
+      const telefon = g.telefon?.trim() || null;
+      const t = (await c.query(`INSERT INTO kurum_kullanici_talebi (kurulus_ref, ad_soyad, eposta, telefon, talep_eden_ref, durum, karar_zamani) VALUES ($1,$2,$3,$4,$5,'Açıldı',now()) RETURNING kimlik`, [u.kimlik, g.ad.trim(), eposta, telefon, o.kullanici])).rows[0];
+      const { kimlik, belirtec } = await davetOlustur(c, { adSoyad: g.ad.trim(), eposta, telefon: telefon ?? undefined, grup: g2.grup, rol: g2.rol, olusturan: o.kullanici });
+      await kurulusKullaniciEkleKurumHesap(c, [u.kimlik, kimlik]);
+      await c.query(`UPDATE kurum_kullanici_talebi SET kullanici_ref = $2 WHERE kimlik = $1`, [t.kimlik, kimlik]);
+      await disGonder(c, { olay: `kurum-davet:${t.kimlik}`, eposta, konu: 'YATONET 360 Hesabınız', metin: `LİMİT GLOBAL MARINE: ${u.ticari_unvan} adına YATONET 360 hesabınız açılmıştır. İlk girişinizi 7 gün içinde aşağıdaki bağlantıdan yapmanızı rica ederiz. ${webAdresi}/#davet=${belirtec}`, acil: true });
+      await bildir(c, { olay: `kurum-kullanici-eklendi:${t.kimlik}`, kullanicilar: await rolSahipleriAl(c, KURUM_YONLENDIRME[u.kayit_rolu] ?? 'Paydaş Yönetimi Uzmanı'), baslik: `${u.ticari_unvan} · Kurum Kullanıcısı Eklendi`, ozet: `${g.ad.trim()} · ${eposta} (bilgi)` });
+      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Kurum Kullanıcısı Eklendi', nesneTuru: 'Kuruluş', nesneKimligi: u.kimlik, yeni: { eposta, kullanici: kimlik }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id, kanal: 'Portal' });
       await c.query('COMMIT');
-      return { durum: 'Teyit Bekliyor', talep: t.kimlik };
+      return { durum: 'Açıldı', talep: t.kimlik, kullanici: kimlik };
     } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
   });
 

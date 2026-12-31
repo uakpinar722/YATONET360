@@ -37,35 +37,25 @@ describe('kurum kullanıcıları (YG-1004, YG-425)', () => {
     expect(JSON.stringify((await o.ist('GET', '/api/kurum/hesap', tedC)).json())).not.toContain('kf1@');
     expect((await o.ist('GET', '/api/kurum/hesap', await o.gir('ds'))).statusCode).toBe(404);
   });
-  it('talep LGM teyidine gider, hesap teyitten önce açılmaz; onayda davet e-postayla gider ve kuruma bağlanır', async () => {
+  // SDL-M10 (CEO 31.12.2026, karar 105): kurum yöneticisi kendi kurumuna kullanıcıyı doğrudan ekler; LGM'ye yalnız bilgi gider, teyit kartı açılmaz.
+  it('kullanıcı hemen açılır, davet e-postayla gider ve kuruma bağlanır; teyit kartı açılmaz, sorumlu role bilgi gider', async () => {
     const ep = 'yeni@firma.local';
     expect((await o.ist('POST', '/api/kurum/kullanici', firC, { ad: 'Y', eposta: 'gecersiz' })).statusCode).toBe(400);
     expect((await o.ist('POST', '/api/kurum/kullanici', firC, { ad: 'Yeni Kişi', eposta: 'kf1@deneme.yatonet.local' })).statusCode).toBe(409);
-    const r = await o.ist('POST', '/api/kurum/kullanici', firC, { ad: 'Yeni Kişi', eposta: ep }); expect(r.statusCode, r.body).toBe(200);
+    const r = await o.ist('POST', '/api/kurum/kullanici', firC, { ad: 'Yeni Kişi', eposta: ep }); expect(r.statusCode, r.body).toBe(200); expect(r.json().durum).toBe('Açıldı');
     expect((await o.ist('POST', '/api/kurum/kullanici', firC, { ad: 'Yeni Kişi', eposta: ep.toUpperCase() })).statusCode).toBe(409);
-    expect((await o.sup.query(`SELECT 1 FROM kullanici_hesabi WHERE e_posta = $1`, [ep])).rowCount).toBe(0);
-    const k = await o.kart('Kurum Kullanıcı Teyidi', r.json().talep);
-    // EKS6-T1 (CEO 20.12.2026, R01): Paydaş Yönetimi Uzmanı teyit eder, son onay Strateji ve Paydaş İlişkileri Direktöründe.
-    expect((await o.karar(k.kimlik, 'sc', 'Onaya Gönder')).statusCode).toBe(200);
-    expect((await o.sup.query(`SELECT 1 FROM kullanici_hesabi WHERE e_posta = $1`, [ep])).rowCount).toBe(0);
-    expect((await o.karar(k.kimlik, 'fym', 'Onayla')).statusCode).toBe(200);
+    expect(await o.kart('Kurum Kullanıcı Teyidi', r.json().talep)).toBeUndefined();
     const h = (await o.sup.query(`SELECT h.kimlik, h.kullanici_grubu FROM kullanici_hesabi h JOIN kurulus_kullanici x ON x.kullanici_ref = h.kimlik WHERE h.e_posta = $1 AND x.kurulus_ref = $2`, [ep, fir])).rows[0];
     expect(h.kullanici_grubu).toBe('İş Birliği Firması');
     const m = (await o.sup.query(`SELECT metin FROM gonderim WHERE olay_anahtari = $1`, [`kurum-davet:${r.json().talep}`])).rows[0].metin as string;
     expect(m).toContain('Kurum Firma'); expect(m).toMatch(/\/#davet=/);
     expect((await o.sup.query(`SELECT r.rol_adi FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1`, [h.kimlik])).rows[0].rol_adi).toBe('Firma Yetkilisi');
+    expect((await o.sup.query(`SELECT 1 FROM bildirim WHERE kullanici_ref = $1 AND olay_anahtari LIKE $2`, [o.K.sc, `kurum-kullanici-eklendi:${r.json().talep}%`])).rowCount).toBe(1);
   });
-  it('tedarikçi talebi Tedarik Uzmanına yönlenir (YG-1660; R01, CEO 19.12.2026: Direktör ilk işlemi yapmaz)', async () => {
+  it('tedarikçi kullanıcısı da teyit kartı olmadan hemen açılır (YG-1660; R01)', async () => {
     const r = await o.ist('POST', '/api/kurum/kullanici', tedC, { ad: 'Tedarik Kişi', eposta: 'yeni@tedarik.local' }); expect(r.statusCode, r.body).toBe(200);
-    const k = await o.kart('Kurum Kullanıcı Teyidi', r.json().talep);
-    expect((await o.sup.query(`SELECT rol_adi FROM rol WHERE kimlik = $1`, [k.zincir[0]])).rows[0].rol_adi).toBe('Tedarik Uzmanı'); // R01 (CEO 19.12.2026): tedarikçi talebi Tedarik Uzmanına
-  });
-  it('red hesap açmaz; talep sahibine bildirim gider', async () => {
-    const r = await o.ist('POST', '/api/kurum/kullanici', firC, { ad: 'Red Kişi', eposta: 'red@firma.local' });
-    const k = await o.kart('Kurum Kullanıcı Teyidi', r.json().talep); await o.karar(k.kimlik, 'sc', 'Onaya Gönder'); await o.karar(k.kimlik, 'fym', 'Reddet', 'Kimlik teyit edilemedi'); // EKS6-T1
-    expect((await o.sup.query(`SELECT durum FROM kurum_kullanici_talebi WHERE kimlik = $1`, [r.json().talep])).rows[0].durum).toBe('Reddedildi');
-    expect((await o.sup.query(`SELECT 1 FROM kullanici_hesabi WHERE e_posta = 'red@firma.local'`)).rowCount).toBe(0);
-    expect((await o.sup.query(`SELECT 1 FROM bildirim WHERE kullanici_ref = $1 AND olay_anahtari = $2`, [firK, `kurum-kullanici:${r.json().talep}`])).rowCount).toBe(1);
+    expect(await o.kart('Kurum Kullanıcı Teyidi', r.json().talep)).toBeUndefined(); // bilgi alıcısı Tedarik Uzmanı (KURUM_YONLENDIRME); bu kadroda rol sahibi yok
+    expect((await o.sup.query(`SELECT 1 FROM kullanici_hesabi WHERE e_posta = 'yeni@tedarik.local'`)).rowCount).toBe(1);
   });
   it('kapatma oturumu hemen bitirir, Sicile 24 saatlik görev açar; kendi hesabı ve başka kurum kapatılamaz', async () => {
     expect((await o.ist('POST', `/api/kurum/kullanici/${firK}/kapat`, firC, { gerekce: 'G' })).statusCode).toBe(409);
@@ -82,21 +72,26 @@ describe('kurum kullanıcıları (YG-1004, YG-425)', () => {
 
 describe('firma bilgi, banka, itiraz, cari (YG-425, YG-422, K-178)', () => {
   const IB = 'TR33 0006 1005 1978 6457 8413 26';
-  it('bilgi değişikliği Sicil teyidiyle işlenir, reddedilince işlenmez; önceki değer saklanır', async () => {
+  // SDL-M10: yalnız vergi alanları onaya gider; diğer alanlar hemen geçerli, önceki değer saklanır.
+  it('il hemen geçerli olur; vergi numarası Paydaş Yönetimi teyidiyle işlenir, reddedilince işlenmez; önceki değer saklanır', async () => {
     expect((await o.ist('POST', '/api/kurum/bilgi-degisikligi', firC, { alan: 'vergi_no', yeni: '1' })).statusCode).toBe(400);
     expect((await o.ist('POST', '/api/kurum/bilgi-degisikligi', firC, { alan: 'kurumsal_eposta', yeni: 'gecersiz' })).statusCode).toBe(400);
-    const r = await o.ist('POST', '/api/kurum/bilgi-degisikligi', firC, { alan: 'il', yeni: 'Muğla' }); expect(r.statusCode, r.body).toBe(200);
-    const il = async () => (await o.sup.query(`SELECT il FROM kurulus WHERE kimlik = $1`, [fir])).rows[0].il;
-    expect(await il()).not.toBe('Muğla');
-    // EKS6-T1 (CEO 20.12.2026, R01): Paydaş Yönetimi Uzmanı teyit eder (Onaya Gönder), son onay bağlı olduğu Strateji ve Paydaş İlişkileri Direktöründedir.
-    const k1 = (await o.kart('Kurum Bilgi Değişikliği', r.json().talep)).kimlik;
+    const il = async () => (await o.sup.query(`SELECT il, vergi_no FROM kurulus WHERE kimlik = $1`, [fir])).rows[0];
+    const r = await o.ist('POST', '/api/kurum/bilgi-degisikligi', firC, { alan: 'il', yeni: 'Muğla' }); expect(r.statusCode, r.body).toBe(200); expect(r.json().durum).toBe('İşlendi');
+    expect((await il()).il).toBe('Muğla'); expect(await o.kart('Kurum Bilgi Değişikliği', r.json().talep)).toBeUndefined();
+    await o.ist('POST', '/api/kurum/bilgi-degisikligi', firC, { alan: 'il', yeni: 'İzmir' });
+    expect((await o.sup.query(`SELECT eski_deger FROM kurum_bilgi_talebi WHERE kurulus_ref = $1 AND yeni_deger = 'İzmir'`, [fir])).rows[0].eski_deger).toBe('Muğla');
+    const once = (await il()).vergi_no;
+    const v = await o.ist('POST', '/api/kurum/bilgi-degisikligi', firC, { alan: 'vergi_no', yeni: '1234567890' }); expect(v.json().durum).toBe('Teyit Bekliyor');
+    // EKS6-T1 (CEO 20.12.2026, R01): Paydaş Yönetimi Uzmanı teyit eder (Onaya Gönder), son onay Strateji ve Paydaş İlişkileri Direktöründedir.
+    const k1 = (await o.kart('Kurum Bilgi Değişikliği', v.json().talep)).kimlik;
     expect((await o.karar(k1, 'sc', 'Onayla')).statusCode).toBe(400);
-    await o.karar(k1, 'sc', 'Onaya Gönder'); expect(await il()).not.toBe('Muğla');
-    await o.karar(k1, 'fym', 'Onayla'); expect(await il()).toBe('Muğla');
-    const r2 = await o.ist('POST', '/api/kurum/bilgi-degisikligi', firC, { alan: 'il', yeni: 'İzmir' });
-    const k2 = (await o.kart('Kurum Bilgi Değişikliği', r2.json().talep)).kimlik;
-    await o.karar(k2, 'sc', 'Onaya Gönder'); await o.karar(k2, 'fym', 'Reddet', 'Belge yok'); expect(await il()).toBe('Muğla');
-    expect((await o.sup.query(`SELECT eski_deger FROM kurum_bilgi_talebi WHERE kimlik = $1`, [r2.json().talep])).rows[0].eski_deger).toBe('Muğla');
+    await o.karar(k1, 'sc', 'Onaya Gönder'); expect((await il()).vergi_no).toBe(once);
+    await o.karar(k1, 'fym', 'Onayla'); expect((await il()).vergi_no).toBe('1234567890');
+    const v2 = await o.ist('POST', '/api/kurum/bilgi-degisikligi', firC, { alan: 'vergi_no', yeni: '9999999999' });
+    const k2 = (await o.kart('Kurum Bilgi Değişikliği', v2.json().talep)).kimlik;
+    await o.karar(k2, 'sc', 'Onaya Gönder'); await o.karar(k2, 'fym', 'Reddet', 'Belge yok'); expect((await il()).vergi_no).toBe('1234567890');
+    expect((await o.sup.query(`SELECT eski_deger FROM kurum_bilgi_talebi WHERE kimlik = $1`, [v2.json().talep])).rows[0].eski_deger).toBe('1234567890');
   });
   it('IBAN karantinada başlar, firmaya maskeli görünür, teyit olmadan geçerli olmaz', async () => {
     expect((await o.ist('POST', '/api/kurum/banka', firC, { iban: 'TR00' })).statusCode).toBe(400);

@@ -369,7 +369,8 @@ function FirmaKarne({ yap }: { yap: (f: () => Promise<any>) => Promise<void> }) 
   );
 }
 
-const ALANLAR: Record<string, string> = { kurumsal_eposta: 'Kurumsal E-posta', kurumsal_telefon: 'Kurumsal Telefon', il: 'İl', ilce: 'İlçe' };
+// SDL-M10 (CEO 31.12.2026): vergi alanları LGM onayına gider; diğer alanlar kaydedilince hemen geçerli olur.
+const ALANLAR: Record<string, string> = { kurumsal_eposta: 'Kurumsal E-posta', kurumsal_telefon: 'Kurumsal Telefon', il: 'İl', ilce: 'İlçe', vergi_no: 'Vergi Numarası', vergi_dairesi: 'Vergi Dairesi' };
 const TALEP_BITTI = ['İşlendi', 'Reddedildi']; // EKSD-9: sonuçlanan bilgi değişikliği talepleri
 /** EKSD-13 (CEO 22.12.2026): siparişin tek güncel durumu; kabul ve sevk bilgisi Verildi statüsünün üstüne yazılır. */
 const SIPARIS_BITTI = ['Teslim Alındı', 'Kapandı', 'İptal'];
@@ -400,7 +401,7 @@ export function KurumHesap({ baslik, tedarikciPortali = false }: { baslik: strin
         {v.bilgiTalepleri.some((x) => TALEP_BITTI.includes(x.durum)) && <details><summary>Geçmiş Talepler ({v.bilgiTalepleri.filter((x) => TALEP_BITTI.includes(x.durum)).length})</summary><Talimat b="Geçmiş Talepler" />{v.bilgiTalepleri.filter((x) => TALEP_BITTI.includes(x.durum)).map((x) => <div key={x.kimlik}>{ALANLAR[x.alan]}: {x.yeni_deger} · {x.durum}</div>)}</details>}
         <div className="yan"><label htmlFor="bi-a">Değiştirilecek Bilgi</label><select id="bi-a" value={bi.alan} onChange={(e) => setBi({ ...bi, alan: e.target.value })}>{Object.entries(ALANLAR).map(([a, ad]) => <option key={a} value={a}>{ad}</option>)}</select>
         <label htmlFor="bi-y">Yeni Değer</label>{bi.alan === 'il' ? <IlSecimi id="bi-y" deger={bi.yeni} degis={(x) => setBi((o) => ({ ...o, yeni: x }))} /> : bi.alan === 'ilce' ? <IlceSecimi id="bi-y" il={v.kurum.il ?? ''} deger={bi.yeni} degis={(x) => setBi((o) => ({ ...o, yeni: x }))} /> : <input required id="bi-y" value={bi.yeni} onChange={(e) => setBi({ ...bi, yeni: e.target.value })} />}</div>{/* LST-1 */}
-        <EksikSatiri eylem="Değişiklik talep edilemez" eksik={[!bi.yeni.trim() && 'Yeni Değer'].filter((x): x is string => Boolean(x))} /><button className="btn2 birincil" disabled={!bi.yeni.trim()} onClick={() => void yap(() => istek('/kurum/bilgi-degisikligi', bi).then(() => { setBi({ ...bi, yeni: '' }); return { uyari: 'Talebiniz LGM teyidine gönderildi.' }; }))}>Değişiklik Talep Et</button>
+        <EksikSatiri eylem="Değişiklik talep edilemez" eksik={[!bi.yeni.trim() && 'Yeni Değer'].filter((x): x is string => Boolean(x))} /><button className="btn2 birincil" disabled={!bi.yeni.trim()} onClick={() => void yap(() => istek<{ durum: string }>('/kurum/bilgi-degisikligi', bi).then((r) => { setBi({ ...bi, yeni: '' }); return { uyari: r.durum === 'İşlendi' ? 'Bilginiz güncellendi.' : 'Vergi bilgisi değişikliğiniz LGM onayına gönderildi.' }; }))}>{bi.alan === 'vergi_no' || bi.alan === 'vergi_dairesi' ? 'Onaya Gönder' : 'Kaydet'}</button>
       </Blok>
       <Blok baslik="Banka Hesabı">
         {v.bankalar.length === 0 && <div className="not">Kayıtlı banka hesabı bulunmamaktadır.<div className="ilk-adim">{tedarikci ? 'İlk adım: fatura ödemesi için banka hesabınızı bu bölümden ekleyiniz; hesap teyit edildikten sonra kullanılır.' : 'İlk adım: hakediş ödemesi için banka hesabınızı bu bölümden ekleyiniz; hesap teyit edildikten sonra kullanılır.'}</div></div>}
@@ -440,7 +441,7 @@ export function KurumHesap({ baslik, tedarikciPortali = false }: { baslik: strin
         <div className="yan"><label htmlFor="ky-a">Ad Soyad</label><input required id="ky-a" value={f.ad} onChange={(e) => setF({ ...f, ad: e.target.value })} />
         <label htmlFor="ky-e">E-posta</label><input required id="ky-e" type="email" value={f.eposta} onChange={(e) => setF({ ...f, eposta: e.target.value })} />
         <label htmlFor="ky-t">Telefon</label><input id="ky-t" value={f.telefon} onChange={(e) => setF({ ...f, telefon: e.target.value })} /></div>
-        <EksikSatiri eylem="Kullanıcı kaydedilemez" eksik={[!f.ad.trim() && 'Ad Soyad', !f.eposta.trim() && 'E-posta'].filter((x): x is string => Boolean(x))} /><button className="btn2 birincil" disabled={!f.ad.trim() || !f.eposta.trim()} onClick={() => void yap(() => istek('/kurum/kullanici', f).then(() => { setF({ ad: '', eposta: '', telefon: '' }); setKForm(false); return { uyari: 'Talebiniz LGM teyidine gönderildi.' }; }))}>Kullanıcıyı Kaydet</button><button type="button" className="btn2" onClick={() => setKForm(false)}>Vazgeç</button></>}
+        <EksikSatiri eylem="Kullanıcı kaydedilemez" eksik={[!f.ad.trim() && 'Ad Soyad', !f.eposta.trim() && 'E-posta'].filter((x): x is string => Boolean(x))} /><button className="btn2 birincil" disabled={!f.ad.trim() || !f.eposta.trim()} onClick={() => void yap(() => istek('/kurum/kullanici', f).then(() => { setF({ ad: '', eposta: '', telefon: '' }); setKForm(false); return { uyari: 'Kullanıcı eklendi; giriş daveti e-postasına gönderildi.' }; }))}>Kullanıcıyı Kaydet</button><button type="button" className="btn2" onClick={() => setKForm(false)}>Vazgeç</button></>}
       </Blok>
     </>
   );

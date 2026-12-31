@@ -1,0 +1,7 @@
+-- SDL-M10 (CEO 31.12.2026, karar 105): kurum yöneticisi kendi kurumuna kullanıcıyı doğrudan ekler (LGM'ye bilgi gider, teyit kartı açılmaz).
+-- Kurum bilgi değişikliğinde yalnız vergi alanları (vergi_no, vergi_dairesi) onaya gider; e-posta, telefon, il ve ilçe hemen geçerli olur. Banka hesabı ayrı akıştadır (SDL-M2).
+ALTER TABLE kurum_bilgi_talebi DROP CONSTRAINT IF EXISTS kurum_bilgi_talebi_alan_check;
+ALTER TABLE kurum_bilgi_talebi ADD CONSTRAINT kurum_bilgi_talebi_alan_check CHECK (alan IN ('kurumsal_eposta', 'kurumsal_telefon', 'il', 'ilce', 'vergi_no', 'vergi_dairesi'));
+UPDATE durum_sozlugu SET giris_kosulu = 'Kurum kullanıcısı portalda vergi numarası veya vergi dairesi değişikliği bildirince (SDL-M10: diğer alanlar hemen işlenir)' WHERE kayit_turu = 'kurum_bilgi_talebi' AND durum = 'Teyit Bekliyor';
+UPDATE durum_sozlugu SET giris_kosulu = 'E-posta, telefon, il veya ilçe değişikliğinde hemen; vergi alanında Paydaş Yönetimi Uzmanı Onayla ile (SDL-M10)' WHERE kayit_turu = 'kurum_bilgi_talebi' AND durum = 'İşlendi';
+UPDATE durum_sozlugu SET is_anlami = 'Kullanıcı hesabı açıldı ve davet gönderildi.', giris_kosulu = 'Kurum kullanıcısı yeni kullanıcıyı ekleyince hemen (SDL-M10); LGM''ye bilgi gider', otomatik_bildirim = 'Kişinin e-postasına hesap açılış daveti; LGM''deki sorumlu role Kurum Kullanıcısı Eklendi bilgisi' WHERE kayit_turu = 'kurum_kullanici_talebi' AND durum = 'Açıldı';
