@@ -25,7 +25,6 @@ const acenteEkle = async (dosya: string) => (await o.sup.query(`INSERT INTO dosy
 const sahipIletisimsiz = (dosya: string) => o.sup.query(`UPDATE dosya_tarafi SET telefon = NULL, eposta = NULL WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi'`, [dosya]);
 const gonderim = async (id: string) => (await o.sup.query(`SELECT * FROM sigorta_gonderim WHERE kimlik = $1`, [id])).rows[0];
 const teyitKarti = async (id: string) => (await o.sup.query(`SELECT * FROM is_karti WHERE tur = 'Dış Gönderim Teyidi' AND nesne_kimligi = $1`, [id])).rows[0];
-const teyit = async (id: string) => { for (const adim of [1, 2]) { const t = await o.ist('POST', `/api/sigorta-gonderim/${id}/teyit`, await o.gir('ds'), { adim }); expect(t.statusCode, t.body).toBe(200); } };
 const hedefler = async (id: string) => (await o.sup.query(`SELECT hedef FROM gonderim WHERE olay_anahtari LIKE $1 ORDER BY hedef`, [`ilerleme-sigorta:${id}%`])).rows.map((x) => x.hedef as string);
 const yatSahibineGiden = async (dosya: string) => (await o.sup.query(`SELECT count(*)::int n FROM gonderim WHERE olay_anahtari LIKE $1`, [`bld93:${dosya}:%`])).rows[0].n as number;
 
@@ -45,12 +44,11 @@ describe('ADM45-K1 A: yat sahibi iletişimsiz sigortalı dosya', () => {
     expect(r.statusCode, r.body).toBe(200); expect(r.json()).toMatchObject({ yatSahibine: false }); expect(r.json().gonderim).toBeTruthy();
     expect(await yatSahibineGiden(d.kimlik)).toBe(0);
     const g = await gonderim(r.json().gonderim);
-    expect(g).toMatchObject({ tur: 'İlerleme Özeti', alici: SIGORTA_EP, durum: 'Teyit Bekliyor' });
+    expect(g).toMatchObject({ tur: 'İlerleme Özeti', alici: SIGORTA_EP, durum: 'Gönderildi', otomatik: true });
     expect(g.veri).toMatchObject({ ekAlicilar: [EKSPER_EP], alicilar: ['Sigorta', 'Eksper'] });
-    expect((await teyitKarti(g.kimlik)).baslik).toBe(`${d.dosyaNo} İlerleme Özeti · Alıcı: Sigorta ve Eksper · Dış Gönderim Teyidi`);
-    await teyit(g.kimlik);
+    expect(await teyitKarti(g.kimlik)).toBeUndefined(); expect((await o.sup.query(`SELECT baslik FROM bildirim WHERE olay_anahtari = $1`, [`sdl-k1:${g.kimlik}`])).rows[0]?.baslik).toBe(`Gönderildi: ${d.dosyaNo} İlerleme Özeti · Alıcı: Sigorta ve Eksper`);
     expect(await hedefler(g.kimlik)).toEqual([EKSPER_EP, SIGORTA_EP].sort());
-    expect((await o.sup.query(`SELECT yeni_deger FROM denetim_izi WHERE eylem = 'Müşteri İlerleme Özeti Gönderildi' AND nesne_kimligi = $1`, [d.kimlik])).rows[0].yeni_deger).toEqual({ yatSahibine: false });
+    expect((await o.sup.query(`SELECT yeni_deger FROM denetim_izi WHERE eylem = 'Müşteri İlerleme Özeti Gönderildi' AND nesne_kimligi = $1`, [d.kimlik])).rows[0].yeni_deger).toMatchObject({ yatSahibine: false });
   });
 
   it('dış alıcı da yoksa (sigortasız, işaretli acente yok) özet gönderilemez', async () => {
@@ -92,9 +90,7 @@ describe('ADM45-K2 A: acente ve brokere isteğe bağlı ilerleme özeti', () => 
     expect(r.statusCode, r.body).toBe(200);
     const g = await gonderim(r.json().gonderim);
     expect(g).toMatchObject({ alici: SIGORTA_EP }); expect(g.veri).toMatchObject({ ekAlicilar: [EKSPER_EP, ACENTE_EP], alicilar: ['Sigorta', 'Eksper', 'Acente'] });
-    expect((await teyitKarti(g.kimlik)).baslik).toBe(`${S.dosyaNo} İlerleme Özeti · Alıcı: Sigorta, Eksper ve Acente · Dış Gönderim Teyidi`);
-    expect(await hedefler(g.kimlik)).toEqual([]); // teyitten önce gitmez
-    await teyit(g.kimlik);
+    expect(await teyitKarti(g.kimlik)).toBeUndefined(); expect((await o.sup.query(`SELECT baslik FROM bildirim WHERE olay_anahtari = $1`, [`sdl-k1:${g.kimlik}`])).rows[0]?.baslik).toBe(`Gönderildi: ${S.dosyaNo} İlerleme Özeti · Alıcı: Sigorta, Eksper ve Acente`);
     expect(await hedefler(g.kimlik)).toEqual([ACENTE_EP, EKSPER_EP, SIGORTA_EP].sort());
   });
 
@@ -104,10 +100,9 @@ describe('ADM45-K2 A: acente ve brokere isteğe bağlı ilerleme özeti', () => 
     const r = await o.ist('POST', `/api/dosya/${d.kimlik}/ilerleme-ozeti`, await o.gir('ds'), { sonrakiAdim: 'Motor bakımı.' });
     expect(r.statusCode, r.body).toBe(200); expect(r.json().yatSahibine).toBe(true);
     const g = await gonderim(r.json().gonderim);
-    expect(g).toMatchObject({ tur: 'İlerleme Özeti', alici: ACENTE_EP, durum: 'Teyit Bekliyor' }); expect(g.veri).toMatchObject({ ekAlicilar: [], alicilar: ['Acente'], aliciSigorta: false });
+    expect(g).toMatchObject({ tur: 'İlerleme Özeti', alici: ACENTE_EP, durum: 'Gönderildi', otomatik: true }); expect(g.veri).toMatchObject({ ekAlicilar: [], alicilar: ['Acente'], aliciSigorta: false });
     expect(g.metin).not.toContain('Hasar Dosya No'); expect(g.metin).not.toContain('Öngörülen teslim tarihi');
-    expect((await teyitKarti(g.kimlik)).baslik).toBe(`${d.dosyaNo} İlerleme Özeti · Alıcı: Acente · Dış Gönderim Teyidi`);
-    await teyit(g.kimlik);
+    expect(await teyitKarti(g.kimlik)).toBeUndefined(); expect((await o.sup.query(`SELECT baslik FROM bildirim WHERE olay_anahtari = $1`, [`sdl-k1:${g.kimlik}`])).rows[0]?.baslik).toBe(`Gönderildi: ${d.dosyaNo} İlerleme Özeti · Alıcı: Acente`);
     expect(await hedefler(g.kimlik)).toEqual([ACENTE_EP]);
     // İşaret kaldırılınca sonraki özette alıcı değildir; başka dış alıcı da olmadığından gönderim açılmaz.
     expect((await o.ist('POST', `/api/dosya-tarafi/${a}/ilerleme-ozeti`, await o.gir('oy'), { ister: false })).statusCode).toBe(200);

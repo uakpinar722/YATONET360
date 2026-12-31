@@ -70,15 +70,15 @@ describe('Nihai Kapanış Özeti (YG-1541)', () => {
     const { kapanisOzetiTanim } = await import('../src/belge_uret.js'); const v = await kapanisOzetiTanim(o.db, d);
     expect(v.t.kod).toBe('RP-RAP-004'); expect(v.t.onay?.rol).toBe('Operasyon Müdürü');
   });
-  it('sigortalı dosyada BLD-77 ikili teyitten sonra özet ekiyle gider', async () => {
+  it('sigortalı dosyada BLD-77 kendiliğinden özet ekiyle gider (SDL-K1)', async () => {
     const d = await kapat(); await o.sup.query(`UPDATE sistem_parametresi SET deger = 0 WHERE kod = 'sigorta_teyit_bekleme_sn'`);
     await o.sup.query(`UPDATE dosya SET dosya_sorumlusu_ref = $2, dosya_niteligi = 'Sigorta bağlantılı', musteri_turu = 'Sigorta Şirketi' WHERE kimlik = $1`, [d, o.K.ds]);
     const t = (await o.sup.query(`INSERT INTO dosya_tarafi (dosya_ref, taraf_rolu, kisi_adi_soyadi, eposta, olusturan_ref) VALUES ($1,'Sigorta Şirketi','Sg','hasar@sigorta.local',$2) RETURNING kimlik`, [d, o.K.ds])).rows[0].kimlik;
     await o.sup.query(`INSERT INTO dosya_sigorta_kaydi (dosya_ref, sigortaci_adi, sigorta_hasar_dosya_no, sigorta_taraf_ref, olusturan_ref) VALUES ($1,'Sg','H-5',$2,$3)`, [d, t, o.K.ds]);
-    await kapanisSonrasiIsle(o.db, 'http://x'); await zincir(d); expect(await uretim(d)).toBeUndefined();
+    await kapanisSonrasiIsle(o.db, 'http://x'); await zincir(d);
     const g = (await o.sup.query(`SELECT kimlik, metin FROM sigorta_gonderim WHERE tur = 'Kapanış E-postası' AND nesne_kimligi = $1`, [d])).rows[0]; expect(g.metin).toContain('H-5');
-    const ds = await o.gir('ds'); const u = `/api/sigorta-gonderim/${g.kimlik}/teyit`;
-    expect((await o.ist('POST', u, ds, { adim: 1 })).statusCode).toBe(200); const r = await o.ist('POST', u, ds, { adim: 2 }); expect(r.statusCode, r.body).toBe(200);
+    const ds = await o.gir('ds');
+    expect((await o.sup.query(`SELECT durum, otomatik FROM sigorta_gonderim WHERE kimlik = $1`, [g.kimlik])).rows[0]).toMatchObject({ durum: 'Gönderildi', otomatik: true });
     expect((await uretim(d)).gonder).toMatchObject({ eposta: 'hasar@sigorta.local', sigortaTeyitli: true });
     expect((await o.ist('GET', '/api/personel-karne?donem=' + new Date(Date.now() + 3 * 3_600_000).toISOString().slice(0, 7), ds)).statusCode).toBe(200);
   });

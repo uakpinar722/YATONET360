@@ -94,9 +94,9 @@ describe('ADM-4 A: teslim tarihi ilk İlerleme Özetiyle', () => {
     expect(g.metin).toContain(`Öngörülen teslim tarihi: ${gunAy(S.teslim!)}`);
     expect(g.metin).not.toContain('Tahmini teslim:');
     expect(g.veri.ongorulenTeslim).toBe(S.teslim);
-    expect((await teyitKarti(g.kimlik))[0]).toMatchObject({ durum: 'Bekliyor', sahip_kullanici_ref: o.K.ds });
-    for (const adim of [1, 2]) { const t = await o.ist('POST', `/api/sigorta-gonderim/${g.kimlik}/teyit`, ds, { adim }); expect(t.statusCode, t.body).toBe(200); }
-    expect((await o.sup.query(`SELECT durum FROM sigorta_gonderim WHERE kimlik = $1`, [g.kimlik])).rows[0].durum).toBe('Gönderildi');
+    // SDL-K1 (CEO 31.12.2026): şablon özet çift teyitsiz kendiliğinden gider; teyit kartı açılmaz.
+    expect(await teyitKarti(g.kimlik)).toHaveLength(0);
+    expect((await o.sup.query(`SELECT durum, otomatik FROM sigorta_gonderim WHERE kimlik = $1`, [g.kimlik])).rows[0]).toMatchObject({ durum: 'Gönderildi', otomatik: true });
     // Aynı gün ikinci özet: belge adı günlüktür (RAP006-YYYYMMDD); önceki günün özeti gibi davranması için ilk belgenin adı değiştirilir.
     await o.sup.query("UPDATE belge SET ad = ad || ' (önceki)' WHERE bag_turu = 'Dosya' AND bag_kimligi::text = $1 AND ad LIKE '%RAP006%'", [S.dosya]);
     const r2 = await o.ist('POST', `/api/dosya/${S.dosya}/ilerleme-ozeti`, ds, { sonrakiAdim: 'Jelkot uygulanıyor.' });
@@ -118,6 +118,12 @@ describe('kurulum eşitlemesi (ADM-4 A, ADM-5 A)', () => {
       const { sigortayaHazirla, adm45GonderimleriniEsitle } = await import('../src/sigorta_gonderim.js');
       const og = await sigortayaHazirla(c, { dosya: d.kimlik, tur: ONAY_BELGESI, nesne: so, alici: SIGORTA_EP, konu: `${d.dosyaNo} · Sigorta Onay Belgesi`, metin: 'Eski' });
       const tg = (await gonderimler('BLD-02', d.kimlik))[0];
+      // SDL-K1: bu yazılar artık kendiliğinden gider; eşitlemenin hedefi olan eski akış kaydı (bekleyen gönderim ve teyit kartı) elle kurulur.
+      for (const id of [tg.kimlik, og]) {
+        await c.query(`UPDATE sigorta_gonderim SET durum = 'Teyit Bekliyor', otomatik = false WHERE kimlik = $1`, [id]);
+        if (!(await teyitKarti(id)).length) await c.query(`INSERT INTO is_karti (tur, kategori, baslik, durum, nesne_turu, nesne_kimligi, sahip_kullanici_ref) VALUES ('Dış Gönderim Teyidi', 'islem', 'Eski', 'Bekliyor', 'Sigorta Gönderimi', $1, $2)`, [id, o.K.ds]);
+        else await c.query(`UPDATE is_karti SET durum = 'Bekliyor' WHERE tur = 'Dış Gönderim Teyidi' AND nesne_kimligi = $1`, [id]);
+      }
       expect(tg).toBeTruthy(); expect((await teyitKarti(tg.kimlik))[0].durum).toBe('Bekliyor');
       const r = await adm45GonderimleriniEsitle(c);
       expect(r.teslimTarihi).toBeGreaterThanOrEqual(1); expect(r.onayBelgesi).toBeGreaterThanOrEqual(1);

@@ -484,14 +484,11 @@ describe('sigorta kararı (YG-205, YG-218, YG-1464)', () => {
     expect((await o.ist('POST', `/api/dosya/${d.kimlik}/sigorta-eposta`, await o.gir('ds'), { eposta: 'hasar@adressiz.local' })).statusCode).toBe(200);
     const t = await teklifAc(d, 100); await onayla(t.kimlik);
     const u = `/api/teklif/${t.kimlik}/gonder`;
-    const gn = await o.ist('POST', u, await o.gir('ts')); expect(gn.json().durum, gn.body).toBe('Teyit Bekliyor');
+    const gn = await o.ist('POST', u, await o.gir('ts')); expect(gn.json().durum, gn.body).toBe('Gönderildi'); // SDL-K1: adres girildi, şablon teklif kendiliğinden gider
     const id = gn.json().gonderim as string;
     expect((await o.sup.query(`SELECT alici FROM sigorta_gonderim WHERE kimlik = $1`, [id])).rows[0].alici).toBe('hasar@adressiz.local');
     const on = await o.ist('GET', `/api/sigorta-gonderim/${id}/onizleme`, await o.gir('ts')); expect(on.statusCode, on.body.slice(0, 200)).toBe(200); expect(on.headers['content-type']).toContain('pdf');
-    const l = (await o.ist('GET', `/api/sigorta-gonderim?dosya=${d.kimlik}`, await o.gir('ts'))).json(); expect(l[0].ekler[0]).toContain('Fiyat Teklifi'); expect(l[0].onizleme).toBe(true);
-    await o.ist('POST', `/api/sigorta-gonderim/${id}/teyit`, await o.gir('ts'), { adim: 1 });
-    await o.ist('POST', `/api/dosya/${d.kimlik}/sigorta-eposta`, await o.gir('ds'), { eposta: 'yeni@adressiz.local' });
-    const s = (await o.sup.query(`SELECT alici, durum FROM sigorta_gonderim WHERE kimlik = $1`, [id])).rows[0]; expect(s).toMatchObject({ alici: 'yeni@adressiz.local', durum: 'Teyit Bekliyor' });
+    const l = (await o.ist('GET', `/api/sigorta-gonderim?dosya=${d.kimlik}&geriCek=1`, await o.gir('ts'))).json(); const g = l.find((x: { kimlik: string }) => x.kimlik === id); expect(g.ekler[0]).toContain('Fiyat Teklifi'); expect(g.onizleme).toBe(true); expect(g.geriCekmeSon).toBeTruthy();
   });
   it('ikinci teyitten sonra BLD-71 teklif PDF ekiyle kuyruğa girer; PDF üretilmeden gitmez', async () => {
     const { t, gn } = await gonder('hasar@sigorta.deneme.local'); const olay = `sigorta:${gn}`;

@@ -1,0 +1,4 @@
+-- SDL-2 (0703) doğrulaması: eşik parametreleri, geri çekme sütunları ve "Geri Çekildi" durumu yerindedir.
+SELECT (SELECT count(*) FROM sistem_parametresi WHERE kod IN ('dis_gonderim_geri_cekme_dk', 'teknik_kabul_ikinci_imza_esik_eur', 'teklif_parasal_onay_esik_eur', 'odeme_talimati_tid_esik_eur')) = 4 AS tamam, 'SDL-2: eşik parametreleri' AS ad;
+SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'sigorta_gonderim' AND column_name = 'otomatik') AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'sigorta_gonderim' AND column_name = 'geri_cekme_zamani') AS tamam, 'SDL-K1: geri çekme sütunları' AS ad;
+SELECT EXISTS (SELECT 1 FROM durum_sozlugu WHERE kayit_turu = 'sigorta_gonderim' AND durum = 'Geri Çekildi') AS tamam, 'SDL-K1: Geri Çekildi durum sözlüğünde' AS ad;

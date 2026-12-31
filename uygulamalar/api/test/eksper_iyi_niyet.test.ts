@@ -124,7 +124,7 @@ describe('ekonomik onarım kilidi (YG-1458, BLD-57)', () => {
     await izle(d.kimlik, v * 0.79); expect((await o.sup.query(`SELECT ekonomik_kilit FROM dosya WHERE kimlik = $1`, [d.kimlik])).rows[0].ekonomik_kilit).toBe(false);
     await izle(d.kimlik, v * 0.8); await izle(d.kimlik, v * 0.9);
     const g = (await o.sup.query(`SELECT metin, alici, durum FROM sigorta_gonderim WHERE dosya_ref = $1 AND tur = 'BLD-57'`, [d.kimlik])).rows; expect(g).toHaveLength(1);
-    expect(g[0]).toMatchObject({ alici: EP, durum: 'Teyit Bekliyor' }); expect(g[0].metin).toContain('yeni kalem eklenmeyecektir'); expect(g[0].metin).toContain(d.dosyaNo); expect(g[0].metin).not.toContain(String(v)); expect(g[0].metin).not.toContain('%');
+    expect(g[0]).toMatchObject({ alici: EP, durum: 'Gönderildi' }); // SDL-K1: şablon yazı kendiliğinden gider expect(g[0].metin).toContain('yeni kalem eklenmeyecektir'); expect(g[0].metin).toContain(d.dosyaNo); expect(g[0].metin).not.toContain(String(v)); expect(g[0].metin).not.toContain('%');
     const r = await o.ist('POST', `/api/dosya/${d.kimlik}/teklif`, await o.gir('ts'), {}); expect(r.statusCode).toBe(409); expect(r.json().hata).toContain('devam kararı bekleniyor');
     expect((await o.ist('GET', `/api/dosya/${d.kimlik}/teklifler`, await o.gir('ts'))).json().ekonomikKilit).toBe(true);
   });

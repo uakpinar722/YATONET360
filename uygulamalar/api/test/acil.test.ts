@@ -417,7 +417,7 @@ describe('sigorta portalı (YG-438, YG-1568, YG-444)', () => {
     const { d, t } = await dosyaVeTeklif();
     await o.sup.query(`UPDATE fiyat_teklifi SET sigorta_karar_son = now() + interval '10 hours' WHERE kimlik = $1`, [t]);
     await sigortaSureIsle(o.db); await sigortaSureIsle(o.db);
-    expect((await o.sup.query(`SELECT count(*)::int n FROM sigorta_gonderim WHERE tur = 'BLD-72' AND nesne_kimligi = $1 AND durum = 'Teyit Bekliyor'`, [t])).rows[0].n).toBe(1);
+    expect((await o.sup.query(`SELECT count(*)::int n FROM sigorta_gonderim WHERE tur = 'BLD-72' AND nesne_kimligi = $1 AND durum = 'Gönderildi' AND otomatik` /* SDL-K1: şablon hatırlatma kendiliğinden gider, tek sefer */, [t])).rows[0].n).toBe(1);
     await o.sup.query(`UPDATE fiyat_teklifi SET sigorta_karar_son = now() - interval '1 minute' WHERE kimlik = $1`, [t]);
     await sigortaSureIsle(o.db);
     // SGT-1: kalemler sigortaca karşılanacak sayılır (YG-444) ama karar sigorta onayı olarak kaydedilmez (YG-162, YG-1494).

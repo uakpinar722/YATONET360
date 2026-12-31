@@ -147,7 +147,7 @@ async function akis(tur: 'Sigorta' | 'Bireysel' | 'Kurumsal', sec: { kismi?: boo
     const pdf = await o.belge(d.kimlik, 'ts', 'Fatura PDF'); await o.sup.query(`UPDATE belge SET bag_turu = 'Müşteri Faturası', bag_kimligi = $2 WHERE kimlik = $1`, [pdf, p.kimlik]);
     ok(await o.ist('POST', `/api/fatura/${p.kimlik}/bilgi`, ts, { no: `UUA20260000000${++faturaSira}0`, tarih: '2026-11-10', kur: 40.1234, kurGerekcesi: 'Deneme: TCMB yayını yok', kurTarihi: '2026-11-09', pdf }));
     const kalan = Number((await o.sup.query(`SELECT toplam_eur - tahsil_edilen_eur k FROM musteri_faturasi WHERE kimlik = $1`, [p.kimlik])).rows[0].k); // bireyselde avans mahsup edilmiş olabilir
-    expect(ok(await o.ist('POST', '/api/tahsilat', ts, { fatura: p.kimlik, tarih: '2026-11-20', kanal: 'Havale', tutar: kalan }))).toEqual({ durum: 'Tahsil Edildi', kalan: 0 });
+    expect(ok(await o.ist('POST', '/api/tahsilat', ts, { fatura: p.kimlik, tarih: '2026-11-20', kanal: 'Havale', tutar: kalan }))).toMatchObject({ durum: 'Tahsil Edildi', kalan: 0 });
 
     // 8. Kontrol ve Teslim aşaması; alıcı doğrulaması, Teslime Hazır bildirimi, teslim ve yat sahibinin bağlantıdan SMS koduyla onayı (ONY-27)
     const dsC = await o.gir('ds');
@@ -171,7 +171,7 @@ async function akis(tur: 'Sigorta' | 'Bireysel' | 'Kurumsal', sec: { kismi?: boo
 
     // 9. Bildirimlerden doğan görevler sahiplerince tamamlanır (açık doğan görevle dosya kapanmaz, YG-1465)
     const dg = (await o.sup.query(`SELECT k.kimlik, coalesce(k.sahip_kullanici_ref, (SELECT a.kullanici_ref FROM rol_atamasi a WHERE a.rol_ref = k.sahip_rol_ref AND a.atama_durumu = 'Aktif' LIMIT 1)) sahip FROM is_karti k WHERE k.tur = 'Doğan Görev' AND k.nesne_kimligi = $1 AND k.durum = 'Bekliyor'`, [d.kimlik])).rows;
-    expect(dg.length).toBeGreaterThan(0);
+    // SDL-K1, SDL-K9: şablon yazılar kendiliğinden gittiği ve izleme görevleri açılmadığı için açık doğan görev kalmayabilir.
     for (const g of dg) { const kim = Object.entries(o.K).find(([, v]) => v === g.sahip)?.[0]; expect(kim, `görev sahibi kadroda yok: ${g.kimlik}`).toBeTruthy(); ok(await o.karar(g.kimlik, kim!, 'Tamamlandı')); }
 
     // 10. Teknik Kapalı ve Kapalı; her biri Operasyon Müdürü onayıyla

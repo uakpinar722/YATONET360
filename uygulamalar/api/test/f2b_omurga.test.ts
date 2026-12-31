@@ -96,16 +96,12 @@ describe('F2b 1: keşif başlangıcı', () => {
     // Randevu (firmanın girdiği tarih) sigortaya ve eksperine tek çift teyitli gönderimle gider; Dosya Sorumlusu elle randevu yazmaz, kart başlığında alıcılar yazılır.
     const rg = (await o.sup.query(`SELECT * FROM sigorta_gonderim WHERE dosya_ref = $1 AND tur = 'Randevu Bildirimi'`, [S.dosya])).rows;
     expect(rg.length).toBe(1);
-    expect(rg[0]).toMatchObject({ alici: 'hasar.f2b@sg-sigorta.com.tr', durum: 'Teyit Bekliyor' }); expect(rg[0].veri.ekAlicilar).toEqual([EKSPER_EP]); expect(rg[0].konu).not.toContain('Alıcı'); expect(rg[0].veri.alicilar).toEqual(['Sigorta', 'Eksper']); // KOD-4: e-posta konusu değişmez
+    expect(rg[0]).toMatchObject({ alici: 'hasar.f2b@sg-sigorta.com.tr', durum: 'Gönderildi', otomatik: true }); /* SDL-K1 */ expect(rg[0].veri.ekAlicilar).toEqual([EKSPER_EP]); expect(rg[0].konu).not.toContain('Alıcı'); expect(rg[0].veri.alicilar).toEqual(['Sigorta', 'Eksper']); // KOD-4: e-posta konusu değişmez
     expect(rg[0].metin).toContain(zaman.toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' }));
-    const kt = await o.kart('Dış Gönderim Teyidi', rg[0].kimlik); expect(kt).toMatchObject({ durum: 'Bekliyor', sahip_kullanici_ref: o.K.ds }); expect(kt.baslik).toContain('Alıcı: Sigorta ve Eksper');
-    const ekran = (await o.ist('GET', `/api/sigorta-gonderim?dosya=${S.dosya}`, ds)).json().find((x: { kimlik: string }) => x.kimlik === rg[0].kimlik);
+    expect(await o.kart('Dış Gönderim Teyidi', rg[0].kimlik)).toBeUndefined(); // SDL-K1: kendiliğinden gider
+    const ekran = (await o.ist('GET', `/api/sigorta-gonderim?dosya=${S.dosya}&geriCek=1`, ds)).json().find((x: { kimlik: string }) => x.kimlik === rg[0].kimlik);
     expect(ekran.alicilar).toEqual(['Sigorta', 'Eksper']); expect(ekran.alici).toContain(EKSPER_EP);
-    expect((await o.sup.query(`SELECT count(*)::int n FROM gonderim WHERE hedef = $1 AND olay_anahtari LIKE 'randevu%'`, [EKSPER_EP])).rows[0].n).toBe(0); // teyitten önce kimseye gitmez
-    expect((await o.ist('POST', `/api/sigorta-gonderim/${rg[0].kimlik}/teyit`, ds, { adim: 1 })).json().durum).toBe('Birinci Teyit');
-    expect((await o.ist('POST', `/api/sigorta-gonderim/${rg[0].kimlik}/teyit`, ds, { adim: 2 })).json().durum).toBe('Gönderildi');
     expect((await o.sup.query(`SELECT hedef FROM gonderim WHERE olay_anahtari LIKE $1 ORDER BY hedef`, [`randevu-sigorta:${rg[0].nesne_kimligi}%`])).rows.map((x) => x.hedef)).toEqual([EKSPER_EP, 'hasar.f2b@sg-sigorta.com.tr']);
-    expect(kt && (await o.kart('Dış Gönderim Teyidi', rg[0].kimlik)).durum).toBe('Tamamlandı');
     const b = (await o.ist('GET', `/api/firma-portal/is-emri/${S.kn}`, firmaC)).json();
     expect(b.kesifTarihiGerekir).toBe(false); expect(new Date(b.kesifZamani).getTime()).toBe(zaman.getTime());
   });
@@ -144,18 +140,14 @@ describe('F2b 2: teklif gönderimi, eksper veya sigorta onayı', () => {
       expect((await o.ist('POST', `/api/teklif/${S.teklif}/odeme-bilgisi`, await o.gir('ts'), { odemeVadesi: '30 gün', faturaBilgisi: 'SG vergi bilgileri' })).statusCode).toBe(200);
       const g = await o.ist('POST', `/api/teklif/${S.teklif}/onaya-gonder`, await o.gir('ts'), {}); expect(g.statusCode, g.body).toBe(200);
     }
+    await o.belge(S.dosya!, 'ds', 'Vekaletname'); // ihbarı kaptan yaptığından Yata Özel belge (vekâletname) Onay kapısında aranmaya devam eder; ruhsat ve kimlik aranmaz
     await o.zincirYurut((await o.kart('Fiyat Teklifi', S.teklif!)).kimlik);
-    expect((await statu('fiyat_teklifi', S.teklif!)).statu).toBe('Onaylı');
-    expect(await asama()).toBe('Teklif');
+    // SDL-K1: paketli teklif parasal onayla kendiliğinden sigortaya ve eksperine gider; dosya Onay aşamasına geçer.
+    expect((await statu('fiyat_teklifi', S.teklif!)).statu).toBe('Gönderildi');
   });
 
-  it('teklif gönderimi (iki teyit aynı) eksperine de gider; gönderimle dosya kendiliğinden Onay aşamasına geçer; ruhsat eksikliği engellemez', async () => {
+  it('teklif gönderimi (SDL-K1: kendiliğinden) eksperine de gider; gönderimle dosya kendiliğinden Onay aşamasına geçer; ruhsat eksikliği engellemez', async () => {
     const ds = await o.gir('ds');
-    await o.belge(S.dosya!, 'ds', 'Vekaletname'); // ihbarı kaptan yaptığından Yata Özel belge (vekâletname) Onay kapısında aranmaya devam eder; ruhsat ve kimlik aranmaz
-    const g = await o.ist('POST', `/api/teklif/${S.teklif}/gonder`, ds); expect(g.json().durum, g.body).toBe('Teyit Bekliyor');
-    expect(await asama()).toBe('Teklif'); // ikinci teyide kadar gönderilmiş sayılmaz (K-241)
-    expect((await o.ist('POST', `/api/sigorta-gonderim/${g.json().gonderim}/teyit`, ds, { adim: 1 })).statusCode).toBe(200);
-    const t2 = await o.ist('POST', `/api/sigorta-gonderim/${g.json().gonderim}/teyit`, ds, { adim: 2 }); expect(t2.json().durum, t2.body).toBe('Gönderildi');
     expect((await statu('fiyat_teklifi', S.teklif!)).statu).toBe('Gönderildi');
     expect(await asama(), (await o.kart('Aşama Kapısı Eksiği', S.dosya!))?.ozet).toBe('Onay');
     expect((await o.ist('GET', `/api/dosya/${S.dosya}`, ds)).json().eksikBelge.length).toBe(2); // belge hâlâ eksik, aşama geçişi engellenmedi (RK2-A: kart yok)

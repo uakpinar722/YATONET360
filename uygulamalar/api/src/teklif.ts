@@ -1098,7 +1098,8 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
       if (!sg?.eposta && !(await c.query(`SELECT 1 FROM sigorta_kullanici WHERE lower(sigortaci_adi) = lower($1) LIMIT 1`, [sg?.sigortaci_adi ?? ''])).rowCount) throw Object.assign(new Error('Sigorta şirketinin e-posta adresi bekleniyor; dosya ayrıntısından girilmesini rica ederiz.'), { statusCode: 409 });
       const son = await isGunuSonu(c, new Date(), await parametre(c, 'sigorta_karar_is_gunu'));
       const gonderim = await sigortayaHazirla(c, { dosya: t.dosya_ref, tur: 'Fiyat Teklifi', nesne: t.kimlik, alici: sg?.eposta ?? null, konu: `${t.dosya_no} ${t.teklif_turu === 'Ek Fiyat Teklifi' ? 'Ek Fiyat Teklifi' : 'Teklif'}` /* T3-144: ek teklifin konusu ve teyit kartı başlığı */, metin: await bld71(c, t, sg, son), acil: true, sorumlu: o.kullanici, veri: { alicilar: ['Sigorta', ...((await dosyaEksperleri(c, t.dosya_ref)).length ? ['Eksper'] : [])] } }); // AÇ-6: kart başlığında alıcılar (teklif eksperine de gider, F2b)
-      return { durum: 'Teyit Bekliyor', gonderim };
+      // SDL-K1: adres varsa teklif kendiliğinden gider (durum Gönderildi); adres yoksa çift teyit bekler.
+      return { durum: (await c.query(`SELECT durum FROM sigorta_gonderim WHERE kimlik = $1`, [gonderim])).rows[0]?.durum === 'Gönderildi' ? 'Gönderildi' : 'Teyit Bekliyor', gonderim };
     });
     // YG-204: yeniden değerlendirme sürerken aynı kalemler yat sahibine ayrıca sunulmaz; aynı iş iki kez onaylanmasın.
     if ((await b.db.query(`SELECT 1 FROM yeniden_degerlendirme WHERE dosya_ref = $1 AND durum = 'Gönderildi' LIMIT 1`, [t.dosya_ref])).rowCount) return y.code(409).send({ hata: 'Sigorta şirketinin yeniden değerlendirme yanıtı bekleniyor.' });

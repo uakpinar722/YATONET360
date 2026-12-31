@@ -203,17 +203,13 @@ describe('AÇ-4, AÇ-6, AÇ-2: keşiften onarım iş emrine', () => {
     expect((await o.sup.query(`SELECT count(*)::int n FROM bildirim WHERE olay_anahtari = $1`, [`kesif-sokum:${r.json().kimlik}`])).rows[0].n).toBe(0);
   });
 
-  it('AÇ-6: randevu ve teklif gönderimi "Dış Gönderim Teyidi" kartıyla iki teyitten geçer; başlıkta alıcılar yazar; eski adla kart açılmaz', async () => {
+  it('SDL-K1 (AÇ-6 yerine): randevu ve teklif yazısı çift teyitsiz kendiliğinden gider; Dosya Sorumlusunun bildiriminde alıcılar yazar; teyit kartı açılmaz', async () => {
     const rg = (await o.sup.query(`SELECT * FROM sigorta_gonderim WHERE dosya_ref = $1 AND tur = 'Randevu Bildirimi'`, [S.dosya])).rows;
-    expect(rg.length).toBe(1);
-    const kt = await o.kart('Dış Gönderim Teyidi', rg[0].kimlik);
-    expect(kt).toMatchObject({ durum: 'Bekliyor', sahip_kullanici_ref: o.K.ds });
-    expect(kt.baslik).toContain('Alıcı: Sigorta ve Eksper'); expect(kt.baslik).toMatch(/· Dış Gönderim Teyidi$/);
+    expect(rg.length).toBe(1); expect(rg[0]).toMatchObject({ durum: 'Gönderildi', otomatik: true });
+    expect(await o.kart('Dış Gönderim Teyidi', rg[0].kimlik)).toBeUndefined();
+    const bl = async (g: string) => (await o.sup.query(`SELECT baslik FROM bildirim WHERE olay_anahtari = $1`, [`sdl-k1:${g}`])).rows[0]?.baslik as string;
+    expect(await bl(rg[0].kimlik)).toContain('Alıcı: Sigorta ve Eksper');
     expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Sigortaya Gönderim Teyidi'`)).rows[0].n).toBe(0);
-    const ds = await o.gir('ds');
-    expect((await o.ist('POST', `/api/sigorta-gonderim/${rg[0].kimlik}/teyit`, ds, { adim: 1 })).json().durum).toBe('Birinci Teyit');
-    expect((await o.ist('POST', `/api/sigorta-gonderim/${rg[0].kimlik}/teyit`, ds, { adim: 2 })).json().durum).toBe('Gönderildi');
-    expect((await o.kart('Dış Gönderim Teyidi', rg[0].kimlik)).durum).toBe('Tamamlandı');
     // Paket, ortak onay ve teklif.
     const p = await o.ist('POST', `/api/firma-portal/is-emri/${S.kn}/kesif-paketi`, firmaC, { tarih: '2026-12-20', bulgular: 'Pervane kanadında eğilme', sure: 4, degerlendirme: 'Yerinde onarılabilir', kalemler: [{ kartela: KARTELA, miktar: 10, fiyat: 55 }, { aciklama: 'Pervane sökme ve takma', birim: 'set', miktar: 1, fiyat: 400 }] });
     expect(p.statusCode, p.body).toBe(200);
@@ -228,14 +224,12 @@ describe('AÇ-4, AÇ-6, AÇ-2: keşiften onarım iş emrine', () => {
       expect((await o.ist('POST', `/api/teklif/${S.teklif}/odeme-bilgisi`, await o.gir(ts), { odemeVadesi: '30 gün', faturaBilgisi: 'SG vergi bilgileri' })).statusCode).toBe(200);
       const g = await o.ist('POST', `/api/teklif/${S.teklif}/onaya-gonder`, await o.gir(ts), {}); expect(g.statusCode, g.body).toBe(200);
     }
+    await o.belge(S.dosya!, 'ds', 'Vekaletname'); // SDL-K1: teklif onayla birlikte gider; Onay aşaması kapısı belgeyi gönderimden önce arar
     await o.zincirYurut((await o.kart('Fiyat Teklifi', S.teklif!)).kimlik);
-    await o.belge(S.dosya!, 'ds', 'Vekaletname');
-    const g = await o.ist('POST', `/api/teklif/${S.teklif}/gonder`, ds); expect(g.json().durum, g.body).toBe('Teyit Bekliyor');
-    const tk = await o.kart('Dış Gönderim Teyidi', g.json().gonderim);
-    expect(tk.baslik).toContain('Alıcı: Sigorta ve Eksper'); expect(tk.baslik).toMatch(/· Dış Gönderim Teyidi$/);
-    expect((await o.sup.query(`SELECT konu FROM sigorta_gonderim WHERE kimlik = $1`, [g.json().gonderim])).rows[0].konu).not.toContain('Alıcı'); // e-posta konusu değişmez
-    expect((await o.ist('POST', `/api/sigorta-gonderim/${g.json().gonderim}/teyit`, ds, { adim: 1 })).statusCode).toBe(200);
-    expect((await o.ist('POST', `/api/sigorta-gonderim/${g.json().gonderim}/teyit`, ds, { adim: 2 })).json().durum).toBe('Gönderildi');
+    // Paketli teklif parasal onayla kendiliğinden sigortaya ve eksperine gider (F4 + SDL-K1).
+    const tg = (await o.sup.query(`SELECT kimlik, konu, durum FROM sigorta_gonderim WHERE tur = 'Fiyat Teklifi' AND nesne_kimligi = $1`, [S.teklif])).rows[0];
+    expect(tg.durum).toBe('Gönderildi'); expect(await bl(tg.kimlik)).toContain('Alıcı: Sigorta ve Eksper');
+    expect(tg.konu).not.toContain('Alıcı'); // e-posta konusu değişmez
     expect(await asama()).toBe('Onay');
   });
 

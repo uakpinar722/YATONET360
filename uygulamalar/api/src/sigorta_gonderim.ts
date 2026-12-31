@@ -47,8 +47,59 @@ export async function sigortayaHazirla(c: Db, g: { dosya?: string | null; tur: s
   // AÇ-6: kart başlığında alıcılar (Sigorta / Eksper / Yat Sahibi) yazar; konuda yazmıyorsa veri.alicilar listesinden eklenir (e-posta konusu değişmez).
   const alicilar = (g.veri as { alicilar?: string[] } | undefined)?.alicilar;
   const aliciEk = alicilar?.length && !g.konu.includes('Alıcı:') ? ` · Alıcı: ${alicilar.length > 1 ? `${alicilar.slice(0, -1).join(', ')} ve ${alicilar[alicilar.length - 1]}` : alicilar[0]}` : ''; // ADM45-K2: üç alıcıda "Sigorta, Eksper ve Acente"
+  // SDL-K1 (CEO 31.12.2026): programın ürettiği şablon yazı çift teyitsiz kendiliğinden gider; Dış Gönderim Teyidi kartı açılmaz, Dosya Sorumlusuna "gönderildi" bilgisi
+  // ve geri çekme süresi düşer. Ön denetim: alıcı adresi ve metin var, sorumlu belli. Denetim tutmazsa veya gönderim işleyicisi hata verirse eski çift teyit kartı açılır.
+  if (sahip && sablonYazi(g.tur) && g.alici && g.metin) {
+    // Havuzla (zamanlayıcıdan) çağrılırsa gönderim kendi işleminde yapılır; işlem içindeyse kayıt noktasıyla.
+    const havuz = !('release' in c);
+    const k = havuz ? await (c as Pool).connect() : (c as PoolClient);
+    let gitti = false;
+    try {
+      // İşlem dışındaki istemcide (SAVEPOINT reddedilir) gönderim kendi işlemiyle yapılır.
+      let ayri = havuz;
+      if (!ayri) { try { await k.query('SAVEPOINT sdl_k1'); } catch { ayri = true; } }
+      if (ayri) await k.query('BEGIN');
+      try {
+        const satir = (await k.query(`SELECT * FROM sigorta_gonderim WHERE kimlik = $1 FOR UPDATE`, [r.kimlik])).rows[0];
+        await gonderimiTamamla(k, satir, sahip, true);
+        await k.query(ayri ? 'COMMIT' : 'RELEASE SAVEPOINT sdl_k1'); gitti = true;
+      } catch { await k.query(ayri ? 'ROLLBACK' : 'ROLLBACK TO SAVEPOINT sdl_k1'); }
+    } finally { if (havuz) k.release(); }
+    if (gitti) {
+      const dk = await geriCekmeDakika(c);
+      const { bildir } = await import('./bildirim.js');
+      await bildir(c, { olay: `sdl-k1:${r.kimlik}`, kullanicilar: [sahip], baslik: `Gönderildi: ${g.konu}${aliciEk}`, ozet: `Yazı kendiliğinden gönderildi. Yanlışsa ${dk} dakika içinde Dosya sayfasındaki Dış Gönderimler bölümünden Geri Çek diyebilirsiniz.` });
+      return r.kimlik;
+    }
+  }
   if (sahip) await kartAc(c, { tur: DIS_GONDERIM_TEYIDI, kategori: 'islem', baslik: `${g.konu}${aliciEk} · ${DIS_GONDERIM_TEYIDI}`, oncelik: 'Yüksek', sahipKullanici: sahip, sonZaman: g.sonZaman ?? undefined, nesneTuru: 'Sigorta Gönderimi', nesneKimligi: r.kimlik });
   return r.kimlik;
+}
+
+/**
+ * SDL-K1 (CEO 31.12.2026): kendiliğinden giden şablon yazılar. Elle yazılmış ya da serbest metin içeren yazılar (görevlendirme reddi gerekçesi BLD-70, belge paylaşımı,
+ * mutabakat raporu, yeniden değerlendirme gerekçesi) çift teyitle kalır.
+ */
+const SABLON_TUR = new Set(['Fiyat Teklifi', 'Sigorta Onay Belgesi E-postası', 'İlerleme Özeti', 'Kapanış E-postası', 'Randevu Bildirimi']);
+const SERBEST_BLD = new Set(['BLD-70']);
+export function sablonYazi(tur: string): boolean { return SABLON_TUR.has(tur) || (/^BLD-\d/.test(tur) && !SERBEST_BLD.has(tur)); }
+export async function geriCekmeDakika(db: Db): Promise<number> { const v = Number((await db.query(`SELECT deger FROM sistem_parametresi WHERE kod = 'dis_gonderim_geri_cekme_dk'`)).rows[0]?.deger); return v > 0 ? v : 60; }
+
+/**
+ * Gönderimin tamamlanması (ikinci teyit ve SDL-K1 kendiliğinden gönderim aynı işlevi kullanır): gönderim işleyicisi iş sonucunu yazar (teklifin Gönderildi olması gibi),
+ * e-posta gider, kayıt Gönderildi olur, teyit kartı ve iletinin tamamladığı doğan görevler kapanır.
+ */
+export async function gonderimiTamamla(c: PoolClient, r: GonderimSatiri, kim: string, otomatik: boolean, iz: { oturum?: string; adres?: string; iliski?: string } = {}): Promise<{ teslim: string; sonuc?: Record<string, unknown> }> {
+  const is = await ISLEYICI.get(r.tur)?.(c, r, kim);
+  const metin = is?.metin ?? r.metin;
+  if (r.alici && metin && !is?.ekli) await disGonder(c, { olay: `sigorta:${r.kimlik}`, eposta: r.alici, konu: r.konu, metin, acil: r.acil, sigortaTeyitli: true });
+  // T3-009, SGB-1: adres yoksa e-posta gitmez; yazı yalnız sigorta portalına düşer ve kayıt bunu gösterir ("Gönderildi" e-postayla gitti anlamına gelmez).
+  const teslim = r.alici ? 'E-posta ve Portal' : 'Yalnız Portal';
+  await c.query(`UPDATE sigorta_gonderim SET durum = 'Gönderildi', metin = $2, ikinci_teyit_zamani = now(), teslim_kanali = $3, otomatik = $4 WHERE kimlik = $1`, [r.kimlik, metin, teslim, otomatik]);
+  await kartlariKapat(c, { tur: DIS_GONDERIM_TEYIDI, nesne: r.kimlik, durumDisi: ['Tamamlandı'] });
+  if (r.dosya_ref) await (await import('./ihbar.js')).doganGorevEsitle(c, r.dosya_ref); // TST2-02: iletisi gönderilen doğan görev kapanır
+  await izYaz(c, { aktor: otomatik ? undefined : kim, oturum: iz.oturum, eylem: otomatik ? 'Sigorta Gönderimi Kendiliğinden' : 'Sigorta Gönderimi İkinci Teyit', nesneTuru: r.tur, nesneKimligi: r.nesne_kimligi, yeni: { alici: r.alici, ...(otomatik ? { sorumlu: kim } : {}) }, sonuc: 'Başarılı', adres: iz.adres, iliski: iz.iliski });
+  return { teslim, sonuc: is?.sonuc };
 }
 
 /**
@@ -117,15 +168,16 @@ export function sigortaGonderimYollari(s: FastifyInstance, b: Baglam) {
     const ra = (await b.db.query(`SELECT e.ad FROM belge_uretim u JOIN belge e ON e.kimlik = u.belge_ref WHERE u.dosya_ref = $1 AND u.tur = 'Teknik Rapor' AND u.durum = 'Üretildi' ORDER BY u.olusturma_zamani DESC LIMIT 1`, [r.dosya_ref])).rows[0];
     return [`Fiyat Teklifi ${t?.teklif_no ?? ''}.pdf`, ...(ra ? [`${ra.ad}.pdf`] : [])];
   };
-  const satirlar = async (k: string, dosya?: string) => {
-    const { rows } = await b.db.query(`SELECT kimlik, dosya_ref, tur, nesne_kimligi, alici, konu, metin, durum, sorumlu_ref, birinci_teyit_ref, veri FROM sigorta_gonderim WHERE durum IN ('Teyit Bekliyor', 'Birinci Teyit') AND ($1::uuid IS NULL OR dosya_ref = $1) ORDER BY olusturma_zamani`, [dosya ?? null]);
-    const l = []; for (const r of rows) if (await yetkili(r, k)) l.push({ kimlik: r.kimlik, tur: r.tur, adresYok: !r.alici, /* SGB-1 */ alici: [r.alici ?? 'Sigorta Portalı' /* SGB-1: adres yokluğu adresYok ile uyarılır */, ...(((r.veri ?? {}).ekAlicilar as string[] | undefined) ?? [])].join(', '), alicilar: ((r.veri ?? {}).alicilar as string[] | undefined) ?? null /* F2b: Sigorta / Eksper */, konu: r.konu, metin: r.metin, durum: r.durum, benimBirinci: r.birinci_teyit_ref === k, ekler: await ekListesi(r), onizleme: r.tur === 'Fiyat Teklifi' });
+  const satirlar = async (k: string, dosya?: string, geriCek = false) => {
+    const dk = await geriCekmeDakika(b.db); // SDL-K1: geriCek=1 ise süresi dolmamış kendiliğinden gönderimler de listelenir (Geri Çek düğmesi)
+    const { rows } = await b.db.query(`SELECT kimlik, dosya_ref, tur, nesne_kimligi, alici, konu, metin, durum, sorumlu_ref, birinci_teyit_ref, veri, ikinci_teyit_zamani + make_interval(mins => $3::int) geri_cekme_son FROM sigorta_gonderim WHERE (durum IN ('Teyit Bekliyor', 'Birinci Teyit') OR ($2 AND durum = 'Gönderildi' AND otomatik AND ikinci_teyit_zamani > now() - make_interval(mins => $3::int))) AND ($1::uuid IS NULL OR dosya_ref = $1) ORDER BY olusturma_zamani`, [dosya ?? null, geriCek, dk]);
+    const l = []; for (const r of rows) if (await yetkili(r, k)) l.push({ kimlik: r.kimlik, tur: r.tur, adresYok: !r.alici, /* SGB-1 */ alici: [r.alici ?? 'Sigorta Portalı' /* SGB-1: adres yokluğu adresYok ile uyarılır */, ...(((r.veri ?? {}).ekAlicilar as string[] | undefined) ?? [])].join(', '), alicilar: ((r.veri ?? {}).alicilar as string[] | undefined) ?? null /* F2b: Sigorta / Eksper */, konu: r.konu, metin: r.metin, durum: r.durum, benimBirinci: r.birinci_teyit_ref === k, ekler: await ekListesi(r), onizleme: r.tur === 'Fiyat Teklifi', ...(r.durum === 'Gönderildi' ? { geriCekmeSon: r.geri_cekme_son } : {}) });
     return l;
   };
   s.get('/sigorta-gonderim', oturumlu, async (i, y) => {
-    const { dosya } = i.query as { dosya?: string };
+    const { dosya, geriCek } = i.query as { dosya?: string; geriCek?: string };
     if (dosya && !UUID.test(dosya)) return yok(y);
-    return satirlar(i.oturum!.kullanici, dosya);
+    return satirlar(i.oturum!.kullanici, dosya, geriCek === '1');
   });
   // Gönderimden önce teklif PDF'i görülür; önizleme dosyaya kaydedilmez, doğrulama kodu taşımaz.
   s.get('/sigorta-gonderim/:id/onizleme', oturumlu, async (i, y) => {
@@ -173,18 +225,26 @@ export function sigortaGonderimYollari(s: FastifyInstance, b: Baglam) {
       if (r.birinci_teyit_ref !== o.kullanici) return dur(403, 'İkinci teyidi birinci teyidi veren kişi verir.');
       const bekle = Number((await c.query(`SELECT deger FROM sistem_parametresi WHERE kod = 'sigorta_teyit_bekleme_sn'`)).rows[0]?.deger ?? 2);
       if ((Date.now() - new Date(r.birinci_teyit_zamani).getTime()) / 1000 < bekle) return dur(409, 'Metni okuyup yeniden teyit ediniz.');
-      const is = await ISLEYICI.get(r.tur)?.(c, r, o.kullanici);
-      const metin = is?.metin ?? r.metin;
-      if (r.alici && metin && !is?.ekli) await disGonder(c, { olay: `sigorta:${id}`, eposta: r.alici, konu: r.konu, metin, acil: r.acil, sigortaTeyitli: true });
-      // T3-009, SGB-1: adres yoksa e-posta gitmez; yazı yalnız sigorta portalına düşer ve kayıt bunu gösterir ("Gönderildi" e-postayla gitti anlamına gelmez).
-      const teslim = r.alici ? 'E-posta ve Portal' : 'Yalnız Portal';
-      await c.query(`UPDATE sigorta_gonderim SET durum = 'Gönderildi', metin = $2, ikinci_teyit_zamani = now(), teslim_kanali = $3 WHERE kimlik = $1`, [id, metin, teslim]);
-      await kartlariKapat(c, { tur: DIS_GONDERIM_TEYIDI, nesne: id, durumDisi: ['Tamamlandı'] });
-      if (r.dosya_ref) await (await import('./ihbar.js')).doganGorevEsitle(c, r.dosya_ref); // TST2-02: iletisi gönderilen doğan görev kapanır
-      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sigorta Gönderimi İkinci Teyit', nesneTuru: r.tur, nesneKimligi: r.nesne_kimligi, yeni: { alici: r.alici }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      const { teslim, sonuc } = await gonderimiTamamla(c, r, o.kullanici, false, { oturum: o.oturum, adres: i.ip, iliski: i.id });
       await c.query('COMMIT');
-      return { durum: 'Gönderildi', teslim, ...(is?.sonuc ?? {}) };
+      return { durum: 'Gönderildi', teslim, ...(sonuc ?? {}) };
     } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
+  });
+  // SDL-K1: kendiliğinden giden şablon yazıyı Dosya Sorumlusu (veya yedeği) süre içinde gerekçeyle geri çeker; alıcılara "dikkate almayınız" yazısı gider.
+  // İş sonucu (örneğin teklifin Gönderildi olması) kendiliğinden geri alınmaz; düzeltme ilgili bölümden yapılır ve yazı yeniden gider.
+  s.post('/sigorta-gonderim/:id/geri-cek', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string }; const { gerekce } = (i.body ?? {}) as { gerekce?: string };
+    if (!UUID.test(id)) return yok(y);
+    const r = (await b.db.query(`SELECT * FROM sigorta_gonderim WHERE kimlik = $1`, [id])).rows[0];
+    if (!r || !(await yetkili(r, o.kullanici))) return yok(y);
+    if (!gerekce?.trim()) return y.code(400).send({ hata: 'Geri çekme gerekçesini yazınız.' });
+    const dk = await geriCekmeDakika(b.db);
+    const u = await b.db.query(`UPDATE sigorta_gonderim SET durum = 'Geri Çekildi', geri_cekme_zamani = now(), iptal_gerekcesi = $2 WHERE kimlik = $1 AND durum = 'Gönderildi' AND otomatik AND ikinci_teyit_zamani > now() - make_interval(mins => $3::int)`, [id, gerekce.trim(), dk]);
+    if (!u.rowCount) return y.code(409).send({ hata: `Geri çekme süresi (${dk} dakika) dolmuştur veya bu yazı geri çekilemez.` });
+    const alicilar = [r.alici, ...(((r.veri ?? {}).ekAlicilar as string[] | undefined) ?? [])].filter((x): x is string => Boolean(x));
+    for (const [n, e] of alicilar.entries()) await disGonder(b.db, { olay: `sigorta-geri-cek:${id}:${n}`, eposta: e, konu: `Geri Çekildi: ${r.konu}`, sigortaTeyitli: true, metin: `Sayın İlgili,\n\n"${r.konu}" konulu yazımızı geri çekiyoruz; lütfen dikkate almayınız. Düzeltilmiş yazı ayrıca iletilecektir.\n\nSaygılarımızla,\nLimit Global Marine` });
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sigorta Gönderimi Geri Çekildi', nesneTuru: r.tur, nesneKimligi: r.nesne_kimligi, yeni: { gerekce: gerekce.trim() }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    return { durum: 'Geri Çekildi' };
   });
   s.post('/sigorta-gonderim/:id/iptal', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const { gerekce } = (i.body ?? {}) as { gerekce?: string };

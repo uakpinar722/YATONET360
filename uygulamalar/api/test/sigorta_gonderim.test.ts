@@ -7,7 +7,7 @@ import { ortamKur, type Ortam } from './yardimci.js';
 const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', ic: 'Risk Uzmanı' };
 let o: Ortam; const EP = 'hasar@sigorta.deneme.local';
 const dosya = async () => { await o.sup.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE bitis_zamani IS NULL`); const d = await o.dosyaAc({ sigortaci: 'SG', hasarNo: 'H1' }, { musteriTuru: 'Sigorta Şirketi' }); await o.ekipKur(d.kimlik); const t = (await o.sup.query(`INSERT INTO dosya_tarafi (dosya_ref, taraf_rolu, kisi_adi_soyadi, eposta) VALUES ($1,'Sigorta Şirketi','SG',$2) RETURNING kimlik`, [d.kimlik, EP])).rows[0]; await o.sup.query(`UPDATE dosya_sigorta_kaydi SET sigorta_taraf_ref = $2 WHERE dosya_ref = $1`, [d.kimlik, t.kimlik]); return d; };
-const hazir = async (id: string, nesne = `N${Math.random()}`, sorumlu?: string) => sigortayaHazirla(o.db, { dosya: id, tur: 'BLD-45', nesne, alici: EP, konu: 'Konu', metin: 'Metin', sorumlu });
+const hazir = async (id: string, nesne = `N${Math.random()}`, sorumlu?: string) => sigortayaHazirla(o.db, { dosya: id, tur: 'BLD-70' /* SDL-K1: serbest metinli yazı çift teyitle kalır */, nesne, alici: EP, konu: 'Konu', metin: 'Metin', sorumlu });
 const teyit = async (id: string, adim: number, k = 'ds') => o.ist('POST', `/api/sigorta-gonderim/${id}/teyit`, await o.gir(k), { adim });
 const giden = async (id: string) => (await o.sup.query(`SELECT count(*)::int n FROM gonderim WHERE olay_anahtari = $1`, [`sigorta:${id}`])).rows[0].n as number;
 
@@ -59,6 +59,31 @@ describe('ikili teyit (K-241)', () => {
     expect((await o.ist('GET', `/api/sigorta-gonderim?dosya=${d.kimlik}`, await o.gir('ic'))).json()).toHaveLength(0);
   });
 });
+describe('SDL-K1: şablon dış yazı kendiliğinden gider, süre içinde geri çekilir', () => {
+  it('şablon yazıda teyit kartı açılmaz, e-posta gider; liste Geri Çek gösterir; gerekçeyle geri çekilir, alıcıya geri çekme yazısı gider; süre dolunca 409', async () => {
+    const d = await dosya();
+    const id = await sigortayaHazirla(o.db, { dosya: d.kimlik, tur: 'BLD-45', nesne: `N${Math.random()}`, alici: EP, konu: 'Şablon', metin: 'Metin' });
+    expect(await giden(id)).toBe(1);
+    expect(await o.kart('Dış Gönderim Teyidi', id)).toBeUndefined();
+    expect((await o.sup.query(`SELECT durum, otomatik FROM sigorta_gonderim WHERE kimlik = $1`, [id])).rows[0]).toMatchObject({ durum: 'Gönderildi', otomatik: true });
+    const ds = await o.gir('ds');
+    expect(((await o.ist('GET', `/api/sigorta-gonderim?dosya=${d.kimlik}`, ds)).json() as { kimlik: string }[]).some((x) => x.kimlik === id)).toBe(false);
+    const l = (await o.ist('GET', `/api/sigorta-gonderim?dosya=${d.kimlik}&geriCek=1`, ds)).json() as { kimlik: string; geriCekmeSon?: string }[];
+    expect(l.find((x) => x.kimlik === id)?.geriCekmeSon).toBeTruthy();
+    expect((await o.ist('POST', `/api/sigorta-gonderim/${id}/geri-cek`, await o.gir('ic'), { gerekce: 'Yanlış' })).statusCode).toBe(404);
+    expect((await o.ist('POST', `/api/sigorta-gonderim/${id}/geri-cek`, ds, {})).statusCode).toBe(400);
+    const r = await o.ist('POST', `/api/sigorta-gonderim/${id}/geri-cek`, ds, { gerekce: 'Yanlış alıcı' }); expect(r.statusCode, r.body).toBe(200);
+    expect((await o.sup.query(`SELECT count(*)::int n FROM gonderim WHERE olay_anahtari LIKE $1`, [`sigorta-geri-cek:${id}:%`])).rows[0].n).toBe(1);
+    expect((await o.ist('POST', `/api/sigorta-gonderim/${id}/geri-cek`, ds, { gerekce: 'Yine' })).statusCode).toBe(409);
+    const id2 = await sigortayaHazirla(o.db, { dosya: d.kimlik, tur: 'BLD-45', nesne: `N${Math.random()}`, alici: EP, konu: 'Şablon 2', metin: 'Metin' });
+    await o.sup.query(`UPDATE sigorta_gonderim SET ikinci_teyit_zamani = now() - interval '61 minutes' WHERE kimlik = $1`, [id2]);
+    expect((await o.ist('POST', `/api/sigorta-gonderim/${id2}/geri-cek`, ds, { gerekce: 'Geç' })).statusCode).toBe(409);
+    // Adres yoksa şablon yazı da çift teyit bekler (ön denetim).
+    const id3 = await sigortayaHazirla(o.db, { dosya: d.kimlik, tur: 'BLD-45', nesne: `N${Math.random()}`, alici: null, konu: 'Adressiz', metin: 'Metin' });
+    expect(await o.kart('Dış Gönderim Teyidi', id3)).toBeDefined();
+  });
+});
+
 describe('sigorta kanalında doğan görev (YG-1465)', () => {
   it('doğan görevi tanımlı şablon sigortaya hazırlanınca görev açılır (YG1465-SIGORTA)', async () => {
     const d = await dosya();

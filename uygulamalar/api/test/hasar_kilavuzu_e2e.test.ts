@@ -431,16 +431,16 @@ describe('Sigortalı hasar dosyası kılavuzu (DNT-21): ihbardan arşive, R01 de
     }
     beklenen(49, yuzde === 100, `ilerleme %${yuzde}`);
     // 50. F4 (ADM-3 A): GMY İlerleme Özetini gönderir; sonraki adım taslağını program yazar. Özet yat sahibine gider; sigortalı dosyada aynı özet sigortaya ve eksperine
-    // GMY'nin iki teyidiyle (Dış Gönderim Teyidi) gider.
+    // gider. SDL-K1 (CEO 31.12.2026): şablon özet çift teyitsiz kendiliğinden gider; Dış Gönderim Teyidi kartı açılmaz, GMY 1 saat içinde geri çekebilir.
     const tas = (await o.ist('GET', `/api/dosya/${S.dosya}/ilerleme-ozeti/taslak`, g)).json();
     beklenen(50, typeof tas.sonrakiAdim === 'string' && tas.sonrakiAdim.length > 0, 'F4: İlerleme Özeti taslağı yazılmadı');
     const r49 = await o.ist('POST', `/api/dosya/${S.dosya}/ilerleme-ozeti`, g, { sonrakiAdim: tas.sonrakiAdim });
     beklenen(50, r49.statusCode === 200, `ilerleme özeti gönderilemedi (${r49.statusCode} ${r49.body.slice(0, 200)})`);
     if (beklenen(50, r49.statusCode === 200 && Boolean(r49.json().gonderim), 'F4: İlerleme Özeti sigortaya ve eksperine gönderime hazırlanmadı')) {
-      const sg50 = await kartDusmeli(50, 'Dış Gönderim Teyidi', r49.json().gonderim, ['gmy'], 'İlerleme Özeti · Dış Gönderim Teyidi');
+      beklenen(50, !(await kartAl('Dış Gönderim Teyidi', r49.json().gonderim)), 'SDL-K1: İlerleme Özeti için Dış Gönderim Teyidi kartı açıldı');
+      beklenen(50, (await o.sup.query(`SELECT durum FROM sigorta_gonderim WHERE kimlik = $1`, [r49.json().gonderim])).rows[0]?.durum === 'Gönderildi', 'SDL-K1: İlerleme Özeti kendiliğinden gönderilmedi');
       const m50 = (await o.sup.query(`SELECT metin FROM sigorta_gonderim WHERE kimlik = $1`, [r49.json().gonderim])).rows[0]?.metin as string | undefined;
       beklenen(50, /Öngörülen teslim tarihi: \d{2}\.\d{2}\.\d{4}/.test(m50 ?? ''), 'ADM-4: ilk İlerleme Özetinin sigorta metninde öngörülen teslim tarihi yok');
-      if (sg50) await sigortaTeyit(50, sg50, 'gmy', 'ilerleme özeti');
     }
     // 51. Sökülen parça eksper incelemesi için bekletilir; eksper randevu ister, GMY planlar.
     const sp = await o.ist('POST', `/api/dosya/${S.dosya}/sokulen-parca`, g, { ad: 'Hasarlı borda laminasyon parçası', isEmri: S.onarimIE });

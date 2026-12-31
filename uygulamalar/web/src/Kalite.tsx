@@ -374,7 +374,7 @@ export function YatDegeriBolumu({ id }: { id: string }) {
   );
 }
 
-interface Gonderim { /** SGB-1 */ adresYok?: boolean; kimlik: string; tur: string; alici: string; konu: string; metin: string | null; durum: string; benimBirinci: boolean; ekler: string[]; onizleme: boolean; alicilar?: string[] | null }
+interface Gonderim { /** SGB-1 */ adresYok?: boolean; kimlik: string; tur: string; alici: string; konu: string; metin: string | null; durum: string; benimBirinci: boolean; ekler: string[]; onizleme: boolean; alicilar?: string[] | null; /** SDL-K1: kendiliğinden gönderildi, bu ana kadar geri çekilebilir */ geriCekmeSon?: string }
 
 /** K-241: sigortaya giden her ileti ve belge, son gönderenin iki ayrı teyidiyle çıkar. İkinci düğme metin görüldükten sonra açılır. */
 export function SigortaEposta({ id, eposta, ek3, duzenler, yenile }: { id: string; eposta: string | null; ek3: string | null; duzenler: boolean; yenile: () => unknown }) {
@@ -394,7 +394,7 @@ export function SigortaEposta({ id, eposta, ek3, duzenler, yenile }: { id: strin
 
 export function SigortaGonderimBolumu({ id }: { id: string }) {
   const [l, setL] = useState<Gonderim[]>([]); const [hata, setHata] = useState(''); const [hazir, setHazir] = useState<Record<string, boolean>>({}); const [baglanti, setBaglanti] = useState(''); const [iptal, setIptal] = useState<Record<string, string>>({});
-  const yukle = () => istek<Gonderim[]>(`/sigorta-gonderim?dosya=${id}`).then(setL).catch((x) => setHata((x as Error).message));
+  const yukle = () => istek<Gonderim[]>(`/sigorta-gonderim?dosya=${id}&geriCek=1`).then(setL).catch((x) => setHata((x as Error).message));
   useEffect(() => { void yukle(); const f = () => void yukle(); window.addEventListener('sigorta-gonderim', f); return () => window.removeEventListener('sigorta-gonderim', f); }, [id]);
   const ac = (k: string) => setTimeout(() => setHazir((h) => ({ ...h, [k]: true })), 2100);
   useEffect(() => { for (const g of l) if (g.durum === 'Birinci Teyit' && !hazir[g.kimlik]) ac(g.kimlik); }, [l]);
@@ -411,13 +411,19 @@ export function SigortaGonderimBolumu({ id }: { id: string }) {
           <AD et="Alıcı">{g.alicilar?.length ? `${g.alicilar.join(' ve ')} · ` : ''}{g.alici}</AD>{/* F2b: alıcılar (Sigorta / Eksper) */}
           {g.ekler.length > 0 && <AD et="Ekler">{g.ekler.join(' · ')}</AD>}
           {g.onizleme && <div><a href={`/api/sigorta-gonderim/${g.kimlik}/onizleme`} target="_blank" rel="noreferrer">Teklif PDF Önizleme</a></div>}
+          {/* SDL-K1 (CEO 31.12.2026): şablon yazı kendiliğinden gitti; süre içinde gerekçeyle Geri Çek. */}
+          {g.durum === 'Gönderildi' && g.geriCekmeSon && <>
+            <DurumSatiri tur="bilgi" bas={<>Kendiliğinden gönderildi. {new Date(g.geriCekmeSon).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' })} saatine kadar geri çekebilirsiniz.</>} />
+            <label htmlFor={`sgg-${g.kimlik}`}>Geri Çekme Gerekçesi</label><input required id={`sgg-${g.kimlik}`} value={iptal[g.kimlik] ?? ''} onChange={(e) => setIptal({ ...iptal, [g.kimlik]: e.target.value })} />
+            <button className="btn2 kucuk ertele" disabled={!iptal[g.kimlik]?.trim()} onClick={() => { setHata(''); void istek(`/sigorta-gonderim/${g.kimlik}/geri-cek`, { gerekce: iptal[g.kimlik] }).then(yukle).catch((x) => setHata((x as Error).message)); }}>Geri Çek</button>
+          </>}
           {g.durum === 'Teyit Bekliyor' && <button className="btn2 kucuk evet" onClick={() => teyit(g, 1)}>Birinci Teyit: İçeriği Gördüm</button>}
           {g.durum === 'Birinci Teyit' && <>
             {g.metin && <div className="ozet">{g.metin}</div>}
             {g.benimBirinci ? <button className="btn" disabled={!hazir[g.kimlik]} onClick={() => teyit(g, 2)}>{g.alicilar?.includes('Eksper') ? 'İkinci Teyit: Gönder' : 'İkinci Teyit: Sigortaya Gönder'}</button> : <Aciklama>Birinci teyidi başka kişi verdi; ikinci teyidi o kişi verir.</Aciklama>}
           </>}
-          <label htmlFor={`sgi-${g.kimlik}`}>Vazgeçme Gerekçesi</label><input required id={`sgi-${g.kimlik}`} value={iptal[g.kimlik] ?? ''} onChange={(e) => setIptal({ ...iptal, [g.kimlik]: e.target.value })} />
-          <button className="btn2 kucuk" disabled={!iptal[g.kimlik]?.trim()} onClick={() => { setHata(''); void istek(`/sigorta-gonderim/${g.kimlik}/iptal`, { gerekce: iptal[g.kimlik] }).then(yukle).catch((x) => setHata((x as Error).message)); }}>Vazgeç</button>
+          {g.durum !== 'Gönderildi' && <><label htmlFor={`sgi-${g.kimlik}`}>Vazgeçme Gerekçesi</label><input required id={`sgi-${g.kimlik}`} value={iptal[g.kimlik] ?? ''} onChange={(e) => setIptal({ ...iptal, [g.kimlik]: e.target.value })} />
+          <button className="btn2 kucuk" disabled={!iptal[g.kimlik]?.trim()} onClick={() => { setHata(''); void istek(`/sigorta-gonderim/${g.kimlik}/iptal`, { gerekce: iptal[g.kimlik] }).then(yukle).catch((x) => setHata((x as Error).message)); }}>Vazgeç</button></>}
         </div>
       ))}
     </Blok>

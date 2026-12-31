@@ -30,7 +30,8 @@ const firmaKodu = async () => { await o.sup.query(`UPDATE kullanici_hesabi SET t
 const satir = async (t: string, id: string) => (await o.sup.query(`SELECT * FROM ${t} WHERE kimlik = $1`, [id])).rows[0];
 const dosya = async () => (await o.sup.query(`SELECT * FROM dosya WHERE kimlik = $1`, [S.dosya])).rows[0];
 const kartlar = async (tur: string, nesne: string) => (await o.sup.query(`SELECT * FROM is_karti WHERE tur = $1 AND nesne_kimligi = $2 ORDER BY olusturma_zamani`, [tur, nesne])).rows;
-const teyit = async (gonderim: string, kim: string) => { for (const adim of [1, 2]) { const r = await o.ist('POST', `/api/sigorta-gonderim/${gonderim}/teyit`, await o.gir(kim), { adim }); expect(r.statusCode, r.body).toBe(200); } };
+// SDL-K1: şablon yazılar kendiliğinden gider; serbest metinli yazı için çift teyit yardımcısı korunur.
+export const teyit = async (gonderim: string, kim: string) => { for (const adim of [1, 2]) { const r = await o.ist('POST', `/api/sigorta-gonderim/${gonderim}/teyit`, await o.gir(kim), { adim }); expect(r.statusCode, r.body).toBe(200); } };
 /** Firma portalından iş emrine belge (kanıt, hakediş, fatura). */
 const firmaBelge = async (isEmri: string, ad: string) => { const r = await o.s.inject({ method: 'POST', url: `/api/belge/yukle?ad=${encodeURIComponent(ad)}&tur=Foto&bagTuru=${encodeURIComponent('İş Emri')}&bagKimligi=${isEmri}&kaynak=${encodeURIComponent('Sistem')}&dosya=k.pdf`, headers: { ...ana.H, 'content-type': 'application/octet-stream' }, cookies: { [COOKIE_ADI]: firmaC }, payload: Buffer.from(`%PDF-1.4 ${Math.random()}`) }); expect(r.statusCode, r.body).toBe(200); return r.json().belge as string; };
 
@@ -92,15 +93,15 @@ describe('F4: paketli sigortalı dosya onarımdan arşive', () => {
     const pv = (await o.ist('GET', `/api/dosya/${S.dosya}/kesif-paketi`, await o.gir('oy'))).json().paket;
     expect(pv.parasal).toMatchObject({ durum: 'Bekliyor', makam: 'Parasal Onay · Ticari İşler Direktörü', kart: k.kimlik });
     expect(pv.ortak.makamlar.map((m: { makam: string }) => m.makam)).toEqual(['Operasyon Müdürü', 'Teknik Müdür', 'Parasal Onay · Ticari İşler Direktörü']);
+    await o.belge(S.dosya!, 'ds', 'Vekaletname'); // ihbarı kaptan yaptığından Onay kapısı vekâletname arar (ruhsat ve kimlik aranmaz; RK2-A uyarısı için yüklenmez)
     await o.zincirYurut(k.kimlik);
-    expect((await satir('fiyat_teklifi', S.teklif!)).statu).toBe('Onaylı');
+    // SDL-K1: parasal onayla teklif çift teyitsiz kendiliğinden sigortaya gider.
+    expect((await satir('fiyat_teklifi', S.teklif!)).statu).toBe('Gönderildi');
     expect((await o.ist('GET', `/api/dosya/${S.dosya}/kesif-paketi`, await o.gir('oy'))).json().paket.parasal.durum).toBe('Onayladı');
     expect(await kartlar('Müşteriye Gönder', S.teklif!)).toEqual([]);
     const sg = (await o.sup.query(`SELECT * FROM sigorta_gonderim WHERE tur = 'Fiyat Teklifi' AND nesne_kimligi = $1`, [S.teklif])).rows;
-    expect(sg.length).toBe(1); expect(sg[0]).toMatchObject({ durum: 'Teyit Bekliyor', sorumlu_ref: o.K.ds, alici: SIGORTA_EP });
-    expect((await kartlar('Dış Gönderim Teyidi', sg[0].kimlik))[0]).toMatchObject({ durum: 'Bekliyor', sahip_kullanici_ref: o.K.ds });
-    await o.belge(S.dosya!, 'ds', 'Vekaletname'); // ihbarı kaptan yaptığından Onay kapısı vekâletname arar (ruhsat ve kimlik aranmaz; RK2-A uyarısı için yüklenmez)
-    await teyit(sg[0].kimlik, 'ds');
+    expect(sg.length).toBe(1); expect(sg[0]).toMatchObject({ durum: 'Gönderildi', otomatik: true, sorumlu_ref: o.K.ds, alici: SIGORTA_EP });
+    expect(await kartlar('Dış Gönderim Teyidi', sg[0].kimlik)).toEqual([]);
     expect((await satir('fiyat_teklifi', S.teklif!)).statu).toBe('Gönderildi');
     expect((await dosya()).asama).toBe('Onay');
   });
@@ -173,11 +174,9 @@ describe('F4: paketli sigortalı dosya onarımdan arşive', () => {
     const r = await o.ist('POST', `/api/dosya/${S.dosya}/ilerleme-ozeti`, ds, { sonrakiAdim: t.sonrakiAdim });
     expect(r.statusCode, r.body).toBe(200); expect(r.json().gonderim).toBeTruthy();
     const g = await satir('sigorta_gonderim', r.json().gonderim);
-    expect(g).toMatchObject({ tur: 'İlerleme Özeti', alici: SIGORTA_EP, durum: 'Teyit Bekliyor', sorumlu_ref: o.K.ds, nesne_kimligi: r.json().belgeSurumu });
+    expect(g).toMatchObject({ tur: 'İlerleme Özeti', alici: SIGORTA_EP, durum: 'Gönderildi', otomatik: true, sorumlu_ref: o.K.ds, nesne_kimligi: r.json().belgeSurumu }); // SDL-K1
     expect(g.veri).toMatchObject({ ekAlicilar: [EKSPER_EP], alicilar: ['Sigorta', 'Eksper'] });
     expect(g.metin).not.toContain('F4 Tersane'); // firma adı yazılmaz
-    expect((await o.sup.query(`SELECT count(*)::int n FROM gonderim WHERE olay_anahtari LIKE $1`, [`ilerleme-sigorta:${g.kimlik}%`])).rows[0].n).toBe(0); // teyitten önce gitmez
-    await teyit(g.kimlik, 'ds');
     expect((await o.sup.query(`SELECT hedef FROM gonderim WHERE olay_anahtari LIKE $1 ORDER BY hedef`, [`ilerleme-sigorta:${g.kimlik}%`])).rows.map((x) => x.hedef)).toEqual([EKSPER_EP, SIGORTA_EP]);
   });
 
@@ -229,9 +228,7 @@ describe('F4: paketli sigortalı dosya onarımdan arşive', () => {
     expect((await o.sup.query(`SELECT eksiklik_isaretleri FROM kapanis_kontrolu WHERE dosya_ref = $1 ORDER BY olusturma_zamani DESC LIMIT 1`, [S.dosya])).rows[0].eksiklik_isaretleri ?? []).not.toContain('FR-ONR-002'); // K4-K2: toplantı kaydı olmadan kapanış işareti yok
     expect((await o.sup.query(`SELECT durum FROM nihai_kapanis_ozeti WHERE dosya_ref = $1`, [S.dosya])).rows[0].durum).toBe('Onaylandı');
     const g = (await o.sup.query(`SELECT * FROM sigorta_gonderim WHERE tur = 'Kapanış E-postası' AND nesne_kimligi = $1`, [S.dosya])).rows;
-    expect(g.length).toBe(1); expect(g[0]).toMatchObject({ durum: 'Teyit Bekliyor', sorumlu_ref: o.K.ds, alici: SIGORTA_EP });
-    expect((await o.ist('GET', `/api/dosya/${S.dosya}/kapanis-ozeti`, ds)).json().gonderim.kimlik).toBe(g[0].kimlik);
-    await teyit(g[0].kimlik, 'ds');
+    expect(g.length).toBe(1); expect(g[0]).toMatchObject({ durum: 'Gönderildi', otomatik: true, alici: SIGORTA_EP }); // SDL-K1: kapanış e-postası kendiliğinden gider
     expect((await o.sup.query(`SELECT durum, kendiliginden, degerlendiren_ref FROM dosya_performans WHERE dosya_ref = $1`, [S.dosya])).rows[0]).toEqual({ durum: 'Onaylandı', kendiliginden: true, degerlendiren_ref: null });
     await (await import('../src/kapanis_ek.js')).kapanisSonrasiIsle(o.db, 'http://x'); // zamanlanmış iş ikinci özet onayı ve performans görevi açmaz
     expect(await kartlar('Nihai Kapanış Özeti', S.dosya!)).toEqual([]);
