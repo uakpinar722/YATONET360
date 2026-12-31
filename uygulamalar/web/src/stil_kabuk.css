@@ -2923,3 +2923,7 @@ table.teklif-adim-tablo td.tad-tarih { white-space: nowrap; font-variant-numeric
 .takilan-adim { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .takilan-adim .ta-metin { flex: 1 1 260px; }
 .takilan-adim .ta-kapat { margin-left: auto; border: 0; background: none; font-size: 18px; line-height: 1; color: inherit; cursor: pointer; padding: 2px 6px; }
+/* CEO 31.12.2026: form ve kutu içinde tek başına duran işlem düğmeleri ekranı boydan boya kaplamaz: içerik genişliğinde, en az 220px, ortalı. Telefonda tam genişlik kalır. */
+@media (min-width: 641px) {
+  :is(details, fieldset, .form-kutu, .blok, .ozet, .kart, form, .tam, section, .talep-formu, .asama-gecis) > :is(.btn, .btn2):not(.kucuk):not(.mm-dugme) { display: block; width: auto; min-width: 220px; max-width: 100%; margin-left: auto; margin-right: auto; padding-left: 28px; padding-right: 28px; }
+}
