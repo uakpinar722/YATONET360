@@ -123,7 +123,7 @@ export async function durdurmayiKaldir(c: Db, isEmri: string, yapan: string | nu
   if (r.statu === 'Başlangıç Kontrolünde' && !(await c.query(`SELECT 1 FROM is_karti WHERE tur = 'İşe Başlama Kontrolü' AND nesne_kimligi = $1 AND durum IN ('Bekliyor', 'İade Edildi')`, [isEmri])).rowCount) {
     const tm = (await c.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Teknik Müdür' AND bitis_zamani IS NULL ORDER BY olusturma_zamani DESC LIMIT 1`, [r.dosya_ref])).rows[0]?.kullanici_ref as string | undefined;
     const sahip = tm ?? yapan;
-    if (sahip) await kartAc(c, { tur: 'İşe Başlama Kontrolü', kategori: 'islem', baslik: `${r.dosya_no} · ${r.is_emri_no} · İşe Başlama Kontrolü`, ozet: 'İş başlangıç kontrolünde durdurulmuştu; durdurma kaldırıldı. Ön koşulları kontrol edip Başlanabilir veya gerekçeyle Koşullu Başlanabilir seçiniz.', sahipKullanici: sahip, nesneTuru: 'İş Emri', nesneKimligi: isEmri });
+    if (sahip) await kartAc(c, { tur: 'İşe Başlama Kontrolü', kategori: 'islem', baslik: `${r.is_emri_no} · İşe Başlama Kontrolü`, ozet: 'İş başlangıç kontrolünde durdurulmuştu; durdurma kaldırıldı. Ön koşulları kontrol edip Başlanabilir veya gerekçeyle Koşullu Başlanabilir seçiniz.', sahipKullanici: sahip, nesneTuru: 'İş Emri', nesneKimligi: isEmri });
   }
   return r.statu as string;
 }

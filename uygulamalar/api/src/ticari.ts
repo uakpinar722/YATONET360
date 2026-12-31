@@ -1115,7 +1115,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
       if (ds) await kartAc(b.db, { tur: 'İş Emri Bedeli Tanımsız', kategori: 'gorev', baslik: `${e.is_emri_no} · İş Emri Bedeli Tanımsız`, ozet: 'Firma hakediş göndermek istedi; iş emrinin firma bedeli tanımlı değil. Bedeli değişiklik onayıyla tanımlayınız.', sahipKullanici: ds, nesneTuru: 'İş Emri', nesneKimligi: e.kimlik });
       return y.code(409).send({ hata: 'İş emrinin bedeli LGM tarafından henüz tanımlanmadı; Dosya Sorumlusuna iletildi. Bedel tanımlanınca hakedişi gönderebilirsiniz.' });
     }
-    if ((await b.db.query(`SELECT 1 FROM hakedis WHERE kanit_belge_ref = $1`, [g.belge])).rowCount) return y.code(409).send({ hata: 'Aynı kanıt daha önce kullanılmıştır; bu dönemin kanıtını eklemenizi rica ederiz.' });
+    if ((await b.db.query(`SELECT 1 FROM hakedis WHERE kanit_belge_ref = $1 AND statu <> 'Reddedildi'`, [g.belge])).rowCount) /* T3-131: iade edilen hakedişin kanıtı düzeltilmiş hakedişte yeniden kullanılabilir */ return y.code(409).send({ hata: 'Aynı kanıt daha önce kullanılmıştır; bu dönemin kanıtını eklemenizi rica ederiz.' });
     // EKSD-10 (CEO 22.12.2026), DNT-22b: fatura kuru firmadan alınmaz; firmaya gönderilen Fatura Düzenleme Bildirimindeki tarih ve kurdan gelir. Fatura tarihi
     // bildirimdeki tarihle aynı olmalıdır; bildirim gelmeden fatura tarihi girilmez (hakediş fatura bilgisi olmadan gönderilebilir).
     return islem(async (c) => {
@@ -1126,7 +1126,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
       const hl = await import('./hakedis_limit.js'); const hd = (await hl.hakedisDurumu(c, id))!;
       if (hd.nihai) { if (hd.kalan <= 0) throw Object.assign(new Error('Bu iş emrinin nihai hakedişi verilmiştir; kalan tutar yoktur.'), { statusCode: 409 }); g.brut = hd.kalan; }
       else if (R2(Number(g.brut)) > hd.araEnCok) throw Object.assign(new Error(hl.araTavanIletisi(hd)), { statusCode: 409 });
-      if (R2(kum + Number(g.brut)) > bedel) throw Object.assign(new Error('Kümülatif tutar iş emri bedelini aşıyor; değişiklik onayı gereklidir.'), { statusCode: 409 });
+      if (R2(kum + Number(g.brut)) > bedel) throw Object.assign(new Error(`Toplam hakediş iş emri bedelini aşıyor: kalan bedel ${tutar(Math.max(0, R2(bedel - kum)))} EUR. Daha fazlası için iş emri bedelinin değişiklik onayıyla artırılması gerekir.`), { statusCode: 409 }); // T3-152
       // YG-837: hakediş aylık ya da dilim tutarı (20.000,00 EUR) kadar verilir; iş emri bedelini tamamlayan son hakediş beklemez.
       const dilim = await parametre(c, 'hakedis_dilim_eur'); const son = (await c.query(`SELECT max(olusturma_zamani) z FROM hakedis WHERE is_emri_ref = $1 AND statu <> 'Reddedildi'`, [id])).rows[0].z ?? e.baslangic_tarihi ?? e.olusturma_zamani;
       const ay = new Date(son); ay.setMonth(ay.getMonth() + 1);
