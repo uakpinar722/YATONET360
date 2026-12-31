@@ -97,9 +97,9 @@ describe('F6-3a: rol görev tanımları ve ek rapor kuralı yeni akışı anlat�
     const bulgu = satirlar.filter(([, m]) => /Kapsam Hazırlık|TPL-06|metraj|Metraj|Firmaya Gönder/.test(m) && !/eski dosya|yapılmaz|çıkarmaz|yazmaz/.test(m)).map(([yer, m]) => `${yer}: ${m.slice(0, 120)}`);
     expect(bulgu).toEqual([]);
     const tu = gorev['Teknik Uzman']!.map((x) => x.m).join('\n');
-    expect(tu).toContain('LGM Teknik Raporu, kapsam cetveli ve kalite planı paketin Operasyon Müdürü ile Teknik Müdür ortak onayıyla kendiliğinden oluşur');
+    expect(tu).toContain('LGM Teknik Raporu, kapsam cetveli ve kalite planı paketin Teknik Müdür onayıyla kendiliğinden oluşur (SDL-K11)');
     expect(gorev['Teknik Müdür']!.some((x) => x.m.startsWith('Yalnız keşif paketi olmayan eski dosyalarda teklif öncesi Kapsam Hazırlık Toplantısına'))).toBe(true);
-    expect(gorev['Operasyon Müdürü']!.some((x) => x.m.startsWith('Keşif paketini dosyanın Teknik Müdürüyle ayrı ayrı onaylar'))).toBe(true);
+    expect(gorev['Operasyon Müdürü']!.some((x) => x.m.startsWith('Keşif paketini Dosya sayfasında görür; paketi yalnız dosyanın Teknik Müdürü onaylar'))).toBe(true);
   });
 
   it('"Ek Teknik Rapor 24 saat" kuralı görev tanımı, ders ve senaryonun doğru bilgisinde geçmez; BLD-04 ek rapor görevi yalnız eski dosyada açılır', () => {

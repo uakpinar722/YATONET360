@@ -1494,7 +1494,7 @@
 },
 {
 "t": "m",
-"m": "Keşif paketli dosyada Fiyat Teklifi ortak onayla firmanın kartelalı teklifinden kendiliğinden oluşur ve hazırlayanı dosyanın Muhasebe ve Finans Uzmanıdır; zorunlu bilgi eksikse veya bant dışı kalem varsa açılan “Fiyat Teklifini Tamamla” göreviyle teklifi tamamlar; yalnız keşif paketi olmayan eski dosyalarda Fiyat Teklifini metraj cetvelinden (Kapsam ve Metraj Cetveli) üretir; satış fiyatını sistem kartela kuralıyla (Çözüm Ortağı fiyatı ×1,3) otomatik yazar, fiyatı elle değiştirmez; her kalemde işin niteliğinin (Onarım, Yenileme (Değişim), Bakım, Keşif ve Test, Geçici / Acil Önlem; yalnız yat sahibine ayrı teklifte Yat Sahibi Talebi) ve bedel türünün (Malzeme, İşçilik, Nakliye, Masraf) seçildiğini kontrol eder; teklif EUR ve gönderimden itibaren 15 takvim günü geçerlidir. Dosyada aynı muhataba tek geçerli ana teklif olur (DMO-4): yeni firma fiyatı veya keşif paketi açık ana teklifin yeni sürümü olur, onaylı ana teklif varsa ek kapsam Ek Fiyat Teklifidir; bir ana teklif onaylanınca diğer açık ana teklifler Yerine Geçti olur."
+"m": "Keşif paketli dosyada Fiyat Teklifi Teknik Müdürün paket onayıyla firmanın kartelalı teklifinden kendiliğinden oluşur ve hazırlayanı dosyanın Muhasebe ve Finans Uzmanıdır; vade ve fatura bilgisi sigorta kaydından ya da çerçeve sözleşmeden varsayılanla gelir; bant dışı kalem yoksa ve toplam eşiğin altındaysa teklif parasal onaysız onaylanır ve sigortaya kendiliğinden gider (SDL-K12, SDL-K1); zorunlu bilgi gerçekten eksikse açılan “Fiyat Teklifini Tamamla” göreviyle teklifi tamamlar; yalnız keşif paketi olmayan eski dosyalarda Fiyat Teklifini metraj cetvelinden (Kapsam ve Metraj Cetveli) üretir; satış fiyatını sistem kartela kuralıyla (Çözüm Ortağı fiyatı ×1,3) otomatik yazar, fiyatı elle değiştirmez; her kalemde işin niteliğinin (Onarım, Yenileme (Değişim), Bakım, Keşif ve Test, Geçici / Acil Önlem; yalnız yat sahibine ayrı teklifte Yat Sahibi Talebi) ve bedel türünün (Malzeme, İşçilik, Nakliye, Masraf) seçildiğini kontrol eder; teklif EUR ve gönderimden itibaren 15 takvim günü geçerlidir. Dosyada aynı muhataba tek geçerli ana teklif olur (DMO-4): yeni firma fiyatı veya keşif paketi açık ana teklifin yeni sürümü olur, onaylı ana teklif varsa ek kapsam Ek Fiyat Teklifidir; bir ana teklif onaylanınca diğer açık ana teklifler Yerine Geçti olur."
 },
 {
 "t": "m",
@@ -1506,7 +1506,7 @@
 },
 {
 "t": "m",
-"m": "Teklif muhatabını (sigorta şirketi / kurumsal müşteri / yat sahibi) seçer; sigortaca onaylanmayan kalemi ve yat sahibinin ayrıca talep ettiği işi yalnız yat sahibine hitaben ayrı teklifte “Yat Sahibi Talebi” olarak gösterir. Keşif paketli dosyada teklif (onarım sırasında ek kapsamda ana teklife bağlı Ek Fiyat Teklifi) ortak onayla kendiliğinden oluşur; Acil Tedbir türü ile kurtarma, çekme ve dalgıçlık kalemli Fiyat Teklifini ve keşif paketi olmayan eski dosyanın teklifini metraj cetvelinden hazırlar; satış fiyatını sistem yazar; tutar limitine göre onaya sunar. Acil Tedbir türü Fiyat Teklifini firmanın gerçekleşen tutarı girildiğinde açılan görevle hazırlar. Sigortalı dosyada kısmi onayda onaylanmayan kalemlerin Fiyat Teklifini hazırlar ve Dosya Sorumlusuyla yat sahibinin onayına sunar. Kurtarma, çekme ve dalgıçlık kalemli Fiyat Teklifini acilde sağlayıcının gerçekleşen tutarı girilince hazırlar; teklifi Dosya Sorumlusu yat sahibine iletir. Onaylanan Fiyat Teklifi, Ödeme Talebi ve dosyaya ait diğer belgeler müşteriye ve sigorta şirketine Dosya Sorumlusundan gider; tahsilat, ihtar ve aylık mutabakat yazışmaları Muhasebe ve Finans Uzmanında kalır, gönderilenlerin kopyası dosyaya düşer."
+"m": "Teklif muhatabını (sigorta şirketi / kurumsal müşteri / yat sahibi) seçer; sigortaca onaylanmayan kalemi ve yat sahibinin ayrıca talep ettiği işi yalnız yat sahibine hitaben ayrı teklifte “Yat Sahibi Talebi” olarak gösterir. Keşif paketli dosyada teklif (onarım sırasında ek kapsamda ana teklife bağlı Ek Fiyat Teklifi) Teknik Müdürün paket onayıyla kendiliğinden oluşur; Acil Tedbir türü ile kurtarma, çekme ve dalgıçlık kalemli Fiyat Teklifini ve keşif paketi olmayan eski dosyanın teklifini metraj cetvelinden hazırlar; satış fiyatını sistem yazar; tutar limitine göre onaya sunar. Acil Tedbir türü Fiyat Teklifini firmanın gerçekleşen tutarı girildiğinde açılan görevle hazırlar. Sigortalı dosyada kısmi onayda onaylanmayan kalemlerin Fiyat Teklifini hazırlar ve Dosya Sorumlusuyla yat sahibinin onayına sunar. Kurtarma, çekme ve dalgıçlık kalemli Fiyat Teklifini acilde sağlayıcının gerçekleşen tutarı girilince hazırlar; teklifi Dosya Sorumlusu yat sahibine iletir. Onaylanan Fiyat Teklifi, Ödeme Talebi ve dosyaya ait diğer belgeler müşteriye ve sigorta şirketine Dosya Sorumlusundan gider; tahsilat, ihtar ve aylık mutabakat yazışmaları Muhasebe ve Finans Uzmanında kalır, gönderilenlerin kopyası dosyaya düşer."
 },
 {
 "t": "m",
@@ -1594,7 +1594,7 @@
 },
 {
 "t": "m",
-"m": "Teknik kabulden itibaren 48 saat içinde proformayı onaylanan Fiyat Teklifiyle aynı kalem yapısında (kod, açıklama, işin niteliği, bedel türü, miktar, birim fiyat, tutar; kısmi onayda yalnız onaylanan kalemler) ara toplam, indirim, KDV, EUR genel toplam, önceki ödemeler ve mahsup, TL karşılığı, kur ve kur tarihiyle hazırlar ve onaydan sonra muhasebe hizmetine iletir; muhasebe hizmetinin fatura düzenleme süresini (48 saat) izler; muhasebe hizmetinden gelen fatura numarasını, tarihini, kurunu ve PDF'ini gelişinden itibaren 8 saat içinde YATONET 360'a girer (düzeltmesi; CEO 23.10). Ödeme Talebini (proforma; Avans, Keşif Ücreti, Ara Ödeme, Acil Tedbir Bedeli, Nihai) hazırlar; onaydan sonra Dosya Sorumlusu YATONET 360 bağlantısıyla yat sahibine WhatsApp ve e-postayla gönderir, ödeme gelince Ödeme Alındı bildirimi de Dosya Sorumlusundan gider; faturayı göndermez, fatura muhasebe hizmetince alıcıya gönderilir. Sigorta şirketine Ödeme Talebi göndermez; sigorta işinde avans gerekiyorsa “[Teklif No / Sürüm] numaralı Fiyat Teklifine istinaden avans ödemesi” konulu kurumsal e-postayı tutar ve ödeme bilgileriyle hazırlar, Dosya Sorumlusu gönderir. Tüm Ödeme Taleplerini (onaylı teklife dayananlar dahil) hazırlar ve onaya sunar: Ticari İşler Direktörü {{p:limit_tid_eur}} EUR'ya kadar, Genel Müdür Yardımcısı {{p:limit_gmy_eur}} EUR'ya kadar, üzerini CEO onaylar. Cayma hâlinde iade hesabını hazırlar; Ticari İşler Direktörü onaylar, onaydan sonra iadeyi ödeme talimatına bağlar; 14 günlük iade süresini izler. Avans iadesi, fazla ödeme veya itiraz sonucu iade yapıldığında yat sahibine giden İade Bildirimini hazırlar; Ticari İşler Direktörü onaylar, Dosya Sorumlusu gönderir."
+"m": "Dosya teknik kapanınca proforma tutarı onaylı teklifle aynıysa program proformayı hazırlayıp muhasebe hizmetine kendiliğinden gönderir, Muhasebe ve Finans Uzmanına yalnız bilgi düşer (SDL H17); tutar farklıysa (kısmi onay, mahsup farkı vb.) teknik kabulden itibaren 48 saat içinde proformayı onaylanan Fiyat Teklifiyle aynı kalem yapısında (kod, açıklama, işin niteliği, bedel türü, miktar, birim fiyat, tutar; kısmi onayda yalnız onaylanan kalemler) ara toplam, indirim, KDV, EUR genel toplam, önceki ödemeler ve mahsup, TL karşılığı, kur ve kur tarihiyle hazırlar ve onaydan sonra muhasebe hizmetine iletir; muhasebe hizmetinin fatura düzenleme süresini (48 saat) izler; muhasebe hizmetinden gelen fatura numarasını, tarihini, kurunu ve PDF'ini gelişinden itibaren 8 saat içinde YATONET 360'a girer (düzeltmesi; CEO 23.10). Ödeme Talebini (proforma; Avans, Keşif Ücreti, Ara Ödeme, Acil Tedbir Bedeli, Nihai) hazırlar; onaydan sonra Dosya Sorumlusu YATONET 360 bağlantısıyla yat sahibine WhatsApp ve e-postayla gönderir, ödeme gelince Ödeme Alındı bildirimi de Dosya Sorumlusundan gider; faturayı göndermez, fatura muhasebe hizmetince alıcıya gönderilir. Sigorta şirketine Ödeme Talebi göndermez; sigorta işinde avans gerekiyorsa “[Teklif No / Sürüm] numaralı Fiyat Teklifine istinaden avans ödemesi” konulu kurumsal e-postayı tutar ve ödeme bilgileriyle hazırlar, Dosya Sorumlusu gönderir. Tüm Ödeme Taleplerini (onaylı teklife dayananlar dahil) hazırlar ve onaya sunar: Ticari İşler Direktörü {{p:limit_tid_eur}} EUR'ya kadar, Genel Müdür Yardımcısı {{p:limit_gmy_eur}} EUR'ya kadar, üzerini CEO onaylar. Cayma hâlinde iade hesabını hazırlar; Ticari İşler Direktörü onaylar, onaydan sonra iadeyi ödeme talimatına bağlar; 14 günlük iade süresini izler. Avans iadesi, fazla ödeme veya itiraz sonucu iade yapıldığında yat sahibine giden İade Bildirimini hazırlar; Ticari İşler Direktörü onaylar, Dosya Sorumlusu gönderir."
 },
 {
 "t": "m",
@@ -6238,11 +6238,11 @@
 },
 {
 "t": "m",
-"m": "Keşif iş emrini çıkarır (mali limit 0 ise onaysız oluşur ve firmaya kendiliğinden gider); onarım iş emri onaylı tekliften dolu oluşur ve kendiliğinden onaya gider (firma bedeli onaylı tekliften gelir, elle girilmez; tek firmanın fiyatına dayanan eski akış onaylı teklifinde de aynı kural, DMO-4), engel varsa “Onarım İş Emrini Kontrol Et” göreviyle kontrol edip onaya gönderir; yalnız keşif paketi olmayan eski dosyalarda Dosya Sorumlusunun hazırladığı iş emrini onaylar."
+"m": "Keşif firmasını dosya açılışında Dosya Ekibini Ata formunda seçer; ekip atanınca keşif iş emri Teknik Müdür adına onaysız (mali limit 0) oluşur ve firmaya kendiliğinden gider, firma seçilmediyse keşif iş emrini Teknik Müdür çıkarır (SDL-K10); onarım iş emri onaylı tekliften dolu oluşur; firma bedeli onaylı teklif içindeyse onaysız firmaya gider (SDL-K4), aşarsa kendiliğinden onaya gider (firma bedeli onaylı tekliften gelir, elle girilmez; tek firmanın fiyatına dayanan eski akış onaylı teklifinde de aynı kural, DMO-4), engel varsa “Onarım İş Emrini Kontrol Et” göreviyle kontrol edip onaya gönderir; yalnız keşif paketi olmayan eski dosyalarda Dosya Sorumlusunun hazırladığı iş emrini onaylar."
 },
 {
 "t": "m",
-"m": "Keşif paketini dosyanın Teknik Müdürüyle ayrı ayrı onaylar: her satıra kabul ölçütünü yazar, kalemi gerekirse satır türüyle (Koşullu, Opsiyon, Alternatif) işaretler, firmanın birim fiyatını değiştirmez; paket eksikse Firmaya İade Et ile geri gönderir; onaydan sonra yapılan düzeltme iki onayı da yeniler; teklifin parasal onayı aynı kartta görünür. Onarım sırasında onarım zarfı genişlerse “Ek İş İş Emri Gerekli” görevinde ek kapsam için firmaya keşif iş emri verir; ek keşif paketinin kontrolünde ek kapsam önceden işaretlenmiş bir gizli hasar riskinden (ana teklif onayından önce keşif kaydında erişilemeyen alan veya teknik raporda ek inceleme gerektiren alan) doğduysa paketi Önceden İşaretlenen Gizli Hasar Riski alanında o riske bağlar (bağ değişirse iki onay yenilenir); ek keşif paketinin ortak onayıyla Ek Teknik Rapor ve ana teklife bağlı Ek Fiyat Teklifi kendiliğinden oluşur, elle Ek Fiyat Teklifi hazırlanmaz; Ek Fiyat Teklifi onaylanınca Ek İş iş emrini açar."
+"m": "Keşif paketini Dosya sayfasında görür; paketi yalnız dosyanın Teknik Müdürü onaylar, Operasyon Müdürüne kart ve onay düşmez (SDL-K11). Teknik Müdür her satıra kabul ölçütünü yazar, kalemi gerekirse satır türüyle (Koşullu, Opsiyon, Alternatif) işaretler, firmanın birim fiyatını değiştirmez; paket eksikse Firmaya İade Et ile geri gönderir; teklifin parasal onayı (yalnız bant dışı kalem ya da eşik aşımında) aynı kartta görünür. Onarım sırasında onarım zarfı genişlerse “Ek İş İş Emri Gerekli” görevinde ek kapsam için firmaya keşif iş emri verir; ek keşif paketinin kontrolünde ek kapsam önceden işaretlenmiş bir gizli hasar riskinden (ana teklif onayından önce keşif kaydında erişilemeyen alan veya teknik raporda ek inceleme gerektiren alan) doğduysa paketi Önceden İşaretlenen Gizli Hasar Riski alanında o riske bağlar (bağ değişirse onay yenilenir); ek keşif paketinin Teknik Müdür onayıyla Ek Teknik Rapor ve ana teklife bağlı Ek Fiyat Teklifi kendiliğinden oluşur, elle Ek Fiyat Teklifi hazırlanmaz; Ek Fiyat Teklifi onaylanınca Ek İş iş emrini açar."
 },
 {
 "t": "m",
@@ -6306,7 +6306,7 @@
 },
 {
 "t": "m",
-"m": "Müdürlük panosunda ilk yanıt, keşif planlama ve teklif sürelerini aşan, Gecikmiş işaretli veya sahipsiz görev ya da açık konu (Açık Konu) bulunan dosyaları ve gönderilmemiş ilerleme raporlarını (Müşteri İlerleme Özeti: Yüksek Pazartesi; Çarşamba ve Cuma; Normal Salı; Planlı Çarşamba) tespit eder; Dosya Sorumlusundan 8 saat içinde yeni tarih ve gerekçe girmesini ister."
+"m": "Müdürlük panosunda ilk yanıt, keşif planlama ve teklif sürelerini aşan, Gecikmiş işaretli veya sahipsiz görev ya da açık konu (Açık Konu) bulunan dosyaları ve kendiliğinden gönderilemeyen ilerleme raporlarını (Müşteri İlerleme Özetini program öncelik günlerinde kendisi yazar ve gönderir: Yüksek Pazartesi; Çarşamba ve Cuma; Normal Salı; Planlı Çarşamba; SDL-K14) tespit eder; Dosya Sorumlusundan 8 saat içinde yeni tarih ve gerekçe girmesini ister."
 },
 {
 "t": "m",
@@ -6338,7 +6338,7 @@
 },
 {
 "t": "m",
-"m": "Dosya Sorumlusunun tek ekranda hazırladığı Kapanış Özetini (Nihai Kapanış Özeti) tek onayla onaylar; onayla dosya Teknik Kapalı olur, performans değerlendirmesi kendiliğinden yazılır; tahsilat ve firma ödemesi bitince dosya kendiliğinden Kapalı olur ve arşive devredilir."
+"m": "Program kontrollerinin hepsi yeşilse Kapanış Özeti ayrı onaysız işlenir (SDL-K6); bir kontrol sarı ya da kırmızıysa Dosya Sorumlusunun tek ekranda hazırladığı Kapanış Özetini (Nihai Kapanış Özeti) tek onayla onaylar; onayla dosya Teknik Kapalı olur, performans değerlendirmesi kendiliğinden yazılır; tahsilat ve firma ödemesi bitince dosya kendiliğinden Kapalı olur ve arşive devredilir."
 },
 {
 "t": "a",
@@ -6486,7 +6486,7 @@
 },
 {
 "t": "m",
-"m": "iş emri onayı; Nihai Kapanış Özeti onayı"
+"m": "iş emri onayı; Nihai Kapanış Özeti onayı (yalnız kapanış kontrolü sarı ya da kırmızıysa)"
 },
 {
 "t": "m",
@@ -6654,7 +6654,7 @@
 },
 {
 "t": "m",
-"m": "Nihai Kapanış Özeti (onay)"
+"m": "Nihai Kapanış Özeti (onay; yalnız kapanış kontrolü sarı ya da kırmızıysa)"
 },
 {
 "t": "m",
@@ -6788,7 +6788,7 @@
 },
 {
 "t": "m",
-"m": "Müşteri İlerleme Özetini (İlerleme Kaydının dış görünümü: iş paketi ilerleme yüzdesi, seçili fotoğraflar, sonraki adım, hedef tarih durumu; firma adı, fiyat, maliyet ve iç not olmadan) iş başlayınca açılan “Müşteri İlerleme Özetini Gönder” kartıyla ve sonra öncelik günlerinde (Yüksek Pazartesi, Çarşamba ve Cuma; Normal Salı; Planlı Çarşamba; saat 12:00'ye kadar) “İlerleme Özetini Gönder” kartıyla gönderir; taslağı program yazar; sigortalı dosyada aynı özet sigorta şirketine ve eksperine (Taraflar'da “İlerleme özetini almak istiyor” işaretliyse acente veya brokere de) iki teyitle gider, ilk özette öngörülen teslim tarihi yazar ve ayrı teslim tarihi gönderimi yoktur; kurtarma, çekme ve dalışta düzenlenmez."
+"m": "Müşteri İlerleme Özetini (İlerleme Kaydının dış görünümü: iş paketi ilerleme yüzdesi, seçili fotoğraflar, sonraki adım, hedef tarih durumu; firma adı, fiyat, maliyet ve iç not olmadan) program öncelik günlerinde (Yüksek Pazartesi, Çarşamba ve Cuma; Normal Salı; Planlı Çarşamba; saat 12:00'ye kadar) kendisi yazar ve Dosya Sorumlusu adına gönderir, kart açılmaz (SDL-K14); Dosya Sorumlusu gerekirse ara özet gönderir ve gönderimi Geri Çek süresi içinde geri alabilir; sigortalı dosyada aynı özet sigorta şirketine ve eksperine (Taraflar'da “İlerleme özetini almak istiyor” işaretliyse acente veya brokere de) kendiliğinden gider (SDL-K1), ilk özette öngörülen teslim tarihi yazar ve ayrı teslim tarihi gönderimi yoktur; kurtarma, çekme ve dalışta düzenlenmez."
 },
 {
 "t": "m",
@@ -6880,11 +6880,11 @@
 },
 {
 "t": "m",
-"m": "Keşif: keşif iş emrini Operasyon Müdürü çıkarır, program firmaya kendiliğinden gönderir; “Firmaya Gönder” kartı yalnız firma o an uygun değilse açılır; firma kabulde keşif tarihini girer ve keşif planı bu tarihle kendiliğinden kurulur; firmanın girdiği keşif tarihini sigorta şirketine ve eksperine iki teyitle bildirir; ilk görüşmede yatın yeri, erişim ve uygun gün/saati sorar; yalnız keşif paketi olmayan eski dosyalarda keşif randevusunu aynı görüşmede (Teknik Uzmanın 7 günlük konum planı ve firmanın müsaitliği üzerinden) kesinleştirir (yat sahibine bilgi mesajı hemen gider), kesinleşmezse açılan görevle randevuyu PR-OPS-002 ile keşif süresi içinde (keşif talebinin firmaya gönderilmesinden itibaren Yüksek 48 saat, Normal 72 saat, Planlı 120 saat; saha merkezine 150 km'den uzakta en az +4 saat, 250 km'den sonra başlayan her 100 km için +1,5 saat) kesinleştirir; erişimi Saha Koordinatörüyle, yoksa kendisi teyit eder."
+"m": "Keşif: Operasyon Müdürü keşif firmasını dosya açılışında seçtiyse keşif iş emri ekip atanınca firmaya kendiliğinden gider, seçilmediyse Teknik Müdür çıkarır (SDL-K10); “Firmaya Gönder” kartı yalnız firma o an uygun değilse açılır; firma kabulde keşif tarihini girer ve keşif planı bu tarihle kendiliğinden kurulur; firmanın girdiği keşif tarihi sigorta şirketine ve eksperine kendiliğinden bildirilir, Dosya Sorumlusuna bilgi düşer (SDL-K1); ilk görüşmede yatın yeri, erişim ve uygun gün/saati sorar; yalnız keşif paketi olmayan eski dosyalarda keşif randevusunu aynı görüşmede (Teknik Uzmanın 7 günlük konum planı ve firmanın müsaitliği üzerinden) kesinleştirir (yat sahibine bilgi mesajı hemen gider), kesinleşmezse açılan görevle randevuyu PR-OPS-002 ile keşif süresi içinde (keşif talebinin firmaya gönderilmesinden itibaren Yüksek 48 saat, Normal 72 saat, Planlı 120 saat; saha merkezine 150 km'den uzakta en az +4 saat, 250 km'den sonra başlayan her 100 km için +1,5 saat) kesinleştirir; erişimi Saha Koordinatörüyle, yoksa kendisi teyit eder."
 },
 {
 "t": "m",
-"m": "Kapsam ve teklif: keşif paketli dosyada Kapsam Hazırlık Toplantısı yapılmaz; kalemler ve kabul ölçütleri dosyanın Operasyon Müdürü ile Teknik Müdürünün ortak onay ekranında kesinleşir, Dosya Sorumlusu firma fiyatını görmez; parasal onaydan sonra teklifi teknik rapor ekiyle sigorta şirketine ve eksperine iki teyitle gönderir (“Müşteriye Gönder” kartı açılmaz; teklif 15 gün geçerlidir). Yalnız keşif paketi olmayan eski dosyalarda: Firma Teknik Raporu ve Firma Fiyat Teklifi geldikten sonra TPL-06'yı sistemin önerdiği zamanda düzenler; toplantı sırasında kararları YATONET 360'a işler, toplantıdan sonra teknik rapor ve metraja ilişkin kararları Teknik Uzmana, Fiyat Teklifine ilişkin kararları Muhasebe ve Finans Uzmanına görev olarak açar (amirlerine bilgi gider); Teknik Uzmanın metrajı (Kapsam ve Metraj Cetveli), Muhasebe ve Finans Uzmanının teklifi (Fiyat Teklifi) ve diğer kayıtların aynı sürümde birleşmesini sağlar; teklifin süresinde (firma girdisinden sonra Kritik 1; Yüksek 2; Normal 5; Planlı 7 iş günü) sunulmasını izler; onaylanan teknik rapor, Fiyat Teklifi ve Ödeme Talebini müşteriye ve sigorta şirketine gönderir (CEO kararları 27–28.10.2026)."
+"m": "Kapsam ve teklif: keşif paketli dosyada Kapsam Hazırlık Toplantısı yapılmaz; kalemler ve kabul ölçütleri dosyanın Teknik Müdürünün paket onay ekranında kesinleşir (SDL-K11), Dosya Sorumlusu firma fiyatını görmez; onaylanan teklif teknik rapor ekiyle sigorta şirketine ve eksperine kendiliğinden gider; Dosya Sorumlusu gönderimi izler, gerekirse Geri Çek süresi içinde geri alır; teyit kartı yalnız sigorta e-posta adresi eksikse düşer (SDL-K1; “Müşteriye Gönder” kartı açılmaz; teklif 15 gün geçerlidir). Yalnız keşif paketi olmayan eski dosyalarda: Firma Teknik Raporu ve Firma Fiyat Teklifi geldikten sonra TPL-06'yı sistemin önerdiği zamanda düzenler; toplantı sırasında kararları YATONET 360'a işler, toplantıdan sonra teknik rapor ve metraja ilişkin kararları Teknik Uzmana, Fiyat Teklifine ilişkin kararları Muhasebe ve Finans Uzmanına görev olarak açar (amirlerine bilgi gider); Teknik Uzmanın metrajı (Kapsam ve Metraj Cetveli), Muhasebe ve Finans Uzmanının teklifi (Fiyat Teklifi) ve diğer kayıtların aynı sürümde birleşmesini sağlar; teklifin süresinde (firma girdisinden sonra Kritik 1; Yüksek 2; Normal 5; Planlı 7 iş günü) sunulmasını izler; onaylanan teknik rapor, Fiyat Teklifi ve Ödeme Talebini müşteriye ve sigorta şirketine gönderir (CEO kararları 27–28.10.2026)."
 },
 {
 "t": "m",
@@ -6928,7 +6928,7 @@
 },
 {
 "t": "m",
-"m": "Kapanış: Kapanış Özetini tek ekranda hazırlar (kontrol maddeleri program önerisiyle işaretli gelir; üçüncü taraftan alınan bilgi sorusu aynı ekrandadır) ve Operasyon Müdürünün tek onayına gönderir; onayla dosya Teknik Kapalı olur, kapanış e-postasını aynı bölümde iki teyitle gönderir; proforma, fatura, tahsilat ve firma ödemesi bitince dosya kendiliğinden Kapalı olur ve arşive devredilir; gerektiğinde TPL-09'u düzenler; teknik bitişten mali kapanışa en çok 10 iş günü hedefini Muhasebe ve Finans Uzmanıyla izler; hükmi tam ziya ve tam ziya dosyasında ayrı kapanış metnini kullanır, hükmi tam ziyada yat ve parça teslim görevini yürütür."
+"m": "Kapanış: teknik kabulden sonra teslim kendiliğinden başlar; yat sahibi teslimi onaylayınca program kontrolleri yeşilse Kapanış Özetini program hazırlayıp onaysız işler, dosya Teknik Kapalı olur ve kapanış e-postası sigortaya kendiliğinden gider (SDL-K15, SDL-K6, SDL-K1); bir kontrol eksikse açılan “Kapanış İçin Eksik” göreviyle eksiği giderip Kapanış Özeti ekranından Dosyayı Kapat der (kontrol maddeleri program önerisiyle işaretli gelir; üçüncü taraftan alınan bilgi sorusu aynı ekrandadır), bir kontrol sarı ya da kırmızıysa özet Operasyon Müdürünün tek onayına gider; aynı tutarlı proforma teknik kapanışta kendiliğinden muhasebeciye gider (SDL H17); proforma, fatura, tahsilat ve firma ödemesi bitince dosya kendiliğinden Kapalı olur ve arşive devredilir; gerektiğinde TPL-09'u düzenler; teknik bitişten mali kapanışa en çok 10 iş günü hedefini Muhasebe ve Finans Uzmanıyla izler; hükmi tam ziya ve tam ziya dosyasında ayrı kapanış metnini kullanır, hükmi tam ziyada yat ve parça teslim görevini yürütür."
 },
 {
 "t": "m",
@@ -7302,7 +7302,7 @@
 },
 {
 "t": "m",
-"m": "Keşif paketli dosyada LGM Teknik Raporu ve kapsam cetveli ortak onayla oluşur; Teknik Uzmanın elle yazdığı Ek Teknik Raporu kademe bekleme süresi içinde kontrol eder, onaylar veya gerekçeli revizyon ister; yalnız keşif paketi olmayan eski dosyalarda Teknik Uzmanın hazırladığı teknik raporunu son onay makamı olarak onaylar ve keşif ve teknik kapsamın son onay makamı olarak Kapsam ve Metraj Cetvelini onaylar; ara kontrol kademeleri kalkmıştır, boş kademede rapor bekletilmez; yokluğunda vekili onaylar (CEO kararları 20.10.2026; 27.10.2026; R01 kararı); yapısal, kompozit, kaynak ve özel proses işlerinde Onarım Yöntem Raporunu onaylar; onaylanmamış raporla Onarım (ON) iş emri açılmaz."
+"m": "Keşif paketli dosyada LGM Teknik Raporu ve kapsam cetveli kendi paket onayıyla oluşur (SDL-K11); Teknik Uzmanın elle yazdığı Ek Teknik Raporu kademe bekleme süresi içinde kontrol eder, onaylar veya gerekçeli revizyon ister; yalnız keşif paketi olmayan eski dosyalarda Teknik Uzmanın hazırladığı teknik raporunu son onay makamı olarak onaylar ve keşif ve teknik kapsamın son onay makamı olarak Kapsam ve Metraj Cetvelini onaylar; ara kontrol kademeleri kalkmıştır, boş kademede rapor bekletilmez; yokluğunda vekili onaylar (CEO kararları 20.10.2026; 27.10.2026; R01 kararı); yapısal, kompozit, kaynak ve özel proses işlerinde Onarım Yöntem Raporunu onaylar; onaylanmamış raporla Onarım (ON) iş emri açılmaz."
 },
 {
 "t": "m",
@@ -7378,7 +7378,7 @@
 },
 {
 "t": "m",
-"m": "Keşif paketinin firma kabulünden itibaren öncelik süresinde (Kritik 8, Yüksek 48, Normal 72, Planlı 120 saat; aşımda Dosya Sorumlusuna “Firma Raporu Gecikti” görevi açılır) gelmesini izler ve ortak onayı kademe bekleme süresinde verir; yalnız keşif paketi olmayan eski dosyalarda Teknik Raporun firma girdisinden sonra teklif süresi içinde (Kritik 1; Yüksek 2; Normal 5; Planlı 7 iş günü) sunulmasını izler, geciken veya revizyon bekleyen raporu 8 saat içinde Teknik Uzmanla çözer."
+"m": "Keşif paketinin firma kabulünden itibaren öncelik süresinde (Kritik 8, Yüksek 48, Normal 72, Planlı 120 saat; aşımda Dosya Sorumlusuna “Firma Raporu Gecikti” görevi açılır) gelmesini izler ve paket onayını kademe bekleme süresinde verir (SDL-K11: tek onay); yalnız keşif paketi olmayan eski dosyalarda Teknik Raporun firma girdisinden sonra teklif süresi içinde (Kritik 1; Yüksek 2; Normal 5; Planlı 7 iş günü) sunulmasını izler, geciken veya revizyon bekleyen raporu 8 saat içinde Teknik Uzmanla çözer."
 },
 {
 "t": "m",
@@ -7390,7 +7390,7 @@
 },
 {
 "t": "m",
-"m": "Onay bekleyen keşif paketi ortak onayını, Ek Teknik Raporu (eski dosyalarda teknik kapsam ve teknik rapor kayıtlarını) ve kendisine arz edilen diğer onayları kademe bekleme süresinde sonuçlandırır."
+"m": "Onay bekleyen keşif paketi onayını, Ek Teknik Raporu (eski dosyalarda teknik kapsam ve teknik rapor kayıtlarını) ve kendisine arz edilen diğer onayları kademe bekleme süresinde sonuçlandırır."
 },
 {
 "t": "a",
@@ -7514,7 +7514,7 @@
 },
 {
 "t": "m",
-"m": "Yalnız keşif paketi olmayan eski dosyalarda teklif öncesi Kapsam Hazırlık Toplantısına (TPL-06) başkanlık eder (keşif paketli dosyada bu toplantı yapılmaz; kalemler ve kabul ölçütleri ortak onay ekranında kesinleşir); kritik bilgi eksiklerini ayırır, gerekirse dosyayı Beklemede (Bilgi) işaretiyle izletir veya keşfe döndürür; koşullu kalemi açıkça işaretletir; toplantıyı kontrol listesi üzerinden yürütür; Teknik Uzmana açılan karar görevlerini izler."
+"m": "Yalnız keşif paketi olmayan eski dosyalarda teklif öncesi Kapsam Hazırlık Toplantısına (TPL-06) başkanlık eder (keşif paketli dosyada bu toplantı yapılmaz; kalemler ve kabul ölçütleri Teknik Müdürün paket onay ekranında kesinleşir); kritik bilgi eksiklerini ayırır, gerekirse dosyayı Beklemede (Bilgi) işaretiyle izletir veya keşfe döndürür; koşullu kalemi açıkça işaretletir; toplantıyı kontrol listesi üzerinden yürütür; Teknik Uzmana açılan karar görevlerini izler."
 },
 {
 "t": "m",
@@ -7570,7 +7570,7 @@
 },
 {
 "t": "m",
-"m": "keşif paketinin Operasyon Müdürüyle ortak onayı; Ek Teknik Rapor onayı; yalnız keşif paketi olmayan eski dosyalarda teknik raporun ve Kapsam ve Metraj Cetvelinin (keşif ve teknik kapsamın) son onayı; Onarım Yöntem Raporu onayı (CEO kararları 20.10.2026; 27.10.2026)"
+"m": "keşif paketi onayı (tek onay, SDL-K11); Ek Teknik Rapor onayı; yalnız keşif paketi olmayan eski dosyalarda teknik raporun ve Kapsam ve Metraj Cetvelinin (keşif ve teknik kapsamın) son onayı; Onarım Yöntem Raporu onayı (CEO kararları 20.10.2026; 27.10.2026)"
 },
 {
 "t": "m",
@@ -7682,7 +7682,7 @@
 },
 {
 "t": "m",
-"m": "Kapsam ve Metraj Cetveli (ekran adımı: ortak kalem tablosu; onay Teknik Müdürde) Onarım Kapsamı ve Metraj Cetveli (onay; yalnız keşif paketi olmayan eski dosyalarda, keşif paketli dosyada cetvel ortak onayla oluşur)"
+"m": "Kapsam ve Metraj Cetveli (ekran adımı: ortak kalem tablosu; onay Teknik Müdürde) Onarım Kapsamı ve Metraj Cetveli (onay; yalnız keşif paketi olmayan eski dosyalarda, keşif paketli dosyada cetvel Teknik Müdürün paket onayıyla oluşur)"
 },
 {
 "t": "m",
@@ -7780,7 +7780,7 @@
 },
 {
 "t": "m",
-"m": "Teknik Müdürce YATONET 360 önerisiyle atandığı dosyada (birden fazla Teknik Uzman arasında iş dağıtımını Teknik Müdür yapar; dosyanın teknik gözetim yöneticisi Teknik Müdürdür) kendi branşındaki hasar bulgusunu, yöntem alternatiflerini, riskleri, malzeme ve işçilik şartlarını, kontrol noktalarını ve kabul ölçütlerini tanımlar. Keşfi firma yapar ve raporunu kartelalı fiyat teklifiyle tek pakette gönderir; LGM Teknik Raporu, kapsam cetveli ve kalite planı paketin Operasyon Müdürü ile Teknik Müdür ortak onayıyla kendiliğinden oluşur; Teknik Uzman yerinde kendi keşif kaydını tutabilir ve ortak onayda istendiğinde kabul ölçütü için görüş verir (yalnız keşif paketi olmayan eski dosyalarda keşif, teknik rapor, metraj ve kalite planını hazırlayıp Teknik Müdürün onayına sunar); ara kontrol ve kabul sınıfına göre teknik serbest bırakmayı yapar. Her dosyada en az bir Teknik Uzman bulunur."
+"m": "Teknik Müdürce YATONET 360 önerisiyle atandığı dosyada (birden fazla Teknik Uzman arasında iş dağıtımını Teknik Müdür yapar; dosyanın teknik gözetim yöneticisi Teknik Müdürdür) kendi branşındaki hasar bulgusunu, yöntem alternatiflerini, riskleri, malzeme ve işçilik şartlarını, kontrol noktalarını ve kabul ölçütlerini tanımlar. Keşfi firma yapar ve raporunu kartelalı fiyat teklifiyle tek pakette gönderir; LGM Teknik Raporu, kapsam cetveli ve kalite planı paketin Teknik Müdür onayıyla kendiliğinden oluşur (SDL-K11); Teknik Uzman yerinde kendi keşif kaydını tutabilir ve paket onayında istendiğinde kabul ölçütü için görüş verir (yalnız keşif paketi olmayan eski dosyalarda keşif, teknik rapor, metraj ve kalite planını hazırlayıp Teknik Müdürün onayına sunar); ara kontrol ve kabul sınıfına göre teknik serbest bırakmayı yapar. Her dosyada en az bir Teknik Uzman bulunur."
 },
 {
 "t": "b",
@@ -7864,7 +7864,7 @@
 },
 {
 "t": "m",
-"m": "Firmanın ilerleme kayıtlarını İş Emirleri'nde Doğrula ile doğrular; iç ilerleme raporu ve Müşteri İlerleme Özeti doğrulanmış kayıtlardan program tarafından hesaplanır."
+"m": "Firmanın ilerleme kayıtları için ayrı doğrulama yoktur; yüzde “Firma Beyanı” olarak görünür ve hakediş doğrulanırken (ve teknik kabulde) doğrulanır (SDL-K13); iç ilerleme raporu ve Müşteri İlerleme Özeti doğrulanmış kayıtlardan program tarafından hesaplanır."
 },
 {
 "t": "a",
@@ -7924,7 +7924,7 @@
 },
 {
 "t": "m",
-"m": "Teknik rapor: keşif paketli dosyada LGM Teknik Raporu paketin ortak onayıyla firma raporundan ve kabul ölçütlerinden kendiliğinden ve onaylı oluşur, ayrıca hazırlanmaz; ek kapsamın Ek Teknik Raporu da firmanın ek keşif paketiyle kendiliğinden oluşur. Onaylı rapordan sonra gelen yeni teknik bilgiyi (ör. numune sonucu) Ek Teknik Rapor Yaz ile Teknik Müdürün onayına sunar. Yalnız keşif paketi olmayan eski dosyalarda: Bulgu ile birleştirip kritikliği belirler; Teknik Rapor 'yi firma girdisinden sonra teklif süresi içinde (Kritik 1; Yüksek 2; Normal 5; Planlı 7 iş günü) Teknik Müdürün onayına sunar (ara kontrol kademeleri kalkmıştır; CEO kararları 20.10.2026; 27.10.2026; R01 kararı); Kapsam Hazırlık Toplantısında teknik rapor ve metraja ilişkin alınan ve kendisine görev olarak açılan kararlarla Teknik Raporu ve Kapsam ve Metraj Cetvelini tamamlar; cetvelin her satırında işin niteliğini ve bedel türünü seçer, seçimler teklif kalemine kendiliğinden geçer; erişilemeyen alan ve gizli hasar riskini raporda açıkça işaretler (CEO'ya sunulan gösterge)."
+"m": "Teknik rapor: keşif paketli dosyada LGM Teknik Raporu paketin Teknik Müdür onayıyla firma raporundan ve kabul ölçütlerinden kendiliğinden ve onaylı oluşur, ayrıca hazırlanmaz; ek kapsamın Ek Teknik Raporu da firmanın ek keşif paketiyle kendiliğinden oluşur. Onaylı rapordan sonra gelen yeni teknik bilgiyi (ör. numune sonucu) Ek Teknik Rapor Yaz ile Teknik Müdürün onayına sunar. Yalnız keşif paketi olmayan eski dosyalarda: Bulgu ile birleştirip kritikliği belirler; Teknik Rapor 'yi firma girdisinden sonra teklif süresi içinde (Kritik 1; Yüksek 2; Normal 5; Planlı 7 iş günü) Teknik Müdürün onayına sunar (ara kontrol kademeleri kalkmıştır; CEO kararları 20.10.2026; 27.10.2026; R01 kararı); Kapsam Hazırlık Toplantısında teknik rapor ve metraja ilişkin alınan ve kendisine görev olarak açılan kararlarla Teknik Raporu ve Kapsam ve Metraj Cetvelini tamamlar; cetvelin her satırında işin niteliğini ve bedel türünü seçer, seçimler teklif kalemine kendiliğinden geçer; erişilemeyen alan ve gizli hasar riskini raporda açıkça işaretler (CEO'ya sunulan gösterge)."
 },
 {
 "t": "m",
@@ -8108,7 +8108,7 @@
 },
 {
 "t": "m",
-"m": "Kapsam ve Metraj Cetveli (ekran adımı: ortak kalem tablosu; onay Teknik Müdürde) Onarım Kapsamı ve Metraj Cetveli (yalnız keşif paketi olmayan eski dosyalarda; keşif paketli dosyada cetvel ortak onayla oluşur, ayrıca hazırlanmaz)"
+"m": "Kapsam ve Metraj Cetveli (ekran adımı: ortak kalem tablosu; onay Teknik Müdürde) Onarım Kapsamı ve Metraj Cetveli (yalnız keşif paketi olmayan eski dosyalarda; keşif paketli dosyada cetvel Teknik Müdürün paket onayıyla oluşur, ayrıca hazırlanmaz)"
 },
 {
 "t": "m",
@@ -8302,7 +8302,7 @@
 },
 {
 "t": "m",
-"m": "Firmanın ilerleme kayıtlarını İş Emirleri'nde Doğrula ile doğrular; iç ilerleme raporu ve Müşteri İlerleme Özeti doğrulanmış kayıtlardan program tarafından hesaplanır."
+"m": "Firmanın ilerleme kayıtları için ayrı doğrulama yoktur; ilerleme hakediş doğrulanırken doğrulanır (SDL-K13); iç ilerleme raporu ve Müşteri İlerleme Özeti doğrulanmış kayıtlardan program tarafından hesaplanır."
 },
 {
 "t": "m",
@@ -8542,7 +8542,7 @@
 },
 {
 "t": "m",
-"m": "İlerleme, Hakediş ve Fatura Uygunluk Formu (ilerleme doğrulama)"
+"m": "İlerleme, Hakediş ve Fatura Uygunluk Formu (ilerleme hakedişle birlikte doğrulanır, SDL-K13)"
 },
 {
 "t": "m",
