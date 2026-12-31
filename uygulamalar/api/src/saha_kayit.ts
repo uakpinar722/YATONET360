@@ -9,6 +9,7 @@ import { kartAc, kartlariKapat } from './is_motoru.js';
 import { performansOlayIsle } from './karne.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID, istanbulBugun, istanbulYil, istanbulAy } from './yat.js';
+import { isoGunMu } from './metin.js';
 import { gozdenGecirmeTarihleriniKur, SIMDI, isEmriGuncelle } from './firma_arayuz.js';
 import { acikKonuEkleSahaKayit, acikKonuEkleSahaKayit2 } from './dosya_arayuz.js';
 import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
@@ -179,15 +180,21 @@ export function sahaKayitYollari(s: FastifyInstance, b: Baglam) {
   s.post('/firma-portal/is-emri/:id/gunluk', oturumlu, async (i, y) => {
     const o = i.oturum!; const id = (i.params as { id: string }).id;
     // YG-1609: dosyanın Saha Koordinatörü da saha günlüğünü tutar ve günü kapatır.
-    const e = (await firmaIsi(id, o.kullanici)) ?? (UUID.test(id) ? (await b.db.query(`SELECT e.* FROM is_emri e JOIN dosya_ekibi_atamasi a ON a.dosya_ref = e.dosya_ref WHERE e.kimlik = $1 AND a.kullanici_ref = $2 AND a.rol = 'Saha Koordinatörü' AND a.bitis_zamani IS NULL`, [id, o.kullanici])).rows[0] : undefined); const g = (i.body ?? {}) as { faaliyet?: string; fotograflar?: string[]; olcumler?: string; engel?: string; sonrakiPlan?: string; sorumlu?: string; kapat?: boolean; sahaDuzeni?: string; enlem?: number; boylam?: number };
+    const e = (await firmaIsi(id, o.kullanici)) ?? (UUID.test(id) ? (await b.db.query(`SELECT e.* FROM is_emri e JOIN dosya_ekibi_atamasi a ON a.dosya_ref = e.dosya_ref WHERE e.kimlik = $1 AND a.kullanici_ref = $2 AND a.rol = 'Saha Koordinatörü' AND a.bitis_zamani IS NULL`, [id, o.kullanici])).rows[0] : undefined); const g = (i.body ?? {}) as { tarih?: string; faaliyet?: string; fotograflar?: string[]; olcumler?: string; engel?: string; sonrakiPlan?: string; sorumlu?: string; kapat?: boolean; sahaDuzeni?: string; enlem?: number; boylam?: number };
     if (!e) return yok(y);
-    if (e.statu !== 'Aktif') return y.code(409).send({ hata: 'Günlük kayıt aktif iş emrine girilir.' });
+    // T3-133: önceki günden açık kalan kayıt kendi tarihiyle tamamlanıp kapatılır; geçmiş güne yeni kayıt açılmaz, gelecek güne kayıt girilmez.
+    const bugun = istanbulBugun(); const gun = g.tarih ?? bugun;
+    if (!isoGunMu(gun) || gun > bugun) return y.code(400).send({ hata: 'Günlük kayıt bugüne veya açık kalan geçmiş güne girilir.' });
+    if (gun < bugun) {
+      const eski = (await b.db.query(`SELECT durum FROM firma_gunluk_kaydi WHERE is_emri_ref = $1 AND tarih = $2::date`, [e.kimlik, gun])).rows[0];
+      if (!eski || eski.durum !== 'Açık') return y.code(409).send({ hata: 'Geçmiş güne yeni kayıt açılmaz; yalnız açık kalan günlük kayıt tamamlanıp kapatılır.' });
+    } else if (e.statu !== 'Aktif') return y.code(409).send({ hata: 'Günlük kayıt aktif iş emrine girilir.' });
     // YG-493: konum kayda eklenir (cihaz izni varsa); geçersiz koordinat reddedilir.
     const konum: [number, number] | [null, null] = typeof g.enlem === 'number' && typeof g.boylam === 'number' ? [g.enlem, g.boylam] : [null, null];
     if (konum[0] !== null && (Math.abs(konum[0]) > 90 || Math.abs(konum[1]) > 180)) return y.code(400).send({ hata: 'Konumu kontrol etmenizi rica ederiz.' });
     const fot = g.fotograflar ?? [];
     for (const x of fot) if (!(await isBelgesi(x, e.kimlik))) return y.code(400).send({ hata: 'Fotoğrafı bu iş emrine yüklemenizi rica ederiz.' });
-    const onceki = await b.db.query(`SELECT 1 FROM firma_gunluk_kaydi WHERE fotograflar && $1::uuid[] AND NOT (is_emri_ref = $2 AND tarih = (now() AT TIME ZONE 'Europe/Istanbul')::date) LIMIT 1`, [fot, e.kimlik]);
+    const onceki = await b.db.query(`SELECT 1 FROM firma_gunluk_kaydi WHERE fotograflar && $1::uuid[] AND NOT (is_emri_ref = $2 AND tarih = $3::date) LIMIT 1`, [fot, e.kimlik, gun]);
     if (onceki.rowCount) return y.code(409).send({ hata: 'Aynı fotoğraf başka bir kayıtta kanıt olarak kullanılmıştır.' });
     // YG-504: ölçüm ve engel de zorunludur; yoksa "Yok" yazılır.
     if (g.kapat) { // ZOR-1: yalnız eksik alanlar adıyla
@@ -197,11 +204,11 @@ export function sahaKayitYollari(s: FastifyInstance, b: Baglam) {
     // YG-053: Saha Koordinatörü atanmamışsa günlük saha düzeninden Firma Yetkilisi sorumludur; gün, saha düzeni beyanı olmadan kapanmaz.
     const sahaSorumlusu = Boolean((await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Saha Koordinatörü' AND bitis_zamani IS NULL LIMIT 1`, [e.dosya_ref])).rowCount);
     if (g.kapat && !sahaSorumlusu && !g.sahaDuzeni?.trim()) return y.code(400).send({ hata: 'Bu işte Saha Koordinatörü atanmamıştır; günlük saha düzeninden firma yetkilisi sorumludur. Eksik: Saha Düzeni (düzenliyse "Uygun" yazınız).', eksik: ['Saha Düzeni'] });
-    const r = (await b.db.query(`INSERT INTO firma_gunluk_kaydi (is_emri_ref, kurulus_ref, tarih, faaliyet, fotograflar, olcumler, engel, sonraki_plan, sorumlu, durum, giren_ref, kapanis_zamani, saha_duzeni) VALUES ($1,$2,(now() AT TIME ZONE 'Europe/Istanbul')::date,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+    const r = (await b.db.query(`INSERT INTO firma_gunluk_kaydi (is_emri_ref, kurulus_ref, tarih, faaliyet, fotograflar, olcumler, engel, sonraki_plan, sorumlu, durum, giren_ref, kapanis_zamani, saha_duzeni) VALUES ($1,$2,$13::date,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
       ON CONFLICT (is_emri_ref, tarih) DO UPDATE SET faaliyet = EXCLUDED.faaliyet, fotograflar = EXCLUDED.fotograflar, olcumler = EXCLUDED.olcumler, engel = EXCLUDED.engel, sonraki_plan = EXCLUDED.sonraki_plan, sorumlu = EXCLUDED.sorumlu, durum = EXCLUDED.durum, kapanis_zamani = EXCLUDED.kapanis_zamani, saha_duzeni = EXCLUDED.saha_duzeni WHERE firma_gunluk_kaydi.durum = 'Açık' RETURNING kimlik, durum`,
-    [e.kimlik, e.kurulus_ref, g.faaliyet?.trim() || null, fot, g.olcumler?.trim() || null, g.engel?.trim() || null, g.sonrakiPlan?.trim() || null, g.sorumlu?.trim() || null, g.kapat ? 'Kapatıldı' : 'Açık', o.kullanici, g.kapat ? new Date() : null, g.sahaDuzeni?.trim() || null])).rows[0];
-    if (!r) return y.code(409).send({ hata: 'Bugünün kaydı kapatılmıştır.' });
-    if (konum[0] !== null) await b.db.query(`UPDATE firma_gunluk_kaydi SET konum_enlem = $2, konum_boylam = $3 WHERE is_emri_ref = $1 AND tarih = (now() AT TIME ZONE 'Europe/Istanbul')::date`, [e.kimlik, konum[0], konum[1]]);
+    [e.kimlik, e.kurulus_ref, g.faaliyet?.trim() || null, fot, g.olcumler?.trim() || null, g.engel?.trim() || null, g.sonrakiPlan?.trim() || null, g.sorumlu?.trim() || null, g.kapat ? 'Kapatıldı' : 'Açık', o.kullanici, g.kapat ? new Date() : null, g.sahaDuzeni?.trim() || null, gun])).rows[0];
+    if (!r) return y.code(409).send({ hata: gun < bugun ? 'Bu günün kaydı kapatılmıştır.' : 'Bugünün kaydı kapatılmıştır.' });
+    if (konum[0] !== null) await b.db.query(`UPDATE firma_gunluk_kaydi SET konum_enlem = $2, konum_boylam = $3 WHERE is_emri_ref = $1 AND tarih = $4::date`, [e.kimlik, konum[0], konum[1], gun]);
     // YG-504: kapanan gündeki engel açık konu günlüğüne Dosya Sorumlusu sahipliğinde aktarılır.
     if (g.kapat && g.engel?.trim() && !/^(yok|none|-+)$/i.test(g.engel.trim())) {
       const d = (await b.db.query(`SELECT d.kimlik, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.dosya_sorumlusu_ref FROM dosya d WHERE d.kimlik = $1`, [e.dosya_ref])).rows[0];
@@ -212,14 +219,14 @@ export function sahaKayitYollari(s: FastifyInstance, b: Baglam) {
       const d = (await b.db.query(`SELECT d.kimlik, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.dosya_sorumlusu_ref FROM dosya d WHERE d.kimlik = $1`, [e.dosya_ref])).rows[0];
       if (d?.dosya_sorumlusu_ref) await acikKonuEkleSahaKayit2(b.db, [await (await import('./sure.js')).altNumara(b.db, d.dosya_no, 'AK'), d.kimlik, `${e.is_emri_no}: ${g.sahaDuzeni!.trim()}`.slice(0, 500), d.dosya_sorumlusu_ref, o.kullanici]);
     }
-    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: g.kapat ? 'Günü Kapat' : 'Günlük Kayıt', nesneTuru: 'İş Emri', nesneKimligi: e.kimlik, sonuc: 'Başarılı', adres: i.ip, iliski: i.id, kanal: 'Firma Portalı' });
+    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: g.kapat ? 'Günü Kapat' : 'Günlük Kayıt', nesneTuru: 'İş Emri', nesneKimligi: e.kimlik, yeni: gun < bugun ? { tarih: gun } : undefined, sonuc: 'Başarılı', adres: i.ip, iliski: i.id, kanal: 'Firma Portalı' });
     return { durum: r.durum };
   });
 
   s.get('/firma-portal/gunluk', oturumlu, async (i, y) => {
     const f = (await b.db.query(`SELECT x.kurulus_ref FROM kurulus_kullanici x WHERE x.kullanici_ref = $1 LIMIT 1`, [i.oturum!.kullanici])).rows[0]?.kurulus_ref;
     if (!f) return yok(y);
-    const acik = (await b.db.query(`SELECT g.kimlik, g.tarih::text, e.kimlik AS is_emri, e.is_emri_no FROM firma_gunluk_kaydi g JOIN is_emri e ON e.kimlik = g.is_emri_ref WHERE g.kurulus_ref = $1 AND g.durum = 'Açık' ORDER BY g.tarih`, [f])).rows;
+    const acik = (await b.db.query(`SELECT g.kimlik, g.tarih::text, e.kimlik AS is_emri, e.is_emri_no, g.faaliyet, g.fotograflar, g.olcumler, g.engel, g.sonraki_plan, g.sorumlu, g.saha_duzeni FROM firma_gunluk_kaydi g JOIN is_emri e ON e.kimlik = g.is_emri_ref WHERE g.kurulus_ref = $1 AND g.durum = 'Açık' ORDER BY g.tarih`, [f])).rows;
     const aktif = (await b.db.query(`SELECT e.kimlik, e.is_emri_no, (SELECT g.durum FROM firma_gunluk_kaydi g WHERE g.is_emri_ref = e.kimlik AND g.tarih = (now() AT TIME ZONE 'Europe/Istanbul')::date) AS bugun FROM is_emri e WHERE e.kurulus_ref = $1 AND e.statu = 'Aktif' ORDER BY e.is_emri_no`, [f])).rows;
     return { acik, aktif };
   });

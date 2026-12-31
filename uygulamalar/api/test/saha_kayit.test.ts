@@ -76,6 +76,18 @@ describe('günlük kayıt (YG-1574, YG-381)', () => {
     expect((await o.ist('POST', u2, fC, { faaliyet: 'F', fotograflar: [b1] })).statusCode).toBe(400); // başka iş emrinin belgesi
     await o.sup.query(`UPDATE firma_gunluk_kaydi SET tarih = current_date - 1 WHERE is_emri_ref = $1`, [e]);
     expect((await o.ist('POST', u, fC, { faaliyet: 'F', fotograflar: [b1] })).statusCode).toBe(409); // aynı görsel ikinci gün
+    { // T3-133: önceki günden açık kalan kayıt kendi tarihiyle tamamlanıp kapatılır; geçmiş güne yeni kayıt ve gelecek güne kayıt açılmaz.
+      const dun = (await o.sup.query(`SELECT ((now() AT TIME ZONE 'Europe/Istanbul')::date - 1)::text t`)).rows[0].t as string;
+      const yarin = (await o.sup.query(`SELECT ((now() AT TIME ZONE 'Europe/Istanbul')::date + 1)::text t`)).rows[0].t as string;
+      const b2 = await belge(ik.e); const tam2 = { faaliyet: 'Boya', fotograflar: [b2], sonrakiPlan: 'Cila', sorumlu: 'Usta', engel: 'Yok', olcumler: 'Yok', sahaDuzeni: 'Uygun' };
+      expect((await o.ist('POST', u2, fC, { ...tam2, tarih: dun })).statusCode).toBe(409); // kaydı olmayan geçmiş gün
+      expect((await o.ist('POST', u2, fC, { ...tam2, tarih: yarin })).statusCode).toBe(400);
+      expect((await o.ist('POST', u2, fC, { faaliyet: 'Boya' })).json().durum).toBe('Açık');
+      await o.sup.query(`UPDATE firma_gunluk_kaydi SET tarih = $2::date WHERE is_emri_ref = $1`, [ik.e, dun]);
+      expect((await o.ist('GET', '/api/firma-portal/gunluk', fC)).json().acik.find((x: { is_emri: string }) => x.is_emri === ik.e)).toMatchObject({ tarih: dun, faaliyet: 'Boya' });
+      expect((await o.ist('POST', u2, fC, { ...tam2, tarih: dun, kapat: true })).json().durum).toBe('Kapatıldı');
+      expect((await o.sup.query(`SELECT tarih::text t, durum FROM firma_gunluk_kaydi WHERE is_emri_ref = $1`, [ik.e])).rows).toEqual([{ t: dun, durum: 'Kapatıldı' }]);
+      expect((await o.ist('POST', u2, fC, { ...tam2, tarih: dun, kapat: true })).statusCode).toBe(409); }
     const y = await isEmri('Kapalı');
     expect((await o.ist('POST', `/api/firma-portal/is-emri/${y.e}/gunluk`, fC, { faaliyet: 'F' })).statusCode).toBe(409);
     // YG-420 (T-YG420): firma gecikme bildirimi

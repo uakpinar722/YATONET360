@@ -114,15 +114,16 @@ interface TedarikciV {
 interface KurumHesapV { kurum: { kimlik: string; sicil_no: string; ticari_unvan: string; kayit_rolu: string; kayit_rolleri?: string[]; kurumsal_eposta: string | null; kurumsal_telefon: string | null; il: string | null; ilce: string | null }; kullanicilar: { kimlik: string; ad_soyad: string; e_posta: string; cep_telefonu: string | null; hesap_durumu: string; ben: boolean }[]; talepler: { kimlik: string; ad_soyad: string; eposta: string; durum: string }[]; bankalar: { kimlik: string; iban: string; durum: string }[]; bilgiTalepleri: { kimlik: string; alan: string; yeni_deger: string; durum: string }[]; itiraz: { durum: string } | null; itirazEdilebilir: boolean }
 interface Cari { satirlar: { hakedis_no: string; is_emri_no: string; tur: string; bu_donem_brut: string; kesinti: string; net: string; statu: string; firma_fatura_no: string | null; planlanan_tarih: string | null; talimat: string | null; tahsilat_tarihi: string | null }[]; acikNet: number }
 /** YG-1574: gün başına kayıt; zorunlu alanlar dolmadan Günü Kapat çalışmaz. */
-export function GunlukKayit({ isEmri, yap }: { isEmri: string; yap: (f: () => Promise<any>, t?: string) => Promise<any> }) {
-  const TK = `gunluk:${isEmri}`; const [f, setF] = useTaslakDurum(TK, 'f', { faaliyet: '', olcumler: '', engel: '', sonrakiPlan: '', sorumlu: '', sahaDuzeni: '' }); const [fot, setFot] = useState<string[]>([]); // TST-E
+/** T3-133: tarih verilirse önceki günden açık kalan kayıt, mevcut içeriğiyle açılır ve kendi tarihiyle kapatılır. */
+export function GunlukKayit({ isEmri, yap, tarih: gun, ilk }: { isEmri: string; yap: (f: () => Promise<any>, t?: string) => Promise<any>; tarih?: string; ilk?: AcikGunluk }) {
+  const TK = `gunluk:${isEmri}${gun ? `:${gun}` : ''}`; const [f, setF] = useTaslakDurum(TK, 'f', { faaliyet: ilk?.faaliyet ?? '', olcumler: ilk?.olcumler ?? '', engel: ilk?.engel ?? '', sonrakiPlan: ilk?.sonraki_plan ?? '', sorumlu: ilk?.sorumlu ?? '', sahaDuzeni: ilk?.saha_duzeni ?? '' }); const [fot, setFot] = useState<string[]>(ilk?.fotograflar ?? []); // TST-E
   const [konum, setKonum] = useState<{ enlem: number; boylam: number } | null>(null); const [fm, setFm] = useState('');
   // YG-493, YG-500 (KVKK-1): konum yalnız kullanıcı "Konumumu Kaydet"e dokununca ve AYD-KONUM aydınlatmasıyla verilen izinle alınır.
   const konumAl = () => navigator.geolocation?.getCurrentPosition((p) => setKonum({ enlem: p.coords.latitude, boylam: p.coords.longitude }), () => setFm(hataIletisi('Konum alınamadı.')), { timeout: 10000, maximumAge: 60_000 });
   // ZOR-1: Günü Kapat için eksik alanlar adıyla; eksikle basılınca ilk eksik alana gidilir.
   const alanlar: EksikAlan[] = [{ ad: 'Yapılan Faaliyet', id: `gl-f-${isEmri}`, dolu: Boolean(f.faaliyet.trim()) }, { ad: 'Fotoğraf', id: `gl-foto-${isEmri}`, dolu: fot.length > 0 }, { ad: 'Ölçümler', id: `gl-o-${isEmri}`, dolu: Boolean(f.olcumler.trim()) }, { ad: 'Engel', id: `gl-e-${isEmri}`, dolu: Boolean(f.engel.trim()) }, { ad: 'Sonraki Plan', id: `gl-p-${isEmri}`, dolu: Boolean(f.sonrakiPlan.trim()) }, { ad: 'Sorumlu', id: `gl-s-${isEmri}`, dolu: Boolean(f.sorumlu.trim()) }];
   const eksik = eksikAlanlar(alanlar).map((a) => a.ad);
-  const kaydet = (kapat: boolean) => { if (kapat && ilkEksigeGit(alanlar)) { setFm(hataIletisi(`Günü kapatmak için eksik: ${eksik.join(', ')}.`)); return; } void yap(() => istek(`/firma-portal/is-emri/${isEmri}/gunluk`, { ...f, fotograflar: fot, kapat, ...(konum ?? {}) }).then((x) => { taslakTemizle(TK); return x; }), kapat ? 'Gün kapatıldı.' : 'Kayıt saklandı.'); };
+  const kaydet = (kapat: boolean) => { if (kapat && ilkEksigeGit(alanlar)) { setFm(hataIletisi(`Günü kapatmak için eksik: ${eksik.join(', ')}.`)); return; } void yap(() => istek(`/firma-portal/is-emri/${isEmri}/gunluk`, { ...f, fotograflar: fot, kapat, ...(gun ? { tarih: gun } : {}), ...(konum ?? {}) }).then((x) => { taslakTemizle(TK); return x; }), kapat ? 'Gün kapatıldı.' : 'Kayıt saklandı.'); };
   const fotoCek = async (d: File) => {
     const q = new URLSearchParams({ ad: `Günlük Fotoğrafı ${new Date().toLocaleString('tr-TR')}`, tur: 'Saha Fotoğrafı', bagTuru: 'İş Emri', bagKimligi: isEmri, kaynak: 'Sistem', dosya: d.name || 'foto.jpg', kamera: '1', ...(konum ? { enlem: String(konum.enlem), boylam: String(konum.boylam) } : {}) });
     const rn = window.ReactNativeWebView;
@@ -134,7 +135,8 @@ export function GunlukKayit({ isEmri, yap }: { isEmri: string; yap: (f: () => Pr
     setFot([...fot, j.belge]); setFm('Fotoğraf eklendi.');
   };
   return (
-    <Blok baslik="Günlük Kayıt">
+    <Blok baslik={gun ? `Günlük Kayıt · ${gun.split('-').reverse().join('.')}` : 'Günlük Kayıt'}>
+      {gun && <div className="not">Bu kayıt önceki günden açık kaldı. Eksik alanları tamamlayıp Günü Kapat ile kapatınız; kayıt kendi tarihinde kalır.</div>}
       <div className="form-ipucu">* işaretli alanlar günü kapatmak için zorunludur; ölçüm veya engel yoksa "Yok" yazınız.</div>
       <label htmlFor={`gl-f-${isEmri}`}>Yapılan Faaliyet</label><input required id={`gl-f-${isEmri}`} value={f.faaliyet} onChange={(e) => setF({ ...f, faaliyet: e.target.value })} />
       <FotografListesi id={`gl-foto-${isEmri}`} etiket="Günlük Fotoğrafları *" degerler={fot} degis={setFot} bagTuru="İş Emri" bagKimligi={isEmri} tur="İş Emri Kanıtı" />{/* FOT-1; çevrimdışı kuyruklu çekim aşağıdaki Fotoğraf Çek ile sürer */}
@@ -160,9 +162,12 @@ export function GecikmeBildirimi({ isEmri, yap }: { isEmri: string; yap: (f: () 
     <button className="btn2 kucuk ertele" disabled={!n.trim() || !t} onClick={() => void yap(() => istek(`/firma-portal/is-emri/${isEmri}/gecikme`, { neden: n, yeniTarih: t }), 'Gecikme bildirildi.').then(() => { setN(''); setT(''); })}>Gecikmeyi Bildir</button></div>;
 }
 
+interface AcikGunluk { kimlik: string; tarih: string; is_emri: string; is_emri_no: string; faaliyet?: string | null; fotograflar?: string[] | null; olcumler?: string | null; engel?: string | null; sonraki_plan?: string | null; sorumlu?: string | null; saha_duzeni?: string | null }
 /** A7 Çözüm Ortağı alt menüsü: açık kayıtlar ve aktif iş emirleri. */
 export function GunlukSayfasi() {
-  const [v, setV] = useState<{ acik: { kimlik: string; tarih: string; is_emri_no: string }[]; aktif: { kimlik: string; is_emri_no: string; bugun: string | null }[] } | null>(null); const [sec, setSec] = useState('');
+  const [v, setV] = useState<{ acik: AcikGunluk[]; aktif: { kimlik: string; is_emri_no: string; bugun: string | null }[] } | null>(null); const [sec, setSec] = useState('');
+  const [eski, setEski] = useState<AcikGunluk | null>(null); const bugunT = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
+  const eskiAcik = (v?.acik ?? []).filter((x) => x.tarih < bugunT);
   const yukle = () => istek<NonNullable<typeof v>>('/firma-portal/gunluk').then(setV);
   const { yap, Mesaj } = useYap(yukle);
   useEffect(() => { void yap(yukle); }, []);
@@ -170,11 +175,13 @@ export function GunlukSayfasi() {
     <>
       <h1>Günlük Kayıt</h1><Mesaj />
       {v && <>
-        {v.acik.length > 0 && <Blok baslik="Kapatılmamış Günlük Kayıtlar">{v.acik.map((x) => <div key={x.kimlik} className="uyari">⚠ {x.is_emri_no} · {tarih(x.tarih)}</div>)}</Blok>}
+        {/* T3-133: önceki günlerden açık kalan kayıt "Tamamla ve Kapat" ile kendi tarihinde kapatılır; bugünün açık kaydı aşağıdaki tabloda. */}
+        {eskiAcik.length > 0 && <Blok baslik="Kapatılmamış Günlük Kayıtlar">{eskiAcik.map((x) => <div key={x.kimlik} className="uyari">⚠ {x.is_emri_no} · {tarih(x.tarih)} <button className="btn2 kucuk birincil" onClick={() => { setSec(''); setEski(x); }}>Tamamla ve Kapat</button></div>)}</Blok>}
+        {eski && eskiAcik.some((x) => x.kimlik === eski.kimlik) && <GunlukKayit key={eski.kimlik} isEmri={eski.is_emri} tarih={eski.tarih} ilk={eski} yap={yap} />}
         <Blok baslik="Aktif İş Emirleri">
           {v.aktif.length === 0 && <div className="not">Aktif iş emri bulunmamaktadır.<div className="ilk-adim">İlk adım: size gönderilen iş emirleri "Yanıt Bekleyenler" bölümünde görünür; kabul ettiğiniz iş emri burada listelenir.</div></div>}
           {v.aktif.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>İş Emri</th><th className="sut-dar">Bugün</th><th className="sut-dar" /></tr></thead>
-          <tbody>{v.aktif.map((x) => <tr key={x.kimlik}><td data-ad="İş Emri"><b>{x.is_emri_no}</b></td><td data-ad="Bugün" className="sut-dar">{x.bugun ? <em className="rozet lac">{x.bugun}</em> : <em className="rozet sari">Kayıt Yok</em>}</td><td className="sut-dar">{x.bugun === 'Kapatıldı' ? <span className="not">Bugünün kaydı kapandı; yarın girilir.</span> : <button className="btn2 kucuk birincil" onClick={() => setSec(x.kimlik)}>Kayıt Gir</button>}{/* TST2-20 */}</td></tr>)}</tbody></STablo></div>}
+          <tbody>{v.aktif.map((x) => <tr key={x.kimlik}><td data-ad="İş Emri"><b>{x.is_emri_no}</b></td><td data-ad="Bugün" className="sut-dar">{x.bugun ? <em className="rozet lac">{x.bugun}</em> : <em className="rozet sari">Kayıt Yok</em>}</td><td className="sut-dar">{x.bugun === 'Kapatıldı' ? <span className="not">Bugünün kaydı kapandı; yarın girilir.</span> : <button className="btn2 kucuk birincil" onClick={() => { setEski(null); setSec(x.kimlik); }}>Kayıt Gir</button>}{/* TST2-20 */}</td></tr>)}</tbody></STablo></div>}
         </Blok>
         {sec && <GunlukKayit key={sec} isEmri={sec} yap={yap} />}
       </>}
