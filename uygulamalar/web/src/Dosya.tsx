@@ -1026,7 +1026,7 @@ function SahaBolumu({ id, d, belgeler, roller, yenile }: { id: string; d: DosyaA
         </>}
       </Blok>
       <BelgeListesi dosya={id} />
-      <SahaTalebi dosya={id} />
+      <SahaTalebi dosya={id} atar={d.izinler.includes('dosya.ata.teknik')} />
       <KapanisAsamalari dosya={id} />
       <BeklemeMuhafaza dosya={id} />
       <ToplantiKararlari dosya={id} />
@@ -1232,16 +1232,21 @@ function BelgeListesi({ dosya }: { dosya: string }) {
 }
 
 /** YG-051, YG-052: Saha Koordinatörü talebi ve geri çekme Teknik Müdür onayına; ret halinde T&O Direktörüne taşınır. */
-function SahaTalebi({ dosya }: { dosya: string }) {
+function SahaTalebi({ dosya, atar }: { dosya: string; atar: boolean }) {
   const [tur, setTur] = useState('Atama'); const [ger, setGer] = useState(''); const [hata, setHata] = useState(''); const [not, setNot] = useState('');
+  // SDL Bölüm 4.2: atama yetkisi olan kişi talep göndermez, Saha Koordinatörünü doğrudan seçip atar (tek adım).
+  const dogrudan = atar && tur === 'Atama'; const [kisi, setKisi] = useState(''); const [adaylar, setAdaylar] = useState<{ kimlik: string; ad_soyad: string; oran: number | null }[]>([]);
+  useEffect(() => { if (!dogrudan) return; void istek<typeof adaylar>(`/dosya/${dosya}/ekip-oneri?rol=${encodeURIComponent('Saha Koordinatörü')}`).then((l) => { setAdaylar(l); setKisi((k) => k || (l.find((a) => a.oran === null || a.oran < 100)?.kimlik ?? '')); }).catch(() => setAdaylar([])); }, [dosya, dogrudan]);
   const yap = async (u: string, g: Record<string, unknown>, m: string) => { setHata(''); setNot(''); try { await istek(u, g); setNot(m); setGer(''); } catch (x) { setHata((x as Error).message); } };
   return (
     <Blok baslik="Saha Koordinatörü Talebi">
       {hata && <div className="hata" role="alert">{hata}</div>}{not && <DurumSatiri tur="tamam" bas={not} />}
       <label htmlFor="ss-t">Talep Türü</label><select id="ss-t" value={tur} onChange={(e) => setTur(e.target.value)}><option value="Atama">Saha Koordinatörü Ataması</option><option value="Geri Çekme">Geri Çekme</option></select>
       <label htmlFor="ss-g">{tur === 'Atama' ? 'Gerekçe' : 'Devir Notu'}</label><input id="ss-g" value={ger} onChange={(e) => setGer(e.target.value)} />
-      <button className="btn2 birincil" onClick={() => void yap(`/dosya/${dosya}/saha-sorumlusu-talebi`, { tur, gerekce: ger }, 'Talep Teknik Müdür kararına gönderildi.')}>Teknik Müdüre Gönder</button>
-      <button className="btn2 ertele" onClick={() => void yap(`/dosya/${dosya}/saha-sorumlusu-talebi/direktor`, { gerekce: ger }, 'Talep Teknik ve Operasyon Direktörü kararına taşındı.')}>Reddedilen Talebi Direktöre Taşı</button>
+      {dogrudan && <><label htmlFor="ss-k">Saha Koordinatörü</label><select id="ss-k" value={kisi} onChange={(e) => setKisi(e.target.value)}><option value="">Seçiniz</option>{adaylar.map((a) => <option key={a.kimlik} value={a.kimlik} disabled={a.oran !== null && a.oran >= 100}>{a.ad_soyad}{a.oran !== null ? ` · Kapasite %${a.oran}` : ''}</option>)}</select></>}
+      {dogrudan ? <button className="btn2 birincil" disabled={!kisi} onClick={() => void yap(`/dosya/${dosya}/saha-sorumlusu-talebi`, { tur, gerekce: ger, kullanici: kisi }, 'Saha Koordinatörü atandı.')}>Saha Koordinatörünü Ata</button>
+        : <button className="btn2 birincil" onClick={() => void yap(`/dosya/${dosya}/saha-sorumlusu-talebi`, { tur, gerekce: ger }, 'Talep Teknik Müdür kararına gönderildi.')}>Teknik Müdüre Gönder</button>}
+      {!dogrudan && <button className="btn2 ertele" onClick={() => void yap(`/dosya/${dosya}/saha-sorumlusu-talebi/direktor`, { gerekce: ger }, 'Talep Teknik ve Operasyon Direktörü kararına taşındı.')}>Reddedilen Talebi Direktöre Taşı</button>}
     </Blok>
   );
 }

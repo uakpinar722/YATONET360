@@ -1665,6 +1665,16 @@ describe('istenecek belge listesi (YG-1439)', () => {
     expect((await o.karar((await o.kart('Saha Koordinatörü Talebi', d.kimlik)).kimlik, 'tm', 'Onayla')).statusCode).toBe(200);
     expect((await o.sup.query(`SELECT devir_notu FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Saha Koordinatörü'`, [d.kimlik])).rows[0].devir_notu).toBe('Açık işler Teknik Uzmana devredildi');
   });
+  it('SDL 4.2: atama yetkisi olan kişinin talebi tek adımdır; seçtiği Saha Koordinatörü doğrudan atanır, talep kartı açılmaz', async () => {
+    const d = await o.dosyaAc({}, {}); await o.ekipKur(d.kimlik); const tm = await o.gir('tm');
+    const T = (g: Record<string, unknown>) => o.ist('POST', `/api/dosya/${d.kimlik}/saha-sorumlusu-talebi`, tm, g);
+    expect((await T({ gerekce: 'Yerinde koordinasyon' })).statusCode).toBe(400); // kişi seçilmeden atanmaz
+    const r = await T({ gerekce: 'Yerinde koordinasyon', kullanici: o.K.ss }); expect(r.statusCode, r.body).toBe(200); expect(r.json().atandi).toBe(true);
+    expect(await o.kart('Saha Koordinatörü Talebi', d.kimlik)).toBeUndefined();
+    expect((await o.sup.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Saha Koordinatörü' AND bitis_zamani IS NULL`, [d.kimlik])).rows[0].kullanici_ref).toBe(o.K.ss);
+    expect((await o.sup.query(`SELECT durum FROM saha_sorumlusu_talebi WHERE dosya_ref = $1`, [d.kimlik])).rows[0].durum).toBe('Onaylandı');
+    await o.sup.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE dosya_ref = $1 AND bitis_zamani IS NULL`, [d.kimlik]);
+  });
   it('kapanış aşamaları ayrı koşullarla; dosya kapanışı garanti takibini kapatmaz (YG-073)', async () => {
     const d = await o.dosyaAc({}, {}); const c = await o.gir('opm');
     const l0 = (await o.ist('GET', `/api/dosya/${d.kimlik}/kapanis-asamalari`, c)).json() as { asama: string; durum: string; kosul: string }[];

@@ -454,9 +454,26 @@ export function kalanYollari(s: FastifyInstance, b: Baglam) {
   });
   // YG-051, YG-052: Operasyon tarafı Saha Koordinatörü ister veya iş bitmeden geri çekilmesini ister; karar Teknik Müdürde. Kritik öncelikte atama zaten zorunludur (YG-050).
   s.post('/dosya/:id/saha-sorumlusu-talebi', { preHandler: tamOturumGerekli(b) }, async (i, y) => {
-    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { tur?: string; gerekce?: string };
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { tur?: string; gerekce?: string; kullanici?: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return y.code(404).send({ hata: 'Dosya bulunamadı; dosya bilgisini kontrol etmenizi rica ederiz.' });
     const tur = g.tur === 'Geri Çekme' ? 'Geri Çekme' : 'Atama';
+    // SDL Bölüm 4.2 (CEO 31.12.2026): talep ve atama tek adımdır. Talep eden Saha Koordinatörü atama yetkisine (dosya.ata.teknik) sahipse talep kartı açılmaz,
+    // seçtiği kişi doğrudan atanır ve talep Onaylandı olarak kayda geçer. Yetkisi olmayanın talebi bugünkü gibi Teknik Müdür kararına gider.
+    if (tur === 'Atama' && (await (await import('./yetki.js')).kullaniciIzinleri(b.db, o.kullanici)).includes('dosya.ata.teknik')) {
+      if (!g.kullanici?.trim()) return y.code(400).send({ hata: 'Atama yetkiniz olduğundan talep gerekmez; atanacak Saha Koordinatörünü seçiniz.' });
+      const ds = await import('./dosya.js'); const oz = g.kullanici === o.kullanici;
+      const c = await b.db.connect();
+      try {
+        await c.query('BEGIN');
+        if ((await c.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Saha Koordinatörü' AND bitis_zamani IS NULL`, [id])).rowCount) { await c.query('ROLLBACK'); return y.code(409).send({ hata: 'Dosyada Saha Koordinatörü atanmıştır.' }); }
+        const r = await ds.ekipAtamaUygula(c, id, { kullanici: g.kullanici, rol: 'Saha Koordinatörü', talimat: g.gerekce?.trim() || undefined }, { kullanici: o.kullanici, oturum: o.oturum, adres: i.ip, iliski: i.id }, false, { ozAtamaSerbest: oz });
+        if ('hata' in r) { await c.query('ROLLBACK'); const { kod, ...gov } = r; return y.code(kod).send(gov); }
+        if (oz) await ds.ozAtamaBilgisi(c, id, 'dosya.ata.teknik', o.kullanici, 'Saha Koordinatörü');
+        await c.query(`INSERT INTO saha_sorumlusu_talebi (dosya_ref, tur, gerekce, talep_eden_ref, durum, karar_makami) VALUES ($1,'Atama',$2,$3,'Onaylandı','Talep Eden (Atama Yetkili)')`, [id, g.gerekce?.trim() || 'Doğrudan atama', o.kullanici]);
+        await c.query('COMMIT');
+        return { tamam: true, atandi: true, uyari: r.uyari };
+      } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
+    }
     if (!g.gerekce?.trim()) return y.code(400).send({ hata: tur === 'Atama' ? 'Talep gerekçesini yazınız.' : 'Devir notunu yazınız; devir kaydı tamamlanmadan Saha Koordinatörü geri çekilmez.' });
     const ekipte = (await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND bitis_zamani IS NULL AND rol IN ('Dosya Sorumlusu', 'Operasyon Müdürü', 'Teknik Müdür')`, [id, o.kullanici])).rowCount;
     if (!ekipte && !(await rolSahibiMi(b.db, await rolId(b.db, 'Operasyon Müdürü'), o.kullanici))) return y.code(403).send({ hata: 'Talebi dosya ekibi veya Operasyon Müdürü açar.' });
