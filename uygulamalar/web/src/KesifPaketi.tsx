@@ -155,7 +155,7 @@ export function KesifPaketiFirma({ isEmri, yap, eski, dosya, adimBildir }: { isE
           <td data-ad="Birim">{k.kartela ? k.birim : birimSec(k, n, degis, '')}</td>
           <td data-ad="İşlem"><button type="button" className="btn2 kucuk hayir cerceve" onClick={() => setKalemler(kalemler.filter((_, i) => i !== n))}>Sil</button></td></tr>)}
           </tbody></STablo></div>}
-    {raporEksik.length > 0 && <DurumSatiri tur="dikkat" bas={`Fiyat Teklifine geçilemez: ${raporEksik.length} bilgi eksik`} alanlar={raporEksik} />}
+    {raporEksik.length > 0 && <DurumSatiri tur="dikkat" bas={`Fiyat Teklifine Geçilemez: ${raporEksik.length} Bilgi Eksik`} alanlar={raporEksik} />}
     <button className="btn2 birincil" disabled={raporEksik.length > 0} onClick={fiyataGec}>Fiyat Teklifine Geç</button>
     </>}
     {fiyatta && <>
