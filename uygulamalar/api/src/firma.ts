@@ -1273,6 +1273,28 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
   });
 
   /**
+   * SDL-K10 (CEO 31.12.2026): firma keşif iş emrini kabul etmeden önce dosyanın Teknik Müdürü firmayı değiştirir. Eski firmanın iş emri İptal olur (firmaya iptal bildirimi
+   * firma_ek.ts ile gider), aynı yer, kapsam ve mali limitle yeni firmaya keşif iş emri bütün denetimlerle (POST /dosya/:id/is-emri) yayımlanır. Biri tutmazsa hiçbir şey değişmez.
+   */
+  s.post('/is-emri/:id/firma-degistir', oturumlu, async (i, y) => {
+    const o = i.oturum!; const e = await lgmIsEmri((i.params as { id: string }).id, o.kullanici); const { firma } = (i.body ?? {}) as { firma?: string };
+    if (!e) return yok(y);
+    if (!(await ekipteMi(e.dosya_ref, o.kullanici, ['Teknik Müdür'])) && !(await (await import('./dosya_rolu.js')).dosyaRolunuTasir(b.db, e.dosya_ref, o.kullanici, 'Teknik Müdür'))) return y.code(403).send({ hata: 'Keşif firmasını dosyanın Teknik Müdürü değiştirir.' });
+    if (e.is_emri_turu !== 'KN' || e.statu !== 'Kabul Bekliyor' || e.firma_kabul_zamani) return y.code(409).send({ hata: 'Firma yalnız kabul edilmemiş keşif iş emrinde değiştirilir.' });
+    if (!firma || !UUID.test(firma)) return y.code(400).send({ hata: 'Yeni firmayı seçiniz.' });
+    if (firma === e.kurulus_ref) return y.code(409).send({ hata: 'Seçilen firma iş emrinin bugünkü firmasıdır; başka bir firma seçiniz.' });
+    return islem(async (c) => {
+      if (!(await c.query(`UPDATE is_emri SET statu = 'İptal', durdurma_nedeni = 'Teknik Müdür firmayı değiştirdi (SDL-K10)', guncelleme_zamani = now() WHERE kimlik = $1 AND statu = 'Kabul Bekliyor' AND firma_kabul_zamani IS NULL`, [e.kimlik])).rowCount)
+        throw Object.assign(new Error('Firma bu arada iş emrine yanıt verdi; sayfayı yenileyiniz.'), { statusCode: 409 });
+      await kartlariKapat(c, { nesne: e.kimlik, durum: ['Bekliyor', 'İade Edildi'] }, 'Geri Çekildi');
+      const r = await isEmriIcCagri!(c, o.kullanici, e.dosya_ref, { tur: 'KN', firma, yer: e.uygulama_yeri, kapsam: String(e.kapsam ?? '').split('\n\nİlk Kapsam:')[0], bedel: Number(e.firma_bedeli_eur ?? 0), secimGerekcesi: `Teknik Müdür firmayı değiştirdi (önceki iş emri ${e.is_emri_no})` });
+      if (r.kod !== 200) throw Object.assign(new Error(String(r.govde.hata ?? 'Yeni firmaya iş emri açılamadı.')), { statusCode: r.kod });
+      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Keşif Firması Değiştirildi', nesneTuru: 'İş Emri', nesneKimligi: e.kimlik, eski: { firma: e.kurulus_ref }, yeni: { firma, isEmri: r.govde.isEmriNo }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      return { isEmriNo: r.govde.isEmriNo, kimlik: r.govde.kimlik };
+    });
+  });
+
+  /**
    * YG-368, YG-370, YG-402: işe başlama ön koşullarından eksik olanlar. Absorban ve bariyer keşifte aranmaz; firmanın kullanılabilir işaretli ekipmanında kalibrasyon
    * belgesi süresi geçmişse eksik sayılır. F4: firma kabulünde de (firmanın işaretlediği liste) aynı kural kullanılır.
    */

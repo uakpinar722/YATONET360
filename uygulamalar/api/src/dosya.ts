@@ -161,7 +161,7 @@ async function aktifeGecir(c: PoolClient, id: string, yapan: string) {
   // YG-1486: yurt dışında randevu sayacı ulaşım planı tarihinden başlar; Dosya Sorumlusuna plan görevi açılır.
   if (!d.yurt_disi) await sureBaslat(c, { tur: 'Randevu İletişimi', oncelik: d.oncelik, baslangic: new Date(), dosya: id });
   else if (d.dosya_sorumlusu_ref) await kartAc(c, { tur: 'Ulaşım Planı', kategori: 'gorev', baslik: `${d.dosya_no} · Ulaşım Planı`, ozet: 'Yurt dışı dosyada randevu sayacı ulaşım planı tarihinden başlar; planı giriniz.', sahipKullanici: d.dosya_sorumlusu_ref, nesneTuru: 'Dosya', nesneKimligi: id });
-  if (d.oncelik !== 'Kritik' && !d.yurt_disi) await (await import('./kesif_talebi.js')).kesifTalebiHazirla(c, id, d.dosya_no); // YG-1597; DNT-133: yurt dışında keşif iş emri açılmaz, görev açılmaz
+  if (d.oncelik !== 'Kritik' && !d.yurt_disi) await (await import('./kesif_talebi.js')).kesifBaslat(c, id, d.dosya_no, yapan); // YG-1597; SDL-K10: açılışta seçilen firma varsa keşif iş emri kendiliğinden yayımlanır; DNT-133: yurt dışında keşif iş emri açılmaz, görev açılmaz
   else if (d.oncelik === 'Kritik') await (await import('./acil_degerlendirme.js')).acilDegerlendirmeGorevi(c, id, d.dosya_no); // YG-1483 (yurt dışı Normal/Yüksek dosyaya acil görev açılmaz)
   // YG-1596: hasar ilerleyebilir işaretli Yüksek dosyada Teknik Uzman ilk yanıtta görüntülü değerlendirme yapar.
   if (d.hasar_ilerleyebilir && d.oncelik === 'Yüksek') {
@@ -1105,7 +1105,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
    * R01 §9). Onaylanınca dört atama birlikte kesinleşir; onay gerekmiyorsa hemen yazılır. Boy ve gövde bekleyen Normal/Planlı dosyada Teknik Uzman sonra atanır (YG-1530).
    */
   s.post('/dosya/:id/ekip-toplu', oturumlu, async (i, y) => {
-    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { atamalar?: Record<string, string>; talimat?: string };
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { atamalar?: Record<string, string>; talimat?: string; kesifFirma?: string };
     const d0 = await dosyaGetir(id, o.kullanici); if (!d0) return yok(y);
     if (d0.statu !== 'Açılış Kontrolünde') return y.code(409).send({ hata: 'Tek ekranlı ekip ataması açılış kontrolündeki dosyada yapılır; sonraki değişiklikleri Ekip Ataması formundan yapınız.' });
     if (g.atamalar !== undefined && (typeof g.atamalar !== 'object' || g.atamalar === null || Array.isArray(g.atamalar))) return y.code(400).send({ hata: 'Girilen bilgi biçimi geçersizdir; kontrol etmenizi rica ederiz.' });
@@ -1134,6 +1134,12 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
       }
       if (eksik.length) return dur(400, `Eksik: ${eksik.join(', ')}.`);
       if (!satirlar.length) return dur(409, 'Dosya ekibi tamamdır.');
+      // SDL-K10 (CEO 31.12.2026): keşif firması açılışta isteğe bağlı seçilir; ekip tamamlanınca keşif iş emri bu firmaya kendiliğinden yayımlanır (kesif_talebi.ts kesifBaslat).
+      if (g.kesifFirma) {
+        if (!UUID.test(g.kesifFirma) || !(await c.query(`SELECT 1 FROM kurulus WHERE kimlik = $1 AND 'Çözüm Ortağı' = ANY(kayit_rolleri)`, [g.kesifFirma])).rowCount) return dur(400, 'Keşif firmasını listeden seçiniz.');
+        if (d0.oncelik === 'Kritik' || d0.yurt_disi) return dur(409, 'Kritik ve yurt dışı dosyada keşif firması açılışta seçilmez.');
+        await dosyaAlanYaz(c, id, { kesif_firma_ref: g.kesifFirma });
+      }
       for (const x of satirlar) { // önce bütün satırlar denetlenir; biri kurala takılırsa öneri gönderilmez
         const r = await ekipAtamaUygula(c, id, { kullanici: x.kullanici, rol: x.rol }, yapan, false, { yalnizDenetim: true, ozAtamaSerbest: !x.dogrudan || x.kullanici === o.kullanici });
         if ('hata' in r) { const { kod, hata, ...ek } = r; return dur(kod, `${x.rol}: ${hata}`, ek); }

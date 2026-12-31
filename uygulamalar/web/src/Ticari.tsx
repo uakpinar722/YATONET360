@@ -385,6 +385,17 @@ function TalepTahsilati({ kimlik, yap }: { kimlik: string; yap: (f: () => Promis
   </div>;
 }
 
+/** SDL-K10 (CEO 31.12.2026): firma keşif iş emrini kabul etmeden önce dosyanın Teknik Müdürü firmayı değiştirir; eski iş emri iptal olur, aynısı yeni firmaya gider. */
+function FirmaDegistir({ e, dosya, yap }: { e: { kimlik: string; is_emri_no: string }; dosya: string; yap: (f: () => Promise<unknown>, m?: string) => Promise<unknown> }) {
+  const [ac, setAc] = useState(false); const [f, setF] = useState<{ k: string; ad: string } | null>(null);
+  if (!ac) return <button type="button" className="btn2 kucuk ertele" onClick={() => setAc(true)}>Firmayı Değiştir</button>;
+  return <>
+    <FirmaAdaylari dosya={dosya} tur="KN" sec={(k, ad) => setF({ k, ad })} />
+    {f && <Aciklama>{`Yeni firma: ${f.ad}. ${e.is_emri_no} iptal edilir, aynı iş emri bu firmaya gönderilir.`}</Aciklama>}
+    <div className="dugmeler"><button type="button" className="btn2 kucuk birincil" disabled={!f} onClick={() => void yap(() => istek(`/is-emri/${e.kimlik}/firma-degistir`, { firma: f!.k }), "Keşif iş emri yeni firmaya gönderildi.")}>Firmayı Değiştir</button><button type="button" className="btn2 kucuk ertele" onClick={() => { setAc(false); setF(null); }}>Vazgeç</button></div>
+  </>;
+}
+
 /** YG-1660: firma işi bırakırsa iş emri kapanır; rücu bilgisi Muhasebe ve Finans Uzmanına gider. */
 function FirmaBirakti({ kimlik, yap }: { kimlik: string; yap: (f: () => Promise<unknown>, m?: string) => Promise<unknown> }) {
   const [g, setG] = useState('');
@@ -557,6 +568,7 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
               {e.statu === 'Tamamlandı' && tu && (['ON', 'EK', 'GR'].includes(e.is_emri_turu) || (e.is_emri_turu === 'KN' && !e.paketli)) && <><label htmlFor={`gk-${e.kimlik}`}>Garanti Kaynağı (Garanti Tanımlıysa)</label><select id={`gk-${e.kimlik}`} value={gKay[e.kimlik] ?? ''} onChange={(x) => setGKay({ ...gKay, [e.kimlik]: x.target.value })}><option value="">Seçiniz</option>{['İşçilik', 'Firma Tedariki', 'Üretici', 'Müşteri Tedariki'].map((k) => <option key={k}>{k}</option>)}</select>{/* YG-082 */}<button className="btn2 kucuk evet cerceve" onClick={() => void yap(() => istek(`/is-emri/${e.kimlik}/teknik-kabul`, { sonuc: 'Kabul', garantiKaynagi: gKay[e.kimlik] || undefined }), 'Teknik kabul kaydedildi.')}>Teknik Kabul</button></>}
               {e.statu === 'Çekinceli' && rollerim.includes('Dosya Sorumlusu') && <CekinceKarari kimlik={e.kimlik} cekince={e.cekince_aciklamasi ?? null} yap={yap} />}
               {['Kabul Bekliyor', 'Başlangıç Kontrolünde', 'Aktif', 'Çekinceli', 'Durduruldu'].includes(e.statu) && rollerim.includes('Dosya Sorumlusu') && <FirmaBirakti kimlik={e.kimlik} yap={yap} />}
+              {e.is_emri_turu === 'KN' && e.statu === 'Kabul Bekliyor' && rollerim.includes('Teknik Müdür') && <FirmaDegistir e={e} dosya={id} yap={yap} />}{/* SDL-K10 */}
               {e.statu === 'Kabul Bekliyor' && rollerim.includes('Dosya Sorumlusu') && <IslakKabul kimlik={e.kimlik} dosya={id} yap={yap} />}
           </IsEmriKarti>
         ))}
@@ -1982,7 +1994,8 @@ const KATMAN_NOTU: Record<string, string> = { 'Bölge': 'Dosyanın bölgesindeki
  * (önce uygun olanlar, sonra engelli olanlar gerekçesiyle). Tek süzgeç "Yalnız uygun olanlar" (belge geçerli ve kapasite uygun); "Aramayı Genişlet" Bölge → Komşu → Mobil
  * Ekip → Ulusal sırasıyla genişletir. Keşif iş emrinde olası branşlar ihbar özeti, bulgular ve hasar bölgesinden önceden seçilir (değiştirilebilir). YG-1539 katmanları korunur.
  */
-function FirmaAdaylari({ dosya, sec, tur }: { dosya: string; sec: (k: string) => void; tur: string }) {
+/** BRN-1 firma aday listesi; SDL-K10: dosya açılışında (Dosya Ekibini Ata) ve Teknik Müdürün Firmayı Değiştir işleminde de kullanılır. */
+export function FirmaAdaylari({ dosya, sec, tur }: { dosya: string; sec: (k: string, ad: string) => void; tur: string }) {
   const [br, setBr] = useState<{ kod: string; ad: string; bolgeFirma: number }[]>([]); const [secili, setSecili] = useState<string[]>([]); const [oneri, setOneri] = useState<string[]>([]);
   const [l, setL] = useState<{ kimlik: string; ticari_unvan: string; kapsama: string; katman: string; branslar?: string[]; bolgeDisi: boolean; sonuc: string; engeller: string[]; uyarilar: string[] }[] | null>(null); const [h, setH] = useState('');
   const [uygun, setUygun] = useState(false); const [katman, setKatman] = useState(0); const onSecildi = useRef(false);
@@ -2007,7 +2020,7 @@ function FirmaAdaylari({ dosya, sec, tur }: { dosya: string; sec: (k: string) =>
     </>}
     {!secili.length && <Aciklama>Branş seçince uygun firmalar burada listelenir.</Aciklama>}
     <SonucSatiri hata={h} />{l && l.length === 0 && <Bos m="Bu branşlarda ve katmanda firma bulunmamaktadır." adim={katman < KATMANLAR.length - 1 ? 'Aramayı Genişlet ile bir sonraki katmanı ekleyiniz.' : 'Başka branş seçiniz veya Firma Yönetimi Müdüründen firma ağının genişletilmesini isteyiniz.'} />}
-    {l && l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Firma</th><th className="sut-dar">Katman</th><th className="tutar">Mesafe</th><th className="sut-dar">Sonuç</th><th>Engel ve Uyarılar</th><th>İşlem</th></tr></thead><tbody>{l.map((f) => <tr key={f.kimlik}><td data-ad="Firma"><b>{f.ticari_unvan}</b>{f.branslar && secili.length > 1 && <div className="ince">{f.branslar.map(ad).join(', ')}</div>}</td><td data-ad="Katman" className="sut-dar">{f.katman}</td><td data-ad="Mesafe" className="tutar">{(f as { mesafeKm?: number | null }).mesafeKm != null ? `${(f as { mesafeKm?: number }).mesafeKm} km` : '—'}</td><td data-ad="Sonuç" className="sut-dar"><em className={`rozet ${durumRenk(f.sonuc)}`}>{f.sonuc}</em></td><td data-ad="Engel ve Uyarılar">{f.bolgeDisi || (f as { planlananGecikme?: boolean }).planlananGecikme || (f as { varisAsimi?: boolean }).varisAsimi ? <em className="rozet sari">Dikkat</em> : null}{[...f.engeller, ...f.uyarilar].length ? ` ${[...f.engeller, ...f.uyarilar].join(' ')}` : (f.bolgeDisi || (f as { planlananGecikme?: boolean }).planlananGecikme || (f as { varisAsimi?: boolean }).varisAsimi ? '' : '—')}</td><td data-ad="İşlem">{f.sonuc !== 'Ret' && <button className="btn2 kucuk birincil cerceve" onClick={() => sec(f.kimlik)}>Seç</button>}{f.sonuc === 'Ret' && f.engeller.some((e) => /kapasite/i.test(e)) && <KapasiteIstisnaIste dosya={dosya} firma={f.kimlik} />}</td></tr>)}</tbody></STablo></div>}</div>;
+    {l && l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Firma</th><th className="sut-dar">Katman</th><th className="tutar">Mesafe</th><th className="sut-dar">Sonuç</th><th>Engel ve Uyarılar</th><th>İşlem</th></tr></thead><tbody>{l.map((f) => <tr key={f.kimlik}><td data-ad="Firma"><b>{f.ticari_unvan}</b>{f.branslar && secili.length > 1 && <div className="ince">{f.branslar.map(ad).join(', ')}</div>}</td><td data-ad="Katman" className="sut-dar">{f.katman}</td><td data-ad="Mesafe" className="tutar">{(f as { mesafeKm?: number | null }).mesafeKm != null ? `${(f as { mesafeKm?: number }).mesafeKm} km` : '—'}</td><td data-ad="Sonuç" className="sut-dar"><em className={`rozet ${durumRenk(f.sonuc)}`}>{f.sonuc}</em></td><td data-ad="Engel ve Uyarılar">{f.bolgeDisi || (f as { planlananGecikme?: boolean }).planlananGecikme || (f as { varisAsimi?: boolean }).varisAsimi ? <em className="rozet sari">Dikkat</em> : null}{[...f.engeller, ...f.uyarilar].length ? ` ${[...f.engeller, ...f.uyarilar].join(' ')}` : (f.bolgeDisi || (f as { planlananGecikme?: boolean }).planlananGecikme || (f as { varisAsimi?: boolean }).varisAsimi ? '' : '—')}</td><td data-ad="İşlem">{f.sonuc !== 'Ret' && <button className="btn2 kucuk birincil cerceve" onClick={() => sec(f.kimlik, f.ticari_unvan)}>Seç</button>}{f.sonuc === 'Ret' && f.engeller.some((e) => /kapasite/i.test(e)) && <KapasiteIstisnaIste dosya={dosya} firma={f.kimlik} />}</td></tr>)}</tbody></STablo></div>}</div>;
 }
 
 /** YG-1070, D-135: Ek-2 kaydı; her kayıt yeni sürüm, sınır kuruma yansır; PDF kayıttan üretilir. */

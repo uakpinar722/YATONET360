@@ -5953,3 +5953,9 @@ Yat Sahibi E-posta
 Yat Sahibi Telefon		
 Yat sahibinin iletişim bilgisi yok; özet yalnız {} gönderilecek.		
 Yetkisiz kaynak · {}: {}		
+Firmayı Değiştir		
+Firmayı seçerseniz ekip tamamlanınca keşif iş emri bu firmaya kendiliğinden gönderilir. Teknik Müdür, firma kabul etmeden önce firmayı değiştirebilir. Seçmezseniz keşif iş emrini Teknik Müdür çıkarır.		
+Keşif Firması		
+Keşif Firması Seç		
+Keşif firması: {}		
+Yeni firma: {}. {} iptal edilir, aynı iş emri bu firmaya gönderilir.		
