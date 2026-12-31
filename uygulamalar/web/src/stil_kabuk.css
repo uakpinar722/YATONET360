@@ -2834,3 +2834,13 @@ table tbody tr.islem-satiri td .dugmeler { justify-content: center; }
 .ga-satir .ga-aciklama { flex: 1 1 auto; font-size: 13px; color: var(--gri, #6B7280); }
 .ga-bag { flex: none; padding: 2px 0; border: 0; background: none; color: var(--lac); font: inherit; font-size: 13.5px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .ga-bag:hover, .ga-bag:focus-visible { color: var(--brz-metin); }
+/* EKS-Y (CEO 31.12.2026): yat özetinde eksik alan dikkat çeker: açık turuncu zemin, solda turuncu ince şerit, uyarı simgeli koyu turuncu yazı ve Tamamla bağlantısı.
+   Hücreye tıklanınca Yat bilgisi düzenleme formu açılır. */
+.ad-izgara.yat-kart > .ad.ad-eksik-hucre { margin: 4px 0; padding: 8px 10px 8px 12px; background: #FFF4E5; border-left: 3px solid #E8871E; border-bottom-color: transparent; border-radius: 6px; }
+.ad-eksik-hucre.tiklanir { cursor: pointer; }
+.ad-eksik-hucre.tiklanir:hover { background: #FFEBD1; }
+.ad-eksik-hucre .ad-d { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.ad-izgara.yat-kart > .ad.ad-eksik-hucre .ad-d { font-size: 14px; }
+.ad-eksik-yazi { color: #9A4A00; font-weight: 700; }
+.ad-tamamla { padding: 0; border: 0; background: none; color: var(--lac); font: inherit; font-size: 13.5px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.ad-tamamla:hover, .ad-tamamla:focus-visible { color: #9A4A00; }
