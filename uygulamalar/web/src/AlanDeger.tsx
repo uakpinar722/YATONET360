@@ -8,17 +8,23 @@ import { DurumSatiri } from './DurumSatiri';
 const bosMu = (c: ReactNode) => c === null || c === undefined || c === false || (typeof c === 'string' && (!c.trim() || c.trim() === '—' || c.trim() === '-'));
 /** CEO 31.12.2026: bosRozet verilen ızgarada boş değer soluk "Girilmedi" yerine Tamamlanacak Bilgiler deseniyle uyumlu sarı "Eksik" rozetidir. */
 const BosRozet = createContext(false);
+/** EKS-Y (CEO 31.12.2026): eksik hücreye tıklanınca veya Tamamla bağlantısıyla ilgili düzenleme formu açılır (alan etiketi verilir). */
+const EksikTamamla = createContext<((et: string) => void) | undefined>(undefined);
 export const AD = ({ et, children, genis }: { et: string; children: ReactNode; genis?: boolean }) => {
-  const rozet = useContext(BosRozet);
+  const rozet = useContext(BosRozet); const tamamla = useContext(EksikTamamla);
   const bos = bosMu(children);
-  return <div className={`ad${genis ? ' ad-genis' : ''}${bos ? ' ad-bos' : ''}`}><span className="ad-et">{et}</span><span className="ad-ay">: </span><span className="ad-d">{bos ? (rozet ? <em className="rozet sari ad-eksik">Eksik</em> : <span className="ad-girilmedi">Girilmedi</span>) : children}</span></div>;
+  // EKS-Y (CEO 31.12.2026): eksik hücre açık turuncu zeminli, solunda turuncu şerit; değer yerine uyarı simgeli koyu turuncu yazı ve Tamamla bağlantısı.
+  if (bos && rozet) return <div className={`ad ad-bos ad-eksik-hucre${genis ? ' ad-genis' : ''}${tamamla ? ' tiklanir' : ''}`} onClick={tamamla ? () => tamamla(et) : undefined}>
+    <span className="ad-et">{et}</span><span className="ad-ay">: </span>
+    <span className="ad-d"><span className="ad-eksik-yazi"><span aria-hidden="true">⚠</span> Eksik · Girilmesi Gerekiyor</span>{tamamla && <button type="button" className="ad-tamamla" aria-label={`${et} Bilgisini Tamamla`} onClick={(e) => { e.stopPropagation(); tamamla(et); }}>Tamamla</button>}</span></div>;
+  return <div className={`ad${genis ? ' ad-genis' : ''}${bos ? ' ad-bos' : ''}`}><span className="ad-et">{et}</span><span className="ad-ay">: </span><span className="ad-d">{bos ? <span className="ad-girilmedi">Girilmedi</span> : children}</span></div>;
 };
 
 /**
  * YAN-1: alan–değer bloğu. Eksik alan varsa bloğun altında tek sarı satır: eksik alanlar madde (çip) olarak ve "Eksikleri Gir" düğmesi.
  */
-export function AlanIzgara({ children, eksik, eksikGir, sinif, bosRozet = false }: { children: ReactNode; eksik?: string[]; eksikGir?: () => void; /** CEO 31.12.2026: ek görünüm sınıfı (ör. yat-kart) */ sinif?: string; bosRozet?: boolean }) {
-  return <><BosRozet.Provider value={bosRozet}><div className={`ad-izgara${sinif ? ` ${sinif}` : ''}`}>{children}</div></BosRozet.Provider>
+export function AlanIzgara({ children, eksik, eksikGir, sinif, bosRozet = false, eksikTamamla }: { children: ReactNode; eksik?: string[]; eksikGir?: () => void; /** CEO 31.12.2026: ek görünüm sınıfı (ör. yat-kart) */ sinif?: string; bosRozet?: boolean; /** EKS-Y: eksik hücreden düzenleme formunu açar */ eksikTamamla?: (et: string) => void }) {
+  return <><BosRozet.Provider value={bosRozet}><EksikTamamla.Provider value={eksikTamamla}><div className={`ad-izgara${sinif ? ` ${sinif}` : ''}`}>{children}</div></EksikTamamla.Provider></BosRozet.Provider>
     {eksik && eksik.length > 0 && <DurumSatiri tur="dikkat" bas={`${eksik.length} bilgi girilmedi`} alanlar={eksik} dugme={eksikGir ? <button type="button" className="btn2 kucuk birincil" onClick={eksikGir}>Eksikleri Gir</button> : undefined} />}</>;
 }
 

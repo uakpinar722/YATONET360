@@ -562,6 +562,12 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
   const yatEksik = [!(d.yat.marka && d.yat.model) && 'Marka / Model', d.yat.tam_boy_m == null && 'Boy', !d.yat.govde_malzemesi && 'Gövde', tahrikEksik(d.yat.tahrik_turu) && 'Tahrik'].filter(Boolean) as string[];
   const yatTam = yatEksik.length === 0;
   const yatDuzeltAc = () => { setYTip(null); setYBayrak(null); setBoy(d.yat.tam_boy_m != null ? String(d.yat.tam_boy_m).replace('.', ',') : ''); setGovde(d.yat.govde_malzemesi ?? ''); setTahrik(d.yat.tahrik_turu ?? ''); setYatDuzelt(true); };
+  /** EKS-Y (CEO 31.12.2026): yat özetindeki eksik hücreden Yat bilgisi düzenleme formu açılır ve ilgili kutuya gidilir (bulunamazsa y-b). */
+  const YAT_EKSIK_HEDEF: Record<string, string> = { 'Yat Tipi': 'y-tp', 'Marka / Model': `ym-${id}-m`, Boy: 'y-b', 'Gövde Malzemesi': 'y-g', Tahrik: 'y-t', Bayrak: 'y-by' };
+  const yatEksikTamamla = (et: string) => {
+    if (yatTam && !yatDuzelt) yatDuzeltAc();
+    setTimeout(() => { const el = document.getElementById(YAT_EKSIK_HEDEF[et] ?? 'y-b') ?? document.getElementById('y-b'); el?.scrollIntoView({ behavior: 'smooth', block: 'center' }); el?.focus({ preventScroll: true }); }, 60);
+  };
   const ds = d.rollerim.includes('Dosya Sorumlusu');
   const sonraki = d.asama ? ASAMALAR[ASAMALAR.indexOf(d.asama) + 1] : undefined;
   const acikBekleme = d.bekleme.filter((b) => !b.kaldirilma_zamani);
@@ -680,7 +686,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
         {/* YAN-1 (CEO 30.12.2026): yat bilgisi duyarlı alan–değer ızgarasında (3 / 2 / 1 sütun, etiket üstte).
             CEO 31.12.2026: açık zeminli eşit hücreli kart ızgarası (yat-kart; etiket küçük, büyük harf ve bronz, değer koyu, hücre altında ince ayırıcı); boş değer sarı "Eksik" rozeti.
             Değerler kayıtta nasılsa öyle gösterilir (kısa veya anlamsız marka/model düzeltilmez). */}
-        <AlanIzgara sinif="yat-kart" bosRozet><AD et="Yat Tipi">{d.yat.tur}</AD><AD et="Marka / Model">{[d.yat.marka, d.yat.model].filter(Boolean).join(' ')}</AD><AD et="Boy">{d.yat.tam_boy_m != null ? `${String(d.yat.tam_boy_m).replace('.', ',')} m` : ''}</AD>
+        <AlanIzgara sinif="yat-kart" bosRozet eksikTamamla={yatEksikTamamla}><AD et="Yat Tipi">{d.yat.tur}</AD><AD et="Marka / Model">{[d.yat.marka, d.yat.model].filter(Boolean).join(' ')}</AD><AD et="Boy">{d.yat.tam_boy_m != null ? `${String(d.yat.tam_boy_m).replace('.', ',')} m` : ''}</AD>
           <AD et="Gövde Malzemesi">{d.yat.govde_malzemesi ? `${d.yat.govde_malzemesi}${d.yat.govde_eslemesi ? ` (${d.yat.govde_eslemesi.tur})` : ''}` : ''}</AD><AD et="Tahrik">{(d.yat.tahrik_turu ?? '').replace(/^azami/, 'Azami')}</AD><AD et="Bayrak">{d.yat.bayrak ?? ''}</AD></AlanIzgara>{/* CEO 31.12.2026: bayrak da ızgarada (6 alan, 3 sütunda iki tam satır) */}
         {/* YG-096: klaslı veya koda tabi yatta uyarı */}
         {(d.yat.klas_durumu === 'Evet' || d.yat.tabi_kod) && <div className="uyari" role="note">{d.yat.klas_durumu === 'Evet' ? `Klaslı yat${d.yat.klas_kurulusu ? ` (${d.yat.klas_kurulusu})` : ''}` : ''}{d.yat.klas_durumu === 'Evet' && d.yat.tabi_kod ? ' · ' : ''}{d.yat.tabi_kod ? `Tabi olunan kod: ${d.yat.tabi_kod}` : ''}. Onarımda sörveyör katılımı gerekir; klas kuruluşuna en az 48 saat önce bildirim yapınız.</div>}
@@ -691,14 +697,16 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
               Bayrak · kaynak; Kalıp ölçüleri; tek "Yat Bilgisini Kaydet" (marka-model ve teknik bilgiler aynı uç noktaya tek istekte gider), ardından Vazgeç. */}
           <MarkaModelAlani id={`ym-${id}`} deger={yMarka} degis={setYMarka} mevcut={{ marka: d.yat.marka, model: d.yat.model }}
             ucuncu={<div><label htmlFor="y-tp">Yat Tipi</label><select id="y-tp" value={yTip ?? d.yat.tur ?? ''} onChange={(e) => setYTip(e.target.value)}><option value="">Seçiniz</option>{[...new Set([...(d.yat.tur && !yatTurleri.includes(d.yat.tur) ? [d.yat.tur] : []), ...yatTurleri])].map((x) => <option key={x}>{x}</option>)}</select></div>} />
-          <div className="form-uc">
+          {/* YKE-1 (CEO 31.12.2026): kutular eşit genişlik ve 48px yükseklikte; ek kutu (Diğer) satırı kaydırmasın diye etiketler büyümez, Diğer Kaynak kendi hücresinde. */}
+          <div className="form-uc yat-duzen kisa-etiket">
             <div><label htmlFor="y-b">Boy (m)</label><input id="y-b" inputMode="decimal" value={boy} onChange={(e) => setBoy(e.target.value)} /></div>
             <div><label htmlFor="y-g">Gövde</label><select id="y-g" value={govde} onChange={(e) => setGovde(e.target.value)}><option value="">Seçiniz</option>{['Fiber', 'Ahşap', 'Çelik', 'Alüminyum'].map((x) => <option key={x}>{x}</option>)}</select></div>
             <div><label htmlFor="y-t">Tahrik</label><TahrikSecimi id="y-t" deger={tahrik} degis={setTahrik} digerBos={setYTahrikBos} /></div>
           </div>
-          <div className="form-uc">
+          <div className="form-uc yat-duzen">
             <div><label htmlFor="y-by">Bayrak</label><UlkeSecimi id="y-by" deger={yBayrak ?? d.yat.bayrak ?? ''} degis={setYBayrak} />{/* LST-1 */}</div>
-            <div><label htmlFor="y-k">Boy ve Gövde Bilgisi Nereden Alındı?</label><select id="y-k" value={kaynak.startsWith('Diğer') ? 'Diğer' : kaynak} onChange={(e) => setKaynak(e.target.value === 'Diğer' ? 'Diğer: ' : e.target.value)}>{['Ruhsat', 'Telefon (kaptan / yat sahibi)', 'Teknik Uzman keşfi', 'Diğer'].map((x) => <option key={x}>{x}</option>)}</select>{kaynak.startsWith('Diğer') && <><label htmlFor="y-kd">Diğer Kaynak</label><input id="y-kd" required placeholder="Bilginin kaynağını yazınız" value={kaynak.replace(/^Diğer:? ?/, '')} onChange={(e) => setKaynak(`Diğer: ${e.target.value}`)} /></>}</div>
+            <div><label htmlFor="y-k">Boy ve Gövde Bilgisi Nereden Alındı?</label><select id="y-k" value={kaynak.startsWith('Diğer') ? 'Diğer' : kaynak} onChange={(e) => setKaynak(e.target.value === 'Diğer' ? 'Diğer: ' : e.target.value)}>{['Ruhsat', 'Telefon (kaptan / yat sahibi)', 'Teknik Uzman keşfi', 'Diğer'].map((x) => <option key={x}>{x}</option>)}</select></div>
+            {kaynak.startsWith('Diğer') && <div><label htmlFor="y-kd">Diğer Kaynak</label><input id="y-kd" required placeholder="Bilginin kaynağını yazınız" value={kaynak.replace(/^Diğer:? ?/, '')} onChange={(e) => setKaynak(`Diğer: ${e.target.value}`)} /></div>}
           </div>
           {/* KLP-1 (CEO 31.12.2026): "Kalıp" terimi anlaşılmıyordu; etiket önce genel adı söyler, ? açıklaması belgede nasıl yazdığını anlatır. İkisi isteğe bağlı. */}
           <div className="form-uc"><div><label htmlFor="y-gn">Genişlik (Kalıp, m) <span className="istege-bagli">(İsteğe Bağlı)</span> <SoruIpucu metin={KALIP_GENISLIK_YARDIM} etiket="Genişlik" /></label><input id="y-gn" inputMode="decimal" value={gnsl} onChange={(e) => setGnsl(e.target.value)} /></div><div><label htmlFor="y-dr">Derinlik (Kalıp, m) <span className="istege-bagli">(İsteğe Bağlı)</span> <SoruIpucu metin={KALIP_DERINLIK_YARDIM} etiket="Derinlik" /></label><input id="y-dr" inputMode="decimal" value={drn} onChange={(e) => setDrn(e.target.value)} /></div></div>

@@ -2834,3 +2834,26 @@ table tbody tr.islem-satiri td .dugmeler { justify-content: center; }
 .ga-satir .ga-aciklama { flex: 1 1 auto; font-size: 13px; color: var(--gri, #6B7280); }
 .ga-bag { flex: none; padding: 2px 0; border: 0; background: none; color: var(--lac); font: inherit; font-size: 13.5px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .ga-bag:hover, .ga-bag:focus-visible { color: var(--brz-metin); }
+/* EKS-Y (CEO 31.12.2026): yat özetinde eksik alan dikkat çeker: açık turuncu zemin, solda turuncu ince şerit, uyarı simgeli koyu turuncu yazı ve Tamamla bağlantısı.
+   Hücreye tıklanınca Yat bilgisi düzenleme formu açılır. */
+.ad-izgara.yat-kart > .ad.ad-eksik-hucre { margin: 4px 0; padding: 8px 10px 8px 12px; background: #FFF4E5; border-left: 3px solid #E8871E; border-bottom-color: transparent; border-radius: 6px; }
+.ad-eksik-hucre.tiklanir { cursor: pointer; }
+.ad-eksik-hucre.tiklanir:hover { background: #FFEBD1; }
+.ad-eksik-hucre .ad-d { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.ad-izgara.yat-kart > .ad.ad-eksik-hucre .ad-d { font-size: 14px; }
+.ad-eksik-yazi { color: #9A4A00; font-weight: 700; }
+.ad-tamamla { padding: 0; border: 0; background: none; color: var(--lac); font: inherit; font-size: 13.5px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.ad-tamamla:hover, .ad-tamamla:focus-visible { color: #9A4A00; }
+/* YKE-1 (CEO 31.12.2026): Yat bilgisi düzenleme formunda bütün kutular aynı yükseklik (48px) ve aynı hücre genişliğinde. Bir hücrede altta ek kutu açılınca
+   (Tahrik Diğer) komşu etiketler büyüyüp kutuları aşağı itmesin; kutular satırın üstünden hizalanır. Bayrak (liste kutusu) ve zengin seçim de 48px. */
+/* Kısa etiketli satır (Boy, Gövde, Tahrik): üstten hizalı, etiket büyümez; Tahrik altında Diğer kutusu açılınca komşular kaymaz.
+   Uzun etiketli satır (Bayrak, "Boy ve Gövde Bilgisi Nereden Alındı?", Diğer Kaynak): hücreler satır boyunca uzar, uzun etiket iki satıra sarsa da kutular aynı alt hizada. */
+.form-uc.yat-duzen.kisa-etiket { align-items: start; }
+.form-uc.yat-duzen.kisa-etiket > div > label:first-child { flex: 0 0 auto; }
+.form-uc.yat-duzen:not(.kisa-etiket) { align-items: stretch; }
+.form-uc.yat-duzen > div > :is(input, select, .liste-kutusu, .tahrik-secimi, .zs) { width: 100%; box-sizing: border-box; margin-top: 0; }
+.form-uc.yat-duzen .liste-kutusu > input, .form-uc.yat-duzen .tahrik-secimi > select { width: 100%; }
+.zs-dugme { box-sizing: border-box; height: 48px; min-height: 48px; padding-top: 0; padding-bottom: 0; }
+/* Liste kutusunda elle yazarken "Listeye Dön" kutunun altında yetim kalmaz ve satırı kaydırmaz: kutunun sağ içinde küçük bağlantı. */
+.liste-kutusu:has(> .kucuk-bag) > input { padding-right: 116px; }
+.liste-kutusu > .kucuk-bag { position: absolute; right: 8px; top: 24px; transform: translateY(-50%); margin: 0; min-height: 30px; padding: 2px 10px; font-size: 13px; }
