@@ -29,9 +29,15 @@ export function UretenSec({ dosya, deger, degisti, kimlik }: { dosya: string; de
   </select></>;
 }
 
-/** YG-004, YG-384: iş emrine bağlı kayıtların tek görünümü. */
-export function Izlenebilirlik({ isEmri }: { isEmri: string }) {
+/** YG-004, YG-384: iş emrine bağlı kayıtların tek görünümü. IEK-1 (CEO 31.12.2026): panel verilirse açılır kutu değil, kartın içinde açılan düz bölümdür. */
+export function Izlenebilirlik({ isEmri, panel }: { isEmri: string; panel?: boolean }) {
   const [v, setV] = useState<Iz | null>(null); const [h, setH] = useState('');
+  useEffect(() => { if (panel && !v) void istek<Iz>(`/is-emri/${isEmri}/izlenebilirlik`).then(setV).catch((x) => setH(x.message)); }, [panel, isEmri]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (panel) return <div className="ie-panel"><div className="ie-panel-bas">İzlenebilirlik</div><Talimat b="İzlenebilirlik" />
+    {h && <div className="hata" role="alert">{h}</div>}
+    {!v && !h && <div className="not">Yükleniyor.</div>}
+    {v && <dl className="ozet-tanim">{BASLIK.map(([k, bb]) => <div key={k} className="ot-satir"><dt>{bb}</dt><dd>{v[k].length ? v[k].map((x) => [x.no, x.ad, x.durum ?? x.sonuc, x.sinir_disi ? 'Sınır Dışı' : null].filter(Boolean).join(' · ')).join('; ') : 'Kayıt yok'}</dd></div>)}</dl>}
+  </div>;
   return <details onToggle={(e) => { if ((e.target as HTMLDetailsElement).open && !v) void istek<Iz>(`/is-emri/${isEmri}/izlenebilirlik`).then(setV).catch((x) => setH(x.message)); }}><summary>İzlenebilirlik</summary><Talimat b="İzlenebilirlik" />
     {h && <div className="hata" role="alert">{h}</div>}
     {v && BASLIK.map(([k, b]) => <div key={k}><b>{b}</b>: {v[k].length ? v[k].map((x) => [x.no, x.ad, x.durum ?? x.sonuc, x.sinir_disi ? 'Sınır Dışı' : null].filter(Boolean).join(' · ')).join('; ') : 'Kayıt yok'}</div>)}

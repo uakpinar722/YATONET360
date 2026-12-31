@@ -546,30 +546,21 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
       <Blok baslik="İş Emirleri">
         {v.isEmirleri.length === 0 && <div className="not">İş emri bulunmamaktadır.<div className="ilk-adim">{/* BRN-1: ipucu iş emri türüne göre */}{iskrtYazar ? (ie.tur === 'KN' ? 'İlk adım: Firmayı seçip mali limiti yazınız; firma keşfe gider, Teknik Rapor ve Fiyat Teklifi gönderir.' : ie.tur === 'GR' ? 'İlk adım: Ana iş emrini ve firmayı seçip garanti ve düzeltme işini Firmaya Gönder ile açınız.' : 'İlk adım: Onaylı tekliften iş emrini Firmaya Gönder ile açınız.') : 'Dosyanın ilk iş emri keşif iş emridir; Teknik Müdür açar.'}</div></div>}
         {v.isEmirleri.map((e) => (
-          <div key={e.kimlik} className="soru">
-            {/* YAN-1 (CEO 30.12.2026): iş emri ayrıntısı noktalı tek satır yerine alan–değer ızgarasında (3 / 2 / 1 sütun); boş alan yazılmaz. */}
-            <div className="ad-izgara oz-liste tam"><AD et="İş Emri No">{e.is_emri_no}</AD><AD et="Firma">{e.firma}</AD><AD et="Statü"><em className={`rozet ${durumRenk(e.statu)}`}>{e.statu}</em>{onaydaMi(e.statu) && <OnayBekleyen kimlik={e.kimlik} />}</AD>
-              <AD et="Bağlı Olduğu İş Emri">{e.ana_is_emri_ref ? v.isEmirleri.find((a) => a.kimlik === e.ana_is_emri_ref)?.is_emri_no : null}</AD>
-              <AD et={e.is_emri_turu === 'KN' ? 'Keşif Paketi' : 'İş Paketi'}>{e.paket_statusu}</AD><AD et="Firma Yanıtı">{e.firma_yaniti}</AD>{/* YG-889 */}
-              <AD et="Namına">{e.namina}</AD>{/* YG-323 */}
-              <AD et="Mali Limit">{e.mali_limit !== null && e.mali_limit !== undefined ? `${eur(e.mali_limit)}${(e.limit_surumu ?? 0) > 1 ? ` (Limit Sürümü ${e.limit_surumu})` : ''}` : null}</AD></div>
-            <div className="dugmeler">
+          <IsEmriKarti key={e.kimlik} e={e} ana={e.ana_is_emri_ref ? v.isEmirleri.find((a) => a.kimlik === e.ana_is_emri_ref)?.is_emri_no ?? null : null}
+            saha={!['Taslak', 'İç Onayda', 'İptal', 'Yerine Geçti'].includes(e.statu) && !(e.paketli && ['Tamamlandı', 'Kapalı'].includes(e.statu))} /* İZL-6: iptal edilen ve keşif paketiyle tamamlanan keşif iş emrinde saha denetimi yok; kapalı işte karne kayıtları yapılabilir */
+            iz={!['Taslak', 'İptal'].includes(e.statu)}
+            kapat={e.statu === 'Tamamlandı' && rollerim.includes('Dosya Sorumlusu') ? () => { if (window.confirm(`${e.is_emri_no} iş emri kapatılsın mı? Kapatılan iş emri yeniden açılmaz.`)) void yap(() => istek(`/is-emri/${e.kimlik}/kapat`, {}), 'İş emri kapatıldı.'); } : undefined}>
               {e.aski && (rollerim.includes('Dosya Sorumlusu') || roller.includes('Operasyon Müdürü')) && <AskiKarari aski={e.aski} yap={yap} />}
               {e.is_emri_turu === 'KN' && e.statu === 'Taslak' && rollerim.includes('Dosya Sorumlusu') && <button className="btn2 kucuk birincil" onClick={() => void yap(() => istek(`/is-emri/${e.kimlik}/firmaya-gonder`, {}), 'Keşif iş emri firmaya gönderildi.')}>Firmaya Gönder</button>}
               {e.statu === 'Başlangıç Kontrolünde' && (tu || rollerim.includes('Saha Koordinatörü') || rollerim.includes('Teknik Müdür')) && <BaslangicKontrolu kimlik={e.kimlik} yap={yap} />}
               {['Aktif', 'Tamamlandı'].includes(e.statu) && (tu || rollerim.includes('Saha Koordinatörü')) && <IlerlemeDogrula isEmri={e.kimlik} />}
-              {!['Taslak', 'İç Onayda', 'İptal', 'Yerine Geçti'].includes(e.statu) && !(e.paketli && ['Tamamlandı', 'Kapalı'].includes(e.statu)) && <SahaKayitlari isEmri={e.kimlik} />}{/* İZL-6: iptal edilen ve keşif paketiyle tamamlanan keşif iş emrinde saha denetimi yok; kapalı işte karne kayıtları yapılabilir */}
-              {!['Taslak', 'İptal'].includes(e.statu) && <Izlenebilirlik isEmri={e.kimlik} />}
               {e.statu === 'Tamamlandı' && tu && (['ON', 'EK', 'GR'].includes(e.is_emri_turu) || (e.is_emri_turu === 'KN' && !e.paketli)) && <><label htmlFor={`gk-${e.kimlik}`}>Garanti Kaynağı (Garanti Tanımlıysa)</label><select id={`gk-${e.kimlik}`} value={gKay[e.kimlik] ?? ''} onChange={(x) => setGKay({ ...gKay, [e.kimlik]: x.target.value })}><option value="">Seçiniz</option>{['İşçilik', 'Firma Tedariki', 'Üretici', 'Müşteri Tedariki'].map((k) => <option key={k}>{k}</option>)}</select>{/* YG-082 */}<button className="btn2 kucuk evet cerceve" onClick={() => void yap(() => istek(`/is-emri/${e.kimlik}/teknik-kabul`, { sonuc: 'Kabul', garantiKaynagi: gKay[e.kimlik] || undefined }), 'Teknik kabul kaydedildi.')}>Teknik Kabul</button></>}
-              {e.statu === 'Tamamlandı' && rollerim.includes('Dosya Sorumlusu') && <button className="btn2 kucuk" onClick={() => void yap(() => istek(`/is-emri/${e.kimlik}/kapat`, {}))}>Kapat</button>}
               {e.statu === 'Çekinceli' && rollerim.includes('Dosya Sorumlusu') && <CekinceKarari kimlik={e.kimlik} cekince={e.cekince_aciklamasi ?? null} yap={yap} />}
               {['Kabul Bekliyor', 'Başlangıç Kontrolünde', 'Aktif', 'Çekinceli', 'Durduruldu'].includes(e.statu) && rollerim.includes('Dosya Sorumlusu') && <FirmaBirakti kimlik={e.kimlik} yap={yap} />}
               {e.statu === 'Kabul Bekliyor' && rollerim.includes('Dosya Sorumlusu') && <IslakKabul kimlik={e.kimlik} dosya={id} yap={yap} />}
-            </div>
-          </div>
+          </IsEmriKarti>
         ))}
-        {/* İZL-2, GRD-1 A: iş emri çıkaramayan kullanıcıya form yerine tek satır yönlendirme */}
-        {!ieTurleri.length && v.isEmirleri.length > 0 && <Aciklama>İş emrini dosyanın Teknik Müdürü çıkarır.</Aciklama>}
+        {/* İZL-2, GRD-1 A, IEK-1 (CEO 31.12.2026): "İş emrini dosyanın Teknik Müdürü çıkarır." bilgisi bölüm başlığındaki ? açıklamasına taşındı. */}
         {iskrtYazar && ieTurleri.length > 0 && <>
           <div className="yan"><label htmlFor="e-t">Tür</label><select id="e-t" value={ie.tur} onChange={(x) => setIe({ ...ie, tur: x.target.value })}>{/* DNT-134: yalnız çıkarabileceği türler listelenir (İSE-1: bütün türler Teknik Müdürde); önceden seçilebilip 403 alınıyordu */ izinliIsEmriTurleri(iskrtYazar, v.isEmirleri.length > 0).map(([a, b]) => <option key={a} value={a}>{b}</option>)}</select>
           {ie.tur === 'KN' && v.isEmirleri.filter((e) => e.is_emri_turu === 'KN' && !['Tamamlandı', 'Kapalı', 'İptal', 'Yerine Geçti'].includes(e.statu)).map((e) => <div key={`ea-${e.kimlik}`} className="uyari" role="note">Dosyada açık keşif iş emri var: {e.is_emri_no} ({e.statu}); yenisi açılmaz, gerekiyorsa önce onu iptal ediniz.</div>)}{/* T3-003, T3-031: tamamlanan keşif açık sayılmaz */}{/* DMO-13 */}
@@ -1422,6 +1413,30 @@ export function MahsupItirazlari() {
 }
 
 /** YG-840, YG-1418, YG-353 mahsup önerisi; YG-842 malzeme avansı. */
+/**
+ * IEK-1 (CEO 31.12.2026): iş emri kartı. Alan ızgarası ve karışık düğmeler yerine: başlık satırı (iş emri no kalın · firma, sağda statü rozeti),
+ * altında tek satırlık özet (paket durumu · firma yanıtı · namına · mali limit), duruma özel işlemler, en altta sağa yaslı düğme satırı:
+ * birincil Saha Kayıtları, ikincil İzlenebilirlik (açılır kutu değil; kartın içinde açılır), gerçek kapatma işlemi kırmızı çerçeveli ve onay sorar.
+ */
+function IsEmriKarti({ e, ana, saha, iz, kapat, children }: { e: Kayitlar['isEmirleri'][number]; ana: string | null; saha: boolean; iz: boolean; kapat?: () => void; children: ReactNode }) {
+  const [panel, setPanel] = useState<'' | 'saha' | 'iz'>('');
+  const limit = e.mali_limit !== null && e.mali_limit !== undefined ? `Mali Limit ${eur(e.mali_limit)}${(e.limit_surumu ?? 0) > 1 ? ` (Limit Sürümü ${e.limit_surumu})` : ''}` : null;
+  const ozet = [ana && `Bağlı Olduğu İş Emri: ${ana}`, e.paket_statusu && `${e.is_emri_turu === 'KN' ? 'Keşif Paketi' : 'İş Paketi'}: ${e.paket_statusu}`, e.firma_yaniti && `Firma Yanıtı: ${e.firma_yaniti}` /* YG-889 */, e.namina && `Namına: ${e.namina}` /* YG-323 */, limit].filter(Boolean) as string[];
+  const ac = (p: 'saha' | 'iz') => setPanel(panel === p ? '' : p);
+  return <div className="ie-kart">
+    <div className="ie-bas"><span className="ie-kimlik"><b>{e.is_emri_no}</b>{e.firma ? <> · {e.firma}</> : null}</span><span className="ie-statu"><em className={`rozet ${durumRenk(e.statu)}`}>{e.statu}</em>{onaydaMi(e.statu) && <OnayBekleyen kimlik={e.kimlik} />}</span></div>
+    {ozet.length > 0 && <div className="ie-ozet">{ozet.join(' · ')}</div>}
+    <div className="ie-islemler">{children}</div>
+    {(saha || iz || kapat) && <div className="dugmeler sag ie-dugmeler">
+      {saha && <button type="button" className="btn2 kucuk birincil" aria-expanded={panel === 'saha'} onClick={() => ac('saha')}>Saha Kayıtları</button>}
+      {iz && <button type="button" className="btn2 kucuk" aria-expanded={panel === 'iz'} onClick={() => ac('iz')}>İzlenebilirlik</button>}
+      {kapat && <button type="button" className="btn2 kucuk hayir cerceve" onClick={kapat}>İş Emrini Kapat</button>}
+    </div>}
+    {panel === 'saha' && saha && <SahaKayitlari isEmri={e.kimlik} acik />}
+    {panel === 'iz' && iz && <Izlenebilirlik isEmri={e.kimlik} panel />}
+  </div>;
+}
+
 function MahsupAvans({ dosya, isEmirleri, yap }: { dosya: string; isEmirleri: { kimlik: string; is_emri_no: string; kurulus_ref: string; ticari_unvan: string }[]; yap: (f: () => Promise<unknown>, m?: string) => Promise<void> }) {
   const [e, setE] = useState(''); const [tur, setTur] = useState('Garanti Masrafı'); const [t, setT] = useState(''); const [a, setA] = useState(''); const [bl, setBl] = useState('');
   const sayi = sayiOku(t); const ie = isEmirleri.find((x) => x.kimlik === e);
