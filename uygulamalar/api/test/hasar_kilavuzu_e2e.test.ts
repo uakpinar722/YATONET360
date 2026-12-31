@@ -557,13 +557,13 @@ describe('Sigortalı hasar dosyası kılavuzu (DNT-21): ihbardan arşive, R01 de
     // 71. Firma faturasını bildirimdeki tarihle girer; kur firmadan alınmaz, bildirimdeki kur yazılır (EKSD-10, DNT-22b).
     const ff69 = ok(await o.ist('POST', `/api/firma-portal/hakedis/${S.hakedis}/fatura`, f, { no: 'FRM2026000000001', tarih: bugunT }), '#71 firma faturası');
     beklenen(71, ff69.kur === kur && Number((await o.sup.query(`SELECT firma_fatura_kuru FROM hakedis WHERE kimlik = $1`, [S.hakedis])).rows[0].firma_fatura_kuru) === kur, `firma faturasının kuru bildirimdeki kur değil (${ff69.kur})`);
-    // 72. F4: doğrulanmış hakediş ve girilmiş firma faturasıyla ödeme talimatı dosyanın Muhasebe ve Finans Uzmanı adına kendiliğinden hazırlanır; TİD yalnız onaylar.
+    // 72. F4: doğrulanmış hakediş ve girilmiş firma faturasıyla ödeme talimatı dosyanın Muhasebe ve Finans Uzmanı adına kendiliğinden hazırlanır; TİD onayı yalnız eşik üstünde (SDL-K16).
     S.talimat = ff69.talimat as string | undefined;
     if (!beklenen(72, Boolean(S.talimat), 'F4: ödeme talimatı kendiliğinden hazırlanmadı')) throw new Error('talimat');
     const hazirlayan = (await o.sup.query(`SELECT hazirlayan_ref FROM odeme_talimati WHERE kimlik = $1`, [S.talimat])).rows[0].hazirlayan_ref as string;
     beklenen(72, hazirlayan === K[S.ticari ?? 'hud'], 'ödeme talimatını dosyanın Muhasebe ve Finans Uzmanı hazırlamadı');
-    const k70 = await kartDusmeli(72, 'Firma Ödeme Talimatı', S.talimat, ['tid'], 'Ödeme Talimatı');
-    if (k70) await karar(72, k70.kimlik, 'tid', 'Onayla', 'Ödeme Talimatı');
+    // SDL-K16 (CEO 31.12.2026): talimat 5.000,00 EUR'yu aşmadığından TİD onay adımı kalktı; talimat kendiliğinden ödemeye hazır olur.
+    beklenen(72, !(await kartAl('Firma Ödeme Talimatı', S.talimat)), 'eşik altı talimatta TİD onay kartı açıldı');
     const tal = async () => (await o.sup.query(`SELECT durum FROM odeme_talimati WHERE kimlik = $1`, [S.talimat])).rows[0].durum as string;
     beklenen(72, (await tal()) === 'Onaylandı', `talimat ${await tal()} (kılavuz: ödemeye hazır)`);
     // 73. Plan tarihi gelmediği için HUD acil istisna ister (koşullu); TİD Onaya Gönder, GMY Onayla. Talimatı hazırlayan ödemeyi kaydedemez; diğer uzman banka referansıyla Ödendi kaydeder.

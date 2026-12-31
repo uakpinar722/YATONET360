@@ -1315,13 +1315,17 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
       let mahsup = 0; const dusum: { kimlik: string; t: number }[] = [];
       for (const m of ml) { const t = R2(Math.min(Number(m.kalan_eur), R2(odenebilir - mahsup))); if (t <= 0) break; dusum.push({ kimlik: m.kimlik, t }); mahsup = R2(mahsup + t); }
       const tut = R2(odenebilir - mahsup);
-      const r = (await odemeTalimatiKayitEkle(c, { hakedis_ref: id, kurulus_ref: h.kurulus_ref, tutar_eur: tut, mahsup_eur: mahsup, tutulan_eur: tutulan, planlanan_tarih: gun(plan.tarih), tahsilata_bagli: plan.tahsilataBagli, hazirlayan_ref: o.kullanici, durum: tut > 0 ? 'İç Onayda' : 'Ödendi', odeme_zamani: tut > 0 ? null : new Date() }, ['kimlik'])).rows[0];
+      // SDL-K16 (CEO 31.12.2026): talimat tutarı odeme_talimati_tid_esik_eur (0703, 5.000,00 EUR) eşiğini aşmıyorsa Ticari İşler Direktörü kartı açılmaz, talimat
+      // doğrudan Onaylandı olur. Görev ayrılığı aynen kalır: ödendi kaydını talimatı hazırlayan ve teknik kabulü veren dışında bir kişi girer (odeme.ts).
+      const esikAlti = tut > 0 && R2(tut) <= R2(Number((await c.query(`SELECT deger FROM sistem_parametresi WHERE kod = 'odeme_talimati_tid_esik_eur'`)).rows[0]?.deger ?? 5000));
+      const r = (await odemeTalimatiKayitEkle(c, { hakedis_ref: id, kurulus_ref: h.kurulus_ref, tutar_eur: tut, mahsup_eur: mahsup, tutulan_eur: tutulan, planlanan_tarih: gun(plan.tarih), tahsilata_bagli: plan.tahsilataBagli, hazirlayan_ref: o.kullanici, durum: tut > 0 ? (esikAlti ? 'Onaylandı' : 'İç Onayda') : 'Ödendi', odeme_zamani: tut > 0 ? null : new Date() }, ['kimlik'])).rows[0];
       for (const m of dusum) { await hakedisMahsubuGuncelleKalanEur2(c, [m.kimlik, m.t]); await c.query(`INSERT INTO talimat_mahsubu (talimat_ref, mahsup_ref, tutar_eur) VALUES ($1,$2,$3)`, [r.kimlik, m.kimlik, m.t]); }
       if (tut > 0) {
         await c.query(`UPDATE hakedis SET statu = 'Ödeme Talimatında' WHERE kimlik = $1`, [id]);
-        await kartAc(c, { tur: 'Firma Ödeme Talimatı', baslik: `${h.hakedis_no} · Ödeme Talimatı`, ozet: `${tutar(tut)} EUR${mahsup ? ` · Mahsup: ${tutar(mahsup)} EUR` : ''}${tutulan ? ` · Tutulan: ${tutar(tutulan)} EUR` : ''}`, tutar: tut, hazirlayan: o.kullanici, zincir: [await rolId(c, 'Ticari İşler Direktörü')], ayrik: h.teknik_kabul_eden_ref ? [h.teknik_kabul_eden_ref] : [], nesneTuru: 'Ödeme Talimatı', nesneKimligi: r.kimlik });
+        if (esikAlti) await izYaz(c, { aktor: o.kullanici, eylem: 'Ödeme Talimatı Onaysız (Eşik Altı)', nesneTuru: 'Ödeme Talimatı', nesneKimligi: r.kimlik, yeni: { tutar: tut, hakedis: h.hakedis_no }, gerekce: 'SDL-K16: tutar eşiği aşmıyor; Ticari İşler Direktörü onayı istenmez', sonuc: 'Başarılı' });
+        else await kartAc(c, { tur: 'Firma Ödeme Talimatı', baslik: `${h.hakedis_no} · Ödeme Talimatı`, ozet: `${tutar(tut)} EUR${mahsup ? ` · Mahsup: ${tutar(mahsup)} EUR` : ''}${tutulan ? ` · Tutulan: ${tutar(tutulan)} EUR` : ''}`, tutar: tut, hazirlayan: o.kullanici, zincir: [await rolId(c, 'Ticari İşler Direktörü')], ayrik: h.teknik_kabul_eden_ref ? [h.teknik_kabul_eden_ref] : [], nesneTuru: 'Ödeme Talimatı', nesneKimligi: r.kimlik });
       } else { await hakedisSonuc(c, id); await maliKapanisGorevi(c, h.dosya_ref); } // T3-230: tamamı mahsupla ödenen hakedişte de kapanış yolu işler
-      return { kimlik: r.kimlik, planlanan: gun(plan.tarih), tahsilataBagli: plan.tahsilataBagli, tutar: tut, mahsup, tutulan };
+      return { kimlik: r.kimlik, planlanan: gun(plan.tarih), tahsilataBagli: plan.tahsilataBagli, tutar: tut, mahsup, tutulan, durum: tut > 0 ? (esikAlti ? 'Onaylandı' : 'İç Onayda') : 'Ödendi' };
     });
   };
   s.post('/hakedis/:id/odeme-talimati', oturumlu, async (i, y) => talimatVer(i, y));

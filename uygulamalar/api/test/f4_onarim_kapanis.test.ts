@@ -242,7 +242,7 @@ describe('F4: paketli sigortalı dosya onarımdan arşive', () => {
     expect((await o.ist('GET', `/api/dosya/${S.dosya}/kapanis-ozeti`, ds)).json().maliBekleyen.length).toBeGreaterThan(0);
   });
 
-  it('(h)(j)(g) proforma teklifle aynı tutarda onaysız; firma faturası girilince ödeme talimatı kendiliğinden, TİD onaylar; ödemeyle dosya kendiliğinden Kapalı ve arşivde', async () => {
+  it('(h)(j)(g) proforma teklifle aynı tutarda onaysız; firma faturası girilince ödeme talimatı kendiliğinden, eşik altında TİD onayı yok (SDL-K16); ödemeyle dosya kendiliğinden Kapalı ve arşivde', async () => {
     const tsK = (await dosya()).ticari_sorumlu_ref as string; const ts = tsK === o.K.ts ? 'ts' : 'ts2'; const diger = ts === 'ts' ? 'ts2' : 'ts';
     const p = await o.ist('POST', `/api/teklif/${S.teklif}/proforma`, await o.gir(ts));
     expect(p.statusCode, p.body).toBe(200); expect(p.json().onay).toBe('Gerekmedi'); S.proforma = p.json().kimlik;
@@ -257,9 +257,9 @@ describe('F4: paketli sigortalı dosya onarımdan arşive', () => {
     expect((await dosya()).statu).toBe('Teknik Kapalı'); // firma ödemesi bekleniyor
     const ff = await o.ist('POST', `/api/firma-portal/hakedis/${S.hakedis}/fatura`, firmaC, { no: 'FRM2026000000041', tarih: bugunT });
     expect(ff.statusCode, ff.body).toBe(200); expect(ff.json().talimat).toBeTruthy(); S.talimat = ff.json().talimat;
-    expect((await satir('odeme_talimati', S.talimat!))).toMatchObject({ hazirlayan_ref: tsK, durum: 'İç Onayda' });
-    const k = (await kartlar('Firma Ödeme Talimatı', S.talimat!))[0];
-    expect(await o.zincirYurut(k.kimlik)).toEqual(['Ticari İşler Direktörü']);
+    // SDL-K16: 5.000,00 EUR'yu aşmayan talimat TİD kartı açılmadan Onaylandı olur; hazırlayan ile ödendi kaydını giren ayrı kişi kuralı aşağıda aynen sınanır.
+    expect((await satir('odeme_talimati', S.talimat!))).toMatchObject({ hazirlayan_ref: tsK, durum: 'Onaylandı' });
+    expect(await kartlar('Firma Ödeme Talimatı', S.talimat!)).toEqual([]);
     // Plan tarihi gelmediğinden acil ödeme istisnası (koşullu kalır): uzman ister, TİD ve GMY onaylar.
     expect((await o.ist('POST', `/api/odeme-talimati/${S.talimat}/acil`, await o.gir(diger), { gerekce: 'Firma nakit ihtiyacı; deneme' })).statusCode).toBe(200);
     await o.zincirYurut((await kartlar('Acil Ödeme İstisnası', S.talimat!))[0].kimlik);

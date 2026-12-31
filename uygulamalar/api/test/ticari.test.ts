@@ -25,6 +25,7 @@ const dosya = async (m = 'Bireysel Müşteri') => { await o.sup.query(`UPDATE do
 
 beforeAll(async () => {
   o = await ortamKur('yatonet360_test16', KADRO);
+  await o.sup.query(`UPDATE sistem_parametresi SET deger = 0 WHERE kod = 'odeme_talimati_tid_esik_eur'`); // SDL-K16: bu dosya ödeme talimatı ikili onayını sınar; eşik 0 ile eski davranış korunur
   firma = (await o.ist('POST', '/api/firma', await o.gir('sc'), { unvan: 'Hakediş Firma', rol: 'Çözüm Ortağı' })).json().kimlik;
   await o.agaKabul(firma);
   const fk = (await o.sup.query(`SELECT kimlik FROM kullanici_hesabi WHERE e_posta = 'firma@deneme.yatonet.local'`)).rows[0].kimlik;

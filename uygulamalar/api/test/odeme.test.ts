@@ -27,6 +27,7 @@ const belge = async (d: string) => (await o.sup.query(`INSERT INTO belge (ad, be
 
 beforeAll(async () => {
   o = await ortamKur('yatonet360_test36', KADRO);
+  await o.sup.query(`UPDATE sistem_parametresi SET deger = 0 WHERE kod = 'odeme_talimati_tid_esik_eur'`); // SDL-K16: bu dosya TİD onay zincirini sınar; eşik 0 ile eski davranış korunur
   firma = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, olusturan_ref) VALUES ('S-OD','Ödeme Firma','Çözüm Ortağı',$1) RETURNING kimlik`, [o.K.ds])).rows[0].kimlik;
   await o.sup.query(`INSERT INTO banka_hesabi (kurulus_ref, iban, durum, giren_ref) VALUES ($1,$2,'Geçerli',$3)`, [firma, IBAN, o.K.ds]);
   await o.sup.query(`INSERT INTO sicil_belgesi (kurulus_ref, tur, gecerlilik_bitis, kontrol_eden_ref) VALUES ($1,'SGK Borcu Yoktur Yazısı','2099-01-01',$2), ($1,'Vergi Borcu Yoktur Yazısı','2099-01-01',$2)`, [firma, o.K.ds]);
@@ -52,6 +53,24 @@ describe('ödeme listesi (YG-830)', () => {
     const ia = (await talimatYap(a.h)).json().kimlik; const ib = (await talimatYap(b.h)).json().kimlik; await onayla(ia); await onayla(ib); await vadeGecir(ia); await vadeGecir(ib);
     const r = await o.ist('POST', '/api/odeme-listesi', await o.gir('ts'), { talimatlar: [ia, ib] }); expect(r.statusCode).toBe(409); expect(r.json().hata).toContain('Mükerrerlik');
     expect((await o.ist('POST', '/api/odeme-listesi', await o.gir('ts'), { talimatlar: [ia, ib], mukerrerlikCozumu: 'Ayrı işler' })).statusCode).toBe(200);
+  });
+});
+
+describe('SDL-K16 ödeme talimatında TİD onayı yalnız eşik üstünde', () => {
+  it('eşiği aşmayan talimat kartsız Onaylandı olur; hazırlayan ödendi kaydedemez; eşik üstünde TİD kartı açılır', async () => {
+    await o.sup.query(`UPDATE sistem_parametresi SET deger = 1000 WHERE kod = 'odeme_talimati_tid_esik_eur'`);
+    try {
+      const { h } = await kur({ net: 987.65 }); const r = await talimatYap(h); expect(r.statusCode, r.body).toBe(200);
+      const id = r.json().kimlik as string; expect(r.json()).toMatchObject({ tutar: 987.65, durum: 'Onaylandı' });
+      expect(await o.kart('Firma Ödeme Talimatı', id)).toBeUndefined();
+      expect((await o.sup.query(`SELECT durum, hazirlayan_ref FROM odeme_talimati WHERE kimlik = $1`, [id])).rows[0]).toEqual({ durum: 'Onaylandı', hazirlayan_ref: o.K.ts });
+      expect((await o.sup.query(`SELECT count(*)::int n FROM denetim_izi WHERE eylem = 'Ödeme Talimatı Onaysız (Eşik Altı)' AND nesne_kimligi = $1`, [id])).rows[0].n).toBe(1);
+      await vadeGecir(id); await listele(id);
+      expect((await o.ist('POST', `/api/firma-odemeleri/${id}/odendi`, await o.gir('ts'), { referans: 'K16-1' })).json().hata).toContain('hazırlayan'); // iki ayrı kişi kuralı aynen
+      const od = await o.ist('POST', `/api/firma-odemeleri/${id}/odendi`, await o.gir('my'), { referans: `K16-${id}` }); expect(od.statusCode, od.body).toBe(200);
+      const b = await kur({ net: 1000.01 }); const rb = await talimatYap(b.h); expect(rb.json().durum).toBe('İç Onayda');
+      expect((await o.kart('Firma Ödeme Talimatı', rb.json().kimlik)).durum).toBe('Bekliyor');
+    } finally { await o.sup.query(`UPDATE sistem_parametresi SET deger = 0 WHERE kod = 'odeme_talimati_tid_esik_eur'`); }
   });
 });
 
