@@ -27,10 +27,10 @@ const KAPSAM: [string, string, string][] = [
 
 describe('DGR-1: Diğer seçiminde zorunlu açıklama', () => {
   it('ortak denetim: Diğer dışında yok sayılır; Diğer ise 3–60 karakter zorunlu; görünür ad "Diğer: açıklama"', () => {
-    expect(digerDenetle('E-posta', 'x')).toEqual({ deger: null });
-    expect(digerDenetle('Diğer', '  ab ').hata).toMatch(/Kanal|"Diğer"/);
-    expect(digerDenetle('Diğer', 'a'.repeat(61)).hata).toBeTruthy();
-    expect(digerDenetle('Diğer', '  Noter  ')).toEqual({ deger: 'Noter' });
+    expect(digerDenetle('E-posta', 'x', 'Kanal')).toEqual({ deger: null });
+    expect(digerDenetle('Diğer', '  ab ', 'Kanal').hata).toMatch(/Kanal|"Diğer"/);
+    expect(digerDenetle('Diğer', 'a'.repeat(61), 'Kanal').hata).toBeTruthy();
+    expect(digerDenetle('Diğer', '  Noter  ', 'Kanal')).toEqual({ deger: 'Noter' });
     expect(digerAd('Diğer', 'Noter')).toBe('Diğer: Noter');
     expect(digerAd('Diğer', null)).toBe('Diğer');
     expect(digerAd('Posta', 'x')).toBe('Posta');
