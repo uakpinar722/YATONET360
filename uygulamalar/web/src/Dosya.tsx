@@ -329,6 +329,26 @@ const HIZMET_YARDIM = 'Dosyanın hizmet türünü seçiniz. Yat atık alım hizm
 const CAYMA_YARDIM = 'Yat sahibi işi ticari olmayan amaçla yaptıran gerçek kişi (bireysel müşteri) olduğu için 6502 sayılı Kanun uygulanır: yat sahibinin cayma hakkı vardır ve cayma süresi dolmadan iş emri yalnız yat sahibinin erken başlama onayıyla verilir.';
 /** OZT-1: olay özetine yapıştırılmış "· Sigorta Durumu: …" parçasını ayırır (yat sahibi portalı bu biçimde kaydeder). */
 export const ozetAyir = (x: string) => { const m = /\s*·\s*Sigorta Durumu:\s*([^·]+)/u.exec(x); return { metin: (m ? x.replace(m[0], '') : x).trim(), sigorta: m ? m[1]!.trim() : '' }; };
+/** IEK-2 (CEO 31.12.2026): ihbar eksiklerinin satır içi formu (yalnız eksik olan alanlar; sigorta hasar dosya no açılış formundadır). */
+function IhbarEksikFormu({ id, eksik, yenile }: { id: string; eksik: string[]; yenile: () => unknown }) {
+  const olayT = eksik.includes('Olay tarihi'); const olayY = eksik.includes('Olay yeri'); const sahip = eksik.includes('Yat sahibi'); const iletisim = sahip || eksik.some((x) => /iletişim/i.test(x));
+  const [f, setF] = useState({ olayTarihi: '', olayYeri: '', sahipAdi: '', sahipTelefon: '', sahipEposta: '' }); const [h, setH] = useState(''); const [m, setM] = useState('');
+  if (!olayT && !olayY && !iletisim) return null;
+  const bos = !f.olayTarihi && !f.olayYeri.trim() && !f.sahipAdi.trim() && !f.sahipTelefon.trim() && !f.sahipEposta.trim();
+  const kaydet = () => { setH(''); setM(''); void istek(`/ihbar/${id}/eksik-tamamla`, f).then(() => { setM('Eksik bilgiler kaydedildi.'); setF({ olayTarihi: '', olayYeri: '', sahipAdi: '', sahipTelefon: '', sahipEposta: '' }); return yenile(); }).catch((x) => setH((x as Error).message)); };
+  return <div className="ie-eksik-form" id="ie-form">
+    <div className="form-uc">
+      {olayT && <div><label htmlFor="ief-t">Olay Tarihi</label><input id="ief-t" type="date" max={new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' })} value={f.olayTarihi} onChange={(e) => setF({ ...f, olayTarihi: e.target.value })} /></div>}
+      {olayY && <div><label htmlFor="ief-y">Olay Yeri</label><input id="ief-y" value={f.olayYeri} placeholder="Marina, koy veya liman" onChange={(e) => setF({ ...f, olayYeri: e.target.value })} /></div>}
+      {sahip && <div><label htmlFor="ief-a">Yat Sahibi Adı Soyadı</label><input id="ief-a" value={f.sahipAdi} onChange={(e) => setF({ ...f, sahipAdi: e.target.value })} /></div>}
+      {iletisim && <div><label htmlFor="ief-tel">Yat Sahibi Telefon</label><input id="ief-tel" inputMode="tel" placeholder="+90 5xx xxx xx xx" value={f.sahipTelefon} onChange={(e) => setF({ ...f, sahipTelefon: e.target.value })} /></div>}
+      {iletisim && <div><label htmlFor="ief-ep">Yat Sahibi E-posta</label><input id="ief-ep" type="email" value={f.sahipEposta} onChange={(e) => setF({ ...f, sahipEposta: e.target.value })} /></div>}
+    </div>
+    <div className="dugmeler sag"><button type="button" className="btn2 kucuk birincil" disabled={bos} onClick={kaydet}>Kaydet</button></div>
+    {h && <div className="hata" role="alert">{h}</div>}{m && <DurumSatiri tur="tamam" bas={m} />}
+  </div>;
+}
+
 function IhbarEkrani({ id, geri }: { id: string; geri: (dosya?: string) => void }) {
   const [t, setT] = useState<any>(null); const [hata, setHata] = useState(''); const [dayanak, setDayanak] = useState(''); const [gerekce, setGerekce] = useState('');
   const [gar, setGar] = useState({ var: '', marka: '', model: '', bitis: '' }); const [karar, setKarar] = useState('Kabul'); const [eksikBilgi, setEksikBilgi] = useState(''); const [ozet, setOzet] = useState(''); const [hizmet, setHizmet] = useState('Hasar onarımı'); const [musteri, setMusteri] = useState('Bireysel Müşteri'); const [kosul, setKosul] = useState(''); const [tarih, setTarih] = useState(''); const [acilGecici, setAcilGecici] = useState(false); const [eksik, setEksik] = useState('');
@@ -385,9 +405,11 @@ function IhbarEkrani({ id, geri }: { id: string; geri: (dosya?: string) => void 
       <IhbarFotograflari talep={id} />
       {/* F5a-B8 (CEO 27.12.2026, A): ihbardaki eksikler (ör. yat sahibi iletişim bilgisi) ayrı kart değil, tek satır. */}
       {/* NET-1 (CEO 30.12.2026): ne eksik, neyi engellediği (gerçek kurala göre: açılış formu yalnız Kabulde sigorta hasar dosya numarasını ister; diğerleri açılışı engellemez), kim nasıl tamamlar. */}
-      {(t.eksik_bilgiler?.length ?? 0) > 0 && (() => { const l: string[] = t.eksik_bilgiler; const hasar = l.some((x) => /hasar dosya/i.test(x)); return <DurumSatiri tur="dikkat" bas={`Bu ihbarda ${l.length} bilgi eksik`} alanlar={l}
-        dugme={hasar && sigortali ? <button type="button" className="btn2 kucuk birincil" onClick={() => ilkEksigeGit([{ ad: 'Sigorta hasar dosya no', id: 'a-hn', dolu: false }])}>Eksikleri Tamamla</button> : undefined}>
-        İhbar edeni veya yat sahibini arayarak öğreniniz. Dosya bu eksiklerle açılabilir; eksikler açılıştan sonra Dosya sayfasından da girilebilir.{hasar ? ' Sigorta hasar dosya numarası olmadan Kabul kararı verilemez; aşağıdaki Sigorta Bilgileri alanına giriniz.' : ''}</DurumSatiri>; })()}
+      {/* IEK-2 (CEO 31.12.2026): "eksikleri nereden gireceğiz?" — sigorta hasar dosya no çipi açılış formundaki alana götürür; olay tarihi, olay yeri ve yat sahibi bilgisi
+          ihbar ekranında alan olmadığı için çiplerin altında satır içi küçük formla girilir (POST /ihbar/:id/eksik-tamamla). */}
+      {(t.eksik_bilgiler?.length ?? 0) > 0 && (() => { const l: string[] = t.eksik_bilgiler; const hasar = l.some((x) => /hasar dosya/i.test(x)); return <><DurumSatiri tur="dikkat" bas={`Bu ihbarda ${l.length} bilgi eksik`} alanlar={l}
+        cipTikla={(x) => { if (/hasar dosya/i.test(x)) ilkEksigeGit([{ ad: 'Sigorta hasar dosya no', id: 'a-hn', dolu: false }]); else document.getElementById('ie-form')?.querySelector<HTMLElement>('input')?.focus(); }}>
+        İhbar edeni veya yat sahibini arayarak öğreniniz. Dosya bu eksiklerle açılabilir; eksikler açılıştan sonra Dosya sayfasından da girilebilir.{hasar ? ' Sigorta hasar dosya numarası olmadan Kabul kararı verilemez; aşağıdaki Sigorta Bilgileri alanına giriniz.' : ''}</DurumSatiri><IhbarEksikFormu id={id} eksik={l} yenile={yukle} /></>; })()}
       {/* OZT-1 (CEO 30.12.2026): özet kartı sade: üstte olay özeti alıntı satırı (yapışık "· Sigorta Durumu: …" ayrılır), yalnız iki rozet (öncelik ve sıradaki adım),
           kenarlıksız iki sütunlu tanım listesi (Kim bildirdi, Nerede, Yat, Sigorta); boş değer yazılmaz, eksikler NET-1 satırındadır. */}
       {(() => { const oz = ozetAyir(t.ihtiyac_tanimi ?? ''); const sg = [t.sigortaci_beyan, t.sigorta_hasar_dosya_no_beyan && `Hasar dosya no: ${t.sigorta_hasar_dosya_no_beyan}`, oz.sigorta].filter(Boolean).join(' · ');

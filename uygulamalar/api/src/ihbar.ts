@@ -12,7 +12,7 @@ import { UUID, tarafNo, yatBulVeyaAc, type YatGirdisi } from './yat.js';
 import { izinGerekli, kullaniciIzinleri } from './yetki.js';
 import { tamOturumGerekli } from './kimlik.js';
 import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
-import { tarafOlustur, esit, yatKayitGuncelle, yatGeciciKaydiKaldir } from './yat_arayuz.js';
+import { tarafOlustur, tarafGuncelle, esit, yatKayitGuncelle, yatGeciciKaydiKaldir } from './yat_arayuz.js';
 
 type Db = Pool | PoolClient;
 export const ONCELIK_SIRA = ['Planlı', 'Normal', 'Yüksek', 'Kritik'];
@@ -483,6 +483,41 @@ export function ihbarYollari(s: FastifyInstance, b: Baglam) {
     const adaylar = await mukerrerAdaylari(b.db, t.yat_ref, t.yat_adi);
     // F3 (CEO 26.12.2026): benzer dosya yoksa mükerrerlik sorulmaz; açılışta program kendiliğinden "Mükerrer değil" yazar.
     return { ...t, adaylar, mukerrerKendiliginden: !t.mukerrerlik_sonucu && adaylar.length === 0 };
+  });
+
+  /**
+   * IEK-2 (CEO 31.12.2026): ihbar ekranındaki "Bu ihbarda n bilgi eksik" satırından eksikler satır içi formla girilir: olay tarihi, olay yeri, yat sahibi
+   * (adı yoksa ad) ve iletişim bilgisi. Girilen eksik, ihbarın eksik bilgi listesinden düşer; ilk sınıflandırma Eksik ise ve eksik kalmadıysa Yeni/İncelemede olur.
+   * Sigorta hasar dosya numarası açılış formundaki Sigorta Bilgileri alanından girilir (burada değil).
+   */
+  s.post('/ihbar/:id/eksik-tamamla', acilisci, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string };
+    const g = (i.body ?? {}) as { olayTarihi?: string; olayYeri?: string; sahipAdi?: string; sahipTelefon?: string; sahipEposta?: string };
+    if (!UUID.test(id)) return y.code(404).send({ hata: 'İhbar kaydı bulunamadı; bilgileri kontrol etmenizi rica ederiz.' });
+    const t = (await b.db.query(`SELECT t.kimlik, t.yat_ref, t.eksik_bilgiler, t.ilk_siniflandirma, t.ihbar_yetki_durumu, y.yat_sahibi_ref FROM talep t LEFT JOIN yat y ON y.kimlik = t.yat_ref WHERE t.kimlik = $1`, [id])).rows[0];
+    if (!t) return y.code(404).send({ hata: 'İhbar kaydı bulunamadı; bilgileri kontrol etmenizi rica ederiz.' });
+    if (g.olayTarihi && (!/^\d{4}-\d{2}-\d{2}$/.test(g.olayTarihi) || g.olayTarihi > new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' }))) return y.code(400).send({ hata: 'Olay tarihi geçerli ve bugünden ileri olmayan bir tarih olmalıdır.' });
+    const tel = g.sahipTelefon?.trim() || null; const ep = g.sahipEposta?.trim() || null;
+    if (ep && !epostaGecerli(ep)) return y.code(400).send({ hata: 'Yat sahibi e-posta adresini kontrol ediniz.' });
+    if (!g.olayTarihi && !g.olayYeri?.trim() && !g.sahipAdi?.trim() && !tel && !ep) return y.code(400).send({ hata: 'En az bir eksik bilgiyi giriniz.' });
+    const duser: string[] = [];
+    const c = await b.db.connect();
+    try {
+      await c.query('BEGIN');
+      if (g.olayTarihi) { await c.query(`UPDATE talep SET olay_tarihi = $2 WHERE kimlik = $1`, [id, g.olayTarihi]); duser.push('Olay tarihi'); }
+      if (g.olayYeri?.trim()) { await c.query(`UPDATE talep SET olay_yeri = $2 WHERE kimlik = $1`, [id, g.olayYeri.trim().slice(0, 200)]); duser.push('Olay yeri'); }
+      if (t.yat_sahibi_ref && (tel || ep)) { await tarafGuncelle(c, { kimlik: esit(t.yat_sahibi_ref) }, { ...(tel ? { telefon: tel } : {}), ...(ep ? { eposta: ep } : {}) }); duser.push(IHBAR_ILETISIM_EKSIK); }
+      else if (!t.yat_sahibi_ref && g.sahipAdi?.trim() && t.yat_ref) {
+        const yeni = await tarafOlustur(c, { taraf_no: await tarafNo(c), kisi_turu: 'Gerçek kişi', unvan_ad_soyad: g.sahipAdi.trim(), telefon: tel, eposta: ep, taraf_rolleri: ['Yat Sahibi'], olusturan_ref: o.kullanici });
+        await yatKayitGuncelle(c, { kimlik: esit(t.yat_ref) }, { yat_sahibi_ref: yeni.kimlik }); duser.push('Yat sahibi'); if (tel || ep) duser.push(IHBAR_ILETISIM_EKSIK);
+      }
+      const kalan = ((t.eksik_bilgiler ?? []) as string[]).filter((x) => !duser.includes(x));
+      const sinif = t.ilk_siniflandirma === 'Eksik' && !kalan.length ? (t.ihbar_yetki_durumu !== 'Doğrulandı' ? 'İncelemede' : 'Yeni') : t.ilk_siniflandirma;
+      await c.query(`UPDATE talep SET eksik_bilgiler = $2, ilk_siniflandirma = $3, guncelleme_zamani = now() WHERE kimlik = $1`, [id, kalan, sinif]);
+      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'İhbar Eksik Bilgisi Tamamlandı', nesneTuru: 'Talep', nesneKimligi: id, eski: { eksik: t.eksik_bilgiler }, yeni: { eksik: kalan, girilen: duser }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      await c.query('COMMIT');
+      return { kalan };
+    } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
   });
 
   s.post('/ihbar/:id/ilk-yanit', acilisci, async (i, y) => {

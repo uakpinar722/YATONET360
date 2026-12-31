@@ -2914,3 +2914,6 @@ table.teklif-adim-tablo td.tad-tarih { white-space: nowrap; font-variant-numeric
 .islem-ic.yalniz-dugme { justify-content: center; padding: 2px 0; border: 0; background: none; }
 .islem-ic.yalniz-dugme > :is(.btn2, button, a, .dugmeler, div:not(.satir-dugme)) { flex: 0 0 auto; max-width: none; margin: 0; }
 .islem-ic.yalniz-dugme .dugmeler { justify-content: center; flex-wrap: wrap; }
+/* IEK-2 (CEO 31.12.2026): ihbar eksiklerinin satır içi formu; sarı eksik satırının hemen altında, ince ve sade. */
+.ie-eksik-form { margin: -4px 0 12px; padding: 8px 14px 10px; background: #FFFDF3; border: 1px solid #F1E3A8; border-top: 0; border-radius: 0 0 10px 10px; }
+.ie-eksik-form .dugmeler { margin-top: 8px; }

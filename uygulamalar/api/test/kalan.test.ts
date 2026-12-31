@@ -1583,6 +1583,22 @@ describe('geçici marka-model onayı (YG-093)', () => {
   });
 });
 
+describe('IEK-2 ihbar eksik bilgisi satır içi tamamlanır (CEO 31.12.2026)', () => {
+  it('olay tarihi, olay yeri ve yat sahibi girilince eksik listesinden düşer; geçersiz girdi reddedilir', async () => {
+    const c = await o.gir('ds');
+    const r = await o.ist('POST', '/api/ihbar', c, { kanal: 'Telefon', sahibiAdi: 'Kaptan', sahibiTuru: 'Yatın Kaptanı', yetkiDurumu: 'Doğrulandı', telefon: '+905550001111', konum: 'Marmaris', yatDurumu: 'Bağlı', ihtiyac: 'Hasar', yat: { adi: `IE${Date.now()}`, markaDiger: 'M', modelDiger: 'N', boy: 14, govde: 'Fiber', tur: 'Motor Yat', bayrak: 'Türk', kullanim: 'Özel', klas: 'Hayır' }, cevaplar: {} });
+    expect(r.statusCode, r.body).toBe(200); const id = r.json().kimlik as string;
+    const once = (await o.sup.query(`SELECT eksik_bilgiler FROM talep WHERE kimlik = $1`, [id])).rows[0].eksik_bilgiler as string[];
+    expect(once).toEqual(expect.arrayContaining(['Olay tarihi', 'Olay yeri', 'Yat sahibi']));
+    expect((await o.ist('POST', `/api/ihbar/${id}/eksik-tamamla`, c, {})).statusCode).toBe(400);
+    expect((await o.ist('POST', `/api/ihbar/${id}/eksik-tamamla`, c, { olayTarihi: '2999-01-01' })).statusCode).toBe(400);
+    const k = await o.ist('POST', `/api/ihbar/${id}/eksik-tamamla`, c, { olayTarihi: '2024-06-01', olayYeri: 'Bodrum Marina', sahipAdi: 'Deneme Sahip', sahipTelefon: '+905551112233' });
+    expect(k.statusCode, k.body).toBe(200); expect(k.json().kalan).toEqual([]);
+    const s = (await o.sup.query(`SELECT t.olay_yeri, t.ilk_siniflandirma, y.yat_sahibi_ref FROM talep t JOIN yat y ON y.kimlik = t.yat_ref WHERE t.kimlik = $1`, [id])).rows[0];
+    expect(s.olay_yeri).toBe('Bodrum Marina'); expect(s.yat_sahibi_ref).toBeTruthy(); expect(s.ilk_siniflandirma).not.toBe('Eksik');
+  });
+});
+
 describe('KUL-1 yat kullanım amacı (CEO 31.12.2026)', () => {
   it('Yat bilgisi formundan Özel / Ticari yazılır, geçersiz değer reddedilir, değişiklik denetim izine geçer', async () => {
     await o.sup.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE bitis_zamani IS NULL`);

@@ -46,4 +46,10 @@ describe('YAN-1 alan–değer ızgarası', () => {
     expect(d).toContain('className="bk-dugme bk-paylas" title="Belgeyi seçtiğiniz kişiyle paylaşır"'); expect(d).toContain('<details className="bk-eski"><summary>Önceki Revizyonlar (');
     expect(oku('IcKayitlar.tsx')).toContain('<span>A4 Çıktı</span>');
   });
+  it('IEK-2 (CEO 31.12.2026): ihbar eksikleri satır içi formla girilir; hasar dosya no çipi açılış formuna götürür', () => {
+    const d = oku('Dosya.tsx');
+    expect(d).toContain('function IhbarEksikFormu('); expect(d).toContain('<IhbarEksikFormu id={id} eksik={l} yenile={yukle} />');
+    expect(d).toContain("ilkEksigeGit([{ ad: 'Sigorta hasar dosya no', id: 'a-hn', dolu: false }])");
+    expect(d).toContain('<label htmlFor="ief-t">Olay Tarihi</label>'); expect(d).toContain('<label htmlFor="ief-tel">Yat Sahibi Telefon</label>');
+  });
 });
