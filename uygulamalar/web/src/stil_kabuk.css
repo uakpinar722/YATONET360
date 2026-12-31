@@ -2813,3 +2813,12 @@ table.pk-gosterge td:nth-child(3) .rozet { white-space: normal; text-align: left
 .oneri-listesi .oneri.sabit { color: var(--brz-metin); font-weight: 600; border-bottom: 1px solid var(--ciz); }
 .mm-onay-notu { margin-top: 6px; font-size: 13.5px; color: var(--gri); text-align: left; }
 @media (max-width: 640px) { .mm-izgara > :is(.mm-h-marka, .mm-h-model, .mm-h-dm, .mm-h-dmo) { grid-row: auto; grid-column: 1; } }
+/* CEO 31.12.2026: zorunlu alan notu kırmızı ve dikkat çekici; zorunlu (required) alanın etiketine kırmızı * kendiliğinden eklenir */
+.zorunlu-notu .aciklama { display: inline-flex; align-items: center; gap: 6px; margin: 4px 0 8px; padding: 6px 12px; background: #FDECEA; border: 1px solid #F3C1BB; border-left: 4px solid #C0392B; border-radius: 8px; color: #8E241A; font-weight: 600; }
+.zorunlu-notu .aciklama .ack-etiket { color: #B3261E; }
+.form-ipucu { color: #8E241A; font-weight: 600; }
+label:has(+ :is(input, select, textarea)[required]):not(:has(.zorunlu-yildiz))::after { content: " *"; color: #C0392B; font-weight: 800; }
+.zorunlu-yildiz { color: #C0392B !important; font-weight: 800; }
+/* CEO 31.12.2026: tablo işlem alt satırındaki düğme (Dosyayı Aç vb.) satırın ortasında */
+table tbody tr.islem-satiri td, table.islem-alt tbody tr.islem-satiri td { text-align: center; }
+table tbody tr.islem-satiri td .dugmeler { justify-content: center; }
