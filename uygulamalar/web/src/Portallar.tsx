@@ -24,6 +24,7 @@ import { Oncelik } from './Dosya';
 import { SonTarih } from './SonTarih';
 import { dugmeRenk } from './dugmeRenk';
 import { KapaliBolum, SiradakiAdim, bolumeGit } from './SiradakiAdim';
+import { konumaGit } from './DosyaBag';
 
 // EKS-3: Blok ortak bileşendir (SiradakiAdim.tsx); dosya ayrıntısında kapalı açılır kutu olur, başka yerde eskisi gibi başlık ve kutudur.
 const tarih = (s: string | null) => (s ? s.split('-').reverse().join('.') : '—');
@@ -292,11 +293,13 @@ export function FirmaPersoneli() {
 
 /** YG-424: Görevli Ekip Kartı; firma unvanı yazılmaz, QR doğrulamaya gider. */
 export function EkipKarti({ isEmri, yap }: { isEmri: string; yap: (f: () => Promise<any>, t?: string) => Promise<any> }) {
-  const [l, setL] = useState<{ kimlik: string; ad_soyad: string; gorev: string; aktif: boolean }[]>([]); const [s, setS] = useState<string[]>([]); const [k, setK] = useState<{ personel: string; kod: string; qr: string }[]>([]);
-  useEffect(() => { void istek<typeof l>('/firma-portal/personel').then((x) => setL(x.filter((y) => y.aktif))).catch(() => setL([])); }, []);
+  const [l, setL] = useState<{ kimlik: string; ad_soyad: string; gorev: string; aktif: boolean }[]>([]); const [s, setS] = useState<string[]>([]); const [k, setK] = useState<{ personel: string; kod: string; qr: string }[]>([]); const [yuklendi, setYuklendi] = useState(false);
+  useEffect(() => { void istek<typeof l>('/firma-portal/personel').then((x) => setL(x.filter((y) => y.aktif))).catch(() => setL([])).finally(() => setYuklendi(true)); }, []);
   return <><Bolum b="Görevli Ekip Kartı" />
+    {/* DMO-14 (CEO demo 31.12.2026): aktif personel yoksa düğme sessizce soluk kalıyordu; önce personel eklemeye yönlendirilir. */}
+    {yuklendi && l.length === 0 && <DurumSatiri tur="bilgi" bas="Ekip kartı için önce personelinizi ekleyiniz." dugme={<button type="button" className="btn2 kucuk birincil" onClick={() => konumaGit('kurum', 'Personelimiz')}>Personel Ekle</button>} />}
     {l.map((x) => <label className="kutu" key={x.kimlik}><input type="checkbox" checked={s.includes(x.kimlik)} onChange={(e) => setS(e.target.checked ? [...s, x.kimlik] : s.filter((y) => y !== x.kimlik))} /><span>{x.ad_soyad} · {x.gorev}</span></label>)}
-    <button className="btn2" disabled={!s.length} onClick={() => void yap(() => istek<{ kartlar: typeof k }>(`/firma-portal/is-emri/${isEmri}/ekip-karti`, { personel: s }).then((r) => setK(r.kartlar)), 'Ekip kartları hazırlandı.')}>Ekip Kartı Oluştur</button>
+    {l.length > 0 && <><EksikSatiri eylem="Ekip kartı oluşturulamaz" eksik={s.length ? [] : ['Personel Seçimi']} /><button className="btn2" disabled={!s.length} onClick={() => void yap(() => istek<{ kartlar: typeof k }>(`/firma-portal/is-emri/${isEmri}/ekip-karti`, { personel: s }).then((r) => setK(r.kartlar)), 'Ekip kartları hazırlandı.')}>Ekip Kartı Oluştur</button></>}
     {k.map((x) => { const p = l.find((y) => y.kimlik === x.personel); return <div className="ozet" key={x.kod}><div>LİMİT GLOBAL MARINE adına görevli</div><div>{p?.ad_soyad} · {p?.gorev}</div><img src={x.qr} alt={`Doğrulama kodu ${x.kod}`} width={180} height={180} /><div>{x.kod}</div></div>; })}</>;
 }
 
