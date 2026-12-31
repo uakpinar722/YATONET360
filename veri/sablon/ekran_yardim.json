@@ -1041,7 +1041,7 @@
    "A18-3|Onayla": "Talep, seçtiğiniz Tedarik Uzmanının listesine düşer.",
    "A18-3|Gerekçeyle İade Et": "Teknik şartı eksik talep, yazacağınız gerekçeyle tamamlanmak üzere Teknik Uzmana geri döner.",
    "Belge Yükle": "Sertifika ve uygunluk belgesini yükleyeceğiniz dosya seçimi açılır.",
-   "A18-6|Teknik Kontrole Gönder (Saha Koordinatörü veya Teknik Uzman)": "Giriş kaydı teknik kontrol için Saha Koordinatörünün, yoksa Teknik Uzmanın listesine düşer; kontrol sonucu size iletilir.",
+   "A18-6|Teknik Kontrole Gönder (Saha Koordinatörü veya Teknik Uzman)": "Giriş kaydı teknik kontrol için Saha Koordinatörünün, yoksa Teknik Uzmanın listesine düşer; kontrol sonucu size iletilir. Teslimi Saha Koordinatörü veya Teknik Uzman kendisi alırsa Teslim Al ve Kabul Et ile kontrol tek düğmede yapılır.",
    "Kullanımı Durdur ve Karantinaya Al": "Parçanın kullanımı durdurulur ve karantinaya alınır; kayıt Kaynak ve Risk sayfasında izlenir.",
    "A18-7|Gözden Geçirildi Olarak Kaydet": "Onaylı parça ve muadil listesinin dönem gözden geçirmesi kayda geçer."
   },

@@ -181,7 +181,10 @@ export function tedarikYollari(s: FastifyInstance, b: Baglam) {
       const uzun = (new Date(g.teslimTarihi!).getTime() - Date.now()) / 86_400_000 > 14;
       if (uzun) await c.query(`UPDATE tedarik_siparisi SET uzun_terminli = true WHERE kimlik = $1`, [r.kimlik]);
       // YG-824: aynı dosyada aynı tedarikçiye bölünmüş sipariş kümülatif tutarla onaya gider.
-      const zn = await parasalZincir(c, ['Teknik ve Operasyon Direktörü'], await sonMakam(c, Number((await c.query(`SELECT coalesce(sum(kdv_haric_eur), 0) t FROM tedarik_siparisi WHERE dosya_ref = $1 AND kurulus_ref = $2 AND statu <> 'İptal'`, [id, g.tedarikci])).rows[0].t)));
+      const kumulatif = Number((await c.query(`SELECT coalesce(sum(kdv_haric_eur), 0) t FROM tedarik_siparisi WHERE dosya_ref = $1 AND kurulus_ref = $2 AND statu <> 'İptal'`, [id, g.tedarikci])).rows[0].t);
+      // SDL-M4 (CEO 31.12.2026, karar 105): kümülatif tutar tedarik_siparisi_tek_kademe_esik_eur (0707, 5.000,00 EUR) altındaysa tek kademe Ticari İşler Direktörü.
+      const tekEsik = Number((await c.query(`SELECT deger FROM sistem_parametresi WHERE kod = 'tedarik_siparisi_tek_kademe_esik_eur'`)).rows[0]?.deger ?? 5000);
+      const zn = kumulatif < tekEsik ? [await rolId(c, 'Ticari İşler Direktörü')] : await parasalZincir(c, ['Teknik ve Operasyon Direktörü'], await sonMakam(c, kumulatif));
       const gmy = await rolId(c, 'Genel Müdür Yardımcısı'); if (uzun && !zn.includes(gmy)) zn.push(gmy);
       await kartAc(c, { tur: 'Tedarik Siparişi', baslik: `${no} · Tedarik Siparişi${uzun ? ' · Uzun Terminli' : ''}`, ozet: `${tutar(matrah)} EUR`, hazirlayan: o.kullanici, zincir: zn, nesneTuru: 'Sipariş', nesneKimligi: r.kimlik });
       // T3-150: dosyanın bu Tedarik Uzmanına dağıtılmış "Malzeme Talebi" kartları (Teklif toplayıp sipariş hazırlayınız) sipariş hazırlanınca kapanır.
@@ -241,7 +244,7 @@ export function tedarikYollari(s: FastifyInstance, b: Baglam) {
     const kalemler = (await b.db.query(`SELECT k.siparis_ref, k.satir_no, k.urun_tanimi, k.uretici_parca_no, k.miktar, k.birim, greatest(k.miktar - k.teslim_alinan - coalesce((SELECT sum(m.miktar) FROM malzeme_giris_kabulu m WHERE m.siparis_ref = k.siparis_ref AND m.satir_no = k.satir_no AND (m.kabul_karari IS NULL OR m.kabul_karari = 'Karantina')), 0), 0) AS kalan FROM tedarik_siparisi_kalemi k JOIN tedarik_siparisi s ON s.kimlik = k.siparis_ref WHERE s.dosya_ref = $1 ORDER BY k.siparis_ref, k.satir_no`, [id])).rows;
     // T3-149, YG-1589: bütün firma ve tedarikçi listesi verilmez; yalnız dosyanın bekletme yerleri.
     const bekletmeYerleri = (await b.db.query(`SELECT DISTINCT ON (k.kimlik) k.kimlik, k.ticari_unvan, x.tur FROM kurulus k JOIN (${BEKLETME_YERLERI}) x ON x.r = k.kimlik ORDER BY k.kimlik, x.tur`, [id])).rows.sort((a, c) => String(a.ticari_unvan).localeCompare(String(c.ticari_unvan), 'tr'));
-    return { siparisler: sp, girisler, kalemler, bekletmeYerleri };
+    return { siparisler: sp, girisler, kalemler, bekletmeYerleri, teslimAlir: ekipte }; // SDL-M4: kontrol ekibi teslimi tek düğmeyle alır
   });
   // T3-132: tedarikçinin kabul etmediği sipariş Tedarik Uzmanınca iptal edilir; açık ret ve gecikme kartları kapanır, yeni sipariş başka tedarikçiye hazırlanır.
   s.post('/siparis/:id/iptal', oturumlu, async (i, y) => {
@@ -260,11 +263,15 @@ export function tedarikYollari(s: FastifyInstance, b: Baglam) {
   });
   // YG-404, YG-405, YG-1589: lotsuz kabul yok; bekletme yeri firma veya tedarikçi (LGM deposu yok); kontrol Saha Koordinatörü, yoksa Teknik Uzman.
   s.post('/siparis/:id/giris', oturumlu, async (i, y) => {
-    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { satir?: number; miktar?: number; lot?: string; irsaliye?: string; bekletmeYeri?: string; sonKullanma?: string };
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { satir?: number; miktar?: number; lot?: string; irsaliye?: string; bekletmeYeri?: string; sonKullanma?: string; karar?: string };
     if (!UUID.test(id)) return yok(y);
     const t = (await b.db.query(`SELECT s.*, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM tedarik_siparisi s JOIN dosya d ON d.kimlik = s.dosya_ref WHERE s.kimlik = $1`, [id])).rows[0];
     if (!t || !(await dosyaErisimi(b.db, o.kullanici, t.dosya_ref))) return yok(y);
-    if (!(await tedarikSorumlusu(o.kullanici))) return y.code(403).send({ hata: 'Giriş kaydını Tedarik Uzmanı hazırlar.' });
+    // SDL-M4 (CEO 31.12.2026): teknik kontrol teslim alırken tek düğmeyle yapılır; dosyanın Saha Koordinatörü veya Teknik Uzmanı teslimi kaydedip aynı anda kabul eder (ayrı kontrol kartı açılmaz).
+    const ekipte = (await girisKontrolEkibi(b.db, t.dosya_ref)).includes(o.kullanici);
+    if (!(await tedarikSorumlusu(o.kullanici)) && !ekipte) return y.code(403).send({ hata: 'Giriş kaydını Tedarik Uzmanı ya da dosyanın Saha Koordinatörü veya Teknik Uzmanı yapar.' });
+    const tekDugme = ekipte && (g.karar === 'Kabul' || g.karar === 'Koşullu Kabul');
+    if (g.karar && !tekDugme) return y.code(400).send({ hata: 'Teslimde tek düğmeyle yalnız Kabul veya Koşullu Kabul verilir; diğer kararlar giriş kaydından sonra verilir.' });
     if (!['Verildi', 'Kısmi Teslim'].includes(t.statu)) return y.code(409).send({ hata: 'Sipariş verilmemiştir.' });
     // YG-1577: portal kullanıcısı olan tedarikçide giriş kabulden sonra yapılır; kullanıcısı olmayan tedarikçide Tedarik Uzmanı kayıt açar.
     if (t.tedarikci_kabul !== 'Kabul' && (await b.db.query(`SELECT 1 FROM kurulus_kullanici WHERE kurulus_ref = $1 LIMIT 1`, [t.kurulus_ref])).rowCount) return y.code(409).send({ hata: t.tedarikci_kabul === 'Ret' ? 'Tedarikçi siparişi kabul etmemiştir.' : 'Tedarikçinin sipariş kabulü bekleniyor.' });
@@ -283,6 +290,14 @@ export function tedarikYollari(s: FastifyInstance, b: Baglam) {
     return islem(async (c) => {
       const no = await altNumara(c, t.dosya_no, 'MG');
       const r = (await c.query(`INSERT INTO malzeme_giris_kabulu (kayit_no, siparis_ref, satir_no, miktar, lot_no, irsaliye_no, bekletme_yeri_ref, kontrol_eden_ref, hazirlayan_ref, son_kullanma) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING kimlik`, [no, id, g.satir, g.miktar, g.lot!.trim(), g.irsaliye!.trim(), g.bekletmeYeri, saha.kullanici_ref, o.kullanici, g.sonKullanma || null])).rows[0];
+      if (tekDugme) { // SDL-M4: teslim ve teknik kontrol tek düğmede; karar ucundaki kabul kuralı aynen (fazla teslim yok, durum güncellenir)
+        await c.query(`UPDATE malzeme_giris_kabulu SET kabul_karari = $2, onay_zamani = now(), kontrol_eden_ref = $3 WHERE kimlik = $1`, [r.kimlik, g.karar, o.kullanici]);
+        if (!(await c.query(`UPDATE tedarik_siparisi_kalemi SET teslim_alinan = teslim_alinan + $3 WHERE siparis_ref = $1 AND satir_no = $2 AND teslim_alinan + $3 <= miktar`, [id, g.satir, g.miktar])).rowCount) throw Object.assign(new Error('Fazla teslim yetkili değişiklik gerektirir.'), { statusCode: 409 });
+        const kalan = (await c.query(`SELECT 1 FROM tedarik_siparisi_kalemi WHERE siparis_ref = $1 AND teslim_alinan < miktar LIMIT 1`, [id])).rowCount;
+        await c.query(`UPDATE tedarik_siparisi SET statu = $2 WHERE kimlik = $1`, [id, kalan ? 'Kısmi Teslim' : 'Teslim Alındı']);
+        if (!kalan) await (await import('./faturasiz.js')).faturasizIsIsle(c, { siparis: id });
+        return { kimlik: r.kimlik, kayitNo: no, karar: g.karar };
+      }
       await kartAc(c, { tur: 'Malzeme Kontrolü', kategori: 'islem', baslik: `${no} · Malzeme Teknik Kontrolü`, sahipKullanici: saha.kullanici_ref, nesneTuru: 'Malzeme', nesneKimligi: r.kimlik });
       return { kimlik: r.kimlik, kayitNo: no, gonderilen: saha.rol };
     });

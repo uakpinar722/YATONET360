@@ -1032,7 +1032,7 @@
 },
 {
 "t": "m",
-"m": "{{p:limit_tid_eur}} EUR'ya kadar (KDV hariç, onay tarihindeki TCMB döviz satış kuru) teklif, iş emri, ek iş, idari tedarik siparişi ve tedarik siparişine son onay verir (tedarik siparişinde parasal son onayı Teknik ve Operasyon Direktörünün teknik şart ve kaynak onayından sonra verir; TDR-1); üzerini uygun görüşle Genel Müdür Yardımcısına arz eder. Ödeme Taleplerini (proforma) aynı limitle onaylar; cayma iadesini onaylar."
+"m": "{{p:limit_tid_eur}} EUR'ya kadar (KDV hariç, onay tarihindeki TCMB döviz satış kuru) teklif, iş emri, ek iş, idari tedarik siparişi ve tedarik siparişine son onay verir (tedarik siparişi {{p:tedarik_siparisi_tek_kademe_esik_eur}} EUR altında tek kademede doğrudan size gelir; eşik üstünde parasal son onayı Teknik ve Operasyon Direktörünün teknik şart ve kaynak onayından sonra verir; TDR-1); üzerini uygun görüşle Genel Müdür Yardımcısına arz eder. Ödeme Taleplerini (proforma) aynı limitle onaylar; cayma iadesini onaylar."
 },
 {
 "t": "m",

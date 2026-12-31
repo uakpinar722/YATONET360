@@ -474,7 +474,7 @@ describe('tedarik (YG-823, YG-404, YG-1589)', () => {
     const r = await o.ist('POST', u, c, S());
     expect(r.statusCode, r.body).toBe(200); expect(r.json()).toMatchObject({ kdvHaric: 200, toplam: 240 });
     const id = r.json().kimlik; const k = await o.kart('Tedarik Siparişi', id);
-    expect(k.zincir).toHaveLength(2); // R01 TDR-1: Teknik ve Operasyon Direktörü (teknik şart ve kaynak) → parasal son onay (5.000,00 EUR'ya kadar Ticari İşler Direktörü)
+    expect(k.zincir).toHaveLength(1); // SDL-M4: tedarik_siparisi_tek_kademe_esik_eur (5.000,00 EUR) altında tek kademe Ticari İşler Direktörü
     { // T-YG1592: sipariş onay kartında beş sistem kontrolü ve son onay makamı
       const sk = (await o.ist('GET', `/api/is/${k.kimlik}/siparis-kontrolleri`, await o.gir('tym'))).json();
       expect(sk.kontroller.map((x: { ad: string }) => x.ad)).toEqual(['Aynı Şartla Karşılaştırma', 'Seçim Gerekçesi', 'Onaylı Kaynak', 'Eşik Altına Bölünmeme', 'Görev Ayrılığı', 'Kalite ve Emniyet Kritik Belge ve Giriş Kontrolü Şartı']);
