@@ -2699,3 +2699,10 @@ table.pk-gosterge td:nth-child(3) .rozet { white-space: normal; text-align: left
 }
 /* IND-1 (CEO 30.12.2026): ortak indirme ızgarasında Excel yeşil */
 .indirme.ind-excel { --r: #1D6F42; }
+/* CEO 31.12.2026: sunucu güncellenirken boş ekran yerine bekleme ekranı */
+.baglanti-bekle { min-height: 100vh; display: grid; place-items: center; padding: 16px; background: var(--zemin, #FAF7F1); }
+.bb-kutu { display: grid; justify-items: center; gap: 10px; max-width: 420px; padding: 28px 24px; background: #fff; border: 1px solid #E6DFD3; border-top: 4px solid var(--brz); border-radius: 14px; text-align: center; color: #3F4650; }
+.bb-kutu b { font-size: 18px; color: var(--lac); }
+.bb-donen { width: 34px; height: 34px; border-radius: 50%; border: 4px solid #ECE6DC; border-top-color: var(--brz); animation: bb-don 0.9s linear infinite; }
+@keyframes bb-don { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .bb-donen { animation: none; } }

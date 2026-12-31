@@ -31,10 +31,13 @@ export function Uygulama() {
   const [parola, setParola] = useState(() => /^#parola=(.+)$/.exec(location.hash)?.[1] ?? null);
   // Adımlar bu oturumda başladıysa son "Hesabınız Hazır" ekranı da gösterilir.
   const [adimda, setAdimda] = useState(false);
-  const yenile = () => istek<Ben>('/ben')
-    .then((b) => { setBen(b); if (b.eksik.length) setAdimda(true); })
-    .catch((e) => { if (e instanceof ApiHatasi) setBen(null); })
+  // CEO 31.12.2026: sunucu güncellenirken (yeniden başlatma, ağ kesintisi) oturum düşürülmez, boş ekran kalmaz: "Sunucu güncelleniyor" ekranı ve 3 sn arayla kendiliğinden yeniden deneme.
+  const [baglanti, setBaglanti] = useState(false);
+  const yenile = (): Promise<void> => istek<Ben>('/ben')
+    .then((b) => { setBaglanti(false); setBen(b); if (b.eksik.length) setAdimda(true); })
+    .catch((e) => { if (e instanceof ApiHatasi && (e.kod === 0 || e.kod >= 500)) { setBaglanti(true); return; } setBaglanti(false); if (e instanceof ApiHatasi) setBen(null); })
     .finally(() => setHazir(true));
+  useEffect(() => { if (!baglanti) return; const z = setInterval(() => { void yenile(); }, 3000); return () => clearInterval(z); }, [baglanti]);
   useEffect(() => { void yenile(); }, []);
   // YG-1390: tercih dili İngilizce ise onaylı arayüz metinleri uygulanır.
   useEffect(() => { if (ben?.dil === 'en' && !ben.eksik.length) void istek<{ en: Record<string, string> }>('/arayuz-metinleri').then((r) => ceviriBaslat(r.en)).catch(() => {}); else ceviriDurdur(); }, [ben?.dil, ben?.eksik.length]);
@@ -45,6 +48,7 @@ export function Uygulama() {
     return () => removeEventListener('hashchange', degisti);
   }, []);
   if (!hazir) return null;
+  if (baglanti && !ben) return <div className="baglanti-bekle" role="status"><div className="bb-kutu"><span className="bb-donen" aria-hidden="true" /><b>Sunucu Güncelleniyor</b><span>Program birkaç saniye içinde kendiliğinden açılacak; sayfayı kapatmanıza veya yenilemenize gerek yok.</span></div></div>;
   // Giriş gerektirmeyen sayfalar (YG-611, YG-691).
   const genel = /^#(dogrula|paylasim|onay|ekip|anket|randevu|aydinlatma)=?(.*)$/.exec(location.hash);
   if (genel?.[1] === 'dogrula') return <BelgeDogrula ilkKod={genel[2] ?? ''} />;
