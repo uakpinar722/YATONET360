@@ -114,6 +114,10 @@ describe('F6-K2: paketli dosyada ek kapsam ek keşif paketiyle gelir; elle 24 sa
     const r = await ortakOnay(h.dosya);
     expect(r.durum).toBe('Onaylandı'); expect(r.teklif?.kimlik).toBeTruthy();
     expect((await o.sup.query(`SELECT teklif_turu, ana_teklif_ref FROM fiyat_teklifi WHERE kimlik = $1`, [r.teklif.kimlik])).rows[0]).toEqual({ teklif_turu: 'Ek Fiyat Teklifi', ana_teklif_ref: anaTeklif });
+    { // T3-144: ek paketin Ek Fiyat Teklifi de paketlidir; parasal onay kartı "Ek Keşif Paketi" yazar, onayında Müşteriye Gönder yerine doğrudan Dış Gönderim Teyidi hazırlanır.
+      const tk = await import('../src/teklif.js');
+      expect(await tk.paketliTeklifMi(o.db, (await tk.teklifSatiri(o.db, r.teklif.kimlik))!)).toBe(true);
+      if (r.teklif.durum === 'İç Onayda') expect((await o.kart('Fiyat Teklifi', r.teklif.kimlik)).baslik).toContain('Ek Keşif Paketi · Parasal Onay'); }
     const p = (await o.sup.query(`SELECT teknik_rapor_ref FROM kesif_paketi WHERE is_emri_ref = $1 AND durum = 'Onaylandı'`, [h.isEmri])).rows[0];
     expect((await o.sup.query(`SELECT rapor_turu, durum FROM teknik_rapor WHERE kimlik = $1`, [p.teknik_rapor_ref])).rows[0]).toEqual({ rapor_turu: 'Ek Teknik Rapor', durum: 'Onaylı' });
     expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur IN ('Teknik Rapor', 'Kapsam Cetveli') AND nesne_kimligi IN (SELECT kimlik::text FROM teknik_rapor WHERE dosya_ref = $1 UNION ALL SELECT kimlik::text FROM kapsam_cetveli WHERE dosya_ref = $1)`, [h.dosya])).rows[0].n).toBe(0);
