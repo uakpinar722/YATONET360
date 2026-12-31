@@ -786,7 +786,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     await db.query(`INSERT INTO gorevlendirme_kontrolu (dosya_ref, kurulus_ref, gorev_sinifi, sonuc, engeller, uyarilar, yapan_ref, secim_gerekcesi, elenen_adaylar) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`, [id, g.firma, gk.sinif, gk.sonuc, gk.engeller, gk.uyarilar, o.kullanici, (g as { secimGerekcesi?: string }).secimGerekcesi?.trim() || null, JSON.stringify(elenen)]);
     if (gk.sonuc === 'Ret') return y.code(409).send({ hata: gk.engeller[0] });
     const karar = (g.tur === 'ON' || g.tur === 'EK' || g.tur === 'PH');
-    let kalemler: { kimlik: string; aciklama: string; miktar: string; birim: string; satir_ref: string | null; teknik_pay?: string; olculemez?: boolean }[] = [];
+    let kalemler: { kimlik: string; aciklama: string; miktar: string; birim: string; satir_ref: string | null; teknik_pay?: string; olculemez?: boolean; sira_no?: number }[] = [];
     if (karar) {
       if (!g.teklif || !UUID.test(g.teklif)) return y.code(400).send({ hata: 'İş emri onaylı teklife dayanır; teklifi seçiniz.' }); // YG-319
       const t = (await db.query(`SELECT statu, karar, gecerlilik_bitis_tarihi, (karar_zamani AT TIME ZONE 'Europe/Istanbul')::date > gecerlilik_bitis_tarihi gec FROM fiyat_teklifi WHERE kimlik = $1 AND dosya_ref = $2`, [g.teklif, id])).rows[0];
@@ -797,8 +797,11 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
       if (cay) return y.code(409).send({ hata: cay });
       { const fe = await (await import('./sigorta_fark.js')).odemeFarkiEngeli(db, g.teklif!); if (fe) return y.code(409).send({ hata: fe }); } // YG-891
       // YG-324: yalnız onaylanan paketler seçilir.
-      kalemler = (await db.query(`SELECT k.kimlik, k.aciklama, k.miktar, k.birim, k.satir_ref, coalesce(s.teknik_pay, 0) teknik_pay, k.olculemez FROM fiyat_teklifi_kalemi k LEFT JOIN kapsam_satiri s ON s.kimlik = k.satir_ref WHERE k.teklif_ref = $1 AND k.onay_durumu = 'Onaylandı' AND k.bedel_turu <> 'Masraf' AND ($2::int[] IS NULL OR k.sira_no = ANY($2)) ORDER BY k.sira_no` /* YG-1770: tesis bedeli (Masraf) iş emrine girmez */, [g.teklif, g.siralar ?? null])).rows;
+      kalemler = (await db.query(`SELECT k.kimlik, k.sira_no, k.aciklama, k.miktar, k.birim, k.satir_ref, coalesce(s.teknik_pay, 0) teknik_pay, k.olculemez FROM fiyat_teklifi_kalemi k LEFT JOIN kapsam_satiri s ON s.kimlik = k.satir_ref WHERE k.teklif_ref = $1 AND k.onay_durumu = 'Onaylandı' AND k.bedel_turu <> 'Masraf' AND ($2::int[] IS NULL OR k.sira_no = ANY($2)) ORDER BY k.sira_no` /* YG-1770: tesis bedeli (Masraf) iş emrine girmez */, [g.teklif, g.siralar ?? null])).rows;
       if (!kalemler.length) return y.code(409).send({ hata: 'Seçilebilecek onaylı kalem yoktur.' });
+      // T3-117: iş emri kalemi açıklamasıyla izlenir (ilerleme, doğrulama, bekletme noktası); aynı açıklamalı iki teklif kalemi iş emrinde sıra numarasıyla ayrılır
+      // ("Zımpara (Kalem 3)"). Önceden ikinci kalem birincil anahtara takılıp iş emri hiç açılamıyordu.
+      { const say = new Map<string, number>(); for (const k of kalemler) say.set(k.aciklama.trim(), (say.get(k.aciklama.trim()) ?? 0) + 1); for (const k of kalemler) if ((say.get(k.aciklama.trim()) ?? 0) > 1) k.aciklama = `${k.aciklama.trim()} (Kalem ${k.sira_no})`; }
       if (bedelEngeli) return y.code(409).send({ hata: bedelEngeli }); // T3-112
       if (g.bedel === undefined) return y.code(400).send({ hata: 'Mali limiti girdikten sonra iş emrini yayımlayabilirsiniz.' }); // YG-323
     }

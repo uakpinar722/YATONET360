@@ -407,7 +407,8 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
   s.post('/dosya/:id/ilerleme-ozeti', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { sonrakiAdim?: string; gorseller?: string[] };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
-    if (!(await b.db.query(`SELECT 1 FROM dosya WHERE kimlik = $1 AND dosya_sorumlusu_ref = $2`, [id, o.kullanici])).rowCount) return y.code(403).send({ hata: 'İlerleme Özetini Dosya Sorumlusu gönderir.' });
+    // T3-136: Dosya Sorumlusu izindeyken özeti dosyanın Yedek Sorumlusu da gönderir (iç ilerleme raporundaki yetkiyle aynı).
+    if (!(await b.db.query(`SELECT 1 FROM dosya WHERE kimlik = $1 AND dosya_sorumlusu_ref = $2 UNION ALL SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND rol = 'Yedek Sorumlu' AND bitis_zamani IS NULL`, [id, o.kullanici])).rowCount) return y.code(403).send({ hata: 'İlerleme Özetini Dosya Sorumlusu veya Yedek Sorumlu gönderir.' });
     if (!g.sonrakiAdim?.trim()) return y.code(400).send({ hata: 'Sonraki adımı yazınız.' });
     // YG-555: seçili fotoğraflar (en çok 6) dosyanın görsel kanıtlarından; gizlilik denetiminden geçmeyen fotoğraf eklenmez.
     const secili = [...new Set((g.gorseller ?? []).filter((x) => typeof x === 'string'))];
@@ -428,17 +429,26 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
     if (d.vefat_isareti) return y.code(409).send({ hata: 'Vefat işaretli dosyada otomatik ileti gönderilmemektedir.' });
     const tr = gunAy(new Date()); const oran = String(Math.floor(Number(d.ilerleme_yuzdesi ?? 0))); const tes = d.teslim ? gunAy(d.teslim) : '-';
     const ek = await ilerlemeOzetiPdf(b, o.kullanici, id, d, { tarih: tr, oran, teslim: tes, sonraki: g.sonrakiAdim.trim(), fotolar }); // YG-555: RP-RAP-006
-    const olay = `bld93:${id}:${istanbulBugun()}`;
-    await kartKapat(b.db, 'İlerleme Özetini Gönder', id); // F5a-B1: önce kapanır; BLD-93 ile açılan sonraki özet görevi tek kart kalır
-    if (yatSahibine) await yatTarafinaYaz(b.db, { olay, kod: 'BLD-93', dil: dilKod(d.yazisma_dili), konu: `${d.dosya_no} Müşteri İlerleme Özeti`, telefon: t.telefon, eposta: t.eposta, ekler: [ek],
-      alanlar: { Yat: d.yat_adi, Yacht: d.yat_adi, tarih: tr, date: tr, oran, rate: oran, 'sonraki adım': g.sonrakiAdim.trim(), 'next step': g.sonrakiAdim.trim(), 'teslim tarihi': tes, 'delivery date': tes, 'bağlantı': b.webAdresi, link: b.webAdresi } });
-    else await doganGorevAc(b.db, 'BLD-93', d.dosya_no, olay); // ADM45-K1: yat sahibine ileti gitmese de özet gönderilmiş sayılır (doğan görev akışı aynı)
-    await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Müşteri İlerleme Özeti Gönderildi', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { yatSahibine }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    // T3-145: aynı gün ikinci özet düzeltme özetidir; olay anahtarı sıra ekiyle ayrılır ("bld93:<dosya>:<gün>:2"), konu "(Düzeltilmiş)" olur. Önceden ikinci
+    // gönderim olay anahtarına takılıp "Bu kayıt zaten vardır." diyordu.
+    const gun = `bld93:${id}:${istanbulBugun()}`;
+    const onceki = Number((await b.db.query(`SELECT count(DISTINCT x) n FROM (SELECT anahtar x FROM zamanlanmis_is WHERE ad = 'ilerleme_ozeti' AND (anahtar = $1 OR anahtar LIKE $1 || ':%') UNION SELECT olay_anahtari FROM gonderim WHERE olay_anahtari = $1 OR olay_anahtari LIKE $1 || ':%') u`, [gun])).rows[0].n);
+    const olay = onceki ? `${gun}:${onceki + 1}` : gun; const konuEki = onceki ? ' (Düzeltilmiş)' : '';
+    // T3-120: kart kapatma, yat sahibi iletisi (kuyruğa yazılır), doğan görev, iz kaydı ve sigorta gönderimi tek işlemde; biri hata verirse hiçbiri kalmaz.
+    const sonraki = g.sonrakiAdim.trim();
+    const gonderim = await islem(async (c) => {
+    if (!(await birKez(c, 'ilerleme_ozeti', olay))) throw Object.assign(new Error('Bu özet az önce gönderildi; sayfayı yenileyiniz.'), { statusCode: 409 });
+    await kartKapat(c, 'İlerleme Özetini Gönder', id); // F5a-B1: önce kapanır; BLD-93 ile açılan sonraki özet görevi tek kart kalır
+    if (yatSahibine) await yatTarafinaYaz(c, { olay, kod: 'BLD-93', dil: dilKod(d.yazisma_dili), konu: `${d.dosya_no} Müşteri İlerleme Özeti${konuEki}`, telefon: t.telefon, eposta: t.eposta, ekler: [ek],
+      alanlar: { Yat: d.yat_adi, Yacht: d.yat_adi, tarih: tr, date: tr, oran, rate: oran, 'sonraki adım': sonraki, 'next step': sonraki, 'teslim tarihi': tes, 'delivery date': tes, 'bağlantı': b.webAdresi, link: b.webAdresi } });
+    else await doganGorevAc(c, 'BLD-93', d.dosya_no, olay); // ADM45-K1: yat sahibine ileti gitmese de özet gönderilmiş sayılır (doğan görev akışı aynı)
+    await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Müşteri İlerleme Özeti Gönderildi', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { yatSahibine, duzeltme: Boolean(onceki) }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     // F4 (CEO 26.12.2026, ADM-3 A): sigortalı dosyada aynı özet (aynı PDF; firma adı, fiyat ve fotoğrafta firma adı/logosu yok) sigortaya ve dosyanın eksperine de gider;
     // ADM45-K2 A: işaretli acente/broker de (sigortalı olsun olmasın) aynı gönderime eklenir. Her dış ileti K-241 gereği Dosya Sorumlusunun çift teyidiyle
     // (Birinci Teyit: İçeriği Gördüm, İkinci Teyit: Gönder) çıkar.
-    const gonderim = await ilerlemeOzetiDisAlicilara(b.db, id, d, ek, o.kullanici, { tarih: tr, oran, teslim: tes, sonraki: g.sonrakiAdim.trim(), teslimHam: d.teslim });
-    return { tamam: true, belgeSurumu: ek, gonderim, yatSahibine };
+    return ilerlemeOzetiDisAlicilara(c, id, d, ek, o.kullanici, { tarih: tr, oran, teslim: tes, sonraki: sonraki, teslimHam: d.teslim });
+    });
+    return { tamam: true, belgeSurumu: ek, gonderim, yatSahibine, duzeltme: Boolean(onceki) };
   });
   // ADM45-K2 A (CEO 27.12.2026): dosyadaki Sigorta Brokeri / Acentesi tarafı istemesi halinde ilerleme özetini e-postayla alır. İşareti Dosya Sorumlusu veya dosyanın
   // Operasyon Müdürü koyar/kaldırır; iz kaydı yazılır. İşaretli ve e-postası olan taraf, özetin sigorta/eksper gönderimiyle aynı çift teyitte alıcılara eklenir.
