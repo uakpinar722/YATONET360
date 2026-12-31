@@ -495,9 +495,9 @@ const EKIP_DORT = ['Dosya Sorumlusu', 'Operasyon Müdürü', 'Teknik Müdür', '
 type EkipOnerisi = { kimlik: string; durum: string; oneren: string; makam: string | null; iade_gerekcesi: string | null; satirlar: { rol: string; kullanici: string; ad_soyad: string }[] };
 /**
  * F3 (CEO 26.12.2026, F3-A): dosya ekibi tek formda atanır. Program her rol için kapasitesi en uygun kişiyi önerir (YG-047, YG-146); kullanıcı değiştirebilir.
- * Kendi yetkisiyle yapamadığı atama (kimse kendini atayamaz) varsa öneri tek onayla kesinleşir; onay makamını program belirler ve ekranda yazar.
+ * SDL-K2: izin sahibi kendini de doğrudan atar (onay kartı yok, üst makama bilgi). Yetkisi olmayan atama varsa öneri tek onayla kesinleşir; onay makamını program belirler.
  */
-function EkipToplu({ id, d, gonder }: { id: string; d: DosyaAyrinti; gonder: (atamalar: Record<string, string>, kesifFirma?: string) => void }) {
+function EkipToplu({ id, d, gonder }: { id: string; d: DosyaAyrinti; gonder: (atamalar: Record<string, string>, kesifFirma?: string, yatDegeri?: { deger: number; dayanak: string }) => void }) {
   const tuVar = d.ekip.some((e) => e.rol === 'Teknik Uzman' || e.rol === 'Sorumlu Teknik Uzman (Koordinatör)');
   const bg = d.yapilacaklar.some((y) => y.is === 'Boy ve Gövde Malzemesini Tamamla');
   const roller = EKIP_DORT.filter((r) => (r === 'Teknik Uzman' ? !tuVar && !bg : !d.ekip.some((e) => e.rol === r)));
@@ -506,6 +506,12 @@ function EkipToplu({ id, d, gonder }: { id: string; d: DosyaAyrinti; gonder: (at
   const [sec, setSec] = useState<Record<string, string>>({});
   const [kf, setKf] = useState<{ k: string; ad: string } | null>(null); const [kfAc, setKfAc] = useState(false); // SDL-K10
   const kesifSecilir = d.oncelik !== 'Kritik' && !d.yurt_disi;
+  // SDL H2 (CEO 31.12.2026): yat değeri kesin değilse ve kullanıcı girebiliyorsa (YDG-2 ya da kendini Operasyon Müdürü seçiyorsa) ekip, yat değeri ve keşif firması tek formdadır.
+  const ben = useContext(OturumBaglami)?.kullanici;
+  const [ydV, setYdV] = useState<{ durum: string; gerekli?: boolean; girebilir: boolean } | null>(null); const [ydDeger, setYdDeger] = useState(''); const [ydDayanak, setYdDayanak] = useState('');
+  useEffect(() => { void istek<{ durum: string; gerekli?: boolean; girebilir: boolean }>(`/dosya/${id}/yat-degeri`).then(setYdV).catch(() => setYdV(null)); }, [id]);
+  const ydAlani = Boolean(ydV?.gerekli && ydV.durum !== 'Kesin' && (ydV.girebilir || (ben && sec['Operasyon Müdürü'] === ben)));
+  const ydGirildi = ydAlani && Boolean(ydDeger.trim() || ydDayanak.trim());
   const anahtar = roller.join('|');
   useEffect(() => {
     let iptal = false;
@@ -523,18 +529,20 @@ function EkipToplu({ id, d, gonder }: { id: string; d: DosyaAyrinti; gonder: (at
       <tbody>{on.satirlar.map((x) => <tr key={x.rol}><td data-ad="Rol" className="sut-dar"><em className="rozet lac">{x.rol}</em></td><td data-ad="Kişi"><b>{x.ad_soyad}</b></td></tr>)}</tbody></STablo></div>
   </fieldset>;
   if (!roller.length) return null;
-  const eksik = roller.filter((r) => !sec[r]);
+  const eksik = [...roller.filter((r) => !sec[r]), ...(ydGirildi && !(sayiOku(ydDeger) > 0) ? ['Yat Değeri (EUR)'] : []), ...(ydGirildi && !ydDayanak.trim() ? ['Dayanak'] : [])];
   return <fieldset className="form-kutu" id="et-ata"><legend className="fk-baslik">Dosya Ekibini Ata</legend>
     {on?.durum === 'İade Edildi' && <DurumSatiri tur="dikkat" bas={<>Önceki öneri iade edildi{on.iade_gerekcesi ? `: ${on.iade_gerekcesi}` : ''}</>}>Düzeltip yeniden gönderiniz.</DurumSatiri>}
-    <Aciklama>Program her rol için kapasitesi en uygun kişiyi önerdi; gerekirse değiştiriniz. Kendinizi seçtiğiniz rol olursa öneri tek onayla kesinleşir; onay makamını program belirler.</Aciklama>
+    <Aciklama>Program her rol için kapasitesi en uygun kişiyi önerdi; gerekirse değiştiriniz. Kendinizi atamanız onay beklemez; üst makama bilgi gider.</Aciklama>
     <div className="form-uc">{roller.map((r) => <div key={r}><label htmlFor={`et-${r}`}>{r}</label><select id={`et-${r}`} value={sec[r] ?? ''} onChange={(e) => setSec({ ...sec, [r]: e.target.value })}><option value="">Seçiniz</option>{(adaylar[r] ?? []).map((a) => <option key={a.kimlik} value={a.kimlik} disabled={a.oran !== null && a.oran >= 100}>{a.ad_soyad}{a.oran !== null ? ` · Kapasite %${a.oran}` : ''}</option>)}</select></div>)}</div>
     {bg && !tuVar && <Aciklama>Teknik Uzman, boy ve gövde malzemesi girildikten sonra atanır (Yat bölümü).</Aciklama>}
+    {ydAlani && <div className="form-uc"><div><label htmlFor="et-yd">Yat Değeri (EUR) <SoruIpucu metin="Yat değerini dayanağıyla girerseniz değer kesinleşir ve ekip atanınca keşif iş emri hemen çıkar. Bilmiyorsanız boş bırakınız; sonra Yat Değeri bölümünden girersiniz." etiket="Yat Değeri" /></label><input id="et-yd" inputMode="decimal" value={ydDeger} onChange={(e) => setYdDeger(e.target.value)} /></div>
+      <div><label htmlFor="et-ydd">Dayanak</label><input id="et-ydd" value={ydDayanak} onChange={(e) => setYdDayanak(e.target.value)} /></div></div>}
     {/* SDL-K10 (CEO 31.12.2026): keşif firması isteğe bağlı; seçilirse ekip tamamlanınca keşif iş emri bu firmaya kendiliğinden gider, Teknik Müdüre bilgi düşer. */}
     {kesifSecilir && <div className="kesif-firma"><label>Keşif Firması <span className="istege-bagli">(İsteğe Bağlı)</span> <SoruIpucu metin="Firmayı seçerseniz ekip tamamlanınca keşif iş emri bu firmaya kendiliğinden gönderilir. Teknik Müdür, firma kabul etmeden önce firmayı değiştirebilir. Seçmezseniz keşif iş emrini Teknik Müdür çıkarır." etiket="Keşif Firması" /></label>
       {kf ? <DurumSatiri tur="tamam" bas={`Keşif firması: ${kf.ad}`}><button type="button" className="btn2 kucuk ertele" onClick={() => setKf(null)}>Kaldır</button></DurumSatiri>
         : kfAc ? <FirmaAdaylari dosya={id} tur="KN" sec={(k, ad) => { setKf({ k, ad }); setKfAc(false); }} /> : <div className="dugmeler"><button type="button" className="btn2 kucuk ertele" onClick={() => setKfAc(true)}>Keşif Firması Seç</button></div>}</div>}
-    <EksikSatiri eksik={eksik} kucuk={false} eylem="Ekip atanamaz" alanlar={eksik.map((r) => ({ ad: r, id: `et-${r}`, dolu: false }))} />
-    <button type="button" className="btn2 birincil" disabled={eksik.length > 0} onClick={() => gonder(Object.fromEntries(roller.map((r) => [r, sec[r]!])), kesifSecilir ? kf?.k : undefined)}>Ekibi Ata</button>
+    <EksikSatiri eksik={eksik} kucuk={false} eylem="Ekip atanamaz" alanlar={eksik.map((r) => ({ ad: r, id: r === 'Yat Değeri (EUR)' ? 'et-yd' : r === 'Dayanak' ? 'et-ydd' : `et-${r}`, dolu: false }))} />
+    <button type="button" className="btn2 birincil" disabled={eksik.length > 0} onClick={() => gonder(Object.fromEntries(roller.map((r) => [r, sec[r]!])), kesifSecilir ? kf?.k : undefined, ydGirildi ? { deger: sayiOku(ydDeger), dayanak: ydDayanak.trim() } : undefined)}>Ekibi Ata</button>
   </fieldset>;
 }
 
@@ -787,7 +795,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
         {/* CEO 15.12.2026: ekip tabloda (rol rozeti, kişi); atama formu yalnız atama yetkisi olana, alanlar yan yana */}
         {d.ekip.length === 0 ? <Bos m="Henüz ekip ataması yapılmadı." adim="Dosyaya rol atandığında ekip burada görünür." /> : <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Rol</th><th>Kişi</th></tr></thead>
           <tbody>{d.ekip.map((e) => <tr key={e.kimlik}><td data-ad="Rol" className="sut-dar"><em className="rozet lac">{e.rol}</em></td><td data-ad="Kişi"><b>{e.ad_soyad}</b></td></tr>)}</tbody></STablo></div>}
-        {topluEkip && <EkipToplu id={id} d={d} gonder={(atamalar, kesifFirma) => void yap(() => istek<{ durum: string; makam?: string | null }>(`/dosya/${id}/ekip-toplu`, { atamalar, kesifFirma }).then((x) => ({ uyari: x.durum === 'Onaya Gönderildi' ? `Ekip önerisi ${x.makam ?? 'onay makamının'} onayına gönderildi.` : 'Dosya ekibi atandı.' })))} />}{/* F3 */}
+        {topluEkip && <EkipToplu id={id} d={d} gonder={(atamalar, kesifFirma, yatDegeri) => void yap(() => istek<{ durum: string; makam?: string | null }>(`/dosya/${id}/ekip-toplu`, { atamalar, kesifFirma, yatDegeri }).then((x) => ({ uyari: x.durum === 'Onaya Gönderildi' ? `Ekip önerisi ${x.makam ?? 'onay makamının'} onayına gönderildi.` : 'Dosya ekibi atandı.' })))} />}{/* F3 */}
         {izinliRoller.length > 0 && !topluEkip && <fieldset className="form-kutu"><legend className="fk-baslik">Ekip Ataması</legend><div className="form-uc"><div>
           <label htmlFor="e-r">Atanacak Rol</label><select required id="e-r" value={rol} onChange={(e) => { setRol(e.target.value); setKisi(''); }}><option value="">Seçiniz</option>{izinliRoller.map((r) => <option key={r}>{r}</option>)}</select></div>
           {rol && <><div><label htmlFor="e-k">Kişi</label><select required id="e-k" value={kisi} onChange={(e) => setKisi(e.target.value)}><option value="">Seçiniz</option>{adaylar.map((a) => <option key={a.kimlik} value={a.kimlik} disabled={a.oran !== null && a.oran >= 100}>{a.ad_soyad}{a.oran !== null ? ` · Kapasite %${a.oran}` : ''}</option>)}</select></div></>}

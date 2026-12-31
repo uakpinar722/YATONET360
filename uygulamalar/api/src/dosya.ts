@@ -1126,7 +1126,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
    * R01 §9). Onaylanınca dört atama birlikte kesinleşir; onay gerekmiyorsa hemen yazılır. Boy ve gövde bekleyen Normal/Planlı dosyada Teknik Uzman sonra atanır (YG-1530).
    */
   s.post('/dosya/:id/ekip-toplu', oturumlu, async (i, y) => {
-    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { atamalar?: Record<string, string>; talimat?: string; kesifFirma?: string };
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { atamalar?: Record<string, string>; talimat?: string; kesifFirma?: string; yatDegeri?: { deger?: number; dayanak?: string } };
     const d0 = await dosyaGetir(id, o.kullanici); if (!d0) return yok(y);
     if (d0.statu !== 'Açılış Kontrolünde') return y.code(409).send({ hata: 'Tek ekranlı ekip ataması açılış kontrolündeki dosyada yapılır; sonraki değişiklikleri Ekip Ataması formundan yapınız.' });
     if (g.atamalar !== undefined && (typeof g.atamalar !== 'object' || g.atamalar === null || Array.isArray(g.atamalar))) return y.code(400).send({ hata: 'Girilen bilgi biçimi geçersizdir; kontrol etmenizi rica ederiz.' });
@@ -1167,6 +1167,16 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
       for (const x of satirlar) { // önce bütün satırlar denetlenir; biri kurala takılırsa öneri gönderilmez
         const r = await ekipAtamaUygula(c, id, { kullanici: x.kullanici, rol: x.rol }, yapan, false, { yalnizDenetim: true, ozAtamaSerbest: !x.dogrudan || x.kullanici === o.kullanici });
         if ('hata' in r) { const { kod, hata, ...ek } = r; return dur(kod, `${x.rol}: ${hata}`, ek); }
+      }
+      // SDL H2 (CEO 31.12.2026): yat değeri aynı formda girildiyse ekip atanmadan önce kaydedilir; ekip tamamlanınca keşif iş emri yat değeri engeline takılmadan çıkar.
+      // Girebilen: YDG-2 (dosyanın Operasyon Müdürü, vekili veya ikizi) ya da bu formla kendini doğrudan Operasyon Müdürü atayan kişi. Alan boşsa bugünkü yol: görev kartı.
+      if (g.yatDegeri !== undefined) {
+        const yd = await import('./yat_degeri.js');
+        const deger = Number(g.yatDegeri?.deger); const dayanak = String(g.yatDegeri?.dayanak ?? '').trim();
+        if (!(deger > 0) || !dayanak) return dur(400, 'Yat değeri ve dayanak birlikte girilir.');
+        const kendiOm = satirlar.some((x) => x.rol === 'Operasyon Müdürü' && x.kullanici === o.kullanici && x.dogrudan);
+        if (!kendiOm && !(await yd.yatDegeriniGirebilir(c, id, o.kullanici))) return dur(403, 'Yat değerini dosyanın Operasyon Müdürü girer.');
+        await yd.yatDegeriKaydet(c, id, deger, dayanak, yapan);
       }
       for (const x of onceki) { // iade edilen öneri yenisiyle yerine geçer; iade kartı geri çekilmiş sayılır
         await c.query(`UPDATE dosya_ekip_onerisi SET durum = 'Yerine Geçti' WHERE kimlik = $1`, [x.kimlik]);
