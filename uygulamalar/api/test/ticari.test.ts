@@ -447,9 +447,14 @@ describe('teslim kilidi (YG-087, YG-910, YG-216)', () => {
       expect(await teslimEngeli(o.db, d.kimlik)).toBeNull();
     }
     expect((await o.ist('POST', `/api/dosya/${d.kimlik}/teslim`, await o.gir('ds'), { teslimEden: o.K.ds })).json().hata).toContain('Teknik Uzman'); // YG-1434: DS teslim eden olamaz
+    await o.sup.query(`UPDATE dosya SET tahmini_teslim_tarihi = current_date + 5 WHERE kimlik = $1`, [d.kimlik]);
     const r = await o.ist('POST', `/api/dosya/${d.kimlik}/teslim`, await o.gir('ds'));
     expect(r.statusCode, r.body).toBe(200);
     expect((await o.sup.query(`SELECT teslim_eden_ref, teslim_eden_rolu, baslatan_ref FROM teslim_kaydi WHERE dosya_ref = $1`, [d.kimlik])).rows[0]).toEqual({ teslim_eden_ref: o.K.tu, teslim_eden_rolu: 'Teknik Uzman', baslatan_ref: o.K.ds });
+    // H15 (Bölüm 4.2): teslim formu varsayılanlarla gelir; süre değerlendirmesi "Uzama Yok", alıcı yat sahibinin portal hesabıyla doğrulanmış ve Teslime Hazır bildirimi yapılmış olur.
+    expect((await o.sup.query(`SELECT sonuc FROM teslim_sure_degerlendirmesi WHERE dosya_ref = $1`, [d.kimlik])).rows.map((x) => x.sonuc)).toEqual(['Uzama Yok']);
+    expect((await o.sup.query(`SELECT yontem FROM teslim_alici_dogrulama WHERE dosya_ref = $1`, [d.kimlik])).rows.map((x) => x.yontem)).toEqual(['Portal Hesabı']);
+    expect((await o.sup.query(`SELECT teslime_hazir_zamani FROM dosya WHERE kimlik = $1`, [d.kimlik])).rows[0].teslime_hazir_zamani).not.toBeNull();
     { // YG-1434: Teknik Uzman ve Saha Koordinatörü yoksa sıra Çözüm Ortağı ekip liderine geçer
       const { teslimEdenAdaylari } = await import('../src/teslim_ek.js');
       expect((await teslimEdenAdaylari(o.db, d.kimlik))!.rol).toBe('Teknik Uzman');

@@ -665,6 +665,23 @@ export const TESLIMI_BASLAT = 'Teslimi Başlat';
  * tutanağını ONY-27 ile yat sahibine gönderir. Bir koşul eksikse (teslim kilidi, yetki, alıcı doğrulaması, teslim eden) Dosya Sorumlusuna tek "Teslimi Başlat"
  * görevi düşer; teslim bugünkü ekrandan sürer.
  */
+/**
+ * SDL-K15 ve Bölüm 4.2 H15 (CEO 31.12.2026): teslim formu varsayılanlarla gelir; kendiliğinden teslim ve Teslimi Başlat düğmesi aynı varsayılanları yazar:
+ * tahmini teslim tarihinin süre değerlendirmesi yoksa "Uzama Yok", teslim alıcısı doğrulanmamışsa ve yat sahibinin portal hesabı varsa "Portal Hesabı".
+ * Alıcı doğrulanmış (ya da portal hesabıyla doğrulanabilmiş) ise true döner.
+ */
+async function teslimVarsayilanlari(c: PoolClient, d: Record<string, any>, sah: Record<string, any>, yapan: string): Promise<boolean> { // eslint-disable-line @typescript-eslint/no-explicit-any
+  const id = d.kimlik as string;
+  if (d.tahmini_teslim_tarihi && !(await c.query(`SELECT 1 FROM teslim_sure_degerlendirmesi WHERE dosya_ref = $1 AND hedef_tarih = $2`, [id, d.tahmini_teslim_tarihi])).rowCount) {
+    await c.query(`INSERT INTO teslim_sure_degerlendirmesi (dosya_ref, hedef_tarih, sonuc, karar_veren_ref) VALUES ($1,$2,'Uzama Yok',$3) ON CONFLICT DO NOTHING`, [id, d.tahmini_teslim_tarihi, yapan]);
+    await kartKapat(c, 'Teslim Süresi Değerlendirmesi', id); await kartKapat(c, 'Teslim Süresi Değerlendirmesi Gecikti', id);
+  }
+  if ((await c.query(`SELECT 1 FROM teslim_alici_dogrulama WHERE dosya_ref = $1`, [id])).rowCount) return true;
+  if (!sah.kullanici_ref) return false;
+  await c.query(`INSERT INTO teslim_alici_dogrulama (dosya_ref, dosya_tarafi_ref, yontem, aciklama, dogrulayan_ref) VALUES ($1,$2,'Portal Hesabı','SDL-K15: teslim onayı yat sahibinin portal hesabından kodla verilir',$3)`, [id, sah.kimlik, yapan]);
+  return true;
+}
+
 export async function teslimKendiliginden(c: PoolClient, id: string): Promise<'Başladı' | 'Görev' | null> {
   const d = (await c.query(`SELECT d.*, y.yat_adi FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref WHERE d.kimlik = $1 FOR UPDATE OF d`, [id])).rows[0];
   if (!d || d.statu !== 'Aktif' || d.asama !== 'Teslim' || !d.dosya_sorumlusu_ref) return null;
@@ -672,15 +689,8 @@ export async function teslimKendiliginden(c: PoolClient, id: string): Promise<'B
   const ds = d.dosya_sorumlusu_ref as string;
   const sah = (await c.query(`SELECT kimlik, kisi_adi_soyadi, telefon, eposta, kullanici_ref FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi' AND aktif LIMIT 1`, [id])).rows[0];
   const eksik: string[] = [];
-  if (d.tahmini_teslim_tarihi && !(await c.query(`SELECT 1 FROM teslim_sure_degerlendirmesi WHERE dosya_ref = $1 AND hedef_tarih = $2`, [id, d.tahmini_teslim_tarihi])).rowCount) {
-    await c.query(`INSERT INTO teslim_sure_degerlendirmesi (dosya_ref, hedef_tarih, sonuc, karar_veren_ref) VALUES ($1,$2,'Uzama Yok',$3) ON CONFLICT DO NOTHING`, [id, d.tahmini_teslim_tarihi, ds]);
-    await kartKapat(c, 'Teslim Süresi Değerlendirmesi', id); await kartKapat(c, 'Teslim Süresi Değerlendirmesi Gecikti', id);
-  }
   if (!sah) eksik.push('yat sahibi kaydı');
-  else if (!(await c.query(`SELECT 1 FROM teslim_alici_dogrulama WHERE dosya_ref = $1`, [id])).rowCount) {
-    if (sah.kullanici_ref) await c.query(`INSERT INTO teslim_alici_dogrulama (dosya_ref, dosya_tarafi_ref, yontem, aciklama, dogrulayan_ref) VALUES ($1,$2,'Portal Hesabı','SDL-K15: teslim onayı yat sahibinin portal hesabından kodla verilir',$3)`, [id, sah.kimlik, ds]);
-    else eksik.push('teslim alıcısının doğrulanması (yat sahibinin portal hesabı yok)');
-  }
+  else if (!(await teslimVarsayilanlari(c, d, sah, ds))) eksik.push('teslim alıcısının doğrulanması (yat sahibinin portal hesabı yok)');
   const engel = await teslimEngeli(c, id) ?? await (await import('./teslim_ek.js')).teslimYetkiEngeli(c, id);
   if (engel) eksik.push(engel.replace(/\.$/, ''));
   const ad = await (await import('./teslim_ek.js')).teslimEdenAdaylari(c, id);
@@ -1145,6 +1155,9 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
         await teslimKaydiKayitGuncelle(c, { dosya_ref: esit(id), durum: 'Onay Bekliyor' }, { durum: 'İptal' });
         await (await import('./onay_arayuz.js')).onayTalebiGuncelle(c, { dosya_ref: id, ony_kod: 'ONY-27', durum: 'Bekliyor' }, { durum: 'İptal' });
       }
+      // H15 (Bölüm 4.2): süre değerlendirmesi, alıcı doğrulaması (portal hesabı) ve Teslime Hazır bildirimi varsayılanla yazılır; ayrı adım gerekmez.
+      const alici = await teslimVarsayilanlari(c, d, sah, o.kullanici);
+      if (alici && !d.teslime_hazir_zamani) await (await import('./teslim_ek.js')).teslimeHazirYaz(c, id, b.webAdresi);
       await teslimBaslatIslem(c, { d, sah, secilen, rol: ad.rol, envanterEksik, baslatan: o.kullanici, webAdresi: b.webAdresi });
       await kartKapat(c, TESLIMI_BASLAT, id);
       return { durum: 'Teslim Onayı Bekleniyor', teslimEden: secilen, teslimEdenRolu: ad.rol };
