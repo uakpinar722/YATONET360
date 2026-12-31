@@ -385,7 +385,7 @@ try {
   if (!ie) throw new Error(`onarım iş emri oluşmadı: ${await pOy.locator('[role=status]').allTextContents()}`);
   await kartKarar(E, 'opm', ie.is_emri_no, 'Onaya Gönder'); await kartKarar(E, 'tid', ie.is_emri_no, 'Onayla');
   await firmaKabul(ie.is_emri_no);
-  await dosyaAc(pDs, d.dosyaNo); const ieKart = pDs.locator('.soru', { hasText: ie.is_emri_no });
+  await dosyaAc(pDs, d.dosyaNo); const ieKart = pDs.locator('.ie-kart', { hasText: ie.is_emri_no }) /* IEK-1 */;
   await ieKart.getByRole('button', { name: 'Saha Kayıtları' }).click(); await ieKart.getByLabel('Başlangıç Toplantısı Tarihi', { exact: true }).fill('2026-12-01');
   await ieKart.getByLabel('Toplantı Katılımcıları', { exact: true }).fill('Saha Koordinatörü, Firma Yetkilisi'); await ieKart.getByLabel('Konuşulanlar', { exact: true }).fill('İSG ve iş programı');
   await ieKart.getByRole('button', { name: 'Toplantıyı Kaydet' }).click(); await pDs.waitForTimeout(500); await hataVarsa(pDs, 'Başlangıç toplantısı');

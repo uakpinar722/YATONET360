@@ -217,13 +217,15 @@ export function ParcaVeTeslim({ isEmri, yap }: { isEmri: string; yap: (f: () => 
 
 interface SahaV { zarfAcik?: boolean; yetki?: { parcaKarar: boolean; yenidenBaslat: boolean; toplanti: boolean; sapma: boolean; teshis: boolean; denetim: boolean }; teshisiBelirsiz: boolean; statu: string; toplanti: { tarih: string; kisa_form: boolean; katilimcilar: string } | null; gunlukler: { kimlik: string; tarih: string; faaliyet: string | null; engel: string | null; durum: string; saha_duzeni?: string | null }[]; sahaDuzeniSorumlusu?: string; parcalar: { kimlik: string; urun_tanimi: string; parca_no: string; lot_no: string; kabul_karari: string | null }[]; sapmalar: { kapatir?: boolean; kimlik: string; tur: string; aciklama: string; karar: string; durum: string; hedef_tarih: string | null }[]; bulgular: { kimlik: string; sinif: string; aciklama: string }[]; testler?: { kimlik: string; test_no: string; test_grubu: string; sonuc: string | null }[]; dosyaBulgulari?: { kimlik: string; bulgu_no: string; aciklama: string }[]; }
 /** YG-379, YG-786, Ek I §7.5: LGM saha kayıtları; karneye kayıtlardan yansır. */
-export function SahaKayitlari({ isEmri }: { isEmri: string }) {
+/** IEK-1 (CEO 31.12.2026): acik verilirse panel dışarıdan açılır (iş emri kartındaki Saha Kayıtları düğmesi); verilmezse kendi düğmesiyle açılır. */
+export function SahaKayitlari({ isEmri, acik }: { isEmri: string; acik?: boolean }) {
   const [v, setV] = useState<SahaV | null>(null); const [s, setS] = useTaslakDurum(`sapma:${isEmri}`, 's', { tur: 'Yöntem', aciklama: '', karar: 'Düzeltme', firmaKaynakli: false, isgIhlali: false, onaysizEkIs: false, ekTest: '', zarfGenisledi: false, bulgu: '' }); /* TST-E */ const [d, setD] = useState({ sinif: 'Minör', aciklama: '', hedef: '' }); const [be, setBe] = useState(''); const [ac, setAc] = useState(false); const [hedef, setHedef] = useState(''); const [kk, setKk] = useState<Record<string, string>>({}); const [gv, setGv] = useState(''); const [tp, setTp] = useState({ tarih: '', katilimcilar: '', konusulanlar: '', kisaForm: false });
   const yukle = () => istek<SahaV>(`/is-emri/${isEmri}/saha-kayitlari`).then(setV);
   const zarf = s.tur === 'Kapsam' && s.zarfGenisledi; // T3-142: yalnız görünen alanlar gönderilir
   const { yap, Mesaj } = useYap(yukle);
-  useEffect(() => { if (ac) void yap(yukle); }, [ac]);
-  if (!ac) return <button className="btn2 kucuk birincil" onClick={() => setAc(true)}>Saha Kayıtları</button>;
+  const gorunur = acik ?? ac;
+  useEffect(() => { if (gorunur) void yap(yukle); }, [gorunur]);
+  if (!gorunur) return acik === undefined ? <button className="btn2 kucuk birincil" onClick={() => setAc(true)}>Saha Kayıtları</button> : null;
   return (
     <div className="tam"><Mesaj />
       {v && <>
