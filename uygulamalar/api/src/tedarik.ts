@@ -199,9 +199,26 @@ export function tedarikYollari(s: FastifyInstance, b: Baglam) {
   s.get('/dosya/:id/siparisler', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
-    const sp = (await b.db.query(`SELECT s.kimlik, s.siparis_no, s.statu, s.kdv_haric_eur, s.teslim_tarihi::text, k.ticari_unvan, NOT EXISTS (SELECT 1 FROM kurulus_kullanici u WHERE u.kurulus_ref = s.kurulus_ref) AS portalsiz, (SELECT string_agg(f.fatura_no, ', ') FROM tedarikci_faturasi f WHERE f.siparis_ref = s.kimlik) AS faturalar FROM tedarik_siparisi s JOIN kurulus k ON k.kimlik = s.kurulus_ref WHERE s.dosya_ref = $1 ORDER BY s.olusturma_zamani`, [id])).rows;
+    const sp = (await b.db.query(`SELECT s.kimlik, s.siparis_no, s.statu, s.kdv_haric_eur, s.teslim_tarihi::text, k.ticari_unvan, s.tedarikci_kabul, s.tedarikci_red_gerekcesi, NOT EXISTS (SELECT 1 FROM kurulus_kullanici u WHERE u.kurulus_ref = s.kurulus_ref) AS portalsiz, (SELECT string_agg(f.fatura_no, ', ') FROM tedarikci_faturasi f WHERE f.siparis_ref = s.kimlik) AS faturalar FROM tedarik_siparisi s JOIN kurulus k ON k.kimlik = s.kurulus_ref WHERE s.dosya_ref = $1 ORDER BY s.olusturma_zamani`, [id])).rows;
     const girisler = (await b.db.query(`SELECT m.kimlik, m.kayit_no, m.siparis_ref, m.miktar, m.lot_no, m.kabul_karari, m.kontrol_eden_ref = $2 AS benim FROM malzeme_giris_kabulu m JOIN tedarik_siparisi s ON s.kimlik = m.siparis_ref WHERE s.dosya_ref = $1 ORDER BY m.olusturma_zamani`, [id, o.kullanici])).rows;
-    return { siparisler: sp, girisler };
+    // T3-132: giriş kaydında satır seçilir; kalan miktar kararı bekleyen girişler düşülerek gösterilir (giriş ucundaki sınırla aynı hesap).
+    const kalemler = (await b.db.query(`SELECT k.siparis_ref, k.satir_no, k.urun_tanimi, k.uretici_parca_no, k.miktar, k.birim, greatest(k.miktar - k.teslim_alinan - coalesce((SELECT sum(m.miktar) FROM malzeme_giris_kabulu m WHERE m.siparis_ref = k.siparis_ref AND m.satir_no = k.satir_no AND (m.kabul_karari IS NULL OR m.kabul_karari = 'Karantina')), 0), 0) AS kalan FROM tedarik_siparisi_kalemi k JOIN tedarik_siparisi s ON s.kimlik = k.siparis_ref WHERE s.dosya_ref = $1 ORDER BY k.siparis_ref, k.satir_no`, [id])).rows;
+    return { siparisler: sp, girisler, kalemler };
+  });
+  // T3-132: tedarikçinin kabul etmediği sipariş Tedarik Uzmanınca iptal edilir; açık ret ve gecikme kartları kapanır, yeni sipariş başka tedarikçiye hazırlanır.
+  s.post('/siparis/:id/iptal', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string };
+    if (!UUID.test(id)) return yok(y);
+    const t = (await b.db.query(`SELECT siparis_no, dosya_ref, statu, tedarikci_kabul, tedarikci_red_gerekcesi FROM tedarik_siparisi WHERE kimlik = $1`, [id])).rows[0];
+    if (!t || !(await dosyaErisimi(b.db, o.kullanici, t.dosya_ref))) return yok(y);
+    if (!(await tedarikSorumlusu(o.kullanici))) return y.code(403).send({ hata: 'Siparişi Tedarik Uzmanı iptal eder.' });
+    if (t.statu !== 'Verildi' || t.tedarikci_kabul !== 'Ret') return y.code(409).send({ hata: 'Yalnız tedarikçinin kabul etmediği sipariş iptal edilir.' });
+    return islem(async (c) => {
+      if (!(await c.query(`UPDATE tedarik_siparisi SET statu = 'İptal' WHERE kimlik = $1 AND statu = 'Verildi' AND tedarikci_kabul = 'Ret'`, [id])).rowCount) throw Object.assign(new Error('Sipariş durumu değişmiştir; sayfayı yenileyiniz.'), { statusCode: 409 });
+      await kartlariKapat(c, { tur: ['Sipariş Kabul Edilmedi', 'Tedarik Gecikmesi'], nesne: id, durum: ['Bekliyor'] });
+      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Sipariş İptali (Tedarikçi Kabul Etmedi)', nesneTuru: 'Tedarik Siparişi', nesneKimligi: id, gerekce: t.tedarikci_red_gerekcesi ?? undefined, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      return { tamam: true, siparisNo: t.siparis_no };
+    });
   });
   // YG-404, YG-405, YG-1589: lotsuz kabul yok; bekletme yeri firma veya tedarikçi (LGM deposu yok); kontrol Saha Koordinatörü, yoksa Teknik Uzman.
   s.post('/siparis/:id/giris', oturumlu, async (i, y) => {

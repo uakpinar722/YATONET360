@@ -361,7 +361,9 @@ const ALANLAR: Record<string, string> = { kurumsal_eposta: 'Kurumsal E-posta', k
 const TALEP_BITTI = ['İşlendi', 'Reddedildi']; // EKSD-9: sonuçlanan bilgi değişikliği talepleri
 /** EKSD-13 (CEO 22.12.2026): siparişin tek güncel durumu; kabul ve sevk bilgisi Verildi statüsünün üstüne yazılır. */
 const SIPARIS_BITTI = ['Teslim Alındı', 'Kapandı', 'İptal'];
-const siparisDurumu = (s: { statu: string; tedarikci_kabul?: string | null; sevk_var?: boolean }) => (SIPARIS_BITTI.includes(s.statu) ? s.statu : s.sevk_var ? 'Sevk Edildi' : s.tedarikci_kabul === 'Kabul' ? 'Kabul Edildi' : s.tedarikci_kabul ? 'Kabul Edilmedi' : s.statu === 'Verildi' ? 'Yanıtınız Bekleniyor' : s.statu);
+// T3-132: kısmi teslimde kalan miktar için yeni sevk beklenir; durum Kısmi Teslim olarak görünür.
+const kalanSevk = (s: { statu: string; tedarikci_kabul?: string | null; sevk_var?: boolean }) => s.tedarikci_kabul === 'Kabul' && (!s.sevk_var || s.statu === 'Kısmi Teslim');
+const siparisDurumu = (s: { statu: string; tedarikci_kabul?: string | null; sevk_var?: boolean }) => (SIPARIS_BITTI.includes(s.statu) || s.statu === 'Kısmi Teslim' ? s.statu : s.sevk_var ? 'Sevk Edildi' : s.tedarikci_kabul === 'Kabul' ? 'Kabul Edildi' : s.tedarikci_kabul ? 'Kabul Edilmedi' : s.statu === 'Verildi' ? 'Yanıtınız Bekleniyor' : s.statu);
 /** YG-425, YG-1004: firma bilgileri ve kullanıcılar; yeni kullanıcı LGM teyidiyle açılır, ayrılan kişinin hesabı hemen kapanır. YG-298: tedarikçide fatura ve ödeme durumu. */
 export function KurumHesap({ baslik, tedarikciPortali = false }: { baslik: string; tedarikciPortali?: boolean }) {
   const [v, setV] = useState<KurumHesapV | null>(null); const [f, setF] = useState({ ad: '', eposta: '', telefon: '' }); const [ge, setGe] = useState<Record<string, string>>({}); const [fat, setFat] = useState<TedarikciV['faturalar']>([]); const [cari, setCari] = useState<Cari | null>(null); const [iban, setIban] = useState(''); const [bi, setBi] = useState({ alan: 'kurumsal_eposta', yeni: '' }); const [itz, setItz] = useState('');
@@ -488,7 +490,8 @@ export function TedarikciAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' |
           <label htmlFor={`sk-g-${s.kimlik}`}>Gerekçe</label><input id={`sk-g-${s.kimlik}`} value={a.gerekce} onChange={(e) => setKa({ ...ka, [s.kimlik]: { ...a, gerekce: e.target.value } })} />
           <button className="btn hayir" onClick={() => void yap(() => istek(`/tedarikci-portal/siparis/${s.kimlik}/yanit`, { kabul: false, gerekce: a.gerekce }), 'Yanıtınız iletildi.')}>Kabul Etmiyorum</button>
         </>}
-        {s.tedarikci_kabul === 'Kabul' && !s.sevk_var && <>
+        {kalanSevk(s) && <>
+          {s.sevk_var && <Aciklama>LGM siparişin bir bölümünü teslim aldı. Kalan miktarı gönderdiğinizde yeni irsaliyeyle sevk bildiriniz.</Aciklama>}
           <div className="iki-tarih"><div><label htmlFor={`sv-t-${s.kimlik}`}>Sevk Tarihi</label><input id={`sv-t-${s.kimlik}`} type="date" max={bugun} value={b.tarih} onChange={(e) => setSe({ ...se, [s.kimlik]: { ...b, tarih: e.target.value } })} /></div><div><label htmlFor={`sv-i-${s.kimlik}`}>İrsaliye No</label><input id={`sv-i-${s.kimlik}`} value={b.irsaliye} onChange={(e) => setSe({ ...se, [s.kimlik]: { ...b, irsaliye: e.target.value } })} /></div></div>
           <div className="iki-tarih"><div><label htmlFor={`sv-s-${s.kimlik}`}>Taşıyıcı</label><input id={`sv-s-${s.kimlik}`} value={b.tasiyici} onChange={(e) => setSe({ ...se, [s.kimlik]: { ...b, tasiyici: e.target.value } })} /></div><div><label htmlFor={`sv-l-${s.kimlik}`}>Lot No</label><input id={`sv-l-${s.kimlik}`} value={b.lot} onChange={(e) => setSe({ ...se, [s.kimlik]: { ...b, lot: e.target.value } })} /></div></div>
           <BelgeSec ad="İrsaliye" bagTuru="Kuruluş" bagKimligi={v.kurulus} deger={b.belge} sec={(x) => setSe({ ...se, [s.kimlik]: { ...b, belge: x } })} />
@@ -527,7 +530,7 @@ export function TedarikciAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' |
   // sevk bekleyen siparişler, teklif talepleri, fatura bekleyen siparişler; diğer açık ve tamamlanan siparişler kapalı kutuda. Her sipariş tek kutuda görünür.
   // Düğme adları (Siparişi Kabul Ediyorum, Sevk Bildir, Teklifi Gönder, Fatura Gönder) değişmedi. Eski Siparişler ve Teklifler bağlantıları çalışır (bolum).
   const kabulS = gorunenS;
-  const sevkS = v.siparisler.filter((s) => s.tedarikci_kabul === 'Kabul' && !s.sevk_var && !SIPARIS_BITTI.includes(s.statu)).sort((a, c) => teslimT(a).localeCompare(teslimT(c)));
+  const sevkS = v.siparisler.filter((s) => kalanSevk(s) && !SIPARIS_BITTI.includes(s.statu)).sort((a, c) => teslimT(a).localeCompare(teslimT(c)));
   const isteki = new Set([...kabulS, ...sevkS, ...faturaS].map((s) => s.kimlik));
   const digerS = v.siparisler.filter((s) => !SIPARIS_BITTI.includes(s.statu) && !isteki.has(s.kimlik));
   const bitenS = v.siparisler.filter((s) => SIPARIS_BITTI.includes(s.statu) && !isteki.has(s.kimlik));
@@ -550,7 +553,7 @@ export function TedarikciAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' |
       {kabulS.length > 0 && <Blok baslik="Kabulünüzü Bekleyen Siparişler">{kabulS.map(siparisKart)}</Blok>}
       {sevkS.length > 0 && <Blok baslik="Sevk Bekleyen Siparişler">{sevkS.map((s) => <div key={`s-${s.kimlik}`}>{gec(s) && <div className="hata kart-sol" role="alert">Sevk Gecikti · Teslim: {teslimT(s).split('-').reverse().join('.')}</div>}{siparisKart(s)}</div>)}</Blok>}
       {bekT.length > 0 && <Blok baslik="Teklif Talepleri">{bekT.map(teklifKart)}</Blok>}
-      {faturaS.length > 0 && <Blok baslik="Fatura Bekleyen Siparişler">{faturaS.map(siparisKart)}</Blok>}
+      {/* T3-132: kısmi teslimde sevk de bekleyen sipariş yalnız Sevk Bekleyen kutusunda görünür (kartta fatura formu da vardır). */}{faturaS.some((x) => !sevkS.includes(x)) && <Blok baslik="Fatura Bekleyen Siparişler">{faturaS.filter((x) => !sevkS.includes(x)).map(siparisKart)}</Blok>}
       {kabulS.length + sevkS.length + bekT.length + faturaS.length === 0 && <Bos m="Bekleyen işiniz bulunmamaktadır." adim="LGM sipariş veya teklif talebi gönderdiğinde burada görünür ve bildirim alırsınız." />}
       {digerS.length > 0 && <KapaliBolum b="Diğer Açık Siparişler" sayi={`${digerS.length} Sipariş`}>{digerS.map(siparisKart)}</KapaliBolum>}
       {bitenS.length > 0 && <KapaliBolum b="Tamamlanan Siparişler" sayi={`${bitenS.length} Sipariş`}>{bitenS.map(siparisKart)}</KapaliBolum>}

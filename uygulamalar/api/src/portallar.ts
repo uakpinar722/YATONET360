@@ -318,6 +318,8 @@ export function tesisTedarikciYollari(s: FastifyInstance, b: Baglam) {
       // DNT-59: yanıt yalnız yanıtlanmamış verilmiş siparişe yazılır; eşzamanlı Kabul/Ret birbirinin üzerine yazmaz.
       if (!(await tedarikSiparisiKayitGuncelle(c, { kimlik: esit(id), statu: 'Verildi', tedarikci_kabul: null }, { tedarikci_kabul: g.kabul ? 'Kabul' : 'Ret', tedarikci_teslim_tarihi: g.kabul ? g.teslim : null, tedarikci_red_gerekcesi: g.gerekce?.trim() ?? null })).rowCount) throw Object.assign(new Error('Bu sipariş yanıtlanmıştır.'), { statusCode: 409 });
       await bildir(c, { olay: `sp-yanit:${id}`, kullanicilar: [t.hazirlayan_ref], baslik: `${t.siparis_no} · Tedarikçi: ${g.kabul ? 'Kabul' : 'Kabul Edilmedi'}`, oncelik: g.kabul ? 'Normal' : 'Yüksek' });
+      // T3-132: ret sonrası sipariş Verildi'de asılı kalmaz; hazırlayan Tedarik Uzmanına siparişi iptal edip başka tedarikçiye yönelme görevi açılır.
+      if (!g.kabul) await kartAc(c, { tur: 'Sipariş Kabul Edilmedi', kategori: 'gorev', baslik: `${t.siparis_no} · Tedarikçi Kabul Etmedi`, ozet: `Gerekçe: ${g.gerekce!.trim()}. Siparişi iptal edip başka tedarikçiye yeni sipariş hazırlayınız.`, oncelik: 'Yüksek', sahipKullanici: t.hazirlayan_ref, nesneTuru: 'Sipariş', nesneKimligi: id });
       return { yanit: g.kabul ? 'Kabul' : 'Ret' };
     });
   });
