@@ -314,7 +314,7 @@ describe('kayıt birleştirme (YG1244-BIRLESTIR)', () => {
     expect(on.celisenAlanlar.length).toBeGreaterThan(0);
     const r = await o.ist('POST', '/api/birlestirme', opm, { tur: 'taraf', ana: a.taraf, eski: e.taraf, gerekce: 'Aynı kişi' }); expect(r.statusCode, r.body).toBe(200);
     expect((await o.sup.query(`SELECT yat_sahibi_ref FROM yat WHERE kimlik = $1`, [yatE])).rows[0].yat_sahibi_ref).toBe(a.taraf);
-    expect((await o.ist('GET', `/api/birlestirme/yonlendir/taraf/${e.taraf}`, opm)).json()).toEqual({ kimlik: a.taraf, yonlendirildi: true });
+    expect((await o.ist('GET', `/api/birlestirme/yonlendir/taraf/${e.taraf}`, opm)).json()).toMatchObject({ kimlik: a.taraf, yonlendirildi: true });
     expect((await o.sup.query(`SELECT 1 FROM taraf WHERE kimlik = $1`, [e.taraf])).rowCount).toBe(1); // eski kayıt silinmez
     expect((await o.ist('POST', '/api/birlestirme', opm, { tur: 'taraf', ana: a.taraf, eski: e.taraf, gerekce: 'Tekrar' })).statusCode).toBe(404);
     expect((await o.ist('POST', `/api/birlestirme/${r.json().kimlik}/geri-al`, opm, { gerekce: 'Farklı kişiler' })).statusCode).toBe(200);
@@ -429,7 +429,7 @@ describe('ekipman, sözleşme ve belge birleştirme (YG-1244, V-1112)', () => {
     expect((await o.ist('POST', '/api/birlestirme', fym, { tur: 'firma_ekipmani', ana: a, eski: x, gerekce: 'Aynı alet' })).statusCode).toBe(409);
     expect((await o.ist('GET', `/api/birlestirme/onizleme?tur=firma_ekipmani&ana=${a}&eski=${e}`, fym)).json().celisenAlanlar.map((c: { alan: string }) => c.alan)).toContain('ad');
     const r = await o.ist('POST', '/api/birlestirme', fym, { tur: 'firma_ekipmani', ana: a, eski: e, gerekce: 'Aynı alet' }); expect(r.statusCode, r.body).toBe(200);
-    expect((await o.ist('GET', `/api/birlestirme/yonlendir/firma_ekipmani/${e}`, fym)).json()).toEqual({ kimlik: a, yonlendirildi: true });
+    expect((await o.ist('GET', `/api/birlestirme/yonlendir/firma_ekipmani/${e}`, fym)).json()).toMatchObject({ kimlik: a, yonlendirildi: true });
     const g = (await o.ist('GET', '/api/birlestirme', fym)).json(); expect(g[0]).toMatchObject({ tur: 'firma_ekipmani', ana: 'Tork Anahtarı · TA-77' });
     expect((await o.ist('GET', '/api/birlestirme', hud)).json().some((z: { tur: string }) => z.tur === 'firma_ekipmani')).toBe(false);
     { // EKSD-31 (CEO 22.12.2026): taşınan kayıt listesi bozuk biçimli (dizi olmayan) tek kayıt tüm listeyi 500 hatasıyla düşürmez

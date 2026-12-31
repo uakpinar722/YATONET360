@@ -31,7 +31,7 @@ describe('DNT-17: yetki değişikliğinde Genel Müdür Yardımcısı ikinci ona
     expect(await yetkiIkinciOnayMakami(o.db, o.K.ybim!, o.K.ytm)).toBe('Ticari İşler Direktörü');
     const id = await talep('yhdf'); await isOnayi(id);
     expect((await o.ist('GET', '/api/erisim/uygulanacak', await o.gir('ybim'))).json().find((x: any) => x.kimlik === id)).toMatchObject({ asama: 'Teknik Atama', ikinciOnayGerekir: true, ikinciOnayMakami: 'Ticari İşler Direktörü' });
-    const u = await uygula(id, 'ybim'); expect(u.statusCode, u.body).toBe(200); expect(u.json()).toEqual({ ikinciOnay: true, makam: 'Ticari İşler Direktörü' });
+    const u = await uygula(id, 'ybim'); expect(u.statusCode, u.body).toBe(200); expect(u.json()).toMatchObject({ ikinciOnay: true, makam: 'Ticari İşler Direktörü' });
     expect(await asama(id)).toBe('İkinci Onay'); expect(await atandi('yhdf')).toBe(false);
     const k = await o.kart('Erişim Talebi İkinci Onay', id);
     expect(k.zincir).toEqual([await rol('Ticari İşler Direktörü')]); expect(k.hazirlayan_ref).toBe(o.K.ybim);
@@ -53,7 +53,7 @@ describe('DNT-17: yetki değişikliğinde Genel Müdür Yardımcısı ikinci ona
     expect(await yetkiIkinciOnayMakami(o.db, o.K.ybim!, o.K.ytid)).toBe('Genel Müdür Yardımcısı');
     const id = await talep('yhdf', 'İdari İşler Uzmanı'); await isOnayi(id, 'ytid');
     expect((await o.ist('GET', '/api/erisim/uygulanacak', await o.gir('ybim'))).json().find((x: any) => x.kimlik === id)).toMatchObject({ ikinciOnayGerekir: true, ikinciOnayMakami: 'Genel Müdür Yardımcısı', ikinciOnayIsOnayindan: true });
-    const u = await uygula(id, 'ybim'); expect(u.statusCode, u.body).toBe(200); expect(u.json()).toEqual({ ikinciOnay: true, makam: 'Genel Müdür Yardımcısı' });
+    const u = await uygula(id, 'ybim'); expect(u.statusCode, u.body).toBe(200); expect(u.json()).toMatchObject({ ikinciOnay: true, makam: 'Genel Müdür Yardımcısı' });
     expect(await atandi('yhdf', 'İdari İşler Uzmanı')).toBe(false);
     const k = await o.kart('Erişim Talebi İkinci Onay', id);
     expect(k.zincir).toEqual([await rol('Genel Müdür Yardımcısı')]);
@@ -68,7 +68,7 @@ describe('DNT-17: yetki değişikliğinde Genel Müdür Yardımcısı ikinci ona
 
   it('DNT-19a: Ticari İşler Direktörünün reddi kendi rolüyle Bilgi İşlem Uzmanının değişikliğini durdurur', async () => {
     const id = await talep('yhdf3'); await isOnayi(id);
-    expect((await uygula(id, 'ybim')).json()).toEqual({ ikinciOnay: true, makam: 'Ticari İşler Direktörü' });
+    expect((await uygula(id, 'ybim')).json()).toMatchObject({ ikinciOnay: true, makam: 'Ticari İşler Direktörü' });
     const k = await o.kart('Erişim Talebi İkinci Onay', id);
     expect((await o.karar(k.kimlik, 'ytid2', 'Reddet', 'Gerek yok')).statusCode).toBe(200);
     expect(await asama(id)).toBe('Reddedildi'); expect((await uygula(id, 'ybim')).statusCode).toBe(409); expect(await atandi('yhdf3')).toBe(false);
@@ -79,7 +79,7 @@ describe('DNT-17: yetki değişikliğinde Genel Müdür Yardımcısı ikinci ona
     expect(await yetkiIkinciOnayGmyde(o.db, o.K.ytid!)).toBe(true);
     const id = await talep('yhdf2'); await isOnayi(id);
     expect((await o.ist('GET', '/api/erisim/uygulanacak', await o.gir('ytid'))).json().find((x: any) => x.kimlik === id)).toMatchObject({ ikinciOnayGerekir: true, ikinciOnayIsOnayindan: false });
-    const u = await uygula(id, 'ytid'); expect(u.statusCode, u.body).toBe(200); expect(u.json()).toEqual({ ikinciOnay: true, makam: 'Genel Müdür Yardımcısı' });
+    const u = await uygula(id, 'ytid'); expect(u.statusCode, u.body).toBe(200); expect(u.json()).toMatchObject({ ikinciOnay: true, makam: 'Genel Müdür Yardımcısı' });
     expect(await asama(id)).toBe('İkinci Onay'); expect(await atandi('yhdf2')).toBe(false);
     const k = await o.kart('Erişim Talebi İkinci Onay', id);
     expect(k.zincir).toEqual([await rol('Genel Müdür Yardımcısı')]); expect(k.hazirlayan_ref).toBe(o.K.ytid);

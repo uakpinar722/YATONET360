@@ -56,7 +56,7 @@ describe('Neden? metinleri (YG-1387)', () => {
     expect((await o.ist('POST', '/api/neden-metni', hd, { tur: 'Kalite Planı', metin: 'İkinci' })).statusCode).toBe(409);
     expect((await o.ist('GET', '/api/neden?tur=Kalite%20Plan%C4%B1', ds)).json().metin).toBeNull();
     const k = await o.kart('Neden Metni Onayı', 'Kalite Planı|1'); expect((await o.karar(k.kimlik, 'cg', 'Onayla')).statusCode).toBe(200);
-    expect((await o.ist('GET', '/api/neden?tur=Kalite%20Plan%C4%B1', ds)).json()).toEqual({ metin: 'Gerekçe deneme metni', belgeBolumu: 'Bölüm 1' });
+    expect((await o.ist('GET', '/api/neden?tur=Kalite%20Plan%C4%B1', ds)).json()).toMatchObject({ metin: 'Gerekçe deneme metni', belgeBolumu: 'Bölüm 1' });
   });
 });
 

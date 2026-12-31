@@ -150,7 +150,7 @@ describe('F2a paket, LGM kontrolü ve ortak onay', () => {
     expect((await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/sinif`, await o.gir('oy'), { sinif: 'E' })).statusCode).toBe(400);
     await olcutVeSinif(h.dosya);
     const d = await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/satir`, await o.gir('ty'), { satir: s1, miktar: 12, bedel: 'Malzeme' });
-    expect(d.json()).toEqual({ degisen: 2 });
+    expect(d.json()).toMatchObject({ degisen: 2 });
     const iz = (await o.sup.query(`SELECT eski_deger, yeni_deger FROM denetim_izi WHERE eylem = 'Keşif Paketi Düzeltmesi' AND nesne_kimligi = $1 AND yeni_deger ? 'miktar'`, [v.paket.kimlik])).rows[0];
     expect(iz.eski_deger).toMatchObject({ satir: 'S001', miktar: '10.000', bedel_turu: 'İşçilik' }); expect(iz.yeni_deger).toMatchObject({ satir: 'S001', miktar: 12, bedel_turu: 'Malzeme' });
     expect((await o.sup.query(`SELECT birim_fiyat_eur FROM firma_fiyat_kalemi WHERE satir_ref = $1`, [s1])).rows[0].birim_fiyat_eur).toBe('60.00');

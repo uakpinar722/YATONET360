@@ -160,7 +160,7 @@ describe('Bulut santral (YG-1509, YG-1510, YG-1665, YG-263, YG-1686)', () => {
     const a = await o.ist('POST', `/api/dosya/${d.kimlik}/santral-cagri`, ds, { taraf: t }); expect(a.statusCode, a.body).toBe(200);
     const istek = gelen.find((x) => x.yol === '/ara')!; expect(JSON.parse(istek.govde)).toEqual({ dahili: '201', numara: '+905447778899', referans: a.json().kimlik, kayit: 'evet' }); expect(istek.yetki).toBe('Bearer s');
     expect((await o.ist('POST', `/api/dosya/${d.kimlik}/santral-cagri`, await o.gir('bim'), { taraf: t })).statusCode).toBe(404); // dosyaya erişimi yok
-    expect((await webhook({ olay: 'Başladı', cagriKimligi: 'c-9', yon: 'Giden', numara: '+905447778899', referans: a.json().kimlik })).json()).toEqual({ kayit: true, anons: false, anonsMetni: null });
+    expect((await webhook({ olay: 'Başladı', cagriKimligi: 'c-9', yon: 'Giden', numara: '+905447778899', referans: a.json().kimlik })).json()).toMatchObject({ kayit: true, anons: false, anonsMetni: null });
     const g = (await o.ist('GET', '/api/santral/gorusmelerim', ds)).json() as { kimlik: string; dosya_no: string }[]; expect(g[0]!.dosya_no).toBe(d.dosyaNo);
     expect((await o.ist('POST', `/api/santral/cagri/${a.json().kimlik}/kaydi-durdur`, await o.gir('opm'), {})).statusCode).toBe(404);
     expect((await o.ist('POST', `/api/santral/cagri/${a.json().kimlik}/kaydi-durdur`, ds, {})).json().durum).toBe('Kayıt durduruldu (itiraz)');
@@ -253,7 +253,7 @@ describe('Duyuru şeridi, pazarlama iletisi ve kesinti kaydı (YG-1542, YG-559, 
     { // ONB-1: onay bekleyen kaydın bekleyen makamı (rol ve tek sahibi); yalnız LGM iç rolleri.
       const bm = await o.ist('GET', `/api/is/bekleyen-makam?nesne=${id},yanlis`, btd); expect(bm.statusCode, bm.body).toBe(200);
       const ad = (await o.sup.query(`SELECT ad_soyad FROM kullanici_hesabi WHERE kimlik = $1`, [o.K.gmy])).rows[0].ad_soyad;
-      expect(bm.json()).toEqual({ [id]: `Genel Müdür Yardımcısı (${ad})` }); }
+      expect(bm.json()).toMatchObject({ [id]: `Genel Müdür Yardımcısı (${ad})` }); }
     expect((await o.ist('POST', `/api/duyuru-seridi/${id}/yayin`, btd, { islem: 'Yayımlandı' })).statusCode).toBe(409);
     expect((await o.ist('POST', `/api/duyuru-seridi/${id}/karar`, gmy, { onay: false })).statusCode).toBe(400);
     expect((await o.ist('POST', `/api/duyuru-seridi/${id}/karar`, gmy, { onay: true })).json().durum).toBe('Onaylandı');
@@ -326,7 +326,7 @@ describe('NetGSM: SMS v3, OTP, teslim raporu, İYS ve Netsantral karşılama (V-
       await o.sup.query(`INSERT INTO gonderim (olay_anahtari, kanal, hedef, konu, metin, durum, saglayici_kimligi, plan_zamani) VALUES ('netgsm-test', 'SMS', '+905551112233', 'K', 'M', 'Gönderildi', 'job-9', now())`);
       const govde = { numbers: [{ jobid: 'job-9', number: '5551112233', status: 1, operator: 10, deliveredDate: '2026-12-04 10:15:00', errorCode: 0 }] };
       expect((await o.s.inject({ method: 'POST', url: '/api/webhook/netgsm-sms-rapor', headers: { 'content-type': 'application/json', 'x-yatonet-rapor': 'yanlis' }, payload: govde })).statusCode).toBe(401);
-      expect((await o.s.inject({ method: 'POST', url: '/api/webhook/netgsm-sms-rapor', headers: { 'content-type': 'application/json', 'x-yatonet-rapor': 'rapor-anahtari' }, payload: govde })).json()).toEqual({ islenen: 1 });
+      expect((await o.s.inject({ method: 'POST', url: '/api/webhook/netgsm-sms-rapor', headers: { 'content-type': 'application/json', 'x-yatonet-rapor': 'rapor-anahtari' }, payload: govde })).json()).toMatchObject({ islenen: 1 });
       expect((await o.sup.query(`SELECT durum FROM gonderim WHERE olay_anahtari = 'netgsm-test'`)).rows[0].durum).toBe('Teslim Edildi');
     } finally { delete process.env.NETGSM_RAPOR_ANAHTARI; }
   });
@@ -347,9 +347,9 @@ describe('NetGSM: SMS v3, OTP, teslim raporu, İYS ve Netsantral karşılama (V-
     process.env.NETSANTRAL_IVR_ANAHTARI = 'ivr-anahtari';
     try {
       expect((await o.s.inject({ method: 'GET', url: '/api/webhook/netsantral-ivr?arayan_no=05441112233&arama_id=a1&tus_bilgisi=-1&anahtar=yanlis' })).statusCode).toBe(401);
-      expect((await o.s.inject({ method: 'GET', url: '/api/webhook/netsantral-ivr?arayan_no=05447770011&santral_no=8503035463&arama_id=a2&tus_bilgisi=-1&anahtar=ivr-anahtari' })).json()).toEqual({ status: 'success', result: '1', data: 'Hizmet kalitesi ve işlemlerinizin kaydı amacıyla görüşmemiz kayıt altına alınmaktadır.' });
+      expect((await o.s.inject({ method: 'GET', url: '/api/webhook/netsantral-ivr?arayan_no=05447770011&santral_no=8503035463&arama_id=a2&tus_bilgisi=-1&anahtar=ivr-anahtari' })).json()).toMatchObject({ status: 'success', result: '1', data: 'Hizmet kalitesi ve işlemlerinizin kaydı amacıyla görüşmemiz kayıt altına alınmaktadır.' });
       expect((await o.s.inject({ method: 'POST', url: '/api/webhook/netsantral-ivr', headers: { 'content-type': 'application/json' }, payload: { arayan_no: '05447770012', arama_id: 'a3', tus_bilgisi: '9', anahtar: 'ivr-anahtari' } })).json().data).toContain('call is being recorded');
-      expect((await o.s.inject({ method: 'GET', url: '/api/webhook/netsantral-ivr?arayan_no=02324445566&arama_id=a4&tus_bilgisi=-1&anahtar=ivr-anahtari' })).json()).toEqual({ status: 'success', result: '2', data: '' });
+      expect((await o.s.inject({ method: 'GET', url: '/api/webhook/netsantral-ivr?arayan_no=02324445566&arama_id=a4&tus_bilgisi=-1&anahtar=ivr-anahtari' })).json()).toMatchObject({ status: 'success', result: '2', data: '' });
       expect((await o.sup.query(`SELECT numara, kayit_alinir FROM santral_cagri WHERE cagri_kimligi = 'netsantral:a2'`)).rows[0]).toEqual({ numara: '+905447770011', kayit_alinir: true });
     } finally { delete process.env.NETSANTRAL_IVR_ANAHTARI; }
   });

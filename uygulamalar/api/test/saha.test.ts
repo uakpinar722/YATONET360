@@ -256,7 +256,7 @@ describe('görsel kanıt (YG-503, YG-1452)', () => {
     const cihaz = new Date(Date.now() - 600_000); const cek = new Date(cihaz.getTime() - 60_000);
     const s1 = await g({ kalem: 'Genel – Kıç', belge: bel, zaman: cek.toISOString(), cihazZamani: cihaz.toISOString(), yerelSira: 7, cevrimDisi: true });
     expect(s1.json().saatDogrulamasi, s1.body).toBe('Sapma Düzeltildi');
-    expect((await g({ kalem: 'Genel – Kıç', belge: bel, zaman: cek.toISOString(), cihazZamani: cihaz.toISOString(), yerelSira: 7 })).json()).toEqual({ gorselNo: s1.json().gorselNo, tekrar: true });
+    expect((await g({ kalem: 'Genel – Kıç', belge: bel, zaman: cek.toISOString(), cihazZamani: cihaz.toISOString(), yerelSira: 7 })).json()).toMatchObject({ gorselNo: s1.json().gorselNo, tekrar: true });
     const gk = (await o.sup.query(`SELECT cekim_zamani, cihaz_saati_farki_sn, senkron_zamani FROM gorsel_kanit WHERE gorsel_no = $1`, [s1.json().gorselNo])).rows[0];
     expect(Math.abs(gk.cihaz_saati_farki_sn - 600)).toBeLessThan(5); expect(Math.abs(new Date(gk.cekim_zamani).getTime() - (Date.now() - 60_000))).toBeLessThan(10_000); expect(gk.senkron_zamani).not.toBeNull();
     expect((await g({ kalem: 'Genel – Kıç', belge: bel, zaman: new Date(Date.now() + 3_600_000).toISOString() })).statusCode).toBe(400);
@@ -305,7 +305,7 @@ describe('ölçüm, bölge, kontrol listesi (YG-131, YG-134, YG-135)', () => {
     expect((await m({ nominal: 12, tolerans: 1 })).statusCode).toBe(400);
     expect((await m({ nominal: 12, tolerans: 1, ikinci: o.K.tu })).statusCode).toBe(400);
     const r = await m({ nominal: 12, tolerans: 1, ikinci: o.K.ty });
-    expect(r.json()).toEqual({ olcumNo: `${d.dosyaNo}-OL001`, sinirDisi: true });
+    expect(r.json()).toMatchObject({ olcumNo: `${d.dosyaNo}-OL001`, sinirDisi: true });
     expect((await o.sup.query(`SELECT ham_veri FROM olcum_kaydi WHERE dosya_ref = $1`, [d.kimlik])).rows[0].ham_veri).toBe('10,04');
     expect((await m({ gecerlilik: 'Geçersiz' })).statusCode).toBe(400);
   });

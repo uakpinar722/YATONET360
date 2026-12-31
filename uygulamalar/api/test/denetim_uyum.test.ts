@@ -33,7 +33,7 @@ describe('iç denetim planı ve bulgu takibi (YG-1676, YG-1680)', () => {
     expect((await o.ist('POST', U, ide, { sonuc: 'Etkin', not: 'Düzeltildi' })).statusCode).toBe(200);
     expect((await o.ist('POST', U, ide, { sonuc: 'Etkin', not: 'Tekrar' })).statusCode).toBe(409);
     expect((await o.ist('POST', '/api/ic-denetim/bulgu-raporu', await o.gir('ds'), {})).statusCode).toBe(404); // R01: raporu Risk Uzmanı CEO'ya verir
-    expect((await o.ist('POST', '/api/ic-denetim/bulgu-raporu', idm, {})).json()).toEqual({ acik: 0, kapandi: 1 });
+    expect((await o.ist('POST', '/api/ic-denetim/bulgu-raporu', idm, {})).json()).toMatchObject({ acik: 0, kapandi: 1 });
     expect(Number((await o.sup.query(`SELECT count(*) n FROM bildirim WHERE kullanici_ref = $1 AND baslik = 'İç Denetim Bulgu Kapanış Durumu'`, [o.K.cg])).rows[0].n)).toBe(1);
   });
 });

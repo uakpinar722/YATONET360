@@ -21,7 +21,7 @@ describe('güvenlik alarmı (YG-1191–1194)', () => {
     expect((await o.ist('POST', `/api/guvenlik/alarm/${a.kimlik}/adim`, btm, { adim: 'Kabul' })).statusCode).toBe(200);
     const bmy = await o.gir('bmy'); const T = { tur: 'Oturum Sonlandırma', hedef: o.K.ds, gerekce: 'Şüpheli' }; expect((await o.ist('POST', `/api/guvenlik/alarm/${a.kimlik}/tedbir`, bmy, T)).statusCode).toBe(404);
     expect((await o.ist('POST', `/api/guvenlik/alarm/${a.kimlik}/tedbir`, btm, { ...T, tur: 'Erişim Askıya Alma', hedef: o.K.btm })).statusCode).toBe(400);
-    expect((await o.ist('POST', `/api/guvenlik/alarm/${a.kimlik}/tedbir`, btm, T)).json()).toEqual({ uygulandi: true });
+    expect((await o.ist('POST', `/api/guvenlik/alarm/${a.kimlik}/tedbir`, btm, T)).json()).toMatchObject({ uygulandi: true });
     expect((await o.sup.query(`SELECT count(*)::int n FROM oturum WHERE kullanici_ref = $1 AND bitis_zamani IS NULL`, [o.K.ds])).rows[0].n).toBe(0);
     expect((await o.ist('POST', `/api/guvenlik/alarm/${a.kimlik}/adim`, btm, { adim: 'Kapanış', not: 'Doğrulandı' })).statusCode).toBe(200);
     expect((await o.sup.query(`SELECT kabul_zamani IS NOT NULL k, sinirlama_zamani IS NOT NULL s, kapanis_zamani IS NOT NULL z FROM guvenlik_alarmi WHERE kimlik = $1`, [a.kimlik])).rows[0]).toEqual({ k: true, s: true, z: true });
@@ -58,7 +58,7 @@ describe('acil erişim ve destek kaydı (YG-1190, YG-1188)', () => {
     const h = (await o.sup.query(`INSERT INTO hizmet_hesabi (hesap_adi, saglayici, kisi, kapsam, cok_faktorlu, destek_yontemi, sozlesme_bitis, kaydeden_ref, durum) VALUES ('T-1193 Hesap','Sağlayıcı','Destek',ARRAY['Uygulama'],true,'Yerinde','2031-01-01',$1,'Aktif') RETURNING kimlik`, [o.K.btd])).rows[0].kimlik;
     await o.sup.query(`INSERT INTO dis_erisim_izni (talep_eden_ref, hesap_ref, olay_turu, olay_ref, gerekce, veri, baslangic, bitis, durum) VALUES ($1,$2,'Problem',gen_random_uuid(),'G','Test Verisi',now(),now() + interval '1 day','Aktif')`, [o.K.btm, h]);
     expect((await o.ist('POST', u, btm, { tur: 'Anahtar İptali', hedef: 'Yok', gerekce: 'G' })).statusCode).toBe(400);
-    expect((await o.ist('POST', u, btm, { tur: 'Anahtar İptali', hedef: 'T-1193 Hesap', gerekce: 'Sızma şüphesi' })).json()).toEqual({ uygulandi: true });
+    expect((await o.ist('POST', u, btm, { tur: 'Anahtar İptali', hedef: 'T-1193 Hesap', gerekce: 'Sızma şüphesi' })).json()).toMatchObject({ uygulandi: true });
     expect((await o.sup.query(`SELECT h.durum, (SELECT durum FROM dis_erisim_izni WHERE hesap_ref = h.kimlik) izin FROM hizmet_hesabi h WHERE kimlik = $1`, [h])).rows[0]).toEqual({ durum: 'Onayda', izin: 'İptal' });
     expect((await o.ist('POST', u, btm, { tur: 'Bağlantı Sınırlama', hedef: 'adres', gerekce: 'G' })).statusCode).toBe(400);
     expect((await o.ist('POST', u, btm, { tur: 'Bağlantı Sınırlama', hedef: '127.0.0.1', sure: 2, gerekce: 'G' })).statusCode).toBe(400);

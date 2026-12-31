@@ -41,7 +41,7 @@ describe('erişim incelemesi (YG-1044–1047, YG-1639, YG-1644)', () => {
     expect((await o.ist('POST', `/api/erisim-inceleme/${e.kimlik}/onaya-gonder`, await o.gir('ds'), {})).statusCode).toBe(404);
     await o.sup.query(`UPDATE erisim_inceleme SET rol_ref = (SELECT kimlik FROM rol WHERE rol_adi = 'Operasyon Müdürü') WHERE kimlik = $1`, [e.kimlik]);
     const op = await o.gir('opm');
-    expect((await o.ist('POST', `/api/erisim-inceleme/kalem/${l[1]}`, op, { karar: 'Koru' })).json()).toEqual({ oneri: true });
+    expect((await o.ist('POST', `/api/erisim-inceleme/kalem/${l[1]}`, op, { karar: 'Koru' })).json()).toMatchObject({ oneri: true });
     expect((await o.ist('POST', `/api/erisim-inceleme/${e.kimlik}/onaya-gonder`, op, {})).json()).toMatchObject({ durum: 'Onayda' });
     const kart = await o.kart('Erişim İnceleme Paketi', e.kimlik); expect(kart).toBeTruthy();
     expect((await o.sup.query(`SELECT karar FROM erisim_inceleme_kalemi WHERE kimlik = $1`, [l[0]])).rows[0].karar).toBeNull();

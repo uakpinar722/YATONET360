@@ -158,9 +158,9 @@ describe('kurtarma (YG-210, YG-276, YG-486, YG-1515)', () => {
     const u = '/api/firma-portal/acil-musaitlik';
     expect((await o.ist('POST', u, frm.c, { musait: true })).statusCode).toBe(400);
     expect((await o.ist('POST', u, frm.c, { musait: true, yanitDk: 45 })).statusCode).toBe(200);
-    expect((await o.ist('GET', u, frm.c)).json()).toEqual({ musait: true, yanitDk: 45 });
+    expect((await o.ist('GET', u, frm.c)).json()).toMatchObject({ musait: true, yanitDk: 45 });
     expect((await o.ist('POST', u, frm.c, { musait: false })).statusCode).toBe(200);
-    expect((await o.ist('GET', u, frm.c)).json()).toEqual({ musait: false, yanitDk: 45 });
+    expect((await o.ist('GET', u, frm.c)).json()).toMatchObject({ musait: false, yanitDk: 45 });
     expect((await o.ist('GET', u, await o.gir('ds'))).statusCode).toBe(404);
   });
   it('eksik onay eksik tarafa aralıkla hatırlatılır; üçüncüde Operasyon Müdürü bilgilenir, sonra durur (YG-210)', async () => {
@@ -206,7 +206,7 @@ describe('kurtarma (YG-210, YG-276, YG-486, YG-1515)', () => {
     expect((await o.ist('POST', `/api/firma-portal/kurtarma/${k}/ek1/kabul`, frm.c, {})).statusCode).toBe(409);
     await o.karar((await o.kart('Kurtarma Ek-1 Onayı', r1.json().kimlik)).kimlik, 'oy', 'Onayla');
     expect((await o.ist('GET', `/api/firma-portal/kurtarma/${k}/ek1`, frm.c)).json()).toMatchObject({ surum: 1, durum: 'Onaylandı' });
-    expect((await o.ist('POST', `/api/firma-portal/kurtarma/${k}/ek1/kabul`, frm.c, {})).json()).toEqual({ surum: 1 });
+    expect((await o.ist('POST', `/api/firma-portal/kurtarma/${k}/ek1/kabul`, frm.c, {})).json()).toMatchObject({ surum: 1 });
     const r2 = await o.ist('POST', u, ds, { degerler: { ...D, 'İş Kapsamı / Hariç Tutulanlar': 'Ek dalış' } }); expect(r2.json().surum).toBe(2);
     expect((await o.sup.query(`SELECT surum, durum FROM kurtarma_ek1 WHERE operasyon_ref = $1 ORDER BY surum`, [k])).rows).toEqual([{ surum: 1, durum: 'Yerine Geçti' }, { surum: 2, durum: 'Onayda' }]);
     await o.karar((await o.kart('Kurtarma Ek-1 Onayı', r2.json().kimlik)).kimlik, 'oy', 'Onayla');

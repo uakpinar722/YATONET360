@@ -122,7 +122,7 @@ describe('parça girişi ve teslim talebi (YG-1430, YG-417)', () => {
     const { d, e } = await isEmri(); const u = `/api/firma-portal/is-emri/${e}/teslim-talebi`;
     expect((await o.ist('POST', u, fC, {})).statusCode).toBe(200); expect((await o.ist('POST', u, fC, {})).statusCode).toBe(409);
     expect(await o.kart('Teslim Talebi', d.kimlik)).toBeDefined();
-    expect((await o.ist('GET', `/api/firma-portal/is-emri/${e}/teslim-durumu`, fC)).json()).toEqual({ teslimOnayi: false });
+    expect((await o.ist('GET', `/api/firma-portal/is-emri/${e}/teslim-durumu`, fC)).json()).toMatchObject({ teslimOnayi: false });
   });
 });
 

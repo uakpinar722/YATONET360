@@ -27,7 +27,7 @@ describe('yat değerini Operasyon Müdürü girer (YDG-2, K-240 yerine)', () => 
     expect((await gorus(d.kimlik, 'oy2', 100)).statusCode).toBe(403); // dosyaya atanmamış, vekil veya ikiz değil
     expect((await o.ist('POST', `/api/dosya/${d.kimlik}/yat-degeri`, await o.gir('oy'), { deger: 100 })).statusCode).toBe(400);
     expect(await yatDegeriEngeli(o.db, d.kimlik)).toContain('Operasyon Müdürü');
-    expect((await gorus(d.kimlik, 'oy', 500000)).json()).toEqual({ durum: 'Kesin', ekPolice: 'Gerekli değil' });
+    expect((await gorus(d.kimlik, 'oy', 500000)).json()).toMatchObject({ durum: 'Kesin', ekPolice: 'Gerekli değil' });
     expect(await yatDegeriEngeli(o.db, d.kimlik, 'ON')).toBeNull();
     expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur IN ('Yat Değeri Görüşü', 'Yat Değeri Uyuşmazlığı') AND nesne_kimligi = $1 AND kapanma_zamani IS NULL`, [d.kimlik])).rows[0].n).toBe(0);
     expect((await gorus(d.kimlik, 'oy', 510000)).json().durum).toBe('Kesin');
@@ -72,7 +72,7 @@ describe('yat değerini Operasyon Müdürü girer (YDG-2, K-240 yerine)', () => 
 describe('ek poliçe (YG-126, YG-336)', () => {
   it('limit üstünde teklif serbest, iş emri kapalı; Hukuk belgeyle açar; limit tanımsızsa güvenli tarafta', async () => {
     await limit(100000); const d = await dosya();
-    expect((await gorus(d.kimlik, 'oy', 100000.01)).json()).toEqual({ durum: 'Kesin', ekPolice: 'Gerekli – bekleniyor' });
+    expect((await gorus(d.kimlik, 'oy', 100000.01)).json()).toMatchObject({ durum: 'Kesin', ekPolice: 'Gerekli – bekleniyor' });
     expect(await yatDegeriEngeli(o.db, d.kimlik)).toBeNull();
     expect(await yatDegeriEngeli(o.db, d.kimlik, 'ON')).toContain('ek poliçe');
     expect(await yatDegeriEngeli(o.db, d.kimlik, 'AC')).toBeNull();

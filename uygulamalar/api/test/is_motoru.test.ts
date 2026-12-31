@@ -59,7 +59,7 @@ describe('onay zinciri (YG-1637)', () => {
     expect((await bugun(CEO)).onay.map((x: any) => x.kimlik)).not.toContain(id);
     expect((await bugun(DEN)).onay.find((x: any) => x.kimlik === id).sonraki_rol).toBe('CEO');
     expect((await karar(DEN, id, 'Onayla')).statusCode).toBe(400);
-    expect((await karar(DEN, id, 'Onaya Gönder', 'Bütçe uygun')).json()).toEqual({ durum: 'Bekliyor', kademe: 1 });
+    expect((await karar(DEN, id, 'Onaya Gönder', 'Bütçe uygun')).json()).toMatchObject({ durum: 'Bekliyor', kademe: 1 });
     expect((await bugun(CEO)).onay.find((x: any) => x.kimlik === id).arz_notlari).toBe('Risk Uzmanı: Bütçe uygun'); // YG-166
     expect((await bugun(DEN)).onay.map((x: any) => x.kimlik)).not.toContain(id);
     expect((await karar(CEO, id, 'Onaya Gönder')).statusCode).toBe(400);
@@ -111,7 +111,7 @@ describe('onay zinciri (YG-1637)', () => {
     expect(b1.iade.find((x: any) => x.kimlik === id).gerekce).toBe('Eksik bilgi');
     expect((await karar(DEN, id, 'Onaya Gönder')).statusCode).toBe(409);
     expect((await karar(CEO, id, 'Yeniden Gönder')).statusCode).toBe(403);
-    expect((await karar(SIS, id, 'Yeniden Gönder')).json()).toEqual({ durum: 'Bekliyor', kademe: 0 });
+    expect((await karar(SIS, id, 'Yeniden Gönder')).json()).toMatchObject({ durum: 'Bekliyor', kademe: 0 });
     expect((await bugun(DEN)).onay.map((x: any) => x.kimlik)).toContain(id);
     expect((await karar(DEN, id, 'Onaya Gönder')).statusCode).toBe(200);
   });

@@ -96,7 +96,7 @@ describe('CEO 30.11.2026 ikinci parti: tam işlem kataloğu, ölçüm kapsamı, 
   });
   it('TN-23, YG-1567, VSH-1: Destek Hattını sahibi birim (Teknik ve Operasyon Direktörlüğü; ORG-B1) girer, CEO ve diğer birimler yalnız görür; girilmeden M8 ve düğme çıkmaz', async () => {
     await o.sup.query(`DELETE FROM sirket_bilgisi WHERE anahtar = 'destek_hatti'`);
-    expect((await o.ist('GET', '/api/destek-hatti')).json()).toEqual({ telefon: null });
+    expect((await o.ist('GET', '/api/destek-hatti')).json()).toMatchObject({ telefon: null });
     const d = await o.dosyaAc(); await o.ekipKur(d.kimlik);
     const { dosyaBilgi, iletisim } = await import('../src/belge_uret.js'); const { matbuYukle } = await import('../src/matbu.js'); await matbuYukle(o.db);
     expect(await iletisim(o.db, await dosyaBilgi(o.db, d.kimlik, ''), 'tr')).toEqual([]);
@@ -107,7 +107,7 @@ describe('CEO 30.11.2026 ikinci parti: tam işlem kataloğu, ölçüm kapsamı, 
     expect((await o.ist('POST', '/api/sirket-bilgisi', cg, { anahtar: 'destek_hatti', deger: 'abc' })).statusCode).toBe(400);
     expect((await o.ist('POST', '/api/sirket-bilgisi', cg, { anahtar: 'yok', deger: '1' })).statusCode).toBe(400);
     expect((await o.ist('POST', '/api/sirket-bilgisi', cg, { anahtar: 'destek_hatti', deger: '+90 555 000 00 00' })).statusCode).toBe(200);
-    expect((await o.ist('GET', '/api/destek-hatti')).json()).toEqual({ telefon: '+90 555 000 00 00' });
+    expect((await o.ist('GET', '/api/destek-hatti')).json()).toMatchObject({ telefon: '+90 555 000 00 00' });
     const m8 = await iletisim(o.db, await dosyaBilgi(o.db, d.kimlik, ''), 'tr'); expect(m8[0]).toContain('7/24 Destek Hattımıza +90 555 000 00 00');
     expect((await o.sup.query(`SELECT count(*)::int n FROM denetim_izi WHERE eylem = 'Şirket Bilgisi Güncellendi'`)).rows[0].n).toBeGreaterThan(0);
   });

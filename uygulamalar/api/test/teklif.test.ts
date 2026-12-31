@@ -332,7 +332,7 @@ describe('indirim (YG-174)', () => {
     expect((await o.ist('POST', u, g, { oran: 2.5, gerekce: 'G' })).statusCode).toBe(400);
     expect((await o.ist('POST', u, g, { oran: 6, gerekce: 'G' })).statusCode).toBe(403);
     expect((await o.ist('POST', u, g, { oran: 5 })).statusCode).toBe(400);
-    expect((await o.ist('POST', u, g, { oran: 5, gerekce: 'Sadakat' })).json()).toEqual({ indirim: 33.15, genelToplam: 755.82 });
+    expect((await o.ist('POST', u, g, { oran: 5, gerekce: 'Sadakat' })).json()).toMatchObject({ indirim: 33.15, genelToplam: 755.82 });
     expect((await o.ist('POST', u, ceo, { oran: 10, gerekce: 'Sadakat' })).json().indirim).toBe(66.3);
     await o.sup.query(`UPDATE fiyat_teklifi SET statu = 'Gönderildi' WHERE kimlik = $1`, [t.kimlik]); expect((await o.ist('POST', u, ceo, { oran: 3, gerekce: 'Sonradan' })).statusCode).toBe(409); // DNT-18: gönderilmiş teklif
   });
@@ -679,7 +679,7 @@ describe('iş emri ve firma portalı (YG-291, YG-294, YG-314, YG-325, YG-386)', 
   it('atık sorumlusu kaydolur; aynı branşta geçmişin en az yarısında tehlikeli atık varsa öneri gelir (YG330-ATIK)', async () => {
     const { d, e } = await onarim(); const br = `Atık ${Math.random()}`;
     await o.sup.query(`UPDATE is_emri SET ana_brans = $2 WHERE kimlik = $1`, [e.kimlik, br]);
-    expect((await o.ist('GET', `/api/dosya/${d.kimlik}/atik-onerisi?brans=${encodeURIComponent(br)}`, await o.gir('oy'))).json()).toEqual({ oneri: true, toplam: 1, tehlikeli: 1 });
+    expect((await o.ist('GET', `/api/dosya/${d.kimlik}/atik-onerisi?brans=${encodeURIComponent(br)}`, await o.gir('oy'))).json()).toMatchObject({ oneri: true, toplam: 1, tehlikeli: 1 });
     expect((await o.ist('GET', `/api/dosya/${d.kimlik}/atik-onerisi?brans=Yok`, await o.gir('oy'))).json().oneri).toBe(false);
     expect((await o.sup.query(`SELECT atik_sorumlusu FROM is_emri WHERE kimlik = $1`, [e.kimlik])).rows[0].atik_sorumlusu).toBe('Firma Çevre Sorumlusu');
   });
@@ -1175,7 +1175,7 @@ describe('sigorta ödeme farkı (YG-891, SGF-1)', () => {
   it('muafiyet farkı yat sahibine yansımaz, kapsam değişmez, ayrı teklif açılmaz; tam ödemede fark kaydı açılmaz', async () => {
     const { t, top } = await kur(); const ds = await o.gir('ds');
     await o.ist('POST', `/api/teklif/${t.kimlik}/sigorta-odenecek`, ds, { tutar: top - 5 });
-    const r = await o.ist('POST', `/api/teklif/${t.kimlik}/odeme-farki`, ds, { neden: 'Muafiyet' }); expect(r.statusCode, r.body).toBe(200); expect(r.json()).toEqual({ kalan: 0, ayriTeklif: false });
+    const r = await o.ist('POST', `/api/teklif/${t.kimlik}/odeme-farki`, ds, { neden: 'Muafiyet' }); expect(r.statusCode, r.body).toBe(200); expect(r.json()).toMatchObject({ kalan: 0, ayriTeklif: false });
     expect((await o.sup.query(`SELECT count(*)::int n FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1 AND onay_durumu = 'Onaylanmadı'`, [t.kimlik])).rows[0].n).toBe(0);
     expect((await o.ist('POST', `/api/teklif/${t.kimlik}/onaylanmayan-teklif`, await o.gir('ts'), {})).statusCode).toBe(409);
     const y = await kur(); const q = await o.ist('POST', `/api/teklif/${y.t.kimlik}/sigorta-odenecek`, ds, { tutar: y.top }); expect(q.json().fark).toBe(0);

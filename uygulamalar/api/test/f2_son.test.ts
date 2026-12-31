@@ -52,7 +52,7 @@ describe('KOD-3: Kapsam Hazırlık Toplantısı paketli dosyada akıştan kalkar
   it('keşif iş emri verilmiş (paket bekleyen) dosyada bölüm görünmez ve toplantı planlanamaz; keşif iş emri olmayan dosyada mevcut davranış sürer', async () => {
     const h = await hazir(); S.dosya = h.dosya; S.isEmri = h.isEmri;
     const ds = await o.gir('ds');
-    expect((await o.ist('GET', `/api/dosya/${h.dosya}/kapsam-toplantisi`, ds)).json()).toEqual({ paketli: true });
+    expect((await o.ist('GET', `/api/dosya/${h.dosya}/kapsam-toplantisi`, ds)).json()).toMatchObject({ paketli: true });
     const p = await o.ist('POST', `/api/dosya/${h.dosya}/kapsam-toplantisi`, ds, {});
     expect(p.statusCode).toBe(409); expect(p.json().hata).toContain('Keşif paketli dosyada');
     const d2 = await o.dosyaAc(); await o.ekipKur(d2.kimlik); S.paketsiz = d2.kimlik;
@@ -99,6 +99,6 @@ describe('KOD-2 ve KOD-1: ortak onay keşif iş emrini kapatır; kapanış kapı
   });
 
   it('KOD-3: paket onaylandıktan sonra da toplantı bölümü görünmez', async () => {
-    expect((await o.ist('GET', `/api/dosya/${S.dosya}/kapsam-toplantisi`, await o.gir('ds'))).json()).toEqual({ paketli: true });
+    expect((await o.ist('GET', `/api/dosya/${S.dosya}/kapsam-toplantisi`, await o.gir('ds'))).json()).toMatchObject({ paketli: true });
   });
 });

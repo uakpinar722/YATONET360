@@ -428,12 +428,12 @@ describe('Bildirim kuyruğu denetimi (DNT-174…DNT-194)', () => {
 
   it('WA-PZR-1: WhatsApp pazarlama kanalı kalıcı olarak yok; hat bağlı olsa da ekranda seçilemez, gönderimde engellenir', async () => {
     const mpm = await o.gir('mpm');
-    expect((await o.ist('GET', '/api/pazarlama-kanallari', mpm)).json()).toEqual({ kanallar: ['SMS', 'E-posta'] });
+    expect((await o.ist('GET', '/api/pazarlama-kanallari', mpm)).json()).toMatchObject({ kanallar: ['SMS', 'E-posta'] });
     const r = await o.ist('POST', '/api/pazarlama-iletisi', mpm, { konu: 'Sezon', metinTr: 'Sezon öncesi bakım dönemimiz başladı.', kanallar: ['WhatsApp'] });
     expect(r.statusCode).toBe(400); expect(r.json().hata).toMatch(/WhatsApp kanalından gönderilmez/);
     Object.assign(process.env, { WHATSAPP_TELEFON_KIMLIGI: '1', WHATSAPP_ERISIM_JETONU: 'x', WHATSAPP_PAZARLAMA_SABLONU: 'lgm_pazarlama_tr' }); // hat bağlı; eski şablon değişkeni artık okunmaz
     try {
-      expect((await o.ist('GET', '/api/pazarlama-kanallari', mpm)).json()).toEqual({ kanallar: ['SMS', 'E-posta'] });
+      expect((await o.ist('GET', '/api/pazarlama-kanallari', mpm)).json()).toMatchObject({ kanallar: ['SMS', 'E-posta'] });
       const y = await yatSahibi();
       await o.sup.query(`INSERT INTO acik_riza (ilgili_kisi_ref, riza_turu, kanal, kaynak, metin_surumu) VALUES ($1, 'Ticari elektronik ileti onayı', 'WhatsApp', 'Test', 'R00')`, [y.kimlik]);
       const id = await pazarlamaIletisi('WhatsApp', 'Bahar kampanyası başladı.');

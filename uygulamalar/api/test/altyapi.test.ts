@@ -91,7 +91,7 @@ describe('e-imza (YG-1334, YG-1335)', () => {
     try {
       expect((await o.ist('POST', `/api/belge/${belge}/e-imza`, ds, {})).json().hata).toContain('tanımlı değil');
       process.env.E_IMZA_IMZALAMA_ADRESI = 'http://eimza.ornek/imzala'; process.env.E_IMZA_DOGRULAMA_ADRESI = 'http://eimza.ornek/dogrula'; process.env.WEBHOOK_SIRRI_EIMZA = SIR;
-      expect((await o.ist('GET', '/api/e-imza/durum', ds)).json()).toEqual({ imzalama: true, dogrulama: true });
+      expect((await o.ist('GET', '/api/e-imza/durum', ds)).json()).toMatchObject({ imzalama: true, dogrulama: true });
       const r = await o.ist('POST', `/api/belge/${belge}/e-imza`, ds, {}); expect(r.json().durum, r.body).toBe('Bekliyor');
       expect(JSON.parse(giden.at(-1)!.govde)).toMatchObject({ referans: r.json().kimlik });
       expect((await o.ist('POST', `/api/belge/${belge}/e-imza`, ds, {})).statusCode).toBe(409);

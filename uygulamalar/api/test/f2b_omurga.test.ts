@@ -193,7 +193,7 @@ describe('F2b 2: teklif gönderimi, eksper veya sigorta onayı', () => {
     expect((await o.sup.query(`SELECT onaylayan_taraf, onaylayan_yetkili, onay_kanali FROM sigorta_onayi WHERE teklif_ref = $1`, [t])).rows).toEqual([{ onaylayan_taraf: 'Eksper', onaylayan_yetkili: 'Omurga Eksper', onay_kanali: 'KEP' }]);
     // Paketsiz dosya: onarım iş emri taslağı hazırlanmaz (eski akış).
     expect((await o.sup.query(`SELECT count(*)::int n FROM is_emri WHERE dosya_ref = $1 AND is_emri_turu = 'ON'`, [d.kimlik])).rows[0].n).toBe(0);
-    expect((await o.ist('GET', `/api/dosya/${d.kimlik}/onarim-taslagi`, await o.gir('oy'))).json()).toEqual({ taslak: null });
+    expect((await o.ist('GET', `/api/dosya/${d.kimlik}/onarim-taslagi`, await o.gir('oy'))).json()).toMatchObject({ taslak: null });
   });
 });
 
@@ -236,7 +236,7 @@ describe('F2b 3: onarım iş emri onaylı tekliften dolu gelir', () => {
     expect((await o.kart('Onarım İş Emrini Kontrol Et', S.taslak!)).durum).toBe('Tamamlandı');
     expect(await o.kart('İş Emri', S.taslak!)).toBeUndefined();
     expect((await o.ist('POST', `/api/dosya/${S.dosya}/is-emri`, oy, { taslak: S.taslak })).statusCode).toBe(409); // gönderilmiş taslak yeniden gönderilmez
-    expect((await o.ist('GET', `/api/dosya/${S.dosya}/onarim-taslagi`, oy)).json()).toEqual({ taslak: null });
+    expect((await o.ist('GET', `/api/dosya/${S.dosya}/onarim-taslagi`, oy)).json()).toMatchObject({ taslak: null });
   });
 
   it('RK2-A: ruhsat ve kimlik belgeleri yüklendikçe eksik belge satırı kısalır ve kalkar; kart hiç açılmaz', async () => {

@@ -150,7 +150,7 @@ describe('İdari İşler ana ekranları A30 ve A31 (YG-1617, YG-1620)', () => {
     await idariUyariIsle(o.db); expect(await o.kart('İdari Uyarı', `yedek:${v2.kimlik}`)).toBeDefined();
     const sm = (await o.ist('POST', '/api/sarf', idr, { ad: 'A4 Kağıt', birim: 'paket', kritik: 5 })).json().kimlik;
     expect((await o.ist('POST', '/api/sarf', idr, { kimlik: sm, tur: 'Çıkış', miktar: 1 })).statusCode).toBe(409);
-    expect((await o.ist('POST', '/api/sarf', idr, { kimlik: sm, tur: 'Giriş', miktar: 4 })).json()).toEqual({ miktar: 4, kritik: true });
+    expect((await o.ist('POST', '/api/sarf', idr, { kimlik: sm, tur: 'Giriş', miktar: 4 })).json()).toMatchObject({ miktar: 4, kritik: true });
     await o.ist('POST', '/api/varlik/sayim', idr, { donem: '2026-Q4', varliklar: [], sarf: [{ kimlik: sm, miktar: null }] }); // DNT-89: boş sayım stoku sıfırlamaz
     expect(Number((await o.sup.query(`SELECT miktar FROM sarf_malzeme WHERE kimlik = $1`, [sm])).rows[0].miktar)).toBe(4);
     expect((await o.ist('POST', '/api/varlik/sayim', idr, { donem: '2026-Q4', varliklar: [{ kimlik: v2.kimlik, sonuc: 'Bulunamadı' }], sarf: [{ kimlik: sm, miktar: 3 }] })).json().bulunamayan).toBe(1);

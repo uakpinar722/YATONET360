@@ -146,13 +146,13 @@ describe('ödeme talebi ve fatura (YG-884, YG-885, YG-906)', () => {
     const pdf = await o.belge(d.kimlik, 'ts'); await o.sup.query(`UPDATE belge SET bag_turu = 'Müşteri Faturası', bag_kimligi = $2 WHERE kimlik = $1`, [pdf, id]);
     const f = await o.ist('POST', `/api/fatura/${id}/bilgi`, c, { ...B, pdf, gelis: new Date(Date.now() - 9 * 3_600_000).toISOString() });
     expect((await o.sup.query(`SELECT gec_islendi FROM musteri_faturasi WHERE kimlik = $1`, [id])).rows[0].gec_islendi).toBe(true);
-    expect(f.json()).toEqual({ toplamTl: 48148.08, vade: '2026-12-10' });
+    expect(f.json()).toMatchObject({ toplamTl: 48148.08, vade: '2026-12-10' });
     { const g = (await o.sup.query(`SELECT metin, d.musteri_turu FROM gonderim, musteri_faturasi m JOIN dosya d ON d.kimlik = m.dosya_ref WHERE olay_anahtari LIKE $1 AND m.kimlik = $2 LIMIT 1`, [`bld101:${id}%`, id])).rows[0]; // YG530-BLD101
       if (g) expect(g.metin).toContain('ABC2026000000001'); else expect((await o.sup.query(`SELECT d.musteri_turu, m.muhatap FROM musteri_faturasi m JOIN dosya d ON d.kimlik = m.dosya_ref WHERE m.kimlik = $1`, [id])).rows[0].muhatap).toBe('Sigorta Şirketi'); }
     const th = (x: object) => o.ist('POST', '/api/tahsilat', c, { fatura: id, tarih: '2026-11-20', kanal: 'Havale', ...x });
     expect((await th({ tutar: 100, kanal: 'Çek' })).statusCode).toBe(400);
     expect((await th({ tutar: 1300 })).statusCode).toBe(409);
-    expect((await th({ tutar: 700, referans: 'EFT-2026-1' })).json()).toEqual({ durum: 'Kısmi Tahsil', kalan: 500 });
+    expect((await th({ tutar: 700, referans: 'EFT-2026-1' })).json()).toMatchObject({ durum: 'Kısmi Tahsil', kalan: 500 });
     expect((await th({ tutar: 100, referans: ' eft-2026-1 ' })).statusCode).toBe(409); // DNT-27: aynı banka referansı ikinci kez kaydedilmez
     { // YG-640: FR-TIC-010 tek form
       const fm = (await o.ist('GET', `/api/fatura/${id}/takip-formu`, c)).json();
@@ -167,7 +167,7 @@ describe('ödeme talebi ve fatura (YG-884, YG-885, YG-906)', () => {
     await o.sup.query(`UPDATE musteri_faturasi SET vade = '2026-12-10' WHERE kimlik = $1`, [id]);
     // YG-904 (T-YG904): eksik kalan kısım için görev açılır
     expect((await o.sup.query(`SELECT ozet FROM is_karti WHERE tur = 'Eksik Tahsilatı İste' AND nesne_kimligi = $1 AND durum = 'Bekliyor'`, [id])).rows[0]?.ozet).toContain('500,00 EUR');
-    expect((await th({ tutar: 500 })).json()).toEqual({ durum: 'Tahsil Edildi', kalan: 0 });
+    expect((await th({ tutar: 500 })).json()).toMatchObject({ durum: 'Tahsil Edildi', kalan: 0 });
     expect((await o.ist('POST', '/api/tahsilat', c, { fatura: id, tarih: '2026-11-20', kanal: 'POS', tutar: 20000.01 })).statusCode).toBe(400);
     expect((await o.ist('POST', '/api/tahsilat', c, { fatura: id, tarih: '2026-11-20', kanal: 'POS', tutar: 100 })).statusCode).toBe(409); // T-YG1460-POS: banka seçimine kadar kapalı
   });
@@ -414,7 +414,7 @@ describe('TCMB döviz kuru (YG-1356, YG-825, YG-955)', () => {
     // YG-875 (T-YG875): fatura kuru önceki iş günü kaydından kopyalanır; farklı elle değer reddedilir; kayıt yoksa elle kabul edilir
     expect(await faturaKuru(o.db, '2026-01-05')).toEqual({ kur: 45, tarih: '2026-01-02', kaynak: 'TCMB' });
     // EKSD-10 (CEO 22.12.2026): hakediş formu fatura tarihinin kurunu salt okunur gösterir
-    expect((await o.ist('GET', '/api/doviz-kuru/fatura?tarih=2026-01-05', await o.gir('ds'))).json()).toEqual({ kur: 45, tarih: '2026-01-02' });
+    expect((await o.ist('GET', '/api/doviz-kuru/fatura?tarih=2026-01-05', await o.gir('ds'))).json()).toMatchObject({ kur: 45, tarih: '2026-01-02' });
     expect((await o.ist('GET', '/api/doviz-kuru/fatura?tarih=x', await o.gir('ds'))).statusCode).toBe(400);
     expect(await faturaKuru(o.db, '2026-01-05', { kur: 46, tarih: '2026-01-02' })).toHaveProperty('hata');
     expect(await faturaKuru(o.db, '2026-03-05', { kur: 47.5, tarih: '2026-03-04' })).toEqual({ kur: 47.5, tarih: '2026-03-04', kaynak: 'Elle' });

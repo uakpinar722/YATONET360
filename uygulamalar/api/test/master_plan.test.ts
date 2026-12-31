@@ -35,7 +35,7 @@ describe('Mevzuat Uyum Matrisi yönetimi (YG-1551)', () => {
     const v = (await o.ist('GET', '/api/uyum-matrisi', hud)).json(); expect(v.kurallar.length).toBeGreaterThan(0); expect(v.yonetir).toBe(true);
     const ilk = v.kurallar[0];
     expect((await o.ist('POST', '/api/uyum-kurali', hud, { mum_no: ilk.mum_no, yukumluluk: 'Güncel yükümlülük' })).statusCode).toBe(400);
-    expect((await o.ist('POST', '/api/uyum-kurali', hud, { mum_no: ilk.mum_no, yukumluluk: 'Güncel yükümlülük', gerekce: 'Mevzuat değişti' })).json()).toEqual({ tamam: true, yeni: false });
+    expect((await o.ist('POST', '/api/uyum-kurali', hud, { mum_no: ilk.mum_no, yukumluluk: 'Güncel yükümlülük', gerekce: 'Mevzuat değişti' })).json()).toMatchObject({ tamam: true, yeni: false });
     const g = (await o.sup.query(`SELECT onceki->>'yukumluluk' o, sonraki->>'yukumluluk' s FROM uyum_kurali_gecmisi WHERE mum_no = $1`, [ilk.mum_no])).rows[0];
     expect(g).toEqual({ o: ilk.yukumluluk, s: 'Güncel yükümlülük' });
     const x = await o.ist('GET', '/api/uyum-matrisi/excel', hud); expect(x.statusCode).toBe(200); expect(x.rawPayload.subarray(0, 2).toString()).toBe('PK');

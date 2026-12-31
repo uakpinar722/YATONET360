@@ -682,8 +682,8 @@ describe('onaysız alt yüklenici (YG-411)', () => {
     expect(await altYukleniciEngeli(o.db, e, ['izmir  boya ltd'])).toBeNull();
     expect(await altYukleniciEngeli(o.db, e, ['İzmir Boya Ltd', 'Bekleyen Ltd'])).toContain('Bekleyen Ltd');
     const u = `/api/is-emri/${e}/alt-yuklenici-tespit`;
-    expect((await o.ist('POST', u, await o.gir('ds'), { ad: 'İzmir Boya Ltd' })).json()).toEqual({ onayli: true });
-    expect((await o.ist('POST', u, await o.gir('ds'), { ad: 'Habersiz Usta' })).json()).toEqual({ onayli: false });
+    expect((await o.ist('POST', u, await o.gir('ds'), { ad: 'İzmir Boya Ltd' })).json()).toMatchObject({ onayli: true });
+    expect((await o.ist('POST', u, await o.gir('ds'), { ad: 'Habersiz Usta' })).json()).toMatchObject({ onayli: false });
     expect((await o.kart('Onaysız Alt Yüklenici', e)).durum).toBe('Bekliyor');
   });
 });

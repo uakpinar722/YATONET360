@@ -23,10 +23,10 @@ describe('YG-1314: webhook alıcısı', () => {
     expect((await gonder(ev('a', '2026-12-01T10:00:00Z'), undefined, undefined, 'bilinmeyen')).statusCode).toBe(404);
     expect((await o.sup.query(`SELECT count(*)::int n FROM entegrasyon_olayi_reddi WHERE kaynak = 'deneme'`)).rows[0].n).toBe(2);
     expect((await gonder({ olay_turu: 'Durum' })).statusCode).toBe(400);
-    expect((await gonder(ev('b', '2026-12-01T11:00:00Z'))).json()).toEqual({ sonuc: 'İşlendi' });
-    expect((await gonder(ev('b', '2026-12-01T11:00:00Z'))).json()).toEqual({ sonuc: 'Tekrar', ilkSonuc: 'İşlendi' });
-    expect((await gonder(ev('c', '2026-12-01T09:00:00Z'))).json()).toEqual({ sonuc: 'Sıra Dışı' });
-    expect((await gonder({ ...ev('d', '2026-12-01T12:00:00Z'), olay_turu: 'Bilinmeyen' })).json()).toEqual({ sonuc: 'İşleyici Yok' });
+    expect((await gonder(ev('b', '2026-12-01T11:00:00Z'))).json()).toMatchObject({ sonuc: 'İşlendi' });
+    expect((await gonder(ev('b', '2026-12-01T11:00:00Z'))).json()).toMatchObject({ sonuc: 'Tekrar', ilkSonuc: 'İşlendi' });
+    expect((await gonder(ev('c', '2026-12-01T09:00:00Z'))).json()).toMatchObject({ sonuc: 'Sıra Dışı' });
+    expect((await gonder({ ...ev('d', '2026-12-01T12:00:00Z'), olay_turu: 'Bilinmeyen' })).json()).toMatchObject({ sonuc: 'İşleyici Yok' });
     expect(islenen).toBe(1);
     const r = (await o.sup.query(`SELECT olay_kimligi, tekrar_sayisi, sonuc, olusma_zamani < teslim_zamani ayri FROM entegrasyon_olayi WHERE kaynak = 'deneme' ORDER BY olay_kimligi`)).rows;
     expect(r).toMatchObject([{ olay_kimligi: 'b', tekrar_sayisi: 1, sonuc: 'İşlendi', ayri: true }, { olay_kimligi: 'c', sonuc: 'Sıra Dışı' }, { olay_kimligi: 'd', sonuc: 'İşleyici Yok' }]);

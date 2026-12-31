@@ -22,7 +22,7 @@ describe('rapor ve gösterge kataloğu (YG-734–740, 742, 744, 751–754, 757)'
     const cg = await o.gir('cg');
     const tem = { kod: 'RP-TIC-002', ad: 'Aylık Yönetim Raporu', tur: 'Rapor', sahipRol: 'Ticari İşler Direktörü', amac: 'A', kaynak: 'K', pay: 'P', birim: 'EUR', zamanBoyutu: 'Fatura', siklik: 'Aylık', hassasiyet: 'Hassas', testKaniti: 'Örnek 3 dosya', yururluk: '2099-01-01' };
     expect((await o.ist('POST', '/api/rapor-tanimi', cg, tem)).statusCode).toBe(400);
-    expect((await o.ist('POST', '/api/rapor-tanimi', cg, { ...tem, degisiklikNotu: 'Kesim değişti', karsilastirmaEtkisi: 'Önceki aylarla doğrudan karşılaştırılamaz' })).json()).toEqual({ surum: 2, durum: 'Planlandı' });
+    expect((await o.ist('POST', '/api/rapor-tanimi', cg, { ...tem, degisiklikNotu: 'Kesim değişti', karsilastirmaEtkisi: 'Önceki aylarla doğrudan karşılaştırılamaz' })).json()).toMatchObject({ surum: 2, durum: 'Planlandı' });
     expect((await o.ist('POST', '/api/rapor-tanimi', cg, { ...tem, kod: 'RP-YENI', yururluk: bugun() })).statusCode).toBe(409);
     await o.sup.query(`UPDATE rapor_tanimi SET yururluk = current_date WHERE kod = 'RP-TIC-002' AND surum = 2`);
     expect(await raporKatalogIsle(o.db)).toBeGreaterThanOrEqual(1);

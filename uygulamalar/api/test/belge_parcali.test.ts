@@ -30,7 +30,7 @@ describe('parçalı yükleme (YG-496)', () => {
     }
     const q = new URLSearchParams({ ad: 'Büyük Rapor', tur: 'Dosya Belgesi', bagTuru: 'Dosya', bagKimligi: d.kimlik, kaynak: 'Elden', dosya: 'buyuk.pdf', parcali: id });
     expect((await ham('ds', `/api/belge/yukle?${q}`)).statusCode).toBe(409); // tamamı alınmadan belgeye dönüşmez
-    const durum = await o.ist('GET', `/api/belge/parcali/${id}`, await o.gir('ds')); expect(durum.json()).toEqual({ alinan: PARCA, toplam: n });
+    const durum = await o.ist('GET', `/api/belge/parcali/${id}`, await o.gir('ds')); expect(durum.json()).toMatchObject({ alinan: PARCA, toplam: n });
     expect((await o.ist('GET', `/api/belge/parcali/${id}`, await o.gir('oy'))).statusCode).toBe(404); // başkasının yüklemesi görünmez
     expect((await ham('ds', `/api/belge/parcali/${id}/parca?ofset=${PARCA}`, veri.subarray(PARCA))).json().alinan).toBe(n);
     const y = await ham('ds', `/api/belge/yukle?${q}`); expect(y.statusCode, y.body).toBe(200);

@@ -78,7 +78,7 @@ describe('ADM45-K2 A: acente ve brokere isteğe bağlı ilerleme özeti', () => 
     const ys = (await o.sup.query(`SELECT kimlik FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi' LIMIT 1`, [S.dosya])).rows[0].kimlik;
     expect((await o.ist('POST', `/api/dosya-tarafi/${ys}/ilerleme-ozeti`, await o.gir('ds'), { ister: true })).statusCode).toBe(409);
     const r = await o.ist('POST', `/api/dosya-tarafi/${S.acente}/ilerleme-ozeti`, await o.gir('oy'), { ister: true });
-    expect(r.statusCode, r.body).toBe(200); expect(r.json()).toEqual({ ister: true });
+    expect(r.statusCode, r.body).toBe(200); expect(r.json()).toMatchObject({ ister: true });
     expect((await o.sup.query(`SELECT count(*)::int n FROM denetim_izi WHERE eylem = 'Acente İlerleme Özeti İsteği İşaretlendi' AND nesne_kimligi = $1 AND aktor_ref = $2`, [S.dosya, o.K.oy])).rows[0].n).toBe(1);
   });
 

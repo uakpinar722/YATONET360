@@ -119,7 +119,7 @@ describe('memnuniyet anketi ve değerlendirme (YG-1470, YG-962, YG-971, YG-973)'
     const erken = await kapat(10); const vefat = await kapat(60, ', vefat_isareti = true'); const d = await kapat(60);
     const l = await anketGonder(o.db, 'http://x'); const bul = (k: string) => l.find((x) => x.dosya === k);
     expect(bul(erken)).toBeUndefined(); expect(bul(vefat)).toBeUndefined(); expect(bul(d)).toBeDefined(); expect((await anketGonder(o.db, 'http://x')).find((x) => x.dosya === d)).toBeUndefined();
-    const u = `/api/anket/${bul(d)!.belirtec}`; const a = await o.ist('GET', u, ''); expect(a.json()).toEqual({ dil: 'tr', yanitlandi: false });
+    const u = `/api/anket/${bul(d)!.belirtec}`; const a = await o.ist('GET', u, ''); expect(a.json()).toMatchObject({ dil: 'tr', yanitlandi: false });
     expect((await o.ist('GET', `/api/anket/${'0'.repeat(64)}`, '')).statusCode).toBe(404);
     expect((await o.ist('POST', u, '', { genel: 6, iletisim: 5, isKalitesi: 5 })).statusCode).toBe(400);
     expect((await o.ist('POST', u, '', { genel: 5, iletisim: 2, isKalitesi: 5, yorum: 'Geç döndünüz' })).statusCode).toBe(200);

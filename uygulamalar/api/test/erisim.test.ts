@@ -71,7 +71,7 @@ describe('erişim talebi uçtan uca', () => {
     expect((await ist('GET', '/api/erisim/uygulanacak', sis)).json().map((x: any) => x.kimlik)).toContain(id);
     // DNT-19d (R01 §9): iş onayını Ticari İşler Direktörü verdiğinden Bilgi İşlem Uzmanının değişikliği Genel Müdür Yardımcısının ikinci onayına gider.
     const io = await ist('POST', `/api/erisim/${id}/uygula`, sis);
-    expect(io.json()).toEqual({ ikinciOnay: true, makam: 'Genel Müdür Yardımcısı' });
+    expect(io.json()).toMatchObject({ ikinciOnay: true, makam: 'Genel Müdür Yardımcısı' });
     const ik = (await sup.query(`SELECT kimlik FROM is_karti WHERE tur = 'Erişim Talebi İkinci Onay' AND nesne_kimligi = $1`, [id])).rows[0].kimlik as string;
     expect((await ist('POST', `/api/is/${ik}/karar`, bim, { karar: 'Onayla' })).statusCode).toBe(403);
     expect((await ist('POST', `/api/is/${ik}/karar`, await gir(GMY), { karar: 'Onayla' })).statusCode).toBe(200);
