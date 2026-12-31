@@ -2781,3 +2781,9 @@ table.pk-gosterge td:nth-child(3) .rozet { white-space: normal; text-align: left
 @media (max-width: 640px) { .mm-izgara > .mm-yonlendir { grid-row: auto; grid-column: 1; } }
 .mm-kayitli { margin: 10px 0 0; padding: 6px 10px; border-radius: 8px; background: #F8F6F2; border: 1px solid #ECE6DC; font-size: 14px; color: #1F2937; text-align: left; }
 .mm-kayitli .mm-k-et { font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--brz-metin); }
+/* DSB-1 (CEO 31.12.2026): bantlarda düğme metnin hemen yanında yazıya değiyordu. Açıklama metni olan durum satırında düğme metnin altına, sola hizalı
+   ayrı satıra iner (10px boşluk); bilgi bandında (.uyari) metnin içindeki düğme de kendi satırında, sola hizalı durur. */
+.durum-satiri.ds-dugme-altta .ds-dugme { grid-column: 2 / -1; justify-self: start; align-self: start; margin-top: 2px; }
+.durum-satiri.ds-dugme-altta { grid-template-columns: 34px minmax(0, 1fr); }
+@media (max-width: 560px) { .durum-satiri.ds-dugme-altta { grid-template-columns: 30px minmax(0, 1fr); } .durum-satiri.ds-dugme-altta .ds-dugme { grid-column: 1 / -1; justify-self: stretch; } }
+.uyari > :is(.btn, .btn2) { display: flex; width: fit-content; margin: 10px 0 0; }
