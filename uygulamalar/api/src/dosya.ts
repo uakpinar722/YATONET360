@@ -721,7 +721,24 @@ export async function ozAtamaBilgisi(c: Db, dosya: string, izin: string, kullani
 /** F3 (CEO 26.12.2026): tek ekranda atanan dört ekip rolü; atama izni ve izni taşıyan rol (onay makamının başlangıcı; makam.ts zinciriDuzelt üste çıkarır). */
 export const EKIP_DORT = ['Dosya Sorumlusu', 'Operasyon Müdürü', 'Teknik Müdür', 'Teknik Uzman'] as const;
 const IZIN_ROLU: Record<string, string> = { 'dosya.ata.operasyon': 'Operasyon Müdürü', 'dosya.ata.teknik': 'Teknik Müdür' };
-export interface EkipSatiri { rol: string; kullanici: string; dogrudan: boolean; ustMakam: boolean }
+export interface EkipSatiri { rol: string; kullanici: string; dogrudan: boolean; ustMakam: boolean; /** İkizlik: onay makamının tek sahibi atanan kişi */ ikiz?: boolean }
+/**
+ * İkizlik (CEO 31.12.2026, SDL Bölüm 4.4): atama ve ekip onayında onay makamının (izin rolünün) bütün sahipleri önerenin kendisi ya da aynı öneriyle atanan
+ * kişilerse, kademe görev ayrılığı yüzünden bir başka kişiye (üst makama) çıkmaz, kendiliğinden geçer: atama kesinleşir, üst makama bilgi gider ve kayıt görev
+ * ayrılığı gözetimine düşer. Parasal ve mesleki onaylarda bu geçiş yoktur; görev ayrılığı (YG-828 üste çıkma) aynen işler.
+ */
+export async function ikizAtamaMi(c: Db, izin: string, kisiler: string[]): Promise<boolean> {
+  const rol = IZIN_ROLU[izin]; if (!rol) return false;
+  const s = await rolSahipleri(c, await rolId(c, rol));
+  return s.length > 0 && s.every((k) => kisiler.includes(k));
+}
+async function ikizAtamaBilgisi(c: Db, dosya: string, izin: string, x: EkipSatiri, oneren: string): Promise<void> {
+  const ust = await atamaUstMakamlari(c, izin, x.kullanici);
+  const alici = [...new Set((await Promise.all(ust.map((r) => rolSahipleri(c, r)))).flat())].filter((k) => k !== oneren && k !== x.kullanici);
+  const d = (await c.query(`SELECT d.dosya_no, h.ad_soyad FROM dosya d, kullanici_hesabi h WHERE d.kimlik = $1 AND h.kimlik = $2`, [dosya, x.kullanici])).rows[0];
+  if (alici.length && d) await bildir(c, { olay: `ikiz-atama:${dosya}:${x.rol}:${x.kullanici}`, kullanicilar: alici, baslik: `${d.dosya_no} · Bilgi: ${d.ad_soyad} ${x.rol} olarak atandı`, ozet: `${IZIN_ROLU[izin]} rolünün tek sahibi atanan kişi olduğundan onay kendiliğinden geçti (ikizlik); işlem gerekmez.` });
+  await izYaz(c, { aktor: oneren, eylem: 'İkizlik: Atama Onayı Kendiliğinden Geçti', nesneTuru: 'Dosya', nesneKimligi: dosya, yeni: { rol: x.rol, kullanici: x.kullanici, makam: IZIN_ROLU[izin], ustMakam: ust }, gerekce: 'SDL 4.4 (CEO 31.12.2026): atama ve ekip onayında ardışık kademeler aynı kişide; kademe kendiliğinden geçti, üst makama bilgi verildi.', sonuc: 'Başarılı' });
+}
 /**
  * F3: ekip önerisinin satırlarını yazar (çağıranın işlemi içinde). Doğrudan satırı öneren, onay gereken satırı onaylayan atar; kurallar ekipAtamaUygula'dadır.
  * Hata metni (rol adıyla) veya null döner.
@@ -735,6 +752,7 @@ async function ekipOnerisiUygula(c: PoolClient, dosya: string, satirlar: EkipSat
     const r = await ekipAtamaUygula(c, dosya, { kullanici: x.kullanici, rol: x.rol, talimat: talimat ?? undefined }, atayan, x.ustMakam || Boolean(onayla && x.kullanici === oneren.kullanici), { ozAtamaSerbest: oz });
     if ('hata' in r) return `${x.rol}: ${r.hata}`;
     if (oz) await ozAtamaBilgisi(c, dosya, EKIP[x.rol]!.izin, x.kullanici, x.rol);
+    else if (x.ikiz) await ikizAtamaBilgisi(c, dosya, EKIP[x.rol]!.izin, x, oneren.kullanici);
   }
   return null;
 }
@@ -1137,6 +1155,9 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
       }
       if (eksik.length) return dur(400, `Eksik: ${eksik.join(', ')}.`);
       if (!satirlar.length) return dur(409, 'Dosya ekibi tamamdır.');
+      // İkizlik: onay makamının bütün sahipleri öneren ya da bu öneriyle atanan kişilerse kademe kendiliğinden geçer (kart üst makama çıkmaz; üst makama bilgi).
+      { const kisiler = [o.kullanici, ...satirlar.map((x) => x.kullanici)];
+        for (const x of satirlar) if (!x.dogrudan && await ikizAtamaMi(c, EKIP[x.rol]!.izin, kisiler)) { x.dogrudan = true; x.ikiz = true; } }
       // SDL-K10 (CEO 31.12.2026): keşif firması açılışta isteğe bağlı seçilir; ekip tamamlanınca keşif iş emri bu firmaya kendiliğinden yayımlanır (kesif_talebi.ts kesifBaslat).
       if (g.kesifFirma) {
         if (!UUID.test(g.kesifFirma) || !(await c.query(`SELECT 1 FROM kurulus WHERE kimlik = $1 AND 'Çözüm Ortağı' = ANY(kayit_rolleri)`, [g.kesifFirma])).rowCount) return dur(400, 'Keşif firmasını listeden seçiniz.');

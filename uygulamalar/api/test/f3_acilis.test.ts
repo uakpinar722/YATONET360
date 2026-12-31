@@ -120,6 +120,18 @@ describe('F3 tek ekranlı dosya ekibi', () => {
       expect(await durum(d)).toEqual({ statu: 'Aktif', asama: 'Keşif' });
     } finally { await o.sup.query(`UPDATE rol_atamasi SET atama_durumu = 'Kapalı', bitis_tarihi = current_date WHERE kullanici_ref = $1 AND rol_ref = (SELECT kimlik FROM rol WHERE rol_adi = 'Teknik Müdür')`, [o.K.opm]); }
   });
+  it('İkizlik: Teknik Müdür rolünün tek sahibi öneriyle atanan kişiyse teknik atamalar kendiliğinden kesinleşir; kart açılmaz, üst makama bilgi gider', async () => {
+    await o.sup.query(`UPDATE rol_atamasi SET atama_durumu = 'Kapalı', bitis_tarihi = current_date WHERE kullanici_ref = $1 AND rol_ref = (SELECT kimlik FROM rol WHERE rol_adi = 'Teknik Müdür') AND atama_durumu = 'Aktif'`, [o.K.tm]);
+    try {
+      const t = await ihbar(); const d = (await ac(t.kimlik)).json().kimlik as string;
+      const r = await toplu(d, 'opm', tumEkip()); expect(r.statusCode, r.body).toBe(200);
+      expect(r.json()).toMatchObject({ durum: 'Atandı' });
+      expect(await o.kart('Dosya Ekibi Onayı', d)).toBeUndefined();
+      expect(await ekip(d)).toEqual({ 'Dosya Sorumlusu': o.K.ds, 'Operasyon Müdürü': o.K.oy, 'Teknik Müdür': o.K.ty, 'Teknik Uzman': o.K.tu });
+      expect((await o.sup.query(`SELECT count(*)::int n FROM denetim_izi WHERE eylem = 'İkizlik: Atama Onayı Kendiliğinden Geçti' AND nesne_kimligi = $1`, [d])).rows[0].n).toBe(2);
+      expect(await durum(d)).toEqual({ statu: 'Aktif', asama: 'Keşif' });
+    } finally { await o.sup.query(`UPDATE rol_atamasi SET atama_durumu = 'Aktif', bitis_tarihi = NULL WHERE kullanici_ref = $1 AND rol_ref = (SELECT kimlik FROM rol WHERE rol_adi = 'Teknik Müdür')`, [o.K.tm]); }
+  });
   it('ret edilen öneri yerine Operasyon Müdürüne yeniden "Dosya Ekibini Ata" kartı açılır', async () => {
     const t = await ihbar(); const d = (await ac(t.kimlik)).json().kimlik as string;
     expect((await toplu(d, 'opm', tumEkip())).statusCode).toBe(200);
