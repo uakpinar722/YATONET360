@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { SonucSatiri, hataIletisi } from './DurumSatiri';
+import { EksikSatiri, eksikAlanlar } from './Eksik';
 import { AD, AlanIzgara } from './AlanDeger';
 import { GelenBildirimler, type GelenBildirim } from './GelenBildirimler';
 import { STablo, durumRenk } from './SiraliTablo';
@@ -13,15 +14,18 @@ const BOS = { hasarNo: '', policeNo: '', yatAdi: '', konum: '', ozet: '', sahipA
 /** YG-438, YG-446: sigorta şirketi kullanıcısının hasar ihbarı (Sigorta Görevlendirmesi); hasar dosya no zorunlu, poliçe no isteğe bağlı. */
 export function SigortaIhbar({ sonra, acik = false }: { sonra: () => void; acik?: boolean }) { // EKS-7: ana sayfadaki düğmeyle açık gelir
   const [f, setF] = useState(BOS); const [m, setM] = useState(''); const [ac, setAc] = useState(acik);
-  const A = (k: keyof typeof BOS, et: string) => <><label htmlFor={`si-${k}`}>{et}</label><input id={`si-${k}`} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></>;
+  // CEO 31.12.2026: zorunlu alanlar yıldızlı; gönder düğmesinin üstünde hangi bilginin eksik olduğu yazar (düğme sessizce kapalı kalmaz)
+  const A = (k: keyof typeof BOS, et: string, z = false) => <div><label htmlFor={`si-${k}`}>{et}{z && <span className="zorunlu-yildiz" aria-hidden="true"> *</span>}</label><input id={`si-${k}`} required={z} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></div>;
+  const eksik = eksikAlanlar([{ ad: 'Hasar Dosya No', id: 'si-hasarNo', dolu: Boolean(f.hasarNo.trim()) }, { ad: 'Yat Adı', id: 'si-yatAdi', dolu: Boolean(f.yatAdi.trim()) }, { ad: 'Yatın Bulunduğu Yer', id: 'si-konum', dolu: Boolean(f.konum.trim()) }, { ad: 'Olay Özeti', id: 'si-ozet', dolu: Boolean(f.ozet.trim()) }]);
   return <details className="ozet" open={ac} onToggle={(e) => setAc((e.target as HTMLDetailsElement).open)}><summary>Hasar İhbarı / Görevlendirme</summary><Talimat b="Hasar İhbarı / Görevlendirme" /><SonucSatiri m={m} />
-    {A('hasarNo', 'Hasar Dosya No')}{A('policeNo', 'Poliçe No (Varsa)')}{A('yatAdi', 'Yat Adı')}{A('konum', 'Yatın Bulunduğu Yer')}
-    <label htmlFor="si-ozet">Olay Özeti</label><textarea required id="si-ozet" value={f.ozet} onChange={(e) => setF({ ...f, ozet: e.target.value })} />
-    {A('hizmet', 'İstenen Hizmet')}{A('yetkili', 'Dosya Yetkilisi (Ad, Telefon)')}
+    <div className="form-iki">{A('hasarNo', 'Hasar Dosya No', true)}{A('policeNo', 'Poliçe No (Varsa)')}{A('yatAdi', 'Yat Adı', true)}{A('konum', 'Yatın Bulunduğu Yer', true)}</div>
+    <label htmlFor="si-ozet">Olay Özeti<span className="zorunlu-yildiz" aria-hidden="true"> *</span></label><textarea required id="si-ozet" value={f.ozet} onChange={(e) => setF({ ...f, ozet: e.target.value })} />
+    <div className="form-iki">{A('hizmet', 'İstenen Hizmet')}{A('yetkili', 'Dosya Yetkilisi (Ad, Telefon)')}</div>
     <div className="yan"><label htmlFor="si-ys">Dosya Yetkilisinin Yetki Sınırı (EUR, Varsa)</label><input id="si-ys" inputMode="decimal" value={f.yetkiSiniri} onChange={(e) => setF({ ...f, yetkiSiniri: e.target.value })} />
     <label htmlFor="si-ok">Onay Kanalı</label><select id="si-ok" value={f.onayKanali} onChange={(e) => setF({ ...f, onayKanali: e.target.value })}><option>YATONET 360</option><option>Sözleşmede Tanımlı Kurumsal E-posta</option></select></div>
-    {A('sahipAd', 'Yat Sahibi Adı (Varsa)')}{A('sahipTel', 'Yat Sahibi Telefonu (Varsa)')}
-    <button className="btn2" disabled={!f.hasarNo.trim() || !f.yatAdi.trim() || !f.konum.trim() || !f.ozet.trim()} onClick={() => void istek<{ talepNo: string }>('/sigorta/gorevlendirme', { ...f, yetkiSiniri: f.yetkiSiniri ? sayiOku(f.yetkiSiniri) : undefined }).then((r) => { setM(`İhbarınız ${r.talepNo} numarasıyla alındı.`); setF(BOS); sonra(); }).catch((e) => setM(hataIletisi(e)))}>İhbarı Gönder</button></details>;
+    <div className="form-iki">{A('sahipAd', 'Yat Sahibi Adı (Varsa)')}{A('sahipTel', 'Yat Sahibi Telefonu (Varsa)')}</div>
+    <EksikSatiri eksik={eksik.map((x) => x.ad)} eylem="İhbar gönderilemez" alanlar={eksik} />
+    <button className="btn2 birincil" disabled={eksik.length > 0} onClick={() => void istek<{ talepNo: string }>('/sigorta/gorevlendirme', { ...f, yetkiSiniri: f.yetkiSiniri ? sayiOku(f.yetkiSiniri) : undefined }).then((r) => { setM(`İhbarınız ${r.talepNo} numarasıyla alındı.`); setF(BOS); sonra(); }).catch((e) => setM(hataIletisi(e)))}>İhbarı Gönder</button></details>;
 }
 
 type Rapor = { kimlik: string; donem: string; kesim_tarihi: string; itiraz_son: string | null; durum: string; satirlar: { kimlik: string; dosya_no: string; yat_adi?: string | null; fatura_no: string; acik_bakiye: string; itiraz_edildi: boolean; mutabik: boolean }[] };
