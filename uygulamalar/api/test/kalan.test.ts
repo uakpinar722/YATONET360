@@ -1599,6 +1599,17 @@ describe('IEK-2 ihbar eksik bilgisi satır içi tamamlanır (CEO 31.12.2026)', (
   });
 });
 
+describe('YON-1 engel iletisi hedefle döner (CEO 31.12.2026)', () => {
+  it('yat değeri girilmemiş dosyada iş emri engeli Yat Değerine Git ve yd-d hedefini taşır', async () => {
+    await o.sup.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE bitis_zamani IS NULL`);
+    const d = await o.dosyaAc(); await o.ekipKur(d.kimlik);
+    await o.sup.query(`DELETE FROM dosya_yat_degeri WHERE dosya_ref = $1`, [d.kimlik]); await o.sup.query(`UPDATE dosya SET hizmet_turu = 'Hasar onarımı' WHERE kimlik = $1`, [d.kimlik]);
+    const r = await o.ist('POST', `/api/dosya/${d.kimlik}/is-emri`, await o.gir('ty'), { tur: 'KN', firma: '00000000-0000-0000-0000-000000000000', yer: 'Marina', kapsam: 'Keşif', bedel: 0 });
+    expect(r.statusCode, r.body).toBe(409); expect(r.json()).toMatchObject({ islem: 'Yat Değerine Git', hedef: 'yd-d' });
+    await o.sup.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE dosya_ref = $1 AND bitis_zamani IS NULL`, [d.kimlik]);
+  });
+});
+
 describe('KUL-1 yat kullanım amacı (CEO 31.12.2026)', () => {
   it('Yat bilgisi formundan Özel / Ticari yazılır, geçersiz değer reddedilir, değişiklik denetim izine geçer', async () => {
     await o.sup.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE bitis_zamani IS NULL`);

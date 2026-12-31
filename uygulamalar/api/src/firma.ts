@@ -766,7 +766,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     if (red) await izYaz(db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Reddeden Firmaya Yeniden Atama', nesneTuru: 'Dosya', nesneKimligi: id, gerekce: (g as { yenidenAtamaGerekcesi?: string }).yenidenAtamaGerekcesi!.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     const dBolge = await dosyaBolgesi(db, id);
     // YG-322: bağlama noktası ana verisi varken konumu eşleşmeyen dosyada bölge seçilmeden iş emri yayımlanmaz.
-    if (!dBolge && (await db.query(`SELECT 1 FROM baglama_noktasi WHERE bolge IS NOT NULL LIMIT 1`)).rowCount) return y.code(409).send({ hata: `Dosya konumu bir bağlama noktasıyla eşleşmedi; ${await bolgeSecer(id, o.kullanici) ? 'Dosya sayfasındaki Dosya Bölgesi kutusundan bölgeyi seçip kaydedin.' : 'Dosya Sorumlusundan Dosya Bölgesi kutusunda bölgeyi seçmesini isteyin.'}`, islem: 'Bölge Seç', hedef: `db-${id}` }); // DMO-2: kim seçecekse ona göre yönlendirme
+    if (!dBolge && (await db.query(`SELECT 1 FROM baglama_noktasi WHERE bolge IS NOT NULL LIMIT 1`)).rowCount) return y.code(409).send({ hata: `Dosya konumu bir bağlama noktasıyla eşleşmedi; ${await bolgeSecer(id, o.kullanici) ? 'Dosya sayfasındaki Dosya Bölgesi kutusundan bölgeyi seçip kaydedin.' : 'Dosya Sorumlusundan Dosya Bölgesi kutusunda bölgeyi seçmesini isteyin.'}`, islem: 'Dosya Bölgesine Git', hedef: `db-${id}`, yedekHedef: 'bolum-dosya-bölgesi' }); // DMO-2: kim seçecekse ona göre yönlendirme
     { const h = await (await import('./brans.js')).bransHatasi(db, g.brans); if (h) return y.code(400).send({ hata: h }); } // YG-664
     const engel = await firmaUygunlugu(db, g.firma, g.brans ?? null, dBolge);
     if (engel) return y.code(409).send({ hata: engel });

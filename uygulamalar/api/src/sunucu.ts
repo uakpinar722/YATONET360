@@ -287,6 +287,12 @@ export async function sunucuKur(b: Baglam) {
     if (i.method === 'OPTIONS' && i.url === '/api/iletisim/gelen-talep') return; // YG-1543: web sitesi formunun ön kontrol isteği (köken gelen_talep.ts'de denetlenir)
     if (i.method !== 'GET' && i.method !== 'HEAD' && i.headers['x-yatonet'] !== '1' && !i.url.startsWith('/api/webhook/')) return y.code(403).send({ hata: 'Geçersiz istek.' }); // YG-1314: webhook imzayla doğrulanır
   });
+  // YON-1 (CEO 31.12.2026): 4xx engel iletisine yönlendirme (islem, hedef) eklenir; uç kendisi verdiyse dokunulmaz (engel_yonu.ts).
+  s.addHook('onSend', async (i, y, govde) => {
+    if (y.statusCode < 400 || y.statusCode >= 500 || typeof govde !== 'string' || !String(y.getHeader('content-type') ?? '').includes('json')) return govde;
+    try { const j = JSON.parse(govde) as { hata?: unknown; hedef?: unknown }; if (typeof j.hata !== 'string' || j.hedef) return govde;
+      const { engelYonu } = await import('./engel_yonu.js'); const yon = engelYonu(j.hata, i.url); return yon ? JSON.stringify({ ...j, ...yon }) : govde; } catch { return govde; }
+  });
   // DNT-12: güvenlik üst bilgileri her yanıtta; modülün koyduğu değer (ör. belge önizlemesindeki CSP) korunur. HSTS yalnız https ortamında.
   s.addHook('onSend', async (_i, y, govde) => {
     if (!y.hasHeader('x-content-type-options')) y.header('x-content-type-options', 'nosniff');

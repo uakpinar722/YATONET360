@@ -2917,3 +2917,9 @@ table.teklif-adim-tablo td.tad-tarih { white-space: nowrap; font-variant-numeric
 /* IEK-2 (CEO 31.12.2026): ihbar eksiklerinin satır içi formu; sarı eksik satırının hemen altında, ince ve sade. */
 .ie-eksik-form { margin: -4px 0 12px; padding: 8px 14px 10px; background: #FFFDF3; border: 1px solid #F1E3A8; border-top: 0; border-radius: 0 0 10px 10px; }
 .ie-eksik-form .dugmeler { margin-top: 8px; }
+/* YON-1 (CEO 31.12.2026): engel iletisinin götürdüğü alan kısa süre vurgulanır; iletide hedefe git düğmesi ve kapatma işareti. */
+.hedef-vurgu { outline: 3px solid #E8871E !important; outline-offset: 3px; border-radius: 8px; transition: outline-color .3s; animation: hedef-vurgu 1.2s ease-in-out 2; }
+@keyframes hedef-vurgu { 50% { outline-color: rgba(232, 135, 30, .25); } }
+.takilan-adim { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.takilan-adim .ta-metin { flex: 1 1 260px; }
+.takilan-adim .ta-kapat { margin-left: auto; border: 0; background: none; font-size: 18px; line-height: 1; color: inherit; cursor: pointer; padding: 2px 6px; }

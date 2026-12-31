@@ -29,7 +29,7 @@ async function gonder<T>(yol: string, govde?: object, anahtar?: string): Promise
     const j = await y.json().catch(() => ({}));
     // YG-1402: sunucu hatasında destek için kısa ilişki kodu gösterilir (teknik ayrıntı gösterilmez; olay sunucu günlüğünde kodla kayıtlıdır).
     if (!y.ok && y.status === 409 && j.cakisma) window.dispatchEvent(new CustomEvent('kayit-cakismasi', { detail: j.hata })); // YG-1382
-    if (!y.ok && j.islem && j.hedef) window.dispatchEvent(new CustomEvent('takilan-adim', { detail: { hata: j.hata, islem: j.islem, hedef: j.hedef } })); // YG-1386
+    if (!y.ok && j.islem && j.hedef) window.dispatchEvent(new CustomEvent('takilan-adim', { detail: { hata: j.hata, islem: j.islem, hedef: j.hedef, yedekHedef: j.yedekHedef, oto: true } })); // YG-1386, YON-1: engel iletisi hedefe kendiliğinden götürür
     else if (!y.ok && y.status === 400 && typeof j.hata === 'string') { const a = alanBul(j.hata); if (a) window.dispatchEvent(new CustomEvent('takilan-adim', { detail: { hata: '', ...a } })); } // YG-1386: zorunlu alan hatası; cümle hata kutusunda zaten görünür, yalnız düğme
     // CEO 16.12.2026: sunucuya ulaşılamadığında (yeniden başlatma, bağlantı kesintisi; yanıtta program mesajı yok) durum açıkça söylenir.
     if (!y.ok && y.status >= 500 && !j.hata) throw new ApiHatasi(y.status, 'Sunucuya şu anda ulaşılamıyor (kısa süreli yeniden başlatma veya bağlantı kesintisi). Birkaç saniye sonra yeniden deneyiniz.');
