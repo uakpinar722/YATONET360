@@ -71,6 +71,9 @@ export function eksperYollari(s: FastifyInstance, b: Baglam) {
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   // F3 (CEO 26.12.2026): eksperi dosyanın Dosya Sorumlusu (ve yedeğinin) yanında dosyanın Operasyon Müdürü de ekler.
   const dsMi = async (d: string, k: string) => Boolean((await b.db.query(`SELECT 1 FROM dosya x WHERE x.kimlik = $1 AND (x.dosya_sorumlusu_ref = $2 OR EXISTS (SELECT 1 FROM dosya_ekibi_atamasi a WHERE a.dosya_ref = x.kimlik AND a.kullanici_ref = $2 AND a.rol IN ('Dosya Sorumlusu', 'Yedek Sorumlu', 'Operasyon Müdürü') AND a.bitis_zamani IS NULL))`, [d, k])).rowCount);
+  /** Statik 40 (KLV-1): randevuyu Dosya Sorumlusu ve Yedek Sorumlu planlar; dosyada Dosya Sorumlusu yoksa görev ve planlama dosyanın Operasyon Müdürüne düşer. */
+  const randevuSorumlusu = async (db: Pool | PoolClient, d: string): Promise<string | null> => (await db.query(`SELECT coalesce(x.dosya_sorumlusu_ref, (SELECT a.kullanici_ref FROM dosya_ekibi_atamasi a WHERE a.dosya_ref = x.kimlik AND a.rol = 'Operasyon Müdürü' AND a.bitis_zamani IS NULL ORDER BY a.olusturma_zamani DESC LIMIT 1)) k FROM dosya x WHERE x.kimlik = $1`, [d])).rows[0]?.k ?? null;
+  const planlayabilir = async (d: string, k: string) => (await dsMi(d, k)) || (!(await b.db.query(`SELECT dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1`, [d])).rows[0]?.dosya_sorumlusu_ref && (await randevuSorumlusu(b.db, d)) === k);
   const eksperKosulu = `EXISTS (SELECT 1 FROM dosya_tarafi e WHERE e.dosya_ref = d.kimlik AND e.taraf_rolu = 'Eksper' AND e.kullanici_ref = $1 AND e.aktif)`;
 
   // Dosya Sorumlusu veya dosyanın Operasyon Müdürü dosyaya eksperi ekler; hesabı yoksa eksper grubunda hesap ve 7 gün geçerli davet açılır, varsa mevcut hesap bağlanır.
@@ -115,7 +118,7 @@ export function eksperYollari(s: FastifyInstance, b: Baglam) {
   // Dosya Sorumlusu dosyadaki eksperleri ve randevu taleplerini görür.
   s.get('/dosya/:id/eksper', oturumlu, async (i, y) => {
     const { id } = i.params as { id: string };
-    if (!UUID.test(id) || !(await dsMi(id, i.oturum!.kullanici))) return yok(y);
+    if (!UUID.test(id) || !(await planlayabilir(id, i.oturum!.kullanici))) return yok(y); // Statik 40: Dosya Sorumlusu yoksa dosyanın Operasyon Müdürü de görür
     const eksperler = (await b.db.query(`SELECT t.kimlik, ${EKSPER_GORUNEN('t')} ad, nullif(btrim(t.kisi_adi_soyadi), '') IS NULL ad_yok, t.kurulus_unvani unvan, t.eposta, h.hesap_durumu FROM dosya_tarafi t LEFT JOIN kullanici_hesabi h ON h.kimlik = t.kullanici_ref WHERE t.dosya_ref = $1 AND t.taraf_rolu = 'Eksper' AND t.aktif ORDER BY t.olusturma_zamani`, [id])).rows;
     const randevular = (await b.db.query(`SELECT r.kimlik, coalesce(nullif(btrim(h.ad_soyad), ''), h.e_posta) eksper, r.istenen_zaman, r.not_metni, r.durum, r.planlanan_zaman FROM eksper_inceleme_randevusu r JOIN kullanici_hesabi h ON h.kimlik = r.kullanici_ref WHERE r.dosya_ref = $1 ORDER BY r.olusturma_zamani DESC`, [id])).rows;
     const yanitlar = (await b.db.query(`SELECT n.kontrol_noktasi_no, n.planlanan_zaman, coalesce(nullif(btrim(h.ad_soyad), ''), h.e_posta) eksper, r.yanit, r.zaman FROM eksper_davet_yaniti r JOIN kontrol_noktasi n ON n.kimlik = r.kontrol_noktasi_ref JOIN is_emri e ON e.kimlik = n.is_emri_ref JOIN kullanici_hesabi h ON h.kimlik = r.kullanici_ref WHERE e.dosya_ref = $1 ORDER BY n.planlanan_zaman`, [id])).rows;
@@ -189,7 +192,8 @@ export function eksperYollari(s: FastifyInstance, b: Baglam) {
         await c.query('COMMIT'); return { kimlik: u.kimlik, degisti: true, gonderilecek: 'Dosya Sorumlusu' };
       }
       const d = (await c.query(`SELECT d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.dosya_sorumlusu_ref, h.ad_soyad FROM dosya d, kullanici_hesabi h WHERE d.kimlik = $1 AND h.kimlik = $2`, [id, o.kullanici])).rows[0];
-      if (d.dosya_sorumlusu_ref) await kartAc(c, { tur: RANDEVU_KARTI, kategori: 'gorev', baslik: `${d.dosya_no} · Sigorta Eksperi Parça İncelemesi Randevusu`, ozet: `${d.ad_soyad} · İstenen: ${tarihSaat(zaman)} · ${p.n} parça${g.not?.trim() ? ` · ${g.not.trim()}` : ''}`.slice(0, 1000), oncelik: 'Yüksek', sahipKullanici: d.dosya_sorumlusu_ref, sonZaman: zaman, nesneTuru: 'Dosya', nesneKimligi: id });
+      const rs = await randevuSorumlusu(c, id); // Statik 40
+      if (rs) await kartAc(c, { tur: RANDEVU_KARTI, kategori: 'gorev', baslik: `${d.dosya_no} · Sigorta Eksperi Parça İncelemesi Randevusu`, ozet: `${d.ad_soyad} · İstenen: ${tarihSaat(zaman)} · ${p.n} parça${g.not?.trim() ? ` · ${g.not.trim()}` : ''}`.slice(0, 1000), oncelik: 'Yüksek', sahipKullanici: rs, sonZaman: zaman, nesneTuru: 'Dosya', nesneKimligi: id });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Eksper İnceleme Randevusu Talebi', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { zaman }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id, kanal: 'Sigorta Portalı' });
       await c.query('COMMIT');
       return { kimlik: r.kimlik, gonderilecek: 'Dosya Sorumlusu' };
@@ -201,10 +205,14 @@ export function eksperYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { zaman?: string };
     if (!UUID.test(id)) return yok(y);
     const r = (await b.db.query(`SELECT r.*, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM eksper_inceleme_randevusu r JOIN dosya d ON d.kimlik = r.dosya_ref WHERE r.kimlik = $1`, [id])).rows[0];
-    if (!r || !(await dsMi(r.dosya_ref, o.kullanici))) return yok(y);
+    if (!r || !(await planlayabilir(r.dosya_ref, o.kullanici))) return yok(y);
     if (r.durum !== 'Talep Edildi') return y.code(409).send({ hata: 'Randevu planlanmıştır.' });
     const zaman = g.zaman ? new Date(g.zaman) : null;
     if (!zaman || Number.isNaN(zaman.getTime()) || zaman <= new Date()) return y.code(400).send({ hata: 'İleri bir tarih ve saat seçiniz.' });
+    { // Statik 39: planlanan randevu da eksperin talebindeki gibi parçaların bekletme süresi içinde olmalıdır.
+      const son = (await b.db.query(`SELECT max(son_tarih)::text son FROM sokulen_parca WHERE dosya_ref = $1 AND secim = $2`, [r.dosya_ref, PARCA_SECIMI])).rows[0]?.son as string | null;
+      const gun = new Date(zaman.getTime() + 3 * 3_600_000).toISOString().slice(0, 10);
+      if (son && gun > son) return y.code(400).send({ hata: `Randevu, parçaların bekletme süresi içinde (en geç ${son.split('-').reverse().join('.')}) olmalıdır.` }); }
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');

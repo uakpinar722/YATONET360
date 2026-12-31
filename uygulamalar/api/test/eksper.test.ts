@@ -64,11 +64,19 @@ describe('bağımsız Sigorta Eksperi (YG-1570)', () => {
     expect((await o.ist('POST', ru, e, { zaman: ileri(6), degistir: true })).json().degisti).toBe(true); // OND-19: Tarihi Değiştir
     expect((await o.kart('Eksper İnceleme Randevusu', d.kimlik)).sahip_kullanici_ref).toBe(o.K.ds);
     const dv = (await o.ist('GET', u, ds)).json(); expect(dv.eksperler[0]).toMatchObject({ ad: 'Deneme Eksper', unvan: 'Deneme Ekspertiz' }); expect(dv.yanitlar[0].yanit).toBe('Katılmayacağım');
+    expect((await o.ist('POST', `/api/eksper-randevu/${rv.json().kimlik}/planla`, ds, { zaman: ileri(40) })).json().hata).toContain('bekletme süresi içinde'); // Statik 39
     { // DNT-71: eşzamanlı iki planlamadan yalnız biri yazılır.
       const r2 = await Promise.all([5, 6].map((g) => o.ist('POST', `/api/eksper-randevu/${rv.json().kimlik}/planla`, ds, { zaman: ileri(g) })));
       expect(r2.map((x) => x.statusCode).sort()).toEqual([200, 409]); }
     expect((await o.kart('Eksper İnceleme Randevusu', d.kimlik)).durum).toBe('Tamamlandı');
     expect((await o.ist('GET', '/api/eksper/ana', e)).json().parcalar[0].randevu.durum).toBe('Planlandı');
+    { // Statik 40: Dosya Sorumlusu yoksa randevu görevi dosyanın Operasyon Müdürüne düşer ve o planlar.
+      await o.sup.query(`UPDATE dosya SET dosya_sorumlusu_ref = NULL WHERE kimlik = $1`, [d.kimlik]);
+      await o.sup.query(`INSERT INTO dosya_ekibi_atamasi (dosya_ref, kullanici_ref, rol, olusturan_ref) VALUES ($1,$2,'Operasyon Müdürü',$3)`, [d.kimlik, o.K.opm, o.K.ds]);
+      const rv2 = await o.ist('POST', ru, e, { zaman: ileri(7) }); expect(rv2.statusCode, rv2.body).toBe(200);
+      const k2 = await o.kart('Eksper İnceleme Randevusu', d.kimlik); expect(k2).toMatchObject({ durum: 'Bekliyor', sahip_kullanici_ref: o.K.opm });
+      expect((await o.ist('POST', `/api/eksper-randevu/${rv2.json().kimlik}/planla`, await o.gir('opm'), { zaman: ileri(8) })).statusCode).toBe(200);
+      await o.sup.query(`UPDATE dosya SET dosya_sorumlusu_ref = $2 WHERE kimlik = $1`, [d.kimlik, o.K.ds]); }
 
     // Ekspertiz raporu: eksper yalnız bu türde ve yalnız görevli olduğu dosyaya yükler.
     const yukle = (tur: string, dosya: string) => o.s.inject({ method: 'POST', url: `/api/belge/yukle?ad=${encodeURIComponent('Ekspertiz Raporu')}&tur=${encodeURIComponent(tur)}&bagTuru=Dosya&bagKimligi=${dosya}&kaynak=Sistem&dosya=r.pdf`, headers: { ...ana.H, 'content-type': 'application/octet-stream' }, cookies: { [COOKIE_ADI]: e }, payload: Buffer.from(`%PDF-1.4 ${Math.random()}`) });
