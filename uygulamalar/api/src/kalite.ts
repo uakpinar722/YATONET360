@@ -198,6 +198,23 @@ kapanisKaydet('Koşullu Kabul Uzatma', async (c, k, karar) => {
  */
 export async function kaliteUzmaniAtamaGorevi(c: PoolClient, p: { dosya_ref: string; dosya_no: string; oncelik: string; kabul_sinifi: string }): Promise<void> {
   if ((await c.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Kalite Uzmanı' AND bitis_zamani IS NULL`, [p.dosya_ref])).rowCount) return;
+  // SDL-K3 (CEO 31.12.2026): Kalite Uzmanı kendiliğinden atanır. Aday sırası rolBirSahibi (asıl, vekil, ikiz görev, en erken atama), ardından rolün diğer sahipleri.
+  // Atama kuralları (görev ayrılığı: aynı dosyada uygulayan rol, kapasite, yokluk, eğitim, belge) aynen denetlenir; kendini atama yasağı program ataması olduğu için uygulanmaz.
+  // "Kalite Uzmanı Ata" kartı yalnız uygun kişi yoksa açılır. Atanan kişiye bilgi bildirimi gider.
+  {
+    const { rolBirSahibi } = await import('./makam.js'); const { ekipAtamaUygula } = await import('./dosya.js');
+    const rol = await rolId(c, 'Kalite Uzmanı'); const ilk = await rolBirSahibi(c, rol);
+    const adaylar = [...new Set([ilk, ...(await rolSahipleri(c, rol))].filter((x): x is string => Boolean(x)))];
+    for (const aday of adaylar) {
+      await c.query('SAVEPOINT sdl_k3');
+      const r = await ekipAtamaUygula(c, p.dosya_ref, { kullanici: aday, rol: 'Kalite Uzmanı' }, { kullanici: aday }, false, { ozAtamaSerbest: true }).catch((x: Error) => ({ kod: 500, hata: x.message }));
+      if ('hata' in r) { await c.query('ROLLBACK TO SAVEPOINT sdl_k3'); continue; }
+      await c.query('RELEASE SAVEPOINT sdl_k3');
+      await izYaz(c, { eylem: 'Kalite Uzmanı Kendiliğinden Atandı', nesneTuru: 'Dosya', nesneKimligi: p.dosya_ref, yeni: { kullanici: aday, aday: adaylar.length }, gerekce: 'SDL-K3 (CEO 31.12.2026): görevdeki uygun Kalite Uzmanı program tarafından atandı.', sonuc: 'Başarılı' });
+      await bildir(c, { olay: `sdl-k3:${p.dosya_ref}:${aday}`, kullanicilar: [aday], baslik: `${p.dosya_no} · Kalite Uzmanı Olarak Atandınız`, ozet: `${p.kabul_sinifi} sınıfı kalite planı onaylandı.` });
+      return;
+    }
+  }
   const kritik = p.oncelik === 'Kritik';
   await kartAc(c, { tur: 'Kalite Uzmanı Ataması', kategori: 'islem', baslik: `${p.dosya_no} · Kalite Uzmanı Ata`, ozet: `${p.kabul_sinifi} sınıfı kalite planı onaylandı`, oncelik: kritik ? 'Kritik' : 'Yüksek', sonZaman: new Date(Date.now() + (kritik ? 8 : 24) * 3_600_000), sahipRol: await rolId(c, KM), nesneTuru: 'Dosya', nesneKimligi: p.dosya_ref });
 }

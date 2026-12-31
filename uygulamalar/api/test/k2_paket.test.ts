@@ -187,12 +187,12 @@ describe('BGN-2: Bugün eksiksizliği', () => {
     const tu = (await formBekleyenleri(o.db, o.K.tu!)).filter((x) => x.dosya === d.kimlik);
     expect(tu).toHaveLength(1); expect(tu[0]!.formlar).toContain('Kabul Kaydı'); expect(tu[0]!.adet).toBe(tu[0]!.formlar.length);
     expect((await o.ist('GET', '/api/bugun/form-bekleyenler', await o.gir('tu'))).json().some((x: { dosya: string }) => x.dosya === d.kimlik)).toBe(true);
-    // Kışlık: keşif aşamasındaki dosyada görev açılmaz, uygulamada açılır.
+    // Kışlık: SDL-K9 (CEO 31.12.2026) ile kart hiçbir aşamada açılmaz; sorumlu dosya sayfasında seçilir.
     const { kislikIsle } = await import('../src/kislik.js');
     const d2 = await o.dosyaAc(); await o.sup.query(`UPDATE dosya SET statu = 'Aktif', asama = 'Keşif', dosya_sorumlusu_ref = $2 WHERE kimlik = $1`, [d2.kimlik, o.K.ds]);
     await kislikIsle(o.db, new Date('2026-12-10T09:00:00Z')); expect(await o.kart('Kışlık Hazırlık Sorumlusu', d2.kimlik)).toBeUndefined();
     await o.sup.query(`UPDATE dosya SET asama = 'Uygulama' WHERE kimlik = $1`, [d2.kimlik]);
-    await kislikIsle(o.db, new Date('2026-12-10T09:00:00Z')); expect((await o.kart('Kışlık Hazırlık Sorumlusu', d2.kimlik))?.durum).toBe('Bekliyor');
+    await kislikIsle(o.db, new Date('2026-12-10T09:00:00Z')); expect(await o.kart('Kışlık Hazırlık Sorumlusu', d2.kimlik)).toBeUndefined();
   });
 });
 

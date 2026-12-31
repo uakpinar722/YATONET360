@@ -380,24 +380,18 @@ describe('Sigortalı hasar dosyası kılavuzu (DNT-21): ihbardan arşive, R01 de
   });
 
   it('D. Onarım (adım 40–56)', async () => {
-    const g = await gir('gmy'); const t = await gir('tod'); const h = await gir('hud'); const f = await firmaGir();
+    const g = await gir('gmy'); const t = await gir('tod'); const f = await firmaGir();
     const ieDurum = async (id: string) => (await o.sup.query(`SELECT statu FROM is_emri WHERE kimlik = $1`, [id])).rows[0].statu as string;
     // 40. TOD (Teknik Uzman) kalite planını hazırlar (B sınıfı); onay GMY'ye çıkar.
     const kp = await o.ist('POST', `/api/dosya/${S.dosya}/kalite-plani`, t, { sinif: 'B', ozet: 'İskele borda laminasyon ve jelkot onarımı', risk: 'Orta', teknikKaynak: 'Üretici onarım kılavuzu, ISO 12215', gereklilikler: [{ gereklilik: 'Laminasyon katları eksiksiz', dogrulama: 'Katman sayımı fotoğrafı' }] });
     if (!beklenen(40, kp.statusCode === 200, `kalite planı hazırlanamadı (${kp.statusCode} ${kp.body.slice(0, 200)})`)) throw new Error('kalite planı');
     S.kalitePlani = kp.json().kimlik;
     const k40 = await kartDusmeli(41, 'Kalite Planı', S.kalitePlani, ['gmy'], 'Kalite Planı Rev.0 onayı');
-    // 41. GMY onaylar; HUD'a Kalite Uzmanı Ata kartı; HUD kendini seçince kart GMY'ye açılır; GMY HUD'u Kalite Uzmanı atar.
+    // 41. GMY onaylar; SDL-K3 (CEO 31.12.2026): Kalite Uzmanı (rolün tek sahibi HUD) kendiliğinden atanır; Kalite Uzmanı Ata kartı açılmaz.
     if (k40) await karar(41, k40.kimlik, 'gmy', 'Onayla', 'Kalite Planı');
     beklenen(41, (await o.sup.query(`SELECT durum FROM kalite_plani WHERE kimlik = $1`, [S.kalitePlani])).rows[0].durum === 'Onaylı', 'kalite planı Onaylı olmadı');
-    await kartDusmeli(41, 'Kalite Uzmanı Ataması', S.dosya, ['hud'], 'Kalite Uzmanı Ata');
-    const r40 = await o.ist('POST', `/api/dosya/${S.dosya}/ekip`, h, { kullanici: K.hud, rol: 'Kalite Uzmanı' });
-    beklenen(41, r40.statusCode === 409, `HUD kendini Kalite Uzmanı atarken ${r40.statusCode} döndü`);
-    const k40b = await kartAl('Kalite Uzmanı Ataması', S.dosya, 'Üst Makam');
-    if (beklenen(41, Boolean(k40b), 'Kalite Uzmanı üst makam atama kartı açılmadı')) beklenen(41, JSON.stringify(await kartKimde(k40b!.kimlik)) === JSON.stringify(['gmy']), `Kalite Uzmanı üst makam kartı ${(await kartKimde(k40b!.kimlik)).join(', ')} kişisinde`);
-    const a40 = await o.ist('POST', `/api/dosya/${S.dosya}/ekip`, g, { kullanici: K.hud, rol: 'Kalite Uzmanı' });
-    beklenen(41, a40.statusCode === 200, `GMY HUD'u Kalite Uzmanı atayamadı (${a40.statusCode} ${a40.body.slice(0, 200)})`);
-    beklenen(41, !(await kartAl('Kalite Uzmanı Ataması', S.dosya)), 'Kalite Uzmanı atama kartları kapanmadı');
+    beklenen(41, !(await kartAl('Kalite Uzmanı Ataması', S.dosya)), 'Kalite Uzmanı Ata kartı açıldı (SDL-K3 kendiliğinden atama bekleniyordu)');
+    beklenen(41, (await o.sup.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Kalite Uzmanı' AND bitis_zamani IS NULL`, [S.dosya])).rows[0]?.kullanici_ref === K.hud, 'HUD Kalite Uzmanı olarak kendiliğinden atanmadı');
     // 42. İSE-1: TOD (Teknik Müdür) onarım iş emrini oluşturur (paketsiz dosya; paketli dosyada iş emri onaylı tekliften kendiliğinden oluşup onaya gider, F4); bedel 5.000,00 EUR altı → İç Onayda.
     const bedel = Number((await o.sup.query(`SELECT toplam_eur FROM firma_fiyat_teklifi WHERE kimlik = $1`, [S.firmaTeklifi])).rows[0].toplam_eur);
     expect(bedel).toBeLessThan(5000);

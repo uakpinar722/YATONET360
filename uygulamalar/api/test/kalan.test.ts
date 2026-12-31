@@ -1289,12 +1289,14 @@ describe('kışlık hazırlık sorumlusu (YG-110)', () => {
     await kislikIsle(o.db, new Date('2026-07-10T09:00:00Z')); expect(await o.kart('Kışlık Hazırlık Sorumlusu', d.kimlik)).toBeUndefined(); // BGN-2: keşif aşamasında görev açılmaz
     await o.sup.query(`UPDATE dosya SET asama = 'Uygulama' WHERE kimlik = $1`, [d.kimlik]);
     await kislikIsle(o.db, new Date('2026-07-10T09:00:00Z')); await kislikIsle(o.db, new Date('2026-07-11T09:00:00Z'));
-    expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Kışlık Hazırlık Sorumlusu' AND nesne_kimligi = $1`, [d.kimlik])).rows[0].n).toBe(1);
+    // SDL-K9 (CEO 31.12.2026): kışlık sorumlusu kart olmaktan çıktı; uygulamada da kart açılmaz, dosya sayfası "gerekli" der.
+    expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Kışlık Hazırlık Sorumlusu' AND nesne_kimligi = $1`, [d.kimlik])).rows[0].n).toBe(0);
+    expect((await o.ist('GET', `/api/dosya/${d.kimlik}/kislik`, await o.gir('ds'))).json().gerekli).toBe(true);
     const ds = await o.gir('ds');
     expect((await o.ist('POST', `/api/dosya/${d.kimlik}/kislik`, ds, {})).statusCode).toBe(400);
     expect((await o.ist('POST', `/api/dosya/${d.kimlik}/kislik`, ds, { kullanici: o.K.tm })).statusCode).toBe(400);
     const r = await o.ist('POST', `/api/dosya/${d.kimlik}/kislik`, ds, { kullanici: o.K.ds }); expect(r.statusCode, r.body).toBe(200);
-    expect((await o.kart('Kışlık Hazırlık Sorumlusu', d.kimlik)).durum).toBe('Tamamlandı');
+    expect(await o.kart('Kışlık Hazırlık Sorumlusu', d.kimlik)).toBeUndefined(); // SDL-K9: kart yok
     const g = (await o.ist('GET', `/api/dosya/${d.kimlik}/kislik`, ds)).json(); expect(g.sorumlu).toBeTruthy();
     expect((await o.ist('POST', `/api/dosya/${d.kimlik}/kislik`, await o.gir('sy'), { kullanici: o.K.ds })).statusCode).toBe(404);
   });

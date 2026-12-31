@@ -1,12 +1,11 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool } from 'pg';
-import { birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
-import { kartAc, kartKapat } from './is_motoru.js';
+import { kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { parametre } from './teklif.js';
-import { UUID, istanbulYil, istanbulAy } from './yat.js';
+import { UUID } from './yat.js';
 import { dosyaAlanYaz } from './dosya_arayuz.js';
 
 /** Ay (1–12) kış döneminde mi; dönem yıl sonunu aşabilir (11 → 3). */
@@ -29,14 +28,12 @@ export async function kisaSarkiyor(db: Pool, d: { musteri_hedef_tarihi: string |
  * erken açılıp kurulumda kapanan dosyada uygun aşamaya gelince görev yeniden açılır).
  */
 export const KISLIK_ASAMA = ['Uygulama', 'Kontrol', 'Teslim'];
-export async function kislikIsle(db: Pool, simdi = new Date()): Promise<number> {
-  let n = 0; const yil = istanbulAy(simdi) >= 6 ? istanbulYil(simdi) : istanbulYil(simdi) - 1;
-  for (const d of (await db.query(`SELECT kimlik, dosya_no, dosya_sorumlusu_ref, musteri_hedef_tarihi::text FROM dosya WHERE statu = 'Aktif' AND asama = ANY($1) AND kislik_sorumlu_kullanici_ref IS NULL AND kislik_sorumlu_taraf_ref IS NULL AND dosya_sorumlusu_ref IS NOT NULL`, [KISLIK_ASAMA])).rows) {
-    if (!(await kisaSarkiyor(db, d, simdi)) || !(await birKez(db, 'kislik_sorumlu', `${d.kimlik}:${yil}:bgn2`))) continue;
-    await kartAc(db, { tur: 'Kışlık Hazırlık Sorumlusu', kategori: 'gorev', baslik: `${d.dosya_no} · Kışlık Hazırlık Sorumlusu`, ozet: 'Dosya kış dönemine sarkıyor; kışlık hazırlık sorumlusunu belirleyiniz.', sahipKullanici: d.dosya_sorumlusu_ref, nesneTuru: 'Dosya', nesneKimligi: d.kimlik });
-    n++;
-  }
-  return n;
+/**
+ * SDL-K9 (CEO 31.12.2026): "Kışlık Hazırlık Sorumlusu" kart olmaktan çıktı; yeni kart açılmaz. Sorumlu dosya sayfasındaki Kışlık Hazırlık bölümünde seçilir
+ * (kışa sarkan dosyada "Belirlenmedi" görünür; GET /dosya/:id/kislik gerekli). Zamanlayıcı çağrısı uyumluluk için kalır ve 0 döner. Eski açık kartlara dokunulmaz.
+ */
+export async function kislikIsle(_db: Pool, _simdi = new Date()): Promise<number> {
+  return 0;
 }
 
 /** BGN-2 kurulum eşitlemesi (tekrar çalıştırılabilir): uygun aşamada olmayan dosyadaki bekleyen Kışlık Hazırlık Sorumlusu kartları Yerine Geçti ile kapanır. */

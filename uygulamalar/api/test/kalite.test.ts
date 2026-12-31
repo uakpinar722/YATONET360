@@ -77,20 +77,33 @@ describe('kalite planı (YG-288)', () => {
   });
 });
 describe('uygunsuzluk (YG-283, YG-284, YG-285, YG-392)', () => {
-  it('kontrolörsüz dosyada atama görevi Kalite Uzmanı/Müdürüne 24 saat süreli açılır, atamayla kapanır (T-YG1687)', async () => {
+  it('SDL-K3: kontrolörsüz dosyada plan onaylanınca Kalite Uzmanı kendiliğinden atanır, atama kartı açılmaz; uygun kişi yoksa kart Direktöre açılır (T-YG1687)', async () => {
     const d = await dosya(); const tu = await o.gir('tu'); const G = [{ gereklilik: 'Sızdırmazlık', dogrulama: 'Basınç testi' }];
     await o.sup.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE dosya_ref = $1 AND rol = 'Kalite Uzmanı'`, [d.kimlik]);
     const p = await o.ist('POST', `/api/dosya/${d.kimlik}/kalite-plani`, tu, { sinif: 'B', ozet: 'Ö', risk: 'Orta', teknikKaynak: 'ISO 12215', gereklilikler: G }); expect(p.statusCode, p.body).toBe(200);
     const kp = await o.kart('Kalite Planı', p.json().kimlik); for (const k of ['ty', 'tm']) { if ((await o.kart('Kalite Planı', p.json().kimlik)).durum !== 'Bekliyor') break; await o.karar(kp.kimlik, k, (await o.sup.query(`SELECT kademe = cardinality(zincir) - 1 son FROM is_karti WHERE kimlik = $1`, [kp.kimlik])).rows[0].son ? 'Onayla' : 'Onaya Gönder'); }
-    const ka = await o.kart('Kalite Uzmanı Ataması', d.kimlik); expect(ka.durum).toBe('Bekliyor');
-    // K9C-K1 (CEO 23.12.2026, A): görev dosya.ata.kalite iznini taşıyan Hukuk, Risk ve Uyum Direktörüne açılır.
+    expect(await o.kart('Kalite Uzmanı Ataması', d.kimlik)).toBeUndefined();
+    const { rolBirSahibi } = await import('../src/makam.js');
+    const ilk = await rolBirSahibi(o.db, (await o.sup.query(`SELECT kimlik FROM rol WHERE rol_adi = 'Kalite Uzmanı'`)).rows[0].kimlik);
+    const asil = (await o.sup.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol = 'Kalite Uzmanı' AND bitis_zamani IS NULL`, [d.kimlik])).rows[0]?.kullanici_ref;
+    expect(asil).toBe(ilk);
+    // T-YG1687-YEDEK: yedek kontrolör asıl kontrolörden farklı
+    const diger = [o.K.kk, o.K.kk2].find((k) => k !== asil)!;
+    expect((await o.ist('POST', `/api/dosya/${d.kimlik}/ekip`, await o.gir('km'), { rol: 'Yedek Kalite Uzmanı', kullanici: asil })).statusCode).toBe(400);
+    expect((await o.ist('POST', `/api/dosya/${d.kimlik}/ekip`, await o.gir('km'), { rol: 'Yedek Kalite Uzmanı', kullanici: diger })).statusCode).toBe(200);
+    // Uygun kişi yoksa (rolün tüm sahipleri bu dosyada uygulayan rolde) eski kart Hukuk, Risk ve Uyum Direktörüne 24 saat süreli açılır, atamayla kapanır.
+    const { kaliteUzmaniAtamaGorevi } = await import('../src/kalite.js');
+    const d2 = await dosya(); await o.sup.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE dosya_ref = $1 AND rol = 'Kalite Uzmanı'`, [d2.kimlik]);
+    const sahipler = (await o.sup.query(`SELECT a.kullanici_ref FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE r.rol_adi = 'Kalite Uzmanı' AND a.atama_durumu = 'Aktif'`)).rows.map((r) => r.kullanici_ref as string);
+    for (const k of sahipler) await o.sup.query(`INSERT INTO dosya_ekibi_atamasi (dosya_ref, kullanici_ref, rol, olusturan_ref) VALUES ($1,$2,'Saha Koordinatörü',$3)`, [d2.kimlik, k, o.K.opm]);
+    const c = await o.db.connect();
+    try { await c.query('BEGIN'); await kaliteUzmaniAtamaGorevi(c, { dosya_ref: d2.kimlik, dosya_no: d2.dosyaNo, oncelik: 'Normal', kabul_sinifi: 'B' }); await c.query('COMMIT'); } finally { c.release(); }
+    const ka = await o.kart('Kalite Uzmanı Ataması', d2.kimlik); expect(ka.durum).toBe('Bekliyor');
     expect((await o.sup.query(`SELECT r.rol_adi FROM rol r WHERE r.kimlik = $1`, [ka.sahip_rol_ref])).rows[0].rol_adi).toBe('Hukuk, Risk ve Uyum Direktörü');
     expect(Math.round((new Date(ka.son_zaman).getTime() - Date.now()) / 3_600_000)).toBeLessThanOrEqual(24);
-    expect((await o.ist('POST', `/api/dosya/${d.kimlik}/ekip`, await o.gir('km'), { rol: 'Kalite Uzmanı', kullanici: o.K.kk })).statusCode).toBe(200);
-    expect((await o.kart('Kalite Uzmanı Ataması', d.kimlik)).durum).toBe('Tamamlandı');
-    // T-YG1687-YEDEK: yedek kontrolör asıl kontrolörden farklı
-    expect((await o.ist('POST', `/api/dosya/${d.kimlik}/ekip`, await o.gir('km'), { rol: 'Yedek Kalite Uzmanı', kullanici: o.K.kk })).statusCode).toBe(400);
-    expect((await o.ist('POST', `/api/dosya/${d.kimlik}/ekip`, await o.gir('km'), { rol: 'Yedek Kalite Uzmanı', kullanici: o.K.kk2 })).statusCode).toBe(200);
+    await o.sup.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE dosya_ref = $1 AND rol = 'Saha Koordinatörü' AND kullanici_ref = $2`, [d2.kimlik, o.K.kk]);
+    expect((await o.ist('POST', `/api/dosya/${d2.kimlik}/ekip`, await o.gir('km'), { rol: 'Kalite Uzmanı', kullanici: o.K.kk })).statusCode).toBe(200);
+    expect((await o.kart('Kalite Uzmanı Ataması', d2.kimlik)).durum).toBe('Tamamlandı');
   });
   it('K9C-K1 göç 0658: Kalite Uzmanında kalan açık atama kartı Direktöre geçer, kayıt izi yazılır; kapanmış kart değişmez; doğrulama geçer', async () => {
     const { gocDogrula } = await import('../araclar/kurulum.js'); const { KOK } = await import('../src/ayarlar.js'); const { join } = await import('node:path');
