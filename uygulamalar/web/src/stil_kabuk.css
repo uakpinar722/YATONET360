@@ -3076,4 +3076,5 @@ body.ib-var main { padding-bottom: 72px; }
   .yan-menu .my-kisa { display: block; white-space: normal; line-height: 1.2; }
 }
 /* K33 (tireyle bölme yok): dosya numarası (LGM-YYYY-AA-NNNN) ve kur değeri satır sonunda tireden ya da virgülden bölünmez. */
-.dno, .kur-deger, .dosya-et b { white-space: nowrap; }
+.dno, .kur-deger, .kur-pb, .kur-et, .dosya-et b { white-space: nowrap; }
+@media (max-width: 760px) { .ust-bant .kur-kalem { padding: 0 8px; } }
