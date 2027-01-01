@@ -40,6 +40,8 @@ const TAMAMLA = 'Teklifi Tamamla';
 /** Onaylı teklif kararları (firma_onarim.ts ONAYLI ile aynı). */
 const ONAYLI_KARAR = ['Tam Onay', 'Kısmi Onay', 'Koşullu Onay', 'Süre Dolumu Kabulü'];
 const SATIR_TURU = ['Ana Kapsam', 'Opsiyon', 'Koşullu', 'Alternatif'];
+/** U1-035 (K33): firma teklifinde tek kalemin birim fiyat üst sınırı (yazım hatası koruması; ekranda KesifPaketi.tsx BIRIM_FIYAT_UST ile aynı). */
+export const BIRIM_FIYAT_UST = 1_000_000;
 /** LGM içinde firma birim fiyatını görenler: paketi kontrol eden iki müdür ve teklif/maliyet yetkilileri (YG-296). */
 const FIYAT_GORUR = ['Muhasebe ve Finans Uzmanı', 'Ticari İşler Direktörü', 'Genel Müdür Yardımcısı', 'CEO', 'Teknik ve Operasyon Direktörü'];
 
@@ -356,7 +358,10 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
       const miktar = sayi(x.miktar), fiyat = sayi(x.fiyat);
       const tur = (x.tur ?? 'Onarım') as KalemTuru; if (!KALEM_TURU.includes(tur)) return y.code(400).send({ hata: `${n + 1}. kalemde kalem türünü listeden seçiniz.` });
       if (!(sayiGirdi(String(x.miktar ?? '').replace(',', '.')) && miktar > 0)) return y.code(400).send({ hata: `${n + 1}. kalemde miktarı yazınız.` });
-      if (!(sayiGirdi(String(x.fiyat ?? '').replace(',', '.')) && fiyat > 0)) return y.code(400).send({ hata: `${n + 1}. kalemde birim fiyatı (EUR) yazınız.` });
+      if (!sayiGirdi(String(x.fiyat ?? '').replace(',', '.'))) return y.code(400).send({ hata: `${n + 1}. kalemde birim fiyatı (EUR) yazınız.` });
+      // U1-035 (K33): birim fiyat sıfırdan büyük ve makul üst sınırın (BIRIM_FIYAT_UST) altında olur; bant üstü uyarı ekrandadır (FKL-K4, gönderimi engellemez).
+      if (!(fiyat > 0)) return y.code(400).send({ hata: `${n + 1}. kalemde birim fiyat sıfırdan büyük olmalıdır; tutarı kontrol etmenizi rica ederiz.` });
+      if (fiyat > BIRIM_FIYAT_UST) return y.code(400).send({ hata: `${n + 1}. kalemde birim fiyat en çok ${tutar(BIRIM_FIYAT_UST)} EUR olabilir; tutarı kontrol etmenizi rica ederiz.` });
       if (x.kartela) {
         const k = (await b.db.query(`SELECT kod, islem, birim FROM kartela_kalemi WHERE kod = $1 AND surum = $2`, [x.kartela, sur])).rows[0];
         if (!k) return y.code(400).send({ hata: `${n + 1}. kalemin kartela kodu yürürlükteki kartelada bulunamadı: ${x.kartela}` });

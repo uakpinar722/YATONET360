@@ -7,7 +7,7 @@ import { Aciklama, ay } from './Aciklama';
 import { DigerKisiselIslemlerim, Taleplerim } from './IdariTalebim';
 import { IsKurallari } from './IsKurallari';
 import { KartelaMiktarSecici, type KartelaMiktar } from './KartelaGoruntule';
-import { KALEM_TURU, KesifPaketiFirma, KesifPaketiKontrol, TurOzeti, ustSiniriAsar } from './KesifPaketi';
+import { FiyatUyarisi, KALEM_TURU, KesifPaketiFirma, KesifPaketiKontrol, TurOzeti } from './KesifPaketi';
 import { OnarimTaslagi } from './OnarimTaslagi';
 import { STablo, durumRenk } from './SiraliTablo';
 import { AylikMutabakat } from './Mutabakat';
@@ -740,7 +740,7 @@ function FirmaFiyat({ dosya, yap }: { dosya: string; yap: (f: () => Promise<any>
   if (!l.length) return null;
   return <Blok baslik="Firma Fiyat Teklifi">{l.map((s) => <div key={s.kimlik}><label htmlFor={`fy-${s.kimlik}`}>{s.aciklama} · {miktarYaz(s.miktar)} {s.birim} · Birim Fiyat (EUR)</label><input id={`fy-${s.kimlik}`} inputMode="decimal" value={f[s.kimlik] ?? ''} onChange={(e) => setF({ ...f, [s.kimlik]: e.target.value })} />
     {s.bandAlt != null && s.bandUst != null && <Aciklama>{`Fiyat aralığı: ${ay(eur(s.bandAlt))} – ${ay(eur(s.bandUst))} / ${ay(s.birim)}`}</Aciklama>}
-    {ustSiniriAsar(sayiOku(f[s.kimlik] ?? ''), s.bandUst ?? null) && <div className="uyari" role="note">Birim fiyatınız fiyat aralığının üst sınırını aşıyor; doğruysa bu fiyatla gönderebilirsiniz.</div>}</div>)}<button className="btn2 birincil" onClick={() => void yap(() => istek(`/firma-portal/dosya/${dosya}/fiyat`, { kalemler: l.map((s) => ({ satir: s.kimlik, fiyat: Number((f[s.kimlik] ?? '').replace(',', '.')) })) }), 'Fiyat teklifiniz gönderildi.')}>Fiyat Teklifini Gönder</button></Blok>;
+    <FiyatUyarisi fiyat={sayiOku(f[s.kimlik] ?? '')} bandUst={s.bandUst ?? null} /></div>)}<button className="btn2 birincil" onClick={() => void yap(() => istek(`/firma-portal/dosya/${dosya}/fiyat`, { kalemler: l.map((s) => ({ satir: s.kimlik, fiyat: Number((f[s.kimlik] ?? '').replace(',', '.')) })) }), 'Fiyat teklifiniz gönderildi.')}>Fiyat Teklifini Gönder</button></Blok>;
 }
 
 /**

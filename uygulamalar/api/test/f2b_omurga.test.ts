@@ -125,6 +125,10 @@ describe('F2b 1: keşif başlangıcı', () => {
 
 describe('F2b 2: teklif gönderimi, eksper veya sigorta onayı', () => {
   it('paket ortak onaydan geçer; teklif onaylanır', async () => {
+    // U1-035 (K33): negatif ve aşırı büyük birim fiyat nazik iletiyle reddedilir
+    const govde = (fiyat: number) => ({ tarih: '2026-12-20', bulgular: 'İskele bordada jelkot çatlağı', sure: 5, degerlendirme: 'Yerinde onarılabilir', kalemler: [{ kartela: KARTELA, miktar: 10, fiyat }] });
+    const neg = await o.ist('POST', `/api/firma-portal/is-emri/${S.kn}/kesif-paketi`, firmaC, govde(-5)); expect(neg.statusCode).toBe(400); expect(neg.json().hata).toContain('sıfırdan büyük');
+    const dev = await o.ist('POST', `/api/firma-portal/is-emri/${S.kn}/kesif-paketi`, firmaC, govde(99_999_999)); expect(dev.statusCode).toBe(400); expect(dev.json().hata).toContain('en çok 1.000.000,00 EUR');
     const p = await o.ist('POST', `/api/firma-portal/is-emri/${S.kn}/kesif-paketi`, firmaC, { tarih: '2026-12-20', bulgular: 'İskele bordada jelkot çatlağı', sure: 5, degerlendirme: 'Yerinde onarılabilir', kalemler: [{ kartela: KARTELA, miktar: 10, fiyat: 55 }, { aciklama: 'Pervane sökme ve takma', birim: 'set', miktar: 1, fiyat: 400 }] });
     expect(p.statusCode, p.body).toBe(200);
     // Keşfi firma yaptı; paket gelince keşif süresi biter (Teknik Uzmanın keşif kaydı isteğe bağlıdır).

@@ -43,9 +43,18 @@ const anahtar = (k: { kartela: string | null; aciklama: string; birim: string })
 const sayiYaz = (x: number) => String(x).replace('.', ',');
 /** FKL-K4 (CEO 28.12.2026): uyarı yalnız birim fiyat fiyat aralığının üst sınırını aştığında çıkar; alt sınırın altında uyarı yoktur. Gönderimi engellemez. */
 export const ustSiniriAsar = (fiyat: number, bandUst: number | null) => bandUst !== null && Number.isFinite(fiyat) && fiyat > 0 && fiyat > bandUst;
-const aralikUstu = (k: Kalem) => ustSiniriAsar(sayiOku(k.fiyat), k.bandUst);
+/** U1-035 (K33): birim fiyat üst sınırı (sunucu teklif_kesif.ts BIRIM_FIYAT_UST ile aynı) ve bandın 3 katını aşan fiyatta daha belirgin, nazik uyarı (gönderimi engellemez). */
+export const BIRIM_FIYAT_UST = 1_000_000;
+export const bantKati = (fiyat: number, bandUst: number | null) => (bandUst && bandUst > 0 && Number.isFinite(fiyat) ? fiyat / bandUst : 0);
+export function FiyatUyarisi({ fiyat, bandUst }: { fiyat: number; bandUst: number | null }) {
+  if (Number.isFinite(fiyat) && fiyat > BIRIM_FIYAT_UST) return <div className="uyari" role="note">Birim fiyat en çok 1.000.000,00 EUR olabilir. Lütfen tutarı kontrol ediniz.</div>;
+  const kat = bantKati(fiyat, bandUst);
+  if (kat >= 3) return <div className="uyari" role="note">Birim fiyatınız fiyat aralığının üst sınırının yaklaşık {Math.floor(kat)} katı. Lütfen tutarı kontrol ediniz; doğruysa bu fiyatla gönderebilirsiniz.</div>;
+  if (ustSiniriAsar(fiyat, bandUst)) return <div className="uyari" role="note">Birim fiyatınız fiyat aralığının üst sınırını aşıyor; doğruysa bu fiyatla gönderebilirsiniz.</div>;
+  return null;
+}
 /** DMO-3: kalem satırında eksik alanlar (Diğer kalemde açıklama en az 3 harf ve birim; her kalemde miktar ve birim fiyat). */
-const kalemEksik = (k: Kalem) => ({ aciklama: !k.kartela && k.aciklama.trim().length < 3, birim: !k.kartela && !k.birim, miktar: !(sayiOku(k.miktar, false) > 0), fiyat: !(sayiOku(k.fiyat) > 0) });
+const kalemEksik = (k: Kalem) => ({ aciklama: !k.kartela && k.aciklama.trim().length < 3, birim: !k.kartela && !k.birim, miktar: !(sayiOku(k.miktar, false) > 0), fiyat: !(sayiOku(k.fiyat) > 0) || sayiOku(k.fiyat) > BIRIM_FIYAT_UST });
 const tutarHesap = (k: Kalem) => { const m = sayiOku(k.miktar, false), f = sayiOku(k.fiyat); return Number.isFinite(m) && Number.isFinite(f) && m > 0 && f > 0 ? Math.round(m * f * 100) / 100 : null; };
 
 /** KTR-1: Genel Toplamın kalem türüne göre ara toplamları (yalnız tutarı olan türler, karar 54 sırasıyla) tek küçük satırda. */
@@ -136,7 +145,7 @@ export function KesifPaketiFirma({ isEmri, yap, eski, dosya, adimBildir }: { isE
       kalemEksik(k).miktar && `${n + 1}. kalemde miktarı yazınız`]),
   ].filter(Boolean) as string[];
   const fiyatEksik = [!fiyatKalemleri.length && 'Fiyat Teklifinde en az bir kalem', ...fiyatKalemleri.flatMap((k, n) => [!k.kartela && kalemEksik(k).aciklama && `teklifin ${n + 1}. kaleminde açıklamayı yazınız`, !k.kartela && kalemEksik(k).birim && `teklifin ${n + 1}. kaleminde birimi seçiniz`,
-    kalemEksik(k).miktar && `teklifin ${n + 1}. kaleminde miktarı yazınız`, kalemEksik(k).fiyat && `teklifin ${n + 1}. kaleminde birim fiyatı (EUR) yazınız`])].filter(Boolean) as string[];
+    kalemEksik(k).miktar && `teklifin ${n + 1}. kaleminde miktarı yazınız`, kalemEksik(k).fiyat && (sayiOku(k.fiyat) > BIRIM_FIYAT_UST ? `teklifin ${n + 1}. kaleminde birim fiyatı kontrol ediniz (en çok 1.000.000,00 EUR)` : `teklifin ${n + 1}. kaleminde birim fiyatı (EUR) yazınız`)])].filter(Boolean) as string[];
   const eksik = [...raporEksik, ...fiyatEksik];
   const fiyatta = adim === 'fiyat' && raporEksik.length === 0;
   const govde = (k: Kalem, fiyatli: boolean) => ({ ...(k.kartela ? { kartela: k.kartela } : { aciklama: k.aciklama.trim(), birim: k.birim }), miktar: sayiOku(k.miktar, false), ...(fiyatli ? { fiyat: sayiOku(k.fiyat), tur: k.tur ?? 'Onarım' } : {}) });
@@ -184,7 +193,7 @@ export function KesifPaketiFirma({ isEmri, yap, eski, dosya, adimBildir }: { isE
         <tbody>{fiyatKalemleri.map((k, n) => <tr key={n}>
           <td data-ad="Kalem">{k.kartela ? <b>{k.aciklama}</b> : <>{isKalemi(k.tur) && <em className="rozet turuncu">Kartelada Yok</em>}<input aria-label={`Teklifin ${n + 1}. Kalem Açıklaması`} placeholder={k.tur === 'Malzeme' ? 'Malzeme Adı, Marka / Özellik' : isKalemi(k.tur) ? 'Yapılacak İşin Açıklaması' : 'Açıklama'} className={kalemEksik(k).aciklama ? 'eksik-alan' : undefined} value={k.aciklama} onChange={(e) => ftDegis(n, { aciklama: e.target.value })} />{isKalemi(k.tur) && <KartelaBenzeri isEmri={isEmri} metin={k.aciklama} gec={(x) => ftKartelayaGec(n, x)} />}</>}
             {k.bandAlt !== null && k.bandUst !== null && <Aciklama>{`Fiyat aralığı: ${ay(eur(k.bandAlt))} – ${ay(eur(k.bandUst))} / ${ay(k.birim)}`}</Aciklama>}
-            {aralikUstu(k) && <div className="uyari" role="note">Birim fiyatınız fiyat aralığının üst sınırını aşıyor; doğruysa bu fiyatla gönderebilirsiniz.</div>}</td>
+            <FiyatUyarisi fiyat={sayiOku(k.fiyat)} bandUst={k.bandUst} /></td>
           <td data-ad="Kalem Türü" className="sut-dar"><select aria-label={`Teklifin ${n + 1}. Kalem Türü`} value={k.tur ?? 'Onarım'} onChange={(e) => ftDegis(n, { tur: e.target.value as KalemTuru })}>{KALEM_TURU.map((t) => <option key={t}>{t}</option>)}</select></td>
           <td data-ad="Miktar" className="sayi"><input aria-label={`Teklifin ${n + 1}. Kalem Miktarı`} inputMode="decimal" className={kalemEksik(k).miktar ? 'eksik-alan' : undefined} value={k.miktar} onChange={(e) => ftDegis(n, { miktar: e.target.value })} /></td>
           <td data-ad="Birim" className="sut-dar">{k.kartela ? k.birim : birimSec(k, n, ftDegis, 'Teklifin ')}</td>
