@@ -174,9 +174,10 @@ describe('F5-D2: Sigorta Eksperinin kendi ekranı', () => {
 
   it('web: eksper ekranı ayrı bileşen; kılavuzdaki düğme adları ve Parça İncelemesi bölümü korunur; sigorta şirketi ekranı aynı kalır', () => {
     const e = oku('Eksper.tsx'); const a = e.slice(e.indexOf('export function EksperAna'), e.indexOf('type DosyaEksper'));
-    expect(a).toContain('baslik="Sıradaki Adım"');
-    for (const x of ['dugme="Teklifi İncele"', '>Teklifi İncele<', '<Bolum b="Parça İncelemesi" />', '>İnceleme Randevusu Talep Et<', '<Bolum b="Ekspertiz Raporu" />', 'b="Eksper Dosyalarım" ad="Dosyalarım"', '<th className="sut-dar">Aşama</th>']) expect(a, x).toContain(x);
-    const sira = ['İncelemenizi Bekleyen Teklifler', 'Parça İncelemesi', 'Yanıt Bekleyen Davetler', 'Ekspertiz Raporu', 'Eksper Dosyalarım'].map((x) => a.indexOf(`<Bolum b="${x}"`));
+    // K27 (CEO 01.01.2027): eksper ana ekranı dört bölüm (Sıradaki İşiniz, Dosyalarım, Destek); teklif, parça ve davet Sıradaki İşiniz listesinde, ekspertiz raporu dosya ayrıntısından yüklenir.
+    expect(a).toContain('<SiradakiIsiniz ');
+    for (const x of ["dugme: 'Teklifi İncele'", '<Bolum b="Parça İncelemesi" />', '>İnceleme Randevusu Talep Et<', '<Bolum b="Yanıt Bekleyen Davetler" />', 'Ekspertiz Raporu', '>Raporu Gönder<', '<DosyaListesi id="ek-dosyalar"']) expect(a, x).toContain(x);
+    const sira = ['<SiradakiIsiniz ', '<Bolum b="Parça İncelemesi" />', '<Bolum b="Yanıt Bekleyen Davetler" />', '<DosyaListesi id="ek-dosyalar"'].map((x) => a.indexOf(x));
     expect(sira.every((x) => x > 0)).toBe(true); expect([...sira].sort((x, y) => x - y)).toEqual(sira);
     expect(a).not.toMatch(/SigortaIhbar|SigortaTalimat|SigortaMutabakat|SigortaKartela|DosyaHaritasi/); // şirket bölümleri eksper ekranında yok
     const t = oku('Ticari.tsx');

@@ -235,7 +235,7 @@ export function sigortaYollari(s: FastifyInstance, b: Baglam) {
     return { kimlik: r.kimlik };
   });
 
-  s.get('/sigorta/kullanicilarim', oturumlu, async (i, y) => { const sir = await sirketim(i.oturum!.kullanici); if (!sir) return yok(y);
+  s.get('/sigorta/kullanicilarim', oturumlu, async (i) => { const sir = await sirketim(i.oturum!.kullanici); if (!sir) return { kullanicilar: [] }; // S2-054 (K27): şirketi olmayan (Sigorta Eksperi) profilde boş liste; 404 konsol hatası çıkmaz
     return { kullanicilar: (await b.db.query(`SELECT h.kimlik, h.ad_soyad FROM sigorta_kullanici s JOIN kullanici_hesabi h ON h.kimlik = s.kullanici_ref WHERE s.sigortaci_adi = $1 AND h.kimlik <> $2 AND h.hesap_durumu = 'Aktif' ORDER BY h.ad_soyad`, [sir, i.oturum!.kullanici])).rows }; });
   // YG-446: şirket kullanıcısı, aynı şirketteki bir kullanıcının hesabının kapatılmasını talep eder; Müşteri ve Paydaş Gelişim Uzmanı değerlendirir.
   s.post('/sigorta/kullanici-kapatma-talebi', oturumlu, async (i, y) => {

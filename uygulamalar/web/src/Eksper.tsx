@@ -2,15 +2,15 @@ import { SonucSatiri, hataIletisi } from './DurumSatiri';
 import { EtiketMetni } from './Eksik';
 import { Aciklama } from './Aciklama';
 import { useEffect, useState } from 'react';
-import { GelenBildirimler, type GelenBildirim } from './GelenBildirimler';
+import { type GelenBildirim } from './GelenBildirimler';
 import { createPortal } from 'react-dom';
 import { STablo, durumRenk } from './SiraliTablo';
 import { belgeGonder, istek } from './api';
 import { Bolum, Talimat } from './BolumAciklama';
 import { eur, tarihSaat, dosyaEt } from './bicim';
-import { Bos } from './Bos';
-import { SiradakiAdim, bolumeGit } from './SiradakiAdim';
+import { bolumeGit } from './SiradakiAdim';
 import { SigortaDosyaAyrinti } from './SigortaIhbar';
+import { DestekBolumu, DisAnaKabi, DosyaListesi, SiradakiIsiniz, durumCumlesi, type DisIs, type DisSatir } from './DisAna';
 import { ArizaBildir } from './Broker';
 
 const saat = (x: string) => tarihSaat(x);
@@ -87,24 +87,30 @@ export function EksperAna({ adSoyad, dosyalar, bekleyen, teklifAc, sonuc }: { so
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.hata ?? 'Yükleme tamamlanamadı.');
   };
-  const dosyaAdi = (d: EksperSigortaDosyasi) => `${d.dosyaNo}${d.hasarNo ? ` · ${d.hasarNo}` : ''} · ${d.yat}`;
-  const secenek = dosyalar.map((d) => ({ kimlik: d.kimlik, ad: dosyaAdi(d) }));
   const asama = new Map((v.dosyalar ?? []).map((d) => [d.kimlik, d.asama]));
   const ust = new Map(dosyalar.map((d) => [d.kimlik, d]));
   const liste = (v.dosyalar ?? []).length ? v.dosyalar! : dosyalar.map((d) => ({ kimlik: d.kimlik, dosya_no: d.dosyaNo, yat: d.yat, hasar_no: d.hasarNo, asama: null }));
-  const davet = (v.davetler ?? []).find((x) => !x.yanit); const parca = (v.parcalar ?? []).find((x) => !x.randevu); const ilk = bekleyen[0];
-  const garantiVar = dosyalar.some((d) => d.garanti);
-  return <>
-    <h1 className="selam"><span className="selam-hos">Hoş Geldiniz,</span> <span className="selam-ad">{v.adEksik ? 'Sayın Sigorta Eksperi' : adSoyad}</span></h1>
+  const bekDavet = (v.davetler ?? []).filter((x) => !x.yanit); const bekParca = (v.parcalar ?? []).filter((x) => !x.randevu);
+  // K27 (CEO 01.01.2027): eksper ana ekranı dört bölüm. Sıradaki İşiniz: teklifler, parça incelemesi, davetler (kutuları kartın altında). Dosyalarım: tek liste; Aç dosyayı
+  // ayrı ekranda açar ve ekspertiz raporu o ekrandan yüklenir (S1-064: dosya üç yerden seçilmez). Gelen Bildirimler ana ekranda tekrarlanmaz (üst çubuk ve dosya ayrıntısı, S2-052).
+  const isler: DisIs[] = [
+    ...bekleyen.map((b) => ({ anahtar: b.kimlik, dosyaNo: b.dosya_no, yat: b.yat_adi, beklenen: `${b.teklif_turu} için incelemenizi rica ederiz (Genel Toplam: ${eur(b.genel_toplam_eur)}${b.sigorta_karar_son ? `; Son Tarih: ${saat(b.sigorta_karar_son)}` : ''}). Sizin veya sigorta şirketinin onayı yeterlidir.`, dugme: 'Teklifi İncele', tikla: () => teklifAc(b.kimlik) })),
+    ...bekParca.map((x) => ({ anahtar: `p-${x.dosya}`, dosyaNo: x.dosya_no, yat: x.yat_adi, beklenen: `bekletilen ${x.parca} parça için inceleme randevusu talep etmenizi rica ederiz (Son Tarih: ${gun(x.son_tarih)}).`, dugme: 'Parça İncelemesi', tikla: () => bolumeGit('ek-parca') })),
+    ...bekDavet.map((x) => ({ anahtar: `d-${x.kimlik}`, dosyaNo: x.dosya_no, yat: x.yat_adi, beklenen: `${x.nokta_turu} noktası davetine (${saat(x.planlanan_zaman)}) katılım durumunuzu bildirmenizi rica ederiz.`, dugme: 'Davete Git', tikla: () => bolumeGit('ek-davet') })),
+  ];
+  const secili = ayr.id ? dosyalar.find((d) => d.kimlik === ayr.id) : undefined;
+  if (ayr.id) return <SigortaDosyaAyrinti dosyalar={[]} id={ayr.id} geri={() => { setAyr({ id: '', n: 0 }); setRd(''); void yk(); window.scrollTo({ top: 0 }); }} ekler={<div className="ozet"><SonucSatiri m={m} /><ul className="dis-kompakt">
+    <li><span className="dk-ad">İlerleme Raporu</span><a className="btn2 kucuk birincil cerceve" href={`/api/sigorta/dosya/${ayr.id}/ilerleme-raporu`}>İndir</a></li>
+    {(secili?.fotograflar ?? []).map((x) => <li key={x.kimlik}><span className="dk-ad">{x.aciklama}</span><a className="btn2 kucuk birincil cerceve" href={`/api/portal/fotograf/${x.kimlik}`}>Aç</a></li>)}
+    {secili?.garanti && <li><span className="dk-ad">Garanti: {secili.garanti}</span><ArizaBildir url={`/sigorta/dosya/${ayr.id}/ariza-bildirimi`} /></li>}</ul>
+    <h3 className="alt-baslik">Ekspertiz Raporu</h3><label htmlFor="ek-r">Ekspertiz Raporu (PDF)</label><input id="ek-r" type="file" accept=".pdf" onChange={(e) => { setRd(ayr.id); setRf(e.target.files?.[0] ?? null); }} />
+    <button type="button" className="btn2 birincil" disabled={!rf} onClick={() => { if (rf) { is(raporYukle(rf), 'Ekspertiz raporunuz yüklendi; Dosya Sorumlusu bilgilendirildi.'); setRf(null); } }}>Raporu Gönder</button></div>} />;
+  const satirlar: DisSatir[] = liste.map((d) => { const s = ust.get(d.kimlik); const durum = (s as { durum?: string } | undefined)?.durum ?? asama.get(d.kimlik) ?? d.asama ?? 'Açık'; return { anahtar: d.kimlik, dosyaNo: d.dosya_no, yat: d.yat, ust: d.hasar_no ? `Hasar No: ${d.hasar_no}` : null, durum, renk: durumRenk(durum), cumle: durumCumlesi(durum), ac: s ? () => setAyr((x) => ({ id: d.kimlik, n: x.n + 1 })) : undefined }; });
+  return <DisAnaKabi ad={v.adEksik ? 'Sayın Sigorta Eksperi' : adSoyad}>
     {v.adEksik && <div className="ozet"><label htmlFor="ek-adim">Adınız Soyadınız</label><input id="ek-adim" value={adim} onChange={(e) => setAdim(e.target.value)} /><Aciklama>Yazışmalarda ve belgelerde adınızla hitap edilmesi için bir kez yazınız.</Aciklama><button className="btn2 kucuk birincil" disabled={adim.trim().length < 3} onClick={() => is(istek('/eksper/ad', { ad: adim.trim() }).then(() => { window.location.reload(); }), 'Adınız kaydedildi.')}>Kaydet</button></div>}{/* EKS-A */}
-    <div className="not">{v.unvan ? `${v.unvan} · ` : ''}Sigorta Eksperi{v.sirketler?.length ? ` · ${v.sirketler.join(', ')}` : ''}</div>
     <SonucSatiri m={m} />
-    {/* Sıradaki Adım (T3-219: bütün dış rollerde aynı başlık): sıra teklif, parça incelemesi, davet; iş yoksa dosyalara yönlendirir. */}
-    {ilk ? <SiradakiAdim baslik="Sıradaki Adım" metin={`${ilk.teklif_turu} · ${ilk.dosya_no} incelemenizi bekliyor${ilk.sigorta_karar_son ? ` · Son Tarih: ${saat(ilk.sigorta_karar_son)}` : ''}. Sizin veya sigorta şirketinin onayı yeterlidir.`} dugme="Teklifi İncele" tikla={() => teklifAc(ilk.kimlik)} />
-      : parca ? <SiradakiAdim baslik="Sıradaki Adım" metin={`${parca.dosya_no} dosyasında incelemeniz için bekletilen ${parca.parca} parça var (Son Tarih: ${gun(parca.son_tarih)}). İnceleme randevusu talep ediniz.`} dugme="Parça İncelemesi" tikla={() => bolumeGit('ek-parca')} />
-      : davet ? <SiradakiAdim baslik="Sıradaki Adım" metin={`${davet.dosya_no} · ${davet.nokta_turu} noktası davetine (${saat(davet.planlanan_zaman)}) katılım durumunuzu bildiriniz.`} dugme="Davete Git" tikla={() => bolumeGit('ek-davet')} />
-      : <SiradakiAdim baslik="Sıradaki Adım" bos metin="Şu an yapmanız gereken bir iş yok. İncelemenizi bekleyen teklif, parça incelemesi veya davet geldiğinde burada görünür ve size bildirim gider." dugme="Dosyalarıma Git" tikla={() => bolumeGit('ek-dosyalar')} />}
-    {bekleyen.length > 0 && <><Bolum b="İncelemenizi Bekleyen Teklifler" />{bekleyen.map((b) => <div className="ozet" key={b.kimlik}><b>{b.teklif_turu} · {dosyaEt(b.dosya_no, b.yat_adi)}</b><div>{`Genel Toplam (KDV ve Tevkifat Dahil): ${eur(b.genel_toplam_eur)}`}{b.sigorta_karar_son ? /* T3-137 */ ` · Son Tarih: ${saat(b.sigorta_karar_son)}` : ''}</div><button className="btn" onClick={() => teklifAc(b.kimlik)}>Teklifi İncele</button></div>)}</>}
+    <SiradakiIsiniz isler={isler} bos="Şu an sizden beklenen bir işlem bulunmuyor. İncelemenizi bekleyen bir teklif, parça incelemesi veya davet geldiğinde burada görünür ve size bildirim gönderilir. Teşekkür ederiz."
+      ek={<>
     {(v.parcalar?.length ?? 0) > 0 && <div id="ek-parca"><Bolum b="Parça İncelemesi" /></div>}
     {v.parcalar?.map((x) => <div className="ozet" key={x.dosya}><b>{x.parca} parça · Son Tarih: {gun(x.son_tarih)}</b>
       <div className="not">{x.konum ? `${x.konum} · ` : ''}{x.hasar_no ? `Hasar Dosya No: ${x.hasar_no} · ` : ''}LGM Dosya No: {dosyaEt(x.dosya_no, x.yat_adi)}</div>
@@ -119,20 +125,10 @@ export function EksperAna({ adSoyad, dosyalar, bekleyen, teklifAc, sonuc }: { so
       <div className="not">Katılmamanız hâlinde bu aşama fotoğraf ve video kaydıyla belgelenerek ilerleyecektir.{x.yanit ? ` · Yanıtınız: ${x.yanit}` : ''}</div>
       <div className="dugmeler"><button className="btn2 kucuk evet" onClick={() => is(istek(`/eksper/davet/${x.kimlik}/yanit`, { yanit: 'Katılacağım' }), 'Katılım durumunuz kaydedildi.')}>Katılacağım</button>
         <button className="btn2 kucuk hayir cerceve" onClick={() => is(istek(`/eksper/davet/${x.kimlik}/yanit`, { yanit: 'Katılmayacağım' }), 'Katılım durumunuz kaydedildi.')}>Katılmayacağım</button></div></div>)}
-    {dosyalar.length > 0 && <><Bolum b="Ekspertiz Raporu" />
-      <div className="yan"><label htmlFor="ek-d">Dosya</label><select id="ek-d" value={rd} onChange={(e) => setRd(e.target.value)}><option value="">Seçiniz</option>{secenek.map((d) => <option key={d.kimlik} value={d.kimlik}>{d.ad}</option>)}</select>
-        <label htmlFor="ek-r">Ekspertiz Raporu (PDF)</label><input id="ek-r" type="file" accept=".pdf" disabled={!rd} onChange={(e) => setRf(e.target.files?.[0] ?? null)} /></div>
-      <button type="button" className="btn2 birincil" disabled={!rd || !rf} onClick={() => { if (rf) { is(raporYukle(rf), 'Ekspertiz raporunuz yüklendi; Dosya Sorumlusu bilgilendirildi.'); setRf(null); } }}>Raporu Gönder</button></>}
-    <GelenBildirimler l={v.bildirimler ?? []} />{/* SGB-1 */}
-    <div id="ek-dosyalar"><Bolum b="Eksper Dosyalarım" ad="Dosyalarım" /></div>
-    {liste.length === 0 ? <Bos m="Görevli olduğunuz dosya bulunmamaktadır." adim="Dosya Sorumlusu sizi bir dosyaya eksper olarak eklediğinde dosya burada listelenir ve size bildirim gider." />
-      : <div className="tablo"><STablo className="kartli"><thead><tr><th>LGM Dosya No</th><th>Hasar Dosya No</th><th className="sut-dar">Aşama</th><th>Raporlar</th>{garantiVar && <th>Garanti</th>}<th className="sut-dar" /></tr></thead>
-        <tbody>{liste.map((d) => { const s = ust.get(d.kimlik); return <tr key={d.kimlik}><td data-ad="LGM Dosya No"><b>{dosyaEt(d.dosya_no, d.yat)}</b></td><td data-ad="Hasar Dosya No">{d.hasar_no ?? '—'}</td><td data-ad="Aşama" className="sut-dar">{asama.get(d.kimlik) ?? d.asama ?? '—'}</td>
-          <td data-ad="Raporlar"><a href={`/api/sigorta/dosya/${d.kimlik}/ilerleme-raporu`}>İlerleme Raporu (PDF)</a>{(s?.raporlar ?? []).map((x) => <div key={x.kimlik}><a href={`/api/sigorta/rapor/${x.kimlik}`}>Teknik Rapor {x.rapor_no}</a></div>)}{(s?.fotograflar ?? []).map((f) => <div key={f.kimlik}><a href={`/api/portal/fotograf/${f.kimlik}`}>{f.aciklama}</a></div>)}</td>
-          {garantiVar && <td data-ad="Garanti">{s?.garanti ?? '—'}{s?.garanti && <ArizaBildir url={`/sigorta/dosya/${d.kimlik}/ariza-bildirimi`} />}</td>}
-          <td className="sut-dar">{s && <button type="button" className="btn2 kucuk birincil" onClick={() => { setAyr((x) => ({ id: d.kimlik, n: x.n + 1 })); window.setTimeout(() => bolumeGit('ek-ayrinti'), 50); }}>Aç</button>}</td></tr>; })}</tbody></STablo></div>}
-    <div id="ek-ayrinti"><SigortaDosyaAyrinti dosyalar={secenek} secili={ayr} /></div>
-  </>;
+      </>} />
+    <DosyaListesi id="ek-dosyalar" satirlar={satirlar} bos="Görevli olduğunuz bir dosya bulunmuyor. Dosya Sorumlusu sizi bir dosyaya eksper olarak eklediğinde dosya burada listelenir ve size bildirim gönderilir." />
+    <DestekBolumu yardim="Sorularınız için 7/24 Destek Hattımızı arayabilirsiniz. Bir dosyayla ilgili bilgi için dosyayı Aç ile açabilirsiniz." />
+  </DisAnaKabi>;
 }
 
 type DosyaEksper = { /* EKS-A */
