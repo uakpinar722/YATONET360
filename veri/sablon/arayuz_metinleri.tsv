@@ -3763,7 +3763,7 @@ Geçici Vekil	Temporary Deputy
 Görevli / Geçici Vekil	Holder / Temporary Deputy	
 Kayıt No	Record No	
 Kilit Roller	Key Roles	
-kpi kpi-{}{}		
+kpi kpi-{}{}	kpi kpi-{}{}	
 Kural no, mevzuat, yükümlülük veya sorumlu rol	Rule no, legislation, obligation or responsible role	
 Matrisin tamamını Excel dosyası olarak indirir	Downloads the whole matrix as an Excel file	
 Mevzuat	Legislation	
@@ -4439,7 +4439,7 @@ Onay Sınırı (EUR)	Approval Limit (EUR)
 Ölçüm Dönemi: {} · Süzgeç: {} · Güncellenme: {}	Measurement Period: {} · Filter: {} · Updated: {}	
 Ön İncelemeye Gönder (Paydaş Yönetimi Uzmanı)	Send for Preliminary Review (Stakeholder Management Specialist)	
 Raporu Kontrole Gönder (Teknik Müdür)	Send Report for Check (Technical Manager)	
-rozet periyot p-{}		
+rozet periyot p-{}	rozet periyot p-{}	
 Sıfatı (İsteğe Bağlı)	Capacity (Optional)	
 Sigorta şirketinin onay yetkilisi ve kurumsal temsilci listesini kaydettiğinizde burada sürümüyle görünür.	Shown here with its version when you save the insurance company's approval officer and corporate representative list.	
 Tahrik: {}	Propulsion: {}	
@@ -4463,7 +4463,7 @@ Ayrıntıyı Gör	View Details
 En Çok Biriken	Most Accumulated	
 Konuşulacak Konu	Topic to Discuss	
 Kaynak Kayıtlar	Source Records	
-0 ? 'sari' : net		
+0 ? 'sari' : net	0 ? 'sari' : net	
 Açılan Dosya (12 Ay)	Opened Files (12 Months)	
 Açılan ve Kapanan	Opened and Closed	
 Birikim (Açılan − Kapanan)	Backlog (Opened − Closed)	
@@ -4503,7 +4503,7 @@ Görsel İndir	Download Image
 Görüntüyü dosyadan seçebilir veya bu alana tıklayıp panodan yapıştırabilirsiniz (Ctrl + V). En çok 5 MB.	You can select the image from a file or click this area and paste it from the clipboard (Ctrl + V). Maximum 5 MB.	
 Görüntüyü Kaldır	Remove Image	
 İşaretleri Temizle	Clear Marks	
-new Promise		
+new Promise	new Promise	
 Senaryo / Adım	Scenario / Step	
 Sorun {} olarak CEO'ya iletildi.	The issue was forwarded to the CEO as {}.	
 Sorun Bildir	Report Issue	
@@ -4518,14 +4518,14 @@ Hatırlatma	Reminder
 Hatırlatma Ayarları	Reminder Settings	
 Hatırlatma kutusu açılsın	Open the reminder box	
 İşin Son Tarihinden Önce	Before the Task Deadline	
-son-tarih {}{}{}		
+son-tarih {}{}{}	son-tarih {}{}{}	
 Süresi yaklaşan işleriniz ve toplantılarınız ekranın ortasında hatırlatılır. Hatırlatmayı kapatabilir, toplantıdan ve işin son tarihinden ne kadar önce hatırlatılacağını seçebilirsiniz.	Your tasks and meetings with approaching deadlines are reminded in the middle of the screen. You can turn the reminder off and choose how long before the meeting and the task deadline you are reminded.	
 Şu anda hatırlatılacak iş veya toplantı yok.	There are no tasks or meetings to remind at the moment.	
 Toplantıdan Önce	Before the Meeting	
 Tümünü Ertele	Snooze All	
 Tümünü Kapat	Close All	
-btn2 kucuk {}		
-btn2 ust-bosluk {}		
+btn2 kucuk {}	btn2 kucuk {}	
+btn2 ust-bosluk {}	btn2 ust-bosluk {}	
 Katılımcı eklenmemiş.	No participants added.	
 Yükleniyor…	Loading…	
 İkinci kaynak planını yazınız	Write the second source plan	
@@ -4582,7 +4582,7 @@ Kartlarda Ara	Search Cards
 Onay ekranında Kodu E-postayla Gönder'e bastığınızda kod birkaç saniye içinde burada görünür.	When you press Send Code by E-mail on the approval screen, the code appears here within a few seconds.	
 Yenile	Refresh	
 Tıklayın veya yazmaya başlayın	Click or start typing	
-{} islem-alt		
+{} islem-alt	{} islem-alt	
 Bitişe {} Gün	{} Days to Expiry	
 Gerçekleşen (onaylı siparişler)	Actual (approved orders)	
 Sözleşmenin bitişine 90 günden az kaldı	Less than 90 days remain until the contract expires	
@@ -5137,297 +5137,297 @@ Gönderilen Hakedişler	Submitted Progress Payments
 Önceki faturanız iade edildi: {}	Your previous invoice was returned: {}	
 Fatura bilgisi bekleniyor	Invoice details awaited	
 Fatura bilgisini giriniz: {}.	Please enter the invoice details: {}.	
-Sıralama Seçiniz		
-Sütun Başlığına Göre		
-Yat bilgileri kayıtlı. Değişiklik gerekirse düzeltiniz.		
-Yat Bilgisini Düzelt		
-Bağlama noktasının enlem ve boylamı ana veriye girildiğinde dosyalar haritada kendiliğinden görünür.		
-Bu dosyaların yeri (ör. Marmaris, Bodrum) ana verideki bir marina, liman veya çekek yeriyle eşleşmiyor ya da o noktanın koordinatı girilmemiş.		
-Bu ihbarı görme yetkiniz bulunmamaktadır.		
-Ne Yapılmalı		
-Bu işi {} yapar; form yalnız onun ekranında açılır. İş, onun Bugün sayfasında görünür.		
-conic-gradient(var(--grc-renk) {}deg, #ECE6DC 0)		
-mh-kart {}		
-Dosya kapanmıştır.		
-Nihai Kapanış Özeti (PDF)		
-Önizlemede onay verilemez; ilgili kişinin girişiyle onaylayınız.		
-Çekilemedi · {}		
-fotoğraf tamam		
-ftg-kutu {}{}{}		
-Sıradaki:		
-/ 5 fotoğraf		
-Boy		
-Fotoğraf Ekle		
-Henüz fotoğraf eklenmedi.		
-İletişim Kişileri		
-İlk yanıt için son zaman:		
-Yatın Durumu		
-Yetki Durumu		
-ack-sec {}{}		
-Kararın kısa gerekçesi ve ilk notlar		
-Koşullar		
-Müşteri ve Hizmet		
-Sigorta Bilgileri		
-bgr-cubuk {}		
-bgr-net {}		
-Birim Bazında Bütçe ve Gerçekleşen		
-Bütçe Aşımı		
-Gelir		
-Gelir − Gider:		
-Gelir ve Gider		
-Gider		
-{} gün geçti		
-{} gün kaldı		
-İlk adım: Kurumsal belgeyi aşağıdaki Yeni Belge kutusundan ekleyiniz.		
-Ayrıntısını görmek istediğiniz birimin adına basınız.		
-Bu birim için bu yıla girilmiş bütçe kalemi bulunmamaktadır.		
-Bu birimde yıl içinde gerçekleşen gider kalemi bulunmamaktadır.		
-Bütçe Kalemleri		
-Bütçe kalemleri Bütçe Dönemi bölümünde birimlerce girilir ve CEO onayıyla kesinleşir.		
-Gerçekleşen Gider		
-kpi kpi-dolu {}		
-Birim Bazında Dağılım		
-Birim Sayısı		
-Birimler kalemlerini girer; Genel Müdür Yardımcısı inceler; CEO onaylar.{}		
-btd-adim {}		
-Bu yıl için girilmiş bütçe kalemi bulunmamaktadır.		
-Bütçe dönemi aşaması		
-Bütçe Kalemi Ekle		
-Genel Müdür Yardımcısı talepleri toplantıda inceler, Ticari İşler Direktörü konsolide taslağı hazırlar.{}		
-Girilen bütçe kalemi.		
-Kalem giren birim.		
-Kalem Sayısı		
-Ne yapılmalı:		
-(onaylayacak: {})		
-(Onaylayacak: {})		
-Henüz Hesaplanmadı		
-{} · Açılan {}		
-{} · Kapanan {}		
-Aylık Açılan ve Kapanan Dosya		
-Aylık açılan ve kapanan dosya grafiği		
-Birikim		
-Birikim {}		
-cvr-satir {}		
-Çevrim süresi kapanan dosyalardan hesaplanır. Daha uzun bir dönem seçerek yeniden bakınız.		
-Geri Çağırmayı Onayla		
-Medyan		
-Medyan {}		
-Ortalama {}		
-Seçilen dönemde kapanan dosya yok.		
-Son 12 Ayı Göster		
-Süre Dağılımı (Gün)		
-Plan onayınızı bekliyor		
-Belgeli Yönetim Sistemleri		
-· Onaylayan:		
-Dolduran:		
-Ekrana Bağlanmadı		
-fk-oge {}		
-Sayı		
-srt-kart {}		
-Süresiz		
-· Bütçe onaylanınca kullanım oranı da görünür.		
-sut-dar tutar{}		
-Ücret Bandı Tanımla		
-Ücret Teklifi Hazırla		
-Özet Değer (Ham Veriden: {})		
-Kapanıştan önce tamamlanması gereken görevler:		
-Tamamlandı Olarak İşaretle		
-Bu dosya numarası kayıtlı, ancak dosyayı görme yetkiniz yok.		
-Dosyada görev almanız gerekiyorsa Operasyon Müdürüne başvurunuz.		
-Liste yanlış açıldıysa gerekçe yazarak iptal ediniz. Kayıt silinmez; iptal edilen liste teslimi bekletmez.		
-Listeyi İptal Et		
-btn2 tam-ac {}		
-Başlıktaki kutudan denemek istediğiniz kişiyi seçiniz; o kişinin senaryo adımları burada açılır.		
-Deneme kişisi seçilmedi.		
-Deneme Kişisi Seçiniz		
-{} {} Genel Müdür Yardımcısının onayına gönderildi; ardından CEO onaylar.		
-Açıklamayı yazıp en az bir uyum kuralı seçince Değişikliği İşle düğmesi açılır.		
-Aramaya uyan kural bulunmamaktadır.		
-Bekleyen tarama bulunmamaktadır. Yeni hafta başladığında tarama kartı burada açılır.		
-Bu haftanın Resmî Gazetesinde şirketi ilgilendiren bir değişiklik var mı?		
-Değişikliğin Kısa Açıklaması		
-Değişikliğin nedeni: mevzuat değişikliği, kurul kararı, hizmet değişikliği vb.		
-Değişiklik Var		
-Diller		
-Etkilenen Uyum Kuralları		
-Gerekçeyi yazınca Onaya Gönder düğmesi açılır.		
-Kişisel Alan Sayısı		
-Kural numarası veya konu ile arayınız		
-Onay Bekleniyor		
-Saklama Süresi		
-Sonuçlanan Taramalar		
-Yayımlanan düzenleme ve etkilediği konu		
-Yürürlükteki Sürüm		
-{} gerekçe metni CEO onayına gönderildi.		
-Belge adı ve bölüm numarası		
-CEO Onayında		
-Dayanak Belge ve Bölüm		
-durumundaki kurallar listeleniyor.		
-Gerekçe Metni		
-Gerekçe metnini yazınca Onaya Gönder düğmesi açılır.		
-Metin Yok		
-Onay İşi		
-Örnek yapı: Bu onay … nedeniyle gereklidir. Dayanağı … kuralıdır. Onay verilmeden … yapılamaz.		
-Sürüm {} → Yeni Sürüm		
-Tümünü Göster		
-um-kart um-{}{}		
-Yalnız		
-Aramayı kısaltınız veya kural numarasıyla arayınız.		
-Bekleyen tarama bulunmamaktadır.		
-Yeni hafta başladığında tarama kartı burada kendiliğinden açılır.		
-Bu bölüm yalnız deneme ortamında görünür. Erişim kodunu bir kez yazın, ardından denemek istediğiniz kişiye tıklayın. Girişten sonra sol menünün başındaki		
-sayfasında o kişinin senaryo adımları listelenir.		
-Seçtiğiniz sıraya göre ilk 300 dosya gösterilmektedir. Aradığınız dosya listede yoksa Dosya Ara kutusuna dosya numarasını veya yat adını yazınız.		
-Deneme Kodunu Göster		
-Deneme ortamı: deneme hesaplarında telefon olmadığından kodu buradan alabilirsiniz.		
-· Ölçüt: {}		
-Kabul Ölçütü Eksik		
-Kabul Ölçütü ölçü birimi değildir (metre, adet Birim alanına yazılır). İşin hangi durumda tamam ve kabul edilmiş sayılacağını yazınız.		
-Örnek: Yüzey düz, 3 kat vernik, kabarma ve akıntı yok		
-· İade Gerekçesi: {}		
-(kapali ?		
-{} Kabul Ölçütü		
-{} satırda Kabul Ölçütü		
+Sıralama Seçiniz	Select Sort Order	
+Sütun Başlığına Göre	By Column Heading	
+Yat bilgileri kayıtlı. Değişiklik gerekirse düzeltiniz.	Yacht information is on record. Please correct it if changes are needed.	
+Yat Bilgisini Düzelt	Correct Yacht Information	
+Bağlama noktasının enlem ve boylamı ana veriye girildiğinde dosyalar haritada kendiliğinden görünür.	Once the latitude and longitude of the mooring point are entered in the master data, files appear on the map automatically.	
+Bu dosyaların yeri (ör. Marmaris, Bodrum) ana verideki bir marina, liman veya çekek yeriyle eşleşmiyor ya da o noktanın koordinatı girilmemiş.	The location of these files (e.g. Marmaris, Bodrum) does not match a marina, port or haul-out yard in the master data, or that point's coordinates have not been entered.	
+Bu ihbarı görme yetkiniz bulunmamaktadır.	You are not authorised to view this notification.	
+Ne Yapılmalı	What To Do	
+Bu işi {} yapar; form yalnız onun ekranında açılır. İş, onun Bugün sayfasında görünür.	This task is done by {}; the form opens only on their screen. The task appears on their Today page.	
+conic-gradient(var(--grc-renk) {}deg, #ECE6DC 0)	conic-gradient(var(--grc-renk) {}deg, #ECE6DC 0)	
+mh-kart {}	mh-kart {}	
+Dosya kapanmıştır.	The file has been closed.	
+Nihai Kapanış Özeti (PDF)	Final Closure Summary (PDF)	
+Önizlemede onay verilemez; ilgili kişinin girişiyle onaylayınız.	Approval cannot be given in preview; please approve by logging in as the relevant person.	
+Çekilemedi · {}	Could Not Be Taken · {}	
+fotoğraf tamam	photos complete	
+ftg-kutu {}{}{}	ftg-kutu {}{}{}	
+Sıradaki:	Next:	
+/ 5 fotoğraf	/ 5 photos	
+Boy	Length	
+Fotoğraf Ekle	Add Photo	
+Henüz fotoğraf eklenmedi.	No photos have been added yet.	
+İletişim Kişileri	Contact Persons	
+İlk yanıt için son zaman:	Deadline for first response:	
+Yatın Durumu	Yacht Status	
+Yetki Durumu	Authorisation Status	
+ack-sec {}{}	ack-sec {}{}	
+Kararın kısa gerekçesi ve ilk notlar	Brief rationale for the decision and initial notes	
+Koşullar	Conditions	
+Müşteri ve Hizmet	Customer and Service	
+Sigorta Bilgileri	Insurance Information	
+bgr-cubuk {}	bgr-cubuk {}	
+bgr-net {}	bgr-net {}	
+Birim Bazında Bütçe ve Gerçekleşen	Budget and Actuals by Unit	
+Bütçe Aşımı	Budget Overrun	
+Gelir	Income	
+Gelir − Gider:	Income − Expense:	
+Gelir ve Gider	Income and Expense	
+Gider	Expense	
+{} gün geçti	{} days overdue	
+{} gün kaldı	{} days left	
+İlk adım: Kurumsal belgeyi aşağıdaki Yeni Belge kutusundan ekleyiniz.	First step: Add the corporate document using the New Document box below.	
+Ayrıntısını görmek istediğiniz birimin adına basınız.	Click the name of the unit whose details you want to see.	
+Bu birim için bu yıla girilmiş bütçe kalemi bulunmamaktadır.	There are no budget items entered for this year for this unit.	
+Bu birimde yıl içinde gerçekleşen gider kalemi bulunmamaktadır.	There are no actual expense items for this unit during the year.	
+Bütçe Kalemleri	Budget Items	
+Bütçe kalemleri Bütçe Dönemi bölümünde birimlerce girilir ve CEO onayıyla kesinleşir.	Budget items are entered by units in the Budget Period section and finalised with CEO approval.	
+Gerçekleşen Gider	Actual Expense	
+kpi kpi-dolu {}	kpi kpi-dolu {}	
+Birim Bazında Dağılım	Distribution by Unit	
+Birim Sayısı	Number of Units	
+Birimler kalemlerini girer; Genel Müdür Yardımcısı inceler; CEO onaylar.{}	Units enter their items; the Deputy General Manager reviews; the CEO approves.{}	
+btd-adim {}	btd-adim {}	
+Bu yıl için girilmiş bütçe kalemi bulunmamaktadır.	There are no budget items entered for this year.	
+Bütçe dönemi aşaması	Budget period stage	
+Bütçe Kalemi Ekle	Add Budget Item	
+Genel Müdür Yardımcısı talepleri toplantıda inceler, Ticari İşler Direktörü konsolide taslağı hazırlar.{}	The Deputy General Manager reviews requests in the meeting, and the Commercial Affairs Director prepares the consolidated draft.{}	
+Girilen bütçe kalemi.	Budget item entered.	
+Kalem giren birim.	Unit that entered the item.	
+Kalem Sayısı	Number of Items	
+Ne yapılmalı:	What to do:	
+(onaylayacak: {})	(approver: {})	
+(Onaylayacak: {})	(Approver: {})	
+Henüz Hesaplanmadı	Not Yet Calculated	
+{} · Açılan {}	{} · Opened {}	
+{} · Kapanan {}	{} · Closed {}	
+Aylık Açılan ve Kapanan Dosya	Files Opened and Closed per Month	
+Aylık açılan ve kapanan dosya grafiği	Chart of files opened and closed per month	
+Birikim	Backlog	
+Birikim {}	Backlog {}	
+cvr-satir {}	cvr-satir {}	
+Çevrim süresi kapanan dosyalardan hesaplanır. Daha uzun bir dönem seçerek yeniden bakınız.	Cycle time is calculated from closed files. Please select a longer period and check again.	
+Geri Çağırmayı Onayla	Confirm Recall	
+Medyan	Median	
+Medyan {}	Median {}	
+Ortalama {}	Average {}	
+Seçilen dönemde kapanan dosya yok.	No files were closed in the selected period.	
+Son 12 Ayı Göster	Show Last 12 Months	
+Süre Dağılımı (Gün)	Duration Distribution (Days)	
+Plan onayınızı bekliyor	Plan awaiting your approval	
+Belgeli Yönetim Sistemleri	Documented Management Systems	
+· Onaylayan:	· Approved by:	
+Dolduran:	Completed by:	
+Ekrana Bağlanmadı	Not Linked to a Screen	
+fk-oge {}	fk-oge {}	
+Sayı	Count	
+srt-kart {}	srt-kart {}	
+Süresiz	Indefinite	
+· Bütçe onaylanınca kullanım oranı da görünür.	· Once the budget is approved, the utilisation rate also appears.	
+sut-dar tutar{}	sut-dar tutar{}	
+Ücret Bandı Tanımla	Define Fee Band	
+Ücret Teklifi Hazırla	Prepare Fee Quotation	
+Özet Değer (Ham Veriden: {})	Summary Value (From Raw Data: {})	
+Kapanıştan önce tamamlanması gereken görevler:	Tasks that must be completed before closure:	
+Tamamlandı Olarak İşaretle	Mark as Completed	
+Bu dosya numarası kayıtlı, ancak dosyayı görme yetkiniz yok.	This file number is on record, but you are not authorised to view the file.	
+Dosyada görev almanız gerekiyorsa Operasyon Müdürüne başvurunuz.	If you need to be assigned to the file, please contact the Operations Manager.	
+Liste yanlış açıldıysa gerekçe yazarak iptal ediniz. Kayıt silinmez; iptal edilen liste teslimi bekletmez.	If the list was opened by mistake, cancel it with a reason. The record is not deleted; a cancelled list does not hold up delivery.	
+Listeyi İptal Et	Cancel List	
+btn2 tam-ac {}	btn2 tam-ac {}	
+Başlıktaki kutudan denemek istediğiniz kişiyi seçiniz; o kişinin senaryo adımları burada açılır.	Select the person you want to try from the box in the header; that person's scenario steps open here.	
+Deneme kişisi seçilmedi.	No trial person selected.	
+Deneme Kişisi Seçiniz	Select Trial Person	
+{} {} Genel Müdür Yardımcısının onayına gönderildi; ardından CEO onaylar.	{} {} has been sent to the Deputy General Manager for approval; the CEO then approves.	
+Açıklamayı yazıp en az bir uyum kuralı seçince Değişikliği İşle düğmesi açılır.	The Process Change button becomes active once you write the description and select at least one compliance rule.	
+Aramaya uyan kural bulunmamaktadır.	No rules match your search.	
+Bekleyen tarama bulunmamaktadır. Yeni hafta başladığında tarama kartı burada açılır.	There are no pending scans. When a new week begins, the scan card opens here.	
+Bu haftanın Resmî Gazetesinde şirketi ilgilendiren bir değişiklik var mı?	Is there a change in this week's Official Gazette that concerns the company?	
+Değişikliğin Kısa Açıklaması	Brief Description of the Change	
+Değişikliğin nedeni: mevzuat değişikliği, kurul kararı, hizmet değişikliği vb.	Reason for the change: legislative change, board decision, service change, etc.	
+Değişiklik Var	There Is a Change	
+Diller	Languages	
+Etkilenen Uyum Kuralları	Affected Compliance Rules	
+Gerekçeyi yazınca Onaya Gönder düğmesi açılır.	The Submit for Approval button becomes active once you write the rationale.	
+Kişisel Alan Sayısı	Number of Personal Fields	
+Kural numarası veya konu ile arayınız	Search by rule number or topic	
+Onay Bekleniyor	Awaiting Approval	
+Saklama Süresi	Retention Period	
+Sonuçlanan Taramalar	Completed Scans	
+Yayımlanan düzenleme ve etkilediği konu	Published regulation and the topic it affects	
+Yürürlükteki Sürüm	Current Version	
+{} gerekçe metni CEO onayına gönderildi.	{} rationale text has been sent for CEO approval.	
+Belge adı ve bölüm numarası	Document name and section number	
+CEO Onayında	Awaiting CEO Approval	
+Dayanak Belge ve Bölüm	Source Document and Section	
+durumundaki kurallar listeleniyor.	rules in this status are listed.	
+Gerekçe Metni	Rationale Text	
+Gerekçe metnini yazınca Onaya Gönder düğmesi açılır.	The Submit for Approval button becomes active once you write the rationale text.	
+Metin Yok	No Text	
+Onay İşi	Approval Task	
+Örnek yapı: Bu onay … nedeniyle gereklidir. Dayanağı … kuralıdır. Onay verilmeden … yapılamaz.	Sample structure: This approval is required because of … . It is based on rule … . Without approval, … cannot be done.	
+Sürüm {} → Yeni Sürüm	Version {} → New Version	
+Tümünü Göster	Show All	
+um-kart um-{}{}	um-kart um-{}{}	
+Yalnız	Only	
+Aramayı kısaltınız veya kural numarasıyla arayınız.	Shorten your search or search by rule number.	
+Bekleyen tarama bulunmamaktadır.	There are no pending scans.	
+Yeni hafta başladığında tarama kartı burada kendiliğinden açılır.	When a new week begins, the scan card opens here automatically.	
+Bu bölüm yalnız deneme ortamında görünür. Erişim kodunu bir kez yazın, ardından denemek istediğiniz kişiye tıklayın. Girişten sonra sol menünün başındaki	This section is visible only in the trial environment. Enter the access code once, then click the person you want to try. After logging in, at the top of the left menu, the	
+sayfasında o kişinin senaryo adımları listelenir.	page lists that person's scenario steps.	
+Seçtiğiniz sıraya göre ilk 300 dosya gösterilmektedir. Aradığınız dosya listede yoksa Dosya Ara kutusuna dosya numarasını veya yat adını yazınız.	The first 300 files are shown in the order you selected. If the file you are looking for is not in the list, enter the file number or yacht name in the Search File box.	
+Deneme Kodunu Göster	Show Trial Code	
+Deneme ortamı: deneme hesaplarında telefon olmadığından kodu buradan alabilirsiniz.	Trial environment: since trial accounts have no phone, you can get the code here.	
+· Ölçüt: {}	· Criterion: {}	
+Kabul Ölçütü Eksik	Acceptance Criterion Missing	
+Kabul Ölçütü ölçü birimi değildir (metre, adet Birim alanına yazılır). İşin hangi durumda tamam ve kabul edilmiş sayılacağını yazınız.	The Acceptance Criterion is not a unit of measure (metres or pieces go in the Unit field). Write under what condition the work is considered complete and accepted.	
+Örnek: Yüzey düz, 3 kat vernik, kabarma ve akıntı yok	Example: Surface smooth, 3 coats of varnish, no blistering or runs	
+· İade Gerekçesi: {}	· Return Reason: {}	
+(kapali ?	(kapali ?	
+{} Kabul Ölçütü	{} Acceptance Criterion	
+{} satırda Kabul Ölçütü	Acceptance Criterion in {} lines	
 İşlem Kalemleri	Work Items	
-2. Fiyat Teklifi Kalemleri		
-Alt Branş (Tümü)		
-Ana Branş (Tümü)		
-Aralık Dışı		
-Bilgileri Kaydet		
-Birim fiyatınız beklenen aralığın dışında; doğruysa bu fiyatla gönderebilirsiniz.		
-Bu dosyada kalite planı, keşif paketinin ortak onayıyla kabul sınıfı ve kalem ölçütlerinden kendiliğinden oluşur. Değişiklik gerekirse Kalite Planı Revizyonu bölümünü kullanınız.		
-Bu dosyada LGM Teknik Raporu, keşif paketinin Operasyon Müdürü ve Teknik Müdür ortak onayıyla kendiliğinden oluşur. Yeni teknik bilgi için Ek Teknik Rapor Yaz bölümünü kullanınız.		
-Bu dosyada Operasyon Müdürü ve Teknik Müdür aynı kişidir; ortak onay için rollerden birinin başka kişiye atanması gerekir.		
-Bulgular:		
-Diğer (Kartelada Yok)		
-Ek Açıklama (İsteğe Bağlı)		
-Ek Açıklama:		
-Ek Teknik Rapor Yaz		
-Elle Fiyat Teklifi Hazırla		
-Firma Birim Fiyatı		
-Firma Değerlendirmesi:		
+2. Fiyat Teklifi Kalemleri	2. Price Quotation Items	
+Alt Branş (Tümü)	Sub-Branch (All)	
+Ana Branş (Tümü)	Main Branch (All)	
+Aralık Dışı	Out of Range	
+Bilgileri Kaydet	Save Information	
+Birim fiyatınız beklenen aralığın dışında; doğruysa bu fiyatla gönderebilirsiniz.	Your unit price is outside the expected range; if it is correct, you can send it at this price.	
+Bu dosyada kalite planı, keşif paketinin ortak onayıyla kabul sınıfı ve kalem ölçütlerinden kendiliğinden oluşur. Değişiklik gerekirse Kalite Planı Revizyonu bölümünü kullanınız.	In this file, the quality plan is created automatically from the acceptance class and item criteria upon joint approval of the survey package. If changes are needed, use the Quality Plan Revision section.	
+Bu dosyada LGM Teknik Raporu, keşif paketinin Operasyon Müdürü ve Teknik Müdür ortak onayıyla kendiliğinden oluşur. Yeni teknik bilgi için Ek Teknik Rapor Yaz bölümünü kullanınız.	In this file, the LGM Technical Report is created automatically upon joint approval of the survey package by the Operations Manager and the Technical Manager. For new technical information, use the Write Additional Technical Report section.	
+Bu dosyada Operasyon Müdürü ve Teknik Müdür aynı kişidir; ortak onay için rollerden birinin başka kişiye atanması gerekir.	In this file, the Operations Manager and the Technical Manager are the same person; for joint approval, one of the roles must be assigned to another person.	
+Bulgular:	Findings:	
+Diğer (Kartelada Yok)	Other (Not in Kartela)	
+Ek Açıklama (İsteğe Bağlı)	Additional Description (Optional)	
+Ek Açıklama:	Additional Description:	
+Ek Teknik Rapor Yaz	Write Additional Technical Report	
+Elle Fiyat Teklifi Hazırla	Prepare Price Quotation Manually	
+Firma Birim Fiyatı	Company Unit Price	
+Firma Değerlendirmesi:	Company Assessment:	
 Çözüm Ortağı Teknik Raporu	Contractor Technical Report	
 Çözüm Ortağı Teknik Raporu ve Fiyat Teklifini gönderdiğinde paket burada açılır; Operasyon Müdürü ve Teknik Müdür birlikte kontrol edip onaylar.	When the contractor sends its Technical Report and Price Quotation, the package opens here; the Operations Manager and the Technical Manager review and approve it together.	
-Firma Toplamı		
-Fotoğraflar:		
-İadeyi Gönder		
-İnceleme Tarihi:		
-İşlemler İçin Resmî / Klas Onayı Gerekir mi?		
-Kabul Ölçütü ölçü birimi değildir; işin hangi durumda tamam ve kabul edilmiş sayılacağını yazınız. Firmanın birim fiyatı burada değiştirilmez; düzeltmeleriniz kayda geçer.		
-Kalemlerde yazmayan önerileriniz		
-Kalite Kabul Sınıfı		
-Kalite Planı Revizyonu		
-Kartela Dışı		
-Kartelada Kalem Ara		
-Kartelada Yok		
-Keşif bulgularınızı yazın, yapılacak işleri kartelada arayıp miktar ve birim fiyatını girin; raporu ve teklifi tek düğmeyle gönderin.		
-Keşif Paketi · LGM Kontrolü ve Ortak Onay		
-Keşif paketi bulunmamaktadır.		
+Firma Toplamı	Company Total	
+Fotoğraflar:	Photos:	
+İadeyi Gönder	Send Return	
+İnceleme Tarihi:	Inspection Date:	
+İşlemler İçin Resmî / Klas Onayı Gerekir mi?	Is Official / Class Approval Required for the Works?	
+Kabul Ölçütü ölçü birimi değildir; işin hangi durumda tamam ve kabul edilmiş sayılacağını yazınız. Firmanın birim fiyatı burada değiştirilmez; düzeltmeleriniz kayda geçer.	The Acceptance Criterion is not a unit of measure; write under what condition the work is considered complete and accepted. The company's unit price is not changed here; your corrections are recorded.	
+Kalemlerde yazmayan önerileriniz	Your recommendations not covered in the items	
+Kalite Kabul Sınıfı	Quality Acceptance Class	
+Kalite Planı Revizyonu	Quality Plan Revision	
+Kartela Dışı	Outside Kartela	
+Kartelada Kalem Ara	Search Item in Kartela	
+Kartelada Yok	Not in Kartela	
+Keşif bulgularınızı yazın, yapılacak işleri kartelada arayıp miktar ve birim fiyatını girin; raporu ve teklifi tek düğmeyle gönderin.	Write your survey findings, search the kartela for the works to be done and enter quantity and unit price; send the report and quotation with a single button.	
+Keşif Paketi · LGM Kontrolü ve Ortak Onay	Survey Package · LGM Review and Joint Approval	
+Keşif paketi bulunmamaktadır.	There is no survey package.	
 Teknik Rapor ve Fiyat Teklifi	Technical Report and Price Quotation	
-Onay bekleniyor: {}. Kabul ölçütleri ve kalite kabul sınıfı tamamlanınca iki makam ayrı ayrı Onayla der.		
-Onayınız kaydedildi; {} onayı bekleniyor.		
-Ödeme Vadesi ve Fatura Bilgisi		
-Önceki Sürümler		
-Raporu ve Teklifi Gönder		
-Raporunuz ve teklifiniz (Rev.{}) LGM kontrolündedir; sonuç size bildirilir.		
-Raporunuz ve teklifiniz (Rev.{}) LGM tarafından kabul edildi.		
-Satır		
-Tahmini Süre:		
-Teklif kalemi bulunmamaktadır.		
-Teklif Kalemleri ve Kabul Ölçütleri		
-Yapılacak işi kartelada arayıp seçiniz; kartelada yoksa Diğer (Kartelada Yok) ile ekleyiniz.		
-Yapılacak İşin Açıklaması		
-· Firma Bedeli: {}		
-· Onaylayan: {} ({}, {}, {})		
-Keşif Tarihi ve Saati		
-Kontrol Ettim, Onaya Gönder		
-Onarım İş Emri Taslağı		
-Onaylayan Eksperin Adı		
-Onaylayan Taraf		
-Birim Fiyatınız		
-Dış Gönderim Teyidi		
-Keşifte Söküm veya Numune Alma Gerekir		
-Kısa Açıklama (Ne Sökülecek, Hangi Numune)		
-İzin Yazısı Gerekecek:		
-onarım iş emri onayından önce izin yazısı gerekir.		
-Benzer Dosyalar		
-Bilginin Kaynağı		
-Dosya Ekibini Ata		
-E-posta adresi ve eksper şimdi bilinmiyorsa boş bırakınız; dosya açıldıktan sonra Dosya sayfasından eklenir.		
-Ekibi Ata		
-Ekip önerisi {} onayına gönderildi.		
-Eksik Yat Bilgileri		
-Kararı Kaydet: {}		
-Mükerrerlik		
-Mükerrerlik: benzer açık dosya yok; program kontrolü açılışta kendiliğinden kaydeder.		
-Onay Bekleyen Ekip Önerisi		
-Ör. ruhsattaki ad ile ihbar eden aynı		
-Program bu ihbara benzeyen açık dosya buldu. İhbar bunlardan birine aitse Bu Dosyaya Bağla deyiniz; değilse aşağıda Mükerrer Değil seçip açılışa devam ediniz.		
-Program her rol için kapasitesi en uygun kişiyi önerdi; gerekirse değiştiriniz. Kendinizi seçtiğiniz rol olursa öneri tek onayla kesinleşir; onay makamını program belirler.		
+Onay bekleniyor: {}. Kabul ölçütleri ve kalite kabul sınıfı tamamlanınca iki makam ayrı ayrı Onayla der.	Awaiting approval: {}. Once the acceptance criteria and quality acceptance class are complete, the two authorities approve separately.	
+Onayınız kaydedildi; {} onayı bekleniyor.	Your approval has been recorded; awaiting approval from {}.	
+Ödeme Vadesi ve Fatura Bilgisi	Payment Term and Invoice Information	
+Önceki Sürümler	Previous Versions	
+Raporu ve Teklifi Gönder	Send Report and Quotation	
+Raporunuz ve teklifiniz (Rev.{}) LGM kontrolündedir; sonuç size bildirilir.	Your report and quotation (Rev.{}) are under LGM review; you will be notified of the result.	
+Raporunuz ve teklifiniz (Rev.{}) LGM tarafından kabul edildi.	Your report and quotation (Rev.{}) have been accepted by LGM.	
+Satır	Line	
+Tahmini Süre:	Estimated Duration:	
+Teklif kalemi bulunmamaktadır.	There are no quotation items.	
+Teklif Kalemleri ve Kabul Ölçütleri	Quotation Items and Acceptance Criteria	
+Yapılacak işi kartelada arayıp seçiniz; kartelada yoksa Diğer (Kartelada Yok) ile ekleyiniz.	Search the kartela for the work to be done and select it; if it is not in the kartela, add it via Other (Not in Kartela).	
+Yapılacak İşin Açıklaması	Description of the Work To Be Done	
+· Firma Bedeli: {}	· Company Amount: {}	
+· Onaylayan: {} ({}, {}, {})	· Approved by: {} ({}, {}, {})	
+Keşif Tarihi ve Saati	Survey Date and Time	
+Kontrol Ettim, Onaya Gönder	Checked, Submit for Approval	
+Onarım İş Emri Taslağı	Repair Work Order Draft	
+Onaylayan Eksperin Adı	Name of the Approving Loss Adjuster	
+Onaylayan Taraf	Approving Party	
+Birim Fiyatınız	Your Unit Price	
+Dış Gönderim Teyidi	External Sending Confirmation	
+Keşifte Söküm veya Numune Alma Gerekir	Disassembly or Sampling Required During Survey	
+Kısa Açıklama (Ne Sökülecek, Hangi Numune)	Brief Description (What Will Be Disassembled, Which Sample)	
+İzin Yazısı Gerekecek:	Permit Letter Will Be Required:	
+onarım iş emri onayından önce izin yazısı gerekir.	a permit letter is required before the repair work order is approved.	
+Benzer Dosyalar	Similar Files	
+Bilginin Kaynağı	Source of Information	
+Dosya Ekibini Ata	Assign File Team	
+E-posta adresi ve eksper şimdi bilinmiyorsa boş bırakınız; dosya açıldıktan sonra Dosya sayfasından eklenir.	If the e-mail address and loss adjuster are not known now, leave them blank; they are added from the File page after the file is opened.	
+Ekibi Ata	Assign Team	
+Ekip önerisi {} onayına gönderildi.	The team proposal has been sent to {} for approval.	
+Eksik Yat Bilgileri	Missing Yacht Information	
+Kararı Kaydet: {}	Save Decision: {}	
+Mükerrerlik	Duplication	
+Mükerrerlik: benzer açık dosya yok; program kontrolü açılışta kendiliğinden kaydeder.	Duplication: no similar open file; the program records the check automatically at opening.	
+Onay Bekleyen Ekip Önerisi	Team Proposal Awaiting Approval	
+Ör. ruhsattaki ad ile ihbar eden aynı	e.g. the name on the registration matches the notifier	
+Program bu ihbara benzeyen açık dosya buldu. İhbar bunlardan birine aitse Bu Dosyaya Bağla deyiniz; değilse aşağıda Mükerrer Değil seçip açılışa devam ediniz.	The program found open files similar to this notification. If the notification belongs to one of them, select Link to This File; otherwise select Not a Duplicate below and continue with the opening.	
+Program her rol için kapasitesi en uygun kişiyi önerdi; gerekirse değiştiriniz. Kendinizi seçtiğiniz rol olursa öneri tek onayla kesinleşir; onay makamını program belirler.	The program has proposed the person with the most suitable capacity for each role; change it if necessary. If you select yourself for a role, the proposal is finalised with a single approval; the program determines the approving authority.	
 Sigorta Eksperi Ad Soyad (İsteğe Bağlı)	Insurance Surveyor Full Name (Optional)	
-Sigorta Eksperi E-posta		
-Sigorta Şirketinin E-posta Adresi (İsteğe Bağlı)		
-Teknik Uzman, boy ve gövde malzemesi girildikten sonra atanır (Yat bölümü).		
-Yalnız eksik bilgiler sorulur; bilinmiyorsa boş bırakınız, Dosya sayfasından tamamlanır. Boy ve gövde girilmezse Teknik Uzman ataması bekler.		
-Yat Bilgisine Git		
-"{}" işareti		
-{} madde yanıtı		
-{} ön koşul işaretlenmedi: kabul edebilirsiniz; işe başlamayı LGM Teknik Müdürü kontrol eder.		
-Dosya kapandı{}.		
-Dosya Kapanış Özeti		
-Eksikler (Hayır Yanıtlı Maddeler İçin)		
-Firma işi bitirince Teknik Uzman bu ekranda kontrol listesini açar ve doldurur.		
-Garanti Kaynağı		
-İkinci Teyit: Gönder		
-İşe Başlama Ön Koşulları (Sağlananları İşaretleyiniz)		
-Kapanış e-postası sigortaya gönderildi.		
-Kapanış onaylandı; dosya şu koşullar tamamlanınca kendiliğinden kapanır: {}.		
-Kontrol listesi henüz açılmadı.		
-Kontrol listesinde {} madde yanıt bekliyor; yanıtlayıp Teknik Kabul Ver deyiniz.		
-Program iş emrini kendiliğinden onaya gönderemedi: {}		
-Sıradaki Adım:		
-Sigortaya Gidecek Kapanış E-postası (Onaydan Sonra Çift Teyitle)		
-Sigortaya Kapanış E-postası		
-Sonraki Adım (Taslağı Program Yazdı; Düzeltebilirsiniz)		
-Teknik Kabul Ver		
-Üçüncü İmza · Parasal Onay		
-{} İzin Gerektirir		
-{} izin gerektirir olarak işaretlendi.		
-{} izin işareti kaldırıldı.		
-İzin Gerektirir		
-E-posta adresi olmadığından özet gönderilemez.		
-İlerleme özetini almak istiyor		
-{} tarihine kadar		
-Aşağıdaki formla TSB kodu ve MERSİS unvanıyla ekleyiniz.		
-Eksikleri Tamamla		
-Kısa Ad		
-Listede yok		
-Listeye eklenmesi için ilgili uzmana bir kez iş düşer.		
-MERSİS Unvanı		
-Sigorta şirketi kaydı bulunmamaktadır.		
-Sigorta Şirketinin Adı		
-Tam Unvan		
-Teyit Tarihi		
-TSB Kodu		
-TSB Kodu (4 Hane)		
-{} dosyasında incelemeniz için bekletilen {} parça var (Son Tarih: {}). İnceleme randevusu talep ediniz.		
-{} İş		
-{} siparişinin sevki gecikti (Teslim: {}). Sevk bilgisini giriniz.		
-{} siparişinin sevki yaklaşıyor (Teslim: {}).		
-Davete Git		
-Dosya Sorumlusu sizi bir dosyaya eksper olarak eklediğinde dosya burada listelenir ve size bildirim gider.		
-Fatura Bekleyen Siparişler		
-Görevli olduğunuz dosya bulunmamaktadır.		
-Kabulünüzü Bekleyen Siparişler		
-LGM sipariş veya teklif talebi gönderdiğinde burada görünür ve bildirim alırsınız.		
-Nöbetçiye Ulaş		
-Sevk Bekleyen Siparişler		
-Şimdi Yapmanız Gereken		
-Şu an yapmanız gereken bir iş yok. İncelemenizi bekleyen teklif, parça incelemesi veya davet geldiğinde burada görünür ve size bildirim gider.		
-Şu an yapmanız gereken bir iş yok. LGM sipariş veya teklif talebi gönderdiğinde burada görünür ve size bildirim gider.		
-Bu dosya keşif paketiyle yürüyor; ek kapsam için firmaya keşif iş emri verilir, Ek Teknik Rapor ve Ek Fiyat Teklifi firmanın ek keşif paketiyle kendiliğinden oluşur.		
-Önceden İşaretlenen Gizli Hasar Riski		
-Yeni Bulgu (İşaretli Riskle İlgisi Yok)		
+Sigorta Eksperi E-posta	Insurance Loss Adjuster E-mail	
+Sigorta Şirketinin E-posta Adresi (İsteğe Bağlı)	Insurance Company E-mail Address (Optional)	
+Teknik Uzman, boy ve gövde malzemesi girildikten sonra atanır (Yat bölümü).	The Technical Specialist is assigned after length and hull material are entered (Yacht section).	
+Yalnız eksik bilgiler sorulur; bilinmiyorsa boş bırakınız, Dosya sayfasından tamamlanır. Boy ve gövde girilmezse Teknik Uzman ataması bekler.	Only missing information is requested; if unknown, leave it blank and it will be completed from the File page. If length and hull are not entered, the Technical Specialist assignment waits.	
+Yat Bilgisine Git	Go to Yacht Information	
+"{}" işareti	"{}" mark	
+{} madde yanıtı	{} item responses	
+{} ön koşul işaretlenmedi: kabul edebilirsiniz; işe başlamayı LGM Teknik Müdürü kontrol eder.	{} prerequisites not checked: you can accept; the LGM Technical Manager checks the start of work.	
+Dosya kapandı{}.	File closed{}.	
+Dosya Kapanış Özeti	File Closure Summary	
+Eksikler (Hayır Yanıtlı Maddeler İçin)	Deficiencies (for Items Answered No)	
+Firma işi bitirince Teknik Uzman bu ekranda kontrol listesini açar ve doldurur.	When the company finishes the work, the Technical Specialist opens and completes the checklist on this screen.	
+Garanti Kaynağı	Warranty Source	
+İkinci Teyit: Gönder	Second Confirmation: Send	
+İşe Başlama Ön Koşulları (Sağlananları İşaretleyiniz)	Prerequisites for Starting Work (Check Those Provided)	
+Kapanış e-postası sigortaya gönderildi.	The closure e-mail has been sent to the insurer.	
+Kapanış onaylandı; dosya şu koşullar tamamlanınca kendiliğinden kapanır: {}.	Closure approved; the file closes automatically once these conditions are met: {}.	
+Kontrol listesi henüz açılmadı.	The checklist has not been opened yet.	
+Kontrol listesinde {} madde yanıt bekliyor; yanıtlayıp Teknik Kabul Ver deyiniz.	{} checklist items are awaiting a response; answer them and select Give Technical Acceptance.	
+Program iş emrini kendiliğinden onaya gönderemedi: {}	The program could not send the work order for approval automatically: {}	
+Sıradaki Adım:	Next Step:	
+Sigortaya Gidecek Kapanış E-postası (Onaydan Sonra Çift Teyitle)	Closure E-mail to the Insurer (Sent with Double Confirmation After Approval)	
+Sigortaya Kapanış E-postası	Closure E-mail to the Insurer	
+Sonraki Adım (Taslağı Program Yazdı; Düzeltebilirsiniz)	Next Step (Drafted by the Program; You Can Edit)	
+Teknik Kabul Ver	Give Technical Acceptance	
+Üçüncü İmza · Parasal Onay	Third Signature · Financial Approval	
+{} İzin Gerektirir	{} Requires Permit	
+{} izin gerektirir olarak işaretlendi.	{} marked as requiring a permit.	
+{} izin işareti kaldırıldı.	{} permit mark removed.	
+İzin Gerektirir	Requires Permit	
+E-posta adresi olmadığından özet gönderilemez.	The summary cannot be sent because there is no e-mail address.	
+İlerleme özetini almak istiyor	Wants to receive the progress summary	
+{} tarihine kadar	until {}	
+Aşağıdaki formla TSB kodu ve MERSİS unvanıyla ekleyiniz.	Add it below with the TSB code and MERSİS trade name.	
+Eksikleri Tamamla	Complete Missing Items	
+Kısa Ad	Short Name	
+Listede yok	Not in the list	
+Listeye eklenmesi için ilgili uzmana bir kez iş düşer.	A one-time task is assigned to the relevant specialist to add it to the list.	
+MERSİS Unvanı	MERSİS Trade Name	
+Sigorta şirketi kaydı bulunmamaktadır.	There are no insurance company records.	
+Sigorta Şirketinin Adı	Insurance Company Name	
+Tam Unvan	Full Trade Name	
+Teyit Tarihi	Confirmation Date	
+TSB Kodu	TSB Code	
+TSB Kodu (4 Hane)	TSB Code (4 Digits)	
+{} dosyasında incelemeniz için bekletilen {} parça var (Son Tarih: {}). İnceleme randevusu talep ediniz.	In file {}, {} parts are being held for your inspection (Deadline: {}). Please request an inspection appointment.	
+{} İş	{} Tasks	
+{} siparişinin sevki gecikti (Teslim: {}). Sevk bilgisini giriniz.	Shipment of order {} is delayed (Delivery: {}). Please enter the shipment information.	
+{} siparişinin sevki yaklaşıyor (Teslim: {}).	Shipment of order {} is approaching (Delivery: {}).	
+Davete Git	Go to Invitation	
+Dosya Sorumlusu sizi bir dosyaya eksper olarak eklediğinde dosya burada listelenir ve size bildirim gider.	When the File Manager adds you to a file as a loss adjuster, the file is listed here and you are notified.	
+Fatura Bekleyen Siparişler	Orders Awaiting Invoice	
+Görevli olduğunuz dosya bulunmamaktadır.	There are no files assigned to you.	
+Kabulünüzü Bekleyen Siparişler	Orders Awaiting Your Acceptance	
+LGM sipariş veya teklif talebi gönderdiğinde burada görünür ve bildirim alırsınız.	When LGM sends an order or request for quotation, it appears here and you are notified.	
+Nöbetçiye Ulaş	Contact On-call Person	
+Sevk Bekleyen Siparişler	Orders Awaiting Shipment	
+Şimdi Yapmanız Gereken	What You Need To Do Now	
+Şu an yapmanız gereken bir iş yok. İncelemenizi bekleyen teklif, parça incelemesi veya davet geldiğinde burada görünür ve size bildirim gider.	There is nothing you need to do right now. When a quotation, part inspection or invitation awaits your review, it appears here and you are notified.	
+Şu an yapmanız gereken bir iş yok. LGM sipariş veya teklif talebi gönderdiğinde burada görünür ve size bildirim gider.	There is nothing you need to do right now. When LGM sends an order or request for quotation, it appears here and you are notified.	
+Bu dosya keşif paketiyle yürüyor; ek kapsam için firmaya keşif iş emri verilir, Ek Teknik Rapor ve Ek Fiyat Teklifi firmanın ek keşif paketiyle kendiliğinden oluşur.	This file proceeds with a survey package; for additional scope, a survey work order is issued to the company, and the Additional Technical Report and Additional Price Quotation are created automatically from the company's additional survey package.	
+Önceden İşaretlenen Gizli Hasar Riski	Previously Flagged Hidden Damage Risk	
+Yeni Bulgu (İşaretli Riskle İlgisi Yok)	New Finding (Unrelated to Flagged Risk)	
 · Fiyat aralığının üst sınırını aşan: {} kalem	· Above the upper limit of the price range: {} items	
 Birim fiyatınız fiyat aralığının üst sınırını aşıyor; doğruysa bu fiyatla gönderebilirsiniz.	Your unit price is above the upper limit of the price range; if it is correct, you may submit it at this price.	
 Üst Sınırı Aşıyor	Above Upper Limit	
@@ -5604,367 +5604,367 @@ Gelen bildirim bulunmamaktadır.	There are no incoming notifications.
 Sigorta adresi eksper adresiyle aynı; doğru mu? Sigorta şirketinin kendi adresini yazınız.	The insurer address is the same as the surveyor address; is this correct? Enter the insurer's own address.	
 Sigortanın e-posta adresi yok; yazı yalnız sigorta portalına düşecek. Adresi Dosya sayfasından ekleyiniz.	The insurer has no e-mail address; the letter will only reach the insurer portal. Add the address on the File page.	
 Yalnız portala iletildi	Delivered to the portal only	
-{} Teknik Müdür onayına gönderildi. Onaylanınca bekleyen onarım iş emri kendiliğinden onaya gider.		
-* işaretli alanlar zorunludur. Önce onarım yöntemini, sonra malzemeleri ve her malzemenin veri föyünü giriniz; Onaya Gönder ile rapor Teknik Müdüre gider.		
-Eksik: {}.		
-Malzeme {}		
-Onarım Yöntem Raporunu dosyanın Teknik Uzmanı hazırlar, Teknik Müdür onaylar.		
-Rapor Teknik Müdür onayındadır; onaylanınca bekleyen onarım iş emri kendiliğinden onaya gider.		
-Veri Föyü {} *		
-Veri föyü yüklendi.		
-{} Bu aşamanın bütün kalemleri tamam.		
-{} doğrulamaya gönderildi. Fatura Düzenleme Bildirimi gelince faturanızı Gönderilen Hakedişler altındaki Fatura Bilgisi bölümünden girersiniz.		
-{} Sıradaki: {}.		
-Ara hakediş · Doğrulanmış ilerleme %{} · Yarı tavan {} (ara ödemeler ve avans dahil {}) · Kalan {}		
-Ara hakediş aylık ya da {} dilimle verilir; bu tutardan az bir ara hakediş için bir sonraki tarih {}.		
-Ara Hakediş Brüt (EUR)		
-İş tamamlandı; kalan tutarın tamamı nihai hakedişle ödenir. Yalnız gerçekleşme kanıtını ekleyip gönderiniz.		
-Neden çekilemediğini kısaca yazınız		
-Nihai hakediş · Kalan {}		
-Nihai Hakediş (EUR)		
-Tutar en çok {} olabilir.		
-Açık dosyanız olduğu için izin süresince işlerinizi yürütecek vekili seçiniz.		
-İzin Süresince Vekil		
-* işaretli alanlar günü kapatmak için zorunludur; ölçüm veya engel yoksa "Yok" yazınız.		
-Günü kapatmak için eksik: {}.		
-İlk adım: Türü seçip unvanı veya adı soyadı, kişi türünü, telefon veya e-postayı ve ili yazarak ilk paydaş kaydını açınız.		
-{} form bekliyor: {}		
-Bekleyen Formlar		
-Elle Kur Gerekçesi		
-Fatura Bilgisini Düzelt		
-Kur (Yalnız TCMB Yayını Yoksa Elle)		
-Örnek: Fatura tarihi yanlış girildi		
-Örnek: Resmî tatil, TCMB yayını yok		
-Tahsilat kaydedildi; kalan {}.		
-Tahsilat Tarihi (Valör)		
-Bildirim yanlışlıkla gönderildiyse ve teslim henüz başlamadıysa kullanınız. Yat sahibine "henüz hazır değil" bildirimi gider; süre ve barınma kartları geri çekilir.		
-Bildirimi Geri Al		
-Teslime Hazır Bildirimini Geri Al		
-Bugün'e Git		
-Yeniden Test Planla		
-{} için Firma Yetkilisi hesabı açıldı; ilk giriş bağlantısı {} adresine gönderildi (7 gün geçerli).		
-* işaretli alanlar zorunludur. Hesap açılınca ilk giriş bağlantısı kişinin e-posta adresine gider.		
-Firma Yetkilisi Hesabı Aç		
-Firmanın portal kullanıcısı bulunmamaktadır.		
-Hesabı Aç ve Davet Gönder		
-Telefon (İsteğe Bağlı)		
-Vergi No / TC Kimlik No (Şahıs İşletmesi)		
-Vergi No 10 haneli, şahıs işletmesinde TC Kimlik No 11 hanelidir; numarayı kontrol ediniz.		
-Kart özeti: {}		
-{} hatırlattı		
-hatırlattı:		
-İşlemi kartın sorumlusu yapar; Sorumluya Hatırlat ile öncelikli not gönderebilirsiniz.		
-Sorumluya Hatırlat		
-Sorumluya hatırlat: {}		
-(İsteğe Bağlı)		
-Aktaranın Notu		
-Ek Açıklama		
-Kuruluş Unvanı		
-Sıfatı		
-Sınır Aşımı İstisna Gerekçesi		
-Sigorta Eksperi Ad Soyad		
-Sigorta Şirketinin E-posta Adresi		
-Talimat		
-Yayın Başlangıcı		
-Listeye Dön		
-Marka Önerileri		
-Boy ve gövde bilgisi nereden alındı?		
-girilmeden Teknik Uzman atanamaz. Diğerleri bilinmiyorsa boş bırakılabilir.		
-Marka (listede olmayan)		
-Marka / model bilinmiyor		
-Marka / model: Bilinmiyor		
-Marka veya model listede yok		
-Model (listede olmayan)		
-Tahrik (Listede Olmayan)		
-Tahrik türünü yazınız		
-· {}'inin süresi geçti		
-Bu ihbarda {} bilgi eksik:		
-Eksik yat bilgisi: {}.		
-Tamamla →		
-tb-panel {}		
-tb-satir tb-{}		
-Teklif aşamasına geçiş bunu bekler. Yalnız eksikleri girip kaydediniz; kayıtlı bilgiler korunur.		
-Marka (Listede Olmayan)		
-Model (Listede Olmayan)		
-Bireysel Müşteri · Cayma Hakkı		
-Diğer Tahrik Türü		
-{} form: {}		
-{} aşamasına geçmek için önce:		
-{} aşamasında engelleyen iş yok · {} aşamasına geçebilirsiniz.		
-✓ Sizin işiniz		
-Aşağıdaki kısayollardan {} bölümünden başlayabilirsiniz.		
-btn2 kucuk {} is-dugme		
-Bu aşamada sık kullanılan bölümler		
-Bu aşamada sık kullanılan bölümler (basınca o bölüme gidilir):		
-Bu aşamanın bölümleri: yalnız şu an işinize yarayan bölümler gösterilir; diğerleri gizlenir, hiçbir bilgi silinmez.		
-Geçiş Notu		
-Geçişte program aşama kapısını yeniden denetler; eksik varsa geçiş yapılmaz ve nedeni yazılır.		
-Görünüm:		
-Örnek: {} tamamlandı, {} hazırlığına başlanabilir		
-Son Tarih: {}		
-Boy ve Gövde Bilgisi Nereden Alındı?		
-· en fazla {} fotoğraf		
-{} Fotoğrafını Büyüt		
-{} önizlemesi		
-fl-kare fl-ekle-kutu{}		
-Kaldırma onayı		
-Tekrar Dene		
-Hasar dosya no: {}		
-Sıradaki: Açılış Kararı		
-Finansal gerçekleşme fiziksel ilerlemenin önünde.		
-Henüz veri yok. {}		
-ilc ilc-{}{}		
-{} eksik: {}		
-kart-cip kc-{}		
-Diğer Kanal		
-Örnek: Telegram		
-{} aşamasına geçmek için önce yapılması gerekenler		
-{} yat bilgisi eksik		
-Bu ihbarda {} bilgi eksik		
-Eksik alanlar		
-Girilmeden Teknik Uzman atanamaz. Diğerleri bilinmiyorsa boş bırakılabilir.		
-⚠ {} Eksik		
-{} eksik bilgi: {}		
-Acil durumda 7/24 Destek Hattını arayınız.		
-Acil durumlarda lütfen önce 112'yi arayınız.		
-Ad tekillik ölçütü değildir; gövde no (HIN), IMO veya sicil bilgisiyle doğru yatı seçiniz.		
-Bu yat için açık başka dosya bulunmadı. Kontrol kaydı dosya açılırken kendiliğinden yapılır; sizin bir şey yapmanız gerekmez.		
-Değişiklik gerekirse düzenleyiniz.		
-Dosya açılışında teslim planını buna göre kurunuz.		
-Düzeltip yeniden gönderiniz.		
-Ekip önerisi {} onayında.		
-İhbar bunlardan birine aitse Bu Dosyaya Bağla deyiniz; değilse aşağıda Mükerrer Değil seçip açılışa devam ediniz.		
-İlgili kişinin girişiyle onaylayınız.		
-Kaptan yoksa 112'yi nöbetçi arar.		
-Kırmızı işaretli satırda Düzenle'ye basınız, Kabul Ölçütü alanını doldurup Satır Ekle ile geri ekleyiniz; ardından cetveli onaya gönderebilirsiniz.		
-Olumlu kalemleri seçerek sonucu kaydediniz; hiç seçilmezse tüm kalemler onaylanmamış kalır.		
-Sağlandıysa işaretleyip Başlanabilir; sağlanmadan başlanacaksa gerekçeyle Koşullu Başlanabilir.		
-Talep ayrıntısından yeniden ekleyebilirsiniz (JPG, PNG veya HEIC).		
-Yalnız gerçekleşme kanıtını ekleyip gönderiniz.		
-mm-secenek {}		
-* Teknik Uzman ataması için gerekli.		
-3. Marka (Listede Olmayan)		
-Onaylanan teklifin gönderilen teklife oranı · Hedef %{}		
-Ortalama kapanış süresinin uyarı eşiğine oranı · Hedef {} iş günü		
-{} bilgi girilmedi		
-{} Eksik Bilgi: {}		
-Eksikleri Gir		
-Yat ruhsatla doğrulanana kadar geçici kayıttır.		
+{} Teknik Müdür onayına gönderildi. Onaylanınca bekleyen onarım iş emri kendiliğinden onaya gider.	{} has been sent for Technical Manager approval. Once approved, the pending repair work order goes for approval automatically.	
+* işaretli alanlar zorunludur. Önce onarım yöntemini, sonra malzemeleri ve her malzemenin veri föyünü giriniz; Onaya Gönder ile rapor Teknik Müdüre gider.	Fields marked * are required. First enter the repair method, then the materials and the data sheet for each material; with Submit for Approval, the report goes to the Technical Manager.	
+Eksik: {}.	Missing: {}.	
+Malzeme {}	Material {}	
+Onarım Yöntem Raporunu dosyanın Teknik Uzmanı hazırlar, Teknik Müdür onaylar.	The Repair Method Report is prepared by the file's Technical Specialist and approved by the Technical Manager.	
+Rapor Teknik Müdür onayındadır; onaylanınca bekleyen onarım iş emri kendiliğinden onaya gider.	The report is awaiting Technical Manager approval; once approved, the pending repair work order goes for approval automatically.	
+Veri Föyü {} *	Data Sheet {} *	
+Veri föyü yüklendi.	Data sheet uploaded.	
+{} Bu aşamanın bütün kalemleri tamam.	{} All items of this stage are complete.	
+{} doğrulamaya gönderildi. Fatura Düzenleme Bildirimi gelince faturanızı Gönderilen Hakedişler altındaki Fatura Bilgisi bölümünden girersiniz.	{} has been sent for verification. When the Invoice Issuance Notice arrives, enter your invoice in the Invoice Information section under Submitted Progress Payments.	
+{} Sıradaki: {}.	{} Next: {}.	
+Ara hakediş · Doğrulanmış ilerleme %{} · Yarı tavan {} (ara ödemeler ve avans dahil {}) · Kalan {}	Interim progress payment · Verified progress {}% · Half ceiling {} (incl. interim payments and advance {}) · Remaining {}	
+Ara hakediş aylık ya da {} dilimle verilir; bu tutardan az bir ara hakediş için bir sonraki tarih {}.	Interim progress payments are made monthly or in {} instalments; for an interim progress payment below this amount, the next date is {}.	
+Ara Hakediş Brüt (EUR)	Interim Progress Payment Gross (EUR)	
+İş tamamlandı; kalan tutarın tamamı nihai hakedişle ödenir. Yalnız gerçekleşme kanıtını ekleyip gönderiniz.	The work is complete; the full remaining amount is paid with the final progress payment. Just attach the proof of completion and send.	
+Neden çekilemediğini kısaca yazınız	Please briefly explain why it could not be taken	
+Nihai hakediş · Kalan {}	Final progress payment · Remaining {}	
+Nihai Hakediş (EUR)	Final Progress Payment (EUR)	
+Tutar en çok {} olabilir.	The amount can be at most {}.	
+Açık dosyanız olduğu için izin süresince işlerinizi yürütecek vekili seçiniz.	Since you have open files, please select a deputy to handle your work during your leave.	
+İzin Süresince Vekil	Deputy During Leave	
+* işaretli alanlar günü kapatmak için zorunludur; ölçüm veya engel yoksa "Yok" yazınız.	Fields marked * are required to close the day; if there is no measurement or obstacle, write "None".	
+Günü kapatmak için eksik: {}.	Missing to close the day: {}.	
+İlk adım: Türü seçip unvanı veya adı soyadı, kişi türünü, telefon veya e-postayı ve ili yazarak ilk paydaş kaydını açınız.	First step: Select the type and open the first stakeholder record by entering the trade name or full name, person type, phone or e-mail and province.	
+{} form bekliyor: {}	{} forms pending: {}	
+Bekleyen Formlar	Pending Forms	
+Elle Kur Gerekçesi	Reason for Manual Exchange Rate	
+Fatura Bilgisini Düzelt	Correct Invoice Information	
+Kur (Yalnız TCMB Yayını Yoksa Elle)	Exchange Rate (Manual Only If No CBRT Publication)	
+Örnek: Fatura tarihi yanlış girildi	Example: Invoice date was entered incorrectly	
+Örnek: Resmî tatil, TCMB yayını yok	Example: Public holiday, no CBRT publication	
+Tahsilat kaydedildi; kalan {}.	Collection recorded; remaining {}.	
+Tahsilat Tarihi (Valör)	Collection Date (Value Date)	
+Bildirim yanlışlıkla gönderildiyse ve teslim henüz başlamadıysa kullanınız. Yat sahibine "henüz hazır değil" bildirimi gider; süre ve barınma kartları geri çekilir.	Use this if the notice was sent by mistake and delivery has not yet started. A "not ready yet" notice goes to the yacht owner; the duration and accommodation cards are withdrawn.	
+Bildirimi Geri Al	Revoke Notice	
+Teslime Hazır Bildirimini Geri Al	Revoke Ready for Delivery Notice	
+Bugün'e Git	Go to Today	
+Yeniden Test Planla	Schedule Retest	
+{} için Firma Yetkilisi hesabı açıldı; ilk giriş bağlantısı {} adresine gönderildi (7 gün geçerli).	A Company Representative account has been opened for {}; the first login link has been sent to {} (valid for 7 days).	
+* işaretli alanlar zorunludur. Hesap açılınca ilk giriş bağlantısı kişinin e-posta adresine gider.	Fields marked * are required. Once the account is opened, the first login link goes to the person's e-mail address.	
+Firma Yetkilisi Hesabı Aç	Open Company Representative Account	
+Firmanın portal kullanıcısı bulunmamaktadır.	The company has no portal users.	
+Hesabı Aç ve Davet Gönder	Open Account and Send Invitation	
+Telefon (İsteğe Bağlı)	Phone (Optional)	
+Vergi No / TC Kimlik No (Şahıs İşletmesi)	Tax No / TR ID No (Sole Proprietorship)	
+Vergi No 10 haneli, şahıs işletmesinde TC Kimlik No 11 hanelidir; numarayı kontrol ediniz.	The Tax No has 10 digits, and the TR ID No for a sole proprietorship has 11 digits; please check the number.	
+Kart özeti: {}	Card summary: {}	
+{} hatırlattı	{} sent a reminder	
+hatırlattı:	sent a reminder:	
+İşlemi kartın sorumlusu yapar; Sorumluya Hatırlat ile öncelikli not gönderebilirsiniz.	The action is taken by the card's owner; you can send a priority note with Remind Owner.	
+Sorumluya Hatırlat	Remind Owner	
+Sorumluya hatırlat: {}	Remind owner: {}	
+(İsteğe Bağlı)	(Optional)	
+Aktaranın Notu	Forwarder's Note	
+Ek Açıklama	Additional Description	
+Kuruluş Unvanı	Organisation Trade Name	
+Sıfatı	Title	
+Sınır Aşımı İstisna Gerekçesi	Limit Exceedance Exception Reason	
+Sigorta Eksperi Ad Soyad	Insurance Loss Adjuster Full Name	
+Sigorta Şirketinin E-posta Adresi	Insurance Company E-mail Address	
+Talimat	Instruction	
+Yayın Başlangıcı	Publication Start	
+Listeye Dön	Back to List	
+Marka Önerileri	Brand Suggestions	
+Boy ve gövde bilgisi nereden alındı?	Where was the length and hull information obtained?	
+girilmeden Teknik Uzman atanamaz. Diğerleri bilinmiyorsa boş bırakılabilir.	must be entered before a Technical Specialist can be assigned. The others may be left blank if unknown.	
+Marka (listede olmayan)	Brand (not in the list)	
+Marka / model bilinmiyor	Brand / model unknown	
+Marka / model: Bilinmiyor	Brand / model: Unknown	
+Marka veya model listede yok	Brand or model not in the list	
+Model (listede olmayan)	Model (not in the list)	
+Tahrik (Listede Olmayan)	Propulsion (Not in the List)	
+Tahrik türünü yazınız	Enter the propulsion type	
+· {}'inin süresi geçti	· {} has expired	
+Bu ihbarda {} bilgi eksik:	{} items of information are missing in this notification:	
+Eksik yat bilgisi: {}.	Missing yacht information: {}.	
+Tamamla →	Complete →	
+tb-panel {}	tb-panel {}	
+tb-satir tb-{}	tb-satir tb-{}	
+Teklif aşamasına geçiş bunu bekler. Yalnız eksikleri girip kaydediniz; kayıtlı bilgiler korunur.	The transition to the quotation stage waits for this. Just enter the missing items and save; recorded information is kept.	
+Marka (Listede Olmayan)	Brand (Not in the List)	
+Model (Listede Olmayan)	Model (Not in the List)	
+Bireysel Müşteri · Cayma Hakkı	Individual Customer · Right of Withdrawal	
+Diğer Tahrik Türü	Other Propulsion Type	
+{} form: {}	{} forms: {}	
+{} aşamasına geçmek için önce:	Before moving to the {} stage:	
+{} aşamasında engelleyen iş yok · {} aşamasına geçebilirsiniz.	No blocking tasks in the {} stage · You can move to the {} stage.	
+✓ Sizin işiniz	✓ Your task	
+Aşağıdaki kısayollardan {} bölümünden başlayabilirsiniz.	You can start from the {} section in the shortcuts below.	
+btn2 kucuk {} is-dugme	btn2 kucuk {} is-dugme	
+Bu aşamada sık kullanılan bölümler	Frequently used sections at this stage	
+Bu aşamada sık kullanılan bölümler (basınca o bölüme gidilir):	Frequently used sections at this stage (click to go to that section):	
+Bu aşamanın bölümleri: yalnız şu an işinize yarayan bölümler gösterilir; diğerleri gizlenir, hiçbir bilgi silinmez.	Sections of this stage: only sections useful to you right now are shown; others are hidden, and no information is deleted.	
+Geçiş Notu	Transition Note	
+Geçişte program aşama kapısını yeniden denetler; eksik varsa geçiş yapılmaz ve nedeni yazılır.	During the transition, the program re-checks the stage gate; if anything is missing, the transition is not made and the reason is shown.	
+Görünüm:	View:	
+Örnek: {} tamamlandı, {} hazırlığına başlanabilir	Example: {} completed, {} preparation can begin	
+Son Tarih: {}	Deadline: {}	
+Boy ve Gövde Bilgisi Nereden Alındı?	Where Was the Length and Hull Information Obtained?	
+· en fazla {} fotoğraf	· up to {} photos	
+{} Fotoğrafını Büyüt	Enlarge {} Photo	
+{} önizlemesi	{} preview	
+fl-kare fl-ekle-kutu{}	fl-kare fl-ekle-kutu{}	
+Kaldırma onayı	Removal confirmation	
+Tekrar Dene	Try Again	
+Hasar dosya no: {}	Claim file no: {}	
+Sıradaki: Açılış Kararı	Next: Opening Decision	
+Finansal gerçekleşme fiziksel ilerlemenin önünde.	Financial realisation is ahead of physical progress.	
+Henüz veri yok. {}	No data yet. {}	
+ilc ilc-{}{}	ilc ilc-{}{}	
+{} eksik: {}	{} missing: {}	
+kart-cip kc-{}	kart-cip kc-{}	
+Diğer Kanal	Other Channel	
+Örnek: Telegram	Example: Telegram	
+{} aşamasına geçmek için önce yapılması gerekenler	What must be done before moving to the {} stage	
+{} yat bilgisi eksik	{} yacht information missing	
+Bu ihbarda {} bilgi eksik	{} items of information missing in this notification	
+Eksik alanlar	Missing fields	
+Girilmeden Teknik Uzman atanamaz. Diğerleri bilinmiyorsa boş bırakılabilir.	must be entered before a Technical Specialist can be assigned. The others may be left blank if unknown.	
+⚠ {} Eksik	⚠ {} Missing	
+{} eksik bilgi: {}	{} missing information: {}	
+Acil durumda 7/24 Destek Hattını arayınız.	In an emergency, please call the 24/7 Support Line.	
+Acil durumlarda lütfen önce 112'yi arayınız.	In emergencies, please call 112 first.	
+Ad tekillik ölçütü değildir; gövde no (HIN), IMO veya sicil bilgisiyle doğru yatı seçiniz.	The name is not a uniqueness criterion; select the correct yacht using the hull number (HIN), IMO or registry information.	
+Bu yat için açık başka dosya bulunmadı. Kontrol kaydı dosya açılırken kendiliğinden yapılır; sizin bir şey yapmanız gerekmez.	No other open file was found for this yacht. The check is recorded automatically when the file is opened; you do not need to do anything.	
+Değişiklik gerekirse düzenleyiniz.	Edit if changes are needed.	
+Dosya açılışında teslim planını buna göre kurunuz.	Set up the delivery plan accordingly when opening the file.	
+Düzeltip yeniden gönderiniz.	Please correct and resend.	
+Ekip önerisi {} onayında.	The team proposal is awaiting approval by {}.	
+İhbar bunlardan birine aitse Bu Dosyaya Bağla deyiniz; değilse aşağıda Mükerrer Değil seçip açılışa devam ediniz.	If the notification belongs to one of them, select Link to This File; otherwise select Not a Duplicate below and continue with the opening.	
+İlgili kişinin girişiyle onaylayınız.	Please approve by logging in as the relevant person.	
+Kaptan yoksa 112'yi nöbetçi arar.	If there is no captain, the on-call person calls 112.	
+Kırmızı işaretli satırda Düzenle'ye basınız, Kabul Ölçütü alanını doldurup Satır Ekle ile geri ekleyiniz; ardından cetveli onaya gönderebilirsiniz.	Click Edit on the line marked in red, fill in the Acceptance Criterion field and add it back with Add Line; then you can submit the schedule for approval.	
+Olumlu kalemleri seçerek sonucu kaydediniz; hiç seçilmezse tüm kalemler onaylanmamış kalır.	Select the positive items and save the result; if none are selected, all items remain unapproved.	
+Sağlandıysa işaretleyip Başlanabilir; sağlanmadan başlanacaksa gerekçeyle Koşullu Başlanabilir.	If provided, check it and select Can Start; if starting without it, select Can Start Conditionally with a reason.	
+Talep ayrıntısından yeniden ekleyebilirsiniz (JPG, PNG veya HEIC).	You can add it again from the request details (JPG, PNG or HEIC).	
+Yalnız gerçekleşme kanıtını ekleyip gönderiniz.	Just attach the proof of completion and send.	
+mm-secenek {}	mm-secenek {}	
+* Teknik Uzman ataması için gerekli.	* Required for Technical Specialist assignment.	
+3. Marka (Listede Olmayan)	3. Brand (Not in the List)	
+Onaylanan teklifin gönderilen teklife oranı · Hedef %{}	Ratio of approved quotations to quotations sent · Target {}%	
+Ortalama kapanış süresinin uyarı eşiğine oranı · Hedef {} iş günü	Ratio of average closure time to the warning threshold · Target {} business days	
+{} bilgi girilmedi	{} information not entered	
+{} Eksik Bilgi: {}	{} Missing Information: {}	
+Eksikleri Gir	Enter Missing Items	
+Yat ruhsatla doğrulanana kadar geçici kayıttır.	The yacht is a provisional record until verified with the registration certificate.	
 İş gitti:	Work sent to:		
 Sizin diğer rolünüz:	Your other role:		
 Bildirimi Kapat	Close Notification		
-· Kanal: {}		
-{} · {} · Bitiş: {}		
-{} · {} EUR · Planlanan Teslim: {}		
-{} · Kod {} adresine gönderilmiştir.		
-{} (Diğer) açıklaması		
-{} (Kritik {})		
-{} (PDF) · {}		
-{} açık görev		
-{} aşaması		
-{} aşaması tamamlandı; {} aşamasına geçildi.		
-{} Bilgisini Tamamla		
-{} En Az 12 Karakter		
-{} eş zamanlı iş		
-{} Fotoğraf		
-{} fotoğraf çekildi. İsterseniz yeniden Fotoğraf Çek ile ekleyiniz; bitince Fotoğrafları Kaydet deyiniz.		
-{} fotoğraf eklendi.		
-{} Fotoğrafı Kaydet		
-{} iş emri kapatılsın mı? Kapatılan iş emri yeniden açılmaz.		
-{} Kısmi Onay		
-{} otomatik çevrilir; yayımlamadan önce çeviriyi kontrol ediniz.		
-{} önceki sürüm arşivde		
-{} Serbest Bıraktı. Siz de Serbest Bırak derseniz nokta serbest kalır; gerekçeyle iade ederseniz makamlar ayrışır ve karar Genel Müdür Yardımcısına çıkar.		
-{} sigorta şirketinin listesi kayıtlıdır; görmek istediğiniz şirketi seçiniz.		
-{} siparişi iptal edilsin mi? Sipariş yeniden açılmaz; yeni sipariş hazırlarsınız.		
-{} Teklif		
-A4 çıktıyı yeni sekmede PDF olarak açar		
-Açık Olaylar: {}		
-ad ad-bos ad-eksik-hucre{}{}		
-Akıbet: {}		
-Aktaranın notu: {}		
-Aktif firma: {} · {}		
-Alıcı Ekle		
-Alıcı: {} · Konu: {} · Ek: Nihai Kapanış Özeti		
-Ara Hakediş Brüt (EUR, KDV Hariç)		
-Art arda birden çok fotoğraf çekebilirsiniz. Bu kalemde kayıtlı {} fotoğraf var; en çok {} fotoğraf eklenir.		
-Aylık tavan {} EUR. Tavanı aşan gider gerekçesiyle CEO onayına gider. Gideri Ticari İşler Direktörü veya Bilgi İşlem Uzmanı girer.		
-Bağlı Olduğu İş Emri: {}		
-Belgeler: {}		
-Belgeyi bilgisayarınıza indirir		
-Belgeyi seçtiğiniz kişiyle paylaşır		
-Belgeyi yeni sekmede açar		
-Bilgilendirilecek		
-Bilginin kaynağını yazınız		
-Birim Bedel (EUR)		
-Boy: {} m (Katalogdan – Teyit Bekliyor)		
-Bu alana git		
-Bu aşamanın {} bölümü gösteriliyor.		
-Bu kaleme en çok {} fotoğraf eklenir; sınıra ulaşıldı.		
-Bu kayıt önceki günden açık kaldı. Eksik alanları tamamlayıp Günü Kapat ile kapatınız; kayıt kendi tarihinde kalır.		
-Bulgulara Git		
-Bütün satırların girişi yapılmıştır; kararı bekleyen girişler aşağıdaki tabloda.		
-Cayma Hakkı		
-Çözüm Ortağı Ortalama Doluluk · {} Gün		
-Çözüm Ortağı Teknik Raporu ve Fiyat Teklifini gönderdiğinde paket burada açılır; Teknik Müdür kontrol edip onaylar.		
-Dağılım Toplamı: {}		
-Daha Önce Yüklenmiş Fotoğraf		
-Dayanak: {}		
-Derinlik (Kalıp, m)		
-Devredilen: {}		
-Diğer (Açıklama)		
-Diğer Kaynak		
-Diğer Tür		
-Doluluğu hesaplanan personel yok		
-Dosya No: {}		
-Dosyaya özel ek poliçe bekleniyor; belgeyi Hukuk, Risk ve Uyum Direktörü yükler.		
-Dosyayı Kapat		
-Durum: {}		
-Ek Poliçeyi Kaydet		
-Ek: {}		
-Eksik · Girilmesi Gerekiyor		
-Eksik: {}		
-En yeni {} kalem gösterilmektedir; toplam {} kalem vardır.		
-En Yüklü Personel		
-Eşik gerekçesi: {}		
-Faturanızı {} tarihli, {} TCMB satış kuru {} ile TL düzenleyiniz.		
-Firma · {}		
-Firma Beyanı		
-Firma Yanıtı: {}		
-Firma Yok · Kapsama Açığı		
-Fiyat Teklifine Geçilemez: {} Bilgi Eksik		
-Form kontrole gönderildi; onay {} makamındadır.		
-Fotoğraf Tamam		
-Fotoğraf: öncesi {}, sonrası {}		
-Garanti tanımlı değil; onayla önerilen {} ay garanti kendiliğinden tanımlanır (Dosya Sorumlusu onaydan önce değiştirebilir).		
-Geçerlilik: {}		
-Genel Toplam (KDV ve Tevkifat Dahil): {}		
-Genişlik (Kalıp, m)		
-Gerekçe: {}		
-Geri Çekme Gerekçesi		
-Gizli bölümlerde hiçbir bilgi silinmez.		
-Gönderdiğiniz Teklifler (Son Zamana Kadar Düzeltilebilir)		
-Gönderilemez: {} bilgi eksik		
-Gövde: {} (Katalogdan – Teyit Bekliyor)		
-Günlük Kayıt · {}		
-Hazırlayan: {} · {}		
-Hedef: {}		
-Henüz nihai puan yok; sistem ve yönetici puanı girildiğinde hesaplanır.		
-Hesapları {} girer ve düzenler; diğer roller görüntüler.		
-İade gerekçesi: {}. Düzeltip Hakediş bölümünden yeniden gönderiniz.		
-İhtiyaç onayı silsilenizde verilir; parasal onay sipariş aşamasında tutara göre verilir: {}'ya kadar Ticari İşler Direktörü, {}'ya kadar Genel Müdür Yardımcısı, üzeri CEO.		
-İki ve Üzeri Firma · Yeterli		
-İkinci Onay: {}		
-İlerlemesi eksik kalemler var: {}. İşi yine de tamamlandı olarak bildirmek istiyor musunuz?		
-İletiyi kapat		
-İlgili kayıt oluştuğunda burada görünür.		
-İptal Gerekçesi: {}		
-İş Emrini Kapat		
-İzinler: {}		
-Kalan miktarı aşmayan bir değer yazınız; binlik ayırıcı nokta (1.000), ondalık virgüldür (2,5).		
-Kalite: {}		
-Kanal: {}		
-Kapasitesi girilmemiş {} tesis listeye alınmadı.		
-Kapsam: {}		
-Karar kısmi onay olarak kaydedilir; onaylanmayan kalemler için LGM ayrıca teklif hazırlar.		
-Karar son tarihi: {}		
-Karara sunma son tarihi: {}		
-Karne Puanı		
-Kartela kaleminin birimi		
-Kartela kodu veya işlem adı yazıp listeden seçiniz		
-Katılımcılar: {}. Rolü belli olan katılımcılar otomatik eklenir.		
-Katman: {}. {}		
-Kayda geçecek eksik form: {} (kapanışı durdurmaz).		
-Kaydedilecek:		
-Kaydı olmayan: {}		
-Kayıt {} tarihinde cihazdan geldi; platformdaki kayıt bu arada değişti.		
-Kayıtlı:		
-Kesim: {}. Tutarlar EUR; beyan edilecek KDV'nin TL karşılığı toplam satırındadır.		
-Keşif İş Emri Oluştur		
-Keşif Paketi · LGM Kontrolü ve Onay		
-Kısaca yazınız (3–60 karakter)		
-Kimlik karesi: yat adı, sicil / ruhsat no veya tekne kimlik no (HIN) okunaklı çekilir.		
-ks-bag ks-ton-{}{}		
-LGM siparişin bir bölümünü teslim aldı. Kalan miktarı gönderdiğinizde yeni irsaliyeyle sevk bildiriniz.		
-Listede olmayan marka veya model, Operasyon Müdürü onaylayınca seçim listesine eklenir.		
-Marina, koy veya liman		
-Markayı yazınız		
-Modeli yazınız		
-Namına: {}		
-Not: {}		
-Olay Yeri		
-Onarım zarfı genişledi: iş, ek kapsamın ek iş emri onaylanınca yeniden başlatılır. Ek Fiyat Teklifi onaylanınca ek iş emri kendiliğinden onaya gider.		
-Onay: Operasyon Müdürü {} · Teknik Müdür {}		
-Onaylanan malzeme talebi dağıtıma hazır olduğunda burada görünür. Malzeme talebi Dosya sayfasındaki Formlar bölümünden Teknik Malzeme Talebi olarak açılır.		
-Onaylayan: {}		
-Onaylı teklifi olmadığı için bütçe görüntüsü yazılamayan kapanmış dosyalar: {}		
-Önce Dosya sayfasındaki Bulgular bölümünden gizli hasarı bulgu olarak ekleyiniz (Konum Referansı, Açıklama, Önem). Eklenen bulgu bu listede görünür; liste düğmeyle yenilenir.		
-Önce markayı seçiniz		
-Önceki Onay Adımlarının Notları: {}		
-Öncesi: {} fotoğraf		
-Önerilen Sözleşme Sahibi: {}		
-Önerilen vade · Personel masrafı: {} · Maaş: {}		
-Önlem: {} · {} · Hedef {}		
-Özet yat sahibine gider; aynı özet {} Dış Gönderim Teyidi bölümünden iki teyitle (İçeriği Gördüm, Gönder) gönderilir.		
-Paylaşım: {}		
-Personel Ortalama Doluluk · {} Gün		
-Program birkaç saniye içinde kendiliğinden açılacak; sayfayı kapatmanıza veya yenilemenize gerek yok.		
-Rapor No: {} · İnceleme Tarihi: {} · Tahmini Süre: {} İş Günü		
-Rapora eklenecek fotoğrafları seçiniz (en çok 6).		
-Renk Anahtarı		
-Resmî bildirim süresi: {} saat · Dayanak: {}		
-Saha düzeninden sorumlu: {}		
-Seçilebilecek fotoğraf yok: Yönlendirmeli Fotoğraf kaydı, doğrulanmış firma ilerleme fotoğrafı veya kapatılmış günlük kayıt fotoğrafı bulunmuyor. Özet fotoğrafsız gönderilebilir.		
-Seçilen Toplam (KDV Hariç): {}		
-Seçili Çekim:		
-Seçilmeyen {} kalem onaylanmamış sayılır		
-Sıradaki: {} Aşaması		
-Sigorta Onay Tutarı · {} kayıt kontrolünüzü bekliyor.		
-Sigorta şirketi, broker veya acente		
-Sipariş Miktarı		
-Sipariş Satırı		
-Siparişi İptal Et		
-Sistemden istenip yanıtlanan, geçerliliği süren teklifi seçiniz; tedarikçi, teklif no ve kalemler tekliften dolar. Teklif sistem dışında alındıysa Sistem Dışı Teklif seçip bilgileri elle yazınız.		
-Son Zaman: {}		
-Sonrası: {} fotoğraf		
-Sunucu Güncelleniyor		
-Tahmini Onarım Süresi: {} iş günü		
-Takip Kontrolü: {}		
-Talep eden: {}		
-Tamamla		
-Tamamla ve Kapat		
-Tamamlanan: {}		
-Tedarikçi Teklifi		
-Tek Firma · Yedeksiz		
-Teklifinizi gönderdiniz. Yanıt son zamanına kadar fiyatı veya teslim süresini düzeltip yeniden gönderebilirsiniz; yeni değerler öncekinin yerine geçer.		
-Teknik kapanıştan bu yana · Hedef {}, uyarı {} iş günü		
-Teknik Rapora Git		
-Teknik Ret Tutarı		
-Ticari Kayıp Tutarı		
-Ticari kullanım vergi uygulamasını etkiler.		
-Toplam net: {}		
-Toplantı ön koşulları: {}		
-Türün adını yazınız		
-Ulaşım: {}		
-Üretim: {}		
-Yat değeri, şirket poliçesinin olay başı limitini aşıyor. Ek poliçe belgesini yükleyip kaydedince onarım iş emri verilebilir.		
-Yat Sahibi Adı Soyadı		
-Yat Sahibi E-posta		
-Yat Sahibi Telefon		
-Yat sahibinin iletişim bilgisi yok; özet yalnız {} gönderilecek.		
-Yetkisiz kaynak · {}: {}		
-Firmayı Değiştir		
-Firmayı seçerseniz ekip tamamlanınca keşif iş emri bu firmaya kendiliğinden gönderilir. Teknik Müdür, firma kabul etmeden önce firmayı değiştirebilir. Seçmezseniz keşif iş emrini Teknik Müdür çıkarır.		
-Keşif Firması		
-Keşif Firması Seç		
-Keşif firması: {}		
-Yeni firma: {}. {} iptal edilir, aynı iş emri bu firmaya gönderilir.		
-Mülkiyet ve Takyidat Beyanı		
-Yat sahibinin beyanını seçiniz. Bilinmiyorsa boş bırakınız; beyan dosya açılınca yat sahibinden ayrıca istenir.		
-Yatın mülkiyetini ve üzerindeki kısıtları seçiniz. Bildir ve Onayla ile beyanınız YATONET 360 beyanı olarak kaydedilir; ayrıca onay istenmez.		
-Saha Koordinatörü		
-Saha Koordinatörünü Ata		
-Teslim süresi değerlendirmesi, alıcı doğrulaması (yat sahibinin portal hesabı) ve Teslime Hazır bildirimi Teslimi Başlat ile kendiliğinden yapılır.		
+· Kanal: {}	· Channel: {}	
+{} · {} · Bitiş: {}	{} · {} · End: {}	
+{} · {} EUR · Planlanan Teslim: {}	{} · {} EUR · Planned Delivery: {}	
+{} · Kod {} adresine gönderilmiştir.	{} · The code has been sent to {}.	
+{} (Diğer) açıklaması	{} (Other) description	
+{} (Kritik {})	{} (Critical {})	
+{} (PDF) · {}	{} (PDF) · {}	
+{} açık görev	{} open tasks	
+{} aşaması	{} stage	
+{} aşaması tamamlandı; {} aşamasına geçildi.	The {} stage has been completed; moved to the {} stage.	
+{} Bilgisini Tamamla	Complete {} Information	
+{} En Az 12 Karakter	{} At Least 12 Characters	
+{} eş zamanlı iş	{} concurrent jobs	
+{} Fotoğraf	{} Photos	
+{} fotoğraf çekildi. İsterseniz yeniden Fotoğraf Çek ile ekleyiniz; bitince Fotoğrafları Kaydet deyiniz.	{} photos taken. If you wish, add more with Take Photo; when finished, select Save Photos.	
+{} fotoğraf eklendi.	{} photos added.	
+{} Fotoğrafı Kaydet	Save {} Photo	
+{} iş emri kapatılsın mı? Kapatılan iş emri yeniden açılmaz.	Close work order {}? A closed work order cannot be reopened.	
+{} Kısmi Onay	{} Partial Approval	
+{} otomatik çevrilir; yayımlamadan önce çeviriyi kontrol ediniz.	{} is translated automatically; please check the translation before publishing.	
+{} önceki sürüm arşivde	{} previous versions in the archive	
+{} Serbest Bıraktı. Siz de Serbest Bırak derseniz nokta serbest kalır; gerekçeyle iade ederseniz makamlar ayrışır ve karar Genel Müdür Yardımcısına çıkar.	{} has released it. If you also select Release, the point is released; if you return it with a reason, the authorities disagree and the decision goes to the Deputy General Manager.	
+{} sigorta şirketinin listesi kayıtlıdır; görmek istediğiniz şirketi seçiniz.	Lists of {} insurance companies are on record; select the company you want to view.	
+{} siparişi iptal edilsin mi? Sipariş yeniden açılmaz; yeni sipariş hazırlarsınız.	Cancel order {}? The order cannot be reopened; you will prepare a new order.	
+{} Teklif	{} Quotations	
+A4 çıktıyı yeni sekmede PDF olarak açar	Opens the A4 printout as a PDF in a new tab	
+Açık Olaylar: {}	Open Incidents: {}	
+ad ad-bos ad-eksik-hucre{}{}	ad ad-bos ad-eksik-hucre{}{}	
+Akıbet: {}	Outcome: {}	
+Aktaranın notu: {}	Forwarder's note: {}	
+Aktif firma: {} · {}	Active company: {} · {}	
+Alıcı Ekle	Add Recipient	
+Alıcı: {} · Konu: {} · Ek: Nihai Kapanış Özeti	Recipient: {} · Subject: {} · Attachment: Final Closure Summary	
+Ara Hakediş Brüt (EUR, KDV Hariç)	Interim Progress Payment Gross (EUR, Excl. VAT)	
+Art arda birden çok fotoğraf çekebilirsiniz. Bu kalemde kayıtlı {} fotoğraf var; en çok {} fotoğraf eklenir.	You can take several photos in a row. This item has {} photos on record; at most {} photos can be added.	
+Aylık tavan {} EUR. Tavanı aşan gider gerekçesiyle CEO onayına gider. Gideri Ticari İşler Direktörü veya Bilgi İşlem Uzmanı girer.	Monthly ceiling {} EUR. Expenses exceeding the ceiling go for CEO approval with a reason. Expenses are entered by the Commercial Affairs Director or the IT Specialist.	
+Bağlı Olduğu İş Emri: {}	Linked Work Order: {}	
+Belgeler: {}	Documents: {}	
+Belgeyi bilgisayarınıza indirir	Downloads the document to your computer	
+Belgeyi seçtiğiniz kişiyle paylaşır	Shares the document with the person you select	
+Belgeyi yeni sekmede açar	Opens the document in a new tab	
+Bilgilendirilecek	To Be Informed	
+Bilginin kaynağını yazınız	Enter the source of the information	
+Birim Bedel (EUR)	Unit Amount (EUR)	
+Boy: {} m (Katalogdan – Teyit Bekliyor)	Length: {} m (From Catalogue – Awaiting Confirmation)	
+Bu alana git	Go to this field	
+Bu aşamanın {} bölümü gösteriliyor.	The {} section of this stage is shown.	
+Bu kaleme en çok {} fotoğraf eklenir; sınıra ulaşıldı.	At most {} photos can be added to this item; the limit has been reached.	
+Bu kayıt önceki günden açık kaldı. Eksik alanları tamamlayıp Günü Kapat ile kapatınız; kayıt kendi tarihinde kalır.	This record remained open from the previous day. Complete the missing fields and close it with Close the Day; the record stays on its own date.	
+Bulgulara Git	Go to Findings	
+Bütün satırların girişi yapılmıştır; kararı bekleyen girişler aşağıdaki tabloda.	All lines have been entered; entries awaiting a decision are in the table below.	
+Cayma Hakkı	Right of Withdrawal	
+Çözüm Ortağı Ortalama Doluluk · {} Gün	Solution Partner Average Occupancy · {} Days	
+Çözüm Ortağı Teknik Raporu ve Fiyat Teklifini gönderdiğinde paket burada açılır; Teknik Müdür kontrol edip onaylar.	When the Solution Partner sends the Technical Report and Price Quotation, the package opens here; the Technical Manager reviews and approves it.	
+Dağılım Toplamı: {}	Distribution Total: {}	
+Daha Önce Yüklenmiş Fotoğraf	Previously Uploaded Photo	
+Dayanak: {}	Basis: {}	
+Derinlik (Kalıp, m)	Draught (Moulded, m)	
+Devredilen: {}	Transferred: {}	
+Diğer (Açıklama)	Other (Description)	
+Diğer Kaynak	Other Source	
+Diğer Tür	Other Type	
+Doluluğu hesaplanan personel yok	No staff with calculated occupancy	
+Dosya No: {}	File No: {}	
+Dosyaya özel ek poliçe bekleniyor; belgeyi Hukuk, Risk ve Uyum Direktörü yükler.	A file-specific additional policy is awaited; the document is uploaded by the Legal, Risk and Compliance Director.	
+Dosyayı Kapat	Close File	
+Durum: {}	Status: {}	
+Ek Poliçeyi Kaydet	Save Additional Policy	
+Ek: {}	Attachment: {}	
+Eksik · Girilmesi Gerekiyor	Missing · Must Be Entered	
+Eksik: {}	Missing: {}	
+En yeni {} kalem gösterilmektedir; toplam {} kalem vardır.	The latest {} items are shown; there are {} items in total.	
+En Yüklü Personel	Most Loaded Staff	
+Eşik gerekçesi: {}	Threshold rationale: {}	
+Faturanızı {} tarihli, {} TCMB satış kuru {} ile TL düzenleyiniz.	Please issue your invoice in TL dated {}, using the {} CBRT selling rate of {}.	
+Firma · {}	Company · {}	
+Firma Beyanı	Company Declaration	
+Firma Yanıtı: {}	Company Response: {}	
+Firma Yok · Kapsama Açığı	No Company · Coverage Gap	
+Fiyat Teklifine Geçilemez: {} Bilgi Eksik	Cannot Proceed to Price Quotation: {} Items of Information Missing	
+Form kontrole gönderildi; onay {} makamındadır.	The form has been sent for review; approval lies with {}.	
+Fotoğraf Tamam	Photos Complete	
+Fotoğraf: öncesi {}, sonrası {}	Photos: before {}, after {}	
+Garanti tanımlı değil; onayla önerilen {} ay garanti kendiliğinden tanımlanır (Dosya Sorumlusu onaydan önce değiştirebilir).	No warranty defined; upon approval, the proposed {}-month warranty is defined automatically (the File Manager can change it before approval).	
+Geçerlilik: {}	Validity: {}	
+Genel Toplam (KDV ve Tevkifat Dahil): {}	Grand Total (Incl. VAT and Withholding): {}	
+Genişlik (Kalıp, m)	Breadth (Moulded, m)	
+Gerekçe: {}	Reason: {}	
+Geri Çekme Gerekçesi	Withdrawal Reason	
+Gizli bölümlerde hiçbir bilgi silinmez.	No information is deleted in hidden sections.	
+Gönderdiğiniz Teklifler (Son Zamana Kadar Düzeltilebilir)	Your Submitted Quotations (Can Be Corrected Until the Deadline)	
+Gönderilemez: {} bilgi eksik	Cannot be sent: {} items of information missing	
+Gövde: {} (Katalogdan – Teyit Bekliyor)	Hull: {} (From Catalogue – Awaiting Confirmation)	
+Günlük Kayıt · {}	Daily Log · {}	
+Hazırlayan: {} · {}	Prepared by: {} · {}	
+Hedef: {}	Target: {}	
+Henüz nihai puan yok; sistem ve yönetici puanı girildiğinde hesaplanır.	No final score yet; it is calculated once the system and manager scores are entered.	
+Hesapları {} girer ve düzenler; diğer roller görüntüler.	Accounts are entered and edited by {}; other roles can view them.	
+İade gerekçesi: {}. Düzeltip Hakediş bölümünden yeniden gönderiniz.	Return reason: {}. Please correct and resubmit from the Progress Payment section.	
+İhtiyaç onayı silsilenizde verilir; parasal onay sipariş aşamasında tutara göre verilir: {}'ya kadar Ticari İşler Direktörü, {}'ya kadar Genel Müdür Yardımcısı, üzeri CEO.	Need approval is given in your chain; financial approval is given at the order stage according to the amount: up to {} the Commercial Affairs Director, up to {} the Deputy General Manager, above that the CEO.	
+İki ve Üzeri Firma · Yeterli	Two or More Companies · Sufficient	
+İkinci Onay: {}	Second Approval: {}	
+İlerlemesi eksik kalemler var: {}. İşi yine de tamamlandı olarak bildirmek istiyor musunuz?	Some items have incomplete progress: {}. Do you still want to report the work as completed?	
+İletiyi kapat	Close message	
+İlgili kayıt oluştuğunda burada görünür.	It appears here when a related record is created.	
+İptal Gerekçesi: {}	Cancellation Reason: {}	
+İş Emrini Kapat	Close Work Order	
+İzinler: {}	Permits: {}	
+Kalan miktarı aşmayan bir değer yazınız; binlik ayırıcı nokta (1.000), ondalık virgüldür (2,5).	Enter a value not exceeding the remaining quantity; the thousands separator is a dot (1.000) and the decimal separator is a comma (2,5).	
+Kalite: {}	Quality: {}	
+Kanal: {}	Channel: {}	
+Kapasitesi girilmemiş {} tesis listeye alınmadı.	{} facilities without entered capacity were not included in the list.	
+Kapsam: {}	Scope: {}	
+Karar kısmi onay olarak kaydedilir; onaylanmayan kalemler için LGM ayrıca teklif hazırlar.	The decision is recorded as partial approval; LGM prepares a separate quotation for the unapproved items.	
+Karar son tarihi: {}	Decision deadline: {}	
+Karara sunma son tarihi: {}	Deadline for submission for decision: {}	
+Karne Puanı	Scorecard Score	
+Kartela kaleminin birimi	Unit of the kartela item	
+Kartela kodu veya işlem adı yazıp listeden seçiniz	Enter a kartela code or work name and select from the list	
+Katılımcılar: {}. Rolü belli olan katılımcılar otomatik eklenir.	Participants: {}. Participants with a defined role are added automatically.	
+Katman: {}. {}	Tier: {}. {}	
+Kayda geçecek eksik form: {} (kapanışı durdurmaz).	Missing form to be recorded: {} (does not stop closure).	
+Kaydedilecek:	To be saved:	
+Kaydı olmayan: {}	Without record: {}	
+Kayıt {} tarihinde cihazdan geldi; platformdaki kayıt bu arada değişti.	The record arrived from the device on {}; the record on the platform has changed in the meantime.	
+Kayıtlı:	On record:	
+Kesim: {}. Tutarlar EUR; beyan edilecek KDV'nin TL karşılığı toplam satırındadır.	Cut-off: {}. Amounts are in EUR; the TL equivalent of the VAT to be declared is in the total line.	
+Keşif İş Emri Oluştur	Create Survey Work Order	
+Keşif Paketi · LGM Kontrolü ve Onay	Survey Package · LGM Review and Approval	
+Kısaca yazınız (3–60 karakter)	Enter briefly (3–60 characters)	
+Kimlik karesi: yat adı, sicil / ruhsat no veya tekne kimlik no (HIN) okunaklı çekilir.	Identification shot: the yacht name, registry / registration no or hull identification number (HIN) must be photographed legibly.	
+ks-bag ks-ton-{}{}	ks-bag ks-ton-{}{}	
+LGM siparişin bir bölümünü teslim aldı. Kalan miktarı gönderdiğinizde yeni irsaliyeyle sevk bildiriniz.	LGM has received part of the order. When you send the remaining quantity, please report the shipment with a new delivery note.	
+Listede olmayan marka veya model, Operasyon Müdürü onaylayınca seçim listesine eklenir.	A brand or model not in the list is added to the selection list once the Operations Manager approves it.	
+Marina, koy veya liman	Marina, bay or port	
+Markayı yazınız	Enter the brand	
+Modeli yazınız	Enter the model	
+Namına: {}	On Behalf of: {}	
+Not: {}	Note: {}	
+Olay Yeri	Incident Location	
+Onarım zarfı genişledi: iş, ek kapsamın ek iş emri onaylanınca yeniden başlatılır. Ek Fiyat Teklifi onaylanınca ek iş emri kendiliğinden onaya gider.	The repair envelope has widened: work restarts once the additional work order for the additional scope is approved. Once the Additional Price Quotation is approved, the additional work order goes for approval automatically.	
+Onay: Operasyon Müdürü {} · Teknik Müdür {}	Approval: Operations Manager {} · Technical Manager {}	
+Onaylanan malzeme talebi dağıtıma hazır olduğunda burada görünür. Malzeme talebi Dosya sayfasındaki Formlar bölümünden Teknik Malzeme Talebi olarak açılır.	An approved material request appears here when it is ready for distribution. A material request is opened as a Technical Material Request from the Forms section on the File page.	
+Onaylayan: {}	Approved by: {}	
+Onaylı teklifi olmadığı için bütçe görüntüsü yazılamayan kapanmış dosyalar: {}	Closed files for which a budget view could not be written because they have no approved quotation: {}	
+Önce Dosya sayfasındaki Bulgular bölümünden gizli hasarı bulgu olarak ekleyiniz (Konum Referansı, Açıklama, Önem). Eklenen bulgu bu listede görünür; liste düğmeyle yenilenir.	First add the hidden damage as a finding from the Findings section on the File page (Location Reference, Description, Severity). The added finding appears in this list; the list is refreshed with the button.	
+Önce markayı seçiniz	Please select the brand first	
+Önceki Onay Adımlarının Notları: {}	Notes from Previous Approval Steps: {}	
+Öncesi: {} fotoğraf	Before: {} photos	
+Önerilen Sözleşme Sahibi: {}	Proposed Contract Holder: {}	
+Önerilen vade · Personel masrafı: {} · Maaş: {}	Proposed term · Staff expenses: {} · Salary: {}	
+Önlem: {} · {} · Hedef {}	Measure: {} · {} · Target {}	
+Özet yat sahibine gider; aynı özet {} Dış Gönderim Teyidi bölümünden iki teyitle (İçeriği Gördüm, Gönder) gönderilir.	The summary goes to the yacht owner; the same summary is sent to {} from the External Sending Confirmation section with two confirmations (I Have Seen the Content, Send).	
+Paylaşım: {}	Sharing: {}	
+Personel Ortalama Doluluk · {} Gün	Staff Average Occupancy · {} Days	
+Program birkaç saniye içinde kendiliğinden açılacak; sayfayı kapatmanıza veya yenilemenize gerek yok.	The program will open automatically within a few seconds; there is no need to close or refresh the page.	
+Rapor No: {} · İnceleme Tarihi: {} · Tahmini Süre: {} İş Günü	Report No: {} · Inspection Date: {} · Estimated Duration: {} Business Days	
+Rapora eklenecek fotoğrafları seçiniz (en çok 6).	Select the photos to be added to the report (at most 6).	
+Renk Anahtarı	Colour Key	
+Resmî bildirim süresi: {} saat · Dayanak: {}	Official notification period: {} hours · Basis: {}	
+Saha düzeninden sorumlu: {}	Responsible for site order: {}	
+Seçilebilecek fotoğraf yok: Yönlendirmeli Fotoğraf kaydı, doğrulanmış firma ilerleme fotoğrafı veya kapatılmış günlük kayıt fotoğrafı bulunmuyor. Özet fotoğrafsız gönderilebilir.	No photos available to select: there is no Guided Photo record, verified company progress photo or closed daily log photo. The summary can be sent without photos.	
+Seçilen Toplam (KDV Hariç): {}	Selected Total (Excl. VAT): {}	
+Seçili Çekim:	Selected Shot:	
+Seçilmeyen {} kalem onaylanmamış sayılır	{} unselected items are considered unapproved	
+Sıradaki: {} Aşaması	Next: {} Stage	
+Sigorta Onay Tutarı · {} kayıt kontrolünüzü bekliyor.	Insurance Approval Amount · {} records await your review.	
+Sigorta şirketi, broker veya acente	Insurance company, broker or agency	
+Sipariş Miktarı	Order Quantity	
+Sipariş Satırı	Order Line	
+Siparişi İptal Et	Cancel Order	
+Sistemden istenip yanıtlanan, geçerliliği süren teklifi seçiniz; tedarikçi, teklif no ve kalemler tekliften dolar. Teklif sistem dışında alındıysa Sistem Dışı Teklif seçip bilgileri elle yazınız.	Select a quotation requested and answered through the system that is still valid; the supplier, quotation no and items are filled from the quotation. If the quotation was obtained outside the system, select Off-System Quotation and enter the details manually.	
+Son Zaman: {}	Deadline: {}	
+Sonrası: {} fotoğraf	After: {} photos	
+Sunucu Güncelleniyor	Server Updating	
+Tahmini Onarım Süresi: {} iş günü	Estimated Repair Duration: {} business days	
+Takip Kontrolü: {}	Follow-up Check: {}	
+Talep eden: {}	Requested by: {}	
+Tamamla	Complete	
+Tamamla ve Kapat	Complete and Close	
+Tamamlanan: {}	Completed: {}	
+Tedarikçi Teklifi	Supplier Quotation	
+Tek Firma · Yedeksiz	Single Company · No Backup	
+Teklifinizi gönderdiniz. Yanıt son zamanına kadar fiyatı veya teslim süresini düzeltip yeniden gönderebilirsiniz; yeni değerler öncekinin yerine geçer.	You have sent your quotation. Until the response deadline, you can correct the price or delivery time and resend it; the new values replace the previous ones.	
+Teknik kapanıştan bu yana · Hedef {}, uyarı {} iş günü	Since technical closure · Target {}, warning {} business days	
+Teknik Rapora Git	Go to Technical Report	
+Teknik Ret Tutarı	Technical Rejection Amount	
+Ticari Kayıp Tutarı	Commercial Loss Amount	
+Ticari kullanım vergi uygulamasını etkiler.	Commercial use affects tax treatment.	
+Toplam net: {}	Total net: {}	
+Toplantı ön koşulları: {}	Meeting prerequisites: {}	
+Türün adını yazınız	Enter the name of the type	
+Ulaşım: {}	Transport: {}	
+Üretim: {}	Production: {}	
+Yat değeri, şirket poliçesinin olay başı limitini aşıyor. Ek poliçe belgesini yükleyip kaydedince onarım iş emri verilebilir.	The yacht value exceeds the per-occurrence limit of the company policy. Once the additional policy document is uploaded and saved, the repair work order can be issued.	
+Yat Sahibi Adı Soyadı	Yacht Owner Full Name	
+Yat Sahibi E-posta	Yacht Owner E-mail	
+Yat Sahibi Telefon	Yacht Owner Phone	
+Yat sahibinin iletişim bilgisi yok; özet yalnız {} gönderilecek.	The yacht owner has no contact information; the summary will be sent only to {}.	
+Yetkisiz kaynak · {}: {}	Unauthorised source · {}: {}	
+Firmayı Değiştir	Change Company	
+Firmayı seçerseniz ekip tamamlanınca keşif iş emri bu firmaya kendiliğinden gönderilir. Teknik Müdür, firma kabul etmeden önce firmayı değiştirebilir. Seçmezseniz keşif iş emrini Teknik Müdür çıkarır.	If you select a company, the survey work order is sent to this company automatically once the team is complete. The Technical Manager can change the company before the company accepts. If you do not select one, the Technical Manager issues the survey work order.	
+Keşif Firması	Survey Company	
+Keşif Firması Seç	Select Survey Company	
+Keşif firması: {}	Survey company: {}	
+Yeni firma: {}. {} iptal edilir, aynı iş emri bu firmaya gönderilir.	New company: {}. {} is cancelled, and the same work order is sent to this company.	
+Mülkiyet ve Takyidat Beyanı	Ownership and Encumbrances Declaration	
+Yat sahibinin beyanını seçiniz. Bilinmiyorsa boş bırakınız; beyan dosya açılınca yat sahibinden ayrıca istenir.	Select the yacht owner's declaration. If unknown, leave it blank; the declaration is requested separately from the yacht owner once the file is opened.	
+Yatın mülkiyetini ve üzerindeki kısıtları seçiniz. Bildir ve Onayla ile beyanınız YATONET 360 beyanı olarak kaydedilir; ayrıca onay istenmez.	Select the ownership of the yacht and the restrictions on it. With Declare and Approve, your declaration is recorded as a YATONET 360 declaration; no separate approval is required.	
+Saha Koordinatörü	Site Coordinator	
+Saha Koordinatörünü Ata	Assign Site Coordinator	
+Teslim süresi değerlendirmesi, alıcı doğrulaması (yat sahibinin portal hesabı) ve Teslime Hazır bildirimi Teslimi Başlat ile kendiliğinden yapılır.	Delivery time assessment, recipient verification (the yacht owner's portal account) and the Ready for Delivery notice are done automatically with Start Delivery.	
 Sıradaki İşlerim	Next Tasks	
 Sıradaki İş	Next Task	
 Diğer Kayıtlar	Other Records	
@@ -5977,130 +5977,131 @@ Sıradaki İşiniz	Your Next Task
 İşlerim	My Jobs	
 Destek	Support	
 Dosya ve İş	File and Task	
-· {} EUR		
-· Revizyon {}		
-(İsteğe Bağlı; dosyada adres yoksa yazılar buraya gider)		
-{} · {} talebine {} hedef tarihinden önce yanıtınızı rica ederiz.		
-{} · Hedef Tarih: {}		
-{} {} işlemi		
-{} acil iş emri önceliklidir; ilerlemeyi güncel tutmanızı rica ederiz.		
-{} acil iş emrine yanıtınızı{} iletmenizi rica ederiz.		
-{} bekleyen {} teklif daha bulunuyor; bu teklifin ardından Ana Sayfa'dan inceleyebilirsiniz.		
-{} Bölüm		
-{} günlük kaydını kapatmanızı rica ederiz.		
-{} hakedişi için fatura bilgisini girmenizi rica ederiz.		
-{} için onayınızı rica ediyoruz.		
-{} iş emri tamamlandı; hakedişinizi göndermenizi rica ederiz.		
-{} iş emrine yanıtınızı (kabul veya çekince) iletmenizi rica ederiz.		
-{} proformasının fatura bilgisini girmenizi rica ederiz.		
-{} siparişi sevk edildi; faturanızı göndermenizi rica ederiz.		
-{} siparişini {} tarihine kadar sevk edip sevk bilgisini girmenizi rica ederiz.		
-{} siparişini incelemenizi ve kabul yanıtınızı iletmenizi rica ederiz.		
-{} teklif talebine fiyat ve teslim sürenizi {} iletmenizi rica ederiz.		
-{} uygunsuzluk kaydına yanıtınızı{} iletmenizi rica ederiz.		
-{}'{} kadar		
-Acil durumlarda lütfen önce		
-Ana İş Emri: {}		
-Arama Zamanı		
-Aranan Kişi		
-Aranan Numara		
-Aylık Mutabakat Raporları		
-Bekleteyim		
-bekletilen {} parça için inceleme randevusu talep etmenizi rica ederiz (Son Tarih: {}).		
-Bilgilerim		
-Bir bölüme erişmeniz gerekiyorsa Kurumsal Hizmetler altındaki Erişim Talebi sayfasından talep açınız.		
-Branşlar (Seviye Ölçütlerden Kendiliğinden)		
-btn2 kucuk birincil sil-dugme{}		
-Bu ay açık kalite işi yok.		
-Bu dosyada kalite planı, keşif paketinin Teknik Müdür onayıyla kabul sınıfı ve kalem ölçütlerinden kendiliğinden oluşur. Değişiklik gerekirse Kalite Planı Revizyonu bölümünü kullanınız.		
-Bu dosyada LGM Teknik Raporu, keşif paketinin Teknik Müdür onayıyla kendiliğinden oluşur. Yeni teknik bilgi için Ek Teknik Rapor Yaz bölümünü kullanınız.		
-Doğru Marka		
-Doğru Model		
-Dosya ekibi: {}		
-Dosyalarda Diğer ile elle yazılan marka ve modeller burada toplanır; her pazartesi tek kart düşer.		
-Durdurma Nedeni		
-Düzelterek Ekle		
-Düzeltilmiş Teklifi Gönder		
-Faturalanan Proformalar		
-Fiyat teklifinizi{} göndermenizi rica ederiz.		
-Garanti: {}		
-Genel E-posta		
-Geri Arama Teyidi (Zorunlu)		
-Günlük Kayıt Gir		
-Günlük kayıt girilecek iş emriniz bulunmamaktadır.		
-Hasar No: {}		
-Henüz Başlamamış İş Emri		
-Henüz bir belgeniz bulunmuyor. Dosyanıza eklenen ve size gönderilen belgeler burada listelenecektir.		
-Henüz mesajınız bulunmuyor. Dilerseniz aşağıdaki düğmeyle bize yazabilirsiniz.		
-Hesap açılınca ilk giriş bağlantısı kişinin e-posta adresine gider.		
-Hesap Güvenliği		
-İlerleme Raporu		
-İş Başlayınca		
-İş Emri: {}		
-İşaretlerseniz dosyanın Teknik Uzmanı Onarım Yöntem Raporunu hazırlar, siz onaylarsınız; onarım iş emri onaylı rapor gelene kadar bekler. İşaretlemezseniz rapor istenmez.		
-İşlevler		
-İzin No: {}		
-Kalem Ekle		
-Kalite		
-Kalite planında kanıt bekleyen {} gereklilik var; seçtiğiniz fotoğraflar bunlara bağlanır (bir fotoğraf birden çok gerekliliğe bağlanabilir).		
-Kalite verisi sorunu, eksik kontrol kaydı, uygunsuzluk süresi veya kritik cihaz vadesi oluştuğunda burada satır olarak görünür; süresi geçenler kırmızıdır.		
-Kartelada arayıp kalem ekleyiniz; kartelada olmayan iş, malzeme, nakliye veya masrafı Kalem Ekle ile ekleyiniz.		
-Kontrol listesi: {} (işin branşına göre önerildi). Başka liste gerekiyorsa yukarıdan seçip açabilirsiniz.		
-Mesaj Yaz		
-Onarım yöntem raporu gerekli		
-Onarım yöntem raporu gerekli (Teknik Müdür işaretledi).		
-Onay ve görevlerinizde bekleyen {} iş bulunuyor; incelemenizi rica ederiz.		
-Onaylı Kapsam		
-Onaylı Kapsam ve Teklif		
-Ödeme		
-Önce onarım yöntemini, sonra malzemeleri ve her malzemenin veri föyünü giriniz; Onaya Gönder ile rapor Teknik Müdüre gider.		
-Özel Nitelik		
-Özet yat sahibine gider; aynı özet {} de kendiliğinden gider; Geri Çek süresi içinde geri alabilirsiniz.		
-Plan Tarihi Bekleyen		
-Proforma: {} · {} · {}		
-Program her rol için kapasitesi en uygun kişiyi önerdi; gerekirse değiştiriniz. Kendinizi atamanız onay beklemez; üst makama bilgi gider.		
-Seçilen Fiyat Kartı		
-Seçilmedi (Teknik Müdür çıkarır)		
-si-satir si-acil-satir{}		
-Sicildeki kayıtlı numaradan arayınız; e-posta teyit yerine geçmez.		
-Silsilenizde bekliyor · Şu An:		
-Size gönderilen iş emirleri Ana Sayfa'daki İşlerim listesinde görünür; iş başladığında günlük kaydı buradan girmenizi rica ederiz.		
-Son Durum		
-Sorun veya Gecikme Bildir		
-Şu anda hatırlatılacak toplantı yok.		
-t.plan		
-Tahmini Onarım Süresi		
-Tahmini teslim tarihi: {}		
-Tahmini Tutar (EUR, İsteğe Bağlı)		
-Teklif İste		
-Teklifin {}. Kalem Türü		
-teklifin {}. kaleminde açıklamayı yazınız		
-Teknik rapor onaylandığında burada görünür. Ek rapor ihtiyacınızı Dosya Sorumlusuna iletmenizi rica ederiz.		
-Teknik rapor ve fiyat teklifinizi{} göndermenizi rica ederiz.		
-Teknik Uzman, boy ve gövde malzemesi girilince atanır (yukarıdaki Eksik Yat Bilgileri ya da sonra Dosya sayfası).		
-Tercihler		
-Teslim Al ve Kabul Et		
-Teslim onayı verilmiştir. Onay Kodu: {}		
-Teslim Yeri: {} · Teslim: {}		
-Tüm maddeler Evet (istisnaları listede tek tek değiştiriniz)		
-Tümünü Listeye Ekle Olarak İşaretle		
-Uyum		
-Yat değerini dayanağıyla girerseniz değer kesinleşir ve ekip atanınca keşif iş emri hemen çıkar. Bilmiyorsanız boş bırakınız; sonra Yat Değeri bölümünden girersiniz.		
-Yat değerini dayanağıyla giriniz; değer kesinleşir, keşif iş emri hemen çıkar ve teklif kendiliğinden gönderilebilir. Yat değeri olmadan keşif iş emri ve teklif bekler.		
-Yat Sahibi: {}		
-Yeni Hasar İhbarı veya Görevlendirme		
-Yetki belgenizin süresi {}; yenilenmiş belgeyi yüklemenizi rica ederiz.		
-Yetki belgenizin süresi {}.		
-(Tahsilat Henüz Gelmediyse Boş Bırakınız)		
-0) return istek		
-Deneme: Ödeme Tarihini Bugüne Al		
-Fatura ve Tahsilatı Kaydet		
-Gelen Tahsilat (EUR)		
-Kur ve Geliş Zamanı (Yalnız Gerekirse)		
-Tarih: {}		
-Lütfen şu {} giriniz		
-Lütfen şu {} tamamlamanızı rica ederiz		
-Teşekkür ederiz, talebiniz iletildi.		
-Lütfen şu {} girmenizi rica ederiz		
-Tahsilat henüz gelmedi (yalnız fatura bilgisini kaydet)		
-Teyit: {} · {} · {} ödendi olarak kaydedilecek (Banka Referansı: {}). Doğruysa Ödendi Olarak Kaydet deyiniz.		
+· {} EUR	· {} EUR	
+· Revizyon {}	· Revision {}	
+(İsteğe Bağlı; dosyada adres yoksa yazılar buraya gider)	(Optional; if the file has no address, letters are sent here)	
+{} · {} talebine {} hedef tarihinden önce yanıtınızı rica ederiz.	{} · We kindly ask for your response to the {} request before the target date {}.	
+{} · Hedef Tarih: {}	{} · Target Date: {}	
+{} {} işlemi	{} {} operation	
+{} acil iş emri önceliklidir; ilerlemeyi güncel tutmanızı rica ederiz.	{} urgent work order has priority; we kindly ask you to keep the progress up to date.	
+{} acil iş emrine yanıtınızı{} iletmenizi rica ederiz.	For the {} urgent work order, we kindly ask you to send your response{}.	
+{} bekleyen {} teklif daha bulunuyor; bu teklifin ardından Ana Sayfa'dan inceleyebilirsiniz.	{}: {} more quotations are pending; you can review them from the Home Page after this quotation.	
+{} Bölüm	{} Section	
+{} günlük kaydını kapatmanızı rica ederiz.	We kindly ask you to close the {} daily log.	
+{} hakedişi için fatura bilgisini girmenizi rica ederiz.	We kindly ask you to enter the invoice information for the {} progress payment.	
+{} için onayınızı rica ediyoruz.	We kindly ask for your approval for {}.	
+{} iş emri tamamlandı; hakedişinizi göndermenizi rica ederiz.	Work order {} has been completed; we kindly ask you to submit your progress payment.	
+{} iş emrine yanıtınızı (kabul veya çekince) iletmenizi rica ederiz.	We kindly ask you to send your response (acceptance or reservation) to work order {}.	
+{} proformasının fatura bilgisini girmenizi rica ederiz.	We kindly ask you to enter the invoice information for pro forma {}.	
+{} siparişi sevk edildi; faturanızı göndermenizi rica ederiz.	Order {} has been shipped; we kindly ask you to send your invoice.	
+{} siparişini {} tarihine kadar sevk edip sevk bilgisini girmenizi rica ederiz.	We kindly ask you to ship order {} by {} and enter the shipment information.	
+{} siparişini incelemenizi ve kabul yanıtınızı iletmenizi rica ederiz.	We kindly ask you to review order {} and send your acceptance response.	
+{} teklif talebine fiyat ve teslim sürenizi {} iletmenizi rica ederiz.	We kindly ask you to send your price and delivery time for request for quotation {} {}.	
+{} uygunsuzluk kaydına yanıtınızı{} iletmenizi rica ederiz.	For nonconformity record {}, we kindly ask you to send your response{}.	
+{}'{} kadar	up to {}{}	
+Acil durumlarda lütfen önce	In emergencies, please first call	
+Ana İş Emri: {}	Main Work Order: {}	
+Arama Zamanı	Call Time	
+Aranan Kişi	Person Called	
+Aranan Numara	Number Called	
+Aylık Mutabakat Raporları	Monthly Reconciliation Reports	
+Bekleteyim	Let Me Hold It	
+bekletilen {} parça için inceleme randevusu talep etmenizi rica ederiz (Son Tarih: {}).	We kindly ask you to request an inspection appointment for the {} parts being held (Deadline: {}).	
+Bilgilerim	My Information	
+Bir bölüme erişmeniz gerekiyorsa Kurumsal Hizmetler altındaki Erişim Talebi sayfasından talep açınız.	If you need access to a section, please open a request from the Access Request page under Corporate Services.	
+Branşlar (Seviye Ölçütlerden Kendiliğinden)	Branches (Automatically from Level Criteria)	
+btn2 kucuk birincil sil-dugme{}	btn2 kucuk birincil sil-dugme{}	
+Bu ay açık kalite işi yok.	There is no open quality work this month.	
+Bu dosyada kalite planı, keşif paketinin Teknik Müdür onayıyla kabul sınıfı ve kalem ölçütlerinden kendiliğinden oluşur. Değişiklik gerekirse Kalite Planı Revizyonu bölümünü kullanınız.	In this file, the quality plan is created automatically from the acceptance class and item criteria upon Technical Manager approval of the survey package. If changes are needed, use the Quality Plan Revision section.	
+Bu dosyada LGM Teknik Raporu, keşif paketinin Teknik Müdür onayıyla kendiliğinden oluşur. Yeni teknik bilgi için Ek Teknik Rapor Yaz bölümünü kullanınız.	In this file, the LGM Technical Report is created automatically upon Technical Manager approval of the survey package. For new technical information, use the Write Additional Technical Report section.	
+Doğru Marka	Correct Brand	
+Doğru Model	Correct Model	
+Dosya ekibi: {}	File team: {}	
+Dosyalarda Diğer ile elle yazılan marka ve modeller burada toplanır; her pazartesi tek kart düşer.	Brands and models entered manually with Other in files are collected here; a single card is created every Monday.	
+Durdurma Nedeni	Reason for Stopping	
+Düzelterek Ekle	Add with Corrections	
+Düzeltilmiş Teklifi Gönder	Send Revised Quotation	
+Faturalanan Proformalar	Invoiced Pro Formas	
+Fiyat teklifinizi{} göndermenizi rica ederiz.	We kindly ask you to send your price quotation{}.	
+Garanti: {}	Warranty: {}	
+Genel E-posta	General E-mail	
+Geri Arama Teyidi (Zorunlu)	Callback Confirmation (Required)	
+Günlük Kayıt Gir	Enter Daily Log	
+Günlük kayıt girilecek iş emriniz bulunmamaktadır.	You have no work orders for which a daily log must be entered.	
+Hasar No: {}	Claim No: {}	
+Henüz Başlamamış İş Emri	Work Order Not Yet Started	
+Henüz bir belgeniz bulunmuyor. Dosyanıza eklenen ve size gönderilen belgeler burada listelenecektir.	You do not have any documents yet. Documents added to your file and sent to you will be listed here.	
+Henüz mesajınız bulunmuyor. Dilerseniz aşağıdaki düğmeyle bize yazabilirsiniz.	You do not have any messages yet. If you wish, you can write to us using the button below.	
+Hesap açılınca ilk giriş bağlantısı kişinin e-posta adresine gider.	Once the account is opened, the first login link goes to the person's e-mail address.	
+Hesap Güvenliği	Account Security	
+İlerleme Raporu	Progress Report	
+İş Başlayınca	When Work Starts	
+İş Emri: {}	Work Order: {}	
+İşaretlerseniz dosyanın Teknik Uzmanı Onarım Yöntem Raporunu hazırlar, siz onaylarsınız; onarım iş emri onaylı rapor gelene kadar bekler. İşaretlemezseniz rapor istenmez.	If you check this, the file's Technical Specialist prepares the Repair Method Report and you approve it; the repair work order waits until the approved report arrives. If you do not check it, no report is requested.	
+İşlevler	Functions	
+İzin No: {}	Permit No: {}	
+Kalem Ekle	Add Item	
+Kalite	Quality	
+Kalite planında kanıt bekleyen {} gereklilik var; seçtiğiniz fotoğraflar bunlara bağlanır (bir fotoğraf birden çok gerekliliğe bağlanabilir).	There are {} requirements awaiting evidence in the quality plan; the photos you select are linked to them (one photo can be linked to multiple requirements).	
+Kalite verisi sorunu, eksik kontrol kaydı, uygunsuzluk süresi veya kritik cihaz vadesi oluştuğunda burada satır olarak görünür; süresi geçenler kırmızıdır.	When a quality data issue, missing inspection record, nonconformity deadline or critical equipment due date arises, it appears here as a line; overdue ones are in red.	
+Kartelada arayıp kalem ekleyiniz; kartelada olmayan iş, malzeme, nakliye veya masrafı Kalem Ekle ile ekleyiniz.	Search the kartela and add items; add work, materials, transport or expenses not in the kartela with Add Item.	
+Kontrol listesi: {} (işin branşına göre önerildi). Başka liste gerekiyorsa yukarıdan seçip açabilirsiniz.	Checklist: {} (suggested according to the work's branch). If another list is needed, you can select and open it above.	
+Mesaj Yaz	Write Message	
+Onarım yöntem raporu gerekli	Repair method report required	
+Onarım yöntem raporu gerekli (Teknik Müdür işaretledi).	Repair method report required (flagged by the Technical Manager).	
+Onay ve görevlerinizde bekleyen {} iş bulunuyor; incelemenizi rica ederiz.	There are {} tasks pending in your approvals and tasks; we kindly ask you to review them.	
+Onaylı Kapsam	Approved Scope	
+Onaylı Kapsam ve Teklif	Approved Scope and Quotation	
+Ödeme	Payment	
+Önce onarım yöntemini, sonra malzemeleri ve her malzemenin veri föyünü giriniz; Onaya Gönder ile rapor Teknik Müdüre gider.	First enter the repair method, then the materials and the data sheet for each material; with Submit for Approval, the report goes to the Technical Manager.	
+Özel Nitelik	Special Attribute	
+Özet yat sahibine gider; aynı özet {} de kendiliğinden gider; Geri Çek süresi içinde geri alabilirsiniz.	The summary goes to the yacht owner; the same summary is also sent to {} automatically; you can withdraw it within the Withdraw period.	
+Plan Tarihi Bekleyen	Awaiting Plan Date	
+Proforma: {} · {} · {}	Pro Forma: {} · {} · {}	
+Program her rol için kapasitesi en uygun kişiyi önerdi; gerekirse değiştiriniz. Kendinizi atamanız onay beklemez; üst makama bilgi gider.	The program has proposed the person with the most suitable capacity for each role; change it if necessary. Assigning yourself does not require approval; the higher authority is informed.	
+Seçilen Fiyat Kartı	Selected Price Card	
+Seçilmedi (Teknik Müdür çıkarır)	Not Selected (Issued by the Technical Manager)	
+si-satir si-acil-satir{}	si-satir si-acil-satir{}	
+Sicildeki kayıtlı numaradan arayınız; e-posta teyit yerine geçmez.	Call from the number registered in the register; e-mail does not count as confirmation.	
+Silsilenizde bekliyor · Şu An:	Pending in your chain · Currently:	
+Size gönderilen iş emirleri Ana Sayfa'daki İşlerim listesinde görünür; iş başladığında günlük kaydı buradan girmenizi rica ederiz.	Work orders sent to you appear in the My Jobs list on the Home Page; once work starts, we kindly ask you to enter the daily log here.	
+Son Durum	Latest Status	
+Sorun veya Gecikme Bildir	Report Problem or Delay	
+Şu anda hatırlatılacak toplantı yok.	There are no meetings to remind about at the moment.	
+t.plan	t.plan	
+Tahmini Onarım Süresi	Estimated Repair Duration	
+Tahmini teslim tarihi: {}	Estimated delivery date: {}	
+Tahmini Tutar (EUR, İsteğe Bağlı)	Estimated Amount (EUR, Optional)	
+Teklif İste	Request Quotation	
+Teklifin {}. Kalem Türü	Quotation Item {} Type	
+teklifin {}. kaleminde açıklamayı yazınız	enter the description in item {} of the quotation	
+Teknik rapor onaylandığında burada görünür. Ek rapor ihtiyacınızı Dosya Sorumlusuna iletmenizi rica ederiz.	It appears here when the technical report is approved. We kindly ask you to forward any need for an additional report to the File Manager.	
+Teknik rapor ve fiyat teklifinizi{} göndermenizi rica ederiz.	We kindly ask you to send your technical report and price quotation{}.	
+Teknik Uzman, boy ve gövde malzemesi girilince atanır (yukarıdaki Eksik Yat Bilgileri ya da sonra Dosya sayfası).	The Technical Specialist is assigned once length and hull material are entered (Missing Yacht Information above, or later on the File page).	
+Tercihler	Preferences	
+Teslim Al ve Kabul Et	Receive and Accept	
+Teslim onayı verilmiştir. Onay Kodu: {}	Delivery approval has been given. Approval Code: {}	
+Teslim Yeri: {} · Teslim: {}	Delivery Location: {} · Delivery: {}	
+Tüm maddeler Evet (istisnaları listede tek tek değiştiriniz)	All items Yes (change exceptions one by one in the list)	
+Tümünü Listeye Ekle Olarak İşaretle	Mark All as Add to List	
+Uyum	Compliance	
+Yat değerini dayanağıyla girerseniz değer kesinleşir ve ekip atanınca keşif iş emri hemen çıkar. Bilmiyorsanız boş bırakınız; sonra Yat Değeri bölümünden girersiniz.	If you enter the yacht value with its basis, the value is finalised and the survey work order is issued as soon as the team is assigned. If you do not know it, leave it blank; you can enter it later from the Yacht Value section.	
+Yat değerini dayanağıyla giriniz; değer kesinleşir, keşif iş emri hemen çıkar ve teklif kendiliğinden gönderilebilir. Yat değeri olmadan keşif iş emri ve teklif bekler.	Enter the yacht value with its basis; the value is finalised, the survey work order is issued immediately and the quotation can be sent automatically. Without the yacht value, the survey work order and quotation wait.	
+Yat Sahibi: {}	Yacht Owner: {}	
+Yeni Hasar İhbarı veya Görevlendirme	New Damage Notification or Assignment	
+Yetki belgenizin süresi {}; yenilenmiş belgeyi yüklemenizi rica ederiz.	Your authorisation document's validity: {}; we kindly ask you to upload the renewed document.	
+Yetki belgenizin süresi {}.	Your authorisation document's validity: {}.	
+(Tahsilat Henüz Gelmediyse Boş Bırakınız)	(Leave Blank If the Collection Has Not Yet Arrived)	
+0) return istek	0) return istek	
+Deneme: Ödeme Tarihini Bugüne Al	Trial: Set Payment Date to Today	
+Fatura ve Tahsilatı Kaydet	Save Invoice and Collection	
+Gelen Tahsilat (EUR)	Incoming Collection (EUR)	
+Kur ve Geliş Zamanı (Yalnız Gerekirse)	Exchange Rate and Arrival Time (Only If Necessary)	
+Tarih: {}	Date: {}	
+Lütfen şu {} giriniz	Please enter the following {}	
+Lütfen şu {} tamamlamanızı rica ederiz	We kindly ask you to complete the following {}	
+Teşekkür ederiz, talebiniz iletildi.	Thank you, your request has been forwarded.	
+Lütfen şu {} girmenizi rica ederiz	We kindly ask you to enter the following {}	
+Tahsilat henüz gelmedi (yalnız fatura bilgisini kaydet)	Collection has not yet arrived (save invoice information only)	
+Teyit: {} · {} · {} ödendi olarak kaydedilecek (Banka Referansı: {}). Doğruysa Ödendi Olarak Kaydet deyiniz.	Confirmation: {} · {} · {} will be recorded as paid (Bank Reference: {}). If correct, select Mark as Paid.	
+45. gün kararı bekleyen {} dosya var; kararı Operasyon Müdürü Bugün ekranındaki Sıradaki İşlerim listesinde 45. gün kartında verir.	{} files are awaiting the day-45 decision; the Operations Manager makes the decision on the day-45 card in the Next Tasks list on the Today screen.	

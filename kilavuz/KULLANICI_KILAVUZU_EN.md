@@ -2,117 +2,117 @@
 
 ## Menus by Role
 
-The left menu holds only the main work of the role; the other pages you can access are in the My Other Pages box of the My Administrative Request page on the top bar. If you hold more than one role, a twin assignment or a delegation, the menu combines these roles.
+The left menu holds only the main work of the role; the other pages you can access are in the Role Area Pages box of the Corporate Services page on the top bar. If you hold more than one role, a twin assignment or a delegation, the menu combines these roles.
 
 ### CEO
 
 - **Left Menu**: Today · Files · Indicators and Budget · Management and Reports
-- **My Administrative Request · My Other Pages**: On Hold Escalations · Information Security and IT · Legal, Compliance and Audit · Human Resources and Administrative Affairs · KVKK and Compliance · Customer and Stakeholder · On-Call and Emergency · System Settings and Parameters · Collection and Closure · Quotation Performance · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
+- **Corporate Services · Role Area Pages**: On Hold Escalations · Information Security and IT · Legal, Compliance and Audit · Human Resources and Administrative Affairs · KVKK and Compliance · Customer and Stakeholder · On-Call and Emergency · System Settings and Parameters · Collection and Closure · Quotation Performance · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
 
 ### CEO Assistant
 
 - **Left Menu**: Today · Management and Reports
-- **My Administrative Request · My Other Pages**: Files · On-Call and Emergency · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries
+- **Corporate Services · Role Area Pages**: Files · On-Call and Emergency · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries
 
 ### Deputy General Manager
 
 - **Left Menu**: Today · On Hold Escalations · Files · Indicators and Budget · Management and Reports
-- **My Administrative Request · My Other Pages**: Information Security and IT · Legal, Compliance and Audit · Human Resources and Administrative Affairs · KVKK and Compliance · Customer and Stakeholder · On-Call and Emergency · System Settings and Parameters · Collection and Closure · Quotation Performance · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
+- **Corporate Services · Role Area Pages**: Information Security and IT · Legal, Compliance and Audit · Human Resources and Administrative Affairs · KVKK and Compliance · Customer and Stakeholder · On-Call and Emergency · System Settings and Parameters · Collection and Closure · Quotation Performance · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
 
 ### Commercial Affairs Director
 
 - **Left Menu**: Today · Information Security and IT · Files · Indicators and Budget · Human Resources and Administrative Affairs · On-Call and Emergency · System Settings and Parameters · Collection and Closure · Quotation Performance · Management and Reports
-- **My Administrative Request · My Other Pages**: Legal, Compliance and Audit · KVKK and Compliance · Role Catalogue · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
+- **Corporate Services · Role Area Pages**: Legal, Compliance and Audit · KVKK and Compliance · Role Catalogue · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
 
 ### Accounting and Finance Specialist
 
 - **Left Menu**: Today · Files
-- **My Administrative Request · My Other Pages**: Information Security and IT · Indicators and Budget · KVKK and Compliance · On-Call and Emergency · System Settings and Parameters · Quotation Performance · Management and Reports · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
+- **Corporate Services · Role Area Pages**: Information Security and IT · Indicators and Budget · KVKK and Compliance · On-Call and Emergency · System Settings and Parameters · Quotation Performance · Management and Reports · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
 
 ### Human Resources Specialist
 
 - **Left Menu**: Today · Human Resources and Administrative Affairs
-- **My Administrative Request · My Other Pages**: Files · Indicators and Budget · On-Call and Emergency · System Settings and Parameters · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
+- **Corporate Services · Role Area Pages**: Files · Indicators and Budget · On-Call and Emergency · System Settings and Parameters · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
 
 ### Administrative Affairs Specialist
 
 - **Left Menu**: Today · Human Resources and Administrative Affairs
-- **My Administrative Request · My Other Pages**: Files · Legal, Compliance and Audit · On-Call and Emergency · System Settings and Parameters · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
+- **Corporate Services · Role Area Pages**: Files · Legal, Compliance and Audit · On-Call and Emergency · System Settings and Parameters · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
 
 ### IT Specialist
 
 - **Left Menu**: Today · Information Security and IT · Access and Role · Account Recovery · On-Call and Emergency · Role Catalogue · System Settings and Parameters
-- **My Administrative Request · My Other Pages**: Files · Indicators and Budget · Audit Trail · KVKK and Compliance · Management and Reports · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
+- **Corporate Services · Role Area Pages**: Files · Indicators and Budget · Audit Trail · KVKK and Compliance · Management and Reports · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
 
 ### Legal, Risk and Compliance Director
 
 - **Left Menu**: Today · Files · Legal, Compliance and Audit · KVKK and Compliance · System Settings and Parameters · Management and Reports
-- **My Administrative Request · My Other Pages**: Information Security and IT · Indicators and Budget · Human Resources and Administrative Affairs · Customer and Stakeholder · On-Call and Emergency · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
+- **Corporate Services · Role Area Pages**: Information Security and IT · Indicators and Budget · Human Resources and Administrative Affairs · Customer and Stakeholder · On-Call and Emergency · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
 
 ### Legal and Compliance Specialist
 
 - **Left Menu**: Today · Legal, Compliance and Audit · KVKK and Compliance
-- **My Administrative Request · My Other Pages**: Files · On-Call and Emergency · System Settings and Parameters · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
+- **Corporate Services · Role Area Pages**: Files · On-Call and Emergency · System Settings and Parameters · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
 
 ### Risk Specialist
 
 - **Left Menu**: Today · Files · Legal, Compliance and Audit · Audit Trail
-- **My Administrative Request · My Other Pages**: Information Security and IT · Human Resources and Administrative Affairs · On-Call and Emergency · System Settings and Parameters · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
+- **Corporate Services · Role Area Pages**: Information Security and IT · Human Resources and Administrative Affairs · On-Call and Emergency · System Settings and Parameters · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
 
 ### Quality Specialist
 
 - **Left Menu**: Today · Files
-- **My Administrative Request · My Other Pages**: On-Call and Emergency · System Settings and Parameters · Management and Reports · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
+- **Corporate Services · Role Area Pages**: On-Call and Emergency · System Settings and Parameters · Management and Reports · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
 
 ### Strategy and Stakeholder Relations Director
 
 - **Left Menu**: Today · Information Security and IT · Files · Company Register · Customer and Stakeholder · Management and Reports
-- **My Administrative Request · My Other Pages**: Indicators and Budget · Legal, Compliance and Audit · Human Resources and Administrative Affairs · On-Call and Emergency · System Settings and Parameters · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
+- **Corporate Services · Role Area Pages**: Indicators and Budget · Legal, Compliance and Audit · Human Resources and Administrative Affairs · On-Call and Emergency · System Settings and Parameters · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
 
 ### Customer and Stakeholder Development Specialist
 
 - **Left Menu**: Today · Files · Customer and Stakeholder · Insurer Authorised Persons and Approval Addresses
-- **My Administrative Request · My Other Pages**: Legal, Compliance and Audit · On-Call and Emergency · System Settings and Parameters · Management and Reports · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
+- **Corporate Services · Role Area Pages**: Legal, Compliance and Audit · On-Call and Emergency · System Settings and Parameters · Management and Reports · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
 
 ### Stakeholder Management Specialist
 
 - **Left Menu**: Today · Company Register · Customer and Stakeholder
-- **My Administrative Request · My Other Pages**: Files · Indicators and Budget · Legal, Compliance and Audit · On-Call and Emergency · System Settings and Parameters · Management and Reports · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
+- **Corporate Services · Role Area Pages**: Files · Indicators and Budget · Legal, Compliance and Audit · On-Call and Emergency · System Settings and Parameters · Management and Reports · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
 
 ### Technical and Operations Director
 
 - **Left Menu**: Today · On Hold Escalations · Files · Indicators and Budget · System Settings and Parameters · Quotation Performance · Management and Reports
-- **My Administrative Request · My Other Pages**: Legal, Compliance and Audit · Human Resources and Administrative Affairs · On-Call and Emergency · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
+- **Corporate Services · Role Area Pages**: Legal, Compliance and Audit · Human Resources and Administrative Affairs · On-Call and Emergency · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
 
 ### Operations Manager
 
 - **Left Menu**: Today · On Hold Escalations · Files · On-Call and Emergency · Quotation Performance · Management and Reports
-- **My Administrative Request · My Other Pages**: Legal, Compliance and Audit · KVKK and Compliance · Customer and Stakeholder · System Settings and Parameters · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
+- **Corporate Services · Role Area Pages**: Legal, Compliance and Audit · KVKK and Compliance · Customer and Stakeholder · System Settings and Parameters · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
 
 ### File Manager
 
 - **Left Menu**: Today · Files · On-Call and Emergency
-- **My Administrative Request · My Other Pages**: Customer and Stakeholder · System Settings and Parameters · Management and Reports · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries
+- **Corporate Services · Role Area Pages**: Customer and Stakeholder · System Settings and Parameters · Management and Reports · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries
 
 ### Technical Manager
 
 - **Left Menu**: Today · Files · System Settings and Parameters · Management and Reports
-- **My Administrative Request · My Other Pages**: Legal, Compliance and Audit · KVKK and Compliance · On-Call and Emergency · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
+- **Corporate Services · Role Area Pages**: Legal, Compliance and Audit · KVKK and Compliance · On-Call and Emergency · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
 
 ### Technical Specialist
 
 - **Left Menu**: Today · Files · On-Call and Emergency
-- **My Administrative Request · My Other Pages**: Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries
+- **Corporate Services · Role Area Pages**: Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries
 
 ### Site Coordinator
 
 - **Left Menu**: Today · Files · Site
-- **My Administrative Request · My Other Pages**: On-Call and Emergency · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries
+- **Corporate Services · Role Area Pages**: On-Call and Emergency · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries
 
 ### Procurement Specialist
 
 - **Left Menu**: Today · Files
-- **My Administrative Request · My Other Pages**: Legal, Compliance and Audit · On-Call and Emergency · Management and Reports · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
+- **Corporate Services · Role Area Pages**: Legal, Compliance and Audit · On-Call and Emergency · Management and Reports · Meetings · Delegation · Access Request · Periodic Jobs · Training and Academy · Simulation · Catalogues and Dictionaries · Publish Announcement
 
 ## A1 Yacht Owner
 
@@ -120,7 +120,7 @@ Roles: Customer Portal User
 
 ### Home
 
-On this page the Next Step card at the top shows what is expected from you, followed by the actions awaiting your approval and your files; you send a new damage report or maintenance request with the single Request / Report Damage button.
+On this page you first see the task expected from you in the Your Next Task section, then your files in the My Files list. From the Support section you can reach our 24/7 Support Line or report an emergency; rarely needed sections such as My Documents and My Meetings are in the closed Other section. You can send a new damage or maintenance request with the New Request or Report Damage button.
 
 ### File Summary
 
@@ -144,13 +144,13 @@ On this page you manage your personal details, preferred language, communication
 
 ### First Use
 
-1. **Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and offers the Request / Report Damage button.
-2. **Awaiting Your Approval**: Quotations and additional work awaiting your approval are listed here; tap a card to go to the related file.
-3. **My Files**: Your open files are shown here with status colour, progress and next step.
+1. **Your Next Task**: The most urgent task expected from you (for example a quotation or additional work awaiting your approval) is shown here with one sentence and one button; other tasks are listed briefly below it. If nothing is pending, you may use the New Request or Report Damage button.
+2. **My Files**: Your open files are shown here with their status colour and latest status; you can open a file with Open.
+3. **Support**: You can call our 24/7 Support Line from this section with your questions. If there is an emergency on your yacht, you can notify our on-call staff immediately with the Report Emergency button.
 4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
 5. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 6. **Help**: With this button you reach frequently asked questions, guides and the Write to LGM Centre box.
-7. **Emergency**: In an emergency on your yacht, you can notify the on-call staff immediately with the Emergency button in this box or call the 24/7 Support Line.
+7. **Other**: Rarely needed sections such as My Documents, My Authorised Persons and My Meetings are in the closed Other section at the bottom of the page; you may open it by tapping its heading.
 
 ## A2 Yacht Authorised Person
 
@@ -158,7 +158,7 @@ Roles: Customer Portal User
 
 ### Home
 
-On this page you see emergency yacht access requests, the status of your authorisation document, actions awaiting your approval and files.
+On this page you first see emergency yacht access permission requests and the transactions awaiting your approval in the Your Next Task section, then the files in the My Files list. You can reach our 24/7 Support Line from the Support section; the status of your authority document is in the My Authorities box in the closed Other section.
 
 ### My Authorisations
 
@@ -176,8 +176,8 @@ On this page you allow the team to access the yacht for emergency response with 
 
 ### First Use
 
-1. **Emergency Yacht Access Permission**: When yacht access is requested for an emergency response, this card appears at the top; tap the card to go to the permission page.
-2. **Awaiting Your Approval**: Approvals within the scope and limit of your authorisation document are listed here; approvals outside the scope are forwarded to the Yacht Owner.
+1. **Emergency Yacht Access Permission**: When yacht access permission is requested for an emergency response, this card appears at the top of the Your Next Task section; you can go to the permission card with the Review Permission button.
+2. **Your Next Task**: Transactions within the scope and limit of your authority document that await your approval are listed here; approvals above your limit are requested from the yacht owner.
 3. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
 4. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 5. **Help**: With this button you reach frequently asked questions, guides and the Write to LGM Centre box.
@@ -188,7 +188,7 @@ Roles: Corporate Customer User
 
 ### Home
 
-On this page you see the task expected from you in the Next Step card at the top, then in the Fleet and Current Account section your organisation's yachts, open files, service level and monthly reports, the actions awaiting your approval and your files; you object to a monthly report from here within the period.
+On this page you first see the task expected from you and the approvals within your approval limit in the Your Next Task section, then your organisation's open files in the My Files list. Your organisation's yachts, service level and monthly reports are in the Fleet and Current Account box in the closed Other section; you can object to a monthly report there within its period.
 
 ### My Documents
 
@@ -207,9 +207,9 @@ On this page you see your organisation's users, their roles and approval limits;
 
 ### First Use
 
-1. **Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and offers the Request / Report Damage button.
-2. **Fleet and Current Account**: Your organisation's yachts, open files, service level and monthly reports appear here; you object to a report from here within the period.
-3. **Awaiting Your Approval**: Actions within your approval limit are listed here; those exceeding the limit are sent to your organisation's authorised approver.
+1. **Your Next Task**: The most urgent task expected from you is shown here with one sentence and one button; transactions within your approval limit are also listed here, and those above the limit are forwarded to your organisation's authorised approver. If nothing is pending, you may use the New Request or Report Damage button.
+2. **Fleet and Current Account**: Your organisation's yachts, open files, service level and monthly reports are shown in this box in the Other section; you can object to a report here within its period.
+3. **Support**: You can call our 24/7 Support Line from this section with your questions. If there is an emergency on your yacht, you can notify our on-call staff immediately with the Report Emergency button.
 4. **My Files**: Your organisation's open files are shown here with status, progress and next step.
 5. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
 6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
@@ -221,7 +221,7 @@ Roles: Insurance Company User
 
 ### Home
 
-On this page the Next Step card at the top shows the offer awaiting your decision, followed by your work list (pending offers, notifications and files); you open the damage notification and instruction change forms with a button.
+On this page you first see the quotations awaiting your decision in the Your Next Task section, then your notifications and files in the My Files list. You can send a new damage notification with the New Damage Notification or Assignment button; instruction changes, monthly reconciliation reports, the price catalogue and the file map are in the closed Other section.
 
 ### Files
 
@@ -252,7 +252,7 @@ On this page you see your personal details and edit your language preference.
 
 ### First Use
 
-1. **Next Step**: The most urgent offer awaiting your decision is shown here; Review Offer opens its items. If no offer is pending, the card offers the new damage notification button.
+1. **Your Next Task**: The most urgent quotation awaiting your decision is shown here; you can open its items with the button. If no quotation is pending, you may use the New Damage Notification or Assignment button.
 
 ## A5 Insurance Loss Adjuster
 
@@ -260,7 +260,7 @@ Roles: Insurance Company User
 
 ### Home
 
-On this page the Next Step card at the top shows the offer awaiting your decision, followed by invitations awaiting your reply and the files you are assigned to.
+On this page you first see the quotations, part inspections and invitations awaiting your reply in the Your Next Task section, then the files you are assigned to in the My Files list; you can reach our 24/7 Support Line from the Support section.
 
 ### Files
 
@@ -289,9 +289,9 @@ On this page you see your personal details and choose your preferred language.
 
 ### First Use
 
-1. **Next Step**: The most urgent offer awaiting your decision is shown here; Review Offer opens its items. If no offer is pending, the card offers the new damage notification button.
-2. **Awaiting Your Action**: Price quotations awaiting your approval are listed here with remaining time; tap a card to go to the quotation.
-3. **Invitations Awaiting Response**: Witness point, survey and part inspection invitations appear here; you report your attendance on the Invitations page.
+1. **Your Next Task**: The most urgent quotation awaiting your review is shown here; you can open its items with the button. Other quotations are listed briefly below it with their remaining time.
+2. **My Files**: The files you are assigned to are shown here with their status and latest status; you can open a file with Open.
+3. **Invitations Awaiting Response**: Witness point, survey and part inspection invitations appear in the Your Next Task section; you can state your attendance with the I Will Attend or I Will Not Attend button.
 4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
 5. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 6. **Help**: With this button you reach frequently asked questions, guides and the Write to LGM Centre box.
@@ -302,7 +302,7 @@ Roles: Broker, Agent, Yacht Broker, Captain
 
 ### Home
 
-On this page the Next Step card at the top shows what is expected from you (an offer decision or an authority document), followed by a single list of the files you are authorised for, with authority status and progress.
+On this page you first see the task we kindly ask of you (uploading or renewing an authority document) in the Your Next Task section, then the files you are authorised for in the My Files list. From the Support section you can reach our 24/7 Support Line or report an emergency; the Authority Documents page is in the closed Other section.
 
 ### File Details
 
@@ -321,8 +321,8 @@ On this page you see the scope, limit and term of the authority documents receiv
 
 ### First Use
 
-1. **Next Step**: The offer awaiting your decision or the authority document expected from you is shown here; the button takes you to the offer or to the Authority Documents page.
-2. **My Files**: The files you are authorised for appear in a single list with authority status, end date and progress report.
+1. **Your Next Task**: The authority document upload or renewal we kindly ask of you is shown here; the button takes you to the Authority Documents page.
+2. **My Files**: The files you are authorised for are shown in a single list with their status and latest status; the expiry date of the authority document is on the Authority Documents page.
 3. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
 4. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 5. **Help**: With this button you reach frequently asked questions, guides and the Write to LGM Centre box.
@@ -333,7 +333,7 @@ Roles: Firm Authorised Person
 
 ### Home
 
-On this page the Next Step card at the top shows what is expected from you, followed by items awaiting your action and all your work orders in a single list; closed work orders stay collapsed below the list.
+On this page you first see the task expected from you in the Your Next Task section, then your open work orders in the My Jobs list. From the Support section you can reach the 24/7 Support Line or report an emergency; Daily Log, Price Catalogue, Firm, completed work orders and emergency task availability are in the closed Other section.
 
 ### Work Order Details
 
@@ -358,9 +358,9 @@ On this page you see your current account statement (your progress payments and 
 
 ### First Use
 
-1. **Next Step**: The most urgent task expected from you (an emergency call, report, offer or work order reply) is shown here; the button takes you straight to it.
-2. **Awaiting Your Action**: Your work awaiting acceptance, report, quotation and response is listed here with remaining time; tap a card to go to the related work order.
-3. **My Work Orders**: Your open work orders appear in a single list with their status; Open takes you into the work order to complete the next step.
+1. **Your Next Task**: The most urgent task expected from you (emergency call, report, quotation or work order reply) is shown here; the button takes you straight to that task. Other tasks are listed briefly below it.
+2. **Support**: You can call the 24/7 Support Line from this section with your questions; in an emergency please use the Report Emergency button.
+3. **My Jobs**: Your open work orders are shown in a single list with their status and latest status; please open the work order with Open and complete the next step.
 4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
 5. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 6. **Help**: With this button you reach frequently asked questions, guides and the Write to LGM Centre box.
@@ -371,7 +371,7 @@ Roles: Facility Authorised Person
 
 ### Home
 
-On this page the Next Step card at the top shows the item awaiting your reply, followed by permit requests and yachts awaiting release in a single list, the work calendar, and invoices and facility rules in collapsed sections.
+On this page you first see the requests awaiting your reply in the Your Next Task section, then the jobs at your facility and the yachts awaiting delivery in the My Jobs list. From the Support section you can reach our 24/7 Support Line or report an emergency; invoices and facility rules are in the closed Other section.
 
 ### Request Details
 
@@ -393,8 +393,8 @@ On this page you upload your invoices and follow their payment status, and manag
 
 ### First Use
 
-1. **Next Step**: The most urgent request awaiting your reply is shown here; if nothing is pending, the card offers the invoice section.
-2. **My Pending Tasks**: Site access and work permit requests, haul-out appointment requests and yachts awaiting release approval appear here in a single list; a yacht does not leave before release approval.
+1. **Your Next Task**: The most urgent request awaiting your reply is shown here; if no request is pending, you may follow the status of the yachts at your facility in the My Jobs list.
+2. **My Pending Tasks**: Site entry and work permit requests and haul-out appointment requests appear in this box in the Your Next Task section; you can reply with the Grant Permission button or, with a reason, the Do Not Grant button. Yachts awaiting delivery are in the My Jobs list; a yacht does not leave before the delivery approval.
 3. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
 4. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 5. **Help**: With this button you reach frequently asked questions, guides and the Write to LGM Centre box.
@@ -405,7 +405,7 @@ Roles: Supplier User
 
 ### Home
 
-On this page the Next Step card at the top shows what is expected from you, followed by orders awaiting acceptance, quotation requests and upcoming shipments in a single list.
+On this page you first see the task expected from you (order acceptance, quotation or shipment) in the Your Next Task section, then your open orders in the My Jobs list. You can reach the 24/7 Support Line from the Support section; the quotations you sent, completed orders and your invoices are in the closed Other section.
 
 ### Quotation Request
 
@@ -428,8 +428,8 @@ On this page you monitor the payment status of your processed invoices and acces
 
 ### First Use
 
-1. **Next Step**: The most urgent task expected from you (order acceptance, quotation or shipment) is shown here; the button takes you straight to it.
-2. **My Pending Tasks**: Orders awaiting acceptance, quotation requests and orders to ship within 7 days appear here in a single list, most urgent first.
+1. **Your Next Task**: The most urgent task expected from you (order acceptance, quotation or shipment) is shown here; the button takes you straight to it.
+2. **My Jobs**: Your open orders are shown here with delivery place, delivery date and status; orders awaiting acceptance, quotation requests and orders to be shipped are in the Your Next Task section.
 3. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
 4. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 5. **Help**: With this button you reach frequently asked questions, guides and the Write to LGM Centre box.
@@ -440,7 +440,7 @@ Roles: File Manager
 
 ### Today
 
-On this page you see at a glance your work with approaching deadlines, documents ready to send, your file tasks, records awaiting your approval and the status of work orders. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. The calendar shows today and tomorrow and also contains your upcoming meetings; the remaining days open with Show All, and the deadline of a task whose card is already on the Today page is not repeated in the calendar. Training to read, reviews and the transactions you sent for approval start collapsed with a count in their heading; the number of mandatory lessons is shown with a red badge. Long lists show the first 10 records and the rest open with Show All. Your roles are on the Profile page; near miss reporting is on the On-Call and Emergency page and behind the Report Near Miss link in the Report menu of the top bar. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records, and each task card shows with a small badge on behalf of which of your roles it came.
+On this page you see at a glance your work with approaching deadlines, documents ready to send, your file tasks, records awaiting your approval and the status of work orders. All tasks expected from you come in a single Next Tasks list in order of urgency; the badge on each row shows the task type (Urgent, Approval, Action, Task, Deadline) and the first row opens as the Next Task. Returned and My Actions Sent for Approval are separate boxes, and empty boxes are not shown. The calendar shows today and tomorrow and also contains your upcoming meetings; the remaining days open with Show All, and the deadline of a task whose card is already on the Today page is not repeated in the calendar. Training to read, reviews and the transactions you sent for approval start collapsed with a count in their heading; the number of mandatory lessons is shown with a red badge. Long lists show the first 10 records and the rest open with Show All. Your roles are on the Profile page; near miss reporting is on the On-Call and Emergency page and behind the Report Near Miss link in the Report menu of the top bar. Each task appears only once in the list; tasks of the same type are grouped in a single row with their count. Role panels and information sections are gathered in the closed Other Records section at the bottom of the page, each role's panel in a closed box whose heading shows the number of records, and each task card shows with a small badge on behalf of which of your roles it came.
 
 ### My Files
 
@@ -490,11 +490,11 @@ On this page you request, with justification, that the file's priority be downgr
 
 ### First Use
 
-1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
-2. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
-3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
+1. **Your Next Step**: The most urgent task that is not in the Next Tasks list (shift handover, training to read, returned record) is shown here with one sentence and one button; if the task is the first row of the list, the card is not shown separately. If nothing is pending, the card says so and suggests your main work page.
+2. **Next Tasks**: All tasks expected from you are listed here in order of urgency; the badge on each row shows the task type (Urgent, Approval, Action, Task, Deadline), and pressing the button opens the task card below the row.
+3. **Other Records**: Records that do not need immediate action from you (training to read, role panels, recently completed items and reviews) are gathered in the closed Other Records section at the bottom of the page.
 4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
+5. **Corporate Services**: You open leave, expense, travel and your other requests from the Administrative Service Requests box on the Corporate Services page in the top bar and follow their status in the Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are in the Role Area Pages box on the same page.
 6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 7. **Help**: With this button you reach the guides and Information Technology support.
 8. **Delegation**: The role you hold on behalf of another and the end date of the delegation are shown in a single line on the Today page; delegated work appears on the cards with a role badge.
@@ -505,7 +505,7 @@ Roles: Operations Manager
 
 ### Today
 
-On this page you see at a glance your work with approaching deadlines, records awaiting your approval, files awaiting assignment, matters needing intervention, on-call calls, and capacity and file alerts. The Your Next Step card at the top of the page shows the most urgent task expected from you; the boxes come in the order Urgent, Approval, Action, Deadline and Announcement, and an empty box is not shown. The calendar shows today and tomorrow and also contains your upcoming meetings; the remaining days open with Show All, and the deadline of a task whose card is already on the Today page is not repeated in the calendar. Training to read, reviews and the transactions you sent for approval start collapsed with a count in their heading; the number of mandatory lessons is shown with a red badge. Long lists show the first 10 records and the rest open with Show All. Your roles are on the Profile page; near miss reporting is on the On-Call and Emergency page and behind the Report Near Miss link in the Report menu of the top bar. A task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with a count. If you have more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records, and each task card shows with a small badge on behalf of which of your roles it came.
+On this page you see at a glance your work with approaching deadlines, records awaiting your approval, files awaiting assignment, matters needing intervention, on-call calls, and capacity and file alerts. All tasks expected from you come in a single Next Tasks list in order of urgency; the badge on each row shows the task type (Urgent, Approval, Action, Task, Deadline) and the first row opens as the Next Task. Returned and My Actions Sent for Approval are separate boxes, and an empty box is not shown. The calendar shows today and tomorrow and also contains your upcoming meetings; the remaining days open with Show All, and the deadline of a task whose card is already on the Today page is not repeated in the calendar. Training to read, reviews and the transactions you sent for approval start collapsed with a count in their heading; the number of mandatory lessons is shown with a red badge. Long lists show the first 10 records and the rest open with Show All. Your roles are on the Profile page; near miss reporting is on the On-Call and Emergency page and behind the Report Near Miss link in the Report menu of the top bar. A task appears only once in the list; tasks of the same type are grouped in a single row with a count. Role panels and information sections are gathered in the closed Other Records section at the bottom of the page, each role's panel in a closed box whose heading shows the number of records, and each task card shows with a small badge on behalf of which of your roles it came.
 
 ### Supervision Files
 
@@ -547,11 +547,11 @@ On this page you manage the department's file summary, overdue and ownerless tas
 
 ### First Use
 
-1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
-2. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
-3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
+1. **Your Next Step**: The most urgent task that is not in the Next Tasks list (shift handover, training to read, returned record) is shown here with one sentence and one button; if the task is the first row of the list, the card is not shown separately. If nothing is pending, the card says so and suggests your main work page.
+2. **Next Tasks**: All tasks expected from you are listed here in order of urgency; the badge on each row shows the task type (Urgent, Approval, Action, Task, Deadline), and pressing the button opens the task card below the row.
+3. **Other Records**: Records that do not need immediate action from you (training to read, role panels, recently completed items and reviews) are gathered in the closed Other Records section at the bottom of the page.
 4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
+5. **Corporate Services**: You open leave, expense, travel and your other requests from the Administrative Service Requests box on the Corporate Services page in the top bar and follow their status in the Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are in the Role Area Pages box on the same page.
 6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 7. **Help**: With this button you reach the guides and Information Technology support.
 8. **Delegation**: The role you hold on behalf of another and the end date of the delegation are shown in a single line on the Today page; delegated work appears on the cards with a role badge.
@@ -562,7 +562,7 @@ Roles: Technical Specialist
 
 ### Today
 
-On this page you see at a glance your work with approaching deadlines, the status of work orders, your new tasks, records awaiting your approval and file warnings. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. The calendar shows today and tomorrow and also contains your upcoming meetings; the remaining days open with Show All, and the deadline of a task whose card is already on the Today page is not repeated in the calendar. Training to read, reviews and the transactions you sent for approval start collapsed with a count in their heading; the number of mandatory lessons is shown with a red badge. Long lists show the first 10 records and the rest open with Show All. Your roles are on the Profile page; near miss reporting is on the On-Call and Emergency page and behind the Report Near Miss link in the Report menu of the top bar. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records, and each task card shows with a small badge on behalf of which of your roles it came.
+On this page you see at a glance your work with approaching deadlines, the status of work orders, your new tasks, records awaiting your approval and file warnings. All tasks expected from you come in a single Next Tasks list in order of urgency; the badge on each row shows the task type (Urgent, Approval, Action, Task, Deadline) and the first row opens as the Next Task. Returned and My Actions Sent for Approval are separate boxes, and empty boxes are not shown. The calendar shows today and tomorrow and also contains your upcoming meetings; the remaining days open with Show All, and the deadline of a task whose card is already on the Today page is not repeated in the calendar. Training to read, reviews and the transactions you sent for approval start collapsed with a count in their heading; the number of mandatory lessons is shown with a red badge. Long lists show the first 10 records and the rest open with Show All. Your roles are on the Profile page; near miss reporting is on the On-Call and Emergency page and behind the Report Near Miss link in the Report menu of the top bar. Each task appears only once in the list; tasks of the same type are grouped in a single row with their count. Role panels and information sections are gathered in the closed Other Records section at the bottom of the page, each role's panel in a closed box whose heading shows the number of records, and each task card shows with a small badge on behalf of which of your roles it came.
 
 ### My Files
 
@@ -593,11 +593,11 @@ On this page you request, with technical justification, that the file's priority
 
 ### First Use
 
-1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
-2. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
-3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
+1. **Your Next Step**: The most urgent task that is not in the Next Tasks list (shift handover, training to read, returned record) is shown here with one sentence and one button; if the task is the first row of the list, the card is not shown separately. If nothing is pending, the card says so and suggests your main work page.
+2. **Next Tasks**: All tasks expected from you are listed here in order of urgency; the badge on each row shows the task type (Urgent, Approval, Action, Task, Deadline), and pressing the button opens the task card below the row.
+3. **Other Records**: Records that do not need immediate action from you (training to read, role panels, recently completed items and reviews) are gathered in the closed Other Records section at the bottom of the page.
 4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
+5. **Corporate Services**: You open leave, expense, travel and your other requests from the Administrative Service Requests box on the Corporate Services page in the top bar and follow their status in the Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are in the Role Area Pages box on the same page.
 6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 7. **Help**: With this button you reach the guides and Information Technology support.
 8. **Delegation**: The role you hold on behalf of another and the end date of the delegation are shown in a single line on the Today page; delegated work appears on the cards with a role badge.
@@ -608,7 +608,7 @@ Roles: Technical Manager
 
 ### Today
 
-On this page you see at a glance your work with approaching deadlines, the team's work orders, records awaiting your approval, technical opinions requested for complaints and supervision warnings. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. The calendar shows today and tomorrow and also contains your upcoming meetings; the remaining days open with Show All, and the deadline of a task whose card is already on the Today page is not repeated in the calendar. Training to read, reviews and the transactions you sent for approval start collapsed with a count in their heading; the number of mandatory lessons is shown with a red badge. Long lists show the first 10 records and the rest open with Show All. Your roles are on the Profile page; near miss reporting is on the On-Call and Emergency page and behind the Report Near Miss link in the Report menu of the top bar. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records, and each task card shows with a small badge on behalf of which of your roles it came. For Critical and Safety-flagged non-conformities and for Class A release you decide jointly with the Legal, Risk and Compliance Director: the Joint Decision strip shows both offices' decisions, their times and which office has the turn; you conclude the decision proposed by the Director with Approve or with Reject and a reason, and if the two offices decide differently the decision goes to the Deputy General Manager.
+On this page you see at a glance your work with approaching deadlines, the team's work orders, records awaiting your approval, technical opinions requested for complaints and supervision warnings. All tasks expected from you come in a single Next Tasks list in order of urgency; the badge on each row shows the task type (Urgent, Approval, Action, Task, Deadline) and the first row opens as the Next Task. Returned and My Actions Sent for Approval are separate boxes, and empty boxes are not shown. The calendar shows today and tomorrow and also contains your upcoming meetings; the remaining days open with Show All, and the deadline of a task whose card is already on the Today page is not repeated in the calendar. Training to read, reviews and the transactions you sent for approval start collapsed with a count in their heading; the number of mandatory lessons is shown with a red badge. Long lists show the first 10 records and the rest open with Show All. Your roles are on the Profile page; near miss reporting is on the On-Call and Emergency page and behind the Report Near Miss link in the Report menu of the top bar. Each task appears only once in the list; tasks of the same type are grouped in a single row with their count. Role panels and information sections are gathered in the closed Other Records section at the bottom of the page, each role's panel in a closed box whose heading shows the number of records, and each task card shows with a small badge on behalf of which of your roles it came. For Critical and Safety-flagged non-conformities and for Class A release you decide jointly with the Legal, Risk and Compliance Director: the Joint Decision strip shows both offices' decisions, their times and which office has the turn; you conclude the decision proposed by the Director with Approve or with Reject and a reason, and if the two offices decide differently the decision goes to the Deputy General Manager.
 
 ### Supervision Files
 
@@ -620,11 +620,11 @@ On this page you follow the open files of the Technical Department with their te
 
 ### Technical Report Approval
 
-On this page, as the final approval authority, you review the Additional Technical Report written by the Technical Specialist (in older files without a survey package also the technical report), approve it or return it with a reason. In a file with a survey package the LGM Technical Report and the Additional Technical Report of additional scope are created automatically with the joint approval of the package.
+On this page, as the final approval authority, you review the Additional Technical Report written by the Technical Specialist (in older files without a survey package also the technical report), approve it or return it with a reason. In a file with a survey package the LGM Technical Report and the Additional Technical Report of additional scope are created automatically when the Technical Manager approves the package.
 
 ### Scope and Bill of Quantities Approval
 
-On this page, only in older files without a survey package, as the final approval authority you review the scope and quantity bill, approve it or return it with a reason. In a file with a survey package the bill is created with the joint approval of the package.
+On this page, only in older files without a survey package, as the final approval authority you review the scope and quantity bill, approve it or return it with a reason. In a file with a survey package the bill is created when the Technical Manager approves the package.
 
 ### Assignment
 
@@ -665,11 +665,11 @@ On this page you see your planned location and appointments for the next 7 days 
 
 ### First Use
 
-1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
-2. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
-3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
+1. **Your Next Step**: The most urgent task that is not in the Next Tasks list (shift handover, training to read, returned record) is shown here with one sentence and one button; if the task is the first row of the list, the card is not shown separately. If nothing is pending, the card says so and suggests your main work page.
+2. **Next Tasks**: All tasks expected from you are listed here in order of urgency; the badge on each row shows the task type (Urgent, Approval, Action, Task, Deadline), and pressing the button opens the task card below the row.
+3. **Other Records**: Records that do not need immediate action from you (training to read, role panels, recently completed items and reviews) are gathered in the closed Other Records section at the bottom of the page.
 4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
+5. **Corporate Services**: You open leave, expense, travel and your other requests from the Administrative Service Requests box on the Corporate Services page in the top bar and follow their status in the Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are in the Role Area Pages box on the same page.
 6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 7. **Help**: With this button you reach the guides and Information Technology support.
 8. **Delegation**: The role you hold on behalf of another and the end date of the delegation are shown in a single line on the Today page; delegated work appears on the cards with a role badge.
@@ -680,7 +680,7 @@ Roles: Procurement Specialist
 
 ### Today
 
-On this page you see at a glance your procurement work with approaching deadlines, new material requests, orders you sent for approval, procurement warnings and order status. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. The calendar shows today and tomorrow and also contains your upcoming meetings; the remaining days open with Show All, and the deadline of a task whose card is already on the Today page is not repeated in the calendar. Training to read, reviews and the transactions you sent for approval start collapsed with a count in their heading; the number of mandatory lessons is shown with a red badge. Long lists show the first 10 records and the rest open with Show All. Your roles are on the Profile page; near miss reporting is on the On-Call and Emergency page and behind the Report Near Miss link in the Report menu of the top bar. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records, and each task card shows with a small badge on behalf of which of your roles it came.
+On this page you see at a glance your procurement work with approaching deadlines, new material requests, orders you sent for approval, procurement warnings and order status. All tasks expected from you come in a single Next Tasks list in order of urgency; the badge on each row shows the task type (Urgent, Approval, Action, Task, Deadline) and the first row opens as the Next Task. Returned and My Actions Sent for Approval are separate boxes, and empty boxes are not shown. The calendar shows today and tomorrow and also contains your upcoming meetings; the remaining days open with Show All, and the deadline of a task whose card is already on the Today page is not repeated in the calendar. Training to read, reviews and the transactions you sent for approval start collapsed with a count in their heading; the number of mandatory lessons is shown with a red badge. Long lists show the first 10 records and the rest open with Show All. Your roles are on the Profile page; near miss reporting is on the On-Call and Emergency page and behind the Report Near Miss link in the Report menu of the top bar. Each task appears only once in the list; tasks of the same type are grouped in a single row with their count. Role panels and information sections are gathered in the closed Other Records section at the bottom of the page, each role's panel in a closed box whose heading shows the number of records, and each task card shows with a small badge on behalf of which of your roles it came.
 
 ### Material Requests
 
@@ -720,17 +720,17 @@ On this page you follow department indicators, the supplier scorecard and items 
 - **Approve**: The request goes to the list of the Procurement Officer you select.
 - **Return with Reason**: The request with missing technical requirements returns to the Technical Specialist for completion with the justification you will write.
 - **Upload Document**: The file selection opens for uploading the certificate and declaration of conformity.
-- **Send for Technical Check (Site Coordinator or Technical Specialist)**: The receiving record goes for technical check to the list of the Site Coordinator or, if there is none, of the Technical Specialist; the check result is sent to you.
+- **Send for Technical Check (Site Coordinator or Technical Specialist)**: The receipt record goes to the Site Coordinator's list for technical inspection, or to the Technical Specialist if there is no Site Coordinator; the result of the inspection is sent to you. If the Site Coordinator or the Technical Specialist receives the delivery personally, the inspection is completed with a single button, Receive and Accept.
 - **Stop Use and Quarantine**: Use of the part is stopped and it is quarantined; the record is followed on the Source and Risk page.
 - **Save as Reviewed**: The periodic review of the approved parts and equivalents list is recorded.
 
 ### First Use
 
-1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
-2. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
+1. **Your Next Step**: The most urgent task that is not in the Next Tasks list (shift handover, training to read, returned record) is shown here with one sentence and one button; if the task is the first row of the list, the card is not shown separately. If nothing is pending, the card says so and suggests your main work page.
+2. **Next Tasks**: All tasks expected from you are listed here in order of urgency; the badge on each row shows the task type (Urgent, Approval, Action, Task, Deadline), and pressing the button opens the task card below the row.
 3. **My Actions Sent for Approval**: Which authority is reviewing the orders you sent for approval and their remaining time are shown here.
 4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
+5. **Corporate Services**: You open leave, expense, travel and your other requests from the Administrative Service Requests box on the Corporate Services page in the top bar and follow their status in the Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are in the Role Area Pages box on the same page.
 6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 7. **Help**: With this button you reach the guides and Information Technology support.
 8. **Delegation**: The role you hold on behalf of another and the end date of the delegation are shown in a single line on the Today page; delegated work appears on the cards with a role badge.
@@ -741,15 +741,15 @@ Roles: Accounting and Finance Specialist
 
 ### Today
 
-On this tab you see at a glance your work with approaching deadlines, your new tasks, the records awaiting your check or returned to you and the transactions you have sent for approval. The Your Next Step card at the top shows the most urgent task expected from you; boxes come in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. The calendar shows today and tomorrow and also contains your upcoming meetings; the remaining days open with Show All, and the deadline of a task whose card is already on the Today page is not repeated in the calendar. Training to read, reviews and the transactions you sent for approval start collapsed with a count in their heading; the number of mandatory lessons is shown with a red badge. Long lists show the first 10 records and the rest open with Show All. Your roles are on the Profile page; near miss reporting is on the On-Call and Emergency page and behind the Report Near Miss link in the Report menu of the top bar. Your quotation, payment and collection work is in the tabs above; the number in a tab heading shows the work waiting in that tab. The Accounting and Finance Specialist does not approve; on an expense receipt the document check is done with Suitable, and approval rests with the Director and the Deputy General Manager.
+On this tab you see at a glance your work with approaching deadlines, your new tasks, the records awaiting your check or returned to you and the transactions you have sent for approval. All tasks expected from you come in a single Next Tasks list in order of urgency; the badge on each row shows the task type (Urgent, Approval, Action, Task, Deadline) and the first row opens as the Next Task. Returned and My Actions Sent for Approval are separate boxes, and empty boxes are not shown. The calendar shows today and tomorrow and also contains your upcoming meetings; the remaining days open with Show All, and the deadline of a task whose card is already on the Today page is not repeated in the calendar. Training to read, reviews and the transactions you sent for approval start collapsed with a count in their heading; the number of mandatory lessons is shown with a red badge. Long lists show the first 10 records and the rest open with Show All. Your roles are on the Profile page; near miss reporting is on the On-Call and Emergency page and behind the Report Near Miss link in the Report menu of the top bar. Your quotation, payment and collection work is in the tabs above; the number in a tab heading shows the work waiting in that tab. If Accounting and Finance is your twin duty, your main screen is the Today page; the four tabs open from the Accounting and Finance link in the left menu. The Accounting and Finance Specialist does not approve; on an expense receipt the document check is done with Suitable, and approval rests with the Director and the Deputy General Manager.
 
 ### Quotation and Proforma
 
-On this tab your quotation, proforma and invoice information work is listed as cards, and you carry out the insurance approval amount check. You prepare the quotation and the proforma in the file and send them for approval, requesting a justified discount if needed; you send the approved proforma to the accountant, the accountant issues the invoice and you enter the invoice information. In a file with a survey package, an Additional Price Quotation is not prepared manually; a survey work order is issued to the contractor for the additional scope, and the Additional Price Quotation is created automatically once the contractor's additional survey package is approved.
+On this tab your quotation, proforma and invoice information work is listed as cards, and you carry out the insurance approval amount check. When the file is technically closed and the proforma amount equals the approved quotation, the system prepares the proforma and sends it to the accountant, and you only receive a notice; if the amount differs, you prepare the proforma in the file, send it for approval and send the approved proforma to the accountant. You may request a justified discount if needed. The accountant issues the invoice and you enter the invoice information. In a file with a survey package, an Additional Price Quotation is not prepared manually; a survey work order is issued to the contractor for the additional scope, and the Additional Price Quotation is created automatically once the contractor's additional survey package is approved.
 
 ### Payment Preparation
 
-On this tab you manage solution partner and supplier payments, the expense document check, the payment list pre-check, IBAN confirmation, the payment calendar, original receipts and the tax profile. You prepare the payment instruction for work whose progress payment has been verified, add payments to a list and send it for approval. You prepare an urgent payment; the Commercial Affairs Director performs the second check and the Deputy General Manager approves. After approval you pay at the bank and enter the transaction reference.
+On this tab you manage solution partner and supplier payments, the expense document check, the supplier payment list pre-check, IBAN confirmation, the payment calendar, original receipts and the tax profile. You prepare the payment instruction for work whose progress payment has been verified; an approved instruction enters the payment list automatically and the list is not approved separately. You request the urgent payment exception with its justification; the Commercial Affairs Director decides in a single step. When the planned date comes, or at once for an urgent exception, you pay at the bank and enter the transaction reference.
 
 ### Collection and Reconciliation
 
@@ -763,18 +763,18 @@ On this tab you follow and record overdue receivables and written notices, unmat
 - **Open Tab**: The tab with waiting work opens; the record does not change.
 - **Go to Check**: You go to the record awaiting your check; the record does not change.
 - **Match**: The bank transaction you select is matched with the related record.
-- **Confirm**: In the IBAN Confirmation section, your confirmation of the quarantined bank account details by calling back the registered number is recorded; no payment is made to an unconfirmed account.
+- **Confirm**: In the IBAN Confirmation section, only call-back tasks opened under the former arrangement are confirmed; for new accounts, the call-back confirmation is recorded on the Commercial Affairs Director's approval card. No payment is made to an unconfirmed account.
 - **Enter Invoice Details**: The invoice details form opens under the proforma row; the record does not change.
 
 ### First Use
 
-1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
+1. **Your Next Step**: The most urgent task that is not in the Next Tasks list (shift handover, training to read, returned record) is shown here with one sentence and one button; if the task is the first row of the list, the card is not shown separately. If nothing is pending, the card says so and suggests your main work page.
 2. **Tabs**: The Today, Quotation and Proforma, Payment Preparation and Collection and Reconciliation tabs are on a single screen; the number in a tab heading shows the work waiting in that tab.
-3. **Deadline Warnings**: Your work with approaching deadlines is shown here with remaining time and last action time.
+3. **Next Tasks**: All tasks expected from you are listed here in order of urgency; the badge on each row shows the task type (Urgent, Approval, Action, Task, Deadline), and pressing the button opens the task card below the row.
 4. **New Tasks**: Quotation and meeting tasks opened for you are listed here; the button on the card takes you to where the work is done. Quotation, payment and collection work also appears in its own tab.
 5. **My Actions Sent for Approval**: Here you follow which authority is reviewing the work you sent for approval and how long it has been waiting.
 6. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-7. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu (Indicators and Budget, System Settings, Quotation Performance) are also there.
+7. **Corporate Services**: You open leave, expense, travel and your other requests from the Administrative Service Requests box on the Corporate Services page in the top bar and follow their status in the Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu (Indicators and Budget, System Settings, Quotation Performance) are in the Role Area Pages box on the same page.
 8. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 9. **Help**: With this button you reach the guides and Information Technology support.
 
@@ -784,7 +784,7 @@ Roles: Site Coordinator
 
 ### Today
 
-On this page you see at a glance your work with approaching deadlines, work orders at your sites, records awaiting your approval and the day's site plan. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. The calendar shows today and tomorrow and also contains your upcoming meetings; the remaining days open with Show All, and the deadline of a task whose card is already on the Today page is not repeated in the calendar. Training to read, reviews and the transactions you sent for approval start collapsed with a count in their heading; the number of mandatory lessons is shown with a red badge. Long lists show the first 10 records and the rest open with Show All. Your roles are on the Profile page; near miss reporting is on the On-Call and Emergency page and behind the Report Near Miss link in the Report menu of the top bar. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records, and each task card shows with a small badge on behalf of which of your roles it came.
+On this page you see at a glance your work with approaching deadlines, work orders at your sites, records awaiting your approval and the day's site plan. All tasks expected from you come in a single Next Tasks list in order of urgency; the badge on each row shows the task type (Urgent, Approval, Action, Task, Deadline) and the first row opens as the Next Task. Returned and My Actions Sent for Approval are separate boxes, and empty boxes are not shown. The calendar shows today and tomorrow and also contains your upcoming meetings; the remaining days open with Show All, and the deadline of a task whose card is already on the Today page is not repeated in the calendar. Training to read, reviews and the transactions you sent for approval start collapsed with a count in their heading; the number of mandatory lessons is shown with a red badge. Long lists show the first 10 records and the rest open with Show All. Your roles are on the Profile page; near miss reporting is on the On-Call and Emergency page and behind the Report Near Miss link in the Report menu of the top bar. Each task appears only once in the list; tasks of the same type are grouped in a single row with their count. Role panels and information sections are gathered in the closed Other Records section at the bottom of the page, each role's panel in a closed box whose heading shows the number of records, and each task card shows with a small badge on behalf of which of your roles it came.
 
 ### My Sites
 
@@ -822,12 +822,12 @@ On this page you verify the progress and acceptance evidence in the Solution Par
 
 ### First Use
 
-1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
+1. **Your Next Step**: The most urgent task that is not in the Next Tasks list (shift handover, training to read, returned record) is shown here with one sentence and one button; if the task is the first row of the list, the card is not shown separately. If nothing is pending, the card says so and suggests your main work page.
 2. **Stop Work**: In serious and imminent danger you stop the work with this button; the relevant managers are notified immediately.
-3. **Deadline Warnings**: Your work with approaching deadlines is shown here with remaining time and last action time.
-4. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
+3. **Next Tasks**: All tasks expected from you are listed here in order of urgency; the badge on each row shows the task type (Urgent, Approval, Action, Task, Deadline), and pressing the button opens the task card below the row.
+4. **Other Records**: Records that do not need immediate action from you (training to read, role panels, recently completed items and reviews) are gathered in the closed Other Records section at the bottom of the page.
 5. **Pages**: You move between pages with this menu at the bottom.
-6. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
+6. **Corporate Services**: You open leave, expense, travel and your other requests from the Administrative Service Requests box on the Corporate Services page in the top bar and follow their status in the Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are in the Role Area Pages box on the same page.
 7. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 8. **Help**: With this button you reach the guides and Information Technology support.
 
@@ -837,7 +837,7 @@ Roles: Commercial Affairs Director
 
 ### Today
 
-On this page you see at a glance your work with approaching deadlines, records awaiting your final approval, quotation deadline warnings and financial early warnings. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. The calendar shows today and tomorrow and also contains your upcoming meetings; the remaining days open with Show All, and the deadline of a task whose card is already on the Today page is not repeated in the calendar. Training to read, reviews and the transactions you sent for approval start collapsed with a count in their heading; the number of mandatory lessons is shown with a red badge. Long lists show the first 10 records and the rest open with Show All. Your roles are on the Profile page; near miss reporting is on the On-Call and Emergency page and behind the Report Near Miss link in the Report menu of the top bar. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records, and each task card shows with a small badge on behalf of which of your roles it came.
+On this page you see at a glance your work with approaching deadlines, records awaiting your final approval, quotation deadline warnings and financial early warnings. All tasks expected from you come in a single Next Tasks list in order of urgency; the badge on each row shows the task type (Urgent, Approval, Action, Task, Deadline) and the first row opens as the Next Task. Returned and My Actions Sent for Approval are separate boxes, and empty boxes are not shown. The calendar shows today and tomorrow and also contains your upcoming meetings; the remaining days open with Show All, and the deadline of a task whose card is already on the Today page is not repeated in the calendar. Training to read, reviews and the transactions you sent for approval start collapsed with a count in their heading; the number of mandatory lessons is shown with a red badge. Long lists show the first 10 records and the rest open with Show All. Your roles are on the Profile page; near miss reporting is on the On-Call and Emergency page and behind the Report Near Miss link in the Report menu of the top bar. Each task appears only once in the list; tasks of the same type are grouped in a single row with their count. Role panels and information sections are gathered in the closed Other Records section at the bottom of the page, each role's panel in a closed box whose heading shows the number of records, and each task card shows with a small badge on behalf of which of your roles it came.
 
 ### Approval Details
 
@@ -866,12 +866,12 @@ On this page you follow quotation conversion, budget and collection indicators, 
 
 ### First Use
 
-1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
-2. **Deadline Warnings**: Your work with approaching deadlines is shown here with remaining time and last action time.
-3. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
+1. **Your Next Step**: The most urgent task that is not in the Next Tasks list (shift handover, training to read, returned record) is shown here with one sentence and one button; if the task is the first row of the list, the card is not shown separately. If nothing is pending, the card says so and suggests your main work page.
+2. **Next Tasks**: All tasks expected from you are listed here in order of urgency; the badge on each row shows the task type (Urgent, Approval, Action, Task, Deadline), and pressing the button opens the task card below the row.
+3. **Other Records**: Records that do not need immediate action from you (training to read, role panels, recently completed items and reviews) are gathered in the closed Other Records section at the bottom of the page.
 4. **Financial Early Warnings**: Gross contribution, budget overrun, customer limit and overdue receivable warnings appear here.
 5. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-6. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
+6. **Corporate Services**: You open leave, expense, travel and your other requests from the Administrative Service Requests box on the Corporate Services page in the top bar and follow their status in the Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are in the Role Area Pages box on the same page.
 7. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 8. **Help**: With this button you reach the guides and Information Technology support.
 
@@ -881,7 +881,7 @@ Roles: Human Resources Specialist
 
 ### Today
 
-On this page you see at a glance your work with approaching deadlines, leave requests awaiting balance check and the status of the actions you sent for approval. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. The calendar shows today and tomorrow and also contains your upcoming meetings; the remaining days open with Show All, and the deadline of a task whose card is already on the Today page is not repeated in the calendar. Training to read, reviews and the transactions you sent for approval start collapsed with a count in their heading; the number of mandatory lessons is shown with a red badge. Long lists show the first 10 records and the rest open with Show All. Your roles are on the Profile page; near miss reporting is on the On-Call and Emergency page and behind the Report Near Miss link in the Report menu of the top bar. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records, and each task card shows with a small badge on behalf of which of your roles it came.
+On this page you see at a glance your work with approaching deadlines, leave requests awaiting balance check and the status of the actions you sent for approval. All tasks expected from you come in a single Next Tasks list in order of urgency; the badge on each row shows the task type (Urgent, Approval, Action, Task, Deadline) and the first row opens as the Next Task. Returned and My Actions Sent for Approval are separate boxes, and empty boxes are not shown. The calendar shows today and tomorrow and also contains your upcoming meetings; the remaining days open with Show All, and the deadline of a task whose card is already on the Today page is not repeated in the calendar. Training to read, reviews and the transactions you sent for approval start collapsed with a count in their heading; the number of mandatory lessons is shown with a red badge. Long lists show the first 10 records and the rest open with Show All. Your roles are on the Profile page; near miss reporting is on the On-Call and Emergency page and behind the Report Near Miss link in the Report menu of the top bar. Each task appears only once in the list; tasks of the same type are grouped in a single row with their count. Role panels and information sections are gathered in the closed Other Records section at the bottom of the page, each role's panel in a closed box whose heading shows the number of records, and each task card shows with a small badge on behalf of which of your roles it came.
 
 ### Leave Check
 
@@ -908,12 +908,12 @@ On this page you follow the month-end timesheet and the scorecard period, close 
 
 ### First Use
 
-1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
-2. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
+1. **Your Next Step**: The most urgent task that is not in the Next Tasks list (shift handover, training to read, returned record) is shown here with one sentence and one button; if the task is the first row of the list, the card is not shown separately. If nothing is pending, the card says so and suggests your main work page.
+2. **Next Tasks**: All tasks expected from you are listed here in order of urgency; the badge on each row shows the task type (Urgent, Approval, Action, Task, Deadline), and pressing the button opens the task card below the row.
 3. **Leave Requests Awaiting Balance Check**: Leave requests awaiting your check are listed here; tap a card to go to the Leave Check page.
 4. **My Actions Sent for Approval**: Which authority is reviewing the work you sent and how long it has been waiting are shown here.
 5. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-6. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
+6. **Corporate Services**: You open leave, expense, travel and your other requests from the Administrative Service Requests box on the Corporate Services page in the top bar and follow their status in the Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are in the Role Area Pages box on the same page.
 7. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 8. **Help**: With this button you reach the guides and Information Technology support.
 
@@ -923,11 +923,11 @@ Roles: Administrative Affairs Specialist
 
 ### Today
 
-On this page you see your work with approaching deadlines, new administrative requests you need to register, and purchase requests you sent for approval and that were returned. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. The calendar shows today and tomorrow and also contains your upcoming meetings; the remaining days open with Show All, and the deadline of a task whose card is already on the Today page is not repeated in the calendar. Training to read, reviews and the transactions you sent for approval start collapsed with a count in their heading; the number of mandatory lessons is shown with a red badge. Long lists show the first 10 records and the rest open with Show All. Your roles are on the Profile page; near miss reporting is on the On-Call and Emergency page and behind the Report Near Miss link in the Report menu of the top bar. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records, and each task card shows with a small badge on behalf of which of your roles it came.
+On this page you see your work with approaching deadlines, new administrative requests you need to register, and purchase requests you sent for approval and that were returned. All tasks expected from you come in a single Next Tasks list in order of urgency; the badge on each row shows the task type (Urgent, Approval, Action, Task, Deadline) and the first row opens as the Next Task. Returned and My Actions Sent for Approval are separate boxes, and empty boxes are not shown. The calendar shows today and tomorrow and also contains your upcoming meetings; the remaining days open with Show All, and the deadline of a task whose card is already on the Today page is not repeated in the calendar. Training to read, reviews and the transactions you sent for approval start collapsed with a count in their heading; the number of mandatory lessons is shown with a red badge. Long lists show the first 10 records and the rest open with Show All. Your roles are on the Profile page; near miss reporting is on the On-Call and Emergency page and behind the Report Near Miss link in the Report menu of the top bar. Each task appears only once in the list; tasks of the same type are grouped in a single row with their count. Role panels and information sections are gathered in the closed Other Records section at the bottom of the page, each role's panel in a closed box whose heading shows the number of records, and each task card shows with a small badge on behalf of which of your roles it came.
 
 ### Requests
 
-On this page you see the administrative requests, travel reservations and orders awaiting delivery entry that wait for you in a single Pending Requests list, the most urgent at the top; you prepare the purchase request with technical specification, quantity and price cards in the form opened with the Process button on the row.
+On this page you see the administrative requests, travel reservations and orders awaiting delivery entry that are waiting for you in a single Pending Requests list, with the most urgent at the top. You prepare a purchase request in the form opened with the Process button on the row, with the technical specification, quantity and price card; in the same form you select the price card, enter the planned delivery date and send the order for approval (request and order in one form). An order within the threshold and the budget, placed with a supplier whose bank account is confirmed, is approved automatically.
 
 ### Order Preparation
 
@@ -967,12 +967,12 @@ On this page you follow office service contracts and send renewal or termination
 
 ### First Use
 
-1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
-2. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
+1. **Your Next Step**: The most urgent task that is not in the Next Tasks list (shift handover, training to read, returned record) is shown here with one sentence and one button; if the task is the first row of the list, the card is not shown separately. If nothing is pending, the card says so and suggests your main work page.
+2. **Next Tasks**: All tasks expected from you are listed here in order of urgency; the badge on each row shows the task type (Urgent, Approval, Action, Task, Deadline), and pressing the button opens the task card below the row.
 3. **Pending Requests**: Administrative requests, travel reservations and orders awaiting delivery entry that wait for you appear in a single list, the most urgent at the top; the form of a request to be prepared opens with Process, and you are expected to register it within 8 hours.
 4. **My Actions Sent for Approval**: Which authority is reviewing the purchase requests you sent and how long they have been waiting are shown here.
 5. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-6. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
+6. **Corporate Services**: You open leave, expense, travel and your other requests from the Administrative Service Requests box on the Corporate Services page in the top bar and follow their status in the Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are in the Role Area Pages box on the same page.
 7. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 8. **Help**: With this button you reach the guides and Information Technology support.
 
@@ -982,7 +982,7 @@ Roles: IT Specialist
 
 ### Today
 
-On this page you see your support work with approaching deadlines, the unit mailbox, the queue summary and the account recovery requests you sent for approval. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. The calendar shows today and tomorrow and also contains your upcoming meetings; the remaining days open with Show All, and the deadline of a task whose card is already on the Today page is not repeated in the calendar. Training to read, reviews and the transactions you sent for approval start collapsed with a count in their heading; the number of mandatory lessons is shown with a red badge. Long lists show the first 10 records and the rest open with Show All. Your roles are on the Profile page; near miss reporting is on the On-Call and Emergency page and behind the Report Near Miss link in the Report menu of the top bar. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records, and each task card shows with a small badge on behalf of which of your roles it came.
+On this page you see your support work with approaching deadlines, the unit mailbox, the queue summary and the account recovery requests you sent for approval. All tasks expected from you come in a single Next Tasks list in order of urgency; the badge on each row shows the task type (Urgent, Approval, Action, Task, Deadline) and the first row opens as the Next Task. Returned and My Actions Sent for Approval are separate boxes, and empty boxes are not shown. The calendar shows today and tomorrow and also contains your upcoming meetings; the remaining days open with Show All, and the deadline of a task whose card is already on the Today page is not repeated in the calendar. Training to read, reviews and the transactions you sent for approval start collapsed with a count in their heading; the number of mandatory lessons is shown with a red badge. Long lists show the first 10 records and the rest open with Show All. Your roles are on the Profile page; near miss reporting is on the On-Call and Emergency page and behind the Report Near Miss link in the Report menu of the top bar. Each task appears only once in the list; tasks of the same type are grouped in a single row with their count. Role panels and information sections are gathered in the closed Other Records section at the bottom of the page, each role's panel in a closed box whose heading shows the number of records, and each task card shows with a small badge on behalf of which of your roles it came.
 
 ### Support Queue
 
@@ -1036,12 +1036,12 @@ On this page you implement access review decisions, carry out access closure and
 
 ### First Use
 
-1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
-2. **Deadline Warnings**: Support work with approaching deadlines is shown here with remaining time and last action time.
+1. **Your Next Step**: The most urgent task that is not in the Next Tasks list (shift handover, training to read, returned record) is shown here with one sentence and one button; if the task is the first row of the list, the card is not shown separately. If nothing is pending, the card says so and suggests your main work page.
+2. **Next Tasks**: All tasks expected from you are listed here in order of urgency; the badge on each row shows the task type (Urgent, Approval, Action, Task, Deadline), and pressing the button opens the task card below the row.
 3. **Queue Summary**: Open support requests are summarised here by level with their nearest deadlines.
 4. **My Actions Sent for Approval**: Which authority is reviewing the account recovery requests you sent and how long they have been waiting are shown here.
 5. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-6. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
+6. **Corporate Services**: You open leave, expense, travel and your other requests from the Administrative Service Requests box on the Corporate Services page in the top bar and follow their status in the Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are in the Role Area Pages box on the same page.
 7. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 8. **Help**: With this button you reach the guides and Information Technology support.
 
@@ -1051,7 +1051,7 @@ Roles: Stakeholder Management Specialist
 
 ### Today
 
-On this page you see at a glance your work with approaching deadlines, records awaiting your action, actions you sent for approval and the registry summary. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. The calendar shows today and tomorrow and also contains your upcoming meetings; the remaining days open with Show All, and the deadline of a task whose card is already on the Today page is not repeated in the calendar. Training to read, reviews and the transactions you sent for approval start collapsed with a count in their heading; the number of mandatory lessons is shown with a red badge. Long lists show the first 10 records and the rest open with Show All. Your roles are on the Profile page; near miss reporting is on the On-Call and Emergency page and behind the Report Near Miss link in the Report menu of the top bar. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records, and each task card shows with a small badge on behalf of which of your roles it came.
+On this page you see at a glance your work with approaching deadlines, records awaiting your action, actions you sent for approval and the registry summary. All tasks expected from you come in a single Next Tasks list in order of urgency; the badge on each row shows the task type (Urgent, Approval, Action, Task, Deadline) and the first row opens as the Next Task. Returned and My Actions Sent for Approval are separate boxes, and empty boxes are not shown. The calendar shows today and tomorrow and also contains your upcoming meetings; the remaining days open with Show All, and the deadline of a task whose card is already on the Today page is not repeated in the calendar. Training to read, reviews and the transactions you sent for approval start collapsed with a count in their heading; the number of mandatory lessons is shown with a red badge. Long lists show the first 10 records and the rest open with Show All. Your roles are on the Profile page; near miss reporting is on the On-Call and Emergency page and behind the Report Near Miss link in the Report menu of the top bar. Each task appears only once in the list; tasks of the same type are grouped in a single row with their count. Role panels and information sections are gathered in the closed Other Records section at the bottom of the page, each role's panel in a closed box whose heading shows the number of records, and each task card shows with a small badge on behalf of which of your roles it came.
 
 ### Application and Registration
 
@@ -1059,7 +1059,7 @@ On this page you check the details of the applications assigned to you, carry ou
 
 ### Application and Preliminary Review
 
-On this page you distribute applications to the Registry Officer, carry out the completeness check, collect opinions from units and prepare the decision proposal.
+On this page you assign applications to the Stakeholder Management Specialist, check completeness and collect opinions from the units; you prepare the decision proposal and the company's disciplines on the same screen (Decide on the Application) and send them for a single approval.
 
 ### Network Admission and Activation
 
@@ -1117,12 +1117,12 @@ On this page you conclude the work you carry out on behalf of others in line wit
 
 ### First Use
 
-1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
-2. **Awaiting Your Action**: Applications, confirmation requests and notices assigned to you are listed here; tap a card to go to the related page.
-3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
+1. **Your Next Step**: The most urgent task that is not in the Next Tasks list (shift handover, training to read, returned record) is shown here with one sentence and one button; if the task is the first row of the list, the card is not shown separately. If nothing is pending, the card says so and suggests your main work page.
+2. **Next Tasks**: All tasks expected from you are listed here in order of urgency; the badge on each row shows the task type (Urgent, Approval, Action, Task, Deadline), and pressing the button opens the task card below the row.
+3. **Other Records**: Records that do not need immediate action from you (training to read, role panels, recently completed items and reviews) are gathered in the closed Other Records section at the bottom of the page.
 4. **My Actions Sent for Approval**: Which authority is reviewing the records you sent and how long they have been waiting are shown here.
 5. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-6. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
+6. **Corporate Services**: You open leave, expense, travel and your other requests from the Administrative Service Requests box on the Corporate Services page in the top bar and follow their status in the Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are in the Role Area Pages box on the same page.
 7. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 8. **Help**: With this button you reach the guides and Information Technology support.
 
@@ -1132,7 +1132,7 @@ Roles: Strategy and Stakeholder Relations Director
 
 ### Today
 
-On this page you see at a glance emergencies, reputational risk, your work with approaching deadlines, records awaiting your approval and action, reports sent for your review and your team's deadline status. The Your Next Step card at the top of the page shows the most urgent task expected from you; the boxes come in the order Urgent, Approval, Action, Deadline and Announcement, and an empty box is not shown. The calendar shows today and tomorrow and also contains your upcoming meetings; the remaining days open with Show All, and the deadline of a task whose card is already on the Today page is not repeated in the calendar. Training to read, reviews and the transactions you sent for approval start collapsed with a count in their heading; the number of mandatory lessons is shown with a red badge. Long lists show the first 10 records and the rest open with Show All. Your roles are on the Profile page; near miss reporting is on the On-Call and Emergency page and behind the Report Near Miss link in the Report menu of the top bar. A task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with a count. If you have more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records, and each task card shows with a small badge on behalf of which of your roles it came.
+On this page you see at a glance emergencies, reputational risk, your work with approaching deadlines, records awaiting your approval and action, reports sent for your review and your team's deadline status. All tasks expected from you come in a single Next Tasks list in order of urgency; the badge on each row shows the task type (Urgent, Approval, Action, Task, Deadline) and the first row opens as the Next Task. Returned and My Actions Sent for Approval are separate boxes, and an empty box is not shown. The calendar shows today and tomorrow and also contains your upcoming meetings; the remaining days open with Show All, and the deadline of a task whose card is already on the Today page is not repeated in the calendar. Training to read, reviews and the transactions you sent for approval start collapsed with a count in their heading; the number of mandatory lessons is shown with a red badge. Long lists show the first 10 records and the rest open with Show All. Your roles are on the Profile page; near miss reporting is on the On-Call and Emergency page and behind the Report Near Miss link in the Report menu of the top bar. A task appears only once in the list; tasks of the same type are grouped in a single row with a count. Role panels and information sections are gathered in the closed Other Records section at the bottom of the page, each role's panel in a closed box whose heading shows the number of records, and each task card shows with a small badge on behalf of which of your roles it came.
 
 ### Approvals
 
@@ -1201,11 +1201,11 @@ On this page you conclude the work you carry out on behalf of others in line wit
 
 ### First Use
 
-1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
-2. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
-3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
+1. **Your Next Step**: The most urgent task that is not in the Next Tasks list (shift handover, training to read, returned record) is shown here with one sentence and one button; if the task is the first row of the list, the card is not shown separately. If nothing is pending, the card says so and suggests your main work page.
+2. **Next Tasks**: All tasks expected from you are listed here in order of urgency; the badge on each row shows the task type (Urgent, Approval, Action, Task, Deadline), and pressing the button opens the task card below the row.
+3. **Other Records**: Records that do not need immediate action from you (training to read, role panels, recently completed items and reviews) are gathered in the closed Other Records section at the bottom of the page.
 4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
+5. **Corporate Services**: You open leave, expense, travel and your other requests from the Administrative Service Requests box on the Corporate Services page in the top bar and follow their status in the Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are in the Role Area Pages box on the same page.
 6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 7. **Help**: With this button you reach the guides and Information Technology support.
 8. **Delegation**: The role you hold on behalf of another and the end date of the delegation are shown in a single line on the Today page; the department work you carry out on behalf of another appears on the cards with a role badge and is gathered on the Delegation page.
@@ -1216,7 +1216,7 @@ Roles: Technical and Operations Director
 
 ### Today
 
-On this page you see at a glance emergencies, your work with approaching deadlines, records awaiting your approval and action, reports submitted for your review and your team's deadline status. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. The calendar shows today and tomorrow and also contains your upcoming meetings; the remaining days open with Show All, and the deadline of a task whose card is already on the Today page is not repeated in the calendar. Training to read, reviews and the transactions you sent for approval start collapsed with a count in their heading; the number of mandatory lessons is shown with a red badge. Long lists show the first 10 records and the rest open with Show All. Your roles are on the Profile page; near miss reporting is on the On-Call and Emergency page and behind the Report Near Miss link in the Report menu of the top bar. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records, and each task card shows with a small badge on behalf of which of your roles it came.
+On this page you see at a glance emergencies, your work with approaching deadlines, records awaiting your approval and action, reports submitted for your review and your team's deadline status. All tasks expected from you come in a single Next Tasks list in order of urgency; the badge on each row shows the task type (Urgent, Approval, Action, Task, Deadline) and the first row opens as the Next Task. Returned and My Actions Sent for Approval are separate boxes, and empty boxes are not shown. The calendar shows today and tomorrow and also contains your upcoming meetings; the remaining days open with Show All, and the deadline of a task whose card is already on the Today page is not repeated in the calendar. Training to read, reviews and the transactions you sent for approval start collapsed with a count in their heading; the number of mandatory lessons is shown with a red badge. Long lists show the first 10 records and the rest open with Show All. Your roles are on the Profile page; near miss reporting is on the On-Call and Emergency page and behind the Report Near Miss link in the Report menu of the top bar. Each task appears only once in the list; tasks of the same type are grouped in a single row with their count. Role panels and information sections are gathered in the closed Other Records section at the bottom of the page, each role's panel in a closed box whose heading shows the number of records, and each task card shows with a small badge on behalf of which of your roles it came.
 
 ### Decisions
 
@@ -1258,11 +1258,11 @@ On this page you conclude the work you carry out on behalf of others in line wit
 
 ### First Use
 
-1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
-2. **Awaiting Your Approval**: Records awaiting your approval are listed here; tap a card to go to the related page.
-3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
+1. **Your Next Step**: The most urgent task that is not in the Next Tasks list (shift handover, training to read, returned record) is shown here with one sentence and one button; if the task is the first row of the list, the card is not shown separately. If nothing is pending, the card says so and suggests your main work page.
+2. **Next Tasks**: All tasks expected from you are listed here in order of urgency; the badge on each row shows the task type (Urgent, Approval, Action, Task, Deadline), and pressing the button opens the task card below the row.
+3. **Other Records**: Records that do not need immediate action from you (training to read, role panels, recently completed items and reviews) are gathered in the closed Other Records section at the bottom of the page.
 4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
+5. **Corporate Services**: You open leave, expense, travel and your other requests from the Administrative Service Requests box on the Corporate Services page in the top bar and follow their status in the Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are in the Role Area Pages box on the same page.
 6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 7. **Help**: With this button you reach the guides and Information Technology support.
 8. **Delegation**: The role you hold on behalf of another and the end date of the delegation are shown in a single line on the Today page; delegated work appears on the cards with a role badge and is gathered on the Delegation page.
@@ -1273,7 +1273,7 @@ Roles: Quality Specialist
 
 ### Today
 
-On this page you see at a glance your inspections with approaching deadlines, your checkpoints, records awaiting your decision and the status of the work you sent. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. The calendar shows today and tomorrow and also contains your upcoming meetings; the remaining days open with Show All, and the deadline of a task whose card is already on the Today page is not repeated in the calendar. Training to read, reviews and the transactions you sent for approval start collapsed with a count in their heading; the number of mandatory lessons is shown with a red badge. Long lists show the first 10 records and the rest open with Show All. Your roles are on the Profile page; near miss reporting is on the On-Call and Emergency page and behind the Report Near Miss link in the Report menu of the top bar. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records, and each task card shows with a small badge on behalf of which of your roles it came.
+On this page you see at a glance your inspections with approaching deadlines, your checkpoints, records awaiting your decision and the status of the work you sent. All tasks expected from you come in a single Next Tasks list in order of urgency; the badge on each row shows the task type (Urgent, Approval, Action, Task, Deadline) and the first row opens as the Next Task. Returned and My Actions Sent for Approval are separate boxes, and empty boxes are not shown. The calendar shows today and tomorrow and also contains your upcoming meetings; the remaining days open with Show All, and the deadline of a task whose card is already on the Today page is not repeated in the calendar. Training to read, reviews and the transactions you sent for approval start collapsed with a count in their heading; the number of mandatory lessons is shown with a red badge. Long lists show the first 10 records and the rest open with Show All. Your roles are on the Profile page; near miss reporting is on the On-Call and Emergency page and behind the Report Near Miss link in the Report menu of the top bar. Each task appears only once in the list; tasks of the same type are grouped in a single row with their count. Role panels and information sections are gathered in the closed Other Records section at the bottom of the page, each role's panel in a closed box whose heading shows the number of records, and each task card shows with a small badge on behalf of which of your roles it came.
 
 ### Inspection
 
@@ -1331,11 +1331,11 @@ On this page you carry out the checkpoints and re-inspections assigned to you on
 
 ### First Use
 
-1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
-2. **Awaiting Your Approval**: Inspections awaiting your decision are listed here; tap a card to go to the related page.
-3. **Deadline Warnings**: Inspections with approaching deadlines are shown here with remaining time and last action time.
+1. **Your Next Step**: The most urgent task that is not in the Next Tasks list (shift handover, training to read, returned record) is shown here with one sentence and one button; if the task is the first row of the list, the card is not shown separately. If nothing is pending, the card says so and suggests your main work page.
+2. **Next Tasks**: All tasks expected from you are listed here in order of urgency; the badge on each row shows the task type (Urgent, Approval, Action, Task, Deadline), and pressing the button opens the task card below the row.
+3. **Other Records**: Records that do not need immediate action from you (training to read, role panels, recently completed items and reviews) are gathered in the closed Other Records section at the bottom of the page.
 4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
+5. **Corporate Services**: You open leave, expense, travel and your other requests from the Administrative Service Requests box on the Corporate Services page in the top bar and follow their status in the Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are in the Role Area Pages box on the same page.
 6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 7. **Help**: With this button you reach the guides and Information Technology support.
 8. **Delegation**: The role you hold on behalf of another and the end date of the delegation are shown in a single line on the Today page; delegated work appears on the cards with a role badge and is gathered on the Delegation page.
@@ -1346,7 +1346,7 @@ Roles: Risk Specialist
 
 ### Today
 
-On this page you see at a glance emergencies, your work with approaching deadlines, work permit warnings and the day's OHS tasks. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. The calendar shows today and tomorrow and also contains your upcoming meetings; the remaining days open with Show All, and the deadline of a task whose card is already on the Today page is not repeated in the calendar. Training to read, reviews and the transactions you sent for approval start collapsed with a count in their heading; the number of mandatory lessons is shown with a red badge. Long lists show the first 10 records and the rest open with Show All. Your roles are on the Profile page; near miss reporting is on the On-Call and Emergency page and behind the Report Near Miss link in the Report menu of the top bar. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records, and each task card shows with a small badge on behalf of which of your roles it came.
+On this page you see at a glance emergencies, your work with approaching deadlines, work permit warnings and the day's OHS tasks. All tasks expected from you come in a single Next Tasks list in order of urgency; the badge on each row shows the task type (Urgent, Approval, Action, Task, Deadline) and the first row opens as the Next Task. Returned and My Actions Sent for Approval are separate boxes, and empty boxes are not shown. The calendar shows today and tomorrow and also contains your upcoming meetings; the remaining days open with Show All, and the deadline of a task whose card is already on the Today page is not repeated in the calendar. Training to read, reviews and the transactions you sent for approval start collapsed with a count in their heading; the number of mandatory lessons is shown with a red badge. Long lists show the first 10 records and the rest open with Show All. Your roles are on the Profile page; near miss reporting is on the On-Call and Emergency page and behind the Report Near Miss link in the Report menu of the top bar. Each task appears only once in the list; tasks of the same type are grouped in a single row with their count. Role panels and information sections are gathered in the closed Other Records section at the bottom of the page, each role's panel in a closed box whose heading shows the number of records, and each task card shows with a small badge on behalf of which of your roles it came.
 
 ### Work Permit Tracking
 
@@ -1420,12 +1420,12 @@ On this page you conclude the work of the role you deputise for with the "On Beh
 
 ### First Use
 
-1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
+1. **Your Next Step**: The most urgent task that is not in the Next Tasks list (shift handover, training to read, returned record) is shown here with one sentence and one button; if the task is the first row of the list, the card is not shown separately. If nothing is pending, the card says so and suggests your main work page.
 2. **Stop Work**: In serious and imminent danger you stop the work with this button; the relevant managers are notified immediately.
-3. **Deadline Warnings**: Your work with approaching deadlines is shown here with remaining time and last action time.
+3. **Next Tasks**: All tasks expected from you are listed here in order of urgency; the badge on each row shows the task type (Urgent, Approval, Action, Task, Deadline), and pressing the button opens the task card below the row.
 4. **Work Permit Tracking**: Work without an uploaded permit document or with an expired permit appears here as a warning; tap a card to start follow-up.
 5. **Pages**: You move between pages with this menu; on the phone the menu is at the bottom, in the web view on the left.
-6. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
+6. **Corporate Services**: You open leave, expense, travel and your other requests from the Administrative Service Requests box on the Corporate Services page in the top bar and follow their status in the Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are in the Role Area Pages box on the same page.
 7. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 8. **Help**: With this button you reach the guides and Information Technology support.
 9. **Delegation**: The role you hold on behalf of another and the end date of the delegation are shown in a single line on the Today page; delegated work appears on the cards with a role badge and is gathered on the Delegation page.
@@ -1436,7 +1436,7 @@ Roles: Legal, Risk and Compliance Director
 
 ### Today
 
-On this page you see at a glance urgent quality, safety, data and seizure incidents, your decisions with approaching deadlines, records awaiting your approval and opinion, reports awaiting your review and your team's deadline status. The Your Next Step card at the top of the page shows the most urgent task expected from you; the boxes come in the order Urgent, Approval, Action, Deadline and Announcement, and an empty box is not shown. The calendar shows today and tomorrow and also contains your upcoming meetings; the remaining days open with Show All, and the deadline of a task whose card is already on the Today page is not repeated in the calendar. Training to read, reviews and the transactions you sent for approval start collapsed with a count in their heading; the number of mandatory lessons is shown with a red badge. Long lists show the first 10 records and the rest open with Show All. Your roles are on the Profile page; near miss reporting is on the On-Call and Emergency page and behind the Report Near Miss link in the Report menu of the top bar. A task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with a count. If you have more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records, and each task card shows with a small badge on behalf of which of your roles it came.
+On this page you see at a glance urgent quality, safety, data and seizure incidents, your decisions with approaching deadlines, records awaiting your approval and opinion, reports awaiting your review and your team's deadline status. All tasks expected from you come in a single Next Tasks list in order of urgency; the badge on each row shows the task type (Urgent, Approval, Action, Task, Deadline) and the first row opens as the Next Task. Returned and My Actions Sent for Approval are separate boxes, and an empty box is not shown. The calendar shows today and tomorrow and also contains your upcoming meetings; the remaining days open with Show All, and the deadline of a task whose card is already on the Today page is not repeated in the calendar. Training to read, reviews and the transactions you sent for approval start collapsed with a count in their heading; the number of mandatory lessons is shown with a red badge. Long lists show the first 10 records and the rest open with Show All. Your roles are on the Profile page; near miss reporting is on the On-Call and Emergency page and behind the Report Near Miss link in the Report menu of the top bar. A task appears only once in the list; tasks of the same type are grouped in a single row with a count. Role panels and information sections are gathered in the closed Other Records section at the bottom of the page, each role's panel in a closed box whose heading shows the number of records, and each task card shows with a small badge on behalf of which of your roles it came.
 
 ### Decisions
 
@@ -1494,11 +1494,11 @@ On this page you conclude the work you carry out on behalf of others in line wit
 
 ### First Use
 
-1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
-2. **Awaiting Your Approval**: Records awaiting your final decision are listed here; tap a card to go to the related page.
-3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
+1. **Your Next Step**: The most urgent task that is not in the Next Tasks list (shift handover, training to read, returned record) is shown here with one sentence and one button; if the task is the first row of the list, the card is not shown separately. If nothing is pending, the card says so and suggests your main work page.
+2. **Next Tasks**: All tasks expected from you are listed here in order of urgency; the badge on each row shows the task type (Urgent, Approval, Action, Task, Deadline), and pressing the button opens the task card below the row.
+3. **Other Records**: Records that do not need immediate action from you (training to read, role panels, recently completed items and reviews) are gathered in the closed Other Records section at the bottom of the page.
 4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
+5. **Corporate Services**: You open leave, expense, travel and your other requests from the Administrative Service Requests box on the Corporate Services page in the top bar and follow their status in the Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are in the Role Area Pages box on the same page.
 6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 7. **Help**: With this button you reach the guides and Information Technology support.
 8. **Delegation**: The role you hold on behalf of another and the end date of the delegation are shown in a single line on the Today page; delegated work appears on the cards with a role badge and is gathered on the Delegation page.
@@ -1509,7 +1509,7 @@ Roles: Legal and Compliance Specialist
 
 ### Today
 
-On this page you see at a glance urgent data incidents, your work with approaching deadlines, applications and tasks assigned to you, returned records and work you submitted to the Director. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. The calendar shows today and tomorrow and also contains your upcoming meetings; the remaining days open with Show All, and the deadline of a task whose card is already on the Today page is not repeated in the calendar. Training to read, reviews and the transactions you sent for approval start collapsed with a count in their heading; the number of mandatory lessons is shown with a red badge. Long lists show the first 10 records and the rest open with Show All. Your roles are on the Profile page; near miss reporting is on the On-Call and Emergency page and behind the Report Near Miss link in the Report menu of the top bar. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records, and each task card shows with a small badge on behalf of which of your roles it came.
+On this page you see at a glance urgent data incidents, your work with approaching deadlines, applications and tasks assigned to you, returned records and work you submitted to the Director. All tasks expected from you come in a single Next Tasks list in order of urgency; the badge on each row shows the task type (Urgent, Approval, Action, Task, Deadline) and the first row opens as the Next Task. Returned and My Actions Sent for Approval are separate boxes, and empty boxes are not shown. The calendar shows today and tomorrow and also contains your upcoming meetings; the remaining days open with Show All, and the deadline of a task whose card is already on the Today page is not repeated in the calendar. Training to read, reviews and the transactions you sent for approval start collapsed with a count in their heading; the number of mandatory lessons is shown with a red badge. Long lists show the first 10 records and the rest open with Show All. Your roles are on the Profile page; near miss reporting is on the On-Call and Emergency page and behind the Report Near Miss link in the Report menu of the top bar. Each task appears only once in the list; tasks of the same type are grouped in a single row with their count. Role panels and information sections are gathered in the closed Other Records section at the bottom of the page, each role's panel in a closed box whose heading shows the number of records, and each task card shows with a small badge on behalf of which of your roles it came.
 
 ### KVKK
 
@@ -1544,11 +1544,11 @@ On this page you carry out the work of the role you deputise for with the "On Be
 
 ### First Use
 
-1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
-2. **Deadline Warnings**: Your work with approaching deadlines is shown here with remaining time and last action time.
-3. **Awaiting Your Action**: Applications and tasks assigned to you are listed here; tap a card to go to the related page.
+1. **Your Next Step**: The most urgent task that is not in the Next Tasks list (shift handover, training to read, returned record) is shown here with one sentence and one button; if the task is the first row of the list, the card is not shown separately. If nothing is pending, the card says so and suggests your main work page.
+2. **Next Tasks**: All tasks expected from you are listed here in order of urgency; the badge on each row shows the task type (Urgent, Approval, Action, Task, Deadline), and pressing the button opens the task card below the row.
+3. **Other Records**: Records that do not need immediate action from you (training to read, role panels, recently completed items and reviews) are gathered in the closed Other Records section at the bottom of the page.
 4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
+5. **Corporate Services**: You open leave, expense, travel and your other requests from the Administrative Service Requests box on the Corporate Services page in the top bar and follow their status in the Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are in the Role Area Pages box on the same page.
 6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 7. **Help**: With this button you reach the guides and Information Technology support.
 8. **Delegation**: The role you hold on behalf of another and the end date of the delegation are shown in a single line on the Today page; delegated work appears on the cards with a role badge and is gathered on the Delegation page.
@@ -1559,7 +1559,7 @@ Roles: Customer and Stakeholder Development Specialist
 
 ### Today
 
-On this page you see at a glance urgent incoming requests, your work with approaching deadlines, complaint, account and consent records awaiting your action and the unit mailbox. The Your Next Step card at the top of the page shows the most urgent task expected from you; boxes follow in the order Urgent, Approval, Action, Deadline and Announcement, and empty boxes are not shown. The calendar shows today and tomorrow and also contains your upcoming meetings; the remaining days open with Show All, and the deadline of a task whose card is already on the Today page is not repeated in the calendar. Training to read, reviews and the transactions you sent for approval start collapsed with a count in their heading; the number of mandatory lessons is shown with a red badge. Long lists show the first 10 records and the rest open with Show All. Your roles are on the Profile page; near miss reporting is on the On-Call and Emergency page and behind the Report Near Miss link in the Report menu of the top bar. Each task appears only once, in its highest-priority box; tasks of the same type are grouped in a single row with their count. If you hold more than one role, each role's sections are gathered in a closed panel whose heading shows the number of records, and each task card shows with a small badge on behalf of which of your roles it came.
+On this page you see at a glance urgent incoming requests, your work with approaching deadlines, complaint, account and consent records awaiting your action and the unit mailbox. All tasks expected from you come in a single Next Tasks list in order of urgency; the badge on each row shows the task type (Urgent, Approval, Action, Task, Deadline) and the first row opens as the Next Task. Returned and My Actions Sent for Approval are separate boxes, and empty boxes are not shown. The calendar shows today and tomorrow and also contains your upcoming meetings; the remaining days open with Show All, and the deadline of a task whose card is already on the Today page is not repeated in the calendar. Training to read, reviews and the transactions you sent for approval start collapsed with a count in their heading; the number of mandatory lessons is shown with a red badge. Long lists show the first 10 records and the rest open with Show All. Your roles are on the Profile page; near miss reporting is on the On-Call and Emergency page and behind the Report Near Miss link in the Report menu of the top bar. Each task appears only once in the list; tasks of the same type are grouped in a single row with their count. Role panels and information sections are gathered in the closed Other Records section at the bottom of the page, each role's panel in a closed box whose heading shows the number of records, and each task card shows with a small badge on behalf of which of your roles it came.
 
 ### Requests
 
@@ -1600,11 +1600,11 @@ On this page you conclude the work you carry out on behalf of others in line wit
 
 ### First Use
 
-1. **Your Next Step**: The most urgent task expected from you is shown here with one sentence and one button; if nothing is pending, the card says so and suggests your main work page.
-2. **Awaiting Your Action**: Work awaiting your registration, confirmation or update is listed here; tap a card to go to the related page.
-3. **Deadline Warnings**: Work with approaching deadlines is shown here with remaining time and last action time.
+1. **Your Next Step**: The most urgent task that is not in the Next Tasks list (shift handover, training to read, returned record) is shown here with one sentence and one button; if the task is the first row of the list, the card is not shown separately. If nothing is pending, the card says so and suggests your main work page.
+2. **Next Tasks**: All tasks expected from you are listed here in order of urgency; the badge on each row shows the task type (Urgent, Approval, Action, Task, Deadline), and pressing the button opens the task card below the row.
+3. **Other Records**: Records that do not need immediate action from you (training to read, role panels, recently completed items and reviews) are gathered in the closed Other Records section at the bottom of the page.
 4. **Pages**: You move between pages with this menu; in the web view the menu is on the left, on the phone at the bottom.
-5. **My Administrative Request**: You open leave, expense, travel and your other requests from My Administrative Request in the top bar and follow their status in the My Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are also there.
+5. **Corporate Services**: You open leave, expense, travel and your other requests from the Administrative Service Requests box on the Corporate Services page in the top bar and follow their status in the Requests table; meetings, delegation, access request, periodic tasks, training and your other pages that are not in the left menu are in the Role Area Pages box on the same page.
 6. **Page Description**: With this icon you can open and close the page's short description; your preference is remembered.
 7. **Help**: With this button you reach the guides and Information Technology support.
 8. **Delegation**: The role you hold on behalf of another and the end date of the delegation are shown in a single line on the Today page; delegated work appears on the cards with a role badge and is gathered on the Delegation page.

@@ -163,7 +163,9 @@ export function onayYollari(s: FastifyInstance, b: Baglam) {
       if (t.adina_onay_sahibi && !(await (await import('./yetki_ek.js')).devirGecerli(c, t.kimlik))) return dur(403, 'Yetki belgeniz bu onayı artık kapsamıyor; onay yat sahibine iade edilecektir.'); // DNT-166: devirden sonra süresi dolan ya da daralan yetki
       if (t.alici_kullanici_ref) { const oe = await (await import('./kurumsal.js')).onayEngeli(c, t.alici_kullanici_ref, t.tutar_eur === null ? null : Number(t.tutar_eur)); if (oe) return dur(403, oe); } // DNT-165: portaldaki kurumsal rol ve Ek-2 sınırı bağlantıdan verilen kararda da uygulanır
       if (t.ony_kod === 'ONY-23' && !t.gosterim_zamani) return dur(409, 'Ön bilgilendirme formu görüntülenmeden onay verilemez.'); // YG-467
-      if (!t.kod_ozeti || new Date(t.kod_son) <= new Date()) return dur(400, 'Önce doğrulama kodu alınız.');
+      // K32 (U1-073): kod onay talebine bağlıdır; sayfa yeniden açılınca geçersizleşmez, yalnız süresi dolunca. Süresi dolan kodda yeni kod istenir.
+      if (!t.kod_ozeti) return dur(400, 'Lütfen önce doğrulama kodunu isteyiniz.');
+      if (new Date(t.kod_son) <= new Date()) return dur(400, 'Kodun süresi doldu; lütfen yeni kod isteyiniz.');
       if (t.toplam_hatali_deneme >= TOPLAM_HATALI) return dur(423, KILITLI);
       if (t.kod_deneme >= AZAMI_DENEME) return dur(423, 'Çok fazla hatalı deneme; yeni kod alınız.');
       if (ozet(t.kimlik + String(g.kod ?? '')) !== t.kod_ozeti) {
@@ -171,7 +173,7 @@ export function onayYollari(s: FastifyInstance, b: Baglam) {
         await izYaz(c, { eylem: 'Onay Kodu Denemesi', nesneTuru: 'Onay Talebi', nesneKimligi: t.kimlik, sonuc: 'Başarısız', adres: i.ip, iliski: i.id });
         await c.query('COMMIT');
         if (t.toplam_hatali_deneme + 1 === TOPLAM_HATALI) await (await import('./kimlik.js')).guvenlikEkibineBildir(b.db, `onay-kilit:${t.kimlik}`, '⚠ Onay Bağlantısı Kilitlendi', `${t.dosya_no ?? 'Dosyasız'} onay bağlantısında ${TOPLAM_HATALI} hatalı kod denendi; bağlantı kodla açılmaz.`);
-        return y.code(401).send({ hata: 'Kod hatalıdır.' });
+        return y.code(401).send({ hata: 'Girdiğiniz kod eşleşmedi; lütfen size gönderilen son kodu yazınız.' }); // K32 (U1-072)
       }
       const kutular = g.kutular ?? {};
       if (karar === 'Onaylandı') for (const k of t.kutular as { ad: string; zorunlu?: boolean }[]) if (k.zorunlu && !kutular[k.ad]) return dur(400, `Lütfen işaretleyiniz: ${k.ad}`);

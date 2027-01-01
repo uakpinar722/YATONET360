@@ -39,7 +39,7 @@ export function BeklemedeEskalasyonlari() {
   // EKSD-30 (CEO 22.12.2026): başta 45. gün kararını bekleyen dosya sayısı; tabloda ? açıklaması ve rozet anlamı; ilk 10 kayıt; Dosya No tek satır, düğme sığar.
   const karar = (v ?? []).filter((x) => x.gun >= 45 && !x.gun45_karari).length;
   return <><h1>Beklemede Eskalasyonları</h1>{m && <div className="not" role="status">{m}</div>}
-    {v && v.length > 0 && (karar > 0 ? <SiradakiAdim tekSatir acil baslik="Sıradaki Adım" metin={`45. gün kararı bekleyen ${karar} dosya var; kararı Operasyon Müdürü İşleminizi Bekleyenler bölümündeki 45. gün kartında verir.`} /> : <SiradakiAdim tekSatir bos baslik="Yönlendirme" metin="45. gün kararı bekleyen dosya yok; Gün rozeti 10. ve 45. güne yaklaşan dosyaları gösterir." />)}
+    {v && v.length > 0 && (karar > 0 ? <SiradakiAdim tekSatir acil baslik="Sıradaki Adım" metin={`45. gün kararı bekleyen ${karar} dosya var; kararı Operasyon Müdürü Bugün ekranındaki Sıradaki İşlerim listesinde 45. gün kartında verir.`} /> : <SiradakiAdim tekSatir bos baslik="Yönlendirme" metin="45. gün kararı bekleyen dosya yok; Gün rozeti 10. ve 45. güne yaklaşan dosyaları gösterir." />)}
     {v && (v.length ? <>
       <Bolum b="Beklemede Eskalasyonları" />
       <div className="renk-aciklama"><b>Gün Rozeti</b><span className="rozet gri">10 Günden Az</span><span className="rozet turuncu">10. Gün Yükseltildi</span><span className="rozet kirmizi">45. Gün · Karar Bekleniyor</span><span className="rozet lac">Karar Verildi</span></div>
