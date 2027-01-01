@@ -583,6 +583,7 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
       const g = (await c.query(`UPDATE kesif_paketi SET tm_onay_ref = $2, tm_onay_zamani = now() WHERE kimlik = $1 AND tm_onay_zamani IS NULL RETURNING *`, [p.kimlik, o.kullanici])).rows[0];
       if (!g) throw hata(409, 'Onayınız kayıtlıdır.');
       if (yontemVar) await c.query(`UPDATE dosya SET yontem_raporu_gerekli = $2 WHERE kimlik = $1`, [id, yontem]); // YNT-3
+      if (yontem === true) await (await import('./yontem_raporu.js')).yontemHazirlaKartiAc(c, id); // YNT-3: Hazırla görevi yalnız kutu işaretlenince açılır
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Keşif Paketi Onayı', nesneTuru: 'Keşif Paketi', nesneKimligi: p.kimlik, yeni: { makam: rol, surum: p.surum, ...(yontemVar ? { onarimYontemRaporu: yontem ? 'Gerekli' : 'Gerekmez' } : {}) }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await kartlariKapat(c, { tur: KART, nesne: p.kimlik, sahipKullanici: o.kullanici, durum: ['Bekliyor'] });
       await kartlariKapat(c, { tur: KART, nesne: p.kimlik, durum: ['Bekliyor'] }); // SDL-K11: önceden Operasyon Müdürüne açılmış kart da kapanır

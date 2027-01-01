@@ -4,7 +4,7 @@ import { belgeUret } from './belge_uret.js';
 import { izYaz } from './denetim.js';
 import { dosyaErisimi } from './dosya.js';
 import { dilKod, rolId } from './ihbar.js';
-import { kartAc, kartKapat } from './is_motoru.js';
+import { kartAc, kartGuncelle, kartKapat, kartlariKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
 import { metinGetir } from './metin.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
@@ -58,6 +58,7 @@ export async function yontemSinirAktar(c: PoolClient, isEmri: string, dosya: str
  * "Onarım Yöntem Raporunu Hazırla" görevi açılır; aynı dosyada açık görev varsa ikincisi açılmaz. Açıldıysa true.
  */
 export async function yontemHazirlaKartiAc(c: Db, dosya: string): Promise<boolean> {
+  if (!(await yontemIstendi(c, dosya))) return false; // YNT-3: kart yalnız Teknik Müdür "Onarım yöntem raporu gerekli" kutusunu işaretlediyse açılır
   if ((await c.query(`SELECT 1 FROM yontem_raporu WHERE dosya_ref = $1 AND durum IN ('Onaylı', 'Onayda')`, [dosya])).rowCount) return false;
   if ((await c.query(`SELECT 1 FROM is_karti WHERE tur = $1 AND nesne_kimligi = $2 AND durum IN ('Bekliyor', 'İade Edildi')`, [HAZIRLA_KART, dosya])).rowCount) return false;
   const d = (await c.query(`SELECT dosya_no, oncelik FROM dosya WHERE kimlik = $1`, [dosya])).rows[0]; if (!d) return false;
@@ -91,6 +92,20 @@ export async function yontemOnaySonrasiTaslak(c: PoolClient, dosya: string): Pro
   const yeni = String(kart.ozet ?? '').replace(/Kendiliğinden onaya gönderilemedi: .*? Eksiği giderip/, `Kendiliğinden onaya gönderilemedi: Onarım Yöntem Raporu onaylandı; kalan engel: ${engel} Eksiği giderip`);
   await kartGuncelle(c, { kimlik: kart.kimlik }, { ozet: yeni });
   return false;
+}
+
+/**
+ * YNT-3 (CEO 01.01.2027, karar 108): yöntem raporu gerekli işaretlenmemiş dosyalarda YNT-3 öncesinden kalan açık "Onarım Yöntem Raporunu Hazırla" kartları
+ * "Gerekmez (YNT-3)" notuyla kapanır (özet başına not yazılır, kart Tamamlandı olur, iz kaydı düşer). Zamanlanmış işte dakikada bir çalışır; kapanan sayısını döner.
+ */
+export async function ynt3BosKartlariKapat(db: Db): Promise<number> {
+  const l = (await db.query(`SELECT k.kimlik, k.ozet FROM is_karti k LEFT JOIN dosya d ON d.kimlik::text = k.nesne_kimligi WHERE k.tur = $1 AND k.durum IN ('Bekliyor', 'İade Edildi') AND NOT coalesce(d.yontem_raporu_gerekli, false)`, [HAZIRLA_KART])).rows as { kimlik: string; ozet: string | null }[];
+  for (const k of l) {
+    await kartGuncelle(db as PoolClient, { kimlik: k.kimlik }, { ozet: `Gerekmez (YNT-3): Teknik Müdür bu dosyada yöntem raporu istemedi. ${k.ozet ?? ''}`.trim() });
+    await kartlariKapat(db as PoolClient, { kimlik: k.kimlik, durum: ['Bekliyor', 'İade Edildi'] }, 'Tamamlandı');
+    await izYaz(db as PoolClient, { aktor: null, eylem: 'Yöntem Raporu Görevi Kapatıldı', nesneTuru: 'İş Kartı', nesneKimligi: k.kimlik, yeni: { not: 'Gerekmez (YNT-3)' }, sonuc: 'Başarılı', kanal: 'Sistem' });
+  }
+  return l.length;
 }
 
 /** İZL-5 kurulum eşitlemesi (tekrar çalıştırılabilir): yöntem raporu engeliyle bekleyen onarım taslaklarının dosyasında Hazırla görevi yoksa açılır. Açılan sayısı. */

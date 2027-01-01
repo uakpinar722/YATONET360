@@ -15,6 +15,7 @@ const rapor = async (id: string, kim = 'tu') => ({ kapsam: 'Laminasyon onarımı
 describe('İZL-5, YNT-2: Onarım Yöntem Raporu', () => {
   it('yöntem engelli taslakta Teknik Uzmana Hazırla görevi açılır, rapor gönderilince kapanır; onayda taslak yeniden denenir, kalan engel karta yazılır', async () => {
     const d = await o.dosyaAc(); await ekip(d.kimlik);
+    await o.sup.query(`UPDATE dosya SET yontem_raporu_gerekli = true WHERE kimlik = $1`, [d.kimlik]); // YNT-3: Teknik Müdür kutuyu işaretledi
     const f = (await o.sup.query(`INSERT INTO kurulus (sicil_no, ticari_unvan, kayit_rolu, olusturan_ref) VALUES ($1,$2,'Çözüm Ortağı',$3) RETURNING kimlik`, [`S-K2${Date.now()}`, `K2 Firma ${Date.now()}`, o.K.ds])).rows[0].kimlik;
     const e = (await o.sup.query(`INSERT INTO is_emri (is_emri_no, is_emri_turu, dosya_ref, kurulus_ref, uygulama_yeri, kapsam, hazirlayan_ref) VALUES ($1,'ON',$2,$3,'Marmaris','Kompozit onarım',$4) RETURNING kimlik`, [`${d.dosyaNo}-ON-K2`, d.kimlik, f, o.K.tm])).rows[0].kimlik;
     await o.sup.query(`INSERT INTO is_karti (tur, kategori, baslik, ozet, durum, nesne_turu, nesne_kimligi, sahip_kullanici_ref) VALUES ('Onarım İş Emrini Kontrol Et', 'islem', 'K2', 'ON hazırlandı. Kendiliğinden onaya gönderilemedi: Bu iş için Teknik Müdürün onayladığı Onarım Yöntem Raporu gereklidir. Eksiği giderip Kontrol Ettim, Onaya Gönder deyiniz.', 'Bekliyor', 'İş Emri', $1, $2)`, [e, o.K.tm]);
@@ -31,6 +32,17 @@ describe('İZL-5, YNT-2: Onarım Yöntem Raporu', () => {
     // Taslak teklifsiz olduğu için onaya gidemez; kontrol kartı yöntem engeli yerine kalan engeli söyler (çıkmaz yok).
     const kk = await o.kart('Onarım İş Emrini Kontrol Et', e);
     expect(kk.durum).toBe('Bekliyor'); expect(kk.ozet).toContain('Onarım Yöntem Raporu onaylandı; kalan engel:'); expect(kk.ozet).not.toContain('Raporu gereklidir');
+  });
+
+  it('YNT-3: kutu işaretlenmemiş dosyada Hazırla görevi açılmaz; kalan eski görev Gerekmez (YNT-3) notuyla kapanır', async () => {
+    const d = await o.dosyaAc(); await ekip(d.kimlik);
+    const { yontemHazirlaKartiAc, ynt3BosKartlariKapat } = await import('../src/yontem_raporu.js');
+    expect(await yontemHazirlaKartiAc(o.db, d.kimlik)).toBe(false);
+    await o.sup.query(`INSERT INTO is_karti (tur, kategori, baslik, ozet, durum, nesne_turu, nesne_kimligi, sahip_kullanici_ref) VALUES ('Onarım Yöntem Raporunu Hazırla', 'gorev', 'YNT3', 'Eski görev', 'Bekliyor', 'Dosya', $1, $2)`, [d.kimlik, o.K.tu]);
+    expect(await ynt3BosKartlariKapat(o.db)).toBeGreaterThanOrEqual(1);
+    const k = await o.kart('Onarım Yöntem Raporunu Hazırla', d.kimlik);
+    expect(k.durum).toBe('Tamamlandı'); expect(k.ozet.startsWith('Gerekmez (YNT-3)')).toBe(true);
+    expect(await ynt3BosKartlariKapat(o.db)).toBe(0);
   });
 
   it('öz onay: hazırlayan Teknik Müdürü de taşıyorsa diğer Teknik Müdür onaylar; tek sahibi kendisiyse kart üst makama çıkar', async () => {
