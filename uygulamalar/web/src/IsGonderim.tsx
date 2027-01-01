@@ -36,7 +36,9 @@ function iseGit(x: YeniIs) {
   window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'bildirim' }));
 }
 
-export function IsGittiIletisi() {
+/** K32 (U1-005): dış kullanıcıya iç rol ve iş adı gösterilmez; yalnız nazik teşekkür iletisi. */
+export function IsGittiIletisi({ ben }: { ben?: Ben }) {
+  const dis = Boolean(ben && ben.grup !== 'LGM İç Rolü');
   const [l, setL] = useState<Gonderilen[] | null>(null);
   useEffect(() => {
     const f = (e: Event) => { const d = (e as CustomEvent<Gonderilen[]>).detail; if (Array.isArray(d) && d.length) setL(d); };
@@ -44,6 +46,7 @@ export function IsGittiIletisi() {
   }, []);
   useEffect(() => { if (!l) return undefined; const z = setTimeout(() => setL(null), SURE_MS + (l.length - 1) * 1500); return () => clearTimeout(z); }, [l]);
   if (!l) return null;
+  if (dis) return <div className="is-gitti" role="status" aria-live="polite" onClick={() => setL(null)}><span>Teşekkür ederiz, talebiniz iletildi.</span></div>;
   return <div className="is-gitti" role="status" aria-live="polite" onClick={() => setL(null)}>
     {l.length === 1 ? <span>İş gitti: <b>{kime(l[0]!)}</b> · {isAdi(l[0]!.baslik)}</span>
       : <><span>İş gitti ({l.length}):</span><ul>{l.map((g, n) => <li key={n}><b>{kime(g)}</b> · {isAdi(g.baslik)}</li>)}</ul></>}

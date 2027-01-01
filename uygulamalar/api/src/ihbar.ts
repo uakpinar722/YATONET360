@@ -295,6 +295,12 @@ export async function ihbarKaydet(c: PoolClient, g: IhbarGirdisi, kullanici: str
   const eksik: string[] = [];
   if (!olay) eksik.push('Olay tarihi');
   if (!g.olayYeri?.trim()) eksik.push('Olay yeri');
+  // K32 (U1-009): yat sahibi kendi portal hesabından bildirdiyse ve yatın sahip kaydı yoksa sahip kaydı bildirenden kendiliğinden kurulur; "Yat sahibi" eksik sayılmaz.
+  if (g.kanal === 'Portal' && g.sahibiTuru === 'Yat Sahibi' && !(await c.query(`SELECT yat_sahibi_ref FROM yat WHERE kimlik = $1`, [yat.kimlik])).rows[0]?.yat_sahibi_ref) {
+    const { kimlikNormalle } = await import('./kimlik.js');
+    const yeni = await tarafOlustur(c, { taraf_no: await tarafNo(c), kisi_turu: 'Gerçek kişi', unvan_ad_soyad: g.sahibiAdi.trim(), telefon: g.telefon?.trim() ? kimlikNormalle(g.telefon.trim()).telefon ?? null : null, eposta: g.eposta?.trim() || null, taraf_rolleri: ['Yat Sahibi'], olusturan_ref: kullanici });
+    await yatKayitGuncelle(c, { kimlik: esit(yat.kimlik) }, { yat_sahibi_ref: yeni.kimlik });
+  }
   if (!(await c.query(`SELECT yat_sahibi_ref FROM yat WHERE kimlik = $1`, [yat.kimlik])).rows[0]?.yat_sahibi_ref) eksik.push('Yat sahibi');
   if (g.sigortaci?.trim() && !g.hasarNo?.trim()) eksik.push('Sigorta hasar dosya numarası');
   const ilkDurum = statu === 'Acil Eskalasyon' ? 'Acil' : eksik.length ? 'Eksik' : durum !== 'Doğrulandı' ? 'İncelemede' : 'Yeni';
@@ -510,7 +516,10 @@ export function ihbarYollari(s: FastifyInstance, b: Baglam) {
     const t = (await b.db.query(`SELECT t.kimlik, t.yat_ref, t.eksik_bilgiler, t.ilk_siniflandirma, t.ihbar_yetki_durumu, y.yat_sahibi_ref FROM talep t LEFT JOIN yat y ON y.kimlik = t.yat_ref WHERE t.kimlik = $1`, [id])).rows[0];
     if (!t) return y.code(404).send({ hata: 'İhbar kaydı bulunamadı; bilgileri kontrol etmenizi rica ederiz.' });
     if (g.olayTarihi && (!/^\d{4}-\d{2}-\d{2}$/.test(g.olayTarihi) || g.olayTarihi > new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' }))) return y.code(400).send({ hata: 'Olay tarihi geçerli ve bugünden ileri olmayan bir tarih olmalıdır.' });
-    const tel = g.sahipTelefon?.trim() || null; const ep = g.sahipEposta?.trim() || null;
+    const ep = g.sahipEposta?.trim() || null;
+    // K32 (U1-013): telefon biçimi var olan kimlik yardımcısıyla denetlenir (0XXXXXXXXXX ya da +ülke kodu); geçersiz numara kaydedilmez, SMS ve WhatsApp'a alıcı olmaz.
+    const telHam = g.sahipTelefon?.trim() || null; const tel = telHam ? (await import('./kimlik.js')).kimlikNormalle(telHam).telefon ?? null : null;
+    if (telHam && !tel) return y.code(400).send({ hata: 'Yat sahibinin telefonunu 0 ile başlayan 11 haneli numara ya da ülke koduyla (ör. +90 5XX XXX XX XX) yazmanızı rica ederiz.' });
     if (ep && !epostaGecerli(ep)) return y.code(400).send({ hata: 'Yat sahibi e-posta adresini kontrol ediniz.' });
     if (!g.olayTarihi && !g.olayYeri?.trim() && !g.sahipAdi?.trim() && !tel && !ep) return y.code(400).send({ hata: 'En az bir eksik bilgiyi giriniz.' });
     const duser: string[] = [];
@@ -519,7 +528,7 @@ export function ihbarYollari(s: FastifyInstance, b: Baglam) {
       await c.query('BEGIN');
       if (g.olayTarihi) { await c.query(`UPDATE talep SET olay_tarihi = $2 WHERE kimlik = $1`, [id, g.olayTarihi]); duser.push('Olay tarihi'); }
       if (g.olayYeri?.trim()) { await c.query(`UPDATE talep SET olay_yeri = $2 WHERE kimlik = $1`, [id, g.olayYeri.trim().slice(0, 200)]); duser.push('Olay yeri'); }
-      if (t.yat_sahibi_ref && (tel || ep)) { await tarafGuncelle(c, { kimlik: esit(t.yat_sahibi_ref) }, { ...(tel ? { telefon: tel } : {}), ...(ep ? { eposta: ep } : {}) }); duser.push(IHBAR_ILETISIM_EKSIK); }
+      if (t.yat_sahibi_ref && (tel || ep)) { await tarafGuncelle(c, { kimlik: esit(t.yat_sahibi_ref) }, { ...(tel ? { telefon: tel } : {}), ...(ep ? { eposta: ep } : {}) }); duser.push(IHBAR_ILETISIM_EKSIK, 'Yat sahibi'); } // K32 (U1-009): girilen bilgi eksiği kapatır
       else if (!t.yat_sahibi_ref && g.sahipAdi?.trim() && t.yat_ref) {
         const yeni = await tarafOlustur(c, { taraf_no: await tarafNo(c), kisi_turu: 'Gerçek kişi', unvan_ad_soyad: g.sahipAdi.trim(), telefon: tel, eposta: ep, taraf_rolleri: ['Yat Sahibi'], olusturan_ref: o.kullanici });
         await yatKayitGuncelle(c, { kimlik: esit(t.yat_ref) }, { yat_sahibi_ref: yeni.kimlik }); duser.push('Yat sahibi'); if (tel || ep) duser.push(IHBAR_ILETISIM_EKSIK);

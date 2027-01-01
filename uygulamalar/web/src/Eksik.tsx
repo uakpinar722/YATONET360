@@ -8,6 +8,14 @@ import { veIle } from './tamamlanacak';
  */
 export type EksikAlan = { ad: string; id: string; dolu: boolean };
 
+/**
+ * K32 (U1-003, U1-052; dış kullanıcı dil üslubu, CEO 01.01.2027): oturumdaki kullanıcının üslubu. İç kullanıcıda kısa ve net ("Kaydedilemez: 2 Bilgi Eksik"),
+ * müşteri tarafında (yat sahibi, sigorta, eksper, acente, kurum) en nazik, çözüm ortağı ve tedarikçide saygılı ve yönlendirici. Panel oturum açılınca ayarlar.
+ */
+export type Uslup = 'ic' | 'musteri' | 'ortak';
+export const KULLANICI_USLUBU: { tur: Uslup } = { tur: 'ic' };
+export const uslupBelirle = (grup: string | undefined): Uslup => (!grup || grup === 'LGM İç Rolü' ? 'ic' : /İş Birliği Firması|Tedarikçi|Tesis Yetkilisi/.test(grup) ? 'ortak' : 'musteri');
+
 /** Etiketin yanındaki kırmızı yıldız (required özniteliği verilemeyen alanlar için: belge seçici, liste). */
 export function Zorunlu() { return <span className="zorunlu-yildiz" aria-hidden="true"> *</span>; }
 
@@ -19,7 +27,9 @@ export function Zorunlu() { return <span className="zorunlu-yildiz" aria-hidden=
 export function EksikSatiri({ eksik, onek, eylem, alanlar, git, kucuk = true, cipGit = false }: { /** DSB-1 (CEO 31.12.2026): true ise "Eksikleri Tamamla" düğmesi yerine eksik alan çipine basınca o alana gidilir (kapalı Kaydet ile aynı şey iki kez söylenmez). */ cipGit?: boolean; eksik: string[]; /** Eski çağrılar için: "Günü Kapatmak için Eksik" gibi önek eylem yerine kullanılır. */ onek?: string; eylem?: string; alanlar?: EksikAlan[]; git?: () => void; /** Adlar olduğu gibi yazılır (rol adları büyük harfle kalır). */ kucuk?: boolean }) {
   if (!eksik.length) return null;
   // CEO 31.12.2026: başlık büyük harf kuralıyla (ör. "Öncelik Değiştirilemez: 1 Bilgi Eksik").
-  const bas = `${basHarfBuyuk(eylem ?? (onek ? onek.replace(/ için Eksik$/, '').replace(/^Eksik$/, '') || 'Bu İşlem Tamamlanamaz' : 'Bu İşlem Tamamlanamaz'))}: ${eksik.length} Bilgi Eksik`;
+  const u = KULLANICI_USLUBU.tur; const bilgi = eksik.length > 1 ? 'bilgileri' : 'bilgiyi';
+  const bas = u === 'musteri' ? `Lütfen şu ${bilgi} tamamlamanızı rica ederiz` : u === 'ortak' ? `Lütfen şu ${bilgi} giriniz` // K32: dış kullanıcıda "Kaydedilemez / Bilgi Eksik" yazılmaz
+    : `${basHarfBuyuk(eylem ?? (onek ? onek.replace(/ için Eksik$/, '').replace(/^Eksik$/, '') || 'Bu İşlem Tamamlanamaz' : 'Bu İşlem Tamamlanamaz'))}: ${eksik.length} Bilgi Eksik`;
   const tikla = git ?? (alanlar?.length ? () => { ilkEksigeGit(alanlar); } : undefined);
   // NET-1 B: eksik alanlar çip olarak (ekran etiketi biçiminde); rol adı gibi özel adlar (kucuk={false}) cümleyle yazılır.
   if (cipGit && alanlar?.length && kucuk) return <DurumSatiri tur="dikkat" className="eksik-durum" bas={bas} alanlar={eksik} cipTikla={(x) => { const a = alanlar.find((y) => y.ad === x); if (a) ilkEksigeGit([a]); }} />;

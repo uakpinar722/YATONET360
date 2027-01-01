@@ -1605,6 +1605,7 @@ describe('IEK-2 ihbar eksik bilgisi satır içi tamamlanır (CEO 31.12.2026)', (
     expect(once).toEqual(expect.arrayContaining(['Olay tarihi', 'Olay yeri', 'Yat sahibi']));
     expect((await o.ist('POST', `/api/ihbar/${id}/eksik-tamamla`, c, {})).statusCode).toBe(400);
     expect((await o.ist('POST', `/api/ihbar/${id}/eksik-tamamla`, c, { olayTarihi: '2999-01-01' })).statusCode).toBe(400);
+    expect((await o.ist('POST', `/api/ihbar/${id}/eksik-tamamla`, c, { sahipTelefon: '12ab' })).statusCode).toBe(400); // K32 (U1-013): geçersiz telefon kaydedilmez
     const k = await o.ist('POST', `/api/ihbar/${id}/eksik-tamamla`, c, { olayTarihi: '2024-06-01', olayYeri: 'Bodrum Marina', sahipAdi: 'Deneme Sahip', sahipTelefon: '+905551112233' });
     expect(k.statusCode, k.body).toBe(200); expect(k.json().kalan).toEqual([]);
     const s = (await o.sup.query(`SELECT t.olay_yeri, t.ilk_siniflandirma, y.yat_sahibi_ref FROM talep t JOIN yat y ON y.kimlik = t.yat_ref WHERE t.kimlik = $1`, [id])).rows[0];
