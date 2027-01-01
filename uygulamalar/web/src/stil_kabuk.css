@@ -2979,10 +2979,10 @@ body.ib-var main { padding-bottom: 72px; }
 @keyframes ib-gel { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
 @media (max-width: 760px) {
   /* K33 (U1-076): telefonda alt menünün hemen üstünde küçük sayaç rozeti (sayı + Yeni İş); dokununca liste rozetin üstünde açılır. Üst alan, alt menü ve içerik örtülmez. */
-  .is-bildirim-yigin { right: 8px; left: auto; bottom: calc(72px + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - 16px); gap: 6px; }
+  .is-bildirim-yigin { right: 8px; left: auto; bottom: calc(var(--alt-menu-h, 64px) + 8px); max-width: calc(100vw - 16px); gap: 6px; }
   .ib-hap { padding: 6px 12px; font-size: 13px; }
   .ib-liste { width: calc(100vw - 16px); max-height: 60vh; }
-  body.ib-var main { padding-bottom: 56px; }
+  body.ib-var main { padding-bottom: 48px; }
   .is-gitti { bottom: auto; top: 12px; animation: none; }
 }
 

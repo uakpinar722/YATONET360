@@ -96,6 +96,8 @@ export function IsBildirimKartlari({ ben }: { ben: Ben }) {
   const [acik, setAcik] = useState(false); const enYeni = l[0]?.kimlik;
   useEffect(() => { if (!enYeni || window.matchMedia?.('(max-width: 760px)').matches) return undefined; setAcik(true); const z = setTimeout(() => setAcik(false), 8000); return () => clearTimeout(z); }, [enYeni]);
   useEffect(() => { document.body.classList.toggle('ib-var', l.length > 0); return () => document.body.classList.remove('ib-var'); }, [l.length > 0]);
+  // K33: telefonda alt menü (sabit .yan-menu) rol sayısına göre bir ya da iki satırdır; rozet her zaman menünün hemen üstünde durur.
+  useEffect(() => { const olc = () => { const m = document.querySelector<HTMLElement>('nav.yan-menu'); const h = m && getComputedStyle(m).position === 'fixed' ? Math.round(m.getBoundingClientRect().height) : 0; document.documentElement.style.setProperty('--alt-menu-h', `${h}px`); }; olc(); window.addEventListener('resize', olc); return () => window.removeEventListener('resize', olc); }, [l.length > 0]);
   if (!l.length) return null;
   const etiket = lgm ? 'Yeni İş' : 'Yeni Bildirim';
   const baslikYaz = (x: YeniIs) => [isAdi(x.baslik), x.dosyaNo ? dosyaEt(x.dosyaNo, x.yat) : null].filter(Boolean).join(' · ');
