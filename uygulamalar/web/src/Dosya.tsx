@@ -167,6 +167,7 @@ export function Dosyalar({ ben, acikDosya, acildi }: { ben: Ben; acikDosya: stri
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'auto' }); }, [dosyaId, ihbarId]); // CEO 30.12.2026: listenin altındaki Aç ile açılan dosya/ihbar en üstten görünür (boşlukta kalmaz)
   useAyrintiGecmisi('dosya', dosyaId, setDosyaId, () => setDosyaId(null)); // TST2-08, TST2-09
   useGeriYakala(Boolean(ihbarId), () => { setIhbarId(null); yukle(); }); useGeriYakala(form, () => setForm(false)); // CEO 30.12.2026: Panel Geri bir adım
+  useEffect(() => { const k = () => { setIhbarId(null); setForm(false); }; window.addEventListener('ayrinti-kapat', k); return () => window.removeEventListener('ayrinti-kapat', k); }, []); // K35 (U1-086): menüdeki Dosyalar açık ihbar ekranını da kapatır
   const [dSira, setDSira] = useState<Sira>({ i: 0, yon: -1 }); // DSY-S1 (CEO 24.12.2026): sıralama tüm listeye uygulanır, varsayılan en yeni
   const sira = useRef(0); // geç dönen eski arama yanıtı yeni sonucu ezmez
   const yukle = () => {
@@ -186,23 +187,24 @@ export function Dosyalar({ ben, acikDosya, acildi }: { ben: Ben; acikDosya: stri
   if (dosyaId) return <DosyaEkrani id={dosyaId} roller={ben.roller.map((r) => r.rol_adi)} geri={() => { setDosyaId(null); yukle(); }} />;
   if (ihbarId) return <IhbarEkrani id={ihbarId} geri={(d) => { setIhbarId(null); yukle(); if (d) setDosyaId(d); }} />;
   if (form) return <IhbarFormu bitti={(id) => { setForm(false); yukle(); if (id) setIhbarId(id); }} />;
+  const araN = ara.trim().toLocaleLowerCase('tr-TR'); const ihbarGorunen = araN ? ihbarlar.filter((t) => `${t.talep_no ?? ''} ${t.yat_adi ?? ''}`.toLocaleLowerCase('tr-TR').includes(araN)) : ihbarlar; // K35 (U1-086)
   return (
     <>
       <h1>Dosyalar</h1>
       {hata && <div className="hata" role="alert">{hata}</div>}
       {ihbarci && <button className="btn" onClick={() => setForm(true)}>Yeni İhbar</button>}
+      <div className="dl-ara-ust"><label htmlFor="dl-ara">Ara (İhbar No, Dosya No veya Yat Adı)</label><input id="dl-ara" value={ara} onChange={(e) => setAra(e.target.value)} /></div>
       {ihbarci && <>
-        <Bolum b="Açılış Bekleyen İhbarlar" />
-        {ihbarlar.length === 0 ? <Bos m="Bekleyen ihbar bulunmamaktadır." adim="Yeni ihbarı Yeni İhbar düğmesiyle kaydediniz." /> : (
+        <Bolum b="Açılış Bekleyen İhbarlar" />{/* K35 (U1-086): arama en üstte; ihbarları ve dosyaları birlikte süzer */}
+        {ihbarGorunen.length === 0 ? <Bos m={ara.trim() ? 'Aramaya uyan ihbar bulunmamaktadır.' : 'Bekleyen ihbar bulunmamaktadır.'} adim="Yeni ihbarı Yeni İhbar düğmesiyle kaydediniz." /> : (
           <div className="tablo"><STablo className="kartli"><thead><tr><th>Numara</th><th>Öncelik</th><th>Durum</th><th>İlk Yanıt</th><th /></tr></thead>
-            <tbody>{ihbarlar.map((t) => <tr key={t.kimlik}><td data-ad="Numara">{dosyaEt(t.talep_no, t.yat_adi)}</td><td data-ad="Öncelik"><Oncelik o={t.oncelik} /></td><td data-ad="Durum"><IhbarDurumu t={t} /></td><td data-ad="İlk Yanıt">{t.ilk_yanit_zamani ? saat(t.ilk_yanit_zamani) : t.ilk_yanit_son ? `Son: ${saat(t.ilk_yanit_son)}` : '—'}</td><td data-ad="İşlem"><button className="btn2 kucuk birincil" onClick={() => setIhbarId(t.kimlik)}>Aç</button></td></tr>)}</tbody>
+            <tbody>{ihbarGorunen.map((t) => <tr key={t.kimlik}><td data-ad="Numara">{dosyaEt(t.talep_no, t.yat_adi)}</td><td data-ad="Öncelik"><Oncelik o={t.oncelik} /></td><td data-ad="Durum"><IhbarDurumu t={t} /></td><td data-ad="İlk Yanıt">{t.ilk_yanit_zamani ? saat(t.ilk_yanit_zamani) : t.ilk_yanit_son ? `Son: ${saat(t.ilk_yanit_son)}` : '—'}</td><td data-ad="İşlem"><button className="btn2 kucuk birincil" onClick={() => setIhbarId(t.kimlik)}>Aç</button></td></tr>)}</tbody>
           </STablo></div>
         )}
       </>}
       <Bolum b="Dosya Listesi" ad={kapsam === 'tum' ? 'Tüm Dosyalar' : 'Dosyalarım'} />
       {tumu && <div className="dugmeler"><button className={kapsam === 'tum' ? 'btn2 kucuk secili' : 'btn2 kucuk'} onClick={() => setKapsam('tum')}>Tümü</button><button className={kapsam === 'benim' ? 'btn2 kucuk secili' : 'btn2 kucuk'} onClick={() => setKapsam('benim')}>Dosyalarım</button></div>}
-      <div className="iki-tarih"><div><label htmlFor="dl-ara">Dosya Ara (Dosya No veya Yat Adı)</label><input id="dl-ara" value={ara} onChange={(e) => setAra(e.target.value)} /></div>
-        <div><label htmlFor="dl-sira">Sırala</label><select id="dl-sira" value={SIRALAMA.findIndex((x) => x.s.i === dSira?.i && x.s.yon === dSira?.yon)} onChange={(e) => setDSira(SIRALAMA[Number(e.target.value)]?.s ?? null)}>{SIRALAMA.findIndex((x) => x.s.i === dSira?.i && x.s.yon === dSira?.yon) < 0 && <option value={-1}>Sütun Başlığına Göre</option>}{SIRALAMA.map((x, i) => <option key={x.ad} value={i}>{x.ad}</option>)}</select></div></div>
+      <div className="iki-tarih"><div><label htmlFor="dl-sira">Sırala</label><select id="dl-sira" value={SIRALAMA.findIndex((x) => x.s.i === dSira?.i && x.s.yon === dSira?.yon)} onChange={(e) => setDSira(SIRALAMA[Number(e.target.value)]?.s ?? null)}>{SIRALAMA.findIndex((x) => x.s.i === dSira?.i && x.s.yon === dSira?.yon) < 0 && <option value={-1}>Sütun Başlığına Göre</option>}{SIRALAMA.map((x, i) => <option key={x.ad} value={i}>{x.ad}</option>)}</select></div></div>
       {dosyalar.length === 0 ? <div className="ozet bos">Dosya bulunmamaktadır.{/* YG-1401: boş ekranda ilk adım */}
         <div className="ilk-adim">İlk adım: {ihbarci ? 'yukarıdaki "Yeni İhbar" düğmesiyle ihbarı kaydederek dosyayı başlatınız.' : ara ? 'aramayı temizleyerek tüm dosyalarınızı görebilirsiniz.' : 'size bir dosya atandığında burada listelenir ve Bugün sayfanıza bildirim düşer.'}</div></div> : (
         <>{dosyalar.length >= 300 && <Aciklama>Seçtiğiniz sıraya göre ilk 300 dosya gösterilmektedir. Aradığınız dosya listede yoksa Dosya Ara kutusuna dosya numarasını veya yat adını yazınız.</Aciklama>}

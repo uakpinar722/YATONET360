@@ -508,7 +508,7 @@ kapanisKaydet('Banka Hesabı Onayı', async (c, k, karar, yapan, alanlar) => {
     // SDL-M2: geri arama teyidi onay kartında zorunlu alandır (daha önce ayrı kayıtla teyit edilmiş hesapta alan aranmaz).
     if (!h.teyit_eden_ref) {
       const e = geriAramaHatasi(alanlar); if (e) throw Object.assign(new Error(e), { statusCode: 400 });
-      const zaman = new Date(String(alanlar!.aramaZamani)).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
+      const zaman = new Date(String(alanlar!.aramaZamani)).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' });
       await c.query(`UPDATE banka_hesabi SET teyit_eden_ref = $2, teyit_kanali = $3 WHERE kimlik = $1`, [h.kimlik, yapan, `Geri arama · Numara: ${String(alanlar!.arananNumara).trim()} · Kişi: ${String(alanlar!.arananKisi).trim()} · Zaman: ${zaman}`.slice(0, 300)]);
     }
     await c.query(`UPDATE banka_hesabi SET durum = 'İptal' WHERE kurulus_ref = $1 AND durum = 'Geçerli'`, [h.kurulus_ref]);
@@ -668,7 +668,7 @@ async function teslimBaslatIslem(c: PoolClient, g: { d: Record<string, any>; sah
   await kartKapat(c, 'Teslimi Yeniden Başlat', id);
   const dil = dilKod(d.yazisma_dili);
   const s0 = (await c.query(`SELECT metin FROM sablon_metni WHERE kod = 'ONY-27' AND dil = $1 AND durum = 'Yürürlükte' ORDER BY surum DESC LIMIT 1`, [dil])).rows[0];
-  const zaman = new Date().toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
+  const zaman = new Date().toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' });
   const alan = { 'Dosya No': d.dosya_no, 'File No': d.dosya_no, 'bağlantı': g.webAdresi, link: g.webAdresi, Yat: d.yat_adi, Yacht: d.yat_adi, 'tarih saat': zaman, 'date time': zaman };
   const kut = kutuAyikla(s0.metin).kutular.map((k) => ({ ad: k.replace(/\[([^\]]+)\]/g, (_t, a: string) => (alan as Record<string, string>)[a] ?? a), zorunlu: true }));
   await teslimKaydiKayitEkle(c, { dosya_ref: id, teslim_eden_ref: g.secilen, envanter_eksik: g.envanterEksik?.trim() || null, teslim_eden_rolu: g.rol, baslatan_ref: g.baslatan }, []); // YG-724, YG-1434
@@ -1022,7 +1022,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     await avansMahsubu(b.db, f.teklif_ref); // V-1309: mahsup varsa fatura Kısmi Tahsil (veya Tahsil Edildi) olur
     await maliKapanisGorevi(b.db, f.dosya_ref); // T3-230: avans mahsubuyla tamamen tahsil edilen faturada dosya kapanış yolu işler
     await (await import('./ticari_baglanti.js')).gelenFaturaIslendi(b.db, f.kimlik); // YG-1318
-    if (gec) await bildir(b.db, { olay: `fatura-gec:${f.kimlik}`, kullanicilar: await rolSahipleri(b.db, await rolId(b.db, 'Muhasebe ve Finans Uzmanı')), baslik: `${f.proforma_no} · Fatura 8 Saatten Geç İşlendi`, ozet: `Fatura ${g.no.trim()} muhasebeden ${gelis.toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' })} tarihinde gelmiş, dosyaya 8 saatten geç işlenmiştir.` });
+    if (gec) await bildir(b.db, { olay: `fatura-gec:${f.kimlik}`, kullanicilar: await rolSahipleri(b.db, await rolId(b.db, 'Muhasebe ve Finans Uzmanı')), baslik: `${f.proforma_no} · Fatura 8 Saatten Geç İşlendi`, ozet: `Fatura ${g.no.trim()} muhasebeden ${gelis.toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' })} tarihinde gelmiş, dosyaya 8 saatten geç işlenmiştir.` });
     { // YG-530, BLD-101: yat sahibine fatura düzenlendi bildirimi (PDF ekli); sigortaya ve vefat işaretli dosyaya gitmez.
       const yt = (await b.db.query(`SELECT t.telefon, t.eposta, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.yazisma_dili, d.musteri_turu, d.vefat_isareti FROM dosya d JOIN dosya_tarafi t ON t.dosya_ref = d.kimlik AND t.taraf_rolu = 'Yat Sahibi' AND t.aktif WHERE d.kimlik = $1 LIMIT 1`, [f.dosya_ref])).rows[0];
       if (yt && !yt.vefat_isareti && yt.musteri_turu !== 'Sigorta Şirketi' && f.muhatap !== 'Sigorta Şirketi') {

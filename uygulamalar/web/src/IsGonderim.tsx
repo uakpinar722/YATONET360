@@ -13,7 +13,7 @@ import { SonTarih } from './SonTarih';
  * Kaynak: 20 saniyede bir GET /is/yeni (mevcut bildirim kayıtları; yoklama bekleme göstergesini tetiklememek için doğrudan fetch). Kişinin kendi işlemiyle kendi başka rolüne düşen iş (demo ikizliği) yanıttan gelir.
  */
 export interface Gonderilen { rol: string; kisi: string | null; baslik: string; kart?: string; tur?: string; dosyaNo?: string | null; yat?: string | null; bende?: boolean; benimRolum?: string | null }
-interface YeniIs { kimlik: string; zaman: string; kart?: string; tur?: string; /** K32: kartın nesnesi ihbar (talep) ise kimliği */ talep?: string; baslik: string; dosyaNo: string | null; yat: string | null; gonderen?: { rol: string | null; ad: string | null } | null; digerRol?: string | null; /** SDE-2: süresi yaklaşan işin hatırlatması (son tarih) */ sonTarih?: string; /** K34: dış kullanıcıda açılacak iş emri ve dosya */ isEmri?: string | null; dosyaKimlik?: string | null }
+interface YeniIs { /** K35: dış kullanıcıda işlem bekleyen bildirim */ islem?: boolean; kimlik: string; zaman: string; kart?: string; tur?: string; /** K32: kartın nesnesi ihbar (talep) ise kimliği */ talep?: string; baslik: string; dosyaNo: string | null; yat: string | null; gonderen?: { rol: string | null; ad: string | null } | null; digerRol?: string | null; /** SDE-2: süresi yaklaşan işin hatırlatması (son tarih) */ sonTarih?: string; /** K34: dış kullanıcıda açılacak iş emri ve dosya */ isEmri?: string | null; dosyaKimlik?: string | null }
 
 const SURE_MS = 7000;
 const YOKLAMA_MS = 20_000;
@@ -108,13 +108,16 @@ export function IsBildirimKartlari({ ben }: { ben: Ben }) {
   const [acik, setAcik] = useState(false); const enYeni = l[0]?.kimlik;
   useEffect(() => { if (!enYeni || window.matchMedia?.('(max-width: 760px)').matches) return undefined; setAcik(true); const z = setTimeout(() => setAcik(false), 8000); return () => clearTimeout(z); }, [enYeni]);
   useEffect(() => { document.body.classList.toggle('ib-var', l.length > 0); return () => document.body.classList.remove('ib-var'); }, [l.length > 0]);
+  // K35 (CEO 02.01.2027): dış kullanıcıda sayaç yalnız işlem bekleyen bildirimleri sayar; liste açılınca bilgi bildirimleri görülmüş (okunmuş) sayılır ve sonraki yoklamada kalkar.
+  useEffect(() => { if (lgm || !acik) return; const bilgi = l.filter((x) => !x.islem).map((x) => x.kimlik); if (bilgi.length) void fetch('/api/bildirimler/gorulen', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'x-yatonet': '1' }, body: JSON.stringify({ kimlikler: bilgi }) }).catch(() => {}); }, [acik, lgm, l.map((x) => x.kimlik).join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
+  const islemSay = lgm ? l.length : l.filter((x) => x.islem).length; const sayac = islemSay || l.length;
   if (!l.length) return null;
   const etiket = lgm ? 'Yeni İş' : 'Yeni Bildirim';
   const baslikYaz = (x: YeniIs) => [isAdi(x.baslik), x.dosyaNo ? dosyaEt(x.dosyaNo, x.yat) : null].filter(Boolean).join(' · ');
   const fazla = l.length - GORUNEN;
   return <div className={`is-bildirim-yigin${acik ? ' acik' : ''}`}>
     <button type="button" className="ib-hap" aria-expanded={acik} onClick={() => setAcik(!acik)}>
-      <span className="ib-sayac">{l.length}</span><span className="ib-hap-metin">{etiket}</span><span className="ib-hap-son">{baslikYaz(l[0]!)}</span><span className="ib-ok" aria-hidden="true">{acik ? '▾' : '▴'}</span></button>
+      <span className="ib-sayac">{sayac}</span><span className="ib-hap-metin">{etiket}</span><span className="ib-hap-son">{baslikYaz(l[0]!)}</span><span className="ib-ok" aria-hidden="true">{acik ? '▾' : '▴'}</span></button>
     {acik && <div className="ib-liste">
       {l.slice(0, GORUNEN).map((x) => <div key={x.kimlik} className="is-bildirim" role="status" aria-live="polite">
         <div className="ib-ust"><span className="ib-etiket">{x.sonTarih ? 'Hatırlatma' : lgm ? 'Yeni İş' : 'Yeni Bildirim'}</span>

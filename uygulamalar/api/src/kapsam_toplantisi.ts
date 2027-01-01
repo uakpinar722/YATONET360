@@ -148,7 +148,7 @@ export function kapsamToplantisiYollari(s: FastifyInstance, b: Baglam) {
       const t = (await toplantiKayitEkle(c, { tpl_kod: 'TPL-06', konu: `${d.dosya_no} · Kapsam Hazırlık`, gundem: gundem, baslangic: bas, sure_dk: SURE_DK, oncelik: 'Normal', duzenleyen_ref: o.kullanici, baskan_ref: o.kullanici, gorusme_baglantisi: g.baglanti?.trim() || null, dosya_ref: id, kontrol_listesi: JSON.stringify(kl) }, ['kimlik'])).rows[0].kimlik as string;
       for (const k of katilimcilar) await toplantiKatilimciKayitEkle(c, { toplanti_ref: t, kullanici_ref: k.kullanici, katilim: 'Zorunlu' }, [], { catismadaGec: true });
       if (!katilimcilar.some((k) => k.kullanici === o.kullanici)) await toplantiKatilimciKayitEkle(c, { toplanti_ref: t, kullanici_ref: o.kullanici, katilim: 'Zorunlu' }, [], { catismadaGec: true });
-      const saat = bas.toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
+      const saat = bas.toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' });
       const digerleri = katilimcilar.filter((k) => k.kullanici !== o.kullanici);
       if (digerleri.length) await bildir(c, { olay: `tpl-davet:${t}`, kullanicilar: digerleri.map((k) => k.kullanici), baslik: `Toplantı Daveti: ${d.dosya_no} · Kapsam Hazırlık`, ozet: `TPL-06 · ${saat}${g.baglanti?.trim() ? ' · görüntülü bağlantı davette' : ''}`, eposta: true });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Toplantı Planlandı', nesneTuru: 'toplanti', nesneKimligi: t, yeni: { kod: 'TPL-06', dosya: id }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });

@@ -31,7 +31,7 @@ export function Zorunlu() { return <span className="zorunlu-yildiz" aria-hidden=
  */
 export function EksikSatiri({ eksik, onek, eylem, alanlar, git, kucuk = true, cipGit = false }: { /** DSB-1 (CEO 31.12.2026): true ise "Eksikleri Tamamla" düğmesi yerine eksik alan çipine basınca o alana gidilir (kapalı Kaydet ile aynı şey iki kez söylenmez). */ cipGit?: boolean; eksik: string[]; /** Eski çağrılar için: "Günü Kapatmak için Eksik" gibi önek eylem yerine kullanılır. */ onek?: string; eylem?: string; alanlar?: EksikAlan[]; git?: () => void; /** Adlar olduğu gibi yazılır (rol adları büyük harfle kalır). */ kucuk?: boolean }) {
   // K35-Y3: başarılı kayıttan sonra form boşalınca (kullanıcı yazmadan eksik sayısı artınca) satır gizlenir; kullanıcı bir alana yazınca ya da eksik azalınca yeniden görünür.
-  const onceki = useRef(eksik.length); const [gizli, setGizli] = useState(false);
+  const onceki = useRef(eksik.length); const [gizli, setGizli] = useState(() => KULLANICI_USLUBU.tur !== 'ic'); // dış kullanıcıda form açılır açılmaz (ya da kayıttan sonra yeniden kurulunca) uyarı çıkmaz; ilk girişte görünür
   useEffect(() => { if (eksik.length > onceki.current && Date.now() - sonGirdi > 600) setGizli(true); else if (eksik.length < onceki.current) setGizli(false); onceki.current = eksik.length; }, [eksik.length]);
   useEffect(() => { if (!gizli) return undefined; const f = () => setGizli(false); document.addEventListener('input', f, true); document.addEventListener('change', f, true); return () => { document.removeEventListener('input', f, true); document.removeEventListener('change', f, true); }; }, [gizli]);
   if (!eksik.length || gizli) return null;

@@ -21,7 +21,7 @@ export async function firmaRaporSureIsle(db: Pool, simdi = new Date()): Promise<
     const son = await raporSonZamani(db, e.oncelik, new Date(e.firma_kabul_zamani));
     const kalan = (son.getTime() - simdi.getTime()) / 3_600_000;
     const eksik = [!e.rapor && 'Firma Teknik Raporu', !e.fiyat && 'Firma Fiyat Teklifi'].filter(Boolean) as string[];
-    const sonMetin = son.toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
+    const sonMetin = son.toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' });
     if (kalan > 0 && kalan <= ONCE_SAAT && await birKez(db, 'firma_rapor_once', e.kimlik)) {
       const firma = (await db.query(`SELECT kullanici_ref FROM kurulus_kullanici WHERE kurulus_ref = $1`, [e.kurulus_ref])).rows.map((r) => r.kullanici_ref as string);
       await bildir(db, { olay: `firma-rapor-once:${e.kimlik}`, kullanicilar: firma, baslik: `${e.is_emri_no} · Süre Yaklaşıyor`, ozet: `${eksik.join(' ve ')} için son zaman: ${sonMetin}.`, oncelik: 'Yüksek' }, simdi);

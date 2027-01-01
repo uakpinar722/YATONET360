@@ -130,7 +130,8 @@ function KartOzet({ k }: { k: Kart }) {
   </>;
 }
 /** KRT-2 C: tamamı büyük harfle yazılmış özet yalnız gösterimde cümle düzenine çevrilir (veri değişmez). */
-const gosterimDuzeni = (x: string) => (/\p{L}/u.test(x) && x === x.toLocaleUpperCase('tr') ? x.charAt(0) + x.slice(1).toLocaleLowerCase('tr') : x);
+// K35 (U1-023): rakam içeren sözcükler (dosya ve iş emri numaraları, LGM-2026-12-0166) küçültülmez.
+const gosterimDuzeni = (x: string) => (/\p{L}/u.test(x) && x === x.toLocaleUpperCase('tr') ? x.split(/(\s+)/).map((s, i) => (/\d/.test(s) ? s : i === 0 ? s.charAt(0) + s.slice(1).toLocaleLowerCase('tr') : s.toLocaleLowerCase('tr'))).join('') : x);
 
 /** KRT-2 A: başlık satırının sağında tek durum: gecikmişse kırmızı "⏱ n gün gecikti" (24 saatten azsa "n sa gecikti"), değilse "Son: gg.aa ss:dd"; son tarih yoksa hiçbiri. */
 /** SDE-1: yalin verilirse "Son:" öneki yazılmaz (Sıradaki İşlerim listesinin Son Tarih sütunu). */
@@ -1711,7 +1712,7 @@ function HaftaVeGecmis({ veri, gizle, takvim, ek }: { veri: BugunVeri; gizle?: S
   </>;
 }
 
-interface Bildirim { kimlik: string; zaman: string; baslik: string; ozet: string | null; okunma_zamani: string | null; dosya_no?: string | null; yat_adi?: string | null; is_ref?: string | null; gorev_durumu?: string | null; tamamlandi?: boolean; kart_turu?: string | null; kart_bende?: boolean; dosya_erisimi?: boolean }
+interface Bildirim { /** K35: işlem gerektiriyor */ islem?: boolean; kimlik: string; zaman: string; baslik: string; ozet: string | null; okunma_zamani: string | null; dosya_no?: string | null; yat_adi?: string | null; is_ref?: string | null; gorev_durumu?: string | null; tamamlandi?: boolean; kart_turu?: string | null; kart_bende?: boolean; dosya_erisimi?: boolean }
 /** EKSD-2 (CEO 22.12.2026): bildirim açıklamasındaki bağlantı metin olarak yazılmaz; "Bağlantıyı Aç" düğmesiyle verilir (telefonda uzun adres ekrandan taşmaz). */
 const BAGLANTI = /https?:\/\/[^\s<>"]+[^\s<>".,;:!?)]/g;
 const ozetBaglanti = (m: string) => ({ metin: m.replace(BAGLANTI, '').replace(/[ \t]{2,}/g, ' ').replace(/\s+([.,;:])/g, '$1').replace(/:\./g, '.').trim(), bag: m.match(BAGLANTI)?.[0] ?? null });
@@ -1761,6 +1762,8 @@ export function Bildirimler({ yenile }: { yenile: () => void }) {
   const hepsi = () => istek('/bildirimler/okundu', {}).then(() => { yenile(); return istek<Bildirim[]>('/bildirimler'); }).then(setL).catch((e) => setHata(e.message));
   // EKSD-1 (CEO 22.12.2026): işi biten bildirim (sunucuda tamamlandi) okunmamış sayılmaz; "Yeni" yerine "Tamamlandı" rozetini taşır.
   const yeni = (b: Bildirim) => !b.okunma_zamani && !b.tamamlandi;
+  // K35 (CEO 02.01.2027): işlem bekleyen ve yeni görülen bildirimler üstte; okunmuş bilgi ve biten işler "Geçmiş" altında kalır (silinmez).
+  const gecmisMi = (b: Bildirim) => Boolean(b.tamamlandi || (b.okunma_zamani && !b.islem));
   const okunmamis = l?.filter(yeni).length ?? 0;
   const TUR_SIRA: Record<string, number> = { sure: 0, onay: 1, gorev: 2, genel: 3 };
   const gorunen = (l ?? []).filter((b) => suz === 'tum' || (suz === 'yeni' ? yeni(b) : bildirimTuru(b.baslik) === suz)).sort((x, z) => { // CEO 11.12.2026: sıralama seçeneği
@@ -1769,17 +1772,9 @@ export function Bildirimler({ yenile }: { yenile: () => void }) {
     if (sira === 'okunmamis') return (yeni(x) ? 0 : 1) - (yeni(z) ? 0 : 1) || zaman;
     if (sira === 'tur') return (TUR_SIRA[bildirimTuru(x.baslik)] ?? 9) - (TUR_SIRA[bildirimTuru(z.baslik)] ?? 9) || zaman;
     return zaman; });
-  const { parca, gezgin } = useSayfa(gorunen, 25);
-  const sayi = (k: typeof suz) => (l ?? []).filter((b) => k === 'tum' || (k === 'yeni' ? yeni(b) : bildirimTuru(b.baslik) === k)).length;
-  return (
-    <>
-      <div className="bd-baslik"><h1>Bildirimler</h1>{okunmamis > 0 && <span className="rozet sari">{okunmamis} Okunmamış</span>}
-        {okunmamis > 0 && <button className="btn2 kucuk birincil" onClick={() => void hepsi()}>Tümünü Okundu İşaretle</button>}</div>
-      {hata && <div className="hata" role="alert">{hata}</div>}
-      {l?.length === 0 && <Bos m="Bildirim bulunmamaktadır." adim="Size bildirim gönderildiğinde burada görünür." sayfa="profil" etiket="Bildirim Tercihlerini Ayarla" />}
-      {!!l?.length && <div className="bd-arac"><div className="bd-suzgec" role="tablist">{([['tum', 'Tümü'], ['yeni', 'Okunmamış'], ['sure', 'Süre Aşımı'], ['onay', 'Onay']] as const).map(([k, et]) => <button type="button" role="tab" key={k} aria-selected={suz === k} className={suz === k ? 'cs-oge secili' : 'cs-oge'} onClick={() => setSuz(k)}>{et} <b>{sayi(k)}</b></button>)}</div>
-        <label className="bd-sira"><span>Sırala</span><select value={sira} onChange={(e) => setSira(e.target.value as typeof sira)}><option value="yeni">En Yeni</option><option value="eski">En Eski</option><option value="okunmamis">Önce Okunmamış</option><option value="tur">Türe Göre</option></select></label></div>}
-      <div className="bd-liste">{parca.map((b) => { const t = bildirimTuru(b.baslik); const oz = b.ozet ? ozetBaglanti(b.ozet) : null; return (
+  const gecmis = gorunen.filter(gecmisMi);
+  const { parca, gezgin } = useSayfa(gorunen.filter((b) => !gecmisMi(b)), 25);
+  const kartCiz = (b: Bildirim) => { const t = bildirimTuru(b.baslik); const oz = b.ozet ? ozetBaglanti(b.ozet) : null; return (
         <div key={b.kimlik} className={`bd-kart bd-${t}${yeni(b) ? '' : ' okundu'}`}>
           <span className="bd-simge" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={BILDIRIM_SIMGE[t]} /></svg></span>
           <div className="bd-govde">
@@ -1793,7 +1788,18 @@ export function Bildirimler({ yenile }: { yenile: () => void }) {
               {b.dosya_no && b.dosya_erisimi !== false && <button type="button" className="btn2 kucuk" onClick={() => (b.is_ref && !b.kart_bende && teklifBildirimi(b) ? konumaGit('dosya', 'Fiyat Teklifleri', b.dosya_no) : window.dispatchEvent(new CustomEvent('dosya-git', { detail: b.dosya_no })))}>Dosyayı Aç · {dosyaEt(b.dosya_no, b.yat_adi)}</button>}</span>
               <button type="button" className="bd-gizle" onClick={() => void istek(`/bildirim/${b.kimlik}/gizle`, {}).then(() => { yenile(); return istek<Bildirim[]>('/bildirimler'); }).then(setL).catch((e) => setHata(e.message))}>Gizle</button></div>
           </div>
-        </div>); })}</div>{gezgin}
+        </div>); };
+  const sayi = (k: typeof suz) => (l ?? []).filter((b) => k === 'tum' || (k === 'yeni' ? yeni(b) : bildirimTuru(b.baslik) === k)).length;
+  return (
+    <>
+      <div className="bd-baslik"><h1>Bildirimler</h1>{okunmamis > 0 && <span className="rozet sari">{okunmamis} Okunmamış</span>}
+        {okunmamis > 0 && <button className="btn2 kucuk birincil" onClick={() => void hepsi()}>Tümünü Okundu İşaretle</button>}</div>
+      {hata && <div className="hata" role="alert">{hata}</div>}
+      {l?.length === 0 && <Bos m="Bildirim bulunmamaktadır." adim="Size bildirim gönderildiğinde burada görünür." sayfa="profil" etiket="Bildirim Tercihlerini Ayarla" />}
+      {!!l?.length && <div className="bd-arac"><div className="bd-suzgec" role="tablist">{([['tum', 'Tümü'], ['yeni', 'Okunmamış'], ['sure', 'Süre Aşımı'], ['onay', 'Onay']] as const).map(([k, et]) => <button type="button" role="tab" key={k} aria-selected={suz === k} className={suz === k ? 'cs-oge secili' : 'cs-oge'} onClick={() => setSuz(k)}>{et} <b>{sayi(k)}</b></button>)}</div>
+        <label className="bd-sira"><span>Sırala</span><select value={sira} onChange={(e) => setSira(e.target.value as typeof sira)}><option value="yeni">En Yeni</option><option value="eski">En Eski</option><option value="okunmamis">Önce Okunmamış</option><option value="tur">Türe Göre</option></select></label></div>}
+      <div className="bd-liste">{parca.map(kartCiz)}</div>{gezgin}
+      {gecmis.length > 0 && <details className="bd-gecmis"><summary>Geçmiş ({gecmis.length})</summary><div className="bd-liste">{gecmis.slice(0, 100).map(kartCiz)}</div></details>}{/* K35 */}
     </>
   );
 }

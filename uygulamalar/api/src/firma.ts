@@ -220,7 +220,7 @@ async function yayimla(c: PoolClient, e: { kimlik: string; is_emri_no: string; d
   const rs = Math.round(((await raporSonZamani(c, d.oncelik, simdi)).getTime() - simdi.getTime()) / 3_600_000);
   const saat = Math.max(1, Math.round((son.getTime() - simdi.getTime()) / 3_600_000)); const TUR: Record<string, string> = { KN: 'Keşif', AC: 'Acil Tedbir', ON: 'Onarım', EK: 'Ek İş', GR: 'Garanti', PH: 'Planlı Hizmet' };
   const bld78 = await (await import('./metin.js')).metinGetir(c, 'BLD-78', 'tr', { 'İş Emri No': e.is_emri_no, tür: TUR[d.is_emri_turu] ?? d.is_emri_turu, süre: `${saat} saat`, 'bağlantı': portalAdresi }); // YG-1505
-  const ozet = `${bld78} Kabul son zamanı: ${son.toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' })}. Teknik Rapor ve Fiyat Teklifi süresi: kabulden itibaren ${rs} saat.`;
+  const ozet = `${bld78} Kabul son zamanı: ${son.toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' })}. Teknik Rapor ve Fiyat Teklifi süresi: kabulden itibaren ${rs} saat.`;
   await bildir(c, { olay: `is-emri:${e.kimlik}`, kullanicilar: kisiler, baslik: `Yeni İş Emri: ${e.is_emri_no}`, ozet, oncelik: d.oncelik, eposta: true, sms: true }, simdi); // YG-328
   // YG-665: iş emri PDF'i firmanın kurumsal adresine ekli gider; fiyat içermez.
   const ep = (await c.query(`SELECT kurumsal_eposta FROM kurulus WHERE kimlik = $1`, [e.kurulus_ref])).rows[0]?.kurumsal_eposta as string | null;

@@ -19,7 +19,7 @@ const SIRA: Record<string, number> = { CEO: 9, 'Genel Müdür Yardımcısı': 8,
 const KATILIM = ['Zorunlu', 'İsteğe Bağlı', 'Yalnız Bilgi'];
 const HATIRLATMA: [string, number][] = [['24 Saat', 1440], ['1 Saat', 60], ['15 Dakika', 15]];
 const VEKIL_SON_DK = 60;
-const saatYaz = (d: Date | string) => new Date(d).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
+const saatYaz = (d: Date | string) => new Date(d).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' });
 
 /** YG-579: katalogda başkan rolü olan toplantıda o rolün katılımcısı; yoksa en üst kademedeki LGM katılımcısı. Eşitlikte düzenleyen, sonra alfabetik ilk kişi. */
 const KARAR_TURU = ['Risk Kabulü', 'Kaynak Tahsisi', 'Öncelik', 'İyileştirme', 'Eğitim', 'Ek Denetim', 'Diğer']; const IZLEME = ['Haftalık', 'Aylık', 'Üç Aylık', 'Altı Aylık', 'Yıllık', 'Tek Sefer'];

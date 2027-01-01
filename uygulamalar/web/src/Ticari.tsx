@@ -961,11 +961,11 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
     const hakedis = [
       hd && !hd.nihaiVerildi && hd.kalan > 0 && ['Aktif', 'Tamamlandı', 'Kapalı'].includes(s) && <Blok key="hk" baslik="Hakediş">{/* HKD-1 (CEO 30.12.2026): bedel, önceki hakedişler, kalan; tamamlanan işte nihai hakediş kalanın tamamıdır. Fatura bu formda değil, Fatura Bilgisi adımında girilir. Nihai hakediş verilince form gizlenir (T3-209). */}
         <div className="ozet"><AD et="İş Emri Bedeli">{eur(hd.bedel)}</AD><AD et="Önceki Hakedişler">{eur(hd.onceki)}</AD><AD et="Kalan">{eur(hd.kalan)}</AD></div>
-        {kanitHazir ? <div className="not">Gerçekleşme kanıtı olarak ilerlemede yüklediğiniz son belge kullanılır; isterseniz başka belge ekleyebilirsiniz.</div> : null}{/* K35 */}
+        {kanitHazir ? <div className="not">Gerçekleşme kanıtı olarak ilerlemede yüklediğiniz son belge kullanılır; dilerseniz başka belge ekleyebilirsiniz.</div> : null}{/* K35 */}
         <BelgeSec ad="Hakediş Kanıtı" etiket={kanitHazir ? 'Hakediş Kanıtı (İsteğe Bağlı)' : 'Hakediş Kanıtı (Gerçekleşme) *'} bagTuru="İş Emri" bagKimligi={acik.kimlik} deger={hBelge} sec={setHBelge} />
         {hd.nihai
           ? <><label htmlFor="f-br">Nihai Hakediş (EUR)</label><input id="f-br" readOnly value={eur(hd.kalan)} />
-            <DurumSatiri tur="bilgi" bas={"İş tamamlandı; kalan tutarın tamamı nihai hakedişle ödenir"}>Yalnız gerçekleşme kanıtını ekleyip gönderiniz.</DurumSatiri></>
+            <DurumSatiri tur="bilgi" bas={"İş tamamlandı; kalan tutarın tamamı nihai hakedişle ödenir"}>{kanitHazir ? 'Nihai Hakedişi Gönder demeniz yeterlidir.' : 'Yalnız gerçekleşme kanıtını ekleyip gönderiniz.'}</DurumSatiri></>
           : hd.araEnCok > 0
             ? <><div className="not">{`Bu ara hakedişte en çok: ${eur(hd.araEnCok)}. İlerleme %${String(hd.ilerleme).replace('.', ',')} (Firma Beyanı); ara ödemeler toplamı (malzeme avansı dahil) iş emri tutarının yarısını (${eur(hd.yarim)}) geçemez, kalan tutar iş tamamlanınca nihai hakedişle ödenir.`}</div>
               {hd.sonrakiTarih && <div className="not">{`Ara hakediş aylık ya da ${eur(hd.dilim)} dilimle verilir; bu tutardan az bir ara hakediş için bir sonraki tarih ${gunBicim(hd.sonrakiTarih)}.`}</div>}
@@ -1001,7 +1001,7 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
         <div className="ozet">{/* S1-054 (K27): alan ve değer satırları; bedel girilmemişse (0) yazılmaz (S2-046) */}<AD et="Yat">{acik.yat}{acik.yatTuru ? ` · ${acik.yatTuru}` : ''}</AD><AD et="Yer">{acik.yer}</AD><AD et="Durum"><em className={`rozet ${durumRenk(acik.statu)}`}>{acik.statu}</em></AD>{Number(acik.bedel ?? 0) > 0 && <AD et="Bedel">{eur(acik.bedel)}</AD>}{(acik.kapsam ?? '').trim().length > 2 && <AD et="Kapsam">{acik.kapsam}</AD>}{acik.yanitSon && acik.statu === 'Kabul Bekliyor' && <AD et="Yanıt Son Tarihi">{saat(acik.yanitSon)}</AD>}{acik.bitis && <AD et="Hedef Bitiş">{saat(acik.bitis)}</AD>}</div>
         {acik.secilmeyenKalemler && <div className="uyari" role="note">Seçilmeyen opsiyon ve alternatifler (uygulanmaz): {acik.secilmeyenKalemler}</div>}
         {/* DMO-14 (CEO demo 31.12.2026): sunucu bolgeler'i boş dizi gönderir; boş dizi doğru sayıldığından içi boş Kapsam kutusu açılıyordu. Keşifte kapsam boşsa Teknik Rapor adımına yönlendirilir. */}
-        {t === 'KN' && !yanitta && !kapali && acik.kalemler.length === 0 && !acik.bolgeler?.length && <DurumSatiri tur="bilgi" bas="Kapsam henüz oluşmadı; keşifte bulgularınızı ve teklif kalemlerinizi Teknik Rapor adımında giriniz." dugme={<button type="button" className="btn2 kucuk birincil" onClick={() => bolumAc('Teknik Rapor ve Fiyat Teklifi')}>Teknik Rapora Git</button>} />}
+        {/* K35 (U1-031): "Kapsam henüz oluşmadı" kutusu kaldırıldı; Teknik Rapor adımı zaten Sıradaki Adım olarak açık gelir, rapor gönderildikten sonra da eskimiş bilgi kalmaz. */}
         {(acik.kalemler.length > 0 || (acik.bolgeler?.length ?? 0) > 0) && <details open={s === 'Kabul Bekliyor'}><summary>Kapsam</summary><Talimat b="Kapsam" />
           {acik.bolgeler?.length ? <BolgeGorunumu bolgeler={acik.bolgeler} /> : null}
           {/* AÇ-2 (CEO 26.12.2026): firmanın keşif paketinde verdiği birim fiyat ve tutar kalem bazında görünür (yalnız firmanın kendi fiyatı) */}
@@ -1030,8 +1030,9 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
   isler.sort((a, b) => sira(a) - sira(b));
   // K28: son durum cümlesinde rica yalnız Sıradaki İşiniz'de de görünen bekleyen işlerde yazılır (Kabul Bekliyor, hakediş); devam eden iş bilgi cümlesidir.
   const SON_DURUM: Record<string, string> = { 'Kabul Bekliyor': 'Yanıtınızı (kabul veya çekince) rica ederiz.', 'Çekinceli': 'Çekinceniz LGM tarafından değerlendiriliyor; sonuç size bildirilecektir.', 'Başlangıç Kontrolünde': 'İşe başlama kontrolü sürüyor; iş başlayınca size bildirilecektir.', 'Aktif': 'İş devam ediyor; ilerleme ve günlük kayıtlar bu iş emrinden girilir.', 'Durduruldu': 'İş durduruldu; karar size bildirilecektir.' };
-  const sonDurum = (e: IsEmri) => (e.hakedisBekliyor ? 'Hakedişinizi göndermenizi rica ederiz.' : SON_DURUM[e.statu] ?? null);
-  const satirlar = (x: IsEmri[]): DisSatir[] => x.map((e) => ({ anahtar: e.kimlik, dosyaNo: e.dosyaNo, yat: e.yat, ust: [`İş Emri: ${e.isEmriNo}`, e.anaIsEmriNo ? `Ana İş Emri: ${e.anaIsEmriNo}` : null, e.oncelik === 'Kritik' ? 'Kritik Öncelik' : null].filter(Boolean).join(' · '), durum: e.statu, renk: e.oncelik === 'Kritik' ? 'kirmizi' : durumRenk(e.statu), cumle: sonDurum(e), ac: () => isEmriAc(e.kimlik) }));
+  const kesifSurer = (e: IsEmri) => e.tur === 'KN' && e.statu === 'Başlangıç Kontrolünde'; // K35 (U1-031): keşif iş emrinde bu durum "Keşif Sürüyor" diye yazılır
+  const sonDurum = (e: IsEmri) => (e.hakedisBekliyor ? 'Hakedişinizi göndermenizi rica ederiz.' : kesifSurer(e) ? 'Keşfi yapıp Teknik Rapor ve Fiyat Teklifinizi göndermenizi rica ederiz.' : SON_DURUM[e.statu] ?? null);
+  const satirlar = (x: IsEmri[]): DisSatir[] => x.map((e) => ({ anahtar: e.kimlik, dosyaNo: e.dosyaNo, yat: e.yat, ust: [`İş Emri: ${e.isEmriNo}`, e.anaIsEmriNo ? `Ana İş Emri: ${e.anaIsEmriNo}` : null, e.oncelik === 'Kritik' ? 'Kritik Öncelik' : null].filter(Boolean).join(' · '), durum: kesifSurer(e) ? 'Keşif Sürüyor' : e.statu, renk: e.oncelik === 'Kritik' ? 'kirmizi' : durumRenk(e.statu), cumle: sonDurum(e), ac: () => isEmriAc(e.kimlik) }));
   const kapaliKutu = kapaliIe.length > 0 && <details><summary>Tamamlanan ve Kapanan İş Emirleri ({kapaliIe.length})</summary><Talimat b="Kapanan İş Emirleri" />{tablo(kapaliIe)}</details>;
   if (bolum === 'isemri') return <div className="dis-ana"><h1>İşlerim</h1><Mesaj /><FirmaArama />
     <DosyaListesi baslik="İşlerim" satirlar={satirlar(acikIe)} bos="Açık iş emriniz bulunmamaktadır. LGM size iş emri gönderdiğinde burada görünür ve bildirim alırsınız." alt={kapaliKutu} /></div>;

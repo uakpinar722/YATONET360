@@ -70,7 +70,7 @@ export async function musteriGostergeleri(db: Db, dosya: string, beklemede: stri
   const r = (await db.query(`SELECT
       EXISTS (SELECT 1 FROM is_emri e WHERE e.dosya_ref = $1 AND e.statu = 'Durduruldu' AND EXISTS (SELECT 1 FROM zamanlanmis_is z WHERE z.ad = 'bld04' AND z.anahtar = e.kimlik::text)) ek,
       EXISTS (SELECT 1 FROM is_emri e WHERE e.dosya_ref = $1 AND e.statu IN ('Kabul Bekliyor', 'Başlangıç Kontrolünde', 'Aktif', 'Çekinceli', 'Durduruldu')) acik,
-      EXISTS (SELECT 1 FROM is_emri e WHERE e.dosya_ref = $1 AND e.statu IN ('Aktif', 'Tamamlandı', 'Durduruldu', 'Kapalı')) basladi`, [dosya])).rows[0];
+      EXISTS (SELECT 1 FROM is_emri e WHERE e.dosya_ref = $1 AND e.is_emri_turu <> 'KN' AND e.statu IN ('Aktif', 'Tamamlandı', 'Durduruldu', 'Kapalı')) basladi` /* K35 (U1-053): tamamlanan keşif iş emri onarım başladı sayılmaz */, [dosya])).rows[0];
   const cayma = await caymaEngeli(db, dosya);
   return { beklemede, yasalBekleme: Boolean(cayma) && !cayma!.includes('kullanmıştır'), ekBulgu: Boolean(r.ek), acikIs: Boolean(r.acik), isBasladi: Boolean(r.basladi) };
 }
@@ -161,7 +161,7 @@ export async function beyanIste(c: Db, dosya: string, web: string, hazirlayan: s
 // YG-463, BLD-25: dosya açılınca yat sahibine izleme bağlantısı; ardından beyan ekranı (YG-476).
 acilisKancasi(async (c, dosya, web, yapan) => {
   const r = (await c.query(`SELECT d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.yazisma_dili, t.telefon, t.eposta FROM dosya d JOIN dosya_tarafi t ON t.dosya_ref = d.kimlik AND t.taraf_rolu = 'Yat Sahibi' AND t.aktif WHERE d.kimlik = $1 LIMIT 1`, [dosya])).rows[0];
-  if (r?.telefon || r?.eposta) await yatTarafinaYaz(c, { olay: `bld25:${dosya}`, kod: 'BLD-25', dil: dilKod(r.yazisma_dili), konu: `${r.dosya_no} YATONET 360`, telefon: r.telefon, eposta: r.eposta, alanlar: { 'Dosya No': r.dosya_no, 'File No': r.dosya_no, 'bağlantı': web, link: web } });
+  if (r?.telefon || r?.eposta) await yatTarafinaYaz(c, { olay: `bld25:${dosya}`, kod: 'BLD-25', dil: dilKod(r.yazisma_dili), konu: `${r.dosya_no} · ${dilKod(r.yazisma_dili) === 'en' ? 'Your File Has Been Opened' : 'Dosyanız Açıldı'}` /* K35 (U1-016) */, telefon: r.telefon, eposta: r.eposta, alanlar: { 'Dosya No': r.dosya_no, 'File No': r.dosya_no, 'bağlantı': web, link: web } });
   // YG-575: uygulama bağlantısı kurumsal WhatsApp hattından da aynı sabit şablonla (BLD-25, "kod sormaz" uyarısı) gider; gönderim kaydedilir.
   if (r?.telefon) { const { metinGetir } = await import('./metin.js'); const { whatsappKuyrugaAl } = await import('./bildirim.js');
     await whatsappKuyrugaAl(c, { olay: `bld25:${dosya}`, telefon: r.telefon, konu: 'BLD-25', metin: await metinGetir(c, 'BLD-25', dilKod(r.yazisma_dili), { 'Dosya No': r.dosya_no, 'File No': r.dosya_no, 'bağlantı': web, link: web }) }); }

@@ -21,7 +21,7 @@ const EKSPER_ROLU = 'Sigorta Şirketi Kullanıcısı';
 const PARCA_SECIMI = 'Sigorta Eksperi İncelemesi İçin Bekletme';
 const RANDEVU_KARTI = 'Eksper İnceleme Randevusu';
 const YANITLAR = ['Katılacağım', 'Katılmayacağım'];
-const tarihSaat = (x: Date | string) => new Date(x).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
+const tarihSaat = (x: Date | string) => new Date(x).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' });
 
 /** Kullanıcı dosyada etkin Sigorta Eksperi tarafı mı. */
 export async function eksperDosyasi(db: Db, kullanici: string, dosya: string): Promise<boolean> {

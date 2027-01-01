@@ -706,7 +706,7 @@ export async function sigortaOnayBelgesiUret(c: Db, teklif: string): Promise<voi
   // T3-134: sigorta e-posta adresi yoksa gönderim sessizce atlanmaz; SGB-1 gereği yazı teyitle yalnız sigorta portalına düşer ve Dosya Sorumlusuna adres görevi açılır.
   // Adres sonradan girilince bekleyen gönderim yeni adrese yeniden teyide döner (sigortaEpostaYaz).
   if (s && e) {
-    const zm = new Date(e.onay_tarihi).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
+    const zm = new Date(e.onay_tarihi).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' });
     const metin = await metinGetir(c, 'BLD-96', 'tr', { Kurum: e.sigortaci_adi ?? '', 'Dosya No': e.dosya_no, 'Hasar Dosya No': e.hasar, 'Teklif No / Sürüm': `${e.teklif_no} / Sürüm ${e.surum_no}`, 'tarih saat': zm, 'Onay No': `${e.dosya_no}-SO` });
     const sg = await import('./sigorta_gonderim.js');
     await sg.sigortayaHazirla(c, { dosya: s.dosya_ref, tur: 'Sigorta Onay Belgesi E-postası', nesne: s.kimlik, alici: e.eposta ?? null, konu: `${e.dosya_no} · Sigorta Onay Belgesi`, metin });

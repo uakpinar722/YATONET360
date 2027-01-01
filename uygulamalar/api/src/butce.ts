@@ -115,7 +115,7 @@ export async function butceDonemiIsle(db: Pool, simdi = new Date()): Promise<num
     const konu = `${a.kod} · ${yil + 1} Bütçe: ${a.ad}`;
     const id = (await toplantiKayitEkle(db, { tpl_kod: a.tpl, konu: konu, gundem: a.gundem.map((x, i) => `${i + 1}. ${x}`).join('\n'), baslangic: t[a.kod], sure_dk: a.dk, duzenleyen_ref: duzenleyen, baskan_ref: baskan }, ['kimlik'])).rows[0].kimlik as string;
     for (const k of liste) await toplantiKatilimciKayitEkle(db, { toplanti_ref: id, kullanici_ref: k, katilim: 'Zorunlu' }, [], { catismadaGec: true });
-    await bildir(db, { olay: `tpl-davet:${id}`, kullanicilar: liste, baslik: `Toplantı Daveti: ${konu}`, ozet: t[a.kod]!.toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' }), eposta: true });
+    await bildir(db, { olay: `tpl-davet:${id}`, kullanicilar: liste, baslik: `Toplantı Daveti: ${konu}`, ozet: t[a.kod]!.toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' }), eposta: true });
     n++;
   }
   return n;

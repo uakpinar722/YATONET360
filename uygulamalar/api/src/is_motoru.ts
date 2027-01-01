@@ -5,7 +5,7 @@ import type { Pool, PoolClient } from 'pg';
 import { izYaz } from './denetim.js';
 import { acilanKartKaydet } from './is_gonderim.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
-import { BILDIRIM_TAMAMLANDI, bildir, dosyaNoEtiketle, bildirimGizle, mesaiIcinde, tumBildirimOkundu } from './bildirim.js';
+import { BILDIRIM_ISLEM_BEKLER, BILDIRIM_TAMAMLANDI, bildir, dosyaNoEtiketle, bildirimGizle, mesaiIcinde, tumBildirimOkundu } from './bildirim.js';
 import { KAPANIS } from './kapanis.js';
 import { rolSahipleri, uzmanSonMakamDuzelt, zinciriDuzelt } from './makam.js';
 import { etkinRoller } from './yetki.js';
@@ -384,7 +384,7 @@ export function isYollari(s: FastifyInstance, b: Baglam) {
         FROM duyuru d JOIN kullanici_hesabi h ON h.kimlik = $1 LEFT JOIN duyuru_okuma r ON r.duyuru_ref = d.kimlik AND r.kullanici_ref = $1
         WHERE d.durum = 'Yayında' AND d.kapsam = ANY($2) AND (d.bitis_zamani IS NULL OR d.bitis_zamani > now()) AND (d.yayin_baslangic IS NULL OR d.yayin_baslangic <= now()) AND duyuru_hedefte(d.kimlik, $1) AND (NOT d.zorunlu OR r.zaman IS NULL) ORDER BY d.zorunlu DESC, d.yayim_zamani DESC LIMIT 5`, [o.kullanici, kapsam]);
     const ood = await b.db.query(`SELECT baslangic FROM olaganustu_donem WHERE bitis IS NULL ORDER BY baslangic DESC LIMIT 1`);
-    const say = await b.db.query(`SELECT count(*)::int n FROM bildirim n WHERE n.kullanici_ref = $1 AND n.okunma_zamani IS NULL AND NOT ${BILDIRIM_TAMAMLANDI()}`, [o.kullanici]);
+    const say = await b.db.query(`SELECT count(*)::int n FROM bildirim n WHERE n.kullanici_ref = $1 AND n.okunma_zamani IS NULL AND n.gizlenme_zamani IS NULL AND ${BILDIRIM_ISLEM_BEKLER()}`, [o.kullanici]); // K35: yalnız okunmamış ve işlem gerektiren
     // OND-04: dış kullanıcıda sayaç okunmamış Dosya Yazışması mesajlarını (LGM'den gelen) sayar.
     const msj = await b.db.query(o.grup === 'LGM İç Rolü' ? `SELECT count(*)::int n FROM ic_mesaj WHERE alici_ref = $1 AND okunma_zamani IS NULL` : `SELECT count(*)::int n FROM dosya_yazismasi WHERE dis_taraf_ref = $1 AND lgm AND okunma_zamani IS NULL`, [o.kullanici]);
     const vek = await b.db.query(`SELECT v.kimlik, v.bitis_tarihi::text AS bitis, h.ad_soyad AS asil, r.rol_adi AS rol, v.yalniz_hazirlik AS hazirlik FROM vekalet v JOIN kullanici_hesabi h ON h.kimlik = v.asil_ref JOIN rol r ON r.kimlik = v.rol_ref WHERE v.vekil_ref = $1 AND v.durum = 'Aktif' AND v.baslangic_tarihi <= current_date AND v.bitis_tarihi >= current_date ORDER BY v.bitis_tarihi`, [o.kullanici]);
@@ -548,7 +548,7 @@ export function isYollari(s: FastifyInstance, b: Baglam) {
     // KRT-2 (CEO 24.12.2026): kart_bende = bağlı kart bekliyor ve kişinin Bugün sayfasında (sahibi, bekleyen makamı veya iade edilen hazırlayanı); "Onaya Git / İşe Git" yalnız bunda çıkar.
     // dosya_erisimi: kişi bağlı dosyayı görebiliyor mu; görmüyorsa "Dosyayı Aç" gösterilmez.
     const { rows } = await b.db.query(`WITH r AS (SELECT a.rol_ref FROM ${ETKIN_ROL_ATAMASI} a WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif')
-      SELECT n.kimlik, n.zaman, n.baslik, n.ozet, n.okunma_zamani, n.is_ref, coalesce(d.dosya_no, substring(n.baslik FROM 'LGM-[0-9]{4}-[0-9]{2}-[0-9]{4}')) dosya_no, c.durum gorev_durumu, c.tur kart_turu, ${BILDIRIM_TAMAMLANDI()} tamamlandi,
+      SELECT n.kimlik, n.zaman, n.baslik, n.ozet, n.okunma_zamani, n.is_ref, coalesce(d.dosya_no, substring(n.baslik FROM 'LGM-[0-9]{4}-[0-9]{2}-[0-9]{4}')) dosya_no, c.durum gorev_durumu, c.tur kart_turu, ${BILDIRIM_TAMAMLANDI()} tamamlandi, ${BILDIRIM_ISLEM_BEKLER()} islem,
         coalesce(c.durum = 'Bekliyor' AND (c.sahip_kullanici_ref = $1 OR c.sahip_rol_ref IN (SELECT rol_ref FROM r) OR c.ust_rol_ref IN (SELECT rol_ref FROM r) OR (c.kategori = 'onay' AND c.zincir[c.kademe + 1] IN (SELECT rol_ref FROM r)))
           OR (c.durum = 'İade Edildi' AND c.hazirlayan_ref = $1), false) kart_bende
       FROM bildirim n LEFT JOIN dosya d ON d.kimlik = n.dosya_ref LEFT JOIN is_karti c ON c.kimlik = n.is_ref WHERE n.kullanici_ref = $1 AND n.gizlenme_zamani IS NULL ORDER BY (n.okunma_zamani IS NULL AND NOT ${BILDIRIM_TAMAMLANDI()}) DESC, n.zaman DESC LIMIT 200`, [i.oturum!.kullanici]);
@@ -558,6 +558,8 @@ export function isYollari(s: FastifyInstance, b: Baglam) {
       if (!erisim.has(r.dosya_no)) { const k = (await b.db.query(`SELECT kimlik FROM dosya WHERE dosya_no = $1`, [r.dosya_no])).rows[0]?.kimlik as string | undefined; erisim.set(r.dosya_no, Boolean(k && (await dosyaErisimi(b.db, i.oturum!.kullanici, k)))); }
       r.dosya_erisimi = erisim.get(r.dosya_no);
     }
+    // K35: listede görülen bilgi bildirimi okunmuş sayılır (sayaçtan düşer, bir sonraki açılışta Geçmiş altında durur).
+    { const bilgi = rows.filter((r) => !r.okunma_zamani && !r.islem).map((r) => r.kimlik as string); if (bilgi.length) await b.db.query(`UPDATE bildirim SET okunma_zamani = now() WHERE kimlik = ANY($1::uuid[]) AND kullanici_ref = $2 AND okunma_zamani IS NULL`, [bilgi, i.oturum!.kullanici]); }
     // DNY-1: başlık ve özetteki dosya numarası yat adıyla gösterilir (kayıt yalın kalır).
     for (const r of rows) [r.baslik, r.ozet] = await dosyaNoEtiketle(b.db, r.baslik, r.ozet);
     return rows;
@@ -565,6 +567,12 @@ export function isYollari(s: FastifyInstance, b: Baglam) {
   s.post('/bildirim/:id/gizle', oturumlu, async (i, y) => {
     const { id } = i.params as { id: string };
     return (await bildirimGizle(b.db, id, i.oturum!.kullanici)) ? { tamam: true } : y.code(404).send({ hata: 'Bildirim bulunamadı.' });
+  });
+  // K35 (CEO 02.01.2027): sağ alttaki listede görülen bilgi bildirimleri okunmuş sayılır; işlem bekleyenler işlem bitene kadar sayaçta kalır.
+  s.post('/bildirimler/gorulen', oturumlu, async (i) => {
+    const l = ((((i.body ?? {}) as { kimlikler?: unknown }).kimlikler as unknown[] | undefined) ?? []).filter((x): x is string => typeof x === 'string' && /^[0-9a-f-]{36}$/i.test(x)).slice(0, 50);
+    if (l.length) await b.db.query(`UPDATE bildirim n SET okunma_zamani = now() WHERE n.kimlik = ANY($1::uuid[]) AND n.kullanici_ref = $2 AND n.okunma_zamani IS NULL AND NOT ${BILDIRIM_ISLEM_BEKLER()}`, [l, i.oturum!.kullanici]);
+    return { tamam: true };
   });
   s.post('/bildirimler/okundu', oturumlu, async (i) => {
     await tumBildirimOkundu(b.db, i.oturum!.kullanici); // YG-513

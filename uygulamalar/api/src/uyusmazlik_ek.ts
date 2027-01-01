@@ -2,7 +2,7 @@ import type { Pool, PoolClient } from 'pg';
 import type { Bolum } from './pdf.js';
 
 type Db = Pool | PoolClient;
-const zaman = (s: unknown) => (s ? new Date(String(s)).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' }) : '-');
+const zaman = (s: unknown) => (s ? new Date(String(s)).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' }) : '-');
 
 /**
  * YG-107: uyuşmazlık paketinde onayın kanıtı (onaylayan, kanal, zaman, metin özeti), dosyaya giden SMS ve e-posta metinleri

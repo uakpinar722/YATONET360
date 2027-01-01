@@ -44,7 +44,7 @@ export async function isDurduBildir(c: Db, e: { kimlik: string; is_emri_no: stri
   // YG-1505: işi LGM durdurduysa firmaya BLD-79 (portal + SMS); sonraki adım doğan görevle Dosya Sorumlusuna.
   if (firmaya) {
     const f = (await c.query(`SELECT k.kullanici_ref FROM is_emri x JOIN kurulus_kullanici k ON k.kurulus_ref = x.kurulus_ref WHERE x.kimlik = $1`, [e.kimlik])).rows.map((r) => r.kullanici_ref as string);
-    const z = new Date().toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
+    const z = new Date().toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' });
     if (f.length) { const olay = `bld79:${e.kimlik}:${Date.now()}`; await bildir(c, { olay, kullanicilar: f, baslik: `${e.is_emri_no} · İş Durdurma`, ozet: await (await import('./metin.js')).metinGetir(c, 'BLD-79', 'tr', { 'İş Emri No': e.is_emri_no, 'tarih saat': z }), oncelik: 'Yüksek', sms: true });
       const no = (await c.query(`SELECT dosya_no FROM dosya WHERE kimlik = $1`, [e.dosya_ref])).rows[0]?.dosya_no; if (no) await (await import('./ihbar.js')).doganGorevAc(c, 'BLD-79', no, olay); }
   }

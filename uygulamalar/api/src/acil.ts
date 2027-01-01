@@ -540,7 +540,7 @@ export function acilYollari(s: FastifyInstance, b: Baglam) {
       // YG-445, BLD-74: tedbir kapanınca sigortaya tutarsız ve firma adsız ilk bilgilendirme taslağı; nöbetçi Dosya Sorumlusu teyit edip gönderir.
       const sg = (await c.query(`SELECT s.sigortaci_adi, coalesce(s.onay_yetkilisi_eposta, p.eposta) eposta FROM dosya_sigorta_kaydi s LEFT JOIN dosya_tarafi p ON p.kimlik = s.sigorta_taraf_ref WHERE s.dosya_ref = $1 LIMIT 1`, [dosya])).rows[0];
       if (sg) {
-        const sgdil = dilKod(m.yazisma_dili); const zmn = new Date(m.baslangic ?? Date.now()).toLocaleString(sgdil === 'en' ? 'en-GB' : 'tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
+        const sgdil = dilKod(m.yazisma_dili); const zmn = new Date(m.baslangic ?? Date.now()).toLocaleString(sgdil === 'en' ? 'en-GB' : 'tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' });
         const { sigortayaHazirla } = await import('./sigorta_gonderim.js'); const { metinGetir } = await import('./metin.js');
         // YG-556: sigortaca ödenmeyecek acil tedbir kalemi tedbir kapanışından itibaren 5 iş günü içinde bildirilir.
         { const ds = (await c.query(`SELECT dosya_sorumlusu_ref r FROM dosya WHERE kimlik = $1`, [dosya])).rows[0]?.r; if (ds) await kartAc(c, { tur: 'Ödenmeyecek Acil Kalem Bildirimi', kategori: 'islem', baslik: `${m.dosya_no} · Sigortaca Ödenmeyecek Acil Tedbir Kalemi`, ozet: 'Sigortaca ödenmeyecek acil tedbir kalemi varsa 5 iş günü içinde yat sahibine bildiriniz (ayrı teklif); yoksa kartı kapatınız.', sahipKullanici: ds, sonZaman: await isGunuSonu(c, new Date(), 5), nesneTuru: 'Dosya', nesneKimligi: dosya }); }

@@ -166,6 +166,19 @@ async function bildirimRolu(db: Db, b: Bildirimi, kullanici: string): Promise<st
 export const BILDIRIM_TAMAMLANDI = (n = 'n') => `(EXISTS (SELECT 1 FROM is_karti ik WHERE ik.kimlik = ${n}.is_ref AND ik.durum NOT IN ('Bekliyor', 'İade Edildi'))
   OR (${n}.olay_anahtari ~ '^onay-bag:[0-9a-f-]{36}$' AND EXISTS (SELECT 1 FROM onay_talebi ot WHERE ot.kimlik = substr(${n}.olay_anahtari, 10)::uuid AND (ot.durum <> 'Bekliyor' OR ot.son_gecerlilik <= now()))))`;
 
+/**
+ * K35 (CEO kararı, 02.01.2027): sayaç yalnız okunmamış ve işlem gerektiren bildirimleri sayar. İşlem gerektiren: bağlı iş kartı kişide bekliyor ya da iade edildi,
+ * onay bağlantısındaki onay bekliyor, yeni iş emri yanıt bekliyor, keşif paketi iade edildi, fatura düzenleme bildiriminde firma faturası girilmedi, eksper teklif onayı bekliyor,
+ * teslime hazır dosyada teslim yapılmadı. Diğerleri bilgi bildirimidir: listede görülünce okunmuş sayılır ve Geçmiş altında kalır. n: bildirim tablosunun takma adı.
+ */
+export const BILDIRIM_ISLEM_BEKLER = (n = 'n') => `(EXISTS (SELECT 1 FROM is_karti ik WHERE ik.kimlik = ${n}.is_ref AND ik.durum IN ('Bekliyor', 'İade Edildi'))
+  OR (${n}.olay_anahtari ~ '^onay-bag:[0-9a-f-]{36}$' AND EXISTS (SELECT 1 FROM onay_talebi ot WHERE ot.kimlik = substr(${n}.olay_anahtari, 10)::uuid AND ot.durum = 'Bekliyor' AND ot.son_gecerlilik > now()))
+  OR (${n}.olay_anahtari LIKE 'is-emri:%' AND EXISTS (SELECT 1 FROM is_emri e WHERE e.kimlik::text = split_part(${n}.olay_anahtari, ':', 2) AND e.statu = 'Kabul Bekliyor'))
+  OR (${n}.olay_anahtari LIKE 'kesif-paketi-iade:%' AND EXISTS (SELECT 1 FROM kesif_paketi p WHERE p.kimlik::text = split_part(${n}.olay_anahtari, ':', 2) AND p.durum = 'İade Edildi'))
+  OR (${n}.olay_anahtari LIKE 'bld80:%' AND EXISTS (SELECT 1 FROM hakedis h WHERE h.is_emri_ref::text = split_part(${n}.olay_anahtari, ':', 3) AND h.statu <> 'Reddedildi' AND h.firma_fatura_no IS NULL))
+  OR (${n}.olay_anahtari LIKE 'teklif-eksper:%' AND NOT EXISTS (SELECT 1 FROM sigorta_onayi so WHERE so.teklif_ref::text = split_part(${n}.olay_anahtari, ':', 2)))
+  OR (${n}.olay_anahtari LIKE 'teslime-hazir:%' AND EXISTS (SELECT 1 FROM dosya dd WHERE dd.kimlik::text = split_part(${n}.olay_anahtari, ':', 2) AND dd.teslim_tarihi IS NULL)))`;
+
 /** YG-1143: bildirim tablosu yalnız bu modülden yazılır; okuma, gizleme ve saklama süresi sonunda silme buradandır. */
 export async function bildirimGizle(db: Db, kimlik: string, kullanici: string): Promise<boolean> {
   return Boolean((await db.query(`UPDATE bildirim SET gizlenme_zamani = now(), okunma_zamani = coalesce(okunma_zamani, now()) WHERE kimlik::text = $1 AND kullanici_ref = $2 AND gizlenme_zamani IS NULL`, [kimlik, kullanici])).rowCount);

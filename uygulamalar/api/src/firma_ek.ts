@@ -1062,7 +1062,7 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
     const k = (await b.db.query(`SELECT t.*, d.dosya_no, d.kimlik dosya, yt.yat_adi, (SELECT a.rol FROM dosya_ekibi_atamasi a WHERE a.dosya_ref = d.kimlik AND a.kullanici_ref = t.kaydeden_ref ORDER BY a.bitis_zamani NULLS FIRST LIMIT 1) kaydeden_rol FROM kaldirma_tasima t JOIN dosya d ON d.kimlik = t.dosya_ref JOIN yat yt ON yt.kimlik = d.yat_ref WHERE t.kimlik = $1`, [id])).rows[0];
     if (!k || !(await dosyaErisimi(b.db, i.oturum!.kullanici, k.dosya))) return yok(y);
     const ton = (x: unknown) => (x === null || x === undefined ? null : `${Number(x).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} ton`);
-    const zaman = new Date(k.zaman).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
+    const zaman = new Date(k.zaman).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' });
     const { belgeIcerik } = await import('./rapor_belge.js');
     const no = `${k.dosya_no}-KT-${String(k.kimlik).slice(0, 4).toUpperCase()}`;
     const tanim = { ad: 'Kaldırma ve Taşıma Tutanağı', kod: 'FR-OPS-012', no, dosyaNo: k.dosya_no, tarih: zaman.split(' ')[0]!, surum: 'Rev.1', dil: 'tr' as const, yat: k.yat_adi, icKayit: true, bolumler: [

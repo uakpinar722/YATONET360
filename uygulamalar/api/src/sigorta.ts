@@ -60,7 +60,7 @@ export async function sigortaSureIsle(db: Pool, simdi = new Date()): Promise<num
     }
     const ekHatirlat = ek && simdi >= (await isGunuSonu(db, new Date(t.gonderim_zamani), 1));
     if (!t.sigorta_hatirlatma && son > simdi && (ekHatirlat || son.getTime() - simdi.getTime() <= 24 * 3_600_000)) {
-      const m = await metinGetir(db, 'BLD-72', 'tr', { 'Dosya No': t.dosya_no, 'Fiyat Teklifi / Ek Fiyat Teklifi / Acil Tedbir Fiyat Teklifi': t.teklif_turu, Kurum: t.sigortaci_adi ?? '', 'son tarih saat': son.toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' }) });
+      const m = await metinGetir(db, 'BLD-72', 'tr', { 'Dosya No': t.dosya_no, 'Fiyat Teklifi / Ek Fiyat Teklifi / Acil Tedbir Fiyat Teklifi': t.teklif_turu, Kurum: t.sigortaci_adi ?? '', 'son tarih saat': son.toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' }) });
       if (t.eposta) await sigortayaHazirla(db, { dosya: t.dosya_ref, tur: 'BLD-72', nesne: t.kimlik, alici: t.eposta, konu: `${t.dosya_no} Hatırlatma`, metin: m, acil: true, sonZaman: son }); // K-241
       else await sigortaAdresiBekleniyor(db, t.dosya_ref);
       await fiyatTeklifiKayitGuncelle(db, { kimlik: esit(t.kimlik) }, { sigorta_hatirlatma: true });

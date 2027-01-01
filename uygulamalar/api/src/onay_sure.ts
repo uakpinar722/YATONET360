@@ -72,7 +72,7 @@ export async function gorevSureIsle(db: Pool, simdi = new Date()): Promise<numbe
     ORDER BY k.son_zaman LIMIT 200`, [simdi, [...BUGUNE_DUSMEZ]]); // SDL-M5: izleme kartının gecikmesi haftalık özette yazar
   let n = 0;
   for (const k of rows) {
-    const hedef = new Date(k.son_zaman).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
+    const hedef = new Date(k.son_zaman).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' });
     const sorumlu = k.sahip_kullanici_ref ? [k.sahip_kullanici_ref as string] : k.sahip_rol_ref ? await rolSahipleri(db, k.sahip_rol_ref) : [];
     if (k.u_bekliyor && (await birKez(db, 'gorev-sure-u', k.kimlik))) {
       if (sorumlu.length) { await bildir(db, { olay: `gorev-sure:${k.kimlik}:u`, tekil: `gorev-sure:${k.kimlik}:`, kullanicilar: sorumlu, baslik: `Görev Süresi Doldu: ${k.baslik}`, ozet: `Beklenen eylem: görevi tamamlayınız veya engeli bildiriniz · Hedef zaman: ${hedef}`, oncelik: k.oncelik, eposta: true }, simdi); n++; }

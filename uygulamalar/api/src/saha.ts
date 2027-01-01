@@ -349,7 +349,7 @@ export async function firmaKesifPlani(c: PoolClient, b: Pick<Baglam, 'webAdresi'
   const d = (await c.query(`SELECT * FROM dosya WHERE kimlik = $1`, [e.dosya_ref])).rows[0];
   const tu = (await c.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND rol IN ('Sorumlu Teknik Uzman (Koordinatör)', 'Teknik Uzman') AND bitis_zamani IS NULL ORDER BY rol DESC LIMIT 1`, [e.dosya_ref])).rows[0]?.kullanici_ref as string | undefined;
   const sure = (await import('./randevu.js')).SURE_DK['Keşif']!;
-  const zamanMetni = zaman.toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
+  const zamanMetni = zaman.toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' });
   if (!tu || d.statu !== 'Aktif' || d.asama !== 'Keşif') {
     if (d.dosya_sorumlusu_ref) await kartAc(c, { tur: 'Keşfi Planla', kategori: 'gorev', baslik: `${d.dosya_no} · Keşfi Planla`, ozet: `Firma ${e.is_emri_no} keşif iş emrini kabul etti. Keşif tarihi: ${zamanMetni}.${tu ? '' : ' Teknik Uzman atanınca keşfi bu tarihle planlayınız.'}`.slice(0, 300), oncelik: d.oncelik === 'Kritik' ? 'Kritik' : 'Yüksek', sahipKullanici: d.dosya_sorumlusu_ref, nesneTuru: 'Dosya', nesneKimligi: e.dosya_ref });
     return { kesif: null };
@@ -381,7 +381,7 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
       const k = (await c.query(`SELECT kimlik, planlanan_baslangic, planlanan_bitis FROM kesif WHERE dosya_ref = $1 AND durum = 'Planlandı' ORDER BY olusturma_zamani DESC LIMIT 1 FOR UPDATE`, [e.dosya_ref])).rows[0];
       if (k) { const sure = new Date(k.planlanan_bitis).getTime() - new Date(k.planlanan_baslangic).getTime(); await c.query(`UPDATE kesif SET planlanan_baslangic = $2, planlanan_bitis = $3 WHERE kimlik = $1`, [k.kimlik, z, new Date(z.getTime() + Math.max(sure, 3_600_000))]); }
       const d = (await c.query(`SELECT dosya_no, dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1`, [e.dosya_ref])).rows[0];
-      const zm = z.toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
+      const zm = z.toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' });
       if (d?.dosya_sorumlusu_ref) await kartAc(c, { tur: 'Firma Keşif Tarihini Değiştirdi', kategori: 'gorev', baslik: `${e.is_emri_no} · Firma Keşif Tarihini Değiştirdi`, ozet: `Yeni keşif tarihi: ${zm} · Neden: ${g.neden!.trim().slice(0, 150)}${k ? ' · Keşif planı yeni saate taşındı; Teknik Uzman ve yat tarafına bilgi veriniz.' : ' · Keşif henüz planlanmadı; planlarken bu tarihi kullanınız.'}`, sahipKullanici: d.dosya_sorumlusu_ref, nesneTuru: 'İş Emri', nesneKimligi: e.kimlik, ayrik: [z.toISOString()] });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Keşif Tarihi Firmaca Değiştirildi', nesneTuru: 'İş Emri', nesneKimligi: e.kimlik, eski: k ? { zaman: k.planlanan_baslangic } : undefined, yeni: { zaman: z.toISOString() }, gerekce: g.neden!.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id, kanal: 'Firma Portalı' });
       return { tamam: true, planTasindi: Boolean(k) };
@@ -1088,7 +1088,7 @@ export function sahaYollari(s: FastifyInstance, b: Baglam) {
 }
 
 const alindiAlanlari = (no: string, dosya: string, zaman: Date, ozet: string, web: string): Record<string, string> => {
-  const t = zaman.toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
+  const t = zaman.toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' });
   return { GKnn: no, SKnn: no, süre: '72 saat', period: '72 hours', 'Kayıt No': no, 'Record No': no, 'Dosya No': dosya, 'File No': dosya, 'tarih saat': t, 'date time': t, 'tarih, saat': t, 'date, time': t, tarih: t, date: t, özet: ozet, summary: ozet, 'talep özeti': ozet, 'request summary': ozet, 'bağlantı': web, link: web };
 };
 
