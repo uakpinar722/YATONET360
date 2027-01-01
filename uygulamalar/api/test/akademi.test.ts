@@ -20,8 +20,13 @@ describe('Akademi (YG-937, YG-938, YG-943)', () => {
     expect((await dersi(ds)).beyan).toBe(true);
     expect((await o.ist('POST', `/api/akademi/ders/${k}/revize`, iks, { icerik: 'Yeni' })).statusCode).toBe(400);
     expect((await o.ist('POST', `/api/akademi/ders/${k}/revize`, iks, { icerik: 'Yeni', degisiklik: 'Süre değişti' })).json().surum).toBe(2);
-    expect(await dersi(ds)).toMatchObject({ beyan: false, degisiklik_notu: 'Süre değişti', surum: 2 });
-    const iz = (await o.ist('GET', '/api/akademi', iks)).json().izleme.find((x: { kimlik: string }) => x.kimlik === k); expect(iz).toMatchObject({ beyan: 0, hedef: 1 });
+    expect(await dersi(ds)).toMatchObject({ beyan: false, degisiklik_notu: 'Süre değişti', surum: 2, onceki_beyan: true });
+    // DRS-1 A (karar 115): editoryal düzeltme sürüm yükseltmez, beyan geçerli kalır; hiç okumamış kişide önceki beyan yok (güncelleme notu gösterilmez).
+    expect((await o.ist('POST', `/api/akademi/ders/${k}/beyan`, ds, {})).statusCode).toBe(200);
+    const e = await o.ist('POST', `/api/akademi/ders/${k}/revize`, iks, { icerik: 'Yeni (ekran adı düzeltildi)', tur: 'Editoryal Düzeltme' });
+    expect(e.json()).toMatchObject({ surum: 2, editoryal: true });
+    expect(await dersi(ds)).toMatchObject({ beyan: true, surum: 2 });
+    const iz = (await o.ist('GET', '/api/akademi', iks)).json().izleme.find((x: { kimlik: string }) => x.kimlik === k); expect(iz).toMatchObject({ beyan: 1, hedef: 1 }); // DRS-1: yeni sürüme verilen beyan editoryal düzeltmeden sonra da sayılır
   });
 });
 

@@ -1802,7 +1802,7 @@ export function Bildirimler({ yenile }: { yenile: () => void }) {
  * CEO 14.12.2026: okunmamış zorunlu ders ve kendi rol oryantasyonu Bugün sayfasının en üstünde. Dersler sonradan yayımlanınca mevcut hesabı
  * kilitlemez (YG-1396); bu bölüm okunana kadar görünür kalır. "Derse Git" Eğitim ve Akademi sayfasında dersi açar.
  */
-type Ders = { kimlik: string; ad: string; tur: string; surum: number; degisiklik_notu: string | null; beyan: boolean };
+type Ders = { kimlik: string; ad: string; tur: string; surum: number; degisiklik_notu: string | null; beyan: boolean; /** DRS-1 */ onceki_beyan?: boolean };
 /** GMYB-T10 (CEO 21.12.2026): aynı türden rol dersleri tek satırda toplanır ("Rol Oryantasyonu · n Ders"); satır açılınca dersler görünür. Zorunlu dersler ayrı satırdadır. */
 const DERS_GRUBU: Record<string, string> = { Oryantasyon: 'Rol Oryantasyonu', 'Rol Müfredatı': 'Rol Müfredatı' };
 function OkunacakEgitimler({ varsa, ac = false }: { varsa?: (n: number) => void; ac?: boolean }) {
@@ -1815,7 +1815,7 @@ function OkunacakEgitimler({ varsa, ac = false }: { varsa?: (n: number) => void;
     let n = 0; const t = window.setInterval(() => { const el = document.getElementById(`ders-${id}`) as HTMLDetailsElement | null; if (el) { el.open = true; el.scrollIntoView({ behavior: 'smooth', block: 'start' }); window.clearInterval(t); } else if (++n > 40) window.clearInterval(t); }, 150);
   };
   const zorunlu = l.filter((d) => d.tur === 'Zorunlu').length;
-  const satir = (d: Ders) => <tr key={d.kimlik}><td data-ad="Ders"><b>{d.ad}</b>{d.degisiklik_notu && <div className="not ders-notu">{/* CEO 24.12.2026: etiket ve açıklama farklı renk ve yazımda */}<span className="dn-et">Güncelleme Notu</span> {d.degisiklik_notu}</div>}</td>
+  const satir = (d: Ders) => <tr key={d.kimlik}><td data-ad="Ders"><b>{d.ad}</b>{d.degisiklik_notu && d.onceki_beyan /* DRS-1: dersi hiç okumamış kişiye "yeniden okuyunuz" yazılmaz */ && <div className="not ders-notu">{/* CEO 24.12.2026: etiket ve açıklama farklı renk ve yazımda */}<span className="dn-et">Güncelleme Notu</span> {d.degisiklik_notu}</div>}</td>
     <td data-ad="Tür" className="sut-dar"><em className={`rozet ${d.tur === 'Zorunlu' ? 'kirmizi' : 'mavi'}`}>{d.tur}</em></td><td data-ad="Sürüm" className="sut-dar">{d.surum}</td>
     <td className="sut-dar"><button type="button" className="btn2 kucuk git" onClick={() => git(d.kimlik)}>Derse Git</button></td></tr>;
   const gruplar = Object.keys(DERS_GRUBU).map((t) => [t, l.filter((d) => d.tur === t)] as const).filter(([, x]) => x.length > 0);

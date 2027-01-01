@@ -112,7 +112,7 @@ export function akademiYollari(s: FastifyInstance, b: Baglam) {
   s.get('/akademi', oturumlu, async (i, y) => {
     const o = i.oturum!; if (o.grup !== 'LGM İç Rolü') return yok(y);
     const r = await roller(o.kullanici); const ik = r.some((x) => IK.includes(x));
-    const dersler = (await b.db.query(`SELECT d.kimlik, d.ad, d.tur, d.icerik, d.surum, d.degisiklik_notu, EXISTS (SELECT 1 FROM akademi_beyan x WHERE x.ders_ref = d.kimlik AND x.surum = d.surum AND x.personel_ref = $1) beyan FROM akademi_ders d WHERE d.aktif AND (cardinality(d.roller) = 0 OR d.roller && $2::text[]) AND (d.tur <> 'Saha Oryantasyonu' OR ${ik ? 'true' : 'false'}) ORDER BY beyan, d.tur, d.ad`, [o.kullanici, r])).rows;
+    const dersler = (await b.db.query(`SELECT d.kimlik, d.ad, d.tur, d.icerik, d.surum, d.degisiklik_notu, EXISTS (SELECT 1 FROM akademi_beyan x WHERE x.ders_ref = d.kimlik AND x.surum = d.surum AND x.personel_ref = $1) beyan, EXISTS (SELECT 1 FROM akademi_beyan x WHERE x.ders_ref = d.kimlik AND x.surum < d.surum AND x.personel_ref = $1) onceki_beyan /* DRS-1: güncelleme notu yalnız eski sürümü okumuş kişiye */ FROM akademi_ders d WHERE d.aktif AND (cardinality(d.roller) = 0 OR d.roller && $2::text[]) AND (d.tur <> 'Saha Oryantasyonu' OR ${ik ? 'true' : 'false'}) ORDER BY beyan, d.tur, d.ad`, [o.kullanici, r])).rows;
     const izleme = ik ? (await b.db.query(`SELECT d.kimlik, d.ad, d.surum, (SELECT count(*)::int FROM akademi_beyan x WHERE x.ders_ref = d.kimlik AND x.surum = d.surum) beyan, (SELECT count(DISTINCT a.kullanici_ref)::int FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.atama_durumu = 'Aktif' AND r.rol_sahibi_birim <> 'Dış Kullanıcı' AND (cardinality(d.roller) = 0 OR r.rol_adi = ANY(d.roller))) hedef FROM akademi_ders d WHERE d.aktif ORDER BY d.ad`)).rows : [];
     const doldur = await parametreDoldurucu(b.db); // EGT-1: {{p:kod}} → o anki Mali Parametre değeri
     // EKS4-T3-RL1 (CEO 21.12.2026): ders ekleme formunun rol onay kutuları; liste yalnız ders ekleyebilen İnsan Kaynakları rolüne gider.
@@ -127,8 +127,14 @@ export function akademiYollari(s: FastifyInstance, b: Baglam) {
   });
   // YG-938: revizyonda etkilenen rollere "ne değişti" bildirimi; okudum beyanı yeni sürüm için yeniden istenir.
   s.post('/akademi/ders/:id/revize', oturumlu, async (i, y) => {
-    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { icerik?: string; degisiklik?: string };
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { icerik?: string; degisiklik?: string; tur?: string };
     if (!UUID.test(id) || !(await ikMi(o.kullanici))) return yok(y);
+    // DRS-1 A (CEO 01.01.2027, karar 115): editoryal düzeltme (ekran adı, yazım) sürüm yükseltmez, yeniden beyan istemez ve bildirim göndermez; içerik değişikliği sürümü yükseltir.
+    if (g.tur === 'Editoryal Düzeltme') {
+      if (!g.icerik?.trim()) return y.code(400).send({ hata: 'Düzeltilmiş içerik zorunludur.' });
+      const d = (await b.db.query(`UPDATE akademi_ders SET icerik = $2 WHERE kimlik = $1 AND aktif RETURNING surum`, [id, g.icerik.trim()])).rows[0];
+      return d ? { surum: d.surum, editoryal: true } : yok(y);
+    }
     if (!g.icerik?.trim() || !g.degisiklik?.trim()) return y.code(400).send({ hata: 'İçerik ve ne değiştiği zorunludur.' });
     const c = await b.db.connect();
     try {

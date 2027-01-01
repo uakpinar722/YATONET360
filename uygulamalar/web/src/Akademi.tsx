@@ -15,7 +15,7 @@ type V = { ik: boolean; dersler: D[]; izleme: { kimlik: string; ad: string; suru
 const PERIYOT_SINIF: Record<string, string> = { Günlük: 'gun', Haftalık: 'hafta', Aylık: 'ay', '3 Aylık': 'ceyrek', '6 Aylık': 'yari', Yıllık: 'yil', Sezonluk: 'sezon', 'Olaya Bağlı': 'olay' };
 
 export function Akademi() {
-  const [v, setV] = useState<V | null>(null); const [f, setF] = useState({ ad: '', tur: 'Zorunlu', icerik: '', roller: [] as string[] }); const [rv, setRv] = useState({ ders: '', icerik: '', degisiklik: '' }); const [m, setM] = useState('');
+  const [v, setV] = useState<V | null>(null); const [f, setF] = useState({ ad: '', tur: 'Zorunlu', icerik: '', roller: [] as string[] }); const [rvTur, setRvTur] = useState<'İçerik Değişikliği' | 'Editoryal Düzeltme'>('İçerik Değişikliği'); const [rv, setRv] = useState({ ders: '', icerik: '', degisiklik: '' }); const [m, setM] = useState('');
   const yk = () => istek<V>('/akademi').then(setV).catch(() => setV(null));
   useEffect(() => { void yk(); }, []);
   if (!v) return null;
@@ -36,8 +36,10 @@ export function Akademi() {
       <button className="btn2 kucuk birincil" disabled={!f.ad.trim() || !f.icerik.trim()} onClick={() => is(istek('/akademi/ders', { ad: f.ad, tur: f.tur, icerik: f.icerik, roller: f.roller }).then(() => setF({ ad: '', tur: 'Zorunlu', icerik: '', roller: [] })), 'Ders eklendi.')}>Ders Ekle</button>
       <label htmlFor="ak-rv">Revize Edilecek Ders</label><select required id="ak-rv" value={rv.ders} onChange={(e) => setRv({ ...rv, ders: e.target.value })}><option value="">Seçiniz</option>{v.izleme.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.ad}</option>)}</select>
       <label htmlFor="ak-ri">Yeni İçerik</label><textarea required id="ak-ri" rows={3} value={rv.icerik} onChange={(e) => setRv({ ...rv, icerik: e.target.value })} />
-      <label htmlFor="ak-rd">Güncelleme Notu</label><input required id="ak-rd" value={rv.degisiklik} onChange={(e) => setRv({ ...rv, degisiklik: e.target.value })} />
-      <button className="btn2 kucuk evet" disabled={!rv.ders || !rv.icerik.trim() || !rv.degisiklik.trim()} onClick={() => is(istek(`/akademi/ders/${rv.ders}/revize`, { icerik: rv.icerik, degisiklik: rv.degisiklik }).then(() => setRv({ ders: '', icerik: '', degisiklik: '' })), 'Revizyon yayımlandı.')}>Revizyonu Yayımla</button></>}</>;
+      {/* DRS-1 A (karar 115): editoryal düzeltme sürüm yükseltmez ve yeniden beyan istemez; içerik değişikliği yeni sürümdür */}
+      <fieldset className="secenekler"><legend>Değişiklik Türü</legend>{(['İçerik Değişikliği', 'Editoryal Düzeltme'] as const).map((t) => <label key={t}><input type="radio" name="ak-rt" checked={rvTur === t} onChange={() => setRvTur(t)} /> {t}{t === 'Editoryal Düzeltme' ? ' (ekran adı, yazım; yeniden beyan istenmez)' : ' (yeni sürüm; personel yeniden okuyup beyan verir)'}</label>)}</fieldset>
+      {rvTur === 'İçerik Değişikliği' && <><label htmlFor="ak-rd">Güncelleme Notu</label><input required id="ak-rd" value={rv.degisiklik} onChange={(e) => setRv({ ...rv, degisiklik: e.target.value })} /></>}
+      <button className="btn2 kucuk evet" disabled={!rv.ders || !rv.icerik.trim() || (rvTur === 'İçerik Değişikliği' && !rv.degisiklik.trim())} onClick={() => is(istek(`/akademi/ders/${rv.ders}/revize`, { icerik: rv.icerik, degisiklik: rv.degisiklik, tur: rvTur }).then(() => setRv({ ders: '', icerik: '', degisiklik: '' })), rvTur === 'Editoryal Düzeltme' ? 'Düzeltme kaydedildi; sürüm değişmedi.' : 'Revizyon yayımlandı.')}>{rvTur === 'Editoryal Düzeltme' ? 'Düzeltmeyi Kaydet' : 'Revizyonu Yayımla'}</button></>}</>;
 }
 
 /** YG-936: personelin rolüne düşen periyodik iş takvimi; tarihli işler tarih sırasıyla, olaya bağlı işler ayrıca. */
