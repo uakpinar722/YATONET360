@@ -2245,7 +2245,7 @@
       "metin": "Askı talebini kayda almadan firmaya işi bırakmasını söylerim."
      }
     ],
-    "aciklama": "Askı, iptal, fesih veya Dosya Askı, İptal, Fesih ve Devir Kaydı işlemden itibaren 8 saat içinde hazırlanır; karar Operasyon Müdürünün \"Onayınızı Bekleyenler\" listesine düşer. Askıdaki dosya Kontrollü Askıda statüsüne alınır; Dosya Sorumlusu kendi hazırladığı kaydı onaylayamaz.",
+    "aciklama": "Askı, iptal, fesih veya Dosya Askı, İptal, Fesih ve Devir Kaydı işlemden itibaren 8 saat içinde hazırlanır; karar Operasyon Müdürünün Sıradaki İşlerim listesine Onay satırı olarak düşer. Askıdaki dosya Kontrollü Askıda statüsüne alınır; Dosya Sorumlusu kendi hazırladığı kaydı onaylayamaz.",
     "kaynak": "Dosya Sorumlusu görev tanımı (Ek II §10.7) ve Yetkisi olmayanlar; YG-1436; YG-075"
    }
   ]
@@ -3704,14 +3704,14 @@
       "metin": "Kaydı ıslak imzalı nüshaya çevirip imzalarım."
      },
      {
-      "metin": "İmzasız iç onay olarak \"Onayınızı Bekleyenler\" listesinden değerlendiririm; gerekçe, yapılan işler, açık işler ve teslim edilen belgelerin kaydedildiğini kontrol ederim.",
+      "metin": "İmzasız iç onay olarak Sıradaki İşlerim listesindeki Onay satırından değerlendiririm; gerekçe, yapılan işler, açık işler ve teslim edilen belgelerin kaydedildiğini kontrol ederim.",
       "dogru": true
      },
      {
       "metin": "Kaydı hazırlayan Dosya Sorumlusunun onaylamasını isterim."
      }
     ],
-    "aciklama": "Kapanış, askı, iptal, fesih ve devir kararı Operasyon Müdürünün \"Onayınızı Bekleyenler\" listesine düşer; Dosya Askı, İptal, Fesih ve Devir Kaydı imzasız iç onaydır ve gerekçe, yapılan işler, açık işler ve teslim edilen belgeler kaydedilir.",
+    "aciklama": "Kapanış, askı, iptal, fesih ve devir kararı Operasyon Müdürünün Sıradaki İşlerim listesine Onay satırı olarak düşer; Dosya Askı, İptal, Fesih ve Devir Kaydı imzasız iç onaydır ve gerekçe, yapılan işler, açık işler ve teslim edilen belgeler kaydedilir.",
     "kaynak": "YG-1436; YG-075; YG-642"
    },
    {
@@ -3963,7 +3963,7 @@
      }
     ],
     "aciklama": "Teknik ve Operasyon Direktörü parasal işlemlerde yalnız uygun görüş verir veya gerekçeyle iade eder; parasal onay limiti yalnız Ticari İşler Direktörüne aittir (5.000,00 EUR'ya kadar).",
-    "kaynak": "Teknik ve Operasyon Direktörü görev tanımı Yetkiler ve Yetkisi olmayanlar; YG-1667 (Onayınızı Bekleyenler)"
+    "kaynak": "Teknik ve Operasyon Direktörü görev tanımı Yetkiler ve Yetkisi olmayanlar; YG-1667 (Sıradaki İşlerim · Onay satırı)"
    },
    {
     "rol": "Teknik ve Operasyon Direktörü",
@@ -4958,7 +4958,7 @@
    },
    {
     "rol": "Operasyon Müdürü",
-    "durum": "İş emrinin branşı kompozit; dosyada Teknik Müdür onaylı Onarım Yöntem Raporu yok ve Beklenen Teknik Sonuç alanı boş.",
+    "durum": "İş emrinin branşı kompozit; Teknik Müdür keşif paketinde onarım yöntem raporunu istemiş, ancak dosyada onaylı Onarım Yöntem Raporu yok ve Beklenen Teknik Sonuç alanı boş.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -4974,10 +4974,10 @@
      },
      {
       "metin": "Uygun görüşle arz ederim; rapor sonradan eklenir, iş emri açılsın.",
-      "durdurur": "Branşında kompozit geçen onarım iş emri onaylı rapor olmadan açılmaz; sistem işlemi durdurdu."
+      "durdurur": "Onarım yöntem raporu istenen dosyada onarım iş emri onaylı rapor olmadan açılmaz; sistem işlemi durdurdu."
      }
     ],
-    "aciklama": "Ara kademe talebi uygun görüşle arz eder veya gerekçe yazarak hazırlayana iade eder; nihai ret yetkisi kullanmaz. Onarım iş emrinde Beklenen Teknik Sonuç zorunludur. Branşında yapı, gövde, kompozit, kaynak veya özel proses geçen onarım iş emri onaylı rapor olmadan açılmaz.",
+    "aciklama": "Ara kademe talebi uygun görüşle arz eder veya gerekçe yazarak hazırlayana iade eder; nihai ret yetkisi kullanmaz. Onarım iş emrinde Beklenen Teknik Sonuç zorunludur. Teknik Müdürün keşif paketinde onarım yöntem raporu istediği dosyada onarım iş emri onaylı rapor olmadan açılmaz; rapor varsayılan olarak gerekmez.",
     "kaynak": "Operasyon Müdürü görev tanımı Sürekli; YG-2253; YG-2058"
    },
    {
@@ -5249,7 +5249,7 @@
   "adimlar": [
    {
     "rol": "Operasyon Müdürü",
-    "durum": "Gözetiminizdeki EGT-0501'de Dosya Sorumlusu talebi Kritik öncelikle açtı; kart Onayınızı Bekleyenler'de.",
+    "durum": "Gözetiminizdeki EGT-0501'de Dosya Sorumlusu talebi Kritik öncelikle açtı; kart Sıradaki İşlerim listenizde Onay satırında.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -6517,7 +6517,7 @@
   "adimlar": [
    {
     "rol": "Teknik Müdür",
-    "durum": "EGT-1304'te yapısal kaynak işi için Onarım Yöntem Raporu onayınızı bekliyor.",
+    "durum": "EGT-1304'te keşif paketinde istediğiniz Onarım Yöntem Raporu (yapısal kaynak işi) onayınızı bekliyor.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -6535,7 +6535,7 @@
       "metin": "Önce ON iş emrini açtırır, raporu sonra onaylarım."
      }
     ],
-    "aciklama": "Yapısal, kompozit, kaynak ve özel proses işlerinde Onarım Yöntem Raporu 'i Teknik Müdür onaylar; onaylanmamış raporla ON iş emri açılmaz.",
+    "aciklama": "Onarım Yöntem Raporu varsayılan olarak gerekmez; Teknik Müdür keşif paketi onayında \"Onarım yöntem raporu gerekli\" kutusunu işaretlerse istenir ve raporu Teknik Müdür onaylar. Rapor istenen dosyada onaylanmamış raporla ON iş emri açılmaz.",
     "kaynak": "Teknik Müdür görev tanımı, Sürekli (K-192); YG-1454; YG-2058; YG-2939"
    },
    {
@@ -8707,7 +8707,7 @@
   "adimlar": [
    {
     "rol": "Teknik Müdür",
-    "durum": "EGT-1403'te keşif süresi aşıldı; firma keşif paketini göndermedi, Süre Uyarıları kırmızı.",
+    "durum": "EGT-1403'te keşif süresi aşıldı; firma keşif paketini göndermedi, Sıradaki İşlerim listesinde Süre satırı kırmızı.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -10200,7 +10200,7 @@
  {
   "kod": "EGT-TK-32",
   "ad": "Onarım Yöntem Raporu ve Proses Sınırları",
-  "ozet": "Onarım Yöntem Raporu olmadan Onarım iş emri açılmamasını, veri föyü şartını, proses sınırlarını ve sınır dışı seansta devam kararını uygular.",
+  "ozet": "istenen Onarım Yöntem Raporu olmadan Onarım iş emri açılmamasını, veri föyü şartını, proses sınırlarını ve sınır dışı seansta devam kararını uygular.",
   "sira": 182,
   "sure_dk": 15,
   "dosya": {
@@ -10211,7 +10211,7 @@
   "adimlar": [
    {
     "rol": "Teknik Uzman",
-    "durum": "EGT-1106'da Operasyon Müdürü Onarım (ON) iş emrini bugün açmak istiyor; Onarım Yöntem Raporu henüz hazırlanmadı.",
+    "durum": "EGT-1106'da Teknik Müdür keşif paketinde onarım yöntem raporunu istedi; Operasyon Müdürü Onarım (ON) iş emrini bugün açmak istiyor, Onarım Yöntem Raporu henüz hazırlanmadı.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -10221,7 +10221,7 @@
      },
      {
       "metin": "İş emrini açtırır, raporu iş sürerken tamamlarım.",
-      "durdurur": "Kompozit işte onaylı Onarım Yöntem Raporu olmadan ON iş emri açılmaz; sistem işlemi durdurdu."
+      "durdurur": "Onarım yöntem raporu istenen dosyada onaylı rapor olmadan ON iş emri açılmaz; sistem işlemi durdurdu."
      },
      {
       "metin": "Raporu Teknik Müdür onayına sunarım; yeterlidir."
@@ -10230,7 +10230,7 @@
       "metin": "Yalnız firmanın yöntem beyanını rapor yerine koyarım."
      }
     ],
-    "aciklama": "Yapısal, kompozit, kaynak ve özel proses işlerinde Onarım Yöntem Raporu 'i Teknik Uzman ON iş emrinden önce hazırlar, Teknik Müdür onaylar; onaylı rapor olmadan ON iş emri açılmaz. Firmanın malzeme ve ekipman bilgisi portaldan girdi olarak alınabilir.",
+    "aciklama": "Onarım Yöntem Raporu yalnız Teknik Müdür keşif paketinde istediğinde hazırlanır (varsayılan Gerekmez); istendiyse Teknik Uzman ON iş emrinden önce hazırlar, Teknik Müdür onaylar ve onaylı rapor olmadan ON iş emri açılmaz. Firmanın malzeme ve ekipman bilgisi portaldan girdi olarak alınabilir.",
     "kaynak": "Teknik Uzman görev tanımı, Olay bazlı – Yöntem (Ek II §5.2; K-192); YG-1454; YG-2058"
    },
    {
@@ -14517,7 +14517,7 @@
    },
    {
     "rol": "Tedarik Uzmanı",
-    "durum": "Revizyon kartı Onayınızı Bekleyenler'de; dosya Yüksek öncelikli, kart 13:00'te geldi.",
+    "durum": "Revizyon kartı Sıradaki İşlerim listenizde Onay satırında; dosya Yüksek öncelikli, kart 13:00'te geldi.",
     "soru": "Ne zamana kadar sonuçlandırırsınız?",
     "puan": 20,
     "secenekler": [
@@ -17689,7 +17689,7 @@
  {
   "kod": "EGT-TC-03",
   "ad": "Ödeme Talimatı Onayı ve Haciz Blokesi",
-  "ozet": "Ödeme talimatında Direktör onayını ve bankada çift imzayı, Ödeme Listesinde mükerrer ödeme incelemesini, banka kaydında görev ayrılığını ve haciz ihbarında ödemenin durmasını uygular.",
+  "ozet": "Ödeme talimatında Direktör onayını ve bankada çift imzayı, tedarikçi Ödeme Listesinde mükerrer ödeme incelemesini, banka kaydında görev ayrılığını ve haciz ihbarında ödemenin durmasını uygular.",
   "sira": 239,
   "sure_dk": 15,
   "dosya": {
@@ -17723,7 +17723,7 @@
    },
    {
     "rol": "Ticari İşler Direktörü",
-    "durum": "Talimat LGM-OD numaralı Ödeme Listesine girdi. Listede aynı firmaya aynı tutarda 74 gün önce ödeme yapıldığı uyarısı var; inceleme sonucu alanı boş.",
+    "durum": "Tedarikçi faturası içeren LGM-OD numaralı Ödeme Listesi onayınızda. Listede aynı tedarikçiye aynı tutarda 74 gün önce ödeme yapıldığı uyarısı var; inceleme sonucu alanı boş.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -17741,7 +17741,7 @@
       "metin": "Ödemeyi listeyi beklemeden acil ödeme olarak yaptırırım."
      }
     ],
-    "aciklama": "Aynı firma ve tutarda son 120 günde ödeme varsa inceleme sonucu zorunludur; liste onayı olmadan ödeme kaydedilmez. Ödeme Listesini Muhasebe ve Finans Uzmanı hazırlar, Ticari İşler Direktörü onaylar.",
+    "aciklama": "Aynı firma ve tutarda son 120 günde ödeme varsa inceleme sonucu zorunludur. Çözüm ortağı ödeme talimatında liste ayrıca onaylanmaz, talimat onayı listeye girişi kapsar; tedarikçi faturası içeren Ödeme Listesini Muhasebe ve Finans Uzmanı hazırlar, Ticari İşler Direktörü onaylar ve bu onay olmadan tedarikçi ödemesi kaydedilmez.",
     "kaynak": "YG-1822"
    },
    {
@@ -19158,7 +19158,7 @@
  {
   "kod": "EGT-TC-15",
   "ad": "Acil Ödeme İstisnası ve Riskli Ödeme",
-  "ozet": "Acil ödeme istisnasında tutar sınırını ve onay sırasını, riskli ödemenin hukuk incelemesine yönlendirilmesini, serbest metinde IBAN yasağını ve yeni banka hesabında teyit zincirini uygular.",
+  "ozet": "Acil ödeme istisnasında tutar sınırını ve tek kademe kararını, riskli ödemenin hukuk incelemesine yönlendirilmesini, serbest metinde IBAN yasağını ve yeni banka hesabında teyit zincirini uygular.",
   "sira": 251,
   "sure_dk": 15,
   "dosya": {
@@ -19169,7 +19169,7 @@
   "adimlar": [
    {
     "rol": "Ticari İşler Direktörü",
-    "durum": "Kritik bir dosyada tedarikçi peşin ödeme istiyor. Muhasebe ve Finans Uzmanının hazırladığı 3.900,00 EUR tutarlı acil ödeme istisnası ikinci kontrol için size geldi.",
+    "durum": "Kritik bir dosyada tedarikçi peşin ödeme istiyor. Muhasebe ve Finans Uzmanının hazırladığı 3.900,00 EUR tutarlı acil ödeme istisnası talebi kararınıza geldi.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -19180,24 +19180,24 @@
       "metin": "Ödemeyi Ödeme Listesine alıp plan tarihini beklerim."
      },
      {
-      "metin": "Sipariş, teslim ve fatura belgeleriyle ikinci kontrolü yaparım; istisna Ödeme Listesini ve plan tarihini beklemez.",
+      "metin": "Sipariş, teslim ve fatura belgelerini kontrol edip tek kademede karar veririm; onaylanan istisna Ödeme Listesini ve plan tarihini beklemez.",
       "dogru": true
      },
      {
-      "metin": "GMY de onaylayacağı için kontrol yapmadan geçiririm."
+      "metin": "Tutar sınırın altında olduğu için belgelere bakmadan onaylarım."
      }
     ],
-    "aciklama": "Acil ödeme istisnası en çok 5.000,00 EUR'dur; Muhasebe ve Finans Uzmanı hazırlar; zincir önce Ticari İşler Direktörünün ikinci kontrolü, sonra GMY onayıdır; Direktör hazırlayanla aynı kişiyse ikinci kontrol GMY'ye çıkar. İstisna Ödeme Listesini ve plan tarihini bekletmez.",
+    "aciklama": "Acil ödeme istisnası en çok 5.000,00 EUR'dur; Muhasebe ve Finans Uzmanı gerekçeyle ister, Ticari İşler Direktörü tek kademede karar verir (talimat onaydaysa aynı kartta); talimatı hazırlayan karar veremez. Onaylanan istisna Ödeme Listesini ve plan tarihini bekletmez.",
     "kaynak": "Ticari İşler Direktörü görev tanımı, Olay bazlı; YG-1825; YG-833"
    },
    {
     "rol": "Muhasebe ve Finans Uzmanı",
-    "durum": "Başka bir dosyada 6.200,00 EUR tutarlı ödeme için de acil ödeme istisnası istendi; GMY onaylamış.",
+    "durum": "Başka bir dosyada 6.200,00 EUR tutarlı ödeme için de acil ödeme istisnası istenmesi gündeme geldi.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "GMY onayı olduğu için ikinci kontrolü yapıp öderim."
+      "metin": "Ticari İşler Direktörü onaylar diye istisnayı yine de isterim."
      },
      {
       "metin": "Tutar istisna sınırını aştığı için ödemeyi olağan akışa yönlendiririm.",
@@ -19238,7 +19238,7 @@
    },
    {
     "rol": "Muhasebe ve Finans Uzmanı",
-    "durum": "İlk dosyadaki ikinci kontrol notunu yazarken tedarikçinin IBAN'ını not alanına yazıp kaydetmek istiyorsunuz.",
+    "durum": "İlk dosyadaki istisna kararının notunu yazarken tedarikçinin IBAN'ını not alanına yazıp kaydetmek istiyorsunuz.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -21697,12 +21697,12 @@
   "dosya": {
    "no": "EGT-7073",
    "yat": "Eğitim Yatı Lüfer",
-   "olay": "Haftalık firma ve tedarikçi ödeme listesi"
+   "olay": "Haftalık tedarikçi ödeme listesi"
   },
   "adimlar": [
    {
     "rol": "Ticari İşler Direktörü",
-    "durum": "Muhasebe ve Finans Uzmanının hazırladığı LGM-OD numaralı Ödeme Listesi onayınızda. Bir kalemde fatura numarası eksik, bir kalemde net tutar eksi çıkmış; kalemler uyarılı görünüyor.",
+    "durum": "Muhasebe ve Finans Uzmanının hazırladığı, tedarikçi faturaları içeren LGM-OD numaralı Ödeme Listesi onayınızda. Bir kalemde fatura numarası eksik, bir kalemde net tutar eksi çıkmış; kalemler uyarılı görünüyor.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -21772,7 +21772,7 @@
    },
    {
     "rol": "Muhasebe ve Finans Uzmanı",
-    "durum": "Ön kontrolü tamamladınız; liste uygun.",
+    "durum": "Tedarikçi faturaları içeren listenin ön kontrolünü tamamladınız; liste uygun.",
     "soru": "Listeyi nereye gönderirsiniz?",
     "puan": 20,
     "secenekler": [
@@ -21790,7 +21790,7 @@
       "metin": "Kendi onayımla ödemeye alırım."
      }
     ],
-    "aciklama": "Onaylı firma talimatı ve tedarikçi faturası LGM-OD numaralı Ödeme Listesine girer; listeyi Muhasebe ve Finans Uzmanı hazırlar, Ticari İşler Direktörü onaylar. Liste onayı olmadan ödeme kaydedilmez; Muhasebe ve Finans Uzmanı listeyi onaylayamaz.",
+    "aciklama": "Onaylı firma talimatı ödeme listesine kendiliğinden girer ve liste ayrıca onaylanmaz. Tedarikçi faturası içeren Ödeme Listesini Muhasebe ve Finans Uzmanı hazırlar, Ticari İşler Direktörü onaylar; bu onay olmadan tedarikçi ödemesi kaydedilmez ve Muhasebe ve Finans Uzmanı listeyi onaylayamaz.",
     "kaynak": "YG-1822; Muhasebe ve Finans Uzmanı görev tanımı, Yetkisi olmayanlar"
    }
   ]
@@ -23385,7 +23385,7 @@
    },
    {
     "rol": "İnsan Kaynakları Uzmanı",
-    "durum": "Yeni personelin rol yetkisi talebi Onayınızı Bekleyenler listesinde. Dört zorunlu eğitimi ve oryantasyonu tamamladı, iki simülasyon senaryosunu başarıyla bitirdi.",
+    "durum": "Yeni personelin rol yetkisi talebi Sıradaki İşlerim listenizde Onay satırında. Dört zorunlu eğitimi ve oryantasyonu tamamladı, iki simülasyon senaryosunu başarıyla bitirdi.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -26461,7 +26461,7 @@
   "adimlar": [
    {
     "rol": "İdari İşler Uzmanı",
-    "durum": "Bir Dosya Sorumlusu ayrılıyor; Süre Uyarıları'nda \"ayrılan personelin zimmet iadesi\" kartı açıldı. Kişinin zimmetinde dizüstü, telefon ve ofis anahtarı var.",
+    "durum": "Bir Dosya Sorumlusu ayrılıyor; Sıradaki İşlerim listenizde Süre satırı olarak \"ayrılan personelin zimmet iadesi\" kartı açıldı. Kişinin zimmetinde dizüstü, telefon ve ofis anahtarı var.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -27973,7 +27973,7 @@
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Talebi açıp Onayınızı Bekleyenler listesinden kendim onaylarım.",
+      "metin": "Talebi açıp Sıradaki İşlerim listesindeki Onay satırından kendim onaylarım.",
       "durdurur": "Kendi kullanacağınız erişim onayınıza düşmez; sistem işlemi durdurdu."
      },
      {
@@ -39996,7 +39996,7 @@
       "metin": "Gecikmeyi aylık rapora bırakırım."
      }
     ],
-    "aciklama": "Kabul sınıflı kalite planı onaylandığında dosyada Kalite Uzmanı yoksa \"Kalite Uzmanı Ata\" görevi Hukuk, Risk ve Uyum Direktörüne açılır; son zaman 24 saat, Kritik dosyada 8 saattir ve sayaç Süre Uyarılarında görünür. Dosyaya Kalite Uzmanı atanınca görev kapanır.",
+    "aciklama": "Kabul sınıflı kalite planı onaylandığında dosyada Kalite Uzmanı yoksa \"Kalite Uzmanı Ata\" görevi Hukuk, Risk ve Uyum Direktörüne açılır; son zaman 24 saat, Kritik dosyada 8 saattir ve sayaç Sıradaki İşlerim listesinde Süre satırında görünür. Dosyaya Kalite Uzmanı atanınca görev kapanır.",
     "kaynak": "YG-1687; YG-2549; K9C-K1 (CEO 23.12.2026)"
    },
    {
@@ -46945,7 +46945,7 @@
   "adimlar": [
    {
     "rol": "Müşteri ve Paydaş Gelişim Uzmanı",
-    "durum": "Bir personel İdari Talebim sayfasındaki Diğer Kişisel İşlemlerim kutusundan “Paylaşımı Bildir” ile olumsuz bir paylaşımı 14:10'da bildirdi; Acil kart açıldı.",
+    "durum": "Bir personel Kurumsal Hizmetler sayfasındaki Diğer Kişisel İşlemlerim kutusundan “Paylaşımı Bildir” ile olumsuz bir paylaşımı 14:10'da bildirdi; Acil kart açıldı.",
     "soru": "İç değerlendirmeyi en geç ne zaman yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -50474,8 +50474,8 @@
  },
  {
   "kod": "EGT-UY-18",
-  "ad": "Acil Ödeme İstisnası ve İkinci Kontrol",
-  "ozet": "Acil ödeme istisnasının üst sınırını, ikinci kontrolünü ve karantinadaki banka hesabına ödeme yapılamamasını uygular.",
+  "ad": "Acil Ödeme İstisnası ve Tek Kademe Karar",
+  "ozet": "Acil ödeme istisnasının üst sınırını, tek kademe kararını ve karantinadaki banka hesabına ödeme yapılamamasını uygular.",
   "sira": 518,
   "sure_dk": 10,
   "dosya": {
@@ -50486,7 +50486,7 @@
   "adimlar": [
    {
     "rol": "Genel Müdür Yardımcısı",
-    "durum": "Kritik dosya EGT-8504 için tedarikçi parçayı ödeme yapılmadan göndermiyor; 4.600,00 EUR'luk acil ödeme istisnası talebi size geldi.",
+    "durum": "Kritik dosya EGT-8504 için tedarikçi parçayı ödeme yapılmadan göndermiyor; Muhasebe ve Finans Uzmanı 4.600,00 EUR'luk acil ödeme istisnasını sizin onaylamanızı istiyor.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -50494,14 +50494,14 @@
       "metin": "Ödeme listesine eklenip plan tarihini beklemesini isterim."
      },
      {
-      "metin": "Gerekçeyi değerlendirip onaylarım; ikinci kontrolü Ticari İşler Direktörü yapmıştır, istisna ödeme listesini ve plan tarihini beklemez, işlem sonradan bağımsız kontrol edilir.",
+      "metin": "İstisnanın kararı tek kademede Ticari İşler Direktöründedir; talebin Direktörün kararına gitmesini söylerim. Onaylanan istisna ödeme listesini ve plan tarihini beklemez, işlem sonradan bağımsız kontrol edilir.",
       "dogru": true
      },
      {
-      "metin": "Onaylar, ikinci kontrole gerek olmadan ödemeyi başlatırım."
+      "metin": "Kendim onaylayıp ödemeyi başlatırım."
      }
     ],
-    "aciklama": "Acil ödeme istisnası en çok 5.000,00 EUR'dur; Ticari İşler Direktörü ikinci kontrolü yapar (hazırlayanla aynı kişiyse Genel Müdür Yardımcısı), ardından Genel Müdür Yardımcısı onaylar; sonradan bağımsız kontrol edilir.",
+    "aciklama": "Acil ödeme istisnası en çok 5.000,00 EUR'dur; Muhasebe ve Finans Uzmanı gerekçeyle ister, Ticari İşler Direktörü tek kademede karar verir. Genel Müdür Yardımcısı istisnayı onaylamaz; işlem sonradan bağımsız kontrol edilir.",
     "kaynak": "YG-833; YG-1825"
    },
    {
@@ -50547,22 +50547,22 @@
    },
    {
     "rol": "Ticari İşler Direktörü",
-    "durum": "4.600,00 EUR'luk acil ödeme istisnası ikinci kontrol için size geldi; belgeler tam.",
+    "durum": "4.600,00 EUR'luk acil ödeme istisnası kararınıza geldi; belgeler tam.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Genel Müdür Yardımcısı da onaylayacağı için kontrol etmeden geçiririm."
+      "metin": "Sonradan nasılsa bağımsız kontrol edileceği için belgelere bakmadan onaylarım."
      },
      {
-      "metin": "İkinci kontrolü yapıp Genel Müdür Yardımcısının onayına gönderirim; işlem sonradan bağımsız kontrole konu olur.",
+      "metin": "Belgeleri kontrol edip tek kademede karar veririm; onaylanan istisna plan tarihini beklemez, işlem sonradan bağımsız kontrole konu olur.",
       "dogru": true
      },
      {
       "metin": "Talebi plan tarihine kadar bekletirim."
      }
     ],
-    "aciklama": "Acil ödeme istisnasında zincir önce Ticari İşler Direktörü, sonra Genel Müdür Yardımcısıdır; istisna plan tarihini beklemez.",
+    "aciklama": "Acil ödeme istisnasında karar tek kademedir ve Ticari İşler Direktöründedir; talimatı hazırlayan karar veremez, onaylanan istisna plan tarihini beklemez.",
     "kaynak": "YG-833; YG-1825"
    }
   ]
@@ -50776,7 +50776,7 @@
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Direktör için erişim talebinin onay makamı benim; talep Onayınızı Bekleyenler listeme düşer.",
+      "metin": "Direktör için erişim talebinin onay makamı benim; talep Sıradaki İşlerim listeme Onay satırı olarak düşer.",
       "dogru": true
      },
      {
@@ -54634,7 +54634,7 @@
    },
    {
     "rol": "Teknik Müdür",
-    "durum": "Yeniden işleme yapısal bir onarım gerektiriyor; Teknik Uzman Onarım Yöntem Raporunu hazırladı.",
+    "durum": "Yeniden işleme yapısal bir onarım gerektiriyor; keşif paketinde onarım yöntem raporunu istediniz ve Teknik Uzman raporu hazırladı.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -54643,17 +54643,17 @@
      },
      {
       "metin": "Zaman kaybetmemek için raporu onaylamadan yeniden işleme iş emrinin açılmasına izin veririm",
-      "durdurur": "Yapısal ve benzeri işlerde onaylı Onarım Yöntem Raporu olmadan ON iş emri açılmaz; sistem işlemi durdurdu."
+      "durdurur": "Onarım yöntem raporu istenen dosyada onaylı rapor olmadan ON iş emri açılmaz; sistem işlemi durdurdu."
      },
      {
-      "metin": "Raporu inceleyip onaylarım; yapısal ON iş emri onaylı rapor olmadan açılmaz.",
+      "metin": "Raporu inceleyip onaylarım; rapor istenen dosyada ON iş emri onaylı rapor olmadan açılmaz.",
       "dogru": true
      },
      {
       "metin": "Raporu Teknik Uzmanın kendisine onaylatırım."
      }
     ],
-    "aciklama": "Yapısal, kompozit, kaynak ve özel proses işlerinde Onarım Yöntem Raporunu Teknik Uzman hazırlar, Teknik Müdür onaylar; onaysız ON iş emri açılmaz; rapor sigortaya gönderilmez.",
+    "aciklama": "Onarım Yöntem Raporu varsayılan olarak gerekmez; Teknik Müdür keşif paketinde istediğinde Teknik Uzman hazırlar, Teknik Müdür onaylar; onaysız ON iş emri açılmaz; rapor sigortaya gönderilmez.",
     "kaynak": "YG-1454; YG-2058; Teknik Uzman görev tanımı, Olay bazlı (Yöntem)"
    },
    {
@@ -55579,7 +55579,7 @@
    },
    {
     "rol": "Strateji ve Paydaş İlişkileri Direktörü",
-    "durum": "Teknik, hukuk ve operasyon görüşleriyle kalıcı askı önerisi \"Onayınızı Bekleyenler\" listenize düştü.",
+    "durum": "Teknik, hukuk ve operasyon görüşleriyle kalıcı askı önerisi Sıradaki İşlerim listenize Onay satırı olarak düştü.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
@@ -55597,7 +55597,7 @@
       "metin": "Kararı CEO'nun vermesini beklerim."
      }
     ],
-    "aciklama": "Kalıcı askı ve ağdan çıkarma kararı Strateji ve Paydaş İlişkileri Direktöründedir; karar Direktörün \"Onayınızı Bekleyenler\" listesine 120 saat sayacıyla düşer; CEO ve GMY'ye bilgi verilir; firmaya 15 günlük itiraz hakkı vardır.",
+    "aciklama": "Kalıcı askı ve ağdan çıkarma kararı Strateji ve Paydaş İlişkileri Direktöründedir; karar Direktörün Sıradaki İşlerim listesine Onay satırı olarak 120 saat sayacıyla düşer; CEO ve GMY'ye bilgi verilir; firmaya 15 günlük itiraz hakkı vardır.",
     "kaynak": "YG-1426; Paydaş Yönetimi Uzmanı görev tanımı (CEO kararı; K-178)"
    }
   ]
@@ -63446,7 +63446,7 @@
   "adimlar": [
    {
     "rol": "Dosya Sorumlusu",
-    "durum": "Güne başlarken İşleminizi Bekleyenler listesinde beş kart görüyorsunuz.",
+    "durum": "Güne başlarken Sıradaki İşlerim listesinde İşlem rozetli beş satır görüyorsunuz.",
     "soru": "Kartlarla nasıl çalışırsınız?",
     "puan": 25,
     "secenekler": [
@@ -63464,8 +63464,8 @@
       "metin": "Listeyi gün sonuna bırakırım."
      }
     ],
-    "aciklama": "İşleminizi Bekleyenler sırada sizin işleminizi bekleyen kayıtları gösterir; adım tamamlanınca kayıt bir sonraki adıma geçer.",
-    "kaynak": "YATONET 360 · İşleminizi Bekleyenler"
+    "aciklama": "Sıradaki İşlerim listesi sizden beklenen işleri aciliyet sırasıyla gösterir; İşlem rozetli satır sırada sizin işleminizi bekleyen kaydı yazar, satırdaki düğmeyle kart açılır ve adım tamamlanınca kayıt bir sonraki adıma geçer.",
+    "kaynak": "YATONET 360 · Sıradaki İşlerim"
    },
    {
     "rol": "Dosya Sorumlusu",
@@ -63492,7 +63492,7 @@
    },
    {
     "rol": "Dosya Sorumlusu",
-    "durum": "Görevler ve Periyodik İşler listesinde çok sayıda bildirim aldığınızı düşünüyorsunuz.",
+    "durum": "Sıradaki İşlerim listesindeki Görev satırları için çok sayıda bildirim aldığınızı düşünüyorsunuz.",
     "soru": "Bildirim tercihlerinizi nereden ayarlarsınız?",
     "puan": 25,
     "secenekler": [
@@ -63510,8 +63510,8 @@
       "metin": "E-posta kutumda kural kurarak bildirimleri silerim."
      }
     ],
-    "aciklama": "Görevler ve periyodik işler tek listede gösterilir; bildirim tercihleri Profil sayfasından ayarlanır. Kritik bildirimler kurallardan etkilenmez.",
-    "kaynak": "YATONET 360 · Görevler ve Periyodik İşler"
+    "aciklama": "Görevler ve periyodik işler Sıradaki İşlerim listesinde Görev rozetiyle gösterilir; bildirim tercihleri Profil sayfasından ayarlanır. Kritik bildirimler kurallardan etkilenmez.",
+    "kaynak": "YATONET 360 · Sıradaki İşlerim"
    },
    {
     "rol": "Dosya Sorumlusu",
