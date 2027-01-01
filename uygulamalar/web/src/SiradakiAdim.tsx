@@ -56,10 +56,14 @@ export function BilgiNotu({ islem, children }: { islem?: string | null; children
 }
 
 /** bilgi verilirse kutu yalnız bilgi verir (ESK-1 A): ortak bilgi görünümü ve başlıkta "· İşlem: <bilgi>". */
+/** İş 7 (CEO 01.01.2027): Bugün Diğer Kayıtlar bölümünün içinde kayıt sayısı 0 olan kapalı bölüm görünmez. */
+export const SifirGizle = createContext(false);
+
 export function KapaliBolum({ b, sayi, ek, ac = false, id, uyari = false, bilgi, children }: { b: string; sayi: string; ek?: ReactNode; ac?: boolean; id?: string; uyari?: boolean; bilgi?: string; children: ReactNode }) {
   const [acik, setAcik] = useState(ac);
   useEffect(() => { if (ac) setAcik(true); }, [ac]);
-  return <details className={`katla bugun-katla${bilgi ? ' bilgi-kutu' : uyari ? ' bekleyenli' : ''}`} id={id} open={acik} onToggle={(e) => setAcik(e.currentTarget.open)}>
+  const sifir = useContext(SifirGizle) && /^0(\s|$)/.test(sayi.trim());
+  return <details hidden={sifir} className={`katla bugun-katla${bilgi ? ' bilgi-kutu' : uyari ? ' bekleyenli' : ''}`} id={id} open={acik} onToggle={(e) => setAcik(e.currentTarget.open)}>
     <summary data-bolum={b}>{bilgi && <span className="bilgi-simge" aria-hidden="true">ⓘ</span>}<span className="kt-ad">{b}</span>{bilgi && <em className="bilgi-etiket">Bilgi</em>}<em className="rozet gri">{sayi}</em>{bilgi && <span className="bilgi-islem">· İşlem: {bilgi}</span>}{ek}</summary>
     <Talimat b={b} />{children}
   </details>;
@@ -75,7 +79,7 @@ export function TekSatirBolum({ b, children }: { b: string; children: ReactNode 
 }
 
 /** Sayfa içindeki bölüme kaydırır (Sıradaki Adım düğmesi listedeki işe götürür). */
-export const bolumeGit = (id: string) => { const e = document.getElementById(id); if (e) { e.scrollIntoView({ behavior: 'smooth', block: 'start' }); if (e instanceof HTMLDetailsElement) e.open = true; } };
+export const bolumeGit = (id: string) => { const e = document.getElementById(id); if (e) { for (let d = e.parentElement?.closest('details') ?? null; d; d = d.parentElement?.closest('details') ?? null) d.open = true; /* İş 7: Diğer Kayıtlar içindeki bölüm */ e.scrollIntoView({ behavior: 'smooth', block: 'start' }); if (e instanceof HTMLDetailsElement) e.open = true; } };
 /** Menüdeki başka sayfaya geçer (Panel "sayfa-git" olayını dinler). */
 export const sayfayaGit = (sayfa: string) => window.dispatchEvent(new CustomEvent('sayfa-git', { detail: sayfa }));
 

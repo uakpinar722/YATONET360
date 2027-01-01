@@ -40,10 +40,11 @@ import { DurumSatiri } from './DurumSatiri';
 import { basHarfBuyuk, kodsuz } from './Yazim';
 import { dugmeRenk } from './dugmeRenk';
 import { Katilimcilar } from './Katilimcilar';
-import { IlkOn, KapaliBolum, OturumBaglami, SiradakiAdim, TekSatirBolum, bolumeGit, mfMakami, sayfayaGit, useIlkOn } from './SiradakiAdim';
+import { IlkOn, KapaliBolum, OturumBaglami, SifirGizle, SiradakiAdim, TekSatirBolum, bolumeGit, mfMakami, sayfayaGit, useIlkOn } from './SiradakiAdim';
 import { OrtakKararAyrinti, OrtakKararYolu, type OrtakDurum } from './OrtakKarar';
 import { asilIsSayfasi, vekaletRolAdlari } from './menuKurgusu';
 import { SiradakiIslerim, type IsTuru, type SiraIsi } from './SiradakiIslerim';
+import { DosyaNo } from './DosyaNo';
 export { Bos };
 
 export interface Kart {
@@ -536,10 +537,25 @@ function RolPanosu({ rol, children }: { rol: string; children: ReactNode }) {
     };
     say(); const m = new MutationObserver(say); m.observe(g, { childList: true, subtree: true }); return () => m.disconnect();
   }, []);
-  return <details className={`katla rol-pano${n ? ' bekleyenli' : ''}`} hidden={bos} data-rol={rol}>
+  return <details className={`katla rol-pano${n ? ' bekleyenli' : ''}`} hidden={bos || n === 0} data-rol={rol}>{/* İş 7: kayıt sayısı 0 olan pano görünmez */}
     <summary><span className="kt-ad">{rol}</span>{n > 0 && <em className="rozet kirmizi">{n} Kayıt</em>}</summary>
     <Talimat b="Rol Panosu" /><div className="rol-pano-govde" ref={govde}>{children}</div>
   </details>;
+}
+
+/**
+ * İş 7 (CEO 01.01.2027): Bugün'ün altındaki eğitimler, rol panoları ve ortak bilgi bölümleri tek kapalı "Diğer Kayıtlar" bölümündedir. İçerideki alt başlıklar
+ * (kendi kapalı kutuları) kalır; kayıt sayısı 0 olan kapalı bölüm ve pano görünmez (SifirGizle). Başlıkta görünen alt bölüm sayısı yazar; hiçbiri yoksa bölüm görünmez.
+ * ac verilirse açık başlar (Sıradaki Adımınız eğitim veya atama bölümünü gösteriyorsa).
+ */
+function DigerKayitlar({ ac = false, children }: { ac?: boolean; children: ReactNode }) {
+  const govde = useRef<HTMLDivElement>(null); const [n, setN] = useState(0);
+  useEffect(() => {
+    const g = govde.current; if (!g) return undefined;
+    const say = () => setN([...g.children].filter((e) => (e.matches('details') && !(e as HTMLElement).hidden) || e.matches('.bolum, .tek-bilgi')).length);
+    say(); const m = new MutationObserver(say); m.observe(g, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] }); return () => m.disconnect();
+  }, []);
+  return <div hidden={n === 0}><KapaliBolum b="Diğer Kayıtlar" id="bugun-diger-kayitlar" ac={ac} sayi={`${n} Bölüm`}><SifirGizle.Provider value><div className="diger-kayitlar" ref={govde}>{children}</div></SifirGizle.Provider></KapaliBolum></div>;
 }
 
 /**
@@ -606,9 +622,9 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
 
   // EKS-2 (CEO 19.12.2026): Sıradaki Adımınız. Sizden beklenen en acil iş tek cümle ve tek düğmeyle; sıra Acil, Onay, İşlem, Süre, Duyuru.
   const sirada: { metin: string; dugme: string; hedef: string; acil?: boolean; kart?: string } | null =
-    (ust.devir ?? 0) > 0 ? { metin: 'Size devredilen nöbeti devralmanız bekleniyor. Açık olayları okuyup Devraldım deyiniz.', dugme: 'Nöbet Devrine Git', hedef: 'bugun-acil', acil: true }
-    : (ust.cagri ?? 0) > 0 ? { metin: 'Size yükselen nöbet çağrısı var. Arayana dönüp görüşme notunu yazınız.', dugme: 'Çağrıya Git', hedef: 'bugun-acil', acil: true }
-    : (ust.olay ?? 0) > 0 ? { metin: 'Olay yöneticisi olduğunuz açık olay var. Bilgilendirilecek makamları bilgilendiriniz.', dugme: 'Olaya Git', hedef: 'bugun-acil', acil: true }
+    (ust.devir ?? 0) > 0 ? { metin: 'Size devredilen nöbeti devralmanız bekleniyor. Açık olayları okuyup Devraldım deyiniz.', dugme: 'Nöbet Devrine Git', hedef: 'bugun-isler', acil: true }
+    : (ust.cagri ?? 0) > 0 ? { metin: 'Size yükselen nöbet çağrısı var. Arayana dönüp görüşme notunu yazınız.', dugme: 'Çağrıya Git', hedef: 'bugun-isler', acil: true }
+    : (ust.olay ?? 0) > 0 ? { metin: 'Olay yöneticisi olduğunuz açık olay var. Bilgilendirilecek makamları bilgilendiriniz.', dugme: 'Olaya Git', hedef: 'bugun-isler', acil: true }
     : acilKartlar.length > 0 ? { metin: `Kritik öncelikli ${acilKartlar.length} işiniz var. Önce bunu sonuçlandırınız: ${ilk(acilKartlar)}`, dugme: 'Acil İşe Git', hedef: 'bugun-isler', acil: true, kart: ilkKart(acilKartlar).kimlik }
     : onayT.length > 0 ? (kontrol ? { metin: `Kontrolünüzü bekleyen ${onayT.length} kayıt var. Sıradaki: ${ilk(onayT)}`, dugme: 'Kontrole Git', hedef: 'bugun-isler', kart: ilkKart(onayT).kimlik } : { metin: `Onayınızı bekleyen ${onayT.length} kayıt var. Sıradaki: ${ilk(onayT)}`, dugme: 'Onaya Git', hedef: 'bugun-isler', kart: ilkKart(onayT).kimlik })
     : islemT.length > 0 ? { metin: `İşleminizi bekleyen ${islemT.length} kayıt var. Sıradaki: ${ilk(islemT)}`, dugme: 'İşleme Git', hedef: 'bugun-isler', kart: ilkKart(islemT).kimlik }
@@ -703,7 +719,7 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
   const tekrarSay = new Map<string, number>();
   const isler: (SiraIsi & { k: Kart; sira: number })[] = (() => {
     const l: (SiraIsi & { k: Kart; sira: number })[] = []; const ilkler = new Map<string, Kart>();
-    const dosyaYaz = (k: Kart) => { const no = kartDosyaNo(k) ?? k.dosya_no ?? null; return no ? dosyaEt(no, k.yat_adi) : null; };
+    const dosyaYaz = (k: Kart) => { const no = kartDosyaNo(k) ?? k.dosya_no ?? null; return no ? <DosyaNo no={no} yat={k.yat_adi} /> : null; }; // DNY-1: dosya no yat adıyla
     const isAdi = (k: Kart) => { const b = kartBaslik(k.baslik).replace(/^LGM-\d{4}-\d{2}-\d{4}(-\S+)? · /u, (_t, s?: string) => (s ? `${s.slice(1)} · ` : '')); return /^(Form Bekleniyor|Onay Bekliyor): /u.test(b) ? isCumlesi(b, true).cumle : b; };
     const ekle = (kl: Kart[], tur: IsTuru, sira: number, icerik: (k: Kart) => ReactNode, dugme = 'Aç') => {
       for (const k of aciliyetSirasi(kl)) {
@@ -726,7 +742,8 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
   })();
   for (const x of isler) { const n = tekrarSay.get(x.anahtar); if (n && n > 1) x.ek = <> <Rozet s="kirmizi" c={`${n} ${/Yedek/u.test(x.k.tur) ? 'Gece' : 'Kez'}`} /></>; }
   // Sıradaki Adımınız kartı listenin ilk satırıyla aynı işi gösteriyorsa kart çizilmez; ilk satır "Sıradaki İş" olarak belirgin ve açık gelir.
-  const siradaListede = Boolean(sirada?.kart && isler[0]?.anahtar === sirada.kart);
+  // İş 7: acil satırı (nöbet devri, olay, yükselen çağrı) varsa listenin ilk satırı odur; Sıradaki Adımınız kartı yalnız ilk satır değilse görünür.
+  const siradaListede = Boolean(acilUst) || (!ceo && !aranan && lgm && (ust.devir ?? 0) > 0) || Boolean(sirada?.kart && isler[0]?.anahtar === sirada.kart);
   const ozelGunMetni = [...veri.duyurular.filter((d) => d.tur === 'Özel Gün').map((d) => d.baslik), ...(veri.ozelGunler ?? []).map((x) => `${x.gun.slice(3)}.${x.gun.slice(0, 2)} ${x.ad} · ${x.tur}`)].join('; ');
 
   return (
@@ -763,14 +780,13 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
       {(kartSayisi > 10 || aranan) && <div className="ozet bugun-ara">{/* BGN-3; GMYB-T8: yalnız 10'dan çok kartta, tek satır */}<label htmlFor={sid('bugun-ara')}>Kartlarda Ara</label><input id={sid('bugun-ara')} type="search" placeholder="Dosya no, yat adı veya kelime" value={ara} onChange={(e) => setAra(e.target.value)} />{aranan && <Aciklama>Arama sırasında yalnız eşleşen iş kartları gösterilir; paneller, toplantılar ve diğer bölümler arama temizlenince geri gelir.</Aciklama>}</div>}
 
       {/* SDE-1 A (CEO 01.01.2027, karar 106): iş kutuları tek Sıradaki İşlerim listesinde; İade Edilenler ve Onaya Gönderdiklerim ayrı kalır, boşsa görünmez. */}
-      <section id={sid('bugun-acil')}>{/* Kendi verisini yükleyen acil kartlar (nöbet devri, olay yöneticisi, yükselen çağrı) listenin üstünde */}
-        {!ceo && !aranan && lgm && <NobetDevirKarti varsa={bildir('devir')} />}
-        {/* GMYB-T7 (CEO 21.12.2026): olay yöneticisi kartı ve yükselen çağrı Acil başlığının altında */}
-        {acilUst && <Bolum b="⚠ Acil" />}
-        {!aranan && lgm && <>{!ceo && rol('Operasyon Müdürü', 'Risk Uzmanı', 'Ticari İşler Direktörü', 'Hukuk, Risk ve Uyum Direktörü', 'Genel Müdür Yardımcısı') && <OlayYoneticisiKarti varsa={bildir('olay')} />}{!diger && <YukselenCagri varsa={bildir('cagri')} />}</>}{/* F5-M3: yükselen çağrı CEO Bugün bölümünde bir kez */}
-      </section>
+      {/* İş 7 (CEO 01.01.2027): ayrı Acil kutusu kalktı; nöbet devri, olay yöneticisi (GMYB-T7) ve yükselen çağrı listenin en üstünde kırmızı Acil rozetli satırdır. */}
       <TekrarSayisi.Provider value={tekrarSay}>
-        <SiradakiIslerim l={isler} id={sid('bugun-isler')} ilkAcik={!aranan} ek={takvimKutusu === 'liste' ? takvimeAktar : undefined} />
+        <SiradakiIslerim l={isler} id={sid('bugun-isler')} ilkAcik={!aranan} ek={takvimKutusu === 'liste' ? takvimeAktar : undefined} acil={[
+          ...(!ceo && !aranan && lgm ? [{ anahtar: 'devir', n: ust.devir ?? 0, el: <NobetDevirKarti varsa={bildir('devir')} /> }] : []),
+          ...(!aranan && lgm && !ceo && rol('Operasyon Müdürü', 'Risk Uzmanı', 'Ticari İşler Direktörü', 'Hukuk, Risk ve Uyum Direktörü', 'Genel Müdür Yardımcısı') ? [{ anahtar: 'olay', n: ust.olay ?? 0, el: <OlayYoneticisiKarti varsa={bildir('olay')} /> }] : []),
+          ...(!aranan && lgm && !diger ? [{ anahtar: 'cagri', n: ust.cagri ?? 0, el: <YukselenCagri varsa={bildir('cagri')} /> }] : []), /* F5-M3: yükselen çağrı CEO Bugün bölümünde bir kez */
+        ]} />
       </TekrarSayisi.Provider>
 
       {!ceo && <section id={sid('bugun-islem')}>
@@ -789,18 +805,22 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
       </section>}
 
       
-      {!aranan && <>
+      {/* GMYB-T6 (CEO 21.12.2026): Rollerim kutusu Profil sayfasında; Bugün'de yalnız vekâletin rolü ve bitiş tarihi tek satır */}
+      {!aranan && !diger && veri.vekaletler.map((v) => <TekSatirBolum key={v.kimlik} b="Vekâlet">{`${v.rol} Vekâleti · Bitiş: ${v.bitis.split('-').reverse().join('.')}`}</TekSatirBolum>)}
+
+      {/* İş 7 (CEO 01.01.2027): eğitimler, rol panoları ve ortak bilgi bölümleri tek kapalı "Diğer Kayıtlar" bölümünde; içeride alt başlıklar kalır, kayıt sayısı 0 olan görünmez. */}
+      {!aranan && <DigerKayitlar ac={sirada?.hedef === 'bugun-egitim' || sirada?.hedef === 'bugun-atama'}>
       {/* GMYB-T16 (CEO 21.12.2026; CEO 14.12.2026 kararını değiştirir): eğitimler yerinde, kapalı başlar; başlıkta ders sayısı ve kırmızı zorunlu sayısı. Sıradaki Adımınız eğitimi gösterince açık */}
       {lgm && !diger && <OkunacakEgitimler varsa={bildir('egitim')} ac={sirada?.hedef === 'bugun-egitim'} />}
-      {/* GMYB-T6 (CEO 21.12.2026): Rollerim kutusu Profil sayfasında; Bugün'de yalnız vekâletin rolü ve bitiş tarihi tek satır */}
-      {!diger && veri.vekaletler.map((v) => <TekSatirBolum key={v.kimlik} b="Vekâlet">{`${v.rol} Vekâleti · Bitiş: ${v.bitis.split('-').reverse().join('.')}`}</TekSatirBolum>)}
-      </>}
-
-      {!ceo && !aranan && <>
+      {!ceo && <>
       {/* EKS-2b (CEO 19.12.2026): tek rollü kişide bölümler eskisi gibi alt alta; çok rollü kişide her rolün bölümleri kapalı rol panosunda, ortak bölümler altta */}
       {cokRol ? <>{rolSirasi.map((r) => { const l = bolumler.filter((e) => e.r && sahip(e.r) === r); return l.length ? <RolPanosu key={r} rol={r}>{l.map((e, n) => <Fragment key={n}>{e.el}</Fragment>)}</RolPanosu> : null; })}
         {bolumler.filter((e) => !e.r).map((e, n) => <Fragment key={n}>{e.el}</Fragment>)}</>
         : bolumler.map((e, n) => <Fragment key={n}>{e.el}</Fragment>)}
+      </>}
+      </DigerKayitlar>}
+
+      {!ceo && !aranan && <>
       {/* GMYB-T1 (CEO 21.12.2026): Yaklaşan Toplantılar ayrı kutu değildir; toplantılar Takvim · 7 Gün içindedir */}
       {(veri.baskanlik?.length ?? 0) > 0 && <>{/* YG-1586: Toplantı Başkanlığı */}
         <Bolum b="Toplantı Başkanlığı" />

@@ -3048,3 +3048,5 @@ main details > .bolum:first-of-type, main .bolum:first-of-type, main .bolum.sira
 .kull-islev { display: flex; flex-wrap: wrap; gap: .3rem .5rem; align-items: center; }
 .kull-islev label.kutu { width: auto; margin: 0; padding: .2rem .55rem; align-items: center; }
 .si-icerik .kart-bas { display: none; } /* SDE-1: satır zaten dosya no, iş adı ve son tarihi yazar; açılan kartta başlık tekrarlanmaz */
+.si-acil-icerik { grid-column: 2 / -1; margin-top: 0; } .si-acil-icerik > .si-et { display: block; margin-bottom: 4px; } /* İş 7: acil satırı listenin en üstünde */
+.si-satir[hidden], .sira-isler[hidden], details.katla[hidden] { display: none; } /* İş 7: sayısı 0 olan acil satırı ve boş bölüm görünmez */

@@ -87,7 +87,7 @@ describe('F5-M3: CEO Diğer İşlerim Bugün sayfasında', () => {
     // Aynı sayfada iki Bugün bölümü: Diğer İşlerim bölüm kimlikleri ekli, yükselen çağrı bir kez.
     const b = oku('Bugun.tsx');
     expect(b).toContain(`const sid = (x: string) => (diger ? x.replace('bugun-', 'bugun-diger-') : x);`);
-    expect(b).toContain(`{!diger && <YukselenCagri varsa={bildir('cagri')} />}`);
+    expect(b).toContain(`...(!aranan && lgm && !diger ? [{ anahtar: 'cagri', n: ust.cagri ?? 0, el: <YukselenCagri varsa={bildir('cagri')} /> }] : [])`); // İş 7: çağrı Sıradaki İşlerim acil satırı; Diğer İşlerim'de yok
   });
 });
 
