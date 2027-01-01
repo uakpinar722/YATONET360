@@ -588,7 +588,7 @@ export function firmaEkYollari(s: FastifyInstance, b: Baglam) {
     if (!f || !UUID.test(id)) return yok(y);
     const e = (await b.db.query(`SELECT kimlik, coalesce(hedef_bitis_tarihi, current_date + 30) AS bitis FROM is_emri WHERE kimlik = $1 AND kurulus_ref = $2 AND statu IN ('Başlangıç Kontrolünde', 'Aktif', 'Çekinceli')`, [id, f])).rows[0];
     if (!e) return yok(y);
-    if (!g.personel?.length || g.personel.some((x) => !UUID.test(x))) return y.code(400).send({ hata: 'Personel seçiniz.' });
+    if (!g.personel?.length || g.personel.some((x) => !UUID.test(x))) return y.code(400).send({ hata: 'Lütfen ekip kartı hazırlanacak personeli seçiniz.' });
     const p = (await b.db.query(`SELECT kimlik FROM firma_personeli WHERE kimlik = ANY($1::uuid[]) AND kurulus_ref = $2 AND aktif`, [g.personel, f])).rows;
     if (p.length !== g.personel.length) return y.code(400).send({ hata: 'Seçilen personel firmanızda aktif değildir.' });
     const kartlar: { personel: string; kod: string; qr: string }[] = [];

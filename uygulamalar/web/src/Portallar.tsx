@@ -31,9 +31,9 @@ import { konumaGit } from './DosyaBag';
 const tarih = (s: string | null) => (s ? s.split('-').reverse().join('.') : '—');
 const sayi = (x: string) => sayiOku(x);
 function useYap(yenile: () => unknown) {
-  const [hata, setHata] = useState(''); const [not_, setNot] = useState('');
-  const yap = async (f: () => Promise<unknown>, t?: string) => { setHata(''); setNot(''); try { const r = await f(); const u = (r as { uyari?: string } | undefined)?.uyari; if (u) setNot(u); else if (t) setNot(t); await yenile(); } /* BKD-1: sunucunun uyarısı varsa o yazılır (DosyaEk useYap ile aynı) */ catch (x) { setHata((x as Error).message); } };
-  const Mesaj = () => <SonucSatiri hata={hata} m={not_} />; // DRM-1: hata kırmızı engel, sonuç yeşil tamam
+  const [hata, setHata] = useState(''); const [not_, setNot] = useState(''); const [uy, setUy] = useState(''); // İş 6 (CEO 01.01.2027): sunucu uyarısı sarı dikkat satırıdır
+  const yap = async (f: () => Promise<unknown>, t?: string) => { setHata(''); setNot(''); setUy(''); try { const r = await f(); const u = (r as { uyari?: string } | undefined)?.uyari; if (u) setUy(u); else if (t) setNot(t); await yenile(); } /* BKD-1: sunucunun uyarısı varsa o yazılır (DosyaEk useYap ile aynı) */ catch (x) { setHata((x as Error).message); } };
+  const Mesaj = () => <SonucSatiri hata={hata} m={not_} uyari={uy} />; // DRM-1: hata kırmızı engel, sonuç yeşil tamam, uyarı sarı dikkat
   return { yap, Mesaj };
 }
 
@@ -307,9 +307,9 @@ export function EkipKarti({ isEmri, yap }: { isEmri: string; yap: (f: () => Prom
   useEffect(() => { void istek<typeof l>('/firma-portal/personel').then((x) => setL(x.filter((y) => y.aktif))).catch(() => setL([])).finally(() => setYuklendi(true)); }, []);
   return <><Bolum b="Görevli Ekip Kartı" />
     {/* DMO-14 (CEO demo 31.12.2026): aktif personel yoksa düğme sessizce soluk kalıyordu; önce personel eklemeye yönlendirilir. */}
-    {yuklendi && l.length === 0 && <DurumSatiri tur="bilgi" bas="Ekip kartı için önce personelinizi ekleyiniz." dugme={<button type="button" className="btn2 kucuk birincil" onClick={() => konumaGit('kurum', 'Personelimiz')}>Personel Ekle</button>} />}
+    {yuklendi && l.length === 0 && <DurumSatiri tur="bilgi" bas="Ekip kartını oluşturabilmemiz için önce personelinizi eklemenizi rica ederiz." dugme={<button type="button" className="btn2 kucuk birincil" onClick={() => konumaGit('kurum', 'Personelimiz')}>Personel Ekle</button>} />}
     {l.map((x) => <label className="kutu" key={x.kimlik}><input type="checkbox" checked={s.includes(x.kimlik)} onChange={(e) => setS(e.target.checked ? [...s, x.kimlik] : s.filter((y) => y !== x.kimlik))} /><span>{x.ad_soyad} · {x.gorev}</span></label>)}
-    {l.length > 0 && <><EksikSatiri eylem="Ekip kartı oluşturulamaz" eksik={s.length ? [] : ['Personel Seçimi']} /><button className="btn2" disabled={!s.length} onClick={() => void yap(() => istek<{ kartlar: typeof k }>(`/firma-portal/is-emri/${isEmri}/ekip-karti`, { personel: s }).then((r) => setK(r.kartlar)), 'Ekip kartları hazırlandı.')}>Ekip Kartı Oluştur</button></>}
+    {l.length > 0 && <><EksikSatiri eylem="Ekip kartı oluşturulamaz" eksik={s.length ? [] : ['Personel Seçimi']} /><button className="btn2 birincil" disabled={!s.length} onClick={() => void yap(() => istek<{ kartlar: typeof k }>(`/firma-portal/is-emri/${isEmri}/ekip-karti`, { personel: s }).then((r) => setK(r.kartlar)), 'Ekip kartları hazırlandı.')}>Ekip Kartı Oluştur</button></>}
     {k.map((x) => { const p = l.find((y) => y.kimlik === x.personel); return <div className="ozet" key={x.kod}><div>LİMİT GLOBAL MARINE adına görevli</div><div>{p?.ad_soyad} · {p?.gorev}</div><img src={x.qr} alt={`Doğrulama kodu ${x.kod}`} width={180} height={180} /><div>{x.kod}</div></div>; })}</>;
 }
 

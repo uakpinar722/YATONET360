@@ -256,9 +256,9 @@ function SigortaTeklifIslem({ id, teklif, statu, karar, kanal, setKanal, yetkili
 const saat = (s: string) => tarihSaat(s);
 // EKS-3: Blok ortak bileşendir (SiradakiAdim.tsx); dosya ayrıntısında kapalı açılır kutu olur, başka yerde eskisi gibi başlık ve kutudur.
 function useYap(yenile: () => unknown) {
-  const [hata, setHata] = useState(''); const [not, setNot] = useState('');
-  const yap = async (f: () => Promise<any>, tamam?: string | ((r: any) => string)) => { setHata(''); setNot(''); try { const r = await f(); if (r?.uyari) setNot(r.uyari); else if (tamam) setNot(typeof tamam === 'function' ? tamam(r) : tamam); await yenile(); return r; } catch (x) { setHata((x as Error).message); } };
-  const Mesaj = () => <SonucSatiri hata={hata} m={not} />; // DRM-1: hata kırmızı engel, sonuç yeşil tamam
+  const [hata, setHata] = useState(''); const [not, setNot] = useState(''); const [uy, setUy] = useState(''); // İş 6 (CEO 01.01.2027): sunucu uyarısı sarı dikkat satırıdır
+  const yap = async (f: () => Promise<any>, tamam?: string | ((r: any) => string)) => { setHata(''); setNot(''); setUy(''); try { const r = await f(); if (r?.uyari) setUy(r.uyari); else if (tamam) setNot(typeof tamam === 'function' ? tamam(r) : tamam); await yenile(); return r; } catch (x) { setHata((x as Error).message); } };
+  const Mesaj = () => <SonucSatiri hata={hata} m={not} uyari={uy} />; // DRM-1: hata kırmızı engel, sonuç yeşil tamam, uyarı sarı dikkat
   return { yap, Mesaj };
 }
 

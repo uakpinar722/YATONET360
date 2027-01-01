@@ -40,8 +40,9 @@ export function DurumSatiri({ tur, bas, children, islem, dugme, className, alanl
  */
 const HATA_ISARETI = '\u2063';
 export const hataIletisi = (e: unknown) => HATA_ISARETI + (e instanceof Error ? e.message : String(e));
-export function SonucSatiri({ m, hata }: { m?: string | null; /** Ayrı tutulan hata metni (Mesaj bileşenleri). */ hata?: string | null }) {
+export function SonucSatiri({ m, hata, uyari }: { m?: string | null; /** Ayrı tutulan hata metni (Mesaj bileşenleri). */ hata?: string | null; /** Sunucunun uyarısı (ör. eksik bilgi): sarı dikkat satırı, yeşil tamam değil. */ uyari?: string | null }) {
   if (hata) return <DurumSatiri tur="engel" bas={hata} />;
+  if (uyari) return <DurumSatiri tur="dikkat" bas={uyari} />;
   if (!m) return null;
   const h = m.startsWith(HATA_ISARETI);
   return <DurumSatiri tur={h ? 'engel' : 'tamam'} bas={h ? m.slice(1) : m} />;
