@@ -53,6 +53,11 @@ export interface Bildirimi {
   rol?: string | null;
   /** Dış kanal. Sistem içi bildirim her zaman yazılır. */
   eposta?: boolean; sms?: boolean; acil?: boolean;
+  /**
+   * SDE-2 (CEO 01.01.2027, karar 106): aynı iş için art arda giden süre bildirimleri tekilleşir. Verilirse yeni bildirim yazılınca kişinin aynı önekli
+   * (ör. "onay-sure:<kart>:") önceki bildirimleri okundu ve gizli olur; listede işin yalnız son durumu kalır. Kayıt silinmez.
+   */
+  tekil?: string;
 }
 
 /**
@@ -105,6 +110,8 @@ export async function bildir(db: Db, b: Bildirimi, simdi = new Date()): Promise<
     const yeni = await db.query(
       `INSERT INTO bildirim (kullanici_ref, baslik, ozet, is_ref, olay_anahtari) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (kullanici_ref, olay_anahtari) WHERE olay_anahtari IS NOT NULL DO NOTHING RETURNING kimlik`,
       [k, b.baslik, b.ozet ?? null, b.isRef ?? null, b.olay]);
+    // SDE-2: önek kart kimliğiyle (uuid) kurulur; LIKE özel karakteri içermez.
+    if (yeni.rowCount && b.tekil) await db.query(`UPDATE bildirim SET gizlenme_zamani = now(), okunma_zamani = coalesce(okunma_zamani, now()) WHERE kullanici_ref = $1 AND gizlenme_zamani IS NULL AND olay_anahtari LIKE $2 AND olay_anahtari <> $3`, [k, `${b.tekil}%`, b.olay]);
     if (yeni.rowCount) disAliciKaydet(k, b.baslik); // SDL-3: dış kullanıcıya giden iş, işlemi yapanın yanıtında görünür (LGM alıcıları kartla izlenir)
     if (!yeni.rowCount || (!b.eposta && !b.sms)) continue;
     const h = (await db.query(`SELECT e_posta, cep_telefonu, hesap_durumu, kullanici_grubu, bildirim_kanali FROM kullanici_hesabi WHERE kimlik = $1`, [k])).rows[0];

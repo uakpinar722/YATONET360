@@ -4,6 +4,7 @@ import { dosyaEt } from './bicim';
 import { konumaGit } from './DosyaBag';
 import { KART_HEDEFI } from './kartHedefleri';
 import { kartiGoster } from './Bugun';
+import { SonTarih } from './SonTarih';
 
 /**
  * SDL-3 (CEO 31.12.2026): "İş kime gitti?" görünürlüğü. Yeni basamak, onay ya da kontrol eklemez.
@@ -12,7 +13,7 @@ import { kartiGoster } from './Bugun';
  * Kaynak: 20 saniyede bir GET /is/yeni (mevcut bildirim kayıtları; yoklama bekleme göstergesini tetiklememek için doğrudan fetch). Kişinin kendi işlemiyle kendi başka rolüne düşen iş (demo ikizliği) yanıttan gelir.
  */
 export interface Gonderilen { rol: string; kisi: string | null; baslik: string; kart?: string; tur?: string; dosyaNo?: string | null; yat?: string | null; bende?: boolean; benimRolum?: string | null }
-interface YeniIs { kimlik: string; zaman: string; kart?: string; tur?: string; baslik: string; dosyaNo: string | null; yat: string | null; gonderen?: { rol: string | null; ad: string | null } | null; digerRol?: string | null }
+interface YeniIs { kimlik: string; zaman: string; kart?: string; tur?: string; baslik: string; dosyaNo: string | null; yat: string | null; gonderen?: { rol: string | null; ad: string | null } | null; digerRol?: string | null; /** SDE-2: süresi yaklaşan işin hatırlatması (son tarih) */ sonTarih?: string }
 
 const SURE_MS = 7000;
 const YOKLAMA_MS = 20_000;
@@ -27,6 +28,7 @@ const kapaliYaz = (l: string[]) => { try { localStorage.setItem(DEPO, JSON.strin
 
 /** Bugün kartındaki düğmeyle aynı hedef: kart türünün sayfası ve bölümü, yoksa dosya, yoksa Bugün'deki kart. Dış kullanıcıda dosya ya da Bildirimler. */
 function iseGit(x: YeniIs) {
+  if (x.sonTarih && x.kart) { window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'ana' })); kartiGoster(x.kart, 5000); return; } // SDE-2: hatırlatma Bugün'deki kartı açar
   const h = x.tur ? KART_HEDEFI[x.tur] : undefined;
   if (h && (h[0] !== 'dosya' || x.dosyaNo)) { konumaGit(h[0], h[1], x.dosyaNo); return; }
   if (x.dosyaNo) { window.dispatchEvent(new CustomEvent('dosya-git', { detail: x.dosyaNo })); return; }
@@ -66,16 +68,23 @@ export function IsBildirimKartlari({ ben }: { ben: Ben }) {
       ekle(d.filter((g) => g.bende && g.kart).map((g) => ({ kimlik: `kendi:${g.kart}:${g.rol}`, zaman: new Date().toISOString(), kart: g.kart, tur: g.tur, baslik: g.baslik, dosyaNo: g.dosyaNo ?? null, yat: g.yat ?? null, gonderen: null, digerRol: g.benimRolum ?? g.rol }))); };
     window.addEventListener('is-gonderildi', f); return () => window.removeEventListener('is-gonderildi', f);
   }, []);
+  // SDE-2 A (CEO 01.01.2027): iş hatırlatması ekran ortasında değil burada, kalıcı kart olarak (Hatirlatma.tsx "is-hatirlatma" olayı); toplantı hatırlatması ortadaki kutuda kalır.
+  useEffect(() => {
+    const f = (e: Event) => { const d = (e as CustomEvent<{ anahtar: string; baslik: string; zaman: string; kart?: string }[]>).detail; if (!Array.isArray(d)) return;
+      ekle(d.map((x) => ({ kimlik: `hat:${x.anahtar}`, zaman: new Date().toISOString(), kart: x.kart, baslik: x.baslik, dosyaNo: /^LGM-\d{4}-\d{2}-\d{4}/.exec(x.baslik)?.[0] ?? null, yat: null, sonTarih: x.zaman }))); };
+    window.addEventListener('is-hatirlatma', f); return () => window.removeEventListener('is-hatirlatma', f);
+  }, []);
   const kapat = (id: string) => { kapaliYaz([...kapaliOku().filter((x) => x !== id), id]); setL((o) => o.filter((x) => x.kimlik !== id)); };
   if (!l.length) return null;
   const fazla = l.length - GORUNEN;
   return <div className="is-bildirim-yigin">
     {l.slice(0, GORUNEN).map((x) => <div key={x.kimlik} className="is-bildirim" role="status" aria-live="polite">
-      <div className="ib-ust"><span className="ib-etiket">{lgm ? 'Yeni İş' : 'Yeni Bildirim'}</span>
+      <div className="ib-ust"><span className="ib-etiket">{x.sonTarih ? 'Hatırlatma' : lgm ? 'Yeni İş' : 'Yeni Bildirim'}</span>
         <button type="button" className="ib-kapat" aria-label="Bildirimi Kapat" onClick={() => kapat(x.kimlik)}><span aria-hidden="true">×</span></button></div>
       <div className="ib-baslik">{isAdi(x.baslik)}</div>
       {x.dosyaNo && <div className="ib-satir">{dosyaEt(x.dosyaNo, x.yat)}</div>}
-      {x.digerRol ? <div className="ib-satir">Sizin diğer rolünüz: <b>{x.digerRol}</b></div>
+      {x.sonTarih && <div className="ib-satir"><SonTarih zaman={x.sonTarih} kucuk /></div>}
+      {x.sonTarih ? null : x.digerRol ? <div className="ib-satir">Sizin diğer rolünüz: <b>{x.digerRol}</b></div>
         : lgm && <div className="ib-satir">Gönderen: {x.gonderen ? [x.gonderen.rol, x.gonderen.ad ? `(${x.gonderen.ad})` : null].filter(Boolean).join(' ') || 'LGM' : 'YATONET 360 (otomatik)'}</div>}
       <div className="ib-dugme"><button type="button" className="btn2 kucuk birincil" onClick={() => { iseGit(x); }}>{lgm ? 'İşe Git' : x.dosyaNo ? 'Dosyayı Aç' : 'Bildirimlere Git'}</button></div>
     </div>)}

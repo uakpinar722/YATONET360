@@ -229,7 +229,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
         <img src="/lgm_yatay_tr.png" alt="LİMİT GLOBAL MARINE" />
         <div className="ust-sag">
           {lgm && <RolOnizleme />}{/* RL-1: yalnız deneme ortamında; TST-22: dış kullanıcı ekranında gösterilmez */}<AnlikMesaj />{/* TPK-1 */}
-          <Hatirlatma />{/* CEO 16.12.2026: süresi yaklaşan iş ve toplantı ekran ortasında hatırlatılır */}
+          <Hatirlatma />{/* CEO 16.12.2026; SDE-2 (CEO 01.01.2027): ekran ortasında yalnız toplantı, iş hatırlatması sağ alttaki iş kartında */}
           <ZorunluUyari />{/* CEO 16.12.2026: zorunlu alan boşken kapalı düğmeye basılınca uyarı */}
           <button className="hap" onClick={() => git('yardim')}>{lgm ? 'Yardım | BT Destek' : 'Yardım | LGM Merkez'}</button>
           <button className="cikis" onClick={() => void istek('/kimlik/cikis', {}).finally(() => { window.ReactNativeWebView?.postMessage(JSON.stringify({ tur: 'cikis' })); cikti(); })}>Çıkış</button>

@@ -38,24 +38,24 @@ export async function onaySureIsle(db: Pool, simdi = new Date()): Promise<number
     const sahip = await rolSahipleri(db, makam);
     const anahtar = `${k.kimlik}:${k.kademe}`;
     if (!(await iz(db, k.kimlik, k.kademe, 'Uyarı', makam)) && adim === 'Uyarı') continue;
-    if (adim === 'Uyarı') { await bildir(db, { olay: `onay-sure:${anahtar}:u`, kullanicilar: sahip, baslik: `Onay Süresi Dolmak Üzere: ${k.baslik}`, oncelik: k.oncelik }, simdi); n++; continue; }
+    if (adim === 'Uyarı') { await bildir(db, { olay: `onay-sure:${anahtar}:u`, tekil: `onay-sure:${k.kimlik}:`, kullanicilar: sahip, baslik: `Onay Süresi Dolmak Üzere: ${k.baslik}`, oncelik: k.oncelik }, simdi); n++; continue; }
     const ustRol = son ? (k.rol_adi === 'CEO' ? null : await onayMakami(db, makam)) : (k.zincir[k.kademe + 1] as string);
     if (await iz(db, k.kimlik, k.kademe, 'Süre Doldu', makam)) {
-      await bildir(db, { olay: `onay-sure:${anahtar}:d`, kullanicilar: sahip, baslik: `Onay Süresi Doldu: ${k.baslik}`, oncelik: k.oncelik, eposta: true }, simdi);
+      await bildir(db, { olay: `onay-sure:${anahtar}:d`, tekil: `onay-sure:${k.kimlik}:`, kullanicilar: sahip, baslik: `Onay Süresi Doldu: ${k.baslik}`, oncelik: k.oncelik, eposta: true }, simdi);
       const bilgi = ustRol ? await rolSahipleri(db, ustRol) : await rolAlicilari(db, ['CEO Asistanı']); // DNT-19c
-      await bildir(db, { olay: `onay-sure:${anahtar}:b`, kullanicilar: bilgi, baslik: `Bilgi: Onay Süresi Doldu: ${k.baslik}`, oncelik: k.oncelik }, simdi);
+      await bildir(db, { olay: `onay-sure:${anahtar}:b`, tekil: `onay-sure:${k.kimlik}:`, kullanicilar: bilgi, baslik: `Bilgi: Onay Süresi Doldu: ${k.baslik}`, oncelik: k.oncelik }, simdi);
       n++;
     }
     if (adim !== 'Üst Kademeye Geçti') continue;
     if (MESLEKI.has(k.tur) || !ustRol) { // Geçmez, uyarı tekrarlanır (YG-172)
-      if (await iz(db, k.kimlik, k.kademe, 'Yeniden Uyarı', makam)) { await bildir(db, { olay: `onay-sure:${anahtar}:r`, kullanicilar: sahip, baslik: `Onay Bekliyor: ${k.baslik}`, oncelik: k.oncelik, eposta: true }, simdi); n++; }
+      if (await iz(db, k.kimlik, k.kademe, 'Yeniden Uyarı', makam)) { await bildir(db, { olay: `onay-sure:${anahtar}:r`, tekil: `onay-sure:${k.kimlik}:`, kullanicilar: sahip, baslik: `Onay Bekliyor: ${k.baslik}`, oncelik: k.oncelik, eposta: true }, simdi); n++; }
       continue;
     }
     if (!(await iz(db, k.kimlik, k.kademe, 'Üst Kademeye Geçti', makam))) continue;
     await kartKademeIlerlet(db, k.kimlik, son ? ustRol : null, simdi);
     await isKartiAdimKayitEkle(db, { is_ref: k.kimlik, kademe: k.kademe, karar: 'Süre Aşımıyla Geçti', gerekce: 'Onay süresi 1 saat aşıldı', rol_ref: makam }, []);
-    await bildir(db, { olay: `onay-sure:${anahtar}:g`, kullanicilar: await rolSahipleri(db, ustRol), baslik: `Onayınızı Bekliyor: ${k.baslik}`, oncelik: k.oncelik, eposta: true }, simdi);
-    await bildir(db, { olay: `onay-sure:${anahtar}:x`, kullanicilar: sahip, baslik: `Süre Aşımı Nedeniyle Üst Kademeye Geçti: ${k.baslik}`, oncelik: k.oncelik }, simdi);
+    await bildir(db, { olay: `onay-sure:${anahtar}:g`, tekil: `onay-sure:${k.kimlik}:`, kullanicilar: await rolSahipleri(db, ustRol), baslik: `Onayınızı Bekliyor: ${k.baslik}`, oncelik: k.oncelik, eposta: true }, simdi);
+    await bildir(db, { olay: `onay-sure:${anahtar}:x`, tekil: `onay-sure:${k.kimlik}:`, kullanicilar: sahip, baslik: `Süre Aşımı Nedeniyle Üst Kademeye Geçti: ${k.baslik}`, oncelik: k.oncelik }, simdi);
     n++;
   }
   return n;
@@ -75,7 +75,7 @@ export async function gorevSureIsle(db: Pool, simdi = new Date()): Promise<numbe
     const hedef = new Date(k.son_zaman).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
     const sorumlu = k.sahip_kullanici_ref ? [k.sahip_kullanici_ref as string] : k.sahip_rol_ref ? await rolSahipleri(db, k.sahip_rol_ref) : [];
     if (k.u_bekliyor && (await birKez(db, 'gorev-sure-u', k.kimlik))) {
-      if (sorumlu.length) { await bildir(db, { olay: `gorev-sure:${k.kimlik}:u`, kullanicilar: sorumlu, baslik: `Görev Süresi Doldu: ${k.baslik}`, ozet: `Beklenen eylem: görevi tamamlayınız veya engeli bildiriniz · Hedef zaman: ${hedef}`, oncelik: k.oncelik, eposta: true }, simdi); n++; }
+      if (sorumlu.length) { await bildir(db, { olay: `gorev-sure:${k.kimlik}:u`, tekil: `gorev-sure:${k.kimlik}:`, kullanicilar: sorumlu, baslik: `Görev Süresi Doldu: ${k.baslik}`, ozet: `Beklenen eylem: görevi tamamlayınız veya engeli bildiriniz · Hedef zaman: ${hedef}`, oncelik: k.oncelik, eposta: true }, simdi); n++; }
     }
     if (simdi.getTime() - new Date(k.son_zaman).getTime() < Number(k.eskalasyon_saat) * 3_600_000 || !sorumlu.length) continue; // YG-536: türe özgü eskalasyon
     if (!(await birKez(db, 'gorev-sure-e', k.kimlik))) continue;
@@ -84,7 +84,7 @@ export async function gorevSureIsle(db: Pool, simdi = new Date()): Promise<numbe
     const mercii = (await rolSahipleri(db, await onayMakami(db, rol))).filter((x) => !sorumlu.includes(x));
     if (!mercii.length) continue;
     const ad = (await db.query(`SELECT string_agg(ad_soyad, ', ') a FROM kullanici_hesabi WHERE kimlik = ANY($1::text[])`, [sorumlu])).rows[0].a;
-    await bildir(db, { olay: `gorev-sure:${k.kimlik}:e`, kullanicilar: mercii, baslik: `Geciken Görev: ${k.baslik}`, ozet: `Sorumlu: ${ad} · Hedef zaman: ${hedef} · Beklenen eylem: görevin tamamlanmasını sağlayınız veya yeniden atayınız`, oncelik: k.oncelik, eposta: true }, simdi);
+    await bildir(db, { olay: `gorev-sure:${k.kimlik}:e`, tekil: `gorev-sure:${k.kimlik}:`, kullanicilar: mercii, baslik: `Geciken Görev: ${k.baslik}`, ozet: `Sorumlu: ${ad} · Hedef zaman: ${hedef} · Beklenen eylem: görevin tamamlanmasını sağlayınız veya yeniden atayınız`, oncelik: k.oncelik, eposta: true }, simdi);
     n++;
   }
   return n;
