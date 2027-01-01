@@ -93,3 +93,17 @@ export function DisAnaKabi({ ad, children }: { ad: string; children: ReactNode }
     {children}
   </div>;
 }
+
+/** K27: bileşen Diğer kutusunun içinde (gomulu) ise kendi katlanır kutusu çizilmez; iç içe iki kutu açılmaz. */
+export function Sarmal({ gomulu = false, baslik, ozet, children }: { gomulu?: boolean; baslik: string; ozet?: ReactNode; children: ReactNode }) {
+  if (gomulu) return <>{children}</>;
+  return <details className={ozet ? 'ozet' : undefined}><summary>{ozet ?? baslik}</summary><Talimat b={baslik} />{children}</details>;
+}
+
+/** K27: dosyayı izleyen taraf (sigorta, eksper, acente) için durum adından kısa son durum cümlesi; tanımsız durumda null. */
+const DURUM_CUMLESI: Record<string, string> = {
+  'Talebiniz Alındı': 'İhbar inceleniyor; keşif planlanacaktır.', 'Keşif Planlandı': 'Keşif planlandı.', 'Teklif Hazırlanıyor': 'Teklif hazırlanıyor; hazır olduğunda size sunulacaktır.',
+  'Onay Bekleniyor': 'Teklif onay sürecindedir.', 'Planlama Başladı': 'Onarım planlanıyor.', 'Onarıma Devam Ediliyor': 'Onarım sürüyor.', 'Test ve Kontrol Aşamasında': 'Son test ve kontroller yapılıyor.',
+  'Teslime Hazır': 'Yat teslime hazırdır.', 'Beklemede': 'Dosya beklemededir; gelişme olduğunda size bildirilecektir.', 'Teslim Edildi': 'Yat teslim edildi.', 'Kapandı': 'Dosya kapandı.',
+};
+export const durumCumlesi = (durum: string) => DURUM_CUMLESI[durum] ?? null;

@@ -162,7 +162,7 @@ export function AcilDugmesi({ sade = false }: { sade?: boolean } = {}) {
   }, [t]);
   const u112 = <div className="hata" role="alert" data-t="uyari-112"><b>Acil durumlarda lütfen önce 112&apos;yi arayınız.</b> <a className="btn hayir" href="tel:112">112&apos;yi Ara</a></div>; // YG-1657
   if (t) return <div className="ozet">{u112}<div>{msg}</div>{!mobilde() && <Aciklama>Konumunuzun iletilmesi için lütfen bu sayfayı açık tutunuz.</Aciklama>}<button className="btn2 hayir" onClick={() => void istek(`/portal/acil/${t}/konum-durdur`, {}).then(() => { window.ReactNativeWebView?.postMessage(JSON.stringify({ tur: 'acil-konum-durdur' })); setT(null); setMsg('Konum gönderimi durduruldu.'); }).catch((e) => setMsg(e.message))}>Konum Göndermeyi Durdur</button></div>;
-  if (!ac && sade) return <>{msg && <div className="not" role="status">{msg}</div>}<button type="button" className="btn hayir dis-acil-dugme" onClick={() => setAc(true)}>Acil Durum Bildir</button></>;
+  if (!ac && sade) return <><SonucSatiri m={msg} /><button type="button" className="btn hayir dis-acil-dugme" onClick={() => setAc(true)}>Acil Durum Bildir</button></>;
   if (!ac) return <div className="ozet acil-kutu">{u112}{msg && <div>{msg}</div>}<button className="btn hayir" onClick={() => setAc(true)}>Acil Durum Bildir</button></div>;
   return (
     <div className="ozet acil-kutu">

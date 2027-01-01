@@ -1,4 +1,5 @@
 import { Blok } from './SiradakiAdim';
+import { Sarmal } from './DisAna';
 import { DigerGirdi } from './DigerGirdi';
 import { OnayBekleyen, onaydaMi } from './BekleyenMakam';
 import { DurumSatiri, SonucSatiri, hataIletisi } from './DurumSatiri';
@@ -105,7 +106,7 @@ import { Kesinti } from './Kesinti';
 import { FirmaHaritasi } from './FirmaHaritasi';
 import { OperasyonHaritasi } from './OperasyonHaritasi';
 import { KurtarmaIslerimFirma } from './KurtarmaSonuc';
-import { DestekBolumu, DigerBolum, DisAnaKabi, DosyaListesi, SiradakiIsiniz, type DisIs, type DisSatir } from './DisAna';
+import { DestekBolumu, DigerBolum, DisAnaKabi, DisGeri, DosyaListesi, SiradakiIsiniz, durumCumlesi, type DisIs, type DisSatir } from './DisAna';
 import { AcilDugmesi, PortalToplantilar } from './Portal';
 import { ProblemBulgu, VeriEnvanteri, VeriSozlugu } from './VeriUyum';
 import { FisAsliTeslim, MenfaatBildir, MenfaatListesi } from './MenfaatMasraf';
@@ -1026,14 +1027,14 @@ interface SigortaTeklif { kimlik: string; teklif_no: string; surum_no: number; t
 interface TeklifAyrinti extends SigortaTeklif { raporlar?: { kimlik: string; rapor_no: string; rapor_turu: string }[]; tevkifat_eur?: string | null; indirim_tutari_eur?: string | null; bildirilen_sure_gun: number | null; tahmini_teslim_tarihi: string | null; ara_toplam_eur: string; kdv_tutari_eur: string; kalemler: { sira_no: number; aciklama: string; isin_niteligi: string; tutar_eur: string; bedel_turu?: string | null; miktar?: string | null; birim?: string | null; birim_satis_fiyati_eur?: string | null; kartela_kodu?: string | null; kartela_disi?: boolean; opsiyon?: boolean }[] }
 
 /** YG-854: yürürlükteki kartelanın birim fiyatları sigorta şirketine menü olarak sunulur (KDV hariç, EUR). */
-export function SigortaKartela() {
+export function SigortaKartela({ gomulu = false }: { gomulu?: boolean } = {}) {
   const [q, setQ] = useState(''); const [v, setV] = useState<{ surum: string | null; yururluk: string | null; kalemler: { kod: string; ana_brans: string; alt_brans: string; islem: string; birim: string; birim_fiyat_eur: string; yatBoyunaGore: boolean }[] } | null>(null); const [m, setM] = useState('');
-  return <details><summary>Fiyat Kartelası</summary><Talimat b="Fiyat Kartelası" /><SonucSatiri m={m} />
+  return <Sarmal gomulu={gomulu} baslik="Fiyat Kartelası"><SonucSatiri m={m} />
     <label htmlFor="sk-q">İşlem, Branş veya Kod</label><input id="sk-q" value={q} onChange={(e) => setQ(e.target.value)} />
     <button className="btn2 kucuk" disabled={q.trim().length < 2} onClick={() => void istek<NonNullable<typeof v>>(`/sigorta/kartela?q=${encodeURIComponent(q.trim())}`).then((r) => { setV(r); setM(''); }).catch((e) => setM(hataIletisi(e)))}>Ara</button>
     {v && <><div className="not">Kartela {v.surum ?? '-'}{v.yururluk ? ` · yürürlük ${tarih(v.yururluk)}` : ''} · birim fiyatlar KDV hariç EUR</div>
       {v.kalemler.length === 0 ? <Bos m="Eşleşen kalem bulunmamaktadır." adim="Aramayı kalem adı, kodu veya branşla yeniden deneyiniz." /> : <div className="tablo"><STablo className="kartli"><thead><tr><th>Kod</th><th>Branş</th><th>İşlem</th><th>Birim</th><th>Birim Fiyat</th></tr></thead><tbody>{v.kalemler.map((k) => <tr key={k.kod}><td data-ad="Kod">{k.kod}</td><td data-ad="Branş">{k.ana_brans} · {k.alt_brans}</td><td data-ad="İşlem">{k.islem}</td><td data-ad="Birim">{k.birim}</td><td data-ad="Birim Fiyat">{eur(k.birim_fiyat_eur)}{k.yatBoyunaGore ? ' (referans yat; yat boyutuna göre hesaplanır)' : ''}</td></tr>)}</tbody></STablo></div>}</>}
-  </details>;
+  </Sarmal>;
 }
 
 /** YG-1568: teklif kalemleri seçimli onaylanır; ret düğmesi yoktur. EKS-7: sigorta ve broker ana sayfası aynı karar ekranını kullanır. */
@@ -1080,34 +1081,40 @@ export function SigortaAna({ ben }: { ben: Ben }) {
   const { Mesaj } = useYap(yukle);
   useEffect(() => { void yukle().catch(() => setV({ dosyalar: [], bekleyen: [] })); }, []);
   if (!v) return null;
-  const sirket = ben.grup.startsWith('Sigorta') && v.sirketli !== false; const ilk = v.bekleyen[0]; // EKS-7 (CEO 20.12.2026): Sigorta Eksperi aynı grupta; şirket bölümlerini ve kartelayı görmez
+  const sirket = ben.grup.startsWith('Sigorta') && v.sirketli !== false; // EKS-7 (CEO 20.12.2026): Sigorta Eksperi aynı grupta; şirket bölümlerini ve kartelayı görmez
   if (tk) return <SigortaTeklifKarari kimlik={tk} geri={(m) => { setTk(null); setSon(m ?? ''); void yukle(); }} ust={<DurumSayilari ogeler={sirket ? [['Açık Dosya', v.dosyalar.filter((k) => k.renk !== 'gri').length], ['Kararınızı Bekleyen Teklif', v.bekleyen.length], ['İhbar', v.ihbarlar?.length ?? 0], ['Tamamlanan Dosya', v.dosyalar.filter((k) => k.renk === 'gri').length]] : [['Açık Dosya', v.dosyalar.filter((k) => k.renk !== 'gri').length], ['İncelemenizi Bekleyen Teklif', v.bekleyen.length]]} />} />;
   // F5-D2 (CEO 27.12.2026, A): Sigorta Eksperinin kendi sade tek ekranı (Eksper.tsx EksperAna); sigorta şirketi kullanıcısının ekranı aşağıda değişmeden kalır.
   if (!sirket) return <EksperAna sonuc={son} adSoyad={ben.adSoyad} dosyalar={v.dosyalar} bekleyen={v.bekleyen} teklifAc={setTk} />;
-  const dosyaAdi = (d: SigortaDosya) => `${d.dosyaNo}${d.hasarNo ? ` · ${d.hasarNo}` : ''} · ${d.yat}`;
+  // K27 (CEO 01.01.2027): sigorta şirketi kullanıcısı ana ekranı dört bölüm. Sıradaki İşiniz (kararınızı bekleyen teklifler; iş yokken Yeni Hasar İhbarı),
+  // Dosyalarım (dosyalar ve henüz dosyası açılmamış ihbarlar tek listede, S1-060; Aç ayrıntıyı ayrı ekranda açar, seçim kutusu yok, S1-057), Destek ve Diğer
+  // (Talimat Değişikliği, Aylık Mutabakat Raporları, Fiyat Kartelası, Dosya Haritası; S1-059). Durum sayıları kalktı (tekrar).
+  const dosyaAdi = (d: SigortaDosya) => `${dosyaEt(d.dosyaNo, d.yat)}${d.hasarNo ? ` · Hasar No: ${d.hasarNo}` : ''}`; // S1-056
+  const anaya = () => { setForm(''); setAyr({ id: '', n: 0 }); void yukle(); window.scrollTo({ top: 0 }); };
+  if (ayr.id) { const d = v.dosyalar.find((x) => x.kimlik === ayr.id);
+    return <SigortaDosyaAyrinti dosyalar={[]} id={ayr.id} geri={anaya} ekler={d && <div className="ozet"><ul className="dis-kompakt"><li><span className="dk-ad">İlerleme Raporu</span><a className="btn2 kucuk birincil cerceve" href={`/api/sigorta/dosya/${d.kimlik}/ilerleme-raporu`}>İndir</a></li>{(d.fotograflar ?? []).map((f) => <li key={f.kimlik}><span className="dk-ad">{f.aciklama}</span><a className="btn2 kucuk birincil cerceve" href={`/api/portal/fotograf/${f.kimlik}`}>Aç</a></li>)}{d.garanti && <li><span className="dk-ad">Garanti: {d.garanti}</span><ArizaBildir url={`/sigorta/dosya/${d.kimlik}/ariza-bildirimi`} /></li>}</ul></div>} />; }
+  if (form === 'ihbar') return <div className="dis-ana"><DisGeri geri={anaya} baslik="Yeni Hasar İhbarı veya Görevlendirme" /><SigortaIhbar acik sonra={anaya} /></div>;
+  if (form === 'talimat') return <div className="dis-ana"><DisGeri geri={anaya} baslik="Talimat Değişikliği Bildir" /><SigortaTalimat acik dosyalar={v.dosyalar.map((d) => ({ kimlik: d.kimlik, ad: dosyaAdi(d) }))} /></div>; // YG-446
+  const yeniIhbar = { ad: 'Yeni Hasar İhbarı veya Görevlendirme', tikla: () => setForm('ihbar') };
+  const isler: DisIs[] = v.bekleyen.map((b) => ({ anahtar: b.kimlik, dosyaNo: b.dosya_no, yat: b.yat_adi, beklenen: `${b.teklif_turu} için kararınızı rica ederiz (Genel Toplam: ${eur(b.genel_toplam_eur)}${b.sigorta_karar_son ? `; Son Tarih: ${saat(b.sigorta_karar_son)}` : ''}).`, dugme: 'Teklifi İncele', tikla: () => setTk(b.kimlik) }));
+  const renk = (r: string) => (r === 'kırmızı' ? 'kirmizi' : r === 'sarı' ? 'sari' : r === 'gri' ? 'gri' : 'yesil');
+  const satirlar: DisSatir[] = [
+    ...(v.ihbarlar ?? []).map((x) => ({ anahtar: `ih-${x.kimlik}`, dosyaNo: x.talepNo, yat: x.yat, ust: x.hasarNo ? `Hasar No: ${x.hasarNo}` : null, durum: x.durum, renk: 'sari', cumle: 'İhbarınız alındı; dosya açılınca ayrıntısı burada görünecektir.' })),
+    ...v.dosyalar.map((d) => ({ anahtar: d.kimlik, dosyaNo: d.dosyaNo, yat: d.yat, ust: d.hasarNo ? `Hasar No: ${d.hasarNo}` : null, durum: d.durum, renk: renk(d.renk), cumle: [d.tahminiTeslim ? `Tahmini teslim tarihi: ${tarih(d.tahminiTeslim)}` : null, d.garanti ? `Garanti: ${d.garanti}` : null].filter(Boolean).join(' · ') || durumCumlesi(d.durum), ac: () => setAyr({ id: d.kimlik, n: ayr.n + 1 }) })),
+  ];
   return (
-    <>
-      <h1 className="selam"><span className="selam-hos">Hoş Geldiniz,</span> <span className="selam-ad">{ben.adSoyad}</span></h1>{!sirket && <div id="eksper-kimlik" />}<Mesaj /><SonucSatiri m={son} />
-      {/* EKS-7 (CEO 19.12.2026): en acil iş tek kartta; iş listesi önce gelir, İhbar ve Talimat düğmeyle açılır. */}
-      {ilk ? <SiradakiAdim metin={`${ilk.teklif_turu} · ${ilk.dosya_no} kararınızı bekliyor${ilk.sigorta_karar_son ? ` · Son Tarih: ${saat(ilk.sigorta_karar_son)}` : ''}.${sirket ? '' : ' Sizin veya sigorta şirketinin onayı yeterlidir.'}`} dugme="Teklifi İncele" tikla={() => setTk(ilk.kimlik)} />
-        : sirket ? <SiradakiAdim bos metin="Şu an kararınızı bekleyen teklif yok. Yeni hasar ihbarı veya eksper görevlendirmesi için düğmeye dokununuz." dugme="Hasar İhbarı / Görevlendirme" tikla={() => setForm('ihbar')} />
-        : <SiradakiAdim bos metin="Görevli olduğunuz dosyaları aşağıdan izleyebilirsiniz." dugme="Dosyalara Git" tikla={() => bolumeGit('sg-dosyalar')} />}{/* F2b (CEO 26.12.2026, OMG-3 A; EKSD-17 kaldırıldı): eksper de teklifi inceleyip onaylar; bekleyen teklif yoksa dosyalar izlenir */}
-      {sirket && <div className="dugmeler">{ilk && <button className="btn2 birincil" onClick={() => setForm(form === 'ihbar' ? '' : 'ihbar')}>Hasar İhbarı / Görevlendirme</button>}{/* bekleyen yokken aynı düğme Sıradaki Adım kartında */}{v.dosyalar.length > 0 && <button className="btn2 birincil cerceve" onClick={() => setForm(form === 'talimat' ? '' : 'talimat')}>Talimat Değişikliği Bildir</button>}</div>}
-      {sirket && form === 'ihbar' && <SigortaIhbar acik sonra={() => { setForm(''); void yukle(); }} />}
-      {sirket && form === 'talimat' && <SigortaTalimat acik dosyalar={v.dosyalar.map((d) => ({ kimlik: d.kimlik, ad: `${d.dosyaNo}${d.hasarNo ? ` · ${d.hasarNo}` : ''}` }))} />}{/* YG-446 */}
-      {v.bekleyen.length > 0 && <Bolum b="İşleminizi Bekleyenler" />}{/* EKSD-17 (CEO 22.12.2026): boş kutu gösterilmez (EKS-2) */}
-      {v.bekleyen.map((b) => <div className="ozet" key={b.kimlik}><b>{b.teklif_turu} · {dosyaEt(b.dosya_no, b.yat_adi)}</b><div>{`Genel Toplam (KDV ve Tevkifat Dahil): ${eur(b.genel_toplam_eur)}`}{b.sigorta_karar_son ? /* T3-137 */ ` · Son Tarih: ${saat(b.sigorta_karar_son)}` : ''}</div><button className="btn" onClick={() => setTk(b.kimlik)}>İncele</button></div>)}
-      <EksperBolumu dosyalar={v.dosyalar.map((d) => ({ kimlik: d.kimlik, ad: dosyaAdi(d) }))} />{/* YG-1570 */}
-      {(v.ihbarlar ?? []).length > 0 && <><Bolum b="İhbarlar" />{v.ihbarlar!.map((x) => <div className="ozet" key={x.kimlik}><b>{x.talepNo} · {x.yat}</b><div>{x.hasarNo ? `Hasar Dosya No: ${x.hasarNo} · ` : ''}{x.durum}</div></div>)}</>}
-      <div id="sg-dosyalar"><Bolum b="Dosyalar" /></div>
-      {v.dosyalar.length === 0 && <Bos m="Dosya bulunmamaktadır." adim="Size bağlanan dosyalar burada listelenir." />}
-      {v.dosyalar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Hasar Dosya No</th><th>LGM Dosya No</th><th>Durum</th><th>İlerleme</th><th>Garanti</th><th>Tahmini Teslim Tarihi</th><th className="sut-dar" /></tr></thead><tbody>{v.dosyalar.map((d) => <tr key={d.kimlik}><td data-ad="Hasar Dosya No">{d.hasarNo ?? '—'}</td><td data-ad="LGM Dosya No">{dosyaEt(d.dosyaNo, d.yat)}</td><td data-ad="Durum">{d.durum}</td><td data-ad="İlerleme">%{d.ilerleme ?? 0}<div><a href={`/api/sigorta/dosya/${d.kimlik}/ilerleme-raporu`}>İlerleme Raporu (PDF)</a></div>{(d.fotograflar ?? []).map((f) => <div key={f.kimlik}><a href={`/api/portal/fotograf/${f.kimlik}`}>{f.aciklama}</a></div>)}{(d.raporlar ?? []).map((x) => <div key={x.kimlik}><a href={`/api/sigorta/rapor/${x.kimlik}`}>Teknik Rapor {x.rapor_no}</a></div>)}</td><td data-ad="Garanti">{d.garanti ?? '—'}{d.garanti && <ArizaBildir url={`/sigorta/dosya/${d.kimlik}/ariza-bildirimi`} />}</td><td data-ad="Tahmini Teslim Tarihi">{d.tahminiTeslim ? d.tahminiTeslim.split('-').reverse().join('.') : '—'}</td><td className="sut-dar"><button type="button" className="btn2 kucuk birincil" onClick={() => { setAyr((x) => ({ id: d.kimlik, n: x.n + 1 })); window.setTimeout(() => bolumeGit('sg-ayrinti'), 50); }}>Aç</button></td></tr>)}</tbody></STablo></div>}{/* EKSD-16 (CEO 22.12.2026): satırdaki Aç ayrıntıyı aynı sayfada açar */}
-      <div id="sg-ayrinti"><SigortaDosyaAyrinti dosyalar={v.dosyalar.map((d) => ({ kimlik: d.kimlik, ad: dosyaAdi(d) }))} secili={ayr} /></div>{/* YG-438 */}
-      {sirket && <SigortaMutabakat />}
-      {sirket && <SigortaKartela />}
-      <DosyaHaritasi ic={false} />{/* F5-D2: harita yalnız sigorta şirketi ekranında (önceden Panel.tsx'te her sigorta kullanıcısına eklenirdi) */}
+    <DisAnaKabi ad={ben.adSoyad}>
+      <Mesaj /><SonucSatiri m={son} />
+      <SiradakiIsiniz isler={isler} bos="Şu an kararınızı bekleyen bir teklif bulunmuyor. Teşekkür ederiz." bosDugme={yeniIhbar} ek={<EksperBolumu dosyalar={v.dosyalar.map((d) => ({ kimlik: d.kimlik, ad: dosyaAdi(d) }))} />} />{/* YG-1570: yalnız eksper kaydı olan hesapta görünür */}
+      <DosyaListesi id="sg-dosyalar" satirlar={satirlar} altDugme={isler.length ? yeniIhbar : null} bos="Size bağlı bir dosya bulunmuyor. Yeni bir hasar ihbarı için yukarıdaki düğmeyi kullanabilirsiniz." />
+      <DestekBolumu yardim="Sorularınız için 7/24 Destek Hattımızı arayabilirsiniz. Bir dosyayla ilgili bilgi için dosyayı Aç ile açabilirsiniz." />
+      <DigerBolum ogeler={[
+        v.dosyalar.length > 0 && { ad: 'Talimat Değişikliği Bildir', git: () => setForm('talimat') },
+        { ad: 'Aylık Mutabakat Raporları', icerik: <SigortaMutabakat gomulu /> },
+        { ad: 'Fiyat Kartelası', icerik: <SigortaKartela gomulu /> },
+        { ad: 'Dosya Haritası', icerik: <DosyaHaritasi ic={false} /> }, // F5-D2: harita yalnız sigorta şirketi ekranında
+      ]} />
       {/* EKSD-16 (CEO 22.12.2026): seyrek kullanılan Kullanıcı Hesabı Kapatma Talebi Profil sayfasındadır */}
-    </>
+    </DisAnaKabi>
   );
 }
 
