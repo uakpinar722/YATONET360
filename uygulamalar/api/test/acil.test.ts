@@ -452,7 +452,7 @@ describe('sigorta portalı (YG-438, YG-1568, YG-444)', () => {
 });
 
 describe('Saha Koordinatörü zorunluluğu (YG-050)', () => {
-  it('iki firma ve 5.000 EUR üstü işte gerekçeli zorunluluk; Teknik Müdüre bir kez görev (T-YG050)', async () => {
+  it('iki firma ve 5.000 EUR üstü işte gerekçe çıkar; K32 (U1-065): kart açılmaz, Dosya Sorumlusu yürütür (T-YG050)', async () => {
     const d = await o.dosyaAc();
     await o.sup.query(`UPDATE dosya SET oncelik = 'Normal' WHERE kimlik = $1`, [d.kimlik]);
     expect(await sahaSorumlusuGerekceleri(o.db, d.kimlik)).toEqual([]);
@@ -462,7 +462,7 @@ describe('Saha Koordinatörü zorunluluğu (YG-050)', () => {
     }
     expect(await sahaSorumlusuGerekceleri(o.db, d.kimlik)).toEqual(['Aynı Sahada Birden Fazla Firma', '5.000,00 EUR Üzerinde İş']);
     await sahaSorumlusuIhtiyacIsle(o.db); await sahaSorumlusuIhtiyacIsle(o.db);
-    expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Saha Koordinatörü Ataması' AND nesne_kimligi = $1`, [d.kimlik])).rows[0].n).toBe(1);
+    expect((await o.sup.query(`SELECT count(*)::int n FROM is_karti WHERE tur = 'Saha Koordinatörü Ataması' AND nesne_kimligi = $1`, [d.kimlik])).rows[0].n).toBe(0);
   });
 });
 

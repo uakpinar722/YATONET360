@@ -305,22 +305,7 @@ function KartHedefDugmesi({ k }: { k: Kart }) {
   return null;
 }
 
-/**
- * BGN-2 (30.12.2026): sorumlu olduğunuz dosyalarda girilmesi beklenen zorunlu formlar, dosya başına tek satır ("<dosya> · n form bekliyor").
- * Form yalnız yapılabilir olduğunda listelenir (ör. Kabul Kaydı iş tamamlanınca); Bölüme Git formun girildiği dosya bölümünü açar.
- */
-function FormBekleyenler() {
-  const [l, setL] = useState<{ dosya: string; dosyaNo: string; yat: string; adet: number; formlar: string[]; bolum: string | null }[]>([]);
-  useEffect(() => { void istek<typeof l>('/bugun/form-bekleyenler').then(setL).catch(() => setL([])); }, []);
-  if (!l.length) return null;
-  // KRT-2 görsel dili (CEO 30.12.2026): sıralanır tablo ve alt kutu yerine dosya başına tek sıkı satır; eylem sağda. Birden çok formda "3 form: A, B, C" ve ilk forma gidilir.
-  return <><Bolum b="Bekleyen Formlar" />
-    <ul className="kompakt-liste" aria-label="Bekleyen Formlar">{l.map((x) => <li key={x.dosya} className="kl-satir">
-      <span className="kl-bas"><b>{dosyaEt(x.dosyaNo, x.yat)}</b></span>
-      <span className="kl-metin">{x.adet > 1 ? `${x.adet} form: ${x.formlar.join(', ')}` : x.formlar[0]}</span>
-      <button type="button" className="btn2 kucuk birincil kl-dugme" onClick={() => konumaGit('dosya', x.bolum, x.dosyaNo)}>{x.adet > 1 ? 'Formlara Git' : 'Forma Git'}</button>
-    </li>)}</ul></>;
-}
+// K32 (U1-063, U1-067; SDL-4): zorunlu formlar hiçbir adımı bekletmez; Bugün'de "Bekleyen Formlar" satırı gösterilmez, durum Dosya sayfasındaki Zorunlu Formlar bölümündedir.
 
 function IslemKarti({ k, yenile }: { k: Kart; yenile: () => void }) {
   const [hata, setHata] = useState(''); const [er, setEr] = useState<{ yeniSon: string; gerekce: string } | null>(null);
@@ -800,7 +785,6 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
               <div className="dugmeler"><KayitDugmesi k={k} duzenle /><button className="btn evet" onClick={() => void istek(`/is/${k.kimlik}/karar`, { karar: 'Yeniden Gönder' }).then(yenile).catch((e) => setDHata(e.message))}>Yeniden Onaya Gönder</button><button className="btn2 hayir" onClick={() => void istek(`/is/${k.kimlik}/karar`, { karar: 'Geri Çek' }).then(yenile).catch((e) => setDHata(e.message))}>Geri Çek</button></div>
             </div>
           )} /></>}
-        {!aranan && lgm && <FormBekleyenler />}{/* BGN-2 */}
         {!aranan && lgm && <CevrimDisiCakismalar />}
       </section>}
 

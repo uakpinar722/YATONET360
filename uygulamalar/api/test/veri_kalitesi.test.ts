@@ -327,6 +327,7 @@ describe('veri kalitesi (YG-1249, 1252, 1254, 1255)', () => {
   });
   it('görev kartı ortak statü, Beklemede ve Gecikmiş işaretiyle gelir; unvan–rol eşleşmesi tutulur (YG058-ROZET, YG1017-UNVAN)', async () => {
     const d = await o.dosyaAc(); const { kartAc } = await import('../src/is_motoru.js');
+    await o.sup.query(`UPDATE dosya SET hizmet_turu = 'Teknik servis' WHERE kimlik = $1`, [d.kimlik]); // K32: genel Bugün davranışı; hasar dosyası kart izin listesi (HASAR_IZINLI) bu denemenin kart türünü süzerdi
     const k = await kartAc(o.db, { tur: 'Rozet Deneme', kategori: 'gorev', baslik: 'Rozet Deneme', sahipKullanici: o.K.ds, nesneTuru: 'Dosya', nesneKimligi: d.kimlik, sonZaman: new Date(Date.now() - 3_600_000) });
     await o.sup.query(`INSERT INTO beklemede_isareti (dosya_ref, neden, sorumlu_ref, hedef_tarih, sayac_durur, olusturan_ref) VALUES ($1,'Onay bekleniyor',$2,current_date + 3,false,$2)`, [d.kimlik, o.K.ds]);
     const l = (await o.ist('GET', '/api/bugun', await o.gir('ds'))).json();

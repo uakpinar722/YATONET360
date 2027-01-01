@@ -1434,6 +1434,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     if (sonuc !== 'Ret') await (await import('./faturasiz.js')).faturasizIsIsle(b.db, { isEmri: e.kimlik }); // YG-1482: faturasız işte bildirim teknik kabul günü
     // F4 (CEO 26.12.2026): iş emri kendiliğinden kapanır; son iş emriyle dosya Kontrol aşamasına geçer ve Teknik Müdüre tek "Teknik Kabul Onayı" kartı düşer.
     if (sonuc === 'Kabul') await (await import('./teknik_kabul.js')).teknikKabulSonrasi(b.db, e.kimlik, o.kullanici);
+    await (await import('./ana_adim_karti.js')).anaAdimKartlari(b.db, e.dosya_ref); // K32: Teknik Kabul kartı kapanır (ret olursa açık kalır)
     return { tamam: true };
   });
   s.post('/is-emri/:id/kapat', oturumlu, async (i, y) => {

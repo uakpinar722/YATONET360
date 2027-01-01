@@ -32,6 +32,33 @@ export const ISLEMLE_KAPANIR: Record<string, string> = { 'Keşif Planı Onayı':
  * periyodik iş Periyodik İşler listesinde, sigorta performans verisi Performans Raporları sayfasında) ve sahiplerine haftada tek özet bildirimi gider (izlemeOzetiGonder).
  */
 export const BUGUNE_DUSMEZ = new Set(['Uyum Görevi', 'Ana Veri Değişikliği Etkisi', 'Sigorta Performans Verisi', 'Periyodik İş']);
+/**
+ * K32 (CEO 01.01.2027, SDL-4; U1 denetimi): hasar dosyası kart izin listesi. Hasar onarımı dosyasına bağlı (başlığı dosya numarasıyla başlayan ya da nesnesi dosya olan)
+ * işlem ve görev kartlarından yalnız bu türler LGM kullanıcısının Bugün ekranına düşer. Listede olmayan kart açılır ama bugun_disi işaretlenir: Bugün'e ve bildirime
+ * düşmez, "iş kime gitti" iletisine girmez, kapanışı bekletmez; dosya sayfasının Yapılacaklar listesinde bilgi satırı olarak görünür. Onay kartları (kategori onay)
+ * karar kaydındaki onay kurallarına bağlıdır ve bu listeden etkilenmez. Analiz: scratchpad denetim K32_eylem_analizi.md.
+ */
+export const HASAR_IZINLI: Record<string, string> = {
+  // Altı ana adım
+  'İhbar Açılış Kontrolü': 'Ana adım 1: Dosyayı Aç', 'Keşif Paketi Kontrolü': 'Ana adım 2: Keşif Paketi LGM Kontrolü ve Onay', 'Hakediş Doğrulama': 'Ana adım 3: Hakediş Doğrula',
+  'Teknik Kabul': 'Ana adım 4: Teknik Kabul Ver', 'Fatura ve Tahsilat': 'Ana adım 5: Fatura ve Tahsilatı Kaydet', 'Firma Ödemesi': 'Ana adım 6: Ödendi Olarak Kaydet',
+  // Koşullu adımlar (kılavuz G1–G9)
+  'Keşif Talebi Hazır': 'G1: keşif firması açılışta seçilemediyse', 'Ek Poliçe': 'G2: ek poliçe', 'Malzeme Avansı': 'G4: avans', 'Avans Talebi Hazırla': 'G4: avans',
+  'Kısmi Onay Teklifi': 'G5: kısmi onay', 'Teklif Revizyonu': 'G5: kısmi onay sonrası revizyon', 'Kapanış Eksiği': 'G7: kapanış kontrolü yeşil değilse',
+  // Açılışın parçası olan istisnalar (açılış formunda seçilmeyen ya da acil dosya)
+  'Dosya Ekibi Ataması': 'Açılış: ekip açılış formunda seçilmediyse', 'Kritik Öncelik Teyidi': 'Açılış: Kritik öncelik', 'Nöbetçi Uzman Teyidi': 'Açılış: mesai dışı Kritik dosya',
+  // Program kendi başına çözemediğinde (hata ve eksik) — olağan yolda açılmaz
+  'Sigorta Adresi Bekleniyor': 'İstisna: sigorta adresi hiçbir kayıtta yok', 'Dış İleti Gönderilemedi': 'İstisna: gönderim hatası', 'Belge Üretim Hatası': 'İstisna: belge üretilemedi',
+  'Aşama Kapısı Eksiği': 'İstisna: kendiliğinden aşama geçişi eksik bilgiye takıldı', 'Firma Ek İş Bildirdi': 'İstisna: firma ek iş bildirdi (DMO-8)', 'Ek İş İş Emri Gerekli': 'İstisna: ek iş (DMO-8)',
+  'Kalite Uzmanı Ataması': 'İstisna: uygun Kalite Uzmanı yok (SDL-K3)', 'Muhasebe ve Finans Uzmanı Ataması': 'İstisna: uygun Muhasebe ve Finans Uzmanı yok (AÇ-3)',
+};
+/** K32: kartın bağlı olduğu hasar dosyası (Hasar onarımı) var mı; başlıktaki dosya numarası ya da Dosya nesnesi. */
+async function hasarDosyasiKarti(db: Pool | PoolClient, g: KartGirdisi): Promise<boolean> {
+  const no = /^LGM-d{4}-d{2}-d{4}/.exec(g.baslik)?.[0] ?? null;
+  const dosya = g.nesneTuru === 'Dosya' && g.nesneKimligi && /^[0-9a-f-]{36}$/i.test(g.nesneKimligi) ? g.nesneKimligi : null;
+  if (!no && !dosya) return false;
+  return Boolean((await db.query(`SELECT 1 FROM dosya WHERE (dosya_no = $1 OR kimlik::text = $2) AND hizmet_turu = 'Hasar onarımı' LIMIT 1`, [no, dosya])).rowCount);
+}
 export const INCELENDI_METNI = 'İncelediğiniz kayda geçer; gönderen kişiye bilgi gider.';
 
 export interface KartGirdisi {
@@ -177,6 +204,8 @@ export async function kartAc(db: Pool | PoolClient, g: KartGirdisi): Promise<str
   if (ilkKademe) { const ara: string[] = []; for (const r of g.zincir!.slice(0, ilkKademe)) ara.push(...await rolSahipleri(db, r)); await bildir(db, { olay: `kart-ara:${id}`, kullanicilar: ara, baslik: `Bilgi: Doğrudan Son Makama Gitti: ${g.baslik}`, oncelik: g.oncelik, isRef: id }); }
   // MRK-3 (CEO 31.12.2026): kişiye verilmiş onay kartı (ör. dosyanın Operasyon Müdürü) ilk kademede yalnız o kişiye (ve vekiline) düşer.
   const hedef = kategori === 'onay' ? (g.sahipKullanici && ilkKademe === 0 ? [g.sahipKullanici] : await rolSahipleri(db, g.zincir![ilkKademe]!)) : g.sahipKullanici ? [g.sahipKullanici] : await rolSahipleri(db, g.sahipRol!);
+  // K32: hasar dosyasında izin listesi dışındaki işlem/görev kartı Bugün'e ve bildirime düşmez; dosya sayfasında bilgi satırıdır.
+  if (kategori !== 'onay' && !HASAR_IZINLI[g.tur] && !BUGUNE_DUSMEZ.has(g.tur) && await hasarDosyasiKarti(db, g)) { await db.query(`UPDATE is_karti SET bugun_disi = true WHERE kimlik = $1`, [id]); return id; }
   acilanKartKaydet(id); // SDL-3: işlemi yapan, işin kime gittiğini yanıtta görür
   if (BUGUNE_DUSMEZ.has(g.tur)) return id; // SDL-M5: izleme kartı haftalık özette bildirilir
   await bildir(db, { olay: `kart-ac:${id}`, kullanicilar: hedef.filter((k) => k !== g.hazirlayan), baslik: `Yeni İş: ${g.baslik}`, ozet: g.ozet ?? null, isRef: id, oncelik: g.oncelik, eposta: true });
@@ -271,7 +300,7 @@ export function isYollari(s: FastifyInstance, b: Baglam) {
     const islem = await b.db.query(
       // GMYB-T14 (CEO 21.12.2026): kaynak_rol, kartın kişiye hangi rolü (sahip veya üst rol; vekâlet dahil) adına geldiğidir; çok rollü kişide kartta rozetle yazar.
       // EKSD-33 (CEO 22.12.2026): yukseltme, kartın kişiye yalnız gecikme yükseltmesiyle (üst rol) geldiğini söyler; iş sahibinde kalır, ekranda özet satırına iner.
-      `SELECT ${SECIM}, (SELECT r.rol_adi FROM rol r WHERE r.kimlik = CASE WHEN k.sahip_rol_ref = ANY($2) THEN k.sahip_rol_ref WHEN k.ust_rol_ref = ANY($2) THEN k.ust_rol_ref END) AS kaynak_rol, (k.ust_rol_ref = ANY($2) AND k.sahip_kullanici_ref IS DISTINCT FROM $1 AND NOT coalesce(k.sahip_rol_ref = ANY($2), false)) AS yukseltme, (k.sahip_kullanici_ref = ANY($3::text[])) AS vekaleten FROM is_karti k WHERE k.durum = 'Bekliyor' AND k.kategori IN ('islem','gorev') AND NOT k.tur = ANY($4::text[]) AND (k.sahip_kullanici_ref = $1 OR k.sahip_rol_ref = ANY($2) OR k.ust_rol_ref = ANY($2) OR k.sahip_kullanici_ref = ANY($3::text[])) ORDER BY k.son_zaman NULLS LAST, k.olusturma_zamani`, [kullanici, roller, asiller, [...BUGUNE_DUSMEZ]]); // SDL-M5
+      `SELECT ${SECIM}, (SELECT r.rol_adi FROM rol r WHERE r.kimlik = CASE WHEN k.sahip_rol_ref = ANY($2) THEN k.sahip_rol_ref WHEN k.ust_rol_ref = ANY($2) THEN k.ust_rol_ref END) AS kaynak_rol, (k.ust_rol_ref = ANY($2) AND k.sahip_kullanici_ref IS DISTINCT FROM $1 AND NOT coalesce(k.sahip_rol_ref = ANY($2), false)) AS yukseltme, (k.sahip_kullanici_ref = ANY($3::text[])) AS vekaleten FROM is_karti k WHERE k.durum = 'Bekliyor' AND k.kategori IN ('islem','gorev') AND NOT k.bugun_disi AND NOT k.tur = ANY($4::text[]) AND (k.sahip_kullanici_ref = $1 OR k.sahip_rol_ref = ANY($2) OR k.ust_rol_ref = ANY($2) OR k.sahip_kullanici_ref = ANY($3::text[])) ORDER BY k.son_zaman NULLS LAST, k.olusturma_zamani`, [kullanici, roller, asiller, [...BUGUNE_DUSMEZ]]); // SDL-M5
     const iade = await b.db.query(`SELECT ${SECIM}, (SELECT gerekce FROM is_karti_adim a WHERE a.is_ref = k.kimlik ORDER BY a.kimlik DESC LIMIT 1) AS gerekce FROM is_karti k WHERE k.durum = 'İade Edildi' AND k.hazirlayan_ref = $1 ORDER BY k.olusturma_zamani DESC`, [kullanici]);
     const gonderilmis = await b.db.query(
       `SELECT ${SECIM}, (SELECT rol_adi FROM rol WHERE kimlik = k.zincir[k.kademe + 1]) AS makam FROM is_karti k

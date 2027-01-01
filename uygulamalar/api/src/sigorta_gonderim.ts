@@ -24,6 +24,20 @@ export async function sigortaAdresi(db: Db, eposta: string): Promise<{ dosya: st
 }
 
 /**
+ * K32 (U1-048; SDL-K1): dosyada sigorta adresi girilmemişse kullanılacak adres. Önce sigorta şirketi kaydındaki genel e-posta (ad kısa ad ya da tam unvanla eşlenir),
+ * yoksa şirkete bağlı etkin portal kullanıcısının adresi. Hiçbiri yoksa null (Dosyayı Aç formu adresi bir kez sorar).
+ */
+export async function sigortaGenelEpostasi(db: Db, sigortaci: string | null | undefined): Promise<string | null> {
+  const ad = sigortaci?.trim(); if (!ad) return null;
+  const { listedekiSigorta } = await import('./sigorta_sirketi.js');
+  const tam = await listedekiSigorta(db, ad);
+  const g = (await db.query(`SELECT kurumsal_posta FROM sigorta_sirketi WHERE tam_unvan = $1 AND durum = 'Aktif' AND kurumsal_posta IS NOT NULL`, [tam ?? ad])).rows[0]?.kurumsal_posta as string | undefined;
+  if (g && epostaGecerli(g)) return g;
+  const k = (await db.query(`SELECT h.e_posta FROM sigorta_kullanici s JOIN kullanici_hesabi h ON h.kimlik = s.kullanici_ref WHERE s.sigortaci_adi = ANY($1::text[]) AND h.hesap_durumu = 'Aktif' AND h.e_posta IS NOT NULL ORDER BY h.olusturma_zamani, h.kimlik LIMIT 1`, [[ad, ...(tam ? [tam] : [])]])).rows[0]?.e_posta as string | undefined;
+  return k && epostaGecerli(k) ? k : null;
+}
+
+/**
  * K-241: sigortaya giden her şey önce buraya yazılır, gönderilmez. sorumlu verilirse son gönderen odur;
  * verilmezse (sistemin kendiliğinden ürettiği ileti) dosyanın Dosya Sorumlusu veya Yedek Sorumlusu teyit eder.
  */
@@ -53,7 +67,7 @@ export async function sigortayaHazirla(c: Db, g: { dosya?: string | null; tur: s
     // Havuzla (zamanlayıcıdan) çağrılırsa gönderim kendi işleminde yapılır; işlem içindeyse kayıt noktasıyla.
     const havuz = !('release' in c);
     const k = havuz ? await (c as Pool).connect() : (c as PoolClient);
-    let gitti = false;
+    let gitti = false; let bekle = false;
     try {
       // İşlem dışındaki istemcide (SAVEPOINT reddedilir) gönderim kendi işlemiyle yapılır.
       let ayri = havuz;
@@ -63,7 +77,7 @@ export async function sigortayaHazirla(c: Db, g: { dosya?: string | null; tur: s
         const satir = (await k.query(`SELECT * FROM sigorta_gonderim WHERE kimlik = $1 FOR UPDATE`, [r.kimlik])).rows[0];
         await gonderimiTamamla(k, satir, sahip, true);
         await k.query(ayri ? 'COMMIT' : 'RELEASE SAVEPOINT sdl_k1'); gitti = true;
-      } catch { await k.query(ayri ? 'ROLLBACK' : 'ROLLBACK TO SAVEPOINT sdl_k1'); }
+      } catch (h) { await k.query(ayri ? 'ROLLBACK' : 'ROLLBACK TO SAVEPOINT sdl_k1'); bekle = Boolean((h as { bekle?: boolean }).bekle); }
     } finally { if (havuz) k.release(); }
     if (gitti) {
       const dk = await geriCekmeDakika(c);
@@ -71,9 +85,26 @@ export async function sigortayaHazirla(c: Db, g: { dosya?: string | null; tur: s
       await bildir(c, { olay: `sdl-k1:${r.kimlik}`, kullanicilar: [sahip], baslik: `Gönderildi: ${g.konu}${aliciEk}`, ozet: `Yazı kendiliğinden gönderildi. Yanlışsa ${dk} dakika içinde Dosya sayfasındaki Dış Gönderimler bölümünden Geri Çek diyebilirsiniz.` });
       return r.kimlik;
     }
+    // K32 (U1-054): ek belge henüz üretilmediyse (kuyrukta) teyit kartı açılmaz; belge üretilince gönderim kendiliğinden tamamlanır (belgeUretildiGonder).
+    if (bekle) return r.kimlik;
   }
   if (sahip) await kartAc(c, { tur: DIS_GONDERIM_TEYIDI, kategori: 'islem', baslik: `${g.konu}${aliciEk} · ${DIS_GONDERIM_TEYIDI}`, oncelik: 'Yüksek', sahipKullanici: sahip, sonZaman: g.sonZaman ?? undefined, nesneTuru: 'Sigorta Gönderimi', nesneKimligi: r.kimlik });
   return r.kimlik;
+}
+
+/**
+ * K32 (U1-054): ekli belgesi kuyrukta olduğu için bekletilen şablon yazı, belge üretilince kendiliğinden gönderilir (teyit kartı açılmamışsa).
+ * belgeKuyruguIsle çağırır; gönderilen satır sayısı döner.
+ */
+export async function belgeUretildiGonder(c: PoolClient, tur: string, nesne: string): Promise<number> {
+  let n = 0;
+  for (const satir of (await c.query(`SELECT g.* FROM sigorta_gonderim g WHERE g.tur = $1 AND g.nesne_kimligi = $2 AND g.durum = 'Teyit Bekliyor' AND g.alici IS NOT NULL
+      AND NOT EXISTS (SELECT 1 FROM is_karti k WHERE k.tur = $3 AND k.nesne_kimligi = g.kimlik::text) FOR UPDATE`, [tur, nesne, DIS_GONDERIM_TEYIDI])).rows) {
+    const sahip = satir.sorumlu_ref ?? (satir.dosya_ref ? (await c.query(`SELECT dosya_sorumlusu_ref FROM dosya WHERE kimlik = $1`, [satir.dosya_ref])).rows[0]?.dosya_sorumlusu_ref : null);
+    if (!sahip || !sablonYazi(satir.tur)) continue;
+    await gonderimiTamamla(c, satir, sahip, true); n++;
+  }
+  return n;
 }
 
 /**
@@ -190,6 +221,11 @@ export function sigortaGonderimYollari(s: FastifyInstance, b: Baglam) {
     return y.type('application/pdf').header('Content-Disposition', `inline; filename="onizleme.pdf"`).send(await pdfUret(v.t));
   });
   // YG-443: sigorta şirketinin e-posta adresini dosya sorumlusu girer; bekleyen gönderimler yeni adrese yeniden teyit ister.
+  // K32 (U1-048): Dosyayı Aç formu sigorta şirketinin kayıtlı adresi olup olmadığını sorar; yoksa adres alanı bir kez zorunlu istenir.
+  s.get('/sigorta-genel-eposta', oturumlu, async (i, y) => {
+    if (i.oturum!.grup !== 'LGM İç Rolü') return y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
+    return { kayitli: Boolean(await sigortaGenelEpostasi(b.db, (i.query as { ad?: string }).ad)) };
+  });
   s.post('/dosya/:id/sigorta-eposta', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const eposta0 = ((i.body ?? {}) as { eposta?: string }).eposta?.trim(); const eposta = epostaNormal(eposta0) ?? eposta0; // EPS-1
     // F3-K3 A (CEO 26.12.2026): Dosya Sorumlusu ve yedeğine ek olarak dosyanın Operasyon Müdürü de girer (eksper ekleme yetkisiyle aynı desen).

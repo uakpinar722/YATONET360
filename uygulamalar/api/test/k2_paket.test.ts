@@ -202,6 +202,7 @@ describe('BGN-2: Bugün eksiksizliği', () => {
   it('kişiye verilen kart vekilin Bugün ekranında Vekâleten görünür ve vekil kapatabilir', async () => {
     const { kartAc } = await import('../src/is_motoru.js');
     const d = await o.dosyaAc();
+    await o.sup.query(`UPDATE dosya SET hizmet_turu = 'Teknik servis' WHERE kimlik = $1`, [d.kimlik]); // K32: genel Bugün davranışı; hasar dosyası kart izin listesi (HASAR_IZINLI) bu denemenin kart türünü süzerdi
     const id = await kartAc(o.db, { tur: 'BGN2 Deneme', kategori: 'gorev', baslik: 'BGN2 Kişisel Görev', sahipKullanici: o.K.tm, nesneTuru: 'Dosya', nesneKimligi: d.kimlik });
     const bul = async (k: string) => ((await o.ist('GET', '/api/bugun', await o.gir(k))).json().gorev as { kimlik: string; vekaleten?: boolean }[]).find((x) => x.kimlik === id);
     expect(await bul('gmy')).toBeUndefined();

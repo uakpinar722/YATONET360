@@ -192,16 +192,15 @@ export async function sahaSorumlusuGerekceleri(db: Db, dosya: string): Promise<s
   return l;
 }
 
-/** YG-050: zorunlu durumda Saha Koordinatörü yoksa Teknik Müdüre (yokluğunda vekiline) gerekçeli atama görevi bir kez açılır. */
+/**
+ * YG-050, K32 (U1-063, U1-065; SDL-4, KLV-1): Saha Koordinatörü gerektiren durumda kart açılmaz ve dosyanın "iş kaldı" listesine "Zorunlu" satırı yazılmaz.
+ * Atanmamışsa saha koordinasyonunu ve hakediş doğrulamasını Dosya Sorumlusu yürütür (KLV-1: "Saha Koordinatörü, yoksa Dosya Sorumlusu"); gerekçe Teknik Müdür
+ * panosunda öneri olarak görünür (SSU-1 süre ikazı aynen). Eski sürümden açık kalan "Saha Koordinatörünü Ata" kartları (talep onayıyla açılanlar hariç) kapanır.
+ */
 export async function sahaSorumlusuIhtiyacIsle(db: Pool): Promise<number> {
+  const { kartKapat } = await import('./is_motoru.js');
   let n = 0;
-  for (const d of (await db.query(`SELECT d.kimlik, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, d.oncelik FROM dosya d WHERE d.statu NOT IN ('Kapalı', 'Teknik Kapalı') AND NOT EXISTS (SELECT 1 FROM dosya_ekibi_atamasi a WHERE a.dosya_ref = d.kimlik AND a.rol = 'Saha Koordinatörü' AND a.bitis_zamani IS NULL)
-      AND EXISTS (SELECT 1 FROM is_emri e WHERE e.dosya_ref = d.kimlik AND e.statu NOT IN ('Taslak', 'İptal', 'Yerine Geçti', 'Kapalı'))`)).rows) {
-    const g = await sahaSorumlusuGerekceleri(db, d.kimlik); if (!g.length) continue;
-    if (!(await birKez(db, 'saha_sorumlusu_ihtiyac', d.kimlik))) continue;
-    const { kartAc } = await import('./is_motoru.js');
-    await kartAc(db, { tur: 'Saha Koordinatörü Ataması', kategori: 'gorev', baslik: `${d.dosya_no} · Saha Koordinatörünü Ata`, ozet: `Zorunlu: ${g.join(', ')}`, oncelik: d.oncelik, sahipRol: await rolId(db, 'Teknik Müdür'), nesneTuru: 'Dosya', nesneKimligi: d.kimlik }); n++;
-  }
+  for (const k of (await db.query(`SELECT nesne_kimligi FROM is_karti WHERE tur = 'Saha Koordinatörü Ataması' AND durum = 'Bekliyor' AND ozet LIKE 'Zorunlu:%' LIMIT 200`)).rows) { await kartKapat(db, 'Saha Koordinatörü Ataması', k.nesne_kimligi); n++; }
   return n;
 }
 
@@ -240,8 +239,7 @@ export async function yapilacaklar(db: Db, d: { kimlik: string; statu: string; a
   }
   // MT-3: acil kayıtta müşteri türü bilinmiyorsa Dosya Sorumlusu belirler; belirlenene kadar teklif hazırlanamaz.
   if (d.musteri_turu === 'Belirlenmedi') l.push({ is: 'Müşteri Türünü Belirle', sorumlu: 'Dosya Sorumlusu', engel: true, form: { hedef: 'mt-b' } });
-  // YG-050: zorunlu durumda Saha Koordinatörü uyarısı.
-  if (!ekip.has('Saha Koordinatörü')) { const sg = await sahaSorumlusuGerekceleri(db, d.kimlik); if (sg.length) l.push({ is: `Saha Koordinatörünü Ata (Zorunlu: ${sg.join(', ')})`, sorumlu: 'Teknik Müdür' }); }
+  // YG-050, K32 (U1-065): Saha Koordinatörü gerekçesi iş satırı değildir; atanmamışsa Dosya Sorumlusu yürütür, öneri Teknik Müdür panosundadır.
   if (d.dosya_niteligi === 'Sigorta bağlantılı' && !(await db.query(`SELECT 1 FROM dosya_sigorta_kaydi WHERE dosya_ref = $1 AND sigorta_hasar_dosya_no IS NOT NULL`, [d.kimlik])).rowCount) l.push({ is: 'Sigorta Hasar Dosya Numarasını Gir (Teklif Gönderilmeden Önce)', sorumlu: 'Dosya Sorumlusu' });
   // YG-1360: her yapılacak işin hedefi dosyanın en yakın açık süresidir; dosyaya bağlı bekleyen görev kartları sorumlu ve hedef zamanla eklenir.
   const hedef = (await db.query(`SELECT min(bitis) b FROM dosya_sure WHERE dosya_ref = $1 AND tamamlanma IS NULL`, [d.kimlik])).rows[0]?.b ?? null;
@@ -255,11 +253,11 @@ export async function yapilacaklar(db: Db, d: { kimlik: string; statu: string; a
     for (const f of (await zf.zorunluFormlar(db, d.kimlik)).filter((x) => !x.var && !['FR-OPS-009', 'FR-OPS-002'].includes(x.kod)))
       l.push({ is: `Form Bekleniyor: ${f.ad.split(' · ')[0]}`, sorumlu: zf.FORM_HEDEFI[f.kod]?.dis ?? SORUMLU(f.kod), hedef: hedef ? new Date(hedef).toISOString() : null, git: zf.FORM_HEDEFI[f.kod] }); // BLG-1: formun girildiği yer
   }
-  const kartlar = (await db.query(`SELECT k.kimlik kart, (SELECT u.rol_adi FROM rol u WHERE u.kimlik = k.ust_rol_ref) ust_rol, k.hatirlatma_zamani, k.tur, k.baslik, k.son_zaman, coalesce(r.rol_adi, (SELECT x.rol_adi FROM rol x WHERE x.kimlik = k.zincir[k.kademe + 1]), (SELECT e.rol FROM dosya_ekibi_atamasi e WHERE e.dosya_ref = $1::text::uuid AND e.kullanici_ref = k.sahip_kullanici_ref AND e.bitis_zamani IS NULL LIMIT 1), (SELECT 'Dosya Sorumlusu' FROM dosya x WHERE x.kimlik = $1::text::uuid AND x.dosya_sorumlusu_ref = k.sahip_kullanici_ref), (SELECT x.rol_adi FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = k.sahip_kullanici_ref AND a.atama_durumu = 'Aktif' ORDER BY (a.atama_turu IN ('Asıl', 'Olağan')) DESC, x.rol_adi LIMIT 1), '—') sorumlu, h.ad_soyad kisi FROM is_karti k LEFT JOIN kullanici_hesabi h ON h.kimlik = k.sahip_kullanici_ref LEFT JOIN rol r ON r.kimlik = k.sahip_rol_ref WHERE k.kategori = 'gorev' AND k.durum = 'Bekliyor' AND k.nesne_turu = 'Dosya' AND k.nesne_kimligi = $1 ORDER BY k.son_zaman NULLS LAST LIMIT 10`, [d.kimlik])).rows;
+  const kartlar = (await db.query(`SELECT k.kimlik kart, k.bugun_disi, (SELECT u.rol_adi FROM rol u WHERE u.kimlik = k.ust_rol_ref) ust_rol, k.hatirlatma_zamani, k.tur, k.baslik, k.son_zaman, coalesce(r.rol_adi, (SELECT x.rol_adi FROM rol x WHERE x.kimlik = k.zincir[k.kademe + 1]), (SELECT e.rol FROM dosya_ekibi_atamasi e WHERE e.dosya_ref = $1::text::uuid AND e.kullanici_ref = k.sahip_kullanici_ref AND e.bitis_zamani IS NULL LIMIT 1), (SELECT 'Dosya Sorumlusu' FROM dosya x WHERE x.kimlik = $1::text::uuid AND x.dosya_sorumlusu_ref = k.sahip_kullanici_ref), (SELECT x.rol_adi FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = k.sahip_kullanici_ref AND a.atama_durumu = 'Aktif' ORDER BY (a.atama_turu IN ('Asıl', 'Olağan')) DESC, x.rol_adi LIMIT 1), '—') sorumlu, h.ad_soyad kisi FROM is_karti k LEFT JOIN kullanici_hesabi h ON h.kimlik = k.sahip_kullanici_ref LEFT JOIN rol r ON r.kimlik = k.sahip_rol_ref WHERE k.kategori = 'gorev' AND k.durum = 'Bekliyor' AND k.nesne_turu = 'Dosya' AND k.nesne_kimligi = $1 ORDER BY k.son_zaman NULLS LAST LIMIT 10`, [d.kimlik])).rows;
   // YG-1360: dosya ekranında formu bulunan görev kartları da formuyla gelir; adım tamamlanınca ekran sıradakini açar.
   const KART_FORMU: Record<string, string> = { 'İlerleme Özetini Gönder': 'io-s', 'Teslim Süresi Değerlendirmesi': 'ts-s', 'Teslim Süresi Değerlendirmesi Gecikti': 'ts-s' };
   const kartBag = (k: { kart: string; ust_rol: string | null; hatirlatma_zamani: Date | null }) => ({ kart: k.kart, ustRol: k.ust_rol ?? null, hatirlatma: k.hatirlatma_zamani ? new Date(k.hatirlatma_zamani).toISOString() : null });
-  for (const k of kartlar) l.push({ is: k.baslik, sorumlu: k.sorumlu, kisi: k.kisi ?? null, hedef: k.son_zaman ? new Date(k.son_zaman).toISOString() : null, ...kartBag(k), ...(KART_FORMU[k.tur] ? { form: { hedef: KART_FORMU[k.tur]! } } : {}), ...(BUGUNE_DUSMEZ.has(k.tur) ? { bitir: true } : {}) }); // SDL-M5: izleme kartı Bugün'e düşmez, burada satırdan kapanır
+  for (const k of kartlar) l.push({ is: k.baslik, sorumlu: k.sorumlu, kisi: k.kisi ?? null, hedef: k.son_zaman ? new Date(k.son_zaman).toISOString() : null, ...kartBag(k), ...(KART_FORMU[k.tur] ? { form: { hedef: KART_FORMU[k.tur]! } } : {}), ...(BUGUNE_DUSMEZ.has(k.tur) || k.bugun_disi ? { bitir: true } : {}) }); // K32: izin listesi dışı kart da bilgi satırıdır. SDL-M5: izleme kartı Bugün'e düşmez, burada satırdan kapanır
   // YG-1351 (V-1142): dosyadaki onay ve işlem kartları ile dosyaya bağlı kayıtların (teklif, cetvel, iş emri, rapor, kalite planı, garanti, fatura) açık kartları da sıradaki işlem olarak kimde olduğu ve hedef süresiyle görünür.
   const alt = Object.entries(DOSYA_TABLOSU).map(([tur, tablo]) => `(k.nesne_turu = '${tur}' AND k.nesne_kimligi IN (SELECT kimlik::text FROM ${tablo} WHERE dosya_ref = $2))`).join(' OR ');
   const bagli = (await db.query(`SELECT k.kimlik kart, (SELECT u.rol_adi FROM rol u WHERE u.kimlik = k.ust_rol_ref) ust_rol, k.hatirlatma_zamani, k.tur, k.baslik, k.kategori, k.son_zaman, coalesce(r.rol_adi, (SELECT x.rol_adi FROM rol x WHERE x.kimlik = k.zincir[k.kademe + 1]), (SELECT e.rol FROM dosya_ekibi_atamasi e WHERE e.dosya_ref = $1::text::uuid AND e.kullanici_ref = k.sahip_kullanici_ref AND e.bitis_zamani IS NULL LIMIT 1), (SELECT 'Dosya Sorumlusu' FROM dosya x WHERE x.kimlik = $1::text::uuid AND x.dosya_sorumlusu_ref = k.sahip_kullanici_ref), (SELECT x.rol_adi FROM rol_atamasi a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = k.sahip_kullanici_ref AND a.atama_durumu = 'Aktif' ORDER BY (a.atama_turu IN ('Asıl', 'Olağan')) DESC, x.rol_adi LIMIT 1), '—') sorumlu, h.ad_soyad kisi FROM is_karti k LEFT JOIN kullanici_hesabi h ON h.kimlik = k.sahip_kullanici_ref LEFT JOIN rol r ON r.kimlik = k.sahip_rol_ref WHERE k.durum = 'Bekliyor' AND ((k.nesne_turu = 'Dosya' AND k.nesne_kimligi = $1 AND k.kategori <> 'gorev') OR ${alt}) ORDER BY k.son_zaman NULLS LAST LIMIT 15`, [d.kimlik, d.kimlik])).rows;
@@ -942,7 +940,14 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
       if (sigortali && sigortaAdi && !sgListe) await sgModul.listeDisiSigortaKarti(c, sigortaAdi, d.dosya_no); // F5a-B2
       if (sigortali) await cerceveKontrol(c, d.kimlik, d.dosya_no); // YG-1552
       // F3 (CEO 26.12.2026): sigorta şirketinin e-posta adresi ve sigorta şirketinin eksperi açılış ekranında girilebilir (isteğe bağlı; girilmezse Dosya sayfasından eklenir).
-      if (sigortali && ek.sigortaEposta?.trim()) await (await import('./sigorta_gonderim.js')).sigortaEpostaYaz(c, d.kimlik, ek.sigortaEposta.trim(), yapan);
+      // K32 (U1-048): adres girilmemişse sigorta şirketi kaydındaki genel e-posta (o da yoksa şirketin portal kullanıcısının adresi) kullanılır; hiçbiri yoksa
+      // adres burada bir kez istenir. Böylece teklif ve bilgilendirme yazıları sonradan çift teyit istemeden kendiliğinden gider (SDL-K1).
+      if (sigortali) {
+        const sgg = await import('./sigorta_gonderim.js');
+        const adres = ek.sigortaEposta?.trim() || await sgg.sigortaGenelEpostasi(c, sgListe ?? sigortaAdi);
+        if (adres) await sgg.sigortaEpostaYaz(c, d.kimlik, adres, yapan);
+        // Hiçbir kayıtta adres yoksa Dosyayı Aç formu alanı zorunlu gösterir (GET /sigorta-genel-eposta); ekran dışı çağrıda dosya açılır, ilk yazıda adres görevi düşer.
+      }
       if (sigortali && (ek.eksper?.ad?.trim() || ek.eksper?.eposta?.trim())) { const e = await (await import('./eksper.js')).eksperEkle(c, d.kimlik, ek.eksper!, yapan, b.webAdresi); if ('hata' in e) return dur(e.kod, e.hata); }
       // TZ-9 BLD-69: sigorta görevlendirmesiyle gelen dosya eksik bilgiyle koşullu açılırsa eksikler sigorta şirketine e-postayla istenir.
       { const eb = ((i.body ?? {}) as { eksikBilgi?: string }).eksikBilgi?.trim();
@@ -1120,6 +1125,8 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
       const v = tek.get(x.kimlik) ?? { kimlik: x.kimlik, ticari_unvan: x.ticari_unvan, branslar: [] as string[], bolge: false };
       if (!v.branslar.includes(x.ana_brans)) v.branslar.push(x.ana_brans); v.bolge ||= bolge; tek.set(x.kimlik, v);
     }
+    // K32 (U1-010): branşta ya da bölgede yetkin firma yoksa liste boş kalmaz; onaylı bütün çözüm ortakları "branş kaydı yok" notuyla gelir (uygunluk iş emri çıkarken denetlenir).
+    if (!tek.size) for (const x of (await b.db.query(`SELECT u.kimlik, u.ticari_unvan FROM kurulus u WHERE 'Çözüm Ortağı' = ANY(u.kayit_rolleri) AND u.ag_statusu = 'Aktif' AND u.kayit_asamasi IN ('Onaylı', 'Koşullu Onaylı') ORDER BY u.ticari_unvan LIMIT 50`)).rows) tek.set(x.kimlik, { kimlik: x.kimlik, ticari_unvan: x.ticari_unvan, branslar: [], bolge: false });
     const ad = (k: string) => l.find((x) => x.kod === k)?.ad ?? k;
     return { oneri: oneri.map(ad), firmalar: [...tek.values()].map((x) => ({ ...x, branslar: x.branslar.map(ad) })).sort((a, c) => Number(c.bolge) - Number(a.bolge) || c.branslar.length - a.branslar.length || a.ticari_unvan.localeCompare(c.ticari_unvan, 'tr')) };
   });
@@ -1378,10 +1385,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     if (!g.gerekce?.trim()) return y.code(400).send({ hata: 'Açıklama zorunludur.' });
     for (const k of KAPILAR.get(g.asama) ?? []) {
       const h = await k(b.db, d); if (!h) continue;
-      // YG-158: kapıdaki eksik kayıt Dosya Sorumlusuna görev olarak döner; aynı eksik için ikinci açık görev açılmaz.
-      const sahip = d.dosya_sorumlusu_ref ?? o.kullanici;
-      if (dsGiderir(h) && !(await b.db.query(`SELECT 1 FROM is_karti WHERE tur = 'Aşama Kapısı Eksiği' AND nesne_kimligi = $1 AND baslik LIKE $2 AND kapanma_zamani IS NULL`, [id, `% · ${g.asama} Aşamasına Geçiş İçin Eksik`])).rowCount) // İZL-3: bekleme durumunda kart yok; aynı hedefe ikinci kart yok
-        await kartAc(b.db, { tur: 'Aşama Kapısı Eksiği', kategori: 'gorev', baslik: `${d.dosya_no} · ${g.asama} Aşamasına Geçiş İçin Eksik`, ozet: h, oncelik: d.oncelik === 'Kritik' ? 'Kritik' : 'Normal', sahipKullanici: sahip, nesneTuru: 'Dosya', nesneKimligi: id });
+      // K32 (U1-018): elle denemede kart açılmaz; engel ve eksiği tamamlatan düğme aynı ekranda gösterilir (YG-158 kartı yalnız kendiliğinden geçişte, asamaIlerlet).
       // YG-067, YG-1386: engel mesajında eksiği tamamlatan düğme; yat bilgisi eksikse yat formu, diğerlerinde yapılacaklar listesindeki görev.
       return y.code(409).send({ hata: h, ...(h.startsWith('Teklife geçmek için yat bilgisi eksik') ? { islem: 'Yat Bilgisini Tamamla', hedef: 'y-b' } : h.includes('Lehtar muvafakati') ? { islem: 'Muvafakati Gir', hedef: 'lm-b' } : h.includes('eksik belge:') ? { islem: 'Eksik Belgeleri İste', hedef: 'bt-s' } : { islem: 'Eksiği Tamamla', hedef: 'yapilacaklar' }) });
     }

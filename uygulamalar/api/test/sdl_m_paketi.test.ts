@@ -14,6 +14,7 @@ afterAll(async () => { await o.kapat(); });
 describe('SDL-M5: karar istemeyen izleme kartları Bugün\'e düşmez', () => {
   it('izleme kartı Bugün listesinde görünmez, açılışta bildirim gitmez, süresi geçince görev uyarısı gitmez; pazartesi tek özet bildirimi gider', async () => {
     const d = await o.dosyaAc();
+    await o.sup.query(`UPDATE dosya SET hizmet_turu = 'Teknik servis' WHERE kimlik = $1`, [d.kimlik]); // K32: genel Bugün davranışı; hasar dosyası kart izin listesi (HASAR_IZINLI) bu denemenin kart türünü süzerdi
     const izleme = await kartAc(o.db, { tur: 'Ana Veri Değişikliği Etkisi', kategori: 'gorev', baslik: `${d.dosyaNo} · Yat Kaydı Değişti`, sahipKullanici: o.K.ds, nesneTuru: 'Dosya', nesneKimligi: d.kimlik, sonZaman: new Date(Date.now() - 3 * 86_400_000) });
     const uyum = await kartAc(o.db, { tur: 'Uyum Görevi', kategori: 'islem', baslik: 'Uyum Görevi · SDL-M5', sahipRol: await rolId(o.db, 'Hukuk, Risk ve Uyum Direktörü'), nesneTuru: 'Uyum Görevi', nesneKimligi: crypto.randomUUID() });
     const karar = await kartAc(o.db, { tur: 'Eksik Dosya Bilgisi', kategori: 'gorev', baslik: `${d.dosyaNo} · Eksik Bilgi`, sahipKullanici: o.K.ds, nesneTuru: 'Dosya', nesneKimligi: d.kimlik });

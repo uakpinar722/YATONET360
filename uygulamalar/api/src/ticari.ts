@@ -367,7 +367,8 @@ kapanisKaydet('Proforma', async (c, k, karar) => {
 kapanisKaydet('Firma Ödeme Talimatı', async (c, k, karar) => {
   const t = (await c.query(`SELECT kimlik, hakedis_ref FROM odeme_talimati WHERE kimlik = $1::uuid`, [k.nesne_kimligi])).rows[0];
   if (!t) return;
-  if (karar === 'Onayla') { await odemeTalimatiKayitGuncelle(c, { kimlik: esit(t.kimlik) }, { durum: 'Onaylandı' }); await c.query(`UPDATE odeme_talimati SET acil_onayli = true WHERE kimlik = $1 AND acil_gerekce IS NOT NULL`, [t.kimlik]); } // SDL-M3: acil istisna aynı kartta
+  if (karar === 'Onayla') { await odemeTalimatiKayitGuncelle(c, { kimlik: esit(t.kimlik) }, { durum: 'Onaylandı' }); await c.query(`UPDATE odeme_talimati SET acil_onayli = true WHERE kimlik = $1 AND acil_gerekce IS NOT NULL`, [t.kimlik]); // SDL-M3: acil istisna aynı kartta
+    await (await import('./ana_adim_karti.js')).anaAdimKartlari(c, (await c.query(`SELECT dosya_ref FROM hakedis WHERE kimlik = $1`, [t.hakedis_ref])).rows[0]?.dosya_ref); } // K32: Firma Ödemesi kartı
   else if (karar === 'Reddet') { await odemeTalimatiKayitGuncelle(c, { kimlik: esit(t.kimlik) }, { durum: 'Reddedildi' }); await c.query(`UPDATE hakedis SET statu = 'Doğrulandı' WHERE kimlik = $1`, [t.hakedis_ref]); await hakedisMahsubuGuncelleKalanEur(c, [t.kimlik]); }
 });
 
@@ -798,6 +799,7 @@ export async function proformaKendiliginden(db: Db, dosya: string): Promise<stri
     await bildir(c, { olay: `sdl-h17:${r.kimlik}`, kullanicilar: mf, baslik: `${t.dosya_no} · Bilgi: Proforma ${r.proformaNo} Muhasebeciye Gönderildi`, ozet: 'Dosya teknik kapandı; proforma onaylı teklifle aynı tutarda olduğundan program hazırlayıp muhasebeciye gönderdi. Faturayı muhasebeci keser.' });
     gonderilen.push(r.proformaNo);
   }
+  if (gonderilen.length) await (await import('./ana_adim_karti.js')).anaAdimKartlari(c, dosya); // K32: Fatura ve Tahsilat kartı
   return gonderilen;
 }
 
@@ -897,6 +899,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     if (!(await ticariMi(o.kullanici))) return y.code(403).send({ hata: 'Bu işlem Muhasebe ve Finans Uzmanına aittir.' });
     if (f.durum !== 'Proforma') return y.code(409).send({ hata: 'Önce proforma onaylanmalıdır.' });
     if (!(await b.db.query(`UPDATE musteri_faturasi SET durum = 'Muhasebeye İletildi', muhasebe_iletim_zamani = now() WHERE kimlik = $1 AND durum = 'Proforma'`, [f.kimlik])).rowCount) return y.code(409).send({ hata: 'Proforma muhasebeye iletilmiştir.' }); // YG-885, DNT-26: çift aktarım
+    await (await import('./ana_adim_karti.js')).anaAdimKartlari(b.db, f.dosya_ref); // K32: Fatura ve Tahsilat kartı
     return { durum: 'Muhasebeye İletildi', aktarim: await (await import('./ticari_baglanti.js')).proformaAktar(b.db, f.kimlik, o.kullanici) }; // YG-1318
   });
   // YG-1318, YG-1321: muhasebe programından veya e-fatura entegratöründen gelen, işlenmeyi bekleyen fatura bilgisi (no, tarih, ETTN, PDF).
@@ -1169,7 +1172,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
       const oz = `Ödeme eksik geldi; kalan ${tutar(kalanEur)} EUR müşteriden ayrıca istenmelidir.`;
       if (!(await kartGuncelle(b.db, { tur: 'Eksik Tahsilatı İste', nesne, durum: ['Bekliyor'] }, { ozet: oz }))) await kartAc(b.db, { tur: 'Eksik Tahsilatı İste', kategori: 'gorev', baslik: `${d?.dosya_no ?? ''} · Eksik Tahsilatı İste`, ozet: `Ödeme eksik geldi; kalan ${tutar(kalanEur)} EUR müşteriden ayrıca istenmelidir.`, sahipKullanici: o.kullanici, nesneTuru: g.fatura ? 'Fatura' : 'Ödeme Talebi', nesneKimligi: nesne });
     } else await kartKapat(b.db, 'Eksik Tahsilatı İste', nesne);
-    if (g.fatura) { const fd = (await b.db.query(`SELECT dosya_ref FROM musteri_faturasi WHERE kimlik::text = $1`, [g.fatura])).rows[0]?.dosya_ref; if (fd) await maliKapanisGorevi(b.db, fd); } // DNT-140
+    if (g.fatura) { const fd = (await b.db.query(`SELECT dosya_ref FROM musteri_faturasi WHERE kimlik::text = $1`, [g.fatura])).rows[0]?.dosya_ref; if (fd) { await maliKapanisGorevi(b.db, fd); await (await import('./ana_adim_karti.js')).anaAdimKartlari(b.db, fd); } } // DNT-140; K32: tahsil edilince Fatura ve Tahsilat kartı kapanır
     return sonuc;
   });
 
@@ -1360,6 +1363,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
       await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Hakediş Gerekçeyle İade Edildi', nesneTuru: 'Hakediş', nesneKimligi: id, gerekce: gerekce.trim(), sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     }
     if (statu === 'Doğrulandı') await odemeTalimatiKendiliginden(b.db, id); // F4: firma faturası önceden girilmişse talimat taslağı kendiliğinden
+    await (await import('./ana_adim_karti.js')).anaAdimKartlari(b.db, h.dosya_ref); // K32: Teknik Kabul (ve onaylı talimatta Firma Ödemesi) kartı
     return { statu };
   });
   // YG-829, YG-831, YG-839, YG-843, YG-1428: Muhasebe ve Finans Uzmanı hazırlar; MF Müdürü + TİD onaylar. Üçlü eşleştirme, belge ve IBAN kapısı.
@@ -1418,6 +1422,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
         if (esikAlti) await izYaz(c, { aktor: o.kullanici, eylem: 'Ödeme Talimatı Onaysız (Eşik Altı)', nesneTuru: 'Ödeme Talimatı', nesneKimligi: r.kimlik, yeni: { tutar: tut, hakedis: h.hakedis_no }, gerekce: 'SDL-K16: tutar eşiği aşmıyor; Ticari İşler Direktörü onayı istenmez', sonuc: 'Başarılı' });
         else await kartAc(c, { tur: 'Firma Ödeme Talimatı', baslik: `${h.hakedis_no} · Ödeme Talimatı`, ozet: `${tutar(tut)} EUR${mahsup ? ` · Mahsup: ${tutar(mahsup)} EUR` : ''}${tutulan ? ` · Tutulan: ${tutar(tutulan)} EUR` : ''}`, tutar: tut, hazirlayan: o.kullanici, zincir: [await rolId(c, 'Ticari İşler Direktörü')], ayrik: h.teknik_kabul_eden_ref ? [h.teknik_kabul_eden_ref] : [], nesneTuru: 'Ödeme Talimatı', nesneKimligi: r.kimlik });
       } else { await hakedisSonuc(c, id); await maliKapanisGorevi(c, h.dosya_ref); } // T3-230: tamamı mahsupla ödenen hakedişte de kapanış yolu işler
+      if (esikAlti) await (await import('./ana_adim_karti.js')).anaAdimKartlari(c, h.dosya_ref); // K32: eşik altı talimat onaylı doğar; Firma Ödemesi kartı
       return { kimlik: r.kimlik, planlanan: gun(plan.tarih), tahsilataBagli: plan.tahsilataBagli, tutar: tut, mahsup, tutulan, durum: tut > 0 ? (esikAlti ? 'Onaylandı' : 'İç Onayda') : 'Ödendi' };
     });
   };

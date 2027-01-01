@@ -97,6 +97,8 @@ function IsSonDurum({ hedef }: { hedef: string }) {
   const kisa = t.toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' }).replace(',', '');
   return <span className={`kart-son${-gecen <= 24 * 3_600_000 ? ' ks-yakin' : ''}`} title={`Son Tarih: ${saat(hedef)}`}>Son: {kisa}</span>;
 }
+/** K32 (U1-067): zorunlu form satırları iş sayılmaz; hiçbir adımı bekletmez, durumları Zorunlu Formlar bölümündedir. */
+const asamaIsleri = <T extends { is: string }>(l: T[]) => l.filter((x) => !x.is.startsWith('Form Bekleniyor: '));
 const ASAMALAR = ['Keşif', 'Teklif', 'Onay', 'Uygulama', 'Kontrol', 'Teslim'];
 /**
  * EKS-3 (CEO 19.12.2026): dosyanın aşamasına (Aktif statüde) veya statüsüne ait bloklar; bu bloklar "Bu Aşamada" rozetiyle açık başlar, diğerleri kapalıdır.
@@ -382,7 +384,7 @@ function AcilisEkipAlani({ id, v, degis, tuBekler, ydGoster, kesifGoster, gizle 
     {ydGoster && <div className="form-uc"><div><label htmlFor="ae-yd">Yat Değeri (EUR) <span className="istege-bagli">(İsteğe Bağlı)</span> <SoruIpucu metin="Yat değerini dayanağıyla girerseniz değer kesinleşir ve keşif iş emri hemen çıkar. Bilmiyorsanız boş bırakınız; sonra Dosya sayfasındaki Yat Değeri bölümünden girersiniz." etiket="Yat Değeri" /></label><input id="ae-yd" inputMode="decimal" value={v.yd} onChange={(e) => degis({ ...v, yd: e.target.value })} /></div>
       <div><label htmlFor="ae-ydd">Dayanak</label><input id="ae-ydd" value={v.ydd} onChange={(e) => degis({ ...v, ydd: e.target.value })} /></div></div>}
     {kesifGoster && <div className="kesif-firma"><label htmlFor="ae-kf">Keşif Firması <span className="istege-bagli">(İsteğe Bağlı)</span> <SoruIpucu metin="Firmayı seçerseniz ekip atanınca keşif iş emri bu firmaya kendiliğinden gönderilir; Teknik Müdüre bilgi gider ve firma kabul etmeden önce değiştirebilir. Seçmezseniz keşif iş emrini Teknik Müdür çıkarır." etiket="Keşif Firması" /></label>
-      <select id="ae-kf" value={v.kf} onChange={(e) => degis({ ...v, kf: e.target.value })}><option value="">Seçilmedi (Teknik Müdür çıkarır)</option>{(kesif?.firmalar ?? []).map((x) => <option key={x.kimlik} value={x.kimlik}>{x.ticari_unvan} · {x.branslar.join(', ')}{x.bolge ? '' : ' · Ulusal'}</option>)}</select>
+      <select id="ae-kf" value={v.kf} onChange={(e) => degis({ ...v, kf: e.target.value })}><option value="">Seçilmedi (Teknik Müdür çıkarır)</option>{(kesif?.firmalar ?? []).map((x) => <option key={x.kimlik} value={x.kimlik}>{x.ticari_unvan} · {x.branslar.length ? `${x.branslar.join(', ')}${x.bolge ? '' : ' · Ulusal'}` : 'Branş kaydı yok'}</option>)}</select>
       {kesif && kesif.oneri.length > 0 && <small>Program ihbar metnine göre şu branşları önerdi: {kesif.oneri.join(', ')}.</small>}</div>}
   </fieldset>;
 }
@@ -393,6 +395,9 @@ function IhbarEkrani({ id, geri }: { id: string; geri: (dosya?: string) => void 
   const [yetkisiz, setYetkisiz] = useState(false); // DNT-24: ihbar izni ve kart sahipliği olmayan kullanıcıya yönlendirmeli uyarı
   const [sg, setSg] = useState({ ad: '', hasar: '', police: '', eposta: '' }); // DNT-127: sigortalı açılışta sigorta bilgisi formda girilir ve düzeltilir; F3: sigorta e-postası da
   const [eks, setEks] = useState({ ad: '', eposta: '' }); // F3: sigorta şirketinin eksperi (isteğe bağlı)
+  // K32 (U1-048): sigorta şirketinin kayıtlı adresi (şirket kaydı ya da portal kullanıcısı) yoksa adres alanı bir kez zorunlu istenir; varsa boş bırakılır.
+  const [sgKayitli, setSgKayitli] = useState(true);
+  useEffect(() => { const ad = sg.ad.trim(); if (!ad) { setSgKayitli(true); return; } let iptal = false; const z = setTimeout(() => { void istek<{ kayitli: boolean }>(`/sigorta-genel-eposta?ad=${encodeURIComponent(ad)}`).then((x) => { if (!iptal) setSgKayitli(x.kayitli); }).catch(() => { if (!iptal) setSgKayitli(true); }); }, 300); return () => { iptal = true; clearTimeout(z); }; }, [sg.ad]);
   // F5a-B2 (CEO 27.12.2026, A): sigorta şirketi listeden seçilir; listede yoksa "Listede yok" seçilip adı yazılır (listeyi yöneten uzmana bir kez kart düşer).
   const [sgl, setSgl] = useState<{ tam_unvan: string; kisa_ad: string; durum: string }[] | null>(null); const [sgYok, setSgYok] = useState(false);
   useEffect(() => { void istek<{ tam_unvan: string; kisa_ad: string; durum: string }[]>('/sigorta-sirketleri').then((x) => setSgl(x.filter((y) => y.durum === 'Aktif'))).catch(() => setSgl([])); }, []);
@@ -426,7 +431,8 @@ function IhbarEkrani({ id, geri }: { id: string; geri: (dosya?: string) => void 
     acar && benzer.length > 0 && !mkr && 'Mükerrerlik kararı', acar && mkr === 'Ayrı olay (gerekçeli)' && !ayrim.trim() && 'Ayrı olay gerekçesi',
     acar && !yetkiTamam && !acilGecici && (karar === 'Kabul' || t.ihbar_yetki_durumu === 'Bilgi Amaçlı') && !dayanak.trim() && 'Doğrulamanın dayanağı',
     sigortali && !sg.ad.trim() && 'Sigorta şirketi', sigortali && karar === 'Kabul' && !acilGecici && !sg.hasar.trim() && 'Sigorta hasar dosya no',
-    sigortali && Boolean(eks.ad.trim()) && !eks.eposta.trim() && 'Eksperin e-postası (yalnız adla eksper bağlanmaz)', // EKS-A: e-posta yeterli, ad isteğe bağlı
+    sigortali && Boolean(eks.ad.trim()) && !eks.eposta.trim() && 'Eksperin e-postası (yalnız adla eksper bağlanmaz)',
+    sigortali && karar === 'Kabul' && !acilGecici && !sgKayitli && !sg.eposta.trim() && 'Sigorta şirketinin e-posta adresi (kayıtlı adresi yok)', // K32 (U1-048) // EKS-A: e-posta yeterli, ad isteğe bağlı
     karar === 'Koşullu Açılış' && !kosul.trim() && 'İzinli ve yasak işler', karar === 'Bekletme' && !tarih && 'Yeniden değerlendirme tarihi',
     (karar === 'Yönlendirme' || karar === 'Ret') && !gerekce.trim() && 'Gerekçe', acilGecici && !eksik.trim() && 'Eksik alan gerekçesi', acilGecici && !tarih && 'Tamamlama tarihi',
     acar && yatEksikVar && yatEksik.tahrik && tahrikBos && 'Diğer tahrik türü',
@@ -498,7 +504,7 @@ function IhbarEkrani({ id, geri }: { id: string; geri: (dosya?: string) => void 
             {sgYok && <><label htmlFor="a-sgy">Sigorta Şirketinin Adı</label><input id="a-sgy" required value={sg.ad} onChange={(e) => setSg({ ...sg, ad: e.target.value })} /><small>Listeye eklenmesi için ilgili uzmana bir kez iş düşer.</small></>}</div>
           <div><label htmlFor="a-hn">Sigorta Hasar Dosya No{karar === 'Kabul' ? '' : ' (Varsa)'}</label><input id="a-hn" required={karar === 'Kabul'} value={sg.hasar} onChange={(e) => setSg({ ...sg, hasar: e.target.value })} /></div>
           <div><label htmlFor="a-pn">Poliçe No</label><input id="a-pn" value={sg.police} onChange={(e) => setSg({ ...sg, police: e.target.value })} /></div></div>
-          <label htmlFor="a-se">Sigorta Şirketinin E-posta Adresi <span className="istege-bagli">(İsteğe Bağlı)</span></label><input id="a-se" type="email" value={sg.eposta} onChange={(e) => setSg({ ...sg, eposta: e.target.value })} />
+          <label htmlFor="a-se">Sigorta Şirketinin E-posta Adresi <span className="istege-bagli">{sgKayitli ? '(Şirketin kayıtlı adresi var; boş bırakabilirsiniz)' : '(Şirketin kayıtlı adresi yok; lütfen yazınız)'}</span></label><input id="a-se" type="email" value={sg.eposta} onChange={(e) => setSg({ ...sg, eposta: e.target.value })} />
           {sg.eposta.trim() && eks.eposta.trim() && sg.eposta.trim().toLocaleLowerCase('en') === eks.eposta.trim().toLocaleLowerCase('en') && <div className="uyari" role="note">Sigorta adresi eksper adresiyle aynı; doğru mu? Sigorta şirketinin kendi adresini yazınız.</div>}{/* EPS-1 */}
           <div className="iki-tarih"><div><label htmlFor="a-ea">Sigorta Eksperi Ad Soyad <span className="istege-bagli">(İsteğe Bağlı)</span></label><input id="a-ea" value={eks.ad} onChange={(e) => setEks({ ...eks, ad: e.target.value })} /></div><div><label htmlFor="a-ee">Sigorta Eksperi E-posta <span className="istege-bagli">(İsteğe Bağlı)</span></label><input id="a-ee" type="email" value={eks.eposta} onChange={(e) => setEks({ ...eks, eposta: e.target.value })} /></div></div>
           <Aciklama>E-posta adresi ve eksper şimdi bilinmiyorsa boş bırakınız; dosya açıldıktan sonra Dosya sayfasından eklenir.</Aciklama>
@@ -600,6 +606,8 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
   const [kTur, setKTur] = useState('İş'); const [kBaslik, setKBaslik] = useState(''); const [kOlcut, setKOlcut] = useState(''); const [kBelge, setKBelge] = useState(''); const [kSahip, setKSahip] = useState(''); const [kTarih, setKTarih] = useState(''); const [boy, setBoy] = useState(''); const [govde, setGovde] = useState(''); const [tahrik, setTahrik] = useState(''); const [yTahrikBos, setYTahrikBos] = useState(false); const [kaynak, setKaynak] = useState('Ruhsat');
   const yukle = () => Promise.all([istek<DosyaAyrinti>(`/dosya/${id}`).then(setD), istek<Belge[]>(`/belge?bagTuru=Dosya&bagKimligi=${id}`).then(setBelgeler).catch(() => setBelgeler([]))]).catch((e) => setHata(e.message));
   useEffect(() => { void yukle(); }, [id]);
+  // K32 (U1-019): eksik yat bilgisi formu kayıtlı boy, gövde ve tahrikle dolu gelir; yalnız eksik alan girilir, kayıtlı bilgi boş gönderilip silinmez.
+  useEffect(() => { if (!d?.yat || yatDuzelt) return; setBoy(d.yat.tam_boy_m != null ? String(d.yat.tam_boy_m).replace('.', ',') : ''); setGovde(d.yat.govde_malzemesi ?? ''); setTahrik(d.yat.tahrik_turu ?? ''); }, [d?.yat?.tam_boy_m, d?.yat?.govde_malzemesi, d?.yat?.tahrik_turu]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const f = () => { setHata(''); void yukle(); }; window.addEventListener('kayit-yenile', f); return () => window.removeEventListener('kayit-yenile', f); }, [id]); // YG-1382
   useEffect(() => { if (!rol) { setAdaylar([]); return; } void istek<typeof adaylar>(`/dosya/${id}/ekip-oneri?rol=${encodeURIComponent(rol)}`).then(setAdaylar).catch((e) => setHata(e.message)); }, [rol, id]);
   const [sonrakiForm, setSonrakiForm] = useState(false); // YG-1360: adım tamamlanınca sıradaki form açılır
@@ -710,10 +718,10 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
       {/* EKS-3 (CEO 19.12.2026): aşama ve statüye göre "Bu Aşamada Yapılacaklar" en üstte; sıradaki iş tek satır, yapılacaklar tablosu, aşamanın bölümleri ve sonraki aşamaya geçiş. */}
       {/* BAY-1 ve SAD-1 (CEO 30.12.2026): "Bu Aşamada Yapılacaklar" sade iş listesi: her iş düz bir cümle, kimin işi olduğu (Sizin işiniz rozeti veya "<rol> yapar"),
           KRT-2 son tarih durumu ve yalnız işi yapabilecek kişiye türüne uygun düğme. Sıra: gecikmiş, sizin işleriniz, diğerleri; ilk satır "Sıradaki Adım". */}
-      <div id="yapilacaklar" tabIndex={-1}><Bolum b="Bu Aşamada Yapılacaklar" ad={`${d.statu === 'Aktif' ? d.asama ?? d.statu : d.statu} aşaması · ${d.yapilacaklar.length ? `${d.yapilacaklar.length} iş kaldı` : 'bekleyen iş yok'}`} />
+      <div id="yapilacaklar" tabIndex={-1}><Bolum b="Bu Aşamada Yapılacaklar" ad={`${d.statu === 'Aktif' ? d.asama ?? d.statu : d.statu} aşaması · ${asamaIsleri(d.yapilacaklar).filter((x) => !x.bitir).length ? `${asamaIsleri(d.yapilacaklar).filter((x) => !x.bitir).length} iş kaldı` : 'bekleyen iş yok'}`} />
         <div className="ozet asama-blok">
           {(() => {
-            const l = isSirala(d.yapilacaklar, benimRoller);
+            const l = isSirala(asamaIsleri(d.yapilacaklar), benimRoller);
             if (!l.length) return <DurumSatiri tur="bilgi" bas="Bu aşamada bekleyen kayıtlı iş yok.">{one.length ? `Aşağıdaki kısayollardan ${one[0]!.replace(/^FR-[A-Z]+-\d+ /, '')} bölümünden başlayabilirsiniz.` : 'Gerekli bölümü aşağıdan açınız.'}</DurumSatiri>;
             return <ol className="is-liste">{l.map((y, n) => { const benim = benimRoller.has(y.sorumlu); const c = isCumlesi(y.is, benim); const dg = isDugmesi(y);
               const tikla = () => { if (y.form) { if (y.form.rol) { setRol(y.form.rol); setKisi(''); } formAc(y.form.hedef, y.sorumlu); } else bolumeGit(y.git?.bolum ?? one[0], y.sorumlu, y.git); };
@@ -736,10 +744,10 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
             <span className="ks-liste">{one.map((b) => { const n = baglam.bekleyen[b] ?? 0; const ad = b.replace(/^FR-[A-Z]+-\d+ /, ''); return <button key={b} type="button" className={`ks-bag ks-ton-${BOLUM_TONU[ad] ?? 'notr'}${aktifBolum === b ? ' etkin' : ''}`} aria-current={aktifBolum === b ? 'true' : undefined} onClick={() => { setAktifBolum(b); bolumeGit(b); }}>
               <span className="ks-simge" aria-hidden="true">{BOLUM_SIMGE[ad] ?? '›'}</span><span className="ks-ad">{ad}</span>{n > 0 && <em className="ks-sayi" aria-label={`${n} bekleyen`}>{n}</em>}</button>; })}</span></nav>}
           {/* AŞM-1 A: kendiliğinden ilerleyen aşamada elle geçiş yok; beklenen iş ve sorumlu rol yazılır */}
-          {d.statu === 'Aktif' && sonraki && !d.elleAsama && <DurumSatiri tur="bilgi" bas="Aşama kendiliğinden ilerler.">Şu an beklenen: {(() => { const y = d.yapilacaklar.find((x) => x.engel) ?? d.yapilacaklar[0]; return y ? `${isCumlesi(y.is, false).cumle.replace(/\.$/, '')} (${y.sorumlu})` : BEKLENEN_IS[sonraki] ?? 'sıradaki iş'; })()}</DurumSatiri>}
+          {d.statu === 'Aktif' && sonraki && !d.elleAsama && <DurumSatiri tur="bilgi" bas="Aşama kendiliğinden ilerler.">Şu an beklenen: {(() => { const y = asamaIsleri(d.yapilacaklar).find((x) => x.engel) ?? asamaIsleri(d.yapilacaklar)[0]; return y ? `${isCumlesi(y.is, false).cumle.replace(/\.$/, '')} (${y.sorumlu})` : BEKLENEN_IS[sonraki] ?? 'sıradaki iş'; })()}</DurumSatiri>}
           {d.statu === 'Aktif' && sonraki && d.elleAsama && (d.yetki.dosyaSorumlusu || d.izinler.includes('dosya.statu')) && (() => {
             // Hazır olma bilgisi sunucunun "İlerlemeyi Engelliyor" işaretli işlerinden okunur; geçişin kendisi yine sunucu kapılarından (KAPILAR) geçer, kapı gevşetilmez.
-            const engel = d.yapilacaklar.filter((x) => x.engel);
+            const engel = asamaIsleri(d.yapilacaklar).filter((x) => x.engel);
             if (engel.length) return <DurumSatiri tur="dikkat" bas={`${sonraki} aşamasına geçmek için önce yapılması gerekenler`}>{engel.map((x) => isCumlesi(x.is, false).cumle).join(' ')}</DurumSatiri>;
             return <fieldset className="form-kutu asama-gecis" id="asama-gecis"><legend className="fk-baslik">Sonraki aşama: {sonraki}</legend>
               <DurumSatiri tur="tamam" bas={`${d.asama} aşamasında engelleyen iş yok · ${sonraki} aşamasına geçebilirsiniz.`}>Geçişte program aşama kapısını yeniden denetler; eksik varsa geçiş yapılmaz ve nedeni yazılır.</DurumSatiri>

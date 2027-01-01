@@ -66,7 +66,7 @@ export async function onaySureIsle(db: Pool, simdi = new Date()): Promise<number
 export async function gorevSureIsle(db: Pool, simdi = new Date()): Promise<number> {
   const { rows } = await db.query(`SELECT k.kimlik, k.baslik, k.oncelik, k.son_zaman, k.sahip_kullanici_ref, k.sahip_rol_ref, coalesce(e.eskalasyon_saat, 24) eskalasyon_saat,
       NOT EXISTS (SELECT 1 FROM zamanlanmis_is z WHERE z.ad = 'gorev-sure-u' AND z.anahtar = k.kimlik::text) u_bekliyor
-    FROM is_karti k LEFT JOIN gorev_turu_esigi e ON e.tur = k.tur WHERE k.durum = 'Bekliyor' AND k.kategori = 'gorev' AND k.son_zaman IS NOT NULL AND k.son_zaman < $1 AND NOT k.tur = ANY($2::text[])
+    FROM is_karti k LEFT JOIN gorev_turu_esigi e ON e.tur = k.tur WHERE k.durum = 'Bekliyor' AND k.kategori = 'gorev' AND NOT k.bugun_disi AND k.son_zaman IS NOT NULL AND k.son_zaman < $1 AND NOT k.tur = ANY($2::text[])
       AND (NOT EXISTS (SELECT 1 FROM zamanlanmis_is z WHERE z.ad = 'gorev-sure-u' AND z.anahtar = k.kimlik::text)
         OR (k.son_zaman < $1::timestamptz - make_interval(hours => coalesce(e.eskalasyon_saat, 24)) AND NOT EXISTS (SELECT 1 FROM zamanlanmis_is z WHERE z.ad = 'gorev-sure-e' AND z.anahtar = k.kimlik::text)))
     ORDER BY k.son_zaman LIMIT 200`, [simdi, [...BUGUNE_DUSMEZ]]); // SDL-M5: izleme kartının gecikmesi haftalık özette yazar

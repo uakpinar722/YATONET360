@@ -716,7 +716,7 @@ export async function sigortaOnayBelgesiUret(c: Db, teklif: string): Promise<voi
 // YG-1569: ikinci teyitte üretilmiş Sigorta Onay Belgesi eklenerek gönderilir; metindeki onay no belge adından tamamlanır.
 gonderimIsleyiciKaydet('Sigorta Onay Belgesi E-postası', async (c, r) => {
   const u = (await c.query(`SELECT u.surum_ref, e.ad FROM belge_uretim u JOIN belge e ON e.kimlik = u.belge_ref WHERE u.tur = 'Sigorta Onay Belgesi' AND u.nesne = $1 AND u.durum = 'Üretildi' ORDER BY u.olusturma_zamani DESC LIMIT 1`, [r.nesne_kimligi])).rows[0];
-  if (!u?.surum_ref) throw Object.assign(new Error('Sigorta Onay Belgesi henüz üretilmedi; biraz sonra yeniden teyit ediniz.'), { statusCode: 409 });
+  if (!u?.surum_ref) throw Object.assign(new Error('Sigorta Onay Belgesi henüz üretilmedi; biraz sonra yeniden teyit ediniz.'), { statusCode: 409, bekle: true }); // K32: kendiliğinden gönderimde kart açılmaz, belge üretilince gider
   const metin = (r.metin ?? '').replace(/\S+-SO numaralı/, `${String(u.ad).replace(/\.pdf$/i, '')} numaralı`);
   if (r.alici) await disGonder(c, { olay: `bld96:${r.nesne_kimligi}`, eposta: r.alici, konu: r.konu, metin, sigortaTeyitli: true, ekler: [u.surum_ref] }); // T3-134: adres yoksa yalnız portal
   return { metin, ekli: true };
@@ -784,6 +784,7 @@ export async function belgeKuyruguIsle(b: Baglam, limit = 10): Promise<number> {
       let trSurum: string | null = null;
       if ((v.t as BelgeTanim).dil === 'en' && IKI_DILLI.includes(u.tur)) { const kod2 = dogrulamaKodu(); const vt = await dilZorla.run('tr', () => tanimYap(c, u, kod2, b.webAdresi)); trSurum = (await uretKaydet(c, depo, u, vt, kod2, true)).kimlik; }
       await c.query(`UPDATE belge_uretim SET durum = 'Üretildi', belge_ref = $2, surum_ref = $3, son_hata = NULL WHERE kimlik = $1`, [u.kimlik, s.belge, s.kimlik]);
+      if (u.tur === 'Sigorta Onay Belgesi') await (await import('./sigorta_gonderim.js')).belgeUretildiGonder(c, 'Sigorta Onay Belgesi E-postası', u.nesne); // K32 (U1-054)
       if (u.gonder) {
         const g = u.gonder as Gonderim; const ek: string[] = trSurum ? [s.kimlik, trSurum] : [s.kimlik];
         for (const t of g.ekle ?? []) { const x = (await c.query(`SELECT surum_ref FROM belge_uretim WHERE dosya_ref = $1 AND tur = $2 AND durum = 'Üretildi' ORDER BY olusturma_zamani DESC LIMIT 1`, [u.dosya_ref, t])).rows[0]; if (x?.surum_ref) ek.push(x.surum_ref); }

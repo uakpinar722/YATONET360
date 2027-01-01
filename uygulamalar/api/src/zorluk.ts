@@ -2,8 +2,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool } from 'pg';
 import { birKez } from './bildirim.js';
 import { izYaz } from './denetim.js';
-import { rolId } from './ihbar.js';
-import { kartAc, kartKapat } from './is_motoru.js';
+import { kartKapat } from './is_motoru.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { UUID } from './yat.js';
 import { dosyaAlanYaz } from './dosya_arayuz.js';
@@ -45,16 +44,24 @@ export async function zorlukOnerisi(db: Pool, dosya: string): Promise<{ olcutler
   return { olcutler, katsayi: zorlukKatsayisi(olcutler) };
 }
 
-/** YG-964, YG-1588 (V-1145): teklif onaylanan dosyada zorluk katsayısı girilmemişse Teknik Müdüre onay anından 8 saat süreli görev açılır; dosya başına bir kez. */
+/**
+ * YG-964, YG-1588 (V-1145), K32 (SDL-4, CEO 31.12.2026): teklif onaylanan dosyada zorluk katsayısı girilmemişse program önerisini (TN-3 formülü) dosyaya
+ * kendiliğinden yazar; Teknik Müdüre kart açılmaz. Teknik Müdür dosyanın Zorluk Katsayısı bölümünde isterse katsayıyı ölçütlerle girer (ilk giriş revize sayılmaz).
+ * Eski sürümden açık kalan "Zorluk Katsayısı Girişi" kartları kapanır. Dosya başına bir kez.
+ */
 export async function zorlukGoreviIsle(db: Pool, simdi = new Date()): Promise<number> {
   let n = 0;
-  const l = (await db.query(`SELECT d.kimlik, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, min(f.karar_zamani) karar FROM dosya d JOIN fiyat_teklifi f ON f.dosya_ref = d.kimlik
+  const l = (await db.query(`SELECT d.kimlik FROM dosya d JOIN fiyat_teklifi f ON f.dosya_ref = d.kimlik
     WHERE f.karar IN ('Tam Onay', 'Kısmi Onay', 'Süre Dolumu Kabulü') AND f.karar_zamani > $1::timestamptz - interval '30 days' AND d.statu NOT IN ('Kapalı', 'Teknik Kapalı')
-      AND NOT EXISTS (SELECT 1 FROM dosya_zorluk_kaydi z WHERE z.dosya_ref = d.kimlik) GROUP BY d.kimlik, d.dosya_no LIMIT 200`, [simdi])).rows;
+      AND NOT EXISTS (SELECT 1 FROM dosya_zorluk_kaydi z WHERE z.dosya_ref = d.kimlik) GROUP BY d.kimlik LIMIT 200`, [simdi])).rows;
   for (const d of l) {
     if (!(await birKez(db, 'zorluk-katsayisi', d.kimlik))) continue;
-    await kartAc(db, { tur: ZORLUK_KARTI, kategori: 'gorev', baslik: `${d.dosya_no} · ${ZORLUK_KARTI}`, ozet: 'Teklif onaylandı; zorluk katsayısını altı ölçütle giriniz.', sahipRol: await rolId(db, 'Teknik Müdür'), sonZaman: new Date(new Date(d.karar).getTime() + 8 * 3_600_000), nesneTuru: 'Dosya', nesneKimligi: d.kimlik, simdi }); n++;
+    const o = await zorlukOnerisi(db, d.kimlik); if (!o) continue;
+    await dosyaAlanYaz(db, d.kimlik, { zorluk_katsayisi: o.katsayi });
+    await izYaz(db, { aktor: null, eylem: 'Zorluk Katsayısı Kendiliğinden', nesneTuru: 'Dosya', nesneKimligi: d.kimlik, yeni: { katsayi: o.katsayi, olcutler: o.olcutler }, gerekce: 'K32 (SDL-4): program önerisi yazıldı; Teknik Müdür dosyada düzenleyebilir.', sonuc: 'Başarılı', kanal: 'Sistem' });
+    n++;
   }
+  for (const k of (await db.query(`SELECT nesne_kimligi FROM is_karti WHERE tur = $1 AND durum = 'Bekliyor' LIMIT 200`, [ZORLUK_KARTI])).rows) await kartKapat(db, ZORLUK_KARTI, k.nesne_kimligi);
   return n;
 }
 

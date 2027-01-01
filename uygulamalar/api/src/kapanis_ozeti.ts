@@ -35,7 +35,7 @@ export const KONTROLLER: { kod: string; ad: string; onarim: boolean }[] = [
 const KAPANIS_DISI = [KART, 'Mali Kapanış Hazır', 'Garanti İzleme', 'Dış Gönderim Teyidi', 'Nihai Kapanış Özeti', 'Performans Değerlendirmesi', 'Eksik Tahsilatı İste', 'Alacak Takibi', 'Firma Ödeme Talimatı', 'Acil Ödeme İstisnası', 'Ödeme Listesi', 'Hakediş Doğrulama', 'Hakediş Mahsubu', 'Malzeme Avansı', 'Proforma', 'Fatura Bilgisi Düzeltme', 'Ödeme Talebi', 'Sorumlu Sıfatıyla KDV Beyanı', 'Damga Vergisi Beyanı', 'Alacak Düzeltme Belgesi', 'Barınma Gideri'];
 /** T3-204: dosyanın ve iş emirlerinin açık (Bekliyor veya İade Edildi) kartları; kapanış maddesi "Açık konu ve görev yok" bunlardan hesaplanır. */
 export async function acikKartlar(db: Db, dosya: string): Promise<{ tur: string; baslik: string }[]> {
-  return (await db.query(`SELECT k.tur, k.baslik FROM is_karti k WHERE k.durum IN ('Bekliyor', 'İade Edildi') AND k.tur <> ALL($2::text[])
+  return (await db.query(`SELECT k.tur, k.baslik FROM is_karti k WHERE k.durum IN ('Bekliyor', 'İade Edildi') AND k.tur <> ALL($2::text[]) AND NOT k.bugun_disi /* K32: izin listesi dışı kart kapanışı bekletmez */
       AND (k.nesne_kimligi = $1::text OR k.nesne_kimligi IN (SELECT e.kimlik::text FROM is_emri e WHERE e.dosya_ref::text = $1::text)) ORDER BY k.olusturma_zamani LIMIT 20`, [dosya, KAPANIS_DISI])).rows;
 }
 /** Onarım (ON/EK) iş emri yayımlanmış mı (YG-076: yoksa uygulama, kabul ve garanti işaretleri aranmaz). */
