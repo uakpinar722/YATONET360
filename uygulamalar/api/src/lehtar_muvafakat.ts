@@ -41,7 +41,7 @@ export async function lehtarMuvafakatTanim(db: Db, dosya: string, dil: Dil): Pro
     { baslik: M.b5, tur: 'metin', numarasiz: true, metin: M.not2 },
   ];
   return { dosyaAdi: `${d.dosya_no}-LEHTAR-MUVAFAKAT-${dil.toUpperCase()}.pdf`,
-    t: { ad: M.ad, kod: 'FR-HUK-003', no: d.dosya_no, tarih: gunAy(new Date()), surum: 'Rev.1', dil, yat: d.yat_adi, bandEk: [{ et: M.ref, deger: '---' }], bolumler } };
+    t: { ad: M.ad, kod: 'FR-HUK-003', no: d.dosya_no, tarih: gunAy(new Date()), surum: 'Rev.1', dil, yat: d.yat_adi, bandEk: [{ et: M.ref, deger: '---' }], bosAlanGoster: true /* DSY-1: lehtarın dolduracağı form */, bolumler } };
 }
 
 export function lehtarMuvafakatYollari(s: FastifyInstance, b: Baglam) {

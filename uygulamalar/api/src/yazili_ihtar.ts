@@ -42,7 +42,7 @@ export function yaziliIhtarYollari(s: FastifyInstance, b: Baglam) {
     const t: BelgeTanim = {
       ad: M.ad!, kod: 'FR-TIC-IHT', no: f.fatura_no, tarih: gunAy(new Date()), surum: 'Rev.1', dil, kase: true, // DSY-1
       bolumler: [
-        { baslik: M.muhatap!, tur: 'alanlar', numarasiz: true, alanlar: [{ et: M.kime!, deger: muhatap ?? null, genis: true }, { et: M.konu!, deger: M.konuD!, genis: true }] },
+        { baslik: M.muhatap!, tur: 'alanlar', numarasiz: true, alanlar: [{ et: M.kime!, deger: (await import('./belge_uret.js')).hitapAdi(muhatap) ?? (dil === 'en' ? 'Sir or Madam' : 'Yetkili'), genis: true }, { et: M.konu!, deger: M.konuD!, genis: true }] },
         { baslik: M.b1!, tur: 'alanlar', alanlar: [{ et: M.faturaNo!, deger: f.fatura_no }, { et: M.faturaTarihi!, deger: f.fatura_tarihi ? gunAy(f.fatura_tarihi) : null }, { et: M.vade!, deger: gunAy(f.vade) }, { et: M.dosyaNo!, deger: f.dosya_no },
           { et: M.toplam!, deger: eur(Number(f.toplam_eur)) }, { et: M.odenen!, deger: eur(Number(f.tahsil_edilen_eur ?? 0)) }, { et: M.kalan!, deger: eur(kalan) }] },
         { baslik: M.b2!, tur: 'metin', metin: M.govde!.replace('{vade}', gunAy(f.vade)).replace('{kalan}', eur(kalan)).replace('{son}', gunAy(g.son!)) },

@@ -28,7 +28,7 @@ export type Hiza = 'sol' | 'ort' | 'sag';
 export type Renk = 'yesil' | 'sari' | 'turuncu' | 'kirmizi';
 export type Hucre = string | number | null | undefined | { m: string; renk: Renk };
 export type Bolum =
-  | { baslik: string; tur: 'alanlar'; alanlar: { et: string; deger: string | null | undefined; genis?: boolean }[]; numarasiz?: boolean }
+  | { baslik: string; tur: 'alanlar'; alanlar: { et: string; deger: string | null | undefined; genis?: boolean; /** DSY-1: boşken de gösterilir (uzun çizgi). */ zorunlu?: boolean }[]; numarasiz?: boolean }
   | { baslik: string; tur: 'metin'; metin: string; numarasiz?: boolean }
   /** YG-679: çizim veya kroki görseli (data URI); altında antet ve revizyon tablosu ayrı bölümlerdir. */
   | { baslik: string; tur: 'gorsel'; src: string; altyazi?: string; numarasiz?: boolean }
@@ -48,13 +48,16 @@ export interface BelgeTanim {
   kase?: boolean;
   /** YG-720: belgeye özgü kimlik bandı alanları. */
   bandEk?: { et: string; deger: string }[];
+  /** DSY-1: karşı tarafın dolduracağı form; boş alanlar gizlenmez (ör. Lehtar Muvafakatnamesi). */
+  bosAlanGoster?: boolean;
   /** YG-1442: yerine yeni revizyon geçmiş belgede başlık altındaki damga (ör. GEÇERSİZ). */
   damga?: string;
 }
 
 const k = (s: unknown) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const css = (s: string) => s.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\r?\n/g, '\\A ');
-const dolu = (x: unknown) => (x === null || x === undefined || x === '' ? '---' : String(x)); // YG-687, YG-686, YG-1377: boş alan "---" (CEO 12.11.2026)
+// YG-687, YG-686, YG-1377; DSY-1 (CEO 01.01.2027): gösterilen boş değer "—" (uzun çizgi). Zorunlu olmayan boş alan hiç gösterilmez (bosAlanlariAyikla).
+const dolu = (x: unknown) => (x === null || x === undefined || x === '' || x === '---' ? '—' : String(x));
 const b64 = (yol: string) => readFileSync(join(KOK, yol)).toString('base64');
 const onbellek = new Map<string, string>();
 const gorsel = (yol: string) => { if (!onbellek.has(yol)) onbellek.set(yol, `data:image/png;base64,${b64(yol)}`); return onbellek.get(yol)!; };
@@ -140,6 +143,9 @@ tr.ana td { background: #F0E4D4; font-weight: 700; color: #162442; border-top: 1
 .kase { margin-top: 4mm; display: flex; justify-content: flex-end; break-inside: avoid; page-break-inside: avoid; }
 .kapanis .kase { margin-top: 0; flex: none; }
 .kase img { display: block; width: 42mm; height: auto; }
+.kase.yuzen { float: right; margin: 1mm 0 2mm 6mm; }
+.kapanis.hepsi { display: block; }
+.kapanis.hepsi .kase { margin-top: 3mm; }
 .kapak { break-after: page; height: ${(297 - 21 - Number(altKenar) - 1).toFixed(1)}mm; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 .kapak .lg { height: 20mm; width: auto; }
 .kapak .si { width: 110mm; height: auto; margin: 16mm 0 14mm; }
@@ -208,15 +214,22 @@ function bolumHtml(t: BelgeTanim, bolumler: Bolum[], b: Bolum, yalnizIlk = false
  * blokta durur.
  */
 export const kaseBasilir = (t: Pick<BelgeTanim, 'kase' | 'icKayit' | 'damga'>) => Boolean(t.kase && !t.icKayit && !t.damga);
-function kapanisHtml(t: BelgeTanim, onay: string): string {
+type KaseYer = number | 'hepsi' | 'blok' | undefined;
+function kapanisHtml(t: BelgeTanim, onay: string, yer?: KaseYer, kucuk = false, sonBolum = ''): string {
   const paragraflar = (t.matbuSon ?? []).map((m) => `<p class="matbu son">${k(m)}</p>`);
   if (!kaseBasilir(t)) return onay + paragraflar.join('');
-  const kase = `<div class="kase"><img src="${gorsel(`veri/sablon/kase_${t.dil}.png`)}" alt="${k(UNVAN)}"></div>`;
+  const kase = `<div class="kase"><img${kucuk ? ' style="width:34mm"' : ''} src="${gorsel(`veri/sablon/kase_${t.dil}.png`)}" alt="${k(UNVAN)}"></div>`;
+  // Yüzen: mühür j. paragrafın başında sağa yaslanır, metin soluna akar; dikey yer kaplamaz. Hepsi: bütün son paragraflar ve mühür tek blokta taşınır.
+  if (typeof yer === 'number' && paragraflar.length) return onay + paragraflar.slice(0, yer).join('') + kase.replace('class="kase"', 'class="kase yuzen"') + paragraflar.slice(yer).join('');
+  if (yer === 'hepsi' && paragraflar.length) return onay + `<div class="kapanis hepsi">${paragraflar.join('')}${kase}</div>`;
+  // Blok: son bölüm, onay kaydı, son paragraflar ve mühür tek blokta; neredeyse boş son sayfa yerine son sayfa dolu görünür.
+  if (yer === 'blok') return `<div class="kapanis hepsi">${sonBolum}${onay}${paragraflar.join('')}${kase}</div>`;
   if (paragraflar.length) return onay + paragraflar.slice(0, -1).join('') + `<div class="kapanis">${paragraflar.at(-1)}${kase}</div>`;
   return onay ? `<div class="kapanis">${onay}${kase}</div>` : kase;
 }
 
-function belgeHtml(t: BelgeTanim, o: { kapak?: boolean; toc?: [string, number][]; olcum?: number } = {}): string {
+type HtmlSecenek = { kapak?: boolean; toc?: [string, number][]; olcum?: number; kaseYer?: KaseYer; kaseKucuk?: boolean; /** ölçüm: sona eklenen boşluk (mm) */ ekBosluk?: number };
+function belgeHtml(t: BelgeTanim, o: HtmlSecenek = {}): string {
   const e = ETIKET[t.dil];
   const logo = gorsel(`uygulamalar/web/public/lgm_yatay_${t.dil}.png`);
   const adTam = `${t.kod ? `${t.kod} — ` : ''}${t.ad}`;
@@ -224,13 +237,16 @@ function belgeHtml(t: BelgeTanim, o: { kapak?: boolean; toc?: [string, number][]
   const toc = o.toc ? `<div class="toc"><h2>${e.icindekiler}</h2>${o.toc.map(([a, s]) => `<div><span>${k(a)}</span><span>${s}</span></div>`).join('')}</div>` : '';
   const band = `<table class="band"><tr><td><div class="et">${e.belgeNo}</div><b>${k(t.no)}</b></td>${t.dosyaNo ? `<td><div class="et">${e.dosyaNo}</div><b>${k(t.dosyaNo)}</b></td>` : ''}<td><div class="et">${e.tarih}</div><b>${k(t.tarih)}</b></td>${(t.bandEk ?? []).map((x) => `<td><div class="et">${k(x.et)}</div><b>${k(x.deger)}</b></td>`).join('')}<td><div class="et">${e.surum}</div><b>${k(t.surum)}</b></td></tr></table>`;
   const son = o.olcum === undefined ? t.bolumler.length : o.olcum + 1;
-  const govde = t.bolumler.slice(0, son).map((b, i) => bolumHtml(t, t.bolumler, b, i === o.olcum)).join('');
+  const parcalar = t.bolumler.slice(0, son).map((b, i) => bolumHtml(t, t.bolumler, b, i === o.olcum));
+  const blok = o.kaseYer === 'blok' && o.olcum === undefined && parcalar.length > 0;
+  const sonBolum = blok ? parcalar.pop()! : '';
+  const govde = parcalar.join('');
   const tamam = o.olcum === undefined;
   const onay = tamam && t.onay ? bolumHtml(t, [], { baslik: e.onay, tur: 'alanlar', numarasiz: true, alanlar: [{ et: e.onaylayan, deger: t.onay.rol }, { et: e.zaman, deger: t.onay.zaman }, { et: e.kanal, deger: t.onay.kanal }, ...(t.onay.kod ? [{ et: e.kod, deger: t.onay.kod, genis: true }] : [])] }) : '';
   return `<!doctype html><html lang="${t.dil}"><head><meta charset="utf-8"><title>${k(adTam)}</title><style>${stil(t, Boolean(o.kapak))}</style></head><body>
 ${kapak}${toc}<div class="bas"><img src="${logo}" alt="${k(UNVAN)}"><div class="bs"><h1>${k(t.ad)}</h1>${t.kod ? `<div class="kod">${k(t.kod)}</div>` : ''}</div></div>${band}
 ${t.damga ? `<div class="gecersiz">${k(t.damga)}</div>` : ''}${t.icKayit ? `<div class="ic">${e.ic}</div>` : ''}
-${(t.matbuBas ?? []).map((m) => `<p class="matbu">${k(m)}</p>`).join('')}${govde}${tamam ? kapanisHtml(t, onay) : ''}
+${(t.matbuBas ?? []).map((m) => `<p class="matbu">${k(m)}</p>`).join('')}${govde}${tamam ? kapanisHtml(t, onay, o.kaseYer, o.kaseKucuk, sonBolum) : ''}${o.ekBosluk ? `<div style="height:${o.ekBosluk}mm;break-inside:avoid"></div>` : ''}
 </body></html>`;
 }
 
@@ -241,14 +257,18 @@ function tarayiciAl() {
   tarayici ??= chromium.launch(yol ? { executablePath: yol } : { channel: 'msedge' });
   return tarayici;
 }
-export async function pdfKapat() { if (tarayici) { const t = tarayici; tarayici = null; await (await t).close(); } }
+export async function pdfKapat() { bostaSekme.length = 0; if (tarayici) { const t = tarayici; tarayici = null; await (await t).close(); } }
 
+/** DSY-1: mühür yerleşimi birkaç deneme basımı gerektirdiğinden sekmeler yeniden kullanılır (en çok 4 boşta sekme); hata veren sekme kapatılır. */
+const bostaSekme: import('playwright-core').Page[] = [];
 async function bas(html: string): Promise<Buffer> {
-  const s = await (await tarayiciAl()).newPage();
+  const s = bostaSekme.pop() ?? await (await tarayiciAl()).newPage();
+  let saglam = false;
   try {
     await s.setContent(html, { waitUntil: 'load' });
-    return await s.pdf({ preferCSSPageSize: true, printBackground: true, tagged: true });
-  } finally { await s.close(); }
+    const pdf = await s.pdf({ preferCSSPageSize: true, printBackground: true, tagged: true });
+    saglam = true; return pdf;
+  } finally { if (saglam && bostaSekme.length < 4 && !s.isClosed()) bostaSekme.push(s); else await s.close().catch(() => undefined); }
 }
 
 /** YG-1170: görseldeki firma adı, logo ve imza alanları (0–1 oranlı dikdörtgen) siyahla kapatılır; çıktı PNG'dir. */
@@ -274,7 +294,18 @@ export const sayfaSayisi = (pdf: Buffer) => (pdf.toString('latin1').match(/\/Typ
  * DNY-1 (CEO 30.12.2026): belgede dosya numarası yat adıyla gösterilir. Tanımda dosyaNo ve yat varsa kimlik bandındaki ve gövdedeki
  * her yalın dosya numarası "LGM-… (Yat)" olur; belge numarası (no) ve dosya adı değişmez.
  */
-export function etiketliTanim(t: BelgeTanim): BelgeTanim {
+/**
+ * DSY-1 (CEO 01.01.2027): zorunlu olmayan boş alan (null, boş, "---", "—") belgede gösterilmez; bütün alanları boş kalan bölüm hiç çıkmaz.
+ * Zorunlu alan boşsa "—" yazılır. Karşı tarafın dolduracağı formlarda (bosAlanGoster) boş satırlar kalır. Tablolar olduğu gibi kalır.
+ */
+const bosMu = (x: unknown) => x === null || x === undefined || x === '' || x === '---' || x === '—';
+export function bosAlanlariAyikla(t: BelgeTanim): BelgeTanim {
+  if (t.bosAlanGoster) return t;
+  const bolumler = t.bolumler.flatMap((b): Bolum[] => { if (b.tur !== 'alanlar') return [b]; const alanlar = b.alanlar.filter((a) => a.zorunlu || !bosMu(a.deger)); return alanlar.length ? [{ ...b, alanlar }] : []; });
+  return { ...t, bolumler, bandEk: t.bandEk?.filter((x) => !bosMu(x.deger)) };
+}
+export function etiketliTanim(t0: BelgeTanim): BelgeTanim {
+  const t = bosAlanlariAyikla(t0);
   const n = t.dosyaNo?.trim(); const y = t.yat?.trim(); if (!n || !y) return t;
   const et = dosyaEtiketi(n, y); const kac = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const re = new RegExp(`${kac(n)}(?![\\w-]| \\()(?: · ${kac(y)})?`, 'g');
@@ -282,16 +313,41 @@ export function etiketliTanim(t: BelgeTanim): BelgeTanim {
   return { ...t, dosyaNo: et, bolumler: gez(t.bolumler) as Bolum[], matbuBas: gez(t.matbuBas) as string[] | undefined, matbuSon: gez(t.matbuSon) as string[] | undefined };
 }
 
+/**
+ * DSY-1: mühür yüzünden yeni sayfa açılmaz, neredeyse boş son sayfa kalmaz. Önce olağan yerleşim (mühür son paragrafın yanında) basılır; son sayfa
+ * neredeyse boşsa ve sayfayı mühür açtıysa sırasıyla (a) mühür son paragrafların birinin sağına yüzdürülür (metin soluna akar), (b) 34 mm'ye
+ * küçültülür; olmazsa (c) son bölüm kapanışla birlikte tek blokta son sayfaya taşınır.
+ */
+async function kaseliBas(t: BelgeTanim, o: HtmlSecenek = {}): Promise<Buffer> {
+  const pdf = await bas(belgeHtml(t, o));
+  if (!kaseBasilir(t) || o.olcum !== undefined) return pdf;
+  const n = sayfaSayisi(pdf); if (n === 1) return pdf;
+  // Son sayfaya 170 mm boşluk hâlâ sığıyorsa sayfa neredeyse boştur (ör. tek satır ve mühür); sığmıyorsa yerleşim olduğu gibi kalır (en sık durum, iki basım).
+  if (sayfaSayisi(await bas(belgeHtml(t, { ...o, ekBosluk: 170 }))) > n) return pdf;
+  const hedef = sayfaSayisi(await bas(belgeHtml({ ...t, kase: false }, o)));
+  if (hedef < n) {
+    // Sayfayı mühür açmış: (a) mühür son paragrafların birinin sağına, (b) gerekirse 34 mm.
+    const son = (t.matbuSon ?? []).length;
+    for (const kucuk of [false, true]) {
+      if (kucuk) { const x = await bas(belgeHtml(t, { ...o, kaseKucuk: true })); if (sayfaSayisi(x) <= hedef) return x; }
+      for (let j = son - 1; j >= Math.max(0, son - 4); j--) { const x = await bas(belgeHtml(t, { ...o, kaseYer: j, kaseKucuk: kucuk })); if (sayfaSayisi(x) <= hedef) return x; }
+    }
+  }
+  // (c) son bölüm, onay kaydı, son paragraflar ve mühür tek blokta son sayfaya taşınır; sayfa dolu görünür.
+  const x = await bas(belgeHtml(t, { ...o, kaseYer: 'blok' }));
+  return sayfaSayisi(x) <= n ? x : pdf;
+}
+
 export async function pdfUret(t0: BelgeTanim): Promise<Buffer> {
   const t = etiketliTanim(t0);
-  const ilk = await bas(belgeHtml(t));
+  const ilk = await kaseliBas(t);
   if (sayfaSayisi(ilk) <= 5) return ilk;
-  if (!t.rapor) return bas(belgeHtml(t, { kapak: true }));
+  if (!t.rapor) return kaseliBas(t, { kapak: true });
   const adlar = t.bolumler.map((b) => bolumAdi(t, t.bolumler, b));
   const toc: [string, number][] = adlar.map((a) => [a, 0]);
   for (let i = 0; i < t.bolumler.length; i++) {
     const olcum = await bas(belgeHtml(t, { kapak: true, toc, olcum: i }));
     toc[i]![1] = sayfaSayisi(olcum);
   }
-  return bas(belgeHtml(t, { kapak: true, toc }));
+  return kaseliBas(t, { kapak: true, toc });
 }
