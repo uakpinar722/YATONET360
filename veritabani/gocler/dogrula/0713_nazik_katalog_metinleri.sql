@@ -1,0 +1,2 @@
+-- SDE-5 (0713) doğrulaması: yürürlükteki Türkçe metinlerde emir kipli eski cümleler kalmamıştır.
+SELECT NOT EXISTS (SELECT 1 FROM sablon_metni WHERE dil = 'tr' AND durum = 'Yürürlükte' AND ((kod = 'BLD-98' AND metin LIKE '%Can tehlikesinde 112''yi arayınız%') OR (kod = 'BLD-110' AND metin LIKE '%dikkate almayınız%') OR (kod = 'FR-KLT-017-1' AND metin LIKE '%ulaşınız.%'))) AS tamam, 'SDE-5: nazik katalog metinleri' AS ad;

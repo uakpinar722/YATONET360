@@ -42,7 +42,7 @@ export function hesabimYollari(s: FastifyInstance, b: Baglam) {
     const belirtec = rastgeleBelirtec();
     await b.db.query(`INSERT INTO parola_sifirlama (kullanici_ref, belirtec_ozeti, son_gecerlilik) VALUES ($1,$2, now() + make_interval(mins => $3))`, [h.kimlik, ozet(belirtec), KURAL.parolaSifirlamaDk]);
     const baglanti = `${b.webAdresi}/#parola=${belirtec}`;
-    const metin = `YATONET 360 parola yenileme bağlantınız (${KURAL.parolaSifirlamaDk} dakika geçerlidir): ${baglanti} Bu talebi siz yapmadıysanız dikkate almayınız. LGM parolanızı sormaz.`;
+    const metin = `YATONET 360 parola yenileme bağlantınız (${KURAL.parolaSifirlamaDk} dakika geçerlidir): ${baglanti} Bu talebi siz yapmadıysanız dikkate almamanızı rica ederiz. LGM parolanızı sormaz.`;
     if (h.e_posta) await b.eposta.gonder(h.e_posta, metin); else await b.sms.gonder(h.cep_telefonu, metin);
     await izYaz(b.db, { aktor: h.kimlik, eylem: 'Parola Yenileme Talebi', sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { mesaj: GENEL };

@@ -234,7 +234,7 @@ export function portalYollari(s: FastifyInstance, b: Baglam) {
     return belgeListesi(b.db, id);
   });
   const oturumlu = { preHandler: tamOturumGerekli(b) };
-  const musteri = (g: string, y: FastifyReply) => (MUSTERI_GRUPLARI.includes(g) ? null : y.code(403).send({ hata: 'Bu sayfa yat sahibi ve yetkilisine açıktır.' }));
+  const musteri = (g: string, y: FastifyReply) => (MUSTERI_GRUPLARI.includes(g) ? null : y.code(403).send({ hata: 'Bu sayfa yalnız yat sahibi ve yetkilisi için açıktır; anlayışınız için teşekkür ederiz.' }));
 
   // Y1: telefon → kod → bilgiler. Var olan numarada yanıt aynıdır; hesap açma son adımda reddedilir.
   /** DNT-9: oturumsuz SMS kodu isteği numara başına saatte 5, bağlantı adresi başına saatte 10 ile sınırlıdır; sınırlanmış adrese kod gönderilmez (SMS maliyeti ve rahatsız etme). */
@@ -248,11 +248,11 @@ export function portalYollari(s: FastifyInstance, b: Baglam) {
   s.post('/kayit/kod', async (i, y) => {
     const { telefon } = (i.body ?? {}) as { telefon?: string };
     const n = kimlikNormalle(telefon ?? '');
-    if (!n.telefon) return y.code(400).send({ hata: 'Cep telefonu numarasını başında ülke kodu olacak şekilde giriniz.' });
+    if (!n.telefon) return y.code(400).send({ hata: 'Cep telefonu numarasını başında ülke kodu olacak şekilde yazmanızı rica ederiz.' });
     const son = await b.db.query(`SELECT 1 FROM kayit_kodu WHERE telefon = $1 AND gonderim_zamani > now() - make_interval(secs => $2)`, [n.telefon, KURAL.smsYenidenGonderimSn]);
-    if (son.rowCount) return y.code(429).send({ hata: 'Yeni kod için bir dakika bekleyiniz.' });
+    if (son.rowCount) return y.code(429).send({ hata: 'Yeni kod için lütfen bir dakika bekleyiniz.' });
     { const h = await smsSiniri(n.telefon, i.ip); if (h) return y.code(429).send({ hata: h }); }
-    if ((await b.db.query(`SELECT 1 FROM kayit_kodu WHERE telefon = $1 AND toplam_hatali >= 20 AND son_hata > now() - interval '24 hours'`, [n.telefon])).rowCount) return y.code(429).send({ hata: 'Bu numara için çok sayıda hatalı kod denendi; 24 saat sonra yeniden deneyiniz.' }); // DNT-165: kod yenileyerek sınırsız deneme önlendi
+    if ((await b.db.query(`SELECT 1 FROM kayit_kodu WHERE telefon = $1 AND toplam_hatali >= 20 AND son_hata > now() - interval '24 hours'`, [n.telefon])).rowCount) return y.code(429).send({ hata: 'Bu numara için çok sayıda hatalı kod denendi; güvenliğiniz için 24 saat sonra yeniden denemenizi rica ederiz.' }); // DNT-165: kod yenileyerek sınırsız deneme önlendi
     const kod = String(randomInt(0, 1_000_000)).padStart(6, '0');
     await b.db.query(`INSERT INTO kayit_kodu VALUES ($1,$2, now() + make_interval(mins => $3), now(), 0) ON CONFLICT (telefon) DO UPDATE SET kod_ozeti = EXCLUDED.kod_ozeti, son_gecerlilik = EXCLUDED.son_gecerlilik, gonderim_zamani = now(), deneme = 0, toplam_hatali = CASE WHEN kayit_kodu.son_hata < now() - interval '24 hours' THEN 0 ELSE kayit_kodu.toplam_hatali END`, [n.telefon, ozet(n.telefon + kod), KURAL.smsKodGecerlilikDk]);
     // Yeni kayıtta e-posta henüz yoktur; SMS kesintisinde kurumsal hatta yönlendirilir (V-258, DSH-1).
@@ -263,8 +263,8 @@ export function portalYollari(s: FastifyInstance, b: Baglam) {
   s.post('/kayit/tamamla', async (i, y) => {
     const g = (i.body ?? {}) as { telefon?: string; kod?: string; ad?: string; eposta?: string; dil?: string; yetkili?: { rol?: string; sahipAd?: string; sahipTelefon?: string; sahipEposta?: string } };
     const n = kimlikNormalle(g.telefon ?? '');
-    if (!n.telefon) return y.code(400).send({ hata: 'Telefon geçersiz.' });
-    if (!g.ad?.trim()) return y.code(400).send({ hata: 'Ad soyad zorunludur.' });
+    if (!n.telefon) return y.code(400).send({ hata: 'Telefon numarası doğrulanamadı; numarayı kontrol etmenizi rica ederiz.' });
+    if (!g.ad?.trim()) return y.code(400).send({ hata: 'Lütfen ad soyad bilgisini yazınız.' });
     if (g.eposta && !epostaGecerli(g.eposta)) return y.code(400).send({ hata: 'E-posta adresini kontrol etmenizi rica ederiz.' });
     const st = g.yetkili ? kimlikNormalle(g.yetkili.sahipTelefon ?? '') : null; // YG-1561
     if (g.yetkili && (!['Yatın Kaptanı', 'Yat Sahibinin Yetkili Temsilcisi', 'Yat Yönetim Şirketi / İşletmeci', 'Sigorta Brokeri', 'Sigorta Acentesi', 'Yat Brokeri', 'Diğer'].includes(g.yetkili.rol ?? '') || !g.yetkili.sahipAd?.trim() || !st?.telefon)) return y.code(400).send({ hata: 'Rolünüzü ve yat sahibinin adı ile telefonunu girmenizi rica ederiz.' });
@@ -274,7 +274,7 @@ export function portalYollari(s: FastifyInstance, b: Baglam) {
       const dur = async (k: number, h: string) => { await c.query('ROLLBACK'); return y.code(k).send({ hata: h }); };
       const r = (await c.query(`SELECT * FROM kayit_kodu WHERE telefon = $1 FOR UPDATE`, [n.telefon])).rows[0];
       if (!r || new Date(r.son_gecerlilik) <= new Date() || r.deneme >= 5 || (r.toplam_hatali >= 20 && r.son_hata && +new Date(r.son_hata) > Date.now() - 86_400_000)) return dur(401, 'Doğrulama kodu hatalı veya süresi dolmuş.');
-      if (ozet(n.telefon + String(g.kod ?? '')) !== r.kod_ozeti) { await c.query(`UPDATE kayit_kodu SET deneme = deneme + 1, toplam_hatali = toplam_hatali + 1, son_hata = now() WHERE telefon = $1`, [n.telefon]); await c.query('COMMIT'); return y.code(401).send({ hata: 'Doğrulama kodu hatalı veya süresi dolmuş.' }); }
+      if (ozet(n.telefon + String(g.kod ?? '')) !== r.kod_ozeti) { await c.query(`UPDATE kayit_kodu SET deneme = deneme + 1, toplam_hatali = toplam_hatali + 1, son_hata = now() WHERE telefon = $1`, [n.telefon]); await c.query('COMMIT'); return y.code(401).send({ hata: 'Doğrulama kodu eşleşmedi veya süresi doldu; yeni kod isteyerek tekrar denemenizi rica ederiz.' }); }
       if ((await c.query(`SELECT 1 FROM kullanici_hesabi WHERE cep_telefonu = $1`, [n.telefon])).rowCount) return dur(409, 'Bu numarayla hesabınız vardır; giriş yapınız.');
       if (g.eposta && (await c.query(`SELECT 1 FROM kullanici_hesabi WHERE lower(e_posta COLLATE "C") = lower($1 COLLATE "C")`, [g.eposta])).rowCount) return dur(409, 'Bu e-postayla hesap vardır; giriş yapınız.');
       const h = { kimlik: await hesapOlustur(c, { hesap_turu: 'Müşteri/Kurum', kullanici_grubu: GRUP_YAT, ad_soyad: g.ad.trim(), kullanici_adi: n.telefon, e_posta: g.eposta?.trim() || null, cep_telefonu: n.telefon, dogrulama_yontemi: 'SMS kodu', tercih_dili: g.dil === 'en' ? 'İngilizce' : 'Türkçe' }) };
@@ -305,7 +305,7 @@ export function portalYollari(s: FastifyInstance, b: Baglam) {
   // YG-463: parolası olmayan yat sahibi telefon ve SMS koduyla girer. Yanıt hesabın varlığını açık etmez.
   s.post('/kimlik/telefon', async (i, y) => {
     const n = kimlikNormalle(String(((i.body ?? {}) as { telefon?: string }).telefon ?? ''));
-    if (!n.telefon) return y.code(400).send({ hata: 'Cep telefonu numarasını başında ülke kodu olacak şekilde giriniz.' });
+    if (!n.telefon) return y.code(400).send({ hata: 'Cep telefonu numarasını başında ülke kodu olacak şekilde yazmanızı rica ederiz.' });
     { const s2 = await smsSiniri(n.telefon, i.ip); if (s2) return y.code(429).send({ hata: s2 }); }
     const h = (await b.db.query(`SELECT * FROM kullanici_hesabi WHERE cep_telefonu = $1 AND parola_ozeti IS NULL AND kullanici_grubu = $2 AND hesap_durumu = 'Aktif'`, [n.telefon, GRUP_YAT])).rows[0];
     if (!h) return { asama: 'kod', yontem: 'sms', kurulumGerekli: false, smsAcik: true, kanal: 'SMS' }; // DNT-9: kayıtlı olmayan numara aynı yanıtı alır (numaranın kayıtlı olup olmadığı anlaşılmaz)
@@ -323,7 +323,7 @@ export function portalYollari(s: FastifyInstance, b: Baglam) {
   s.post('/dosya/:id/muvafakat', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const { belge } = (i.body ?? {}) as { belge?: string };
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return y.code(404).send({ hata: 'Dosya bulunamadı veya erişim yetkiniz yok.' });
-    if (!belge || !UUID.test(belge) || !(await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND bag_turu = 'Dosya' AND bag_kimligi = $2`, [belge, id])).rowCount) return y.code(400).send({ hata: 'Muvafakat belgesini dosyaya yükleyip seçiniz.' });
+    if (!belge || !UUID.test(belge) || !(await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND bag_turu = 'Dosya' AND bag_kimligi = $2`, [belge, id])).rowCount) return y.code(400).send({ hata: 'Muvafakat belgesini dosyaya yükleyip seçmenizi rica ederiz.' });
     if (await (await import('./belge_kural.js')).bilgiBelgesiMi(b.db, belge)) return y.code(409).send({ hata: (await import('./belge_kural.js')).BILGI_HATA }); // YG-622
     // YG-214: muvafakat kilidini yalnız dosyanın Dosya Sorumlusu açar.
     if (!(await b.db.query(`SELECT 1 FROM dosya WHERE kimlik = $1 AND dosya_sorumlusu_ref = $2`, [id, o.kullanici])).rowCount) return y.code(403).send({ hata: 'Lehtar muvafakatini dosyanın Dosya Sorumlusu girer.' });
@@ -445,8 +445,8 @@ export function portalYollari(s: FastifyInstance, b: Baglam) {
   s.post('/portal/talep/:id/vazgec', oturumlu, async (i, y) => {
     const o = i.oturum!; const t = await talebim((i.params as { id: string }).id, o.kullanici); if (!t) return y.code(404).send({ hata: 'Kayıt bulunamadı.' });
     const neden = ((i.body ?? {}) as { neden?: string }).neden?.trim() ?? '';
-    if (neden.length < 3) return y.code(400).send({ hata: 'Vazgeçme nedeninizi kısaca yazınız.' });
-    if ((await b.db.query(`SELECT 1 FROM is_karti WHERE tur = 'Bildirimden Vazgeçildi' AND nesne_kimligi = $1`, [t.kimlik])).rowCount) return y.code(409).send({ hata: 'Vazgeçme bildiriminiz alınmıştır.' });
+    if (neden.length < 3) return y.code(400).send({ hata: 'Vazgeçme nedeninizi kısaca yazmanızı rica ederiz.' });
+    if ((await b.db.query(`SELECT 1 FROM is_karti WHERE tur = 'Bildirimden Vazgeçildi' AND nesne_kimligi = $1`, [t.kimlik])).rowCount) return y.code(409).send({ hata: 'Vazgeçme bildiriminiz daha önce alınmıştır; teşekkür ederiz.' });
     await kartAc(b.db, { tur: 'Bildirimden Vazgeçildi', kategori: 'gorev', baslik: `${t.talep_no} · Bildirimden Vazgeçildi`, ozet: `${t.yat_adi} · Neden: ${neden.slice(0, 200)} · Talebi Kapsam Dışı / Yönlendirme olarak kapatınız.`, sahipKullanici: t.talebi_alan_ref, nesneTuru: 'Talep', nesneKimligi: t.kimlik });
     await izYaz(b.db, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Bildirimden Vazgeçildi', nesneTuru: 'Talep', nesneKimligi: t.kimlik, gerekce: neden, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     return { tamam: true };
@@ -455,13 +455,13 @@ export function portalYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!; const red = musteri(o.grup, y); if (red) return red;
     const ke = await talepEngeli(b.db, o.kullanici); if (ke) return y.code(403).send({ hata: ke });
     const g = (i.body ?? {}) as { yatAdi?: string; konum?: string; ozet?: string; sigorta?: string; sigortaci?: string; hasarNo?: string; tur?: 'Hasar' | 'Talep'; beyan?: Record<string, unknown> };
-    if (!g.yatAdi?.trim()) return y.code(400).send({ hata: 'Yatın adı zorunludur.' });
-    if (!g.konum?.trim()) return y.code(400).send({ hata: 'Yatın bulunduğu yer zorunludur.' });
-    if (!g.ozet?.trim()) return y.code(400).send({ hata: 'Olay özeti zorunludur.' });
+    if (!g.yatAdi?.trim()) return y.code(400).send({ hata: 'Lütfen yatın adını yazınız.' });
+    if (!g.konum?.trim()) return y.code(400).send({ hata: 'Lütfen yatın bulunduğu yeri yazınız.' });
+    if (!g.ozet?.trim()) return y.code(400).send({ hata: 'Lütfen olayı kısaca anlatınız.' });
     // T3-039: makul uzunluk sınırları (taşma ve kötüye kullanım önlenir).
-    if (g.yatAdi.trim().length > 100) return y.code(400).send({ hata: 'Yatın adı en çok 100 karakter olabilir.' });
-    if (g.konum.trim().length > 300) return y.code(400).send({ hata: 'Yatın bulunduğu yer en çok 300 karakter olabilir.' });
-    if (g.ozet.trim().length > 2000) return y.code(400).send({ hata: 'Olay özeti en çok 2000 karakter olabilir.' });
+    if (g.yatAdi.trim().length > 100) return y.code(400).send({ hata: 'Yatın adı en çok 100 karakter olabilir; kısaltmanızı rica ederiz.' });
+    if (g.konum.trim().length > 300) return y.code(400).send({ hata: 'Yatın bulunduğu yer en çok 300 karakter olabilir; kısaltmanızı rica ederiz.' });
+    if (g.ozet.trim().length > 2000) return y.code(400).send({ hata: 'Olay özeti en çok 2000 karakter olabilir; kısaltmanızı rica ederiz.' });
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');
