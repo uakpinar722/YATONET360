@@ -8,12 +8,12 @@ import { Bolum } from './BolumAciklama';
  * (onay, iade, işleme git, ertele) açılan kartta eskisi gibidir, hiçbir işlem kaybolmaz. İlk satır Sıradaki Adımınız kartının yerine geçer ve açık başlar.
  * Uzun listede ilk 10 satır görünür, kalanı Tümünü Göster ile açılır. Bildirimden veya takvimden gelinen kart "kart-ac" olayıyla satırını açar.
  */
-export type IsTuru = 'Acil' | 'Onay' | 'İşlem' | 'Görev' | 'Süre';
+export type IsTuru = 'Acil' | 'Onay' | 'İşlem' | 'Görev' | 'Süre' | 'İhbar'; // K33: açılış bekleyen ihbar kendi rozetiyle
 export interface SiraIsi {
   /** Kart kimliği (kartiGoster ve kart-ac olayı bununla eşleşir). */
   anahtar: string; tur: IsTuru; /** DNY-1: dosya no yat adıyla (DosyaNo) */ dosya: ReactNode; is: string; son: ReactNode; ek?: ReactNode; dugme: string; icerik: ReactNode;
 }
-const RENK: Record<IsTuru, string> = { Acil: 'kirmizi', Onay: 'lac', 'İşlem': 'mavi', 'Görev': 'gri', 'Süre': 'turuncu' };
+const RENK: Record<IsTuru, string> = { Acil: 'kirmizi', Onay: 'lac', 'İşlem': 'mavi', 'Görev': 'gri', 'Süre': 'turuncu', 'İhbar': 'turuncu' };
 const ILK = 10;
 /**
  * İş 7 (CEO 01.01.2027): kendi verisini yükleyen acil kartlar (nöbet devri, olay yöneticisi, yükselen çağrı) ayrı Acil kutusunda değil listenin en üstünde

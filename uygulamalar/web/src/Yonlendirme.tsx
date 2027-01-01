@@ -109,13 +109,14 @@ let turAcikDurum = false;
 export const turAcikMi = () => turAcikDurum;
 const turDurumu = (acik: boolean) => { if (turAcikDurum === acik) return; turAcikDurum = acik; window.dispatchEvent(new CustomEvent('ilk-tur-durum', { detail: acik })); };
 export const turYenidenBaslat = () => { try { localStorage.removeItem(TUR_ANAHTAR); } catch { /* yok */ } window.dispatchEvent(new Event('ilk-tur')); };
-export function IlkKullanimTuru() {
-  const bitti = () => { try { return localStorage.getItem(TUR_ANAHTAR) === '1'; } catch { return true; } };
+export function IlkKullanimTuru({ hesaptaBitti = false }: { hesaptaBitti?: boolean }) {
+  // K33 (U1-020): tur hesap başına bir kez; hesapta bitmişse başka cihazda ya da yeni oturumda yeniden açılmaz (tarayıcı kaydı yalnız hızlandırır).
+  const bitti = () => { if (hesaptaBitti) return true; try { return localStorage.getItem(TUR_ANAHTAR) === '1'; } catch { return true; } };
   const [adim, setAdim] = useState<number | null>(() => (bitti() ? null : 0));
   useEffect(() => { const f = () => setAdim(0); window.addEventListener('ilk-tur', f); return () => window.removeEventListener('ilk-tur', f); }, []);
   useEffect(() => { turDurumu(adim !== null); return () => turDurumu(false); }, [adim]);
   if (adim === null) return null;
-  const kapat = () => { try { localStorage.setItem(TUR_ANAHTAR, '1'); } catch { /* yok */ } setAdim(null); };
+  const kapat = () => { try { localStorage.setItem(TUR_ANAHTAR, '1'); } catch { /* yok */ } setAdim(null); void fetch('/api/profil/ilk-tur', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'x-yatonet': '1' }, body: JSON.stringify({ bitti: true }) }).catch(() => { /* sonraki kapatmada yeniden denenir */ }); };
   const a = TUR[adim]!;
   return <div className="ilk-tur" role="dialog" aria-label="İlk kullanım turu"><b>{a.b}</b><p>{a.m}</p><div className="dugmeler">
     <button className="btn2 kucuk" onClick={kapat}>Atla</button>

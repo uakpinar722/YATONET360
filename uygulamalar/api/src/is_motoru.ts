@@ -74,6 +74,20 @@ export async function hasarIzinListesiUygula(db: Pool | PoolClient): Promise<num
   for (const k of rows) await izYaz(db, { aktor: null, eylem: 'Bugün Dışına Alındı', kanal: 'Sistem', nesneTuru: k.tur, nesneKimligi: k.kimlik, yeni: { dosya: k.dosya_no, bugun_disi: true }, gerekce: 'İzin listesi dışı (SDL): hasar dosyasında bu kart türü Bugün ekranına düşmez; dosya sayfasında bilgi satırı olarak kalır (K32, 0719).', sonuc: 'Başarılı' });
   return rows.length;
 }
+/**
+ * K33 (01.01.2027): kuralı değişen kart türlerinin kural öncesinden açık kalan kartları silinmeden "Yerine Geçti" ile kapanır, işlem izine not düşülür.
+ * SDL-M9: haftalık/aylık kalite kartları aylık Kalite Kontrol Listesine taşındı; SDL-M6: tekil marka/model kartı haftalık toplu onaya taşındı.
+ * SDL-M5 izleme kartları (BUGUNE_DUSMEZ) kapatılmaz: kural gereği ilgili sayfada iş satırıdır ve Bugün'e zaten düşmez. İkinci çalıştırmada 0.
+ */
+export const ESKI_KURAL_KARTLARI: Record<string, string> = {
+  'Eksik Kontrol Kayıtları': 'Aylık Kalite Kontrol Listesine taşındı (SDL-M9)', 'Uygunsuzluk Süre Raporu': 'Aylık Kalite Kontrol Listesine taşındı (SDL-M9)',
+  'Kalite Verisi Doğrulama': 'Aylık Kalite Kontrol Listesine taşındı (SDL-M9)', 'Marka Model Onayı': 'Haftalık Marka/Model Toplu Onayına taşındı (SDL-M6)',
+};
+export async function eskiKuralKartlariKapat(db: Pool | PoolClient): Promise<number> {
+  const { rows } = await db.query(`UPDATE is_karti SET durum = 'Yerine Geçti', kapanma_zamani = now() WHERE durum IN ('Bekliyor', 'İade Edildi') AND tur = ANY($1::text[]) RETURNING kimlik, tur`, [Object.keys(ESKI_KURAL_KARTLARI)]);
+  for (const k of rows) await izYaz(db, { aktor: null, eylem: 'Eski Kural Kartı Kapatıldı', kanal: 'Sistem', nesneTuru: k.tur, nesneKimligi: k.kimlik, gerekce: ESKI_KURAL_KARTLARI[k.tur], sonuc: 'Başarılı' });
+  return rows.length;
+}
 export const INCELENDI_METNI = 'İncelediğiniz kayda geçer; gönderen kişiye bilgi gider.';
 
 export interface KartGirdisi {

@@ -84,6 +84,13 @@ export function hesabimYollari(s: FastifyInstance, b: Baglam) {
     };
   });
 
+  // K33 (U1-020): ilk kullanım turu bitirildi ya da atlandı; hesapta işaretlenir, başka cihazda yeniden açılmaz.
+  s.post('/profil/ilk-tur', oturumlu, async (i) => {
+    const bitti = ((i.body ?? {}) as { bitti?: unknown }).bitti !== false;
+    await hesapGuncelle(b.db, { kimlik: i.oturum!.kullanici }, { ilk_tur_bitti: bitti, guncelleme_zamani: SIMDI });
+    return { bitti };
+  });
+
   // CEO 16.12.2026: hatırlatma kutusu ayarı (açık/kapalı, toplantıdan ve işin son tarihinden kaç dakika önce).
   s.post('/profil/hatirlatma', oturumlu, async (i, y) => {
     const g = (i.body ?? {}) as { acik?: unknown; toplantiDk?: unknown; isDk?: unknown };

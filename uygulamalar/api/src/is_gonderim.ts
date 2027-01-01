@@ -85,6 +85,7 @@ declare module 'fastify' { interface FastifyRequest { isGonderimi?: { acilanKart
 
 /** Alıcı tarafı: son zamandan sonra kişiye düşen işler. LGM: bekleyen ve kişinin Bugün'ündeki kart bildirimleri; dış kullanıcı: okunmamış bildirimler. */
 export function isGonderimYollari(s: FastifyInstance, b: Baglam) {
+  isAcikYolu(s, b); // K33
   s.get('/is/yeni', { preHandler: tamOturumGerekli(b) }, async (i) => {
     const o = i.oturum!; const q = (i.query ?? {}) as { son?: string };
     const simdi = new Date(); const t = q.son ? new Date(q.son) : null;
@@ -98,19 +99,32 @@ export function isGonderimYollari(s: FastifyInstance, b: Baglam) {
     }
     const { KART_DOSYA_NO } = await import('./is_motoru.js');
     const r = await b.db.query(`WITH r AS (SELECT a.rol_ref FROM ${ETKIN_ROL_ATAMASI} a WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif')
-      SELECT n.kimlik, n.zaman, k.kimlik kart, k.tur, k.baslik, k.nesne_turu, k.nesne_kimligi, ${KART_DOSYA_NO} dosya_no,
+      SELECT n.kimlik, n.zaman, k.kimlik kart, k.tur, k.baslik, k.nesne_turu, k.nesne_kimligi, coalesce(${KART_DOSYA_NO}, t.talep_no, substring(k.baslik FROM '^LGM-[0-9]{4}-[0-9]{2}-[0-9]{4}')) dosya_no, ty.yat_adi talep_yat,
         coalesce(a.yapan_ref, k.hazirlayan_ref) gonderen_ref, coalesce((SELECT x.rol_adi FROM rol x WHERE x.kimlik = a.rol_ref),
           (SELECT x.rol_adi FROM rol_atamasi ra JOIN rol x ON x.kimlik = ra.rol_ref WHERE ra.kullanici_ref = k.hazirlayan_ref AND ra.atama_durumu = 'Aktif' AND x.kullanici_gruplari = 'LGM İç Rolü' ORDER BY ra.baslangic_tarihi LIMIT 1)) gonderen_rol,
         (SELECT h.ad_soyad FROM kullanici_hesabi h WHERE h.kimlik = coalesce(a.yapan_ref, k.hazirlayan_ref)) gonderen_ad
       FROM bildirim n JOIN is_karti k ON k.kimlik = n.is_ref
+        LEFT JOIN talep t ON k.nesne_turu = 'Talep' AND t.kimlik::text = k.nesne_kimligi LEFT JOIN yat ty ON ty.kimlik = t.yat_ref /* K33: ihbar kartında ihbar no ve yat adı */
         LEFT JOIN LATERAL (SELECT s.yapan_ref, s.rol_ref FROM is_karti_adim s WHERE s.is_ref = k.kimlik AND s.zaman <= n.zaman + interval '1 second' ORDER BY s.kimlik DESC LIMIT 1) a ON n.olay_anahtari LIKE 'kart-karar:%'
       WHERE n.kullanici_ref = $1 AND n.gizlenme_zamani IS NULL AND n.zaman > $2 AND (n.olay_anahtari LIKE 'kart-ac:%' OR n.olay_anahtari LIKE 'kart-karar:%')
         AND ((k.durum = 'Bekliyor' AND (k.sahip_kullanici_ref = $1 OR k.sahip_rol_ref IN (SELECT rol_ref FROM r) OR (k.kategori = 'onay' AND k.zincir[k.kademe + 1] IN (SELECT rol_ref FROM r))))
           OR (k.durum = 'İade Edildi' AND k.hazirlayan_ref = $1))
       ORDER BY n.zaman DESC LIMIT 20`, [o.kullanici, son]);
     const yat = await yatAdlari(b.db, r.rows.map((x) => x.dosya_no));
-    return { simdi, isler: r.rows.filter((x) => x.gonderen_ref !== o.kullanici).map((x) => ({ kimlik: x.kimlik, zaman: x.zaman, kart: x.kart, tur: x.tur, baslik: x.baslik, ...(x.nesne_turu === 'Talep' ? { talep: x.nesne_kimligi } : {}), dosyaNo: x.dosya_no ?? null, yat: yat.get(x.dosya_no) ?? null,
+    return { simdi, isler: r.rows.filter((x) => x.gonderen_ref !== o.kullanici).map((x) => ({ kimlik: x.kimlik, zaman: x.zaman, kart: x.kart, tur: x.tur, baslik: x.baslik, ...(x.nesne_turu === 'Talep' ? { talep: x.nesne_kimligi } : {}), dosyaNo: x.dosya_no ?? null, yat: yat.get(x.dosya_no) ?? x.talep_yat ?? null,
       gonderen: x.gonderen_ref ? { rol: x.gonderen_rol ?? null, ad: x.gonderen_ad ?? null } : null })) };
+  });
+}
+
+/**
+ * K33 (U1-021): sağ alttaki Yeni İş kartı, işi biten kart için kendiliğinden kalkar. İstemci elindeki kart kimliklerini sorar; yanıt bunlardan hâlâ
+ * bekleyenlerdir (Bekliyor ya da İade Edildi). Yalnız durum döner, içerik dönmez.
+ */
+export function isAcikYolu(s: FastifyInstance, b: Baglam) {
+  s.post('/is/acik', { preHandler: tamOturumGerekli(b) }, async (i) => {
+    const l = (((i.body ?? {}) as { kartlar?: unknown }).kartlar as unknown[] | undefined ?? []).filter((x): x is string => typeof x === 'string' && /^[0-9a-f-]{36}$/i.test(x)).slice(0, 50);
+    if (!l.length) return { acik: [] };
+    return { acik: (await b.db.query(`SELECT kimlik FROM is_karti WHERE kimlik = ANY($1::uuid[]) AND durum IN ('Bekliyor', 'İade Edildi')`, [l])).rows.map((x) => x.kimlik as string) };
   });
 }
 

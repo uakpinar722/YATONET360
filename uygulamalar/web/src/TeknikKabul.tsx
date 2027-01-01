@@ -25,7 +25,7 @@ export function TeknikKabul({ id, yenile }: { id: string; yenile: () => unknown 
   const [tumuEvet, setTumuEvet] = useState(true); const [fotolar, setFotolar] = useState<File[]>([]); // K32: tek adım teknik kabul
   const yukle = () => istek<V>(`/dosya/${id}/teknik-kabul`).then(setV).catch(() => setV(null));
   useEffect(() => { void yukle(); }, [id]);
-  const yap = async (f: () => Promise<unknown>, tamam?: string) => { setHata(''); setNot(''); try { await f(); if (tamam) setNot(tamam); await yukle(); await yenile(); } catch (x) { setHata((x as Error).message); } };
+  const yap = async (f: () => Promise<unknown>, tamam?: string) => { setHata(''); setNot(''); try { await f(); if (tamam) setNot(tamam); await yukle(); await yenile(); return true; } catch (x) { setHata((x as Error).message); return false; } };
   if (!v || !v.isEmirleri.length) return null;
   const bekleyen = v.isEmirleri.filter((e) => e.statu === 'Tamamlandı' && !['Kabul', 'Koşullu Kabul', 'Paket Kabulü'].includes(e.teknik_kabul_sonucu ?? ''));
   const taslak = v.kontrolListeleri.filter((x) => x.statu === 'Taslak');
@@ -45,7 +45,8 @@ export function TeknikKabul({ id, yenile }: { id: string; yenile: () => unknown 
    * yanıtsız maddeler Evet olur (yalnız istisnalar listede tek tek değiştirilir); seçilen fotoğraflar tek alandan yüklenir, kanıt isteyen maddelere ve kanıt bekleyen kalite planı
    * gerekliliklerine bağlanır (bir fotoğraf birden çok satıra bağlanabilir); ardından Teknik Kabul Ver. Sunucu kuralları (kritik madde kanıtı, görev ayrılığı) aynen geçerlidir.
    */
-  const tekAdim = (e: IsEmri) => yap(async () => {
+  // K33: seçilen fotoğraflar ekran yenilendikten sonra temizlenir; önce temizlenince eski iş emri satırı bir an 'Teknik kabul verilemez: kanıt fotoğrafı' gösteriyordu.
+  const tekAdim = async (e: IsEmri) => { if (await yap(async () => {
     const kanitlar: string[] = []; for (const f of fotolar) kanitlar.push(await belgeYukle(f, 'Dosya', id, { belgeTarihi: new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' }) }));
     let liste = taslak[0]?.kimlik;
     if (!listeVar && v.onerilenListe) liste = (await istek<{ kimlik: string }>(`/dosya/${id}/kontrol-listesi`, { kod: v.onerilenListe })).kimlik;
@@ -55,14 +56,13 @@ export function TeknikKabul({ id, yenile }: { id: string; yenile: () => unknown 
     }
     if (kanitlar.length) for (const [n, g] of (v.acikGereklilik ?? []).entries()) await istek(`/gereklilik/${g.kimlik}/kanit`, { belge: kanitlar[n % kanitlar.length], durum: 'Karşılandı' });
     await istek(`/is-emri/${e.kimlik}/teknik-kabul`, { sonuc: 'Kabul', garantiKaynagi: v.garanti.tanimli ? kaynak : undefined });
-    setFotolar([]);
-  }, 'Teknik kabul verildi; iş emri kapandı.');
+  }, 'Teknik kabul verildi; iş emri kapandı.')) setFotolar([]); };
   const kanitGerekir = (v.acikGereklilik?.length ?? 0) > 0;
   return <Blok baslik="Teknik Kabul">
     {hata && <div className="hata" role="alert">{hata}</div>}{not && <div className="not" role="status">{not}</div>}
     <div className="not" role="status"><b>Sıradaki Adım:</b> {siradaki}</div>
     {(v.kabulVerir && bekleyen.length > 0) || taslak.length > 0 || v.onaylar
-      ? <KontrolListeleri dosya={id} kayitlar={v.kontrolListeleri.map((x) => ({ kimlik: x.kimlik, kayit_no: x.kayitNo, kontrol_listesi: x.kod, statu: x.statu }))} yap={(f, t) => yap(f, t)} />
+      ? <KontrolListeleri dosya={id} kayitlar={v.kontrolListeleri.map((x) => ({ kimlik: x.kimlik, kayit_no: x.kayitNo, kontrol_listesi: x.kod, statu: x.statu }))} yap={async (f, t) => { await yap(f, t); }} />
       : !listeVar && !v.nihaiKabul && <Bos m="Kontrol listesi henüz açılmadı." adim="Firma işi bitirince Teknik Uzman bu ekranda kontrol listesini açar ve doldurur." />}
     {v.kabulVerir && bekleyen.map((e) => <div key={e.kimlik} className="soru">
       <span>{e.is_emri_no} · Firma işi bitirdi</span>

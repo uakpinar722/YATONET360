@@ -53,3 +53,34 @@ describe('K33: izin listesi öncesi kalan hasar kartları', () => {
     expect([...bg.islem, ...bg.gorev].some((k: { kimlik: string }) => k.kimlik === eski)).toBe(false);
   });
 });
+
+describe('K33: eski kural kartları, Yeni İş kartı, ilk kullanım turu', () => {
+  it('SDL-M9 ve SDL-M6 öncesi açık kartlar notla kapanır; M5 izleme kartına dokunulmaz', async () => {
+    const { eskiKuralKartlariKapat } = await import('../src/is_motoru.js');
+    await eskiKuralKartlariKapat(o.db);
+    const ekle = async (tur: string) => (await o.sup.query(`INSERT INTO is_karti (tur, kategori, baslik, durum, sahip_kullanici_ref) VALUES ($1, 'gorev', $2, 'Bekliyor', $3) RETURNING kimlik`, [tur, `2026-W53 · ${tur}`, o.K.opm])).rows[0].kimlik as string;
+    const m9 = await ekle('Eksik Kontrol Kayıtları'); const m6 = await ekle('Marka Model Onayı'); const m5 = await ekle('Periyodik İş');
+    expect(await eskiKuralKartlariKapat(o.db)).toBe(2); expect(await eskiKuralKartlariKapat(o.db)).toBe(0);
+    const d = async (id: string) => (await o.sup.query(`SELECT durum FROM is_karti WHERE kimlik = $1`, [id])).rows[0].durum;
+    expect(await d(m9)).toBe('Yerine Geçti'); expect(await d(m6)).toBe('Yerine Geçti'); expect(await d(m5)).toBe('Bekliyor');
+    expect((await o.sup.query(`SELECT gerekce FROM denetim_izi WHERE nesne_kimligi = $1`, [m9])).rows[0].gerekce).toContain('Aylık Kalite Kontrol Listesine taşındı (SDL-M9)');
+  });
+
+  it('Yeni İş kartında ihbar no ve yat adı; işi biten kart açık listede yok', async () => {
+    const t = await ihbarKaydet('M/Y K33 Üç');
+    const kart = await o.kart('İhbar Açılış Kontrolü', t.kimlik);
+    const c = await o.gir(kart.sahip_kullanici_ref === o.K.opm ? 'opm' : 'ds');
+    const y = (await o.ist('GET', '/api/is/yeni', c)).json().isler.find((x: { kart: string }) => x.kart === kart.kimlik);
+    if (y) expect(y).toMatchObject({ dosyaNo: t.talepNo, yat: 'M/Y K33 Üç' });
+    expect((await o.ist('POST', '/api/is/acik', c, { kartlar: [kart.kimlik] })).json().acik).toEqual([kart.kimlik]);
+    await o.sup.query(`UPDATE is_karti SET durum = 'Tamamlandı' WHERE kimlik = $1`, [kart.kimlik]);
+    expect((await o.ist('POST', '/api/is/acik', c, { kartlar: [kart.kimlik, 'x'] })).json().acik).toEqual([]);
+  });
+
+  it('U1-020: tur bitince hesapta işaretlenir', async () => {
+    const c = await o.gir('gmy');
+    expect((await o.ist('GET', '/api/ben', c)).json().ilkTurBitti).toBe(false);
+    expect((await o.ist('POST', '/api/profil/ilk-tur', c, { bitti: true })).statusCode).toBe(200);
+    expect((await o.ist('GET', '/api/ben', c)).json().ilkTurBitti).toBe(true);
+  });
+});

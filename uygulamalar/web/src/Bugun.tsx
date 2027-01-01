@@ -714,7 +714,9 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
         const a = k.kategori === 'onay' || sira === 2 ? k.kimlik : `${k.tur}|${k.baslik}`; const i = ilkler.get(a);
         if (i) { tekrarSay.set(i.kimlik, (tekrarSay.get(i.kimlik) ?? 1) + 1); continue; }
         ilkler.set(a, k);
-        l.push({ k, sira, anahtar: k.kimlik, tur, dosya: dosyaYaz(k), is: isAdi(k), son: k.son_zaman ? <KartSonDurum k={k} yalin /> : <span className="si-yok">Süresiz</span>, dugme, icerik: icerik(k) });
+        // K33: açılış bekleyen ihbar 'İhbar' rozetiyle; ilk yanıtı verilmiş ihbarda (süre tamamlandı) son tarih yerine 'İlk Yanıt Verildi'
+        const ihbar = ihbarKartiMi(k) && sira !== 0;
+        l.push({ k, sira, anahtar: k.kimlik, tur: ihbar ? 'İhbar' : tur, dosya: dosyaYaz(k), is: isAdi(k), son: k.son_zaman ? <KartSonDurum k={k} yalin /> : <span className="si-yok">{ihbar ? 'İlk Yanıt Verildi' : 'Süresiz'}</span>, dugme, icerik: icerik(k) });
       }
     };
     ekle(acilKartlar, 'Acil', 0, (k) => <div className="acil-sar">{veri.onay.includes(k) ? <OnayKarti k={k} yenile={yenile} /> : <IslemKarti k={k} yenile={yenile} />}</div>);

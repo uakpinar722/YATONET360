@@ -81,19 +81,40 @@ export function IsBildirimKartlari({ ben }: { ben: Ben }) {
     window.addEventListener('is-hatirlatma', f); return () => window.removeEventListener('is-hatirlatma', f);
   }, []);
   const kapat = (id: string) => { kapaliYaz([...kapaliOku().filter((x) => x !== id), id]); setL((o) => o.filter((x) => x.kimlik !== id)); };
+  // K33 (U1-021): işi biten (kartı kapanan) iş kendiliğinden listeden kalkar; yoklamayla aynı aralıkta sorulur.
+  useEffect(() => {
+    const kartlar = l.map((x) => x.kart).filter((x): x is string => Boolean(x && /^[0-9a-f-]{36}$/i.test(x)));
+    if (!lgm || !kartlar.length) return undefined;
+    const sor = () => void fetch('/api/is/acik', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'x-yatonet': '1' }, body: JSON.stringify({ kartlar }) })
+      .then((y) => (y.ok ? y.json() as Promise<{ acik: string[] }> : Promise.reject(new Error(String(y.status)))))
+      .then((r) => { const acik = new Set(r.acik); const biten = l.filter((x) => x.kart && kartlar.includes(x.kart) && !acik.has(x.kart)).map((x) => x.kimlik); if (biten.length) { kapaliYaz([...kapaliOku(), ...biten]); setL((o) => o.filter((x) => !biten.includes(x.kimlik))); } })
+      .catch(() => { /* sessiz; sonraki turda yeniden */ });
+    const z = setInterval(sor, YOKLAMA_MS); const ilk = setTimeout(sor, 3000); return () => { clearInterval(z); clearTimeout(ilk); };
+  }, [l.map((x) => x.kimlik).join(','), lgm]);
+  // K33 (U1-076, U1-021): masaüstünde tek, daraltılabilir yığın; yeni iş gelince 8 saniye açık kalır, sonra sağ altta küçük sayaç düğmesine iner (içerik örtülmez).
+  // Telefonda alt menünün üstünde küçük sayaç rozeti; liste kendiliğinden açılmaz, dokununca açılır.
+  const [acik, setAcik] = useState(false); const enYeni = l[0]?.kimlik;
+  useEffect(() => { if (!enYeni || window.matchMedia?.('(max-width: 760px)').matches) return undefined; setAcik(true); const z = setTimeout(() => setAcik(false), 8000); return () => clearTimeout(z); }, [enYeni]);
+  useEffect(() => { document.body.classList.toggle('ib-var', l.length > 0); return () => document.body.classList.remove('ib-var'); }, [l.length > 0]);
   if (!l.length) return null;
+  const etiket = lgm ? 'Yeni İş' : 'Yeni Bildirim';
+  const baslikYaz = (x: YeniIs) => [isAdi(x.baslik), x.dosyaNo ? dosyaEt(x.dosyaNo, x.yat) : null].filter(Boolean).join(' · ');
   const fazla = l.length - GORUNEN;
-  return <div className="is-bildirim-yigin">
-    {l.slice(0, GORUNEN).map((x) => <div key={x.kimlik} className="is-bildirim" role="status" aria-live="polite">
-      <div className="ib-ust"><span className="ib-etiket">{x.sonTarih ? 'Hatırlatma' : lgm ? 'Yeni İş' : 'Yeni Bildirim'}</span>
-        <button type="button" className="ib-kapat" aria-label="Bildirimi Kapat" onClick={() => kapat(x.kimlik)}><span aria-hidden="true">×</span></button></div>
-      <div className="ib-baslik">{isAdi(x.baslik)}</div>
-      {x.dosyaNo && <div className="ib-satir">{dosyaEt(x.dosyaNo, x.yat)}</div>}
-      {x.sonTarih && <div className="ib-satir"><SonTarih zaman={x.sonTarih} kucuk /></div>}
-      {x.sonTarih ? null : x.digerRol ? <div className="ib-satir">Sizin diğer rolünüz: <b>{x.digerRol}</b></div>
-        : lgm && <div className="ib-satir">Gönderen: {x.gonderen ? [x.gonderen.rol, x.gonderen.ad ? `(${x.gonderen.ad})` : null].filter(Boolean).join(' ') || 'LGM' : 'YATONET 360 (otomatik)'}</div>}
-      <div className="ib-dugme"><button type="button" className="btn2 kucuk birincil" onClick={() => { iseGit(x); }}>{lgm ? 'İşe Git' : x.dosyaNo ? 'Dosyayı Aç' : 'Bildirimlere Git'}</button></div>
-    </div>)}
-    {fazla > 0 && <button type="button" className="btn2 kucuk birincil cerceve ib-fazla" onClick={() => window.dispatchEvent(new CustomEvent('sayfa-git', { detail: lgm ? 'ana' : 'bildirim' }))}>+{fazla} iş daha</button>}
+  return <div className={`is-bildirim-yigin${acik ? ' acik' : ''}`}>
+    <button type="button" className="ib-hap" aria-expanded={acik} onClick={() => setAcik(!acik)}>
+      <span className="ib-sayac">{l.length}</span><span className="ib-hap-metin">{etiket}</span><span className="ib-hap-son">{baslikYaz(l[0]!)}</span><span className="ib-ok" aria-hidden="true">{acik ? '▾' : '▴'}</span></button>
+    {acik && <div className="ib-liste">
+      {l.slice(0, GORUNEN).map((x) => <div key={x.kimlik} className="is-bildirim" role="status" aria-live="polite">
+        <div className="ib-ust"><span className="ib-etiket">{x.sonTarih ? 'Hatırlatma' : lgm ? 'Yeni İş' : 'Yeni Bildirim'}</span>
+          <button type="button" className="ib-kapat" aria-label="Bildirimi Kapat" onClick={() => kapat(x.kimlik)}><span aria-hidden="true">×</span></button></div>
+        <div className="ib-baslik">{isAdi(x.baslik)}</div>
+        {x.dosyaNo && <div className="ib-satir ib-dosya">{dosyaEt(x.dosyaNo, x.yat)}</div>}
+        {x.sonTarih && <div className="ib-satir"><SonTarih zaman={x.sonTarih} kucuk /></div>}
+        {x.sonTarih ? null : x.digerRol ? <div className="ib-satir">Sizin diğer rolünüz: <b>{x.digerRol}</b></div>
+          : lgm && <div className="ib-satir">Gönderen: {x.gonderen ? [x.gonderen.rol, x.gonderen.ad ? `(${x.gonderen.ad})` : null].filter(Boolean).join(' ') || 'LGM' : 'YATONET 360 (otomatik)'}</div>}
+        <div className="ib-dugme"><button type="button" className="btn2 kucuk birincil" onClick={() => { setAcik(false); iseGit(x); }}>{lgm ? 'İşe Git' : x.dosyaNo ? 'Dosyayı Aç' : 'Bildirimlere Git'}</button></div>
+      </div>)}
+      {fazla > 0 && <button type="button" className="btn2 kucuk birincil cerceve ib-fazla" onClick={() => { setAcik(false); window.dispatchEvent(new CustomEvent('sayfa-git', { detail: lgm ? 'ana' : 'bildirim' })); }}>+{fazla} iş daha</button>}
+    </div>}
   </div>;
 }

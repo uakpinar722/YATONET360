@@ -81,10 +81,10 @@ export async function izinKapsamda(db: Pool | PoolClient, kullanici: string, izi
 export function yetkiYollari(s: FastifyInstance, b: Baglam) {
   s.get('/ben', { preHandler: tamOturumGerekli(b, true) }, async (i) => {
     const o = i.oturum!;
-    const { rows } = await b.db.query(`SELECT tercih_dili FROM kullanici_hesabi WHERE kimlik = $1`, [o.kullanici]);
+    const { rows } = await b.db.query(`SELECT tercih_dili, ilk_tur_bitti FROM kullanici_hesabi WHERE kimlik = $1`, [o.kullanici]);
     return {
       kimlik: o.kullanici, adSoyad: o.adSoyad, grup: o.grup, dil: dilKodu(rows[0].tercih_dili), rizaBicimi: rizaBicimi(o.grup),
-      eksik: await eksikAdimlar(b.db, o.kullanici), roller: await kullaniciRolleri(b.db, o.kullanici), izinler: await kullaniciIzinleri(b.db, o.kullanici),
+      eksik: await eksikAdimlar(b.db, o.kullanici), roller: await kullaniciRolleri(b.db, o.kullanici), izinler: await kullaniciIzinleri(b.db, o.kullanici), ilkTurBitti: Boolean(rows[0].ilk_tur_bitti), // K33 (U1-020): tanıtım turu hesap başına bir kez
     };
   });
 

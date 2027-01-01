@@ -158,7 +158,7 @@ button:not(.secenek):not(.lnk) { text-align: center; }
 /* YG-1653: sayfa açıklaması ve ilk kullanım turu */
 .sayfa-aciklama { display: flex; gap: 8px; align-items: center; margin: 0 0 6px; }
 .soru-isareti { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--ciz, #c9c4b8); background: var(--krem, #fff); font-weight: 700; cursor: pointer; flex: none; }
-.ilk-tur { position: fixed; right: 16px; bottom: 16px; max-width: min(360px, calc(100vw - 32px)); background: #fff; border: 1px solid var(--ciz, #c9c4b8); border-radius: 12px; padding: 14px 16px; box-shadow: 0 6px 24px rgba(0,0,0,.15); z-index: 50; }
+.ilk-tur { position: fixed; right: 16px; bottom: 16px; max-width: min(360px, calc(100vw - 32px)); background: #fff; border: 1px solid var(--ciz, #c9c4b8); border-radius: 12px; padding: 14px 16px; box-shadow: 0 6px 24px rgba(0,0,0,.15); z-index: 9995; } /* K33 (U1-020): tur, sağ alttaki Yeni İş yığınının üstünde; Atla her zaman tıklanır */
 .ilk-tur p { margin: 6px 0 10px; }
 
 /* YG-1653 (3): telefonda işlem düğmesinin altında tek satır açıklama */
@@ -2959,7 +2959,13 @@ main details > .bolum:first-of-type, main .bolum:first-of-type, main .bolum.sira
 .is-gitti { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 9998; max-width: min(640px, calc(100vw - 32px)); padding: 12px 18px; border-radius: 12px; background: #1E6B34; color: #fff; font-size: 15px; box-shadow: 0 8px 24px rgba(22, 36, 66, .3); cursor: pointer; animation: anlik-gel .2s ease-out; }
 .is-gitti ul { margin: 6px 0 0; padding-left: 18px; }
 .is-gitti li + li { margin-top: 2px; }
-.is-bildirim-yigin { position: fixed; right: 16px; bottom: 16px; z-index: 9990; width: 320px; display: flex; flex-direction: column; gap: 10px; }
+.is-bildirim-yigin { position: fixed; right: 16px; bottom: 16px; z-index: 9990; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-width: calc(100vw - 32px); }
+/* K33 (U1-076, U1-021): tek, daraltılabilir yığın. Kapalıyken sağ altta küçük sayaç düğmesi; açılınca liste düğmenin üstünde. İçerik alanının altı düğme kadar boş bırakılır. */
+.ib-hap { display: inline-flex; align-items: center; gap: 8px; max-width: 340px; border: 0; border-radius: 999px; padding: 8px 14px; background: var(--lac); color: #fff; font-weight: 700; font-size: 14px; box-shadow: 0 4px 14px rgba(22, 36, 66, .25); cursor: pointer; }
+.ib-sayac { min-width: 22px; padding: 0 6px; border-radius: 999px; background: #fff; color: var(--lac); text-align: center; }
+.ib-hap-son { display: none; }
+.ib-liste { order: -1; display: flex; flex-direction: column; gap: 8px; width: 320px; max-height: calc(100vh - 180px); overflow-y: auto; }
+body.ib-var main { padding-bottom: 72px; }
 .is-bildirim { background: #fff; border: 1px solid var(--ciz); border-left: 5px solid var(--lac); border-radius: 10px; padding: 10px 12px 12px; box-shadow: 0 6px 18px rgba(22, 36, 66, .16); animation: ib-gel .2s ease-out; }
 .ib-ust { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .ib-etiket { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--brz-metin); }
@@ -2972,7 +2978,11 @@ main details > .bolum:first-of-type, main .bolum:first-of-type, main .bolum.sira
 .ib-fazla { align-self: flex-end; background: #fff; border-radius: 8px; padding: 6px 10px; box-shadow: 0 2px 8px rgba(22, 36, 66, .12); }
 @keyframes ib-gel { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
 @media (max-width: 760px) {
-  .is-bildirim-yigin { left: 0; right: 0; width: auto; bottom: calc(64px + env(safe-area-inset-bottom, 0px)); padding: 0 8px; gap: 6px; }
+  /* K33 (U1-076): telefonda alt menünün hemen üstünde küçük sayaç rozeti (sayı + Yeni İş); dokununca liste rozetin üstünde açılır. Üst alan, alt menü ve içerik örtülmez. */
+  .is-bildirim-yigin { right: 8px; left: auto; bottom: calc(72px + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - 16px); gap: 6px; }
+  .ib-hap { padding: 6px 12px; font-size: 13px; }
+  .ib-liste { width: calc(100vw - 16px); max-height: 60vh; }
+  body.ib-var main { padding-bottom: 56px; }
   .is-gitti { bottom: auto; top: 12px; animation: none; }
 }
 

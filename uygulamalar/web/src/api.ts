@@ -43,6 +43,7 @@ export interface Ben {
   kimlik: string; adSoyad: string; grup: string; izinler: string[]; dil: 'tr' | 'en'; rizaBicimi: 'ozel_gun' | 'pazarlama';
   eksik: ('kosullar' | 'aydinlatma' | 'izinler' | 'rehber' | 'egitim')[];
   roller: { kimlik: string; rol_adi: string; rol_sahibi_birim: string; kademe: string; atama_turu?: string }[];
+  /** K33 (U1-020): ilk kullanım turu hesapta bitmiş */ ilkTurBitti?: boolean;
 }
 /** BH-1: hatırlanan cihazda yanıt 'tamam' olur (kod sorulmaz); 'hatirlanabilir' ayrıcalıklı hesapta false. */
 export interface GirisYaniti { asama: 'kod' | 'tamam'; yontem: 'uygulama' | 'sms'; kurulumGerekli: boolean; smsAcik: boolean; hatirlanabilir?: boolean }
