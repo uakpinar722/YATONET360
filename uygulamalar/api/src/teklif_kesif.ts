@@ -6,7 +6,7 @@ import { izYaz } from './denetim.js';
 import { asamaKendiliginden, dosyaErisimi } from './dosya.js';
 import { rolId } from './ihbar.js';
 import { kartAc, kartlariKapat } from './is_motoru.js';
-import { A_SINIFI_BRANSLAR, asgariKabulSinifi, kaliteUzmaniAtamaGorevi } from './kalite.js';
+import { aSinifiKalemi, asgariKabulSinifi, kaliteUzmaniAtamaGorevi } from './kalite.js';
 import { gereklilikSatiriEkleKesif, kalitePlaniEkleKesif } from './kalite_arayuz.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { tutar } from './metin.js';
@@ -57,7 +57,7 @@ export async function maliyetBandi(db: Db, dosya: string, kod: string, maliyet: 
 
 /** YG-281: kalite kabul sınıfı alt sınırı; kalite planı kuralına ek olarak paketteki kartela kalemlerinin branşı da aranır (teklif henüz onaylanmamıştır). */
 export async function paketAsgariSinifi(db: Db, dosya: string, kodlar: string[]): Promise<{ sinif: 'A' | 'B' | null; neden: string | null }> {
-  if (kodlar.some((k) => A_SINIFI_BRANSLAR.includes(k.split('.')[0]!))) return { sinif: 'A', neden: 'taşıyıcı yapı, emniyet veya ana sistem işi' };
+  if (kodlar.some(aSinifiKalemi)) return { sinif: 'A', neden: 'taşıyıcı yapı, emniyet veya ana sistem işi' }; // KLT-A1: KOMPOZIT-01 yalnız yapısal alt kalemlerde
   return asgariKabulSinifi(db as PoolClient, dosya, null);
 }
 

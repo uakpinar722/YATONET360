@@ -617,7 +617,9 @@ describe('kabul sınıfı asgarisi (YG-281)', () => {
   it('Kritik risk veya taşıyıcı yapı işi A, Yüksek risk en az B ister', async () => {
     const { asgariKabulSinifi } = await import('../src/kalite.js');
     const sahte = (br: string[], on: string[]) => ({ query: (async (sql: string) => ({ rows: sql.includes('kartela_kodu') ? br.map((b) => ({ b })) : on.map((o) => ({ o })) })) as never });
-    expect((await asgariKabulSinifi(sahte(['KOMPOZIT-01'], []), 'x', 'Düşük')).sinif).toBe('A');
+    expect((await asgariKabulSinifi(sahte(['KOMPOZIT-01.02.03-01'], []), 'x', 'Düşük')).sinif).toBe('A'); // KLT-A1: laminat yenileme yapısal
+    expect((await asgariKabulSinifi(sahte(['KOMPOZIT-01.05.03-01'], []), 'x', 'Düşük')).sinif).toBeNull(); // KLT-A1: jelkot/yüzey işi A doğurmaz
+    expect((await asgariKabulSinifi(sahte(['CELIK-01.02.03-01'], []), 'x', 'Düşük')).sinif).toBe('A');
     expect((await asgariKabulSinifi(sahte(['BOYA-01'], ['Yüksek']), 'x', 'Düşük')).sinif).toBe('B');
     expect((await asgariKabulSinifi(sahte([], ['Kritik']), 'x', null)).sinif).toBe('A');
     expect((await asgariKabulSinifi(sahte([], ['Orta']), 'x', 'Orta')).sinif).toBeNull();

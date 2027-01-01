@@ -58,10 +58,17 @@ export function sinifEngeli(sinif: string, kabulSinifi: string | null, hasarOnem
 /** YG-281, V-1115: kalite planı kabul sınıfı hasar önemine göre asgari sınıfın altına indirilemez. Taşıyıcı yapı (gövde), emniyet (yangın) ve ana sistem
  * (makine, tahrik, manevra) branşlı onaylı kalem, Kritik önemli bulgu veya Kritik risk A; Yüksek önem veya risk en az B ister (A en yüksek). */
 export const A_SINIFI_BRANSLAR = ['CELIK-01', 'ALUMINYUM-01', 'METAL-01', 'KOMPOZIT-01', 'AHSAP-01', 'YANGIN-01', 'MAKINE-01', 'TAHRIK-01', 'MANEVRA-01'];
+/**
+ * KLT-A1 A (CEO 01.01.2027): KOMPOZIT-01 altında yalnız yapısal/taşıyıcı alt kalemler asgari A doğurur: 01.02 Laminat ve çekirdek yenileme, 01.03 Vakum uygulaması
+ * ve kür kontrolü, 01.04 Kompozit yapısal güçlendirme. 01.01 teşhis ve 01.05 jel kaplama ve görünür yüzey onarımı (dolgu, renk, son kat, polisaj) A doğurmaz.
+ * Diğer A branşlarında kural aynen branş düzeyindedir.
+ */
+export const KOMPOZIT_YAPISAL = ['KOMPOZIT-01.02', 'KOMPOZIT-01.03', 'KOMPOZIT-01.04'];
+export const aSinifiKalemi = (kod: string): boolean => { const br = kod.split('.')[0]!; return br === 'KOMPOZIT-01' ? KOMPOZIT_YAPISAL.some((p) => kod.startsWith(`${p}.`)) : A_SINIFI_BRANSLAR.includes(br); };
 export async function asgariKabulSinifi(db: { query: PoolClient['query'] }, dosya: string, risk: string | null): Promise<{ sinif: 'A' | 'B' | null; neden: string | null }> {
-  const br = (await db.query(`SELECT DISTINCT split_part(k.kartela_kodu, '.', 1) b FROM fiyat_teklifi_kalemi k JOIN fiyat_teklifi t ON t.kimlik = k.teklif_ref WHERE t.dosya_ref = $1 AND k.onay_durumu = 'Onaylandı' AND k.kartela_kodu IS NOT NULL`, [dosya])).rows.map((r) => r.b as string);
+  const br = (await db.query(`SELECT DISTINCT k.kartela_kodu b FROM fiyat_teklifi_kalemi k JOIN fiyat_teklifi t ON t.kimlik = k.teklif_ref WHERE t.dosya_ref = $1 AND k.onay_durumu = 'Onaylandı' AND k.kartela_kodu IS NOT NULL`, [dosya])).rows.map((r) => r.b as string); // KLT-A1: kalem kodu düzeyinde
   const on = new Set((await db.query(`SELECT DISTINCT hasar_onem_derecesi o FROM bulgu WHERE dosya_ref = $1`, [dosya])).rows.map((r) => r.o as string));
-  if (br.some((x) => A_SINIFI_BRANSLAR.includes(x))) return { sinif: 'A', neden: 'taşıyıcı yapı, emniyet veya ana sistem işi' };
+  if (br.some(aSinifiKalemi)) return { sinif: 'A', neden: 'taşıyıcı yapı, emniyet veya ana sistem işi' };
   if (on.has('Kritik') || risk === 'Kritik') return { sinif: 'A', neden: 'Kritik önem veya risk' };
   if (on.has('Yüksek') || risk === 'Yüksek') return { sinif: 'B', neden: 'Yüksek önem veya risk' };
   return { sinif: null, neden: null };

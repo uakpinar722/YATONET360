@@ -344,13 +344,13 @@ const DENEME: [string, string, string, string, string, string, boolean][] = [
 ];
 
 /**
- * F5/AÇ-K5 (CEO 27.12.2026): mevcut kartela kalemleri bugünkü kelime listesiyle (uyum.ts kelimeIzinGerektirir) "İzin Gerektirir" olarak bir kez işaretlenir
+ * F5/AÇ-K5 (CEO 27.12.2026), İZN-1 A (CEO 01.01.2027): kartela kalemleri veri/kartela_izin_gerektirir.tsv listesiyle (yalnız yasal izin gerektiren işler) "İzin Gerektirir" olarak bir kez işaretlenir
  * (sema_gocu 'ack5_kartela_izin_isareti'); tekrar çalıştırılınca hiçbir kaleme dokunmaz ve null döner. Sonrasını kartela yetkilisi Kartela Maliyetleri ekranında yönetir.
  */
 export async function ack5KartelaIzinIsareti(c: Pick<pg.Client, 'query'>): Promise<{ kalem: number; satir: number } | null> {
   if ((await c.query(`SELECT 1 FROM sema_gocu WHERE dosya = 'ack5_kartela_izin_isareti'`)).rowCount) return null;
-  const { kelimeIzinGerektirir } = await import('../src/uyum.js');
-  const kodlar = [...new Set((await c.query(`SELECT kod, islem FROM kartela_kalemi`)).rows.filter((r) => kelimeIzinGerektirir(r.islem)).map((r) => r.kod as string))];
+  // İZN-1: kelime kuralı pasta-cila, zımpara, muayene ve "enerji kaynağı" gibi kalemleri de işaretliyordu; kaynak artık onaylı liste.
+  const kodlar = [...new Set(readFileSync(join(KOK, 'veri', 'kartela_izin_gerektirir.tsv'), 'utf8').split(/\r?\n/).slice(1).map((s) => s.split('\t')[0]!.trim()).filter(Boolean))];
   const satir = kodlar.length ? (await c.query(`UPDATE kartela_kalemi SET izin_gerektirir = true WHERE kod = ANY($1) AND NOT izin_gerektirir`, [kodlar])).rowCount ?? 0 : 0;
   await c.query(`INSERT INTO sema_gocu (dosya) VALUES ('ack5_kartela_izin_isareti')`);
   console.log(`AÇ-K5: ${kodlar.length} kartela kalemi (${satir} sürüm satırı) "İzin Gerektirir" olarak işaretlendi`);

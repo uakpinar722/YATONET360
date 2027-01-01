@@ -1,0 +1,27 @@
+kod	islem	izin_gerekcesi
+ALUMINYUM-01.01.03-01	Alüminyum plaka kesim, büküm ve kaynak ağzı hazırlığı	Sıcak iş: kesim ve kaynak ağzı taşlaması kıvılcım çıkarır (sıcak iş izni).
+ALUMINYUM-01.01.03-02	Alüminyum profil kesim, büküm ve kaynak ağzı hazırlığı	Sıcak iş: kesim ve kaynak ağzı taşlaması (sıcak iş izni).
+ALUMINYUM-01.02.03-02	Görünür alüminyum kaynak dikişinin taşlanıp düzlenmesi	Sıcak iş: taşlama kıvılcım çıkarır.
+ALUMINYUM-01.03.04-01	Alüminyum korozyon bölgesi temizliği ve kaynak dolgusu	Sıcak iş: kaynak dolgusu.
+CELIK-01.02.03-01	Çelik gövde sacı yenileme (kesme, şekillendirme, kaynak)	Sıcak iş ve yapısal müdahale (sıcak iş izni; gerekirse klas onayı).
+CELIK-01.02.05-01	Kaynak ağzı açma (pah kırma)	Sıcak iş: oksijen kesim veya taşlama.
+CELIK-01.03.02-01	Çelik gövde kaynağı (onaylı kaynak yöntemiyle)	Sıcak iş ve yapısal kaynak.
+CELIK-01.03.02-02	Görünür kaynak dikişinin taşlanıp yüzeyle düzlenmesi	Sıcak iş: taşlama.
+CELIK-01.03.03-01	Kusurlu kaynağın oyulup yeniden kaynaklanması	Sıcak iş: karbon ark oyma ve kaynak.
+CELIK-01.04.01-02	Kapalı alan gözcüsü ve sıcak iş yangın nöbeti	Sıcak iş izninin parçası (yangın nöbeti).
+METAL-01.01.03-02	Metal parçanın kaynak veya cıvatayla birleştirilmesi	Kaynakla birleştirmede sıcak iş (cıvatalı yapılırsa izin kanıtı gerekmez; kanıt kontrolünde belirtilir).
+METAL-01.03.03-01	Metal boru parçası imalatı (kesme, bükme, kaynak)	Sıcak iş: kesme ve kaynak.
+SUALTI-01.04.03-01	Zehirli boya (antifouling) uygulaması (kat başına)	Tehlikeli madde ve tehlikeli atık (çevre ve tesis izni).
+SUALTI-02.01.02-01	Dalış öncesi pervane ve deniz suyu emiş emniyeti	Dalış operasyonunun parçası (liman başkanlığı dalış izni).
+SUALTI-02.01.03-01	Dalgıçla su altı video ve fotoğraf incelemesi	Dalış operasyonu (liman başkanlığı dalış izni).
+SUALTI-02.02.01-01	Dalgıçla pervane ve şaft hasar muayenesi	Dalış operasyonu (dalış izni).
+SUALTI-02.02.02-03	Pervanenin dalgıçla su altında temizliği	Dalış operasyonu (dalış izni).
+SUALTI-02.02.03-01	Dalgıçla dümen ve thruster tüneli muayenesi	Dalış operasyonu (dalış izni).
+SUALTI-02.02.03-02	Baş/kıç itici (thruster) tünelinin dalgıçla temizliği	Dalış operasyonu (dalış izni).
+SUALTI-02.03.02-01	Deniz suyu emiş ızgarasının dalgıçla dıştan temizliği	Dalış operasyonu (dalış izni).
+SUALTI-02.03.03-01	Su altı açıklığının geçici körlenmesi (dalgıçla tapa/kapak)	Dalış operasyonu (dalış izni).
+SUALTI-02.04.01-01	Su altı anotlarının dalgıçla kontrolü (fotoğraf ve aşınma ölçümü)	Dalış operasyonu (dalış izni).
+SUALTI-02.04.01-03	Su altında anot değişimi (tekne suda, dalgıçla)	Dalış operasyonu (dalış izni).
+SUALTI-02.04.02-01	Su altı gövde (karina) temizliği, tekne suda, dalgıçla	Dalış operasyonu (dalış izni; su altı temizliğinde liman çevre kuralları).
+SUALTI-02.04.03-01	Su altı gövdede korozyon ve boya kusuru taraması (dalgıçla, konumlu)	Dalış operasyonu (dalış izni).
+TAHRIBATSIZMUAYENE-01.01.04-02	Radyografik kaynak muayenesi (RT, film çekimi)	Radyasyon kaynağı kullanımı (radyasyon güvenliği izni ve çalışma alanı kısıtı).

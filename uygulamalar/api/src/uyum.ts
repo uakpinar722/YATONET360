@@ -45,8 +45,11 @@ export async function uyumEngeli(db: Db, olay: string, nesneTuru: string, nesne:
   return null;
 }
 
-/** İş emri kapsamından uyum olayı: dalış, sıcak iş ve benzeri işler (MUM-047, MUM-048, MUM-054). */
-export const isEmriUyumOlaylari = (kapsam: string) => { const o: string[] = []; if (/dal[ıi]ş|dalg[ıi]ç|sualt/i.test(kapsam)) o.push('is_emri_dalis'); if (/s[ıi]cak iş|kaynak|antifouling|z[ıi]mpara/i.test(kapsam)) o.push('is_emri_sicak'); return o; };
+/**
+ * İş emri kapsamından uyum olayı: dalış, sıcak iş ve benzeri işler (MUM-047, MUM-048, MUM-054). Kartela kalemi işaretle tanınır; bu kelime kuralı yalnız kartela dışı serbest satırda yedektir.
+ * İZN-1 (CEO 01.01.2027): zımpara sıcak iş sayılmaz; "kaynak" enerji/su kaynağı anlamında (kaynak geçiş, kaynak kilitleme, kaynak ve yayılım) eşleşmez.
+ */
+export const isEmriUyumOlaylari = (kapsam: string) => { const o: string[] = []; if (/dal[ıi]ş|dalg[ıi]ç|sualt/i.test(kapsam)) o.push('is_emri_dalis'); if (/s[ıi]cak iş|antifouling/i.test(kapsam) || /kayna[kğ](?!\s*(geçiş|kilit|ve yayılım))/i.test(kapsam)) o.push('is_emri_sicak'); return o; };
 
 /** AÇ-K5 (CEO 27.12.2026): bugünkü kelime kuralı; kartela dışı serbest satırlarda yedek tespit ve kurulumdaki bir kezlik kartela işaretlemesi bununla yapılır. */
 export const kelimeIzinGerektirir = (metin: string) => isEmriUyumOlaylari(metin).length > 0;

@@ -17,11 +17,16 @@ beforeAll(async () => { o = await ortamKur('yatonet360_test_f5_izin', KADRO); },
 afterAll(async () => { await o.kapat(); });
 
 describe('AÇ-K5: kurulumda bir kezlik işaretleme', () => {
-  it('kelime listesine uyan kalemler işaretli, uymayanlar işaretsiz; işaretleme kaydı düşer', async () => {
+  it('İZN-1: onaylı listedeki (veri/kartela_izin_gerektirir.tsv) kalemler işaretli, diğerleri işaretsiz; işaretleme kaydı düşer', async () => {
+    const { readFileSync } = await import('node:fs'); const { join } = await import('node:path');
+    const liste = new Set(readFileSync(join(import.meta.dirname, '..', '..', '..', 'veri', 'kartela_izin_gerektirir.tsv'), 'utf8').split(/\r?\n/).slice(1).map((s) => s.split('\t')[0]!.trim()).filter(Boolean));
     const l = (await o.sup.query(`SELECT kod, islem, izin_gerektirir FROM kartela_kalemi`)).rows as { kod: string; islem: string; izin_gerektirir: boolean }[];
     const isaretli = l.filter((x) => x.izin_gerektirir);
     expect(isaretli.length).toBeGreaterThan(0);
-    for (const x of l) expect(x.izin_gerektirir, x.kod).toBe(kelimeIzinGerektirir(x.islem));
+    for (const x of l) expect(x.izin_gerektirir, x.kod).toBe(liste.has(x.kod));
+    expect(kelimeIzinGerektirir('Son kat boyada zımpara ve polisaj (pasta-cila)')).toBe(false); // İZN-1: zımpara sıcak iş değildir
+    expect(kelimeIzinGerektirir('Enerji yönetim sistemi kaynak geçiş ve arıza testi')).toBe(false); // enerji kaynağı
+    expect(kelimeIzinGerektirir('Çelik gövde kaynağı')).toBe(true);
     expect((await o.sup.query(`SELECT 1 FROM sema_gocu WHERE dosya = 'ack5_kartela_izin_isareti'`)).rowCount).toBe(1);
   });
   it('tekrar çalıştırılınca hiçbir kaleme dokunmaz (elle kaldırılan işaret geri gelmez)', async () => {
