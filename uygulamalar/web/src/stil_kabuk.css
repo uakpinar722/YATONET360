@@ -2275,6 +2275,31 @@ label .istege-bagli { margin-left: 4px; font-size: 12.5px; font-weight: 500; col
 .kl-metin { font-size: 14.5px; color: #3F3F3F; text-align: left; min-width: 0; }
 .kl-dugme { margin: 0; white-space: nowrap; }
 @media (max-width: 560px) { .kl-satir { grid-template-columns: 1fr; row-gap: 4px; } .kl-bas { white-space: normal; } .kl-dugme { width: 100%; } }
+/* SDE-1 A (CEO 01.01.2027): Bugün Sıradaki İşlerim tek listesi. Sütunlar: tür rozeti, dosya no (yat adı) ve iş adı, son tarih, tek düğme; satırlar zebra,
+   sütun başlıkları ortalı (başlık ve tarih). İlk satır Sıradaki İş olarak lacivert kenarlı; açılan satırın kartı satırın altında tam genişlikte. 390 px'te alt alta. */
+.si-liste { list-style: none; margin: 6px 0 0; padding: 0; background: #fff; border: 1px solid #E6DFD3; border-left: 4px solid var(--brz); border-radius: 10px; overflow: hidden; }
+.si-satir { display: grid; grid-template-columns: 84px minmax(0, 1fr) 150px 110px; column-gap: 14px; align-items: center; padding: 8px 14px; }
+.si-satir + .si-satir { border-top: 1px solid #EFE8DC; }
+.si-satir:nth-child(odd):not(.si-baslik) { background: #FBF9F5; }
+.si-baslik { padding-top: 6px; padding-bottom: 6px; background: #F4EFE6; font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--brz-metin); }
+.si-baslik > span:nth-child(3) { text-align: center; }
+.si-tur { display: flex; justify-content: flex-start; }
+.si-govde { display: grid; gap: 2px; min-width: 0; text-align: left; }
+.si-et { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--lac); }
+.si-dosya { color: var(--lac); font-size: 13.5px; }
+.si-is { font-size: 14.5px; color: #3F3F3F; }
+.si-son { text-align: center; font-size: 13.5px; }
+.si-son .kart-son { white-space: nowrap; }
+.si-yok { color: #8A8A8A; font-size: 13px; }
+.sil-dugme { margin: 0; white-space: nowrap; justify-self: end; min-width: 92px; }
+.si-satir.si-sirada { box-shadow: inset 4px 0 0 var(--lac); }
+.si-satir.si-sirada .si-is { font-size: 15.5px; color: var(--lac); font-weight: 600; }
+.si-satir.si-acik { background: #F7F4EE; }
+.si-icerik { grid-column: 1 / -1; margin-top: 8px; }
+.si-icerik > .ozet, .si-icerik > .acil-sar > .ozet { margin: 0; }
+.sira-isler + section, .sira-isler { margin-bottom: 4px; }
+@media (max-width: 560px) { .si-satir { grid-template-columns: auto minmax(0, 1fr); row-gap: 6px; } .si-baslik { display: none; } .si-son { grid-column: 2; text-align: left; } .sil-dugme { grid-column: 1 / -1; width: 100%; justify-self: stretch; } }
+
 /* BAY-1 ve SAD-1 (CEO 30.12.2026): Bu Aşamada Yapılacaklar iş listesi; ilk satır "Sıradaki Adım" olarak belirgin kart. */
 .is-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .is-satir { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; align-items: center; padding: 10px 14px; background: #fff; border: 1px solid #E6DFD3; border-left: 4px solid #C9C2B6; border-radius: 10px; }
@@ -3022,3 +3047,4 @@ main details > .bolum:first-of-type, main .bolum:first-of-type, main .bolum.sira
 /* S2-047 (K28): firma Kullanıcılar tablosunda işlev kutuları satırda yan yana ve aynı hizada */
 .kull-islev { display: flex; flex-wrap: wrap; gap: .3rem .5rem; align-items: center; }
 .kull-islev label.kutu { width: auto; margin: 0; padding: .2rem .55rem; align-items: center; }
+.si-icerik .kart-bas { display: none; } /* SDE-1: satır zaten dosya no, iş adı ve son tarihi yazar; açılan kartta başlık tekrarlanmaz */

@@ -43,6 +43,7 @@ import { Katilimcilar } from './Katilimcilar';
 import { IlkOn, KapaliBolum, OturumBaglami, SiradakiAdim, TekSatirBolum, bolumeGit, mfMakami, sayfayaGit, useIlkOn } from './SiradakiAdim';
 import { OrtakKararAyrinti, OrtakKararYolu, type OrtakDurum } from './OrtakKarar';
 import { asilIsSayfasi, vekaletRolAdlari } from './menuKurgusu';
+import { SiradakiIslerim, type IsTuru, type SiraIsi } from './SiradakiIslerim';
 export { Bos };
 
 export interface Kart {
@@ -131,7 +132,8 @@ function KartOzet({ k }: { k: Kart }) {
 const gosterimDuzeni = (x: string) => (/\p{L}/u.test(x) && x === x.toLocaleUpperCase('tr') ? x.charAt(0) + x.slice(1).toLocaleLowerCase('tr') : x);
 
 /** KRT-2 A: başlık satırının sağında tek durum: gecikmişse kırmızı "⏱ n gün gecikti" (24 saatten azsa "n sa gecikti"), değilse "Son: gg.aa ss:dd"; son tarih yoksa hiçbiri. */
-function KartSonDurum({ k }: { k: Kart }) {
+/** SDE-1: yalin verilirse "Son:" öneki yazılmaz (Sıradaki İşlerim listesinin Son Tarih sütunu). */
+function KartSonDurum({ k, yalin = false }: { k: Kart; yalin?: boolean }) {
   useSaat(60_000);
   if (!k.son_zaman) return null;
   const t = new Date(k.son_zaman); if (Number.isNaN(t.getTime())) return null;
@@ -139,7 +141,7 @@ function KartSonDurum({ k }: { k: Kart }) {
   if (k.gecikmis || gecen > 0) { const sa = Math.max(1, Math.floor(Math.max(gecen, 0) / 3_600_000)); const y = sa >= 24 ? `${Math.floor(sa / 24)} gün` : `${sa} sa`;
     return <span className="kart-son ks-gec" title={`Son Tarih: ${tam}${k.sure_notu ? ` · ${k.sure_notu}` : ''}`}><span aria-hidden="true">⏱ </span>{y} gecikti</span>; }
   const kisa = t.toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: TZ }).replace(',', '');
-  return <span className={`kart-son${-gecen <= 24 * 3_600_000 || k.yaklasan ? ' ks-yakin' : ''}`} title={`Son Tarih: ${tam}${k.sure_notu ? ` · ${k.sure_notu}` : ''}`}>Son: {kisa}</span>;
+  return <span className={`kart-son${-gecen <= 24 * 3_600_000 || k.yaklasan ? ' ks-yakin' : ''}`} title={`Son Tarih: ${tam}${k.sure_notu ? ` · ${k.sure_notu}` : ''}`}>{yalin ? kisa : <>Son: {kisa}</>}</span>;
 }
 
 function KartUst({ k, sayac = true }: { k: Kart; sayac?: boolean }) {
@@ -427,7 +429,8 @@ export function KonumSeridi() { // KNM-1: Bugün sayfasında kullanılmaz
 
 /** YG-169: Direktör, GMY ve CEO, sırası gelmeyen işi gerekçeyle öne alabilir; atlanan kademeler bilgilenir. */
 /** EKS-3 (CEO 20.12.2026): silsilede bekleyen aynı türden kayıtlar tek satırda sayıyla gruplanır (ör. "Bilgi Değişikliği · 5 Kayıt"); kayıtlar grup açılınca listelenir. */
-function SilsileGruplari({ l, yenile }: { l: (Kart & { makam?: string })[]; yenile: () => void }) {
+/** SDE-1: Bugün'de silsile kayıtları Sıradaki İşlerim satırlarındadır; gruplu görünüm başka ekranlar için dışa açık kalır. */
+export function SilsileGruplari({ l, yenile }: { l: (Kart & { makam?: string })[]; yenile: () => void }) {
   const gruplar = [...l.reduce((m, k) => m.set(k.tur, [...(m.get(k.tur) ?? []), k]), new Map<string, (Kart & { makam?: string })[]>())];
   return <>{gruplar.map(([tur, kl]) => <details key={tur} className="silsile-grup"><summary><span className="oz-bas">{kodsuz(tur)}</span><span className="oz-ek">{kl.length} Kayıt</span></summary>
     {kl.map((k) => <KademeAtla key={k.kimlik} k={k} yenile={yenile} />)}</details>)}</>;
@@ -480,13 +483,14 @@ const kartKimligi = (k: Kart) => k.kimlik;
  * ESK-1 A (CEO 30.12.2026): Gecikmiş Dosya İşleri yalnız bilgidir (işlem kart sahibinde); ortak bilgi görünümüyle. Satırda Dosyaya Git (kartın hedef bölümü varsa oraya)
  * ve Sorumluya Hatırlat (kart başına 24 saatte bir; sonra "Hatırlatıldı (saat)") küçük bağlantılardır.
  */
-function GecikmisDosyaIsleri({ l, id }: { l: Kart[]; id: string }) {
+/** SDE-1: ic verilirse kutu çizilmez; Sıradaki İşlerim satırı açılınca yalnız satırın düğmeleri (Dosyaya Git, Sorumluya Hatırlat) ve bilgi satırı görünür. */
+function GecikmisDosyaIsleri({ l, id, ic = false }: { l: Kart[]; id?: string; ic?: boolean }) {
   const [h, setH] = useState<Record<string, string>>({}); const [m, setM] = useState('');
   const roller = [...new Set(l.map((k) => k.sahip_rol_adi).filter((x): x is string => Boolean(x)))];
   const saat = (z: string) => new Date(z).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: TZ }).replace(',', '');
   const git = (k: Kart) => { const no = kartDosyaNo(k) ?? k.dosya_no ?? null; const hd = KART_HEDEFI[k.tur]; if (no) { if (hd && hd[0] === 'dosya') konumaGit('dosya', hd[1], no); else window.dispatchEvent(new CustomEvent('dosya-git', { detail: no })); } };
   const hatirlat = (k: Kart) => { setM(''); void istek<{ hatirlatma: string }>(`/is/${k.kimlik}/hatirlat`, {}).then((r) => setH({ ...h, [k.kimlik]: r.hatirlatma })).catch((e) => { const z = (e as { hatirlatma?: string }).hatirlatma; if (z) setH({ ...h, [k.kimlik]: z }); setM((e as Error).message); }); };
-  return <KapaliBolum b="Gecikmiş Dosya İşleri" id={id} bilgi={roller.length === 1 ? roller[0] : 'kartın sorumlu rolü'} sayi={`${l.length} gecikmiş dosya işi`}>
+  const govde = <>
     {m && <div className="hata" role="alert">{m}</div>}
     {/* Bugün sadeleştirme (CEO 30.12.2026): tablo yerine KRT-2 kartlarıyla aynı dilde sıkı satırlar: solda iş adı, altında "İşlem: rol" ve gecikme durumu; sağda Dosyaya Git ve Sorumluya Hatırlat. */}
     <ul className="gecikmis-satirlar">{l.map((k) => { const z = h[k.kimlik] ?? k.hatirlatma_zamani ?? null; const yeni = z && Date.now() - new Date(z).getTime() < 24 * 3_600_000;
@@ -494,7 +498,8 @@ function GecikmisDosyaIsleri({ l, id }: { l: Kart[]; id: string }) {
         <span className="gs-meta">{k.son_zaman && <SonTarih zaman={k.son_zaman} etiket="" kucuk />}{k.sahip_rol_adi && <span className="bilgi-islem">İşlem: {k.sahip_rol_adi}</span>}</span></div>
         <span className="gs-dugmeler"><button type="button" className="btn2 kucuk git" onClick={() => git(k)}>Dosyaya Git</button>{yeni ? <span className="bilgi-islem">Hatırlatıldı ({saat(z!)})</span> : <button type="button" className="btn2 kucuk ertele cerceve" aria-label={`Sorumluya hatırlat: ${kartBaslik(k.baslik)}`} onClick={() => hatirlat(k)}>Sorumluya Hatırlat</button>}</span></li>; })}</ul>
     <DurumSatiri tur="bilgi" bas="Bu işler süresinde tamamlanmadığı için size bildirildi." islem={roller.length === 1 ? roller[0] : 'kartın sorumlu rolü'}>İşlemi kartın sorumlusu yapar; Sorumluya Hatırlat ile öncelikli not gönderebilirsiniz.</DurumSatiri>
-  </KapaliBolum>;
+  </>;
+  return ic ? govde : <KapaliBolum b="Gecikmiş Dosya İşleri" id={id} bilgi={roller.length === 1 ? roller[0] : 'kartın sorumlu rolü'} sayi={`${l.length} gecikmiş dosya işi`}>{govde}</KapaliBolum>;
 }
 
 /** EKS-6 (CEO 19.12.2026): Muhasebe ve Finans sekmelerinde o sekmenin iş kartları; Bugün sayfasındaki kartın aynısıdır (onay kartı onay, diğerleri işlem kartı). */
@@ -591,7 +596,8 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
   // GMYB-T1, T2 (CEO 21.12.2026): toplantılar takvimdedir; sayfada kartı duran işin son zamanı takvimde tekrarlanmaz.
   const takvimL = lgm && !ceo && !aranan ? takvimSatirlari(veri, gorulen) : [];
   // EKS-2b: Takvime Aktar, Süre Uyarıları kutusu boş kalınca (süreli işler yukarıdaki kutularda) Takvim başlığında, o da yoksa süreli işin gösterildiği ilk kutuda.
-  const takvimKutusu = sureT.length ? 'sure' : takvimL.length ? 'takvim' : !sureU.length ? null : acilKartlar.length ? 'acil' : onayT.length ? 'onay' : islemT.length ? 'islem' : gorevT.length ? 'gorev' : null;
+  // SDE-1 (CEO 01.01.2027): iş kutuları tek Sıradaki İşlerim listesinde; Takvime Aktar süreli iş varsa listenin başlığında, yoksa Takvim başlığında.
+  const takvimKutusu = sureT.length ? 'liste' : takvimL.length ? 'takvim' : sureU.length ? 'liste' : null;
   const kartGoster = (k: Kart) => (onayMi(k) ? <OnayKarti key={k.kimlik} k={k} yenile={yenile} /> : <IslemKarti key={k.kimlik} k={k} yenile={yenile} />);
   const ilkKart = (l: Kart[]) => aciliyetSirasi(l)[0]!;
   const ilk = (l: Kart[]) => { const b = kartBaslik(ilkKart(l).baslik); return /^(Form Bekleniyor|Onay Bekliyor): /u.test(b) ? isCumlesi(b, true).cumle : b; }; // SAD-1: teknik satır adı düz cümle
@@ -603,16 +609,16 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
     (ust.devir ?? 0) > 0 ? { metin: 'Size devredilen nöbeti devralmanız bekleniyor. Açık olayları okuyup Devraldım deyiniz.', dugme: 'Nöbet Devrine Git', hedef: 'bugun-acil', acil: true }
     : (ust.cagri ?? 0) > 0 ? { metin: 'Size yükselen nöbet çağrısı var. Arayana dönüp görüşme notunu yazınız.', dugme: 'Çağrıya Git', hedef: 'bugun-acil', acil: true }
     : (ust.olay ?? 0) > 0 ? { metin: 'Olay yöneticisi olduğunuz açık olay var. Bilgilendirilecek makamları bilgilendiriniz.', dugme: 'Olaya Git', hedef: 'bugun-acil', acil: true }
-    : acilKartlar.length > 0 ? { metin: `Kritik öncelikli ${acilKartlar.length} işiniz var. Önce bunu sonuçlandırınız: ${ilk(acilKartlar)}`, dugme: 'Acil İşe Git', hedef: 'bugun-acil', acil: true, kart: ilkKart(acilKartlar).kimlik }
-    : onayT.length > 0 ? (kontrol ? { metin: `Kontrolünüzü bekleyen ${onayT.length} kayıt var. Sıradaki: ${ilk(onayT)}`, dugme: 'Kontrole Git', hedef: 'bugun-onay', kart: ilkKart(onayT).kimlik } : { metin: `Onayınızı bekleyen ${onayT.length} kayıt var. Sıradaki: ${ilk(onayT)}`, dugme: 'Onaya Git', hedef: 'bugun-onay', kart: ilkKart(onayT).kimlik })
-    : islemT.length > 0 ? { metin: `İşleminizi bekleyen ${islemT.length} kayıt var. Sıradaki: ${ilk(islemT)}`, dugme: 'İşleme Git', hedef: 'bugun-islem', kart: ilkKart(islemT).kimlik }
+    : acilKartlar.length > 0 ? { metin: `Kritik öncelikli ${acilKartlar.length} işiniz var. Önce bunu sonuçlandırınız: ${ilk(acilKartlar)}`, dugme: 'Acil İşe Git', hedef: 'bugun-isler', acil: true, kart: ilkKart(acilKartlar).kimlik }
+    : onayT.length > 0 ? (kontrol ? { metin: `Kontrolünüzü bekleyen ${onayT.length} kayıt var. Sıradaki: ${ilk(onayT)}`, dugme: 'Kontrole Git', hedef: 'bugun-isler', kart: ilkKart(onayT).kimlik } : { metin: `Onayınızı bekleyen ${onayT.length} kayıt var. Sıradaki: ${ilk(onayT)}`, dugme: 'Onaya Git', hedef: 'bugun-isler', kart: ilkKart(onayT).kimlik })
+    : islemT.length > 0 ? { metin: `İşleminizi bekleyen ${islemT.length} kayıt var. Sıradaki: ${ilk(islemT)}`, dugme: 'İşleme Git', hedef: 'bugun-isler', kart: ilkKart(islemT).kimlik }
     // EKSD-28 (CEO 22.12.2026): süresi geçmiş iş "Süresi geçen" diye yazılır ve önce gelir. EKSD-26: Teknik Müdürde atama bekleyen dosyalar da Sıradaki Adımınızdadır.
-    : sureGec.length > 0 ? { metin: `Süresi geçen ${sureGec.length} işiniz var${sureU.length > sureGec.length ? ` (süresi yaklaşan ${sureU.length - sureGec.length})` : ''}. En eskisi: ${ilk(sureGec)}`, dugme: 'Süre Uyarısına Git', hedef: 'bugun-sure', acil: true, kart: ilkKart(sureGec).kimlik }
+    : sureGec.length > 0 ? { metin: `Süresi geçen ${sureGec.length} işiniz var${sureU.length > sureGec.length ? ` (süresi yaklaşan ${sureU.length - sureGec.length})` : ''}. En eskisi: ${ilk(sureGec)}`, dugme: 'Süre Uyarısına Git', hedef: 'bugun-isler', acil: true, kart: ilkKart(sureGec).kimlik }
     : (ust.atama ?? 0) > 0 ? { metin: `Teknik atama bekleyen ${ust.atama} dosya var${sureU.length ? `; ayrıca süresi yaklaşan ${sureU.length} işiniz var` : ''}. Atama Bekleyenler listesinden ekibi atayınız.`, dugme: 'Atamaya Git', hedef: 'bugun-atama' }
-    : sureU.length > 0 ? { metin: `Süresi yaklaşan ${sureU.length} işiniz var. En yakını: ${ilk(sureU)}`, dugme: 'Süre Uyarısına Git', hedef: 'bugun-sure', kart: ilkKart(sureU).kimlik }
+    : sureU.length > 0 ? { metin: `Süresi yaklaşan ${sureU.length} işiniz var. En yakını: ${ilk(sureU)}`, dugme: 'Süre Uyarısına Git', hedef: 'bugun-isler', kart: ilkKart(sureU).kimlik }
     : (ust.egitim ?? 0) > 0 ? { metin: `Okumanız gereken ${ust.egitim} eğitim var. Dersi okuyup katılım beyanınızı veriniz.`, dugme: 'Eğitime Git', hedef: 'bugun-egitim' }
     : iadeT.length > 0 ? { metin: `Onaya gönderdiğiniz ${iadeT.length} kayıt gerekçeyle iade edildi. Düzeltip yeniden gönderiniz.`, dugme: 'İadeye Git', hedef: 'bugun-iade', kart: ilkKart(iadeT).kimlik }
-    : gorevT.length > 0 ? { metin: `Bugün için ${gorevT.length} göreviniz var. Sıradaki: ${ilk(gorevT)}`, dugme: 'Göreve Git', hedef: 'bugun-gorev', kart: ilkKart(gorevT).kimlik }
+    : gorevT.length > 0 ? { metin: `Bugün için ${gorevT.length} göreviniz var. Sıradaki: ${ilk(gorevT)}`, dugme: 'Göreve Git', hedef: 'bugun-isler', kart: ilkKart(gorevT).kimlik }
     : null;
   const asil = asilIsSayfasi({ roller: ben.roller, izinler: ben.izinler });
   // Rol sırası: asıl rol, vekâlet ve ikiz görev; bir bölüm birden çok rolün ise bu sıradaki ilk rolün panosunda bir kez görünür.
@@ -690,6 +696,37 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
     [izlemeGmy, lgm && <DosyaHaritasi />],
   ] as [string[] | null, ReactNode][]).filter(([r, el]) => el && (!r || rol(...r))).map(([r, el]) => ({ r, el }));
   const acilUst = !aranan && lgm && ((ceo ? 0 : ust.olay ?? 0) + (ust.cagri ?? 0) > 0); // NBT-1: nöbet zincirinin son kademesi CEO; yükselen çağrı CEO'da da görünür
+
+  // SDE-1 A (CEO 01.01.2027, karar 106): Acil, Onay, Silsile, İşlem, Görev, Süre ve Gecikmiş Dosya İşleri tek "Sıradaki İşlerim" listesinde.
+  // Sıra: Sıradaki Adımınız kartının seçtiği iş ilk satırdır (kart ayrıca çizilmez); sonra Acil, sonra aciliyet (süresi geçen, öncelik, en yakın son tarih);
+  // sizden işlem beklemeyen Silsile ve Gecikmiş Dosya İşleri (yalnız bilgi) en sonda. EKSD-32: onay dışı aynı tür ve başlıklı kartlar tek satırda sayıyla.
+  const tekrarSay = new Map<string, number>();
+  const isler: (SiraIsi & { k: Kart; sira: number })[] = (() => {
+    const l: (SiraIsi & { k: Kart; sira: number })[] = []; const ilkler = new Map<string, Kart>();
+    const dosyaYaz = (k: Kart) => { const no = kartDosyaNo(k) ?? k.dosya_no ?? null; return no ? dosyaEt(no, k.yat_adi) : null; };
+    const isAdi = (k: Kart) => { const b = kartBaslik(k.baslik).replace(/^LGM-\d{4}-\d{2}-\d{4}(-\S+)? · /u, (_t, s?: string) => (s ? `${s.slice(1)} · ` : '')); return /^(Form Bekleniyor|Onay Bekliyor): /u.test(b) ? isCumlesi(b, true).cumle : b; };
+    const ekle = (kl: Kart[], tur: IsTuru, sira: number, icerik: (k: Kart) => ReactNode, dugme = 'Aç') => {
+      for (const k of aciliyetSirasi(kl)) {
+        const a = k.kategori === 'onay' || sira === 2 ? k.kimlik : `${k.tur}|${k.baslik}`; const i = ilkler.get(a);
+        if (i) { tekrarSay.set(i.kimlik, (tekrarSay.get(i.kimlik) ?? 1) + 1); continue; }
+        ilkler.set(a, k);
+        l.push({ k, sira, anahtar: k.kimlik, tur, dosya: dosyaYaz(k), is: isAdi(k), son: k.son_zaman ? <KartSonDurum k={k} yalin /> : <span className="si-yok">Süresiz</span>, dugme, icerik: icerik(k) });
+      }
+    };
+    ekle(acilKartlar, 'Acil', 0, (k) => <div className="acil-sar">{veri.onay.includes(k) ? <OnayKarti k={k} yenile={yenile} /> : <IslemKarti k={k} yenile={yenile} />}</div>);
+    ekle(onayT, 'Onay', 1, (k) => <OnayKarti k={k} yenile={yenile} />, kontrol ? 'Kontrol Et' : 'İncele');
+    ekle(islemT, 'İşlem', 1, (k) => <IslemKarti k={k} yenile={yenile} />);
+    ekle(gorevT, 'Görev', 1, (k) => <IslemKarti k={k} yenile={yenile} />);
+    ekle(sureT, 'Süre', 1, kartGoster);
+    // Silsilenizde Bekleyenler: ara kademede bekleyen onay; satır açılınca şu an beklediği makam, Gerekçe ve Kademeyi Atla (EKS-3).
+    ekle(zincirT, 'Onay', 2, (k) => <><div className="not">Silsilenizde bekliyor · Şu An: <b className="koyu">{(k as Kart & { makam?: string }).makam ?? 'Onay Makamı'}</b></div><KademeAtla k={k} yenile={yenile} /></>);
+    ekle(yukT, 'Süre', 2, (k) => <GecikmisDosyaIsleri l={[k]} ic />, 'Aç');
+    const ilkId = sirada?.kart ?? null;
+    return l.sort((a, b) => Number(b.anahtar === ilkId) - Number(a.anahtar === ilkId) || a.sira - b.sira || kartKarsilastir(a.k, b.k));
+  })();
+  for (const x of isler) { const n = tekrarSay.get(x.anahtar); if (n && n > 1) x.ek = <> <Rozet s="kirmizi" c={`${n} ${/Yedek/u.test(x.k.tur) ? 'Gece' : 'Kez'}`} /></>; }
+  // Sıradaki Adımınız kartı listenin ilk satırıyla aynı işi gösteriyorsa kart çizilmez; ilk satır "Sıradaki İş" olarak belirgin ve açık gelir.
+  const siradaListede = Boolean(sirada?.kart && isler[0]?.anahtar === sirada.kart);
   const ozelGunMetni = [...veri.duyurular.filter((d) => d.tur === 'Özel Gün').map((d) => d.baslik), ...(veri.ozelGunler ?? []).map((x) => `${x.gun.slice(3)}.${x.gun.slice(0, 2)} ${x.ad} · ${x.tur}`)].join('; ');
 
   return (
@@ -716,7 +753,7 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
         {/* GMYB-T12 (CEO 21.12.2026): Özel Günler Duyuru Panosunun altında tek satır; doğum günü kaydı Profil sayfasında */}
         {ozelGunVar && <TekSatirBolum b="Özel Günler">{ozelGunMetni}</TekSatirBolum>}
       </section>}
-      {!aranan && (sirada
+      {!aranan && !siradaListede && (sirada
         ? <SiradakiAdim baslik="Sıradaki Adımınız" metin={sirada.metin} dugme={sirada.dugme} acil={sirada.acil} tikla={() => (sirada.kart ? kartiGoster(sirada.kart) : bolumeGit(sirada.hedef))} />
         : ilkAdim ? <SiradakiAdim baslik="Sıradaki Adımınız" bos metin="Şu an sizden beklenen bir iş bulunmamaktadır. Yeni bir iş geldiğinde burada görünür ve size bildirim gider." ilkAdim={ilkAdim.metin} dugme={ilkAdim.dugme} tikla={ilkAdim.git} />
         : <SiradakiAdim baslik="Sıradaki Adımınız" bos metin="Şu an sizden beklenen bir iş bulunmamaktadır. Yeni bir iş geldiğinde burada görünür ve size bildirim gider." ilkAdim={`Asıl işinizin sayfası ${asil.ad}. Oradan güncel kayıtlarınızı izleyebilirsiniz.`} dugme={`${asil.ad} Sayfasını Aç`} tikla={() => sayfayaGit(asil.s)} />)}
@@ -725,26 +762,18 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
 
       {(kartSayisi > 10 || aranan) && <div className="ozet bugun-ara">{/* BGN-3; GMYB-T8: yalnız 10'dan çok kartta, tek satır */}<label htmlFor={sid('bugun-ara')}>Kartlarda Ara</label><input id={sid('bugun-ara')} type="search" placeholder="Dosya no, yat adı veya kelime" value={ara} onChange={(e) => setAra(e.target.value)} />{aranan && <Aciklama>Arama sırasında yalnız eşleşen iş kartları gösterilir; paneller, toplantılar ve diğer bölümler arama temizlenince geri gelir.</Aciklama>}</div>}
 
-      {/* EKS-2 (CEO 19.12.2026): kutu sırası Acil, Onay, İşlem, Süre, Duyuru; boş kutu görünmez. Diğer bölümler bunların altında önceliğe göre (BGN-1). */}
-      {yukT.length > 0 && <GecikmisDosyaIsleri l={yukT} id={sid('bugun-gecikmis-dosya')} />}
-      <section id={sid('bugun-acil')}>{/* 1. Acil */}
+      {/* SDE-1 A (CEO 01.01.2027, karar 106): iş kutuları tek Sıradaki İşlerim listesinde; İade Edilenler ve Onaya Gönderdiklerim ayrı kalır, boşsa görünmez. */}
+      <section id={sid('bugun-acil')}>{/* Kendi verisini yükleyen acil kartlar (nöbet devri, olay yöneticisi, yükselen çağrı) listenin üstünde */}
         {!ceo && !aranan && lgm && <NobetDevirKarti varsa={bildir('devir')} />}
         {/* GMYB-T7 (CEO 21.12.2026): olay yöneticisi kartı ve yükselen çağrı Acil başlığının altında */}
-        {(acilKartlar.length > 0 || acilUst) && <Bolum b="⚠ Acil" ek={takvimKutusu === 'acil' ? takvimeAktar : undefined} />}
+        {acilUst && <Bolum b="⚠ Acil" />}
         {!aranan && lgm && <>{!ceo && rol('Operasyon Müdürü', 'Risk Uzmanı', 'Ticari İşler Direktörü', 'Hukuk, Risk ve Uyum Direktörü', 'Genel Müdür Yardımcısı') && <OlayYoneticisiKarti varsa={bildir('olay')} />}{!diger && <YukselenCagri varsa={bildir('cagri')} />}</>}{/* F5-M3: yükselen çağrı CEO Bugün bölümünde bir kez */}
-        {acilKartlar.length > 0 && <>{/* YG-1635: acil kartlar Süre Uyarılarının üstünde */}
-          {/* CEO 14.12.2026: acil ve süre kartlarında da işlem düğmeleri; kartın kendi bölümündeki düğmelerle aynıdır */}
-          {/* EKS-2b: aynı türden acil kartlar tek satırda sayıyla; Sıradaki Adımınız kartının gösterdiği işin grubu açık başlar */}
-          <KartGruplari l={acilKartlar} hedef={sirada?.kart} acik={Boolean(aranan)} ciz={(k) => <div key={`acil-${k.kimlik}`} className="acil-sar">{veri.onay.includes(k) ? <OnayKarti k={k} yenile={yenile} /> : <IslemKarti k={k} yenile={yenile} />}</div>} /></>}
       </section>
+      <TekrarSayisi.Provider value={tekrarSay}>
+        <SiradakiIslerim l={isler} id={sid('bugun-isler')} ilkAcik={!aranan} ek={takvimKutusu === 'liste' ? takvimeAktar : undefined} />
+      </TekrarSayisi.Provider>
 
-      <section id={sid('bugun-onay')}>{/* 2. Onay */}
-        {onayT.length > 0 && <><Bolum b={kontrol ? 'Kontrolünüzü Bekleyenler' : 'Onayınızı Bekleyenler'} ek={takvimKutusu === 'onay' ? takvimeAktar : undefined} /><KartGruplari l={onayT} hedef={sirada?.kart} acik={Boolean(aranan)} ciz={(k) => <OnayKarti key={k.kimlik} k={k} yenile={yenile} />} /></>}
-        {zincirT.length > 0 && <><Bolum b="Silsilenizde Bekleyenler" /><SilsileGruplari l={zincirT} yenile={yenile} /></>}
-      </section>
-
-      {!ceo && <section id={sid('bugun-islem')}>{/* 3. İşlem */}
-        {islemT.length > 0 && <><Bolum b="İşleminizi Bekleyenler" ek={takvimKutusu === 'islem' ? takvimeAktar : undefined} /><KartGruplari l={islemT} hedef={sirada?.kart} acik={Boolean(aranan)} ciz={(k) => <IslemKarti key={k.kimlik} k={k} yenile={yenile} />} /></>}
+      {!ceo && <section id={sid('bugun-islem')}>
         {iadeT.length > 0 && <><Bolum b="İade Edilenler" id={sid('bugun-iade')} />
           <KartGruplari l={iadeT} hedef={sirada?.kart} acik={Boolean(aranan)} ciz={(k) => (
             <div key={k.kimlik} className="ozet kart-sol">
@@ -755,14 +784,9 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
               <div className="dugmeler"><KayitDugmesi k={k} duzenle /><button className="btn evet" onClick={() => void istek(`/is/${k.kimlik}/karar`, { karar: 'Yeniden Gönder' }).then(yenile).catch((e) => setDHata(e.message))}>Yeniden Onaya Gönder</button><button className="btn2 hayir" onClick={() => void istek(`/is/${k.kimlik}/karar`, { karar: 'Geri Çek' }).then(yenile).catch((e) => setDHata(e.message))}>Geri Çek</button></div>
             </div>
           )} /></>}
-        {gorevT.length > 0 && <><Bolum b="Görevler ve Periyodik İşler" id={sid('bugun-gorev')} ek={takvimKutusu === 'gorev' ? takvimeAktar : undefined} /><KartGruplari l={gorevT} hedef={sirada?.kart} acik={Boolean(aranan)} ciz={(k) => <IslemKarti key={k.kimlik} k={k} yenile={yenile} />} /></>}
         {!aranan && lgm && <FormBekleyenler />}{/* BGN-2 */}
         {!aranan && lgm && <CevrimDisiCakismalar />}
       </section>}
-
-      <section id={sid('bugun-sure')}>{/* 4. Süre */}
-        {sureT.length > 0 && <><Bolum b="Süre Uyarıları" ek={takvimeAktar} /><KartGruplari l={sureT} hedef={sirada?.kart} acik={Boolean(aranan)} ciz={kartGoster} /></>}
-      </section>
 
       
       {!aranan && <>

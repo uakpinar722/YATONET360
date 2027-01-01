@@ -94,8 +94,8 @@ export function SayfaAciklama({ sayfa }: { sayfa: string }) {
 
 /** YG-1653 (2): ilk girişte 5 adımlık tur; "Atla" serbest; Yardım sayfasından yeniden başlatılır. */
 const TUR = [
-  { b: 'Sıradaki Adımınız', m: 'Tarih-kur şeridi ve Duyuru Panosunun altındaki bu kart sizden beklenen en acil işi tek cümleyle yazar; düğmeye basınca o işe gidersiniz. Altında Acil, Onay, İşlem ve Süre kutuları bu sırayla gelir; boş kutu gösterilmez.' }, // EKS-2; CEO 24.12.2026: Duyuru Panosu şeridin altında
-  { b: 'Süre Uyarıları', m: 'Süresi geçen ve yaklaşan işleriniz burada önceliğe göre görünür; tüm listelerde önce süresi geçenler, sonra Kritik ve süresi yaklaşanlar gelir.' },
+  { b: 'Sıradaki İşlerim', m: 'Tarih-kur şeridi ve Duyuru Panosunun altındaki bu liste sizden beklenen bütün işleri aciliyet sırasıyla tek tabloda gösterir; ilk satır Sıradaki İştir ve açık gelir. Satırdaki düğmeyle işin kartını açıp sonuçlandırırsınız.' }, // SDE-1 (CEO 01.01.2027)
+  { b: 'Son Tarih', m: 'Listede her işin son tarihi yazar; süresi geçen işler kırmızıyla ve listenin üstünde, ardından Kritik ve süresi yaklaşan işler gelir.' },
   { b: 'Sol Menü ve Kurumsal Hizmetler', m: 'Sol menüde yalnız rolünüzün asıl işi vardır. İzin, masraf ve seyahat gibi taleplerinizi üst çubuktaki Kurumsal Hizmetler\'den açarsınız; toplantılar, vekâlet, erişim talebi, eğitim ve ara sıra kullandığınız sayfalar da oradadır.' }, // EKS-1, EKS-10
   { b: '"?" Simgesi', m: 'Her sayfa başlığının yanındaki "?" simgesi o sayfanın ne işe yaradığını tek cümleyle açıklar.' }, // EKSD-23: simge artık gerçekten başlığın yanında
   { b: 'Yardım ve Vekâlet', m: 'Sağ üstteki Yardım düğmesiyle destek alırsınız; izne çıkarken Kurumsal Hizmetler altındaki Vekâlet sayfasından vekil tanımlarsınız.' }, // EKS-1
@@ -148,14 +148,14 @@ const OZEL: Record<string, string> = {
   'Nöbet Devrine Git': 'Size devredilen nöbetin kartına gidilir; Devraldım dediğinizde nöbet üzerinize geçer.',
   'Çağrıya Git': 'Size yükselen nöbet çağrısının kartına gidilir; arayana döndükten sonra görüşme notunu yazarsınız.',
   'Olaya Git': 'Olay yöneticisi olduğunuz açık olayın kartına gidilir.',
-  'Acil İşe Git': 'Kritik öncelikli iş kartlarının bulunduğu Acil kutusuna gidilir.',
-  'Onaya Git': 'Onayınızı bekleyen kartların bulunduğu kutuya gidilir; kararı kartın düğmeleriyle verirsiniz.',
-  'İşleme Git': 'İşleminizi bekleyen kartların bulunduğu kutuya gidilir.',
-  'Süre Uyarısına Git': 'Süresi yaklaşan işlerinizin bulunduğu Süre Uyarıları kutusuna gidilir.',
+  'Acil İşe Git': 'Sıradaki İşlerim listesinde kritik öncelikli işin satırı açılır.',
+  'Onaya Git': 'Sıradaki İşlerim listesinde onayınızı bekleyen işin satırı açılır; kararı kartın düğmeleriyle verirsiniz.',
+  'İşleme Git': 'Sıradaki İşlerim listesinde işleminizi bekleyen işin satırı açılır.',
+  'Süre Uyarısına Git': 'Sıradaki İşlerim listesinde süresi geçen veya yaklaşan işin satırı açılır.',
   'Duyuruyu Oku': 'Duyuru panosuna gidilir; zorunlu duyuruyu okuyup Okudum dersiniz.',
   'Eğitime Git': 'Okumanız gereken eğitimlerin listesine gidilir; Derse Git ile dersi açarsınız.',
   'İadeye Git': 'İade edilen kayıtlarınızın bulunduğu kutuya gidilir; düzeltip yeniden onaya gönderirsiniz.',
-  'Göreve Git': 'Görevleriniz ve periyodik işlerinizin bulunduğu kutuya gidilir.',
+  'Göreve Git': 'Sıradaki İşlerim listesinde görevinizin satırı açılır.',
   // EKS-3 (CEO 19.12.2026): büyük sayfalardaki tek satır yönlendirme ve dosya ayrıntısındaki aşama düğmeleri kayıt değiştirmez.
   'Bölüme Git': 'İlgili bölüm açılır ve sayfa o bölüme kayar; kayıt değişmez.',
   'Sekmeye Git': 'İşin beklediği sekme açılır; kayıt değişmez.',
