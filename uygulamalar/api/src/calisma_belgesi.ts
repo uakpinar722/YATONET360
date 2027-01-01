@@ -31,7 +31,7 @@ export async function calismaBelgesiTanim(db: Db, personel: string): Promise<{ t
     { baslik: 'Dayanak', tur: 'alanlar', numarasiz: true, alanlar: [{ et: 'Dayanak', deger: '4857 sayılı İş Kanunu m.28' }] },
   ];
   const no = `CB-${String(p.ad_soyad).replace(/[^\p{L}\p{N}]+/gu, '-').slice(0, 24).replace(/-+$/, '')}-${String(p.ayrilis_tarihi instanceof Date ? p.ayrilis_tarihi.toISOString() : p.ayrilis_tarihi).slice(0, 10)}`;
-  return { dosyaAdi: `${no}.pdf`, t: { ad: 'Çalışma Belgesi', no, tarih: gunAy(new Date()), surum: 'Rev.0', dil: 'tr', bolumler } };
+  return { dosyaAdi: `${no}.pdf`, t: { ad: 'Çalışma Belgesi', no, tarih: gunAy(new Date()), surum: 'Rev.0', dil: 'tr', kase: true, bolumler } }; // DSY-1: LGM'nin düzenlediği resmî belge
 }
 
 export function calismaBelgesiYollari(s: FastifyInstance, b: Baglam) {

@@ -46,7 +46,7 @@ export async function cizimTanim(db: Db, id: string, gorsel: string | null, revN
     { baslik: L('Genel Notlar', 'General Notes'), tur: 'metin', numarasiz: true, metin: c.genel_notlar ?? '---' },
   );
   return { dosyaAdi: `${c.cizim_no}_Rev${c.revizyon}${eski ? '_GECERSIZ' : ''}.pdf`, t: { ad: L('Teknik Çizim', 'Technical Drawing'), no: c.cizim_no, dosyaNo: c.dosya_no, tarih: gunAy(c.onay_zamani ?? c.olusturma_zamani), surum: `Rev.${c.revizyon}`, dil: en ? 'en' : 'tr', yat: c.yat_adi ?? undefined, bolumler,
-    damga: eski ? L(`GEÇERSİZ · Yerine Rev.${guncel} geçerlidir`, `SUPERSEDED · Replaced by Rev.${guncel}`) : undefined } };
+    kase: c.durum === 'Onaylı' && !eski, /* DSY-1: yalnız onaylı güncel revizyon; GEÇERSİZ damgalıda pdf.ts de basmaz */ damga: eski ? L(`GEÇERSİZ · Yerine Rev.${guncel} geçerlidir`, `SUPERSEDED · Replaced by Rev.${guncel}`) : undefined } };
 }
 
 export function teknikCizimYollari(s: FastifyInstance, b: Baglam) {

@@ -40,7 +40,7 @@ export function yaziliIhtarYollari(s: FastifyInstance, b: Baglam) {
     const M = metin![dil]!;
     const muhatap = (await b.db.query(`SELECT kisi_adi_soyadi FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Yat Sahibi' AND aktif LIMIT 1`, [f.dosya])).rows[0]?.kisi_adi_soyadi as string | undefined;
     const t: BelgeTanim = {
-      ad: M.ad!, kod: 'FR-TIC-IHT', no: f.fatura_no, tarih: gunAy(new Date()), surum: 'Rev.1', dil,
+      ad: M.ad!, kod: 'FR-TIC-IHT', no: f.fatura_no, tarih: gunAy(new Date()), surum: 'Rev.1', dil, kase: true, // DSY-1
       bolumler: [
         { baslik: M.muhatap!, tur: 'alanlar', numarasiz: true, alanlar: [{ et: M.kime!, deger: muhatap ?? null, genis: true }, { et: M.konu!, deger: M.konuD!, genis: true }] },
         { baslik: M.b1!, tur: 'alanlar', alanlar: [{ et: M.faturaNo!, deger: f.fatura_no }, { et: M.faturaTarihi!, deger: f.fatura_tarihi ? gunAy(f.fatura_tarihi) : null }, { et: M.vade!, deger: gunAy(f.vade) }, { et: M.dosyaNo!, deger: f.dosya_no },

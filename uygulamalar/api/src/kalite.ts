@@ -682,7 +682,7 @@ export function kaliteYollari(s: FastifyInstance, b: Baglam) {
       ...(cihaz.length ? [{ baslik: 'Ölçüm Cihazları', tur: 'tablo' as const, sutunlar: [{ ad: 'Cihaz' }, { ad: 'Seri No', hiza: 'ort' as const }, { ad: 'Kalibrasyon', hiza: 'ort' as const }], satirlar: cihaz.map((c) => [c.ad, c.seri_no, c.kalibrasyon_tarihi ? gunAy(c.kalibrasyon_tarihi) : null]) }] : []),
       { baslik: 'Sonuç', tur: 'tablo', sutunlar: [{ ad: 'Sonuç', hiza: 'ort' }, { ad: 'Gerekçe' }, { ad: 'Gözlemler' }], satirlar: [[{ m: t.sonuc ?? 'Bekliyor', renk }, t.sonuc_gerekcesi, t.gozlemler ?? t.durdurma_olayi]] },
     ];
-    const pdf = await pdfUret({ ad: 'Test Kaydı (Test Sonuç Raporu)', kod: 'RP-RAP-003', no: t.test_no, dosyaNo: t.dosya_no, yat: t.yat_adi ?? undefined, tarih: gunAy(t.olusturma_zamani), surum: 'Rev.0', dil: 'tr', bolumler });
+    const pdf = await pdfUret({ ad: 'Test Kaydı (Test Sonuç Raporu)', kod: 'RP-RAP-003', no: t.test_no, dosyaNo: t.dosya_no, yat: t.yat_adi ?? undefined, tarih: gunAy(t.olusturma_zamani), surum: 'Rev.0', dil: 'tr', kase: Boolean(t.sonuc), bolumler }); // DSY-1: sonuçlanmamış test kaydı taslaktır, mühür yok
     return y.type('application/pdf').header('Content-Disposition', `inline; filename="${encodeURIComponent(t.test_no)}.pdf"`).send(pdf);
   });
   s.post('/olcum-cihazi', oturumlu, async (i, y) => {
