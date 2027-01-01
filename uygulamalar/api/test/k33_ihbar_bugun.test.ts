@@ -91,3 +91,15 @@ describe('K33: U1-025 düzeltme alanları', () => {
     expect(y).toContain('Yat Adı'); expect(y).toContain('Kullanım Amacı'); expect(y.some((x) => /_/.test(x))).toBe(false);
   });
 });
+
+describe('K33: U1-018 elle aşama geçişi ön denetimi', () => {
+  it('kapı engeli varsa dosya ayrıntısı nedeni döner; ekran "geçebilirsiniz" demez', async () => {
+    const d = await o.dosyaAc();
+    await o.sup.query(`UPDATE yat SET tahrik_turu = NULL WHERE kimlik = (SELECT yat_ref FROM dosya WHERE kimlik = $1)`, [d.kimlik]);
+    await o.sup.query(`UPDATE dosya SET statu = 'Aktif', asama = 'Keşif' WHERE kimlik = $1`, [d.kimlik]); // keşif iş emri olmayan dosya: elle geçiş yolu
+    const v = (await o.ist('GET', `/api/dosya/${d.kimlik}`, await o.gir('gmy'))).json();
+    expect(v.elleAsama, JSON.stringify({ a: v.asama, s: v.statu, h: v.hata })).toBe(true); expect(v.kapiEngeli).toContain('Teklife geçmek için yat bilgisi eksik'); expect(v.kapiEngeli).toContain('tahrik');
+    const w = (await import('node:fs')).readFileSync((await import('node:path')).join(import.meta.dirname, '..', '..', 'web', 'src', 'Dosya.tsx'), 'utf8');
+    expect(w).toContain('if (d.kapiEngeli) return <DurumSatiri tur="dikkat"');
+  });
+});
