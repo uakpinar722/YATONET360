@@ -40,7 +40,9 @@ const SAGLAYICI_NUSHASI = ['Kurtarma Sonuç Tutanağı'];
 export function disKapaliTurler(grup: string): string[] {
   if (grup === 'LGM İç Rolü') return [];
   const firma = grup === 'İş Birliği Firması' || grup === 'Tedarikçi' || grup.startsWith('Tesis');
-  return firma ? [...MUSTERI_BELGESI, 'Uyuşmazlık Paketi'] : grup.startsWith('Sigorta') ? ['İş Emri', 'Uyuşmazlık Paketi', ...YAT_SAHIBI_NUSHASI] : /^(Bireysel|Kurumsal) Müşteri/.test(grup) ? ['İş Emri', 'Uyuşmazlık Paketi', ...SAGLAYICI_NUSHASI] : ['İş Emri', 'Uyuşmazlık Paketi'];
+  // DMO-12 / S2-003: çözüm ortağının LGM'ye verdiği teknik rapor ve fiyat teklifi yalnız LGM ve firmaya açıktır; müşteri ve sigorta yalnız LGM belgelerini görür.
+  const coIc = ['Çözüm Ortağı Fiyat Teklifi', 'Çözüm Ortağı Teknik Raporu'];
+  return firma ? [...MUSTERI_BELGESI, 'Uyuşmazlık Paketi'] : grup.startsWith('Sigorta') ? ['İş Emri', 'Uyuşmazlık Paketi', ...coIc, ...YAT_SAHIBI_NUSHASI] : /^(Bireysel|Kurumsal) Müşteri/.test(grup) ? ['İş Emri', 'Uyuşmazlık Paketi', ...coIc, ...SAGLAYICI_NUSHASI] : ['İş Emri', 'Uyuşmazlık Paketi', ...coIc];
 }
 export function disTurEngeli(grup: string, e: { belge_turu: string; bilgi_sinifi: string }): boolean {
   if (grup === 'LGM İç Rolü') return false;
