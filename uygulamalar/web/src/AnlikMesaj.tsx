@@ -28,8 +28,11 @@ export function AnlikMesaj() {
       }
     });
     g.observe(document.body, { childList: true, subtree: true, characterData: true });
+    // K33 (U1-082): kartı kaybolan işlemin (onay kartında karar) sonucu doğrudan bildirilir; kart ekrandan kalktığı için izlenecek durum yazısı kalmaz.
+    const ileti = (e: Event) => { const d = (e as CustomEvent<{ metin: string; hata?: boolean }>).detail; if (d?.metin) setM({ metin: d.metin, hata: Boolean(d.hata), n: Date.now() }); };
+    window.addEventListener('anlik-ileti', ileti);
     document.addEventListener('click', tik, true);
-    return () => { g.disconnect(); document.removeEventListener('click', tik, true); };
+    return () => { g.disconnect(); document.removeEventListener('click', tik, true); window.removeEventListener('anlik-ileti', ileti); };
   }, []);
   useEffect(() => { if (!m) return undefined; const z = setTimeout(() => setM(null), SURE_MS); return () => clearTimeout(z); }, [m]);
   if (!m) return null;

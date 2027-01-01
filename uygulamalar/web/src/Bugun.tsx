@@ -188,6 +188,15 @@ function KararKontrolleri({ id }: { id: string }) {
 
 
 /** YG-1637: ara kademe Onaya Gönder, son makam Onayla / Reddet; iade ve ret gerekçelidir. F4: keşif paketi ekranında parasal onay (üçüncü imza) aynı kartla verilir. */
+/** K33 (U1-082): onay kartında karardan sonra kart kalkar; sonuç tek cümleyle bildirilir (ödeme talimatında ödemenin nereye geçtiği yazılır). */
+function kararSonucu(k: Kart, karar: string): string {
+  const ad = kartBaslik(k.baslik); const son = k.kademe_sayisi == null || k.kademe + 1 >= k.kademe_sayisi;
+  if (karar === 'Onayla') return k.tur === 'Firma Ödeme Talimatı' && son ? `Ödeme talimatı onaylandı: ${ad}. Ödeme, Muhasebe ve Finans Uzmanının Ödeme Hazırlığı listesine geçti.` : son ? `Onaylandı: ${ad}.` : `Onayınız kaydedildi: ${ad}. Sıradaki onay makamına gitti.`;
+  if (karar === 'Onaya Gönder') return `Kontrolünüz kaydedildi: ${ad}. Sıradaki onay makamına gitti.`;
+  if (karar === 'Reddet') return `Reddedildi: ${ad}. Hazırlayana bildirildi.`;
+  if (karar === 'Gerekçeyle İade Et') return `Gerekçeyle iade edildi: ${ad}. Hazırlayana bildirildi.`;
+  return `Kaydedildi: ${ad}.`;
+}
 export function OnayKarti({ k, yenile }: { k: Kart; yenile: () => void }) {
   const [gerekce, setGerekce] = useState(''); const [acik, setAcik] = useState<'iade' | 'ret' | null>(null); const [hata, setHata] = useState(''); const [mesgul, setMesgul] = useState(false);
   const son = k.kademe === k.kademe_sayisi - 1;
@@ -204,7 +213,7 @@ export function OnayKarti({ k, yenile }: { k: Kart; yenile: () => void }) {
   const banka = k.tur === 'Banka Hesabı Onayı' && son; const [ga, setGa] = useState({ arananNumara: '', arananKisi: '', aramaZamani: '' });
   const ver = async (karar: string, g?: string) => {
     setHata(''); setMesgul(true);
-    try { await istek(`/is/${k.kimlik}/karar`, { karar, gerekce: g, kod: kod || undefined, alanlar: banka && karar === 'Onayla' ? { ...ga, aramaZamani: ga.aramaZamani ? new Date(ga.aramaZamani).toISOString() : '' } : undefined, donulecekKademe: karar === 'Gerekçeyle İade Et' && donus !== '' ? Number(donus) : undefined }); yenile(); } catch (e) { setHata((e as Error).message); setKodIste(/doğrulama kodunu/.test((e as Error).message)); setMesgul(false); }
+    try { await istek(`/is/${k.kimlik}/karar`, { karar, gerekce: g, kod: kod || undefined, alanlar: banka && karar === 'Onayla' ? { ...ga, aramaZamani: ga.aramaZamani ? new Date(ga.aramaZamani).toISOString() : '' } : undefined, donulecekKademe: karar === 'Gerekçeyle İade Et' && donus !== '' ? Number(donus) : undefined }); window.dispatchEvent(new CustomEvent('anlik-ileti', { detail: { metin: kararSonucu(k, karar) } })); yenile(); } catch (e) { setHata((e as Error).message); setKodIste(/doğrulama kodunu/.test((e as Error).message)); setMesgul(false); }
   };
   return (
     <div className={`ozet kart-sol${k.gecikmis ? ' kart-gec' : ''}`}>
