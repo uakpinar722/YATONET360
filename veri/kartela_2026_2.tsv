@@ -447,6 +447,7 @@ TAHRIK-01.02.03-02	Şanzıman, şaft ve pervane sistemi	Şaft, kaplin ve hizalam
 TAHRIK-01.02.04-01	Şanzıman, şaft ve pervane sistemi	Şaft, kaplin ve hizalama	Şaft düzeltme ve montaj	Şaft doğrultma ve geri montaj	adet	271.0
 TAHRIK-01.03.01-01	Şanzıman, şaft ve pervane sistemi	Kıç borusu, yatak ve salmastra	Pervane braketi ve su yağlamalı yatak	Şaft braketi ve su yağlamalı yatak boşluk kontrolü	adet	55.0
 TAHRIK-01.03.01-02	Şanzıman, şaft ve pervane sistemi	Kıç borusu, yatak ve salmastra	Pervane braketi ve su yağlamalı yatak	Braket yatağının (cutless) değişimi	adet	327.0
+TAHRIK-01.03.01-03	Şanzıman, şaft ve pervane sistemi	Kıç borusu, yatak ve salmastra	Pervane braketi ve su yağlamalı yatak	Şaft yatağı (yatak kovanı) değişimi (işçilik)	adet	180.0
 TAHRIK-01.03.02-01	Şanzıman, şaft ve pervane sistemi	Kıç borusu, yatak ve salmastra	Kıç borusu ve iç yataklar	Kıç borusu yatağı (cutless) değişimi	adet	327.0
 TAHRIK-01.03.03-01	Şanzıman, şaft ve pervane sistemi	Kıç borusu, yatak ve salmastra	Mekanik ve ipli salmastra	Şaft salmastrası kaçak ve ısınma kontrolü	adet	55.0
 TAHRIK-01.03.03-02	Şanzıman, şaft ve pervane sistemi	Kıç borusu, yatak ve salmastra	Mekanik ve ipli salmastra	İpli salmastra yenileme ve ayarı	adet	137.0
@@ -851,7 +852,9 @@ AKU-01.01.03-02	Akü ve enerji depolama	Akü bankaları	Durum, hücre dengesi ve
 AKU-01.01.03-03	Akü ve enerji depolama	Akü bankaları	Durum, hücre dengesi ve bakım	Akü saf su tamamlama (bakım gerektiren kurşun asit akü)	adet	7.88
 AKU-01.01.03-04	Akü ve enerji depolama	Akü bankaları	Durum, hücre dengesi ve bakım	Akü değişimi (işçilik)	adet	32.0
 AKU-01.02.01-01	Akü ve enerji depolama	Şarj cihazı ve evirici	Şarj cihazları ve enerji kaynaklarıyla uyum	Akü şarj cihazı profil ve koruma testi	adet	48.0
+AKU-01.02.01-02	Akü ve enerji depolama	Şarj cihazı ve evirici	Şarj cihazları ve enerji kaynaklarıyla uyum	Akü şarj cihazı değişimi (işçilik)	adet	75.0
 AKU-01.02.02-01	Akü ve enerji depolama	Şarj cihazı ve evirici	Evirici çıkışı, atlama hattı ve yük aktarımı	Evirici (inverter) yük aktarımı ve geri besleme kilidi testi	adet	48.0
+AKU-01.02.02-02	Akü ve enerji depolama	Şarj cihazı ve evirici	Evirici çıkışı, atlama hattı ve yük aktarımı	Evirici (inverter) değişimi (işçilik)	adet	95.0
 AKU-01.02.03-01	Akü ve enerji depolama	Şarj cihazı ve evirici	Göstergeler, uzaktan izleme ve alarm	Akü göstergesi ve uzaktan alarm doğrulaması	adet	24.0
 AKU-01.03.01-01	Akü ve enerji depolama	Batarya yönetimi ve ısıl denetim	Batarya yönetim sistemi ve algılayıcılar	Batarya yönetim sistemi (BMS) uyum incelemesi	adet	200.0
 AKU-01.03.01-02	Akü ve enerji depolama	Batarya yönetimi ve ısıl denetim	Batarya yönetim sistemi ve algılayıcılar	BMS algılayıcı referans ve kopukluk testi	adet	16.0

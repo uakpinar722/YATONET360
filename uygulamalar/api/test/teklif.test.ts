@@ -120,11 +120,20 @@ describe('fiyat kuralı (YG-185, YG-187, YG-1709)', () => {
 });
 
 describe('kartela ve cetvel (YG-195, YG-198, YG-1706)', () => {
-  it('kartela 1.510 kalem, 131 grup (KS-131, YG-1704); arama fiyat vermez', async () => {
-    expect((await o.sup.query(`SELECT count(*)::int n FROM kartela_kalemi`)).rows[0].n).toBe(1510);
+  it('kartela 1.513 kalem, 131 grup (KS-131, YG-1704); arama fiyat vermez', async () => {
+    expect((await o.sup.query(`SELECT count(*)::int n FROM kartela_kalemi`)).rows[0].n).toBe(1513); // KRT-3 (0715): üç işçilik kalemi
     expect((await o.sup.query(`SELECT count(*)::int n FROM kartela_birlikte_yazilmaz`)).rows[0].n).toBe(132); // YG-1703: KS-132
     const r = (await o.ist('GET', '/api/kartela/ara?q=KESIF-01.01', firmaC)).json();
     expect(r.length).toBeGreaterThan(0); expect(r[0].maliyet_eur).toBeUndefined();
+  });
+  it('KRT-3 (0715): üç işçilik kalemi MALİYET ile kartelada; "yatak", "şaft", "şarj", "inverter" aramasında çıkar', async () => {
+    const m = (await o.sup.query(`SELECT kod, maliyet_eur::float8 m, birim FROM kartela_kalemi WHERE kod IN ('AKU-01.02.01-02', 'AKU-01.02.02-02', 'TAHRIK-01.03.01-03') ORDER BY kod`)).rows;
+    expect(m).toEqual([{ kod: 'AKU-01.02.01-02', m: 75, birim: 'adet' }, { kod: 'AKU-01.02.02-02', m: 95, birim: 'adet' }, { kod: 'TAHRIK-01.03.01-03', m: 180, birim: 'adet' }]);
+    const ara = async (q: string) => ((await o.ist('GET', `/api/kartela/ara?q=${encodeURIComponent(q)}`, firmaC)).json() as { kod: string }[]).map((x) => x.kod);
+    expect(await ara('yatak')).toContain('TAHRIK-01.03.01-03');
+    expect(await ara('şaft')).toContain('TAHRIK-01.03.01-03');
+    expect(await ara('şarj')).toContain('AKU-01.02.01-02');
+    expect(await ara('inverter')).toContain('AKU-01.02.02-02');
   });
   it('cetveli Teknik Uzman hazırlar; nitelik, bedel, miktar zorunlu; Yat Sahibi Talebi kısıtı teklif muhatabında', async () => {
     const d = await o.dosyaAc({ sigortaci: 'SG', hasarNo: 'H1' }, { musteriTuru: 'Sigorta Şirketi' }); await o.ekipKur(d.kimlik); const tu = await o.gir('tu');
