@@ -13,7 +13,9 @@ export function RolOnizleme() {
   if (!v?.roller.length) return null;
   const birimler = [...new Set(v.roller.map((x) => x.birim ?? 'Diğer'))];
   const sec = (e: string) => { if (!e) return; setHata(''); void istek('/deneme/rol-onizle', { eposta: e }).then(() => window.location.reload()).catch((x) => setHata((x as Error).message)); };
-  return <span className="rol-onizle">
+  // K34: telefonda seçim kutusu "R(" diye kesiliyordu; dar ekranda göz simgesine iner, seçim kutusu simgenin üstünde görünmez durur (dokununca liste açılır).
+  return <span className="rol-onizle" title={hata || (v.onizlemede ? 'Başka Rolü Önizle' : 'Rolü Önizle')}>
+    <svg className="ro-simge" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z" fill="none" stroke="currentColor" strokeWidth="2" /><circle cx="12" cy="12" r="3.2" fill="currentColor" /></svg>
     <label htmlFor="rol-onizle" className="gizli">Rolü Önizle</label>
     <select id="rol-onizle" value="" onChange={(e) => sec(e.target.value)} title={hata || undefined}>
       <option value="">{v.onizlemede ? 'Başka Rolü Önizle' : 'Rolü Önizle'}</option>

@@ -1362,6 +1362,13 @@ details.belge-eski > summary::before { left: 4px; }
 @media (max-width: 700px) { .ds-adim { grid-template-columns: 22px minmax(0, 1fr); } .ds-adim button { grid-column: 2; justify-self: start; } .ds-form { margin-left: 0; } }
 /* RL-1: rol önizleme seçimi üst satırda */
 .rol-onizle select { min-height: 36px; padding: 4px 10px; font-size: 13.5px; font-weight: 700; border: 1px solid #C9861A; background: #FDF1DC; color: #7A2E0E; border-radius: 999px; max-width: 260px; }
+/* K34: telefonda Rolü Önizle göz simgesi (yazı kesilmez); görünmez seçim kutusu simgenin tamamını kaplar */
+.rol-onizle .ro-simge { display: none; }
+@media (max-width: 760px) {
+  .rol-onizle { position: relative; display: inline-grid; place-items: center; width: 38px; height: 38px; flex: 0 0 auto; border: 1px solid #C9861A; background: #FDF1DC; color: #7A2E0E; border-radius: 999px; }
+  .rol-onizle .ro-simge { display: block; }
+  .rol-onizle select { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; min-height: 0; opacity: 0; cursor: pointer; }
+}
 /* CEO 16.12.2026: kalan süre ve yaklaşma uyarısı; 2 saatten az yavaş, 30 dakikadan az hızlı yanıp söner. Hareket azaltma tercihinde yanıp sönmez, kalın çerçeve kalır. */
 .st-kalan { font-size: 12.5px; font-weight: 700; }
 .st-kalan::before { content: '· '; font-weight: 400; }
