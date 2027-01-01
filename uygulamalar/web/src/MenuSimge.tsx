@@ -47,7 +47,7 @@ const ESLE: Record<string, string> = {
   erisimrol: 'anahtar', kurtarma: 'anahtar', erisim: 'erisim', vekalet: 'vekalet', duyuru: 'duyuru', toplanti: 'toplanti', kvkk: 'kvkk', tedodeme: 'odeme', teklifperf: 'grafik',
   teklifgecis: 'gecis', eskalasyon: 'eskalasyon', sozsure: 'sure', karnepar: 'ayar', firmaisemri: 'isemri', gunluk: 'gunluk', kartela: 'kartela', tedsiparis: 'siparis', tedteklif: 'teklif',
   ayarlar: 'ayar', kataloglar: 'roller', bt: 'anahtar', hukuk: 'kvkk', yonetim: 'grafik', ik: 'yetki', paydas: 'duyuru', // MOD-1
-  belgelerim: 'belge', yenitalep: 'yeni', bildirim: 'bildirim', yetkilerim: 'yetki', yetkibelge: 'belge', saha: 'saha',
+  belgelerim: 'belge', dosyalarim: 'dosya', isler: 'dosya', yenitalep: 'yeni', bildirim: 'bildirim', yetkilerim: 'yetki', yetkibelge: 'belge', saha: 'saha',
   kullanicilarim: 'atama', // EKSD-7 (CEO 22.12.2026): Kullanıcılarım Belgelerim ile aynı simgeyi taşımaz
 };
 export function MenuSimge({ sayfa }: { sayfa: string }) {

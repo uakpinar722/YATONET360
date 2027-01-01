@@ -10,12 +10,13 @@ type Veri = { yazabilir: boolean; yanitBekleyen?: number; taraflar?: { kimlik: s
 const zaman = (z: string) => tarihSaat(z);
 
 /** YG-1663, YG-1666: dosyaya bağlı yazışma. Dış taraf yalnız kendi yazışmasını görür; LGM tarafı rolle görünür. Gönderen öncelik seçmez. */
-export function DosyaYazismasi({ id, ic, dosyaSorumlusu }: { id: string; ic?: boolean; dosyaSorumlusu?: boolean }) {
+/** belgeListesi (K27): dış kullanıcı ekranı ek seçeneklerini kendi görebildiği belgelerden verir; verilirse LGM belge listesi uç noktası çağrılmaz (yat sahibinde 404 dönüyordu). */
+export function DosyaYazismasi({ id, ic, dosyaSorumlusu, belgeListesi }: { id: string; ic?: boolean; dosyaSorumlusu?: boolean; belgeListesi?: { kimlik: string; ad: string }[] }) {
   const [v, setV] = useState<Veri | null>(null); const [metin, setMetin] = useState(''); const [taraf, setTaraf] = useState(''); const [m, setM] = useState('');
   const [onc, setOnc] = useState<Record<string, { oncelik: string; gerekce: string }>>({});
   // YG-1664: ek (dosyaya yüklenmiş fotoğraf, video, ses, belge) ve konum.
   const [ek, setEk] = useState(''); const [konum, setKonum] = useState(''); const [belgeler, setBelgeler] = useState<{ kimlik: string; ad: string }[]>([]);
-  useEffect(() => { void istek<{ kimlik: string; ad: string }[]>(`/belge?bagTuru=Dosya&bagKimligi=${id}`).then((l) => setBelgeler(Array.isArray(l) ? l : [])).catch(() => setBelgeler([])); }, [id]);
+  useEffect(() => { if (belgeListesi) { setBelgeler(belgeListesi); return; } void istek<{ kimlik: string; ad: string }[]>(`/belge?bagTuru=Dosya&bagKimligi=${id}`).then((l) => setBelgeler(Array.isArray(l) ? l : [])).catch(() => setBelgeler([])); }, [id, belgeListesi?.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const yk = () => void istek<Veri>(`/dosya/${id}/yazisma`).then(setV).catch(() => setV(null));
   useEffect(yk, [id]);
   if (!v) return null;

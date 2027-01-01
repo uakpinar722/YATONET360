@@ -338,13 +338,23 @@ export function portalYollari(s: FastifyInstance, b: Baglam) {
     // YG-1565: sonraki adım; yat sahibinden beklenen iş varsa o, yoksa LGM tarafındaki adım.
     const onayBek = (await b.db.query(`SELECT 1 FROM onay_talebi WHERE dosya_ref = $1 AND alici_kullanici_ref = $2 AND durum = 'Bekliyor' AND son_gecerlilik > now() LIMIT 1`, [d.kimlik, kim ?? null])).rowCount;
     const mesajBek = (await b.db.query(`SELECT 1 FROM dosya_yazismasi WHERE dosya_ref = $1 AND dis_taraf_ref = $2 AND lgm AND okunma_zamani IS NULL LIMIT 1`, [d.kimlik, kim ?? null])).rowCount;
-    const sonrakiAdim = durum.renk === 'gri' ? 'Dosya tamamlanmıştır.' : onayBek ? 'Onayınızı bekleyen belge bulunmaktadır.' : mesajBek ? 'Dosya Sorumlunuzdan yanıtlanmamış mesajınız bulunmaktadır.' : bek.length ? 'Beklenen bilgi veya belge için Dosya Sorumlunuz sizinle iletişime geçecektir.'
+    const sonrakiAdim = durum.renk === 'gri' ? 'Dosyanız tamamlanmıştır; dilerseniz garanti talebinizi dosyanın içinden iletebilirsiniz.' : onayBek ? 'Onayınızı bekleyen belge bulunmaktadır.' : mesajBek ? 'Dosya Sorumlunuzdan yanıtlanmamış mesajınız bulunmaktadır.' : bek.length ? 'Beklenen bilgi veya belge için Dosya Sorumlunuz sizinle iletişime geçecektir.'
       // EKSD-3 (CEO 22.12.2026): sonraki adım dosyanın durumuna göre yazılır; Teslime Hazır dosyada yat sahibinin yapacağı iş söylenir.
       : durum.ad === 'Teslime Hazır' ? 'Yatınız teslime hazırdır; teslim randevunuzu Dosya Sorumlunuzla belirleyip teslim süresi içinde yatınızı teslim alınız.'
       : durum.ad === 'Talebiniz Alındı' ? 'Talebiniz inceleniyor; keşif için Dosya Sorumlunuz sizinle iletişime geçecektir.'
       : durum.ad === 'Keşif Planlandı' ? 'Keşif planlanmıştır; keşif günü ve saati için Dosya Sorumlunuz sizinle iletişime geçecektir.'
-      : 'Dosyanızda LGM ekibinin çalışması sürmektedir.';
-    return { kimlik: d.kimlik, dosyaNo: d.dosya_no, yat: d.yat_adi, durum: durum.ad, renk: durum.renk, ilerleme: Number(d.ilerleme_yuzdesi), acilis: d.acilis_tarihi, dosyaSorumlusu: d.dosya_sorumlusu ?? null, sonrakiAdim };
+      : durum.ad === 'Teklif Hazırlanıyor' ? 'Teklifiniz hazırlanıyor; hazır olduğunda onayınız için size bildirim göndereceğiz.'
+      : durum.ad === 'Onay Bekleniyor' ? 'Teklifiniz onayınıza sunulmuştur; ana sayfadaki Sıradaki İşiniz bölümünden inceleyebilirsiniz.'
+      : durum.ad === 'Planlama Başladı' ? 'Onarım planlanıyor; çalışma başladığında size bilgi vereceğiz.'
+      : durum.ad === 'Onarıma Devam Ediliyor' ? 'Onarım sürüyor; ilerleme fotoğrafları ve raporu dosyanızda güncellenmektedir.'
+      : durum.ad === 'Test ve Kontrol Aşamasında' ? 'Onarım tamamlandı; son test ve kontroller yapılıyor. Teslim için sizinle iletişime geçeceğiz.'
+      : durum.ad === 'Yasal Bekleme Süresinde' ? 'Yasal bekleme süresi dolduğunda çalışmaya başlanacaktır.'
+      : durum.ad === 'Açık İş Devam Ediyor' ? 'Yatınız teslim edildi; dosyada kalan iş tamamlanıyor.'
+      : durum.ad === 'Ek Bulgu – İş Durduruldu' ? 'Çalışma sırasında ek bir bulgu tespit edildi; Dosya Sorumlunuz sizi bilgilendirecektir.'
+      : 'Dosyanızda çalışmamız sürmektedir.';
+    // K27 (CEO 01.01.2027): ana ekrandaki Sıradaki İşiniz listesine dosyada yat sahibinden beklenen iş (onay dışı) nazik cümleyle gelir.
+    const sizdenBeklenen = durum.renk === 'gri' ? null : mesajBek ? 'Dosya Sorumlunuzun mesajını okumanızı rica ederiz.' : durum.ad === 'Teslime Hazır' ? 'teslim randevunuzu belirleyip yatınızı teslim almanızı rica ederiz.' : null;
+    return { kimlik: d.kimlik, dosyaNo: d.dosya_no, yat: d.yat_adi, durum: durum.ad, renk: durum.renk, ilerleme: Number(d.ilerleme_yuzdesi), acilis: d.acilis_tarihi, dosyaSorumlusu: d.dosya_sorumlusu ?? null, sonrakiAdim, sizdenBeklenen };
   };
 
   // YG-1565: Onayınızı Bekleyenler, Dosyalarım. YG-459: firma, maliyet ve iç yazışma yoktur.
@@ -381,7 +391,7 @@ export function portalYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id)) return y.code(404).send({ hata: 'Dosya bulunamadı; dosya bilgisini kontrol etmenizi rica ederiz.' });
     const d = (await b.db.query(`SELECT d.kimlik, d.dosya_no, d.statu, d.asama, d.ilerleme_yuzdesi, d.acilis_tarihi, d.tahmini_teslim_tarihi::text, y.yat_adi, h.ad_soyad AS dosya_sorumlusu FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref LEFT JOIN kullanici_hesabi h ON h.kimlik = d.dosya_sorumlusu_ref WHERE d.kimlik = $2 AND (${benimDosyalarim})`, [o.kullanici, id])).rows[0];
     if (!d) return y.code(404).send({ hata: 'Dosya bulunamadı; dosya bilgisini kontrol etmenizi rica ederiz.' });
-    const belgeler = disaAcik(o.grup, o.kullanici, (await b.db.query(`SELECT e.kimlik, e.ad, s.surum_no, e.belge_turu, e.bilgi_sinifi, e.olusturan_ref, ${musteriTarafim} AS musteri_tarafi FROM belge e JOIN belge_surum s ON s.belge_ref = e.kimlik JOIN dosya d ON d.kimlik::text = e.bag_kimligi WHERE ${BELGE_KOSUL} AND e.bag_kimligi = $2 ORDER BY e.olusturma_zamani DESC`, [o.kullanici, id])).rows); // DNT-39, DNT-Ö8
+    const belgeler = disaAcik(o.grup, o.kullanici, (await b.db.query(`SELECT e.kimlik, e.ad, s.surum_no, e.olusturma_zamani, e.belge_turu, e.bilgi_sinifi, e.olusturan_ref, ${musteriTarafim} AS musteri_tarafi FROM belge e JOIN belge_surum s ON s.belge_ref = e.kimlik JOIN dosya d ON d.kimlik::text = e.bag_kimligi WHERE ${BELGE_KOSUL} AND e.bag_kimligi = $2 ORDER BY e.olusturma_zamani DESC`, [o.kullanici, id])).rows); // DNT-39, DNT-Ö8
     // DNT-Ö8: teklif ve fatura kayıtları da müşteri belgesidir; Kaptan, İşletmeci ve Yat Yönetim Şirketi görmez.
     const musteriTarafi = Boolean((await b.db.query(`SELECT ${musteriTarafim} AS m FROM dosya d WHERE d.kimlik = $2`, [o.kullanici, id])).rows[0]?.m);
     const kurtarma = (await b.db.query(`SELECT k.hizmet_turu, k.baslama_zamani, CASE WHEN k.saglayici_aciklama_onayi THEN u.ticari_unvan END AS saglayici FROM kurtarma_operasyonu k JOIN kurulus u ON u.kimlik = k.saglayici_ref WHERE k.dosya_ref = $1`, [d.kimlik])).rows; // YG-486

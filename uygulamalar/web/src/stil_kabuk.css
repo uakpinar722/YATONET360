@@ -2950,3 +2950,44 @@ main details > .bolum:first-of-type, main .bolum:first-of-type, main .bolum.sira
   .is-bildirim-yigin { left: 0; right: 0; width: auto; bottom: calc(64px + env(safe-area-inset-bottom, 0px)); padding: 0 8px; gap: 6px; }
   .is-gitti { bottom: auto; top: 12px; animation: none; }
 }
+
+/* K27 (CEO 01.01.2027): dış kullanıcı ana ekranı; dört bölüm (Sıradaki İşiniz, Dosyalarım/İşlerim, Destek, Diğer), en az 16px gövde, geniş boşluk, kutular birbirine değmez. */
+.dis-ana { font-size: 17px; line-height: 1.5; max-width: 980px; }
+.dis-ana .dis-bolum { margin: 0 0 28px; }
+.dis-ana .bolum { font-size: 21px; margin: 8px 0 10px; }
+.dis-ana .sirada.dis-sirada-kart { padding: 22px 24px; margin-top: 4px; }
+.dis-ana .dis-sirada-kart .sirada-metin { font-size: 20px; line-height: 1.45; }
+.dis-ana .dis-sirada-kart.sirada-bos .sirada-metin { font-weight: 500; color: var(--met); }
+.dis-is-liste { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 10px; }
+.dis-is-liste li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 14px 16px; border: 1px solid var(--ciz); border-left: 4px solid var(--brz); border-radius: 10px; background: #fff; }
+.dis-is-liste li.dis-is-acil { border-left-color: var(--hata); }
+.dis-is-metin { flex: 1 1 260px; font-size: 17px; color: var(--lac); font-weight: 600; }
+.dis-is-liste .btn2 { margin: 0; }
+.dis-ana .dis-liste td { font-size: 16px; vertical-align: middle; }
+.dis-ana .dis-liste td b { font-size: 17px; }
+.dis-ust { font-size: 14px; color: var(--met); margin-top: 2px; }
+.dis-bos p, .dis-yardim { margin: 0; font-size: 17px; }
+.dis-destek { display: grid; gap: 14px; justify-items: start; }
+.dis-destek .destek-dugme { margin: 0; }
+.dis-diger { margin: 0 0 28px; }
+.dis-diger > summary .kt-ad { font-size: 19px; }
+.dis-diger-dugmeler { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+.dis-diger-dugmeler .btn2 { margin: 0; min-width: 180px; }
+.dis-diger-kutu { margin: 12px 0 0; }
+@media (max-width: 640px) {
+  .dis-ana { font-size: 16px; }
+  .dis-ana .sirada.dis-sirada-kart { padding: 18px 16px; }
+  .dis-ana .dis-sirada-kart .sirada-metin { font-size: 18px; }
+  .dis-ana .sirada .sirada-dugme { width: 100%; min-width: 0; }
+  .dis-is-liste .btn2, .dis-diger-dugmeler .btn2 { width: 100%; }
+}
+.dis-ana .bolum { counter-increment: none; } .dis-ana .bolum::before { content: none; } /* S2-065: dış ekranda bölüm numarası yok */
+.dis-ana .dis-liste td:last-child { text-align: right; white-space: nowrap; } .dis-ana .dis-liste td:last-child .btn2 { margin: 0; }
+.dis-destek .destek-dugme, .dis-destek .acil-kutu { width: 100%; max-width: 560px; box-sizing: border-box; margin: 0; }
+.dis-destek .acil-kutu a.btn, .dis-destek .acil-kutu .btn { text-decoration: none; width: 100%; box-sizing: border-box; margin: 8px 0 0; } /* S2-039: iki acil düğme aynı boyda, alt çizgisiz */
+@media (max-width: 600px) {
+  .dis-ana button[data-aciklama]::after, .dis-ana a.btn[data-aciklama]::after { content: none; } /* K27: dış ekranda düğme altı otomatik açıklama satırı yok; düğme adı kendini anlatır */
+  .dis-ana .dis-liste td[data-ad="Aç"]::before { content: none; } /* telefonda "Aç:" etiketi yazılmaz; düğme kartın dibinde tam genişlikte */
+  .dis-ana .dis-liste td[data-ad="Aç"] { text-align: left; } .dis-ana .dis-liste td[data-ad="Aç"] .btn2 { width: 100%; }
+}
+.dis-destek .acil-kutu .hata { text-align: left; }

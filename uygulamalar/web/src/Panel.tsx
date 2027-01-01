@@ -61,7 +61,7 @@ import { KapaliBolum, KonuKatla, MF_UZMANI, OturumBaglami } from './SiradakiAdim
 import { Bos } from './Bos';
 
 // MOD-1, EKS-1 (CEO 19.12.2026): LGM iç rollerinin menü ve sayfa erişim kuralları menuKurgusu.ts dosyasındadır (KONU_ROLLERI dahil).
-type Sayfa = 'ceodiger' | 'ayarlar' | 'bt' | 'hukuk' | 'yonetim' | 'ik' | 'paydas' | 'saha' | 'acil' | 'egitim' | 'simulasyon' | 'periyodik' | 'moduller' | 'atama' | 'ticgosterge' | 'tickapanis' | 'belgelerim' | 'yenitalep' | 'yetkilerim' | 'teklifgecis' | 'eskalasyon' | 'teklifperf' | 'kartela' | 'sozsure' | 'kvkk' | 'yetkibelge' | 'kullanicilarim' | 'gunluk' | 'karnepar' | 'firmaisemri' | 'ek2' | 'tedodeme' | 'tedsiparis' | 'tedteklif' | 'kurum' | 'ana' | 'bildirim' | 'roller' | 'iz' | 'profil' | 'mesaj' | 'idari' | 'yardim' | 'erisim' | 'erisimrol' | 'kurtarma' | 'vekalet' | 'duyuru' | 'toplanti' | 'dosya' | 'ara' | 'nobet' | 'sicil' | 'deneme' | 'kataloglar' | 'mfteklif' | 'mfodeme' | 'mftahsilat';
+type Sayfa = 'dosyalarim' | 'ceodiger' | 'ayarlar' | 'bt' | 'hukuk' | 'yonetim' | 'ik' | 'paydas' | 'saha' | 'acil' | 'egitim' | 'simulasyon' | 'periyodik' | 'moduller' | 'atama' | 'ticgosterge' | 'tickapanis' | 'belgelerim' | 'yenitalep' | 'yetkilerim' | 'teklifgecis' | 'eskalasyon' | 'teklifperf' | 'kartela' | 'sozsure' | 'kvkk' | 'yetkibelge' | 'kullanicilarim' | 'gunluk' | 'karnepar' | 'firmaisemri' | 'ek2' | 'tedodeme' | 'tedsiparis' | 'tedteklif' | 'kurum' | 'ana' | 'bildirim' | 'roller' | 'iz' | 'profil' | 'mesaj' | 'idari' | 'yardim' | 'erisim' | 'erisimrol' | 'kurtarma' | 'vekalet' | 'duyuru' | 'toplanti' | 'dosya' | 'ara' | 'nobet' | 'sicil' | 'deneme' | 'kataloglar' | 'mfteklif' | 'mfodeme' | 'mftahsilat';
 interface Rol { kimlik: string; rol_adi: string; rol_sahibi_birim: string; kademe: string; ayricalikli_rol: boolean; is_amaci: string | null; sahip_rol: string | null; gozden_gecirme_ay: number | null }
 interface Iz { kimlik: string; olay_zamani: string; eylem: string; sonuc: string; gerekce: string | null; aktor: string | null }
 
@@ -116,8 +116,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
   useEffect(() => { const t = tarihce.current; try { if (t.ilk) { t.ilk = false; history.replaceState({ yatonet: true, sayfa, araQ }, ''); } else if (t.pop) t.pop = false; else history.pushState({ yatonet: true, sayfa, araQ }, ''); } catch { /* geçmiş kapalı */ } }, [sayfa, araQ]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const f = (e: PopStateEvent) => { const st = e.state as { yatonet?: boolean; sayfa?: Sayfa; araQ?: string } | null; if (!st?.yatonet || !st.sayfa) return; if (st.sayfa === simdiki.current.sayfa && (st.araQ ?? '') === simdiki.current.araQ) return; /* TST2-08: yalnız ayrıntı değiştiyse sayfa yazılmaz */ tarihce.current.pop = true; geriDonus.current = true; setAraQ(st.araQ ?? ''); setSayfa(st.sayfa); }; window.addEventListener('popstate', f); return () => window.removeEventListener('popstate', f); }, []);
   // YG-1566, YG-1565: yat sahibi ve Yat Yetkilisi alt menüsü.
-  const ysahip = ben.grup.startsWith('Bireysel') || ben.grup === 'Kurumsal Müşteri'; const [yyetkili, setYyetkili] = useState(false); const [kurumYetkilisi, setKurumYetkilisi] = useState(false);
-  useEffect(() => { if (ysahip) void istek<{ yetkili: unknown; kurumYetkilisi?: boolean }>('/portal/ana').then((r) => { setYyetkili(Boolean(r.yetkili)); setKurumYetkilisi(Boolean(r.kurumYetkilisi)); }).catch(() => {}); }, [ysahip]);
+  const ysahip = ben.grup.startsWith('Bireysel') || ben.grup === 'Kurumsal Müşteri'; // K27: Yetkilerim ve Kullanıcılarım menüden ana ekranın Diğer bölümüne alındı; menü için ayrı /portal/ana isteği gerekmez
   // YG-735; CEO 30.12.2026: dosya numarasıyla gelen "Dosyaya Git" arama sayfasına değil doğrudan dosyaya gider (tek ve tam eşleşmede); eşleşme yoksa arama sonucu açılır.
   useEffect(() => { const f = (e: Event) => { const q = String((e as CustomEvent<string>).detail ?? '').trim(); setAraQ(q);
     if (lgm && /^LGM-\d{4}-\d{2}-\d{3,}/i.test(q)) { void istek<{ dosyalar: { kimlik: string; dosya_no: string }[] }>(`/ara?q=${encodeURIComponent(q)}`).then((r) => { const t = r.dosyalar.filter((d) => d.dosya_no.toLocaleUpperCase('tr-TR') === q.toLocaleUpperCase('tr-TR')); if (t.length === 1) { setAcikDosya(t[0]!.kimlik); setSayfa('dosya'); } else setSayfa('ara'); }).catch(() => setSayfa('ara')); return; }
@@ -141,12 +140,11 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
     // EKS-7 (CEO 19.12.2026): dış kullanıcı menüsü en çok 3–4 öğe. Firma iş emirleri ana sayfadaki tek listede (EKS-4); İş Emirleri menüsü kalktı.
     ...(ben.grup === 'İş Birliği Firması' ? [{ s: 'gunluk' as Sayfa, ad: 'Günlük Kayıt', ik: '✎' }, { s: 'kartela' as Sayfa, ad: 'Fiyat Kartelası', ik: '▤' }] : []),
     // F5-D1 (CEO 27.12.2026): tedarikçinin Siparişler ve Teklifler menüleri kalktı; ikisi de Ana Sayfa'da tek ekrandır (eski tedsiparis ve tedteklif bağlantıları çalışır).
-    ...(ysahip ? [{ s: 'belgelerim' as Sayfa, ad: 'Belgelerim', ik: '▤' }] : []), // EKS-4: Yeni Talep menüsü kalktı; ana sayfadaki tek "Talep / Hasar Bildir" düğmesi aynı formu açar
+    // K27 (CEO 01.01.2027): dış kullanıcı menüsü en çok 3 öğe (Ana Sayfa, Dosyalarım/İşlerim; Profil üst çubukta). Belgelerim, Yetkilerim ve Kullanıcılarım ana ekranın Diğer bölümündedir; sayfalar ve eski bağlantılar çalışır.
+    ...(ysahip ? [{ s: 'dosyalarim' as Sayfa, ad: 'Dosyalarım', ik: '▤' }] : []), // EKS-4: Yeni Talep menüsü kalktı; ana sayfadaki tek "Talep / Hasar Bildir" düğmesi aynı formu açar
     // EKS-7, EKS-1: Bildirimler tüm kullanıcılarda üst çubukta, tek dokunuş uzaklıkta.
     ...(deneme ? [{ s: 'deneme' as Sayfa, ad: 'Deneme Senaryoları', ik: '✓' }] : []), // DGR-2
-    ...(ysahip && yyetkili ? [{ s: 'yetkilerim' as Sayfa, ad: 'Yetkilerim', ik: '✓' }] : []), // yat sahibinde Profil üst çubukta
     ...(ben.grup.startsWith('Broker') ? [{ s: 'yetkibelge' as Sayfa, ad: 'Yetki Belgeleri', ik: '▤' }] : []),
-    ...(ben.grup === 'Kurumsal Müşteri' && kurumYetkilisi ? [{ s: 'kullanicilarim' as Sayfa, ad: 'Kullanıcılarım', ik: '▦' }] : []), // EKSD-6 (CEO 22.12.2026): yalnız kurum yetkilisinde
     ...(ben.grup === 'İş Birliği Firması' ? [{ s: 'kurum' as Sayfa, ad: 'Firma', ik: '▦' }] : ben.grup === 'Tedarikçi' || ben.grup.startsWith('Tesis') ? [{ s: 'kurum' as Sayfa, ad: 'Hesap', ik: '▦' }] : []),
   ];
   const b = veri?.okunmamisBildirim ?? 0;
@@ -177,6 +175,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
     bildirim: <Bildirimler yenile={yenile} />,
     deneme: deneme ? <DenemeSenaryolari veri={deneme} /> : null, // DGR-2
     belgelerim: <Belgelerim />,
+    dosyalarim: ysahip ? <YatSahibiAna ben={ben} yalnizDosyalar /> : null, // K27: dış kullanıcının Dosyalarım sayfası (tamamlananlar dahil)
     yenitalep: <YeniTalep bitti={() => git('ana')} />,
     yetkilerim: <YetkilerimSayfasi ben={ben} />,
     profil: <Profilim roller={lgm || ben.roller.some((r) => r.rol_adi === 'Muhasebe Hizmeti') ? ben.roller : undefined} ek={ben.roller.some((r) => r.rol_adi === 'Sigorta Şirketi Kullanıcısı') ? <SigortaKullaniciKapatma /> : undefined} />, // GMYB-T6: Rollerim kutusu; EKSD-16: sigortacının hesap kapatma talebi Profil'de
