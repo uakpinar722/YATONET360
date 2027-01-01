@@ -16,6 +16,7 @@ import { raporSonZamani } from './rapor.js';
 import { firmaTeknikRaporuIncelendiKesif, firmaTeknikRaporuYazKesif, teknikRaporEkleKesif } from './rapor_arayuz.js';
 import { altNumara, sureBitir, teklifSayaciBaslat } from './sure.js';
 import { BEDEL, GMO_KALEMLERI, NITELIK, firmaAralikIsaretle, gmoMaliyet, parametre, teklifHazirligi, teklifOlustur, teklifOnayaEngeli, teklifOnayaGonder, teklifSatiri, yururlukSurumu, type IzBaglami } from './teklif.js';
+import { KALEM_TURU, kalemTuruEsle, kalemTuruTuret, type KalemTuru } from './kalem_turu.js';
 import { firmaFiyatTeklifiEkleFirma, firmaFiyatTeklifiGuncelleToplamEur } from './teklif_arayuz.js';
 import { UUID, sayiGirdi } from './yat.js';
 import { ekonomikKilitEngeli } from './yat_degeri.js';
@@ -92,7 +93,7 @@ async function bantHaritasi(db: Db, dosya: string, kodlar: string[]): Promise<Ma
 }
 
 async function paketSatirlari(db: Db, p: { cetvel_ref: string; firma_teklifi_ref: string }) {
-  return bransEkle(db, (await db.query(`SELECT s.kimlik, s.satir_kodu, s.kartela_kodu, s.kartela_disi, s.aciklama, s.miktar, s.birim, s.isin_niteligi, s.bedel_turu, s.satir_turu, s.teknik_pay, s.olculemez, s.kabul_olcutu, f.birim_fiyat_eur, f.aralik_disi
+  return bransEkle(db, (await db.query(`SELECT s.kimlik, s.satir_kodu, s.kartela_kodu, s.kartela_disi, s.aciklama, s.miktar, s.birim, s.isin_niteligi, s.bedel_turu, coalesce(s.kalem_turu, CASE WHEN s.bedel_turu IN ('Malzeme', 'Nakliye', 'Masraf') THEN s.bedel_turu WHEN s.isin_niteligi LIKE 'Yenileme%' THEN 'Yenileme' WHEN s.bedel_turu = 'İşçilik' THEN 'Onarım' END) kalem_turu, s.satir_turu, s.teknik_pay, s.olculemez, s.kabul_olcutu, f.birim_fiyat_eur, f.aralik_disi
       FROM kapsam_satiri s LEFT JOIN firma_fiyat_kalemi f ON f.satir_ref = s.kimlik AND f.teklif_ref = $2 WHERE s.cetvel_ref = $1 ORDER BY s.satir_kodu`, [p.cetvel_ref, p.firma_teklifi_ref])).rows);
 }
 
@@ -303,7 +304,7 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
     const ps = await paketSatirlari(b.db, p); const bh = await bantHaritasi(b.db, e.dosya_ref, ps.map((x) => x.kartela_kodu).filter(Boolean)); // TRF-1: tek sorgu
     const kalemler = await Promise.all(ps.map(async (x) => {
       const bd = x.kartela_kodu ? bh.get(x.kartela_kodu) ?? null : null;
-      return { kartela: x.kartela_kodu, aciklama: x.aciklama, miktar: Number(x.miktar), birim: x.birim, fiyat: x.birim_fiyat_eur === null ? null : Number(x.birim_fiyat_eur), tutar: x.birim_fiyat_eur === null ? null : R2(Number(x.birim_fiyat_eur) * Number(x.miktar)), bandAlt: bd?.alt ?? null, bandUst: bd?.ust ?? null };
+      return { tur: x.kalem_turu ?? 'Onarım', kartela: x.kartela_kodu, aciklama: x.aciklama, miktar: Number(x.miktar), birim: x.birim, fiyat: x.birim_fiyat_eur === null ? null : Number(x.birim_fiyat_eur), tutar: x.birim_fiyat_eur === null ? null : R2(Number(x.birim_fiyat_eur) * Number(x.miktar)), bandAlt: bd?.alt ?? null, bandUst: bd?.ust ?? null };
     }));
     return { durum: p.durum, surum: p.surum, iadeGerekcesi: p.durum === 'İade Edildi' ? p.iade_gerekcesi : null, rapor: { ...r, fotograflar: r.fotograflar ?? [] }, raporKalemleri: await raporKalemleri(b.db, p.firma_raporu_ref), kalemler, toplam: R2(kalemler.reduce((a, k) => a + (k.tutar ?? 0), 0)), ...ortak };
   });
@@ -311,7 +312,7 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
   // Firma raporu ve teklifi tek işlemde: firma teknik raporu, kapsam cetveli (Onayda), kapsam satırları, firma fiyat teklifi ve kalemleri; fiyat aralığının üst sınırını aşan kalem işareti (FKL-K4); LGM kontrol kartları.
   s.post('/firma-portal/is-emri/:id/kesif-paketi', oturumlu, async (i, y) => {
     const o = i.oturum!; const e = await firmaIsi((i.params as { id: string }).id, o.kullanici);
-    const g = (i.body ?? {}) as { tarih?: string; bulgular?: string; oneriler?: string; sure?: number | string; degerlendirme?: string; resmiOnay?: boolean; fotograflar?: string[]; kalemler?: { kartela?: string | null; aciklama?: string; birim?: string; miktar?: number | string; fiyat?: number | string }[]; /** TRF-1 */ raporKalemleri?: { kartela?: string | null; aciklama?: string; birim?: string; miktar?: number | string }[] };
+    const g = (i.body ?? {}) as { tarih?: string; bulgular?: string; oneriler?: string; sure?: number | string; degerlendirme?: string; resmiOnay?: boolean; fotograflar?: string[]; kalemler?: { kartela?: string | null; aciklama?: string; birim?: string; miktar?: number | string; fiyat?: number | string; /** KTR-1 */ tur?: string }[]; /** TRF-1 */ raporKalemleri?: { kartela?: string | null; aciklama?: string; birim?: string; miktar?: number | string }[] };
     if (!e) return yok(y);
     if (e.is_emri_turu !== 'KN') return y.code(409).send({ hata: 'Teknik Rapor ve Fiyat Teklifi keşif iş emrinde hazırlanır.' });
     if (['Kabul Bekliyor', 'Çekinceli', 'İptal', 'Kapalı', 'Yerine Geçti', 'Taslak', 'İç Onayda'].includes(e.statu)) return y.code(409).send({ hata: 'Raporu ve teklifi keşif iş emrini kabul ettikten sonra gönderebilirsiniz.' });
@@ -326,28 +327,31 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
     if (!ham.length) return y.code(400).send({ hata: 'Fiyat Teklifine en az bir kalem ekleyiniz.' });
     if (ham.length > 500) return y.code(400).send({ hata: 'Fiyat Teklifinde en çok 500 kalem gönderilir.' }); // TRF-1: geniş sınır (ör. raporda 8, teklifte 23 kalem)
     const sur = await yururlukSurumu(b.db); const lst = await birimler();
-    const kalemler: { kartela: string | null; aciklama: string; birim: string; miktar: number; fiyat: number }[] = [];
+    // KTR-1 (CEO 01.01.2027, karar 54): her satırın Kalem Türü altı değerden biridir (Onarım, Yenileme, Malzeme, İşçilik, Nakliye, Masraf); gönderilmezse Onarım.
+    // Kartelada malzeme, nakliye ve masraf kalemi yoktur; bunlar ve kartela dışı işler elle yazılır. Fiyat aralığı (bant) denetimi yalnız kartela kalemindedir.
+    const kalemler: { kartela: string | null; aciklama: string; birim: string; miktar: number; fiyat: number; tur: KalemTuru }[] = [];
     for (const [n, x] of ham.entries()) {
       const miktar = sayi(x.miktar), fiyat = sayi(x.fiyat);
+      const tur = (x.tur ?? 'Onarım') as KalemTuru; if (!KALEM_TURU.includes(tur)) return y.code(400).send({ hata: `${n + 1}. kalemde kalem türünü listeden seçiniz.` });
       if (!(sayiGirdi(String(x.miktar ?? '').replace(',', '.')) && miktar > 0)) return y.code(400).send({ hata: `${n + 1}. kalemde miktarı yazınız.` });
       if (!(sayiGirdi(String(x.fiyat ?? '').replace(',', '.')) && fiyat > 0)) return y.code(400).send({ hata: `${n + 1}. kalemde birim fiyatı (EUR) yazınız.` });
       if (x.kartela) {
         const k = (await b.db.query(`SELECT kod, islem, birim FROM kartela_kalemi WHERE kod = $1 AND surum = $2`, [x.kartela, sur])).rows[0];
         if (!k) return y.code(400).send({ hata: `${n + 1}. kalemin kartela kodu yürürlükteki kartelada bulunamadı: ${x.kartela}` });
-        kalemler.push({ kartela: k.kod, aciklama: k.islem, birim: k.birim, miktar: R2(miktar * 1000) / 1000, fiyat: R2(fiyat) }); continue; // açıklama ve birim kartela kaleminden gelir
+        kalemler.push({ kartela: k.kod, aciklama: k.islem, birim: k.birim, miktar: R2(miktar * 1000) / 1000, fiyat: R2(fiyat), tur }); continue; // açıklama ve birim kartela kaleminden gelir
       }
       const aciklama = String(x.aciklama ?? '').trim(); const birim = lst.find((v) => v.toLocaleLowerCase('tr') === String(x.birim ?? '').trim().toLocaleLowerCase('tr'));
-      if (aciklama.length < 3) return y.code(400).send({ hata: `${n + 1}. kalemde yapılacak işi yazınız (en az 3 harf).` }); // DMO-3: web uyarısıyla aynı
+      if (aciklama.length < 3) return y.code(400).send({ hata: `${n + 1}. kalemde açıklamayı yazınız (en az 3 harf).` }); // DMO-3: web uyarısıyla aynı
       if (!birim) return y.code(400).send({ hata: `${n + 1}. kalemde birimi seçiniz.` }); // YG-1257
       if (/genel\s*gider|risk\s*pay/i.test(aciklama)) return y.code(400).send({ hata: 'Genel gider ve risk payı ayrı kalem olarak yazılmaz; birim fiyatlara dahildir.' }); // YG-182
-      kalemler.push({ kartela: null, aciklama, birim, miktar: R2(miktar * 1000) / 1000, fiyat: R2(fiyat) });
+      kalemler.push({ kartela: null, aciklama, birim, miktar: R2(miktar * 1000) / 1000, fiyat: R2(fiyat), tur });
     }
     // TRF-1 (CEO 29.12.2026): Teknik Rapor kalemleri Fiyat Teklifinden bağımsızdır (fiyatsız, miktarlı). Gönderilmezse (eski istemci) teklif kalemleri rapor kalemi sayılır.
     const trHam = Array.isArray(g.raporKalemleri) ? g.raporKalemleri : null;
     if (trHam && !trHam.length) return y.code(400).send({ hata: 'Teknik Rapora en az bir işlem kalemi ekleyiniz.' });
     if (trHam && trHam.length > 500) return y.code(400).send({ hata: 'Teknik Raporda en çok 500 kalem gönderilir.' });
     const trKalemler: { kartela: string | null; aciklama: string; birim: string; miktar: number }[] = [];
-    if (!trHam) for (const k of kalemler) trKalemler.push({ kartela: k.kartela, aciklama: k.aciklama, birim: k.birim, miktar: k.miktar });
+    if (!trHam) for (const k of kalemler.filter((x) => !['Malzeme', 'Nakliye', 'Masraf'].includes(x.tur))) trKalemler.push({ kartela: k.kartela, aciklama: k.aciklama, birim: k.birim, miktar: k.miktar });
     else for (const [n, x] of trHam.entries()) {
       const miktar = sayi(x.miktar);
       if (!(sayiGirdi(String(x.miktar ?? '').replace(',', '.')) && miktar > 0)) return y.code(400).send({ hata: `Teknik Raporun ${n + 1}. kaleminde miktarı yazınız.` });
@@ -386,9 +390,10 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
       const cv = (await c.query(`INSERT INTO kapsam_cetveli (dosya_ref, surum, durum, hazirlayan_ref, dahil_haric, varsayimlar) VALUES ($1,$2,'Onayda',$3,$4,$5) RETURNING kimlik`, [e.dosya_ref, surum, o.kullanici, ik?.hariclar ?? null, ik?.varsayimlar ?? null])).rows[0];
       const satirKimlik: string[] = [];
       for (const [n, k] of kalemler.entries()) {
-        // İşin niteliği ve bedel türü varsayılandır; Operasyon Müdürü veya Teknik Müdür kontrolde düzeltir. Kabul ölçütünü LGM yazar.
-        const sr = (await c.query(`INSERT INTO kapsam_satiri (cetvel_ref, satir_kodu, kartela_kodu, kartela_disi, aciklama, isin_niteligi, bedel_turu, miktar, birim, satir_turu) VALUES ($1,$2,$3,$4,$5,'Onarım','İşçilik',$6,$7,'Ana Kapsam') RETURNING kimlik`,
-          [cv.kimlik, `S${String(n + 1).padStart(3, '0')}`, k.kartela, !k.kartela, k.aciklama, k.miktar, k.birim])).rows[0];
+        // KTR-1: işin niteliği ve bedel türü firmanın seçtiği kalem türünden yazılır; Teknik Müdür kontrolde düzeltebilir. Kabul ölçütünü LGM yazar.
+        const es = kalemTuruEsle(k.tur);
+        const sr = (await c.query(`INSERT INTO kapsam_satiri (cetvel_ref, satir_kodu, kartela_kodu, kartela_disi, aciklama, isin_niteligi, bedel_turu, miktar, birim, satir_turu, kalem_turu) VALUES ($1,$2,$3,$4,$5,$8,$9,$6,$7,'Ana Kapsam',$10) RETURNING kimlik`,
+          [cv.kimlik, `S${String(n + 1).padStart(3, '0')}`, k.kartela, !k.kartela, k.aciklama, k.miktar, k.birim, es.nitelik, es.bedel, k.tur])).rows[0];
         satirKimlik.push(sr.kimlik);
         // YG-662, DMO-5: kartela dışı kalem kuyruğa fiyatla birlikte aşağıda girer (kuyrugaEkle).
       }
@@ -396,7 +401,7 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
       const ft = (await firmaFiyatTeklifiEkleFirma(c, [fno, e.dosya_ref, e.kurulus_ref, cv.kimlik, await parametre(c, 'firma_teklif_gecerlilik_gun'), o.kullanici])).rows[0]; // YG-1540
       for (const [n, k] of kalemler.entries()) await firmaFiyatKalemiKayitEkle(c, { teklif_ref: ft.kimlik, satir_ref: satirKimlik[n], birim_fiyat_eur: k.fiyat }, []);
       // FKL-K6: Diğer kalem için program branş önerir; ilk maliyet önerisi firmanın bu kalemdeki en son birim fiyatıdır (kaynağı yazılır). Yürüyen işi beklemez.
-      for (const [n, k] of kalemler.entries()) if (!k.kartela) await (await import('./kartela_oneri.js')).kuyrugaEkle(c, { dosya: e.dosya_ref, satir: satirKimlik[n]!, aciklama: k.aciklama, birim: k.birim, fiyat: k.fiyat, kaynak: `Çözüm Ortağı birim fiyatı (${fno})` });
+      for (const [n, k] of kalemler.entries()) if (!k.kartela && !['Malzeme', 'Nakliye', 'Masraf'].includes(k.tur)) await (await import('./kartela_oneri.js')).kuyrugaEkle(c, { dosya: e.dosya_ref, satir: satirKimlik[n]!, aciklama: k.aciklama, birim: k.birim, fiyat: k.fiyat, kaynak: `Çözüm Ortağı birim fiyatı (${fno})` });
       await firmaFiyatTeklifiGuncelleToplamEur(c, [ft.kimlik]);
       const disi = await firmaAralikIsaretle(c, ft.kimlik); // YG-234, FKL-K4: fiyat aralığının üst sınırını aşan kalem işareti LGM ekranında (alt sınırın altı işaretlenmez)
       // F6a-K1: iade edilen sürümün işaretli gizli hasar riski bağı yeni sürüme taşınır (LGM kontrolünde değiştirilebilir).
@@ -408,7 +413,7 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
       { const { belgeUret } = await import('./belge_uret.js'); await belgeUret(c, { tur: 'Çözüm Ortağı Teknik Raporu', nesne: p.kimlik, dosya: e.dosya_ref }); await belgeUret(c, { tur: 'Çözüm Ortağı Fiyat Teklifi', nesne: p.kimlik, dosya: e.dosya_ref }); }
       await sureBitir(c, { tur: 'Keşif', dosya: e.dosya_ref }); // F2b: keşfi firma yapar; paket gelince keşif süresi biter (Teknik Uzmanın keşif kaydı isteğe bağlıdır)
       const toplam = R2(kalemler.reduce((a, k) => a + R2(k.fiyat * k.miktar), 0));
-      await kontrolKartlari(c, p, `Rev.${p.surum} · ${kalemler.length} kalem · Firma toplamı ${tutar(toplam)} EUR${disi ? ` · ${disi} kalem fiyat aralığının üst sınırını aşıyor` : ''}${kalemler.some((k) => !k.kartela) ? ' · Kartela dışı kalem var' : ''}. Kabul ölçütlerini ve kalite kabul sınıfını yazıp onaylayınız.`);
+      await kontrolKartlari(c, p, `Rev.${p.surum} · ${kalemler.length} kalem · Firma toplamı ${tutar(toplam)} EUR${disi ? ` · ${disi} kalem fiyat aralığının üst sınırını aşıyor` : ''}${kalemler.some((k) => !k.kartela) ? ' · Kartela dışı kalem var' : ''} · ${KALEM_TURU.map((t) => [t, kalemler.filter((k) => k.tur === t).length] as const).filter(([, n]) => n).map(([t, n]) => `${t} ${n}`).join(', ')}. Kabul ölçütlerini ve kalite kabul sınıfını yazıp onaylayınız.`);
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: onceki ? 'Keşif Paketi Yeniden Gönderildi' : 'Keşif Paketi Gönderildi', nesneTuru: 'Keşif Paketi', nesneKimligi: p.kimlik, yeni: { surum: p.surum, rapor: fr.rapor_no, teklif: fno, kalem: kalemler.length, toplam }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id, kanal: 'Firma Portalı' });
       return { kimlik: p.kimlik, surum: p.surum, raporNo: fr.rapor_no, teklifNo: fno, toplam };
     });
@@ -430,7 +435,8 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
     const r = (await b.db.query(`SELECT f.rapor_no, f.inceleme_tarihi::text tarih, f.bulgular, f.onerilen_islemler, f.tahmini_sure_gun sure, f.firma_degerlendirmesi, f.resmi_onay_gerekir, (SELECT coalesce(json_agg(json_build_object('kimlik', e.kimlik, 'ad', e.ad) ORDER BY e.ad), '[]') FROM belge e WHERE e.kimlik = ANY(f.fotograflar)) fotograflar, u.ticari_unvan firma FROM firma_teknik_raporu f JOIN kurulus u ON u.kimlik = f.kurulus_ref WHERE f.kimlik = $1`, [p.firma_raporu_ref])).rows[0];
     const satirlar = (await paketSatirlari(b.db, p)).map((x) => ({ ...x, miktar: Number(x.miktar), teknik_pay: Number(x.teknik_pay), birim_fiyat_eur: fiyatGorur && x.birim_fiyat_eur !== null ? Number(x.birim_fiyat_eur) : undefined, tutar: fiyatGorur && x.birim_fiyat_eur !== null ? R2(Number(x.birim_fiyat_eur) * Number(x.miktar)) : undefined }));
     const trK = await raporKalemleri(b.db, p.firma_raporu_ref); // TRF-1: Teknik Rapor kalemleri ayrı listelenir; fark varsa not
-    const ftA = new Set(satirlar.map(kalemAnahtari)); const trA = new Set(trK.map(kalemAnahtari)); const kalemFarki = trK.length > 0 && (trK.some((k) => !ftA.has(kalemAnahtari(k))) || satirlar.some((k) => !trA.has(kalemAnahtari(k))));
+    const isS = satirlar.filter((x) => !['Malzeme', 'Nakliye', 'Masraf'].includes(x.kalem_turu)); // KTR-1: malzeme, nakliye ve masraf Teknik Rapor kalemi değildir, farka sayılmaz
+    const ftA = new Set(isS.map(kalemAnahtari)); const trA = new Set(trK.map(kalemAnahtari)); const kalemFarki = trK.length > 0 && (trK.some((k) => !ftA.has(kalemAnahtari(k))) || isS.some((k) => !trA.has(kalemAnahtari(k))));
     const iadeRol = p.iade_eden_ref ? (await b.db.query(`SELECT rol FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND rol = ANY($3) ORDER BY bitis_zamani IS NULL DESC LIMIT 1`, [id, p.iade_eden_ref, [OM, TM]])).rows[0]?.rol ?? null : null;
     const gecmis = (await b.db.query(`SELECT surum, durum, iade_gerekcesi, iade_zamani FROM kesif_paketi WHERE is_emri_ref = $1 AND kimlik <> $2 ORDER BY surum DESC`, [p.is_emri_ref, p.kimlik])).rows;
     const teklif = p.fiyat_teklifi_ref ? (await b.db.query(`SELECT kimlik, teklif_no, statu, son_onay_makami FROM fiyat_teklifi WHERE kimlik = $1`, [p.fiyat_teklifi_ref])).rows[0] ?? null : null;
@@ -475,7 +481,7 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
   // Satır düzeltmesi ve kabul ölçütü; firmanın birim fiyatı LGM'de değişmez. Her düzeltme eski ve yeni değerle iz kaydına düşer.
   s.post('/dosya/:id/kesif-paketi/satir', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
-    const g = (i.body ?? {}) as { satir?: string; aciklama?: string; miktar?: number | string; birim?: string; nitelik?: string; bedel?: string; tur?: string; teknikPay?: number | string; olculemez?: boolean; olcut?: string };
+    const g = (i.body ?? {}) as { satir?: string; aciklama?: string; miktar?: number | string; birim?: string; nitelik?: string; bedel?: string; tur?: string; teknikPay?: number | string; olculemez?: boolean; olcut?: string; /** KTR-1 */ kalemTuru?: string };
     const k = await kontrolcu(id, o.kullanici); if ('hata' in k) return y.code(k.hata[0]).send({ hata: k.hata[1] });
     const { p } = k;
     if (!g.satir || !UUID.test(g.satir)) return y.code(400).send({ hata: 'Satırı seçiniz.' });
@@ -487,6 +493,9 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
     if (g.birim !== undefined) { const bu = lst.find((v) => v.toLocaleLowerCase('tr') === g.birim!.trim().toLocaleLowerCase('tr')); if (!bu) return y.code(400).send({ hata: `Birim ortak ölçü birimi listesinde yoktur: ${g.birim}. Listeden seçiniz.` }); yeni.birim = bu; } // YG-1257
     if (g.nitelik !== undefined) { if (!NITELIK.includes(g.nitelik)) return y.code(400).send({ hata: 'İşin niteliğini listeden seçiniz.' }); yeni.isin_niteligi = g.nitelik; }
     if (g.bedel !== undefined) { if (!BEDEL.includes(g.bedel)) return y.code(400).send({ hata: 'Bedel türünü listeden seçiniz.' }); yeni.bedel_turu = g.bedel; }
+    // KTR-1: Kalem Türü seçilince nitelik ve bedel türü eşlemeyle yazılır; nitelik veya bedel ayrıca değişirse kalem türü yeniden türetilir (aynı kavram tek adla).
+    if (g.kalemTuru !== undefined) { if (!KALEM_TURU.includes(g.kalemTuru as KalemTuru)) return y.code(400).send({ hata: 'Kalem türünü listeden seçiniz.' }); const es = kalemTuruEsle(g.kalemTuru as KalemTuru); yeni.kalem_turu = g.kalemTuru; yeni.isin_niteligi = es.nitelik; yeni.bedel_turu = es.bedel; }
+    else if (yeni.isin_niteligi !== undefined || yeni.bedel_turu !== undefined) { const kt = kalemTuruTuret(String(yeni.isin_niteligi ?? s0.isin_niteligi), String(yeni.bedel_turu ?? s0.bedel_turu), s0.kalem_turu); if (kt) yeni.kalem_turu = kt; }
     if (g.tur !== undefined) { if (!SATIR_TURU.includes(g.tur)) return y.code(400).send({ hata: 'Satır türünü seçiniz: Ana Kapsam, Opsiyon, Koşullu veya Alternatif.' }); yeni.satir_turu = g.tur; } // YG-196
     if (g.teknikPay !== undefined) { const t = g.teknikPay === '' ? 0 : sayi(g.teknikPay); if (!(t >= 0)) return y.code(400).send({ hata: 'Teknik pay sıfır veya pozitif olmalıdır.' }); yeni.teknik_pay = t; } // YG-196
     if (g.olculemez !== undefined) yeni.olculemez = g.olculemez === true;
@@ -496,7 +505,7 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
       if (lst.some((v) => v.toLocaleLowerCase('tr') === ol.toLocaleLowerCase('tr')) || /^\d+([.,]\d+)?\s*\S{0,6}$/.test(ol)) return y.code(400).send({ hata: 'Kabul Ölçütü ölçü birimi veya miktar değildir; işin hangi durumda tamam ve kabul edilmiş sayılacağını yazınız. Örnek: Yüzey düz, 3 kat vernik, kabarma ve akıntı yok.' }); // CÖL-1
       yeni.kabul_olcutu = ol;
     }
-    const sutun: Record<string, string> = { aciklama: 'aciklama', miktar: 'miktar', birim: 'birim', isin_niteligi: 'isin_niteligi', bedel_turu: 'bedel_turu', satir_turu: 'satir_turu', teknik_pay: 'teknik_pay', olculemez: 'olculemez', kabul_olcutu: 'kabul_olcutu' };
+    const sutun: Record<string, string> = { aciklama: 'aciklama', miktar: 'miktar', birim: 'birim', isin_niteligi: 'isin_niteligi', bedel_turu: 'bedel_turu', kalem_turu: 'kalem_turu', satir_turu: 'satir_turu', teknik_pay: 'teknik_pay', olculemez: 'olculemez', kabul_olcutu: 'kabul_olcutu' };
     const degisen = Object.keys(yeni).filter((a) => String(s0[a] === null ? '' : a === 'miktar' || a === 'teknik_pay' ? Number(s0[a]) : s0[a]) !== String(yeni[a]));
     if (!degisen.length) return { degisen: 0 };
     return islem(async (c) => {

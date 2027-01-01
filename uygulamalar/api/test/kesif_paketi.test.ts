@@ -151,9 +151,9 @@ describe('F2a paket, LGM kontrolü ve ortak onay', () => {
     expect((await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/sinif`, await o.gir('ty'), { sinif: 'E' })).statusCode).toBe(400);
     await olcutVeSinif(h.dosya);
     const d = await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/satir`, await o.gir('ty'), { satir: s1, miktar: 12, bedel: 'Malzeme' });
-    expect(d.json()).toMatchObject({ degisen: 2 });
+    expect(d.json()).toMatchObject({ degisen: 3 }); // KTR-1: bedel türü Malzeme olunca kalem türü de Malzeme olur
     const iz = (await o.sup.query(`SELECT eski_deger, yeni_deger FROM denetim_izi WHERE eylem = 'Keşif Paketi Düzeltmesi' AND nesne_kimligi = $1 AND yeni_deger ? 'miktar'`, [v.paket.kimlik])).rows[0];
-    expect(iz.eski_deger).toMatchObject({ satir: 'S001', miktar: '10.000', bedel_turu: 'İşçilik' }); expect(iz.yeni_deger).toMatchObject({ satir: 'S001', miktar: 12, bedel_turu: 'Malzeme' });
+    expect(iz.eski_deger).toMatchObject({ satir: 'S001', miktar: '10.000', bedel_turu: 'İşçilik' }); expect(iz.yeni_deger).toMatchObject({ satir: 'S001', miktar: 12, bedel_turu: 'Malzeme', kalem_turu: 'Malzeme' });
     expect((await o.sup.query(`SELECT birim_fiyat_eur FROM firma_fiyat_kalemi WHERE satir_ref = $1`, [s1])).rows[0].birim_fiyat_eur).toBe('60.00');
     expect((await o.sup.query(`SELECT f.toplam_eur FROM firma_fiyat_teklifi f JOIN kesif_paketi p ON p.firma_teklifi_ref = f.kimlik WHERE p.kimlik = $1`, [v.paket.kimlik])).rows[0].toplam_eur).toBe('920.00');
   });
@@ -520,5 +520,26 @@ describe('TRF-1 rapor ve teklif kalemleri bağımsız', () => {
     // Eski istemci: raporKalemleri gönderilmezse rapor kalemleri teklif kalemleridir.
     const h3 = await hazir(); expect((await paketGonder(h3.isEmri, diger(3))).statusCode).toBe(200);
     expect((await o.ist('GET', `/api/dosya/${h3.dosya}/kesif-paketi`, await o.gir('oy'))).json().paket).toMatchObject({ kalemFarki: false });
+  });
+  it('KTR-1: firma teklifinde altı kalem türü; tür kapsam satırına, LGM teklifine ve PDF sütununa taşınır; malzeme, nakliye ve masraf kartela önerisine düşmez', async () => {
+    const h4 = await hazir();
+    const kl = [{ kartela: KARTELA, miktar: 10, fiyat: 55 }, { kartela: KARTELA, miktar: 2, fiyat: 55, tur: 'Yenileme' }, { aciklama: 'Epoksi reçine, Marka X', birim: 'kg', miktar: 4, fiyat: 30, tur: 'Malzeme' },
+      { aciklama: 'Tekne taşıma', birim: 'adet', miktar: 1, fiyat: 200, tur: 'Nakliye' }, { aciklama: 'Lift kullanım bedeli', birim: 'adet', miktar: 1, fiyat: 150, tur: 'Masraf' }, { aciklama: 'Ek ustalık', birim: 'saat', miktar: 3, fiyat: 40, tur: 'İşçilik' }];
+    expect((await paketGonder(h4.isEmri, [...kl.slice(0, 2), { ...kl[2], tur: 'Yanlış' }])).json().hata).toContain('kalem türünü');
+    const g = await paketGonder(h4.isEmri, kl); expect(g.statusCode, g.body).toBe(200);
+    const fv = (await o.ist('GET', `/api/firma-portal/is-emri/${h4.isEmri}/kesif-paketi`, firmaC)).json();
+    expect(fv.kalemler.map((k: { tur: string }) => k.tur)).toEqual(['Onarım', 'Yenileme', 'Malzeme', 'Nakliye', 'Masraf', 'İşçilik']);
+    const ks = (await o.sup.query(`SELECT s.kalem_turu, s.isin_niteligi, s.bedel_turu FROM kapsam_satiri s JOIN kesif_paketi p ON p.cetvel_ref = s.cetvel_ref WHERE p.dosya_ref = $1 ORDER BY s.satir_kodu`, [h4.dosya])).rows;
+    expect(ks[1]).toMatchObject({ kalem_turu: 'Yenileme', isin_niteligi: 'Yenileme (Değişim)', bedel_turu: 'İşçilik' }); expect(ks[2]).toMatchObject({ kalem_turu: 'Malzeme', isin_niteligi: 'Onarım', bedel_turu: 'Malzeme' });
+    expect((await o.sup.query(`SELECT count(*)::int n FROM katalog_gelistirme_kaydi WHERE dosya_ref = $2 AND aciklama = ANY($1)`, [['Epoksi reçine, Marka X', 'Tekne taşıma', 'Lift kullanım bedeli'], h4.dosya])).rows[0].n).toBe(0);
+    await olcutVeSinif(h4.dosya, 'B');
+    const r = await o.ist('POST', `/api/dosya/${h4.dosya}/kesif-paketi/onay`, await o.gir('ty'), {}); expect(r.statusCode, r.body).toBe(200);
+    const tk = r.json().teklif.kimlik as string;
+    const tl = (await o.sup.query(`SELECT kalem_turu FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1 ORDER BY sira_no`, [tk])).rows.map((x) => x.kalem_turu);
+    expect(tl).toEqual(['Onarım', 'Yenileme', 'Malzeme', 'Nakliye', 'Masraf', 'İşçilik']);
+    const { teklifTanim } = await import('../src/belge_uret.js');
+    const tb = (await teklifTanim(o.db, tk, 'K', 'https://x')).t.bolumler.find((x) => x.tur === 'tablo')!;
+    const sut = (tb as { sutunlar: { ad: string }[] }).sutunlar.map((x) => x.ad); expect(sut).toContain('Kalem Türü'); expect(sut).not.toContain('Bedel Türü');
+    expect((tb as { toplamlar: { et: string }[] }).toplamlar.some((x) => x.et.includes('Malzeme'))).toBe(true);
   });
 });
