@@ -13,6 +13,8 @@ export interface SiraIsi {
   /** Kart kimliği (kartiGoster ve kart-ac olayı bununla eşleşir). */
   anahtar: string; tur: IsTuru; /** DNY-1: dosya no yat adıyla (DosyaNo) */ dosya: ReactNode; is: string; son: ReactNode; ek?: ReactNode; dugme: string; icerik: ReactNode;
 }
+/** K33 (tireyle bölme yok): iş adındaki dosya ve belge numarası (LGM-…-HK01) satır sonunda tireden bölünmez. */
+const noBolme = (t: string) => t.split(/(\(?LGM-\d{4}-\d{2}-\d{4}(?:-[A-Z]{2,3}\d{2})?\)?)/u).map((p, n) => (n % 2 ? <span key={n} className="dno">{p}</span> : p));
 const RENK: Record<IsTuru, string> = { Acil: 'kirmizi', Onay: 'lac', 'İşlem': 'mavi', 'Görev': 'gri', 'Süre': 'turuncu', 'İhbar': 'turuncu' };
 const ILK = 10;
 /**
@@ -51,7 +53,7 @@ export function SiradakiIslerim({ l, id, ek, ilkAcik = true, acil = [] }: { l: S
       {gorunen.map((x, n) => { const a = acik.has(x.anahtar);
         return <li key={x.anahtar} id={`si-${x.anahtar}`} className={`si-satir${n === 0 && !acilVar ? ' si-sirada' : ''}${a ? ' si-acik' : ''}`} data-tur={x.tur}>
           <span className="si-tur"><em className={`rozet ${RENK[x.tur]}`}>{x.tur}</em></span>
-          <span className="si-govde">{n === 0 && !acilVar && <span className="si-et">Sıradaki İş</span>}{x.dosya && <b className="si-dosya">{x.dosya}</b>}<span className="si-is">{x.is}{x.ek}</span></span>
+          <span className="si-govde">{n === 0 && !acilVar && <span className="si-et">Sıradaki İş</span>}{x.dosya && <b className="si-dosya">{x.dosya}</b>}<span className="si-is">{noBolme(x.is)}{x.ek}</span></span>
           <span className="si-son">{x.son}</span>
           <button type="button" className={`btn2 kucuk birincil sil-dugme${a ? ' cerceve' : ''}`} aria-expanded={a} aria-label={`${a ? 'Kapat' : x.dugme}: ${x.is}`} onClick={() => degistir(x.anahtar)}>{a ? 'Kapat' : x.dugme}</button>
           {a && <div className="si-icerik">{x.icerik}</div>}

@@ -94,9 +94,12 @@ function Tablo<T>({ yol, baslik, satir, arama }: { yol: string; baslik: string[]
 function DigerSayfalarim({ l, git }: { l: MenuOgesi[]; git: (s: string) => void }) {
   if (l.length === 0) return null;
   return <details className="ozet diger-sayfalar-kutu"><summary><span className="oz-bas">Görev Alanı Sayfaları</span><span className="oz-ek">{l.length} Sayfa</span></summary><Talimat b="Görev Alanı Sayfaları" />{/* Kurumsal Hizmetler sayfa başlığıyla ad tekrarı olmasın (CEO 01.01.2027) */}
-    <div className="diger-sayfalar">{l.map((m) => <button key={m.s} type="button" className="ds-oge" onClick={() => git(m.s)}><i aria-hidden="true" className="ms-kutu"><MenuSimge sayfa={m.s} /></i><span>{m.ad}</span></button>)}</div></details>;
+    <div className="diger-sayfalar">{l.map((m) => <button key={m.s} type="button" className="ds-oge" onClick={() => git(m.s)}><i aria-hidden="true" className="ms-kutu"><MenuSimge sayfa={m.s} /></i><span className="my-uzun">{m.ad}</span><span className="my-kisa" aria-hidden="true">{menuKisaAd(m.ad)}</span></button>)}</div></details>;
 }
 
+/** K33 (CEO 11.12 tireyle bölme yok): telefon alt menüsünde dar sütuna sığmayan ad kelime ortasından bölünmez; telefonda kısa ad gösterilir (ekran okuyucu tam adı okur). */
+const MENU_KISA: Record<string, string> = { 'Beklemede Eskalasyonları': 'Eskalasyon', 'Yönetim ve Raporlar': 'Raporlar', 'Teklif Performansı': 'Teklif', 'Deneme Senaryoları': 'Deneme', 'Göstergeler ve Bütçe': 'Göstergeler', 'Muhasebe ve Finans': 'Muhasebe', 'Nöbet ve Acil': 'Nöbet' };
+const menuKisaAd = (ad: string) => MENU_KISA[ad] ?? (ad.split(' ve ')[0]!.split(' ').length > 1 && ad.length > 12 ? ad.split(' ')[0]! : ad);
 // Menüde yalnız yetkili sayfalar görünür; asıl denetim sunucudadır (YG-988, YG-1113).
 export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
   KULLANICI_USLUBU.tur = uslupBelirle(ben.grup); // K32: eksik uyarılarının üslubu (dış kullanıcıda nazik)
@@ -262,7 +265,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
       <div className="govde">
         <nav className="yan-menu">
           {menu.filter((m) => !m.izin || ben.izinler.includes(m.izin)).sort((x, z) => (x.s === 'ana' ? -1 : z.s === 'ana' ? 1 : x.s === 'deneme' ? -1 : z.s === 'deneme' ? 1 : x.ad.localeCompare(z.ad, 'tr'))) /* DSG-1 (CEO 25.12.2026): Deneme Senaryoları Bugün'ün hemen altında */.map((m) => ( /* CEO 11.12.2026: Bugün başta ve ayrı renkte, diğerleri harf sırasıyla */
-            <button key={m.s} className={`${sayfa === m.s || (m.s === 'ana' && mfSekmesi && mfAsil) || (m.s === 'mfteklif' && mfIkiz && mfSekmesi) ? 'secili' : ''}${m.s === 'ana' ? ' ana-oge' : ''}`} onClick={() => git(m.s)}>
+            <button key={m.s} aria-label={m.ad} className={`${sayfa === m.s || (m.s === 'ana' && mfSekmesi && mfAsil) || (m.s === 'mfteklif' && mfIkiz && mfSekmesi) ? 'secili' : ''}${m.s === 'ana' ? ' ana-oge' : ''}`} onClick={() => git(m.s)}>
               <i aria-hidden="true" className="ms-kutu"><MenuSimge sayfa={m.s} /></i><span>{m.ad}</span>{m.s === 'bildirim' && b > 0 && <em className="sayi" aria-label={`${b} okunmamış`}>{b}</em>}
             </button>
           ))}

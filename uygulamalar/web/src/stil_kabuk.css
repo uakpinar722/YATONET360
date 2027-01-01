@@ -3063,3 +3063,17 @@ body.ib-var main { padding-bottom: 72px; }
 
 /* K32 (demo yürüyüşü): sabit üst şerit kaydırılan hedefi örtmesin. Karttan "… Git" ile açılan bölüm, satır ve düğme şeridin altında kalmaz (genel kaydırma ofseti). */
 :where(h1, h2, h3, details, summary, section, [id], .ozet, .blok, .soru, .dugmeler) { scroll-margin-top: 110px; }
+
+/* K33 (CEO 11.12.2026 tireyle bölme yok): menü adları kelime ortasından bölünmez. Masaüstünde tam ad; telefonda kısa ad, tam kelimeyle iki satıra iner;
+   çok rollü kişide sekmeler sığmazsa alt menü yatay kaydırılır (hiçbir ad bölünmez). */
+.yan-menu span { overflow-wrap: normal; word-break: keep-all; hyphens: none; }
+.yan-menu .my-kisa { display: none; }
+@media (max-width: 760px) {
+  .yan-menu { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; justify-content: flex-start; }
+  .yan-menu::-webkit-scrollbar { display: none; }
+  .yan-menu button { flex: 1 0 auto; min-width: 64px; max-width: 96px; }
+  .yan-menu .my-uzun { display: none; }
+  .yan-menu .my-kisa { display: block; white-space: normal; line-height: 1.2; }
+}
+/* K33 (tireyle bölme yok): dosya numarası (LGM-YYYY-AA-NNNN) ve kur değeri satır sonunda tireden ya da virgülden bölünmez. */
+.dno, .kur-deger, .dosya-et b { white-space: nowrap; }
