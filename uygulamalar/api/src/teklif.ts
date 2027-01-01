@@ -32,7 +32,7 @@ import { ETKIN_ROL_ATAMASI } from './etkin_rol.js';
 type Db = Pool | PoolClient;
 export const NITELIK = ['Onarım', 'Yenileme (Değişim)', 'Bakım', 'Keşif ve Test', 'Geçici / Acil Önlem', 'Yat Sahibi Talebi'];
 export { KALEM_TURU, kalemTuruEsle, kalemTuruTuret, type KalemTuru } from './kalem_turu.js'; // KTR-1
-import { kalemTuruTuret } from './kalem_turu.js';
+import { KALEM_TURU, cetvelSiniflandir, kalemTuruTuret, ozelNitelikler, type KalemTuru, type OzelNitelik } from './kalem_turu.js';
 export const BEDEL = ['Malzeme', 'İşçilik', 'Nakliye', 'Masraf', 'Kurtarma', 'Çekme / Refakat', 'Dalgıçlık', 'Ulaşım', 'Konaklama', 'Harcırah', 'Gümrük ve İzin Giderleri'];
 const TICARI = 'Muhasebe ve Finans Uzmanı';
 /** YG-165: parasal silsile; ara kademeler sırayla geçer, son makam tutara göre belirlenir. */
@@ -893,7 +893,7 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
   // YG-195, YG-198: cetveli Teknik Uzman hazırlar, Teknik Müdür onaylar; bedel türü ve nitelik satırda seçilir.
   s.post('/dosya/:id/cetvel', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
-    const g = (i.body ?? {}) as { satirlar?: { kod?: string; kartela?: string; aciklama?: string; nitelik?: string; bedel?: string; miktar?: number; birim?: string; bolge?: string; kabul?: string; olcut?: string; gecici?: boolean; tur?: string; teknikPay?: number; olculemez?: boolean }[]; dahilHaric?: string; varsayimlar?: string };
+    const g = (i.body ?? {}) as { satirlar?: { kod?: string; kartela?: string; aciklama?: string; nitelik?: string; bedel?: string; kalemTuru?: string; ozel?: string | null; miktar?: number; birim?: string; bolge?: string; kabul?: string; olcut?: string; gecici?: boolean; tur?: string; teknikPay?: number; olculemez?: boolean }[]; dahilHaric?: string; varsayimlar?: string };
     const d = await dosyam(id, o.kullanici);
     if (!d) return yok(y);
     const ekip = (await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND rol IN ('Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)') AND bitis_zamani IS NULL`, [id, o.kullanici])).rowCount;
@@ -911,6 +911,15 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
     for (const [n, x] of g.satirlar.entries()) {
       if (birimler.length && x.birim?.trim() && !/ekip\s*[-·x×]?\s*saat/i.test(x.birim)) { const bu = birimler.find((v) => v.toLocaleLowerCase('tr') === x.birim!.trim().toLocaleLowerCase('tr')); if (!bu) return y.code(400).send({ hata: `${n + 1}. satırdaki birim ortak ölçü birimi listesinde yoktur: ${x.birim}. Listeden seçiniz.` }); x.birim = bu; }
     }
+    // KTR-2 (CEO 01.01.2027, iş 10): ekran yalnız Kalem Türü (ve gerekiyorsa Özel Nitelik) gönderir; iç nitelik ve bedel türünü sistem belirler. Eski istemcinin nitelik/bedel gönderimi çalışmaya devam eder.
+    { const oz = await ozelNitelikler(b.db, id);
+      for (const [n, x] of g.satirlar.entries()) {
+        if (x.kalemTuru === undefined) continue;
+        if (!KALEM_TURU.includes(x.kalemTuru as KalemTuru)) return y.code(400).send({ hata: `${n + 1}. satırda kalem türünü seçiniz: ${KALEM_TURU.join(', ')}.` });
+        if (x.ozel && !oz.l.includes(x.ozel as OzelNitelik)) return y.code(400).send({ hata: `${n + 1}. satırdaki özel nitelik bu dosyada seçilemez.` });
+        const sf = cetvelSiniflandir({ tur: x.kalemTuru as KalemTuru, ozel: (x.ozel || null) as OzelNitelik | null, gecici: x.gecici, kartela: x.kartela ?? null, hizmetTuru: oz.hizmetTuru, kurtarmaHizmeti: oz.kurtarmaHizmeti });
+        x.nitelik = sf.nitelik; x.bedel = sf.bedel;
+      } }
     for (const [n, x] of g.satirlar.entries()) {
       if (!x.aciklama?.trim() || !(Number(x.miktar) > 0) || !x.birim?.trim()) return y.code(400).send({ hata: `${n + 1}. satırda açıklama, miktar ve birim zorunludur.` });
       if (/ekip\s*[-·x×]?\s*saat/i.test(x.birim)) return y.code(400).send({ hata: `${n + 1}. satırda ekip-saat birimi kullanılmaz; ekibin bir saatini saat birimiyle yazınız.` }); // YG-1708
@@ -928,8 +937,8 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
       const ik = (await c.query(`SELECT hariclar, varsayimlar FROM ilk_kapsam WHERE dosya_ref = $1 AND durum = 'Onaylı' ORDER BY surum DESC LIMIT 1`, [id])).rows[0];
       const t = (await c.query(`INSERT INTO kapsam_cetveli (dosya_ref, surum, durum, hazirlayan_ref, dahil_haric, varsayimlar) VALUES ($1,$2,'Onayda',$3,$4,$5) RETURNING kimlik`, [id, surum, o.kullanici, g.dahilHaric?.trim() || ik?.hariclar || null, g.varsayimlar?.trim() || ik?.varsayimlar || null])).rows[0];
       for (const [n, x] of g.satirlar!.entries()) {
-        const sr = (await c.query(`INSERT INTO kapsam_satiri (cetvel_ref, satir_kodu, bolge_kodu, kartela_kodu, kartela_disi, aciklama, isin_niteligi, bedel_turu, miktar, birim, kabul_sinifi, gecici_onarim, kabul_olcutu, satir_turu, teknik_pay, olculemez) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING kimlik`,
-        [t.kimlik, x.kod?.trim() || `S${String(n + 1).padStart(3, '0')}`, x.bolge ?? null, x.kartela ?? null, !x.kartela, x.aciklama!.trim(), x.nitelik, x.bedel, x.miktar, x.birim!.trim(), x.kabul ?? null, Boolean(x.gecici), x.olcut!.trim(), x.tur ?? 'Ana Kapsam', Number(x.teknikPay) || 0, x.olculemez === true])).rows[0];
+        const sr = (await c.query(`INSERT INTO kapsam_satiri (cetvel_ref, satir_kodu, bolge_kodu, kartela_kodu, kartela_disi, aciklama, isin_niteligi, bedel_turu, miktar, birim, kabul_sinifi, gecici_onarim, kabul_olcutu, satir_turu, teknik_pay, olculemez, kalem_turu) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) RETURNING kimlik`,
+        [t.kimlik, x.kod?.trim() || `S${String(n + 1).padStart(3, '0')}`, x.bolge ?? null, x.kartela ?? null, !x.kartela, x.aciklama!.trim(), x.nitelik, x.bedel, x.miktar, x.birim!.trim(), x.kabul ?? null, Boolean(x.gecici), x.olcut!.trim(), x.tur ?? 'Ana Kapsam', Number(x.teknikPay) || 0, x.olculemez === true, (x.kalemTuru as KalemTuru | undefined) ?? kalemTuruTuret(x.nitelik, x.bedel)])).rows[0]; // KTR-2: tek Kalem Türü kayda yazılır
         // YG-662: katalogda bulunmayan geçici kalem katalog geliştirme kuyruğuna düşer; aynı dosyada aynı açıklama tek kayıttır.
         if (!x.kartela) await (await import('./kartela_oneri.js')).kuyrugaEkle(c, { dosya: id, satir: sr.kimlik, aciklama: x.aciklama!, birim: x.birim!.trim() }); // FKL-K6, DMO-5: yalnız gerçek kartela dışı kalem kuyruğa // FKL-K6: branş önerisi
       }
@@ -991,7 +1000,7 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
     const elleEkFirma = await (await import('./teklif_kesif.js')).onayliPaketVar(b.db, id)
       ? (await b.db.query(`SELECT firma_teklifi_ref k FROM kesif_paketi WHERE dosya_ref = $1 AND durum = 'Onaylandı' AND fiyat_teklifi_ref IS NULL`, [id])).rows.map((r) => r.k as string) : null;
     const isEmriVerir = await (await import('./dosya_rolu.js')).dosyaRolunuTasir(b.db, id, i.oturum!.kullanici, 'Teknik Müdür'); // İSE-1: iş emri formu (vekil ve ikiz görevli dahil)
-    return { cetvelKilidi: await cetvelKilidi(b.db, id), cetveller, teklifler, firma, isEmirleri, zarfSapmalari, elleEkFirma, isEmriVerir, ekonomikKilit: !(await ekonomikKilitEngeli(b.db, id) === null) };
+    return { ozelNitelikler: (await ozelNitelikler(b.db, id)).l /* KTR-2 */, cetvelKilidi: await cetvelKilidi(b.db, id), cetveller, teklifler, firma, isEmirleri, zarfSapmalari, elleEkFirma, isEmriVerir, ekonomikKilit: !(await ekonomikKilitEngeli(b.db, id) === null) };
   });
 
   // YG-174: Muhasebe ve Finans Uzmanı gerekçeli indirim talebi açar; talep tutardan bağımsız GMY'ye çıkar, %5 üzeri GMY görüşüyle CEO'ya gider.

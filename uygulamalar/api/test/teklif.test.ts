@@ -135,6 +135,16 @@ describe('kartela ve cetvel (YG-195, YG-198, YG-1706)', () => {
     expect(await ara('şarj')).toContain('AKU-01.02.01-02');
     expect(await ara('inverter')).toContain('AKU-01.02.02-02');
   });
+  it('KTR-2: LGM elle cetvel tek Kalem Türüyle; nitelik ve bedel sistemden, Özel Nitelik yalnız ilgili dosyada', async () => {
+    const d = await o.dosyaAc({ sigortaci: 'SG', hasarNo: 'H2' }, { musteriTuru: 'Sigorta Şirketi' }); await o.ekipKur(d.kimlik); const tu = await o.gir('tu');
+    const c = (x: object) => o.ist('POST', `/api/dosya/${d.kimlik}/cetvel`, tu, { satirlar: [{ aciklama: 'A', miktar: 1, birim: 'adet', olcut: 'Ö', ...x }] });
+    const son = async () => (await o.sup.query(`SELECT s.isin_niteligi n, s.bedel_turu b, s.kalem_turu k FROM kapsam_satiri s JOIN kapsam_cetveli c ON c.kimlik = s.cetvel_ref WHERE c.dosya_ref = $1 ORDER BY c.surum DESC LIMIT 1`, [d.kimlik])).rows[0];
+    expect((await c({ kalemTuru: 'Yanlış' })).statusCode).toBe(400);
+    expect((await c({ kalemTuru: 'Onarım', ozel: 'Kurtarma Hizmeti' })).statusCode).toBe(400); // kurtarma operasyonu yok
+    const r = await c({ kalemTuru: 'Malzeme' }); expect(r.statusCode, r.body).toBe(200); expect(await son()).toEqual({ n: 'Onarım', b: 'Malzeme', k: 'Malzeme' });
+    expect((await c({ kalemTuru: 'Yenileme' })).statusCode).toBe(200); expect(await son()).toEqual({ n: 'Yenileme (Değişim)', b: 'İşçilik', k: 'Yenileme' });
+    expect((await c({ kalemTuru: 'İşçilik', ozel: 'Yat Sahibi Talebi' })).statusCode).toBe(200); expect(await son()).toEqual({ n: 'Yat Sahibi Talebi', b: 'İşçilik', k: 'İşçilik' });
+  });
   it('cetveli Teknik Uzman hazırlar; nitelik, bedel, miktar zorunlu; Yat Sahibi Talebi kısıtı teklif muhatabında', async () => {
     const d = await o.dosyaAc({ sigortaci: 'SG', hasarNo: 'H1' }, { musteriTuru: 'Sigorta Şirketi' }); await o.ekipKur(d.kimlik); const tu = await o.gir('tu');
     const c = (x: object) => o.ist('POST', `/api/dosya/${d.kimlik}/cetvel`, tu, { satirlar: [{ aciklama: 'A', nitelik: 'Onarım', bedel: 'İşçilik', miktar: 1, birim: 'saat', olcut: 'Ö', ...x }] });

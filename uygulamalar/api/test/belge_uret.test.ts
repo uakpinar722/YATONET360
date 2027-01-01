@@ -337,13 +337,13 @@ describe('yetkili servis ve kabul kaydı atfı (YG-647, YG-697)', () => {
 });
 
 describe('proforma kalem yapısı (YG-1602)', () => {
-  it('işin niteliği sütunu, uygulanan indirim satırı ve fatura kuruyla TL karşılığı', async () => {
+  it('Kalem Türü sütunu (KTR-2; YG-1602 işin niteliği yerine), uygulanan indirim satırı ve fatura kuruyla TL karşılığı', async () => {
     const { odemeTanim } = await import('../src/belge_uret.js');
     const d = await o.dosyaAc();
     const t = (await o.sup.query(`INSERT INTO fiyat_teklifi (teklif_no, dosya_ref, teklif_muhatabi, kdv_orani, statu, ara_toplam_eur, indirim_orani, indirim_tutari_eur, kdv_tutari_eur, genel_toplam_eur, onay_limit_tutari_eur, hazirlayan_ref) VALUES ($1,$2,'Yat Sahibi',20,'Onaylı',1000,10,100,180,1080,1,$3) RETURNING kimlik`, [`${d.dosyaNo}-TK05`, d.kimlik, o.K.ds])).rows[0].kimlik;
     await o.sup.query(`INSERT INTO fiyat_teklifi_kalemi (teklif_ref, sira_no, kartela_kodu, aciklama, isin_niteligi, bedel_turu, miktar, birim, birim_satis_fiyati_eur, tutar_eur, onay_durumu) VALUES ($1,1,'K-1','Pervane','Onarım','İşçilik',1,'adet',1000,1000,'Onaylandı')`, [t]);
     const m = (await o.sup.query(`INSERT INTO musteri_faturasi (proforma_no, dosya_ref, teklif_ref, muhatap, kdv_haric_eur, kdv_eur, toplam_eur, durum, vade, kur, kur_tarihi, hazirlayan_ref) VALUES ($1,$2,$3,'Yat Sahibi',900,180,1080,'Faturalandı',current_date,35.5,'2026-11-12',$4) RETURNING kimlik`, [`${d.dosyaNo}-PF01`, d.kimlik, t, o.K.ds])).rows[0].kimlik;
-    const b = (await odemeTanim(o.db, 'Proforma', m, 'K', 'https://x')).t.bolumler.find((x) => x.tur === 'tablo' && x.sutunlar.some((s) => s.ad === 'Nitelik'));
+    const b = (await odemeTanim(o.db, 'Proforma', m, 'K', 'https://x')).t.bolumler.find((x) => x.tur === 'tablo' && x.sutunlar.some((s) => s.ad === 'Kalem Türü'));
     expect(b).toBeDefined(); const j = JSON.stringify(b);
     expect(j).toContain('Onarım'); expect(j).toContain('İndirim %10'); expect(j).toMatch(/38\.340,00 TL/);
   });
