@@ -98,7 +98,7 @@ export function isGonderimYollari(s: FastifyInstance, b: Baglam) {
     }
     const { KART_DOSYA_NO } = await import('./is_motoru.js');
     const r = await b.db.query(`WITH r AS (SELECT a.rol_ref FROM ${ETKIN_ROL_ATAMASI} a WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif')
-      SELECT n.kimlik, n.zaman, k.kimlik kart, k.tur, k.baslik, ${KART_DOSYA_NO} dosya_no,
+      SELECT n.kimlik, n.zaman, k.kimlik kart, k.tur, k.baslik, k.nesne_turu, k.nesne_kimligi, ${KART_DOSYA_NO} dosya_no,
         coalesce(a.yapan_ref, k.hazirlayan_ref) gonderen_ref, coalesce((SELECT x.rol_adi FROM rol x WHERE x.kimlik = a.rol_ref),
           (SELECT x.rol_adi FROM rol_atamasi ra JOIN rol x ON x.kimlik = ra.rol_ref WHERE ra.kullanici_ref = k.hazirlayan_ref AND ra.atama_durumu = 'Aktif' AND x.kullanici_gruplari = 'LGM İç Rolü' ORDER BY ra.baslangic_tarihi LIMIT 1)) gonderen_rol,
         (SELECT h.ad_soyad FROM kullanici_hesabi h WHERE h.kimlik = coalesce(a.yapan_ref, k.hazirlayan_ref)) gonderen_ad
@@ -109,7 +109,7 @@ export function isGonderimYollari(s: FastifyInstance, b: Baglam) {
           OR (k.durum = 'İade Edildi' AND k.hazirlayan_ref = $1))
       ORDER BY n.zaman DESC LIMIT 20`, [o.kullanici, son]);
     const yat = await yatAdlari(b.db, r.rows.map((x) => x.dosya_no));
-    return { simdi, isler: r.rows.filter((x) => x.gonderen_ref !== o.kullanici).map((x) => ({ kimlik: x.kimlik, zaman: x.zaman, kart: x.kart, tur: x.tur, baslik: x.baslik, dosyaNo: x.dosya_no ?? null, yat: yat.get(x.dosya_no) ?? null,
+    return { simdi, isler: r.rows.filter((x) => x.gonderen_ref !== o.kullanici).map((x) => ({ kimlik: x.kimlik, zaman: x.zaman, kart: x.kart, tur: x.tur, baslik: x.baslik, ...(x.nesne_turu === 'Talep' ? { talep: x.nesne_kimligi } : {}), dosyaNo: x.dosya_no ?? null, yat: yat.get(x.dosya_no) ?? null,
       gonderen: x.gonderen_ref ? { rol: x.gonderen_rol ?? null, ad: x.gonderen_ad ?? null } : null })) };
   });
 }

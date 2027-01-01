@@ -50,11 +50,13 @@ export const HASAR_IZINLI: Record<string, string> = {
   // Program kendi başına çözemediğinde (hata ve eksik) — olağan yolda açılmaz
   'Sigorta Adresi Bekleniyor': 'İstisna: sigorta adresi hiçbir kayıtta yok', 'Dış İleti Gönderilemedi': 'İstisna: gönderim hatası', 'Belge Üretim Hatası': 'İstisna: belge üretilemedi',
   'Aşama Kapısı Eksiği': 'İstisna: kendiliğinden aşama geçişi eksik bilgiye takıldı', 'Firma Ek İş Bildirdi': 'İstisna: firma ek iş bildirdi (DMO-8)', 'Ek İş İş Emri Gerekli': 'İstisna: ek iş (DMO-8)',
+  'Onarım İş Emrini Kontrol Et': 'İstisna: onarım iş emri kendiliğinden gönderilemedi (ör. izin yazısı kanıtı, İZN-1)', 'İşe Başlama Kontrolü': 'İstisna: firma ön koşulları eksik',
+  'Teklifi Tamamla': 'İstisna: bant dışı kalem ya da eksik teklif bilgisi', 'Eksik Tahsilatı İste': 'İstisna: tahsilat eksik geldi',
   'Kalite Uzmanı Ataması': 'İstisna: uygun Kalite Uzmanı yok (SDL-K3)', 'Muhasebe ve Finans Uzmanı Ataması': 'İstisna: uygun Muhasebe ve Finans Uzmanı yok (AÇ-3)',
 };
 /** K32: kartın bağlı olduğu hasar dosyası (Hasar onarımı) var mı; başlıktaki dosya numarası ya da Dosya nesnesi. */
 async function hasarDosyasiKarti(db: Pool | PoolClient, g: KartGirdisi): Promise<boolean> {
-  const no = /^LGM-d{4}-d{2}-d{4}/.exec(g.baslik)?.[0] ?? null;
+  const no = /^LGM-\d{4}-\d{2}-\d{4}/.exec(g.baslik)?.[0] ?? null;
   const dosya = g.nesneTuru === 'Dosya' && g.nesneKimligi && /^[0-9a-f-]{36}$/i.test(g.nesneKimligi) ? g.nesneKimligi : null;
   if (!no && !dosya) return false;
   return Boolean((await db.query(`SELECT 1 FROM dosya WHERE (dosya_no = $1 OR kimlik::text = $2) AND hizmet_turu = 'Hasar onarımı' LIMIT 1`, [no, dosya])).rowCount);

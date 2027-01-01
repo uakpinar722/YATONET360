@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Ben } from './api';
 import { dosyaEt } from './bicim';
-import { konumaGit } from './DosyaBag';
+import { ihbaraGit, konumaGit } from './DosyaBag';
 import { KART_HEDEFI } from './kartHedefleri';
 import { kartiGoster } from './Bugun';
 import { SonTarih } from './SonTarih';
@@ -13,7 +13,7 @@ import { SonTarih } from './SonTarih';
  * Kaynak: 20 saniyede bir GET /is/yeni (mevcut bildirim kayıtları; yoklama bekleme göstergesini tetiklememek için doğrudan fetch). Kişinin kendi işlemiyle kendi başka rolüne düşen iş (demo ikizliği) yanıttan gelir.
  */
 export interface Gonderilen { rol: string; kisi: string | null; baslik: string; kart?: string; tur?: string; dosyaNo?: string | null; yat?: string | null; bende?: boolean; benimRolum?: string | null }
-interface YeniIs { kimlik: string; zaman: string; kart?: string; tur?: string; baslik: string; dosyaNo: string | null; yat: string | null; gonderen?: { rol: string | null; ad: string | null } | null; digerRol?: string | null; /** SDE-2: süresi yaklaşan işin hatırlatması (son tarih) */ sonTarih?: string }
+interface YeniIs { kimlik: string; zaman: string; kart?: string; tur?: string; /** K32: kartın nesnesi ihbar (talep) ise kimliği */ talep?: string; baslik: string; dosyaNo: string | null; yat: string | null; gonderen?: { rol: string | null; ad: string | null } | null; digerRol?: string | null; /** SDE-2: süresi yaklaşan işin hatırlatması (son tarih) */ sonTarih?: string }
 
 const SURE_MS = 7000;
 const YOKLAMA_MS = 20_000;
@@ -29,9 +29,10 @@ const kapaliYaz = (l: string[]) => { try { localStorage.setItem(DEPO, JSON.strin
 /** Bugün kartındaki düğmeyle aynı hedef: kart türünün sayfası ve bölümü, yoksa dosya, yoksa Bugün'deki kart. Dış kullanıcıda dosya ya da Bildirimler. */
 function iseGit(x: YeniIs) {
   if (x.sonTarih && x.kart) { window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'ana' })); kartiGoster(x.kart, 5000); return; } // SDE-2: hatırlatma Bugün'deki kartı açar
+  if (x.talep) { ihbaraGit(x.talep); return; } // K32: açılış kontrolü kartı ihbar ekranını doğrudan açar
   const h = x.tur ? KART_HEDEFI[x.tur] : undefined;
   // K32 (çift gezinme): kartın nesnesinden dosya bulunamazsa (fatura, keşif paketi, hakediş) başlıktaki dosya numarası kullanılır; düğme doğrudan işin bölümünü açar.
-  const no = x.dosyaNo ?? /^LGM-d{4}-d{2}-d{4}/.exec(x.baslik)?.[0] ?? null;
+  const no = x.dosyaNo ?? /^LGM-\d{4}-\d{2}-\d{4}/.exec(x.baslik)?.[0] ?? null;
   if (h && (h[0] !== 'dosya' || no)) { konumaGit(h[0], h[1], no); return; }
   if (no) { window.dispatchEvent(new CustomEvent('dosya-git', { detail: no })); return; }
   if (x.kart) { window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'ana' })); kartiGoster(x.kart); return; }

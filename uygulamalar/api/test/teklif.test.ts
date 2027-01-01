@@ -538,7 +538,9 @@ describe('sigorta kararı (YG-205, YG-218, YG-1464)', () => {
     const { t, gn } = await gonder('hasar@sigorta.deneme.local'); const olay = `sigorta:${gn}`;
     const satir = () => o.sup.query(`SELECT cardinality(ek_surumler) n FROM gonderim WHERE olay_anahtari = $1`, [olay]);
     expect((await satir()).rowCount).toBe(0);
-    await belgeKuyruguIsle({ db: o.db, webAdresi: 'http://x', depo: new Depo(mkdtempSync(join(tmpdir(), 'bt'))), eposta: o.posta, sms: o.sms } as never, 200);
+    // K32: kuyrukta önceki testlerin PDF'leri de bekler; hepsini üretmek yük altında 120 sn'yi aşıyordu (kararsız test). Bu teklifin satırı başa alınır, az sayıda satır işlenir.
+    await o.sup.query(`UPDATE belge_uretim SET olusturma_zamani = '2000-01-01' WHERE tur = 'Fiyat Teklifi' AND nesne = $1 AND durum = 'Bekliyor'`, [t.kimlik]);
+    await belgeKuyruguIsle({ db: o.db, webAdresi: 'http://x', depo: new Depo(mkdtempSync(join(tmpdir(), 'bt'))), eposta: o.posta, sms: o.sms } as never, 5);
     expect((await o.sup.query(`SELECT durum, son_hata FROM belge_uretim WHERE tur = 'Fiyat Teklifi' AND nesne = $1`, [t.kimlik])).rows[0]).toMatchObject({ durum: 'Üretildi', son_hata: null });
     expect((await satir()).rows[0].n).toBeGreaterThanOrEqual(1);
   }, 120_000); // kuyrukta önceki testlerin PDF'leri de üretilir
