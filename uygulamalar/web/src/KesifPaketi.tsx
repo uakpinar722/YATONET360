@@ -253,7 +253,8 @@ export function KesifPaketiKontrol({ id, eskiCetvel, yenile }: { id: string; esk
   const eski = v.eskiCetvel ? eskiCetvel : null;
   if (!p) return <>{v.knVar && <Blok baslik="Keşif Paketi · LGM Kontrolü ve Onay"><Bos m="Keşif paketi bulunmamaktadır." adim="Çözüm Ortağı Teknik Raporu ve Fiyat Teklifini gönderdiğinde paket burada açılır; Teknik Müdür kontrol edip onaylar." /></Blok>}{eski}</>;
   const kontrolde = p.durum === 'Kontrolde'; const yetkili = kontrolde && v.rollerim.includes('Teknik Müdür'); // SDL-K11
-  const olcutsuz = p.satirlar.filter((s) => !s.kabul_olcutu?.trim()).length;
+  const olcutGerekmez = (s: LgmSatir) => ['Malzeme', 'Nakliye', 'Masraf'].includes(s.kalem_turu ?? ''); // K32 (U1-039): malzeme, nakliye ve masraf ölçüt istemez
+  const olcutsuz = p.satirlar.filter((s) => !s.kabul_olcutu?.trim() && !olcutGerekmez(s)).length;
   const benim = p.ortak.makamlar.find((m) => m.makam === 'Teknik Müdür');
   const eksik = [olcutsuz > 0 && `${olcutsuz} satırda Kabul Ölçütü`, !p.kabulSinifi && 'Kalite Kabul Sınıfı'].filter(Boolean) as string[];
   const satir = (g: Record<string, unknown>, tamam: string) => yap(() => istek(`/dosya/${id}/kesif-paketi/satir`, g), tamam);
@@ -296,7 +297,7 @@ export function KesifPaketiKontrol({ id, eskiCetvel, yenile }: { id: string; esk
           <td data-ad="Miktar" className="tutar">{miktarYaz(s.miktar)}</td><td data-ad="Birim" className="sut-dar">{s.birim}</td>
           {v.fiyatGorur && <><td data-ad="Firma Birim Fiyatı" className="tutar">{eur(s.birim_fiyat_eur)}</td><td data-ad="Tutar" className="tutar">{eur(s.tutar)}</td></>}
           <td data-ad="Kabul Ölçütü">{yetkili ? <><input aria-label={`${s.satir_kodu} Kabul Ölçütü`} placeholder="Örnek: Yüzey düz, 3 kat vernik, kabarma ve akıntı yok" value={olcut[s.kimlik] ?? s.kabul_olcutu ?? ''} onChange={(e) => setOlcut({ ...olcut, [s.kimlik]: e.target.value })} />
-            {!s.kabul_olcutu?.trim() && <em className="rozet kirmizi">Kabul Ölçütü Eksik</em>}
+            {!s.kabul_olcutu?.trim() && !olcutGerekmez(s) && <em className="rozet kirmizi">Kabul Ölçütü Eksik</em>}
             <button type="button" className="btn2 kucuk birincil" disabled={!(olcut[s.kimlik] ?? '').trim() || (olcut[s.kimlik] ?? '').trim() === (s.kabul_olcutu ?? '')} onClick={() => void satir({ satir: s.kimlik, olcut: olcut[s.kimlik] }, 'Kabul ölçütü kaydedildi.')}>Kaydet</button></> : (s.kabul_olcutu ?? '—')}</td>
           {yetkili && <td data-ad="İşlem"><button type="button" className="btn2 kucuk ertele cerceve" onClick={() => setDuzelt(duzelt === s.kimlik ? null : s.kimlik)}>Düzenle</button></td>}
         </tr>)}

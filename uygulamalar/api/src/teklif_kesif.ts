@@ -97,6 +97,28 @@ async function paketSatirlari(db: Db, p: { cetvel_ref: string; firma_teklifi_ref
       FROM kapsam_satiri s LEFT JOIN firma_fiyat_kalemi f ON f.satir_ref = s.kimlik AND f.teklif_ref = $2 WHERE s.cetvel_ref = $1 ORDER BY s.satir_kodu`, [p.cetvel_ref, p.firma_teklifi_ref])).rows);
 }
 
+/**
+ * K32 (CEO 01.01.2027, tıklama azaltma; U1-039, U1-040, U1-041): paket LGM kontrolüne geldiğinde öneriler doldurulur, Teknik Müdür değiştirebilir.
+ * - Kabul ölçütü: önceki revizyonda aynı kalemin ölçütü taşınır; yoksa kartela kaleminin işlem tanımından varsayılan metin. Malzeme, Nakliye ve Masraf kalemine ölçüt yazılmaz (aranmaz).
+ * - Kalite kabul sınıfı: dosyanın asgari sınıfı (YG-281), asgari yoksa C.
+ */
+export const OLCUTSUZ_KALEM = ['Malzeme', 'Nakliye', 'Masraf'];
+async function paketVarsayilanlari(c: PoolClient, paket: string, dosya: string, oncekiCetvel: string | null): Promise<void> {
+  const p = (await c.query(`SELECT * FROM kesif_paketi WHERE kimlik = $1`, [paket])).rows[0];
+  const satirlar = await paketSatirlari(c, p);
+  for (const s of satirlar) {
+    if (s.kabul_olcutu?.trim() || OLCUTSUZ_KALEM.includes(s.kalem_turu)) continue;
+    const once = oncekiCetvel ? (await c.query(`SELECT kabul_olcutu FROM kapsam_satiri WHERE cetvel_ref = $1 AND kabul_olcutu IS NOT NULL AND (($2::text IS NOT NULL AND kartela_kodu = $2) OR lower(aciklama) = lower($3)) LIMIT 1`, [oncekiCetvel, s.kartela_kodu, s.aciklama])).rows[0]?.kabul_olcutu as string | undefined : undefined;
+    const islem = s.kartela_kodu ? (await c.query(`SELECT islem FROM kartela_kalemi WHERE kod = $1 ORDER BY surum DESC LIMIT 1`, [s.kartela_kodu])).rows[0]?.islem as string | undefined : undefined;
+    const olcut = once ?? `${islem ?? s.aciklama} iş tanımına ve üretici onarım kılavuzuna uygun tamamlanmış; yüzey ve işlev kontrolünde kusur yok.`;
+    await c.query(`UPDATE kapsam_satiri SET kabul_olcutu = $2 WHERE kimlik = $1 AND (kabul_olcutu IS NULL OR kabul_olcutu = '')`, [s.kimlik, olcut]);
+  }
+  if (!p.kabul_sinifi) {
+    const as = await paketAsgariSinifi(c, dosya, satirlar.map((x) => x.kartela_kodu).filter(Boolean));
+    await c.query(`UPDATE kesif_paketi SET kabul_sinifi = $2 WHERE kimlik = $1 AND kabul_sinifi IS NULL`, [paket, as.sinif ?? 'C']);
+  }
+}
+
 /** FKL-K5: LGM Teknik Raporunun yapılacak işler metni Ana / Alt / Tali Branş başlığı altında işlem kalemleriyle yazılır; kartela dışı kalem "Kartela Dışı" başlığındadır. */
 export function bransliIsMetni(satirlar: { ana_brans: string | null; alt_brans: string | null; tali_brans: string | null; aciklama: string; miktar: number | string; birim: string; kabul_olcutu?: string | null }[]): string {
   const gruplar = new Map<string, string[]>();
@@ -160,7 +182,7 @@ async function kesinlestir(c: PoolClient, p: any, iz: IzBaglami): Promise<{ tekl
   const kp = (await kalitePlaniEkleKesif(c, [p.dosya_ref, p.kabul_sinifi, `Keşif paketi Rev.${p.surum} kalemleri; her kalemin kabul ölçütü gereklilik olarak doğrulanır.`, iz.aktor,
     'Çözüm Ortağı Teknik Raporu ve LGM kabul ölçütleri', 'Hazırlayan ve Onay: Teknik Müdür · Uygulama: Çözüm Ortağı · Saha kontrolü: Saha Koordinatörü · Kanıt ve kayıt: Teknik Uzman',
     `${p.kabul_sinifi} sınıfı kontrol düzeni`])).rows[0];
-  for (const [n, s] of satirlar.entries()) await gereklilikSatiriEkleKesif(c, [kp.kimlik, `KM${String(n + 1).padStart(2, '0')}`, `${s.satir_kodu} · ${s.aciklama}`, s.kabul_olcutu]);
+  for (const [n, s] of satirlar.filter((x) => !OLCUTSUZ_KALEM.includes(x.kalem_turu)).entries()) await gereklilikSatiriEkleKesif(c, [kp.kimlik, `KM${String(n + 1).padStart(2, '0')}`, `${s.satir_kodu} · ${s.aciklama}`, s.kabul_olcutu]); // K32: malzeme, nakliye ve masraf kalite gerekliliği değildir
   await kaliteUzmaniAtamaGorevi(c, { dosya_ref: p.dosya_ref, dosya_no: d.dosya_no, oncelik: d.oncelik, kabul_sinifi: p.kabul_sinifi });
   // 4) LGM fiyat teklifi: hazırlayan dosyanın Muhasebe ve Finans Uzmanı (ticari sorumlu); zorunlu bilgi eksikse "Teklifi Tamamla" görevi açılır. Hata onayı geri almaz.
   let teklif: { kimlik: string; teklifNo: string; durum: string } | null = null; let teklifNotu: string | null = null; let gonderilecek: Record<string, any> | null = null;
@@ -408,6 +430,7 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
       const p = (await c.query(`INSERT INTO kesif_paketi (dosya_ref, is_emri_ref, kurulus_ref, surum, firma_raporu_ref, cetvel_ref, firma_teklifi_ref, giren_ref, risk_kesif_ref, risk_rapor_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING kimlik, dosya_ref, surum`,
         [e.dosya_ref, e.kimlik, e.kurulus_ref, (onceki?.surum ?? 0) + 1, fr.kimlik, cv.kimlik, ft.kimlik, o.kullanici, onceki?.risk_kesif_ref ?? null, onceki?.risk_rapor_ref ?? null])).rows[0];
       await teklifSayaciBaslat(c, e.dosya_ref); // YG-199
+      await paketVarsayilanlari(c, p.kimlik, e.dosya_ref, onceki?.cetvel_ref ?? null); // K32: kabul ölçütü ve kalite kabul sınıfı önerisi (Teknik Müdür yalnız gözden geçirip Onayla der)
       // DMO-12 A (CEO 29.12.2026): gönderim iki ayrı numaralı LGM belgesi üretir (Çözüm Ortağı Teknik Raporu fiyatsız, Çözüm Ortağı Fiyat Teklifi).
       // KOD-2: keşif iş emri gönderimle değil, paketin ortak onayıyla Tamamlandı olur (iade ve revize sırasında Aktif kalır).
       { const { belgeUret } = await import('./belge_uret.js'); await belgeUret(c, { tur: 'Çözüm Ortağı Teknik Raporu', nesne: p.kimlik, dosya: e.dosya_ref }); await belgeUret(c, { tur: 'Çözüm Ortağı Fiyat Teklifi', nesne: p.kimlik, dosya: e.dosya_ref }); }
@@ -569,7 +592,7 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
     const { p } = k;
     const rol = TM;
     const satirlar = await paketSatirlari(b.db, p);
-    const olcutsuz = satirlar.filter((x) => !x.kabul_olcutu?.trim());
+    const olcutsuz = satirlar.filter((x) => !x.kabul_olcutu?.trim() && !OLCUTSUZ_KALEM.includes(x.kalem_turu)); // K32 (U1-039): malzeme, nakliye ve masraf ölçüt istemez
     if (olcutsuz.length) return y.code(409).send({ hata: `${olcutsuz.length} satırda Kabul Ölçütü eksik: ${olcutsuz.map((x) => x.satir_kodu).join(', ')}. Satırın Kabul Ölçütü alanını doldurup Kaydet deyiniz; ölçütsüz iş fiyatlanmaz ve atanmaz.`, eksik: olcutsuz.map((x) => x.satir_kodu) }); // YG-137, CÖL-1
     if (!p.kabul_sinifi) return y.code(409).send({ hata: 'Kalite kabul sınıfını seçiniz.' });
     { const as = await paketAsgariSinifi(b.db, id, satirlar.map((x) => x.kartela_kodu).filter(Boolean)); if (as.sinif && p.kabul_sinifi > as.sinif) return y.code(409).send({ hata: `Bu dosyada kabul sınıfı en az ${as.sinif} olmalıdır (${as.neden}).` }); }

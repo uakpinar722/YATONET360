@@ -4,7 +4,7 @@
 // sapmalar listesiyle (BILINEN_SAPMALAR) karşılaştırılır. Yeni bir sapma da, giderilen bir sapma da testi düşürür; kılavuz sessizce bozulamaz.
 // Aşamalar sırayla ve ortak durumla yürür (vitest dosya içinde it bloklarını sırayla çalıştırır). Adım numaraları SDL belgesindeki H numaralarıdır.
 // Sadelik koruması (SDL-K17, SDL-M3): ihbardan firma ödemesine LGM içi insan eylemi 6 (Dosyayı Aç, Paketi Onayla, Hakediş Doğrula, Teknik Kabul Ver, Fatura ve Tahsilatı Kaydet, Ödendi Olarak Kaydet).
-// K32 (CEO 01.01.2027, U1 denetimi: ekranda 34 eylem ve 9 açık kart çıktı): test ekranın gerçek yolunu yürür. Sigorta e-postası ve eksper açılışta girilmez (ekranda isteğe bağlı);
+// K32 (CEO 01.01.2027, U1 denetimi: ekranda 34 eylem ve 9 açık kart çıktı): test ekranın gerçek yolunu yürür. Eksper e-postası boş bırakılır; sigorta adresi, şirketin kurumsal adresi kayıtlı olmadığından formun istediği gibi bir kez girilir;
 // keşif firması ekranın aday listesinden seçilir; her adımdan sonra LGM kişilerinin Bugün listesindeki (GET /api/bugun, ekranı besleyen sorgu) bu dosyaya ait açık kartlar o adımda
 // beklenen tek karta eşit olmalıdır (hasar dosyası kart izin listesi, is_motoru.ts HASAR_IZINLI). Zamanlayıcıyla açılan kartlar için ilgili işler de her ölçümde çalıştırılır.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -21,7 +21,7 @@ const KISI: Record<string, string> = { gmy: 'gmy', tod: 'tod', tid: 'bimuduru', 
 const KISILER = Object.keys(KISI);
 const SIGORTA = 'E2E Sigorta 994287'; const FIRMA = 'E2E Firma 994287'; const TEDARIKCI = 'E2E Tedarikçi 994287';
 const DENEME_KODU = 'DNT21-DENEME-KODU';
-const SIGORTA_EP = 'sigorta@deneme.yatonet.local'; // K32 (U1-048): açılışta girilmez; sigorta şirketinin kayıtlı portal kullanıcısının adresi kendiliğinden kullanılır (SDL-K1)
+const SIGORTA_EP = 'hasar@e2e-sigorta-994287.com.tr'; // K32 (U1-048): E2E Sigorta şirket listesinde kurumsal adresiyle kayıtlı değil; Dosyayı Aç formu adresi bir kez ister (kayıtlı olsaydı boş bırakılırdı)
 
 /**
  * Bilinen sapmalar (kılavuz ile program arasındaki, raporlanmış ve henüz karara bağlanmamış farklar). Adım numarası kılavuzdaki sıradır.
@@ -206,12 +206,13 @@ describe('Sigortalı hasar dosyası kılavuzu (SDL hedef akışı): ihbardan ar�
     beklenen(2, eo.some((x) => x.kimlik === K.tod), 'Dosyayı Aç formunda Teknik Müdür önerisi gelmedi');
     const ka = ok(await o.ist('GET', `/api/ihbar/${S.talep}/kesif-adaylari`, g), 'H2 keşif adayları') as { firmalar: { kimlik: string }[] };
     beklenen(2, ka.firmalar.some((x) => x.kimlik === S.firma), 'K32 (U1-010): kılavuzun keşif firması Dosyayı Aç formunun aday listesinde yok');
+    beklenen(2, ok(await o.ist('GET', `/api/sigorta-genel-eposta?ad=${encodeURIComponent(SIGORTA)}`, g), 'H2 kayıtlı adres').kayitli === false, 'K32 (U1-048): kurumsal adresi olmayan şirkette form adresi istemiyor');
     // H2 (1. eylem, SDL-K17 tek düğme). Operasyon Müdürü (GMY) ihbarı tek formda açar: yetki dayanağı, açılış kararı, hasar dosya numarası, sigorta e-postası, yat bilgileri,
     // eksper ve aynı formda Dosya Ekibi, Yat Değeri ve Keşif Firması. SDL-K2: kendini seçtiği roller doğrudan kesinleşir (onay kartı yok); yat değeri önce kaydedilir,
     // ekip atanır ve keşif iş emri Teknik Müdür (TOD) adına kendiliğinden firmaya gider (SDL-K10).
     const mm = (await o.sup.query(`SELECT kimlik FROM yat_marka_model ORDER BY kimlik LIMIT 1`)).rows[0]?.kimlik as string | undefined;
     const a = await eylem('Dosyayı Aç', async () => ok(await o.ist('POST', `/api/ihbar/${S.talep}/acilis`, g, { karar: 'Kabul', garantiliEkipman: false, ozet: 'İskele borda çarpma hasarı; sigortalı onarım dosyası açıldı.', musteriTuru: 'Sigorta Şirketi', hizmetTuru: 'Hasar onarımı', sigortaci: SIGORTA, hasarNo: 'H-2026-001',
-      dayanak: 'Ruhsattaki ad ile ihbar eden aynı; portal hesabından bildirildi',
+      dayanak: 'Ruhsattaki ad ile ihbar eden aynı; portal hesabından bildirildi', sigortaEposta: SIGORTA_EP,
       yat: { ...(mm ? { markaModelId: mm } : { markaDiger: 'Deneme Marka', modelDiger: 'Deneme Model' }), boy: 14.5, govde: 'Fiber', tahrik: 'Çift dizel, şaft', kaynak: 'Ruhsat' },
       ekip: { atamalar: { 'Dosya Sorumlusu': K.gmy, 'Operasyon Müdürü': K.gmy, 'Teknik Müdür': K.tod, 'Teknik Uzman': K.tod }, yatDegeri: { deger: 450000, dayanak: 'Benzer yat piyasa değeri' }, kesifFirma: S.firma } }), 'H2 Dosyayı Aç'));
     S.dosya = a.kimlik; S.dosyaNo = a.dosyaNo;
@@ -221,7 +222,7 @@ describe('Sigortalı hasar dosyası kılavuzu (SDL hedef akışı): ihbardan ar�
     beklenen(2, (await o.sup.query(`SELECT gecici_kayit FROM yat WHERE kimlik = (SELECT yat_ref FROM dosya WHERE kimlik = $1)`, [S.dosya])).rows[0].gecici_kayit === false, 'yat kimliği tamamlandığı hâlde Geçici Yat Kaydı kalkmadı (DNT-22a)');
     beklenen(2, !(await o.sup.query(`SELECT 1 FROM onay_talebi WHERE dosya_ref = $1 AND ony_kod = 'ONY-11'`, [S.dosya])).rowCount, 'SDL-K7: mülkiyet beyanı ihbar formunda verildiği hâlde ayrı ONY-11 onayı açıldı');
     beklenen(2, (await o.sup.query(`SELECT count(*)::int n FROM dosya_tarafi WHERE dosya_ref = $1 AND taraf_rolu = 'Eksper' AND aktif`, [S.dosya])).rows[0].n === 0, 'eksper e-postası boş bırakıldığı hâlde eksper eklendi');
-    beklenen(2, (await o.sup.query(`SELECT t.eposta FROM dosya_sigorta_kaydi s JOIN dosya_tarafi t ON t.kimlik = s.sigorta_taraf_ref WHERE s.dosya_ref = $1`, [S.dosya])).rows[0]?.eposta === SIGORTA_EP, 'K32 (U1-048): sigorta adresi girilmediğinde şirketin kayıtlı adresi kullanılmadı');
+    beklenen(2, (await o.sup.query(`SELECT t.eposta FROM dosya_sigorta_kaydi s JOIN dosya_tarafi t ON t.kimlik = s.sigorta_taraf_ref WHERE s.dosya_ref = $1`, [S.dosya])).rows[0]?.eposta === SIGORTA_EP, 'sigorta adresi dosyaya yazılmadı');
     beklenen(2, !(await kartAl('Dosya Ekibi Ataması', S.dosya)), 'SDL-K17: ekip açılış formunda atandığı hâlde Dosya Ekibini Ata kartı açıldı');
     beklenen(2, a.ekip === 'Atandı', `ekip ${a.ekip} (SDL-K2: doğrudan Atandı)`);
     beklenen(2, !(await kartAl('Dosya Ekibi Onayı', S.dosya)), 'SDL-K2: Dosya Ekibi Onayı kartı açıldı');
@@ -262,12 +263,10 @@ describe('Sigortalı hasar dosyası kılavuzu (SDL hedef akışı): ihbardan ar�
     await lgmAcik(5, 'Firma keşif paketini gönderdi', ['Keşif Paketi Kontrolü']);
     // H6 (2. eylem). Teknik Müdür (TOD) aynı ekranda kabul ölçütlerini ve kalite sınıfını yazar, Onayla der. SDL-K12: bant dışı kalem yok ve toplam eşiğin altında;
     // teklif parasal onaysız onaylanır ve sigortaya kendiliğinden gider (SDL-K1).
-    const on = await eylem('Paketi Onayla', async () => {
-      const v = ok(await o.ist('GET', `/api/dosya/${S.dosya}/kesif-paketi`, t), 'H6 paket');
-      for (const s of v.paket.satirlar as { kimlik: string }[]) ok(await o.ist('POST', `/api/dosya/${S.dosya}/kesif-paketi/satir`, t, { satir: s.kimlik, olcut: 'Üretici onarım kılavuzuna uygun, yüzey düzgün' }), 'H6 ölçüt');
-      ok(await o.ist('POST', `/api/dosya/${S.dosya}/kesif-paketi/sinif`, t, { sinif: 'B' }), 'H6 sınıf');
-      return ok(await o.ist('POST', `/api/dosya/${S.dosya}/kesif-paketi/onay`, t, {}), 'H6 onay');
-    });
+    // K32 (tıklama azaltma): kabul ölçütleri ve kalite kabul sınıfı önerilerle dolu gelir; Teknik Müdür gözden geçirip yalnız Onayla der.
+    const pv = ok(await o.ist('GET', `/api/dosya/${S.dosya}/kesif-paketi`, t), 'H6 paket') as { paket: { kabulSinifi: string | null; satirlar: { kabul_olcutu: string | null }[] } };
+    beklenen(6, Boolean(pv.paket.kabulSinifi) && pv.paket.satirlar.every((x) => x.kabul_olcutu?.trim()), 'K32: kabul ölçütü ya da kalite kabul sınıfı önerisi gelmedi');
+    const on = await eylem('Paketi Onayla', async () => ok(await o.ist('POST', `/api/dosya/${S.dosya}/kesif-paketi/onay`, t, {}), 'H6 onay'));
     S.teklif = on.teklif?.kimlik;
     if (!beklenen(6, Boolean(S.teklif), 'paket onayıyla LGM fiyat teklifi oluşmadı')) throw new Error('teklif');
     const teklifDurumu = async () => (await o.sup.query(`SELECT statu, karar FROM fiyat_teklifi WHERE kimlik = $1`, [S.teklif])).rows[0] as { statu: string; karar: string | null };

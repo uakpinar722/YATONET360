@@ -24,17 +24,15 @@ export async function sigortaAdresi(db: Db, eposta: string): Promise<{ dosya: st
 }
 
 /**
- * K32 (U1-048; SDL-K1): dosyada sigorta adresi girilmemişse kullanılacak adres. Önce sigorta şirketi kaydındaki genel e-posta (ad kısa ad ya da tam unvanla eşlenir),
- * yoksa şirkete bağlı etkin portal kullanıcısının adresi. Hiçbiri yoksa null (Dosyayı Aç formu adresi bir kez sorar).
+ * K32 (U1-048; SDL-K1): dosyada sigorta adresi girilmemişse kullanılacak adres: sigorta şirketi kaydındaki kurumsal e-posta (ad kısa ad ya da tam unvanla eşlenir).
+ * Yoksa null; Dosyayı Aç formu adresi bir kez zorunlu ister. (Portal kullanıcısının kişisel adresi kurumsal yazı alıcısı sayılmaz; portal bildirimi ayrıca gider.)
  */
 export async function sigortaGenelEpostasi(db: Db, sigortaci: string | null | undefined): Promise<string | null> {
   const ad = sigortaci?.trim(); if (!ad) return null;
   const { listedekiSigorta } = await import('./sigorta_sirketi.js');
   const tam = await listedekiSigorta(db, ad);
   const g = (await db.query(`SELECT kurumsal_posta FROM sigorta_sirketi WHERE tam_unvan = $1 AND durum = 'Aktif' AND kurumsal_posta IS NOT NULL`, [tam ?? ad])).rows[0]?.kurumsal_posta as string | undefined;
-  if (g && epostaGecerli(g)) return g;
-  const k = (await db.query(`SELECT h.e_posta FROM sigorta_kullanici s JOIN kullanici_hesabi h ON h.kimlik = s.kullanici_ref WHERE s.sigortaci_adi = ANY($1::text[]) AND h.hesap_durumu = 'Aktif' AND h.e_posta IS NOT NULL ORDER BY h.olusturma_zamani, h.kimlik LIMIT 1`, [[ad, ...(tam ? [tam] : [])]])).rows[0]?.e_posta as string | undefined;
-  return k && epostaGecerli(k) ? k : null;
+  return g && epostaGecerli(g) ? g : null;
 }
 
 /**

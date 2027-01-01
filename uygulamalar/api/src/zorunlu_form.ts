@@ -99,6 +99,12 @@ export const FORM_HEDEFI: Record<string, FormHedefi> = {
 /** BGN-2: Form Bekleniyor satırının sorumlu rolü (dış taraf FORM_HEDEFI.dis ile ayrıca). dosya.ts yapılacaklar ve Bugün aynı kuralı kullanır. */
 export const formSorumlusu = (kod: string) => (/^(RP-RAP-002|FR-ONR-012|FR-KLT|KL-TEK|FR-ONR-00[3-9])/.test(kod) ? 'Teknik Uzman' : /^FR-TIC-00[348]/.test(kod) ? 'Muhasebe ve Finans Uzmanı' : 'Dosya Sorumlusu');
 
+/** K32 (U1-092, tıklama azaltma): teknik kabulde önerilen kontrol listesi; onaylı teklif kalemlerinin branşına uyan ilk teknik branş listesi, yoksa ortak liste (KL-TEK-001). */
+export async function onerilenKontrolListesi(db: Db, dosya: string): Promise<string> {
+  const br = new Set((await db.query(`SELECT DISTINCT split_part(k.kartela_kodu, '.', 1) b FROM fiyat_teklifi_kalemi k JOIN fiyat_teklifi t ON t.kimlik = k.teklif_ref WHERE t.dosya_ref = $1 AND k.onay_durumu = 'Onaylandı' AND k.kartela_kodu IS NOT NULL`, [dosya])).rows.map((r) => r.b as string));
+  return BRANS_FORM.find((f) => f.kod.startsWith('KL-TEK') && f.branslar.some((x) => br.has(x)))?.kod ?? 'KL-TEK-001';
+}
+
 /** Statik test için: zorunlu, koşullu, branş ve hakediş form kodlarının tamamı. */
 export const TUM_FORM_KODLARI = (): string[] => [...FORMLAR.map((f) => f.kod), ...KOSULLU.map((f) => f.kod), HAKEDIS.kod, ...BRANS_FORM.map((f) => f.kod), 'KL-TEK-001'];
 /** Teklif aşamasından önce kapanan dosyada yalnız o aşamaya kadarki formlar aranır. */

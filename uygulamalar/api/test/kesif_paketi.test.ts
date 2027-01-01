@@ -141,6 +141,11 @@ describe('F2a paket, LGM kontrolü ve ortak onay', () => {
   });
 
   it('kabul ölçütü ve kabul sınıfı olmadan onay yok; düzeltmeyi yalnız müdürler yapar ve iz kaydına eski/yeni değerle düşer; firma fiyatı değişmez', async () => {
+    // K32 (tıklama azaltma): paket öneriyle gelir (ölçüt ve sınıf dolu); Teknik Müdür öneriyi silerse kural aynen işler. Deneme, öneriler silinmiş paketle yürür.
+    { const v0 = (await o.ist('GET', `/api/dosya/${h.dosya}/kesif-paketi`, await o.gir('ty'))).json();
+      expect(v0.paket.kabulSinifi).toBeTruthy(); expect(v0.paket.satirlar.filter((x: { kalem_turu: string }) => !['Malzeme', 'Nakliye', 'Masraf'].includes(x.kalem_turu)).every((x: { kabul_olcutu: string | null }) => Boolean(x.kabul_olcutu))).toBe(true);
+      await o.sup.query(`UPDATE kapsam_satiri SET kabul_olcutu = NULL WHERE cetvel_ref = (SELECT cetvel_ref FROM kesif_paketi WHERE kimlik = $1)`, [v0.paket.kimlik]);
+      await o.sup.query(`UPDATE kesif_paketi SET kabul_sinifi = NULL WHERE kimlik = $1`, [v0.paket.kimlik]); }
     expect((await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/onay`, await o.gir('ty'), {})).json().hata).toContain('Kabul Ölçütü eksik');
     const v = (await o.ist('GET', `/api/dosya/${h.dosya}/kesif-paketi`, await o.gir('oy'))).json();
     const s1 = v.paket.satirlar[0].kimlik as string;
@@ -198,7 +203,9 @@ describe('F2a paket, LGM kontrolü ve ortak onay', () => {
     for (const x of ['Ana Branş', 'Alt Branş', 'Tali Branş', 'İşlem Kalemi', kb.ana_brans, 'Kartela Dışı']) expect(tb).toContain(x);
     expect(tb).not.toContain(KARTELA); expect(tb).not.toMatch(/firma/i);
     const kp = (await o.sup.query(`SELECT durum, kabul_sinifi, (SELECT count(*)::int FROM gereklilik_satiri g WHERE g.plan_ref = k.kimlik) n FROM kalite_plani k WHERE kimlik = $1`, [p.kalite_plani_ref])).rows[0];
-    expect(kp).toEqual({ durum: 'Onaylı', kabul_sinifi: 'C', n: 2 });
+    // K32 (U1-039): malzeme, nakliye ve masraf kalemi kalite gerekliliği değildir; gereklilik yalnız iş kalemlerinden doğar.
+    const isKalemi = (await o.sup.query(`SELECT count(*)::int n FROM kapsam_satiri WHERE cetvel_ref = $1 AND coalesce(kalem_turu, bedel_turu, '') NOT IN ('Malzeme', 'Nakliye', 'Masraf')`, [p.cetvel_ref])).rows[0].n as number;
+    expect(kp).toEqual({ durum: 'Onaylı', kabul_sinifi: 'C', n: isKalemi });
     const t = (await o.sup.query(`SELECT statu, hazirlayan_ref, cetvel_ref FROM fiyat_teklifi WHERE kimlik = $1`, [p.fiyat_teklifi_ref])).rows[0];
     expect(t).toEqual({ statu: 'Taslak', hazirlayan_ref: o.K.ts, cetvel_ref: p.cetvel_ref });
     const kat = await katsayi(h.dosya);

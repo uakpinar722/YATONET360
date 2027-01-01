@@ -46,7 +46,7 @@ export const HASAR_IZINLI: Record<string, string> = {
   'Keşif Talebi Hazır': 'G1: keşif firması açılışta seçilemediyse', 'Ek Poliçe': 'G2: ek poliçe', 'Malzeme Avansı': 'G4: avans', 'Avans Talebi Hazırla': 'G4: avans',
   'Kısmi Onay Teklifi': 'G5: kısmi onay', 'Teklif Revizyonu': 'G5: kısmi onay sonrası revizyon', 'Kapanış Eksiği': 'G7: kapanış kontrolü yeşil değilse',
   // Açılışın parçası olan istisnalar (açılış formunda seçilmeyen ya da acil dosya)
-  'Dosya Ekibi Ataması': 'Açılış: ekip açılış formunda seçilmediyse', 'Kritik Öncelik Teyidi': 'Açılış: Kritik öncelik', 'Nöbetçi Uzman Teyidi': 'Açılış: mesai dışı Kritik dosya',
+  'Dosya Ekibi Ataması': 'Açılış: ekip açılış formunda seçilmediyse', 'Yat Değeri Görüşü': 'Açılış: yat değeri açılışta girilmediyse (keşif iş emri ve teklif bunu bekler)', 'Kritik Öncelik Teyidi': 'Açılış: Kritik öncelik', 'Nöbetçi Uzman Teyidi': 'Açılış: mesai dışı Kritik dosya',
   // Program kendi başına çözemediğinde (hata ve eksik) — olağan yolda açılmaz
   'Sigorta Adresi Bekleniyor': 'İstisna: sigorta adresi hiçbir kayıtta yok', 'Dış İleti Gönderilemedi': 'İstisna: gönderim hatası', 'Belge Üretim Hatası': 'İstisna: belge üretilemedi',
   'Aşama Kapısı Eksiği': 'İstisna: kendiliğinden aşama geçişi eksik bilgiye takıldı', 'Firma Ek İş Bildirdi': 'İstisna: firma ek iş bildirdi (DMO-8)', 'Ek İş İş Emri Gerekli': 'İstisna: ek iş (DMO-8)',

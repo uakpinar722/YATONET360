@@ -168,6 +168,10 @@ export function teknikKabulYollari(s: FastifyInstance, b: Baglam) {
       garanti: { tanimli: d.garanti_tanimli, sureAy: d.garanti_suresi_ay, kapsam: d.garanti_kapsami, kendiliginden: d.garanti_tanimli === true && !d.garanti_karar_veren_ref, onerilenAy: ONERILEN_GARANTI_AY },
       kabulVerir: await ekipte(id, o.kullanici, ['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)']),
       onaylar: Boolean(kart) && !taslakHazirlayan && await rolVar(o.kullanici, [TM, KM]),
+      // K32 (tıklama azaltma; U1-065, U1-092): önerilen kontrol listesi ve kanıt bekleyen kalite planı gereklilikleri; ekran tek düğmeyle listeyi açar, maddeleri Evet yanıtlar,
+      // seçilen fotoğrafları gerekliliklere bağlar ve teknik kabulü verir (kurallar sunucuda aynen denetlenir).
+      onerilenListe: await (await import('./zorunlu_form.js')).onerilenKontrolListesi(b.db, id),
+      acikGereklilik: (await b.db.query(`SELECT g.kimlik, g.km_no, g.gereklilik FROM gereklilik_satiri g JOIN kalite_plani p ON p.kimlik = g.plan_ref WHERE p.dosya_ref = $1 AND p.durum = 'Onaylı' AND g.durum NOT IN ('Karşılandı', 'Koşullu') ORDER BY g.km_no`, [id])).rows,
     };
   });
 

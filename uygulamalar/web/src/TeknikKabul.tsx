@@ -5,6 +5,7 @@ import { istek } from './api';
 import { Bos } from './Bos';
 import { KontrolListeleri } from './KontrolListeleri';
 import { Blok } from './SiradakiAdim';
+import { belgeYukle } from './Kalite';
 
 /**
  * F4 (CEO 26.12.2026, GNL-1): Teknik Kabul. Kontrol listesi ve nihai kabul ayrı adım değildir; teknik kabul adımına katılır.
@@ -14,12 +15,14 @@ import { Blok } from './SiradakiAdim';
  */
 type IsEmri = { kimlik: string; is_emri_no: string; is_emri_turu: string; statu: string; teknik_kabul_sonucu: string | null; tehlikeli_atik: boolean; atik_belgesi: boolean };
 type Liste = { kimlik: string; kayitNo: string; kod: string; statu: string; benim: boolean; maddeler: { madde: string; sonuc: string | null }[] };
-type V = { asama: string; isEmirleri: IsEmri[]; kontrolListeleri: Liste[]; nihaiKabul: boolean; onayBekliyor: boolean; kabulVerir: boolean; onaylar: boolean; garanti: { tanimli: boolean | null; sureAy: number | null; kapsam: string | null; kendiliginden: boolean; onerilenAy: number } };
+type V = { asama: string; isEmirleri: IsEmri[]; kontrolListeleri: Liste[]; nihaiKabul: boolean; onayBekliyor: boolean; kabulVerir: boolean; onaylar: boolean; garanti: { tanimli: boolean | null; sureAy: number | null; kapsam: string | null; kendiliginden: boolean; onerilenAy: number }; /** K32 */ onerilenListe?: string; acikGereklilik?: { kimlik: string; km_no: string | null; gereklilik: string }[] };
+type Madde = { madde: string; sonuc: string | null; kritik?: boolean; kanit_tanimi?: string | null; kanit_belge_ref?: string | null };
 const GARANTI_KAYNAGI = ['İşçilik', 'Firma Tedariki', 'Üretici', 'Müşteri Tedariki'];
 
 export function TeknikKabul({ id, yenile }: { id: string; yenile: () => unknown }) {
   const [v, setV] = useState<V | null>(null); const [hata, setHata] = useState(''); const [not, setNot] = useState('');
   const [kaynak, setKaynak] = useState('İşçilik'); const [eksikler, setEksikler] = useState('');
+  const [tumuEvet, setTumuEvet] = useState(true); const [fotolar, setFotolar] = useState<File[]>([]); // K32: tek adım teknik kabul
   const yukle = () => istek<V>(`/dosya/${id}/teknik-kabul`).then(setV).catch(() => setV(null));
   useEffect(() => { void yukle(); }, [id]);
   const yap = async (f: () => Promise<unknown>, tamam?: string) => { setHata(''); setNot(''); try { await f(); if (tamam) setNot(tamam); await yukle(); await yenile(); } catch (x) { setHata((x as Error).message); } };
@@ -37,6 +40,24 @@ export function TeknikKabul({ id, yenile }: { id: string; yenile: () => unknown 
     : v.isEmirleri.some((e) => e.statu === 'Durduruldu') ? 'İş durduruldu; Teknik Müdür yeniden başlatınca iş sürer, firma işi bitirince teknik kabul burada verilir.'
     : v.isEmirleri.some((e) => e.statu === 'Aktif') ? 'İş sürüyor; firma İş Tamamlandı bildirince teknik kabul burada verilir.'
     : 'Firma işi bitirince teknik kabul burada verilir.';
+  /**
+   * K32 (CEO 01.01.2027, tıklama azaltma; U1-064, U1-065, U1-092): tek düğmeyle teknik kabul. Liste açık değilse önerilen kontrol listesi açılır; "Tüm maddeler Evet" işaretliyse
+   * yanıtsız maddeler Evet olur (yalnız istisnalar listede tek tek değiştirilir); seçilen fotoğraflar tek alandan yüklenir, kanıt isteyen maddelere ve kanıt bekleyen kalite planı
+   * gerekliliklerine bağlanır (bir fotoğraf birden çok satıra bağlanabilir); ardından Teknik Kabul Ver. Sunucu kuralları (kritik madde kanıtı, görev ayrılığı) aynen geçerlidir.
+   */
+  const tekAdim = (e: IsEmri) => yap(async () => {
+    const kanitlar: string[] = []; for (const f of fotolar) kanitlar.push(await belgeYukle(f, 'Dosya', id, { belgeTarihi: new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' }) }));
+    let liste = taslak[0]?.kimlik;
+    if (!listeVar && v.onerilenListe) liste = (await istek<{ kimlik: string }>(`/dosya/${id}/kontrol-listesi`, { kod: v.onerilenListe })).kimlik;
+    if (liste && tumuEvet) {
+      const k = await istek<{ maddeler: Madde[] }>(`/kontrol-listesi/${liste}`);
+      for (const m of k.maddeler.filter((x) => !x.sonuc)) await istek(`/kontrol-listesi/${liste}/madde`, { madde: m.madde, sonuc: 'Evet', kanit: (m.kanit_tanimi || m.kritik) && !m.kanit_belge_ref ? kanitlar[0] : undefined });
+    }
+    if (kanitlar.length) for (const [n, g] of (v.acikGereklilik ?? []).entries()) await istek(`/gereklilik/${g.kimlik}/kanit`, { belge: kanitlar[n % kanitlar.length], durum: 'Karşılandı' });
+    await istek(`/is-emri/${e.kimlik}/teknik-kabul`, { sonuc: 'Kabul', garantiKaynagi: v.garanti.tanimli ? kaynak : undefined });
+    setFotolar([]);
+  }, 'Teknik kabul verildi; iş emri kapandı.');
+  const kanitGerekir = (v.acikGereklilik?.length ?? 0) > 0;
   return <Blok baslik="Teknik Kabul">
     {hata && <div className="hata" role="alert">{hata}</div>}{not && <div className="not" role="status">{not}</div>}
     <div className="not" role="status"><b>Sıradaki Adım:</b> {siradaki}</div>
@@ -46,8 +67,13 @@ export function TeknikKabul({ id, yenile }: { id: string; yenile: () => unknown 
     {v.kabulVerir && bekleyen.map((e) => <div key={e.kimlik} className="soru">
       <span>{e.is_emri_no} · Firma işi bitirdi</span>
       {v.garanti.tanimli && <><label htmlFor={`tk-gk-${e.kimlik}`}>Garanti Kaynağı</label><select id={`tk-gk-${e.kimlik}`} value={kaynak} onChange={(x) => setKaynak(x.target.value)}>{GARANTI_KAYNAGI.map((k) => <option key={k}>{k}</option>)}</select></>}
-      <div className="dugmeler"><button className="btn2 evet" disabled={!listeVar || yanitsiz > 0} onClick={() => void yap(() => istek(`/is-emri/${e.kimlik}/teknik-kabul`, { sonuc: 'Kabul', garantiKaynagi: v.garanti.tanimli ? kaynak : undefined }), 'Teknik kabul verildi; iş emri kapandı.')}>Teknik Kabul Ver</button></div>
-      <EksikSatiri eksik={!listeVar ? ['kontrol listesi'] : yanitsiz > 0 ? [`${yanitsiz} madde yanıtı`] : []} eylem="Teknik kabul verilemez" />
+      {!listeVar && v.onerilenListe && <Aciklama>{`Kontrol listesi: ${ay(v.onerilenListe)} (işin branşına göre önerildi). Başka liste gerekiyorsa yukarıdan seçip açabilirsiniz.`}</Aciklama>}
+      <label className="kutu"><input type="checkbox" checked={tumuEvet} onChange={(x) => setTumuEvet(x.target.checked)} /><span>Tüm maddeler Evet (istisnaları listede tek tek değiştiriniz)</span></label>
+      <label htmlFor={`tk-f-${e.kimlik}`}>Kanıt Fotoğrafları {kanitGerekir ? '' : <span className="istege-bagli">(İsteğe Bağlı)</span>}</label>
+      <input id={`tk-f-${e.kimlik}`} type="file" accept="image/*,application/pdf" multiple onChange={(x) => setFotolar([...(x.target.files ?? [])])} />
+      {kanitGerekir && <Aciklama>{`Kalite planında kanıt bekleyen ${v.acikGereklilik!.length} gereklilik var; seçtiğiniz fotoğraflar bunlara bağlanır (bir fotoğraf birden çok gerekliliğe bağlanabilir).`}</Aciklama>}
+      <div className="dugmeler"><button className="btn2 evet" disabled={(!listeVar && !v.onerilenListe) || (!tumuEvet && yanitsiz > 0) || (kanitGerekir && !fotolar.length)} onClick={() => void tekAdim(e)}>Teknik Kabul Ver</button></div>
+      <EksikSatiri eksik={[...(!listeVar && !v.onerilenListe ? ['kontrol listesi'] : []), ...(!tumuEvet && yanitsiz > 0 ? [`${yanitsiz} madde yanıtı`] : []), ...(kanitGerekir && !fotolar.length ? ['kanıt fotoğrafı'] : [])]} eylem="Teknik kabul verilemez" />
     </div>)}
     {v.onaylar && <div className="tam">
       {hayir && <><label htmlFor="tk-e">Eksikler (Hayır Yanıtlı Maddeler İçin)</label><input id="tk-e" value={eksikler} onChange={(x) => setEksikler(x.target.value)} /></>}

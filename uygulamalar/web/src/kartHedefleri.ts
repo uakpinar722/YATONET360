@@ -282,6 +282,9 @@ export const KART_HEDEFI: Record<string, [string, string | null, string]> = {
   "Malzeme Avansı": ["dosya", "Ödeme ve Fatura", "Avansa Git"],
   "Malzeme Kontrolü": ["dosya", "Tedarik", "Malzemeye Git"],
   "Hakediş Doğrulama": ["dosya", "Ödeme ve Fatura", "Hakedişe Git"],
+  "Teknik Kabul": ["dosya", "Teknik Kabul", "Teknik Kabule Git"], // K32: hasar dosyası ana adım 4
+  "Fatura ve Tahsilat": ["dosya", "Ödeme ve Fatura", "Faturaya Git"], // K32: ana adım 5
+  "Firma Ödemesi": ["tedodeme", "Çözüm Ortağı Ödemeleri", "Ödemeye Git"], // K32: ana adım 6
   "Malzeme Talebi": ["ana", "Yeni Malzeme Talepleri", "Talebe Git"],
   "Memnuniyet Görüşmesi": ["paydas", "Memnuniyet Görüşmeleri", "Görüşmeye Git"],
   "Menfaat Bildirimi": ["hukuk", "Menfaat Bildirimleri", "Bildirime Git"],
