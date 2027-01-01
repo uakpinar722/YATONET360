@@ -338,7 +338,7 @@ export function OnayEkrani({ belirtec, gomulu, geri }: { belirtec: string; gomul
     <div className="ozet">
       <h2>{t.baslik}</h2>
       {t.dosyaNo && <Aciklama>{`Dosya No: ${ay(t.dosyaNo)}`}</Aciklama>}
-      <OnayMetni metin={t.metin} />{/* YG-1507 */}
+      <OnayMetni metin={t.metin} belirtec={belirtec} />{/* YG-1507 */}
       {t.formTuru === 'Teslim Kararı' && <>
         <label htmlFor="o-tk">Teslim Kararı</label><select id="o-tk" value={tkr} onChange={(e) => setTkr(e.target.value)}><option value="Kabul">Kabul</option><option value="Koşullu Kabul">Koşullu Kabul (çekinceli)</option></select>
         {tkr === 'Koşullu Kabul' && <><label htmlFor="o-c">Çekince</label><input id="o-c" value={cek} onChange={(e) => setCek(e.target.value)} /></>}
@@ -392,9 +392,10 @@ function AcilErisimKarti({ o, bitti }: { o: { kimlik: string; dosya_no: string |
   </div>;
 }
 
-function OnayMetni({ metin }: { metin: string }) {
+/** K32 (U1-070): "Belge Adı <adres>" biçimindeki bağlantı, onay bağlantısıyla o belgenin PDF'ini açar (adres site kökü olsa da). */
+function OnayMetni({ metin, belirtec }: { metin: string; belirtec?: string }) {
   const BAS_B = /Onayınıza sunulan belgeler:|Documents submitted for your approval:/i; const BAS_H = /Bilmeniz gereken önemli hususlar:|Important points you should know:/i;
-  const baglanti = (s: string) => s.split(/(https?:\/\/\S+)/g).map((x, i) => (/^https?:\/\//.test(x) ? <a key={i} href={x.replace(/[.,;)]+$/, '')} target="_blank" rel="noopener noreferrer">Görüntüle</a> : x));
+  const baglanti = (s: string) => { const p = s.split(/(https?:\/\/\S+)/g); return p.map((x, i) => { if (!/^https?:\/\//.test(x)) return x; const ad = (p[i - 1] ?? '').split(/[;:]/).pop()!.trim(); const href = belirtec && ad ? `/api/onay/${belirtec}/belge?ad=${encodeURIComponent(ad)}` : x.replace(/[.,;)]+$/, ''); return <a key={i} href={href} target="_blank" rel="noopener noreferrer">Görüntüle</a>; }); };
   return <>{metin.split('\n').filter(Boolean).map((p, i) => {
     const b = BAS_B.exec(p); const h = BAS_H.exec(p);
     if (!b && !h) return <p key={i}>{baglanti(p)}</p>;

@@ -116,6 +116,22 @@ export function onayYollari(s: FastifyInstance, b: Baglam) {
     return { ...ekran(t), durum: t.durum === 'Bekliyor' && !gecerli(t) ? 'Süresi Doldu' : t.durum };
   });
 
+  /**
+   * K32 (U1-070): onay metnindeki belge bağlantısı. Onay bağlantısına sahip kişi, onayına sunulan belgenin (dosyanın o türdeki en son üretilmiş belgesi) PDF'ini
+   * tarayıcıda açar. Yalnız onay metninde geçen belge türleri; onay geçerli değilse belge açılmaz.
+   */
+  const ONAY_BELGELERI: Record<string, string> = { 'Teslim Tutanağı': 'Teslim Tutanağı', 'Garanti Bilgisi': 'Garanti Belgesi', 'Garanti Belgesi': 'Garanti Belgesi', 'Fiyat Teklifi': 'Fiyat Teklifi', 'Ön Bilgilendirme Formu': 'Ön Bilgilendirme Formu' };
+  s.get('/onay/:belirtec/belge', async (i, y) => {
+    const t = await bul(b.db, (i.params as { belirtec: string }).belirtec); const ad = String((i.query as { ad?: string }).ad ?? '');
+    const tur = ONAY_BELGELERI[ad];
+    if (!t || !t.dosya_ref || !tur || !String(t.metin ?? '').includes(ad)) return y.code(404).send({ hata: 'Belge bulunamadı; Dosya Sorumlunuzla iletişime geçmenizi rica ederiz.' });
+    const s0 = (await b.db.query(`SELECT v.dosya_adi, v.depo_anahtari FROM belge_uretim u JOIN belge_surum v ON v.kimlik = u.surum_ref WHERE u.dosya_ref = $1 AND u.tur = $2 AND u.durum = 'Üretildi' ORDER BY u.olusturma_zamani DESC LIMIT 1`, [t.dosya_ref, tur])).rows[0];
+    if (!s0) return y.code(404).send({ hata: 'Belge hazırlanıyor; birkaç dakika sonra yeniden açmanızı rica ederiz.' });
+    const { Depo } = await import('./depo.js'); const depo = b.depo ?? new Depo();
+    await izYaz(b.db, { eylem: 'Onay Belgesi Görüntülendi', nesneTuru: 'Onay Talebi', nesneKimligi: t.kimlik, yeni: { tur }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+    return y.header('content-type', 'application/pdf').header('content-disposition', `inline; filename="${encodeURIComponent(s0.dosya_adi)}"`).header('x-content-type-options', 'nosniff').send(depo.bagla(s0.depo_anahtari));
+  });
+
   s.post('/onay/:belirtec/kod', async (i, y) => {
     const t = await bul(b.db, (i.params as { belirtec: string }).belirtec); const { kanal } = (i.body ?? {}) as { kanal?: string };
     if (!t) return y.code(404).send({ hata: GECERSIZ });
