@@ -349,10 +349,33 @@ for (const a of ASAMALAR.slice(1)) kapiKaydet(a, async (db, d) => {
   const n = (await db.query(`SELECT count(*)::int n FROM talimat_kaydi WHERE dosya_ref = $1 AND tur IN ('Talimat', 'Karar') AND NOT kaynak_yetkili AND kaynak_sonucu IS NULL`, [d.kimlik])).rows[0].n;
   return n ? `Yetkisiz kaynaktan gelen ${n} talimat/karar kaydı doğrulanmamıştır; Talimat ve Karar Kayıtlarından doğrulayınız veya dikkate almayınız.` : null;
 });
+/**
+ * KŞF-1 (CEO 01.01.2027, karar 113): "Keşif yapmadan teklif olmaz." Hasar onarımı dosyasında keşif tamamlanmadan teklif aşamasına geçilmez ve teklif hazırlanmaz.
+ * Keşif tamamlandı sayılır: keşif paketi yolunda firmanın teknik raporuyla keşif paketi gelmişse (Kontrolde ya da Onaylandı); paket yolu dışında
+ * (yurt dışı, keşif iş emri olmayan dosya) keşif kaydı Tamamlandı ise ya da paketten önceki akışta firma teknik raporu girilmişse.
+ * Hasar onarımı dışındaki hizmet türlerinde keşif kavramı yoktur; engel uygulanmaz. Acil ilk tedbir teklifi (acilTedbir) ve Kritik öncelikli dosya (önceki saha kapısı,
+ * YG-065 acil müdahale) bu engeli beklemez. Karar 114: Operasyon Müdürü (vekili, ikizi) veya Teknik Müdür gerekçeyle keşifsiz teklife izin verirse engel kalkar.
+ */
+export const KESIF_ENGELI = 'Teklif için önce keşfin tamamlanması gerekir; keşif raporu gelince teklif açılır.';
+export const KESIFSIZ_IZIN_NOTU = 'Keşifsiz teklif için Operasyon Müdürü ya da Teknik Müdür izin verebilir.';
+export const KESIFSIZ_IZIN_ROLLERI = ['Operasyon Müdürü', 'Teknik Müdür'];
+/** Karar 114: kişi Operasyon Müdürü ya da Teknik Müdür rolünü asıl, ikiz görev ya da vekâletle etkin tutuyor mu; tutuyorsa rol adı. */
+export async function kesifsizIzinRolu(db: Db, kullanici: string): Promise<string | null> {
+  return ((await db.query(`SELECT r.rol_adi FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = ANY($2::text[]) ORDER BY array_position($2::text[], r.rol_adi) LIMIT 1`, [kullanici, KESIFSIZ_IZIN_ROLLERI])).rows[0]?.rol_adi as string | undefined) ?? null;
+}
+export async function kesifTamamEngeli(db: Db, dosya: string): Promise<string | null> {
+  const r = (await db.query(`SELECT d.hizmet_turu = 'Hasar onarımı' AND d.oncelik <> 'Kritik' AND d.kesifsiz_teklif_izni IS NULL hasar,
+      EXISTS (SELECT 1 FROM kesif_paketi p WHERE p.dosya_ref = d.kimlik AND p.durum IN ('Kontrolde', 'Onaylandı') AND p.firma_raporu_ref IS NOT NULL)
+      OR EXISTS (SELECT 1 FROM kesif k WHERE k.dosya_ref = d.kimlik AND k.durum = 'Tamamlandı')
+      OR (NOT EXISTS (SELECT 1 FROM kesif_paketi p WHERE p.dosya_ref = d.kimlik) AND EXISTS (SELECT 1 FROM firma_teknik_raporu f WHERE f.dosya_ref = d.kimlik)) tamam
+    FROM dosya d WHERE d.kimlik = $1`, [dosya])).rows[0] as { hasar: boolean; tamam: boolean } | undefined;
+  return r?.hasar && !r.tamam ? KESIF_ENGELI : null;
+}
 kapiKaydet('Teklif', async (db, d) => {
   const eksik = await yatEksikleri(db, d.yat_ref);
   return eksik.length ? `Teklife geçmek için yat bilgisi eksik: ${eksik.join(', ')}.` : null;
 });
+kapiKaydet('Teklif', async (db, d) => kesifTamamEngeli(db, d.kimlik));
 // YG-065: Uygulamaya onaylanmış teklif, Kontrole tamamlanmış iş emirleri, Teslime tamamlanmış kontrol listeleri olmadan geçilmez. Acil ilk tedbir (acil müdahale) bu kapıları beklemez.
 kapiKaydet('Uygulama', async (db, d) => ((await db.query(`SELECT 1 FROM fiyat_teklifi WHERE dosya_ref = $1 AND statu = 'Karar' AND karar IS NOT NULL AND karar <> 'Ret' LIMIT 1`, [d.kimlik])).rowCount ? null : 'Uygulamaya geçmek için onaylanmış bir fiyat teklifi gerekir.'));
 kapiKaydet('Kontrol', async (db, d) => {
@@ -1091,9 +1114,11 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     // U1-018 (K33): elle geçişte ekran 'engelleyen iş yok' demeden önce aşama kapısı aynı işlevlerle önceden denenir; engel varsa nedeni ekranda yazılır (kapı gevşetilmez).
     let kapiEngeli: string | null = null;
     if (elleAsama && sonrakiAsama) for (const k of KAPILAR.get(sonrakiAsama) ?? []) { kapiEngeli = await k(b.db, d); if (kapiEngeli) break; }
-    return { ...d, elleAsama, kapiEngeli, durdurulanIsler, eksikBelge, eksikYat, eksikKlas, eksikDosya, acilAcilis, eksikMalik, ekipOnerisi, gerceklesme, musteri_risk_olayi: risk, yat, talep, taraflar, sigorta, ekip, gecmis, bekleme, sureler, teklifAdimlari, konular, iliskiler, yapilacaklar: await yapilacaklar(b.db, d), izinler: izinler.filter((x) => x.startsWith('dosya.') || x === 'yat.duzelt'), ustAtamaIzinleri: await ustMakamAtamaIzinleri(b.db, o.kullanici) /* DNT-20b */, rollerim: ekip.filter((e) => e.kullanici === o.kullanici).map((e) => e.rol), bireysel6502: d.musteri_turu === 'Bireysel Müşteri' && !/ticari/i.test(yat.kullanim_amaci ?? ''),
+    // KŞF-1 / karar 114: Keşif aşamasında keşif engeli varsa ekranda yazılır; yetkili (Operasyon Müdürü, Teknik Müdür) keşifsiz teklife izin verebilir.
+    const kesifEngeli = !kapali && d.statu === 'Aktif' && d.asama === 'Keşif' ? await kesifTamamEngeli(b.db, d.kimlik) : null;
+    return { ...d, elleAsama, kapiEngeli, kesifEngeli, durdurulanIsler, eksikBelge, eksikYat, eksikKlas, eksikDosya, acilAcilis, eksikMalik, ekipOnerisi, gerceklesme, musteri_risk_olayi: risk, yat, talep, taraflar, sigorta, ekip, gecmis, bekleme, sureler, teklifAdimlari, konular, iliskiler, yapilacaklar: await yapilacaklar(b.db, d), izinler: izinler.filter((x) => x.startsWith('dosya.') || x === 'yat.duzelt'), ustAtamaIzinleri: await ustMakamAtamaIzinleri(b.db, o.kullanici) /* DNT-20b */, rollerim: ekip.filter((e) => e.kullanici === o.kullanici).map((e) => e.rol), bireysel6502: d.musteri_turu === 'Bireysel Müşteri' && !/ticari/i.test(yat.kullanim_amaci ?? ''),
       // YK-1 (CEO 15.12.2026): düğme yalnız işlemi yapabilene gösterilir; bayraklar kayıt uçlarının denetimiyle aynıdır.
-      yetki: { dosyaSorumlusu: d.dosya_sorumlusu_ref === o.kullanici, sigortaAdresi: d.dosya_sorumlusu_ref === o.kullanici || d.yedek_sorumlu_ref === o.kullanici || ekip.some((e) => e.kullanici === o.kullanici && e.rol === 'Operasyon Müdürü') /* F3-K3 A */, eksper: d.dosya_sorumlusu_ref === o.kullanici || ekip.some((e) => e.kullanici === o.kullanici && ['Dosya Sorumlusu', 'Yedek Sorumlu', 'Operasyon Müdürü'].includes(e.rol)) /* F3: eksperi dosyanın Operasyon Müdürü de ekler */, musteriTuru: d.musteri_turu === 'Belirlenmedi' && await musteriTuruBelirler(d, o.kullanici) } };
+      yetki: { kesifsizIzin: Boolean(kesifEngeli) && Boolean(await kesifsizIzinRolu(b.db, o.kullanici)) /* karar 114 */, dosyaSorumlusu: d.dosya_sorumlusu_ref === o.kullanici, sigortaAdresi: d.dosya_sorumlusu_ref === o.kullanici || d.yedek_sorumlu_ref === o.kullanici || ekip.some((e) => e.kullanici === o.kullanici && e.rol === 'Operasyon Müdürü') /* F3-K3 A */, eksper: d.dosya_sorumlusu_ref === o.kullanici || ekip.some((e) => e.kullanici === o.kullanici && ['Dosya Sorumlusu', 'Yedek Sorumlu', 'Operasyon Müdürü'].includes(e.rol)) /* F3: eksperi dosyanın Operasyon Müdürü de ekler */, musteriTuru: d.musteri_turu === 'Belirlenmedi' && await musteriTuruBelirler(d, o.kullanici) } };
   });
 
   // YG-047, YG-146, YG-1535: atama önerisi kapasiteye göre sıralanır; %100 kişi seçilemez.
@@ -1378,6 +1403,31 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     return { durum: 'Onay Bekleniyor', makam: 'Operasyon Müdürü' };
   });
   // YG-061, YG-065, YG-067: aşama yalnız ileri ve kapı koşullarıyla değişir. Engel tek cümleyle gösterilir.
+  // Karar 114 (CEO 01.01.2027, KŞF-1 istisnası): keşif yapılmadan teklif hazırlanması gerekiyorsa Operasyon Müdürü (vekili, ikizi) veya Teknik Müdür gerekçeyle
+  // tek tıkla izin verir; ayrı onay kartı açılmaz. İzin dosyaya ve denetim izine yazılır; ardından dosya Keşif aşamasındaysa Teklif aşamasına geçirilir (diğer kapılar aynen).
+  s.post('/dosya/:id/kesifsiz-teklif-izni', oturumlu, async (i, y) => {
+    const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { gerekce?: string };
+    const d = await dosyaGetir(id, o.kullanici);
+    if (!d) return yok(y);
+    const rol = await kesifsizIzinRolu(b.db, o.kullanici);
+    if (!rol) return y.code(403).send({ hata: KESIFSIZ_IZIN_NOTU });
+    const gerekce = (g.gerekce ?? '').trim();
+    if (gerekce.length < 5) return y.code(400).send({ hata: 'Keşifsiz teklif izninin gerekçesini yazınız.' });
+    if (d.statu !== 'Aktif') return y.code(409).send({ hata: 'İzin yalnız Aktif dosyada verilir.' });
+    if (!(await kesifTamamEngeli(b.db, id))) return y.code(409).send({ hata: 'Bu dosyada teklif için keşif engeli bulunmuyor; izin gerekmez.' });
+    const izin = { veren: o.kullanici, rol, zaman: new Date().toISOString(), gerekce: gerekce.slice(0, 1000) };
+    const c = await b.db.connect();
+    let asamaEngeli: string | null = null;
+    try {
+      await c.query('BEGIN');
+      await dosyaAlanYaz(c, id, { kesifsiz_teklif_izni: JSON.stringify(izin) });
+      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Keşifsiz Teklif İzni Verildi', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { rol }, gerekce: izin.gerekce, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      if (d.asama === 'Keşif') asamaEngeli = await asamaKendiliginden(c, id, 'Teklif', `Keşifsiz teklif izni (${rol}): ${izin.gerekce}`, o.kullanici);
+      await c.query('COMMIT');
+    } catch (x) { await c.query('ROLLBACK'); throw x; } finally { c.release(); }
+    return { tamam: true, izin, asamaEngeli };
+  });
+
   s.post('/dosya/:id/asama', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { asama?: string; gerekce?: string };
     const d = await dosyaGetir(id, o.kullanici);

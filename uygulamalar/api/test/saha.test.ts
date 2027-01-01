@@ -131,7 +131,7 @@ describe('keşif (YG-049, YG-056, YG-111)', () => {
     const d = await hazir(); const ds = await o.gir('ds');
     await o.ist('POST', `/api/dosya/${d.kimlik}/yat-bilgisi`, ds, { tahrik: 'Dizel' });
     const r = await o.ist('POST', `/api/dosya/${d.kimlik}/asama`, ds, { asama: 'Teklif', gerekce: 'x' });
-    expect(r.statusCode).toBe(409); expect(r.json().hata).toContain('Keşif tamamlanmadan');
+    expect(r.statusCode).toBe(409); expect(r.json().hata).toContain('Teklif için önce keşfin tamamlanması gerekir'); // KŞF-1 (K34): ileti nazik ve yönlendirici
   });
   it('asbest/TBT şüphesi işi durdurur ve açık konu açar', async () => {
     const d = await hazir(); const k = (await kesifAc(d.kimlik)).json().kimlik; await genelFoto(d.kimlik);

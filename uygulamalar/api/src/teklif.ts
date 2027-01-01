@@ -959,6 +959,8 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
     if (g.ekTeklif && await (await import('./teklif_kesif.js')).onayliPaketVar(b.db, id)
       && !(g.firmaTeklifi && UUID.test(g.firmaTeklifi) && (await b.db.query(`SELECT 1 FROM kesif_paketi WHERE dosya_ref = $1 AND firma_teklifi_ref = $2 AND durum = 'Onaylandı' AND fiyat_teklifi_ref IS NULL`, [id, g.firmaTeklifi])).rowCount))
       return y.code(409).send({ hata: 'Bu dosya keşif paketiyle yürüyor; Ek Fiyat Teklifi elle hazırlanmaz. Ek kapsam için firmaya keşif iş emri verilmesini rica ederiz; firmanın ek keşif paketi onaylanınca Ek Teknik Rapor ve Ek Fiyat Teklifi kendiliğinden oluşur.' });
+    // KŞF-1 (karar 113): keşif tamamlanmadan teklif hazırlanmaz (acil ilk tedbir ve onaylı ana teklifin Ek Fiyat Teklifi hariç).
+    if (!g.acilTedbir && !g.ekTeklif) { const ke = await (await import('./dosya.js')).kesifTamamEngeli(b.db, id); if (ke) return y.code(409).send({ hata: `${ke} ${(await import('./dosya.js')).KESIFSIZ_IZIN_NOTU}` }); }
     const h = await teklifHazirligi(b.db, d, g);
     if ('engel' in h) { const { kod, ...ek } = h.engel; return y.code(kod).send(ek); }
     // DMO-4: elle yeni ana teklif açılmaz; açık ana teklif revizyonla güncellenir, onaylı ana teklifte ek kapsam Ek Fiyat Teklifidir.

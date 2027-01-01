@@ -3,7 +3,7 @@ import { KL_SONUC, klSonuc } from './kontrol_listesi.js';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { izYaz } from './denetim.js';
-import { dosyaErisimi, kapiKaydet, statuYaz } from './dosya.js';
+import { dosyaErisimi, statuYaz } from './dosya.js';
 import { dilKod, rolId, ONCELIK_SIRA, yatTarafinaYaz } from './ihbar.js';
 import { kartAc, kartKapat, kartGuncelle, kartlariKapat } from './is_motoru.js';
 import { kapanisKaydet } from './kapanis.js';
@@ -194,7 +194,7 @@ kapanisKaydet('Dosya Yeniden Açma', async (c, k, karar, yapan) => {
 });
 
 // F2a (CEO 25.12.2026): firmanın keşif paketi ortak onayla kabul edildiyse keşif tamamlanmış sayılır.
-kapiKaydet('Teklif', async (db, d) => ((await db.query(`SELECT 1 FROM kesif WHERE dosya_ref = $1 AND durum = 'Tamamlandı' UNION ALL SELECT 1 FROM kesif_paketi WHERE dosya_ref = $1 AND durum = 'Onaylandı' LIMIT 1`, [d.kimlik])).rowCount || d.oncelik === 'Kritik' ? null : 'Keşif tamamlanmadan teklif aşamasına geçilemez.'));
+// KŞF-1 (K34): Teklif aşamasının keşif kapısı dosya.ts kesifTamamEngeli'ne taşındı (teklif hazırlama ucu da aynı işlevi kullanır; Kritik istisnası korunur).
 // YG-1452: hasar bölgesi fotoğrafı olmadan keşif kapanmaz.
 export async function fotoEksikleri(db: Baglam['db'] | PoolClient, dosya: string, asama = 'Keşif'): Promise<string[]> {
   const kayit = (await db.query(`SELECT cekim_kalemi, bolge_kodu FROM gorsel_kanit WHERE dosya_ref = $1 AND asama = $2`, [dosya, asama])).rows as { cekim_kalemi: string; bolge_kodu: string | null }[];

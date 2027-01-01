@@ -78,9 +78,9 @@ interface Ekip { kimlik: string; rol: string; ad_soyad: string; kullanici: strin
 interface Bekleme { kimlik: string; neden: string; hedef_tarih: string; sayac_durur: boolean; uzatma_sayisi: number; olusturma_zamani: string; kaldirilma_zamani: string | null; sorumlu: string; gun45_karari?: string | null; karar45_bekliyor?: boolean }
 interface Konu { kimlik: string; surum?: number; konu_no: string; baslik: string; statu: string; hedef_tarih: string; sahip: string; gecikmis: boolean; asama?: string | null; kabul_olcutu?: string | null; gerekli_belge?: string | null; konu_turu?: string }
 interface Belge { kimlik: string; ad: string; belge_turu: string; is_emri_no?: string | null; ureten?: string; paylasim?: string; surumler: { no: number; durum: string; yururluk?: string | null }[] }
-interface DosyaAyrinti extends DosyaSatir { /** AŞM-1 */ elleAsama?: boolean; /** U1-018 (K33) */ kapiEngeli?: string | null;
+interface DosyaAyrinti extends DosyaSatir { /** AŞM-1 */ elleAsama?: boolean; /** U1-018 (K33) */ kapiEngeli?: string | null; /** KŞF-1 (K34) */ kesifEngeli?: string | null; /** Karar 114 */ kesifsiz_teklif_izni?: { rol: string; zaman: string; gerekce: string } | null;
   /** F5a-B8 */ acilAcilis?: { gerekce: string | null; hedef: string | null; asildi: boolean } | null; eksikMalik?: string[];
-  musteri_turu: string; musteri_turu_aciklama?: string | null; dosya_niteligi: string; kisa_teknik_tanim: string; zorluk_katsayisi: string; bireysel6502: boolean; rollerim: string[]; yetki: { dosyaSorumlusu: boolean; sigortaAdresi: boolean; musteriTuru: boolean; eksper?: boolean }; /** F3 */ eksikYat?: string[]; /** F3-K1 A */ eksikKlas?: string[]; eksikDosya?: string[]; ekipOnerisi?: EkipOnerisi | null; izinler: string[]; ustAtamaIzinleri?: string[]; calisma_durduruldu?: boolean; dosya_sorumlusu_ref: string | null; hasar_ilerleyebilir: boolean; vefat_isareti: boolean; yurt_disi?: boolean; ulasim_plani_zamani?: string | null;
+  musteri_turu: string; musteri_turu_aciklama?: string | null; dosya_niteligi: string; kisa_teknik_tanim: string; zorluk_katsayisi: string; bireysel6502: boolean; rollerim: string[]; yetki: { dosyaSorumlusu: boolean; sigortaAdresi: boolean; musteriTuru: boolean; eksper?: boolean; /** Karar 114 */ kesifsizIzin?: boolean }; /** F3 */ eksikYat?: string[]; /** F3-K1 A */ eksikKlas?: string[]; eksikDosya?: string[]; ekipOnerisi?: EkipOnerisi | null; izinler: string[]; ustAtamaIzinleri?: string[]; calisma_durduruldu?: boolean; dosya_sorumlusu_ref: string | null; hasar_ilerleyebilir: boolean; vefat_isareti: boolean; yurt_disi?: boolean; ulasim_plani_zamani?: string | null;
   kapsam_6502?: boolean; gerceklesme?: { fiziksel: number | null; /** SDL-K13 */ fizikselDurum?: string | null; finansal: number | null }; durdurulanIsler?: { no: string; neden: string | null }[]; yat: { yat_adi: string; kayit_surumu?: number; /** KUL-1 */ kullanim_amaci?: string | null; klas_durumu?: string | null; klas_kurulusu?: string | null; tabi_kod?: string | null; sicil_limani?: string | null; tur: string | null; marka: string | null; model: string | null; tam_boy_m: string | null; govde_malzemesi: string | null; govde_eslemesi?: { kontrolListesi: string | null; tur: string; branslar: string[] } | null; tahrik_turu: string | null; bayrak: string | null; gecici_kayit: boolean; katalog_teyit: string | null; kimlik?: string; turkiye_kalis_bitis?: string | null; yabanci_yat_belgesi?: string | null; yabanci_yat_belge_no?: string | null; yabanci_yat_belge_gecerlilik?: string | null; gecici_ithalat_bitis?: string | null; kislama_yeri?: string | null; mmsi?: string | null; mulkiyet_turu?: string | null; takyidat?: string[]; lehtar_adi?: string | null; motor_adedi?: number | null; motor_marka_model?: string | null; motor_gucu_hp?: string | null; lehtar_var?: boolean; lehtar_muvafakati_ref?: string | null };
   talep: { talep_sahibi_adi: string; talep_sahibi_turu: string; ihbar_yetki_durumu: string; yat_mevcut_durumu: string };
   musteri_risk_olayi?: string | null; /** RK2-A */ eksikBelge?: string[]; taraflar: { kimlik: string; taraf_rolu: string; kisi_adi_soyadi: string; telefon: string | null; eposta: string | null; /** ADM45-K2 */ ilerleme_ozeti_ister?: boolean; tarama_sonucu?: string | null; baslangic_zamani?: string | null; diger_dosya?: number }[];
@@ -786,6 +786,10 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
               <div className="dugmeler"><button type="button" className="btn2 evet" onClick={() => { setGecisHata(''); void istek(`/dosya/${id}/asama`, { asama: sonraki, gerekce: aGerekce.trim() || `${d.asama} aşaması tamamlandı; ${sonraki} aşamasına geçildi.` }).then(() => { setAGerekce(''); return yukle(); }).catch((x) => setGecisHata((x as Error).message)); }}>{sonraki} Aşamasına Geç</button></div>
               {gecisHata && <DurumSatiri tur="engel" bas="Geçiş yapılamadı">{gecisHata}</DurumSatiri>}
             </fieldset>; })()}
+          {/* KŞF-1 (karar 113) ve karar 114: keşif engeli ve keşifsiz teklif izni (Operasyon Müdürü, Teknik Müdür); ayrı onay kartı yok */}
+          {d.kesifEngeli && !d.kapiEngeli && (d.yetki.kesifsizIzin || d.yetki.dosyaSorumlusu) && <DurumSatiri tur="dikkat" bas="Teklif için keşif bekleniyor">{d.kesifEngeli}</DurumSatiri>}
+          {d.kesifEngeli && <KesifsizTeklifIzni id={id} yetkili={Boolean(d.yetki.kesifsizIzin)} bitti={() => void yukle()} />}
+          {d.kesifsiz_teklif_izni && <p className="not">Keşifsiz teklif izni: {d.kesifsiz_teklif_izni.rol} · {tarihSaat(d.kesifsiz_teklif_izni.zaman)} · {d.kesifsiz_teklif_izni.gerekce}</p>}
         </div></div>
       {/* GOR-1 (CEO 30.12.2026): bölüm görünümü iki seçenekli anahtar; seçim tarayıcıda saklanır. Gizli bölüme gidilince Tüm bölümler kendiliğinden açılır (bolumAc, data-tumu-bolum). */}
       {/* GOR-2 (CEO 31.12.2026): çerçeveli bant ve iki parçalı seçim yerine tek satır: solda küçük gri durum metni, sağda tek bağlantı düğmesi. */}
@@ -1281,6 +1285,17 @@ function YenidenAc({ id, yap }: { id: string; yap: (f: () => Promise<any>, tamam
     <label htmlFor="ya-g">Yeniden Açma Gerekçesi</label><textarea required id="ya-g" value={g} onChange={(e) => setG(e.target.value)} />
     <OnayaGonder rol="Operasyon Müdürü" className="btn2" disabled={!tur || !g.trim()} onClick={() => void yap(() => istek(`/dosya/${id}/yeniden-ac`, { tur, gerekce: g }), 'Yeniden açma talebi Operasyon Müdürü onayına gönderildi.')}>Onaya Gönder</OnayaGonder>
   </Blok>;
+}
+
+/** Karar 114 (CEO 01.01.2027): keşif yapılmadan teklif gerekiyorsa Operasyon Müdürü ya da Teknik Müdür gerekçeyle tek tıkla izin verir; yetkisiz kişi düğmeyi görmez. */
+function KesifsizTeklifIzni({ id, yetkili, bitti }: { id: string; yetkili: boolean; bitti: () => void }) {
+  const [g, setG] = useState(''); const [h, setH] = useState(''); const [m, setM] = useState('');
+  if (!yetkili) return <p className="not">Keşifsiz teklif için Operasyon Müdürü ya da Teknik Müdür izin verebilir.</p>;
+  return <div className="form-kutu kesifsiz-izin">
+    <label htmlFor="ksf-g">Gerekçe</label><textarea id="ksf-g" className="metin-alani" required placeholder="Örnek: Yat yurt dışında; yerinde keşif yapılamıyor, fotoğraf ve ekspertiz raporuyla teklif hazırlanacak." value={g} onChange={(e) => setG(e.target.value)} />
+    <div className="dugmeler"><button type="button" className="btn2 evet" disabled={g.trim().length < 5} onClick={() => { setH(''); void istek<{ asamaEngeli: string | null }>(`/dosya/${id}/kesifsiz-teklif-izni`, { gerekce: g.trim() }).then((r) => { setM(r.asamaEngeli ? `İzin kaydedildi. Teklif aşamasına geçmek için: ${r.asamaEngeli}` : 'İzin kaydedildi; teklif aşaması açıldı.'); setG(''); bitti(); }).catch((x) => setH((x as Error).message)); }}>Keşifsiz Teklife İzin Ver</button></div>
+    {h && <DurumSatiri tur="engel" bas="İzin verilemedi">{h}</DurumSatiri>}{m && <p className="not" role="status">{m}</p>}
+  </div>;
 }
 
 export function AramaSonucu({ q, ac }: { q: string; ac: (id: string) => void }) {

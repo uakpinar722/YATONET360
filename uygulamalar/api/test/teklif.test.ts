@@ -56,7 +56,9 @@ const firmaFiyat = async (id: string, birim: number) => {
   expect(r.statusCode, r.body).toBe(200);
   return r.json().kimlik as string;
 };
-const hazir = async (e: Record<string, unknown> = {}, ac: Record<string, unknown> = {}, satirlar?: object[]) => { const d = await o.dosyaAc(e, ac); await o.ekipKur(d.kimlik); await o.ist('POST', `/api/dosya/${d.kimlik}/yat-bilgisi`, await o.gir('ds'), { tahrik: 'Dizel' }); await o.sup.query(`UPDATE yat SET gecici_kayit = false WHERE kimlik = (SELECT yat_ref FROM dosya WHERE kimlik = $1)`, [d.kimlik]); await kesifIsEmri(d.kimlik); await cetvel(d.kimlik, satirlar); return d; };
+// KŞF-1 (K34, karar 113): keşif yapmadan teklif olmaz; teklif testlerinde keşif kaydı tamamlanmış sayılır.
+const kesifTamam = (dosya: string) => o.sup.query(`INSERT INTO kesif (dosya_ref, amac_kapsam, planlanan_baslangic, planlanan_bitis, sorumlu_ref, olusturan_ref, durum) VALUES ($1, 'Hasar tespiti', now(), now() + interval '2 hours', $2, $2, 'Tamamlandı')`, [dosya, o.K.tu]);
+const hazir = async (e: Record<string, unknown> = {}, ac: Record<string, unknown> = {}, satirlar?: object[]) => { const d = await o.dosyaAc(e, ac); await o.ekipKur(d.kimlik); await o.ist('POST', `/api/dosya/${d.kimlik}/yat-bilgisi`, await o.gir('ds'), { tahrik: 'Dizel' }); await o.sup.query(`UPDATE yat SET gecici_kayit = false WHERE kimlik = (SELECT yat_ref FROM dosya WHERE kimlik = $1)`, [d.kimlik]); await kesifIsEmri(d.kimlik); await kesifTamam(d.kimlik); await cetvel(d.kimlik, satirlar); return d; };
 const teklifAc = async (d: { kimlik: string }, birim = 51, e: object = {}) => {
   const ff = await firmaFiyat(d.kimlik, birim);
   const r = await o.ist('POST', `/api/dosya/${d.kimlik}/teklif`, await o.gir('ts'), { firmaTeklifi: ff, ...e });
