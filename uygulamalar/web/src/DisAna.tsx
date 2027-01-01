@@ -3,6 +3,7 @@ import { Bolum, Talimat } from './BolumAciklama';
 import { DestekHattiDugmesi, destekHattiAl } from './DestekHatti';
 import { STablo } from './SiraliTablo';
 import { dosyaEt, tarihSaat } from './bicim';
+import { noBolme } from './DosyaNo';
 
 /**
  * K27 (CEO 01.01.2027): dış kullanıcı ana ekranı dört bölümden oluşur: Sıradaki İşiniz, Dosyalarım (firmada İşlerim), Destek ve Diğer.
@@ -34,11 +35,11 @@ export function SiradakiIsiniz({ isler, bos, ek, baslik = 'Sıradaki İşiniz', 
   return <section className="dis-bolum dis-sirada" aria-label={baslik}>
     <Bolum b={baslik} sinif="sirada-baslik" />
     {ilk ? <div className={`sirada dis-sirada-kart${ilk.acil ? ' sirada-acil' : ''}`} role="status">
-      <p className="sirada-metin">{isMetni(ilk)}</p>
+      <p className="sirada-metin">{noBolme(isMetni(ilk))}</p>
       <button type="button" className="btn birincil sirada-dugme" onClick={ilk.tikla}>{ilk.dugme}</button>
     </div> : <div className="sirada sirada-bos dis-sirada-kart" role="status"><p className="sirada-metin">{bos}</p>{bosDugme && <button type="button" className="btn birincil sirada-dugme" onClick={bosDugme.tikla}>{bosDugme.ad}</button>}</div>}
     {kalan.length > 0 && <ul className="dis-is-liste">{kalan.map((x) => <li key={x.anahtar} className={x.acil ? 'dis-is-acil' : undefined}>
-      <span className="dis-is-metin">{isMetni(x)}</span>
+      <span className="dis-is-metin">{noBolme(isMetni(x))}</span>
       <button type="button" className="btn2 kucuk birincil cerceve" onClick={x.tikla}>{x.dugme}</button></li>)}</ul>}
     {ek}
   </section>;
@@ -54,7 +55,7 @@ export function DosyaListesi({ baslik = 'Dosyalarım', satirlar, bos, altDugme, 
     {satirlar.length === 0 ? <div className="ozet dis-bos"><p>{bos}</p></div>
       : <div className="tablo dis-liste"><STablo className="kartli"><thead><tr><th>{baslik === 'İşlerim' ? 'İş' : 'Dosya'}</th><th className="sut-dar">Durum</th><th>Son Durum</th><th className="sut-dar" data-sirasiz><span className="gizli">Aç</span></th></tr></thead>
         <tbody>{satirlar.map((s) => <tr key={s.anahtar}>
-          <td data-ad={baslik === 'İşlerim' ? 'İş' : 'Dosya'}><b>{dosyaEt(s.dosyaNo, s.yat)}</b>{s.ust && <div className="dis-ust">{s.ust}</div>}</td>
+          <td data-ad={baslik === 'İşlerim' ? 'İş' : 'Dosya'}><b>{dosyaEt(s.dosyaNo, s.yat)}</b>{s.ust && <div className="dis-ust">{noBolme(s.ust)}</div>}</td>
           <td data-ad="Durum" className="sut-dar"><em className={`rozet ${s.renk}`}>{s.durum}</em></td>
           <td data-ad="Son Durum">{s.cumle || '—'}{s.ek}</td>
           <td data-ad="Aç" className="sut-dar">{s.ac && <button type="button" className="btn2 kucuk birincil" onClick={s.ac}>{s.acAd ?? 'Aç'}</button>}</td></tr>)}</tbody></STablo></div>}

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { noBolme } from './DosyaNo';
 import { Aciklama, ay } from './Aciklama';
 import { STablo } from './SiraliTablo';
 import { istek } from './api';
@@ -133,7 +134,7 @@ function MaliKapanis() {
     {m && <div className="hata" role="alert">{m}</div>}
     {v && <>
       {v.bekleyen.length === 0 ? <Bos m="Teknik kapanışı yapılıp mali kapanışı bekleyen dosya bulunmamaktadır." adim="Teknik kapanışı yapılan dosya mali kapanışınız için burada görünür." /> : v.bekleyen.map((x) => <div key={x.kimlik} className={`ozet kart-sol${x.durum === 'Uyarı' ? ' hata' : ''}`}>
-        <div className="ust2"><b>{dosyaEt(x.dosyaNo, x.yat)}</b><Rozet s={x.durum === 'Süresinde' ? 'yesil' : x.durum === 'Uyarı' ? 'kirmizi' : 'sari'} c={`${x.isGunu.toLocaleString('tr-TR')} İş Günü`} /></div>
+        <div className="ust2"><b>{noBolme(dosyaEt(x.dosyaNo, x.yat))}</b><Rozet s={x.durum === 'Süresinde' ? 'yesil' : x.durum === 'Uyarı' ? 'kirmizi' : 'sari'} c={`${x.isGunu.toLocaleString('tr-TR')} İş Günü`} /></div>
         <Aciklama>{`Teknik kapanıştan bu yana · Hedef ${ay(v.hedef)}, uyarı ${ay(v.uyari)} iş günü`}</Aciklama></div>)}
       <Bolum b="Dönemde Kapanan" />
       <div className="donem-secimi"><Donem d={d} set={setD} /></div>

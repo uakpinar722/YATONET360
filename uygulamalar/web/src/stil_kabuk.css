@@ -2123,7 +2123,7 @@ dl.kart-aciklama .ka-ikaz dt, dl.kart-aciklama .ka-ikaz dd { color: #8A4B0F; }
 @media (max-width: 480px) { .ozet, .not, .uyari, .sn-ozet, .siradaki-adim, p { text-align: left; hyphens: none; } }
 /* TST2-33: 390 px'te Bugün kutuları taşmaz; hatırlatma kutusu telefonda ekranın alt kısmında, en çok ekranın %45'i kadar yer kaplar. */
 @media (max-width: 480px) {
-  .ozet, .kur-satir, .kur-tarih, .tablo { max-width: 100%; box-sizing: border-box; overflow-wrap: anywhere; }
+  .ozet, .kur-satir, .kur-tarih, .tablo { max-width: 100%; box-sizing: border-box; overflow-wrap: break-word; } /* K34: anywhere kelimeyi ortasından bölüyordu; break-word yalnız satıra sığmayan tek parçayı böler */
   .kur-tarih { min-width: 0; }
   .hat-ort { align-items: flex-end; }
   .hat-kutu { max-height: 45vh; overflow-y: auto; }
@@ -3084,4 +3084,10 @@ body.ib-var main { padding-bottom: 72px; }
 }
 /* K33 (tireyle bölme yok): dosya numarası (LGM-YYYY-AA-NNNN) ve kur değeri satır sonunda tireden ya da virgülden bölünmez. */
 .dno, .kur-deger, .kur-pb, .kur-et, .dosya-et b { white-space: nowrap; }
+/* K34 (tireyle bölme yok, telefon): menü kısa adı bölünmez; başlık satırında (.ust2) rozet sığmazsa başlığı sıkıştırmak yerine alt satıra iner. */
+@media (max-width: 760px) {
+  .yan-menu button span.my-kisa { overflow-wrap: normal; word-break: keep-all; max-width: none; }
+  .ust2 { flex-wrap: wrap; }
+  .ust2 > b, .kart-sol .kart-bas .ust2 > b { flex: 1 1 12em; min-width: 0; overflow-wrap: break-word; word-break: normal; }
+}
 @media (max-width: 760px) { .ust-bant .kur-kalem { padding: 0 8px; } }

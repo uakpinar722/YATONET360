@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { noBolme } from './DosyaNo';
 import { OnayBekleyen, onaydaMi } from './BekleyenMakam';
 import { Bos } from './Bos';
 import { tarihSaat } from './bicim';
@@ -25,7 +26,7 @@ export function EntegrasyonEnvanteri() {
     {v.baglantilar.map((x) => { const eksik = [['Teknik Sahip', x.teknik_sahip], ['Hizmet Hesabı', x.hizmet_hesabi], ['Uç Nokta', x.uc_nokta], ['Sürüm', x.surum], ['Destek Yolu', x.destek_yolu]].filter(([, d]) => !d).map(([a]) => a);
       const adim = eksik.length ? `Düzenle ile eksik bilgileri giriniz: ${eksik.join(', ')}.` : !x.son_dogrulama ? 'Sahip ve amacı doğrulayınız.' : x.durum === 'Taslak' ? 'Taslak; üretime açma onayına gönderilmesi bekleniyor.' : 'Bilgiler tam; dönemsel doğrulamayı sürdürünüz.';
       return <div className={`ozet kart-sol${x.durum === 'İncelemede' || x.durum === 'Askıda' ? ' hata' : ''}`} key={x.kimlik}>
-      <div className="ust2"><b>{x.ad}</b><span><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em>{onaydaMi(x.durum) && <OnayBekleyen kimlik={x.kimlik} />} <em className="rozet lac">{x.bilgi_sinifi}</em></span></div>
+      <div className="ust2"><b>{noBolme(x.ad)}</b><span><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em>{onaydaMi(x.durum) && <OnayBekleyen kimlik={x.kimlik} />} <em className="rozet lac">{x.bilgi_sinifi}</em></span></div>
       <AD et="Yön">{x.gonderen_sistem} → {x.alan_sistem}{x.yon ? ` (${x.yon})` : ''}</AD>
       <AD et="Amaç">{x.paylasim_amaci}</AD>
       {x.veri_akisi && <AD et="Veri Akışı">{x.veri_akisi}</AD>}

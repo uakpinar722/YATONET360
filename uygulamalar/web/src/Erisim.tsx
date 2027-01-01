@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { noBolme } from './DosyaNo';
 import { Aciklama, ay } from './Aciklama';
 import { STablo } from './SiraliTablo';
 import { Bos } from './Bos';
@@ -77,7 +78,7 @@ function ErisimDaraltma() {
     {h && <div className="hata" role="alert">{h}</div>}{m && <div className="basari" role="status">{m}</div>}
     {l.length === 0 && <Bos m="Uygulanacak erişim daraltması bulunmamaktadır." adim="Erişim incelemesinde Daralt kararı verildiğinde uygulamanız için burada görünür." />}
     {l.map((x) => <div key={x.kimlik} className="ozet kart-sol">
-      <div className="ust2"><b>{x.kullanici}</b> · {x.rol}</div>
+      <div className="ust2"><b>{noBolme(x.kullanici)}</b> · {x.rol}</div>
       <div className="not">Dönem: {x.donem}{x.karar_veren && <> · Karar: {x.karar_veren}</>}</div>
       {x.gerekce && <Aciklama>{`Gerekçe: ${ay(x.gerekce)}`}</Aciklama>}
       <div className="dugmeler"><button className="btn2 kucuk evet" onClick={() => bildir(x.kimlik)}>Uygulandı Olarak Bildir</button></div>
@@ -108,7 +109,7 @@ export function ErisimVeRol() {
       {l?.length === 0 && <Bos m="Uygulanacak onaylı talep bulunmamaktadır." adim="Erişim talebi onaylandığında uygulamanız için burada görünür." />}
       {l?.map((t) => (
         <div key={t.kimlik} className="ozet kart-sol">
-          <div className="ust2"><b>{t.kimlik}</b></div>
+          <div className="ust2"><b>{noBolme(t.kimlik)}</b></div>
           <Aciklama>{`${ay(t.kullanici)} · ${ay(t.rol)} · Bitiş: ${ay(gun(t.sure_sonu))}`}</Aciklama>
           <Aciklama>{`Kapsam: ${ay(t.kapsam)}`}</Aciklama>
           <Aciklama>{`Gerekçe: ${ay(t.is_gerekcesi)}`}</Aciklama>

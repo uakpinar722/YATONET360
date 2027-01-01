@@ -266,7 +266,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
         <nav className="yan-menu">
           {menu.filter((m) => !m.izin || ben.izinler.includes(m.izin)).sort((x, z) => (x.s === 'ana' ? -1 : z.s === 'ana' ? 1 : x.s === 'deneme' ? -1 : z.s === 'deneme' ? 1 : x.ad.localeCompare(z.ad, 'tr'))) /* DSG-1 (CEO 25.12.2026): Deneme Senaryoları Bugün'ün hemen altında */.map((m) => ( /* CEO 11.12.2026: Bugün başta ve ayrı renkte, diğerleri harf sırasıyla */
             <button key={m.s} aria-label={m.ad} className={`${sayfa === m.s || (m.s === 'ana' && mfSekmesi && mfAsil) || (m.s === 'mfteklif' && mfIkiz && mfSekmesi) ? 'secili' : ''}${m.s === 'ana' ? ' ana-oge' : ''}`} onClick={() => git(m.s)}>
-              <i aria-hidden="true" className="ms-kutu"><MenuSimge sayfa={m.s} /></i><span>{m.ad}</span>{m.s === 'bildirim' && b > 0 && <em className="sayi" aria-label={`${b} okunmamış`}>{b}</em>}
+              <i aria-hidden="true" className="ms-kutu"><MenuSimge sayfa={m.s} /></i><span className="my-uzun">{m.ad}</span><span className="my-kisa" aria-hidden="true">{menuKisaAd(m.ad)}</span>{/* K34: telefonda kısa ad (kelime bölünmez) */}{m.s === 'bildirim' && b > 0 && <em className="sayi" aria-label={`${b} okunmamış`}>{b}</em>}
             </button>
           ))}
         </nav>

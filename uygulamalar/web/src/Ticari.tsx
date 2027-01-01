@@ -1,4 +1,5 @@
 import { Blok } from './SiradakiAdim';
+import { noBolme } from './DosyaNo';
 import { Sarmal } from './DisAna';
 import { DigerGirdi } from './DigerGirdi';
 import { OnayBekleyen, onaydaMi } from './BekleyenMakam';
@@ -1384,7 +1385,7 @@ function AlacakBolumu({ dosya, m, ticari, roller, yap }: { dosya: string; m: Mal
         {m.gecikme.map((x) => <div key={x.fatura}>Gecikme: {x.gun} gün · {x.tur}{x.faiz === null ? ' · Oran tanımlı değil' : ` · %${String(x.oran).replace('.', ',')} · ${eur(String(x.faiz))}`}</div>)}
         {m.itirazlar.map((x) => <div key={x.kimlik}>İtiraz: {x.kalem} · {eur(x.tutar_eur)} · {x.durum}{x.yanit ? ` · ${x.yanit}` : ''}</div>)}
         {(m.duzeltmeler ?? []).map((z) => { const d = db[z.kimlik] ?? { no: '', tarih: '' }; return <div key={z.kimlik} className="ozet kart-sol">{/* DNT-Ö5: kabul edilen itiraz ve alacak kararı düzeltmesi */}
-          <div className="ust2"><b>{z.belge_turu} · {z.fatura_no}</b><Rozet s={durumRenk(z.durum)} c={z.durum} /></div>
+          <div className="ust2"><b>{z.belge_turu} · <span className="dno">{z.fatura_no}</span></b><Rozet s={durumRenk(z.durum)} c={z.durum} /></div>
           <div className="not">{z.kaynak_turu} · {eur(z.tutar_eur)}{z.bakiyeden_dusulur ? ' · açık bakiyeden düşüldü' : ' · bakiye düşülmedi, takip sürer'}{z.belge_no ? ` · Belge: ${z.belge_no} (${(z.belge_tarihi ?? '').split('-').reverse().join('.')})` : ''}</div>
           {mfm && z.durum === 'Belge Bekleniyor' && <div className="iki-tarih"><div><label htmlFor={`dz-n-${z.kimlik}`}>Belge No</label><input id={`dz-n-${z.kimlik}`} value={d.no} onChange={(e) => setDb({ ...db, [z.kimlik]: { ...d, no: e.target.value } })} /></div><div><label htmlFor={`dz-t-${z.kimlik}`}>Belge Tarihi</label><input id={`dz-t-${z.kimlik}`} type="date" value={d.tarih} onChange={(e) => setDb({ ...db, [z.kimlik]: { ...d, tarih: e.target.value } })} /></div></div>}
           {mfm && z.durum === 'Belge Bekleniyor' && <div className="dugmeler"><button className="btn2 kucuk evet" disabled={!d.no.trim() || !d.tarih} onClick={() => void yap(() => istek(`/alacak-duzeltmesi/${z.kimlik}/belge`, d), 'Düzeltme belgesi kaydedildi.')}>Belgeyi Kaydet</button></div>}
@@ -1664,7 +1665,7 @@ export function SigortaEk2() {
         {l.length > 0 && <div className="yan"><label htmlFor="e2-ara">Sigorta Şirketi Ara</label><input id="e2-ara" value={ara} onChange={(e) => setAra(e.target.value)} />
           <label htmlFor="e2-sec">Sigorta Şirketi</label><select id="e2-sec" value={secili?.sigortaci_adi ?? ''} onChange={(e) => setSecAd(e.target.value)}>{adlar.filter((a) => !ara.trim() || a.toLocaleLowerCase('tr-TR').includes(ara.trim().toLocaleLowerCase('tr-TR')) || a === secili?.sigortaci_adi).map((a) => <option key={a} value={a}>{a}</option>)}</select></div>}
         {l.length > 0 && <Aciklama>{`${ay(adlar.length)} sigorta şirketinin listesi kayıtlıdır; görmek istediğiniz şirketi seçiniz.`}</Aciklama>}
-        {secili && [secili].map((x) => <div key={x.kimlik} className="ozet kart-sol"><div className="ust2"><b>{x.sigortaci_adi}</b><span><em className="rozet lac">Sürüm {x.surum}</em> <em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em>{onaydaMi(x.durum) && <OnayBekleyen kimlik={x.kimlik} />}</span></div>
+        {secili && [secili].map((x) => <div key={x.kimlik} className="ozet kart-sol"><div className="ust2"><b>{noBolme(x.sigortaci_adi)}</b><span><em className="rozet lac">Sürüm {x.surum}</em> <em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em>{onaydaMi(x.durum) && <OnayBekleyen kimlik={x.kimlik} />}</span></div>
           <div className="tablo"><STablo className="kartli"><thead><tr><th>Ad</th><th>E-posta</th><th>Görev</th><th className="tutar">Sınır</th><th className="sut-dar">Bitiş</th></tr></thead>
             <tbody>{x.adresler.map((a) => <tr key={a.eposta}><td data-ad="Ad"><b>{a.ad}</b></td><td data-ad="E-posta">{a.eposta}</td>
               <td data-ad="Görev">{a.onay && <em className="rozet yesil">Onay Adresi</em>} {a.temsilci && <em className="rozet mavi">Kurumsal Temsilci</em>}{!a.onay && !a.temsilci && '—'}</td>

@@ -1,4 +1,5 @@
 import { OnayaGonder } from './Dugme';
+import { noBolme } from './DosyaNo';
 import { Aciklama } from './Aciklama';
 import { STablo, durumRenk } from './SiraliTablo';
 import { Bos } from './Bos';
@@ -40,7 +41,7 @@ export function HesapKurtarma() {
       {not && <div className="basari">{not}</div>}
       {h && (
         <form className="ozet kart-sol" onSubmit={(e) => void gonder(e)}>
-          <div className="ust2"><b>{h.ad_soyad}</b><em className={`rozet ${durumRenk(h.hesap_durumu)}`}>{h.hesap_durumu}</em></div>
+          <div className="ust2"><b>{noBolme(h.ad_soyad)}</b><em className={`rozet ${durumRenk(h.hesap_durumu)}`}>{h.hesap_durumu}</em></div>
           <div className="not">{h.kullanici_grubu}</div>
           <label htmlFor="hk-t">Kimlik Teyidi</label>
           <textarea required id="hk-t" rows={2} value={teyit} onChange={(e) => setTeyit(e.target.value)} placeholder="Kimliği nasıl doğruladınız?" />

@@ -3,6 +3,7 @@ import { AD } from './AlanDeger';
 import { istek } from './api';
 import { Oncelik } from './Dosya';
 import { dosyaEt } from './bicim';
+import { noBolme } from './DosyaNo';
 
 /** YG-735: rapor ve özet satırından ilgili dosyaya geri ulaşım; dosya numarası aranır ve açılır. */
 export function DosyaBag({ no, yat }: { no: string; yat?: string | null }) {
@@ -16,7 +17,7 @@ type Ozet = { kimlik: string; dosya_no: string; statu: string; asama: string | n
 export function DosyaOzetAc({ id, no, yat, ek, children }: { id?: string; no: string; yat?: string | null; ek?: string | null; children?: React.ReactNode }) {
   const [ac, setAc] = useState(false);
   return <>
-    <div className="ust2"><b><button type="button" className="baglanti dosya-no" aria-expanded={ac} title="Dosya özetini açar veya kapatır" onClick={() => setAc(!ac)}>{no}</button>{yat?.trim() ? ` (${yat.trim()})` : ''}{ek ? ` · ${ek}` : ''}</b>{children}</div>
+    <div className="ust2"><b><button type="button" className="baglanti dosya-no" aria-expanded={ac} title="Dosya özetini açar veya kapatır" onClick={() => setAc(!ac)}>{no}</button>{yat?.trim() ? ` (${yat.trim()})` : ''}{ek ? <> · {noBolme(ek)}</> : ''}</b>{children}</div>
     {ac && <DosyaOzetPaneli id={id} no={no} />}
   </>;
 }

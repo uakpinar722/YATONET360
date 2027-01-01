@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { noBolme } from './DosyaNo';
 import { Bolum } from './BolumAciklama';
 
 /**
@@ -13,8 +14,6 @@ export interface SiraIsi {
   /** Kart kimliği (kartiGoster ve kart-ac olayı bununla eşleşir). */
   anahtar: string; tur: IsTuru; /** DNY-1: dosya no yat adıyla (DosyaNo) */ dosya: ReactNode; is: string; son: ReactNode; ek?: ReactNode; dugme: string; icerik: ReactNode;
 }
-/** K33 (tireyle bölme yok): iş adındaki dosya ve belge numarası (LGM-…-HK01) satır sonunda tireden bölünmez. */
-const noBolme = (t: string) => t.split(/(\(?LGM-\d{4}-\d{2}-\d{4}(?:-[A-Z]{2,3}\d{2})?\)?)/u).map((p, n) => (n % 2 ? <span key={n} className="dno">{p}</span> : p));
 const RENK: Record<IsTuru, string> = { Acil: 'kirmizi', Onay: 'lac', 'İşlem': 'mavi', 'Görev': 'gri', 'Süre': 'turuncu', 'İhbar': 'turuncu' };
 const ILK = 10;
 /**
