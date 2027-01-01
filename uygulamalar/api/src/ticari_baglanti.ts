@@ -130,12 +130,17 @@ export async function odemeBaglantisiIslendi(db: Db, kimlik: string, tahsilatNes
  * YG-766: kur farkı faturası. Muhasebe hizmeti düzenler; muhasebe programından imzalı bildirimle ("muhasebe", olay_turu "kur-farki-faturasi"; veri: faturaNo
  * (asıl fatura), kurFarkiFaturaNo, faturaTarihi, tutarTl, isteğe bağlı tutarEur ve pdf base64) gelir veya Muhasebe ve Finans Uzmanı girer. RP-TIC-001'de satırına yazılır.
  */
+/** KFF-1 (K-132, E-070, TM-1): kur farkı faturası hiçbir müşteriye kesilmez; fatura TL tutarı nihaidir. YG-766 akışı kapalıdır (kod arşivde korunur). */
+export const KUR_FARKI_FATURASI_KAPALI = true;
+export const KUR_FARKI_KAPALI_METNI = 'Kur farkı faturası düzenlenmez; fatura TL tutarı nihaidir.';
 export async function kurFarkiKaydet(c: Db, g: { fatura: string; no: string; tarih: string; tutarTl: number; tutarEur: number | null; belge: string | null; kaynak: 'Muhasebe Programı' | 'Elle'; giren: string | null }): Promise<string> {
+  if (KUR_FARKI_FATURASI_KAPALI) throw hata(KUR_FARKI_KAPALI_METNI, 410);
   if (!g.no.trim() || g.no.length > 40 || !/^\d{4}-\d{2}-\d{2}$/.test(g.tarih) || !Number.isFinite(g.tutarTl) || g.tutarTl === 0 || (g.tutarEur !== null && !Number.isFinite(g.tutarEur))) throw hata('Kur farkı faturası no, tarih ve TL tutarı zorunludur.', 400);
   if ((await c.query(`SELECT 1 FROM kur_farki_faturasi WHERE fatura_no = $1`, [g.no.trim()])).rowCount) throw hata('Bu kur farkı faturası kayıtlıdır.');
   return (await c.query(`INSERT INTO kur_farki_faturasi (fatura_ref, fatura_no, fatura_tarihi, tutar_tl, tutar_eur, belge_ref, kaynak, giren_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING kimlik`, [g.fatura, g.no.trim(), g.tarih, R2(g.tutarTl), g.tutarEur === null ? null : R2(g.tutarEur), g.belge, g.kaynak, g.giren])).rows[0].kimlik as string;
 }
 webhookIsleyicisiEkle('muhasebe', 'kur-farki-faturasi', async (c, o) => {
+  if (KUR_FARKI_FATURASI_KAPALI) throw new Error(KUR_FARKI_KAPALI_METNI); // KFF-1
   const v = (o.veri ?? {}) as { faturaNo?: unknown; kurFarkiFaturaNo?: unknown; faturaTarihi?: unknown; tutarTl?: unknown; tutarEur?: unknown; pdf?: unknown };
   const f = typeof v.faturaNo === 'string' ? (await c.query(`SELECT kimlik FROM musteri_faturasi WHERE fatura_no = $1`, [v.faturaNo.trim()])).rows[0] : undefined;
   if (!f) throw new Error('Asıl fatura bulunamadı.');
@@ -195,6 +200,7 @@ export function ticariBaglantiYollari(s: FastifyInstance, b: Baglam) {
   });
   s.post('/fatura/:id/kur-farki-faturasi', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { no?: string; tarih?: string; tutarTl?: number; tutarEur?: number; pdf?: string };
+    if (KUR_FARKI_FATURASI_KAPALI) return y.code(410).send({ hata: KUR_FARKI_KAPALI_METNI }); // KFF-1
     if (!(await ticariMi(o.kullanici))) return y.code(403).send({ hata: 'Kur farkı faturasını Muhasebe ve Finans Uzmanı girer.' });
     if (!UUID.test(id) || !(await b.db.query(`SELECT 1 FROM musteri_faturasi WHERE kimlik = $1 AND fatura_no IS NOT NULL`, [id])).rowCount) return yok(y);
     if (g.pdf && (!UUID.test(g.pdf) || !(await b.db.query(`SELECT 1 FROM belge WHERE kimlik = $1 AND bag_turu = 'Müşteri Faturası' AND bag_kimligi = $2`, [g.pdf, id])).rowCount)) return y.code(400).send({ hata: 'PDF dosyası bu faturaya bağlı olmalıdır.' });

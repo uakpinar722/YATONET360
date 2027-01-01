@@ -735,7 +735,7 @@ LST_FATURA_TURU	Kısmi fatura	Ara ödeme veya dilim		2
 LST_FATURA_TURU	Nihai fatura	Kapanış faturası		3
 LST_FATURA_TURU	Avans faturası	Müşteri avansı		4
 LST_FATURA_TURU	İade faturası	Mevzuata uygun düzeltme/iade		5
-LST_FATURA_TURU	Kur farkı faturası	Fatura nihaidir; sonradan yalnız kur farkı faturası ayrı belge olarak düzenlenebilir		6
+LST_FATURA_TURU	Kur farkı faturası	Kullanılmaz: kur farkı faturası hiçbir müşteriye kesilmez; fatura TL tutarı nihaidir		6
 LST_FIRMA_FIYAT_DUZELTME	Firma kaynaklı hata	Kalem firmaya iade edilir, firma portalda düzeltir		1
 LST_FIRMA_FIYAT_DUZELTME	LGM kaynaklı aktarım hatası	Firmanın teklif belgesine dayanır; MFM onaylar		2
 LST_FIRMA_FIYAT_GIRIS	Firma Portalı	Firma fiyatı portaldan girer		1

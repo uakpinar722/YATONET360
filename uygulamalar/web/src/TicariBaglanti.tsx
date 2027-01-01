@@ -37,7 +37,9 @@ export function OdemeBaglantisi({ fatura, yap }: { fatura: string; yap: Yap }) {
   </>;
 }
 
-/** YG-766: sigorta faturasının kur farkı faturası; muhasebe programından gelir veya Muhasebe ve Finans Uzmanı girer; RP-TIC-001'de gösterilir. */
+/** KFF-1 (K-132, E-070, TM-1): kur farkı faturası hiçbir müşteriye kesilmez; bileşen kapalı tutulur, kod korunur. */
+export const KUR_FARKI_FATURASI_ACIK = false;
+/** YG-766 (kapalı): sigorta faturasının kur farkı faturası; muhasebe programından gelir veya Muhasebe ve Finans Uzmanı girer; RP-TIC-001'de gösterilir. */
 export function KurFarkiFaturasi({ fatura, yap }: { fatura: string; yap: Yap }) {
   const [l, setL] = useState<{ fatura_no: string; tarih: string; tutar_tl: string; kaynak: string }[]>([]); const [f, setF] = useState({ no: '', tarih: '', tl: '' });
   const yk = () => istek<typeof l>(`/fatura/${fatura}/kur-farki-faturalari`).then(setL).catch(() => setL([]));

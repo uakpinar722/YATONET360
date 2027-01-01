@@ -56880,86 +56880,84 @@
  {
   "kod": "EGT-EK-005",
   "sira": 568,
-  "ad": "Kur Farkı Faturası ve KDV İade Dosyası",
-  "ozet": "Muhasebecinin kestiği kur farkı faturasının kaydını ve KDV iade dosyasının açılıp mali müşavirden sonuca kadar ilerletilmesini uygular.",
+  "ad": "Kur Farkı Yasağı ve KDV İade Dosyası",
+  "ozet": "Kur farkı faturasının hiçbir müşteriye kesilmediğini ve KDV iade dosyasının açılıp mali müşavirden sonuca kadar ilerletilmesini uygular.",
   "sure_dk": 15,
   "dosya": {
    "no": "EGT-9005",
    "yat": "Eğitim Yatı Lodos",
-   "olay": "Dövizli faturada kur farkı ve dönemsel KDV iadesi"
+   "olay": "Dövizli faturada kur değişimi ve dönemsel KDV iadesi"
   },
   "adimlar": [
    {
     "rol": "Muhasebe ve Finans Uzmanı",
-    "durum": "Muhasebeci, kesilmiş bir müşteri faturasına ait kur farkı faturasını düzenledi; kayıt muhasebe programından gelmedi.",
-    "soru": "Kaydı nasıl yaparsınız?",
-    "puan": 20,
-    "secenekler": [
-     {
-      "metin": "Kur farkı faturasını kendim düzenleyip numara veririm."
-     },
-     {
-      "metin": "Faturanın Kur Farkı Faturası formuna muhasebecinin verdiği fatura numarasını, fatura tarihini ve TL tutarı girip Kur Farkı Faturasını Kaydet derim.",
-      "dogru": true
-     },
-     {
-      "metin": "Tutar alanını sıfır bırakıp yalnız numarayı girerim.",
-      "durdurur": "Kur farkı faturası no, tarih ve TL tutarı zorunludur; sistem işlemi durdurdu."
-     },
-     {
-      "metin": "Kur farkını asıl faturanın tutarına eklerim."
-     }
-    ],
-    "aciklama": "Fatura muhasebeciden çıkar; LGM yalnız kaydeder. Kur farkı faturası numarası, tarihi ve TL tutarı zorunludur; PDF eklenecekse bu faturaya bağlı belge seçilir.",
-    "kaynak": "YATONET 360 · Kur Farkı Faturası"
-   },
-   {
-    "rol": "Muhasebe ve Finans Uzmanı",
-    "durum": "Aynı kur farkı faturası ertesi gün muhasebe programından da aktarıldı ve siz aynı numarayı yeniden girmek üzeresiniz.",
+    "durum": "Muhasebeci, kesilmiş bir müşteri faturası için fatura ile tahsilat günü arasındaki kur değişimine kur farkı faturası düzenlemeyi öneriyor.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Aynı numarayla ikinci kayıt yapılmaz; mevcut kaydı ve kaynağını kontrol ederim.",
+      "metin": "Kur farkı faturasını muhasebeciye düzenletip programa kaydederim."
+     },
+     {
+      "metin": "Kur farkı faturası hiçbir müşteriye kesilmez; fatura TL tutarı nihaidir. Muhasebeciye bunu bildiririm.",
       "dogru": true
      },
      {
-      "metin": "Numaranın sonuna harf ekleyerek ikinci kez kaydederim."
+      "metin": "Farkı bir sonraki faturanın tutarına eklerim."
      },
      {
-      "metin": "İlk kaydı silip yeniden girerim."
-     },
-     {
-      "metin": "İkinci kaydı yaparım; mükerrer olanı muhasebeci düzeltir.",
-      "durdurur": "Bu kur farkı faturası kayıtlıdır; sistem işlemi durdurdu."
+      "metin": "Farkı müşteriden ayrıca havaleyle isterim."
      }
     ],
-    "aciklama": "Kur farkı faturası numarası tekildir; aynı numara ikinci kez kaydedilmez.",
-    "kaynak": "YATONET 360 · Kur Farkı Faturası"
+    "aciklama": "Kur farkı faturası hiçbir müşteriye kesilmez ve fatura TL tutarı nihaidir. Teklif şartlarında da \"Fatura nihaidir; kur farkı faturası düzenlenmez.\" yazar.",
+    "kaynak": "YATONET 360 · Fatura Bilgisi"
    },
    {
     "rol": "Muhasebe ve Finans Uzmanı",
-    "durum": "Muhasebe ve Finans Uzmanı izinlidir; bir kur farkı faturasının kaydı bekliyor.",
+    "durum": "Muhasebe programından bir kur farkı faturası aktarılmaya çalışıldı.",
+    "soru": "Sistem ne yapar, siz ne yaparsınız?",
+    "puan": 20,
+    "secenekler": [
+     {
+      "metin": "Aktarımı elle yeniden denerim."
+     },
+     {
+      "metin": "Faturayı elle girmek için bir form ararım.",
+      "durdurur": "Kur farkı faturası düzenlenmez; fatura TL tutarı nihaidir. Sistem işlemi durdurdu."
+     },
+     {
+      "metin": "Sistem kur farkı faturasını kabul etmez; muhasebeciye faturanın düzenlenmemesi gerektiğini bildiririm.",
+      "dogru": true
+     },
+     {
+      "metin": "Asıl faturayı iptal edip yeniden keserim."
+     }
+    ],
+    "aciklama": "Programda kur farkı faturası kaydı kapalıdır; muhasebe programından gelen aktarım da reddedilir.",
+    "kaynak": "YATONET 360 · Fatura Bilgisi"
+   },
+   {
+    "rol": "Muhasebe ve Finans Uzmanı",
+    "durum": "Bireysel bir yat sahibi faturayı TL ödedi; fatura günü ile ödeme günü arasında küçük bir kur farkı oluştu.",
     "soru": "Ne yaparsınız?",
     "puan": 20,
     "secenekler": [
      {
-      "metin": "Kaydı kendim girerim; müdür olarak yetkim vardır.",
-      "durdurur": "Kur farkı faturasını Muhasebe ve Finans Uzmanı girer; sistem işlemi durdurdu."
+      "metin": "Farkı yat sahibinden isterim."
      },
      {
-      "metin": "Kaydı muhasebeciden sisteme girmesini isterim."
-     },
-     {
-      "metin": "Kur farkı faturasını Muhasebe ve Finans Uzmanı girer; kaydın vekâlet düzeniyle Muhasebe ve Finans Uzmanı rolünü yürüten kişiye yapılmasını sağlarım.",
+      "metin": "Fatura TL tutarı nihaidir; fark istenmez, tahsilatı faturaya işlerim.",
       "dogru": true
      },
      {
-      "metin": "Kaydı bir sonraki aya bırakırım."
+      "metin": "Faturayı ödeme gününün kuruyla yeniden keserim."
+     },
+     {
+      "metin": "Farkı kartelaya yansıtırım."
      }
     ],
-    "aciklama": "Kur farkı faturası kaydı yalnız Muhasebe ve Finans Uzmanı rolündedir; makam dışı kayıt girişimi durdurulur.",
-    "kaynak": "YATONET 360 · Kur Farkı Faturası"
+    "aciklama": "Bireysel müşteri TL ödediyse fatura tarihi ödeme günüdür; böylece kur farkı doğmaz. Fark oluşsa da istenmez.",
+    "kaynak": "YATONET 360 · Fatura Bilgisi"
    },
    {
     "rol": "Muhasebe ve Finans Uzmanı",

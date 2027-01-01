@@ -322,6 +322,8 @@ export async function uyusmazlikTanim(db: Db, id: string, kod: string) {
 /** YG-456: sigorta şirketi başına aylık mutabakat raporu. */
 export async function mutabakatTanim(db: Db, id: string) {
   const r = (await db.query(`SELECT * FROM sigorta_mutabakat_raporu WHERE kimlik = $1`, [id])).rows[0];
+  // KFF-1 (K-132, TM-1): kur farkı faturası kesilmediği için sütun kapalı; YG-766 kodu korunur.
+  const KFF_SUTUNU = false;
   // YG-766: kur farkı faturası (no, tarih, TL tutarı) satırında; itiraz süresi önceki raporlarda dolmuş ama itirazı süren kalemler ayrı bölümde.
   const s = (await db.query(`SELECT d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, x.sigorta_hasar_dosya_no, f.fatura_no, f.fatura_tarihi, m.onayli_tutar, m.odenen_tutar, m.acik_bakiye,
       (SELECT json_agg(json_build_object('no', k.fatura_no, 'tarih', k.fatura_tarihi, 'tl', k.tutar_tl) ORDER BY k.fatura_tarihi) FROM kur_farki_faturasi k WHERE k.fatura_ref = f.kimlik AND k.fatura_tarihi <= $2::date) kur_farki
@@ -331,7 +333,7 @@ export async function mutabakatTanim(db: Db, id: string) {
   const top = s.reduce((a, x) => a + Number(x.acik_bakiye), 0);
   const bolumler: Bolum[] = [
     { baslik: 'Rapor', tur: 'alanlar', alanlar: [{ et: 'Sigorta Şirketi', deger: r.sigortaci_adi }, { et: 'Dönem', deger: r.donem }, { et: 'Kesim Tarihi', deger: gunAy(r.kesim_tarihi) }, { et: 'İtiraz Son Tarihi', deger: r.itiraz_son ? gunAy(r.itiraz_son) : null }, { et: 'Toplam Açık Bakiye (EUR)', deger: tutar(top) }] },
-    { baslik: 'Mutabakat Satırları', tur: 'tablo', sutunlar: [{ ad: 'Dosya No' }, { ad: 'Hasar Dosya No' }, { ad: 'Fatura No' }, { ad: 'Fatura Tarihi' }, { ad: 'Onaylı (EUR)', hiza: 'sag' }, { ad: 'Ödenen (EUR)', hiza: 'sag' }, { ad: 'Açık (EUR)', hiza: 'sag' }, { ad: 'Kur Farkı Faturası' }], satirlar: s.map((x) => [x.dosya_no, x.sigorta_hasar_dosya_no, x.fatura_no, gunAy(x.fatura_tarihi), tutar(Number(x.onayli_tutar)), tutar(Number(x.odenen_tutar)), tutar(Number(x.acik_bakiye)), (x.kur_farki as { no: string; tarih: string; tl: number }[] | null)?.map((k) => `${k.no} · ${gunAy(k.tarih)} · ${tutar(Number(k.tl))} TL`).join('; ') ?? '—']) },
+    { baslik: 'Mutabakat Satırları', tur: 'tablo', sutunlar: [{ ad: 'Dosya No' }, { ad: 'Hasar Dosya No' }, { ad: 'Fatura No' }, { ad: 'Fatura Tarihi' }, { ad: 'Onaylı (EUR)', hiza: 'sag' }, { ad: 'Ödenen (EUR)', hiza: 'sag' }, { ad: 'Açık (EUR)', hiza: 'sag' }, ...(KFF_SUTUNU ? [{ ad: 'Kur Farkı Faturası' }] : [])], satirlar: s.map((x) => [x.dosya_no, x.sigorta_hasar_dosya_no, x.fatura_no, gunAy(x.fatura_tarihi), tutar(Number(x.onayli_tutar)), tutar(Number(x.odenen_tutar)), tutar(Number(x.acik_bakiye)), ...(KFF_SUTUNU ? [(x.kur_farki as { no: string; tarih: string; tl: number }[] | null)?.map((k) => `${k.no} · ${gunAy(k.tarih)} · ${tutar(Number(k.tl))} TL`).join('; ') ?? '—'] : [])]) },
   ];
   if (itirazli.length) bolumler.push({ baslik: 'İtirazlı Kalemler', tur: 'tablo', sutunlar: [{ ad: 'Dosya No' }, { ad: 'Fatura No' }, { ad: 'Dönem' }, { ad: 'Açık (EUR)', hiza: 'sag' }, { ad: 'İtiraz' }], satirlar: itirazli.map((x) => [x.dosya_no, x.fatura_no, x.donem, tutar(Number(x.acik_bakiye)), x.itiraz_notu ?? '']) });
   // YG-767: onaylı aylık performans raporu RP-TIC-001 ile birlikte, aynı belgede gönderilir.

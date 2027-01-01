@@ -61,7 +61,7 @@ import { YetkiMatrisi } from './YetkiMatrisi';
 import { BolgeKatsayisi } from './BolgeKatsayisi';
 import { KdvIade } from './GarantiMali';
 import { ArsivListesi } from './ArsivFirma';
-import { KurFarkiFaturasi, MuhasebeGelenFatura, OdemeBaglantisi } from './TicariBaglanti';
+import { KUR_FARKI_FATURASI_ACIK, KurFarkiFaturasi, MuhasebeGelenFatura, OdemeBaglantisi } from './TicariBaglanti';
 import { CeoYazisma } from './CeoYazisma';
 import { BankaHesaplari, SirketBilgileri } from './DestekHatti';
 import { DegisiklikBiletleri, EtikBildirim, ErisimEnvanteri, ErisimInceleme, ErisimKapatma, IcDenetim, OzDenetim } from './ErisimEtik';
@@ -615,7 +615,8 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
             {ticari && <div className="dugmeler">
               {f.durum === 'Proforma' && <button className="btn2 kucuk birincil" onClick={() => void yap(() => istek(`/fatura/${f.kimlik}/muhasebeye`, {}), 'Proforma muhasebeye iletildi; fatura bilgisi gelince bu satırdan giriniz.')}>Muhasebeye Gönder</button>}
               {['Faturalandı', 'Kısmi Tahsil'].includes(f.durum) && <OdemeBaglantisi fatura={f.kimlik} yap={yap} />}
-              {f.fatura_no && <KurFarkiFaturasi fatura={f.kimlik} yap={yap} />}
+              {/* KFF-1 (K-132, TM-1): kur farkı faturası kesilmez; YG-766 düğmesi kapalı. */}
+              {KUR_FARKI_FATURASI_ACIK && f.fatura_no && <KurFarkiFaturasi fatura={f.kimlik} yap={yap} />}
             </div>}
             {/* T3-211: fatura alanları yalnız fatura bekleyen proformanın satırında; faturalandıktan sonra gizlenir. T3-201: tarih bugünü geçemez, elle kur gerekçeli. */}
             {ticari && f.durum === 'Muhasebeye İletildi' && <div className="tam">
