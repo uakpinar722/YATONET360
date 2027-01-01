@@ -204,7 +204,7 @@ type LgmSatir = { kimlik: string; satir_kodu: string; kartela_kodu: string | nul
 type LgmPaket = { revizeIstenebilir?: boolean;
   paket: null | { kimlik: string; surum: number; durum: string; kabulSinifi: string | null; iadeGerekcesi: string | null; iadeRol: string | null; firmaToplam?: number; ortak: OrtakDurum; parasal?: { makam: string; durum: string; kart: string | null } | null; gecmis: { surum: number; durum: string; iade_gerekcesi: string | null; iade_zamani: string | null }[]; teklif: { kimlik?: string; teklif_no: string; statu: string } | null;
     rapor: { rapor_no: string; tarih: string; bulgular: string; onerilen_islemler: string; sure: number; firma_degerlendirmesi: string; resmi_onay_gerekir: boolean | null; fotograflar: { kimlik: string; ad: string }[]; firma: string }; /** TRF-1 */ raporKalemleri?: { kartela: string | null; aciklama: string; miktar: number; birim: string }[]; kalemFarki?: boolean; satirlar: LgmSatir[] };
-  asgariSinif?: { sinif: string | null; neden: string | null }; birimler?: string[]; eskiCetvel: boolean; knVar: boolean; rollerim: string[]; fiyatGorur?: boolean;
+  asgariSinif?: { sinif: string | null; neden: string | null }; birimler?: string[]; eskiCetvel: boolean; knVar: boolean; rollerim: string[]; fiyatGorur?: boolean; /** YNT-3 */ yontemRaporu?: boolean;
   /** F6a-K1: ek keşif paketinde önceden işaretlenmiş gizli hasar riski bağı; kod sistem alanıdır, ekranda yalnız metin görünür. */ risk?: { ekPaket: boolean; riskler: { kod: string; metin: string }[]; secili: string };
   /** KOD-5 */ izinUyarilari?: { satir: string; kalem: string; izin: string; yukumluluk: string }[];
 };
@@ -246,6 +246,7 @@ export function KesifPaketiKontrol({ id, eskiCetvel, yenile }: { id: string; esk
   const [olcut, setOlcut] = useState<Record<string, string>>({}); const [duzelt, setDuzelt] = useState<string | null>(null); const [iade, setIade] = useState<string | null>(null);
   const yukle = () => istek<LgmPaket>(`/dosya/${id}/kesif-paketi`).then(setV);
   useEffect(() => { void yukle().catch(() => setV(null)); }, [id]);
+  const [yontem, setYontem] = useState(false); useEffect(() => { if (v) setYontem(Boolean(v.yontemRaporu)); }, [v?.yontemRaporu]); // eslint-disable-line react-hooks/exhaustive-deps
   const yap = async (f: () => Promise<any>, tamam?: string | ((r: any) => string)) => { setHata(''); setNot(''); try { const r = await f(); if (tamam) setNot(typeof tamam === 'function' ? tamam(r) : tamam); await yukle(); await yenile(); return r; } catch (x) { setHata((x as Error).message); } };
   if (!v) return null;
   const p = v.paket;
@@ -308,10 +309,13 @@ export function KesifPaketiKontrol({ id, eskiCetvel, yenile }: { id: string; esk
         ? <div className="yan"><label htmlFor="kp-gr">Önceden İşaretlenen Gizli Hasar Riski<SoruIpucu etiket="Gizli Hasar Riski" metin={RISK_ACIKLAMA} /></label><select id="kp-gr" value={v.risk.secili} onChange={(e) => void yap(() => istek(`/dosya/${id}/kesif-paketi/risk`, { risk: e.target.value }), 'Gizli hasar riski bağı kaydedildi.')}><option value="">Yeni Bulgu (İşaretli Riskle İlgisi Yok)</option>{v.risk.riskler.map((x) => <option key={x.kod} value={x.kod}>{x.metin}</option>)}</select></div>
         : v.risk.secili ? <div className="not">Önceden İşaretlenen Gizli Hasar Riski: {v.risk.riskler.find((x) => x.kod === v.risk!.secili)?.metin}</div> : null)}
       {v.asgariSinif?.sinif && <Aciklama>{`Bu dosyada kabul sınıfı en az ${ay(v.asgariSinif.sinif)} olmalıdır (${ay(v.asgariSinif.neden)}).`}</Aciklama>}
+      {/* YNT-3 (CEO 01.01.2027, A): Onarım Yöntem Raporu varsayılan Gerekmez; Teknik Müdür tek kutuyla ister, işaret onayla birlikte kaydedilir. */}
+      {yetkili ? <label className="kutu"><input type="checkbox" checked={yontem} onChange={(e) => setYontem(e.target.checked)} /><span>Onarım yöntem raporu gerekli<SoruIpucu etiket="Onarım Yöntem Raporu" metin="İşaretlerseniz dosyanın Teknik Uzmanı Onarım Yöntem Raporunu hazırlar, siz onaylarsınız; onarım iş emri onaylı rapor gelene kadar bekler. İşaretlemezseniz rapor istenmez." /></span></label>
+        : v.yontemRaporu ? <div className="not">Onarım yöntem raporu gerekli (Teknik Müdür işaretledi).</div> : null}
       {yetkili && <>
         {eksik.length > 0 && <DurumSatiri tur="dikkat" bas={"Onay için eksik bilgi var"} alanlar={eksik} />}
         <div className="dugmeler">
-          <button className="btn2 evet" disabled={eksik.length > 0 || benim?.durum === 'Onayladı'} onClick={() => void yap(() => istek<{ durum: string; bekleyen: string | null; teklif?: { teklifNo: string; durum: string } | null; teklifNotu?: string | null }>(`/dosya/${id}/kesif-paketi/onay`, {}),
+          <button className="btn2 evet" disabled={eksik.length > 0 || benim?.durum === 'Onayladı'} onClick={() => void yap(() => istek<{ durum: string; bekleyen: string | null; teklif?: { teklifNo: string; durum: string } | null; teklifNotu?: string | null }>(`/dosya/${id}/kesif-paketi/onay`, { yontemRaporu: yontem }),
             (r) => (r.durum === 'Onaylandı' ? `Paket onaylandı.${r.teklif ? ` ${r.teklif.teklifNo} fiyat teklifi ${r.teklif.durum === 'İç Onayda' ? 'oluştu ve parasal onaya gönderildi' : r.teklif.durum === 'Onaylı' ? 'oluştu ve onaylandı' : 'taslak olarak oluştu'}.` : ''}${r.teklifNotu ? ` Muhasebe ve Finans Uzmanına not: ${r.teklifNotu}` : ''}` : `Onayınız kaydedildi; ${r.bekleyen} onayı bekleniyor.`))}>{benim?.durum === 'Onayladı' ? 'Onayınız Kayıtlı' : 'Onayla'}</button>
           <button className="btn2 hayir cerceve" onClick={() => setIade(iade === null ? '' : null)}>Firmaya İade Et</button>
         </div>

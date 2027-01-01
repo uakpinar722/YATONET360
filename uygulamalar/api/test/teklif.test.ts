@@ -1106,13 +1106,15 @@ describe('keşif talebi ve kendiliğinden gönderim (YG-1597, YG-042, KSF-1, F2b
   });
 });
 
-describe('Onarım Yöntem Raporu (YG-1454, YNT-1)', () => {
-  it('branş kuralı sözcük başına bakar', async () => {
-    const { yontemGerekli } = await import('../src/yontem_raporu.js');
-    expect(['Kompozit, cam elyafı ve karbon', 'Ahşap gövde ve yapısal işler', 'Metal imalat, kaynak ve makine atölyesi', 'X; Çelik gövde ve çelik üstyapı'].every(yontemGerekli)).toBe(true);
-    expect(['Tersane lojistiği ve geçici saha altyapısı', 'Ana makine ve tahrik motorları', ''].some(yontemGerekli)).toBe(false);
+describe('Onarım Yöntem Raporu (YG-1454, YNT-3)', () => {
+  it('YNT-3: rapor hiçbir branşta kendiliğinden istenmez; varsayılan Gerekmez', async () => {
+    const d = await hazir({ sigortaci: 'SG', hasarNo: 'H1' }, { musteriTuru: 'Sigorta Şirketi' });
+    const { yontemIstendi } = await import('../src/yontem_raporu.js');
+    expect(await yontemIstendi(o.db, d.kimlik)).toBe(false);
+    await o.sup.query(`UPDATE dosya SET yontem_raporu_gerekli = true WHERE kimlik = $1`, [d.kimlik]);
+    expect(await yontemIstendi(o.db, d.kimlik)).toBe(true);
   });
-  it('rapor Teknik Müdür onaylamadan kompozit ON açılmaz; muadilde yat sahibi onayı aranır; sınırlar aktarılır; firma görür', async () => {
+  it('Teknik Müdür rapor istediyse rapor onaylanmadan ON açılmaz; muadilde yat sahibi onayı aranır; sınırlar aktarılır; firma görür', async () => {
     const d = await hazir({ sigortaci: 'SG', hasarNo: 'H1' }, { musteriTuru: 'Sigorta Şirketi' }); const t = await teklifAc(d); await onayla(t.kimlik);
     const gn = (await o.ist('POST', `/api/teklif/${t.kimlik}/gonder`, await o.gir('ts'))).json().gonderim;
     await o.ist('POST', `/api/sigorta-gonderim/${gn}/teyit`, await o.gir('ts'), { adim: 1 }); await o.ist('POST', `/api/sigorta-gonderim/${gn}/teyit`, await o.gir('ts'), { adim: 2 });
@@ -1120,6 +1122,7 @@ describe('Onarım Yöntem Raporu (YG-1454, YNT-1)', () => {
     const kod = (await o.sup.query(`SELECT kartela_kodu k, kartela_surumu s FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1 AND kartela_kodu IS NOT NULL LIMIT 1`, [t.kimlik])).rows[0];
     const eski = (await o.sup.query(`SELECT ana_brans FROM kartela_kalemi WHERE kod = $1 AND surum = $2`, [kod.k, kod.s])).rows[0].ana_brans;
     await o.sup.query(`UPDATE kartela_kalemi SET ana_brans = 'Kompozit, cam elyafı ve karbon' WHERE kod = $1 AND surum = $2`, [kod.k, kod.s]);
+    await o.sup.query(`UPDATE dosya SET yontem_raporu_gerekli = true WHERE kimlik = $1`, [d.kimlik]); // YNT-3: rapor yalnız Teknik Müdür işaretleyince istenir
     try {
       const on = () => o.gir('ty').then((k) => o.ist('POST', `/api/dosya/${d.kimlik}/is-emri`, k, { tur: 'ON', teknikSonuc: 'S', firma, yer: 'M', kapsam: 'K', teklif: t.kimlik, bedel: 100 }));
       expect((await on()).json().hata).toContain('Onarım Yöntem Raporu');

@@ -16,8 +16,13 @@ type Db = PoolClient | Baglam['db'];
 const TU = ['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)']; const KART = 'Onarım Yöntem Raporu';
 type Sinir = { tur: string; sicaklikMin: number | null; sicaklikMax: number | null; nemMin: number | null; nemMax: number | null };
 
-/** YNT-1: yapısal, gövde, kompozit, kaynak ve özel proses branşları rapor ister; sözcük başına bakılır ("altyapı" sayılmaz). */
-export const yontemGerekli = (brans: string) => /(^|[\s,;])(yapı|gövde|kompozit|kaynak|özel proses)/i.test(brans);
+/**
+ * YNT-3 (CEO 01.01.2027, A; YNT-1 branş kuralının yerine): Onarım Yöntem Raporu hiçbir branşta kendiliğinden istenmez, varsayılan "Gerekmez".
+ * Teknik Müdür keşif paketinin onay ekranında tek "Onarım yöntem raporu gerekli" kutusunu işaretlerse dosyada rapor istenir.
+ */
+export async function yontemIstendi(db: Db, dosya: string): Promise<boolean> {
+  return Boolean((await db.query(`SELECT yontem_raporu_gerekli FROM dosya WHERE kimlik = $1`, [dosya])).rows[0]?.yontem_raporu_gerekli);
+}
 
 /** İş emrinin branş metni: formdan gelen branş ve onaylı teklif kalemlerinin kartela ana branşları. */
 export async function isEmriBransMetni(db: Db, g: { brans?: string | null; teklif?: string | null; siralar?: number[] | null }): Promise<string> {
@@ -57,7 +62,7 @@ export async function yontemHazirlaKartiAc(c: Db, dosya: string): Promise<boolea
   if ((await c.query(`SELECT 1 FROM is_karti WHERE tur = $1 AND nesne_kimligi = $2 AND durum IN ('Bekliyor', 'İade Edildi')`, [HAZIRLA_KART, dosya])).rowCount) return false;
   const d = (await c.query(`SELECT dosya_no, oncelik FROM dosya WHERE kimlik = $1`, [dosya])).rows[0]; if (!d) return false;
   const kisi = (await c.query(`SELECT kullanici_ref FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND bitis_zamani IS NULL AND rol = ANY($2) ORDER BY array_position($2, rol), olusturma_zamani DESC LIMIT 1`, [dosya, [...TU, 'Teknik Müdür']])).rows[0]?.kullanici_ref as string | undefined;
-  await kartAc(c as PoolClient, { tur: HAZIRLA_KART, kategori: 'gorev', baslik: `${d.dosya_no} · Onarım Yöntem Raporunu Hazırla`, ozet: `Onarım işinin branşı (yapısal, gövde, kompozit, kaynak veya özel proses) Onarım Yöntem Raporu ister. ${YONTEM_YONLENDIRME}`, oncelik: d.oncelik === 'Kritik' ? 'Kritik' : 'Yüksek', ...(kisi ? { sahipKullanici: kisi } : { sahipRol: await rolId(c as PoolClient, 'Teknik Müdür') }), nesneTuru: 'Dosya', nesneKimligi: dosya });
+  await kartAc(c as PoolClient, { tur: HAZIRLA_KART, kategori: 'gorev', baslik: `${d.dosya_no} · Onarım Yöntem Raporunu Hazırla`, ozet: `Teknik Müdür bu dosyada Onarım Yöntem Raporu istedi. ${YONTEM_YONLENDIRME}`, oncelik: d.oncelik === 'Kritik' ? 'Kritik' : 'Yüksek', ...(kisi ? { sahipKullanici: kisi } : { sahipRol: await rolId(c as PoolClient, 'Teknik Müdür') }), nesneTuru: 'Dosya', nesneKimligi: dosya });
   return true;
 }
 
@@ -128,7 +133,10 @@ export function yontemRaporuYollari(s: FastifyInstance, b: Baglam) {
   s.get('/dosya/:id/yontem-raporu', oturumlu, async (i, y) => {
     const { id } = i.params as { id: string };
     if (i.oturum!.grup !== 'LGM İç Rolü' || !UUID.test(id) || !(await dosyaErisimi(b.db, i.oturum!.kullanici, id))) return yok(y);
-    return (await b.db.query(`SELECT ${ALANLAR} FROM yontem_raporu WHERE dosya_ref = $1 ORDER BY olusturma_zamani DESC`, [id])).rows;
+    const raporlar = (await b.db.query(`SELECT ${ALANLAR} FROM yontem_raporu WHERE dosya_ref = $1 ORDER BY olusturma_zamani DESC`, [id])).rows;
+    // YNT-3: ekran bölümü yalnız Teknik Müdür rapor istediyse veya rapor varsa görünür; hazırlayabilir bilgisi ekipteki Teknik Uzmanlıktan gelir (sunucu kuralıyla aynı).
+    if ((i.query as { ozet?: string }).ozet === '1') return { gerekli: await yontemIstendi(b.db, id), raporlar, hazirlar: Boolean((await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND rol = ANY($3) AND bitis_zamani IS NULL`, [id, i.oturum!.kullanici, TU])).rowCount) };
+    return raporlar;
   });
 
   // K-192: firmaya ON iş emrinin bağlayıcı eki olarak görünür; yalnız onaylı son sürüm.
@@ -142,7 +150,7 @@ export function yontemRaporuYollari(s: FastifyInstance, b: Baglam) {
   s.post('/dosya/:id/yontem-raporu', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const g = (i.body ?? {}) as { kapsam?: string; malzeme?: string; sira?: string; eszamanli?: string; cizim?: string; muadil?: string[]; sinirlar?: Partial<Sinir>[]; veriFoyleri?: { malzeme?: string; bolge?: string; belge?: string }[] };
     if (!UUID.test(id)) return yok(y);
-    if (!(await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND rol = ANY($3) AND bitis_zamani IS NULL`, [id, o.kullanici, TU])).rowCount) return y.code(403).send({ hata: 'Onarım Yöntem Raporunu Teknik Uzman hazırlar.' });
+    if (!(await b.db.query(`SELECT 1 FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND rol = ANY($3) AND bitis_zamani IS NULL`, [id, o.kullanici, TU])).rowCount) return y.code(403).send({ hata: 'Onarım Yöntem Raporunu dosyanın ekibindeki Teknik Uzman hazırlar; bu dosyada Teknik Uzman olarak atanmadığınız için rapor ekleyemezsiniz.' });
     { const eksik = [!g.kapsam?.trim() && 'Yöntem Kapsamı', !g.sira?.trim() && 'Uygulama Sırası', !g.malzeme?.trim() && 'Malzeme Tablosu'].filter((x): x is string => Boolean(x)); if (eksik.length) return y.code(400).send({ hata: `Eksik: ${eksik.join(', ')}.`, eksik }); } // ZOR-1
     if (g.cizim && !UUID.test(g.cizim)) return y.code(400).send({ hata: 'Çizim belgesi geçersizdir.' });
     // YG-133: her malzeme için veri föyü; föy dosyaya yüklenmiş belge olmalıdır.

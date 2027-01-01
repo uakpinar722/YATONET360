@@ -23,21 +23,29 @@ const sinirMetni = (l: Sinir[] | undefined) => (l ?? []).map((s) => [s.tur, aral
 function RaporBolumleri({ r, muadil }: { r: FirmaRapor; muadil?: string[] }) {
   const sm = sinirMetni(r.sinirlar); const foy = (r.veri_foyleri ?? []).map((f) => (f.bolge ? `${f.malzeme} (${f.bolge})` : f.malzeme)).join(', ');
   return <>
-    <Bolum b="1. Onarım Yöntemi" />
+    <Bolum b="1. Onarım Yöntemi" sinif="numarali" />
     <div className="ozet"><AD et="Yöntem Kapsamı">{r.kapsam}</AD><AD et="Uygulama Sırası">{r.uygulama_sirasi}</AD>{r.eszamanli_yapilamaz && <AD et="Eş Zamanlı Yapılamayacak İşler">{r.eszamanli_yapilamaz}</AD>}{sm && <AD et="Proses Sınırları">{sm}</AD>}</div>
-    <Bolum b="2. Malzeme" />
+    <Bolum b="2. Malzeme" sinif="numarali" />
     <div className="ozet"><AD et="Malzeme Tablosu">{r.malzeme_tablosu}</AD>{muadil && muadil.length > 0 && <AD et="Muadil Parçalar">{muadil.join(', ')}</AD>}{foy && <AD et="Malzeme Veri Föyleri">{foy}</AD>}</div>
   </>;
 }
 
-/** YG-1454: Teknik Uzman hazırlar, Teknik Müdür onaylar; proses sınırları iş emrine aktarılır. */
-export function YontemRaporu({ dosya, hazirlar = true }: { dosya: string; hazirlar?: boolean }) {
+/**
+ * YG-1454: Teknik Uzman hazırlar, Teknik Müdür onaylar; proses sınırları iş emrine aktarılır.
+ * YNT-3 (CEO 01.01.2027, A): bölüm yalnız Teknik Müdür keşif paketinde "Onarım yöntem raporu gerekli" dediyse veya dosyada rapor varsa görünür.
+ * Uygulayıcı bildirimi (01.01.2027): boş kutu kalmaz, zorunlu notu tekrar etmez, iç başlıklar sayfa numarasına eklenmez (3. 1. değil 1.), sonuç iletisi düğmenin yanında;
+ * rapor ekleyemeyen kişi (ör. rol önizlemesi, ekipte Teknik Uzman değil) nedenini nazik bir cümleyle görür.
+ */
+export function YontemRaporu({ dosya, hazirlar: hazirlar0 = true }: { dosya: string; hazirlar?: boolean }) {
   const bos = { kapsam: '', malzeme: '', sira: '', eszamanli: '', muadil: '', tur: TURLER[0]!, sicaklikMin: '', sicaklikMax: '', nemMin: '', nemMax: '' };
   const [l, setL] = useState<Rapor[] | null>(null); const [f, setF] = useState(bos); const [m, setM] = useState(''); const [acik, setAcik] = useState<string | null>(null);
   const [vf, setVf] = useState<{ malzeme: string; bolge: string; belge: string }[]>([{ malzeme: '', bolge: '', belge: '' }]); // YG-133
-  const yk = () => istek<Rapor[]>(`/dosya/${dosya}/yontem-raporu`).then(setL).catch(() => setL(null));
+  const [oz, setOz] = useState<{ gerekli: boolean; hazirlar: boolean } | null>(null); const [onizleme, setOnizleme] = useState(false);
+  const yk = () => istek<{ gerekli: boolean; hazirlar: boolean; raporlar: Rapor[] }>(`/dosya/${dosya}/yontem-raporu?ozet=1`).then((r) => { setL(r.raporlar); setOz({ gerekli: r.gerekli, hazirlar: r.hazirlar }); if (!r.hazirlar && r.gerekli) void istek<{ onizlemede: boolean }>('/deneme/roller').then((x) => setOnizleme(Boolean(x.onizlemede))).catch(() => setOnizleme(false)); }).catch(() => setL(null));
   useEffect(() => { void yk(); }, [dosya]);
-  if (!l) return null;
+  if (!l || !oz) return null;
+  if (!oz.gerekli && l.length === 0) return null; // YNT-3: varsayılan Gerekmez
+  const hazirlar = hazirlar0 && oz.hazirlar;
   const al = (a: keyof typeof bos, ad: string, uzun = false, zorunlu = false) => <><label htmlFor={`yr-${a}`}>{ad}</label>{uzun ? <textarea id={`yr-${a}`} rows={3} required={zorunlu} value={f[a]} onChange={(e) => setF({ ...f, [a]: e.target.value })} /> : <input id={`yr-${a}`} required={zorunlu} value={f[a]} onChange={(e) => setF({ ...f, [a]: e.target.value })} />}</>;
   const sinirVar = [f.sicaklikMin, f.sicaklikMax, f.nemMin, f.nemMax].some((x) => x.trim());
   const doluFoy = vf.filter((x) => x.malzeme.trim() || x.belge);
@@ -56,28 +64,29 @@ export function YontemRaporu({ dosya, hazirlar = true }: { dosya: string; hazirl
       .then((r) => { setM(`${r.raporNo} Teknik Müdür onayına gönderildi. Onaylanınca bekleyen onarım iş emri kendiliğinden onaya gider.`); setF(bos); setVf([{ malzeme: '', bolge: '', belge: '' }]); return yk(); }).catch((e) => setM(e.message));
   };
   const onayda = l.some((x) => x.durum === 'Onayda');
-  return <Blok baslik="Onarım Yöntem Raporu" sade>{m && <div className="not" role="status">{m}</div>}
-    <div className="ozet">{l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Rapor No</th><th className="sut-dar">Durum</th><th className="sut-dar">İşlem</th></tr></thead>
+  return <Blok baslik="Onarım Yöntem Raporu" sade>{m && !(hazirlar && !onayda) && <div className="not" role="status">{m}</div>}
+    {l.length > 0 && <div className="ozet"><div className="tablo"><STablo className="kartli"><thead><tr><th>Rapor No</th><th className="sut-dar">Durum</th><th className="sut-dar">İşlem</th></tr></thead>
       <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Rapor No"><b>{x.rapor_no}</b>{acik === x.kimlik && <RaporBolumleri r={x} muadil={x.muadil_parcalar} />}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em>{onaydaMi(x.durum) && <OnayBekleyen kimlik={x.kimlik} />}</td>
-        <td data-ad="İşlem" className="sut-dar"><button className="btn2 kucuk birincil" onClick={() => setAcik(acik === x.kimlik ? null : x.kimlik)}>{acik === x.kimlik ? 'Gizle' : 'Raporu Gör'}</button></td></tr>)}</tbody></STablo></div>}</div>
+        <td data-ad="İşlem" className="sut-dar"><button className="btn2 kucuk birincil" onClick={() => setAcik(acik === x.kimlik ? null : x.kimlik)}>{acik === x.kimlik ? 'Gizle' : 'Raporu Gör'}</button></td></tr>)}</tbody></STablo></div></div>}
     {hazirlar && onayda && <div className="not">Rapor Teknik Müdür onayındadır; onaylanınca bekleyen onarım iş emri kendiliğinden onaya gider.</div>}
     {hazirlar && !onayda && <>
-      <div className="form-ipucu">* işaretli alanlar zorunludur. Önce onarım yöntemini, sonra malzemeleri ve her malzemenin veri föyünü giriniz; Onaya Gönder ile rapor Teknik Müdüre gider.</div>
-      <Bolum b="1. Onarım Yöntemi" />
+      <div className="form-ipucu">Önce onarım yöntemini, sonra malzemeleri ve her malzemenin veri föyünü giriniz; Onaya Gönder ile rapor Teknik Müdüre gider.</div>
+      <Bolum b="1. Onarım Yöntemi" sinif="numarali" />
       {al('kapsam', 'Yöntem Kapsamı', true, true)}{al('sira', 'Uygulama Sırası', true, true)}{al('eszamanli', 'Eş Zamanlı Yapılamayacak İşler', true)}
       <label htmlFor="yr-tur">Proses Türü (Sınır)</label><select id="yr-tur" value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value })}>{TURLER.map((x) => <option key={x}>{x}</option>)}</select>
       <div className="yan">{al('sicaklikMin', 'Sıcaklık Alt (°C)')}{al('sicaklikMax', 'Sıcaklık Üst (°C)')}</div>
       <div className="yan">{al('nemMin', 'Nem Alt (%)')}{al('nemMax', 'Nem Üst (%)')}</div>
-      <Bolum b="2. Malzeme" />
+      <Bolum b="2. Malzeme" sinif="numarali" />
       {al('malzeme', 'Malzeme Tablosu', true, true)}{al('muadil', 'Muadil Parçalar (Her Satıra Bir Parça)', true)}
-      <Bolum b="Malzeme Veri Föyleri (Her Malzeme için)" />
+      <Bolum b="Malzeme Veri Föyleri (Her Malzeme için)" ad="3. Malzeme Veri Föyleri (Her Malzeme İçin)" sinif="numarali" />
       {vf.map((x, n) => <div key={n} className="ozet"><label htmlFor={`vf-m-${n}`}>Malzeme</label><input id={`vf-m-${n}`} required value={x.malzeme} onChange={(e) => setVf(vf.map((z, k) => (k === n ? { ...z, malzeme: e.target.value } : z)))} />
         <label htmlFor={`vf-bo-${n}`}>Hasar Bölgesi</label><input id={`vf-bo-${n}`} value={x.bolge} onChange={(e) => setVf(vf.map((z, k) => (k === n ? { ...z, bolge: e.target.value } : z)))} />
         <div id={`vf-b-${n}`} tabIndex={-1}><BelgeSec ad={`Veri Föyü ${n + 1}`} etiket={`Veri Föyü ${n + 1} *`} bagTuru="Dosya" bagKimligi={dosya} deger={x.belge} sec={(v) => setVf(vf.map((z, k) => (k === n ? { ...z, belge: v } : z)))} />{x.belge && <div className="not">Veri föyü yüklendi.</div>}</div></div>)}
       <button className="btn2 kucuk birincil" onClick={() => setVf([...vf, { malzeme: '', bolge: '', belge: '' }])}>Malzeme Ekle</button>
       <EksikSatiri eksik={eksik} eylem="Yöntem raporu kaydedilemez" alanlar={alanlar} />
-      <OnayaGonder rol="Teknik Müdür" className="btn2" onClick={kaydet}>Onaya Gönder</OnayaGonder></>}
-    {!hazirlar && !l.some((x) => ['Onayda', 'Onaylı'].includes(x.durum)) && <Aciklama>Onarım Yöntem Raporunu dosyanın Teknik Uzmanı hazırlar, Teknik Müdür onaylar.</Aciklama>}
+      <OnayaGonder rol="Teknik Müdür" className="btn2" onClick={kaydet}>Onaya Gönder</OnayaGonder>
+      {m && <div className="not" role="status">{m}</div>}</>}
+    {!hazirlar && !l.some((x) => ['Onayda', 'Onaylı'].includes(x.durum)) && <Aciklama>{onizleme ? 'Rol önizlemesinde bu dosyanın ekibinde Teknik Uzman olarak yer almadığınız için rapor ekleyemezsiniz. Raporu dosyanın Teknik Uzmanı hazırlar, Teknik Müdür onaylar; denemek için Teknik Uzman hesabıyla giriş yapmanızı rica ederiz.' : 'Onarım Yöntem Raporunu dosyanın Teknik Uzmanı hazırlar, Teknik Müdür onaylar.'}</Aciklama>}
   </Blok>;
 }
 

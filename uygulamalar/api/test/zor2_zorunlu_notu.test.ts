@@ -12,6 +12,8 @@ describe('ZOR-2 zorunlu alan açıklaması', () => {
     expect(z).toContain("'label + :is(input, select, textarea)[required], .zorunlu-yildiz'");
     expect(z).toContain("el.parentElement?.closest('[data-zk]') === kap");
     expect(z).toContain('<Aciklama etiket="Not">{metin}</Aciklama>');
+    // ZOR-3 (01.01.2027): not sayfada bir kez; uygun notların belge sırasındaki ilki (kapalı kutudaki sayılmaz) çizilir.
+    expect(z).toContain("document.querySelectorAll('.zorunlu-notu[data-uygun=\"1\"]')"); expect(z).toContain("!x.closest('details:not([open])')");
   });
   it('her kutudaki talimat ve Blok bileşeni notu kendiliğinden taşır; Eksik Yat Bilgileri koşullu cümleyle', () => {
     expect(oku('BolumAciklama.tsx')).toContain('</div><ZorunluNotu /></>;');

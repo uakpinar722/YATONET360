@@ -453,6 +453,7 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
       revizeIstenebilir: await revizeIstenebilir(b.db, p, o.kullanici), // DMO-10 A
       paket: { kimlik: p.kimlik, surum: p.surum, durum: p.durum, kabulSinifi: p.kabul_sinifi, iadeGerekcesi: p.iade_gerekcesi, iadeRol, rapor: r, raporKalemleri: trK, kalemFarki, satirlar, firmaToplam: fiyatGorur ? R2(satirlar.reduce((a, x) => a + (x.tutar ?? 0), 0)) : undefined, ortak, gecmis, teklif, parasal },
       asgariSinif: await paketAsgariSinifi(b.db, id, satirlar.map((x) => x.kartela_kodu).filter(Boolean)), birimler: await birimler(), eskiCetvel, knVar, rollerim, fiyatGorur,
+      yontemRaporu: Boolean((await b.db.query(`SELECT yontem_raporu_gerekli FROM dosya WHERE kimlik = $1`, [id])).rows[0]?.yontem_raporu_gerekli), // YNT-3
       // KOD-5 (CEO 26.12.2026): izin yazısı (Liman Başkanlığı vb.) gerektiren satırlar önceden bilgi uyarısı olarak görünür; engel değildir.
       izinUyarilari: await (await import('./uyum.js')).kapsamIzinUyarilari(b.db, id, satirlar, (await b.db.query(`SELECT oncelik FROM dosya WHERE kimlik = $1`, [id])).rows[0]?.oncelik === 'Kritik'),
     };
@@ -573,13 +574,16 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
     if (!p.kabul_sinifi) return y.code(409).send({ hata: 'Kalite kabul sınıfını seçiniz.' });
     { const as = await paketAsgariSinifi(b.db, id, satirlar.map((x) => x.kartela_kodu).filter(Boolean)); if (as.sinif && p.kabul_sinifi > as.sinif) return y.code(409).send({ hata: `Bu dosyada kabul sınıfı en az ${as.sinif} olmalıdır (${as.neden}).` }); }
     if (p.tm_onay_zamani) return y.code(409).send({ hata: 'Onayınız kayıtlıdır.' });
+    // YNT-3 (CEO 01.01.2027, A): tek işaretleme noktası; onayla birlikte gelen "Onarım yöntem raporu gerekli" kutusu dosyaya yazılır (gönderilmezse değişmez, varsayılan Gerekmez).
+    const yontem = (i.body as { yontemRaporu?: unknown } | undefined)?.yontemRaporu; const yontemVar = typeof yontem === 'boolean';
     const iz: IzBaglami = { aktor: o.kullanici, oturum: o.oturum, adres: i.ip, iliski: i.id };
     return islem(async (c) => {
       const kp = (await c.query(`SELECT * FROM kesif_paketi WHERE kimlik = $1 FOR UPDATE`, [p.kimlik])).rows[0];
       if (kp.durum !== 'Kontrolde') throw hata(409, 'Paket bu arada sonuçlandı; sayfayı yenileyiniz.');
       const g = (await c.query(`UPDATE kesif_paketi SET tm_onay_ref = $2, tm_onay_zamani = now() WHERE kimlik = $1 AND tm_onay_zamani IS NULL RETURNING *`, [p.kimlik, o.kullanici])).rows[0];
       if (!g) throw hata(409, 'Onayınız kayıtlıdır.');
-      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Keşif Paketi Onayı', nesneTuru: 'Keşif Paketi', nesneKimligi: p.kimlik, yeni: { makam: rol, surum: p.surum }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      if (yontemVar) await c.query(`UPDATE dosya SET yontem_raporu_gerekli = $2 WHERE kimlik = $1`, [id, yontem]); // YNT-3
+      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Keşif Paketi Onayı', nesneTuru: 'Keşif Paketi', nesneKimligi: p.kimlik, yeni: { makam: rol, surum: p.surum, ...(yontemVar ? { onarimYontemRaporu: yontem ? 'Gerekli' : 'Gerekmez' } : {}) }, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       await kartlariKapat(c, { tur: KART, nesne: p.kimlik, sahipKullanici: o.kullanici, durum: ['Bekliyor'] });
       await kartlariKapat(c, { tur: KART, nesne: p.kimlik, durum: ['Bekliyor'] }); // SDL-K11: önceden Operasyon Müdürüne açılmış kart da kapanır
       const r = await kesinlestir(c, g, iz);

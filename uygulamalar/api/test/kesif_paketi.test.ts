@@ -521,7 +521,7 @@ describe('TRF-1 rapor ve teklif kalemleri bağımsız', () => {
     const h3 = await hazir(); expect((await paketGonder(h3.isEmri, diger(3))).statusCode).toBe(200);
     expect((await o.ist('GET', `/api/dosya/${h3.dosya}/kesif-paketi`, await o.gir('oy'))).json().paket).toMatchObject({ kalemFarki: false });
   });
-  it('KTR-1: firma teklifinde altı kalem türü; tür kapsam satırına, LGM teklifine ve PDF sütununa taşınır; malzeme, nakliye ve masraf kartela önerisine düşmez', async () => {
+  it('KTR-1, YNT-3: firma teklifinde altı kalem türü; Teknik Müdürün yöntem raporu kutusu onayla dosyaya yazılır; tür kapsam satırına, LGM teklifine ve PDF sütununa taşınır; malzeme, nakliye ve masraf kartela önerisine düşmez', async () => {
     const h4 = await hazir();
     const kl = [{ kartela: KARTELA, miktar: 10, fiyat: 55 }, { kartela: KARTELA, miktar: 2, fiyat: 55, tur: 'Yenileme' }, { aciklama: 'Epoksi reçine, Marka X', birim: 'kg', miktar: 4, fiyat: 30, tur: 'Malzeme' },
       { aciklama: 'Tekne taşıma', birim: 'adet', miktar: 1, fiyat: 200, tur: 'Nakliye' }, { aciklama: 'Lift kullanım bedeli', birim: 'adet', miktar: 1, fiyat: 150, tur: 'Masraf' }, { aciklama: 'Ek ustalık', birim: 'saat', miktar: 3, fiyat: 40, tur: 'İşçilik' }];
@@ -533,7 +533,9 @@ describe('TRF-1 rapor ve teklif kalemleri bağımsız', () => {
     expect(ks[1]).toMatchObject({ kalem_turu: 'Yenileme', isin_niteligi: 'Yenileme (Değişim)', bedel_turu: 'İşçilik' }); expect(ks[2]).toMatchObject({ kalem_turu: 'Malzeme', isin_niteligi: 'Onarım', bedel_turu: 'Malzeme' });
     expect((await o.sup.query(`SELECT count(*)::int n FROM katalog_gelistirme_kaydi WHERE dosya_ref = $2 AND aciklama = ANY($1)`, [['Epoksi reçine, Marka X', 'Tekne taşıma', 'Lift kullanım bedeli'], h4.dosya])).rows[0].n).toBe(0);
     await olcutVeSinif(h4.dosya, 'B');
-    const r = await o.ist('POST', `/api/dosya/${h4.dosya}/kesif-paketi/onay`, await o.gir('ty'), {}); expect(r.statusCode, r.body).toBe(200);
+    expect((await o.sup.query(`SELECT yontem_raporu_gerekli FROM dosya WHERE kimlik = $1`, [h4.dosya])).rows[0].yontem_raporu_gerekli).toBe(false); // YNT-3: varsayılan Gerekmez
+    const r = await o.ist('POST', `/api/dosya/${h4.dosya}/kesif-paketi/onay`, await o.gir('ty'), { yontemRaporu: true }); expect(r.statusCode, r.body).toBe(200);
+    expect((await o.sup.query(`SELECT yontem_raporu_gerekli FROM dosya WHERE kimlik = $1`, [h4.dosya])).rows[0].yontem_raporu_gerekli).toBe(true); // YNT-3: tek kutu
     const tk = r.json().teklif.kimlik as string;
     const tl = (await o.sup.query(`SELECT kalem_turu FROM fiyat_teklifi_kalemi WHERE teklif_ref = $1 ORDER BY sira_no`, [tk])).rows.map((x) => x.kalem_turu);
     expect(tl).toEqual(['Onarım', 'Yenileme', 'Malzeme', 'Nakliye', 'Masraf', 'İşçilik']);
