@@ -25,7 +25,7 @@ export const INCELEME_TURLERI: Record<string, string | null> = { 'Aylık İSG G�
  * KSF-2 (CEO 24.12.2026): yalnız kendi işlemiyle kapanan görev kartları; genel Tamamlandı kararı bu kartları kapatmaz (iş yapılmadan kart kapanıp onay kaybolmasın).
  * Keşif Planı Onayı kartı yalnız plan onaylanınca (saha.ts /kesif/:id/plan-onay, kartlariKapat) kapanır. Değer, kartta ve redde gösterilen yönlendirmedir.
  */
-export const ISLEMLE_KAPANIR: Record<string, string> = { 'Keşif Planı Onayı': 'Bu kart, keşif planı onaylanınca kendiliğinden kapanır. Dosyanın Keşif bölümünde Planı Onayla düğmesini kullanınız.' };
+export const ISLEMLE_KAPANIR: Record<string, string> = { 'Keşif Paketi Kontrolü': 'Bu kart, keşif paketi onaylanınca ya da firmaya iade edilince kendiliğinden kapanır. Kontrole Git ile paketi açıp Onayla ya da Firmaya İade Et deyiniz.' /* K35 (U1-024) */, 'Keşif Planı Onayı': 'Bu kart, keşif planı onaylanınca kendiliğinden kapanır. Dosyanın Keşif bölümünde Planı Onayla düğmesini kullanınız.' };
 /**
  * SDL-M5 (CEO 31.12.2026, karar 105): karar ya da işlem istemeyen otomatik izleme ve bilgi kartları Bugün'e düşmez, açılışta tek tek bildirim gitmez,
  * süre aşımında görev uyarısı gitmez. İlgili sayfada satır olarak görünür (uyum görevi Uyum Görevleri listesinde, ana veri etkisi dosyanın sıradaki işlerinde,

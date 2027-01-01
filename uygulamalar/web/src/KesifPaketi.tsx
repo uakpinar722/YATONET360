@@ -25,6 +25,8 @@ type Yap = (f: () => Promise<any>, t?: string) => Promise<any>;
 type KartelaSonuc = { kod: string; islem: string; birim: string; bandAlt: number | null; bandUst: number | null };
 /** KTR-1 (CEO 01.01.2027, karar 54): teklif kalem türleri; her ekranda bu adla ve bu sırayla görünür. */
 /** K35: İstanbul saatine göre bugünün tarihi (YYYY-AA-GG). */
+/** K35 (U1-037): sunucunun kalemlerden kendiliğinden yazdığı "Kalem: miktar birim" listesi mi? */
+const otoOneri = (s: string | null | undefined) => Boolean(s && s.split('\n').every((x) => /^.+: [0-9.,]+ \S+/.test(x.trim())));
 const bugunTr = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
 
 export const KALEM_TURU = ['Onarım', 'Yenileme', 'Malzeme', 'İşçilik', 'Nakliye', 'Masraf'] as const;
@@ -98,7 +100,7 @@ export function KesifPaketiFirma({ isEmri, yap, eski, dosya, adimBildir }: { isE
     setV(r);
     // İade edilen paket aynı ekranda düzeltilir: önceki rapor, rapor kalemleri ve teklif kalemleri forma gelir.
     if (r.durum === 'İade Edildi' && r.rapor && !taslakVar(TK)) { // DMO-6: geri gelen taslak sunucu değerinin üstüne yazılmaz
-      setF({ tarih: r.rapor.tarih, bulgular: r.rapor.bulgular, sure: String(r.rapor.sure), degerlendirme: r.rapor.firma_degerlendirmesi, oneriler: r.rapor.onerilen_islemler, resmi: r.rapor.resmi_onay_gerekir === null ? '' : r.rapor.resmi_onay_gerekir ? 'Evet' : 'Hayır' });
+      setF({ tarih: r.rapor.tarih, bulgular: r.rapor.bulgular, sure: String(r.rapor.sure), degerlendirme: r.rapor.firma_degerlendirmesi, oneriler: otoOneri(r.rapor.onerilen_islemler) ? '' : r.rapor.onerilen_islemler, /* K35 (U1-037): program kalem listesini yazdıysa alan boş gelir */ resmi: r.rapor.resmi_onay_gerekir === null ? '' : r.rapor.resmi_onay_gerekir ? 'Evet' : 'Hayır' });
       setFoto(r.rapor.fotograflar ?? []);
       const ft = (r.kalemler ?? []).map((k) => ({ kartela: k.kartela, aciklama: k.aciklama, birim: k.birim, miktar: sayiYaz(k.miktar), fiyat: k.fiyat === null ? '' : sayiYaz(k.fiyat), bandAlt: k.bandAlt, bandUst: k.bandUst, tur: k.tur ?? 'Onarım' }));
       const tr = r.raporKalemleri?.length ? r.raporKalemleri.map((k) => ({ kartela: k.kartela, aciklama: k.aciklama, birim: k.birim, miktar: sayiYaz(k.miktar), fiyat: '', bandAlt: ft.find((x) => x.kartela && x.kartela === k.kartela)?.bandAlt ?? null, bandUst: ft.find((x) => x.kartela && x.kartela === k.kartela)?.bandUst ?? null })) : ft.filter((k) => isKalemi(k.tur)).map((k) => ({ ...k, fiyat: '' }));
@@ -166,7 +168,7 @@ export function KesifPaketiFirma({ isEmri, yap, eski, dosya, adimBildir }: { isE
     <TaslakNotu onek={TK} />{/* DMO-6 */}
     <div className="not">{fiyatta ? 'Rapordaki kalemler öneri olarak geldi. Her satırda Kalem Türünü seçiniz; malzeme, nakliye ve masrafı Kalem Ekle ile ekleyiniz. Rapor ve teklif tek düğmeyle birlikte gönderilir.' : 'Keşif bulgularınızı yazın, yapılacak işleri kartelada arayıp miktarını girin; ardından Fiyat Teklifine Geç deyin.'}</div>
     {v.sonZaman && <Aciklama>{`Son Zaman: ${ay(tarihSaat(v.sonZaman))}`}</Aciklama>}
-    {v.durum === 'İade Edildi' && <div className="uyari" role="alert">{(v.iadeGerekcesi ?? '').startsWith('LGM revize teklif istedi') ? v.iadeGerekcesi : `LGM düzeltme istedi: ${v.iadeGerekcesi}. Düzeltip yeniden gönderiniz.`}</div>}
+    {v.durum === 'İade Edildi' && <DurumSatiri tur="dikkat" bas={(v.iadeGerekcesi ?? '').startsWith('LGM revize teklif istedi') ? 'LGM revize teklif istedi' : 'LGM düzeltme istedi'}>{`${(v.iadeGerekcesi ?? '').replace(/^LGM revize teklif istedi:?\s*/, '').replace(/[.\s]+$/, '')}. Düzeltip yeniden göndermenizi rica ederiz.`}</DurumSatiri>}{/* K35 (U1-037): belirgin kutu, tek nokta */}
     <div className="alan-baslik">{fiyatta ? '1. Teknik Rapor ✓ · 2. Fiyat Teklifi' : '1. Teknik Rapor · 2. Fiyat Teklifi'}</div>
     {!fiyatta && <>
     <div className="yan"><label htmlFor="kp-t">İnceleme Tarihi</label><input id="kp-t" type="date" max={bugunTr()} value={f.tarih || bugunTr()} onChange={(e) => setF({ ...f, tarih: e.target.value })} />{/* K35 (U1-033): bugünden ileri seçilmez; boşsa bugün önerilir */}

@@ -264,7 +264,7 @@ export function OnayKarti({ k, yenile }: { k: Kart; yenile: () => void }) {
 /** EKS-8: kalite_ortak.ts ANLASMAZLIK_KARTI ile aynı. */
 const ANLASMAZLIK_KARTLARI = ['A Sınıfı Serbest Bırakma Anlaşmazlığı', 'Kritik Uygunsuzluk Kararı Anlaşmazlığı', 'A Sınıfı Serbest Bırakma Direktör Makamı Kararı']; // EKS8-T7: DEVIR_KARTI
 /** KSF-2: yalnız kendi işlemiyle kapanan görev kartları (is_motoru.ts ISLEMLE_KAPANIR); Tamamlandı düğmesi gösterilmez, yönlendirme yazılır. */
-const ISLEMLE_KAPANIR: Record<string, string> = { 'Keşif Planı Onayı': 'Bu kart, keşif planı onaylanınca kendiliğinden kapanır. Dosyanın Keşif bölümünde Planı Onayla düğmesini kullanınız.' };
+const ISLEMLE_KAPANIR: Record<string, string> = { 'Keşif Paketi Kontrolü': 'Bu kart, keşif paketi onaylanınca ya da firmaya iade edilince kendiliğinden kapanır. Kontrole Git ile paketi açıp Onayla ya da Firmaya İade Et deyiniz.' /* K35 (U1-024) */, 'Keşif Planı Onayı': 'Bu kart, keşif planı onaylanınca kendiliğinden kapanır. Dosyanın Keşif bölümünde Planı Onayla düğmesini kullanınız.' };
 const INCELEME = ['Aylık İSG Göstergeleri', 'Aylık Destek İstatistiği', 'Haftalık Uygunsuzluk Süre Raporu', 'Firma Kapsama Raporu', 'Örnek Geri Yükleme Testi Sonucu', 'Ayrıcalıklı Erişim İncelemesi Sonucu', 'Üç Aylık Karne Özeti Sonucu']; // YG-1694: is_motoru.ts INCELEME_TURLERI
 /** YG-442: kendi portalını kullanan sigortacı için paket indirilir, yükleme referansı kaydedilince görev kapanır. */
 function SigortaPortalYukleme({ id, yenile }: { id: string; yenile: () => void }) {
