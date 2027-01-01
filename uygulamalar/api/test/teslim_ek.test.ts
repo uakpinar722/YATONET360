@@ -109,6 +109,18 @@ describe('teslim (YG-481, YG-1435, YG-1498, YG-088)', () => {
     await teslimIsle(o.db, new Date(Date.now() + 91 * 86_400_000)); await teslimIsle(o.db, new Date(Date.now() + 92 * 86_400_000));
     expect((await o.sup.query(`SELECT 1 FROM is_karti WHERE tur IN ('Tevdi veya Satış Değerlendirmesi', 'Teslim Alınmayan Yat İhtarı') AND nesne_kimligi = $1`, [d.kimlik])).rowCount).toBe(2);
   });
+  it('K28: aşaması Teslim aşamasından geri alınan dosyada eski hazır bildirimi BLD-14, barınma kartı ve 30. gün ihtarı üretmez', async () => {
+    const d = await dosya();
+    // Teslime hazır bildirilmiş, süresi dolmuş, sonra aşaması Uygulama'ya geri alınmış dosya (LGM-2026-12-0166 durumu).
+    await o.sup.query(`UPDATE dosya SET asama = 'Uygulama', teslime_hazir_zamani = now() - interval '40 days', teslim_son_tarihi = current_date - 30 WHERE kimlik = $1`, [d.kimlik]);
+    await teslimIsle(o.db, new Date(Date.now() + 86_400_000));
+    expect((await o.sup.query(`SELECT 1 FROM is_karti WHERE tur IN ('Barınma Gideri', 'Teslim Alınmayan Yat İhtarı') AND nesne_kimligi = $1`, [d.kimlik])).rowCount).toBe(0);
+    expect((await o.sup.query(`SELECT 1 FROM gonderim WHERE olay_anahtari LIKE $1`, [`bld14:${d.kimlik}%`])).rowCount).toBe(0);
+    // Dosya yeniden Teslim aşamasına gelince kurallar eskisi gibi çalışır.
+    await o.sup.query(`UPDATE dosya SET asama = 'Teslim' WHERE kimlik = $1`, [d.kimlik]);
+    await teslimIsle(o.db, new Date(Date.now() + 2 * 86_400_000));
+    expect((await o.sup.query(`SELECT 1 FROM is_karti WHERE tur = 'Barınma Gideri' AND nesne_kimligi = $1`, [d.kimlik])).rowCount).toBe(1);
+  });
   it('tek hatırlatma, sonra onaysız teslim; fotoğraf zorunlu', async () => {
     const d = await dosya(); const ds = await o.gir('ds');
     await o.sup.query(`INSERT INTO teslim_kaydi (dosya_ref, teslim_eden_ref) VALUES ($1,$2)`, [d.kimlik, o.K.ds]);

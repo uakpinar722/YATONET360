@@ -133,7 +133,8 @@ export async function teslimIsle(db: Pool, simdi = new Date()): Promise<number> 
     if (r.dosya_sorumlusu_ref) await kartAc(db, { tur: 'Çalışmayı Başlat', kategori: 'islem', baslik: `${r.dosya_no} · Çalışmaları Başlatınız`, ozet: 'Yasal bekleme süresi sona erdi.', sonZaman: simdi, sahipKullanici: r.dosya_sorumlusu_ref, nesneTuru: 'Dosya', nesneKimligi: r.dosya_ref });
     n++;
   }
-  for (const d of (await db.query(`SELECT d.kimlik, d.dosya_no, d.yazisma_dili, d.teslime_hazir_zamani, d.teslim_son_tarihi, d.vefat_isareti, y.yat_adi, t.telefon, t.eposta FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref LEFT JOIN dosya_tarafi t ON t.dosya_ref = d.kimlik AND t.taraf_rolu = 'Yat Sahibi' AND t.aktif WHERE d.teslim_son_tarihi < $1::date AND NOT EXISTS (SELECT 1 FROM teslim_kaydi k WHERE k.dosya_ref = d.kimlik AND k.durum LIKE 'Teslim Edildi%')`, [istanbulBugun(simdi)])).rows) {
+  // K28: teslim süresi, BLD-14, barınma kartı ve 30/90. gün görevleri yalnız Teslim aşamasındaki dosyada çalışır; aşaması geri alınan dosyada (ör. BLG-3) eski teslime_hazir_zamani yok sayılır.
+  for (const d of (await db.query(`SELECT d.kimlik, d.dosya_no, d.yazisma_dili, d.teslime_hazir_zamani, d.teslim_son_tarihi, d.vefat_isareti, y.yat_adi, t.telefon, t.eposta FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref LEFT JOIN dosya_tarafi t ON t.dosya_ref = d.kimlik AND t.taraf_rolu = 'Yat Sahibi' AND t.aktif WHERE d.teslim_son_tarihi < $1::date AND d.asama = 'Teslim' AND NOT EXISTS (SELECT 1 FROM teslim_kaydi k WHERE k.dosya_ref = d.kimlik AND k.durum LIKE 'Teslim Edildi%')`, [istanbulBugun(simdi)])).rows) {
     if (!(await birKez(db, 'teslim_alinmadi', d.kimlik))) continue;
     const tr = gunAy(d.teslim_son_tarihi);
     if ((d.telefon || d.eposta) && !d.vefat_isareti) await yatTarafinaYaz(db, { olay: `bld14:${d.kimlik}`, kod: 'BLD-14', dil: dilKod(d.yazisma_dili), konu: `${d.dosya_no} Teslim Daveti`, telefon: d.telefon, eposta: d.eposta, alanlar: { Yat: d.yat_adi, Yacht: d.yat_adi, tarih: tr, date: tr, 'bağlantı': '', link: '' } });
@@ -141,7 +142,7 @@ export async function teslimIsle(db: Pool, simdi = new Date()): Promise<number> 
   }
   // YG-550: hazır bildiriminden 30. gün yazılı ihtar görevi ve risk geçişi kaydı; 90. gün tevdi veya satış değerlendirmesi (Hukuk, Risk ve Uyum Direktörü, Dosya Sorumlusuna bilgi).
   for (const [gun, anahtar] of [[30, 'teslim_30'], [90, 'teslim_90']] as const) {
-    for (const d of (await db.query(`SELECT d.kimlik, d.dosya_no, d.dosya_sorumlusu_ref, y.yat_adi FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref WHERE d.teslime_hazir_zamani <= $1::timestamptz - make_interval(days => $2) AND NOT EXISTS (SELECT 1 FROM teslim_kaydi k WHERE k.dosya_ref = d.kimlik AND k.durum LIKE 'Teslim Edildi%')`, [simdi, gun])).rows) {
+    for (const d of (await db.query(`SELECT d.kimlik, d.dosya_no, d.dosya_sorumlusu_ref, y.yat_adi FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref WHERE d.teslime_hazir_zamani <= $1::timestamptz - make_interval(days => $2) AND d.asama = 'Teslim' AND NOT EXISTS (SELECT 1 FROM teslim_kaydi k WHERE k.dosya_ref = d.kimlik AND k.durum LIKE 'Teslim Edildi%')`, [simdi, gun])).rows) {
       if (!(await birKez(db, anahtar, d.kimlik))) continue;
       const hud = await rolId(db, 'Hukuk, Risk ve Uyum Direktörü');
       if (gun === 30) {
