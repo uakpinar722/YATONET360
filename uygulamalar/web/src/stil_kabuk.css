@@ -2985,11 +2985,11 @@ body.ib-var main { padding-bottom: 72px; }
 .ib-fazla { align-self: flex-end; background: #fff; border-radius: 8px; padding: 6px 10px; box-shadow: 0 2px 8px rgba(22, 36, 66, .12); }
 @keyframes ib-gel { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
 @media (max-width: 760px) {
-  /* K33 (U1-076): telefonda alt menünün hemen üstünde küçük sayaç rozeti (sayı + Yeni İş); dokununca liste rozetin üstünde açılır. Üst alan, alt menü ve içerik örtülmez. */
-  .is-bildirim-yigin { right: 8px; left: auto; bottom: calc(var(--alt-menu-h, 64px) + 8px); max-width: calc(100vw - 16px); gap: 6px; }
+  /* K35 (U1-021): telefonda rozet yüzen değil, sayfanın en üstünde akış içinde durur (sayı + Yeni İş); dokununca liste hemen altında açılır. Hiçbir düğmenin ve alt menünün üstüne binmez. */
+  .is-bildirim-yigin { position: static; align-items: flex-start; max-width: none; gap: 6px; margin: 0 0 12px; }
   .ib-hap { padding: 6px 12px; font-size: 13px; }
-  .ib-liste { width: calc(100vw - 16px); max-height: 60vh; }
-  body.ib-var main { padding-bottom: 48px; }
+  .ib-liste { order: 0; width: 100%; max-height: none; overflow: visible; }
+  body.ib-var main { padding-bottom: 0; }
   .is-gitti { bottom: auto; top: 12px; animation: none; }
 }
 
