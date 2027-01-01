@@ -1013,7 +1013,7 @@ export function kalanYollari(s: FastifyInstance, b: Baglam) {
   // YK-1: oneriVerir, satırın sahibi olan önerici rolde olanda doğrudur (POST /parametre/:kod ile aynı denetim).
   s.get('/parametreler', oturumlu, async (i, y) => (await parametreci(i.oturum!.kullanici)) ? await Promise.all((await b.db.query(`SELECT p.kod, p.deger, p.aciklama, to_char(p.gecerlilik, 'DD.MM.YYYY') yururluk,
       (SELECT to_char(g.zaman AT TIME ZONE 'Europe/Istanbul', 'DD.MM.YYYY') FROM parametre_gecmisi g WHERE g.kod = p.kod ORDER BY g.zaman DESC LIMIT 1) son_degisiklik
-    FROM sistem_parametresi p WHERE p.kod NOT IN ('fiyat_katsayisi', 'ara_kademesiz_donem') ORDER BY p.kod`)).rows.map((r) => ({ ...r, sahip: HIZMET_PARAMETRESI.test(r.kod) ? 'Teknik ve Operasyon Direktörü' : TID, onaylayan: 'Genel Müdür Yardımcısı uygun görüşüyle CEO' })).map(async (r) => ({ ...r, oneriVerir: await parametreOnerir(i.oturum!.kullanici, r.kod) }))) : yok(y));
+    FROM sistem_parametresi p WHERE p.kod NOT IN ('fiyat_katsayisi', 'ara_kademesiz_donem', 'kapasite_ds', 'kapasite_tu', 'kapasite_saha') ORDER BY p.kod`)).rows.map((r) => ({ ...r, sahip: HIZMET_PARAMETRESI.test(r.kod) ? 'Teknik ve Operasyon Direktörü' : TID, onaylayan: 'Genel Müdür Yardımcısı uygun görüşüyle CEO' })).map(async (r) => ({ ...r, oneriVerir: await parametreOnerir(i.oturum!.kullanici, r.kod) }))) : yok(y));
   // YG-176 (KS-8): Ara Kademesiz Dönemi yalnız CEO açar ve kapatır; her değişiklik gerekçeyle geçmişe yazılır.
   s.get('/ara-kademesiz-donem', oturumlu, async (i, y) => {
     if (!(await parametreci(i.oturum!.kullanici))) return yok(y);
@@ -1032,7 +1032,7 @@ export function kalanYollari(s: FastifyInstance, b: Baglam) {
   s.post('/parametre/:kod', oturumlu, async (i, y) => {
     const o = i.oturum!; const { kod } = i.params as { kod: string }; const g = (i.body ?? {}) as { deger?: number | null; gerekce?: string };
     if (!(await parametreci(o.kullanici))) return yok(y);
-    if (kod === 'fiyat_katsayisi' || kod === 'ara_kademesiz_donem') return yok(y);
+    if (kod === 'fiyat_katsayisi' || kod === 'ara_kademesiz_donem' || kod.startsWith('kapasite_')) return yok(y); // KPS-1 (K35): kapasite sınırları ekrandan değişmez
     if (!g.gerekce?.trim()) return y.code(400).send({ hata: 'Değişiklik gerekçesini yazmanızı rica ederiz.' });
     if (g.deger !== null && g.deger !== undefined && !(Number(g.deger) >= 0)) return y.code(400).send({ hata: 'Değer geçersizdir.' });
     { const sn = PARAMETRE_SINIRI[kod]; if (sn && !(Number.isInteger(Number(g.deger)) && Number(g.deger) >= sn.alt && Number(g.deger) <= sn.ust)) return y.code(400).send({ hata: `Değer ${sn.alt} ile ${sn.ust} arasında tam sayı olmalıdır.` }); } // NKT-K1 A

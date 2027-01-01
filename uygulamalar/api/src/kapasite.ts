@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool } from 'pg';
-import { KAPASITE, kapasiteYuku } from './dosya.js';
+import { KAPASITE, kapasiteSiniri, kapasiteYuku } from './dosya.js';
 import { firmaAdiGorur } from './is_gorunumu.js';
 import { tamOturumGerekli, type Baglam } from './kimlik.js';
 import { ETKIN_ROL_ATAMASI, onizlemeDegil } from './etkin_rol.js';
@@ -18,7 +18,7 @@ export async function kapasiteAnalizi(db: Pool, adGorur: boolean) {
   const personel = [];
   for (const rol of Object.keys(KAPASITE)) {
     for (const p of (await db.query(`SELECT DISTINCT h.kimlik, h.ad_soyad FROM kullanici_hesabi h JOIN rol_atamasi a ON a.kullanici_ref = h.kimlik AND a.atama_durumu = 'Aktif' AND ${onizlemeDegil('a.kullanici_ref')} JOIN rol r ON r.kimlik = a.rol_ref WHERE r.rol_adi = $1 AND h.hesap_durumu = 'Aktif' ORDER BY h.ad_soyad`, [rol])).rows) {
-      const yuk = await kapasiteYuku(db, p.kimlik, rol); const esik = KAPASITE[rol]!;
+      const yuk = await kapasiteYuku(db, p.kimlik, rol); const esik = (await kapasiteSiniri(db, rol))!;
       const x = (await db.query(`SELECT
           (SELECT count(DISTINCT d.kimlik)::int FROM dosya_ekibi_atamasi e JOIN dosya d ON d.kimlik = e.dosya_ref WHERE e.kullanici_ref = $1 AND e.bitis_zamani IS NULL AND d.statu = ANY($2) AND d.oncelik IN ('Kritik', 'Yüksek')) kritik,
           (SELECT round(avg(d.zorluk_katsayisi)::numeric, 2) FROM dosya_ekibi_atamasi e JOIN dosya d ON d.kimlik = e.dosya_ref WHERE e.kullanici_ref = $1 AND e.bitis_zamani IS NULL AND d.statu = ANY($2)) zorluk,

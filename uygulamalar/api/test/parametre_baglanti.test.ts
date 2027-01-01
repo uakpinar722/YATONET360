@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { sahaSorumlusuGerekceleri } from '../src/dosya.js';
+import { kapasiteSiniri, sahaSorumlusuGerekceleri } from '../src/dosya.js';
 import { siparisZinciri } from '../src/idari_talep.js';
 import { readFileSync } from 'node:fs';
 import { nakitHaftaSayisi, nakitSenaryosu, nakitTahmini } from '../src/nakit_karlilik.js';
@@ -12,6 +12,19 @@ afterAll(async () => { await o.kapat(); });
 const ayarla = (kod: string, deger: number) => o.sup.query(`UPDATE sistem_parametresi SET deger = $2 WHERE kod = $1`, [kod, deger]);
 
 describe('parametre ile davranış bağı (DNT-98)', () => {
+  it('KPS-1 (K35): kapasite sınırları parametreden okunur; satır yoksa ya da geçersizse bugünkü değer geçerli, parametre ekranında listelenmez', async () => {
+    expect(await kapasiteSiniri(o.db, 'Teknik Uzman')).toBe(15);
+    expect(await kapasiteSiniri(o.db, 'Dosya Sorumlusu')).toBe(25);
+    expect(await kapasiteSiniri(o.db, 'Saha Koordinatörü')).toBe(3);
+    try {
+      await ayarla('kapasite_tu', 60);
+      expect(await kapasiteSiniri(o.db, 'Teknik Uzman')).toBe(60);
+      expect(await kapasiteSiniri(o.db, 'Sorumlu Teknik Uzman (Koordinatör)')).toBe(60);
+      await ayarla('kapasite_tu', 0); // geçersiz değer: bugünkü sınır geçerli
+      expect(await kapasiteSiniri(o.db, 'Teknik Uzman')).toBe(15);
+    } finally { await o.sup.query(`INSERT INTO sistem_parametresi (kod, deger, aciklama) VALUES ('kapasite_tu', 15, 'KPS-1') ON CONFLICT (kod) DO UPDATE SET deger = 15`); }
+    expect(readFileSync(new URL('../src/kalan.ts', import.meta.url), 'utf8')).toContain("'kapasite_ds', 'kapasite_tu', 'kapasite_saha') ORDER BY p.kod");
+  });
   it('Saha Koordinatörü eşiği parametreden okunur', async () => {
     const d = await o.dosyaAc();
     await o.sup.query(`UPDATE dosya SET oncelik = 'Normal' WHERE kimlik = $1`, [d.kimlik]);

@@ -200,10 +200,10 @@ export function isGorunumuYollari(s: FastifyInstance, b: Baglam) {
     const o = i.oturum!;
     const v = (await b.db.query(`SELECT r.rol_adi FROM vekalet v JOIN rol r ON r.kimlik = v.rol_ref WHERE v.vekil_ref = $1 AND v.durum = 'Aktif' AND NOT v.yalniz_hazirlik AND v.baslangic_tarihi <= current_date AND v.bitis_tarihi >= current_date`, [o.kullanici])).rows.map((r) => r.rol_adi as string);
     if (!v.includes('Operasyon Müdürü') && !v.includes('Teknik Müdür')) return {};
-    const { kapasiteYuku, KAPASITE } = await import('./dosya.js');
+    const { kapasiteYuku, kapasiteSiniri } = await import('./dosya.js');
     const ekip = async (rol: string) => {
       const l = (await b.db.query(`SELECT DISTINCT h.kimlik, h.ad_soyad ad FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE a.atama_durumu = 'Aktif' AND ${onizlemeDegil('a.kullanici_ref')} AND r.rol_adi = $1 AND h.hesap_durumu = 'Aktif' AND h.kimlik <> $2 AND NOT EXISTS (SELECT 1 FROM vekalet v WHERE v.asil_ref = h.kimlik AND v.durum = 'Aktif' AND v.baslangic_tarihi <= current_date AND v.bitis_tarihi >= current_date)` /* R01: vekâlet bırakan (izinli) asıl, dosya rolüne önerilmez */, [rol, o.kullanici])).rows as { kimlik: string; ad: string; yuk: number; ust: number | null }[];
-      for (const e of l) { e.yuk = Number(await kapasiteYuku(b.db, e.kimlik, rol)); e.ust = KAPASITE[rol] ?? null; }
+      for (const e of l) { e.yuk = Number(await kapasiteYuku(b.db, e.kimlik, rol)); e.ust = (await kapasiteSiniri(b.db, rol)) ?? null; }
       return l.sort((a, c) => a.yuk - c.yuk || a.ad.localeCompare(c.ad, 'tr'));
     };
     const oneri = (l: { kimlik: string; yuk: number; ust: number | null }[]) => l.find((e) => e.ust === null || e.yuk < e.ust)?.kimlik ?? null;
@@ -234,7 +234,7 @@ export function isGorunumuYollari(s: FastifyInstance, b: Baglam) {
     if (mudur) mudahale.push(...(await b.db.query(`SELECT d.dosya_no || ' · ' || g.kayit_no || ' · ' || coalesce(g.sikayet_konusu, '') baslik, g.yanit_son::text son_zaman, 'Önemli Şikâyet' tur FROM garanti_sikayet g JOIN dosya d ON d.kimlik = g.dosya_ref
       WHERE g.statu <> 'Kapalı' AND g.oncelik IN ('Kritik', 'Yüksek') AND EXISTS (SELECT 1 FROM unnest(g.kayit_turu) x WHERE x ILIKE 'şik%' OR x ILIKE 'Şik%') ORDER BY g.olusturma_zamani LIMIT 20`)).rows);
     const ekip = (await b.db.query(`SELECT DISTINCT h.kimlik, h.ad_soyad FROM rol_atamasi a JOIN rol r ON r.kimlik = a.rol_ref JOIN kullanici_hesabi h ON h.kimlik = a.kullanici_ref WHERE a.atama_durumu = 'Aktif' AND ${onizlemeDegil('a.kullanici_ref')} AND r.rol_adi = 'Dosya Sorumlusu' AND h.hesap_durumu = 'Aktif' ORDER BY h.ad_soyad`)).rows;
-    const { kapasiteYuku, KAPASITE } = await import('./dosya.js'); const ust = KAPASITE['Dosya Sorumlusu'] ?? 25;
+    const { kapasiteYuku, kapasiteSiniri } = await import('./dosya.js'); const ust = (await kapasiteSiniri(b.db, 'Dosya Sorumlusu')) ?? 25;
     for (const e of ekip) e.yuk = await kapasiteYuku(b.db, e.kimlik, 'Dosya Sorumlusu');
     const dolu = ekip.filter((e) => e.yuk >= ust * 0.8); const bos = ekip.filter((e) => e.yuk <= ust * 0.5).sort((a, c) => a.yuk - c.yuk);
     const oneri = dolu.length && bos.length ? `${dolu.map((e) => e.ad_soyad).join(', ')} kapasitesinin %80'ine ulaştı; yeni dosyalar ${bos.slice(0, 2).map((e) => e.ad_soyad).join(', ')} üzerinden dengelenebilir (öneri Operasyon Müdürüne).` : null;

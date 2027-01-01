@@ -46,6 +46,14 @@ const EKIP: Record<string, { rol: string; izin: string; tekil: boolean }> = {
 };
 /** YG-146, YG-958: kapasite eşikleri; Saha Koordinatöründe dosya sayısı, diğerlerinde zorluk katsayıları toplamı. */
 export const KAPASITE: Record<string, number> = { 'Dosya Sorumlusu': 25, 'Teknik Uzman': 15, 'Sorumlu Teknik Uzman (Koordinatör)': 15, 'Saha Koordinatörü': 3 };
+/** KPS-1 (K35): sınır sistem_parametresi'nden okunur (kapasite_ds, kapasite_tu, kapasite_saha; ekranda listelenmez). Satır yoksa KAPASITE'deki değer geçerlidir. */
+const KAPASITE_PARAM: Record<string, string> = { 'Dosya Sorumlusu': 'kapasite_ds', 'Teknik Uzman': 'kapasite_tu', 'Sorumlu Teknik Uzman (Koordinatör)': 'kapasite_tu', 'Saha Koordinatörü': 'kapasite_saha' };
+export const KAPASITE_PARAMETRELERI = ['kapasite_ds', 'kapasite_tu', 'kapasite_saha'];
+export async function kapasiteSiniri(db: Db, rol: string): Promise<number | undefined> {
+  const v = KAPASITE[rol]; const kod = KAPASITE_PARAM[rol]; if (v === undefined || !kod) return v;
+  const d = (await db.query(`SELECT deger FROM sistem_parametresi WHERE kod = $1`, [kod])).rows[0]?.deger;
+  const n = d == null ? NaN : Number(d); return n > 0 ? n : v;
+}
 const KAPASITE_GRUP: Record<string, string[]> = { 'Dosya Sorumlusu': ['Dosya Sorumlusu'], 'Teknik Uzman': ['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)'], 'Sorumlu Teknik Uzman (Koordinatör)': ['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)'], 'Saha Koordinatörü': ['Saha Koordinatörü'] };
 
 /** DNT-20b: üst makama çıkan atamada görevin açıldığı kart türü (mevcut atama kartları; kart, atama yapılınca kapanır). */
@@ -636,8 +644,8 @@ export async function ekipAtamaUygula(c: PoolClient, id: string, g: { kullanici:
   }
   if (g.rol === 'Teknik Uzman' || g.rol === 'Sorumlu Teknik Uzman (Koordinatör)') if (await boyGovdeEksik(c, id)) return { kod: 409, hata: 'Teknik Uzman ataması için önce boy ve gövde malzemesi bilgisini tamamlamanızı rica ederiz.', islem: 'Yat Bilgisini Tamamla', hedef: 'y-b' }; // YG-1386
   // F3: ekip önerisi gönderilirken yalnız denetlenir (yazım ve bildirim yok); kapasitesi dolu kişi öneriye de konmaz. Atama, öneri onaylanınca yazılır.
-  if (secenek.yalnizDenetim) { const sn = KAPASITE[g.rol]; if (sn && (await kapasiteYuku(c, g.kullanici, g.rol)) + Number(d.zorluk_katsayisi) > sn && !(await c.query(`SELECT 1 FROM olaganustu_donem WHERE bitis IS NULL LIMIT 1`)).rowCount) return dur(409, 'Kişinin kapasitesi doludur; başka birini seçiniz.'); return { uyari: null }; }
-  const sinir = KAPASITE[g.rol!]; let uyari: string | null = null;
+  if (secenek.yalnizDenetim) { const sn = await kapasiteSiniri(c, g.rol); if (sn && (await kapasiteYuku(c, g.kullanici, g.rol)) + Number(d.zorluk_katsayisi) > sn && !(await c.query(`SELECT 1 FROM olaganustu_donem WHERE bitis IS NULL LIMIT 1`)).rowCount) return dur(409, 'Kişinin kapasitesi doludur; başka birini seçiniz.'); return { uyari: null }; }
+  const sinir = await kapasiteSiniri(c, g.rol!); let uyari: string | null = null;
   if (sinir) {
     await c.query(`SELECT pg_advisory_xact_lock(hashtext('kapasite:' || $1))`, [g.kullanici]); // DNT-44: aynı kişinin iki dosyaya eşzamanlı ataması sınırı aşmasın
     const yuk = await kapasiteYuku(c, g.kullanici, g.rol!);
@@ -1163,7 +1171,7 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     const t = EKIP[rol]!;
     const sahipler = await rolSahipleri(b.db, await rolId(b.db, t.rol));
     const satir = [];
-    const sinir = KAPASITE[rol];
+    const sinir = await kapasiteSiniri(b.db, rol);
     for (const k of sahipler) {
       if (yd && !(await (await import('./ik.js')).yurtDisiUygunMu(b.db, k))) continue; // D-025
       const h = (await b.db.query(`SELECT ad_soyad FROM kullanici_hesabi WHERE kimlik = $1`, [k])).rows[0];
