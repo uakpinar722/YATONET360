@@ -17,6 +17,6 @@ export async function ilerlemeRaporuPdf(db: Db, dosya: string): Promise<{ pdf: B
     { baslik: 'Doğrulanmış İlerleme Kayıtları', tur: 'tablo', sutunlar: [{ ad: 'Tarih' }, { ad: 'İş Emri No' }, { ad: 'Açıklama' }], satirlar: kayitlar.length ? kayitlar.map((x) => [gunAy(x.zaman), x.is_emri_no, x.aciklama]) : [['---', '---', 'Doğrulanmış ilerleme kaydı bulunmamaktadır.']] },
   ];
   const no = `${d.dosya_no}-IR`;
-  const pdf = await pdfUret({ ad: 'İlerleme Raporu', kod: 'RP-RAP-001', no, dosyaNo: d.dosya_no, yat: d.yat_adi, tarih: gunAy(new Date()), surum: 'Rev.0', dil: 'tr', rapor: true, bolumler });
+  const pdf = await pdfUret({ ad: 'İlerleme Raporu', kod: 'RP-RAP-001', no, dosyaNo: d.dosya_no, yat: d.yat_adi, tarih: gunAy(new Date()), surum: 'Rev.0', dil: 'tr', rapor: true, kase: true, bolumler }); // DSY-1: LGM raporu, mühürlü
   return { pdf, dosyaAdi: `${no}.pdf` };
 }

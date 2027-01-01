@@ -42,7 +42,7 @@ export interface BelgeTanim {
   isaret?: string;
   matbuBas?: string[]; bolumler: Bolum[]; matbuSon?: string[];
   onay?: { rol: string; zaman: string; kanal: string; kod?: string };
-  /** LGM'nin düzenlediği belgede kaşe; sözleşmelerde kullanılmaz (CEO 09.11). */
+  /** LGM'nin düzenlediği belgede kaşe; sözleşmelerde kullanılmaz (CEO 09.11). DSY-1: iç kayıtta ve damgalı (GEÇERSİZ) belgede istense de basılmaz. */
   kase?: boolean;
   /** YG-720: belgeye özgü kimlik bandı alanları. */
   bandEk?: { et: string; deger: string }[];
@@ -68,17 +68,22 @@ function stil(t: BelgeTanim, kapak: boolean) {
    * SCMS sağda, aynı yükseklikte ve dikey ortalı); en altta tek satır küçük gri yazı: solda şirket unvanı · web · telefon · MERSİS · Ticaret Sicil, sağda Sayfa n / N.
    * YATONET 360 logosu alt bilgiden kalktı. Bütün kenar kutuları aynı yazı ailesini (Calibri) ve aynı küçük punto düzenini kullanır.
    */
-  const alt = `${UNVAN}${altBilgiEki ? ` · ${altBilgiEki}` : ''}`;
+  // DSY-1: antetli kâğıttaki gibi iki satır; üstte unvan, altta iletişim ve sicil. Her parça kendi içinde bölünmez (ör. "MERSİS:" ile numara aynı satırda).
+  const alt = `${UNVAN}${altBilgiEki ? `\n${altBilgiEki.split(' · ').map((x) => x.replace(/ /g, ' ')).join(' · ')}` : ''}`;
   const isaret = t.isaret ?? '';
   const damga = pdfUretimDamgasi(gorsel('uygulamalar/web/public/yatonet.png'), t.dil);
   const SOL_ORAN = 0.84; // sol alt kutu 149,5 mm (şerit + unvan satırı), sağ alt kutu 28,5 mm (SCMS + sayfa no)
   const serit = pdfSeritParcalari(178, SOL_ORAN, new Date(), false); // çizgi kenar kutusunun üst kenarı (aşağıda)
-  const satir = 3.4; // alt yazı satırı (7 pt) yüksekliği, mm
+  const satir = 3.2; // alt yazı satırı (6,5 pt) yüksekliği, mm
   const altKenar = (serit.boyMm + 2 + satir * 2 + 3).toFixed(1); // şerit + aralık + en çok iki satır unvan + alt boşluk
   const yazi = 'font-family: Calibri, Carlito, Arial, sans-serif;';
-  const ustOrtak = `${yazi} font-size: 8pt; line-height: 1.35; color: #A6743E; border-bottom: .5pt solid #D9C7AE; vertical-align: bottom; padding-bottom: 2.2pt; margin-bottom: 3mm;`;
+  /*
+   * DSY-1 (CEO 01.01.2027, K26): kurumsal kimlik 03_Renkler ve 04_Yazi_Tipleri'ne göre; açık zeminde küçük yazı bronz olmaz (lacivert veya gri),
+   * bronz yalnız çizgi ve şeritte; çizgi #D6D2CB, açık zemin #F9F7F3; alt bilgi 6,5 pt.
+   */
+  const ustOrtak = `${yazi} font-size: 7.5pt; line-height: 1.35; color: #6B6B6B; border-bottom: .5pt solid #D6D2CB; vertical-align: bottom; padding-bottom: 2.2pt; margin-bottom: 3mm;`;
   const ustSag = `@top-right { content: "${css(isaret)}${isaret ? '\\A ' : ''}" url("${damga}"); white-space: pre; ${ustOrtak} text-align: right; width: 45%; }`;
-  const altOrtak = `${yazi} font-size: 7pt; line-height: ${satir}mm; color: #6B7280; vertical-align: top; margin-top: 2mm; border-top: .7pt solid #A6743E;`;
+  const altOrtak = `${yazi} font-size: 6.5pt; line-height: ${satir}mm; color: #6B6B6B; vertical-align: top; margin-top: 2mm; border-top: .7pt solid #A6743E;`;
   return `
 @page { size: A4; margin: 21mm 16mm ${altKenar}mm;
   @top-left { content: "${css(ust)}\\A ${css(sag)}"; white-space: pre; ${ustOrtak} width: 55%; }
@@ -88,46 +93,61 @@ function stil(t: BelgeTanim, kapak: boolean) {
 }
 @page :first { @top-left { content: none; border: 0; } @top-right { border: 0; } /* ilk sayfada gövdedeki başlık çizgisi yeterli */ ${kapak ? `@top-right { content: none; border: 0; } @bottom-left { content: url("${serit.sol}"); border-top: .7pt solid #A6743E; } @bottom-right { content: url("${serit.sag}"); border-top: .7pt solid #A6743E; }` : ''} }
 `+`* { box-sizing: border-box; }
-body { margin: 0; font: 10.5pt/1.35 Calibri, Carlito, Arial, sans-serif; color: #162442; background: #fff; }
-h1, .kapak h1 { font-family: Cambria, Caladea, Georgia, serif; font-weight: 400; }
-.bas { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 1.2pt solid #A6743E; padding-bottom: 3pt; }
-.bas img { height: 13mm; }
-.bas h1 { font-size: 19pt; margin: 0; text-align: right; }
-.bas .kod { font-size: 9pt; color: #A6743E; text-align: right; }
-.ic { margin-top: 3mm; padding: 1.5mm; text-align: center; font-weight: 700; color: #B3261E; border: .6pt solid #B3261E; }
-table { width: 100%; border-collapse: collapse; margin-top: 4mm; }
-table.band { margin-top: 5mm; }
-table.fotolar td { width: 50%; border: .5pt solid #D9D4CC; padding: 2mm; text-align: center; vertical-align: top; page-break-inside: avoid; } table.fotolar img { max-width: 100%; max-height: 70mm; } table.fotolar .bos { height: 40mm; line-height: 40mm; color: #5A6478; }
-table.gorsel td { border: .5pt solid #D9D4CC; padding: 3mm; text-align: center; } table.gorsel img { max-width: 100%; max-height: 150mm; } .altyazi { font-size: 8.5pt; color: #5A6478; margin-top: 2mm; }
-.band td { border: .5pt solid #D9D4CC; border-top: 1.5pt solid #A6743E; background: #F7F5F1; padding: 3pt 6pt; }
-.band b { display: block; font-size: 11pt; margin-top: 1pt; }
+body { margin: 0; font: 10.5pt/1.38 Calibri, Carlito, Arial, sans-serif; color: #262626; background: #fff; hyphens: manual; -webkit-hyphens: manual; overflow-wrap: break-word; }
+p { orphans: 3; widows: 3; }
+h1, h2 { font-family: Cambria, Caladea, Georgia, serif; font-weight: 400; color: #162442; }
+/* Başlık ızgarası: logo solda özgün oranında (yükseklik sabit, genişlik otomatik), başlık sağda; ikisi aynı taban çizgisine oturur. */
+.bas { display: grid; grid-template-columns: auto 1fr; column-gap: 10mm; align-items: end; border-bottom: 1.2pt solid #A6743E; padding-bottom: 3mm; }
+.bas img { display: block; height: 14mm; width: auto; max-width: 72mm; object-fit: contain; }
+.bas .bs { text-align: right; }
+.bas h1 { font-size: 20pt; line-height: 1.1; margin: 0; }
+.bas .kod { font-size: 8pt; color: #162442; letter-spacing: .6pt; margin-top: 1.2mm; }
+.ic { margin-top: 3mm; padding: 1.5mm; text-align: center; font-weight: 700; color: #B3261E; border: .6pt solid #B3261E; letter-spacing: .6pt; }
+.gecersiz { margin-top: 3mm; padding: 1.8mm; text-align: center; font-weight: 700; color: #B3261E; border: 1.4pt solid #B3261E; letter-spacing: .6pt; }
+table { width: 100%; border-collapse: collapse; margin-top: 4.5mm; }
+table.kisa { break-inside: avoid; }
+table.band { margin-top: 4mm; }
+table.fotolar td { width: 50%; border: .5pt solid #D6D2CB; padding: 2mm; text-align: center; vertical-align: top; page-break-inside: avoid; } table.fotolar img { max-width: 100%; max-height: 70mm; } table.fotolar .bos { height: 40mm; line-height: 40mm; color: #6B6B6B; }
+table.gorsel { break-inside: avoid; } table.gorsel td { border: .5pt solid #D6D2CB; padding: 3mm; text-align: center; } table.gorsel img { max-width: 100%; max-height: 150mm; } .altyazi { font-size: 8.5pt; color: #6B6B6B; margin-top: 2mm; }
+.band td { border: .5pt solid #D6D2CB; border-top: 1.5pt solid #A6743E; background: #F9F7F3; padding: 3pt 6pt; }
+.band b { display: block; font-size: 11pt; margin-top: 1pt; color: #162442; }
 .et { font-size: 8pt; color: #6B6B6B; }
 tr { break-inside: avoid; }
 thead { display: table-header-group; }
-th.kb { background: #F7F5F1; border: .5pt solid #D9D4CC; border-top: 1.5pt solid #A6743E; padding: 4pt 6pt; font-size: 9.5pt; font-weight: 700; text-align: left; letter-spacing: .03em; }
-th.su { font-size: 8.5pt; font-weight: 400; color: #6B6B6B; border: .5pt solid #D9D4CC; padding: 3pt 5pt; }
-td.h { border: .5pt solid #D9D4CC; padding: 3pt 5pt; font-size: 10pt; vertical-align: middle; }
-td.a { border: .5pt solid #D9D4CC; padding: 3pt 6pt; vertical-align: top; }
+th.kb { background: #F9F7F3; border: .5pt solid #D6D2CB; border-top: 1.5pt solid #A6743E; padding: 4pt 6pt; font-size: 9.5pt; font-weight: 700; color: #162442; text-align: left; letter-spacing: .6pt; }
+th.su { font-size: 8.5pt; font-weight: 400; color: #6B6B6B; border: .5pt solid #D6D2CB; border-bottom: .9pt solid #CFC6B8; padding: 3pt 5pt; }
+td.h { border: .5pt solid #D6D2CB; padding: 3pt 5pt; font-size: 10pt; vertical-align: middle; }
+/* Zebra: veri tablolarında çift satırlar açık zeminli; renkli durum hücreleri kendi rengini korur. */
+tr.z td.h:not(.yesil):not(.sari):not(.turuncu):not(.kirmizi) { background: #F9F7F3; }
+td.a { border: .5pt solid #D6D2CB; padding: 3pt 6pt; vertical-align: top; }
 td.a .d { font-size: 10.5pt; }
 td.a.uzun .d, .metin { text-align: justify; }
-td.metin { border: .5pt solid #D9D4CC; padding: 5pt 6pt; }
+td.metin { border: .5pt solid #D6D2CB; padding: 5pt 6pt; }
 tr.mt { break-inside: auto; }
-.sol { text-align: left; } .ort { text-align: center; } .sag { text-align: right; }
+.sol { text-align: left; } .ort { text-align: center; } .sag { text-align: right; font-variant-numeric: tabular-nums; }
+td.h.sag { white-space: nowrap; }
 .yesil { background: #DDEFE2; } .sari { background: #FBF2CC; } .turuncu { background: #FBE3CC; } .kirmizi { background: #F7D9D6; }
-td.top { border: .5pt solid #D9D4CC; padding: 3pt 5pt; text-align: right; }
-tr.ana td { background: #F7F5F1; font-weight: 700; border-top: 1.2pt solid #A6743E; font-size: 11pt; }
-.matbu { margin-top: 3mm; text-align: justify; break-inside: avoid; }
-.matbu.son { font-size: 9.5pt; color: #333; }
-.kase { margin-top: 3mm; text-align: right; break-inside: avoid; }
-.kase img { width: 55mm; }
+td.top { border: .5pt solid #D6D2CB; padding: 3pt 5pt; text-align: right; font-variant-numeric: tabular-nums; }
+tr.ana td { background: #F0E4D4; font-weight: 700; color: #162442; border-top: 1.2pt solid #A6743E; font-size: 11pt; }
+.matbu { margin: 3mm 0 0; text-align: justify; break-inside: avoid; }
+.matbu.son { font-size: 9.5pt; color: #262626; }
+/* DSY-1: mühür en sonda, sağa yaslı, 42 mm, döndürülmeden; son paragrafın (yoksa onay kaydının) sağında, onunla aynı kesilmez blokta durur. */
+.kapanis { display: flex; align-items: center; column-gap: 8mm; margin-top: 3mm; break-inside: avoid; page-break-inside: avoid; }
+.kapanis > :first-child { flex: 1; margin-top: 0; }
+.kapanis > table:first-child { margin-top: 0; }
+.kase { margin-top: 4mm; display: flex; justify-content: flex-end; break-inside: avoid; page-break-inside: avoid; }
+.kapanis .kase { margin-top: 0; flex: none; }
+.kase img { display: block; width: 42mm; height: auto; }
 .kapak { break-after: page; height: ${(297 - 21 - Number(altKenar) - 1).toFixed(1)}mm; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
-.kapak .lg { height: 22mm; }
-.kapak .si { width: 120mm; margin: 14mm 0; }
-.kapak h1 { font-size: 26pt; margin: 0 0 4mm; }
-.kapak .bl { font-size: 11pt; line-height: 1.7; }
+.kapak .lg { height: 20mm; width: auto; }
+.kapak .si { width: 110mm; height: auto; margin: 16mm 0 14mm; }
+.kapak h1 { font-size: 26pt; line-height: 1.15; margin: 0; }
+.kapak .cz { width: 28mm; border-top: 1.2pt solid #A6743E; margin: 5mm 0; }
+.kapak .bl { font-size: 11pt; line-height: 1.7; color: #262626; }
+.kapak .bl .kd { color: #162442; letter-spacing: .6pt; font-size: 9.5pt; }
 .toc { break-after: page; }
-.toc h2 { font-family: Cambria, Caladea, Georgia, serif; font-weight: 400; font-size: 17pt; border-bottom: 1.2pt solid #A6743E; padding-bottom: 3pt; }
-.toc div { display: flex; justify-content: space-between; padding: 2pt 0; border-bottom: .4pt dotted #D9D4CC; }
+.toc h2 { font-size: 17pt; border-bottom: 1.2pt solid #A6743E; padding-bottom: 3pt; margin: 0 0 3mm; }
+.toc div { display: flex; justify-content: space-between; padding: 2.5pt 0; border-bottom: .4pt dotted #D6D2CB; }
 `;
 }
 
@@ -149,7 +169,7 @@ const SAG = /(Tutar|Fiyat|Miktar|EUR|TL|Amount|Price|Qty|Quantity)/i;
 const hizaBul = (s: { ad: string; hiza?: Hiza }): Hiza => s.hiza ?? (ORTA.test(s.ad.trim()) ? 'ort' : SAG.test(s.ad) ? 'sag' : 'sol');
 function bolumHtml(t: BelgeTanim, bolumler: Bolum[], b: Bolum, yalnizIlk = false): string {
   const ad = k(bolumAdi(t, bolumler, b));
-  if (b.tur === 'metin') return `<table><thead><tr><th class="kb">${ad}</th></tr></thead><tbody><tr class="mt"><td class="metin">${k(yalnizIlk ? b.metin.slice(0, 40) : b.metin)}</td></tr></tbody></table>`;
+  if (b.tur === 'metin') return `<table${b.metin.length <= 700 ? ' class="kisa"' : ''}><thead><tr><th class="kb">${ad}</th></tr></thead><tbody><tr class="mt"><td class="metin">${k(yalnizIlk ? b.metin.slice(0, 40) : b.metin)}</td></tr></tbody></table>`;
   if (b.tur === 'fotolar') {
     const h = (x: { src: string | null; altyazi: string } | undefined) => (x ? `<td>${x.src ? `<img src="${x.src}" alt="${k(x.altyazi)}">` : '<div class="bos">---</div>'}<div class="altyazi">${k(x.altyazi)}</div></td>` : '<td></td>');
     const satir: string[] = []; for (let n = 0; n < b.ogeler.length; n += 2) satir.push(`<tr>${h(b.ogeler[n])}${h(b.ogeler[n + 1])}</tr>`);
@@ -160,8 +180,8 @@ function bolumHtml(t: BelgeTanim, bolumler: Bolum[], b: Bolum, yalnizIlk = false
     const n = b.sutunlar.length;
     const satirlar = yalnizIlk ? b.satirlar.slice(0, 1) : b.satirlar;
     const top = yalnizIlk ? [] : b.toplamlar ?? [];
-    return `<table><thead><tr><th class="kb" colspan="${n}">${ad}</th></tr><tr>${b.sutunlar.map((s) => `<th class="su ${hizaBul(s)}">${k(s.ad)}</th>`).join('')}</tr></thead><tbody>${
-      satirlar.map((r) => `<tr>${r.map((h, i) => hucre(h, b.sutunlar[i] ? hizaBul(b.sutunlar[i]!) : undefined)).join('')}</tr>`).join('')}${
+    return `<table${satirlar.length + top.length <= 6 ? ' class="kisa"' : ''}><thead><tr><th class="kb" colspan="${n}">${ad}</th></tr><tr>${b.sutunlar.map((s) => `<th class="su ${hizaBul(s)}">${k(s.ad)}</th>`).join('')}</tr></thead><tbody>${
+      satirlar.map((r, j) => `<tr${j % 2 ? ' class="z"' : ''}>${r.map((h, i) => hucre(h, b.sutunlar[i] ? hizaBul(b.sutunlar[i]!) : undefined)).join('')}</tr>`).join('')}${
       top.map((x) => `<tr class="${x.ana ? 'ana' : ''}"><td class="top" colspan="${n - 1}">${k(x.et)}</td><td class="top">${k(x.deger)}</td></tr>`).join('')}</tbody></table>`;
   }
   // Alanlar üç sütunda dizilir; satır sonunda boş hücre kalmaz (YG-686).
@@ -177,14 +197,28 @@ function bolumHtml(t: BelgeTanim, bolumler: Bolum[], b: Bolum, yalnizIlk = false
     dizi.push(a); if (dizi.length === 3) kapat();
   }
   kapat();
-  return `<table><thead><tr><th class="kb" colspan="6">${ad}</th></tr></thead><tbody>${satirlar.join('')}</tbody></table>`;
+  return `<table${satirlar.length <= 8 ? ' class="kisa"' : ''}><thead><tr><th class="kb" colspan="6">${ad}</th></tr></thead><tbody>${satirlar.join('')}</tbody></table>`;
+}
+
+/**
+ * DSY-1 (CEO 01.01.2027, K26): mühür yalnız LGM adına düzenlenmiş tamamlanmış belgede ve en sonda basılır; iç kayıt ve GEÇERSİZ damgalı belgede basılmaz.
+ * Sıra: onay kaydı, son matbu paragraflar, sağa yaslı mühür. Mühür tek başına sayfaya düşmesin diye son paragraf (yoksa onay kaydı) ile aynı kesilmez
+ * blokta durur.
+ */
+export const kaseBasilir = (t: Pick<BelgeTanim, 'kase' | 'icKayit' | 'damga'>) => Boolean(t.kase && !t.icKayit && !t.damga);
+function kapanisHtml(t: BelgeTanim, onay: string): string {
+  const paragraflar = (t.matbuSon ?? []).map((m) => `<p class="matbu son">${k(m)}</p>`);
+  if (!kaseBasilir(t)) return onay + paragraflar.join('');
+  const kase = `<div class="kase"><img src="${gorsel(`veri/sablon/kase_${t.dil}.png`)}" alt="${k(UNVAN)}"></div>`;
+  if (paragraflar.length) return onay + paragraflar.slice(0, -1).join('') + `<div class="kapanis">${paragraflar.at(-1)}${kase}</div>`;
+  return onay ? `<div class="kapanis">${onay}${kase}</div>` : kase;
 }
 
 function belgeHtml(t: BelgeTanim, o: { kapak?: boolean; toc?: [string, number][]; olcum?: number } = {}): string {
   const e = ETIKET[t.dil];
   const logo = gorsel(`uygulamalar/web/public/lgm_yatay_${t.dil}.png`);
   const adTam = `${t.kod ? `${t.kod} — ` : ''}${t.ad}`;
-  const kapak = o.kapak ? `<div class="kapak"><img class="lg" src="${logo}" alt=""><img class="si" src="${gorsel('veri/sablon/yat_silet.png')}" alt=""><h1>${k(t.ad)}</h1><div class="bl">${t.kod ? `${k(t.kod)}<br>` : ''}${t.yat ? `${k(t.yat)}<br>` : ''}${k(t.no)} · ${k(t.surum)}<br>${t.dosyaNo ? `${k(t.dosyaNo)}<br>` : ''}${k(t.tarih)}</div></div>` : '';
+  const kapak = o.kapak ? `<div class="kapak"><img class="lg" src="${logo}" alt=""><img class="si" src="${gorsel('veri/sablon/yat_silet.png')}" alt=""><h1>${k(t.ad)}</h1><div class="cz"></div><div class="bl">${t.kod ? `<span class="kd">${k(t.kod)}</span><br>` : ''}${t.yat ? `${k(t.yat)}<br>` : ''}${k(t.no)} · ${k(t.surum)}<br>${t.dosyaNo ? `${k(t.dosyaNo)}<br>` : ''}${k(t.tarih)}</div></div>` : '';
   const toc = o.toc ? `<div class="toc"><h2>${e.icindekiler}</h2>${o.toc.map(([a, s]) => `<div><span>${k(a)}</span><span>${s}</span></div>`).join('')}</div>` : '';
   const band = `<table class="band"><tr><td><div class="et">${e.belgeNo}</div><b>${k(t.no)}</b></td>${t.dosyaNo ? `<td><div class="et">${e.dosyaNo}</div><b>${k(t.dosyaNo)}</b></td>` : ''}<td><div class="et">${e.tarih}</div><b>${k(t.tarih)}</b></td>${(t.bandEk ?? []).map((x) => `<td><div class="et">${k(x.et)}</div><b>${k(x.deger)}</b></td>`).join('')}<td><div class="et">${e.surum}</div><b>${k(t.surum)}</b></td></tr></table>`;
   const son = o.olcum === undefined ? t.bolumler.length : o.olcum + 1;
@@ -192,11 +226,9 @@ function belgeHtml(t: BelgeTanim, o: { kapak?: boolean; toc?: [string, number][]
   const tamam = o.olcum === undefined;
   const onay = tamam && t.onay ? bolumHtml(t, [], { baslik: e.onay, tur: 'alanlar', numarasiz: true, alanlar: [{ et: e.onaylayan, deger: t.onay.rol }, { et: e.zaman, deger: t.onay.zaman }, { et: e.kanal, deger: t.onay.kanal }, ...(t.onay.kod ? [{ et: e.kod, deger: t.onay.kod, genis: true }] : [])] }) : '';
   return `<!doctype html><html lang="${t.dil}"><head><meta charset="utf-8"><title>${k(adTam)}</title><style>${stil(t, Boolean(o.kapak))}</style></head><body>
-${kapak}${toc}<div class="bas"><img src="${logo}" alt=""><div><h1>${k(t.ad)}</h1>${t.kod ? `<div class="kod">${k(t.kod)}</div>` : ''}</div></div>${band}
-${t.damga ? `<div style="border:2px solid #b00020;color:#b00020;font-weight:700;text-align:center;padding:4px;margin:6px 0;letter-spacing:.5px">${k(t.damga)}</div>` : ''}${t.icKayit ? `<div class="ic">${e.ic}</div>` : ''}
-${(t.matbuBas ?? []).map((m) => `<p class="matbu">${k(m)}</p>`).join('')}${govde}${onay}
-${tamam && t.kase ? `<div class="kase"><img src="${gorsel(`veri/sablon/kase_${t.dil}.png`)}" alt="${k(UNVAN)}"></div>` : ''}
-${tamam ? (t.matbuSon ?? []).map((m) => `<p class="matbu son">${k(m)}</p>`).join('') : ''}
+${kapak}${toc}<div class="bas"><img src="${logo}" alt="${k(UNVAN)}"><div class="bs"><h1>${k(t.ad)}</h1>${t.kod ? `<div class="kod">${k(t.kod)}</div>` : ''}</div></div>${band}
+${t.damga ? `<div class="gecersiz">${k(t.damga)}</div>` : ''}${t.icKayit ? `<div class="ic">${e.ic}</div>` : ''}
+${(t.matbuBas ?? []).map((m) => `<p class="matbu">${k(m)}</p>`).join('')}${govde}${tamam ? kapanisHtml(t, onay) : ''}
 </body></html>`;
 }
 

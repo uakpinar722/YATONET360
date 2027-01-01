@@ -712,13 +712,18 @@ gonderimIsleyiciKaydet('Sigorta Onay Belgesi E-postası', async (c, r) => {
   return { metin, ekli: true };
 });
 
-/** CEO 09.11: kaşe basılan belgeler; sözleşmeler ve karşı tarafın beyan/onay belgeleri dışarıda. */
 /** YG-610: üretilen belgenin alt bilgisinde gizlilik sınıfı ve dosya referansı. */
 export function gizlilikIsareti(sinif: string, dosyaNo: string | undefined, dil: Dil): string {
   const EN: Record<string, string> = { Gizli: 'Confidential', Kritik: 'Strictly Confidential', Kurumsal: 'Internal', Genel: 'Public' };
   return dil === 'en' ? `Classification: ${EN[sinif] ?? sinif}${dosyaNo ? ` · File No: ${dosyaNo}` : ''}` : `Gizlilik: ${sinif}${dosyaNo ? ` · Dosya No: ${dosyaNo}` : ''}`;
 }
-const KASELI = ['Garanti Belgesi', 'Fiyat Teklifi', 'Teknik Rapor', 'Proforma', 'Ödeme Talebi', 'İş Emri', 'Teslim Tutanağı', 'Mutabakat Raporu', 'Yöntem Bilgi Nüshası', 'Nihai Kapanış Özeti', 'Kurtarma Sonuç Tutanağı', 'Operasyon Sonuç Bilgilendirmesi'];
+/**
+ * CEO 09.11: kaşe basılan belgeler; sözleşmeler ve karşı tarafın beyan/onay belgeleri dışarıda.
+ * DSY-1 (CEO 01.01.2027, K26): LGM adına düzenlenen bütün tamamlanmış dış belgeler; İhbar Alındı, Tedarik Siparişi, Garanti Şikâyet Yanıtı ve
+ * Ödeme Sorumluluğu Bildirimi eklendi. Dışarıda kalanlar: Onay Belgesi ve Sigorta Onay Belgesi (karşı tarafın onay kaydı), Kurtarma Sözleşmesi ve
+ * Ön Bilgilendirme Formu (sözleşme), Çözüm Ortağı belgeleri (karşı tarafın belgesi), iç kayıtlar (pdf.ts iç kayıtta zaten basmaz).
+ */
+const KASELI = ['İhbar Alındı', 'Tedarik Siparişi', 'Garanti Şikâyet Yanıtı', 'Ödeme Sorumluluğu', 'Garanti Belgesi', 'Fiyat Teklifi', 'Teknik Rapor', 'Proforma', 'Ödeme Talebi', 'İş Emri', 'Teslim Tutanağı', 'Mutabakat Raporu', 'Yöntem Bilgi Nüshası', 'Nihai Kapanış Özeti', 'Kurtarma Sonuç Tutanağı', 'Operasyon Sonuç Bilgilendirmesi'];
 
 /** Kuyruktaki belgeleri üretir, dosyaya resmî sürüm olarak bağlar, ekiyle gönderir. Hata üç denemeden sonra Dosya Sorumlusuna düşer. */
 /** Kuyruk kaydının belge tanımı. */
