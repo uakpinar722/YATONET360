@@ -92,7 +92,7 @@ function Tablo<T>({ yol, baslik, satir, arama }: { yol: string; baslik: string[]
 /** EKS-1 (CEO 19.12.2026): sol menüde olmayan, erişiminiz olan sayfalar İdari Talebim'de tek kutuda; hiçbir sayfa kaybolmaz. EKS-10: kutu kapalı başlar, talep seçimi öndedir. */
 function DigerSayfalarim({ l, git }: { l: MenuOgesi[]; git: (s: string) => void }) {
   if (l.length === 0) return null;
-  return <details className="ozet diger-sayfalar-kutu"><summary><span className="oz-bas">Kurumsal Hizmetler</span><span className="oz-ek">{l.length} Sayfa</span></summary><Talimat b="Kurumsal Hizmetler" />
+  return <details className="ozet diger-sayfalar-kutu"><summary><span className="oz-bas">Görev Alanı Sayfaları</span><span className="oz-ek">{l.length} Sayfa</span></summary><Talimat b="Görev Alanı Sayfaları" />{/* Kurumsal Hizmetler sayfa başlığıyla ad tekrarı olmasın (CEO 01.01.2027) */}
     <div className="diger-sayfalar">{l.map((m) => <button key={m.s} type="button" className="ds-oge" onClick={() => git(m.s)}><i aria-hidden="true" className="ms-kutu"><MenuSimge sayfa={m.s} /></i><span>{m.ad}</span></button>)}</div></details>;
 }
 

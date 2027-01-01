@@ -1792,7 +1792,7 @@ export function IdariIslemler({ ben, sayfalar, git }: { ben: Ben; sayfalar?: Rea
   };
   return (
     <>
-      <h1>Kurumsal Hizmetler</h1><Mesaj />{/* SDE-4: ilk kutu İdari Hizmet Talepleri, altında rol sayfaları (Kurumsal Hizmetler kutusu) */}
+      <h1>Kurumsal Hizmetler</h1><Mesaj />{/* SDE-4: ilk kutu İdari Hizmet Talepleri, altında rol sayfaları (Görev Alanı Sayfaları kutusu) */}
       <SiradakiAdim tekSatir bos baslik="Yönlendirme" metin={ceo ? 'İzin, masraf ve seyahat kayıtlarınızı CEO Asistanı CEO adına girer; durumlarını aşağıdaki Talepler tablosunda izlersiniz.' : 'İdari Hizmet Talepleri bölümünde talep türünü seçiniz; yalnız o türün formu açılır. Gönderdiğiniz taleplerin durumunu ve nerede beklediğini Talepler tablosunda izlersiniz.'} />
       {asistan && <div className="ozet"><label className="kutu"><input type="checkbox" checked={adina} onChange={(e) => setAdina(e.target.checked)} /><span>Kayıtları CEO adına gir</span></label>
         {adina && <Aciklama>İzin, masraf, özel araç ve seyahat kayıtları CEO'nun adına açılır ve CEO'nun onayına gider; kayıtta girenin siz olduğunuz görünür. Masraf fişi taslak olarak saklanmaz; fiş görselini siz yüklersiniz.</Aciklama>}</div>}
