@@ -199,8 +199,10 @@ describe('gösterge kayıt noktaları (YG-961, GÖS-1)', () => {
     expect((await o.ist('POST', '/api/ceo-yazisma', ca, { gelisZamani: new Date(simdi - 2 * 3_600_000).toISOString(), kanal: 'Posta', gonderen: 'Liman Başkanlığı', konu: 'Bilgi talebi yazısı' })).statusCode).toBe(200);
     expect((await o.ist('POST', '/api/ceo-yazisma', ca, { gelisZamani: new Date(simdi - 30 * 3_600_000).toISOString(), kanal: 'E-posta', gonderen: 'Sigorta şirketi', konu: 'Toplantı daveti' })).statusCode).toBe(200);
     const liste = (await o.ist('GET', '/api/ceo-yazisma', ca)).json(); expect(liste.map((x: { zamaninda: boolean }) => x.zamaninda).sort()).toEqual([false, true]);
-    const ay = new Date(simdi + 3 * 3_600_000).toISOString().slice(0, 7);
-    const [p, q] = await r('CEO Asistanı', 'Yazışma aktarım süresi', ay); expect(q).toBe(2); expect(p).toBe(1);
+    // K32: ölçüm geliş ayına göre sayar; ayın ilk 30 saatinde koşulduğunda 30 saat önceki yazı önceki aydadır (01.01.2027'de test bu yüzden düşüyordu). İki ay toplanır.
+    const aylar = [...new Set([simdi, simdi - 30 * 3_600_000].map((z) => new Date(z + 3 * 3_600_000).toISOString().slice(0, 7)))];
+    let p = 0, q = 0; for (const ay of aylar) { const [a, b] = await r('CEO Asistanı', 'Yazışma aktarım süresi', ay); p += a!; q += b!; }
+    expect(q).toBe(2); expect(p).toBe(1);
     // geciken TPL-03 kararı: karar sahibine ve CEO'ya bir kez hatırlatma
     const t = (await o.sup.query(`INSERT INTO toplanti (tpl_kod, konu, baslangic, sure_dk, oncelik, duzenleyen_ref, baskan_ref) VALUES ('TPL-03', 'Yönetim Toplantısı', now() - interval '10 days', 60, 'Normal', $1, $1) RETURNING kimlik`, [o.K.cg])).rows[0].kimlik;
     const k = (await o.sup.query(`INSERT INTO toplanti_karar (toplanti_ref, metin, sorumlu_ref, hedef_tarih, yazan_ref) VALUES ($1, 'Bütçe revizyonu hazırlanacak', $2, current_date - 2, $3) RETURNING kimlik`, [t, o.K.mfm, o.K.cg])).rows[0].kimlik;

@@ -32,7 +32,10 @@ export async function sigortaGenelEpostasi(db: Db, sigortaci: string | null | un
   const { listedekiSigorta } = await import('./sigorta_sirketi.js');
   const tam = await listedekiSigorta(db, ad);
   const g = (await db.query(`SELECT kurumsal_posta FROM sigorta_sirketi WHERE tam_unvan = $1 AND durum = 'Aktif' AND kurumsal_posta IS NOT NULL`, [tam ?? ad])).rows[0]?.kurumsal_posta as string | undefined;
-  return g && epostaGecerli(g) ? g : null;
+  if (g && epostaGecerli(g)) return g;
+  // K32 (Dosyayı Aç alan azaltma): şirket kaydında adres yoksa aynı sigorta şirketi için LGM'nin önceki dosyada girdiği sigorta adresi kullanılır (kurumsal yazışma adresi).
+  const o = (await db.query(`SELECT t.eposta FROM dosya_sigorta_kaydi s JOIN dosya_tarafi t ON t.kimlik = s.sigorta_taraf_ref WHERE s.sigortaci_adi = ANY($1::text[]) AND t.eposta IS NOT NULL AND t.aktif ORDER BY s.olusturma_zamani DESC LIMIT 1`, [[ad, ...(tam ? [tam] : [])]])).rows[0]?.eposta as string | undefined;
+  return o && epostaGecerli(o) ? o : null;
 }
 
 /**

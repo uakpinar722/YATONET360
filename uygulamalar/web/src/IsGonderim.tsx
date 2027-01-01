@@ -30,8 +30,10 @@ const kapaliYaz = (l: string[]) => { try { localStorage.setItem(DEPO, JSON.strin
 function iseGit(x: YeniIs) {
   if (x.sonTarih && x.kart) { window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'ana' })); kartiGoster(x.kart, 5000); return; } // SDE-2: hatırlatma Bugün'deki kartı açar
   const h = x.tur ? KART_HEDEFI[x.tur] : undefined;
-  if (h && (h[0] !== 'dosya' || x.dosyaNo)) { konumaGit(h[0], h[1], x.dosyaNo); return; }
-  if (x.dosyaNo) { window.dispatchEvent(new CustomEvent('dosya-git', { detail: x.dosyaNo })); return; }
+  // K32 (çift gezinme): kartın nesnesinden dosya bulunamazsa (fatura, keşif paketi, hakediş) başlıktaki dosya numarası kullanılır; düğme doğrudan işin bölümünü açar.
+  const no = x.dosyaNo ?? /^LGM-d{4}-d{2}-d{4}/.exec(x.baslik)?.[0] ?? null;
+  if (h && (h[0] !== 'dosya' || no)) { konumaGit(h[0], h[1], no); return; }
+  if (no) { window.dispatchEvent(new CustomEvent('dosya-git', { detail: no })); return; }
   if (x.kart) { window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'ana' })); kartiGoster(x.kart); return; }
   window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'bildirim' }));
 }

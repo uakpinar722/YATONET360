@@ -206,8 +206,8 @@ export async function kartAc(db: Pool | PoolClient, g: KartGirdisi): Promise<str
   const hedef = kategori === 'onay' ? (g.sahipKullanici && ilkKademe === 0 ? [g.sahipKullanici] : await rolSahipleri(db, g.zincir![ilkKademe]!)) : g.sahipKullanici ? [g.sahipKullanici] : await rolSahipleri(db, g.sahipRol!);
   // K32: hasar dosyasında izin listesi dışındaki işlem/görev kartı Bugün'e ve bildirime düşmez; dosya sayfasında bilgi satırıdır.
   if (kategori !== 'onay' && !HASAR_IZINLI[g.tur] && !BUGUNE_DUSMEZ.has(g.tur) && await hasarDosyasiKarti(db, g)) { await db.query(`UPDATE is_karti SET bugun_disi = true WHERE kimlik = $1`, [id]); return id; }
+  if (BUGUNE_DUSMEZ.has(g.tur)) return id; // SDL-M5: izleme kartı haftalık özette bildirilir; K32: "iş kime gitti" iletisine ve sağ alttaki Yeni İş kartına da girmez
   acilanKartKaydet(id); // SDL-3: işlemi yapan, işin kime gittiğini yanıtta görür
-  if (BUGUNE_DUSMEZ.has(g.tur)) return id; // SDL-M5: izleme kartı haftalık özette bildirilir
   await bildir(db, { olay: `kart-ac:${id}`, kullanicilar: hedef.filter((k) => k !== g.hazirlayan), baslik: `Yeni İş: ${g.baslik}`, ozet: g.ozet ?? null, isRef: id, oncelik: g.oncelik, eposta: true });
   return id;
 }

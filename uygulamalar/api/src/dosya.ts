@@ -1126,9 +1126,9 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
       if (!v.branslar.includes(x.ana_brans)) v.branslar.push(x.ana_brans); v.bolge ||= bolge; tek.set(x.kimlik, v);
     }
     // K32 (U1-010): branşta ya da bölgede yetkin firma yoksa liste boş kalmaz; onaylı bütün çözüm ortakları "branş kaydı yok" notuyla gelir (uygunluk iş emri çıkarken denetlenir).
-    if (!tek.size) for (const x of (await b.db.query(`SELECT u.kimlik, u.ticari_unvan FROM kurulus u WHERE 'Çözüm Ortağı' = ANY(u.kayit_rolleri) AND u.ag_statusu = 'Aktif' AND u.kayit_asamasi IN ('Onaylı', 'Koşullu Onaylı') ORDER BY u.ticari_unvan LIMIT 50`)).rows) tek.set(x.kimlik, { kimlik: x.kimlik, ticari_unvan: x.ticari_unvan, branslar: [], bolge: false });
+    if (!tek.size) for (const x of (await b.db.query(`SELECT u.kimlik, u.ticari_unvan FROM kurulus u WHERE 'Çözüm Ortağı' = ANY(u.kayit_rolleri) AND u.ag_statusu = 'Aktif' AND u.kayit_asamasi IN ('Onaylı', 'Koşullu Onaylı') ORDER BY (SELECT max(e.olusturma_zamani) FROM is_emri e WHERE e.kurulus_ref = u.kimlik AND e.is_emri_turu = 'KN') DESC NULLS LAST, u.ticari_unvan LIMIT 50`)).rows) tek.set(x.kimlik, { kimlik: x.kimlik, ticari_unvan: x.ticari_unvan, branslar: [], bolge: false }); // K32: en son keşif yapan firma başta (form ilk adayı önerir)
     const ad = (k: string) => l.find((x) => x.kod === k)?.ad ?? k;
-    return { oneri: oneri.map(ad), firmalar: [...tek.values()].map((x) => ({ ...x, branslar: x.branslar.map(ad) })).sort((a, c) => Number(c.bolge) - Number(a.bolge) || c.branslar.length - a.branslar.length || a.ticari_unvan.localeCompare(c.ticari_unvan, 'tr')) };
+    return { oneri: oneri.map(ad), firmalar: [...tek.values()].map((x, sira) => ({ ...x, sira, branslar: x.branslar.map(ad) })).sort((a, c) => Number(c.bolge) - Number(a.bolge) || c.branslar.length - a.branslar.length || a.sira - c.sira || a.ticari_unvan.localeCompare(c.ticari_unvan, 'tr')).map(({ sira: _s, ...x }) => x) };
   });
   /** YG-047, YG-146, YG-1535: rol sahipleri kapasite yüküne göre sıralı (dosya ve ihbar ekranındaki ekip formu ortak). */
   const ekipAdaylari = async (rol: string, yd: boolean) => {

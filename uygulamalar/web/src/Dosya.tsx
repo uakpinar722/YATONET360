@@ -365,16 +365,17 @@ type Aday = { kimlik: string; ad_soyad: string; oran: number | null };
  * Müdürü seçen kişi, YDG-2) ve isteğe bağlı Keşif Firması. Tek düğmeyle dosya açılır, ekip atanır, yat değeri kaydedilir, keşif iş emri yayımlanır. Atama yetkisi olmayan
  * kullanıcıda alan görünmez; ekip boş bırakılırsa Dosya sayfasındaki "Dosya Ekibini Ata" formu yedek yoldur.
  */
-function AcilisEkipAlani({ id, v, degis, tuBekler, ydGoster, kesifGoster, gizle }: { id: string; v: AcilisEkip; degis: (x: AcilisEkip) => void; tuBekler: boolean; ydGoster: boolean; kesifGoster: boolean; gizle: () => void }) {
+function AcilisEkipAlani({ id, v, degis, tuBekler, ydGoster, kesifGoster, gizle }: { id: string; v: AcilisEkip; degis: (x: AcilisEkip | ((y: AcilisEkip) => AcilisEkip)) => void; tuBekler: boolean; ydGoster: boolean; kesifGoster: boolean; gizle: () => void }) {
   const [adaylar, setAdaylar] = useState<Record<string, Aday[]>>({});
   const [kesif, setKesif] = useState<{ oneri: string[]; firmalar: { kimlik: string; ticari_unvan: string; branslar: string[]; bolge: boolean }[] } | null>(null);
   useEffect(() => {
     let iptal = false;
     void Promise.all(EKIP_DORT.map((r) => istek<Aday[]>(`/ihbar/${id}/ekip-oneri?rol=${encodeURIComponent(r)}`).then((l) => [r, l] as const))).then((l) => {
       if (iptal) return; setAdaylar(Object.fromEntries(l));
-      degis({ ...v, sec: Object.fromEntries(l.map(([r, x]) => [r, x.find((a) => a.oran === null || a.oran < 100)?.kimlik ?? ''])) }); // öneri: kapasitesi en uygun ilk kişi
+      degis((v0) => ({ ...v0, sec: Object.fromEntries(l.map(([r, x]) => [r, x.find((a) => a.oran === null || a.oran < 100)?.kimlik ?? ''])) })); // öneri: kapasitesi en uygun ilk kişi
     }).catch(() => { if (!iptal) gizle(); }); // atama yetkisi yok: alan gösterilmez, ekip Dosya sayfasında atanır
-    void istek<NonNullable<typeof kesif>>(`/ihbar/${id}/kesif-adaylari`).then((x) => { if (!iptal) setKesif(x); }).catch(() => setKesif(null));
+    // K32 (Dosyayı Aç alan azaltma): ilk aday (branşta yetkin, yoksa en son keşif yapan firma) önerili gelir; kullanıcı değiştirebilir ya da Seçilmedi diyebilir.
+    void istek<NonNullable<typeof kesif>>(`/ihbar/${id}/kesif-adaylari`).then((x) => { if (iptal) return; setKesif(x); const ilk = x.firmalar[0]?.kimlik; if (ilk && kesifGoster) degis((v0) => (v0.kf ? v0 : { ...v0, kf: ilk })); }).catch(() => setKesif(null));
     return () => { iptal = true; };
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
   const roller = EKIP_DORT.filter((r) => r !== 'Teknik Uzman' || !tuBekler);

@@ -95,7 +95,7 @@ export const konumYonlendiriciKur = (f: typeof konumYonlendirici) => { konumYonl
 export const hedefSayfa = (sayfa: string, bolum: string | null) => (konumYonlendirici ? konumYonlendirici(sayfa, bolum) : sayfa);
 export function konumaGit(sayfa0: string, bolum: string | null, dosyaNo?: string | null) {
   const sayfa = hedefSayfa(sayfa0, bolum);
-  if (dosyaNo && bolum === 'Çözüm Ortağı Ödemeleri') { try { sessionStorage.setItem('yatonet_odeme_ara', dosyaNo); } catch { /* depo kapalı */ } } // TST-02: dosyanın talimatı süzülü açılır
+  if (dosyaNo && bolum === 'Çözüm Ortağı Ödemeleri') { try { sessionStorage.setItem('yatonet_odeme_ara', dosyaNo); } catch { /* depo kapalı */ } window.dispatchEvent(new CustomEvent('odeme-ara', { detail: dosyaNo })); } // TST-02: dosyanın talimatı süzülü açılır; K32: sayfa açıksa da süzülür
   if (sayfa === 'dosya') { if (dosyaNo) window.dispatchEvent(new CustomEvent('dosya-git', { detail: dosyaNo })); }
   else window.dispatchEvent(new CustomEvent('sayfa-git', { detail: sayfa }));
   if (!bolum) return;
