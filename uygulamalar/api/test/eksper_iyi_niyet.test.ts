@@ -6,9 +6,11 @@ import { ana, ortamKur, type Ortam } from './yardimci.js';
 
 const KADRO = { ds: 'Dosya Sorumlusu', oy: 'Operasyon Müdürü', opm: 'Operasyon Müdürü', tu: 'Teknik Uzman', ty: 'Teknik Müdür', tm: 'Teknik Müdür', ts: 'Muhasebe ve Finans Uzmanı', gmy: 'Genel Müdür Yardımcısı' };
 let o: Ortam; const EP = 'hasar@yd.deneme.local';
+let adressiz = 0;
 const dosya = async (eposta: string | null = EP) => {
   await o.sup.query(`UPDATE dosya_ekibi_atamasi SET bitis_zamani = now() WHERE bitis_zamani IS NULL`); // kapasite sınırı sınanmıyor
-  const d = await o.dosyaAc({ sigortaci: 'YD Sigorta', hasarNo: 'H7' }, { musteriTuru: 'Sigorta Şirketi' }); await o.ekipKur(d.kimlik);
+  // K32 (SDL-K1, 0718): adres girilmeyen dosyada program şirket kaydındaki ya da aynı şirketin önceki dosyasındaki adresi kullanır; adressiz senaryo bu yüzden adres kaydı olmayan bir sigortacıyla kurulur.
+  const d = await o.dosyaAc({ sigortaci: eposta ? 'YD Sigorta' : `YD Adressiz Sigorta ${++adressiz}`, hasarNo: 'H7' }, { musteriTuru: 'Sigorta Şirketi' }); await o.ekipKur(d.kimlik);
   if (eposta) await o.ist('POST', `/api/dosya/${d.kimlik}/sigorta-eposta`, await o.gir('ds'), { eposta });
   return d;
 };

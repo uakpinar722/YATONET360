@@ -123,7 +123,7 @@ const DIS_KOD = /\b(?:BLD|ONY)-\d+[A-Z]?\b/g;
 /** Görev metninden kısa ad (eşlemesi olmayan kaynak için): parantez ve süre ifadeleri atılır, ilk iş cümlesi baş harfleri büyük yazılır. */
 /** TST-03: sapma ve ek bulgu iletilerinden doğan görevlerin anlaşılır adları (iş metninden). */
 const IS_ADI: [RegExp, string][] = [[/^iletimi yürütmek/i, 'Ek Bulgu İletisini Yat Sahibine ve Sigortaya Gönder'], [/sonraki adım talimatını/i, 'Durdurulan İş İçin Firmaya Talimat Ver']];
-/** T3-148: doğan görev tanımı ';' ile ayrılır; parantez içindeki ';' ("(silsile: …; limit üstü …)") ayırıcı sayılmaz. */
+/** T3-148: doğan görev tanımı ';' ile ayrılır; parantez içindeki ';' (ör. silsile ve limit üstü açıklaması) ayırıcı sayılmaz. */
 export function parantezDisiBol(t: string): string[] {
   const l: string[] = []; let d = 0; let b = 0;
   for (let i = 0; i < t.length; i++) { const ch = t[i]; if (ch === '(') d++; else if (ch === ')') d = Math.max(0, d - 1); else if (ch === ';' && d === 0) { l.push(t.slice(b, i)); b = i + 1; } }
