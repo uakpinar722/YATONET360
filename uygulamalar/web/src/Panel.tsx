@@ -134,9 +134,14 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
   // EKS-6 (CEO 19.12.2026): etkin rollerinden biri Muhasebe ve Finans Uzmanı olan kişide Bugün dört sekmeli Muhasebe ve Finans ekranıdır; sekmeler ayrı sayfa anahtarıdır (Geri ve bağlantılar için).
   const mf = lgm && mfEkraniVar({ roller: ben.roller, vekaletRolleri: vekaletRolAdlari(veri?.vekaletler) });
   useEffect(() => { konumYonlendiriciKur(mf ? mfHedefSayfa : null); return () => konumYonlendiriciKur(null); }, [mf]); // kart düğmesi eski sayfa yerine sekmeyi açar
-  const mfSekmesi = mf && MF_SAYFALARI.includes(sayfa);
+  // SDE-3 A (CEO 01.01.2027, karar 106; EKS-6 değişti): Muhasebe ve Finans Uzmanı ikiz görev (veya vekâlet) ise ana ekran Bugün kalır, MF iş kartları Bugün'ün
+  // Sıradaki İşlerim listesindedir; sol menüdeki tek "Muhasebe ve Finans" bağlantısı dört sekmeli ekranı açar. Asıl rolü MF olan kişide düzen değişmedi.
+  const mfAsil = mf && ben.roller.some((r) => r.rol_adi === MF_UZMANI && (!r.atama_turu || r.atama_turu === 'Asıl' || r.atama_turu === 'Olağan'));
+  const mfIkiz = mf && !mfAsil;
+  const mfSekmesi = mf && MF_SAYFALARI.includes(sayfa) && (mfAsil || sayfa !== 'ana');
   const menu: { s: Sayfa; ad: string; ik: string; izin?: string }[] = [
     ...(lgm ? lgmM.ana.map((m) => ({ ...m, s: m.s as Sayfa })) : [{ s: 'ana' as Sayfa, ad: 'Ana Sayfa', ik: '☀' }]),
+    ...(mfIkiz ? [{ s: 'mfteklif' as Sayfa, ad: 'Muhasebe ve Finans', ik: '₺' }] : []), // SDE-3
     // EKS-7 (CEO 19.12.2026): dış kullanıcı menüsü en çok 3–4 öğe. Firma iş emirleri ana sayfadaki tek listede (EKS-4); İş Emirleri menüsü kalktı.
     // K27: çözüm ortağında menü Ana Sayfa ve İşlerim; Günlük Kayıt, Fiyat Kartelası ve Firma ana ekranın Diğer bölümündedir (sayfalar ve eski bağlantılar çalışır).
     ...(ben.grup === 'İş Birliği Firması' ? [{ s: 'firmaisemri' as Sayfa, ad: 'İşlerim', ik: '▤' }] : []),
@@ -163,13 +168,13 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
   // bölümleri, takvim ve onaya gönderilmiş kayıtlar aynı sayfanın altında kapalı "Diğer İşlerim" bölümündedir; başlıkta iş sayısı yazar.
   const ceoAsil = lgm && ben.roller.some((r) => r.rol_adi === 'CEO' && (!r.atama_turu || r.atama_turu === 'Asıl' || r.atama_turu === 'Olağan'));
   const ceoDigerSayi = ceoAsil && veri ? new Set([...veri.islem, ...veri.gorev, ...veri.iade, ...veri.gonderilmis, ...veri.sureUyarilari].filter((k) => !veri.onay.some((x) => x.kimlik === k.kimlik)).map((k) => k.kimlik)).size : 0;
-  const bugunSayfasi = <><Bugun ben={ben} veri={veri} hata={hata} yenile={yenile} {...(mf && mfIlk ? { mf: true, yonlendirme: mfYalnizIkiz ? undefined : MF_SEKMELERI[0]!.yonlendirme, ilkAdim: { metin: 'Teklif ve proforma, ödeme hazırlığı ve tahsilat işleriniz bu ekranın üstteki sekmelerindedir; işi bekleyen sekmenin başlığında sayı yazar.', dugme: `${mfIlk.ad} Sekmesini Aç`, git: () => git(mfIlk.s) } } : {})} />
+  const bugunSayfasi = <><Bugun ben={ben} veri={veri} hata={hata} yenile={yenile} {...(mfIkiz ? { mf: true } : mf && mfIlk ? { mf: true, yonlendirme: mfYalnizIkiz ? undefined : MF_SEKMELERI[0]!.yonlendirme, ilkAdim: { metin: 'Teklif ve proforma, ödeme hazırlığı ve tahsilat işleriniz bu ekranın üstteki sekmelerindedir; işi bekleyen sekmenin başlığında sayı yazar.', dugme: `${mfIlk.ad} Sekmesini Aç`, git: () => git(mfIlk.s) } } : {})} />
     {ceoAsil && veri && <KapaliBolum b="Diğer İşlerim" id="bugun-diger-islerim" sayi={`${ceoDigerSayi} İş`}><Bugun ben={ben} veri={veri} hata={hata} yenile={yenile} diger /></KapaliBolum>}</>;
   const mfEkrani = (s: MfSekme) => <MuhasebeFinansEkrani sekme={s} git={(x) => git(x)} bugun={bugunSayfasi} yenile={() => void yenile()} />;
   const nobetAcil = <NobetAcil kisim="hepsi" cizelge={ben.izinler.includes('nobet.hazirla')} izinli={ben.izinler.includes('ihbar.kaydet')} ramakKala={lgm} dosyaAc={(id) => { setAcikDosya(id); git('dosya'); }} />;
   const icerik: Record<Sayfa, ReactNode> = {
     ceodiger: <Bugun ben={ben} veri={veri} hata={hata} yenile={yenile} diger />,
-    ana: ben.grup.startsWith('Bireysel') || ben.grup === 'Kurumsal Müşteri' ? <YatSahibiAna ben={ben} /> : ben.grup === 'İş Birliği Firması' ? <FirmaAna ben={ben} /> /* K27: Destek ve Acil Durum ana ekranın Destek bölümünde */ : ben.grup.startsWith('Broker') ? <BrokerAna ben={ben} /> /* K28: acente ve tesiste de Acil Durum ana ekranın Destek bölümünde */ : ben.grup.startsWith('Sigorta') ? <SigortaAna ben={ben} /> /* F5-D2: eksper kendi ekranında; harita sigorta şirketi ekranında (Ticari.tsx) */ : ben.grup.startsWith('Tesis Yetkilisi') ? <TesisAna ben={ben} /> : ben.grup === 'Tedarikçi' ? <TedarikciAna ben={ben} /> : ben.roller.some((r) => r.rol_adi === 'Muhasebe Hizmeti') ? <MuhasebeAna ben={ben} veri={veri} ek={<Bugun ben={ben} veri={veri} hata={hata} yenile={yenile} />} /> : mf ? mfEkrani('ana') : bugunSayfasi,
+    ana: ben.grup.startsWith('Bireysel') || ben.grup === 'Kurumsal Müşteri' ? <YatSahibiAna ben={ben} /> : ben.grup === 'İş Birliği Firması' ? <FirmaAna ben={ben} /> /* K27: Destek ve Acil Durum ana ekranın Destek bölümünde */ : ben.grup.startsWith('Broker') ? <BrokerAna ben={ben} /> /* K28: acente ve tesiste de Acil Durum ana ekranın Destek bölümünde */ : ben.grup.startsWith('Sigorta') ? <SigortaAna ben={ben} /> /* F5-D2: eksper kendi ekranında; harita sigorta şirketi ekranında (Ticari.tsx) */ : ben.grup.startsWith('Tesis Yetkilisi') ? <TesisAna ben={ben} /> : ben.grup === 'Tedarikçi' ? <TedarikciAna ben={ben} /> : ben.roller.some((r) => r.rol_adi === 'Muhasebe Hizmeti') ? <MuhasebeAna ben={ben} veri={veri} ek={<Bugun ben={ben} veri={veri} hata={hata} yenile={yenile} />} /> : mfAsil ? mfEkrani('ana') : bugunSayfasi,
     mfteklif: mfEkrani('mfteklif'), // EKS-6: Muhasebe ve Finans sekmeleri
     mfodeme: mfEkrani('mfodeme'),
     mftahsilat: mfEkrani('mftahsilat'),
@@ -255,7 +260,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
       <div className="govde">
         <nav className="yan-menu">
           {menu.filter((m) => !m.izin || ben.izinler.includes(m.izin)).sort((x, z) => (x.s === 'ana' ? -1 : z.s === 'ana' ? 1 : x.s === 'deneme' ? -1 : z.s === 'deneme' ? 1 : x.ad.localeCompare(z.ad, 'tr'))) /* DSG-1 (CEO 25.12.2026): Deneme Senaryoları Bugün'ün hemen altında */.map((m) => ( /* CEO 11.12.2026: Bugün başta ve ayrı renkte, diğerleri harf sırasıyla */
-            <button key={m.s} className={`${sayfa === m.s || (m.s === 'ana' && mfSekmesi) ? 'secili' : ''}${m.s === 'ana' ? ' ana-oge' : ''}`} onClick={() => git(m.s)}>
+            <button key={m.s} className={`${sayfa === m.s || (m.s === 'ana' && mfSekmesi && mfAsil) || (m.s === 'mfteklif' && mfIkiz && mfSekmesi) ? 'secili' : ''}${m.s === 'ana' ? ' ana-oge' : ''}`} onClick={() => git(m.s)}>
               <i aria-hidden="true" className="ms-kutu"><MenuSimge sayfa={m.s} /></i><span>{m.ad}</span>{m.s === 'bildirim' && b > 0 && <em className="sayi" aria-label={`${b} okunmamış`}>{b}</em>}
             </button>
           ))}
