@@ -228,7 +228,9 @@ export function sahaKayitYollari(s: FastifyInstance, b: Baglam) {
     if (!f) return yok(y);
     const acik = (await b.db.query(`SELECT g.kimlik, g.tarih::text, e.kimlik AS is_emri, e.is_emri_no, g.faaliyet, g.fotograflar, g.olcumler, g.engel, g.sonraki_plan, g.sorumlu, g.saha_duzeni FROM firma_gunluk_kaydi g JOIN is_emri e ON e.kimlik = g.is_emri_ref WHERE g.kurulus_ref = $1 AND g.durum = 'Açık' ORDER BY g.tarih`, [f])).rows;
     const aktif = (await b.db.query(`SELECT e.kimlik, e.is_emri_no, (SELECT g.durum FROM firma_gunluk_kaydi g WHERE g.is_emri_ref = e.kimlik AND g.tarih = (now() AT TIME ZONE 'Europe/Istanbul')::date) AS bugun FROM is_emri e WHERE e.kurulus_ref = $1 AND e.statu = 'Aktif' ORDER BY e.is_emri_no`, [f])).rows;
-    return { acik, aktif };
+    // S2-044 (K27): ana ekrandaki İşlerim ile tutarlılık; henüz başlamamış açık iş emirleri de listelenir (günlük kayıt iş başlayınca girilir).
+    const baslamamis = (await b.db.query(`SELECT e.kimlik, e.is_emri_no, e.statu FROM is_emri e WHERE e.kurulus_ref = $1 AND e.statu IN ('Kabul Bekliyor', 'Çekinceli', 'Başlangıç Kontrolünde', 'Durduruldu') ORDER BY e.is_emri_no`, [f])).rows;
+    return { acik, aktif, baslamamis };
   });
 
   // YG-1430, YG-404: firma tedariki parça lot ve belgeyle girilir; kabulü firma veremez (YG-386).

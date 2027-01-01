@@ -131,7 +131,7 @@ export function AcilDurumBolumu() {
     <AcilDugmesi /><DestekHattiDugmesi /></>;
 }
 
-function AcilDugmesi() {
+export function AcilDugmesi() {
   const TUR = ['Can Güvenliği', 'Su Alma veya Batma', 'Yangın', 'Sürüklenme veya Bağlama Tehlikesi', 'Kirlilik', 'Diğer'];
   const [f, setF] = useState({ tur: TUR[1]!, yatAdi: '', konum: '', aciklama: '' }); const [t, setT] = useState<string | null>(null); const [msg, setMsg] = useState(''); const [hata, setHata] = useState('');
   const [foto, setFoto] = useState<File | null>(null); // YG-1656: isteğe bağlı fotoğraf

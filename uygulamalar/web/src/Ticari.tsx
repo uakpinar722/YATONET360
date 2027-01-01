@@ -104,7 +104,9 @@ import { TopluDuzeltme } from './TopluDuzeltme';
 import { Kesinti } from './Kesinti';
 import { FirmaHaritasi } from './FirmaHaritasi';
 import { OperasyonHaritasi } from './OperasyonHaritasi';
-import { KurtarmaEk1Firma, KurtarmaSonucFirma } from './KurtarmaSonuc';
+import { KurtarmaIslerimFirma } from './KurtarmaSonuc';
+import { DestekBolumu, DigerBolum, DisAnaKabi, DosyaListesi, SiradakiIsiniz, type DisIs, type DisSatir } from './DisAna';
+import { AcilDugmesi, PortalToplantilar } from './Portal';
 import { ProblemBulgu, VeriEnvanteri, VeriSozlugu } from './VeriUyum';
 import { FisAsliTeslim, MenfaatBildir, MenfaatListesi } from './MenfaatMasraf';
 import { ProsesFirma } from './Proses';
@@ -122,7 +124,7 @@ import { Bolum, SoruIpucu, Talimat } from './BolumAciklama';
 import { CeoAdinaSaglayici } from './CeoAdina';
 import { dugmeRenk } from './dugmeRenk';
 import { Rozet, type BugunVeri } from './Bugun';
-import { AdimAdim, IlkOn, KapaliBolum, KonuKatla, KonuSayfasi, OturumBaglami, SiradakiAdim, Zorunlu, bekleyenSayilari, bolumeGit, useIlkOn, type Adim } from './SiradakiAdim';
+import { AdimAdim, IlkOn, KapaliBolum, KonuKatla, KonuSayfasi, OturumBaglami, SiradakiAdim, Zorunlu, bekleyenSayilari, bolumeGit, sayfayaGit, useIlkOn, type Adim } from './SiradakiAdim';
 import { GostergelerButce } from './TicariEkran';
 import { DosyaHaritasi, KonumPlani } from './IsGorunumu';
 import { RamakKalaFormu } from './RamakKala';
@@ -840,7 +842,9 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
   const [sokum, setSokum] = useState(false); const [sokumNot, setSokumNot] = useState(''); // AÇ-4: keşifte söküm veya numune alma gerekir (isteğe bağlı)
   const [onKosul, setOnKosul] = useState<string[]>([]); // F4: onarım iş emrinin kabulünde işaretlenen işe başlama ön koşulları
   useEffect(() => { void istek<{ onDeger: number | null }>('/firma-portal/acil-on-deger').then((r) => { if (r.onDeger !== null) setTahmini((t) => t || String(r.onDeger).replace('.', ',')); }).catch(() => {}); }, []); // YG-1473: acil birim fiyatlarından ön değer
-  const [rehber, setRehber] = useState<{ baslik: string; metin: string; dugme: string } | null>(null); // ONY-22
+  const [rehber, setRehber] = useState<{ baslik: string; metin: string; dugme: string } | null>(null); const [rehberAcik, setRehberAcik] = useState(false); // ONY-22
+  const [kurtarmaVar, setKurtarmaVar] = useState(false); const [toplantiVar, setToplantiVar] = useState(false); // K27: Diğer bölümünde boş kutu gösterilmez
+  useEffect(() => { void istek<unknown[]>('/firma-portal/kurtarma').then((x) => setKurtarmaVar(x.length > 0)).catch(() => {}); void istek<unknown[]>('/portal/toplantilarim').then((x) => setToplantiVar(x.length > 0)).catch(() => {}); }, []);
   const yukle = async () => { const r = await istek<{ isEmirleri: IsEmri[]; rehber?: { baslik: string; metin: string; dugme: string } | null }>('/firma-portal/ana'); setL(r.isEmirleri); setRehber(r.rehber ?? null); setBek(await istek<typeof bek>('/firma-portal/bekleyenler').catch(() => [])); setAc(await istek<AcilCagri[]>('/firma-portal/acil-cagrilar')); if (acik) setAcik(await istek<FirmaAyrinti>(`/firma-portal/is-emri/${acik.kimlik}`)); };
   const { yap, Mesaj } = useYap(yukle);
   useEffect(() => { void yukle().catch(() => setL([])); }, []);
@@ -958,11 +962,10 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
     return (
       <>
         {/* CEO 30.12.2026: İş Emirleri sayfasında üstteki Geri bu ayrıntıyı kapatır; yinelenen düğme yalnız Ana Sayfada (Geri yokken) kalır */}
-        {bolum === 'ana' && <button className="btn2 kucuk gezinme" onClick={() => setAcik(null)}>← İş Emirlerim</button>}
-        <h1>{acik.isEmriNo}</h1><Mesaj />
+        {/* K27: ana ekrana dönüş ve başlık aynı satırda; başlık dosya no (yat adı) ve iş emri no */}<div className="geri-baslik">{bolum === 'ana' && <button className="btn2 kucuk gezinme" onClick={() => { setAcik(null); void yukle(); window.scrollTo({ top: 0 }); }}>← Ana Sayfa</button>}<h1>{dosyaEt(acik.dosyaNo, acik.yat)} · {acik.isEmriNo}</h1></div><Mesaj />
         {acik.anaIsEmriNo && <Aciklama>{`Bağlı Olduğu İş Emri: ${ay(acik.anaIsEmriNo)}`}</Aciklama>}
         {/* OND-03: firma iş emrinden dosyanın yazışmasına tek bağlantı (soru, gecikme açıklaması, durdurulan iş) */}<div className="dugmeler"><button type="button" className="btn2 kucuk birincil" onClick={() => { try { sessionStorage.setItem(YAZISMA_DOSYA, acik.dosya); } catch { /* depo kapalı */ } window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'mesaj' })); }}>Dosya Yazışması (LGM'ye Yaz)</button></div>
-        <div className="ozet"><div>{acik.yat} · {acik.yatTuru ?? '—'} · {acik.yer}</div>{(acik.kapsam ?? '').trim().length > 2 && <div>{acik.kapsam}</div>}<div>Bedel: {eur(acik.bedel)} · {acik.statu}</div>{acik.yanitSon && acik.statu === 'Kabul Bekliyor' && <AD et="Yanıt Son">{saat(acik.yanitSon)}</AD>}{acik.bitis && <AD et="Hedef Bitiş">{saat(acik.bitis)}</AD>}</div>
+        <div className="ozet">{/* S1-054 (K27): alan ve değer satırları; bedel girilmemişse (0) yazılmaz (S2-046) */}<AD et="Yat">{acik.yat}{acik.yatTuru ? ` · ${acik.yatTuru}` : ''}</AD><AD et="Yer">{acik.yer}</AD><AD et="Durum"><em className={`rozet ${durumRenk(acik.statu)}`}>{acik.statu}</em></AD>{Number(acik.bedel ?? 0) > 0 && <AD et="Bedel">{eur(acik.bedel)}</AD>}{(acik.kapsam ?? '').trim().length > 2 && <AD et="Kapsam">{acik.kapsam}</AD>}{acik.yanitSon && acik.statu === 'Kabul Bekliyor' && <AD et="Yanıt Son Tarihi">{saat(acik.yanitSon)}</AD>}{acik.bitis && <AD et="Hedef Bitiş">{saat(acik.bitis)}</AD>}</div>
         {acik.secilmeyenKalemler && <div className="uyari" role="note">Seçilmeyen opsiyon ve alternatifler (uygulanmaz): {acik.secilmeyenKalemler}</div>}
         {/* DMO-14 (CEO demo 31.12.2026): sunucu bolgeler'i boş dizi gönderir; boş dizi doğru sayıldığından içi boş Kapsam kutusu açılıyordu. Keşifte kapsam boşsa Teknik Rapor adımına yönlendirilir. */}
         {t === 'KN' && !yanitta && !kapali && acik.kalemler.length === 0 && !acik.bolgeler?.length && <DurumSatiri tur="bilgi" bas="Kapsam henüz oluşmadı; keşifte bulgularınızı ve teklif kalemlerinizi Teknik Rapor adımında giriniz." dugme={<button type="button" className="btn2 kucuk birincil" onClick={() => bolumAc('Teknik Rapor ve Fiyat Teklifi')}>Teknik Rapora Git</button>} />}
@@ -975,34 +978,46 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
       </>
     );
   }
-  // EKS-7: en acil bekleyen iş tek kartta (acil çağrı → bekleyen işlem → yanıt bekleyen iş emri); yoksa iş emirleri listesi önerilir.
-  const ilkBek = bek.find((x) => x.acil) ?? bek[0]; const yanitBekleyen = acikIe.find((e) => e.statu === 'Kabul Bekliyor');
-  const sirada = ac.length ? <SiradakiAdim acil metin={`Acil görev çağrısı (${ac[0]!.cagri_no}) yanıtınızı bekliyor: ${ac[0]!.olay_turu} · ${ac[0]!.konum}.`} dugme="Çağrıyı Yanıtla" tikla={() => bolumeGit('acil-cagri')} />
-    : ilkBek?.tur === 'Fatura Bilgisi' && ilkBek.isEmri ? <SiradakiAdim metin={`Fatura bilgisini giriniz: ${ilkBek.baslik}.`} dugme="Fatura Bilgisini Gir" tikla={() => isEmriAc(ilkBek.isEmri!)} /> /* DNT-23: Fatura Düzenleme Bildirimi gelmiş hakediş */
-    : ilkBek ? <SiradakiAdim acil={ilkBek.acil} metin={`${ilkBek.tur} · ${ilkBek.baslik}${ilkBek.son ? ` · Son Tarih: ${saat(ilkBek.son)}` : ''}`} dugme={ilkBek.isEmri ? 'İş Emrini Aç' : 'Bekleyen İşlemlere Git'} tikla={() => (ilkBek.isEmri ? isEmriAc(ilkBek.isEmri) : bolumeGit('bekleyenler'))} />
-    : yanitBekleyen ? <SiradakiAdim metin={`${yanitBekleyen.isEmriNo} iş emri yanıtınızı bekliyor (${yanitBekleyen.yat}).`} dugme="İş Emrini Aç" tikla={() => isEmriAc(yanitBekleyen.kimlik)} />
-    : <SiradakiAdim bos metin="Şu an sizden beklenen bir işlem yok. Açık iş emirlerinizi aşağıdaki listeden izleyebilirsiniz." />; // EKSD-8 (CEO 22.12.2026): iş yokken düğmesiz tek cümle; liste hemen altında
+  // K27 (CEO 01.01.2027): çözüm ortağı ana ekranı dört bölüm; Sıradaki İşiniz (acil çağrı, bekleyen işlem, yanıt bekleyen iş emri, portal rehberi),
+  // İşlerim (açık iş emirleri; son durum cümlesi ve Aç), Destek ve Diğer (Günlük Kayıt, Fiyat Kartelası, Firma, Kurtarma İşlerim, kapanan iş emirleri, arama, müsaitlik, toplantılar).
+  // Bekleyen sözleşme onayı ve itirazlar Sıradaki İşiniz altında (S1-043); kurtarma iş emri ve sonuç tutanağı tek "Kurtarma İşlerim" kutusunda.
+  const bekIsEmri = new Set(bek.map((x) => x.isEmri).filter(Boolean));
+  const isler: DisIs[] = [
+    ...ac.map((c) => ({ anahtar: `ac-${c.kimlik}`, acil: true, beklenen: `Acil görev çağrısına (${c.cagri_no}) yanıtınızı rica ederiz: ${c.olay_turu} · ${c.konum}.`, dugme: 'Çağrıyı Yanıtla', tikla: () => bolumeGit('acil-cagri') })),
+    ...bek.map((x, n) => ({ anahtar: `bk-${n}`, acil: x.acil, beklenen: x.tur === 'Fatura Bilgisi' ? `${x.baslik} için fatura bilgisini girmenizi rica ederiz.` : `${x.tur}: ${x.baslik}${x.son ? ` (Son Tarih: ${saat(x.son)})` : ''}.`, dugme: x.isEmri ? 'İş Emrini Aç' : 'İşleme Git', tikla: () => (x.isEmri ? isEmriAc(x.isEmri) : bolumeGit('firma-bekleyen')) })),
+    ...acikIe.filter((e) => e.statu === 'Kabul Bekliyor' && !bekIsEmri.has(e.kimlik)).map((e) => ({ anahtar: `ie-${e.kimlik}`, acil: e.oncelik === 'Kritik', dosyaNo: e.dosyaNo, yat: e.yat, beklenen: `${e.isEmriNo} iş emrine yanıtınızı (kabul veya çekince) rica ederiz.`, dugme: 'İş Emrini Aç', tikla: () => isEmriAc(e.kimlik) })),
+    ...(rehber ? [{ anahtar: 'rehber', beklenen: 'Portal rehberini okuyup onaylamanızı rica ederiz.', dugme: 'Rehberi Aç', tikla: () => setRehberAcik(true) }] : []),
+  ];
+  const SON_DURUM: Record<string, string> = { 'Kabul Bekliyor': 'Yanıtınızı (kabul veya çekince) rica ederiz.', 'Çekinceli': 'Çekinceniz LGM tarafından değerlendiriliyor; sonuç size bildirilecektir.', 'Başlangıç Kontrolünde': 'İşe başlama kontrolü sürüyor; iş başlayınca size bildirilecektir.', 'Aktif': 'İş devam ediyor; ilerlemeyi ve günlük kaydı girmenizi rica ederiz.', 'Durduruldu': 'İş durduruldu; karar size bildirilecektir.' };
+  const sonDurum = (e: IsEmri) => (e.hakedisBekliyor ? 'Hakedişinizi göndermenizi rica ederiz.' : SON_DURUM[e.statu] ?? null);
+  const satirlar = (x: IsEmri[]): DisSatir[] => x.map((e) => ({ anahtar: e.kimlik, dosyaNo: e.dosyaNo, yat: e.yat, ust: [`İş Emri: ${e.isEmriNo}`, e.anaIsEmriNo ? `Ana İş Emri: ${e.anaIsEmriNo}` : null, e.oncelik === 'Kritik' ? 'Kritik Öncelik' : null].filter(Boolean).join(' · '), durum: e.statu, renk: e.oncelik === 'Kritik' ? 'kirmizi' : durumRenk(e.statu), cumle: sonDurum(e), ac: () => isEmriAc(e.kimlik) }));
+  const kapaliKutu = kapaliIe.length > 0 && <details><summary>Tamamlanan ve Kapanan İş Emirleri ({kapaliIe.length})</summary><Talimat b="Kapanan İş Emirleri" />{tablo(kapaliIe)}</details>;
+  if (bolum === 'isemri') return <div className="dis-ana"><h1>İşlerim</h1><Mesaj /><FirmaArama />
+    <DosyaListesi baslik="İşlerim" satirlar={satirlar(acikIe)} bos="Açık iş emriniz bulunmamaktadır. LGM size iş emri gönderdiğinde burada görünür ve bildirim alırsınız." alt={kapaliKutu} /></div>;
   return (
-    <>
-      <h1 className="selam">{bolum === 'isemri' ? 'İş Emirlerim' : <><span className="selam-hos">Hoş Geldiniz,</span> <span className="selam-ad">{ben.adSoyad}</span></>}</h1><Mesaj />
-      {rehber && <><Bolum b="Firma Portalı Rehberi" ad={rehber.baslik} /><div className="ozet"><p>{rehber.metin}</p><button className={`btn2 ${dugmeRenk(String(rehber.dugme))}`} onClick={() => void istek('/firma-portal/rehber-okundu', {}).then(() => setRehber(null)).catch((e) => yap(() => Promise.reject(e)))}>{rehber.dugme}</button></div></>}{/* ONY-22, D-067 */}
-      {sirada}
-      {(bek.length > 0 || ac.length > 0) && <div id="bekleyenler"><Bolum b="İşleminizi Bekleyenler" />
-        {bek.map((x, n) => <div key={`bk-${n}`} className={x.acil ? 'hata kart-sol' : 'ozet kart-sol'}><b>{x.tur}</b> · {x.baslik}{x.son ? ` · Son Tarih: ${saat(x.son)}` : ''}{x.isEmri && <> <button className="btn2 kucuk birincil cerceve" onClick={() => isEmriAc(x.isEmri!)}>Aç</button></>}</div>)}
-        <div id="acil-cagri">{ac.map((c) => <div className="ood" role="alert" key={c.kimlik}><b>Acil Görev Çağrısı · {c.cagri_no}</b><div>{c.olay_turu} · {c.hizmet_turu ?? '—'} · {c.konum} · {c.yat_tipi ?? '—'}</div><div>{c.tehlike}</div>{(c.erisim || c.erisim_konumu) && <AD et="Erişim">{[c.erisim, c.erisim_konumu].filter(Boolean).join(' · ')}</AD>}<AD et="Yanıt Son">{saat(c.son_zaman)}</AD>
-          <label htmlFor={`c-${c.kimlik}`}>Tahmini Tutar (EUR)</label><input id={`c-${c.kimlik}`} inputMode="decimal" value={tahmini} onChange={(e) => setTahmini(e.target.value)} />
-          <div className="dugmeler"><button className="btn" onClick={() => void yap(() => istek(`/firma-portal/acil-cagri/${c.kimlik}/yanit`, { yanit: 'Kabul', tahmini: Number(tahmini.replace(',', '.') || 0) }))}>Kabul Ediyorum, Yola Çıkıyorum</button><button className="btn2 hayir" onClick={() => void yap(() => istek(`/firma-portal/acil-cagri/${c.kimlik}/yanit`, { yanit: 'Müsait Değil' }))}>Müsait Değilim</button></div></div>)}</div></div>}
-      <FirmaUygunsuzluk yap={yap} />
-      <KurtarmaEk1Firma />
-      <KurtarmaSonucFirma />
-      {/* EKS-4: İş Emirleri menüsü ile ana sayfadaki tablo birleşti; açık iş emirleri tek listede, kapananlar altta kapalı. */}
-      <div id="is-emirlerim"><Bolum b="İş Emirlerim" /></div>
-      <FirmaArama />
-      {acikIe.length === 0 && <Bos m="Açık iş emri bulunmamaktadır." adim="LGM size iş emri gönderdiğinde burada görünür ve bildirim alırsınız; kabul veya çekince yanıtını iş emrini açarak verirsiniz." />}
-      {acikIe.length > 0 && tablo(acikIe)}
-      {kapaliIe.length > 0 && <details><summary>Tamamlanan ve Kapanan İş Emirleri ({kapaliIe.length})</summary><Talimat b="Kapanan İş Emirleri" />{tablo(kapaliIe)}</details>}
-      <FirmaAcilIslemleri yap={yap} />
-    </>
+    <DisAnaKabi ad={ben.adSoyad}>
+      <Mesaj />
+      <SiradakiIsiniz isler={isler} bos="Şu an sizden beklenen bir işlem bulunmamaktadır. Açık işlerinizi aşağıdaki İşlerim listesinden izleyebilirsiniz."
+        ek={<>
+          {rehber && rehberAcik && <div className="ozet"><b>{rehber.baslik}</b><p>{rehber.metin}</p><button className={`btn2 ${dugmeRenk(String(rehber.dugme))}`} onClick={() => void istek('/firma-portal/rehber-okundu', {}).then(() => { setRehber(null); setRehberAcik(false); }).catch((e) => yap(() => Promise.reject(e)))}>{rehber.dugme}</button></div>}{/* ONY-22, D-067; S2-049: rehber artık Sıradaki İşiniz listesinin bir satırı */}
+          {ac.length > 0 && <div id="acil-cagri">{ac.map((c) => <div className="ood" role="alert" key={c.kimlik}><b>Acil Görev Çağrısı · {c.cagri_no}</b><div>{c.olay_turu} · {c.hizmet_turu ?? '—'} · {c.konum} · {c.yat_tipi ?? '—'}</div><div>{c.tehlike}</div>{(c.erisim || c.erisim_konumu) && <AD et="Erişim">{[c.erisim, c.erisim_konumu].filter(Boolean).join(' · ')}</AD>}<AD et="Yanıt Son">{saat(c.son_zaman)}</AD>
+            <label htmlFor={`c-${c.kimlik}`}>Tahmini Tutar (EUR)</label><input id={`c-${c.kimlik}`} inputMode="decimal" value={tahmini} onChange={(e) => setTahmini(e.target.value)} />
+            <div className="dugmeler"><button className="btn" onClick={() => void yap(() => istek(`/firma-portal/acil-cagri/${c.kimlik}/yanit`, { yanit: 'Kabul', tahmini: Number(tahmini.replace(',', '.') || 0) }))}>Kabul Ediyorum, Yola Çıkıyorum</button><button className="btn2 hayir" onClick={() => void yap(() => istek(`/firma-portal/acil-cagri/${c.kimlik}/yanit`, { yanit: 'Müsait Değil' }))}>Müsait Değilim</button></div></div>)}</div>}
+          <div id="firma-bekleyen"><FirmaUygunsuzluk yap={yap} /><FirmaAcilIslemleri yap={yap} kisim="bekleyen" /></div>
+        </>} />
+      <DosyaListesi baslik="İşlerim" id="is-emirlerim" satirlar={satirlar(acikIe)} bos="Açık iş emriniz bulunmamaktadır. LGM size iş emri gönderdiğinde burada görünür ve bildirim alırsınız." />
+      <DestekBolumu yardim="Sorularınız için 7/24 Destek Hattımızı arayabilirsiniz. Bir iş emriyle ilgili yazışmayı iş emrini açıp Dosya Yazışması düğmesinden göndermenizi rica ederiz." ek={<AcilDugmesi />} />
+      <DigerBolum ogeler={[
+        { ad: 'Günlük Kayıt', git: () => sayfayaGit('gunluk') },
+        { ad: 'Fiyat Kartelası', git: () => sayfayaGit('kartela') },
+        { ad: 'Firma', git: () => sayfayaGit('kurum') },
+        kurtarmaVar && { ad: 'Kurtarma İşlerim', icerik: <KurtarmaIslerimFirma /> },
+        kapaliIe.length > 0 && { ad: 'Tamamlanan ve Kapanan İş Emirleri', icerik: tablo(kapaliIe) },
+        { ad: 'İş Emri Ara', icerik: <FirmaArama /> },
+        { ad: 'Acil Görev Müsaitliği', icerik: <FirmaAcilIslemleri yap={yap} kisim="musaitlik" /> },
+        toplantiVar && { ad: 'Toplantılarım', icerik: <PortalToplantilar basliksiz /> },
+      ]} />
+    </DisAnaKabi>
   );
 }
 

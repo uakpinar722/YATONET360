@@ -138,14 +138,15 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
   const menu: { s: Sayfa; ad: string; ik: string; izin?: string }[] = [
     ...(lgm ? lgmM.ana.map((m) => ({ ...m, s: m.s as Sayfa })) : [{ s: 'ana' as Sayfa, ad: 'Ana Sayfa', ik: '☀' }]),
     // EKS-7 (CEO 19.12.2026): dış kullanıcı menüsü en çok 3–4 öğe. Firma iş emirleri ana sayfadaki tek listede (EKS-4); İş Emirleri menüsü kalktı.
-    ...(ben.grup === 'İş Birliği Firması' ? [{ s: 'gunluk' as Sayfa, ad: 'Günlük Kayıt', ik: '✎' }, { s: 'kartela' as Sayfa, ad: 'Fiyat Kartelası', ik: '▤' }] : []),
+    // K27: çözüm ortağında menü Ana Sayfa ve İşlerim; Günlük Kayıt, Fiyat Kartelası ve Firma ana ekranın Diğer bölümündedir (sayfalar ve eski bağlantılar çalışır).
+    ...(ben.grup === 'İş Birliği Firması' ? [{ s: 'firmaisemri' as Sayfa, ad: 'İşlerim', ik: '▤' }] : []),
     // F5-D1 (CEO 27.12.2026): tedarikçinin Siparişler ve Teklifler menüleri kalktı; ikisi de Ana Sayfa'da tek ekrandır (eski tedsiparis ve tedteklif bağlantıları çalışır).
     // K27 (CEO 01.01.2027): dış kullanıcı menüsü en çok 3 öğe (Ana Sayfa, Dosyalarım/İşlerim; Profil üst çubukta). Belgelerim, Yetkilerim ve Kullanıcılarım ana ekranın Diğer bölümündedir; sayfalar ve eski bağlantılar çalışır.
     ...(ysahip ? [{ s: 'dosyalarim' as Sayfa, ad: 'Dosyalarım', ik: '▤' }] : []), // EKS-4: Yeni Talep menüsü kalktı; ana sayfadaki tek "Talep / Hasar Bildir" düğmesi aynı formu açar
     // EKS-7, EKS-1: Bildirimler tüm kullanıcılarda üst çubukta, tek dokunuş uzaklıkta.
     ...(deneme ? [{ s: 'deneme' as Sayfa, ad: 'Deneme Senaryoları', ik: '✓' }] : []), // DGR-2
     ...(ben.grup.startsWith('Broker') ? [{ s: 'yetkibelge' as Sayfa, ad: 'Yetki Belgeleri', ik: '▤' }] : []),
-    ...(ben.grup === 'İş Birliği Firması' ? [{ s: 'kurum' as Sayfa, ad: 'Firma', ik: '▦' }] : ben.grup === 'Tedarikçi' || ben.grup.startsWith('Tesis') ? [{ s: 'kurum' as Sayfa, ad: 'Hesap', ik: '▦' }] : []),
+    ...(ben.grup === 'İş Birliği Firması' ? [] : ben.grup === 'Tedarikçi' || ben.grup.startsWith('Tesis') ? [{ s: 'kurum' as Sayfa, ad: 'Hesap', ik: '▦' }] : []),
   ];
   const b = veri?.okunmamisBildirim ?? 0;
   // EKS-3 (CEO 19.12.2026): büyük sayfalar bölümleri kişinin etkin rollerine (asıl, ikiz görev, vekâlet) göre süzer, bekleyen iş kartlarıyla rozetler.
@@ -168,7 +169,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
   const nobetAcil = <NobetAcil kisim="hepsi" cizelge={ben.izinler.includes('nobet.hazirla')} izinli={ben.izinler.includes('ihbar.kaydet')} ramakKala={lgm} dosyaAc={(id) => { setAcikDosya(id); git('dosya'); }} />;
   const icerik: Record<Sayfa, ReactNode> = {
     ceodiger: <Bugun ben={ben} veri={veri} hata={hata} yenile={yenile} diger />,
-    ana: ben.grup.startsWith('Bireysel') || ben.grup === 'Kurumsal Müşteri' ? <YatSahibiAna ben={ben} /> : ben.grup === 'İş Birliği Firması' ? <><FirmaAna ben={ben} /><AcilDurumBolumu /></> : ben.grup.startsWith('Broker') ? <><BrokerAna ben={ben} /><AcilDurumBolumu /></> : ben.grup.startsWith('Sigorta') ? <SigortaAna ben={ben} /> /* F5-D2: eksper kendi ekranında; harita sigorta şirketi ekranında (Ticari.tsx) */ : ben.grup.startsWith('Tesis Yetkilisi') ? <><TesisAna ben={ben} /><AcilDurumBolumu /></> : ben.grup === 'Tedarikçi' ? <TedarikciAna ben={ben} /> : ben.roller.some((r) => r.rol_adi === 'Muhasebe Hizmeti') ? <MuhasebeAna ben={ben} veri={veri} ek={<Bugun ben={ben} veri={veri} hata={hata} yenile={yenile} />} /> : mf ? mfEkrani('ana') : bugunSayfasi,
+    ana: ben.grup.startsWith('Bireysel') || ben.grup === 'Kurumsal Müşteri' ? <YatSahibiAna ben={ben} /> : ben.grup === 'İş Birliği Firması' ? <FirmaAna ben={ben} /> /* K27: Destek ve Acil Durum ana ekranın Destek bölümünde */ : ben.grup.startsWith('Broker') ? <><BrokerAna ben={ben} /><AcilDurumBolumu /></> : ben.grup.startsWith('Sigorta') ? <SigortaAna ben={ben} /> /* F5-D2: eksper kendi ekranında; harita sigorta şirketi ekranında (Ticari.tsx) */ : ben.grup.startsWith('Tesis Yetkilisi') ? <><TesisAna ben={ben} /><AcilDurumBolumu /></> : ben.grup === 'Tedarikçi' ? <TedarikciAna ben={ben} /> : ben.roller.some((r) => r.rol_adi === 'Muhasebe Hizmeti') ? <MuhasebeAna ben={ben} veri={veri} ek={<Bugun ben={ben} veri={veri} hata={hata} yenile={yenile} />} /> : mf ? mfEkrani('ana') : bugunSayfasi,
     mfteklif: mfEkrani('mfteklif'), // EKS-6: Muhasebe ve Finans sekmeleri
     mfodeme: mfEkrani('mfodeme'),
     mftahsilat: mfEkrani('mftahsilat'),

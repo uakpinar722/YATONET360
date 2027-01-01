@@ -166,7 +166,7 @@ export function GecikmeBildirimi({ isEmri, yap }: { isEmri: string; yap: (f: () 
 interface AcikGunluk { kimlik: string; tarih: string; is_emri: string; is_emri_no: string; faaliyet?: string | null; fotograflar?: string[] | null; olcumler?: string | null; engel?: string | null; sonraki_plan?: string | null; sorumlu?: string | null; saha_duzeni?: string | null }
 /** A7 Çözüm Ortağı alt menüsü: açık kayıtlar ve aktif iş emirleri. */
 export function GunlukSayfasi() {
-  const [v, setV] = useState<{ acik: AcikGunluk[]; aktif: { kimlik: string; is_emri_no: string; bugun: string | null }[] } | null>(null); const [sec, setSec] = useState('');
+  const [v, setV] = useState<{ acik: AcikGunluk[]; aktif: { kimlik: string; is_emri_no: string; bugun: string | null }[]; baslamamis?: { kimlik: string; is_emri_no: string; statu: string }[] } | null>(null); const [sec, setSec] = useState('');
   const [eski, setEski] = useState<AcikGunluk | null>(null); const bugunT = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
   const eskiAcik = (v?.acik ?? []).filter((x) => x.tarih < bugunT);
   const yukle = () => istek<NonNullable<typeof v>>('/firma-portal/gunluk').then(setV);
@@ -180,7 +180,9 @@ export function GunlukSayfasi() {
         {eskiAcik.length > 0 && <Blok baslik="Kapatılmamış Günlük Kayıtlar">{eskiAcik.map((x) => <div key={x.kimlik} className="uyari">⚠ {x.is_emri_no} · {tarih(x.tarih)} <button className="btn2 kucuk birincil" onClick={() => { setSec(''); setEski(x); }}>Tamamla ve Kapat</button></div>)}</Blok>}
         {eski && eskiAcik.some((x) => x.kimlik === eski.kimlik) && <GunlukKayit key={eski.kimlik} isEmri={eski.is_emri} tarih={eski.tarih} ilk={eski} yap={yap} />}
         <Blok baslik="Aktif İş Emirleri">
-          {v.aktif.length === 0 && <div className="not">Aktif iş emri bulunmamaktadır.<div className="ilk-adim">İlk adım: size gönderilen iş emirleri "Yanıt Bekleyenler" bölümünde görünür; kabul ettiğiniz iş emri burada listelenir.</div></div>}
+          {/* S2-044, S1-052 (K27): ana ekrandaki İşlerim ile aynı iş emirleri; henüz başlamamış olanlar "İş Başlayınca" rozetiyle listelenir. */}
+          {v.aktif.length === 0 && !(v.baslamamis ?? []).length && <Bos m="Günlük kayıt girilecek iş emriniz bulunmamaktadır." adim="Size gönderilen iş emirleri Ana Sayfa'daki İşlerim listesinde görünür; iş başladığında günlük kaydı buradan girmenizi rica ederiz." />}
+          {(v.baslamamis ?? []).length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Henüz Başlamamış İş Emri</th><th className="sut-dar">Durum</th><th className="sut-dar">Günlük Kayıt</th></tr></thead><tbody>{v.baslamamis!.map((x) => <tr key={x.kimlik}><td data-ad="Henüz Başlamamış İş Emri"><b>{x.is_emri_no}</b></td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.statu)}`}>{x.statu}</em></td><td data-ad="Günlük Kayıt" className="sut-dar"><em className="rozet gri">İş Başlayınca</em></td></tr>)}</tbody></STablo></div>}
           {v.aktif.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>İş Emri</th><th className="sut-dar">Bugün</th><th className="sut-dar" /></tr></thead>
           <tbody>{v.aktif.map((x) => <tr key={x.kimlik}><td data-ad="İş Emri"><b>{x.is_emri_no}</b></td><td data-ad="Bugün" className="sut-dar">{x.bugun ? <em className="rozet lac">{x.bugun}</em> : <em className="rozet sari">Kayıt Yok</em>}</td><td className="sut-dar">{x.bugun === 'Kapatıldı' ? <span className="not">Bugünün kaydı kapandı; yarın girilir.</span> : <button className="btn2 kucuk birincil" onClick={() => { setEski(null); setSec(x.kimlik); }}>Kayıt Gir</button>}{/* TST2-20 */}</td></tr>)}</tbody></STablo></div>}
         </Blok>

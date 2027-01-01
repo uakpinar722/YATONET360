@@ -25,7 +25,7 @@ describe('GERİ-1: Geri bir adım', () => {
     expect(oku('Toplanti.tsx')).toMatch(/useGeriYakala\(/);
   });
   it('Geri görünen sayfada yinelenen "← İş Emirlerim" / "← Toplantılar" düğmesi yok', () => {
-    expect(oku('Ticari.tsx')).toMatch(/\{bolum === 'ana' && <button [^\n]*← İş Emirlerim<\/button>\}/);
+    expect(oku('Ticari.tsx')).toMatch(/\{bolum === 'ana' && <button [^\n]*← Ana Sayfa<\/button>\}/); // K27: iş emri ana ekrandan açılır, dönüş ana ekranadır; İşlerim sayfasında Geri kullanılır
     expect(oku('Toplanti.tsx')).not.toMatch(/>← Toplantılar</);
   });
 });
