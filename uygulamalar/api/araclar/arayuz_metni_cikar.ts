@@ -3,7 +3,7 @@
 // "{}" yer tutucusu olur (değişken içeren metin; ceviri.ts kalıpla çevirir). Var olan satıra dokunulmaz; yeni satırın İngilizcesi boş kalır ve
 // Ticari İşler Direktörlüğünün önerisi, Direktörün (hukuki metinde CEO'nun) onayıyla kullanılır.
 // Kullanım: npx tsx araclar/arayuz_metni_cikar.ts [--yaz]
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { dogrudanCalisiyor } from './dogrudan.js';
@@ -42,6 +42,9 @@ export function cikar(kaynak: string): string[] {
 if (dogrudanCalisiyor(import.meta.url)) {
   const satirlar = readFileSync(TSV, 'utf8').split(/\r?\n/).filter(Boolean);
   const var_ = new Set(satirlar.slice(1).map((s) => s.split('\t')[0]));
+  // K32: kod kırıntıları (CSS sınıfı, ifade parçası) ayrı listede "kod, çevrilmez" olarak tutulur; yeni metin sayılmaz.
+  const kodYol = join(KOK, 'veri', 'sablon', 'arayuz_kod_kirintilari.tsv');
+  if (existsSync(kodYol)) for (const s of readFileSync(kodYol, 'utf8').split(/\r?\n/)) if (s && !s.startsWith('#') && s !== 'TR') var_.add(s);
   const yeni = new Set<string>();
   for (const f of readdirSync(WEB).filter((x) => x.endsWith('.tsx')).sort()) for (const m of cikar(readFileSync(join(WEB, f), 'utf8'))) if (!var_.has(m)) yeni.add(m);
   console.log(`Kütüphanede ${var_.size} metin; eklenecek ${yeni.size} metin.`);

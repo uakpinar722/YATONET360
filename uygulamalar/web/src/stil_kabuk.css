@@ -3050,3 +3050,6 @@ main details > .bolum:first-of-type, main .bolum:first-of-type, main .bolum.sira
 .si-icerik .kart-bas { display: none; } /* SDE-1: satır zaten dosya no, iş adı ve son tarihi yazar; açılan kartta başlık tekrarlanmaz */
 .si-acil-icerik { grid-column: 2 / -1; margin-top: 0; } .si-acil-icerik > .si-et { display: block; margin-bottom: 4px; } /* İş 7: acil satırı listenin en üstünde */
 .si-satir[hidden], .sira-isler[hidden], details.katla[hidden] { display: none; } /* İş 7: sayısı 0 olan acil satırı ve boş bölüm görünmez */
+
+/* K32 (demo yürüyüşü): sabit üst şerit kaydırılan hedefi örtmesin. Karttan "… Git" ile açılan bölüm, satır ve düğme şeridin altında kalmaz (genel kaydırma ofseti). */
+:where(h1, h2, h3, details, summary, section, [id], .ozet, .blok, .soru, .dugmeler) { scroll-margin-top: 110px; }
