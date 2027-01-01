@@ -271,27 +271,27 @@ function HasarBildirimi({ bitti }: { bitti: () => void }) {
   const [tur, setTur] = useState<'Hasar' | 'Talep'>('Hasar'); // EKS-4: bildirim türü formun içinde seçilir
   // TST-E: gönderilmemiş bildirim, başka sayfaya geçip dönünce yerinde durur.
   const TK = 'portal:hasar'; const [yat, setYat] = useTaslakDurum(TK, 'yat', ''); const [yer, setYer] = useTaslakDurum(TK, 'yer', ''); const [ozet, setOzet] = useTaslakDurum(TK, 'ozet', ''); const [sigorta, setSigorta] = useTaslakDurum(TK, 'sigorta', 'Bilinmiyor'); const [sg, setSg] = useTaslakDurum(TK, 'sg', ''); const [hn, setHn] = useTaslakDurum(TK, 'hn', ''); const [fotolar, setFotolar] = useState<File[]>([]); const [yerElle, setYerElle] = useTaslakDurum(TK, 'yerElle', false); const yerler = useYerAdlari(); // ARM-1
-  const [hata, setHata] = useState(''); const [no, setNo] = useState(''); const [gidiyor, setGidiyor] = useState(false); const [fotoHata, setFotoHata] = useState<string[]>([]);
+  const [hata, setHata] = useState(''); const [no, setNo] = useState(''); const [tekrar, setTekrar] = useState(false); /* U1-006 */ const [gidiyor, setGidiyor] = useState(false); const [fotoHata, setFotoHata] = useState<string[]>([]);
   const [bey, setBey] = useState<MulkiyetBeyani>(BOS_BEYAN); // SDL-K7: mülkiyet beyanı bildirimle birlikte verilir; ayrı onay adımı açılmaz
   // T3-005: talep oluştuysa fotoğraf hatası olsa da "Bildiriminiz Alındı" ekranına geçilir (taslak silinir, ikinci basış mükerrer talep açmaz); eklenemeyen fotoğraflar orada yazılır.
   const gonder = async (e: FormEvent) => {
     e.preventDefault(); if (gidiyor) return; setHata(''); setFotoHata([]); setGidiyor(true);
     try {
-      const r = await istek<{ kimlik: string; talepNo: string }>('/portal/ihbar', { tur, yatAdi: yat, konum: yer, ozet, sigorta, sigortaci: sg, hasarNo: hn, beyan: beyanGovdesi(bey) });
+      const r = await istek<{ kimlik: string; talepNo: string; tekrar?: boolean }>('/portal/ihbar', { tur, yatAdi: yat, konum: yer, ozet, sigorta, sigortaci: sg, hasarNo: hn, beyan: beyanGovdesi(bey) });
       const eklenemeyen: string[] = [];
       for (const f of fotolar) {
         const q = new URLSearchParams({ ad: f.name, tur: 'Hasar Fotoğrafı', bagTuru: 'Talep', bagKimligi: r.kimlik, kaynak: 'Sistem', dosya: f.name });
         const y = await belgeGonder(q, f).catch(() => null);
         if (!y?.ok) eklenemeyen.push(f.name);
       }
-      setFotoHata(eklenemeyen); setNo(r.talepNo); taslakTemizle(TK);
+      setFotoHata(eklenemeyen); setTekrar(Boolean(r.tekrar)); setNo(r.talepNo); taslakTemizle(TK);
     } catch (x) { setHata((x as Error).message); } finally { setGidiyor(false); }
   };
   const formEksik = [!yat.trim() && 'Yatın Adı', !yer.trim() && 'Yatın Bulunduğu Yer', !ozet.trim() && 'Olay Özeti', !bey.mulkiyet && 'Mülkiyet Türü', bey.mulkiyet && !bey.takyidat.length && 'Takyidat'].filter(Boolean) as string[]; // T3-027; SDL-K7
   if (no) return (
     <div className="ozet">
       <h1>Bildiriminiz Alındı</h1>
-      <div>Kaydınız oluşturulmuştur.</div><div><b>Talep No: {no}</b></div>
+      <div>{tekrar ? 'Bu bildiriminizi birkaç dakika önce almıştık; yeni kayıt açılmadı. Teşekkür ederiz.' : 'Kaydınız oluşturulmuştur.'}</div><div><b>Talep No: {no}</b></div>{/* U1-006 (K35) */}
       {fotoHata.length > 0 && <DurumSatiri tur="dikkat" bas={<>Eklenemeyen fotoğraf: {fotoHata.join(', ')}</>}>Talep ayrıntısından yeniden ekleyebilirsiniz (JPG, PNG veya HEIC).</DurumSatiri>}{/* T3-005 */}
       <div>Dosya Sorumlumuz sizinle iletişime geçecektir. Durum değişikliklerini bu uygulamadan ve bildirimlerle takip edebilirsiniz.</div>
       <button className="btn" onClick={bitti}>Ana Ekrana Git</button>

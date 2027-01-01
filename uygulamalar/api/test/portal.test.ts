@@ -371,6 +371,15 @@ describe('SDL-K7: mülkiyet beyanı ihbar formunda', () => {
     const a = await ist('POST', `/api/ihbar/${talep}/acilis`, c, { karar: 'Kabul', ozet: 'Ö', musteriTuru: 'Bireysel Müşteri', ...x }); expect(a.statusCode, a.body).toBe(200);
     return a.json().kimlik as string;
   };
+  it('K35-Y2 (T3-005): aynı özet ve aynı yat 10 dakika içinde eski talebi döner; yat adı farklıysa yeni talep açılır', async () => {
+    const a = await kaydol('+905550100072');
+    const g = { konum: 'Göcek', ozet: 'Güverte boyası kabarmış', beyan: { mulkiyet: 'Malik', takyidat: ['Yok'] } };
+    const r1 = await ist('POST', '/api/portal/ihbar', a.c, { ...g, yatAdi: 'K35 Mavi' }); expect(r1.statusCode, r1.body).toBe(200);
+    const r2 = await ist('POST', '/api/portal/ihbar', a.c, { ...g, yatAdi: 'k35 mavi' }); expect(r2.statusCode, r2.body).toBe(200);
+    expect(r2.json()).toMatchObject({ talepNo: r1.json().talepNo, tekrar: true });
+    const r3 = await ist('POST', '/api/portal/ihbar', a.c, { ...g, yatAdi: 'K35 Beyaz' }); expect(r3.statusCode, r3.body).toBe(200);
+    expect(r3.json().talepNo).not.toBe(r1.json().talepNo); expect(r3.json().tekrar).toBeUndefined();
+  });
   it('portalda beyan bildirimle verilir; dosya açılınca yata yazılır, ayrı ONY-11 onayı açılmaz', async () => {
     const a = await kaydol('+905550100071');
     expect((await ist('POST', '/api/portal/ihbar', a.c, { yatAdi: 'K7 Portal', konum: 'Fethiye', ozet: 'Çarpma', beyan: { mulkiyet: 'Kredi / ipotekli', takyidat: ['Yok'] } })).statusCode).toBe(400); // lehtar zorunlu, aynı kural

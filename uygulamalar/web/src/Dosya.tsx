@@ -339,7 +339,7 @@ function YurtDisiIsaretle({ id, yap }: { id: string; yap: (f: () => Promise<any>
  * yetki doğrulaması, açılış kararı, sigorta bilgileri (e-posta adresi ve eksper isteğe bağlı) ve eksik yat bilgileri tek formda girilir; eksikler adıyla yazılır, tek düğme.
  */
 /** NET-1: açılış formundaki eksik adının alan kimliği (Eksikleri Tamamla). */
-const ACILIS_ALAN: Record<string, string> = { 'Mükerrerlik kararı': 'm-karar', 'Ayrı olay gerekçesi': 'm-g', 'Doğrulamanın dayanağı': 'y-d', 'Sigorta şirketi': 'a-sg', 'Sigorta hasar dosya no': 'a-hn', 'Eksperin e-postası (yalnız adla eksper bağlanmaz)': 'a-ee', 'İzinli ve yasak işler': 'a-ko', 'Yeniden değerlendirme tarihi': 'a-t', 'Gerekçe': 'a-gr', 'Eksik alan gerekçesi': 'a-e', 'Tamamlama tarihi': 'a-t', 'Diğer tahrik türü': 'a-yt-d', 'Açılış özeti': 'a-o', 'Yat değeri (EUR)': 'ae-yd', 'Yat değerinin dayanağı': 'ae-ydd', 'Dosya ekibi: Dosya Sorumlusu': 'ae-Dosya Sorumlusu', 'Dosya ekibi: Operasyon Müdürü': 'ae-Operasyon Müdürü', 'Dosya ekibi: Teknik Müdür': 'ae-Teknik Müdür', 'Dosya ekibi: Teknik Uzman': 'ae-Teknik Uzman' };
+const ACILIS_ALAN: Record<string, string> = { 'Mükerrerlik kararı': 'm-karar', 'Ayrı olay gerekçesi': 'm-g', 'Doğrulamanın dayanağı': 'y-d', 'Sigorta şirketi': 'a-sg', 'Sigorta hasar dosya no': 'a-hn', 'Eksperin e-postası (yalnız adla eksper bağlanmaz)': 'a-ee', 'İzinli ve yasak işler': 'a-ko', 'Yeniden değerlendirme tarihi': 'a-t', 'Gerekçe': 'a-gr', 'Eksik alan gerekçesi': 'a-e', 'Tamamlama tarihi': 'a-t', 'Diğer tahrik türü': 'a-yt-d', 'Açılış özeti': 'a-o', 'Yat değeri (EUR)': 'ae-yd', 'Yat değerinin dayanağı': 'ae-ydd', 'Dosya ekibi: Dosya Sorumlusu': 'ae-Dosya Sorumlusu', 'Dosya ekibi: Operasyon Müdürü': 'ae-Operasyon Müdürü', 'Dosya ekibi: Teknik Müdür': 'ae-Teknik Müdür', 'Dosya ekibi: Teknik Uzman': 'ae-Teknik Uzman', 'Boy (m)': 'a-yb', 'Gövde malzemesi': 'a-yg' };
 /** KLP-1 (CEO 31.12.2026): kalıp ölçüleri açıklamaları. */
 const KALIP_GENISLIK_YARDIM = "Teknenin en geniş yerindeki gövde genişliği; ruhsat veya tonilato belgesinde 'kalıp genişliği' olarak yazar.";
 const KALIP_DERINLIK_YARDIM = "Güverteden omurgaya gövde derinliği; ruhsat veya tonilato belgesinde 'kalıp derinliği' olarak yazar.";
@@ -460,6 +460,8 @@ function IhbarEkrani({ id, geri }: { id: string; geri: (dosya?: string) => void 
     karar === 'Koşullu Açılış' && !kosul.trim() && 'İzinli ve yasak işler', karar === 'Bekletme' && !tarih && 'Yeniden değerlendirme tarihi',
     (karar === 'Yönlendirme' || karar === 'Ret') && !gerekce.trim() && 'Gerekçe', acilGecici && !eksik.trim() && 'Eksik alan gerekçesi', acilGecici && !tarih && 'Tamamlama tarihi',
     acar && yatEksikVar && yatEksik.tahrik && tahrikBos && 'Diğer tahrik türü',
+    // K35-Y1: Normal ve Planlı öncelikte boy ve gövde boşken dosya açılırsa Teknik Uzman atanmaz, keşif çıkmaz ve Teknik Müdüre fazladan tur düşer; bu yüzden ekip seçilirken ikisi de istenir (boy modelden gelir).
+    ekipSecili && !['Kritik', 'Yüksek'].includes(t.oncelik) && yatEksik.boy && !yt.boy.trim() && 'Boy (m)', ekipSecili && !['Kritik', 'Yüksek'].includes(t.oncelik) && yatEksik.govde && !yt.govde && 'Gövde malzemesi',
     ...(ekipSecili ? ekipRolleri.filter((r) => !ekipF.sec[r]).map((r) => `Dosya ekibi: ${r}`) : []), ydGirildi && !(sayiOku(ekipF.yd) > 0) && 'Yat değeri (EUR)', ydGirildi && !ekipF.ydd.trim() && 'Yat değerinin dayanağı',
     !ozet.trim() && 'Açılış özeti',
   ].filter(Boolean) as string[];

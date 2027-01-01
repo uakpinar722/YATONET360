@@ -467,7 +467,8 @@ export function portalYollari(s: FastifyInstance, b: Baglam) {
       await c.query('BEGIN');
       // T3-005: aynı kullanıcının aynı yat ve özetle 10 dakika içindeki ikinci gönderimi yeni talep açmaz; var olan talep döner (yeniden deneme, çift basış).
       await c.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [`portal-ihbar:${o.kullanici}`]);
-      const tekrar = (await c.query(`SELECT kimlik, talep_no FROM talep WHERE olusturan_ref = $1 AND bildirim_kanali = 'Portal' AND olusturma_zamani > now() - interval '10 minutes' AND left(ihtiyac_tanimi, length($2)) = $2 ORDER BY olusturma_zamani DESC LIMIT 1`, [o.kullanici, g.ozet.trim()])).rows[0];
+      // K35-Y2: yat adı farklıysa aynı özet yeni talep açar (başka yat); aynı yat ve özet eski talebi gösterir.
+      const tekrar = (await c.query(`SELECT t.kimlik, t.talep_no FROM talep t LEFT JOIN yat y ON y.kimlik = t.yat_ref WHERE t.olusturan_ref = $1 AND t.bildirim_kanali = 'Portal' AND t.olusturma_zamani > now() - interval '10 minutes' AND left(t.ihtiyac_tanimi, length($2)) = $2 AND (y.kimlik IS NULL OR lower(y.yat_adi) = lower($3)) ORDER BY t.olusturma_zamani DESC LIMIT 1`, [o.kullanici, g.ozet.trim(), g.yatAdi.trim()])).rows[0];
       if (tekrar) { await c.query('ROLLBACK'); return { kimlik: tekrar.kimlik, talepNo: tekrar.talep_no, tekrar: true }; }
       const h = (await c.query(`SELECT ad_soyad, cep_telefonu, e_posta, tercih_dili FROM kullanici_hesabi WHERE kimlik = $1`, [o.kullanici])).rows[0];
       let sahip = (await c.query(`SELECT kimlik FROM taraf WHERE kullanici_ref = $1 LIMIT 1`, [o.kullanici])).rows[0];
