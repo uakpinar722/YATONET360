@@ -81,7 +81,7 @@ function MenuKarti() {
   const satir = (x: MenuOgesi, yer: string) => <tr key={x.s}><td data-ad="Sayfa" className="sut-dar"><b>{x.ad}</b></td><td data-ad="Nerede" className="sut-dar">{yer}</td><td data-ad="Ne Yapılır">{SAYFA_ACIKLAMA[x.s] ?? '—'}</td></tr>;
   return <details className="ozet rol-karti" open><summary>Menünüz</summary>
     <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Sayfa</th><th className="sut-dar">Nerede</th><th>Ne Yapılır</th></tr></thead>
-      <tbody>{ana.map((x) => satir(x, 'Sol Menü'))}{m.idari.map((x) => satir(x, 'İdari Talebim · Diğer Sayfalarım'))}</tbody></STablo></div>
+      <tbody>{ana.map((x) => satir(x, 'Sol Menü'))}{m.idari.map((x) => satir(x, 'Kurumsal Hizmetler'))}</tbody></STablo></div>
   </details>;
 }
 

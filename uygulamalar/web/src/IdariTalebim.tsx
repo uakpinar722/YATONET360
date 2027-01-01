@@ -18,7 +18,7 @@ export function Taleplerim({ adina, yenile = 0 }: { adina: boolean; yenile?: num
   useEffect(() => { const f = () => setN((x) => x + 1); window.addEventListener(TALEP_DEGISTI, f); return () => window.removeEventListener(TALEP_DEGISTI, f); }, []);
   useEffect(() => { void istek<{ talepler: Talep[] }>(`/idari-talebim${adina ? '?adina=CEO' : ''}`).then((r) => setL(r.talepler)).catch(() => setL(null)); }, [adina, yenile, n]);
   if (!l) return null;
-  return <><Bolum b="İdari Taleplerim" ad="Taleplerim" />
+  return <><Bolum b="İdari Taleplerim" ad="Talepler" />
     {l.length === 0 ? <Bos m="Henüz talebiniz bulunmamaktadır." adim="Yukarıdan talep türünü seçip formu doldurunuz; gönderdiğiniz talep burada görünür." />
       : <div className="talep-kartlari">{/* CEO 30.12.2026: tablo yerine okunur talep kartları: tür ve no üstte, konu ortada, durum ve nerede beklediği altta */}{l.map((x, i) => <div key={i} className="talep-kart">
         <div className="tk-ust"><em className="rozet lac">{x.tur}</em>{x.no && <span className="tk-no">{x.no}</span>}<span className="tk-tarih">{tarih(x.zaman)}</span></div>

@@ -1792,12 +1792,12 @@ export function IdariIslemler({ ben, sayfalar, git }: { ben: Ben; sayfalar?: Rea
   };
   return (
     <>
-      <h1>İdari Talebim</h1><Mesaj />
-      <SiradakiAdim tekSatir bos baslik="Yönlendirme" metin={ceo ? 'İzin, masraf ve seyahat kayıtlarınızı CEO Asistanı CEO adına girer; durumlarını aşağıdaki Taleplerim tablosunda izlersiniz.' : 'Talep türünü seçiniz; yalnız o türün formu açılır. Gönderdiğiniz taleplerin durumunu ve nerede beklediğini Taleplerim tablosunda izlersiniz.'} />
+      <h1>Kurumsal Hizmetler</h1><Mesaj />{/* SDE-4: ilk kutu İdari Hizmet Talepleri, altında rol sayfaları (Kurumsal Hizmetler kutusu) */}
+      <SiradakiAdim tekSatir bos baslik="Yönlendirme" metin={ceo ? 'İzin, masraf ve seyahat kayıtlarınızı CEO Asistanı CEO adına girer; durumlarını aşağıdaki Talepler tablosunda izlersiniz.' : 'İdari Hizmet Talepleri bölümünde talep türünü seçiniz; yalnız o türün formu açılır. Gönderdiğiniz taleplerin durumunu ve nerede beklediğini Talepler tablosunda izlersiniz.'} />
       {asistan && <div className="ozet"><label className="kutu"><input type="checkbox" checked={adina} onChange={(e) => setAdina(e.target.checked)} /><span>Kayıtları CEO adına gir</span></label>
         {adina && <Aciklama>İzin, masraf, özel araç ve seyahat kayıtları CEO'nun adına açılır ve CEO'nun onayına gider; kayıtta girenin siz olduğunuz görünür. Masraf fişi taslak olarak saklanmaz; fiş görselini siz yüklersiniz.</Aciklama>}</div>}
       <CeoAdinaSaglayici adina={adina}>
-      {secenekler.length > 0 && <><Bolum b="Ne Talep Etmek İstiyorsunuz?" />
+      {secenekler.length > 0 && <><Bolum b="İdari Hizmet Talepleri" />
       <div className="ozet diger-sayfalar talep-secim">{secenekler.map((x) => <button key={x.k} type="button" className={`ds-oge${secili === x.k ? ' secili' : ''}`} aria-pressed={x.sayfa ? undefined : secili === x.k} data-secim={x.sayfa ? undefined : x.b}
         onClick={() => (x.sayfa ? git?.(x.sayfa) : setSecim(secili === x.k ? '' : x.k))}>{x.ad}</button>)}</div></>}
       {secili && <div className="talep-formu">{form(secili)}</div>}

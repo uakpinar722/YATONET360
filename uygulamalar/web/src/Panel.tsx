@@ -92,7 +92,7 @@ function Tablo<T>({ yol, baslik, satir, arama }: { yol: string; baslik: string[]
 /** EKS-1 (CEO 19.12.2026): sol menüde olmayan, erişiminiz olan sayfalar İdari Talebim'de tek kutuda; hiçbir sayfa kaybolmaz. EKS-10: kutu kapalı başlar, talep seçimi öndedir. */
 function DigerSayfalarim({ l, git }: { l: MenuOgesi[]; git: (s: string) => void }) {
   if (l.length === 0) return null;
-  return <details className="ozet diger-sayfalar-kutu"><summary><span className="oz-bas">Diğer Sayfalarım</span><span className="oz-ek">{l.length} Sayfa</span></summary><Talimat b="Diğer Sayfalarım" />
+  return <details className="ozet diger-sayfalar-kutu"><summary><span className="oz-bas">Kurumsal Hizmetler</span><span className="oz-ek">{l.length} Sayfa</span></summary><Talimat b="Kurumsal Hizmetler" />
     <div className="diger-sayfalar">{l.map((m) => <button key={m.s} type="button" className="ds-oge" onClick={() => git(m.s)}><i aria-hidden="true" className="ms-kutu"><MenuSimge sayfa={m.s} /></i><span>{m.ad}</span></button>)}</div></details>;
 }
 
@@ -241,7 +241,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
           {/* EKSD-22, EKSD-35 (CEO 22.12.2026): telefonda üst çubuk tek satır simgedir; yazı yalnız geniş ekranda görünür, ad aria-label'dadır. */}
           <button className="ust-bag" aria-label="Bildirimler" onClick={() => git('bildirim')}><span className="ub-simge" aria-hidden="true">🔔</span><span className="ub-yazi"> Bildirimler</span> <em className={b > 0 ? 'sayi dolu' : 'sayi'} aria-label={`${b} okunmamış`}>{b}</em></button>{/* EKS-7, EKS-1: Bildirimler tüm kullanıcılarda üst çubukta */}
           <button className="ust-bag" aria-label="Mesajlar" onClick={() => git('mesaj')}><span className="ub-simge" aria-hidden="true">✉</span><span className="ub-yazi"> Mesajlar</span> <em className={(veri?.okunmamisMesaj ?? 0) > 0 ? 'sayi dolu' : 'sayi'}>{veri?.okunmamisMesaj ?? 0}</em></button>
-          {lgm && <button className={`ust-bag${sayfa === 'idari' || lgmM.idari.some((m) => m.s === sayfa) ? ' secili' : ''}`} aria-label="İdari Talebim" onClick={() => git('idari')}><span className="ub-simge" aria-hidden="true">▤</span><span className="ub-yazi"> İdari Talebim</span></button>}{/* EKS-10 (CEO 19.12.2026): herkes için tek giriş */}
+          {lgm && <button className={`ust-bag${sayfa === 'idari' || lgmM.idari.some((m) => m.s === sayfa) ? ' secili' : ''}`} aria-label="Kurumsal Hizmetler" onClick={() => git('idari')}><span className="ub-simge" aria-hidden="true">▤</span><span className="ub-yazi"> Kurumsal Hizmetler</span></button>}{/* EKS-10 (CEO 19.12.2026): herkes için tek giriş; SDE-4 (CEO 01.01.2027): adı Kurumsal Hizmetler */}
           <KuyrukGostergesi />
           {/* EKSD-35 (CEO 22.12.2026): LGM personelinde Veri İhlali ve Ramak Kala tek "Bildir" menüsünde. EKSD-22: dış kullanıcıda Veri İhlali Bildir Profil ve Yardım sayfalarındadır. */}
           {lgm && <div className="ub-menu"><button type="button" className="ust-bag ub-uyari" aria-label="Bildir" aria-expanded={bildirAcik} onClick={() => setBildirAcik(!bildirAcik)}><span className="ub-simge" aria-hidden="true">⚠</span><span className="ub-yazi"> Bildir</span></button>
