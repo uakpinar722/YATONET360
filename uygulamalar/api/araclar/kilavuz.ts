@@ -24,11 +24,11 @@ export function kilavuzUret(dil: 'tr' | 'en'): { metin: string; eksik: string[] 
   const eksik: string[] = [];
   const c = (t: string) => { if (dil === 'tr') return t; const k = en[t]; if (!k) eksik.push(t); return k ?? `[${t}]`; };
   const s: string[] = [dil === 'tr' ? '# YATONET 360 Kullanıcı Kılavuzu' : '# YATONET 360 User Guide', ''];
-  // EKS-11: LGM rollerinin sol menüsü ve İdari Talebim altındaki sayfaları koddan (menuKurgusu.ts) üretilir.
-  s.push(`## ${c('Rollere Göre Menüler')}`, '', c('Sol menüde yalnız rolün asıl işi vardır; erişiminiz olan diğer sayfalar üst çubuktaki İdari Talebim sayfasının Diğer Sayfalarım kutusundadır. Birden çok rolünüz, ikiz göreviniz veya vekâletiniz varsa menü bu rollerin birleşimidir.'), '');
+  // EKS-11: LGM rollerinin sol menüsü ve Kurumsal Hizmetler (SDE-4; eski İdari Talebim) altındaki sayfaları koddan (menuKurgusu.ts) üretilir.
+  s.push(`## ${c('Rollere Göre Menüler')}`, '', c('Sol menüde yalnız rolün asıl işi vardır; erişiminiz olan diğer sayfalar üst çubuktaki Kurumsal Hizmetler sayfasının Görev Alanı Sayfaları kutusundadır. Birden çok rolünüz, ikiz göreviniz veya vekâletiniz varsa menü bu rollerin birleşimidir.'), '');
   for (const r of IC_ROLLER) {
     const m = rolMenusu(r);
-    s.push(`### ${c(r)}`, '', `- **${c('Sol Menü')}**: ${m.ana.map(c).join(' · ')}`, `- **${c('İdari Talebim · Diğer Sayfalarım')}**: ${m.idari.map(c).join(' · ')}`, '');
+    s.push(`### ${c(r)}`, '', `- **${c('Sol Menü')}**: ${m.ana.map(c).join(' · ')}`, `- **${c('Kurumsal Hizmetler · Görev Alanı Sayfaları')}**: ${m.idari.map(c).join(' · ')}`, '');
   }
   for (const e of ekranlar) {
     s.push(`## ${e.ekran} ${c(e.ad)}`, '', `${dil === 'tr' ? 'Roller' : 'Roles'}: ${e.roller.map(c).join(', ')}`, '');
@@ -59,7 +59,7 @@ export function hizliKartlar(): string {
     s.push(`## ${r}`, '');
     if (IC_ROLLER.includes(r)) {
       const m = rolMenusu(r);
-      s.push(`- **Sol Menü**: ${m.ana.join(' · ')}`, `- **İdari Talebim · Diğer Sayfalarım**: ${m.idari.join(' · ')}`);
+      s.push(`- **Sol Menü**: ${m.ana.join(' · ')}`, `- **Kurumsal Hizmetler · Görev Alanı Sayfaları**: ${m.idari.join(' · ')}`);
     }
     for (const e of ekranlar.filter((x) => x.roller.includes(r))) s.push(`- **${e.ekran} ${e.ad}**: ${e.sekmeler.map((x) => x.ad).join(' · ')}`);
     s.push('');
