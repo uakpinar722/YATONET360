@@ -3017,5 +3017,8 @@ main details > .bolum:first-of-type, main .bolum:first-of-type, main .bolum.sira
 
 /* S2-036 (K28): dış kullanıcı profilinde pasif düğmeler tek görünümdedir (gri, yarı saydam); aynı formdaki düğmeler aynı genişliktedir. */
 .profil-dis .btn:disabled, .profil-dis .btn2:disabled { background: #E6EAF0; color: #4A5568; border-color: #C3CDDA; opacity: .5; }
-.profil-dis .btn:not(.kucuk), .profil-dis .btn2:not(.kucuk) { width: 100%; max-width: 420px; }
+.profil-dis .btn:not(.kucuk), .profil-dis .btn2:not(.kucuk) { display: block; width: 100%; max-width: 420px; margin-left: 0; margin-right: auto; }
 .profil-dis .satir2 .secenek { width: auto; max-width: none; }
+/* S2-047 (K28): firma Kullanıcılar tablosunda işlev kutuları satırda yan yana ve aynı hizada */
+.kull-islev { display: flex; flex-wrap: wrap; gap: .3rem .5rem; align-items: center; }
+.kull-islev label.kutu { width: auto; margin: 0; padding: .2rem .55rem; align-items: center; }

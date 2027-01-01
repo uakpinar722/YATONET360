@@ -166,7 +166,7 @@ export function Profilim({ roller, ek }: { roller?: { kimlik: string; rol_adi: s
         {p.dis && kanal.length > 0 && <div className="kanallar">{kanal.map(kutu)}</div>}
       </>)}
 
-        <IzinYonetimi />{/* MB-2: kamera ve konum izni */}
+        <IzinYonetimi gomulu />{/* MB-2: kamera ve konum izni */}
       </Blok>
       <Blok baslik="Hesap Güvenliği">
       <h2 className="ara">Parola Değiştir</h2>

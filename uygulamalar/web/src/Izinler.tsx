@@ -20,12 +20,13 @@ function Aydinlatma({ i, bitti }: { i: Izin; bitti: (verildi: boolean) => void }
 }
 
 /** Hesabım: kamera ve konum izinlerinin durumu; aydınlatmayı okuyup izin verme ve geri alma. */
-export function IzinYonetimi() {
+/** K28: gomulu iken (dış profildeki Tercihler kutusunda) ayrı numaralı kutu çizilmez; alt başlık olarak görünür. */
+export function IzinYonetimi({ gomulu = false }: { gomulu?: boolean } = {}) {
   const [l, setL] = useState<Izin[] | null>(null); const [ac, setAc] = useState<string | null>(null); const [m, setM] = useState('');
   const yk = () => izinleriAl().then(setL).catch(() => setL([]));
   useEffect(() => { void yk(); }, []);
   if (!l?.length) return null;
-  return <div className="blok"><Bolum b="Uygulama İzinleri" />{m && <div className="hata" role="alert">{m}</div>}
+  return <div className={gomulu ? undefined : 'blok'}>{gomulu ? <h2 className="ara">Uygulama İzinleri</h2> : <Bolum b="Uygulama İzinleri" />}{m && <div className="hata" role="alert">{m}</div>}
     {/* CEO 14.12.2026: estetik tablo, renkli satırlar; durum rozette, işlem sağ sütunda. */}
     <div className="tablo"><STablo className="kartli dar-tablo"><thead><tr><th>İzin</th><th className="sut-dar">Durum</th><th className="sut-dar" /></tr></thead>
       <tbody>{l.map((i) => <tr key={i.tur}>
