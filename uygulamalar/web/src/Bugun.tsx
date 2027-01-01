@@ -291,6 +291,8 @@ function OnayYolu({ k }: { k: Kart }) {
 function KayitDugmesi({ k, duzenle = false }: { k: Kart; duzenle?: boolean }) {
   const no = kartDosyaNo(k); if (!no) return null;
   const ad = /Rapor/.test(k.tur) ? 'Raporu' : /Teklif/.test(k.tur) ? 'Teklifi' : /Fiş/.test(k.tur) ? 'Fişi' : 'Kaydı';
+  // U1-044 (K33): fiyat teklifi onayında düğme teklifin PDF'ini yeni sekmede açar (dosyaya gitmez).
+  if (!duzenle && k.tur === 'Fiyat Teklifi' && k.nesne_turu === 'Teklif' && k.nesne_kimligi) return <a className="btn2" href={`/api/teklif/${k.nesne_kimligi}/onizleme`} target="_blank" rel="noreferrer">Teklifi Görüntüle</a>;
   return <button type="button" className="btn2" onClick={() => window.dispatchEvent(new CustomEvent('dosya-git', { detail: no }))}>{ad} {duzenle ? 'Düzenle' : 'Görüntüle'}</button>;
 }
 

@@ -103,3 +103,9 @@ describe('K33: U1-018 elle aşama geçişi ön denetimi', () => {
     expect(w).toContain('if (d.kapiEngeli) return <DurumSatiri tur="dikkat"');
   });
 });
+
+describe('K33: U1-044 teklif önizlemesi', () => {
+  it('olmayan teklifte 404; uç tanımlı', async () => {
+    expect((await o.ist('GET', '/api/teklif/00000000-0000-0000-0000-000000000000/onizleme', await o.gir('gmy'))).statusCode).toBe(404);
+  });
+});

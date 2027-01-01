@@ -976,6 +976,14 @@ export function teklifYollari(s: FastifyInstance, b: Baglam) {
   };
 
   // LGM içi: firma maliyeti yalnız yetkili rollere (YG-296 dışa yansımaz).
+  // U1-044 (K33): onay kartındaki "Teklifi Görüntüle" teklifin PDF'ini açar (önizleme; dosyaya kaydedilmez, doğrulama kodu taşımaz). Yalnız LGM, teklife erişimi olan.
+  s.get('/teklif/:id/onizleme', oturumlu, async (i, y) => {
+    const o = i.oturum!; if (o.grup !== 'LGM İç Rolü') return yok(y);
+    const t = await teklifGetir((i.params as { id: string }).id, o.kullanici); if (!t) return yok(y);
+    const { teklifTanim } = await import('./belge_uret.js'); const { pdfUret } = await import('./pdf.js');
+    const v = await teklifTanim(b.db, t.kimlik, 'ÖNİZLEME', b.webAdresi);
+    return y.type('application/pdf').header('Content-Disposition', `inline; filename="${String(t.teklif_no ?? 'teklif').replace(/[^A-Za-z0-9-]/g, '')}-onizleme.pdf"`).send(await pdfUret(v.t));
+  });
   s.get('/teklif/:id', oturumlu, async (i, y) => {
     const o = i.oturum!; const t = await teklifGetir((i.params as { id: string }).id, o.kullanici);
     if (!t) return yok(y);
