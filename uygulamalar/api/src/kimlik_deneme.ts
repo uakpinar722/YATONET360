@@ -100,6 +100,25 @@ export function rolOnizlemeYollari(s: FastifyInstance, b: Baglam) {
     if (adim > simdi + 1) return y.code(409).send({ hata: 'Kod az önce kullanıldı; 30 saniye sonra yeniden deneyiniz.' });
     return { kod: totpKodu(gizli, adim), saniye: (adim + 1) * 30 - Math.floor(Date.now() / 1000) };
   });
+  /**
+   * K32 (CEO 01.01.2027, U1-084): deneme ortamında firma ödeme planını beklemeden Ödendi adımını yürütmek için "Deneme: Ödeme Tarihini Bugüne Al".
+   * Yalnız deneme ortamında, deneme oturumundaki Muhasebe ve Finans Uzmanı; talimatın dosyasındaki tahsilat tarihleri plan süresi (firma_odeme_gun) kadar geriye alınır,
+   * böylece plan tarihi bugün olur. Vade kuralı değişmez; üretimde uç nokta yoktur (404). İz kaydına yazılır.
+   */
+  s.post('/deneme/odeme-tarihi', oturumlu, async (i, y) => {
+    if (!denemeGirisiAcik()) return y.code(404).send({ hata: 'Bulunamadı.' });
+    const o = await denemeOturumu(i); if (!o) return y.code(404).send({ hata: 'Bulunamadı.' });
+    const { talimat } = (i.body ?? {}) as { talimat?: string };
+    if (!/^[0-9a-f-]{36}$/i.test(talimat ?? '')) return y.code(400).send({ hata: 'Talimat seçiniz.' });
+    const { ETKIN_ROL_ATAMASI } = await import('./etkin_rol.js');
+    if (!(await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND r.rol_adi = 'Muhasebe ve Finans Uzmanı' LIMIT 1`, [o.kullanici])).rowCount) return y.code(404).send({ hata: 'Bulunamadı.' });
+    const d = (await b.db.query(`SELECT h.dosya_ref FROM odeme_talimati t JOIN hakedis h ON h.kimlik = t.hakedis_ref WHERE t.kimlik = $1 AND t.durum = 'Onaylandı'`, [talimat])).rows[0]?.dosya_ref as string | undefined;
+    if (!d) return y.code(409).send({ hata: 'Onaylı ödeme talimatı bulunamadı.' });
+    const n = (await b.db.query(`UPDATE tahsilat SET tarih = tarih - (SELECT (deger::int + 1) FROM sistem_parametresi WHERE kod = 'firma_odeme_gun') WHERE dosya_ref = $1`, [d])).rowCount ?? 0;
+    if (!n) return y.code(409).send({ hata: 'Bu dosyada tahsilat kaydı yok; ödeme planı tahsilata bağlıdır.' });
+    await izYaz(b.db, { aktor: o.kullanici, eylem: 'Deneme: Ödeme Tarihi Bugüne Alındı', nesneTuru: 'Ödeme Talimatı', nesneKimligi: talimat!, yeni: { tahsilat: n }, gerekce: 'K32: deneme ortamında ödeme planı beklenmeden Ödendi adımını yürütmek için', sonuc: 'Başarılı', kanal: 'Sistem' });
+    return { tamam: true };
+  });
   s.get('/deneme/roller', oturumlu, async (i, y) => {
     if (!denemeGirisiAcik()) return y.code(404).send({ hata: 'Bulunamadı.' });
     const o = await denemeOturumu(i); if (!o) return y.code(404).send({ hata: 'Bulunamadı.' });

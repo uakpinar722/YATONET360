@@ -410,6 +410,8 @@ function IhbarEkrani({ id, geri }: { id: string; geri: (dosya?: string) => void 
   const [ekipF, setEkipF] = useState<AcilisEkip>({ sec: {}, yd: '', ydd: '', kf: '' }); const [ekipYok, setEkipYok] = useState(false); const ben = useContext(OturumBaglami)?.kullanici; // SDL-K17
   const [gonderiliyor, setGonderiliyor] = useState(false); const [tahrikBos, setTahrikBos] = useState(false); // THR-1: Diğer seçili ve metin boş
   const yukle = () => istek<any>(`/ihbar/${id}`).then((x) => { setT(x); setSg((s) => s.ad || s.hasar ? s : { ad: x.sigortaci_beyan ?? '', hasar: x.sigorta_hasar_dosya_no_beyan ?? '', police: '', eposta: '' }); if (x.sigortaci_beyan) setMusteri((m) => (m === 'Bireysel Müşteri' ? 'Sigorta Şirketi' : m)); }).catch((e) => { if (e instanceof ApiHatasi && e.kod === 403) setYetkisiz(true); else setHata(e.message); });
+  // K32 (Dosyayı Aç tıklama azaltma): yat sahibi portal hesabından bildirdiyse doğrulama dayanağı ve açılış özeti ihbardan önerilir (kullanıcı değiştirebilir).
+  useEffect(() => { if (!t) return; if (t.bildirim_kanali === 'Portal' && t.talep_sahibi_turu === 'Yat Sahibi') setDayanak((x) => x || 'Yat sahibi kendi portal hesabından bildirdi.'); setOzet((x) => x || String(t.ihtiyac_tanimi ?? '').split(' · ')[0]!.slice(0, 300)); }, [t?.kimlik]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { void yukle(); }, [id]);
   const yap = async (f: () => Promise<any>) => { setHata(''); try { await f(); await yukle(); } catch (x) { setHata((x as Error).message); } };
   // DNT-24 (CEO 24.12.2026): yetki duvarında yalnız kırmızı yazı kalmaz; kullanıcıya ne yapacağı söylenir, geri dönüş düğmesi gösterilir.

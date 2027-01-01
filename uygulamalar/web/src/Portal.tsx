@@ -1,4 +1,5 @@
 import { EksikSatiri } from './Eksik';
+import { IndirmeIzgara } from './Indirme';
 import { DurumSatiri, SonucSatiri, hataIletisi } from './DurumSatiri';
 import { Aciklama, ay } from './Aciklama';
 import { mobilde } from './Izinler';
@@ -108,7 +109,8 @@ export function Belgelerim() {
   return <div className="dis-ana"><h1>Belgelerim</h1><Bolum b="Belgelerim" ad="Dosyalarınızın Belgeleri" />
     {l === null ? null : l.length === 0 ? <div className="ozet dis-bos"><p>Henüz bir belgeniz bulunmuyor. Dosyanıza eklenen ve size gönderilen belgeler burada listelenecektir.</p></div>
       : gruplar.map((g) => { const bl = l.filter((b) => b.dosya_no === g).sort((a, b) => String(b.olusturma_zamani ?? '').localeCompare(String(a.olusturma_zamani ?? ''))); return <details key={g} className="katla" open={gruplar.length === 1}><summary><span className="kt-ad">{dosyaEt(g, bl[0]!.yat_adi)}</span><em className="rozet gri">{bl.length} Belge</em></summary>
-        <div className="tablo"><STablo className="kartli"><thead><tr><th>Belge</th><th className="sut-dar">Tarih</th><th className="sut-dar"><span className="gizli">İndir</span></th></tr></thead><tbody>{bl.map((b) => <tr key={`${b.kimlik}-${b.surum_no}`}><td data-ad="Belge">{belgeAdi(b.ad)}</td><td data-ad="Tarih" className="sut-dar">{b.olusturma_zamani ? tarih(b.olusturma_zamani) : '—'}</td><td data-ad="İndir" className="sut-dar"><a className="btn2 kucuk birincil cerceve" href={`/api/belge/${b.kimlik}/surum/${b.surum_no}/indir`}>İndir</a></td></tr>)}</tbody></STablo></div></details>; })}</div>;
+        {/* IND-1, K32: dosya başına belgeler ortak indirme ızgarasında (biçim renkli düğme; tarih düğmenin ipucunda) */}
+        <IndirmeIzgara ogeler={bl.map((b) => ({ ad: belgeAdi(b.ad), href: `/api/belge/${b.kimlik}/surum/${b.surum_no}/indir`, bicim: /\.docx?$/i.test(b.ad) ? 'word' : /\.(xlsx?|csv)$/i.test(b.ad) ? 'excel' : 'pdf', title: b.olusturma_zamani ? `Tarih: ${tarih(b.olusturma_zamani)}` : undefined }))} /></details>; })}</div>;
 }
 
 /** YG-1566, YG-1565: Talep / Hasar Bildir; ana ekrandaki tek formla aynı (yetkili, yat sahibi adına gönderir). EKS-4: menüde ayrıca yer almaz. */

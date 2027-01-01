@@ -6091,3 +6091,10 @@ Yat Sahibi: {}
 Yeni Hasar İhbarı veya Görevlendirme		
 Yetki belgenizin süresi {}; yenilenmiş belgeyi yüklemenizi rica ederiz.		
 Yetki belgenizin süresi {}.		
+(Tahsilat Henüz Gelmediyse Boş Bırakınız)		
+0) return istek		
+Deneme: Ödeme Tarihini Bugüne Al		
+Fatura ve Tahsilatı Kaydet		
+Gelen Tahsilat (EUR)		
+Kur ve Geliş Zamanı (Yalnız Gerekirse)		
+Tarih: {}		
