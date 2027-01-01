@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Bolum, Talimat } from './BolumAciklama';
 import { DestekHattiDugmesi, destekHattiAl } from './DestekHatti';
 import { STablo } from './SiraliTablo';
@@ -77,6 +77,9 @@ export function DestekBolumu({ yardim, acil }: { yardim: string; acil?: ReactNod
   </section>;
 }
 
+/** K28: Diğer kutusunun içindeki bileşenler gömülüdür; Sarmal kendi katlanır kutusunu çizmez (gomulu prop'u verilmese de). */
+const GomuluBaglam = createContext(false);
+
 /** 4. Diğer: seyrek gereken işler tek kapalı bölümde; her öğe ya bir sayfaya götüren düğme ya da kendi içinde açılan kutudur. Öğe yoksa bölüm hiç görünmez. */
 export interface DigerOge { ad: string; git?: () => void; icerik?: ReactNode }
 export function DigerBolum({ ogeler }: { ogeler: (DigerOge | null | false | undefined)[] }) {
@@ -89,7 +92,7 @@ export function DigerBolum({ ogeler }: { ogeler: (DigerOge | null | false | unde
     <Talimat b="Diğer" />
     {sayfalar.length > 0 && <div className="dis-diger-dugmeler">{sayfalar.map((x) => <button key={x.ad} type="button" className="btn2 birincil cerceve" onClick={x.git}>{x.ad}</button>)}</div>}
     {kutular.map((x) => <details key={x.ad} className="katla dis-diger-kutu" open={acik === x.ad} onToggle={(e) => { if (e.currentTarget.open) setAcik(x.ad); else if (acik === x.ad) setAcik(null); }}>
-      <summary data-bolum={x.ad}><span className="kt-ad">{x.ad}</span></summary><Talimat b={x.ad} />{acik === x.ad && x.icerik}</details>)}
+      <summary data-bolum={x.ad}><span className="kt-ad">{x.ad}</span></summary><Talimat b={x.ad} />{acik === x.ad && <GomuluBaglam.Provider value>{x.icerik}</GomuluBaglam.Provider>}</details>)}
   </details>;
 }
 
@@ -108,7 +111,8 @@ export function DisAnaKabi({ ad, children }: { ad: string; children: ReactNode }
 
 /** K27: bileşen Diğer kutusunun içinde (gomulu) ise kendi katlanır kutusu çizilmez; iç içe iki kutu açılmaz. */
 export function Sarmal({ gomulu = false, baslik, ozet, children }: { gomulu?: boolean; baslik: string; ozet?: ReactNode; children: ReactNode }) {
-  if (gomulu) return <>{children}</>;
+  const baglam = useContext(GomuluBaglam);
+  if (gomulu || baglam) return <>{children}</>;
   return <details className={ozet ? 'ozet' : undefined}><summary>{ozet ?? baslik}</summary><Talimat b={baslik} />{children}</details>;
 }
 

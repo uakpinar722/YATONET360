@@ -73,8 +73,12 @@ type EksperDosyasi = { kimlik: string; dosya_no: string; yat: string; hasar_no: 
  * Dosyalarım (dosya no, yat, aşama). Sigorta şirketi bölümleri (ihbar, talimat, mutabakat, kartela, harita) bu ekranda yoktur.
  * Uçlar: /sigorta/ana (dosyalar, teklifler; SigortaAna'dan gelir) ve /eksper/ana (davet, parça, aşamalı dosya listesi; yalnız eksperin kendi dosyaları).
  */
+/** F5-D2, K28: teklif kararı ekranından dönüşte sonuç cümlesi eksper ana ekranında bir kez gösterilir (sayfa yenilenince kaybolur). */
+let eksperSonucu = '';
+export const eksperSonucBirak = (m: string) => { eksperSonucu = m; };
+const eksperSonucAl = () => { const m = eksperSonucu; eksperSonucu = ''; return m; };
 export function EksperAna({ adSoyad, dosyalar, bekleyen, teklifAc, sonuc }: { sonuc?: string; adSoyad: string; dosyalar: EksperSigortaDosyasi[]; bekleyen: EksperTeklifi[]; teklifAc: (id: string) => void }) {
-  const [v, setV] = useState<(EksperAna & { dosyalar?: EksperDosyasi[] }) | null>(null); const [m, setM] = useState(sonuc ?? ''); const [z, setZ] = useState<Record<string, string>>({});
+  const [v, setV] = useState<(EksperAna & { dosyalar?: EksperDosyasi[] }) | null>(null); const [m, setM] = useState(() => sonuc ?? eksperSonucAl()); const [z, setZ] = useState<Record<string, string>>({});
   const [adim, setAdim] = useState(''); // EKS-A: adı olmayan eksper ilk girişte adını yazar
   const [rd, setRd] = useState(''); const [rf, setRf] = useState<File | null>(null); const [ayr, setAyr] = useState<{ id: string; n: number }>({ id: '', n: 0 });
   const yk = () => istek<EksperAna & { dosyalar?: EksperDosyasi[] }>('/eksper/ana').then(setV).catch(() => setV({ eksper: true }));

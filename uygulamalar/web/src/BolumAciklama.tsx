@@ -782,6 +782,7 @@ export const BOLUM_ACIKLAMA: Record<string, string> = {
   "Bilgilerim": "Bu kutuda adınızı, e-posta adresinizi ve cep telefonunuzu görürsünüz. E-posta veya telefonunuzu değiştirmek için yeni bilgiyi yazıp gönderilen doğrulama kodunu girmeniz yeterlidir.",
   "Tercihler": "Bu kutuda yazışma dilinizi, bildirim kanalınızı, hatırlatma ve dosya yükleme tercihlerinizi ve isteğe bağlı izinlerinizi seçersiniz. Seçili seçenek ✓ işaretiyle gösterilir; değişiklik hemen kaydedilir.",
   "Hesap Güvenliği": "Bu kutuda parolanızı değiştirir, hatırlanan cihazları yönetir, bir veri ihlali şüphesini bildirir ve dilerseniz hesabınızı kapatırsınız.",
+  "Mülkiyet ve Takyidat Beyanı (Yat Sahibinden)": "Bu bölümde yat sahibinin mülkiyet türü, takyidat (rehin, ipotek, haciz) ve varsa lehtar beyanını seçersiniz. Beyan bilinmiyorsa alanları boş bırakabilirsiniz; dosya açılınca yat sahibinden ayrıca istenir.",
   "Aylık Mutabakat Raporları": "Bu kutuda size gönderilen aylık mutabakat raporları dönem ve durumuyla listelenir. Bir satıra itirazınız varsa itiraz süresi içinde notunuzu yazıp İtiraz Et düğmesini kullanmanızı rica ederiz.",
   "Onaylı Kapsam ve Teklif": "Bu kutuda dosyanızın teklifi, onay durumu ve onaylı iş kapsamı yer alır. Başlıktaki rozet son teklifin durumunu ve genel toplamını gösterir; ayrıntı için kutuyu açabilirsiniz.",
   "Kurtarma İşlerim": "Bu kutuda kurtarma operasyonunuzun iş emri ve sonuç tutanağı bir arada yer alır. Birden çok operasyon varsa önce operasyonu seçmenizi, ardından iş emrini kabul edip sonuç tutanağını kontrole göndermenizi rica ederiz.",

@@ -29,6 +29,6 @@ export function MarkaModelToplu() {
         <td data-ad="İşlem"><div className="tam">
           <select aria-label={`${x.marka} ${x.model} işlemi`} value={v.islem} onChange={(e) => yaz(x, { islem: e.target.value as Secim['islem'] })}><option value="">Bekleteyim</option><option value="Ekle">Listeye Ekle</option><option value="Düzelt">Düzelterek Ekle</option></select>
           {v.islem === 'Düzelt' && <><input aria-label="Doğru Marka" value={v.yeniMarka} onChange={(e) => yaz(x, { yeniMarka: e.target.value })} /><input aria-label="Doğru Model" value={v.yeniModel} onChange={(e) => yaz(x, { yeniModel: e.target.value })} /></>}</div></td></tr>; })}</tbody></STablo></div>
-      <div className="dugmeler"><button type="button" className="btn2" onClick={herkesiEkle}>Tümünü Listeye Ekle Olarak İşaretle</button><button type="button" className="btn2 birincil" disabled={!secilen.length} onClick={kaydet}>Seçilenleri Kaydet ({secilen.length})</button></div></>
+      <div className="dugmeler"><button type="button" className="btn2 birincil cerceve" onClick={herkesiEkle}>Tümünü Listeye Ekle Olarak İşaretle</button><button type="button" className="btn2 birincil" disabled={!secilen.length} onClick={kaydet}>Seçilenleri Kaydet ({secilen.length})</button></div></>
       : <Bos m="Listeye eklenecek marka/model yok." adim="Dosyalarda Diğer ile elle yazılan marka ve modeller burada toplanır; her pazartesi tek kart düşer." />}</>;
 }

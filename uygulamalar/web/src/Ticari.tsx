@@ -25,7 +25,7 @@ import { Izlenebilirlik, TicariBekletme } from './IsEmriBag';
 import { ArayuzMetni } from './ArayuzMetni';
 import { OnayaGonder } from './Dugme';
 import { SigortaPanel } from './SigortaPanel';
-import { EksperAna, EksperBolumu } from './Eksper';
+import { EksperAna, EksperBolumu, eksperSonucBirak } from './Eksper';
 import { ArizaBildir } from './Broker';
 import { OdemeTakvimi } from './OdemeTakvimi';
 import { eur, miktar as miktarYaz, sayiOku, tarih as gunBicim, tarih, isoZaman, tarihSaat, dosyaEt, digerEksik } from './bicim';
@@ -395,7 +395,7 @@ function FirmaDegistir({ e, dosya, yap }: { e: { kimlik: string; is_emri_no: str
   return <>
     <FirmaAdaylari dosya={dosya} tur="KN" sec={(k, ad) => setF({ k, ad })} />
     {f && <Aciklama>{`Yeni firma: ${f.ad}. ${e.is_emri_no} iptal edilir, aynı iş emri bu firmaya gönderilir.`}</Aciklama>}
-    <div className="dugmeler"><button type="button" className="btn2 kucuk birincil" disabled={!f} onClick={() => void yap(() => istek(`/is-emri/${e.kimlik}/firma-degistir`, { firma: f!.k }), "Keşif iş emri yeni firmaya gönderildi.")}>Firmayı Değiştir</button><button type="button" className="btn2 kucuk ertele" onClick={() => { setAc(false); setF(null); }}>Vazgeç</button></div>
+    <div className="dugmeler"><button type="button" className="btn2 kucuk birincil" disabled={!f} onClick={() => void yap(() => istek(`/is-emri/${e.kimlik}/firma-degistir`, { firma: f!.k }), "Keşif iş emri yeni firmaya gönderildi.")}>Firmayı Değiştir</button><button type="button" className="btn2 kucuk gezinme" onClick={() => { setAc(false); setF(null); }}>Vazgeç</button></div>
   </>;
 }
 
@@ -1105,9 +1105,9 @@ export function SigortaAna({ ben }: { ben: Ben }) {
   if (!v) return null;
   const sirket = ben.grup.startsWith('Sigorta') && v.sirketli !== false; // EKS-7 (CEO 20.12.2026): Sigorta Eksperi aynı grupta; şirket bölümlerini ve kartelayı görmez
   // K28 (CEO 01.01.2027): teklif kararı ekranının üstündeki durum sayıları kaldırıldı; ekran yalnız karar verilecek teklifi gösterir. Bekleyen başka teklif varsa tek satırla belirtilir.
-  if (tk) return <SigortaTeklifKarari kimlik={tk} geri={(m) => { setTk(null); setSon(m ?? ''); void yukle(); }} ust={v.bekleyen.length > 1 ? <Aciklama>{`${sirket ? 'Kararınızı' : 'İncelemenizi'} bekleyen ${v.bekleyen.length - 1} teklif daha bulunuyor; bu teklifin ardından Ana Sayfa'dan inceleyebilirsiniz.`}</Aciklama> : undefined} />;
+  if (tk) return <SigortaTeklifKarari kimlik={tk} geri={(m) => { setTk(null); setSon(m ?? ''); if (!sirket && m) eksperSonucBirak(m); void yukle(); }} ust={v.bekleyen.length > 1 ? <Aciklama>{`${sirket ? 'Kararınızı' : 'İncelemenizi'} bekleyen ${v.bekleyen.length - 1} teklif daha bulunuyor; bu teklifin ardından Ana Sayfa'dan inceleyebilirsiniz.`}</Aciklama> : undefined} />;
   // F5-D2 (CEO 27.12.2026, A): Sigorta Eksperinin kendi sade tek ekranı (Eksper.tsx EksperAna); sigorta şirketi kullanıcısının ekranı aşağıda değişmeden kalır.
-  if (!sirket) return <EksperAna sonuc={son} adSoyad={ben.adSoyad} dosyalar={v.dosyalar} bekleyen={v.bekleyen} teklifAc={setTk} />;
+  if (!sirket) return <EksperAna adSoyad={ben.adSoyad} dosyalar={v.dosyalar} bekleyen={v.bekleyen} teklifAc={setTk} />; // F5-D2; karar sonucu eksperSonucBirak ile iletilir
   // K27 (CEO 01.01.2027): sigorta şirketi kullanıcısı ana ekranı dört bölüm. Sıradaki İşiniz (kararınızı bekleyen teklifler; iş yokken Yeni Hasar İhbarı),
   // Dosyalarım (dosyalar ve henüz dosyası açılmamış ihbarlar tek listede, S1-060; Aç ayrıntıyı ayrı ekranda açar, seçim kutusu yok, S1-057), Destek ve Diğer
   // (Talimat Değişikliği, Aylık Mutabakat Raporları, Fiyat Kartelası, Dosya Haritası; S1-059). Durum sayıları kalktı (tekrar).
@@ -1132,8 +1132,9 @@ export function SigortaAna({ ben }: { ben: Ben }) {
       <DestekBolumu yardim="Sorularınız için 7/24 Destek Hattımızı arayabilirsiniz. Bir dosyayla ilgili bilgi için dosyayı Aç ile açabilirsiniz." />
       <DigerBolum ogeler={[
         v.dosyalar.length > 0 && { ad: 'Talimat Değişikliği Bildir', git: () => setForm('talimat') },
-        { ad: 'Aylık Mutabakat Raporları', icerik: <SigortaMutabakat gomulu /> },
-        { ad: 'Fiyat Kartelası', icerik: <SigortaKartela gomulu /> },
+        // F5-D2: mutabakat ve kartela yalnız sigorta şirketi kullanıcısında (sirket); Diğer kutusunda Sarmal kendiliğinden gömülüdür (K28).
+        { ad: 'Aylık Mutabakat Raporları', icerik: <>{sirket && <SigortaMutabakat />}</> },
+        { ad: 'Fiyat Kartelası', icerik: <>{sirket && <SigortaKartela />}</> },
         { ad: 'Dosya Haritası', icerik: <DosyaHaritasi ic={false} /> }, // F5-D2: harita yalnız sigorta şirketi ekranında
       ]} />
       {/* EKSD-16 (CEO 22.12.2026): seyrek kullanılan Kullanıcı Hesabı Kapatma Talebi Profil sayfasındadır */}
@@ -1488,7 +1489,7 @@ function IsEmriKarti({ e, ana, saha, iz, kapat, children }: { e: Kayitlar['isEmi
     <div className="ie-islemler">{children}</div>
     {(saha || iz || kapat) && <div className="dugmeler sag ie-dugmeler">
       {saha && <button type="button" className="btn2 kucuk birincil" aria-expanded={panel === 'saha'} onClick={() => ac('saha')}>Saha Kayıtları</button>}
-      {iz && <button type="button" className="btn2 kucuk" aria-expanded={panel === 'iz'} onClick={() => ac('iz')}>İzlenebilirlik</button>}
+      {iz && <button type="button" className="btn2 kucuk birincil cerceve" aria-expanded={panel === 'iz'} onClick={() => ac('iz')}>İzlenebilirlik</button>}
       {kapat && <button type="button" className="btn2 kucuk hayir cerceve" onClick={kapat}>İş Emrini Kapat</button>}
     </div>}
     {panel === 'saha' && saha && <SahaKayitlari isEmri={e.kimlik} acik />}

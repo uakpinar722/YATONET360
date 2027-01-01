@@ -79,6 +79,6 @@ export function IsBildirimKartlari({ ben }: { ben: Ben }) {
         : lgm && <div className="ib-satir">Gönderen: {x.gonderen ? [x.gonderen.rol, x.gonderen.ad ? `(${x.gonderen.ad})` : null].filter(Boolean).join(' ') || 'LGM' : 'YATONET 360 (otomatik)'}</div>}
       <div className="ib-dugme"><button type="button" className="btn2 kucuk birincil" onClick={() => { iseGit(x); }}>{lgm ? 'İşe Git' : x.dosyaNo ? 'Dosyayı Aç' : 'Bildirimlere Git'}</button></div>
     </div>)}
-    {fazla > 0 && <button type="button" className="lnk ib-fazla" onClick={() => window.dispatchEvent(new CustomEvent('sayfa-git', { detail: lgm ? 'ana' : 'bildirim' }))}>+{fazla} iş daha</button>}
+    {fazla > 0 && <button type="button" className="btn2 kucuk birincil cerceve ib-fazla" onClick={() => window.dispatchEvent(new CustomEvent('sayfa-git', { detail: lgm ? 'ana' : 'bildirim' }))}>+{fazla} iş daha</button>}
   </div>;
 }
