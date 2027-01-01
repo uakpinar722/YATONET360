@@ -7246,7 +7246,7 @@
 },
 {
 "t": "m",
-"m": "Onarım dosyalarında teknik yöntemin, kalite planının ve kabul ölçütlerinin doğru kurulmasından; Teknik Uzman ve Saha Koordinatörü kapasitesinin yönetiminden ve aralarında iş dağıtımından sorumludur. Dosya ekibi açılışta tek ekranda atanır; atama Teknik Müdürün yetkisindeyse “Dosya Ekibi Onayı” kartıyla ona gelir; sonraki Teknik Uzman değişikliği, ek veya sorumlu Teknik Uzman ve vekil uzman ataması ondadır; dosyadaki teknik gözetim yöneticisi görevini kendisi yürütür; Saha Koordinatörünü Operasyon Müdürüyle koordine ederek atar. Keşif paketini Operasyon Müdürüyle ayrı ayrı onaylar (her satırın kabul ölçütü ve kalite kabul sınıfı; LGM Teknik Raporu, kapsam cetveli ve kalite planı bu ortak onayla oluşur); yalnız keşif paketi olmayan eski dosyalarda keşif ve teknik kapsamı ve teknik raporu onaylar, Kapsam Hazırlık Toplantısına başkanlık eder; dosya zorluk katsayısını belirler, A sınıfı işlerde serbest bırakmaya katılır, teknik görüş ayrılığını gerekçeli karara bağlar ve yöntemin maliyet veya hız uğruna teknik sınırların dışına çıkmasını engeller. Onay makamı Teknik ve Operasyon Direktörüdür."
+"m": "Onarım dosyalarında teknik yöntemin, kalite planının ve kabul ölçütlerinin doğru kurulmasından; Teknik Uzman ve Saha Koordinatörü kapasitesinin yönetiminden ve aralarında iş dağıtımından sorumludur. Dosya ekibi açılışta tek ekranda atanır; atama Teknik Müdürün yetkisindeyse “Dosya Ekibi Onayı” kartıyla ona gelir; sonraki Teknik Uzman değişikliği, ek veya sorumlu Teknik Uzman ve vekil uzman ataması ondadır; dosyadaki teknik gözetim yöneticisi görevini kendisi yürütür; Saha Koordinatörünü Operasyon Müdürüyle koordine ederek atar. Keşif paketini Operasyon Müdürüyle ayrı ayrı onaylar (her satırın kabul ölçütü ve kalite kabul sınıfı; LGM Teknik Raporu, kapsam cetveli ve kalite planı bu ortak onayla oluşur); yalnız keşif paketi olmayan eski dosyalarda keşif ve teknik kapsamı ve teknik raporu onaylar, Kapsam Hazırlık Toplantısına başkanlık eder; programın önerdiği dosya zorluk katsayısını gerektiğinde düzeltir, A sınıfı işlerde serbest bırakmaya katılır, teknik görüş ayrılığını gerekçeli karara bağlar ve yöntemin maliyet veya hız uğruna teknik sınırların dışına çıkmasını engeller. Onay makamı Teknik ve Operasyon Direktörüdür."
 },
 {
 "t": "m",
@@ -7318,7 +7318,7 @@
 },
 {
 "t": "m",
-"m": "Dosya zorluk katsayısını (0,8–2,0) teklif onayında öncelik, branş sayısı, kabul sınıfı, tutar bandı, erişim ve lokasyon güçlüğü ile gizli hasar ölçütlerine göre belirler; gerekçesiyle en fazla bir kez revize eder."
+"m": "Dosya zorluk katsayısını (0,8–2,0) teklif onayında program öncelik, branş sayısı, kabul sınıfı ve tutar bandına göre kendiliğinden yazar; erişim ve lokasyon güçlüğü veya gizli hasar farklıysa Teknik Müdür dosyanın Zorluk Katsayısı bölümünde gerekçesiyle düzeltir (en fazla bir kez revize)."
 },
 {
 "t": "m",
@@ -7386,7 +7386,7 @@
 },
 {
 "t": "m",
-"m": "Teklif onayına gelen dosyalarda zorluk katsayısını 8 saat içinde belirler."
+"m": "Zorluk katsayısı için ayrı görev ve süre yoktur; katsayı karnede ayrıca ölçülmez (ZK-1)."
 },
 {
 "t": "m",
@@ -7566,7 +7566,7 @@
 },
 {
 "t": "m",
-"m": "Dosya zorluk katsayısını belirleme ve bir kez revize etme"
+"m": "Programın önerdiği dosya zorluk katsayısını düzeltme ve bir kez revize etme"
 },
 {
 "t": "m",
@@ -7710,7 +7710,7 @@
 },
 {
 "t": "m",
-"m": "Fiyat Teklifi (zorluk katsayısı girişi)"
+"m": "Fiyat Teklifi"
 },
 {
 "t": "m",
