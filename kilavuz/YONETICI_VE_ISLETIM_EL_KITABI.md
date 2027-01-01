@@ -23,7 +23,7 @@ Gizli değerler yalnız sunucudaki ortam dosyasında (`.env.local`) veya Güvenl
 
 ## 4. Erişim yönetimi
 
-- Rol atamaları İdari Talebim altındaki Erişim Talebi sayfasından talep edilir, onaydan sonra Erişim ve Rol sayfasında uygulanır; uygulama sonrası gerçek izinler onay kaydıyla karşılaştırılır.
+- Rol atamaları Kurumsal Hizmetler sayfasının Görev Alanı Sayfaları kutusundaki Erişim Talebi sayfasından talep edilir, onaydan sonra Erişim ve Rol sayfasında uygulanır; uygulama sonrası gerçek izinler onay kaydıyla karşılaştırılır.
 - Dönemsel erişim incelemesi: ayrıcalıklı hesaplar üç ayda bir, diğerleri altı ayda bir. İnceleme paketini Bilgi İşlem Uzmanı hazırlar ve Ticari İşler Direktörünün onayına gönderir. Ortak erişim envanteri (roller, gruplar, entegrasyon anahtarları, veritabanı hesapları, acil erişimler) üç ayda bir Bilgi İşlem Uzmanına görev olarak düşer.
 - Sunucuda ortak yönetici hesabı yoktur; kalıcı yönetici yetkisi yalnız `altyapi/yoneticiler.txt` listesindekilere verilir. Sunucu hesapları ve sudo yetkileri her gün ajan tarafından bildirilir; onaylı listede olmayan yetki Bilgi İşlem Uzmanına görev açar.
 - Acil (kır-cam) erişim: talep Bilgi Güvenliği ve BT sayfasının Güvenlik Alarmları bölümündeki Acil Erişim kısmından açılır, Ticari İşler Direktörü onaylar (Ticari İşler Direktörünün kendi talebini Genel Müdür Yardımcısı onaylar); kişisel veriye dokunuyorsa veri sahibinin onayı kaydedilir. Onayla birlikte ajan, kişinin sunucu hesabına süreli yetki açar; erişim kapatılınca yetki kaldırılır ve oturumlar sonlandırılır. Kapanışta paylaşılan sırrın yenilendiği teyit edilir ve kullanan ile onaylayan dışındaki biri bağımsız inceleme yazar.

@@ -682,7 +682,7 @@
 },
 {
 "t": "m",
-"m": "Acil ödeme istisnasını (en çok {{p:limit_tid_eur}} EUR) Ticari İşler Direktörünün ikinci kontrolünden sonra onaylar; ödemeyi Muhasebe ve Finans Uzmanı hazırlar, Direktör hazırlayanla aynı kişiyse ikinci kontrolü kendisi yapar; sonradan bağımsız kontrol edilir (ek karar)."
+"m": "Acil ödeme istisnası (en çok {{p:limit_tid_eur}} EUR) onayına gelmez; Muhasebe ve Finans Uzmanı gerekçeyle ister, Ticari İşler Direktörü tek kademede karar verir. Genel Müdür Yardımcısı istisnaları yönetim raporlarından izler."
 },
 {
 "t": "m",
@@ -878,7 +878,7 @@
 },
 {
 "t": "m",
-"m": "Acil ödeme istisnası en çok {{p:limit_tid_eur}} EUR."
+"m": "Acil ödeme istisnası en çok {{p:limit_tid_eur}} EUR; kararı Ticari İşler Direktörü tek kademede verir."
 },
 {
 "t": "m",
@@ -1272,7 +1272,7 @@
 },
 {
 "t": "m",
-"m": "Acil ödeme istisnasında (en çok {{p:limit_tid_eur}} EUR; ardından GMY onaylar) Muhasebe ve Finans Uzmanının hazırladığı ödemenin ikinci kontrolünü yapar; hazırlayanla aynı kişiyse ikinci kontrol Genel Müdür Yardımcısına çıkar (ek karar)."
+"m": "Acil ödeme istisnasına (en çok {{p:limit_tid_eur}} EUR) tek kademede karar verir: Muhasebe ve Finans Uzmanı gerekçeyle ister; talimat onayındaysa istisna aynı kartta, onaylı talimatta ayrı kartta gelir. Talimatı hazırlayan karar veremez."
 },
 {
 "t": "m",
@@ -1324,7 +1324,7 @@
 },
 {
 "t": "m",
-"m": "Acil ödemede ikinci kontrol; firma banka hesabı değişikliğinde tek onay ve kartta geri arama teyidi."
+"m": "Acil ödeme istisnasında tek kademe karar; firma banka hesabı değişikliğinde tek onay ve kartta geri arama teyidi."
 },
 {
 "t": "m",
@@ -1546,7 +1546,7 @@
 },
 {
 "t": "m",
-"m": "Acil ödeme istisnasında (en çok {{p:limit_tid_eur}} EUR; ikinci kontrolden sonra GMY onaylar) ödemeyi hazırlar; ikinci kontrol Ticari İşler Direktöründedir, aynı kişiyse Genel Müdür Yardımcısına çıkar."
+"m": "Acil ödeme istisnasını (en çok {{p:limit_tid_eur}} EUR) gerekçesiyle ister; Ticari İşler Direktörü tek kademede karar verir (talimat onaydaysa aynı kartta). Onaylanan talimat kendiliğinden ödeme listesine girer; çözüm ortağı ödemesinde liste ayrıca onaylanmaz."
 },
 {
 "t": "m",
@@ -1602,7 +1602,7 @@
 },
 {
 "t": "m",
-"m": "Ödeme listesinin fatura numarası, cari hesap, para birimi, vade, mahsup ve net tutar alanlarını ve mükerrerlik uyarılarını kontrol eder; banka hareketlerini ön muhasebe modülüne işletir ve eşleştirir."
+"m": "Tedarikçi faturası içeren ödeme listesinin fatura numarası, cari hesap, para birimi, vade, mahsup ve net tutar alanlarını ve mükerrerlik uyarılarını kontrol eder; banka hareketlerini ön muhasebe modülüne işletir ve eşleştirir."
 },
 {
 "t": "m",
@@ -7306,7 +7306,7 @@
 },
 {
 "t": "m",
-"m": "Keşif paketli dosyada LGM Teknik Raporu ve kapsam cetveli kendi paket onayıyla oluşur (SDL-K11); Teknik Uzmanın elle yazdığı Ek Teknik Raporu kademe bekleme süresi içinde kontrol eder, onaylar veya gerekçeli revizyon ister; yalnız keşif paketi olmayan eski dosyalarda Teknik Uzmanın hazırladığı teknik raporunu son onay makamı olarak onaylar ve keşif ve teknik kapsamın son onay makamı olarak Kapsam ve Metraj Cetvelini onaylar; ara kontrol kademeleri kalkmıştır, boş kademede rapor bekletilmez; yokluğunda vekili onaylar (CEO kararları 20.10.2026; 27.10.2026; R01 kararı); yapısal, kompozit, kaynak ve özel proses işlerinde Onarım Yöntem Raporunu onaylar; onaylanmamış raporla Onarım (ON) iş emri açılmaz."
+"m": "Keşif paketli dosyada LGM Teknik Raporu ve kapsam cetveli kendi paket onayıyla oluşur (SDL-K11); Teknik Uzmanın elle yazdığı Ek Teknik Raporu kademe bekleme süresi içinde kontrol eder, onaylar veya gerekçeli revizyon ister; yalnız keşif paketi olmayan eski dosyalarda Teknik Uzmanın hazırladığı teknik raporunu son onay makamı olarak onaylar ve keşif ve teknik kapsamın son onay makamı olarak Kapsam ve Metraj Cetvelini onaylar; ara kontrol kademeleri kalkmıştır, boş kademede rapor bekletilmez; yokluğunda vekili onaylar (CEO kararları 20.10.2026; 27.10.2026; R01 kararı); keşif paketi onayında gerekirse tek \"Onarım yöntem raporu gerekli\" kutusunu işaretler (varsayılan Gerekmez); işaretlediği dosyada Onarım Yöntem Raporunu onaylar, onaylanmamış raporla Onarım (ON) iş emri açılmaz."
 },
 {
 "t": "m",
@@ -7574,7 +7574,7 @@
 },
 {
 "t": "m",
-"m": "keşif paketi onayı (tek onay, SDL-K11); Ek Teknik Rapor onayı; yalnız keşif paketi olmayan eski dosyalarda teknik raporun ve Kapsam ve Metraj Cetvelinin (keşif ve teknik kapsamın) son onayı; Onarım Yöntem Raporu onayı (CEO kararları 20.10.2026; 27.10.2026)"
+"m": "keşif paketi onayı (tek onay, SDL-K11); Ek Teknik Rapor onayı; yalnız keşif paketi olmayan eski dosyalarda teknik raporun ve Kapsam ve Metraj Cetvelinin (keşif ve teknik kapsamın) son onayı; istediği dosyada Onarım Yöntem Raporu onayı (CEO kararları 20.10.2026; 27.10.2026)"
 },
 {
 "t": "m",
@@ -7948,7 +7948,7 @@
 },
 {
 "t": "m",
-"m": "Yöntem: yapısal, kompozit, kaynak ve özel proses işlerinde Onarım Yöntem Raporunu ON iş emrinden önce hazırlar (firmanın malzeme ve ekipman bilgisi portaldan girdi olarak alınabilir) ve Teknik Müdürün onayına sunar; diğer işlerde iş paketinin teknik içeriğini tanımlar; malzeme ihtiyacını Teknik Malzeme Talebi ile kullanım yeri, kritiklik, teknik özellik, kabul ölçütü ve zorunlu belgeyle Tedarik Uzmanına iletir; proses kaydında sınır dışı değer uyarısında işin devamına karar verir; yat karaya alındığında gelen hatırlatmayla daha önce çekilemeyen açıları çeker veya çektirir."
+"m": "Yöntem: Teknik Müdür keşif paketinde \"Onarım yöntem raporu gerekli\" dediyse Onarım Yöntem Raporunu ON iş emrinden önce hazırlar (firmanın malzeme ve ekipman bilgisi portaldan girdi olarak alınabilir) ve Teknik Müdürün onayına sunar; diğer işlerde iş paketinin teknik içeriğini tanımlar; malzeme ihtiyacını Teknik Malzeme Talebi ile kullanım yeri, kritiklik, teknik özellik, kabul ölçütü ve zorunlu belgeyle Tedarik Uzmanına iletir; proses kaydında sınır dışı değer uyarısında işin devamına karar verir; yat karaya alındığında gelen hatırlatmayla daha önce çekilemeyen açıları çeker veya çektirir."
 },
 {
 "t": "m",

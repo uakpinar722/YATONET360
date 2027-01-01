@@ -2,117 +2,117 @@
 
 ## Rollere Göre Menüler
 
-Sol menüde yalnız rolün asıl işi vardır; erişiminiz olan diğer sayfalar üst çubuktaki İdari Talebim sayfasının Diğer Sayfalarım kutusundadır. Birden çok rolünüz, ikiz göreviniz veya vekâletiniz varsa menü bu rollerin birleşimidir.
+Sol menüde yalnız rolün asıl işi vardır; erişiminiz olan diğer sayfalar üst çubuktaki Kurumsal Hizmetler sayfasının Görev Alanı Sayfaları kutusundadır. Birden çok rolünüz, ikiz göreviniz veya vekâletiniz varsa menü bu rollerin birleşimidir.
 
 ### CEO
 
 - **Sol Menü**: Bugün · Dosyalar · Göstergeler ve Bütçe · Yönetim ve Raporlar
-- **İdari Talebim · Diğer Sayfalarım**: Beklemede Eskalasyonları · Bilgi Güvenliği ve BT · Hukuk, Uyum ve Denetim · İnsan Kaynakları ve İdari İşler · KVKK ve Uyum · Müşteri ve Paydaş · Nöbet ve Acil · Sistem Ayarları ve Parametreler · Tahsilat ve Kapanış · Teklif Performansı · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
+- **Kurumsal Hizmetler · Görev Alanı Sayfaları**: Beklemede Eskalasyonları · Bilgi Güvenliği ve BT · Hukuk, Uyum ve Denetim · İnsan Kaynakları ve İdari İşler · KVKK ve Uyum · Müşteri ve Paydaş · Nöbet ve Acil · Sistem Ayarları ve Parametreler · Tahsilat ve Kapanış · Teklif Performansı · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
 
 ### CEO Asistanı
 
 - **Sol Menü**: Bugün · Yönetim ve Raporlar
-- **İdari Talebim · Diğer Sayfalarım**: Dosyalar · Nöbet ve Acil · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler
+- **Kurumsal Hizmetler · Görev Alanı Sayfaları**: Dosyalar · Nöbet ve Acil · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler
 
 ### Genel Müdür Yardımcısı
 
 - **Sol Menü**: Bugün · Beklemede Eskalasyonları · Dosyalar · Göstergeler ve Bütçe · Yönetim ve Raporlar
-- **İdari Talebim · Diğer Sayfalarım**: Bilgi Güvenliği ve BT · Hukuk, Uyum ve Denetim · İnsan Kaynakları ve İdari İşler · KVKK ve Uyum · Müşteri ve Paydaş · Nöbet ve Acil · Sistem Ayarları ve Parametreler · Tahsilat ve Kapanış · Teklif Performansı · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
+- **Kurumsal Hizmetler · Görev Alanı Sayfaları**: Bilgi Güvenliği ve BT · Hukuk, Uyum ve Denetim · İnsan Kaynakları ve İdari İşler · KVKK ve Uyum · Müşteri ve Paydaş · Nöbet ve Acil · Sistem Ayarları ve Parametreler · Tahsilat ve Kapanış · Teklif Performansı · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
 
 ### Ticari İşler Direktörü
 
 - **Sol Menü**: Bugün · Bilgi Güvenliği ve BT · Dosyalar · Göstergeler ve Bütçe · İnsan Kaynakları ve İdari İşler · Nöbet ve Acil · Sistem Ayarları ve Parametreler · Tahsilat ve Kapanış · Teklif Performansı · Yönetim ve Raporlar
-- **İdari Talebim · Diğer Sayfalarım**: Hukuk, Uyum ve Denetim · KVKK ve Uyum · Rol Kataloğu · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
+- **Kurumsal Hizmetler · Görev Alanı Sayfaları**: Hukuk, Uyum ve Denetim · KVKK ve Uyum · Rol Kataloğu · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
 
 ### Muhasebe ve Finans Uzmanı
 
 - **Sol Menü**: Bugün · Dosyalar
-- **İdari Talebim · Diğer Sayfalarım**: Bilgi Güvenliği ve BT · Göstergeler ve Bütçe · KVKK ve Uyum · Nöbet ve Acil · Sistem Ayarları ve Parametreler · Teklif Performansı · Yönetim ve Raporlar · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
+- **Kurumsal Hizmetler · Görev Alanı Sayfaları**: Bilgi Güvenliği ve BT · Göstergeler ve Bütçe · KVKK ve Uyum · Nöbet ve Acil · Sistem Ayarları ve Parametreler · Teklif Performansı · Yönetim ve Raporlar · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
 
 ### İnsan Kaynakları Uzmanı
 
 - **Sol Menü**: Bugün · İnsan Kaynakları ve İdari İşler
-- **İdari Talebim · Diğer Sayfalarım**: Dosyalar · Göstergeler ve Bütçe · Nöbet ve Acil · Sistem Ayarları ve Parametreler · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
+- **Kurumsal Hizmetler · Görev Alanı Sayfaları**: Dosyalar · Göstergeler ve Bütçe · Nöbet ve Acil · Sistem Ayarları ve Parametreler · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
 
 ### İdari İşler Uzmanı
 
 - **Sol Menü**: Bugün · İnsan Kaynakları ve İdari İşler
-- **İdari Talebim · Diğer Sayfalarım**: Dosyalar · Hukuk, Uyum ve Denetim · Nöbet ve Acil · Sistem Ayarları ve Parametreler · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
+- **Kurumsal Hizmetler · Görev Alanı Sayfaları**: Dosyalar · Hukuk, Uyum ve Denetim · Nöbet ve Acil · Sistem Ayarları ve Parametreler · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
 
 ### Bilgi İşlem Uzmanı
 
 - **Sol Menü**: Bugün · Bilgi Güvenliği ve BT · Erişim ve Rol · Hesap Kurtarma · Nöbet ve Acil · Rol Kataloğu · Sistem Ayarları ve Parametreler
-- **İdari Talebim · Diğer Sayfalarım**: Dosyalar · Göstergeler ve Bütçe · İşlem İzi · KVKK ve Uyum · Yönetim ve Raporlar · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
+- **Kurumsal Hizmetler · Görev Alanı Sayfaları**: Dosyalar · Göstergeler ve Bütçe · İşlem İzi · KVKK ve Uyum · Yönetim ve Raporlar · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
 
 ### Hukuk, Risk ve Uyum Direktörü
 
 - **Sol Menü**: Bugün · Dosyalar · Hukuk, Uyum ve Denetim · KVKK ve Uyum · Sistem Ayarları ve Parametreler · Yönetim ve Raporlar
-- **İdari Talebim · Diğer Sayfalarım**: Bilgi Güvenliği ve BT · Göstergeler ve Bütçe · İnsan Kaynakları ve İdari İşler · Müşteri ve Paydaş · Nöbet ve Acil · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
+- **Kurumsal Hizmetler · Görev Alanı Sayfaları**: Bilgi Güvenliği ve BT · Göstergeler ve Bütçe · İnsan Kaynakları ve İdari İşler · Müşteri ve Paydaş · Nöbet ve Acil · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
 
 ### Hukuk ve Uyum Uzmanı
 
 - **Sol Menü**: Bugün · Hukuk, Uyum ve Denetim · KVKK ve Uyum
-- **İdari Talebim · Diğer Sayfalarım**: Dosyalar · Nöbet ve Acil · Sistem Ayarları ve Parametreler · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
+- **Kurumsal Hizmetler · Görev Alanı Sayfaları**: Dosyalar · Nöbet ve Acil · Sistem Ayarları ve Parametreler · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
 
 ### Risk Uzmanı
 
 - **Sol Menü**: Bugün · Dosyalar · Hukuk, Uyum ve Denetim · İşlem İzi
-- **İdari Talebim · Diğer Sayfalarım**: Bilgi Güvenliği ve BT · İnsan Kaynakları ve İdari İşler · Nöbet ve Acil · Sistem Ayarları ve Parametreler · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
+- **Kurumsal Hizmetler · Görev Alanı Sayfaları**: Bilgi Güvenliği ve BT · İnsan Kaynakları ve İdari İşler · Nöbet ve Acil · Sistem Ayarları ve Parametreler · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
 
 ### Kalite Uzmanı
 
 - **Sol Menü**: Bugün · Dosyalar
-- **İdari Talebim · Diğer Sayfalarım**: Nöbet ve Acil · Sistem Ayarları ve Parametreler · Yönetim ve Raporlar · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
+- **Kurumsal Hizmetler · Görev Alanı Sayfaları**: Nöbet ve Acil · Sistem Ayarları ve Parametreler · Yönetim ve Raporlar · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
 
 ### Strateji ve Paydaş İlişkileri Direktörü
 
 - **Sol Menü**: Bugün · Bilgi Güvenliği ve BT · Dosyalar · Firma Sicili · Müşteri ve Paydaş · Yönetim ve Raporlar
-- **İdari Talebim · Diğer Sayfalarım**: Göstergeler ve Bütçe · Hukuk, Uyum ve Denetim · İnsan Kaynakları ve İdari İşler · Nöbet ve Acil · Sistem Ayarları ve Parametreler · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
+- **Kurumsal Hizmetler · Görev Alanı Sayfaları**: Göstergeler ve Bütçe · Hukuk, Uyum ve Denetim · İnsan Kaynakları ve İdari İşler · Nöbet ve Acil · Sistem Ayarları ve Parametreler · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
 
 ### Müşteri ve Paydaş Gelişim Uzmanı
 
 - **Sol Menü**: Bugün · Dosyalar · Müşteri ve Paydaş · Sigortacı Yetkilileri ve Onay Adresleri
-- **İdari Talebim · Diğer Sayfalarım**: Hukuk, Uyum ve Denetim · Nöbet ve Acil · Sistem Ayarları ve Parametreler · Yönetim ve Raporlar · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
+- **Kurumsal Hizmetler · Görev Alanı Sayfaları**: Hukuk, Uyum ve Denetim · Nöbet ve Acil · Sistem Ayarları ve Parametreler · Yönetim ve Raporlar · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
 
 ### Paydaş Yönetimi Uzmanı
 
 - **Sol Menü**: Bugün · Firma Sicili · Müşteri ve Paydaş
-- **İdari Talebim · Diğer Sayfalarım**: Dosyalar · Göstergeler ve Bütçe · Hukuk, Uyum ve Denetim · Nöbet ve Acil · Sistem Ayarları ve Parametreler · Yönetim ve Raporlar · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
+- **Kurumsal Hizmetler · Görev Alanı Sayfaları**: Dosyalar · Göstergeler ve Bütçe · Hukuk, Uyum ve Denetim · Nöbet ve Acil · Sistem Ayarları ve Parametreler · Yönetim ve Raporlar · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
 
 ### Teknik ve Operasyon Direktörü
 
 - **Sol Menü**: Bugün · Beklemede Eskalasyonları · Dosyalar · Göstergeler ve Bütçe · Sistem Ayarları ve Parametreler · Teklif Performansı · Yönetim ve Raporlar
-- **İdari Talebim · Diğer Sayfalarım**: Hukuk, Uyum ve Denetim · İnsan Kaynakları ve İdari İşler · Nöbet ve Acil · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
+- **Kurumsal Hizmetler · Görev Alanı Sayfaları**: Hukuk, Uyum ve Denetim · İnsan Kaynakları ve İdari İşler · Nöbet ve Acil · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
 
 ### Operasyon Müdürü
 
 - **Sol Menü**: Bugün · Beklemede Eskalasyonları · Dosyalar · Nöbet ve Acil · Teklif Performansı · Yönetim ve Raporlar
-- **İdari Talebim · Diğer Sayfalarım**: Hukuk, Uyum ve Denetim · KVKK ve Uyum · Müşteri ve Paydaş · Sistem Ayarları ve Parametreler · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
+- **Kurumsal Hizmetler · Görev Alanı Sayfaları**: Hukuk, Uyum ve Denetim · KVKK ve Uyum · Müşteri ve Paydaş · Sistem Ayarları ve Parametreler · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
 
 ### Dosya Sorumlusu
 
 - **Sol Menü**: Bugün · Dosyalar · Nöbet ve Acil
-- **İdari Talebim · Diğer Sayfalarım**: Müşteri ve Paydaş · Sistem Ayarları ve Parametreler · Yönetim ve Raporlar · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler
+- **Kurumsal Hizmetler · Görev Alanı Sayfaları**: Müşteri ve Paydaş · Sistem Ayarları ve Parametreler · Yönetim ve Raporlar · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler
 
 ### Teknik Müdür
 
 - **Sol Menü**: Bugün · Dosyalar · Sistem Ayarları ve Parametreler · Yönetim ve Raporlar
-- **İdari Talebim · Diğer Sayfalarım**: Hukuk, Uyum ve Denetim · KVKK ve Uyum · Nöbet ve Acil · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
+- **Kurumsal Hizmetler · Görev Alanı Sayfaları**: Hukuk, Uyum ve Denetim · KVKK ve Uyum · Nöbet ve Acil · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
 
 ### Teknik Uzman
 
 - **Sol Menü**: Bugün · Dosyalar · Nöbet ve Acil
-- **İdari Talebim · Diğer Sayfalarım**: Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler
+- **Kurumsal Hizmetler · Görev Alanı Sayfaları**: Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler
 
 ### Saha Koordinatörü
 
 - **Sol Menü**: Bugün · Dosyalar · Saha
-- **İdari Talebim · Diğer Sayfalarım**: Nöbet ve Acil · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler
+- **Kurumsal Hizmetler · Görev Alanı Sayfaları**: Nöbet ve Acil · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler
 
 ### Tedarik Uzmanı
 
 - **Sol Menü**: Bugün · Dosyalar
-- **İdari Talebim · Diğer Sayfalarım**: Hukuk, Uyum ve Denetim · Nöbet ve Acil · Yönetim ve Raporlar · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
+- **Kurumsal Hizmetler · Görev Alanı Sayfaları**: Hukuk, Uyum ve Denetim · Nöbet ve Acil · Yönetim ve Raporlar · Toplantılar · Vekâlet · Erişim Talebi · Periyodik İşler · Eğitim ve Akademi · Simülasyon · Kataloglar ve Sözlükler · Duyuru Yayımla
 
 ## A1 Yat Sahibi
 
@@ -120,7 +120,7 @@ Roller: Müşteri Portal Kullanıcısı
 
 ### Ana Sayfa
 
-Bu sayfada en üstteki Sıradaki Adım kartında sizden beklenen işi, ardından onayınızı bekleyen işlemleri ve dosyalarınızı görür; yeni hasar veya bakım talebinizi tek Talep / Hasar Bildir düğmesiyle iletirsiniz.
+Bu sayfada önce Sıradaki İşiniz bölümünde sizden beklenen işi, ardından Dosyalarım listesinde dosyalarınızı görürsünüz. Destek bölümünden 7/24 Destek Hattımıza ulaşabilir veya acil bir durumu bildirebilirsiniz; Belgelerim ve Toplantılarım gibi seyrek gereken bölümler kapalı Diğer bölümündedir. Yeni hasar veya bakım talebinizi Yeni Talep veya Hasar Bildir düğmesiyle iletebilirsiniz.
 
 ### Dosya Özeti
 
@@ -144,13 +144,13 @@ Bu sayfada kişisel bilgilerinizi, tercih dilinizi, iletişim izinlerinizi ve h�
 
 ### İlk Kullanım
 
-1. **Sıradaki Adım**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve Talep / Hasar Bildir düğmesini önerir.
-2. **Onayınızı Bekleyenler**: Onayınızı bekleyen teklif ve ek işler burada listelenir; karta dokunarak ilgili dosyaya geçebilirsiniz.
-3. **Dosyalarım**: Açık dosyalarınız durum rengi, ilerleme ve sonraki adımla burada görünür.
+1. **Sıradaki İşiniz**: Sizden beklenen en acil iş (ör. onayınızı rica ettiğimiz teklif veya ek iş) tek cümle ve tek düğmeyle burada yazar; diğer işler altında kısa listede sıralanır. Bekleyen bir işiniz yoksa dilerseniz Yeni Talep veya Hasar Bildir düğmesini kullanabilirsiniz.
+2. **Dosyalarım**: Açık dosyalarınız durum rengi ve son durumuyla burada görünür; Aç ile dosyanızı açabilirsiniz.
+3. **Destek**: Sorularınız için 7/24 Destek Hattımızı bu bölümden arayabilirsiniz. Yatınızda acil bir durum olduğunda Acil Durum Bildir düğmesiyle nöbetçimize hemen bildirim yapabilirsiniz.
 4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
 5. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 6. **Yardım**: Sıkça sorulan sorulara, kılavuzlara ve LGM Merkeze Yaz kutusuna bu düğmeden ulaşırsınız.
-7. **Acil Durum**: Yatınızda acil bir durum olduğunda bu kutudaki Acil Durum düğmesiyle nöbetçiye hemen bildirim yapabilir veya 7/24 Destek Hattını arayabilirsiniz.
+7. **Diğer**: Belgelerim, Yetkililerim ve Toplantılarım gibi seyrek gereken bölümler sayfanın altındaki kapalı Diğer bölümündedir; dilerseniz başlığa dokunarak açabilirsiniz.
 
 ## A2 Yat Yetkilisi
 
@@ -158,7 +158,7 @@ Roller: Müşteri Portal Kullanıcısı
 
 ### Ana Sayfa
 
-Bu sayfada acil yata erişim izni isteklerini, yetki belgenizin durumunu, onayınızı bekleyen işlemleri ve dosyaları görürsünüz.
+Bu sayfada önce Sıradaki İşiniz bölümünde acil yata erişim izni isteklerini ve onayınızı rica ettiğimiz işlemleri, ardından Dosyalarım listesinde dosyaları görürsünüz. Destek bölümünden 7/24 Destek Hattımıza ulaşabilirsiniz; yetki belgenizin durumu kapalı Diğer bölümündeki Yetkilerim kutusundadır.
 
 ### Yetkilerim
 
@@ -176,8 +176,8 @@ Bu sayfada acil müdahale için ekibin yata erişmesine telefonunuza gönderilen
 
 ### İlk Kullanım
 
-1. **Acil Yata Erişim İzni**: Acil müdahale için yata erişim izni istendiğinde bu kart en üstte görünür; karta dokunarak izin sayfasına geçersiniz.
-2. **Onayınızı Bekleyenler**: Yetki belgenizin kapsamı ve limiti içindeki onaylar burada listelenir; kapsam dışındaki onaylar yat sahibine iletilir.
+1. **Acil Yata Erişim İzni**: Acil müdahale için yata erişim izni istendiğinde bu kart Sıradaki İşiniz bölümünün en üstünde görünür; İzni İncele düğmesiyle izin kartına geçebilirsiniz.
+2. **Sıradaki İşiniz**: Yetki belgenizin kapsamı ve limiti içinde onayınızı rica ettiğimiz işlemler burada sıralanır; limitinizi aşan onaylar yat sahibinden rica edilir.
 3. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
 4. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 5. **Yardım**: Sıkça sorulan sorulara, kılavuzlara ve LGM Merkeze Yaz kutusuna bu düğmeden ulaşırsınız.
@@ -188,7 +188,7 @@ Roller: Kurumsal Müşteri Kullanıcısı
 
 ### Ana Sayfa
 
-Bu sayfada en üstteki Sıradaki Adım kartında sizden beklenen işi, ardından Filo ve Cari Hesap bölümünde kurumunuzun yatlarını, açık dosyalarını, hizmet seviyesini ve aylık raporlarını, onayınızı bekleyen işlemleri ve dosyalarınızı görürsünüz; aylık rapora süresi içinde buradan itiraz edersiniz.
+Bu sayfada önce Sıradaki İşiniz bölümünde sizden beklenen işi ve onay sınırınız içindeki onayları, ardından Dosyalarım listesinde kurumunuzun açık dosyalarını görürsünüz. Kurumunuzun yatları, hizmet seviyesi ve aylık raporları kapalı Diğer bölümündeki Filo ve Cari Hesap kutusundadır; aylık rapora süresi içinde oradan itiraz edebilirsiniz.
 
 ### Belgelerim
 
@@ -207,9 +207,9 @@ Bu sayfada kurumunuzun kullanıcılarını, rollerini ve onay sınırlarını g�
 
 ### İlk Kullanım
 
-1. **Sıradaki Adım**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve Talep / Hasar Bildir düğmesini önerir.
-2. **Filo ve Cari Hesap**: Kurumunuzun yatları, açık dosyaları, hizmet seviyesi ve aylık raporları burada görünür; rapora süresi içinde buradan itiraz edersiniz.
-3. **Onayınızı Bekleyenler**: Onay sınırınız içindeki işlemler burada listelenir; sınırı aşanlar kurumunuzun yetkili onaylayıcısına gönderilir.
+1. **Sıradaki İşiniz**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; onay sınırınız içindeki işlemler de burada sıralanır, sınırı aşanlar kurumunuzun yetkili onaylayıcısına iletilir. Bekleyen bir işiniz yoksa dilerseniz Yeni Talep veya Hasar Bildir düğmesini kullanabilirsiniz.
+2. **Filo ve Cari Hesap**: Kurumunuzun yatları, açık dosyaları, hizmet seviyesi ve aylık raporları Diğer bölümündeki bu kutuda görünür; rapora süresi içinde buradan itiraz edebilirsiniz.
+3. **Destek**: Sorularınız için 7/24 Destek Hattımızı bu bölümden arayabilirsiniz. Yatınızda acil bir durum olduğunda Acil Durum Bildir düğmesiyle nöbetçimize hemen bildirim yapabilirsiniz.
 4. **Dosyalarım**: Kurumunuzun açık dosyaları durum, ilerleme ve sonraki adımla burada görünür.
 5. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
 6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
@@ -221,7 +221,7 @@ Roller: Sigorta Şirketi Kullanıcısı
 
 ### Ana Sayfa
 
-Bu sayfada en üstteki Sıradaki Adım kartında kararınızı bekleyen teklifi, ardından iş listenizi (bekleyen teklifler, ihbarlar ve dosyalar) görürsünüz; hasar ihbarı ve talimat değişikliği formlarını düğmeyle açarsınız.
+Bu sayfada önce Sıradaki İşiniz bölümünde kararınızı rica ettiğimiz teklifleri, ardından Dosyalarım listesinde ihbarlarınızı ve dosyalarınızı görürsünüz. Yeni hasar ihbarını Yeni Hasar İhbarı veya Görevlendirme düğmesiyle iletebilirsiniz; talimat değişikliği, aylık mutabakat raporları, fiyat kartelası ve dosya haritası kapalı Diğer bölümündedir.
 
 ### Dosyalar
 
@@ -252,7 +252,7 @@ Bu sayfada kişisel bilgilerinizi görür ve dil tercihinizi düzenlersiniz.
 
 ### İlk Kullanım
 
-1. **Sıradaki Adım**: Kararınızı bekleyen en acil teklif burada yazar; Teklifi İncele ile kalemleri açarsınız. Bekleyen teklif yoksa kart yeni hasar ihbarı düğmesini önerir.
+1. **Sıradaki İşiniz**: Kararınızı rica ettiğimiz en acil teklif burada yazar; düğmeyle kalemleri açabilirsiniz. Bekleyen teklif yoksa dilerseniz Yeni Hasar İhbarı veya Görevlendirme düğmesini kullanabilirsiniz.
 
 ## A5 Sigorta Eksperi
 
@@ -260,7 +260,7 @@ Roller: Sigorta Şirketi Kullanıcısı
 
 ### Ana Sayfa
 
-Bu sayfada en üstteki Sıradaki Adım kartında kararınızı bekleyen teklifi, ardından yanıt bekleyen davetleri ve görevli olduğunuz dosyaları görürsünüz.
+Bu sayfada önce Sıradaki İşiniz bölümünde incelemenizi rica ettiğimiz teklifleri, parça incelemelerini ve yanıt bekleyen davetleri, ardından Dosyalarım listesinde görevli olduğunuz dosyaları görürsünüz; Destek bölümünden 7/24 Destek Hattımıza ulaşabilirsiniz.
 
 ### Dosyalar
 
@@ -289,9 +289,9 @@ Bu sayfada kişisel bilgilerinizi görür ve tercih dilinizi seçersiniz.
 
 ### İlk Kullanım
 
-1. **Sıradaki Adım**: Kararınızı bekleyen en acil teklif burada yazar; Teklifi İncele ile kalemleri açarsınız. Bekleyen teklif yoksa kart yeni hasar ihbarı düğmesini önerir.
-2. **İşleminizi Bekleyenler**: Onayınızı bekleyen fiyat teklifleri kalan süreyle burada listelenir; karta dokunarak teklife geçebilirsiniz.
-3. **Yanıt Bekleyen Davetler**: Tanıklık noktası, keşif ve parça incelemesi davetleri burada görünür; katılım durumunuzu Davetler sayfasında bildirirsiniz.
+1. **Sıradaki İşiniz**: İncelemenizi rica ettiğimiz en acil teklif burada yazar; düğmeyle kalemleri açabilirsiniz. Diğer teklifler altında kısa listede kalan süreyle sıralanır.
+2. **Dosyalarım**: Görevli olduğunuz dosyalar durum ve son durumuyla burada görünür; Aç ile dosyayı açabilirsiniz.
+3. **Yanıt Bekleyen Davetler**: Tanıklık noktası, keşif ve parça incelemesi davetleri Sıradaki İşiniz bölümünde görünür; katılım durumunuzu Katılacağım veya Katılmayacağım düğmesiyle bildirebilirsiniz.
 4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
 5. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 6. **Yardım**: Sıkça sorulan sorulara, kılavuzlara ve LGM Merkeze Yaz kutusuna bu düğmeden ulaşırsınız.
@@ -302,7 +302,7 @@ Roller: Broker, Acente, Yat Brokeri, Kaptan
 
 ### Ana Sayfa
 
-Bu sayfada en üstteki Sıradaki Adım kartında sizden beklenen işi (teklif kararı veya yetki belgesi), ardından yetkili olduğunuz dosyaları yetki durumu ve ilerlemeyle tek listede görürsünüz.
+Bu sayfada önce Sıradaki İşiniz bölümünde sizden rica ettiğimiz işi (yetki belgesi yükleme veya yenileme), ardından Dosyalarım listesinde yetkili olduğunuz dosyaları görürsünüz. Destek bölümünden 7/24 Destek Hattımıza ulaşabilir, acil bir durumu bildirebilirsiniz; Yetki Belgeleri sayfası kapalı Diğer bölümündedir.
 
 ### Dosya Ayrıntısı
 
@@ -321,8 +321,8 @@ Bu sayfada yat sahiplerinden aldığınız yetki belgelerinin kapsamını, limit
 
 ### İlk Kullanım
 
-1. **Sıradaki Adım**: Kararınızı bekleyen teklif veya sizden beklenen yetki belgesi burada yazar; düğme sizi teklife ya da Yetki Belgeleri sayfasına götürür.
-2. **Dosyalarım**: Yetkili olduğunuz dosyalar yetki durumu, bitiş tarihi ve ilerleme raporuyla tek listede görünür.
+1. **Sıradaki İşiniz**: Sizden rica ettiğimiz yetki belgesi yükleme veya yenileme işi burada yazar; düğme sizi Yetki Belgeleri sayfasına götürür.
+2. **Dosyalarım**: Yetkili olduğunuz dosyalar durum ve son durumuyla tek listede görünür; yetki belgesinin bitiş tarihi Yetki Belgeleri sayfasındadır.
 3. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
 4. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 5. **Yardım**: Sıkça sorulan sorulara, kılavuzlara ve LGM Merkeze Yaz kutusuna bu düğmeden ulaşırsınız.
@@ -333,7 +333,7 @@ Roller: Firma Yetkilisi
 
 ### Ana Sayfa
 
-Bu sayfada en üstteki Sıradaki Adım kartında sizden beklenen işi, ardından işleminizi bekleyenleri ve tüm iş emirlerinizi tek listede görürsünüz; kapanan iş emirleri listenin altında kapalı durur.
+Bu sayfada önce Sıradaki İşiniz bölümünde sizden beklenen işi, ardından İşlerim listesinde açık iş emirlerinizi görürsünüz. Destek bölümünden 7/24 Destek Hattına ulaşabilir, acil bir durumu bildirebilirsiniz; Günlük Kayıt, Fiyat Kartelası, Firma, tamamlanan iş emirleri ve acil görev müsaitliği kapalı Diğer bölümündedir.
 
 ### İş Emri Ayrıntısı
 
@@ -358,9 +358,9 @@ Bu sayfada cari ekstrenizi (hakedişleriniz ve açık net tutar), performans kar
 
 ### İlk Kullanım
 
-1. **Sıradaki Adım**: Sizden beklenen en acil iş (acil çağrı, rapor, teklif veya iş emri yanıtı) burada yazar; düğme sizi doğrudan o işe götürür.
-2. **İşleminizi Bekleyenler**: Kabul, rapor, teklif ve yanıt bekleyen işleriniz kalan süreyle burada listelenir; karta dokunarak ilgili iş emrine geçebilirsiniz.
-3. **İş Emirlerim**: Açık iş emirleriniz durumuyla tek listede görünür; Aç ile iş emrini açıp sıradaki adımı tamamlarsınız.
+1. **Sıradaki İşiniz**: Sizden beklenen en acil iş (acil çağrı, rapor, teklif veya iş emri yanıtı) burada yazar; düğme sizi doğrudan o işe götürür. Diğer işler altında kısa listede sıralanır.
+2. **Destek**: Sorularınız için 7/24 Destek Hattını bu bölümden arayabilirsiniz; acil bir durumda lütfen Acil Durum Bildir düğmesini kullanınız.
+3. **İşlerim**: Açık iş emirleriniz durum ve son durumuyla tek listede görünür; lütfen Aç ile iş emrini açıp sıradaki adımı tamamlayınız.
 4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
 5. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 6. **Yardım**: Sıkça sorulan sorulara, kılavuzlara ve LGM Merkeze Yaz kutusuna bu düğmeden ulaşırsınız.
@@ -371,7 +371,7 @@ Roller: Tesis Yetkilisi
 
 ### Ana Sayfa
 
-Bu sayfada en üstteki Sıradaki Adım kartında yanıtınızı bekleyen işi, ardından izin talepleri ve teslim bekleyen yatları tek listede, iş takvimini ve kapalı bölümlerde faturalar ile tesis kurallarını görürsünüz.
+Bu sayfada önce Sıradaki İşiniz bölümünde yanıtınızı rica ettiğimiz talepleri, ardından İşlerim listesinde tesisinizdeki işleri ve teslim bekleyen yatları görürsünüz. Destek bölümünden 7/24 Destek Hattımıza ulaşabilir, acil bir durumu bildirebilirsiniz; faturalar ve tesis kuralları kapalı Diğer bölümündedir.
 
 ### Talep Ayrıntısı
 
@@ -393,8 +393,8 @@ Bu sayfada faturalarınızı yükleyip ödeme durumunu izler, tesis kuralların�
 
 ### İlk Kullanım
 
-1. **Sıradaki Adım**: Yanıtınızı bekleyen en acil talep burada yazar; bekleyen talep yoksa kart fatura gönderme bölümünü önerir.
-2. **Bekleyen İşlerim**: Saha giriş ve çalışma izni, çekek randevusu talepleri ile teslim onayı beklenen yatlar burada tek listede görünür; teslim onayı gelmeden yatın çıkışı yapılmaz.
+1. **Sıradaki İşiniz**: Yanıtınızı rica ettiğimiz en acil talep burada yazar; bekleyen talep yoksa tesisinizdeki yatların durumunu dilerseniz İşlerim listesinden izleyebilirsiniz.
+2. **Bekleyen İşlerim**: Saha giriş ve çalışma izni ile çekek randevusu talepleri Sıradaki İşiniz bölümündeki bu kutuda görünür; İzin Ver veya gerekçesiyle İzin Verme düğmesiyle yanıtlayabilirsiniz. Teslim bekleyen yatlar İşlerim listesindedir; teslim onayı gelmeden yatın çıkışı yapılmaz.
 3. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
 4. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 5. **Yardım**: Sıkça sorulan sorulara, kılavuzlara ve LGM Merkeze Yaz kutusuna bu düğmeden ulaşırsınız.
@@ -405,7 +405,7 @@ Roller: Tedarikçi Kullanıcısı
 
 ### Ana Sayfa
 
-Bu sayfada en üstteki Sıradaki Adım kartında sizden beklenen işi, ardından kabul bekleyen siparişleri, teklif taleplerini ve yaklaşan sevkiyatları tek listede görürsünüz.
+Bu sayfada önce Sıradaki İşiniz bölümünde sizden beklenen işi (sipariş kabulü, teklif veya sevkiyat), ardından İşlerim listesinde açık siparişlerinizi görürsünüz. Destek bölümünden 7/24 Destek Hattına ulaşabilirsiniz; gönderdiğiniz teklifler, tamamlanan siparişler ve faturalarınız kapalı Diğer bölümündedir.
 
 ### Teklif Talebi
 
@@ -428,8 +428,8 @@ Bu sayfada işlenen faturalarınızın ödeme durumunu izler ve firma yönetimi 
 
 ### İlk Kullanım
 
-1. **Sıradaki Adım**: Sizden beklenen en acil iş (sipariş kabulü, teklif veya sevkiyat) burada yazar; düğme sizi doğrudan o işe götürür.
-2. **Bekleyen İşlerim**: Kabul bekleyen siparişler, teklif talepleri ve 7 gün içinde sevk edilmesi gereken siparişler burada tek listede, en acilden başlayarak görünür.
+1. **Sıradaki İşiniz**: Sizden beklenen en acil iş (sipariş kabulü, teklif veya sevkiyat) burada yazar; düğme sizi doğrudan o işe götürür.
+2. **İşlerim**: Açık siparişleriniz teslim yeri, teslim tarihi ve durumuyla burada görünür; kabul bekleyen siparişler, teklif talepleri ve sevk edilecek siparişler Sıradaki İşiniz bölümündedir.
 3. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
 4. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 5. **Yardım**: Sıkça sorulan sorulara, kılavuzlara ve LGM Merkeze Yaz kutusuna bu düğmeden ulaşırsınız.
@@ -440,7 +440,7 @@ Roller: Dosya Sorumlusu
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, gönderilmeye hazır belgeleri, dosya görevlerinizi, onayınızı bekleyen kayıtları ve iş emirlerinin durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Bildir menüsündeki Ramak Kala Bildir bağlantısındadır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar.
+Bu sayfada süresi yaklaşan işlerinizi, gönderilmeye hazır belgeleri, dosya görevlerinizi, onayınızı bekleyen kayıtları ve iş emirlerinin durumunu tek bakışta görürsünüz. Sizden beklenen bütün işler tek Sıradaki İşlerim listesinde aciliyet sırasıyla gelir; satırdaki rozet işin türünü (Acil, Onay, İşlem, Görev, Süre) yazar ve ilk satır Sıradaki İş olarak açık gelir. İade Edilenler ve Onaya Gönderilmiş İşlemlerim ayrı kutulardadır, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Bildir menüsündeki Ramak Kala Bildir bağlantısındadır. Bir iş listede yalnız bir kez görünür; aynı türden işler tek satırda sayıyla toplanır. Rol panoları ve bilgi bölümleri sayfanın altındaki kapalı Diğer Kayıtlar bölümünde, her rolün panosu başlığında kayıt sayısı yazan kapalı bir kutuda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar.
 
 ### Dosyalarım
 
@@ -490,11 +490,11 @@ Bu sayfada dosyanın önceliğinin Normal veya Planlı’ya düşürülmesini ge
 
 ### İlk Kullanım
 
-1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
-2. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
-3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
+1. **Sıradaki Adımınız**: Sıradaki İşlerim listesinde olmayan en acil iş (nöbet devri, okunacak eğitim, iade edilen kayıt) tek cümle ve tek düğmeyle burada yazar; iş listenin ilk satırındaysa kart ayrıca gösterilmez. Bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Sıradaki İşlerim**: Sizden beklenen bütün işler aciliyet sırasıyla bu listede yazar; satırdaki rozet işin türünü (Acil, Onay, İşlem, Görev, Süre) gösterir, düğmeye bastığınızda işin kartı satırın altında açılır.
+3. **Diğer Kayıtlar**: Sizden hemen işlem beklemeyen kayıtlar (okunacak eğitimler, rol panoları, son tamamlananlar ve gözden geçirmeler) sayfanın altındaki kapalı Diğer Kayıtlar bölümünde toplanır.
 4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
+5. **Kurumsal Hizmetler**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki Kurumsal Hizmetler sayfasının İdari Hizmet Talepleri kutusundan açar, durumlarını Talepler tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız aynı sayfadaki Görev Alanı Sayfaları kutusundadır.
 6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 8. **Vekâlet**: Vekâleten yürüttüğünüz rol ve vekâletin bitiş tarihi Bugün sayfasında tek satırda yazar; vekâlet işleri kartlarda rol rozetiyle görünür.
@@ -505,7 +505,7 @@ Roller: Operasyon Müdürü
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, atama bekleyen dosyaları, müdahale gereken konuları, nöbet çağrılarını, kapasite ve dosya uyarılarını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Bildir menüsündeki Ramak Kala Bildir bağlantısındadır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar.
+Bu sayfada süresi yaklaşan işlerinizi, onayınızı bekleyen kayıtları, atama bekleyen dosyaları, müdahale gereken konuları, nöbet çağrılarını, kapasite ve dosya uyarılarını tek bakışta görürsünüz. Sizden beklenen bütün işler tek Sıradaki İşlerim listesinde aciliyet sırasıyla gelir; satırdaki rozet işin türünü (Acil, Onay, İşlem, Görev, Süre) yazar ve ilk satır Sıradaki İş olarak açık gelir. İade Edilenler ve Onaya Gönderilmiş İşlemlerim ayrı kutulardadır, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Bildir menüsündeki Ramak Kala Bildir bağlantısındadır. Bir iş listede yalnız bir kez görünür; aynı türden işler tek satırda sayıyla toplanır. Rol panoları ve bilgi bölümleri sayfanın altındaki kapalı Diğer Kayıtlar bölümünde, her rolün panosu başlığında kayıt sayısı yazan kapalı bir kutuda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar.
 
 ### Gözetim Dosyaları
 
@@ -547,11 +547,11 @@ Bu sayfada müdürlüğün dosya özetini, süreyi aşan ve sahipsiz görevleri,
 
 ### İlk Kullanım
 
-1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
-2. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
-3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
+1. **Sıradaki Adımınız**: Sıradaki İşlerim listesinde olmayan en acil iş (nöbet devri, okunacak eğitim, iade edilen kayıt) tek cümle ve tek düğmeyle burada yazar; iş listenin ilk satırındaysa kart ayrıca gösterilmez. Bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Sıradaki İşlerim**: Sizden beklenen bütün işler aciliyet sırasıyla bu listede yazar; satırdaki rozet işin türünü (Acil, Onay, İşlem, Görev, Süre) gösterir, düğmeye bastığınızda işin kartı satırın altında açılır.
+3. **Diğer Kayıtlar**: Sizden hemen işlem beklemeyen kayıtlar (okunacak eğitimler, rol panoları, son tamamlananlar ve gözden geçirmeler) sayfanın altındaki kapalı Diğer Kayıtlar bölümünde toplanır.
 4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
+5. **Kurumsal Hizmetler**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki Kurumsal Hizmetler sayfasının İdari Hizmet Talepleri kutusundan açar, durumlarını Talepler tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız aynı sayfadaki Görev Alanı Sayfaları kutusundadır.
 6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 8. **Vekâlet**: Vekâleten yürüttüğünüz rol ve vekâletin bitiş tarihi Bugün sayfasında tek satırda yazar; vekâlet işleri kartlarda rol rozetiyle görünür.
@@ -562,7 +562,7 @@ Roller: Teknik Uzman
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, iş emirlerinin durumunu, yeni görevlerinizi, onayınızı bekleyen kayıtları ve dosya uyarılarını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Bildir menüsündeki Ramak Kala Bildir bağlantısındadır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar.
+Bu sayfada süresi yaklaşan işlerinizi, iş emirlerinin durumunu, yeni görevlerinizi, onayınızı bekleyen kayıtları ve dosya uyarılarını tek bakışta görürsünüz. Sizden beklenen bütün işler tek Sıradaki İşlerim listesinde aciliyet sırasıyla gelir; satırdaki rozet işin türünü (Acil, Onay, İşlem, Görev, Süre) yazar ve ilk satır Sıradaki İş olarak açık gelir. İade Edilenler ve Onaya Gönderilmiş İşlemlerim ayrı kutulardadır, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Bildir menüsündeki Ramak Kala Bildir bağlantısındadır. Bir iş listede yalnız bir kez görünür; aynı türden işler tek satırda sayıyla toplanır. Rol panoları ve bilgi bölümleri sayfanın altındaki kapalı Diğer Kayıtlar bölümünde, her rolün panosu başlığında kayıt sayısı yazan kapalı bir kutuda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar.
 
 ### Dosyalarım
 
@@ -593,11 +593,11 @@ Bu sayfada dosyanın önceliğinin Normal veya Planlı’ya düşürülmesini te
 
 ### İlk Kullanım
 
-1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
-2. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
-3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
+1. **Sıradaki Adımınız**: Sıradaki İşlerim listesinde olmayan en acil iş (nöbet devri, okunacak eğitim, iade edilen kayıt) tek cümle ve tek düğmeyle burada yazar; iş listenin ilk satırındaysa kart ayrıca gösterilmez. Bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Sıradaki İşlerim**: Sizden beklenen bütün işler aciliyet sırasıyla bu listede yazar; satırdaki rozet işin türünü (Acil, Onay, İşlem, Görev, Süre) gösterir, düğmeye bastığınızda işin kartı satırın altında açılır.
+3. **Diğer Kayıtlar**: Sizden hemen işlem beklemeyen kayıtlar (okunacak eğitimler, rol panoları, son tamamlananlar ve gözden geçirmeler) sayfanın altındaki kapalı Diğer Kayıtlar bölümünde toplanır.
 4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
+5. **Kurumsal Hizmetler**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki Kurumsal Hizmetler sayfasının İdari Hizmet Talepleri kutusundan açar, durumlarını Talepler tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız aynı sayfadaki Görev Alanı Sayfaları kutusundadır.
 6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 8. **Vekâlet**: Vekâleten yürüttüğünüz rol ve vekâletin bitiş tarihi Bugün sayfasında tek satırda yazar; vekâlet işleri kartlarda rol rozetiyle görünür.
@@ -608,7 +608,7 @@ Roller: Teknik Müdür
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, ekibin iş emirlerini, onayınızı bekleyen kayıtları, şikâyetler için istenen teknik görüşleri ve gözetim uyarılarını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Bildir menüsündeki Ramak Kala Bildir bağlantısındadır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar. Kritik ve Emniyet işaretli uygunsuzlukta ve A sınıfı serbest bırakmada Hukuk, Risk ve Uyum Direktörüyle ortak karar verirsiniz: Ortak Karar şeridi iki makamın kararını, zamanını ve sıranın hangi makamda olduğunu gösterir; Direktörün önerdiği kararı Onayla veya gerekçeyle Reddet ile sonuçlandırırsınız, makamlar farklı karar verirse karar Genel Müdür Yardımcısına çıkar.
+Bu sayfada süresi yaklaşan işlerinizi, ekibin iş emirlerini, onayınızı bekleyen kayıtları, şikâyetler için istenen teknik görüşleri ve gözetim uyarılarını tek bakışta görürsünüz. Sizden beklenen bütün işler tek Sıradaki İşlerim listesinde aciliyet sırasıyla gelir; satırdaki rozet işin türünü (Acil, Onay, İşlem, Görev, Süre) yazar ve ilk satır Sıradaki İş olarak açık gelir. İade Edilenler ve Onaya Gönderilmiş İşlemlerim ayrı kutulardadır, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Bildir menüsündeki Ramak Kala Bildir bağlantısındadır. Bir iş listede yalnız bir kez görünür; aynı türden işler tek satırda sayıyla toplanır. Rol panoları ve bilgi bölümleri sayfanın altındaki kapalı Diğer Kayıtlar bölümünde, her rolün panosu başlığında kayıt sayısı yazan kapalı bir kutuda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar. Kritik ve Emniyet işaretli uygunsuzlukta ve A sınıfı serbest bırakmada Hukuk, Risk ve Uyum Direktörüyle ortak karar verirsiniz: Ortak Karar şeridi iki makamın kararını, zamanını ve sıranın hangi makamda olduğunu gösterir; Direktörün önerdiği kararı Onayla veya gerekçeyle Reddet ile sonuçlandırırsınız, makamlar farklı karar verirse karar Genel Müdür Yardımcısına çıkar.
 
 ### Gözetim Dosyaları
 
@@ -620,11 +620,11 @@ Bu sayfada Teknik Müdürlükteki açık dosyaları teknik rapor durumuyla izler
 
 ### Teknik Rapor Onayı
 
-Bu sayfada Teknik Uzmanın elle yazdığı Ek Teknik Raporu (keşif paketi olmayan eski dosyalarda teknik raporu da) son onay makamı olarak inceler, onaylar veya gerekçeyle iade edersiniz. Keşif paketli dosyada LGM Teknik Raporu ve ek kapsamın Ek Teknik Raporu paketin ortak onayıyla kendiliğinden oluşur.
+Bu sayfada Teknik Uzmanın elle yazdığı Ek Teknik Raporu (keşif paketi olmayan eski dosyalarda teknik raporu da) son onay makamı olarak inceler, onaylar veya gerekçeyle iade edersiniz. Keşif paketli dosyada LGM Teknik Raporu ve ek kapsamın Ek Teknik Raporu Teknik Müdürün paket onayıyla kendiliğinden oluşur.
 
 ### Kapsam ve Metraj Onayı
 
-Bu sayfada, yalnız keşif paketi olmayan eski dosyalarda, son onay makamı olarak kapsam ve metraj cetvelini inceler, onaylar veya gerekçeyle iade edersiniz. Keşif paketli dosyada cetvel paketin ortak onayıyla oluşur.
+Bu sayfada, yalnız keşif paketi olmayan eski dosyalarda, son onay makamı olarak kapsam ve metraj cetvelini inceler, onaylar veya gerekçeyle iade edersiniz. Keşif paketli dosyada cetvel Teknik Müdürün paket onayıyla oluşur.
 
 ### Atama
 
@@ -665,11 +665,11 @@ Bu sayfada önümüzdeki 7 gün için planlanan konumunuzu, randevularınızı v
 
 ### İlk Kullanım
 
-1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
-2. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
-3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
+1. **Sıradaki Adımınız**: Sıradaki İşlerim listesinde olmayan en acil iş (nöbet devri, okunacak eğitim, iade edilen kayıt) tek cümle ve tek düğmeyle burada yazar; iş listenin ilk satırındaysa kart ayrıca gösterilmez. Bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Sıradaki İşlerim**: Sizden beklenen bütün işler aciliyet sırasıyla bu listede yazar; satırdaki rozet işin türünü (Acil, Onay, İşlem, Görev, Süre) gösterir, düğmeye bastığınızda işin kartı satırın altında açılır.
+3. **Diğer Kayıtlar**: Sizden hemen işlem beklemeyen kayıtlar (okunacak eğitimler, rol panoları, son tamamlananlar ve gözden geçirmeler) sayfanın altındaki kapalı Diğer Kayıtlar bölümünde toplanır.
 4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
+5. **Kurumsal Hizmetler**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki Kurumsal Hizmetler sayfasının İdari Hizmet Talepleri kutusundan açar, durumlarını Talepler tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız aynı sayfadaki Görev Alanı Sayfaları kutusundadır.
 6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 8. **Vekâlet**: Vekâleten yürüttüğünüz rol ve vekâletin bitiş tarihi Bugün sayfasında tek satırda yazar; vekâlet işleri kartlarda rol rozetiyle görünür.
@@ -680,7 +680,7 @@ Roller: Tedarik Uzmanı
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan tedarik işlerinizi, yeni malzeme taleplerini, onaya gönderdiğiniz siparişleri, tedarik uyarılarını ve siparişlerin durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Bildir menüsündeki Ramak Kala Bildir bağlantısındadır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar.
+Bu sayfada süresi yaklaşan tedarik işlerinizi, yeni malzeme taleplerini, onaya gönderdiğiniz siparişleri, tedarik uyarılarını ve siparişlerin durumunu tek bakışta görürsünüz. Sizden beklenen bütün işler tek Sıradaki İşlerim listesinde aciliyet sırasıyla gelir; satırdaki rozet işin türünü (Acil, Onay, İşlem, Görev, Süre) yazar ve ilk satır Sıradaki İş olarak açık gelir. İade Edilenler ve Onaya Gönderilmiş İşlemlerim ayrı kutulardadır, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Bildir menüsündeki Ramak Kala Bildir bağlantısındadır. Bir iş listede yalnız bir kez görünür; aynı türden işler tek satırda sayıyla toplanır. Rol panoları ve bilgi bölümleri sayfanın altındaki kapalı Diğer Kayıtlar bölümünde, her rolün panosu başlığında kayıt sayısı yazan kapalı bir kutuda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar.
 
 ### Malzeme Talepleri
 
@@ -720,17 +720,17 @@ Bu sayfada müdürlük göstergelerini, tedarikçi karnesini ve raf ömrü yakla
 - **Onayla**: Talep, seçtiğiniz Tedarik Uzmanının listesine düşer.
 - **Gerekçeyle İade Et**: Teknik şartı eksik talep, yazacağınız gerekçeyle tamamlanmak üzere Teknik Uzmana geri döner.
 - **Belge Yükle**: Sertifika ve uygunluk belgesini yükleyeceğiniz dosya seçimi açılır.
-- **Teknik Kontrole Gönder (Saha Koordinatörü veya Teknik Uzman)**: Giriş kaydı teknik kontrol için Saha Koordinatörünün, yoksa Teknik Uzmanın listesine düşer; kontrol sonucu size iletilir.
+- **Teknik Kontrole Gönder (Saha Koordinatörü veya Teknik Uzman)**: Giriş kaydı teknik kontrol için Saha Koordinatörünün, yoksa Teknik Uzmanın listesine düşer; kontrol sonucu size iletilir. Teslimi Saha Koordinatörü veya Teknik Uzman kendisi alırsa Teslim Al ve Kabul Et ile kontrol tek düğmede yapılır.
 - **Kullanımı Durdur ve Karantinaya Al**: Parçanın kullanımı durdurulur ve karantinaya alınır; kayıt Kaynak ve Risk sayfasında izlenir.
 - **Gözden Geçirildi Olarak Kaydet**: Onaylı parça ve muadil listesinin dönem gözden geçirmesi kayda geçer.
 
 ### İlk Kullanım
 
-1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
-2. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
+1. **Sıradaki Adımınız**: Sıradaki İşlerim listesinde olmayan en acil iş (nöbet devri, okunacak eğitim, iade edilen kayıt) tek cümle ve tek düğmeyle burada yazar; iş listenin ilk satırındaysa kart ayrıca gösterilmez. Bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Sıradaki İşlerim**: Sizden beklenen bütün işler aciliyet sırasıyla bu listede yazar; satırdaki rozet işin türünü (Acil, Onay, İşlem, Görev, Süre) gösterir, düğmeye bastığınızda işin kartı satırın altında açılır.
 3. **Onaya Gönderilmiş İşlemlerim**: Onaya gönderdiğiniz siparişlerin hangi makamın kontrolünde olduğu ve kalan süresi burada görünür.
 4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
+5. **Kurumsal Hizmetler**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki Kurumsal Hizmetler sayfasının İdari Hizmet Talepleri kutusundan açar, durumlarını Talepler tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız aynı sayfadaki Görev Alanı Sayfaları kutusundadır.
 6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 8. **Vekâlet**: Vekâleten yürüttüğünüz rol ve vekâletin bitiş tarihi Bugün sayfasında tek satırda yazar; vekâlet işleri kartlarda rol rozetiyle görünür.
@@ -741,15 +741,15 @@ Roller: Muhasebe ve Finans Uzmanı
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, yeni görevlerinizi, kontrolünüzü bekleyen ve iade edilen kayıtları ve onaya gönderdiğiniz işlemleri tek bakışta görürsünüz. En üstteki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Bildir menüsündeki Ramak Kala Bildir bağlantısındadır. Teklif, ödeme ve tahsilat işleriniz üstteki sekmelerdedir; sekme başlığındaki sayı o sekmede bekleyen işi gösterir. Muhasebe ve Finans Uzmanı onay vermez; masraf fişinde belge kontrolünü Uygundur ile yapar, onay Direktör ve Genel Müdür Yardımcısındadır.
+Bu sayfada süresi yaklaşan işlerinizi, yeni görevlerinizi, kontrolünüzü bekleyen ve iade edilen kayıtları ve onaya gönderdiğiniz işlemleri tek bakışta görürsünüz. Sizden beklenen bütün işler tek Sıradaki İşlerim listesinde aciliyet sırasıyla gelir; satırdaki rozet işin türünü (Acil, Onay, İşlem, Görev, Süre) yazar ve ilk satır Sıradaki İş olarak açık gelir. İade Edilenler ve Onaya Gönderilmiş İşlemlerim ayrı kutulardadır, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Bildir menüsündeki Ramak Kala Bildir bağlantısındadır. Teklif, ödeme ve tahsilat işleriniz üstteki sekmelerdedir; sekme başlığındaki sayı o sekmede bekleyen işi gösterir. Muhasebe ve Finans ikiz göreviniz varsa ana ekranınız Bugün sayfasıdır; dört sekme sol menüdeki Muhasebe ve Finans bağlantısından açılır. Muhasebe ve Finans Uzmanı onay vermez; masraf fişinde belge kontrolünü Uygundur ile yapar, onay Direktör ve Genel Müdür Yardımcısındadır.
 
 ### Teklif ve Proforma
 
-Bu sayfada teklif, proforma ve fatura bilgisi işleriniz kart olarak listelenir ve sigorta onay tutarı kontrolünü yaparsınız. Teklifi ve proformayı dosyada hazırlayıp onaya gönderirsiniz, gerekirse gerekçeli indirim talebinde bulunursunuz; onaylanan proformayı muhasebeciye gönderirsiniz, faturayı muhasebeci düzenler ve fatura bilgisini girersiniz. Keşif paketli dosyada Ek Fiyat Teklifi elle hazırlanmaz; ek kapsam için firmaya keşif iş emri verilir ve firmanın ek keşif paketi onaylanınca Ek Fiyat Teklifi kendiliğinden oluşur.
+Bu sayfada teklif, proforma ve fatura bilgisi işleriniz kart olarak listelenir ve sigorta onay tutarı kontrolünü yaparsınız. Dosya teknik kapanınca proforma onaylı teklifle aynı tutardaysa program hazırlayıp muhasebeciye gönderir, size yalnız bilgi düşer; tutar farklıysa proformayı dosyada hazırlayıp onaya gönderir, onaylanan proformayı muhasebeciye gönderirsiniz. Gerekirse gerekçeli indirim talebinde bulunursunuz. Faturayı muhasebeci düzenler, fatura bilgisini siz girersiniz. Keşif paketli dosyada Ek Fiyat Teklifi elle hazırlanmaz; ek kapsam için firmaya keşif iş emri verilir ve firmanın ek keşif paketi onaylanınca Ek Fiyat Teklifi kendiliğinden oluşur.
 
 ### Ödeme Hazırlığı
 
-Bu sayfada çözüm ortağı ve tedarikçi ödemelerini, masraf belge kontrolünü, ödeme listesi ön kontrolünü, IBAN teyidini, ödeme takvimini, fiş asıllarını ve vergi profilini yönetirsiniz. Hakedişi doğrulanmış iş için ödeme talimatı hazırlar, ödemeleri listeye alıp onaya gönderirsiniz. Acil ödemeyi siz hazırlarsınız; ikinci kontrolü Ticari İşler Direktörü yapar, onayı Genel Müdür Yardımcısı verir. Onaydan sonra bankada ödeyip işlem referansını girersiniz.
+Bu sayfada çözüm ortağı ve tedarikçi ödemelerini, masraf belge kontrolünü, tedarikçi ödeme listesi ön kontrolünü, IBAN teyidini, ödeme takvimini, fiş asıllarını ve vergi profilini yönetirsiniz. Hakedişi doğrulanmış iş için ödeme talimatı hazırlarsınız; onaylanan talimat kendiliğinden ödeme listesine girer, liste ayrıca onaylanmaz. Acil ödeme istisnasını gerekçesiyle siz istersiniz; kararı tek kademede Ticari İşler Direktörü verir. Plan tarihi gelince, acil istisnada hemen, bankada ödeyip işlem referansını girersiniz.
 
 ### Tahsilat ve Mutabakat
 
@@ -763,18 +763,18 @@ Bu sayfada vadesi geçen alacakları ve yazılı ihtarı, eşleşmeyen banka har
 - **Sekmesini Aç**: İşi bekleyen sekme açılır; kayıt değişmez.
 - **Kontrole Git**: Kontrolünüzü bekleyen kayda gidilir; kayıt değişmez.
 - **Eşleştir**: Seçtiğiniz banka hareketi ilgili kayıtla eşleştirilir.
-- **Teyit Et**: IBAN Teyidi bölümünde karantinadaki banka hesabı bilgisini kayıtlı numaradan geri arayarak teyit ettiğiniz kayda geçer; teyit edilmeyen hesaba ödeme yapılmaz.
+- **Teyit Et**: IBAN Teyidi bölümünde yalnız eski düzende açılmış geri arama görevleri teyit edilir; yeni hesaplarda geri arama teyidi Ticari İşler Direktörünün onay kartında yazılır. Teyit edilmeyen hesaba ödeme yapılmaz.
 - **Fatura Bilgisini Gir**: Proformanın satırının altında fatura bilgisi formu açılır; kayıt değişmez.
 
 ### İlk Kullanım
 
-1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+1. **Sıradaki Adımınız**: Sıradaki İşlerim listesinde olmayan en acil iş (nöbet devri, okunacak eğitim, iade edilen kayıt) tek cümle ve tek düğmeyle burada yazar; iş listenin ilk satırındaysa kart ayrıca gösterilmez. Bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
 2. **Sekmeler**: Bugün, Teklif ve Proforma, Ödeme Hazırlığı ve Tahsilat ve Mutabakat sekmeleri tek ekrandadır; sekme başlığındaki sayı o sekmede bekleyen işi gösterir.
-3. **Süre Uyarıları**: Süresi yaklaşan işleriniz kalan süre ve son işlem zamanıyla burada görünür.
+3. **Sıradaki İşlerim**: Sizden beklenen bütün işler aciliyet sırasıyla bu listede yazar; satırdaki rozet işin türünü (Acil, Onay, İşlem, Görev, Süre) gösterir, düğmeye bastığınızda işin kartı satırın altında açılır.
 4. **Yeni Görevler**: Size açılan teklif ve toplantı görevleri burada listelenir; karttaki düğme işin yapılacağı yere götürür. Teklif, ödeme ve tahsilat işleri ayrıca kendi sekmesinde de görünür.
 5. **Onaya Gönderilmiş İşlemlerim**: Onaya gönderdiğiniz işlerin hangi makamın kontrolünde olduğunu ve bekleme süresini burada izlersiniz.
 6. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-7. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız (Göstergeler ve Bütçe, Sistem Ayarları, Teklif Performansı) da buradadır.
+7. **Kurumsal Hizmetler**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki Kurumsal Hizmetler sayfasının İdari Hizmet Talepleri kutusundan açar, durumlarını Talepler tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız (Göstergeler ve Bütçe, Sistem Ayarları, Teklif Performansı) aynı sayfadaki Görev Alanı Sayfaları kutusundadır.
 8. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 9. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
@@ -784,7 +784,7 @@ Roller: Saha Koordinatörü
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, sahalarınızdaki iş emirlerini, onayınızı bekleyen kayıtları ve günün saha planını tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Bildir menüsündeki Ramak Kala Bildir bağlantısındadır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar.
+Bu sayfada süresi yaklaşan işlerinizi, sahalarınızdaki iş emirlerini, onayınızı bekleyen kayıtları ve günün saha planını tek bakışta görürsünüz. Sizden beklenen bütün işler tek Sıradaki İşlerim listesinde aciliyet sırasıyla gelir; satırdaki rozet işin türünü (Acil, Onay, İşlem, Görev, Süre) yazar ve ilk satır Sıradaki İş olarak açık gelir. İade Edilenler ve Onaya Gönderilmiş İşlemlerim ayrı kutulardadır, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Bildir menüsündeki Ramak Kala Bildir bağlantısındadır. Bir iş listede yalnız bir kez görünür; aynı türden işler tek satırda sayıyla toplanır. Rol panoları ve bilgi bölümleri sayfanın altındaki kapalı Diğer Kayıtlar bölümünde, her rolün panosu başlığında kayıt sayısı yazan kapalı bir kutuda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar.
 
 ### Sahalarım
 
@@ -822,12 +822,12 @@ Bu sayfada Çözüm Ortağının hakedişindeki ilerleme ve kabul kanıtlarını
 
 ### İlk Kullanım
 
-1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+1. **Sıradaki Adımınız**: Sıradaki İşlerim listesinde olmayan en acil iş (nöbet devri, okunacak eğitim, iade edilen kayıt) tek cümle ve tek düğmeyle burada yazar; iş listenin ilk satırındaysa kart ayrıca gösterilmez. Bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
 2. **İşi Durdur**: Ciddi ve yakın tehlikede bu düğmeyle işi durdurursunuz; ilgili yöneticilere anlık bildirim gider.
-3. **Süre Uyarıları**: Süresi yaklaşan işleriniz kalan süre ve son işlem zamanıyla burada görünür.
-4. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
+3. **Sıradaki İşlerim**: Sizden beklenen bütün işler aciliyet sırasıyla bu listede yazar; satırdaki rozet işin türünü (Acil, Onay, İşlem, Görev, Süre) gösterir, düğmeye bastığınızda işin kartı satırın altında açılır.
+4. **Diğer Kayıtlar**: Sizden hemen işlem beklemeyen kayıtlar (okunacak eğitimler, rol panoları, son tamamlananlar ve gözden geçirmeler) sayfanın altındaki kapalı Diğer Kayıtlar bölümünde toplanır.
 5. **Sayfalar**: Sayfalar arasında alttaki bu menüyle geçersiniz.
-6. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
+6. **Kurumsal Hizmetler**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki Kurumsal Hizmetler sayfasının İdari Hizmet Talepleri kutusundan açar, durumlarını Talepler tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız aynı sayfadaki Görev Alanı Sayfaları kutusundadır.
 7. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 8. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
@@ -837,7 +837,7 @@ Roller: Ticari İşler Direktörü
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, son onayınızı bekleyen kayıtları, teklif süresi uyarılarını ve mali erken uyarıları tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Bildir menüsündeki Ramak Kala Bildir bağlantısındadır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar.
+Bu sayfada süresi yaklaşan işlerinizi, son onayınızı bekleyen kayıtları, teklif süresi uyarılarını ve mali erken uyarıları tek bakışta görürsünüz. Sizden beklenen bütün işler tek Sıradaki İşlerim listesinde aciliyet sırasıyla gelir; satırdaki rozet işin türünü (Acil, Onay, İşlem, Görev, Süre) yazar ve ilk satır Sıradaki İş olarak açık gelir. İade Edilenler ve Onaya Gönderilmiş İşlemlerim ayrı kutulardadır, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Bildir menüsündeki Ramak Kala Bildir bağlantısındadır. Bir iş listede yalnız bir kez görünür; aynı türden işler tek satırda sayıyla toplanır. Rol panoları ve bilgi bölümleri sayfanın altındaki kapalı Diğer Kayıtlar bölümünde, her rolün panosu başlığında kayıt sayısı yazan kapalı bir kutuda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar.
 
 ### Onay Ayrıntısı
 
@@ -866,12 +866,12 @@ Bu sayfada teklif dönüşümü, bütçe ve tahsilat göstergelerini izler, ayl�
 
 ### İlk Kullanım
 
-1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
-2. **Süre Uyarıları**: Süresi yaklaşan işleriniz kalan süre ve son işlem zamanıyla burada görünür.
-3. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
+1. **Sıradaki Adımınız**: Sıradaki İşlerim listesinde olmayan en acil iş (nöbet devri, okunacak eğitim, iade edilen kayıt) tek cümle ve tek düğmeyle burada yazar; iş listenin ilk satırındaysa kart ayrıca gösterilmez. Bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Sıradaki İşlerim**: Sizden beklenen bütün işler aciliyet sırasıyla bu listede yazar; satırdaki rozet işin türünü (Acil, Onay, İşlem, Görev, Süre) gösterir, düğmeye bastığınızda işin kartı satırın altında açılır.
+3. **Diğer Kayıtlar**: Sizden hemen işlem beklemeyen kayıtlar (okunacak eğitimler, rol panoları, son tamamlananlar ve gözden geçirmeler) sayfanın altındaki kapalı Diğer Kayıtlar bölümünde toplanır.
 4. **Mali Erken Uyarılar**: Brüt katkı, bütçe aşımı, müşteri limiti ve vadesi geçen alacak uyarıları burada görünür.
 5. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-6. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
+6. **Kurumsal Hizmetler**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki Kurumsal Hizmetler sayfasının İdari Hizmet Talepleri kutusundan açar, durumlarını Talepler tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız aynı sayfadaki Görev Alanı Sayfaları kutusundadır.
 7. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 8. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
@@ -881,7 +881,7 @@ Roller: İnsan Kaynakları Uzmanı
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, bakiye kontrolü bekleyen izin taleplerini ve onaya gönderdiğiniz işlemlerin durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Bildir menüsündeki Ramak Kala Bildir bağlantısındadır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar.
+Bu sayfada süresi yaklaşan işlerinizi, bakiye kontrolü bekleyen izin taleplerini ve onaya gönderdiğiniz işlemlerin durumunu tek bakışta görürsünüz. Sizden beklenen bütün işler tek Sıradaki İşlerim listesinde aciliyet sırasıyla gelir; satırdaki rozet işin türünü (Acil, Onay, İşlem, Görev, Süre) yazar ve ilk satır Sıradaki İş olarak açık gelir. İade Edilenler ve Onaya Gönderilmiş İşlemlerim ayrı kutulardadır, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Bildir menüsündeki Ramak Kala Bildir bağlantısındadır. Bir iş listede yalnız bir kez görünür; aynı türden işler tek satırda sayıyla toplanır. Rol panoları ve bilgi bölümleri sayfanın altındaki kapalı Diğer Kayıtlar bölümünde, her rolün panosu başlığında kayıt sayısı yazan kapalı bir kutuda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar.
 
 ### İzin Kontrolü
 
@@ -908,12 +908,12 @@ Bu sayfada ay sonu puantajını ve karne dönemini izler, karne dönemini kapat�
 
 ### İlk Kullanım
 
-1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
-2. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
+1. **Sıradaki Adımınız**: Sıradaki İşlerim listesinde olmayan en acil iş (nöbet devri, okunacak eğitim, iade edilen kayıt) tek cümle ve tek düğmeyle burada yazar; iş listenin ilk satırındaysa kart ayrıca gösterilmez. Bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Sıradaki İşlerim**: Sizden beklenen bütün işler aciliyet sırasıyla bu listede yazar; satırdaki rozet işin türünü (Acil, Onay, İşlem, Görev, Süre) gösterir, düğmeye bastığınızda işin kartı satırın altında açılır.
 3. **Bakiye Kontrolü Bekleyen İzinler**: Kontrolünüzü bekleyen izin talepleri burada listelenir; karta dokunarak İzin Kontrolü sayfasına geçebilirsiniz.
 4. **Onaya Gönderilmiş İşlemlerim**: Gönderdiğiniz işlerin hangi makamın kontrolünde olduğu ve bekleme süresi burada görünür.
 5. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-6. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
+6. **Kurumsal Hizmetler**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki Kurumsal Hizmetler sayfasının İdari Hizmet Talepleri kutusundan açar, durumlarını Talepler tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız aynı sayfadaki Görev Alanı Sayfaları kutusundadır.
 7. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 8. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
@@ -923,11 +923,11 @@ Roller: İdari İşler Uzmanı
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, kayda almanız gereken yeni idari talepleri, onaya gönderdiğiniz ve iade edilen satın alma taleplerini görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Bildir menüsündeki Ramak Kala Bildir bağlantısındadır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar.
+Bu sayfada süresi yaklaşan işlerinizi, kayda almanız gereken yeni idari talepleri, onaya gönderdiğiniz ve iade edilen satın alma taleplerini görürsünüz. Sizden beklenen bütün işler tek Sıradaki İşlerim listesinde aciliyet sırasıyla gelir; satırdaki rozet işin türünü (Acil, Onay, İşlem, Görev, Süre) yazar ve ilk satır Sıradaki İş olarak açık gelir. İade Edilenler ve Onaya Gönderilmiş İşlemlerim ayrı kutulardadır, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Bildir menüsündeki Ramak Kala Bildir bağlantısındadır. Bir iş listede yalnız bir kez görünür; aynı türden işler tek satırda sayıyla toplanır. Rol panoları ve bilgi bölümleri sayfanın altındaki kapalı Diğer Kayıtlar bölümünde, her rolün panosu başlığında kayıt sayısı yazan kapalı bir kutuda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar.
 
 ### Talepler
 
-Bu sayfada sizi bekleyen idari talepleri, seyahat rezervasyonlarını ve teslim girişi bekleyen siparişleri tek Bekleyen Talepler listesinde, en acil olan üstte görür; satın alma talebini satırdaki İşle düğmesiyle açılan formda teknik şart, miktar ve fiyat kartıyla hazırlarsınız.
+Bu sayfada sizi bekleyen idari talepleri, seyahat rezervasyonlarını ve teslim girişi bekleyen siparişleri tek Bekleyen Talepler listesinde, en acil olan üstte görür; satın alma talebini satırdaki İşle düğmesiyle açılan formda teknik şart, miktar ve fiyat kartıyla hazırlar, aynı formda fiyat kartını seçip planlanan teslim tarihini yazarak siparişi onaya gönderirsiniz (talep ve sipariş tek form). Eşik ve bütçe içinde, banka hesabı teyitli tedarikçiye verilen sipariş kendiliğinden onaylanır.
 
 ### Sipariş Hazırlama
 
@@ -967,12 +967,12 @@ Bu sayfada ofis hizmet sözleşmelerini izler, yenileme veya fesih önerisini ve
 
 ### İlk Kullanım
 
-1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
-2. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
+1. **Sıradaki Adımınız**: Sıradaki İşlerim listesinde olmayan en acil iş (nöbet devri, okunacak eğitim, iade edilen kayıt) tek cümle ve tek düğmeyle burada yazar; iş listenin ilk satırındaysa kart ayrıca gösterilmez. Bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Sıradaki İşlerim**: Sizden beklenen bütün işler aciliyet sırasıyla bu listede yazar; satırdaki rozet işin türünü (Acil, Onay, İşlem, Görev, Süre) gösterir, düğmeye bastığınızda işin kartı satırın altında açılır.
 3. **Bekleyen Talepler**: Sizi bekleyen idari talepler, seyahat rezervasyonları ve teslim girişi bekleyen siparişler tek listede, en acil olan üstte görünür; hazırlanacak talebin formu İşle ile açılır ve talebi 8 saat içinde kayda almanız beklenir.
 4. **Onaya Gönderilmiş İşlemlerim**: Gönderdiğiniz satın alma taleplerinin hangi makamın kontrolünde olduğu ve bekleme süresi burada görünür.
 5. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-6. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
+6. **Kurumsal Hizmetler**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki Kurumsal Hizmetler sayfasının İdari Hizmet Talepleri kutusundan açar, durumlarını Talepler tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız aynı sayfadaki Görev Alanı Sayfaları kutusundadır.
 7. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 8. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
@@ -982,7 +982,7 @@ Roller: Bilgi İşlem Uzmanı
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan destek işlerinizi, birim e-posta kutusunu, kuyruk özetini ve onaya gönderdiğiniz hesap kurtarma taleplerini görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Bildir menüsündeki Ramak Kala Bildir bağlantısındadır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar.
+Bu sayfada süresi yaklaşan destek işlerinizi, birim e-posta kutusunu, kuyruk özetini ve onaya gönderdiğiniz hesap kurtarma taleplerini görürsünüz. Sizden beklenen bütün işler tek Sıradaki İşlerim listesinde aciliyet sırasıyla gelir; satırdaki rozet işin türünü (Acil, Onay, İşlem, Görev, Süre) yazar ve ilk satır Sıradaki İş olarak açık gelir. İade Edilenler ve Onaya Gönderilmiş İşlemlerim ayrı kutulardadır, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Bildir menüsündeki Ramak Kala Bildir bağlantısındadır. Bir iş listede yalnız bir kez görünür; aynı türden işler tek satırda sayıyla toplanır. Rol panoları ve bilgi bölümleri sayfanın altındaki kapalı Diğer Kayıtlar bölümünde, her rolün panosu başlığında kayıt sayısı yazan kapalı bir kutuda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar.
 
 ### Destek Kuyruğu
 
@@ -1036,12 +1036,12 @@ Bu sayfada erişim inceleme kararlarını uygular, ayrılışta erişim kapanı�
 
 ### İlk Kullanım
 
-1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
-2. **Süre Uyarıları**: Süresi yaklaşan destek işleri kalan süre ve son işlem zamanıyla burada görünür.
+1. **Sıradaki Adımınız**: Sıradaki İşlerim listesinde olmayan en acil iş (nöbet devri, okunacak eğitim, iade edilen kayıt) tek cümle ve tek düğmeyle burada yazar; iş listenin ilk satırındaysa kart ayrıca gösterilmez. Bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Sıradaki İşlerim**: Sizden beklenen bütün işler aciliyet sırasıyla bu listede yazar; satırdaki rozet işin türünü (Acil, Onay, İşlem, Görev, Süre) gösterir, düğmeye bastığınızda işin kartı satırın altında açılır.
 3. **Kuyruk Özeti**: Açık destek talepleri seviyeye göre ve en yakın süreleriyle burada özetlenir.
 4. **Onaya Gönderilmiş İşlemlerim**: Gönderdiğiniz hesap kurtarma taleplerinin hangi makamın kontrolünde olduğu ve bekleme süresi burada görünür.
 5. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-6. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
+6. **Kurumsal Hizmetler**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki Kurumsal Hizmetler sayfasının İdari Hizmet Talepleri kutusundan açar, durumlarını Talepler tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız aynı sayfadaki Görev Alanı Sayfaları kutusundadır.
 7. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 8. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
@@ -1051,7 +1051,7 @@ Roller: Paydaş Yönetimi Uzmanı
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan işlerinizi, işleminizi bekleyen kayıtları, onaya gönderdiğiniz işlemleri ve sicil özetini tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Bildir menüsündeki Ramak Kala Bildir bağlantısındadır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar.
+Bu sayfada süresi yaklaşan işlerinizi, işleminizi bekleyen kayıtları, onaya gönderdiğiniz işlemleri ve sicil özetini tek bakışta görürsünüz. Sizden beklenen bütün işler tek Sıradaki İşlerim listesinde aciliyet sırasıyla gelir; satırdaki rozet işin türünü (Acil, Onay, İşlem, Görev, Süre) yazar ve ilk satır Sıradaki İş olarak açık gelir. İade Edilenler ve Onaya Gönderilmiş İşlemlerim ayrı kutulardadır, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Bildir menüsündeki Ramak Kala Bildir bağlantısındadır. Bir iş listede yalnız bir kez görünür; aynı türden işler tek satırda sayıyla toplanır. Rol panoları ve bilgi bölümleri sayfanın altındaki kapalı Diğer Kayıtlar bölümünde, her rolün panosu başlığında kayıt sayısı yazan kapalı bir kutuda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar.
 
 ### Başvuru ve Kayıt
 
@@ -1059,7 +1059,7 @@ Bu sayfada size atanan başvuruların bilgilerini, mükerrer kayıt ve belge kon
 
 ### Başvuru ve Ön İnceleme
 
-Bu sayfada başvuruları Paydaş Yönetimi Uzmanına dağıtır, tamlık kontrolünü yapar, birimlerden görüş toplar ve karar önerisini hazırlarsınız.
+Bu sayfada başvuruları Paydaş Yönetimi Uzmanına dağıtır, tamlık kontrolünü yapar, birimlerden görüş toplar; karar önerisini ve firmanın branşlarını aynı ekranda (Başvuruyu Karara Bağla) hazırlayıp tek onaya gönderirsiniz.
 
 ### Ağa Kabul ve Aktivasyon
 
@@ -1117,12 +1117,12 @@ Bu sayfada vekâleten yürüttüğünüz işleri görev ayrılığı kuralların
 
 ### İlk Kullanım
 
-1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
-2. **İşleminizi Bekleyenler**: Size atanan başvurular, teyit talepleri ve bildirimler burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
-3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
+1. **Sıradaki Adımınız**: Sıradaki İşlerim listesinde olmayan en acil iş (nöbet devri, okunacak eğitim, iade edilen kayıt) tek cümle ve tek düğmeyle burada yazar; iş listenin ilk satırındaysa kart ayrıca gösterilmez. Bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Sıradaki İşlerim**: Sizden beklenen bütün işler aciliyet sırasıyla bu listede yazar; satırdaki rozet işin türünü (Acil, Onay, İşlem, Görev, Süre) gösterir, düğmeye bastığınızda işin kartı satırın altında açılır.
+3. **Diğer Kayıtlar**: Sizden hemen işlem beklemeyen kayıtlar (okunacak eğitimler, rol panoları, son tamamlananlar ve gözden geçirmeler) sayfanın altındaki kapalı Diğer Kayıtlar bölümünde toplanır.
 4. **Onaya Gönderilmiş İşlemlerim**: Gönderdiğiniz kayıtların hangi makamın kontrolünde olduğu ve bekleme süresi burada görünür.
 5. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-6. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
+6. **Kurumsal Hizmetler**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki Kurumsal Hizmetler sayfasının İdari Hizmet Talepleri kutusundan açar, durumlarını Talepler tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız aynı sayfadaki Görev Alanı Sayfaları kutusundadır.
 7. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 8. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 
@@ -1132,7 +1132,7 @@ Roller: Strateji ve Paydaş İlişkileri Direktörü
 
 ### Bugün
 
-Bu sayfada acil durumları, itibar riskini, süresi yaklaşan işlerinizi, onayınızı ve işleminizi bekleyen kayıtları, incelemenize gelen raporları ve ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Bildir menüsündeki Ramak Kala Bildir bağlantısındadır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar.
+Bu sayfada acil durumları, itibar riskini, süresi yaklaşan işlerinizi, onayınızı ve işleminizi bekleyen kayıtları, incelemenize gelen raporları ve ekibinizin süre durumunu tek bakışta görürsünüz. Sizden beklenen bütün işler tek Sıradaki İşlerim listesinde aciliyet sırasıyla gelir; satırdaki rozet işin türünü (Acil, Onay, İşlem, Görev, Süre) yazar ve ilk satır Sıradaki İş olarak açık gelir. İade Edilenler ve Onaya Gönderilmiş İşlemlerim ayrı kutulardadır, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Bildir menüsündeki Ramak Kala Bildir bağlantısındadır. Bir iş listede yalnız bir kez görünür; aynı türden işler tek satırda sayıyla toplanır. Rol panoları ve bilgi bölümleri sayfanın altındaki kapalı Diğer Kayıtlar bölümünde, her rolün panosu başlığında kayıt sayısı yazan kapalı bir kutuda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar.
 
 ### Onaylar
 
@@ -1201,11 +1201,11 @@ Bu sayfada vekâleten yürüttüğünüz işleri görev ayrılığı kuralların
 
 ### İlk Kullanım
 
-1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
-2. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
-3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
+1. **Sıradaki Adımınız**: Sıradaki İşlerim listesinde olmayan en acil iş (nöbet devri, okunacak eğitim, iade edilen kayıt) tek cümle ve tek düğmeyle burada yazar; iş listenin ilk satırındaysa kart ayrıca gösterilmez. Bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Sıradaki İşlerim**: Sizden beklenen bütün işler aciliyet sırasıyla bu listede yazar; satırdaki rozet işin türünü (Acil, Onay, İşlem, Görev, Süre) gösterir, düğmeye bastığınızda işin kartı satırın altında açılır.
+3. **Diğer Kayıtlar**: Sizden hemen işlem beklemeyen kayıtlar (okunacak eğitimler, rol panoları, son tamamlananlar ve gözden geçirmeler) sayfanın altındaki kapalı Diğer Kayıtlar bölümünde toplanır.
 4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
+5. **Kurumsal Hizmetler**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki Kurumsal Hizmetler sayfasının İdari Hizmet Talepleri kutusundan açar, durumlarını Talepler tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız aynı sayfadaki Görev Alanı Sayfaları kutusundadır.
 6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 8. **Vekâlet**: Vekâleten yürüttüğünüz rol ve vekâletin bitiş tarihi Bugün sayfasında tek satırda yazar; vekâlet ettiğiniz Müdürlük işleri kartlarda rol rozetiyle görünür ve Vekâlet sayfasında toplanır.
@@ -1216,7 +1216,7 @@ Roller: Teknik ve Operasyon Direktörü
 
 ### Bugün
 
-Bu sayfada acil durumları, süresi yaklaşan işlerinizi, onayınızı ve işleminizi bekleyen kayıtları, incelemenize gelen raporları ve ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Bildir menüsündeki Ramak Kala Bildir bağlantısındadır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar.
+Bu sayfada acil durumları, süresi yaklaşan işlerinizi, onayınızı ve işleminizi bekleyen kayıtları, incelemenize gelen raporları ve ekibinizin süre durumunu tek bakışta görürsünüz. Sizden beklenen bütün işler tek Sıradaki İşlerim listesinde aciliyet sırasıyla gelir; satırdaki rozet işin türünü (Acil, Onay, İşlem, Görev, Süre) yazar ve ilk satır Sıradaki İş olarak açık gelir. İade Edilenler ve Onaya Gönderilmiş İşlemlerim ayrı kutulardadır, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Bildir menüsündeki Ramak Kala Bildir bağlantısındadır. Bir iş listede yalnız bir kez görünür; aynı türden işler tek satırda sayıyla toplanır. Rol panoları ve bilgi bölümleri sayfanın altındaki kapalı Diğer Kayıtlar bölümünde, her rolün panosu başlığında kayıt sayısı yazan kapalı bir kutuda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar.
 
 ### Kararlar
 
@@ -1258,11 +1258,11 @@ Bu sayfada vekâleten yürüttüğünüz işleri görev ayrılığı kuralların
 
 ### İlk Kullanım
 
-1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
-2. **Onayınızı Bekleyenler**: Onayınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
-3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
+1. **Sıradaki Adımınız**: Sıradaki İşlerim listesinde olmayan en acil iş (nöbet devri, okunacak eğitim, iade edilen kayıt) tek cümle ve tek düğmeyle burada yazar; iş listenin ilk satırındaysa kart ayrıca gösterilmez. Bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Sıradaki İşlerim**: Sizden beklenen bütün işler aciliyet sırasıyla bu listede yazar; satırdaki rozet işin türünü (Acil, Onay, İşlem, Görev, Süre) gösterir, düğmeye bastığınızda işin kartı satırın altında açılır.
+3. **Diğer Kayıtlar**: Sizden hemen işlem beklemeyen kayıtlar (okunacak eğitimler, rol panoları, son tamamlananlar ve gözden geçirmeler) sayfanın altındaki kapalı Diğer Kayıtlar bölümünde toplanır.
 4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
+5. **Kurumsal Hizmetler**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki Kurumsal Hizmetler sayfasının İdari Hizmet Talepleri kutusundan açar, durumlarını Talepler tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız aynı sayfadaki Görev Alanı Sayfaları kutusundadır.
 6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 8. **Vekâlet**: Vekâleten yürüttüğünüz rol ve vekâletin bitiş tarihi Bugün sayfasında tek satırda yazar; vekâlet işleri kartlarda rol rozetiyle görünür ve Vekâlet sayfasında toplanır.
@@ -1273,7 +1273,7 @@ Roller: Kalite Uzmanı
 
 ### Bugün
 
-Bu sayfada süresi yaklaşan kontrollerinizi, kontrol noktalarınızı, kararınızı bekleyen kayıtları ve gönderdiğiniz işlerin durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Bildir menüsündeki Ramak Kala Bildir bağlantısındadır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar.
+Bu sayfada süresi yaklaşan kontrollerinizi, kontrol noktalarınızı, kararınızı bekleyen kayıtları ve gönderdiğiniz işlerin durumunu tek bakışta görürsünüz. Sizden beklenen bütün işler tek Sıradaki İşlerim listesinde aciliyet sırasıyla gelir; satırdaki rozet işin türünü (Acil, Onay, İşlem, Görev, Süre) yazar ve ilk satır Sıradaki İş olarak açık gelir. İade Edilenler ve Onaya Gönderilmiş İşlemlerim ayrı kutulardadır, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Bildir menüsündeki Ramak Kala Bildir bağlantısındadır. Bir iş listede yalnız bir kez görünür; aynı türden işler tek satırda sayıyla toplanır. Rol panoları ve bilgi bölümleri sayfanın altındaki kapalı Diğer Kayıtlar bölümünde, her rolün panosu başlığında kayıt sayısı yazan kapalı bir kutuda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar.
 
 ### Kontrol
 
@@ -1331,11 +1331,11 @@ Bu sayfada dosya bazında vekâleten size atanan kontrol noktalarını ve yenide
 
 ### İlk Kullanım
 
-1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
-2. **Onayınızı Bekleyenler**: Kararınızı bekleyen kontroller burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
-3. **Süre Uyarıları**: Süresi yaklaşan kontroller kalan süre ve son işlem zamanıyla burada görünür.
+1. **Sıradaki Adımınız**: Sıradaki İşlerim listesinde olmayan en acil iş (nöbet devri, okunacak eğitim, iade edilen kayıt) tek cümle ve tek düğmeyle burada yazar; iş listenin ilk satırındaysa kart ayrıca gösterilmez. Bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Sıradaki İşlerim**: Sizden beklenen bütün işler aciliyet sırasıyla bu listede yazar; satırdaki rozet işin türünü (Acil, Onay, İşlem, Görev, Süre) gösterir, düğmeye bastığınızda işin kartı satırın altında açılır.
+3. **Diğer Kayıtlar**: Sizden hemen işlem beklemeyen kayıtlar (okunacak eğitimler, rol panoları, son tamamlananlar ve gözden geçirmeler) sayfanın altındaki kapalı Diğer Kayıtlar bölümünde toplanır.
 4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
+5. **Kurumsal Hizmetler**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki Kurumsal Hizmetler sayfasının İdari Hizmet Talepleri kutusundan açar, durumlarını Talepler tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız aynı sayfadaki Görev Alanı Sayfaları kutusundadır.
 6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 8. **Vekâlet**: Vekâleten yürüttüğünüz rol ve vekâletin bitiş tarihi Bugün sayfasında tek satırda yazar; vekâlet işleri kartlarda rol rozetiyle görünür ve Vekâlet sayfasında toplanır.
@@ -1346,7 +1346,7 @@ Roller: Risk Uzmanı
 
 ### Bugün
 
-Bu sayfada acil durumları, süresi yaklaşan işlerinizi, çalışma izni uyarılarını ve günün İSG görevlerini tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Bildir menüsündeki Ramak Kala Bildir bağlantısındadır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar.
+Bu sayfada acil durumları, süresi yaklaşan işlerinizi, çalışma izni uyarılarını ve günün İSG görevlerini tek bakışta görürsünüz. Sizden beklenen bütün işler tek Sıradaki İşlerim listesinde aciliyet sırasıyla gelir; satırdaki rozet işin türünü (Acil, Onay, İşlem, Görev, Süre) yazar ve ilk satır Sıradaki İş olarak açık gelir. İade Edilenler ve Onaya Gönderilmiş İşlemlerim ayrı kutulardadır, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Bildir menüsündeki Ramak Kala Bildir bağlantısındadır. Bir iş listede yalnız bir kez görünür; aynı türden işler tek satırda sayıyla toplanır. Rol panoları ve bilgi bölümleri sayfanın altındaki kapalı Diğer Kayıtlar bölümünde, her rolün panosu başlığında kayıt sayısı yazan kapalı bir kutuda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar.
 
 ### Çalışma İzni Takibi
 
@@ -1420,12 +1420,12 @@ Bu sayfada vekâlet ettiğiniz rolün işlerini görev ayrılığı kurallarına
 
 ### İlk Kullanım
 
-1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+1. **Sıradaki Adımınız**: Sıradaki İşlerim listesinde olmayan en acil iş (nöbet devri, okunacak eğitim, iade edilen kayıt) tek cümle ve tek düğmeyle burada yazar; iş listenin ilk satırındaysa kart ayrıca gösterilmez. Bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
 2. **İşi Durdur**: Ciddi ve yakın tehlikede bu düğmeyle işi durdurursunuz; ilgili yöneticilere anlık bildirim gider.
-3. **Süre Uyarıları**: Süresi yaklaşan işleriniz kalan süre ve son işlem zamanıyla burada görünür.
+3. **Sıradaki İşlerim**: Sizden beklenen bütün işler aciliyet sırasıyla bu listede yazar; satırdaki rozet işin türünü (Acil, Onay, İşlem, Görev, Süre) gösterir, düğmeye bastığınızda işin kartı satırın altında açılır.
 4. **Çalışma İzni Takibi**: İzin belgesi yüklenmemiş veya süresi dolmuş işler burada uyarı olarak görünür; karta dokunarak takibe geçebilirsiniz.
 5. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; telefonda menü altta, web görünümünde solda yer alır.
-6. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
+6. **Kurumsal Hizmetler**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki Kurumsal Hizmetler sayfasının İdari Hizmet Talepleri kutusundan açar, durumlarını Talepler tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız aynı sayfadaki Görev Alanı Sayfaları kutusundadır.
 7. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 8. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 9. **Vekâlet**: Vekâleten yürüttüğünüz rol ve vekâletin bitiş tarihi Bugün sayfasında tek satırda yazar; vekâlet işleri kartlarda rol rozetiyle görünür ve Vekâlet sayfasında toplanır.
@@ -1436,7 +1436,7 @@ Roller: Hukuk, Risk ve Uyum Direktörü
 
 ### Bugün
 
-Bu sayfada acil kalite, güvenlik, veri ve haciz olaylarını, süresi yaklaşan kararlarınızı, onayınızı ve görüşünüzü bekleyen kayıtları, incelemenizi bekleyen raporları ve ekibinizin süre durumunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Bildir menüsündeki Ramak Kala Bildir bağlantısındadır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar.
+Bu sayfada acil kalite, güvenlik, veri ve haciz olaylarını, süresi yaklaşan kararlarınızı, onayınızı ve görüşünüzü bekleyen kayıtları, incelemenizi bekleyen raporları ve ekibinizin süre durumunu tek bakışta görürsünüz. Sizden beklenen bütün işler tek Sıradaki İşlerim listesinde aciliyet sırasıyla gelir; satırdaki rozet işin türünü (Acil, Onay, İşlem, Görev, Süre) yazar ve ilk satır Sıradaki İş olarak açık gelir. İade Edilenler ve Onaya Gönderilmiş İşlemlerim ayrı kutulardadır, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Bildir menüsündeki Ramak Kala Bildir bağlantısındadır. Bir iş listede yalnız bir kez görünür; aynı türden işler tek satırda sayıyla toplanır. Rol panoları ve bilgi bölümleri sayfanın altındaki kapalı Diğer Kayıtlar bölümünde, her rolün panosu başlığında kayıt sayısı yazan kapalı bir kutuda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar.
 
 ### Kararlar
 
@@ -1494,11 +1494,11 @@ Bu sayfada vekâleten yürüttüğünüz işleri görev ayrılığı kuralların
 
 ### İlk Kullanım
 
-1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
-2. **Onayınızı Bekleyenler**: Son kararınızı bekleyen kayıtlar burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
-3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
+1. **Sıradaki Adımınız**: Sıradaki İşlerim listesinde olmayan en acil iş (nöbet devri, okunacak eğitim, iade edilen kayıt) tek cümle ve tek düğmeyle burada yazar; iş listenin ilk satırındaysa kart ayrıca gösterilmez. Bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Sıradaki İşlerim**: Sizden beklenen bütün işler aciliyet sırasıyla bu listede yazar; satırdaki rozet işin türünü (Acil, Onay, İşlem, Görev, Süre) gösterir, düğmeye bastığınızda işin kartı satırın altında açılır.
+3. **Diğer Kayıtlar**: Sizden hemen işlem beklemeyen kayıtlar (okunacak eğitimler, rol panoları, son tamamlananlar ve gözden geçirmeler) sayfanın altındaki kapalı Diğer Kayıtlar bölümünde toplanır.
 4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
+5. **Kurumsal Hizmetler**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki Kurumsal Hizmetler sayfasının İdari Hizmet Talepleri kutusundan açar, durumlarını Talepler tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız aynı sayfadaki Görev Alanı Sayfaları kutusundadır.
 6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 8. **Vekâlet**: Vekâleten yürüttüğünüz rol ve vekâletin bitiş tarihi Bugün sayfasında tek satırda yazar; vekâlet işleri kartlarda rol rozetiyle görünür ve Vekâlet sayfasında toplanır.
@@ -1509,7 +1509,7 @@ Roller: Hukuk ve Uyum Uzmanı
 
 ### Bugün
 
-Bu sayfada acil veri olaylarını, süresi yaklaşan işlerinizi, size düşen başvuru ve görevleri, iade edilen kayıtları ve Direktöre sunduğunuz işleri tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Bildir menüsündeki Ramak Kala Bildir bağlantısındadır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar.
+Bu sayfada acil veri olaylarını, süresi yaklaşan işlerinizi, size düşen başvuru ve görevleri, iade edilen kayıtları ve Direktöre sunduğunuz işleri tek bakışta görürsünüz. Sizden beklenen bütün işler tek Sıradaki İşlerim listesinde aciliyet sırasıyla gelir; satırdaki rozet işin türünü (Acil, Onay, İşlem, Görev, Süre) yazar ve ilk satır Sıradaki İş olarak açık gelir. İade Edilenler ve Onaya Gönderilmiş İşlemlerim ayrı kutulardadır, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Bildir menüsündeki Ramak Kala Bildir bağlantısındadır. Bir iş listede yalnız bir kez görünür; aynı türden işler tek satırda sayıyla toplanır. Rol panoları ve bilgi bölümleri sayfanın altındaki kapalı Diğer Kayıtlar bölümünde, her rolün panosu başlığında kayıt sayısı yazan kapalı bir kutuda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar.
 
 ### KVKK
 
@@ -1544,11 +1544,11 @@ Bu sayfada vekâlet ettiğiniz rolün işlerini görev ayrılığı kurallarına
 
 ### İlk Kullanım
 
-1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
-2. **Süre Uyarıları**: Süresi yaklaşan işleriniz kalan süre ve son işlem zamanıyla burada görünür.
-3. **İşleminizi Bekleyenler**: Size düşen başvuru ve görevler burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
+1. **Sıradaki Adımınız**: Sıradaki İşlerim listesinde olmayan en acil iş (nöbet devri, okunacak eğitim, iade edilen kayıt) tek cümle ve tek düğmeyle burada yazar; iş listenin ilk satırındaysa kart ayrıca gösterilmez. Bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Sıradaki İşlerim**: Sizden beklenen bütün işler aciliyet sırasıyla bu listede yazar; satırdaki rozet işin türünü (Acil, Onay, İşlem, Görev, Süre) gösterir, düğmeye bastığınızda işin kartı satırın altında açılır.
+3. **Diğer Kayıtlar**: Sizden hemen işlem beklemeyen kayıtlar (okunacak eğitimler, rol panoları, son tamamlananlar ve gözden geçirmeler) sayfanın altındaki kapalı Diğer Kayıtlar bölümünde toplanır.
 4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
+5. **Kurumsal Hizmetler**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki Kurumsal Hizmetler sayfasının İdari Hizmet Talepleri kutusundan açar, durumlarını Talepler tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız aynı sayfadaki Görev Alanı Sayfaları kutusundadır.
 6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 8. **Vekâlet**: Vekâleten yürüttüğünüz rol ve vekâletin bitiş tarihi Bugün sayfasında tek satırda yazar; vekâlet işleri kartlarda rol rozetiyle görünür ve Vekâlet sayfasında toplanır.
@@ -1559,7 +1559,7 @@ Roller: Müşteri ve Paydaş Gelişim Uzmanı
 
 ### Bugün
 
-Bu sayfada acil gelen talepleri, süresi yaklaşan işlerinizi, işleminizi bekleyen şikâyet, hesap ve rıza kayıtlarını ve birim e-posta kutusunu tek bakışta görürsünüz. Sayfanın en üstündeki Sıradaki Adımınız kartı sizden beklenen en acil işi gösterir; kutular Acil, Onay, İşlem, Süre ve Duyuru sırasıyla gelir, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Bildir menüsündeki Ramak Kala Bildir bağlantısındadır. Bir iş yalnız bir kez, en öncelikli kutusunda görünür; aynı türden işler tek satırda sayıyla toplanır. Birden çok rolünüz varsa her rolün bölümleri başlığında kayıt sayısı yazan kapalı bir panoda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar.
+Bu sayfada acil gelen talepleri, süresi yaklaşan işlerinizi, işleminizi bekleyen şikâyet, hesap ve rıza kayıtlarını ve birim e-posta kutusunu tek bakışta görürsünüz. Sizden beklenen bütün işler tek Sıradaki İşlerim listesinde aciliyet sırasıyla gelir; satırdaki rozet işin türünü (Acil, Onay, İşlem, Görev, Süre) yazar ve ilk satır Sıradaki İş olarak açık gelir. İade Edilenler ve Onaya Gönderilmiş İşlemlerim ayrı kutulardadır, boş kutu gösterilmez. Takvim bugünü ve yarını gösterir, yaklaşan toplantılarınız da takvimdedir; kalan günler Tümünü Göster ile açılır ve Bugün sayfasında kartı duran işin son zamanı takvimde tekrarlanmaz. Okumanız gereken eğitimler, gözden geçirmeler ve onaya gönderdiğiniz işlemler kapalı başlar ve başlığında sayı yazar; zorunlu eğitim sayısı kırmızı rozetle yazar. Uzun listelerde ilk 10 kayıt görünür, kalanı Tümünü Göster ile açılır. Rolleriniz Profil sayfasında, ramak kala bildirimi Nöbet ve Acil sayfasında ve üst çubuktaki Bildir menüsündeki Ramak Kala Bildir bağlantısındadır. Bir iş listede yalnız bir kez görünür; aynı türden işler tek satırda sayıyla toplanır. Rol panoları ve bilgi bölümleri sayfanın altındaki kapalı Diğer Kayıtlar bölümünde, her rolün panosu başlığında kayıt sayısı yazan kapalı bir kutuda toplanır; iş kartında işin hangi rolünüz adına geldiği küçük rozetle yazar.
 
 ### Talepler
 
@@ -1600,11 +1600,11 @@ Bu sayfada vekâleten yürüttüğünüz işleri görev ayrılığı kuralların
 
 ### İlk Kullanım
 
-1. **Sıradaki Adımınız**: Sizden beklenen en acil iş tek cümle ve tek düğmeyle burada yazar; bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
-2. **İşleminizi Bekleyenler**: Kaydını, teyidini veya güncellemesini beklediğiniz işler burada listelenir; karta dokunarak ilgili sayfaya geçebilirsiniz.
-3. **Süre Uyarıları**: Süresi yaklaşan işler kalan süre ve son işlem zamanıyla burada görünür.
+1. **Sıradaki Adımınız**: Sıradaki İşlerim listesinde olmayan en acil iş (nöbet devri, okunacak eğitim, iade edilen kayıt) tek cümle ve tek düğmeyle burada yazar; iş listenin ilk satırındaysa kart ayrıca gösterilmez. Bekleyen işiniz yoksa kart bunu söyler ve asıl işinizin sayfasını önerir.
+2. **Sıradaki İşlerim**: Sizden beklenen bütün işler aciliyet sırasıyla bu listede yazar; satırdaki rozet işin türünü (Acil, Onay, İşlem, Görev, Süre) gösterir, düğmeye bastığınızda işin kartı satırın altında açılır.
+3. **Diğer Kayıtlar**: Sizden hemen işlem beklemeyen kayıtlar (okunacak eğitimler, rol panoları, son tamamlananlar ve gözden geçirmeler) sayfanın altındaki kapalı Diğer Kayıtlar bölümünde toplanır.
 4. **Sayfalar**: Sayfalar arasında bu menüyle geçersiniz; web görünümünde menü solda, telefonda altta yer alır.
-5. **İdari Talebim**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki İdari Talebim'den açar, durumlarını Taleplerim tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız da buradadır.
+5. **Kurumsal Hizmetler**: İzin, masraf, seyahat ve diğer taleplerinizi üst çubuktaki Kurumsal Hizmetler sayfasının İdari Hizmet Talepleri kutusundan açar, durumlarını Talepler tablosunda izlersiniz; toplantılar, vekâlet, erişim talebi, periyodik işler, eğitim ve sol menüde olmayan diğer sayfalarınız aynı sayfadaki Görev Alanı Sayfaları kutusundadır.
 6. **Sayfa Açıklaması**: Bu simgeyle sayfanın kısa açıklamasını açıp kapatabilirsiniz; tercihiniz hatırlanır.
 7. **Yardım**: Kılavuzlara ve Bilgi Teknolojileri desteğine bu düğmeden ulaşırsınız.
 8. **Vekâlet**: Vekâleten yürüttüğünüz rol ve vekâletin bitiş tarihi Bugün sayfasında tek satırda yazar; vekâlet işleri kartlarda rol rozetiyle görünür ve Vekâlet sayfasında toplanır.
