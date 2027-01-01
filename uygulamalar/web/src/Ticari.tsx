@@ -24,7 +24,6 @@ import { KapasiteIstisnaIste } from './KapasiteIstisnasi';
 import { Izlenebilirlik, TicariBekletme } from './IsEmriBag';
 import { ArayuzMetni } from './ArayuzMetni';
 import { OnayaGonder } from './Dugme';
-import { DurumSayilari } from './DurumSayilari';
 import { SigortaPanel } from './SigortaPanel';
 import { EksperAna, EksperBolumu } from './Eksper';
 import { ArizaBildir } from './Broker';
@@ -118,7 +117,7 @@ import { KartelaOnerileri } from './KartelaOnerileri';
 import { DosyaEkIslemler, FirmaAcilIslemleri, ButceDonemi, FirmaKapsamaRaporu, KartelaMaliyet, KurumBelgeleri, YurtDisiFirmaTalebi, MaliParametreler, MutabakatRaporlari, TatilTakvimi, YasalAyipRaporu } from './DosyaEk';
 import { IbanTeyit, KarneParametreleri, NobetCizelge, NobetTeknikTaraf } from './Sicil';
 import { SozlesmeSureleri } from './SozlesmeSureleri';
-import { EkipKarti, GecikmeBildirimi, GunlukKayit, ParcaVeTeslim, SahaKayitlari } from './Portallar';
+import { EkipKarti, GecikmeBildirimi, GUNLUK_SEC, ParcaVeTeslim, SahaKayitlari } from './Portallar';
 import { OnayYetkisi } from './Nitelik';
 import { IkizGorevler } from './IkizGorev';
 import { Bolum, SoruIpucu, Talimat } from './BolumAciklama';
@@ -764,11 +763,11 @@ function FirmaUygunsuzluk({ yap }: { yap: (f: () => Promise<any>, t?: string) =>
  * DMO-8 (CEO 29.12.2026): firma iş emrinde tek "Teknik Durum ve Ek İş" bölümü. Teknik durum notu günlük kayda eklenir; işte ek iş çıkarsa açıklama ve fotoğrafla
  * bildirilir, Dosya Sorumlusu ek keşif iş emri verir (firma fiyat yazmaz; ek kapsam ek keşif paketiyle gelir).
  */
-function TeknikDurumEkIs({ isEmri, yap }: { isEmri: string; yap: (f: () => Promise<any>, t?: string) => Promise<any> }) {
+function TeknikDurumEkIs({ isEmri, yap, gomulu = false }: { isEmri: string; yap: (f: () => Promise<any>, t?: string) => Promise<any>; gomulu?: boolean }) {
   const TK = `teknik-durum:${isEmri}`; const [not_, setNot] = useTaslakDurum(TK, 'not', ''); const [ekVar, setEkVar] = useTaslakDurum(TK, 'ekVar', false); const [ek, setEk] = useTaslakDurum(TK, 'ek', ''); const [foto, setFoto] = useTaslakDurum<string[]>(TK, 'foto', []); // TST-E, FOT-1: birden çok fotoğraf
   const ekEksik = ekVar && (ek.trim().length < 10 || !foto.length);
   const gonder = () => void yap(() => istek(`/firma-portal/is-emri/${isEmri}/teknik-durum`, { not: not_.trim() || undefined, ekIs: ekVar ? { aciklama: ek.trim(), fotograf: foto[0], fotograflar: foto } : undefined }), ekVar ? 'Ek iş Dosya Sorumlusuna bildirildi; ek keşif iş emri size iletilecektir.' : 'Teknik durum notu günlük kayda eklendi.').then(() => { taslakTemizle(TK); setFoto([]); });
-  return <Blok baslik="Teknik Durum ve Ek İş">
+  const ic = <>{/* K28: gomulu iken Sorun veya Gecikme Bildir kutusunun içinde kendi kutusu çizilmez */}
     <label htmlFor={`td-n-${isEmri}`}>Teknik Durum Notu</label><textarea id={`td-n-${isEmri}`} placeholder="Örnek: Söküm tamamlandı, alt yüzeyde ek çatlak yok" value={not_} onChange={(e) => setNot(e.target.value)} />
     <label className="secim"><input type="checkbox" checked={ekVar} onChange={(e) => setEkVar(e.target.checked)} /> İşte Ek İş Çıktı</label>
     {ekVar && <>
@@ -777,7 +776,8 @@ function TeknikDurumEkIs({ isEmri, yap }: { isEmri: string; yap: (f: () => Promi
       {ekEksik && <Aciklama>Ek işi bildirmek için en az 10 karakterlik açıklama yazıp fotoğraf yükleyiniz.</Aciklama>}
     </>}
     <EksikSatiri eylem="Kaydedilemez" eksik={[!not_.trim() && !ekVar && 'Teknik Durum Notu', ekVar && ek.trim().length < 10 && 'Ek İşin Açıklaması (En Az 10 Karakter)', ekVar && !foto.length && 'Ek İş Fotoğrafı'].filter((x): x is string => Boolean(x))} /><button className="btn2 birincil" disabled={(!not_.trim() && !ekVar) || ekEksik} onClick={gonder}>{ekVar ? 'Ek İşi Bildir' : 'Notu Kaydet'}</button>
-  </Blok>;
+  </>;
+  return gomulu ? <div className="ozet"><b>Teknik Durum ve Ek İş</b>{ic}</div> : <Blok baslik="Teknik Durum ve Ek İş">{ic}</Blok>;
 }
 
 /** YG-1574 A7 Çözüm Ortağı: İşleminizi Bekleyenler, acil çağrı, iş emirleri, kabul kodla, ilerleme ve hakediş. Müşteri bilgisi ve müşteri fiyatı yoktur (YG-294). */
@@ -857,6 +857,7 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
   const [bek, setBek] = useState<FirmaBekleyen[]>([]); // YG-1574
   const [foto, setFoto] = useState('');
   const [kesifZ, setKesifZ] = useState(''); // F2b: keşif iş emri kabulünde keşif tarihi ve saati
+  const [durdurAc, setDurdurAc] = useState(false); // S1-050 (K28): durdurma nedeni yalnız İşi Durdur düğmesiyle açılır
   const [sokum, setSokum] = useState(false); const [sokumNot, setSokumNot] = useState(''); // AÇ-4: keşifte söküm veya numune alma gerekir (isteğe bağlı)
   const [onKosul, setOnKosul] = useState<string[]>([]); // F4: onarım iş emrinin kabulünde işaretlenen işe başlama ön koşulları
   useEffect(() => { void istek<{ onDeger: number | null }>('/firma-portal/acil-on-deger').then((r) => { if (r.onDeger !== null) setTahmini((t) => t || String(r.onDeger).replace('.', ',')); }).catch(() => {}); }, []); // YG-1473: acil birim fiyatlarından ön değer
@@ -897,6 +898,7 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
         <div className="dugmeler"><button className="btn2 ertele" disabled={!not_.trim()} onClick={() => void yap(() => istek(`/firma-portal/is-emri/${acik.kimlik}/yanit`, { yanit: 'Çekince', aciklama: not_ }).then((x) => { taslakTemizle(`firma-ie:${acik.kimlik}`); return x; }))}>Çekince Bildir</button><button className="btn2 hayir cerceve" disabled={!not_.trim()} onClick={() => void yap(() => istek(`/firma-portal/is-emri/${acik.kimlik}/yanit`, { yanit: 'Ret', aciklama: not_ }).then((x) => { taslakTemizle(`firma-ie:${acik.kimlik}`); return x; }))}>Reddet</button></div>
       </Blok>].filter(Boolean) : s === 'Çekinceli' ? [<div key="ck" className="not">Çekinceniz LGM tarafından değerlendirilmektedir; sonuç size bildirilir.</div>] : [];
     const diger = [
+      !knYeni(t) && ['Başlangıç Kontrolünde', 'Aktif', 'Tamamlandı'].includes(s) && <div key="fo">{/* YG-1574; S1-049 (K28): Diğer İşlemler altında */}<BelgeSec ad="Saha Fotoğrafı" bagTuru="İş Emri" bagKimligi={acik.kimlik} deger={foto} sec={setFoto} />{foto && <DurumSatiri tur="bilgi" bas={"Fotoğraf iş emrine eklendi; günlük kayıtta ve ilerlemede kanıt olarak seçebilirsiniz"} />}</div>,
       ['Başlangıç Kontrolünde', 'Aktif'].includes(s) && <AltYuklenici key="ay" isEmri={acik.kimlik} yap={yap} />, // OND-14
       s === 'Aktif' && !izinGerekli && <CalismaIzni key="ci" isEmri={acik.kimlik} yap={yap} />,
       ['Aktif', 'Çekinceli'].includes(s) && <EkipKarti key="ek" isEmri={acik.kimlik} yap={yap} />,
@@ -925,15 +927,15 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
         {(acik.ilerlemeler ?? []).length > 0 && <details open={(acik.ilerlemeler ?? []).some((x) => x.durum === 'İade Edildi')}><summary>İlerleme Kayıtlarım ({acik.ilerlemeler!.length})</summary><ul>{acik.ilerlemeler!.map((x) => <li key={x.kimlik}><b>{x.kalem}</b> · {miktarYaz(x.miktar)} · {gunBicim(x.zaman)} · <em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em>{onaydaMi(x.durum) && <OnayBekleyen kimlik={x.kimlik} />}{x.iadeGerekcesi && <div>İade Gerekçesi: {x.iadeGerekcesi}. Doğru miktarla yeniden kaydediniz.</div>}</li>)}</ul></details>}
         </> : <div className="not">{t === 'KN' ? 'Keşif bulgularınızı aşağıdaki Teknik Rapor bölümünde yazınız; Fiyat Teklifi ile birlikte gönderiniz. LGM onayladığında keşif iş emri kendiliğinden tamamlanır.' : 'Bu iş emrinde kalem tanımlı değildir; ilerlemeyi Teknik Durum ve Ek İş bölümünden yazınız.'}</div>}
         {t === 'AC' && <><label htmlFor="f-th">Tahmini Tutar (EUR)</label><input id="f-th" inputMode="decimal" value={tahmini} onChange={(e) => setTahmini(e.target.value)} /><button className="btn2 birincil" onClick={() => void yap(() => istek(`/firma-portal/is-emri/${acik.kimlik}/acil-tutar`, { tahmini: sayiOku(tahmini) }))}>Tutarı Güncelle</button></>}
-        {/* DNT-116: durdurma nedeni alanı yalnız Kabul Bekliyor ekranındaydı; Aktif iş emrinde düğme her zaman "Neden zorunludur" hatası veriyordu */}
-        <label htmlFor="f-dn">Durdurma Nedeni (İşi Durdurmak İçin)</label><ResmiListeSecimi id="f-dn" required liste="LST_DURDURMA_NEDENI" deger={not_} degis={setNot_} />{/* SEC-1 */}
-        <div className="dugmeler">{!knYeni(t) && <button className="btn2 evet" onClick={() => { const eksik = (acik.kalemler ?? []).filter((k) => !k.olculemez && Number(k.beyan_miktar ?? k.gerceklesen_miktar ?? 0) < Number(k.miktar)).map((k) => `${k.aciklama} (${miktarYaz(Number(k.beyan_miktar ?? k.gerceklesen_miktar ?? 0))} / ${miktarYaz(Number(k.miktar))} ${k.birim})`); if (!window.confirm(eksik.length ? `İlerlemesi eksik kalemler var: ${eksik.join('; ')}. İşi yine de tamamlandı olarak bildirmek istiyor musunuz?` : 'İşi tamamlandı olarak bildirmek istiyor musunuz? Bildirimden sonra iş emrine ilerleme girilmez.')) return; void yap(() => istek(`/firma-portal/is-emri/${acik.kimlik}/tamamlandi`, {}), 'İş tamamlandı olarak bildirildi. Şimdi Hakediş bölümünden nihai hakedişinizi gönderiniz.'); }}>İş Tamamlandı</button>}{/* T3-130: teyit ve sonraki adım */}{/* DMO-12: keşif iş emri gönderimle tamamlanır */}<button className="btn2 hayir cerceve" disabled={!not_.trim()} onClick={() => void yap(() => istek(`/firma-portal/is-emri/${acik.kimlik}/durdur`, { neden: not_ }), 'İş durduruldu; LGM bilgilendirildi. İşin yeniden başlaması LGM Teknik Müdürünün kararıyla olur.') /* T3-140 */}>İşi Durdur ve Bildir</button></div>
+        {/* DNT-116; S1-050 (K28): ilerleme formunda durdurma alanı sürekli görünmez; ikincil "İşi Durdur" düğmesi neden seçimini ve bildirim düğmesini açar */}
+        {durdurAc && <><label htmlFor="f-dn">Durdurma Nedeni</label><ResmiListeSecimi id="f-dn" required liste="LST_DURDURMA_NEDENI" deger={not_} degis={setNot_} />{/* SEC-1 */}</>}
+        <div className="dugmeler">{!knYeni(t) && <button className="btn2 evet" onClick={() => { const eksik = (acik.kalemler ?? []).filter((k) => !k.olculemez && Number(k.beyan_miktar ?? k.gerceklesen_miktar ?? 0) < Number(k.miktar)).map((k) => `${k.aciklama} (${miktarYaz(Number(k.beyan_miktar ?? k.gerceklesen_miktar ?? 0))} / ${miktarYaz(Number(k.miktar))} ${k.birim})`); if (!window.confirm(eksik.length ? `İlerlemesi eksik kalemler var: ${eksik.join('; ')}. İşi yine de tamamlandı olarak bildirmek istiyor musunuz?` : 'İşi tamamlandı olarak bildirmek istiyor musunuz? Bildirimden sonra iş emrine ilerleme girilmez.')) return; void yap(() => istek(`/firma-portal/is-emri/${acik.kimlik}/tamamlandi`, {}), 'İş tamamlandı olarak bildirildi. Şimdi Hakediş bölümünden nihai hakedişinizi gönderiniz.'); }}>İş Tamamlandı</button>}{/* T3-130: teyit ve sonraki adım */}{/* DMO-12: keşif iş emri gönderimle tamamlanır */}{!durdurAc ? <button className="btn2 hayir cerceve" onClick={() => setDurdurAc(true)}>İşi Durdur</button> : <><button className="btn2 hayir cerceve" disabled={!not_.trim()} onClick={() => void yap(() => istek(`/firma-portal/is-emri/${acik.kimlik}/durdur`, { neden: not_ }), 'İş durduruldu; LGM bilgilendirildi. İşin yeniden başlaması LGM Teknik Müdürünün kararıyla olur.').then(() => setDurdurAc(false)) /* T3-140 */}>İşi Durdur ve Bildir</button><button className="btn2 gezinme" onClick={() => setDurdurAc(false)}>Vazgeç</button></>}</div>
       </Blok>,
-      !knYeni(t) && ['Başlangıç Kontrolünde', 'Aktif', 'Tamamlandı'].includes(s) && <Blok key="fo" baslik="Fotoğraf Yükle">{/* YG-1574 */}<BelgeSec ad="Saha Fotoğrafı" bagTuru="İş Emri" bagKimligi={acik.kimlik} deger={foto} sec={setFoto} />{foto && <DurumSatiri tur="bilgi" bas={"Fotoğraf iş emrine eklendi; günlük kayıtta ve ilerlemede kanıt olarak seçebilirsiniz"} />}</Blok>,
-      ['Başlangıç Kontrolünde', 'Aktif'].includes(s) && <TeknikDurumEkIs key="td" isEmri={acik.kimlik} yap={yap} />,
-      ['Başlangıç Kontrolünde', 'Aktif', 'Çekinceli'].includes(s) && <GecikmeBildirimi key="gb" isEmri={acik.kimlik} yap={yap} />, // OND-13
+      // S1-049 (K28): Teknik Durum ve Ek İş ile Gecikme Bildirimi tek "Sorun veya Gecikme Bildir" kutusunda; ayrı Fotoğraf Yükle kutusu Diğer İşlemler'e indi (kanıt ilerleme ve günlük kayıt içinden yüklenir).
+      ['Başlangıç Kontrolünde', 'Aktif', 'Çekinceli'].includes(s) && <Blok key="sg" baslik="Sorun veya Gecikme Bildir">{['Başlangıç Kontrolünde', 'Aktif'].includes(s) && <TeknikDurumEkIs gomulu isEmri={acik.kimlik} yap={yap} />}<GecikmeBildirimi isEmri={acik.kimlik} yap={yap} />{/* OND-13 */}</Blok>,
       s === 'Aktif' && <AcikIzinler key="ai" isEmri={acik.kimlik} yap={yap} />, // OND-20
-      s === 'Aktif' && !knYeni(t) && <GunlukKayit key="gk" isEmri={acik.kimlik} yap={yap} />,
+      // S1-051 (K28): günlük kayıt formu iş emrinde tekrar edilmez; düğme Günlük Kayıt sayfasını bu iş emri seçili olarak açar.
+      s === 'Aktif' && !knYeni(t) && <div key="gk" className="dugmeler"><button type="button" className="btn2 birincil cerceve" onClick={() => { try { sessionStorage.setItem(GUNLUK_SEC, acik.kimlik); } catch { /* depo kapalı */ } sayfayaGit('gunluk'); }}>Günlük Kayıt Gir</button></div>,
       ['Aktif', 'Tamamlandı'].includes(s) && parca, // parça girişi çalışırken, Teslim Talebi işi bitirir
       !yanitta && <Zorunlu key="mf" metin="Kaptan veya mürettebattan menfaat talebi gelirse hemen bildiriniz."><MenfaatBildir isEmri={acik.kimlik} /></Zorunlu>,
       diger.length > 0 && <details key="dg"><summary>Diğer İşlemler</summary><Talimat b="Diğer İşlemler" />{diger}</details>,
@@ -1102,7 +1104,8 @@ export function SigortaAna({ ben }: { ben: Ben }) {
   useEffect(() => { void yukle().catch(() => setV({ dosyalar: [], bekleyen: [] })); }, []);
   if (!v) return null;
   const sirket = ben.grup.startsWith('Sigorta') && v.sirketli !== false; // EKS-7 (CEO 20.12.2026): Sigorta Eksperi aynı grupta; şirket bölümlerini ve kartelayı görmez
-  if (tk) return <SigortaTeklifKarari kimlik={tk} geri={(m) => { setTk(null); setSon(m ?? ''); void yukle(); }} ust={<DurumSayilari ogeler={sirket ? [['Açık Dosya', v.dosyalar.filter((k) => k.renk !== 'gri').length], ['Kararınızı Bekleyen Teklif', v.bekleyen.length], ['İhbar', v.ihbarlar?.length ?? 0], ['Tamamlanan Dosya', v.dosyalar.filter((k) => k.renk === 'gri').length]] : [['Açık Dosya', v.dosyalar.filter((k) => k.renk !== 'gri').length], ['İncelemenizi Bekleyen Teklif', v.bekleyen.length]]} />} />;
+  // K28 (CEO 01.01.2027): teklif kararı ekranının üstündeki durum sayıları kaldırıldı; ekran yalnız karar verilecek teklifi gösterir. Bekleyen başka teklif varsa tek satırla belirtilir.
+  if (tk) return <SigortaTeklifKarari kimlik={tk} geri={(m) => { setTk(null); setSon(m ?? ''); void yukle(); }} ust={v.bekleyen.length > 1 ? <Aciklama>{`${sirket ? 'Kararınızı' : 'İncelemenizi'} bekleyen ${v.bekleyen.length - 1} teklif daha bulunuyor; bu teklifin ardından Ana Sayfa'dan inceleyebilirsiniz.`}</Aciklama> : undefined} />;
   // F5-D2 (CEO 27.12.2026, A): Sigorta Eksperinin kendi sade tek ekranı (Eksper.tsx EksperAna); sigorta şirketi kullanıcısının ekranı aşağıda değişmeden kalır.
   if (!sirket) return <EksperAna sonuc={son} adSoyad={ben.adSoyad} dosyalar={v.dosyalar} bekleyen={v.bekleyen} teklifAc={setTk} />;
   // K27 (CEO 01.01.2027): sigorta şirketi kullanıcısı ana ekranı dört bölüm. Sıradaki İşiniz (kararınızı bekleyen teklifler; iş yokken Yeni Hasar İhbarı),

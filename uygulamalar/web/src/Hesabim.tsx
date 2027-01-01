@@ -9,6 +9,7 @@ import { STablo } from './SiraliTablo';
 import { tarihSaat } from './bicim';
 import { hatirlatmaAyariAc } from './Hatirlatma';
 import { Bolum } from './BolumAciklama';
+import { Blok } from './SiradakiAdim';
 import { DogumGunum } from './OzelGunler';
 
 /** Parola yenileme bağlantısından açılan ekran (YG-1156). Metinler G-2 parola adımıyla aynıdır. */
@@ -97,6 +98,104 @@ export function Profilim({ roller, ek }: { roller?: { kimlik: string; rol_adi: s
       <span>{izinAdi(z)}</span>
     </label>
   );
+  // S2-034 (K28): dış kullanıcı profili üç kutudur: Bilgilerim (iletişim ve değiştirme), Tercihler (dil, bildirim kanalı, hatırlatma, dosya yükleme, izinler)
+  // ve Hesap Güvenliği (parola, hatırlanan cihazlar, veri ihlali, hesabı kapatma). LGM personelinde sayfa düzeni değişmez. S2-035: seçili dil ve kanal ✓ ile gösterilir.
+  if (p.dis) return (
+    <div className="profil-dis">
+      <h1>Profil</h1>
+      {hata && <div className="hata" role="alert">{hata}</div>}
+      {not && <div className="basari">{not}</div>}
+      <Blok baslik="Bilgilerim">
+      <div className="ozet"><dl>
+        <dt>Ad Soyad</dt><dd>{p.adSoyad}</dd>
+        <dt>E-posta</dt><dd>{p.ePosta ?? '—'}</dd>
+        <dt>Cep Telefonu</dt><dd>{p.telefon ?? '—'}</dd>
+      </dl></div>
+      {p.iletisimGecmisi.length > 0 && <>
+        <h2 className="ara">Önceki İletişim Bilgileri</h2>
+        <Aciklama>Bildirimler yalnız güncel bilgilerinize gönderilir; önceki bilgiler geçmiş kayıtlarda kanıt olarak korunur.</Aciklama>
+        {p.iletisimGecmisi.map((x) => <div key={`${x.tur}${x.deger}${x.bitis}`}>{x.tur}: {x.deger} · {x.baslangic} – {x.bitis}</div>)}
+      </>}
+      <h2 className="ara">E-posta Değiştir</h2>
+      <div className="yan"><label htmlFor="ep-y">Yeni E-posta</label><input required id="ep-y" type="email" value={ep.yeni} onChange={(e) => setEp({ ...ep, yeni: e.target.value })} />
+      <label htmlFor="ep-p">Parolanız</label><input id="ep-p" type="password" value={ep.parola} onChange={(e) => setEp({ ...ep, parola: e.target.value })} /></div>
+      <button className="btn2 birincil" aria-label="E-posta İçin Kod Gönder" disabled={!ep.yeni} onClick={() => void yap(() => istek('/profil/eposta-talep', { yeni: ep.yeni, parola: ep.parola }), 'Doğrulama kodu yeni adresinize gönderildi.')}>Kod Gönder</button>
+      <label htmlFor="ep-k">Doğrulama Kodu</label><input id="ep-k" inputMode="numeric" value={ep.kod} onChange={(e) => setEp({ ...ep, kod: e.target.value })} />
+      <button className="btn2 evet" aria-label="E-posta Kodunu Doğrula" disabled={ep.kod.length !== 6} onClick={() => void yap(() => istek('/profil/eposta-onay', { kod: ep.kod }), 'E-posta adresiniz değiştirildi.')}>Doğrula</button>
+      {p.dis && <>{/* OND-06: dış kullanıcı telefonunu SMS koduyla değiştirir; telefonla giriş yapıyorsa kullanıcı adı da güncellenir */}
+        <h2 className="ara">Cep Telefonu Değiştir</h2>
+        <div className="yan"><label htmlFor="tl-y">Yeni Cep Telefonu</label><input id="tl-y" type="tel" placeholder="+90 5xx xxx xx xx" value={tl.yeni} onChange={(e) => setTl({ ...tl, yeni: e.target.value })} /></div>
+        <button className="btn2 birincil" aria-label="Telefon İçin Kod Gönder" disabled={!tl.yeni.trim()} onClick={() => void yap(() => istek('/profil/telefon-talep', { yeni: tl.yeni }), 'Doğrulama kodu yeni numaranıza SMS ile gönderildi.')}>Kod Gönder</button>
+        <label htmlFor="tl-k">SMS Kodu</label><input id="tl-k" inputMode="numeric" value={tl.kod} onChange={(e) => setTl({ ...tl, kod: e.target.value })} />
+        <button className="btn2 evet" aria-label="Telefon Kodunu Doğrula" disabled={tl.kod.length !== 6} onClick={() => void yap(() => istek('/profil/telefon-onay', { kod: tl.kod }).then(() => setTl({ yeni: '', kod: '' })), 'Cep telefonunuz değiştirildi. Telefonla giriş yapıyorsanız bundan sonra yeni numaranızı kullanınız.')}>Doğrula</button>
+      </>}
+      </Blok>
+      <Blok baslik="Tercihler">
+      <h2 className="ara">Dil</h2>
+      <div className="satir2">
+        {(['tr', 'en'] as const).map((d) => (
+          <button key={d} type="button" aria-pressed={p.dil === d} className={`secenek orta${p.dil === d ? ' secili-kart' : ''}`} onClick={() => void yap(() => istek('/profil/dil', { dil: d }).then((r) => { setTimeout(() => location.reload(), 700); return r; }), 'Dil tercihiniz kaydedilmiştir.')}><b>{p.dil === d && <span aria-hidden="true">✓ </span>}{d === 'tr' ? 'Türkçe' : 'English'}</b></button>
+        ))}
+      </div>
+
+      {p.dis && (<>
+        <h2 className="ara">Bildirim Kanalı</h2>
+        <Aciklama>İş bildirimleriniz seçtiğiniz kanaldan iletilir; bu bildirimler kapatılamaz. Onay kodları her zaman SMS ile gönderilir.</Aciklama>
+        <div className="satir2">
+          {['E-posta', 'SMS', 'WhatsApp'].map((k) => (
+            <button key={k} type="button" aria-pressed={p.kanal === k} className={`secenek orta${p.kanal === k ? ' secili-kart' : ''}`} onClick={() => void yap(() => istek('/profil/kanal', { kanal: k }), 'Kanal tercihiniz kaydedilmiştir.')}><b>{p.kanal === k && <span aria-hidden="true">✓ </span>}{k}</b></button>
+          ))}
+        </div>
+      </>)}
+
+      <h2 className="ara">Hatırlatma</h2>{/* CEO 16.12.2026 */}
+      <Aciklama>Süresi yaklaşan işleriniz ve toplantılarınız ekranın ortasında hatırlatılır. Hatırlatmayı kapatabilir, toplantıdan ve işin son tarihinden ne kadar önce hatırlatılacağını seçebilirsiniz.</Aciklama>
+      <button type="button" className="btn2" onClick={hatirlatmaAyariAc}>Hatırlatma Ayarları</button>
+
+      <h2 className="ara">Dosya Yükleme</h2>{/* YG-496 */}
+      <label className="kutu"><input type="checkbox" checked={wifi} onChange={(e) => { wifiBekleAyarla(e.target.checked); setWifi(e.target.checked); }} /><span>Büyük dosyaları mobil veride gönderme; Wi-Fi bağlantısını bekle</span></label>
+      <Aciklama>Bu tercih yalnız bu cihazda geçerlidir. Kesilen yükleme, aynı dosya yeniden seçildiğinde kaldığı yerden sürer.</Aciklama>
+
+      {(p.dis ? p.izinler.length > 0 : ozel.length > 0) && (<>
+        <h2 className="ara">İzinlerim</h2>
+        <Aciklama>Bu izinler isteğe bağlıdır; dilediğiniz an tek adımda geri alabilirsiniz.</Aciklama>
+        {ozel.map(kutu)}
+        {/* CEO 14.12.2026: pazarlama amaçları ve ticari ileti kanalları yalnız dış kullanıcılar içindir (YG-1207, YG-1208); personelde özel gün rızaları kalır. */}
+        {p.dis && amac.length > 0 && <label>İşleme Amaçları</label>}{p.dis && amac.map(kutu)}
+        {p.dis && kanal.length > 0 && <label>Ticari İleti Kanalları</label>}
+        {p.dis && kanal.length > 0 && <div className="kanallar">{kanal.map(kutu)}</div>}
+      </>)}
+
+        <IzinYonetimi />{/* MB-2: kamera ve konum izni */}
+      </Blok>
+      <Blok baslik="Hesap Güvenliği">
+      <h2 className="ara">Parola Değiştir</h2>
+      <form className="dar-form" onSubmit={(e) => { e.preventDefault(); void yap(async () => { await istek('/kimlik/parola', { eski, yeni }); setEski(''); setYeni(''); }, 'Parolanız değiştirilmiştir.'); }}>
+        <label htmlFor="pe">Mevcut Parola</label>
+        <input required id="pe" type="password" autoComplete="current-password" value={eski} onChange={(e) => setEski(e.target.value)} />
+        <label htmlFor="py">Yeni Parola</label>
+        <input id="py" type="password" autoComplete="new-password" value={yeni} onChange={(e) => setYeni(e.target.value)} />
+        <Aciklama>{`${ay([...yeni].length >= 12 ? '✔' : '○')} En Az 12 Karakter`}</Aciklama>
+        <button className="btn" disabled={!eski || [...yeni].length < 12}>Parolamı Değiştir</button>
+        <Aciklama>Parola değişince hatırlanan cihazlar da unutulur; bu cihazlarda yeniden doğrulama kodu sorulur.</Aciklama>
+      </form>
+        <HatirlananCihazlar />{/* BH-1 */}<BiyometrikGiris />{/* YG-505 */}
+      {/* EKSD-22 (CEO 22.12.2026): dış kullanıcıda Veri İhlali Bildir üst çubukta değil, Profil ve Yardım sayfalarındadır; aynı bildirim penceresini açar. */}
+      {p.dis && <>
+        <h2 className="ara">Veri İhlali Bildir</h2>
+        <Aciklama>Kişisel verilerinizin izinsiz görüldüğünü, kaybolduğunu veya değiştirildiğini düşünüyorsanız bildiriniz; bildiriminiz Bilgi İşlem Uzmanı ile Hukuk, Risk ve Uyum Direktörüne iletilir.</Aciklama>
+        <button type="button" className="btn2 ertele" onClick={() => window.dispatchEvent(new Event('ihlal-ac'))}>Veri İhlali Bildir</button>
+      </>}
+      {ek}
+      {p.dis && <>
+        <h2 className="ara">Hesabımı Kapat</h2>
+        <Aciklama>Hesabınız kapatılır; dosya kayıtları yasal saklama süresince korunur.</Aciklama>
+        <label className="kutu"><input type="checkbox" checked={kapat} onChange={(e) => setKapat(e.target.checked)} /><span>Hesabımın kapatılacağını anladım.</span></label>
+        <button className="btn hayir" disabled={!kapat} onClick={() => void yap(() => istek('/hesabim/kapatma-talebi', { onay: true }).then(() => { window.location.reload(); }), 'Hesabınız kapatıldı.')}>Hesabımı Kapat</button>
+      </>}
+      </Blok>
+    </div>
+  );
   return (
     <>
       <h1>Profil</h1>
@@ -118,7 +217,7 @@ export function Profilim({ roller, ek }: { roller?: { kimlik: string; rol_adi: s
       <h2 className="ara">Dil</h2>
       <div className="satir2">
         {(['tr', 'en'] as const).map((d) => (
-          <button key={d} type="button" className={`secenek orta${p.dil === d ? ' secili-kart' : ''}`} onClick={() => void yap(() => istek('/profil/dil', { dil: d }).then((r) => { setTimeout(() => location.reload(), 700); return r; }), 'Dil tercihiniz kaydedilmiştir.')}><b>{d === 'tr' ? 'Türkçe' : 'English'}</b></button>
+          <button key={d} type="button" aria-pressed={p.dil === d} className={`secenek orta${p.dil === d ? ' secili-kart' : ''}`} onClick={() => void yap(() => istek('/profil/dil', { dil: d }).then((r) => { setTimeout(() => location.reload(), 700); return r; }), 'Dil tercihiniz kaydedilmiştir.')}><b>{p.dil === d && <span aria-hidden="true">✓ </span>}{d === 'tr' ? 'Türkçe' : 'English'}</b></button>
         ))}
       </div>
 
@@ -127,7 +226,7 @@ export function Profilim({ roller, ek }: { roller?: { kimlik: string; rol_adi: s
         <Aciklama>İş bildirimleriniz seçtiğiniz kanaldan iletilir; bu bildirimler kapatılamaz. Onay kodları her zaman SMS ile gönderilir.</Aciklama>
         <div className="satir2">
           {['E-posta', 'SMS', 'WhatsApp'].map((k) => (
-            <button key={k} type="button" className={`secenek orta${p.kanal === k ? ' secili-kart' : ''}`} onClick={() => void yap(() => istek('/profil/kanal', { kanal: k }), 'Kanal tercihiniz kaydedilmiştir.')}><b>{k}</b></button>
+            <button key={k} type="button" aria-pressed={p.kanal === k} className={`secenek orta${p.kanal === k ? ' secili-kart' : ''}`} onClick={() => void yap(() => istek('/profil/kanal', { kanal: k }), 'Kanal tercihiniz kaydedilmiştir.')}><b>{p.kanal === k && <span aria-hidden="true">✓ </span>}{k}</b></button>
           ))}
         </div>
       </>)}

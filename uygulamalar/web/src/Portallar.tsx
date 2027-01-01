@@ -167,9 +167,12 @@ export function GecikmeBildirimi({ isEmri, yap }: { isEmri: string; yap: (f: () 
 }
 
 interface AcikGunluk { kimlik: string; tarih: string; is_emri: string; is_emri_no: string; faaliyet?: string | null; fotograflar?: string[] | null; olcumler?: string | null; engel?: string | null; sonraki_plan?: string | null; sorumlu?: string | null; saha_duzeni?: string | null }
+/** S1-051 (K28): iş emrindeki "Günlük Kayıt Gir" düğmesi seçilecek iş emrini bu anahtarla bırakır; Günlük Kayıt sayfası açılınca o iş emrinin formu açık gelir. */
+export const GUNLUK_SEC = 'gunluk-is-emri';
+const gunlukSecimi = () => { try { const x = sessionStorage.getItem(GUNLUK_SEC); if (x) sessionStorage.removeItem(GUNLUK_SEC); return x ?? ''; } catch { return ''; } };
 /** A7 Çözüm Ortağı alt menüsü: açık kayıtlar ve aktif iş emirleri. */
 export function GunlukSayfasi() {
-  const [v, setV] = useState<{ acik: AcikGunluk[]; aktif: { kimlik: string; is_emri_no: string; bugun: string | null }[]; baslamamis?: { kimlik: string; is_emri_no: string; statu: string }[] } | null>(null); const [sec, setSec] = useState('');
+  const [v, setV] = useState<{ acik: AcikGunluk[]; aktif: { kimlik: string; is_emri_no: string; bugun: string | null }[]; baslamamis?: { kimlik: string; is_emri_no: string; statu: string }[] } | null>(null); const [sec, setSec] = useState(gunlukSecimi);
   const [eski, setEski] = useState<AcikGunluk | null>(null); const bugunT = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
   const eskiAcik = (v?.acik ?? []).filter((x) => x.tarih < bugunT);
   const yukle = () => istek<NonNullable<typeof v>>('/firma-portal/gunluk').then(setV);
@@ -355,7 +358,7 @@ interface KarneV { donem: { donem_puani: string | null; yetersiz_veri: boolean; 
 const puan = (x: string | null | undefined) => (x === null || x === undefined ? '—' : Number(x).toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 2 }));
 /** YG-351, YG-422: firma kendi dönem puanını ve boyut dökümünü görür, risk derecesini görmez; puana itiraz edebilir, geçmiş silinmez. */
 function FirmaKarne({ yap }: { yap: (f: () => Promise<any>) => Promise<void> }) {
-  const [v, setV] = useState<KarneV | null>(null); const [itz, setItz] = useState<Record<string, string>>({});
+  const [v, setV] = useState<KarneV | null>(null); const [itz, setItz] = useState<Record<string, string>>({}); const [itzAc, setItzAc] = useState<string | null>(null);
   const yukle = () => istek<KarneV>('/firma-portal/karne').then(setV);
   useEffect(() => { void yukle().catch(() => setV({ donem: null, olaylar: [] })); }, []);
   if (!v) return null;
@@ -363,13 +366,15 @@ function FirmaKarne({ yap }: { yap: (f: () => Promise<any>) => Promise<void> }) 
   return (
     <Blok baslik="Performans Karnesi">
       {!d && <Bos m="Henüz kapanan iş emri bulunmamaktadır." adim="İş emriniz kapandığında performans karneniz burada oluşur." />}
-      {d && <div className="ozet"><div>Dönem Puanı (son 12 ay): {d.yetersiz_veri ? 'Yetersiz veri' : puan(d.donem_puani)} · Kapanan Dosya: {d.kapanan_dosya_sayisi}{Number(d.uygunsuzluk_kesintisi) > 0 ? ` · Uygunsuzluk Kesintisi: ${puan(d.uygunsuzluk_kesintisi)}` : ''}</div><div>Kalite: {puan(d.kalite)} · Uyum/Güvenlik: {puan(d.uyum)} · Süre: {puan(d.sure)} · Maliyet: {puan(d.maliyet)} · İletişim: {puan(d.iletisim)}</div></div>}
-      {v.olaylar.map((x) => (
-        <div className="soru" key={x.kimlik}>
-          <span><b className="koyu">{x.is_emri_no}</b> · <Oncelik o={x.oncelik} /> · Puan: {puan(x.dosya_puani)} · Kalite {puan(x.kalite_puani)} · Uyum {puan(x.uyum_puani)} · Süre {puan(x.sure_puani)} · Maliyet {puan(x.maliyet_puani)} · İletişim {puan(x.iletisim_puani)}{x.itiraz ? ` · İtiraz: ${x.itiraz}` : ''}</span>
-          {x.itiraz !== 'İncelemede' && <div className="tam"><label htmlFor={`kr-${x.kimlik}`}>İtiraz Konusu</label><input required id={`kr-${x.kimlik}`} value={itz[x.kimlik] ?? ''} onChange={(e) => setItz({ ...itz, [x.kimlik]: e.target.value })} /><button className="btn hayir" disabled={!itz[x.kimlik]?.trim()} onClick={() => void yap(() => istek(`/firma-portal/karne/${x.kimlik}/itiraz`, { konu: itz[x.kimlik] }).then(() => { setItz({ ...itz, [x.kimlik]: '' }); return yukle().then(() => ({ uyari: 'İtirazınız Paydaş Yönetimi Uzmanına iletildi.' })); }))}>İtiraz Et</button></div>}
-        </div>
-      ))}
+      {/* S1-048 (K28): dönem puanı alan–değer ızgarasında, iş emri puanları tabloda; itiraz satırdaki düğmeyle açılır */}
+      {d && <AlanIzgara><AD et="Dönem Puanı (Son 12 Ay)">{d.yetersiz_veri ? 'Yetersiz veri' : puan(d.donem_puani)}</AD><AD et="Kapanan Dosya">{d.kapanan_dosya_sayisi}</AD>{Number(d.uygunsuzluk_kesintisi) > 0 && <AD et="Uygunsuzluk Kesintisi">{puan(d.uygunsuzluk_kesintisi)}</AD>}<AD et="Kalite">{puan(d.kalite)}</AD><AD et="Uyum ve Güvenlik">{puan(d.uyum)}</AD><AD et="Süre">{puan(d.sure)}</AD><AD et="Maliyet">{puan(d.maliyet)}</AD><AD et="İletişim">{puan(d.iletisim)}</AD></AlanIzgara>}
+      {v.olaylar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>İş Emri</th><th className="sut-dar">Öncelik</th><th className="sayi">Puan</th><th className="sayi">Kalite</th><th className="sayi">Uyum</th><th className="sayi">Süre</th><th className="sayi">Maliyet</th><th className="sayi">İletişim</th><th>İtiraz</th></tr></thead>
+      <tbody>{v.olaylar.map((x) => (
+        <tr key={x.kimlik}><td data-ad="İş Emri"><b>{x.is_emri_no}</b></td><td data-ad="Öncelik" className="sut-dar"><Oncelik o={x.oncelik} /></td><td data-ad="Puan" className="sayi"><b>{puan(x.dosya_puani)}</b></td><td data-ad="Kalite" className="sayi">{puan(x.kalite_puani)}</td><td data-ad="Uyum" className="sayi">{puan(x.uyum_puani)}</td><td data-ad="Süre" className="sayi">{puan(x.sure_puani)}</td><td data-ad="Maliyet" className="sayi">{puan(x.maliyet_puani)}</td><td data-ad="İletişim" className="sayi">{puan(x.iletisim_puani)}</td>
+          <td data-ad="İtiraz">{x.itiraz && <em className={`rozet ${durumRenk(x.itiraz)}`}>{x.itiraz}</em>}
+          {x.itiraz !== 'İncelemede' && (itzAc !== x.kimlik ? <button type="button" className="btn2 kucuk hayir cerceve" onClick={() => setItzAc(x.kimlik)}>İtiraz Et</button> : <div className="tam"><label htmlFor={`kr-${x.kimlik}`}>İtiraz Konusu</label><input required id={`kr-${x.kimlik}`} value={itz[x.kimlik] ?? ''} onChange={(e) => setItz({ ...itz, [x.kimlik]: e.target.value })} /><button className="btn hayir" disabled={!itz[x.kimlik]?.trim()} onClick={() => void yap(() => istek(`/firma-portal/karne/${x.kimlik}/itiraz`, { konu: itz[x.kimlik] }).then(() => { setItz({ ...itz, [x.kimlik]: '' }); return yukle().then(() => { setItzAc(null); return { uyari: 'İtirazınız Paydaş Yönetimi Uzmanına iletildi.' }; }); }))}>İtirazı Gönder</button><button type="button" className="btn2 kucuk gezinme" onClick={() => setItzAc(null)}>Vazgeç</button></div>)}</td>
+        </tr>
+      ))}</tbody></STablo></div>}
     </Blok>
   );
 }
@@ -388,7 +393,11 @@ export function KurumHesap({ baslik, tedarikciPortali = false }: { baslik: strin
   const yukle = async () => { const h = await istek<KurumHesapV>('/kurum/hesap'); setV(h); if ((h.kurum.kayit_rolleri ?? [h.kurum.kayit_rolu]).includes('Tedarikçi')) setFat((await istek<TedarikciV>('/tedarikci-portal/ana')).faturalar); if (!tedarikciPortali && (h.kurum.kayit_rolleri ?? [h.kurum.kayit_rolu]).includes('Çözüm Ortağı')) setCari(await istek<Cari>('/firma-portal/cari')); };
   const { yap, Mesaj } = useYap(yukle);
   const [kForm, setKForm] = useState(false);
-  useEffect(() => { void yap(yukle); }, []);
+  // S1-045 (K28): işlev kutuları Kullanıcılar tablosunda; veri /firma-portal/kullanicilar ucundan (kurulus kullanıcısı değilse boş kalır).
+  const [isl, setIsl] = useState<{ islevler: string[]; yonetici?: boolean; kullanicilar: { kimlik: string; ad_soyad: string; islevler: string[] }[] } | null>(null); const [islevM, setIslevM] = useState(''); const [kapatAc, setKapatAc] = useState<string | null>(null);
+  const islYukle = () => istek<NonNullable<typeof isl>>('/firma-portal/kullanicilar').then(setIsl).catch(() => setIsl(null));
+  useEffect(() => { void yap(yukle); void islYukle(); }, []);
+  const islevDegis = (k: { kimlik: string; islevler: string[] }, x: string, acik: boolean) => void istek(`/firma-portal/kullanici/${k.kimlik}/islev`, { islevler: acik ? [...k.islevler, x] : k.islevler.filter((z) => z !== x) }).then(() => { setIslevM('Kullanıcı işlevi güncellendi.'); return islYukle(); }).catch((e) => setIslevM(hataIletisi(e)));
   if (!v) return <Mesaj />;
   const k = v.kurum;
   // EKSD-14 (CEO 22.12.2026): tedarikçi hakediş değil fatura gönderir, iş emri değil sipariş alır; metinler hesap türüne göre.
@@ -400,7 +409,7 @@ export function KurumHesap({ baslik, tedarikciPortali = false }: { baslik: strin
       <h1>{baslik}</h1><Mesaj />
       <Blok baslik="Kurum Bilgileri">
         {/* YAN-1 (CEO 30.12.2026): kurum bilgileri noktalı satırlar yerine alan–değer ızgarasında; boş değer soluk "Girilmedi". */}
-        <AlanIzgara><AD et="Ticari Unvan" genis>{k.ticari_unvan}</AD><AD et="Kayıt Rolü">{(k.kayit_rolleri ?? [k.kayit_rolu]).join(' + ')}</AD><AD et="Sicil No">{k.sicil_no}</AD><AD et="Konum">{[k.il, k.ilce].filter(Boolean).join(' / ')}</AD><AD et="E-posta">{k.kurumsal_eposta}</AD><AD et="Telefon">{k.kurumsal_telefon}</AD></AlanIzgara>
+        <AlanIzgara><AD et="Ticari Unvan" genis>{k.ticari_unvan}</AD>{/* S1-047 (K28): Kayıt Rolü sistem alanıdır, gösterilmez */}<AD et="Sicil No">{k.sicil_no}</AD><AD et="Konum">{[k.il, k.ilce].filter(Boolean).join(' / ')}</AD><AD et="E-posta">{k.kurumsal_eposta}</AD><AD et="Telefon">{k.kurumsal_telefon}</AD></AlanIzgara>
         {/* EKSD-9 (CEO 22.12.2026): yalnız bekleyen değişiklik talebi görünür; sonuçlananlar Geçmiş Talepler kutusunda */}
         {v.bilgiTalepleri.filter((x) => !TALEP_BITTI.includes(x.durum)).map((x) => <div key={x.kimlik} className="not">{ALANLAR[x.alan]}: {x.yeni_deger} · <em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em></div>)}
         {v.bilgiTalepleri.some((x) => TALEP_BITTI.includes(x.durum)) && <details><summary>Geçmiş Talepler ({v.bilgiTalepleri.filter((x) => TALEP_BITTI.includes(x.durum)).length})</summary><Talimat b="Geçmiş Talepler" />{v.bilgiTalepleri.filter((x) => TALEP_BITTI.includes(x.durum)).map((x) => <div key={x.kimlik}>{ALANLAR[x.alan]}: {x.yeni_deger} · {x.durum}</div>)}</details>}
@@ -422,7 +431,7 @@ export function KurumHesap({ baslik, tedarikciPortali = false }: { baslik: strin
       </Blok>}
       {cozumOrtagi && <FirmaKarne yap={yap} />}
       {cozumOrtagi && <FirmaPersoneli />}
-      <FirmaKullaniciIslevleri />
+      {/* S1-045, S2-048 (K28): Kullanıcı İşlevleri ayrı bölüm değildir; işlev kutuları aşağıdaki Kullanıcılar tablosunun satırındadır (FirmaKullaniciIslevleri bileşeni korunur). */}
       {(v.itirazEdilebilir || v.itiraz) && <Blok baslik="Kabul Kararı İtirazı">
         {v.itiraz && <AD et="İtiraz Durumu">{v.itiraz.durum}</AD>}
         {v.itirazEdilebilir && <><label htmlFor="it-g">İtiraz Gerekçesi</label><input required id="it-g" value={itz} onChange={(e) => setItz(e.target.value)} /><button className="btn2 ertele" disabled={!itz.trim()} onClick={() => void yap(() => istek('/kurum/kabul-itiraz', { gerekce: itz }))}>İtiraz Et</button></>}
@@ -432,15 +441,17 @@ export function KurumHesap({ baslik, tedarikciPortali = false }: { baslik: strin
         {fat.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Fatura No</th><th className="sut-dar">Sipariş No</th><th className="tutar">Tutar</th><th className="sut-dar">Ödeme Durumu</th><th className="sut-dar">Vade</th></tr></thead><tbody>{fat.map((x) => <tr key={x.kimlik}><td data-ad="Fatura No" className="sut-dar"><b>{x.fatura_no}</b></td><td data-ad="Sipariş No" className="sut-dar">{x.siparis_no}</td><td data-ad="Tutar" className="tutar">{eur(x.tutar_eur)}</td><td data-ad="Ödeme Durumu" className="sut-dar"><em className={`rozet ${durumRenk(x.odeme_durumu)}`}>{x.odeme_durumu}</em></td><td data-ad="Vade" className="sut-dar">{tarih(x.vade)}</td></tr>)}</tbody></STablo></div>}
       </Blok>}
       <Blok baslik="Kullanıcılar">
-        {v.kullanicilar.map((u) => (
-          <div className="soru" key={u.kimlik}>
-            <span>{u.ad_soyad} · {u.e_posta} · {u.hesap_durumu}</span>
-            {!u.ben && u.hesap_durumu !== 'Kapalı' && <div className="tam">
+        {/* S1-045, S2-047, S2-048 (K28): tek tablo (Ad Soyad, E-posta, İşlevler, Durum, Hesabı Kapat); kapatma nedeni satırdaki düğmeyle açılır. */}
+        <SonucSatiri m={islevM} />
+        <div className="tablo"><STablo className="kartli"><thead><tr><th>Ad Soyad</th><th>E-posta</th>{isl && <th>İşlevler</th>}<th className="sut-dar">Durum</th><th className="sut-dar" data-sirasiz><span className="gizli">İşlem</span></th></tr></thead>
+        <tbody>{v.kullanicilar.map((u) => { const ki = isl?.kullanicilar.find((x) => x.kimlik === u.kimlik); return (
+          <tr key={u.kimlik}><td data-ad="Ad Soyad"><b>{u.ad_soyad}</b></td><td data-ad="E-posta">{u.e_posta}</td>
+            {isl && <td data-ad="İşlevler">{ki ? <div className="kanallar">{isl.islevler.map((x) => <label key={x} className="kutu"><input type="checkbox" checked={ki.islevler.includes(x)} disabled={!isl.yonetici} onChange={(e) => islevDegis(ki, x, e.target.checked)} /><span>{x}</span></label>)}</div> : '—'}</td>}
+            <td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(u.hesap_durumu)}`}>{u.hesap_durumu}</em></td>
+            <td data-ad="İşlem" className="sut-dar">{!u.ben && u.hesap_durumu !== 'Kapalı' && (kapatAc !== u.kimlik ? <button type="button" className="btn2 kucuk hayir cerceve" onClick={() => setKapatAc(u.kimlik)}>Hesabı Kapat</button> : <div className="tam">
               <label htmlFor={`kk-${u.kimlik}`}>Kapatma Nedeni</label><input required id={`kk-${u.kimlik}`} value={ge[u.kimlik] ?? ''} onChange={(e) => setGe({ ...ge, [u.kimlik]: e.target.value })} />
-              <button className="btn2 kucuk hayir cerceve" disabled={!ge[u.kimlik]?.trim()} onClick={() => window.confirm(`${u.ad_soyad} kullanıcısının hesabı kapatılsın mı?`) && void yap(() => istek(`/kurum/kullanici/${u.kimlik}/kapat`, { gerekce: ge[u.kimlik] }))}>Hesabı Kapat</button>
-            </div>}
-          </div>
-        ))}
+              <div className="dugmeler"><button className="btn2 kucuk hayir cerceve" disabled={!ge[u.kimlik]?.trim()} onClick={() => window.confirm(`${u.ad_soyad} kullanıcısının hesabı kapatılsın mı?`) && void yap(() => istek(`/kurum/kullanici/${u.kimlik}/kapat`, { gerekce: ge[u.kimlik] }).then(() => setKapatAc(null)))}>Hesabı Kapat</button><button type="button" className="btn2 kucuk gezinme" onClick={() => setKapatAc(null)}>Vazgeç</button></div>
+            </div>)}</td></tr>); })}</tbody></STablo></div>
         {v.talepler.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Ad Soyad</th><th>E-posta</th><th className="sut-dar">Durum</th></tr></thead><tbody>{v.talepler.map((u) => <tr key={u.kimlik}><td data-ad="Ad Soyad"><b>{u.ad_soyad}</b></td><td data-ad="E-posta">{u.eposta}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(u.durum)}`}>{u.durum}</em></td></tr>)}</tbody></STablo></div>}
         {!kForm ? <div className="dugmeler"><button type="button" className="btn2 birincil" onClick={() => setKForm(true)}>Kullanıcı Ekle</button></div> : <>{/* EKSD-9: kullanıcı ekleme formu düğmeyle açılır */}
         <div className="yan"><label htmlFor="ky-a">Ad Soyad</label><input required id="ky-a" value={f.ad} onChange={(e) => setF({ ...f, ad: e.target.value })} />

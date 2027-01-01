@@ -3014,3 +3014,8 @@ main details > .bolum:first-of-type, main .bolum:first-of-type, main .bolum.sira
 .dis-ozet-kutu > summary .rozet { margin-left: 8px; }
 .dis-bos-metin { margin: 0; color: var(--met); }
 .dis-ana .dugmeler { margin-bottom: 16px; }
+
+/* S2-036 (K28): dış kullanıcı profilinde pasif düğmeler tek görünümdedir (gri, yarı saydam); aynı formdaki düğmeler aynı genişliktedir. */
+.profil-dis .btn:disabled, .profil-dis .btn2:disabled { background: #E6EAF0; color: #4A5568; border-color: #C3CDDA; opacity: .5; }
+.profil-dis .btn:not(.kucuk), .profil-dis .btn2:not(.kucuk) { width: 100%; max-width: 420px; }
+.profil-dis .satir2 .secenek { width: auto; max-width: none; }
