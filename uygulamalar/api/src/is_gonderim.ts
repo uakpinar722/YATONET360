@@ -86,6 +86,7 @@ declare module 'fastify' { interface FastifyRequest { isGonderimi?: { acilanKart
 /** Alıcı tarafı: son zamandan sonra kişiye düşen işler. LGM: bekleyen ve kişinin Bugün'ündeki kart bildirimleri; dış kullanıcı: okunmamış bildirimler. */
 export function isGonderimYollari(s: FastifyInstance, b: Baglam) {
   isAcikYolu(s, b); // K33
+  takipYolu(s, b); // TKP-1
   s.get('/is/yeni', { preHandler: tamOturumGerekli(b) }, async (i) => {
     const o = i.oturum!; const q = (i.query ?? {}) as { son?: string };
     const simdi = new Date(); const t = q.son ? new Date(q.son) : null;
@@ -145,6 +146,38 @@ export function isAcikYolu(s: FastifyInstance, b: Baglam) {
     const l =(((i.body ?? {}) as { kartlar?: unknown }).kartlar as unknown[] | undefined ?? []).filter((x): x is string => typeof x === 'string' && /^[0-9a-f-]{36}$/i.test(x)).slice(0, 50);
     if (!l.length) return { acik: [] };
     return { acik: (await b.db.query(`SELECT kimlik FROM is_karti WHERE kimlik = ANY($1::uuid[]) AND durum IN ('Bekliyor', 'İade Edildi')`, [l])).rows.map((x) => x.kimlik as string) };
+  });
+}
+
+/**
+ * TKP-1 A (CEO 01.01.2027, uygulayıcı bildirimi): Bugün'de Sıradaki İşlerim'in altında salt bilgi "Takipteki Dosyalarım" listesi. İzin listesi (K32) yüzünden iş başkasındayken
+ * kişinin kendi dosyaları Bugün'den kayboluyordu. Kişinin dosya sorumlusu olduğu ya da ekibinde (Operasyon Müdürü dahil) bulunduğu açık dosyalar; her satırda aşama,
+ * işin kimde olduğu (SDL-3: rol ve kişi; LGM kartı yoksa iş emri süren çözüm ortağı) ve kaç gündür beklediği. En uzun bekleyen üstte. Kart değildir, bildirim gitmez.
+ */
+export function takipYolu(s: FastifyInstance, b: Baglam) {
+  s.get('/is/takip', { preHandler: tamOturumGerekli(b) }, async (i) => {
+    const o = i.oturum!; if (o.grup !== 'LGM İç Rolü') return { dosyalar: [] };
+    const r = await b.db.query(`WITH d AS (SELECT d.kimlik, d.dosya_no, d.asama, d.guncelleme_zamani, y.yat_adi FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref
+        WHERE d.statu = 'Aktif' AND d.birlestirilen_ana_dosya_ref IS NULL
+          AND (d.dosya_sorumlusu_ref = $1 OR EXISTS (SELECT 1 FROM dosya_ekibi_atamasi a WHERE a.dosya_ref = d.kimlik AND a.kullanici_ref = $1 AND a.bitis_zamani IS NULL)))
+      SELECT d.kimlik, d.dosya_no, d.yat_adi, d.asama, k.baslik is_adi,
+        coalesce(x.rol_adi, (SELECT r.rol_adi FROM rol_atamasi ra JOIN rol r ON r.kimlik = ra.rol_ref WHERE ra.kullanici_ref = k.hedef_kisi AND ra.atama_durumu = 'Aktif' ORDER BY (r.kullanici_gruplari = 'LGM İç Rolü') DESC, ra.baslangic_tarihi LIMIT 1)) rol,
+        coalesce(h.ad_soyad, (SELECT CASE WHEN count(DISTINCT a.kullanici_ref) = 1 THEN min(u.ad_soyad) END FROM ${ETKIN_ROL_ATAMASI} a JOIN kullanici_hesabi u ON u.kimlik = a.kullanici_ref WHERE a.rol_ref = x.kimlik AND a.atama_durumu = 'Aktif')) kisi,
+        (k.hedef_kisi = $1) bende, f.ticari_unvan firma, f.is_emri_no,
+        greatest(0, floor(extract(epoch FROM now() - coalesce(k.bekleme, f.zaman, d.guncelleme_zamani)) / 86400))::int gun
+      FROM d
+      LEFT JOIN LATERAL (SELECT k.baslik, coalesce(k.kademe_zamani, k.olusturma_zamani) bekleme,
+          CASE WHEN k.kategori = 'onay' AND cardinality(k.zincir) > 0 THEN k.zincir[k.kademe + 1] ELSE k.sahip_rol_ref END hedef_rol,
+          CASE WHEN k.kategori <> 'onay' OR k.kademe = 0 THEN k.sahip_kullanici_ref END hedef_kisi
+        FROM is_karti k WHERE k.durum = 'Bekliyor' AND NOT coalesce(k.bugun_disi, false)
+          AND ((k.nesne_turu IN ('Dosya', 'dosya') AND k.nesne_kimligi = d.kimlik::text) OR k.baslik LIKE d.dosya_no || ' %')
+        ORDER BY coalesce(k.kademe_zamani, k.olusturma_zamani) LIMIT 1) k ON true
+      LEFT JOIN rol x ON x.kimlik = k.hedef_rol LEFT JOIN kullanici_hesabi h ON h.kimlik = k.hedef_kisi
+      LEFT JOIN LATERAL (SELECT u.ticari_unvan, e.is_emri_no, e.guncelleme_zamani zaman FROM is_emri e JOIN kurulus u ON u.kimlik = e.kurulus_ref
+        WHERE k.baslik IS NULL AND e.dosya_ref = d.kimlik AND e.statu IN ('Kabul Bekliyor', 'Başlangıç Kontrolünde', 'Aktif', 'Çekinceli', 'Durduruldu') ORDER BY e.guncelleme_zamani LIMIT 1) f ON true
+      ORDER BY gun DESC, d.dosya_no LIMIT 100`, [o.kullanici]);
+    return { dosyalar: r.rows.map((x) => ({ kimlik: x.kimlik, dosyaNo: x.dosya_no, yat: x.yat_adi, asama: x.asama, gun: x.gun, isAdi: x.is_adi ?? null,
+      kimde: x.is_adi ? (x.bende ? 'Sizde' : x.rol ? (x.kisi ? `${x.rol} (${x.kisi})` : x.rol) : 'İlgili Makam') : x.firma ? `Çözüm Ortağı (${x.firma})` : null })) };
   });
 }
 

@@ -789,6 +789,7 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
           ...(!aranan && lgm && !diger ? [{ anahtar: 'cagri', n: ust.cagri ?? 0, el: <YukselenCagri varsa={bildir('cagri')} /> }] : []), /* F5-M3: yükselen çağrı CEO Bugün bölümünde bir kez */
         ]} />
       </TekrarSayisi.Provider>
+      {lgm && !aranan && <TakiptekiDosyalarim />}{/* TKP-1 A (CEO 01.01.2027): kart değil, salt bilgi listesi */}
 
       {!ceo && <section id={sid('bugun-islem')}>
         {iadeT.length > 0 && <><Bolum b="İade Edilenler" id={sid('bugun-iade')} />
@@ -1156,6 +1157,25 @@ function AtamaIslem({ dosya, dosyaNo, onerilen, onerilenKimlik }: { dosya: strin
 }
 
 /** CEO 11.12.2026: iş kartı başlıklarında her kelimenin baş harfi, açıklamalarda ilk harf büyük gösterilir (kayıt değişmez; e-posta gibi tireli kelime bölünmez). */
+/**
+ * TKP-1 A (CEO 01.01.2027, uygulayıcı bildirimi): izin listesiyle iş başkasındayken kişinin kendi dosyaları Bugün'den kayboluyordu. Sıradaki İşlerim'in altında kapalı,
+ * açılabilir salt bilgi listesi: dosya sorumlusu, operasyon müdürü ya da ekipte olduğu açık dosyalar; iş kimde (SDL-3) ve kaç gündür bekliyor; en uzun bekleyen üstte.
+ */
+type TakipSatiri = { kimlik: string; dosyaNo: string; yat: string | null; asama: string | null; gun: number; isAdi: string | null; kimde: string | null };
+function TakiptekiDosyalarim() {
+  const [l, setL] = useState<TakipSatiri[] | null>(null);
+  useEffect(() => { void istek<{ dosyalar: TakipSatiri[] }>('/is/takip').then((r) => setL(r.dosyalar)).catch(() => setL([])); }, []);
+  if (!l || !l.length) return null;
+  return <KapaliBolum b="Takipteki Dosyalarım" id="bugun-takip" sayi={`${l.length} Dosya`}>
+    <div className="tablo"><STablo className="kartli"><thead><tr><th>Dosya</th><th className="sut-dar">Aşama</th><th>İş Kimde</th><th className="sut-dar">Bekliyor</th><th className="sut-dar" data-sirasiz><span className="gizli">Aç</span></th></tr></thead>
+      <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Dosya"><DosyaNo no={x.dosyaNo} yat={x.yat} kalin />{x.isAdi && <div className="not">{noBolme(kartBaslik(x.isAdi).replace(/^LGM-d{4}-d{2}-d{4} · /, ''))}</div>}</td>
+        <td data-ad="Aşama" className="sut-dar">{x.asama ? <em className="rozet gri">{x.asama}</em> : '—'}</td>
+        <td data-ad="İş Kimde">{x.kimde ?? 'Bekleyen iş yok'}</td>
+        <td data-ad="Bekliyor" className="sut-dar">{x.gun === 0 ? 'Bugün' : `${x.gun} Gün`}</td>
+        <td data-ad="Aç" className="sut-dar"><button type="button" className="btn2 kucuk birincil" onClick={() => window.dispatchEvent(new CustomEvent('dosya-git', { detail: x.dosyaNo }))}>Aç</button></td></tr>)}</tbody></STablo></div>
+  </KapaliBolum>;
+}
+
 export const kartBaslik = (m: string) => basHarfBuyuk(kodsuz(m)); // CEO 14.12.2026: bağlaçlar küçük; EKS3-T6 (CEO 20.12.2026): form ve belge kodu görüntüde gizli
 export const ilkHarf = (m: string) => m.replace(/(^\s*|·\s+)(\p{L})/gu, (_t, o: string, h: string) => o + h.toLocaleUpperCase('tr-TR')); // açıklamanın ve her "·" sonrası parçanın ilk harfi
 /** CEO 11.12.2026: gösterge adlarında her kelimenin baş harfi büyük (Türkçe kurala göre; parantez içi dahil). */
