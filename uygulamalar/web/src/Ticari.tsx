@@ -36,7 +36,7 @@ import { Fragment, useContext, useEffect, useRef, useState, type ReactNode } fro
 import { IkYonetimi, PersonelIslemlerim } from './Ik';
 import { istek, type Ben } from './api';
 import { useAyrintiGecmisi } from './ayrintiGecmisi';
-import { bolumAc } from './DosyaBag';
+import { bolumAc, useDisHedef } from './DosyaBag';
 import { TaslakNotu, taslakTemizle, useTaslakDurum } from './taslak'; // DMO-6
 import { YAZISMA_DOSYA } from './Iletisim';
 import { BelgeSec, belgeYukle } from './Kalite';
@@ -874,6 +874,7 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
   const { yap, Mesaj } = useYap(yukle);
   useEffect(() => { void yukle().catch(() => setL([])); }, []);
   useAyrintiGecmisi('isEmri', acik?.kimlik ?? null, (id) => isEmriAc(id), () => setAcik(null)); // TST2-08, TST2-09; T3-001: kanca erken dönüşten önce (kanca sırası)
+  useDisHedef('isEmri', (id) => void istek<FirmaAyrinti>(`/firma-portal/is-emri/${id}`).then((x) => { setAcik(x); window.scrollTo({ top: 0 }); }).catch(() => { /* iş emri erişilemezse ana ekran kalır */ })); // K34 (U1-056): bildirim kartı iş emrini doğrudan açar
   if (!l) return null;
   // YG-1574: Ek İş ve Garanti iş emirleri ana iş emrinin hemen altında; acil (Kritik) iş emri kırmızı satır.
   const sirala = (x: IsEmri[]) => x.slice().sort((x, y) => (x.anaIsEmriNo ?? x.isEmriNo).localeCompare(y.anaIsEmriNo ?? y.isEmriNo, 'tr') || Number(Boolean(x.anaIsEmriNo)) - Number(Boolean(y.anaIsEmriNo)) || x.isEmriNo.localeCompare(y.isEmriNo, 'tr'));

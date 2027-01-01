@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Ben } from './api';
 import { dosyaEt } from './bicim';
-import { ihbaraGit, konumaGit } from './DosyaBag';
+import { disAc, ihbaraGit, konumaGit } from './DosyaBag';
 import { KART_HEDEFI } from './kartHedefleri';
 import { kartiGoster } from './Bugun';
 import { SonTarih } from './SonTarih';
@@ -13,7 +13,7 @@ import { SonTarih } from './SonTarih';
  * Kaynak: 20 saniyede bir GET /is/yeni (mevcut bildirim kayıtları; yoklama bekleme göstergesini tetiklememek için doğrudan fetch). Kişinin kendi işlemiyle kendi başka rolüne düşen iş (demo ikizliği) yanıttan gelir.
  */
 export interface Gonderilen { rol: string; kisi: string | null; baslik: string; kart?: string; tur?: string; dosyaNo?: string | null; yat?: string | null; bende?: boolean; benimRolum?: string | null }
-interface YeniIs { kimlik: string; zaman: string; kart?: string; tur?: string; /** K32: kartın nesnesi ihbar (talep) ise kimliği */ talep?: string; baslik: string; dosyaNo: string | null; yat: string | null; gonderen?: { rol: string | null; ad: string | null } | null; digerRol?: string | null; /** SDE-2: süresi yaklaşan işin hatırlatması (son tarih) */ sonTarih?: string }
+interface YeniIs { kimlik: string; zaman: string; kart?: string; tur?: string; /** K32: kartın nesnesi ihbar (talep) ise kimliği */ talep?: string; baslik: string; dosyaNo: string | null; yat: string | null; gonderen?: { rol: string | null; ad: string | null } | null; digerRol?: string | null; /** SDE-2: süresi yaklaşan işin hatırlatması (son tarih) */ sonTarih?: string; /** K34: dış kullanıcıda açılacak iş emri ve dosya */ isEmri?: string | null; dosyaKimlik?: string | null }
 
 const SURE_MS = 7000;
 const YOKLAMA_MS = 20_000;
@@ -27,7 +27,9 @@ const kapaliOku = (): string[] => { try { const l = JSON.parse(localStorage.getI
 const kapaliYaz = (l: string[]) => { try { localStorage.setItem(DEPO, JSON.stringify(l.slice(-300))); } catch { /* depolama kapalı */ } };
 
 /** Bugün kartındaki düğmeyle aynı hedef: kart türünün sayfası ve bölümü, yoksa dosya, yoksa Bugün'deki kart. Dış kullanıcıda dosya ya da Bildirimler. */
-function iseGit(x: YeniIs) {
+function iseGit(x: YeniIs, lgm = true) {
+  // K34 (U1-056): dış kullanıcıda kart arama sayfasına (çıkmaz) gitmez; çözüm ortağında iş emri, yat sahibinde dosya özeti, diğerlerinde ana ekran açılır.
+  if (!lgm) { if (x.isEmri || x.dosyaKimlik) disAc({ isEmri: x.isEmri ?? null, dosya: x.dosyaKimlik ?? null }); else window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'ana' })); return; }
   if (x.sonTarih && x.kart) { window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'ana' })); kartiGoster(x.kart, 5000); return; } // SDE-2: hatırlatma Bugün'deki kartı açar
   if (x.talep) { ihbaraGit(x.talep); return; } // K32: açılış kontrolü kartı ihbar ekranını doğrudan açar
   const h = x.tur ? KART_HEDEFI[x.tur] : undefined;
@@ -82,6 +84,16 @@ export function IsBildirimKartlari({ ben }: { ben: Ben }) {
   }, []);
   const kapat = (id: string) => { kapaliYaz([...kapaliOku().filter((x) => x !== id), id]); setL((o) => o.filter((x) => x.kimlik !== id)); };
   // K33 (U1-021): işi biten (kartı kapanan) iş kendiliğinden listeden kalkar; yoklamayla aynı aralıkta sorulur.
+  // K34: dış kullanıcıda da ilgili iş ya da onay bitince (iş emri kabulü, onay, fatura girişi, teslim) kart kalkar; sunucu işi biten bildirimleri döner.
+  useEffect(() => {
+    if (lgm) return undefined;
+    const bl = l.map((x) => x.kimlik).filter((x) => /^[0-9a-f-]{36}$/i.test(x)); if (!bl.length) return undefined;
+    const sor = () => void fetch('/api/is/acik', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'x-yatonet': '1' }, body: JSON.stringify({ bildirimler: bl }) })
+      .then((y) => (y.ok ? y.json() as Promise<{ biten?: string[] }> : Promise.reject(new Error(String(y.status)))))
+      .then((r) => { const biten = r.biten ?? []; if (biten.length) { kapaliYaz([...kapaliOku(), ...biten]); setL((o) => o.filter((x) => !biten.includes(x.kimlik))); } })
+      .catch(() => { /* sessiz; sonraki turda yeniden */ });
+    const z = setInterval(sor, YOKLAMA_MS); const ilk = setTimeout(sor, 3000); return () => { clearInterval(z); clearTimeout(ilk); };
+  }, [l.map((x) => x.kimlik).join(','), lgm]);
   useEffect(() => {
     const kartlar = l.map((x) => x.kart).filter((x): x is string => Boolean(x && /^[0-9a-f-]{36}$/i.test(x)));
     if (!lgm || !kartlar.length) return undefined;
@@ -114,7 +126,7 @@ export function IsBildirimKartlari({ ben }: { ben: Ben }) {
         {x.sonTarih && <div className="ib-satir"><SonTarih zaman={x.sonTarih} kucuk /></div>}
         {x.sonTarih ? null : x.digerRol ? <div className="ib-satir">Sizin diğer rolünüz: <b>{x.digerRol}</b></div>
           : lgm && <div className="ib-satir">Gönderen: {x.gonderen ? [x.gonderen.rol, x.gonderen.ad ? `(${x.gonderen.ad})` : null].filter(Boolean).join(' ') || 'LGM' : 'YATONET 360 (otomatik)'}</div>}
-        <div className="ib-dugme"><button type="button" className="btn2 kucuk birincil" onClick={() => { setAcik(false); iseGit(x); }}>{lgm ? 'İşe Git' : x.dosyaNo ? 'Dosyayı Aç' : 'Bildirimlere Git'}</button></div>
+        <div className="ib-dugme"><button type="button" className="btn2 kucuk birincil" onClick={() => { setAcik(false); if (!lgm) kapat(x.kimlik); /* K34: dış kullanıcıda açılan bildirim görülmüş sayılır */ iseGit(x, lgm); }}>{lgm ? 'İşe Git' : x.isEmri ? 'İş Emrini Aç' : x.dosyaKimlik ? 'Dosyayı Aç' : 'Ana Sayfaya Git'}</button></div>
       </div>)}
       {fazla > 0 && <button type="button" className="btn2 kucuk birincil cerceve ib-fazla" onClick={() => { setAcik(false); window.dispatchEvent(new CustomEvent('sayfa-git', { detail: lgm ? 'ana' : 'bildirim' })); }}>+{fazla} iş daha</button>}
     </div>}

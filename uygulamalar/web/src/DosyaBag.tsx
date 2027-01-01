@@ -86,6 +86,29 @@ export function ihbaraGit(id: string) {
 export const ihbarAlindi = () => { bekleyenIhbar = null; };
 
 /**
+ * K34 (U1-056): dış kullanıcıda bildirim kartı ve arama sonucu işin kendisini açar (arama listesine, çıkmaza gitmez).
+ * Çözüm ortağında iş emri, yat sahibinde dosya özeti ana ekranda açılır; ana ekran sonradan yüklenirse bekleyen hedefi okur.
+ */
+export type DisHedef = { isEmri?: string | null; dosya?: string | null };
+let bekleyenDis: DisHedef | null = null;
+export function disAc(h: DisHedef) {
+  bekleyenDis = h;
+  window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'ana' }));
+  window.dispatchEvent(new CustomEvent('dis-ac', { detail: h }));
+}
+/** Ana ekran bekleyen hedefi alır (alınınca silinir). */
+export function disHedefAl(tur: keyof DisHedef): string | null { const v = bekleyenDis?.[tur] ?? null; if (v) bekleyenDis = null; return v; }
+/** Ana ekran kanca: açıkken gelen ve yüklenmeden önce bekleyen hedef için `ac` çağrılır. */
+export function useDisHedef(tur: keyof DisHedef, ac: (id: string) => void, etkin = true) {
+  useEffect(() => {
+    if (!etkin) return undefined;
+    const b = disHedefAl(tur); if (b) ac(b);
+    const f = (e: Event) => { const d = (e as CustomEvent<DisHedef>).detail; const id = d?.[tur]; if (id) { disHedefAl(tur); ac(id); } };
+    window.addEventListener('dis-ac', f); return () => window.removeEventListener('dis-ac', f);
+  }, [etkin]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+/**
  * CEO 16.12.2026: kart düğmesi işlemin yapılacağı yere götürür: sayfayı (dosya ise dosyayı) açar, bölüm başlığına kaydırır;
  * bölüm açılır kutuysa (details) açar. Bölüm bulunamazsa sayfa açık kalır.
  */

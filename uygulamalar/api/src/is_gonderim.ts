@@ -92,10 +92,17 @@ export function isGonderimYollari(s: FastifyInstance, b: Baglam) {
     // İlk sorguda son yarım saat; sonrakilerde iki dakika örtüşmeyle (uzun işlemde bildirim satırının zamanı işlemin başlangıcıdır). Tekrarı istemci süzer.
     const son = t && !Number.isNaN(+t) ? new Date(Math.max(+t - 120_000, +simdi - 86_400_000)) : new Date(+simdi - 1_800_000);
     if (o.grup !== 'LGM İç Rolü') {
-      const r = await b.db.query(`SELECT n.kimlik, n.zaman, n.baslik, coalesce(d.dosya_no, substring(n.baslik FROM 'LGM-[0-9]{4}-[0-9]{2}-[0-9]{4}')) dosya_no
-        FROM bildirim n LEFT JOIN dosya d ON d.kimlik = n.dosya_ref WHERE n.kullanici_ref = $1 AND n.gizlenme_zamani IS NULL AND n.okunma_zamani IS NULL AND n.zaman > $2 ORDER BY n.zaman DESC LIMIT 20`, [o.kullanici, son]);
+      // K34 (U1-056): kartın düğmesi işi doğrudan açsın diye dosya kimliği ve (çözüm ortağında) iş emri döner. İş emri sırası: bildirimin olay anahtarındaki
+      // iş emri, başlıktaki iş emri numarası, yoksa aynı dosyada kuruma verilmiş en son iş emri (teklif sonucu, ödeme bildirimi).
+      const r = await b.db.query(`SELECT n.kimlik, n.zaman, n.baslik, coalesce(d.dosya_no, dd.dosya_no) dosya_no, coalesce(d.kimlik, dd.kimlik) dosya_kimlik, ie.kimlik is_emri
+        FROM bildirim n LEFT JOIN dosya d ON d.kimlik = n.dosya_ref
+        LEFT JOIN dosya dd ON d.kimlik IS NULL AND dd.dosya_no = substring(n.baslik FROM 'LGM-[0-9]{4}-[0-9]{2}-[0-9]{4}')
+        LEFT JOIN LATERAL (SELECT e.kimlik FROM is_emri e WHERE e.kurulus_ref IN (SELECT kk.kurulus_ref FROM kurulus_kullanici kk WHERE kk.kullanici_ref = $1)
+            AND (e.kimlik::text = ANY(string_to_array(coalesce(n.olay_anahtari, ''), ':')) OR e.is_emri_no = substring(n.baslik FROM 'LGM-[0-9]{4}-[0-9]{2}-[0-9]{4}-[A-Z]+[0-9]+') OR e.dosya_ref = coalesce(d.kimlik, dd.kimlik))
+          ORDER BY (e.kimlik::text = ANY(string_to_array(coalesce(n.olay_anahtari, ''), ':'))) DESC, (e.is_emri_no = substring(n.baslik FROM 'LGM-[0-9]{4}-[0-9]{2}-[0-9]{4}-[A-Z]+[0-9]+')) IS TRUE DESC, e.olusturma_zamani DESC LIMIT 1) ie ON true
+        WHERE n.kullanici_ref = $1 AND n.gizlenme_zamani IS NULL AND n.okunma_zamani IS NULL AND n.zaman > $2 ORDER BY n.zaman DESC LIMIT 20`, [o.kullanici, son]);
       const yat = await yatAdlari(b.db, r.rows.map((x) => x.dosya_no));
-      return { simdi, isler: r.rows.map((x) => ({ kimlik: x.kimlik, zaman: x.zaman, baslik: x.baslik, dosyaNo: x.dosya_no ?? null, yat: yat.get(x.dosya_no) ?? null })) };
+      return { simdi, isler: r.rows.map((x) => ({ kimlik: x.kimlik, zaman: x.zaman, baslik: x.baslik, dosyaNo: x.dosya_no ?? null, yat: yat.get(x.dosya_no) ?? null, isEmri: x.is_emri ?? null, dosyaKimlik: x.dosya_kimlik ?? null })) };
     }
     const { KART_DOSYA_NO } = await import('./is_motoru.js');
     const r = await b.db.query(`WITH r AS (SELECT a.rol_ref FROM ${ETKIN_ROL_ATAMASI} a WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif')
@@ -122,7 +129,20 @@ export function isGonderimYollari(s: FastifyInstance, b: Baglam) {
  */
 export function isAcikYolu(s: FastifyInstance, b: Baglam) {
   s.post('/is/acik', { preHandler: tamOturumGerekli(b) }, async (i) => {
-    const l = (((i.body ?? {}) as { kartlar?: unknown }).kartlar as unknown[] | undefined ?? []).filter((x): x is string => typeof x === 'string' && /^[0-9a-f-]{36}$/i.test(x)).slice(0, 50);
+    // K34: dış kullanıcının Yeni Bildirim kartı ilgili iş ya da onay bitince kalkar. İstemci bildirim kimliklerini sorar; yanıt işi bitenlerdir.
+    // İş doğuran bildirimler: yeni iş emri (kabul bekliyor), keşif paketi iadesi, fatura düzenleme bildirimi (firma faturası girilmemiş hakediş),
+    // onay bağlantısı (bekleyen onay), eksper teklif onayı (sigorta onayı yok), teslime hazır (teslim yapılmamış). Diğerleri bilgi bildirimidir, × ile kapanır.
+    const bl = (((i.body ?? {}) as { bildirimler?: unknown }).bildirimler as unknown[] | undefined ?? []).filter((x): x is string => typeof x === 'string' && /^[0-9a-f-]{36}$/i.test(x)).slice(0, 50);
+    if (bl.length) {
+      return { biten: (await b.db.query(`SELECT n.kimlik FROM bildirim n WHERE n.kimlik = ANY($1::uuid[]) AND n.kullanici_ref = $2 AND (
+          (n.olay_anahtari LIKE 'is-emri:%' AND NOT EXISTS (SELECT 1 FROM is_emri e WHERE e.kimlik::text = split_part(n.olay_anahtari, ':', 2) AND e.statu = 'Kabul Bekliyor'))
+          OR (n.olay_anahtari LIKE 'kesif-paketi-iade:%' AND NOT EXISTS (SELECT 1 FROM kesif_paketi p WHERE p.kimlik::text = split_part(n.olay_anahtari, ':', 2) AND p.durum = 'İade Edildi'))
+          OR (n.olay_anahtari LIKE 'bld80:%' AND NOT EXISTS (SELECT 1 FROM hakedis h WHERE h.is_emri_ref::text = split_part(n.olay_anahtari, ':', 3) AND h.statu <> 'Reddedildi' AND h.firma_fatura_no IS NULL))
+          OR (n.olay_anahtari LIKE 'onay-bag:%' AND NOT EXISTS (SELECT 1 FROM onay_talebi t WHERE t.kimlik::text = split_part(n.olay_anahtari, ':', 2) AND t.durum = 'Bekliyor' AND t.son_gecerlilik > now()))
+          OR (n.olay_anahtari LIKE 'teklif-eksper:%' AND EXISTS (SELECT 1 FROM sigorta_onayi s WHERE s.teklif_ref::text = split_part(n.olay_anahtari, ':', 2)))
+          OR (n.olay_anahtari LIKE 'teslime-hazir:%' AND EXISTS (SELECT 1 FROM dosya d WHERE d.kimlik::text = split_part(n.olay_anahtari, ':', 2) AND d.teslim_tarihi IS NOT NULL)))`, [bl, i.oturum!.kullanici])).rows.map((x) => x.kimlik as string) };
+    }
+    const l =(((i.body ?? {}) as { kartlar?: unknown }).kartlar as unknown[] | undefined ?? []).filter((x): x is string => typeof x === 'string' && /^[0-9a-f-]{36}$/i.test(x)).slice(0, 50);
     if (!l.length) return { acik: [] };
     return { acik: (await b.db.query(`SELECT kimlik FROM is_karti WHERE kimlik = ANY($1::uuid[]) AND durum IN ('Bekliyor', 'İade Edildi')`, [l])).rows.map((x) => x.kimlik as string) };
   });

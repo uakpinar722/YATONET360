@@ -24,6 +24,7 @@ import { dugmeRenk } from './dugmeRenk';
 import { SiradakiAdim, bolumeGit, sayfayaGit } from './SiradakiAdim';
 import { DestekBolumu, DigerBolum, DisAnaKabi, DisGeri, DosyaListesi, SiradakiIsiniz, type DisIs, type DisSatir } from './DisAna';
 import { basHarfBuyuk } from './Yazim';
+import { useDisHedef } from './DosyaBag';
 import { BOS_BEYAN, MulkiyetAlanlari, beyanGovdesi, type MulkiyetBeyani } from './MulkiyetAlanlari'; // SDL-K7
 
 interface Kart { kimlik: string; dosyaNo: string; yat: string; durum: string; renk: string; ilerleme?: number; dosyaSorumlusu?: string | null; sonrakiAdim?: string; sizdenBeklenen?: string | null }
@@ -50,6 +51,7 @@ export function YatSahibiAna({ ben, yalnizDosyalar = false }: { ben: Ben; yalniz
   const yukle = () => istek<Ana>('/portal/ana').then(setV).catch((e) => setHata(e.message));
   useEffect(() => { void yukle(); void istek<unknown[]>('/portal/yetkililerim').then((l) => setYetkiliSayisi(l.length)).catch(() => {}); void istek<unknown[]>('/portal/toplantilarim').then((l) => setToplantiSayisi(l.length)).catch(() => {}); }, []);
   const anaya = () => { setAcik(null); setAcikTalep(null); setForm(false); setOnay(null); void yukle(); window.scrollTo({ top: 0 }); }; // iş bitince ana ekran ve sıradaki iş
+  useDisHedef('dosya', (id) => { setForm(false); setOnay(null); setAcikTalep(null); setAcik(id); window.scrollTo({ top: 0 }); }, !yalnizDosyalar); // K34 (U1-056): bildirim kartı ve arama sonucu dosya özetini doğrudan açar
   if (onay) return <OnayEkrani belirtec={onay} gomulu geri={anaya} />;
   if (form) return <HasarBildirimi bitti={anaya} />;
   if (acik) return <DosyaOzeti id={acik} geri={anaya} />;
