@@ -24,6 +24,9 @@ const POLICE = 'Hukuk, Risk ve Uyum Direktörü';
  * vekâleten (vekalet) ya da ikiz görevle (rol_atamasi İkiz Görev / Geçici Vekil) tutan kişi. Dayanağıyla girilen değer hemen kesinleşir; Teknik Müdür görüşü,
  * iki kişilik ortak karar ve uyuşmazlık kartı yoktur. Değer değişiklikleri denetim izinde kalır (YG-1716).
  */
+/** U1-012 (K33): yat değeri sıfırdan büyük ve makul üst sınırın (1.000.000.000,00 EUR; yazım hatası koruması) altında olur. */
+export const YAT_DEGERI_UST = 1_000_000_000;
+export const yatDegeriSinirHatasi = (d: number): string | null => (!(d > 0) ? 'Yat değeri sıfırdan büyük olmalıdır; tutarı kontrol etmenizi rica ederiz.' : d > YAT_DEGERI_UST ? 'Yat değeri en çok 1.000.000.000,00 EUR olabilir; tutarı kontrol etmenizi rica ederiz.' : null);
 export async function yatDegeriniGirebilir(db: Db, dosya: string, kullanici: string): Promise<boolean> {
   return (await import('./dosya_rolu.js')).dosyaRolunuTasir(db, dosya, kullanici, YAT_DEGERI_ROLU);
 }
@@ -149,6 +152,7 @@ export function yatDegeriYollari(s: FastifyInstance, b: Baglam) {
     if (!UUID.test(id) || !(await dosyaErisimi(b.db, o.kullanici, id))) return yok(y);
     if (!(await yatDegeriniGirebilir(b.db, id, o.kullanici))) return y.code(403).send({ hata: 'Yat değerini dosyanın Operasyon Müdürü girer.' });
     if (!(Number(g.deger) > 0) || !g.dayanak?.trim()) return y.code(400).send({ hata: 'Değer ve dayanak zorunludur.' });
+    { const h = yatDegeriSinirHatasi(Number(g.deger)); if (h) return y.code(400).send({ hata: h }); }
     const c = await b.db.connect();
     try {
       await c.query('BEGIN');

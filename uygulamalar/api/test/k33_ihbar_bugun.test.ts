@@ -109,3 +109,10 @@ describe('K33: U1-044 teklif önizlemesi', () => {
     expect((await o.ist('GET', '/api/teklif/00000000-0000-0000-0000-000000000000/onizleme', await o.gir('gmy'))).statusCode).toBe(404);
   });
 });
+
+describe('K33: U1-012 yat değeri sınırı', () => {
+  it('negatif ve aşırı büyük yat değeri nazik iletiyle reddedilir', async () => {
+    const { yatDegeriSinirHatasi } = await import('../src/yat_degeri.js');
+    expect(yatDegeriSinirHatasi(-450000)).toContain('sıfırdan büyük'); expect(yatDegeriSinirHatasi(999_999_999_999)).toContain('en çok 1.000.000.000,00 EUR'); expect(yatDegeriSinirHatasi(450000)).toBeNull();
+  });
+});

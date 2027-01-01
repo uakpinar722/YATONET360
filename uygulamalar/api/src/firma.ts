@@ -783,6 +783,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     // YG-1596: hasar ilerleyebilir işaretli Yüksek dosyada Teknik Uzman keşfi beklemeden Geçici/Acil Önlem (AC) iş emri açar.
     const geciciOnlem = g.tur === 'AC' && d.hasar_ilerleyebilir && d.oncelik === 'Yüksek' && roller.some((r) => ['Teknik Uzman', 'Sorumlu Teknik Uzman (Koordinatör)'].includes(r));
     if (!roller.includes(yetkili) && !geciciOnlem && !(yetkili === 'Teknik Müdür' && await (await import('./dosya_rolu.js')).dosyaRolunuTasir(db, id, o.kullanici, yetkili))) return y.code(403).send({ hata: yetkili === 'Teknik Müdür' ? 'İş emrini dosyanın Teknik Müdürü çıkarır.' : `Bu iş emrini ${yetkili} çıkarır.` });
+    if (g.tur === 'KN' && g.bedel !== undefined && g.bedel !== null && String(g.bedel).trim() !== '' && Number(g.bedel) < 0) return y.code(400).send({ hata: 'Mali limit sıfır ya da sıfırdan büyük olmalıdır; tutarı kontrol etmenizi rica ederiz.' }); // U1-027 (K33)
     if (g.tur === 'KN' && !(Number(g.bedel) >= 0 && g.bedel !== undefined && g.bedel !== null)) return y.code(400).send({ hata: 'Mali limit boş olan iş emri yayımlanmaz; keşif iş emrinin mali limitini giriniz.' }); // YG-323
     if (!g.yer?.trim() || !g.kapsam?.trim()) return y.code(400).send({ hata: 'Uygulama yeri ve kapsam zorunludur.' });
     // YG-253: acil iş emri yalnız ilk tedbirdir; esas onarım, parça değişimi veya kapsam genişletme içermez.

@@ -1221,7 +1221,8 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
     if (g.yatDegeri !== undefined) {
       const yd = await import('./yat_degeri.js');
       const deger = Number(g.yatDegeri?.deger); const dayanak = String(g.yatDegeri?.dayanak ?? '').trim();
-      if (!(deger > 0) || !dayanak) return hata(400, 'Yat değeri ve dayanak birlikte girilir.');
+      if (!dayanak) return hata(400, 'Yat değeri ve dayanak birlikte girilir.');
+      { const h = yd.yatDegeriSinirHatasi(deger); if (h) return hata(400, h); } // U1-012 (K33)
       const kendiOm = satirlar.some((x) => x.rol === 'Operasyon Müdürü' && x.kullanici === yapan.kullanici && x.dogrudan);
       if (!kendiOm && !(await yd.yatDegeriniGirebilir(c, id, yapan.kullanici))) return hata(403, 'Yat değerini dosyanın Operasyon Müdürü girer.');
       await yd.yatDegeriKaydet(c, id, deger, dayanak, yapan);
