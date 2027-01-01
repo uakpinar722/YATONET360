@@ -1006,7 +1006,7 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
           <div id="firma-bekleyen"><FirmaUygunsuzluk yap={yap} /><FirmaAcilIslemleri yap={yap} kisim="bekleyen" /></div>
         </>} />
       <DosyaListesi baslik="İşlerim" id="is-emirlerim" satirlar={satirlar(acikIe)} bos="Açık iş emriniz bulunmamaktadır. LGM size iş emri gönderdiğinde burada görünür ve bildirim alırsınız." />
-      <DestekBolumu yardim="Sorularınız için 7/24 Destek Hattımızı arayabilirsiniz. Bir iş emriyle ilgili yazışmayı iş emrini açıp Dosya Yazışması düğmesinden göndermenizi rica ederiz." ek={<AcilDugmesi />} />
+      <DestekBolumu yardim="Sorularınız için 7/24 Destek Hattımızı arayabilirsiniz. Bir iş emriyle ilgili yazışmayı iş emrini açıp Dosya Yazışması düğmesinden göndermenizi rica ederiz." acil={<AcilDugmesi sade />} />
       <DigerBolum ogeler={[
         { ad: 'Günlük Kayıt', git: () => sayfayaGit('gunluk') },
         { ad: 'Fiyat Kartelası', git: () => sayfayaGit('kartela') },

@@ -121,7 +121,7 @@ export function STablo({ children, onSirala, sira, kutu, bosSutunGizle = true, .
   if (!thead || !tbody || !baslikSatiri) return <table {...p}>{children}</table>;
   const basliklar = Children.toArray(baslikSatiri.props.children) as Oge[];
   const yeniBaslik = cloneElement(baslikSatiri, {}, basliklar.map((th, i) => {
-    const et = metin(th.props.children); if (!et) return th;
+    const et = metin(th.props.children); if (!et || (th.props as Record<string, unknown>)['data-sirasiz']) return th; // K27: data-sirasiz sütunu (ör. Aç düğmesi) sıralanmaz
     const aktif = s?.i === i; const sonraki = () => setS(aktif ? { i, yon: (s!.yon * -1) as 1 | -1 } : { i, yon: 1 });
     return cloneElement(th, { key: th.key ?? i, className: `${(th.props.className as string | undefined) ?? ''} siralanir${aktif ? ' aktif' : ''}`.trim(), 'aria-sort': aktif ? (s!.yon === 1 ? 'ascending' : 'descending') : 'none', tabIndex: 0, title: `${et} sütununa göre sırala`,
       onClick: sonraki, onKeyDown: (e: { key: string; preventDefault: () => void }) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sonraki(); } } },

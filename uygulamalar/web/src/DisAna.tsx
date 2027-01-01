@@ -16,14 +16,15 @@ export interface DisIs { anahtar: string; dosyaNo?: string | null; yat?: string 
 const isMetni = (x: DisIs) => (x.dosyaNo ? `${dosyaEt(x.dosyaNo, x.yat)} · Sizden beklenen: ${x.beklenen}` : x.beklenen);
 
 /** 1. Sıradaki İşiniz: en acil iş tek büyük kartta, kalanlar aciliyet sırasıyla kısa listede (her satırda tek düğme). İş yoksa nazik boş durum yazısı. */
-export function SiradakiIsiniz({ isler, bos, ek, baslik = 'Sıradaki İşiniz' }: { isler: DisIs[]; bos: string; ek?: ReactNode; baslik?: string }) {
+/** bosDugme: iş yokken kartın tek birincil düğmesi (ör. Yeni Talep veya Hasar Bildir). */
+export function SiradakiIsiniz({ isler, bos, ek, baslik = 'Sıradaki İşiniz', bosDugme }: { isler: DisIs[]; bos: string; ek?: ReactNode; baslik?: string; bosDugme?: { ad: string; tikla: () => void } }) {
   const [ilk, ...kalan] = isler;
   return <section className="dis-bolum dis-sirada" aria-label={baslik}>
     <Bolum b={baslik} sinif="sirada-baslik" />
     {ilk ? <div className={`sirada dis-sirada-kart${ilk.acil ? ' sirada-acil' : ''}`} role="status">
       <p className="sirada-metin">{isMetni(ilk)}</p>
       <button type="button" className="btn birincil sirada-dugme" onClick={ilk.tikla}>{ilk.dugme}</button>
-    </div> : <div className="sirada sirada-bos dis-sirada-kart" role="status"><p className="sirada-metin">{bos}</p></div>}
+    </div> : <div className="sirada sirada-bos dis-sirada-kart" role="status"><p className="sirada-metin">{bos}</p>{bosDugme && <button type="button" className="btn birincil sirada-dugme" onClick={bosDugme.tikla}>{bosDugme.ad}</button>}</div>}
     {kalan.length > 0 && <ul className="dis-is-liste">{kalan.map((x) => <li key={x.anahtar} className={x.acil ? 'dis-is-acil' : undefined}>
       <span className="dis-is-metin">{isMetni(x)}</span>
       <button type="button" className="btn2 kucuk birincil cerceve" onClick={x.tikla}>{x.dugme}</button></li>)}</ul>}
@@ -34,28 +35,33 @@ export function SiradakiIsiniz({ isler, bos, ek, baslik = 'Sıradaki İşiniz' }
 /** Dosyalarım / İşlerim listesindeki satır: dosya no (yat adı), durum rozeti, son durum cümlesi ve en sağda "Aç". */
 export interface DisSatir { anahtar: string; dosyaNo: string; yat?: string | null; ust?: string | null; durum: string; renk: string; cumle?: string | null; ac?: () => void; acAd?: string; ek?: ReactNode }
 
-/** 2. Dosyalarım (firmada İşlerim): sade liste. ek başlık satırındaki ikincil düğmedir; bos boş listede nazik yazıdır; alt listenin altındaki ek içeriktir. */
-export function DosyaListesi({ baslik = 'Dosyalarım', satirlar, bos, ek, alt, id }: { baslik?: string; satirlar: DisSatir[]; bos: string; ek?: ReactNode; alt?: ReactNode; id?: string }) {
+/** 2. Dosyalarım (firmada İşlerim): sade liste. altDugme listenin altındaki standart ikincil düğmedir (başlık şeridinde düğme yok); bos boş listede nazik yazıdır; alt listenin altındaki ek içeriktir. */
+export function DosyaListesi({ baslik = 'Dosyalarım', satirlar, bos, altDugme, alt, id }: { baslik?: string; satirlar: DisSatir[]; bos: string; altDugme?: { ad: string; tikla: () => void } | null; alt?: ReactNode; id?: string }) {
   return <section className="dis-bolum" aria-label={baslik} id={id}>
-    <Bolum b={baslik} ek={ek} />
+    <Bolum b={baslik} />
     {satirlar.length === 0 ? <div className="ozet dis-bos"><p>{bos}</p></div>
-      : <div className="tablo dis-liste"><STablo className="kartli"><thead><tr><th>{baslik === 'İşlerim' ? 'İş' : 'Dosya'}</th><th className="sut-dar">Durum</th><th>Son Durum</th><th className="sut-dar"><span className="gizli">Aç</span></th></tr></thead>
+      : <div className="tablo dis-liste"><STablo className="kartli"><thead><tr><th>{baslik === 'İşlerim' ? 'İş' : 'Dosya'}</th><th className="sut-dar">Durum</th><th>Son Durum</th><th className="sut-dar" data-sirasiz><span className="gizli">Aç</span></th></tr></thead>
         <tbody>{satirlar.map((s) => <tr key={s.anahtar}>
           <td data-ad={baslik === 'İşlerim' ? 'İş' : 'Dosya'}><b>{dosyaEt(s.dosyaNo, s.yat)}</b>{s.ust && <div className="dis-ust">{s.ust}</div>}</td>
           <td data-ad="Durum" className="sut-dar"><em className={`rozet ${s.renk}`}>{s.durum}</em></td>
           <td data-ad="Son Durum">{s.cumle || '—'}{s.ek}</td>
           <td data-ad="Aç" className="sut-dar">{s.ac && <button type="button" className="btn2 kucuk birincil" onClick={s.ac}>{s.acAd ?? 'Aç'}</button>}</td></tr>)}</tbody></STablo></div>}
-    {alt}
+    {(altDugme || alt) && <div className="dugmeler dis-alt-dugmeler">{altDugme && <button type="button" className="btn2 birincil cerceve" onClick={altDugme.tikla}>{altDugme.ad}</button>}{alt}</div>}
   </section>;
 }
 
-/** 3. Destek: 7/24 Destek Hattı (şirket bilgisindeki numara) ve kısa yardım; ek (ör. Acil Durum) aynı bölümde. */
-export function DestekBolumu({ yardim, ek }: { yardim: string; ek?: ReactNode }) {
+/**
+ * 3. Destek: kısa yardım (sola yaslı), tek satırda iki eşit düğme (7/24 Destek Hattı ve varsa Acil Durum Bildir) ve küçük 112 notu.
+ * 112 ayrı düğme değildir; nottaki 112 telefonda tıklanabilir bağlantıdır. acil verilirse (Acil Durum Bildir düğmesi ve formu) ikinci sütundadır; form açılınca satırın tamamını kaplar.
+ */
+export function DestekBolumu({ yardim, acil }: { yardim: string; acil?: ReactNode }) {
   const [t, setT] = useState<string | null>(null);
   useEffect(() => { void destekHattiAl().then(setT); }, []);
   return <section className="dis-bolum" aria-label="Destek">
     <Bolum b="Destek" />
-    <div className="ozet dis-destek"><p className="dis-yardim">{yardim}</p>{t ? <DestekHattiDugmesi /> : null}{ek}</div>
+    <div className="ozet dis-destek"><p className="dis-yardim">{yardim}</p>
+      <div className="dis-destek-dugmeler">{t ? <DestekHattiDugmesi /> : null}{acil}</div>
+      {acil && <p className="dis-112">Acil durumlarda lütfen önce <a href="tel:112">112</a>&apos;yi arayınız.</p>}</div>
   </section>;
 }
 

@@ -2994,3 +2994,23 @@ main details > .bolum:first-of-type, main .bolum:first-of-type, main .bolum.sira
 @media (min-width: 641px) { .dis-diger-dugmeler .btn2 { width: auto; flex: 0 1 auto; padding-left: 22px; padding-right: 22px; } }
 @media (max-width: 600px) { .dis-ana table.kartli td[data-ad="İndir"]::before { content: none; } }
 .dis-ana a.btn2 { text-decoration: none; }
+/* K27-3 (koordinatör incelemesi): Destek tek satırda iki eşit düğme, 112 küçük not; kısa paragraflar sola yaslı; kompakt belge/kalem listesi. */
+.dis-ana p, .dis-ana .dis-yardim, .dis-ana .ozet p { text-align: left; }
+.dis-destek { justify-items: stretch; }
+.dis-destek-dugmeler { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; align-items: stretch; }
+.dis-destek-dugmeler > .destek-dugme, .dis-destek-dugmeler > .dis-acil-dugme { width: 100%; max-width: none; margin: 0; min-height: 52px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.dis-destek-dugmeler > .acil-kutu, .dis-destek-dugmeler > .not { grid-column: 1 / -1; max-width: none; }
+.dis-destek .destek-dugme .dh-et::after { content: " ·"; margin-right: 6px; }
+.dis-112 { margin: 0; font-size: 14px; color: var(--met); }
+.dis-112 a { color: var(--hata); font-weight: 700; }
+.dis-kompakt { list-style: none; margin: 0; padding: 0; }
+.dis-kompakt li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 4px; border-bottom: 1px solid var(--ciz); }
+.dis-kompakt li:last-child { border-bottom: 0; }
+.dis-kompakt .dk-ad { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.dis-kompakt .dk-ad small { color: var(--met); font-size: 14px; }
+.dis-kompakt .dk-ek { flex: none; font-weight: 700; color: var(--lac); white-space: nowrap; }
+.dis-kompakt .btn2 { flex: none; margin: 0; }
+.dis-alt-dugmeler { margin-top: 12px; }
+.dis-ozet-kutu > summary .rozet { margin-left: 8px; }
+.dis-bos-metin { margin: 0; color: var(--met); }
+.dis-ana .dugmeler { margin-bottom: 16px; }
