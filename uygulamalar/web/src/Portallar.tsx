@@ -13,7 +13,6 @@ import { STablo, durumRenk } from './SiraliTablo';
 import { belgeGonder } from './api';
 import { taslakTemizle, useTaslakDurum } from './taslak'; // TST-E
 import { AD, AlanIzgara } from './AlanDeger';
-import { DurumSayilari } from './DurumSayilari';
 import { eur, miktar, sayiOku, damga, digerAd, digerEksik } from './bicim';
 import { ProsesLgm } from './Proses';
 import { useEffect, useState } from 'react';
@@ -23,7 +22,9 @@ import { Bolum, Talimat } from './BolumAciklama';
 import { Oncelik } from './Dosya';
 import { SonTarih } from './SonTarih';
 import { dugmeRenk } from './dugmeRenk';
-import { KapaliBolum, SiradakiAdim, bolumeGit } from './SiradakiAdim';
+import { KapaliBolum, bolumeGit } from './SiradakiAdim';
+import { DestekBolumu, DigerBolum, DisAnaKabi, DosyaListesi, SiradakiIsiniz, kadar, type DisIs, type DisSatir } from './DisAna';
+import { AcilDugmesi } from './Portal';
 import { konumaGit } from './DosyaBag';
 
 // EKS-3: Blok ortak bileşendir (SiradakiAdim.tsx); dosya ayrıntısında kapalı açılır kutu olur, başka yerde eskisi gibi başlık ve kutudur.
@@ -53,20 +54,23 @@ export function TesisAna({ ben }: { ben: Ben }) {
   const { yap, Mesaj } = useYap(yukle);
   useEffect(() => { void yap(yukle); }, []);
   if (!v) return <Mesaj />;
-  // EKS-7 (CEO 19.12.2026): tek Sıradaki Adım; izin talepleri ve teslim bekleyen yatlar tek listede; fatura ve kural yükleme kapalı bölümde.
-  const teslimBek = v.yatlar.filter((y) => !y.teslim); const ilk = v.bekleyen[0];
-  const sirada = ilk ? <SiradakiAdim metin={`${ilk.tur} · ${ilk.yat_adi} için izninizi bekliyoruz (Hedef Tarih: ${tarih(ilk.hedef_tarih)}).`} dugme="Talebi Yanıtla" tikla={() => bolumeGit(`tb-${ilk.kimlik}`)} />
-    // EKSD-15 (CEO 22.12.2026): bekleme bilgisi yalnız burada ve nötr renkte; düğme adı listedekiyle aynıdır (Teslim Talebi).
-    : teslimBek[0] ? <SiradakiAdim bos metin={`${teslimBek[0].yat_adi} yatının teslimi veya taşınması için LGM teslim onayını beklemenizi rica ederiz. Teslim talebinizi düğmeyle iletebilirsiniz.`} dugme="Teslim Talebi" tikla={() => void yap(() => istek(`/tesis-portal/dosya/${teslimBek[0]!.dosya}/teslim-talebi`, {}), 'Teslim talebiniz iletildi.')} />
-    : <SiradakiAdim bos metin="Şu an yanıtınızı bekleyen bir talep yok. Tesisinizdeki işin faturasını buradan gönderebilirsiniz." dugme="Faturalara Git" tikla={() => bolumeGit('ts-fatura')} />;
+  // K28 (CEO 01.01.2027): dört bölüm. Sıradaki İşiniz: yanıt bekleyen izin talepleri (yanıt formları listenin altında); İşlerim: onaylı planlı işler ve
+  // tesisteki yatların teslim durumu (teslim onayı bekleyen yatta Teslim Talebi düğmesi); Destek (7/24 ve Acil Durum Bildir); Diğer: Faturalar, Tesis Kuralları ve Tarife.
+  // Durum Sayıları kaldırıldı (aynı sayılar listelerde görünür). Tesis dosya numarasını görmez; iş yat adıyla yazılır. Üslup saygılı iş ortağı dilidir.
+  const teslimBek = v.yatlar.filter((y) => !y.teslim);
+  const teslimTalebi = (dosya: string) => void yap(() => istek(`/tesis-portal/dosya/${dosya}/teslim-talebi`, {}), 'Teslim talebiniz iletildi.');
+  const isler: DisIs[] = v.bekleyen.map((t) => ({ anahtar: t.kimlik, beklenen: `${t.yat_adi} · ${t.tur} talebine ${tarih(t.hedef_tarih)} hedef tarihinden önce yanıtınızı rica ederiz.`, dugme: 'Talebi Yanıtla', tikla: () => bolumeGit(`tb-${t.kimlik}`) }));
+  const satirlar: DisSatir[] = [
+    ...v.yatlar.map((y) => ({ anahtar: `y-${y.dosya}`, dosyaNo: '', yat: y.yat_adi, ust: 'Teslim veya Taşıma', durum: y.teslim ? 'Teslim Onaylandı' : 'Teslim Onayı Bekleniyor', renk: y.teslim ? 'yesil' : 'gri',
+      cumle: y.teslim ? `Teslim onayı verilmiştir. Onay Kodu: ${y.serbest_birakma_kodu ?? '—'}` : 'LGM teslim onayını bekliyoruz; dilerseniz teslim talebinizi iletebilirsiniz.',
+      ...(y.teslim ? {} : { ac: () => teslimTalebi(y.dosya), acAd: 'Teslim Talebi' }) })),
+    ...v.takvim.map((t) => ({ anahtar: `t-${t.kimlik}`, dosyaNo: '', yat: t.yat_adi, ust: `${t.tur} · Hedef Tarih: ${tarih(t.hedef_tarih)}`, durum: 'Onaylı', renk: 'yesil', cumle: t.tesis_izin_no ? `İzin No: ${t.tesis_izin_no}` : 'Planlı iş onaylıdır.' })),
+  ];
   return (
-    <>
-      <h1 className="selam"><span className="selam-hos">Hoş Geldiniz,</span> <span className="selam-ad">{ben.adSoyad}</span></h1><Mesaj />
-      {sirada}
-      <DurumSayilari ogeler={[['Yanıt Bekleyen Talep', v.bekleyen.length], ['Planlı İşlem', v.takvim.length], ['Tesisteki Yat', v.yatlar.length], ['Açık Fatura', v.faturalar.filter((x) => !['Ödendi', 'Kapandı', 'İptal'].includes(x.durum)).length]]} />
-      {v.yatlar.filter((y) => y.teslim).map((y) => <div className="not" key={y.dosya}>{y.yat_adi}: Teslim onayı verilmiştir. Onay Kodu: {y.serbest_birakma_kodu}</div>)}
-      {/* EKSD-15: Bekleyen İşlerim yalnız tesisten iş bekleniyorsa görünür */}
-      {(v.bekleyen.length > 0 || teslimBek.length > 1) && <Blok baslik="Bekleyen İşlerim">
+    <DisAnaKabi ad={ben.adSoyad}>
+      <Mesaj />
+      <SiradakiIsiniz isler={isler} bos={teslimBek.length ? 'Şu an yanıtınızı bekleyen bir talep bulunmuyor. Tesisinizdeki yatların teslim durumunu aşağıdaki İşlerim listesinden izleyebilirsiniz.' : 'Şu an yanıtınızı bekleyen bir talep bulunmuyor. LGM tesisinizle ilgili bir talep gönderdiğinde burada görünür ve size bildirim gönderilir.'}
+        ek={v.bekleyen.length > 0 && <Blok baslik="Bekleyen İşlerim">
         {v.bekleyen.map((t) => (
           <div className="soru" id={`tb-${t.kimlik}`} key={t.kimlik}>
             <span><b className="koyu">{t.tur}</b> · {t.yat_adi} · {t.yat_turu ?? '—'}{t.tam_boy_m ? ` · ${Number(t.tam_boy_m).toLocaleString('tr-TR')} m` : ''} · {tarih(t.hedef_tarih)}</span>
@@ -77,13 +81,11 @@ export function TesisAna({ ben }: { ben: Ben }) {
             <button className="btn hayir" onClick={() => void yap(() => istek(`/tesis-portal/talep/${t.kimlik}/yanit`, { izin: false, gerekce: g[t.kimlik] }), 'Yanıtınız iletildi.')}>İzin Verme</button>
           </div>
         ))}
-        {teslimBek.slice(v.bekleyen.length ? 0 : 1).map((y) => <div className="not" role="status" id={`ty-${y.dosya}`} key={y.dosya}>{y.yat_adi} yatının teslimi veya taşınması için LGM teslim onayını beklemenizi rica ederiz.<div className="dugmeler"><button className="btn2 kucuk birincil" onClick={() => void yap(() => istek(`/tesis-portal/dosya/${y.dosya}/teslim-talebi`, {}), 'Teslim talebiniz iletildi.')}>Teslim Talebi</button></div></div>)}
-      </Blok>}
-      <Blok baslik="İş Takvimi">
-        {v.takvim.length === 0 && <Bos m="Takvimde iş bulunmamaktadır." adim="Tesisinizde planlanan iş olduğunda burada görünür." />}
-        {v.takvim.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Hedef Tarih</th><th>Yat Adı</th><th>Tür</th><th className="sut-dar">Durum</th><th className="sut-dar">İzin No</th></tr></thead><tbody>{v.takvim.map((t) => <tr key={t.kimlik}><td data-ad="Hedef Tarih" className="sut-dar"><b>{tarih(t.hedef_tarih)}</b></td><td data-ad="Yat Adı">{t.yat_adi}</td><td data-ad="Tür">{t.tur}</td><td data-ad="Durum" className="sut-dar"><em className="rozet yesil">Onaylı</em></td><td data-ad="İzin No" className="sut-dar">{t.tesis_izin_no || '—'}</td></tr>)}</tbody></STablo></div>}
-      </Blok>
-      <details id="ts-fatura"><summary>Faturalar</summary><Talimat b="Faturalar" />
+        </Blok>} />
+      <DosyaListesi baslik="İşlerim" satirlar={satirlar} bos="Tesisinizde planlanmış bir iş bulunmuyor. LGM tesisinizde bir iş planladığında burada görünür." />
+      <DestekBolumu yardim="Sorularınız için 7/24 Destek Hattımızı arayabilirsiniz. Tesisinizde acil bir durum olduğunda aşağıdaki Acil Durum Bildir düğmesini kullanabilirsiniz." acil={<AcilDugmesi sade />} />
+      <DigerBolum ogeler={[
+        { ad: 'Faturalar', icerik: <div id="ts-fatura">
         {v.faturalar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Fatura No</th><th className="sut-dar">Tarih</th><th>Kalem</th><th className="sayi">Gün</th><th className="tutar">Tutar</th><th className="sut-dar">Durum</th></tr></thead><tbody>{v.faturalar.map((x) => <tr key={x.kimlik}><td data-ad="Fatura No" className="sut-dar"><b>{x.fatura_no}</b></td><td data-ad="Tarih" className="sut-dar">{tarih(x.tarih)}</td><td data-ad="Kalem">{digerAd(x.kalem, x.kalem_diger)}</td><td data-ad="Gün" className="sayi">{x.gun ? `${x.gun} Gün` : '—'}</td><td data-ad="Tutar" className="tutar">{eur(x.tutar_eur)}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em></td></tr>)}</tbody></STablo></div>}
         <label htmlFor="tf-t">İş</label><select id="tf-t" value={f.talep} onChange={(e) => setF({ ...f, talep: e.target.value })}><option value="">Seçiniz</option>{v.takvim.map((t) => <option key={t.kimlik} value={t.kimlik}>{t.yat_adi} · {t.tur}</option>)}</select>
         <div className="iki-tarih"><div><label htmlFor="tf-n">Fatura No</label><input id="tf-n" value={f.no} onChange={(e) => setF({ ...f, no: e.target.value })} /></div><div><label htmlFor="tf-d">Fatura Tarihi</label><input id="tf-d" type="date" value={f.tarih} onChange={(e) => setF({ ...f, tarih: e.target.value })} /></div></div>
@@ -92,15 +94,16 @@ export function TesisAna({ ben }: { ben: Ben }) {
         {f.kalem === 'Bekleme ve Muhafaza' && <><label htmlFor="tf-g">Gün</label><input id="tf-g" inputMode="numeric" value={f.gun} onChange={(e) => setF({ ...f, gun: e.target.value })} /></>}
         <BelgeSec ad="Fatura Belgesi" bagTuru="Kuruluş" bagKimligi={v.kurulus} deger={f.belge} sec={(x) => setF({ ...f, belge: x })} />
         <EksikSatiri eylem="Fatura gönderilemez" eksik={[digerEksik(f.kalem, f.kalemDiger) && 'Kalem (Diğer) açıklaması', !f.belge && 'Fatura Belgesi'].filter((x): x is string => Boolean(x))} /><button className="btn2 birincil" disabled={!f.belge || digerEksik(f.kalem, f.kalemDiger)} onClick={() => void yap(() => istek('/tesis-portal/fatura', { ...f, tutar: sayi(f.tutar), gun: f.gun ? Number(f.gun) : undefined }), 'Faturanız kaydedildi.')}>Fatura Gönder</button>
-      </details>
-      <details><summary>Tesis Kuralları ve Tarife</summary><Talimat b="Tesis Kuralları ve Tarife" />
+      </div> },
+        { ad: 'Tesis Kuralları ve Tarife', icerik: <>
         {v.kayitlar.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Tür</th><th>Başlık</th></tr></thead><tbody>{v.kayitlar.map((x) => <tr key={x.kimlik}><td data-ad="Tür" className="sut-dar"><b>{x.tur}</b></td><td data-ad="Başlık">{x.baslik}</td></tr>)}</tbody></STablo></div>}
         <div className="yan"><label htmlFor="tk-t">Tür</label><select id="tk-t" value={k.tur} onChange={(e) => setK({ ...k, tur: e.target.value })}>{['Tesis Kuralı', 'Tarife'].map((x) => <option key={x}>{x}</option>)}</select>
         <label htmlFor="tk-b">Başlık</label><input id="tk-b" value={k.baslik} onChange={(e) => setK({ ...k, baslik: e.target.value })} /></div>
         <BelgeSec ad="Kural veya Tarife Belgesi" bagTuru="Kuruluş" bagKimligi={v.kurulus} deger={k.belge} sec={(x) => setK({ ...k, belge: x })} />
         <EksikSatiri eylem="Belge yüklenemez" eksik={[!k.belge && 'Kural veya Tarife Belgesi'].filter((x): x is string => Boolean(x))} /><button className="btn2 birincil" disabled={!k.belge} onClick={() => void yap(() => istek('/tesis-portal/kayit', k), 'Belgeniz kaydedildi.')}>Yükle</button>
-      </details>
-    </>
+      </> },
+      ]} />
+    </DisAnaKabi>
   );
 }
 
@@ -476,18 +479,18 @@ export function TedarikciAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' |
   const duzT = v.talepler.filter((t) => t.durum === 'Yanıtlandı' && new Date(t.son_zaman).getTime() > Date.now());
   // YG-1577; F5-D1: ana ekranın ilk kutusu kabulünüzü bekleyen siparişlerdir; Siparişler ve Teklifler ayrı menü değildir (eski bağlantılar tam listeyi açar).
   const gorunenS = bolum === 'ana' ? v.siparisler.filter((s) => s.statu === 'Verildi' && !s.tedarikci_kabul) : v.siparisler;
-  // YG-1577: kabul edilmiş, sevki yapılmamış ve teslimi 7 gün içinde olan siparişler
-  const bugun = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' }); const sinir = new Date(Date.now() + 7 * 86_400_000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
+  // YG-1577, K28: sevk bekleyen siparişler teslim tarihine göre sıralanır; tarihi geçen sevk Sıradaki İşiniz'de acil satırdır.
+  const bugun = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
   const teslimT = (s: TedarikciV['siparisler'][number]) => String(s.tedarikci_teslim_tarihi ?? s.teslim_tarihi);
   // EKSD-11 (CEO 22.12.2026): sevk edilmiş, faturası henüz girilmemiş sipariş bekleyen iştir (Fatura Gönderiniz); Sıradaki Adım ve Bekleyen İşlerim aynı listeden okur.
   const faturaS = v.siparisler.filter((s) => s.tedarikci_kabul === 'Kabul' && s.sevk_var && !['Kapandı', 'İptal'].includes(s.statu) && !v.faturalar.some((f) => f.siparis_no === s.siparis_no));
-  const yaklasan = v.siparisler.filter((s) => s.tedarikci_kabul && !s.sevk_var && !['Teslim Alındı', 'Kapandı', 'İptal'].includes(s.statu) && (s.tedarikci_teslim_tarihi ?? s.teslim_tarihi) && (s.tedarikci_teslim_tarihi ?? s.teslim_tarihi)! <= sinir).sort((a, c) => teslimT(a).localeCompare(teslimT(c)));
+  // K28: yaklaşan sevkler Sevk Bekleyen Siparişler listesinde teslim tarihine göre sıralıdır (sevkS).
   const teklifKart = (t: TedarikciV['talepler'][number]) => (
     <div className="soru" id={`tt-${t.kimlik}`} key={t.kimlik}>
       <span><b className="koyu">{t.talep_no}</b> <SonTarih zaman={t.son_zaman} kucuk /></span>
       {t.durum === 'Yanıtlandı' && <Aciklama>Teklifinizi gönderdiniz. Yanıt son zamanına kadar fiyatı veya teslim süresini düzeltip yeniden gönderebilirsiniz; yeni değerler öncekinin yerine geçer.</Aciklama>}
       {t.kalemler.map((k) => { const a = fy[k.kimlik] ?? { fiyat: k.birim_fiyat_eur != null ? String(k.birim_fiyat_eur).replace('.', ',') : '', sure: k.teslim_suresi_gun != null ? String(k.teslim_suresi_gun) : '' }; return <div key={k.kimlik}><div>{k.urun_tanimi}{k.uretici_parca_no ? ` · ${k.uretici_parca_no}` : ''} · {miktar(k.miktar)} {k.birim}</div><div className="iki-tarih"><div><label htmlFor={`tf-${k.kimlik}`}>Birim Fiyat (EUR)</label><input id={`tf-${k.kimlik}`} inputMode="decimal" value={a.fiyat} onChange={(e) => setFy({ ...fy, [k.kimlik]: { ...a, fiyat: e.target.value } })} /></div><div><label htmlFor={`ts-${k.kimlik}`}>Teslim Süresi (Gün)</label><input id={`ts-${k.kimlik}`} inputMode="numeric" value={a.sure} onChange={(e) => setFy({ ...fy, [k.kimlik]: { ...a, sure: e.target.value } })} /></div></div></div>; })}
-      <button className="btn2 birincil" onClick={() => void yap(() => istek(`/tedarikci-portal/talep/${t.kimlik}/yanit`, { duzeltme: t.durum === 'Yanıtlandı', kalemler: t.kalemler.map((k) => ({ kimlik: k.kimlik, fiyat: sayi(fy[k.kimlik]?.fiyat ?? (k.birim_fiyat_eur != null ? String(k.birim_fiyat_eur).replace('.', ',') : '')), sure: sayiOku(fy[k.kimlik]?.sure ?? (k.teslim_suresi_gun != null ? String(k.teslim_suresi_gun) : '')) })) }), t.durum === 'Yanıtlandı' ? 'Düzeltilmiş teklifiniz iletildi; geçerlilik 30 gündür.' : 'Teklifiniz iletildi; geçerlilik 30 gündür.')}>{t.durum === 'Yanıtlandı' ? 'Düzeltilmiş Teklifi Gönder' : 'Teklifi Gönder'}</button>
+      <button className="btn2 birincil" onClick={() => void yap(() => istek(`/tedarikci-portal/talep/${t.kimlik}/yanit`, { duzeltme: t.durum === 'Yanıtlandı', kalemler: t.kalemler.map((k) => ({ kimlik: k.kimlik, fiyat: sayi(fy[k.kimlik]?.fiyat ?? (k.birim_fiyat_eur != null ? String(k.birim_fiyat_eur).replace('.', ',') : '')), sure: sayiOku(fy[k.kimlik]?.sure ?? (k.teslim_suresi_gun != null ? String(k.teslim_suresi_gun) : '')) })) }), t.durum === 'Yanıtlandı' ? 'Düzeltilmiş teklifiniz iletildi; geçerlilik 30 gündür.' : 'Teklifiniz iletildi; geçerlilik 30 gündür.')}>{t.durum === 'Yanıtlandı' ? <>Düzeltilmiş Teklifi Gönder</> : <>Teklifi Gönder</>}</button>{/* F5-D1: düğme adı kaynakta düz metin */}
     </div>
   );
   const siparisKart = (s: TedarikciV['siparisler'][number]) => {
@@ -550,29 +553,39 @@ export function TedarikciAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' |
   const digerS = v.siparisler.filter((s) => !SIPARIS_BITTI.includes(s.statu) && !isteki.has(s.kimlik));
   const bitenS = v.siparisler.filter((s) => SIPARIS_BITTI.includes(s.statu) && !isteki.has(s.kimlik));
   const gec = (s: TedarikciV['siparisler'][number]) => Boolean(s.tedarikci_teslim_tarihi ?? s.teslim_tarihi) && teslimT(s) < bugun;
-  const ilkS = kabulS[0]; const ilkT = bekT[0]; const ilkY = yaklasan[0]; const ilkF = faturaS[0];
-  const B = 'Sıradaki Adım'; // T3-219: bütün dış rollerde aynı yönlendirme başlığı
-  const sirada = ilkS ? <SiradakiAdim baslik={B} metin={`${ilkS.siparis_no} siparişi kabulünüzü bekliyor.`} dugme="Siparişi Yanıtla" tikla={() => bolumeGit(`ts-${ilkS.kimlik}`)} />
-    : ilkY && teslimT(ilkY) < bugun ? <SiradakiAdim baslik={B} acil metin={`${ilkY.siparis_no} siparişinin sevki gecikti (Teslim: ${teslimT(ilkY).split('-').reverse().join('.')}). Sevk bilgisini giriniz.`} dugme="Sevk Bildir" tikla={() => bolumeGit(`ts-${ilkY.kimlik}`)} />
-    : ilkT ? <SiradakiAdim baslik={B} metin={`${ilkT.talep_no} teklif talebine fiyat ve teslim süresi bekleniyor.`} dugme="Teklifi Hazırla" tikla={() => bolumeGit(`tt-${ilkT.kimlik}`)} />
-    : ilkF ? <SiradakiAdim baslik={B} metin={`${ilkF.siparis_no} siparişi sevk edildi; faturanızı gönderiniz.`} dugme="Fatura Gönderiniz" tikla={() => bolumeGit(`ts-${ilkF.kimlik}`)} />
-    : ilkY ? <SiradakiAdim baslik={B} metin={`${ilkY.siparis_no} siparişinin sevki yaklaşıyor (Teslim: ${teslimT(ilkY).split('-').reverse().join('.')}).`} dugme="Sevk Bildir" tikla={() => bolumeGit(`ts-${ilkY.kimlik}`)} />
-    : <SiradakiAdim baslik={B} bos metin="Şu an yapmanız gereken bir iş yok. LGM sipariş veya teklif talebi gönderdiğinde burada görünür ve size bildirim gider." />;
+  // K28 (CEO 01.01.2027): dört bölüm. Sıradaki İşiniz: her bekleyen iş tek satırda saygılı rica cümlesiyle; iş kartları (kabul, sevk, teklif, fatura) listenin
+  // altında F5-D1 sırasıyla. İşlerim: açık siparişler (durum ve son durum); Destek; Diğer: gönderilen teklifler, tamamlanan siparişler ve faturalar. Durum Sayıları kaldırıldı.
+  const gun = (x: string) => x.split('-').reverse().join('.');
+  const isler: DisIs[] = ([
+    ...kabulS.map((x) => ({ anahtar: `k-${x.kimlik}`, beklenen: `${x.siparis_no} siparişini incelemenizi ve kabul yanıtınızı iletmenizi rica ederiz.`, dugme: 'Siparişi Yanıtla', tikla: () => bolumeGit(`ts-${x.kimlik}`) })),
+    ...sevkS.map((x) => ({ anahtar: `s-${x.kimlik}`, acil: gec(x), beklenen: gec(x) ? `${x.siparis_no} siparişinin teslim tarihi (${gun(teslimT(x))}) geçti; sevk bilgisini girmenizi rica ederiz.` : `${x.siparis_no} siparişini ${gun(teslimT(x))} tarihine kadar sevk edip sevk bilgisini girmenizi rica ederiz.`, dugme: 'Sevk Bildir', tikla: () => bolumeGit(`ts-${x.kimlik}`) })),
+    ...bekT.map((t) => ({ anahtar: `t-${t.kimlik}`, beklenen: `${t.talep_no} teklif talebine fiyat ve teslim sürenizi ${kadar(t.son_zaman)} iletmenizi rica ederiz.`, dugme: 'Teklifi Hazırla', tikla: () => bolumeGit(`tt-${t.kimlik}`) })),
+    ...faturaS.filter((x) => !sevkS.includes(x)).map((x) => ({ anahtar: `f-${x.kimlik}`, beklenen: `${x.siparis_no} siparişi sevk edildi; faturanızı göndermenizi rica ederiz.`, dugme: 'Fatura Gönder', tikla: () => bolumeGit(`ts-${x.kimlik}`) })),
+  ] as DisIs[]).sort((a, c) => Number(Boolean(c.acil)) - Number(Boolean(a.acil)));
+  const SON: Record<string, string> = { 'Kabul Bekliyor': 'Kabul yanıtınızı rica ederiz.', Kabul: 'Sevk bilginizi bekliyoruz.', 'Sevk Edildi': 'Sevk bildiriminiz alındı; teslim alındığında size bildirilecektir.', 'Kısmi Teslim': 'Kalan miktarın sevkini bekliyoruz.' };
+  const acikS = v.siparisler.filter((x) => !SIPARIS_BITTI.includes(x.statu));
+  const satirlar: DisSatir[] = acikS.map((x) => ({ anahtar: x.kimlik, dosyaNo: x.siparis_no, ust: `Teslim Yeri: ${x.teslim_yeri} · Teslim: ${gun(teslimT(x))}`, durum: siparisDurumu(x), renk: durumRenk(siparisDurumu(x)),
+    cumle: faturaS.includes(x) && !sevkS.includes(x) ? 'Faturanızı göndermenizi rica ederiz.' : SON[siparisDurumu(x)] ?? null, ...(isteki.has(x.kimlik) ? { ac: () => bolumeGit(`ts-${x.kimlik}`) } : {}) }));
   return (
-    <>
-      <h1 className="selam"><span className="selam-hos">Hoş Geldiniz,</span> <span className="selam-ad">{ben.adSoyad}</span></h1><Mesaj />
-      {sirada}
-      {/* EKSD-11: Teklif Talebi sayısı aşağıdaki Teklif Talepleri listesiyle aynı kuraldan (yanıt bekleyen talepler) sayılır. */}
-      <DurumSayilari ogeler={[['Teklif Talebi', bekT.length], ['Açık Sipariş', v.siparisler.filter((x) => !SIPARIS_BITTI.includes(x.statu)).length], ['Ödeme Bekleyen Fatura', v.faturalar.filter((x) => x.odeme_durumu !== 'Ödendi').length]]} />
-      <TedarikciUygunsuzluk yap={yap} />
-      {kabulS.length > 0 && <Blok baslik="Kabulünüzü Bekleyen Siparişler">{kabulS.map(siparisKart)}</Blok>}
-      {sevkS.length > 0 && <Blok baslik="Sevk Bekleyen Siparişler">{sevkS.map((s) => <div key={`s-${s.kimlik}`}>{gec(s) && <div className="hata kart-sol" role="alert">Sevk Gecikti · Teslim: {teslimT(s).split('-').reverse().join('.')}</div>}{siparisKart(s)}</div>)}</Blok>}
-      {bekT.length > 0 && <Blok baslik="Teklif Talepleri">{bekT.map(teklifKart)}</Blok>}
-      {/* T3-132: kısmi teslimde sevk de bekleyen sipariş yalnız Sevk Bekleyen kutusunda görünür (kartta fatura formu da vardır). */}{faturaS.some((x) => !sevkS.includes(x)) && <Blok baslik="Fatura Bekleyen Siparişler">{faturaS.filter((x) => !sevkS.includes(x)).map(siparisKart)}</Blok>}
-      {kabulS.length + sevkS.length + bekT.length + faturaS.length === 0 && <Bos m="Bekleyen işiniz bulunmamaktadır." adim="LGM sipariş veya teklif talebi gönderdiğinde burada görünür ve bildirim alırsınız." />}
-      {digerS.length > 0 && <KapaliBolum b="Diğer Açık Siparişler" sayi={`${digerS.length} Sipariş`}>{digerS.map(siparisKart)}</KapaliBolum>}
-      {bitenS.length > 0 && <KapaliBolum b="Tamamlanan Siparişler" sayi={`${bitenS.length} Sipariş`}>{bitenS.map(siparisKart)}</KapaliBolum>}
-    </>
+    <DisAnaKabi ad={ben.adSoyad}>
+      <Mesaj />
+      <SiradakiIsiniz isler={isler} bos="Şu an yapmanız gereken bir iş yok. LGM sipariş veya teklif talebi gönderdiğinde burada görünür ve size bildirim gönderilir. Teşekkür ederiz."
+        ek={<>
+          <TedarikciUygunsuzluk yap={yap} />
+          {kabulS.length > 0 && <Blok baslik="Kabulünüzü Bekleyen Siparişler">{kabulS.map(siparisKart)}</Blok>}
+          {sevkS.length > 0 && <Blok baslik="Sevk Bekleyen Siparişler">{sevkS.map((s) => <div key={`s-${s.kimlik}`}>{gec(s) && <div className="hata kart-sol" role="alert">Sevk Gecikti · Teslim: {teslimT(s).split('-').reverse().join('.')}</div>}{siparisKart(s)}</div>)}</Blok>}
+          {bekT.length > 0 && <Blok baslik="Teklif Talepleri">{bekT.map(teklifKart)}</Blok>}
+          {/* T3-132: kısmi teslimde sevk de bekleyen sipariş yalnız Sevk Bekleyen kutusunda görünür (kartta fatura formu da vardır). */}{faturaS.some((x) => !sevkS.includes(x)) && <Blok baslik="Fatura Bekleyen Siparişler">{faturaS.filter((x) => !sevkS.includes(x)).map(siparisKart)}</Blok>}
+        </>} />
+      <DosyaListesi baslik="İşlerim" satirlar={satirlar} bos="Açık siparişiniz bulunmuyor. Teklifiniz kabul edilip sipariş gönderildiğinde burada görünür." alt={digerS.length > 0 && <KapaliBolum b="Diğer Açık Siparişler" sayi={`${digerS.length} Sipariş`}>{digerS.map(siparisKart)}</KapaliBolum>} />
+      <DestekBolumu yardim="Sorularınız için 7/24 Destek Hattımızı arayabilirsiniz. Bir siparişle ilgili bilgi için LGM Tedarik Uzmanına da ulaşabilirsiniz." />
+      <DigerBolum ogeler={[
+        duzT.length > 0 && { ad: 'Gönderdiğiniz Teklifler (Son Zamana Kadar Düzeltilebilir)', icerik: <>{duzT.map(teklifKart)}</> },
+        bitenS.length > 0 && { ad: 'Tamamlanan Siparişler', icerik: <>{bitenS.map(siparisKart)}</> },
+        v.faturalar.length > 0 && { ad: 'Faturalarım', icerik: <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Fatura No</th><th className="sut-dar">Sipariş No</th><th className="sut-dar">Tarih</th><th className="tutar">Tutar</th><th className="sut-dar">Vade</th><th className="sut-dar">Ödeme</th></tr></thead>
+          <tbody>{v.faturalar.map((x) => <tr key={x.kimlik}><td data-ad="Fatura No" className="sut-dar"><b>{x.fatura_no}</b></td><td data-ad="Sipariş No" className="sut-dar">{x.siparis_no}</td><td data-ad="Tarih" className="sut-dar">{tarih(x.tarih)}</td><td data-ad="Tutar" className="tutar">{eur(x.tutar_eur)}</td><td data-ad="Vade" className="sut-dar">{tarih(x.vade)}</td><td data-ad="Ödeme" className="sut-dar"><em className={`rozet ${durumRenk(x.odeme_durumu)}`}>{x.odeme_durumu}</em></td></tr>)}</tbody></STablo></div> },
+      ]} />
+    </DisAnaKabi>
   );
 }
 

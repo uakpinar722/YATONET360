@@ -22,7 +22,7 @@ import { AramaSonucu, Dosyalar } from './Dosya';
 import { ErisimTalebi, ErisimVeRol } from './Erisim';
 import { Profilim } from './Hesabim';
 import { SigortaKullaniciKapatma } from './SigortaIhbar';
-import { AcilDurumBolumu, Belgelerim, YatSahibiAna, YeniTalep, YetkilerimSayfasi } from './Portal';
+import { Belgelerim, YatSahibiAna, YeniTalep, YetkilerimSayfasi } from './Portal';
 import { DenetimArama, IhlalBildir, KvkkEkrani } from './Kvkk';
 import { FirmaAna, IdariIslemler, MuhasebeAna, NobetAcil, SigortaAna, SigortaEk2, KurumsalTanim, TedarikciOdemeleri, MaliBolumler, SistemAyarlari, BilgiGuvenligiBT, HukukUyumDenetim, YonetimRaporlar, InsanKaynaklariIdari, MusteriPaydas, DosyaArsivi } from './Ticari';
 import { KarneParametreleri, FirmaSicil } from './Sicil';
@@ -169,7 +169,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
   const nobetAcil = <NobetAcil kisim="hepsi" cizelge={ben.izinler.includes('nobet.hazirla')} izinli={ben.izinler.includes('ihbar.kaydet')} ramakKala={lgm} dosyaAc={(id) => { setAcikDosya(id); git('dosya'); }} />;
   const icerik: Record<Sayfa, ReactNode> = {
     ceodiger: <Bugun ben={ben} veri={veri} hata={hata} yenile={yenile} diger />,
-    ana: ben.grup.startsWith('Bireysel') || ben.grup === 'Kurumsal Müşteri' ? <YatSahibiAna ben={ben} /> : ben.grup === 'İş Birliği Firması' ? <FirmaAna ben={ben} /> /* K27: Destek ve Acil Durum ana ekranın Destek bölümünde */ : ben.grup.startsWith('Broker') ? <><BrokerAna ben={ben} /><AcilDurumBolumu /></> : ben.grup.startsWith('Sigorta') ? <SigortaAna ben={ben} /> /* F5-D2: eksper kendi ekranında; harita sigorta şirketi ekranında (Ticari.tsx) */ : ben.grup.startsWith('Tesis Yetkilisi') ? <><TesisAna ben={ben} /><AcilDurumBolumu /></> : ben.grup === 'Tedarikçi' ? <TedarikciAna ben={ben} /> : ben.roller.some((r) => r.rol_adi === 'Muhasebe Hizmeti') ? <MuhasebeAna ben={ben} veri={veri} ek={<Bugun ben={ben} veri={veri} hata={hata} yenile={yenile} />} /> : mf ? mfEkrani('ana') : bugunSayfasi,
+    ana: ben.grup.startsWith('Bireysel') || ben.grup === 'Kurumsal Müşteri' ? <YatSahibiAna ben={ben} /> : ben.grup === 'İş Birliği Firması' ? <FirmaAna ben={ben} /> /* K27: Destek ve Acil Durum ana ekranın Destek bölümünde */ : ben.grup.startsWith('Broker') ? <BrokerAna ben={ben} /> /* K28: acente ve tesiste de Acil Durum ana ekranın Destek bölümünde */ : ben.grup.startsWith('Sigorta') ? <SigortaAna ben={ben} /> /* F5-D2: eksper kendi ekranında; harita sigorta şirketi ekranında (Ticari.tsx) */ : ben.grup.startsWith('Tesis Yetkilisi') ? <TesisAna ben={ben} /> : ben.grup === 'Tedarikçi' ? <TedarikciAna ben={ben} /> : ben.roller.some((r) => r.rol_adi === 'Muhasebe Hizmeti') ? <MuhasebeAna ben={ben} veri={veri} ek={<Bugun ben={ben} veri={veri} hata={hata} yenile={yenile} />} /> : mf ? mfEkrani('ana') : bugunSayfasi,
     mfteklif: mfEkrani('mfteklif'), // EKS-6: Muhasebe ve Finans sekmeleri
     mfodeme: mfEkrani('mfodeme'),
     mftahsilat: mfEkrani('mftahsilat'),

@@ -776,6 +776,8 @@ export const BOLUM_ACIKLAMA: Record<string, string> = {
   "İşlerim": "Bu bölümde size verilen işler, durumu ve son durum cümlesiyle listelenir. İşi Aç ile açıp sıradaki adımı tamamlayabilirsiniz; tamamlanan işler listenin altındaki kapalı kutudadır.",
   "Destek": "Bu bölümden 7/24 Destek Hattımıza tek dokunuşla ulaşabilirsiniz. Sorunuz bir dosyayla ilgiliyse dosyayı açıp Dosya Yazışması bölümünden de yazabilirsiniz.",
   "Diğer": "Bu bölümde seyrek gereken işler bir arada durur: belgeler, geçmiş kayıtlar, kullanıcılar, yetkiler ve ayarlar. Bir düğmeye dokunduğunuzda ilgili sayfa ya da kutu açılır.",
+  "Yetki Belgeleri": "Bu sayfada yetkili olduğunuz dosyaların yetki belgeleri kapsamı, tek işlem üst limiti, bitiş tarihi ve durumuyla listelenir. İstenen ya da süresi dolan belgeyi ilgili satırdan yükleyebilirsiniz.",
+  "Faturalarım": "Bu bölümde gönderdiğiniz faturalar sipariş no, tutar, vade ve ödeme durumuyla listelenir. Ödeme yapıldığında durum kendiliğinden güncellenir.",
   "Aylık Mutabakat Raporları": "Bu kutuda size gönderilen aylık mutabakat raporları dönem ve durumuyla listelenir. Bir satıra itirazınız varsa itiraz süresi içinde notunuzu yazıp İtiraz Et düğmesini kullanmanızı rica ederiz.",
   "Onaylı Kapsam ve Teklif": "Bu kutuda dosyanızın teklifi, onay durumu ve onaylı iş kapsamı yer alır. Başlıktaki rozet son teklifin durumunu ve genel toplamını gösterir; ayrıntı için kutuyu açabilirsiniz.",
   "Kurtarma İşlerim": "Bu kutuda kurtarma operasyonunuzun iş emri ve sonuç tutanağı bir arada yer alır. Birden çok operasyon varsa önce operasyonu seçmenizi, ardından iş emrini kabul edip sonuç tutanağını kontrole göndermenizi rica ederiz.",

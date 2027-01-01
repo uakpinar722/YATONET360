@@ -125,7 +125,7 @@ import { Bolum, SoruIpucu, Talimat } from './BolumAciklama';
 import { CeoAdinaSaglayici } from './CeoAdina';
 import { dugmeRenk } from './dugmeRenk';
 import { Rozet, type BugunVeri } from './Bugun';
-import { AdimAdim, IlkOn, KapaliBolum, KonuKatla, KonuSayfasi, OturumBaglami, SiradakiAdim, Zorunlu, bekleyenSayilari, bolumeGit, sayfayaGit, useIlkOn, type Adim } from './SiradakiAdim';
+import { AdimAdim, KonuKatla, KonuSayfasi, OturumBaglami, SiradakiAdim, Zorunlu, bekleyenSayilari, bolumeGit, sayfayaGit, useIlkOn, type Adim } from './SiradakiAdim';
 import { GostergelerButce } from './TicariEkran';
 import { DosyaHaritasi, KonumPlani } from './IsGorunumu';
 import { RamakKalaFormu } from './RamakKala';
@@ -2123,7 +2123,7 @@ function TicariOzet({ id }: { id: string }) {
 
 /** YG-1025: Muhasebe Hizmeti ana ekranı: proforma görüntüleme ve fatura no, tarih, kur ve PDF girişi. */
 /** EKS-7 (CEO 19.12.2026): Muhasebe Hizmeti ana sayfası; en üstte tek Sıradaki Adım, proformalar, onay ve görevler kapalı bölümde (bekleyen varsa açık). */
-export function MuhasebeAna({ veri, ek }: { ben?: Ben; veri?: BugunVeri | null; ek?: ReactNode } = {}) {
+export function MuhasebeAna({ ben, veri, ek }: { ben?: Ben; veri?: BugunVeri | null; ek?: ReactNode } = {}) {
   type P = { kimlik: string; proforma_no: string; dosya_no: string; yat_adi?: string | null; muhatap: string; kdv_haric_eur: string; kdv_eur: string; toplam_eur: string; durum: string; fatura_no: string | null; fatura_tarihi: string | null };
   const [l, setL] = useState<P[]>([]); const [m, setM] = useState(''); const [f, setF] = useState<Record<string, { no: string; tarih: string; kur: string; kurTarihi: string; pdf: string; gerekce?: string }>>({});
   const yk = () => istek<P[]>('/muhasebe/proformalar').then(setL).catch((e) => setM(hataIletisi(e)));
@@ -2136,11 +2136,21 @@ export function MuhasebeAna({ veri, ek }: { ben?: Ben; veri?: BugunVeri | null; 
   const digerleri = l.filter((x) => x.durum !== 'Muhasebeye İletildi'); const q = ara.trim().toLocaleLowerCase('tr');
   const bulunan = q ? digerleri.filter((x) => x.dosya_no.toLocaleLowerCase('tr').includes(q) || x.proforma_no.toLocaleLowerCase('tr').includes(q)) : digerleri;
   const formAc = (id: string) => { setForm(id); window.setTimeout(() => bolumeGit(`pf-${id}`), 50); };
-  const sirada = bekleyen[0] ? <SiradakiAdim metin={`${bekleyen[0].proforma_no} (${bekleyen[0].dosya_no}) proformasının fatura bilgisi bekleniyor.`} dugme="Fatura Bilgisini Gir" tikla={() => formAc(bekleyen[0]!.kimlik)} />
-    : isler > 0 ? <SiradakiAdim metin={`Onay ve görevlerinizde bekleyen ${isler} iş var.`} dugme="Onay ve Görevlerime Git" tikla={() => bolumeGit('mh-gorev')} />
-    : <SiradakiAdim bos metin="Şu an fatura bilgisi bekleyen proforma yok. Yeni proforma iletildiğinde burada görünür ve bildirim alırsınız." dugme="Proformalara Git" tikla={() => bolumeGit('mh-proforma')} />;
-  return <>{ek !== undefined && sirada}<h1 id="mh-proforma">Proformalar</h1><DurumSayilari ogeler={[['Fatura Bekleyen Proforma', l.filter((x) => !x.fatura_no).length], ['Faturalanan Proforma', l.filter((x) => x.fatura_no).length]]} /><SonucSatiri m={m} />{l.length === 0 && <Bos m="Muhasebeye iletilen proforma bulunmamaktadır." adim="Proformayı muhasebeye ilettiğinizde fatura bilgisi girişi için burada görünür." />}
-    {bekleyen.length > 0 && <><Bolum b="Fatura Bekleyen Proformalar" /><div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Proforma No</th><th className="sut-dar">Dosya No</th><th>Muhatap</th><th className="tutar">KDV Hariç</th><th className="tutar">KDV</th><th className="tutar">Toplam</th><th className="sut-dar" /></tr></thead>
+  // K28 (CEO 01.01.2027): dış muhasebeci ana ekranı dört bölüm. Sıradaki İşiniz: fatura bilgisi bekleyen proformalar (dosya no yat adıyla, S1-068) ve form
+  // tablosu; Faturalanan Proformalar listesi (ilk 10 ve arama); Destek; Diğer: KDV Tevkifatlı Faturalar ve Onay ve Görevlerim. Durum Sayıları kaldırıldı.
+  const [tumu, setTumu] = useState(false);
+  const isIs: DisIs[] = [
+    ...bekleyen.map((x) => ({ anahtar: x.kimlik, dosyaNo: x.dosya_no, yat: x.yat_adi, yalin: true, beklenen: `${x.proforma_no} proformasının fatura bilgisini girmenizi rica ederiz.`, dugme: 'Fatura Bilgisini Gir', tikla: () => formAc(x.kimlik) })),
+    ...(isler > 0 ? [{ anahtar: 'gorev', beklenen: `Onay ve görevlerinizde bekleyen ${isler} iş bulunuyor; incelemenizi rica ederiz.`, dugme: 'Onay ve Görevlerime Git', tikla: () => bolumeGit('mh-gorev') }] : []),
+  ];
+  const gorunen = tumu || q ? bulunan : bulunan.slice(0, 10);
+  const satirlar: DisSatir[] = gorunen.map((x) => ({ anahtar: x.kimlik, dosyaNo: x.dosya_no, yat: x.yat_adi, ust: `Proforma: ${x.proforma_no} · ${x.muhatap} · ${eur(Number(x.toplam_eur))}`, durum: x.durum, renk: durumRenk(x.durum),
+    cumle: x.fatura_no ? `Fatura No: ${x.fatura_no}${x.fatura_tarihi ? ` · ${tarih(x.fatura_tarihi)}` : ''}` : null, ek: onaydaMi(x.durum) ? <OnayBekleyen kimlik={x.kimlik} /> : null }));
+  const gorevKutusu = ek !== undefined && <details id="mh-gorev" open={isler > 0 || undefined}><summary>Onay ve Görevlerim</summary><Talimat b="Onay ve Görevlerim" />{ek}</details>;
+  return <DisAnaKabi ad={ben?.adSoyad ?? ''}>
+    <SonucSatiri m={m} />
+    <SiradakiIsiniz isler={isIs} bos="Şu an fatura bilgisi bekleyen bir proforma bulunmuyor. LGM proforma ilettiğinde fatura bilgisi girişi için burada görünür ve size bildirim gönderilir. Teşekkür ederiz."
+      ek={<>{bekleyen.length > 0 && <><Bolum b="Fatura Bekleyen Proformalar" /><div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Proforma No</th><th className="sut-dar">Dosya No</th><th>Muhatap</th><th className="tutar">KDV Hariç</th><th className="tutar">KDV</th><th className="tutar">Toplam</th><th className="sut-dar" /></tr></thead>
     <tbody>{bekleyen.map((x) => { const v = al(x.kimlik); return <Fragment key={x.kimlik}><tr id={`pf-${x.kimlik}`}><td data-ad="Proforma No" className="sut-dar"><b>{x.proforma_no}</b></td><td data-ad="Dosya No" className="sut-dar">{dosyaEt(x.dosya_no, x.yat_adi)}</td><td data-ad="Muhatap">{x.muhatap}</td><td data-ad="KDV Hariç" className="tutar">{eur(Number(x.kdv_haric_eur))}</td><td data-ad="KDV" className="tutar">{eur(Number(x.kdv_eur))}</td><td data-ad="Toplam" className="tutar">{eur(Number(x.toplam_eur))}</td>
       <td className="sut-dar sag-hiza"><button type="button" className={`btn2 kucuk ${form === x.kimlik ? 'git' : 'birincil'}`} onClick={() => setForm(form === x.kimlik ? null : x.kimlik)}>{form === x.kimlik ? 'Formu Kapat' : 'Fatura Bilgisini Gir'}</button></td></tr>
       {form === x.kimlik && <tr><td colSpan={7}>
@@ -2150,10 +2160,13 @@ export function MuhasebeAna({ veri, ek }: { ben?: Ben; veri?: BugunVeri | null; 
         <label htmlFor={`mh-p-${x.kimlik}`}>Fatura PDF</label><input id={`mh-p-${x.kimlik}`} type="file" accept=".pdf" onChange={(e) => { const d = e.target.files?.[0]; if (d) void belgeYukle(d, 'Müşteri Faturası', x.kimlik).then((b) => yaz(x.kimlik, 'pdf', b)).catch((h) => setM(hataIletisi(h))); }} />
         <EksikSatiri eylem="Fatura bilgisi kaydedilemez" eksik={[!v.no.trim() && 'Fatura No', !v.tarih && 'Fatura Tarihi', !v.pdf && 'Fatura PDF'].filter((x): x is string => Boolean(x))} /><button className="btn2 kucuk birincil" disabled={!v.no.trim() || !v.tarih || !v.pdf} onClick={() => void istek(`/fatura/${x.kimlik}/bilgi`, { no: v.no, tarih: v.tarih, kur: v.kur ? sayiOku(v.kur, false) : undefined, kurTarihi: v.kurTarihi || undefined, kurGerekcesi: v.gerekce?.trim() || undefined, pdf: v.pdf }).then(() => { setM('Fatura bilgisi kaydedildi.'); setForm(null); return yk(); }).catch((h) => setM(hataIletisi(h)))}>Fatura Bilgisini Kaydet</button>
       </td></tr>}</Fragment>; })}</tbody></STablo></div></>}
-    {digerleri.length > 0 && <KapaliBolum b="Faturalanan Proformalar" sayi={`${digerleri.length} Kayıt`}>
-      {digerleri.length > 10 && <div className="ozet bugun-ara"><label htmlFor="mh-ara">Dosya No veya Proforma No ile Ara</label><input id="mh-ara" value={ara} onChange={(e) => setAra(e.target.value)} /></div>}
-      {bulunan.length === 0 ? <div className="not">Aramanıza uyan proforma bulunmamaktadır.<div className="ilk-adim">İlk adım: Dosya veya proforma numarasını kontrol edip yeniden arayınız.</div></div> : <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Proforma No</th><th className="sut-dar">Dosya No</th><th>Muhatap</th><th className="tutar">Toplam</th><th className="sut-dar">Fatura No</th><th className="sut-dar">Fatura Tarihi</th><th className="sut-dar">Durum</th></tr></thead>
-      <tbody><IlkOn key={q} l={bulunan} sutun={7} ciz={(x) => <tr key={x.kimlik}><td data-ad="Proforma No" className="sut-dar"><b>{x.proforma_no}</b></td><td data-ad="Dosya No" className="sut-dar">{dosyaEt(x.dosya_no, x.yat_adi)}</td><td data-ad="Muhatap">{x.muhatap}</td><td data-ad="Toplam" className="tutar">{eur(Number(x.toplam_eur))}</td><td data-ad="Fatura No" className="sut-dar">{x.fatura_no || '—'}</td><td data-ad="Fatura Tarihi" className="sut-dar">{x.fatura_tarihi ? tarih(x.fatura_tarihi) : '—'}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em>{onaydaMi(x.durum) && <OnayBekleyen kimlik={x.kimlik} />}</td></tr>} /></tbody></STablo></div>}
-    </KapaliBolum>}<TevkifatListesi />
-    {ek !== undefined && <details id="mh-gorev" open={isler > 0 || undefined}><summary>Onay ve Görevlerim</summary><Talimat b="Onay ve Görevlerim" />{ek}</details>}</>;
+        {isler > 0 && gorevKutusu}</>} />
+    <div id="mh-proforma"><DosyaListesi baslik="Faturalanan Proformalar" satirlar={satirlar} bos={digerleri.length ? 'Aramanıza uyan proforma bulunmuyor; dosya veya proforma numarasını kontrol etmenizi rica ederiz.' : 'Henüz faturalanan proforma bulunmuyor. Fatura bilgisini girdiğiniz proformalar burada listelenir.'}
+      alt={digerleri.length > 10 && <><div className="ozet bugun-ara"><label htmlFor="mh-ara">Dosya No veya Proforma No ile Ara</label><input id="mh-ara" value={ara} onChange={(e) => setAra(e.target.value)} /></div>{!q && <button type="button" className="btn2 birincil cerceve" onClick={() => setTumu(!tumu)}>{tumu ? 'İlk 10 Kaydı Göster' : `Tümünü Göster (${digerleri.length})`}</button>}</>} /></div>
+    <DestekBolumu yardim="Sorularınız için 7/24 Destek Hattımızı arayabilirsiniz. Bir proformayla ilgili bilgi için LGM Muhasebe ve Finans Uzmanına da ulaşabilirsiniz." />
+    <DigerBolum ogeler={[
+      { ad: 'KDV Tevkifatlı Faturalar', icerik: <TevkifatListesi /> },
+      isler === 0 && ek !== undefined && { ad: 'Onay ve Görevlerim', icerik: ek },
+    ]} />
+  </DisAnaKabi>;
 }
