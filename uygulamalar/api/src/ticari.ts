@@ -42,6 +42,11 @@ const MFMY = 'Muhasebe ve Finans Uzmanı';
 const gun = (d: Date | string) => new Date(new Date(d).getTime() + 180 * 60_000).toISOString().slice(0, 10);
 
 /** YG-906: sigorta 20.000,00 EUR'ya kadar avans yok, üzerinde %50; bireysel tutardan bağımsız %50; kurumsal %50. Acil/kritikte sigorta ve kurumsalda avans beklenmez. Tutar KDV dahil genel toplamdır. */
+/** K35: iş emrine ilerleme kanıtı olarak yüklenmiş, başka hakedişte kullanılmamış son belge (nihai hakediş kanıtı yerine geçer). */
+export async function sonIlerlemeKaniti(db: Db, isEmri: string): Promise<string | null> {
+  return ((await db.query(`SELECT x.kimlik FROM belge x WHERE x.bag_turu = 'İş Emri' AND x.bag_kimligi::text = $1 AND x.imha_zamani IS NULL AND x.belge_turu = 'İş Emri Kanıtı' AND NOT EXISTS (SELECT 1 FROM hakedis h WHERE h.kanit_belge_ref = x.kimlik AND h.statu <> 'Reddedildi') ORDER BY x.olusturma_zamani DESC LIMIT 1`, [isEmri])).rows[0]?.kimlik as string | undefined) ?? null;
+}
+
 export function avansHesapla(musteri: string, onayliEur: number, kritik: boolean, oran = 50, esik = 20000): number {
   if (musteri !== 'Bireysel Müşteri' && kritik) return 0;
   if (musteri === 'Sigorta Şirketi' && onayliEur <= esik) return 0;
@@ -1250,6 +1255,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     if (!e) return yok(y);
     if (!['Aktif', 'Tamamlandı', 'Kapalı'].includes(e.statu)) return y.code(409).send({ hata: e.statu === 'Durduruldu' ? 'İş durdurulmuşken hakediş gönderilmez; iş yeniden başlatılınca veya tamamlanınca gönderebilirsiniz.' : `Bu iş emrinde hakediş gönderilmez (Durum: ${e.statu}).` }); // T3-111: ekran gizlese de sunucu durumu denetler
     const nihaiIstek = ['Tamamlandı', 'Kapalı'].includes(e.statu); // HKD-1: nihai hakedişte brüt sunucuda kalan tutardır
+    if (nihaiIstek && !g.belge) g.belge = await sonIlerlemeKaniti(b.db, e.kimlik) ?? undefined; // K35: nihai hakedişte ilerlemede yüklenen son kanıt kullanılır, ikinci kez istenmez
     { const eksik = [!g.belge && 'Hakediş Kanıtı', !nihaiIstek && !(Number(g.brut) > 0) && 'Ara Hakediş Brüt (EUR)'].filter((x): x is string => Boolean(x)); if (eksik.length) return y.code(400).send({ hata: `Eksik: ${eksik.join(', ')}.`, eksik }); } // ZOR-1
     if (!(await (await import('./belge.js')).isEmriBelgesiMi(b.db, g.belge, e.kimlik))) return y.code(400).send({ hata: 'Hakediş için Gerçekleşme kanıtını eklemenizi rica ederiz.' }); // DNT-11
     if (e.firma_bedeli_eur === null || e.firma_bedeli_eur === undefined) { // YG-852; OND-09: firma bedeli tanımlayamaz, iş Dosya Sorumlusuna gider

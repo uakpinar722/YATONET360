@@ -1023,7 +1023,8 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     // T3-104: kalem başına kalan miktar ve son ilerleme kayıtları (iade gerekçesiyle) firmaya gösterilir.
     for (const k of kalemler as { aciklama: string; kalan?: number }[]) k.kalan = (await ilerlemeKalani(b.db, e.kimlik, k.aciklama)).kalan;
     const ilerlemeler = (await b.db.query(`SELECT kimlik, aciklama, miktar, zaman, dogrulandi, iade_gerekcesi FROM is_emri_ilerleme WHERE is_emri_ref = $1 ORDER BY zaman DESC LIMIT 20`, [e.kimlik])).rows.map((x) => ({ kimlik: x.kimlik, kalem: x.aciklama, miktar: Number(x.miktar), zaman: x.zaman, durum: x.dogrulandi ? 'Doğrulandı' : x.iade_gerekcesi ? 'İade Edildi' : 'Doğrulama Bekliyor', iadeGerekcesi: x.iade_gerekcesi }));
-    return { ...firmaGorunum(e), kalemler, ilerlemeler, guvenlik, bolgeler, faturaBildirimi, hakedisler, hakedisDurumu, kesifTarihiGerekir, kesifZamani, onKosullar, firmaOnKosul: e.firma_on_kosul ?? null, acilVarisZamani: e.is_emri_turu === 'AC' ? e.acil_varis_zamani ?? null : undefined }; // OND-07
+    const ilerlemeKaniti = hakedisDurumu?.nihai ? Boolean(await (await import('./ticari.js')).sonIlerlemeKaniti(b.db, e.kimlik)) : false; // K35: nihai hakedişte kanıt ikinci kez istenmez
+    return { ...firmaGorunum(e), kalemler, ilerlemeler, guvenlik, bolgeler, faturaBildirimi, hakedisler, hakedisDurumu, ilerlemeKaniti, kesifTarihiGerekir, kesifZamani, onKosullar, firmaOnKosul: e.firma_on_kosul ?? null, acilVarisZamani: e.is_emri_turu === 'AC' ? e.acil_varis_zamani ?? null : undefined }; // OND-07
   });
 
   // YG-224, YG-325: Kabul / Koşullu Kabul / Çekince / Ret; kabul onay koduyla tek adımda. Sessizlik kabul sayılmaz.
@@ -1329,6 +1330,7 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
       // ve dosya başına bir kez açılır (anahtar eski gönderiminkiyle aynı); teslim tarihi sigortaya bu özetin çift teyidinde gider.
       if (teslimT && (await c.query(`SELECT 1 FROM dosya_sigorta_kaydi WHERE dosya_ref = $1`, [e.dosya_ref])).rowCount) await doganGorevAc(c, 'BLD-02', e.dosya_no, `sigorta:BLD-02:${e.dosya_ref}`);
     }
+    if (sonuc !== 'Bekletilir' && e.is_emri_turu !== 'KN') { const fk = (await c.query(`SELECT kullanici_ref FROM kurulus_kullanici WHERE kurulus_ref = $1`, [e.kurulus_ref])).rows.map((r) => r.kullanici_ref as string); if (fk.length) await bildir(c, { olay: `ise-baslama:${kimlik}`, kullanicilar: fk, baslik: `${e.is_emri_no} · İşe Başlayabilirsiniz`, ozet: `${e.dosya_no}${e.yat_adi ? ` (${e.yat_adi})` : ''}: LGM işe başlamayı onayladı; ilerlemenizi iş emrinden girmenizi rica ederiz.` }); } // K35-Y6: firma bilgilenir, işlemi yapana "İş gitti" iletisi çıkar
     if (sonuc !== 'Bekletilir') await kartlariKapat(c, { tur: ISE_BASLAMA, nesne: kimlik, durum: ['Bekliyor'] }); // T3-135: Bekletilir sonucunda iş Başlangıç Kontrolünde kalır; kart sahibinde açık kalır
   };
 

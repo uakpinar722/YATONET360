@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { basHarfBuyuk } from './Yazim';
 import { DurumSatiri } from './DurumSatiri';
 import { veIle } from './tamamlanacak';
@@ -16,6 +17,10 @@ export type Uslup = 'ic' | 'musteri' | 'ortak';
 export const KULLANICI_USLUBU: { tur: Uslup } = { tur: 'ic' };
 export const uslupBelirle = (grup: string | undefined): Uslup => (!grup || grup === 'LGM İç Rolü' ? 'ic' : /İş Birliği Firması|Tedarikçi|Tesis Yetkilisi/.test(grup) ? 'ortak' : 'musteri');
 
+/** K35-Y3: kullanıcının son alan girişi (eksik satırı gizleme kuralı için). */
+let sonGirdi = 0;
+if (typeof document !== 'undefined') { const g = () => { sonGirdi = Date.now(); }; document.addEventListener('input', g, true); document.addEventListener('change', g, true); }
+
 /** Etiketin yanındaki kırmızı yıldız (required özniteliği verilemeyen alanlar için: belge seçici, liste). */
 export function Zorunlu() { return <span className="zorunlu-yildiz" aria-hidden="true"> *</span>; }
 
@@ -25,7 +30,11 @@ export function Zorunlu() { return <span className="zorunlu-yildiz" aria-hidden=
  * alana götürür. eylem verilmezse "Bu işlem tamamlanamaz" yazılır. Boşsa hiçbir şey çizilmez.
  */
 export function EksikSatiri({ eksik, onek, eylem, alanlar, git, kucuk = true, cipGit = false }: { /** DSB-1 (CEO 31.12.2026): true ise "Eksikleri Tamamla" düğmesi yerine eksik alan çipine basınca o alana gidilir (kapalı Kaydet ile aynı şey iki kez söylenmez). */ cipGit?: boolean; eksik: string[]; /** Eski çağrılar için: "Günü Kapatmak için Eksik" gibi önek eylem yerine kullanılır. */ onek?: string; eylem?: string; alanlar?: EksikAlan[]; git?: () => void; /** Adlar olduğu gibi yazılır (rol adları büyük harfle kalır). */ kucuk?: boolean }) {
-  if (!eksik.length) return null;
+  // K35-Y3: başarılı kayıttan sonra form boşalınca (kullanıcı yazmadan eksik sayısı artınca) satır gizlenir; kullanıcı bir alana yazınca ya da eksik azalınca yeniden görünür.
+  const onceki = useRef(eksik.length); const [gizli, setGizli] = useState(false);
+  useEffect(() => { if (eksik.length > onceki.current && Date.now() - sonGirdi > 600) setGizli(true); else if (eksik.length < onceki.current) setGizli(false); onceki.current = eksik.length; }, [eksik.length]);
+  useEffect(() => { if (!gizli) return undefined; const f = () => setGizli(false); document.addEventListener('input', f, true); document.addEventListener('change', f, true); return () => { document.removeEventListener('input', f, true); document.removeEventListener('change', f, true); }; }, [gizli]);
+  if (!eksik.length || gizli) return null;
   // CEO 31.12.2026: başlık büyük harf kuralıyla (ör. "Öncelik Değiştirilemez: 1 Bilgi Eksik").
   const u = KULLANICI_USLUBU.tur; const bilgi = eksik.length > 1 ? 'bilgileri' : 'bilgiyi';
   const bas = u === 'musteri' ? `Lütfen şu ${bilgi} tamamlamanızı rica ederiz` : u === 'ortak' ? `Lütfen şu ${bilgi} girmenizi rica ederiz` // K32: dış kullanıcıda "Kaydedilemez / Bilgi Eksik" yazılmaz

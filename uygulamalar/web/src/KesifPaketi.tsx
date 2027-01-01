@@ -24,6 +24,9 @@ type Yap = (f: () => Promise<any>, t?: string) => Promise<any>;
 /** FKL-K5 (CEO 28.12.2026): firma yalnız işlem adını, birimini ve fiyat aralığını görür; kod yalnız seçimin kimliğidir, ekranda gösterilmez; branş firmaya gelmez. */
 type KartelaSonuc = { kod: string; islem: string; birim: string; bandAlt: number | null; bandUst: number | null };
 /** KTR-1 (CEO 01.01.2027, karar 54): teklif kalem türleri; her ekranda bu adla ve bu sırayla görünür. */
+/** K35: İstanbul saatine göre bugünün tarihi (YYYY-AA-GG). */
+const bugunTr = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
+
 export const KALEM_TURU = ['Onarım', 'Yenileme', 'Malzeme', 'İşçilik', 'Nakliye', 'Masraf'] as const;
 export type KalemTuru = (typeof KALEM_TURU)[number];
 /** KTR-1: kartela işi seçilince tür kendiliğinden gelir (saatlik iş İşçilik, diğerleri Onarım); firma değiştirebilir. */
@@ -142,7 +145,7 @@ export function KesifPaketiFirma({ isEmri, yap, eski, dosya, adimBildir }: { isE
   const toplam = Math.round(fiyatKalemleri.reduce((a, k) => a + (tutarHesap(k) ?? 0), 0) * 100) / 100;
   // Gönder düğmesi neyin eksik olduğunu yazar.
   const raporEksik = [
-    !f.tarih && 'inceleme tarihi', !f.bulgular.trim() && 'bulgular', !(Number.isInteger(sayiOku(f.sure, false)) && sayiOku(f.sure, false) >= 1) && 'tahmini süre (iş günü)', !f.degerlendirme.trim() && 'firma değerlendirmesi',
+    (f.tarih > bugunTr()) && 'inceleme tarihi (bugünden ileri olamaz)', !f.bulgular.trim() && 'bulgular', !(Number.isInteger(sayiOku(f.sure, false)) && sayiOku(f.sure, false) >= 1) && 'tahmini süre (iş günü)', !f.degerlendirme.trim() && 'firma değerlendirmesi',
     v.resmiSor && !f.resmi && 'resmî / klas onayı sorusu', !kalemler.length && 'en az bir işlem kalemi',
     // DMO-3: kalem eksikleri satır numarasıyla ve tek tek yazılır (API ile aynı dil).
     ...kalemler.flatMap((k, n) => [!k.kartela && kalemEksik(k).aciklama && `${n + 1}. kalemde yapılacak işi yazınız (en az 3 harf)`, !k.kartela && kalemEksik(k).birim && `${n + 1}. kalemde birimi seçiniz`,
@@ -154,7 +157,7 @@ export function KesifPaketiFirma({ isEmri, yap, eski, dosya, adimBildir }: { isE
   const fiyatta = adim === 'fiyat' && raporEksik.length === 0;
   const govde = (k: Kalem, fiyatli: boolean) => ({ ...(k.kartela ? { kartela: k.kartela } : { aciklama: k.aciklama.trim(), birim: k.birim }), miktar: sayiOku(k.miktar, false), ...(fiyatli ? { fiyat: sayiOku(k.fiyat), tur: k.tur ?? 'Onarım' } : {}) });
   const gonder = () => void yap(() => istek(`/firma-portal/is-emri/${isEmri}/kesif-paketi`, {
-    tarih: f.tarih, bulgular: f.bulgular, sure: sayiOku(f.sure, false), degerlendirme: f.degerlendirme, oneriler: f.oneriler.trim() || undefined, resmiOnay: f.resmi ? f.resmi === 'Evet' : undefined, fotograflar: foto,
+    tarih: f.tarih || bugunTr(), bulgular: f.bulgular, sure: sayiOku(f.sure, false), degerlendirme: f.degerlendirme, oneriler: f.oneriler.trim() || undefined, resmiOnay: f.resmi ? f.resmi === 'Evet' : undefined, fotograflar: foto,
     raporKalemleri: kalemler.map((k) => govde(k, false)), kalemler: fiyatKalemleri.map((k) => govde(k, true)),
   }).then((x) => { taslakTemizle(TK); return x; }).then(yukle), 'Teknik Raporunuz ve Fiyat Teklifiniz LGM kontrolüne gönderildi; LGM onayladığında keşif iş emri kendiliğinden tamamlanır.');
   const birimSec = (k: Kalem, n: number, d: (n: number, a: Partial<Kalem>) => void, on: string) => <select aria-label={`${on}${n + 1}. Kalem Birimi`} title="Birim Seçiniz" className={`birim-sec${kalemEksik(k).birim ? ' eksik-alan' : ''}`} aria-invalid={kalemEksik(k).birim} value={k.birim} onChange={(e) => d(n, { birim: e.target.value })}><option value="">Birim Seçiniz</option>{(v.birimler ?? []).map((b) => <option key={b}>{b}</option>)}</select>;
@@ -166,7 +169,7 @@ export function KesifPaketiFirma({ isEmri, yap, eski, dosya, adimBildir }: { isE
     {v.durum === 'İade Edildi' && <div className="uyari" role="alert">{(v.iadeGerekcesi ?? '').startsWith('LGM revize teklif istedi') ? v.iadeGerekcesi : `LGM düzeltme istedi: ${v.iadeGerekcesi}. Düzeltip yeniden gönderiniz.`}</div>}
     <div className="alan-baslik">{fiyatta ? '1. Teknik Rapor ✓ · 2. Fiyat Teklifi' : '1. Teknik Rapor · 2. Fiyat Teklifi'}</div>
     {!fiyatta && <>
-    <div className="yan"><label htmlFor="kp-t">İnceleme Tarihi</label><input id="kp-t" type="date" value={f.tarih} onChange={(e) => setF({ ...f, tarih: e.target.value })} />
+    <div className="yan"><label htmlFor="kp-t">İnceleme Tarihi</label><input id="kp-t" type="date" max={bugunTr()} value={f.tarih || bugunTr()} onChange={(e) => setF({ ...f, tarih: e.target.value })} />{/* K35 (U1-033): bugünden ileri seçilmez; boşsa bugün önerilir */}
       <label htmlFor="kp-s">Tahmini Süre (İş Günü)</label><input id="kp-s" inputMode="numeric" value={f.sure} onChange={(e) => setF({ ...f, sure: e.target.value })} /></div>
     <label htmlFor="kp-b">Bulgular</label><textarea id="kp-b" value={f.bulgular} onChange={(e) => setF({ ...f, bulgular: e.target.value })} />
     <label htmlFor="kp-d">Firma Değerlendirmesi</label><textarea id="kp-d" value={f.degerlendirme} onChange={(e) => setF({ ...f, degerlendirme: e.target.value })} />

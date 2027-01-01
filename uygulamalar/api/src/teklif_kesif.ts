@@ -342,6 +342,7 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
     if (['Kabul Bekliyor', 'Çekinceli', 'İptal', 'Kapalı', 'Yerine Geçti', 'Taslak', 'İç Onayda'].includes(e.statu)) return y.code(409).send({ hata: 'Raporu ve teklifi keşif iş emrini kabul ettikten sonra gönderebilirsiniz.' });
     { const kilit = await ekonomikKilitEngeli(b.db, e.dosya_ref); if (kilit) return y.code(409).send({ hata: kilit }); }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(g.tarih ?? '') || !g.bulgular?.trim() || !g.degerlendirme?.trim()) return y.code(400).send({ hata: 'İnceleme tarihi, bulgular ve firma değerlendirmesini yazmanızı rica ederiz.' });
+    if (g.tarih! > new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' })) return y.code(400).send({ hata: 'İnceleme tarihi bugünden ileri olamaz; lütfen incelemeyi yaptığınız günü giriniz.' }); // K35 (U1-033)
     const sure = sayi(g.sure); if (!Number.isInteger(sure) || sure < 1) return y.code(400).send({ hata: 'Tahmini süreyi iş günü olarak tam sayı yazınız.' });
     const kl = (await b.db.query(`SELECT y.klas_durumu, y.kullanim_amaci FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref WHERE d.kimlik = $1`, [e.dosya_ref])).rows[0];
     if ((kl?.klas_durumu === 'Evet' || kl?.kullanim_amaci === 'Charter') && typeof g.resmiOnay !== 'boolean') return y.code(400).send({ hata: 'İşlemler için resmî / klas onayı gerekip gerekmediğini belirtmenizi rica ederiz.' }); // YG-1441

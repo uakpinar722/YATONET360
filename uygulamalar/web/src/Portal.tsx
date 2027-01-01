@@ -272,6 +272,9 @@ function HasarBildirimi({ bitti }: { bitti: () => void }) {
   // TST-E: gönderilmemiş bildirim, başka sayfaya geçip dönünce yerinde durur.
   const TK = 'portal:hasar'; const [yat, setYat] = useTaslakDurum(TK, 'yat', ''); const [yer, setYer] = useTaslakDurum(TK, 'yer', ''); const [ozet, setOzet] = useTaslakDurum(TK, 'ozet', ''); const [sigorta, setSigorta] = useTaslakDurum(TK, 'sigorta', 'Bilinmiyor'); const [sg, setSg] = useTaslakDurum(TK, 'sg', ''); const [hn, setHn] = useTaslakDurum(TK, 'hn', ''); const [fotolar, setFotolar] = useState<File[]>([]); const [yerElle, setYerElle] = useTaslakDurum(TK, 'yerElle', false); const yerler = useYerAdlari(); // ARM-1
   const [hata, setHata] = useState(''); const [no, setNo] = useState(''); const [tekrar, setTekrar] = useState(false); /* U1-006 */ const [gidiyor, setGidiyor] = useState(false); const [fotoHata, setFotoHata] = useState<string[]>([]);
+  const [yatlar, setYatlar] = useState<{ kimlik: string; ad: string; konum: string | null; sigorta: string | null; sigortaci: string | null; beyan: { mulkiyet: string; takyidat: string[]; lehtar: string } | null }[]>([]); // K35: kayıtlı yatlar
+  useEffect(() => { void istek<typeof yatlar>('/portal/yatlarim').then(setYatlar).catch(() => setYatlar([])); }, []);
+  const yatSec = (id: string) => { const x = yatlar.find((y) => y.kimlik === id); if (!x) { setYat(''); return; } setYat(x.ad); if (x.konum) { setYer(x.konum); setYerElle(!yerler.includes(x.konum)); } if (x.sigorta) setSigorta(x.sigorta); if (x.sigortaci) setSg(x.sigortaci); if (x.beyan) setBey({ ...BOS_BEYAN, ...x.beyan }); };
   const [bey, setBey] = useState<MulkiyetBeyani>(BOS_BEYAN); // SDL-K7: mülkiyet beyanı bildirimle birlikte verilir; ayrı onay adımı açılmaz
   // T3-005: talep oluştuysa fotoğraf hatası olsa da "Bildiriminiz Alındı" ekranına geçilir (taslak silinir, ikinci basış mükerrer talep açmaz); eklenemeyen fotoğraflar orada yazılır.
   const gonder = async (e: FormEvent) => {
@@ -303,6 +306,8 @@ function HasarBildirimi({ bitti }: { bitti: () => void }) {
       <DurumSatiri tur="dikkat" bas={"Bu form acil durumlar için değildir"}>Acil durumda 7/24 Destek Hattını arayınız.</DurumSatiri>
       <SonucSatiri hata={hata} />
       <label htmlFor="h-t">Bildirim Türü</label><select id="h-t" value={tur} onChange={(e) => setTur(e.target.value as 'Hasar' | 'Talep')}><option value="Hasar">Hasar</option><option value="Talep">Bakım veya Diğer Talep</option></select>
+      {yatlar.length > 0 && <><label htmlFor="h-ys">Yatımı Seç <span className="istege-bagli">(İsteğe Bağlı)</span></label><select id="h-ys" value={yatlar.find((x) => x.ad === yat)?.kimlik ?? ''} onChange={(e) => yatSec(e.target.value)}><option value="">Başka bir yat</option>{yatlar.map((x) => <option key={x.kimlik} value={x.kimlik}>{x.ad}</option>)}</select>
+        <Aciklama>Kayıtlı yatınızı seçerseniz yer, sigorta ve mülkiyet bilgileri önceki bildiriminizden dolu gelir; dilerseniz değiştirebilirsiniz.</Aciklama></>}{/* K35 */}
       <div className="yan"><label htmlFor="h-y">Yatın Adı</label><input required id="h-y" value={yat} onChange={(e) => setYat(e.target.value)} />
       <label htmlFor="h-b">Yatın Bulunduğu Yer<span className="zorunlu-yildiz" aria-hidden="true"> *</span></label><ListeKutusu id="h-b" zorunlu secenekler={yerler} sira={yerEslesme} deger={yer} degis={setYer} digerEtiket={DIGER_YER} elle={yerElle} elleDegis={setYerElle} yerTutucu="Marina veya liman adını yazıp seçiniz" elleYerTutucu="Yerin adını yazınız" />{/* TST-17: yat sahibi formunda da konum önerisi */}</div>
       <label htmlFor="h-o">{tur === 'Hasar' ? 'Olay Özeti' : 'Talebinizin Özeti'}</label><textarea required id="h-o" rows={4} value={ozet} onChange={(e) => setOzet(e.target.value)} />

@@ -363,6 +363,16 @@ export function portalYollari(s: FastifyInstance, b: Baglam) {
     const q = String((i.query as { q?: string }).q ?? '').trim(); if (q.length < 2) return [];
     return (await b.db.query(`SELECT d.kimlik, d.dosya_no, y.yat_adi FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref WHERE (${benimDosyalarim}) AND (tr_norm(d.dosya_no) LIKE '%' || tr_norm($2) || '%' OR tr_norm(y.yat_adi) LIKE '%' || tr_norm($2) || '%') ORDER BY d.acilis_tarihi DESC LIMIT 30`, [i.oturum!.kullanici, q])).rows;
   });
+  // K35: yat sahibinin kayıtlı yatları; ihbar formunda "Yatımı Seç" ile yat adı, son bilinen yer, sigorta ve mülkiyet beyanı dolu gelir (kullanıcı değiştirebilir).
+  s.get('/portal/yatlarim', oturumlu, async (i) => {
+    if (i.oturum!.grup === 'LGM İç Rolü') return [];
+    return (await b.db.query(`SELECT y.kimlik, y.yat_adi, y.mulkiyet_turu, y.takyidat, y.lehtar_adi, t.konum, t.sigortaci, t.ihtiyac
+      FROM yat y JOIN taraf s ON s.kimlik = y.yat_sahibi_ref AND s.kullanici_ref = $1
+      LEFT JOIN LATERAL (SELECT coalesce(x.yat_mevcut_konumu, d.konum) konum, x.sigortaci_beyan sigortaci, x.ihtiyac_tanimi ihtiyac FROM talep x LEFT JOIN dosya d ON d.talep_ref = x.kimlik WHERE x.yat_ref = y.kimlik ORDER BY x.olusturma_zamani DESC LIMIT 1) t ON true
+      ORDER BY y.yat_adi LIMIT 50`, [i.oturum!.kullanici])).rows.map((r) => ({ kimlik: r.kimlik, ad: r.yat_adi, konum: r.konum ?? null,
+        sigorta: r.sigortaci ? "Türkiye'de Sigortalı" : (/Sigorta Durumu: ([^·]+)/.exec(String(r.ihtiyac ?? ''))?.[1]?.trim() ?? null), sigortaci: r.sigortaci ?? null,
+        beyan: r.mulkiyet_turu ? { mulkiyet: r.mulkiyet_turu, takyidat: r.takyidat ?? [], lehtar: r.lehtar_adi ?? '' } : null }));
+  });
   s.get('/portal/ana', oturumlu, async (i, y) => {
     const o = i.oturum!; const red = musteri(o.grup, y); if (red) return red;
     const dosyalar = (await b.db.query(`SELECT d.kimlik, d.dosya_no, d.statu, d.asama, d.ilerleme_yuzdesi, d.acilis_tarihi, y.yat_adi, h.ad_soyad AS dosya_sorumlusu FROM dosya d JOIN yat y ON y.kimlik = d.yat_ref LEFT JOIN kullanici_hesabi h ON h.kimlik = d.dosya_sorumlusu_ref WHERE d.birlestirilen_ana_dosya_ref IS NULL AND (${benimDosyalarim}) ORDER BY d.statu = 'Kapalı', d.acilis_tarihi DESC`, [o.kullanici])).rows;

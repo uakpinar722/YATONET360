@@ -17,8 +17,9 @@ export function AnlikMesaj() {
     const gorunur = (el: Element) => { const r = el.getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.bottom <= window.innerHeight; };
     const incele = (el: Element) => {
       if (Date.now() - sonTik > PENCERE_MS || el.closest('.anlik-mesaj, .is-gitti, .is-bildirim')) return;
-      const metin = (el.textContent ?? '').trim(); if (!metin || gorunur(el)) return;
-      setM({ metin, hata: el.getAttribute('role') === 'alert' || el.classList.contains('hata'), uyari: el.classList.contains('uyari'), n: Date.now() }); // TST-39: eksik/uyarı mesajı başarı (yeşil ✔) gibi gösterilmez
+      // U1-002 (K35): metin innerText ile alınır (kalın başlık ile açıklama arasında boşluk kalır); DurumSatiri dikkat ve bilgi satırları başarı (yeşil ✔) gibi gösterilmez.
+      const metin = ((el as HTMLElement).innerText ?? el.textContent ?? '').replace(/s+/g, ' ').trim(); if (!metin || gorunur(el)) return;
+      setM({ metin, hata: el.getAttribute('role') === 'alert' || el.classList.contains('hata') || el.classList.contains('ds-engel'), uyari: el.classList.contains('uyari') || el.classList.contains('ds-dikkat') || el.classList.contains('ds-bilgi'), n: Date.now() }); // TST-39: eksik/uyarı mesajı başarı (yeşil ✔) gibi gösterilmez
     };
     const g = new MutationObserver((l) => {
       for (const k of l) {

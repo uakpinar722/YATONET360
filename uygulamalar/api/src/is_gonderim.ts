@@ -132,7 +132,7 @@ export function isAcikYolu(s: FastifyInstance, b: Baglam) {
   s.post('/is/acik', { preHandler: tamOturumGerekli(b) }, async (i) => {
     // K34: dış kullanıcının Yeni Bildirim kartı ilgili iş ya da onay bitince kalkar. İstemci bildirim kimliklerini sorar; yanıt işi bitenlerdir.
     // İş doğuran bildirimler: yeni iş emri (kabul bekliyor), keşif paketi iadesi, fatura düzenleme bildirimi (firma faturası girilmemiş hakediş),
-    // onay bağlantısı (bekleyen onay), eksper teklif onayı (sigorta onayı yok), teslime hazır (teslim yapılmamış). Diğerleri bilgi bildirimidir, × ile kapanır.
+    // onay bağlantısı (bekleyen onay), eksper teklif onayı (sigorta onayı yok), teslime hazır (teslim yapılmamış). K35-Y5: bilgi bildirimi aynı dosyada daha yeni bir bildirim gelince ya da 24 saat sonra kendiliğinden kalkar.
     const bl = (((i.body ?? {}) as { bildirimler?: unknown }).bildirimler as unknown[] | undefined ?? []).filter((x): x is string => typeof x === 'string' && /^[0-9a-f-]{36}$/i.test(x)).slice(0, 50);
     if (bl.length) {
       return { biten: (await b.db.query(`SELECT n.kimlik FROM bildirim n WHERE n.kimlik = ANY($1::uuid[]) AND n.kullanici_ref = $2 AND (
@@ -141,7 +141,8 @@ export function isAcikYolu(s: FastifyInstance, b: Baglam) {
           OR (n.olay_anahtari LIKE 'bld80:%' AND NOT EXISTS (SELECT 1 FROM hakedis h WHERE h.is_emri_ref::text = split_part(n.olay_anahtari, ':', 3) AND h.statu <> 'Reddedildi' AND h.firma_fatura_no IS NULL))
           OR (n.olay_anahtari LIKE 'onay-bag:%' AND NOT EXISTS (SELECT 1 FROM onay_talebi t WHERE t.kimlik::text = split_part(n.olay_anahtari, ':', 2) AND t.durum = 'Bekliyor' AND t.son_gecerlilik > now()))
           OR (n.olay_anahtari LIKE 'teklif-eksper:%' AND EXISTS (SELECT 1 FROM sigorta_onayi s WHERE s.teklif_ref::text = split_part(n.olay_anahtari, ':', 2)))
-          OR (n.olay_anahtari LIKE 'teslime-hazir:%' AND EXISTS (SELECT 1 FROM dosya d WHERE d.kimlik::text = split_part(n.olay_anahtari, ':', 2) AND d.teslim_tarihi IS NOT NULL)))`, [bl, i.oturum!.kullanici])).rows.map((x) => x.kimlik as string) };
+          OR (n.olay_anahtari LIKE 'teslime-hazir:%' AND EXISTS (SELECT 1 FROM dosya d WHERE d.kimlik::text = split_part(n.olay_anahtari, ':', 2) AND d.teslim_tarihi IS NOT NULL))
+          OR (n.olay_anahtari !~ '^(is-emri|kesif-paketi-iade|bld80|onay-bag|teklif-eksper|teslime-hazir):' AND (n.zaman < now() - interval '24 hours' OR EXISTS (SELECT 1 FROM bildirim m WHERE m.kullanici_ref = n.kullanici_ref AND m.zaman > n.zaman AND substring(m.baslik from 'LGM-[0-9]{4}-[0-9]{2}-[0-9]{4}') = substring(n.baslik from 'LGM-[0-9]{4}-[0-9]{2}-[0-9]{4}')))))`, [bl, i.oturum!.kullanici])).rows.map((x) => x.kimlik as string) };
     }
     const l =(((i.body ?? {}) as { kartlar?: unknown }).kartlar as unknown[] | undefined ?? []).filter((x): x is string => typeof x === 'string' && /^[0-9a-f-]{36}$/i.test(x)).slice(0, 50);
     if (!l.length) return { acik: [] };
