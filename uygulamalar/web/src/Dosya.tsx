@@ -376,7 +376,9 @@ function IhbarEksikFormu({ id, eksik, yenile }: { id: string; eksik: string[]; y
   </div>;
 }
 
-type AcilisEkip = { sec: Record<string, string>; yd: string; ydd: string; kf: string };
+/** YDÖ-1: önerilen değerin formdaki yazımı (binlik ayraçsız, ondalık virgül). */
+const sayiYazTr = (x: number) => String(x).replace('.', ',');
+type AcilisEkip = { sec: Record<string, string>; yd: string; ydd: string; kf: string; /** YDÖ-1 */ ydOneri?: { deger: number; dayanak: string | null; tarih: string; dosyaNo: string } | null };
 type Aday = { kimlik: string; ad_soyad: string; oran: number | null };
 /**
  * SDL-K17 (CEO 31.12.2026): Dosyayı Aç formunda Dosya Ekibi (program dört rol için kapasitesi en uygun kişiyi önerir), Yat Değeri ve Dayanak (yalnız kendini Operasyon
@@ -402,6 +404,7 @@ function AcilisEkipAlani({ id, v, degis, tuBekler, ydGoster, kesifGoster, gizle 
     {tuBekler && <Aciklama>Teknik Uzman, boy ve gövde malzemesi girilince atanır (yukarıdaki Eksik Yat Bilgileri ya da sonra Dosya sayfası).</Aciklama>}
     {ydGoster && <div className="form-uc"><div><label htmlFor="ae-yd">Yat Değeri (EUR) <SoruIpucu metin="Yat değerini dayanağıyla giriniz; değer kesinleşir, keşif iş emri hemen çıkar ve teklif kendiliğinden gönderilebilir. Yat değeri olmadan keşif iş emri ve teklif bekler." etiket="Yat Değeri" /></label><input id="ae-yd" inputMode="decimal" value={v.yd} onChange={(e) => degis({ ...v, yd: e.target.value })} />{v.yd.trim() !== '' && (!(sayiOku(v.yd) > 0) || sayiOku(v.yd) > 1_000_000_000) && <div className="uyari" role="note">{sayiOku(v.yd) > 1_000_000_000 ? 'Yat değeri en çok 1.000.000.000,00 EUR olabilir; lütfen tutarı kontrol ediniz.' : 'Yat değeri sıfırdan büyük olmalıdır; lütfen tutarı kontrol ediniz.'}</div>}{/* U1-012 (K33) */}</div>
       <div><label htmlFor="ae-ydd">Dayanak</label><input id="ae-ydd" value={v.ydd} onChange={(e) => degis({ ...v, ydd: e.target.value })} /></div></div>}
+    {ydGoster && v.ydOneri && v.yd === sayiYazTr(v.ydOneri.deger) && <Aciklama>{`Önceki dosyadan önerildi (${ay(v.ydOneri.dosyaNo)}, ${ay(gunBicim(v.ydOneri.tarih.slice(0, 10)))}). Değiştirebilirsiniz; Dosyayı Aç ile onaylanır.`}</Aciklama>}{/* YDÖ-1 */}
     {kesifGoster && <div className="kesif-firma"><label htmlFor="ae-kf">Keşif Firması <span className="istege-bagli">(İsteğe Bağlı)</span> <SoruIpucu metin="Firmayı seçerseniz ekip atanınca keşif iş emri bu firmaya kendiliğinden gönderilir; Teknik Müdüre bilgi gider ve firma kabul etmeden önce değiştirebilir. Seçmezseniz keşif iş emrini Teknik Müdür çıkarır." etiket="Keşif Firması" /></label>
       <select id="ae-kf" value={v.kf} onChange={(e) => degis({ ...v, kf: e.target.value })}><option value="">Seçilmedi (Teknik Müdür çıkarır)</option>{(kesif?.firmalar ?? []).map((x) => <option key={x.kimlik} value={x.kimlik}>{x.ticari_unvan} · {x.branslar.length ? `${x.branslar.join(', ')}${x.bolge ? '' : ' · Ulusal'}` : 'Branş kaydı yok'}</option>)}</select>
       {kesif && kesif.oneri.length > 0 && <small>Program ihbar metnine göre şu branşları önerdi: {kesif.oneri.join(', ')}.</small>}</div>}
@@ -428,7 +431,7 @@ function IhbarEkrani({ id, geri }: { id: string; geri: (dosya?: string) => void 
   useEffect(() => { void istek<{ deger: string }[]>('/deger-listesi/LST_HIZMET_TURU').then((l) => setHizmetler(l.map((x) => x.deger))).catch(() => setHizmetler([])); }, []);
   const [ekipF, setEkipF] = useState<AcilisEkip>({ sec: {}, yd: '', ydd: '', kf: '' }); const [ekipYok, setEkipYok] = useState(false); const ben = useContext(OturumBaglami)?.kullanici; // SDL-K17
   const [gonderiliyor, setGonderiliyor] = useState(false); const [tahrikBos, setTahrikBos] = useState(false); // THR-1: Diğer seçili ve metin boş
-  const yukle = () => istek<any>(`/ihbar/${id}`).then((x) => { setT(x); setSg((s) => s.ad || s.hasar ? s : { ad: x.sigortaci_beyan ?? '', hasar: x.sigorta_hasar_dosya_no_beyan ?? '', police: '', eposta: '' }); if (x.sigortaci_beyan) setMusteri((m) => (m === 'Bireysel Müşteri' ? 'Sigorta Şirketi' : m)); }).catch((e) => { if (e instanceof ApiHatasi && e.kod === 403) setYetkisiz(true); else setHata(e.message); });
+  const yukle = () => istek<any>(`/ihbar/${id}`).then((x) => { setT(x); if (x.oncekiYatDegeri) setEkipF((e) => (e.yd || e.ydd ? e : { ...e, yd: sayiYazTr(x.oncekiYatDegeri.deger), ydd: x.oncekiYatDegeri.dayanak ?? `Önceki dosya ${x.oncekiYatDegeri.dosyaNo}`, ydOneri: x.oncekiYatDegeri })); /* YDÖ-1 */ setSg((s) => s.ad || s.hasar ? s : { ad: x.sigortaci_beyan ?? '', hasar: x.sigorta_hasar_dosya_no_beyan ?? '', police: '', eposta: '' }); if (x.sigortaci_beyan) setMusteri((m) => (m === 'Bireysel Müşteri' ? 'Sigorta Şirketi' : m)); }).catch((e) => { if (e instanceof ApiHatasi && e.kod === 403) setYetkisiz(true); else setHata(e.message); });
   // K32 (Dosyayı Aç tıklama azaltma): yat sahibi portal hesabından bildirdiyse doğrulama dayanağı ve açılış özeti ihbardan önerilir (kullanıcı değiştirebilir).
   useEffect(() => { if (!t) return; if (t.bildirim_kanali === 'Portal' && t.talep_sahibi_turu === 'Yat Sahibi') setDayanak((x) => x || 'Yat sahibi kendi portal hesabından bildirdi.'); setOzet((x) => x || String(t.ihtiyac_tanimi ?? '').split(' · ')[0]!.slice(0, 300)); }, [t?.kimlik]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { void yukle(); }, [id]);

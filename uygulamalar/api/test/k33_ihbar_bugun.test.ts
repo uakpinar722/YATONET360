@@ -116,3 +116,18 @@ describe('K33: U1-012 yat değeri sınırı', () => {
     expect(yatDegeriSinirHatasi(-450000)).toContain('sıfırdan büyük'); expect(yatDegeriSinirHatasi(999_999_999_999)).toContain('en çok 1.000.000.000,00 EUR'); expect(yatDegeriSinirHatasi(450000)).toBeNull();
   });
 });
+
+describe('K33: YDÖ-1 önceki dosyanın yat değeri önerisi', () => {
+  it('kayıtlı yatta önceki kesin değer ve dayanak Operasyon Müdürüne öneri olarak gelir; yat değerini görmeyen role gelmez; kendiliğinden kaydedilmez', async () => {
+    const d = await o.dosyaAc(); const yat = (await o.sup.query(`SELECT yat_ref FROM dosya WHERE kimlik = $1`, [d.kimlik])).rows[0].yat_ref;
+    await o.sup.query(`INSERT INTO dosya_yat_degeri (dosya_ref, durum, deger_eur, kesinlesme_zamani) VALUES ($1, 'Kesin', 450000, now()) ON CONFLICT (dosya_ref) DO UPDATE SET durum = 'Kesin', deger_eur = 450000, kesinlesme_zamani = now()`, [d.kimlik]);
+    await o.sup.query(`INSERT INTO dosya_yat_degeri_gorusu (dosya_ref, rol, kullanici_ref, deger_eur, dayanak) VALUES ($1, 'Operasyon Müdürü', $2, 450000, 'Ekspertiz') ON CONFLICT (dosya_ref, rol) DO UPDATE SET deger_eur = 450000, dayanak = 'Ekspertiz'`, [d.kimlik, o.K.opm]);
+    const t = await o.ist('POST', '/api/ihbar', await o.gir('ds'), { kanal: 'Telefon', sahibiAdi: 'Kaptan', sahibiTuru: 'Yatın Kaptanı', yetkiDurumu: 'Doğrulandı', telefon: '+905550001111', konum: 'Marmaris', yatDurumu: 'Bağlı', ihtiyac: 'İkinci hasar', yat: { yatId: yat }, cevaplar: {} });
+    expect(t.statusCode, t.body).toBe(200);
+    const om = (await o.ist('GET', `/api/ihbar/${t.json().kimlik}`, await o.gir('opm'))).json();
+    expect(om.oncekiYatDegeri).toMatchObject({ deger: 450000, dayanak: 'Ekspertiz', dosyaNo: d.dosyaNo });
+    expect((await o.ist('GET', `/api/ihbar/${t.json().kimlik}`, await o.gir('ds'))).json().oncekiYatDegeri).toBeNull();
+    const w = (await import('node:fs')).readFileSync((await import('node:path')).join(import.meta.dirname, '..', '..', 'web', 'src', 'Dosya.tsx'), 'utf8');
+    expect(w).toContain('Önceki dosyadan önerildi');
+  });
+});

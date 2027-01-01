@@ -27,6 +27,16 @@ const POLICE = 'Hukuk, Risk ve Uyum Direktörü';
 /** U1-012 (K33): yat değeri sıfırdan büyük ve makul üst sınırın (1.000.000.000,00 EUR; yazım hatası koruması) altında olur. */
 export const YAT_DEGERI_UST = 1_000_000_000;
 export const yatDegeriSinirHatasi = (d: number): string | null => (!(d > 0) ? 'Yat değeri sıfırdan büyük olmalıdır; tutarı kontrol etmenizi rica ederiz.' : d > YAT_DEGERI_UST ? 'Yat değeri en çok 1.000.000.000,00 EUR olabilir; tutarı kontrol etmenizi rica ederiz.' : null);
+/**
+ * YDÖ-1 (CEO 01.01.2027): kayıtlı yatta Dosyayı Aç formuna önceki dosyanın kesin yat değeri ve dayanağı öneri olarak gelir. Değeri yine dosyanın Operasyon Müdürü
+ * (YDG-2: vekili ya da ikizi) Dosyayı Aç ile onaylayarak girer; öneri kendiliğinden kaydedilmez. Yalnız yat değerini görebilen rol sahibine döner.
+ */
+export async function oncekiYatDegeri(db: Db, yat: string): Promise<{ deger: number; dayanak: string | null; tarih: string; dosyaNo: string } | null> {
+  const r = (await db.query(`SELECT v.deger_eur, g.dayanak, v.kesinlesme_zamani, d.dosya_no FROM dosya d JOIN dosya_yat_degeri v ON v.dosya_ref = d.kimlik AND v.durum = 'Kesin'
+      LEFT JOIN dosya_yat_degeri_gorusu g ON g.dosya_ref = d.kimlik AND g.rol = $2 WHERE d.yat_ref = $1 AND v.deger_eur IS NOT NULL ORDER BY v.kesinlesme_zamani DESC NULLS LAST LIMIT 1`, [yat, YAT_DEGERI_ROLU])).rows[0];
+  return r ? { deger: Number(r.deger_eur), dayanak: r.dayanak ?? null, tarih: new Date(r.kesinlesme_zamani).toISOString(), dosyaNo: r.dosya_no } : null;
+}
+export const YAT_DEGERI_GORUR = GORUNUR;
 export async function yatDegeriniGirebilir(db: Db, dosya: string, kullanici: string): Promise<boolean> {
   return (await import('./dosya_rolu.js')).dosyaRolunuTasir(db, dosya, kullanici, YAT_DEGERI_ROLU);
 }

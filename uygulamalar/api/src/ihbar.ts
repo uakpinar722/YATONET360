@@ -501,7 +501,11 @@ export function ihbarYollari(s: FastifyInstance, b: Baglam) {
     // YG-023: olası mükerrer kayıtlar listelenir; birleştirme kullanıcı kararıyladır.
     const adaylar = await mukerrerAdaylari(b.db, t.yat_ref, t.yat_adi);
     // F3 (CEO 26.12.2026): benzer dosya yoksa mükerrerlik sorulmaz; açılışta program kendiliğinden "Mükerrer değil" yazar.
-    return { ...t, adaylar, mukerrerKendiliginden: !t.mukerrerlik_sonucu && adaylar.length === 0 };
+    // YDÖ-1 (CEO 01.01.2027): kayıtlı yatta önceki dosyanın yat değeri öneri olarak; yalnız yat değerini görebilen role (Operasyon Müdürü ve üstü).
+    const ydm = await import('./yat_degeri.js');
+    const ydGorur = Boolean((await b.db.query(`SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol x ON x.kimlik = a.rol_ref WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif' AND x.rol_adi = ANY($2) LIMIT 1`, [i.oturum!.kullanici, ydm.YAT_DEGERI_GORUR])).rowCount);
+    const oncekiYatDegeri = ydGorur ? await ydm.oncekiYatDegeri(b.db, t.yat_ref) : null;
+    return { ...t, adaylar, mukerrerKendiliginden: !t.mukerrerlik_sonucu && adaylar.length === 0, oncekiYatDegeri };
   });
 
   /**
