@@ -6105,3 +6105,38 @@ Lütfen şu {} girmenizi rica ederiz	We kindly ask you to enter the following {}
 Tahsilat henüz gelmedi (yalnız fatura bilgisini kaydet)	Collection has not yet arrived (save invoice information only)	
 Teyit: {} · {} · {} ödendi olarak kaydedilecek (Banka Referansı: {}). Doğruysa Ödendi Olarak Kaydet deyiniz.	Confirmation: {} · {} · {} will be recorded as paid (Bank Reference: {}). If correct, select Mark as Paid.	
 45. gün kararı bekleyen {} dosya var; kararı Operasyon Müdürü Bugün ekranındaki Sıradaki İşlerim listesinde 45. gün kartında verir.	{} files are awaiting the day-45 decision; the Operations Manager makes the decision on the day-45 card in the Next Tasks list on the Today screen.	
+{} aşamasına geçmek için önce tamamlanması gereken		
+{} iş emrinde ilerlemenizi girip iş bitince İş Tamamlandı demenizi rica ederiz.		
+Açılış bekleyen {} ihbar var. Sıradaki: {}		
+Ara (İhbar No, Dosya No veya Yat Adı)		
+Başka bir yat		
+BIRIM_FIYAT_UST) return		
+Birim fiyat en çok 1.000.000,00 EUR olabilir. Lütfen tutarı kontrol ediniz.		
+Evet, Bildir		
+Firma (Tüm Firmalar)		
+Gerçekleşme kanıtı olarak ilerlemede yüklediğiniz son belge kullanılır; dilerseniz başka belge ekleyebilirsiniz.		
+Gerekçeyle iade edildi: {}. Hazırlayana bildirildi.		
+İhbar Alındı Gönderilemedi		
+İş Kimde		
+İzin kaydedildi. Teklif aşamasına geçmek için: {}		
+Karar Seviyesi: Siz ·		
+Kaydedildi: {}.		
+Kayıtlı yatınızı seçerseniz yer, sigorta ve mülkiyet bilgileri önceki bildiriminizden dolu gelir; dilerseniz değiştirebilirsiniz.		
+Keşifsiz teklif için Operasyon Müdürü ya da Teknik Müdür izin verebilir.		
+Keşifsiz Teklife İzin Ver		
+Kontrolünüz kaydedildi: {}. Sıradaki onay makamına gitti.		
+Olay Yöneticisi: Siz ·		
+Onayınız kaydedildi: {}. Sıradaki onay makamına gitti.		
+Onaylandı: {}.		
+Ödeme talimatı onaylandı: {}. Ödeme, Muhasebe ve Finans Uzmanının Ödeme Hazırlığı listesine geçti.		
+Önceki dosya {}		
+Önceki dosyadan önerildi ({}, {}). Değiştirebilirsiniz; Dosyayı Aç ile onaylanır.		
+Örnek: Yat yurt dışında; yerinde keşif yapılamıyor, fotoğraf ve ekspertiz raporuyla teklif hazırlanacak.		
+Reddedildi: {}. Hazırlayana bildirildi.		
+Seçilen branşlarda bu katmanda yetkin firma bulunmamaktadır.		
+Teklifi Görüntüle		
+teklifin {}. kaleminde birim fiyatı kontrol ediniz (en çok 1.000.000,00 EUR)		
+Tekliften Çıkar		
+Teknik Raporda olmayan "{}" kalemini tekliften çıkarınız		
+Yat Bilgisini Tamamla		
+Yatımı Seç		

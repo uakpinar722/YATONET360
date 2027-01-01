@@ -19,11 +19,11 @@ import { STablo, durumRenk } from './SiraliTablo';
 import { dugmeRenk } from './dugmeRenk';
 import { OrtakKararYolu, type OrtakDurum } from './OrtakKarar';
 
-export async function belgeYukle(f: File, bagTuru: string, bagKimligi: string, ek: { tur?: string; belgeTarihi?: string } = {}): Promise<string> {
+export async function belgeYukle(f: File, bagTuru: string, bagKimligi: string, ek: { tur?: string; belgeTarihi?: string; mevcut?: () => void } = {}): Promise<string> {
   const q = new URLSearchParams({ ad: f.name, tur: ek.tur ?? (bagTuru === 'İş Emri' ? 'İş Emri Kanıtı' : 'Dosya Belgesi'), bagTuru, bagKimligi, kaynak: 'Elden', dosya: f.name, ...(ek.belgeTarihi ? { belgeTarihi: ek.belgeTarihi } : {}) });
   const r = await belgeGonder(q, f);
   const j = await r.json().catch(() => ({}));
-  if (!r.ok && r.status === 409 && j.mevcut && j.belge) return j.belge; // TST-08: aynı belge yeniden seçilince var olan sürüm seçilir
+  if (!r.ok && r.status === 409 && j.mevcut && j.belge) { ek.mevcut?.(); return j.belge; } // TST-08; U1-066: kullanıcıya bildirilir: aynı belge yeniden seçilince var olan sürüm seçilir
   if (!r.ok) throw new Error(j.hata ?? 'Yükleme tamamlanamadı.');
   return j.belge;
 }
@@ -38,13 +38,13 @@ export const KRITIK_SINIF: [string, string, string][] = [['K1', 'Genel Sarf', 'r
 export const kritikSinifAdi = (k: string | null | undefined) => KRITIK_SINIF.find((x) => x[0] === k)?.[1] ?? k ?? '—';
 
 export function BelgeSec({ ad, etiket, bagTuru, bagKimligi, deger, sec, kabul = '.pdf,.jpg,.jpeg,.png', tur, belgeTarihi }: { ad: string; /** TST-40: görünen etiket (ad yalnız alan kimliği için) */ etiket?: string; bagTuru: string; bagKimligi: string; deger: string; sec: (x: string) => void; kabul?: string; tur?: string; belgeTarihi?: string }) {
-  const [h, setH] = useState('');
+  const [h, setH] = useState(''); const [mevcut, setMevcut] = useState(false);
   const kimlik = `b-${ad.replace(/\s/g, '')}-${bagKimligi.slice(0, 6)}`;
   return (
     <>
       <label htmlFor={kimlik}>{etiket ?? ad}</label>
-      <input id={kimlik} type="file" accept={kabul} onChange={(e) => { const f = e.target.files?.[0]; if (f) { setH(''); void belgeYukle(f, bagTuru, bagKimligi, { tur, belgeTarihi }).then(sec).catch((x) => setH((x as Error).message)); } }} />
-      {deger && <div className="not">Dosya yüklendi.</div>}
+      <input id={kimlik} type="file" accept={kabul} onChange={(e) => { const f = e.target.files?.[0]; if (f) { setH(''); setMevcut(false); void belgeYukle(f, bagTuru, bagKimligi, { tur, belgeTarihi, mevcut: () => setMevcut(true) }).then(sec).catch((x) => setH((x as Error).message)); } }} />
+      {deger && <div className="not">{mevcut ? 'Bu dosya zaten yüklüydü; yüklü olanı kullandık.' : 'Dosya yüklendi.'}</div>}
       {h && <div className="hata" role="alert">{h}</div>}
     </>
   );

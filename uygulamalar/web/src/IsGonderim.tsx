@@ -126,7 +126,7 @@ export function IsBildirimKartlari({ ben }: { ben: Ben }) {
         {x.dosyaNo && <div className="ib-satir ib-dosya">{dosyaEt(x.dosyaNo, x.yat)}</div>}
         {x.sonTarih && <div className="ib-satir"><SonTarih zaman={x.sonTarih} kucuk /></div>}
         {x.sonTarih ? null : x.digerRol ? <div className="ib-satir">Sizin diğer rolünüz: <b>{x.digerRol}</b></div>
-          : lgm && <div className="ib-satir">Gönderen: {x.gonderen ? [x.gonderen.rol, x.gonderen.ad ? `(${x.gonderen.ad})` : null].filter(Boolean).join(' ') || 'LGM' : 'YATONET 360 (otomatik)'}</div>}
+          : lgm && <div className="ib-satir">Gönderen: {x.gonderen ? [x.gonderen.rol, x.gonderen.ad ? (x.gonderen.rol ? `(${x.gonderen.ad})` : x.gonderen.ad) : null] /* U1-022: rolsüz parantez yazılmaz */.filter(Boolean).join(' ') || 'LGM' : 'YATONET 360 (otomatik)'}</div>}
         <div className="ib-dugme"><button type="button" className="btn2 kucuk birincil" onClick={() => { setAcik(false); if (!lgm) kapat(x.kimlik); /* K34: dış kullanıcıda açılan bildirim görülmüş sayılır */ iseGit(x, lgm); }}>{lgm ? 'İşe Git' : x.isEmri ? 'İş Emrini Aç' : x.dosyaKimlik ? 'Dosyayı Aç' : 'Ana Sayfaya Git'}</button></div>
       </div>)}
       {fazla > 0 && <button type="button" className="btn2 kucuk birincil cerceve ib-fazla" onClick={() => { setAcik(false); window.dispatchEvent(new CustomEvent('sayfa-git', { detail: lgm ? 'ana' : 'bildirim' })); }}>+{fazla} iş daha</button>}

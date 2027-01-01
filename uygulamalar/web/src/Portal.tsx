@@ -10,6 +10,7 @@ import { Bos } from './Bos';
 import { DestekHattiDugmesi } from './DestekHatti';
 import { eur as eurB, guvenliAdres, miktar, sayiOku, tarih, tarihSaat, dosyaEt } from './bicim';
 import { useEffect, useState, type FormEvent } from 'react';
+import { useAyrintiGecmisi } from './ayrintiGecmisi';
 import { belgeGonder, istek, type Ben } from './api';
 import { TaslakNotu, taslakTemizle, useTaslakDurum } from './taslak'; // TST-E
 import { DIGER_YER, useYerAdlari, yerEslesme } from './YerListesi';
@@ -52,6 +53,11 @@ export function YatSahibiAna({ ben, yalnizDosyalar = false }: { ben: Ben; yalniz
   useEffect(() => { void yukle(); void istek<unknown[]>('/portal/yetkililerim').then((l) => setYetkiliSayisi(l.length)).catch(() => {}); void istek<unknown[]>('/portal/toplantilarim').then((l) => setToplantiSayisi(l.length)).catch(() => {}); }, []);
   const anaya = () => { setAcik(null); setAcikTalep(null); setForm(false); setOnay(null); void yukle(); window.scrollTo({ top: 0 }); }; // iş bitince ana ekran ve sıradaki iş
   useDisHedef('dosya', (id) => { setForm(false); setOnay(null); setAcikTalep(null); setAcik(id); window.scrollTo({ top: 0 }); }, !yalnizDosyalar); // K34 (U1-056): bildirim kartı ve arama sonucu dosya özetini doğrudan açar
+  // U1-007: bildirim formu, dosya özeti, onay ve bildirim ayrıntısı tarayıcı geçmişine yazılır; Geri önceki ekrana döner (kancalar erken dönüşten önce).
+  useAyrintiGecmisi('ysForm', form ? 'yeni' : null, () => { setAcik(null); setAcikTalep(null); setOnay(null); setForm(true); }, anaya);
+  useAyrintiGecmisi('ysDosya', acik, (id) => { setForm(false); setOnay(null); setAcikTalep(null); setAcik(id); }, anaya);
+  useAyrintiGecmisi('ysOnay', onay, (id) => { setForm(false); setAcik(null); setAcikTalep(null); setOnay(id); }, anaya);
+  useAyrintiGecmisi('ysTalep', acikTalep, (id) => { setForm(false); setAcik(null); setOnay(null); setAcikTalep(id); }, anaya);
   if (onay) return <OnayEkrani belirtec={onay} gomulu geri={anaya} />;
   if (form) return <HasarBildirimi bitti={anaya} />;
   if (acik) return <DosyaOzeti id={acik} geri={anaya} />;

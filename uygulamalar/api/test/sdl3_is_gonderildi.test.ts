@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { gonderilenler } from '../src/is_gonderim.js';
 import { kartAc } from '../src/is_motoru.js';
+import { izYaz } from '../src/denetim.js';
 import { ortamKur, type Ortam } from './yardimci.js';
 
 /**
@@ -45,5 +46,14 @@ describe('SDL-3 iş kime gitti', () => {
     expect(g).toMatchObject({ rol: 'İdari İşler Uzmanı', kisi: expect.stringContaining('İdari İşler Uzmanı idr'), baslik: 'SDL-3 Kişiye Görev', bende: false });
     const [b] = await gonderilenler(o.db, [id], [], o.K.idr!);
     expect(b).toMatchObject({ bende: true, benimRolum: 'İdari İşler Uzmanı' });
+  });
+
+  it('U1-022: hazırlayanı olmayan kartta gönderen, kartı açan isteğin işlem izindeki kişidir ("otomatik" yazılmaz)', async () => {
+    const id = await kartAc(o.db, { tur: 'Deneme Görevi', kategori: 'gorev', baslik: 'U1-022 Kendiliğinden Açılan', sahipKullanici: o.K.idr });
+    const il = `u1022-${Date.now()}`;
+    await o.sup.query(`UPDATE bildirim SET iliski_kimligi = $2 WHERE is_ref = $1`, [id, il]);
+    await izYaz(o.db, { aktor: o.K.ds!, eylem: 'Deneme İşlemi', sonuc: 'Başarılı', iliski: il });
+    const is = (await o.ist('GET', '/api/is/yeni', await o.gir('idr'))).json().isler.find((x: { kart: string }) => x.kart === id);
+    expect(is).toMatchObject({ gonderen: { rol: 'Dosya Sorumlusu', ad: expect.stringContaining('Dosya Sorumlusu ds') } });
   });
 });
