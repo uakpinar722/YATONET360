@@ -502,6 +502,11 @@ describe('TRF-1 rapor ve teklif kalemleri bağımsız', () => {
     expect((await o.ist('POST', `/api/is-emri/${h.isEmri}/sapma`, tu, { tur: 'Süre', karar: 'Kabul', aciklama: 'x' })).statusCode).toBe(409);
     expect((await o.ist('POST', `/api/is-emri/${h.isEmri}/teshisi-belirsiz`, tu, { deger: true })).statusCode).toBe(409);
   });
+  it('U1-036 (K33): teklifteki kartela işlem kalemi raporda yoksa nazik iletiyle reddedilir', async () => {
+    const h = await hazir();
+    const r = await paketGonder(h.isEmri, [{ kartela: KARTELA, miktar: 2, fiyat: 50 }], { raporKalemleri: [{ aciklama: 'TRF başka iş', birim: 'adet', miktar: 1 }] });
+    expect(r.statusCode).toBe(400); expect(r.json().hata).toContain('Teknik Raporda yok');
+  });
   it('raporda 8, teklifte 23 kalem; iade ve yeniden gönderimde iki liste bağımsız kalır; rapor kalemi boşsa ret; eski istemci (raporKalemleri yok) teklif kalemlerini rapora yazar; 0693 taşıması', async () => {
     const h = await hazir();
     const tr8 = Array.from({ length: 8 }, (_, i) => ({ aciklama: `TRF rapor işi ${i + 1}`, birim: 'adet', miktar: 1 }));

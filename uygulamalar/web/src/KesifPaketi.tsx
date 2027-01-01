@@ -134,6 +134,10 @@ export function KesifPaketiFirma({ isEmri, yap, eski, dosya, adimBildir }: { isE
   const fiyataGec = () => { if (!ftKuruldu) { setFiyatKalemleri(kalemler.map((k) => ({ ...k, tur: k.kartela ? kartelaTuru(k.birim) : 'Onarım' }))); setFtKuruldu(true); setFtKaynak(kalemler.map(anahtar)); } setAdim('fiyat'); };
   // Rapor sonradan değiştiyse teklifte olmayan yeni rapor kalemleri (teklifin üstüne yazılmaz; tek tıkla eklenir).
   const eksikRapor = ftKuruldu ? kalemler.filter((k) => !ftKaynak.includes(anahtar(k)) && !fiyatKalemleri.some((x) => anahtar(x) === anahtar(k))) : [];
+  // U1-036 (K33): teklifteki kartela işlem kalemi Teknik Raporda da olmalı; rapordan çıkarılan kalem için gönderim, tek tıkla tekliften çıkarılana kadar bekler.
+  const raporda = new Set(kalemler.map(anahtar));
+  const rapordanCikan = ftKuruldu ? fiyatKalemleri.filter((k) => k.kartela && isKalemi(k.tur) && !raporda.has(anahtar(k))) : [];
+  const cikanlariCikar = () => setFiyatKalemleri(fiyatKalemleri.filter((k) => !rapordanCikan.includes(k)));
   const eksikleriEkle = () => { setFiyatKalemleri([...fiyatKalemleri, ...eksikRapor.map((k) => ({ ...k, fiyat: '', tur: k.kartela ? kartelaTuru(k.birim) : 'Onarım' as KalemTuru }))]); setFtKaynak(kalemler.map(anahtar)); };
   const toplam = Math.round(fiyatKalemleri.reduce((a, k) => a + (tutarHesap(k) ?? 0), 0) * 100) / 100;
   // Gönder düğmesi neyin eksik olduğunu yazar.
@@ -144,7 +148,7 @@ export function KesifPaketiFirma({ isEmri, yap, eski, dosya, adimBildir }: { isE
     ...kalemler.flatMap((k, n) => [!k.kartela && kalemEksik(k).aciklama && `${n + 1}. kalemde yapılacak işi yazınız (en az 3 harf)`, !k.kartela && kalemEksik(k).birim && `${n + 1}. kalemde birimi seçiniz`,
       kalemEksik(k).miktar && `${n + 1}. kalemde miktarı yazınız`]),
   ].filter(Boolean) as string[];
-  const fiyatEksik = [!fiyatKalemleri.length && 'Fiyat Teklifinde en az bir kalem', ...fiyatKalemleri.flatMap((k, n) => [!k.kartela && kalemEksik(k).aciklama && `teklifin ${n + 1}. kaleminde açıklamayı yazınız`, !k.kartela && kalemEksik(k).birim && `teklifin ${n + 1}. kaleminde birimi seçiniz`,
+  const fiyatEksik = [!fiyatKalemleri.length && 'Fiyat Teklifinde en az bir kalem', ...rapordanCikan.map((k) => `Teknik Raporda olmayan "${k.aciklama}" kalemini tekliften çıkarınız`), ...fiyatKalemleri.flatMap((k, n) => [!k.kartela && kalemEksik(k).aciklama && `teklifin ${n + 1}. kaleminde açıklamayı yazınız`, !k.kartela && kalemEksik(k).birim && `teklifin ${n + 1}. kaleminde birimi seçiniz`,
     kalemEksik(k).miktar && `teklifin ${n + 1}. kaleminde miktarı yazınız`, kalemEksik(k).fiyat && (sayiOku(k.fiyat) > BIRIM_FIYAT_UST ? `teklifin ${n + 1}. kaleminde birim fiyatı kontrol ediniz (en çok 1.000.000,00 EUR)` : `teklifin ${n + 1}. kaleminde birim fiyatı (EUR) yazınız`)])].filter(Boolean) as string[];
   const eksik = [...raporEksik, ...fiyatEksik];
   const fiyatta = adim === 'fiyat' && raporEksik.length === 0;
@@ -185,6 +189,7 @@ export function KesifPaketiFirma({ isEmri, yap, eski, dosya, adimBildir }: { isE
     </>}
     {fiyatta && <>
       <div className="dugmeler"><button type="button" className="btn2 kucuk ertele" onClick={() => setAdim('rapor')}>Teknik Rapora Dön</button></div>
+      {rapordanCikan.length > 0 && <div className="uyari" role="status">Teknik Rapordan çıkardığınız {rapordanCikan.length} kalem Fiyat Teklifinde duruyor. <button type="button" className="btn2 kucuk birincil" onClick={cikanlariCikar}>Tekliften Çıkar</button></div>}
       {eksikRapor.length > 0 && <div className="uyari" role="status">Teknik Rapordaki kalemler değişti; Fiyat Teklifine eklemek istediklerinizi ekleyiniz. <button type="button" className="btn2 kucuk birincil" onClick={eksikleriEkle}>Eksik Kalemleri Ekle</button></div>}
       <IslemAramaKutusu id={`kp-ft-ara-${isEmri}`} etiket="Fiyat Teklifine Kalem Ekle" firmaIsEmri={isEmri} temizle deger={araMetin2} degis={setAraMetin2} sec={(x) => ftEkle({ kod: x.kod, islem: x.islem, birim: x.birim, bandAlt: x.bandAlt ?? null, bandUst: x.bandUst ?? null })} />
       <div className="kp-toplam" role="status">{fiyatKalemleri.length} kalem · Genel Toplam: <b>{eur(toplam)}</b></div>

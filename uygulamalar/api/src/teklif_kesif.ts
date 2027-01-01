@@ -392,6 +392,10 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
       if (!birim) return y.code(400).send({ hata: `Teknik Raporun ${n + 1}. kaleminde birimi seçiniz.` });
       trKalemler.push({ kartela: null, aciklama, birim, miktar: R2(miktar * 1000) / 1000 });
     }
+    // U1-036 (K33): rapor ve teklif tutarlı olur; teklifteki kartela işlem kalemi Teknik Raporda da bulunur (rapordan silinen kalem teklifte kalamaz).
+    // Malzeme, Nakliye, Masraf ve kartela dışı kalemler rapora bağlı değildir (TRF-1).
+    if (trHam) { const rk = new Set(trKalemler.map((k) => k.kartela).filter(Boolean)); const fazla = kalemler.find((k) => k.kartela && !['Malzeme', 'Nakliye', 'Masraf'].includes(k.tur) && !rk.has(k.kartela));
+      if (fazla) return y.code(400).send({ hata: `Fiyat Teklifindeki "${fazla.aciklama}" kalemi Teknik Raporda yok. Lütfen rapora ekleyiniz ya da tekliften çıkarınız.` }); }
     return islem(async (c) => {
       const d = (await c.query(`SELECT dosya_no, oncelik FROM dosya WHERE kimlik = $1 FOR NO KEY UPDATE`, [e.dosya_ref])).rows[0];
       const onceki = await sonPaket(c, 'is_emri_ref', e.kimlik, true);
