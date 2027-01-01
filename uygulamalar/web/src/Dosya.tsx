@@ -194,8 +194,8 @@ export function Dosyalar({ ben, acikDosya, acildi }: { ben: Ben; acikDosya: stri
       {ihbarci && <>
         <Bolum b="Açılış Bekleyen İhbarlar" />
         {ihbarlar.length === 0 ? <Bos m="Bekleyen ihbar bulunmamaktadır." adim="Yeni ihbarı Yeni İhbar düğmesiyle kaydediniz." /> : (
-          <div className="tablo"><STablo className="kartli"><thead><tr><th>Numara</th><th>Yat</th><th>Öncelik</th><th>Durum</th><th>İlk Yanıt</th><th /></tr></thead>
-            <tbody>{ihbarlar.map((t) => <tr key={t.kimlik}><td data-ad="Numara">{t.talep_no}</td><td data-ad="Yat">{t.yat_adi}</td><td data-ad="Öncelik"><Oncelik o={t.oncelik} /></td><td data-ad="Durum">{t.statu}{t.ilk_siniflandirma ? ` · İlk: ${t.ilk_siniflandirma}` : ''}{t.eksik_bilgiler?.length ? ` (Eksik: ${t.eksik_bilgiler.join(', ')})` : ''}</td><td data-ad="İlk Yanıt">{t.ilk_yanit_zamani ? saat(t.ilk_yanit_zamani) : t.ilk_yanit_son ? `Son: ${saat(t.ilk_yanit_son)}` : '—'}</td><td data-ad="İşlem"><button className="btn2 kucuk birincil" onClick={() => setIhbarId(t.kimlik)}>Aç</button></td></tr>)}</tbody>
+          <div className="tablo"><STablo className="kartli"><thead><tr><th>Numara</th><th>Öncelik</th><th>Durum</th><th>İlk Yanıt</th><th /></tr></thead>
+            <tbody>{ihbarlar.map((t) => <tr key={t.kimlik}><td data-ad="Numara">{dosyaEt(t.talep_no, t.yat_adi)}</td><td data-ad="Öncelik"><Oncelik o={t.oncelik} /></td><td data-ad="Durum"><IhbarDurumu t={t} /></td><td data-ad="İlk Yanıt">{t.ilk_yanit_zamani ? saat(t.ilk_yanit_zamani) : t.ilk_yanit_son ? `Son: ${saat(t.ilk_yanit_son)}` : '—'}</td><td data-ad="İşlem"><button className="btn2 kucuk birincil" onClick={() => setIhbarId(t.kimlik)}>Aç</button></td></tr>)}</tbody>
           </STablo></div>
         )}
       </>}
@@ -212,6 +212,24 @@ export function Dosyalar({ ben, acikDosya, acildi }: { ben: Ben; acikDosya: stri
       )}
     </>
   );
+}
+
+/**
+ * K33 (uygulayıcı bildirimi 01.01.2027): açılış bekleyen ihbarın durumu kısa rozetle; eksik bilgiler altında küçük harfle tek satır.
+ * İlk sınıflandırma yalnız Acil ya da İncelemede ise ayrı rozettir (Eksik ve Yeni zaten görünür). "İhbar Alındı gönderilemedi" ayrı kısa uyarı rozetidir.
+ */
+const IHBAR_DURUM_KISA: Record<string, string> = { 'Yeni Talep': 'Yeni', 'Doğrulama Bekliyor': 'Doğrulama Bekliyor', 'Acil Eskalasyon': 'Acil', 'Teknik Ön İnceleme': 'Ön İnceleme' };
+const IHBAR_ILETISIM_EKSIK = 'Yat sahibi iletişim bilgisi (İhbar Alındı gönderilemedi)';
+function IhbarDurumu({ t }: { t: IhbarSatir }) {
+  const eksik = (t.eksik_bilgiler ?? []).map((x) => (x === IHBAR_ILETISIM_EKSIK ? 'yat sahibi iletişim' : x.replace(/\s*\(.*\)$/u, '').toLocaleLowerCase('tr-TR')));
+  const iletisimYok = (t.eksik_bilgiler ?? []).includes(IHBAR_ILETISIM_EKSIK);
+  const kisa = IHBAR_DURUM_KISA[t.statu] ?? t.statu;
+  return <>
+    <span className={`rozet ${kisa === 'Acil' ? 'kirmizi' : kisa === 'Yeni' ? 'mavi' : 'sari'}`}>{kisa}</span>
+    {t.ilk_siniflandirma && ['Acil', 'İncelemede'].includes(t.ilk_siniflandirma) && kisa !== t.ilk_siniflandirma && <> <span className="rozet gri">{t.ilk_siniflandirma}</span></>}
+    {iletisimYok && <> <span className="rozet turuncu">İhbar Alındı Gönderilemedi</span></>}
+    {eksik.length > 0 && <div className="not">Eksik: {eksik.join(', ')}</div>}
+  </>;
 }
 
 /** YG-1467: on soruluk sıra; koşullu sorular kendiliğinden açılır. YG-034: Hayır yeşil, Bilinmiyor sarı, Evet kırmızı. */

@@ -19,7 +19,7 @@ import { KapasiteIstisnaKarar } from './KapasiteIstisnasi';
 import { eur, tarih, tarihSaat, dosyaEt } from './bicim';
 import { Fragment, createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { istek, type Ben } from './api';
-import { kartKarsilastir } from './kartSirasi';
+import { ihbarKartiMi, kartKarsilastir } from './kartSirasi';
 import { DosyaHaritasi, IsListeleri, KonumPlani } from './IsGorunumu';
 import { GozdenGecirmeler } from './YonetimTakip';
 import { GelenIletiler } from './GelenIletiler';
@@ -606,11 +606,14 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
   const kontrol = onayT.length > 0 && onayT.every(mfMakami);
 
   // EKS-2 (CEO 19.12.2026): Sıradaki Adımınız. Sizden beklenen en acil iş tek cümle ve tek düğmeyle; sıra Acil, Onay, İşlem, Süre, Duyuru.
+  const ihbarT = [...islemT, ...gorevT].filter(ihbarKartiMi);
   const sirada: { metin: string; dugme: string; hedef: string; acil?: boolean; kart?: string } | null =
     (ust.devir ?? 0) > 0 ? { metin: 'Size devredilen nöbeti devralmanız bekleniyor. Açık olayları okuyup Devraldım deyiniz.', dugme: 'Nöbet Devrine Git', hedef: 'bugun-isler', acil: true }
     : (ust.cagri ?? 0) > 0 ? { metin: 'Size yükselen nöbet çağrısı var. Arayana dönüp görüşme notunu yazınız.', dugme: 'Çağrıya Git', hedef: 'bugun-isler', acil: true }
     : (ust.olay ?? 0) > 0 ? { metin: 'Olay yöneticisi olduğunuz açık olay var. Bilgilendirilecek makamları bilgilendiriniz.', dugme: 'Olaya Git', hedef: 'bugun-isler', acil: true }
     : acilKartlar.length > 0 ? { metin: `Kritik öncelikli ${acilKartlar.length} işiniz var. Önce bunu sonuçlandırınız: ${ilk(acilKartlar)}`, dugme: 'Acil İşe Git', hedef: 'bugun-isler', acil: true, kart: ilkKart(acilKartlar).kimlik }
+    // K33 (uygulayıcı bildirimi 01.01.2027): açılış bekleyen ihbar, acil işten sonra her işin önündedir.
+    : ihbarT.length > 0 ? { metin: `Açılış bekleyen ${ihbarT.length} ihbar var. Sıradaki: ${ilk(ihbarT)}`, dugme: 'İhbara Git', hedef: 'bugun-isler', kart: ilkKart(ihbarT).kimlik }
     : onayT.length > 0 ? (kontrol ? { metin: `Kontrolünüzü bekleyen ${onayT.length} kayıt var. Sıradaki: ${ilk(onayT)}`, dugme: 'Kontrole Git', hedef: 'bugun-isler', kart: ilkKart(onayT).kimlik } : { metin: `Onayınızı bekleyen ${onayT.length} kayıt var. Sıradaki: ${ilk(onayT)}`, dugme: 'Onaya Git', hedef: 'bugun-isler', kart: ilkKart(onayT).kimlik })
     : islemT.length > 0 ? { metin: `İşleminizi bekleyen ${islemT.length} kayıt var. Sıradaki: ${ilk(islemT)}`, dugme: 'İşleme Git', hedef: 'bugun-isler', kart: ilkKart(islemT).kimlik }
     // EKSD-28 (CEO 22.12.2026): süresi geçmiş iş "Süresi geçen" diye yazılır ve önce gelir. EKSD-26: Teknik Müdürde atama bekleyen dosyalar da Sıradaki Adımınızdadır.

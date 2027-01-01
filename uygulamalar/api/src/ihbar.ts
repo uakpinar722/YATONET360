@@ -489,7 +489,7 @@ export function ihbarYollari(s: FastifyInstance, b: Baglam) {
   s.get('/ihbar', ihbarci, async () => (await b.db.query(
     `SELECT t.kimlik, t.talep_no, t.statu, t.ilk_siniflandirma, t.eksik_bilgiler, t.oncelik, t.ihtiyac_tanimi, t.iletisim_kisileri, t.yat_mevcut_konumu, t.bildirim_alinma_zamani, t.ilk_yanit_zamani, t.talep_sahibi_adi, t.talep_sahibi_turu, y.yat_adi, u.bitis AS ilk_yanit_son
        FROM talep t JOIN yat y ON y.kimlik = t.yat_ref LEFT JOIN dosya_sure u ON u.talep_ref = t.kimlik AND u.tur = 'İlk Yanıt'
-      WHERE t.statu NOT IN ('Dosyaya Dönüştü', 'Birleştirildi', 'Kapsam Dışı / Yönlendirme') ORDER BY array_position(ARRAY['Kritik','Yüksek','Normal','Planlı'], t.oncelik), t.bildirim_alinma_zamani LIMIT 200`)).rows);
+      WHERE ${ACILIS_BEKLEYEN_KOSULU} ORDER BY array_position(ARRAY['Kritik','Yüksek','Normal','Planlı'], t.oncelik), t.bildirim_alinma_zamani LIMIT 200`)).rows);
 
   s.get('/ihbar/:id', ihbarGoren, async (i, y) => {
     const { id } = i.params as { id: string };
@@ -601,6 +601,39 @@ export function ihbarYollari(s: FastifyInstance, b: Baglam) {
       return { tamam: true, dosyaNo: hedef?.dosya_no ?? null };
     } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
   });
+}
+
+/** K33 (uygulayıcı bildirimi 01.01.2027): Dosyalar sayfasının "Açılış Bekleyen İhbarlar" listesiyle aynı koşul (GET /ihbar). */
+export const ACILIS_BEKLEYEN_KOSULU = `t.statu NOT IN ('Dosyaya Dönüştü', 'Birleştirildi', 'Kapsam Dışı / Yönlendirme')`;
+/**
+ * K33 (uygulayıcı bildirimi 01.01.2027): açılış bekleyen her ihbarın Operasyon Müdürünün (ve vekilinin) Bugün'ünde bir açılış kartı olur.
+ * Kartı hiç açılmamış ya da açılmadan kapanmış ihbara kart açılır; kart Operasyon Müdürü ya da Dosya Sorumlusu rolü olmayan birinde kalmışsa
+ * (eski kayıt) Operasyon Müdürüne devredilir. Son zaman İlk Yanıt süresidir. İkinci çalıştırmada 0 döner; zamanlayıcı 5 dakikada bir çalıştırır.
+ */
+export async function ihbarAcilisKartlariTamamla(db: Db0): Promise<number> {
+  const om = await (await import('./makam.js')).rolBirSahibi(db as Pool, await rolId(db, 'Operasyon Müdürü'));
+  if (!om) return 0;
+  let n = 0;
+  const eksik = (await db.query(`SELECT t.kimlik, t.talep_no, t.oncelik, t.ihtiyac_tanimi, t.ilk_siniflandirma, t.eksik_bilgiler FROM talep t
+      WHERE ${ACILIS_BEKLEYEN_KOSULU} AND NOT EXISTS (SELECT 1 FROM is_karti k WHERE k.tur = 'İhbar Açılış Kontrolü' AND k.nesne_kimligi = t.kimlik::text AND k.durum IN ('Bekliyor', 'İade Edildi'))`)).rows;
+  for (const t of eksik) {
+    const son = await ilkYanitSonu(db, t.kimlik);
+    await kartAc(db, { tur: 'İhbar Açılış Kontrolü', kategori: 'gorev', baslik: `${t.talep_no} · Mükerrerlik ve Açılış Kontrolü`, ...(son ? { sonZaman: son } : {}),
+      ozet: [t.ilk_siniflandirma ? `İlk Durum: ${t.ilk_siniflandirma}` : '', t.eksik_bilgiler?.length ? `Eksik Bilgi: ${t.eksik_bilgiler.join(', ')}` : '', `İhtiyaç: ${t.ihtiyac_tanimi ?? ''}`].filter(Boolean).join(' · ').slice(0, 300),
+      oncelik: t.oncelik === 'Kritik' ? 'Kritik' : 'Normal', sahipKullanici: om, nesneTuru: 'Talep', nesneKimligi: t.kimlik });
+    await izYaz(db, { aktor: null, eylem: 'İhbar Açılış Kartı Tamamlandı', kanal: 'Sistem', nesneTuru: 'Talep', nesneKimligi: t.kimlik, gerekce: 'Açılış bekleyen ihbarın açık açılış kartı yoktu; Operasyon Müdürüne açıldı (K33).', sonuc: 'Başarılı' });
+    n++;
+  }
+  const yanlis = (await db.query(`SELECT k.kimlik, k.nesne_kimligi FROM is_karti k JOIN talep t ON t.kimlik::text = k.nesne_kimligi
+      WHERE k.tur = 'İhbar Açılış Kontrolü' AND k.durum = 'Bekliyor' AND ${ACILIS_BEKLEYEN_KOSULU} AND k.sahip_kullanici_ref IS NOT NULL
+        AND NOT EXISTS (SELECT 1 FROM ${ETKIN_ROL_ATAMASI} a JOIN rol r ON r.kimlik = a.rol_ref WHERE a.kullanici_ref = k.sahip_kullanici_ref AND a.atama_durumu = 'Aktif' AND r.rol_adi IN ('Operasyon Müdürü', 'Dosya Sorumlusu'))`)).rows;
+  if (yanlis.length) {
+    const { kartDevret } = await import('./is_motoru.js');
+    await kartDevret(db, { kartlar: yanlis.map((k) => k.kimlik as string), yeniSahip: om, sureYeniden: false });
+    for (const k of yanlis) await izYaz(db, { aktor: null, eylem: 'İhbar Açılış Kartı Devredildi', kanal: 'Sistem', nesneTuru: 'Talep', nesneKimligi: k.nesne_kimligi, gerekce: 'Kart Operasyon Müdürü ya da Dosya Sorumlusu rolü olmayan kişideydi; Operasyon Müdürüne devredildi (K33).', sonuc: 'Başarılı' });
+    n += yanlis.length;
+  }
+  return n;
 }
 
 /** BGN-1 kurulum eşitlemesi: son zamansız açık "Mükerrerlik ve Açılış Kontrolü" kartları, ilk yanıtı verilmemiş ihbarda İlk Yanıt süresinin bitişini alır (ikinci çalıştırmada 0). */
