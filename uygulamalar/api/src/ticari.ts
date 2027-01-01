@@ -919,7 +919,7 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     const satir = [...(await import('./disa_aktarim.js')).csvUstBilgi('KDV Tevkifatlı Faturalar', `Fatura ayı: ${q.ay!.split('-').reverse().join('.')} · KDV durumu: KDV tevkifatlı`), ['Fatura No', 'Fatura Tarihi', 'Dosya No', 'Muhatap', 'KDV Matrahı (EUR)', 'KDV Oranı', 'KDV (EUR)', 'Tevkifat Oranı', 'Tevkifat (EUR)', 'Kur', 'Toplam (TL)', 'KDV (TL)'].map(h).join(';'),
       ...l.map((x) => [x.fatura_no, x.fatura_tarihi.split('-').reverse().join('.'), x.dosya_no, x.muhatap, sayi(x.kdv_matrahi_eur), x.kdv_orani ?? '', sayi(x.kdv_eur), x.tevkifat_orani ?? '', sayi(x.tevkifat_eur), x.kur ?? '', sayi(x.toplam_tl), sayi(x.kdv_tl)].map(h).join(';'))];
     await izYaz(b.db, { aktor: k, oturum: i.oturum!.oturum, eylem: 'KDV İade Dökümü', nesneTuru: 'Rapor', nesneKimligi: `tevkifat:${q.ay}`, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
-    return y.type('text/csv; charset=utf-8').header('Content-Disposition', `attachment; filename="kdv-tevkifat-${q.ay}.csv"`).send('\uFEFF' + satir.join('\r\n'));
+    return y.type('text/csv; charset=utf-8').header('Content-Disposition', `attachment; filename="LGM-KDV-Tevkifatli-Faturalar_${q.ay}.csv"`).send('\uFEFF' + satir.join('\r\n'));
   });
   // YG-892: sigorta şirketi ödemeyi yat sahibine yapacağını bildirince dosya ticari olarak sigortasız işlenir; sonraki proforma, ödeme talebi ve teklif yat sahibine düzenlenir.
   s.post('/dosya/:id/odeme-yat-sahibine', oturumlu, async (i, y) => {

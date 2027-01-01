@@ -536,7 +536,7 @@ export function teslimEkYollari(s: FastifyInstance, b: Baglam) {
       await dosyaAlanYaz(c, id, { teslime_hazir_zamani: null, teslim_son_tarihi: null });
       await kartlariKapat(c, { tur: ['Barınma Gideri', 'Teslim Alınmayan Yat İhtarı', 'Tevdi veya Satış Değerlendirmesi'], nesne: id }, 'Geri Çekildi');
       const pk = (await c.query(`SELECT DISTINCT kullanici_ref FROM dosya_tarafi WHERE dosya_ref = $1 AND aktif AND kullanici_ref IS NOT NULL AND taraf_rolu IN ('Yat Sahibi', 'Yetkili Temsilci')`, [id])).rows.map((r) => r.kullanici_ref as string);
-      if (pk.length && !d.vefat_isareti) await (await import('./bildirim.js')).bildir(c, { olay: `teslime-hazir-geri:${id}:${Date.now()}`, kullanicilar: pk, baslik: `${d.yat_adi} Teslime Hazır Bildirimi Geri Alındı`, ozet: 'Yatınız henüz teslime hazır değildir; önceki bildirimi dikkate almayınız. Hazır olduğunda yeniden bildirilecektir.', oncelik: 'Yüksek' });
+      if (pk.length && !d.vefat_isareti) await (await import('./bildirim.js')).bildir(c, { olay: `teslime-hazir-geri:${id}:${Date.now()}`, kullanicilar: pk, baslik: `${d.yat_adi} Teslime Hazır Bildirimi Geri Alındı`, ozet: 'Yatınız henüz teslime hazır değildir; önceki bildirimimizi dikkate almamanızı rica ederiz. Hazır olduğunda sizi yeniden bilgilendireceğiz, anlayışınız için teşekkür ederiz.' /* DSY-1 üslup */, oncelik: 'Yüksek' });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Teslime Hazır Bildirimi Geri Alındı', nesneTuru: 'Dosya', nesneKimligi: id, eski: { zaman: d.teslime_hazir_zamani, sonTarih: d.teslim_son_tarihi }, gerekce, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
     });
     return { tamam: true };

@@ -355,7 +355,7 @@ export function ikYollari(s: FastifyInstance, b: Baglam) {
     const satir = [['Personel', 'Net Çalışma (Saat)', 'Fazla Çalışma (Saat)', 'Serbest Zaman (Saat)', 'Fazla Çalışma Ücreti (TL)', 'İzin (Gün)', 'Devamsızlık (Gün)'].map(h).join(';'),
       ...oz.map((x) => [h(x.ad_soyad), sayi((x.net ?? 0) / 60), sayi((x.fazla ?? 0) / 60), sayi((x.serbestDakika ?? 0) / 60), sayi(x.fazlaUcretTl ?? 0), String(x.izin ?? 0), String(x.devamsizlik ?? 0)].join(';'))];
     await izYaz(b.db, { aktor: i.oturum!.kullanici, oturum: i.oturum!.oturum, eylem: 'Bordro Dış Aktarım Dosyası', nesneTuru: 'Puantaj', nesneKimligi: ay!, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
-    return y.header('content-type', 'text/csv; charset=utf-8').header('content-disposition', `attachment; filename="puantaj-${ay}.csv"`).send('﻿' + satir.join('\r\n') + '\r\n');
+    return y.header('content-type', 'text/csv; charset=utf-8').header('content-disposition', `attachment; filename="LGM-Puantaj-Bordro_${ay}.csv"`).send('﻿' + satir.join('\r\n') + '\r\n');
   });
   s.post('/puantaj/bordro', oturumlu, async (i, y) => {
     if (!(await ikMi(i.oturum!.kullanici))) return y.code(403).send({ hata: 'Aktarımı İnsan Kaynakları yapar.' });

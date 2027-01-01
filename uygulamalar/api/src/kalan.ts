@@ -811,7 +811,7 @@ export function kalanYollari(s: FastifyInstance, b: Baglam) {
     const h = (x: unknown) => `"${String(x ?? '').replace(/"/g, '""')}"`; const s2 = (n: unknown) => Number(n).toFixed(2).replace('.', ',');
     const satir = [...(await import('./disa_aktarim.js')).csvUstBilgi('Yasal Ayıp ve Rücu Raporu', 'Tüm dosyalar · tüm tarihler'), 'Kayıt;Dosya No;Kayıt No / Firma;Tür / Durum;Tutar (EUR);Kalan (EUR);Tarih', ...ayip.map((a) => ['Yasal Ayıp', a.dosya_no, a.kayit_no, `${a.statu}${a.karar ? ` / ${a.karar}` : ''}`, '', '', a.tarih].map(h).join(';')), ...rucu.map((r) => ['Rücu / Mahsup', r.dosya_no, r.ticari_unvan, `${r.tur} / ${r.statu}`, s2(r.tutar_eur), s2(r.kalan_eur), r.tarih].map(h).join(';'))];
     await izYaz(b.db, { aktor: i.oturum!.kullanici, oturum: i.oturum!.oturum, eylem: 'Yasal Ayıp Raporu Dışa Aktarıldı', nesneTuru: 'Rapor', nesneKimligi: 'yasal-ayip', sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
-    return y.type('text/csv; charset=utf-8').header('Content-Disposition', 'attachment; filename="yasal-ayip-rucu.csv"').send('\uFEFF' + satir.join('\r\n'));
+    return y.type('text/csv; charset=utf-8').header('Content-Disposition', `attachment; filename="LGM-Yasal-Ayip-ve-Rucu-Raporu_${istanbulBugun()}.csv"`).send('\uFEFF' + satir.join('\r\n'));
   });
 
   // YG-1299: Sağlayıcı ve Sözleşme Matrisi; yurt dışında KVKK m.9 dayanağı ve maskeleme kuralı zorunlu.

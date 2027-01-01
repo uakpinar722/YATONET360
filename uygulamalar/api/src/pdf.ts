@@ -7,7 +7,7 @@ import { pdfSeritParcalari, pdfUretimDamgasi } from './uyelik_seridi.js';
 
 const KOK = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 // YG-701 resmî unvan. İletişim ve sicil bilgileri NUM-1 gereği şirket bilgileri (ŞB) kesinleşince parametreden gelir; YG-676 o zaman tamamlanır.
-const UNVAN = 'LİMİT GLOBAL MARINE Denizcilik Onarım ve Teknik Hizmetler Sanayi ve Ticaret Limited Şirketi';
+export const UNVAN = 'LİMİT GLOBAL MARINE Denizcilik Onarım ve Teknik Hizmetler Sanayi ve Ticaret Limited Şirketi';
 /** YG-1750: şirket bilgileri kesinleşene kadar alt bilgide yalnız resmî unvan; web, telefon ve sicil bilgileri sirket_bilgisi'nden girildiğinde eklenir. */
 let altBilgiEki = '';
 export async function sirketAltBilgisiYukle(db: import('pg').Pool | import('pg').PoolClient): Promise<string> {
@@ -15,6 +15,8 @@ export async function sirketAltBilgisiYukle(db: import('pg').Pool | import('pg')
   altBilgiEki = [m.get('web_adresi'), m.get('genel_telefon'), m.get('mersis_no') ? `MERSİS: ${m.get('mersis_no')}` : '', m.get('ticaret_sicil_no') ? `Ticaret Sicil No: ${m.get('ticaret_sicil_no')}` : ''].filter(Boolean).join(' · ');
   return altBilgiEki;
 }
+/** DSY-1: e-posta alt bilgisi de aynı şirket bilgisini kullanır. */
+export const sirketAltBilgisi = () => altBilgiEki;
 
 const ETIKET = {
   tr: { sayfa: 'Sayfa', belgeNo: 'Belge No', dosyaNo: 'Dosya No', tarih: 'Tarih', surum: 'Sürüm', icindekiler: 'İçindekiler', onay: 'YATONET 360 Onay Kaydı', onaylayan: 'Onaylayan', zaman: 'Tarih-Saat', kanal: 'Kanal', kod: 'Onay Kodu', ic: 'İÇ KAYIT · DIŞARIYA GÖNDERİLMEZ' },
