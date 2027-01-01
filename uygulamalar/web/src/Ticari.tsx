@@ -106,7 +106,7 @@ import { Kesinti } from './Kesinti';
 import { FirmaHaritasi } from './FirmaHaritasi';
 import { OperasyonHaritasi } from './OperasyonHaritasi';
 import { KurtarmaIslerimFirma } from './KurtarmaSonuc';
-import { DestekBolumu, DigerBolum, DisAnaKabi, DisGeri, DosyaListesi, SiradakiIsiniz, durumCumlesi, type DisIs, type DisSatir } from './DisAna';
+import { DestekBolumu, DigerBolum, DisAnaKabi, DisGeri, DosyaListesi, SiradakiIsiniz, durumCumlesi, kadar, type DisIs, type DisSatir } from './DisAna';
 import { AcilDugmesi, PortalToplantilar } from './Portal';
 import { ProblemBulgu, VeriEnvanteri, VeriSozlugu } from './VeriUyum';
 import { FisAsliTeslim, MenfaatBildir, MenfaatListesi } from './MenfaatMasraf';
@@ -833,11 +833,28 @@ function FirmaHakedisleri({ l, isEmri, yap }: { l: FirmaHakedis[]; isEmri: strin
   </>;
 }
 
+/** YG-1574, K28: çözüm ortağının bekleyen işi; dosya no ve yat adı ile iş ortağı dilinde tek cümle kurulur. */
+interface FirmaBekleyen { tur: string; baslik: string; isEmri: string | null; son: string | null; acil: boolean; dosyaNo?: string | null; yat?: string | null; isEmriNo?: string | null; tarih?: string | null; ek?: string | null }
+/** K28 (CEO 01.01.2027): "Teknik Rapor ve Fiyat Teklifi: ...-KN02 (Son Tarih: ...)" yerine saygılı rica cümlesi. */
+export function firmaBekleyenCumlesi(x: FirmaBekleyen): string {
+  const son = x.son ? ` ${kadar(x.son)}` : '';
+  switch (x.tur) {
+    case 'Acil İş Emri': return x.ek === 'Kabul Bekliyor' ? `${x.isEmriNo ?? x.baslik} acil iş emrine yanıtınızı${son} iletmenizi rica ederiz.` : `${x.isEmriNo ?? x.baslik} acil iş emri önceliklidir; ilerlemeyi güncel tutmanızı rica ederiz.`;
+    case 'Teknik Rapor ve Fiyat Teklifi': return `Teknik rapor ve fiyat teklifinizi${son} göndermenizi rica ederiz.`;
+    case 'Teknik Rapor ve Fiyat Teklifi (Düzeltme)': return 'İade edilen teknik rapor ve fiyat teklifinizi düzelterek yeniden göndermenizi rica ederiz.';
+    case 'Firma Fiyat Teklifi': return `Fiyat teklifinizi${son} göndermenizi rica ederiz.`;
+    case 'Uygunsuzluk Yanıtı': return `${x.ek ?? x.baslik} uygunsuzluk kaydına yanıtınızı${son} iletmenizi rica ederiz.`;
+    case 'Kapatılmamış Günlük Kayıt': return x.tarih ? `${x.tarih} günlük kaydını kapatmanızı rica ederiz.` : `${x.baslik} günlük kaydını kapatmanızı rica ederiz.`;
+    case 'Fatura Bilgisi': return `${x.ek ?? x.baslik} hakedişi için fatura bilgisini girmenizi rica ederiz.`;
+    default: return `${x.tur}: ${x.baslik}${x.son ? ` (${kadar(x.son)})` : ''}.`;
+  }
+}
+
 export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'isemri' }) {
   // DMO-12 A: firmanın keşif iş emrinde Teknik Rapor / Fiyat Teklifi adımı (adım listesi için).
   const [kpAdim, setKpAdim] = useState<'rapor' | 'fiyat' | 'gonderildi' | 'eski'>('rapor'); const knYeni = (t: string) => t === 'KN' && kpAdim !== 'eski'; // eski akış (paketten önce gönderilmiş rapor) eski adımlarla sürer
   const [l, setL] = useState<IsEmri[] | null>(null); const [ac, setAc] = useState<AcilCagri[]>([]); const [acik, setAcik] = useState<FirmaAyrinti | null>(null); const [kod, setKod] = useState(''); const [not_, setNot_] = useTaslakDurum(acik ? `firma-ie:${acik.kimlik}` : null, 'not_', ''); const [tahmini, setTahmini] = useTaslakDurum(acik ? `firma-ie:${acik.kimlik}` : null, 'tahmini', ''); const [brut, setBrut] = useTaslakDurum(acik ? `firma-ie:${acik.kimlik}` : null, 'brut', ''); const [kalem, setKalem] = useTaslakDurum(acik ? `firma-ie:${acik.kimlik}` : null, 'kalem', ''); const [miktar, setMiktar] = useTaslakDurum(acik ? `firma-ie:${acik.kimlik}` : null, 'miktar', ''); const [belge, setBelge] = useState(''); const [hBelge, setHBelge] = useState(''); /* T3-138: ilerleme kanıtı ile hakediş kanıtı ayrı seçilir */ // TST-E: firma iş emri Yanıt, İlerleme ve Hakediş alanları iş emrine göre taslaklanır
-  const [bek, setBek] = useState<{ tur: string; baslik: string; isEmri: string | null; son: string | null; acil: boolean }[]>([]); // YG-1574
+  const [bek, setBek] = useState<FirmaBekleyen[]>([]); // YG-1574
   const [foto, setFoto] = useState('');
   const [kesifZ, setKesifZ] = useState(''); // F2b: keşif iş emri kabulünde keşif tarihi ve saati
   const [sokum, setSokum] = useState(false); const [sokumNot, setSokumNot] = useState(''); // AÇ-4: keşifte söküm veya numune alma gerekir (isteğe bağlı)
@@ -985,11 +1002,14 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
   const bekIsEmri = new Set(bek.map((x) => x.isEmri).filter(Boolean));
   const isler: DisIs[] = [
     ...ac.map((c) => ({ anahtar: `ac-${c.kimlik}`, acil: true, beklenen: `Acil görev çağrısına (${c.cagri_no}) yanıtınızı rica ederiz: ${c.olay_turu} · ${c.konum}.`, dugme: 'Çağrıyı Yanıtla', tikla: () => bolumeGit('acil-cagri') })),
-    ...bek.map((x, n) => ({ anahtar: `bk-${n}`, acil: x.acil, beklenen: x.tur === 'Fatura Bilgisi' ? `${x.baslik} için fatura bilgisini girmenizi rica ederiz.` : `${x.tur}: ${x.baslik}${x.son ? ` (Son Tarih: ${saat(x.son)})` : ''}.`, dugme: x.isEmri ? 'İş Emrini Aç' : 'İşleme Git', tikla: () => (x.isEmri ? isEmriAc(x.isEmri) : bolumeGit('firma-bekleyen')) })),
-    ...acikIe.filter((e) => e.statu === 'Kabul Bekliyor' && !bekIsEmri.has(e.kimlik)).map((e) => ({ anahtar: `ie-${e.kimlik}`, acil: e.oncelik === 'Kritik', dosyaNo: e.dosyaNo, yat: e.yat, beklenen: `${e.isEmriNo} iş emrine yanıtınızı (kabul veya çekince) rica ederiz.`, dugme: 'İş Emrini Aç', tikla: () => isEmriAc(e.kimlik) })),
+    ...bek.map((x, n) => ({ anahtar: `bk-${n}`, acil: x.acil, dosyaNo: x.dosyaNo, yat: x.yat, yalin: true, beklenen: firmaBekleyenCumlesi(x), dugme: x.isEmri ? 'İş Emrini Aç' : 'İşleme Git', tikla: () => (x.isEmri ? isEmriAc(x.isEmri) : bolumeGit('firma-bekleyen')) })),
+    ...acikIe.filter((e) => e.statu === 'Kabul Bekliyor' && !bekIsEmri.has(e.kimlik)).map((e) => ({ anahtar: `ie-${e.kimlik}`, acil: e.oncelik === 'Kritik', dosyaNo: e.dosyaNo, yat: e.yat, yalin: true, beklenen: `${e.isEmriNo} iş emrine yanıtınızı (kabul veya çekince) iletmenizi rica ederiz.`, dugme: 'İş Emrini Aç', tikla: () => isEmriAc(e.kimlik) })),
+    // K28: İşlerim'de "Hakedişinizi göndermenizi rica ederiz" yazan her iş Sıradaki İşiniz'de de görünür (bekleyen iş iki yerde tutarlı).
+    ...acikIe.filter((e) => e.hakedisBekliyor && !bek.some((x) => x.isEmri === e.kimlik && x.tur === 'Fatura Bilgisi')).map((e) => ({ anahtar: `hk-${e.kimlik}`, dosyaNo: e.dosyaNo, yat: e.yat, yalin: true, beklenen: `${e.isEmriNo} iş emri tamamlandı; hakedişinizi göndermenizi rica ederiz.`, dugme: 'Hakedişi Gönder', tikla: () => isEmriAc(e.kimlik) })),
     ...(rehber ? [{ anahtar: 'rehber', beklenen: 'Portal rehberini okuyup onaylamanızı rica ederiz.', dugme: 'Rehberi Aç', tikla: () => setRehberAcik(true) }] : []),
   ];
-  const SON_DURUM: Record<string, string> = { 'Kabul Bekliyor': 'Yanıtınızı (kabul veya çekince) rica ederiz.', 'Çekinceli': 'Çekinceniz LGM tarafından değerlendiriliyor; sonuç size bildirilecektir.', 'Başlangıç Kontrolünde': 'İşe başlama kontrolü sürüyor; iş başlayınca size bildirilecektir.', 'Aktif': 'İş devam ediyor; ilerlemeyi ve günlük kaydı girmenizi rica ederiz.', 'Durduruldu': 'İş durduruldu; karar size bildirilecektir.' };
+  // K28: son durum cümlesinde rica yalnız Sıradaki İşiniz'de de görünen bekleyen işlerde yazılır (Kabul Bekliyor, hakediş); devam eden iş bilgi cümlesidir.
+  const SON_DURUM: Record<string, string> = { 'Kabul Bekliyor': 'Yanıtınızı (kabul veya çekince) rica ederiz.', 'Çekinceli': 'Çekinceniz LGM tarafından değerlendiriliyor; sonuç size bildirilecektir.', 'Başlangıç Kontrolünde': 'İşe başlama kontrolü sürüyor; iş başlayınca size bildirilecektir.', 'Aktif': 'İş devam ediyor; ilerleme ve günlük kayıtlar bu iş emrinden girilir.', 'Durduruldu': 'İş durduruldu; karar size bildirilecektir.' };
   const sonDurum = (e: IsEmri) => (e.hakedisBekliyor ? 'Hakedişinizi göndermenizi rica ederiz.' : SON_DURUM[e.statu] ?? null);
   const satirlar = (x: IsEmri[]): DisSatir[] => x.map((e) => ({ anahtar: e.kimlik, dosyaNo: e.dosyaNo, yat: e.yat, ust: [`İş Emri: ${e.isEmriNo}`, e.anaIsEmriNo ? `Ana İş Emri: ${e.anaIsEmriNo}` : null, e.oncelik === 'Kritik' ? 'Kritik Öncelik' : null].filter(Boolean).join(' · '), durum: e.statu, renk: e.oncelik === 'Kritik' ? 'kirmizi' : durumRenk(e.statu), cumle: sonDurum(e), ac: () => isEmriAc(e.kimlik) }));
   const kapaliKutu = kapaliIe.length > 0 && <details><summary>Tamamlanan ve Kapanan İş Emirleri ({kapaliIe.length})</summary><Talimat b="Kapanan İş Emirleri" />{tablo(kapaliIe)}</details>;

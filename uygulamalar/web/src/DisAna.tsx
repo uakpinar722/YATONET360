@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Bolum, Talimat } from './BolumAciklama';
 import { DestekHattiDugmesi, destekHattiAl } from './DestekHatti';
 import { STablo } from './SiraliTablo';
-import { dosyaEt } from './bicim';
+import { dosyaEt, tarihSaat } from './bicim';
 
 /**
  * K27 (CEO 01.01.2027): dış kullanıcı ana ekranı dört bölümden oluşur: Sıradaki İşiniz, Dosyalarım (firmada İşlerim), Destek ve Diğer.
@@ -11,9 +11,21 @@ import { dosyaEt } from './bicim';
  */
 
 /** Sıradaki İşiniz listesindeki tek iş: dosya no (yat adıyla), sizden beklenen iş ve tek düğme. */
-export interface DisIs { anahtar: string; dosyaNo?: string | null; yat?: string | null; beklenen: string; dugme: string; tikla: () => void; acil?: boolean }
+export interface DisIs { anahtar: string; dosyaNo?: string | null; yat?: string | null; beklenen: string; dugme: string; tikla: () => void; acil?: boolean; yalin?: boolean }
 
-const isMetni = (x: DisIs) => (x.dosyaNo ? `${dosyaEt(x.dosyaNo, x.yat)} · Sizden beklenen: ${x.beklenen}` : x.beklenen);
+/** yalin: beklenen tam bir rica cümlesidir (çözüm ortağı dili); "Sizden beklenen:" öneki yazılmaz. */
+const isMetni = (x: DisIs) => (x.dosyaNo ? `${dosyaEt(x.dosyaNo, x.yat)} · ${x.yalin ? '' : 'Sizden beklenen: '}${x.beklenen}` : x.beklenen);
+
+/** K28: saatin okunuşuna göre yönelme eki (10:40'a, 12:00'ye, 09:30'a). */
+const SAYI_EKI: Record<number, string> = { 0: 'a', 1: 'e', 2: 'ye', 3: 'e', 4: 'e', 5: 'e', 6: 'ya', 7: 'ye', 8: 'e', 9: 'a', 10: 'a', 20: 'ye', 30: 'a', 40: 'a', 50: 'ye' };
+const sayiEki = (n: number) => (n % 10 ? SAYI_EKI[n % 10] : SAYI_EKI[n]) ?? 'a';
+/** K28: son zaman cümle içinde: "04.01.2027 10:40'a kadar". */
+export function kadar(iso: string) {
+  const t = tarihSaat(iso); const m = /(d{2}):(d{2})$/.exec(t);
+  if (!m) return `${t} tarihine kadar`;
+  const sa = Number(m[1]); const dk = Number(m[2]);
+  return `${t}'${dk ? sayiEki(dk) : sayiEki(sa)} kadar`;
+}
 
 /** 1. Sıradaki İşiniz: en acil iş tek büyük kartta, kalanlar aciliyet sırasıyla kısa listede (her satırda tek düğme). İş yoksa nazik boş durum yazısı. */
 /** bosDugme: iş yokken kartın tek birincil düğmesi (ör. Yeni Talep veya Hasar Bildir). */

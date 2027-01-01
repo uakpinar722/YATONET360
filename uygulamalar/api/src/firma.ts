@@ -960,27 +960,28 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
   s.get('/firma-portal/bekleyenler', oturumlu, async (i, y) => {
     const o = i.oturum!; const f = await firmam(o.kullanici);
     if (!f) return y.code(403).send({ hata: 'Bu sayfa Çözüm Ortağı kullanıcılarına açıktır.' });
-    const l: { tur: string; baslik: string; isEmri: string | null; son: string | null; acil: boolean }[] = [];
-    for (const e of (await b.db.query(`SELECT e.kimlik, e.is_emri_no, e.statu, e.yanit_son FROM is_emri e JOIN dosya d ON d.kimlik = e.dosya_ref WHERE e.kurulus_ref = $1 AND d.oncelik = 'Kritik' AND e.statu IN ('Kabul Bekliyor', 'Başlangıç Kontrolünde', 'Aktif', 'Çekinceli')`, [f])).rows)
-      l.push({ tur: 'Acil İş Emri', baslik: `${e.is_emri_no} · ${e.statu}`, isEmri: e.kimlik, son: e.statu === 'Kabul Bekliyor' ? e.yanit_son : null, acil: true });
-    for (const e of (await b.db.query(`SELECT e.kimlik, e.dosya_ref, e.is_emri_no, e.firma_kabul_zamani, d.oncelik, EXISTS (SELECT 1 FROM firma_teknik_raporu r WHERE r.is_emri_ref = e.kimlik) rapor, EXISTS (SELECT 1 FROM firma_fiyat_teklifi x WHERE x.dosya_ref = e.dosya_ref AND x.kurulus_ref = e.kurulus_ref) fiyat
+    // K28: her satır dosya no ve yat adını da taşır; ekran iş ortağı cümlesini dosya no (yat adı) ile kurar. baslik eski istemciler için korunur.
+    const l: { tur: string; baslik: string; isEmri: string | null; son: string | null; acil: boolean; dosyaNo?: string | null; yat?: string | null; isEmriNo?: string | null; tarih?: string | null; ek?: string | null }[] = [];
+    for (const e of (await b.db.query(`SELECT e.kimlik, e.is_emri_no, e.statu, e.yanit_son, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi FROM is_emri e JOIN dosya d ON d.kimlik = e.dosya_ref WHERE e.kurulus_ref = $1 AND d.oncelik = 'Kritik' AND e.statu IN ('Kabul Bekliyor', 'Başlangıç Kontrolünde', 'Aktif', 'Çekinceli')`, [f])).rows)
+      l.push({ tur: 'Acil İş Emri', baslik: `${e.is_emri_no} · ${e.statu}`, isEmri: e.kimlik, son: e.statu === 'Kabul Bekliyor' ? e.yanit_son : null, acil: true, dosyaNo: e.dosya_no, yat: e.yat_adi, isEmriNo: e.is_emri_no, ek: e.statu });
+    for (const e of (await b.db.query(`SELECT e.kimlik, e.dosya_ref, e.is_emri_no, e.firma_kabul_zamani, d.oncelik, d.dosya_no, (SELECT yat_adi FROM yat WHERE kimlik = d.yat_ref) yat_adi, EXISTS (SELECT 1 FROM firma_teknik_raporu r WHERE r.is_emri_ref = e.kimlik) rapor, EXISTS (SELECT 1 FROM firma_fiyat_teklifi x WHERE x.dosya_ref = e.dosya_ref AND x.kurulus_ref = e.kurulus_ref) fiyat
       FROM is_emri e JOIN dosya d ON d.kimlik = e.dosya_ref WHERE e.kurulus_ref = $1 AND e.is_emri_turu = 'KN' AND e.firma_kabul_zamani IS NOT NULL AND e.statu NOT IN ('İptal', 'Kapalı', 'Yerine Geçti') AND d.statu <> 'Kapalı'`, [f])).rows) {
       // F2a (CEO 25.12.2026): rapor ve teklif tek pakettir; iade edilen paket düzeltme bekler. Paketsiz eski kayıtlarda önceki iki satır sürer.
       const paket = (await b.db.query(`SELECT durum FROM kesif_paketi WHERE is_emri_ref = $1 ORDER BY surum DESC LIMIT 1`, [e.kimlik])).rows[0]?.durum as string | undefined;
-      const son = (await raporSonZamani(b.db, e.oncelik, new Date(e.firma_kabul_zamani))).toISOString();
-      if (paket === 'İade Edildi') { l.push({ tur: 'Teknik Rapor ve Fiyat Teklifi (Düzeltme)', baslik: e.is_emri_no, isEmri: e.kimlik, son: null, acil: e.oncelik === 'Kritik' }); continue; }
+      const son = (await raporSonZamani(b.db, e.oncelik, new Date(e.firma_kabul_zamani))).toISOString(); const yer = { dosyaNo: e.dosya_no as string, yat: e.yat_adi as string | null, isEmriNo: e.is_emri_no as string };
+      if (paket === 'İade Edildi') { l.push({ tur: 'Teknik Rapor ve Fiyat Teklifi (Düzeltme)', baslik: e.is_emri_no, isEmri: e.kimlik, son: null, acil: e.oncelik === 'Kritik', ...yer }); continue; }
       if (paket || (e.rapor && e.fiyat)) continue;
-      if (!e.rapor) { l.push({ tur: 'Teknik Rapor ve Fiyat Teklifi', baslik: e.is_emri_no, isEmri: e.kimlik, son, acil: e.oncelik === 'Kritik' }); continue; }
-      if (!e.fiyat && !(await baskaTeklifIletildi(e.dosya_ref, f))) l.push({ tur: 'Firma Fiyat Teklifi', baslik: e.is_emri_no, isEmri: e.kimlik, son, acil: e.oncelik === 'Kritik' });
+      if (!e.rapor) { l.push({ tur: 'Teknik Rapor ve Fiyat Teklifi', baslik: e.is_emri_no, isEmri: e.kimlik, son, acil: e.oncelik === 'Kritik', ...yer }); continue; }
+      if (!e.fiyat && !(await baskaTeklifIletildi(e.dosya_ref, f))) l.push({ tur: 'Firma Fiyat Teklifi', baslik: e.is_emri_no, isEmri: e.kimlik, son, acil: e.oncelik === 'Kritik', ...yer });
     }
-    for (const u of (await b.db.query(`SELECT u.uygunsuzluk_no, u.sinif, u.hedef_zamani, u.is_emri_ref FROM uygunsuzluk u WHERE u.sorumlu_firma_ref = $1 AND u.firma_yaniti IS NULL AND u.statu NOT IN ('Kapalı', 'Geçersiz')`, [f])).rows)
-      l.push({ tur: 'Uygunsuzluk Yanıtı', baslik: `${u.uygunsuzluk_no} · ${u.sinif}`, isEmri: u.is_emri_ref, son: u.hedef_zamani, acil: u.sinif === 'Kritik' });
-    for (const g of (await b.db.query(`SELECT k.tarih::text tarih, e.kimlik, e.is_emri_no FROM firma_gunluk_kaydi k JOIN is_emri e ON e.kimlik = k.is_emri_ref WHERE k.kurulus_ref = $1 AND k.durum = 'Açık' AND k.tarih < (now() AT TIME ZONE 'Europe/Istanbul')::date ORDER BY k.tarih`, [f])).rows)
-      l.push({ tur: 'Kapatılmamış Günlük Kayıt', baslik: `${g.is_emri_no} · ${g.tarih.split('-').reverse().join('.')}`, isEmri: g.kimlik, son: null, acil: false });
+    for (const u of (await b.db.query(`SELECT u.uygunsuzluk_no, u.sinif, u.hedef_zamani, u.is_emri_ref, d.dosya_no, y.yat_adi FROM uygunsuzluk u LEFT JOIN is_emri e ON e.kimlik = u.is_emri_ref LEFT JOIN dosya d ON d.kimlik = e.dosya_ref LEFT JOIN yat y ON y.kimlik = d.yat_ref WHERE u.sorumlu_firma_ref = $1 AND u.firma_yaniti IS NULL AND u.statu NOT IN ('Kapalı', 'Geçersiz')`, [f])).rows)
+      l.push({ tur: 'Uygunsuzluk Yanıtı', baslik: `${u.uygunsuzluk_no} · ${u.sinif}`, isEmri: u.is_emri_ref, son: u.hedef_zamani, acil: u.sinif === 'Kritik', dosyaNo: u.dosya_no, yat: u.yat_adi, ek: u.uygunsuzluk_no });
+    for (const g of (await b.db.query(`SELECT k.tarih::text tarih, e.kimlik, e.is_emri_no, d.dosya_no, y.yat_adi FROM firma_gunluk_kaydi k JOIN is_emri e ON e.kimlik = k.is_emri_ref JOIN dosya d ON d.kimlik = e.dosya_ref JOIN yat y ON y.kimlik = d.yat_ref WHERE k.kurulus_ref = $1 AND k.durum = 'Açık' AND k.tarih < (now() AT TIME ZONE 'Europe/Istanbul')::date ORDER BY k.tarih`, [f])).rows)
+      l.push({ tur: 'Kapatılmamış Günlük Kayıt', baslik: `${g.is_emri_no} · ${g.tarih.split('-').reverse().join('.')}`, isEmri: g.kimlik, son: null, acil: false, dosyaNo: g.dosya_no, yat: g.yat_adi, isEmriNo: g.is_emri_no, tarih: g.tarih.split('-').reverse().join('.') });
     // DNT-23 (EKSD-10, DNT-22b): Fatura Düzenleme Bildirimi gelmiş, fatura bilgisi girilmemiş hakediş; bildirim yoksa firmadan beklenen bir şey yoktur.
     const { faturaBildirimiEsaslari } = await import('./ticari.js');
-    for (const h of (await b.db.query(`SELECT h.hakedis_no, e.kimlik, e.is_emri_no, e.dosya_ref FROM hakedis h JOIN is_emri e ON e.kimlik = h.is_emri_ref WHERE e.kurulus_ref = $1 AND (h.firma_fatura_no IS NULL OR h.firma_fatura_tarihi IS NULL) AND h.statu = ANY($2) ORDER BY h.olusturma_zamani`, [f, FATURA_GIRILIR])).rows)
-      if ((await faturaBildirimiEsaslari(b.db, h.kimlik, h.dosya_ref)).length) l.push({ tur: 'Fatura Bilgisi', baslik: `${h.is_emri_no} · ${h.hakedis_no}`, isEmri: h.kimlik, son: null, acil: false });
+    for (const h of (await b.db.query(`SELECT h.hakedis_no, e.kimlik, e.is_emri_no, e.dosya_ref, d.dosya_no, y.yat_adi FROM hakedis h JOIN is_emri e ON e.kimlik = h.is_emri_ref JOIN dosya d ON d.kimlik = e.dosya_ref JOIN yat y ON y.kimlik = d.yat_ref WHERE e.kurulus_ref = $1 AND (h.firma_fatura_no IS NULL OR h.firma_fatura_tarihi IS NULL) AND h.statu = ANY($2) ORDER BY h.olusturma_zamani`, [f, FATURA_GIRILIR])).rows)
+      if ((await faturaBildirimiEsaslari(b.db, h.kimlik, h.dosya_ref)).length) l.push({ tur: 'Fatura Bilgisi', baslik: `${h.is_emri_no} · ${h.hakedis_no}`, isEmri: h.kimlik, son: null, acil: false, dosyaNo: h.dosya_no, yat: h.yat_adi, isEmriNo: h.is_emri_no, ek: h.hakedis_no });
     return l.sort((a, c) => Number(c.acil) - Number(a.acil) || (a.son ? new Date(a.son).getTime() : Infinity) - (c.son ? new Date(c.son).getTime() : Infinity));
   });
 
