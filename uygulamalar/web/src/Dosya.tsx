@@ -634,9 +634,13 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
   useEffect(() => { if (!rol) { setAdaylar([]); return; } void istek<typeof adaylar>(`/dosya/${id}/ekip-oneri?rol=${encodeURIComponent(rol)}`).then(setAdaylar).catch((e) => setHata(e.message)); }, [rol, id]);
   const [sonrakiForm, setSonrakiForm] = useState(false); // YG-1360: adım tamamlanınca sıradaki form açılır
   // EKS-3: aşamaya ait olmayan kapalı bloklar "Diğer Bölümleri Göster" ile açılır; tercih kişi başına hatırlanır.
-  const oturum = useContext(OturumBaglami); const akis = useRef<HTMLDivElement>(null); const [gizliSayi, setGizliSayi] = useState(0); const [toplamSayi, setToplamSayi] = useState(0); const [aktifBolum, setAktifBolum] = useState(''); const [gorNot, setGorNot] = useState(false);
+  const oturum = useContext(OturumBaglami); const akis = useRef<HTMLDivElement>(null); const [gizliSayi, setGizliSayi] = useState(0); const [toplamSayi, setToplamSayi] = useState(0); const [aktifBolum, setAktifBolum] = useState('');
   const [tumu, setTumu] = useState(() => { try { return localStorage.getItem(TUM_BOLUMLER) === '1'; } catch { return false; } });
   const tumunuDegistir = () => { const y = !tumu; setTumu(y); try { localStorage.setItem(TUM_BOLUMLER, y ? '1' : '0'); } catch { /* tarayıcı depolaması kapalı */ } };
+  // U1-025 (K33): kısayol gizli bir bölüme gidince bütün bölümler kalıcı açılmaz. Görünüm kısa süre açılır, aranan bölüm bulunup açılınca (open) eski görünüme döner;
+  // açılan bölüm açık kaldığı için görünür kalır, diğer 90'ı aşkın bölüm gizli kalır. Seçim tarayıcıya yazılmaz.
+  const [gecici, setGecici] = useState(false);
+  useEffect(() => { if (!gecici) return undefined; const z = window.setTimeout(() => { setTumu(false); setGecici(false); }, 2500); return () => window.clearTimeout(z); }, [gecici]);
   const oneCikan = (x: DosyaAyrinti) => [...(ASAMA_BLOKLARI[x.statu === 'Aktif' ? x.asama ?? '' : x.statu] ?? []), ...(x.sureler.some((y) => !y.tamamlanma && (y.renk === 'kırmızı' || y.renk === 'sarı')) ? ['Süreler'] : [])];
   useEffect(() => {
     const a = akis.current; if (!a || !d) return;
@@ -782,8 +786,8 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
       {/* GOR-2 (CEO 31.12.2026): çerçeveli bant ve iki parçalı seçim yerine tek satır: solda küçük gri durum metni, sağda tek bağlantı düğmesi. */}
       {gizliSayi > 0 || tumu ? <div className="gorunum-anahtar"><div className="ga-satir">
         <span className="ga-aciklama">{tumu ? 'Tüm bölümler gösteriliyor.' : `Bu aşamanın ${Math.max(0, toplamSayi - gizliSayi)} bölümü gösteriliyor.`}</span>
-        <button type="button" className="ga-bag" data-tumu-bolum aria-pressed={tumu} title="Gizli bölümlerde hiçbir bilgi silinmez." onClick={(e) => { const oto = e.currentTarget.dataset.otomatik === '1'; delete e.currentTarget.dataset.otomatik; tumunuDegistir(); setGorNot(oto && !tumu); }}>{tumu ? 'Yalnız Bu Aşama' : `Tüm Bölümleri Göster (${toplamSayi})`}</button></div>
-        {gorNot && tumu && <DurumSatiri tur="tamam" bas="Aradığınız bölüm diğer bölümler arasındaydı; tüm bölümler açıldı." />}</div> : null}
+        <button type="button" className="ga-bag" data-tumu-bolum aria-pressed={tumu} title="Gizli bölümlerde hiçbir bilgi silinmez." onClick={(e) => { const oto = e.currentTarget.dataset.otomatik === '1'; delete e.currentTarget.dataset.otomatik; if (oto && !tumu) { setTumu(true); setGecici(true); return; } setGecici(false); tumunuDegistir(); }}>{tumu ? 'Yalnız Bu Aşama' : `Tüm Bölümleri Göster (${toplamSayi})`}</button></div>
+</div> : null}
       <DosyaBaglami.Provider value={baglam}><div ref={akis} className={`dosya-akis${tumu ? '' : ' digerleri-gizli'}`}>
       {d.sureler.length > 0 && <Blok baslik="Süreler"><SureTablosu l={d.sureler} /></Blok>}
       {(d.teklifAdimlari?.length ?? 0) > 0 && <Blok baslik="Teklif Adımları">{/* YG-1603; CEO 15.12.2026: durum rozetli tablo */}

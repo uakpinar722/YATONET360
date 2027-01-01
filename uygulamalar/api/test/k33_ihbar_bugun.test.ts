@@ -84,3 +84,10 @@ describe('K33: eski kural kartları, Yeni İş kartı, ilk kullanım turu', () =
     expect((await o.ist('GET', '/api/ben', c)).json().ilkTurBitti).toBe(true);
   });
 });
+
+describe('K33: U1-025 düzeltme alanları', () => {
+  it('yat düzeltme alanları ekran adıyla gelir, ham sütun adı görünmez', async () => {
+    const y = (await o.ist('GET', '/api/veri-duzeltme-alanlari', await o.gir('ds'))).json().Yat as string[];
+    expect(y).toContain('Yat Adı'); expect(y).toContain('Kullanım Amacı'); expect(y.some((x) => /_/.test(x))).toBe(false);
+  });
+});

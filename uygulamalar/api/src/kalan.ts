@@ -258,17 +258,26 @@ const DUZELTME: Record<string, { tablo: string; ad: string; onay: string; alanla
   Taraf: { tablo: 'taraf', ad: 'unvan_ad_soyad', onay: 'Operasyon Müdürü', alanlar: { 'Unvan / Ad Soyad': 'unvan_ad_soyad', 'Vergi Dairesi': 'vergi_dairesi', 'Vergi No': 'vergi_no', 'MERSİS No': 'mersis_no', Adres: 'adres', İl: 'il', Telefon: 'telefon', 'E-posta': 'eposta', 'KEP Adresi': 'kep_adresi' }, bicim: { vergi_no: /^[0-9]{10}$/ } },
   Kuruluş: { tablo: 'kurulus', ad: 'ticari_unvan', onay: 'Strateji ve Paydaş İlişkileri Direktörü', alanlar: { 'Ticari Unvan': 'ticari_unvan', 'MERSİS No': 'mersis_no', Adres: 'adres', İl: 'il', İlçe: 'ilce', 'Kurumsal E-posta': 'kurumsal_eposta', 'Kurumsal Telefon': 'kurumsal_telefon', 'Web Adresi': 'web', 'Yetkili Kişi': 'yetkili_kisi' } },
 };
+/** U1-025 (K33): yat kaydı düzeltme alanlarının ekrandaki adları. */
+const YAT_ALAN_ADI: Record<string, string> = {
+  yat_adi: 'Yat Adı', tur: 'Yat Tipi', bayrak: 'Bayrak', kullanim_amaci: 'Kullanım Amacı', klas_durumu: 'Klas Durumu', klas_kurulusu: 'Klas Kuruluşu', tabi_kod: 'Tabi Olduğu Kod', sicil_bilgisi: 'Sicil Bilgisi', sicil_limani: 'Sicil Limanı',
+  govde_no: 'Gövde No', imo_no: 'IMO No', mmsi: 'MMSI', motor_adedi: 'Motor Adedi', motor_marka_model: 'Motor Marka ve Modeli', motor_gucu_hp: 'Motor Gücü (HP)', uretim_yili: 'Üretim Yılı', tam_boy_m: 'Tam Boy (m)', genislik_m: 'Genişlik (m)',
+  derinlik_m: 'Derinlik (m)', tonaj: 'Tonaj', govde_tipi: 'Gövde Tipi', govde_malzemesi: 'Gövde Malzemesi', tahrik_turu: 'Tahrik', turkiye_kalis_bitis: "Türkiye'de Kalış Bitişi", kislama_yeri: 'Kışlama Yeri', yabanci_yat_belgesi: 'Yabancı Yat Belgesi',
+  yabanci_yat_belge_no: 'Yabancı Yat Belge No', yabanci_yat_belge_gecerlilik: 'Yabancı Yat Belgesi Geçerliliği', gecici_ithalat_bitis: 'Geçici İthalat Bitişi', cagri_isareti: 'Çağrı İşareti',
+};
 async function duzeltmeTanimi(t: string) {
   if (t !== 'Yat') return anahtarla(DUZELTME, t);
   const { DUZELTILEBILIR } = await import('./yat.js');
-  return { tablo: 'yat', ad: 'yat_adi', onay: 'Operasyon Müdürü', alanlar: DUZELTILEBILIR, bicim: undefined as Record<string, RegExp> | undefined };
+  // U1-025 (K33): seçim kutusunda ham sütun adı yerine ekrandaki alan adı; eski talepler (sütun adıyla kaydedilmiş) kapanışta sütun adıyla da çözülür.
+  const alanlar = Object.fromEntries(Object.entries(DUZELTILEBILIR).map(([a, k]) => [YAT_ALAN_ADI[a] ?? a, k]));
+  return { tablo: 'yat', ad: 'yat_adi', onay: 'Operasyon Müdürü', alanlar, bicim: undefined as Record<string, RegExp> | undefined };
 }
 kapanisKaydet('Veri Düzeltme Talebi', async (c, k, karar, yapan) => { // YG-1246
   const t = (await c.query(`SELECT * FROM veri_duzeltme_talebi WHERE kimlik = $1::uuid AND durum = 'Onayda'`, [k.nesne_kimligi])).rows[0];
   if (!t) return;
   if (karar === 'Reddet' || karar === 'Gerekçeyle İade Et') { await c.query(`UPDATE veri_duzeltme_talebi SET durum = 'Reddedildi' WHERE kimlik = $1`, [t.kimlik]); return; }
   if (karar !== 'Onayla') return;
-  const tn = await duzeltmeTanimi(t.nesne_turu); const kol = tn?.alanlar[t.alan]; if (!tn || !kol) return;
+  const tn = await duzeltmeTanimi(t.nesne_turu); const kol = tn?.alanlar[t.alan] ?? (tn && Object.values(tn.alanlar).includes(t.alan) ? t.alan : undefined); if (!tn || !kol) return;
   const eski = (await c.query(`SELECT ${kol}::text v FROM ${tn.tablo} WHERE kimlik = $1`, [t.nesne_ref])).rows[0]?.v ?? null;
   await c.query(`UPDATE ${tn.tablo} SET ${kol} = $2, guncelleme_zamani = now() WHERE kimlik = $1`, [t.nesne_ref, t.dogru_deger]);
   await c.query(`UPDATE veri_duzeltme_talebi SET durum = 'Onaylandı' WHERE kimlik = $1`, [t.kimlik]);
@@ -330,6 +339,7 @@ export function kalanYollari(s: FastifyInstance, b: Baglam) {
     const tn = await duzeltmeTanimi(g.nesneTuru ?? '');
     // Taraf talebi yat üzerinden de açılabilir: yatın kayıtlı sahibi düzeltilir.
     if (g.nesneTuru === 'Taraf' && !g.nesne && g.yat && UUID.test(g.yat)) g.nesne = (await b.db.query(`SELECT yat_sahibi_ref::text r FROM yat WHERE kimlik = $1`, [g.yat])).rows[0]?.r ?? undefined;
+    if (tn && g.alan && !anahtarla(tn.alanlar, g.alan)) g.alan = Object.entries(tn.alanlar).find(([, k]) => k === g.alan)?.[0] ?? g.alan; // K33: sütun adıyla gelen istek ekran adına çevrilir
     if (!tn || !g.nesne || !UUID.test(g.nesne) || !anahtarla(tn.alanlar, g.alan)) return y.code(400).send({ hata: 'Kayıt ve düzeltilecek alanı seçiniz.' });
     if (!String(g.dogruDeger ?? '').trim() || !g.kaynak?.trim() || !g.etkilenen?.trim()) return y.code(400).send({ hata: 'Doğru değer, doğru değerin kaynağı ve etkilenen dosya veya işlemler zorunludur.' });
     const kol = tn.alanlar[g.alan!]!;
