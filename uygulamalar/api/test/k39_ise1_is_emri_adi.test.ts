@@ -8,10 +8,11 @@ const WEB = join(__dirname, '..', '..', 'web', 'src');
 
 describe('İŞE-1 iş emri türünün adı', () => {
   it('kart başlığında tür eki türün adına çevrilir, dosya numarası kalır', () => {
-    expect(isEmriAdli('LGM-2027-01-0022-KN02 · İşe Başlama Kontrolü')).toBe('LGM-2027-01-0022 · Keşif İş Emri · İşe Başlama Kontrolü');
+    expect(isEmriAdli('LGM-2027-01-0022-KN02 · İşe Başlama Kontrolü')).toBe('LGM-2027-01-0022 · Keşif İş Emri (No: 2) · İşe Başlama Kontrolü'); // İŞE-Ö1
     expect(isEmriAdli('LGM-2027-01-0022-ON01 · Firma İşi Durdurdu')).toBe('LGM-2027-01-0022 · Onarım İş Emri · Firma İşi Durdurdu');
     expect(isEmriAdli('Yeni İş Emri: LGM-2027-01-0024-EK01')).toBe('Yeni İş Emri: LGM-2027-01-0024 · Ek İş İş Emri');
-    expect(isEmriAdli('KN02 · Teknik Rapor Gecikti')).toBe('Keşif İş Emri · Teknik Rapor Gecikti');
+    expect(isEmriAdli('KN02 · Teknik Rapor Gecikti')).toBe('Keşif İş Emri (No: 2) · Teknik Rapor Gecikti');
+    expect(isEmriAdli('KN01 · Teknik Rapor Gecikti')).toBe('Keşif İş Emri · Teknik Rapor Gecikti');
     // İş emri olmayan ekler (hakediş, form, toplantı) ve dosya numarası değişmez.
     expect(isEmriAdli('LGM-2027-01-0020-HK01 · Ödeme Talimatı')).toBe('LGM-2027-01-0020-HK01 · Ödeme Talimatı');
     expect(isEmriAdli('LGM-2027-01-0020 · Fatura ve Tahsilat')).toBe('LGM-2027-01-0020 · Fatura ve Tahsilat');
@@ -20,6 +21,9 @@ describe('İŞE-1 iş emri türünün adı', () => {
     expect(isEmriAdi('LGM-2027-01-0022-AC01')).toBe('Acil İş Emri');
     expect(isEmriAdi('LGM-2027-01-0022-GR01')).toBe('Garanti ve Düzeltme İş Emri');
     expect(isEmriTurAdi('LGM-2027-01-0022-PH03')).toBe('Planlı Hizmet');
+    // İŞE-Ö1 (karar 122): aynı türden ikinci ve sonraki iş emri sıra ekiyle; ilkinde ek yok
+    expect(isEmriAdi('LGM-2027-01-0022-KN01')).toBe('Keşif İş Emri'); expect(isEmriAdi('LGM-2027-01-0022-KN02')).toBe('Keşif İş Emri (No: 2)'); expect(isEmriAdi('LGM-2027-01-0022-ON03')).toBe('Onarım İş Emri (No: 3)');
+    expect(isEmriAdli('Yeni İş Emri: LGM-2027-01-0024-KN10')).toBe('Yeni İş Emri: LGM-2027-01-0024 · Keşif İş Emri (No: 10)');
     expect(isEmriAdi('Bilinmeyen')).toBe('Bilinmeyen');
     expect(isEmriTurAdi(null)).toBeNull();
   });
