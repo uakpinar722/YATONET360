@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { isEmriAdli, kayitAdi, kayitAdli, kayitSiraEki, kayitTurAdi } from '../../web/src/Yazim.js';
+import { isEmriAdli, kayitAdi, kayitAdli, kayitSiraEki, kayitTurAdi, ozetAdli } from '../../web/src/Yazim.js';
 
 const WEB = join(__dirname, '..', '..', 'web', 'src');
 const oku = (f: string) => readFileSync(join(WEB, f), 'utf8');
@@ -29,6 +29,13 @@ describe('KOD-Ö1 kayıt eki yerine tür adı', () => {
     expect(isEmriAdli('LGM-2027-01-0020-XY01 · Diğer')).toBe('LGM-2027-01-0020-XY01 · Diğer');
     expect(isEmriAdli('LGM-2027-01-0020 · Fatura ve Tahsilat')).toBe('LGM-2027-01-0020 · Fatura ve Tahsilat');
   });
+  it('özet metninde tür adı parantezle yazılır (özet " · " işaretinden bölünür; K41 yürüyüşünde bulundu)', () => {
+    expect(ozetAdli('Kapsam cetveli onaylandı. Firma fiyatı geldi: LGM-2026-11-0002-FFT01.')).toBe('Kapsam cetveli onaylandı. Firma fiyatı geldi: LGM-2026-11-0002 (Firma Fiyat Teklifi).');
+    expect(ozetAdli('LGM-2026-11-0002-HK02 · Ödeme Talimatı 510,00 EUR')).toBe('LGM-2026-11-0002 (Hakediş (No: 2)) · Ödeme Talimatı 510,00 EUR');
+    expect(ozetAdli('Keşif: LGM-2027-01-0022-KN01 bekliyor')).toBe('Keşif: LGM-2027-01-0022 (Keşif İş Emri) bekliyor');
+    expect(ozetAdli('LGM-2026-12-0098-TR01 · Teknik Rapor')).toBe('LGM-2026-12-0098 · Teknik Rapor');
+    expect(ozetAdli('1.200,00 EUR brüt')).toBe('1.200,00 EUR brüt');
+  });
   it('tek kaydın adı, türü ve sıra eki', () => {
     expect(kayitAdi('LGM-2027-01-0022-HK01')).toBe('Hakediş'); expect(kayitAdi('LGM-2027-01-0022-HK02')).toBe('Hakediş (No: 2)');
     expect(kayitAdi('LGM-2027-01-0022-TK01')).toBe('Fiyat Teklifi'); expect(kayitAdi('LGM-2027-01-0022-FR03')).toBe('Firma Teknik Raporu (No: 3)');
@@ -38,7 +45,7 @@ describe('KOD-Ö1 kayıt eki yerine tür adı', () => {
   });
   it('Bugün kart ve bildirim özetleri, firma cümleleri, yat sahibi ve sigorta teklif başlıkları tür adını kullanır', () => {
     const b = oku('Bugun.tsx');
-    expect(b).toContain('kartOzetParcalari(isEmriAdli(k.ozet)'); expect(b).toContain('ozetBaglanti(isEmriAdli(b.ozet)');
+    expect(b).toContain('kartOzetParcalari(ozetAdli(k.ozet)'); expect(b).toContain('ozetBaglanti(ozetAdli(b.ozet)');
     const t = oku('Ticari.tsx');
     expect(t).toContain('Hakedişiniz${kayitSira(x.ek)}'); expect(t).toContain('Uygunsuzluk kaydına${kayitSira(x.ek)}');
     expect(t).not.toContain('${x.ek ?? x.baslik} hakedişi'); expect(t).toContain('Fatura Bilgisi · ${kayitAdi(h.hakedisNo)');

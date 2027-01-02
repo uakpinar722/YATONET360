@@ -58,6 +58,13 @@ export const kayitAdli = (m: string): string => m
  * KOD-Ö1: aynı çağrı hakediş, teklif, ödeme vb. kayıt eklerini de tür adıyla yazar (İŞE-1'in uygulandığı bütün yerlere yayılır).
  */
 export const isEmriAdli = (m: string): string => kayitAdli(m.replace(IS_EMRI_NO, (_t, d: string, k: string, n: string) => `${d} · ${IS_EMRI_TURU[k]} İş Emri${siraEki(n)}`).replace(IS_EMRI_EKI_BAS, (_t, k: string, n: string) => `${IS_EMRI_TURU[k]} İş Emri${siraEki(n)} · `));
+/**
+ * KOD-Ö1 (K41 yürüyüşü): kart ve bildirim özetleri " · " işaretinden parçalara bölünür (özet, çip, satır). Özet metninde tür adı ayraçla yazılınca cümle bölünüyordu
+ * ("Kapsam cetveli onaylandı · Firma Fiyat Teklifi" / "Firma fiyatı geldi: LGM-…"). Özette tür adı parantezle yazılır: "Firma fiyatı geldi: LGM-2027-01-0001 (Firma Fiyat Teklifi)."
+ */
+export const ozetAdli = (m: string): string => m
+  .replace(IS_EMRI_NO, (_t, d: string, k: string, n: string) => `${d} (${IS_EMRI_TURU[k]} İş Emri${siraEki(n)})`)
+  .replace(KAYIT_NO, (t, d: string, k: string, n: string, i: number, s: string) => { const ad = KAYIT_TURU[k]!; const ek = siraEki(n); return !ek && ardindanAyniAd(s, i + t.length, ad) ? d : `${d} (${ad}${ek})`; });
 
 /**
  * BHB-1 (CEO 31.12.2026): liste veya kayıt değeri küçük harfle başlıyorsa (ör. "diesel", "dıştan takma") gösterimde yalnız ilk harf Türkçe kurala göre büyütülür.
