@@ -3091,3 +3091,5 @@ body.ib-var main { padding-bottom: 72px; }
   .ust2 > b, .kart-sol .kart-bas .ust2 > b { flex: 1 1 12em; min-width: 0; overflow-wrap: break-word; word-break: normal; }
 }
 @media (max-width: 760px) { .ust-bant .kur-kalem { padding: 0 8px; } }
+/* U2-026 (K37): hata ve eksik (uyarı) anlık iletisi ekranın üstünde çıkar; ekran altındaki birincil düğmeyi (ör. Fatura ve Tahsilatı Kaydet) örtmez. Başarı iletisi altta kalır. */
+.anlik-mesaj.hata-tur, .anlik-mesaj.uyari-tur { bottom: auto; top: 76px; }

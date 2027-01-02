@@ -33,16 +33,17 @@ export function ortakKararSatiri(d: OrtakDurum): string {
 
 /** satirsiz: kart kendi yönlendirme satırını gösteriyorsa şeridin altındaki satır yazılmaz (tekrar olmasın). */
 /** aciklama: ? açıklaması (F2a, CEO 25.12.2026: keşif paketinde Operasyon Müdürü ile Teknik Müdürün ortak onayı). */
-export function OrtakKararYolu({ d, satirsiz = false, aciklama = ORTAK_KARAR_ACIKLAMA }: { d: OrtakDurum; satirsiz?: boolean; aciklama?: string }) {
+/** etiket: şeridin başlığı (U2-030, K37: keşif paketinde onay yalnız Teknik Müdürün olduğundan "Teknik Müdür Onayı"). */
+export function OrtakKararYolu({ d, satirsiz = false, aciklama = ORTAK_KARAR_ACIKLAMA, etiket = 'Ortak Karar' }: { d: OrtakDurum; satirsiz?: boolean; aciklama?: string; etiket?: string }) {
   const adimlar = [...d.makamlar, ...(d.ust ? [d.ust] : [])];
   const oneri = d.makamlar.find((m) => m.onerilen)?.onerilen;
   const gerekceler = adimlar.filter((m) => m.gerekce);
   return <div className="ortak-karar">
-    <div className="onay-yolu"><span className="oy-et">Ortak Karar</span><ol>{adimlar.map((m, n) => {
+    <div className="onay-yolu"><span className="oy-et">{etiket}</span><ol>{adimlar.map((m, n) => {
       const s = sinif(m);
       return <li key={m.makam} className={`oy-${s}${!d.sirali && n === 1 ? ' oy-birlikte' : ''}`}><span className="oy-no" aria-hidden="true">{isaret(m, n)}</span>
         <span>{makamEtiketi(m)}: {m.durum}{m.vekaleten && !m.adina ? ' (Vekâleten)' : ''}{m.zaman ? ` · ${tarihSaat(m.zaman)}` : ''}{m.sira && <em> (Sıra Bu Makamda)</em>}</span></li>; })}</ol>
-      <SoruIpucu metin={aciklama} etiket="Ortak karar hakkında açıklama" /></div>
+      <SoruIpucu metin={aciklama} etiket={`${etiket} hakkında açıklama`} /></div>
     {oneri && <div className="not">{d.sonuc === 'Anlaşıldı' || d.sonuc === 'Üst Makam Onayladı' ? 'Verilen Karar:' : 'Önerilen Karar:'} <b className="koyu">{oneri}</b></div>}
     {gerekceler.map((m) => <div key={`g-${m.makam}`} className="not">{m.makam} Gerekçesi: {kodsuz(m.gerekce ?? '')}</div>)}
     {!satirsiz && <div className="not" role="status">{ortakKararSatiri(d)}</div>}

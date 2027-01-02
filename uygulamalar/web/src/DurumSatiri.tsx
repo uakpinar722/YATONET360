@@ -12,10 +12,14 @@ import type { ReactNode } from 'react';
 export type DurumTuru = 'tamam' | 'bilgi' | 'dikkat' | 'engel';
 const SIMGE: Record<DurumTuru, string> = { tamam: '✓', bilgi: 'ⓘ', dikkat: '⚠', engel: '⛔' };
 const OKUNUR: Record<DurumTuru, string> = { tamam: 'Tamam', bilgi: 'Bilgi', dikkat: 'Dikkat', engel: 'Engel' };
+/** U2-035 (K37): oturumdaki kullanıcı dış kullanıcı mı (Panel ve bağlantıyla açılan onay ekranı yazar). */
+export const DIS_USLUP = { dis: false };
 
 /** NET-1 B: alan adını ekran etiketi biçiminde yazar (kelime başları büyük; ve, ile, veya küçük; kısaltmalar korunur). */
 const KUCUK_KELIME = new Set(['ve', 'ile', 'veya', 'ya', 'da', 'de', 'için', 'ki', 'vb']);
-export const etiketDuzeni = (x: string) => x.trim().split(/\s+/).map((k, n) => (n > 0 && KUCUK_KELIME.has(k.toLocaleLowerCase('tr')) ? k.toLocaleLowerCase('tr') : /^[A-ZÇĞİÖŞÜ]{2,}$/u.test(k) ? k : k.charAt(0).toLocaleUpperCase('tr') + k.slice(1))).join(' ');
+// U2-035 (K37): parantez içindeki ek açıklama olduğu gibi kalır ("(en Çok …)" yazılmaz).
+export const etiketDuzeni = (x: string) => { let parantez = false; return x.trim().split(/\s+/).map((k, n) => { const ic = parantez || k.startsWith('('); parantez = ic && !k.includes(')'); if (ic && n > 0) return k;
+  return n > 0 && KUCUK_KELIME.has(k.toLocaleLowerCase('tr')) ? k.toLocaleLowerCase('tr') : /^[A-ZÇĞİÖŞÜ]{2,}$/u.test(k) ? k : k.charAt(0).toLocaleUpperCase('tr') + k.slice(1); }).join(' '); };
 
 /**
  * NET-1 B (CEO 30.12.2026): bütün türlerde daha belirgin görünüm: yuvarlak rozet içinde büyük simge, biraz daha koyu zemin, 4 px sol vurgu, türün koyu tonunda kalın ilk satır.
@@ -23,6 +27,8 @@ export const etiketDuzeni = (x: string) => x.trim().split(/\s+/).map((k, n) => (
  * DSB-1 (CEO 31.12.2026): açıklama metni olan satırda düğme metne değmesin diye metnin altına, sola hizalı ayrı satıra iner (ds-dugme-altta); yalnız kısa ilk cümle varsa sağda kalır.
  */
 export function DurumSatiri({ tur, bas, children, islem, dugme, className, alanlar, cipTikla }: { tur: DurumTuru; bas: ReactNode; children?: ReactNode; islem?: string | null; dugme?: ReactNode; className?: string; alanlar?: string[]; /** DSB-1 (CEO 31.12.2026): verilirse eksik alan çipine basınca o alana gidilir. */ cipTikla?: (x: string) => void }) {
+  // U2-035 (K37): müşteri ve çözüm ortağı ekranında kırmızı "Engel" başlığı ve ⛔ yerine nazik dikkat görünümü (anlam metindedir).
+  if (tur === 'engel' && DIS_USLUP.dis) tur = 'dikkat';
   return <div className={`durum-satiri ds-${tur}${dugme ? ' ds-dugmeli' : ''}${dugme && children ? ' ds-dugme-altta' : ''}${className ? ` ${className}` : ''}`} role={tur === 'engel' ? 'alert' : 'status'}>
     <span className="ds-simge" aria-hidden="true">{SIMGE[tur]}</span>
     <div className="ds-govde">

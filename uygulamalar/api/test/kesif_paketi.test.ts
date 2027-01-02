@@ -583,6 +583,16 @@ describe('U2-008 keşifsiz teklif izni sonrası firma', () => {
     expect((await o.sup.query(`SELECT 1 FROM denetim_izi WHERE nesne_kimligi = $1 AND eylem = 'İş Emri Yanıtı: Kabul' AND gerekce LIKE 'Keşifsiz teklif izni%'`, [h.isEmri])).rowCount).toBe(1);
     expect((await o.sup.query(`SELECT durum FROM kesif_paketi WHERE is_emri_ref = $1 ORDER BY surum DESC LIMIT 1`, [h.isEmri])).rows[0].durum).toBe('Kontrolde');
   });
+  it('U2-017: paket onayında firmaya tek kabul bildirimi gider (Teklif Sonucu: Seçildi ayrıca gitmez)', async () => {
+    const h = await hazir();
+    expect((await paketGonder(h.isEmri, [{ kartela: KARTELA, miktar: 2, fiyat: 50 }])).statusCode).toBe(200);
+    await olcutVeSinif(h.dosya);
+    const on = await o.ist('POST', `/api/dosya/${h.dosya}/kesif-paketi/onay`, await o.gir('ty'), {}); expect(on.statusCode, on.body).toBe(200);
+    const fk = (await o.sup.query(`SELECT kimlik FROM kullanici_hesabi WHERE e_posta = $1`, [FIRMA_EP])).rows[0].kimlik;
+    const bl = (await o.sup.query(`SELECT baslik FROM bildirim WHERE kullanici_ref = $1 AND (baslik LIKE '%Teklif Sonucu: Seçildi%' OR baslik LIKE '%Teklif Sonucu%' OR baslik LIKE $2)`, [fk, `%${h.dosyaNo}%Kabul Edildi%`])).rows.map((r) => r.baslik as string);
+    expect(bl.filter((x) => x.includes('Teklif Sonucu')).filter((x) => x.includes(h.dosyaNo))).toEqual([]);
+    expect(bl.filter((x) => x.includes('Kabul Edildi')).length).toBe(1);
+  });
   it('U2-001: rapor ve teklif miktarı farklıysa Teknik Müdür kalem adıyla görür (TRF-1 gereği gönderim durmaz)', async () => {
     const h = await hazir();
     const r = await paketGonder(h.isEmri, [{ kartela: KARTELA, miktar: 10, fiyat: 50 }], { raporKalemleri: [{ kartela: KARTELA, miktar: 12 }] });

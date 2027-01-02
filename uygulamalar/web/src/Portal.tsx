@@ -1,6 +1,6 @@
-import { EksikSatiri } from './Eksik';
+import { EksikSatiri, KULLANICI_USLUBU } from './Eksik';
 import { IndirmeIzgara } from './Indirme';
-import { DurumSatiri, SonucSatiri, hataIletisi } from './DurumSatiri';
+import { DIS_USLUP, DurumSatiri, SonucSatiri, hataIletisi } from './DurumSatiri';
 import { Aciklama, ay } from './Aciklama';
 import { mobilde } from './Izinler';
 import { FotografListesi } from './FotografListesi';
@@ -334,6 +334,7 @@ function HasarBildirimi({ bitti }: { bitti: () => void }) {
 
 /** YG-1433, YG-1448, YG-1507: bağlantı açılınca metin, varsa kutular, tek düğme ve kod. Uygulama kurmak gerekmez. */
 export function OnayEkrani({ belirtec, gomulu, geri }: { belirtec: string; gomulu?: boolean; geri?: () => void }) {
+  if (!gomulu) { KULLANICI_USLUBU.tur = 'musteri'; DIS_USLUP.dis = true; } // U2-035 (K37): bağlantıyla açılan onay ekranı müşteri tarafıdır; nazik üslup
   const [tkr, setTkr] = useState('Kabul'); const [cek, setCek] = useState('');
   const [t, setT] = useState<OnayEkran | null>(null); const [hata, setHata] = useState(''); const [not, setNot] = useState(''); const [kutu, setKutu] = useState<Record<string, boolean>>({}); const [kod, setKod] = useState(''); const [son, setSon] = useState<{ durum: string; onayKodu: string } | null>(null);
   const [secMalik, setSecMalik] = useState(''); // YG-1463

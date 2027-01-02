@@ -35,6 +35,8 @@ import { IletisimBilgisi } from './IletisimBilgisi';
 import { IcIlerleme } from './IcIlerleme';
 import { DosyaPerformans } from './DosyaPerformans';
 import { ZorlukKatsayisi } from './Zorluk';
+/** U2-030 (K37): ZK-1 sonrası zorluk katsayısı girişi kapalı. */
+const ZORLUK_GIRISI = false as boolean;
 import { useEffect, useState } from 'react';
 import { DosyaDestek } from './Destek';
 import { DosyaYazismasi } from './DosyaYazismasi';
@@ -295,7 +297,8 @@ function TeslimIslemleri({ id, ds, roller, rollerim, ticari, fotoAcar, tu, yap }
     <TeslimSure dosya={id} />
     <SigortaFark dosya={id} />
     <OnerilenTesisler dosya={id} />
-    {rolde('Teknik Müdür') && <ZorlukKatsayisi dosya={id} />}
+    {/* U2-030 (K37): ZK-1 A (CEO 01.01.2027) sonrası zorluk katsayısını program teklif onayında kendiliğinden yazar; giriş bölümü gösterilmez (bileşen kodda kalır). */}
+    {ZORLUK_GIRISI && rolde('Teknik Müdür') && <ZorlukKatsayisi dosya={id} />}
     <GumrukTalimati dosya={id} />
     <ErisimSeviyesi dosya={id} />
     <OnDegerlendirme dosya={id} />

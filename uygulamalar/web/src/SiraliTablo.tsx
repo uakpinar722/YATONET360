@@ -131,7 +131,8 @@ export function STablo({ children, onSirala, sira, kutu, bosSutunGizle = true, .
   const hucre = (r: Oge, i: number) => { const tr = r.type === Fragment ? anaSatir(r)! : r; return metin((Children.toArray(tr.props.children)[i] as ReactNode) ?? ''); };
   const sirali = s && !onSirala ? [...satirlar].sort((a, b) => karsilastir(hucre(a, s.i), hucre(b, s.i)) * s.yon) : satirlar;
   const a = islemli(yeniBaslik, sirali);
-  const secenek = basliklar.map((th, i) => ({ i, et: metin(th.props.children) })).filter((x) => x.et);
+  // U2-039 (K37): düğme sütunu (data-sirasiz, ör. Aç) sıralama listesinde de yer almaz ("Aç (Artan/Azalan)" kalktı).
+  const secenek = basliklar.map((th, i) => ({ i, et: metin(th.props.children), sirasiz: Boolean((th.props as Record<string, unknown>)['data-sirasiz']) })).filter((x) => x.et && !x.sirasiz);
   const kutuVar = kutu !== false && satirlar.length >= KUTU_ESIGI && secenek.length > 0;
   const tablo = <table {...p} className={a.sinif}>{parca.map((c) => (c === thead ? cloneElement(thead, { key: 'thead' }, a.baslik) : c === tbody ? cloneElement(tbody, { key: 'tbody' }, a.satirlar) : c))}</table>;
   if (!kutuVar) return tablo;

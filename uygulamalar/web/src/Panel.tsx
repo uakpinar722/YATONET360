@@ -1,6 +1,7 @@
 import { AnlikMesaj } from './AnlikMesaj';
 import { IsBildirimKartlari, IsGittiIletisi } from './IsGonderim';
 import { KULLANICI_USLUBU, uslupBelirle } from './Eksik';
+import { DIS_USLUP } from './DurumSatiri';
 import { SahaSorumlusu } from './SahaSorumlusu';
 import { RolOnizleme } from './RolOnizleme';
 import { PeriyodikIslerSayfasi } from './Toplanti';
@@ -103,11 +104,14 @@ const menuKisaAd = (ad: string) => MENU_KISA[ad] ?? (ad.split(' ve ')[0]!.split(
 // Menüde yalnız yetkili sayfalar görünür; asıl denetim sunucudadır (YG-988, YG-1113).
 export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
   KULLANICI_USLUBU.tur = uslupBelirle(ben.grup); // K32: eksik uyarılarının üslubu (dış kullanıcıda nazik)
-  const [sayfa, setSayfa] = useState<Sayfa>('ana'); const [ihlal, setIhlal] = useState(false);
+  DIS_USLUP.dis = KULLANICI_USLUBU.tur !== 'ic'; // U2-035 (K37)
+  // U2-033 (K37): sayfa yenilenince (F5) açık dosya aynı kalır; tarayıcı geçmiş kaydındaki sayfa ve dosya kimliği okunur (yalnız Dosyalar sayfasındaki açık dosya).
+  const yenilemeDosya = (() => { try { const st = history.state as { yatonet?: boolean; sayfa?: string; dosya?: string } | null; return st?.yatonet && st.sayfa === 'dosya' && typeof st.dosya === 'string' && /^[0-9a-f-]{36}$/i.test(st.dosya) ? st.dosya : null; } catch { return null; } })();
+  const [sayfa, setSayfa] = useState<Sayfa>(() => (yenilemeDosya ? 'dosya' as Sayfa : 'ana')); const [ihlal, setIhlal] = useState(false);
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'auto' }); }, [sayfa]); // CEO 14.12.2026: başka modüle geçince sayfa en üstten açılır
   const [veri, setVeri] = useState<BugunVeri | null>(null);
   const [hata, setHata] = useState('');
-  const [araQ, setAraQ] = useState(''); const [acikDosya, setAcikDosya] = useState<string | null>(null);
+  const [araQ, setAraQ] = useState(''); const [acikDosya, setAcikDosya] = useState<string | null>(() => yenilemeDosya);
   const lgm = ben.grup === 'LGM İç Rolü';
   const yenile = useCallback(() => istek<BugunVeri>('/bugun').then((v) => { setVeri(v); setHata(''); }).catch((e) => setHata(e.message)), []);
   useEffect(() => { void yenile(); }, [yenile, sayfa]);
@@ -118,7 +122,7 @@ export function Panel({ ben, cikti }: { ben: Ben; cikti: () => void }) {
   const geri = () => { if (!ayrintiGeri()) return; /* CEO 30.12.2026: açık ayrıntı önce kapanır */ const s = gecmis.current.pop() ?? 'ana'; geriDonus.current = true; setSayfa(s); };
   // TST-09: sayfa ve dosya gezinmesi tarayıcı geçmişine yazılır; tarayıcının Geri/İleri düğmesi uygulamadan çıkmaz, bir önceki ekrana döner.
   const tarihce = useRef({ ilk: true, pop: false }); const simdiki = useRef({ sayfa, araQ }); simdiki.current = { sayfa, araQ };
-  useEffect(() => { const t = tarihce.current; try { if (t.ilk) { t.ilk = false; history.replaceState({ yatonet: true, sayfa, araQ }, ''); } else if (t.pop) t.pop = false; else history.pushState({ yatonet: true, sayfa, araQ }, ''); } catch { /* geçmiş kapalı */ } }, [sayfa, araQ]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const t = tarihce.current; try { if (t.ilk) { t.ilk = false; history.replaceState({ ...(yenilemeDosya ? { dosya: yenilemeDosya } : {}), yatonet: true, sayfa, araQ }, ''); } else if (t.pop) t.pop = false; else history.pushState({ yatonet: true, sayfa, araQ }, ''); } catch { /* geçmiş kapalı */ } }, [sayfa, araQ]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const f = (e: PopStateEvent) => { const st = e.state as { yatonet?: boolean; sayfa?: Sayfa; araQ?: string } | null; if (!st?.yatonet || !st.sayfa) return; if (st.sayfa === simdiki.current.sayfa && (st.araQ ?? '') === simdiki.current.araQ) return; /* TST2-08: yalnız ayrıntı değiştiyse sayfa yazılmaz */ tarihce.current.pop = true; geriDonus.current = true; setAraQ(st.araQ ?? ''); setSayfa(st.sayfa); }; window.addEventListener('popstate', f); return () => window.removeEventListener('popstate', f); }, []);
   // YG-1566, YG-1565: yat sahibi ve Yat Yetkilisi alt menüsü.
   const ysahip = ben.grup.startsWith('Bireysel') || ben.grup === 'Kurumsal Müşteri'; // K27: Yetkilerim ve Kullanıcılarım menüden ana ekranın Diğer bölümüne alındı; menü için ayrı /portal/ana isteği gerekmez

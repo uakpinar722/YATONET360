@@ -17,9 +17,14 @@ export type Uslup = 'ic' | 'musteri' | 'ortak';
 export const KULLANICI_USLUBU: { tur: Uslup } = { tur: 'ic' };
 export const uslupBelirle = (grup: string | undefined): Uslup => (!grup || grup === 'LGM İç Rolü' ? 'ic' : /İş Birliği Firması|Tedarikçi|Tesis Yetkilisi/.test(grup) ? 'ortak' : 'musteri');
 
-/** K35-Y3: kullanıcının son alan girişi (eksik satırı gizleme kuralı için). */
-let sonGirdi = 0;
-if (typeof document !== 'undefined') { const g = () => { sonGirdi = Date.now(); }; document.addEventListener('input', g, true); document.addEventListener('change', g, true); }
+/**
+ * U2-015, U2-019 (K37): eksik satırı yalnız kullanıcının kullandığı formda görünür. Form kabı eksik satırının en yakın form, fieldset, form kutusu, açılır bölüm veya blok
+ * kabıdır; başka bir forma yazmak bu satırı açmaz (önceden sayfadaki her giriş bütün gizli satırları açıyordu). İç kullanıcıda formda yazılı bir alan varsa satır
+ * baştan görünür; hiç kullanılmamış (boş) yan formda görünmez. Dış kullanıcıda ilk girişte görünür.
+ */
+const KAP = 'form, fieldset, .form-kutu, details, .blok, .ozet, section';
+const kabi = (c: HTMLElement | null) => (c?.parentElement?.closest<HTMLElement>(KAP) ?? c?.parentElement ?? null);
+const kapDolu = (k: HTMLElement) => [...k.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('textarea, input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=file])')].some((x) => x.value.trim() !== '');
 
 /** Etiketin yanındaki kırmızı yıldız (required özniteliği verilemeyen alanlar için: belge seçici, liste). */
 export function Zorunlu() { return <span className="zorunlu-yildiz" aria-hidden="true"> *</span>; }
@@ -31,20 +36,25 @@ export function Zorunlu() { return <span className="zorunlu-yildiz" aria-hidden=
  */
 export function EksikSatiri({ eksik, onek, eylem, alanlar, git, kucuk = true, cipGit = false }: { /** DSB-1 (CEO 31.12.2026): true ise "Eksikleri Tamamla" düğmesi yerine eksik alan çipine basınca o alana gidilir (kapalı Kaydet ile aynı şey iki kez söylenmez). */ cipGit?: boolean; eksik: string[]; /** Eski çağrılar için: "Günü Kapatmak için Eksik" gibi önek eylem yerine kullanılır. */ onek?: string; eylem?: string; alanlar?: EksikAlan[]; git?: () => void; /** Adlar olduğu gibi yazılır (rol adları büyük harfle kalır). */ kucuk?: boolean }) {
   // K35-Y3: başarılı kayıttan sonra form boşalınca (kullanıcı yazmadan eksik sayısı artınca) satır gizlenir; kullanıcı bir alana yazınca ya da eksik azalınca yeniden görünür.
-  const onceki = useRef(eksik.length); const [gizli, setGizli] = useState(() => KULLANICI_USLUBU.tur !== 'ic'); // dış kullanıcıda form açılır açılmaz (ya da kayıttan sonra yeniden kurulunca) uyarı çıkmaz; ilk girişte görünür
-  useEffect(() => { if (eksik.length > onceki.current && Date.now() - sonGirdi > 600) setGizli(true); else if (eksik.length < onceki.current) setGizli(false); onceki.current = eksik.length; }, [eksik.length]);
-  useEffect(() => { if (!gizli) return undefined; const f = () => setGizli(false); document.addEventListener('input', f, true); document.addEventListener('change', f, true); return () => { document.removeEventListener('input', f, true); document.removeEventListener('change', f, true); }; }, [gizli]);
-  if (!eksik.length || gizli) return null;
+  const onceki = useRef(eksik.length); const capa = useRef<HTMLSpanElement>(null); const sonGirdi = useRef(0);
+  const [gizli, setGizli] = useState(true); // dış kullanıcıda form açılır açılmaz (ya da kayıttan sonra yeniden kurulunca) uyarı çıkmaz; ilk girişte görünür
+  useEffect(() => { if (KULLANICI_USLUBU.tur === 'ic') { const k = kabi(capa.current); setGizli(k ? !kapDolu(k) : false); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Yalnız bu satırın form kabındaki giriş sayılır (U2-015).
+  useEffect(() => { const f = (e: Event) => { const k = kabi(capa.current); if (k && e.target instanceof Node && k.contains(e.target)) { sonGirdi.current = Date.now(); setGizli(false); } };
+    document.addEventListener('input', f, true); document.addEventListener('change', f, true); return () => { document.removeEventListener('input', f, true); document.removeEventListener('change', f, true); }; }, []);
+  // K35-Y3: başarılı kayıttan sonra form boşalınca (bu formda yazmadan eksik sayısı artınca) satır gizlenir; eksik azalınca ya da bu forma yazılınca yeniden görünür.
+  useEffect(() => { if (eksik.length > onceki.current && Date.now() - sonGirdi.current > 600) setGizli(true); else if (eksik.length < onceki.current && sonGirdi.current) setGizli(false); onceki.current = eksik.length; }, [eksik.length]);
+  if (!eksik.length || gizli) return <span ref={capa} className="eksik-capa" hidden />;
   // CEO 31.12.2026: başlık büyük harf kuralıyla (ör. "Öncelik Değiştirilemez: 1 Bilgi Eksik").
   const u = KULLANICI_USLUBU.tur; const bilgi = eksik.length > 1 ? 'bilgileri' : 'bilgiyi';
   const bas = u === 'musteri' ? `Lütfen şu ${bilgi} tamamlamanızı rica ederiz` : u === 'ortak' ? `Lütfen şu ${bilgi} girmenizi rica ederiz` // K32: dış kullanıcıda "Kaydedilemez / Bilgi Eksik" yazılmaz
     : `${basHarfBuyuk(eylem ?? (onek ? onek.replace(/ için Eksik$/, '').replace(/^Eksik$/, '') || 'Bu İşlem Tamamlanamaz' : 'Bu İşlem Tamamlanamaz'))}: ${eksik.length} Bilgi Eksik`;
   const tikla = git ?? (alanlar?.length ? () => { ilkEksigeGit(alanlar); } : undefined);
   // NET-1 B: eksik alanlar çip olarak (ekran etiketi biçiminde); rol adı gibi özel adlar (kucuk={false}) cümleyle yazılır.
-  if (cipGit && alanlar?.length && kucuk) return <DurumSatiri tur="dikkat" className="eksik-durum" bas={bas} alanlar={eksik} cipTikla={(x) => { const a = alanlar.find((y) => y.ad === x); if (a) ilkEksigeGit([a]); }} />;
-  return <DurumSatiri tur="dikkat" className="eksik-durum" bas={bas} alanlar={kucuk ? eksik : undefined} dugme={tikla ? <button type="button" className="btn2 kucuk birincil" onClick={tikla}>Eksikleri Tamamla</button> : undefined}>
+  if (cipGit && alanlar?.length && kucuk) return <><span ref={capa} className="eksik-capa" hidden /><DurumSatiri tur="dikkat" className="eksik-durum" bas={bas} alanlar={eksik} cipTikla={(x) => { const a = alanlar.find((y) => y.ad === x); if (a) ilkEksigeGit([a]); }} /></>;
+  return <><span ref={capa} className="eksik-capa" hidden /><DurumSatiri tur="dikkat" className="eksik-durum" bas={bas} alanlar={kucuk ? eksik : undefined} dugme={tikla ? <button type="button" className="btn2 kucuk birincil" onClick={tikla}>Eksikleri Tamamla</button> : undefined}>
     {kucuk ? null : `Eksik: ${veIle(eksik)}.`}
-  </DurumSatiri>;
+  </DurumSatiri></>;
 }
 
 /** Doldurulmamış alanlar (sırayla). */

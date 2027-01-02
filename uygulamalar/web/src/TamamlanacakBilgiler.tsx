@@ -17,9 +17,11 @@ export function TamamlanacakBilgiler({ d, git, kullanici }: { d: EksikGirdisi; g
   // EKP-1: Daralt / Göster tercihi oturumdaki kullanıcının kimliğiyle ayrılır (aynı tarayıcıda başka kullanıcı kendi tercihini görür).
   const oturum = useContext(OturumBaglami);
   const anahtar = `yatonet_tb_daralt_${kullanici ?? oturum?.kullanici ?? 'ortak'}`;
-  const [dar, setDar] = useState(() => { try { return localStorage.getItem(anahtar) === '1'; } catch { return false; } });
+  // U2-048 (K37): yalnız işi durdurmayan eksik varsa panel (kullanıcı tercihi yoksa) daralmış gelir.
+  const l0 = tamamlanacakSatirlari(d); const durdurur = l0.some((x) => x.tur !== 'diger');
+  const [dar, setDar] = useState(() => { try { const t = localStorage.getItem(anahtar); return t === null ? !durdurur : t === '1'; } catch { return !durdurur; } });
   const degis = () => { const y = !dar; setDar(y); try { localStorage.setItem(anahtar, y ? '1' : '0'); } catch { /* depo kapalı */ } };
-  const l = tamamlanacakSatirlari(d);
+  const l = l0;
   if (!l.length) return <DurumSatiri tur="tamam" bas="Dosya bilgileri tam." />;
   const n = eksikSayisi(d); const gecmis = l.filter((x) => x.tur === 'gecmis').length;
   return <section className={`tb-panel ${gecmis ? 'tb-engel' : 'tb-dikkat'}`} aria-labelledby="tb-bas">
@@ -28,12 +30,14 @@ export function TamamlanacakBilgiler({ d, git, kullanici }: { d: EksikGirdisi; g
       <h2 id="tb-bas" className="tb-baslik">Tamamlanacak Bilgiler · {n || l.length} eksik{gecmis ? ` · ${gecmis}'inin süresi geçti` : ''}</h2>
       <button type="button" className="secim-cip tb-daralt" aria-expanded={!dar} onClick={degis}>{dar ? 'Göster' : 'Daralt'}</button>
     </div>
-    {!dar && <ul className="tb-liste">{l.map((x) => <li key={`${x.grup}-${x.eksik}`} className={`tb-satir tb-${x.tur}`}>
+    {/* U2-048 (K37): geçişi durduran ve süresi geçen satırlar görünür; işi durdurmayan eksikler (ruhsat, bayrak vb.) altta kapalı satırda. */}
+    {!dar && [l.filter((x) => x.tur !== 'diger'), l.filter((x) => x.tur === 'diger')].map((grup, gi) => grup.length === 0 ? null : gi === 1 && durdurur ? <details key="diger" className="tb-diger"><summary>İşi Durdurmayan Eksikler ({grup.length})</summary>{satirlar(grup)}</details> : <div key={gi}>{satirlar(grup)}</div>)}
+  </section>;
+  function satirlar(g: typeof l) { return <ul className="tb-liste">{g.map((x) => <li key={`${x.grup}-${x.eksik}`} className={`tb-satir tb-${x.tur}`}>
       <span className="tb-isaret" aria-hidden="true">{SIMGE}</span><span className="gizli">{OKUNUR[x.tur]}: </span>
       <b className="tb-grup">{x.grup}</b>
       {x.alanlar ? <ul className="tb-eksik ds-cipler" aria-label={`${x.grup}: eksik alanlar`}>{x.alanlar.map((a) => <li key={a} className="ds-cip">{etiketDuzeni(a)}</li>)}</ul> : <span className="tb-eksik">{x.eksik}</span>}
       <button type="button" className="btn2 kucuk birincil tb-dugme" onClick={() => git(x.bolum)} aria-label={`${x.grup}: Tamamla`}>Tamamla</button>
       {x.neden && <small className="tb-neden">{x.neden}</small>}
-    </li>)}</ul>}
-  </section>;
+    </li>)}</ul>; }
 }

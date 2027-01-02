@@ -29,7 +29,7 @@ export type MfSekme = 'ana' | 'mfteklif' | 'mfodeme' | 'mftahsilat';
 export const MF_SEKMELERI: { s: MfSekme; ad: string; yonlendirme: string }[] = [
   { s: 'ana', ad: 'Bugün', yonlendirme: 'Onay, işlem ve süre kartlarınız burada; teklif, ödeme ve tahsilat işleriniz üstteki sekmelerdedir. Sekme başlığındaki sayı o sekmede bekleyen işi gösterir.' },
   { s: 'mfteklif', ad: 'Teklif ve Proforma', yonlendirme: 'Teklifi ve proformayı dosyada hazırlayıp onaya gönderirsiniz; onaylanan proformayı muhasebeciye gönderirsiniz, faturayı muhasebeci düzenler.' },
-  { s: 'mfodeme', ad: 'Ödeme Hazırlığı', yonlendirme: 'Ödemeleri listeye alıp onaya gönderirsiniz; acil ödemeyi siz hazırlarsınız, Ticari İşler Direktörü kontrol eder, Genel Müdür Yardımcısı onaylar. Onaydan sonra bankada ödeyip referansı girersiniz.' },
+  { s: 'mfodeme', ad: 'Ödeme Hazırlığı', yonlendirme: 'Ödeme talimatı kendiliğinden hazırlanır; tutarı 5.000,00 EUR üstündeki talimatı Ticari İşler Direktörü onaylar. Ödeme planı tarihi gelince bankada ödeyip referansı girer, Ödendi Olarak Kaydet dersiniz.' }, // U2-028 (K37, S1-015)
   { s: 'mftahsilat', ad: 'Tahsilat ve Mutabakat', yonlendirme: 'Vadesi geçen alacakları, eşleşmeyen banka hareketlerini, sigorta ödemelerini ve mutabakatları buradan izler ve kaydedersiniz.' },
 ];
 export const MF_SAYFALARI: readonly string[] = MF_SEKMELERI.map((x) => x.s);

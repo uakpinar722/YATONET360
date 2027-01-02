@@ -45,6 +45,12 @@ async function kdvDurumMetni(db: Db, dosya: string, muhatap: string, dil: Dil, k
   return dil === 'en' ? en[s.durum]! : `${s.durum}${s.aciklama ? ` (${s.aciklama})` : ''}`; // MC-2–4: istisnanın dayanağı belgede yazılır
 }
 
+/** U2-041 (K37): belgede telefon okunur biçimde (+90 555 000 00 11); harf içeren ya da çok kısa (geçersiz) değer yazılmaz. */
+const telYaz = (t?: string | null): string | null => { const s = String(t ?? '').trim(); if (!s) return null; const d = s.replace(/\D/g, ''); if (/[^\d\s+().-]/.test(s) || d.length < 7) return null;
+  let n = d; if (n.startsWith('90') && n.length === 12) n = n.slice(2); else if (n.startsWith('0') && n.length === 11) n = n.slice(1);
+  return n.length === 10 && /^[2-5]/.test(n) ? `+90 ${n.slice(0, 3)} ${n.slice(3, 6)} ${n.slice(6, 8)} ${n.slice(8)}` : s; };
+/** U2-041 (K37): olay özetine ihbardan eklenen iç ekler ("· Bildirim Türü: …", "· Sigorta Durumu: …") belgeye yazılmaz. */
+const olayOzeti = (t?: string | null): string | null => (t ? t.split(/\s·\s(?=(?:Bildirim Türü|Sigorta Durumu|Sigorta Şirketi|Hasar Dosya No|Poliçe No|İletişim|Yat Sahibi)\s*:)/u)[0]!.trim() || null : null);
 const E = {
   tr: { musteri: 'Müşteri ve Dosya', yat: 'Yat Bilgileri', olay: 'Olay', kalem: 'Teklif Kalemleri', kosul: 'Koşullar', iletisim: 'İletişim Kişileri', ekip: 'Atanan Ekip', kapsam: 'Görev ve Kapsam', yontem: 'Yöntem ve Ölçüt', bulgu: 'Bulgular', foto: 'Fotoğraf Kanıtları', deger: 'Değerlendirme', oneri: 'Öneri ve Seçenekler', acik: 'Açık Sorular', sinir: 'Uzmanlık Sınırı', konu: 'Onay Konusu', beyan: 'Beyan', kayit: 'Onay Kaydı', dosyaYat: 'Dosya ve Yat', talep: 'Talep Kalemleri',
     kdvDurum: 'KDV Durumu', tevkifatS: 'KDV Tevkifatı', kesifM: 'Keşif Ücreti Mahsubu', must: 'Müşteri', sahip: 'Yat Sahibi', surumS: 'Belge Sürümü', onceki: 'Önceki Ödemeler ve Mahsup (EUR)', odenecek: 'Ödenecek Tutar (EUR)', hasar: 'Hasar Dosya No', odeme: 'Ödeme Sorumlusu', dosyaNo: 'Dosya No', yatAdi: 'Yat Adı', marka: 'Marka / Model', tur: 'Tekne Türü', boy: 'Boy', govde: 'Gövde Malzemesi', yil: 'İmal Yılı', bayrak: 'Bayrak', adres: 'Yatın Bulunduğu Adres', ozet: 'Olay Özeti', tarih: 'Tarih', yer: 'Olay Yeri', sira: '#', kod: 'Kod', aciklama: 'Açıklama', nitelik: 'Nitelik', bedel: 'Bedel Türü', kalemTuru: 'Kalem Türü', turAra: 'Ara Toplam', miktar: 'Miktar', fiyat: 'Birim Fiyat (EUR)', tutar: 'Tutar (EUR)', ara: 'Ara Toplam', indirim: 'İndirim', kdv: 'KDV', genel: 'Genel Toplam (EUR)', gecerlilik: 'Geçerlilik', odemeKosul: 'Ödeme', gorev: 'Görev', ad: 'Ad Soyad', tel: 'Telefon', eposta: 'E-posta', soru: 'İncelenen', kosulS: 'Koşul', yontemS: 'Yöntem', bolge: 'Bölge', gozlem: 'Gözlem ve Ölçüm', etiket: 'Etiket', onem: 'Önem', gorsel: 'Görsel', konumS: 'Konum', turS: 'Onay Türü', belgeS: 'Onaylanan Belge', onaylayan: 'Onaylayan', yontemO: 'Yöntem', kodO: 'Kod', zaman: 'Tarih-Saat', smsY: 'SMS ile gönderilen bağlantı ve tek kullanımlık kod', talepT: 'Ödeme Talebi Türü', son: 'Son Ödeme Tarihi', dayanak: 'Dayanak', proforma: 'Bu belge proforma niteliğindedir ve fatura yerine geçmez.',
@@ -85,10 +91,10 @@ function ortak(b: Awaited<ReturnType<typeof dosyaBilgi>>, adresEt?: string, tekn
     { baslik: e.yat, tur: 'alanlar', alanlar: [{ et: e.yatAdi, deger: d.yat_adi }, { et: e.marka, deger: [d.marka, d.model].filter(Boolean).join(' · ') }, { et: e.tur, deger: d.yat_turu }, { et: e.boy, deger: boy }, { et: e.govde, deger: d.govde_malzemesi }, { et: e.yil, deger: d.uretim_yili }, { et: e.bayrak, deger: d.bayrak },
       ...(teknik ? [{ et: e.kullanimA, deger: d.kullanim_amaci }, { et: e.klas, deger: d.klas_durumu === 'Evet' ? (d.klas_kurulusu ?? d.klas_durumu) : d.klas_durumu }, { et: e.sicilL, deger: d.sicil_limani }] : []), // YG-1442
       { et: adresEt ?? e.adres, deger: d.konum, genis: true }] },
-    { baslik: e.olay, tur: 'alanlar', alanlar: [{ et: e.tarih, deger: d.olay_tarihi ? gunAy(d.olay_tarihi) : null }, { et: e.ozet, deger: d.kisa_teknik_tanim, genis: true }] },
+    { baslik: e.olay, tur: 'alanlar', alanlar: [{ et: e.tarih, deger: d.olay_tarihi ? gunAy(d.olay_tarihi) : null }, { et: e.ozet, deger: olayOzeti(d.kisa_teknik_tanim), genis: true }] },
   ];
 }
-const ekipBolumu = (b: Awaited<ReturnType<typeof dosyaBilgi>>): Bolum => { const e = E[b.dil]; return { baslik: e.iletisim, tur: 'tablo', sutunlar: [{ ad: e.gorev }, { ad: e.tel }, { ad: e.eposta }], satirlar: b.ekip.filter((x) => x.rol === 'Dosya Sorumlusu' || x.rol === 'Teknik Uzman').map((x) => [b.dil === 'en' ? ROL_EN[x.rol] ?? x.rol : x.rol, x.cep_telefonu, x.e_posta]) }; }; // YG-689
+const ekipBolumu = (b: Awaited<ReturnType<typeof dosyaBilgi>>): Bolum => { const e = E[b.dil]; return { baslik: e.iletisim, tur: 'tablo', sutunlar: [{ ad: e.gorev }, { ad: e.tel }, { ad: e.eposta }], satirlar: b.ekip.filter((x) => x.rol === 'Dosya Sorumlusu' || x.rol === 'Teknik Uzman').map((x) => [b.dil === 'en' ? ROL_EN[x.rol] ?? x.rol : x.rol, telYaz(x.cep_telefonu), x.e_posta]) }; }; // YG-689
 /** YG-019: beş rol sabit sırayla; atanmamış rol "—" görünür, atama yapıldıkça dolar. */
 const EKIP_SIRA = ['Dosya Sorumlusu', 'Operasyon Müdürü', 'Teknik Uzman', 'Saha Koordinatörü', 'Teknik Müdür'];
 const atananEkip = (b: Awaited<ReturnType<typeof dosyaBilgi>>): Bolum => { const e = E[b.dil]; return { baslik: e.ekip, tur: 'tablo', sutunlar: [{ ad: e.gorev }, { ad: e.zaman }], satirlar: [...EKIP_SIRA.map((r) => { const x = b.ekip.find((k) => k.rol === r); return [b.dil === 'en' ? ROL_EN[r] ?? r : r, x ? anSaat(x.atama_zamani) : '—']; }), ...b.ekip.filter((x) => !EKIP_SIRA.includes(x.rol)).map((x) => [b.dil === 'en' ? ROL_EN[x.rol] ?? x.rol : x.rol, anSaat(x.atama_zamani)])] }; }; // YG-689
@@ -106,7 +112,7 @@ const tesekkur = (dil: Dil) => matbu('M9', dil);
 /** YG-692, YG-1443, YG-1523, TN-23: M8 iletişim bloğu (Dosya Sorumlusu iletişimi + 7/24 Destek Hattı); Destek Hattı numarası Şirket Bilgileri'ne girilince kendiliğinden basılır, girilmeden basılmaz (numara uydurulmaz). */
 export const iletisim = async (db: Db, b: Awaited<ReturnType<typeof dosyaBilgi>>, dil: Dil): Promise<string[]> => {
   const hat = await (await import('./acil_ek.js')).destekHatti(db); const ds = b.ekip.find((x) => x.rol === 'Dosya Sorumlusu');
-  const ilt = [ds?.cep_telefonu, ds?.e_posta].filter(Boolean).join(' / ');
+  const ilt = [telYaz(ds?.cep_telefonu), ds?.e_posta].filter(Boolean).join(' / ');
   if (!hat || !ilt) return [];
   return [dil === 'en' ? matbu('M8', 'en', { 'phone / e-mail': ilt, phone: hat }) : matbu('M8', 'tr', { 'telefon / e-posta': ilt, telefon: hat })];
 };
@@ -237,7 +243,7 @@ export async function raporTanim(db: Db, id: string, kod: string, web: string) {
   if (fo.length) bolumler.push({ baslik: dil === 'en' ? 'Photographic Evidence' : 'Fotoğraf Kanıtları', tur: 'fotolar', ogeler: fo });
   // YG-612: raporun dayandığı kayıt sürümleri.
   const ky = (await db.query(`SELECT (SELECT count(*)::int FROM kesif WHERE dosya_ref = $1) kesif, (SELECT max(surum)::int FROM kapsam_cetveli WHERE dosya_ref = $1) cetvel, (SELECT max(kesif_tarihi) FROM kesif WHERE dosya_ref = $1) "kesifT"`, [r.dosya_ref])).rows[0];
-  bolumler.push({ baslik: dil === 'en' ? 'Records Used' : 'Kullanılan Kayıtlar', tur: 'alanlar', alanlar: [{ et: dil === 'en' ? 'File No' : 'Dosya No', deger: b.d.dosya_no }, { et: dil === 'en' ? 'Report Version' : 'Rapor Sürümü', deger: `Rev.${r.surum}` }, { et: dil === 'en' ? 'Surveys' : 'Keşif Kaydı', deger: String(ky.kesif) }, { et: dil === 'en' ? 'Scope Schedule Version' : 'Kapsam Cetveli Sürümü', deger: ky.cetvel ? `Rev.${ky.cetvel}` : null }, { et: dil === 'en' ? 'Findings' : 'Bulgu Sayısı', deger: String(bl.length) }, { et: dil === 'en' ? 'Visual Evidence' : 'Görsel Kanıt Sayısı', deger: String(gr.length) }] });
+  bolumler.push({ baslik: dil === 'en' ? 'Records Used' : 'Kullanılan Kayıtlar', tur: 'alanlar', alanlar: [{ et: dil === 'en' ? 'File No' : 'Dosya No', deger: b.d.dosya_no }, { et: dil === 'en' ? 'Report Version' : 'Rapor Sürümü', deger: `Rev.${r.surum}` }, { et: dil === 'en' ? 'Surveys' : 'Keşif Kaydı', deger: String(ky.kesif) }, { et: dil === 'en' ? 'Scope Schedule Version' : 'Kapsam Cetveli Sürümü', deger: ky.cetvel ? `Rev.${ky.cetvel}` : null }, { et: dil === 'en' ? 'Findings' : 'Bulgu Sayısı', deger: bl.length ? String(bl.length) : null /* U2-041 (K37): bulgular yalnız metinse (keşif paketi) 0 yazılmaz */ }, { et: dil === 'en' ? 'Visual Evidence' : 'Görsel Kanıt Sayısı', deger: String(gr.length) }] });
   return {
     dosyaAdi: `${r.rapor_no}.pdf`, sinif: 'Kritik',
     t: { bandEk: [{ et: dil === 'en' ? 'Inspection Date' : 'İnceleme Tarihi', deger: ky.kesifT ? gunAy(ky.kesifT) : '---' }, { et: dil === 'en' ? 'Report Type' : 'Rapor Türü', deger: r.rapor_turu ?? '---' }], ad: e.Rapor, kod: 'RP-RAP-002', no: r.rapor_no, dosyaNo: b.d.dosya_no, tarih: gunAy(new Date()), surum: `Rev.${r.surum}`, dil, yat: b.d.yat_adi, rapor: true, matbuBas: [hitap(b, e.Rapor), matbu('M2', dil)], bolumler, matbuSon: [sozlesme(b.d, dil), gizli(dil), dogrula(dil, kod, web), ...(await iletisim(db, b, dil)), tesekkur(dil)], onay: kapanis ? { rol: kapanis.rol_adi ?? '', zaman: anSaat(kapanis.zaman), kanal: 'YATONET 360', kod } : undefined } as BelgeTanim,
@@ -381,9 +387,9 @@ export async function isEmriTanim(db: Db, id: string, kod: string, web: string) 
   const satir = (g: string, ad: unknown, tel: unknown, ep: unknown) => [g, ad as string, tel as string, ep as string];
   bolumler.push(
     { baslik: E.tr.iletisim, tur: 'tablo', sutunlar: [{ ad: 'Görev' }, { ad: 'Ad Soyad' }, { ad: 'Telefon' }, { ad: 'E-posta' }], satirlar: [
-      ...b.ekip.filter((x) => x.rol === 'Dosya Sorumlusu' || x.rol === 'Saha Koordinatörü').map((x) => satir(`LGM ${x.rol}`, null, x.cep_telefonu, x.e_posta)), // YG-689
-      ...taraflar.map((x) => satir(x.taraf_rolu === 'Kaptan' ? 'Yatın Kaptanı' : 'Tesis Yetkilisi', x.kisi_adi_soyadi, x.telefon, x.eposta)),
-      ...(yetkili ? [satir('Firma Yetkilisi', yetkili.ad_soyad, yetkili.cep_telefonu, yetkili.e_posta)] : []),
+      ...b.ekip.filter((x) => x.rol === 'Dosya Sorumlusu' || x.rol === 'Saha Koordinatörü').map((x) => satir(`LGM ${x.rol}`, null, telYaz(x.cep_telefonu), x.e_posta)), // YG-689
+      ...taraflar.map((x) => satir(x.taraf_rolu === 'Kaptan' ? 'Yatın Kaptanı' : 'Tesis Yetkilisi', x.kisi_adi_soyadi, telYaz(x.telefon), x.eposta)),
+      ...(yetkili ? [satir('Firma Yetkilisi', yetkili.ad_soyad, telYaz(yetkili.cep_telefonu), yetkili.e_posta)] : []),
     ] },
     atananEkip(bt),
     ...(e.kesin_teslim_durumu === 'Onaylandı' ? [{ baslik: 'Kesin Teslim', tur: 'alanlar' as const, alanlar: [{ et: 'Kesin Teslim Tarihi', deger: gunAy(e.kesin_teslim_tarihi) }, { et: 'Gecikme Bedeli (EUR)', deger: tutar(Number(e.gecikme_bedeli_eur)) }] }] : []), // YG-215
@@ -436,7 +442,7 @@ export async function tutanakTanim(db: Db, id: string, kod: string, web: string)
   // YG-724: kabul bölümü kısa satırlı renkli durum tablosu; Koşullu Kabul turuncu, açık iş ve eksik sarı, yok yeşil.
   const yok = { m: T.yok, renk: 'yesil' as Renk };
   bolumler.push({ baslik: T.kab, tur: 'tablo', sutunlar: [{ ad: en ? 'Item' : 'Konu' }, { ad: en ? 'Status' : 'Durum', hiza: 'ort' }], satirlar: [
-    [en ? 'Acceptance Record' : 'Kabul Kaydı', kabul ? `FR-KLT-009 · ${anSaat(kabul.olusturma_zamani)}` : null], /* YG-647 */
+    [en ? 'Acceptance Record' : 'Kabul Kaydı', kabul ? anSaat(kabul.olusturma_zamani) : null], /* YG-647; U2-041 (K37): iç form kodu belgeye yazılmaz */
     [T.ktur, kabul ? { m: kabul.kabul_turu, renk: /Koşullu/.test(kabul.kabul_turu) ? 'turuncu' : 'yesil' } : null],
     [T.acik, acik.length + red.length ? { m: `${T.var}  ·  ${acik.length + red.length}`, renk: 'sari' } : yok],
     [en ? 'Missing Against Inventory' : 'Envantere Göre Eksik', k.envanter_eksik ? { m: k.envanter_eksik, renk: 'sari' } : yok],
@@ -452,8 +458,8 @@ export async function tutanakTanim(db: Db, id: string, kod: string, web: string)
   if (acikSat.length) bolumler.push({ baslik: T.acik, tur: 'tablo', sutunlar: [{ ad: T.acik }, { ad: en ? 'Responsible' : 'Sorumlu' }, { ad: T.sor }], satirlar: acikSat }); // YG-725
   bolumler.push(
     { baslik: e.iletisim, tur: 'tablo', sutunlar: [{ ad: e.gorev }, { ad: e.ad }, { ad: e.tel }, { ad: e.eposta }], satirlar: [
-      ...taraflar.map((x) => [x.taraf_rolu === 'Kaptan' ? T.kpt : T.sah, x.kisi_adi_soyadi, x.telefon, x.eposta]),
-      ...b.ekip.filter((x) => x.rol === 'Dosya Sorumlusu').map((x) => [`LGM ${en ? 'File Manager' : x.rol}`, null, x.cep_telefonu, x.e_posta]), // YG-689
+      ...taraflar.map((x) => [x.taraf_rolu === 'Kaptan' ? T.kpt : T.sah, x.kisi_adi_soyadi, telYaz(x.telefon), x.eposta]),
+      ...b.ekip.filter((x) => x.rol === 'Dosya Sorumlusu').map((x) => [`LGM ${en ? 'File Manager' : x.rol}`, null, telYaz(x.cep_telefonu), x.e_posta]), // YG-689
     ] },
     atananEkip(b),
   );
@@ -523,7 +529,7 @@ export async function ihbarAlindiTanim(db: Db, dosya: string) {
     P ? { baslik: P.b1, tur: 'alanlar', alanlar: [{ et: M.yat, deger: d.yat_adi }, { et: M.marka, deger: d.marka }, { et: M.model, deger: d.model }, { et: P.hizmet, deger: x.hizmet_turu }, { et: P.hedefT, deger: x.musteri_hedef_tarihi ? gunAy(x.musteri_hedef_tarihi) : null }] }
       : { baslik: M.b1, tur: 'alanlar', alanlar: [{ et: M.yat, deger: d.yat_adi }, { et: M.marka, deger: d.marka }, { et: M.model, deger: d.model }, { et: M.olayT, deger: d.olay_tarihi ? gunAy(d.olay_tarihi) : null }, { et: M.olayTur, deger: null }, { et: M.hasarNo, deger: d.sigorta_hasar_dosya_no }] },
     { baslik: M.b2, tur: 'tablo', sutunlar: [{ ad: M.adim, hiza: 'ort' }, { ad: M.aciklama }, { ad: M.hedef }], satirlar: adimlar.map(([a, h], n) => [n + 1, a, h]) },
-    { baslik: M.b3, tur: 'tablo', sutunlar: [{ ad: M.gorev }, { ad: M.tel }, { ad: M.eposta }], satirlar: [[M.ds, ds?.cep_telefonu, ds?.e_posta], ...(sb.get('destek_hatti') ? [[M.destek, sb.get('destek_hatti'), sb.get('operasyon_eposta') ?? null]] : [])] },
+    { baslik: M.b3, tur: 'tablo', sutunlar: [{ ad: M.gorev }, { ad: M.tel }, { ad: M.eposta }], satirlar: [[M.ds, telYaz(ds?.cep_telefonu), ds?.e_posta], ...(sb.get('destek_hatti') ? [[M.destek, sb.get('destek_hatti'), sb.get('operasyon_eposta') ?? null]] : [])] },
     { baslik: M.b3, tur: 'metin', numarasiz: true, metin: [M.ekBilgi, sb.get('web_adresi') ? String(M.kvkk).replace('{web}', sb.get('web_adresi')!) : ''].filter(Boolean).join('\n') },
   ];
   return {
@@ -621,7 +627,7 @@ export async function hasarIhbarTanim(db: Db, dosya: string) {
   const tr = (await db.query(`SELECT taraf_rolu, CASE WHEN taraf_rolu = 'Eksper' AND nullif(btrim(kisi_adi_soyadi), '') IS NULL THEN 'Sigorta Eksperi' ELSE kisi_adi_soyadi END kisi_adi_soyadi, telefon, eposta FROM dosya_tarafi WHERE dosya_ref = $1 AND aktif AND taraf_rolu IN ('Yat Sahibi', 'Kaptan', 'Sigorta Şirketi', 'Eksper') ORDER BY olusturma_zamani`, [dosya])).rows; // EKS-A
   const ROLLER: [string, string][] = [['Yat Sahibi', 'Yat Sahibi'], ['Kaptan', 'Yatın Kaptanı'], ['Sigorta Şirketi', 'Sigorta Hasar Yetkilisi'], ['Eksper', 'Sigorta Eksperi']];
   bolumler.push({ baslik: 'İletişim Kişileri', tur: 'tablo', sutunlar: [{ ad: 'Görev' }, { ad: 'Ad Soyad' }, { ad: 'Telefon' }, { ad: 'E-posta' }],
-    satirlar: ROLLER.map(([r, ad]) => { const x = tr.find((y) => y.taraf_rolu === r); return [ad, x?.kisi_adi_soyadi, x?.telefon, x?.eposta]; }) });
+    satirlar: ROLLER.map(([r, ad]) => { const x = tr.find((y) => y.taraf_rolu === r); return [ad, x?.kisi_adi_soyadi, telYaz(x?.telefon), x?.eposta]; }) });
   return { dosyaAdi: `${t.talep_no}-IHBAR.pdf`, sinif: 'Gizli', t: { ad: 'Hasar İhbarı ve İlk Kayıt', kod: 'FR-OPS-009', no: t.talep_no, dosyaNo: b.d.dosya_no, tarih: gunAy(t.olusturma_zamani), surum: 'Rev.1', dil: 'tr' as Dil, yat: b.d.yat_adi, icKayit: true, bandEk: [{ et: 'Bildirim Zamanı', deger: anSaat(t.bildirim_alinma_zamani) }, { et: 'Kayıt Zamanı', deger: anSaat(t.kayda_gecis_zamani ?? t.olusturma_zamani) }], bolumler } as BelgeTanim };
 }
 

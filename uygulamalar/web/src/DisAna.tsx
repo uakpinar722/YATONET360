@@ -38,9 +38,10 @@ export function SiradakiIsiniz({ isler, bos, ek, baslik = 'Sıradaki İşiniz', 
       <p className="sirada-metin">{noBolme(isMetni(ilk))}</p>
       <button type="button" className="btn birincil sirada-dugme" onClick={ilk.tikla}>{ilk.dugme}</button>
     </div> : <div className="sirada sirada-bos dis-sirada-kart" role="status"><p className="sirada-metin">{bos}</p>{bosDugme && <button type="button" className="btn birincil sirada-dugme" onClick={bosDugme.tikla}>{bosDugme.ad}</button>}</div>}
-    {kalan.length > 0 && <ul className="dis-is-liste">{kalan.map((x) => <li key={x.anahtar} className={x.acil ? 'dis-is-acil' : undefined}>
+    {/* U2-039 (K37): ekranda tek büyük Sıradaki İşiniz kartı; diğer işler altında sayılı ve kapalı satırda (ikiden çoksa), açılınca liste. Acil iş varsa açık gelir. */}
+    {kalan.length > 0 && <details className="katla dis-diger-isler" open={kalan.length <= 2 || kalan.some((x) => x.acil)}><summary><span className="kt-ad">Sıradaki Diğer İşleriniz</span><em className="rozet gri">{kalan.length}</em></summary><ul className="dis-is-liste">{kalan.map((x) => <li key={x.anahtar} className={x.acil ? 'dis-is-acil' : undefined}>
       <span className="dis-is-metin">{noBolme(isMetni(x))}</span>
-      <button type="button" className="btn2 kucuk birincil cerceve" onClick={x.tikla}>{x.dugme}</button></li>)}</ul>}
+      <button type="button" className="btn2 kucuk birincil cerceve" onClick={x.tikla}>{x.dugme}</button></li>)}</ul></details>}
     {ek}
   </section>;
 }

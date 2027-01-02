@@ -160,15 +160,16 @@ export function KesifPaketiFirma({ isEmri, yap, eski, dosya, adimBildir }: { isE
   const eksikleriEkle = () => { setFiyatKalemleri([...fiyatKalemleri, ...eksikRapor.map((k) => ({ ...k, fiyat: '', tur: k.kartela ? kartelaTuru(k.birim) : 'Onarım' as KalemTuru }))]); setFtKaynak(kalemler.map(anahtar)); setFtMiktar(Object.fromEntries(kMiktar(kalemler))); };
   const toplam = Math.round(fiyatKalemleri.reduce((a, k) => a + (tutarHesap(k) ?? 0), 0) * 100) / 100;
   // Gönder düğmesi neyin eksik olduğunu yazar.
+  // U2-035 (K37): çözüm ortağına emir kipi yerine ad öbeği ve rica başlığı ("… girmenizi rica ederiz").
   const raporEksik = [
     (f.tarih > bugunTr()) && 'inceleme tarihi (bugünden ileri olamaz)', !f.bulgular.trim() && 'bulgular', !(Number.isInteger(sayiOku(f.sure, false)) && sayiOku(f.sure, false) >= 1) && 'tahmini süre (iş günü)', !f.degerlendirme.trim() && 'firma değerlendirmesi',
     v.resmiSor && !f.resmi && 'resmî / klas onayı sorusu', !kalemler.length && 'en az bir işlem kalemi',
     // DMO-3: kalem eksikleri satır numarasıyla ve tek tek yazılır (API ile aynı dil).
-    ...kalemler.flatMap((k, n) => [!k.kartela && kalemEksik(k).aciklama && `${n + 1}. kalemde yapılacak işi yazınız (en az 3 harf)`, !k.kartela && kalemEksik(k).birim && `${n + 1}. kalemde birimi seçiniz`,
-      kalemEksik(k).miktar && `${n + 1}. kalemde miktarı yazınız`]),
+    ...kalemler.flatMap((k, n) => [!k.kartela && kalemEksik(k).aciklama && `${n + 1}. kalemin açıklaması (en az 3 harf)`, !k.kartela && kalemEksik(k).birim && `${n + 1}. kalemin birimi`,
+      kalemEksik(k).miktar && `${n + 1}. kalemin miktarı`]),
   ].filter(Boolean) as string[];
-  const fiyatEksik = [!fiyatKalemleri.length && 'Fiyat Teklifinde en az bir kalem', ...rapordanCikan.map((k) => `Teknik Raporda olmayan "${k.aciklama}" kalemini tekliften çıkarınız`), ...fiyatKalemleri.flatMap((k, n) => [!k.kartela && kalemEksik(k).aciklama && `teklifin ${n + 1}. kaleminde açıklamayı yazınız`, !k.kartela && kalemEksik(k).birim && `teklifin ${n + 1}. kaleminde birimi seçiniz`,
-    kalemEksik(k).miktar && `teklifin ${n + 1}. kaleminde miktarı yazınız`, kalemEksik(k).fiyat && (sayiOku(k.fiyat) > BIRIM_FIYAT_UST ? `teklifin ${n + 1}. kaleminde birim fiyatı kontrol ediniz (en çok 1.000.000,00 EUR)` : `teklifin ${n + 1}. kaleminde birim fiyatı (EUR) yazınız`)])].filter(Boolean) as string[];
+  const fiyatEksik = [!fiyatKalemleri.length && 'Fiyat Teklifinde en az bir kalem', ...rapordanCikan.map((k) => `"${k.aciklama}" kalemi (Teknik Raporda yok; tekliften çıkarılması gerekir)`), ...fiyatKalemleri.flatMap((k, n) => [!k.kartela && kalemEksik(k).aciklama && `teklifin ${n + 1}. kaleminin açıklaması`, !k.kartela && kalemEksik(k).birim && `teklifin ${n + 1}. kaleminin birimi`,
+    kalemEksik(k).miktar && `teklifin ${n + 1}. kaleminin miktarı`, kalemEksik(k).fiyat && (sayiOku(k.fiyat) > BIRIM_FIYAT_UST ? `teklifin ${n + 1}. kaleminin birim fiyatı (en çok 1.000.000,00 EUR)` : `teklifin ${n + 1}. kaleminin birim fiyatı (EUR)`)])].filter(Boolean) as string[];
   const eksik = [...raporEksik, ...fiyatEksik];
   const fiyatta = adim === 'fiyat' && raporEksik.length === 0;
   const govde = (k: Kalem, fiyatli: boolean) => ({ ...(k.kartela ? { kartela: k.kartela } : { aciklama: k.aciklama.trim(), birim: k.birim }), miktar: sayiOku(k.miktar, false), ...(fiyatli ? { fiyat: sayiOku(k.fiyat), tur: k.tur ?? 'Onarım' } : {}) });
@@ -203,7 +204,7 @@ export function KesifPaketiFirma({ isEmri, yap, eski, dosya, adimBildir }: { isE
           <td data-ad="Birim">{k.kartela ? k.birim : birimSec(k, n, degis, '')}</td>
           <td data-ad="İşlem"><button type="button" className="btn2 kucuk hayir cerceve" onClick={() => setKalemler(kalemler.filter((_, i) => i !== n))}>Sil</button></td></tr>)}
           </tbody></STablo></div>}
-    {raporEksik.length > 0 && <DurumSatiri tur="dikkat" bas={`Fiyat Teklifine Geçilemez: ${raporEksik.length} Bilgi Eksik`} alanlar={raporEksik} />}
+    {raporEksik.length > 0 && <DurumSatiri tur="dikkat" bas="Fiyat Teklifine geçmeden önce lütfen şu bilgileri girmenizi rica ederiz" alanlar={raporEksik} />}
     <button className="btn2 birincil" disabled={raporEksik.length > 0} onClick={fiyataGec}>Fiyat Teklifine Geç</button>
     </>}
     {fiyatta && <>
@@ -228,7 +229,7 @@ export function KesifPaketiFirma({ isEmri, yap, eski, dosya, adimBildir }: { isE
           <tr><td data-ad="Kalem"><b>Genel Toplam</b></td><td /><td /><td /><td /><td data-ad="Tutar" className="tutar"><b>{eur(toplam)}</b></td><td /></tr></tbody></STablo></div>}
       <div className="dugmeler"><button type="button" className="btn2 kucuk birincil cerceve" onClick={ftDigerEkle}>Kalem Ekle</button></div>
       <TurOzeti k={fiyatKalemleri.map((k) => ({ tur: k.tur ?? 'Onarım', tutar: tutarHesap(k) ?? 0 }))} />
-      {/* BTN-3 (CEO 30.12.2026): düğme Teknik Rapor ve Fiyat Teklifi eksiklerinin tamamını bekler; gerekçe ikisini birlikte sayar. */}{eksik.length > 0 && <DurumSatiri tur="dikkat" bas={`Gönderilemez: ${eksik.length} bilgi eksik`} alanlar={eksik} />}
+      {/* BTN-3 (CEO 30.12.2026): düğme Teknik Rapor ve Fiyat Teklifi eksiklerinin tamamını bekler; gerekçe ikisini birlikte sayar. */}{eksik.length > 0 && <DurumSatiri tur="dikkat" bas="Göndermeden önce lütfen şu bilgileri girmenizi rica ederiz" alanlar={eksik} />}
       <button className="btn2 birincil" disabled={eksik.length > 0} onClick={gonder}>Teknik Rapor ve Fiyat Teklifini Gönder</button>
     </>}
   </Blok>;
@@ -304,7 +305,7 @@ export function KesifPaketiKontrol({ id, eskiCetvel, yenile }: { id: string; esk
         : <div className="ozet"><label htmlFor={`rv-${id}`}>Revize Gerekçesi</label><input id={`rv-${id}`} required placeholder="Örnek: Boya kaleminin miktarı ve birim fiyatı yeniden değerlendirilmeli" value={rv} onChange={(e) => setRv(e.target.value)} />
           <Aciklama>Firmanın Rapor adımı önceki bilgilerle yeniden açılır; firma gönderince yeni sürüm Teknik Müdürün kontrol ve onayından geçer, fiyat teklifi kendiliğinden revize olur ve bekleyen müşteri onayı yeni sürümle yeniden gönderilir.</Aciklama>
           <div className="dugmeler"><button className="btn2 kucuk ertele" disabled={rv.trim().length < 5} onClick={() => void yap(() => istek(`/dosya/${id}/kesif-paketi/revize-iste`, { gerekce: rv.trim() }), 'Revize teklif firmadan istendi.').then(() => setRv(null))}>Revize İste</button><button type="button" className="btn2 kucuk" onClick={() => setRv(null)}>Vazgeç</button></div></div>)}{/* DMO-10 A */}
-      <OrtakKararYolu d={p.ortak} satirsiz aciklama={KESIF_ORTAK_ACIKLAMA} />
+      <OrtakKararYolu d={p.ortak} satirsiz aciklama={KESIF_ORTAK_ACIKLAMA} etiket="Teknik Müdür Onayı" />{/* U2-030 (K37): SDL-K11 */}
       {/* F4 (CEO 26.12.2026, ADM-1 A): parasal onay (yalnız bant dışı kalem ya da eşik aşımında, SDL-K12) paket onay kartının ikinci imzasıdır; sıra kendisindeyse makam bu ekranda aynı kartla onaylar (ayrı ekran yok). */}
       {p.parasal?.kart && <ParasalImza kart={p.parasal.kart} yenile={() => { void yukle(); void yenile(); }} />}
       {yonlendirme && <div className="not" role="status">{yonlendirme}</div>}

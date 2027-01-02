@@ -183,7 +183,7 @@ export function onayYollari(s: FastifyInstance, b: Baglam) {
       if (t.alici_kullanici_ref) { const oe = await (await import('./kurumsal.js')).onayEngeli(c, t.alici_kullanici_ref, t.tutar_eur === null ? null : Number(t.tutar_eur)); if (oe) return dur(403, oe); } // DNT-165: portaldaki kurumsal rol ve Ek-2 sınırı bağlantıdan verilen kararda da uygulanır
       if (t.ony_kod === 'ONY-23' && !t.gosterim_zamani) return dur(409, 'Ön bilgilendirme formu görüntülenmeden onay verilemez.'); // YG-467
       // K32 (U1-073): kod onay talebine bağlıdır; sayfa yeniden açılınca geçersizleşmez, yalnız süresi dolunca. Süresi dolan kodda yeni kod istenir.
-      if (!t.kod_ozeti) return dur(400, 'Lütfen önce doğrulama kodunu isteyiniz.');
+      if (!t.kod_ozeti) return dur(400, 'Lütfen önce doğrulama kodunu istemenizi rica ederiz.') /* U2-035 (K37) */;
       if (new Date(t.kod_son) <= new Date()) return dur(400, 'Kodun süresi doldu; lütfen yeni kod isteyiniz.');
       if (t.toplam_hatali_deneme >= TOPLAM_HATALI) return dur(423, KILITLI);
       if (t.kod_deneme >= AZAMI_DENEME) return dur(423, 'Çok fazla hatalı deneme; yeni kod alınız.');
@@ -192,7 +192,7 @@ export function onayYollari(s: FastifyInstance, b: Baglam) {
         await izYaz(c, { eylem: 'Onay Kodu Denemesi', nesneTuru: 'Onay Talebi', nesneKimligi: t.kimlik, sonuc: 'Başarısız', adres: i.ip, iliski: i.id });
         await c.query('COMMIT');
         if (t.toplam_hatali_deneme + 1 === TOPLAM_HATALI) await (await import('./kimlik.js')).guvenlikEkibineBildir(b.db, `onay-kilit:${t.kimlik}`, '⚠ Onay Bağlantısı Kilitlendi', `${t.dosya_no ?? 'Dosyasız'} onay bağlantısında ${TOPLAM_HATALI} hatalı kod denendi; bağlantı kodla açılmaz.`);
-        return y.code(401).send({ hata: 'Girdiğiniz kod eşleşmedi; lütfen size gönderilen son kodu yazınız.' }); // K32 (U1-072)
+        return y.code(401).send({ hata: 'Girdiğiniz kod eşleşmedi; lütfen size gönderilen son kodu yazar mısınız?' } /* U2-035 (K37) */); // K32 (U1-072)
       }
       const kutular = g.kutular ?? {};
       if (karar === 'Onaylandı') for (const k of t.kutular as { ad: string; zorunlu?: boolean }[]) if (k.zorunlu && !kutular[k.ad]) return dur(400, `Lütfen işaretleyiniz: ${k.ad}`);

@@ -341,7 +341,9 @@ function YurtDisiIsaretle({ id, yap }: { id: string; yap: (f: () => Promise<any>
  * yetki doğrulaması, açılış kararı, sigorta bilgileri (e-posta adresi ve eksper isteğe bağlı) ve eksik yat bilgileri tek formda girilir; eksikler adıyla yazılır, tek düğme.
  */
 /** NET-1: açılış formundaki eksik adının alan kimliği (Eksikleri Tamamla). */
-const ACILIS_ALAN: Record<string, string> = { 'Mükerrerlik kararı': 'm-karar', 'Ayrı olay gerekçesi': 'm-g', 'Doğrulamanın dayanağı': 'y-d', 'Sigorta şirketi': 'a-sg', 'Sigorta hasar dosya no': 'a-hn', 'Eksperin e-postası (yalnız adla eksper bağlanmaz)': 'a-ee', 'İzinli ve yasak işler': 'a-ko', 'Yeniden değerlendirme tarihi': 'a-t', 'Gerekçe': 'a-gr', 'Eksik alan gerekçesi': 'a-e', 'Tamamlama tarihi': 'a-t', 'Diğer tahrik türü': 'a-yt-d', 'Açılış özeti': 'a-o', 'Yat değeri (EUR)': 'ae-yd', 'Yat değerinin dayanağı': 'ae-ydd', 'Dosya ekibi: Dosya Sorumlusu': 'ae-Dosya Sorumlusu', 'Dosya ekibi: Operasyon Müdürü': 'ae-Operasyon Müdürü', 'Dosya ekibi: Teknik Müdür': 'ae-Teknik Müdür', 'Dosya ekibi: Teknik Uzman': 'ae-Teknik Uzman', 'Boy (m)': 'a-yb', 'Gövde malzemesi': 'a-yg' };
+/** U2-022 (K37): e-posta biçimi (sunucu denetimiyle aynı kaba kural). */
+const EPOSTA_BICIM = /^[^@s]+@[^@s]+.[^@s]+$/;
+const ACILIS_ALAN: Record<string, string> = { 'Eksperin e-postası (geçerli biçimde yazınız)': 'a-ee', 'Sigorta şirketinin e-posta adresi (geçerli biçimde yazınız)': 'a-se', 'Mükerrerlik kararı': 'm-karar', 'Ayrı olay gerekçesi': 'm-g', 'Doğrulamanın dayanağı': 'y-d', 'Sigorta şirketi': 'a-sg', 'Sigorta hasar dosya no': 'a-hn', 'Eksperin e-postası (yalnız adla eksper bağlanmaz)': 'a-ee', 'İzinli ve yasak işler': 'a-ko', 'Yeniden değerlendirme tarihi': 'a-t', 'Gerekçe': 'a-gr', 'Eksik alan gerekçesi': 'a-e', 'Tamamlama tarihi': 'a-t', 'Diğer tahrik türü': 'a-yt-d', 'Açılış özeti': 'a-o', 'Yat değeri (EUR)': 'ae-yd', 'Yat değerinin dayanağı': 'ae-ydd', 'Dosya ekibi: Dosya Sorumlusu': 'ae-Dosya Sorumlusu', 'Dosya ekibi: Operasyon Müdürü': 'ae-Operasyon Müdürü', 'Dosya ekibi: Teknik Müdür': 'ae-Teknik Müdür', 'Dosya ekibi: Teknik Uzman': 'ae-Teknik Uzman', 'Boy (m)': 'a-yb', 'Gövde malzemesi': 'a-yg' };
 /** KLP-1 (CEO 31.12.2026): kalıp ölçüleri açıklamaları. */
 const KALIP_GENISLIK_YARDIM = "Teknenin en geniş yerindeki gövde genişliği; ruhsat veya tonilato belgesinde 'kalıp genişliği' olarak yazar.";
 const KALIP_DERINLIK_YARDIM = "Güverteden omurgaya gövde derinliği; ruhsat veya tonilato belgesinde 'kalıp derinliği' olarak yazar.";
@@ -432,7 +434,7 @@ function IhbarEkrani({ id, geri }: { id: string; geri: (dosya?: string) => void 
   const [hizmetler, setHizmetler] = useState<string[]>([]); // HZM-1: resmî değer listesi LST_HIZMET_TURU
   useEffect(() => { void istek<{ deger: string }[]>('/deger-listesi/LST_HIZMET_TURU').then((l) => setHizmetler(l.map((x) => x.deger))).catch(() => setHizmetler([])); }, []);
   const [ekipF, setEkipF] = useState<AcilisEkip>({ sec: {}, yd: '', ydd: '', kf: '' }); const [ekipYok, setEkipYok] = useState(false); const ben = useContext(OturumBaglami)?.kullanici; // SDL-K17
-  const [gonderiliyor, setGonderiliyor] = useState(false); const [tahrikBos, setTahrikBos] = useState(false); // THR-1: Diğer seçili ve metin boş
+  const [gonderiliyor, setGonderiliyor] = useState(false); const [tahrikBos, setTahrikBos] = useState(false); const [acilisHata, setAcilisHata] = useState(''); // U2-022 // THR-1: Diğer seçili ve metin boş
   const yukle = () => istek<any>(`/ihbar/${id}`).then((x) => { setT(x); if (x.oncekiYatDegeri) setEkipF((e) => (e.yd || e.ydd ? e : { ...e, yd: sayiYazTr(x.oncekiYatDegeri.deger), ydd: x.oncekiYatDegeri.dayanak ?? `Önceki dosya ${x.oncekiYatDegeri.dosyaNo}`, ydOneri: x.oncekiYatDegeri })); /* YDÖ-1 */ setSg((s) => s.ad || s.hasar ? s : { ad: x.sigortaci_beyan ?? '', hasar: x.sigorta_hasar_dosya_no_beyan ?? '', police: '', eposta: '' }); if (x.sigortaci_beyan) setMusteri((m) => (m === 'Bireysel Müşteri' ? 'Sigorta Şirketi' : m)); }).catch((e) => { if (e instanceof ApiHatasi && e.kod === 403) setYetkisiz(true); else setHata(e.message); });
   // K32 (Dosyayı Aç tıklama azaltma): yat sahibi portal hesabından bildirdiyse doğrulama dayanağı ve açılış özeti ihbardan önerilir (kullanıcı değiştirebilir).
   useEffect(() => { if (!t) return; if (t.bildirim_kanali === 'Portal' && t.talep_sahibi_turu === 'Yat Sahibi') setDayanak((x) => x || 'Yat sahibi kendi portal hesabından bildirdi.'); setOzet((x) => x || String(t.ihtiyac_tanimi ?? '').split(' · ')[0]!.slice(0, 300)); }, [t?.kimlik]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -458,7 +460,9 @@ function IhbarEkrani({ id, geri }: { id: string; geri: (dosya?: string) => void 
     acar && !yetkiTamam && !acilGecici && (karar === 'Kabul' || t.ihbar_yetki_durumu === 'Bilgi Amaçlı') && !dayanak.trim() && 'Doğrulamanın dayanağı',
     sigortali && !sg.ad.trim() && 'Sigorta şirketi', sigortali && karar === 'Kabul' && !acilGecici && !sg.hasar.trim() && 'Sigorta hasar dosya no',
     sigortali && Boolean(eks.ad.trim()) && !eks.eposta.trim() && 'Eksperin e-postası (yalnız adla eksper bağlanmaz)',
-    sigortali && karar === 'Kabul' && !acilGecici && !sgKayitli && !sg.eposta.trim() && 'Sigorta şirketinin e-posta adresi (kayıtlı adresi yok)', // K32 (U1-048) // EKS-A: e-posta yeterli, ad isteğe bağlı
+    sigortali && karar === 'Kabul' && !acilGecici && !sgKayitli && !sg.eposta.trim() && 'Sigorta şirketinin e-posta adresi (kayıtlı adresi yok)',
+    // U2-022 (K37): e-posta biçimi alanın yanında, düğmenin üstünde söylenir (önceden yalnız sunucu reddediyor, ileti sayfanın başında çıkıyordu).
+    sigortali && Boolean(eks.eposta.trim()) && !EPOSTA_BICIM.test(eks.eposta.trim()) && 'Eksperin e-postası (geçerli biçimde yazınız)', sigortali && Boolean(sg.eposta.trim()) && !EPOSTA_BICIM.test(sg.eposta.trim()) && 'Sigorta şirketinin e-posta adresi (geçerli biçimde yazınız)', // K32 (U1-048) // EKS-A: e-posta yeterli, ad isteğe bağlı
     karar === 'Koşullu Açılış' && !kosul.trim() && 'İzinli ve yasak işler', karar === 'Bekletme' && !tarih && 'Yeniden değerlendirme tarihi',
     (karar === 'Yönlendirme' || karar === 'Ret') && !gerekce.trim() && 'Gerekçe', acilGecici && !eksik.trim() && 'Eksik alan gerekçesi', acilGecici && !tarih && 'Tamamlama tarihi',
     acar && yatEksikVar && yatEksik.tahrik && tahrikBos && 'Diğer tahrik türü',
@@ -477,7 +481,7 @@ function IhbarEkrani({ id, geri }: { id: string; geri: (dosya?: string) => void 
         dayanak: dayanak.trim() || undefined, mukerrerlik: mkr ? { sonuc: mkr, gerekce: ayrim.trim() || undefined } : undefined, yat,
         ekip: ekipSecili ? { atamalar: Object.fromEntries(ekipRolleri.map((r) => [r, ekipF.sec[r]!])), yatDegeri: ydGirildi ? { deger: sayiOku(ekipF.yd), dayanak: ekipF.ydd.trim() } : undefined, kesifFirma: kesifGoster && ekipF.kf ? ekipF.kf : undefined } : undefined });
       geri(r.kimlik);
-    } catch (x) { setHata((x as Error).message); window.scrollTo(0, 0); } finally { setGonderiliyor(false); }
+    } catch (x) { setHata((x as Error).message); setAcilisHata((x as Error).message); } finally { setGonderiliyor(false); } // U2-022: ileti düğmenin üstünde; sayfa başa kaydırılmaz
   };
   return (
     <>
@@ -560,7 +564,8 @@ function IhbarEkrani({ id, geri }: { id: string; geri: (dosya?: string) => void 
         <label htmlFor="a-o">Açılış Özeti</label><textarea id="a-o" className="ack-ozet" rows={2} placeholder="Kararın kısa gerekçesi ve ilk notlar" value={ozet} onChange={(e) => setOzet(e.target.value)} />
         {/* NET-1 (CEO 30.12.2026): işlem tamamlanamaz, kaç bilgi eksik, hangileri; Eksikleri Tamamla ilk eksik alana götürür. */}
         <EksikSatiri eksik={eksikler} eylem={`${karar} kaydedilemez`} alanlar={eksikler.map((e) => ({ ad: e, id: ACILIS_ALAN[e] ?? 'a-o', dolu: false }))} />
-        <div className="dugmeler orta"><button className="btn2 birincil" disabled={eksikler.length > 0 || gonderiliyor} onClick={() => void acilis()}>{acar ? 'Dosyayı Aç' : `Kararı Kaydet: ${karar}`}</button></div>
+        {acilisHata && <div className="hata" role="alert">{acilisHata}</div>}{/* U2-022 (K37) */}
+        <div className="dugmeler orta"><button className="btn2 birincil" disabled={eksikler.length > 0 || gonderiliyor} onClick={() => { setAcilisHata(''); void acilis(); }}>{acar ? 'Dosyayı Aç' : `Kararı Kaydet: ${karar}`}</button></div>
       </Blok>
     </>
   );

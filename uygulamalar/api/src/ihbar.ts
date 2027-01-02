@@ -461,6 +461,10 @@ export function ihbarYollari(s: FastifyInstance, b: Baglam) {
 
   s.post('/ihbar', ihbarci, async (i, y) => {
     const o = i.oturum!; const g = (i.body ?? {}) as IhbarGirdisi;
+    // U2-041 (K37): telefon biçimi LGM ihbar formunda denetlenir (içten çağrılar kendi kaynağının biçimini korur) (0XXXXXXXXXX ya da +ülke kodu); harfli ya da eksik numara belgeye ve bildirime geçmez.
+    { const { kimlikNormalle } = await import('./kimlik.js');
+      if (g.telefon?.trim() && !kimlikNormalle(g.telefon).telefon) return y.code(400).send({ hata: 'Telefon numarasını 0 ile başlayan 11 haneli numara ya da ülke koduyla (ör. +90 5XX XXX XX XX) yazmanızı rica ederiz.' });
+      if (g.yatSahibi?.telefon?.trim() && !kimlikNormalle(g.yatSahibi.telefon).telefon) return y.code(400).send({ hata: 'Yat sahibinin telefonunu 0 ile başlayan 11 haneli numara ya da ülke koduyla (ör. +90 5XX XXX XX XX) yazmanızı rica ederiz.' }); }
     // YG-278: kesintide alternatif formla alınan ihbar; form numarası ve formdaki gerçek bildirim zamanı zorunlu, aynı form iki kez aktarılmaz.
     const alt = ((i.body as { alternatifFormNo?: string }).alternatifFormNo ?? '').trim();
     if (alt) {

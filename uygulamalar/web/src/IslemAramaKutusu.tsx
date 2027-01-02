@@ -9,6 +9,8 @@ import { useSecimKutusu } from './secimKutusu';
 export type IslemSonucu = { kod: string; islem: string; birim: string; alt_brans?: string; sik?: number; bandAlt?: number | null; bandUst?: number | null };
 
 const IPUCU_LGM = 'Yapılacak işi kendi kelimelerinizle yazınız; kelimelerin sırası, kısaltma ve Türkçe harf farkı önemli değildir (Örnek: "perv sök"). Kartela kodunu da yazabilirsiniz. Listeden seçerseniz açıklama ve birim kartelaya bağlanır; kartelada yoksa yazdığınız metin "Kartelada Yok" satırı olur.';
+/** U2-014 (K37): kartela koduna benzeyen metin (ör. BOYA-01.01.03-03). */
+const KOD_GIBI = /^[A-ZÇĞİÖŞÜ]{2,}-?d{2}[.d-]*$/iu;
 const IPUCU_FIRMA = 'Yapılacak işi kendi kelimelerinizle yazınız; kelimelerin sırası, kısaltma ve Türkçe harf farkı önemli değildir (Örnek: "perv sök"). Listede işlemin birimi ve fiyat aralığı görünür. Kartelada yoksa Diğer (Kartelada Yok) ile ekleyiniz.';
 
 /**
@@ -49,6 +51,8 @@ export function IslemAramaKutusu({ id, etiket, deger, degis, sec, firmaIsEmri, t
         {!firmaIsEmri && x.alt_brans && <small className="iak-brans">{x.alt_brans}{x.sik ? ' · sık kullanılan' : ''}</small>}
       </li>)}
     </ul>}
-    {acik && deger.trim().length >= 2 && l.length === 0 && <Aciklama>{`Kartelada bulunamadı; ${ay(serbest ? 'yazdığınız metin Kartelada Yok satırı olarak eklenebilir.' : 'Diğer (Kartelada Yok) ile ekleyiniz.')}`}</Aciklama>}
+    {/* U2-014 (K37): firmada kodla arama yoktur (FKL-K5); kod yazılırsa bant dışı kaleme yönlendirmek yerine işin adıyla aranması rica edilir. */}
+    {acik && deger.trim().length >= 2 && l.length === 0 && (firmaIsEmri && KOD_GIBI.test(deger.trim()) ? <div className="uyari" role="note">Kartelada kodla arama yapılmamaktadır. Lütfen işin adını yazarak arayınız (Örnek: eski boya sökümü); işlem listede çıkar.</div>
+      : <Aciklama>{`Kartelada bulunamadı; ${ay(serbest ? 'yazdığınız metin Kartelada Yok satırı olarak eklenebilir.' : 'Diğer (Kartelada Yok) ile ekleyiniz.')}`}</Aciklama>)}
   </div>;
 }

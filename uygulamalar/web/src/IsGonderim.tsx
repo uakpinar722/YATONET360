@@ -32,11 +32,13 @@ function iseGit(x: YeniIs, lgm = true) {
   // U2-005 (K37): yat sahibinin onay bildirimi onay ekranını doğrudan açar.
   if (!lgm && x.onayTalebi && !x.isEmri) { disAc({ onay: x.onayTalebi }); return; }
   if (!lgm) { if (x.isEmri || x.dosyaKimlik) disAc({ isEmri: x.isEmri ?? null, dosya: x.dosyaKimlik ?? null }); else window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'ana' })); return; }
-  if (x.sonTarih && x.kart) { window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'ana' })); kartiGoster(x.kart, 5000); return; } // SDE-2: hatırlatma Bugün'deki kartı açar
+  // U2-025 (K37): hatırlatmada kart türü gelmez; başlıktaki iş adı bir kart hedefine karşılık geliyorsa (ör. Fatura ve Tahsilat) hedef ekran doğrudan açılır.
+  const tur = x.tur ?? Object.keys(KART_HEDEFI).filter((k) => isAdi(x.baslik).startsWith(k)).sort((a, b) => b.length - a.length)[0];
+  if (x.sonTarih && x.kart && !(tur && KART_HEDEFI[tur]?.[0] === 'dosya')) { window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'ana' })); kartiGoster(x.kart, 5000); return; } // SDE-2: hatırlatma Bugün'deki kartı açar
   // U2-003 (K37): onay kartı (ödeme talimatı, parasal onay vb.) onay düğmeleriyle Bugün'de açılır; sayfa ya da liste ekranına gitmez.
   if (x.onay && x.kart) { window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'ana' })); kartiGoster(x.kart, 6000); return; }
   if (x.talep) { ihbaraGit(x.talep); return; } // K32: açılış kontrolü kartı ihbar ekranını doğrudan açar
-  const h = x.tur ? KART_HEDEFI[x.tur] : undefined;
+  const h = tur ? KART_HEDEFI[tur] : undefined;
   // K32 (çift gezinme): kartın nesnesinden dosya bulunamazsa (fatura, keşif paketi, hakediş) başlıktaki dosya numarası kullanılır; düğme doğrudan işin bölümünü açar.
   const no = x.dosyaNo ?? /^LGM-\d{4}-\d{2}-\d{4}/.exec(x.baslik)?.[0] ?? null;
   if (h && (h[0] !== 'dosya' || no)) { konumaGit(h[0], h[1], no); return; }
