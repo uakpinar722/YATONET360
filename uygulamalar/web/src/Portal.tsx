@@ -46,14 +46,22 @@ const renkSinifi = (r: string) => (r === 'kırmızı' ? 'kirmizi' : r === 'sarı
  * (Belgelerim, Yetkilerim, Yetkililerim, filo paneli, toplantılar; boşsa görünmez). Durum sayıları, rol satırı, Yatlarım ve Hızlı İşlemler kalktı (aynı bilgi tekrarıydı).
  * yalnizDosyalar: menüdeki Dosyalarım sayfası; tamamlananlar dahil tüm dosyalar.
  */
+/** U4-Y08 (K39): açık onay talebinin kimliği sekme oturumunda (sessionStorage) tutulur; argümansız çağrı okur, null siler. Depolama kapalıysa sessizce geçer. */
+function onayHatirla(id?: string | null): string | null {
+  try { if (id === undefined) return sessionStorage.getItem('yatonet_ys_onay'); if (id) sessionStorage.setItem('yatonet_ys_onay', id); else sessionStorage.removeItem('yatonet_ys_onay'); } catch { /* depolama kapalı */ }
+  return null;
+}
 export function YatSahibiAna({ ben, yalnizDosyalar = false }: { ben: Ben; yalnizDosyalar?: boolean }) {
   const [v, setV] = useState<Ana | null>(null); const [hata, setHata] = useState(''); const [form, setForm] = useState(false); const [acik, setAcik] = useState<string | null>(null); const [onay, setOnay] = useState<string | null>(null);
   const [acikTalep, setAcikTalep] = useState<string | null>(null); const [yetkiliSayisi, setYetkiliSayisi] = useState(0); const [toplantiSayisi, setToplantiSayisi] = useState(0);
   const yukle = () => istek<Ana>('/portal/ana').then(setV).catch((e) => setHata(e.message));
   useEffect(() => { void yukle(); void istek<unknown[]>('/portal/yetkililerim').then((l) => setYetkiliSayisi(l.length)).catch(() => {}); void istek<unknown[]>('/portal/toplantilarim').then((l) => setToplantiSayisi(l.length)).catch(() => {}); }, []);
-  const anaya = () => { setAcik(null); setAcikTalep(null); setForm(false); setOnay(null); void yukle(); window.scrollTo({ top: 0 }); }; // iş bitince ana ekran ve sıradaki iş
+  const anaya = () => { setAcik(null); setAcikTalep(null); setForm(false); setOnay(null); onayHatirla(null); void yukle(); window.scrollTo({ top: 0 }); }; // iş bitince ana ekran ve sıradaki iş
+  // U4-Y08 (K39): açık onay ekranı sekme oturumunda hatırlanır; sayfa yenilenince (F5) ana sayfaya değil aynı onay ekranına dönülür (bağlantı yeniden açılır).
+  const onayAc = (id: string) => void istek<{ belirtec: string }>(`/portal/onay/${id}/ac`, {}).then((r) => { onayHatirla(id); setForm(false); setAcik(null); setAcikTalep(null); setOnay(r.belirtec); window.scrollTo({ top: 0 }); }).catch((e) => { onayHatirla(null); setHata(e.message); });
+  useEffect(() => { const id = onayHatirla(); if (id) onayAc(id); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // U2-005 (K37): onay bildiriminin ve dosyadaki Sıradaki Adım'ın düğmesi onay ekranını doğrudan açar (dosya sayfasına ya da ana sayfaya uğramadan).
-  useDisHedef('onay', (id) => void istek<{ belirtec: string }>(`/portal/onay/${id}/ac`, {}).then((r) => { setForm(false); setAcik(null); setAcikTalep(null); setOnay(r.belirtec); window.scrollTo({ top: 0 }); }).catch((e) => setHata(e.message)), !yalnizDosyalar);
+  useDisHedef('onay', onayAc, !yalnizDosyalar);
   useDisHedef('dosya', (id) => { setForm(false); setOnay(null); setAcikTalep(null); setAcik(id); window.scrollTo({ top: 0 }); }, !yalnizDosyalar); // K34 (U1-056): bildirim kartı ve arama sonucu dosya özetini doğrudan açar
   // U1-007: bildirim formu, dosya özeti, onay ve bildirim ayrıntısı tarayıcı geçmişine yazılır; Geri önceki ekrana döner (kancalar erken dönüşten önce).
   useAyrintiGecmisi('ysForm', form ? 'yeni' : null, () => { setAcik(null); setAcikTalep(null); setOnay(null); setForm(true); }, anaya);
@@ -64,7 +72,7 @@ export function YatSahibiAna({ ben, yalnizDosyalar = false }: { ben: Ben; yalniz
   if (form) return <HasarBildirimi bitti={anaya} />;
   if (acik) return <DosyaOzeti id={acik} geri={anaya} />;
   if (acikTalep && v) { const t = v.talepler.find((x) => x.kimlik === acikTalep); return <><DisGeri geri={anaya} baslik={t ? dosyaEt(t.dosyaNo, t.yat) : 'Bildiriminiz'} /><TalepAyrintisi id={acikTalep} acik kapat={anaya} /></>; }
-  const ac = (id: string) => void istek<{ belirtec: string }>(`/portal/onay/${id}/ac`, {}).then((r) => setOnay(r.belirtec)).catch((e) => setHata(e.message));
+  const ac = onayAc;
   const acilOnaylar = v?.onaylar.filter((o) => o.ony_kod === 'ONY-30') ?? []; const onaylar = v?.onaylar.filter((o) => o.ony_kod !== 'ONY-30') ?? [];
   const dosyalar = v?.dosyalar ?? []; const acikDosyalar = dosyalar.filter((k) => k.renk !== 'gri'); const tamamlanan = dosyalar.filter((k) => k.renk === 'gri');
   // Sıradaki İşiniz: aciliyet sırası acil erişim izni, onaylar, dosyada sizden beklenen iş (sunucu yazar).
@@ -374,6 +382,7 @@ export function OnayEkrani({ belirtec, gomulu, geri }: { belirtec: string; gomul
       {t.epostaKodu && <button type="button" className="btn2 kucuk birincil cerceve" onClick={() => void kodIste('E-posta')}>Kodu E-postayla Gönder</button>}
       <label htmlFor="o-k">Doğrulama Kodu</label><input id="o-k" inputMode="numeric" value={kod} onChange={(e) => setKod(e.target.value)} />
       {hazirlanan.length > 0 && <div className="not" role="status">{hazirlanan.join(' ve ')} hazırlanmaktadır; hazır olduğunda bu ekranda görüntüleyip onayınızı verebilirsiniz.</div>}{/* U2-006 */}
+      {/* U4 (K39): kapalı onay düğmesinin yanında kısa ve nazik yönlendirme */}<EksikSatiri eksik={[!tumKutu && 'Onay Kutuları', kod.length !== 6 && 'Doğrulama Kodu (6 Hane)'].filter((x): x is string => Boolean(x))} />
       <button className="btn" disabled={!tumKutu || kod.length !== 6 || hazirlanan.length > 0} onClick={() => void karar()}>{hazirlanan.length > 0 ? 'Belge Hazırlanıyor…' : t.dugme}</button>
       {teklifOnayi && <div className="kutu-grup">
         <Aciklama>Teklifi reddetmeniz kesin karardır; dosyanız kapanışa gider. Teklifte değişiklik istiyorsanız reddetmeden önce Dosya Sorumlunuzla görüşünüz.</Aciklama>
