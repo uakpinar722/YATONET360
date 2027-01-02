@@ -13,6 +13,8 @@ export type IsTuru = 'Acil' | 'Onay' | 'İşlem' | 'Görev' | 'Süre' | 'İhbar'
 export interface SiraIsi {
   /** Kart kimliği (kartiGoster ve kart-ac olayı bununla eşleşir). */
   anahtar: string; tur: IsTuru; /** DNY-1: dosya no yat adıyla (DosyaNo) */ dosya: ReactNode; is: string; son: ReactNode; ek?: ReactNode; dugme: string; icerik: ReactNode;
+  /** U4 (K39): işin yapılacağı yer belliyse satırın düğmesi kartı açmadan doğrudan oraya gider; kartın diğer düğmeleri (ertele, hatırlat) küçük Ayrıntı düğmesiyle açılır. */
+  git?: { ad: string; tikla: () => void };
 }
 const RENK: Record<IsTuru, string> = { Acil: 'kirmizi', Onay: 'lac', 'İşlem': 'mavi', 'Görev': 'gri', 'Süre': 'turuncu', 'İhbar': 'turuncu' };
 const ILK = 10;
@@ -54,7 +56,8 @@ export function SiradakiIslerim({ l, id, ek, ilkAcik = true, acil = [] }: { l: S
           <span className="si-tur"><em className={`rozet ${RENK[x.tur]}`}>{x.tur}</em></span>
           <span className="si-govde">{n === 0 && !acilVar && <span className="si-et">Sıradaki İş</span>}{x.dosya && <b className="si-dosya">{x.dosya}</b>}<span className="si-is">{noBolme(x.is)}{x.ek}</span></span>
           <span className="si-son">{x.son}</span>
-          <button type="button" className={`btn2 kucuk birincil sil-dugme${a ? ' cerceve' : ''}`} aria-expanded={a} aria-label={`${a ? 'Kapat' : x.dugme}: ${x.is}`} onClick={() => degistir(x.anahtar)}>{a ? 'Kapat' : x.dugme}</button>
+          {x.git ? <span className="sil-dugme si-git"><button type="button" className="btn2 kucuk birincil" aria-label={`${x.git.ad}: ${x.is}`} onClick={x.git.tikla}>{x.git.ad}</button><button type="button" className="btn2 kucuk gezinme cerceve" aria-expanded={a} aria-label={`${a ? 'Ayrıntıyı Kapat' : 'Ayrıntı'}: ${x.is}`} onClick={() => degistir(x.anahtar)}>{a ? 'Kapat' : 'Ayrıntı'}</button></span>
+            : <button type="button" className={`btn2 kucuk birincil sil-dugme${a ? ' cerceve' : ''}`} aria-expanded={a} aria-label={`${a ? 'Kapat' : x.dugme}: ${x.is}`} onClick={() => degistir(x.anahtar)}>{a ? 'Kapat' : x.dugme}</button>}
           {a && <div className="si-icerik">{x.icerik}</div>}
         </li>; })}
     </ul>

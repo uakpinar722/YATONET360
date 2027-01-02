@@ -310,14 +310,20 @@ const kartDosyaNo = (k: Kart) => /^LGM-\d{4}-\d{2}-\d{4}/.exec(k.baslik)?.[0] ??
 const kartHedefiVar = (k: Kart) => { if (INCELEME.includes(k.tur)) return false; const h = KART_HEDEFI[k.tur]; const no = kartDosyaNo(k) ?? k.dosya_no ?? null;
   return Boolean((k.nesne_turu === 'Talep' && k.nesne_kimligi && h?.[1] === 'Açılış Bekleyen İhbarlar') || (h && (h[0] !== 'dosya' || no)) || no || BOLUM_HEDEFI[k.tur]); };
 /** CEO 16.12.2026: kartın işleminin yapılacağı yere götüren düğme (kart türüne göre sayfa ve bölüm; dosyalı işte dosyanın ilgili bölümü). */
-function KartHedefDugmesi({ k }: { k: Kart }) {
+/** U4 (K39): kartın hedefi düğmesiz işlev olarak; Sıradaki İşlerim satırının düğmesi kartı açmadan doğrudan işe gider (ara "Aç" adımı yok). */
+export function kartHedefi(k: Kart): { ad: string; tikla: () => void } | null {
   if (INCELEME.includes(k.tur)) return null;
   const h = KART_HEDEFI[k.tur]; const no = kartDosyaNo(k) ?? k.dosya_no ?? null;
   // Talep henüz dosya değildir; arama yerine ihbar ekranı açılır.
-  if (k.nesne_turu === 'Talep' && k.nesne_kimligi && h?.[1] === 'Açılış Bekleyen İhbarlar') return <button type="button" className="btn2 git" onClick={() => ihbaraGit(k.nesne_kimligi!)}>{h[2]}</button>;
-  if (h && (h[0] !== 'dosya' || no)) return <button type="button" className="btn2 git" onClick={() => { if (k.tur === 'Firma Ek İş Bildirdi') { try { sessionStorage.setItem('yatonet_ie_tur', 'KN'); sessionStorage.setItem('yatonet_ie_kapsam', (k.ozet ?? '').split(' · Ek kapsam')[0]!); } catch { /* depo kapalı */ } } /* TST2-17: kapsam firmanın ek iş açıklamasıyla gelir */ konumaGit(h[0], h[1], no); }}>{h[2]}</button>; // DMO-8: ek keşif iş emri türü hazır seçilir
-  if (no) return <button type="button" className="btn2 git" onClick={() => window.dispatchEvent(new CustomEvent('dosya-git', { detail: no }))}>Dosyaya Git</button>;
-  if (BOLUM_HEDEFI[k.tur]) return <BolumeGit bolum={BOLUM_HEDEFI[k.tur]!}>İşlemi Yap</BolumeGit>;
+  if (k.nesne_turu === 'Talep' && k.nesne_kimligi && h?.[1] === 'Açılış Bekleyen İhbarlar') return { ad: h[2], tikla: () => ihbaraGit(k.nesne_kimligi!) };
+  if (h && (h[0] !== 'dosya' || no)) return { ad: h[2], tikla: () => { if (k.tur === 'Firma Ek İş Bildirdi') { try { sessionStorage.setItem('yatonet_ie_tur', 'KN'); sessionStorage.setItem('yatonet_ie_kapsam', (k.ozet ?? '').split(' · Ek kapsam')[0]!); } catch { /* depo kapalı */ } } /* TST2-17: kapsam firmanın ek iş açıklamasıyla gelir */ konumaGit(h[0], h[1], no); } }; // DMO-8: ek keşif iş emri türü hazır seçilir
+  if (no) return { ad: 'Dosyaya Git', tikla: () => window.dispatchEvent(new CustomEvent('dosya-git', { detail: no })) };
+  return null;
+}
+function KartHedefDugmesi({ k }: { k: Kart }) {
+  const g = kartHedefi(k);
+  if (g) return <button type="button" className="btn2 git" onClick={g.tikla}>{g.ad}</button>;
+  if (!INCELEME.includes(k.tur) && BOLUM_HEDEFI[k.tur]) return <BolumeGit bolum={BOLUM_HEDEFI[k.tur]!}>İşlemi Yap</BolumeGit>;
   return null;
 }
 
@@ -734,7 +740,7 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
         ilkler.set(a, k);
         // K33: açılış bekleyen ihbar 'İhbar' rozetiyle; ilk yanıtı verilmiş ihbarda (süre tamamlandı) son tarih yerine 'İlk Yanıt Verildi'
         const ihbar = ihbarKartiMi(k) && sira !== 0;
-        l.push({ k, sira, anahtar: k.kimlik, tur: ihbar ? 'İhbar' : tur, dosya: dosyaYaz(k), is: isAdi(k), son: k.son_zaman ? <KartSonDurum k={k} yalin /> : <span className="si-yok">{ihbar ? 'İlk Yanıt Verildi' : 'Süresiz'}</span>, dugme, icerik: icerik(k) });
+        l.push({ k, sira, anahtar: k.kimlik, tur: ihbar ? 'İhbar' : tur, dosya: dosyaYaz(k), is: isAdi(k), son: k.son_zaman ? <KartSonDurum k={k} yalin /> : <span className="si-yok">{ihbar ? 'İlk Yanıt Verildi' : 'Süresiz'}</span>, dugme, icerik: icerik(k), git: k.kategori !== 'onay' ? kartHedefi(k) ?? undefined : undefined /* U4 (K39): ara Aç adımı yok */ });
       }
     };
     ekle(acilKartlar, 'Acil', 0, (k) => <div className="acil-sar">{veri.onay.includes(k) ? <OnayKarti k={k} yenile={yenile} /> : <IslemKarti k={k} yenile={yenile} />}</div>);
