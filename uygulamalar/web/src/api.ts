@@ -34,7 +34,8 @@ async function gonder<T>(yol: string, govde?: object, anahtar?: string): Promise
     // CEO 16.12.2026: sunucuya ulaşılamadığında (yeniden başlatma, bağlantı kesintisi; yanıtta program mesajı yok) durum açıkça söylenir.
     if (!y.ok && y.status >= 500 && !j.hata) throw new ApiHatasi(y.status, 'Sunucuya şu anda ulaşılamıyor (kısa süreli yeniden başlatma veya bağlantı kesintisi). Birkaç saniye sonra yeniden deneyiniz.');
     if (!y.ok) throw new ApiHatasi(y.status, `${j.hata ?? 'İşlem tamamlanamadı; yeniden deneyiniz.'}${y.status >= 500 && j.iliski ? ` Destek kodu: ${String(j.iliski).slice(-8)}` : ''}`, Array.isArray(j.eksik) ? j.eksik.filter((x: unknown): x is string => typeof x === 'string') : []);
-    if (Array.isArray(j.gonderildi) && j.gonderildi.length) window.dispatchEvent(new CustomEvent('is-gonderildi', { detail: j.gonderildi })); // SDL-3: işlem bir işi başka makama gönderdiyse kabuk kime gittiğini gösterir
+    // U6-Y04 (K42): iletinin dili işleme göre seçilsin diye isteğin yolu ve kararı da olaya eklenir (dizi aynen; dinleyiciler değişmez).
+    if (Array.isArray(j.gonderildi) && j.gonderildi.length) window.dispatchEvent(new CustomEvent('is-gonderildi', { detail: Object.assign([...j.gonderildi], { yol, karar: (govde as { karar?: unknown } | undefined)?.karar }) })); // SDL-3: işlem bir işi başka makama gönderdiyse kabuk kime gittiğini gösterir
     return j as T;
   } finally { bekleyen--; bildir(); }
 }

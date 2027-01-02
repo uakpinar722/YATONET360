@@ -51,16 +51,19 @@ function iseGit(x: YeniIs, lgm = true) {
 /** K32 (U1-005): dış kullanıcıya iç rol ve iş adı gösterilmez; yalnız nazik teşekkür iletisi. */
 export function IsGittiIletisi({ ben }: { ben?: Ben }) {
   const dis = Boolean(ben && ben.grup !== 'LGM İç Rolü');
-  const [l, setL] = useState<Gonderilen[] | null>(null);
+  const [l, setL] = useState<(Gonderilen[] & { yol?: string; karar?: unknown }) | null>(null);
   useEffect(() => {
-    const f = (e: Event) => { const d = (e as CustomEvent<Gonderilen[]>).detail; if (Array.isArray(d) && d.length) setL(d); };
+    const f = (e: Event) => { const d = (e as CustomEvent<Gonderilen[] & { yol?: string; karar?: unknown }>).detail; if (Array.isArray(d) && d.length) setL(d); };
     window.addEventListener('is-gonderildi', f); return () => window.removeEventListener('is-gonderildi', f);
   }, []);
   useEffect(() => { if (!l) return undefined; const z = setTimeout(() => setL(null), SURE_MS + (l.length - 1) * 1500); return () => clearTimeout(z); }, [l]);
   if (!l) return null;
   // U5-Y10 (K40): çözüm ortağına (firma, tedarikçi) müşteri kalıbı değil saygılı ve net iş ortağı dili.
   const ortak = ben?.grup === 'İş Birliği Firması' || ben?.grup === 'Tedarikçi';
-  if (dis) return <div className="is-gitti" role="status" aria-live="polite" onClick={() => setL(null)}><span>{ortak ? 'İşleminiz LGM’ye iletildi; teşekkür ederiz.' : 'Teşekkür ederiz, talebiniz iletildi.'}</span></div>;
+  // U6-Y04 (K42): müşteri (yat sahibi, sigorta) onay ya da karar verdiyse "talebiniz iletildi" değil onaya uygun nazik teşekkür.
+  const kararMi = (l.yol ?? '').endsWith('/karar');
+  const musteriMetni = kararMi ? (l.karar === 'Reddet' ? 'Kararınız iletildi; teşekkür ederiz.' : 'Onayınız için teşekkür ederiz.') : 'Teşekkür ederiz, talebiniz iletildi.';
+  if (dis) return <div className="is-gitti" role="status" aria-live="polite" onClick={() => setL(null)}><span>{ortak ? 'İşleminiz LGM’ye iletildi; teşekkür ederiz.' : musteriMetni}</span></div>;
   return <div className="is-gitti" role="status" aria-live="polite" onClick={() => setL(null)}>
     {l.length === 1 ? <span>İş gitti: <b>{kime(l[0]!)}</b> · {isAdi(l[0]!.baslik)}</span>
       : <><span>İş gitti ({l.length}):</span><ul>{l.map((g, n) => <li key={n}><b>{kime(g)}</b> · {isAdi(g.baslik)}</li>)}</ul></>}
