@@ -162,7 +162,7 @@ describe('Görüşme ses kaydı erişimi (YG-1511)', () => {
     const sk = (await o.sup.query(`INSERT INTO gorusme_ses_kaydi (dosya_ref, kayit_dosyasi_ref, yon, karsi_taraf_rolu, gorusme_zamani, anons_yapildi, itiraz_edildi, kayit_durduruldu, gorusme_ozeti, olusturan) VALUES ($1,$2,'Gelen','Yat Sahibi',now(),true,false,false,'Özet',$3) RETURNING kimlik`, [d.kimlik, be, o.K.ds])).rows[0].kimlik;
     const ds = await o.gir('ds'); const oy = await o.gir('oy'); const mpm = await o.gir('mpm'); const tu = await o.gir('tu');
     expect((await o.ist('GET', `/api/dosya/${d.kimlik}/ses-kayitlari`, ds)).json()).toHaveLength(1);
-    expect((await o.ist('GET', `/api/dosya/${d.kimlik}/ses-kayitlari`, tu)).statusCode).toBe(404);
+    { const r = await o.ist('GET', `/api/dosya/${d.kimlik}/ses-kayitlari`, tu); expect(r.statusCode).toBe(200); expect(r.json()).toEqual([]); } // U4-Y05 (K40): yetkisiz LGM kullanıcısı kaydı görmez, 404 de almaz
     const dn = await o.ist('GET', `/api/ses-kaydi/${sk}/dinle`, ds); expect([dn.statusCode, dn.body]).toEqual([200, 'OggS-deneme']);
     expect((await o.ist('GET', `/api/ses-kaydi/${sk}/dinle`, oy)).statusCode).toBe(200);
     expect((await o.ist('GET', `/api/ses-kaydi/${sk}/dinle`, mpm)).statusCode).toBe(404);

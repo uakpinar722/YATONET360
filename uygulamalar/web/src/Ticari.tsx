@@ -435,7 +435,8 @@ function BaslangicKontrolu({ kimlik, yap }: { kimlik: string; yap: (f: () => Pro
   return <div className="tam"><Bolum b="Onarım Alanı Teslimi ve İşe Başlama (FR-ONR-002)" ad="Onarım Alanı Teslimi ve İşe Başlama" />{eksik.length > 0 && <DurumSatiri tur="dikkat" bas={<>Firmanın sağlanmadı dediği ön koşul: {eksik.join(', ')}</>}>Sağlandıysa işaretleyip Başlanabilir; sağlanmadan başlanacaksa gerekçeyle Koşullu Başlanabilir.</DurumSatiri>}{ON.map((x) => <label className="kutu" key={x}><input type="checkbox" checked={s.includes(x)} onChange={(e) => setS(e.target.checked ? [...s, x] : s.filter((y) => y !== x))} /><span>{x}</span></label>)}
     <label htmlFor={`bk-${kimlik}`}>Sapma Gerekçesi</label><input id={`bk-${kimlik}`} value={g} onChange={(e) => setG(e.target.value)} />
     <label htmlFor={`bka-${kimlik}`}>Sahadaki Alt Yükleniciler (Virgülle; Yoksa Boş)</label><input id={`bka-${kimlik}`} value={ay} onChange={(e) => setAy(e.target.value)} />
-    <div className="dugmeler"><button className="btn2 kucuk evet" onClick={() => void yap(() => istek(`/is-emri/${kimlik}/baslangic`, { sonuc: 'Başlanabilir', onKosul: s, altYuklenici: ay }))}>Başlanabilir</button><button className="btn2 kucuk evet cerceve" onClick={() => void yap(() => istek(`/is-emri/${kimlik}/baslangic`, { sonuc: 'Koşullu Başlanabilir', onKosul: s, gerekce: g, altYuklenici: ay }))}>Koşullu Başlanabilir</button></div></div>;
+    <div className="dugmeler"><button className="btn2 kucuk evet" onClick={() => void yap(() => istek(`/is-emri/${kimlik}/baslangic`, { sonuc: 'Başlanabilir', onKosul: s, altYuklenici: ay }))}>Başlanabilir</button><button className="btn2 kucuk evet cerceve" disabled={!g.trim()} title={g.trim() ? undefined : 'Koşullu Başlanabilir için sapma gerekçesini yazınız.'} onClick={() => void yap(() => istek(`/is-emri/${kimlik}/baslangic`, { sonuc: 'Koşullu Başlanabilir', onKosul: s, gerekce: g, altYuklenici: ay }))}>Koşullu Başlanabilir</button></div>
+    {!g.trim() && <Aciklama>Koşullu Başlanabilir için önce sapma gerekçesini yazınız.</Aciklama>}{/* U4-Y11 (K40): sunucunun zaten istediği gerekçe boşken düğme kapalı; yeni kontrol değil */}</div>;
 }
 
 /** YG-195, YG-230, YG-301, YG-302, YG-884: dosya içinde kapsam, teklif, iş emri ve mali akış. */
@@ -443,7 +444,8 @@ export function TicariBolumu({ id, rollerim, roller, asama }: { id: string; roll
   const [v, setV] = useState<Kayitlar | null>(null); const [m, setM] = useState<Mali | null>(null); const [firmalar, setFirmalar] = useState<{ kimlik: string; ticari_unvan: string; engel: string | null }[]>([]);
   const [acilT, setAcilT] = useTaslakDurum(`ticari:${id}`, 'acilT', false);
   const yukle = () => Promise.all([istek<Kayitlar>(`/dosya/${id}/teklifler`).then(setV), istek<Mali>(`/dosya/${id}/mali`).then(setM)]);
-  const { yap, Mesaj } = useYap(yukle);
+  // U4-Y06 (K40): ticari kayıttan (fatura, tahsilat, ödeme) sonra dosya özeti ve Kapanış Aşamaları da yenilenir (F5 gerekmez).
+  const { yap, Mesaj } = useYap(async () => { await yukle(); window.dispatchEvent(new CustomEvent('dosya-ticari-degisti', { detail: id })); });
   useEffect(() => { void yap(yukle); void istek<typeof firmalar>('/firma/uygunluk').then(setFirmalar).catch(() => setFirmalar([])); void istek<{ yer: string; kapsam: string }>(`/dosya/${id}/kesif-talebi`).then((r) => setIe((x) => ({ ...x, yer: x.yer || r.yer, kapsam: x.kapsam || r.kapsam }))).catch(() => {}); }, [id]);
   const [olcuBirimleri, setOlcuBirimleri] = useState<string[]>([]); const [birimElle, setBirimElle] = useState(false); // YG-1257 (KS-2)
   useEffect(() => { void istek<{ deger: string }[]>('/olcu-birimleri').then((l) => setOlcuBirimleri(l.map((x) => x.deger))).catch(() => {}); }, []);
@@ -916,7 +918,7 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
     const kesifsiz = t === 'KN' && s === 'Kabul Bekliyor' && Boolean(acik.kesifsizIzin); // U2-008 (K37)
     const yanit = kesifsiz ? [<div key="ks" className="not" role="note">Bu dosyada keşif yapılmadan teklif hazırlanacaktır. Keşif tarihi girmeniz ve iş emrini ayrıca kabul etmeniz gerekmez; aşağıdaki Teknik Rapor ve Fiyat Teklifini göndermeniz iş emrini kabul ettiğiniz anlamına gelir. İşi alamayacaksanız Dosya Sorumlusuna yazmanızı rica ederiz.</div>] : s === 'Kabul Bekliyor' ? [guvenlik('Kabul etmeden önce güvenlik gereklerini okuyunuz; işe başlarken uygulanması zorunludur.'), <Blok key="yn" baslik="Yanıt">
         {/* F2b (CEO 26.12.2026): keşif iş emrini kabul ederken keşif tarihini ve saatini aynı ekranda girersiniz; LGM ayrıca keşif planlamaz. */}
-        {acik.kesifTarihiGerekir && <><label htmlFor="f-kz">Keşif Tarihi ve Saati</label><input id="f-kz" required type="datetime-local" value={kesifZ} onChange={(e) => setKesifZ(e.target.value)} /></>}
+        {acik.kesifTarihiGerekir && <><label htmlFor="f-kz">Keşif Tarihi ve Saati</label><input id="f-kz" required type="datetime-local" min={new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)} /* U5-Y06 (K40): geçmiş tarih baştan seçilemez; sunucu denetimi aynen */ value={kesifZ} onChange={(e) => setKesifZ(e.target.value)} /></>}
         {/* AÇ-4 (CEO 26.12.2026): keşifte söküm veya numune alma gerekiyorsa işaretlersiniz; işaretlenmezse keşifte söküm ve numune yapılmaz. */}
         {t === 'KN' && <><label className="kutu"><input type="checkbox" checked={sokum} onChange={(e) => setSokum(e.target.checked)} /><span>Keşifte Söküm veya Numune Alma Gerekir</span></label>
           {sokum && <><label htmlFor="f-sn">Kısa Açıklama (Ne Sökülecek, Hangi Numune)</label><input id="f-sn" maxLength={300} value={sokumNot} onChange={(e) => setSokumNot(e.target.value)} /></>}</>}
@@ -956,6 +958,7 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
         {(() => { // T3-104: seçilen kalemin kalanı ve yazılan miktarın nasıl okunduğu ("1.000" bin okunur); kalanı aşan miktar kaydedilmez
           const ka = acik.kalemler.find((k) => k.aciklama === kalem); const mk = sayiOku(miktar); const asar = Boolean(ka && !ka.olculemez && ka.kalan !== undefined && mk > ka.kalan + 1e-9);
           return <>{ka && ka.kalan !== undefined && <Aciklama>{`Kalan Miktar: ${miktarYaz(ka.kalan)} ${ka.birim}${ka.olculemez ? ' (tahmini kalem)' : ''}${miktar.trim() && Number.isFinite(mk) ? ` · Okunan Miktar: ${miktarYaz(mk)} ${ka.birim}` : ''}`}</Aciklama>}
+            {miktar.trim() !== '' && !(mk > 0) && <div className="not" role="note">Miktar sıfırdan büyük olmalıdır; lütfen düzeltiniz.</div>}{/* U4-Y13 (K40) */}
             {asar && <DurumSatiri tur="engel" bas="Miktar kalemin kalan miktarını aşıyor">Kalan miktarı aşmayan bir değer yazınız; binlik ayırıcı nokta (1.000), ondalık virgüldür (2,5).</DurumSatiri>}</>; })()}
         <BelgeSec ad="Kanıt Belgesi" bagTuru="İş Emri" bagKimligi={acik.kimlik} deger={belge} sec={setBelge} />
         <EksikSatiri eylem="İlerleme kaydedilemez" eksik={[!kalem && 'Kalem', !(sayiOku(miktar) > 0) && 'Miktar', !belge && 'Kanıt Belgesi'].filter((x): x is string => Boolean(x))} /><button className="btn2 birincil" disabled={!belge || !kalem || !(sayiOku(miktar) > 0)} onClick={() => void yap(() => istek(`/firma-portal/is-emri/${acik.kimlik}/ilerleme`, { kalem, miktar: sayiOku(miktar), belge }).then((x) => { taslakTemizle(`firma-ie:${acik.kimlik}`); return x; }), 'İlerleme kaydedildi.').then((r) => { if (r) setBelge(''); })}>İlerleme Kaydet</button>{/* T3-128: kanıt yalnız kayıt başarılıysa temizlenir */}
@@ -1052,7 +1055,8 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
     ...(rehber ? [{ anahtar: 'rehber', beklenen: 'Portal rehberini okuyup onaylamanızı rica ederiz.', dugme: 'Rehberi Aç', tikla: () => setRehberAcik(true) }] : []),
   ];
   // K35-Y5 (U1-055): en acil iş üstte; sonra yanıt bekleyen yeni iş emirleri, fatura ve hakediş, en sonda diğer bekleyen işler (günlük kaydı vb.). Sıra kararlıdır.
-  const sira = (x: DisIs) => (x.acil ? 0 : x.anahtar.startsWith('ie-') ? 1 : x.anahtar.startsWith('hk-') || /fatura/i.test(x.beklenen) ? 2 : x.anahtar.startsWith('ak-') ? 3 : x.anahtar === 'rehber' ? 5 : 4);
+  // U4-Y07 (K40): Fatura Düzenleme Bildirimi gelen fatura işi (tarihi bildirimle sabit) sıradaysa ana "Sıradaki İşiniz" kartında durur; yanıt bekleyen iş emri ondan sonra gelir.
+  const sira = (x: DisIs) => (x.acil ? 0 : /fatura/i.test(x.beklenen) ? 1 : x.anahtar.startsWith('ie-') ? 2 : x.anahtar.startsWith('hk-') ? 3 : x.anahtar.startsWith('ak-') ? 4 : x.anahtar === 'rehber' ? 6 : 5);
   isler.sort((a, b) => sira(a) - sira(b));
   // K28: son durum cümlesinde rica yalnız Sıradaki İşiniz'de de görünen bekleyen işlerde yazılır (Kabul Bekliyor, hakediş); devam eden iş bilgi cümlesidir.
   const SON_DURUM: Record<string, string> = { 'Kabul Bekliyor': 'Yanıtınızı (kabul veya çekince) rica ederiz.', 'Çekinceli': 'Çekinceniz LGM tarafından değerlendiriliyor; sonuç size bildirilecektir.', 'Başlangıç Kontrolünde': 'İşe başlama kontrolü sürüyor; iş başlayınca size bildirilecektir.', 'Aktif': 'İş devam ediyor; ilerleme ve günlük kayıtlar bu iş emrinden girilir.', 'Durduruldu': 'İş durduruldu; karar size bildirilecektir.' };
@@ -1134,7 +1138,7 @@ export function SigortaTeklifKarari({ kimlik, geri, ust }: { kimlik: string; ger
         <TurOzeti k={t.kalemler.filter((k) => !k.opsiyon).map((k) => ({ tur: k.kalem_turu ?? '', tutar: Number(k.tutar_eur) }))} />
         <Aciklama>{`Seçilen Toplam (KDV Hariç): ${ay(eur(top))}`}</Aciklama>
         {sec.length > 0 && secilmeyen > 0 && <DurumSatiri tur="dikkat" bas={`Seçilmeyen ${secilmeyen} kalem onaylanmamış sayılır`}>Karar kısmi onay olarak kaydedilir; onaylanmayan kalemler için LGM ayrıca teklif hazırlar.</DurumSatiri>}
-        {!sec.length && <EksikSatiri eylem="Karar kaydedilemez" eksik={['Onaylanacak Kalem']} />}
+        {!sec.length && <EksikSatiri secim eylem="Karar kaydedilemez" eksik={['Onaylanacak Kalem']} />}
         <button className="btn" disabled={!sec.length || mesgul} onClick={() => void onayla()}>{mesgul ? 'Kaydediliyor…' : 'Seçilen Kalemleri Onayla'}</button>
       </>}
     </>
@@ -1170,7 +1174,7 @@ export function SigortaAna({ ben }: { ben: Ben }) {
   const renk = (r: string) => (r === 'kırmızı' ? 'kirmizi' : r === 'sarı' ? 'sari' : r === 'gri' ? 'gri' : 'yesil');
   const satirlar: DisSatir[] = [
     ...(v.ihbarlar ?? []).map((x) => ({ anahtar: `ih-${x.kimlik}`, dosyaNo: x.talepNo, yat: x.yat, ust: x.hasarNo ? `Hasar No: ${x.hasarNo}` : null, durum: x.durum, renk: 'sari', cumle: 'İhbarınız alındı; dosya açılınca ayrıntısı burada görünecektir.' })),
-    ...v.dosyalar.map((d) => ({ anahtar: d.kimlik, dosyaNo: d.dosyaNo, yat: d.yat, ust: d.hasarNo ? `Hasar No: ${d.hasarNo}` : null, durum: d.durum, renk: renk(d.renk), cumle: [d.tahminiTeslim ? `Tahmini teslim tarihi: ${tarih(d.tahminiTeslim)}` : null, d.garanti ? `Garanti: ${d.garanti}` : null].filter(Boolean).join(' · ') || durumCumlesi(d.durum), ac: () => setAyr({ id: d.kimlik, n: ayr.n + 1 }) })),
+    ...v.dosyalar.map((d) => ({ anahtar: d.kimlik, dosyaNo: d.dosyaNo, yat: d.yat, ust: d.hasarNo ? `Hasar No: ${d.hasarNo}` : null, durum: d.durum, renk: renk(d.renk), cumle: [d.tahminiTeslim && !/Kapand|Teslim Edildi/i.test(d.durum) /* U5-Y08 (K40): kapanmış dosyada tahmini teslim yazılmaz */ ? `Tahmini teslim tarihi: ${tarih(d.tahminiTeslim)}` : null, d.garanti ? `Garanti: ${d.garanti}` : null].filter(Boolean).join(' · ') || durumCumlesi(d.durum), ac: () => setAyr({ id: d.kimlik, n: ayr.n + 1 }) })),
   ];
   return (
     <DisAnaKabi ad={ben.adSoyad}>

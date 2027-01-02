@@ -32,7 +32,7 @@ import { ButceKapanislari } from './RiskRezervi';
 import { Bos } from './Bos';
 import { Bolum, Talimat, SoruIpucu } from './BolumAciklama';
 import { toplantiyaGit } from './Toplanti';
-import { DosyaOzetAc, GitDugmesi, BolumeGit, DosyaBag, konumaGit, ihbaraGit } from './DosyaBag';
+import { DosyaOzetAc, GitDugmesi, BolumeGit, DosyaBag, konumaGit, ihbaraGit, disAc } from './DosyaBag';
 import { KART_HEDEFI } from './kartHedefleri';
 import { MarkaModelToplu } from './MarkaModelToplu';
 import { OnayaGonder } from './Dugme';
@@ -266,7 +266,7 @@ export function OnayKarti({ k, yenile }: { k: Kart; yenile: () => void }) {
 /** EKS-8: kalite_ortak.ts ANLASMAZLIK_KARTI ile aynı. */
 const ANLASMAZLIK_KARTLARI = ['A Sınıfı Serbest Bırakma Anlaşmazlığı', 'Kritik Uygunsuzluk Kararı Anlaşmazlığı', 'A Sınıfı Serbest Bırakma Direktör Makamı Kararı']; // EKS8-T7: DEVIR_KARTI
 /** KSF-2: yalnız kendi işlemiyle kapanan görev kartları (is_motoru.ts ISLEMLE_KAPANIR); Tamamlandı düğmesi gösterilmez, yönlendirme yazılır. */
-const ISLEMLE_KAPANIR: Record<string, string> = { 'Keşif Paketi Kontrolü': 'Bu kart, keşif paketi onaylanınca ya da firmaya iade edilince kendiliğinden kapanır. Kontrole Git ile paketi açıp Onayla ya da Firmaya İade Et deyiniz.' /* K35 (U1-024) */, 'Keşif Planı Onayı': 'Bu kart, keşif planı onaylanınca kendiliğinden kapanır. Dosyanın Keşif bölümünde Planı Onayla düğmesini kullanınız.', /* U2-002 (K37): iş kartları işin kendisi yapılınca kapanır; elle Tamamlandı ile kapanırsa iş sahipsiz kalıyordu */ 'İşe Başlama Kontrolü': 'Bu kart, iş emrinde Başlanabilir ya da gerekçeyle Koşullu Başlanabilir seçilince kendiliğinden kapanır. İşe Git ile iş emrini açıp kararınızı veriniz.', 'Hakediş Doğrulama': 'Bu kart, hakediş doğrulanınca ya da gerekçeyle iade edilince kendiliğinden kapanır. İşe Git ile hakedişi açıp Doğrula ya da Gerekçeyle İade Et deyiniz.', 'Teknik Kabul': 'Bu kart, Teknik Kabul verilince kendiliğinden kapanır. İşe Git ile Teknik Kabul ekranını açınız.', 'Fatura ve Tahsilat': 'Bu kart, fatura ve tahsilat kaydedilip tahsilat tamamlanınca kendiliğinden kapanır. İşe Git ile Ödeme ve Fatura bölümünü açınız.', 'Firma Ödemesi': 'Bu kart, ödeme Ödendi olarak kaydedilince kendiliğinden kapanır. İşe Git ile ödemeyi açınız.' };
+const ISLEMLE_KAPANIR: Record<string, string> = { 'Keşif Paketi Kontrolü': 'Bu kart, keşif paketi onaylanınca ya da firmaya iade edilince kendiliğinden kapanır. Kontrole Git ile paketi açıp Onayla ya da Firmaya İade Et deyiniz.' /* K35 (U1-024) */, 'Keşif Planı Onayı': 'Bu kart, keşif planı onaylanınca kendiliğinden kapanır. Dosyanın Keşif bölümünde Planı Onayla düğmesini kullanınız.', /* U2-002 (K37): iş kartları işin kendisi yapılınca kapanır; elle Tamamlandı ile kapanırsa iş sahipsiz kalıyordu */ 'İşe Başlama Kontrolü': 'Bu kart, iş emrinde Başlanabilir ya da gerekçeyle Koşullu Başlanabilir seçilince kendiliğinden kapanır. İşe Başlamaya Git ile iş emrini açıp kararınızı veriniz.', 'Hakediş Doğrulama': 'Bu kart, hakediş doğrulanınca ya da gerekçeyle iade edilince kendiliğinden kapanır. Hakedişe Git ile hakedişi açıp Doğrula ya da Gerekçeyle İade Et deyiniz.', 'Teknik Kabul': 'Bu kart, Teknik Kabul verilince kendiliğinden kapanır. Teknik Kabule Git ile Teknik Kabul ekranını açınız.', 'Fatura ve Tahsilat': 'Bu kart, fatura ve tahsilat kaydedilip tahsilat tamamlanınca kendiliğinden kapanır. Faturaya Git ile Ödeme ve Fatura bölümünü açınız.', 'Firma Ödemesi': 'Bu kart, ödeme Ödendi olarak kaydedilince kendiliğinden kapanır. Ödemeye Git ile ödemeyi açınız.' };
 /** U2-030 (K37): ZK-1 sonrası Zorluk Katsayısı Bekleyenler kapalı. */
 const ZORLUK_BEKLEYENLER = false as boolean;
 const INCELEME = ['Aylık İSG Göstergeleri', 'Aylık Destek İstatistiği', 'Haftalık Uygunsuzluk Süre Raporu', 'Firma Kapsama Raporu', 'Örnek Geri Yükleme Testi Sonucu', 'Ayrıcalıklı Erişim İncelemesi Sonucu', 'Üç Aylık Karne Özeti Sonucu']; // YG-1694: is_motoru.ts INCELEME_TURLERI
@@ -1731,7 +1731,7 @@ function HaftaVeGecmis({ veri, gizle, takvim, ek }: { veri: BugunVeri; gizle?: S
   </>;
 }
 
-interface Bildirim { /** K35: işlem gerektiriyor */ islem?: boolean; kimlik: string; zaman: string; baslik: string; ozet: string | null; okunma_zamani: string | null; dosya_no?: string | null; yat_adi?: string | null; is_ref?: string | null; gorev_durumu?: string | null; tamamlandi?: boolean; kart_turu?: string | null; kart_bende?: boolean; dosya_erisimi?: boolean }
+interface Bildirim { /** K35: işlem gerektiriyor */ islem?: boolean; kimlik: string; zaman: string; baslik: string; ozet: string | null; okunma_zamani: string | null; dosya_no?: string | null; yat_adi?: string | null; is_ref?: string | null; gorev_durumu?: string | null; tamamlandi?: boolean; kart_turu?: string | null; kart_bende?: boolean; dosya_erisimi?: boolean; /** U4-Y08 (K40): bekleyen onay talebi (yat sahibi vb.) */ onay_ref?: string | null }
 /** EKSD-2 (CEO 22.12.2026): bildirim açıklamasındaki bağlantı metin olarak yazılmaz; "Bağlantıyı Aç" düğmesiyle verilir (telefonda uzun adres ekrandan taşmaz). */
 const BAGLANTI = /https?:\/\/[^\s<>"]+[^\s<>".,;:!?)]/g;
 const ozetBaglanti = (m: string) => ({ metin: m.replace(BAGLANTI, '').replace(/[ \t]{2,}/g, ' ').replace(/\s+([.,;:])/g, '$1').replace(/:\./g, '.').trim(), bag: m.match(BAGLANTI)?.[0] ?? null });
@@ -1803,6 +1803,7 @@ export function Bildirimler({ yenile }: { yenile: () => void }) {
             <div className="bd-alt"><span className="bd-baglar">
               {/* KRT-2 (CEO 24.12.2026): Onaya Git / İşe Git yalnız kart hâlâ kişide bekliyorsa; değilse yalnız Dosyayı Aç (fiyat teklifinde Teklif bölümüne), dosyayı görme yetkisi yoksa o da yok. */}
               {b.is_ref && !b.tamamlandi && b.kart_bende && <button type="button" className="btn2 kucuk btn-olumlu" onClick={() => kartaGit(b.is_ref!)}>{t === 'onay' ? 'Onaya Git' : 'İşe Git'}</button>}
+              {b.onay_ref && !b.tamamlandi && !b.is_ref && <button type="button" className="btn2 kucuk btn-olumlu" onClick={() => disAc({ onay: b.onay_ref! })}>İncele ve Onayla</button>}{/* U4-Y08 (K40): onay kartında onay ekranına götüren düğme (Sıradaki İşiniz ile aynı ad) */}
               {oz?.bag && !b.tamamlandi && <a className="btn2 kucuk birincil" href={oz.bag} target="_blank" rel="noopener noreferrer">Bağlantıyı Aç</a>}
               {b.dosya_no && b.dosya_erisimi !== false && <button type="button" className="btn2 kucuk" onClick={() => (b.is_ref && !b.kart_bende && teklifBildirimi(b) ? konumaGit('dosya', 'Fiyat Teklifleri', b.dosya_no) : window.dispatchEvent(new CustomEvent('dosya-git', { detail: b.dosya_no })))}>Dosyayı Aç · {dosyaEt(b.dosya_no, b.yat_adi)}</button>}</span>
               <button type="button" className="bd-gizle" onClick={() => void istek(`/bildirim/${b.kimlik}/gizle`, {}).then(() => { yenile(); return istek<Bildirim[]>('/bildirimler'); }).then(setL).catch((e) => setHata(e.message))}>Gizle</button></div>

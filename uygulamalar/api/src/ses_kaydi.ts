@@ -54,7 +54,9 @@ export function sesKaydiYollari(s: FastifyInstance, b: Baglam) {
 
   s.get('/dosya/:id/ses-kayitlari', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
-    if (!UUID.test(id) || o.grup !== 'LGM İç Rolü' || !(await sesKaydiErisimi(b.db, o.kullanici, id))) return yok(y);
+    if (!UUID.test(id) || o.grup !== 'LGM İç Rolü') return yok(y);
+    // U4-Y05 (K40): ses kaydı yetkisi olmayan LGM kullanıcısına (ör. dosya ekibi dışındaki Hukuk, Risk ve Uyum Direktörü) 404 yerine boş liste döner; dosya sayfası her açılışta hata kaydı üretmez, kayıt bilgisi yine görünmez.
+    if (!(await sesKaydiErisimi(b.db, o.kullanici, id))) return [];
     return (await b.db.query(`SELECT kimlik, yon, karsi_taraf_rolu, gorusme_zamani, anons_yapildi, itiraz_edildi, kayit_durduruldu, gorusme_ozeti, saklama_bitis, jsonb_array_length(coalesce(erisim_logu, '[]'::jsonb)) dinlenme FROM gorusme_ses_kaydi WHERE dosya_ref = $1 ORDER BY gorusme_zamani DESC`, [id])).rows;
   });
 

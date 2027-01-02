@@ -4,7 +4,8 @@
  */
 export function cumleler(m: string): { etiket: string | null; degerler: string[] }[] {
   const l: { etiket: string | null; degerler: string[] }[] = [];
-  for (const c of m.split(/(?<=[.!?])\s+(?=[\p{Lu}0-9])/u).map((x) => x.trim().replace(/\.$/, '')).filter(Boolean)) {
+  // U5-Y07 (K40): kısaltmadaki nokta ("VUK md. 231/5", "vb.", "No.") cümle sonu sayılmaz.
+  for (const c of m.split(/(?<![\s(](?:md|vb|No|bkz|örn|Rev|s)\.)(?<=[.!?])\s+(?=[\p{Lu}0-9])/u).map((x) => x.trim().replace(/\.$/, '')).filter(Boolean)) {
     const e = /^([^:]{2,40}):\s+(.+)$/su.exec(c); const et = e ? e[1]!.trim() : null; const d = e ? e[2]!.trim() : c;
     const o = et ? l.find((x) => x.etiket === et) : undefined;
     if (o) o.degerler.push(d); else l.push({ etiket: et, degerler: [d] });

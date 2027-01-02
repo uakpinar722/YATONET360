@@ -18,9 +18,9 @@ export function AdayTemas({ id }: { id: string }) {
 
 /** YG-1235: arşivdeki dosyalar olağan listeden ayrıdır; yalnız erişilebilen dosyalar görünür. */
 export function ArsivListesi() {
-  const [l, setL] = useState<{ kimlik: string; dosya_no: string; yat_adi: string }[]>([]);
+  const [l, setL] = useState<{ kimlik: string; dosya_no: string; yat_adi: string; statu: string }[]>([]);
   useEffect(() => { void istek<typeof l>('/dosya?arsiv=1').then(setL).catch(() => setL([])); }, []);
   if (!l.length) return null;
-  return <details><summary><span className="oz-bas">Arşivdeki Dosyalar</span><span className="oz-ek">{l.length}</span></summary><Talimat b="Arşivdeki Dosyalar" /><div className="ozet">{l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Dosya No</th></tr></thead>
-    <tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Dosya No"><b>{dosyaEt(x.dosya_no, x.yat_adi)}</b></td></tr>)}</tbody></STablo></div>}</div></details>;
+  return <details><summary><span className="oz-bas">Arşivdeki Dosyalar</span><span className="oz-ek">{l.length}</span></summary><Talimat b="Arşivdeki Dosyalar" /><div className="ozet">{l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Dosya No</th><th className="sut-dar">Durum</th><th /></tr></thead>
+    {/* U5-Y05 (K40): arşiv satırında durum yazar ve Aç ile dosya açılır */}<tbody>{l.map((x) => <tr key={x.kimlik}><td data-ad="Dosya No"><b>{dosyaEt(x.dosya_no, x.yat_adi)}</b></td><td data-ad="Durum" className="sut-dar"><span className="rozet gri">{x.statu === 'Kapalı' ? 'Kapalı · Tamamlandı' : x.statu}</span></td><td data-ad="İşlem"><button type="button" className="btn2 kucuk birincil" onClick={() => window.dispatchEvent(new CustomEvent('dosya-git', { detail: x.dosya_no }))}>Aç</button></td></tr>)}</tbody></STablo></div>}</div></details>;
 }

@@ -62,6 +62,9 @@ export function FiyatUyarisi({ fiyat, bandUst }: { fiyat: number; bandUst: numbe
   return null;
 }
 /** DMO-3: kalem satırında eksik alanlar (Diğer kalemde açıklama en az 3 harf ve birim; her kalemde miktar ve birim fiyat). */
+/** U4-Y13 (K40): yazılmış ama sıfır ya da eksi miktarın nedeni alanın yanında yazar (çözüm ortağına saygılı ve net). */
+const negatif = (m: string) => m.trim() !== '' && !(sayiOku(m, false) > 0);
+const MIKTAR_NOTU = 'Miktar sıfırdan büyük olmalıdır; lütfen düzeltiniz.';
 const kalemEksik = (k: Kalem) => ({ aciklama: !k.kartela && k.aciklama.trim().length < 3, birim: !k.kartela && !k.birim, miktar: !(sayiOku(k.miktar, false) > 0), fiyat: !(sayiOku(k.fiyat) > 0) || sayiOku(k.fiyat) > BIRIM_FIYAT_UST });
 const tutarHesap = (k: Kalem) => { const m = sayiOku(k.miktar, false), f = sayiOku(k.fiyat); return Number.isFinite(m) && Number.isFinite(f) && m > 0 && f > 0 ? Math.round(m * f * 100) / 100 : null; };
 
@@ -167,10 +170,10 @@ export function KesifPaketiFirma({ isEmri, yap, eski, dosya, adimBildir }: { isE
     v.resmiSor && !f.resmi && 'resmî / klas onayı sorusu', !kalemler.length && 'en az bir işlem kalemi',
     // DMO-3: kalem eksikleri satır numarasıyla ve tek tek yazılır (API ile aynı dil).
     ...kalemler.flatMap((k, n) => [!k.kartela && kalemEksik(k).aciklama && `${n + 1}. kalemin açıklaması (en az 3 harf)`, !k.kartela && kalemEksik(k).birim && `${n + 1}. kalemin birimi`,
-      kalemEksik(k).miktar && `${n + 1}. kalemin miktarı`]),
+      kalemEksik(k).miktar && `${n + 1}. kalemin miktarı${negatif(k.miktar) ? ' (sıfırdan büyük olmalıdır)' : ''}`]),
   ].filter(Boolean) as string[];
   const fiyatEksik = [!fiyatKalemleri.length && 'Fiyat Teklifinde en az bir kalem', ...rapordanCikan.map((k) => `"${k.aciklama}" kalemi (Teknik Raporda yok; tekliften çıkarılması gerekir)`), ...fiyatKalemleri.flatMap((k, n) => [!k.kartela && kalemEksik(k).aciklama && `teklifin ${n + 1}. kaleminin açıklaması`, !k.kartela && kalemEksik(k).birim && `teklifin ${n + 1}. kaleminin birimi`,
-    kalemEksik(k).miktar && `teklifin ${n + 1}. kaleminin miktarı`, kalemEksik(k).fiyat && (sayiOku(k.fiyat) > BIRIM_FIYAT_UST ? `teklifin ${n + 1}. kaleminin birim fiyatı (en çok 1.000.000,00 EUR)` : `teklifin ${n + 1}. kaleminin birim fiyatı (EUR)`)])].filter(Boolean) as string[];
+    kalemEksik(k).miktar && `teklifin ${n + 1}. kaleminin miktarı${negatif(k.miktar) ? ' (sıfırdan büyük olmalıdır)' : ''}`, kalemEksik(k).fiyat && (sayiOku(k.fiyat) > BIRIM_FIYAT_UST ? `teklifin ${n + 1}. kaleminin birim fiyatı (en çok 1.000.000,00 EUR)` : `teklifin ${n + 1}. kaleminin birim fiyatı (EUR)`)])].filter(Boolean) as string[];
   const eksik = [...raporEksik, ...fiyatEksik];
   const fiyatta = adim === 'fiyat' && raporEksik.length === 0;
   const govde = (k: Kalem, fiyatli: boolean) => ({ ...(k.kartela ? { kartela: k.kartela } : { aciklama: k.aciklama.trim(), birim: k.birim }), miktar: sayiOku(k.miktar, false), ...(fiyatli ? { fiyat: sayiOku(k.fiyat), tur: k.tur ?? 'Onarım' } : {}) });
@@ -201,7 +204,7 @@ export function KesifPaketiFirma({ isEmri, yap, eski, dosya, adimBildir }: { isE
       : <div className="tablo"><STablo className="kartli"><thead><tr><th>Kalem</th><th className="sayi">Miktar</th><th>Birim</th><th /></tr></thead>
         <tbody>{kalemler.map((k, n) => <tr key={n}>
           <td data-ad="Kalem">{k.kartela ? <b>{k.aciklama}</b> : <><em className="rozet turuncu">Kartelada Yok</em><input aria-label={`${n + 1}. Kalem Açıklaması`} placeholder="Yapılacak İşin Açıklaması" className={kalemEksik(k).aciklama ? 'eksik-alan' : undefined} aria-invalid={kalemEksik(k).aciklama} value={k.aciklama} onChange={(e) => degis(n, { aciklama: e.target.value })} /><KartelaBenzeri isEmri={isEmri} metin={k.aciklama} gec={(x) => kartelayaGec(n, x)} /></>}</td>
-          <td data-ad="Miktar" className="sayi"><input aria-label={`${n + 1}. Kalem Miktarı`} inputMode="decimal" className={kalemEksik(k).miktar ? 'eksik-alan' : undefined} value={k.miktar} onChange={(e) => degis(n, { miktar: e.target.value })} /></td>
+          <td data-ad="Miktar" className="sayi"><input aria-label={`${n + 1}. Kalem Miktarı`} inputMode="decimal" className={kalemEksik(k).miktar ? 'eksik-alan' : undefined} value={k.miktar} onChange={(e) => degis(n, { miktar: e.target.value })} />{negatif(k.miktar) && <div className="not" role="note">{MIKTAR_NOTU}</div>}</td>
           <td data-ad="Birim">{k.kartela ? k.birim : birimSec(k, n, degis, '')}</td>
           <td data-ad="İşlem"><button type="button" className="btn2 kucuk hayir cerceve" onClick={() => setKalemler(kalemler.filter((_, i) => i !== n))}>Sil</button></td></tr>)}
           </tbody></STablo></div>}
@@ -222,7 +225,7 @@ export function KesifPaketiFirma({ isEmri, yap, eski, dosya, adimBildir }: { isE
             {k.bandAlt !== null && k.bandUst !== null && <Aciklama>{`Fiyat aralığı: ${ay(eur(k.bandAlt))} – ${ay(eur(k.bandUst))} / ${ay(k.birim)}`}</Aciklama>}
             <FiyatUyarisi fiyat={sayiOku(k.fiyat)} bandUst={k.bandUst} /></td>
           <td data-ad="Kalem Türü" className="sut-dar"><select aria-label={`Teklifin ${n + 1}. Kalem Türü`} value={k.tur ?? 'Onarım'} onChange={(e) => ftDegis(n, { tur: e.target.value as KalemTuru })}>{KALEM_TURU.map((t) => <option key={t}>{t}</option>)}</select></td>
-          <td data-ad="Miktar" className="sayi"><input aria-label={`Teklifin ${n + 1}. Kalem Miktarı`} inputMode="decimal" className={kalemEksik(k).miktar ? 'eksik-alan' : undefined} value={k.miktar} onChange={(e) => ftDegis(n, { miktar: e.target.value })} /></td>
+          <td data-ad="Miktar" className="sayi"><input aria-label={`Teklifin ${n + 1}. Kalem Miktarı`} inputMode="decimal" className={kalemEksik(k).miktar ? 'eksik-alan' : undefined} value={k.miktar} onChange={(e) => ftDegis(n, { miktar: e.target.value })} />{negatif(k.miktar) && <div className="not" role="note">{MIKTAR_NOTU}</div>}</td>
           <td data-ad="Birim" className="sut-dar">{k.kartela ? k.birim : birimSec(k, n, ftDegis, 'Teklifin ')}</td>
           <td data-ad="Birim Fiyat (EUR)" className="tutar"><input aria-label={`Teklifin ${n + 1}. Kalem Birim Fiyatı (EUR)`} inputMode="decimal" className={kalemEksik(k).fiyat ? 'eksik-alan' : undefined} value={k.fiyat} onChange={(e) => ftDegis(n, { fiyat: e.target.value })} /></td>
           <td data-ad="Tutar" className="tutar">{eur(tutarHesap(k))}</td>

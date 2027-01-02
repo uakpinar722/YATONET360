@@ -58,7 +58,9 @@ export function IsGittiIletisi({ ben }: { ben?: Ben }) {
   }, []);
   useEffect(() => { if (!l) return undefined; const z = setTimeout(() => setL(null), SURE_MS + (l.length - 1) * 1500); return () => clearTimeout(z); }, [l]);
   if (!l) return null;
-  if (dis) return <div className="is-gitti" role="status" aria-live="polite" onClick={() => setL(null)}><span>Teşekkür ederiz, talebiniz iletildi.</span></div>;
+  // U5-Y10 (K40): çözüm ortağına (firma, tedarikçi) müşteri kalıbı değil saygılı ve net iş ortağı dili.
+  const ortak = ben?.grup === 'İş Birliği Firması' || ben?.grup === 'Tedarikçi';
+  if (dis) return <div className="is-gitti" role="status" aria-live="polite" onClick={() => setL(null)}><span>{ortak ? 'İşleminiz LGM’ye iletildi; teşekkür ederiz.' : 'Teşekkür ederiz, talebiniz iletildi.'}</span></div>;
   return <div className="is-gitti" role="status" aria-live="polite" onClick={() => setL(null)}>
     {l.length === 1 ? <span>İş gitti: <b>{kime(l[0]!)}</b> · {isAdi(l[0]!.baslik)}</span>
       : <><span>İş gitti ({l.length}):</span><ul>{l.map((g, n) => <li key={n}><b>{kime(g)}</b> · {isAdi(g.baslik)}</li>)}</ul></>}

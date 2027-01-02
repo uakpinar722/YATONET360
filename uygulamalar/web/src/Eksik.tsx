@@ -43,7 +43,7 @@ export function Zorunlu() { return <span className="zorunlu-yildiz" aria-hidden=
  * eksik olduğunu söyler ("Kabul kaydedilemez: 2 bilgi eksik."), ardından eksikler sade ve küçük harfle sayılır; alanlar verilirse "Eksikleri Tamamla" ilk eksik
  * alana götürür. eylem verilmezse "Bu işlem tamamlanamaz" yazılır. Boşsa hiçbir şey çizilmez.
  */
-export function EksikSatiri({ eksik, onek, eylem, alanlar, git, kucuk = true, cipGit = false }: { /** DSB-1 (CEO 31.12.2026): true ise "Eksikleri Tamamla" düğmesi yerine eksik alan çipine basınca o alana gidilir (kapalı Kaydet ile aynı şey iki kez söylenmez). */ cipGit?: boolean; eksik: string[]; /** Eski çağrılar için: "Günü Kapatmak için Eksik" gibi önek eylem yerine kullanılır. */ onek?: string; eylem?: string; alanlar?: EksikAlan[]; git?: () => void; /** Adlar olduğu gibi yazılır (rol adları büyük harfle kalır). */ kucuk?: boolean }) {
+export function EksikSatiri({ eksik, onek, eylem, alanlar, git, kucuk = true, cipGit = false, secim = false }: { /** U5 (K40): eksik yalnız işaretleme/seçimse müşteriye "seçiniz" denir. */ secim?: boolean; /** DSB-1 (CEO 31.12.2026): true ise "Eksikleri Tamamla" düğmesi yerine eksik alan çipine basınca o alana gidilir (kapalı Kaydet ile aynı şey iki kez söylenmez). */ cipGit?: boolean; eksik: string[]; /** Eski çağrılar için: "Günü Kapatmak için Eksik" gibi önek eylem yerine kullanılır. */ onek?: string; eylem?: string; alanlar?: EksikAlan[]; git?: () => void; /** Adlar olduğu gibi yazılır (rol adları büyük harfle kalır). */ kucuk?: boolean }) {
   const onceki = useRef(eksik.length); const capa = useRef<HTMLSpanElement>(null); const sonGirdi = useRef(0);
   const [deneme, setDeneme] = useState(false); // gönderim denemesi (bağlı düğmeye basıldı ya da form gönderildi): yalnız o zaman sarı satır
   const [kayitSonrasi, setKayitSonrasi] = useState(false); // K35-Y3: başarılı kayıttan sonra boşalan form susar; bu forma yazılınca kalkar
@@ -73,7 +73,7 @@ export function EksikSatiri({ eksik, onek, eylem, alanlar, git, kucuk = true, ci
     // Y-04 (K38): kapalı düğmenin yanında kısa ve nazik not (yazılmakta olan alan hariç); iç kullanıcıda yalnız kullanılan formda.
     const gorunen = eksik.filter((x) => !odak || !(odak === x || odak.startsWith(x) || x.startsWith(odak)));
     if (!dugmeKapali || !gorunen.length || (u0 === 'ic' && !dokunuldu)) return <span ref={capa} className="eksik-capa" hidden />;
-    const m = u0 === 'musteri' ? `Devam edebilmeniz için lütfen şunları doldurunuz: ${veIle(gorunen)}.` : u0 === 'ortak' ? `Göndermek için gerekli bilgiler: ${veIle(gorunen)}.` : `Eksik: ${veIle(gorunen)}.`;
+    const m = u0 === 'musteri' ? `Devam edebilmeniz için lütfen şunları ${secim ? 'seçiniz' : 'doldurunuz'}: ${veIle(gorunen)}.` : u0 === 'ortak' ? `Göndermek için gerekli bilgiler: ${veIle(gorunen)}.` : `Eksik: ${veIle(gorunen)}.`;
     return <><span ref={capa} className="eksik-capa" hidden /><span className="eksik-ipucu">{m}</span></>;
   }
   // CEO 31.12.2026: başlık büyük harf kuralıyla (ör. "Öncelik Değiştirilemez: 1 Bilgi Eksik").

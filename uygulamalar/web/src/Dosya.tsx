@@ -72,7 +72,7 @@ const ACENTE_ROLLERI = ['Sigorta Brokeri', 'Sigorta Acentesi', 'Sigorta Brokeri 
 
 interface Secenek { kanallar: string[]; turler: string[]; yetki: string[]; sorular: string[]; tekneTuru: string[]; govde: string[]; klas: string[]; sifat: string[]; oncelikler: string[] }
 interface IhbarSatir { kimlik: string; talep_no: string; statu: string; ilk_siniflandirma?: string | null; eksik_bilgiler?: string[]; oncelik: string; ihtiyac_tanimi: string; iletisim_kisileri?: string | null; yat_mevcut_konumu: string; bildirim_alinma_zamani: string; ilk_yanit_zamani: string | null; talep_sahibi_adi: string; yat_adi: string; ilk_yanit_son: string | null }
-interface DosyaSatir { kimlik: string; dosya_no: string; statu: string; asama: string | null; oncelik: string; konum: string; yat_adi: string; dosya_sorumlusu: string | null; beklemede: string | null; sonraki_son: string | null }
+interface DosyaSatir { kimlik: string; dosya_no: string; statu: string; asama: string | null; oncelik: string; konum: string; yat_adi: string; dosya_sorumlusu: string | null; beklemede: string | null; sonraki_son: string | null; /** U5-Y05 (K40) */ arsivde?: boolean }
 interface Sure { tur: string; baslangic: string; bitis: string; kaydirma_notu: string | null; tamamlanma: string | null; renk: 'yeşil' | 'sarı' | 'kırmızı' | null; baslangic_olayi?: string | null; sure_birimi?: string; sozlesme?: string | null }
 interface Ekip { kimlik: string; rol: string; ad_soyad: string; kullanici: string }
 interface Bekleme { kimlik: string; neden: string; hedef_tarih: string; sayac_durur: boolean; uzatma_sayisi: number; olusturma_zamani: string; kaldirilma_zamani: string | null; sorumlu: string; gun45_karari?: string | null; karar45_bekliyor?: boolean }
@@ -208,10 +208,10 @@ export function Dosyalar({ ben, acikDosya, acildi }: { ben: Ben; acikDosya: stri
       {tumu && <div className="dugmeler"><button className={kapsam === 'tum' ? 'btn2 kucuk secili' : 'btn2 kucuk'} onClick={() => setKapsam('tum')}>Tümü</button><button className={kapsam === 'benim' ? 'btn2 kucuk secili' : 'btn2 kucuk'} onClick={() => setKapsam('benim')}>Dosyalarım</button></div>}
       <div className="iki-tarih"><div><label htmlFor="dl-sira">Sırala</label><select id="dl-sira" value={SIRALAMA.findIndex((x) => x.s.i === dSira?.i && x.s.yon === dSira?.yon)} onChange={(e) => setDSira(SIRALAMA[Number(e.target.value)]?.s ?? null)}>{SIRALAMA.findIndex((x) => x.s.i === dSira?.i && x.s.yon === dSira?.yon) < 0 && <option value={-1}>Sütun Başlığına Göre</option>}{SIRALAMA.map((x, i) => <option key={x.ad} value={i}>{x.ad}</option>)}</select></div></div>
       {dosyalar.length === 0 ? <div className="ozet bos">Dosya bulunmamaktadır.{/* YG-1401: boş ekranda ilk adım */}
-        <div className="ilk-adim">İlk adım: {ihbarci ? 'yukarıdaki "Yeni İhbar" düğmesiyle ihbarı kaydederek dosyayı başlatınız.' : ara ? 'aramayı temizleyerek tüm dosyalarınızı görebilirsiniz.' : 'size bir dosya atandığında burada listelenir ve Bugün sayfanıza bildirim düşer.'}</div></div> : (
+        <div className="ilk-adim">İlk adım: {ara.trim() ? 'dosya numarasını ya da yat adını kontrol ediniz; arama arşivdeki dosyaları da kapsar. Aramayı temizleyerek tüm dosyalarınızı görebilirsiniz.' /* U5-Y05 (K40) */ : ihbarci ? 'yukarıdaki "Yeni İhbar" düğmesiyle ihbarı kaydederek dosyayı başlatınız.' : 'size bir dosya atandığında burada listelenir ve Bugün sayfanıza bildirim düşer.'}</div></div> : (
         <>{dosyalar.length >= 300 && <Aciklama>Seçtiğiniz sıraya göre ilk 300 dosya gösterilmektedir. Aradığınız dosya listede yoksa Dosya Ara kutusuna dosya numarasını veya yat adını yazınız.</Aciklama>}
         <div className="tablo"><STablo className="kartli dosya-liste" sira={dSira} onSirala={setDSira} kutu={false}><thead><tr><th className="dl-no">Dosya No</th><th className="dl-on">Öncelik</th><th className="dl-durum">Durum</th><th className="dl-sor">Dosya Sorumlusu</th><th className="dl-ac" /></tr></thead>
-          <tbody>{dosyaSayfasi.map((d) => <tr key={d.kimlik}><td data-ad="Dosya No">{dosyaEt(d.dosya_no, d.yat_adi)}</td><td data-ad="Öncelik"><Oncelik o={d.oncelik} /></td><td data-ad="Durum"><span className={`rozet ${STATU_RENK[d.statu] ?? durumRenk(d.statu)}`}>{d.statu}</span>{onaydaMi(d.statu) && <OnayBekleyen kimlik={d.kimlik} />}{d.asama && <span className="durum-asama">{d.asama}</span>}{d.beklemede && <span className="rozet turuncu">Beklemede: {d.beklemede}</span>}</td><td data-ad="Dosya Sorumlusu">{d.dosya_sorumlusu ?? <span className="nk-yok">Atanmamış</span>}</td><td data-ad="İşlem"><button className="btn2 kucuk birincil" onClick={() => setDosyaId(d.kimlik)}>Aç</button></td></tr>)}</tbody>
+          <tbody>{dosyaSayfasi.map((d) => <tr key={d.kimlik}><td data-ad="Dosya No">{dosyaEt(d.dosya_no, d.yat_adi)}</td><td data-ad="Öncelik"><Oncelik o={d.oncelik} /></td><td data-ad="Durum"><span className={`rozet ${STATU_RENK[d.statu] ?? durumRenk(d.statu)}`}>{d.statu}</span>{onaydaMi(d.statu) && <OnayBekleyen kimlik={d.kimlik} />}{d.asama && d.statu !== 'Kapalı' && <span className="durum-asama">{d.asama}</span>}{d.arsivde && <> <span className="rozet gri">Arşivde</span></>}{/* U5-Y05 (K40) */}{d.beklemede && <span className="rozet turuncu">Beklemede: {d.beklemede}</span>}</td><td data-ad="Dosya Sorumlusu">{d.dosya_sorumlusu ?? <span className="nk-yok">Atanmamış</span>}</td><td data-ad="İşlem"><button className="btn2 kucuk birincil" onClick={() => setDosyaId(d.kimlik)}>Aç</button></td></tr>)}</tbody>
         </STablo>{dosyaGezgini}</div></>
       )}
     </>
@@ -649,6 +649,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
   useEffect(() => { void istek<string[]>('/yat-turleri').then(setYatTurleri).catch(() => setYatTurleri([])); }, []);
   const [gnsl, setGnsl] = useState(''); const [drn, setDrn] = useState(''); const [yIe, setYIe] = useState(''); const [yUr, setYUr] = useState('');
   const [kTur, setKTur] = useState('İş'); const [kBaslik, setKBaslik] = useState(''); const [kOlcut, setKOlcut] = useState(''); const [kBelge, setKBelge] = useState(''); const [kSahip, setKSahip] = useState(''); const [kTarih, setKTarih] = useState(''); const [boy, setBoy] = useState(''); const [govde, setGovde] = useState(''); const [tahrik, setTahrik] = useState(''); const [yTahrikBos, setYTahrikBos] = useState(false); const [kaynak, setKaynak] = useState('Ruhsat');
+  useEffect(() => { const f = (e: Event) => { if ((e as CustomEvent<string>).detail === id) void istek<DosyaAyrinti>(`/dosya/${id}`).then(setD).catch(() => undefined); }; window.addEventListener('dosya-ticari-degisti', f); return () => window.removeEventListener('dosya-ticari-degisti', f); }, [id]); // U4-Y06 (K40): ticari kayıttan sonra dosya özeti yenilenir
   const yukle = () => Promise.all([istek<DosyaAyrinti>(`/dosya/${id}`).then(setD), istek<Belge[]>(`/belge?bagTuru=Dosya&bagKimligi=${id}`).then(setBelgeler).catch(() => setBelgeler([]))]).catch((e) => setHata(e.message));
   useEffect(() => { void yukle(); }, [id]);
   // K32 (U1-019): eksik yat bilgisi formu kayıtlı boy, gövde ve tahrikle dolu gelir; yalnız eksik alan girilir, kayıtlı bilgi boş gönderilip silinmez.
@@ -755,7 +756,7 @@ function DosyaEkrani({ id, geri, roller }: { id: string; geri: () => void; rolle
         {oz.metin && <blockquote className="ihb-alinti">“{oz.metin}”</blockquote>}
         <div className="ihb-ust"><Oncelik o={d.oncelik} /><span className="rozet lac">{siradaki}</span></div>
         <OzetTanim gruplar={[
-          { baslik: 'Dosya', satirlar: [['Durum', [d.statu, d.asama && `${d.asama} aşaması`].filter(Boolean).join(' · ')], ['Konum', d.konum],
+          { baslik: 'Dosya', satirlar: [['Durum', d.statu === 'Kapalı' ? 'Kapalı · Tamamlandı' /* U5-Y05 (K40): kapanmış dosyada son aşama adı yazılmaz */ : [d.statu, d.asama && `${d.asama} aşaması`].filter(Boolean).join(' · ')], ['Konum', d.konum],
             ['Hasar Durumu', d.hasar_ilerleyebilir ? <em className="rozet kirmizi">Hasar İlerleyebilir</em> : null]] },
           { baslik: 'Müşteri', satirlar: [['Müşteri Türü', d.musteri_turu === 'Belirlenmedi' ? <em className="rozet kirmizi">Belirlenmedi</em> : <>{d.musteri_turu}{d.bireysel6502 && <span className="rozet-soru"> <em className="rozet sari">Cayma Hakkı</em><SoruIpucu metin={CAYMA_YARDIM} etiket="Cayma Hakkı" /></span>}</>],
             ['Dosya Niteliği', d.dosya_niteligi]] },
@@ -1389,7 +1390,8 @@ function SahaTalebi({ dosya, atar }: { dosya: string; atar: boolean }) {
 /** YG-073: teslim, teknik, mali, kurumsal kapanış ve garanti takibi ayrı satırlarda. */
 function KapanisAsamalari({ dosya }: { dosya: string }) {
   const [l, setL] = useState<{ asama: string; durum: string; kosul: string }[]>([]);
-  useEffect(() => { void istek<typeof l>(`/dosya/${dosya}/kapanis-asamalari`).then(setL).catch(() => setL([])); }, [dosya]);
+  useEffect(() => { const yk = () => void istek<typeof l>(`/dosya/${dosya}/kapanis-asamalari`).then(setL).catch(() => setL([])); yk();
+    const f = (e: Event) => { if ((e as CustomEvent<string>).detail === dosya) yk(); }; window.addEventListener('dosya-ticari-degisti', f); return () => window.removeEventListener('dosya-ticari-degisti', f); }, [dosya]); // U4-Y06 (K40)
   if (!l.length) return null;
   return <Blok baslik="Kapanış Aşamaları"><div className="tablo"><STablo className="kartli"><thead><tr><th>Aşama</th><th className="sut-dar">Durum</th><th>Koşul</th></tr></thead>
     <tbody>{l.map((x) => <tr key={x.asama}><td data-ad="Aşama"><b>{x.asama}</b></td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em></td><td data-ad="Koşul">{x.kosul}</td></tr>)}</tbody></STablo></div></Blok>;
