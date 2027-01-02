@@ -4,7 +4,7 @@ import { DestekHattiDugmesi, destekHattiAl } from './DestekHatti';
 import { STablo } from './SiraliTablo';
 import { dosyaEt, tarihSaat } from './bicim';
 import { noBolme } from './DosyaNo';
-import { etkinDil, type Dil } from './ceviri';
+import { etkinDil, yerel, type Dil } from './ceviri';
 
 /**
  * K27 (CEO 01.01.2027): dış kullanıcı ana ekranı dört bölümden oluşur: Sıradaki İşiniz, Dosyalarım (firmada İşlerim), Destek ve Diğer.
@@ -77,13 +77,14 @@ export function DosyaListesi({ baslik = 'Dosyalarım', satirlar, bos, altDugme, 
  * 112 ayrı düğme değildir; nottaki 112 telefonda tıklanabilir bağlantıdır. acil verilirse (Acil Durum Bildir düğmesi ve formu) ikinci sütundadır; form açılınca satırın tamamını kaplar.
  */
 export function DestekBolumu({ yardim, acil }: { yardim: string; acil?: ReactNode }) {
-  const [t, setT] = useState<string | null>(null);
+  const [t, setT] = useState<string | null>(null); const NOT_112 = yerel("Acil durumlarda lütfen önce {}'yi arayınız.").split('{}');
   useEffect(() => { void destekHattiAl().then(setT); }, []);
   return <section className="dis-bolum" aria-label="Destek">
     <Bolum b="Destek" />
     <div className="ozet dis-destek"><p className="dis-yardim">{yardim}</p>
       <div className="dis-destek-dugmeler">{t ? <DestekHattiDugmesi /> : null}{acil}</div>
-      {acil && <p className="dis-112">Acil durumlarda lütfen önce <a href="tel:112">112</a>&apos;yi arayınız.</p>}</div>
+      {/* ÇEV-K44-Ö1 (K45): bağlantıyla bölünen cümle İngilizce ekranda kalıpla çevrilemiyordu ("… please first call 112'yi arayınız"); cümle kütüphaneden tek kalıpla alınır, 112 bağlantısı yer tutucunun yerine girer. Türkçe görünüm aynı. */}
+      {acil && <p className="dis-112">{NOT_112[0]}<a href="tel:112">112</a>{NOT_112[1]}</p>}</div>
   </section>;
 }
 

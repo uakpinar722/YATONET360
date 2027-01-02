@@ -8,7 +8,7 @@ const KADRO = { ca: 'CEO Asistanı', mfm: 'Muhasebe ve Finans Uzmanı', sc: 'Pay
 let o: Ortam;
 beforeAll(async () => { o = await ortamKur('yatonet360_test_altyapi', KADRO); }, 120_000);
 afterAll(async () => { await o.kapat(); });
-const KOK = join(import.meta.dirname, '..', '..', '..'); const ALTYAPI = join(KOK, 'altyapi'); const WEB = join(KOK, 'uygulamalar', 'web', 'src');
+const KOK = join(import.meta.dirname, '..', '..', '..'); const ALTYAPI = join(KOK, 'altyapi');
 const SIR = 'deneme-sirri-altyapi';
 const wh = async (kaynak: string, olayTuru: string, veri: unknown) => {
   const { webhookImzasi } = await import('../src/webhook.js');
@@ -126,7 +126,7 @@ describe('çeviri kütüphanesi, terim denetimi ve kılavuz (YG-1390, YG-1393, Y
     expect((await o.ist('GET', '/api/arayuz-metni/terim-denetimi', await o.gir('ds'))).statusCode).toBe(403);
   });
   it('tüm ekranların sabit metinleri kütüphanededir; değişkenli metin yer tutucuyla alınır', async () => {
-    const { cikar } = await import('../araclar/arayuz_metni_cikar.js');
+    const { anaSayfaMetinleri, cikar, tumEkranMetinleri } = await import('../araclar/arayuz_metni_cikar.js');
     expect(cikar('<button>Kaydet</button><input placeholder="Ara" /><span>{`${n} gün kaldı`}</span>')).toEqual(expect.arrayContaining(['Kaydet', 'Ara', '{} gün kaldı']));
     // DNT-19d: cümle içi noktalı virgüllü metin de alınır (önceden kod sayılıp atlanıyordu); kod parçası alınmaz.
     const nv = cikar('<p>Kayıt bulunamadı; dönemi genişletiniz.</p>{`${id} uygulandı; kaydı kontrol ediniz.`}<i>5; return</i><b>[])); setAc(await istek</b>');
@@ -138,7 +138,10 @@ describe('çeviri kütüphanesi, terim denetimi ve kılavuz (YG-1390, YG-1393, Y
     const tsv = new Set(satirlar.filter((p) => (p[1] ?? '').trim()).map((p) => p[0]));
     // ÇEV-1 (K43): kod kırıntıları (CSS sınıfı, ifade parçası) çevrilmez; çıkarıcı gibi test de bu listeyi okur, kırıntı eksik metin sayılmaz.
     for (const s of readFileSync(join(KOK, 'veri', 'sablon', 'arayuz_kod_kirintilari.tsv'), 'utf8').split(/\r?\n/)) if (s && !s.startsWith('#') && s !== 'TR') tsv.add(s);
-    const eksik = readdirSync(WEB).filter((f) => f.endsWith('.tsx')).flatMap((f) => cikar(readFileSync(join(WEB, f), 'utf8'))).filter((m) => !tsv.has(m));
+    // ÇEV-K44-Ö1 A (K45): dış kullanıcı ana sayfalarındaki parametre ve nesne alanı metinleri ile ana sayfa uçlarının sunucu cümleleri de taranır (tumEkranMetinleri).
+    expect(anaSayfaMetinleri()).toEqual(expect.arrayContaining(['Yeni Talep veya Hasar Bildir', 'Talebiniz Alındı', 'Onayınızı bekleyen belge bulunmaktadır.', 'İş devam ediyor; ilerleme ve günlük kayıtlar bu iş emrinden girilir.', "Acil durumlarda lütfen önce {}'yi arayınız.", 'Tamamlanan Dosyalarım (']));
+    expect(anaSayfaMetinleri().some((m) => /^(sirada-acil|acil-erisim|tel:112|f-kz|In an emergency)/.test(m)), 'kod değeri ve İngilizce dal alınmaz').toBe(false);
+    const eksik = tumEkranMetinleri().filter((m) => !tsv.has(m));
     expect(eksik, 'Yeni ekran metni kütüphaneye eklenmeli: npx tsx araclar/arayuz_metni_cikar.ts --yaz').toEqual([]);
   });
   it('kılavuz ve hızlı başvuru kartları onaylı ekranlardan üretilir; el kitabı ve geri yükleme prosedürü teslimdedir', async () => {

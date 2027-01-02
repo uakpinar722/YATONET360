@@ -31,13 +31,121 @@ export function metinMi(s: string): boolean {
 /** ${…} alanlarını {} yer tutucusuna çevirir. */
 export const kalip = (s: string) => s.replace(/\$\{[^}]*\}/g, '{}').replace(/\s+/g, ' ').trim();
 
-export function cikar(kaynak: string): string[] {
+/**
+ * K45: İngilizce ekran için koda yazılmış dal (dil === 'en' ? `Deadline passed on ${…}` : …, 'en' ? <p>In an emergency…</p> : …) Türkçe metin değildir; kütüphaneye alınmaz.
+ */
+export const ingilizceDal = (kaynak: string, i: number) => /'en'\s*\?\s*\(?\s*(<\w+[^<>]*)?$/.test(kaynak.slice(Math.max(0, i - 120), i));
+
+/** jsx = false: yalnız şablon metinleri (K45: .ts dosyası ve sunucu kodu; tür parametresi "<T>" ve SQL "<>" JSX metni sanılmaz). */
+export function cikar(kaynak: string, jsx = true): string[] {
   const l = new Set<string>();
-  for (const [, m] of kaynak.matchAll(/>([^<>{}\n]+)</g)) if (metinMi(m!)) l.add(m!.replace(/\s+/g, ' ').trim());
-  for (const [, , m] of kaynak.matchAll(/\b(placeholder|aria-label|title|baslik|m|adim|metin|dugme)="([^"]+)"/g)) if (metinMi(m!)) l.add(m!.trim()); // EKS-7: Sıradaki Adım kartının metin ve düğme yazısı da kütüphaneye girer
-  for (const [, m] of kaynak.matchAll(/`([^`]*\$\{[^`]*)`/g)) { const k = kalip(m!); if (metinMi(k.replace(/\{\}/g, '')) && metinMi(k) && /\s/.test(k) && !/[\\/]/.test(k)) l.add(k); }
+  if (jsx) for (const x of kaynak.matchAll(/>([^<>{}\n]+)</g)) { const m = x[1]; if (metinMi(m!) && !ingilizceDal(kaynak, x.index + 1)) l.add(m!.replace(/\s+/g, ' ').trim()); }
+  if (jsx) for (const [, , m] of kaynak.matchAll(/\b(placeholder|aria-label|title|baslik|m|adim|metin|dugme)="([^"]+)"/g)) if (metinMi(m!)) l.add(m!.trim()); // EKS-7: Sıradaki Adım kartının metin ve düğme yazısı da kütüphaneye girer
+  for (const x of kaynak.matchAll(/`([^`]*\$\{[^`]*)`/g)) { const m = x[1]; if (ingilizceDal(kaynak, x.index)) continue; const k = kalip(m!); if (metinMi(k.replace(/\{\}/g, '')) && metinMi(k) && /\s/.test(k) && !/[\\/]/.test(k)) l.add(k); }
   return [...l];
 }
+
+/**
+ * ÇEV-K44-Ö1 A (K45, karar 130 tamamlayıcısı): cikar() yalnız JSX metnini, birkaç nitelik değerini ve şablon metni görür. Bileşene parametre ya da nesne
+ * alanı olarak verilen metin ('Yeni Talep veya Hasar Bildir', DestekBolumu yardim="…") ve sunucunun hazır cümleleri (durum adı, sonraki adım) görünmüyordu;
+ * İngilizce ekranda Türkçe kalıyordu. Dış kullanıcı ana sayfalarının işlev gövdesindeki ve ana sayfa uç noktalarının işleyicisindeki bütün tırnaklı metinler de alınır.
+ * Bölge çapa satırından başlar, aynı girintide yeni bir bildirim satırına kadar sürer (kapanan "}" ve ")" satırı bölgeye dahildir).
+ */
+export const ANA_SAYFA_BOLGELERI: { yer: 'web' | 'api'; dosya: string; capa: string }[] = [
+  // Ana sayfa bileşenlerinin ortak kütüphanesi (Sizden beklenen, Sıradaki Diğer İşleriniz, izleyen tarafın durum cümleleri)
+  { yer: 'web', dosya: 'DisAna.tsx', capa: '' },
+  { yer: 'web', dosya: 'Portal.tsx', capa: 'export function YatSahibiAna(' }, // yat sahibi, temsilci, kurumsal müşteri
+  { yer: 'web', dosya: 'Ticari.tsx', capa: 'export function firmaBekleyenCumlesi(' }, { yer: 'web', dosya: 'Ticari.tsx', capa: 'export function FirmaAna(' }, // çözüm ortağı (firma)
+  { yer: 'web', dosya: 'Ticari.tsx', capa: 'export function SigortaAna(' }, { yer: 'web', dosya: 'Ticari.tsx', capa: 'export function MuhasebeAna(' },
+  { yer: 'web', dosya: 'Eksper.tsx', capa: 'export function EksperAna(' }, { yer: 'web', dosya: 'Portallar.tsx', capa: 'export function TesisAna(' },
+  { yer: 'web', dosya: 'Portallar.tsx', capa: 'export function TedarikciAna(' }, { yer: 'web', dosya: 'Broker.tsx', capa: 'export function BrokerAna(' },
+  // Sunucunun ana sayfaya yazdığı cümleler: yat sahibi durum adı ve sonraki adım, çözüm ortağı, sigorta, eksper, tesis, tedarikçi, acente ve muhasebe uçları
+  { yer: 'api', dosya: 'portal.ts', capa: 'export function musteriDurumu(' }, { yer: 'api', dosya: 'portal.ts', capa: 'const kart = async' }, { yer: 'api', dosya: 'portal.ts', capa: "s.get('/portal/ana'" },
+  { yer: 'api', dosya: 'firma.ts', capa: "s.get('/firma-portal/ana'" }, { yer: 'api', dosya: 'firma.ts', capa: "s.get('/firma-portal/bekleyenler'" },
+  { yer: 'api', dosya: 'acil.ts', capa: "s.get('/firma-portal/acil-cagrilar'" }, { yer: 'api', dosya: 'sigorta.ts', capa: "s.get('/sigorta/ana'" },
+  { yer: 'api', dosya: 'eksper.ts', capa: "s.get('/eksper/ana'" }, { yer: 'api', dosya: 'portallar.ts', capa: "s.get('/tesis-portal/ana'" },
+  { yer: 'api', dosya: 'portallar.ts', capa: "s.get('/tedarikci-portal/ana'" }, { yer: 'api', dosya: 'broker.ts', capa: "s.get('/broker/ana'" },
+  { yer: 'api', dosya: 'ticari.ts', capa: "s.get('/muhasebe/proformalar'" },
+];
+
+/** Çapadan başlayan bölge (boş çapa: dosyanın tamamı). Çapa bulunamazsa hata verir; ana sayfa yeniden adlandırılırsa tarama sessizce boşalmaz. */
+export function bolge(kaynak: string, capa: string): string {
+  if (!capa) return kaynak;
+  const i = kaynak.indexOf(capa); if (i < 0) throw new Error(`Ana sayfa bölgesi bulunamadı: ${capa}`);
+  const bas = kaynak.lastIndexOf('\n', i) + 1; const satirlar = kaynak.slice(bas).split('\n'); const girinti = /^ */.exec(satirlar[0]!)![0].length;
+  const l = [satirlar[0]!];
+  for (const s of satirlar.slice(1)) {
+    const g = /^ */.exec(s)![0].length;
+    if (s.trim() && g <= girinti && !/^[})\]]/.test(s.trim())) break;
+    l.push(s);
+  }
+  return l.join('\n');
+}
+
+/** Kayıt, iz ve kod alanlarının değeri ekranda görünmez (izYaz eylem adı, nesne türü, kanal); bölge taramasında alınmaz. */
+const GORUNMEZ_ALAN = /\b(eylem|nesneTuru|sonuc|kanal|adres|className|key|kod|ony_kod|bag_turu|bagTuru|durum_kodu|liste|anahtar|sinif|renk)\s*[:=]\s*$/;
+
+/** Bölgedeki tırnaklı metinler (tek ve çift tırnak; satır aşmaz). Yorum ve şablon metni atlanır; şablondaki ${…} içi yeniden taranır. */
+export function tirnakliMetinler(kaynak: string): string[] {
+  const l: string[] = []; let i = 0; const n = kaynak.length;
+  const tara = (bitis: string | null) => {
+    while (i < n) {
+      const c = kaynak[i]!; const s = kaynak[i + 1];
+      if (bitis && c === bitis) { i++; return; }
+      if (c === '/' && s === '/') { const j = kaynak.indexOf('\n', i); i = j < 0 ? n : j; continue; }
+      if (c === '/' && s === '*') { const j = kaynak.indexOf('*/', i + 2); i = j < 0 ? n : j + 2; continue; }
+      if (c === '{' && bitis === '}') { i++; tara('}'); continue; }
+      if (c === '`') { i++; while (i < n && kaynak[i] !== '`') { if (kaynak[i] === '\\') i += 2; else if (kaynak[i] === '$' && kaynak[i + 1] === '{') { i += 2; tara('}'); } else i++; } i++; continue; }
+      if (c === "'" || c === '"') {
+        let j = i + 1; let m = '';
+        while (j < n && kaynak[j] !== c && kaynak[j] !== '\n') { if (kaynak[j] === '\\') { m += kaynak[j + 1]; j += 2; } else m += kaynak[j++]; }
+        // Karşılaştırma argümanı (x.startsWith('Yat belgesindeki')) tek başına ekranda görünmez.
+        if (kaynak[j] === c) { const once = kaynak.slice(Math.max(0, i - 40), i); if (!GORUNMEZ_ALAN.test(once) && !ingilizceDal(kaynak, i) && !/\.(startsWith|endsWith|includes)\(\s*$/.test(once)) l.push(m); i = j + 1; } else i++;
+        continue;
+      }
+      i++;
+    }
+  };
+  tara(null);
+  return l;
+}
+
+/** Ekran metni sayılan tırnaklı değer: metinMi ve harfle başlayan okunur metin; CSS sınıfı, tek küçük kelime (kod değeri), SQL ve yol alınmaz. */
+export function gorunurMetinMi(s: string): boolean {
+  const t = s.replace(/\s+/g, ' ').trim();
+  if (!metinMi(t) || !/^[\p{L}0-9(]/u.test(t)) return false;
+  if (/^\p{Ll}+$/u.test(t) || /^[a-z0-9_:-]+( [a-z0-9_-]+)*$/.test(t) || /^[a-z]+[A-Z]\w*$/.test(t) || /^[a-z]{2}-[A-Z]{2}$/.test(t)) return false; // kod değeri, CSS sınıfı, öğe kimliği, tanımlayıcı, yerel ayar
+  if (/\b(SELECT|FROM|WHERE|INSERT|UPDATE|JOIN)\b|^[\w-]+\/[\w-]+$|^(tr|en)-[A-Z]{2}$|^Europe\//.test(t)) return false;
+  return true;
+}
+
+/**
+ * K45: ifadeye bitişik JSX metni ("Tamamlanan Dosyalarım ({n})", "Garanti: {x}") ekranda ayrı metin düğümüdür; cikar() yalnız iki etiket arasındaki metni
+ * gördüğünden bunlar kütüphaneye girmiyordu. Ana sayfa bölgelerinde ifadeden önceki ve sonraki metin de alınır.
+ */
+export function ifadeKomsusuMetinler(kaynak: string): string[] {
+  const l = new Set<string>();
+  for (const x of kaynak.matchAll(/>([^<>{}\n]+)\{|\}([^<>{}\n]+)</g)) { const m = (x[1] ?? x[2])!.replace(/\s+/g, ' ').trim(); if (metinMi(m) && /\p{L}{3}/u.test(m) && !ingilizceDal(kaynak, x.index)) l.add(m); }
+  return [...l];
+}
+
+/** Bütün ana sayfa bölgelerinin ekran metinleri (tırnaklı değer ve değişkenli şablon). */
+export function anaSayfaMetinleri(): string[] {
+  const l = new Set<string>();
+  for (const b of ANA_SAYFA_BOLGELERI) {
+    const kaynak = readFileSync(join(KOK, 'uygulamalar', b.yer, 'src', b.dosya), 'utf8'); const k = bolge(kaynak, b.capa);
+    for (const m of tirnakliMetinler(k)) if (gorunurMetinMi(m)) l.add(m.replace(/\s+/g, ' ').trim());
+    if (b.yer === 'web') for (const m of ifadeKomsusuMetinler(k)) l.add(m);
+    if (b.yer === 'api') for (const m of cikar(k, false)) l.add(m); // web bölgesinin JSX ve şablon metinleri dosya taramasında zaten alınır
+  }
+  return [...l];
+}
+
+/** Taranan ekran dosyaları. */
+export const webKaynaklari = () => readdirSync(WEB).filter((x) => x.endsWith('.tsx')).sort();
+
+/** Kütüphanede bulunması gereken bütün ekran metinleri (çıkarıcı ve çeviri testi aynı listeyi kullanır). */
+export const tumEkranMetinleri = () => [...new Set([...webKaynaklari().flatMap((f) => cikar(readFileSync(join(WEB, f), 'utf8'), f.endsWith('.tsx'))), ...anaSayfaMetinleri()])];
 
 if (dogrudanCalisiyor(import.meta.url)) {
   const satirlar = readFileSync(TSV, 'utf8').split(/\r?\n/).filter(Boolean);
@@ -46,7 +154,7 @@ if (dogrudanCalisiyor(import.meta.url)) {
   const kodYol = join(KOK, 'veri', 'sablon', 'arayuz_kod_kirintilari.tsv');
   if (existsSync(kodYol)) for (const s of readFileSync(kodYol, 'utf8').split(/\r?\n/)) if (s && !s.startsWith('#') && s !== 'TR') var_.add(s);
   const yeni = new Set<string>();
-  for (const f of readdirSync(WEB).filter((x) => x.endsWith('.tsx')).sort()) for (const m of cikar(readFileSync(join(WEB, f), 'utf8'))) if (!var_.has(m)) yeni.add(m);
+  for (const m of tumEkranMetinleri()) if (!var_.has(m)) yeni.add(m); // K45: .ts dosyaları ve ana sayfa bölgeleri dahil
   console.log(`Kütüphanede ${var_.size} metin; eklenecek ${yeni.size} metin.`);
   if (process.argv.includes('--yaz')) writeFileSync(TSV, [...satirlar, ...[...yeni].sort((a, b) => a.localeCompare(b, 'tr')).map((m) => `${m}\t\t`)].join('\n') + '\n');
 }

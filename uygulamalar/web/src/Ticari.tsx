@@ -1,4 +1,5 @@
 import { Blok } from './SiradakiAdim';
+import { etkinDil, yerel } from './ceviri';
 import { noBolme } from './DosyaNo';
 import { Sarmal } from './DisAna';
 import { DigerGirdi } from './DigerGirdi';
@@ -875,6 +876,12 @@ export function firmaBekleyenCumlesi(x: FirmaBekleyen): string {
   }
 }
 
+/**
+ * ÇEV-K44-Ö1 (K45, karar 130): iş emri türüyle kurulan rica cümlesi. Türü tanınmayan iş emrinde "Bu iş emri…" tam cümle olarak yazılır (önceden "Bu" kalıba
+ * yakalanan değer olarak girdiğinden İngilizce ekranda Türkçe kalıyordu); İngilizce ekranda tür adı kütüphane karşılığıyla yazılır, kalıp cümleyi çevirir. Türkçe görünüm aynı.
+ */
+const ieRica = (no: string, kalip: string, bu: string) => { const t = isEmriTurAdi(no); return t ? kalip.replace('{}', yerel(t)) : bu; };
+
 export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'isemri' }) {
   // DMO-12 A: firmanın keşif iş emrinde Teknik Rapor / Fiyat Teklifi adımı (adım listesi için).
   const [kpAdim, setKpAdim] = useState<'rapor' | 'fiyat' | 'gonderildi' | 'eski'>('rapor'); const knYeni = (t: string) => t === 'KN' && kpAdim !== 'eski'; // eski akış (paketten önce gönderilmiş rapor) eski adımlarla sürer
@@ -1055,11 +1062,11 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
   const isler: DisIs[] = [
     ...ac.map((c) => ({ anahtar: `ac-${c.kimlik}`, acil: true, beklenen: `Acil görev çağrısına (${c.cagri_no}) yanıtınızı rica ederiz: ${c.olay_turu} · ${c.konum}.`, dugme: 'Çağrıyı Yanıtla', tikla: () => bolumeGit('acil-cagri') })),
     ...bek.map((x, n) => ({ anahtar: `bk-${n}`, acil: x.acil, dosyaNo: x.dosyaNo, yat: x.yat, yalin: true, beklenen: firmaBekleyenCumlesi(x), dugme: x.isEmri ? 'İş Emrini Aç' : 'İşleme Git', tikla: () => (x.isEmri ? isEmriAc(x.isEmri) : bolumeGit('firma-bekleyen')) })),
-    ...acikIe.filter((e) => e.statu === 'Kabul Bekliyor' && !bekIsEmri.has(e.kimlik)).map((e) => ({ anahtar: `ie-${e.kimlik}`, acil: e.oncelik === 'Kritik', dosyaNo: e.dosyaNo, yat: e.yat, yalin: true, beklenen: e.kesifsizIzin ? 'Keşif yapılmadan Teknik Rapor ve Fiyat Teklifinizi göndermenizi rica ederiz.' /* Y-05 (K38); İŞE-1: dosya no ve yat satırda */ : `${isEmriTurAdi(e.isEmriNo) ?? 'Bu'} iş emrine yanıtınızı (kabul veya çekince) iletmenizi rica ederiz.`, dugme: 'İş Emrini Aç', tikla: () => isEmriAc(e.kimlik) })),
+    ...acikIe.filter((e) => e.statu === 'Kabul Bekliyor' && !bekIsEmri.has(e.kimlik)).map((e) => ({ anahtar: `ie-${e.kimlik}`, acil: e.oncelik === 'Kritik', dosyaNo: e.dosyaNo, yat: e.yat, yalin: true, beklenen: e.kesifsizIzin ? 'Keşif yapılmadan Teknik Rapor ve Fiyat Teklifinizi göndermenizi rica ederiz.' /* Y-05 (K38); İŞE-1: dosya no ve yat satırda */ : ieRica(e.isEmriNo, '{} iş emrine yanıtınızı (kabul veya çekince) iletmenizi rica ederiz.', 'Bu iş emrine yanıtınızı (kabul veya çekince) iletmenizi rica ederiz.'), dugme: 'İş Emrini Aç', tikla: () => isEmriAc(e.kimlik) })),
     // K28: İşlerim'de "Hakedişinizi göndermenizi rica ederiz" yazan her iş Sıradaki İşiniz'de de görünür (bekleyen iş iki yerde tutarlı).
-    ...acikIe.filter((e) => e.hakedisBekliyor && !bek.some((x) => x.isEmri === e.kimlik && x.tur === 'Fatura Bilgisi')).map((e) => ({ anahtar: `hk-${e.kimlik}`, dosyaNo: e.dosyaNo, yat: e.yat, yalin: true, beklenen: `${isEmriTurAdi(e.isEmriNo) ?? 'Bu'} iş emri tamamlandı; hakedişinizi göndermenizi rica ederiz.`, dugme: 'Hakedişi Gönder', tikla: () => isEmriAc(e.kimlik) })),
+    ...acikIe.filter((e) => e.hakedisBekliyor && !bek.some((x) => x.isEmri === e.kimlik && x.tur === 'Fatura Bilgisi')).map((e) => ({ anahtar: `hk-${e.kimlik}`, dosyaNo: e.dosyaNo, yat: e.yat, yalin: true, beklenen: ieRica(e.isEmriNo, '{} iş emri tamamlandı; hakedişinizi göndermenizi rica ederiz.', 'Bu iş emri tamamlandı; hakedişinizi göndermenizi rica ederiz.'), dugme: 'Hakedişi Gönder', tikla: () => isEmriAc(e.kimlik) })),
     // K35: devam eden iş de Sıradaki İşiniz'de görünür (İşlerim'de aramak gerekmez).
-    ...acikIe.filter((e) => e.statu === 'Aktif' && !e.hakedisBekliyor && !bekIsEmri.has(e.kimlik)).map((e) => ({ anahtar: `ak-${e.kimlik}`, dosyaNo: e.dosyaNo, yat: e.yat, yalin: true, beklenen: `${isEmriTurAdi(e.isEmriNo) ?? 'Bu'} iş emrinde ilerlemenizi girip iş bitince İş Tamamlandı demenizi rica ederiz.`, dugme: 'İş Emrini Aç', tikla: () => isEmriAc(e.kimlik) })),
+    ...acikIe.filter((e) => e.statu === 'Aktif' && !e.hakedisBekliyor && !bekIsEmri.has(e.kimlik)).map((e) => ({ anahtar: `ak-${e.kimlik}`, dosyaNo: e.dosyaNo, yat: e.yat, yalin: true, beklenen: ieRica(e.isEmriNo, '{} iş emrinde ilerlemenizi girip iş bitince İş Tamamlandı demenizi rica ederiz.', 'Bu iş emrinde ilerlemenizi girip iş bitince İş Tamamlandı demenizi rica ederiz.'), dugme: 'İş Emrini Aç', tikla: () => isEmriAc(e.kimlik) })),
     ...(rehber ? [{ anahtar: 'rehber', beklenen: 'Portal rehberini okuyup onaylamanızı rica ederiz.', dugme: 'Rehberi Aç', tikla: () => setRehberAcik(true) }] : []),
   ];
   // K35-Y5 (U1-055): en acil iş üstte; sonra yanıt bekleyen yeni iş emirleri, fatura ve hakediş, en sonda diğer bekleyen işler (günlük kaydı vb.). Sıra kararlıdır.
@@ -1165,7 +1172,7 @@ export function SigortaAna({ ben }: { ben: Ben }) {
   if (!v) return null;
   const sirket = ben.grup.startsWith('Sigorta') && v.sirketli !== false; // EKS-7 (CEO 20.12.2026): Sigorta Eksperi aynı grupta; şirket bölümlerini ve kartelayı görmez
   // K28 (CEO 01.01.2027): teklif kararı ekranının üstündeki durum sayıları kaldırıldı; ekran yalnız karar verilecek teklifi gösterir. Bekleyen başka teklif varsa tek satırla belirtilir.
-  if (tk) return <SigortaTeklifKarari key={tk} /* U5-Y01 (K40) */ kimlik={tk} geri={(m) => { setTk(null); setSon(m ?? ''); if (!sirket && m) eksperSonucBirak(m); void yukle(); }} ust={v.bekleyen.length > 1 ? <Aciklama>{`${sirket ? 'Kararınızı' : 'İncelemenizi'} bekleyen ${v.bekleyen.length - 1} teklif daha bulunuyor; bu teklifin ardından Ana Sayfa'dan inceleyebilirsiniz.`}</Aciklama> : undefined} />;
+  if (tk) return <SigortaTeklifKarari key={tk} /* U5-Y01 (K40) */ kimlik={tk} geri={(m) => { setTk(null); setSon(m ?? ''); if (!sirket && m) eksperSonucBirak(m); void yukle(); }} ust={v.bekleyen.length > 1 ? <Aciklama>{sirket ? `Kararınızı bekleyen ${v.bekleyen.length - 1} teklif daha bulunuyor; bu teklifin ardından Ana Sayfa'dan inceleyebilirsiniz.` : `İncelemenizi bekleyen ${v.bekleyen.length - 1} teklif daha bulunuyor; bu teklifin ardından Ana Sayfa'dan inceleyebilirsiniz.`}</Aciklama> : undefined} />;
   // F5-D2 (CEO 27.12.2026, A): Sigorta Eksperinin kendi sade tek ekranı (Eksper.tsx EksperAna); sigorta şirketi kullanıcısının ekranı aşağıda değişmeden kalır.
   if (!sirket) return <EksperAna adSoyad={ben.adSoyad} dosyalar={v.dosyalar} bekleyen={v.bekleyen} teklifAc={setTk} />; // F5-D2; karar sonucu eksperSonucBirak ile iletilir
   // K27 (CEO 01.01.2027): sigorta şirketi kullanıcısı ana ekranı dört bölüm. Sıradaki İşiniz (kararınızı bekleyen teklifler; iş yokken Yeni Hasar İhbarı),
@@ -1177,8 +1184,10 @@ export function SigortaAna({ ben }: { ben: Ben }) {
     return <SigortaDosyaAyrinti dosyalar={[]} id={ayr.id} geri={anaya} ekler={d && <div className="ozet"><ul className="dis-kompakt"><li><span className="dk-ad">İlerleme Raporu</span><a className="btn2 kucuk birincil cerceve" href={`/api/sigorta/dosya/${d.kimlik}/ilerleme-raporu`}>İndir</a></li>{(d.fotograflar ?? []).map((f) => <li key={f.kimlik}><span className="dk-ad">{f.aciklama}</span><a className="btn2 kucuk birincil cerceve" href={`/api/portal/fotograf/${f.kimlik}`}>Aç</a></li>)}{d.garanti && <li><span className="dk-ad">Garanti: {d.garanti}</span><ArizaBildir url={`/sigorta/dosya/${d.kimlik}/ariza-bildirimi`} /></li>}</ul></div>} />; }
   if (form === 'ihbar') return <div className="dis-ana"><DisGeri geri={anaya} baslik="Yeni Hasar İhbarı veya Görevlendirme" /><SigortaIhbar acik sonra={anaya} /></div>;
   if (form === 'talimat') return <div className="dis-ana"><DisGeri geri={anaya} baslik="Talimat Değişikliği Bildir" /><SigortaTalimat acik dosyalar={v.dosyalar.map((d) => ({ kimlik: d.kimlik, ad: dosyaAdi(d) }))} /></div>; // YG-446
+  // ÇEV-K44-Ö1 (K45): iç içe şablon kalıba girmiyor, cümle İngilizce ekranda Türkçe kalıyordu; son tarih eki ayrı yazılır, teklif türü kütüphane karşılığıyla.
+  const sonTarihEki = (t: string | null | undefined) => (t ? `${etkinDil() === 'en' ? '; Deadline' : '; Son Tarih'}: ${saat(t)}` : '');
   const yeniIhbar = { ad: 'Yeni Hasar İhbarı veya Görevlendirme', tikla: () => setForm('ihbar') };
-  const isler: DisIs[] = v.bekleyen.map((b) => ({ anahtar: b.kimlik, dosyaNo: b.dosya_no, yat: b.yat_adi, beklenen: `${b.teklif_turu} için kararınızı rica ederiz (Genel Toplam: ${eur(b.genel_toplam_eur)}${b.sigorta_karar_son ? `; Son Tarih: ${saat(b.sigorta_karar_son)}` : ''}).`, dugme: 'Teklifi İncele', tikla: () => setTk(b.kimlik) }));
+  const isler: DisIs[] = v.bekleyen.map((b) => ({ anahtar: b.kimlik, dosyaNo: b.dosya_no, yat: b.yat_adi, beklenen: `${yerel(b.teklif_turu)} için kararınızı rica ederiz (Genel Toplam: ${eur(b.genel_toplam_eur)}${sonTarihEki(b.sigorta_karar_son)}).`, dugme: 'Teklifi İncele', tikla: () => setTk(b.kimlik) }));
   const renk = (r: string) => (r === 'kırmızı' ? 'kirmizi' : r === 'sarı' ? 'sari' : r === 'gri' ? 'gri' : 'yesil');
   const satirlar: DisSatir[] = [
     ...(v.ihbarlar ?? []).map((x) => ({ anahtar: `ih-${x.kimlik}`, dosyaNo: x.talepNo, yat: x.yat, ust: x.hasarNo ? `Hasar No: ${x.hasarNo}` : null, durum: x.durum, renk: 'sari', cumle: 'İhbarınız alındı; dosya açılınca ayrıntısı burada görünecektir.' })),

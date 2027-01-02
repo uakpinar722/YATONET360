@@ -33,9 +33,9 @@ export function BrokerAna({ ben }: { ben: Ben }) {
   if (!v) return null;
   const isler: DisIs[] = [
     ...v.bekleyen.map((x) => ({ anahtar: `b-${x.kimlik}`, acil: true, dosyaNo: x.dosya_no, yat: x.yat_adi, yalin: true, beklenen: 'Bu dosya için yetki belgenizi yüklemenizi rica ederiz.', dugme: 'Yetki Belgesini Yükle', tikla: () => sayfayaGit('yetkibelge') })),
-    ...v.dolan.map((x) => ({ anahtar: `d-${x.kimlik}`, dosyaNo: x.dosya_no, yat: x.yat_adi, yalin: true, beklenen: `Yetki belgenizin süresi ${x.yetki === 'Süresi Doldu' ? 'doldu' : 'doluyor'}; yenilenmiş belgeyi yüklemenizi rica ederiz.`, dugme: 'Yetki Belgesini Yenile', tikla: () => sayfayaGit('yetkibelge') })),
+    ...v.dolan.map((x) => ({ anahtar: `d-${x.kimlik}`, dosyaNo: x.dosya_no, yat: x.yat_adi, yalin: true, beklenen: x.yetki === 'Süresi Doldu' ? 'Yetki belgenizin süresi doldu; yenilenmiş belgeyi yüklemenizi rica ederiz.' : 'Yetki belgenizin süresi doluyor; yenilenmiş belgeyi yüklemenizi rica ederiz.' /* ÇEV-K44-Ö1 (K45): tam cümle; kalıba Türkçe parça girmez */, dugme: 'Yetki Belgesini Yenile', tikla: () => sayfayaGit('yetkibelge') })),
   ];
-  const cumle = (x: D) => (x.yetki === 'Bekleniyor' ? 'Yetki belgeniz bekleniyor.' : x.yetki !== 'Geçerli' ? `Yetki belgenizin süresi ${x.yetki === 'Süresi Doldu' ? 'doldu' : 'doluyor'}.`
+  const cumle = (x: D) => (x.yetki === 'Bekleniyor' ? 'Yetki belgeniz bekleniyor.' : x.yetki !== 'Geçerli' ? x.yetki === 'Süresi Doldu' ? 'Yetki belgenizin süresi doldu.' : 'Yetki belgenizin süresi doluyor.'
     : ['Teknik Kapalı', 'Kapalı'].includes(x.statu) ? 'Yat teslim edildi. Bir arıza fark ederseniz buradan bildirebilirsiniz.' : 'Dosya sürüyor; gelişmeler size bildirilecektir.');
   const satirlar: DisSatir[] = v.dosyalar.map((x) => ({ anahtar: x.kimlik, dosyaNo: x.dosya_no, yat: x.yat_adi, ust: x.yat_sahibi ? `Yat Sahibi: ${x.yat_sahibi}` : null, durum: x.statu, renk: dosyaStatuRenk(x.statu),
     cumle: cumle(x), ek: <>{onaydaMi(x.statu) && <OnayBekleyen kimlik={x.kimlik} />}{x.yetki === 'Geçerli' && ['Teknik Kapalı', 'Kapalı'].includes(x.statu) ? <div><ArizaBildir url={`/broker/dosya/${x.kimlik}/ariza-bildirimi`} /></div> : null}</> }));

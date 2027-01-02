@@ -5996,8 +5996,8 @@ Dosya ve İş	File and Task
 {} günlük kaydını kapatmanızı rica ederiz.	We kindly ask you to close the {} daily log.	
 {} hakedişi için fatura bilgisini girmenizi rica ederiz.	We kindly ask you to enter the invoice information for the {} progress payment.	
 {} için onayınızı rica ediyoruz.	We kindly ask for your approval for {}.	
-{} iş emri tamamlandı; hakedişinizi göndermenizi rica ederiz.	Work order {} has been completed; we kindly ask you to submit your progress payment.	
-{} iş emrine yanıtınızı (kabul veya çekince) iletmenizi rica ederiz.	We kindly ask you to send your response (acceptance or reservation) to work order {}.	
+{} iş emri tamamlandı; hakedişinizi göndermenizi rica ederiz.	{} work order has been completed; we kindly ask you to submit your progress payment.	
+{} iş emrine yanıtınızı (kabul veya çekince) iletmenizi rica ederiz.	{} work order: we kindly ask you to send your response (acceptance or reservation).	
 {} proformasının fatura bilgisini girmenizi rica ederiz.	We kindly ask you to enter the invoice information for pro forma {}.	
 {} siparişi sevk edildi; faturanızı göndermenizi rica ederiz.	Order {} has been shipped; we kindly ask you to send your invoice.	
 {} siparişini {} tarihine kadar sevk edip sevk bilgisini girmenizi rica ederiz.	We kindly ask you to ship order {} by {} and enter the shipment information.	
@@ -6112,7 +6112,7 @@ Tahsilat henüz gelmedi (yalnız fatura bilgisini kaydet)	Collection has not yet
 Teyit: {} · {} · {} ödendi olarak kaydedilecek (Banka Referansı: {}). Doğruysa Ödendi Olarak Kaydet deyiniz.	Confirmation: {} · {} · {} will be recorded as paid (Bank Reference: {}). If correct, select Mark as Paid.	
 45. gün kararı bekleyen {} dosya var; kararı Operasyon Müdürü Bugün ekranındaki Sıradaki İşlerim listesinde 45. gün kartında verir.	{} files are awaiting the day-45 decision; the Operations Manager makes the decision on the day-45 card in the Next Tasks list on the Today screen.	
 {} aşamasına geçmek için önce tamamlanması gereken	To be completed first to move to the {} stage	
-{} iş emrinde ilerlemenizi girip iş bitince İş Tamamlandı demenizi rica ederiz.	We kindly ask you to enter your progress on work order {} and to select Job Completed once the work is finished.	
+{} iş emrinde ilerlemenizi girip iş bitince İş Tamamlandı demenizi rica ederiz.	{} work order: we kindly ask you to enter your progress and to select Job Completed once the work is finished.	
 Açılış bekleyen {} ihbar var. Sıradaki: {}	{} notifications are awaiting opening. Next: {}	
 Ara (İhbar No, Dosya No veya Yat Adı)	Search (Notification No, File No or Yacht Name)	
 Başka bir yat	Another yacht	
@@ -6189,3 +6189,241 @@ Acil iş emrine yanıtınızı{} iletmenizi rica ederiz.	We kindly ask you to se
 Ön koşullar: {}.	Prerequisites: {}.	
 Fiyat Teklifi (PDF) · {}	Price Quotation (PDF) · {}	
 Sizden beklenen:	Expected from you:	
+(tahmini kalem)	(estimated item)	
+(tahmini)	(estimated)	
+Acil Görev Müsaitliği	Emergency Duty Availability	
+Acil Görev Çağrısı ·	Emergency Duty Call ·	
+Acil durumlarda lütfen önce {}'yi arayınız.	In an emergency, please call {} first.	
+Acil iş emri önceliklidir; ilerlemeyi güncel tutmanızı rica ederiz.	The emergency work order has priority; we kindly ask you to keep the progress up to date.	
+Acil müdahale sonucunu bu adımda bildirirsiniz.	You report the outcome of the emergency response in this step.	
+Acil İş Emri	Emergency Work Order	
+Adınız kaydedildi.	Your name has been saved.	
+Ana Sayfa	Home Page	
+Ara Hakedişi Gönder	Submit Interim Progress Payment	
+Aramanıza uyan proforma bulunmuyor; dosya veya proforma numarasını kontrol etmenizi rica ederiz.	No proforma matches your search; we kindly ask you to check the file or proforma number.	
+Açık iş emriniz bulunmamaktadır. LGM size iş emri gönderdiğinde burada görünür ve bildirim alırsınız.	You have no open work orders. When LGM sends you a work order, it will appear here and you will receive a notification.	
+Açık siparişiniz bulunmuyor. Teklifiniz kabul edilip sipariş gönderildiğinde burada görünür.	You have no open orders. When your quotation is accepted and an order is sent, it will appear here.	
+Açık İş Devam Ediyor	Open Work in Progress	
+Barınma	Berthing	
+Başlangıç Kontrolünde	Under Start Check	
+Bedel	Price	
+Bekleme ve Muhafaza	Waiting and Storage	
+Beklenen bilgi veya belge için Dosya Sorumlunuz sizinle iletişime geçecektir.	Your File Manager will contact you regarding the expected information or document.	
+Belgeniz kaydedildi.	Your document has been saved.	
+Bildirdiğinizde ilerleme %100 olur; bildirimden sonra iş emrine ilerleme girilmez.	Once you report it, progress becomes 100%; no further progress can be entered on the work order after that.	
+Bildiriminiz	Your Notification	
+Bildiriminiz alındı; dosyanız açılınca burada görünecektir.	We have received your notification; your file will appear here once it is opened.	
+Bu dosya için yetki belgenizi yüklemenizi rica ederiz.	We kindly ask you to upload your authorisation document for this file.	
+Bu iş emri tamamlandı; hakedişinizi göndermenizi rica ederiz.	This work order has been completed; we kindly ask you to submit your progress payment.	
+Bu iş emrinde ilerlemenizi girip iş bitince İş Tamamlandı demenizi rica ederiz.	This work order: we kindly ask you to enter your progress and to select Job Completed once the work is finished.	
+Bu iş emrine yanıtınızı (kabul veya çekince) iletmenizi rica ederiz.	This work order: we kindly ask you to send your response (acceptance or reservation).	
+Bu sayfa sigorta kullanıcılarına açıktır.	This page is available to insurance users.	
+Bu sayfa Çözüm Ortağı kullanıcılarına açıktır.	This page is available to Solution Partner users.	
+Devam eden dosyanız bulunmuyor. Tamamlanan dosyalarınızı aşağıdaki düğmeyle görebilirsiniz.	You have no ongoing files. You can view your completed files with the button below.	
+Diğer Açık Siparişler	Other Open Orders	
+Dosya Haritası	File Map	
+Dosya Sorumlunuzdan yanıtlanmamış mesajınız bulunmaktadır.	You have an unanswered message from your File Manager.	
+Dosya Sorumlunuzun mesajını okumanızı rica ederiz.	We kindly ask you to read the message from your File Manager.	
+Dosya beklemededir; gelişme olduğunda size bildirilecektir.	The file is on hold; you will be notified of any development.	
+Dosya kapandı.	The file has been closed.	
+Dosya sürüyor; gelişmeler size bildirilecektir.	The file is in progress; you will be notified of developments.	
+Dosyanız tamamlanmıştır; dilerseniz garanti talebinizi dosyanın içinden iletebilirsiniz.	Your file has been completed; if you wish, you may submit your warranty request from within the file.	
+Dosyanızda çalışmamız sürmektedir.	Our work on your file is continuing.	
+Durduruldu	Stopped	
+Düzeltilmiş teklifiniz iletildi; geçerlilik 30 gündür.	Your revised quotation has been sent; it is valid for 30 days.	
+Ek Bulgu – İş Durduruldu	Additional Finding – Work Stopped	
+Ekspertiz raporunuz yüklendi; Dosya Sorumlusu bilgilendirildi.	Your loss adjuster report has been uploaded; the File Manager has been informed.	
+Erişim	Access	
+Eşleşti	Matched	
+Fark İnceleniyor	Difference Under Review	
+Fatura Bekleyen Proformalar	Proformas Awaiting Invoice	
+Fatura bilgisi kaydedildi.	Invoice details have been saved.	
+Faturalarım	My Invoices	
+Faturanız kaydedildi.	Your invoice has been saved.	
+Faturanızı göndermenizi rica ederiz.	We kindly ask you to send your invoice.	
+Fiyat Teklifi	Price Quotation	
+Fotoğraf iş emrine eklendi; günlük kayıtta ve ilerlemede kanıt olarak seçebilirsiniz	The photo has been added to the work order; you can select it as evidence in the daily log and progress entry	
+Garanti:	Warranty:	
+Geçerli	Valid	
+Görevli olduğunuz bir dosya bulunmuyor. Dosya Sorumlusu sizi bir dosyaya eksper olarak eklediğinde dosya burada listelenir ve size bildirim gönderilir.	There is no file assigned to you. When the File Manager adds you to a file as loss adjuster, the file will be listed here and you will be notified.	
+Hakediş Kanıtı	Progress Payment Evidence	
+Hakediş Kanıtı (Gerçekleşme) *	Progress Payment Evidence (Completion) *	
+Hakediş Kanıtı (İsteğe Bağlı)	Progress Payment Evidence (Optional)	
+Hakedişi Gönder	Submit the Progress Payment	
+Hakedişinizi göndermenizi rica ederiz.	We kindly ask you to submit your progress payment.	
+Henüz bir dosyanız bulunmuyor. Bir talebiniz veya hasar bildiriminiz olduğunda aşağıdaki düğmeyi kullanabilirsiniz; dosyanız açılınca burada görünecektir.	You do not have a file yet. Whenever you have a request or damage report, you may use the button below; your file will appear here once it is opened.	
+Henüz bir dosyanız bulunmuyor. Dosyanız açılınca burada görünecektir.	You do not have a file yet. Your file will appear here once it is opened.	
+Henüz faturalanan proforma bulunmuyor. Fatura bilgisini girdiğiniz proformalar burada listelenir.	There is no invoiced proforma yet. Proformas for which you enter invoice details are listed here.	
+Kabul Bekliyor	Awaiting Acceptance	
+Kabul etmeden önce güvenlik gereklerini okuyunuz; işe başlarken uygulanması zorunludur.	Please read the security requirements before accepting; they must be applied when the work starts.	
+Kabul yanıtınızı rica ederiz.	We kindly ask for your acceptance response.	
+Kalan miktarın sevkini bekliyoruz.	We are awaiting shipment of the remaining quantity.	
+Kalem (Diğer) açıklaması	Item (Other) description	
+Kapalı	Closed	
+Kapanan İş Emirleri	Closed Work Orders	
+Kapandı	Closed	
+Kapatılmamış Günlük Kayıt	Unclosed Daily Log	
+Kararınızı bekleyen {} teklif daha bulunuyor; bu teklifin ardından Ana Sayfa'dan inceleyebilirsiniz.	{} more quotations are awaiting your decision; you can review them from the Home Page after this quotation.	
+Katılmamanız hâlinde bu aşama fotoğraf ve video kaydıyla belgelenerek ilerleyecektir.	If you do not attend, this stage will proceed and be documented with photo and video records.	
+Katılım durumunuz kaydedildi.	Your attendance status has been saved.	
+Keşfi yapıp Teknik Rapor ve Fiyat Teklifinizi göndermenizi rica ederiz.	We kindly ask you to carry out the survey and send your Technical Report and Price Quotation.	
+Keşif Planlandı	Survey Scheduled	
+Keşif planlandı.	The survey has been scheduled.	
+Keşif planlanmıştır; keşif günü ve saati için Dosya Sorumlunuz sizinle iletişime geçecektir.	The survey has been scheduled; your File Manager will contact you regarding the survey date and time.	
+Keşif sonrası raporunuzu ve fiyat teklifinizi bu adımda birlikte gönderirsiniz.	After the survey, you send your report and price quotation together in this step.	
+Keşif yapılmadan Teknik Rapor ve Fiyat Teklifinizi göndermenizi rica ederiz.	We kindly ask you to send your Technical Report and Price Quotation without a survey.	
+Kontrol Bekleniyor	Awaiting Check	
+Kritik Öncelik	Critical Priority	
+Kurtarma İşlerim	My Salvage Jobs	
+Kısmi Teslim	Partial Delivery	
+LGM teslim onayını bekliyoruz; dilerseniz teslim talebinizi iletebilirsiniz.	We are awaiting LGM's delivery approval; if you wish, you may send your delivery request.	
+Miktar kalemin kalan miktarını aşıyor	The quantity exceeds the item's remaining quantity	
+Muhasebeye İletildi	Sent to Accounting	
+Muvafakat Bekleniyor	Consent Awaited	
+Müsait Değil	Not Available	
+Müşteri Faturası	Customer Invoice	
+Nihai Hakedişi Gönder	Submit the Final Progress Payment	
+Nihai Hakedişi Gönder demeniz yeterlidir.	Simply select Submit the Final Progress Payment.	
+Onarım planlanıyor.	The repair is being planned.	
+Onarım planlanıyor; çalışma başladığında size bilgi vereceğiz.	The repair is being planned; we will inform you when the work starts.	
+Onarım sürüyor.	The repair is in progress.	
+Onarım sürüyor; ilerleme fotoğrafları ve raporu dosyanızda güncellenmektedir.	The repair is in progress; progress photos and the report are being updated in your file.	
+Onarım tamamlandı; son test ve kontroller yapılıyor. Teslim için sizinle iletişime geçeceğiz.	The repair has been completed; final tests and checks are being carried out. We will contact you for the delivery.	
+Onarıma Devam Ediliyor	Repair in Progress	
+Onayınızı bekleyen belge bulunmaktadır.	There is a document awaiting your approval.	
+Planlama Başladı	Planning Started	
+Planlı iş onaylıdır.	The planned work is approved.	
+Portal rehberini okuyup onaylamanızı rica ederiz.	We kindly ask you to read and confirm the portal guide.	
+Randevu talebiniz Dosya Sorumlusuna iletildi.	Your appointment request has been sent to the File Manager.	
+Randevu:	Appointment:	
+Rapor adımı tamamlandı	Report step completed	
+Rehberi Aç	Open the Guide	
+Ret	Rejection	
+Saha Fotoğrafı	Site Photo	
+Sahaya Varış:	Arrival on Site:	
+Sahaya varışınız kaydedildi; yat sahibinin konum gönderimi durduruldu.	Your arrival on site has been recorded; the yacht owner's location sharing has been stopped.	
+Sayın Sigorta Eksperi	Dear Insurance Loss Adjuster	
+Sağlanmayan Ön Koşul	Unmet Precondition	
+Sevk Edildi	Shipped	
+Sevk Gecikti · Teslim:	Shipment Delayed · Delivery:	
+Sevk bildiriminiz alındı; teslim alındığında size bildirilecektir.	Your shipment notice has been received; you will be notified once it is delivered.	
+Sevk bildiriminiz iletildi.	Your shipment notice has been sent.	
+Sevk bilginizi bekliyoruz.	We are awaiting your shipment details.	
+Seçilmeyen opsiyon ve alternatifler (uygulanmaz):	Options and alternatives not selected (not applied):	
+Siparişi kabul ettiniz.	You have accepted the order.	
+Size bağlı bir dosya bulunmuyor. Bir dosyaya acente veya broker olarak eklendiğinizde dosya burada listelenir ve size bildirim gönderilir.	There is no file linked to you. When you are added to a file as agent or broker, the file will be listed here and you will be notified.	
+Size bağlı bir dosya bulunmuyor. Yeni bir hasar ihbarı için yukarıdaki düğmeyi kullanabilirsiniz.	There is no file linked to you. You may use the button above for a new damage notification.	
+Son test ve kontroller yapılıyor.	Final tests and checks are being carried out.	
+Sorularınız için 7/24 Destek Hattımızı arayabilirsiniz. Acil bir durumda aşağıdaki Acil Durum Bildir düğmesini kullanabilirsiniz.	For your questions, you may call our 24/7 Support Line. In an emergency, you may use the Report an Emergency button below.	
+Sorularınız için 7/24 Destek Hattımızı arayabilirsiniz. Bir dosyayla ilgili bilgi için dosyayı Aç ile açabilirsiniz.	For your questions, you may call our 24/7 Support Line. For information about a file, you may open it with Open.	
+Sorularınız için 7/24 Destek Hattımızı arayabilirsiniz. Bir iş emriyle ilgili yazışmayı iş emrini açıp Dosya Yazışması düğmesinden göndermenizi rica ederiz.	For your questions, you may call our 24/7 Support Line. For correspondence about a work order, we kindly ask you to open the work order and send it with the File Correspondence button.	
+Sorularınız için 7/24 Destek Hattımızı arayabilirsiniz. Bir proformayla ilgili bilgi için LGM Muhasebe ve Finans Uzmanına da ulaşabilirsiniz.	For your questions, you may call our 24/7 Support Line. For information about a proforma, you may also contact the LGM Accounting and Finance Specialist.	
+Sorularınız için 7/24 Destek Hattımızı arayabilirsiniz. Bir siparişle ilgili bilgi için LGM Tedarik Uzmanına da ulaşabilirsiniz.	For your questions, you may call our 24/7 Support Line. For information about an order, you may also contact the LGM Procurement Specialist.	
+Sorularınız için 7/24 Destek Hattımızı arayabilirsiniz. Dilerseniz dosyanızı açıp Dosya Yazışması bölümünden de bize yazabilirsiniz.	For your questions, you may call our 24/7 Support Line. If you wish, you may also open your file and write to us in the File Correspondence section.	
+Sorularınız için 7/24 Destek Hattımızı arayabilirsiniz. Tesisinizde acil bir durum olduğunda aşağıdaki Acil Durum Bildir düğmesini kullanabilirsiniz.	For your questions, you may call our 24/7 Support Line. In case of an emergency at your facility, you may use the Report an Emergency button below.	
+Söz Verilen Teslim	Promised Delivery	
+Süresi Doldu	Expired	
+Süresi Doluyor	Expiring Soon	
+Talebiniz Alındı	Request Received	
+Talebiniz inceleniyor; keşif için Dosya Sorumlunuz sizinle iletişime geçecektir.	Your request is being reviewed; your File Manager will contact you regarding the survey.	
+Talep Edildi	Requested	
+Tamamlanan Dosyalarım (	My Completed Files (	
+Tamamlanan ve Kapanan İş Emirleri	Completed and Closed Work Orders	
+Tamamlanan ve Kapanan İş Emirleri (	Completed and Closed Work Orders (	
+Tarife	Tariff	
+Teklif Hazırlanıyor	Quotation in Preparation	
+Teklif hazırlanıyor; hazır olduğunda size sunulacaktır.	The quotation is being prepared; it will be presented to you when ready.	
+Teklif onay sürecindedir.	The quotation is in the approval process.	
+Teklifiniz hazırlanıyor; hazır olduğunda onayınız için size bildirim göndereceğiz.	Your quotation is being prepared; we will send you a notification for your approval when it is ready.	
+Teklifiniz iletildi; geçerlilik 30 gündür.	Your quotation has been sent; it is valid for 30 days.	
+Teklifiniz onayınıza sunulmuştur; ana sayfadaki Sıradaki İşiniz bölümünden inceleyebilirsiniz.	Your quotation has been submitted for your approval; you may review it in the Your Next Task section on the home page.	
+Teknik Kapalı	Technically Closed	
+Teknik Rapor gönderildi	Technical Report sent	
+Teknik Rapor hazır	Technical Report ready	
+Teknik Rapor ve Fiyat Teklifi (Düzeltme)	Technical Report and Price Quotation (Correction)	
+Teknik Rapor ve Fiyat Teklifi gönderildi · LGM onayıyla iş emri tamamlanır	Technical Report and Price Quotation sent · the work order is completed upon LGM approval	
+Teknik Raporu tamamlayıp Fiyat Teklifine Geç dediğinizde birim fiyatları girer, ikisini birlikte gönderirsiniz.	When you complete the Technical Report and select Proceed to Price Quotation, you enter the unit prices and send both together.	
+Tesis Kuralı	Facility Rule	
+Tesisinizde planlanmış bir iş bulunmuyor. LGM tesisinizde bir iş planladığında burada görünür.	There is no work planned at your facility. When LGM plans work at your facility, it will appear here.	
+Teslim Edildi	Delivered	
+Teslim Onaylandı	Delivery Approved	
+Teslim Onayı Bekleniyor	Delivery Approval Awaited	
+Teslim Yeri	Delivery Place	
+Teslim talebiniz iletildi.	Your delivery request has been sent.	
+Teslim veya Taşıma	Delivery or Transfer	
+Teslime Hazır	Ready for Delivery	
+Test ve Kontrol Aşamasında	In Test and Check Stage	
+Uygulama	Implementation	
+Uygunsuzluk Yanıtı	Non-conformity Response	
+Yanıt Bekliyor	Awaiting Response	
+Yanıt verildi	Response given	
+Yanıtlandı	Answered	
+Yanıtınız iletildi.	Your response has been sent.	
+Yanıtınız kaydedildi.	Your response has been saved.	
+Yanıtınızı (kabul veya çekince) rica ederiz.	We kindly ask for your response (acceptance or reservation).	
+Yasal Bekleme Süresinde	In Statutory Waiting Period	
+Yasal bekleme süresi dolduğunda çalışmaya başlanacaktır.	Work will start once the statutory waiting period ends.	
+Yat teslim edildi.	The yacht has been delivered.	
+Yat teslim edildi. Bir arıza fark ederseniz buradan bildirebilirsiniz.	The yacht has been delivered. If you notice a fault, you may report it here.	
+Yat teslime hazırdır.	The yacht is ready for delivery.	
+Yatınız teslim edildi; dosyada kalan iş tamamlanıyor.	Your yacht has been delivered; the remaining work in the file is being completed.	
+Yatınız teslime hazırdır; teslim randevunuzu Dosya Sorumlunuzla belirleyip teslim süresi içinde yatınızı teslim almanızı rica ederiz.	Your yacht is ready for delivery; we kindly ask you to arrange your delivery appointment with your File Manager and to collect your yacht within the delivery period.	
+Yeni Talep veya Hasar Bildir	New Request or Damage Report	
+Yetki belgeniz bekleniyor.	Your authorisation document is awaited.	
+Yetki belgenizin süresi doldu.	Your authorisation document has expired.	
+Yetki belgenizin süresi doldu; yenilenmiş belgeyi yüklemenizi rica ederiz.	Your authorisation document has expired; we kindly ask you to upload the renewed document.	
+Yetki belgenizin süresi doluyor.	Your authorisation document is about to expire.	
+Yetki belgenizin süresi doluyor; yenilenmiş belgeyi yüklemenizi rica ederiz.	Your authorisation document is about to expire; we kindly ask you to upload the renewed document.	
+Yükleme tamamlanamadı.	The upload could not be completed.	
+teslim randevunuzu belirleyip yatınızı teslim almanızı rica ederiz.	we kindly ask you to arrange your delivery appointment and collect your yacht.	
+yatınıza erişim ve kurtarma için izninizi rica ediyoruz.	we kindly ask for your permission for access to and salvage of your yacht.	
+Çalışma sırasında ek bir bulgu tespit edildi; Dosya Sorumlunuz sizi bilgilendirecektir.	An additional finding was identified during the work; your File Manager will inform you.	
+Çalışma İzni	Work Permit	
+Çekek	Haul-out	
+Çekinceli	With Reservation	
+Çekinceniz LGM tarafından değerlendiriliyor; sonuç size bildirilecektir.	Your reservation is being evaluated by LGM; you will be notified of the outcome.	
+Ödeme Bekleniyor	Payment Awaited	
+Ödeme Planlandı	Payment Scheduled	
+Önceki Hakedişler	Previous Progress Payments	
+İade edilen teknik rapor ve fiyat teklifinizi düzelterek yeniden göndermenizi rica ederiz.	We kindly ask you to correct and resend your returned technical report and price quotation.	
+İhbar Alındı	Notification Received	
+İhbar inceleniyor; keşif planlanacaktır.	The notification is being reviewed; a survey will be scheduled.	
+İhbarınız alındı; dosya açılınca ayrıntısı burada görünecektir.	We have received your notification; its details will appear here once the file is opened.	
+İlerleme Kayıtlarım (	My Progress Entries (	
+İlerleme kaydedildi.	Progress has been saved.	
+İlerleme ve Fotoğraf	Progress and Photo	
+İlerlemesi eksik kalemler var	There are items with incomplete progress	
+İlk 10 Kaydı Göster	Show First 10 Records	
+İncelemenizi bekleyen {} teklif daha bulunuyor; bu teklifin ardından Ana Sayfa'dan inceleyebilirsiniz.	{} more quotations are awaiting your review; you can review them from the Home Page after this quotation.	
+İş Emri Ara	Search Work Orders	
+İş Emri Bedeli	Work Order Price	
+İş devam ediyor; ilerleme ve günlük kayıtlar bu iş emrinden girilir.	Work is in progress; progress and daily logs are entered from this work order.	
+İş durduruldu; LGM bilgilendirildi. İşin yeniden başlaması LGM Teknik Müdürünün kararıyla olur.	The work has been stopped; LGM has been informed. The work restarts upon the decision of the LGM Technical Manager.	
+İş durduruldu; karar size bildirilecektir.	The work has been stopped; you will be notified of the decision.	
+İş durdurulmuştur. İşi Teknik Müdür yeniden başlatır; karar size bildirilir. Sorunuzu Dosya Yazışmasından iletebilirsiniz.	The work has been stopped. The Technical Manager restarts the work; you will be notified of the decision. You may send your question via File Correspondence.	
+İş emri kapandı	Work order closed	
+İş emrini kabul ettiniz. LGM işe başlama kontrolünü yapınca iş başlar.	You have accepted the work order. The work starts once LGM completes the start check.	
+İş emrini kabul ettiniz. İşe başlama ön koşulları tamam olduğu için iş başladı.	You have accepted the work order. As the start preconditions are met, the work has started.	
+İş emrini kabul ettiğinizde ilerleme, fotoğraf, parça girişi ve teslim bu adımda girilir.	Once you accept the work order, progress, photos, parts entry and delivery are entered in this step.	
+İş emrini kabul ettiğinizde keşif bulgularınızı ve işlem kalemlerinizi bu adımda yazarsınız.	Once you accept the work order, you enter your survey findings and work items in this step.	
+İş tamamlandı olarak bildirildi; ilerleme %100 oldu. Şimdi Hakediş bölümünden nihai hakedişinizi gönderiniz.	The work has been reported as completed; progress is now 100%. Please now submit your final progress payment in the Progress Payment section.	
+İş tamamlandı · Parça girişi ve teslim talebi bu adımda	Work completed · Parts entry and delivery request in this step	
+İş tamamlandı; kalan tutarın tamamı nihai hakedişle ödenir	Work completed; the entire remaining amount is paid with the final progress payment	
+İş tamamlanınca hakedişinizi bu adımda gönderirsiniz.	Once the work is completed, you submit your progress payment in this step.	
+İşe başlama kontrolü sürüyor; iş başlayınca size bildirilecektir.	The start check is in progress; you will be notified when the work starts.	
+İşe başlamadan ve iş süresince aşağıdaki güvenlik gereklerini uygulayınız.	Please apply the security requirements below before starting and throughout the work.	
+İşi tamamlandı olarak bildiriyorsunuz	You are reporting the work as completed	
+Şu an fatura bilgisi bekleyen bir proforma bulunmuyor. LGM proforma ilettiğinde fatura bilgisi girişi için burada görünür ve size bildirim gönderilir. Teşekkür ederiz.	There is currently no proforma awaiting invoice details. When LGM sends a proforma, it will appear here for invoice details entry and you will be notified. Thank you.	
+Şu an kararınızı bekleyen bir teklif bulunmuyor. Teşekkür ederiz.	There is currently no quotation awaiting your decision. Thank you.	
+Şu an sizden beklenen bir işlem bulunmamaktadır. Açık işlerinizi aşağıdaki İşlerim listesinden izleyebilirsiniz.	There is currently no action expected from you. You can follow your open jobs in the My Jobs list below.	
+Şu an sizden beklenen bir işlem bulunmuyor. Teşekkür ederiz.	There is currently no action expected from you. Thank you.	
+Şu an sizden beklenen bir işlem bulunmuyor. Yetkili olduğunuz dosyaları aşağıdaki Dosyalarım listesinden izleyebilirsiniz. Teşekkür ederiz.	There is currently no action expected from you. You may follow the files you are authorised for in the My Files list below. Thank you.	
+Şu an sizden beklenen bir işlem bulunmuyor. İncelemenizi bekleyen bir teklif, parça incelemesi veya davet geldiğinde burada görünür ve size bildirim gönderilir. Teşekkür ederiz.	There is currently no action expected from you. When a quotation, parts inspection or invitation awaits your review, it will appear here and you will be notified. Thank you.	
+Şu an yanıtınızı bekleyen bir talep bulunmuyor. LGM tesisinizle ilgili bir talep gönderdiğinde burada görünür ve size bildirim gönderilir.	There is currently no request awaiting your response. When LGM sends a request concerning your facility, it will appear here and you will be notified.	
+Şu an yanıtınızı bekleyen bir talep bulunmuyor. Tesisinizdeki yatların teslim durumunu aşağıdaki İşlerim listesinden izleyebilirsiniz.	There is currently no request awaiting your response. You can follow the delivery status of the yachts at your facility in the My Jobs list below.	
+Şu an yapmanız gereken bir iş yok. LGM sipariş veya teklif talebi gönderdiğinde burada görünür ve size bildirim gönderilir. Teşekkür ederiz.	There is currently no task for you. When LGM sends an order or a quotation request, it will appear here and you will be notified. Thank you.	
+Onarım	Repair	
+Ek İş	Additional Work	
+Garanti ve Düzeltme	Warranty and Rectification	
+Planlı Hizmet	Planned Service	
+{} için kararınızı rica ederiz (Genel Toplam: {}{}).	We kindly ask for your decision on {} (Grand Total: {}{}).	
