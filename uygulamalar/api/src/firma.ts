@@ -1216,8 +1216,22 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     // DMO-12: paketli keşif iş emri Teknik Rapor ve Fiyat Teklifi gönderimiyle tamamlanır; eski akışta (paketsiz rapor) İş Tamamlandı sürer.
     if (e.is_emri_turu === 'KN' && (await b.db.query(`SELECT 1 FROM kesif_paketi WHERE is_emri_ref = $1`, [e.kimlik])).rowCount) return y.code(409).send({ hata: 'Keşif iş emri, Teknik Rapor ve Fiyat Teklifiniz LGM tarafından onaylandığında kendiliğinden tamamlanır.' });
     const te = await ilerlemeEngeli(b.db, { ...e, calisma_izni_gerekli: false }, null); if (te) return y.code(409).send({ hata: te });
-    if (!((await b.db.query(`UPDATE is_emri SET statu = 'Tamamlandı', firma_tamamlama_zamani = now(), guncelleme_zamani = now() WHERE kimlik = $1 AND statu = 'Aktif'`, [e.kimlik]))).rowCount) return y.code(409).send({ hata: 'İş emri aktif değildir.' }); /* DNT-30 */ // YG-386: firma bildirimi teknik kabul değildir.
-    return { statu: 'Tamamlandı' };
+    const c = await b.db.connect(); let tamamlanan = 0;
+    try {
+      await c.query('BEGIN');
+      if (!((await c.query(`UPDATE is_emri SET statu = 'Tamamlandı', firma_tamamlama_zamani = now(), guncelleme_zamani = now() WHERE kimlik = $1 AND statu = 'Aktif'`, [e.kimlik]))).rowCount) { await c.query('ROLLBACK'); return y.code(409).send({ hata: 'İş emri aktif değildir.' }); } /* DNT-30 */ // YG-386: firma bildirimi teknik kabul değildir.
+      // İLR-1 (CEO 02.01.2027, karar 116): "İş Tamamlandı" ilerlemeyi %100 yapar. Her kalemin kalan miktarı (kalem miktarı − doğrulanmış − doğrulama bekleyen) firma beyanı
+      // olarak ilerlemeye yazılır; ayrı doğrulama adımı yoktur, hakediş doğrulamasında ve teknik kabulde diğer kayıtlarla birlikte doğrulanır (SDL-K13). Teknik pay eklenmez.
+      for (const k of (await c.query(`SELECT k.aciklama, sum(k.miktar)::float8 miktar, sum(coalesce(k.gerceklesen_miktar, 0))::float8 gerceklesen,
+          coalesce((SELECT sum(i.miktar) FROM is_emri_ilerleme i WHERE i.is_emri_ref = $1 AND i.aciklama = k.aciklama AND NOT i.dogrulandi AND i.iade_zamani IS NULL), 0)::float8 bekleyen
+          FROM is_emri_kalemi k WHERE k.is_emri_ref = $1 GROUP BY k.aciklama`, [e.kimlik])).rows as { aciklama: string; miktar: number; gerceklesen: number; bekleyen: number }[]) {
+        const kalan = Math.round((k.miktar - k.gerceklesen - k.bekleyen) * 1000) / 1000;
+        if (kalan > 0) { await c.query(`INSERT INTO is_emri_ilerleme (is_emri_ref, aciklama, miktar, belge_ref, giren_ref) VALUES ($1,$2,$3,NULL,$4)`, [e.kimlik, k.aciklama, kalan, o.kullanici]); tamamlanan++; }
+      }
+      await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'İş Tamamlandı Bildirildi', nesneTuru: 'İş Emri', nesneKimligi: e.kimlik, yeni: { kalanMiktariTamamlananKalem: tamamlanan }, gerekce: 'İLR-1: İş Tamamlandı ilerlemeyi %100 yapar; kalan miktarlar firma beyanı olarak yazıldı', sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
+      await c.query('COMMIT');
+    } catch (x) { await c.query('ROLLBACK'); throw x; } finally { c.release(); }
+    return { statu: 'Tamamlandı', tamamlananKalem: tamamlanan };
   });
 
   const lgmIsEmri = async (id: string, k: string) => {

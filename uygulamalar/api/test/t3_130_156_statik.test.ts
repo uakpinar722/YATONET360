@@ -9,7 +9,8 @@ const oku = (y: string) => readFileSync(join(K, y), 'utf8');
 describe('T3-130/131/135/138/140/152/156', () => {
   it('T3-130: İş Tamamlandı teyit sorar, sonraki adımı söyler; nihai hakedişi bekleyen iş emri açık listede kalır', () => {
     const w = oku('web/src/Ticari.tsx');
-    expect(w).toContain('İlerlemesi eksik kalemler var:'); // SDL-K13: firma beyanı dahil
+    expect(w).toContain("'İlerlemesi eksik kalemler var'"); // SDL-K13: firma beyanı dahil
+    expect(w).toContain('bu kalemlerin kalan miktarı tamamlanmış sayılır ve ilerleme %100 olur'); // İLR-1 (CEO 02.01.2027)
     expect(w).toContain('Şimdi Hakediş bölümünden nihai hakedişinizi gönderiniz.');
     expect(w).toContain('KAPALI_IE.includes(e.statu) && !e.hakedisBekliyor');
     expect(oku('api/src/firma.ts')).toContain('AS hakedis_bekliyor FROM is_emri e');

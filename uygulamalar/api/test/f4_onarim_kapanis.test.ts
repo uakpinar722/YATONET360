@@ -180,11 +180,18 @@ describe('F4: paketli sigortalı dosya onarımdan arşive', () => {
 
   it('(d) teknik kabul ekranında kontrol listesi doldurulur; iş emri kendiliğinden kapanır, Kontrol aşaması kendiliğinden; Teknik Müdürün tek onayıyla liste, garanti, nihai kabul ve Teslim', async () => {
     const tu = await o.gir('tu'); const ty = await o.gir('ty');
-    expect((await o.ist('POST', `/api/firma-portal/is-emri/${S.on}/tamamlandi`, firmaC)).statusCode).toBe(200);
+    const { ilerlemeGorunumu } = await import('../src/ilerleme_hesap.js');
+    expect((await ilerlemeGorunumu(o.db, { isEmri: S.on! })).yuzde).toBeLessThan(100); // firma ilerleme girmeden İş Tamamlandı der (U1-059 durumu)
+    const it0 = await o.ist('POST', `/api/firma-portal/is-emri/${S.on}/tamamlandi`, firmaC); expect(it0.statusCode).toBe(200);
+    // İLR-1 (CEO 02.01.2027, karar 116): İş Tamamlandı ilerlemeyi %100 yapar; kalan miktarlar firma beyanıdır, iz düşer.
+    expect(it0.json().tamamlananKalem).toBeGreaterThan(0);
+    expect(await ilerlemeGorunumu(o.db, { isEmri: S.on! })).toMatchObject({ yuzde: 100, durum: 'Firma Beyanı' });
+    expect((await o.sup.query(`SELECT 1 FROM denetim_izi WHERE nesne_kimligi = $1 AND eylem = 'İş Tamamlandı Bildirildi'`, [S.on])).rowCount).toBe(1);
     const bedel = Number((await satir('is_emri', S.on!)).firma_bedeli_eur);
     const hk = await o.ist('POST', `/api/firma-portal/is-emri/${S.on}/hakedis`, firmaC, { brut: bedel, belge: await firmaBelge(S.on!, 'Hakediş Kanıtı') });
     expect(hk.statusCode, hk.body).toBe(200); S.hakedis = hk.json().kimlik;
     expect((await o.ist('POST', `/api/hakedis/${S.hakedis}/dogrula`, await o.gir('ds'), { karar: 'Doğrula' })).statusCode).toBe(200);
+    expect(await ilerlemeGorunumu(o.db, { isEmri: S.on! })).toMatchObject({ yuzde: 100, durum: 'Doğrulandı' }); // İLR-1: hakedişle birlikte doğrulanır (SDL-K13)
     // Kalite planı gereklilikleri (paketle oluştu) kanıta bağlanır.
     for (const [n, x] of (await o.sup.query(`SELECT g.kimlik FROM gereklilik_satiri g JOIN kalite_plani p ON p.kimlik = g.plan_ref WHERE p.dosya_ref = $1`, [S.dosya])).rows.entries()) expect((await o.ist('POST', `/api/gereklilik/${x.kimlik}/kanit`, tu, { belge: await o.belge(S.dosya!, 'tu', `Gereklilik kanıtı ${n + 1}`), durum: 'Karşılandı' })).statusCode).toBe(200);
     // Teknik Kabul ekranı: kontrol listesi aynı ekranda doldurulur, ardından Teknik Kabul Ver.
