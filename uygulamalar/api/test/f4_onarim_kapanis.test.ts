@@ -123,7 +123,7 @@ describe('F4: paketli sigortalı dosya onarımdan arşive', () => {
     expect((await (await import('../src/zorunlu_form.js')).zorunluFormlar(o.db, S.dosya!)).find((x) => x.kod === 'FR-ONR-002')).toBeUndefined(); // K4b-K1: firma kabul etmeden form aranmaz
   });
 
-  it('(c) firma ön koşulların hepsini işaretleyerek kabul eder: başlangıç toplantısı olmadan iş kendiliğinden başlar; ayrı teslim tarihi gönderimi yok (ADM-4 A)', async () => {
+  it('(c) firma Tüm ön koşullar sağlandı diyerek kabul eder (ÖNK-1; ekran sağlanan ön koşulların tam listesini gönderir): başlangıç toplantısı olmadan iş kendiliğinden başlar; ayrı teslim tarihi gönderimi yok (ADM-4 A)', async () => {
     const a = (await o.ist('GET', `/api/firma-portal/is-emri/${S.on}`, firmaC)).json();
     expect(a.onKosullar).toEqual(ON_KOSULLAR);
     const r = await o.ist('POST', `/api/firma-portal/is-emri/${S.on}/yanit`, firmaC, { yanit: 'Kabul', kod: await firmaKodu(), onKosul: ON_KOSULLAR });

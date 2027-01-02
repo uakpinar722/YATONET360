@@ -23,7 +23,7 @@ describe('YAN-1 alan–değer ızgarası', () => {
   it('YAN-1 kalanı: sigorta portalı dosya ayrıntısı, firma kurum bilgileri ve iş emri ayrıntısı ızgarada', () => {
     expect(oku('SigortaIhbar.tsx')).toContain('<AlanIzgara><AD et="Dosya No">{dosyaEt(v.dosyaNo, v.yat)}</AD>');
     expect(oku('Portallar.tsx')).toContain('<AlanIzgara><AD et="Ticari Unvan" genis>');
-    expect(oku('Ticari.tsx')).toContain('<div className="ie-bas"><span className="ie-kimlik"><b>{e.is_emri_no}</b>'); // IEK-1 (CEO 31.12.2026): iş emri kartı
+    expect(oku('Ticari.tsx')).toContain('<div className="ie-bas"><span className="ie-kimlik"><b title={e.is_emri_no}>{isEmriAdi(e.is_emri_no)'); // İŞE-1 (K39): numara ipucunda, ekranda tür adı // IEK-1 (CEO 31.12.2026): iş emri kartı
     expect(oku('Ticari.tsx')).toContain('className="btn2 kucuk hayir cerceve" onClick={kapat}>İş Emrini Kapat</button>'); expect(oku('Ticari.tsx')).not.toContain('<summary>İzlenebilirlik</summary>');
     expect(oku('Ticari.tsx')).not.toContain('<span>{e.is_emri_no} · {e.firma} · {e.statu}');
   });

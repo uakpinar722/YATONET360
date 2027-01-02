@@ -301,7 +301,7 @@ describe('Sigortalı hasar dosyası kılavuzu (SDL hedef akışı): ihbardan ar�
   it('C. Onarım ve Teknik Kabul (H9–H14)', async () => {
     const g = await gir('gmy'); const t = await gir('tod'); const f = await firmaGir();
     const ieDurum = async (id: string) => (await o.sup.query(`SELECT statu FROM is_emri WHERE kimlik = $1`, [id])).rows[0].statu as string;
-    // H9. Firma ön koşulların hepsini işaretleyerek kabul eder → iş kendiliğinden başlar.
+    // H9. Firma "Tüm ön koşullar sağlandı" diyerek kabul eder (ÖNK-1; ekran tam listeyi gönderir) → iş kendiliğinden başlar.
     const ON_KOSUL = ['Saha Erişimi', 'Güvenlik İzni', 'Enerji Kesme', 'Çizim ve Üretici Verisi', 'Müşteri Malı', 'Malzeme', 'Ekipman', 'Onaylar', 'İSG Koordinasyonu Yapıldı', 'Absorban ve Bariyer Mevcut'];
     ok(await o.ist('POST', `/api/firma-portal/is-emri/${S.onarimIE}/yanit`, f, { yanit: 'Kabul', kod: await firmaKodu(), onKosul: ON_KOSUL }), 'H9');
     beklenen(9, (await ieDurum(S.onarimIE!)) === 'Aktif', `onarım iş emri ${await ieDurum(S.onarimIE!)} (beklenen: kendiliğinden Aktif)`);
