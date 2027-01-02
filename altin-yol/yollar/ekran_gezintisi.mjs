@@ -31,8 +31,13 @@ const TR_HARF = /[çğıöşüÇĞİÖŞÜ]/;
 const TR_KELIME = /(^|[\s(])(ve|ile|için|Dosya|Dosyalar|Dosyalarım|Kaydet|Gönder|Onayla|Ara|Yeni|Geri|Tamam|Kapat|Bildir|Talep|Hasar|Teklif|Fatura|Belge|Belgeler|Yardım|Profil|Mesajlar|Bildirimler|Sayfa|Sıradaki|Durum|Tarih|Tutar|Aç|Seçiniz)(?=$|[\s):,.])/;
 export async function ingilizceDenetle(Y, T, yer) {
   const ozel = ['Deneme ', 'AY ', 'Göcek', 'LİMİT', 'LIMIT', 'YATONET', '+90', 'Altın yol', 'Tohum', 'Türkçe', T.tohum.kayitliYat, T.tohum.sigortaci, T.tohum.firmaAdi, ...Object.values(T.tohum.dosyalar).map((d) => d.yat)];
-  const l = await Y.p.evaluate(() => [...document.querySelectorAll('body button, main h1, main h2, main h3, main h4, main th, main label, main summary, main [role=tab]')]
-    .filter((e) => e.offsetParent !== null).map((e) => (e.getAttribute('aria-label') && e.tagName === 'BUTTON' && !e.textContent.trim() ? e.getAttribute('aria-label') : e.textContent).replace(/\s+/g, ' ').trim()).filter((s) => s && s.length > 1 && s !== '?'));
+  // P-4 (K47): seçim kutusu seçenekleri ayrı ayrı taranır (etiket metnine karışmaz). P-5: sağ alttaki bildirim düğmesinde bildirim başlığı ve dosya (kullanıcı verisi) taranmaz, düğme adı taranır.
+  const l = await Y.p.evaluate(() => {
+    const yazi = (e) => { const k = e.cloneNode(true); k.querySelectorAll('select, .ib-hap-son, .ib-baslik, .ib-dosya').forEach((x) => x.remove()); return e.getAttribute('aria-label') && e.tagName === 'BUTTON' && !k.textContent.trim() ? e.getAttribute('aria-label') : k.textContent; };
+    const gorunen = [...document.querySelectorAll('body button, main h1, main h2, main h3, main h4, main th, main label, main summary, main [role=tab]')].filter((e) => e.offsetParent !== null).map(yazi);
+    const secenek = [...document.querySelectorAll('main select')].filter((e) => e.offsetParent !== null).flatMap((s) => [...s.options].map((o) => o.text));
+    return [...gorunen, ...secenek].map((s) => s.replace(/\s+/g, ' ').trim()).filter((s) => s && s.length > 1 && s !== '?');
+  });
   const kalan = [...new Set(l.filter((s) => (TR_HARF.test(s) || TR_KELIME.test(s)) && !ozel.some((o) => o && s.includes(o))))];
   if (kalan.length) Y.bulgu(`${yer} (EN): Türkçe kalan düğme/başlık ${kalan.length}: ${kalan.slice(0, 8).map((x) => `"${x.slice(0, 60)}"`).join(', ')}`, 'İngilizce ekranda arayüz metinleri İngilizce olmalı');
   return kalan;

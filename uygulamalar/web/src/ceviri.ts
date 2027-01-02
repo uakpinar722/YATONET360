@@ -1,7 +1,8 @@
 /**
  * YG-1390, YG-1391: tercih dili İngilizce olan kullanıcıda ekran sabit metinleri onaylı çeviri kütüphanesinden gösterilir (/arayuz-metinleri).
- * Yalnız birebir eşleşen sabit metin çevrilir; onaylı karşılığı olmayan metin Türkçe kalır. Seçim kutusu seçenekleri, giriş alanları ve
- * data-cevirme işaretli bölümler değiştirilmez (gönderilen değerler Türkçe kalır).
+ * Yalnız birebir eşleşen sabit metin çevrilir; onaylı karşılığı olmayan metin Türkçe kalır. Giriş alanları ve data-cevirme işaretli bölümler
+ * değiştirilmez (gönderilen değerler Türkçe kalır). P-4 (KLC-1): seçim kutusunda yalnız value niteliği olan seçeneğin görünen metni çevrilir
+ * (gönderilen değer value'dan okunur, Türkçe kalır); value niteliği olmayan seçenek (değeri metninin kendisi) çevrilmez.
  */
 const NITELIK = ['placeholder', 'aria-label', 'title'];
 let sozluk: Record<string, string> = {};
@@ -23,7 +24,7 @@ export function karsilik(k: string): string | undefined {
 }
 let gozcu: MutationObserver | null = null;
 
-const atla = (e: Element | null) => !e || Boolean(e.closest('select, option, textarea, [contenteditable], [data-cevirme]'));
+const atla = (e: Element | null) => { if (!e || e.closest('textarea, [contenteditable], [data-cevirme]')) return true; const o = e.closest('option'); return o ? !o.hasAttribute('value') : false; };
 
 function cevir(n: Node) {
   if (n.nodeType === Node.TEXT_NODE) {

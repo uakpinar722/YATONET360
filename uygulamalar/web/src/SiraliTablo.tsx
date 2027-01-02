@@ -1,3 +1,4 @@
+import { yerel } from './ceviri';
 import { Children, cloneElement, isValidElement, useState, type ReactElement, type ReactNode, type TableHTMLAttributes, Fragment } from 'react';
 
 /**
@@ -137,7 +138,7 @@ export function STablo({ children, onSirala, sira, kutu, bosSutunGizle = true, .
   const tablo = <table {...p} className={a.sinif}>{parca.map((c) => (c === thead ? cloneElement(thead, { key: 'thead' }, a.baslik) : c === tbody ? cloneElement(tbody, { key: 'tbody' }, a.satirlar) : c))}</table>;
   if (!kutuVar) return tablo;
   return <><label className="tablo-sirala"><span>Sırala</span><select value={s ? `${s.i}:${s.yon}` : ''} onChange={(e) => { const [i, y] = e.target.value.split(':').map(Number); setS(e.target.value ? { i: i!, yon: (y === -1 ? -1 : 1) } : null); }}>
-    <option value="">Sıralama Seçiniz</option>{secenek.flatMap((x) => [<option key={`${x.i}:1`} value={`${x.i}:1`}>{x.et} (Artan)</option>, <option key={`${x.i}:-1`} value={`${x.i}:-1`}>{x.et} (Azalan)</option>])}</select></label>{tablo}</>;
+    <option value="">Sıralama Seçiniz</option>{secenek.flatMap((x) => [<option key={`${x.i}:1`} value={`${x.i}:1`}>{`${yerel(x.et)} (${yerel('Artan')})`}</option>, <option key={`${x.i}:-1`} value={`${x.i}:-1`}>{`${yerel(x.et)} (${yerel('Azalan')})`}</option>])}</select></label>{tablo}</>; // P-4 (KLC-1): sütun adı ve yön İngilizce ekranda kütüphaneden
 }
 
 /** CEO 15.12.2026: liste tablolarında durum rozeti rengi; anlamı açık olmayan değer lacivert (nötr) kalır.

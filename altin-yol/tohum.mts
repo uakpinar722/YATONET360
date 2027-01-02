@@ -124,6 +124,9 @@ await q(`UPDATE sistem_parametresi SET deger = 0 WHERE kod = 'sigorta_teyit_bekl
 await q(`INSERT INTO doviz_kuru (tarih, para_birimi, alis, satis, kaynak) SELECT current_date - g, x.pb, x.k, x.k, 'TCMB' FROM generate_series(0, 7) g CROSS JOIN (VALUES ('EUR', 38.5), ('USD', 35.2), ('GBP', 44.9)) x(pb, k) ON CONFLICT (tarih, para_birimi) DO NOTHING`);
 // Deneme yat sahibi hesabında cep telefonu yoktur; onay kodları e-postayla alınır (kılavuz).
 await q(`UPDATE kullanici_hesabi SET cep_telefonu = NULL WHERE e_posta = $1`, ['yatsahibi' + D]);
+// P-5 (K47): Y5 İngilizce denetiminde sağ alttaki bildirim düğmesi görünsün diye yat sahibine okunmamış bilgi bildirimi. İlk yoklama son yarım saati okuduğundan
+// zamanı ileri alınır (takım ne kadar sürerse sürsün düğme Y5'te görünür); dosyaya bağlı değildir, başka yolun işini etkilemez.
+await q(`INSERT INTO bildirim (kullanici_ref, baslik, ozet, olay_anahtari, zaman) SELECT kimlik, 'Altın Yol Deneme Bilgilendirmesi', 'Bilgi bildirimi (tohum)', 'altin-yol:p5', now() + interval '6 hours' FROM kullanici_hesabi WHERE e_posta = $1`, ['yatsahibi' + D]);
 log('kadro ve dış hesaplar hazır');
 
 // ------------------------------------------------------------------ 3. yerinde API (yalnız tohum için; port açılmaz)
