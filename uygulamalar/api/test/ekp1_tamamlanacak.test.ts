@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { eksikSayisi, etiketAdi, tamamlanacakSatirlari, veIle } from '../../web/src/tamamlanacak.js';
 import { etkinDil, sozlukYukle, virgulle, yerel } from '../../web/src/ceviri.js';
 import { isEmriAdi, kayitAdi } from '../../web/src/Yazim.js';
+import { kadar } from '../../web/src/bicim.js';
 
 /** EKP-1 ve NET-1 (CEO 30.12.2026): Dosya sayfasındaki tek "Tamamlanacak Bilgiler" paneli ve eksik satırı dili. */
 const WEB = join(import.meta.dirname, '..', '..', 'web', 'src');
@@ -64,8 +65,8 @@ describe('EKP-1 Tamamlanacak Bilgiler', () => {
       expect(tamamlanacakSatirlari({ acilAcilis: { gerekce: 'acil kısa kayıt', hedef: null, asildi: false }, eksikYat: ['tahrik'], eksikMalik: ['x'] }).map((x) => [x.grup, x.neden])).toEqual([
         ['Yacht information', 'Transition to the Quotation stage waits for this.'], ['Emergency opening', 'Acil kısa kayıt; this line is removed once the other missing items in the panel are entered.'], ['Owner', undefined]]);
       expect(isEmriAdi('LGM-2027-01-0001-KN02')).toBe('Survey Work Order (No: 2)'); expect(kayitAdi('LGM-2027-01-0001-HK01')).toBe('Progress Payment');
-      // DisAna.tsx tarayıcı modülleri yüklediği için burada içe alınmaz; kadar() İngilizce ekranda "by GG.AA.YYYY SS:DD" yazar (tarayıcı yürüyüşünde de görüldü).
-      expect(readFileSync(join(WEB, 'DisAna.tsx'), 'utf8')).toContain("const t = tarihSaat(iso); if (dil === 'en') return `by ${t}`;");
+      // ÇEV-K44-Ö2 (K45): kadar() saf yardımcı olarak bicim.ts'te; İngilizce ekranda "by GG.AA.YYYY · SS:DD".
+      expect(kadar('2027-01-05T13:01:00Z')).toBe('by 05.01.2027 · 16:01');
     } finally { sozlukYukle({}); }
     expect(etkinDil()).toBe('tr');
     expect(veIle(['Boy', 'Marka'])).toBe('Boy ve Marka'); expect(virgulle(['Boy', 'Marka'])).toBe('Boy, Marka');
@@ -73,5 +74,14 @@ describe('EKP-1 Tamamlanacak Bilgiler', () => {
     expect(tamamlanacakSatirlari({ acilAcilis: { gerekce: null, hedef: null, asildi: false }, eksikYat: ['boy'] }).map((x) => [x.grup, x.neden])).toEqual([
       ['Yat bilgisi', 'Teknik Uzman ataması ve Teklif aşamasına geçiş bunu bekler; ruhsattan, ruhsat yoksa kaptana veya yat sahibine telefonla sorunuz.'], ['Acil açılış', 'paneldeki diğer eksikler girilince bu satır kalkar.']]);
     expect(isEmriAdi('LGM-2027-01-0001-KN02')).toBe('Keşif İş Emri (No: 2)');
+    // ÇEV-K44-Ö2 (K45): K28 biçimi "…'e kadar"; ek saatin okunuşuna göre ünlü uyumlu (dakika sıfırsa saat, değilse dakika). Önceki düzenli ifade hatası "tarihine kadar" yazdırıyordu.
+    const saat = (ss: string) => kadar(`2027-01-05T${ss}:00+03:00`);
+    expect(saat('16:00')).toBe("05.01.2027 · 16:00'ya kadar"); expect(saat('16:01')).toBe("05.01.2027 · 16:01'e kadar"); expect(saat('16:30')).toBe("05.01.2027 · 16:30'a kadar");
+    expect(saat('10:40')).toBe("05.01.2027 · 10:40'a kadar"); expect(saat('12:00')).toBe("05.01.2027 · 12:00'ye kadar"); expect(saat('09:30')).toBe("05.01.2027 · 09:30'a kadar");
+    expect(saat('10:00')).toBe("05.01.2027 · 10:00'a kadar"); expect(saat('20:00')).toBe("05.01.2027 · 20:00'ye kadar"); expect(saat('00:00')).toBe("05.01.2027 · 00:00'a kadar");
+    expect(saat('17:50')).toBe("05.01.2027 · 17:50'ye kadar"); expect(saat('08:07')).toBe("05.01.2027 · 08:07'ye kadar"); expect(saat('13:09')).toBe("05.01.2027 · 13:09'a kadar");
+    expect(saat('14:02')).toBe("05.01.2027 · 14:02'ye kadar"); expect(saat('11:06')).toBe("05.01.2027 · 11:06'ya kadar"); expect(saat('15:45')).toBe("05.01.2027 · 15:45'e kadar");
+    expect(kadar('2027-01-05T16:01:00+03:00', 'en')).toBe('by 05.01.2027 · 16:01');
+    expect(readFileSync(join(WEB, 'DisAna.tsx'), 'utf8')).toContain("export { kadar } from './bicim';"); // mevcut çağıranlar (Ticari, Portallar) DisAna'dan alır
   });
 });

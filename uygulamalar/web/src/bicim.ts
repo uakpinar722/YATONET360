@@ -1,3 +1,4 @@
+import { etkinDil, type Dil } from './ceviri.js';
 /** YG-1384, YG-1383: tutar 1.234,56 EUR / TL; tarih gg.aa.yyyy, saat ss:dd (TSİ). Boş değer "---". */
 export const eur = (x: string | number | null | undefined) => (x === null || x === undefined || x === '' ? '---' : `${Number(x).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} EUR`);
 export const tl = (x: string | number | null | undefined) => (x === null || x === undefined || x === '' ? '---' : `${Number(x).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} TL`);
@@ -5,6 +6,20 @@ export const tarih = (x: string | Date | null | undefined) => (x ? new Date(x).t
 /** CEO 16.12.2026: tarih ile saat arasında ayraç (16.12.2026 · 16:00). */
 const ayrac = (s: string) => s.replace(/^(\d{2}\.\d{2}\.\d{4})[\s,  ]+/u, '$1 · '); // tarayıcı tarih ile saat arasına bölünmez boşluk koyabilir
 export const tarihSaat = (x: string | Date | null | undefined) => (x ? ayrac(new Date(x).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' })) : '---');
+/** K28: saatin okunuşuna göre yönelme eki; son rakamın okunuşu (bir'e, iki'ye, altı'ya, dokuz'a), onluklarda onluğun okunuşu (on'a, yirmi'ye, otuz'a, kırk'a, elli'ye), sıfır'a. */
+const SAYI_EKI: Record<number, string> = { 0: 'a', 1: 'e', 2: 'ye', 3: 'e', 4: 'e', 5: 'e', 6: 'ya', 7: 'ye', 8: 'e', 9: 'a', 10: 'a', 20: 'ye', 30: 'a', 40: 'a', 50: 'ye' };
+const sayiEki = (n: number) => (n % 10 ? SAYI_EKI[n % 10] : SAYI_EKI[n]) ?? 'a';
+/**
+ * K28: son zaman cümle içinde: "05.01.2027 · 16:01'e kadar", "16:00'ya", "16:30'a", "12:00'ye". Dakika sıfırsa ek saatin okunuşuna, değilse dakikanın okunuşuna göre.
+ * ÇEV-K44-Ö2 (K45): saat ifadesindeki düzenli ifadede ters bölü eksikti (/(d{2}):(d{2})$/); eşleşme hiç olmadığı için Türkçe ekran hep "… 16:01 tarihine kadar"
+ * yazıyordu. ÇEV-2 A (K44, karar 130): İngilizce ekranda "by 05.01.2027 · 16:01" (tarih biçimi aynı).
+ */
+export function kadar(iso: string, dil: Dil = etkinDil()) {
+  const t = tarihSaat(iso); if (dil === 'en') return `by ${t}`; const m = /(\d{2}):(\d{2})$/.exec(t);
+  if (!m) return `${t} tarihine kadar`;
+  const sa = Number(m[1]); const dk = Number(m[2]);
+  return `${t}'${dk ? sayiEki(dk) : sayiEki(sa)} kadar`;
+}
 /** YG-1383: sistem damgası saniyeli ve TSİ (GG.AA.YYYY SS:DD:SS). */
 export const damga = (x: string | Date | null | undefined) => (x ? ayrac(new Date(x).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Europe/Istanbul' })) : '---');
 /** DNT-10: veriden gelen bağlantı yalnız http(s) ise tıklanır; javascript: gibi adresler bağlantıya dönüşmez. */
