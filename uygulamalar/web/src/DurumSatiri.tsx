@@ -26,10 +26,10 @@ export const etiketDuzeni = (x: string) => { let parantez = false; return x.trim
  * alanlar verilirse eksik alanlar 2. satırda küçük çipler olarak (ekran etiketi biçiminde) gösterilir; açıklama 3. satırda tam cümlelerle; düğme masaüstünde sağda, telefonda altta.
  * DSB-1 (CEO 31.12.2026): açıklama metni olan satırda düğme metne değmesin diye metnin altına, sola hizalı ayrı satıra iner (ds-dugme-altta); yalnız kısa ilk cümle varsa sağda kalır.
  */
-export function DurumSatiri({ tur, bas, children, islem, dugme, className, alanlar, cipTikla }: { tur: DurumTuru; bas: ReactNode; children?: ReactNode; islem?: string | null; dugme?: ReactNode; className?: string; alanlar?: string[]; /** DSB-1 (CEO 31.12.2026): verilirse eksik alan çipine basınca o alana gidilir. */ cipTikla?: (x: string) => void }) {
+export function DurumSatiri({ tur, bas, children, islem, dugme, className, alanlar, cipTikla, sabit = false }: { /** U4-Y05 (K39): sayfanın kalıcı bilgi satırı; role=note, anlık ileti olarak gösterilmez (yalnız işlem sonucu gösterilir). */ sabit?: boolean; tur: DurumTuru; bas: ReactNode; children?: ReactNode; islem?: string | null; dugme?: ReactNode; className?: string; alanlar?: string[]; /** DSB-1 (CEO 31.12.2026): verilirse eksik alan çipine basınca o alana gidilir. */ cipTikla?: (x: string) => void }) {
   // U2-035 (K37): müşteri ve çözüm ortağı ekranında kırmızı "Engel" başlığı ve ⛔ yerine nazik dikkat görünümü (anlam metindedir).
   if (tur === 'engel' && DIS_USLUP.dis) tur = 'dikkat';
-  return <div className={`durum-satiri ds-${tur}${dugme ? ' ds-dugmeli' : ''}${dugme && children ? ' ds-dugme-altta' : ''}${className ? ` ${className}` : ''}`} role={tur === 'engel' ? 'alert' : 'status'}>
+  return <div className={`durum-satiri ds-${tur}${dugme ? ' ds-dugmeli' : ''}${dugme && children ? ' ds-dugme-altta' : ''}${className ? ` ${className}` : ''}`} role={sabit ? 'note' : tur === 'engel' ? 'alert' : 'status'}>
     <span className="ds-simge" aria-hidden="true">{SIMGE[tur]}</span>
     <div className="ds-govde">
       <div className="ds-ust">{tur === 'bilgi' ? <em className="bilgi-etiket">Bilgi</em> : <span className="gizli">{OKUNUR[tur]}: </span>}<b className="ds-bas">{bas}</b>{islem && <span className="bilgi-islem"> · İşlem: {islem}</span>}</div>
