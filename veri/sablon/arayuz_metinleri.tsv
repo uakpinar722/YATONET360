@@ -5965,6 +5965,7 @@ Keşif Firması Seç	Select Survey Company
 Keşif firması: {}	Survey company: {}	
 Yeni firma: {}. {} iptal edilir, aynı iş emri bu firmaya gönderilir.	New company: {}. {} is cancelled, and the same work order is sent to this company.	
 Mülkiyet ve Takyidat Beyanı	Ownership and Encumbrances Declaration	
+Mülkiyet ve Yat Üzerindeki Kısıtlamalar Beyanı	Declaration of Ownership and Restrictions on the Yacht	
 Yat sahibinin beyanını seçiniz. Bilinmiyorsa boş bırakınız; beyan dosya açılınca yat sahibinden ayrıca istenir.	Select the yacht owner's declaration. If unknown, leave it blank; the declaration is requested separately from the yacht owner once the file is opened.	
 Yatın mülkiyetini ve üzerindeki kısıtları seçiniz. Bildir ve Onayla ile beyanınız YATONET 360 beyanı olarak kaydedilir; ayrıca onay istenmez.	Select the ownership of the yacht and the restrictions on it. With Declare and Approve, your declaration is recorded as a YATONET 360 declaration; no separate approval is required.	
 Saha Koordinatörü	Site Coordinator	

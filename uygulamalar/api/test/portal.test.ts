@@ -126,7 +126,7 @@ describe('onay ekranı (YG-466, YG-476, YG-1433)', () => {
     const d = await dosyaAc();
     expect((await sup.query(`SELECT kanal FROM gonderim WHERE olay_anahtari = $1 ORDER BY kanal`, [`bld25:${d.kimlik}`])).rows.map((x) => x.kanal)).toEqual(['E-posta', 'SMS', 'WhatsApp']); // YG-575
     const j = (await ist('GET', `/api/onay/${await beyanLinki(d.kimlik)}`)).json();
-    expect(j.baslik).toBe('Mülkiyet ve Takyidat Beyanı'); expect(j.dugme).toBe('Beyanımı onaylıyorum'); expect(j.durum).toBe('Bekliyor');
+    expect(j.baslik).toBe('Mülkiyet ve Yat Üzerindeki Kısıtlamalar Beyanı') /* TKY-Ö1 */; expect(j.dugme).toBe('Beyanımı onaylıyorum'); expect(j.durum).toBe('Bekliyor');
     expect((await ist('GET', '/api/onay/gecersizbelirtecgecersizbelirtec')).statusCode).toBe(404);
   });
   it('kod olmadan, hatalı kodla ve eksik beyanla onay verilmez; doğru beyanla kayıt düşer ve yat güncellenir', async () => {
@@ -313,7 +313,7 @@ describe('portal görünürlüğü (YG-459, YG-1565)', () => {
     }
     // Hesaptan açma: bağlantı kaybolsa da onay açılır.
     const o = await ist('POST', `/api/portal/onay/${ana.onaylar[0].kimlik}/ac`, a.c, {});
-    expect((await ist('GET', `/api/onay/${o.json().belirtec}`)).json().baslik).toBe('Mülkiyet ve Takyidat Beyanı');
+    expect((await ist('GET', `/api/onay/${o.json().belirtec}`)).json().baslik).toBe('Mülkiyet ve Yat Üzerindeki Kısıtlamalar Beyanı');
     expect((await ist('POST', `/api/portal/onay/${ana.onaylar[0].kimlik}/ac`, b.c, {})).statusCode).toBe(404);
   });
   // DNT-Ö8 (CEO 22.12.2026): Kaptan, İşletmeci ve Yat Yönetim Şirketi müşteri belgelerini (Fiyat Teklifi, Proforma, Operasyon Sonuç Bilgilendirmesi

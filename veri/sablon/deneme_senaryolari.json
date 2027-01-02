@@ -17,7 +17,7 @@
        "Bildirim Türü = Hasar seçin; Yatın Adı, Yatın Bulunduğu Yer ve Olay Özeti’ni yazın.",
        "Hasarın 2 veya 3 fotoğrafını ekleyin (isteğe bağlı, en çok 5).",
        "Sigorta Durumu = Türkiye’de Sigortalı seçin; Sigorta Şirketi ve Hasar Dosya Numarası’nı girin.",
-       "Mülkiyet ve Takyidat Beyanı bölümünde Mülkiyet Türü = Malik, Takyidat = Yok seçin.",
+       "Mülkiyet ve Yat Üzerindeki Kısıtlamalar bölümünde Mülkiyet Türü = Malik, Yat Üzerindeki Kısıtlamalar = Yok seçin.",
        "Bildir ve Onayla’ya basın ve talep numarasını not edin."
       ],
       "beklenen": "Ekranda “Bildiriminiz Alındı” ve talep numarası çıkar; dosya açılınca dosya numarası da bu olur. Operasyon Müdürüne “Yeni Talep” bildirimi gider. Dosya açılınca ayrı mülkiyet beyanı onayı gelmez (SDL-K7)."
@@ -28,8 +28,8 @@
       "zincir": "Ortak Akış · 3. Sıra",
       "adimlar": [
        "Bu adım yalnız ihbarı yat sahibi vermediyse (ör. kaptan veya acente bildirdiyse) gelir; yat sahibi beyanı bildirim formunda verdiyse atlayın (SDL-K7).",
-       "Ana Sayfa’da Sıradaki İşiniz bölümünde Mülkiyet ve Takyidat Beyanı satırını bulup İncele ve Onayla’ya basın.",
-       "Mülkiyet Türü = Malik seçin; Takyidat altında yalnız Yok kutusunu işaretleyin.",
+       "Ana Sayfa’da Sıradaki İşiniz bölümünde Mülkiyet ve Yat Üzerindeki Kısıtlamalar Beyanı satırını bulup İncele ve Onayla’ya basın.",
+       "Mülkiyet Türü = Malik seçin; Yat Üzerindeki Kısıtlamalar altında yalnız Yok kutusunu işaretleyin.",
        "Kodu E-postayla Gönder’e basın; gelen 6 haneli kodu Doğrulama Kodu alanına yazın (denemede kod Giden İletiler listesindedir).",
        "Beyanımı onaylıyorum’a basın."
       ],
