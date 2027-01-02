@@ -22,10 +22,10 @@ type MarkaSecenegi = { marka: string; sabit?: boolean };
  * MRK-3 (CEO 31.12.2026): yazdıkça daralan marka listesi; sabitler verilirse liste açıldığında en üstte "Bilinmiyor", en altta "Diğer" durur.
  * Boş hâlde yer tutucu "Seçiniz". sec, listeden (veya çıkışta tek tam eşleşmeyle) seçilen markayı bildirir.
  */
-export function MarkaAra({ id, deger, degis, sec, sabitler }: { id: string; deger: string; degis: (m: string) => void; sec?: (m: string) => void; sabitler?: boolean }) {
+export function MarkaAra({ id, deger, degis, sec, sabitler, bilinmiyorYok = false }: { id: string; deger: string; degis: (m: string) => void; sec?: (m: string) => void; sabitler?: boolean; /** U5-Y03 (K40, YTB-3): hasar onarımı açılışında "Bilinmiyor" sunulmaz. */ bilinmiyorYok?: boolean }) {
   const [l, setL] = useState<MarkaSecenegi[]>([]); const [yuklendi, setYuklendi] = useState(false); const [katalogBos, setKatalogBos] = useState(false);
   const [gecerli, setGecerli] = useState(deger); // ARM-1: son geçerli (listeden seçilmiş) marka; çıkışta geçersiz metin yerine bu döner
-  const secenekler: MarkaSecenegi[] = sabitler ? [{ marka: BILINMIYOR, sabit: true }, ...l.filter((m) => m.marka !== BILINMIYOR && m.marka !== DIGER), { marka: DIGER, sabit: true }] : l;
+  const secenekler: MarkaSecenegi[] = sabitler ? [...(bilinmiyorYok ? [] : [{ marka: BILINMIYOR, sabit: true }]), ...l.filter((m) => m.marka !== BILINMIYOR && m.marka !== DIGER), { marka: DIGER, sabit: true }] : l;
   const k = useSecimKutusu({ secenekler, ad: (m) => m.marka, metin: deger, gecerli, metinDegis: degis, sec: (m) => { setGecerli(m.marka); sec?.(m.marka); }, temizle: () => setGecerli('') });
   useEffect(() => { void istek<{ marka: string }[]>('/yat/marka?q=').then((x) => setKatalogBos(x.length === 0)).catch(() => {}); }, []); // YMM-K2: doğrulanmış marka hiç yoksa yönlendirme baştan görünür
   useEffect(() => {
@@ -45,7 +45,7 @@ export function MarkaAra({ id, deger, degis, sec, sabitler }: { id: string; dege
 export type MarkaGirdisi = { markaModelId?: string; markaDiger?: string; modelDiger?: string };
 export const MARKA_YARDIM = "Marka listede yoksa en alttaki 'Diğer' seçeneğiyle adını yazınız; hiç bilinmiyorsa en üstteki 'Bilinmiyor' seçeneğini seçiniz, Dosya sayfasından sonra tamamlanır.";
 /** YTB-3 (CEO 02.01.2027): hasar onarımında marka-model ve tahrik dosya açılmadan girilir; "Bilinmiyor" ile açılmaz. */
-export const MARKA_YARDIM_HASAR = "Hasar onarımında marka, model ve tahrik teklif için gereklidir; dosyayı açmadan giriniz. Marka listede yoksa en alttaki 'Diğer' seçeneğiyle marka ve model adını yazınız. Bilgiyi ruhsattan ya da kaptan veya yat sahibinden öğrenebilirsiniz.";
+export const MARKA_YARDIM_HASAR = "Hasar onarımında marka, model ve tahrik zorunludur; dosyayı açmadan giriniz, 'Bilinmiyor' ile dosya açılmaz. Marka listede yoksa en alttaki 'Diğer' seçeneğiyle marka ve model adını yazınız. Bilgiyi ruhsattan ya da kaptan veya yat sahibinden öğrenebilirsiniz.";
 export type KayitliMarka = { marka?: string | null; model?: string | null };
 
 /** MRK-3: kayıtlı marka ve model etikete gömülmez; alanın üstünde ayrı bilgi satırı. */
@@ -120,12 +120,12 @@ export function MarkaModelAlani({ id, deger, degis, mevcut, ucuncu, markaMetni, 
   return <div className="marka-model">
     <KayitliMarkaSatiri k={mevcut} />
     <div className={ucuncu ? 'form-uc mm-izgara' : 'mm-iki mm-izgara'}>
-      <div className="mm-h-marka"><label htmlFor={`${id}-m`}>{etiketOnek}Marka{zorunlu && <span className="zorunlu-yildiz" aria-hidden="true"> *</span>}</label><MarkaAra id={`${id}-m`} deger={metin} sabitler sec={markaSec} degis={markaYaz} /></div>
+      <div className="mm-h-marka"><label htmlFor={`${id}-m`}>{etiketOnek}Marka{zorunlu && <span className="zorunlu-yildiz" aria-hidden="true"> *</span>}</label><MarkaAra id={`${id}-m`} deger={metin} sabitler bilinmiyorYok={zorunlu} sec={markaSec} degis={markaYaz} /></div>
       {kip === 'diger' && <div className="mm-h-dm"><label htmlFor={`${id}-dm`}>Marka (Listede Olmayan)<span className="zorunlu-yildiz" aria-hidden="true"> *</span></label><input id={`${id}-dm`} required value={dMarka} placeholder="Markayı yazınız" onChange={(e) => { setDMarka(e.target.value); yay({ ...durum, dMarka: e.target.value }); }} /></div>}
       <div className="mm-h-model"><label htmlFor={`${id}-o`}>Model</label><select id={`${id}-o`} value={model} disabled={kip === '' || kip === 'bilinmiyor'} onChange={(e) => { setModel(e.target.value); setDModel(''); yay({ ...durum, model: e.target.value, dModel: '' }); }}>
         {kip === '' ? <option value="">Önce markayı seçiniz</option> : kip === 'bilinmiyor' ? <option value={MODEL_BILINMIYOR}>{BILINMIYOR}</option> : <>
           <option value="">Seçiniz</option>
-          <option value={MODEL_BILINMIYOR}>{BILINMIYOR}</option>
+          {!zorunlu && <option value={MODEL_BILINMIYOR}>{BILINMIYOR}</option>}{/* U5-Y03 (K40, YTB-3): zorunluyken "Bilinmiyor" sunulmaz */}
           {modeller.map((m) => <option key={m.kimlik} value={m.kimlik}>{m.model}{m.boy_m ? ` · ${String(m.boy_m).replace('.', ',')} m` : ''}</option>)}
           <option value={MODEL_DIGER}>{DIGER}</option>
         </>}
@@ -138,6 +138,8 @@ export function MarkaModelAlani({ id, deger, degis, mevcut, ucuncu, markaMetni, 
 }
 /** Marka ve model girdisi kaydedilebilir mi (liste modeli veya iki serbest metin). */
 export const markaHazir = (g: MarkaGirdisi) => Boolean(g.markaModelId || (g.markaDiger?.trim() && g.modelDiger?.trim()));
+/** U5-Y03 (K40, YTB-3, karar 118): hasar onarımı açılışında marka ve model bilinmeli; "Bilinmiyor" eksik sayılır. */
+export const markaBilinir = (g: MarkaGirdisi) => markaHazir(g) && !esitTr(g.markaDiger ?? '', BILINMIYOR) && !esitTr(g.modelDiger ?? '', BILINMIYOR);
 
 export function YatMarka({ id, mevcut, gonder }: { id: string; mevcut?: KayitliMarka; gonder: (g: MarkaGirdisi) => void }) {
   const [g, setG] = useState<MarkaGirdisi>({});

@@ -67,6 +67,15 @@ describe('F3 tek ekranlı açılış', () => {
     expect(v.eksikYat).toEqual([]);
   });
 
+  it('U5-Y03 (K40, YTB-3): hasar onarımında açılış formundan "Bilinmiyor" marka, model ya da tahrik gelirse dosya açılmaz', async () => {
+    const t = await ihbar();
+    for (const yat of [{ markaDiger: 'Bilinmiyor', modelDiger: 'Bilinmiyor' }, { markaDiger: 'F3 Marka', modelDiger: 'Bilinmiyor' }, { tahrik: 'Bilinmiyor' }]) {
+      const r = await ac(t.kimlik, { hizmetTuru: 'Hasar onarımı', yat }); expect(r.statusCode, r.body).toBe(400); expect(r.json().hata).toContain('"Bilinmiyor" yerine');
+    }
+    expect((await o.sup.query(`SELECT count(*)::int n FROM dosya WHERE talep_ref = $1`, [t.kimlik])).rows[0].n).toBe(0);
+    const r = await ac(t.kimlik, { hizmetTuru: 'Hasar onarımı', yat: { markaDiger: 'F3 Marka', modelDiger: 'F3 Model', tahrik: 'Tek dizel' } }); expect(r.statusCode, r.body).toBe(200);
+  });
+
   it('eksik yat bilgisi ayrı adım değildir; Dosya sayfasında tek satırla görünür', async () => {
     const t = await ihbar({ markaDiger: 'X', modelDiger: 'Y', boy: 10, govde: 'Fiber' });
     const d = (await ac(t.kimlik)).json().kimlik as string;

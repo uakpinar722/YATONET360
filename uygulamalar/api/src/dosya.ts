@@ -920,6 +920,9 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
       // YG-1530, CEO 17.12.2026: yat bilgileri (marka ve model, boy, gövde, tahrik) açılış ekranında girilebilir; girilmeyen bilgi sonra Dosya sayfasında tamamlanır.
       if (ek.yat) {
         const yg = ek.yat;
+        // U5-Y03 (K40, YTB-3, karar 118): hasar onarımında (Kritik ve Yüksek öncelik dışında) açılış formundan "Bilinmiyor" marka, model ya da tahrik gelirse dosya açılmaz (ekrandaki kuralın sunucu karşılığı).
+        const bil = (x?: string) => (x ?? '').trim().toLocaleLowerCase('tr') === 'bilinmiyor';
+        if ((g.hizmetTuru ?? 'Hasar onarımı') === 'Hasar onarımı' && !['Kritik', 'Yüksek'].includes(t.oncelik) && (bil(yg.markaDiger) || bil(yg.modelDiger) || bil(yg.tahrik))) return dur(400, 'Hasar onarımında marka, model ve tahrik zorunludur; "Bilinmiyor" yerine bilgiyi ruhsattan ya da kaptan veya yat sahibinden öğrenip giriniz.');
         if (yg.markaModelId || yg.markaDiger?.trim() || yg.modelDiger?.trim()) { const h = await yatMarkaYaz(c, t.yat_ref, yg, yapan); if (h) return dur(400, h); }
         if (yg.boy !== undefined || yg.govde || yg.tahrik?.trim()) { const h = await yatTeknikYaz(c, t.yat_ref, { boy: yg.boy, govde: yg.govde || undefined, tahrik: yg.tahrik, kaynak: yg.kaynak }, yapan); if (h) return dur(400, h); }
       }

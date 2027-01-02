@@ -10,7 +10,7 @@ import { hedefeGit } from './TakilanAdim';
 import { FotografListesi } from './FotografListesi';
 import { bolumAc } from './DosyaBag';
 import { bekleyenIhbar, ihbarAlindi } from './DosyaBag';
-import { MARKA_YARDIM, MARKA_YARDIM_HASAR, MarkaModelAlani, markaHazir, type MarkaGirdisi, type Model } from './YatMarka';
+import { MARKA_YARDIM, MARKA_YARDIM_HASAR, MarkaModelAlani, markaBilinir, markaHazir, type MarkaGirdisi, type Model } from './YatMarka';
 import { TahrikSecimi, tahrikEksik } from './TahrikSecimi';
 import { tahrikGoster } from './tahrik';
 import { DurumSatiri } from './DurumSatiri';
@@ -477,7 +477,7 @@ function IhbarEkrani({ id, geri }: { id: string; geri: (dosya?: string) => void 
     ekipSecili && !['Kritik', 'Yüksek'].includes(t.oncelik) && yatEksik.boy && !yt.boy.trim() && 'Boy (m)', ekipSecili && !['Kritik', 'Yüksek'].includes(t.oncelik) && yatEksik.govde && !yt.govde && 'Gövde malzemesi',
     // YTB-3 (CEO 02.01.2027, karar 118; K38-5 geri alındı): hasar onarımında açılış formunda marka-model ve tahrik zorunludur (teklif kapısı bunları bekler, dosya.ts yatEksikleri).
     // YTB-2'deki "bilinmiyorsa boş kalabilir" kuralı yalnız hasar onarımı için daraltıldı; diğer hizmet türlerinde aynen sürer. Kritik ve Yüksek öncelikte (acil) beklenmez.
-    acar && ytb3 && yatEksik.marka && !markaHazir(ym) && 'Marka ve model', acar && ytb3 && yatEksik.tahrik && !yt.tahrik.trim() && 'Tahrik',
+    acar && ytb3 && yatEksik.marka && !markaBilinir(ym) && 'Marka ve model', acar && ytb3 && yatEksik.tahrik && tahrikEksik(yt.tahrik) && 'Tahrik', // U5-Y03 (K40): "Bilinmiyor" zorunluluğu delmez
     ...(ekipSecili ? ekipRolleri.filter((r) => !ekipF.sec[r]).map((r) => `Dosya ekibi: ${r}`) : []), ydGirildi && !(sayiOku(ekipF.yd) > 0) && 'Yat değeri (EUR)', ydGirildi && sayiOku(ekipF.yd) > YAT_DEGERI_UST && 'Yat değeri (en çok 1.000.000.000,00 EUR)' /* U2-023 (K37): sunucu sınırı (yat_degeri.ts) alan yanında; ek teyit yok */, ydGirildi && !ekipF.ydd.trim() && 'Yat değerinin dayanağı',
     !ozet.trim() && 'Açılış özeti',
   ].filter(Boolean) as string[];
@@ -554,13 +554,13 @@ function IhbarEkrani({ id, geri }: { id: string; geri: (dosya?: string) => void 
         </fieldset>}
         {acar && yatEksikVar && <fieldset className="form-kutu eksik-yat" id="a-yat"><legend className="fk-baslik">Eksik Yat Bilgileri <SoruIpucu metin={ytb3 ? MARKA_YARDIM_HASAR : MARKA_YARDIM} etiket="Eksik Yat Bilgileri" /></legend><ZorunluNotu metin={ytb3 ? '* Teknik Uzman ataması ve teklif için gerekli.' : '* Teknik Uzman ataması için gerekli.'} />
           {/* YTB-2 (CEO 30.12.2026): Teknik Uzman ataması yalnız boy ve gövdeyi bekler (EkipToplu: "Boy ve Gövde Malzemesini Tamamla"); diğerleri bilinmiyorsa boş kalır. */}
-          {(yatEksik.boy || yatEksik.govde) && <DurumSatiri tur="dikkat" bas="Boy ve gövde malzemesi gerekli">Girilmeden Teknik Uzman atanamaz.{ytb3 ? ' Marka ve tahrik de teklif için gereklidir; şimdi girerseniz sonradan ek iş çıkmaz.' : ' Diğerleri bilinmiyorsa boş bırakılabilir.'}</DurumSatiri>}
+          {(yatEksik.boy || yatEksik.govde) && <DurumSatiri tur="dikkat" bas="Boy ve gövde malzemesi gerekli">Girilmeden Teknik Uzman atanamaz.{ytb3 ? ' Hasar onarımında marka, model ve tahrik de zorunludur; dosya açılmadan giriniz.' : ' Diğerleri bilinmiyorsa boş bırakılabilir.'}</DurumSatiri>}
           {/* K32 (demo yürüyüşü): katalog modeli seçilince kataloğun boyu ve gövdesi boş alanlara gelir (kullanıcı değiştirebilir). */}
           {yatEksik.marka && <MarkaModelAlani id="a-mm" zorunlu={ytb3} deger={ym} degis={setYm} modelSecildi={(m) => { if (m) setYt((y) => ({ ...y, boy: y.boy || (m.boy_m != null ? String(m.boy_m).replace('.', ',') : ''), govde: y.govde || (['Fiber', 'Ahşap', 'Çelik', 'Alüminyum'].includes(m.govde_malzemesi ?? '') ? m.govde_malzemesi! : '') })); }} />}
           {(yatEksik.boy || yatEksik.govde || yatEksik.tahrik) && <div className="form-uc">
             {yatEksik.boy && <div><label htmlFor="a-yb">Boy (m)<span className="zorunlu-yildiz" aria-hidden="true"> *</span></label><input id="a-yb" inputMode="decimal" value={yt.boy} onChange={(e) => setYt({ ...yt, boy: e.target.value })} /></div>}
             {yatEksik.govde && <div><label htmlFor="a-yg">Gövde<span className="zorunlu-yildiz" aria-hidden="true"> *</span></label><select id="a-yg" value={yt.govde} onChange={(e) => setYt({ ...yt, govde: e.target.value })}><option value="">Seçiniz</option>{['Fiber', 'Ahşap', 'Çelik', 'Alüminyum'].map((x) => <option key={x}>{x}</option>)}</select></div>}
-            {yatEksik.tahrik && <div><label htmlFor="a-yt">Tahrik{ytb3 && <span className="zorunlu-yildiz" aria-hidden="true"> *</span>}</label><TahrikSecimi id="a-yt" deger={yt.tahrik} degis={(x) => setYt({ ...yt, tahrik: x })} digerBos={setTahrikBos} /></div>}
+            {yatEksik.tahrik && <div><label htmlFor="a-yt">Tahrik{ytb3 && <span className="zorunlu-yildiz" aria-hidden="true"> *</span>}</label><TahrikSecimi id="a-yt" deger={yt.tahrik} degis={(x) => setYt({ ...yt, tahrik: x })} digerBos={setTahrikBos} bilinmiyorYok={ytb3} /></div>}
           </div>}
           {(yatEksik.boy || yatEksik.govde) && <div className="yt-kaynak"><label htmlFor="a-yk">Boy ve Gövde Bilgisi Nereden Alındı?</label><select id="a-yk" value={yt.kaynak.startsWith('Diğer') ? 'Diğer' : yt.kaynak} onChange={(e) => setYt({ ...yt, kaynak: e.target.value === 'Diğer' ? 'Diğer: ' : e.target.value })}>{['Ruhsat', 'Telefon (kaptan / yat sahibi)', 'Diğer'].map((x) => <option key={x}>{x}</option>)}</select>{yt.kaynak.startsWith('Diğer') && <><label htmlFor="a-ykd">Diğer Kaynak</label><input id="a-ykd" required placeholder="Bilginin kaynağını yazınız" value={yt.kaynak.replace(/^Diğer:? ?/, '')} onChange={(e) => setYt({ ...yt, kaynak: `Diğer: ${e.target.value}` })} /></>}</div>}
         </fieldset>}
