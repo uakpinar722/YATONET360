@@ -39,7 +39,9 @@ async function gorevAc(db: Db, g: { mum: string | null; ad: string; nesneTuru: s
   // Y-13 (K38): dosyaya bağlı görevde başlıkta dosya numarası yazar (sonda; başa yazılınca hasar dosyası izin listesi kartı Bugün dışına alıyordu); sorumlu Muhasebe ve Finans Uzmanıysa kart dosyanın ticari sorumlusuna düşer (atanmamışsa rol).
   const dz = g.nesneTuru === 'Dosya' ? (await db.query(`SELECT dosya_no, ticari_sorumlu_ref FROM dosya WHERE kimlik::text = $1`, [g.nesne])).rows[0] as { dosya_no: string; ticari_sorumlu_ref: string | null } | undefined : undefined;
   const kisi = dz?.ticari_sorumlu_ref && g.sorumlu === MFM ? dz.ticari_sorumlu_ref : null;
-  await kartAc(db, { tur: 'Uyum Görevi', kategori: 'islem', baslik: `Uyum Görevi · ${g.ad.slice(0, 80)}${dz ? ` (${dz.dosya_no})` : ''}`, ozet: `Gerekli kanıt: ${g.kanit}`, sonZaman: gunSonu(g.son), ...(kisi ? { sahipKullanici: kisi } : { sahipRol: await rolId(db, g.sorumlu) }), nesneTuru: 'Uyum Görevi', nesneKimligi: r.rows[0].kimlik });
+  // U4-Y03 (K39): başlık sözcük ortasında kesilmez ("…tevkifat " gibi); uzun adda son tam sözcükten sonra üç nokta. Kart türü SDL-M5 izleme kartıdır (BUGUNE_DUSMEZ): Uyum Görevleri sayfasında satırdır, Bugün'e düşmez.
+  const ad = g.ad.length > 80 ? `${g.ad.slice(0, 80).replace(/[\s;,]+\S*$/, '')}…` : g.ad;
+  await kartAc(db, { tur: 'Uyum Görevi', kategori: 'islem', baslik: `Uyum Görevi · ${ad}${dz ? ` (${dz.dosya_no})` : ''}`, ozet: `Gerekli kanıt: ${g.kanit}`, sonZaman: gunSonu(g.son), ...(kisi ? { sahipKullanici: kisi } : { sahipRol: await rolId(db, g.sorumlu) }), nesneTuru: 'Uyum Görevi', nesneKimligi: r.rows[0].kimlik });
   return 1;
 }
 
