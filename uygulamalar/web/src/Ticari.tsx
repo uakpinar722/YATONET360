@@ -830,8 +830,9 @@ function FaturaBilgisi({ h, isEmri, yap }: { h: FirmaHakedis; isEmri: string; ya
     {h.iadeGerekcesi && <div className="uyari" role="note">{`Önceki faturanız iade edildi: ${h.iadeGerekcesi}`}</div>}
     <div className="not">{`Fatura Düzenleme Bildirimi: ${gunBicim(fb.tarih)} tarihi, ${kurYaz(fb.kur)} kuru. Fatura tarihi bildirimdeki tarihle aynı olmalıdır; kur bildirimden alınır.`}</div>
     <div className="iki-tarih"><div><label htmlFor={`fb-no-${k}`}>Fatura No</label><input id={`fb-no-${k}`} value={no} onChange={(e) => setNo(e.target.value)} /></div><div><label htmlFor={`fb-t-${k}`}>Fatura Tarihi</label><input id={`fb-t-${k}`} type="date" value={t} readOnly aria-readonly="true" title="Fatura tarihi Fatura Düzenleme Bildirimindeki tarihtir; değiştirilmez." onChange={(e) => setT(e.target.value)} /></div></div>{/* U2-037 (K37): tarih bildirimden gelir, salt okunur (yanlış tarih ve ardından yanlış eksik iletisi çıkmaz) */}
-    <BelgeSec ad="Fatura PDF" bagTuru="İş Emri" bagKimligi={isEmri} deger={pdf} sec={setPdf} kabul=".pdf" tur="Firma Faturası" />
-    <EksikSatiri eylem="Fatura gönderilemez" eksik={[!no.trim() && 'Fatura No', !t && 'Fatura Tarihi'].filter((x): x is string => Boolean(x))} /><button className="btn2 birincil" disabled={!no.trim() || !t} onClick={() => void yap(() => istek(`/firma-portal/hakedis/${h.kimlik}/fatura`, { no: no.trim(), tarih: t, belge: pdf || undefined }), 'Fatura bilgisi gönderildi.')}>Faturayı Gönder</button>
+    <BelgeSec ad="Fatura PDF" etiket="Fatura PDF *" bagTuru="İş Emri" bagKimligi={isEmri} deger={pdf} sec={setPdf} kabul=".pdf" tur="Firma Faturası" />
+    {/* FTR-Ö1 (CEO 02.01.2027, karar 124): fatura PDF olmadan gönderilemez; kapalı düğmenin yanında saygılı ve net yönlendirme */}
+    <EksikSatiri eylem="Fatura gönderilemez" eksik={[!no.trim() && 'Fatura No', !t && 'Fatura Tarihi', !pdf && 'Fatura PDF'].filter((x): x is string => Boolean(x))} /><button className="btn2 birincil" disabled={!no.trim() || !t || !pdf} onClick={() => void yap(() => istek(`/firma-portal/hakedis/${h.kimlik}/fatura`, { no: no.trim(), tarih: t, belge: pdf }), 'Fatura bilginiz PDF ile birlikte iletildi; teşekkür ederiz.')}>Faturayı Gönder</button>
   </Blok>;
 }
 /** DNT-23: iş emrinin gönderilen hakedişleri; fatura bilgisi bekleyen hakedişte bildirim geldiyse Fatura Bilgisi alanı, gelmediyse tek satır not. */

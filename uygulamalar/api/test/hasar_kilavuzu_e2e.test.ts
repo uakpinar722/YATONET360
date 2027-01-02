@@ -416,7 +416,9 @@ describe('Sigortalı hasar dosyası kılavuzu (SDL hedef akışı): ihbardan ar�
     beklenen(18, (await o.sup.query(`SELECT durum FROM uyum_gorevi WHERE nesne_turu = 'Dosya' AND nesne = $1 AND mum_no = 'MUM-009'`, [S.dosya])).rows[0]?.durum === 'Kapalı', 'UYM-1: süresinde kaydedilen fatura MUM-009 görevini kapatmadı');
     await lgmAcik(18, 'Fatura ve tahsilat kaydedildi (firmanın sırası)', []);
     // H19. Firma faturasını bildirimdeki tarihle girer; ödeme talimatı dosyanın Muhasebe ve Finans Uzmanı adına kendiliğinden hazırlanır, eşik altında TİD onayı yoktur (SDL-K16).
-    const ff = ok(await o.ist('POST', `/api/firma-portal/hakedis/${S.hakedis}/fatura`, f, { no: 'FRM2026000000001', tarih: bugunT }), 'H19 firma faturası');
+    // FTR-Ö1 (karar 124): PDF olmadan gönderilmez; PDF ile gönderilir
+    { const r = await o.ist('POST', `/api/firma-portal/hakedis/${S.hakedis}/fatura`, f, { no: 'FRM2026000000001', tarih: bugunT }); expect(r.statusCode).toBe(400); expect(r.json().hata).toContain('PDF dosyasını eklemenizi rica ederiz'); }
+    const ff = ok(await o.ist('POST', `/api/firma-portal/hakedis/${S.hakedis}/fatura`, f, { no: 'FRM2026000000001', tarih: bugunT, belge: await o.belge(S.dosya!, S.ticari!, 'Firma Faturası PDF') }), 'H19 firma faturası');
     S.talimat = ff.talimat as string | undefined;
     if (!beklenen(19, Boolean(S.talimat), 'ödeme talimatı kendiliğinden hazırlanmadı')) throw new Error('talimat');
     const hazirlayan = (await o.sup.query(`SELECT hazirlayan_ref, durum FROM odeme_talimati WHERE kimlik = $1`, [S.talimat])).rows[0];

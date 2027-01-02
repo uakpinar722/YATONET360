@@ -1329,7 +1329,9 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     if (!g.no?.trim() || !g.tarih || !/^\d{4}-\d{2}-\d{2}$/.test(g.tarih)) return y.code(400).send({ hata: 'Fatura no ve tarihini girmenizi rica ederiz.' });
     const fk = await firmaFaturaKuru(b.db, h.is_emri_ref, h.dosya_ref, g.tarih);
     if ('hata' in fk) return y.code(fk.kod).send({ hata: fk.hata });
-    if (g.belge && !(await (await import('./belge.js')).isEmriBelgesiMi(b.db, g.belge, h.is_emri_ref))) return y.code(400).send({ hata: 'Fatura PDF\'ini bu iş emrine yüklemenizi rica ederiz.' });
+    // FTR-Ö1 (CEO 02.01.2027, karar 124): FTR-1 çözüm ortağının kendi fatura girişini de kapsar; firma faturası PDF olmadan gönderilemez (belge kaynağında alınır).
+    if (!g.belge) return y.code(400).send({ hata: 'Faturanızın PDF dosyasını eklemenizi rica ederiz; fatura bilgisi PDF ile birlikte gönderilir.' });
+    if (!(await (await import('./belge.js')).isEmriBelgesiMi(b.db, g.belge, h.is_emri_ref))) return y.code(400).send({ hata: 'Fatura PDF\'ini bu iş emrine yüklemenizi rica ederiz.' });
     await b.db.query(`UPDATE hakedis SET firma_fatura_no = $2, firma_fatura_tarihi = $3, firma_fatura_kuru = $4, firma_fatura_belge_ref = $5 WHERE kimlik = $1`, [id, g.no.trim(), g.tarih, fk.kur, g.belge || null]);
     const talimat = await odemeTalimatiKendiliginden(b.db, id); // F4: doğrulanmış hakedişte fatura girilince talimat taslağı kendiliğinden (TİD yalnız onaylar)
     return { tamam: true, kur: fk.kur, talimat };

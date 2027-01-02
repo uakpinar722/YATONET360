@@ -262,7 +262,7 @@ describe('F4: paketli sigortalı dosya onarımdan arşive', () => {
     const kalan = Number((await o.sup.query(`SELECT toplam_eur - tahsil_edilen_eur k FROM musteri_faturasi WHERE kimlik = $1`, [S.proforma])).rows[0].k);
     expect((await o.ist('POST', '/api/tahsilat', await o.gir(ts), { fatura: S.proforma, tarih: bugunT, kanal: 'Havale', tutar: kalan })).json().durum).toBe('Tahsil Edildi');
     expect((await dosya()).statu).toBe('Teknik Kapalı'); // firma ödemesi bekleniyor
-    const ff = await o.ist('POST', `/api/firma-portal/hakedis/${S.hakedis}/fatura`, firmaC, { no: 'FRM2026000000041', tarih: bugunT });
+    const ff = await o.ist('POST', `/api/firma-portal/hakedis/${S.hakedis}/fatura`, firmaC, { no: 'FRM2026000000041', tarih: bugunT, belge: await o.belge(S.dosya!, ts, 'Firma Faturası PDF') }); // FTR-Ö1: PDF zorunlu
     expect(ff.statusCode, ff.body).toBe(200); expect(ff.json().talimat).toBeTruthy(); S.talimat = ff.json().talimat;
     // SDL-K16: 5.000,00 EUR'yu aşmayan talimat TİD kartı açılmadan Onaylandı olur; hazırlayan ile ödendi kaydını giren ayrı kişi kuralı aşağıda aynen sınanır.
     expect((await satir('odeme_talimati', S.talimat!))).toMatchObject({ hazirlayan_ref: tsK, durum: 'Onaylandı' });
