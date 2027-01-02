@@ -437,6 +437,9 @@ export function portalYollari(s: FastifyInstance, b: Baglam) {
   s.post('/portal/onay/:id/ac', oturumlu, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string };
     if (!UUID.test(id)) return y.code(404).send({ hata: 'Onay kaydı bulunamadı; bağlantıyı kontrol etmenizi rica ederiz.' });
+    // P-2 (KLC-1): kullanıcının kendi onayı tamamlanmışsa (geri tuşu, F5, eski bildirim) hata değil durum döner; ekran nazik "Onayınız alınmıştır" görünümünü gösterir.
+    const biten = (await b.db.query(`SELECT durum FROM onay_talebi WHERE kimlik = $1 AND alici_kullanici_ref = $2 AND durum <> 'Bekliyor'`, [id, o.kullanici])).rows[0];
+    if (biten) return { tamamlandi: true, durum: biten.durum as string };
     await (await import('./yetki_ek.js')).yetkiliyeDevret(b.db, id, o.kullanici); // YG-1031, YG-1070: kapsam, limit, süre içindeyse kod yetkiliye gider.
     const ot = (await b.db.query(`SELECT tutar_eur FROM onay_talebi WHERE kimlik = $1 AND alici_kullanici_ref = $2`, [id, o.kullanici])).rows[0];
     if (ot) { const oe = await onayEngeli(b.db, o.kullanici, ot.tutar_eur === null ? null : Number(ot.tutar_eur)); if (oe) { if (ot.tutar_eur !== null && /sınırınızın üzerinde/.test(oe)) return y.code(403).send({ hata: await (await import('./kalan.js')).limitYonlendir(b.db, id, o.kullanici, Number(ot.tutar_eur)) }); return y.code(403).send({ hata: oe }); } }

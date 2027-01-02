@@ -315,6 +315,11 @@ describe('portal görünürlüğü (YG-459, YG-1565)', () => {
     const o = await ist('POST', `/api/portal/onay/${ana.onaylar[0].kimlik}/ac`, a.c, {});
     expect((await ist('GET', `/api/onay/${o.json().belirtec}`)).json().baslik).toBe('Mülkiyet ve Yat Üzerindeki Kısıtlamalar Beyanı');
     expect((await ist('POST', `/api/portal/onay/${ana.onaylar[0].kimlik}/ac`, b.c, {})).statusCode).toBe(404);
+    // P-2 (KLC-1): tamamlanmış onaya dönülünce (geri tuşu, F5) 404 değil durum gelir; başka kullanıcı yine 404 alır.
+    await sup.query(`UPDATE onay_talebi SET durum = 'Onaylandı' WHERE kimlik = $1`, [ana.onaylar[0].kimlik]);
+    const bitti = await ist('POST', `/api/portal/onay/${ana.onaylar[0].kimlik}/ac`, a.c, {});
+    expect(bitti.statusCode).toBe(200); expect(bitti.json()).toEqual({ tamamlandi: true, durum: 'Onaylandı' });
+    expect((await ist('POST', `/api/portal/onay/${ana.onaylar[0].kimlik}/ac`, b.c, {})).statusCode).toBe(404);
   });
   // DNT-Ö8 (CEO 22.12.2026): Kaptan, İşletmeci ve Yat Yönetim Şirketi müşteri belgelerini (Fiyat Teklifi, Proforma, Operasyon Sonuç Bilgilendirmesi
   // ve aynı sınıftaki ticari belgeler) görmez ve indiremez; yalnız Yat Sahibi ve Yetkili Temsilci görür. Liste ve indirme aynı kuraldan.

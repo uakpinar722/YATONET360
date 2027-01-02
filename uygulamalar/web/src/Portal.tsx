@@ -47,6 +47,8 @@ const renkSinifi = (r: string) => (r === 'kırmızı' ? 'kirmizi' : r === 'sarı
  * (Belgelerim, Yetkilerim, Yetkililerim, filo paneli, toplantılar; boşsa görünmez). Durum sayıları, rol satırı, Yatlarım ve Hızlı İşlemler kalktı (aynı bilgi tekrarıydı).
  * yalnizDosyalar: menüdeki Dosyalarım sayfası; tamamlananlar dahil tüm dosyalar.
  */
+/** P-2 (KLC-1): tamamlanmış onayın nazik metni (yat sahibi tarafı). */
+const onayBittiMetni = (durum?: string | null) => (durum === 'Onaylandı' ? 'Onayınız alınmıştır. Değerli onayınız için teşekkür ederiz.' : durum === 'Reddedildi' ? 'Kararınız alınmıştır. Teşekkür ederiz.' : 'Bu onay isteği artık açık değildir. Sorunuz olursa Dosya Sorumlunuz size memnuniyetle yardımcı olur.');
 /** U4-Y08 (K39): açık onay talebinin kimliği sekme oturumunda (sessionStorage) tutulur; argümansız çağrı okur, null siler. Depolama kapalıysa sessizce geçer. */
 function onayHatirla(id?: string | null): string | null {
   try { if (id === undefined) return sessionStorage.getItem('yatonet_ys_onay'); if (id) sessionStorage.setItem('yatonet_ys_onay', id); else sessionStorage.removeItem('yatonet_ys_onay'); } catch { /* depolama kapalı */ }
@@ -59,7 +61,9 @@ export function YatSahibiAna({ ben, yalnizDosyalar = false }: { ben: Ben; yalniz
   useEffect(() => { void yukle(); void istek<unknown[]>('/portal/yetkililerim').then((l) => setYetkiliSayisi(l.length)).catch(() => {}); void istek<unknown[]>('/portal/toplantilarim').then((l) => setToplantiSayisi(l.length)).catch(() => {}); }, []);
   const anaya = () => { setAcik(null); setAcikTalep(null); setForm(false); setOnay(null); onayHatirla(null); void yukle(); window.scrollTo({ top: 0 }); }; // iş bitince ana ekran ve sıradaki iş
   // U4-Y08 (K39): açık onay ekranı sekme oturumunda hatırlanır; sayfa yenilenince (F5) ana sayfaya değil aynı onay ekranına dönülür (bağlantı yeniden açılır).
-  const onayAc = (id: string) => void istek<{ belirtec: string }>(`/portal/onay/${id}/ac`, {}).then((r) => { onayHatirla(id); setForm(false); setAcik(null); setAcikTalep(null); setOnay(r.belirtec); window.scrollTo({ top: 0 }); }).catch((e) => { onayHatirla(null); setHata(e.message); });
+  // P-2 (KLC-1): tamamlanmış onaya dönülünce (geri tuşu, F5, eski bildirim) hata yerine nazik bilgi satırı; onay ekranı yeniden açılmaz.
+  const [onayBitti, setOnayBitti] = useState('');
+  const onayAc = (id: string) => void istek<{ belirtec?: string; tamamlandi?: boolean; durum?: string }>(`/portal/onay/${id}/ac`, {}).then((r) => { if (r.tamamlandi || !r.belirtec) { onayHatirla(null); setHata(''); setOnayBitti(onayBittiMetni(r.durum)); return; } onayHatirla(id); setOnayBitti(''); setForm(false); setAcik(null); setAcikTalep(null); setOnay(r.belirtec); window.scrollTo({ top: 0 }); }).catch((e) => { onayHatirla(null); setHata(e.message); });
   useEffect(() => { const id = onayHatirla(); if (id) onayAc(id); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // U2-005 (K37): onay bildiriminin ve dosyadaki Sıradaki Adım'ın düğmesi onay ekranını doğrudan açar (dosya sayfasına ya da ana sayfaya uğramadan).
   useDisHedef('onay', onayAc, !yalnizDosyalar);
@@ -69,7 +73,7 @@ export function YatSahibiAna({ ben, yalnizDosyalar = false }: { ben: Ben; yalniz
   useAyrintiGecmisi('ysDosya', acik, (id) => { setForm(false); setOnay(null); setAcikTalep(null); setAcik(id); }, anaya);
   useAyrintiGecmisi('ysOnay', onay, (id) => { setForm(false); setAcik(null); setAcikTalep(null); setOnay(id); }, anaya);
   useAyrintiGecmisi('ysTalep', acikTalep, (id) => { setForm(false); setAcik(null); setOnay(null); setAcikTalep(id); }, anaya);
-  if (onay) return <OnayEkrani key={onay} /* U5-Y01 (K40): başka onaya ya da dosyaya geçince ekran kendi durumuyla açılır */ belirtec={onay} gomulu geri={anaya} />;
+  if (onay) return <OnayEkrani key={onay} /* U5-Y01 (K40): başka onaya ya da dosyaya geçince ekran kendi durumuyla açılır */ belirtec={onay} gomulu geri={anaya} kararVerildi={() => onayHatirla(null)} />;
   if (form) return <HasarBildirimi bitti={anaya} />;
   if (acik) return <DosyaOzeti key={acik} id={acik} geri={anaya} />;
   if (acikTalep && v) { const t = v.talepler.find((x) => x.kimlik === acikTalep); return <><DisGeri geri={anaya} baslik={t ? dosyaEt(t.dosyaNo, t.yat) : 'Bildiriminiz'} /><TalepAyrintisi key={acikTalep} id={acikTalep} acik kapat={anaya} /></>; }
@@ -91,6 +95,7 @@ export function YatSahibiAna({ ben, yalnizDosyalar = false }: { ben: Ben; yalniz
   return (
     <DisAnaKabi ad={ben.adSoyad}>
       <SonucSatiri hata={hata} />
+      {onayBitti && <div className="not" role="status">{onayBitti}</div>}
       {v && <SiradakiIsiniz isler={isler} bos="Şu an sizden beklenen bir işlem bulunmuyor. Teşekkür ederiz." bosDugme={yeniTalep}
         ek={<><div id="acil-erisim">{acilOnaylar.map((o) => <AcilErisimKarti key={o.kimlik} o={o} bitti={() => void yukle()} />)}</div>{/* YG-1566: acil erişim kartı Sıradaki İşiniz'in hemen altında */}
           {limitAsan.map((x) => <div className="not" key={x.kimlik} role="note">{x.belge_adi ?? 'Onay'}{x.dosya_no ? ` · ${dosyaEt(x.dosya_no, x.yat_adi)}` : ''}: tek işlem üst limitinizi aştığı için onay yat sahibinden rica edilecektir.</div>)}{/* YG-1449 */}
@@ -342,7 +347,7 @@ function HasarBildirimi({ bitti }: { bitti: () => void }) {
 }
 
 /** YG-1433, YG-1448, YG-1507: bağlantı açılınca metin, varsa kutular, tek düğme ve kod. Uygulama kurmak gerekmez. */
-export function OnayEkrani({ belirtec, gomulu, geri }: { belirtec: string; gomulu?: boolean; geri?: () => void }) {
+export function OnayEkrani({ belirtec, gomulu, geri, kararVerildi }: { belirtec: string; gomulu?: boolean; geri?: () => void; /** P-2 (KLC-1): karar kaydedilince (ör. F5 geri yüklemesi silinir) */ kararVerildi?: () => void }) {
   if (!gomulu) { KULLANICI_USLUBU.tur = 'musteri'; DIS_USLUP.dis = true; } // U2-035 (K37): bağlantıyla açılan onay ekranı müşteri tarafıdır; nazik üslup
   const [tkr, setTkr] = useState('Kabul'); const [cek, setCek] = useState('');
   const [t, setT] = useState<OnayEkran | null>(null); const [hata, setHata] = useState(''); const [not, setNot] = useState(''); const [kutu, setKutu] = useState<Record<string, boolean>>({}); const [kod, setKod] = useState(''); const [son, setSon] = useState<{ durum: string; onayKodu: string } | null>(null);
@@ -356,12 +361,15 @@ export function OnayEkrani({ belirtec, gomulu, geri }: { belirtec: string; gomul
   useEffect(() => { if (!hazirlanan.length || t?.durum !== 'Bekliyor') return undefined; const z = setInterval(() => void istek<OnayEkran>(`/onay/${belirtec}`).then((y) => setT((o) => (o ? { ...o, belgeler: y.belgeler } : y))).catch(() => {}), 5000); return () => clearInterval(z); }, [hazirlanan.join('|'), t?.durum, belirtec]); // eslint-disable-line react-hooks/exhaustive-deps
   const kodIste = async (kanal: string) => { setHata(''); setNot(''); try { await istek(`/onay/${belirtec}/kod`, { kanal }); setNot(kanal === 'E-posta' ? 'Kod e-posta adresinize gönderilmiştir.' : `Kod ••${t?.telefonSonu ?? ''} ile biten telefonunuza gönderilmiştir.`); } catch (x) { setHata((x as Error).message); void istek<OnayEkran>(`/onay/${belirtec}`).then(setT).catch(() => {}); } };
   const karar = async () => { setHata(''); try { setSon(await istek<{ durum: string; onayKodu: string }>(`/onay/${belirtec}/karar`, { kod, kutular: kutu, form: t?.formTuru === 'Teslim Kararı' ? { teslimKarar: tkr, cekince: cek } : t?.formTuru === 'Yetkili Malik Seçimi' ? { malik: secMalik } : t?.formTuru ? beyanGovdesi(bey) ?? { mulkiyet: '' } : undefined })); } catch (x) { setHata((x as Error).message); } };
+  useEffect(() => { if (son) kararVerildi?.(); }, [son]); // eslint-disable-line react-hooks/exhaustive-deps
   const tumKutu = (t?.kutular ?? []).every((k) => !k.zorunlu || kutu[k.ad]);
   // DNT-129: yat sahibi teklifi portalda reddedebilir (önceden tek düğme vardı; ret yalnız ıslak imzayla girilebiliyordu). K-172: ret kesindir, dosya Müşteri Vazgeçti ile kapanışa gider.
   const teklifOnayi = ['ONY-23', 'ONY-25', 'ONY-26'].includes(t?.onyKod ?? ''); const [retTeyit, setRetTeyit] = useState(false);
   const reddet = async () => { setHata(''); try { setSon(await istek<{ durum: string; onayKodu: string }>(`/onay/${belirtec}/karar`, { kod, karar: 'Reddet', kutular: {} })); } catch (x) { setHata((x as Error).message); } };
   const icerik = !t ? (hata ? <div className="hata" role="alert">{hata}</div> : null) : son ? (
     <div className="ozet"><h2>{son.durum === 'Reddedildi' ? 'Kararınız Alınmıştır' : 'Onayınız Alınmıştır'}</h2><div>Onay Kodu: <b>{son.onayKodu}</b></div><div>Değerli onayınız için teşekkür ederiz.</div>{geri && <button className="btn" onClick={geri}>Ana Sayfaya Dön</button>}</div>
+  ) : t.durum === 'Onaylandı' || t.durum === 'Reddedildi' ? ( /* P-2 (KLC-1): verilmiş onaya geri dönülünce uyarı değil teşekkür görünümü */
+    <div className="ozet"><h2>{t.durum === 'Reddedildi' ? 'Kararınız Alınmıştır' : 'Onayınız Alınmıştır'}</h2>{t.dosyaNo && <Aciklama>{`Dosya No: ${ay(t.dosyaNo)}`}</Aciklama>}<div>{t.durum === 'Reddedildi' ? 'Kararınız için teşekkür ederiz.' : 'Değerli onayınız için teşekkür ederiz.'}</div>{geri && <button className="btn" onClick={geri}>Ana Sayfaya Dön</button>}</div>
   ) : t.durum !== 'Bekliyor' ? (
     <div className="ozet"><h2>{t.baslik}</h2><DurumSatiri tur="dikkat" bas={<>Bu onay artık açık değildir ({t.durum})</>} />{geri && <button className="btn" onClick={geri}>Ana Sayfaya Dön</button>}</div>
   ) : (
@@ -404,7 +412,7 @@ function AcilErisimKarti({ o, bitti }: { o: { kimlik: string; dosya_no: string |
   const sec = async (k: 'Onayla' | 'Reddet') => {
     setHata('');
     try {
-      const r = b ?? (await istek<{ belirtec: string }>(`/portal/onay/${o.kimlik}/ac`, {})).belirtec; setB(r);
+      const r = b ?? (await istek<{ belirtec?: string }>(`/portal/onay/${o.kimlik}/ac`, {})).belirtec; if (!r) { bitti(); return; } setB(r); // P-2 (KLC-1): karar verilmişse kart yenilenir
       const e = t ?? await istek<OnayEkran>(`/onay/${r}`); setT(e);
       await istek(`/onay/${r}/kod`, { kanal: 'SMS' }); setKarar(k); setNot(`Doğrulama kodu ••${e.telefonSonu ?? ''} ile biten telefonunuza gönderilmiştir.`);
     } catch (x) { setHata((x as Error).message); }

@@ -5,6 +5,7 @@ import { f5, geriTusu, telefon } from '../davranis.mjs';
 import { jpg } from '../dosyalar.mjs';
 import * as ui from '../ui.mjs';
 import * as H from './hasar_adimlari.mjs';
+import { bulunamadiDenetle } from './ekran_gezintisi.mjs';
 
 const teslim = (T, d) => T.q1(`SELECT durum FROM teslim_kaydi WHERE dosya_ref = $1 ORDER BY olusturma_zamani DESC LIMIT 1`, [d]);
 
@@ -41,8 +42,15 @@ export default {
       const p = await Y.gir('ys'); await ui.anaSayfa(p);
       await telefon(Y, 'yat sahibi ana sayfa (onay bekleyen)');
       await H.teslimOnayi(Y, T);
+      // P-2: tarayıcının geri ve ileri tuşuyla tamamlanmış onay ekranına dönülür; hata (404, "bulunamadı") değil "Onayınız Alınmıştır" görünmeli.
+      await p.goBack({ waitUntil: 'load' }).catch(() => null); await bekle(1500);
+      await p.goForward({ waitUntil: 'load' }).catch(() => null); await p.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {}); await bekle(1500);
+      await bulunamadiDenetle(Y, 'P-2 tamamlanmış onaya geri dönüş');
+      if (!(await ui.bekleVar(p.getByText(/Onayınız Alınmıştır|Onayınız alınmıştır/), 6000))) Y.bulgu('P-2: tamamlanmış onaya geri dönülünce "Onayınız Alınmıştır" görünümü çıkmadı', 'nazik "Onayınız alınmıştır" görünümü');
       await f5(Y, /Ana Sayfa|Dosyalarım|Hoş Geldiniz/, 'F5 (onaydan sonra)');
+      await bulunamadiDenetle(Y, 'P-2 onaydan sonra F5');
       await geriTusu(Y, 'Geri tuşu (onaydan sonra)');
+      await bulunamadiDenetle(Y, 'P-2 onaydan sonra geri tuşu');
     }, { bagimsiz: true });
   },
 };
