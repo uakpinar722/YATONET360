@@ -58,7 +58,10 @@ export function sigortaSirketiYollari(s: FastifyInstance, b: Baglam) {
   const yok = (y: FastifyReply) => y.code(404).send({ hata: 'Kayıt bulunamadı veya erişim yetkiniz yok.' });
   s.get('/sigorta-sirketleri', oturumlu, async (i, y) => {
     if (i.oturum!.grup !== 'LGM İç Rolü') return yok(y);
-    return (await b.db.query(`SELECT tsb_kodu, kisa_ad, tam_unvan, dayanak, mersis_teyit_tarihi, durum, kurumsal_posta FROM sigorta_sirketi ORDER BY durum, tam_unvan`)).rows;
+    const l = (await b.db.query(`SELECT tsb_kodu, kisa_ad, tam_unvan, dayanak, mersis_teyit_tarihi, durum, kurumsal_posta FROM sigorta_sirketi ORDER BY durum, tam_unvan`)).rows;
+    // U2-021 (K38): ?portal=1 ile YATONET 360 kullanıcısı olduğu hâlde şirket listesinde kayıtlı olmayan şirketler de döner (durum: "Listede Kayıtlı Değil"); ihbar ekranı notu bunu açıkça yazar.
+    if ((i.query as { portal?: string }).portal === '1') l.push(...(await b.db.query(`SELECT DISTINCT NULL::text tsb_kodu, s.sigortaci_adi kisa_ad, s.sigortaci_adi tam_unvan, NULL::text dayanak, NULL::date mersis_teyit_tarihi, 'Listede Kayıtlı Değil' durum, NULL::text kurumsal_posta FROM sigorta_kullanici s WHERE NOT EXISTS (SELECT 1 FROM sigorta_sirketi x WHERE lower(x.tam_unvan) = lower(s.sigortaci_adi) OR lower(x.kisa_ad) = lower(s.sigortaci_adi))`)).rows);
+    return l;
   });
   // YG-1558: yer listesi ana veriden "Yer Adı (İlçe, İl)" etiketiyle; birleştirilen mükerrer noktalar listelenmez.
   s.get('/yer-listesi', oturumlu, async (i, y) => {
