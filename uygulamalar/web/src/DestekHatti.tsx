@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { etkinDil } from './ceviri';
 import { Aciklama, ay } from './Aciklama';
 import { istek } from './api';
 import { Bolum } from './BolumAciklama';
@@ -17,7 +18,8 @@ export function DestekNumarasi({ t }: { t: string }) {
 }
 
 /** YG-1567: Destek Hattı düğmesi beyaz telefon simgesiyle; numara girilmeden düğme çıkmaz (numara uydurulmaz). */
-export function DestekHattiDugmesi({ dil = 'tr' }: { dil?: 'tr' | 'en' }) {
+/** K45 yürüyüşü: dil verilmezse etkin ekran dili (önceden hep 'tr'; İngilizce dış ana sayfada düğme "7/24 Destek Hattı" kalıyordu). Giriş ekranı kendi seçimini verir. */
+export function DestekHattiDugmesi({ dil = etkinDil() }: { dil?: 'tr' | 'en' }) {
   const [t, setT] = useState<string | null>(null);
   useEffect(() => { void destekHattiAl().then(setT); }, []);
   if (!t) return null;

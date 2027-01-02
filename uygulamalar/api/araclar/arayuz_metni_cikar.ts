@@ -58,6 +58,7 @@ export const ANA_SAYFA_BOLGELERI: { yer: 'web' | 'api'; dosya: string; capa: str
   { yer: 'web', dosya: 'tamamlanacak.ts', capa: '' }, { yer: 'web', dosya: 'TamamlanacakBilgiler.tsx', capa: '' },
   { yer: 'api', dosya: 'yetkili_malik.ts', capa: 'export async function malikYonlendirmeleri(' },
   { yer: 'web', dosya: 'Portal.tsx', capa: 'export function YatSahibiAna(' }, // yat sahibi, temsilci, kurumsal müşteri
+  { yer: 'web', dosya: 'Ticari.tsx', capa: 'const firmaIeDurumu =' }, // K45 yürüyüşü: İşlerim durum rozeti ("Keşif Sürüyor")
   { yer: 'web', dosya: 'Ticari.tsx', capa: 'export function firmaBekleyenCumlesi(' }, { yer: 'web', dosya: 'Ticari.tsx', capa: 'export function FirmaAna(' }, // çözüm ortağı (firma)
   { yer: 'web', dosya: 'Ticari.tsx', capa: 'export function SigortaAna(' }, { yer: 'web', dosya: 'Ticari.tsx', capa: 'export function MuhasebeAna(' },
   { yer: 'web', dosya: 'Eksper.tsx', capa: 'export function EksperAna(' }, { yer: 'web', dosya: 'Portallar.tsx', capa: 'export function TesisAna(' },
