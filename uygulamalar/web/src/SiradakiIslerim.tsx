@@ -61,10 +61,10 @@ export function SiradakiIslerim({ l, id, ek, ilkAcik = true, acil = [] }: { l: S
     <ul className="si-liste" aria-label="Sıradaki İşlerim">
       <li className="si-satir si-baslik" aria-hidden="true"><span>Tür</span><span>Dosya ve İş</span><span>Son Tarih</span><span /></li>
       {acil.map((x) => { const dar = telefon && !acilAcik.has(x.anahtar);
-        return <li key={x.anahtar} className={`si-satir si-acil-satir${x.anahtar === ilkAcil ? ' si-sirada' : ''}${dar ? ' si-acil-dar' : ''}`} hidden={x.n === 0} data-tur="Acil">
+        return <li key={x.anahtar} className={['si-satir', 'si-acil-satir', x.anahtar === ilkAcil && 'si-sirada', dar && 'si-acil-dar'].filter(Boolean).join(' ')} hidden={x.n === 0} data-tur="Acil">
         <span className="si-tur"><em className="rozet kirmizi">Acil</em></span>
         <div className="si-icerik si-acil-icerik">{x.anahtar === ilkAcil && <span className="si-et">Sıradaki İş</span>}{x.el}</div>
-        {telefon && <button type="button" className={`btn2 kucuk birincil si-acil-ac${dar ? '' : ' cerceve'}`} aria-expanded={!dar} onClick={() => setAcilAcik((s) => { const y = new Set(s); if (y.has(x.anahtar)) y.delete(x.anahtar); else y.add(x.anahtar); return y; })}>{dar ? 'Aç' : 'Kapat'}</button>}
+        {telefon && <button type="button" className={['btn2 kucuk birincil si-acil-ac', !dar && 'cerceve'].filter(Boolean).join(' ')} aria-expanded={!dar} onClick={() => setAcilAcik((s) => { const y = new Set(s); if (y.has(x.anahtar)) y.delete(x.anahtar); else y.add(x.anahtar); return y; })}>{dar ? 'Aç' : 'Kapat'}</button>}
       </li>; })}
       {gorunen.map((x, n) => { const a = acik.has(x.anahtar);
         return <li key={x.anahtar} id={`si-${x.anahtar}`} className={`si-satir${n === 0 && !acilVar ? ' si-sirada' : ''}${a ? ' si-acik' : ''}`} data-tur={x.tur}>
