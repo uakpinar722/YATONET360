@@ -16,7 +16,14 @@ import { etkinDil, type Dil } from './ceviri';
 export interface DisIs { anahtar: string; dosyaNo?: string | null; yat?: string | null; beklenen: string; dugme: string; tikla: () => void; acil?: boolean; yalin?: boolean }
 
 /** yalin: beklenen tam bir rica cümlesidir (çözüm ortağı dili); "Sizden beklenen:" öneki yazılmaz. */
-const isMetni = (x: DisIs) => (x.dosyaNo ? `${dosyaEt(x.dosyaNo, x.yat)} · ${x.yalin ? '' : 'Sizden beklenen: '}${x.beklenen}` : x.beklenen);
+/**
+ * ÇEV-2 A (K44, karar 130): dosya no (yat adı), "Sizden beklenen:" öneki ve beklenen cümle ayrı metin düğümleridir; İngilizce ekranda çevirici beklenen cümleyi
+ * kalıbıyla çevirir (tek düğümde dosya öneki kalıbı bozuyor, cümle Türkçe kalıyordu). İngilizcede beklenen cümle numara kırılmasına bölünmez (kalıp eşleşsin). Türkçe görünüm aynı.
+ */
+const IsMetni = ({ x }: { x: DisIs }) => {
+  const b = etkinDil() === 'en' ? x.beklenen : noBolme(x.beklenen);
+  return x.dosyaNo ? <>{noBolme(`${dosyaEt(x.dosyaNo, x.yat)} · `)}{x.yalin ? null : <>{'Sizden beklenen:'}{' '}</>}{b}</> : <>{b}</>;
+};
 
 /** K28: saatin okunuşuna göre yönelme eki (10:40'a, 12:00'ye, 09:30'a). */
 const SAYI_EKI: Record<number, string> = { 0: 'a', 1: 'e', 2: 'ye', 3: 'e', 4: 'e', 5: 'e', 6: 'ya', 7: 'ye', 8: 'e', 9: 'a', 10: 'a', 20: 'ye', 30: 'a', 40: 'a', 50: 'ye' };
@@ -36,12 +43,12 @@ export function SiradakiIsiniz({ isler, bos, ek, baslik = 'Sıradaki İşiniz', 
   return <section className="dis-bolum dis-sirada" aria-label={baslik}>
     <Bolum b={baslik} sinif="sirada-baslik" />
     {ilk ? <div className={`sirada dis-sirada-kart${ilk.acil ? ' sirada-acil' : ''}`} role="status">
-      <p className="sirada-metin">{noBolme(isMetni(ilk))}</p>
+      <p className="sirada-metin"><IsMetni x={ilk} /></p>
       <button type="button" className="btn birincil sirada-dugme" onClick={ilk.tikla}>{ilk.dugme}</button>
     </div> : <div className="sirada sirada-bos dis-sirada-kart" role="status"><p className="sirada-metin">{bos}</p>{bosDugme && <button type="button" className="btn birincil sirada-dugme" onClick={bosDugme.tikla}>{bosDugme.ad}</button>}</div>}
     {/* U2-039 (K37): ekranda tek büyük Sıradaki İşiniz kartı; diğer işler altında sayılı ve kapalı satırda (ikiden çoksa), açılınca liste. Acil iş varsa açık gelir. */}
     {kalan.length > 0 && <details className="katla dis-diger-isler" open={kalan.length <= 2 || kalan.some((x) => x.acil)}><summary><span className="kt-ad">Sıradaki Diğer İşleriniz</span><em className="rozet gri">{kalan.length}</em></summary><ul className="dis-is-liste">{kalan.map((x) => <li key={x.anahtar} className={x.acil ? 'dis-is-acil' : undefined}>
-      <span className="dis-is-metin">{noBolme(isMetni(x))}</span>
+      <span className="dis-is-metin"><IsMetni x={x} /></span>
       <button type="button" className="btn2 kucuk birincil cerceve" onClick={x.tikla}>{x.dugme}</button></li>)}</ul></details>}
     {ek}
   </section>;

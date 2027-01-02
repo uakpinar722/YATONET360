@@ -1,3 +1,4 @@
+import { yerel } from './ceviri';
 import { EksikSatiri, KULLANICI_USLUBU } from './Eksik';
 import { IndirmeIzgara } from './Indirme';
 import { DIS_USLUP, DurumSatiri, SonucSatiri, hataIletisi } from './DurumSatiri';
@@ -78,7 +79,7 @@ export function YatSahibiAna({ ben, yalnizDosyalar = false }: { ben: Ben; yalniz
   // Sıradaki İşiniz: aciliyet sırası acil erişim izni, onaylar, dosyada sizden beklenen iş (sunucu yazar).
   const isler: DisIs[] = [
     ...acilOnaylar.map((o) => ({ anahtar: o.kimlik, dosyaNo: o.dosya_no, yat: o.yat_adi, acil: true, beklenen: 'yatınıza erişim ve kurtarma için izninizi rica ediyoruz.', dugme: 'İzni İncele', tikla: () => bolumeGit('acil-erisim') })),
-    ...onaylar.map((o) => ({ anahtar: o.kimlik, dosyaNo: o.dosya_no, yat: o.yat_adi, beklenen: `${o.belge_adi} için onayınızı rica ediyoruz.`, dugme: 'İncele ve Onayla', tikla: () => ac(o.kimlik) })),
+    ...onaylar.map((o) => ({ anahtar: o.kimlik, dosyaNo: o.dosya_no, yat: o.yat_adi, beklenen: `${yerel(o.belge_adi)} için onayınızı rica ediyoruz.`, dugme: 'İncele ve Onayla', tikla: () => ac(o.kimlik) })),
     ...acikDosyalar.filter((k) => k.sizdenBeklenen && !onaylar.some((o) => o.dosya_no === k.dosyaNo)).map(/* K35 (U1-068): bekleyen onayı olan dosya ikinci satır olarak yazılmaz; tek iş, tek satır */(k) => ({ anahtar: `d-${k.kimlik}`, dosyaNo: k.dosyaNo, yat: k.yat, beklenen: k.sizdenBeklenen!, dugme: 'Dosyayı Aç', tikla: () => setAcik(k.kimlik) })),
   ];
   const satir = (k: Kart): DisSatir => ({ anahtar: k.kimlik, dosyaNo: k.dosyaNo, yat: k.yat, durum: k.durum, renk: renkSinifi(k.renk), cumle: k.sonrakiAdim ?? null, ac: () => setAcik(k.kimlik) });
