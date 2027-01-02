@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Ben } from './api';
 import { dosyaEt } from './bicim';
+import { isEmriAdli } from './Yazim';
 import { disAc, ihbaraGit, konumaGit } from './DosyaBag';
 import { KART_HEDEFI } from './kartHedefleri';
 import { kartiGoster } from './Bugun';
@@ -20,7 +21,7 @@ const YOKLAMA_MS = 20_000;
 const GORUNEN = 3;
 const DEPO = 'yatonet_is_bildirim_kapali';
 /** Başlıktaki dosya numarası ayrı satırda yazıldığından başlıktan çıkarılır ("LGM-2026-11-0002 · Keşif İş Emri Onayı" → "Keşif İş Emri Onayı"). */
-const isAdi = (b: string) => b.replace(/^LGM-\d{4}-\d{2}-\d{4}(\s*\([^)]*\))?\s*·\s*/, '').trim() || b;
+const isAdi = (b0: string) => { const b = isEmriAdli(b0); return b.replace(/^LGM-\d{4}-\d{2}-\d{4}(\s*\([^)]*\))?\s*·\s*/, '').trim() || b; }; // İŞE-1: iş emri eki yerine tür adı
 const kime = (g: Gonderilen) => (g.kisi ? `${g.rol} (${g.kisi})` : g.rol);
 
 const kapaliOku = (): string[] => { try { const l = JSON.parse(localStorage.getItem(DEPO) ?? '[]') as unknown; return Array.isArray(l) ? l.filter((x): x is string => typeof x === 'string') : []; } catch { return []; } };

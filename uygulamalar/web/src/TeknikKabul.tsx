@@ -6,6 +6,7 @@ import { Bos } from './Bos';
 import { KontrolListeleri } from './KontrolListeleri';
 import { Blok } from './SiradakiAdim';
 import { belgeYukle } from './Kalite';
+import { isEmriAdi } from './Yazim';
 
 /**
  * F4 (CEO 26.12.2026, GNL-1): Teknik Kabul. Kontrol listesi ve nihai kabul ayrı adım değildir; teknik kabul adımına katılır.
@@ -70,7 +71,7 @@ export function TeknikKabul({ id, yenile }: { id: string; yenile: () => unknown 
       ? <KontrolListeleri dosya={id} oneri={listeVar ? null : v.onerilenListe ?? null} kayitlar={v.kontrolListeleri.map((x) => ({ kimlik: x.kimlik, kayit_no: x.kayitNo, kontrol_listesi: x.kod, statu: x.statu }))} yap={async (f, t) => { await yap(f, t); }} />
       : !listeVar && !v.nihaiKabul && <Bos m="Kontrol listesi henüz açılmadı." adim="Firma işi bitirince Teknik Uzman bu ekranda kontrol listesini açar ve doldurur." />}
     {v.kabulVerir && bekleyen.map((e) => <div key={e.kimlik} className="soru">
-      <span>{e.is_emri_no} · Firma işi bitirdi</span>
+      <span>{isEmriAdi(e.is_emri_no) /* İŞE-1 */} · Firma işi bitirdi</span>
       {v.garanti.tanimli && <><label htmlFor={`tk-gk-${e.kimlik}`}>Garanti Kaynağı</label><select id={`tk-gk-${e.kimlik}`} value={kaynak} onChange={(x) => setKaynak(x.target.value)}>{GARANTI_KAYNAGI.map((k) => <option key={k}>{k}</option>)}</select></>}
       {!listeVar && v.onerilenListe && <Aciklama>{`Kontrol listesi: ${ay(klAd[v.onerilenListe] ?? 'Teknik Branş Kontrol Listesi')} (işin branşına göre önerildi). Başka liste gerekiyorsa yukarıdan seçip açabilirsiniz.`}</Aciklama>}
       <label className="kutu"><input type="checkbox" checked={tumuEvet} onChange={(x) => setTumuEvet(x.target.checked)} /><span>Tüm maddeler Evet (istisnaları listede tek tek değiştiriniz)</span></label>

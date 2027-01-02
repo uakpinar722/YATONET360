@@ -26,6 +26,7 @@ import { KapaliBolum, bolumeGit } from './SiradakiAdim';
 import { DestekBolumu, DigerBolum, DisAnaKabi, DosyaListesi, SiradakiIsiniz, kadar, type DisIs, type DisSatir } from './DisAna';
 import { AcilDugmesi } from './Portal';
 import { konumaGit } from './DosyaBag';
+import { isEmriAdli } from './Yazim';
 
 // EKS-3: Blok ortak bileşendir (SiradakiAdim.tsx); dosya ayrıntısında kapalı açılır kutu olur, başka yerde eskisi gibi başlık ve kutudur.
 const tarih = (s: string | null) => (s ? s.split('-').reverse().join('.') : '—');
@@ -183,7 +184,7 @@ export function GunlukSayfasi() {
       <h1>Günlük Kayıt</h1><Mesaj />
       {v && <>
         {/* T3-133: önceki günlerden açık kalan kayıt "Tamamla ve Kapat" ile kendi tarihinde kapatılır; bugünün açık kaydı aşağıdaki tabloda. */}
-        {eskiAcik.length > 0 && <Blok baslik="Kapatılmamış Günlük Kayıtlar">{eskiAcik.map((x) => <div key={x.kimlik} className="uyari">⚠ {x.is_emri_no} · {tarih(x.tarih)} <button className="btn2 kucuk birincil" onClick={() => { setSec(''); setEski(x); }}>Tamamla ve Kapat</button></div>)}</Blok>}
+        {eskiAcik.length > 0 && <Blok baslik="Kapatılmamış Günlük Kayıtlar">{eskiAcik.map((x) => <div key={x.kimlik} className="uyari">⚠ {isEmriAdli(x.is_emri_no) /* İŞE-1 */} · {tarih(x.tarih)} <button className="btn2 kucuk birincil" onClick={() => { setSec(''); setEski(x); }}>Tamamla ve Kapat</button></div>)}</Blok>}
         {eski && eskiAcik.some((x) => x.kimlik === eski.kimlik) && <GunlukKayit key={eski.kimlik} isEmri={eski.is_emri} tarih={eski.tarih} ilk={eski} yap={yap} />}
         <Blok baslik="Aktif İş Emirleri">
           {/* S2-044, S1-052 (K27): ana ekrandaki İşlerim ile aynı iş emirleri; henüz başlamamış olanlar "İş Başlayınca" rozetiyle listelenir. */}

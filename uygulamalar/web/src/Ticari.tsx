@@ -16,6 +16,7 @@ import { Bos } from './Bos';
 import { AcilSonucFirma } from './AcilSonuc';
 import { AD } from './AlanDeger';
 import { EksikSatiri, ilkEksigeGit } from './Eksik';
+import { isEmriAdi, isEmriAdli, isEmriTurAdi } from './Yazim';
 import { PdfBag } from './PdfBag';
 import { BolgeGorunumu } from './HasarBolgesi';
 import { NedenMetinleri } from './Neden';
@@ -850,14 +851,14 @@ interface FirmaBekleyen { tur: string; baslik: string; isEmri: string | null; so
 export function firmaBekleyenCumlesi(x: FirmaBekleyen): string {
   const son = x.son ? ` ${kadar(x.son)}` : '';
   switch (x.tur) {
-    case 'Acil İş Emri': return x.ek === 'Kabul Bekliyor' ? `${x.isEmriNo ?? x.baslik} acil iş emrine yanıtınızı${son} iletmenizi rica ederiz.` : `${x.isEmriNo ?? x.baslik} acil iş emri önceliklidir; ilerlemeyi güncel tutmanızı rica ederiz.`;
+    case 'Acil İş Emri': return x.ek === 'Kabul Bekliyor' ? `Acil iş emrine yanıtınızı${son} iletmenizi rica ederiz.` : 'Acil iş emri önceliklidir; ilerlemeyi güncel tutmanızı rica ederiz.'; // İŞE-1: dosya no ve yat satırda yazar
     case 'Teknik Rapor ve Fiyat Teklifi': return `Teknik rapor ve fiyat teklifinizi${son} göndermenizi rica ederiz.`;
     case 'Teknik Rapor ve Fiyat Teklifi (Düzeltme)': return 'İade edilen teknik rapor ve fiyat teklifinizi düzelterek yeniden göndermenizi rica ederiz.';
     case 'Firma Fiyat Teklifi': return `Fiyat teklifinizi${son} göndermenizi rica ederiz.`;
     case 'Uygunsuzluk Yanıtı': return `${x.ek ?? x.baslik} uygunsuzluk kaydına yanıtınızı${son} iletmenizi rica ederiz.`;
     case 'Kapatılmamış Günlük Kayıt': return x.tarih ? `${x.tarih} günlük kaydını kapatmanızı rica ederiz.` : `${x.baslik} günlük kaydını kapatmanızı rica ederiz.`;
     case 'Fatura Bilgisi': return `${x.ek ?? x.baslik} hakedişi için fatura bilgisini girmenizi rica ederiz.`;
-    default: return `${x.tur}: ${x.baslik}${x.son ? ` (${kadar(x.son)})` : ''}.`;
+    default: return `${x.tur}: ${isEmriAdli(x.baslik)}${x.son ? ` (${kadar(x.son)})` : ''}.`;
   }
 }
 
@@ -887,7 +888,7 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
   const sirala = (x: IsEmri[]) => x.slice().sort((x, y) => (x.anaIsEmriNo ?? x.isEmriNo).localeCompare(y.anaIsEmriNo ?? y.isEmriNo, 'tr') || Number(Boolean(x.anaIsEmriNo)) - Number(Boolean(y.anaIsEmriNo)) || x.isEmriNo.localeCompare(y.isEmriNo, 'tr'));
   const kapali = (e: IsEmri) => KAPALI_IE.includes(e.statu) && !e.hakedisBekliyor; /* T3-130: nihai hakedişi bekleyen tamamlanan iş emri açık listede kalır */ const acikIe = sirala(l.filter((e) => !kapali(e))); const kapaliIe = sirala(l.filter(kapali));
   const isEmriAc = (id: string) => void istek<FirmaAyrinti>(`/firma-portal/is-emri/${id}`).then(setAcik).catch((e) => yap(() => Promise.reject(e)));
-  const tablo = (x: IsEmri[]) => <div className="tablo"><STablo className="kartli"><thead><tr><th>İş Emri</th><th>Yat</th><th>Durum</th><th /></tr></thead><tbody>{x.map((e) => <tr key={e.kimlik} className={e.oncelik === 'Kritik' ? 'hata' : undefined}><td data-ad="İş Emri">{e.anaIsEmriNo ? `↳ ${e.isEmriNo} (Ana: ${e.anaIsEmriNo})` : e.isEmriNo}</td><td data-ad="Yat">{e.yat}</td><td data-ad="Durum">{e.statu}</td><td data-ad="İşlem"><button className="btn2 kucuk birincil" onClick={() => isEmriAc(e.kimlik)}>Aç</button></td></tr>)}</tbody></STablo></div>;
+  const tablo = (x: IsEmri[]) => <div className="tablo"><STablo className="kartli"><thead><tr><th>İş Emri</th><th>Yat</th><th>Durum</th><th /></tr></thead><tbody>{x.map((e) => <tr key={e.kimlik} className={e.oncelik === 'Kritik' ? 'hata' : undefined}><td data-ad="İş Emri">{e.anaIsEmriNo ? `↳ ${isEmriAdi(e.isEmriNo)} (Ana: ${isEmriAdi(e.anaIsEmriNo)})` : isEmriAdi(e.isEmriNo) /* İŞE-1: yat ayrı sütunda */}</td><td data-ad="Yat">{e.yat}</td><td data-ad="Durum">{e.statu}</td><td data-ad="İşlem"><button className="btn2 kucuk birincil" onClick={() => isEmriAc(e.kimlik)}>Aç</button></td></tr>)}</tbody></STablo></div>;
   if (acik) {
     // EKS-7 (CEO 19.12.2026): iş emri ayrıntısı tek sayfada ~17 kutu yerine adım adım: Yanıt → İlerleme ve Fotoğraf → Rapor → Hakediş.
     // Her kutunun görünme koşulu (statü ve iş emri türü) aynen korunur; yalnız ilgili adımın içine taşınır. Uymayan adım gösterilmez.
@@ -1001,7 +1002,7 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
     return (
       <>
         {/* CEO 30.12.2026: İş Emirleri sayfasında üstteki Geri bu ayrıntıyı kapatır; yinelenen düğme yalnız Ana Sayfada (Geri yokken) kalır */}
-        {/* K27: ana ekrana dönüş ve başlık aynı satırda; başlık dosya no (yat adı) ve iş emri no */}<div className="geri-baslik">{bolum === 'ana' && <button className="btn2 kucuk gezinme" onClick={() => { setAcik(null); void yukle(); window.scrollTo({ top: 0 }); }}>← Ana Sayfa</button>}<h1>{dosyaEt(acik.dosyaNo, acik.yat)} · {acik.isEmriNo}</h1></div><Mesaj />
+        {/* K27: ana ekrana dönüş ve başlık aynı satırda; başlık dosya no (yat adı) ve iş emri no */}<div className="geri-baslik">{bolum === 'ana' && <button className="btn2 kucuk gezinme" onClick={() => { setAcik(null); void yukle(); window.scrollTo({ top: 0 }); }}>← Ana Sayfa</button>}<h1>{dosyaEt(acik.dosyaNo, acik.yat)} · {isEmriAdi(acik.isEmriNo) /* İŞE-1 */}</h1></div><Mesaj />
         {acik.anaIsEmriNo && <Aciklama>{`Bağlı Olduğu İş Emri: ${ay(acik.anaIsEmriNo)}`}</Aciklama>}
         {/* OND-03: firma iş emrinden dosyanın yazışmasına tek bağlantı (soru, gecikme açıklaması, durdurulan iş) */}<div className="dugmeler"><button type="button" className="btn2 kucuk birincil" onClick={() => { try { sessionStorage.setItem(YAZISMA_DOSYA, acik.dosya); } catch { /* depo kapalı */ } window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'mesaj' })); }}>Dosya Yazışması (LGM'ye Yaz)</button></div>
         <div className="ozet">{/* S1-054 (K27): alan ve değer satırları; bedel girilmemişse (0) yazılmaz (S2-046) */}<AD et="Yat">{acik.yat}{acik.yatTuru ? ` · ${acik.yatTuru}` : ''}</AD><AD et="Yer">{acik.yer}</AD><AD et="Durum">{/* U2-018 (K37, U1-053): keşif iş emrinde başlıkta da "Keşif Sürüyor" yazılır (liste satırıyla aynı) */}<em className={`rozet ${durumRenk(acik.statu)}`}>{acik.tur === 'KN' && ['Başlangıç Kontrolünde', 'Aktif'].includes(acik.statu) ? 'Keşif Sürüyor' : acik.statu}</em></AD>{Number(acik.bedel ?? 0) > 0 && <AD et="Bedel">{eur(acik.bedel)}</AD>}{(acik.kapsam ?? '').trim().length > 2 && <AD et="Kapsam">{acik.kapsam}</AD>}{acik.yanitSon && acik.statu === 'Kabul Bekliyor' && <AD et="Yanıt Son Tarihi">{saat(acik.yanitSon)}</AD>}{acik.bitis && <AD et="Hedef Bitiş">{saat(acik.bitis)}</AD>}</div>
@@ -1024,11 +1025,11 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
   const isler: DisIs[] = [
     ...ac.map((c) => ({ anahtar: `ac-${c.kimlik}`, acil: true, beklenen: `Acil görev çağrısına (${c.cagri_no}) yanıtınızı rica ederiz: ${c.olay_turu} · ${c.konum}.`, dugme: 'Çağrıyı Yanıtla', tikla: () => bolumeGit('acil-cagri') })),
     ...bek.map((x, n) => ({ anahtar: `bk-${n}`, acil: x.acil, dosyaNo: x.dosyaNo, yat: x.yat, yalin: true, beklenen: firmaBekleyenCumlesi(x), dugme: x.isEmri ? 'İş Emrini Aç' : 'İşleme Git', tikla: () => (x.isEmri ? isEmriAc(x.isEmri) : bolumeGit('firma-bekleyen')) })),
-    ...acikIe.filter((e) => e.statu === 'Kabul Bekliyor' && !bekIsEmri.has(e.kimlik)).map((e) => ({ anahtar: `ie-${e.kimlik}`, acil: e.oncelik === 'Kritik', dosyaNo: e.dosyaNo, yat: e.yat, yalin: true, beklenen: e.kesifsizIzin ? `${e.isEmriNo} için keşif yapılmadan Teknik Rapor ve Fiyat Teklifinizi göndermenizi rica ederiz.` /* Y-05 (K38) */ : `${e.isEmriNo} iş emrine yanıtınızı (kabul veya çekince) iletmenizi rica ederiz.`, dugme: 'İş Emrini Aç', tikla: () => isEmriAc(e.kimlik) })),
+    ...acikIe.filter((e) => e.statu === 'Kabul Bekliyor' && !bekIsEmri.has(e.kimlik)).map((e) => ({ anahtar: `ie-${e.kimlik}`, acil: e.oncelik === 'Kritik', dosyaNo: e.dosyaNo, yat: e.yat, yalin: true, beklenen: e.kesifsizIzin ? 'Keşif yapılmadan Teknik Rapor ve Fiyat Teklifinizi göndermenizi rica ederiz.' /* Y-05 (K38); İŞE-1: dosya no ve yat satırda */ : `${isEmriTurAdi(e.isEmriNo) ?? 'Bu'} iş emrine yanıtınızı (kabul veya çekince) iletmenizi rica ederiz.`, dugme: 'İş Emrini Aç', tikla: () => isEmriAc(e.kimlik) })),
     // K28: İşlerim'de "Hakedişinizi göndermenizi rica ederiz" yazan her iş Sıradaki İşiniz'de de görünür (bekleyen iş iki yerde tutarlı).
-    ...acikIe.filter((e) => e.hakedisBekliyor && !bek.some((x) => x.isEmri === e.kimlik && x.tur === 'Fatura Bilgisi')).map((e) => ({ anahtar: `hk-${e.kimlik}`, dosyaNo: e.dosyaNo, yat: e.yat, yalin: true, beklenen: `${e.isEmriNo} iş emri tamamlandı; hakedişinizi göndermenizi rica ederiz.`, dugme: 'Hakedişi Gönder', tikla: () => isEmriAc(e.kimlik) })),
+    ...acikIe.filter((e) => e.hakedisBekliyor && !bek.some((x) => x.isEmri === e.kimlik && x.tur === 'Fatura Bilgisi')).map((e) => ({ anahtar: `hk-${e.kimlik}`, dosyaNo: e.dosyaNo, yat: e.yat, yalin: true, beklenen: `${isEmriTurAdi(e.isEmriNo) ?? 'Bu'} iş emri tamamlandı; hakedişinizi göndermenizi rica ederiz.`, dugme: 'Hakedişi Gönder', tikla: () => isEmriAc(e.kimlik) })),
     // K35: devam eden iş de Sıradaki İşiniz'de görünür (İşlerim'de aramak gerekmez).
-    ...acikIe.filter((e) => e.statu === 'Aktif' && !e.hakedisBekliyor && !bekIsEmri.has(e.kimlik)).map((e) => ({ anahtar: `ak-${e.kimlik}`, dosyaNo: e.dosyaNo, yat: e.yat, yalin: true, beklenen: `${e.isEmriNo} iş emrinde ilerlemenizi girip iş bitince İş Tamamlandı demenizi rica ederiz.`, dugme: 'İş Emrini Aç', tikla: () => isEmriAc(e.kimlik) })),
+    ...acikIe.filter((e) => e.statu === 'Aktif' && !e.hakedisBekliyor && !bekIsEmri.has(e.kimlik)).map((e) => ({ anahtar: `ak-${e.kimlik}`, dosyaNo: e.dosyaNo, yat: e.yat, yalin: true, beklenen: `${isEmriTurAdi(e.isEmriNo) ?? 'Bu'} iş emrinde ilerlemenizi girip iş bitince İş Tamamlandı demenizi rica ederiz.`, dugme: 'İş Emrini Aç', tikla: () => isEmriAc(e.kimlik) })),
     ...(rehber ? [{ anahtar: 'rehber', beklenen: 'Portal rehberini okuyup onaylamanızı rica ederiz.', dugme: 'Rehberi Aç', tikla: () => setRehberAcik(true) }] : []),
   ];
   // K35-Y5 (U1-055): en acil iş üstte; sonra yanıt bekleyen yeni iş emirleri, fatura ve hakediş, en sonda diğer bekleyen işler (günlük kaydı vb.). Sıra kararlıdır.
@@ -1038,7 +1039,7 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
   const SON_DURUM: Record<string, string> = { 'Kabul Bekliyor': 'Yanıtınızı (kabul veya çekince) rica ederiz.', 'Çekinceli': 'Çekinceniz LGM tarafından değerlendiriliyor; sonuç size bildirilecektir.', 'Başlangıç Kontrolünde': 'İşe başlama kontrolü sürüyor; iş başlayınca size bildirilecektir.', 'Aktif': 'İş devam ediyor; ilerleme ve günlük kayıtlar bu iş emrinden girilir.', 'Durduruldu': 'İş durduruldu; karar size bildirilecektir.' };
   const kesifSurer = (e: IsEmri) => e.tur === 'KN' && e.statu === 'Başlangıç Kontrolünde'; // K35 (U1-031): keşif iş emrinde bu durum "Keşif Sürüyor" diye yazılır
   const sonDurum = (e: IsEmri) => (e.hakedisBekliyor ? 'Hakedişinizi göndermenizi rica ederiz.' : e.kesifsizIzin ? 'Keşif yapılmadan Teknik Rapor ve Fiyat Teklifinizi göndermenizi rica ederiz.' /* Y-05 (K38) */ : kesifSurer(e) ? 'Keşfi yapıp Teknik Rapor ve Fiyat Teklifinizi göndermenizi rica ederiz.' : SON_DURUM[e.statu] ?? null);
-  const satirlar = (x: IsEmri[]): DisSatir[] => x.map((e) => ({ anahtar: e.kimlik, dosyaNo: e.dosyaNo, yat: e.yat, ust: [`İş Emri: ${e.isEmriNo}`, e.anaIsEmriNo ? `Ana İş Emri: ${e.anaIsEmriNo}` : null, e.oncelik === 'Kritik' ? 'Kritik Öncelik' : null].filter(Boolean).join(' · '), durum: kesifSurer(e) ? 'Keşif Sürüyor' : e.kesifsizIzin ? 'Teklif Bekleniyor' /* Y-05 (K38) */ : e.statu, renk: e.oncelik === 'Kritik' ? 'kirmizi' : durumRenk(e.statu), cumle: sonDurum(e), ac: () => isEmriAc(e.kimlik) }));
+  const satirlar = (x: IsEmri[]): DisSatir[] => x.map((e) => ({ anahtar: e.kimlik, dosyaNo: e.dosyaNo, yat: e.yat, ust: [isEmriAdi(e.isEmriNo), e.anaIsEmriNo ? `Ana İş Emri: ${isEmriAdi(e.anaIsEmriNo)}` : null, e.oncelik === 'Kritik' ? 'Kritik Öncelik' : null].filter(Boolean).join(' · '), durum: kesifSurer(e) ? 'Keşif Sürüyor' : e.kesifsizIzin ? 'Teklif Bekleniyor' /* Y-05 (K38) */ : e.statu, renk: e.oncelik === 'Kritik' ? 'kirmizi' : durumRenk(e.statu), cumle: sonDurum(e), ac: () => isEmriAc(e.kimlik) }));
   const kapaliKutu = kapaliIe.length > 0 && <details><summary>Tamamlanan ve Kapanan İş Emirleri ({kapaliIe.length})</summary><Talimat b="Kapanan İş Emirleri" />{tablo(kapaliIe)}</details>;
   if (bolum === 'isemri') return <div className="dis-ana"><h1>İşlerim</h1><Mesaj /><FirmaArama />
     <DosyaListesi baslik="İşlerim" satirlar={satirlar(acikIe)} bos="Açık iş emriniz bulunmamaktadır. LGM size iş emri gönderdiğinde burada görünür ve bildirim alırsınız." alt={kapaliKutu} /></div>;
@@ -1514,7 +1515,7 @@ function IsEmriKarti({ e, ana, saha, iz, kapat, children }: { e: Kayitlar['isEmi
   const ozet = [ana && `Bağlı Olduğu İş Emri: ${ana}`, e.paket_statusu && `${e.is_emri_turu === 'KN' ? 'Keşif Paketi' : 'İş Paketi'}: ${paketEtiketi(e.statu, e.paket_statusu)}`, e.firma_yaniti && `Firma Yanıtı: ${e.firma_yaniti}` /* YG-889 */, e.namina && `Namına: ${e.namina}` /* YG-323 */, limit].filter(Boolean) as string[];
   const ac = (p: 'saha' | 'iz') => setPanel(panel === p ? '' : p);
   return <div className="ie-kart">
-    <div className="ie-bas"><span className="ie-kimlik"><b>{e.is_emri_no}</b>{e.firma ? <> · {e.firma}</> : null}</span><span className="ie-statu"><em className={`rozet ${durumRenk(e.statu)}`}>{e.statu}</em>{onaydaMi(e.statu) && <OnayBekleyen kimlik={e.kimlik} />}</span></div>
+    <div className="ie-bas"><span className="ie-kimlik"><b title={e.is_emri_no}>{isEmriAdi(e.is_emri_no) /* İŞE-1: numara ipucunda */}</b>{e.firma ? <> · {e.firma}</> : null}</span><span className="ie-statu"><em className={`rozet ${durumRenk(e.statu)}`}>{e.statu}</em>{onaydaMi(e.statu) && <OnayBekleyen kimlik={e.kimlik} />}</span></div>
     {ozet.length > 0 && <div className="ie-ozet">{ozet.join(' · ')}</div>}
     <div className="ie-islemler">{children}</div>
     {(saha || iz || kapat) && <div className="dugmeler sag ie-dugmeler">

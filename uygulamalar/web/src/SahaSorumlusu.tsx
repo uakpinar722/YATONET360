@@ -11,6 +11,7 @@ import { Bolum, Talimat } from './BolumAciklama';
 import { SiradakiAdim } from './SiradakiAdim';
 import { STablo, durumRenk } from './SiraliTablo';
 import { SonTarih } from './SonTarih';
+import { isEmriAdi } from './Yazim';
 
 type V = {
   sahalar: { kimlik: string; dosya_no: string; yat_adi: string; durdu: boolean; koordinasyon: boolean }[]; sahaSiniri: number;
@@ -66,14 +67,14 @@ export function SahaSorumlusu() {
 
     {sekme === 'Saha Günlüğü' && <>
       {v.gunluk.length ? <div className="tablo"><STablo className="kartli"><thead><tr><th>Dosya</th><th>İş Emri</th><th className="sut-dar">Durum</th><th>Eksik</th><th>İşlem</th></tr></thead>
-        <tbody>{v.gunluk.map((x) => <tr key={x.isEmri}><td data-ad="Dosya"><b>{dosyaEt(x.dosyaNo, x.yat)}</b></td><td data-ad="İş Emri">{x.isEmriNo}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${x.durum === 'Kapatıldı' ? 'gri' : durumRenk(x.durum)}`}>{x.durum}</em></td><td data-ad="Eksik">{x.eksikler.length ? <em className={`rozet ${durumRenk(x.durum)}`}>{x.eksikler.join(', ')}</em> : '—'}</td><td data-ad="İşlem">
+        <tbody>{v.gunluk.map((x) => <tr key={x.isEmri}><td data-ad="Dosya"><b>{dosyaEt(x.dosyaNo, x.yat)}</b></td><td data-ad="İş Emri">{isEmriAdi(x.isEmriNo) /* İŞE-1: dosya ayrı sütunda */}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${x.durum === 'Kapatıldı' ? 'gri' : durumRenk(x.durum)}`}>{x.durum}</em></td><td data-ad="Eksik">{x.eksikler.length ? <em className={`rozet ${durumRenk(x.durum)}`}>{x.eksikler.join(', ')}</em> : '—'}</td><td data-ad="İşlem">
         {x.durum !== 'Kapatıldı' && (acik === `g${x.isEmri}` ? <GunlukKayit isEmri={x.isEmri} yap={(f, t) => yap(f, t ?? 'Kaydedildi.')} /> : <button className="btn2 kucuk birincil" onClick={() => setAcik(`g${x.isEmri}`)}>Kayıt Gir</button>)}</td></tr>)}</tbody></STablo></div>
         : <Bos m="Aktif iş emri bulunmamaktadır." adim="Sahanızdaki iş emri aktif olduğunda günlük kaydı buradan tutulur." />}
     </>}
 
     {sekme === 'Çalışma İzni Takibi' && <>
       {v.izinler.length ? <div className="tablo"><STablo className="kartli"><thead><tr><th>Dosya</th><th>İş Emri</th><th className="sut-dar">Durum</th><th>İzin Türü</th><th>Tesis</th><th className="sut-dar">İzin No</th><th className="sut-dar">Kalan</th><th className="sut-dar" /></tr></thead>
-        <tbody>{v.izinler.map((x) => <tr key={x.isEmri}><td data-ad="Dosya"><b>{dosyaEt(x.dosyaNo, x.yat)}</b></td><td data-ad="İş Emri">{x.isEmriNo}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em></td><td data-ad="İzin Türü">{x.izinTuru || '—'}</td><td data-ad="Tesis">{x.izinTuru ? x.tesis ?? '—' : '—'}</td><td data-ad="İzin No" className="sut-dar">{x.izinTuru ? x.izinNo ?? '—' : '—'}</td><td data-ad="Kalan" className="sut-dar">{x.durum === 'Geçerli' ? `${Math.floor(x.kalanDk / 60)} sa ${x.kalanDk % 60} dk` : '—'}</td><td className="sut-dar">
+        <tbody>{v.izinler.map((x) => <tr key={x.isEmri}><td data-ad="Dosya"><b>{dosyaEt(x.dosyaNo, x.yat)}</b></td><td data-ad="İş Emri">{isEmriAdi(x.isEmriNo) /* İŞE-1: dosya ayrı sütunda */}</td><td data-ad="Durum" className="sut-dar"><em className={`rozet ${durumRenk(x.durum)}`}>{x.durum}</em></td><td data-ad="İzin Türü">{x.izinTuru || '—'}</td><td data-ad="Tesis">{x.izinTuru ? x.tesis ?? '—' : '—'}</td><td data-ad="İzin No" className="sut-dar">{x.izinTuru ? x.izinNo ?? '—' : '—'}</td><td data-ad="Kalan" className="sut-dar">{x.durum === 'Geçerli' ? `${Math.floor(x.kalanDk / 60)} sa ${x.kalanDk % 60} dk` : '—'}</td><td className="sut-dar">
         {x.belge && <a className="btn2 kucuk" href={`/api/belge/${x.belge}/surum/1/indir`}>Belgeyi Görüntüle</a>}</td></tr>)}</tbody></STablo></div>
         : <Bos m="Çalışma izni gereken aktif iş bulunmamaktadır." adim="Çözüm Ortağı tesisten aldığı izin belgesini firma portalından yüklediğinde burada görünür." />}
     </>}

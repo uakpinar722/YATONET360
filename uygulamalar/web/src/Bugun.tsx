@@ -37,7 +37,7 @@ import { KART_HEDEFI } from './kartHedefleri';
 import { MarkaModelToplu } from './MarkaModelToplu';
 import { OnayaGonder } from './Dugme';
 import { DurumSatiri } from './DurumSatiri';
-import { basHarfBuyuk, kodsuz } from './Yazim';
+import { basHarfBuyuk, isEmriAdli, kodsuz } from './Yazim';
 import { dugmeRenk } from './dugmeRenk';
 import { Katilimcilar } from './Katilimcilar';
 import { IlkOn, KapaliBolum, OturumBaglami, SifirGizle, SiradakiAdim, TekSatirBolum, bolumeGit, mfMakami, sayfayaGit, useIlkOn } from './SiradakiAdim';
@@ -1190,7 +1190,7 @@ function TakiptekiDosyalarim() {
   </KapaliBolum>;
 }
 
-export const kartBaslik = (m: string) => basHarfBuyuk(kodsuz(m)); // CEO 14.12.2026: bağlaçlar küçük; EKS3-T6 (CEO 20.12.2026): form ve belge kodu görüntüde gizli
+export const kartBaslik = (m: string) => basHarfBuyuk(kodsuz(isEmriAdli(m))); // İŞE-1 (CEO 02.01.2027): iş emri eki yerine tür adı; CEO 14.12.2026: bağlaçlar küçük; EKS3-T6 (CEO 20.12.2026): form ve belge kodu görüntüde gizli
 export const ilkHarf = (m: string) => m.replace(/(^\s*|·\s+)(\p{L})/gu, (_t, o: string, h: string) => o + h.toLocaleUpperCase('tr-TR')); // açıklamanın ve her "·" sonrası parçanın ilk harfi
 /** CEO 11.12.2026: gösterge adlarında her kelimenin baş harfi büyük (Türkçe kurala göre; parantez içi dahil). */
 const basHarfler = (m: string) => basHarfBuyuk(m, true);
