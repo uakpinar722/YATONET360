@@ -4,7 +4,7 @@ import type { Pool, PoolClient } from 'pg';
 
 /** YG-1183: isteği yapan kullanıcı, değişiklik tetikleyicisine sorgu başındaki yorumla taşınır. */
 /** SDL-3: acilanKartlar ve disAlicilar, istekte işin kime gittiğini yanıta eklemek için toplanır (is_gonderim.ts). */
-export const istekBaglami = new AsyncLocalStorage<{ aktor?: string; iliski?: string; acilanKartlar?: string[]; disAlicilar?: { kullanici: string; baslik: string }[] }>();
+export const istekBaglami = new AsyncLocalStorage<{ aktor?: string; iliski?: string; acilanKartlar?: string[]; disAlicilar?: { kullanici: string; baslik: string }[]; /** U2-007 (K37): isteğin sunucu örneğinin veritabanı havuzu (ic_cagri.ts) */ havuz?: object }>();
 const YAZMA = /^\s*(INSERT|UPDATE|DELETE|WITH)\b/i;
 const asilQuery = pg.Client.prototype.query as (...a: unknown[]) => unknown;
 pg.Client.prototype.query = function (this: unknown, ...a: unknown[]) {

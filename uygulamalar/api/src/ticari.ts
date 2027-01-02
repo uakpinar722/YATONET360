@@ -32,6 +32,7 @@ import { odemeTalimatiKayitEkle, odemeTalimatiKayitGuncelle, hakedisMahsubuGunce
 import { teslimKaydiKayitEkle, teslimKaydiKayitGuncelle } from './teslim_arayuz.js';
 import { ucuncuKisiOdemeGuncelleDurum } from './alacak_arayuz.js';
 import { R2 } from './para.js';
+import { icCagri, icCagriKaydet } from './ic_cagri.js';
 import { kayitSahibi } from './ceo_kurali.js';
 import { ETKIN_ROL_ATAMASI, onizlemeDegil } from './etkin_rol.js';
 
@@ -645,7 +646,7 @@ belgeBagiKaydet('Müşteri Faturası', async (db, k, id) => {
 });
 
 /** F4: POST /hakedis/:id/odeme-talimati işlevinin iç çağrısı (yönlendirmeler kurulunca dolar). */
-let odemeTalimatiIcCagri: ((hakedis: string, kullanici: string) => Promise<{ kod: number; govde: Record<string, unknown> }>) | null = null;
+type OdemeTalimatiIcCagri = (hakedis: string, kullanici: string) => Promise<{ kod: number; govde: Record<string, unknown> }>; // U2-007 (K37): kayıt ic_cagri.ts'de, havuza göre
 /**
  * F4 (CEO 26.12.2026): firmaya ödeme talimatı. Hakediş doğrulanmış ve firma faturası girilmişse talimat taslağı program tarafından, dosyanın Muhasebe ve Finans
  * Uzmanı adına (hazırlayan) bütün mevcut denetimlerle (IBAN, SGK ve vergi yazısı, İSG eğitimi, fatura tarihi ve kuru, mükerrer fatura, tahsilat oranı) oluşturulur;
@@ -654,6 +655,7 @@ let odemeTalimatiIcCagri: ((hakedis: string, kullanici: string) => Promise<{ kod
  */
 export async function odemeTalimatiKendiliginden(db: Pool, hakedis: string): Promise<string | null> {
   const h = (await db.query(`SELECT h.statu, h.firma_fatura_no, d.ticari_sorumlu_ref FROM hakedis h JOIN dosya d ON d.kimlik = h.dosya_ref WHERE h.kimlik = $1`, [hakedis])).rows[0];
+  const odemeTalimatiIcCagri = icCagri<OdemeTalimatiIcCagri>('odemeTalimati', db);
   if (!h || h.statu !== 'Doğrulandı' || !h.firma_fatura_no || !h.ticari_sorumlu_ref || !odemeTalimatiIcCagri) return null;
   if ((await db.query(`SELECT 1 FROM odeme_talimati WHERE hakedis_ref = $1 AND durum <> 'Reddedildi' LIMIT 1`, [hakedis])).rowCount) return null;
   const r = await odemeTalimatiIcCagri(hakedis, h.ticari_sorumlu_ref);
@@ -1433,11 +1435,11 @@ export function ticariYollari(s: FastifyInstance, b: Baglam) {
     });
   };
   s.post('/hakedis/:id/odeme-talimati', oturumlu, async (i, y) => talimatVer(i, y));
-  odemeTalimatiIcCagri = async (hakedis, kullanici) => {
+  icCagriKaydet('odemeTalimati', b.db, (async (hakedis: string, kullanici: string) => {
     let kod = 200; const sahte = { code(n: number) { kod = n; return { send: (x: unknown) => ({ __sahte: true, x }) }; } } as unknown as FastifyReply;
     try { const r = await talimatVer({ oturum: { kullanici }, params: { id: hakedis } }, sahte) as { __sahte?: boolean; x?: unknown }; return r && r.__sahte ? { kod, govde: r.x as Record<string, unknown> } : { kod: 200, govde: r as Record<string, unknown> }; }
     catch (x) { return { kod: (x as { statusCode?: number }).statusCode ?? 500, govde: { hata: (x as Error).message } }; }
-  };
+  }) as OdemeTalimatiIcCagri);
   // YG-928: IBAN karantinada başlar; talep kanalından farklı kanalla geri aranarak teyit ve iki farklı kişi.
   s.post('/firma/:id/iban', { preHandler: izinGerekli(b, 'firma.kayit') }, async (i, y) => {
     const o = i.oturum!; const { id } = i.params as { id: string }; const { iban } = (i.body ?? {}) as { iban?: string };

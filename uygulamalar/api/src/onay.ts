@@ -113,7 +113,10 @@ export function onayYollari(s: FastifyInstance, b: Baglam) {
     if (t.durum === 'Bekliyor' && new Date(t.son_gecerlilik) <= new Date()) await b.db.query(`UPDATE onay_talebi SET durum = 'Süresi Doldu' WHERE kimlik = $1 AND durum = 'Bekliyor'`, [t.kimlik]); // DNT-33: o anda verilen karar ezilmez
     // YG-467: ekranın (ön bilgilendirme formunun) ilk gösterildiği an kaydedilir.
     else if (t.durum === 'Bekliyor') await b.db.query(`UPDATE onay_talebi SET gosterim_zamani = now() WHERE kimlik = $1 AND gosterim_zamani IS NULL`, [t.kimlik]);
-    return { ...ekran(t), durum: t.durum === 'Bekliyor' && !gecerli(t) ? 'Süresi Doldu' : t.durum };
+    // U2-006 (K37): onaya sunulan belgelerin hazır olup olmadığı; hazır olmayan belge varken ekrandaki onay düğmesi "Belge hazırlanıyor" ile bekler ve belge hazır olunca açılır.
+    const belgeler = t.dosya_ref ? await Promise.all(Object.keys(ONAY_BELGELERI).filter((ad) => String(t.metin ?? '').includes(ad)).map(async (ad) => ({ ad,
+      hazir: Boolean((await b.db.query(`SELECT 1 FROM belge_uretim WHERE dosya_ref = $1 AND tur = $2 AND durum = 'Üretildi' LIMIT 1`, [t.dosya_ref, ONAY_BELGELERI[ad]])).rowCount) }))) : [];
+    return { ...ekran(t), durum: t.durum === 'Bekliyor' && !gecerli(t) ? 'Süresi Doldu' : t.durum, belgeler };
   });
 
   /**

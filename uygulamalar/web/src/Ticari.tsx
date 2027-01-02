@@ -662,7 +662,7 @@ interface FaturaBildirimi { tarih: string; kur: number }
 interface FirmaHakedis { redGerekcesi?: string | null; kimlik: string; hakedisNo: string; statu: string; brut: string; net: string; faturaNo: string | null; faturaTarihi: string | null; faturaBekleniyor: boolean; iadeGerekcesi: string | null; faturaBildirimi: FaturaBildirimi | null }
 /** HKD-1, HKD-2: iş emrinin hakediş durumu (api/src/hakedis_limit.ts). */
 interface HakedisDurumu { bedel: number; onceki: number; kalan: number; nihai: boolean; nihaiVerildi: boolean; ilerleme: number; yarim: number; avans: number; grupAra: number; araEnCok: number; dilim: number; sonrakiTarih: string | null }
-interface FirmaAyrinti extends IsEmri { hakedisDurumu?: HakedisDurumu | null; /** K35 */ ilerlemeKaniti?: boolean; acilVarisZamani?: string | null; onKosullar?: string[] | null; kesifTarihiGerekir?: boolean; kesifZamani?: string | null; faturaBildirimi?: FaturaBildirimi | null; hakedisler?: FirmaHakedis[]; bolgeler?: Parameters<typeof BolgeGorunumu>[0]['bolgeler']; secilmeyenKalemler?: string | null; ilerlemeler?: { kimlik: string; kalem: string; miktar: number; zaman: string; durum: string; iadeGerekcesi: string | null }[]; kalemler: { aciklama: string; miktar: string; birim: string; gerceklesen_miktar: string; /** SDL-K13 */ beyan_miktar?: number; kalan?: number; ana_brans?: string | null; alt_brans?: string | null; tali_brans?: string | null; kabul_olcutu?: string | null; teknik_pay?: string; olculemez?: boolean; birim_fiyat?: number | null; tutar?: number | null }[]; guvenlik?: string[]; bitis?: string | null }
+interface FirmaAyrinti extends IsEmri { hakedisDurumu?: HakedisDurumu | null; /** K35 */ ilerlemeKaniti?: boolean; acilVarisZamani?: string | null; onKosullar?: string[] | null; kesifTarihiGerekir?: boolean; /** U2-008 (K37) */ kesifsizIzin?: boolean; kesifZamani?: string | null; faturaBildirimi?: FaturaBildirimi | null; hakedisler?: FirmaHakedis[]; bolgeler?: Parameters<typeof BolgeGorunumu>[0]['bolgeler']; secilmeyenKalemler?: string | null; ilerlemeler?: { kimlik: string; kalem: string; miktar: number; zaman: string; durum: string; iadeGerekcesi: string | null }[]; kalemler: { aciklama: string; miktar: string; birim: string; gerceklesen_miktar: string; /** SDL-K13 */ beyan_miktar?: number; kalan?: number; ana_brans?: string | null; alt_brans?: string | null; tali_brans?: string | null; kabul_olcutu?: string | null; teknik_pay?: string; olculemez?: boolean; birim_fiyat?: number | null; tutar?: number | null }[]; guvenlik?: string[]; bitis?: string | null }
 interface AcilCagri { kimlik: string; cagri_no: string; son_zaman: string; konum: string; yat_tipi: string | null; olay_turu: string; tehlike: string; hizmet_turu: string | null; erisim: string | null; erisim_konumu: string | null }
 
 /** YG-371, YG-372, YG-373: izni firma tesisten alır ve belgesini yükler; LGM düzenlemez. Sıcak iş ve kapalı alanda gaz ölçümü istenir. */
@@ -894,7 +894,8 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
     const yanitta = ['Kabul Bekliyor', 'Çekinceli'].includes(s); const calisiyor = ['Başlangıç Kontrolünde', 'Aktif', 'Durduruldu'].includes(s); const kapali = KAPALI_IE.includes(s);
     const guvenlik = (m: string) => guv.length > 0 && <Blok key="gv" baslik="Güvenlik Gereği"><Zorunlu metin={m}>{guv.map((x) => <div key={x}>{x}</div>)}</Zorunlu></Blok>;
     const parca = <ParcaVeTeslim key="pt" isEmri={acik.kimlik} yap={yap} />;
-    const yanit = s === 'Kabul Bekliyor' ? [guvenlik('Kabul etmeden önce güvenlik gereklerini okuyunuz; işe başlarken uygulanması zorunludur.'), <Blok key="yn" baslik="Yanıt">
+    const kesifsiz = t === 'KN' && s === 'Kabul Bekliyor' && Boolean(acik.kesifsizIzin); // U2-008 (K37)
+    const yanit = kesifsiz ? [<div key="ks" className="not" role="note">Bu dosyada keşif yapılmadan teklif hazırlanacaktır. Keşif tarihi girmeniz ve iş emrini ayrıca kabul etmeniz gerekmez; aşağıdaki Teknik Rapor ve Fiyat Teklifini göndermeniz iş emrini kabul ettiğiniz anlamına gelir. İşi alamayacaksanız Dosya Sorumlusuna yazmanızı rica ederiz.</div>] : s === 'Kabul Bekliyor' ? [guvenlik('Kabul etmeden önce güvenlik gereklerini okuyunuz; işe başlarken uygulanması zorunludur.'), <Blok key="yn" baslik="Yanıt">
         {/* F2b (CEO 26.12.2026): keşif iş emrini kabul ederken keşif tarihini ve saatini aynı ekranda girersiniz; LGM ayrıca keşif planlamaz. */}
         {acik.kesifTarihiGerekir && <><label htmlFor="f-kz">Keşif Tarihi ve Saati</label><input id="f-kz" required type="datetime-local" value={kesifZ} onChange={(e) => setKesifZ(e.target.value)} /></>}
         {/* AÇ-4 (CEO 26.12.2026): keşifte söküm veya numune alma gerekiyorsa işaretlersiniz; işaretlenmezse keşifte söküm ve numune yapılmaz. */}
@@ -955,7 +956,7 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
     ].filter(Boolean);
     const rapor = [
       // F2a, DMO-12 A: Teknik Rapor ve Fiyat Teklifi iki adımda, tek gönderimle; paketten önce eski düzenle gönderilmiş raporda eski iki kutu sürer.
-      t === 'KN' && !yanitta && <KesifPaketiFirma key="kp" isEmri={acik.kimlik} dosya={acik.dosya} adimBildir={setKpAdim} yap={yap} eski={<><FirmaRapor isEmri={acik.kimlik} yap={yap} /><FirmaFiyat dosya={acik.dosya} yap={yap} /></>} />,
+      t === 'KN' && (!yanitta || kesifsiz) && <KesifPaketiFirma key="kp" isEmri={acik.kimlik} dosya={acik.dosya} adimBildir={setKpAdim} yap={yap} eski={<><FirmaRapor isEmri={acik.kimlik} yap={yap} /><FirmaFiyat dosya={acik.dosya} yap={yap} /></>} />,
       t === 'AC' && ['Aktif', 'Tamamlandı', 'Kapalı'].includes(s) && <AcilSonucFirma key="as" isEmri={acik.kimlik} yap={yap} />,
     ].filter(Boolean);
     const hd = acik.hakedisDurumu ?? null; // HKD-1
@@ -984,8 +985,9 @@ export function FirmaAna({ ben, bolum = 'ana' }: { ben: Ben; bolum?: 'ana' | 'is
     const raporVar = t === 'KN' || t === 'AC';
     // DMO-12 A (CEO 29.12.2026): keşif iş emrinde adımlar Yanıt → Teknik Rapor → Fiyat Teklifi; İş Tamamlandı ve kalem ilerlemesi yoktur.
     const knAdimlar: Adim[] = [
-      { ad: 'Yanıt', durum: yanitta ? 'simdi' : 'bitti', ozet: 'Yanıt verildi', gelecek: '', icerik: yanit.length ? yanit : null },
-      { ad: 'Teknik Rapor', durum: yanitta ? 'sonra' : kpAdim === 'rapor' && !kapali ? 'simdi' : 'bitti', ozet: kpAdim === 'gonderildi' ? 'Teknik Rapor gönderildi' : 'Teknik Rapor hazır', gelecek: 'İş emrini kabul ettiğinizde keşif bulgularınızı ve işlem kalemlerinizi bu adımda yazarsınız.', icerik: [...rapor, ...ilerleme].length ? [...rapor, ...ilerleme] : null }, // DMO-14: Teknik Rapor formu adımın başında (önceden ~8 kutunun altında kalıyordu)
+      // U2-008 (K37): keşifsiz teklif izninde Yanıt adımı yoktur; iş emri Teknik Rapor adımında açılır (gönderim kabul sayılır).
+      ...(kesifsiz ? [] : [{ ad: 'Yanıt', durum: (yanitta ? 'simdi' : 'bitti') as Adim['durum'], ozet: 'Yanıt verildi', gelecek: '', icerik: yanit.length ? yanit : null }]),
+      { ad: 'Teknik Rapor', durum: yanitta && !kesifsiz ? 'sonra' : kpAdim === 'rapor' && !kapali ? 'simdi' : 'bitti', ozet: kpAdim === 'gonderildi' ? 'Teknik Rapor gönderildi' : 'Teknik Rapor hazır', gelecek: 'İş emrini kabul ettiğinizde keşif bulgularınızı ve işlem kalemlerinizi bu adımda yazarsınız.', icerik: [...(kesifsiz ? yanit : []), ...rapor, ...ilerleme].length ? [...(kesifsiz ? yanit : []), ...rapor, ...ilerleme] : null }, // DMO-14: Teknik Rapor formu adımın başında (önceden ~8 kutunun altında kalıyordu)
       { ad: 'Fiyat Teklifi', durum: kpAdim === 'gonderildi' || kapali ? 'bitti' : kpAdim === 'fiyat' ? 'simdi' : 'sonra', ozet: 'Teknik Rapor ve Fiyat Teklifi gönderildi · LGM onayıyla iş emri tamamlanır', gelecek: 'Teknik Raporu tamamlayıp Fiyat Teklifine Geç dediğinizde birim fiyatları girer, ikisini birlikte gönderirsiniz.', icerik: null },
     ];
     const adimlar: Adim[] = knYeni(t) ? knAdimlar : [

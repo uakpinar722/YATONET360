@@ -13,7 +13,7 @@ import { SonTarih } from './SonTarih';
  * Kaynak: 20 saniyede bir GET /is/yeni (mevcut bildirim kayıtları; yoklama bekleme göstergesini tetiklememek için doğrudan fetch). Kişinin kendi işlemiyle kendi başka rolüne düşen iş (demo ikizliği) yanıttan gelir.
  */
 export interface Gonderilen { rol: string; kisi: string | null; baslik: string; kart?: string; tur?: string; dosyaNo?: string | null; yat?: string | null; bende?: boolean; benimRolum?: string | null }
-interface YeniIs { /** K35: dış kullanıcıda işlem bekleyen bildirim */ islem?: boolean; kimlik: string; zaman: string; kart?: string; tur?: string; /** K32: kartın nesnesi ihbar (talep) ise kimliği */ talep?: string; baslik: string; dosyaNo: string | null; yat: string | null; gonderen?: { rol: string | null; ad: string | null } | null; digerRol?: string | null; /** SDE-2: süresi yaklaşan işin hatırlatması (son tarih) */ sonTarih?: string; /** K34: dış kullanıcıda açılacak iş emri ve dosya */ isEmri?: string | null; dosyaKimlik?: string | null }
+interface YeniIs { /** K35: dış kullanıcıda işlem bekleyen bildirim */ islem?: boolean; /** U2-003 (K37): onay kartı */ onay?: boolean; /** U2-005 (K37): dış kullanıcının bekleyen onayı */ onayTalebi?: string; kimlik: string; zaman: string; kart?: string; tur?: string; /** K32: kartın nesnesi ihbar (talep) ise kimliği */ talep?: string; baslik: string; dosyaNo: string | null; yat: string | null; gonderen?: { rol: string | null; ad: string | null } | null; digerRol?: string | null; /** SDE-2: süresi yaklaşan işin hatırlatması (son tarih) */ sonTarih?: string; /** K34: dış kullanıcıda açılacak iş emri ve dosya */ isEmri?: string | null; dosyaKimlik?: string | null }
 
 const SURE_MS = 7000;
 const YOKLAMA_MS = 20_000;
@@ -29,8 +29,12 @@ const kapaliYaz = (l: string[]) => { try { localStorage.setItem(DEPO, JSON.strin
 /** Bugün kartındaki düğmeyle aynı hedef: kart türünün sayfası ve bölümü, yoksa dosya, yoksa Bugün'deki kart. Dış kullanıcıda dosya ya da Bildirimler. */
 function iseGit(x: YeniIs, lgm = true) {
   // K34 (U1-056): dış kullanıcıda kart arama sayfasına (çıkmaz) gitmez; çözüm ortağında iş emri, yat sahibinde dosya özeti, diğerlerinde ana ekran açılır.
+  // U2-005 (K37): yat sahibinin onay bildirimi onay ekranını doğrudan açar.
+  if (!lgm && x.onayTalebi && !x.isEmri) { disAc({ onay: x.onayTalebi }); return; }
   if (!lgm) { if (x.isEmri || x.dosyaKimlik) disAc({ isEmri: x.isEmri ?? null, dosya: x.dosyaKimlik ?? null }); else window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'ana' })); return; }
   if (x.sonTarih && x.kart) { window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'ana' })); kartiGoster(x.kart, 5000); return; } // SDE-2: hatırlatma Bugün'deki kartı açar
+  // U2-003 (K37): onay kartı (ödeme talimatı, parasal onay vb.) onay düğmeleriyle Bugün'de açılır; sayfa ya da liste ekranına gitmez.
+  if (x.onay && x.kart) { window.dispatchEvent(new CustomEvent('sayfa-git', { detail: 'ana' })); kartiGoster(x.kart, 6000); return; }
   if (x.talep) { ihbaraGit(x.talep); return; } // K32: açılış kontrolü kartı ihbar ekranını doğrudan açar
   const h = x.tur ? KART_HEDEFI[x.tur] : undefined;
   // K32 (çift gezinme): kartın nesnesinden dosya bulunamazsa (fatura, keşif paketi, hakediş) başlıktaki dosya numarası kullanılır; düğme doğrudan işin bölümünü açar.
@@ -106,7 +110,8 @@ export function IsBildirimKartlari({ ben }: { ben: Ben }) {
   // K33 (U1-076, U1-021): masaüstünde tek, daraltılabilir yığın; yeni iş gelince 8 saniye açık kalır, sonra sağ altta küçük sayaç düğmesine iner (içerik örtülmez).
   // K35 (U1-021): telefonda rozet sayfanın üstünde akış içinde durur (yüzmez, düğme örtmez); liste kendiliğinden açılmaz, dokununca altında açılır.
   const [acik, setAcik] = useState(false); const enYeni = l[0]?.kimlik;
-  useEffect(() => { if (!enYeni || window.matchMedia?.('(max-width: 760px)').matches) return undefined; setAcik(true); const z = setTimeout(() => setAcik(false), 8000); return () => clearTimeout(z); }, [enYeni]);
+  // U2-005 (K37): dış kullanıcıda liste kendiliğinden açılmaz; sağ altta yalnız küçük sayaç durur, sayfadaki İndir düğmeleri örtülmez.
+  useEffect(() => { if (!enYeni || !lgm || window.matchMedia?.('(max-width: 760px)').matches) return undefined; setAcik(true); const z = setTimeout(() => setAcik(false), 8000); return () => clearTimeout(z); }, [enYeni]);
   useEffect(() => { document.body.classList.toggle('ib-var', l.length > 0); return () => document.body.classList.remove('ib-var'); }, [l.length > 0]);
   // K35 (CEO 02.01.2027): dış kullanıcıda sayaç yalnız işlem bekleyen bildirimleri sayar; liste açılınca bilgi bildirimleri görülmüş (okunmuş) sayılır ve sonraki yoklamada kalkar.
   useEffect(() => { if (lgm || !acik) return; const bilgi = l.filter((x) => !x.islem).map((x) => x.kimlik); if (bilgi.length) void fetch('/api/bildirimler/gorulen', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'x-yatonet': '1' }, body: JSON.stringify({ kimlikler: bilgi }) }).catch(() => {}); }, [acik, lgm, l.map((x) => x.kimlik).join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -127,7 +132,7 @@ export function IsBildirimKartlari({ ben }: { ben: Ben }) {
         {x.sonTarih && <div className="ib-satir"><SonTarih zaman={x.sonTarih} kucuk /></div>}
         {x.sonTarih ? null : x.digerRol ? <div className="ib-satir">Sizin diğer rolünüz: <b>{x.digerRol}</b></div>
           : lgm && <div className="ib-satir">Gönderen: {x.gonderen ? [x.gonderen.rol, x.gonderen.ad ? (x.gonderen.rol ? `(${x.gonderen.ad})` : x.gonderen.ad) : null] /* U1-022: rolsüz parantez yazılmaz */.filter(Boolean).join(' ') || 'LGM' : 'YATONET 360 (otomatik)'}</div>}
-        <div className="ib-dugme"><button type="button" className="btn2 kucuk birincil" onClick={() => { setAcik(false); if (!lgm) kapat(x.kimlik); /* K34: dış kullanıcıda açılan bildirim görülmüş sayılır */ iseGit(x, lgm); }}>{lgm ? 'İşe Git' : x.isEmri ? 'İş Emrini Aç' : x.dosyaKimlik ? 'Dosyayı Aç' : 'Ana Sayfaya Git'}</button></div>
+        <div className="ib-dugme"><button type="button" className="btn2 kucuk birincil" onClick={() => { setAcik(false); if (!lgm) kapat(x.kimlik); /* K34: dış kullanıcıda açılan bildirim görülmüş sayılır */ iseGit(x, lgm); }}>{lgm ? 'İşe Git' : x.onayTalebi && !x.isEmri ? 'İncele ve Onayla' : x.isEmri ? 'İş Emrini Aç' : x.dosyaKimlik ? 'Dosyayı Aç' : 'Ana Sayfaya Git'}</button></div>
       </div>)}
       {fazla > 0 && <button type="button" className="btn2 kucuk birincil cerceve ib-fazla" onClick={() => { setAcik(false); window.dispatchEvent(new CustomEvent('sayfa-git', { detail: lgm ? 'ana' : 'bildirim' })); }}>+{fazla} iş daha</button>}
     </div>}

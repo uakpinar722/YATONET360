@@ -336,7 +336,7 @@ export function portalYollari(s: FastifyInstance, b: Baglam) {
     const bek = (await b.db.query(`SELECT neden FROM beklemede_isareti WHERE dosya_ref = $1 AND kaldirilma_zamani IS NULL`, [d.kimlik])).rows.map((r) => r.neden as string);
     const durum = musteriDurumu(d as never, await musteriGostergeleri(b.db, d.kimlik, bek)); // YG-1564
     // YG-1565: sonraki adım; yat sahibinden beklenen iş varsa o, yoksa LGM tarafındaki adım.
-    const onayBek = (await b.db.query(`SELECT 1 FROM onay_talebi WHERE dosya_ref = $1 AND alici_kullanici_ref = $2 AND durum = 'Bekliyor' AND son_gecerlilik > now() LIMIT 1`, [d.kimlik, kim ?? null])).rowCount;
+    const onayRow = (await b.db.query(`SELECT kimlik FROM onay_talebi WHERE dosya_ref = $1 AND alici_kullanici_ref = $2 AND durum = 'Bekliyor' AND son_gecerlilik > now() ORDER BY olusturma_zamani LIMIT 1`, [d.kimlik, kim ?? null])).rows[0]; const onayBek = onayRow ? 1 : 0; // U2-005 (K37): bekleyen onay kimliği Sıradaki Adım düğmesi için
     const mesajBek = (await b.db.query(`SELECT 1 FROM dosya_yazismasi WHERE dosya_ref = $1 AND dis_taraf_ref = $2 AND lgm AND okunma_zamani IS NULL LIMIT 1`, [d.kimlik, kim ?? null])).rowCount;
     const sonrakiAdim = durum.renk === 'gri' ? 'Dosyanız tamamlanmıştır; dilerseniz garanti talebinizi dosyanın içinden iletebilirsiniz.' : onayBek ? 'Onayınızı bekleyen belge bulunmaktadır.' : mesajBek ? 'Dosya Sorumlunuzdan yanıtlanmamış mesajınız bulunmaktadır.' : bek.length ? 'Beklenen bilgi veya belge için Dosya Sorumlunuz sizinle iletişime geçecektir.'
       // EKSD-3 (CEO 22.12.2026): sonraki adım dosyanın durumuna göre yazılır; Teslime Hazır dosyada yat sahibinin yapacağı iş söylenir.
@@ -354,7 +354,7 @@ export function portalYollari(s: FastifyInstance, b: Baglam) {
       : 'Dosyanızda çalışmamız sürmektedir.';
     // K27 (CEO 01.01.2027): ana ekrandaki Sıradaki İşiniz listesine dosyada yat sahibinden beklenen iş (onay dışı) nazik cümleyle gelir.
     const sizdenBeklenen = durum.renk === 'gri' ? null : mesajBek ? 'Dosya Sorumlunuzun mesajını okumanızı rica ederiz.' : durum.ad === 'Teslime Hazır' ? 'teslim randevunuzu belirleyip yatınızı teslim almanızı rica ederiz.' : null;
-    return { kimlik: d.kimlik, dosyaNo: d.dosya_no, yat: d.yat_adi, durum: durum.ad, renk: durum.renk, ilerleme: Number(d.ilerleme_yuzdesi), acilis: d.acilis_tarihi, dosyaSorumlusu: d.dosya_sorumlusu ?? null, sonrakiAdim, sizdenBeklenen };
+    return { kimlik: d.kimlik, dosyaNo: d.dosya_no, yat: d.yat_adi, durum: durum.ad, renk: durum.renk, ilerleme: Number(d.ilerleme_yuzdesi), acilis: d.acilis_tarihi, dosyaSorumlusu: d.dosya_sorumlusu ?? null, sonrakiAdim, sizdenBeklenen, bekleyenOnay: durum.renk === 'gri' ? null : (onayRow?.kimlik ?? null) };
   };
 
   // YG-1565: Onayınızı Bekleyenler, Dosyalarım. YG-459: firma, maliyet ve iç yazışma yoktur.

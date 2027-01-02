@@ -19,7 +19,7 @@ import { KapasiteIstisnaKarar } from './KapasiteIstisnasi';
 import { eur, tarih, tarihSaat, dosyaEt } from './bicim';
 import { Fragment, createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { istek, type Ben } from './api';
-import { ihbarKartiMi, kartKarsilastir } from './kartSirasi';
+import { ihbarKartiMi, isKatmani, kartKarsilastir } from './kartSirasi';
 import { DosyaHaritasi, IsListeleri, KonumPlani } from './IsGorunumu';
 import { GozdenGecirmeler } from './YonetimTakip';
 import { GelenIletiler } from './GelenIletiler';
@@ -264,7 +264,7 @@ export function OnayKarti({ k, yenile }: { k: Kart; yenile: () => void }) {
 /** EKS-8: kalite_ortak.ts ANLASMAZLIK_KARTI ile aynı. */
 const ANLASMAZLIK_KARTLARI = ['A Sınıfı Serbest Bırakma Anlaşmazlığı', 'Kritik Uygunsuzluk Kararı Anlaşmazlığı', 'A Sınıfı Serbest Bırakma Direktör Makamı Kararı']; // EKS8-T7: DEVIR_KARTI
 /** KSF-2: yalnız kendi işlemiyle kapanan görev kartları (is_motoru.ts ISLEMLE_KAPANIR); Tamamlandı düğmesi gösterilmez, yönlendirme yazılır. */
-const ISLEMLE_KAPANIR: Record<string, string> = { 'Keşif Paketi Kontrolü': 'Bu kart, keşif paketi onaylanınca ya da firmaya iade edilince kendiliğinden kapanır. Kontrole Git ile paketi açıp Onayla ya da Firmaya İade Et deyiniz.' /* K35 (U1-024) */, 'Keşif Planı Onayı': 'Bu kart, keşif planı onaylanınca kendiliğinden kapanır. Dosyanın Keşif bölümünde Planı Onayla düğmesini kullanınız.' };
+const ISLEMLE_KAPANIR: Record<string, string> = { 'Keşif Paketi Kontrolü': 'Bu kart, keşif paketi onaylanınca ya da firmaya iade edilince kendiliğinden kapanır. Kontrole Git ile paketi açıp Onayla ya da Firmaya İade Et deyiniz.' /* K35 (U1-024) */, 'Keşif Planı Onayı': 'Bu kart, keşif planı onaylanınca kendiliğinden kapanır. Dosyanın Keşif bölümünde Planı Onayla düğmesini kullanınız.', /* U2-002 (K37): iş kartları işin kendisi yapılınca kapanır; elle Tamamlandı ile kapanırsa iş sahipsiz kalıyordu */ 'İşe Başlama Kontrolü': 'Bu kart, iş emrinde Başlanabilir ya da gerekçeyle Koşullu Başlanabilir seçilince kendiliğinden kapanır. İşe Git ile iş emrini açıp kararınızı veriniz.', 'Hakediş Doğrulama': 'Bu kart, hakediş doğrulanınca ya da gerekçeyle iade edilince kendiliğinden kapanır. İşe Git ile hakedişi açıp Doğrula ya da Gerekçeyle İade Et deyiniz.', 'Teknik Kabul': 'Bu kart, Teknik Kabul verilince kendiliğinden kapanır. İşe Git ile Teknik Kabul ekranını açınız.', 'Fatura ve Tahsilat': 'Bu kart, fatura ve tahsilat kaydedilip tahsilat tamamlanınca kendiliğinden kapanır. İşe Git ile Ödeme ve Fatura bölümünü açınız.', 'Firma Ödemesi': 'Bu kart, ödeme Ödendi olarak kaydedilince kendiliğinden kapanır. İşe Git ile ödemeyi açınız.' };
 const INCELEME = ['Aylık İSG Göstergeleri', 'Aylık Destek İstatistiği', 'Haftalık Uygunsuzluk Süre Raporu', 'Firma Kapsama Raporu', 'Örnek Geri Yükleme Testi Sonucu', 'Ayrıcalıklı Erişim İncelemesi Sonucu', 'Üç Aylık Karne Özeti Sonucu']; // YG-1694: is_motoru.ts INCELEME_TURLERI
 /** YG-442: kendi portalını kullanan sigortacı için paket indirilir, yükleme referansı kaydedilince görev kapanır. */
 function SigortaPortalYukleme({ id, yenile }: { id: string; yenile: () => void }) {
@@ -626,7 +626,8 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
     : acilKartlar.length > 0 ? { metin: `Kritik öncelikli ${acilKartlar.length} işiniz var. Önce bunu sonuçlandırınız: ${ilk(acilKartlar)}`, dugme: 'Acil İşe Git', hedef: 'bugun-isler', acil: true, kart: ilkKart(acilKartlar).kimlik }
     // K33 (uygulayıcı bildirimi 01.01.2027): açılış bekleyen ihbar, acil işten sonra her işin önündedir.
     : ihbarT.length > 0 ? { metin: `Açılış bekleyen ${ihbarT.length} ihbar var. Sıradaki: ${ilk(ihbarT)}`, dugme: 'İhbara Git', hedef: 'bugun-isler', kart: ilkKart(ihbarT).kimlik }
-    : onayT.length > 0 ? (kontrol ? { metin: `Kontrolünüzü bekleyen ${onayT.length} kayıt var. Sıradaki: ${ilk(onayT)}`, dugme: 'Kontrole Git', hedef: 'bugun-isler', kart: ilkKart(onayT).kimlik } : { metin: `Onayınızı bekleyen ${onayT.length} kayıt var. Sıradaki: ${ilk(onayT)}`, dugme: 'Onaya Git', hedef: 'bugun-isler', kart: ilkKart(onayT).kimlik })
+    // U2-004, U2-010 (K37): onay, işlem kartından daha alt katmandaysa (ör. erişim incelemesi paketi ile hakediş doğrulama) önce işlem kartı gelir.
+    : onayT.length > 0 && (!islemT.length || isKatmani(ilkKart(onayT)) <= isKatmani(ilkKart(islemT))) ? (kontrol ? { metin: `Kontrolünüzü bekleyen ${onayT.length} kayıt var. Sıradaki: ${ilk(onayT)}`, dugme: 'Kontrole Git', hedef: 'bugun-isler', kart: ilkKart(onayT).kimlik } : { metin: `Onayınızı bekleyen ${onayT.length} kayıt var. Sıradaki: ${ilk(onayT)}`, dugme: 'Onaya Git', hedef: 'bugun-isler', kart: ilkKart(onayT).kimlik })
     : islemT.length > 0 ? { metin: `İşleminizi bekleyen ${islemT.length} kayıt var. Sıradaki: ${ilk(islemT)}`, dugme: 'İşleme Git', hedef: 'bugun-isler', kart: ilkKart(islemT).kimlik }
     // EKSD-28 (CEO 22.12.2026): süresi geçmiş iş "Süresi geçen" diye yazılır ve önce gelir. EKSD-26: Teknik Müdürde atama bekleyen dosyalar da Sıradaki Adımınızdadır.
     : sureGec.length > 0 ? { metin: `Süresi geçen ${sureGec.length} işiniz var${sureU.length > sureGec.length ? ` (süresi yaklaşan ${sureU.length - sureGec.length})` : ''}. En eskisi: ${ilk(sureGec)}`, dugme: 'Süre Uyarısına Git', hedef: 'bugun-isler', acil: true, kart: ilkKart(sureGec).kimlik }
@@ -737,7 +738,7 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
     ekle(gorevT, 'Görev', 1, (k) => <IslemKarti k={k} yenile={yenile} />);
     ekle(sureT, 'Süre', 1, kartGoster);
     // Silsilenizde Bekleyenler: ara kademede bekleyen onay; satır açılınca şu an beklediği makam, Gerekçe ve Kademeyi Atla (EKS-3).
-    ekle(zincirT, 'Onay', 2, (k) => <><div className="not">Silsilenizde bekliyor · Şu An: <b className="koyu">{(k as Kart & { makam?: string }).makam ?? 'Onay Makamı'}</b></div><KademeAtla k={k} yenile={yenile} /></>);
+    // U2-032 (K37): sizden işlem beklemeyen silsile satırları Sıradaki İşlerim'e girmez; Takipteki Dosyalarım altında kapalı bilgi bölümündedir (Kademeyi Atla orada kalır, EKS-3).
     ekle(yukT, 'Süre', 2, (k) => <GecikmisDosyaIsleri l={[k]} ic />, 'Aç');
     const ilkId = sirada?.kart ?? null;
     return l.sort((a, b) => Number(b.anahtar === ilkId) - Number(a.anahtar === ilkId) || a.sira - b.sira || kartKarsilastir(a.k, b.k));
@@ -756,8 +757,9 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
       {!diger && !aranan && <section id="bugun-duyuru">{/* CEO 24.12.2026: Duyuru Panosu tarih-kur şeridinin altında, Sıradaki Adımın üstünde; zorunlu duyuru panoda Okudum ile okunur */}
         {dHata && <div className="hata" role="alert">{dHata}</div>}
         <div className="izgara-ust">
-          {duyurular.length > 0 && <div className="ozet duyuru">
-            <b className="pano-baslik">DUYURU PANOSU</b>{/* CEO 18.12.2026 */}
+          {/* U2-011 (K37): Sıradaki İşlerim ilk ekranda görünsün diye pano tek satıra daralmış gelir; okunması zorunlu duyuru varsa açık gelir (Okudum düğmesi görünür). Yeri CEO 24.12.2026 düzeniyle aynı. */}
+          {duyurular.length > 0 && <details className="ozet duyuru" open={duyurular.some((d) => d.zorunlu)}>
+            <summary><b className="pano-baslik">DUYURU PANOSU ({duyurular.length})</b>{!duyurular.some((d) => d.zorunlu) && <span className="not"> {duyurular[0]!.baslik}{duyurular.length > 1 ? ' ve diğerleri' : ''}</span>}</summary>{/* CEO 18.12.2026 */}
             {duyurular.map((d) => (
               <div key={d.kimlik} className="duyuru-satir">
                 <div className="ust2"><span className="duyuru-baslik">{d.baslik}</span>{d.zorunlu && <Rozet s="kirmizi" c="Zorunlu" />}</div>
@@ -767,7 +769,7 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
                 {d.zorunlu && <div className="duyuru-okudum-alan">{/* CEO 18.12.2026: Zorunlu sağ üstte, Okudum metnin altında ortada */}<button className="btn2 kucuk evet duyuru-okudum" onClick={() => void okudum(d.kimlik)}>Okudum</button></div>}
               </div>
             ))}
-          </div>}
+          </details>}
         </div>
         {/* GMYB-T12 (CEO 21.12.2026): Özel Günler Duyuru Panosunun altında tek satır; doğum günü kaydı Profil sayfasında */}
         {ozelGunVar && <TekSatirBolum b="Özel Günler">{ozelGunMetni}</TekSatirBolum>}
@@ -790,7 +792,9 @@ export function Bugun({ ben, veri: veri0, hata, yenile, diger = false, mf = fals
           ...(!aranan && lgm && !diger ? [{ anahtar: 'cagri', n: ust.cagri ?? 0, el: <YukselenCagri varsa={bildir('cagri')} /> }] : []), /* F5-M3: yükselen çağrı CEO Bugün bölümünde bir kez */
         ]} />
       </TekrarSayisi.Provider>
-      {lgm && !aranan && <TakiptekiDosyalarim />}{/* TKP-1 A (CEO 01.01.2027): kart değil, salt bilgi listesi */}
+      {lgm && !aranan && <TakiptekiDosyalarim />}
+      {zincirT.length > 0 && <details className="ozet silsile-bilgi"><summary><b>Silsilenizde Bekleyenler ({zincirT.length})</b> <span className="not">Bilgi: onay sırası henüz sizde değil; gerekirse gerekçeyle Kademeyi Atla diyebilirsiniz.</span></summary>{/* U2-032 (K37) */}
+        {aciliyetSirasi(zincirT).map((k) => <KademeAtla key={k.kimlik} k={k} yenile={yenile} />)}</details>}{/* TKP-1 A (CEO 01.01.2027): kart değil, salt bilgi listesi */}
 
       {!ceo && <section id={sid('bugun-islem')}>
         {iadeT.length > 0 && <><Bolum b="İade Edilenler" id={sid('bugun-iade')} />

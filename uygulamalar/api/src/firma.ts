@@ -1,4 +1,5 @@
 import { sureKur } from './sure.js';
+import { icCagri, icCagriKaydet } from './ic_cagri.js';
 import { rolId } from './ihbar.js';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
@@ -439,7 +440,9 @@ export const ISE_BASLAMA = 'İşe Başlama Kontrolü';
 const FATURA_GIRILIR = ['Doğrulama Bekliyor', 'Doğrulandı'];
 
 /** F4 (CEO 26.12.2026): POST /dosya/:id/is-emri ile aynı işlevin iç çağrısı (yönlendirmeler kurulunca dolar). Yanıt kodu ve gövdesi döner. */
-export let isEmriIcCagri: ((c: PoolClient, kullanici: string, dosya: string, govde: Record<string, unknown>) => Promise<{ kod: number; govde: Record<string, unknown> }>) | null = null;
+type IsEmriIcCagri = (c: PoolClient, kullanici: string, dosya: string, govde: Record<string, unknown>) => Promise<{ kod: number; govde: Record<string, unknown> }>;
+/** U2-007 (K37): iç çağrı havuza göre kayıtlı (ic_cagri.ts); isteğin sunucu örneğinin işlevi çağrılır (öz denetimin kapanan sunucusu ana uygulamanın yerine geçmez). */
+export const isEmriIcCagri: IsEmriIcCagri = async (c, kullanici, dosya, govde) => { const f = icCagri<IsEmriIcCagri>('isEmri'); return f ? f(c, kullanici, dosya, govde) : { kod: 500, govde: { hata: 'İş emri kendiliğinden açılamadı.' } }; };
 export function firmaYollari(s: FastifyInstance, b: Baglam) {
   portalAdresi = b.webAdresi;
   const oturumlu = { preHandler: tamOturumGerekli(b) };
@@ -924,11 +927,11 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     });
   };
   s.post('/dosya/:id/is-emri', oturumlu, async (i, y) => isEmriVer(i, y, b.db));
-  isEmriIcCagri = async (c, kullanici, dosya, govde) => {
+  icCagriKaydet('isEmri', b.db, (async (c: PoolClient, kullanici: string, dosya: string, govde: Record<string, unknown>) => {
     let kod = 200; const sahte = { code(n: number) { kod = n; return { send: (x: unknown) => ({ __sahte: true, x }) }; } } as unknown as FastifyReply;
     try { const r = await isEmriVer({ oturum: { kullanici }, params: { id: dosya }, body: govde }, sahte, c) as { __sahte?: boolean; x?: unknown }; return r && r.__sahte ? { kod, govde: r.x as Record<string, unknown> } : { kod: 200, govde: r as Record<string, unknown> }; }
     catch (x) { return { kod: (x as { statusCode?: number }).statusCode ?? 500, govde: { hata: (x as Error).message } }; }
-  };
+  }) as IsEmriIcCagri);
 
   // YG-291, YG-294, YG-295, YG-436: firma yalnız kendi iş emrini görür; müşteri fiyatı, yat sahibi ve sigorta bilgisi yoktur.
   const firmaIsEmri = async (id: string, k: string) => {
@@ -1024,7 +1027,9 @@ export function firmaYollari(s: FastifyInstance, b: Baglam) {
     for (const k of kalemler as { aciklama: string; kalan?: number }[]) k.kalan = (await ilerlemeKalani(b.db, e.kimlik, k.aciklama)).kalan;
     const ilerlemeler = (await b.db.query(`SELECT kimlik, aciklama, miktar, zaman, dogrulandi, iade_gerekcesi FROM is_emri_ilerleme WHERE is_emri_ref = $1 ORDER BY zaman DESC LIMIT 20`, [e.kimlik])).rows.map((x) => ({ kimlik: x.kimlik, kalem: x.aciklama, miktar: Number(x.miktar), zaman: x.zaman, durum: x.dogrulandi ? 'Doğrulandı' : x.iade_gerekcesi ? 'İade Edildi' : 'Doğrulama Bekliyor', iadeGerekcesi: x.iade_gerekcesi }));
     const ilerlemeKaniti = hakedisDurumu?.nihai ? Boolean(await (await import('./ticari.js')).sonIlerlemeKaniti(b.db, e.kimlik)) : false; // K35: nihai hakedişte kanıt ikinci kez istenmez
-    return { ...firmaGorunum(e), kalemler, ilerlemeler, guvenlik, bolgeler, faturaBildirimi, hakedisler, hakedisDurumu, ilerlemeKaniti, kesifTarihiGerekir, kesifZamani, onKosullar, firmaOnKosul: e.firma_on_kosul ?? null, acilVarisZamani: e.is_emri_turu === 'AC' ? e.acil_varis_zamani ?? null : undefined }; // OND-07
+    // U2-008 (K37): keşifsiz teklif izninde firma keşif iş emrini ayrıca kabul etmez; ekranda doğrudan Teknik Rapor ve Fiyat Teklifi adımı açılır.
+    const kesifsizIzin = e.is_emri_turu === 'KN' && e.statu === 'Kabul Bekliyor' && Boolean((await b.db.query(`SELECT 1 FROM dosya WHERE kimlik = $1 AND kesifsiz_teklif_izni IS NOT NULL`, [e.dosya_ref])).rowCount);
+    return { ...firmaGorunum(e), kalemler, ilerlemeler, guvenlik, bolgeler, faturaBildirimi, hakedisler, hakedisDurumu, ilerlemeKaniti, kesifTarihiGerekir, kesifZamani, kesifsizIzin, onKosullar, firmaOnKosul: e.firma_on_kosul ?? null, acilVarisZamani: e.is_emri_turu === 'AC' ? e.acil_varis_zamani ?? null : undefined }; // OND-07
   });
 
   // YG-224, YG-325: Kabul / Koşullu Kabul / Çekince / Ret; kabul onay koduyla tek adımda. Sessizlik kabul sayılmaz.

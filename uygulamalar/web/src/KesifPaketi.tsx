@@ -46,6 +46,8 @@ type FirmaPaket = {
 const anahtar = (k: { kartela: string | null; aciklama: string; birim: string }) => (k.kartela ? `k:${k.kartela}` : `a:${k.aciklama.trim().toLocaleLowerCase('tr')}|${k.birim}`);
 
 const sayiYaz = (x: number) => String(x).replace('.', ',');
+/** U2-001 (K37): kartela işlem kalemlerinin kod başına toplam miktarı (malzeme, nakliye ve masraf hariç). */
+const kMiktar = (l: Kalem[]) => l.reduce((m, k) => (k.kartela && isKalemi(k.tur) ? m.set(k.kartela, Math.round(((m.get(k.kartela) ?? 0) + (sayiOku(k.miktar, false) || 0)) * 1000) / 1000) : m), new Map<string, number>());
 /** FKL-K4 (CEO 28.12.2026): uyarı yalnız birim fiyat fiyat aralığının üst sınırını aştığında çıkar; alt sınırın altında uyarı yoktur. Gönderimi engellemez. */
 export const ustSiniriAsar = (fiyat: number, bandUst: number | null) => bandUst !== null && Number.isFinite(fiyat) && fiyat > 0 && fiyat > bandUst;
 /** U1-035 (K33): birim fiyat üst sınırı (sunucu teklif_kesif.ts BIRIM_FIYAT_UST ile aynı) ve bandın 3 katını aşan fiyatta daha belirgin, nazik uyarı (gönderimi engellemez). */
@@ -96,6 +98,8 @@ export function KesifPaketiFirma({ isEmri, yap, eski, dosya, adimBildir }: { isE
   // TRF-1 (CEO 29.12.2026): Teknik Rapor kalemleri (kalemler) ve Fiyat Teklifi kalemleri (fiyatKalemleri) bağımsızdır. İlk geçişte rapor kalemleri teklife öneri olarak kopyalanır.
   const [kalemler, setKalemler] = useTaslakDurum<Kalem[]>(TK, 'kalemler', []); const [foto, setFoto] = useTaslakDurum<string[]>(TK, 'foto', []);
   const [fiyatKalemleri, setFiyatKalemleri] = useTaslakDurum<Kalem[]>(TK, 'fiyatKalemleri', []); const [ftKuruldu, setFtKuruldu] = useTaslakDurum(TK, 'ftKuruldu', false); const [ftKaynak, setFtKaynak] = useTaslakDurum<string[]>(TK, 'ftKaynak', []);
+  /** U2-001 (K37): teklif kurulduğunda (ya da iade edilen paket yüklendiğinde) Teknik Rapordaki kartela kalemlerinin miktarı; rapordaki miktar sonradan değişirse teklife taşınır. */
+  const [ftMiktar, setFtMiktar] = useTaslakDurum<Record<string, number>>(TK, 'ftMiktar', {});
   const yukle = () => istek<FirmaPaket>(`/firma-portal/is-emri/${isEmri}/kesif-paketi`).then((r) => {
     setV(r);
     // İade edilen paket aynı ekranda düzeltilir: önceki rapor, rapor kalemleri ve teklif kalemleri forma gelir.
@@ -104,7 +108,7 @@ export function KesifPaketiFirma({ isEmri, yap, eski, dosya, adimBildir }: { isE
       setFoto(r.rapor.fotograflar ?? []);
       const ft = (r.kalemler ?? []).map((k) => ({ kartela: k.kartela, aciklama: k.aciklama, birim: k.birim, miktar: sayiYaz(k.miktar), fiyat: k.fiyat === null ? '' : sayiYaz(k.fiyat), bandAlt: k.bandAlt, bandUst: k.bandUst, tur: k.tur ?? 'Onarım' }));
       const tr = r.raporKalemleri?.length ? r.raporKalemleri.map((k) => ({ kartela: k.kartela, aciklama: k.aciklama, birim: k.birim, miktar: sayiYaz(k.miktar), fiyat: '', bandAlt: ft.find((x) => x.kartela && x.kartela === k.kartela)?.bandAlt ?? null, bandUst: ft.find((x) => x.kartela && x.kartela === k.kartela)?.bandUst ?? null })) : ft.filter((k) => isKalemi(k.tur)).map((k) => ({ ...k, fiyat: '' }));
-      setKalemler(tr); setFiyatKalemleri(ft); setFtKuruldu(true); setFtKaynak(tr.map(anahtar));
+      setKalemler(tr); setFiyatKalemleri(ft); setFtKuruldu(true); setFtKaynak(tr.map(anahtar)); setFtMiktar(Object.fromEntries(kMiktar(tr)));
     }
   });
   useEffect(() => { void yap(yukle); }, [isEmri]);
@@ -136,14 +140,24 @@ export function KesifPaketiFirma({ isEmri, yap, eski, dosya, adimBildir }: { isE
   const ftDigerEkle = () => { setFiyatKalemleri([...fiyatKalemleri, { kartela: null, aciklama: araMetin2.trim(), birim: '', miktar: '', fiyat: '', bandAlt: null, bandUst: null, tur: 'Malzeme' }]); setAraMetin2(''); };
   const ftDegis = (n: number, a: Partial<Kalem>) => setFiyatKalemleri(fiyatKalemleri.map((k, i) => (i === n ? { ...k, ...a } : k)));
   const ftKartelayaGec = (n: number, x: KartelaSonuc) => ftDegis(n, { kartela: x.kod, aciklama: x.islem, birim: x.birim, bandAlt: x.bandAlt, bandUst: x.bandUst, tur: kartelaTuru(x.birim) });
-  const fiyataGec = () => { if (!ftKuruldu) { setFiyatKalemleri(kalemler.map((k) => ({ ...k, tur: k.kartela ? kartelaTuru(k.birim) : 'Onarım' }))); setFtKuruldu(true); setFtKaynak(kalemler.map(anahtar)); } setAdim('fiyat'); };
+  // U2-001 (K37): Teknik Rapordaki miktarı değişen kartela kalemi, teklifte tek satırsa ve teklif miktarı raporun önceki miktarıyla aynıysa yeni miktarla teklife taşınır.
+  // TRF-1 gereği iki liste bağımsız kalır: firmanın teklifte bilerek farklı yazdığı miktar değiştirilmez, yalnız aşağıdaki notla gösterilir.
+  const miktarlariTasi = (ft: Kalem[]) => { const rm = kMiktar(kalemler); return ft.map((k) => {
+    if (!k.kartela || !isKalemi(k.tur) || !rm.has(k.kartela) || ft.filter((x) => x.kartela === k.kartela && isKalemi(x.tur)).length !== 1) return k;
+    const once = ftMiktar[k.kartela]; const yeni = rm.get(k.kartela)!;
+    return once !== undefined && once !== yeni && sayiOku(k.miktar, false) === once ? { ...k, miktar: sayiYaz(yeni) } : k; }); };
+  const fiyataGec = () => { if (!ftKuruldu) { setFiyatKalemleri(kalemler.map((k) => ({ ...k, tur: k.kartela ? kartelaTuru(k.birim) : 'Onarım' }))); setFtKuruldu(true); setFtKaynak(kalemler.map(anahtar)); } else setFiyatKalemleri(miktarlariTasi(fiyatKalemleri)); setFtMiktar(Object.fromEntries(kMiktar(kalemler))); setAdim('fiyat'); };
+  // U2-001: rapor ve teklif miktarı farklı kalan kartela kalemleri (bilgi; gönderimi durdurmaz, tek tıkla rapordaki miktar alınır).
+  const rmSimdi = kMiktar(kalemler), fmSimdi = kMiktar(fiyatKalemleri);
+  const farkliMiktar = ftKuruldu ? [...fmSimdi.keys()].filter((kod) => rmSimdi.has(kod) && rmSimdi.get(kod) !== fmSimdi.get(kod)) : [];
+  const miktarlariRapordanAl = () => setFiyatKalemleri(fiyatKalemleri.map((k) => (k.kartela && farkliMiktar.includes(k.kartela) && isKalemi(k.tur) && fiyatKalemleri.filter((x) => x.kartela === k.kartela && isKalemi(x.tur)).length === 1 ? { ...k, miktar: sayiYaz(rmSimdi.get(k.kartela)!) } : k)));
   // Rapor sonradan değiştiyse teklifte olmayan yeni rapor kalemleri (teklifin üstüne yazılmaz; tek tıkla eklenir).
   const eksikRapor = ftKuruldu ? kalemler.filter((k) => !ftKaynak.includes(anahtar(k)) && !fiyatKalemleri.some((x) => anahtar(x) === anahtar(k))) : [];
   // U1-036 (K33): teklifteki kartela işlem kalemi Teknik Raporda da olmalı; rapordan çıkarılan kalem için gönderim, tek tıkla tekliften çıkarılana kadar bekler.
   const raporda = new Set(kalemler.map(anahtar));
   const rapordanCikan = ftKuruldu ? fiyatKalemleri.filter((k) => k.kartela && isKalemi(k.tur) && !raporda.has(anahtar(k))) : [];
   const cikanlariCikar = () => setFiyatKalemleri(fiyatKalemleri.filter((k) => !rapordanCikan.includes(k)));
-  const eksikleriEkle = () => { setFiyatKalemleri([...fiyatKalemleri, ...eksikRapor.map((k) => ({ ...k, fiyat: '', tur: k.kartela ? kartelaTuru(k.birim) : 'Onarım' as KalemTuru }))]); setFtKaynak(kalemler.map(anahtar)); };
+  const eksikleriEkle = () => { setFiyatKalemleri([...fiyatKalemleri, ...eksikRapor.map((k) => ({ ...k, fiyat: '', tur: k.kartela ? kartelaTuru(k.birim) : 'Onarım' as KalemTuru }))]); setFtKaynak(kalemler.map(anahtar)); setFtMiktar(Object.fromEntries(kMiktar(kalemler))); };
   const toplam = Math.round(fiyatKalemleri.reduce((a, k) => a + (tutarHesap(k) ?? 0), 0) * 100) / 100;
   // Gönder düğmesi neyin eksik olduğunu yazar.
   const raporEksik = [
@@ -195,6 +209,7 @@ export function KesifPaketiFirma({ isEmri, yap, eski, dosya, adimBildir }: { isE
     {fiyatta && <>
       <div className="dugmeler"><button type="button" className="btn2 kucuk ertele" onClick={() => setAdim('rapor')}>Teknik Rapora Dön</button></div>
       {rapordanCikan.length > 0 && <div className="uyari" role="status">Teknik Rapordan çıkardığınız {rapordanCikan.length} kalem Fiyat Teklifinde duruyor. <button type="button" className="btn2 kucuk birincil" onClick={cikanlariCikar}>Tekliften Çıkar</button></div>}
+      {farkliMiktar.length > 0 && <div className="uyari" role="status">{farkliMiktar.length} kalemin Fiyat Teklifindeki miktarı Teknik Rapordaki miktardan farklı ({farkliMiktar.map((kod) => `${fiyatKalemleri.find((x) => x.kartela === kod)?.aciklama ?? kod}: rapor ${miktarYaz(rmSimdi.get(kod) ?? 0)}, teklif ${miktarYaz(fmSimdi.get(kod) ?? 0)}`).join(' · ')}). <button type="button" className="btn2 kucuk birincil" onClick={miktarlariRapordanAl}>Miktarları Rapordan Al</button></div>}{/* U2-001 */}
       {eksikRapor.length > 0 && <div className="uyari" role="status">Teknik Rapordaki kalemler değişti; Fiyat Teklifine eklemek istediklerinizi ekleyiniz. <button type="button" className="btn2 kucuk birincil" onClick={eksikleriEkle}>Eksik Kalemleri Ekle</button></div>}
       <IslemAramaKutusu id={`kp-ft-ara-${isEmri}`} etiket="Fiyat Teklifine Kalem Ekle" firmaIsEmri={isEmri} temizle deger={araMetin2} degis={setAraMetin2} sec={(x) => ftEkle({ kod: x.kod, islem: x.islem, birim: x.birim, bandAlt: x.bandAlt ?? null, bandUst: x.bandUst ?? null })} />
       <div className="kp-toplam" role="status">{fiyatKalemleri.length} kalem · Genel Toplam: <b>{eur(toplam)}</b></div>
@@ -222,7 +237,7 @@ export function KesifPaketiFirma({ isEmri, yap, eski, dosya, adimBildir }: { isE
 type LgmSatir = { kimlik: string; satir_kodu: string; kartela_kodu: string | null; kartela_disi: boolean; ana_brans?: string | null; alt_brans?: string | null; tali_brans?: string | null; aciklama: string; miktar: number; birim: string; isin_niteligi: string; bedel_turu: string; /** KTR-1 */ kalem_turu?: string | null; satir_turu: string; teknik_pay: number; olculemez: boolean; kabul_olcutu: string | null; birim_fiyat_eur?: number; tutar?: number; aralik_disi: boolean | null };
 type LgmPaket = { revizeIstenebilir?: boolean;
   paket: null | { kimlik: string; surum: number; durum: string; kabulSinifi: string | null; iadeGerekcesi: string | null; iadeRol: string | null; firmaToplam?: number; ortak: OrtakDurum; parasal?: { makam: string; durum: string; kart: string | null } | null; gecmis: { surum: number; durum: string; iade_gerekcesi: string | null; iade_zamani: string | null }[]; teklif: { kimlik?: string; teklif_no: string; statu: string } | null;
-    rapor: { rapor_no: string; tarih: string; bulgular: string; onerilen_islemler: string; sure: number; firma_degerlendirmesi: string; resmi_onay_gerekir: boolean | null; fotograflar: { kimlik: string; ad: string }[]; firma: string }; /** TRF-1 */ raporKalemleri?: { kartela: string | null; aciklama: string; miktar: number; birim: string }[]; kalemFarki?: boolean; satirlar: LgmSatir[] };
+    rapor: { rapor_no: string; tarih: string; bulgular: string; onerilen_islemler: string; sure: number; firma_degerlendirmesi: string; resmi_onay_gerekir: boolean | null; fotograflar: { kimlik: string; ad: string }[]; firma: string }; /** TRF-1 */ raporKalemleri?: { kartela: string | null; aciklama: string; miktar: number; birim: string }[]; kalemFarki?: boolean; /** U2-001 */ miktarFarki?: { aciklama: string; rapor: number; teklif: number }[]; satirlar: LgmSatir[] };
   asgariSinif?: { sinif: string | null; neden: string | null }; birimler?: string[]; eskiCetvel: boolean; knVar: boolean; rollerim: string[]; fiyatGorur?: boolean; /** YNT-3 */ yontemRaporu?: boolean;
   /** F6a-K1: ek keşif paketinde önceden işaretlenmiş gizli hasar riski bağı; kod sistem alanıdır, ekranda yalnız metin görünür. */ risk?: { ekPaket: boolean; riskler: { kod: string; metin: string }[]; secili: string };
   /** KOD-5 */ izinUyarilari?: { satir: string; kalem: string; izin: string; yukumluluk: string }[];
@@ -305,6 +320,7 @@ export function KesifPaketiKontrol({ id, eskiCetvel, yenile }: { id: string; esk
       </details>
       {/* TRF-1: rapor ve teklif kalemleri bağımsızdır; farklıysa kontrol eden fark etsin */}
       {p.kalemFarki && <div className="uyari" role="note">Fiyat teklifinde rapordan farklı kalemler var.</div>}
+      {(p.miktarFarki ?? []).length > 0 && <div className="uyari" role="note">Teklifteki miktar Teknik Rapordakinden farklı: {(p.miktarFarki ?? []).map((m) => `${m.aciklama} (rapor ${miktarYaz(m.rapor)}, teklif ${miktarYaz(m.teklif)})`).join(' · ')}</div>}{/* U2-001 (K37) */}
       <div className="alan-baslik">Fiyat Teklifi Kalemleri ({p.satirlar.length}) ve Kabul Ölçütleri</div>
       {yetkili && <Aciklama>Kabul Ölçütü ölçü birimi değildir; işin hangi durumda tamam ve kabul edilmiş sayılacağını yazınız. Firmanın birim fiyatı burada değiştirilmez; düzeltmeleriniz kayda geçer.</Aciklama>}
       <div className="tablo"><STablo className="kartli"><thead><tr><th className="sut-dar">Satır</th><th>Kalem</th><th className="tutar">Miktar</th><th className="sut-dar">Birim</th>{v.fiyatGorur && <><th className="tutar">Firma Birim Fiyatı</th><th className="tutar">Tutar</th></>}<th>Kabul Ölçütü</th>{yetkili && <th>İşlem</th>}</tr></thead>

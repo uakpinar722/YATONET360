@@ -273,7 +273,8 @@ export async function sunucuKur(b: Baglam) {
   kritikAnahtari(b.anahtar); // DEP-1a
   await (await import('./ayarlar.js')).kuralYukle(b.db).catch(() => undefined); // YG-1712, YG-1713
   await (await import('./pdf.js')).sirketAltBilgisiYukle(b.db).catch(() => undefined); // YG-1750
-  s.addHook('onRequest', (i, _y, done) => { const st = { iliski: i.id, acilanKartlar: [] as string[], disAlicilar: [] as { kullanici: string; baslik: string }[] }; i.isGonderimi = st; istekBaglami.run(st, done); }); // YG-1183, YG-1146; SDL-3: işin kime gittiği istek içinde toplanır
+  s.addHook('onClose', async () => { (await import('./ic_cagri.js')).icCagriSil(b.db); }); // U2-007 (K37): kapanan sunucu örneğinin iç çağrı kaydı silinir
+  s.addHook('onRequest', (i, _y, done) => { const st = { iliski: i.id, acilanKartlar: [] as string[], disAlicilar: [] as { kullanici: string; baslik: string }[], havuz: b.db as object }; i.isGonderimi = st; istekBaglami.run(st, done); }); // YG-1183, YG-1146; SDL-3: işin kime gittiği istek içinde toplanır
   s.addHook('onSend', async (i, y) => { y.header('X-Iliski-Kimligi', i.id); y.header('X-API-Surum', String(GUNCEL_SURUM)); });
   firmaIslevKancasi(s, b); // YG-994: rotalar kaydedilmeden önce
   aramaSuzgeciKancasi(s); // YG-1162

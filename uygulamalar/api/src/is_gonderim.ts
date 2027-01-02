@@ -95,7 +95,8 @@ export function isGonderimYollari(s: FastifyInstance, b: Baglam) {
     if (o.grup !== 'LGM İç Rolü') {
       // K34 (U1-056): kartın düğmesi işi doğrudan açsın diye dosya kimliği ve (çözüm ortağında) iş emri döner. İş emri sırası: bildirimin olay anahtarındaki
       // iş emri, başlıktaki iş emri numarası, yoksa aynı dosyada kuruma verilmiş en son iş emri (teklif sonucu, ödeme bildirimi).
-      const r = await b.db.query(`SELECT n.kimlik, n.zaman, n.baslik, coalesce(d.dosya_no, dd.dosya_no) dosya_no, coalesce(d.kimlik, dd.kimlik) dosya_kimlik, ie.kimlik is_emri, ${(await import('./bildirim.js')).BILDIRIM_ISLEM_BEKLER('n')} islem /* K35 */
+      const r = await b.db.query(`SELECT n.kimlik, n.zaman, n.baslik, coalesce(d.dosya_no, dd.dosya_no) dosya_no, coalesce(d.kimlik, dd.kimlik) dosya_kimlik, ie.kimlik is_emri, ${(await import('./bildirim.js')).BILDIRIM_ISLEM_BEKLER('n')} islem /* K35 */,
+          CASE WHEN n.baslik ILIKE '%onay%' THEN (SELECT t.kimlik FROM onay_talebi t WHERE t.dosya_ref = coalesce(d.kimlik, dd.kimlik) AND t.alici_kullanici_ref = $1 AND t.durum = 'Bekliyor' AND t.son_gecerlilik > now() ORDER BY t.olusturma_zamani LIMIT 1) END onay_talebi /* U2-005 (K37) */
         FROM bildirim n LEFT JOIN dosya d ON d.kimlik = n.dosya_ref
         LEFT JOIN dosya dd ON d.kimlik IS NULL AND dd.dosya_no = substring(n.baslik FROM 'LGM-[0-9]{4}-[0-9]{2}-[0-9]{4}')
         LEFT JOIN LATERAL (SELECT e.kimlik FROM is_emri e WHERE e.kurulus_ref IN (SELECT kk.kurulus_ref FROM kurulus_kullanici kk WHERE kk.kullanici_ref = $1)
@@ -103,11 +104,11 @@ export function isGonderimYollari(s: FastifyInstance, b: Baglam) {
           ORDER BY (e.kimlik::text = ANY(string_to_array(coalesce(n.olay_anahtari, ''), ':'))) DESC, (e.is_emri_no = substring(n.baslik FROM 'LGM-[0-9]{4}-[0-9]{2}-[0-9]{4}-[A-Z]+[0-9]+')) IS TRUE DESC, e.olusturma_zamani DESC LIMIT 1) ie ON true
         WHERE n.kullanici_ref = $1 AND n.gizlenme_zamani IS NULL AND n.okunma_zamani IS NULL AND n.zaman > $2 ORDER BY n.zaman DESC LIMIT 20`, [o.kullanici, son]);
       const yat = await yatAdlari(b.db, r.rows.map((x) => x.dosya_no));
-      return { simdi, isler: r.rows.map((x) => ({ kimlik: x.kimlik, zaman: x.zaman, baslik: x.baslik, dosyaNo: x.dosya_no ?? null, yat: yat.get(x.dosya_no) ?? null, isEmri: x.is_emri ?? null, dosyaKimlik: x.dosya_kimlik ?? null, islem: Boolean(x.islem) })) };
+      return { simdi, isler: r.rows.map((x) => ({ kimlik: x.kimlik, zaman: x.zaman, baslik: x.baslik, dosyaNo: x.dosya_no ?? null, yat: yat.get(x.dosya_no) ?? null, isEmri: x.is_emri ?? null, dosyaKimlik: x.dosya_kimlik ?? null, islem: Boolean(x.islem), ...(x.onay_talebi ? { onayTalebi: x.onay_talebi } : {}) })) };
     }
     const { KART_DOSYA_NO } = await import('./is_motoru.js');
     const r = await b.db.query(`WITH r AS (SELECT a.rol_ref FROM ${ETKIN_ROL_ATAMASI} a WHERE a.kullanici_ref = $1 AND a.atama_durumu = 'Aktif')
-      SELECT n.kimlik, n.zaman, k.kimlik kart, k.tur, k.baslik, k.nesne_turu, k.nesne_kimligi, coalesce(${KART_DOSYA_NO}, (SELECT nd.dosya_no FROM dosya nd WHERE nd.kimlik = n.dosya_ref) /* U1-022: bildirimin dosyası */, t.talep_no, substring(k.baslik FROM '^LGM-[0-9]{4}-[0-9]{2}-[0-9]{4}')) dosya_no, ty.yat_adi talep_yat,
+      SELECT n.kimlik, n.zaman, k.kimlik kart, k.tur, k.kategori, k.baslik, k.nesne_turu, k.nesne_kimligi, coalesce(${KART_DOSYA_NO}, (SELECT nd.dosya_no FROM dosya nd WHERE nd.kimlik = n.dosya_ref) /* U1-022: bildirimin dosyası */, t.talep_no, substring(k.baslik FROM '^LGM-[0-9]{4}-[0-9]{2}-[0-9]{4}')) dosya_no, ty.yat_adi talep_yat,
         coalesce(a.yapan_ref, k.hazirlayan_ref) hazirlayan, g.ref gonderen_ref, coalesce((SELECT x.rol_adi FROM rol x WHERE x.kimlik = a.rol_ref),
           (SELECT x.rol_adi FROM rol_atamasi ra JOIN rol x ON x.kimlik = ra.rol_ref WHERE ra.kullanici_ref = g.ref AND ra.atama_durumu = 'Aktif' ORDER BY (x.kullanici_gruplari = 'LGM İç Rolü') DESC, ra.baslangic_tarihi LIMIT 1)) gonderen_rol,
         (SELECT h.ad_soyad FROM kullanici_hesabi h WHERE h.kimlik = g.ref) gonderen_ad
@@ -121,7 +122,7 @@ export function isGonderimYollari(s: FastifyInstance, b: Baglam) {
           OR (k.durum = 'İade Edildi' AND k.hazirlayan_ref = $1))
       ORDER BY n.zaman DESC LIMIT 20`, [o.kullanici, son]);
     const yat = await yatAdlari(b.db, r.rows.map((x) => x.dosya_no));
-    return { simdi, isler: r.rows.filter((x) => x.hazirlayan !== o.kullanici).map((x) => ({ kimlik: x.kimlik, zaman: x.zaman, kart: x.kart, tur: x.tur, baslik: x.baslik, ...(x.nesne_turu === 'Talep' ? { talep: x.nesne_kimligi } : {}), dosyaNo: x.dosya_no ?? null, yat: yat.get(x.dosya_no) ?? x.talep_yat ?? null,
+    return { simdi, isler: r.rows.filter((x) => x.hazirlayan !== o.kullanici).map((x) => ({ kimlik: x.kimlik, zaman: x.zaman, kart: x.kart, tur: x.tur, baslik: x.baslik, ...(x.kategori === 'onay' ? { onay: true } : {}) /* U2-003 (K37) */, ...(x.nesne_turu === 'Talep' ? { talep: x.nesne_kimligi } : {}), dosyaNo: x.dosya_no ?? null, yat: yat.get(x.dosya_no) ?? x.talep_yat ?? null,
       gonderen: x.gonderen_ref && x.gonderen_ref !== o.kullanici ? { rol: x.gonderen_rol ?? null, ad: x.gonderen_ad ?? null } : null })) };
   });
 }

@@ -90,7 +90,7 @@ export const ihbarAlindi = () => { bekleyenIhbar = null; };
  * K34 (U1-056): dış kullanıcıda bildirim kartı ve arama sonucu işin kendisini açar (arama listesine, çıkmaza gitmez).
  * Çözüm ortağında iş emri, yat sahibinde dosya özeti ana ekranda açılır; ana ekran sonradan yüklenirse bekleyen hedefi okur.
  */
-export type DisHedef = { isEmri?: string | null; dosya?: string | null };
+export type DisHedef = { isEmri?: string | null; dosya?: string | null; /** U2-005 (K37): yat sahibinin bekleyen onayı (onay talebi kimliği); onay ekranı doğrudan açılır */ onay?: string | null };
 let bekleyenDis: DisHedef | null = null;
 export function disAc(h: DisHedef) {
   bekleyenDis = h;

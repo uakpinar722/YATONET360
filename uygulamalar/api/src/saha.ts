@@ -337,6 +337,8 @@ export async function firmaSokumNumuneBildir(c: PoolClient, e: { kimlik: string;
 
 /** F2b: firmanın keşif iş emrini kabul ederken keşif tarihini girmesi gerekir mi (dosyada planlı veya tamamlanmış keşif yoksa evet). */
 export async function firmaKesifTarihiGerekir(db: Pool | PoolClient, dosya: string): Promise<boolean> {
+  // U2-008 (K37): keşifsiz teklif izni verilmiş dosyada keşif yapılmaz; firmadan keşif tarihi istenmez, Dosya Sorumlusuna Keşfi Planla görevi düşmez.
+  if ((await db.query(`SELECT 1 FROM dosya WHERE kimlik = $1 AND kesifsiz_teklif_izni IS NOT NULL`, [dosya])).rowCount) return false;
   return !(await db.query(`SELECT 1 FROM kesif WHERE dosya_ref = $1 AND durum IN ('Planlandı', 'Tamamlandı') LIMIT 1`, [dosya])).rowCount;
 }
 

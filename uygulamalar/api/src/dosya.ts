@@ -1431,6 +1431,15 @@ export function dosyaYollari(s: FastifyInstance, b: Baglam) {
       await dosyaAlanYaz(c, id, { kesifsiz_teklif_izni: JSON.stringify(izin) });
       await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'Keşifsiz Teklif İzni Verildi', nesneTuru: 'Dosya', nesneKimligi: id, yeni: { rol }, gerekce: izin.gerekce, sonuc: 'Başarılı', adres: i.ip, iliski: i.id });
       if (d.asama === 'Keşif') asamaEngeli = await asamaKendiliginden(c, id, 'Teklif', `Keşifsiz teklif izni (${rol}): ${izin.gerekce}`, o.kullanici);
+      // U2-007, U2-008 (K37): keşif yapılmayacağından Keşfi Planla ve Keşif Planı Onayı işleri izin anında kapanır. Sıradaki iş firmanındır: keşif iş emri açıksa firmaya
+      // keşif tarihi ve iş emri kabulü istenmeden yalnız Teknik Rapor ve Fiyat Teklifi gönderme adımı bildirilir (gönderim iş emrinin kabulü sayılır, teklif_kesif.ts).
+      await (await import('./is_motoru.js')).kartlariKapat(c, { tur: 'Keşfi Planla', nesne: id, durum: ['Bekliyor'] });
+      await (await import('./is_motoru.js')).kartlariKapat(c, { tur: 'Keşif Planı Onayı', nesne: id, durum: ['Bekliyor'] });
+      for (const e of (await c.query(`SELECT e.kimlik, e.is_emri_no, e.statu FROM is_emri e WHERE e.dosya_ref = $1 AND e.is_emri_turu = 'KN' AND e.statu IN ('Kabul Bekliyor', 'Başlangıç Kontrolünde', 'Aktif')
+          AND NOT EXISTS (SELECT 1 FROM kesif_paketi p WHERE p.is_emri_ref = e.kimlik AND p.durum IN ('Kontrolde', 'Onaylandı'))`, [id])).rows) {
+        const fk = (await c.query(`SELECT kk.kullanici_ref FROM is_emri x JOIN kurulus_kullanici kk ON kk.kurulus_ref = x.kurulus_ref WHERE x.kimlik = $1`, [e.kimlik])).rows.map((r) => r.kullanici_ref as string);
+        if (fk.length) await bildir(c, { olay: `is-emri:${e.kimlik}:kesifsiz`, kullanicilar: fk, baslik: `${e.is_emri_no} · Keşif Yapılmadan Teknik Rapor ve Fiyat Teklifi`, ozet: 'Bu dosyada keşif yapılmadan teklif hazırlanacaktır. Keşif tarihi girmeniz gerekmez; iş emrini açıp Teknik Rapor ve Fiyat Teklifinizi göndermenizi rica ederiz.', oncelik: 'Yüksek' });
+      }
       await c.query('COMMIT');
     } catch (x) { await c.query('ROLLBACK'); throw x; } finally { c.release(); }
     return { tamam: true, izin, asamaEngeli };

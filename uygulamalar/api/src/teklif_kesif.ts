@@ -339,7 +339,9 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
     const g = (i.body ?? {}) as { tarih?: string; bulgular?: string; oneriler?: string; sure?: number | string; degerlendirme?: string; resmiOnay?: boolean; fotograflar?: string[]; kalemler?: { kartela?: string | null; aciklama?: string; birim?: string; miktar?: number | string; fiyat?: number | string; /** KTR-1 */ tur?: string }[]; /** TRF-1 */ raporKalemleri?: { kartela?: string | null; aciklama?: string; birim?: string; miktar?: number | string }[] };
     if (!e) return yok(y);
     if (e.is_emri_turu !== 'KN') return y.code(409).send({ hata: 'Teknik Rapor ve Fiyat Teklifi keşif iş emrinde hazırlanır.' });
-    if (['Kabul Bekliyor', 'Çekinceli', 'İptal', 'Kapalı', 'Yerine Geçti', 'Taslak', 'İç Onayda'].includes(e.statu)) return y.code(409).send({ hata: 'Raporu ve teklifi keşif iş emrini kabul ettikten sonra gönderebilirsiniz.' });
+    // U2-008 (K37): keşifsiz teklif izni verilmiş dosyada firma keşif iş emrini ayrıca kabul etmez ve keşif tarihi girmez; Teknik Rapor ve Fiyat Teklifini göndermesi kabul sayılır.
+    const kesifsizKabul = e.statu === 'Kabul Bekliyor' && Boolean((await b.db.query(`SELECT 1 FROM dosya WHERE kimlik = $1 AND kesifsiz_teklif_izni IS NOT NULL`, [e.dosya_ref])).rowCount);
+    if (!kesifsizKabul && ['Kabul Bekliyor', 'Çekinceli', 'İptal', 'Kapalı', 'Yerine Geçti', 'Taslak', 'İç Onayda'].includes(e.statu)) return y.code(409).send({ hata: 'Raporu ve teklifi keşif iş emrini kabul ettikten sonra gönderebilirsiniz.' });
     { const kilit = await ekonomikKilitEngeli(b.db, e.dosya_ref); if (kilit) return y.code(409).send({ hata: kilit }); }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(g.tarih ?? '') || !g.bulgular?.trim() || !g.degerlendirme?.trim()) return y.code(400).send({ hata: 'İnceleme tarihi, bulgular ve firma değerlendirmesini yazmanızı rica ederiz.' });
     if (g.tarih! > new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' })) return y.code(400).send({ hata: 'İnceleme tarihi bugünden ileri olamaz; lütfen incelemeyi yaptığınız günü giriniz.' }); // K35 (U1-033)
@@ -399,6 +401,12 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
       if (fazla) return y.code(400).send({ hata: `Fiyat Teklifindeki "${fazla.aciklama}" kalemi Teknik Raporda yok. Lütfen rapora ekleyiniz ya da tekliften çıkarınız.` }); }
     return islem(async (c) => {
       const d = (await c.query(`SELECT dosya_no, oncelik FROM dosya WHERE kimlik = $1 FOR NO KEY UPDATE`, [e.dosya_ref])).rows[0];
+      if (kesifsizKabul) { // U2-008 (K37): gönderim keşif iş emrinin kabulüdür (iş emri kabul kaydı ve PDF'i, yat sahibine BLD-01 aynen)
+        if (!(await c.query(`UPDATE is_emri SET statu = 'Başlangıç Kontrolünde', firma_yaniti = 'Kabul', firma_kabul_eden_ref = $2, firma_kabul_zamani = now(), guncelleme_zamani = now() WHERE kimlik = $1 AND statu = 'Kabul Bekliyor'`, [e.kimlik, o.kullanici])).rowCount) throw hata(409, 'İş emrinin durumu değişti; sayfayı yenilemenizi rica ederiz.');
+        await belgeUret(c, { tur: 'İş Emri', nesne: e.kimlik, dosya: e.dosya_ref });
+        await (await import('./firma.js')).bld01Gonder(c, e.kimlik, b.webAdresi);
+        await izYaz(c, { aktor: o.kullanici, oturum: o.oturum, eylem: 'İş Emri Yanıtı: Kabul', nesneTuru: 'İş Emri', nesneKimligi: e.kimlik, gerekce: 'Keşifsiz teklif izni: Teknik Rapor ve Fiyat Teklifi gönderimi kabul sayıldı (U2-008)', sonuc: 'Başarılı', adres: i.ip, iliski: i.id, kanal: 'Firma Portalı' });
+      }
       const onceki = await sonPaket(c, 'is_emri_ref', e.kimlik, true);
       if (onceki?.durum === 'Kontrolde') throw hata(409, 'Raporunuz ve teklifiniz LGM kontrolündedir; sonuç size bildirilir.');
       if (onceki?.durum === 'Onaylandı') throw hata(409, 'Raporunuz ve teklifiniz kabul edilmiştir.');
@@ -470,6 +478,9 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
     const trK = await raporKalemleri(b.db, p.firma_raporu_ref); // TRF-1: Teknik Rapor kalemleri ayrı listelenir; fark varsa not
     const isS = satirlar.filter((x) => !['Malzeme', 'Nakliye', 'Masraf'].includes(x.kalem_turu)); // KTR-1: malzeme, nakliye ve masraf Teknik Rapor kalemi değildir, farka sayılmaz
     const ftA = new Set(isS.map(kalemAnahtari)); const trA = new Set(trK.map(kalemAnahtari)); const kalemFarki = trK.length > 0 && (trK.some((k) => !ftA.has(kalemAnahtari(k))) || isS.some((k) => !trA.has(kalemAnahtari(k))));
+    // U2-001 (K37): aynı kalemin rapordaki ve teklifteki toplam miktarı farklıysa Teknik Müdür kalem adıyla görür (bilgi; TRF-1 gereği iki liste bağımsızdır).
+    const topM = (l: { kartela?: string | null; kartela_kodu?: string | null; aciklama: string; birim: string; miktar: number }[]) => l.reduce((m, k) => m.set(kalemAnahtari(k), { ad: k.aciklama, n: Math.round(((m.get(kalemAnahtari(k))?.n ?? 0) + Number(k.miktar)) * 1000) / 1000 }), new Map<string, { ad: string; n: number }>());
+    const trM = topM(trK), ftM = topM(isS); const miktarFarki = [...ftM.entries()].filter(([a, v]) => trM.has(a) && trM.get(a)!.n !== v.n).map(([a, v]) => ({ aciklama: v.ad, rapor: trM.get(a)!.n, teklif: v.n }));
     const iadeRol = p.iade_eden_ref ? (await b.db.query(`SELECT rol FROM dosya_ekibi_atamasi WHERE dosya_ref = $1 AND kullanici_ref = $2 AND rol = ANY($3) ORDER BY bitis_zamani IS NULL DESC LIMIT 1`, [id, p.iade_eden_ref, [OM, TM]])).rows[0]?.rol ?? null : null;
     const gecmis = (await b.db.query(`SELECT surum, durum, iade_gerekcesi, iade_zamani FROM kesif_paketi WHERE is_emri_ref = $1 AND kimlik <> $2 ORDER BY surum DESC`, [p.is_emri_ref, p.kimlik])).rows;
     const teklif = p.fiyat_teklifi_ref ? (await b.db.query(`SELECT kimlik, teklif_no, statu, son_onay_makami FROM fiyat_teklifi WHERE kimlik = $1`, [p.fiyat_teklifi_ref])).rows[0] ?? null : null;
@@ -484,7 +495,7 @@ export function kesifPaketiYollari(s: FastifyInstance, b: Baglam) {
     return {
       risk,
       revizeIstenebilir: await revizeIstenebilir(b.db, p, o.kullanici), // DMO-10 A
-      paket: { kimlik: p.kimlik, surum: p.surum, durum: p.durum, kabulSinifi: p.kabul_sinifi, iadeGerekcesi: p.iade_gerekcesi, iadeRol, rapor: r, raporKalemleri: trK, kalemFarki, satirlar, firmaToplam: fiyatGorur ? R2(satirlar.reduce((a, x) => a + (x.tutar ?? 0), 0)) : undefined, ortak, gecmis, teklif, parasal },
+      paket: { kimlik: p.kimlik, surum: p.surum, durum: p.durum, kabulSinifi: p.kabul_sinifi, iadeGerekcesi: p.iade_gerekcesi, iadeRol, rapor: r, raporKalemleri: trK, kalemFarki, miktarFarki, satirlar, firmaToplam: fiyatGorur ? R2(satirlar.reduce((a, x) => a + (x.tutar ?? 0), 0)) : undefined, ortak, gecmis, teklif, parasal },
       asgariSinif: await paketAsgariSinifi(b.db, id, satirlar.map((x) => x.kartela_kodu).filter(Boolean)), birimler: await birimler(), eskiCetvel, knVar, rollerim, fiyatGorur,
       yontemRaporu: Boolean((await b.db.query(`SELECT yontem_raporu_gerekli FROM dosya WHERE kimlik = $1`, [id])).rows[0]?.yontem_raporu_gerekli), // YNT-3
       // KOD-5 (CEO 26.12.2026): izin yazısı (Liman Başkanlığı vb.) gerektiren satırlar önceden bilgi uyarısı olarak görünür; engel değildir.

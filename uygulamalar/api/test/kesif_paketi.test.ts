@@ -557,3 +557,37 @@ describe('TRF-1 rapor ve teklif kalemleri bağımsız', () => {
     expect((tb as { toplamlar: { et: string }[] }).toplamlar.some((x) => x.et.includes('Malzeme'))).toBe(true);
   });
 });
+
+// U2-007, U2-008 (K37): keşifsiz teklif izninde firmaya yalnız Teknik Rapor ve Fiyat Teklifi adımı gider; keşif tarihi ve iş emri kabulü istenmez,
+// Keşfi Planla işi izin anında kapanır, firmaya işlem bekleyen bildirim gider; gönderim iş emrinin kabulü sayılır.
+describe('U2-008 keşifsiz teklif izni sonrası firma', () => {
+  it('izinle Keşfi Planla kapanır, firmaya bildirim gider; Kabul Bekliyor keşif iş emrinde paket gönderilir ve iş emri kabul edilmiş olur', async () => {
+    const h = await hazir(false);
+    await o.sup.query(`UPDATE dosya SET hizmet_turu = 'Hasar onarımı', statu = 'Aktif', oncelik = 'Normal', asama = 'Keşif' WHERE kimlik = $1`, [h.dosya]);
+    const { kartAc } = await import('../src/is_motoru.js');
+    await kartAc(o.db, { tur: 'Keşfi Planla', kategori: 'gorev', baslik: `${h.dosyaNo} · Keşfi Planla`, sahipKullanici: o.K.ds, nesneTuru: 'Dosya', nesneKimligi: h.dosya });
+    // İzinden önce firma iş emrini kabul etmeden paket gönderemez.
+    expect((await paketGonder(h.isEmri, [{ kartela: KARTELA, miktar: 2, fiyat: 50 }])).statusCode).toBe(409);
+    expect((await o.ist('GET', `/api/firma-portal/is-emri/${h.isEmri}`, firmaC)).json().kesifsizIzin).toBe(false);
+    const iz = await o.ist('POST', `/api/dosya/${h.dosya}/kesifsiz-teklif-izni`, await o.gir('oy'), { gerekce: 'Yat yurt dışında; fotoğraflarla teklif hazırlanacak' });
+    expect(iz.statusCode, iz.body).toBe(200);
+    expect((await o.sup.query(`SELECT durum FROM is_karti WHERE tur = 'Keşfi Planla' AND nesne_kimligi = $1`, [h.dosya])).rows.every((r) => r.durum !== 'Bekliyor')).toBe(true);
+    const bl = (await o.sup.query(`SELECT baslik FROM bildirim WHERE olay_anahtari = $1`, [`is-emri:${h.isEmri}:kesifsiz`])).rows;
+    expect(bl.length).toBeGreaterThan(0); expect(bl[0].baslik).toContain('Keşif Yapılmadan Teknik Rapor ve Fiyat Teklifi');
+    const fv = (await o.ist('GET', `/api/firma-portal/is-emri/${h.isEmri}`, firmaC)).json();
+    expect(fv.kesifsizIzin).toBe(true); expect(fv.kesifTarihiGerekir).toBe(false);
+    const r = await paketGonder(h.isEmri, [{ kartela: KARTELA, miktar: 2, fiyat: 50 }]);
+    expect(r.statusCode, r.body).toBe(200);
+    const e = (await o.sup.query(`SELECT statu, firma_yaniti, firma_kabul_zamani FROM is_emri WHERE kimlik = $1`, [h.isEmri])).rows[0];
+    expect(e.statu).not.toBe('Kabul Bekliyor'); expect(e.firma_yaniti).toBe('Kabul'); expect(e.firma_kabul_zamani).not.toBeNull();
+    expect((await o.sup.query(`SELECT 1 FROM denetim_izi WHERE nesne_kimligi = $1 AND eylem = 'İş Emri Yanıtı: Kabul' AND gerekce LIKE 'Keşifsiz teklif izni%'`, [h.isEmri])).rowCount).toBe(1);
+    expect((await o.sup.query(`SELECT durum FROM kesif_paketi WHERE is_emri_ref = $1 ORDER BY surum DESC LIMIT 1`, [h.isEmri])).rows[0].durum).toBe('Kontrolde');
+  });
+  it('U2-001: rapor ve teklif miktarı farklıysa Teknik Müdür kalem adıyla görür (TRF-1 gereği gönderim durmaz)', async () => {
+    const h = await hazir();
+    const r = await paketGonder(h.isEmri, [{ kartela: KARTELA, miktar: 10, fiyat: 50 }], { raporKalemleri: [{ kartela: KARTELA, miktar: 12 }] });
+    expect(r.statusCode, r.body).toBe(200);
+    const v = (await o.ist('GET', `/api/dosya/${h.dosya}/kesif-paketi`, await o.gir('ty'))).json();
+    expect(v.paket.miktarFarki).toEqual([{ aciklama: expect.any(String), rapor: 12, teklif: 10 }]);
+  });
+});
