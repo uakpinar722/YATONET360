@@ -61,13 +61,13 @@ export async function telefon(Y, ad) {
   return r;
 }
 /** İki iş emri arasında geçiş (U5-Y01 türü): A'da yazılan değer B'ye taşınmamalı, B'nin başlığı B olmalı. */
-export async function isEmriGecisi(Y, noA, noB) {
+export async function isEmriGecisi(Y, [noA, turA], [noB, turB]) {
   const p = Y.p; const ISARET = 'AY-TASINMA-DENETIMI';
-  await firmaIsEmri(p, noA);
-  const alan = p.locator('main textarea:visible, main input[type=text]:visible').first();
+  await firmaIsEmri(p, noA, turA);
+  const alan = p.locator('main textarea:visible, main input:not([type]):visible, main input[type=text]:visible').first();
   if (!(await alan.count())) return 'alan yok';
   await alan.fill(ISARET);
-  await firmaIsEmri(p, noB);
+  await firmaIsEmri(p, noB, turB);
   const b = await p.getByRole('heading', { name: new RegExp(kac(noB)) }).count();
   const tasinan = await p.evaluate((x) => [...document.querySelectorAll('main textarea, main input')].some((e) => e.value === x), ISARET);
   if (!b) Y.bulgu(`İş emri geçişi: ${noA} açıkken ${noB} açılınca başlık ${noB} olmadı`, `${noB} ayrıntısı açılmalı`);

@@ -6,7 +6,7 @@ export default {
   async calistir(Y, T) {
     await Y.adim('Yat sahibi ihbar eder (kayıtlı yat)', () => H.ihbar(Y, T, { yat: T.tohum.kayitliYat, kayitli: true, hasarNo: 'AY-Y1-HSR' }));
     await Y.adim('GMY dosyayı açar (ekip, yat değeri, keşif firması)', () => H.acilis(Y, T));
-    await Y.adim('Firma keşif iş emrini kabul eder', () => H.kesifKabul(Y, T));
+    await Y.adim('Firma keşif iş emrini kabul eder', () => H.kesifKabul(Y, T, { davranis: true }));
     await Y.adim('Firma Teknik Rapor ve Fiyat Teklifini gönderir', () => H.kesifPaketi(Y, T, { hedefToplam: 2000 }));
     await Y.adim('TOD keşif paketini onaylar (teklif kendiliğinden sigortaya)', () => H.paketOnay(Y, T));
     await Y.adim('Sigorta teklifi onaylar', () => H.sigortaOnay(Y, T));

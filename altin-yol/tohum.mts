@@ -9,7 +9,7 @@ import { ANAHTAR, CALISMA, DENEME_KODU, VT, VT_DESENI } from './ortam.mjs';
 // ------------------------------------------------------------------ TOHUM TANIMI (yeni veri buraya eklenir)
 const D = '@deneme.yatonet.local';
 export const TOHUM = {
-  sigortaci: 'AY Sigorta 7731', firma: 'AY Firma 7731', tedarikci: 'AY Tedarikçi 7731',
+  sigortaci: 'AY Sigorta 7731', firma: 'AY Firma 7731', tedarikci: 'AY Tedarikçi 7731', tesis: 'AY Marina 7731',
   /** R01 deneme dağılımı: CEO, TİD (bimuduru), SPD (strateji) kurulumun deneme hesaplarıdır; GMY, TOD, HUD burada açılır. */
   kadro: [['gmy', 'Genel Müdür Yardımcısı'], ['tod', 'Teknik ve Operasyon Direktörü'], ['hud', 'Hukuk, Risk ve Uyum Direktörü']] as [string, string][],
   /** Dış kullanıcılar (Y5): [e-posta öneki, kullanıcı grubu, rol, ad]. yatsahibi ve firma kurulumun deneme hesaplarıdır. */
@@ -29,7 +29,8 @@ export const TOHUM = {
     { ad: 'y4a', yat: 'Poyraz 7731', kadar: 'teslim' },
     { ad: 'y4b', yat: 'Lodos 7731', kadar: 'teslim' },
     { ad: 'y3', yat: 'Imbat 7731', kadar: 'kesifsiz' },
-  ] as { ad: string; yat: string; kadar: 'teslim' | 'kesifsiz' }[],
+    { ad: 'acik', yat: 'Karayel 7731', kadar: 'kesif' }, // firmada ikinci açık iş emri (iş emri geçişi denetimi)
+  ] as { ad: string; yat: string; kadar: 'teslim' | 'kesifsiz' | 'kesif' }[],
 };
 
 // ------------------------------------------------------------------ ortam (içe aktarmalardan önce)
@@ -161,6 +162,7 @@ const kurulus = async (unvan: string, rol: string, kullanici: string) => {
 };
 const firma = await kurulus(TOHUM.firma, 'Çözüm Ortağı', (await kimlik('firma'))!);
 const tedarikci = await kurulus(TOHUM.tedarikci, 'Tedarikçi', (await kimlik('tedarikci'))!);
+await kurulus(TOHUM.tesis, 'Tesis', (await kimlik('tesis'))!); // tesis kullanıcısı bir tesise bağlıdır (Y5)
 await q(`INSERT INTO banka_hesabi (kurulus_ref, iban, durum, giren_ref) VALUES ($1,'TR330006100519786457841326','Geçerli',$2)`, [firma, tod]);
 await q(`INSERT INTO sicil_belgesi (kurulus_ref, tur, gecerlilik_bitis, kontrol_eden_ref) VALUES ($1,'SGK Borcu Yoktur Yazısı','2099-01-01',$2), ($1,'Vergi Borcu Yoktur Yazısı','2099-01-01',$2)`, [firma, tod]);
 // Firma Onay Kodu (doğrulayıcı uygulama): gizli anahtar yalnız bu süreçte kalır; ekranda kod deneme ortamının "onay kodu" gösterimiyle okunur.
@@ -186,6 +188,7 @@ for (const x of TOHUM.dosyalar) {
   const d: Record<string, unknown> = { kimlik: a.kimlik, dosyaNo: a.dosyaNo, yat: x.yat };
   (ozet.dosyalar as Record<string, unknown>)[x.ad] = d;
   if (x.kadar === 'kesifsiz') { log(`${x.ad}: ${a.dosyaNo} keşif firması olmadan açıldı`); continue; }
+  if (x.kadar === 'kesif') { log(`${x.ad}: ${a.dosyaNo} keşif iş emri firmada (Kabul Bekliyor)`); continue; }
   // H4–H14 (hasar_kilavuzu_e2e.test.ts ile aynı sıra): keşif kabul, paket, paket onayı, sigorta onayı, onarım kabulü, günlük ve ilerleme, hakediş, doğrulama, teknik kabul.
   const kn = (await q(`SELECT kimlik FROM is_emri WHERE dosya_ref = $1 AND is_emri_turu = 'KN'`, [a.kimlik])).rows[0]?.kimlik as string;
   if (!kn) throw new Error(`${x.ad}: keşif iş emri açılmadı`);

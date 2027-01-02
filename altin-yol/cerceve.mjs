@@ -136,7 +136,7 @@ async function yolAc(T, tanim) {
       await p.locator('#dg-kod').fill(DENEME_KODU);
       const d = p.locator('button.dg-kisi', { has: p.locator('b', { hasText: new RegExp(`^${kisi.ad.replace(/[()]/g, '\\$&')}$`) }) });
       if (!(await d.count())) throw new Kaldi(`giriş ekranında "${kisi.ad}" deneme düğmesi yok`);
-      await d.first().click();
+      await d.first().click(); Y.kisi = k; // giriş sırasındaki istekler yeni kişiye yazılır
       await p.locator('#dg-kod').waitFor({ state: 'detached', timeout: 25000 }).catch(() => { throw new Kaldi(`${kisi.ad} girişi tamamlanmadı`); });
       await p.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
       await bekle(800);

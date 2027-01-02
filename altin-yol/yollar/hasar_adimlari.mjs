@@ -1,7 +1,7 @@
 // Hasar dosyası adımları (Y1, Y2 ve Y4 ortak). Her adım yalnız ekran düğmeleriyle yürür; veri tabanı yalnız beklenen durumu doğrulamak için okunur.
 // S (Y.S) yolun durumudur: talepNo, dosya, dosyaNo, kesifIE, kesifNo, onarimIE, onarimNo, teklif, hakedis, ticari …
 import { Kaldi, bekle } from '../cerceve.mjs';
-import { bosForm, ciftTikla, f5, geriTusu, telefon } from '../davranis.mjs';
+import { bosForm, ciftTikla, f5, geriTusu, isEmriGecisi, telefon } from '../davranis.mjs';
 import { jpg, pdf } from '../dosyalar.mjs';
 import * as ui from '../ui.mjs';
 
@@ -100,8 +100,10 @@ export async function onayKodu(Y, k) {
 const yerelZaman = (ms) => { const d = new Date(ms); d.setMinutes(0, 0, 0); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
 
 /** 3. Firma keşif iş emrini kabul eder: Ana Sayfa → Keşif İş Emri → Aç → Keşif Tarihi ve Saati → Onay Kodu → Kabul Ediyorum. */
-export async function kesifKabul(Y, T) {
+export async function kesifKabul(Y, T, { davranis = false } = {}) {
   const p = await Y.gir('firma'); const S = Y.S;
+  // İki iş emri arasında geçiş (U5-Y01 türü): tohumdaki öbür açık keşif iş emrinde yazılan değer bu iş emrine taşınmamalı.
+  if (davranis && T.tohum.dosyalar.acik) await isEmriGecisi(Y, [T.tohum.dosyalar.acik.dosyaNo, 'Keşif'], [S.dosyaNo, 'Keşif']);
   await ui.firmaIsEmri(p, S.dosyaNo, 'Keşif');
   const kb = p.getByRole('button', { name: 'Kabul Ediyorum', exact: true });
   await bosForm(Y, kb, 'Kabul Ediyorum (keşif tarihi boş)');
@@ -364,6 +366,43 @@ export async function odendi(Y, T) {
   await ui.doldur(k, 'Banka İşlem Referansı', `BNK-AY-${Date.now() % 100000}`);
   await ui.tikla(k, 'Ödendi Olarak Kaydet');
   if (!(await ui.yokla(async () => (await dosyaDurumu(T, S)).statu === 'Kapalı', 20))) throw new Kaldi(`ödendi kaydından sonra dosya ${(await dosyaDurumu(T, S)).statu} (beklenen: kendiliğinden Kapalı)`);
+}
+
+/**
+ * Onay zinciri (ör. parasal onay, ödeme talimatı): sıradaki makam veri tabanından okunur (yalnız kimin gireceğini bulmak için), o kişi ekrandan girer,
+ * Bugün'deki kartta Onaya Gönder ya da Onayla der. Geçilen makamların rol adları döner.
+ */
+const MAKAM = { 'Ticari İşler Direktörü': 'tid', 'Genel Müdür Yardımcısı': 'gmy', CEO: 'ceo', 'Teknik ve Operasyon Direktörü': 'tod', 'Hukuk, Risk ve Uyum Direktörü': 'hud', 'Strateji ve Paydaş İlişkileri Direktörü': 'spd' };
+export async function zincirOnay(Y, T, { tur, nesne, parca }) {
+  const S = Y.S; const gecilen = [];
+  for (let i = 0; i < 5; i++) {
+    const k = await T.q1(`SELECT k.kimlik, k.kademe, r.rol_adi, split_part(h.e_posta, '@', 1) sahip FROM is_karti k LEFT JOIN rol r ON r.kimlik = k.zincir[k.kademe + 1] LEFT JOIN kullanici_hesabi h ON h.kimlik = k.sahip_kullanici_ref
+      WHERE k.tur = $1 AND k.nesne_kimligi = $2 AND k.durum = 'Bekliyor' ORDER BY k.olusturma_zamani DESC LIMIT 1`, [tur, nesne]);
+    if (!k) break;
+    const kisi = MAKAM[k.rol_adi] ?? (Object.values(MAKAM).includes(k.sahip) ? k.sahip : null);
+    if (!kisi) throw new Kaldi(`"${tur}" kartında beklenmeyen makam: ${k.rol_adi ?? k.sahip ?? 'yok'}`);
+    const p = await Y.gir(kisi);
+    const kart = await ui.kartBul(p, [S.dosyaNo, parca]);
+    const d = kart.getByRole('button', { name: /^(Onaya Gönder|Onayla)$/ });
+    if (!(await d.count())) throw new Kaldi(`${k.rol_adi ?? kisi} kartında Onayla / Onaya Gönder yok (kartta: ${(await kart.getByRole('button').allInnerTexts()).join(', ')})`);
+    const ad = (await d.first().innerText()).trim();
+    await ui.tikla(kart, ad);
+    gecilen.push(k.rol_adi ?? kisi);
+    if (!(await ui.yokla(async () => { const x = await T.q1(`SELECT durum, kademe FROM is_karti WHERE kimlik = $1`, [k.kimlik]); return x.durum !== 'Bekliyor' || x.kademe !== k.kademe; }, 10))) throw new Kaldi(`${k.rol_adi} kararından sonra kart ilerlemedi`);
+  }
+  return gecilen;
+}
+
+/** Y2: Teknik Müdür (TOD) "Sağlanmayan var" ile gelen onarımda işe başlama kontrolü: sağlanan madde işaretlenir → Başlanabilir. */
+export async function iseBaslamaKontrolu(Y, T, { madde }) {
+  const p = await Y.gir('tod'); const S = Y.S;
+  const kart = await ui.kartBul(p, [S.dosyaNo, 'Başla']);
+  await ui.karttanGit(p, kart); Y.acikDosyaNo = S.dosyaNo;
+  const b = await ui.bolum(p, 'Onarım Alanı Teslimi ve İşe Başlama');
+  if (!(await b.getByText(madde).count())) Y.bulgu(`işe başlama kontrolünde firmanın sağlanmadı dediği "${madde}" yazmıyor`);
+  const c = b.getByLabel(madde, { exact: true }); if (await c.count() && !(await c.first().isChecked())) await c.first().check();
+  await ui.tikla(b, 'Başlanabilir');
+  if (!(await ui.yokla(async () => (await ieDurum(T, S.onarimIE)) === 'Aktif', 12))) throw new Kaldi(`işe başlama kontrolünden sonra onarım iş emri ${await ieDurum(T, S.onarimIE)} (beklenen: Aktif)`);
 }
 
 export { bugunT, ieDurum, pdf };
