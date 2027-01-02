@@ -37,20 +37,17 @@ export function OdemeBaglantisi({ fatura, yap }: { fatura: string; yap: Yap }) {
   </>;
 }
 
-/** KFF-1 (K-132, E-070, TM-1): kur farkı faturası hiçbir müşteriye kesilmez; bileşen kapalı tutulur, kod korunur. */
-export const KUR_FARKI_FATURASI_ACIK = false;
-/** YG-766 (kapalı): sigorta faturasının kur farkı faturası; muhasebe programından gelir veya Muhasebe ve Finans Uzmanı girer; RP-TIC-001'de gösterilir. */
-export function KurFarkiFaturasi({ fatura, yap }: { fatura: string; yap: Yap }) {
-  const [l, setL] = useState<{ fatura_no: string; tarih: string; tutar_tl: string; kaynak: string }[]>([]); const [f, setF] = useState({ no: '', tarih: '', tl: '' });
-  const yk = () => istek<typeof l>(`/fatura/${fatura}/kur-farki-faturalari`).then(setL).catch(() => setL([]));
-  useEffect(() => { void yk(); }, [fatura]);
-  const sayi = (x: string) => sayiOku(x);
-  return <details><summary>Kur Farkı Faturası{l.length ? ` (${l.length})` : ''}</summary><Talimat b="Kur Farkı Faturası" />
-    {l.length > 0 && <div className="tablo"><STablo className="kartli"><thead><tr><th>Fatura No</th><th className="sut-dar">Tarih</th><th className="tutar">Tutar (TL)</th><th>Kaynak</th></tr></thead>
-    <tbody>{l.map((x) => <tr key={x.fatura_no}><td data-ad="Fatura No"><b>{x.fatura_no}</b></td><td data-ad="Tarih" className="sut-dar">{tarih(x.tarih)}</td><td data-ad="Tutar (TL)" className="tutar">{Number(x.tutar_tl).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td><td data-ad="Kaynak">{x.kaynak}</td></tr>)}</tbody></STablo></div>}
-    <label htmlFor={`kf-n-${fatura}`}>Kur Farkı Faturası No</label><input id={`kf-n-${fatura}`} value={f.no} onChange={(e) => setF({ ...f, no: e.target.value })} />
-    <label htmlFor={`kf-t-${fatura}`}>Fatura Tarihi</label><input id={`kf-t-${fatura}`} type="date" value={f.tarih} onChange={(e) => setF({ ...f, tarih: e.target.value })} />
-    <label htmlFor={`kf-tl-${fatura}`}>Tutar (TL)</label><input id={`kf-tl-${fatura}`} inputMode="decimal" value={f.tl} onChange={(e) => setF({ ...f, tl: e.target.value })} />
-    <button className="btn2 kucuk birincil" disabled={!f.no || !f.tarih || !f.tl} onClick={() => void yap(() => istek(`/fatura/${fatura}/kur-farki-faturasi`, { no: f.no, tarih: f.tarih, tutarTl: sayi(f.tl) }).then(() => { setF({ no: '', tarih: '', tl: '' }); return yk(); }), 'Kur farkı faturası kaydedildi.')}>Kur Farkı Faturasını Kaydet</button>
+/**
+ * KUR-Ö1 (CEO 02.01.2027, karar 127; 19.10.2026 kararı, KFF-1, K-132, TM-1): kur farkı faturası hiçbir müşteriye kesilmez; "Kur Farkı Faturası" formu ekrandan kaldırıldı.
+ * Karardan önce kaydedilmiş kur farkı faturaları silinmez; faturanın satırında yalnız okunur arşiv listesi olarak görünür (kayıt yoksa hiçbir şey çizilmez).
+ * Elle giriş ucu (410) ve muhasebe aktarımı kapalı kalır (ticari_baglanti.ts KUR_FARKI_FATURASI_KAPALI).
+ */
+export function KurFarkiArsivi({ fatura }: { fatura: string }) {
+  const [l, setL] = useState<{ fatura_no: string; tarih: string; tutar_tl: string; kaynak: string }[]>([]);
+  useEffect(() => { void istek<typeof l>(`/fatura/${fatura}/kur-farki-faturalari`).then(setL).catch(() => setL([])); }, [fatura]);
+  if (!l.length) return null;
+  return <details><summary>Kur Farkı Faturaları (Arşiv, {l.length})</summary><Talimat b="Kur Farkı Faturaları (Arşiv)" />
+    <div className="tablo"><STablo className="kartli"><thead><tr><th>Fatura No</th><th className="sut-dar">Tarih</th><th className="tutar">Tutar (TL)</th><th>Kaynak</th></tr></thead>
+    <tbody>{l.map((x) => <tr key={x.fatura_no}><td data-ad="Fatura No"><b>{x.fatura_no}</b></td><td data-ad="Tarih" className="sut-dar">{tarih(x.tarih)}</td><td data-ad="Tutar (TL)" className="tutar">{Number(x.tutar_tl).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td><td data-ad="Kaynak">{x.kaynak}</td></tr>)}</tbody></STablo></div>
   </details>;
 }
