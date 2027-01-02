@@ -35,7 +35,7 @@ export default {
       const p = await Y.gir('ys'); await ui.anaSayfa(p);
       const satir = p.locator(':is(div, tr, li, section)').filter({ hasText: A.dosyaNo }).filter({ has: p.getByRole('button', { name: 'İncele ve Onayla', exact: true }) });
       if (await satir.count()) Y.bulgu(`onaysız teslimden sonra yat sahibinin ana sayfasında ${A.dosyaNo} için "İncele ve Onayla" duruyor`, 'onay isteği kalkmalı');
-    }, { bagimsiz: true });
+    });
     await Y.adim('B · Yat sahibi teslim tutanağını onaylar (F5, geri tuşu, telefon)', async () => {
       Object.assign(S, { dosya: B.kimlik, dosyaNo: B.dosyaNo });
       const p = await Y.gir('ys'); await ui.anaSayfa(p);

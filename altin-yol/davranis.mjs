@@ -38,7 +38,7 @@ export async function ciftTikla(Y, dugme, sayac, ad) {
 /** Boş form: düğme soluk olmalı ya da basılınca ekranda uyarı çıkmalı; kayıt oluşmamalı, 5xx olmamalı. */
 export async function bosForm(Y, dugme, ad, sayac) {
   const p = Y.p; const once = sayac ? await sayac() : 0;
-  if (!(await dugme.count())) { Y.bulgu(`Boş form: "${ad}" düğmesi bulunamadı`); return; }
+  if (!(await bekleVar(dugme, 6000))) { Y.takimHatasi(`Boş form denetimi: "${ad}" düğmesi bulunamadı`); return; }
   if (await dugme.first().isDisabled()) return 'soluk';
   await Y.beklenenHata([400, 409, 422], async () => { await dugme.first().click(); await bekle(1500); });
   const uyari = await p.locator('[role=alert]:visible, .uyari:visible, .eksik-satiri:visible, .zorunlu-uyari:visible').count();

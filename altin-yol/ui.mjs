@@ -122,6 +122,10 @@ export async function kartBul(p, parcalar, { deneme = 5 } = {}) {
     for (const t of await p.getByRole('button', { name: /^Tümünü Göster|Tümü \(/ }).all()) await t.click().catch(() => {});
     let k = p.locator('.ozet.kart-sol'); for (const x of parcalar) k = k.filter({ hasText: x });
     if (await k.count()) { await k.first().scrollIntoViewIfNeeded().catch(() => {}); return k.first(); }
+    // "Sıradaki İşlerim" tablosunda kart satır olarak görünür: parçaları içeren ve düğmesi olan en içteki kapsayıcı.
+    let s = p.locator('main').locator(':is(tr, li, div)'); for (const x of parcalar) s = s.filter({ hasText: x });
+    s = s.filter({ has: p.getByRole('button', { name: /Git$/ }) });
+    if (await s.count()) { const l = s.last(); await l.scrollIntoViewIfNeeded().catch(() => {}); return l; }
     await bekle(2000);
   }
   throw new Kaldi(`Bugün ekranında "${parcalar.join(' · ')}" kartı yok`);
@@ -139,8 +143,11 @@ export async function dosyaAc(p, no) {
   const ara = p.locator('#dl-ara'); if (await ara.count()) await ara.fill(no);
   const satir = p.locator('tr', { hasText: no });
   await satir.first().waitFor({ timeout: 15000 }).catch(() => { throw new Kaldi(`Dosyalar listesinde ${no} yok`); });
-  const ac = satir.first().getByRole('button', { name: 'Aç', exact: true });
-  if (await ac.count()) await ac.click(); else await satir.first().getByRole('button').first().click();
+  // TBL-S1: işlem sütunu satırın altındaki ayrı satıra (tr.islem-satiri) iner; Aç düğmesi oradadır.
+  let ac = satir.first().getByRole('button', { name: 'Aç', exact: true });
+  if (!(await ac.count())) ac = satir.first().locator('xpath=following-sibling::tr[1]').getByRole('button', { name: 'Aç', exact: true });
+  if (!(await ac.count())) throw new Kaldi(`Dosyalar listesinde ${no} satırında "Aç" düğmesi yok`);
+  await ac.first().click();
   await p.getByRole('heading', { name: new RegExp(kac(no)) }).first().waitFor({ timeout: 15000 }).catch(() => { throw new Kaldi(`dosya sayfası açılmadı (${no})`); });
   await bekle(800);
 }
@@ -161,6 +168,14 @@ export async function firmaIsEmri(p, dosyaNo, tur) {
   }
   await satir.first().getByRole('button', { name: 'Aç', exact: true }).first().click();
   await p.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {}); await bekle(900);
+}
+/** Öneri listeli alan (combobox): yazılır, açılan listeden metni içeren seçenek seçilir. */
+export async function listedenSec(k, etiket, yaz, secenek = yaz) {
+  const p = sayfaOf(k); const a = await alanBul(k, etiket);
+  await a.click(); await a.fill(''); await a.pressSequentially(yaz, { delay: 40 }); await bekle(900);
+  const o = (secenek ? p.getByRole('listbox').getByRole('option').filter({ hasText: secenek }) : p.getByRole('listbox').getByRole('option')).filter({ visible: true }); // secenek null: ilk öneri
+  if (!(await bekleVar(o, 5000))) throw new Kaldi(`"${etiket}" önerilerinde "${secenek}" çıkmadı`);
+  await o.first().click(); await bekle(400);
 }
 /** Ekranda metin görünene dek bekler. */
 export async function gorunmeli(p, metin, ms = 10000) {

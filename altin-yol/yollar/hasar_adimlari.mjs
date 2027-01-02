@@ -18,7 +18,8 @@ export async function ihbar(Y, T, { yat, kayitli, hasarNo, davranis = true }) {
   if (davranis) { await bosForm(Y, gonder, 'Bildir ve Onayla (boş ihbar formu)'); await telefon(Y, 'ihbar formu'); }
   if (kayitli) { await ui.doldur(p, 'Yatımı Seç (İsteğe Bağlı)', yat); await bekle(800); if ((await ui.degerOku(p, 'Yatın Adı')) !== yat) Y.bulgu(`kayıtlı yat seçilince "Yatın Adı" ${yat} olmadı`); }
   else await ui.doldur(p, 'Yatın Adı', yat);
-  if (!(await ui.degerOku(p, 'Yatın Bulunduğu Yer'))) await ui.doldur(p, 'Yatın Bulunduğu Yer', 'Göcek Marina');
+  // Tohumda yer (marina) ana verisi yok: Diğer (Listede Yok) seçilip yer adı elle yazılır.
+  if (!(await ui.degerOku(p, 'Yatın Bulunduğu Yer'))) { await ui.listedenSec(p, 'Yatın Bulunduğu Yer', 'Göc', 'Diğer (Listede Yok)'); await ui.doldur(p, 'Yatın Bulunduğu Yer', 'Göcek Marina'); }
   await ui.doldur(p, 'Olay Özeti', `Altın yol ${Y.kod}: bağlama sırasında iskele tarafı borda iskeleye çarptı, jelkotta çatlak var.`);
   await p.locator('input[type=file]').first().setInputFiles([jpg('hasar')]);
   await ui.doldur(p, 'Sigorta Durumu', "Türkiye'de Sigortalı"); await bekle(400);
@@ -345,7 +346,8 @@ export async function firmaFaturasi(Y, T) {
 async function odemeKarti(Y, p, S) {
   const kart = await ui.kartBul(p, [S.dosyaNo, 'Ödeme'], { deneme: 2 }).catch(() => null);
   if (kart) await ui.karttanGit(p, kart); else await ui.menu(p, 'Muhasebe ve Finans');
-  const b = await ui.bolum(p, 'Çözüm Ortağı Ödemeleri');
+  let b = await ui.bolum(p, 'Çözüm Ortağı Ödemeleri').catch(() => null);
+  if (!b) { await ui.menu(p, 'Muhasebe ve Finans'); const sek = p.getByRole('tab', { name: /Ödeme/ }).or(p.getByRole('button', { name: /^Ödeme Hazırlığı/ })); if (await sek.count()) { await sek.first().click(); await bekle(800); } b = await ui.bolum(p, 'Çözüm Ortağı Ödemeleri'); }
   const ara = b.getByLabel('Dosya No, Hakediş No veya Firma ile Ara'); if (await ara.count()) { await ara.fill(S.dosyaNo); await bekle(600); }
   const k = b.locator('.odm-kart').filter({ hasText: S.dosyaNo.slice(0, 16) });
   if (!(await ui.bekleVar(k, 6000))) throw new Kaldi(`Çözüm Ortağı Ödemeleri'nde ${S.dosyaNo} talimat kartı yok`);
